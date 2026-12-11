@@ -2,6 +2,7 @@
 
 #include "th08/anm.h"
 #include "th08/ascii.h"
+#include "th08/enemy/ecl/vm.h"
 #include "th08/game_time.h"
 #include "th08/gui.h"
 #include "th08/item_pool.h"
@@ -230,6 +231,7 @@ static void M_ResetScript(ENEMY *const enemy)
 
 static void M_StartDeathSub(ENEMY *const enemy)
 {
+    EnemyEcl_StartSub(&enemy->script.state, enemy->script.death_sub);
     enemy->script.death_sub = -1;
 }
 
@@ -434,6 +436,8 @@ static void M_StartLifeCallback(ENEMY *const enemy, const int32_t index)
 {
     enemy->life = enemy->callbacks.life[index];
     enemy->callbacks.phase_life = enemy->life;
+    EnemyEcl_StartSub(
+        &enemy->script.state, (int16_t)enemy->callbacks.life_sub[index]);
     enemy->callbacks.life[index] = -1;
     enemy->callbacks.phase_seconds_left = M_SecondsLeft(enemy);
     enemy->callbacks.time = -1;
@@ -500,6 +504,7 @@ static bool M_CheckTimeCallback(ENEMY *const enemy)
         enemy->callbacks.phase_life = best;
         enemy->callbacks.life[best_index] = -1;
     }
+    EnemyEcl_StartSub(&enemy->script.state, (int16_t)enemy->callbacks.time_sub);
     enemy->callbacks.time = -1;
     enemy->callbacks.time_sub = enemy->script.death_sub;
     Timer_Set(&enemy->callbacks.timer, 0);
@@ -962,6 +967,11 @@ static void M_MoveTrail(ENEMY *const enemy)
 static bool M_RunScript(ENEMY *const enemy)
 {
     do {
+        if (EnemyEcl_RunEnemy(enemy) == ECL_RUN_DELETE) {
+            enemy->flags.active = false;
+            Enemy_Despawn(enemy);
+            return false;
+        }
         if (!enemy->flags.warping_to_boss) {
             Enemy_ClampPos(enemy);
             M_Move(enemy);
@@ -1489,8 +1499,14 @@ static ENEMY *M_Spawn(
         enemy->life = life;
     }
     enemy->move.pos = pos;
+    EnemyEcl_StartSub(&enemy->script.state, (int16_t)sub);
     if (vars != nullptr) {
         enemy->script.state.vars = *vars;
+    }
+    if (EnemyEcl_RunEnemy(enemy) == ECL_RUN_DELETE) {
+        enemy->flags.active = false;
+        m_Enemies.spawn_failed = true;
+        return enemy;
     }
     enemy->color = enemy->vm.color;
     enemy->death.item = (int8_t)item;

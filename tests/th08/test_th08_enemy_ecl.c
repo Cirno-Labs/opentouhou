@@ -1,9 +1,11 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th08/fakes/fake.h"
 #include "tests/th08/th08_data.h"
 #include "tests/th08/th08_ecl_builder.h"
 #include "th08/data.h"
 #include "th08/enemy/ecl/file.h"
+#include "th08/enemy/ecl/vars.h"
 #include "th08/saves.h"
 #include "th08/session.h"
 
@@ -393,6 +395,448 @@ static const char *M_GetRetailDir(void)
         TEST_SKIP("TH08_DATA names no folder of th08 1.00d");
     }
     return dir;
+}
+
+static ENEMY m_Enemy;
+static ENEMY m_Boss;
+
+// Sets enemy up as EnemyPool_Spawn would leave it, at frame 0 of sub.
+static void M_InitEnemy(ENEMY *const enemy, const int16_t sub)
+{
+    memset(enemy, 0, sizeof(*enemy));
+    enemy->life = 1;
+    enemy->script.death_sub = -1;
+    enemy->script.pending_interrupt = -1;
+    enemy->script.state.frame_func = ECL_FUNC_NONE;
+    enemy->turns.left = -1;
+    EnemyEcl_StartSub(&enemy->script.state, sub);
+}
+
+static void M_SetUpRun(const char *const case_name)
+{
+    M_SetUp(case_name);
+    Session_SetDifficulty(0);
+    memset(&fake_Bullet, 0, sizeof(fake_Bullet));
+    memset(&fake_EnemyPoolState, 0, sizeof(fake_EnemyPoolState));
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
+}
+
+static void M_TearDownRun(void)
+{
+    for (int32_t i = 0; i < ECL_THREAD_COUNT; i++) {
+        Mem_Free(m_Enemy.script.threads[i]);
+        m_Enemy.script.threads[i] = nullptr;
+    }
+    M_TearDown();
+}
+
+static void M_Start(void)
+{
+    CHECK(M_Loads());
+    M_InitEnemy(&m_Enemy, 0);
+}
+
+static ECL_RUN M_Frame(void)
+{
+    return EnemyEcl_RunEnemy(&m_Enemy);
+}
+
+static void M_Frames(const int32_t count)
+{
+    for (int32_t i = 0; i < count; i++) {
+        CHECK(M_Frame() == ECL_RUN_CONTINUE);
+    }
+}
+
+static int32_t *M_Ints(void)
+{
+    return m_Enemy.script.state.vars.ints;
+}
+
+static float *M_Floats(void)
+{
+    return m_Enemy.script.state.vars.floats;
+}
+
+// Points word index of the jump at offset in sub to the instruction at
+// target.
+static void M_Target(
+    const int32_t sub, const int32_t offset, const int32_t index,
+    const int32_t target)
+{
+    EclBuilder_SetArg(
+        &m_Builder, sub, offset, index, (uint32_t)(target - offset));
+}
+
+TEST(run_steps_the_instructions_due_on_each_frame)
+{
+    M_SetUpRun("run_frames");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_SET_INT, 1, 10000, 1);
+    M_INSTR(0, 2, ECL_OP_SET_INT, 1, 10001, 2);
+    EclBuilder_Instr(
+        &m_Builder, 0, 2, ECL_OP_SET_INT, 1 << 2, 1,
+        (const uint32_t[]) { 10002, 3 }, 2);
+    M_NOARGS(0, 3, ECL_OP_DELETE);
+    M_Start();
+    M_Frames(2);
+    CHECK_EQ_INT(M_Ints()[0], 1);
+    CHECK_EQ_INT(M_Ints()[1], 0);
+    M_Frames(1);
+    CHECK_EQ_INT(M_Ints()[1], 2);
+    CHECK_EQ_INT(M_Ints()[2], 0);
+    CHECK(M_Frame() == ECL_RUN_DELETE);
+    M_TearDownRun();
+}
+
+TEST(run_needs_every_bit_of_the_difficulty_and_the_youkai_mask)
+{
+    M_SetUpRun("run_youkai_mask");
+    EclBuilder_BeginSub(&m_Builder);
+    EclBuilder_Instr(
+        &m_Builder, 0, 0, ECL_OP_SET_INT, 0x01, 1,
+        (const uint32_t[]) { 10000, 1 }, 2);
+    EclBuilder_Instr(
+        &m_Builder, 0, 0, ECL_OP_SET_INT, 0x41, 1,
+        (const uint32_t[]) { 10001, 2 }, 2);
+    M_Start();
+    m_Enemy.script.youkai_mask = 0x40;
+    M_Frames(1);
+    CHECK_EQ_INT(M_Ints()[0], 0);
+    CHECK_EQ_INT(M_Ints()[1], 2);
+    M_TearDownRun();
+}
+
+TEST(run_loop_counts_down_in_the_instruction)
+{
+    M_SetUpRun("run_loop");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_INCREMENT, 1, 10000);
+    const int32_t loop = M_INSTR(0, 1, ECL_OP_LOOP, 0, 0, 0, 3);
+    M_Target(0, loop, 1, 0);
+    M_Start();
+    M_Frames(4);
+    CHECK_EQ_INT(M_Ints()[0], 3);
+    CHECK_EQ_INT(EnemyEcl_GetInstr(0, 1)->args[2].i, 0);
+    M_TearDownRun();
+}
+
+TEST(run_jumps_on_int_and_float_comparisons)
+{
+    M_SetUpRun("run_jumps");
+    EclBuilder_BeginSub(&m_Builder);
+    const int32_t less = M_INSTR(0, 0, ECL_OP_JUMP_LESS_INT, 0, 1, 2, 5, 0);
+    M_INSTR(0, 0, ECL_OP_SET_INT, 1, 10001, 1);
+    const int32_t target = M_INSTR(0, 5, ECL_OP_SET_INT, 1, 10000, 9);
+    const int32_t equal =
+        M_INSTR(0, 5, ECL_OP_JUMP_EQUAL_FLOAT, 0, M_F(1.0f), M_F(2.0f), 5, 0);
+    const int32_t last = M_INSTR(0, 5, ECL_OP_SET_INT, 1, 10002, 4);
+    M_Target(0, less, 3, target);
+    M_Target(0, equal, 3, last);
+    M_Start();
+    M_Frames(1);
+    CHECK_EQ_INT(M_Ints()[0], 9);
+    CHECK_EQ_INT(M_Ints()[1], 0);
+    CHECK_EQ_INT(M_Ints()[2], 4);
+    CHECK_EQ_INT(m_Enemy.script.state.timer.current, 6);
+    M_TearDownRun();
+}
+
+TEST(run_wait_holds_the_instructions_and_the_timer)
+{
+    M_SetUpRun("run_wait");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_WAIT, 0, 2);
+    M_INSTR(0, 1, ECL_OP_SET_INT, 1, 10000, 1);
+    M_Start();
+    M_Frames(3);
+    CHECK_EQ_INT(M_Ints()[0], 0);
+    M_Frames(1);
+    CHECK_EQ_INT(M_Ints()[0], 1);
+    M_TearDownRun();
+}
+
+TEST(run_call_passes_the_call_arguments_and_returns)
+{
+    M_SetUpRun("run_call");
+    EclBuilder_BeginSub(&m_Builder);
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_SET_INT, 1, 10061, 5);
+    M_INSTR(0, 0, ECL_OP_CALL, 0, 1);
+    M_INSTR(0, 0, ECL_OP_SET_INT, 1, 10001, 7);
+    M_INSTR(1, 0, ECL_OP_SET_INT, 3, 10008, 10053);
+    M_INSTR(1, 0, ECL_OP_SET_INT, 1, 10000, 3);
+    M_NOARGS(1, 0, ECL_OP_RETURN);
+    M_Start();
+    M_Frames(1);
+    CHECK_EQ_INT(m_Enemy.script.ints[0], 5);
+    CHECK_EQ_INT(M_Ints()[0], 0);
+    CHECK_EQ_INT(M_Ints()[1], 7);
+    CHECK_EQ_INT(m_Enemy.script.state.vars.args.ints[0], 0);
+    CHECK_EQ_INT(m_Enemy.script.depth, 0);
+    M_TearDownRun();
+}
+
+TEST(run_call_without_a_stack_keeps_the_depth)
+{
+    M_SetUpRun("run_call_no_stack");
+    EclBuilder_BeginSub(&m_Builder);
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_CALL, 0, 1);
+    M_INSTR(1, 0, ECL_OP_SET_INT, 1, 10000, 3);
+    M_Start();
+    m_Enemy.flags.no_call_stack = true;
+    M_Frames(1);
+    CHECK_EQ_INT(m_Enemy.script.depth, 0);
+    CHECK_EQ_INT(m_Enemy.script.saved_depth, 0);
+    CHECK_EQ_INT(m_Enemy.script.state.sub, 1);
+    CHECK_EQ_INT(M_Ints()[0], 3);
+    M_TearDownRun();
+}
+
+TEST(run_interrupt_now_resumes_after_it)
+{
+    M_SetUpRun("run_interrupt");
+    EclBuilder_BeginSub(&m_Builder);
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_INTERRUPT, 0, 2);
+    M_INSTR(0, 0, ECL_OP_SET_INT, 1, 10001, 7);
+    M_INSTR(1, 0, ECL_OP_INCREMENT, 1, 10008);
+    M_NOARGS(1, 0, ECL_OP_RETURN);
+    M_Start();
+    m_Enemy.script.interrupts[2] = 1;
+    M_Frames(1);
+    CHECK_EQ_INT(m_Enemy.script.ints[0], 1);
+    CHECK_EQ_INT(M_Ints()[1], 7);
+    CHECK_EQ_INT(m_Enemy.script.pending_interrupt, -1);
+    CHECK_EQ_INT(m_Enemy.script.depth, 0);
+    M_TearDownRun();
+}
+
+TEST(run_pending_interrupt_skips_the_next_instruction)
+{
+    M_SetUpRun("run_pending_interrupt");
+    EclBuilder_BeginSub(&m_Builder);
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 1, ECL_OP_SET_INT, 1, 10000, 1);
+    M_INSTR(0, 1, ECL_OP_SET_INT, 1, 10001, 2);
+    M_NOARGS(1, 0, ECL_OP_RETURN);
+    M_Start();
+    M_Frames(1);
+    m_Enemy.script.interrupts[0] = 1;
+    m_Enemy.script.pending_interrupt = 0;
+    M_Frames(1);
+    CHECK_EQ_INT(M_Ints()[0], 0);
+    CHECK_EQ_INT(M_Ints()[1], 2);
+    M_TearDownRun();
+}
+
+TEST(run_timer_add_jumps_ahead)
+{
+    M_SetUpRun("run_add_time");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_ADD_TIME, 0, 9);
+    M_INSTR(0, 10, ECL_OP_SET_INT, 1, 10000, 1);
+    M_Start();
+    M_Frames(2);
+    CHECK_EQ_INT(M_Ints()[0], 1);
+    M_TearDownRun();
+}
+
+TEST(threads_run_after_the_main_context_with_its_variables)
+{
+    M_SetUpRun("threads");
+    EclBuilder_BeginSub(&m_Builder);
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_SET_INT, 1, 10000, 4);
+    M_INSTR(0, 0, ECL_OP_START_THREAD, 0, 2, 1);
+    M_INSTR(0, 0, ECL_OP_SET_INT, 1, 10001, 6);
+    M_INSTR(1, 0, ECL_OP_ADD_ASSIGN_INT, 1, 10000, 1);
+    M_INSTR(1, 0, ECL_OP_SET_INT, 3, 10008, 10000);
+    M_INSTR(1, 1, ECL_OP_SET_INT, 1, 10009, 8);
+    M_NOARGS(1, 1, ECL_OP_RETURN);
+    M_Start();
+    M_Frames(1);
+    const ENEMY_THREAD *const thread = m_Enemy.script.threads[2];
+    CHECK(thread != nullptr);
+    CHECK_EQ_INT(thread->sub, 1);
+    CHECK_EQ_INT(thread->state.thread, 3);
+    CHECK_EQ_INT(thread->state.vars.ints[0], 5);
+    CHECK_EQ_INT(m_Enemy.script.ints[0], 5);
+    CHECK_EQ_INT(M_Ints()[0], 4);
+    CHECK_EQ_INT(M_Ints()[1], 6);
+    CHECK(m_Enemy.script.current == &m_Enemy.script.state);
+    M_Frames(1);
+    CHECK_EQ_INT(m_Enemy.script.ints[1], 8);
+    CHECK(m_Enemy.script.threads[2] == nullptr);
+    CHECK(m_Enemy.script.current == &m_Enemy.script.state);
+    CHECK_EQ_INT(m_Enemy.script.depth, 0);
+    M_TearDownRun();
+}
+
+TEST(threads_keep_their_own_call_depth)
+{
+    M_SetUpRun("threads_depth");
+    EclBuilder_BeginSub(&m_Builder);
+    EclBuilder_BeginSub(&m_Builder);
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_START_THREAD, 0, 0, 1);
+    M_INSTR(0, 0, ECL_OP_CALL, 0, 2);
+    M_INSTR(1, 0, ECL_OP_CALL, 0, 2);
+    M_INSTR(2, 0, ECL_OP_INCREMENT, 1, 10008);
+    M_Start();
+    M_Frames(1);
+    CHECK_EQ_INT(m_Enemy.script.ints[0], 2);
+    CHECK_EQ_INT(m_Enemy.script.saved_depth, 1);
+    CHECK_EQ_INT(m_Enemy.script.threads[0]->depth, 1);
+    CHECK_EQ_INT(m_Enemy.script.threads[0]->stack[0].sub, 1);
+    CHECK_EQ_INT(m_Enemy.script.stack[0].sub, 0);
+    M_TearDownRun();
+}
+
+TEST(a_negative_thread_subroutine_frees_the_thread)
+{
+    M_SetUpRun("threads_free");
+    EclBuilder_BeginSub(&m_Builder);
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_START_THREAD, 0, 1, 1);
+    M_INSTR(0, 1, ECL_OP_START_THREAD, 0, 1, M_NONE);
+    M_Start();
+    M_Frames(1);
+    CHECK(m_Enemy.script.threads[1] != nullptr);
+    M_Frames(1);
+    CHECK(m_Enemy.script.threads[1] == nullptr);
+    M_TearDownRun();
+}
+
+TEST(a_curve_on_the_position_becomes_a_velocity)
+{
+    M_SetUpRun("curve_position");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(
+        0, 0, ECL_OP_INTERPOLATE, 0, M_F(10042.0f), 4, 0, 0, M_F(0.0f),
+        M_F(8.0f), 0, 0);
+    M_INSTR(
+        0, 0, ECL_OP_INTERPOLATE, 0, M_F(10016.0f), 2, 7, 0, M_F(0.0f),
+        M_F(4.0f), 0, 0);
+    M_Start();
+    M_Frames(1);
+    CHECK(m_Enemy.move.pos.x == 0.0f);
+    CHECK(m_Enemy.move.velocity.x == 2.0f);
+    CHECK(M_Floats()[0] == 2.0f);
+    M_Frames(1);
+    CHECK(M_Floats()[0] == 4.0f);
+    CHECK(!m_Enemy.script.state.interps[1].active);
+    CHECK(m_Enemy.script.state.interps[0].active);
+    M_TearDownRun();
+}
+
+TEST(operands_name_different_variables_in_each_table)
+{
+    M_SetUpRun("operands");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_SET_FLOAT, 1, M_F(10042.0f), M_F(30.0f));
+    M_INSTR(0, 0, ECL_OP_SET_INT, 3, 10000, 10042);
+    M_INSTR(0, 0, ECL_OP_SET_FLOAT, 3, M_F(10016.0f), M_F(10079.0f));
+    M_INSTR(0, 0, ECL_OP_SET_INT, 3, 10001, 10079);
+    M_INSTR(0, 0, ECL_OP_SET_FLOAT, 1, M_F(10045.0f), M_F(1.0f));
+    M_INSTR(0, 0, ECL_OP_SET_INT, 1, 10041, 20);
+    M_INSTR(0, 0, ECL_OP_SET_INT, 3, 10002, 10051);
+    M_Start();
+    m_Enemy.move.origin.x = 2.0f;
+    m_Enemy.move.delta.x = 5.0f;
+    m_Enemy.life = 77;
+    fake_PlayerState.pos.x = 50.0f;
+    M_Frames(1);
+    CHECK(m_Enemy.move.pos.x == 30.0f);
+    CHECK_EQ_INT(M_Ints()[0], 32);
+    CHECK(M_Floats()[0] == 5.0f);
+    CHECK_EQ_INT(M_Ints()[1], 10079);
+    CHECK(g_Player->pos.x == 50.0f);
+    CHECK_EQ_INT(g_Session->rank.value, 20);
+    CHECK_EQ_INT(M_Ints()[2], 77);
+    M_TearDownRun();
+}
+
+TEST(call_arguments_last_across_loads)
+{
+    M_SetUpRun("call_args");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_SET_INT, 1, 10062, 12);
+    M_Start();
+    M_Frames(1);
+    CHECK(M_Loads());
+    ECL_VARS vars = {};
+    EnemyEcl_CopySharedVars(&vars);
+    CHECK_EQ_INT(vars.args.ints[1], 12);
+    M_TearDownRun();
+}
+
+TEST(get_boss_reads_the_operand_in_the_boss_context)
+{
+    M_SetUpRun("boss_operand");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(0, 0, ECL_OP_GET_BOSS_INT, 3, 10000, 10008, 1);
+    M_INSTR(0, 0, ECL_OP_GET_BOSS_FLOAT, 3, M_F(10016.0f), M_F(10024.0f), 3);
+    M_Start();
+    M_InitEnemy(&m_Boss, 0);
+    m_Boss.script.current = &m_Boss.script.state;
+    m_Boss.script.ints[0] = 41;
+    fake_EnemyPoolState.bosses[1] = &m_Boss;
+    M_Floats()[0] = 6.0f;
+    M_Frames(1);
+    CHECK_EQ_INT(M_Ints()[0], 41);
+    CHECK(M_Floats()[0] == 6.0f);
+    M_TearDownRun();
+}
+
+TEST(the_interval_fires_the_held_instruction_with_the_rank)
+{
+    M_SetUpRun("interval");
+    EclBuilder_BeginSub(&m_Builder);
+    M_Start();
+    Session_SetRank(32);
+    m_Enemy.shots.interval = 2;
+    m_Enemy.shots.rank_columns_high = 2;
+    m_Enemy.shots.fire_instr = (ECL_INSTR) {
+        .opcode = ECL_OP_FIRE_FAN,
+        .param_mask = 1 << 2,
+        .args = { { .i = 0x00030002 },
+                  { .i = 10000 },
+                  { .i = 1 },
+                  { .f = 2.0f },
+                  { .f = 1.0f }, },
+    };
+    M_Ints()[0] = 4;
+    M_Frames(1);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 0);
+    M_Frames(1);
+    CHECK_EQ_INT(fake_Bullet.fire_count, 1);
+    CHECK_EQ_INT(fake_Bullet.fired.type, 2);
+    CHECK_EQ_INT(fake_Bullet.fired.color, 3);
+    CHECK_EQ_INT(fake_Bullet.fired.aim, ECL_OP_FIRE_FAN - 96);
+    CHECK_EQ_INT(fake_Bullet.fired.columns, 6);
+    CHECK_EQ_INT(fake_Bullet.fired.rows, 1);
+    M_TearDownRun();
+}
+
+TEST(a_move_by_angle_counts_down_its_duration)
+{
+    M_SetUpRun("move_angle");
+    EclBuilder_BeginSub(&m_Builder);
+    M_Start();
+    m_Enemy.flags.move = ENEMY_MOVE_ANGLE;
+    m_Enemy.move.speed = 2.0f;
+    m_Enemy.move.acceleration = 1.0f;
+    m_Enemy.move.duration = 2;
+    Timer_Set(&m_Enemy.move.timer, 2);
+    M_Frames(1);
+    CHECK(m_Enemy.move.speed == 3.0f);
+    CHECK(m_Enemy.move.velocity.x == 3.0f);
+    CHECK(m_Enemy.flags.move == ENEMY_MOVE_ANGLE);
+    M_Frames(1);
+    CHECK(m_Enemy.flags.move == ENEMY_MOVE_VELOCITY);
+    M_TearDownRun();
 }
 
 // Loads every script file of the retail game: each stage's, each stage's
