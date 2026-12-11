@@ -7,17 +7,8 @@
 #include <stdint.h>
 
 // Holds the translations that thcrap patches give for a game's text
-// outside its dialogue and endings: the strings of the executable
-// (stringlocs.js and stringdefs.js, applied to the game's string table),
-// the spell card names (spells.js), the stage titles (stages.js), the
-// song titles (themes.js) and the music room comments (musiccmt.js). The
-// strings of the executable are plain: thcrap's markup and translator
-// notes are taken out. The other texts keep them, for Anm_RenderText to
-// lay out.
-//
-// The translations only change what is drawn. Nothing that the simulation
-// reads or that the score file stores changes, so the spell card histories
-// keep the names from the ECL files.
+// outside its dialogue and endings. They change only what is drawn, never
+// what the simulation reads or the score file stores.
 
 // Describes a game to Translation_Init: its thcrap id (the directory of
 // its lang patches below thpatch/lang), the base address of its retail
@@ -68,9 +59,11 @@ RESULT Translation_OpenFont(const char *family, float pixel_height, FONT **out);
 // executable patches do.
 bool Translation_HasBaseTsa(void);
 
-// Loads the translations of patches and applies the string table of game
-// to its strings. Never fails: a file that is missing or broken leaves the
-// original text. A nullptr patches loads nothing.
+// Loads the translations of patches: stringlocs.js and stringdefs.js,
+// applied to the string table of game, which lose thcrap's markup and
+// notes; spells.js, stages.js, themes.js and musiccmt.js, which keep them
+// for Anm_RenderText. Never fails: a file that is missing or broken leaves
+// the original text. A nullptr patches loads nothing.
 void Translation_Init(const PATCH_STACK *patches, const TRANSLATION_GAME *game);
 
 // Releases the translations and gives the game's strings their defaults

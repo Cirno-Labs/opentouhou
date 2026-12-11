@@ -4,9 +4,6 @@
 
 // Owns the generator that draws all of the gameplay randomness, so
 // replays repeat every draw from the seed they store.
-//
-// RandomState_* run on a state of the caller's own; Random_* run the same
-// functions on the game's shared state.
 
 typedef struct {
     uint16_t seed;
