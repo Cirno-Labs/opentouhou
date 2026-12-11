@@ -41,6 +41,18 @@ th08_tests = {
         'th08_etama_setup.c',
       ],
     },
+    # Builds its sprites and a script file with the timelines of each test.
+    'th08/enemy': {
+      'sources': th08_data + [
+        'fakes/bullet_pool.c',
+        'fakes/effect_pool.c',
+        'fakes/gui.c',
+        'fakes/item_pool.c',
+        'fakes/player.c',
+        'th08_ecl_builder.c',
+      ],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     # Builds its script files, and also loads the retail ones in $TH08_DATA,
     # with that test skipped without it.
     'th08/enemy_ecl': {

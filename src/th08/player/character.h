@@ -161,6 +161,10 @@ typedef struct PLAYER {
     VEC3 homing_target;
     VEC3 aim_target;
     bool target_found;
+    // Is the enemy that the homing options chase and the enemy homing
+    // shots fly at, set by the enemy update: the one highest up within
+    // 64 in x that follows no leader. The pool clears it as the enemy goes.
+    const struct ENEMY *homing_enemy;
 
     // Hold the effects that follow the player: while focused, while the
     // gauge is in a far zone, the ring of a death's bomb window, and the
@@ -281,3 +285,17 @@ void Player_SetAimTarget(VEC3 pos);
 // Marks that a boss gave the targets this frame, which keeps the lower
 // enemies from taking them.
 void Player_MarkTargetFound(void);
+
+// Sets or clears the enemy of homing_enemy.
+void Player_SetHomingEnemy(const struct ENEMY *enemy);
+
+// Returns Player_CalcShotDamage for the player.
+int32_t Player_CalcDamage(
+    VEC3 pos, VEC3 size, int32_t *damage_taken, bool *hit_by_bomb);
+
+// Makes a PLAYER_ALIVE player PLAYER_INVULNERABLE for frames.
+void Player_MakeInvulnerable(int32_t frames);
+
+// Restarts the drift of the gauge as if the player had not fired for 30
+// frames.
+void Player_HoldGaugeDrift(void);

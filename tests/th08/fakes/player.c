@@ -51,7 +51,7 @@ PLAYER_CONTACT Player_CheckHitAreas(const VEC3 pos, const VEC3 size)
 
 PLAYER_CONTACT Player_CheckHitIgnoringAreas(const VEC3 pos, const VEC3 size)
 {
-    return PLAYER_CONTACT_NONE;
+    return fake_Player.hit_ignoring_areas;
 }
 
 PLAYER_CONTACT Player_CheckGraze(const VEC3 pos, const VEC3 size)
@@ -151,12 +151,38 @@ PLAYER_OPTION *Player_GetBombOption(const int32_t index)
 
 void Player_SetHomingTarget(const VEC3 pos)
 {
+    fake_PlayerState.homing_target = pos;
 }
 
 void Player_SetAimTarget(const VEC3 pos)
 {
+    fake_PlayerState.aim_target = pos;
 }
 
 void Player_MarkTargetFound(void)
+{
+    fake_PlayerState.target_found = true;
+}
+
+void Player_SetHomingEnemy(const struct ENEMY *const enemy)
+{
+    fake_PlayerState.homing_enemy = enemy;
+}
+
+int32_t Player_CalcDamage(
+    const VEC3 pos, const VEC3 size, int32_t *const damage_taken,
+    bool *const hit_by_bomb)
+{
+    fake_Player.damage_count++;
+    *hit_by_bomb = fake_Player.damage_by_bomb;
+    return fake_Player.damage;
+}
+
+void Player_MakeInvulnerable(const int32_t frames)
+{
+    fake_Player.invulnerable_frames = frames;
+}
+
+void Player_HoldGaugeDrift(void)
 {
 }

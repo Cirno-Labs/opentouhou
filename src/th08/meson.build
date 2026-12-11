@@ -19,6 +19,7 @@ th08_lib = static_library(
   'data.c',
   'effect_pool.c',
   'enemy/ecl/file.c',
+  'enemy/pool.c',
   'game.c',
   'game_time.c',
   'gui/draw.c',
