@@ -144,6 +144,11 @@ bool Player_IsYoukai(void)
     return fake_PlayerState.youkai;
 }
 
+PLAYER_OPTION *Player_GetBombOption(const int32_t index)
+{
+    return &fake_PlayerState.options[index];
+}
+
 void Player_SetHomingTarget(const VEC3 pos)
 {
 }

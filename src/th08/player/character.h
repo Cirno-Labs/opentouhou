@@ -60,8 +60,8 @@ typedef struct {
     // Deals damage on frames where frames_left % damage_interval is 0.
     int32_t damage_interval;
     bool active;
-    // Set on the boxes that burst no sparks: those of trail lasers and of
-    // Reimu's orbs.
+    // Set on the boxes that burst no sparks: those of trail lasers, of
+    // Reimu's orbs and of Marisa's sparks.
     bool laser;
 } PLAYER_AREA;
 
@@ -267,6 +267,10 @@ PLAYER_AREA *Player_AddBombHitboxCircle(
 
 // Returns whether the youkai of the team is in front.
 bool Player_IsYoukai(void);
+
+// Returns the option at index, which Alice's and Remilia's bombs move and
+// restart themselves.
+PLAYER_OPTION *Player_GetBombOption(int32_t index);
 
 // Aims the homing shots at pos.
 void Player_SetHomingTarget(VEC3 pos);

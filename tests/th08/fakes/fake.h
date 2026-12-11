@@ -102,6 +102,7 @@ typedef struct {
     int32_t start_count;
     int32_t update_count;
     int32_t draw_count;
+    int32_t ring_count; // Bomb_StartFadingRing calls
     // Stops the bomb in the Bomb_Update call that makes update_count reach
     // it, when above 0.
     int32_t stop_at;

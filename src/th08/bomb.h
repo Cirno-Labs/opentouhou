@@ -90,6 +90,8 @@ typedef struct {
 // Each character's bomb and Last Word.
 extern const BOMB_STRATEGY g_BombReimu;
 extern const BOMB_STRATEGY g_BombYukari;
+extern const BOMB_STRATEGY g_BombMarisa;
+extern const BOMB_STRATEGY g_BombAlice;
 
 extern const BOMB *const g_Bomb;
 
@@ -123,12 +125,25 @@ void Bomb_SetUp(BOMB *bomb, int32_t duration, int32_t invulnerable_frames);
 // Returns whether the bomb's timer ticked to frame this frame.
 bool Bomb_HasTickedTo(const BOMB *bomb, int32_t frame);
 
+// Returns whether the bomb's timer ticked to a multiple of frames this
+// frame.
+bool Bomb_HasTickedEvery(const BOMB *bomb, int32_t frames);
+
 // Returns whether the bomb runs its first frame.
 bool Bomb_IsStarting(const BOMB *bomb);
 
 // Tints the stage from gray to tint over the first 60 frames of the bomb,
 // and back over the last 60, keeping the tint through the next frame.
 void Bomb_Tint(const BOMB *bomb, uint32_t tint);
+
+// Starts a fading ring of 32 segments with waves at the player, in
+// reserved effect slot 4 plus spawn_count % 4, on script unless it is 0.
+// Over 30 frames its radius and y radius ease out to to, its width grows
+// from width to width_to, and it turns red and fades out. Counts it in
+// spawn_count and plays the laser sound.
+void Bomb_StartFadingRing(
+    BOMB *bomb, int32_t script, float waves, VEC3 to, float width,
+    float width_to);
 
 // Moves vm to pos in the play area, plus its pos_offset, at depth 0.
 void Bomb_Place(ANM_VM *vm, VEC3 pos);

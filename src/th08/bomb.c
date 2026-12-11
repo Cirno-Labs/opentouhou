@@ -5,6 +5,7 @@
 #include "th08/item_pool.h"
 #include "th08/playfield.h"
 #include "th08/session.h"
+#include "th08/sound.h"
 #include "th08/stage.h"
 
 #include "core/base/assert.h"
@@ -16,6 +17,8 @@
 #define M_START_DURATION 999 // until the bomb sets its own
 #define M_TINT_FRAMES 60
 #define M_GAUGE_SHIFT 26000 // over the duration
+#define M_FADING_RING_FIRST_SLOT 4
+#define M_FADING_RING_FRAMES 30
 
 static BOMB m_Bomb;
 const BOMB *const g_Bomb = &m_Bomb;
@@ -23,13 +26,13 @@ const BOMB *const g_Bomb = &m_Bomb;
 // Holds the strategies of each shot type: the human's, then the youkai's.
 static const BOMB_STRATEGY *const m_Strategies[SHOT_TYPE_COUNT][2] = {
     [SHOT_TYPE_BARRIER_TEAM] = { &g_BombReimu, &g_BombYukari },
-    [SHOT_TYPE_MAGIC_TEAM] = { nullptr, nullptr },
+    [SHOT_TYPE_MAGIC_TEAM] = { &g_BombMarisa, &g_BombAlice },
     [SHOT_TYPE_SCARLET_TEAM] = { nullptr, nullptr },
     [SHOT_TYPE_GHOST_TEAM] = { nullptr, nullptr },
     [SHOT_TYPE_REIMU] = { &g_BombReimu, &g_BombReimu },
     [SHOT_TYPE_YUKARI] = { &g_BombYukari, &g_BombYukari },
-    [SHOT_TYPE_MARISA] = { nullptr, nullptr },
-    [SHOT_TYPE_ALICE] = { nullptr, nullptr },
+    [SHOT_TYPE_MARISA] = { &g_BombMarisa, &g_BombMarisa },
+    [SHOT_TYPE_ALICE] = { &g_BombAlice, &g_BombAlice },
     [SHOT_TYPE_SAKUYA] = { nullptr, nullptr },
     [SHOT_TYPE_REMILIA] = { nullptr, nullptr },
     [SHOT_TYPE_YOUMU] = { nullptr, nullptr },
@@ -131,9 +134,23 @@ bool Bomb_HasTickedTo(const BOMB *const bomb, const int32_t frame)
     return Timer_HasTicked(&bomb->timer) && bomb->timer.current == frame;
 }
 
+bool Bomb_HasTickedEvery(const BOMB *const bomb, const int32_t frames)
+{
+    return Timer_HasTicked(&bomb->timer) && bomb->timer.current % frames == 0;
+}
+
 bool Bomb_IsStarting(const BOMB *const bomb)
 {
     return Bomb_HasTickedTo(bomb, 0);
+}
+
+// Starts the interpolation of kind over the 30 frames of a fading ring.
+static void M_StartInterp(
+    ANM_VM *const vm, const ANM_INTERP kind, const ANM_EASE ease)
+{
+    Timer_Set(&vm->interp_time[kind], 0);
+    vm->interp_length[kind] = M_FADING_RING_FRAMES;
+    vm->interp_ease[kind] = (uint8_t)ease;
 }
 
 // Returns the channel at shift of tint, faded in from 0x80 over 60 frames
@@ -159,6 +176,36 @@ void Bomb_Tint(const BOMB *const bomb, const uint32_t tint)
         | M_FadeChannel(tint, 8, frames) | M_FadeChannel(tint, 0, frames);
     Anm_ResetColorModulation();
     Stage_KeepTint(0x80u << 24 | color);
+}
+
+void Bomb_StartFadingRing(
+    BOMB *const bomb, const int32_t script, const float waves, const VEC3 to,
+    const float width, const float width_to)
+{
+    const int32_t slot = M_FADING_RING_FIRST_SLOT + bomb->spawn_count % 4;
+    EFFECT *const effect = EffectPool_SpawnReserved(
+        EFFECT_RING_FADE, bomb->player_pos, slot, 0xffffffffu);
+    if (script != 0) {
+        Anm_StartScript(&effect->vm, script);
+    }
+    effect->ring.segments = 0x20;
+    effect->ring.waves = waves;
+    ANM_VM *const vm = &effect->vm;
+    M_StartInterp(vm, ANM_INTERP_POS, ANM_EASE_OUT2);
+    vm->move_from = (VEC3) { 0.0f, 0.0f, 0.0f };
+    vm->move_to = to;
+    M_StartInterp(vm, ANM_INTERP_SCALE, ANM_EASE_IN2);
+    vm->scale_from = (VEC2) { width, 0.0f };
+    vm->scale_to = (VEC2) { width_to, 0.0f };
+    M_StartInterp(vm, ANM_INTERP_ALPHA, ANM_EASE_IN4);
+    vm->color_from = (vm->color_from & 0xffffffu) | 0xff000000u;
+    vm->color_to &= 0xffffffu;
+    M_StartInterp(vm, ANM_INTERP_COLOR, ANM_EASE_LINEAR);
+    vm->color_from = (vm->color_from & 0xff000000u) | 0xffffffu;
+    vm->color_to = (vm->color_to & 0xff000000u) | 0xff0000u;
+    Anm_Step(vm);
+    bomb->spawn_count++;
+    Sound_PlayEffectAt(SOUND_EFFECT_LASER_1, bomb->player_pos.x);
 }
 
 void Bomb_Place(ANM_VM *const vm, const VEC3 pos)

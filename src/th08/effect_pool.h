@@ -25,8 +25,9 @@
 
 // Selects what an effect shows and how it moves. Enemy scripts pick types
 // by number too, so the numbers are fixed. The types that are not named
-// only run their script, but for the bombs' rings (36, 37, 41 to 46 and
-// 48), which this module does not run.
+// only run their script, but for rings 36 and 37, which this module does
+// not run, and the bombs' rings (EFFECT_BOMB_RING), whose update the bomb
+// sets.
 typedef enum {
     EFFECT_EXPLOSION = 0,
     EFFECT_EXPLOSION_SPIN = 1,
@@ -46,6 +47,9 @@ typedef enum {
     // A ring of radius velocity.y, velocity.z wide, from angle velocity.x,
     // whose script sets its width (scale_x) and radius (pos.x).
     EFFECT_RING = 35,
+    // Rings that the bombs start, whose update the bomb sets: 41 to 46 and
+    // 48, each with its own script.
+    EFFECT_BOMB_RING = 41,
     // A ring whose script sets its width, radius and y radius or wave
     // (pos.y), angle (rotation.z), ellipse turn or wave start (rotation.y),
     // segments (int_vars[0]) and waves (int_vars[1]).
