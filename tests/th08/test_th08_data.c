@@ -1,10 +1,14 @@
+#include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th08/th08_data.h"
+#include "th08/anm.h"
 #include "th08/data.h"
+#include "th08/game_time.h"
 
 #include "core/archive.h"
 #include "core/base/memory.h"
+#include "core/base/string.h"
 #include "core/base/utils.h"
 #include "core/host.h"
 #include "core/host/null.h"
@@ -236,4 +240,103 @@ TEST(data_mount_takes_the_retail_files)
     CHECK(Reader_Size(&reader) > 0);
     Reader_Close(&reader);
     NullHost_CloseFiles();
+}
+
+// Lists the names of the archive's entries that end in suffix, allocated
+// from the heap, and returns their count.
+static int32_t M_ListEntries(
+    const char *const dir, const char *const suffix, char ***const names)
+{
+    char path[1024];
+    snprintf(path, sizeof(path), "%s/th08.dat", dir);
+    READER file;
+    CHECK(Result_Log(Reader_OpenFile(&file, path), LOG_LEVEL_ERROR));
+    ARCHIVE *archive;
+    CHECK(Result_Log(
+        Archive_Open(&g_PbgzFormat, &file, &g_HeapAllocator, &archive),
+        LOG_LEVEL_ERROR));
+    const int32_t count = Archive_GetCount(archive);
+    *names = Mem_AllocArr((size_t)count, sizeof(char *));
+    int32_t found = 0;
+    const size_t length = strlen(suffix);
+    for (int32_t i = 0; i < count; i++) {
+        const char *const name =
+            ArchiveEntry_GetName(Archive_GetEntry(archive, i));
+        const size_t name_length = strlen(name);
+        if (name_length >= length
+            && strcmp(name + name_length - length, suffix) == 0) {
+            (*names)[found++] = Str_Dup(name);
+        }
+    }
+    Archive_Close(archive);
+    return found;
+}
+
+static void M_FreeNames(char **const names, const int32_t count)
+{
+    for (int32_t i = 0; i < count; i++) {
+        Mem_Free(names[i]);
+    }
+    Mem_Free(names);
+}
+
+TEST(every_retail_anm_loads_and_runs_its_scripts)
+{
+    const char *const dir = M_GetRetailDir();
+    char **names;
+    const int32_t count = M_ListEntries(dir, ".anm", &names);
+    CHECK(count > 0);
+    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
+    GfxRecorder_Start();
+    GameTime_Resume();
+    Anm_Init(&g_HeapAllocator);
+    int32_t most_sprites = 0;
+    int32_t most_scripts = 0;
+    int32_t most_textures = 0;
+    for (int32_t i = 0; i < count; i++) {
+        CHECK(Result_Log(Anm_Load(0, names[i], 0), LOG_LEVEL_ERROR));
+        int32_t sprites = 0;
+        while (sprites < ANM_SPRITE_COUNT
+               && Anm_GetSpriteEntry(sprites)->slot == 0) {
+            sprites++;
+        }
+        int32_t scripts = 0;
+        while (scripts < ANM_SCRIPT_COUNT
+               && Anm_GetScript(scripts) != nullptr) {
+            const ANM_SCRIPT *const script = Anm_GetScript(scripts);
+            for (int32_t k = 0; k < script->count; k++) {
+                const int16_t opcode = script->instrs[k].opcode;
+                if (opcode < -1 || opcode > 89) {
+                    printf(
+                        "%s script %d: unknown opcode %d\n", names[i], scripts,
+                        opcode);
+                    CHECK(false);
+                }
+            }
+            ANM_VM vm;
+            Anm_ClearVm(&vm);
+            Anm_StartScript(&vm, scripts);
+            for (int32_t step = 0; step < 600; step++) {
+                Anm_Step(&vm);
+            }
+            scripts++;
+        }
+        int32_t textures = 0;
+        while (textures < ANM_SLOT_TEXTURE_COUNT
+               && Anm_GetTexture(ANM_SLOT_TEXTURE(0, textures)) != nullptr) {
+            textures++;
+        }
+        most_textures = textures > most_textures ? textures : most_textures;
+        most_sprites = sprites > most_sprites ? sprites : most_sprites;
+        most_scripts = scripts > most_scripts ? scripts : most_scripts;
+        Anm_Free(0);
+    }
+    printf(
+        "%d ANM files, at most %d textures, %d sprites and %d scripts\n", count,
+        most_textures, most_sprites, most_scripts);
+    Anm_Shutdown();
+    GfxRecorder_Stop();
+    NullHost_CloseFiles();
+    M_FreeNames(names, count);
 }

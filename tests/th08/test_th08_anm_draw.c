@@ -1,0 +1,380 @@
+#include "tests/gfx_recorder.h"
+#include "tests/test.h"
+#include "th08/anm.h"
+
+#include "core/base/color.h"
+#include "core/base/memory.h"
+#include "core/math/x87.h"
+
+// Sets vm up on a 64 x 16 sprite of a 256 x 64 texture.
+static void M_Setup(ANM_VM *const vm)
+{
+    GfxRecorder_Start();
+    Anm_Init(&g_HeapAllocator);
+    CHECK(Result_Log(
+        Anm_CreateTexture(0, 256, 64, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
+    const ANM_SPRITE sprite = {
+        .slot = 0,
+        .x1 = 64.0f,
+        .y1 = 16.0f,
+        .texture_width = 256.0f,
+        .texture_height = 64.0f,
+        .u0 = 0.125f,
+        .u1 = 0.375f,
+        .v1 = 0.25f,
+        .width = 64.0f,
+        .height = 16.0f,
+        .scale_x = 1.0f,
+        .scale_y = 1.0f,
+    };
+    Anm_SetSpriteEntry(3, &sprite);
+    Anm_ClearVm(vm);
+    Anm_ResetVm(vm);
+    Anm_SetSprite(vm, 3);
+    Anm_SetShake(0.0f, 0.0f);
+    Anm_ResetColorModulation();
+    Anm_SetLastCamera(-1);
+    Gfx_BeginTick((GFX_COLOR) {});
+}
+
+static void M_Teardown(void)
+{
+    GfxRecorder_Stop();
+    Anm_Shutdown();
+}
+
+TEST(unrotated_sprites_round_after_the_shake)
+{
+    ANM_VM vm;
+    M_Setup(&vm);
+    vm.pos = (VEC3) { 100.25f, 50.75f, 0.5f };
+    vm.uv_scroll_x = 0.125f;
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    Anm_DrawUnrotated(&vm, &draw);
+    Anm_SetShake(1.5f, 0.0f);
+    Anm_DrawUnrotated(&vm, &draw);
+    Anm_DrawNoRound(&vm, &draw);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 3);
+    const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(0);
+    CHECK(quad->vertices[0].position.x == 68.0f);
+    CHECK(quad->vertices[0].position.y == 43.0f);
+    CHECK(quad->vertices[2].position.x == 132.0f);
+    CHECK(quad->vertices[2].position.y == 59.0f);
+    CHECK(quad->vertices[0].uv.x == 0.25f);
+    CHECK(quad->vertices[2].uv.x == 0.5f);
+    CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 70.0f);
+    CHECK(GfxRecorder_Quad(2)->vertices[0].position.x == 70.25f);
+    M_Teardown();
+}
+
+TEST(sprites_outside_the_viewport_are_skipped)
+{
+    ANM_VM vm;
+    M_Setup(&vm);
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    vm.pos = (VEC3) { -40.0f, 50.0f, 0.0f };
+    Anm_DrawNoRound(&vm, &draw);
+    vm.pos.x = -31.0f;
+    Anm_DrawNoRound(&vm, &draw);
+    vm.color &= 0x00ffffffu;
+    Anm_DrawNoRound(&vm, &draw);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
+    M_Teardown();
+}
+
+TEST(screen_sprites_blend_without_rejecting_overlapping_depths)
+{
+    ANM_VM vm;
+    M_Setup(&vm);
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    vm.pos = (VEC3) { 100.0f, 100.0f, 0.0f };
+    Anm_DrawNoRound(&vm, &draw);
+    vm.pos.z = 0.5f;
+    vm.blend_mode = ANM_BLEND_ADD;
+    Anm_DrawNoRound(&vm, &draw);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
+    CHECK_EQ_INT(GfxRecorder_Quad(0)->state.blend, GFX_BLEND_ALPHA);
+    CHECK_EQ_INT(GfxRecorder_Quad(1)->state.blend, GFX_BLEND_ADD);
+    for (int32_t i = 0; i < 2; i++) {
+        CHECK_EQ_INT(GfxRecorder_Quad(i)->state.depth_test, GFX_DEPTH_ALWAYS);
+        CHECK(GfxRecorder_Quad(i)->state.depth_write);
+        CHECK_EQ_INT(GfxRecorder_Quad(i)->state.filter, GFX_FILTER_LINEAR);
+    }
+    M_Teardown();
+}
+
+TEST(colors_modulate_and_color2_replaces_color)
+{
+    ANM_VM vm;
+    M_Setup(&vm);
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    vm.pos = (VEC3) { 100.0f, 100.0f, 0.0f };
+    vm.color = COLOR_ARGB(0x80, 0x40, 0x20, 0x10);
+    Anm_SetColorModulation(COLOR_ARGB(0x80, 0xff, 0x40, 0x80));
+    Anm_DrawNoRound(&vm, &draw);
+    Anm_ResetColorModulation();
+    vm.color2 = COLOR_ARGB(0x11, 0x22, 0x33, 0x44);
+    vm.use_color2 = true;
+    Anm_DrawNoRound(&vm, &draw);
+    Gfx_EndTick();
+    const GFX_COLOR modulated = GfxRecorder_Quad(0)->vertices[0].color;
+    CHECK_EQ_INT(modulated.alpha, 0x80);
+    CHECK_EQ_INT(modulated.red, 0x7f);
+    CHECK_EQ_INT(modulated.green, 0x10);
+    CHECK_EQ_INT(modulated.blue, 0x10);
+    const GFX_COLOR second = GfxRecorder_Quad(1)->vertices[0].color;
+    CHECK_EQ_INT(second.alpha, 0x11);
+    CHECK_EQ_INT(second.blue, 0x44);
+    M_Teardown();
+}
+
+TEST(rotated_sprites_turn_the_other_way_from_th06)
+{
+    ANM_VM vm;
+    M_Setup(&vm);
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    vm.pos = (VEC3) { 100.0f, 100.0f, 0.0f };
+    vm.rotation.z = 0.5f;
+    Anm_Draw(&vm, &draw);
+    float s;
+    float c;
+    X87_SinCos(0.5f, &s, &c);
+    Gfx_EndTick();
+    const GFX_VERTEX *const top_right = &GfxRecorder_Quad(0)->vertices[1];
+    CHECK(top_right->position.x == 32.0f * c - -8.0f * s + 100.0f + 0.5f);
+    CHECK(top_right->position.y == 32.0f * s + -8.0f * c + 100.0f + 0.5f);
+    M_Teardown();
+}
+
+TEST(projected_sprites_scale_by_the_right_vector_and_reject_depth)
+{
+    ANM_VM vm;
+    M_Setup(&vm);
+    GFX_VIEW camera = {
+        .view = Mat4_Identity(),
+        .projection = Mat4_Identity(),
+        .viewport = { 0, 0, 512, 480, 0, 1 },
+    };
+    GFX_VIEW stage = camera;
+    stage.projection.m[0][0] = 2.0f;
+    Anm_SetCameras(&camera, &stage, (VEC3) { 0.03125f, 0.0f, 0.0f });
+    Anm_SetCamera(ANM_CAMERA_FIXED);
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    vm.pos = (VEC3) { 0.5f, 0.5f, 0.25f };
+    Anm_DrawProjected(&vm, &draw);
+    vm.pos.z = 1.5f;
+    Anm_DrawProjected(&vm, &draw);
+    vm.pos.z = -0.25f;
+    Anm_DrawProjected(&vm, &draw);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
+    const GFX_VERTEX *const top_left = &GfxRecorder_Quad(0)->vertices[0];
+    CHECK(top_left->position.x == 128.5f);
+    CHECK(top_left->position.y == 56.5f);
+    CHECK(top_left->position.z == 0.25f);
+    M_Teardown();
+}
+
+TEST(draw_3d_sets_up_the_camera_of_its_flag)
+{
+    ANM_VM vm;
+    M_Setup(&vm);
+    GFX_VIEW camera = {
+        .view = Mat4_Identity(),
+        .projection = Mat4_Identity(),
+        .viewport = { 0, 0, 512, 480, 0, 1 },
+    };
+    GFX_VIEW stage = camera;
+    stage.projection.m[0][0] = 2.0f;
+    camera.id = ANM_VIEW_CAMERA;
+    stage.id = ANM_VIEW_STAGE;
+    Anm_SetCameras(&camera, &stage, (VEC3) { 0.03125f, 0.0f, 0.0f });
+    Anm_SetCamera(ANM_CAMERA_FIXED);
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    vm.pos = (VEC3) { 0.5f, 0.5f, 0.25f };
+    vm.scale_x = 2.0f;
+    vm.scale_changed = true;
+    vm.stage_camera = true;
+    Anm_Draw3D(&vm, &draw);
+    CHECK(!vm.scale_changed && !vm.rotation_changed);
+    CHECK(vm.draw_matrix.m[0][0] == 0.5f);
+    // The stage camera stays current for the projected sprite after it.
+    Anm_DrawProjected(&vm, &draw);
+    // The flag matches the last 3D sprite's, so the fixed camera stays.
+    Anm_SetCamera(ANM_CAMERA_FIXED);
+    Anm_Draw3D(&vm, &draw);
+    Anm_SetLastCamera(-1);
+    Anm_Draw3D(&vm, &draw);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 4);
+    const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(0);
+    const float fixed = GfxRecorder_Quad(2)->view.projection.m[0][0];
+    CHECK(quad->view.projection.m[0][0] == 2.0f * fixed);
+    CHECK(quad->vertices[0].position.x == -128.0f * 0.5f + 0.5f);
+    CHECK(quad->vertices[0].uv.x == 0.125f);
+    CHECK(quad->vertices[1].uv.x == 0.25f + 0.125f);
+    CHECK(
+        GfxRecorder_Quad(1)->vertices[0].position.x == 512.0f - 1024.0f + 0.5f);
+    CHECK(GfxRecorder_Quad(3)->view.projection.m[0][0] == 2.0f * fixed);
+    M_Teardown();
+}
+
+TEST(strips_draw_a_quad_per_vertex_pair)
+{
+    ANM_VM vm;
+    M_Setup(&vm);
+    ANM_DRAW draw = Anm_GetScreenDraw();
+    draw.interpolate = true;
+    draw.part = 5;
+    vm.blend_mode = ANM_BLEND_ADD;
+    ANM_STRIP_VERTEX vertices[6];
+    for (int32_t i = 0; i < 6; i++) {
+        vertices[i] = (ANM_STRIP_VERTEX) {
+            { 10.0f * (float)(i / 2), 20.0f * (float)(i % 2), 0.5f },
+            0x40000000u | (uint32_t)i,
+            { (float)i, 0.0f },
+        };
+    }
+    Anm_DrawStrip(&vm, vertices, 6, &draw);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
+    const GFX_RECORDED_QUAD *const second = GfxRecorder_Quad(1);
+    CHECK(second->state.blend == GFX_BLEND_ADD);
+    CHECK(second->vertices[0].position.x == 10.5f);
+    CHECK(second->vertices[0].position.y == 0.5f);
+    CHECK(second->vertices[1].uv.x == 3.0f);
+    CHECK(second->vertices[2].uv.x == 5.0f);
+    CHECK(second->vertices[3].uv.x == 4.0f);
+    CHECK_EQ_INT(second->vertices[2].color.blue, 5);
+    CHECK_EQ_INT(second->vertices[2].color.alpha, 0x40);
+    M_Teardown();
+}
+
+TEST(strips_of_hidden_or_transparent_sprites_are_skipped)
+{
+    ANM_VM vm;
+    M_Setup(&vm);
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    const ANM_STRIP_VERTEX vertices[4] = {};
+    vm.visible = false;
+    Anm_DrawStrip(&vm, vertices, 4, &draw);
+    vm.visible = true;
+    vm.color &= 0x00ffffffu;
+    Anm_DrawStrip(&vm, vertices, 4, &draw);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 0);
+    M_Teardown();
+}
+
+TEST(blend_modes_2_and_3_keep_the_last_blend)
+{
+    ANM_VM vm;
+    M_Setup(&vm);
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    vm.pos = (VEC3) { 100.0f, 100.0f, 0.0f };
+    const uint8_t modes[] = { ANM_BLEND_ALPHA, 2, ANM_BLEND_ADD, 3, 2 };
+    const GFX_BLEND blends[] = {
+        GFX_BLEND_ALPHA, GFX_BLEND_ALPHA, GFX_BLEND_ADD,
+        GFX_BLEND_ADD,   GFX_BLEND_ADD,
+    };
+    for (int32_t i = 0; i < 5; i++) {
+        vm.blend_mode = modes[i];
+        Anm_DrawNoRound(&vm, &draw);
+    }
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 5);
+    for (int32_t i = 0; i < 5; i++) {
+        CHECK_EQ_INT(GfxRecorder_Quad(i)->state.blend, blends[i]);
+    }
+    M_Teardown();
+}
+
+TEST(draw_sprite_draws_as_the_draw_mode_says)
+{
+    ANM_VM vm;
+    M_Setup(&vm);
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    vm.pos = (VEC3) { 100.25f, 100.25f, 0.0f };
+    vm.draw_mode = ANM_DRAW_MODE_UNROTATED;
+    Anm_DrawSprite(&vm, &draw);
+    vm.draw_mode = ANM_DRAW_MODE_ROTATED_NO_ROUND;
+    Anm_DrawSprite(&vm, &draw);
+    vm.draw_mode = 6;
+    Anm_DrawSprite(&vm, &draw);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
+    CHECK(GfxRecorder_Quad(0)->vertices[0].position.x == 68.0f);
+    CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 68.75f);
+    M_Teardown();
+}
+
+TEST(sprites_take_the_size_of_the_vm)
+{
+    ANM_VM vm;
+    M_Setup(&vm);
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    vm.pos = (VEC3) { 100.0f, 100.0f, 0.0f };
+    vm.sprite_width = 32.0f;
+    Anm_DrawNoRound(&vm, &draw);
+    Gfx_EndTick();
+    CHECK(GfxRecorder_Quad(0)->vertices[0].position.x == 84.5f);
+    M_Teardown();
+}
+
+static void M_MoveRight(ANM_VM *const vm, VEC3 *const center)
+{
+    center->x += 10.0f;
+    vm->int_vars[0]++;
+}
+
+TEST(a_projected_draw_moves_its_center_with_the_callback)
+{
+    ANM_VM vm;
+    M_Setup(&vm);
+    GFX_VIEW camera = {
+        .view = Mat4_Identity(),
+        .projection = Mat4_Identity(),
+        .viewport = { 0, 0, 512, 480, 0, 1 },
+    };
+    Anm_SetCameras(&camera, &camera, (VEC3) { 0.03125f, 0.0f, 0.0f });
+    Anm_SetCamera(ANM_CAMERA_FIXED);
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    vm.pos = (VEC3) { 0.5f, 0.5f, 0.25f };
+    Anm_DrawProjectedWithCallback(&vm, &draw, M_MoveRight);
+    vm.pos.z = 1.5f;
+    Anm_DrawProjectedWithCallback(&vm, &draw, M_MoveRight);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
+    CHECK_EQ_INT(vm.int_vars[0], 1);
+    CHECK(GfxRecorder_Quad(0)->vertices[0].position.x == 138.5f);
+    M_Teardown();
+}
+
+TEST(a_colored_fan_draws_untextured_triangle_pairs)
+{
+    ANM_VM vm;
+    M_Setup(&vm);
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    vm.blend_mode = ANM_BLEND_ADD;
+    ANM_FAN_VERTEX vertices[5];
+    for (int32_t i = 0; i < 5; i++) {
+        vertices[i] = (ANM_FAN_VERTEX) {
+            { (float)i, 2.0f * (float)i, 0.0f },
+            0x80000000u | (uint32_t)i,
+        };
+    }
+    Anm_DrawColoredFan(&vm, vertices, 5, &draw);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
+    const GFX_RECORDED_QUAD *const last = GfxRecorder_Quad(1);
+    CHECK(last->texture == nullptr);
+    CHECK_EQ_INT(last->state.blend, GFX_BLEND_ADD);
+    CHECK(last->vertices[0].position.x == 0.5f);
+    CHECK(last->vertices[1].position.x == 3.5f);
+    CHECK(last->vertices[3].position.x == 4.5f);
+    CHECK_EQ_INT(last->vertices[2].color.blue, 4);
+    M_Teardown();
+}
