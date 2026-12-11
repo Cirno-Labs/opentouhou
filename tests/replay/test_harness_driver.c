@@ -906,3 +906,45 @@ TEST(a_shot_list_can_come_from_a_file)
     Mem_Free(path);
     Mem_Free(root);
 }
+
+TEST(a_capture_holds_a_chain_of_full_runs)
+{
+    // A change of buttons every frame writes ~30 MiB of inputs.txt, as
+    // a case that chains four full runs does.
+    enum { M_FRAMES = 1600000 };
+    char *const root = TestDir_Prepare("driver_long");
+    char *const out_dir = TestDir_Join(root, "out");
+    char *const case_path = TestDir_Join(root, "long.othtc");
+    M_GAME game = {};
+    const PORT port = {
+        .game = &g_TestGame,
+        .context = &game,
+        .sample = M_Sample,
+        .idle = M_Idle,
+        .seed = M_Seed,
+    };
+    const RUN capture = {
+        .role = RUN_CAPTURE,
+        .game_dir = root,
+        .case_path = case_path,
+        .out_dir = out_dir,
+        .live = true,
+    };
+    DRIVER *driver;
+    CHECK(Result_Ignore(Driver_Open(&port, &capture, "native", &driver)));
+    while (game.frame < M_FRAMES) {
+        Driver_Buttons(driver, game.frame % 2);
+        Driver_EndCalc(driver);
+        CHECK(Result_Ignore(Driver_EndFrame(driver, nullptr)));
+        game.frame++;
+    }
+    bool differs = true;
+    CHECK(Result_Ignore(Driver_Close(driver, true, &differs)));
+    CHECK(!differs);
+    char *const inputs = M_ReadEntry(case_path, "inputs.txt");
+    CHECK(strlen(inputs) > 24 * 1024 * 1024);
+    Mem_Free(inputs);
+    Mem_Free(case_path);
+    Mem_Free(out_dir);
+    Mem_Free(root);
+}
