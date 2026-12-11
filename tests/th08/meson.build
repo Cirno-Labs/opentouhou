@@ -42,6 +42,12 @@ th08_tests = {
       'env': ['TEST_FONT_DIR'],
     },
     'th08/playfield': {'deps': [test_deps]},
+    'th08/scenes/music_room': {
+      'part': 'th08_music_room',
+      'sources': th08_data + ['../audio_backend_fake.c'],
+      'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th08/progress': {},
     'th08/replay': {},
     # Reads the replays in $TH08_REPLAYS, and skips without it.
