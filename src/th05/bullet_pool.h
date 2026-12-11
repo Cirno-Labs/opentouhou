@@ -100,14 +100,14 @@ typedef struct {
 // The pool's state, valid between Begin and End.
 extern const BULLET_POOL *const g_BulletPool;
 
-// Starts MAIN with rank 0..4 and its resolved turbo setting. Borrows the 16
-// by 16 and 32 by 32 banks until End; small_first and large_first are the
-// global pattern numbers of their first images. Bullets draw their pattern,
-// pellet clouds 148..151 and decay cels 156..163 from the small bank; spawn
-// clouds 12..19 from the large one.
+// Starts MAIN with rank 0..4 and its resolved turbo setting. Borrows the 32
+// by 32 bank until End; large_first is the global pattern number of its
+// first image. Bullets draw their pattern, pellet clouds 148..151 and
+// decay cels 156..163 by global pattern from MAIN's table, so the Extra
+// fight's ST06_16.BFT replaces them; spawn clouds 12..19 come from the
+// large bank.
 void BulletPool_Begin(
-    uint8_t rank, bool turbo, const BFNT_PATTERN_BANK *small_patterns,
-    uint16_t small_first, const BFNT_PATTERN_BANK *large_patterns,
+    uint8_t rank, bool turbo, const BFNT_PATTERN_BANK *large_patterns,
     uint16_t large_first);
 
 // Stops the pool and clears everything.

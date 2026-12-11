@@ -45,7 +45,7 @@ static const BFNT_PATTERN_BANK m_Hero = {
     .bytes = m_HeroBytes,
 };
 
-static const BFNT_PATTERN_IMAGE m_Patterns[256] = { { &m_Hero, 0 } };
+static BFNT_PATTERN_IMAGE m_Patterns[256];
 
 static uint8_t m_Performance;
 static uint32_t m_Score;
@@ -152,7 +152,13 @@ static void M_Begin(const uint8_t rank)
     Random_Seed(318);
     Random_Fill(RANDOM_FILL_BACKWARD);
     Random_Rewind();
-    BulletPool_Begin(rank, false, &m_Small, SMALL_FIRST, &m_Large, LARGE_FIRST);
+    memset(m_Patterns, 0, sizeof(m_Patterns));
+    m_Patterns[0] = (BFNT_PATTERN_IMAGE) { &m_Hero, 0 };
+    for (uint16_t image = 0; image < 256 - SMALL_FIRST; image++) {
+        m_Patterns[SMALL_FIRST + image] =
+            (BFNT_PATTERN_IMAGE) { &m_Small, image };
+    }
+    BulletPool_Begin(rank, false, &m_Large, LARGE_FIRST);
     BulletPool_ResetStage();
 }
 
@@ -317,6 +323,28 @@ TEST(a_clear_draws_a_pellet_spawned_after_the_update_as_pattern_0)
     M_Step(2, &slowdown);
     CHECK_EQ_INT(m_TinyCount, 1);
     CHECK(m_Banks[0] == &m_Small);
+    BulletPool_End();
+}
+
+TEST(bullets_draw_the_pattern_that_mains_table_holds)
+{
+    // The Extra fight replaces the shared 16 by 16 patterns in MAIN's
+    // table; bullets draw what the table holds.
+    M_Begin(1);
+    static const BFNT_PATTERN_BANK extra = {
+        .width = 16,
+        .height = 16,
+        .count = 1,
+        .bytes = m_HeroBytes,
+    };
+    m_Patterns[52] = (BFNT_PATTERN_IMAGE) { &extra, 0 };
+    BULLET_TEMPLATE value = M_Template(BULLET_SINGLE, 0);
+    value.pattern = 52;
+    M_Spawn(value);
+    uint8_t slowdown = 1;
+    M_Step(1, &slowdown);
+    CHECK(m_TinyCount >= 1);
+    CHECK(m_Banks[0] == &extra);
     BulletPool_End();
 }
 
