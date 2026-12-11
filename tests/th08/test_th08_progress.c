@@ -22,7 +22,7 @@ static void M_SetUp(const int32_t index, const SPELL_CARD_HISTORY *const card)
     static PRACTICE_SCORES practice[SCORE_SHOT_COUNT];
     static HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
     static LAST_NAME last_name;
-    static const LAST_SPELLS last_spells = { .open = { [2] = 0xcf } };
+    static const LAST_WORDS last_words = { .open = { [2] = 0xcf } };
     static const PLAY_STATS play_stats = {
         .header = { .magic = 0x54534c50, .size = 0x228, .version = 2 },
     };
@@ -49,7 +49,7 @@ static void M_SetUp(const int32_t index, const SPELL_CARD_HISTORY *const card)
         .clears = clears,
         .practice = practice,
         .last_name = &last_name,
-        .last_spells = &last_spells,
+        .last_words = &last_words,
         .play_stats = &play_stats,
     };
     WRITER writer;
@@ -227,12 +227,12 @@ TEST(restore_puts_back_the_spell_cards_of_the_game_start)
     M_TearDown();
 }
 
-TEST(load_title_progress_reads_the_last_spells)
+TEST(load_title_progress_reads_the_last_words)
 {
     M_SetUp(0, nullptr);
     Progress_LoadTitleProgress();
-    CHECK(Progress_IsLastSpellOpen(0xcf));
-    CHECK(!Progress_IsLastSpellOpen(0xcd));
+    CHECK(Progress_IsLastWordOpen(0xcf));
+    CHECK(!Progress_IsLastWordOpen(0xcd));
     CHECK_EQ_INT(g_Progress->clears[0].no_continues[0], 1);
     M_TearDown();
 }
@@ -243,13 +243,13 @@ TEST(a_save_keeps_the_progress_and_reloads_on_the_title)
     Progress_LoadGameProgress();
     Progress_AddSpellCardAttempt(30, "X", "");
     Progress_MarkCleared(SHOT_TYPE_MAGIC_TEAM, 1, STAGE_6B, false);
-    Progress_OpenLastSpell(0xdd);
+    Progress_OpenLastWord(0xdd);
     Progress_Save();
     Progress_Reset();
     Progress_LoadTitleProgress();
     CHECK_EQ_INT(g_Progress->spell_cards[30].attempts[2], 1);
     CHECK(Progress_HasExtraOpen(SHOT_TYPE_MAGIC_TEAM));
-    CHECK(Progress_IsLastSpellOpen(0xdd));
+    CHECK(Progress_IsLastWordOpen(0xdd));
     CHECK(Progress_IsSpellCardSeen(30));
     M_TearDown();
 }
@@ -372,7 +372,7 @@ TEST(ending_skip_is_taken_once)
     M_TearDown();
 }
 
-TEST(spell_cards_are_seen_by_attempts_and_last_spells_by_opening)
+TEST(spell_cards_are_seen_by_attempts_and_last_words_by_opening)
 {
     M_SetUp(0, nullptr);
     Progress_LoadGameProgress();
@@ -382,10 +382,10 @@ TEST(spell_cards_are_seen_by_attempts_and_last_spells_by_opening)
     CHECK(Progress_IsSpellCardSeen(10));
     Progress_AddSpellCardAttempt(0xd0, "X", "");
     CHECK(!Progress_IsSpellCardSeen(0xd0));
-    Progress_OpenLastSpell(0xd0);
+    Progress_OpenLastWord(0xd0);
     CHECK(Progress_IsSpellCardSeen(0xd0));
-    CHECK(Progress_IsLastSpellOpen(0xd0));
-    CHECK_EQ_INT(g_Progress->last_spells.open[3], 0xd0);
+    CHECK(Progress_IsLastWordOpen(0xd0));
+    CHECK_EQ_INT(g_Progress->last_words.open[3], 0xd0);
     M_TearDown();
 }
 

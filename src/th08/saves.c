@@ -32,7 +32,7 @@
 #define M_CLEAR_MAGIC 0x44524c43
 #define M_PRACTICE_MAGIC 0x52435350
 #define M_LAST_NAME_MAGIC 0x4d4e534c
-#define M_LAST_SPELLS_MAGIC 0x50534c46
+#define M_LAST_WORDS_MAGIC 0x50534c46
 #define M_PLAY_STATS_MAGIC 0x54534c50
 #define M_GAME_VERSION_MAGIC 0x4d535256
 #define M_CHUNK_HEADER_SIZE 12
@@ -41,7 +41,7 @@
 #define M_CLEAR_SIZE 0x24
 #define M_PRACTICE_SIZE 0x178
 #define M_LAST_NAME_SIZE 0x18
-#define M_LAST_SPELLS_SIZE 0x20
+#define M_LAST_WORDS_SIZE 0x20
 #define M_PLAY_STATS_SIZE 0x228
 #define M_GAME_VERSION_SIZE 0x1c
 // The size and checksum of the 1.00d executable, which its version file
@@ -549,19 +549,19 @@ static bool M_CopyLastName(const SCORE_FILE *const file, LAST_NAME *const name)
     return false;
 }
 
-bool Saves_LoadLastSpells(
-    const SCORE_FILE *const file, LAST_SPELLS *const last_spells)
+bool Saves_LoadLastWords(
+    const SCORE_FILE *const file, LAST_WORDS *const last_words)
 {
     bool past = false;
     for (M_CHUNKS chunks = M_FirstChunk(file); !past && M_ReadChunk(&chunks);
          M_NextChunk(&chunks)) {
         READER reader;
         if (M_Record(
-                &chunks, M_LAST_SPELLS_MAGIC, M_VERSION, M_LAST_SPELLS_SIZE,
+                &chunks, M_LAST_WORDS_MAGIC, M_VERSION, M_LAST_WORDS_SIZE,
                 &reader, &past)) {
-            M_ReadHeader(&reader, &last_spells->header);
+            M_ReadHeader(&reader, &last_words->header);
             Reader_ReadBytes(
-                &reader, last_spells->open, sizeof(last_spells->open));
+                &reader, last_words->open, sizeof(last_words->open));
             return true;
         }
     }
@@ -750,12 +750,11 @@ static void M_WriteChunks(
     M_WriteHeader(writer, &progress->last_name->header);
     Writer_WriteBytes(
         writer, progress->last_name->name, sizeof(progress->last_name->name));
-    const LAST_SPELLS *const last_spells = progress->last_spells;
-    const CHUNK_HEADER last_spells_header = M_Header(
-        &last_spells->header, M_LAST_SPELLS_MAGIC, M_LAST_SPELLS_SIZE,
-        M_VERSION);
-    M_WriteHeader(writer, &last_spells_header);
-    Writer_WriteBytes(writer, last_spells->open, sizeof(last_spells->open));
+    const LAST_WORDS *const last_words = progress->last_words;
+    const CHUNK_HEADER last_words_header = M_Header(
+        &last_words->header, M_LAST_WORDS_MAGIC, M_LAST_WORDS_SIZE, M_VERSION);
+    M_WriteHeader(writer, &last_words_header);
+    Writer_WriteBytes(writer, last_words->open, sizeof(last_words->open));
     M_WritePlayStats(writer, progress->play_stats);
     const CHUNK_HEADER version = M_Header(
         &(const CHUNK_HEADER) {}, M_GAME_VERSION_MAGIC, M_GAME_VERSION_SIZE,

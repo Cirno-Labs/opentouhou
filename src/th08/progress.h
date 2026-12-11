@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 // Keeps the progress of score.dat during play: the spell card records,
-// the clears, the practice scores, the Last Spells open, the play
+// the clears, the practice scores, the Last Words open, the play
 // statistics and the score entry of the game being played. th08/saves
 // reads and writes the file; this module applies the game's rules to what
 // it holds. The original keeps all of it in its GameManager. A shot is a
@@ -16,7 +16,7 @@ typedef struct {
     CLEARS clears[SCORE_SHOT_SLOT_COUNT]; // by shot, then every shot
     PRACTICE_SCORES practice[SCORE_SHOT_COUNT];
     SPELL_CARD_HISTORY spell_cards[SPELL_CARD_COUNT];
-    LAST_SPELLS last_spells;
+    LAST_WORDS last_words;
     PLAY_STATS play_stats;
     // Holds the score entry of the game being played. The result screen
     // fills in the rest when it enters the score.
@@ -174,12 +174,12 @@ bool Progress_AnyShotHasClearedFinalA(void);
 bool Progress_AllShotsHaveExtraOpen(void);
 
 // Returns whether spell card card was met: attempted by any shot, in a
-// game or in spell card practice, or for a Last Spell, opened.
+// game or in spell card practice, or for a Last Word, opened.
 bool Progress_IsSpellCardSeen(int32_t card);
 
-// Returns whether Last Spell card, from SPELL_CARD_FIRST_LAST_SPELL on, is
+// Returns whether Last Word card, from SPELL_CARD_FIRST_LAST_WORD on, is
 // open.
-bool Progress_IsLastSpellOpen(int32_t card);
+bool Progress_IsLastWordOpen(int32_t card);
 
-// Opens Last Spell card, from SPELL_CARD_FIRST_LAST_SPELL on.
-void Progress_OpenLastSpell(int32_t card);
+// Opens Last Word card, from SPELL_CARD_FIRST_LAST_WORD on.
+void Progress_OpenLastWord(int32_t card);

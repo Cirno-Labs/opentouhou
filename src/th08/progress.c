@@ -178,7 +178,7 @@ void Progress_LoadTitleProgress(void)
     Saves_LoadClears(file, m_Progress.clears);
     Saves_LoadPractice(file, m_Progress.practice);
     Saves_LoadSpellCards(file, m_Progress.spell_cards);
-    Saves_LoadLastSpells(file, &m_Progress.last_spells);
+    Saves_LoadLastWords(file, &m_Progress.last_words);
 }
 
 void Progress_LoadGameProgress(void)
@@ -260,7 +260,7 @@ void Progress_SaveHighScoreLists(
         .clears = m_Progress.clears,
         .practice = m_Progress.practice,
         .last_name = last_name,
-        .last_spells = &m_Progress.last_spells,
+        .last_words = &m_Progress.last_words,
         .play_stats = &m_Progress.play_stats,
     };
     Saves_PutHighScoreLists(lists, &progress);
@@ -562,24 +562,24 @@ bool Progress_AllShotsHaveExtraOpen(void)
 
 bool Progress_IsSpellCardSeen(const int32_t card)
 {
-    if (card >= SPELL_CARD_FIRST_LAST_SPELL) {
-        return Progress_IsLastSpellOpen(card);
+    if (card >= SPELL_CARD_FIRST_LAST_WORD) {
+        return Progress_IsLastWordOpen(card);
     }
     const SPELL_CARD_HISTORY *const history = M_Card(card);
     return history->attempts[SCORE_ALL_SHOTS] != 0
         || history->practice_attempts[SCORE_ALL_SHOTS] != 0;
 }
 
-bool Progress_IsLastSpellOpen(const int32_t card)
+bool Progress_IsLastWordOpen(const int32_t card)
 {
-    ASSERT(card >= SPELL_CARD_FIRST_LAST_SPELL && card < SPELL_CARD_COUNT);
-    const int32_t slot = card - SPELL_CARD_FIRST_LAST_SPELL;
-    return m_Progress.last_spells.open[slot] == card;
+    ASSERT(card >= SPELL_CARD_FIRST_LAST_WORD && card < SPELL_CARD_COUNT);
+    const int32_t slot = card - SPELL_CARD_FIRST_LAST_WORD;
+    return m_Progress.last_words.open[slot] == card;
 }
 
-void Progress_OpenLastSpell(const int32_t card)
+void Progress_OpenLastWord(const int32_t card)
 {
-    ASSERT(card >= SPELL_CARD_FIRST_LAST_SPELL && card < SPELL_CARD_COUNT);
-    const int32_t slot = card - SPELL_CARD_FIRST_LAST_SPELL;
-    m_Progress.last_spells.open[slot] = (uint8_t)card;
+    ASSERT(card >= SPELL_CARD_FIRST_LAST_WORD && card < SPELL_CARD_COUNT);
+    const int32_t slot = card - SPELL_CARD_FIRST_LAST_WORD;
+    m_Progress.last_words.open[slot] = (uint8_t)card;
 }
