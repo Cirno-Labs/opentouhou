@@ -1,0 +1,46 @@
+th08_lib = static_library(
+  'th08_lib',
+  'buttons.c',
+  'game.c',
+  'game_time.c',
+  'settings.c',
+  'strings.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+  link_with: [
+    stg_chain_lib,
+    stg_translation_lib,
+  ],
+)
+
+# Rewritten on every build; the compile reruns only when the version
+# changed.
+th08_version = custom_target(
+  'th08_version',
+  output: 'version.h',
+  command: [python3, files('../../tools/meson/version_header'), 'th08', '@OUTPUT@'],
+  build_always_stale: true,
+)
+
+th08_main_lib = static_library(
+  'th08_main',
+  'main.c',
+  th08_version,
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+  link_with: [
+    stg_random_lib,
+    stg_translation_lib,
+  ],
+)
+
+games += {
+  'th08': {
+    'sources': [files('entry.c')],
+    'fonts': [
+      'fonts/ipag.ttf',
+      'fonts/ipagp.ttf',
+    ],
+    'link_with': [th08_main_lib, th08_lib],
+  },
+}
