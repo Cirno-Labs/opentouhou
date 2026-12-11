@@ -182,7 +182,7 @@ static void M_FireCommon(const uint8_t level, const uint8_t cycle)
         return;
     }
     if (level == 1) {
-        ShotPool_Aim(shot, ShotPool_RandomAngle(0xbc, 0xc4));
+        Shot_Aim(shot, ShotPool_RandomAngle(0xbc, 0xc4));
     }
     shot->damage = 10;
 }
@@ -208,7 +208,7 @@ static void M_Steer(SHOT *const shot, const MATH16_VECTOR homing)
             delta /= 4;
             shot->angle = delta < 3 ? target : (uint8_t)(shot->angle - delta);
         }
-        ShotPool_Aim(shot, shot->angle);
+        Shot_Aim(shot, shot->angle);
         break;
     }
     case SHOT_MISSILE_LEFT:
@@ -457,7 +457,7 @@ SHOT *ShotPool_Add(void)
     return nullptr;
 }
 
-void ShotPool_MoveToOption(
+void Shot_MoveToOption(
     SHOT *const shot, const int8_t side, const uint8_t distance)
 {
     ASSERT(shot != nullptr && (side == -1 || side == 1));
@@ -465,7 +465,7 @@ void ShotPool_MoveToOption(
     shot->position.x = Math16_Wrap(shot->position.x + pixels * 16);
 }
 
-void ShotPool_Aim(SHOT *const shot, const uint8_t angle)
+void Shot_Aim(SHOT *const shot, const uint8_t angle)
 {
     ASSERT(shot != nullptr);
     shot->angle = angle;

@@ -120,10 +120,10 @@ SHOT *ShotPool_Add(void);
 
 // Moves a shot from the player to the left (side -1) or right (side 1)
 // option, distance pixels further out.
-void ShotPool_MoveToOption(SHOT *shot, int8_t side, uint8_t distance);
+void Shot_MoveToOption(SHOT *shot, int8_t side, uint8_t distance);
 
 // Sets the velocity to 12 pixels per frame at the angle and stores it.
-void ShotPool_Aim(SHOT *shot, uint8_t angle);
+void Shot_Aim(SHOT *shot, uint8_t angle);
 
 // Picks an angle from minimum up to maximum - 1; the width must be a
 // power of two.

@@ -82,7 +82,7 @@ static const MISSILE m_Missiles9[] = {
 static void M_Missile(
     SHOT *const shot, const MISSILE *const missile, const uint8_t damage)
 {
-    ShotPool_MoveToOption(shot, missile->side, 0);
+    Shot_MoveToOption(shot, missile->side, 0);
     shot->kind = missile->kind;
     shot->velocity = missile->velocity;
     shot->pattern = SHOT_OPTION_PATTERN;
@@ -109,7 +109,7 @@ static void M_Level2(const uint8_t cycle)
     SHOT *shot = nullptr;
     while ((shot = ShotPool_Add()) != nullptr) {
         if (i == 1) {
-            ShotPool_Aim(shot, ShotPool_RandomAngle(0xb8, 0xc8));
+            Shot_Aim(shot, ShotPool_RandomAngle(0xb8, 0xc8));
             shot->damage = 8;
         } else {
             M_Missile(shot, &m_Missiles2[i - 2], 16);
@@ -156,7 +156,7 @@ static void M_Fan(
         if (i <= 3) {
             angle = (uint8_t)((i == 3 ? first : angle) + step);
             shot->damage = 6;
-            ShotPool_Aim(shot, angle);
+            Shot_Aim(shot, angle);
         } else {
             M_Missile(shot, &missiles[i - 4], damage);
         }
