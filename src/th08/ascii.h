@@ -17,6 +17,11 @@
 #define ASCII_NUMBER_POPUP_COUNT 0x80
 #define ASCII_POPUP_DIGIT_COUNT 12
 #define ASCII_BOSS_MARKER_COUNT 4
+// Number the slot of capture.anm and its first sprite and script.
+// text.anm's are numbered from 0x700; capture.anm's follow its 0x24
+// sprites, more than its scripts (test_th08_data.c checks).
+#define ASCII_CAPTURE_SLOT 3
+#define ASCII_CAPTURE_SPRITE 0x724
 
 // Names how a boss marker is drawn. The flashing states show the bright
 // sprite once every 8, 4 or 2 frames and draw as normal between.
