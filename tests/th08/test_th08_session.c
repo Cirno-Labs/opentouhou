@@ -204,7 +204,8 @@ TEST(stage_start_sets_the_time_orb_quota)
     Session_StartStage();
     CHECK_EQ_INT(g_Session->night.time_orbs_needed, 10);
     M_Setup(SHOT_TYPE_BARRIER_TEAM, STAGE_2, DIFFICULTY_NORMAL);
-    Session_SetSpellCardPractice(12);
+    Session_SetSpellCardPractice(true);
+    Session_SetPracticeSpellCard(12);
     Session_StartStage();
     CHECK_EQ_INT(g_Session->night.time_orbs_needed, 0);
 }

@@ -574,9 +574,13 @@ void Session_SetPractice(const bool in_practice)
     m_Session.run.in_practice = in_practice;
 }
 
-void Session_SetSpellCardPractice(const int16_t card)
+void Session_SetSpellCardPractice(const bool in_spell_card_practice)
 {
-    m_Session.run.in_spell_card_practice = card >= 0;
+    m_Session.run.in_spell_card_practice = in_spell_card_practice;
+}
+
+void Session_SetPracticeSpellCard(const int16_t card)
+{
     m_Session.run.practice_spell_card = card;
 }
 

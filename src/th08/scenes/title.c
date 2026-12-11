@@ -625,7 +625,8 @@ static RESULT M_SetUpReplay(
     FAIL_IF(!M_SetReplayPath(&start, path), "replay path is too long");
     Session_SetDifficulty(summary->difficulty);
     Session_SetCharacter(summary->shot);
-    Session_SetSpellCardPractice(summary->spell_card);
+    Session_SetSpellCardPractice(summary->spell_card >= 0);
+    Session_SetPracticeSpellCard(summary->spell_card);
     Session_SetStage(stage);
     Scene_NotifyWith(SCENE_EVENT_START, &start, sizeof(start));
     Sound_StopMusic();
