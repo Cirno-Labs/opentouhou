@@ -1,4 +1,4 @@
-#include "th08/player.h"
+#include "th08/player/character.h"
 
 static PLAYER m_Player;
 const PLAYER *const g_Player = &m_Player;
