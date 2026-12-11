@@ -37,6 +37,7 @@ th08_tests = {
       'sources': ['../gfx_recorder.c'],
       'env': ['TEST_FONT_DIR'],
     },
+    'th08/session': {},
     'th08/sound': {
       'sources': th08_data + ['../audio_backend_fake.c'],
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
