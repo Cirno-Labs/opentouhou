@@ -826,6 +826,12 @@ static void M_ApplyBomb(const BOMB_RESULT result)
     PLAYER *const player = &m_Player;
     player->move.speed_scale_y = result.speed_scale;
     player->move.speed_scale_x = result.speed_scale;
+    if (result.restarts_sprite) {
+        Anm_StartScript(&player->vm, M_SCRIPT_STILL);
+    }
+    if (result.moves_player) {
+        player->pos = result.player_pos;
+    }
 }
 
 // Takes the bombs of a bomb: one, or up to two for a Last Word.
