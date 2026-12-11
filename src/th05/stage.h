@@ -20,6 +20,10 @@ void Stage_End(void);
 // Disables scheduling while retaining its cursor and data borrow.
 void Stage_Stop(void);
 
+// Reports whether waves remain. The original drops its whole STD runner,
+// the midboss start check with it, once the last wave is admitted.
+bool Stage_IsActive(void);
+
 // Admits the next wave when its frame equals frame. The original checks the
 // midboss's start frame first, so midboss_active is the state after that
 // check. Retains a separate far-scheduler data borrow after

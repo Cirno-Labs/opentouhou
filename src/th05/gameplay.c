@@ -777,7 +777,9 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
                 }
                 counters->std_frames++;
             }
-            Midboss_Activate(counters->frame);
+            if (Stage_IsActive()) {
+                Midboss_Activate(counters->frame);
+            }
             Stage_Update(counters->frame, g_Midboss->active);
             m_Gameplay.phase = GAMEPLAY_UPDATE;
             break;
