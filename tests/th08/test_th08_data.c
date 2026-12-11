@@ -343,6 +343,52 @@ TEST(every_retail_anm_loads_and_runs_its_scripts)
     M_FreeNames(names, count);
 }
 
+// Counts the loaded scripts from first on, up to the first gap.
+static int32_t M_CountScripts(const int32_t first)
+{
+    int32_t count = 0;
+    while (first + count < ANM_SCRIPT_COUNT
+           && Anm_GetScript(first + count) != nullptr) {
+        count++;
+    }
+    return count;
+}
+
+// Counts the sprites of slot, and checks they lie in [first, end).
+static int32_t M_CountSprites(
+    const int32_t slot, const int32_t first, const int32_t end)
+{
+    int32_t count = 0;
+    for (int32_t i = 0; i < ANM_SPRITE_COUNT; i++) {
+        if (Anm_GetSpriteEntry(i)->slot == slot) {
+            CHECK(i >= first && i < end);
+            count++;
+        }
+    }
+    return count;
+}
+
+// ascii.c numbers capture.anm right after text.anm's 0x24 sprites (and
+// its 0x22 scripts) from 0x700, and ascii.anm from 0, below them.
+TEST(the_retail_text_anm_fits_between_ascii_and_capture)
+{
+    const char *const dir = M_GetRetailDir();
+    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
+    GfxRecorder_Start();
+    Anm_Init(&g_HeapAllocator);
+    CHECK(Result_Log(Anm_Load(1, "ascii.anm", 0), LOG_LEVEL_ERROR));
+    M_CountSprites(1, 0, 0x700);
+    CHECK(M_CountScripts(0) <= 0x700);
+    Anm_Free(1);
+    CHECK(Result_Log(Anm_Load(0, "text.anm", 0x700), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(M_CountSprites(0, 0x700, 0x724), 0x24);
+    CHECK_EQ_INT(M_CountScripts(0x700), 0x22);
+    Anm_Shutdown();
+    GfxRecorder_Stop();
+    NullHost_CloseFiles();
+}
+
 TEST(every_retail_sound_effect_and_track_loads)
 {
     const char *const dir = M_GetRetailDir();
