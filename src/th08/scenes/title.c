@@ -991,6 +991,7 @@ static RESULT M_Begin(const SCENE from)
     for (int32_t i = 0; i < M_INFO_COUNT; i++) {
         m_InfoWasOpen[i] = M_IsInfoOpen((M_INFO)i);
     }
+    Progress_UnlockLastWords();
     title->added = true;
     title->info = 0;
     title->info_previous = g_Buttons->previous_word;
