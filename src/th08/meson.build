@@ -8,6 +8,7 @@ th08_lib = static_library(
   'data.c',
   'game.c',
   'game_time.c',
+  'replay.c',
   'session.c',
   'settings.c',
   'sound.c',
@@ -17,6 +18,7 @@ th08_lib = static_library(
   link_with: [
     stg_angle_lib,
     stg_chain_lib,
+    stg_lzss_lib,
     stg_note_lib,
     stg_pbgz_lib,
     stg_random_lib,

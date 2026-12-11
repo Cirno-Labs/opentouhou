@@ -1,0 +1,547 @@
+#include "th08/replay.h"
+
+#include "th08/session.h"
+
+#include "core/base/cp932.h"
+#include "core/base/memory.h"
+#include "core/io/reader.h"
+#include "core/io/writer.h"
+#include "stg/lzss.h"
+
+#include <limits.h>
+#include <string.h>
+
+#define M_PLAIN_SIZE 0x68
+#define M_FILL_OFFSET 0x14
+#define M_KEY_OFFSET 0x15
+#define M_CIPHER_START 0x18
+#define M_HEADER_SIZE 0x134
+#define M_STAGE_HEADER_SIZE 0x24
+#define M_FRAME_SIZE 2
+#define M_VERSION 6
+#define M_CHECKSUM_START 0x3f000318u
+#define M_CONFIG_SCORE_DISABLED 0x25
+#define M_NAME_SIZE 9
+#define M_SLOTS 9
+// SaveReplay packs the data from a buffer of 4 MiB.
+#define M_MAX_DATA_SIZE 0x400000
+
+typedef struct {
+    uint32_t size; // the file up to the user section
+    uint32_t compressed_size;
+    uint32_t data_size;
+    uint32_t image_size; // the plain header and the data
+    uint32_t stages[M_SLOTS];
+    uint32_t fps[M_SLOTS];
+} M_LAYOUT;
+
+static uint32_t M_U32(const uint8_t *const bytes, const size_t offset)
+{
+    return (uint32_t)bytes[offset] | (uint32_t)bytes[offset + 1] << 8
+        | (uint32_t)bytes[offset + 2] << 16 | (uint32_t)bytes[offset + 3] << 24;
+}
+
+static RESULT M_Decrypt(uint8_t *const bytes, const size_t size)
+{
+    FAIL_IF(memcmp(bytes, "T8RP", 4) != 0, "invalid replay magic");
+    const uint16_t version = (uint16_t)(bytes[4] | bytes[5] << 8);
+    FAIL_IF(version != M_VERSION, "unsupported replay version 0x%x", version);
+    FAIL_IF(bytes[6] != 0, "replays with seeds are not supported");
+    const uint32_t body_size = M_U32(bytes, 0xc);
+    FAIL_IF(
+        body_size < M_PLAIN_SIZE || body_size > size,
+        "replay size does not match the file");
+    uint8_t key = bytes[M_KEY_OFFSET];
+    for (size_t i = M_CIPHER_START; i < body_size; i++) {
+        bytes[i] = (uint8_t)(bytes[i] - key);
+        key = (uint8_t)(key + 7);
+    }
+    uint32_t checksum = M_CHECKSUM_START;
+    for (size_t i = M_KEY_OFFSET; i < body_size; i++) {
+        checksum += bytes[i];
+    }
+    FAIL_IF(checksum != M_U32(bytes, 0x10), "replay checksum does not match");
+    return OK;
+}
+
+static RESULT M_ReadLayout(const uint8_t *const bytes, M_LAYOUT *const out)
+{
+    out->size = M_U32(bytes, 0xc);
+    out->compressed_size = M_U32(bytes, 0x18);
+    out->data_size = M_U32(bytes, 0x1c);
+    for (int32_t i = 0; i < M_SLOTS; i++) {
+        out->stages[i] = M_U32(bytes, 0x20 + (size_t)i * 4);
+        out->fps[i] = M_U32(bytes, 0x44 + (size_t)i * 4);
+    }
+    FAIL_IF(
+        out->compressed_size != out->size - M_PLAIN_SIZE,
+        "replay compressed size does not match the file");
+    FAIL_IF(
+        out->data_size < M_HEADER_SIZE - M_PLAIN_SIZE
+            || out->data_size > M_MAX_DATA_SIZE,
+        "replay data size is invalid");
+    out->image_size = out->data_size + M_PLAIN_SIZE;
+    return OK;
+}
+
+static RESULT M_Decompress(
+    const uint8_t *const bytes, const M_LAYOUT *const layout,
+    uint8_t *const out)
+{
+    memcpy(out, bytes, M_PLAIN_SIZE);
+    READER packed;
+    Reader_OpenBuffer(
+        &packed, bytes + M_PLAIN_SIZE, layout->compressed_size, nullptr);
+    size_t decoded = 0;
+    const RESULT result = Lzss_Decode(
+        &packed, out + M_PLAIN_SIZE, layout->data_size, &decoded, nullptr);
+    Reader_Close(&packed);
+    MUST(result, "replay data");
+    FAIL_IF(decoded != layout->data_size, "replay data is truncated");
+    return OK;
+}
+
+// Returns where the region at offset ends: at the next stage or frame rate
+// region, or at the end of the data. SaveReplay writes every stage, then
+// every frame rate region, so the last stage ends at the first frame rates.
+static size_t M_RegionEnd(const M_LAYOUT *const layout, const uint32_t offset)
+{
+    size_t end = layout->image_size;
+    for (int32_t i = 0; i < M_SLOTS; i++) {
+        if (layout->stages[i] > offset && layout->stages[i] < end) {
+            end = layout->stages[i];
+        }
+        if (layout->fps[i] > offset && layout->fps[i] < end) {
+            end = layout->fps[i];
+        }
+    }
+    return end;
+}
+
+static RESULT M_ReadStage(READER *const reader, REPLAY_STAGE *const stage)
+{
+    FAIL_IF(
+        Reader_Remaining(reader) < M_STAGE_HEADER_SIZE + M_FRAME_SIZE,
+        "replay stage is too short");
+    FAIL_IF(
+        (Reader_Remaining(reader) - M_STAGE_HEADER_SIZE) % M_FRAME_SIZE != 0,
+        "replay stage has a partial frame");
+    stage->score = Reader_ReadI32(reader);
+    stage->point_items_total = Reader_ReadI32(reader);
+    stage->graze_total = Reader_ReadI32(reader);
+    stage->point_extends = Reader_ReadI32(reader);
+    stage->next_extend_points = Reader_ReadI32(reader);
+    stage->max_point_value = Reader_ReadI32(reader);
+    stage->gauge = (int16_t)Reader_ReadU16(reader);
+    stage->rng_seed = Reader_ReadU16(reader);
+    stage->power = Reader_ReadU8(reader);
+    stage->lives = Reader_ReadU8(reader);
+    stage->bombs = Reader_ReadU8(reader);
+    stage->rank = Reader_ReadU8(reader);
+    stage->power_item_combo = Reader_ReadU8(reader);
+    stage->spell_cards = Reader_ReadU8(reader);
+    stage->clock = (int8_t)Reader_ReadU8(reader);
+    stage->unknown = Reader_ReadU8(reader);
+    stage->frame_count = (int32_t)(Reader_Remaining(reader) / M_FRAME_SIZE);
+    stage->frames =
+        Mem_AllocArr((size_t)stage->frame_count, sizeof(REPLAY_FRAME));
+    for (int32_t i = 0; i < stage->frame_count; i++) {
+        stage->frames[i].buttons = Reader_ReadU16(reader);
+    }
+    return Reader_Result(reader);
+}
+
+static RESULT M_ReadSlot(
+    READER *const reader, const M_LAYOUT *const layout, const int32_t slot,
+    REPLAY_FILE *const file)
+{
+    const uint32_t stage = layout->stages[slot];
+    const uint32_t fps = layout->fps[slot];
+    FAIL_IF(
+        stage < M_HEADER_SIZE || stage >= layout->image_size
+            || fps < M_HEADER_SIZE || fps >= layout->image_size,
+        "replay slot %d is outside the data", slot);
+    Reader_Seek(reader, stage);
+    READER stage_reader =
+        Reader_Slice(reader, M_RegionEnd(layout, stage) - stage);
+    file->stages[slot] = Mem_AllocZ(sizeof(REPLAY_STAGE));
+    MUST(
+        M_ReadStage(&stage_reader, file->stages[slot]), "replay slot %d", slot);
+    const size_t fps_count = M_RegionEnd(layout, fps) - fps;
+    Reader_Seek(reader, fps);
+    file->fps[slot] = Reader_ReadAlloc(reader, fps_count, &g_HeapAllocator);
+    file->fps_counts[slot] = (int32_t)fps_count;
+    return Reader_Result(reader);
+}
+
+static RESULT M_ReadName(READER *const reader, REPLAY_FILE *const file)
+{
+    char name_bytes[M_NAME_SIZE];
+    Reader_ReadBytes(reader, name_bytes, sizeof(name_bytes));
+    size_t name_size = 0;
+    while (name_size < sizeof(name_bytes) && name_bytes[name_size] != '\0') {
+        name_size++;
+    }
+    FAIL_IF(name_size == sizeof(name_bytes), "replay name is not terminated");
+    char *name = nullptr;
+    MUST(Cp932_Decode(name_bytes, name_size, &name), "replay name");
+    const size_t size = strlen(name);
+    if (size >= sizeof(file->name)) {
+        Mem_Free(name);
+        return FAIL("replay name is too long");
+    }
+    memcpy(file->name, name, size + 1);
+    Mem_Free(name);
+    return OK;
+}
+
+static RESULT M_Read(
+    READER *const reader, const M_LAYOUT *const layout, REPLAY_FILE *const file)
+{
+    Reader_Seek(reader, 7);
+    file->saved = Reader_ReadU8(reader);
+    Reader_ReadBytes(
+        reader, file->unknown.after_flags, sizeof(file->unknown.after_flags));
+    Reader_Seek(reader, M_FILL_OFFSET);
+    file->random[2] = Reader_ReadU8(reader);
+    file->random[0] = Reader_ReadU8(reader);
+    Reader_ReadBytes(
+        reader, file->unknown.after_key, sizeof(file->unknown.after_key));
+    Reader_Seek(reader, M_PLAIN_SIZE);
+    file->random[1] = Reader_ReadU8(reader);
+    file->version_byte = Reader_ReadU8(reader);
+    file->shot = Reader_ReadU8(reader);
+    file->difficulty = Reader_ReadU8(reader);
+    FAIL_IF(
+        file->shot >= SHOT_TYPE_COUNT, "invalid replay shot %u", file->shot);
+    FAIL_IF(
+        file->difficulty >= DIFFICULTY_COUNT, "invalid replay difficulty %u",
+        file->difficulty);
+    Reader_ReadBytes(reader, file->date, sizeof(file->date));
+    file->date[sizeof(file->date) - 1] = '\0';
+    for (size_t i = 0; file->date[i] != '\0'; i++) {
+        FAIL_IF((uint8_t)file->date[i] > 0x7f, "replay date is not ASCII");
+    }
+    MUST(M_ReadName(reader, file));
+    file->in_practice = Reader_ReadU8(reader) != 0;
+    file->spell_card = (int16_t)Reader_ReadU16(reader);
+    Reader_ReadBytes(
+        reader, file->spell_card_name, sizeof(file->spell_card_name));
+    file->sub_version = Reader_ReadU16(reader);
+    file->score = Reader_ReadU32(reader);
+    Reader_ReadBytes(reader, file->config, sizeof(file->config));
+    FAIL_IF(
+        file->config[M_CONFIG_SCORE_DISABLED] != 0,
+        "replay was recorded with scores disabled");
+    Reader_ReadBytes(
+        reader, file->unknown.after_config, sizeof(file->unknown.after_config));
+    file->slowdown_plus = Reader_ReadF32(reader);
+    file->slowdown = Reader_ReadF32(reader);
+    file->clear_level = Reader_ReadU8(reader);
+    Reader_ReadBytes(
+        reader, file->unknown.after_clear_level,
+        sizeof(file->unknown.after_clear_level));
+    file->format_version = Reader_ReadU32(reader);
+    file->exe_size = Reader_ReadU32(reader);
+    file->exe_checksum = Reader_ReadU32(reader);
+    Reader_ReadBytes(reader, file->exe_version, sizeof(file->exe_version));
+    file->exe_version[sizeof(file->exe_version) - 1] = '\0';
+    Reader_ReadBytes(
+        reader, file->unknown.after_exe_version,
+        sizeof(file->unknown.after_exe_version));
+    MUST(Reader_Result(reader));
+    bool any_stage = false;
+    for (int32_t slot = 0; slot < M_SLOTS; slot++) {
+        if (layout->stages[slot] != 0 || layout->fps[slot] != 0) {
+            any_stage = true;
+            MUST(M_ReadSlot(reader, layout, slot, file));
+        }
+    }
+    FAIL_IF(!any_stage, "replay has no stages");
+    return OK;
+}
+
+static RESULT M_Decode(
+    uint8_t *const bytes, const size_t size, const char *const name,
+    REPLAY_FILE *const file)
+{
+    MUST(M_Decrypt(bytes, size));
+    M_LAYOUT layout = {};
+    MUST(M_ReadLayout(bytes, &layout));
+    uint8_t *const data = Mem_Alloc(layout.image_size);
+    RESULT result = M_Decompress(bytes, &layout, data);
+    if (IS_OK(result)) {
+        READER reader;
+        Reader_OpenBuffer(&reader, data, layout.image_size, name);
+        result = M_Read(&reader, &layout, file);
+        Reader_Close(&reader);
+    }
+    Mem_Free(data);
+    MUST(result);
+    file->user_size = (int32_t)(size - layout.size);
+    if (file->user_size > 0) {
+        file->user = Mem_Alloc((size_t)file->user_size);
+        memcpy(file->user, bytes + layout.size, (size_t)file->user_size);
+    }
+    return OK;
+}
+
+static void M_WriteStage(WRITER *const writer, const REPLAY_STAGE *const stage)
+{
+    Writer_WriteI32(writer, stage->score);
+    Writer_WriteI32(writer, stage->point_items_total);
+    Writer_WriteI32(writer, stage->graze_total);
+    Writer_WriteI32(writer, stage->point_extends);
+    Writer_WriteI32(writer, stage->next_extend_points);
+    Writer_WriteI32(writer, stage->max_point_value);
+    Writer_WriteU16(writer, (uint16_t)stage->gauge);
+    Writer_WriteU16(writer, stage->rng_seed);
+    Writer_WriteU8(writer, stage->power);
+    Writer_WriteU8(writer, stage->lives);
+    Writer_WriteU8(writer, stage->bombs);
+    Writer_WriteU8(writer, stage->rank);
+    Writer_WriteU8(writer, stage->power_item_combo);
+    Writer_WriteU8(writer, stage->spell_cards);
+    Writer_WriteU8(writer, (uint8_t)stage->clock);
+    Writer_WriteU8(writer, stage->unknown);
+    for (int32_t i = 0; i < stage->frame_count; i++) {
+        Writer_WriteU16(writer, stage->frames[i].buttons);
+    }
+}
+
+// Encodes the name as SaveReplay stores it: over the first four bytes of
+// "NO NAME", which stay past a shorter name's terminator.
+static RESULT M_EncodeName(
+    const REPLAY_FILE *const file, uint8_t out[M_NAME_SIZE])
+{
+    char *name = nullptr;
+    MUST(Cp932_Encode(file->name, strlen(file->name), &name), "replay name");
+    const size_t name_size = strlen(name);
+    if (name_size >= M_NAME_SIZE) {
+        Mem_Free(name);
+        return FAIL("replay name exceeds eight CP932 bytes");
+    }
+    memset(out, 0, M_NAME_SIZE);
+    memcpy(out, "NO N", 4);
+    memcpy(out, name, name_size + 1);
+    Mem_Free(name);
+    return OK;
+}
+
+// Writes the header and every present slot's stage and frame rates, as
+// SaveReplay lays out the data before it is compressed. Leaves the
+// checksum and compressedSize fields zero, for M_Encode to fill once the
+// data is compressed.
+static RESULT M_Write(WRITER *const writer, const REPLAY_FILE *const file)
+{
+    const uint8_t *const random = file->random;
+    uint32_t stage_offsets[M_SLOTS] = {};
+    uint32_t fps_offsets[M_SLOTS] = {};
+    size_t offset = M_HEADER_SIZE;
+    for (int32_t slot = 0; slot < M_SLOTS; slot++) {
+        if (file->stages[slot] == nullptr) {
+            continue;
+        }
+        FAIL_IF(
+            file->stages[slot]->frame_count < 0
+                || file->stages[slot]->frame_count
+                    > (INT32_MAX - M_STAGE_HEADER_SIZE) / M_FRAME_SIZE,
+            "replay frame count exceeds its size range");
+        const size_t stage_size = M_STAGE_HEADER_SIZE
+            + (size_t)file->stages[slot]->frame_count * M_FRAME_SIZE;
+        FAIL_IF(
+            offset > UINT32_MAX || stage_size > UINT32_MAX - offset,
+            "replay exceeds its offset range");
+        stage_offsets[slot] = (uint32_t)offset;
+        offset += stage_size;
+    }
+    for (int32_t slot = 0; slot < M_SLOTS; slot++) {
+        if (file->stages[slot] == nullptr) {
+            continue;
+        }
+        FAIL_IF(
+            offset > UINT32_MAX
+                || (size_t)file->fps_counts[slot] > UINT32_MAX - offset,
+            "replay exceeds its offset range");
+        fps_offsets[slot] = (uint32_t)offset;
+        offset += (size_t)file->fps_counts[slot];
+    }
+    FAIL_IF(
+        offset - M_PLAIN_SIZE > M_MAX_DATA_SIZE,
+        "replay data exceeds its size range");
+    uint8_t name[M_NAME_SIZE];
+    MUST(M_EncodeName(file, name));
+
+    Writer_WriteBytes(writer, "T8RP", 4);
+    Writer_WriteU16(writer, M_VERSION);
+    Writer_WriteU8(writer, 0);
+    Writer_WriteU8(writer, file->saved);
+    Writer_WriteBytes(
+        writer, file->unknown.after_flags, sizeof(file->unknown.after_flags));
+    Writer_WriteU32(writer, 0);
+    Writer_WriteU32(writer, 0);
+    Writer_WriteU8(writer, random[2]);
+    Writer_WriteU8(writer, random[0]);
+    Writer_WriteBytes(
+        writer, file->unknown.after_key, sizeof(file->unknown.after_key));
+    Writer_WriteU32(writer, 0);
+    Writer_WriteU32(writer, (uint32_t)(offset - M_PLAIN_SIZE));
+    for (int32_t i = 0; i < M_SLOTS; i++) {
+        Writer_WriteU32(writer, stage_offsets[i]);
+    }
+    for (int32_t i = 0; i < M_SLOTS; i++) {
+        Writer_WriteU32(writer, fps_offsets[i]);
+    }
+    Writer_WriteU8(writer, random[1]);
+    Writer_WriteU8(writer, file->version_byte);
+    Writer_WriteU8(writer, file->shot);
+    Writer_WriteU8(writer, file->difficulty);
+    Writer_WriteBytes(writer, file->date, sizeof(file->date));
+    Writer_WriteBytes(writer, name, sizeof(name));
+    Writer_WriteU8(writer, file->in_practice ? 1 : 0);
+    Writer_WriteU16(writer, (uint16_t)file->spell_card);
+    Writer_WriteBytes(
+        writer, file->spell_card_name, sizeof(file->spell_card_name));
+    Writer_WriteU16(writer, file->sub_version);
+    Writer_WriteU32(writer, file->score);
+    Writer_WriteBytes(writer, file->config, sizeof(file->config));
+    Writer_WriteBytes(
+        writer, file->unknown.after_config, sizeof(file->unknown.after_config));
+    Writer_WriteF32(writer, file->slowdown_plus);
+    Writer_WriteF32(writer, file->slowdown);
+    Writer_WriteU8(writer, file->clear_level);
+    Writer_WriteBytes(
+        writer, file->unknown.after_clear_level,
+        sizeof(file->unknown.after_clear_level));
+    Writer_WriteU32(writer, file->format_version);
+    Writer_WriteU32(writer, file->exe_size);
+    Writer_WriteU32(writer, file->exe_checksum);
+    Writer_WriteBytes(writer, file->exe_version, sizeof(file->exe_version));
+    Writer_WriteBytes(
+        writer, file->unknown.after_exe_version,
+        sizeof(file->unknown.after_exe_version));
+    for (int32_t slot = 0; slot < M_SLOTS; slot++) {
+        if (file->stages[slot] != nullptr) {
+            M_WriteStage(writer, file->stages[slot]);
+        }
+    }
+    for (int32_t slot = 0; slot < M_SLOTS; slot++) {
+        if (file->stages[slot] != nullptr) {
+            Writer_WriteBytes(
+                writer, file->fps[slot], (size_t)file->fps_counts[slot]);
+        }
+    }
+    return Writer_Result(writer);
+}
+
+// Compresses the data M_Write lays out, then seals it: fills the size,
+// compressedSize and checksum fields and encrypts everything from
+// compressedSize on, the inverse of M_Decrypt and M_Decompress. Appends
+// the user section.
+static RESULT M_Encode(const REPLAY_FILE *const file, WRITER *const out)
+{
+    WRITER plain;
+    Writer_OpenBuffer(&plain, &g_HeapAllocator, nullptr);
+    RESULT result = M_Write(&plain, file);
+    if (!IS_OK(result)) {
+        Result_Ignore(Writer_Close(&plain));
+        return result;
+    }
+    size_t plain_size = Writer_Tell(&plain);
+    WRITER packed;
+    Writer_OpenBuffer(&packed, &g_HeapAllocator, nullptr);
+    Lzss_Encode(plain.data + M_PLAIN_SIZE, plain_size - M_PLAIN_SIZE, &packed);
+    size_t compressed_size = Writer_Tell(&packed);
+    Writer_Seek(&plain, 0xc);
+    Writer_WriteU32(&plain, (uint32_t)(compressed_size + M_PLAIN_SIZE));
+    Writer_Seek(&plain, M_CIPHER_START);
+    Writer_WriteU32(&plain, (uint32_t)compressed_size);
+    uint32_t checksum = M_CHECKSUM_START;
+    for (size_t i = M_KEY_OFFSET; i < M_PLAIN_SIZE; i++) {
+        checksum += plain.data[i];
+    }
+    for (size_t i = 0; i < compressed_size; i++) {
+        checksum += packed.data[i];
+    }
+    Writer_Seek(&plain, 0x10);
+    Writer_WriteU32(&plain, checksum);
+    uint8_t *const header = Writer_TakeBuffer(&plain, &plain_size);
+    Result_Ignore(Writer_Close(&plain));
+    uint8_t *const body = Writer_TakeBuffer(&packed, &compressed_size);
+    Result_Ignore(Writer_Close(&packed));
+    uint8_t key = header[M_KEY_OFFSET];
+    for (size_t i = M_CIPHER_START; i < M_PLAIN_SIZE; i++) {
+        header[i] = (uint8_t)(header[i] + key);
+        key = (uint8_t)(key + 7);
+    }
+    for (size_t i = 0; i < compressed_size; i++) {
+        body[i] = (uint8_t)(body[i] + key);
+        key = (uint8_t)(key + 7);
+    }
+    Writer_WriteBytes(out, header, M_PLAIN_SIZE);
+    Writer_WriteBytes(out, body, compressed_size);
+    if (file->user_size > 0) {
+        Writer_WriteBytes(out, file->user, (size_t)file->user_size);
+    }
+    Mem_Free(header);
+    Mem_Free(body);
+    return Writer_Result(out);
+}
+
+RESULT Replay_Write(WRITER *const writer, const REPLAY_FILE *const file)
+{
+    return M_Encode(file, writer);
+}
+
+RESULT Replay_Load(READER *const reader, REPLAY_FILE **const out)
+{
+    *out = nullptr;
+    const size_t size = Reader_Remaining(reader);
+    FAIL_IF(size < M_PLAIN_SIZE, "replay header is too short");
+    FAIL_IF(size > INT32_MAX, "replay exceeds its size range");
+    uint8_t *const bytes = Reader_ReadAlloc(reader, size, &g_HeapAllocator);
+    MUST(Reader_Result(reader));
+    REPLAY_FILE *const file = Mem_AllocZ(sizeof(REPLAY_FILE));
+    const RESULT result = M_Decode(bytes, size, Reader_GetName(reader), file);
+    Mem_Free(bytes);
+    if (!IS_OK(result)) {
+        Replay_Free(file);
+        return result;
+    }
+    *out = file;
+    return OK;
+}
+
+void Replay_Summarize(const REPLAY_FILE *const file, REPLAY_SUMMARY *const out)
+{
+    memset(out, 0, sizeof(*out));
+    out->shot = file->shot;
+    out->difficulty = file->difficulty;
+    out->spell_card = file->spell_card;
+    out->score = file->score;
+    out->slowdown = file->slowdown;
+    memcpy(out->date, file->date, sizeof(out->date));
+    memcpy(out->name, file->name, sizeof(out->name));
+    for (int32_t i = 0; i < M_SLOTS; i++) {
+        if (file->stages[i] != nullptr) {
+            out->stages[i] = true;
+            out->stage_scores[i] = file->stages[i]->score;
+        }
+    }
+}
+
+void Replay_Free(REPLAY_FILE *const file)
+{
+    if (file == nullptr) {
+        return;
+    }
+    for (int32_t i = 0; i < M_SLOTS; i++) {
+        if (file->stages[i] != nullptr) {
+            Mem_Free(file->stages[i]->frames);
+            Mem_Free(file->stages[i]);
+        }
+        Mem_Free(file->fps[i]);
+    }
+    Mem_Free(file->user);
+    Mem_Free(file);
+}
