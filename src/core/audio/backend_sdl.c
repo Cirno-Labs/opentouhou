@@ -4,6 +4,8 @@
 #include <SDL3/SDL.h>
 
 #define MIX_FRAMES 1024
+#define M_MIX_WAIT_NS 5000000
+#define M_MIX_RETRY_NS 100000
 
 static SDL_AudioStream *m_Stream;
 static bool m_AudioInitialized;
@@ -19,7 +21,16 @@ static void M_Output(
     int remaining = additional / (int)(2 * sizeof(float));
     while (remaining > 0) {
         const uint32_t frames = (uint32_t)MIN(remaining, MIX_FRAMES);
-        AudioBackend_Mix(buffer, frames);
+        // The main thread holds the mixer lock only briefly, but a
+        // preempted holder keeps it for a whole time slice. Pushing the
+        // silence of a failed mix then plays as a click, so the mix waits
+        // up to M_MIX_WAIT_NS for the lock before falling back to it.
+        bool mixed = AudioBackend_Mix(buffer, frames);
+        for (uint64_t waited = 0; !mixed && waited < M_MIX_WAIT_NS;
+             waited += M_MIX_RETRY_NS) {
+            SDL_DelayNS(M_MIX_RETRY_NS);
+            mixed = AudioBackend_Mix(buffer, frames);
+        }
         if (!SDL_PutAudioStreamData(
                 stream, buffer, (int)(frames * 2 * sizeof(float)))) {
             break;
