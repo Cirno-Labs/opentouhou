@@ -35,7 +35,7 @@ static CLEARS m_Clears[SCORE_SHOT_SLOT_COUNT];
 static PRACTICE_SCORES m_Practice[SCORE_SHOT_COUNT];
 static HIGH_SCORE_LIST m_Lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
 static LAST_NAME m_LastName;
-static LAST_SPELLS m_LastSpells;
+static LAST_WORDS m_LastWords;
 static PLAY_STATS m_PlayStats;
 
 static uint8_t *M_TakeBuffer(WRITER *const writer, size_t *const size)
@@ -179,7 +179,7 @@ static void M_PutLastName(M_BYTES *const bytes, const char letter)
     }
 }
 
-static void M_PutLastSpells(M_BYTES *const bytes, const uint32_t first)
+static void M_PutLastWords(M_BYTES *const bytes, const uint32_t first)
 {
     M_PutChunkHeader(bytes, "FLSP", 0x20, 1);
     M_Put8(bytes, first);
@@ -209,7 +209,7 @@ static void M_PutEveryChunk(M_BYTES *const bytes)
     M_PutPractice(bytes, 2);
     M_PutPractice(bytes, 11);
     M_PutLastName(bytes, 'N');
-    M_PutLastSpells(bytes, 0xcd);
+    M_PutLastWords(bytes, 0xcd);
     M_PutPlayStats(bytes, 7);
     M_PutVersion(bytes);
 }
@@ -329,7 +329,7 @@ static void M_ResetRecords(void)
         }
     }
     Saves_LoadLastName(&empty, &m_LastName);
-    memset(&m_LastSpells, 0, sizeof(m_LastSpells));
+    memset(&m_LastWords, 0, sizeof(m_LastWords));
     memset(&m_PlayStats, 0, sizeof(m_PlayStats));
     m_PlayStats.header = (CHUNK_HEADER) {
         .magic = 0x54534c50,
@@ -348,7 +348,7 @@ static void M_LoadRecords(const SCORE_FILE *const file)
     Saves_LoadClears(file, m_Clears);
     Saves_LoadPractice(file, m_Practice);
     Saves_LoadLastName(file, &m_LastName);
-    Saves_LoadLastSpells(file, &m_LastSpells);
+    Saves_LoadLastWords(file, &m_LastWords);
     Saves_LoadPlayStats(file, &m_PlayStats);
 }
 
@@ -363,7 +363,7 @@ static uint8_t *M_Write(
         .clears = m_Clears,
         .practice = m_Practice,
         .last_name = &m_LastName,
-        .last_spells = &m_LastSpells,
+        .last_words = &m_LastWords,
         .play_stats = &m_PlayStats,
     };
     Saves_WriteScoreFile(&writer, previous, m_Lists, &progress, key, random);
@@ -411,7 +411,7 @@ TEST(read_unpacks_a_file_with_every_chunk)
     CHECK_EQ_INT(m_Practice[11].scores[8][4], 11089);
     CHECK_EQ_INT(m_Practice[0].practised, 0);
     CHECK_EQ_INT(m_LastName.name[11], 'N');
-    CHECK_EQ_INT(m_LastSpells.open[0], 0xcd);
+    CHECK_EQ_INT(m_LastWords.open[0], 0xcd);
     CHECK_EQ_INT(m_PlayStats.play_hours, 7);
     Saves_FreeScoreFile(&file);
 }
@@ -641,9 +641,9 @@ TEST(play_stats_take_the_last_record_and_names_the_first)
     M_Start(&chunks);
     M_PutPlayStats(&chunks, 3);
     M_PutLastName(&chunks, 'A');
-    M_PutLastSpells(&chunks, 0xcd);
+    M_PutLastWords(&chunks, 0xcd);
     M_PutLastName(&chunks, 'B');
-    M_PutLastSpells(&chunks, 0);
+    M_PutLastWords(&chunks, 0);
     M_PutPlayStats(&chunks, 8);
     SCORE_FILE file = M_Read(&chunks);
     PLAY_STATS stats = {};
@@ -652,9 +652,9 @@ TEST(play_stats_take_the_last_record_and_names_the_first)
     LAST_NAME name = {};
     CHECK(Saves_LoadLastName(&file, &name));
     CHECK_EQ_INT(name.name[11], 'A');
-    LAST_SPELLS last_spells = {};
-    CHECK(Saves_LoadLastSpells(&file, &last_spells));
-    CHECK_EQ_INT(last_spells.open[0], 0xcd);
+    LAST_WORDS last_words = {};
+    CHECK(Saves_LoadLastWords(&file, &last_words));
+    CHECK_EQ_INT(last_words.open[0], 0xcd);
     Saves_FreeScoreFile(&file);
     const SCORE_FILE empty = {};
     stats.play_hours = 9;
@@ -662,8 +662,8 @@ TEST(play_stats_take_the_last_record_and_names_the_first)
     CHECK_EQ_INT(stats.play_hours, 9);
     CHECK(!Saves_LoadLastName(&empty, &name));
     CHECK_EQ_STR((const char *)name.name, "        ");
-    CHECK(!Saves_LoadLastSpells(&empty, &last_spells));
-    CHECK_EQ_INT(last_spells.open[0], 0xcd);
+    CHECK(!Saves_LoadLastWords(&empty, &last_words));
+    CHECK_EQ_INT(last_words.open[0], 0xcd);
 }
 
 TEST(load_stops_at_a_record_past_the_data)
@@ -816,7 +816,7 @@ TEST(write_then_read_round_trips_every_record)
     card->practice_captures[0] = 9;
     card->reserved[3] = 0x77;
     m_LastName.name[0] = 'Z';
-    m_LastSpells.open[19] = 0xe0;
+    m_LastWords.open[19] = 0xe0;
     m_PlayStats.run_milliseconds = 999;
     m_PlayStats.counts[6].practices = 31;
     m_PlayStats.counts[2].plays[12] = 8;
@@ -850,12 +850,12 @@ TEST(write_then_read_round_trips_every_record)
     LAST_NAME name;
     CHECK(Saves_LoadLastName(&file, &name));
     CHECK(memcmp(&name, &m_LastName, sizeof(name)) == 0);
-    LAST_SPELLS last_spells = {};
-    CHECK(Saves_LoadLastSpells(&file, &last_spells));
-    CHECK_EQ_INT(last_spells.header.magic, 0x50534c46);
-    CHECK_EQ_INT(last_spells.header.size, 0x20);
-    CHECK_EQ_INT(last_spells.header.version, 1);
-    CHECK(memcmp(last_spells.open, m_LastSpells.open, 0x14) == 0);
+    LAST_WORDS last_words = {};
+    CHECK(Saves_LoadLastWords(&file, &last_words));
+    CHECK_EQ_INT(last_words.header.magic, 0x50534c46);
+    CHECK_EQ_INT(last_words.header.size, 0x20);
+    CHECK_EQ_INT(last_words.header.version, 1);
+    CHECK(memcmp(last_words.open, m_LastWords.open, 0x14) == 0);
     PLAY_STATS stats;
     Saves_LoadPlayStats(&file, &stats);
     CHECK(memcmp(&stats, &m_PlayStats, sizeof(stats)) == 0);

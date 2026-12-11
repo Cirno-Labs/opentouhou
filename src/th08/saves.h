@@ -25,9 +25,11 @@
 #define SAVED_REPLAY_PATH_SIZE 0x200
 
 #define SPELL_CARD_COUNT 0xde
-// The first Last Spell. The Last Spells run to the last spell card.
-#define SPELL_CARD_FIRST_LAST_SPELL 0xcd
-#define LAST_SPELL_SLOT_COUNT 0x14
+// The first Last Word; the Last Words run to the last card, 0xdd.
+#define SPELL_CARD_FIRST_LAST_WORD 0xcd
+// The slots of the FLSP chunk, which is 0x20 bytes on disk: room for 20
+// Last Words, of which the game has 17 and leaves the last three slots 0.
+#define LAST_WORD_SLOT_COUNT 0x14
 #define SPELL_CARD_NAME_BYTES 0x30
 #define SPELL_CARD_NOTE_BYTES 0x40
 #define SCORE_SHOT_COUNT 12
@@ -164,12 +166,12 @@ typedef struct {
     uint8_t name[12];
 } LAST_NAME;
 
-// Holds the Last Spells opened. Slot i holds SPELL_CARD_FIRST_LAST_SPELL
-// + i once that Last Spell is open.
+// Holds the Last Words opened. Slot i holds SPELL_CARD_FIRST_LAST_WORD
+// + i once that Last Word is open.
 typedef struct {
     CHUNK_HEADER header;
-    uint8_t open[LAST_SPELL_SLOT_COUNT];
-} LAST_SPELLS;
+    uint8_t open[LAST_WORD_SLOT_COUNT];
+} LAST_WORDS;
 
 // Holds one entry of a high score list. name holds eight CP932 bytes and a
 // NUL; stage is a STAGE_NUMBER, or 99 for a cleared game.
@@ -228,7 +230,7 @@ typedef struct {
     const CLEARS *clears; // SCORE_SHOT_SLOT_COUNT entries
     const PRACTICE_SCORES *practice; // SCORE_SHOT_COUNT shots
     const LAST_NAME *last_name;
-    const LAST_SPELLS *last_spells;
+    const LAST_WORDS *last_words;
     const PLAY_STATS *play_stats;
 } SAVES_PROGRESS;
 
@@ -350,9 +352,9 @@ void Saves_LoadPractice(
 // file over it. Returns whether file has one.
 bool Saves_LoadLastName(const SCORE_FILE *file, LAST_NAME *name);
 
-// Copies the first Last Spells record of file to last_spells. Returns
-// whether file has one, and leaves last_spells unchanged without one.
-bool Saves_LoadLastSpells(const SCORE_FILE *file, LAST_SPELLS *last_spells);
+// Copies the first Last Words record of file to last_words. Returns
+// whether file has one, and leaves last_words unchanged without one.
+bool Saves_LoadLastWords(const SCORE_FILE *file, LAST_WORDS *last_words);
 
 // Copies the last play stats of version 2 of file to stats, or leaves
 // stats unchanged when file has none.
@@ -361,7 +363,7 @@ void Saves_LoadPlayStats(const SCORE_FILE *file, PLAY_STATS *stats);
 // Writes a packed and encrypted score file: the header, a TH8K chunk, the
 // saved entries among the first ten of each list by difficulty and shot,
 // the clears, the spell card records with the CATK magic, the practice
-// scores of the shots practised, the last name, the Last Spells, the play
+// scores of the shots practised, the last name, the Last Words, the play
 // statistics and a game version chunk. Sets the sizes, versions and
 // indices of the chunks as the original does. Keeps the header bytes that
 // the original copies from previous, the score file loaded before. key and
