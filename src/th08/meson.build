@@ -12,6 +12,7 @@ th08_lib = static_library(
   'progress.c',
   'replay.c',
   'saves.c',
+  'scene.c',
   'session.c',
   'settings.c',
   'sound.c',
@@ -27,9 +28,11 @@ th08_lib = static_library(
     stg_pbgz_lib,
     stg_random_lib,
     stg_replay_files_lib,
+    stg_scene_strategy_lib,
     stg_timer_lib,
     stg_translation_lib,
     stg_wave_lib,
+    core_scene_lib,
   ],
 )
 
