@@ -7,6 +7,7 @@ th08_lib = static_library(
   'ascii.c',
   'buttons.c',
   'data.c',
+  'effect_pool.c',
   'game.c',
   'game_time.c',
   'menu.c',
