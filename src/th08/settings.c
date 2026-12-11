@@ -21,6 +21,7 @@ static const CONFIG_OPTION m_Options[] = {
     CONFIG_BOOL(SETTINGS, "game", "sound", sound, true),
     CONFIG_BOOL(SETTINGS, "game", "show_fps", show_fps, true),
     CONFIG_BOOL(SETTINGS, "game", "shoot_focuses", shoot_focuses, true),
+    CONFIG_BOOL(SETTINGS, "game", "slowdown", slowdown, false),
     CONFIG_INT(
         SETTINGS, "game", "effects_quality", effects_quality, M_EFFECTS_QUALITY,
         0, 2),

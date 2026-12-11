@@ -2,6 +2,7 @@
 
 #include "th08/buttons.h"
 #include "th08/scenes/music_room.h"
+#include "th08/scenes/options.h"
 #include "th08/scenes/title.h"
 #include "th08/session.h"
 
@@ -11,6 +12,7 @@
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_TITLE] = &g_SceneTitle,
     [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
+    [SCENE_OPTIONS] = &g_SceneOptions,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
@@ -26,6 +28,7 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_MUSIC_ROOM] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_SHUTDOWN, .pop = true }),
+    [SCENE_OPTIONS] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
 };
 
 static CHAIN_ELEM m_Elem;
