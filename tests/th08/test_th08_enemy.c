@@ -41,6 +41,7 @@ static void M_WriteAnm(const char *const name)
 static void M_ResetFakes(void)
 {
     memset(&fake_Bullet, 0, sizeof(fake_Bullet));
+    memset(&fake_Ecl, 0, sizeof(fake_Ecl));
     memset(&fake_Effect, 0, sizeof(fake_Effect));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     memset(&fake_GuiState, 0, sizeof(fake_GuiState));
@@ -155,6 +156,42 @@ TEST(spawns_start_from_the_template_with_the_given_life_and_score)
     CHECK_EQ_INT(second->time_orb_damage, M_TIME_ORB_DAMAGE);
     CHECK(second->hitbox_size.x == 24.0f);
     CHECK(!g_EnemyPool->spawn_failed);
+    CHECK_EQ_INT(fake_Ecl.start_count, 2);
+    CHECK_EQ_INT(fake_Ecl.run_count, 2);
+    M_TearDown();
+}
+
+static ECL_RUN M_EndScript(ENEMY *const enemy)
+{
+    return ECL_RUN_DELETE;
+}
+
+TEST(a_script_that_ends_in_its_first_frame_fails_the_spawn)
+{
+    M_SetUp("spawn_ended");
+    fake_Ecl.on_run = M_EndScript;
+    const ENEMY *const ended = M_SpawnAt(100.0f, 100.0f, 1);
+    CHECK(g_EnemyPool->spawn_failed);
+    CHECK(ended == &g_EnemyPool->enemies[0]);
+    CHECK(!ended->flags.active);
+    fake_Ecl.on_run = nullptr;
+    const ENEMY *const next = M_SpawnAt(100.0f, 100.0f, 1);
+    CHECK(!g_EnemyPool->spawn_failed);
+    CHECK_EQ_INT(next->index, 0);
+    M_TearDown();
+}
+
+TEST(an_ended_script_despawns_its_enemy)
+{
+    M_SetUp("script_ended");
+    ENEMY *const enemy = M_SpawnAt(100.0f, 100.0f, 1);
+    enemy->flags.hit_by_shots = false;
+    M_Frame();
+    CHECK(enemy->flags.active);
+    fake_Ecl.on_run = M_EndScript;
+    M_Frame();
+    CHECK(!enemy->flags.active);
+    CHECK_EQ_INT(fake_Ecl.run_count, 3);
     M_TearDown();
 }
 
@@ -330,6 +367,7 @@ TEST(a_life_callback_kills_the_others_and_shields_the_player_for_a_boss)
     EnemyPool_AssignBoss(0, boss);
     boss->flags.boss = true;
     boss->callbacks.life[1] = 900;
+    boss->callbacks.life_sub[1] = 5;
     boss->callbacks.time = 600;
     fake_Player.damage = 60;
     M_Frame();
@@ -346,6 +384,10 @@ TEST(a_life_callback_kills_the_others_and_shields_the_player_for_a_boss)
     CHECK_EQ_INT(fake_Player.invulnerable_frames, 70);
     CHECK_EQ_INT(other->script.death_sub, -1);
     CHECK(!other->flags.active);
+    // The spawns, the callback, then the death of the other.
+    CHECK_EQ_INT(fake_Ecl.start_count, 4);
+    CHECK_EQ_INT(fake_Ecl.starts[2], 5);
+    CHECK_EQ_INT(fake_Ecl.starts[3], 0);
     M_TearDown();
 }
 
@@ -359,7 +401,7 @@ TEST(the_timer_callback_drops_a_boss_to_its_highest_life_callback)
     enemy->callbacks.life[0] = 200;
     enemy->callbacks.life[2] = 600;
     enemy->callbacks.time = 2;
-    enemy->callbacks.time_sub = 0;
+    enemy->callbacks.time_sub = 4;
     enemy->script.death_sub = 3;
     for (int32_t i = 0; i < 3; i++) {
         M_Frame();
@@ -368,6 +410,8 @@ TEST(the_timer_callback_drops_a_boss_to_its_highest_life_callback)
     CHECK_EQ_INT(enemy->callbacks.life[2], -1);
     CHECK_EQ_INT(enemy->callbacks.life[0], 200);
     CHECK_EQ_INT(enemy->callbacks.time_sub, 3);
+    CHECK_EQ_INT(fake_Ecl.start_count, 2);
+    CHECK_EQ_INT(fake_Ecl.starts[1], 4);
     CHECK_EQ_INT(fake_Bullet.clear_count, 1);
     CHECK_EQ_INT(fake_Player.invulnerable_frames, 70);
     M_TearDown();
@@ -381,11 +425,14 @@ TEST(dead_enemies_score_drop_their_items_and_move_the_gauge)
     enemy->death.item = ITEM_BOMB;
     enemy->death.point_items = 2;
     enemy->death.effect = 1;
+    enemy->script.death_sub = 6;
     const int16_t gauge = g_Session->gauge.value;
     fake_PlayerState.move.focused = 1;
     enemy->life = 0;
     M_Frame();
     CHECK(!enemy->flags.active);
+    CHECK_EQ_INT(fake_Ecl.starts[fake_Ecl.start_count - 1], 6);
+    CHECK_EQ_INT(enemy->script.death_sub, -1);
     CHECK_EQ_INT((int32_t)g_Session->score.value, 1);
     CHECK_EQ_INT(fake_Item.spawns[0].type, ITEM_BOMB);
     CHECK_EQ_INT(fake_Item.spawns[1].type, ITEM_POINT);

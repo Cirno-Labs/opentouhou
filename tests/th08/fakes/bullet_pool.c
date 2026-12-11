@@ -1,5 +1,6 @@
-// Implements th08/bullet_pool.h: records the clears in fake_Bullet, answers
-// the count and the bonus from there and fires nothing.
+// Implements th08/bullet_pool.h: records the clears and the patterns fired
+// in fake_Bullet, answers the count and the bonus from there, and spawns
+// no bullet.
 #include "th08/bullet_pool.h"
 
 #include "tests/th08/fakes/fake.h"
@@ -24,6 +25,8 @@ void BulletPool_Remove(void)
 
 void BulletPool_FirePattern(const BULLET_SHOOTER *const shooter)
 {
+    fake_Bullet.fire_count++;
+    fake_Bullet.fired = *shooter;
 }
 
 LASER *BulletPool_SpawnLaser(const BULLET_SHOOTER *const shooter)

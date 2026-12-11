@@ -67,6 +67,12 @@ typedef enum {
     ECL_FUNC_COUNT = 32,
 } ECL_FUNC;
 
+// Holds the arguments of a call: ints, then floats.
+typedef struct {
+    int32_t ints[4];
+    float floats[4];
+} ECL_CALL_ARGS;
+
 // Hold the variables of one script; spawns copy them whole. Operands
 // 10000-10007 name ints, 10016-10023 floats, 10036-10039 ints2,
 // 10094-10095 floats2, and 10053-10060 the arguments of a call.
@@ -75,10 +81,7 @@ typedef struct {
     float floats[8];
     int32_t ints2[4];
     float floats2[2];
-    struct {
-        int32_t ints[4];
-        float floats[4];
-    } args;
+    ECL_CALL_ARGS args;
 } ECL_VARS;
 
 // Moves one variable along a curve over duration frames.
@@ -108,7 +111,7 @@ typedef struct {
     TIMER wait; // holds the instructions while above 0
     ECL_INTERP interps[ECL_INTERP_COUNT];
     int32_t compare; // the result of the last comparison
-    bool in_timed_call;
+    int32_t thread; // the thread it runs as, plus 1; 0 for none
 } ECL_STATE;
 
 #define ENEMY_COUNT 0x1e0
@@ -137,7 +140,7 @@ typedef enum {
     ENEMY_MOVE_VELOCITY = 0,
     ENEMY_MOVE_ANGLE = 1, // by angle and speed
     ENEMY_MOVE_TO = 2, // from move.start by move.delta, over move.duration
-    ENEMY_MOVE_CIRCLE = 3, // around move.origin by move.circle
+    ENEMY_MOVE_CIRCLE = 3, // around move.start by move.circle
 } ENEMY_MOVE;
 
 // Selects how ENEMY_MOVE_TO eases its progress.
@@ -340,6 +343,9 @@ typedef struct ENEMY {
         BULLET_SHOOTER laser_shooter;
         LASER *lasers[ENEMY_LASER_COUNT];
         int32_t laser_index; // where the next laser goes in lasers
+        // Holds the fire instruction (96 to 104) that hold_fire kept, which
+        // the interval fires again.
+        ECL_INSTR fire_instr;
     } shots;
 
     // Start subroutines when the life falls below one of life, or when
@@ -473,9 +479,10 @@ RESULT EnemyPool_Register(void);
 void EnemyPool_Remove(void);
 
 // Spawns an enemy at pos in the first free slot and starts subroutine
-// sub. A life of 0 or more replaces the script's; a score of 0 or more
-// replaces it. Item is as death.item, truncated to a byte. Returns a
-// spare enemy that never runs when no slot is free.
+// sub, and runs its first frame. A life of 0 or more replaces the
+// script's; a score of 0 or more replaces it. Item is as death.item,
+// truncated to a byte. Returns a spare enemy that never runs when no slot
+// is free, and the enemy, inactive, when its script ends in that frame.
 ENEMY *EnemyPool_Spawn(
     int32_t sub, VEC3 pos, int32_t life, int32_t item, int32_t score,
     bool mirrored);

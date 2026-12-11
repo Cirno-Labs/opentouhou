@@ -46,6 +46,7 @@ th08_tests = {
       'sources': th08_data + [
         'fakes/bullet_pool.c',
         'fakes/effect_pool.c',
+        'fakes/enemy_ecl.c',
         'fakes/gui.c',
         'fakes/item_pool.c',
         'fakes/player.c',
@@ -53,10 +54,15 @@ th08_tests = {
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    # Builds its script files, and also loads the retail ones in $TH08_DATA,
-    # with that test skipped without it.
+    # Builds its script files and runs them on enemies of its own, and also
+    # loads the retail ones in $TH08_DATA, with that test skipped without it.
     'th08/enemy_ecl': {
-      'sources': th08_data + ['th08_ecl_builder.c'],
+      'sources': th08_data + [
+        'fakes/bullet_pool.c',
+        'fakes/enemy.c',
+        'fakes/player.c',
+        'th08_ecl_builder.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th08/item_pool': {

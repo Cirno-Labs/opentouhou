@@ -9,6 +9,7 @@
 #include "th08/bullet_pool.h"
 #include "th08/effect_pool.h"
 #include "th08/enemy.h"
+#include "th08/enemy/ecl/vm.h"
 #include "th08/gui.h"
 #include "th08/item_pool.h"
 #include "th08/player.h"
@@ -60,6 +61,8 @@ typedef struct {
     // What BulletPool_ClearAllWithBonus and BulletPool_Count return.
     int32_t bonus;
     int32_t count;
+    int32_t fire_count;
+    BULLET_SHOOTER fired; // the last BulletPool_FirePattern
 } FAKE_BULLET;
 
 typedef struct {
@@ -115,8 +118,18 @@ typedef struct {
     int32_t clear_max_bonus;
 } FAKE_ENEMY;
 
+// Records the subroutines started on enemy states and the runs.
+typedef struct {
+    int16_t starts[FAKE_MAX_CALLS];
+    int32_t start_count;
+    int32_t run_count;
+    // EnemyEcl_RunEnemy returns what this returns, when set.
+    ECL_RUN (*on_run)(ENEMY *enemy);
+} FAKE_ECL;
+
 extern FAKE_BOMB fake_Bomb;
 extern FAKE_ENEMY fake_Enemy;
+extern FAKE_ECL fake_Ecl;
 // What g_EnemyPool shows.
 extern ENEMY_POOL fake_EnemyPoolState;
 extern FAKE_BULLET fake_Bullet;
