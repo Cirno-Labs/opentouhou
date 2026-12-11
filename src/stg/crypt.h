@@ -11,6 +11,11 @@
 // backwards, then in the gaps between them. A last block shorter than
 // block_size / 4, the odd byte of an odd size, and the bytes past limit
 // are copied as they are.
+//
+// Example:
+// static const CRYPT_KEY key = { 0x1b, 0x37, 0x40, 0x2800 };
+// uint8_t *const plain = Mem_Alloc(size);
+// Crypt_Decrypt(data, size, &key, plain);
 
 typedef struct {
     uint8_t key;
