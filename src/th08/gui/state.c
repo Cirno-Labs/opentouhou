@@ -4,6 +4,7 @@
 #include "th08/ascii.h"
 #include "th08/bullet_pool.h"
 #include "th08/buttons.h"
+#include "th08/enemy.h"
 #include "th08/game_time.h"
 #include "th08/gui/draw.h"
 #include "th08/item_pool.h"
@@ -904,6 +905,7 @@ void Gui_StartMsg(const int32_t index)
     gui->msg.new_page = true;
     gui->msg.active_portrait = -1;
     BulletPool_ClearAllToItems();
+    EnemyPool_ClearForBonus(0, 0);
     ItemPool_CollectAll();
 }
 

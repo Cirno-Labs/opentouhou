@@ -70,6 +70,7 @@ th08_tests = {
     },
     'th08/effect_pool': {
       'sources': th08_data + [
+        'fakes/enemy.c',
         'fakes/player.c',
         'fakes/stage.c',
       ],
@@ -85,6 +86,7 @@ th08_tests = {
     'th08/gui': {
       'sources': th08_data + [
         '../audio_backend_fake.c',
+        'fakes/enemy.c',
         'fakes/bullet_pool.c',
         'fakes/item_pool.c',
         'fakes/player.c',
@@ -97,6 +99,7 @@ th08_tests = {
     'th08/gui_msg': {
       'sources': th08_data + [
         '../audio_backend_fake.c',
+        'fakes/enemy.c',
         'fakes/bullet_pool.c',
         'fakes/item_pool.c',
         'fakes/player.c',
