@@ -408,6 +408,66 @@ TEST(the_retail_title_anms_fit_after_each_other)
     NullHost_CloseFiles();
 }
 
+// Loads name from first and checks that its sprites and scripts fit in
+// the size entries the interface leaves it.
+static void M_CheckFits(
+    const char *const name, const int32_t first, const int32_t size)
+{
+    CHECK(Result_Log(Anm_Load(0, name, first), LOG_LEVEL_ERROR));
+    M_CountSprites(0, first, first + size);
+    const int32_t scripts = M_CountScripts(first);
+    if (scripts > size) {
+        printf("%s: %d scripts\n", name, scripts);
+    }
+    CHECK(scripts <= size);
+    Anm_Free(0);
+}
+
+// The interface numbers front.anm from 0x600, times.anm from 0x630, the
+// loading ANMs from 0x640, the stage texts from 0x800 and the four faces
+// from 0x840, 0x10 apart (each face checks at the first).
+TEST(the_retail_interface_anms_fit_their_ranges)
+{
+    const char *const dir = M_GetRetailDir();
+    char **names;
+    const int32_t count = M_ListEntries(dir, ".anm", &names);
+    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
+    GfxRecorder_Start();
+    Anm_Init(&g_HeapAllocator);
+    M_CheckFits("front.anm", 0x600, 0x30);
+    M_CheckFits("times.anm", 0x630, 0x10);
+    int32_t loadings = 0;
+    int32_t texts = 0;
+    int32_t faces = 0;
+    for (int32_t i = 0; i < count; i++) {
+        const char *const name = names[i];
+        const size_t length = strlen(name);
+        if (strncmp(name, "loading", 7) == 0) {
+            M_CheckFits(name, 0x640, 0xc0);
+            loadings++;
+        } else if (
+            length > 7 && strcmp(name + length - 7, "txt.anm") == 0
+            && strncmp(name, "stg", 3) == 0) {
+            M_CheckFits(name, 0x800, 0x40);
+            texts++;
+        } else if (
+            strncmp(name, "face_", 5) == 0
+            && strcmp(name + length - 6, "sp.anm") != 0
+            && strcmp(name, "face_cdbg.anm") != 0) {
+            M_CheckFits(name, 0x840, 0x10);
+            faces++;
+        }
+    }
+    CHECK_EQ_INT(loadings, 12);
+    CHECK_EQ_INT(texts, 9);
+    CHECK(faces > 0);
+    Anm_Shutdown();
+    GfxRecorder_Stop();
+    NullHost_CloseFiles();
+    M_FreeNames(names, count);
+}
+
 TEST(every_retail_sound_effect_and_track_loads)
 {
     const char *const dir = M_GetRetailDir();

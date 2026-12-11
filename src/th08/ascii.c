@@ -18,12 +18,6 @@
 #include <string.h>
 
 #define M_ASCII_SLOT 1
-#define M_CAPTURE_SLOT 3
-// text.anm's sprites and scripts are numbered from 0x700; capture.anm's
-// follow its 0x24 sprites, more than its scripts (test_th08_data.c checks).
-#define M_TEXT_SPRITE 0x700
-#define M_TEXT_SPRITES 0x24
-#define M_CAPTURE_SPRITE (M_TEXT_SPRITE + M_TEXT_SPRITES)
 #define M_CALC_PRIORITY 1
 #define M_DRAW_PRIORITY 20
 #define M_DRAW2_PRIORITY 14
@@ -515,7 +509,7 @@ static RESULT M_Added(void *const arg)
     memset(&m_AsciiText, 0, sizeof(m_AsciiText));
     m_AsciiText.capture_background = capture_background;
     MUST(Anm_Load(M_ASCII_SLOT, "ascii.anm", 0));
-    MUST(Anm_Load(M_CAPTURE_SLOT, "capture.anm", M_CAPTURE_SPRITE));
+    MUST(Anm_Load(ASCII_CAPTURE_SLOT, "capture.anm", ASCII_CAPTURE_SPRITE));
     Ascii_Reset();
     M_StartScripts(&m_AsciiText);
     return OK;
@@ -524,7 +518,7 @@ static RESULT M_Added(void *const arg)
 static void M_Deleted(void *const arg)
 {
     Anm_Free(M_ASCII_SLOT);
-    Anm_Free(M_CAPTURE_SLOT);
+    Anm_Free(ASCII_CAPTURE_SLOT);
     M_ClearStrings(&m_AsciiText);
 }
 

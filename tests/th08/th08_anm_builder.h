@@ -7,7 +7,7 @@
 // game's data.
 
 #define ANM_BUILDER_MAX_ANMS 4
-#define ANM_BUILDER_MAX_SPRITES 64
+#define ANM_BUILDER_MAX_SPRITES 0x140 // ascii.anm numbers up to 0x120
 #define ANM_BUILDER_MAX_SCRIPTS 48
 #define ANM_BUILDER_MAX_SCRIPT_BYTES 512
 
