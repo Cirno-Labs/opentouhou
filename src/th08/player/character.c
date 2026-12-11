@@ -1261,3 +1261,31 @@ void Player_MarkTargetFound(void)
 {
     m_Player.target_found = true;
 }
+
+void Player_SetHomingEnemy(const struct ENEMY *const enemy)
+{
+    m_Player.homing_enemy = enemy;
+}
+
+int32_t Player_CalcDamage(
+    const VEC3 pos, const VEC3 size, int32_t *const damage_taken,
+    bool *const hit_by_bomb)
+{
+    return Player_CalcShotDamage(
+        &m_Player, pos, size, damage_taken, hit_by_bomb);
+}
+
+void Player_MakeInvulnerable(const int32_t frames)
+{
+    if (m_Player.state.value != PLAYER_ALIVE) {
+        return;
+    }
+    m_Player.state.value = PLAYER_INVULNERABLE;
+    Timer_Set(&m_Player.state.timer, frames);
+}
+
+void Player_HoldGaugeDrift(void)
+{
+    Timer_Set(&m_Player.gauge.shift, 0);
+    Timer_Set(&m_Player.gauge.idle, 30);
+}

@@ -5,6 +5,7 @@
 #include "th08/anm.h"
 #include "th08/data.h"
 #include "th08/effect_pool.h"
+#include "th08/enemy.h"
 #include "th08/game_time.h"
 #include "th08/player.h"
 #include "th08/sound.h"
@@ -409,6 +410,39 @@ TEST(the_retail_etama_anm_fits_between_ascii_and_the_player)
         M_CountSprites(6, EFFECT_FIRST_SCRIPT, PLAYER_FIRST_SCRIPT);
     CHECK_EQ_INT(sprites, 0x152);
     CHECK_EQ_INT(M_CountScripts(EFFECT_FIRST_SCRIPT), 0x74);
+    Anm_Shutdown();
+    GfxRecorder_Stop();
+    NullHost_CloseFiles();
+}
+
+// The enemy pool numbers enemy.anm's 0x9d sprites and 0x65 scripts from
+// ENEMY_FIRST_SCRIPT, and each enemy ANM of a stage or a Last Word, at
+// most 0x1d sprites, from ENEMY_STAGE_FIRST_SCRIPT on.
+TEST(the_retail_enemy_anms_fit_after_each_other)
+{
+    static const char *const stages[] = {
+        "stg1enm.anm",   "stg2enm.anm",   "stg3enm.anm",   "stg4aenm.anm",
+        "stg4benm.anm",  "stg5enm.anm",   "stg6enm.anm",   "stg7enm.anm",
+        "stg8enm.anm",   "stgenm_sk.anm", "stgenm_ym.anm", "stgenm_al.anm",
+        "stgenm_rm.anm", "stgenm_yy.anm", "stgenm_yk.anm",
+    };
+    const char *const dir = M_GetRetailDir();
+    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
+    GfxRecorder_Start();
+    Anm_Init(&g_HeapAllocator);
+    CHECK(Result_Log(
+        Anm_Load(7, "enemy.anm", ENEMY_FIRST_SCRIPT), LOG_LEVEL_ERROR));
+    const int32_t sprites =
+        M_CountSprites(7, ENEMY_FIRST_SCRIPT, ENEMY_STAGE_FIRST_SCRIPT);
+    CHECK_EQ_INT(sprites, 0x9d);
+    CHECK_EQ_INT(M_CountScripts(ENEMY_FIRST_SCRIPT), 0x65);
+    for (size_t i = 0; i < ARRAY_SIZE(stages); i++) {
+        const RESULT loaded = Anm_Load(8, stages[i], ENEMY_STAGE_FIRST_SCRIPT);
+        CHECK(Result_Log(loaded, LOG_LEVEL_ERROR));
+        M_CountSprites(8, ENEMY_STAGE_FIRST_SCRIPT, ANM_SPRITE_COUNT);
+        Anm_Free(8);
+    }
     Anm_Shutdown();
     GfxRecorder_Stop();
     NullHost_CloseFiles();

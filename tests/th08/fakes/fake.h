@@ -8,6 +8,7 @@
 #include "th08/bomb.h"
 #include "th08/bullet_pool.h"
 #include "th08/effect_pool.h"
+#include "th08/enemy.h"
 #include "th08/gui.h"
 #include "th08/item_pool.h"
 #include "th08/player.h"
@@ -108,7 +109,16 @@ typedef struct {
     int32_t stop_at;
 } FAKE_BOMB;
 
+// Counts the bonus clears of the enemies.
+typedef struct {
+    int32_t clear_count;
+    int32_t clear_max_bonus;
+} FAKE_ENEMY;
+
 extern FAKE_BOMB fake_Bomb;
+extern FAKE_ENEMY fake_Enemy;
+// What g_EnemyPool shows.
+extern ENEMY_POOL fake_EnemyPoolState;
 extern FAKE_BULLET fake_Bullet;
 extern FAKE_EFFECT fake_Effect;
 extern FAKE_GUI fake_Gui;
@@ -127,6 +137,13 @@ typedef struct {
     // fake_PlayerState, wrapping at the end.
     int32_t hit_area_count;
     int32_t bomb_hitbox_count;
+    PLAYER_CONTACT hit_ignoring_areas; // Player_CheckHitIgnoringAreas
+    // What Player_CalcDamage returns and sets *hit_by_bomb to, and how
+    // often it ran.
+    int32_t damage;
+    bool damage_by_bomb;
+    int32_t damage_count;
+    int32_t invulnerable_frames; // the last Player_MakeInvulnerable
 } FAKE_PLAYER;
 
 // What g_Player shows, and what Player_IsYoukai answers.
