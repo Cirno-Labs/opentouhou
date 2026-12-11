@@ -7,6 +7,9 @@
 
 static SDL_AudioStream *m_Stream;
 static bool m_AudioInitialized;
+// Receives a copy of every frame handed to SDL when OPENTOUHOU_AUDIO_DUMP
+// names a file: raw interleaved stereo floats, for tools/audio_gaps.
+static SDL_IOStream *m_Dump;
 
 static void M_Output(
     void *const user, SDL_AudioStream *const stream, const int additional,
@@ -21,6 +24,9 @@ static void M_Output(
                 stream, buffer, (int)(frames * 2 * sizeof(float)))) {
             break;
         }
+        if (m_Dump != nullptr) {
+            SDL_WriteIO(m_Dump, buffer, frames * 2 * sizeof(float));
+        }
         remaining -= (int)frames;
     }
 }
@@ -31,6 +37,10 @@ RESULT AudioBackend_Init(void)
         !SDL_InitSubSystem(SDL_INIT_AUDIO), "Cannot initialize audio: %s",
         SDL_GetError());
     m_AudioInitialized = true;
+    const char *const dump = SDL_getenv("OPENTOUHOU_AUDIO_DUMP");
+    if (dump != nullptr) {
+        m_Dump = SDL_IOFromFile(dump, "wb");
+    }
     const SDL_AudioSpec format = {
         .format = SDL_AUDIO_F32,
         .channels = 2,
@@ -58,6 +68,10 @@ void AudioBackend_Shutdown(void)
     if (m_Stream != nullptr) {
         SDL_DestroyAudioStream(m_Stream);
         m_Stream = nullptr;
+    }
+    if (m_Dump != nullptr) {
+        SDL_CloseIO(m_Dump);
+        m_Dump = nullptr;
     }
     if (m_AudioInitialized) {
         SDL_QuitSubSystem(SDL_INIT_AUDIO);
