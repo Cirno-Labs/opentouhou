@@ -8,6 +8,7 @@ th08_lib = static_library(
   'data.c',
   'game.c',
   'game_time.c',
+  'session.c',
   'settings.c',
   'sound.c',
   'strings.c',
