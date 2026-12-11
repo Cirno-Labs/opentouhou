@@ -79,6 +79,27 @@ static RESULT M_ReadEntries(
     return OK;
 }
 
+RESULT Pbg4_AddEntries(
+    READER *const table, const uint32_t entry_count,
+    const uint32_t table_offset, ARCHIVE_TABLE *const out)
+{
+    PBG4_ENTRY_ARRAY entries;
+    Array_Create(&entries, &g_HeapAllocator);
+    const RESULT result =
+        M_ReadEntries(table, entry_count, table_offset, &entries);
+    for (int32_t i = 0; i < entries.count; i++) {
+        const PBG4_ENTRY *const entry = &entries.items[i];
+        if (IS_OK(result)) {
+            ArchiveTable_Add(
+                out, entry->name, entry->decoded_size, 0, &entry->record,
+                sizeof(entry->record));
+        }
+        Mem_Free(entry->name);
+    }
+    Array_Free(&entries);
+    return result;
+}
+
 static RESULT M_UnpackTable(
     READER *const archive, const uint32_t table_offset,
     const uint32_t table_size, uint8_t *const out)
@@ -117,31 +138,19 @@ static RESULT M_ReadTable(READER *const archive, ARCHIVE_TABLE *const table)
         "table is longer than its packed data can hold");
 
     uint8_t *const unpacked = Mem_Alloc(table_size);
-    PBG4_ENTRY_ARRAY entries;
-    Array_Create(&entries, &g_HeapAllocator);
     RESULT result = M_UnpackTable(archive, table_offset, table_size, unpacked);
     if (IS_OK(result)) {
         READER reader;
         Reader_OpenBuffer(&reader, unpacked, table_size, nullptr);
-        result = M_ReadEntries(&reader, entry_count, table_offset, &entries);
+        result = Pbg4_AddEntries(&reader, entry_count, table_offset, table);
     }
-    for (int32_t i = 0; i < entries.count; i++) {
-        const PBG4_ENTRY *const entry = &entries.items[i];
-        if (IS_OK(result)) {
-            ArchiveTable_Add(
-                table, entry->name, entry->decoded_size, 0, &entry->record,
-                sizeof(entry->record));
-        }
-        Mem_Free(entry->name);
-    }
-    Array_Free(&entries);
     Mem_Free(unpacked);
     return result;
 }
 
-static RESULT M_ReadEntry(
-    READER *const archive, const void *const context, const void *const data,
-    uint8_t *const out, const size_t size)
+RESULT Pbg4_ReadEntry(
+    READER *const archive, const void *const data, uint8_t *const out,
+    const size_t size)
 {
     const PBG4_RECORD *const record = data;
     Reader_Seek(archive, record->data_offset);
@@ -152,6 +161,13 @@ static RESULT M_ReadEntry(
         "decoded data is longer than recorded");
     FAIL_IF(decoded != size, "decoded data is shorter than recorded");
     return OK;
+}
+
+static RESULT M_ReadEntry(
+    READER *const archive, const void *const context, const void *const data,
+    uint8_t *const out, const size_t size)
+{
+    return Pbg4_ReadEntry(archive, data, out, size);
 }
 
 const ARCHIVE_FORMAT g_Pbg4Format = {

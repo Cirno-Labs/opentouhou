@@ -22,3 +22,15 @@
 // Vfs_MountSource(vfs, "", Archive_ToSource(archive, ""), 100);
 
 extern const ARCHIVE_FORMAT g_Pbg4Format;
+
+// Adds the entries of an unpacked PBG4 table to out: entry_count entries,
+// the data of the last ending at table_offset. Formats built on PBG4, such
+// as stg/pbgz, read their tables with it.
+RESULT Pbg4_AddEntries(
+    READER *table, uint32_t entry_count, uint32_t table_offset,
+    ARCHIVE_TABLE *out);
+
+// Unpacks the entry whose record data Pbg4_AddEntries added into out,
+// which holds the entry's size bytes.
+RESULT Pbg4_ReadEntry(
+    READER *archive, const void *data, uint8_t *out, size_t size);
