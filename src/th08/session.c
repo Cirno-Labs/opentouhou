@@ -649,3 +649,13 @@ void Session_SetDeathbombFreeze(const bool freeze)
 {
     m_Session.fight.deathbomb_freeze = freeze;
 }
+
+void Session_SetLastSpell(const bool last_spell)
+{
+    m_Session.fight.last_spell = last_spell;
+}
+
+void Session_SetBossHitAnywhere(const bool anywhere)
+{
+    m_Session.fight.boss_hit_anywhere = anywhere;
+}

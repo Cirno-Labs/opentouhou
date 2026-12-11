@@ -178,6 +178,13 @@ typedef struct {
         // screen shakes and the popups while the player, hit in a spell
         // card, may still bomb.
         bool deathbomb_freeze;
+        // Is set by opcode 176 while a last spell runs. It keeps the life
+        // and death callbacks of the practised card from changing their
+        // subroutines.
+        bool last_spell;
+        // Lets the player's shots hit bosses[0] anywhere: set by opcode
+        // 176 on stages 6A and 6B and for some practised cards.
+        bool boss_hit_anywhere;
     } fight;
 } SESSION;
 
@@ -374,3 +381,5 @@ void Session_SetBoss(bool boss);
 void Session_SetSpellCard(bool spell_card);
 void Session_SetBomb(bool bomb);
 void Session_SetDeathbombFreeze(bool freeze);
+void Session_SetLastSpell(bool last_spell);
+void Session_SetBossHitAnywhere(bool anywhere);
