@@ -254,6 +254,21 @@ TEST(popups_start_in_the_play_area_and_end_after_sixty_frames)
     M_Teardown();
 }
 
+TEST(the_deathbomb_freeze_holds_the_popups)
+{
+    M_Setup("popup_freeze");
+    Ascii_AddPopup((VEC3) {}, 1, COLOR_WHITE);
+    const ASCII_POPUP *const popup = &g_AsciiText->popups[0];
+    Session_SetDeathbombFreeze(true);
+    M_Run(100);
+    CHECK(popup->active);
+    CHECK_EQ_INT(popup->timer.current, 0);
+    Session_SetDeathbombFreeze(false);
+    M_Run(1);
+    CHECK_EQ_INT(popup->timer.current, 1);
+    M_Teardown();
+}
+
 TEST(popups_move_and_count_at_the_game_speed)
 {
     M_Setup("popup_speed");

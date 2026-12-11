@@ -969,6 +969,9 @@ static CHAIN_STATUS M_Update(void *const arg)
     if (m_Stage.data.script == nullptr) {
         return CHAIN_CONTINUE;
     }
+    if (g_Session->fight.deathbomb_freeze) {
+        return CHAIN_CONTINUE;
+    }
     if (m_Stage.frames > 0) {
         M_FindSparkles();
     }

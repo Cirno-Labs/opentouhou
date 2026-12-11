@@ -295,6 +295,20 @@ TEST(a_keyframe_takes_the_next_instruction_as_the_next_key)
     M_Teardown();
 }
 
+TEST(the_deathbomb_freeze_holds_the_stage)
+{
+    CHECK(Result_Log(M_Setup("freeze", m_Keyframes, 3), LOG_LEVEL_ERROR));
+    M_Run(2);
+    Session_SetDeathbombFreeze(true);
+    M_Run(5);
+    CHECK_EQ_INT(g_Stage->frames, 2);
+    CHECK_EQ_INT(g_Stage->script.time.current, 2);
+    Session_SetDeathbombFreeze(false);
+    M_Run(1);
+    CHECK_EQ_INT(g_Stage->frames, 3);
+    M_Teardown();
+}
+
 TEST(a_label_restarts_the_script_after_it)
 {
     const STAGE_INSTR script[] = {

@@ -161,6 +161,9 @@ static void M_SetShake(const float shake)
 static CHAIN_STATUS M_Shake(void *const arg)
 {
     M_EFFECT *const effect = arg;
+    if (g_Session->fight.deathbomb_freeze) {
+        return CHAIN_CONTINUE;
+    }
     if (m_StopFrames != 0) {
         return CHAIN_REMOVE;
     }
@@ -179,6 +182,9 @@ static CHAIN_STATUS M_Shake(void *const arg)
 static CHAIN_STATUS M_ShakeRamp(void *const arg)
 {
     M_EFFECT *const effect = arg;
+    if (g_Session->fight.deathbomb_freeze) {
+        return CHAIN_CONTINUE;
+    }
     if (g_Session->run.stage_frames <= 1) {
         return CHAIN_REMOVE;
     }

@@ -644,3 +644,8 @@ void Session_SetBomb(const bool bomb)
 {
     m_Session.fight.bomb = bomb;
 }
+
+void Session_SetDeathbombFreeze(const bool freeze)
+{
+    m_Session.fight.deathbomb_freeze = freeze;
+}

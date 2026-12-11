@@ -172,7 +172,8 @@ static void M_TickPopups(
 static CHAIN_STATUS M_Update(void *const arg)
 {
     ASCII_TEXT *const text = arg;
-    if (!Scene_IsOpen(SCENE_PAUSE) && !g_Session->run.out_of_lives) {
+    if (!Scene_IsOpen(SCENE_PAUSE) && !g_Session->run.out_of_lives
+        && !g_Session->fight.deathbomb_freeze) {
         M_TickPopups(text->popups, ASCII_POPUP_COUNT, 0.5f, 60);
         M_TickPopups(text->number_popups, ASCII_NUMBER_POPUP_COUNT, 0.0f, 90);
     }

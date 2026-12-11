@@ -220,6 +220,24 @@ TEST(a_shake_has_no_draw_element)
     M_Teardown();
 }
 
+TEST(the_deathbomb_freeze_holds_the_shakes)
+{
+    M_Setup();
+    ScreenEffect_Shake(3, 0, 5);
+    ScreenEffect_ShakeRamp(4, 1, 1, 1);
+    Session_SetDeathbombFreeze(true);
+    const RANDOM_STATE before = *g_Random;
+    for (int frame = 0; frame < 10; frame++) {
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(g_Random->seed, before.seed);
+    CHECK(ChainProbe_GetCalc()->next != nullptr);
+    Session_SetDeathbombFreeze(false);
+    Chain_RunCalc();
+    CHECK(g_Random->seed != before.seed);
+    M_Teardown();
+}
+
 // Runs from several seeds, so that some frames shake on each axis.
 TEST(a_shake_moves_every_sprite_as_the_rng_picks)
 {
