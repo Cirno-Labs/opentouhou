@@ -113,9 +113,7 @@ typedef struct {
     bool zap_points;
     bool active;
     bool draw_ready;
-    const BFNT_PATTERN_BANK *small;
     const BFNT_PATTERN_BANK *large;
-    uint16_t small_first;
     uint16_t large_first;
 } BULLET_STATE;
 
@@ -660,12 +658,12 @@ static void M_DrawTiny(
 }
 
 static void M_DrawSmall(
-    const BULLET *const bullet, const int16_t pattern, const bool scroll_active)
+    const BFNT_PATTERN_IMAGE patterns[256], const BULLET *const bullet,
+    const int16_t pattern, const bool scroll_active)
 {
-    const uint16_t image = (uint16_t)(pattern - m_Bullets.small_first);
-    ASSERT(pattern >= m_Bullets.small_first && image < m_Bullets.small->count);
-    const BFNT_PATTERN_IMAGE small = { m_Bullets.small, image };
-    M_DrawTiny(bullet, small, scroll_active);
+    ASSERT(pattern >= 0 && pattern < 256);
+    ASSERT(patterns[pattern].bank != nullptr);
+    M_DrawTiny(bullet, patterns[pattern], scroll_active);
 }
 
 static void M_DrawCloud(const BULLET *const bullet, const bool scroll_active)
@@ -689,22 +687,16 @@ static void M_DrawCloud(const BULLET *const bullet, const bool scroll_active)
 
 void BulletPool_Begin(
     const uint8_t rank, const bool turbo,
-    const BFNT_PATTERN_BANK *const small_patterns, const uint16_t small_first,
     const BFNT_PATTERN_BANK *const large_patterns, const uint16_t large_first)
 {
-    ASSERT(rank < 5 && small_patterns != nullptr && large_patterns != nullptr);
-    ASSERT(
-        small_patterns->width == 16 && small_patterns->height == 16
-        && small_patterns->bytes != nullptr);
+    ASSERT(rank < 5 && large_patterns != nullptr);
     ASSERT(
         large_patterns->width == 32 && large_patterns->height == 32
         && large_patterns->bytes != nullptr);
     memset(&m_Bullets, 0, sizeof(m_Bullets));
     m_Bullets.rank = rank;
     m_Bullets.turbo = turbo;
-    m_Bullets.small = small_patterns;
     m_Bullets.large = large_patterns;
-    m_Bullets.small_first = small_first;
     m_Bullets.large_first = large_first;
     m_Bullets.pellet_color = 9;
     m_Bullets.active = true;
@@ -1086,7 +1078,7 @@ void BulletPool_Draw(
             continue;
         }
         if (bullet->spawn_flag <= SPAWN_BACKWARDS) {
-            M_DrawSmall(bullet, bullet->pattern, scroll_active);
+            M_DrawSmall(patterns, bullet, bullet->pattern, scroll_active);
         } else {
             M_DrawCloud(bullet, scroll_active);
         }
@@ -1096,7 +1088,7 @@ void BulletPool_Draw(
             const BULLET *const bullet = m_Bullets.clouds[i - 1];
             const int16_t pattern =
                 PATTERN_PELLET_CLOUD - 1 + bullet->spawn_flag / 4;
-            M_DrawSmall(bullet, pattern, scroll_active);
+            M_DrawSmall(patterns, bullet, pattern, scroll_active);
         }
         for (size_t i = 0; i < m_Bullets.pellet_count; i++) {
             const PELLET *const pellet = &m_Bullets.pellets[i];
@@ -1116,12 +1108,8 @@ void BulletPool_Draw(
             // A pellet spawned after this frame's update still has pattern
             // 0, and the original draws global pattern 0 for it.
             const int16_t pattern = bullet->pattern;
-            if (pattern < m_Bullets.small_first) {
-                ASSERT(pattern >= 0 && patterns[pattern].bank != nullptr);
-                M_DrawTiny(bullet, patterns[pattern], scroll_active);
-            } else {
-                M_DrawSmall(bullet, pattern, scroll_active);
-            }
+            ASSERT(pattern >= 0 && patterns[pattern].bank != nullptr);
+            M_DrawTiny(bullet, patterns[pattern], scroll_active);
         }
     }
 }

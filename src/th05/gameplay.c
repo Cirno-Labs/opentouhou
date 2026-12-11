@@ -262,8 +262,8 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
     Hud_Begin(&assets->hud);
     ShotPool_Begin(session->character, m_Gameplay.counters.rank, extra, small);
     BulletPool_Begin(
-        m_Gameplay.counters.rank, turbo, small, GAMEPLAY_SMALL_FIRST,
-        &assets->large_patterns, GAMEPLAY_LARGE_FIRST);
+        m_Gameplay.counters.rank, turbo, &assets->large_patterns,
+        GAMEPLAY_LARGE_FIRST);
     m_Gameplay.player_assets.hero = &assets->heroes[session->character];
     m_Gameplay.player_assets.death = &assets->death;
     m_Gameplay.player_assets.small_patterns = small;
