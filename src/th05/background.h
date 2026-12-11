@@ -10,12 +10,10 @@
 // Runs the stage backgrounds over a tile ring. Stage 2 replaces its tile
 // map with a falling particle stream and a pulsing color 0; stage 6 never
 // scrolls. Boss phase backgrounds belong to the bosses.
-//
-// Scrolls a ring of 25 rows of 24 tiles through VRAM. The tile images sit
-// in the unused right edge of both pages; a dirty map of 16x8 half-tiles
-// restores what sprites covered; STD scroll speeds walk MAP sections into
-// the ring, one tile row at a time.
 
+// A ring of 25 rows of 24 tiles that STD scroll speeds walk MAP sections
+// into, a row at a time. Tile images sit in the unused right edge of both
+// pages; a dirty map of 16x8 half-tiles restores what sprites covered.
 typedef struct {
     uint8_t ring[25][24];
     uint16_t prepared_line[2];

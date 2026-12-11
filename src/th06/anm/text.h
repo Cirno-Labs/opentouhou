@@ -4,11 +4,13 @@
 
 #include "core/base/result.h"
 
-// Opens the text font outside game ticks, as Translation_OpenFont
-// (stg/translation.h) opens it for family, bold as the original's
-// GDI font is. Without a font, logs a warning and draws no text, and still
-// updates shown, so headless play needs no font setup; reports failure only
-// when font rasterization does not initialize.
+// Draws text into ANM texture rows with the games' text font, as the
+// original draws its GDI text.
+
+// Opens the text font for family outside game ticks, bold as the original's
+// GDI font is (Translation_OpenFont). Without a font, logs a warning and
+// draws no text but still updates shown, so headless play needs no font
+// setup; reports failure only when font rasterization does not initialize.
 RESULT Anm_InitText(const char *family);
 void Anm_ShutdownText(void);
 

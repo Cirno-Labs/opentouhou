@@ -6,14 +6,9 @@
 
 #include <stdint.h>
 
-// Records the sound effects and music changes that a tick asks for, and
-// plays them through core/audio after the tick. The simulation never
-// reads them back; headless runs record them and play nothing.
-//
-// Sound effects are the archive's wave files, in AUDIO_GROUP_EFFECTS at
-// g_Settings->se_volume. Music streams from thbgm.dat's tracks, listed by
-// bgm/thbgm.fmt, in AUDIO_GROUP_MUSIC at g_Settings->bgm_volume, and
-// changes in the update after the tick that asks. MIDI is not ported.
+// Records the sound effects and the music changes that a tick asks for;
+// the simulation never reads them back. Without a player, as in headless
+// runs, they stay recorded and change nothing.
 
 #define SOUND_QUEUE_SIZE 12
 // Bounds the pans that one queued sound effect averages.
@@ -200,7 +195,9 @@ void Sound_FreeBgmList(SOUND_BGM_LIST *list);
 // last '/' or '\', or 0 when no track has that name.
 int32_t Sound_FindBgmTrack(const SOUND_BGM_LIST *list, const char *path);
 
-// Loads the sound effects and the track list. Without an initialized
+// Loads the sound effects (the archive's wave files, AUDIO_GROUP_EFFECTS)
+// and the track list (bgm/thbgm.fmt, AUDIO_GROUP_MUSIC); MIDI is not
+// ported. Without an initialized
 // core/audio, reports failure, and every other function does nothing but
 // clear the events. When a sound effect file is missing or is not a wave
 // file, plays no sound effect at all; when the track list cannot be read,

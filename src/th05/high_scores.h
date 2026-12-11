@@ -4,13 +4,13 @@
 
 // The high scores: GENSOU.SCR loaded once, decoded a list at a time into the
 // scratch list of the running process as the original OP, MAIN and MAINE
-// do, and written back at the end of the tick that changed it. OP also keeps
-// the clear flags it scans.
+// do, and written back at the end of the tick that changed it.
 
 typedef struct {
     // The last list loaded, which stays encoded after MAINE's
     // HighScores_QueueSave.
     HIGH_SCORE_LIST first;
+    // OP: the clear flags it scans.
     bool cleared[CHARACTER_COUNT][HIGH_SCORE_RANK_COUNT];
     // Any character cleared any rank below Extra.
     bool extra_unlocked;

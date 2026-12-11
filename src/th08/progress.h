@@ -4,12 +4,9 @@
 
 #include <stdint.h>
 
-// Keeps the progress of score.dat during play: the spell card records,
-// the clears, the practice scores, the Last Words open, the play
-// statistics and the score entry of the game being played. th08/saves
-// reads and writes the file; this module applies the game's rules to what
-// it holds. The original keeps all of it in its GameManager. A shot is a
-// SHOT_TYPE_ID, as run.character holds it.
+// Applies the game's rules to the progress of score.dat (th08/saves): the
+// spell cards, clears, practice scores, Last Words, play statistics and
+// the score entry of the game played. A shot is a SHOT_TYPE_ID.
 
 // Names the difficulty of the Last Words, after the difficulties.
 #define PROGRESS_LAST_WORD_DIFFICULTY 5

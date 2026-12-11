@@ -1,9 +1,8 @@
 #pragma once
 
-// Sparks: the ring of 64 particles bombs and hits spawn, as dots or
-// sprites. Stage weather: the storm sparks of stage 1, the rain of
-// stage 2, the color vortex of stage 3, the portal reveal of stage 4,
-// and the lightning flashes stages 1 and 2 share.
+// Sparks, the ring of 64 dot or sprite particles that bombs and hits spawn,
+// and the stage weather: stage 1's storm sparks, stage 2's rain, stage 3's
+// color vortex, stage 4's portal reveal and stages 1 and 2's lightning.
 
 #include "th02/assets/loaders/sprite_assets.h"
 #include "th02/display/draw.h"

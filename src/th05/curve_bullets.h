@@ -4,13 +4,9 @@
 #include "core/vfs.h"
 #include "pc98/zun/math16.h"
 
-// Runs the seven curve bullets of the bosses that fire them: heads that
-// slow down to a quarter pixel per frame, then speed up again, turning
-// towards the player all the while, each trailed by its last 16
-// positions. The template and the heads live in the boss's custom slots,
-// which the boss also uses for other entities; the pool owns only the
-// trails. Nothing but Update and End frees a trail, so trails that are
-// still live when a boss falls carry over into the next stage.
+// Runs the seven curve bullets of the bosses: heads that slow down to a
+// quarter pixel per frame, then speed up, turning towards the player, each
+// trailed by its last 16 positions. The pool owns only the trails.
 
 #define CURVE_BULLET_COUNT 7
 #define CURVE_BULLET_TRAIL_NODES 16
@@ -75,7 +71,8 @@ RESULT CurveBullets_Load(VFS *files, CURVE_BULLET_SPRITES *out);
 // until End.
 void CurveBullets_Begin(const CURVE_BULLET_SPRITES *sprites);
 
-// Stops the pool and frees every trail.
+// Stops the pool and frees every trail. Only this and Update free one, so
+// trails still live when a boss falls carry over into the next stage.
 void CurveBullets_End(void);
 
 // Starts a decelerating curve bullet from the template in the first slot

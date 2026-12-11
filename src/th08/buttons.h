@@ -6,9 +6,11 @@
 
 // Lists th08's actions: each button with its bit in the button word, then
 // the stick, with their default bindings on the keyboard, a gamepad and a
-// joystick. snapshot is the original's screenshot button, which replays
-// record; the host's screenshot hotkey saves the screen. cheat enters the
-// score screen's cheat sequence; retry restarts from the pause menu.
+// joystick.
+
+// snapshot is the original's screenshot button, which replays record; the
+// host's hotkey saves the screen. cheat enters the score screen's cheat
+// sequence; retry restarts from the pause menu.
 // clang-format off
 #define BUTTONS_ACTIONS(BUTTON, STICK)                                                                                                   \
     BUTTON(shoot,        0x1,    "z",                                   "south",                        "joy_button_0")               \

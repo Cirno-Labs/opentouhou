@@ -1,9 +1,8 @@
 #pragma once
 
 // Holds the counters and flags of the run being played: score, lives,
-// bombs, power, graze, point items, rank and the run's choices. Other
-// modules read them through g_Session and change them only through the
-// verbs below.
+// bombs, power, graze, point items, rank and the run's choices, read through
+// g_Session and changed only through the verbs below.
 
 #include <stdint.h>
 

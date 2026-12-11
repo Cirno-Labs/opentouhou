@@ -7,14 +7,9 @@
 
 #include <stdint.h>
 
-// Runs the items that enemies, cleared bullets and the player drop: moves
-// them at GameTime_GetSpeed, and collects those that touch the collect box,
-// which changes the score, the power, the cherry, the bombs, the lives and the
-// rank; point items also win extends. The player pulls items in during the
-// Border, and above its shot type's item line at full power or in Extra and
-// Phantasm. The game manager runs the items in the chain slots of the
-// bullets, so the items have no chain elements of their own. The item
-// state is module state. Drawing comes with graphics.
+// Runs the items that enemies, cleared bullets and the player drop, and
+// collects those that touch the collect box. The game manager runs them in
+// the bullets' chain slots, so items have no chain elements of their own.
 
 #define ITEM_COUNT 0x44c
 
@@ -81,7 +76,11 @@ const ITEM *ItemPool_GetSlots(void);
 void ItemPool_Reset(void);
 
 // Moves the items and collects those that touch the collect box, from the
-// first item, or from the item after the one that asked for a clear.
+// first item, or from the item after the one that asked for a clear. Items
+// move at GameTime_GetSpeed. Collecting changes the score, the power, the
+// cherry, the bombs, the lives and the rank; point items also win extends.
+// The player pulls items in during the Border, and above its shot type's
+// item line at full power or in Extra and Phantasm.
 ITEM_RESULT ItemPool_Update(void);
 
 // Drops an item of type at pos in the first free slot from the one after

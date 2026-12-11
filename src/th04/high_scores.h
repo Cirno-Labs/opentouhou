@@ -2,8 +2,7 @@
 
 // The high scores: GENSOU.SCR loaded once, decoded a list at a time into the
 // scratch lists of the running process as the original OP, MAIN and MAINE
-// do, and written back at the end of the tick that changed it. OP also keeps
-// the clear masks it scans.
+// do, and written back at the end of the tick that changed it.
 
 #include "th04/assets/loaders/saves.h"
 
@@ -12,6 +11,7 @@ typedef struct {
     // selected list, which stays encoded after HighScores_QueueSave.
     HIGH_SCORE_LIST first;
     HIGH_SCORE_LIST second;
+    // OP: the clear masks it scans.
     uint8_t cleared[CHARACTER_COUNT][HIGH_SCORE_RANK_COUNT];
     uint8_t extra_unlocked;
 } HIGH_SCORES;

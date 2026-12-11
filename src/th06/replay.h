@@ -7,11 +7,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Records and plays original-format replays. Playback reads the replay
-// with Replay_Load. Playback restores each stage before gameplay starts and
-// replaces its gameplay buttons at priority 5. Skippable dialogue restarts the
-// calc chain at priority 16. Recording samples button changes at priority 15.
-// Dates and frame-rate totals for saving come from outside the simulation.
+// Records and plays original-format replays. Dates and frame-rate totals
+// for saving come from outside the simulation.
 
 typedef enum {
     REPLAY_RECORD = 0,
@@ -96,7 +93,10 @@ RESULT Replay_Write(
     WRITER *writer, const REPLAY_FILE *file, const uint8_t random[4]);
 
 // Starts recording or playback, or initializes the next stage of the
-// active session. Playback loads path on the first registration.
+// active session. Playback loads path on the first registration, restores
+// each stage before gameplay starts and replaces the gameplay buttons at
+// priority 5; skippable dialogue restarts the calc chain at 16. Recording
+// samples button changes at priority 15.
 RESULT Replay_Register(REPLAY_MODE mode, const char *path);
 
 // Appends the stage's terminal entries in recording and playback.

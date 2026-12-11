@@ -7,16 +7,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Runs the ending and the staff roll: the script shows text lines, pictures and
-// backgrounds, changes the music, scrolls and fades. When the script ends, the
-// ending removes itself and notifies SCENE_EVENT_ENTER_SCORE. A script that
-// runs past its last byte ends there, where the original reads on.
-//
-// Since a clear of the same shot and difficulty was recorded before, or
-// after a script loaded with "@F" finds any clear, the skip button runs the
-// script and the sprites up to five times a calc. The fade steps once a
-// draw.
-//
+// Runs the ending and the staff roll: the script shows text, pictures and
+// backgrounds, changes the music, scrolls and fades, then the ending removes
+// itself and notifies SCENE_EVENT_ENTER_SCORE.
+
+#define ENDING_HALF_BYTES 0x20
+
 // Holds an ending script of data/end*.end. A script is CP932 text. A line
 // that starts with '@' is a command; its arguments are decimal numbers or
 // paths, each ended by NUL bytes. Any other line is text, which shows two
@@ -24,17 +20,6 @@
 // original splits by bytes, so the script splits the CP932 bytes and
 // converts each half that can start in the script to UTF-8 when it loads.
 // A half that does not convert is empty.
-//
-// A script that a patch replaces or has a jdiff for shows each text line
-// whole, as thcrap's base_tsa patch makes the original do: the line is one
-// half, from its start to its NUL or line break, and text that is valid
-// UTF-8 loads as UTF-8. The jdiff applies as thcrap's .end patcher applies
-// it: a key "<n>", the 0-based number of the line that starts a block of
-// text lines, gives the lines that replace the whole block. They keep
-// their markup and translator notes, for Anm_RenderText to lay out.
-//
-#define ENDING_HALF_BYTES 0x20
-
 typedef struct {
     uint8_t *data;
     size_t size;
@@ -49,10 +34,21 @@ typedef struct {
 // clear of the shot and difficulty and loads the staff sprites and the
 // script: the bad ending of the character after Easy or a continue, else the
 // good ending of the shot. Reports failure when a file fails to load.
+// Once a clear of the same shot and difficulty was recorded before, or a
+// script loaded with "@F" finds any clear, the skip button runs the script
+// and the sprites up to five times a calc. The fade steps once a draw. A
+// script that runs past its last byte ends there, where the original reads on.
 extern const SCENE_STRATEGY g_SceneEnding;
 
 // Prepares a script over a copy of the size bytes of data, with whole
-// lines or with halves of 32 bytes.
+// lines or with halves of 32 bytes. A script that a patch replaces or has
+// a jdiff for has whole lines, as thcrap's base_tsa patch makes the
+// original show them: a line is one half, from its start to its NUL or line
+// break, and text that is valid UTF-8 loads as UTF-8. The jdiff applies as
+// thcrap's .end patcher applies it: a key "<n>", the 0-based number of the
+// line that starts a block of text lines, gives the lines that replace the
+// whole block. They keep their markup and translator notes, for
+// Anm_RenderText to lay out.
 void Ending_LoadScript(
     const void *data, size_t size, bool whole_lines, ENDING_SCRIPT *out);
 

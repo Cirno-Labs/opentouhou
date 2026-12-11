@@ -2,10 +2,9 @@
 
 #include "pc98/zun/math16.h"
 
-// Runs MAIN's 32 lasers: shoot-out lasers that grow out of their origin
-// and then fly along their angle, and fixed lasers in script-chosen slots
-// that wait, grow, hurt, shrink and repeat on their own timers or when
-// told. They hit the player through 12 by 12 boxes every 16 pixels.
+// Runs MAIN's 32 lasers: shoot-out lasers that grow out of their origin and
+// fly along their angle, and fixed lasers in script-chosen slots that wait,
+// grow, hurt, shrink and repeat on their own timers or when told.
 
 #define LASER_COUNT 32
 
@@ -106,7 +105,8 @@ void LaserPool_Rewind(uint8_t slot);
 // Moves, grows and shrinks the lasers after the player and shots. While
 // clearing, shoot-out lasers decay at half speed. Queues effect 6 when a
 // fixed laser starts growing. Returns whether a shoot-out or active fixed
-// laser touches the player, without checking invincibility.
+// laser touches the player, through 12 by 12 boxes every 16 pixels along
+// it, without checking invincibility.
 bool LaserPool_Update(MATH16_VECTOR player, bool clearing);
 
 // Draws after the boss's custom bullets, in the GRCG's replacing mode:

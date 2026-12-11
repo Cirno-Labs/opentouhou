@@ -7,10 +7,10 @@
 
 // Runs MAIN's 64 player shots and the 24 sprites of shots that hit. Every
 // character fires its own volleys at power levels 2..9 through a strategy;
-// levels 0 and 1 share one straight shot. The trigger runs an 18-frame
-// clock, and each strategy fires on the frames its cycle bits select.
+// levels 0 and 1 share one straight shot.
 
-// The 18-frame clock's frames, as the bits a strategy's volley tests.
+// The frames of the trigger's 18-frame clock, as the bits a strategy's
+// volley tests to fire.
 typedef enum {
     // Frames 18, 12 and 6.
     SHOT_EVERY_6 = 1,

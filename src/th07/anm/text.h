@@ -4,6 +4,9 @@
 
 #include "core/base/result.h"
 
+// Draws text into ANM texture rows with the game's text font, as the
+// original draws its GDI text.
+
 // Opens the text font outside game ticks, as Translation_OpenFont
 // (stg/translation.h) opens it for family. Without a font, logs a warning
 // and draws no text, and still updates shown, so headless play needs no

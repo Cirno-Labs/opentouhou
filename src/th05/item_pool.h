@@ -7,10 +7,7 @@
 
 // Runs MAIN's 40 items, the 8 splashes that mark where they appear, their
 // collection and points, the dream gauge that point items fill and the
-// extends that point items earn. Keeps the original's quirks: Invalidate
-// covers only the first 32 slots, the stage's point item count wraps at
-// 256, life and bomb items raise their counts without a cap, and the
-// pickup test uses the Y position from before the clamp at the top.
+// extends that point items earn.
 
 // The dream gauge's maximum, at which point items are worth the rank's
 // full-dream value.
@@ -86,8 +83,12 @@ void ItemPool_AddMiss(MATH16_VECTOR player);
 
 // Updates items in slot order, applies collection and the penalty of items
 // that leave the playfield synchronously, then ages splashes. Keeps removed
-// slots occupied until the following update.
+// slots occupied until the following update. As in the original, the
+// stage's point item count wraps at 256, life and bomb items raise their
+// counts without a cap, and pickup tests the Y from before the top clamp.
 void ItemPool_Update(MATH16_VECTOR player, uint8_t miss_time);
+
+// Covers only the first 32 slots, as in the original.
 void ItemPool_Invalidate(void);
 
 // Draws splashes before item sprites. Requires alive items to have passed

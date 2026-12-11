@@ -12,13 +12,9 @@
 
 #include <stdint.h>
 
-// Runs the player: its movement, its death and respawn, its shots, its bomb
-// (bomb.h) and the Supernatural Border. Tests its shots and bomb against
-// enemies, and enemy bullets and lasers against the player. The shot types
-// come from SHT files (shot_type.h). The movement, the shots and the timers
-// run at GameTime_GetSpeed. Player_AddCherry fills the cherry plus that starts
-// the Border. The sprite scripts of the shots are part of the simulation: a
-// shot ends with its script. Drawing comes with graphics.
+// Runs the player: its movement, death and respawn, shots, bomb (bomb.h)
+// and the Supernatural Border, and the tests of its shots and bomb against
+// enemies and of enemy bullets and lasers against the player.
 
 #define PLAYER_OPTION_COUNT 2
 #define PLAYER_LASER_BOX_COUNT 16
@@ -186,7 +182,8 @@ RESULT Player_Register(CHAIN_STATUS (*calc)(void *arg));
 PLAYER_RESULT Player_UpdateState(void);
 
 // Runs the second step of the player update: moves the player by
-// the input, then moves its shots and fires.
+// the input, then moves its shots and fires, at GameTime_GetSpeed as the
+// state timers. A shot ends with its sprite script, which is simulation.
 void Player_UpdateMove(void);
 
 // Removes the three elements and releases the shot types. Releases the

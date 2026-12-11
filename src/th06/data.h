@@ -5,10 +5,9 @@
 #include "core/json/types.h"
 #include "core/patch/stack.h"
 
-// Mounts th06's data files into Host_GetFiles: the six archives above
-// the data directory, which keeps the files no archive has, and the files
-// of thcrap patches above them. The archives find a file by the last
-// component of its path.
+// Mounts th06's data files into Host_GetFiles: the six archives above the
+// data directory, which keeps the files no archive has, and the files of
+// thcrap patches above them.
 
 // Describes th06 to thcrap patches: build v1.02h, the flat layout, and
 // these kinds of files. ECL, STD and SHT files and whole MSG files change

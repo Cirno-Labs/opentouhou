@@ -6,20 +6,9 @@
 #include "pc98/zun/bfnt.h"
 #include "pc98/zun/math16.h"
 
-// Runs MAIN's player: movement at the character's speed, focus, the
-// options, firing through the shot pool, bombing through Bomb, the miss
-// with its deathbomb window, the respawn and invincibility, and the
-// player's drawing. Graze and hit tests belong to the hazards' pools,
-// which report a hit through Player_MarkHit regardless of invincibility.
-//
-// Keeps the original's quirks: a hit while invincible is dropped, even on
-// the frame invincibility runs out. Movement retries conflicting input
-// once, without the keys held before. The options trail the player by its
-// velocity. The respawn motion is not clamped. The miss decays the dream
-// gauge on each of its last 33 frames. The explosion invalidates around a
-// radius halved as unsigned while it draws around one halved as signed,
-// so the deathbomb window of the first miss invalidates only the four
-// inner boxes, 7 pixels from the player.
+// Runs MAIN's player: movement, focus, the options, firing and bombing, the
+// miss with its deathbomb window, the respawn and invincibility, and its
+// drawing. Graze and hit tests belong to the hazards' pools.
 
 typedef struct {
     MATH16_VECTOR position;
@@ -63,8 +52,10 @@ void Player_End(void);
 // options, the input retry and the explosion.
 void Player_ResetStage(void);
 
-// Reports a hit, which the next Update turns into a miss unless the
-// player is invincible.
+// Reports a hit, which hazards' pools call regardless of invincibility; the
+// next Update turns it into a miss unless the player is invincible. As in
+// the original, a hit while invincible is dropped, even on the frame
+// invincibility runs out.
 void Player_MarkHit(void);
 
 // Ignores the bomb key while set, as dialogue and boss defeats do.
@@ -76,12 +67,18 @@ void Player_SetInvincibility(uint8_t frames);
 // owners. boss_phase is the boss's phase, 0 while it fills its HP or
 // without a boss; with stage_frame it paces the miss's dream decay. OR
 // palette_changed into the later palette-show latch. GAME_OVER returns
-// after the completed update.
+// after the completed update. As in the original, movement retries
+// conflicting input once, without the keys held before; the options trail
+// the player by its velocity; the respawn motion is not clamped; and the
+// miss decays the dream gauge on each of its last 33 frames.
 PLAYER_UPDATE Player_Update(
     INPUT_FRAME input, uint16_t stage_frame, uint8_t boss_phase);
 
 // Marks the boxes under the explosion during a miss, otherwise under the
-// player's and the options' previous positions.
+// player's and the options' previous positions. As in the original, the
+// explosion invalidates around a radius halved as unsigned while it draws
+// around one halved as signed, so the deathbomb window of the first miss
+// invalidates only the four inner boxes, 7 pixels from the player.
 void Player_Invalidate(void);
 
 // Draws the hero, flashing white on every fourth frame while invincible,

@@ -2,12 +2,7 @@
 
 // The random generator of the games: master.lib's generator and a 256-byte
 // ring of its bytes read through a cursor, refilled from a seed. A game may
-// read only the generator. Reads keep the original's quirks at the end of the
-// ring and in ranges.
-//
-// RandomState_* run on a state of the caller's own; a state that only
-// seeds and reads the generator never touches its ring, so it needs no
-// Init. Random_* run the same functions on the game's shared state.
+// read only the generator.
 
 #include "core/base/types.h"
 
@@ -39,7 +34,8 @@ typedef struct {
 // first, and as Random_<name> on the game's shared state.
 //
 // Init sets the ring end, which Reset keeps; RANDOM_RING_END_ZERO in a
-// zeroed state. Reset clears the ring and cursor and restores seed 1. Seed
+// zeroed state; a state that only seeds and reads the generator needs no
+// Init. Reset clears the ring and cursor and restores seed 1. Seed
 // keeps the ring and cursor. U15 advances master.lib's generator and returns
 // the upper 15 bits of the new seed; seed 1 is the original's start. Fill
 // fills the ring with low generator bytes in order, from the first byte to

@@ -4,22 +4,14 @@
 
 #include <stdint.h>
 
-// Holds the game settings. The SDL host keeps them in the [game] section
-// of config.ini. The title's option menu changes them during a tick, as
-// the original changes its configuration.
-//
-// These settings of the original are not ported:
-// - the frame skip, MIDI music (MIDI plays the wave files), and the
-//   option flags of the original's configuration tool;
-// - the pad axis thresholds, which core's [input] settings own.
-//
-// The window mode and the pad button mapping are the host's [video]
-// fullscreen and [input] bindings. The title's options change them through
-// the SDL host.
+// Holds the game settings, kept in the [game] section of config.ini. The
+// title's option menu changes them during a tick, as the original changes
+// its configuration.
 
 typedef enum {
     SETTINGS_MUSIC_OFF = 0,
     SETTINGS_MUSIC_WAVE = 1,
+    // Plays the wave files: MIDI music is not ported.
     SETTINGS_MUSIC_MIDI = 2,
 } SETTINGS_MUSIC;
 
@@ -65,7 +57,10 @@ void Settings_Set(const SETTINGS *settings);
 // Sets the difficulty that the difficulty select starts on.
 void Settings_SetDifficulty(int32_t difficulty);
 
-// Loads the settings from config.ini, as Config_Load does.
+// Loads the settings from config.ini, as Config_Load does. The window mode
+// and pad buttons are the host's [video] fullscreen and [input] bindings,
+// which the options change through the host; pad axis thresholds are core's.
+// The configuration tool's frame skip and option flags are not ported.
 void Settings_Load(const INI *ini);
 
 // Saves the settings to config.ini.

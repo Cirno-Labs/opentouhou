@@ -2,6 +2,9 @@
 
 #include "th04/assets/loaders/scripts.h"
 
+// Runs the STD wave schedule: each wave adds its enemies on the stage frame
+// it names.
+
 // Validates a nonempty schedule, then binds Enemies to the same script and
 // starts its first wave. Requires active Enemies. Borrows immutable data
 // until replacement or End; failure leaves the scheduler inactive. Does not

@@ -8,11 +8,9 @@
 #include "core/vfs.h"
 #include "pc98/zun/bfnt.h"
 
-// Loads MAIN's in-stage dialogue: each character's part of _DM00.TX2 to
-// _DM06.TX2, one file per stage, and of the Stage 4 survivors' _DM08.TX2
-// for Mai and _DM09.TX2 for Yuki, with its text glyphs, and the face
-// sheets, KAO<character>.CD2 for the player and BSS<stage>.CD2 for the
-// boss. The banks that a script loads are its stage's boss files.
+// Loads MAIN's in-stage dialogue: each character's scripts of _DMnn.TX2 with
+// their text glyphs, and the face sheets KAO<character>.CD2 of the player
+// and BSS<stage>.CD2 of the boss.
 
 // One command with its text glyph, or for a bank load the index of the
 // stage's boss bank, 0 for STnn.BB1.
@@ -35,7 +33,9 @@ typedef struct {
     SPRITE_BANK boss_faces[STAGE_EXTRA + 1];
 } DIALOGUE_ASSETS;
 
-// Preloads every script, glyph and face sheet. Requires 128 by 128 faces
+// Preloads every script, glyph and face sheet: _DM00.TX2 to _DM06.TX2, one
+// a stage, and _DM08.TX2 (Mai) and _DM09.TX2 (Yuki) of the Stage 4
+// survivors. Requires 128 by 128 faces
 // with alpha, and bank loads of the script's own stage, STnn.BB1 to
 // STnn.BB4. The allocator keeps all storage, including partial
 // loads.

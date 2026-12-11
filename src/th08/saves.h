@@ -9,15 +9,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Keeps score.dat and the replays of the replay directory in memory, so
-// that the simulation reads and saves them without the file system: a
-// tick never opens a file. The whole replay files go to th08/replay's
-// store, which playback reads. Every file is read and written through
-// Host_GetUserFiles, in the original format, after the tick that saved
-// it. The replay menu asks for a scan of the replay directory when it
-// opens; th08/main.c runs the scan after that tick.
-//
-// th08/progress keeps the progress of score.dat during a game.
+// Keeps score.dat and the replays of the replay directory in memory, so a
+// tick never opens a file. Every file is read and written through
+// Host_GetUserFiles, in the original format, after the tick that saved it.
 
 #define SAVED_REPLAY_SLOT_COUNT 15
 #define SAVED_REPLAY_USER_COUNT 45
@@ -256,7 +250,8 @@ void Saves_Free(void);
 // written to Host_GetUserFiles.
 void Saves_PutReplayFile(const char *path, uint8_t *data, size_t size);
 
-// Asks for a scan of the replay directory after the tick.
+// Asks for a scan of the replay directory after the tick; the replay menu
+// asks when it opens, and th08/main.c runs the scan after that tick.
 void Saves_RequestReplayScan(void);
 
 // Scans the replay directory again when a tick asked for it: forgets the

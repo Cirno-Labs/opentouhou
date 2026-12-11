@@ -4,13 +4,9 @@
 
 #include "core/math/vec.h"
 
-// Runs the items that enemies, cleared bullets and the player drop: moves
-// them, and collects those that touch the graze box, which changes the
-// score, the power, the bombs, the lives and the rank. While the player is
-// at full power above y 128, every falling item flies to it. The game
-// manager runs the items in the chain slots of the bullets, so the items
-// have no chain elements of their own. The item state is module state.
-// Drawing comes with graphics.
+// Runs the items that enemies, cleared bullets and the player drop, and
+// collects those that touch the graze box. The game manager runs them in
+// the bullets' chain slots, so items have no chain elements of their own.
 
 #define ITEM_COUNT 0x200
 
@@ -70,7 +66,8 @@ const ITEM *ItemPool_GetSlots(void);
 void ItemPool_Reset(void);
 
 // Moves the items and collects those that touch the graze box, from the
-// first item, or from the item after the one that asked for a clear.
+// first item, or from the item after the one that asked for a clear. While
+// the player is at full power above y 128, every falling item flies to it.
 ITEM_RESULT ItemPool_Update(void);
 
 // Drops an item of type at pos in the first free slot from the one after

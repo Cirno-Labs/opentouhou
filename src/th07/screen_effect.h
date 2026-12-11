@@ -2,10 +2,9 @@
 
 #include <stdint.h>
 
-// Runs full-screen fades, play area flashes and the sprite shake. Each
-// effect adds its own update element (priority 15) and, but for the
-// shake, a draw element (priority 17), and removes them when it ends.
-// Timers run at the game speed.
+// Runs full-screen fades, play area flashes and the sprite shake, at the
+// game speed. Each effect adds its own update element (priority 15) and,
+// but for the shake, a draw element (17), and removes them when it ends.
 
 // Fades the whole screen in from color over duration frames.
 void ScreenEffect_FadeIn(int32_t duration, uint32_t color);

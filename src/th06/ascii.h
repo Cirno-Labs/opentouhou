@@ -8,9 +8,7 @@
 #include <stdint.h>
 
 // Runs the ASCII text queue and score popups, and holds the setting of the
-// menu backgrounds of th06/scenes/pause and th06/scenes/game_over. Records
-// atlas glyphs and popups into the supplied frame. Framebuffer capture and its
-// background scripts are disabled headless.
+// menu backgrounds of th06/scenes/pause and th06/scenes/game_over.
 
 #define ASCII_STRING_COUNT 0x100
 #define ASCII_POPUP_COUNT 0x203
@@ -60,6 +58,8 @@ extern const ASCII_TEXT *const g_AsciiText;
 
 // Adds the update element at priority 1 and draw elements at 15 and 10.
 // Loads the ASCII fonts and capture sprites, then initializes the state.
+// Draws record glyphs and popups into the supplied frame; framebuffer
+// capture and its background scripts are disabled headless.
 RESULT Ascii_Register(void);
 
 // Clears strings, menus and popups, then resets the drawing style and glyphs.

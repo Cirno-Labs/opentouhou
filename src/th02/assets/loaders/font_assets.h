@@ -1,9 +1,8 @@
 #pragma once
 
 // The font choice: the first PC-98 font ROM dump that the user supplies,
-// else the built-in BDF pair, for both text RAM and graphics text. CP932
-// text resolves into glyph masks while loading: graphics glyphs for
-// Draw_Text and text RAM glyphs for Text_PutText.
+// else the built-in BDF pair, for text RAM and graphics text. CP932 text
+// resolves into glyph masks on load, for Draw_Text and Text_PutText.
 
 #include "core/io/reader.h"
 #include "core/text/font_rom.h"

@@ -4,12 +4,9 @@
 
 #include <stdint.h>
 
-// Runs a stage: sets it up as it begins, counts the score, the stage's
-// calcs and the demo's in its update, drops the calcs of slow playback
-// and slow mode, opens the pause, the continue menu and the stage clear
-// bonus over it, and goes on to the next scene as the dialogue ends the
-// stage. Begins again as the next stage, keeping the game, and starts it
-// again on a retry.
+// Runs a stage: sets it up, counts the score and the calcs, opens the pause,
+// the continue menu and the clear bonus over it, and goes on as the dialogue
+// ends the stage. Begins again as the next stage, keeping the game.
 
 // Holds what a run keeps from stage to stage.
 typedef struct {
@@ -24,6 +21,8 @@ typedef struct {
 
 extern const GAMEPLAY *const g_Gameplay;
 
+// Counts the stage's calcs and the demo's in its update, drops the calcs
+// of slow playback and slow mode, and starts the stage again on a retry.
 extern const SCENE_STRATEGY g_SceneGameplay;
 
 // Clears what a run keeps, once as the program starts: a soft reset keeps

@@ -2,9 +2,7 @@
 
 #include "th04/scene.h"
 
-// The first-run sound setup: starts with FM86 and FM effects selected,
-// whatever the stored options say, and samples release and press on
-// opposite sides of one counted wait. Commits each mode to the session
-// and the settings when its choice window closes, then closes after the
-// final fade.
+// The first-run sound setup: starts on FM86 and FM effects whatever the
+// options say, commits each mode to the session and settings as its choice
+// window closes, then closes after the final fade.
 extern const SCENE_STRATEGY g_SceneSetup;

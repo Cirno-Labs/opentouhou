@@ -12,8 +12,7 @@
 
 // Runs the stage background: loads the stage's data file and background
 // sprites, moves the camera and fog along the stage script, and records
-// background objects in layer order. Enemy scripts start the spell card
-// background and let the stage script past its waits.
+// background objects in layer order.
 
 #define STAGE_SONG_COUNT 4
 

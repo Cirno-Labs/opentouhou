@@ -4,10 +4,9 @@
 
 #include <stdint.h>
 
-// Keeps the progress of score.dat during play: the spell card history,
-// the clears and the practice scores. th06/saves reads and writes the
-// file; this module applies the game's rules to what it holds. Nothing
-// is counted or marked while a replay plays.
+// Applies the game's rules to the progress of score.dat (th06/saves): the
+// spell card history, the clears and the practice scores. Nothing is
+// counted or marked while a replay plays.
 
 // Holds the progress of score.dat. shot is character * 2 + shot type.
 typedef struct {

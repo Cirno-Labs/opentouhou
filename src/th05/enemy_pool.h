@@ -7,13 +7,7 @@
 #include "pc98/zun/math16.h"
 
 // Runs MAIN's 32 stage enemies and their STD bytecode of 59 opcodes, and
-// lets enemies that shots can hit recharge the dream gauge. Keeps the
-// original's quirks: the turn opcodes 7 and 8 take their drift form from
-// the low byte of the new Y velocity rather than from the opcode, so each
-// may run with the other's operands and length; opcode 31 repeats 22, 51
-// repeats 50, and 54 moves on without the first-frame velocity of 3; a
-// subtype skip adds its distance in 8 bits; and an enemy that its script
-// removes still takes the collision and shot tests of that frame.
+// lets enemies that shots can hit recharge the dream gauge.
 
 // The enemies that left: killed or clipped, and those of them killed.
 typedef struct {
@@ -58,6 +52,12 @@ void EnemyPool_Add(
 // frame is the stage frame. Errors preserve preceding effects and permit
 // only End afterward. Rejects unknown and truncated instructions before
 // executing them, and detects nonyielding control cycles.
+//
+// Keeps the original's quirks: turn opcodes 7 and 8 take their drift form
+// from the low byte of the new Y velocity, so each may run with the other's
+// operands and length; 31 repeats 22, 51 repeats 50, 54 skips the
+// first-frame velocity of 3; a subtype skip adds in 8 bits; an enemy its
+// script removes still takes that frame's collision and shot tests.
 RESULT EnemyPool_Update(
     MATH16_VECTOR player, const SHOT_BOMB *bomb, uint16_t frame,
     MATH16_VECTOR *homing, bool *player_hit);

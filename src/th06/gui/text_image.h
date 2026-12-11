@@ -3,9 +3,8 @@
 #include <stdint.h>
 
 // Loads base_tsa's text images from the patches, when nmlgc/base_tsa is in
-// the stack: pre-drawn rows of the stage title or stage logo, the song
-// titles, the boss titles and the boss names. A missing image, or one
-// whose size is not a whole number of rows, replaces nothing.
+// the stack: pre-drawn rows of the stage title or logo, the song titles and
+// the boss titles and names. A bad or missing image replaces nothing.
 void Gui_LoadTextImages(void);
 
 // Gives the text sprites their own rows and scripts back, and releases

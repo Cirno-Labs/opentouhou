@@ -11,12 +11,9 @@
 
 #include <stdint.h>
 
-// Runs the player: its movement, its death and respawn, its shots
-// (shots.h) and its bomb (bomb.h). Tests its shots and bomb against
-// enemies, and enemy bullets and lasers against the player. The shot
-// types are compiled in (shot_type.h). The sprite scripts of the shots
-// are part of the simulation: a shot ends with its script. Drawing comes
-// with graphics.
+// Runs the player: its movement, death and respawn, shots and bomb, and the
+// tests of shots and bomb against enemies and of bullets against the
+// player. A shot ends with its sprite script, which is simulation.
 
 #define PLAYER_OPTION_COUNT 2
 

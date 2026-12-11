@@ -4,23 +4,14 @@
 
 #include <stdint.h>
 
-// Holds the game settings and optional fixes. the SDL host keeps them in
-// the [game] and [fixes] sections of config.ini. The
-// title's option menu changes them during a tick, as the original changes
-// its configuration.
-//
-// These settings of the original are not ported:
-// - the frame skip, MIDI music (MIDI plays the wave files), and the
-//   option flags of the original's configuration tool;
-// - the pad axis thresholds, which core's [input] settings own.
-//
-// The window mode and the pad button mapping are the host's [video]
-// fullscreen and [input] bindings. The title's options change them through
-// the SDL host.
+// Holds the game settings and optional fixes, kept in the [game] and [fixes]
+// sections of config.ini. The title's option menu changes them during a
+// tick, as the original changes its configuration.
 
 typedef enum {
     SETTINGS_MUSIC_OFF = 0,
     SETTINGS_MUSIC_WAVE = 1,
+    // Plays the wave files: MIDI music is not ported.
     SETTINGS_MUSIC_MIDI = 2,
 } SETTINGS_MUSIC;
 
@@ -29,6 +20,11 @@ typedef enum {
     SETTINGS_COLOR_16 = 1,
 } SETTINGS_COLOR;
 
+// The window mode and the pad button mapping are the host's [video]
+// fullscreen and [input] bindings, which the title's options change through
+// the host; the pad axis thresholds are core's [input] settings. The frame
+// skip and the option flags of the original's configuration tool are not
+// ported.
 typedef struct {
     int32_t lives; // the lives a game starts with, from 0 to 4
     int32_t bombs; // the bombs a game starts with, from 0 to 3
