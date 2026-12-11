@@ -12,6 +12,7 @@ touches before you make it.
   structure, determinism rules, the module map.
 - `docs/TH06.md`: how th06 is structured and maps onto the design.
 - `docs/TH07.md`: how th07 is structured and maps onto the design.
+- `docs/TH08.md`: how th08 is structured and maps onto the design.
 - `docs/BUILDING.md`: building, packaging, checks, tests.
 - `docs/REPLAY.md`: the replay harness, its backends and its cases.
 - `docs/glossary.md`: the names of the concepts that games share.
