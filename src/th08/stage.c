@@ -3,6 +3,7 @@
 #include "th08/anm.h"
 #include "th08/effect_pool.h"
 #include "th08/game_time.h"
+#include "th08/gui.h"
 #include "th08/player.h"
 #include "th08/playfield.h"
 #include "th08/session.h"
@@ -693,7 +694,7 @@ static void M_FadeFog(void)
 
 static bool M_LayersShown(void)
 {
-    return m_Stage.spell_card.state <= 1;
+    return m_Stage.spell_card.state <= 1 && !Gui_IsLoadingShown();
 }
 
 // Returns the squared distance that objects draw within on stage.

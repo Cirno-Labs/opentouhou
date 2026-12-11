@@ -191,6 +191,7 @@ static RESULT M_SetupWith(
     Chain_Init();
     Session_Reset();
     memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
+    memset(&fake_Gui, 0, sizeof(fake_Gui));
     SETTINGS settings = *g_Settings;
     settings.effects_quality = 2;
     Settings_Set(&settings);
@@ -516,6 +517,27 @@ TEST(projected_sprites_that_sparkle_spawn_sparkles_where_drawn)
     CHECK(sparkle->pos.x == pos.x && sparkle->pos.y == pos.y);
     CHECK_EQ_INT(sparkle->draw_list, 4);
     CHECK(sparkle->vm.color == COLOR_ARGB(0x20, 0xff, 0xff, 0xff));
+    M_Teardown();
+}
+
+TEST(the_loading_view_hides_the_layers_and_their_sparkles)
+{
+    const M_OPTIONS options = { .stage = STAGE_1, .practice = true };
+    CHECK(Result_Log(
+        M_SetupWith("loading", m_Camera, 4, options), LOG_LEVEL_ERROR));
+    g_Stage->data.sprites[0].auto_rotate = 0x12;
+    fake_Gui.loading_shown = true;
+    M_Run(3);
+    CHECK_EQ_INT(g_Stage->sparkles.count, 0);
+    GfxRecorder_Start();
+    M_Draw();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 0);
+    GfxRecorder_Stop();
+    fake_Gui.loading_shown = false;
+    GfxRecorder_Start();
+    M_Draw();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
+    GfxRecorder_Stop();
     M_Teardown();
 }
 

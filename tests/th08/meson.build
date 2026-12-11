@@ -94,7 +94,10 @@ th08_tests = {
     # Builds its data files, and also runs the retail stages in $TH08_DATA,
     # with that test skipped without it.
     'th08/stage': {
-      'sources': th08_data + ['fakes/player.c'],
+      'sources': th08_data + [
+        'fakes/gui.c',
+        'fakes/player.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th08/sound': {
