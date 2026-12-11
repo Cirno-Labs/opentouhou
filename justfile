@@ -144,7 +144,16 @@ test-win programs="all":
         games) dirs=(build/win/debug) ;;
         othpatch) dirs=(build/win/othpatch/debug) ;;
     esac
-    exec tools/run_tests --wrapper wine --no-suite tools "${dirs[@]}"
+    # A test that starts wine while wine sets up its prefix or stops its
+    # server can hang at exit, and runs in other checkouts share ~/.wine: the
+    # tests get a prefix of this checkout, set up first, and one server that
+    # stays up until they end. Wine slows every test down, so the timeouts
+    # triple.
+    export WINEPREFIX="$PWD/build/win/wineprefix"
+    wineserver -p
+    trap 'wineserver -k' EXIT
+    wineboot -i > /dev/null 2>&1
+    tools/run_tests --wrapper wine --timeout-multiplier 3 --no-suite tools "${dirs[@]}"
 
 # Run the tests of the Python tools on this machine.
 [group('test')]

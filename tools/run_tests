@@ -14,8 +14,9 @@ test with the name of a test in an earlier build directory is left out,
 so the suites that every build has run once. --no-suite leaves out
 the tests of a Meson suite, as in Meson. --wrapper runs each executable
 through a program, such as wine or valgrind: a Windows .exe, or a file
-of the build directory that can run. Exit status 77 means that the test
-is skipped, as in Meson.
+of the build directory that can run. --timeout-multiplier scales each
+test's timeout, as in Meson, for a wrapper that slows every test down.
+Exit status 77 means that the test is skipped, as in Meson.
 """
 
 import argparse
@@ -174,6 +175,12 @@ def main() -> int:
         dest="skipped",
         help="leave out the tests of a Meson suite",
     )
+    parser.add_argument(
+        "--timeout-multiplier",
+        type=float,
+        default=1.0,
+        help="scales each test's timeout (default: 1)",
+    )
     jobs: int = (
         len(os.sched_getaffinity(0))
         if hasattr(os, "sched_getaffinity")
@@ -194,6 +201,8 @@ def main() -> int:
         for test in load_tests(build_dir, args.source, wrapper):
             if test.name not in names and not set(test.suites) & set(args.skipped):
                 names.add(test.name)
+                if test.timeout is not None:
+                    test.timeout *= args.timeout_multiplier
                 tests.append(test)
     tests.sort(key=lambda test: test.name)
 
