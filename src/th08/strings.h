@@ -187,7 +187,39 @@
         HELP_KEY_SHOTSLOW, 0x4b9144,                                           \
         "ショット押しっぱなしで低速移動になるようにします")                    \
     STRING(HELP_KEY_RESET, 0x4b9130, "初期設定に戻します")                     \
-    STRING(HELP_KEY_QUIT, 0x4b911c, "おおよそ終了します")
+    STRING(HELP_KEY_QUIT, 0x4b911c, "おおよそ終了します")                      \
+    STRING(STAGE_CLEAR_TITLE, 0x4b4f1c, "Stage Clear")                         \
+    STRING(STAGE_CLEAR_ALL_CLEAR, 0x4b4f10, "All Clear!")                      \
+    STRING(STAGE_CLEAR_BONUS, 0x4b4f00, "Clear = %8d0")                        \
+    STRING(STAGE_CLEAR_POINT, 0x4b4ef0, "Point = %8d0")                        \
+    STRING(STAGE_CLEAR_GRAZE, 0x4b4ee0, "Graze = %8d0")                        \
+    STRING(STAGE_CLEAR_TIME_ORBS, 0x4b4ed0, "Time  = %8d0")                    \
+    STRING(STAGE_CLEAR_PLAYER, 0x4b4e90, "Player =%8d0")                       \
+    STRING(STAGE_CLEAR_BOMB, 0x4b4e80, "Bomb   = %7d0")                        \
+    STRING(STAGE_CLEAR_LAST_TIME, 0x4b4e68, "Last Time = %2d:%.2d")            \
+    STRING(STAGE_CLEAR_NIGHT_BONUS, 0x4b4e5c, "Night Bonus")                   \
+    STRING(STAGE_CLEAR_EASY, 0x4b4e38, "Easy Rank    *0.5")                    \
+    STRING(STAGE_CLEAR_NORMAL, 0x4b4e24, "Normal Rank  *1.0")                  \
+    STRING(STAGE_CLEAR_HARD, 0x4b4e10, "Hard Rank    *1.2")                    \
+    STRING(STAGE_CLEAR_LUNATIC, 0x4b4dfc, "Lunatic Rank *1.5")                 \
+    STRING(STAGE_CLEAR_EXTRA, 0x4b4de8, "Extra Rank   *2.0")                   \
+    STRING(STAGE_CLEAR_PHANTASM, 0x4b4dd4, "Phantasm Rank*2.0")                \
+    STRING(STAGE_CLEAR_PENALTY_3, 0x4b4dc0, "Player Penalty*0.5")              \
+    STRING(STAGE_CLEAR_PENALTY_4, 0x4b4dac, "Player Penalty*0.2")              \
+    STRING(STAGE_CLEAR_PENALTY_5, 0x4b4d98, "Player Penalty*0.1")              \
+    STRING(STAGE_CLEAR_PENALTY_6, 0x4b4d84, "Player Penalty*0.05")             \
+    STRING(STAGE_CLEAR_TOTAL, 0x4b4d74, "Total = %8d0")                        \
+    STRING(STAGE_CLEAR_TIME, 0x4b4d68, "%s%2d:%.2d")                           \
+    STRING(STAGE_CLEAR_AM, 0x4b4d58, "AM")                                     \
+    STRING(STAGE_CLEAR_PM, 0x4b4d54, "PM")                                     \
+    STRING(BONUS_POPUP, 0x4b4fc8, " BONUS %8d")                                \
+    STRING(NOTICE_FULL_POWER, 0x4b4fb4, "Full Power Mode!")                    \
+    STRING(NOTICE_BORDER_START, 0x4b4f98, "Supernatural Border!!")             \
+    STRING(NOTICE_CHERRY_MAX, 0x4b4f84, "CherryPoint Max!")                    \
+    STRING(NOTICE_BORDER_BONUS, 0x4b4f70, "Border Bonus %7d")                  \
+    STRING(NOTICE_SPELL_FAILED, 0x4b4f5c, "Spell Bonus Failed")                \
+    STRING(NOTICE_LAST_SPELL_FAILED, 0x4b4f48, "Last Spell Failed")            \
+    STRING(SPELL_BONUS_NOTICE, 0x4b4f30, "Spell Card Bonus!")
 
 #define M_STRING_ID(id_, address_, text_) STRING_##id_,
 
