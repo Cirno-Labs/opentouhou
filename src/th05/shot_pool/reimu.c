@@ -17,7 +17,7 @@ static uint8_t M_SpreadConstant(
     SHOT *const shot, const uint8_t i, const uint8_t left_i)
 {
     const bool left = i == left_i;
-    ShotPool_MoveToOption(shot, left ? -1 : 1, 0);
+    Shot_MoveToOption(shot, left ? -1 : 1, 0);
     return left ? 0xb8 : 0xc8;
 }
 
@@ -28,10 +28,10 @@ static uint8_t M_SpreadRandom(
     const bool with_main)
 {
     if (*i == left_i) {
-        ShotPool_MoveToOption(shot, -1, 0);
+        Shot_MoveToOption(shot, -1, 0);
         return ShotPool_RandomAngle(0xb6, 0xba);
     }
-    ShotPool_MoveToOption(shot, 1, 0);
+    Shot_MoveToOption(shot, 1, 0);
     if (!with_main) {
         *i = 1;
     }
@@ -54,10 +54,10 @@ static void M_Level2(const uint8_t cycle)
     SHOT *shot = nullptr;
     while ((shot = ShotPool_Add()) != nullptr) {
         if (i == 1) {
-            ShotPool_Aim(shot, ShotPool_RandomAngle(0xb8, 0xc8));
+            Shot_Aim(shot, ShotPool_RandomAngle(0xb8, 0xc8));
             shot->damage = 10;
         } else {
-            ShotPool_Aim(shot, M_SpreadConstant(shot, i, 3));
+            Shot_Aim(shot, M_SpreadConstant(shot, i, 3));
             M_Homing(shot, 4);
         }
         if (--i == 0) {
@@ -79,7 +79,7 @@ static void M_Level3(const uint8_t cycle)
                 Math16_Wrap(shot->position.x + (i == 2 ? -128 : 128));
             shot->damage = 9;
         } else {
-            ShotPool_Aim(shot, M_SpreadConstant(shot, i, 4));
+            Shot_Aim(shot, M_SpreadConstant(shot, i, 4));
             M_Homing(shot, 4);
         }
         if (--i == 0) {
@@ -103,7 +103,7 @@ static void M_Level4(const uint8_t cycle)
             angle = M_SpreadConstant(shot, i, 5);
             M_Homing(shot, 3);
         }
-        ShotPool_Aim(shot, angle);
+        Shot_Aim(shot, angle);
         if (--i == 0) {
             break;
         }
@@ -127,7 +127,7 @@ static void M_Level5(const uint8_t cycle)
             angle = M_SpreadRandom(shot, &i, 5, with_main);
             M_Homing(shot, 3);
         }
-        ShotPool_Aim(shot, angle);
+        Shot_Aim(shot, angle);
         if (--i == 0) {
             break;
         }
@@ -150,7 +150,7 @@ static void M_Level7(const uint8_t cycle)
             angle = M_SpreadRandom(shot, &i, 7, with_main);
             M_Homing(shot, 3);
         }
-        ShotPool_Aim(shot, angle);
+        Shot_Aim(shot, angle);
         if (--i == 0) {
             break;
         }
@@ -172,7 +172,7 @@ static void M_Level8(const uint8_t cycle)
             angle = M_SpreadRandom(shot, &i, 7, true);
             M_Homing(shot, 3);
         }
-        ShotPool_Aim(shot, angle);
+        Shot_Aim(shot, angle);
         if (--i == 0) {
             break;
         }
@@ -195,10 +195,10 @@ static void M_Level9(const uint8_t cycle)
             if (i <= 7) {
                 angle = M_SpreadConstant(shot, i, 7);
             } else if (i == 9) {
-                ShotPool_MoveToOption(shot, -1, 0);
+                Shot_MoveToOption(shot, -1, 0);
                 angle = 0xaa;
             } else {
-                ShotPool_MoveToOption(shot, 1, 0);
+                Shot_MoveToOption(shot, 1, 0);
                 angle = 0xd6;
                 if (!with_main) {
                     i = 1;
@@ -206,7 +206,7 @@ static void M_Level9(const uint8_t cycle)
             }
             M_Homing(shot, 2);
         }
-        ShotPool_Aim(shot, angle);
+        Shot_Aim(shot, angle);
         if (--i == 0) {
             break;
         }

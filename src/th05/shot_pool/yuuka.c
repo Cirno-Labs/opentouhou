@@ -43,7 +43,7 @@ static const uint8_t m_Angles5[] = { 0xb4, 0xba, 0xc0, 0xc6, 0xcc };
 
 static void M_Option(SHOT *const shot, const int8_t side)
 {
-    ShotPool_MoveToOption(shot, side, 0);
+    Shot_MoveToOption(shot, side, 0);
     shot->pattern = SHOT_OPTION_PATTERN;
     shot->damage = 6;
 }
@@ -63,7 +63,7 @@ static void M_Fan(SHOT *const shot, const uint8_t i, uint8_t *const angle)
     }
     shot->damage = 7;
     *angle += 6;
-    ShotPool_Aim(shot, *angle);
+    Shot_Aim(shot, *angle);
 }
 
 // The four main shots of levels 6 and 7.
@@ -72,7 +72,7 @@ static void M_Four(SHOT *const shot, const uint8_t i, uint8_t *const angle)
     *angle = m_Angles4[i - 1];
     shot->position.x = Math16_Wrap(shot->position.x + m_Offsets4[i - 1]);
     shot->damage = 7;
-    ShotPool_Aim(shot, *angle);
+    Shot_Aim(shot, *angle);
 }
 
 // The five main shots of levels 8 and 9.
@@ -80,7 +80,7 @@ static void M_Five(SHOT *const shot, const uint8_t i, uint8_t *const angle)
 {
     *angle = m_Angles5[i - 1];
     shot->damage = 7;
-    ShotPool_Aim(shot, *angle);
+    Shot_Aim(shot, *angle);
 }
 
 // Fires mains main shots and, on the 9-frame bit, the option shots above
@@ -106,7 +106,7 @@ static void M_Volley(
                 i = 1;
             }
             M_Option(shot, option->side);
-            ShotPool_Aim(shot, option->angle);
+            Shot_Aim(shot, option->angle);
         }
         if (--i == 0) {
             break;
@@ -131,7 +131,7 @@ static void M_Level2(const uint8_t cycle)
             M_Option(shot, left ? -1 : 1);
             angle = left ? 0xb8 : 0xc8;
         }
-        ShotPool_Aim(shot, angle);
+        Shot_Aim(shot, angle);
         if (--i == 0) {
             break;
         }
@@ -167,7 +167,7 @@ static void M_Level4(const uint8_t cycle)
                     i = 1;
                 }
             }
-            ShotPool_Aim(shot, angle);
+            Shot_Aim(shot, angle);
         }
         if (--i == 0) {
             break;

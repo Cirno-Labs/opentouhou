@@ -60,7 +60,7 @@ static void M_Option(
     const uint8_t damage)
 {
     const OPTION_SHOT *const option = &options[i - 1];
-    ShotPool_MoveToOption(shot, option->side, option->distance);
+    Shot_MoveToOption(shot, option->side, option->distance);
     shot->velocity = option->velocity;
     shot->pattern = SHOT_OPTION_PATTERN;
     shot->damage = damage;
@@ -85,7 +85,7 @@ static void M_Level2(const uint8_t cycle)
         if (i <= 2) {
             M_Option(shot, m_Options2, i, 5);
         } else {
-            ShotPool_Aim(shot, ShotPool_RandomAngle(0xb8, 0xc8));
+            Shot_Aim(shot, ShotPool_RandomAngle(0xb8, 0xc8));
             shot->damage = 8;
         }
         if (--i == 0) {
@@ -148,7 +148,7 @@ static void M_Fan(
         if (i <= option_count) {
             M_Option(shot, options, i, 4);
         } else {
-            ShotPool_Aim(shot, angle);
+            Shot_Aim(shot, angle);
             angle += 6;
             shot->damage = 7;
         }
@@ -191,7 +191,7 @@ static void M_Level9(const uint8_t cycle)
         } else {
             shot->position.x =
                 Math16_Wrap(shot->position.x + m_Offsets9[i - 7]);
-            ShotPool_Aim(shot, m_Angles9[i - 7]);
+            Shot_Aim(shot, m_Angles9[i - 7]);
             shot->damage = 7;
         }
         if (--i == 0) {
