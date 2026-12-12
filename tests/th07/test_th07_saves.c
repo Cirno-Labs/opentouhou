@@ -80,14 +80,14 @@ static uint8_t *M_ReplayBytes(const uint32_t score, size_t *const size)
         .date = "11/16",
         .name = "TEST",
         .score = score,
+        .random = { 70, 1, 2 },
         .stages = { [1] = &stage },
         .fps = { [1] = fps },
         .fps_counts = { [1] = 2 },
     };
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    const uint8_t random[3] = { 70, 1, 2 };
-    CHECK(Result_Log(Replay_Write(&writer, &file, random), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Replay_Write(&writer, &file), LOG_LEVEL_ERROR));
     return M_TakeBuffer(&writer, size);
 }
 

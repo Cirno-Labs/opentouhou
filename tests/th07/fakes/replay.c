@@ -14,9 +14,7 @@ RESULT Replay_Load(READER *const reader, REPLAY_FILE **const out)
     return FAIL("fake replay");
 }
 
-RESULT Replay_Write(
-    WRITER *const writer, const REPLAY_FILE *const file,
-    const uint8_t random[3])
+RESULT Replay_Write(WRITER *const writer, const REPLAY_FILE *const file)
 {
     return FAIL("fake replay");
 }
