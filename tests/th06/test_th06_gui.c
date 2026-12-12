@@ -96,7 +96,9 @@ static void M_Instr(
     memcpy(at, &time, 2);
     at[2] = opcode;
     at[3] = size;
-    memcpy(at + 4, args, size);
+    if (size > 0) {
+        memcpy(at + 4, args, size);
+    }
     script->size += 4 + (size_t)size;
 }
 
