@@ -29,8 +29,8 @@ typedef struct {
     const char *const *private_paths;
     size_t private_count;
     // Patches the program: its input read calls Retail_Buttons, its calc
-    // Retail_StartCalc, Retail_RestartCalc and Retail_EndCalc and its rate
-    // display Retail_Fps.
+    // Retail_StartCalc, Retail_RestartCalc and Retail_EndCalc or
+    // Retail_SkipCalc and its rate display Retail_Fps.
     RESULT (*hook)(void *context);
 } RETAIL_PORT;
 
@@ -58,6 +58,11 @@ void Retail_EndCalc(void);
 
 // Samples the row of a calc that restarts within the frame.
 void Retail_RestartCalc(void);
+
+// Ends a calc in place of Retail_EndCalc when it is no frame, as when a
+// loading thread holds the game: it samples no row, and the Present after
+// it ends no frame.
+void Retail_SkipCalc(void);
 
 // Returns the frame rate that the program's display shows in place of
 // measured.

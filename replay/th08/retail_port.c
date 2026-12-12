@@ -19,6 +19,7 @@ typedef void(__attribute__((thiscall)) * M_ADD_STRING_FN)(
     void *text, void *pos, const char *string);
 typedef int(__attribute__((fastcall)) * M_CALLBACK_FN)(void *arg);
 typedef uint16_t(__attribute__((fastcall)) * M_READ_BUTTONS_FN)(void);
+typedef void(__attribute__((thiscall)) * M_FINISH_FN)(void *app);
 #pragma GCC diagnostic pop
 
 static const CLOCK_RANGE m_Pacing[] = {
@@ -68,6 +69,25 @@ static bool M_IsLoaded(void)
     return RETAIL_MAIN_MENU_PTR->loading_state == 0;
 }
 
+// Tells whether the stage's loading thread reached its end and waits for
+// the next calc to let it finish.
+static volatile LONG m_LoadEnding;
+
+// Lets the stage's loading thread finish before a calc when it reached
+// its end, so that every calc sees it either running or done. It needs
+// the calcs only while the game manager holds it.
+static void M_FinishStageLoad(void)
+{
+    if (InterlockedCompareExchange(&m_LoadEnding, 0, 1) != 1) {
+        return;
+    }
+    const volatile RETAIL_GAME_MANAGER *const manager = RETAIL_GAME_MANAGER_AT;
+    while (manager->loading_thread_state == 1
+           && (manager->state_flags & RETAIL_GAME_MANAGER_HOLD_LOADING) == 0) {
+        Sleep(0);
+    }
+}
+
 static uint32_t M_ReadHeld(void)
 {
     return ((M_READ_BUTTONS_FN)RETAIL_READ_BUTTONS)();
@@ -81,7 +101,8 @@ static uint16_t __attribute__((fastcall)) M_ReadButtons(void)
 }
 
 // Brackets each calc from the first one after start-up's loading, which
-// also seeds the RNG. Returns 0 to quit.
+// also seeds the RNG, and skips those that a stage's loading holds: the
+// native port loads at once. Returns 0 to quit.
 static int __attribute__((thiscall)) M_RunCalcChain(void *const chain)
 {
     m_Menu = nullptr;
@@ -89,9 +110,16 @@ static int __attribute__((thiscall)) M_RunCalcChain(void *const chain)
     if (!m_Loaded) {
         return ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
     }
+    M_FinishStageLoad();
+    const RETAIL_GAME_MANAGER *const manager = RETAIL_GAME_MANAGER_AT;
+    const bool loading = manager->loading_thread_state != 0;
     Retail_StartCalc();
     const int result = ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
-    Retail_EndCalc();
+    if (loading || manager->loading_thread_state != 0) {
+        Retail_SkipCalc();
+    } else {
+        Retail_EndCalc();
+    }
     return result;
 }
 
@@ -121,6 +149,17 @@ static int __attribute__((fastcall)) M_PlayOnUpdate2(void *const replay)
     return result;
 }
 
+// Holds the stage's loading thread at its end until a calc starts, for
+// M_FinishStageLoad.
+static void __attribute__((thiscall)) M_FinishLoadingSprites(void *const app)
+{
+    ((M_FINISH_FN)RETAIL_FINISH_LOADING_SPRITES)(app);
+    InterlockedExchange(&m_LoadEnding, 1);
+    while (InterlockedCompareExchange(&m_LoadEnding, 1, 1) != 0) {
+        Sleep(0);
+    }
+}
+
 // Keeps the MainMenu that the title's calc runs, for M_Idle.
 static int __attribute__((fastcall)) M_MainMenuOnUpdate(void *const menu)
 {
@@ -140,6 +179,9 @@ static RESULT M_Hook(void *const context)
     MUST(Patch_Value32(
         RETAIL_MAIN_MENU_ON_UPDATE_SITE, RETAIL_MAIN_MENU_ON_UPDATE,
         (uint32_t)(uintptr_t)M_MainMenuOnUpdate));
+    MUST(Patch_Call(
+        RETAIL_FINISH_LOADING_SPRITES_CALL, RETAIL_FINISH_LOADING_SPRITES,
+        (uintptr_t)M_FinishLoadingSprites));
     MUST(Patch_CallsIn(
         RETAIL_APP_ON_UPDATE, RETAIL_APP_ON_UPDATE_SIZE, RETAIL_READ_BUTTONS,
         (uintptr_t)M_ReadButtons, 2));

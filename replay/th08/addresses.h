@@ -12,6 +12,10 @@
 #define RETAIL_PLAY_ON_UPDATE_2 0x00452490
 #define RETAIL_MAIN_MENU_ON_UPDATE_SITE 0x004714d8
 #define RETAIL_MAIN_MENU_ON_UPDATE 0x00467399
+// GameManager::LoadingThread's call of App::FinishLoadingSprites, after
+// its last wait for the calcs.
+#define RETAIL_FINISH_LOADING_SPRITES_CALL 0x0043b886
+#define RETAIL_FINISH_LOADING_SPRITES 0x00448972
 // DrawFps's call of AddString with the frame rate, before the one with
 // the replay's speed.
 #define RETAIL_ADD_FPS_CALL 0x00447220
@@ -78,6 +82,21 @@ static_assert(offsetof(RETAIL_APP, loading_thread_state) == 0x294);
 
 // The redraw frames that the interface sets as a scene starts.
 #define RETAIL_REDRAW_FRAMES 2
+
+// g_GameManager at 0x160f508.
+typedef struct {
+    uint8_t pad_00000[0x38];
+    // Set while the stage's loading thread runs, 2 when it failed.
+    int32_t loading_thread_state;
+    uint8_t pad_0003c[0x3db70];
+    // Bits 5 and 6 hold the loading thread at its end.
+    uint32_t state_flags;
+} RETAIL_GAME_MANAGER;
+static_assert(offsetof(RETAIL_GAME_MANAGER, loading_thread_state) == 0x38);
+static_assert(offsetof(RETAIL_GAME_MANAGER, state_flags) == 0x3dbac);
+#define RETAIL_GAME_MANAGER_AT ((RETAIL_GAME_MANAGER *)0x0160f508)
+
+#define RETAIL_GAME_MANAGER_HOLD_LOADING 0x60
 
 // The MainMenu that SetUpTitleScene allocates.
 typedef struct {

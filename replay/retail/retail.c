@@ -15,11 +15,11 @@
 // GAMEretail.dll lays work/ over game_dir, serves the staged files and
 // the port's from memory above game_dir, puts the clock imports on the
 // frame clock and hooks Direct3D 8: each Present after the first calc
-// that no calc encloses ends a frame, with the screenshot read back from
-// the back buffer, and the devices drop the draws of each frame that
-// Driver_WantsDraw rejects. A live capture also waits for real time at
-// each frame. The process exits with the driver's status once
-// Driver_Done.
+// that no calc encloses and no skipped calc just precedes ends a frame,
+// with the screenshot read back from the back buffer, and the devices
+// drop the draws of each frame that Driver_WantsDraw rejects. A live
+// capture also waits for real time at each frame. The process exits with
+// the driver's status once Driver_Done.
 
 // Holds the run; the hooked program calls in without context.
 static struct {
@@ -31,6 +31,9 @@ static struct {
     // Tells whether the first calc started; the presentations before it
     // are the program's start-up and end no frame.
     bool started;
+    // Tells whether the last calc was skipped: the next Present ends no
+    // frame.
+    bool skipped;
 } m_Retail;
 
 // Reads the backend program's command line, which it writes to standard
@@ -110,6 +113,10 @@ static void M_Present(IDirect3DDevice8 *const device)
 {
     DRIVER *const driver = m_Retail.driver;
     if (m_Retail.in_calc || !m_Retail.started || driver == nullptr) {
+        return;
+    }
+    if (m_Retail.skipped) {
+        m_Retail.skipped = false;
         return;
     }
     IMAGE screen = {};
@@ -215,6 +222,12 @@ void Retail_EndCalc(void)
 void Retail_RestartCalc(void)
 {
     Driver_EndCalc(m_Retail.driver);
+}
+
+void Retail_SkipCalc(void)
+{
+    m_Retail.in_calc = false;
+    m_Retail.skipped = true;
 }
 
 FPS Retail_Fps(const FPS measured)
