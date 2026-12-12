@@ -6,6 +6,7 @@
 #include "th08/game.h"
 #include "th08/playfield.h"
 #include "th08/progress.h"
+#include "th08/replay.h"
 #include "th08/saves.h"
 #include "th08/scenes/gameplay.h"
 #include "th08/scenes/title.h"
@@ -80,6 +81,7 @@ static RESULT M_Init(void)
     Playfield_Reset();
     Progress_Reset();
     Gameplay_Reset();
+    Replay_Reset();
     Session_Reset();
     Progress_LoadPlayStats();
     m_GameInitialized = true;

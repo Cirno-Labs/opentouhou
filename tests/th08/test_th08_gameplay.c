@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/th08/fakes/fake.h"
 #include "tests/th08/th08_play_setup.h"
+#include "th08/buttons.h"
 #include "th08/progress.h"
 #include "th08/scene.h"
 #include "th08/session.h"
@@ -31,8 +32,19 @@ TEST(the_stage_seed_follows_the_new_game_draws)
     Th08Play_SetUp();
     Random_Seed(0x1234);
     Th08Play_Run(1);
-    CHECK(g_Random->generated > 30);
+    CHECK(g_Session->run.rng_seed != 0x1234);
     CHECK_EQ_INT(g_Session->run.rng_seed, g_Random->seed);
+    Th08Play_TearDown();
+}
+
+TEST(a_game_records_the_buttons_that_gameplay_acts_on)
+{
+    Th08Play_SetUp();
+    Th08Play_Run(1);
+    Th08Play_Tick(0x11);
+    CHECK_EQ_INT(g_Buttons->play_word, 0x11);
+    // The recording restarts the count of random numbers on every calc.
+    CHECK_EQ_INT(g_Random->generated, 0);
     Th08Play_TearDown();
 }
 

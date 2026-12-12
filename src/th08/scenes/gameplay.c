@@ -10,6 +10,7 @@
 #include "th08/player.h"
 #include "th08/playfield.h"
 #include "th08/progress.h"
+#include "th08/replay.h"
 #include "th08/saves.h"
 #include "th08/scene.h"
 #include "th08/screen_effect.h"
@@ -169,9 +170,10 @@ static void M_PlayMusic(void)
     }
 }
 
-// Starts the stage: a new game unless the stage before was cleared, then
-// the stage's modules and its music.
-static RESULT M_StartStage(void)
+// Starts the stage: a new game unless the stage before was cleared, the
+// replay's stage, then the stage's modules, the recording and the music.
+// Sets *replay_failed when the replay or its stage fails to load.
+static RESULT M_StartStage(bool *const replay_failed)
 {
     Session_UpdateShotIndex();
     Progress_StartPlayTime();
@@ -187,6 +189,17 @@ static RESULT M_StartStage(void)
         Session_SetPower(M_GetPracticePower());
         Session_DrawChecksumKeys();
     }
+    *replay_failed = false;
+    if (g_Session->run.in_replay) {
+        Session_ResetRank();
+        *replay_failed = !Result_Log(
+            Replay_Register(REPLAY_PLAY, m_Gameplay.replay_path),
+            LOG_LEVEL_ERROR);
+        // The draws count in generated, but the seed goes back.
+        const uint16_t seed = g_Random->seed;
+        Session_DrawChecksumKeys();
+        Random_RestoreSeed(seed);
+    }
     Session_SetRngSeed(g_Random->seed);
     MUST(Stage_Register(), "stage background");
     MUST(BulletPool_Register(), "bullets");
@@ -195,6 +208,9 @@ static RESULT M_StartStage(void)
     MUST(Gui_Register(M_CalcGui), "interface");
     MUST(Gui_RegisterDraw(), "interface");
     MUST(SpellCard_Register(), "spell card");
+    if (!g_Session->run.in_replay) {
+        Result_Ignore(Replay_Register(REPLAY_RECORD, "replay/th8_00.rpy"));
+    }
     M_UsePracticeSpellBackgrounds();
     Session_SetOutOfLives(false);
     if (!g_Session->run.stage_cleared) {
@@ -209,8 +225,8 @@ static RESULT M_StartStage(void)
 }
 
 // Ends the stage: stops the music unless a card practice starts again
-// with its song, removes the stage's modules and stops counting the play
-// time.
+// with its song, removes the stage's modules, ends the recorded stage and
+// stops counting the play time.
 static void M_EndStage(void)
 {
     if (!g_Session->run.in_spell_card_practice || !g_Session->run.retried) {
@@ -224,6 +240,9 @@ static void M_EndStage(void)
     EffectPool_Remove();
     Gui_Remove();
     Gui_RemoveDraw();
+    if (!g_Session->run.in_replay) {
+        Replay_EndStage();
+    }
     Progress_StopPlayTime();
     Session_SetPlaying(false);
     Ascii_SetRing(0, g_AsciiText->ring_radius);
@@ -249,6 +268,23 @@ static bool M_RunDemo(void)
         return true;
     }
     return false;
+}
+
+// Drops calcs of a slow replay so that it plays at the frame rate it was
+// recorded at.
+static bool M_DropsSlowPlayback(void)
+{
+    if (!g_Session->run.in_replay
+        || g_ReplayPlayback->speed != REPLAY_SPEED_SLOW || Gui_IsMsgRunning()) {
+        return false;
+    }
+    m_Gameplay.drop_frames++;
+    const int16_t fps = g_ReplayPlayback->fps;
+    const uint32_t frames = m_Gameplay.drop_frames;
+    return (fps < 20 && frames % 3 != 0)
+        || (fps >= 20 && fps < 30 && frames % 2 != 0)
+        || (fps >= 30 && fps < 40 && frames % 3 == 0)
+        || (fps >= 40 && fps < 50 && frames % 6 == 0);
 }
 
 // Drops calcs in slow mode, more of them the more bullets show.
@@ -293,6 +329,9 @@ static CHAIN_STATUS M_Update(void)
         M_Pause();
     }
     Playfield_Update();
+    if (M_DropsSlowPlayback()) {
+        return CHAIN_STOP;
+    }
     if (g_Session->run.in_demo && M_RunDemo()) {
         return CHAIN_STOP;
     }
@@ -314,6 +353,10 @@ static void M_Start(const SCENE_EVENT_START_ARGS *const start)
 {
     Session_SetReplay(start->kind != SCENE_EVENT_START_GAME);
     Session_SetDemo(start->kind == SCENE_EVENT_START_DEMO);
+    Replay_SetSpeed(
+        start->kind == SCENE_EVENT_START_REPLAY
+            ? (REPLAY_SPEED)start->replay_choice
+            : REPLAY_SPEED_NORMAL);
     if (start->kind == SCENE_EVENT_START_GAME) {
         return;
     }
@@ -338,15 +381,13 @@ static RESULT M_Begin(const SCENE from)
         Session_SetRetried(false);
     }
     Session_SetStageFrames(0);
-    const RESULT started = M_StartStage();
+    bool replay_failed = false;
+    const RESULT started = M_StartStage(&replay_failed);
     if (!IS_OK(started)) {
         M_EndStage();
         return started;
     }
-    if (g_Session->run.in_replay) {
-        LOG_ERROR(
-            "cannot play %s: replay playback is missing",
-            m_Gameplay.replay_path);
+    if (replay_failed) {
         Scene_Notify(SCENE_EVENT_ABORT_GAME);
         return OK;
     }
@@ -366,6 +407,9 @@ static void M_End(const SCENE to)
     if (g_Session->run.retried && !g_Session->run.in_practice
         && g_Session->run.difficulty < DIFFICULTY_EXTRA) {
         Session_SetStage(STAGE_1);
+    }
+    if (to == SCENE_TITLE || event == SCENE_EVENT_RETRY) {
+        Replay_Discard();
     }
 }
 

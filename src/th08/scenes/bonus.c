@@ -3,6 +3,7 @@
 #include "th08/buttons.h"
 #include "th08/gui.h"
 #include "th08/progress.h"
+#include "th08/replay.h"
 #include "th08/scene.h"
 #include "th08/session.h"
 
@@ -18,6 +19,19 @@ typedef struct {
 } M_BONUS;
 
 static M_BONUS m_Bonus;
+
+// Moves the replay on to the next stage it holds, or ends it.
+static SCENE_EVENT M_NextReplayStage(void)
+{
+    for (int32_t stage = g_Session->run.stage + 1; stage < STAGE_COUNT;
+         stage++) {
+        if (Replay_HasStage(stage)) {
+            Session_SetStage(stage);
+            return SCENE_EVENT_NEXT_STAGE;
+        }
+    }
+    return SCENE_EVENT_REPLAY_END;
+}
 
 // Marks the stage cleared and picks where it leads. Returns whether the
 // scene leaves at once; otherwise it leaves from the next calc, after the
@@ -35,7 +49,7 @@ static bool M_Decide(void)
     if (!final) {
         if (g_Session->run.in_replay) {
             Gui_StartLoadingBar();
-            m_Bonus.event = SCENE_EVENT_REPLAY_END;
+            m_Bonus.event = M_NextReplayStage();
             return true;
         }
         if (g_Session->night.clock >= M_CLOCK_END) {
