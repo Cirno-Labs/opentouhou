@@ -64,6 +64,25 @@ TEST(f32_in_range_scales_f32)
     CHECK(Random_F32InRange(7.0f) == expected);
 }
 
+TEST(f32_signed_stretches_f32_over_minus_one_to_one)
+{
+    static const uint16_t seeds[] = { 0x0000, 0x0001, 0x1234, 0xffff };
+    for (size_t i = 0; i < ARRAY_SIZE(seeds); i++) {
+        Random_Seed(seeds[i]);
+        const float expected = Random_F32() * 2.0f - 1.0f;
+        Random_Seed(seeds[i]);
+        CHECK(Random_F32Signed() == expected);
+    }
+}
+
+TEST(f32_signed_in_range_scales_f32_signed)
+{
+    Random_Seed(0x1234);
+    const float expected = Random_F32Signed() * 7.0f;
+    Random_Seed(0x1234);
+    CHECK(Random_F32SignedInRange(7.0f) == expected);
+}
+
 TEST(u16_in_range_is_modulo)
 {
     Random_Seed(0x1234);

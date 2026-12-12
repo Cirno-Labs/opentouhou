@@ -88,12 +88,6 @@ static float M_RandomAngle(void)
     return Random_F32InRange(MATH_TWO_PI) - MATH_PI;
 }
 
-// Returns a random float from -range up to range.
-static float M_RandomSigned(const float range)
-{
-    return ((float)Random_U32() / 2147483648.0f - 1.0f) * range;
-}
-
 // Scales each channel of color by that of scale, 0x100 for 1.
 static uint32_t M_ScaleColor(const uint32_t color, const uint32_t scale)
 {
@@ -184,15 +178,16 @@ static void M_InitBossPetalAt(
     const STAGE_CAMERA *const camera = &g_Stage->camera.current;
     const VEC3 back = M_Neg(camera->at);
     effect->true_pos = Vec3_Add(camera->at, camera->eye);
-    effect->true_pos.x += M_RandomSigned(60.0f) + back.x / 2.0f;
-    effect->true_pos.y += M_RandomSigned(spread_y) - drop_y + back.y / 2.0f;
+    effect->true_pos.x += Random_F32SignedInRange(60.0f) + back.x / 2.0f;
+    effect->true_pos.y +=
+        Random_F32SignedInRange(spread_y) - drop_y + back.y / 2.0f;
     effect->true_pos.z += Random_F32InRange(100.0f) - 100.0f + back.z / 2.0f;
-    effect->step.x = M_RandomSigned(0.001f) + effect->velocity.x;
+    effect->step.x = Random_F32SignedInRange(0.001f) + effect->velocity.x;
     const float y = step_y != nullptr ? *step_y : effect->velocity.y;
-    effect->step.y = M_RandomSigned(0.03f) + y;
+    effect->step.y = Random_F32SignedInRange(0.03f) + y;
     effect->step.z = -Random_F32InRange(0.1f) - 0.3f + effect->velocity.z;
-    effect->acceleration.x = M_RandomSigned(0.0001f);
-    effect->acceleration.y = M_RandomSigned(0.0001f);
+    effect->acceleration.x = Random_F32SignedInRange(0.0001f);
+    effect->acceleration.y = Random_F32SignedInRange(0.0001f);
     effect->acceleration.z = -0.0003f;
     effect->step = Vec3_Scale(effect->step, GameTime_GetSpeed());
     effect->acceleration =

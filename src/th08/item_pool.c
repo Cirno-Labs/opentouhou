@@ -577,8 +577,7 @@ void ItemPool_Spawn(const VEC3 pos, ITEM_TYPE type, ITEM_STATE state)
             item->velocity = item->pos;
         } else if (state == ITEM_RISING || state == ITEM_BURST) {
             item->velocity.y = -2.0f - Random_F32InRange(0.2f);
-            item->velocity.x =
-                ((float)Random_U32() / 2147483648.0f - 1.0f) * 0.6f;
+            item->velocity.x = Random_F32SignedInRange(0.6f);
             if (M_IsDying()) {
                 item->state = ITEM_FALLING;
                 item->velocity = (VEC3) { 0.0f, M_DROP_SPEED, 0.0f };

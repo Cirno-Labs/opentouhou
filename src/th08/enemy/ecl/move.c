@@ -195,7 +195,7 @@ ECL_STEP EnemyEcl_RandomAngleToRoom(
     const float player_x = g_Player->pos.x;
     float angle = 0.0f;
     if (Random_U32InRange(4) == 0) {
-        angle = ((float)Random_U32() / 2147483648.0f - 1.0f) * MATH_PI;
+        angle = Random_F32SignedInRange(MATH_PI);
     } else if (player_x < x) {
         const float bound = player_x + M_ROOM_WIDTH;
         if (x - player_x < bound - x) {

@@ -659,7 +659,7 @@ static bool M_Fire(
             shot->speed);
         break;
     case SHOT_FIRE_RANDOM: {
-        const float spread = (float)Random_U32() / 2147483648.0f - 1.0f;
+        const float spread = Random_F32Signed();
         bullet->angle = spread * MATH_PI / 48.0f - MATH_HALF_PI;
         X87_SinCosScale(
             bullet->angle, shot->speed, &bullet->velocity.x,

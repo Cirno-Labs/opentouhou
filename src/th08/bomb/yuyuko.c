@@ -39,12 +39,6 @@ static const M_FLOCK m_Flocks[M_FLOCK_COUNT] = {
     { PLAYER_FIRST_SCRIPT + 0x13, -0.015707964f, 1.5f },
 };
 
-// Returns a random float from -range up to range.
-static float M_RandomSigned(const float range)
-{
-    return ((float)Random_U32() / 2147483648.0f - 1.0f) * range;
-}
-
 // Releases butterfly from the player on script, with a hitbox and a hit
 // area of radius that follow it for 500 frames, the hitbox dealing damage
 // up to max_damage. Its speed is the distance it flew out, along its
@@ -133,7 +127,7 @@ static void M_Fly(BOMB *const bomb)
 // of its part's index from a random turn, flying out 8 faster each frame.
 static void M_Swarm(BOMB *const bomb)
 {
-    const float base = M_RandomSigned(MATH_PI);
+    const float base = Random_F32SignedInRange(MATH_PI);
     int32_t count = 0;
     for (int32_t i = 0; i < BOMB_PART_COUNT && count < M_FLOCK_SIZE; i++) {
         BOMB_PART *const butterfly = &bomb->parts[i];
