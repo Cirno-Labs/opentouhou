@@ -24,3 +24,27 @@ TEST(the_flow_starts_at_the_title)
     CHECK_EQ_INT(g_SceneFlow.scene_count, SCENE_COUNT);
     CHECK_EQ_INT(g_SceneFlow.first, SCENE_TITLE);
 }
+
+// Returns the scene that event switches the bottom scene from to, or
+// SCENE_NONE when it has no such edge.
+static SCENE M_SwitchOn(const SCENE from, const SCENE_EVENT event)
+{
+    const SCENE_EDGES *const block = &g_SceneFlow.edges[from];
+    for (size_t i = 0; i < block->count; i++) {
+        if (block->edges[i].on == event) {
+            return block->edges[i].switch_to;
+        }
+    }
+    return SCENE_NONE;
+}
+
+TEST(a_finished_game_goes_to_the_name_entry_and_the_scores_to_the_title)
+{
+    const SCENE entry = SCENE_SCORE_ENTRY;
+    CHECK_EQ_INT(M_SwitchOn(SCENE_GAMEPLAY, SCENE_EVENT_ENTER_SCORE), entry);
+    CHECK_EQ_INT(M_SwitchOn(SCENE_GAMEPLAY, SCENE_EVENT_GAME_CLEAR), entry);
+    CHECK_EQ_INT(
+        M_SwitchOn(SCENE_TITLE, SCENE_EVENT_OPEN_SCORES), SCENE_SCORE_BROWSE);
+    CHECK_EQ_INT(M_SwitchOn(entry, SCENE_EVENT_DONE), SCENE_TITLE);
+    CHECK_EQ_INT(M_SwitchOn(SCENE_SCORE_BROWSE, SCENE_EVENT_DONE), SCENE_TITLE);
+}
