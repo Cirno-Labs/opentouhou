@@ -1,0 +1,21 @@
+# Opens the replay of the first slot from the title, starts it at its
+# first stage at normal speed and lets it play to its end. Five ups
+# reach Replay from Start whichever entries are locked.
+input 200 up
+input 201 none
+input 203 up
+input 204 none
+input 206 up
+input 207 none
+input 209 up
+input 210 none
+input 212 up
+input 213 none
+input 220 shoot
+input 221 none
+input 300 shoot
+input 301 none
+input 360 shoot
+input 361 none
+input 420 shoot
+input 421 none
