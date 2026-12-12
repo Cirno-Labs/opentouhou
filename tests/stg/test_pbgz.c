@@ -11,6 +11,22 @@
 #include <string.h>
 
 static const CRYPT_KEY m_MusicKey = { 0x1b, 0x37, 64, 10240 };
+static const CRYPT_KEY m_WaveKey = { 0x12, 0x34, 1024, 1024 };
+
+static const PBGZ_FILE_KEYS m_FileKeys = {
+    .kinds = {
+        { 'M', { 0x1b, 0x37, 64, 10240 } },
+        { 'T', { 0x51, 0xe9, 64, 12288 } },
+        { 'A', { 0xc1, 0x51, 1024, 1024 } },
+        { 'J', { 0x03, 0x19, 1024, 1024 } },
+        { 'E', { 0xab, 0xcd, 512, 4096 } },
+        { 'W', { 0x12, 0x34, 1024, 1024 } },
+        { '-', { 0x35, 0x97, 128, 10240 } },
+        { '*', { 0x99, 0x37, 1024, 4096 } },
+    },
+};
+
+static const ARCHIVE_FORMAT m_Format = PBGZ_FORMAT(&m_FileKeys);
 
 typedef struct {
     uint8_t *bytes;
@@ -37,7 +53,7 @@ static RESULT M_Open(
 {
     READER reader;
     Reader_OpenBuffer(&reader, bytes->bytes, bytes->size, "test.dat");
-    return Archive_Open(&g_PbgzFormat, &reader, allocator, out);
+    return Archive_Open(&m_Format, &reader, allocator, out);
 }
 
 static bool M_ReadsAs(
@@ -100,6 +116,28 @@ TEST(an_encrypted_entry_reads_decrypted_and_padded)
         M_Open(&bytes, &g_HeapAllocator, &archive), LOG_LEVEL_ERROR));
     CHECK(M_ReadsAs(
         archive, &g_HeapAllocator, "bgm.fmt", expected, sizeof(expected)));
+    Archive_Close(archive);
+    M_Free(&bytes);
+}
+
+TEST(an_entry_takes_the_key_of_its_letter)
+{
+    uint8_t plain[3000];
+    for (size_t i = 0; i < sizeof(plain); i++) {
+        plain[i] = (uint8_t)(i * 7);
+    }
+    uint8_t file[sizeof(plain) + 4] = { 'e', 'd', 'z', 'W' };
+    Crypt_Encrypt(plain, sizeof(plain), &m_WaveKey, file + 4);
+    const PBGZ_BUILDER_FILE files[] = { { "se.wav", file, sizeof(file) } };
+    const M_ARCHIVE bytes = M_Build(files, 1, 0);
+
+    uint8_t expected[sizeof(file)] = { 0 };
+    memcpy(expected, plain, sizeof(plain));
+    ARCHIVE *archive;
+    CHECK(Result_Log(
+        M_Open(&bytes, &g_HeapAllocator, &archive), LOG_LEVEL_ERROR));
+    CHECK(M_ReadsAs(
+        archive, &g_HeapAllocator, "se.wav", expected, sizeof(expected)));
     Archive_Close(archive);
     M_Free(&bytes);
 }

@@ -26,6 +26,21 @@ const char *const g_DataArchives[DATA_ARCHIVE_COUNT] = {
     M_MUSIC_FILE,
 };
 
+static const PBGZ_FILE_KEYS m_FileKeys = {
+    .kinds = {
+        { 'M', { 0x1b, 0x37, 64, 10240 } },
+        { 'T', { 0x51, 0xe9, 64, 12288 } },
+        { 'A', { 0xc1, 0x51, 5120, 8192 } },
+        { 'J', { 0x03, 0x19, 5120, 30720 } },
+        { 'E', { 0xab, 0xcd, 512, 4096 } },
+        { 'W', { 0x12, 0x34, 1024, 10240 } },
+        { '-', { 0x35, 0x97, 128, 10240 } },
+        { '*', { 0x99, 0x37, 1024, 4096 } },
+    },
+};
+
+const ARCHIVE_FORMAT g_DataFormat = PBGZ_FORMAT(&m_FileKeys);
+
 static const PATCH_STACK *m_Patches = nullptr;
 
 static const char *const m_InterfacePrefixes[] = {
@@ -88,7 +103,7 @@ static RESULT M_MountArchive(const char *const name, const int32_t priority)
     READER file;
     MUST(Vfs_Open(Host_GetFiles(), name, VFS_STREAM, &file));
     ARCHIVE *archive;
-    MUST(Archive_Open(&g_PbgzFormat, &file, &g_HeapAllocator, &archive));
+    MUST(Archive_Open(&g_DataFormat, &file, &g_HeapAllocator, &archive));
     if (Archive_Find(archive, M_VERSION_FILE) == nullptr) {
         Archive_Close(archive);
         return FAIL("%s has no %s", name, M_VERSION_FILE);
