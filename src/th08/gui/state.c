@@ -43,7 +43,6 @@
 #define M_TEXT_SLOT 0xd
 #define M_TEXT_SCRIPT 0x800
 #define M_TIMES_SLOT 0xe
-#define M_TIMES_SCRIPT 0x630
 #define M_LINE_SCRIPT 0x700 // the first of text.anm
 #define M_LAST_WORD_CARD 0xcd // spell card practice from here on: Last Words
 #define M_FONT_SIZE 15
@@ -703,7 +702,7 @@ static RESULT M_LoadInterface(void)
     Gui_ResetDraw();
     MUST(Anm_Load(M_FRONT_SLOT, "front.anm", M_FRONT_SPRITE));
     M_HideInterface();
-    MUST(Anm_Load(M_TIMES_SLOT, "times.anm", M_TIMES_SCRIPT));
+    MUST(Anm_Load(M_TIMES_SLOT, "times.anm", GUI_TIMES_SCRIPT));
     MUST(Anm_Load(
         M_LOADING_SLOT, m_LoadingPaths[g_Session->run.character],
         M_LOADING_SCRIPT));
@@ -731,8 +730,9 @@ static RESULT M_Load(void)
         Gui_StartTiles();
     }
     Gui_HideClock();
-    Anm_StartScriptAtOrigin(&m_Gui.titles.time, M_TIMES_SCRIPT);
-    Anm_SetSprite(&m_Gui.titles.time, M_TIMES_SCRIPT + g_Session->night.clock);
+    Anm_StartScriptAtOrigin(&m_Gui.titles.time, GUI_TIMES_SCRIPT);
+    Anm_SetSprite(
+        &m_Gui.titles.time, GUI_TIMES_SCRIPT + g_Session->night.clock);
     if (!g_Session->run.in_spell_card_practice) {
         MUST(M_LoadMsg());
     }
@@ -943,19 +943,19 @@ void Gui_ShowSpellFailedPopup(const bool last_spell)
 
 void Gui_StartClock(void)
 {
-    Anm_StartScriptAtOrigin(&m_Gui.clock, M_TIMES_SCRIPT + 2);
-    Anm_SetSprite(&m_Gui.clock, M_TIMES_SCRIPT + g_Session->night.clock);
+    Anm_StartScriptAtOrigin(&m_Gui.clock, GUI_TIMES_SCRIPT + 2);
+    Anm_SetSprite(&m_Gui.clock, GUI_TIMES_SCRIPT + g_Session->night.clock);
 }
 
 void Gui_AdvanceClock(void)
 {
-    Anm_SetSprite(&m_Gui.clock, M_TIMES_SCRIPT + g_Session->night.clock);
+    Anm_SetSprite(&m_Gui.clock, GUI_TIMES_SCRIPT + g_Session->night.clock);
     m_Gui.clock.pending_interrupt = 1;
 }
 
 void Gui_AdvanceClockToEnd(void)
 {
-    Anm_SetSprite(&m_Gui.clock, M_TIMES_SCRIPT + g_Session->night.clock);
+    Anm_SetSprite(&m_Gui.clock, GUI_TIMES_SCRIPT + g_Session->night.clock);
     m_Gui.clock.pending_interrupt = 2;
 }
 

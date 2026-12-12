@@ -42,6 +42,7 @@ th08_lib = static_library(
   'saves.c',
   'scene.c',
   'scenes/bonus.c',
+  'scenes/game_over.c',
   'scenes/gameplay.c',
   'scenes/music_room.c',
   'scenes/options.c',
