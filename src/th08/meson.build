@@ -99,6 +99,7 @@ th08_main_lib = static_library(
   implicit_include_directories: false,
   dependencies: [core_dep],
   link_with: [
+    stg_note_lib,
     stg_random_lib,
     stg_translation_lib,
   ],

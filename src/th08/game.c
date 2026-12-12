@@ -8,6 +8,7 @@
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "stg/chain.h"
+#include "stg/note.h"
 
 RESULT Game_Init(void)
 {
@@ -31,6 +32,7 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
         return false;
     }
     Chain_RunDraw();
+    Note_Draw();
     return true;
 }
 
