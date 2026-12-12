@@ -177,11 +177,14 @@ void Text_AdvanceBlink(void)
 
 void Text_SampleClock(const uint64_t microseconds)
 {
-    // The 21.0526 MHz dot clock scans 848 by 440 dots per refresh. The
-    // display starts its first refresh at time zero.
-    const uint64_t frames = microseconds / 1865600000ULL * 105263ULL
-        + microseconds % 1865600000ULL * 105263ULL / 1865600000ULL;
-    m_Text.blink_frame = (frames + 1) & 127;
+    // The 21.0526 MHz dot clock scans 848 by 440 dots per refresh. The text
+    // GDC counts blink refreshes from power-on and no code resets the count,
+    // so its lead on time zero, PMD's start, is boot timing: the 355 DEMO
+    // PLAY edges of demo_cycle put it at 15598 to 15753 microseconds.
+    const uint64_t time = microseconds + 15676;
+    const uint64_t frames = time / 1865600000ULL * 105263ULL
+        + time % 1865600000ULL * 105263ULL / 1865600000ULL;
+    m_Text.blink_frame = frames & 127;
 }
 
 void Text_Scanout(uint8_t *const pixels, const size_t stride)

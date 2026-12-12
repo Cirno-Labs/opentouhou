@@ -275,13 +275,13 @@ TEST(blink_follows_elapsed_display_time_between_game_vsyncs)
 {
     Text_InitRam();
     Text_SetVisible(false);
-    Text_SampleClock(540000);
+    Text_SampleClock(551000);
     CHECK(!M_IsBlinkVisible());
-    Text_SampleClock(550000);
+    Text_SampleClock(552000);
     CHECK(M_IsBlinkVisible());
-    Text_SampleClock(2250000);
+    Text_SampleClock(2252000);
     CHECK(M_IsBlinkVisible());
-    Text_SampleClock(2270000);
+    Text_SampleClock(2254000);
     CHECK(!M_IsBlinkVisible());
     CHECK(!g_Text->visible);
 }
