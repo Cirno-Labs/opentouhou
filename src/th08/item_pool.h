@@ -101,6 +101,10 @@ ITEM_RESULT ItemPool_Update(void);
 // ITEM_BURST item drops falling while the player is dying.
 void ItemPool_Spawn(VEC3 pos, ITEM_TYPE type, ITEM_STATE state);
 
+// Keeps collected time orbs from moving the gauge for frames of item
+// updates; 0 lets them move it again.
+void ItemPool_HoldGauge(int32_t frames);
+
 // Makes every item fly to the player, from a slow rise.
 void ItemPool_CollectAll(void);
 

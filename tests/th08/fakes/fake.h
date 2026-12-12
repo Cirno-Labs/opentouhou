@@ -94,6 +94,7 @@ typedef struct {
     int32_t recycle_count;
     // The next ItemPool_Update calls that ask for a clear.
     int32_t clears_to_ask;
+    int32_t gauge_hold; // the last ItemPool_HoldGauge
 } FAKE_ITEM;
 
 typedef struct {

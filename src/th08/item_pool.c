@@ -75,6 +75,8 @@ const ITEM_POOL *const g_ItemPool = &m_Items;
 static ITEM *m_ClearItem;
 // Holds the pickup sound of the whole update, across a clear.
 static int32_t m_PickupSound;
+// Counts down the frames that collected time orbs leave the gauge alone.
+static TIMER m_GaugeHold;
 
 static int32_t M_Power(void)
 {
@@ -308,8 +310,10 @@ static void M_CollectTimeOrb(const ITEM *const item)
     Session_AddScore(amount);
     Session_AddTimeOrbs(1);
     SpellCard_AddBonus(8000);
-    const bool focused = g_Player->move.focused != 0;
-    Session_AddGauge(focused ? M_TIME_ORB_GAUGE : -M_TIME_ORB_GAUGE, false);
+    if (m_GaugeHold.current == 0) {
+        const bool focused = g_Player->move.focused != 0;
+        Session_AddGauge(focused ? M_TIME_ORB_GAUGE : -M_TIME_ORB_GAUGE, false);
+    }
 }
 
 // Collects item. Returns whether it filled the power in a way that clears
@@ -461,6 +465,7 @@ void ItemPool_Reset(void)
     memset(&m_Items, 0, sizeof(m_Items));
     m_ClearItem = nullptr;
     m_PickupSound = 0;
+    memset(&m_GaugeHold, 0, sizeof(m_GaugeHold));
 }
 
 ITEM_RESULT ItemPool_Update(void)
@@ -512,7 +517,18 @@ ITEM_RESULT ItemPool_Update(void)
     if (m_PickupSound != 0) {
         Sound_PlayEffect(m_PickupSound);
     }
+    if (m_GaugeHold.current != 0) {
+        Timer_SubAt(&m_GaugeHold, 1, GameTime_GetSpeed());
+        if (m_GaugeHold.current <= 0) {
+            Timer_Set(&m_GaugeHold, 0);
+        }
+    }
     return (ITEM_RESULT) {};
+}
+
+void ItemPool_HoldGauge(const int32_t frames)
+{
+    Timer_Set(&m_GaugeHold, frames);
 }
 
 void ItemPool_Spawn(const VEC3 pos, ITEM_TYPE type, ITEM_STATE state)
