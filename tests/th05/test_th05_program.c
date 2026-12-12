@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/th05/fakes/data.h"
+#include "th05/display/text.h"
 #include "th05/display/video.h"
 #include "th05/input.h"
 #include "th05/program.h"
@@ -93,6 +94,24 @@ TEST(host_owns_the_pages_and_shows_the_stock_palette)
     g_GameDesc.shutdown();
     CHECK(g_Video->pages[0] == nullptr);
     CHECK(!Wait_HandlerInstalled());
+}
+
+TEST(text_blink_follows_the_original_s_refresh_count)
+{
+    CHECK(Result_Ignore(g_GameDesc.init()));
+    INPUT_SAMPLE input = { .focus = true };
+    CHECK(g_GameDesc.tick(&input));
+    CHECK_EQ_INT(g_Text->blink_frame, 2);
+    input.scanout_microseconds = 2220843;
+    CHECK(g_GameDesc.tick(&input));
+    CHECK_EQ_INT(g_Text->blink_frame, 127);
+    input.scanout_microseconds = 2220844;
+    CHECK(g_GameDesc.tick(&input));
+    CHECK_EQ_INT(g_Text->blink_frame, 0);
+    input.scanout_microseconds = 1865600000;
+    CHECK(g_GameDesc.tick(&input));
+    CHECK_EQ_INT(g_Text->blink_frame, 49);
+    g_GameDesc.shutdown();
 }
 
 TEST(archive_errors_leave_shutdown_and_retry_valid)
