@@ -114,6 +114,16 @@ static void M_UpdateLastWord(BOMB *const bomb)
 }
 
 const BOMB_STRATEGY g_BombMarisa = {
-    .bomb = { M_UpdateBomb, M_DrawBeam },
-    .last_word = { M_UpdateLastWord, M_DrawBeam },
+    .bomb = {
+        .update = M_UpdateBomb,
+        .draw = M_DrawBeam,
+        .name = STRING_BOMB_MARISA,
+    },
+    .last_word = {
+        .update = M_UpdateLastWord,
+        .draw = M_DrawBeam,
+        .name = STRING_BOMB_MARISA_LAST_WORD,
+        .banner_sprite = 1,
+    },
+    .face = 0,
 };

@@ -52,6 +52,23 @@
     STRING(SPELL_DETAIL_NO_NOTE, 0x4b9330, "？？？？？？？？？")               \
     STRING(SPELL_BLANK, 0x4b4cbc, " ")                                         \
     STRING(SPELL_RESURRECTION, 0x4b495c, "「リザレクション」")                 \
+    STRING(BOMB_REIMU, 0x4b43a0, "霊符「夢想妙珠」")                           \
+    STRING(BOMB_REIMU_LAST_WORD, 0x4b43bc, "神霊「夢想封印　瞬」")             \
+    STRING(BOMB_DISSOLVE, 0x4b43d4, "「ディゾルブスペル」")                    \
+    STRING(BOMB_ALICE, 0x4b43f0, "魔符「アーティフルサクリファイス」")         \
+    STRING(BOMB_ALICE_LAST_WORD, 0x4b4414, "魔操「リターンイナニメトネス」")   \
+    STRING(BOMB_MARISA, 0x4b4444, "恋符「マスタースパーク」")                  \
+    STRING(BOMB_MARISA_LAST_WORD, 0x4b446c, "魔砲「ファイナルスパーク」")      \
+    STRING(BOMB_REMILIA, 0x4b4488, "紅符「不夜城レッド」")                     \
+    STRING(BOMB_REMILIA_LAST_WORD, 0x4b44a0, "紅魔「スカーレットデビル」")     \
+    STRING(BOMB_SAKUYA, 0x4b44c4, "幻符「殺人ドール」")                        \
+    STRING(BOMB_SAKUYA_LAST_WORD, 0x4b44d8, "幻葬「夜霧の幻影殺人鬼」")        \
+    STRING(BOMB_YUKARI, 0x4b44f4, "境符「四重結界」")                          \
+    STRING(BOMB_YUKARI_LAST_WORD, 0x4b4508, "境界「永夜四重結界」")            \
+    STRING(BOMB_YOUMU, 0x4b453c, "人符「現世斬」")                             \
+    STRING(BOMB_YOUMU_LAST_WORD, 0x4b4558, "人鬼「未来永劫斬」")               \
+    STRING(BOMB_YUYUKO, 0x4b4574, "死符「ギャストリドリーム」")                \
+    STRING(BOMB_YUYUKO_LAST_WORD, 0x4b4590, "死蝶「華胥の永眠」")              \
     STRING(SPELL_DIFFICULTY_EASY, 0x4b86dc, "初月（イージー）")                \
     STRING(SPELL_DIFFICULTY_NORMAL, 0x4b86c8, "三日月（ノーマル）")            \
     STRING(SPELL_DIFFICULTY_HARD, 0x4b86b4, "上つ弓張（ハード）")              \

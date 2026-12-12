@@ -8,6 +8,7 @@
 #include "th08/screen_effect.h"
 #include "th08/session.h"
 #include "th08/sound.h"
+#include "th08/spell_card.h"
 #include "th08/stage.h"
 
 #include "core/base/assert.h"
@@ -43,16 +44,25 @@ static const BOMB_STRATEGY *const m_Strategies[SHOT_TYPE_COUNT][2] = {
     [SHOT_TYPE_YUYUKO] = { &g_BombYuyuko, &g_BombYuyuko },
 };
 
-// Returns the hooks of the running bomb.
-static const BOMB_HOOKS *M_Hooks(void)
+// Returns the strategy of the running bomb, or nullptr for the dissolve
+// bomb.
+static const BOMB_STRATEGY *M_Strategy(void)
 {
     if (m_Bomb.dissolve) {
-        return &g_BombDissolve;
+        return nullptr;
     }
     const uint8_t character = g_Session->run.character;
     ASSERT(character < ARRAY_SIZE(m_Strategies));
-    const BOMB_STRATEGY *const strategy =
-        m_Strategies[character][m_Bomb.youkai ? 1 : 0];
+    return m_Strategies[character][m_Bomb.youkai ? 1 : 0];
+}
+
+// Returns the hooks of the running bomb.
+static const BOMB_HOOKS *M_Hooks(void)
+{
+    const BOMB_STRATEGY *const strategy = M_Strategy();
+    if (strategy == nullptr) {
+        return &g_BombDissolve;
+    }
     return m_Bomb.last_word ? &strategy->last_word : &strategy->bomb;
 }
 
@@ -160,6 +170,10 @@ void Bomb_Draw(const VEC3 player_pos, const ANM_DRAW *const draw)
 void Bomb_SetUp(
     BOMB *const bomb, const int32_t duration, const int32_t invulnerable_frames)
 {
+    const BOMB_STRATEGY *const strategy = M_Strategy();
+    const int32_t face = strategy != nullptr ? strategy->face : -1;
+    const BOMB_HOOKS *const hooks = M_Hooks();
+    SpellCard_ShowBombName(face, g_Strings[hooks->name], hooks->banner_sprite);
     bomb->duration = duration;
     bomb->invulnerable_frames = invulnerable_frames;
     for (int32_t i = 0; i < BOMB_PART_COUNT; i++) {

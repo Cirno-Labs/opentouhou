@@ -77,4 +77,5 @@ static void M_Draw(BOMB *const bomb, const ANM_DRAW *const draw)
 const BOMB_HOOKS g_BombDissolve = {
     .update = M_Update,
     .draw = M_Draw,
+    .name = STRING_BOMB_DISSOLVE,
 };
