@@ -23,6 +23,7 @@
 #include "core/host/sdl.h"
 #include "core/patch.h"
 #include "core/vfs.h"
+#include "stg/note.h"
 #include "stg/random.h"
 #include "stg/replay_files.h"
 #include "stg/translation.h"
@@ -75,6 +76,7 @@ static RESULT M_Init(void)
         Saves_RefuseReplays(true);
     }
     MUST(Anm_InitText(Translation_GetFont()));
+    Note_Init(Host_GetPatches());
     Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
     Saves_Load();
     M_KeepDemos();
@@ -118,6 +120,7 @@ static void M_Shutdown(void)
     Saves_Free();
     ReplayFiles_Clear();
     Sound_Shutdown();
+    Note_Shutdown();
     Anm_ShutdownText();
     Translation_Shutdown();
 }
