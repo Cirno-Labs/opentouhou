@@ -80,6 +80,16 @@ static bool M_IsLoading(void)
     return RETAIL_GAME_MANAGER_AT->loading_thread_state != 0;
 }
 
+// Tells whether a calc only ended the stage: the game manager marks the
+// next load before a thread runs it, in a calc that the native port has
+// too.
+static bool M_EndedStage(void)
+{
+    return RETAIL_APP_AT->cur_scene != RETAIL_SCENE_TITLE
+        && RETAIL_GAME_MANAGER_AT->loading_thread_state == 1
+        && RETAIL_APP_AT->sub_thread_running == 0;
+}
+
 // Tells whether the stage's loading thread reached its end and waits for
 // the next calc to let it finish.
 static volatile LONG m_LoadEnding;
@@ -125,7 +135,7 @@ static int __attribute__((thiscall)) M_RunCalcChain(void *const chain)
     const bool loading = M_IsLoading();
     Retail_StartCalc();
     const int result = ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
-    if (loading || M_IsLoading()) {
+    if (loading || (M_IsLoading() && !M_EndedStage())) {
         Retail_SkipCalc();
     } else {
         Retail_EndCalc();
