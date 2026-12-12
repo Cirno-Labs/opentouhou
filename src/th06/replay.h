@@ -41,6 +41,8 @@ typedef struct {
     char name[25]; // UTF-8, decoded from eight CP932 bytes
     uint32_t score;
     float slowdown; // percent
+    // Hold the encryption key and the three random bytes stored around it.
+    uint8_t random[4];
     REPLAY_STAGE *stages[8]; // stages 1 through 7
 } REPLAY_FILE;
 
@@ -85,12 +87,11 @@ void Replay_Summarize(const REPLAY_FILE *file, REPLAY_SUMMARY *out);
 // expected frames that this turns into the slowdown.
 RESULT Replay_Prepare(const REPLAY_SAVE_INFO *info, REPLAY_FILE *file);
 
-// Writes file as an original-format replay. Stores the four random bytes
-// in the header, then the checksum, and encrypts the body with a key that
-// starts at random[0]. Reports failure when the name is longer than eight
-// CP932 bytes.
-RESULT Replay_Write(
-    WRITER *writer, const REPLAY_FILE *file, const uint8_t random[4]);
+// Writes file as an original-format replay. Stores file->random in the
+// header, then the checksum, and encrypts the body with the key in
+// file->random. Reports failure when the name is longer than eight CP932
+// bytes.
+RESULT Replay_Write(WRITER *writer, const REPLAY_FILE *file);
 
 // Starts recording or playback, or initializes the next stage of the
 // active session. Playback loads path on the first registration, restores

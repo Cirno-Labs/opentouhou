@@ -101,7 +101,11 @@ static RESULT M_Read(READER *const reader, REPLAY_FILE *const file)
     FAIL_IF(
         file->difficulty > DIFFICULTY_EXTRA, "invalid replay difficulty %u",
         file->difficulty);
-    Reader_Skip(reader, 8);
+    Reader_Skip(reader, 4);
+    file->random[2] = Reader_ReadU8(reader);
+    file->random[3] = Reader_ReadU8(reader);
+    file->random[0] = Reader_ReadU8(reader);
+    file->random[1] = Reader_ReadU8(reader);
     Reader_ReadBytes(reader, file->date, 8);
     file->date[8] = '\0';
     for (int32_t i = 0; i < 8; i++) {
@@ -193,10 +197,9 @@ static void M_WriteStage(WRITER *const writer, const REPLAY_STAGE *const stage)
     }
 }
 
-static RESULT M_Write(
-    WRITER *const writer, const REPLAY_FILE *const file,
-    const uint8_t random[4])
+static RESULT M_Write(WRITER *const writer, const REPLAY_FILE *const file)
 {
+    const uint8_t *const random = file->random;
     char *name;
     MUST(Cp932_Encode(file->name, strlen(file->name), &name), "replay name");
     const size_t name_size = strlen(name);
@@ -521,13 +524,11 @@ RESULT Replay_Prepare(
     return OK;
 }
 
-RESULT Replay_Write(
-    WRITER *const writer, const REPLAY_FILE *const file,
-    const uint8_t random[4])
+RESULT Replay_Write(WRITER *const writer, const REPLAY_FILE *const file)
 {
     WRITER buffer;
     Writer_OpenBuffer(&buffer, &g_HeapAllocator, nullptr);
-    RESULT result = M_Write(&buffer, file, random);
+    RESULT result = M_Write(&buffer, file);
     if (!IS_OK(result)) {
         Result_Ignore(Writer_Close(&buffer));
         return result;
@@ -542,7 +543,7 @@ RESULT Replay_Write(
     size_t buffer_size;
     uint8_t *const bytes = Writer_TakeBuffer(&buffer, &buffer_size);
     Result_Ignore(Writer_Close(&buffer));
-    uint8_t key = random[0];
+    uint8_t key = file->random[0];
     for (size_t i = 0xf; i < size; i++) {
         bytes[i] = (uint8_t)(bytes[i] + key);
         key = (uint8_t)(key + 7);
@@ -619,12 +620,12 @@ RESULT Replay_Save(WRITER *const writer, const REPLAY_SAVE_INFO *const info)
         replay->file->score = g_Session->score.shown;
         Replay_EndStage();
         M_Stage(replay)->score = (int32_t)g_Session->score.value;
-        uint8_t random[4];
+        uint8_t *const random = replay->file->random;
         random[0] = (uint8_t)(Random_U16InRange(128) + 64);
         random[1] = (uint8_t)Random_U16InRange(256);
         random[2] = (uint8_t)Random_U16InRange(256);
         random[3] = (uint8_t)Random_U16InRange(256);
-        result = Replay_Write(writer, replay->file, random);
+        result = Replay_Write(writer, replay->file);
     }
     Replay_Discard();
     return result;

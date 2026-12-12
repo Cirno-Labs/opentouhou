@@ -66,7 +66,8 @@ static uint8_t *M_ReplayBytes(size_t *const size)
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
     const uint8_t random[4] = { 70, 1, 2, 3 };
-    CHECK(Result_Log(Replay_Write(&writer, &file, random), LOG_LEVEL_ERROR));
+    memcpy(file.random, random, sizeof(file.random));
+    CHECK(Result_Log(Replay_Write(&writer, &file), LOG_LEVEL_ERROR));
     uint8_t *const data = Writer_TakeBuffer(&writer, size);
     Result_Ignore(Writer_Close(&writer));
     return data;

@@ -102,7 +102,8 @@ static RESULT M_Write(
     const REPLAY_SAVE_INFO *const info, const uint8_t random[4])
 {
     MUST(Replay_Prepare(info, file));
-    return Replay_Write(writer, file, random);
+    memcpy(file->random, random, sizeof(file->random));
+    return Replay_Write(writer, file);
 }
 
 TEST(reads_an_independent_encrypted_fixture)
@@ -358,6 +359,7 @@ TEST(writes_the_original_wire_layout_and_encryption)
     if (decoded != nullptr) {
         CHECK_EQ_STR(decoded->name, info.name);
         CHECK_EQ_INT(decoded->stages[3]->rng_seed, stage.rng_seed);
+        CHECK(memcmp(decoded->random, random, sizeof(random)) == 0);
     }
     Replay_Free(decoded);
     Mem_Free(bytes);

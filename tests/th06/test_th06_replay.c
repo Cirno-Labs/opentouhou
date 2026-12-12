@@ -138,9 +138,10 @@ static void M_Fixture(void)
     const REPLAY_SAVE_INFO info = { "Test", "11/10/26", 60.0f, 60.0f };
     CHECK(Result_Ignore(Replay_Prepare(&info, &file)));
     const uint8_t random[4] = { 123, 4, 5, 6 };
+    memcpy(file.random, random, sizeof(file.random));
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    CHECK(Result_Ignore(Replay_Write(&writer, &file, random)));
+    CHECK(Result_Ignore(Replay_Write(&writer, &file)));
     m_Bytes = Writer_TakeBuffer(&writer, &m_Size);
     CHECK(Result_Ignore(Writer_Close(&writer)));
     ReplayFiles_Add("synthetic.rpy", Mem_Dup(m_Bytes, m_Size), m_Size);
