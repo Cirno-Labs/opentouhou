@@ -7,6 +7,7 @@
 #include "th08/scenes/music_room.h"
 #include "th08/scenes/options.h"
 #include "th08/scenes/pause.h"
+#include "th08/scenes/scores.h"
 #include "th08/scenes/select.h"
 #include "th08/scenes/spell_select.h"
 #include "th08/scenes/title.h"
@@ -18,6 +19,8 @@
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_TITLE] = &g_SceneTitle,
     [SCENE_GAMEPLAY] = &g_SceneGameplay,
+    [SCENE_SCORE_BROWSE] = &g_SceneScoreBrowse,
+    [SCENE_SCORE_ENTRY] = &g_SceneScoreEntry,
     [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
     [SCENE_PAUSE] = &g_ScenePause,
     [SCENE_GAME_OVER] = &g_SceneGameOver,
@@ -49,6 +52,12 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_ABORT_GAME, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_REPLAY_END, .switch_to = SCENE_TITLE },
+        { .on = SCENE_EVENT_SHUTDOWN, .pop = true }),
+    [SCENE_SCORE_BROWSE] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },
+        { .on = SCENE_EVENT_SHUTDOWN, .pop = true }),
+    [SCENE_SCORE_ENTRY] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_SHUTDOWN, .pop = true }),
     [SCENE_MUSIC_ROOM] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },

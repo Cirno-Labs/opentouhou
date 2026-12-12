@@ -47,6 +47,8 @@ th08_lib = static_library(
   'scenes/music_room.c',
   'scenes/options.c',
   'scenes/pause.c',
+  'scenes/scores/draw.c',
+  'scenes/scores/state.c',
   'scenes/select.c',
   'scenes/spell_select.c',
   'scenes/title.c',
