@@ -1228,7 +1228,7 @@ TEST(callbacks_keep_their_subroutines_in_a_practised_last_spell)
     CHECK_EQ_INT(m_Enemy.death.effect, -1);
     CHECK_EQ_INT(m_Enemy.death.particle_color, 2);
     Session_SetSpellCardPractice(true);
-    Session_SetLastSpell(true);
+    Session_SetLastSpell(SESSION_LAST_SPELL_RUNNING);
     M_Frames(1);
     CHECK(m_Enemy.flags.death == ENEMY_DEATH_SURVIVE);
     CHECK_EQ_INT(m_Enemy.script.death_sub, 1);
@@ -1275,7 +1275,7 @@ TEST(last_spell_hits_anywhere_on_the_last_stages)
     M_Start();
     Session_SetStage(STAGE_6B);
     M_Frames(1);
-    CHECK(g_Session->fight.last_spell);
+    CHECK(g_Session->fight.last_spell == SESSION_LAST_SPELL_RUNNING);
     CHECK(g_Session->fight.boss_hit_anywhere);
     CHECK(m_Enemy.flags.halted_by_bomb);
     Session_SetStage(STAGE_5);

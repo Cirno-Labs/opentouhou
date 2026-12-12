@@ -34,7 +34,7 @@ static bool M_Bit(const int32_t value)
 static bool M_CanSetCallbacks(void)
 {
     return !g_Session->run.in_spell_card_practice
-        || !g_Session->fight.last_spell;
+        || g_Session->fight.last_spell == SESSION_LAST_SPELL_NONE;
 }
 
 static void M_SetBossMarker(const int32_t index, const int16_t interrupt)
@@ -417,7 +417,7 @@ ECL_STEP EnemyEcl_SetIntangibleInBomb(
 ECL_STEP EnemyEcl_StartLastSpell(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    Session_SetLastSpell(true);
+    Session_SetLastSpell(SESSION_LAST_SPELL_RUNNING);
     bool anywhere = false;
     if (!g_Session->run.in_spell_card_practice) {
         const int32_t stage = g_Session->run.stage;

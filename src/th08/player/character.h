@@ -296,6 +296,9 @@ int32_t Player_CalcDamage(
 // Makes a PLAYER_ALIVE player PLAYER_INVULNERABLE for frames.
 void Player_MakeInvulnerable(int32_t frames);
 
+// Keeps the player from bombing for frames.
+void Player_SetBombCooldown(int32_t frames);
+
 // Restarts the drift of the gauge as if the player had not fired for 30
 // frames.
 void Player_HoldGaugeDrift(void);

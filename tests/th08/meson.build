@@ -82,6 +82,19 @@ th08_tests = {
         'fakes/stage.c',
       ],
     },
+    # Builds the faces and runs the card on an enemy of its own.
+    'th08/spell_card': {
+      'sources': th08_data + [
+        'fakes/bullet_pool.c',
+        'fakes/effect_pool.c',
+        'fakes/enemy.c',
+        'fakes/gui.c',
+        'fakes/item_pool.c',
+        'fakes/player.c',
+        'fakes/stage.c',
+      ],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th08/item_pool': {
       'sources': [
         '../gfx_recorder.c',

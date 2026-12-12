@@ -14,6 +14,7 @@
 #include "th08/item_pool.h"
 #include "th08/player.h"
 #include "th08/screen_effect.h"
+#include "th08/spell_card.h"
 #include "th08/stage.h"
 
 #include "core/base/result.h"
@@ -158,7 +159,26 @@ typedef struct {
     int32_t stop_frames;
 } FAKE_SCREEN_EFFECT;
 
+typedef struct {
+    SPELL_CARD state; // what g_SpellCard shows
+    int32_t start_count;
+    int32_t name_only_count;
+    int32_t end_count;
+    int32_t abort_count;
+    int32_t end_name_count;
+    int32_t bomb_name_count;
+    int32_t bomb_name_face; // of the last SpellCard_ShowBombName
+    int32_t end_bomb_name_count;
+    int32_t bonus_added; // the sum of the SpellCard_AddBonus amounts
+    int32_t time_out_count;
+    int32_t lose_capture_count;
+    int32_t lose_to_bomb_count;
+    int32_t keep_bonus_count;
+    VEC3 effect_pos; // the last SpellCard_SetEffectPos
+} FAKE_SPELL_CARD;
+
 extern FAKE_SCREEN_EFFECT fake_ScreenEffect;
+extern FAKE_SPELL_CARD fake_SpellCard;
 extern FAKE_BOMB fake_Bomb;
 extern FAKE_ENEMY fake_Enemy;
 extern FAKE_ECL fake_Ecl;
@@ -191,6 +211,7 @@ typedef struct {
     bool damage_by_bomb;
     int32_t damage_count;
     int32_t invulnerable_frames; // the last Player_MakeInvulnerable
+    int32_t bomb_cooldown; // the last Player_SetBombCooldown
     // The Player_CheckLaserHit calls.
     struct {
         VEC3 pos;
