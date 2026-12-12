@@ -218,7 +218,8 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
     Wait_ResetCount2();
     m_Gameplay.eye = session->stage == STAGE_EXTRA ? 4 : session->options.rank;
     Text_Clear(TEXT_WHITE);
-    Text_SetFont(assets->font, assets->gaiji);
+    Text_SetFont(assets->font);
+    Text_SetGaiji(assets->gaiji);
     m_Gameplay.font_started = true;
     Palette_Reset();
     MUST(Audio_BeginProcess(PROGRAM_MAIN, &session->options));
@@ -878,7 +879,8 @@ void Gameplay_End(void)
         Wait_EndProgram();
     }
     if (m_Gameplay.font_started) {
-        Text_SetFont(nullptr, nullptr);
+        Text_SetFont(nullptr);
+        Text_SetGaiji(nullptr);
     }
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
 }

@@ -246,7 +246,8 @@ static void M_Init(void)
     Arena_Create(&m_Memory, "TH04 test", 64 * 1024 * 1024);
     Video_Init(&g_HeapAllocator);
     Text_InitRam();
-    Text_SetFont(&m_Font, nullptr);
+    Text_SetFont(&m_Font);
+    Text_SetGaiji(nullptr);
     Wait_BeginApplication();
     Wait_BeginProgram();
     Palette_Bind(Video_SetDac);

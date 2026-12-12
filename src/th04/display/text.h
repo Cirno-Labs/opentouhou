@@ -32,9 +32,13 @@ extern const TEXT_DISPLAY *const g_Text;
 void Text_InitRam(void);
 void Text_ShutdownRam(void);
 
-// Borrows immutable ROM and gaiji masks until replaced or shutdown.
-// A missing font or gaiji bank produces blank source masks.
-void Text_SetFont(const TEXT_FONT *font, const TEXT_GLYPH gaiji[256]);
+// Borrows immutable ROM masks until replaced or shutdown. A missing font
+// produces blank source masks.
+void Text_SetFont(const TEXT_FONT *font);
+
+// Borrows immutable gaiji masks until replaced or shutdown. A missing
+// gaiji bank produces blank source masks.
+void Text_SetGaiji(const TEXT_GLYPH gaiji[256]);
 
 void Text_Clear(uint16_t attribute);
 void Text_SetVisible(bool visible);

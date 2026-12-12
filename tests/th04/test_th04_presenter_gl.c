@@ -113,7 +113,8 @@ TEST(presents_scrolled_pages_and_digital_text_without_mutating_simulation)
     for (size_t y = 0; y < 16; y++) {
         gaiji[1].rows[y] = 0x8001;
     }
-    Text_SetFont(nullptr, gaiji);
+    Text_SetFont(nullptr);
+    Text_SetGaiji(gaiji);
     Text_PutGaiji(4, 2, 1, TEXT_RED);
     Text_FillAttributes(5, 2, 5, 2, TEXT_CYAN);
     Text_PutGaiji(78, 24, 1, TEXT_RED | TEXT_BLINK);

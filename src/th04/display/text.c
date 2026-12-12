@@ -130,9 +130,13 @@ void Text_ShutdownRam(void)
     m_Gaiji = nullptr;
 }
 
-void Text_SetFont(const TEXT_FONT *const font, const TEXT_GLYPH gaiji[256])
+void Text_SetFont(const TEXT_FONT *const font)
 {
     m_Font = font != nullptr ? font->rom : nullptr;
+}
+
+void Text_SetGaiji(const TEXT_GLYPH gaiji[256])
+{
     m_Gaiji = gaiji;
 }
 
