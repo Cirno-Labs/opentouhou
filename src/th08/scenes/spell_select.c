@@ -365,7 +365,8 @@ static void M_RenderCondition(ANM_VM *const vm, const M_CONDITION *const line)
 }
 
 // Renders a note line of the card into vm: the condition of a Last Word
-// not met yet, the note of a card captured in practice, else marks.
+// not met yet, the note of a card captured in practice or its translation,
+// else marks.
 static void M_RenderNote(
     ANM_VM *const vm, const int32_t card, const int32_t line,
     const uint8_t *const note)
@@ -382,7 +383,7 @@ static void M_RenderNote(
     }
     char text[M_TEXT_BYTES];
     M_DecodeText(note, SPELL_CARD_NOTE_BYTES, text);
-    M_Render(vm, text);
+    M_Render(vm, Translation_GetSpellComment(card, line, text));
 }
 
 static void M_RenderCounts(ANM_VM *const vm, const int32_t card)
@@ -450,14 +451,17 @@ static void M_UpdateDetails(M_SPELL_SELECT *const select)
     if (all || timer == 9) {
         char comment[M_TEXT_BYTES];
         M_DecodeText(history->comment, sizeof(history->comment), comment);
+        const char *const owner = attempted
+            ? Translation_GetSpellOwner(card, comment)
+            : g_Strings[STRING_SPELL_CARD_UNKNOWN];
         const STRING last = Progress_IsLastSpell(card)
             ? STRING_SPELL_DETAIL_LAST
             : STRING_SPELL_BLANK;
         Result_Log(
             Anm_RenderText(
                 &details[1], 0xffffff, 0, g_Strings[STRING_SPELL_DETAIL_USER],
-                attempted ? comment : g_Strings[STRING_SPELL_CARD_UNKNOWN],
-                g_Strings[m_DifficultyNames[difficulty]], g_Strings[last]),
+                owner, g_Strings[m_DifficultyNames[difficulty]],
+                g_Strings[last]),
             LOG_LEVEL_WARNING);
     }
     if (all) {

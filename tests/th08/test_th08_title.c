@@ -1010,6 +1010,89 @@ TEST(the_details_show_the_translated_name_and_hide_the_note)
     M_TeardownPatched();
 }
 
+// Opens the card list of Stage 6B with comments as the spellcomments.js of
+// the patches, card 149 captured in practice with the notes note and
+// note2, and shows the details of card 149. Returns whether a translator
+// note then shows: each test puts one in the text it expects.
+static bool M_CommentShowsNote(
+    const char *const case_name, const char *const comments,
+    const char *const note, const char *const note2)
+{
+    M_Setup(case_name);
+    const PATCH_SETUP_FILE file = { "spellcomments.js", comments };
+    PatchSetup_Start(m_Directory, &file, 1);
+    M_OpenTitle();
+    M_Attempt(SHOT_TYPE_BARRIER_TEAM, 148, false);
+    const SESSION session = *g_Session;
+    Session_SetCharacter(SHOT_TYPE_BARRIER_TEAM);
+    Session_SetSpellCardPractice(true);
+    Progress_AddSpellCardAttempt(149, "Name", "User");
+    Progress_AddSpellCardCapture(149, 100, note, note2);
+    Session_Restore(&session);
+    M_OpenSpellPractice();
+    M_OpenCards(STAGE_6B);
+    M_PressTimes(m_Down, 2);
+    M_Run(20);
+    const bool shows = PatchSetup_NoteShows();
+    M_TeardownPatched();
+    return shows;
+}
+
+// base_tsa hooks the owner and both comment lines (spell_owner and
+// spell_comment_line#1 and #2).
+TEST(the_details_show_the_translated_owner_and_comment)
+{
+    CHECK(M_CommentShowsNote(
+        "spell_owner",
+        "{'149': {'owner': 'Rumia\\u0014A note', 'comment_1': ['A', 'B']}}",
+        "Note", "Note"));
+    CHECK(M_CommentShowsNote(
+        "spell_comment_1",
+        "{'149': {'owner': 'Rumia', 'comment_1': ['A\\u0014A note', 'B']}}",
+        "Note", "Note"));
+    CHECK(M_CommentShowsNote(
+        "spell_comment_2",
+        "{'149': {'owner': 'Rumia', 'comment_1': ['A', 'B\\u0014A note']}}",
+        "Note", "Note"));
+}
+
+// thcrap blanks a line past the comment, so the second line of a card
+// with one line drops the original.
+TEST(a_comment_of_one_line_blanks_the_second)
+{
+    CHECK(!M_CommentShowsNote(
+        "spell_comment_one_line",
+        "{'149': {'owner': 'Rumia', 'comment_1': ['A']}}", "Note",
+        "Note\024A note"));
+}
+
+TEST(a_card_without_a_comment_keeps_the_original)
+{
+    CHECK(M_CommentShowsNote(
+        "spell_comment_none",
+        "{'148': {'owner': 'Rumia', 'comment_1': ['A', 'B']}}",
+        "Note\024A note", "Note"));
+}
+
+// The hooks sit past the original's choice of marks, so a card that no
+// game attempted keeps them.
+TEST(an_unseen_card_keeps_its_marks)
+{
+    M_Setup("spell_comment_unseen");
+    const PATCH_SETUP_FILE file = {
+        "spellcomments.js",
+        "{'147': {'owner': 'Rumia\\u0014A note', 'comment_1': ['A\\u0014B', "
+        "'C\\u0014D']}}",
+    };
+    PatchSetup_Start(m_Directory, &file, 1);
+    M_OpenTitle();
+    M_OpenSpellPractice();
+    M_OpenCards(STAGE_6B);
+    M_Run(20);
+    CHECK(!PatchSetup_NoteShows());
+    M_TeardownPatched();
+}
+
 TEST(a_last_word_opens_by_its_rule_and_plays_its_stage_on_normal)
 {
     M_Setup("spell_last");
