@@ -34,8 +34,10 @@ th08_tests = {
     'th08/bomb': {
       'sources': [
         'fakes/effect_pool.c',
+        'fakes/enemy.c',
         'fakes/item_pool.c',
         'fakes/player.c',
+        'fakes/screen_effect.c',
         'fakes/spell_card.c',
         'fakes/stage.c',
       ],

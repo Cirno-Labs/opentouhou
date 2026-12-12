@@ -308,9 +308,10 @@ static int32_t M_BombWindow(void)
     return frames;
 }
 
-// Starts the death and its bomb window. With bombs left, the player shows
-// white and the ring of the window runs; in a spell card, play freezes
-// through it.
+// Starts the death and its bomb window. In a Last Spell, the window lasts
+// 2 frames and ends in the dissolve bomb. Else the gauge empties, and with
+// bombs left, the player shows white and the ring of the window runs; in
+// a spell card, play freezes through it.
 static void M_Die(void)
 {
     PLAYER *const player = &m_Player;
@@ -319,6 +320,11 @@ static void M_Die(void)
     player->state.value = PLAYER_DYING;
     Timer_Set(&player->state.timer, 0);
     Sound_PlayEffectAt(SOUND_EFFECT_PLAYER_DEATH, player->pos.x);
+    if (g_Session->fight.last_spell != SESSION_LAST_SPELL_NONE) {
+        player->state.bomb_window = 2;
+        player->state.dissolve_pending = true;
+        return;
+    }
     Session_SetGauge(0);
     if (M_Bombs() < 1) {
         player->state.bomb_window = 2;
@@ -836,12 +842,13 @@ static void M_ApplyBomb(const BOMB_RESULT result)
     }
 }
 
-// Takes the bombs of a bomb: one, or up to two for a Last Word.
-static void M_TakeBombs(const bool last_word)
+// Takes the bombs of a bomb: one, or up to two for a Last Word, or all of
+// them for a forced one.
+static void M_TakeBombs(const bool last_word, const bool forced)
 {
     if (!last_word) {
         Session_AddBombs(-1);
-    } else if (M_Bombs() < 2) {
+    } else if (forced || M_Bombs() < 2) {
         Session_SetBombs(0.0f);
     } else {
         Session_AddBombs(-2);
@@ -849,10 +856,10 @@ static void M_TakeBombs(const bool last_word)
     Session_AddBombsUsed(1);
 }
 
-// Starts a bomb: the Last Word of the character behind while the bomb
-// window of a death runs, which ends the window's ring and freeze, else the
-// bomb of the character in front.
-static void M_StartBomb(void)
+// Starts the bomb of the character in front, or, while the bomb window of
+// a death runs, the Last Word of the character behind, which ends the
+// window's ring and freeze. Forced, the Last Word takes all the bombs.
+static BOMB_RESULT M_StartCharacterBomb(const bool forced)
 {
     PLAYER *const player = &m_Player;
     player->vm.use_color2 = false;
@@ -861,12 +868,24 @@ static void M_StartBomb(void)
     Anm_ResetColorModulation();
     const bool last_word = player->state.last_word_ready;
     const bool youkai = (player->move.focused == 1) != last_word;
-    M_TakeBombs(last_word);
+    M_TakeBombs(last_word, forced);
+    return Bomb_Start(youkai, last_word, player->pos, player->homing_target);
+}
+
+// Starts a bomb: in a Last Spell the dissolve bomb, which takes no bomb,
+// else the character's. Forced as the window of a hit in a Last Spell
+// closes.
+static void M_StartBomb(const bool forced)
+{
+    PLAYER *const player = &m_Player;
+    player->state.dissolve_pending = false;
+    const BOMB_RESULT result =
+        g_Session->fight.last_spell != SESSION_LAST_SPELL_NONE
+        ? Bomb_StartDissolve(player->pos, player->homing_target)
+        : M_StartCharacterBomb(forced);
     player->state.last_word_ready = false;
     player->state.bomb_started = true;
     Session_SetBomb(true);
-    const BOMB_RESULT result =
-        Bomb_Start(youkai, last_word, player->pos, player->homing_target);
     Timer_Set(&player->state.timer, result.invulnerable_frames);
     player->state.value = PLAYER_INVULNERABLE;
     M_StartBombAura();
@@ -881,10 +900,15 @@ static void M_StartBomb(void)
 
 // Runs the bomb, or starts one on the bomb button with a bomb left, the
 // bomb window open and the cooldown over, outside a dialogue. Spell card
-// practice allows no bomb, and buzzes as the button goes down.
+// practice and a Last Spell allow no bomb, and buzz as the button goes
+// down. A hit in a Last Spell starts one as its window reaches 1.
 static void M_UpdateBomb(void)
 {
     PLAYER *const player = &m_Player;
+    if (player->state.dissolve_pending && player->state.bomb_window == 1) {
+        M_StartBomb(true);
+        return;
+    }
     if (player->state.bomb_cooldown != 0) {
         player->state.bomb_cooldown--;
     }
@@ -902,7 +926,8 @@ static void M_UpdateBomb(void)
         player->state.bomb_started = false;
         return;
     }
-    if (g_Session->run.in_spell_card_practice) {
+    if (g_Session->run.in_spell_card_practice
+        || g_Session->fight.last_spell != SESSION_LAST_SPELL_NONE) {
         const BUTTONS_SAMPLE before =
             Buttons_DecodeWord(g_Buttons->previous_play_word);
         if (!before.bomb) {
@@ -910,7 +935,7 @@ static void M_UpdateBomb(void)
         }
         return;
     }
-    M_StartBomb();
+    M_StartBomb(false);
 }
 
 // Clears the targets for the enemy update, and hides the summary while the

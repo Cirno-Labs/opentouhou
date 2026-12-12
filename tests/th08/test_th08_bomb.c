@@ -3,10 +3,12 @@
 #include "th08/anm.h"
 #include "th08/bomb.h"
 #include "th08/effect_pool.h"
+#include "th08/enemy/pool.h"
 #include "th08/game_time.h"
 #include "th08/session.h"
 #include "th08/sound.h"
 
+#include "core/base/color.h"
 #include "core/base/memory.h"
 #include "stg/chain.h"
 #include "stg/random.h"
@@ -34,6 +36,8 @@ static void M_SetUp(const uint8_t character)
     memset(&fake_Item, 0, sizeof(fake_Item));
     memset(&fake_Player, 0, sizeof(fake_Player));
     memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
+    memset(&fake_ScreenEffect, 0, sizeof(fake_ScreenEffect));
+    memset(&fake_EnemyPoolState, 0, sizeof(fake_EnemyPoolState));
     Bomb_Reset();
 }
 
@@ -697,5 +701,57 @@ TEST(yuyukos_last_word_swarms_every_twenty_frames)
     const int32_t count = fake_Player.bomb_hitbox_count;
     M_Frames(1, m_NoTarget);
     CHECK_EQ_INT(fake_Player.bomb_hitbox_count, count);
+    M_TearDown();
+}
+
+// The dissolve bomb
+
+TEST(the_dissolve_bomb_holds_the_player_and_shields_the_bosses)
+{
+    M_SetUp(SHOT_TYPE_MARISA);
+    ENEMY boss = { .life = 500, .flags.hit_by_shots = true };
+    fake_EnemyPoolState.bosses[1] = &boss;
+    Session_SetGauge(3000);
+    const BOMB_RESULT result = Bomb_StartDissolve(m_Player, m_NoTarget);
+    CHECK(g_Bomb->dissolve);
+    CHECK_EQ_INT(g_Bomb->duration, 120);
+    CHECK_EQ_INT(result.invulnerable_frames, 200);
+    CHECK(result.speed_scale == 0.0f);
+    CHECK(!boss.flags.hit_by_shots);
+    CHECK(fake_Effect.reserved_types[4] == EFFECT_RING_TIMED);
+    CHECK_EQ_INT(fake_Effect.reserved[4].vm.interp_length[ANM_INTERP_POS], 90);
+    CHECK_EQ_INT(fake_Effect.spawns[0].type, EFFECT_SHOCKWAVE);
+    M_Frames(119, m_NoTarget);
+    CHECK(g_Bomb->running);
+    CHECK_EQ_INT(boss.life, 500);
+    CHECK_EQ_INT(g_Session->gauge.value, 3000);
+    M_TearDown();
+}
+
+TEST(the_dissolve_bomb_ends_the_last_spell_and_kills_the_bosses)
+{
+    M_SetUp(SHOT_TYPE_MARISA);
+    ENEMY boss = { .life = 500, .flags.halted_by_bomb = true };
+    fake_EnemyPoolState.bosses[0] = &boss;
+    Session_SetLastSpell(SESSION_LAST_SPELL_RUNNING);
+    Bomb_StartDissolve(m_Player, m_NoTarget);
+    M_Frames(120, m_NoTarget);
+    CHECK(!g_Bomb->running);
+    CHECK_EQ_INT(boss.life, 0);
+    CHECK(!boss.flags.halted_by_bomb);
+    CHECK(g_Session->fight.last_spell == SESSION_LAST_SPELL_NONE);
+    CHECK_EQ_INT(fake_ScreenEffect.flash_count, 1);
+    CHECK_EQ_INT(fake_ScreenEffect.flash_duration, 30);
+    CHECK(fake_ScreenEffect.flash_color == COLOR_WHITE);
+    M_TearDown();
+}
+
+TEST(the_dissolve_bomb_runs_40_frames_in_spell_card_practice)
+{
+    M_SetUp(SHOT_TYPE_MARISA);
+    Session_SetSpellCardPractice(true);
+    Bomb_StartDissolve(m_Player, m_NoTarget);
+    CHECK_EQ_INT(g_Bomb->duration, 40);
+    CHECK_EQ_INT(fake_Effect.reserved[4].vm.interp_length[ANM_INTERP_POS], 30);
     M_TearDown();
 }

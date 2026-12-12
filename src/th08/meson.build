@@ -6,6 +6,7 @@ th08_lib = static_library(
   'anm/vm.c',
   'bomb.c',
   'bomb/alice.c',
+  'bomb/dissolve.c',
   'bomb/marisa.c',
   'bomb/reimu.c',
   'bomb/remilia.c',

@@ -1,14 +1,17 @@
 #include "th08/bomb.h"
 
 #include "th08/anm.h"
+#include "th08/enemy/pool.h"
 #include "th08/game_time.h"
 #include "th08/item_pool.h"
 #include "th08/playfield.h"
+#include "th08/screen_effect.h"
 #include "th08/session.h"
 #include "th08/sound.h"
 #include "th08/stage.h"
 
 #include "core/base/assert.h"
+#include "core/base/color.h"
 #include "core/base/utils.h"
 #include "stg/timer.h"
 
@@ -19,6 +22,7 @@
 #define M_GAUGE_SHIFT 26000 // over the duration
 #define M_FADING_RING_FIRST_SLOT 4
 #define M_FADING_RING_FRAMES 30
+#define M_DISSOLVE_FLASH_FRAMES 30
 
 static BOMB m_Bomb;
 const BOMB *const g_Bomb = &m_Bomb;
@@ -42,6 +46,9 @@ static const BOMB_STRATEGY *const m_Strategies[SHOT_TYPE_COUNT][2] = {
 // Returns the hooks of the running bomb.
 static const BOMB_HOOKS *M_Hooks(void)
 {
+    if (m_Bomb.dissolve) {
+        return &g_BombDissolve;
+    }
     const uint8_t character = g_Session->run.character;
     ASSERT(character < ARRAY_SIZE(m_Strategies));
     const BOMB_STRATEGY *const strategy =
@@ -72,9 +79,7 @@ void Bomb_Reset(void)
     m_Bomb.speed_scale = 1.0f;
 }
 
-BOMB_RESULT Bomb_Start(
-    const bool youkai, const bool last_word, const VEC3 player_pos,
-    const VEC3 target)
+static BOMB_RESULT M_Start(const VEC3 player_pos, const VEC3 target)
 {
     m_Bomb.invulnerable_frames = 0;
     m_Bomb.speed_scale = 1.0f;
@@ -82,13 +87,45 @@ BOMB_RESULT Bomb_Start(
     m_Bomb.restarts_sprite = false;
     m_Bomb.player_pos = player_pos;
     m_Bomb.target = target;
-    m_Bomb.youkai = youkai;
-    m_Bomb.last_word = last_word;
     m_Bomb.running = true;
     Timer_Set(&m_Bomb.timer, 0);
     m_Bomb.duration = M_START_DURATION;
     M_RunFrame();
     return M_Result();
+}
+
+// Ends the Last Spell, kills every boss, which also lets its followers go
+// and the bomb no longer halts it, and flashes the play area white.
+static void M_EndDissolve(void)
+{
+    Session_SetLastSpell(SESSION_LAST_SPELL_NONE);
+    for (int32_t i = 0; i < ENEMY_BOSS_COUNT; i++) {
+        ENEMY *const boss = g_EnemyPool->bosses[i];
+        if (boss != nullptr) {
+            Enemy_ReleaseFollowers(boss, false);
+            boss->life = 0;
+            boss->flags.halted_by_bomb = false;
+        }
+    }
+    ScreenEffect_Flash(M_DISSOLVE_FLASH_FRAMES, 1, COLOR_WHITE);
+}
+
+BOMB_RESULT Bomb_Start(
+    const bool youkai, const bool last_word, const VEC3 player_pos,
+    const VEC3 target)
+{
+    m_Bomb.youkai = youkai;
+    m_Bomb.last_word = last_word;
+    m_Bomb.dissolve = false;
+    return M_Start(player_pos, target);
+}
+
+BOMB_RESULT Bomb_StartDissolve(const VEC3 player_pos, const VEC3 target)
+{
+    m_Bomb.youkai = false;
+    m_Bomb.last_word = false;
+    m_Bomb.dissolve = true;
+    return M_Start(player_pos, target);
 }
 
 BOMB_RESULT Bomb_Update(const VEC3 player_pos, const VEC3 target)
@@ -100,8 +137,14 @@ BOMB_RESULT Bomb_Update(const VEC3 player_pos, const VEC3 target)
     if (m_Bomb.timer.current >= m_Bomb.duration) {
         m_Bomb.running = false;
         m_Bomb.speed_scale = 1.0f;
+        if (m_Bomb.dissolve) {
+            M_EndDissolve();
+        }
     } else {
         M_RunFrame();
+    }
+    if (m_Bomb.dissolve) {
+        return M_Result();
     }
     const int32_t shift = M_GAUGE_SHIFT / m_Bomb.duration;
     Session_AddGauge(m_Bomb.youkai ? shift : -shift, true);
