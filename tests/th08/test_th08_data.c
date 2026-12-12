@@ -510,10 +510,13 @@ TEST(the_retail_interface_anms_fit_their_ranges)
             && strncmp(name, "stg", 3) == 0) {
             M_CheckFits(name, 0x800, 0x40);
             texts++;
+        } else if (strcmp(name, "face_cdbg.anm") == 0) {
+            M_CheckFits(name, 0x8c0, 0x40);
         } else if (
             strncmp(name, "face_", 5) == 0
-            && strcmp(name + length - 6, "sp.anm") != 0
-            && strcmp(name, "face_cdbg.anm") != 0) {
+            && strcmp(name + length - 6, "sp.anm") == 0) {
+            M_CheckFits(name, 0x860, 0x60);
+        } else if (strncmp(name, "face_", 5) == 0) {
             M_CheckFits(name, 0x840, 0x10);
             faces++;
         }

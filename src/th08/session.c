@@ -524,6 +524,11 @@ void Session_AddSpellCardCapture(void)
     m_Session.stats.spell_cards_captured++;
 }
 
+void Session_AddMaxPointValue(const int32_t amount)
+{
+    m_Session.player.max_point_value += amount;
+}
+
 void Session_AddProgressFrames(const int32_t frames)
 {
     m_Session.run.progress_frames += frames;
@@ -655,7 +660,7 @@ void Session_SetFrozen(const bool frozen)
     m_Session.fight.frozen = frozen;
 }
 
-void Session_SetLastSpell(const bool last_spell)
+void Session_SetLastSpell(const SESSION_LAST_SPELL last_spell)
 {
     m_Session.fight.last_spell = last_spell;
 }

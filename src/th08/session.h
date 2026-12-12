@@ -67,6 +67,14 @@ typedef enum {
     STAGE_COUNT = 9,
 } STAGE_NUMBER;
 
+// Names the states of the Last Spell. A captured Last Spell stays
+// SESSION_LAST_SPELL_CAPTURED until the next one starts.
+typedef enum : uint8_t {
+    SESSION_LAST_SPELL_NONE = 0,
+    SESSION_LAST_SPELL_RUNNING = 1,
+    SESSION_LAST_SPELL_CAPTURED = 2,
+} SESSION_LAST_SPELL;
+
 // Names the zones of the gauge that Session_IsGaugeAt tests.
 typedef enum {
     SESSION_GAUGE_LOW1, // at or below gauge.low1
@@ -179,10 +187,10 @@ typedef struct {
         // card, may still bomb.
         bool deathbomb_freeze;
         bool frozen; // time stops; set by ECL_FUNC_SET_FROZEN
-        // Is set by opcode 176 while a last spell runs. It keeps the life
-        // and death callbacks of the practised card from changing their
-        // subroutines.
-        bool last_spell;
+        // Is set to SESSION_LAST_SPELL_RUNNING by opcode 176. Outside
+        // SESSION_LAST_SPELL_NONE, the life and death callbacks of the
+        // practised card keep their subroutines.
+        SESSION_LAST_SPELL last_spell;
         // Lets the player's shots hit bosses[0] anywhere: set by opcode
         // 176 on stages 6A and 6B and for some practised cards.
         bool boss_hit_anywhere;
@@ -344,6 +352,7 @@ void Session_AddExtend(void);
 void Session_EndExtends(void);
 
 void Session_AddSpellCardCapture(void);
+void Session_AddMaxPointValue(int32_t amount);
 void Session_AddProgressFrames(int32_t frames);
 
 void Session_SetDifficulty(int32_t difficulty);
@@ -383,5 +392,5 @@ void Session_SetSpellCard(bool spell_card);
 void Session_SetBomb(bool bomb);
 void Session_SetDeathbombFreeze(bool freeze);
 void Session_SetFrozen(bool frozen);
-void Session_SetLastSpell(bool last_spell);
+void Session_SetLastSpell(SESSION_LAST_SPELL last_spell);
 void Session_SetBossHitAnywhere(bool anywhere);

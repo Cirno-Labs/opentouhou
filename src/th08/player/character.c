@@ -1284,6 +1284,11 @@ void Player_MakeInvulnerable(const int32_t frames)
     Timer_Set(&m_Player.state.timer, frames);
 }
 
+void Player_SetBombCooldown(const int32_t frames)
+{
+    m_Player.state.bomb_cooldown = frames;
+}
+
 void Player_HoldGaugeDrift(void)
 {
     Timer_Set(&m_Player.gauge.shift, 0);

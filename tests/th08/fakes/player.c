@@ -191,6 +191,11 @@ void Player_MakeInvulnerable(const int32_t frames)
     fake_Player.invulnerable_frames = frames;
 }
 
+void Player_SetBombCooldown(const int32_t frames)
+{
+    fake_Player.bomb_cooldown = frames;
+}
+
 void Player_HoldGaugeDrift(void)
 {
 }
