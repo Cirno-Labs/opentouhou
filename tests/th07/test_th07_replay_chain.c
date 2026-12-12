@@ -808,7 +808,7 @@ TEST(resave_writes_the_new_scores_with_three_new_keys)
     CHECK_EQ_INT(file->stages[7]->frames[1].buttons, 0x11);
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    CHECK(Result_Log(Replay_Write(&writer, file, random), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Replay_Write(&writer, file), LOG_LEVEL_ERROR));
     size_t size;
     uint8_t *const expected = Writer_TakeBuffer(&writer, &size);
     Result_Ignore(Writer_Close(&writer));

@@ -24,6 +24,7 @@
 #include <string.h>
 
 #define M_PLAIN_SIZE 0x54
+#define M_FILL_OFFSET 0xc
 #define M_KEY_OFFSET 0xd
 #define M_CIPHER_START 0x10
 #define M_HEADER_SIZE 0xe8
@@ -230,6 +231,11 @@ static RESULT M_ReadSlot(
 static RESULT M_Read(
     READER *const reader, const M_LAYOUT *const layout, REPLAY_FILE *const file)
 {
+    Reader_Seek(reader, M_FILL_OFFSET);
+    file->random[2] = Reader_ReadU8(reader);
+    file->random[0] = Reader_ReadU8(reader);
+    Reader_Seek(reader, M_PLAIN_SIZE);
+    file->random[1] = Reader_ReadU8(reader);
     Reader_Seek(reader, 0x56);
     file->shot = Reader_ReadU8(reader);
     file->difficulty = Reader_ReadU8(reader);
@@ -324,10 +330,9 @@ static void M_WriteStage(WRITER *const writer, const REPLAY_STAGE *const stage)
 // SaveReplay lays out the data before it is compressed. Leaves the
 // checksum and compressedSize fields zero, for M_Encode to fill once the
 // data is compressed.
-static RESULT M_Write(
-    WRITER *const writer, const REPLAY_FILE *const file,
-    const uint8_t random[3])
+static RESULT M_Write(WRITER *const writer, const REPLAY_FILE *const file)
 {
+    const uint8_t *const random = file->random;
     uint32_t stage_offsets[7] = {};
     uint32_t fps_offsets[7] = {};
     size_t offset = M_HEADER_SIZE;
@@ -426,12 +431,11 @@ static RESULT M_Write(
 // Compresses the data M_Write lays out, then seals it: fills the
 // compressedSize and checksum fields and encrypts everything from the key
 // on, the inverse of M_Decrypt and M_Decompress.
-static RESULT M_Encode(
-    const REPLAY_FILE *const file, const uint8_t random[3], WRITER *const out)
+static RESULT M_Encode(const REPLAY_FILE *const file, WRITER *const out)
 {
     WRITER plain;
     Writer_OpenBuffer(&plain, &g_HeapAllocator, nullptr);
-    RESULT result = M_Write(&plain, file, random);
+    RESULT result = M_Write(&plain, file);
     if (!IS_OK(result)) {
         Result_Ignore(Writer_Close(&plain));
         return result;
@@ -926,18 +930,15 @@ static RESULT M_WriteFile(REPLAY_FILE *const file, WRITER *const writer)
 {
     file->stages[M_Slot()]->score = (int32_t)g_Session->score.value;
     file->score = g_Session->score.shown;
-    uint8_t random[3];
-    random[0] = (uint8_t)(Random_U16InRange(128) + 64);
-    random[1] = (uint8_t)Random_U16InRange(256);
-    random[2] = (uint8_t)Random_U16InRange(256);
-    return Replay_Write(writer, file, random);
+    file->random[0] = (uint8_t)(Random_U16InRange(128) + 64);
+    file->random[1] = (uint8_t)Random_U16InRange(256);
+    file->random[2] = (uint8_t)Random_U16InRange(256);
+    return Replay_Write(writer, file);
 }
 
-RESULT Replay_Write(
-    WRITER *const writer, const REPLAY_FILE *const file,
-    const uint8_t random[3])
+RESULT Replay_Write(WRITER *const writer, const REPLAY_FILE *const file)
 {
-    return M_Encode(file, random, writer);
+    return M_Encode(file, writer);
 }
 
 RESULT Replay_Load(READER *const reader, REPLAY_FILE **const out)

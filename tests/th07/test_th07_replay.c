@@ -710,9 +710,10 @@ TEST(write_then_read_round_trips_every_field)
     memcpy(file.exe_version, "0100b", 6);
 
     const uint8_t random[3] = { 0xc3, 0x5a, 0x11 };
+    memcpy(file.random, random, sizeof(file.random));
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    CHECK(Result_Log(Replay_Write(&writer, &file, random), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Replay_Write(&writer, &file), LOG_LEVEL_ERROR));
     size_t size;
     uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
     CHECK(Result_Log(Writer_Close(&writer), LOG_LEVEL_ERROR));
@@ -734,6 +735,7 @@ TEST(write_then_read_round_trips_every_field)
     CHECK_EQ_INT(replay->exe_size, file.exe_size);
     CHECK_EQ_INT(replay->exe_checksum, file.exe_checksum);
     CHECK_EQ_STR(replay->exe_version, file.exe_version);
+    CHECK(memcmp(replay->random, random, sizeof(random)) == 0);
     for (int32_t slot = 0; slot < 8; slot++) {
         CHECK(
             (replay->stages[slot] == nullptr)
