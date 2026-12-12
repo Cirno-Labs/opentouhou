@@ -773,7 +773,7 @@ static void M_DrawFan(
     float angle = -1.5707964f;
     for (int32_t i = 1; i < M_FAN_VERTEX_COUNT; i++) {
         VEC3 pos;
-        Angle_Rotate2D(&pos, &offset, angle);
+        Angle_Rotate2D(&pos, &offset, -angle);
         pos.x += center.x;
         pos.y += center.y;
         pos.z = center.z;

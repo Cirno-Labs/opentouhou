@@ -1181,7 +1181,7 @@ static bool M_HitboxTouches(
     }
     const VEC3 offset = { pos.x - box->x, pos.y - box->y, 0.0f };
     VEC3 turned = {};
-    Angle_Rotate2D(&turned, &offset, -box->angle);
+    Angle_Rotate2D(&turned, &offset, box->angle);
     return -half_w <= size.x / 2.0f + turned.x
         && half_w >= turned.x - size.x / 2.0f
         && -half_h <= size.y / 2.0f + turned.y

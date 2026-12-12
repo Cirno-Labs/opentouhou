@@ -581,7 +581,7 @@ static void M_PlaceRingPair(
             float unused = 0.0f;
             X87_SinCosScale(angle, radius_y, &unused, &pos.y);
             VEC3 turned = {};
-            Angle_Rotate2D(&turned, &pos, effect->ring.turn);
+            Angle_Rotate2D(&turned, &pos, -effect->ring.turn);
             pos.x = turned.x;
             pos.y = turned.y;
         }
