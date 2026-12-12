@@ -31,6 +31,8 @@ typedef struct {
     int32_t font_cache_weight;
 } TRANSLATION_GAME;
 
+// Holds the number of comment lines of a spell card.
+#define TRANSLATION_SPELL_COMMENT_LINES 2
 // Holds the number of music room tunes that musiccmt.js can comment on.
 #define TRANSLATION_TUNE_COUNT 32
 // Holds the number of comment rows of a music room tune.
@@ -60,10 +62,10 @@ RESULT Translation_OpenFont(const char *family, float pixel_height, FONT **out);
 bool Translation_HasBaseTsa(void);
 
 // Loads the translations of patches: stringlocs.js and stringdefs.js,
-// applied to the string table of game, which lose thcrap's markup and
-// notes; spells.js, stages.js, themes.js and musiccmt.js, which keep them
-// for Anm_RenderText. Never fails: a file that is missing or broken leaves
-// the original text. A nullptr patches loads nothing.
+// applied to the string table of game, which lose thcrap's markup and notes;
+// spells.js, spellcomments.js, stages.js, themes.js and musiccmt.js, which
+// keep them for Anm_RenderText. Never fails: a file that is missing or broken
+// leaves the original text. A nullptr patches loads nothing.
 void Translation_Init(const PATCH_STACK *patches, const TRANSLATION_GAME *game);
 
 // Releases the translations and gives the game's strings their defaults
@@ -73,6 +75,17 @@ void Translation_Shutdown(void);
 // Returns the name of the spell card index, 0 to game->spell_count - 1,
 // from spells.js, or original.
 const char *Translation_GetSpellName(int32_t index, const char *original);
+
+// Returns the owner of the spell card index, 0 to game->spell_count - 1,
+// from spellcomments.js, or original.
+const char *Translation_GetSpellOwner(int32_t index, const char *original);
+
+// Returns comment line of the spell card index, 0 to
+// TRANSLATION_SPELL_COMMENT_LINES - 1, from comment_1 of spellcomments.js,
+// or original when the card has no comment there. A line past the comment
+// is empty.
+const char *Translation_GetSpellComment(
+    int32_t index, int32_t line, const char *original);
 
 // Returns the title of stage, 1 to game->stage_count, from stages.js, or
 // original.

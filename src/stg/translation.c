@@ -23,6 +23,10 @@
 
 static const TRANSLATION_GAME *m_Game;
 static char **m_SpellNames; // m_Game->spell_count entries
+static char **m_SpellOwners; // m_Game->spell_count entries
+// m_Game->spell_count * TRANSLATION_SPELL_COMMENT_LINES entries, all
+// nullptr for a card without a comment
+static char **m_SpellComments;
 static char **m_StageNames; // m_Game->stage_count + 1 entries
 static char *m_Themes[TRANSLATION_TRACK_COUNT + 1];
 static char *m_Comments[TRANSLATION_TUNE_COUNT][TRANSLATION_COMMENT_ROWS];
@@ -82,6 +86,25 @@ static void M_TranslateStrings(const PATCH_STRINGS *const strings)
         }
         m_Strings[i] = plain;
         m_Game->strings[i] = plain;
+    }
+}
+
+static void M_LoadSpellComments(const JSON_VALUE *const comments)
+{
+    for (int32_t i = 0; i < m_Game->spell_count; i++) {
+        char key[M_KEY_SIZE];
+        snprintf(key, sizeof(key), "%d", i);
+        const JSON_VALUE *const card = Json_Get(comments, key);
+        m_SpellOwners[i] =
+            M_Copy(Json_GetString(Json_Get(card, "owner"), nullptr));
+        const JSON_VALUE *const lines = Json_Get(card, "comment_1");
+        if (lines == nullptr || lines->type != JSON_ARRAY) {
+            continue;
+        }
+        for (int32_t line = 0; line < TRANSLATION_SPELL_COMMENT_LINES; line++) {
+            m_SpellComments[i * TRANSLATION_SPELL_COMMENT_LINES + line] =
+                M_Copy(Json_GetString(Json_At(lines, line), ""));
+        }
     }
 }
 
@@ -165,6 +188,10 @@ void Translation_Init(
     }
     m_Game = game;
     m_SpellNames = Mem_AllocArrZ((size_t)game->spell_count, sizeof(char *));
+    m_SpellOwners = Mem_AllocArrZ((size_t)game->spell_count, sizeof(char *));
+    m_SpellComments = Mem_AllocArrZ(
+        (size_t)game->spell_count * TRANSLATION_SPELL_COMMENT_LINES,
+        sizeof(char *));
     m_StageNames = Mem_AllocArrZ((size_t)game->stage_count + 1, sizeof(char *));
     m_Strings = Mem_AllocArrZ((size_t)game->string_count, sizeof(char *));
     ARENA arena;
@@ -184,6 +211,8 @@ void Translation_Init(
     for (int32_t i = 0; i < game->spell_count; i++) {
         m_SpellNames[i] = M_Copy(M_GetTextAt(spells, i));
     }
+    M_LoadSpellComments(
+        Patch_LoadJson(patches, PATCH_GAME_DIR, "spellcomments.js", allocator));
     const JSON_VALUE *const stages =
         Patch_LoadJson(patches, PATCH_GAME_DIR, "stages.js", allocator);
     for (int32_t i = 1; i <= game->stage_count; i++) {
@@ -217,6 +246,18 @@ void Translation_Shutdown(void)
     }
     Mem_Free(m_SpellNames);
     m_SpellNames = nullptr;
+    for (int32_t i = 0; i < m_Game->spell_count; i++) {
+        Mem_Free(m_SpellOwners[i]);
+    }
+    Mem_Free(m_SpellOwners);
+    m_SpellOwners = nullptr;
+    const int32_t line_count =
+        m_Game->spell_count * TRANSLATION_SPELL_COMMENT_LINES;
+    for (int32_t i = 0; i < line_count; i++) {
+        Mem_Free(m_SpellComments[i]);
+    }
+    Mem_Free(m_SpellComments);
+    m_SpellComments = nullptr;
     for (int32_t i = 0; i <= m_Game->stage_count; i++) {
         Mem_Free(m_StageNames[i]);
     }
@@ -250,6 +291,28 @@ const char *Translation_GetSpellName(
         return original;
     }
     return m_SpellNames[index];
+}
+
+const char *Translation_GetSpellOwner(
+    const int32_t index, const char *const original)
+{
+    if (m_Game == nullptr || index < 0 || index >= m_Game->spell_count
+        || m_SpellOwners[index] == nullptr) {
+        return original;
+    }
+    return m_SpellOwners[index];
+}
+
+const char *Translation_GetSpellComment(
+    const int32_t index, const int32_t line, const char *const original)
+{
+    if (m_Game == nullptr || index < 0 || index >= m_Game->spell_count
+        || line < 0 || line >= TRANSLATION_SPELL_COMMENT_LINES) {
+        return original;
+    }
+    const char *const text =
+        m_SpellComments[index * TRANSLATION_SPELL_COMMENT_LINES + line];
+    return text != nullptr ? text : original;
 }
 
 const char *Translation_GetStageName(

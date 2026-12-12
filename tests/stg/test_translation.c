@@ -149,6 +149,46 @@ TEST(spell_cards_stages_and_the_theme_are_translated)
     M_End();
 }
 
+TEST(spell_comments_give_the_owner_and_blank_lines_past_the_comment)
+{
+    const char *const files[] = {
+        "thpatch/lang/game/spellcomments.js",
+        ("{'0': {owner: 'Wriggle', comment_1: ['First', 'Second']}, "
+         "'1': {owner: 'Rumia', comment_1: ['Only']}, "
+         "'2': {owner: 'Mystia'}}"),
+    };
+    M_Begin("spell_comments", files, 2);
+    CHECK_EQ_STR(Translation_GetSpellOwner(0, "x"), "Wriggle");
+    CHECK_EQ_STR(Translation_GetSpellComment(0, 0, "x"), "First");
+    CHECK_EQ_STR(Translation_GetSpellComment(0, 1, "x"), "Second");
+    CHECK_EQ_STR(Translation_GetSpellComment(1, 0, "x"), "Only");
+    CHECK_EQ_STR(Translation_GetSpellComment(1, 1, "original"), "");
+    CHECK_EQ_STR(Translation_GetSpellOwner(2, "x"), "Mystia");
+    CHECK_EQ_STR(Translation_GetSpellComment(2, 0, "original"), "original");
+    CHECK_EQ_STR(Translation_GetSpellOwner(3, "original"), "original");
+    CHECK_EQ_STR(Translation_GetSpellComment(3, 0, "original"), "original");
+    CHECK_EQ_STR(Translation_GetSpellOwner(4, "original"), "original");
+    CHECK_EQ_STR(Translation_GetSpellOwner(-1, "original"), "original");
+    CHECK_EQ_STR(Translation_GetSpellComment(4, 0, "original"), "original");
+    CHECK_EQ_STR(Translation_GetSpellComment(0, 2, "original"), "original");
+    CHECK_EQ_STR(Translation_GetSpellComment(0, -1, "original"), "original");
+    M_End();
+    CHECK_EQ_STR(Translation_GetSpellOwner(0, "original"), "original");
+}
+
+TEST(no_spell_comments_keep_the_originals)
+{
+    const char *const files[] = {
+        "thpatch/lang/game/spells.js",
+        "{'0': 'Moon Sign'}",
+    };
+    M_Begin("no_spell_comments", files, 2);
+    CHECK_EQ_STR(Translation_GetSpellOwner(0, "original"), "original");
+    CHECK_EQ_STR(Translation_GetSpellComment(0, 0, "original"), "original");
+    CHECK_EQ_STR(Translation_GetSpellComment(0, 1, "original"), "original");
+    M_End();
+}
+
 TEST(music_comments_fill_every_row_and_keep_markup)
 {
     const char *const files[] = {
@@ -219,6 +259,8 @@ TEST(no_patches_translate_nothing)
     CHECK(!Translation_HasBaseTsa());
     CHECK(Translation_GetFont() == nullptr);
     CHECK_EQ_STR(Translation_GetSpellName(0, "original"), "original");
+    CHECK_EQ_STR(Translation_GetSpellOwner(0, "original"), "original");
+    CHECK_EQ_STR(Translation_GetSpellComment(0, 0, "original"), "original");
     CHECK_EQ_STR(m_Strings[STRING_SONG_NAME_FORMAT], "@%s");
     CHECK(Translation_GetMusicComment(0, 0) == nullptr);
     Translation_Shutdown();
