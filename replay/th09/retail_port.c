@@ -1,0 +1,257 @@
+#include "replay/retail/patch.h"
+#include "replay/retail/retail.h"
+#include "replay/th09/addresses.h"
+#include "replay/th09/harness.h"
+#include "replay/th09/retail_state.h"
+#include "th09/side.h"
+
+#include "core/base/utils.h"
+
+#include <windows.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+// Hooks retail th09 1.50a for the retail backend, as th09retail.dll.
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wattributes"
+typedef int(__attribute__((thiscall)) * M_RUN_CALC_CHAIN_FN)(void *chain);
+typedef void(__attribute__((thiscall)) * M_ADD_STRING_FN)(
+    void *text, void *pos, const char *string);
+typedef int(__attribute__((fastcall)) * M_CALLBACK_FN)(void *arg);
+typedef uint16_t(__attribute__((fastcall)) * M_READ_BUTTONS_FN)(int player);
+#pragma GCC diagnostic pop
+
+static const CLOCK_RANGE m_Pacing[] = {
+    { RETAIL_GET_TIME, RETAIL_GET_TIME_SIZE },
+    { RETAIL_MEASURE_REFRESH_RATE, RETAIL_MEASURE_REFRESH_RATE_SIZE },
+};
+
+static const char *const m_Private[] = { "score.dat", "scoretmp", "replay" };
+
+// Holds the title's MainMenu while its calc runs in the current calc.
+static const RETAIL_MAIN_MENU *m_Menu;
+
+// Tells whether the start-up loading ended, from the first calc after it.
+static bool m_Loaded;
+
+static bool M_Idle(void *const context)
+{
+    if (RETAIL_APP_AT->cur_scene != RETAIL_SCENE_TITLE || m_Menu == nullptr) {
+        return false;
+    }
+    return (m_Menu->state == RETAIL_MAIN_MENU_TITLE
+            && m_Menu->sub_state == RETAIL_MAIN_MENU_TITLE_READY)
+        || m_Menu->state == RETAIL_MAIN_MENU_REPLAYS;
+}
+
+static void M_Seed(void *const context)
+{
+    RETAIL_RNG_AT->seed = 0;
+    RETAIL_RNG_AT->generated = 0;
+}
+
+static void M_RequestFullRepaint(void *const context)
+{
+    RETAIL_APP_AT->redraw_frames = RETAIL_REDRAW_FRAMES;
+}
+
+// Tells whether the loads of start-up ended: the title is up, and neither
+// the App's sub thread nor the title's own loading thread runs. How many
+// calcs they take depends on the machine.
+static bool M_IsLoaded(void)
+{
+    const RETAIL_APP *const app = RETAIL_APP_AT;
+    if (app->cur_scene != RETAIL_SCENE_TITLE || app->loading_thread_state != 0
+        || app->sub_thread_running != 0) {
+        return false;
+    }
+    return RETAIL_MAIN_MENU_PTR->loading_state == 0;
+}
+
+// Tells whether a load runs that the native port does at once: the
+// title's as it comes back after a game.
+static bool M_IsLoading(void)
+{
+    return RETAIL_APP_AT->cur_scene == RETAIL_SCENE_TITLE && !M_IsLoaded();
+}
+
+// Takes buttons into input as ReadButtons does after its read.
+static void M_Take(RETAIL_PLAYER_INPUT *const input, const uint16_t buttons)
+{
+    input->previous = input->held;
+    input->held = buttons;
+    input->repeated = 0;
+    for (int32_t i = 0; i < (int32_t)ARRAY_SIZE(input->held_frames); i++) {
+        uint16_t *const held = &input->held_frames[i];
+        if ((buttons & (1u << i)) == 0) {
+            *held = 0;
+            continue;
+        }
+        (*held)++;
+        if (*held >= RETAIL_REPEAT_START) {
+            input->repeated |= (uint16_t)(1u << i);
+            *held -= RETAIL_REPEAT_PERIOD;
+        }
+    }
+    const uint16_t changed = input->held ^ input->previous;
+    input->pressed = changed & input->held;
+    input->released = changed & (uint16_t)~input->held;
+}
+
+// Reads what a person holds as the menus' input does, from the keyboard
+// and both pads, and leaves that input as it was.
+static uint32_t M_ReadHeld(void)
+{
+    RETAIL_PLAYER_INPUT *const input = &RETAIL_PLAYER_INPUTS_AT[SIDE_SHARED];
+    const RETAIL_PLAYER_INPUT saved = *input;
+    const uint16_t held = ((M_READ_BUTTONS_FN)RETAIL_READ_BUTTONS)(SIDE_SHARED);
+    *input = saved;
+    return held;
+}
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wattributes"
+// Gives the frame's buttons to P1 and none to P2, as the native port's
+// single player does; the menus' input reads both.
+static void __attribute__((fastcall)) M_ReadInputs(void)
+{
+    const uint16_t buttons = (uint16_t)Retail_Buttons(M_ReadHeld);
+    RETAIL_PLAYER_INPUT *const inputs = RETAIL_PLAYER_INPUTS_AT;
+    M_Take(&inputs[SIDE_P1], buttons);
+    M_Take(&inputs[SIDE_P2], 0);
+    M_Take(&inputs[SIDE_SHARED], buttons);
+}
+
+// Brackets each calc from the first one after start-up's loading, which
+// also seeds the RNG, and skips those that a later load holds: the native
+// port loads at once. Returns 0 to quit.
+static int __attribute__((thiscall)) M_RunCalcChain(void *const chain)
+{
+    m_Menu = nullptr;
+    m_Loaded = m_Loaded || M_IsLoaded();
+    if (!m_Loaded) {
+        return ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
+    }
+    const bool loading = M_IsLoading();
+    Retail_StartCalc();
+    const int result = ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
+    if (loading || M_IsLoading()) {
+        Retail_SkipCalc();
+    } else {
+        Retail_EndCalc();
+    }
+    return result;
+}
+
+// Shows the driver's rate in place of the one that DrawFps formatted.
+static void __attribute__((thiscall)) M_AddFps(
+    void *const text, void *const pos, const char *const string)
+{
+    const FPS measured = {
+        .available = string[0] != '\0',
+        .rate = strtof(string, nullptr),
+    };
+    const FPS shown = Retail_Fps(measured);
+    char buffer[32] = "";
+    if (shown.available) {
+        snprintf(buffer, sizeof(buffer), "%.02ffps", (double)shown.rate);
+    }
+    ((M_ADD_STRING_FN)RETAIL_ADD_STRING)(text, pos, buffer);
+}
+
+// Ends the calc's row when the chain restarts within the frame.
+static int __attribute__((fastcall)) M_PlayOnUpdate2(void *const replay)
+{
+    const int result = ((M_CALLBACK_FN)RETAIL_PLAY_ON_UPDATE_2)(replay);
+    if (result == RETAIL_CHAIN_RESTART) {
+        Retail_RestartCalc();
+    }
+    return result;
+}
+
+// Keeps the MainMenu that the title's calc runs, for M_Idle.
+static int __attribute__((fastcall)) M_MainMenuOnUpdate(void *const menu)
+{
+    m_Menu = menu;
+    return ((M_CALLBACK_FN)RETAIL_MAIN_MENU_ON_UPDATE)(menu);
+}
+#pragma GCC diagnostic pop
+
+static RESULT M_Hook(void *const context)
+{
+    MUST(Patch_Call(
+        RETAIL_RUN_CALC_CHAIN_CALL, RETAIL_RUN_CALC_CHAIN,
+        (uintptr_t)M_RunCalcChain));
+    MUST(Patch_Value32(
+        RETAIL_PLAY_ON_UPDATE_2_SITE, RETAIL_PLAY_ON_UPDATE_2,
+        (uint32_t)(uintptr_t)M_PlayOnUpdate2));
+    MUST(Patch_Value32(
+        RETAIL_MAIN_MENU_ON_UPDATE_SITE, RETAIL_MAIN_MENU_ON_UPDATE,
+        (uint32_t)(uintptr_t)M_MainMenuOnUpdate));
+    MUST(Patch_Call(
+        RETAIL_READ_INPUTS_CALL, RETAIL_READ_INPUTS, (uintptr_t)M_ReadInputs));
+    return Patch_Call(
+        RETAIL_ADD_FPS_CALL, RETAIL_ADD_STRING, (uintptr_t)M_AddFps);
+}
+
+// Holds th09.cfg: the shipped mappings, windowed, 32-bit color, no music
+// or sound, no frame skip and the default volumes.
+// The literal's terminating NUL is not part of the file.
+static const char m_Config[] =
+    // Each player's pad, keyboard and DirectInput buttons of shoot, bomb,
+    // focus, menu, up, down, left, right and skip.
+    "\x00\x00\x01\x00\x02\x00\x04\x00\xff\xff\xff\xff\xff\xff\xff\xff\x03\x00"
+    "\x5a\x00\x58\x00\x10\x00\x1b\x00\x26\x00\x28\x00\x25\x00\x27\x00\x11\x00"
+    "\x2c\x00\x2d\x00\x2a\x00\x01\x00\xc8\x00\xd0\x00\xcb\x00\xcd\x00\x1d\x00"
+    "\x00\x00\x01\x00\x02\x00\x04\x00\xff\xff\xff\xff\xff\xff\xff\xff\x03\x00"
+    "\x5a\x00\x58\x00\x10\x00\x1b\x00\x26\x00\x28\x00\x25\x00\x27\x00\x11\x00"
+    "\x2c\x00\x2d\x00\x2a\x00\x01\x00\xc8\x00\xd0\x00\xcb\x00\xcd\x00\x1d\x00"
+    "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    "\x00\x00\x00\x00\x00\x00\x00\x00"
+    // Version 0x90003.
+    "\x03\x00\x09\x00"
+    // Pad thresholds x and y.
+    "\x58\x02\x58\x02"
+    // The round bonus, color, music, sound, difficulty, windowed, frame
+    // skip, the unknown byte at 0xb3, the key config's three switches,
+    // each input's pad and the music and sound volumes.
+    "\x00\x00\x00\x00\x01\x01\x00\x02"
+    "\x00\x00\x00\x00\x01\x02\x64\x50"
+    "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    // Flags.
+    "\x00\x00\x00\x00";
+static_assert(sizeof(m_Config) - 1 == 0xcc);
+
+static const STAGED_FILE m_Files[] = {
+    { "th09.cfg", (const uint8_t *)m_Config, sizeof(m_Config) - 1 },
+};
+
+static const RETAIL_PORT m_Port = {
+    .port = {
+        .game = &g_Th09Harness,
+        .sample = Th09Retail_Sample,
+        .idle = M_Idle,
+        .seed = M_Seed,
+        .request_full_repaint = M_RequestFullRepaint,
+        .files = m_Files,
+        .file_count = ARRAY_SIZE(m_Files),
+    },
+    .pacing = m_Pacing,
+    .pacing_count = ARRAY_SIZE(m_Pacing),
+    .private_paths = m_Private,
+    .private_count = ARRAY_SIZE(m_Private),
+    .hook = M_Hook,
+};
+
+BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved)
+{
+    if (reason == DLL_PROCESS_ATTACH) {
+        Retail_Attach(&m_Port);
+    } else if (reason == DLL_PROCESS_DETACH) {
+        Retail_Detach();
+    }
+    return TRUE;
+}

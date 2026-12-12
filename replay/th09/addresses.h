@@ -1,0 +1,115 @@
+#pragma once
+
+#include <stddef.h>
+#include <stdint.h>
+
+// Describes retail 1.50a. It has no relocations, so addresses are absolute.
+
+// Patch sites, each followed by the value it holds.
+#define RETAIL_RUN_CALC_CHAIN_CALL 0x0042dca9
+#define RETAIL_RUN_CALC_CHAIN 0x0042c700
+#define RETAIL_PLAY_ON_UPDATE_2_SITE 0x00421723
+#define RETAIL_PLAY_ON_UPDATE_2 0x00420470
+#define RETAIL_MAIN_MENU_ON_UPDATE_SITE 0x0042ab67
+#define RETAIL_MAIN_MENU_ON_UPDATE 0x0042a9cb
+// App::OnUpdate's call of ReadInputs, a fastcall without arguments.
+#define RETAIL_READ_INPUTS_CALL 0x0043112d
+#define RETAIL_READ_INPUTS 0x0042e9c0
+// DrawFps's call of AddString with the frame rate.
+#define RETAIL_ADD_FPS_CALL 0x0043191d
+
+// Restarts the update chain within the frame; returned by PlayOnUpdate2.
+#define RETAIL_CHAIN_RESTART 6
+
+// Functions, each followed by its size.
+// GameWindow::GetTime, which RunFrame reads the clock through.
+#define RETAIL_GET_TIME 0x0042cc90
+#define RETAIL_GET_TIME_SIZE 123
+#define RETAIL_MEASURE_REFRESH_RATE 0x0042f1a0
+#define RETAIL_MEASURE_REFRESH_RATE_SIZE 517
+
+// ReadButtons, a fastcall of (player) that reads a player's buttons and
+// updates its PlayerInput. ReadInputs calls it for P1, P2 and the menus'.
+#define RETAIL_READ_BUTTONS 0x0042b850
+// AsciiText::AddString, a thiscall of (pos, text).
+#define RETAIL_ADD_STRING 0x004342a0
+
+#define RETAIL_SCENE_TITLE 1
+
+// MainMenu states and the title menu's sub-state once it takes input.
+#define RETAIL_MAIN_MENU_TITLE 1
+#define RETAIL_MAIN_MENU_TITLE_READY 1
+#define RETAIL_MAIN_MENU_REPLAYS 11
+
+// A PlayerInput of g_PlayerInputs at 0x4ace18, indexed by SIDE_ID: P1's,
+// P2's and the menus'.
+typedef struct {
+    uint16_t held;
+    uint16_t previous;
+    // Holds the buttons whose hold repeats this frame.
+    uint16_t repeated;
+    uint16_t pressed;
+    uint16_t released;
+    // Counts the frames that each bit of held has been held.
+    uint16_t held_frames[16];
+    uint8_t pad_002a[0x64];
+} RETAIL_PLAYER_INPUT;
+static_assert(offsetof(RETAIL_PLAYER_INPUT, held_frames) == 0x0a);
+static_assert(sizeof(RETAIL_PLAYER_INPUT) == 0x8e);
+#define RETAIL_PLAYER_INPUTS_AT ((RETAIL_PLAYER_INPUT *)0x004ace18)
+
+// The frames a button is held before it repeats, and between repeats.
+#define RETAIL_REPEAT_START 26
+#define RETAIL_REPEAT_PERIOD 8
+
+// g_Rng at 0x4ace0c.
+typedef struct {
+    uint16_t seed;
+    uint16_t saved_seed;
+    int32_t generated;
+} RETAIL_RNG;
+static_assert(offsetof(RETAIL_RNG, generated) == 0x04);
+#define RETAIL_RNG_AT ((RETAIL_RNG *)0x004ace0c)
+
+// g_App at 0x4b3100.
+typedef struct {
+    uint8_t pad_000[0x58c];
+    int32_t cur_scene;
+    uint8_t pad_590[0x14];
+    // Counts the frames left that draw the whole screen.
+    int32_t redraw_frames;
+    uint8_t pad_5a8[0x10];
+    float game_speed;
+    uint8_t pad_5bc[0xfc];
+    // Set while the sub thread loads.
+    int32_t sub_thread_running;
+    // Set from the start of a load in the sub thread until App::OnUpdate
+    // sees it end.
+    int32_t loading_thread_state;
+} RETAIL_APP;
+static_assert(offsetof(RETAIL_APP, cur_scene) == 0x58c);
+static_assert(offsetof(RETAIL_APP, redraw_frames) == 0x5a4);
+static_assert(offsetof(RETAIL_APP, game_speed) == 0x5b8);
+static_assert(offsetof(RETAIL_APP, sub_thread_running) == 0x6b8);
+static_assert(offsetof(RETAIL_APP, loading_thread_state) == 0x6bc);
+#define RETAIL_APP_AT ((RETAIL_APP *)0x004b3100)
+
+// The redraw frames that the interface sets as a scene starts.
+#define RETAIL_REDRAW_FRAMES 2
+
+// The MainMenu that SetUpTitleScene allocates.
+typedef struct {
+    uint8_t pad_00000[0x28];
+    int32_t sub_state;
+    uint8_t pad_0002c[0x1b1fc];
+    int32_t state;
+    uint8_t pad_1b22c[0x0c];
+    // Set while the title's loading thread runs.
+    int32_t loading_state;
+} RETAIL_MAIN_MENU;
+static_assert(offsetof(RETAIL_MAIN_MENU, state) == 0x1b228);
+static_assert(offsetof(RETAIL_MAIN_MENU, loading_state) == 0x1b238);
+
+// g_MainMenu, the MainMenu that SetUpTitleScene allocated last. It points
+// at freed memory once the title ends.
+#define RETAIL_MAIN_MENU_PTR (*(RETAIL_MAIN_MENU *const *)0x004ac8c0)
