@@ -8,7 +8,6 @@
 #include "th08/scene.h"
 #include "th08/session.h"
 #include "th08/settings.h"
-#include "th08/sse.h"
 #include "th08/stage.h"
 
 #include "core/base/assert.h"
@@ -18,6 +17,7 @@
 #include "stg/angle.h"
 #include "stg/chain.h"
 #include "stg/random.h"
+#include "stg/sse.h"
 
 #include <string.h>
 

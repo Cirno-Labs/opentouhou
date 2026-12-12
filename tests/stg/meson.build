@@ -90,6 +90,17 @@ test(
 )
 
 test(
+  'stg/sse',
+  executable(
+    'test_sse',
+    'test_sse.c',
+    implicit_include_directories: false,
+    link_with: [stg_sse_lib, core_base_lib],
+  ),
+  suite: 'unit',
+)
+
+test(
   'stg/angle',
   executable(
     'test_stg_angle',
