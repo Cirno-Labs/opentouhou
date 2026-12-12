@@ -89,3 +89,11 @@ void Msg_Free(MSG_FILE *file);
 
 // Returns whether opcode stops a script: 0, 10 or 11.
 bool Msg_IsFinalOp(uint8_t opcode);
+
+// Returns whether opcode writes the speaker's next line, as the thcrap
+// format that numbers lines by itself lists them: 16, 19 or 20.
+bool Msg_IsAutoLineOp(uint8_t opcode);
+
+// Returns whether opcode ends a box of such lines, as the same format lists
+// them: 4 or 15.
+bool Msg_IsAutoEndOp(uint8_t opcode);

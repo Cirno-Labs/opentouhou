@@ -2,6 +2,7 @@
 #include "tests/test.h"
 #include "tests/th08/fakes/fake.h"
 #include "tests/th08/th08_gui_setup.h"
+#include "tests/th08/th08_patch_setup.h"
 #include "th08/anm.h"
 #include "th08/game_time.h"
 #include "th08/gui.h"
@@ -11,6 +12,7 @@
 #include "th08/stage.h"
 
 #include "core/base/color.h"
+#include "stg/note.h"
 
 #define M_FACE(face, sprite) (GUI_FACE_FIRST_SPRITE(face) + (sprite))
 
@@ -696,4 +698,69 @@ TEST(the_popups_show_for_their_frames)
     GuiSetup_Run(30);
     CHECK(!g_Gui->popups.spell_bonus.shown);
     GuiSetup_TearDown();
+}
+
+// Dialogue jdiffs
+
+// Builds a script of auto lines: a box of two, a wait of 2 frames, then a
+// box of one.
+static void M_AutoLines(MSG_BUILDER *const msg)
+{
+    MsgBuilder_Init(msg);
+    const int32_t s = MsgBuilder_BeginScript(msg);
+    GuiSetup_OpText(msg, s, 0, MSG_OP_TEXT, "a");
+    GuiSetup_OpText(msg, s, 0, MSG_OP_TEXT, "b");
+    MsgBuilder_OpInt(msg, s, 0, MSG_OP_WAIT, 2);
+    GuiSetup_OpText(msg, s, 0, MSG_OP_TEXT, "c");
+    MsgBuilder_Op(msg, s, 0, MSG_OP_HALT);
+}
+
+// Sets up stage 1 of the barrier team with diff as the jdiff of its
+// dialogue file.
+static void M_SetUpPatched(
+    const char *const case_name, const MSG_BUILDER *const msg,
+    const char *const diff)
+{
+    const char *const directory = GuiSetup_WriteData(case_name, msg);
+    GuiSetup_Start(STAGE_1);
+    const PATCH_SETUP_FILE file = { "msg1a.dat.jdiff", diff };
+    PatchSetup_Start(directory, &file, 1);
+    CHECK(Result_Log(Gui_Register(GuiSetup_Calc), LOG_LEVEL_ERROR));
+}
+
+static void M_TearDownPatched(void)
+{
+    GuiSetup_TearDown();
+    PatchSetup_Stop();
+}
+
+TEST(a_jdiff_note_shows_with_its_auto_line_until_the_next_box)
+{
+    MSG_BUILDER msg;
+    M_AutoLines(&msg);
+    M_SetUpPatched(
+        "jdiff_auto_note", &msg,
+        "{'0': {'0_0': ['A', 'B\\u0014A note'], '0_1': ['C']}}");
+    Gui_StartMsg(0);
+    GuiSetup_Run(1);
+    CHECK(PatchSetup_NoteShows());
+    GuiSetup_Run(2);
+    CHECK_EQ_INT(g_Gui->msg.pc, 4);
+    CHECK(!PatchSetup_NoteShows());
+    M_TearDownPatched();
+}
+
+TEST(an_untranslated_dialogue_keeps_the_note)
+{
+    MSG_BUILDER msg;
+    M_AutoLines(&msg);
+    M_SetUpPatched("jdiff_untranslated_note", &msg, "{'1': {'0_0': ['A']}}");
+    Note_Show(
+        "\x14"
+        "A note");
+    Gui_StartMsg(0);
+    GuiSetup_Run(3);
+    CHECK_EQ_INT(g_Gui->msg.pc, 4);
+    CHECK(PatchSetup_NoteShows());
+    M_TearDownPatched();
 }

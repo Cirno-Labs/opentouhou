@@ -168,9 +168,10 @@ th08_tests = {
         'fakes/spell_card.c',
         'fakes/stage.c',
         'th08_gui_setup.c',
+        'th08_patch_setup.c',
       ],
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
-      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     },
     'th08/ascii': {
       'sources': th08_data,
