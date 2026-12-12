@@ -61,6 +61,7 @@
 #define M_EFFECT_TO_HUMAN 0x1e
 #define M_EFFECT_SPARK 0x26
 #define M_FOLLOWER_AREA_RADIUS 32.0f
+#define M_FOLLOWER_GAUGE_HOLD 50
 #define M_LEADER_POPUP_COLOR COLOR_ARGB(0xff, 0xf0, 0xf0, 0x0f)
 
 static ENEMY_POOL m_Enemies;
@@ -1699,6 +1700,7 @@ static void M_ReleaseList(ENEMY *const leader, const bool collect)
     }
     Player_AddHitAreaCircle(
         pos, M_FOLLOWER_AREA_RADIUS, 1.0f, 16, ITEM_TIME_ORB);
+    ItemPool_HoldGauge(0);
 }
 
 void Enemy_ReleaseFollowers(ENEMY *const enemy, const bool collect)
@@ -1707,6 +1709,7 @@ void Enemy_ReleaseFollowers(ENEMY *const enemy, const bool collect)
     if (M_IsFollower(enemy) && collect) {
         Session_AddGauge(-g_Session->gauge.value / 12, false);
         Player_HoldGaugeDrift();
+        ItemPool_HoldGauge(M_FOLLOWER_GAUGE_HOLD);
         M_UpdateAbsPos(enemy);
         Ascii_AddNumberPopup(enemy->move.abs_pos, 1, 0, COLOR_WHITE);
         ItemPool_Spawn(enemy->move.abs_pos, ITEM_TIME_ORB, ITEM_HOMING);

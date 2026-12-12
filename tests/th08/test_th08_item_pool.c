@@ -258,6 +258,26 @@ TEST(collecting_a_time_orb_moves_the_gauge_by_the_focus)
     M_Teardown();
 }
 
+TEST(a_held_gauge_ignores_time_orbs_until_the_hold_ends)
+{
+    M_Setup();
+    Session_SetUpGauge();
+    const int16_t gauge = g_Session->gauge.value;
+    fake_Player.collects = true;
+    fake_PlayerState.move.focused = 1;
+    fake_PlayerState.shots.fire_timer.current = -1;
+    ItemPool_HoldGauge(1);
+    ItemPool_Spawn(m_Pos, ITEM_TIME_ORB, ITEM_FALLING);
+    ItemPool_Update();
+    CHECK_EQ_INT(g_Session->night.time_orbs, 1);
+    CHECK_EQ_INT(g_Session->gauge.value, gauge);
+    ItemPool_Spawn(m_Pos, ITEM_TIME_ORB, ITEM_FALLING);
+    ItemPool_Update();
+    CHECK_EQ_INT(g_Session->night.time_orbs, 2);
+    CHECK_EQ_INT(g_Session->gauge.value, gauge + 111);
+    M_Teardown();
+}
+
 TEST(collect_all_and_recycle_set_every_item_flying_and_falling)
 {
     M_Setup();

@@ -353,6 +353,7 @@ TEST(a_dying_leader_collects_its_followers_into_time_orbs)
     follower->flags.hit_by_shots = false;
     leader->flags.hit_by_shots = false;
     M_Follow(leader, follower);
+    fake_Item.gauge_hold = 7;
     leader->life = 0;
     M_Frame();
     CHECK(!leader->flags.active);
@@ -367,10 +368,26 @@ TEST(a_dying_leader_collects_its_followers_into_time_orbs)
     CHECK_EQ_INT(fake_Item.spawns[12].type, ITEM_POWER_POINT);
     CHECK_EQ_INT(fake_Item.spawns[13].state, ITEM_HOMING);
     CHECK_EQ_INT(follower->death.item, -2);
+    CHECK_EQ_INT(fake_Item.gauge_hold, 0);
     // The released follower dies in the next update, without a sound.
     CHECK(follower->flags.released);
     M_Frame();
     CHECK(!follower->flags.active);
+    M_TearDown();
+}
+
+TEST(a_dying_follower_holds_the_gauge_off_time_orbs)
+{
+    M_SetUp("followers_collect");
+    ENEMY *const leader = M_SpawnAt(100.0f, 100.0f, 100);
+    ENEMY *const follower = M_SpawnAt(200.0f, 100.0f, 1);
+    follower->flags.hit_by_shots = false;
+    leader->flags.hit_by_shots = false;
+    M_Follow(leader, follower);
+    follower->life = 0;
+    M_Frame();
+    CHECK(!follower->flags.active);
+    CHECK_EQ_INT(fake_Item.gauge_hold, 50);
     M_TearDown();
 }
 

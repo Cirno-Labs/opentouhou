@@ -33,6 +33,11 @@ void ItemPool_Spawn(
     fake_Item.spawn_count++;
 }
 
+void ItemPool_HoldGauge(const int32_t frames)
+{
+    fake_Item.gauge_hold = frames;
+}
+
 void ItemPool_CollectAll(void)
 {
     fake_Item.collect_all_count++;
