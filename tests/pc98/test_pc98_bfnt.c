@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/test_allocator.h"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
@@ -407,4 +408,33 @@ TEST(packed_patterns_retain_raw_palette_and_clear_on_failure)
         Reader_Close(&reader);
     }
     Arena_Free(&memory);
+}
+
+TEST(free_releases_loads_and_accepts_zeroed_values)
+{
+    uint8_t bytes[32 + 128 * 2];
+    const size_t size = M_Bfnt(bytes, 16, 16, 2);
+    TEST_ALLOCATOR owned;
+    TestAllocator_Init(&owned);
+    READER reader;
+    Reader_OpenBuffer(&reader, bytes, size, nullptr);
+    BFNT sprites;
+    CHECK(Result_Log(
+        Bfnt_Load(&reader, &owned.allocator, &sprites), LOG_LEVEL_ERROR));
+    Reader_Close(&reader);
+    Reader_OpenBuffer(&reader, bytes, size, nullptr);
+    BFNT_PATTERN_BANK bank;
+    CHECK(Result_Log(
+        Bfnt_LoadPatterns(&reader, &owned.allocator, 0, 0, &bank),
+        LOG_LEVEL_ERROR));
+    Reader_Close(&reader);
+    CHECK_EQ_INT(owned.live_blocks, 2);
+    Bfnt_Free(&sprites);
+    Bfnt_FreePatterns(&bank);
+    CHECK_EQ_INT(owned.live_blocks, 0);
+    CHECK_EQ_INT(owned.size_errors, 0);
+    CHECK(sprites.pixels == nullptr && sprites.count == 0);
+    CHECK(bank.bytes == nullptr && bank.count == 0);
+    Bfnt_Free(&sprites);
+    Bfnt_FreePatterns(&bank);
 }

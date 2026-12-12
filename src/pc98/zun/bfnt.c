@@ -108,8 +108,17 @@ RESULT Bfnt_Load(
     }
     Mem_Free(packed);
     sprites.pixels = pixels;
+    sprites.allocator = allocator;
     *out = sprites;
     return OK;
+}
+
+void Bfnt_Free(BFNT *const bfnt)
+{
+    const size_t size =
+        (size_t)bfnt->width * (size_t)bfnt->height * (size_t)bfnt->count;
+    Allocator_Free(bfnt->allocator, bfnt->pixels, size);
+    *bfnt = (BFNT) {};
 }
 
 RESULT Bfnt_DecodeGaiji(const BFNT *const bank, uint16_t out[256][16])
@@ -147,7 +156,7 @@ RESULT Bfnt_LoadPatterns(
                 && (source.width == 8 || source.width == 16
                     || source.width == 32)));
     if (!valid) {
-        Mem_Free(source.pixels);
+        Bfnt_Free(&source);
         return FAIL("Invalid packed pattern mode or conversion range");
     }
     const size_t count = (size_t)source.width * source.height;
@@ -172,14 +181,22 @@ RESULT Bfnt_LoadPatterns(
             M_ConvertPattern(target, pixels, count);
         }
     }
-    Mem_Free(source.pixels);
     *out = (BFNT_PATTERN_BANK) {
         .width = source.width,
         .height = source.height,
         .count = source.count,
         .bytes = bytes,
         .has_palette = source.has_palette,
+        .allocator = allocator,
     };
     memcpy(out->palette, source.palette, sizeof(out->palette));
+    Bfnt_Free(&source);
     return OK;
+}
+
+void Bfnt_FreePatterns(BFNT_PATTERN_BANK *const bank)
+{
+    const size_t stride = (size_t)bank->width * bank->height / 8 * 5;
+    Allocator_Free(bank->allocator, (void *)bank->bytes, stride * bank->count);
+    *bank = (BFNT_PATTERN_BANK) {};
 }
