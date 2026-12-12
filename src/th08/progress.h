@@ -133,6 +133,9 @@ void Progress_CountPlay(void);
 // a continue, each up to 999999.
 void Progress_CountContinue(void);
 
+// Counts a pause into the score entry of the game being played.
+void Progress_CountPause(void);
+
 // Sets the clears and the continues of the totals to their sums over the
 // difficulties, as the result screen does when it opens.
 void Progress_SumTotals(void);

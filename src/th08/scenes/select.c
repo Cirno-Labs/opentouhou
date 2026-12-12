@@ -124,8 +124,7 @@ static CHAIN_STATUS M_FailLoad(const RESULT result)
     return CHAIN_CONTINUE;
 }
 
-// Starts the game that the session holds. Gameplay is not ported yet: the
-// start switches to a scene that fails to begin, and the game quits.
+// Starts the game that the session holds.
 static CHAIN_STATUS M_StartPlay(void)
 {
     Session_SetReplay(false);

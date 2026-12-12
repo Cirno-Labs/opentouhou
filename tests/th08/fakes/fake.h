@@ -30,6 +30,7 @@ typedef struct {
     bool loading_shown;
     int32_t msg_started;
     int32_t loading_bar_starts;
+    const GUI_PRACTICE_SONG *practice_song; // what Gui_GetPracticeSong returns
     int32_t spell_bonus_count;
     int32_t spell_bonus;
     int32_t bonus_popup_count;

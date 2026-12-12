@@ -1,6 +1,7 @@
 #include "th08/scene.h"
 
 #include "th08/buttons.h"
+#include "th08/scenes/gameplay.h"
 #include "th08/scenes/music_room.h"
 #include "th08/scenes/options.h"
 #include "th08/scenes/select.h"
@@ -13,6 +14,7 @@
 
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_TITLE] = &g_SceneTitle,
+    [SCENE_GAMEPLAY] = &g_SceneGameplay,
     [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
     [SCENE_OPTIONS] = &g_SceneOptions,
     [SCENE_SELECT] = &g_SceneSelect,
@@ -30,6 +32,15 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_OPEN_ENDING, .switch_to = SCENE_ENDING },
         { .on = SCENE_EVENT_SHUTDOWN, .pop = true },
         { .on = SCENE_EVENT_RESET, .switch_to = SCENE_RESET }),
+    [SCENE_GAMEPLAY] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_NEXT_STAGE, .switch_to = SCENE_GAMEPLAY },
+        { .on = SCENE_EVENT_RETRY, .switch_to = SCENE_GAMEPLAY },
+        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_SCORE_ENTRY },
+        { .on = SCENE_EVENT_GAME_CLEAR, .switch_to = SCENE_ENDING },
+        { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },
+        { .on = SCENE_EVENT_ABORT_GAME, .switch_to = SCENE_TITLE },
+        { .on = SCENE_EVENT_REPLAY_END, .switch_to = SCENE_TITLE },
+        { .on = SCENE_EVENT_SHUTDOWN, .pop = true }),
     [SCENE_MUSIC_ROOM] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_SHUTDOWN, .pop = true }),
@@ -49,13 +60,17 @@ static RESULT M_BeginScene(const SCENE scene, const SCENE from)
     return SceneStrategy_Begin(m_Scenes[scene], from);
 }
 
-// Opens the continue menu at the start of the calc after a death sets the
-// flag, so that a stage clear in the frame of the death comes first and its
-// bonus is added once the menu closes. The notify does nothing while the
-// menu is open. Then applies the switch that the last calc asked for.
+// Merges the buttons of a dropped calc into the next one. Opens the
+// continue menu at the start of the calc after a death sets the flag. The
+// notify does nothing while the menu is open. Then applies the switch that
+// the last calc asked for.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
-    Buttons_Update();
+    if (!g_Gameplay->calc_dropped) {
+        Buttons_Update();
+    } else {
+        Buttons_Merge();
+    }
     if (g_Session->run.out_of_lives) {
         Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
     }
