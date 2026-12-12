@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/test_allocator.h"
 #include "tests/test_dir.h"
 
 #include "core/base/arena.h"
@@ -219,6 +220,22 @@ TEST(keeps_images_independent_of_readers_and_other_loads)
     M_CheckPixels(&first, expected, sizeof(expected));
     M_CheckPixels(&second, expected, sizeof(expected));
     Arena_Free(&arena);
+}
+
+TEST(free_releases_a_load_and_accepts_a_zeroed_image)
+{
+    TEST_ALLOCATOR owned;
+    TestAllocator_Init(&owned);
+    PI_BUILDER file = M_Header(true, 8, 1, true, nullptr, 0);
+    M_Alternating(&file, 8);
+    PI_IMAGE image;
+    CHECK(Result_Log(M_Load(&file, &owned.allocator, &image), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(owned.live_blocks, 1);
+    Pi_Free(&image);
+    CHECK_EQ_INT(owned.live_blocks, 0);
+    CHECK_EQ_INT(owned.size_errors, 0);
+    CHECK(image.pixels == nullptr && image.width == 0);
+    Pi_Free(&image);
 }
 
 TEST(exposes_embedded_position_and_first_transparency_record)

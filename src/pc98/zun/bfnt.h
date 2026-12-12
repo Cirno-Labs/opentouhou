@@ -15,6 +15,7 @@ typedef struct {
     bool has_palette;
     GFX_COLOR palette[16];
     uint8_t *pixels;
+    const ALLOCATOR *allocator; // holds pixels
 } BFNT;
 
 typedef struct {
@@ -24,6 +25,7 @@ typedef struct {
     const uint8_t *bytes;
     bool has_palette;
     GFX_COLOR palette[16];
+    const ALLOCATOR *allocator; // holds bytes
 } BFNT_PATTERN_BANK;
 
 typedef struct {
@@ -35,6 +37,9 @@ typedef struct {
 // sprites may carry a palette and keep index 0 transparent; one-bit masks
 // hold 0 and 1.
 RESULT Bfnt_Load(READER *reader, const ALLOCATOR *allocator, BFNT *out);
+
+// Releases what Bfnt_Load allocated and zeroes bfnt. Accepts a zeroed bfnt.
+void Bfnt_Free(BFNT *bfnt);
 
 // Packs a bank of 256 two-color 16x16 gaiji into rows, bit 15 leftmost.
 // Keeps out unchanged if the bank does not have that geometry.
@@ -49,3 +54,7 @@ RESULT Bfnt_DecodeGaiji(const BFNT *bank, uint16_t out[256][16]);
 RESULT Bfnt_LoadPatterns(
     READER *reader, const ALLOCATOR *allocator, uint16_t tiny_first,
     uint16_t tiny_count, BFNT_PATTERN_BANK *out);
+
+// Releases what Bfnt_LoadPatterns allocated and zeroes bank. Accepts a
+// zeroed bank.
+void Bfnt_FreePatterns(BFNT_PATTERN_BANK *bank);

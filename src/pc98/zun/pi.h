@@ -17,6 +17,7 @@ typedef struct {
     bool has_palette;
     GFX_COLOR palette[16];
     uint8_t *pixels;
+    const ALLOCATOR *allocator; // holds pixels
 } PI_IMAGE;
 
 // Loads a 16-color Pi image as row-major indices, including the ZN variant,
@@ -30,3 +31,7 @@ RESULT Pi_Load(READER *reader, const ALLOCATOR *allocator, PI_IMAGE *out);
 // on failure.
 RESULT Pi_LoadFile(
     VFS *files, const char *path, const ALLOCATOR *allocator, PI_IMAGE *out);
+
+// Releases what Pi_Load or Pi_LoadFile allocated and zeroes image. Accepts
+// a zeroed image.
+void Pi_Free(PI_IMAGE *image);

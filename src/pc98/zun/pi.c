@@ -221,6 +221,7 @@ RESULT Pi_Load(
     memcpy(pixels, image.pixels, size);
     Mem_Free(image.pixels);
     image.pixels = pixels;
+    image.allocator = allocator;
     *out = image;
     return OK;
 }
@@ -235,4 +236,11 @@ RESULT Pi_LoadFile(
     const RESULT result = Pi_Load(&reader, allocator, out);
     Reader_Close(&reader);
     return result;
+}
+
+void Pi_Free(PI_IMAGE *const image)
+{
+    const size_t size = (size_t)image->width * (size_t)image->height;
+    Allocator_Free(image->allocator, image->pixels, size);
+    *image = (PI_IMAGE) {};
 }
