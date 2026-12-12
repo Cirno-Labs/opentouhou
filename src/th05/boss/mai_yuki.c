@@ -2098,7 +2098,7 @@ static RESULT M_Update(
 static RESULT M_DrawBackground(
     BOSS_FIGHT *const fight,
     [[maybe_unused]] const BFNT_PATTERN_IMAGE patterns[256],
-    BOSS_TILES *const tiles)
+    [[maybe_unused]] const uint16_t frame, BOSS_TILES *const tiles)
 {
     return Boss_DrawOpaqueBackground(fight, 96, 72, 1, 9, tiles);
 }

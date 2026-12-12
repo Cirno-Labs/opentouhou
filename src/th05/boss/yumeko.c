@@ -950,7 +950,7 @@ static RESULT M_Update(
 static RESULT M_DrawBackground(
     BOSS_FIGHT *const fight,
     [[maybe_unused]] const BFNT_PATTERN_IMAGE patterns[256],
-    BOSS_TILES *const tiles)
+    [[maybe_unused]] const uint16_t frame, BOSS_TILES *const tiles)
 {
     if (fight->state.phase == BOSS_PHASE_HP_FILL) {
         *tiles = BOSS_TILES_ALL;

@@ -1169,7 +1169,7 @@ static void M_DrawHexagrams(BOSS_FIGHT *const fight)
 static RESULT M_DrawBackground(
     BOSS_FIGHT *const fight,
     [[maybe_unused]] const BFNT_PATTERN_IMAGE patterns[256],
-    BOSS_TILES *const tiles)
+    [[maybe_unused]] const uint16_t frame, BOSS_TILES *const tiles)
 {
     *tiles = BOSS_TILES_NONE;
     const BOSS_STATE *const state = &fight->state;

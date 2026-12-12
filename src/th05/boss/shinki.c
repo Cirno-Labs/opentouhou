@@ -1204,7 +1204,6 @@ static RESULT M_Update(
     ASSERT(input->rank <= 3);
     BOSS_STATE *const state = &fight->state;
     const SHINKI_FRAME frame = { fight, input, player_hit, out };
-    fight->shinki.frame = input->frame;
     *homing = state->current;
     BULLET_TEMPLATE bullet = g_BulletPool->template;
     bullet.origin = state->current;
@@ -1406,7 +1405,8 @@ static RESULT M_DrawCorridor(
 // it. While falling, the velocity drops a sixteenth of a pixel every
 // fourth frame down to -14 pixels; otherwise it rises on odd frames up to
 // 14.
-static void M_SwayLines(BOSS_SHINKI *const shinki, const bool falling)
+static void M_SwayLines(
+    BOSS_SHINKI *const shinki, const bool falling, const uint16_t frame)
 {
     int16_t delta = 4;
     for (size_t i = 0; i < 2; i++) {
@@ -1414,11 +1414,11 @@ static void M_SwayLines(BOSS_SHINKI *const shinki, const bool falling)
         M_ShiftLines(set);
         set->centers[0].y = Math16_Wrap(set->centers[0].y + set->velocity_y);
         if (falling) {
-            if (set->velocity_y > -14 * 16 && shinki->frame % 4 == 0) {
+            if (set->velocity_y > -14 * 16 && frame % 4 == 0) {
                 set->velocity_y--;
             }
         } else if (set->velocity_y < 14 * 16) {
-            set->velocity_y = (int16_t)(set->velocity_y + shinki->frame % 2);
+            set->velocity_y = (int16_t)(set->velocity_y + frame % 2);
         }
         if (set->radii[0] > 96 * 16) {
             set->radii[0] = (int16_t)(set->radii[0] - 2);
@@ -1448,7 +1448,8 @@ static void M_PushLines(BOSS_SHINKI *const shinki, const int16_t delta)
 // The wings' first background: lines at both sides of her that rise to Y
 // 80 and stack there, and particles that fall from random points.
 static RESULT M_DrawFalling(
-    BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256])
+    BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256],
+    const uint16_t frame)
 {
     BOSS_SHINKI *const shinki = &fight->shinki;
     if (!shinki->lines_started) {
@@ -1479,11 +1480,11 @@ static RESULT M_DrawFalling(
             BOSS_PARTICLE *const particle = &shinki->particles[i];
             if (particle->velocity.y < 10 * 16) {
                 particle->velocity.y =
-                    (int16_t)(particle->velocity.y + shinki->frame % 2);
+                    (int16_t)(particle->velocity.y + frame % 2);
             }
         }
     }
-    M_SwayLines(shinki, true);
+    M_SwayLines(shinki, true, frame);
     const int16_t y = shinki->line_sets[0].centers[0].y;
     if (y < 80 * 16) {
         M_PushLines(shinki, (int16_t)(80 * 16 - y));
@@ -1495,7 +1496,8 @@ static RESULT M_DrawFalling(
 // and the particles rise, restarting at the bottom once the first one
 // does.
 static RESULT M_DrawRising(
-    BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256])
+    BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256],
+    const uint16_t frame)
 {
     BOSS_SHINKI *const shinki = &fight->shinki;
     if (!shinki->particles_rising && shinki->particles[0].velocity.y < 0) {
@@ -1507,11 +1509,10 @@ static RESULT M_DrawRising(
     for (size_t i = 0; i < 64; i++) {
         BOSS_PARTICLE *const particle = &shinki->particles[i];
         if (particle->velocity.y > -10 * 16) {
-            particle->velocity.y =
-                (int16_t)(particle->velocity.y - shinki->frame % 2);
+            particle->velocity.y = (int16_t)(particle->velocity.y - frame % 2);
         }
     }
-    M_SwayLines(shinki, false);
+    M_SwayLines(shinki, false, frame);
     const int16_t y = shinki->line_sets[0].centers[0].y;
     if (y < 80 * 16) {
         M_PushLines(shinki, (int16_t)(80 * 16 - y));
@@ -1549,7 +1550,7 @@ static RESULT M_DrawSmoke(
 
 static RESULT M_DrawBackground(
     BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256],
-    BOSS_TILES *const tiles)
+    const uint16_t frame, BOSS_TILES *const tiles)
 {
     *tiles = BOSS_TILES_NONE;
     const BOSS_STATE *const state = &fight->state;
@@ -1572,11 +1573,11 @@ static RESULT M_DrawBackground(
     }
     if (state->phase < SHINKI_PHASE_PURPLE) {
         Draw_BackdropRows(16, 368, 0);
-        return M_DrawFalling(fight, patterns);
+        return M_DrawFalling(fight, patterns, frame);
     }
     if (state->phase < SHINKI_PHASE_FINAL) {
         Draw_BackdropRows(16, 368, 0);
-        return M_DrawRising(fight, patterns);
+        return M_DrawRising(fight, patterns, frame);
     }
     return M_DrawSmoke(fight, patterns);
 }

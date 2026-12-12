@@ -764,14 +764,14 @@ TEST(louise_entrance_shows_tiles_then_backdrop_under_black_masks)
     bool palette = false;
     M_Run(31);
     CHECK(IS_OK(Boss_DrawBackground(
-        BOSS_BACKGROUND_LOUISE, nullptr, &tiles, &palette)));
+        BOSS_BACKGROUND_LOUISE, nullptr, m_Input.frame, &tiles, &palette)));
     CHECK_EQ_INT(tiles, BOSS_TILES_NONE);
     CHECK_EQ_INT(m_TilesDrawn, 1);
     CHECK_EQ_INT(m_BackdropsDrawn, 0);
     CHECK_EQ_INT(m_MaskColor, 0);
     M_Run(1);
     CHECK(IS_OK(Boss_DrawBackground(
-        BOSS_BACKGROUND_LOUISE, nullptr, &tiles, &palette)));
+        BOSS_BACKGROUND_LOUISE, nullptr, m_Input.frame, &tiles, &palette)));
     CHECK_EQ_INT(m_TilesDrawn, 1);
     CHECK_EQ_INT(m_BackdropsDrawn, 1);
     CHECK_EQ_INT(m_RowsColor, 1);
@@ -991,8 +991,8 @@ TEST(alice_entrance_shows_backdrop_below_rows_under_white_masks)
     M_Run(128 + 32);
     BOSS_TILES tiles = BOSS_TILES_ALL;
     bool palette = false;
-    CHECK(IS_OK(
-        Boss_DrawBackground(BOSS_BACKGROUND_ALICE, nullptr, &tiles, &palette)));
+    CHECK(IS_OK(Boss_DrawBackground(
+        BOSS_BACKGROUND_ALICE, nullptr, m_Input.frame, &tiles, &palette)));
     CHECK_EQ_INT(m_BackdropsDrawn, 1);
     CHECK_EQ_INT(m_MaskColor, 15);
     CHECK_EQ_INT(m_RowsColor, 1);
@@ -1159,7 +1159,7 @@ TEST(mai_yuki_entrance_fills_around_the_256_pixel_backdrop)
     BOSS_TILES tiles = BOSS_TILES_ALL;
     bool palette = false;
     CHECK(IS_OK(Boss_DrawBackground(
-        BOSS_BACKGROUND_MAI_YUKI, nullptr, &tiles, &palette)));
+        BOSS_BACKGROUND_MAI_YUKI, nullptr, m_Input.frame, &tiles, &palette)));
     CHECK_EQ_INT(m_BackdropsDrawn, 1);
     CHECK_EQ_INT(m_MaskColor, 9);
     CHECK_EQ_INT(m_RowsColor, 1);
@@ -2161,7 +2161,8 @@ TEST(yumeko_draws_the_clipped_gate_swords_and_fills_below_the_backdrop)
     BOSS_TILES tiles = BOSS_TILES_NONE;
     bool palette_changed = false;
     CHECK(IS_OK(Boss_DrawBackground(
-        BOSS_BACKGROUND_YUMEKO, patterns, &tiles, &palette_changed)));
+        BOSS_BACKGROUND_YUMEKO, patterns, m_Input.frame, &tiles,
+        &palette_changed)));
     CHECK_EQ_INT(m_RowsTop, 208);
     CHECK_EQ_INT(m_RowsCount, 176);
     CHECK_EQ_INT(m_RowsColor, 1);
@@ -2224,7 +2225,8 @@ static void M_DrawShinki(void)
     BOSS_TILES tiles = BOSS_TILES_ALL;
     bool palette_changed = false;
     CHECK(IS_OK(Boss_DrawBackground(
-        BOSS_BACKGROUND_SHINKI, m_ShinkiPatterns, &tiles, &palette_changed)));
+        BOSS_BACKGROUND_SHINKI, m_ShinkiPatterns, m_Input.frame, &tiles,
+        &palette_changed)));
     CHECK_EQ_INT(tiles, BOSS_TILES_NONE);
 }
 
@@ -2512,6 +2514,57 @@ TEST(shinki_corridor_starts_a_particle_every_fourth_frame_between_lines)
     Boss_End();
 }
 
+TEST(shinki_falling_background_counts_the_frame_that_draws_it)
+{
+    BOSS_FIGHT *const fight = M_BeginShinki(CHARACTER_REIMU);
+    M_RunToShinkiPhase(4, true);
+    CHECK(!fight->shinki.lines_started);
+    m_Input.frame = 100;
+    M_DrawShinki();
+    CHECK_EQ_INT(fight->shinki.particles[0].velocity.y, 0);
+    CHECK_EQ_INT(fight->shinki.line_sets[0].velocity_y, -1);
+    m_Input.frame = 101;
+    M_DrawShinki();
+    CHECK_EQ_INT(fight->shinki.particles[0].velocity.y, 1);
+    CHECK_EQ_INT(fight->shinki.line_sets[0].velocity_y, -1);
+    m_Input.frame = 102;
+    M_DrawShinki();
+    CHECK_EQ_INT(fight->shinki.particles[0].velocity.y, 1);
+    CHECK_EQ_INT(fight->shinki.line_sets[0].velocity_y, -1);
+    m_Input.frame = 104;
+    M_DrawShinki();
+    CHECK_EQ_INT(fight->shinki.line_sets[0].velocity_y, -2);
+    Boss_End();
+}
+
+TEST(shinki_rising_background_counts_the_frame_that_draws_it)
+{
+    BOSS_FIGHT *const fight = M_BeginShinki(CHARACTER_REIMU);
+    M_RunToShinkiPhase(4, true);
+    m_Input.frame = 102;
+    M_DrawShinki();
+    CHECK_EQ_INT(fight->shinki.particles[0].velocity.y, 0);
+    CHECK_EQ_INT(fight->shinki.line_sets[0].velocity_y, 0);
+    M_RunToShinkiPhase(6, false);
+    M_RunToShinkiPhase(8, true);
+    CHECK(!fight->shinki.particles_rising);
+    m_Input.frame = 200;
+    M_DrawShinki();
+    CHECK_EQ_INT(fight->shinki.particles[0].velocity.y, 0);
+    CHECK_EQ_INT(fight->shinki.line_sets[0].velocity_y, 0);
+    m_Input.frame = 201;
+    M_DrawShinki();
+    CHECK_EQ_INT(fight->shinki.particles[0].velocity.y, -1);
+    CHECK_EQ_INT(fight->shinki.line_sets[0].velocity_y, 1);
+    CHECK(!fight->shinki.particles_rising);
+    m_Input.frame = 202;
+    M_DrawShinki();
+    CHECK_EQ_INT(fight->shinki.particles[0].velocity.y, -1);
+    CHECK_EQ_INT(fight->shinki.line_sets[0].velocity_y, 1);
+    CHECK(fight->shinki.particles_rising);
+    Boss_End();
+}
+
 static BFNT_PATTERN_IMAGE m_ExAlicePatterns[256];
 
 // Starts Alice's Extra fight and runs its first frame.
@@ -2546,7 +2599,7 @@ static void M_DrawExAlice(void)
     BOSS_TILES tiles = BOSS_TILES_ALL;
     bool palette_changed = false;
     CHECK(IS_OK(Boss_DrawBackground(
-        BOSS_BACKGROUND_EX_ALICE, m_ExAlicePatterns, &tiles,
+        BOSS_BACKGROUND_EX_ALICE, m_ExAlicePatterns, m_Input.frame, &tiles,
         &palette_changed)));
     CHECK_EQ_INT(tiles, BOSS_TILES_NONE);
 }

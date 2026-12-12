@@ -380,7 +380,6 @@ typedef struct {
     int16_t laser_delay;
     uint8_t red_angle;
     uint8_t pellet_angle;
-    uint16_t frame;
     int16_t particle_count;
     uint8_t zoom_outs;
     bool lines_started;
@@ -501,7 +500,7 @@ typedef struct {
         bool *player_hit, uint8_t *slowdown, BOSS_UPDATE *out);
     RESULT (*draw_background)(
         BOSS_FIGHT *fight, const BFNT_PATTERN_IMAGE patterns[256],
-        BOSS_TILES *tiles);
+        uint16_t frame, BOSS_TILES *tiles);
     RESULT (*draw_foreground)(
         BOSS_FIGHT *fight, const BFNT_PATTERN_IMAGE patterns[256],
         uint16_t frame, bool *palette_changed);
@@ -579,10 +578,10 @@ RESULT Boss_Update(
 // Resumes after the dialogue or the next-stage wait returns.
 void Boss_ResumeDeparture(void);
 
-// Draws a background; TILES_ALL only asks for every tile.
+// Draws a background of the frame; TILES_ALL only asks for every tile.
 RESULT Boss_DrawBackground(
     BOSS_BACKGROUND background, const BFNT_PATTERN_IMAGE patterns[256],
-    BOSS_TILES *tiles, bool *palette_changed);
+    uint16_t frame, BOSS_TILES *tiles, bool *palette_changed);
 
 // Draws the active fight, its explosions and their palette tone.
 RESULT Boss_DrawForeground(
