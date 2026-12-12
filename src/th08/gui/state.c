@@ -58,6 +58,13 @@ typedef enum {
     M_RUN_HALTED, // an instruction holds the script and its timer
 } M_RUN;
 
+// Tells how a frame of a dialogue wait ended.
+typedef enum {
+    M_WAIT_HELD,
+    M_WAIT_RAN_OUT,
+    M_WAIT_PRESSED, // the shoot button ended it
+} M_WAIT;
+
 static GUI m_Gui;
 const GUI *const g_Gui = &m_Gui;
 
@@ -412,20 +419,20 @@ static void M_WriteText(const char *const text)
     m_Gui.msg.next_line++;
 }
 
-// Returns whether a wait of frames holds the script this frame. The shoot
-// button ends it once min_frames have passed, on the frame it is pressed.
-static bool M_Waits(const int32_t frames, const int32_t min_frames)
+// Runs a frame of a wait of frames. The shoot button ends it once
+// min_frames have passed, on the frame it is pressed.
+static M_WAIT M_Waits(const int32_t frames, const int32_t min_frames)
 {
-    if (!M_Pressed(BUTTONS_MASK_shoot) || m_Gui.msg.wait_frames < min_frames) {
-        if (m_Gui.msg.wait_frames >= frames) {
-            m_Gui.msg.new_page = true;
-            m_Gui.msg.min_wait_frames = 30;
-            return false;
-        }
-        m_Gui.msg.wait_frames++;
-        return true;
+    if (M_Pressed(BUTTONS_MASK_shoot) && m_Gui.msg.wait_frames >= min_frames) {
+        return M_WAIT_PRESSED;
     }
-    return false;
+    if (m_Gui.msg.wait_frames >= frames) {
+        m_Gui.msg.new_page = true;
+        m_Gui.msg.min_wait_frames = 30;
+        return M_WAIT_RAN_OUT;
+    }
+    m_Gui.msg.wait_frames++;
+    return M_WAIT_HELD;
 }
 
 // Lets the up and down buttons pick a choice line, and returns whether
@@ -448,13 +455,11 @@ static bool M_Chooses(const int32_t frames)
     gui->msg.lines[gui->msg.clear_level].color = COLOR_WHITE;
     gui->msg.lines[1 - gui->msg.clear_level].color =
         COLOR_ARGB(0xe0, 0x60, 0x60, 0x60);
-    const bool confirmed =
-        M_Pressed(BUTTONS_MASK_shoot) && gui->msg.wait_frames >= 60;
-    const bool held = M_Waits(frames, 60);
-    if (confirmed) {
+    const M_WAIT wait = M_Waits(frames, 60);
+    if (wait == M_WAIT_PRESSED) {
         Sound_PlayEffect(SOUND_EFFECT_OK);
     }
-    return held;
+    return wait == M_WAIT_HELD;
 }
 
 static void M_PlaySong(const int32_t song)
@@ -574,10 +579,12 @@ static M_RUN M_RunInstrs(GUI_RESULT *const result)
             continue;
         case MSG_OP_WAIT:
             if (!M_SkipHeld()) {
-                if (M_Waits(instr->value, gui->msg.min_wait_frames)) {
+                const M_WAIT wait =
+                    M_Waits(instr->value, gui->msg.min_wait_frames);
+                if (wait == M_WAIT_HELD) {
                     return M_RUN_HALTED;
                 }
-                if (gui->msg.wait_frames < instr->value) {
+                if (wait == M_WAIT_PRESSED) {
                     gui->msg.new_page = true;
                     gui->msg.min_wait_frames = 8;
                 }
