@@ -1,0 +1,46 @@
+th09_lib = static_library(
+  'th09_lib',
+  'buttons.c',
+  'game.c',
+  'game_time.c',
+  'settings.c',
+  'strings.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+  link_with: [
+    stg_chain_lib,
+    stg_translation_lib,
+  ],
+)
+
+# Rewritten on every build; the compile reruns only when the version
+# changed.
+th09_version = custom_target(
+  'th09_version',
+  output: 'version.h',
+  command: [python3, files('../../tools/meson/version_header'), 'th09', '@OUTPUT@'],
+  build_always_stale: true,
+)
+
+th09_main_lib = static_library(
+  'th09_main',
+  'main.c',
+  th09_version,
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+  link_with: [
+    stg_random_lib,
+    stg_translation_lib,
+  ],
+)
+
+games += {
+  'th09': {
+    'sources': [files('entry.c')],
+    'fonts': [
+      'fonts/ipag.ttf',
+      'fonts/ipagp.ttf',
+    ],
+    'link_with': [th09_main_lib, th09_lib],
+  },
+}
