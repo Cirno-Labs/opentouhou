@@ -64,7 +64,7 @@ typedef enum {
 } STAGE_NUMBER;
 
 // Names the states of the Last Spell. A captured Last Spell stays
-// SESSION_LAST_SPELL_CAPTURED until the next one starts.
+// SESSION_LAST_SPELL_CAPTURED until the next stage starts.
 typedef enum : uint8_t {
     SESSION_LAST_SPELL_NONE = 0,
     SESSION_LAST_SPELL_RUNNING = 1,
@@ -235,9 +235,10 @@ void Session_SetUpGauge(void);
 void Session_UpdateShotIndex(void);
 
 // Starts the stage: when the one before was cleared, shows the whole
-// score; zeroes the sub rank, the stage's point items, graze and time
-// orbs; sets the time orb quota for the stage and difficulty, 10 from
-// Extra, or 0 in spell card practice. Session_AdvanceStage moves the stage on.
+// score; zeroes the sub rank, the stage's point items and graze; ends the
+// Last Spell and the shots' hits anywhere; zeroes the time orbs and sets
+// their quota for the stage and difficulty, 10 from Extra, or 0 in spell
+// card practice. Session_AdvanceStage moves the stage on.
 void Session_StartStage(void);
 
 // Zeroes the score value, which counts back up to the shown score, and

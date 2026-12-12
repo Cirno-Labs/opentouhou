@@ -210,6 +210,16 @@ TEST(stage_start_sets_the_time_orb_quota)
     CHECK_EQ_INT(g_Session->night.time_orbs_needed, 0);
 }
 
+TEST(stage_start_ends_a_captured_last_spell)
+{
+    M_Setup(SHOT_TYPE_BARRIER_TEAM, STAGE_2, DIFFICULTY_HARD);
+    Session_SetLastSpell(SESSION_LAST_SPELL_CAPTURED);
+    Session_SetBossHitAnywhere(true);
+    Session_StartStage();
+    CHECK_EQ_INT(g_Session->fight.last_spell, SESSION_LAST_SPELL_NONE);
+    CHECK(!g_Session->fight.boss_hit_anywhere);
+}
+
 TEST(clock_step_follows_the_stage_and_the_quota)
 {
     for (int32_t stage = 0; stage < STAGE_COUNT; stage++) {
