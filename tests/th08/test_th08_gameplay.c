@@ -1,12 +1,15 @@
 #include "tests/test.h"
 #include "tests/th08/fakes/fake.h"
 #include "tests/th08/th08_play_setup.h"
+#include "th08/progress.h"
 #include "th08/scene.h"
 #include "th08/session.h"
 #include "th08/stage.h"
 
 #include "core/base/utils.h"
 #include "stg/random.h"
+
+#define M_MENU 0x8
 
 TEST(a_new_game_starts_with_its_lives_and_counts_the_stage_calcs)
 {
@@ -30,6 +33,20 @@ TEST(the_stage_seed_follows_the_new_game_draws)
     Th08Play_Run(1);
     CHECK(g_Random->generated > 30);
     CHECK_EQ_INT(g_Session->run.rng_seed, g_Random->seed);
+    Th08Play_TearDown();
+}
+
+TEST(the_menu_button_pauses_and_holds_the_stage)
+{
+    Th08Play_SetUp();
+    Th08Play_Run(1);
+    Th08Play_Tick(M_MENU);
+    CHECK(Scene_IsOpen(SCENE_PAUSE));
+    CHECK(!g_Session->run.playing);
+    CHECK_EQ_INT(g_Progress->entry.pauses, 1);
+    const int32_t frames = g_Session->run.stage_frames;
+    Th08Play_Run(3);
+    CHECK_EQ_INT(g_Session->run.stage_frames, frames);
     Th08Play_TearDown();
 }
 
