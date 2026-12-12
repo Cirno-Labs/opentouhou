@@ -296,6 +296,20 @@ TEST(shots_deal_at_most_70_and_score_a_fifth_of_it)
     M_TearDown();
 }
 
+TEST(shots_hit_the_boss_anywhere_while_the_last_spell_asks)
+{
+    M_SetUp("damage");
+    ENEMY *const boss = M_SpawnAt(100.0f, 100.0f, 500);
+    EnemyPool_AssignBoss(0, boss);
+    M_Frame();
+    const int32_t tests = fake_Player.damage_count;
+    Session_SetBossHitAnywhere(true);
+    M_Frame();
+    CHECK_EQ_INT(fake_Player.damage_count - tests, tests + 1);
+    Session_SetBossHitAnywhere(false);
+    M_TearDown();
+}
+
 TEST(spell_cards_take_a_seventh_and_invulnerable_bosses_a_ninth)
 {
     M_SetUp("damage_spell");

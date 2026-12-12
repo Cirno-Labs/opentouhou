@@ -578,12 +578,13 @@ static void M_Turn(
     bullet->angle = angle;
 }
 
-// Fires the laser of shot's entry while it is free. A laser of another shot
+// Fires the laser of shot's entry while it is free, unless the player
+// bombs or the shots hit the boss anywhere. A laser of another shot
 // in the entry is interrupted, and the entry freed for the next frame.
 static bool M_FireLaser(
     PLAYER *const player, PLAYER_BULLET *const bullet, const SHOT *const shot)
 {
-    if (M_IsBombing()) {
+    if (M_IsBombing() || g_Session->fight.boss_hit_anywhere) {
         return false;
     }
     PLAYER_LASER *const laser = &player->shots.lasers[shot->phase];
@@ -817,13 +818,15 @@ static void M_TintLaser(PLAYER_BULLET *const bullet)
 
 static bool M_CutsLasers(void)
 {
-    return Gui_IsMsgRunning() || M_IsBombing();
+    return Gui_IsMsgRunning() || M_IsBombing()
+        || g_Session->fight.boss_hit_anywhere;
 }
 
-// Runs a laser down, cut to 20 frames in a dialogue or a bomb, and twice as
-// fast below 100. Returns whether it ran out, which frees the bullet and
-// the entry. The laser keeps to its x offset and stretches to the top
-// unless the player is dying.
+// Runs a laser down, cut to 20 frames in a dialogue, a bomb or while the
+// shots hit the boss anywhere, and twice as fast below 100. Returns
+// whether it ran out, which frees the bullet and the entry. The laser
+// keeps to its x offset and stretches to the top unless the player is
+// dying.
 static bool M_HoldLaser(PLAYER *const player, PLAYER_BULLET *const bullet)
 {
     PLAYER_LASER *const laser = &player->shots.lasers[bullet->laser];
@@ -861,8 +864,8 @@ static bool M_HoldLaser(PLAYER *const player, PLAYER_BULLET *const bullet)
 // Keeps a trail laser on the first option, reaching to the top of the play
 // area, with a bomb hitbox at every other point of its trail. A trail laser
 // whose entry went to another shot, or cut by the fire timer, a dialogue,
-// a death or a bomb, lets go of its entry and flies on. It goes with its
-// option.
+// a death, a bomb or the boss hit anywhere, lets go of its entry and flies
+// on. It goes with its option.
 static bool M_HoldTrailLaser(PLAYER *const player, PLAYER_BULLET *const bullet)
 {
     PLAYER_LASER *const laser = &player->shots.lasers[bullet->laser];

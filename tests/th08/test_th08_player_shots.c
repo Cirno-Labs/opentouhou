@@ -500,6 +500,22 @@ TEST(a_trail_laser_lets_go_when_firing_stops_and_goes_with_its_option)
     M_TearDown();
 }
 
+TEST(no_laser_fires_while_the_boss_is_hit_anywhere)
+{
+    M_SetUp(SHOT_TYPE_MAGIC_TEAM);
+    m_Shots[0][0] = M_Plain();
+    m_Shots[0][0].kind = M_KIND_TRAIL_LASER;
+    m_Shots[0][0].fire = M_FIRE_LASER;
+    M_SetShots(1);
+    Session_SetBossHitAnywhere(true);
+    M_Fire(0);
+    CHECK_EQ_INT(M_Flying(), 0);
+    Session_SetBossHitAnywhere(false);
+    M_Fire(0);
+    CHECK_EQ_INT(M_Flying(), 1);
+    M_TearDown();
+}
+
 TEST(a_laser_of_another_shot_in_the_entry_is_interrupted)
 {
     M_SetUp(SHOT_TYPE_MAGIC_TEAM);
