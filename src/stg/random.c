@@ -44,6 +44,16 @@ float RandomState_F32InRange(RANDOM_STATE *const state, const float range)
     return RandomState_F32(state) * range;
 }
 
+float RandomState_F32Signed(RANDOM_STATE *const state)
+{
+    return (float)RandomState_U32(state) / 2147483648.0f - 1.0f;
+}
+
+float RandomState_F32SignedInRange(RANDOM_STATE *const state, const float range)
+{
+    return RandomState_F32Signed(state) * range;
+}
+
 uint16_t RandomState_U16InRange(RANDOM_STATE *const state, const uint16_t range)
 {
     return range != 0 ? RandomState_U16(state) % range : 0;

@@ -180,18 +180,12 @@ static bool M_InSpellCard(void)
     return g_SpellCard->active;
 }
 
-// Returns a random float from -range up to range.
-static float M_RandomSigned(const float range)
-{
-    return ((float)Random_U32() / 2147483648.0f - 1.0f) * range;
-}
-
 // Returns a point at a random angle up to radius from center. The original
 // draws the radius before the angle.
 static VEC3 M_RandomAround(const VEC3 center, const float radius)
 {
     const float distance = Random_F32InRange(radius);
-    const float angle = M_RandomSigned(MATH_PI);
+    const float angle = Random_F32SignedInRange(MATH_PI);
     VEC3 pos = { 0.0f, 0.0f, 0.0f };
     X87_SinCosScale(angle, distance, &pos.x, &pos.y);
     return Vec3_Add(pos, center);

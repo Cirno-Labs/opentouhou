@@ -168,7 +168,7 @@ static float M_GetSharedFloat(
     case 10033:
         return Random_F32();
     case 10035:
-        return (float)Random_U32() / 2147483648.0f - 1.0f;
+        return Random_F32Signed();
     case 10042:
         return enemy->move.abs_pos.x;
     case 10043:
