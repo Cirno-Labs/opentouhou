@@ -115,9 +115,11 @@ static void M_Reset(void)
     }
     enemy->script.state.frame_func = ECL_FUNC_NONE;
     enemy->flags.active = true;
+    Timer_Set(&enemy->callbacks.timer, 0);
     enemy->hitbox_size = (VEC3) { 24.0f, 24.0f, 24.0f };
     enemy->life = 1;
     enemy->score = 100;
+    Timer_Set(&enemy->shots.timer, 0);
     enemy->turns.left = -1;
     enemy->turns.right = -1;
     enemy->turns.still = -1;

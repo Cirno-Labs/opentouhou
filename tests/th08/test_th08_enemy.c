@@ -162,6 +162,22 @@ TEST(spawns_start_from_the_template_with_the_given_life_and_score)
     M_TearDown();
 }
 
+TEST(an_enemy_that_emits_sparks_sparks_in_its_first_frame)
+{
+    M_SetUp("first_spark");
+    ENEMY *const enemy = M_SpawnAt(100.0f, 100.0f, 10);
+    enemy->flags.follows_youkai = true;
+    enemy->flags.emits_sparks = true;
+    M_Frame();
+    CHECK_EQ_INT(fake_Effect.spawn_count, 1);
+    CHECK_EQ_INT(fake_Effect.spawns[0].type, 0x26);
+    M_Frame();
+    CHECK_EQ_INT(fake_Effect.spawn_count, 1);
+    M_Frame();
+    CHECK_EQ_INT(fake_Effect.spawn_count, 2);
+    M_TearDown();
+}
+
 static ECL_RUN M_EndScript(ENEMY *const enemy)
 {
     return ECL_RUN_DELETE;
