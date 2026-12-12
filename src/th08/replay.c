@@ -680,6 +680,7 @@ static RESULT M_PlayAdded(void *const arg)
     session.player.next_extend_items = stage->next_extend_points;
     session.gauge.value = stage->gauge;
     session.night.clock = stage->clock;
+    session.run.replay_clear_level = file->clear_level;
     replay->fps_cursor = 0;
     replay->frames_after_clear = 0;
     const REPLAY_STAGE *const earlier = M_EarlierStage(file);

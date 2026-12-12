@@ -829,13 +829,16 @@ void Gui_Remove(void)
 
 // Picks the ending dialogue after stage 5, script 1 to 3, and keeps
 // whether it leads to 6B as the clear level. Without continues, the clears
-// of the shot type pick it.
+// of the shot type pick it, or in a replay those it was recorded with.
 static int32_t M_PickEnding(void)
 {
     const int32_t shot = g_Session->run.character;
     int32_t level = 0;
     if (g_Session->stats.continues_used > 0) {
         level = 0;
+    } else if (g_Session->run.in_replay) {
+        const uint8_t recorded = g_Session->run.replay_clear_level;
+        level = recorded <= 2 ? recorded : 0;
     } else if (Progress_HasExtraOpen(shot)) {
         level = 2;
     } else if (Progress_HasClearedFinalA(shot)) {

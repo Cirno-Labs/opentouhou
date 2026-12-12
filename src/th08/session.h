@@ -156,6 +156,8 @@ typedef struct {
         // The ending dialogue that stage 5's clear picked: 0 leads to 6A,
         // any other to 6B.
         uint8_t clear_level;
+        // The clear level that the replay being played was recorded with.
+        uint8_t replay_clear_level;
     } run;
 
     // Moves between min and max in hundredths, through sub.
