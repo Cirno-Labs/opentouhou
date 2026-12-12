@@ -3,6 +3,7 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/buttons.h"
+#include "th07/menu.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
 #include "th07/replay.h"
@@ -229,27 +230,6 @@ static int32_t M_MoveVertical(int32_t *const value, const int32_t count)
         return 1;
     }
     return 0;
-}
-
-static bool M_MoveCursorHorizontal(M_BOARD *const board, const int32_t count)
-{
-    if (Buttons_IsRepeated(BUTTONS_MASK_left)) {
-        board->cursor--;
-        if (board->cursor < 0) {
-            board->cursor += count;
-        }
-        Sound_PlayEffect(SOUND_EFFECT_SELECT);
-        return true;
-    }
-    if (Buttons_IsRepeated(BUTTONS_MASK_right)) {
-        board->cursor++;
-        if (board->cursor >= count) {
-            board->cursor -= count;
-        }
-        Sound_PlayEffect(SOUND_EFFECT_SELECT);
-        return true;
-    }
-    return false;
 }
 
 // Moves the name entry cursor over the grid, skipping the empty cells.
@@ -561,7 +541,7 @@ static void M_UpdateReplayPrompt(M_BOARD *const board)
     if (board->frame < 80) {
         return;
     }
-    M_MoveCursorHorizontal(board, 2);
+    Menu_MoveCursorLR(&board->cursor, 2);
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)
         || Buttons_IsPressed(BUTTONS_MASK_menu)) {
         M_Leave(board);
@@ -609,7 +589,7 @@ static void M_UpdateReplayOverwrite(M_BOARD *const board)
     if (board->frame < 20) {
         return;
     }
-    M_MoveCursorHorizontal(board, 2);
+    Menu_MoveCursorLR(&board->cursor, 2);
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)
         || Buttons_IsPressed(BUTTONS_MASK_menu)) {
         M_ChooseSlot(board);
@@ -825,7 +805,7 @@ static CHAIN_STATUS M_UpdateScores(M_BOARD *const board)
     if (board->frame < 30) {
         return CHAIN_CONTINUE;
     }
-    if (M_MoveCursorHorizontal(board, SCORE_SHOT_COUNT)) {
+    if (Menu_MoveCursorLR(&board->cursor, SCORE_SHOT_COUNT) != 0) {
         board->frame = 0;
         M_Interrupt(board, (int16_t)(board->difficulty + 3));
     }
@@ -894,7 +874,7 @@ static CHAIN_STATUS M_UpdateSpellCards(M_BOARD *const board)
     if (board->frame < 30) {
         return CHAIN_CONTINUE;
     }
-    if (M_MoveCursorHorizontal(board, M_SPELL_PAGE_COUNT)) {
+    if (Menu_MoveCursorLR(&board->cursor, M_SPELL_PAGE_COUNT) != 0) {
         board->frame = 0;
         M_Interrupt(board, 10);
     } else if (M_MoveVertical(&board->spell_shot, M_SPELL_SHOT_COUNT) != 0) {

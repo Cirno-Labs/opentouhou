@@ -84,6 +84,31 @@ int32_t Menu_MoveCursor(int32_t *const cursor, const int32_t count)
     return moved;
 }
 
+int32_t Menu_MoveCursorLR(int32_t *const cursor, const int32_t count)
+{
+    if (count == 0) {
+        return 0;
+    }
+    int32_t moved;
+    if (Buttons_IsRepeated(BUTTONS_MASK_left)) {
+        (*cursor)--;
+        if (*cursor < 0) {
+            *cursor += count;
+        }
+        moved = -1;
+    } else if (Buttons_IsRepeated(BUTTONS_MASK_right)) {
+        (*cursor)++;
+        if (*cursor >= count) {
+            *cursor -= count;
+        }
+        moved = 1;
+    } else {
+        return 0;
+    }
+    Sound_PlayEffect(SOUND_EFFECT_SELECT);
+    return moved;
+}
+
 void Menu_SetSprite(ANM_VM *const vm, const int32_t variant)
 {
     Anm_SetSprite(vm, vm->base_sprite + variant);

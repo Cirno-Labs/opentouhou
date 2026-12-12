@@ -95,27 +95,6 @@ static CHAIN_STATUS M_Again(void)
     return CHAIN_AGAIN;
 }
 
-static int32_t M_MoveCursorSideways(M_SELECT *const select, const int32_t count)
-{
-    if (Buttons_IsRepeated(BUTTONS_MASK_left)) {
-        select->cursor--;
-        if (select->cursor < 0) {
-            select->cursor += count;
-        }
-        Sound_PlayEffect(SOUND_EFFECT_SELECT);
-        return -1;
-    }
-    if (Buttons_IsRepeated(BUTTONS_MASK_right)) {
-        select->cursor++;
-        if (select->cursor >= count) {
-            select->cursor -= count;
-        }
-        Sound_PlayEffect(SOUND_EFFECT_SELECT);
-        return 1;
-    }
-    return 0;
-}
-
 // Pops itself and the title after a file failed to load, which quits. The
 // original removes the title and leaves the game in no scene.
 static CHAIN_STATUS M_FailLoad(const RESULT result)
@@ -367,7 +346,7 @@ static CHAIN_STATUS M_CharacterBegin(M_SELECT *const select)
 
 static CHAIN_STATUS M_CharacterUpdate(M_SELECT *const select)
 {
-    if (M_MoveCursorSideways(select, 3) != 0) {
+    if (Menu_MoveCursorLR(&select->cursor, 3) != 0) {
         M_SkipLocked(select, 3, M_CharacterOpen);
         M_ShowCharacters(select, true);
         M_ChooseCharacter(select, false);

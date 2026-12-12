@@ -61,6 +61,10 @@ void Menu_StartSprites(void);
 // wrapping, and returns -1 when it moved up, 1 when down, else 0.
 int32_t Menu_MoveCursor(int32_t *cursor, int32_t count);
 
+// Moves cursor through count entries by the repeated left and right,
+// wrapping, and returns -1 when it moved left, 1 when right, else 0.
+int32_t Menu_MoveCursorLR(int32_t *cursor, int32_t count);
+
 // Shows the sprite variant entries after vm's base sprite.
 void Menu_SetSprite(ANM_VM *vm, int32_t variant);
 
