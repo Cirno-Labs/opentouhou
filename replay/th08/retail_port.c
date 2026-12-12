@@ -69,6 +69,16 @@ static bool M_IsLoaded(void)
     return RETAIL_MAIN_MENU_PTR->loading_state == 0;
 }
 
+// Tells whether a load runs that the native port does at once: a stage's,
+// or the title's as it comes back after a game.
+static bool M_IsLoading(void)
+{
+    if (RETAIL_GAME_MANAGER_AT->loading_thread_state != 0) {
+        return true;
+    }
+    return RETAIL_APP_AT->cur_scene == RETAIL_SCENE_TITLE && !M_IsLoaded();
+}
+
 // Tells whether the stage's loading thread reached its end and waits for
 // the next calc to let it finish.
 static volatile LONG m_LoadEnding;
@@ -101,8 +111,8 @@ static uint16_t __attribute__((fastcall)) M_ReadButtons(void)
 }
 
 // Brackets each calc from the first one after start-up's loading, which
-// also seeds the RNG, and skips those that a stage's loading holds: the
-// native port loads at once. Returns 0 to quit.
+// also seeds the RNG, and skips those that a later load holds: the native
+// port loads at once. Returns 0 to quit.
 static int __attribute__((thiscall)) M_RunCalcChain(void *const chain)
 {
     m_Menu = nullptr;
@@ -111,11 +121,10 @@ static int __attribute__((thiscall)) M_RunCalcChain(void *const chain)
         return ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
     }
     M_FinishStageLoad();
-    const RETAIL_GAME_MANAGER *const manager = RETAIL_GAME_MANAGER_AT;
-    const bool loading = manager->loading_thread_state != 0;
+    const bool loading = M_IsLoading();
     Retail_StartCalc();
     const int result = ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
-    if (loading || manager->loading_thread_state != 0) {
+    if (loading || M_IsLoading()) {
         Retail_SkipCalc();
     } else {
         Retail_EndCalc();
