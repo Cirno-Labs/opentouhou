@@ -4,6 +4,7 @@
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/base/utils.h"
 #include "core/json.h"
 #include "stg/script_diff.h"
 
@@ -175,7 +176,7 @@ static void M_Teardown(void)
     memset(&m_Script, 0, sizeof(m_Script));
 }
 
-static void M_ApplyMsg(const char *const diff)
+static void M_ApplyMsgAs(const char *const diff, const MSG_DIFF_FORMAT format)
 {
     ARENA arena;
     Arena_Create(&arena, "test", 1 << 16);
@@ -183,8 +184,13 @@ static void M_ApplyMsg(const char *const diff)
     CHECK(Result_Log(
         Json_Parse(diff, strlen(diff), Arena_Allocator(&arena), &tree),
         LOG_LEVEL_ERROR));
-    ScriptDiff_ApplyMsg(&m_Script, 1, tree, m_Format);
+    ScriptDiff_ApplyMsg(&m_Script, 1, tree, format);
     Arena_Free(&arena);
+}
+
+static void M_ApplyMsg(const char *const diff)
+{
+    M_ApplyMsgAs(diff, m_Format);
 }
 
 static MSG_INSTR *M_FindLine(const int32_t time, const int16_t index)
@@ -326,5 +332,118 @@ TEST(a_jdiff_for_another_script_changes_nothing)
     M_End(10);
     M_ApplyMsg("{'1': {'10_0': ['One']}}");
     CHECK_EQ_STR(M_FindLine(10, 0)->text, "a");
+    M_Teardown();
+}
+
+// th08's dialogue format as thcrap's msg08 gives it: 16 is an auto line,
+// 4 and 15 end a box of them, and nameplates have no text.
+enum {
+    M_OP_WAIT = 4,
+    M_OP_SPEAKER = 15,
+    M_OP_AUTO_LINE = 16,
+};
+
+static bool M_IsAutoLine(const uint8_t opcode)
+{
+    return opcode == M_OP_AUTO_LINE;
+}
+
+static bool M_IsAutoEnd(const uint8_t opcode)
+{
+    return opcode == M_OP_WAIT || opcode == M_OP_SPEAKER;
+}
+
+static const MSG_DIFF_FORMAT m_AutoFormat = {
+    .line = M_OP_LINE,
+    .nameplate = MSG_DIFF_NO_OPCODE,
+    .line_count = 2,
+    .is_final = M_IsFinal,
+    .is_auto_line = M_IsAutoLine,
+    .is_auto_end = M_IsAutoEnd,
+};
+
+// Holds an instruction that a test expects: its opcode and its text, or
+// nullptr for none.
+typedef struct {
+    uint8_t opcode;
+    const char *text;
+} M_EXPECTED;
+
+// Checks that the script's instructions are the count of expected, in
+// order.
+static void M_CheckInstrs(const M_EXPECTED *const expected, const int32_t count)
+{
+    CHECK_EQ_INT(m_Script.count, count);
+    for (int32_t i = 0; i < count && i < m_Script.count; i++) {
+        CHECK_EQ_INT(m_Script.instrs[i].opcode, expected[i].opcode);
+        if (expected[i].text == nullptr) {
+            CHECK(m_Script.instrs[i].text == nullptr);
+        } else {
+            CHECK_EQ_STR(m_Script.instrs[i].text, expected[i].text);
+        }
+    }
+}
+
+TEST(auto_lines_fill_the_boxes_that_auto_ends_close)
+{
+    M_AddInstr(10, M_OP_SPEAKER, 0, nullptr);
+    M_AddInstr(10, M_OP_AUTO_LINE, 0, "a");
+    M_AddInstr(10, M_OP_AUTO_LINE, 0, "b");
+    M_AddInstr(10, M_OP_WAIT, 0, nullptr);
+    M_AddInstr(10, M_OP_AUTO_LINE, 0, "c");
+    M_End(10);
+    M_ApplyMsgAs("{'0': {'10_0': ['A', 'B'], '10_1': ['C']}}", m_AutoFormat);
+    static const M_EXPECTED expected[] = {
+        { M_OP_SPEAKER, nullptr }, { M_OP_AUTO_LINE, "A" },
+        { M_OP_AUTO_LINE, "B" },   { M_OP_WAIT, nullptr },
+        { M_OP_AUTO_LINE, "C" },   { M_OP_END, nullptr },
+    };
+    M_CheckInstrs(expected, ARRAY_SIZE(expected));
+    M_Teardown();
+}
+
+TEST(more_jdiff_lines_add_auto_lines_before_the_auto_end)
+{
+    M_AddInstr(10, M_OP_AUTO_LINE, 0, "a");
+    M_AddInstr(10, M_OP_WAIT, 0, nullptr);
+    M_End(10);
+    M_ApplyMsgAs("{'0': {'10_0': ['A', 'B', 'C']}}", m_AutoFormat);
+    static const M_EXPECTED expected[] = {
+        { M_OP_AUTO_LINE, "A" },
+        { M_OP_AUTO_LINE, "B" },
+        { M_OP_WAIT, nullptr },
+        { M_OP_END, nullptr },
+    };
+    M_CheckInstrs(expected, ARRAY_SIZE(expected));
+    M_Teardown();
+}
+
+TEST(fewer_jdiff_lines_delete_auto_lines)
+{
+    M_AddInstr(10, M_OP_AUTO_LINE, 0, "a");
+    M_AddInstr(10, M_OP_AUTO_LINE, 0, "b");
+    M_AddInstr(10, M_OP_WAIT, 0, nullptr);
+    M_AddInstr(10, M_OP_AUTO_LINE, 0, "c");
+    M_End(10);
+    M_ApplyMsgAs("{'0': {'10_0': ['A'], '10_1': ['C']}}", m_AutoFormat);
+    static const M_EXPECTED expected[] = {
+        { M_OP_AUTO_LINE, "A" },
+        { M_OP_WAIT, nullptr },
+        { M_OP_AUTO_LINE, "C" },
+        { M_OP_END, nullptr },
+    };
+    M_CheckInstrs(expected, ARRAY_SIZE(expected));
+    M_Teardown();
+}
+
+TEST(an_auto_end_after_a_line_keeps_its_box_open)
+{
+    M_Line(10, 0, "a");
+    M_AddInstr(10, M_OP_WAIT, 0, nullptr);
+    M_Line(10, 1, "b");
+    M_End(10);
+    M_ApplyMsgAs("{'0': {'10_0': ['A', 'B']}}", m_AutoFormat);
+    CHECK_EQ_STR(M_FindLine(10, 0)->text, "A");
+    CHECK_EQ_STR(M_FindLine(10, 1)->text, "B");
     M_Teardown();
 }
