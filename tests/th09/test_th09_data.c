@@ -1,0 +1,273 @@
+#include "tests/patch_builder.h"
+#include "tests/test.h"
+#include "tests/test_dir.h"
+#include "tests/th09/th09_data.h"
+#include "th09/data.h"
+
+#include "core/archive.h"
+#include "core/base/memory.h"
+#include "core/base/utils.h"
+#include "core/host.h"
+#include "core/host/null.h"
+#include "core/io/reader.h"
+#include "core/patch.h"
+#include "core/vfs.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static const TH09_DATA_FILE m_Version = { "th09_0150a.ver", "0150a" };
+
+static bool M_ReadsAs(READER *const reader, const char *const expected)
+{
+    const size_t size = Reader_Size(reader);
+    char *const buffer = Mem_Alloc(size + 1);
+    Reader_ReadBytes(reader, buffer, size);
+    buffer[size] = '\0';
+    const bool matches = strcmp(buffer, expected) == 0;
+    Mem_Free(buffer);
+    return matches && Result_Ignore(Reader_Result(reader));
+}
+
+// Returns the folder of the retail data that $TH09_DATA names, or skips
+// the test when it is unset.
+static const char *M_GetRetailDir(void)
+{
+    const char *const dir = getenv("TH09_DATA");
+    if (dir == nullptr || dir[0] == '\0') {
+        TEST_SKIP("TH09_DATA names no folder of th09 1.50a");
+    }
+    return dir;
+}
+
+TEST(the_data_files_are_th09_dat_and_thbgm_dat)
+{
+    CHECK_EQ_INT(DATA_ARCHIVE_COUNT, 2);
+    CHECK_EQ_STR(g_DataArchives[0], "th09.dat");
+    CHECK_EQ_STR(g_DataArchives[1], "thbgm.dat");
+}
+
+TEST(loads_an_archive_file_by_its_name_and_a_loose_file)
+{
+    char *const directory = TestDir_Prepare("loads");
+    const TH09_DATA_FILE files[] = {
+        m_Version,
+        { "title00.png", "from-archive" },
+    };
+    Th09Data_WriteArchive(directory, files, 2);
+    Th09Data_WriteMusic(directory, nullptr, 0);
+    Th09Data_WriteFile(directory, "loose.dat", "from-loose", 10);
+
+    CHECK(Result_Log(Th09Data_Mount(directory), LOG_LEVEL_ERROR));
+
+    READER reader;
+    CHECK(Result_Log(
+        Vfs_Open(Host_GetFiles(), "title/title00.png", VFS_IN_MEMORY, &reader),
+        LOG_LEVEL_ERROR));
+    CHECK(M_ReadsAs(&reader, "from-archive"));
+    Reader_Close(&reader);
+
+    CHECK(Result_Log(
+        Vfs_Open(Host_GetFiles(), "loose.dat", VFS_STREAM, &reader),
+        LOG_LEVEL_ERROR));
+    CHECK(M_ReadsAs(&reader, "from-loose"));
+    Reader_Close(&reader);
+
+    Th09Data_Unmount();
+    Mem_Free(directory);
+}
+
+TEST(an_archive_file_wins_over_a_loose_file_of_the_same_name)
+{
+    char *const directory = TestDir_Prepare("archive_wins");
+    const TH09_DATA_FILE files[] = {
+        m_Version,
+        { "same.txt", "archive-version" },
+    };
+    Th09Data_WriteArchive(directory, files, 2);
+    Th09Data_WriteMusic(directory, nullptr, 0);
+    Th09Data_WriteFile(directory, "same.txt", "loose-version", 13);
+
+    CHECK(Result_Log(Th09Data_Mount(directory), LOG_LEVEL_ERROR));
+    READER reader;
+    CHECK(Result_Log(
+        Vfs_Open(Host_GetFiles(), "same.txt", VFS_IN_MEMORY, &reader),
+        LOG_LEVEL_ERROR));
+    CHECK(M_ReadsAs(&reader, "archive-version"));
+    Reader_Close(&reader);
+
+    Th09Data_Unmount();
+    Mem_Free(directory);
+}
+
+TEST(a_missing_archive_fails_naming_it)
+{
+    char *const directory = TestDir_Prepare("missing_archive");
+    const RESULT result = Th09Data_Mount(directory);
+    CHECK(!IS_OK(result));
+    CHECK(strstr(result.message, "th09.dat") != nullptr);
+    Result_Ignore(result);
+    Th09Data_Unmount();
+    Mem_Free(directory);
+}
+
+TEST(an_archive_without_the_version_file_fails_naming_it)
+{
+    char *const directory = TestDir_Prepare("no_version");
+    const TH09_DATA_FILE file = { "th09_0100a.ver", "0100a" };
+    Th09Data_WriteArchive(directory, &file, 1);
+
+    const RESULT result = Th09Data_Mount(directory);
+    CHECK(!IS_OK(result));
+    CHECK(strstr(result.message, "th09_0150a.ver") != nullptr);
+    Result_Ignore(result);
+    Th09Data_Unmount();
+    Mem_Free(directory);
+}
+
+TEST(a_missing_thbgm_dat_fails_naming_it)
+{
+    char *const directory = TestDir_Prepare("no_music");
+    Th09Data_WriteArchive(directory, &m_Version, 1);
+    const RESULT result = Th09Data_Mount(directory);
+    CHECK(!IS_OK(result));
+    CHECK(strstr(result.message, "thbgm.dat") != nullptr);
+    Result_Ignore(result);
+    Th09Data_Unmount();
+    Mem_Free(directory);
+}
+
+TEST(a_thbgm_dat_of_another_game_fails)
+{
+    char *const directory = TestDir_Prepare("other_music");
+    Th09Data_WriteArchive(directory, &m_Version, 1);
+    const uint8_t headers[][16] = {
+        { 'Z', 'W', 'A', 'V', 2, 0, 0, 0, 0, 9, 0, 0 },
+        { 'Z', 'W', 'A', 'V', 1, 0, 0, 0, 0, 8, 0, 0 },
+        { 'Z', 'W', 'A', 'X', 1, 0, 0, 0, 0, 9, 0, 0 },
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(headers); i++) {
+        Th09Data_WriteFile(directory, "thbgm.dat", headers[i], 16);
+        const RESULT result = Th09Data_Mount(directory);
+        CHECK(!IS_OK(result));
+        CHECK(strstr(result.message, "thbgm.dat") != nullptr);
+        Result_Ignore(result);
+        Th09Data_Unmount();
+    }
+    Th09Data_WriteFile(directory, "thbgm.dat", "ZWAV", 4);
+    CHECK(!Result_Ignore(Th09Data_Mount(directory)));
+    Th09Data_Unmount();
+    Mem_Free(directory);
+}
+
+TEST(files_are_classified_by_their_name)
+{
+    static const char *const gameplay[] = {
+        "pl00.ecl", "world03.std",    "pl15.sht",
+        "pl07.msg", "pl02_match.msg", "enemy.ecl",
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(gameplay); i++) {
+        CHECK_EQ_INT(g_PatchGame.classify(gameplay[i]), PATCH_FILE_GAMEPLAY);
+    }
+    static const char *const data[] = {
+        "front.anm",      "text.anm",       "title01.anm", "result00.anm",
+        "resulttext.anm", "music00.anm",    "staff01.anm", "title/title00.png",
+        "end03.end",      "th09_0150a.ver",
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(data); i++) {
+        CHECK_EQ_INT(g_PatchGame.classify(data[i]), PATCH_FILE_DATA);
+    }
+    static const char *const ignored[] = {
+        "pl00.anm",
+        "etama.anm",
+        "world05.anm",
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(ignored); i++) {
+        CHECK_EQ_INT(g_PatchGame.classify(ignored[i]), PATCH_FILE_IGNORED);
+    }
+}
+
+TEST(a_patch_file_is_found_by_its_archive_name)
+{
+    char *const directory = TestDir_Prepare("patch_name");
+    const TH09_DATA_FILE files[] = {
+        m_Version,
+        { "title00.png", "from-archive" },
+    };
+    Th09Data_WriteArchive(directory, files, 2);
+    Th09Data_WriteMusic(directory, nullptr, 0);
+    char *const patches = TestDir_Join(directory, "patches");
+    PatchBuilder_AddPatch(patches, "a/lang", "{}");
+    PatchBuilder_Write(patches, "a/lang/th09/title00.png", "from-patch");
+    PATCH_STACK *stack = nullptr;
+    CHECK(Result_Log(
+        Patch_OpenStack(patches, "th09", &g_PatchGame, nullptr, &stack),
+        LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Th09Data_Mount(directory), LOG_LEVEL_ERROR));
+    Data_SetPatches(stack);
+
+    CHECK(Data_IsPatched("title/title00.png"));
+    CHECK(!Data_IsPatched("title/title01.png"));
+    READER reader;
+    CHECK(Result_Log(
+        Vfs_Open(Host_GetFiles(), "title/title00.png", VFS_IN_MEMORY, &reader),
+        LOG_LEVEL_ERROR));
+    CHECK(M_ReadsAs(&reader, "from-patch"));
+    Reader_Close(&reader);
+
+    Th09Data_Unmount();
+    Patch_CloseStack(stack);
+    Mem_Free(patches);
+    Mem_Free(directory);
+}
+
+TEST(the_patch_game_is_v1_50a_with_paths)
+{
+    CHECK_EQ_STR(g_PatchGame.build, "v1.50a");
+    CHECK_EQ_INT(g_PatchGame.layout, PATCH_LAYOUT_PATHS);
+}
+
+TEST(every_entry_of_the_retail_archive_decodes)
+{
+    const char *const dir = M_GetRetailDir();
+    char path[1024];
+    snprintf(path, sizeof(path), "%s/th09.dat", dir);
+    READER file;
+    CHECK(Result_Log(Reader_OpenFile(&file, path), LOG_LEVEL_ERROR));
+    ARCHIVE *archive;
+    CHECK(Result_Log(
+        Archive_Open(&g_DataFormat, &file, &g_HeapAllocator, &archive),
+        LOG_LEVEL_ERROR));
+    const int32_t count = Archive_GetCount(archive);
+    CHECK(count > 0);
+    int32_t encrypted = 0;
+    for (int32_t i = 0; i < count; i++) {
+        const ARCHIVE_ENTRY *const entry = Archive_GetEntry(archive, i);
+        const size_t size = ArchiveEntry_GetSize(entry);
+        uint8_t *data;
+        CHECK(Result_Log(Archive_Read(archive, entry, &data), LOG_LEVEL_ERROR));
+        if (size >= 3 && memcmp(data, "edz", 3) == 0) {
+            printf("still encrypted: %s\n", ArchiveEntry_GetName(entry));
+            encrypted++;
+        }
+        printf("%8zu %s\n", size, ArchiveEntry_GetName(entry));
+        Allocator_Free(&g_HeapAllocator, data, size);
+    }
+    CHECK_EQ_INT(encrypted, 0);
+    Archive_Close(archive);
+}
+
+TEST(data_mount_takes_the_retail_files)
+{
+    const char *const dir = M_GetRetailDir();
+    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
+    READER reader;
+    CHECK(Result_Log(
+        Vfs_Open(Host_GetFiles(), "text.anm", VFS_IN_MEMORY, &reader),
+        LOG_LEVEL_ERROR));
+    CHECK(Reader_Size(&reader) > 0);
+    Reader_Close(&reader);
+    NullHost_CloseFiles();
+}
