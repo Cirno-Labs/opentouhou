@@ -28,6 +28,7 @@ static void M_Setup(void)
     GameTime_Resume();
     Random_Seed(99);
     memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
+    memset(&fake_SpellCard, 0, sizeof(fake_SpellCard));
     memset(&fake_Player, 0, sizeof(fake_Player));
     memset(&fake_Effect, 0, sizeof(fake_Effect));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
@@ -201,6 +202,7 @@ TEST(a_bursting_time_orb_is_collected_only_once_it_stops_rising)
     }
     CHECK_EQ_INT(M_CountActive(), 0);
     CHECK_EQ_INT(g_Session->night.time_orbs, 1);
+    CHECK_EQ_INT(fake_SpellCard.bonus_added, 8000);
     M_Teardown();
 }
 
@@ -230,7 +232,7 @@ TEST(filling_the_power_asks_for_a_clear_and_goes_on_after_it)
 TEST(a_spell_card_keeps_the_bullets_as_the_power_fills)
 {
     M_Setup();
-    Session_SetSpellCard(true);
+    fake_SpellCard.state.active = true;
     Session_SetPower(127.0f);
     ItemPool_Spawn(m_Pos, ITEM_POWER, ITEM_FALLING);
     fake_Player.collects = true;

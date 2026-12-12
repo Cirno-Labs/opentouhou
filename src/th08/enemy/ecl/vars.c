@@ -2,8 +2,10 @@
 
 #include "th08/enemy/pool.h"
 #include "th08/game_time.h"
+#include "th08/item_pool.h"
 #include "th08/player.h"
 #include "th08/session.h"
+#include "th08/spell_card.h"
 
 #include "core/base/assert.h"
 #include "core/math/common.h"
@@ -57,10 +59,30 @@ static int32_t M_CountFollowers(const ENEMY *const enemy)
     return count;
 }
 
-// Fails the run on a variable that reads the spell card.
-[[noreturn]] static void M_SpellCardVar(const int32_t id)
+// Returns 2 when the time orbs, with those that the capture adds and the
+// time orb items on screen, reach the stage's quota, else 0.
+static int32_t M_TimeOrbsReached(void)
 {
-    LOG_FATAL("variable %d reads the spell card, which is not ported", id);
+    int32_t items = 0;
+    for (const ITEM *item = g_ItemPool->first; item != nullptr;
+         item = item->next) {
+        if (item->type == ITEM_TIME_ORB) {
+            items++;
+        }
+    }
+    const int32_t orbs =
+        g_Session->night.time_orbs + g_SpellCard->time_orb_bonus + items;
+    return orbs < g_Session->night.time_orbs_needed ? 0 : 2;
+}
+
+// Returns whether the spell card can still be captured, or once it ended,
+// whether it was.
+static int32_t M_SpellCardCapture(void)
+{
+    if (g_SpellCard->active) {
+        return g_SpellCard->capture ? 1 : 0;
+    }
+    return g_SpellCard->captured ? 1 : 0;
 }
 
 // Returns the value of an operand that both M_GetInt and M_GetFloat read
@@ -116,7 +138,7 @@ static int32_t M_GetSharedInt(
     case 10097:
         return Player_IsYoukai() ? 1 : 0;
     case 10099:
-        M_SpellCardVar(id);
+        return M_SpellCardCapture();
     default:
         *found = false;
         return 0;
@@ -203,8 +225,11 @@ static float M_GetSharedFloat(
 // float, or another value from 10000 on; any other id is its own value.
 static int32_t M_GetInt(ENEMY *const enemy, const int32_t id)
 {
-    if (id == 10098 || id == 10100) {
-        M_SpellCardVar(id);
+    if (id == 10098) {
+        return M_TimeOrbsReached();
+    }
+    if (id == 10100) {
+        return g_SpellCard->time_left.current;
     }
     bool found = false;
     const int32_t value = M_GetSharedInt(enemy, id, &found);

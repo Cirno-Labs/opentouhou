@@ -12,6 +12,7 @@
 #include "th08/playfield.h"
 #include "th08/session.h"
 #include "th08/sound.h"
+#include "th08/spell_card.h"
 
 #include "core/base/assert.h"
 #include "core/base/color.h"
@@ -249,7 +250,7 @@ static void M_Graze(const VEC3 pos, const bool laser)
         return;
     }
     ItemPool_Spawn(pos, ITEM_GRAZE_TIME_ORB, ITEM_HOMING);
-    if (!laser && g_Session->fight.spell_card) {
+    if (!laser && g_SpellCard->active) {
         ItemPool_Spawn(pos, ITEM_GRAZE_TIME_ORB, ITEM_HOMING);
         if (!Session_IsSoloYoukai()) {
             ItemPool_Spawn(pos, ITEM_GRAZE_TIME_ORB, ITEM_HOMING);
@@ -293,7 +294,7 @@ static int32_t M_BombWindow(void)
     if (frames > 15) {
         frames = 15;
     }
-    if (g_Session->fight.spell_card) {
+    if (g_SpellCard->active) {
         frames += frames;
         if (frames > 30) {
             frames = 30;
@@ -327,7 +328,7 @@ static void M_Die(void)
     player->vm.color2 = (player->vm.color & 0xff000000u) | 0xffffffu;
     player->vm.use_color2 = true;
     M_StartLastWordRing();
-    if (g_Session->fight.spell_card) {
+    if (g_SpellCard->active) {
         Session_SetDeathbombFreeze(true);
     }
 }
@@ -658,6 +659,7 @@ static void M_EndBombWindow(void)
     player->vm.use_color2 = false;
     Session_SetPowerItemCombo(0);
     player->state.last_word_ready = false;
+    SpellCard_LoseCapture();
     Session_AddDeaths(1);
     const int32_t orbs = g_Session->night.time_orbs;
     Session_AddTimeOrbs(orbs > 5000 ? -500 : -orbs / 10);
@@ -870,6 +872,7 @@ static void M_StartBomb(void)
     M_StartBombAura();
     M_ApplyBomb(result);
     Session_SubRank(200);
+    SpellCard_LoseCaptureToBomb();
     player->state.bomb_window += M_BOMB_WINDOW_GAIN;
     if (player->state.bomb_window > player->shot_type.bomb_window) {
         player->state.bomb_window = player->shot_type.bomb_window;
@@ -888,6 +891,7 @@ static void M_UpdateBomb(void)
     if (g_Bomb->running) {
         M_ApplyBomb(Bomb_Update(player->pos, player->homing_target));
         if (!g_Bomb->running) {
+            SpellCard_EndBombName();
             Session_SetBomb(false);
         }
         return;

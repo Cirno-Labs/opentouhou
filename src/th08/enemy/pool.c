@@ -11,6 +11,7 @@
 #include "th08/saves.h"
 #include "th08/session.h"
 #include "th08/sound.h"
+#include "th08/spell_card.h"
 
 #include "core/base/assert.h"
 #include "core/base/color.h"
@@ -172,7 +173,7 @@ static bool M_IsBombing(void)
 
 static bool M_InSpellCard(void)
 {
-    return g_Session->fight.spell_card;
+    return g_SpellCard->active;
 }
 
 // Returns a random float from -range up to range.
@@ -509,6 +510,7 @@ static bool M_CheckTimeCallback(ENEMY *const enemy)
     enemy->callbacks.time_sub = enemy->script.death_sub;
     Timer_Set(&enemy->callbacks.timer, 0);
     if (!enemy->flags.keep_spell_card) {
+        SpellCard_TimeOut();
         BulletPool_ClearAll();
     }
     if (enemy->flags.boss) {
@@ -562,8 +564,9 @@ static void M_CheckContacts(ENEMY *const enemy)
 }
 
 // Divides the damage of a frame during a spell card: a shot deals a
-// seventh, a bomb its damage / 2.5 to an enemy that follows no leader and
-// nothing to one that does. Damage that the division takes to 0 deals 1.
+// seventh; a bomb, once the card was bombed, its damage / 2.5 to an enemy
+// that follows no leader, and else nothing. Damage that the division takes
+// to 0 deals 1.
 static int32_t M_SpellCardDamage(
     const ENEMY *const enemy, const int32_t hurt, const bool by_bomb)
 {
@@ -573,7 +576,7 @@ static int32_t M_SpellCardDamage(
         }
         return hurt != 0 ? 1 : 0;
     }
-    if (M_IsFollower(enemy)) {
+    if (!g_SpellCard->bombed || M_IsFollower(enemy)) {
         return 0;
     }
     if (hurt > 2) {
@@ -663,7 +666,10 @@ static bool M_TakeDamage(ENEMY *const enemy, bool *const by_bomb)
 {
     const VEC3 pos = enemy->move.abs_pos;
     int32_t *const orb = &enemy->time_orb_damage;
-    int32_t hurt = Player_CalcDamage(pos, enemy->hitbox_size, orb, by_bomb);
+    int32_t hurt = 0;
+    if (!M_InSpellCard() || !M_IsFollower(enemy) || !M_IsBombing()) {
+        hurt = Player_CalcDamage(pos, enemy->hitbox_size, orb, by_bomb);
+    }
     if (enemy->extra_hitbox_size.x > 0.0f) {
         // The second test sets *by_bomb again.
         const int32_t extra =

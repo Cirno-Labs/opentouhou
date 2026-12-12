@@ -2,7 +2,7 @@
 #include "th08/enemy/ecl/vars.h"
 #include "th08/enemy/pool.h"
 #include "th08/player.h"
-#include "th08/session.h"
+#include "th08/spell_card.h"
 
 #include "core/base/assert.h"
 #include "stg/angle.h"
@@ -51,7 +51,7 @@ void EnemyEcl_FireShot(ENEMY *const enemy, const ECL_INSTR *const instr)
         EnemyEcl_GetFloatOperand(enemy, instr, instr->args[6].f, 0x80);
     shooter->speed2 =
         EnemyEcl_GetFloatOperand(enemy, instr, instr->args[4].f, 0x20);
-    if (!g_Session->fight.spell_card) {
+    if (!g_SpellCard->active) {
         const int32_t extra_columns = EnemyEcl_LerpRank(
             enemy->shots.rank_columns_low, enemy->shots.rank_columns_high);
         shooter->columns = (int16_t)(shooter->columns + extra_columns);

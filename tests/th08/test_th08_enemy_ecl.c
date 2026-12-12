@@ -427,6 +427,7 @@ static void M_SetUpRun(const char *const case_name)
     memset(&fake_GuiState, 0, sizeof(fake_GuiState));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     memset(&fake_Stage, 0, sizeof(fake_Stage));
+    memset(&fake_SpellCard, 0, sizeof(fake_SpellCard));
 }
 
 static void M_TearDownRun(void)
@@ -1444,6 +1445,35 @@ TEST(stage_opcodes_reach_their_modules)
 
 // Loads every script file of the retail game: each stage's, each stage's
 // spell card practice file and each Last Word's.
+TEST(the_spell_card_opcodes_run_the_spell_card)
+{
+    M_SetUpRun("spell_card_opcodes");
+    const int32_t sub = EclBuilder_BeginSub(&m_Builder);
+    const char *const texts[4] = { "Sign", "comment", "", "" };
+    EclBuilder_SpellCard(&m_Builder, sub, 0, 2, 7, 500000, texts);
+    M_INSTR(sub, 10, ECL_OP_FREEZE_SPELL_BONUS, 0, 1);
+    M_INSTR(
+        sub, 10, ECL_OP_SET_SPELL_CIRCLE, 0, 0, M_F(1.0f), M_F(2.0f),
+        M_F(3.0f));
+    M_INSTR(sub, 10, ECL_OP_SET_KEEP_SPELL_CARD, 0, 1);
+    M_NOARGS(sub, 20, ECL_OP_END_SPELL_CARD);
+    M_Start();
+    M_Frames(1);
+    CHECK_EQ_INT(fake_SpellCard.start_count, 1);
+    CHECK_EQ_INT(g_SpellCard->card, 7);
+    CHECK_EQ_INT((int32_t)g_SpellCard->bonus, 500000);
+    CHECK_EQ_STR(g_SpellCard->name, "Sign");
+    CHECK(g_SpellCard->enemy == &m_Enemy);
+    M_Frames(10);
+    CHECK(g_SpellCard->bonus_frozen);
+    CHECK(fake_SpellCard.effect_pos.y == 2.0f);
+    CHECK(m_Enemy.flags.keep_spell_card);
+    CHECK_EQ_INT(fake_SpellCard.keep_bonus_count, 1);
+    M_Frames(10);
+    CHECK_EQ_INT(fake_SpellCard.end_count, 1);
+    M_TearDownRun();
+}
+
 TEST(every_retail_file_loads)
 {
     const char *const dir = M_GetRetailDir();

@@ -152,6 +152,7 @@ static void M_SetUp(const uint8_t character)
     M_SetShots(1);
     Sound_Reset();
     memset(&fake_Effect, 0, sizeof(fake_Effect));
+    memset(&fake_SpellCard, 0, sizeof(fake_SpellCard));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
     memset(&fake_Item, 0, sizeof(fake_Item));
 }
@@ -629,7 +630,7 @@ TEST(a_lingering_shot_grows_then_hits_every_fourth_frame_in_a_spell_card)
     CHECK_EQ_INT(M_Damage(bullet->pos, &taken), 9);
     // Fired as script 0x30c, which grows it to 48.
     CHECK(bullet->size.x == 48.0f);
-    Session_SetSpellCard(true);
+    fake_SpellCard.state.active = true;
     Timer_Set(&bullet->timer, 2);
     CHECK_EQ_INT(M_Damage(bullet->pos, &taken), 0);
     Timer_Set(&bullet->timer, 4);

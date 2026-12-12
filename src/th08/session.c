@@ -640,11 +640,6 @@ void Session_SetBoss(const bool boss)
     m_Session.fight.boss = boss;
 }
 
-void Session_SetSpellCard(const bool spell_card)
-{
-    m_Session.fight.spell_card = spell_card;
-}
-
 void Session_SetBomb(const bool bomb)
 {
     m_Session.fight.bomb = bomb;
