@@ -290,8 +290,11 @@ void Vfs_List(
         };
         mount->source->funcs->list(mount->source, below, M_ListVisit, &state);
     }
-    qsort(
-        listed.items, (size_t)listed.count, sizeof(M_LISTED), M_CompareListed);
+    if (listed.count > 1) {
+        qsort(
+            listed.items, (size_t)listed.count, sizeof(M_LISTED),
+            M_CompareListed);
+    }
     for (int32_t i = 0; i < listed.count; i++) {
         visit(user, listed.items[i].name);
         M_FreeText(vfs, listed.items[i].name);
