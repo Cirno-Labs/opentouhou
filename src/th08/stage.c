@@ -7,7 +7,6 @@
 #include "th08/player.h"
 #include "th08/playfield.h"
 #include "th08/session.h"
-#include "th08/sse.h"
 
 #include "core/base/color.h"
 #include "core/base/cp932.h"
@@ -18,6 +17,7 @@
 #include "core/math/x87.h"
 #include "core/vfs.h"
 #include "stg/chain.h"
+#include "stg/sse.h"
 
 #include <stdio.h>
 #include <string.h>

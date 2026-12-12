@@ -72,6 +72,12 @@ stg_script_diff_lib = static_library(
   dependencies: [core_dep],
 )
 
+stg_sse_lib = static_library(
+  'stg_sse',
+  'sse.c',
+  implicit_include_directories: false,
+)
+
 stg_timer_lib = static_library(
   'stg_timer',
   'timer.c',

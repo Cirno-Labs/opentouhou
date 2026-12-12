@@ -1,4 +1,4 @@
-#include "th08/sse.h"
+#include "stg/sse.h"
 
 #include <stdint.h>
 #include <string.h>

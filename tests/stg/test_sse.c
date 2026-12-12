@@ -1,7 +1,7 @@
 #include "tests/test.h"
-#include "th08/sse.h"
 
 #include "core/base/utils.h"
+#include "stg/sse.h"
 
 #include <stdint.h>
 #include <string.h>

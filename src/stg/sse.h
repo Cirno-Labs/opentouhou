@@ -2,8 +2,8 @@
 
 #include "core/math/vec.h"
 
-// Reproduces the SSE code path of the D3DX8 maths that the executable
-// links statically and picks on a CPU with SSE. Its normalize differs from
+// Reproduces the SSE code path of the D3DX8 maths that th08 and th09
+// link statically and pick on a CPU with SSE. Its normalize differs from
 // core/math/vec's exact one in the last bits, which replays see.
 
 // Returns 1 / sqrt(x) as an Intel CPU's rsqrtss approximates it, to 12
