@@ -59,6 +59,7 @@ th08_lib = static_library(
   'settings.c',
   'sound.c',
   'spell_card.c',
+  'sse.c',
   'stage.c',
   'strings.c',
   implicit_include_directories: false,

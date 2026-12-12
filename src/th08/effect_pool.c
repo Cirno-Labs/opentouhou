@@ -8,6 +8,7 @@
 #include "th08/scene.h"
 #include "th08/session.h"
 #include "th08/settings.h"
+#include "th08/sse.h"
 #include "th08/stage.h"
 
 #include "core/base/assert.h"
@@ -255,7 +256,7 @@ static bool M_Move(EFFECT *const effect)
 // set, fades out and grows over 16 frames, then ends.
 static bool M_Orbit(EFFECT *const effect)
 {
-    const VEC3 n = Vec3_Normalize(effect->axis);
+    const VEC3 n = Sse_Vec3Normalize(effect->axis);
     const float s = X87_Sin(effect->angle);
     const float c = X87_Cos(effect->angle);
     effect->rotation = (VEC4) { n.x * s, n.y * s, n.z * s, c };
@@ -268,7 +269,7 @@ static bool M_Orbit(EFFECT *const effect)
         n.x * 0.0f - n.y * 0.0f,
     };
     if (!(Vec3_Dot(v, v) < 0.00001f)) {
-        v = Vec3_Normalize(v);
+        v = Sse_Vec3Normalize(v);
     }
     v = Vec3_Scale(v, effect->radius);
     v = Mat4_TransformCoord(v, &m);
@@ -336,7 +337,7 @@ static bool M_Fall(EFFECT *const effect)
     effect->step = Vec3_Add(effect->step, effect->acceleration);
     effect->true_pos = Vec3_Add(effect->true_pos, effect->step);
     effect->pos = effect->true_pos;
-    const VEC3 v = Vec3_Normalize(Vec3_Sub(effect->pos, camera->eye));
+    const VEC3 v = Sse_Vec3Normalize(Vec3_Sub(effect->pos, camera->eye));
     return !(Vec3_Dot(camera->dir, v) < 0.94f);
 }
 

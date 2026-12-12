@@ -43,6 +43,7 @@ th08_tests = {
       ],
     },
     'th08/buttons': {'deps': [test_deps]},
+    'th08/sse': {},
     # Builds its archives, and also reads the retail data in $TH08_DATA,
     # with the tests of it skipped without it.
     'th08/data': {
