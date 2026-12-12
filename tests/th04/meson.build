@@ -5,12 +5,12 @@ th04_audio_live_sources = [
 ]
 
 # Each entry describes one th04 test executable beyond its own
-# 'test_th04_<name>.c': extra sources, extra libs (named as variables,
-# resolved below with get_variable), its suite env, whether it links
-# th04_main_lib ('main: true': the program and the scene driver), and a
-# 'fakes' list of the module fakes it links (fakes/<name>.c). A fake is a
-# complete definition of its module's header, so the real member of
-# th04_lib is never pulled in beside it.
+# 'test_th04_<name>.c': extra sources, extra libs and deps (named as
+# variables, resolved below with get_variable), its suite env, whether
+# it links th04_main_lib ('main: true': the program and the scene
+# driver), and a 'fakes' list of the module fakes it links
+# (fakes/<name>.c). A fake is a complete definition of its module's
+# header, so the real member of th04_lib is never pulled in beside it.
 th04_tests = [
   {'name': 'program', 'sources': ['sound.c'] + test_host_fake, 'main': true, 'fakes': ['data', 'present', 'font_assets', 'opening', 'select', 'scores', 'music_room', 'audio_output', 'gameplay', 'dialogue', 'game_over', 'name_entry', 'ending']},
   {'name': 'session'},
@@ -60,7 +60,7 @@ th04_tests = [
   {'name': 'ending_screens', 'fakes': ['program', 'scene']},
   {'name': 'high_scores', 'sources': test_host_fake, 'env': {'TEST_DIR': tests_tmp / 'th04' / 'high_scores'}},
   {'name': 'audio', 'sources': ['sound.c'], 'fakes': ['audio_output']},
-  {'name': 'audio_live', 'sources': th04_audio_live_sources},
+  {'name': 'audio_live', 'sources': th04_audio_live_sources, 'deps': ['sdl3']},
   {'name': 'archives', 'sources': ['../../src/core/host/sdl/data.c'], 'libs': ['zip_builder_lib', 'hdi_builder_lib'], 'env': {'TEST_DIR': tests_tmp / 'th04' / 'archives'}},
   {'name': 'images'},
 ]
@@ -79,6 +79,10 @@ foreach t : th04_tests
   foreach l : t.get('libs', [])
     t_libs += [get_variable(l)]
   endforeach
+  t_deps = [core_dep, test_deps]
+  foreach d : t.get('deps', [])
+    t_deps += [get_variable(d)]
+  endforeach
   test(
     'th04/' + t_name,
     executable(
@@ -86,7 +90,7 @@ foreach t : th04_tests
       t_sources,
       implicit_include_directories: false,
       link_with: t_libs,
-      dependencies: [core_dep, test_deps],
+      dependencies: t_deps,
     ),
     suite: 'unit',
     env: t.get('env', {}),

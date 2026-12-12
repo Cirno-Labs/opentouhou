@@ -5,6 +5,22 @@
 #include "core/audio.h"
 #include "core/audio/backend.h"
 
+#include <SDL3/SDL.h>
+
+// The decoder thread holds the mixer lock while it pumps, and a mix
+// fails while the lock is held, so a mix retries until it takes it.
+static void M_Mix(float *const output, const uint32_t frames)
+{
+    const Uint64 deadline = SDL_GetTicks() + 5000;
+    while (!AudioBackend_Mix(output, frames)) {
+        if (SDL_GetTicks() >= deadline) {
+            TEST_FAIL("audio mixer lock timeout");
+            return;
+        }
+        SDL_Delay(1);
+    }
+}
+
 TEST(real_live_outputs_preserve_the_silent_simulation_schedule)
 {
     CHECK(Result_Log(Audio_Init(), LOG_LEVEL_ERROR));
@@ -28,7 +44,7 @@ TEST(real_live_outputs_preserve_the_silent_simulation_schedule)
             measures[live][step] = Audio_GetSongMeasure();
             if (live != 0) {
                 float output[2400];
-                CHECK(AudioBackend_Mix(output, 1200));
+                M_Mix(output, 1200);
                 for (size_t i = 0; i < ARRAY_SIZE(output); i++) {
                     audible |= output[i] != 0.0f;
                 }
@@ -43,7 +59,7 @@ TEST(real_live_outputs_preserve_the_silent_simulation_schedule)
         }
         Audio_ShutdownDriver();
         float silence[64];
-        CHECK(AudioBackend_Mix(silence, 32));
+        M_Mix(silence, 32);
         for (size_t i = 0; i < ARRAY_SIZE(silence); i++) {
             CHECK(silence[i] == 0.0f);
         }
@@ -84,7 +100,7 @@ TEST(beeper_live_bus_is_audible_without_music_and_empty_after_process_change)
     Audio_UpdateEffects();
     CHECK(Result_Ignore(Audio_Advance(40000000)));
     float output[960];
-    CHECK(AudioBackend_Mix(output, 480));
+    M_Mix(output, 480);
     bool audible = false;
     for (size_t i = 0; i < ARRAY_SIZE(output); i++) {
         audible |= output[i] != 0.0f;
@@ -95,7 +111,7 @@ TEST(beeper_live_bus_is_audible_without_music_and_empty_after_process_change)
     Audio_PlayEffect(AUDIO_EFFECT_SHOT);
     Audio_UpdateEffects();
     CHECK(Result_Ignore(Audio_Advance(80000000)));
-    CHECK(AudioBackend_Mix(output, 480));
+    M_Mix(output, 480);
     for (size_t i = 0; i < ARRAY_SIZE(output); i++) {
         CHECK(output[i] == 0.0f);
     }
