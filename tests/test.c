@@ -1,9 +1,11 @@
-// The case registry, the failure counter, the running-case name and main()
-// for the harness tests/test.h declares. One instance per executable, true
-// globals so a fixture in its own translation unit shares them.
+// The case registry, the failure counter, the running-case name, the skip
+// and main() for the harness tests/test.h declares. One instance per
+// executable, true globals so a fixture in its own translation unit shares
+// them.
 
 #include "tests/test.h"
 
+#include <setjmp.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,6 +24,9 @@ int g_TestCaseCount;
 int g_TestFailures;
 const char *volatile g_TestRunning;
 
+// Where Test_Skip returns to: the start of the running case in main.
+static jmp_buf m_Skip;
+
 void Test_Register(const char *const name, void (*const func)(void))
 {
     if (g_TestCaseCount >= TEST_MAX_CASES) {
@@ -29,6 +34,22 @@ void Test_Register(const char *const name, void (*const func)(void))
         abort();
     }
     g_TestCases[g_TestCaseCount++] = (TEST_CASE) { name, func };
+}
+
+void Test_Skip(void)
+{
+    longjmp(m_Skip, 1);
+}
+
+// Runs the case and tells whether it ran to its end, not into a skip. Holds
+// no locals across the setjmp, so a skip clobbers nothing.
+static bool M_Run(void (*const func)(void))
+{
+    if (setjmp(m_Skip) != 0) {
+        return false;
+    }
+    func();
+    return true;
 }
 
 #ifndef _WIN32
@@ -61,17 +82,25 @@ int main(void)
     signal(SIGTERM, M_OnTerm);
 #endif
     int failed = 0;
+    int skipped = 0;
     for (int i = 0; i < g_TestCaseCount; i++) {
         const int failures_before = g_TestFailures;
         g_TestRunning = g_TestCases[i].name;
-        g_TestCases[i].func();
-        if (g_TestFailures == failures_before) {
-            printf("  PASS  %s\n", g_TestCases[i].name);
-        } else {
-            printf("  FAIL  %s\n", g_TestCases[i].name);
+        const bool was_skipped = !M_Run(g_TestCases[i].func);
+        const char *status = "PASS";
+        if (g_TestFailures != failures_before) {
+            status = "FAIL";
             failed++;
+        } else if (was_skipped) {
+            status = "SKIP";
+            skipped++;
         }
+        printf("  %s  %s\n", status, g_TestCases[i].name);
     }
-    printf("%d passed, %d failed\n", g_TestCaseCount - failed, failed);
-    return failed == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
+    const int passed = g_TestCaseCount - failed - skipped;
+    printf("%d passed, %d failed, %d skipped\n", passed, failed, skipped);
+    if (failed > 0) {
+        return EXIT_FAILURE;
+    }
+    return skipped > 0 ? 77 : EXIT_SUCCESS;
 }

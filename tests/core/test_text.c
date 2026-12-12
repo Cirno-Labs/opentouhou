@@ -31,6 +31,16 @@ static uint8_t *M_ReadFont(size_t *const size)
 #endif
 }
 
+// Starts text for a case. In the MS Gothic build it first skips the case
+// when the font is missing, before anything is set up.
+static void M_Init(void)
+{
+#ifdef TEST_MS_GOTHIC
+    TestFonts_RequireMsGothic();
+#endif
+    CHECK(IS_OK(Font_Init()));
+}
+
 // Adds data to the registry, where it wins M_FAMILY, and opens its face of
 // M_FAMILY. The fonts that the registry had stay open, as their data stays
 // until M_Shutdown.
@@ -93,7 +103,7 @@ static int32_t M_Units(void)
 
 TEST(default_font_renders_japanese)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     FONT *font = nullptr;
     CHECK(IS_OK(M_Open(16, &font)));
     TEXT_STYLE style = Text_GetDefaultStyle();
@@ -126,7 +136,7 @@ TEST(default_font_renders_japanese)
 
 TEST(shadow_offsets_and_width_scale)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     FONT *font = nullptr;
     CHECK(IS_OK(M_Open(16, &font)));
     TEXT_STYLE style = Text_GetDefaultStyle();
@@ -162,7 +172,7 @@ TEST(shadow_offsets_and_width_scale)
 
 TEST(empty_and_invalid_text)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     FONT *font = nullptr;
     CHECK(IS_OK(M_Open(15, &font)));
     TEXT_STYLE style = Text_GetDefaultStyle();
@@ -187,7 +197,7 @@ TEST(invalid_font_and_size)
     FONT *font = nullptr;
     CHECK(!Result_Ignore(M_Open(15, &font)));
     CHECK(font == nullptr);
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     CHECK(!Result_Ignore(M_Open(0, &font)));
     CHECK(font == nullptr);
     M_Shutdown();
@@ -195,7 +205,7 @@ TEST(invalid_font_and_size)
 
 TEST(measure_matches_glyph_bounds)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     FONT *font = nullptr;
     CHECK(IS_OK(M_Open(15, &font)));
     TEXT_STYLE style = Text_GetDefaultStyle();
@@ -221,7 +231,7 @@ TEST(measure_matches_glyph_bounds)
 
 TEST(resize_uses_loaded_font_data)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     FONT *font = nullptr;
     CHECK(IS_OK(M_Open(15, &font)));
     const TEXT_STYLE style = Text_GetDefaultStyle();
@@ -267,7 +277,7 @@ static FONT *M_LoadWithEmCell(const float pixel_height)
 
 TEST(the_font_cell_is_its_em)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     FONT *const bundled = M_LoadWithEmCell(30);
     FONT *const em = M_LoadWithCell(0, 0, 30);
     const TEXT_STYLE style = Text_GetDefaultStyle();
@@ -293,7 +303,7 @@ TEST(the_font_cell_is_its_em)
 
 TEST(rounded_cells_use_whole_em_pixels_and_windows_baselines)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     // Cells of 1.5 em give a 20-pixel em at 30 pixels.
     const int32_t units = M_Units();
     FONT *const font = M_LoadWithCell(units * 11 / 10, units * 4 / 10, 30);
@@ -331,7 +341,7 @@ TEST(rounded_cells_use_whole_em_pixels_and_windows_baselines)
 
 TEST(gdi_raster_uses_quantized_glyph_coverage)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     FONT *font = nullptr;
     CHECK(IS_OK(M_Open(30, &font)));
     int32_t offset;
@@ -381,7 +391,7 @@ TEST(gdi_paint_uses_the_intensity_curve_and_five_bit_colors)
 
 TEST(a_tall_cell_shrinks_the_em)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     const int32_t units = M_Units();
     FONT *const tall = M_LoadWithCell(units, units, 30);
     FONT *const half = M_LoadWithEmCell(15);
@@ -422,7 +432,7 @@ static int32_t M_CountInk(
 
 TEST(faces_change_the_glyphs)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     FONT *font = nullptr;
     CHECK(IS_OK(M_Open(30, &font)));
     TEXT_STYLE style = Text_GetDefaultStyle();
@@ -469,7 +479,7 @@ static FONT *M_LoadRegularFont(void)
 
 TEST(bold_on_a_bold_font_changes_nothing)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     FONT *const font = M_LoadWeight(true);
     TEXT_STYLE style = Text_GetDefaultStyle();
     const int32_t plain = M_CountInk(font, "Reimu", &style);
@@ -481,7 +491,7 @@ TEST(bold_on_a_bold_font_changes_nothing)
 
 TEST(synthetic_bold_advances_one_pixel_per_glyph_at_every_size)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     FONT *const font = M_LoadRegularFont();
     const int32_t sizes[] = { 8, 15, 30, 60 };
     for (size_t i = 0; i < sizeof(sizes) / sizeof(sizes[0]); i++) {
@@ -507,7 +517,7 @@ TEST(synthetic_bold_advances_one_pixel_per_glyph_at_every_size)
 
 TEST(synthetic_bold_moves_glyphs_without_scaling_their_pixels)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     FONT *const font = M_LoadRegularFont();
     TEXT_STYLE style = Text_GetDefaultStyle();
     style.face = TEXT_FACE_BOLD;
@@ -550,7 +560,7 @@ TEST(synthetic_bold_moves_glyphs_without_scaling_their_pixels)
 
 TEST(synthetic_bold_keeps_shaped_text_and_decorations_within_its_bounds)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     FONT *const font = M_LoadRegularFont();
     TEXT_STYLE style = Text_GetDefaultStyle();
     style.face = TEXT_FACE_BOLD | TEXT_FACE_ITALIC | TEXT_FACE_UNDERLINE;
@@ -600,7 +610,7 @@ static int32_t M_FirstInk(const IMAGE *const image)
 
 static FONT *M_OpenMarkupFont(void)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     FONT *font = nullptr;
     CHECK(IS_OK(M_Open(30, &font)));
     return font;
@@ -742,7 +752,7 @@ TEST(incomplete_markup_is_text)
 
 TEST(gdi_latin_text_keeps_individual_letters_and_advances)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     FONT *font = nullptr;
     CHECK(IS_OK(M_Open(30, &font)));
     TEXT_STYLE style = Text_GetDefaultStyle();
@@ -786,7 +796,7 @@ TEST(gdi_white_text_uses_eight_bit_intensity)
 
 TEST(gdi_mixed_latin_and_han_keep_individual_glyphs)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     FONT *font = nullptr;
     CHECK(IS_OK(M_Open(32, &font)));
     TEXT_STYLE style = Text_GetDefaultStyle();
@@ -820,7 +830,7 @@ TEST(gdi_mixed_latin_and_han_keep_individual_glyphs)
 
 TEST(gdi_combining_accents_keep_shaped_advances)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     FONT *font = nullptr;
     CHECK(IS_OK(M_Open(32, &font)));
     TEXT_STYLE style = Text_GetDefaultStyle();
@@ -866,7 +876,7 @@ static void M_CheckFallbackEm(
 
 TEST(fallback_glyphs_take_the_base_em)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     const int32_t units = M_Units();
     FONT *const font = M_LoadWithCell(units, units / 2, 28);
     FONT *fallback = nullptr;
@@ -906,7 +916,7 @@ static const M_ADVANCES m_Advances[] = {
 
 TEST(each_face_has_its_gdi_advances)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     FontRegistry_Reset(false);
     size_t size;
     uint8_t *const data = M_ReadFont(&size);
@@ -939,7 +949,7 @@ TEST(each_face_has_its_gdi_advances)
 // row's half size: in MS Gothic, and in IPAGothic sized em to cell.
 TEST(a_kanji_line_takes_ms_gothics_width_in_the_text_font)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
 #ifdef TEST_MS_GOTHIC
     size_t size;
     uint8_t *const data = M_ReadFont(&size);
@@ -1000,7 +1010,7 @@ static bool M_DrawsAs(const char *const family, const char *const other)
 
 TEST(a_patch_font_changes_the_face_that_draws)
 {
-    CHECK(IS_OK(Font_Init()));
+    M_Init();
     TestFonts_UseBuiltin();
     FONT *font = nullptr;
     CHECK(!Result_Ignore(FontRegistry_Open("ＭＳ ゴシック", 30, &font)));

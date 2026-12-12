@@ -129,6 +129,15 @@ TEST(base_tsa_without_nameplate_images_keeps_the_game_s_sprites)
 }
 #endif
 
+// Skips the case in the MS Gothic build when the font is missing. A case
+// calls it before it sets anything up.
+static void M_RequireFont(void)
+{
+#ifdef TEST_MS_GOTHIC
+    TestFonts_RequireMsGothic();
+#endif
+}
+
 // Pins the registry to the font under test: the built-in IPA fonts, or MS
 // Gothic from $OPENTOUHOU_MSGOTHIC.
 static void M_UseFont(void)
@@ -160,6 +169,7 @@ static int32_t M_TextColumn(void)
 
 TEST(translated_text_uses_the_patch_s_alignment_padding)
 {
+    M_RequireFont();
     GfxRecorder_Start();
     char *const directory = M_SetUp("alignment_padding", false);
     M_UseFont();
