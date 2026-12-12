@@ -182,6 +182,11 @@ th08_tests = {
       'env': ['TEST_FONT_DIR'],
     },
     'th08/playfield': {'deps': [test_deps]},
+    'th08/scenes/bonus': {
+      'part': 'th08_bonus',
+      'sources': th08_play,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th08/scenes/gameplay': {
       'part': 'th08_gameplay',
       'sources': th08_play,

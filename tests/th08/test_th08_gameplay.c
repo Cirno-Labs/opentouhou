@@ -63,6 +63,16 @@ TEST(a_practice_starts_its_stage_with_the_power_of_that_stage)
     }
 }
 
+TEST(the_end_of_the_stage_opens_the_stage_end)
+{
+    Th08Play_SetUp();
+    Th08Play_Run(1);
+    fake_Gui.result.stage_ended = true;
+    fake_Gui.calc(nullptr);
+    CHECK(Scene_IsOpen(SCENE_BONUS));
+    Th08Play_TearDown();
+}
+
 TEST(a_retry_goes_back_to_stage_1_but_keeps_the_stage_of_a_practice)
 {
     for (int32_t practice = 0; practice < 2; practice++) {
