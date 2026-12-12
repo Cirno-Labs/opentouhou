@@ -229,6 +229,7 @@ th08_tests = {
     'th08/replay': {},
     # Reads the replays in $TH08_REPLAYS, and skips without it.
     'th08/replay/retail': {},
+    'th08/replay_chain': {'sources': ['fakes/gui.c']},
     'th08/saves': {'env': ['TEST_DIR']},
     'th08/scene': {},
     'th08/scenes/pause': {
