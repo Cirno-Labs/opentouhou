@@ -534,6 +534,11 @@ void Progress_CountContinue(void)
     M_CountPlayUp(&counts[M_ALL_DIFFICULTIES].continues);
 }
 
+void Progress_CountPause(void)
+{
+    m_Progress.entry.pauses++;
+}
+
 void Progress_SumTotals(void)
 {
     PLAY_COUNTS *const counts = m_Progress.play_stats.counts;

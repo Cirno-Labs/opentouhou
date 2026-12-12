@@ -56,6 +56,11 @@ void Gui_StartLoadingBar(void)
     fake_Gui.loading_bar_starts++;
 }
 
+const GUI_PRACTICE_SONG *Gui_GetPracticeSong(void)
+{
+    return fake_Gui.practice_song;
+}
+
 void Gui_ShowSpellCardBonus(const int32_t bonus)
 {
     fake_Gui.spell_bonus_count++;

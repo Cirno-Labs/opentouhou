@@ -15,6 +15,21 @@ th08_test_libs = [
   core_audio_lib, core_config_lib, core_ini_lib, core_io_lib, core_math_lib, core_base_lib,
   core_gfx_lib, core_image_lib, test_fonts_lib,
 ]
+# The modules around the gameplay of th08_play_setup.c.
+th08_play = [
+  'th08_play_setup.c',
+  'fakes/bomb.c',
+  'fakes/bullet_pool.c',
+  'fakes/effect_pool.c',
+  'fakes/enemy.c',
+  'fakes/enemy_ecl.c',
+  'fakes/gui.c',
+  'fakes/item_pool.c',
+  'fakes/player.c',
+  'fakes/screen_effect.c',
+  'fakes/spell_card.c',
+  'fakes/stage.c',
+]
 th08_tests = {
     'th08/bomb': {
       'sources': [
@@ -167,6 +182,11 @@ th08_tests = {
       'env': ['TEST_FONT_DIR'],
     },
     'th08/playfield': {'deps': [test_deps]},
+    'th08/scenes/gameplay': {
+      'part': 'th08_gameplay',
+      'sources': th08_play,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th08/scenes/music_room': {
       'part': 'th08_music_room',
       'sources': th08_data + ['../audio_backend_fake.c'],

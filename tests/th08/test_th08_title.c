@@ -366,11 +366,11 @@ TEST(the_replay_menu_cancels_back_to_its_entry)
     M_Teardown();
 }
 
-// Leaves the title for gameplay, which is not ported and quits, and
-// begins the title again in the next calc.
+// Leaves the title for the score screen, which is not ported and quits,
+// and begins the title again in the next calc.
 static void M_Revisit(void)
 {
-    SceneTest_SwitchTo(&g_SceneFlow, SCENE_GAMEPLAY);
+    SceneTest_SwitchTo(&g_SceneFlow, SCENE_SCORE_BROWSE);
     M_Tick(m_NoInput);
     CHECK(!Scene_IsOpen(SCENE_TITLE));
     SceneTest_StartAt(&g_SceneFlow, SCENE_TITLE);

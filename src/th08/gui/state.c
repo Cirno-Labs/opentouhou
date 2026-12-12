@@ -59,14 +59,6 @@ typedef enum {
     M_RUN_HALTED, // an instruction holds the script and its timer
 } M_RUN;
 
-// Holds the song that the spell card practice plays for the cards up to
-// last_card.
-typedef struct {
-    int32_t last_card;
-    int32_t title; // the sprite of the song title, from 3
-    bool restarts; // the song starts again at each retry
-} M_PRACTICE_SONG;
-
 static GUI m_Gui;
 const GUI *const g_Gui = &m_Gui;
 
@@ -107,12 +99,16 @@ static const char *const m_MsgPaths[STAGE_COUNT][4] = {
     { "msg8a.dat", "msg8b.dat", "msg8c.dat", "msg8d.dat" },
 };
 
-static const M_PRACTICE_SONG m_PracticeSongs[] = {
-    { 1, 0, false },   { 12, 1, false },  { 16, 0, false },  { 31, 1, false },
-    { 35, 0, false },  { 53, 1, false },  { 76, 1, false },  { 99, 1, false },
-    { 118, 1, false }, { 122, 0, false }, { 142, 1, false }, { 146, 2, true },
-    { 150, 0, false }, { 170, 1, false }, { 190, 2, true },  { 193, 0, false },
-    { 204, 1, false }, { 222, 2, false },
+static const GUI_PRACTICE_SONG m_PracticeSongs[] = {
+    { 1, 1, "th08_00.mid", 0, false },    { 12, 2, "th08_03.mid", 1, false },
+    { 16, 3, "th08_04.mid", 0, false },   { 31, 4, "th08_05.mid", 1, false },
+    { 35, 5, "th08_06.mid", 0, false },   { 53, 6, "th08_07.mid", 1, false },
+    { 76, 8, "th08_09.mid", 1, false },   { 99, 9, "th08_10.mid", 1, false },
+    { 118, 11, "th08_12.mid", 1, false }, { 122, 12, "th08_13.mid", 0, false },
+    { 142, 13, "th08_14.mid", 1, false }, { 146, 15, "th08_13b.mid", 2, true },
+    { 150, 12, "th08_13.mid", 0, false }, { 170, 14, "th08_15.mid", 1, false },
+    { 190, 15, "th08_13b.mid", 2, true }, { 193, 16, "th08_18.mid", 0, false },
+    { 204, 17, "th08_19.mid", 1, false }, { 222, 20, "th08_20.mid", 2, false },
 };
 
 static const MSG_LIMITS m_MsgLimits = {
@@ -135,17 +131,6 @@ static bool M_KeepsInterface(void)
 static bool M_IsFinalStage(void)
 {
     return g_Session->run.stage >= STAGE_6A;
-}
-
-static const M_PRACTICE_SONG *M_PracticeSong(void)
-{
-    for (size_t i = 0; i < ARRAY_SIZE(m_PracticeSongs); i++) {
-        if (g_Session->run.practice_spell_card
-            <= m_PracticeSongs[i].last_card) {
-            return &m_PracticeSongs[i];
-        }
-    }
-    return nullptr;
 }
 
 static GFX_RECT M_SpriteRect(const int32_t sprite)
@@ -763,7 +748,7 @@ static RESULT M_Load(void)
     m_Gui.boss.present = false;
     Gui_HideBossBar();
     m_Gui.boss.health = 0.0f;
-    const M_PRACTICE_SONG *const song = M_PracticeSong();
+    const GUI_PRACTICE_SONG *const song = Gui_GetPracticeSong();
     if (!g_Session->run.in_spell_card_practice) {
         Anm_StartVmSeries(
             m_Gui.titles.tracks, M_TEXT_SCRIPT, GUI_TRACK_TITLE_COUNT);
@@ -1020,4 +1005,15 @@ void Gui_ShowBossSection(
     m_Gui.boss.sections[index].end = end;
     m_Gui.boss.sections[index].start = start;
     m_Gui.boss.sections[index].color = color;
+}
+
+const GUI_PRACTICE_SONG *Gui_GetPracticeSong(void)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(m_PracticeSongs); i++) {
+        if (g_Session->run.practice_spell_card
+            <= m_PracticeSongs[i].last_card) {
+            return &m_PracticeSongs[i];
+        }
+    }
+    return nullptr;
 }

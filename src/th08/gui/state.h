@@ -144,6 +144,16 @@ typedef struct {
     bool stage_ended;
 } GUI_RESULT;
 
+// Holds the song that the spell card practice plays for the cards up to
+// last_card.
+typedef struct {
+    int32_t last_card;
+    int32_t bgm; // the piece the music room lists
+    const char *path; // the song file, which names its music track
+    int32_t title; // the sprite of the song title, from 3
+    bool restarts; // the song starts again at each retry
+} GUI_PRACTICE_SONG;
+
 extern const GUI *const g_Gui;
 
 // Adds the update element (priority 15), which runs calc; calc runs
@@ -192,6 +202,10 @@ bool Gui_IsLoadingShown(void);
 // Lays the loading bar over the play area, as the pause and continue
 // menus do when they leave the game.
 void Gui_StartLoadingBar(void);
+
+// Returns the song of g_Session->run.practice_spell_card, or nullptr
+// past the last card.
+const GUI_PRACTICE_SONG *Gui_GetPracticeSong(void);
 
 // Shows bonus in popups.spell_bonus until its timer reaches 280.
 void Gui_ShowSpellCardBonus(int32_t bonus);
