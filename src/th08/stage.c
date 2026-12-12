@@ -7,6 +7,7 @@
 #include "th08/player.h"
 #include "th08/playfield.h"
 #include "th08/session.h"
+#include "th08/sse.h"
 
 #include "core/base/color.h"
 #include "core/base/cp932.h"
@@ -666,7 +667,7 @@ static void M_FadeCamera(void)
         const float t = M_FadeFraction(STAGE_FADE_FOV);
         current->fov = (end->fov - start->fov) * t + start->fov;
     }
-    current->dir = Vec3_Normalize(current->at);
+    current->dir = Sse_Vec3Normalize(current->at);
 }
 
 static void M_FadeFog(void)
@@ -1017,7 +1018,7 @@ static CHAIN_STATUS M_Update(void *const arg)
 static GFX_VIEW M_StageView(void)
 {
     STAGE_CAMERA *const camera = &m_Stage.camera.current;
-    camera->right = Vec3_Normalize(Vec3_Cross(camera->at, camera->up));
+    camera->right = Sse_Vec3Normalize(Vec3_Cross(camera->at, camera->up));
     return M_BuildStageView();
 }
 
@@ -1055,7 +1056,7 @@ static void M_DrawProjected(
     const uint32_t part)
 {
     const VEC3 center = M_Project(view, vm->pos);
-    const VEC3 right = Vec3_Normalize(
+    const VEC3 right = Sse_Vec3Normalize(
         (VEC3) { view->view.m[0][0], view->view.m[0][1], view->view.m[0][2] });
     const float width =
         quad->width != 0.0f ? quad->width : vm->sprite_data->width;
@@ -1095,7 +1096,7 @@ static void M_PlaceLineEnd(
     const ANM_VM *const vm, const GFX_VIEW *const view, const VEC3 pos,
     const float width, ANM_STRIP_VERTEX *const pair)
 {
-    const VEC3 right = Vec3_Normalize(
+    const VEC3 right = Sse_Vec3Normalize(
         (VEC3) { view->view.m[0][0], view->view.m[0][1], view->view.m[0][2] });
     const VEC3 center = M_Project(view, pos);
     const VEC3 edge = M_Project(view, Vec3_Add(pos, Vec3_Scale(right, width)));
