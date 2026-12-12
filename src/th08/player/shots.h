@@ -124,7 +124,8 @@ void Player_StartFiring(PLAYER *player);
 // Runs the fire timer from the 20th frame of the stage, firing on each new
 // frame except during a bomb of the Magic Team, Marisa or Alice; restarts
 // it while the shot button is held outside a dialogue once it stops after
-// 20 frames, and stops it while dying or respawning.
+// 20 frames, and stops it while dying or respawning. The dissolve bomb
+// holds the timer as it is.
 void Player_UpdateFiring(PLAYER *player);
 
 // Moves the bullets through their behaviors, except during the deathbomb

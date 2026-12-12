@@ -756,6 +756,9 @@ void Player_UpdateFiring(PLAYER *const player)
         || timer->current < 0) {
         return;
     }
+    if (g_Bomb->running && g_Bomb->dissolve) {
+        return;
+    }
     if (Timer_HasTicked(timer) && !(M_IsBombing() && M_HoldsFireInBombs())) {
         M_FireShots(player, timer->current);
     }

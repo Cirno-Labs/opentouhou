@@ -431,6 +431,19 @@ TEST(firing_waits_for_the_20th_stage_frame_and_runs_20_frames)
     M_TearDown();
 }
 
+TEST(the_dissolve_bomb_holds_the_fire_timer)
+{
+    M_SetUp(SHOT_TYPE_SAKUYA);
+    memset(&fake_Bomb, 0, sizeof(fake_Bomb));
+    fake_Bomb.state.running = true;
+    fake_Bomb.state.dissolve = true;
+    M_Fire(0);
+    CHECK_EQ_INT(M_Flying(), 0);
+    CHECK_EQ_INT(m_Player.shots.fire_timer.current, 0);
+    memset(&fake_Bomb, 0, sizeof(fake_Bomb));
+    M_TearDown();
+}
+
 // Lasers
 
 static PLAYER_BULLET *M_FireTrailLaser(void)
