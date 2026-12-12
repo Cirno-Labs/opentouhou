@@ -4,6 +4,7 @@
 #include "tests/th08/fakes/fake.h"
 #include "tests/th08/th08_anm_builder.h"
 #include "tests/th08/th08_data.h"
+#include "tests/th08/th08_patch_setup.h"
 #include "th08/anm.h"
 #include "th08/ascii.h"
 #include "th08/game_time.h"
@@ -14,6 +15,7 @@
 
 #include "core/base/memory.h"
 #include "stg/chain.h"
+#include "stg/note.h"
 
 #include <string.h>
 
@@ -354,4 +356,55 @@ TEST(the_ring_follows_the_boss_unless_fixed)
     M_Frames(1);
     CHECK(M_Ring()->origin.x == 22.0f);
     M_TearDown();
+}
+
+// Translations
+
+// Sets up as M_SetUp does, with spells as the spells.js of the patches.
+static void M_SetUpPatched(
+    const char *const case_name, const char *const spells)
+{
+    M_SetUp(case_name);
+    const PATCH_SETUP_FILE file = { "spells.js", spells };
+    PatchSetup_Start(m_Directory, &file, 1);
+}
+
+static void M_TearDownPatched(void)
+{
+    M_TearDown();
+    PatchSetup_Stop();
+}
+
+TEST(a_card_shows_its_translated_name_with_its_note)
+{
+    M_SetUpPatched("translated_name", "{'10': 'Moon\\u0014A note'}");
+    CHECK(!PatchSetup_NoteShows());
+    M_Start();
+    CHECK(PatchSetup_NoteShows());
+    M_TearDownPatched();
+}
+
+// base_tsa hooks the name of SpellCard::Start, which hides the note.
+TEST(a_card_hides_the_shown_note)
+{
+    M_SetUpPatched("name_hides_note", "{}");
+    Note_Show(
+        "\x14"
+        "A note");
+    CHECK(PatchSetup_NoteShows());
+    M_Start();
+    CHECK(!PatchSetup_NoteShows());
+    M_TearDownPatched();
+}
+
+// The name-only card of a resurrection is not a SpellCard::Start.
+TEST(a_name_only_card_keeps_the_shown_note)
+{
+    M_SetUpPatched("name_only_note", "{}");
+    Note_Show(
+        "\x14"
+        "A note");
+    SpellCard_StartNameOnly("Resurrection");
+    CHECK(PatchSetup_NoteShows());
+    M_TearDownPatched();
 }

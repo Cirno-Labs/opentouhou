@@ -18,6 +18,8 @@
 #include "core/base/utils.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
+#include "stg/note.h"
+#include "stg/translation.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -322,7 +324,10 @@ static void M_RenderPage(M_SPELL_SELECT *const select)
             char name[M_TEXT_BYTES];
             const SPELL_CARD_HISTORY *const history = M_History(card);
             M_DecodeText(history->name, sizeof(history->name), name);
-            M_Render(vm, name);
+            // Hides the translator note, as base_tsa's hook of the spell
+            // card name does for each card that shows its name.
+            Note_Remove();
+            M_Render(vm, Translation_GetSpellName(card, name));
         } else if (
             Progress_GetSpellCardDifficulty(card) <= DIFFICULTY_EXTRA
             || !Progress_IsSpellCardSeen(card)) {
@@ -431,11 +436,15 @@ static void M_UpdateDetails(M_SPELL_SELECT *const select)
         char name[M_TEXT_BYTES];
         M_FormatNumber(number, card);
         M_DecodeText(history->name, sizeof(history->name), name);
+        const char *shown = g_Strings[STRING_SPELL_CARD_UNKNOWN];
+        if (attempted) {
+            Note_Remove();
+            shown = Translation_GetSpellName(card, name);
+        }
         Result_Log(
             Anm_RenderText(
                 &details[0], 0xffffff, 0, g_Strings[STRING_SPELL_DETAIL_NAME],
-                number,
-                attempted ? name : g_Strings[STRING_SPELL_CARD_UNKNOWN]),
+                number, shown),
             LOG_LEVEL_WARNING);
     }
     if (all || timer == 9) {

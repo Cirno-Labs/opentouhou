@@ -20,6 +20,8 @@
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
+#include "stg/note.h"
+#include "stg/translation.h"
 
 #include <string.h>
 
@@ -344,7 +346,8 @@ void SpellCard_Start(
     Timer_Set(&sc->time_left, enemy->callbacks.time);
     Timer_Set(&sc->time_limit, enemy->callbacks.time);
     sc->name = name;
-    M_ShowSpellName(sc, face, name, 0);
+    Note_Remove();
+    M_ShowSpellName(sc, face, Translation_GetSpellName(card, name), 0);
     BulletPool_ClearAllToItems();
     Stage_StartSpellCard();
     enemy->shots.rank_speed_low = -0.5f;
