@@ -9,6 +9,7 @@
 #include "th08/game_time.h"
 #include "th08/playfield.h"
 #include "th08/progress.h"
+#include "th08/replay.h"
 #include "th08/saves.h"
 #include "th08/scene.h"
 #include "th08/scenes/gameplay.h"
@@ -46,6 +47,7 @@ void Th08Play_SetUp(void)
     Session_Reset();
     Progress_Reset();
     Gameplay_Reset();
+    Replay_Reset();
     Saves_Load();
     Anm_Init(&g_HeapAllocator);
     Chain_Init();

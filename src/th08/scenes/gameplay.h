@@ -27,9 +27,9 @@ extern const GAMEPLAY *const g_Gameplay;
 // sequence, with the random draws of the original's loading thread in
 // their order: a new game unless the stage before was cleared, then the
 // stage, the bullets and items, the enemies, the effects, the interface
-// and the spell card. A replay or a demo fails to start, and the run goes
-// back to the title. A module that fails to load removes the stage's
-// modules again and fails the begin.
+// and the spell card, then registers the recording outside replays. A
+// replay or a demo whose stage fails to load goes back to the title. A module
+// that fails to load removes the stage's modules again and fails the begin.
 extern const SCENE_STRATEGY g_SceneGameplay;
 
 // Clears what a run keeps, once as the program starts.
