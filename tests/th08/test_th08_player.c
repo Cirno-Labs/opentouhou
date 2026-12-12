@@ -866,3 +866,36 @@ TEST(spell_card_practice_buzzes_instead_of_bombing)
     CHECK(M_Queued(SOUND_EFFECT_INVALID));
     M_TearDown();
 }
+
+TEST(a_hit_in_a_last_spell_forces_the_dissolve_bomb_two_frames_on)
+{
+    M_SetUpAlive("dissolve", SHOT_TYPE_MAGIC_TEAM);
+    fake_Bomb.result.invulnerable_frames = 200;
+    Session_SetLastSpell(SESSION_LAST_SPELL_RUNNING);
+    Session_SetGauge(3000);
+    M_Hit();
+    CHECK(g_Player->state.value == PLAYER_DYING);
+    CHECK_EQ_INT(g_Player->state.bomb_window, 2);
+    CHECK(g_Player->state.dissolve_pending);
+    CHECK_EQ_INT(g_Session->gauge.value, 3000);
+    CHECK(!g_Player->vm.use_color2);
+    // The Last Spell lets no bomb start on the button.
+    Buttons_Play(M_BOMB);
+    M_Frames(1);
+    CHECK_EQ_INT(fake_Bomb.start_count, 0);
+    CHECK(M_Queued(SOUND_EFFECT_INVALID));
+    CHECK_EQ_INT(g_Player->state.bomb_window, 1);
+    Buttons_Play(0);
+    M_Frames(1);
+    CHECK_EQ_INT(fake_Bomb.start_count, 1);
+    CHECK(g_Bomb->dissolve);
+    CHECK(!g_Player->state.dissolve_pending);
+    CHECK(g_Player->state.value == PLAYER_INVULNERABLE);
+    CHECK_EQ_INT(g_Player->state.timer.current, 199);
+    CHECK(g_Session->player.bombs == 3.0f);
+    CHECK(g_Session->stats.bombs_used == 0.0f);
+    CHECK(g_Session->player.lives == 2.0f);
+    // 6 more frames of window, up to the shot type's 8.
+    CHECK_EQ_INT(g_Player->state.bomb_window, 7);
+    M_TearDown();
+}

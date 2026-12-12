@@ -122,6 +122,9 @@ typedef struct PLAYER {
         // Set while the bomb window of a death runs: a bomb then starts as
         // the other character's Last Word.
         bool last_word_ready;
+        // Set by a hit in a Last Spell, which opens a window of 2 frames:
+        // the dissolve bomb starts on its own as the window reaches 1.
+        bool dissolve_pending;
     } state;
 
     // Holds the ITEM_TYPE of the hit area that the last hit test touched.

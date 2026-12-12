@@ -67,6 +67,9 @@ typedef struct {
     // through the bomb.
     bool youkai;
     bool last_word;
+    // Set for the dissolve bomb that a hit in a Last Spell forces: it ends
+    // the Last Spell and kills the bosses as it stops.
+    bool dissolve;
     int32_t duration;
     int32_t spawn_count; // of the parts or effects that some bombs number
     TIMER timer;
@@ -107,6 +110,9 @@ extern const BOMB_STRATEGY g_BombRemilia;
 extern const BOMB_STRATEGY g_BombYoumu;
 extern const BOMB_STRATEGY g_BombYuyuko;
 
+// The dissolve bomb, the same for every character.
+extern const BOMB_HOOKS g_BombDissolve;
+
 extern const BOMB *const g_Bomb;
 
 // Stops the bomb and clears all its state.
@@ -119,11 +125,16 @@ void Bomb_Reset(void);
 BOMB_RESULT Bomb_Start(
     bool youkai, bool last_word, VEC3 player_pos, VEC3 target);
 
+// Starts the dissolve bomb and runs its first frame, as Bomb_Start does.
+BOMB_RESULT Bomb_StartDissolve(VEC3 player_pos, VEC3 target);
+
 // Runs the bomb for a frame, with the player at player_pos and the homing
 // target at target, whose x is -100 or less when there is none. Stops the
 // bomb instead once its duration is over. Either way, moves the gauge
-// 26000 over the duration towards the side of the bomb. Returns what the
-// bomb asks of the player in this frame.
+// 26000 over the duration towards the side of the bomb. The dissolve bomb
+// moves no gauge; as it stops, it ends the Last Spell, kills every boss
+// and releases its followers, and flashes the play area white. Returns
+// what the bomb asks of the player in this frame.
 BOMB_RESULT Bomb_Update(VEC3 player_pos, VEC3 target);
 
 // Places the sprites of the running bomb in the play area, with the player

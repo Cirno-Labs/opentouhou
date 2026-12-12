@@ -24,6 +24,17 @@ BOMB_RESULT Bomb_Start(
     fake_Bomb.state.running = true;
     fake_Bomb.state.youkai = youkai;
     fake_Bomb.state.last_word = last_word;
+    fake_Bomb.state.dissolve = false;
+    return fake_Bomb.result;
+}
+
+BOMB_RESULT Bomb_StartDissolve(const VEC3 player_pos, const VEC3 target)
+{
+    fake_Bomb.start_count++;
+    fake_Bomb.state.running = true;
+    fake_Bomb.state.youkai = false;
+    fake_Bomb.state.last_word = false;
+    fake_Bomb.state.dissolve = true;
     return fake_Bomb.result;
 }
 
