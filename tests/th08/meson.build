@@ -187,6 +187,11 @@ th08_tests = {
       'sources': th08_play,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th08/scenes/game_over': {
+      'part': 'th08_game_over',
+      'sources': th08_play,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th08/scenes/gameplay': {
       'part': 'th08_gameplay',
       'sources': th08_play,

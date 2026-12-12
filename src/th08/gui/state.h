@@ -19,6 +19,9 @@
 #define GUI_LOADING_TRAIL_COUNT 8
 #define GUI_BOSS_SECTION_COUNT 8
 #define GUI_MSG_NONE -1
+// Numbers the first script and sprite of times.anm, which show the steps of
+// the night.
+#define GUI_TIMES_SCRIPT 0x630
 // Numbers the sprites and scripts of face ANM face, 0 to 3, which the
 // spell card loads and the dialogue shows: the player's two characters,
 // then the boss's two.

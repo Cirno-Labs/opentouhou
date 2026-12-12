@@ -73,6 +73,17 @@ TEST(the_end_of_the_stage_opens_the_stage_end)
     Th08Play_TearDown();
 }
 
+TEST(no_life_left_opens_the_continue_menu)
+{
+    Th08Play_SetUp();
+    Th08Play_Run(1);
+    Session_SetOutOfLives(true);
+    Th08Play_Run(1);
+    CHECK(Scene_IsOpen(SCENE_GAME_OVER));
+    CHECK(!g_Session->run.playing);
+    Th08Play_TearDown();
+}
+
 TEST(a_retry_goes_back_to_stage_1_but_keeps_the_stage_of_a_practice)
 {
     for (int32_t practice = 0; practice < 2; practice++) {
