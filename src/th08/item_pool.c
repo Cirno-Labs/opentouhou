@@ -9,6 +9,7 @@
 #include "th08/playfield.h"
 #include "th08/session.h"
 #include "th08/sound.h"
+#include "th08/spell_card.h"
 
 #include "core/base/color.h"
 #include "core/base/utils.h"
@@ -148,7 +149,7 @@ static bool M_AddPower(const ITEM *const item, const int32_t amount)
     bool clear = false;
     if (M_Power() >= M_FULL_POWER) {
         M_FillPower();
-        clear = !g_Session->fight.spell_card;
+        clear = !g_SpellCard->active;
         Gui_ShowFullPowerPopup();
         M_ConvertPowerItems(item);
     }
@@ -306,6 +307,7 @@ static void M_CollectTimeOrb(const ITEM *const item)
         short_of_quota ? M_TIME_ORB_COLOR : M_TIME_ORB_QUOTA_COLOR);
     Session_AddScore(amount);
     Session_AddTimeOrbs(1);
+    SpellCard_AddBonus(8000);
     const bool focused = g_Player->move.focused != 0;
     Session_AddGauge(focused ? M_TIME_ORB_GAUGE : -M_TIME_ORB_GAUGE, false);
 }

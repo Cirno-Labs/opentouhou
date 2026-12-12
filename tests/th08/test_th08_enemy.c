@@ -41,6 +41,7 @@ static void M_WriteAnm(const char *const name)
 static void M_ResetFakes(void)
 {
     memset(&fake_Bullet, 0, sizeof(fake_Bullet));
+    memset(&fake_SpellCard, 0, sizeof(fake_SpellCard));
     memset(&fake_Ecl, 0, sizeof(fake_Ecl));
     memset(&fake_Effect, 0, sizeof(fake_Effect));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
@@ -283,11 +284,11 @@ TEST(spell_cards_take_a_seventh_and_invulnerable_bosses_a_ninth)
 {
     M_SetUp("damage_spell");
     ENEMY *const enemy = M_SpawnAt(100.0f, 100.0f, 500);
-    Session_SetSpellCard(true);
+    fake_SpellCard.state.active = true;
     fake_Player.damage = 63;
     M_Frame();
     CHECK_EQ_INT(enemy->last_damage, 9);
-    Session_SetSpellCard(false);
+    fake_SpellCard.state.active = false;
     enemy->flags.boss = true;
     Timer_Set(&enemy->invulnerable_timer, 10);
     M_Frame();

@@ -9,6 +9,7 @@
 #include "th08/player.h"
 #include "th08/screen_effect.h"
 #include "th08/session.h"
+#include "th08/spell_card.h"
 #include "th08/stage.h"
 
 #include "core/base/assert.h"
@@ -352,10 +353,12 @@ static void M_GetPracticeCard(ENEMY *const enemy, const ECL_INSTR *const instr)
 static void M_StartResurrection(
     ENEMY *const enemy, const ECL_INSTR *const instr)
 {
+    SpellCard_StartNameOnly("「リザレクション」");
 }
 
 static void M_EndSpellCardName(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
+    SpellCard_EndName();
 }
 
 static void M_GetCaptures(ENEMY *const enemy, const ECL_INSTR *const instr)

@@ -119,6 +119,7 @@ static void M_Reset(void)
     Buttons_ClearPlay();
     GameTime_Resume();
     memset(&fake_Bomb, 0, sizeof(fake_Bomb));
+    memset(&fake_SpellCard, 0, sizeof(fake_SpellCard));
     fake_Bomb.result.speed_scale = 1.0f;
     memset(&fake_Effect, 0, sizeof(fake_Effect));
     memset(&fake_Gui, 0, sizeof(fake_Gui));
@@ -522,7 +523,7 @@ TEST(the_bomb_window_grows_in_a_spell_card_and_for_the_barrier_team)
 
     M_SetUpAlive("window_card", SHOT_TYPE_MAGIC_TEAM);
     Session_SetBombs(2.0f);
-    Session_SetSpellCard(true);
+    fake_SpellCard.state.active = true;
     M_Hit();
     CHECK_EQ_INT(g_Player->state.bomb_window, 24);
     CHECK(g_Session->fight.deathbomb_freeze);
@@ -539,7 +540,7 @@ TEST(the_bomb_window_grows_in_a_spell_card_and_for_the_barrier_team)
 TEST(the_life_goes_when_the_window_closes)
 {
     M_SetUpAlive("window_close", SHOT_TYPE_MAGIC_TEAM);
-    Session_SetSpellCard(true);
+    fake_SpellCard.state.active = true;
     Session_AddTimeOrbs(200);
     Session_SetPower(40.0f);
     M_Hit();
@@ -644,7 +645,7 @@ TEST(a_graze_against_a_boss_at_the_high_gauge_drops_time_orbs)
     CHECK_EQ_INT(fake_Item.spawn_count, 1);
     CHECK(fake_Item.spawns[0].type == ITEM_GRAZE_TIME_ORB);
     CHECK(fake_Item.spawns[0].state == ITEM_HOMING);
-    Session_SetSpellCard(true);
+    fake_SpellCard.state.active = true;
     Player_CheckGraze(pos, m_Small);
     CHECK_EQ_INT(fake_Item.spawn_count, 4);
     M_TearDown();
@@ -842,7 +843,7 @@ TEST(a_bomb_in_the_window_is_the_other_characters_last_word)
 
     M_SetUpAlive("last_word_one", SHOT_TYPE_BARRIER_TEAM);
     Session_SetBombs(1.0f);
-    Session_SetSpellCard(true);
+    fake_SpellCard.state.active = true;
     M_Hit();
     CHECK(g_Session->fight.deathbomb_freeze);
     M_Frames(1);

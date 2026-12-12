@@ -12,6 +12,7 @@
 #include "th08/playfield.h"
 #include "th08/session.h"
 #include "th08/sound.h"
+#include "th08/spell_card.h"
 
 #include "core/base/assert.h"
 #include "core/base/color.h"
@@ -1067,7 +1068,7 @@ static bool M_Hit(
             if (bullet->timer.current % 2 != 0) {
                 return true;
             }
-            if (g_Session->fight.spell_card && bullet->timer.current % 4 != 0) {
+            if (g_SpellCard->active && bullet->timer.current % 4 != 0) {
                 return true;
             }
             bullet->damage = (int16_t)(bullet->damage / 3);

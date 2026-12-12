@@ -3,6 +3,7 @@
 #include "th08/enemy/pool.h"
 #include "th08/gui.h"
 #include "th08/session.h"
+#include "th08/spell_card.h"
 
 #include "core/base/assert.h"
 
@@ -176,27 +177,49 @@ ECL_STEP EnemyEcl_InterruptBoss(
     return ECL_STEP_NEXT;
 }
 
+// Starts the spell card numbered by the high word of word 0, with the
+// portrait in its low word and the bonus in word 1.
 ECL_STEP EnemyEcl_StartSpellCard(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
+    const uint32_t word = (uint32_t)instr->args[0].i;
+    SpellCard_Start(
+        (int32_t)(word >> 16), instr->text, (int16_t)(word & 0xffff),
+        (uint32_t)instr->args[1].i, enemy, instr->comment, instr->note,
+        instr->note2);
     return ECL_STEP_NEXT;
 }
 
 ECL_STEP EnemyEcl_EndSpellCard(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
+    SpellCard_End();
     return ECL_STEP_NEXT;
 }
 
+// Fixes the spell card's ring by bit 0 of int 0, or moves it to floats 1
+// to 3 and lets it follow the boss again when int 0 is 0.
 ECL_STEP EnemyEcl_SetSpellCircle(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
+    const int32_t value = EnemyEcl_GetIntArg(enemy, instr, 0);
+    SpellCard_FixEffect(M_Bit(value));
+    if (value == 0) {
+        const VEC3 pos = {
+            EnemyEcl_GetFloatArg(enemy, instr, 1),
+            EnemyEcl_GetFloatArg(enemy, instr, 2),
+            EnemyEcl_GetFloatArg(enemy, instr, 3),
+        };
+        SpellCard_SetEffectPos(pos);
+    }
     return ECL_STEP_NEXT;
 }
 
+// Holds the spell card's bonus by bit 0 of int 0.
 ECL_STEP EnemyEcl_FreezeSpellBonus(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
+    SpellCard_FreezeBonus(M_Bit(EnemyEcl_GetIntArg(enemy, instr, 0)));
     return ECL_STEP_NEXT;
 }
 
@@ -204,6 +227,7 @@ ECL_STEP EnemyEcl_SetKeepSpellCard(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
     enemy->flags.keep_spell_card = M_Bit(EnemyEcl_GetArgByte(instr, 0));
+    SpellCard_KeepBonus();
     return ECL_STEP_NEXT;
 }
 
