@@ -25,7 +25,8 @@ TEST(native_selectors_pair_halves_and_independent_attributes)
     CHECK(Result_Ignore(FontAssets_LoadGlyph(&font, "あ", &glyph)));
     CHECK_EQ_INT(glyph.selector, 0x2422);
     Text_InitRam();
-    Text_SetFont(&font, nullptr);
+    Text_SetFont(&font);
+    Text_SetGaiji(nullptr);
     Text_PutGlyph(0, 0, &glyph, TEXT_RED);
     CHECK_EQ_INT(g_Text->codes[0][0], 0x2204);
     CHECK_EQ_INT(g_Text->codes[0][1], 0x2284);
@@ -57,7 +58,8 @@ TEST(gaiji_selectors_and_reverse_blink)
         gaiji[1].rows[y] = 0x8001;
     }
     Text_InitRam();
-    Text_SetFont(nullptr, gaiji);
+    Text_SetFont(nullptr);
+    Text_SetGaiji(gaiji);
     Text_PutGaiji(4, 2, 1, TEXT_RED | TEXT_BLINK);
     CHECK_EQ_INT(g_Text->codes[2][4], 0x0156);
     CHECK_EQ_INT(g_Text->codes[2][5], 0x8156);
