@@ -1,6 +1,7 @@
 #include "th08/scene.h"
 
 #include "th08/buttons.h"
+#include "th08/scenes/bonus.h"
 #include "th08/scenes/gameplay.h"
 #include "th08/scenes/music_room.h"
 #include "th08/scenes/options.h"
@@ -18,6 +19,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_GAMEPLAY] = &g_SceneGameplay,
     [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
     [SCENE_PAUSE] = &g_ScenePause,
+    [SCENE_BONUS] = &g_SceneBonus,
     [SCENE_OPTIONS] = &g_SceneOptions,
     [SCENE_SELECT] = &g_SceneSelect,
     [SCENE_SPELL_SELECT] = &g_SceneSpellSelect,
@@ -36,6 +38,7 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_RESET, .switch_to = SCENE_RESET }),
     [SCENE_GAMEPLAY] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_PAUSE, .push = SCENE_PAUSE },
+        { .on = SCENE_EVENT_STAGE_CLEAR, .push = SCENE_BONUS },
         { .on = SCENE_EVENT_NEXT_STAGE, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_RETRY, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_SCORE_ENTRY },
