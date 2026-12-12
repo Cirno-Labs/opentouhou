@@ -473,10 +473,11 @@ static bool M_UpdateOpening(void)
 // original, the cursor never reaches the last particle.
 static void M_SpawnRain(void)
 {
-    STAFF_PARTICLE *const particle = &m_Staff.particles[m_Staff.rain_cursor];
-    if (++m_Staff.rain_cursor >= STAFF_PARTICLES) {
+    const int16_t cursor = m_Staff.rain_cursor++;
+    if (m_Staff.rain_cursor >= STAFF_PARTICLES) {
         return;
     }
+    STAFF_PARTICLE *const particle = &m_Staff.particles[cursor];
     particle->speed = (int16_t)(M_Random(24) + 8);
     particle->angle = (uint8_t)(M_Random(64) + 32);
     particle->cel = (uint8_t)M_Random(STAFF_ROLL_PARTICLE_CELS);
