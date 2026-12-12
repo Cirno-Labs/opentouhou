@@ -1,14 +1,26 @@
 #include "th08/replay.h"
 
+#include "th08/buttons.h"
+#include "th08/gui.h"
+#include "th08/progress.h"
 #include "th08/session.h"
+#include "th08/settings.h"
 
+#include "core/base/assert.h"
 #include "core/base/cp932.h"
+#include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/base/utils.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
+#include "core/math/x87.h"
+#include "stg/chain.h"
 #include "stg/lzss.h"
+#include "stg/random.h"
+#include "stg/replay_files.h"
 
 #include <limits.h>
+#include <stdio.h>
 #include <string.h>
 
 #define M_PLAIN_SIZE 0x68
@@ -25,6 +37,22 @@
 #define M_SLOTS 9
 // SaveReplay packs the data from a buffer of 4 MiB.
 #define M_MAX_DATA_SIZE 0x400000
+
+#define M_PLAY_PRIORITY 6
+#define M_START_PRIORITY 7
+#define M_RECORD_PRIORITY 17
+#define M_RESTART_PRIORITY 18
+#define M_FPS_FRAMES 30
+// The port runs at the rate the original aims for and keeps no clock
+// streak, so recording stores 60 without the fast clock bit.
+#define M_RECORD_FPS 60
+#define M_FRAMES_AFTER_CLEAR 3
+#define M_CONFIG_LIVES 0x1c
+#define M_CONFIG_SIZE 0x3c
+#define M_VERSION_BYTE 100
+#define M_SUB_VERSION 0x100
+#define M_FORMAT_VERSION 30
+#define M_TEAM_COUNT 4
 
 typedef struct {
     uint32_t size; // the file up to the user section
@@ -544,4 +572,510 @@ void Replay_Free(REPLAY_FILE *const file)
     }
     Mem_Free(file->user);
     Mem_Free(file);
+}
+
+typedef struct {
+    REPLAY_FILE *file;
+    REPLAY_MODE mode;
+    char *path;
+    int32_t slot; // the stage being recorded or played, or -1
+    int32_t frame;
+    int32_t cursor; // the last frame recorded or played
+    int32_t fps_cursor;
+    int32_t frames_after_clear; // recorded once the stage clear started
+    int32_t capacities[M_SLOTS];
+    int32_t fps_capacities[M_SLOTS];
+    bool past_end_logged;
+    CHAIN_ELEM calc;
+    CHAIN_ELEM start;
+    CHAIN_ELEM restart;
+} M_REPLAY;
+
+static M_REPLAY *m_Replay;
+static REPLAY_PLAYBACK m_Playback;
+
+const REPLAY_PLAYBACK *const g_ReplayPlayback = &m_Playback;
+
+// Returns whether the stage clear started, from which on neither playback
+// nor recording, past three frames, goes on.
+static bool M_IsStageClearing(void)
+{
+    return g_Gui->stage_clear.shown != 0;
+}
+
+static void *M_Grow(
+    void *const items, int32_t *const capacity, const int32_t count,
+    const size_t size)
+{
+    if (*capacity >= count) {
+        return items;
+    }
+    *capacity = count <= INT32_MAX / 2 ? count * 2 : count;
+    return Mem_ReallocArr(items, (size_t)*capacity, size);
+}
+
+static RESULT M_Load(M_REPLAY *const replay)
+{
+    size_t size;
+    const uint8_t *const data = ReplayFiles_Find(replay->path, &size);
+    FAIL_IF(data == nullptr, "no replay is kept for %s", replay->path);
+    READER reader;
+    Reader_OpenBuffer(&reader, data, size, nullptr);
+    const RESULT result = Replay_Load(&reader, &replay->file);
+    Reader_Close(&reader);
+    MUST(result, "%s", replay->path);
+    return OK;
+}
+
+// Returns the last stage present before the current one, or nullptr.
+static REPLAY_STAGE *M_EarlierStage(const REPLAY_FILE *const file)
+{
+    REPLAY_STAGE *earlier = nullptr;
+    for (int32_t i = 0; i < g_Session->run.stage; i++) {
+        if (file->stages[i] != nullptr) {
+            earlier = file->stages[i];
+        }
+    }
+    return earlier;
+}
+
+static RESULT M_PlayAdded(void *const arg)
+{
+    M_REPLAY *const replay = arg;
+    replay->frame = 0;
+    replay->past_end_logged = false;
+    replay->slot = -1;
+    if (replay->file == nullptr) {
+        MUST(M_Load(replay));
+    }
+    const int32_t stage_number = g_Session->run.stage;
+    FAIL_IF(
+        stage_number < STAGE_1 || stage_number >= STAGE_COUNT,
+        "no replay stage %d", stage_number);
+    const REPLAY_FILE *const file = replay->file;
+    const REPLAY_STAGE *const stage = file->stages[stage_number];
+    FAIL_IF(stage == nullptr, "replay has no stage %d", stage_number);
+    replay->slot = stage_number;
+    SESSION session = *g_Session;
+    session.run.character = file->shot;
+    // The original takes the shot type modulo 1.
+    session.run.shot_type = 0;
+    session.run.difficulty = file->difficulty;
+    session.player.point_items_total = stage->point_items_total;
+    session.rank.value = stage->rank;
+    session.player.lives = (float)stage->lives;
+    Session_DrawChecksumKeys();
+    session.player.bombs = (float)stage->bombs;
+    session.player.power = (float)stage->power;
+    Session_DrawChecksumKeys();
+    session.player.graze_total = stage->graze_total;
+    replay->cursor = 0;
+    session.player.power_item_combo = (int8_t)stage->power_item_combo;
+    session.player.max_point_value = stage->max_point_value;
+    // The original puts the replay's whole configuration in place.
+    session.run.start_lives = file->config[M_CONFIG_LIVES];
+    session.run.score_disabled = file->config[M_CONFIG_SCORE_DISABLED] != 0;
+    session.stats.spell_cards_captured = stage->spell_cards;
+    session.player.extends = stage->point_extends;
+    session.player.next_extend_items = stage->next_extend_points;
+    session.gauge.value = stage->gauge;
+    session.night.clock = stage->clock;
+    replay->fps_cursor = 0;
+    replay->frames_after_clear = 0;
+    const REPLAY_STAGE *const earlier = M_EarlierStage(file);
+    if (earlier != nullptr) {
+        session.score.value = (uint32_t)earlier->score;
+        session.score.shown = session.score.value;
+    }
+    Session_Restore(&session);
+    Random_RestoreSeed(stage->rng_seed);
+    return OK;
+}
+
+// Builds the th08.cfg-shaped config the original records, as
+// replay/th08/retail_port.c's m_Config holds the same bytes: the shipped
+// pad mapping and thresholds, which the port does not keep per game, and
+// the settings it does keep, with lives at M_CONFIG_LIVES and slowdown at
+// M_CONFIG_SCORE_DISABLED.
+static void M_BuildConfig(
+    uint8_t config[M_CONFIG_SIZE], const uint8_t lives, const bool slowdown)
+{
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, "replay config");
+    // Shoot, bomb, focus, menu, up, down, left, right, skip.
+    const int16_t buttons[] = { 0, 1, 2, 4, -1, -1, -1, -1, 3 };
+    for (size_t i = 0; i < ARRAY_SIZE(buttons); i++) {
+        Writer_WriteI16(&writer, buttons[i]);
+    }
+    Writer_WriteU16(&writer, 0);
+    Writer_WriteU32(&writer, 0x80001); // version
+    Writer_WriteI16(&writer, 600); // pad threshold x
+    Writer_WriteI16(&writer, 600); // pad threshold y
+    Writer_WriteU8(&writer, lives);
+    Writer_WriteU8(&writer, (uint8_t)g_Settings->bombs);
+    Writer_WriteU8(&writer, (uint8_t)g_Settings->color);
+    Writer_WriteU8(&writer, (uint8_t)g_Settings->music);
+    Writer_WriteU8(&writer, g_Settings->sound ? 1 : 0);
+    Writer_WriteU8(&writer, (uint8_t)g_Settings->difficulty);
+    Writer_WriteU8(&writer, 1); // windowed
+    Writer_WriteU8(&writer, 0); // frame skip
+    Writer_WriteU8(&writer, (uint8_t)g_Settings->effects_quality);
+    Writer_WriteU8(&writer, slowdown ? 1 : 0);
+    Writer_WriteU8(&writer, g_Settings->shoot_focuses ? 1 : 0);
+    Writer_WriteU8(&writer, (uint8_t)g_Settings->bgm_volume);
+    Writer_WriteU8(&writer, (uint8_t)g_Settings->se_volume);
+    for (int32_t i = 0; i < 15; i++) {
+        Writer_WriteU8(&writer, 0);
+    }
+    Writer_WriteU32(&writer, 1); // flags: color-add emulation
+    size_t size;
+    uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
+    ASSERT(size == M_CONFIG_SIZE);
+    memcpy(config, bytes, M_CONFIG_SIZE);
+    Allocator_Free(&g_HeapAllocator, bytes, size);
+    Result_Ignore(Writer_Close(&writer));
+}
+
+// Returns whether shot cleared stage without continues on Easy, Normal,
+// Hard or Lunatic.
+static bool M_HasCleared(const int32_t shot, const int32_t stage)
+{
+    const uint16_t *const cleared = g_Progress->clears[shot].no_continues;
+    for (int32_t difficulty = 0; difficulty < 4; difficulty++) {
+        if ((cleared[difficulty] & 1u << stage) != 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Returns 2 once shot cleared 6B or for a character alone, 1 once it
+// cleared 6A, else 0.
+static uint8_t M_ClearLevel(const int32_t shot)
+{
+    if (shot >= M_TEAM_COUNT || M_HasCleared(shot, STAGE_6B)) {
+        return 2;
+    }
+    return M_HasCleared(shot, STAGE_6A) ? 1 : 0;
+}
+
+static REPLAY_FILE *M_NewFile(void)
+{
+    REPLAY_FILE *const file = Mem_AllocZ(sizeof(REPLAY_FILE));
+    file->shot = g_Session->run.character;
+    file->sub_version = M_SUB_VERSION;
+    file->version_byte = M_VERSION_BYTE;
+    memcpy(file->exe_version, "0100d", 6);
+    file->exe_size = EXE_SIZE;
+    file->exe_checksum = EXE_CHECKSUM;
+    file->in_practice = g_Session->run.in_practice;
+    file->spell_card = g_Session->run.in_spell_card_practice
+        ? g_Session->run.practice_spell_card
+        : -1;
+    file->clear_level = M_ClearLevel(g_Session->run.character);
+    file->difficulty = (uint8_t)g_Session->run.difficulty;
+    // The original copies four bytes of "NO NAME".
+    memcpy(file->name, "NO N", 4);
+    M_BuildConfig(
+        file->config, g_Session->run.start_lives,
+        g_Session->run.score_disabled);
+    return file;
+}
+
+static RESULT M_RecordAdded(void *const arg)
+{
+    M_REPLAY *const replay = arg;
+    replay->frame = 0;
+    const int32_t slot = g_Session->run.stage;
+    FAIL_IF(slot < STAGE_1 || slot >= STAGE_COUNT, "no replay stage %d", slot);
+    if (replay->file == nullptr) {
+        replay->file = M_NewFile();
+    } else {
+        REPLAY_STAGE *const earlier = M_EarlierStage(replay->file);
+        if (earlier != nullptr) {
+            earlier->score = (int32_t)g_Session->score.value;
+        }
+    }
+    REPLAY_FILE *const file = replay->file;
+    if (file->stages[slot] != nullptr) {
+        Mem_Free(file->stages[slot]->frames);
+        Mem_Free(file->stages[slot]);
+    }
+    Mem_Free(file->fps[slot]);
+    file->fps[slot] = nullptr;
+    file->fps_counts[slot] = 0;
+    replay->capacities[slot] = 0;
+    replay->fps_capacities[slot] = 0;
+    REPLAY_STAGE *const stage = Mem_AllocZ(sizeof(REPLAY_STAGE));
+    file->stages[slot] = stage;
+    replay->slot = slot;
+    stage->graze_total = g_Session->player.graze_total;
+    stage->bombs = (uint8_t)X87_Ftol(g_Session->player.bombs);
+    stage->lives = (uint8_t)X87_Ftol(g_Session->player.lives);
+    stage->power = (uint8_t)X87_Ftol(g_Session->player.power);
+    stage->rank = (uint8_t)g_Session->rank.value;
+    stage->point_items_total = g_Session->player.point_items_total;
+    stage->rng_seed = g_Session->run.rng_seed;
+    stage->power_item_combo = (uint8_t)g_Session->player.power_item_combo;
+    stage->spell_cards = (uint8_t)g_Session->stats.spell_cards_captured;
+    stage->point_extends = g_Session->player.extends;
+    stage->next_extend_points = g_Session->player.next_extend_items;
+    stage->gauge = g_Session->gauge.value;
+    stage->clock = g_Session->night.clock;
+    stage->max_point_value = g_Session->player.max_point_value;
+    replay->cursor = 0;
+    replay->fps_cursor = 0;
+    stage->frames = M_Grow(
+        stage->frames, &replay->capacities[slot], 1, sizeof(REPLAY_FRAME));
+    stage->frames[0] = (REPLAY_FRAME) {};
+    stage->frame_count = 1;
+    replay->frames_after_clear = 0;
+    return OK;
+}
+
+// Restarts the count of random numbers for the calc.
+static CHAIN_STATUS M_Start(void *const arg)
+{
+    Random_ResetGenerated();
+    return CHAIN_CONTINUE;
+}
+
+static CHAIN_STATUS M_Record(void *const arg)
+{
+    M_REPLAY *const replay = arg;
+    if (!g_Session->run.playing) {
+        return CHAIN_CONTINUE;
+    }
+    Buttons_TakeLive();
+    if (g_Session->run.score_disabled) {
+        return CHAIN_CONTINUE;
+    }
+    if (M_IsStageClearing()) {
+        if (replay->frames_after_clear >= M_FRAMES_AFTER_CLEAR) {
+            return CHAIN_CONTINUE;
+        }
+        replay->frames_after_clear++;
+    }
+    const int32_t slot = replay->slot;
+    REPLAY_FILE *const file = replay->file;
+    REPLAY_STAGE *const stage = file->stages[slot];
+    replay->cursor++;
+    stage->frames = M_Grow(
+        stage->frames, &replay->capacities[slot], replay->cursor + 1,
+        sizeof(REPLAY_FRAME));
+    stage->frames[replay->cursor] = (REPLAY_FRAME) { g_Buttons->word };
+    stage->frame_count = replay->cursor + 1;
+    if (replay->frame % M_FPS_FRAMES == 0) {
+        // Each sample also writes the byte after it, which the next
+        // sample overwrites.
+        file->fps[slot] = M_Grow(
+            file->fps[slot], &replay->fps_capacities[slot],
+            replay->fps_cursor + 2, 1);
+        file->fps[slot][replay->fps_cursor] = M_RECORD_FPS;
+        file->fps[slot][replay->fps_cursor + 1] = M_RECORD_FPS;
+        file->fps_counts[slot] = replay->fps_cursor + 2;
+        replay->fps_cursor++;
+    }
+    replay->frame++;
+    return CHAIN_CONTINUE;
+}
+
+static CHAIN_STATUS M_Play(void *const arg)
+{
+    M_REPLAY *const replay = arg;
+    if (replay->slot < 0 || !g_Session->run.playing
+        || g_Session->run.score_disabled || M_IsStageClearing()) {
+        return CHAIN_CONTINUE;
+    }
+    const int32_t slot = replay->slot;
+    const REPLAY_FILE *const file = replay->file;
+    const REPLAY_STAGE *const stage = file->stages[slot];
+    if (replay->cursor < stage->frame_count) {
+        Buttons_Play(stage->frames[replay->cursor].buttons);
+        replay->cursor++;
+    } else {
+        // The original reads on into whatever follows the stage.
+        if (!replay->past_end_logged) {
+            LOG_WARNING("replay stage %d has no more frames", slot);
+            replay->past_end_logged = true;
+        }
+        Buttons_Play(0);
+    }
+    // Each sample restores the byte after the current one, the rate 30
+    // calcs later. Past the last byte the rate stays.
+    if (replay->frame % M_FPS_FRAMES == 0) {
+        if (replay->fps_cursor + 1 < file->fps_counts[slot]) {
+            const uint8_t fps = file->fps[slot][replay->fps_cursor + 1];
+            m_Playback.fps = fps & 0x7f;
+            m_Playback.fps_warning = (fps & 0x80) != 0;
+        }
+        replay->fps_cursor++;
+    }
+    replay->frame++;
+    return CHAIN_CONTINUE;
+}
+
+static CHAIN_STATUS M_Restart(void *const arg)
+{
+    const M_REPLAY *const replay = arg;
+    if (replay->slot < 0 || !g_Session->run.playing || M_IsStageClearing()) {
+        return CHAIN_CONTINUE;
+    }
+    if (Gui_IsMsgRunning() && Gui_IsMsgSkippable() && replay->frame % 3 != 2) {
+        return CHAIN_RESTART;
+    }
+    if (m_Playback.speed == REPLAY_SPEED_FAST && !g_Session->fight.boss
+        && replay->frame % 5 != 4) {
+        return CHAIN_RESTART;
+    }
+    return CHAIN_CONTINUE;
+}
+
+static void M_Deleted(void *const arg)
+{
+    M_REPLAY *const replay = arg;
+    Chain_Remove(&replay->restart);
+    Chain_Remove(&replay->start);
+    Replay_Free(replay->file);
+    Mem_Free(replay->path);
+    Mem_Free(replay);
+    m_Replay = nullptr;
+}
+
+// Returns whether file was recorded with the current config, which the
+// original asks only outside practice and Extra.
+static bool M_HasCurrentConfig(const REPLAY_FILE *const file)
+{
+    uint8_t config[M_CONFIG_SIZE];
+    M_BuildConfig(config, (uint8_t)g_Settings->lives, g_Settings->slowdown);
+    return g_Session->run.in_practice
+        || g_Session->run.difficulty >= DIFFICULTY_EXTRA
+        || memcmp(config, file->config, M_CONFIG_SIZE) == 0;
+}
+
+// Fills in what SaveReplay stores as it writes file, with new keys drawn
+// from the gameplay RNG, then writes it.
+static RESULT M_WriteFile(
+    REPLAY_FILE *const file, const int32_t slot,
+    const REPLAY_SAVE_INFO *const info, WRITER *const writer)
+{
+    file->stages[slot]->score = (int32_t)g_Session->score.value;
+    file->score = g_Session->score.shown;
+    if (file->spell_card >= 0 && file->spell_card < SPELL_CARD_COUNT) {
+        const SPELL_CARD_HISTORY *const card =
+            &g_Progress->spell_cards[file->spell_card];
+        memcpy(file->spell_card_name, card->name, sizeof(card->name));
+    }
+    file->slowdown = info->slowdown;
+    file->saved = 1;
+    snprintf(file->name, sizeof(file->name), "%s", info->name);
+    memcpy(file->date, info->date, sizeof(file->date));
+    file->random[0] = (uint8_t)(Random_U16InRange(0x80) + 0x40);
+    file->random[1] = (uint8_t)Random_U16InRange(0x100);
+    file->random[2] = (uint8_t)Random_U16InRange(0x100);
+    file->slowdown_plus = file->slowdown + 1.12f;
+    file->format_version = M_FORMAT_VERSION;
+    return Replay_Write(writer, file);
+}
+
+RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
+{
+    FAIL_IF(
+        mode != REPLAY_RECORD && mode != REPLAY_PLAY, "unknown replay mode %d",
+        mode);
+    Buttons_ClearPlay();
+    if (m_Replay != nullptr) {
+        if (mode == REPLAY_RECORD) {
+            Result_Ignore(M_RecordAdded(m_Replay));
+            return OK;
+        }
+        return M_PlayAdded(m_Replay);
+    }
+    FAIL_IF(mode == REPLAY_PLAY && path == nullptr, "replay path is missing");
+    M_REPLAY *const replay = Mem_AllocZ(sizeof(M_REPLAY));
+    m_Replay = replay;
+    replay->mode = mode;
+    replay->path = path != nullptr ? Mem_Dup(path, strlen(path) + 1) : nullptr;
+    if (mode == REPLAY_RECORD) {
+        Chain_InitElem(&replay->calc, M_Record, replay);
+        replay->calc.added = M_RecordAdded;
+        replay->calc.deleted = M_Deleted;
+        MUST(Chain_AddCalc(&replay->calc, M_RECORD_PRIORITY));
+        Chain_InitElem(&replay->start, M_Start, replay);
+        MUST(Chain_AddCalc(&replay->start, M_START_PRIORITY));
+        Random_ResetGenerated();
+        return OK;
+    }
+    Chain_InitElem(&replay->calc, M_Play, replay);
+    replay->calc.added = M_PlayAdded;
+    replay->calc.deleted = M_Deleted;
+    MUST(Chain_AddCalc(&replay->calc, M_PLAY_PRIORITY));
+    Chain_InitElem(&replay->restart, M_Restart, replay);
+    return Chain_AddCalc(&replay->restart, M_RESTART_PRIORITY);
+}
+
+void Replay_EndStage(void)
+{
+    M_REPLAY *const replay = m_Replay;
+    if (replay == nullptr || replay->mode != REPLAY_RECORD) {
+        return;
+    }
+    REPLAY_STAGE *const stage = replay->file->stages[replay->slot];
+    replay->cursor++;
+    stage->frames = M_Grow(
+        stage->frames, &replay->capacities[replay->slot], replay->cursor + 3,
+        sizeof(REPLAY_FRAME));
+    for (int32_t i = stage->frame_count; i < replay->cursor + 3; i++) {
+        stage->frames[i] = (REPLAY_FRAME) {};
+    }
+    stage->frames[replay->cursor] = (REPLAY_FRAME) {};
+    // The original sets the end of the session's stage, which a stage
+    // clear already moved on: only a stage that ends without one keeps
+    // the empty frame, and two words after it.
+    if (g_Session->run.stage == replay->slot) {
+        stage->frame_count = replay->cursor + 3;
+    }
+}
+
+void Replay_Discard(void)
+{
+    if (m_Replay != nullptr) {
+        Chain_Remove(&m_Replay->calc);
+    }
+}
+
+void Replay_Reset(void)
+{
+    memset(&m_Playback, 0, sizeof(m_Playback));
+    m_Playback.fps = 60;
+}
+
+void Replay_SetSpeed(const REPLAY_SPEED speed)
+{
+    m_Playback.speed = speed;
+}
+
+bool Replay_HasStage(const int32_t stage)
+{
+    ASSERT(stage >= STAGE_1 && stage < STAGE_COUNT);
+    const M_REPLAY *const replay = m_Replay;
+    return replay != nullptr && replay->mode == REPLAY_PLAY
+        && replay->file != nullptr && replay->file->stages[stage] != nullptr;
+}
+
+RESULT Replay_Save(WRITER *const writer, const REPLAY_SAVE_INFO *const info)
+{
+    M_REPLAY *const replay = m_Replay;
+    if (replay == nullptr) {
+        return OK;
+    }
+    REPLAY_FILE *const file = replay->file;
+    RESULT result = OK;
+    if (replay->mode == REPLAY_RECORD && M_HasCurrentConfig(file)
+        && file->config[M_CONFIG_SCORE_DISABLED] == 0) {
+        Replay_EndStage();
+        result = M_WriteFile(file, replay->slot, info, writer);
+    }
+    Chain_Remove(&replay->calc);
+    return result;
 }
