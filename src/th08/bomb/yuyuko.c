@@ -200,6 +200,16 @@ static void M_DrawLastWord(BOMB *const bomb, const ANM_DRAW *const draw)
 }
 
 const BOMB_STRATEGY g_BombYuyuko = {
-    .bomb = { M_UpdateBomb, M_DrawBomb },
-    .last_word = { M_UpdateLastWord, M_DrawLastWord },
+    .bomb = {
+        .update = M_UpdateBomb,
+        .draw = M_DrawBomb,
+        .name = STRING_BOMB_YUYUKO,
+    },
+    .last_word = {
+        .update = M_UpdateLastWord,
+        .draw = M_DrawLastWord,
+        .name = STRING_BOMB_YUYUKO_LAST_WORD,
+        .banner_sprite = 1,
+    },
+    .face = 1,
 };

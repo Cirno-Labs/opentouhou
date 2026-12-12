@@ -7,6 +7,7 @@
 #include "th08/game_time.h"
 #include "th08/session.h"
 #include "th08/sound.h"
+#include "th08/strings.h"
 
 #include "core/base/color.h"
 #include "core/base/memory.h"
@@ -37,6 +38,7 @@ static void M_SetUp(const uint8_t character)
     memset(&fake_Player, 0, sizeof(fake_Player));
     memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
     memset(&fake_ScreenEffect, 0, sizeof(fake_ScreenEffect));
+    memset(&fake_SpellCard, 0, sizeof(fake_SpellCard));
     memset(&fake_EnemyPoolState, 0, sizeof(fake_EnemyPoolState));
     Bomb_Reset();
 }
@@ -65,6 +67,44 @@ static const PLAYER_AREA *M_LastHitArea(void)
 {
     const int32_t i = (fake_Player.hit_area_count - 1) % PLAYER_AREA_COUNT;
     return &fake_PlayerState.hit_areas[i];
+}
+
+// Checks the last bomb banner: its face, its name and its sprite.
+static void M_CheckBanner(
+    const int32_t face, const STRING name, const int32_t sprite)
+{
+    CHECK_EQ_INT(fake_SpellCard.bomb_name_face, face);
+    CHECK_EQ_STR(fake_SpellCard.bomb_name, g_Strings[name]);
+    CHECK_EQ_INT(fake_SpellCard.bomb_name_sprite, sprite);
+}
+
+TEST(a_bomb_shows_its_name_with_the_face_of_its_character)
+{
+    M_SetUp(SHOT_TYPE_BARRIER_TEAM);
+    Bomb_Start(false, false, m_Player, m_NoTarget);
+    CHECK_EQ_INT(fake_SpellCard.bomb_name_count, 1);
+    M_CheckBanner(0, STRING_BOMB_REIMU, 0);
+    Bomb_Start(true, false, m_Player, m_NoTarget);
+    M_CheckBanner(1, STRING_BOMB_YUKARI, 0);
+    Bomb_Start(true, true, m_Player, m_NoTarget);
+    M_CheckBanner(1, STRING_BOMB_YUKARI_LAST_WORD, 1);
+    M_TearDown();
+}
+
+TEST(youmus_last_word_shows_the_bombs_banner_sprite)
+{
+    M_SetUp(SHOT_TYPE_GHOST_TEAM);
+    Bomb_Start(false, true, m_Player, m_NoTarget);
+    M_CheckBanner(0, STRING_BOMB_YOUMU_LAST_WORD, 0);
+    M_TearDown();
+}
+
+TEST(the_dissolve_bomb_shows_its_name_without_a_portrait)
+{
+    M_SetUp(SHOT_TYPE_GHOST_TEAM);
+    Bomb_StartDissolve(m_Player, m_NoTarget);
+    M_CheckBanner(-1, STRING_BOMB_DISSOLVE, 0);
+    M_TearDown();
 }
 
 // Reimu

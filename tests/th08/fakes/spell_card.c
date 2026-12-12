@@ -72,6 +72,8 @@ void SpellCard_ShowBombName(
 {
     fake_SpellCard.bomb_name_count++;
     fake_SpellCard.bomb_name_face = face;
+    fake_SpellCard.bomb_name = name;
+    fake_SpellCard.bomb_name_sprite = sprite;
 }
 
 void SpellCard_EndBombName(void)

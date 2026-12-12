@@ -3,6 +3,7 @@
 #include "th08/anm.h"
 #include "th08/effect_pool.h"
 #include "th08/player.h"
+#include "th08/strings.h"
 
 #include "core/math/vec.h"
 #include "stg/timer.h"
@@ -88,16 +89,23 @@ typedef struct {
     bool restarts_sprite;
 } BOMB;
 
-// Holds the hooks that run one bomb for a frame and draw it.
+// Holds the hooks that run one bomb for a frame and draw it, and the
+// name and sprite that its banner shows.
 typedef struct {
     void (*update)(BOMB *bomb);
     void (*draw)(BOMB *bomb, const ANM_DRAW *draw);
+    STRING name;
+    // 1 for a Last Word's banner, except Youmu's, which the original
+    // shows with the bomb's 0.
+    int32_t banner_sprite;
 } BOMB_HOOKS;
 
-// Holds a character's bomb and its Last Word.
+// Holds a character's bomb and its Last Word, and the face of the team,
+// 0 or 1, whose portrait their banner shows.
 typedef struct {
     BOMB_HOOKS bomb;
     BOMB_HOOKS last_word;
+    int32_t face;
 } BOMB_STRATEGY;
 
 // Each character's bomb and Last Word.
@@ -143,8 +151,10 @@ BOMB_RESULT Bomb_Update(VEC3 player_pos, VEC3 target);
 void Bomb_Draw(VEC3 player_pos, const ANM_DRAW *draw);
 
 // Sets the duration of the bomb and the invulnerable frames of the player,
-// for a strategy's first frame. Frees every part, collects every item and
-// keeps the player position as start_pos.
+// for a strategy's first frame. Shows the bomb's name on the bomb banner,
+// with the character's portrait and the Last Word's sprite for a Last
+// Word, and the dissolve bomb's without a portrait. Frees every part,
+// collects every item and keeps the player position as start_pos.
 void Bomb_SetUp(BOMB *bomb, int32_t duration, int32_t invulnerable_frames);
 
 // Returns whether the bomb's timer ticked to frame this frame.

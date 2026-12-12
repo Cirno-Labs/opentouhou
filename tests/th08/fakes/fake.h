@@ -169,7 +169,10 @@ typedef struct {
     int32_t abort_count;
     int32_t end_name_count;
     int32_t bomb_name_count;
-    int32_t bomb_name_face; // of the last SpellCard_ShowBombName
+    // The face, the name and the sprite of the last SpellCard_ShowBombName.
+    int32_t bomb_name_face;
+    const char *bomb_name;
+    int32_t bomb_name_sprite;
     int32_t end_bomb_name_count;
     int32_t bonus_added; // the sum of the SpellCard_AddBonus amounts
     int32_t time_out_count;
