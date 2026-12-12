@@ -22,7 +22,6 @@ typedef struct {
 
 typedef struct {
     PI_IMAGE image;
-    ALLOCATOR allocator;
 } STAGE_BACKDROP;
 
 typedef enum {
@@ -61,7 +60,6 @@ typedef struct {
 typedef struct {
     PI_IMAGE images[ENDING_IMAGE_COUNT];
     ENDING_COLOR_DATA colors[ENDING_COLOR_COUNT];
-    ALLOCATOR allocator;
 } ENDING_IMAGES;
 
 // Reads 4-bit RGB as value | (value << 4); as in retail, a short read keeps
