@@ -25,7 +25,8 @@ static RESULT M_Begin(const SCENE from)
     Video_ShowPage(0);
     Text_Clear(0);
     Palette_Reset();
-    Text_SetFont(&g_Assets->font, g_Assets->opening.gaiji);
+    Text_SetFont(&g_Assets->font);
+    Text_SetGaiji(g_Assets->opening.gaiji);
     MUST(Audio_BeginProcess(PROGRAM_ENDING, &g_Session->options));
     HighScores_BeginProcess(PROGRAM_ENDING);
     Random_Seed(g_Session->seed);

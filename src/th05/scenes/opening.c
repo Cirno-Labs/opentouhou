@@ -68,7 +68,8 @@ static RESULT M_Begin(const SCENE from)
     HighScores_BeginProcess(PROGRAM_OPENING);
     MusicRoom_BeginProcess();
     Text_Clear(TEXT_WHITE);
-    Text_SetFont(assets->font, assets->gaiji);
+    Text_SetFont(assets->font);
+    Text_SetGaiji(assets->gaiji);
     if (!g_Session->options.setup_complete) {
         Scene_Notify(SCENE_EVENT_OPEN_SETUP);
         return OK;
@@ -93,7 +94,8 @@ static void M_Update(void)
 static void M_End(const SCENE next)
 {
     if (m_Opening.begun) {
-        Text_SetFont(nullptr, nullptr);
+        Text_SetFont(nullptr);
+        Text_SetGaiji(nullptr);
         if (m_Opening.audio_started) {
             Audio_EndProcess();
         }
