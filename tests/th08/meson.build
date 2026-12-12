@@ -221,6 +221,11 @@ th08_tests = {
     'th08/replay/retail': {},
     'th08/saves': {'env': ['TEST_DIR']},
     'th08/scene': {},
+    'th08/scenes/pause': {
+      'part': 'th08_pause',
+      'sources': th08_play,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th08/scenes/title': {
       'part': 'th08_title',
       'sources': th08_data + ['../audio_backend_fake.c'],
