@@ -123,12 +123,12 @@ static RESULT M_Load(
 {
     READER reader;
     MUST(Vfs_Open(files, "main/GAMEFT.BFT", VFS_STREAM, &reader));
-    BFNT gaiji;
+    BFNT gaiji = {};
     RESULT result = Bfnt_Load(&reader, &g_HeapAllocator, &gaiji);
     Reader_Close(&reader);
     MUST(result);
     result = FontAssets_LoadGaiji(&gaiji, out->gaiji);
-    Mem_Free(gaiji.pixels);
+    Bfnt_Free(&gaiji);
     MUST(result);
     MUST(Palette_LoadFile(files, "main/EYE.RGB", out->eye_palette));
     for (size_t i = 0; i < ARRAY_SIZE(out->eyes); i++) {
