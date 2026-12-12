@@ -42,9 +42,17 @@ TEST(a_finished_game_goes_to_the_name_entry_and_the_scores_to_the_title)
 {
     const SCENE entry = SCENE_SCORE_ENTRY;
     CHECK_EQ_INT(M_SwitchOn(SCENE_GAMEPLAY, SCENE_EVENT_ENTER_SCORE), entry);
-    CHECK_EQ_INT(M_SwitchOn(SCENE_GAMEPLAY, SCENE_EVENT_GAME_CLEAR), entry);
     CHECK_EQ_INT(
         M_SwitchOn(SCENE_TITLE, SCENE_EVENT_OPEN_SCORES), SCENE_SCORE_BROWSE);
     CHECK_EQ_INT(M_SwitchOn(entry, SCENE_EVENT_DONE), SCENE_TITLE);
     CHECK_EQ_INT(M_SwitchOn(SCENE_SCORE_BROWSE, SCENE_EVENT_DONE), SCENE_TITLE);
+}
+
+TEST(a_clear_goes_through_the_ending_to_the_name_entry)
+{
+    const SCENE ending = SCENE_ENDING;
+    CHECK_EQ_INT(M_SwitchOn(SCENE_GAMEPLAY, SCENE_EVENT_GAME_CLEAR), ending);
+    CHECK_EQ_INT(M_SwitchOn(SCENE_TITLE, SCENE_EVENT_OPEN_ENDING), ending);
+    CHECK_EQ_INT(
+        M_SwitchOn(ending, SCENE_EVENT_ENTER_SCORE), SCENE_SCORE_ENTRY);
 }
