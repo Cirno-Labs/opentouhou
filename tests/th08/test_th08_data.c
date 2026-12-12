@@ -467,6 +467,25 @@ TEST(the_retail_title_anms_fit_after_each_other)
     NullHost_CloseFiles();
 }
 
+// The result screen numbers result00.anm's 41 sprites and 72 scripts from
+// 0x900 and resulttext.anm's from 0x9a0, after them.
+TEST(the_retail_result_anms_fit_after_each_other)
+{
+    const char *const dir = M_GetRetailDir();
+    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
+    GfxRecorder_Start();
+    Anm_Init(&g_HeapAllocator);
+    CHECK(Result_Log(Anm_Load(0x15, "result00.anm", 0x900), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(M_CountScripts(0x900), 72);
+    CHECK(Result_Log(Anm_Load(0x16, "resulttext.anm", 0x9a0), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(M_CountSprites(0x15, 0x900, 0x9a0), 41);
+    CHECK_EQ_INT(M_CountSprites(0x16, 0x9a0, ANM_SPRITE_COUNT), 31);
+    Anm_Shutdown();
+    GfxRecorder_Stop();
+    NullHost_CloseFiles();
+}
+
 // Loads name from first and checks that its sprites and scripts fit in
 // the size entries the interface leaves it.
 static void M_CheckFits(

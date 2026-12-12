@@ -68,6 +68,53 @@
     STRING(SHOT_NAME_REMILIA, 0x4b7278, "レミリア・Ｓ　　")                    \
     STRING(SHOT_NAME_YOUMU, 0x4b7264, "魂魄　妖夢　　　")                      \
     STRING(SHOT_NAME_YUYUKO, 0x4b7250, "西行寺　幽々子　")                     \
+    STRING(SHOT_NAME_ALL_SHOTS, 0x4b723c, "全主人公合計　　")                  \
+    STRING(SHOT_TYPE_BARRIER_TEAM, 0x4b7bc0, "Rm & Yk")                        \
+    STRING(SHOT_TYPE_MAGIC_TEAM, 0x4b7bb8, "Ms & Al")                          \
+    STRING(SHOT_TYPE_SCARLET_TEAM, 0x4b7bb0, "Sk & Rr")                        \
+    STRING(SHOT_TYPE_GHOST_TEAM, 0x4b7ba8, "Ym & Yy")                          \
+    STRING(SHOT_TYPE_REIMU, 0x4b7ba0, "Reimu  ")                               \
+    STRING(SHOT_TYPE_YUKARI, 0x4b7b98, "Yukari ")                              \
+    STRING(SHOT_TYPE_MARISA, 0x4b7b90, "Marisa ")                              \
+    STRING(SHOT_TYPE_ALICE, 0x4b7b88, "Alice  ")                               \
+    STRING(SHOT_TYPE_SAKUYA, 0x4b7b80, "Sakuya ")                              \
+    STRING(SHOT_TYPE_REMILIA, 0x4b7b78, "Remilia")                             \
+    STRING(SHOT_TYPE_YOUMU, 0x4b7b70, "Youmu  ")                               \
+    STRING(SHOT_TYPE_YUYUKO, 0x4b7b68, "Yuyuko ")                              \
+    STRING(                                                                    \
+        RESULT_HEADER, 0x4b7cd4, "No  Name       Score(Stage)   Date   Slow")  \
+    STRING(RESULT_RANK, 0x4b692c, "%2d")                                       \
+    STRING(RESULT_ENTRY, 0x4b7cb8, "%8s %9d%1d(%d)")                           \
+    STRING(RESULT_ENTRY_CLEAR, 0x4b7ca8, "%8s %9d%1d(C)")                      \
+    STRING(RESULT_DATE, 0x4b7c98, " %5s   %3.2f")                              \
+    STRING(RESULT_SPELL_HEADER, 0x4b795c, "%3d/%3d（キャラ切り替え↓↑）")       \
+    STRING(RESULT_UNKNOWN_SPELL_CARD, 0x4b77d8, "？？？？？")                  \
+    STRING(RESULT_SPELL_NUMBER, 0x4b7c78, "No.%.2d")                           \
+    STRING(RESULT_SPELL_COUNTS, 0x4b7c58, "%3d/%3d(%s)")                       \
+    STRING(RESULT_SPELL_NO_COUNTS, 0x4b7c64, "---/---(-)")                     \
+    STRING(RESULT_MAX_BONUS, 0x4b7c44, "MaxBonus %8d")                         \
+    STRING(RESULT_DIFFICULTY_EASY, 0x4b7ae8, "      Easy")                     \
+    STRING(RESULT_DIFFICULTY_NORMAL, 0x4b7adc, "    Normal")                   \
+    STRING(RESULT_DIFFICULTY_HARD, 0x4b7ad0, "      Hard")                     \
+    STRING(RESULT_DIFFICULTY_LUNATIC, 0x4b7ac4, "   Lunatic")                  \
+    STRING(RESULT_DIFFICULTY_EXTRA, 0x4b7ab8, "     Extra")                    \
+    STRING(REPLAY_SAVE_HEADER, 0x4b7c1c, "No.   Name     Date   Player Score") \
+    STRING(REPLAY_SAVE_SLOT, 0x4b7c00, "No.%.2d %8s %5s  %7s %9d0")            \
+    STRING(                                                                    \
+        REPLAY_SAVE_EMPTY, 0x4b7bc8,                                           \
+        "No.%.2d -------- --/--  -------          0")                          \
+    STRING(REPLAY_SAVE_CURSOR, 0x4b7bf4, "      %8s")                          \
+    STRING(STATS_RUN_TIME, 0x4b7a9c, "総起動時間   %.2d:%.2d:%.2d")            \
+    STRING(STATS_PLAY_TIME, 0x4b7a80, "総プレイ時間 %.2d:%.2d:%.2d")           \
+    STRING(                                                                    \
+        STATS_PLAYS_HEADER, 0x4b7a44,                                          \
+        "プレイ回数　　　 　Easy 　Norm 　Hard 　Luna  Extra  Total")          \
+    STRING(STATS_PLAYS, 0x4b7a28, "%s %6d %6d %6d %6d %6d %6d")                \
+    STRING(STATS_CLEARS, 0x4b79fc, "クリア回数  　　 %6d %6d %6d %6d %6d %6d") \
+    STRING(                                                                    \
+        STATS_CONTINUES, 0x4b79d0, "コンティニュー   %6d %6d %6d %6d %6d %6d") \
+    STRING(                                                                    \
+        STATS_PRACTICES, 0x4b79a4, "プラクティス　   %6d %6d %6d %6d %6d %6d") \
     STRING(                                                                    \
         LAST_WORD_EXTRA_CAPTURES, 0x4b8c04,                                    \
         "挑戦可能条件：望月（エキストラ）をスペルカード７枚以上取得して")      \
