@@ -16,20 +16,8 @@
 #define M_TABLE_SIZE_BIAS 567891u
 #define M_FILE_HEADER_SIZE 4
 
-typedef struct {
-    char letter;
-    CRYPT_KEY key;
-} M_FILE_KIND;
-
 static const CRYPT_KEY m_HeaderKey = { 0x1b, 0x37, M_HEADER_SIZE, 1024 };
 static const CRYPT_KEY m_TableKey = { 0x3e, 0x9b, 128, 1024 };
-
-static const M_FILE_KIND m_FileKinds[] = {
-    { 'M', { 0x1b, 0x37, 64, 10240 } },  { 'T', { 0x51, 0xe9, 64, 12288 } },
-    { 'A', { 0xc1, 0x51, 5120, 8192 } }, { 'J', { 0x03, 0x19, 5120, 30720 } },
-    { 'E', { 0xab, 0xcd, 512, 4096 } },  { 'W', { 0x12, 0x34, 1024, 10240 } },
-    { '-', { 0x35, 0x97, 128, 10240 } }, { '*', { 0x99, 0x37, 1024, 4096 } },
-};
 
 static RESULT M_UnpackTable(
     READER *const archive, const uint32_t table_offset,
@@ -54,7 +42,24 @@ static RESULT M_UnpackTable(
     return OK;
 }
 
-static RESULT M_ReadTable(READER *const archive, ARCHIVE_TABLE *const table)
+// Returns the key of the file kind that data starts with, or nullptr when
+// data is not encrypted.
+static const CRYPT_KEY *M_FindFileKey(
+    const PBGZ_FILE_KEYS *const keys, const uint8_t *const data,
+    const size_t size)
+{
+    if (size <= M_FILE_HEADER_SIZE || memcmp(data, "edz", 3) != 0) {
+        return nullptr;
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(keys->kinds); i++) {
+        if (data[3] == (uint8_t)keys->kinds[i].letter) {
+            return &keys->kinds[i].key;
+        }
+    }
+    return nullptr;
+}
+
+RESULT Pbgz_ReadTable(READER *const archive, ARCHIVE_TABLE *const table)
 {
     uint32_t magic = 0;
     Reader_Read(archive, &magic);
@@ -90,28 +95,12 @@ static RESULT M_ReadTable(READER *const archive, ARCHIVE_TABLE *const table)
     return result;
 }
 
-// Returns the key of the file kind that data starts with, or nullptr when
-// data is not encrypted.
-static const CRYPT_KEY *M_FindFileKey(
-    const uint8_t *const data, const size_t size)
-{
-    if (size <= M_FILE_HEADER_SIZE || memcmp(data, "edz", 3) != 0) {
-        return nullptr;
-    }
-    for (size_t i = 0; i < ARRAY_SIZE(m_FileKinds); i++) {
-        if (data[3] == (uint8_t)m_FileKinds[i].letter) {
-            return &m_FileKinds[i].key;
-        }
-    }
-    return nullptr;
-}
-
-static RESULT M_ReadEntry(
-    READER *const archive, const void *const context, const void *const data,
+RESULT Pbgz_ReadEntry(
+    READER *const archive, const void *const keys, const void *const data,
     uint8_t *const out, const size_t size)
 {
     MUST(Pbg4_ReadEntry(archive, data, out, size));
-    const CRYPT_KEY *const key = M_FindFileKey(out, size);
+    const CRYPT_KEY *const key = M_FindFileKey(keys, out, size);
     if (key != nullptr) {
         const size_t body_size = size - M_FILE_HEADER_SIZE;
         uint8_t *const body = Mem_Alloc(body_size);
@@ -122,9 +111,3 @@ static RESULT M_ReadEntry(
     }
     return OK;
 }
-
-const ARCHIVE_FORMAT g_PbgzFormat = {
-    .lookup = ARCHIVE_LOOKUP_LAST_NOCASE,
-    .read_table = M_ReadTable,
-    .read_entry = M_ReadEntry,
-};

@@ -212,7 +212,7 @@ TEST(every_entry_of_the_retail_archive_decodes)
     CHECK(Result_Log(Reader_OpenFile(&file, path), LOG_LEVEL_ERROR));
     ARCHIVE *archive;
     CHECK(Result_Log(
-        Archive_Open(&g_PbgzFormat, &file, &g_HeapAllocator, &archive),
+        Archive_Open(&g_DataFormat, &file, &g_HeapAllocator, &archive),
         LOG_LEVEL_ERROR));
     const int32_t count = Archive_GetCount(archive);
     CHECK(count > 0);
@@ -258,7 +258,7 @@ static int32_t M_ListEntries(
     CHECK(Result_Log(Reader_OpenFile(&file, path), LOG_LEVEL_ERROR));
     ARCHIVE *archive;
     CHECK(Result_Log(
-        Archive_Open(&g_PbgzFormat, &file, &g_HeapAllocator, &archive),
+        Archive_Open(&g_DataFormat, &file, &g_HeapAllocator, &archive),
         LOG_LEVEL_ERROR));
     const int32_t count = Archive_GetCount(archive);
     *names = Mem_AllocArr((size_t)count, sizeof(char *));

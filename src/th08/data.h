@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/archive/format.h"
 #include "core/base/memory.h"
 #include "core/base/result.h"
 #include "core/io/reader.h"
@@ -17,6 +18,9 @@
 // patches: front, text, and title*, result*, music* and staff*. Every
 // other file replaces the game's file.
 extern const PATCH_GAME g_PatchGame;
+
+// Describes th08.dat: PBGZ with th08's keys for its encrypted entries.
+extern const ARCHIVE_FORMAT g_DataFormat;
 
 #define DATA_ARCHIVE_COUNT 2
 
