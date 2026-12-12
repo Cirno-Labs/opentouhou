@@ -450,6 +450,36 @@ TEST(stage_5_picks_the_ending_by_the_clears)
     }
 }
 
+TEST(a_replay_picks_the_ending_by_its_recorded_clear_level)
+{
+    static const struct {
+        uint8_t recorded;
+        int32_t script;
+        uint8_t level;
+    } cases[] = {
+        { 0, 1, 0 },
+        { 1, 2, 1 },
+        { 2, 3, 1 },
+        { 3, 1, 0 },
+    };
+    for (size_t i = 0; i < 4; i++) {
+        MSG_BUILDER msg;
+        M_HaltingScripts(&msg, 11);
+        GuiSetup_SetUp("replay_ending", STAGE_5, &msg);
+        // The saves of the player do not count in a replay.
+        Progress_MarkCleared(
+            SHOT_TYPE_BARRIER_TEAM, DIFFICULTY_NORMAL, STAGE_6B, false);
+        SESSION session = *g_Session;
+        session.run.in_replay = true;
+        session.run.replay_clear_level = cases[i].recorded;
+        Session_Restore(&session);
+        Gui_StartMsg(10);
+        CHECK_EQ_INT(g_Gui->msg.script, cases[i].script);
+        CHECK_EQ_INT(g_Gui->msg.clear_level, cases[i].level);
+        GuiSetup_TearDown();
+    }
+}
+
 TEST(stage_6b_shortens_its_late_dialogues)
 {
     MSG_BUILDER msg;

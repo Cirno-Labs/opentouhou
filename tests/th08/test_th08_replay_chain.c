@@ -356,6 +356,18 @@ TEST(each_stage_of_a_playback_starts_from_its_own_seed)
     M_TearDown();
 }
 
+TEST(playback_keeps_the_clear_level_it_was_recorded_with)
+{
+    REPLAY_FILE *const file = M_File();
+    file->clear_level = 2;
+    file->stages[STAGE_5] = M_Stage(0x5555, 4);
+    M_Keep(file);
+    M_SetUp(STAGE_5, true);
+    CHECK(Result_Log(Replay_Register(REPLAY_PLAY, M_PATH), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(g_Session->run.replay_clear_level, 2);
+    M_TearDown();
+}
+
 TEST(playback_stops_once_the_stage_clear_starts)
 {
     REPLAY_FILE *const file = M_File();
