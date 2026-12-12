@@ -197,6 +197,14 @@ th08_tests = {
       'sources': th08_play,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    # Builds its data files, and also reads the retail endings in
+    # $TH08_DATA, with that test skipped without it.
+    'th08/scenes/ending': {
+      'part': 'th08_ending',
+      'sources': th08_data + ['../audio_backend_fake.c'],
+      'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th08/scenes/music_room': {
       'part': 'th08_music_room',
       'sources': th08_data + ['../audio_backend_fake.c'],
