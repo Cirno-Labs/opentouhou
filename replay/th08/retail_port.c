@@ -70,13 +70,14 @@ static bool M_IsLoaded(void)
 }
 
 // Tells whether a load runs that the native port does at once: a stage's,
-// or the title's as it comes back after a game.
+// or the title's as it comes back after a game. A game that ends sets the
+// stage's loading state without a load and leaves it set at the title.
 static bool M_IsLoading(void)
 {
-    if (RETAIL_GAME_MANAGER_AT->loading_thread_state != 0) {
-        return true;
+    if (RETAIL_APP_AT->cur_scene == RETAIL_SCENE_TITLE) {
+        return !M_IsLoaded();
     }
-    return RETAIL_APP_AT->cur_scene == RETAIL_SCENE_TITLE && !M_IsLoaded();
+    return RETAIL_GAME_MANAGER_AT->loading_thread_state != 0;
 }
 
 // Tells whether the stage's loading thread reached its end and waits for
