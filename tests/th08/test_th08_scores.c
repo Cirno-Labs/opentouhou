@@ -6,6 +6,7 @@
 #include "tests/test_dir.h"
 #include "tests/th08/th08_anm_builder.h"
 #include "tests/th08/th08_data.h"
+#include "tests/th08/th08_patch_setup.h"
 #include "th08/anm.h"
 #include "th08/ascii.h"
 #include "th08/buttons.h"
@@ -573,4 +574,51 @@ TEST(the_screen_steps_and_draws_every_sprite)
     M_Run(2);
     CHECK_EQ_INT(GfxRecorder_QuadCount(), SCORES_SPRITE_COUNT + 1);
     M_Teardown();
+}
+
+// Translations
+
+// Browses to the first page of every spell card of every shot, with spells
+// as the spells.js of the patches and cards 0 and 1 attempted in the saved
+// score file, which the browser loads.
+static void M_BrowsePatchedSpellCards(
+    const char *const case_name, const char *const spells)
+{
+    M_Setup(case_name);
+    const PATCH_SETUP_FILE file = { "spells.js", spells };
+    PatchSetup_Start(m_Directory, &file, 1);
+    Progress_AddSpellCardAttempt(0, "Name", "User");
+    Progress_AddSpellCardAttempt(1, "Name", "User");
+    Progress_Save();
+    SceneTest_StartAt(&g_SceneFlow, SCENE_SCORE_BROWSE);
+    M_Run(21);
+    M_Press(m_Down);
+    M_Press(m_Shoot);
+    M_Run(20);
+    M_Press(m_Shoot);
+    M_Run(20);
+    M_Press(m_Shoot);
+    M_Run(20);
+}
+
+static void M_TeardownPatched(void)
+{
+    M_Teardown();
+    PatchSetup_Stop();
+}
+
+TEST(the_spell_cards_show_their_translated_names_with_their_notes)
+{
+    M_BrowsePatchedSpellCards("spell_translated", "{'1': 'Moon\\u0014A note'}");
+    CHECK(PatchSetup_NoteShows());
+    M_TeardownPatched();
+}
+
+// base_tsa hooks each name of the list, which hides the note: card 1 hides
+// the note of card 0.
+TEST(each_spell_card_name_hides_the_note)
+{
+    M_BrowsePatchedSpellCards("spell_note", "{'0': 'Moon\\u0014A note'}");
+    CHECK(!PatchSetup_NoteShows());
+    M_TeardownPatched();
 }

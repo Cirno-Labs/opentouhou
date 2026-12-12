@@ -51,6 +51,7 @@
     STRING(SPELL_DETAIL_NOTE_HEADER, 0x4b9344, "カードの補足")                 \
     STRING(SPELL_DETAIL_NO_NOTE, 0x4b9330, "？？？？？？？？？")               \
     STRING(SPELL_BLANK, 0x4b4cbc, " ")                                         \
+    STRING(SPELL_RESURRECTION, 0x4b495c, "「リザレクション」")                 \
     STRING(SPELL_DIFFICULTY_EASY, 0x4b86dc, "初月（イージー）")                \
     STRING(SPELL_DIFFICULTY_NORMAL, 0x4b86c8, "三日月（ノーマル）")            \
     STRING(SPELL_DIFFICULTY_HARD, 0x4b86b4, "上つ弓張（ハード）")              \

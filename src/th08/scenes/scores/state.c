@@ -17,6 +17,8 @@
 #include "core/base/string.h"
 #include "core/io/writer.h"
 #include "stg/chain.h"
+#include "stg/note.h"
+#include "stg/translation.h"
 
 #include <string.h>
 
@@ -896,8 +898,13 @@ static void M_RenderSpellName(ANM_VM *const vm, const int32_t card)
     if (Result_Log(
             Cp932_DecodeText((const char *)history->name, length, &name),
             LOG_LEVEL_WARNING)) {
+        // Hides the translator note, as base_tsa's hook of the spell card
+        // name does for each card that shows its name.
+        Note_Remove();
         Result_Log(
-            Anm_RenderText(vm, 0xffffff, 0, "%s", name), LOG_LEVEL_WARNING);
+            Anm_RenderText(
+                vm, 0xffffff, 0, "%s", Translation_GetSpellName(card, name)),
+            LOG_LEVEL_WARNING);
         Mem_Free(name);
     }
 }

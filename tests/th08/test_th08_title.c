@@ -5,6 +5,7 @@
 #include "tests/test_dir.h"
 #include "tests/th08/th08_anm_builder.h"
 #include "tests/th08/th08_data.h"
+#include "tests/th08/th08_patch_setup.h"
 #include "th08/anm.h"
 #include "th08/ascii.h"
 #include "th08/buttons.h"
@@ -962,6 +963,51 @@ TEST(the_title_returns_from_a_practice_to_its_card)
     CHECK_EQ_STR(strings[8].text, " No.167");
     CHECK_EQ_INT(strings[8].color, COLOR_WHITE);
     M_Teardown();
+}
+
+// Opens the card list of Stage 6B with spells as the spells.js of the
+// patches: card 147, which no game attempted, under the cursor, then cards
+// 148 and 149.
+static void M_OpenPatchedCards(
+    const char *const case_name, const char *const spells)
+{
+    M_Setup(case_name);
+    const PATCH_SETUP_FILE file = { "spells.js", spells };
+    PatchSetup_Start(m_Directory, &file, 1);
+    M_OpenTitle();
+    M_Attempt(SHOT_TYPE_BARRIER_TEAM, 148, false);
+    M_Attempt(SHOT_TYPE_BARRIER_TEAM, 149, false);
+    M_OpenSpellPractice();
+    M_OpenCards(STAGE_6B);
+}
+
+static void M_TeardownPatched(void)
+{
+    M_Teardown();
+    PatchSetup_Stop();
+}
+
+// base_tsa hooks the names of the page, which each hide the note: card
+// 149 hides the note of card 148.
+TEST(each_name_of_the_card_list_hides_the_note)
+{
+    M_OpenPatchedCards("spell_page_note", "{'148': 'Moon\\u0014A note'}");
+    CHECK(!PatchSetup_NoteShows());
+    M_TeardownPatched();
+}
+
+// base_tsa also hooks the name of the details, which hides the note.
+TEST(the_details_show_the_translated_name_and_hide_the_note)
+{
+    M_OpenPatchedCards("spell_details_note", "{'149': 'Star\\u0014A note'}");
+    CHECK(PatchSetup_NoteShows());
+    M_Press(m_Down);
+    M_Run(20);
+    CHECK(!PatchSetup_NoteShows());
+    M_Press(m_Down);
+    M_Run(20);
+    CHECK(PatchSetup_NoteShows());
+    M_TeardownPatched();
 }
 
 TEST(a_last_word_opens_by_its_rule_and_plays_its_stage_on_normal)

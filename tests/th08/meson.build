@@ -115,8 +115,9 @@ th08_tests = {
         'fakes/item_pool.c',
         'fakes/player.c',
         'fakes/stage.c',
+        'th08_patch_setup.c',
       ],
-      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     },
     'th08/item_pool': {
       'sources': [
@@ -251,15 +252,21 @@ th08_tests = {
     },
     'th08/scenes/scores': {
       'part': 'th08_scores',
-      'sources': th08_data + ['../audio_backend_fake.c'],
+      'sources': th08_data + [
+        '../audio_backend_fake.c',
+        'th08_patch_setup.c',
+      ],
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
-      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     },
     'th08/scenes/title': {
       'part': 'th08_title',
-      'sources': th08_data + ['../audio_backend_fake.c'],
+      'sources': th08_data + [
+        '../audio_backend_fake.c',
+        'th08_patch_setup.c',
+      ],
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
-      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     },
     'th08/screen_effect': {'sources': ['../gfx_recorder.c']},
     'th08/session': {},

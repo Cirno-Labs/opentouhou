@@ -11,6 +11,7 @@
 #include "th08/session.h"
 #include "th08/spell_card.h"
 #include "th08/stage.h"
+#include "th08/strings.h"
 
 #include "core/base/assert.h"
 #include "core/base/color.h"
@@ -353,7 +354,7 @@ static void M_GetPracticeCard(ENEMY *const enemy, const ECL_INSTR *const instr)
 static void M_StartResurrection(
     ENEMY *const enemy, const ECL_INSTR *const instr)
 {
-    SpellCard_StartNameOnly("「リザレクション」");
+    SpellCard_StartNameOnly(g_Strings[STRING_SPELL_RESURRECTION]);
 }
 
 static void M_EndSpellCardName(ENEMY *const enemy, const ECL_INSTR *const instr)
