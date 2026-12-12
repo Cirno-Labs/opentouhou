@@ -219,6 +219,25 @@ TEST(the_shoot_button_ends_a_wait_after_its_least_frames)
     GuiSetup_TearDown();
 }
 
+TEST(a_press_as_a_wait_runs_out_ends_it_as_a_press)
+{
+    MSG_BUILDER msg;
+    MsgBuilder_Init(&msg);
+    const int32_t s = MsgBuilder_BeginScript(&msg);
+    MsgBuilder_OpInt(&msg, s, 0, MSG_OP_WAIT, 7);
+    MsgBuilder_Op(&msg, s, 0, MSG_OP_HALT);
+    GuiSetup_SetUp("press_out", STAGE_1, &msg);
+    Gui_StartMsg(0);
+    GuiSetup_Run(7);
+    CHECK_EQ_INT(g_Gui->msg.wait_frames, 7);
+    GuiSetup_Press(GUI_SETUP_SHOOT);
+    GuiSetup_Run(1);
+    CHECK_EQ_INT(g_Gui->msg.pc, 1);
+    CHECK_EQ_INT(g_Gui->msg.min_wait_frames, 8);
+    CHECK(g_Gui->msg.new_page);
+    GuiSetup_TearDown();
+}
+
 TEST(skip_fast_forwards_a_skippable_script)
 {
     MSG_BUILDER msg;
