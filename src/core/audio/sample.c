@@ -50,6 +50,9 @@ static void M_Fail(AUDIO_SAMPLE *const sample, const RESULT result)
 static RESULT M_Append(AUDIO_SAMPLE *const sample, AUDIO_JOB *const job)
 {
     const uint32_t count = job->output_count - job->output_offset;
+    if (count == 0) {
+        return OK;
+    }
     const size_t maximum = SIZE_MAX / (2 * sizeof(float));
     FAIL_IF(
         sample->count > maximum - count, "Decoded audio sample is too large");
