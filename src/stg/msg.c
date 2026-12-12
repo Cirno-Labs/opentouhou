@@ -13,6 +13,17 @@ bool Msg_IsFinalOp(const uint8_t opcode)
         || opcode == MSG_OP_NEXT_SCENE;
 }
 
+bool Msg_IsAutoLineOp(const uint8_t opcode)
+{
+    return opcode == MSG_OP_TEXT || opcode == MSG_OP_FIRST_CHOICE
+        || opcode == MSG_OP_SECOND_CHOICE;
+}
+
+bool Msg_IsAutoEndOp(const uint8_t opcode)
+{
+    return opcode == MSG_OP_WAIT || opcode == MSG_OP_SPEAKER;
+}
+
 static size_t M_ArgsSize(const uint8_t opcode)
 {
     switch (opcode) {

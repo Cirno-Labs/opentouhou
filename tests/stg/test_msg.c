@@ -355,3 +355,14 @@ TEST(the_side_count_of_the_limits_bounds_the_portraits)
     CHECK(!Result_Ignore(M_ReadWith(&msg, &m_Th08Limits, &rejected)));
     CHECK_EQ_INT(rejected.count, 0);
 }
+
+TEST(auto_lines_are_text_and_choice_ops)
+{
+    CHECK(Msg_IsAutoLineOp(MSG_OP_TEXT));
+    CHECK(Msg_IsAutoLineOp(MSG_OP_FIRST_CHOICE));
+    CHECK(Msg_IsAutoLineOp(MSG_OP_SECOND_CHOICE));
+    CHECK(!Msg_IsAutoLineOp(MSG_OP_LINE));
+    CHECK(Msg_IsAutoEndOp(MSG_OP_WAIT));
+    CHECK(Msg_IsAutoEndOp(MSG_OP_SPEAKER));
+    CHECK(!Msg_IsAutoEndOp(MSG_OP_TEXT));
+}

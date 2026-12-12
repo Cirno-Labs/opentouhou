@@ -4,6 +4,7 @@
 #include "th08/ascii.h"
 #include "th08/bullet_pool.h"
 #include "th08/buttons.h"
+#include "th08/data.h"
 #include "th08/enemy.h"
 #include "th08/game_time.h"
 #include "th08/gui/draw.h"
@@ -16,6 +17,7 @@
 #include "th08/sound.h"
 #include "th08/stage.h"
 
+#include "core/base/arena.h"
 #include "core/base/assert.h"
 #include "core/base/color.h"
 #include "core/base/log.h"
@@ -25,6 +27,8 @@
 #include "core/io/reader.h"
 #include "core/vfs.h"
 #include "stg/chain.h"
+#include "stg/note.h"
+#include "stg/script_diff.h"
 
 #include <string.h>
 
@@ -50,6 +54,7 @@
 #define M_NOTICE_POPUP_FRAMES 180
 #define M_SPELL_BONUS_POPUP_FRAMES 280
 #define M_SPELL_FAILED GUI_NOTICE_SPELL_BONUS_FAILED
+#define M_DIFF_ARENA_CAPACITY (16 * 1024 * 1024)
 
 // Tells how a frame of the dialogue script ended.
 typedef enum {
@@ -386,14 +391,17 @@ static void M_ShowPortrait(const MSG_INSTR *const instr)
 }
 
 static void M_WriteLine(
-    const int32_t line, const int32_t color_of, const char *const text)
+    const int32_t line, const int32_t color_of, const MSG_INSTR *const instr)
 {
     ANM_VM *const vm = &m_Gui.msg.lines[line];
+    if (instr->removes_note) {
+        Note_Remove();
+    }
     Anm_StartScript(vm, M_LINE_SCRIPT + line);
     vm->font_height = M_FONT_SIZE;
     vm->font_width = M_FONT_SIZE;
     Result_Log(
-        Anm_RenderText(vm, m_TextColors[color_of], 0, "%s", text),
+        Anm_RenderText(vm, m_TextColors[color_of], 0, "%s", instr->text),
         LOG_LEVEL_WARNING);
     m_Gui.msg.wait_frames = 0;
 }
@@ -408,13 +416,13 @@ static void M_BlankLine(const int32_t color_of)
     }
 }
 
-static void M_WriteText(const char *const text)
+static void M_WriteText(const MSG_INSTR *const instr)
 {
     if (m_Gui.msg.new_page) {
         M_BlankLine(m_Gui.msg.speaker);
         m_Gui.msg.next_line = 0;
     }
-    M_WriteLine(m_Gui.msg.next_line, m_Gui.msg.speaker, text);
+    M_WriteLine(m_Gui.msg.next_line, m_Gui.msg.speaker, instr);
     m_Gui.msg.new_page = false;
     m_Gui.msg.next_line++;
 }
@@ -557,16 +565,16 @@ static M_RUN M_RunInstrs(GUI_RESULT *const result)
             if (instr->index == 0) {
                 M_BlankLine(instr->who);
             }
-            M_WriteLine(instr->index, instr->who, instr->text);
+            M_WriteLine(instr->index, instr->who, instr);
             break;
         case MSG_OP_TEXT:
-            M_WriteText(instr->text);
+            M_WriteText(instr);
             break;
         case MSG_OP_FIRST_CHOICE:
-            M_WriteLine(0, 0, instr->text);
+            M_WriteLine(0, 0, instr);
             break;
         case MSG_OP_SECOND_CHOICE:
-            M_WriteLine(1, 0, instr->text);
+            M_WriteLine(1, 0, instr);
             break;
         case MSG_OP_CHOOSE:
             if (M_Chooses(instr->value)) {
@@ -686,6 +694,26 @@ static void M_HideInterface(void)
     Gui_StopTiles();
 }
 
+// Applies the patches' jdiff of the dialogue file path, with the opcodes
+// that thcrap's msg08 format gives.
+static void M_PatchMsg(const char *const path)
+{
+    ARENA arena;
+    Arena_Create(&arena, "dialogue jdiff", M_DIFF_ARENA_CAPACITY);
+    const JSON_VALUE *const diff = Data_LoadDiff(path, Arena_Allocator(&arena));
+    ScriptDiff_ApplyMsg(
+        m_Msg.scripts, m_Msg.count, diff,
+        (MSG_DIFF_FORMAT) {
+            .line = MSG_OP_LINE,
+            .nameplate = MSG_DIFF_NO_OPCODE,
+            .line_count = MSG_LINE_COUNT,
+            .is_final = Msg_IsFinalOp,
+            .is_auto_line = Msg_IsAutoLineOp,
+            .is_auto_end = Msg_IsAutoEndOp,
+        });
+    Arena_Free(&arena);
+}
+
 static RESULT M_LoadMsg(void)
 {
     const uint8_t shot = g_Session->run.character;
@@ -698,6 +726,7 @@ static RESULT M_LoadMsg(void)
     const RESULT result = Msg_Load(&reader, &m_MsgLimits, &m_Msg);
     Reader_Close(&reader);
     MUST(result, "%s", path);
+    M_PatchMsg(path);
     m_Gui.msg.script = GUI_MSG_NONE;
     m_Gui.msg.pc = 0;
     return OK;
