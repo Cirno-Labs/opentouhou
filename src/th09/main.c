@@ -1,6 +1,7 @@
 #include "th09/main.h"
 
 #include "th09/buttons.h"
+#include "th09/data.h"
 #include "th09/game.h"
 #include "th09/settings.h"
 #include "th09/strings.h"
@@ -18,6 +19,8 @@ static bool m_GameInitialized;
 
 static RESULT M_Init(void)
 {
+    MUST(Data_Mount());
+    Data_SetPatches(Host_GetPatches());
     Translation_Init(Host_GetPatches(), &g_TranslationGame);
     m_GameInitialized = true;
     MUST(Game_Init());
@@ -56,6 +59,9 @@ const GAME_DESC g_GameDesc = {
     .input_schema = &g_InputSchema,
     .load_settings = Settings_Load,
     .save_settings = Settings_Save,
+    .patch_game = &g_PatchGame,
+    .data_files = g_DataArchives,
+    .data_file_count = DATA_ARCHIVE_COUNT,
     .init = M_Init,
     .tick = M_Tick,
     .shutdown = M_Shutdown,
