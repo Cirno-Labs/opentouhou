@@ -57,6 +57,7 @@
 #define M_FULL_TURN 6.2831855f
 #define M_STRIP_ANGLE_EPSILON 0.00001f
 #define M_PLAY_AREA_WIDTH 384.0f
+#define M_PLAY_AREA_HEIGHT 448.0f
 #define M_EFFECT_TO_YOUKAI 0x1f
 #define M_EFFECT_TO_HUMAN 0x1e
 #define M_EFFECT_SPARK 0x26
@@ -1125,6 +1126,20 @@ static void M_AddRankOverTime(void)
     }
 }
 
+// Lets the shots hit bosses[0] anywhere in the play area, while
+// boss_hit_anywhere is set: the hits only fill its time orb damage.
+static void M_HitAnywhere(void)
+{
+    ENEMY *const boss = m_Enemies.bosses[0];
+    if (!g_Session->fight.boss_hit_anywhere || boss == nullptr) {
+        return;
+    }
+    const VEC3 size = { M_PLAY_AREA_WIDTH, M_PLAY_AREA_HEIGHT, 0.0f };
+    const VEC3 center = Vec3_Scale(size, 0.5f);
+    bool by_bomb = false;
+    Player_CalcDamage(center, size, &boss->time_orb_damage, &by_bomb);
+}
+
 static CHAIN_STATUS M_Update(void *const arg)
 {
     if (!Gui_IsMsgRunning()) {
@@ -1133,6 +1148,7 @@ static CHAIN_STATUS M_Update(void *const arg)
     if (g_Session->fight.deathbomb_freeze) {
         return CHAIN_CONTINUE;
     }
+    M_HitAnywhere();
     M_AddRankOverTime();
     for (int32_t i = 0; i < ENEMY_DRAW_LIST_COUNT; i++) {
         m_Enemies.draw_lists[i] = nullptr;
