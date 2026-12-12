@@ -198,7 +198,7 @@ static RESULT M_SetupWith(
     GameTime_Resume();
     Session_SetStage(options.stage);
     if (options.practice) {
-        Session_SetSpellCardPractice(0);
+        Session_SetSpellCardPractice(true);
     }
     Playfield_Reset();
     Playfield_Update();
