@@ -28,6 +28,50 @@ foreach part : [
   )
 endforeach
 
+# The self-test of the harness in tests/test.c: a skip ends only its case,
+# the other cases still run, and the exit status is 1 when any case
+# failed, 77 when none failed and one skipped, 0 otherwise.
+foreach name, run : {
+  'skip': {
+    'args': [],
+    'status': '77',
+    'lines': [
+      '  PASS  passes',
+      '  SKIP  skips_in_a_helper',
+      '  PASS  passes_too',
+      '2 passed, 0 failed, 1 skipped',
+    ],
+  },
+  'fail': {
+    'args': ['-DM_FAIL'],
+    'status': '1',
+    'lines': [
+      '  PASS  passes',
+      '  SKIP  skips_in_a_helper',
+      '  FAIL  fails',
+      '  FAIL  fails_and_then_skips',
+      '  PASS  passes_too',
+      '2 passed, 2 failed, 1 skipped',
+    ],
+  },
+}
+  test(
+    'core/runner/' + name,
+    python,
+    args: [expect_run, run['status']] + run['lines'] + [
+      '--',
+      executable(
+        'test_runner_' + name,
+        'test_runner.c',
+        implicit_include_directories: false,
+        c_args: run['args'],
+        link_with: core_base_lib,
+      ),
+    ],
+    suite: ['unit', 'core'],
+  )
+endforeach
+
 # Each part of core/hash has a test named after it.
 foreach part : [
   'crc32',

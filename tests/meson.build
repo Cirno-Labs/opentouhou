@@ -96,6 +96,10 @@ tests_tmp = meson.current_build_dir() / 'tmp'
 python = find_program('python3.12', 'python3')
 expect_fatal = files('expect_fatal.py')
 
+# The self-test of the harness checks the lines a test prints and its exit
+# status.
+expect_run = files('expect_run.py')
+
 subdir('core')
 subdir('tools')
 

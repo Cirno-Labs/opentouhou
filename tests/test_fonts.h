@@ -24,7 +24,7 @@ void TestFonts_Add(const char *name);
 // backend has it.
 void TestFonts_UseBuiltin(void);
 
-// Returns the path of msgothic.ttc, or exits with meson's skip status when
+// Returns the path of msgothic.ttc, or skips the running case when
 // $OPENTOUHOU_MSGOTHIC names none.
 const char *TestFonts_RequireMsGothic(void);
 

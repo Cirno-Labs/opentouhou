@@ -88,6 +88,7 @@ static void M_UseFont(void)
 static void M_Setup(const int32_t texture_width)
 {
     M_UseFont();
+    GfxRecorder_Start();
     CHECK(IS_OK(Anm_InitText(nullptr)));
     CHECK(IS_OK(Anm_CreateTexture(100, texture_width, 64, ANM_TEXTURE_RGBA8)));
 }
@@ -96,11 +97,11 @@ static void M_Teardown(void)
 {
     Anm_FreeTexture(100);
     Anm_ShutdownText();
+    GfxRecorder_Stop();
 }
 
 TEST(text_fills_the_sprite_rows)
 {
-    GfxRecorder_Start();
     M_Setup(512);
     const ANM_SPRITE sprite = M_Sprite(512);
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15, .font_height = 15 };
@@ -117,12 +118,10 @@ TEST(text_fills_the_sprite_rows)
         CHECK(pixel[3] < 128 || pixel[2] < 32);
     }
     M_Teardown();
-    GfxRecorder_Stop();
 }
 
 TEST(original_text_aligns_by_its_cp932_byte_count)
 {
-    GfxRecorder_Start();
     M_Setup(512);
     const ANM_SPRITE sprite = M_Sprite(512);
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15, .font_height = 15 };
@@ -138,12 +137,10 @@ TEST(original_text_aligns_by_its_cp932_byte_count)
         M_FirstColumn(GfxRecorder_TextureImage(Anm_GetTexture(100)), 16);
     CHECK_EQ_INT(center - left, 45);
     M_Teardown();
-    GfxRecorder_Stop();
 }
 
 TEST(text_darkens_downwards_less_without_shadow)
 {
-    GfxRecorder_Start();
     M_Setup(512);
     const ANM_SPRITE sprite = M_Sprite(512);
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15, .font_height = 15 };
@@ -157,26 +154,22 @@ TEST(text_darkens_downwards_less_without_shadow)
         M_MaxRed(GfxRecorder_TextureImage(Anm_GetTexture(100)), 26);
     CHECK(light > bottom + 20);
     M_Teardown();
-    GfxRecorder_Stop();
 }
 
 // Retail shades only 2 * width * (2 * 15 + 6) pixels of its 1024-wide
 // surface, so a narrow row loses the bottom of its text.
 TEST(narrow_text_rows_lose_their_bottom)
 {
-    GfxRecorder_Start();
     M_Setup(256);
     const ANM_SPRITE sprite = M_Sprite(256);
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15, .font_height = 15 };
     CHECK(IS_OK(Anm_RenderText(&vm, 0xffffff, 0, "%s", "■")));
     CHECK(M_LastRow(GfxRecorder_TextureImage(Anm_GetTexture(100))) <= 16 + 9);
     M_Teardown();
-    GfxRecorder_Stop();
 }
 
 TEST(text_8_pixels_high_or_less_draws_8_rows)
 {
-    GfxRecorder_Start();
     M_Setup(512);
     const ANM_SPRITE sprite = M_Sprite(512);
     ANM_VM vm = { .sprite_data = &sprite, .font_width = 15, .font_height = 4 };
@@ -185,5 +178,4 @@ TEST(text_8_pixels_high_or_less_draws_8_rows)
         M_LastRow(GfxRecorder_TextureImage(Anm_GetTexture(100)));
     CHECK(last >= 16 && last < 16 + 8);
     M_Teardown();
-    GfxRecorder_Stop();
 }

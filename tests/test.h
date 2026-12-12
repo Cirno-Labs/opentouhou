@@ -6,6 +6,10 @@
 // and main(). The counter is a true global shared by every translation
 // unit a test links, so a fixture in its own .c file can fail a check
 // too.
+//
+// main runs every case and exits with 1 when any case failed, with
+// meson's skip status 77 when none failed and at least one skipped, and
+// with 0 otherwise.
 
 #include <stdint.h>
 #include <stdio.h>
@@ -26,6 +30,10 @@ extern const char *volatile g_TestRunning;
 
 void Test_Register(const char *name, void (*func)(void));
 
+// Ends the running case as skipped and returns to main, which goes on with
+// the next case. TEST_SKIP calls it.
+[[noreturn]] void Test_Skip(void);
+
 // Defines a test case. Cases register themselves before main runs, so a file
 // needs no list of its cases.
 #define TEST(name_)                                                            \
@@ -44,11 +52,14 @@ void Test_Register(const char *name, void (*func)(void));
         g_TestFailures++;                                                      \
     } while (0)
 
-// Prints why the test cannot run and exits with meson's skip status, 77.
+// Prints why the case cannot run and ends it as skipped. Works from any
+// depth of the case's calls, but nothing the case set up is torn down, so
+// a case must skip before it sets anything up: the cases after it run in
+// the same program.
 #define TEST_SKIP(fmt_, ...)                                                   \
     do {                                                                       \
-        printf("SKIP: " fmt_ "\n" __VA_OPT__(, ) __VA_ARGS__);                 \
-        exit(77);                                                              \
+        printf("    skipped: " fmt_ "\n" __VA_OPT__(, ) __VA_ARGS__);          \
+        Test_Skip();                                                           \
     } while (0)
 
 #define CHECK(cond_)                                                           \
