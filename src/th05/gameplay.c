@@ -365,7 +365,8 @@ static RESULT M_DrawBackground(const BOSS_BACKGROUND background)
 {
     BOSS_TILES tiles = BOSS_TILES_NONE;
     MUST(Boss_DrawBackground(
-        background, m_Gameplay.patterns, &tiles, &m_Gameplay.palette_changed));
+        background, m_Gameplay.patterns, m_Gameplay.counters.frame, &tiles,
+        &m_Gameplay.palette_changed));
     if (tiles == BOSS_TILES_INVALIDATE) {
         M_Invalidate();
     } else if (tiles == BOSS_TILES_ALL) {

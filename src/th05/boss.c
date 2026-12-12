@@ -461,7 +461,8 @@ void Boss_ResumeDeparture(void)
 
 RESULT Boss_DrawBackground(
     const BOSS_BACKGROUND background, const BFNT_PATTERN_IMAGE patterns[256],
-    BOSS_TILES *const tiles, [[maybe_unused]] bool *const palette_changed)
+    const uint16_t frame, BOSS_TILES *const tiles,
+    [[maybe_unused]] bool *const palette_changed)
 {
     ASSERT(m_Boss.begun && !m_Boss.failed);
     *tiles = BOSS_TILES_NONE;
@@ -475,8 +476,8 @@ RESULT Boss_DrawBackground(
         m_Boss.failed = true;
         return FAIL("Unregistered boss background %d", background);
     }
-    const RESULT result =
-        m_Opponents[index]->draw_background(&m_Boss.fight, patterns, tiles);
+    const RESULT result = m_Opponents[index]->draw_background(
+        &m_Boss.fight, patterns, frame, tiles);
     m_Boss.failed = !IS_OK(result);
     return result;
 }
