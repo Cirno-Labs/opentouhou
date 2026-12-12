@@ -675,6 +675,32 @@ TEST(bomb_hitboxes_deal_up_to_their_cap_and_spark_but_for_lasers)
     M_TearDown();
 }
 
+TEST(a_turned_bomb_hitbox_lies_along_its_angle)
+{
+    M_SetUp(SHOT_TYPE_REIMU);
+    PLAYER_AREA *const box = &m_Player.bomb_hitboxes[0];
+    *box = (PLAYER_AREA) {
+        .x = 100.0f,
+        .y = 100.0f,
+        .width = 100.0f,
+        .height = 4.0f,
+        .angle = 0.5f,
+        .frames_left = 10,
+        .damage = 6,
+        .max_damage = 100,
+        .damage_interval = 1,
+        .active = true,
+    };
+    int32_t taken = 0;
+    const float along_x = 40.0f * X87_Cos(0.5f);
+    const float along_y = 40.0f * X87_Sin(0.5f);
+    const VEC3 on = { 100.0f + along_x, 100.0f + along_y, 0.0f };
+    const VEC3 mirrored = { 100.0f + along_x, 100.0f - along_y, 0.0f };
+    CHECK_EQ_INT(M_Damage(on, &taken), 6);
+    CHECK_EQ_INT(M_Damage(mirrored, &taken), 0);
+    M_TearDown();
+}
+
 // Options
 
 static int32_t M_OptionsOn(void)
