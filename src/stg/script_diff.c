@@ -13,7 +13,8 @@ typedef ARRAY(uint8_t) M_BYTES;
 typedef ARRAY(MSG_INSTR) M_INSTR_ARRAY;
 
 // Holds the state of applying the jdiff of one script, as thcrap's MSG
-// patcher keeps it. A box is the lines from a line 0 to the next line 0.
+// patcher keeps it. A box is the lines from a line 0 to the next line 0,
+// or the auto lines up to an auto end.
 typedef struct {
     const JSON_VALUE *entry;
     M_INSTR_ARRAY out;
@@ -23,6 +24,7 @@ typedef struct {
     int32_t line;
     int32_t last_opcode; // the opcode of the last replaced line, or -1
     int32_t last_line; // the position in out of the last replaced line
+    int32_t last_seen; // the opcode of the last line instruction, or -1
     // Holds the lines of the box whose replaced line had a translator note.
     // Holds entry until the first replaced line, and nullptr after a line
     // that hides the note.
@@ -153,6 +155,13 @@ static bool M_RestartsBoxes(
     return last_opcode == format.nameplate || opcode == format.nameplate;
 }
 
+// Returns whether predicate, a role of MSG_DIFF_FORMAT that a format may
+// leave nullptr, holds for opcode.
+static bool M_IsAuto(bool (*const predicate)(uint8_t), const uint8_t opcode)
+{
+    return predicate != nullptr && predicate(opcode);
+}
+
 // Applies the jdiff entry of a script: each box of a time code takes its
 // lines from "<time>_<box>", or from "<time>_h1_<box>" for nameplates.
 static void M_PatchScript(
@@ -164,6 +173,7 @@ static void M_PatchScript(
         .time = -1,
         .box = -1,
         .last_opcode = -1,
+        .last_seen = -1,
         .noted = entry,
     };
     Array_Create(&state.out, &g_HeapAllocator);
@@ -176,18 +186,28 @@ static void M_PatchScript(
             state.time = instr.time;
             state.box = -1;
         }
+        if (M_IsAuto(format.is_auto_end, instr.opcode) && state.last_seen >= 0
+            && M_IsAuto(format.is_auto_line, (uint8_t)state.last_seen)) {
+            M_EndBox(&state, format.line_count);
+        }
         Array_Append(&state.out, instr);
-        if (instr.opcode != format.line && instr.opcode != format.nameplate) {
+        const bool auto_line = M_IsAuto(format.is_auto_line, instr.opcode);
+        if (!auto_line && instr.opcode != format.line
+            && instr.opcode != format.nameplate) {
             continue;
         }
-        if (instr.index == 0) {
-            M_EndBox(&state, format.line_count);
-            if (state.last_opcode >= 0
-                && M_RestartsBoxes(state.last_opcode, instr.opcode, format)) {
-                state.box = -1;
+        state.last_seen = instr.opcode;
+        if (!auto_line) {
+            if (instr.index == 0) {
+                M_EndBox(&state, format.line_count);
+                if (state.last_opcode >= 0
+                    && M_RestartsBoxes(
+                        state.last_opcode, instr.opcode, format)) {
+                    state.box = -1;
+                }
             }
+            state.line = instr.index;
         }
-        state.line = instr.index;
         MSG_INSTR *const last = &state.out.items[state.out.count - 1];
         M_PatchLine(&state, last, format);
     }
