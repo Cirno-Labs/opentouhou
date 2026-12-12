@@ -46,7 +46,7 @@ static RESULT M_AppendBfnt(
     VFS *const files, const char *const path, PATTERN_BANK *const bank,
     GFX_COLOR palette[16], bool *const has_palette)
 {
-    BFNT sprites;
+    BFNT sprites = {};
     MUST(
         SpriteAssets_LoadBfnt(
             files, path, VFS_IN_MEMORY, &g_HeapAllocator, &sprites),
@@ -56,7 +56,7 @@ static RESULT M_AppendBfnt(
         memcpy(palette, sprites.palette, sizeof(sprites.palette));
         *has_palette = true;
     }
-    Mem_Free(sprites.pixels);
+    Bfnt_Free(&sprites);
     return registered;
 }
 
@@ -358,18 +358,18 @@ void SpriteAssets_FillDemoBombSlack(
 RESULT SpriteAssets_LoadGaiji(
     VFS *const files, const VFS_MODE mode, TEXT_GLYPH out[256])
 {
-    BFNT font;
+    BFNT font = {};
     MUST(SpriteAssets_LoadBfnt(
         files, "mikoft.bft", mode, &g_HeapAllocator, &font));
     const RESULT result = FontAssets_LoadGaiji(&font, out);
-    Mem_Free(font.pixels);
+    Bfnt_Free(&font);
     return result;
 }
 
 RESULT SpriteAssets_LoadScoreHeader(
     VFS *const files, const ALLOCATOR *const allocator, PATTERN_BANK *const out)
 {
-    BFNT sprites;
+    BFNT sprites = {};
     MUST(SpriteAssets_LoadBfnt(
         files, "op_h.bft", VFS_STREAM, &g_HeapAllocator, &sprites));
     RESULT result = OK;
@@ -380,7 +380,7 @@ RESULT SpriteAssets_LoadScoreHeader(
         Patterns_Init(out, allocator);
         result = SpriteAssets_AppendPatterns(out, &sprites);
     }
-    Mem_Free(sprites.pixels);
+    Bfnt_Free(&sprites);
     return result;
 }
 
@@ -388,7 +388,7 @@ RESULT SpriteAssets_LoadEndingTitles(
     VFS *const files, const ALLOCATOR *const allocator, PATTERN_BANK *const out,
     GFX_COLOR palette[16])
 {
-    BFNT title;
+    BFNT title = {};
     MUST(SpriteAssets_LoadBfnt(
         files, "endft.bft", VFS_STREAM, &g_HeapAllocator, &title));
     RESULT result = OK;
@@ -400,6 +400,6 @@ RESULT SpriteAssets_LoadEndingTitles(
         result = SpriteAssets_AppendPatterns(out, &title);
         memcpy(palette, title.palette, sizeof(title.palette));
     }
-    Mem_Free(title.pixels);
+    Bfnt_Free(&title);
     return result;
 }

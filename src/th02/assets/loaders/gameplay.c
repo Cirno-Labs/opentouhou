@@ -113,7 +113,7 @@ static RESULT M_LoadShared(
     MUST(Scripts_LoadStageTitles(font, allocator, &out->titles));
     MUST(Pictures_LoadBackdrop(files, allocator, &out->backdrop));
     for (size_t i = 0; i < ARRAY_SIZE(m_PlayerSheets); i++) {
-        BFNT sprites;
+        BFNT sprites = {};
         MUST(
             SpriteAssets_LoadBfnt(
                 files, m_PlayerSheets[i].path, VFS_IN_MEMORY, &g_HeapAllocator,
@@ -122,7 +122,7 @@ static RESULT M_LoadShared(
         const RESULT result = M_RegisterSheet(
             out, &sprites, m_PlayerSheets[i].width, m_PlayerSheets[i].height,
             m_PlayerSheets[i].count);
-        Mem_Free(sprites.pixels);
+        Bfnt_Free(&sprites);
         MUST(result, "%s", m_PlayerSheets[i].path);
     }
     for (uint16_t slot = 48; slot < 128; slot++) {

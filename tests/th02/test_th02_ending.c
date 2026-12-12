@@ -885,10 +885,7 @@ TEST(images_and_color_bytes_outlive_the_namespace_and_release_exact_sizes)
         CHECK_EQ_INT(images.colors[i].bytes[47], 47 + 12 + i);
     }
     for (size_t i = 0; i < ENDING_IMAGE_COUNT; i++) {
-        const PI_IMAGE *const image = &images.images[i];
-        Allocator_Free(
-            &owned.allocator, image->pixels,
-            (size_t)image->width * image->height);
+        Pi_Free(&images.images[i]);
     }
     CHECK_EQ_INT(owned.live_blocks, 0);
     CHECK_EQ_INT(owned.size_errors, 0);

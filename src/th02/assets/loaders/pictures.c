@@ -16,16 +16,6 @@ RESULT Pictures_Load(
     return OK;
 }
 
-static void M_FreeBackdrop(STAGE_BACKDROP *const backdrop)
-{
-    if (backdrop->image.pixels != nullptr) {
-        Allocator_Free(
-            &backdrop->allocator, backdrop->image.pixels,
-            (size_t)backdrop->image.width * backdrop->image.height);
-    }
-    memset(backdrop, 0, sizeof(*backdrop));
-}
-
 RESULT Pictures_LoadBackdrop(
     VFS *const files, const ALLOCATOR *const allocator,
     STAGE_BACKDROP *const out)
@@ -33,14 +23,13 @@ RESULT Pictures_LoadBackdrop(
     memset(out, 0, sizeof(*out));
     READER reader;
     MUST(Vfs_Open(files, "eye.pi", VFS_IN_MEMORY, &reader));
-    out->allocator = *allocator;
     RESULT result = Pi_Load(&reader, allocator, &out->image);
     Reader_Close(&reader);
     if (IS_OK(result) && (out->image.width != 256 || out->image.height != 80)) {
         result = FAIL("EYE.PI must be 256 by 80 pixels");
     }
     if (!IS_OK(result)) {
-        M_FreeBackdrop(out);
+        Pi_Free(&out->image);
     }
     return result;
 }
@@ -96,13 +85,14 @@ static const char *const m_Colors[ENDING_COLOR_COUNT] = {
     [ENDING_COLOR_STORY_3] = "ed03a.rgb",
 };
 
-static RESULT M_LoadEnding(VFS *const files, ENDING_IMAGES *const out)
+static RESULT M_LoadEnding(
+    VFS *const files, const ALLOCATOR *const allocator,
+    ENDING_IMAGES *const out)
 {
     for (size_t i = 0; i < ENDING_IMAGE_COUNT; i++) {
         READER reader;
         MUST(Vfs_Open(files, m_Images[i].path, VFS_IN_MEMORY, &reader));
-        const RESULT result =
-            Pi_Load(&reader, &out->allocator, &out->images[i]);
+        const RESULT result = Pi_Load(&reader, allocator, &out->images[i]);
         Reader_Close(&reader);
         MUST(result, "%s", m_Images[i].path);
         FAIL_IF(
@@ -127,12 +117,7 @@ static RESULT M_LoadEnding(VFS *const files, ENDING_IMAGES *const out)
 static void M_FreeEnding(ENDING_IMAGES *const images)
 {
     for (size_t i = 0; i < ENDING_IMAGE_COUNT; i++) {
-        PI_IMAGE *const image = &images->images[i];
-        if (image->pixels != nullptr) {
-            Allocator_Free(
-                &images->allocator, image->pixels,
-                (size_t)image->width * image->height);
-        }
+        Pi_Free(&images->images[i]);
     }
     memset(images, 0, sizeof(*images));
 }
@@ -142,8 +127,7 @@ RESULT Pictures_LoadEnding(
     ENDING_IMAGES *const out)
 {
     memset(out, 0, sizeof(*out));
-    out->allocator = *allocator;
-    const RESULT result = M_LoadEnding(files, out);
+    const RESULT result = M_LoadEnding(files, allocator, out);
     if (!IS_OK(result)) {
         M_FreeEnding(out);
     }

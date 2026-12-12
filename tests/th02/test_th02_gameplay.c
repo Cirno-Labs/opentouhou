@@ -616,7 +616,7 @@ TEST(backdrop_draw_uses_owned_pixels_and_keeps_live_video_state)
         CHECK_EQ_INT(g_Video->pages[1][i], drawn ? (x % 2 == 0 ? 1 : 14) : 3);
     }
     CHECK_EQ_INT(owned.live_blocks, 1);
-    Allocator_Free(&owned.allocator, backdrop.image.pixels, 256 * 80);
+    Pi_Free(&backdrop.image);
     CHECK_EQ_INT(owned.live_blocks, 0);
     CHECK_EQ_INT(owned.size_errors, 0);
     TestVideo_Free();
