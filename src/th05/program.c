@@ -269,11 +269,14 @@ static RESULT M_Advance(const INPUT_SAMPLE *const sample, bool *const quit)
 
 static void M_SampleBlink(const uint64_t microseconds)
 {
-    // The 21.0526 MHz dot clock scans 848 by 440 dots per refresh.
-    // The display starts its first refresh at time zero.
-    const uint64_t frames = microseconds / 1865600000ULL * 105263ULL
-        + microseconds % 1865600000ULL * 105263ULL / 1865600000ULL;
-    const uint8_t phase = (frames + 1) & 127;
+    // The 21.0526 MHz dot clock scans 848 by 440 dots per refresh. The text
+    // GDC counts blink refreshes from power-on and no code resets the count,
+    // so its lead on time zero, PMD's start, is boot timing: the 343 DEMO
+    // PLAY edges of demo_normal_cycle put it at 47702 to 47757 microseconds.
+    const uint64_t time = microseconds + 47730;
+    const uint64_t frames = time / 1865600000ULL * 105263ULL
+        + time % 1865600000ULL * 105263ULL / 1865600000ULL;
+    const uint8_t phase = frames & 127;
     while (m_Program.blink_frame != phase) {
         Text_AdvanceBlink();
         m_Program.blink_frame = (m_Program.blink_frame + 1) & 127;
