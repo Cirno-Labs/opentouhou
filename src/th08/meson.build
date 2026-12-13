@@ -105,9 +105,23 @@ th08_main_lib = static_library(
   ],
 )
 
+th08_sources = [files('entry.c')]
+if host_machine.system() == 'windows'
+  th08_sources += import('windows').compile_resources(
+    'th08.rc',
+    args: ['--include-dir', meson.current_build_dir(),
+           '--include-dir', meson.project_source_root() / 'tools/packaging/th08'],
+    depends: th08_version,
+    depend_files: files('../../tools/packaging/th08/icon.ico'),
+  )
+endif
+
 games += {
   'th08': {
-    'sources': [files('entry.c')],
+    'sources': th08_sources,
+    'title': '東方永夜抄',
+    'title_en': 'Touhou 08',
+    'subtitle_en': 'Imperishable Night',
     'fonts': [
       'fonts/ipag.ttf',
       'fonts/ipagp.ttf',
