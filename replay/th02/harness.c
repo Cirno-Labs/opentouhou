@@ -4,8 +4,8 @@
 
 #include "core/base/utils.h"
 
-#define M_BINDING(name, mask) { #name, mask, nullptr },
-#define M_ALIAS(name, action, mask) { #name, mask, #action },
+#define M_BINDING(name, mask) { #name, mask, nullptr, 0 },
+#define M_ALIAS(name, action, mask) { #name, mask, #action, 0 },
 static const BINDING m_Bindings[] = { TH02_BUTTONS(M_BINDING, M_ALIAS) };
 #undef M_ALIAS
 #undef M_BINDING

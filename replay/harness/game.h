@@ -14,6 +14,9 @@ typedef struct {
     // Names the action in the game's INPUT_SCHEMA that the bit drives on the
     // native backend, or nullptr when it is name.
     const char *action;
+    // Names the player, from 0, whose copy of the action the bit drives on
+    // the native backend.
+    uint32_t player;
 } BINDING;
 
 typedef enum {

@@ -43,6 +43,19 @@ foreach part : ['script', 'case', 'state', 'compare', 'driver']
 endforeach
 
 test(
+  'replay/harness/native',
+  executable(
+    'test_harness_native',
+    'test_harness_native.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, harness_native_lib, harness_lib, builtin_libs['th09']],
+    dependencies: [core_dep, sdl3] + external_deps,
+  ),
+  env: { 'TEST_DIR': tests_tmp / 'harness_native' },
+  suite: 'unit',
+)
+
+test(
   'replay/dosbox',
   executable(
     'test_dosbox',

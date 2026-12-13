@@ -2,7 +2,7 @@
 
 #include "core/base/utils.h"
 
-#define M_BINDING(name, mask) { #name, mask, nullptr },
+#define M_BINDING(name, mask) { #name, mask, nullptr, 0 },
 static const BINDING m_Bindings[] = { TH04_BUTTONS(M_BINDING) };
 #undef M_BINDING
 
