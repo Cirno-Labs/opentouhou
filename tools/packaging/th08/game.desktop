@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Touhou 8: Imperishable Night
+Name[ja]=東方永夜抄 ~ Imperishable Night
+Comment=Runs the original game's data on opentouhou
+Exec=oth08
+Icon=th08
+Categories=Game;ArcadeGame;
+Terminal=false
