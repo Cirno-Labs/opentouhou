@@ -101,6 +101,40 @@ static void M_WriteComments(void)
     Mem_Free(text);
 }
 
+// Writes every world file that a match stage loads: each ANM with 4
+// scripts, and each data file with no objects and a script that ends at
+// once.
+static void M_WriteWorlds(void)
+{
+    static const char *const names[] = {
+        "world00", "world01", "world03",  "world04",  "world05",
+        "world06", "world07", "world09",  "world10",  "world11",
+        "world12", "world13", "world09m", "world11m", "world13m",
+    };
+    // The header, the names and songs up to 0x490, one instance that ends
+    // the list and one instruction at frame -1.
+    static uint8_t data[0x490 + 16 + 20];
+    memset(data, 0, sizeof(data));
+    const int32_t instances = 0x490;
+    const int32_t script = 0x490 + 16;
+    memcpy(&data[4], &instances, 4);
+    memcpy(&data[8], &script, 4);
+    memset(&data[instances], 0xff, 2);
+    memset(&data[script], 0xff, 4);
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
+        char *const std = Str_Format("%s.std", names[i]);
+        Th09Data_WriteFile(m_Directory, std, data, sizeof(data));
+        Mem_Free(std);
+        // The "m" data files share their ANM with the one before.
+        if (names[i][strlen(names[i]) - 1] == 'm') {
+            continue;
+        }
+        char *const anm = Str_Format("%s.anm", names[i]);
+        M_WriteAnm(anm, 4);
+        Mem_Free(anm);
+    }
+}
+
 void MenuSetup_Start(const char *const case_name)
 {
     m_Directory = TestDir_Prepare(case_name);
@@ -118,6 +152,7 @@ void MenuSetup_Start(const char *const case_name)
     M_WriteAnm("resulttext.anm", 0x10);
     M_WriteAnm("text.anm", 0x10);
     M_WriteComments();
+    M_WriteWorlds();
     CHECK(Result_Log(Th09Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
     GameTime_Resume();

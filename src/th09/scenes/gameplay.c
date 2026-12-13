@@ -6,6 +6,7 @@
 #include "th09/session.h"
 #include "th09/settings.h"
 #include "th09/sound.h"
+#include "th09/stage.h"
 
 #include "core/base/assert.h"
 #include "stg/random.h"
@@ -90,11 +91,19 @@ static bool M_RunDemo(void)
     return false;
 }
 
+// Removes the match's modules, in the order that they were added.
+static void M_RemoveModules(void)
+{
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        Stage_Remove(side);
+    }
+}
+
 static CHAIN_STATUS M_Update(void)
 {
     // buttons: outside a match of two humans, both sides read the system
     // input.
-    // stage: the first calc after loading plays the stage's music.
+    // sound: the first calc after loading plays the match's music.
     // pause: the pause button opens the pause outside a demo while no
     // menu is open, and every menu holds the match.
     if (g_Session->run.in_demo && M_RunDemo()) {
@@ -135,6 +144,13 @@ static RESULT M_Begin(const SCENE from)
     // enemies, spell card, the side's interface. Then the shared effects
     // (0x320, 1) and the extra attacks. A module that fails to load
     // removes the match's modules again and fails the begin.
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        const RESULT result = Stage_Register(side);
+        if (!IS_OK(result)) {
+            M_RemoveModules();
+            return result;
+        }
+    }
     Session_ResetRank();
     // player: both players' shot levels by difficulty: 10 in Extra, 8 on
     // Lunatic, 4 on Hard, else 1.
@@ -153,6 +169,7 @@ static void M_End(const SCENE to)
     // replay: a match that frees its resources ends its replay.
     // Remove the modules that the begin loaded, then play the sounds
     // still queued.
+    M_RemoveModules();
 }
 
 void Gameplay_Reset(void)
