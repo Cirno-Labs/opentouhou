@@ -1,9 +1,13 @@
 #include "th09/game.h"
 
+#include "th09/anm.h"
 #include "th09/game_time.h"
 
 #include "core/base/log.h"
+#include "core/base/memory.h"
 #include "stg/chain.h"
+
+#define M_TEXT_FIRST_SPRITE 0x700
 
 static CHAIN_ELEM m_Elem;
 
@@ -17,10 +21,12 @@ static CHAIN_STATUS M_Calc(void *const arg)
 
 RESULT Game_Init(void)
 {
+    Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameTime_Resume();
     Chain_InitElem(&m_Elem, M_Calc, nullptr);
-    return Chain_AddCalc(&m_Elem, 0);
+    MUST(Chain_AddCalc(&m_Elem, 0));
+    return Anm_Load(ANM_SLOT_TEXT, "text.anm", M_TEXT_FIRST_SPRITE);
 }
 
 bool Game_Tick(const BUTTONS_SAMPLE input[BUTTONS_PLAYER_COUNT])
@@ -41,4 +47,5 @@ bool Game_Tick(const BUTTONS_SAMPLE input[BUTTONS_PLAYER_COUNT])
 void Game_Shutdown(void)
 {
     Chain_Shutdown();
+    Anm_Shutdown();
 }

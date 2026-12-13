@@ -1,5 +1,6 @@
 #include "th09/main.h"
 
+#include "th09/anm.h"
 #include "th09/buttons.h"
 #include "th09/data.h"
 #include "th09/game.h"
@@ -22,6 +23,7 @@ static RESULT M_Init(void)
     MUST(Data_Mount());
     Data_SetPatches(Host_GetPatches());
     Translation_Init(Host_GetPatches(), &g_TranslationGame);
+    MUST(Anm_InitText(Translation_GetFont()));
     m_GameInitialized = true;
     MUST(Game_Init());
     // Seeds the RNG from the clock once, outside the ticks, as the original
@@ -47,6 +49,7 @@ static void M_Shutdown(void)
         Game_Shutdown();
         m_GameInitialized = false;
     }
+    Anm_ShutdownText();
     Translation_Shutdown();
 }
 
