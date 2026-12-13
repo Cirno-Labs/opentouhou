@@ -135,6 +135,23 @@ static void M_WriteWorlds(void)
     }
 }
 
+// Writes each character's files that a match loads: both ANMs, with the
+// player's script and the shots' after it, and the SHT file.
+static void M_WritePlayers(void)
+{
+    for (int32_t i = 0; i < CHARACTER_COUNT; i++) {
+        char *const anm = Str_Format("pl%02d.anm", i);
+        char *const variant = Str_Format("pl%02db.anm", i);
+        char *const sht = Str_Format("pl%02d.sht", i);
+        M_WriteAnm(anm, 8);
+        M_WriteAnm(variant, 8);
+        Th09Data_WriteSht(m_Directory, sht);
+        Mem_Free(anm);
+        Mem_Free(variant);
+        Mem_Free(sht);
+    }
+}
+
 void MenuSetup_Start(const char *const case_name)
 {
     m_Directory = TestDir_Prepare(case_name);
@@ -153,6 +170,7 @@ void MenuSetup_Start(const char *const case_name)
     M_WriteAnm("text.anm", 0x10);
     M_WriteComments();
     M_WriteWorlds();
+    M_WritePlayers();
     CHECK(Result_Log(Th09Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
     GameTime_Resume();
