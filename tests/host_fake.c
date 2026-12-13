@@ -10,11 +10,16 @@ FAKE_HOST g_FakeHost;
 static HOST m_Host;
 
 static void M_Record(
-    const char kind, const size_t action, const INPUT_BINDING binding)
+    const char kind, const int32_t player, const size_t action,
+    const INPUT_BINDING binding)
 {
     ASSERT(g_FakeHost.request_count < FAKE_HOST_REQUEST_COUNT);
-    g_FakeHost.requests[g_FakeHost.request_count++] =
-        (FAKE_HOST_REQUEST) { kind, action, binding };
+    g_FakeHost.requests[g_FakeHost.request_count++] = (FAKE_HOST_REQUEST) {
+        .kind = kind,
+        .action = action,
+        .binding = binding,
+        .player = player,
+    };
 }
 
 void FakeHost_Reset(void)
@@ -50,29 +55,33 @@ static void M_GetDeviceInput(const INPUT_DEVICE device, void *const out)
 }
 
 static size_t M_GetBindings(
-    const size_t action, INPUT_BINDING *const out, const size_t capacity)
+    const int32_t player, const size_t action, INPUT_BINDING *const out,
+    const size_t capacity)
 {
+    ASSERT(player >= 0 && player < FAKE_HOST_PLAYER_COUNT);
     ASSERT(action < INPUT_MAX_ACTIONS);
-    const size_t count = g_FakeHost.binding_counts[action];
+    const size_t count = g_FakeHost.binding_counts[player][action];
     for (size_t i = 0; i < count && i < capacity; i++) {
-        out[i] = g_FakeHost.bindings[action][i];
+        out[i] = g_FakeHost.bindings[player][action][i];
     }
     return count;
 }
 
-static void M_RequestBind(const size_t action, const INPUT_BINDING binding)
+static void M_RequestBind(
+    const int32_t player, const size_t action, const INPUT_BINDING binding)
 {
-    M_Record('b', action, binding);
+    M_Record('b', player, action, binding);
 }
 
-static void M_RequestUnbind(const size_t action, const INPUT_BINDING binding)
+static void M_RequestUnbind(
+    const int32_t player, const size_t action, const INPUT_BINDING binding)
 {
-    M_Record('u', action, binding);
+    M_Record('u', player, action, binding);
 }
 
 static void M_RequestResetPadBindings(void)
 {
-    M_Record('r', 0, (INPUT_BINDING) {});
+    M_Record('r', 0, 0, (INPUT_BINDING) {});
 }
 
 static bool M_GetTickRate(float *const out)
@@ -92,7 +101,7 @@ static bool M_IsFullscreen(void)
 
 static void M_RequestFullscreen(const bool fullscreen)
 {
-    M_Record('f', fullscreen ? 1 : 0, (INPUT_BINDING) {});
+    M_Record('f', 0, fullscreen ? 1 : 0, (INPUT_BINDING) {});
 }
 
 static uint64_t M_GetWallClock(void)

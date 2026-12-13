@@ -22,7 +22,7 @@ RESULT NullHost_OpenFiles(const char *data_dir, const char *user_dir);
 void NullHost_CloseFiles(void);
 
 // Gives the game's input schema, or nullptr to drop it. get_device_input
-// writes zeroed input of its size; get_bindings returns player 1's
+// writes zeroed input of its size; get_bindings returns a player's
 // bindings, which start at the schema's defaults. Bind, unbind and pad-reset
 // requests queue as in the SDL host and take effect at NullHost_EndTick.
 void NullHost_SetInputSchema(const INPUT_SCHEMA *schema);

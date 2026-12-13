@@ -126,24 +126,40 @@ void SdlHost_GetDeviceInput(const INPUT_DEVICE device, void *const out)
 }
 
 size_t SdlHost_GetBindings(
-    const size_t action, INPUT_BINDING *const out, const size_t capacity)
+    const int32_t player, const size_t action, INPUT_BINDING *const out,
+    const size_t capacity)
 {
+    ASSERT(player >= 0 && player < m_Schema->players);
     ASSERT(action < m_Schema->count);
     INPUT_BINDINGS *const all = Input_GetBindings(m_Input);
-    return InputBindings_Get(all, m_Schema, 0, action, out, capacity);
+    return InputBindings_Get(all, m_Schema, player, action, out, capacity);
 }
 
-void SdlHost_RequestBind(const size_t action, const INPUT_BINDING binding)
+void SdlHost_RequestBind(
+    const int32_t player, const size_t action, const INPUT_BINDING binding)
 {
+    ASSERT(player >= 0 && player < m_Schema->players);
     ASSERT(action < m_Schema->count);
-    const HOST_REQUEST request = { HOST_REQUEST_BIND, action, binding };
+    const HOST_REQUEST request = {
+        .type = HOST_REQUEST_BIND,
+        .action = action,
+        .binding = binding,
+        .player = player,
+    };
     HostRequests_Queue(&m_Requests, request);
 }
 
-void SdlHost_RequestUnbind(const size_t action, const INPUT_BINDING binding)
+void SdlHost_RequestUnbind(
+    const int32_t player, const size_t action, const INPUT_BINDING binding)
 {
+    ASSERT(player >= 0 && player < m_Schema->players);
     ASSERT(action < m_Schema->count);
-    const HOST_REQUEST request = { HOST_REQUEST_UNBIND, action, binding };
+    const HOST_REQUEST request = {
+        .type = HOST_REQUEST_UNBIND,
+        .action = action,
+        .binding = binding,
+        .player = player,
+    };
     HostRequests_Queue(&m_Requests, request);
 }
 

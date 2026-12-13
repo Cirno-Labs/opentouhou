@@ -543,7 +543,7 @@ static INPUT_BINDING M_Binding(const char *const name)
 
 static void M_Bind(const BUTTONS_ACTION action, const char *const name)
 {
-    g_FakeHost.bindings[action][g_FakeHost.binding_counts[action]++] =
+    g_FakeHost.bindings[0][action][g_FakeHost.binding_counts[0][action]++] =
         M_Binding(name);
 }
 

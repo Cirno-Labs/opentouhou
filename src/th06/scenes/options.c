@@ -137,7 +137,8 @@ static M_MAPPING M_CurrentMapping(void)
     M_MAPPING mapping = {};
     for (size_t action = 0; action < M_MAPPING_COUNT; action++) {
         INPUT_BINDING bindings[16];
-        size_t count = Host_GetBindings(action, bindings, ARRAY_SIZE(bindings));
+        size_t count =
+            Host_GetBindings(0, action, bindings, ARRAY_SIZE(bindings));
         if (count > ARRAY_SIZE(bindings)) {
             count = ARRAY_SIZE(bindings);
         }
@@ -212,10 +213,10 @@ static void M_CommitMapping(const M_OPTIONS *const options)
             continue;
         }
         if (before->bound) {
-            Host_RequestUnbind(i, before->binding);
+            Host_RequestUnbind(0, i, before->binding);
         }
         if (after->bound) {
-            Host_RequestBind(i, after->binding);
+            Host_RequestBind(0, i, after->binding);
         }
     }
     const M_PAD_BUTTON *const buttons = options->mapping.buttons;

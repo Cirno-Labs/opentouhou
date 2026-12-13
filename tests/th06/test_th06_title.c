@@ -556,10 +556,10 @@ static void M_SetUpApp(void)
             (INPUT_DEVICE)device, &no_input, sizeof(no_input));
     }
     for (size_t action = 0; action < 9; action++) {
-        INPUT_BINDING *const bindings = g_FakeHost.bindings[action];
+        INPUT_BINDING *const bindings = g_FakeHost.bindings[0][action];
         CHECK(Input_BindingFromName("z", &bindings[0]));
         CHECK(Input_BindingFromName(m_PadNames[action], &bindings[1]));
-        g_FakeHost.binding_counts[action] = 2;
+        g_FakeHost.binding_counts[0][action] = 2;
     }
     g_FakeHost.fullscreen = true;
 }

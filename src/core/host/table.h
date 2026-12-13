@@ -34,9 +34,11 @@ typedef struct {
     // device gave, as Input_GetDevice does. Every tick of a display frame
     // sees the same values as its input.
     void (*get_device_input)(INPUT_DEVICE device, void *out);
-    // Writes up to capacity bindings of action, of player 1 in the game's
-    // input schema, into out, and returns how many the action has.
-    size_t (*get_bindings)(size_t action, INPUT_BINDING *out, size_t capacity);
+    // Writes up to capacity bindings of action, of player (0 for player 1)
+    // in the game's input schema, into out, and returns how many the action
+    // has.
+    size_t (*get_bindings)(
+        int32_t player, size_t action, INPUT_BINDING *out, size_t capacity);
     // Returns whether a keyboard control went down since the tick before,
     // including keys outside the game's bindings. Writes its chord into out.
     bool (*get_key_press)(INPUT_BINDING *out);
@@ -45,13 +47,14 @@ typedef struct {
     bool (*get_pad_press)(INPUT_BINDING *out);
     // Returns whether the window is fullscreen.
     bool (*is_fullscreen)(void);
-    // Ask to add binding to action of player 1 in the game's input schema,
-    // to remove it, and to set the gamepad and joystick bindings of the
-    // game's actions back to the defaults. The requests are queued and
+    // Ask to add binding to action of player (0 for player 1) in the game's
+    // input schema, to remove it, and to set the gamepad and joystick bindings
+    // of the game's actions back to the defaults. The requests are queued and
     // applied after the tick, in order, so a tick never sees the bindings
     // change under it.
-    void (*request_bind)(size_t action, INPUT_BINDING binding);
-    void (*request_unbind)(size_t action, INPUT_BINDING binding);
+    void (*request_bind)(int32_t player, size_t action, INPUT_BINDING binding);
+    void (*request_unbind)(
+        int32_t player, size_t action, INPUT_BINDING binding);
     void (*request_reset_pad_bindings)(void);
     // Asks for the fullscreen or the windowed mode after the tick.
     void (*request_fullscreen)(bool fullscreen);
@@ -73,9 +76,11 @@ void Host_Use(const HOST *host);
     X(void, GetDeviceInput, get_device_input,                                  \
       (INPUT_DEVICE device, void *out), (device, out))                         \
     X(void, RequestBind, request_bind,                                         \
-      (size_t action, INPUT_BINDING binding), (action, binding))               \
+      (int32_t player, size_t action, INPUT_BINDING binding),                  \
+      (player, action, binding))                                               \
     X(void, RequestUnbind, request_unbind,                                     \
-      (size_t action, INPUT_BINDING binding), (action, binding))               \
+      (int32_t player, size_t action, INPUT_BINDING binding),                  \
+      (player, action, binding))                                               \
     X(void, RequestResetPadBindings, request_reset_pad_bindings, (), ())       \
     X(void, RequestFullscreen, request_fullscreen,                             \
       (bool fullscreen), (fullscreen))                                         \
@@ -87,8 +92,8 @@ void Host_Use(const HOST *host);
     X(uint64_t, GetWallClock, get_wall_clock, (), ())                          \
     X(bool, GetTickRate, get_tick_rate, (float *out), (out))                   \
     X(size_t, GetBindings, get_bindings,                                       \
-      (size_t action, INPUT_BINDING *out, size_t capacity),                    \
-      (action, out, capacity))                                                 \
+      (int32_t player, size_t action, INPUT_BINDING *out, size_t capacity),    \
+      (player, action, out, capacity))                                         \
     X(bool, GetKeyPress, get_key_press, (INPUT_BINDING *out), (out))           \
     X(bool, GetPadPress, get_pad_press, (INPUT_BINDING *out), (out))           \
     X(bool, IsFullscreen, is_fullscreen, (), ())

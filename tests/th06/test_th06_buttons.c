@@ -290,7 +290,7 @@ static void M_ResetButtons(void)
 static void M_Bind(const size_t action, const char *const name)
 {
     INPUT_BINDING *const binding =
-        &g_FakeHost.bindings[action][g_FakeHost.binding_counts[action]++];
+        &g_FakeHost.bindings[0][action][g_FakeHost.binding_counts[0][action]++];
     CHECK(Input_BindingFromName(name, binding));
 }
 
