@@ -1,14 +1,14 @@
 #pragma once
 
 #include "othpatch/game.h"
+#include "thcrap/patch/fetch.h"
+#include "thcrap/patch/manager.h"
 
 #include "core/base/arena.h"
 #include "core/base/result.h"
 #include "core/base/types.h"
 #include "core/base/utils.h"
 #include "core/json/types.h"
-#include "core/patch/fetch.h"
-#include "core/patch/manager.h"
 
 #include <stdio.h>
 

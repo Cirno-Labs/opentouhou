@@ -33,6 +33,7 @@ th08_lib = static_library(
   'gui/draw.c',
   'gui/state.c',
   'item_pool.c',
+  'engine_config.c',
   'menu.c',
   'player/character.c',
   'player/shot_type.c',
@@ -67,6 +68,7 @@ th08_lib = static_library(
     stg_angle_lib,
     stg_chain_lib,
     stg_crypt_lib,
+    stg_engine_text_lib,
     stg_lzss_lib,
     stg_msg_lib,
     stg_note_lib,
@@ -74,10 +76,9 @@ th08_lib = static_library(
     stg_random_lib,
     stg_replay_files_lib,
     stg_scene_strategy_lib,
-    stg_script_diff_lib,
     stg_sse_lib,
+    stg_text_font_lib,
     stg_timer_lib,
-    stg_translation_lib,
     stg_wave_lib,
     core_scene_lib,
   ],
@@ -101,7 +102,6 @@ th08_main_lib = static_library(
   link_with: [
     stg_note_lib,
     stg_random_lib,
-    stg_translation_lib,
   ],
 )
 

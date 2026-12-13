@@ -3,6 +3,7 @@
 #include "th08/anm.h"
 #include "th08/ascii.h"
 #include "th08/buttons.h"
+#include "th08/engine_config.h"
 #include "th08/menu.h"
 #include "th08/progress.h"
 #include "th08/saves.h"
@@ -19,7 +20,6 @@
 #include "stg/angle.h"
 #include "stg/chain.h"
 #include "stg/note.h"
-#include "stg/translation.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -324,10 +324,9 @@ static void M_RenderPage(M_SPELL_SELECT *const select)
             char name[M_TEXT_BYTES];
             const SPELL_CARD_HISTORY *const history = M_History(card);
             M_DecodeText(history->name, sizeof(history->name), name);
-            // Hides the translator note, as base_tsa's hook of the spell
-            // card name does for each card that shows its name.
+            // Hides the translator note at each card that shows its name.
             Note_Remove();
-            M_Render(vm, Translation_GetSpellName(card, name));
+            M_Render(vm, EngineConfig_GetSpellName(card, name));
         } else if (
             Progress_GetSpellCardDifficulty(card) <= DIFFICULTY_EXTRA
             || !Progress_IsSpellCardSeen(card)) {
@@ -383,7 +382,7 @@ static void M_RenderNote(
     }
     char text[M_TEXT_BYTES];
     M_DecodeText(note, SPELL_CARD_NOTE_BYTES, text);
-    M_Render(vm, Translation_GetSpellComment(card, line, text));
+    M_Render(vm, EngineConfig_GetSpellComment(card, line, text));
 }
 
 static void M_RenderCounts(ANM_VM *const vm, const int32_t card)
@@ -440,7 +439,7 @@ static void M_UpdateDetails(M_SPELL_SELECT *const select)
         const char *shown = g_Strings[STRING_SPELL_CARD_UNKNOWN];
         if (attempted) {
             Note_Remove();
-            shown = Translation_GetSpellName(card, name);
+            shown = EngineConfig_GetSpellName(card, name);
         }
         Result_Log(
             Anm_RenderText(
@@ -452,7 +451,7 @@ static void M_UpdateDetails(M_SPELL_SELECT *const select)
         char comment[M_TEXT_BYTES];
         M_DecodeText(history->comment, sizeof(history->comment), comment);
         const char *const owner = attempted
-            ? Translation_GetSpellOwner(card, comment)
+            ? EngineConfig_GetSpellOwner(card, comment)
             : g_Strings[STRING_SPELL_CARD_UNKNOWN];
         const STRING last = Progress_IsLastSpell(card)
             ? STRING_SPELL_DETAIL_LAST

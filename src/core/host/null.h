@@ -8,7 +8,7 @@
 #include "core/host/table.h"
 #include "core/input.h"
 
-// Gives the game its files, no patches, no input, the schema's default
+// Gives the game its files, no mods, no input, the schema's default
 // bindings and the windowed mode, no tick rate and a wall clock at 0; mounts
 // no built-in files, adds no fonts and ignores every request but binding ones.
 extern const HOST g_NullHost;

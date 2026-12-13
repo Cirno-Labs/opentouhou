@@ -2,6 +2,7 @@
 
 #include "th06/anm.h"
 #include "th06/ascii.h"
+#include "th06/engine_config.h"
 #include "th06/gui/state.h"
 #include "th06/gui/text_image.h"
 #include "th06/playfield.h"
@@ -13,7 +14,6 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/base/utils.h"
-#include "stg/translation.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -136,7 +136,7 @@ static void M_DrawMsg(void)
     for (int32_t i = 0; i < MSG_LINE_COUNT; i++) {
         Anm_DrawUnrotated(&g_Gui->msg.lines[i], &draw);
     }
-    const bool reversed = Translation_HasBaseTsa();
+    const bool reversed = g_EngineConfig->gui_layout.nameplates_reversed;
     for (int32_t i = 0; i < MSG_LINE_COUNT; i++) {
         Anm_DrawUnrotated(
             &g_Gui->msg.nameplates[reversed ? MSG_LINE_COUNT - 1 - i : i],
@@ -144,12 +144,12 @@ static void M_DrawMsg(void)
     }
 }
 
-// Draws a bomb or spell card name and its bar as base_tsa's executable
-// patches do. The name row is cropped to the bar width less 16 pixels from
+// Draws a bomb or spell card name and its bar with the "gui_layout" key
+// banner_crop. The name row is cropped to the bar width less 16 pixels from
 // its left edge. The crop moves by the texture width less half the crop
 // width: to the right for a spell card name, and to the left for a bomb
 // name. The bar ends at the right edge of the crop.
-static void M_DrawPatchedBanner(
+static void M_DrawCroppedBanner(
     ANM_VM *const bar, const ANM_VM *const name, const float bar_width,
     const bool spell, const ANM_DRAW *const draw)
 {
@@ -175,7 +175,7 @@ static void M_DrawPatchedBanner(
 static void M_DrawStageLabel(VEC3 pos, const char *const format)
 {
     char *const text = Str_Format(format, g_Session->run.stage);
-    if (Translation_HasBaseTsa()) {
+    if (g_EngineConfig->gui_layout.center_stage_label) {
         pos.x =
             224.0f - (float)strlen(text) * 14.0f * g_AsciiText->scale_x / 2.0f;
     }
@@ -217,11 +217,11 @@ static void M_DrawBanners(void)
     }
     Anm_DrawUnrotated(&g_Gui->banners.bomb_portrait, &screen);
     Anm_DrawUnrotated(&g_Gui->banners.spell_portrait, &screen);
-    if (Translation_HasBaseTsa()) {
-        M_DrawPatchedBanner(
+    if (g_EngineConfig->gui_layout.banner_crop) {
+        M_DrawCroppedBanner(
             &m_Draw.bomb_bar, &g_Gui->banners.bomb_name,
             g_Gui->banners.bomb_width, false, &screen);
-        M_DrawPatchedBanner(
+        M_DrawCroppedBanner(
             &m_Draw.spell_bar, &g_Gui->banners.spell_name,
             g_Gui->banners.spell_width, true, &screen);
     } else if (g_Gui->banners.bomb_name.shown) {
@@ -232,7 +232,8 @@ static void M_DrawBanners(void)
         Anm_DrawUnrotated(&m_Draw.bomb_bar, &screen);
         Anm_DrawUnrotated(&g_Gui->banners.bomb_name, &screen);
     }
-    if (!Translation_HasBaseTsa() && g_Gui->banners.spell_name.shown) {
+    if (!g_EngineConfig->gui_layout.banner_crop
+        && g_Gui->banners.spell_name.shown) {
         m_Draw.spell_bar.pos = g_Gui->banners.spell_name.pos;
         m_Draw.spell_bar.pos.x +=
             128.0f - g_Gui->banners.spell_width * 16.0f / 15.0f / 2.0f;
@@ -348,7 +349,7 @@ static void M_DrawPopups(void)
         char *const text = Str_Format(
             g_Strings[STRING_ASCII_BONUS_FORMAT], g_Gui->popups.bonus.value);
         VEC3 pos = g_Gui->popups.bonus.pos;
-        if (Translation_HasBaseTsa()) {
+        if (g_EngineConfig->gui_layout.right_align_bonus_popup) {
             pos.x += 120.0f - (float)strlen(text) * 7.0f * g_AsciiText->scale_x;
         }
         Ascii_AddString(pos, text);
@@ -368,7 +369,7 @@ static void M_DrawPopups(void)
         pos.y = 80.0f;
         VEC3 label_pos = pos;
         const char *const label = g_Strings[STRING_SPELL_BONUS_NOTICE];
-        if (Translation_HasBaseTsa()) {
+        if (g_EngineConfig->gui_layout.center_spell_bonus_label) {
             label_pos.x =
                 224.0f - (float)strlen(label) * 7.0f * g_AsciiText->scale_x;
         }

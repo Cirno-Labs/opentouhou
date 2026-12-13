@@ -1,6 +1,5 @@
 #include "tests/gfx_recorder.h"
 #include "tests/host_fake.h"
-#include "tests/patch_builder.h"
 #include "tests/scene_test.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
@@ -29,7 +28,6 @@
 #include "core/io/file.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
-#include "core/patch.h"
 #include "core/vfs.h"
 #include "stg/chain.h"
 #include "stg/replay_files.h"
@@ -515,30 +513,6 @@ TEST(an_unknown_command_letter_is_skipped)
     M_BeginEnding();
     CHECK_EQ_INT(M_TicksToEnd(m_NoInput, 5), 1);
     M_Teardown();
-}
-
-TEST(a_jdiff_patched_line_shows_as_translated)
-{
-    M_Setup("patched");
-    M_RUN(
-        "@s0\0"
-        "0\0\r\n"
-        "original\r\n@z\r\n");
-    char *const patches = TestDir_Join(m_Directory, "patches");
-    PatchBuilder_AddPatch(patches, "a/lang", "{}");
-    PatchBuilder_Write(
-        patches, "a/lang/th08/end00b.end.jdiff",
-        "{'0': {lines: ['A translated line.']}}");
-    PATCH_STACK *stack = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th08", &g_PatchGame, nullptr, &stack),
-        LOG_LEVEL_ERROR));
-    Mem_Free(patches);
-    Data_SetPatches(stack);
-    M_BeginEnding();
-    CHECK_EQ_INT(M_TicksToEnd(m_NoInput, 5), 2);
-    M_Teardown();
-    Patch_CloseStack(stack);
 }
 
 // Retail data

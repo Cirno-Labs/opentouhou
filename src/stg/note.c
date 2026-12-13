@@ -1,15 +1,12 @@
 #include "stg/note.h"
 
-#include "core/base/arena.h"
 #include "core/base/array.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/gfx.h"
-#include "core/json.h"
-#include "core/patch.h"
 #include "core/text.h"
-#include "stg/translation.h"
+#include "stg/text_font.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -18,32 +15,12 @@
 #define M_SCREEN_WIDTH 640.0f
 #define M_SCREEN_HEIGHT 480.0f
 #define M_TICKS_PER_SECOND 60u
-#define M_ARENA_CAPACITY (16 * 1024 * 1024)
 #define M_FACE_SIZE 64
 #define M_MAX_OUTLINE_RADIUS 15
 // Holds the height of the System font, which GDI draws without a font.
 #define M_DEFAULT_FONT_HEIGHT 16
 #define M_MAX_FONT_HEIGHT 4096
 #define M_BOLD_WEIGHT 700
-
-typedef enum {
-    M_VALIGN_TOP,
-    M_VALIGN_CENTER,
-    M_VALIGN_BOTTOM,
-} M_VALIGN;
-
-typedef struct {
-    float reference_width;
-    float reference_height;
-    float left;
-    float top;
-    float width;
-    float height;
-    int32_t outline_radius;
-    float fade_ms;
-    float read_speed;
-    M_VALIGN valign;
-} M_SETTINGS;
 
 typedef struct {
     char *text;
@@ -62,8 +39,9 @@ typedef struct {
 
 typedef ARRAY(M_LINE) M_LINE_ARRAY;
 
+static NOTE_CONFIG m_Config;
+static const char *m_Family; // borrowed from Note_Init
 static bool m_Enabled;
-static M_SETTINGS m_Settings;
 static FONT *m_Font;
 static int32_t m_LineHeight;
 static int32_t m_FontOffsetY;
@@ -73,111 +51,10 @@ static int32_t m_Shown = -1;
 static int32_t m_Drawn = -1;
 static uint32_t m_Ticks; // since the shown note started to fade in
 
-static const M_SETTINGS m_Defaults = {
-    .outline_radius = 2,
-    .fade_ms = 500.0f,
-    .read_speed = 35.0f,
-    .valign = M_VALIGN_BOTTOM,
-};
+const char *const g_NoteVAligns[] = { "top", "center", "bottom", nullptr };
 
-static bool M_ReadPair(
-    const JSON_VALUE *const value, float *const x, float *const y)
-{
-    if (value == nullptr || value->type != JSON_ARRAY || value->array.count != 2
-        || Json_At(value, 0)->type != JSON_NUMBER
-        || Json_At(value, 1)->type != JSON_NUMBER) {
-        return false;
-    }
-    *x = (float)Json_GetNumber(Json_At(value, 0), 0.0);
-    *y = (float)Json_GetNumber(Json_At(value, 1), 0.0);
-    return true;
-}
-
-static void M_ReadRegion(const JSON_VALUE *const notes)
-{
-    float x;
-    float y;
-    const JSON_VALUE *value = Json_Get(notes, "reference_resolution");
-    if (value != nullptr) {
-        if (M_ReadPair(value, &x, &y) && x > 0.0f && y > 0.0f) {
-            m_Settings.reference_width = x;
-            m_Settings.reference_height = y;
-        } else {
-            LOG_WARNING("tlnotes: reference_resolution must be positive");
-        }
-    }
-    value = Json_Get(notes, "region_topleft");
-    if (value != nullptr) {
-        if (M_ReadPair(value, &x, &y)) {
-            m_Settings.left = x;
-            m_Settings.top = y;
-        } else {
-            LOG_WARNING("tlnotes: region_topleft must be two numbers");
-        }
-    }
-    value = Json_Get(notes, "region_size");
-    if (value != nullptr) {
-        if (M_ReadPair(value, &x, &y) && x > 0.0f && y > 0.0f
-            && x < m_Settings.reference_width
-            && y < m_Settings.reference_height) {
-            m_Settings.width = x;
-            m_Settings.height = y;
-        } else {
-            LOG_WARNING(
-                "tlnotes: region_size must be positive and smaller than the "
-                "reference resolution");
-        }
-    }
-}
-
-static float M_ReadPositive(
-    const JSON_VALUE *const notes, const char *const key, const float fallback)
-{
-    const JSON_VALUE *const value = Json_Get(notes, key);
-    if (value == nullptr) {
-        return fallback;
-    }
-    const double number = Json_GetNumber(value, 0.0);
-    if (value->type != JSON_NUMBER || number <= 0.0) {
-        LOG_WARNING("tlnotes: %s must be a positive number", key);
-        return fallback;
-    }
-    return (float)number;
-}
-
-static void M_ReadLook(const JSON_VALUE *const notes)
-{
-    const JSON_VALUE *value = Json_Get(notes, "outline_radius");
-    if (value != nullptr) {
-        const int64_t radius = Json_GetInt(value, -1);
-        if (radius >= 0 && radius <= M_MAX_OUTLINE_RADIUS) {
-            m_Settings.outline_radius = (int32_t)radius;
-        } else {
-            LOG_WARNING(
-                "tlnotes: outline_radius must be an integer from 0 to %d",
-                M_MAX_OUTLINE_RADIUS);
-        }
-    }
-    m_Settings.fade_ms = M_ReadPositive(notes, "fade_ms", m_Settings.fade_ms);
-    m_Settings.read_speed =
-        M_ReadPositive(notes, "read_speed", m_Settings.read_speed);
-    value = Json_Get(notes, "valign");
-    if (value != nullptr) {
-        const char *const valign = Json_GetString(value, "");
-        if (strcmp(valign, "top") == 0) {
-            m_Settings.valign = M_VALIGN_TOP;
-        } else if (strcmp(valign, "center") == 0) {
-            m_Settings.valign = M_VALIGN_CENTER;
-        } else if (strcmp(valign, "bottom") == 0) {
-            m_Settings.valign = M_VALIGN_BOTTOM;
-        } else {
-            LOG_WARNING("tlnotes: valign must be top, center or bottom");
-        }
-    }
-}
-
-// Copies the argument of a font rule at text into arg, as thcrap's
-// fontrule_arg reads it: up to a space, or between single quotes. Returns
+// Copies the argument of a font rule at text into arg: up to a space, or
+// between single quotes. Returns
 // text advanced to the next argument.
 static const char *M_ReadArg(
     const char *text, char *const arg, const size_t arg_size)
@@ -234,18 +111,20 @@ static RESULT M_LoadFont(const char *const rule)
         if (height == 0) {
             height = M_DEFAULT_FONT_HEIGHT;
         }
-        family = Translation_GetFont();
+        family = m_Family;
         if (family == nullptr && face[0] != '\0') {
             family = face;
         }
     }
     m_LineHeight = height;
-    weight = Translation_GetFontWeight(weight);
+    if (m_Config.font_weight > 0) {
+        weight = m_Config.font_weight;
+    }
     m_Style = Text_GetDefaultStyle();
     m_Style.face = weight >= M_BOLD_WEIGHT ? TEXT_FACE_BOLD : 0;
     m_Style.gdi_raster = true;
     MUST(
-        Translation_OpenFont(family, (float)height, &m_Font),
+        TextFont_Open(family, (float)height, &m_Font),
         "Translator notes are not drawn");
     return Font_SetSizeRounded(m_Font, (float)height, &m_FontOffsetY);
 }
@@ -294,7 +173,7 @@ static RESULT M_BreakParagraph(
                 M_SkipWord(text, M_SkipSpaces(text, taken, end), end);
             int32_t next_width;
             MUST(M_Measure(text + start, next - start, &next_width));
-            if ((float)next_width > m_Settings.width) {
+            if ((float)next_width > m_Config.region_width) {
                 break;
             }
             taken = next;
@@ -358,12 +237,12 @@ static RESULT M_RenderLine(
     return OK;
 }
 
-// Turns coverage into the note's pixels, as thcrap does: the color is
+// Turns coverage into the note's pixels: the color is
 // the coverage of white text on black, and the alpha is the largest
 // coverage within the outline radius.
 static void M_Outline(const uint8_t *const coverage, IMAGE *const image)
 {
-    const int32_t radius = m_Settings.outline_radius;
+    const int32_t radius = m_Config.outline_radius;
     for (int32_t y = 0; y < image->height; y++) {
         for (int32_t x = 0; x < image->width; x++) {
             const uint8_t value =
@@ -402,7 +281,7 @@ static RESULT M_RenderLines(M_NOTE *const note, const M_LINE_ARRAY *const lines)
             text_width = lines->items[i].width;
         }
     }
-    const int32_t radius = m_Settings.outline_radius;
+    const int32_t radius = m_Config.outline_radius;
     const int32_t width = text_width + radius * 2;
     const int32_t height = lines->count * m_LineHeight + radius * 2;
     uint8_t *const coverage = Mem_AllocZ((size_t)width * (size_t)height);
@@ -439,19 +318,19 @@ static void M_DrawNote(const M_NOTE *const note, const uint32_t age)
 {
     const float texture_width = (float)GfxTexture_GetWidth(note->texture);
     const float texture_height = (float)GfxTexture_GetHeight(note->texture);
-    float x = m_Settings.left;
-    float y = m_Settings.top;
-    float width = m_Settings.width;
-    float height = m_Settings.height;
+    float x = m_Config.region_left;
+    float y = m_Config.region_top;
+    float width = m_Config.region_width;
+    float height = m_Config.region_height;
     const float margin = width - texture_width;
     x += margin / 2.0f;
     width -= margin;
     float v = 0.0f;
     float v_size = 1.0f;
     if (texture_height > height) {
-        const float ms_per_byte = 1000.0f / m_Settings.read_speed;
+        const float ms_per_byte = 1000.0f / m_Config.read_speed;
         const uint32_t read_ms = (uint32_t)(ms_per_byte * (float)note->size);
-        // Keeps thcrap's integer division of the time per row.
+        // Divides the time per row as integers.
         const float ms_per_row = (float)(read_ms / (uint32_t)texture_height);
         float scroll = 0.0f;
         if (ms_per_row > 0.0f) {
@@ -463,17 +342,17 @@ static void M_DrawNote(const M_NOTE *const note, const uint32_t age)
         v_size = height / texture_height;
         v = scroll * (1.0f - v_size);
     } else {
-        if (m_Settings.valign == M_VALIGN_CENTER) {
+        if (m_Config.valign == NOTE_VALIGN_CENTER) {
             y += height / 2.0f - texture_height / 2.0f;
-        } else if (m_Settings.valign == M_VALIGN_BOTTOM) {
+        } else if (m_Config.valign == NOTE_VALIGN_BOTTOM) {
             y += height - texture_height;
         }
         height = texture_height;
     }
-    const float fade = (float)age / m_Settings.fade_ms;
+    const float fade = (float)age / m_Config.fade_ms;
     const float alpha = fade < 1.0f ? fade : 1.0f;
-    const float scale_x = M_SCREEN_WIDTH / m_Settings.reference_width;
-    const float scale_y = M_SCREEN_HEIGHT / m_Settings.reference_height;
+    const float scale_x = M_SCREEN_WIDTH / m_Config.reference_width;
+    const float scale_y = M_SCREEN_HEIGHT / m_Config.reference_height;
     const float x0 = x * scale_x;
     const float y0 = y * scale_y;
     const float x1 = x0 + width * scale_x;
@@ -496,29 +375,24 @@ static void M_DrawNote(const M_NOTE *const note, const uint32_t age)
         note->texture, vertices, 0);
 }
 
-void Note_Init(const PATCH_STACK *const patches)
+void Note_Init(const NOTE_CONFIG *const config, const char *const font)
 {
     Note_Shutdown();
-    if (!Translation_HasBaseTsa()) {
+    m_Config = *config;
+    m_Family = font;
+    if (!m_Config.enabled) {
         return;
     }
-    ARENA arena;
-    Arena_Create(&arena, "translator notes", M_ARENA_CAPACITY);
-    const JSON_VALUE *const notes = Json_Get(
-        Patch_LoadSettings(patches, Arena_Allocator(&arena)), "tlnotes");
-    m_Settings = m_Defaults;
-    M_ReadRegion(notes);
-    M_ReadLook(notes);
-    const JSON_VALUE *const font = Json_Get(notes, "font");
-    if (font != nullptr && font->type != JSON_STRING) {
-        LOG_WARNING("tlnotes: font must be a font rule");
-    }
-    if (m_Settings.width > 0.0f && m_Settings.reference_width > 0.0f) {
+    const bool fits = m_Config.region_width > 0.0f
+        && m_Config.region_height > 0.0f
+        && m_Config.region_width < m_Config.reference_width
+        && m_Config.region_height < m_Config.reference_height;
+    const char *const rule =
+        m_Config.font_rule[0] != '\0' ? m_Config.font_rule : nullptr;
+    if (fits) {
         // Opening the text font has warned of a missing font.
-        m_Enabled = Result_Log(
-            M_LoadFont(Json_GetString(font, nullptr)), LOG_LEVEL_INFO);
+        m_Enabled = Result_Log(M_LoadFont(rule), LOG_LEVEL_INFO);
     }
-    Arena_Free(&arena);
     Array_Create(&m_Notes, &g_HeapAllocator);
 }
 

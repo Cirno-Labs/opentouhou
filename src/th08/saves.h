@@ -282,12 +282,6 @@ void Saves_CountFrames(float tick_rate);
 // Sets the frame counts to 0, as a new game starts.
 void Saves_ResetFrames(void);
 
-// Makes the replay save menu refuse every game, as it refuses a continued
-// game, or accept games again. th08 refuses them while patches
-// change gameplay, because such a replay would not play back in the
-// original.
-void Saves_RefuseReplays(bool refuse);
-
 // Reads a score file: removes the block cipher of stg/crypt, then the
 // running XOR key, checks the header and unpacks the chunks with LZSS.
 // Reports failure when the file is shorter than its header, when its
@@ -381,9 +375,6 @@ const SAVED_REPLAY *Saves_GetSlot(int32_t slot);
 
 // Returns the date and the frame counts.
 const SAVES_CLOCK *Saves_GetClock(void);
-
-// Returns whether Saves_RefuseReplays refuses every game.
-bool Saves_RefusesReplays(void);
 
 // Fills lists with the defaults, then inserts the high scores of file.
 void Saves_LoadHighScoreLists(

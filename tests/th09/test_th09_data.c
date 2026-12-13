@@ -1,5 +1,4 @@
 #include "tests/gfx_recorder.h"
-#include "tests/patch_builder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th09/th09_data.h"
@@ -15,7 +14,6 @@
 #include "core/host.h"
 #include "core/host/null.h"
 #include "core/io/reader.h"
-#include "core/patch.h"
 #include "core/vfs.h"
 
 #include <stdio.h>
@@ -164,73 +162,6 @@ TEST(a_thbgm_dat_of_another_game_fails)
     CHECK(!Result_Ignore(Th09Data_Mount(directory)));
     Th09Data_Unmount();
     Mem_Free(directory);
-}
-
-TEST(files_are_classified_by_their_name)
-{
-    static const char *const gameplay[] = {
-        "pl00.ecl", "world03.std",    "pl15.sht",
-        "pl07.msg", "pl02_match.msg", "enemy.ecl",
-    };
-    for (size_t i = 0; i < ARRAY_SIZE(gameplay); i++) {
-        CHECK_EQ_INT(g_PatchGame.classify(gameplay[i]), PATCH_FILE_GAMEPLAY);
-    }
-    static const char *const data[] = {
-        "front.anm",      "text.anm",       "title01.anm", "result00.anm",
-        "resulttext.anm", "music00.anm",    "staff01.anm", "title/title00.png",
-        "end03.end",      "th09_0150a.ver",
-    };
-    for (size_t i = 0; i < ARRAY_SIZE(data); i++) {
-        CHECK_EQ_INT(g_PatchGame.classify(data[i]), PATCH_FILE_DATA);
-    }
-    static const char *const ignored[] = {
-        "pl00.anm",
-        "etama.anm",
-        "world05.anm",
-    };
-    for (size_t i = 0; i < ARRAY_SIZE(ignored); i++) {
-        CHECK_EQ_INT(g_PatchGame.classify(ignored[i]), PATCH_FILE_IGNORED);
-    }
-}
-
-TEST(a_patch_file_is_found_by_its_archive_name)
-{
-    char *const directory = TestDir_Prepare("patch_name");
-    const TH09_DATA_FILE files[] = {
-        m_Version,
-        { "title00.png", "from-archive" },
-    };
-    Th09Data_WriteArchive(directory, files, 2);
-    Th09Data_WriteMusic(directory, nullptr, 0);
-    char *const patches = TestDir_Join(directory, "patches");
-    PatchBuilder_AddPatch(patches, "a/lang", "{}");
-    PatchBuilder_Write(patches, "a/lang/th09/title00.png", "from-patch");
-    PATCH_STACK *stack = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th09", &g_PatchGame, nullptr, &stack),
-        LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Th09Data_Mount(directory), LOG_LEVEL_ERROR));
-    Data_SetPatches(stack);
-
-    CHECK(Data_IsPatched("title/title00.png"));
-    CHECK(!Data_IsPatched("title/title01.png"));
-    READER reader;
-    CHECK(Result_Log(
-        Vfs_Open(Host_GetFiles(), "title/title00.png", VFS_IN_MEMORY, &reader),
-        LOG_LEVEL_ERROR));
-    CHECK(M_ReadsAs(&reader, "from-patch"));
-    Reader_Close(&reader);
-
-    Th09Data_Unmount();
-    Patch_CloseStack(stack);
-    Mem_Free(patches);
-    Mem_Free(directory);
-}
-
-TEST(the_patch_game_is_v1_50a_with_paths)
-{
-    CHECK_EQ_STR(g_PatchGame.build, "v1.50a");
-    CHECK_EQ_INT(g_PatchGame.layout, PATCH_LAYOUT_PATHS);
 }
 
 TEST(every_entry_of_the_retail_archive_decodes)

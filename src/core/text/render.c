@@ -130,7 +130,7 @@ typedef struct {
 } M_LAYOUT;
 
 // Splits the markup at text, which starts with '<', into its parameters,
-// as thcrap's layout_match does. Returns its size, or 0 when text does not
+// "<a$b$...>". Returns its size, or 0 when text does not
 // start a markup with at least two parameters and a closing '>'.
 static size_t M_MatchMarkup(
     const char *const text, const size_t size, M_PARAM *const params,
@@ -193,7 +193,7 @@ static RESULT M_MeasurePiece(
     return OK;
 }
 
-// Places a command as thcrap's layout_parse_tabs does: the column ends at
+// Places a command in its column: the column ends at
 // the width of the third parameter, or of the text without one, and l, c
 // and r align the text in it. s draws nothing and gives no width.
 static RESULT M_PlaceCommand(

@@ -3,6 +3,7 @@
 #include "th08/anm.h"
 #include "th08/ascii.h"
 #include "th08/buttons.h"
+#include "th08/engine_config.h"
 #include "th08/progress.h"
 #include "th08/scene.h"
 #include "th08/sound.h"
@@ -14,7 +15,6 @@
 #include "core/host.h"
 #include "core/vfs.h"
 #include "stg/chain.h"
-#include "stg/translation.h"
 
 #include <string.h>
 
@@ -175,7 +175,7 @@ static void M_Convert(const M_RAW_TUNE *const raw, MUSIC_ROOM_TUNE *const out)
 static const char *M_GetComment(const M_ROOM *const room, const int32_t row)
 {
     const char *const translated =
-        Translation_GetMusicComment(room->cursor, row);
+        g_EngineConfig->text.music_comments[room->cursor][row];
     if (translated != nullptr) {
         return translated;
     }
@@ -380,6 +380,13 @@ static void M_Draw(void)
     M_DrawSprite(&now_playing, M_COMMENT_PARTS + MUSIC_ROOM_COMMENT_ROWS);
 }
 
+// Returns the title of tune that the engine config gives, or the tune's.
+static const char *M_GetTitle(const M_ROOM *const room, const int32_t tune)
+{
+    const char *const title = g_EngineConfig->text.music_titles[tune];
+    return title != nullptr ? title : room->tunes[tune].title;
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     M_ROOM *const room = &m_Room;
@@ -404,8 +411,7 @@ static RESULT M_Begin(const SCENE from)
         RESULT rendered;
         if (room->heard[i]) {
             rendered = Anm_RenderText(
-                title, 0xc0e0ff, 0x302080, "%s",
-                Translation_GetMusicTitle(i, room->tunes[i].title));
+                title, 0xc0e0ff, 0x302080, "%s", M_GetTitle(room, i));
         } else {
             rendered =
                 Anm_RenderText(title, 0x80a0c0, 0x100040, "？？？？？？？？");

@@ -41,13 +41,16 @@ core_hash_lib = static_library(
   implicit_include_directories: false,
 )
 
-# core/json needs only core/base, so the tests link it without SDL.
+# core/json needs core/base, and core/io for its writer, so the tests link
+# it without SDL.
 core_json_lib = static_library(
   'core_json',
+  'json/build.c',
   'json/get.c',
   'json/index.c',
   'json/merge.c',
   'json/parse.c',
+  'json/write.c',
   implicit_include_directories: false,
 )
 
@@ -67,21 +70,6 @@ core_ini_lib = static_library(
   dependencies: [sdl3],
 )
 
-# core/patch's selection and manager need core/base, core/hash, core/io,
-# core/ini and core/json, so that othpatch can link them without core/vfs.
-core_patch_select_lib = static_library(
-  'core_patch_select',
-  'patch/fetch.c',
-  'patch/language.c',
-  'patch/manager.c',
-  'patch/repo.c',
-  'patch/select.c',
-  'patch/update.c',
-  implicit_include_directories: false,
-  link_with: core_ini_lib,
-  dependencies: [sdl3],
-)
-
 # core/archive needs core/base, core/hash, core/io, zlib and core/vfs's
 # types, so that othpatch can link it without core/vfs.
 core_archive_lib = static_library(
@@ -91,9 +79,8 @@ core_archive_lib = static_library(
   dependencies: [zlib],
 )
 
-# othpatch links core/base, core/json, core/io, core/ini, core/archive and
-# core/patch's selection only, so a build of othpatch alone needs none of the libraries
-# below.
+# othpatch links core/base, core/json, core/io, core/ini and core/archive
+# only, so a build of othpatch alone needs none of the libraries below.
 # The folder rules, the log file and the fatal box serve every program, so
 # othpatch links this library too. It needs core/base and core/io only.
 core_os_lib = static_library(
@@ -146,12 +133,13 @@ core_math_lib = static_library(
   dependencies: [cc_libm],
 )
 
-# core/config needs core/base and core/ini (and so core/io), so the tests
-# link it without SDL beyond what core/io needs.
+# core/config needs core/base, core/ini (and so core/io) and core/json, so
+# the tests link it without SDL beyond what core/io needs.
 core_config_lib = static_library(
   'core_config',
   'config.c',
   implicit_include_directories: false,
+  link_with: core_json_lib,
 )
 
 # core/input needs core/base, core/ini and core/config, plus one platform
@@ -178,6 +166,13 @@ core_vfs_lib = static_library(
   dependencies: [sdl3],
 )
 
+core_engine_file_lib = static_library(
+  'core_engine_file',
+  'engine_file.c',
+  implicit_include_directories: false,
+  link_with: [core_config_lib, core_json_lib, core_vfs_lib],
+)
+
 # core/text's font registry asks the system for installed fonts through
 # GDI on Windows, CoreText on macOS and fontconfig elsewhere.
 if host_machine.system() == 'windows'
@@ -202,16 +197,6 @@ core_text_lib = static_library(
   text_backend,
   implicit_include_directories: false,
   dependencies: [sdl3_ttf, sdl3, freetype, text_system, cc_libm],
-)
-
-# core/patch needs core/base, core/io, core/vfs, core/json and core/text.
-core_patch_lib = static_library(
-  'core_patch',
-  'patch/stack.c',
-  'patch/strings.c',
-  implicit_include_directories: false,
-  link_with: [core_patch_select_lib, core_text_lib],
-  dependencies: [sdl3],
 )
 
 # core/image needs core/base and core/io, plus libjpeg and FFmpeg;
@@ -273,8 +258,8 @@ core_gfx_gl_lib = static_library(
 # Layers above core never see the headers of its external libraries.
 core_dep = declare_dependency(
   link_with: [
-    core_gfx_gl_lib, core_gfx_lib, core_input_lib, core_patch_lib,
-    core_patch_select_lib, core_archive_lib, core_vfs_lib,
+    core_gfx_gl_lib, core_gfx_lib, core_input_lib, core_archive_lib,
+    core_engine_file_lib, core_vfs_lib,
     core_config_lib, core_ini_lib, core_audio_lib, core_text_lib,
     core_image_lib, core_io_lib, core_json_lib, core_math_lib, core_args_lib,
     core_hash_lib, core_host_lib, core_base_lib,

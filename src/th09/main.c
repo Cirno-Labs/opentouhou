@@ -3,6 +3,7 @@
 #include "th09/anm.h"
 #include "th09/buttons.h"
 #include "th09/data.h"
+#include "th09/engine_config.h"
 #include "th09/game.h"
 #include "th09/settings.h"
 #include "th09/sound.h"
@@ -14,7 +15,6 @@
 #include "core/host.h"
 #include "core/host/sdl.h"
 #include "stg/random.h"
-#include "stg/translation.h"
 
 #include <time.h>
 
@@ -22,10 +22,9 @@ static bool m_GameInitialized;
 
 static RESULT M_Init(void)
 {
+    EngineConfig_Load(Host_GetFiles());
     MUST(Data_Mount());
-    Data_SetPatches(Host_GetPatches());
-    Translation_Init(Host_GetPatches(), &g_TranslationGame);
-    MUST(Anm_InitText(Translation_GetFont()));
+    MUST(Anm_InitText(g_EngineConfig->text.font));
     Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
     m_GameInitialized = true;
     MUST(Game_Init());
@@ -56,7 +55,7 @@ static void M_Shutdown(void)
     }
     Sound_Shutdown();
     Anm_ShutdownText();
-    Translation_Shutdown();
+    EngineConfig_Free();
 }
 
 const GAME_DESC g_GameDesc = {
@@ -68,7 +67,6 @@ const GAME_DESC g_GameDesc = {
     .input_schema = &g_InputSchema,
     .load_settings = Settings_Load,
     .save_settings = Settings_Save,
-    .patch_game = &g_PatchGame,
     .data_files = g_DataArchives,
     .data_file_count = DATA_ARCHIVE_COUNT,
     .init = M_Init,

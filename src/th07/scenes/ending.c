@@ -3,26 +3,20 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/buttons.h"
-#include "th07/data.h"
 #include "th07/progress.h"
 #include "th07/scene.h"
 #include "th07/session.h"
 #include "th07/sound.h"
 
-#include "core/base/arena.h"
 #include "core/base/color.h"
 #include "core/base/cp932.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/host.h"
-#include "core/json.h"
 #include "core/vfs.h"
 #include "stg/chain.h"
-#include "stg/script_diff.h"
 
 #include <string.h>
-
-#define M_DIFF_ARENA_CAPACITY (16 * 1024 * 1024)
 
 #define M_CALC_PRIORITY 4
 #define M_DRAW_PRIORITY 1
@@ -146,20 +140,7 @@ static RESULT M_LoadScript(const char *const path, ENDING_SCRIPT *const out)
     const RESULT result = Reader_Result(&reader);
     Reader_Close(&reader);
     if (IS_OK(result)) {
-        ARENA arena;
-        Arena_Create(&arena, "ending jdiff", M_DIFF_ARENA_CAPACITY);
-        const JSON_VALUE *const diff =
-            Data_LoadDiff(path, Arena_Allocator(&arena));
-        if (diff != nullptr) {
-            size_t patched_size;
-            uint8_t *const patched =
-                ScriptDiff_ApplyEnd(data, size, diff, &patched_size);
-            Ending_LoadScript(patched, patched_size, out);
-            Mem_Free(patched);
-        } else {
-            Ending_LoadScript(data, size, out);
-        }
-        Arena_Free(&arena);
+        Ending_LoadScript(data, size, out);
     }
     if (data != nullptr) {
         Allocator_Free(&g_HeapAllocator, data, size);

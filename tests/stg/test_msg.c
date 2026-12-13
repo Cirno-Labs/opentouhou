@@ -1,6 +1,9 @@
 #include "tests/msg_builder.h"
+#include "tests/msg_check.h"
 #include "tests/test.h"
 
+#include "core/base/memory.h"
+#include "core/base/string.h"
 #include "core/io/reader.h"
 #include "stg/msg.h"
 
@@ -356,13 +359,46 @@ TEST(the_side_count_of_the_limits_bounds_the_portraits)
     CHECK_EQ_INT(rejected.count, 0);
 }
 
-TEST(auto_lines_are_text_and_choice_ops)
+TEST(a_written_file_reads_back_as_the_same_instructions)
 {
-    CHECK(Msg_IsAutoLineOp(MSG_OP_TEXT));
-    CHECK(Msg_IsAutoLineOp(MSG_OP_FIRST_CHOICE));
-    CHECK(Msg_IsAutoLineOp(MSG_OP_SECOND_CHOICE));
-    CHECK(!Msg_IsAutoLineOp(MSG_OP_LINE));
-    CHECK(Msg_IsAutoEndOp(MSG_OP_WAIT));
-    CHECK(Msg_IsAutoEndOp(MSG_OP_SPEAKER));
-    CHECK(!Msg_IsAutoEndOp(MSG_OP_TEXT));
+    MSG_BUILDER msg;
+    MsgBuilder_Init(&msg);
+    const int32_t s = MsgBuilder_BeginScript(&msg);
+    MsgBuilder_OpWho(&msg, s, 0, MSG_OP_PORTRAIT_SCRIPT, 1, 3);
+    MsgBuilder_OpText(&msg, s, 2, MSG_OP_LINE, 1, 1, M_KOUMA);
+    MsgBuilder_OpInt(&msg, s, 3, MSG_OP_WAIT, 90);
+    MsgBuilder_OpWho(&msg, s, 4, MSG_OP_INTERRUPT, 3, 2);
+    MsgBuilder_OpInt(&msg, s, 6, MSG_OP_SONG, 3);
+    MsgBuilder_OpText(&msg, s, 7, MSG_OP_NAMEPLATE, 0, 0, "Reimu");
+    MsgBuilder_OpByte(&msg, s, 10, MSG_OP_SKIPPABLE, 1);
+    MsgBuilder_Op(&msg, s, 12, MSG_OP_HALT);
+    const int32_t t = MsgBuilder_BeginScript(&msg);
+    MsgBuilder_Op(&msg, t, 0, MSG_OP_NEXT_SCENE);
+    MSG_FILE file;
+    CHECK(Result_Log(M_Read(&msg, &file), LOG_LEVEL_ERROR));
+    MSG_FILE reread;
+    MsgCheck_Reread(&file, &m_Limits, &reread);
+    MsgCheck_Same(&file, &reread);
+    Msg_Free(&reread);
+    Msg_Free(&file);
+}
+
+TEST(a_written_file_keeps_the_text_key_and_the_hidden_note)
+{
+    MSG_BUILDER msg;
+    MsgBuilder_Init(&msg);
+    const int32_t s = MsgBuilder_BeginScript(&msg);
+    MsgBuilder_OpText(&msg, s, 0, MSG_OP_LINE, 0, 0, "x");
+    MsgBuilder_OpText(&msg, s, 1, MSG_OP_LINE, 0, 1, "y");
+    MsgBuilder_Op(&msg, s, 2, MSG_OP_END);
+    MSG_FILE file;
+    CHECK(Result_Log(M_Read(&msg, &file), LOG_LEVEL_ERROR));
+    Mem_Free(file.scripts[0].instrs[0].text);
+    file.scripts[0].instrs[0].text = Str_Dup("Hello " M_KOUMA);
+    file.scripts[0].instrs[1].removes_note = true;
+    MSG_FILE reread;
+    MsgCheck_Reread(&file, &m_Th08Limits, &reread);
+    MsgCheck_Same(&file, &reread);
+    Msg_Free(&reread);
+    Msg_Free(&file);
 }

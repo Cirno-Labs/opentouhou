@@ -1,11 +1,11 @@
 #include "th06/gui/text_image.h"
 
 #include "th06/anm.h"
-#include "th06/data.h"
 
 #include "core/base/log.h"
 #include "core/base/utils.h"
-#include "stg/translation.h"
+#include "core/host.h"
+#include "core/vfs.h"
 
 #define M_STAGE_TITLE 0x700
 #define M_SONG_TITLE 0x701
@@ -38,7 +38,7 @@ typedef struct {
     ANM_SCRIPT script;
 } M_SLOT;
 
-// Holds base_tsa's scripts for the song title and the boss nameplates in
+// Holds the scripts for the song title and the boss nameplates in
 // its text images. The float arguments are IEEE 754 bit patterns.
 static const ANM_INSTR m_SongScript[] = {
     { 0, 1, { 1 } },
@@ -67,7 +67,7 @@ static const ANM_INSTR m_BossNameScript[] = {
     { 420, 0, {} },
 };
 
-// Reproduces base_tsa's text image setup: the pre-drawn images of text
+// Sets the text images up: the pre-drawn images of text
 // rows, their texture slots, their row sizes and their scripts. For each
 // sprite, a later image takes precedence over an earlier one.
 // clang-format off
@@ -181,12 +181,10 @@ static void M_CommitAll(void)
 
 void Gui_LoadTextImages(void)
 {
-    if (!Translation_HasBaseTsa()) {
-        return;
-    }
     for (size_t i = ARRAY_SIZE(m_Images); i-- > 0;) {
         M_SLOT *const slot = M_GetSlot(m_Images[i].sprite);
-        if (slot->image == nullptr && Data_IsPatched(m_Images[i].file)) {
+        if (slot->image == nullptr
+            && Vfs_Exists(Host_GetFiles(), m_Images[i].file)) {
             Result_Log(M_LoadImage(&m_Images[i], slot), LOG_LEVEL_WARNING);
         }
     }

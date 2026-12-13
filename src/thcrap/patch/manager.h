@@ -1,0 +1,103 @@
+#pragma once
+
+#include "thcrap/patch/fetch.h"
+#include "thcrap/patch/select.h"
+#include "thcrap/patch/update.h"
+
+#include "core/base/result.h"
+#include "core/base/types.h"
+#include "core/json/types.h"
+
+// Installs, updates and removes thcrap patches in a patches folder, from a
+// network of thcrap repositories.
+
+typedef struct PATCH_MANAGER PATCH_MANAGER;
+
+// Holds a patch that a repository lists: its id, "<repository id>/<name>",
+// and the title that repo.js gives it, or "" when it gives none.
+typedef struct {
+    const char *id;
+    const char *title;
+} PATCH_LISTED;
+
+// dir has the layout of thcrap's repos/: <repository id>/repo.js, and
+// <repository id>/<patch name>/ with patch.js, files.js and the patch's
+// files. A repository is a server folder with a repo.js: id, title, servers
+// (its copies), neighbors (other repositories) and patches (name to
+// title); its patch <name> is <server><name>/ with a patch.js.
+//
+// Opens the patches folder dir for the games that games names, such as "th06".
+// fetch gets every file of the network that starts at repo_url: the repo.js at
+// repo_url when it ends with "repo.js", or else at <repo_url>/repo.js. A folder
+// that cannot be read has no patches. Of the files that files.js lists, a
+// patch keeps those that every game shares, whose paths have no '/', and
+// those below "<game>/" of the games. The network is walked breadth-first
+// from repo_url, only as far as a call needs. A repository is skipped when
+// it cannot be fetched or parsed, when its id is known already, or when its
+// id or patch names are not safe folder names.
+PATCH_MANAGER *PatchManager_Open(
+    const char *dir, const char *repo_url, const char *const *games,
+    int32_t game_count, PATCH_FETCH_FN fetch);
+
+// Returns the installed patches, in byte order of the ids, as
+// Patch_GetEntry does for a selection of every game. An install, an update
+// and a removal read them again. An index out of range is fatal.
+int32_t PatchManager_GetCount(const PATCH_MANAGER *manager);
+const PATCH_ENTRY *PatchManager_Get(const PATCH_MANAGER *manager, int32_t i);
+
+// Lists the patches of the first repository of the network, in byte order
+// of the ids. The list stays valid until the manager closes.
+RESULT PatchManager_ListPatches(
+    PATCH_MANAGER *manager, const PATCH_LISTED **out, int32_t *count);
+
+// Installs the patch name and every patch that it needs, the patch first,
+// and brings each up to date, and then every other installed patch as
+// Update does. name is "<repository id>/<patch name>", or a bare
+// "<patch name>" that one repository of the network has. A dependency that
+// patch.js names bare prefers the repository of the patch that names it,
+// as thcrap's configurator does. Patches that need each other in a loop
+// install once each. Stops at the first patch that fails.
+//
+// The message of a failure is one of:
+//
+// - "could not install <id>: <reason>" when the patch or a patch that it
+//   needs is not in the network. <id> is the id of the patch, or name as
+//   it is when no repository has it.
+// - "<count> repositories have a patch <name>: <id>, <id>. Name one as
+//   <repo>/<patch>" for a bare name that several repositories have.
+// - "<title> (<id>) has no files for <program>" for a language pack whose
+//   files.js lists no file below "<game>/" for any of the games, where
+//   <program> is "o<game>" for each game, separated by ", ". The title and
+//   the parentheses are left out when the title is the id.
+// - "could not download <id>: <reason>" when a fetch fails, after
+//   patch_failed for the patch <id> with <reason>.
+//
+// The first three fetch no file of a patch and change nothing in dir.
+RESULT PatchManager_Install(
+    PATCH_MANAGER *manager, const char *name, const PATCH_EVENTS *events);
+
+// An update of a patch fetches each file whose CRC-32 does not match
+// files.js, with "?crc32=<hex>" after its URL, from each server of the
+// patch in order until one gives it with that CRC-32. Once every file has
+// arrived, it moves them into place, removes the files that files.js marks
+// null, and writes repo.js, files.js and patch.js last; when a file does
+// not arrive, no file of the patch changes.
+//
+// Brings every installed patch up to date, each after the patches that it
+// needs, except the patches whose patch.js has "update": false and the
+// patches that an install or an update of this manager brought up to date
+// already. Fetches nothing when no installed patch updates. Stops at the
+// first patch that fails, with the message "could not download <id>:
+// <reason>" after patch_failed.
+RESULT PatchManager_Update(PATCH_MANAGER *manager, const PATCH_EVENTS *events);
+
+// Removes the installed patch id and the patches that only it needs, but
+// never a language pack. Fails, and removes nothing, when another
+// installed patch needs id. A removal deletes the files that files.js
+// lists, with their .part files, files.js and patch.js, and then each
+// folder of the patch that is empty. Other files stay.
+RESULT PatchManager_Remove(
+    PATCH_MANAGER *manager, const char *id, const PATCH_EVENTS *events);
+
+// Closes a manager. A nullptr manager does nothing.
+void PatchManager_Close(PATCH_MANAGER *manager);

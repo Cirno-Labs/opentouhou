@@ -78,6 +78,5 @@ RESULT Th06Data_Mount(const char *const directory)
 
 void Th06Data_Unmount(void)
 {
-    Data_SetPatches(nullptr);
     NullHost_CloseFiles();
 }

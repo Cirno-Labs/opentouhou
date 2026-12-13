@@ -8,6 +8,7 @@ th09_lib = static_library(
   'buttons.c',
   'data.c',
   'effect_pool.c',
+  'engine_config.c',
   'game.c',
   'game_time.c',
   'playfield.c',
@@ -24,13 +25,14 @@ th09_lib = static_library(
     stg_angle_lib,
     stg_chain_lib,
     stg_crypt_lib,
+    stg_engine_text_lib,
     stg_lzss_lib,
     stg_note_lib,
     stg_pbgz_lib,
     stg_random_lib,
     stg_replay_files_lib,
+    stg_text_font_lib,
     stg_timer_lib,
-    stg_translation_lib,
     stg_wave_lib,
   ],
 )
@@ -52,7 +54,6 @@ th09_main_lib = static_library(
   dependencies: [core_dep],
   link_with: [
     stg_random_lib,
-    stg_translation_lib,
   ],
 )
 

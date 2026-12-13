@@ -6,9 +6,75 @@
 #include <stdio.h>
 #include <string.h>
 
+// Holds what a conversion takes from the arguments.
+typedef struct {
+    char length[4];
+    char conversion;
+    int32_t stars;
+} M_CONVERSION;
+
 static char M_ToLowerAscii(const char c)
 {
     return c >= 'A' && c <= 'Z' ? (char)(c - 'A' + 'a') : c;
+}
+
+// Reads the conversion after the '%' at *p into *out and moves *p past it.
+// Returns false for a malformed conversion.
+static bool M_ReadConversion(const char **const p, M_CONVERSION *const out)
+{
+    const char *c = *p;
+    *out = (M_CONVERSION) {};
+    while (*c != '\0' && strchr("-+ #0'", *c) != nullptr) {
+        c++;
+    }
+    if (*c == '*') {
+        out->stars++;
+        c++;
+    } else {
+        while (*c >= '0' && *c <= '9') {
+            c++;
+        }
+    }
+    if (*c == '.') {
+        c++;
+        if (*c == '*') {
+            out->stars++;
+            c++;
+        } else {
+            while (*c >= '0' && *c <= '9') {
+                c++;
+            }
+        }
+    }
+    size_t length = 0;
+    while (*c != '\0' && strchr("hlLqjzt", *c) != nullptr
+           && length < sizeof(out->length) - 1) {
+        out->length[length++] = *c++;
+    }
+    if (*c == '\0' || strchr("diouxXeEfFgGaAcspn", *c) == nullptr) {
+        return false;
+    }
+    out->conversion = *c++;
+    *p = c;
+    return true;
+}
+
+// Moves *p to the next conversion and reads it into *out. Returns 1 for a
+// conversion, 0 at the end of the format and -1 for a malformed conversion.
+static int M_NextConversion(const char **const p, M_CONVERSION *const out)
+{
+    while (true) {
+        const char *const percent = strchr(*p, '%');
+        if (percent == nullptr) {
+            return 0;
+        }
+        if (percent[1] == '%') {
+            *p = percent + 2;
+            continue;
+        }
+        *p = percent + 1;
+        return M_ReadConversion(p, out) ? 1 : -1;
+    }
 }
 
 char *Str_Dup(const char *const text)
@@ -93,4 +159,29 @@ bool Str_ParseU32(const char *const text, uint32_t *const out)
     }
     *out = value;
     return true;
+}
+
+bool Str_TakesSameArguments(const char *const format, const char *const other)
+{
+    const char *p = format;
+    const char *q = other;
+    while (true) {
+        M_CONVERSION first;
+        M_CONVERSION second;
+        const int a_next = M_NextConversion(&p, &first);
+        const int b_next = M_NextConversion(&q, &second);
+        if (a_next < 0 || b_next < 0) {
+            return strcmp(format, other) == 0;
+        }
+        if (a_next != b_next) {
+            return false;
+        }
+        if (a_next == 0) {
+            return true;
+        }
+        if (first.conversion != second.conversion || first.stars != second.stars
+            || strcmp(first.length, second.length) != 0) {
+            return false;
+        }
+    }
 }

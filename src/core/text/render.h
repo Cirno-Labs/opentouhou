@@ -4,7 +4,7 @@
 #include "core/image.h"
 #include "core/text/font.h"
 
-// Measures and renders lines of text, plain or with thcrap's layout markup,
+// Measures and renders lines of text, plain or with layout markup,
 // into RGBA8 images.
 
 // Selects the faces of a TEXT_STYLE, combined with '|'. Bold on a font
@@ -43,15 +43,15 @@ RESULT Text_Render(
     const FONT *font, const char *text, const TEXT_STYLE *style,
     const ALLOCATOR *allocator, IMAGE *out);
 
-// Measures one UTF-8 line of thcrap's layout markup, including the shadow,
+// Measures one UTF-8 line of layout markup, including the shadow,
 // as Text_RenderMarkup draws it. A line without markup measures as
 // Text_Measure measures it.
 RESULT Text_MeasureMarkup(
     const FONT *font, const char *text, const TEXT_STYLE *style, int32_t *width,
     int32_t *height);
 
-// Renders one UTF-8 line of thcrap's layout markup to straight-alpha RGBA8,
-// as thcrap's layout_process lays it out. A command is
+// Renders one UTF-8 line of layout markup to straight-alpha RGBA8. A
+// command is
 // "<flags$text$column>", where the column is optional:
 // - b, i and u draw the text in bold, italic and underlined faces;
 // - l, c and r align the text left, centered and right in a column as wide

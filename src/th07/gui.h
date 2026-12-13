@@ -1,7 +1,7 @@
 #pragma once
 
 // Runs the stage dialogues and the interface (gui.h), draws them (draw.h)
-// and loads base_tsa's text images (text_image.h).
+// and loads pre-drawn text images (text_image.h).
 
 #include "th07/gui/draw.h"
 #include "th07/gui/state.h"

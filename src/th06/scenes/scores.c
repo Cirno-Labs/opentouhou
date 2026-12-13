@@ -3,6 +3,7 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/buttons.h"
+#include "th06/engine_config.h"
 #include "th06/playfield.h"
 #include "th06/progress.h"
 #include "th06/replay.h"
@@ -19,7 +20,6 @@
 #include "core/base/memory.h"
 #include "stg/chain.h"
 #include "stg/note.h"
-#include "stg/translation.h"
 
 #include <string.h>
 
@@ -36,10 +36,6 @@
 #define M_NAME_LENGTH 8
 #define M_CLEAR_STAGE 99
 #define M_SPELL_PAGE_SIZE 10
-#define M_CAPTURE_OFFSET 368.0f
-// Moves the capture rates of base_tsa right, past its longest spell card
-// name.
-#define M_BASE_TSA_CAPTURE_OFFSET 472.0f
 
 typedef enum {
     M_STATE_OPEN_MENU = 0,
@@ -132,7 +128,7 @@ static void M_Interrupt(M_BOARD *const board, const int16_t interrupt)
 }
 
 // Renders the names of the two shot types of the character, centered, or
-// at the left of their rows with base_tsa, as its executable patches do.
+// at the left of their rows with shot_name_align = left.
 static void M_RenderShotNames(M_BOARD *const board)
 {
     for (int32_t i = 0; i < 2; i++) {
@@ -140,7 +136,8 @@ static void M_RenderShotNames(M_BOARD *const board)
         const char *const name =
             g_Strings[m_ShotNames[board->character * 2 + i]];
         Result_Log(
-            Translation_HasBaseTsa()
+            g_EngineConfig->scores_layout.shot_name_align
+                    == ENGINE_CONFIG_SHOT_NAME_LEFT
                 ? Anm_RenderText(vm, 0xffffff, 0, "%s", name)
                 : Anm_RenderTextCentered(vm, 0xffffff, 0, "%s", name),
             LOG_LEVEL_WARNING);
@@ -453,9 +450,7 @@ static void M_UpdateReplayPrompt(M_BOARD *const board)
         // Continued games cannot be saved. The original also refuses a
         // game speed below full speed, which the port never runs at.
         const int16_t interrupt =
-            g_Session->stats.continues_used != 0 || Saves_RefusesReplays() //
-            ? 0xc
-            : 9;
+            g_Session->stats.continues_used != 0 ? 0xc : 9;
         // The original starts at the second sprite and runs one past the
         // last, onto the first text sprite, which never runs a script.
         for (int32_t i = 1; i < M_SPRITE_COUNT; i++) {
@@ -730,8 +725,7 @@ static CHAIN_STATUS M_UpdateSpellCards(M_BOARD *const board)
                 break;
             }
             const SPELL_CARD_HISTORY *const card = &g_Progress->spell_cards[i];
-            // Hides the translator note, as base_tsa's hook of the spell
-            // card name does for each card that shows its name.
+            // Hides the translator note at each card that shows its name.
             if (card->attempts != 0) {
                 Note_Remove();
             }
@@ -741,7 +735,7 @@ static CHAIN_STATUS M_UpdateSpellCards(M_BOARD *const board)
                     "%s",
                     card->attempts == 0
                         ? g_Strings[STRING_RESULT_UNKNOWN_SPELL_CARD]
-                        : Translation_GetSpellName(i, card->name)),
+                        : EngineConfig_GetSpellName(i, card->name)),
                 LOG_LEVEL_WARNING);
         }
     }
@@ -886,9 +880,9 @@ static void M_AddEntry(VEC3 pos, const HIGH_SCORE *const entry)
     char name[9];
     memcpy(name, entry->name, sizeof(name) - 1);
     name[8] = 0;
-    // base_tsa draws the name, a 10-digit score at 0.9 width and the stage
-    // or clear label as three strings.
-    if (Translation_HasBaseTsa()) {
+    // With entry_columns, the name, a 10-digit score at 0.9 width and the
+    // stage or clear label draw as three strings.
+    if (g_EngineConfig->scores_layout.entry_columns) {
         Ascii_AddString(pos, name);
         const float scale = g_AsciiText->scale_x;
         pos.x += 9.0f * (14.0f * scale);
@@ -1001,16 +995,9 @@ static void M_DrawSpellCards(M_BOARD *const board, VEC3 pos)
             Ascii_AddFormat(pos, "No.%.2d", index + 1);
             text->pos.x += 96.0f;
             M_DrawSprite(text, 0x100 + (uint32_t)i);
-            if (Translation_HasBaseTsa()) {
-                VEC3 capture = pos;
-                capture.x += M_BASE_TSA_CAPTURE_OFFSET;
-                Ascii_AddFormat(
-                    capture, "%3d/%3d", card->captures, card->attempts);
-            } else {
-                pos.x += M_CAPTURE_OFFSET;
-                Ascii_AddFormat(pos, "%3d/%3d", card->captures, card->attempts);
-                pos.x -= M_CAPTURE_OFFSET;
-            }
+            VEC3 capture = pos;
+            capture.x += (float)g_EngineConfig->scores_layout.capture_x;
+            Ascii_AddFormat(capture, "%3d/%3d", card->captures, card->attempts);
         }
         pos.y += 30.0f;
     }

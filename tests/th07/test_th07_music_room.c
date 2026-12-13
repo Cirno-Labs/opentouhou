@@ -1,16 +1,16 @@
 #include "tests/chain_probe.h"
 #include "tests/gfx_recorder.h"
 #include "tests/host_fake.h"
-#include "tests/patch_builder.h"
 #include "tests/scene_test.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/test_engine_file.h"
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/buttons.h"
-#include "th07/data.h"
+#include "th07/engine_config.h"
 #include "th07/scene.h"
 #include "th07/scenes/music_room.h"
 #include "th07/sound.h"
@@ -24,7 +24,6 @@
 #include "core/io/reader.h"
 #include "core/io/writer.h"
 #include "stg/chain.h"
-#include "stg/translation.h"
 
 #include <string.h>
 
@@ -335,47 +334,48 @@ TEST(the_screen_draws_every_quad_once)
     M_Teardown();
 }
 
-static void M_CheckTranslatedCommentRow(const bool base_tsa)
+// Shows the comment of tune 0 with comments as the engine config's rows of
+// it, and returns the part of the one quad that draws a comment row, or
+// -1 when not exactly one quad does.
+static int32_t M_TranslatedCommentPart(
+    const char *const case_name, const char *const comments)
 {
-    M_Setup(base_tsa ? "comment_base_tsa" : "comment_plain", 3);
-    char *const patches = TestDir_Join(m_Directory, "patches");
-    if (base_tsa) {
-        PatchBuilder_AddPatch(patches, "nmlgc/base_tsa", "{}");
-    }
-    PatchBuilder_AddPatch(patches, "thpatch/lang", "{}");
-    PatchBuilder_Write(
-        patches, "thpatch/lang/th07/musiccmt.js",
-        "{'1': ['Translated comment']}");
-    PATCH_STACK *stack = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th07", &g_PatchGame, nullptr, &stack),
-        LOG_LEVEL_ERROR));
-    Translation_Init(stack, &g_TranslationGame);
-    CHECK(Translation_HasBaseTsa() == base_tsa);
+    char *const text = Str_Format("{music_comments: {'0': %s}}", comments);
+    TestEngineFile_Load(EngineConfig_Load, text);
+    Mem_Free(text);
+    M_Setup(case_name, 3);
     M_Run(9);
     M_Press(m_Shoot);
-    int32_t comments = 0;
+    int32_t comments_drawn = 0;
+    int32_t found = -1;
     for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
         const uint64_t id = GfxRecorder_QuadId(i);
         const uint32_t part = (uint32_t)id;
         if (id != 0 && part >= 0x200 && part < 0x208) {
-            CHECK_EQ_INT(part, base_tsa ? 0x201 : 0x200);
-            comments++;
+            found = (int32_t)part;
+            comments_drawn++;
         }
     }
-    CHECK_EQ_INT(comments, 1);
     M_Teardown();
-    Translation_Shutdown();
-    Patch_CloseStack(stack);
-    Mem_Free(patches);
+    EngineConfig_Free();
+    return comments_drawn == 1 ? found : -1;
 }
 
-TEST(base_tsa_starts_translated_comments_after_the_empty_source_row)
+TEST(translated_comments_start_on_the_first_row)
 {
-    M_CheckTranslatedCommentRow(true);
+    CHECK_EQ_INT(
+        M_TranslatedCommentPart(
+            "comment", "['Translated comment', '', '', '', '', '', '', '']"),
+        0x200);
 }
 
-TEST(translated_comments_without_base_tsa_start_on_the_first_row)
+// base_tsa's comments start after the empty first source row, which keeps
+// the original's.
+TEST(a_null_row_keeps_the_empty_source_row)
 {
-    M_CheckTranslatedCommentRow(false);
+    CHECK_EQ_INT(
+        M_TranslatedCommentPart(
+            "comment_null",
+            "[null, 'Translated comment', '', '', '', '', '', '']"),
+        0x201);
 }

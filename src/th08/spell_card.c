@@ -3,6 +3,7 @@
 #include "th08/ascii.h"
 #include "th08/bullet_pool.h"
 #include "th08/enemy.h"
+#include "th08/engine_config.h"
 #include "th08/game_time.h"
 #include "th08/gui.h"
 #include "th08/item_pool.h"
@@ -21,7 +22,6 @@
 #include "stg/angle.h"
 #include "stg/chain.h"
 #include "stg/note.h"
-#include "stg/translation.h"
 
 #include <string.h>
 
@@ -347,7 +347,7 @@ void SpellCard_Start(
     Timer_Set(&sc->time_limit, enemy->callbacks.time);
     sc->name = name;
     Note_Remove();
-    M_ShowSpellName(sc, face, Translation_GetSpellName(card, name), 0);
+    M_ShowSpellName(sc, face, EngineConfig_GetSpellName(card, name), 0);
     BulletPool_ClearAllToItems();
     Stage_StartSpellCard();
     enemy->shots.rank_speed_low = -0.5f;

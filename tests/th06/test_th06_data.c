@@ -1,18 +1,16 @@
-#include "tests/patch_builder.h"
+#include "tests/msg_check.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th06/th06_data.h"
 #include "th06/data.h"
 
-#include "core/base/arena.h"
 #include "core/base/memory.h"
-#include "core/base/string.h"
 #include "core/host.h"
+#include "core/host/null.h"
 #include "core/io/reader.h"
-#include "core/json.h"
-#include "core/patch.h"
 #include "core/vfs.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 static bool M_ReadsAs(READER *const reader, const char *const expected)
@@ -143,142 +141,24 @@ TEST(unmount_without_mount_is_safe)
     Th06Data_Unmount();
 }
 
-// Writes the archives of directory with name holding "archive", and a
-// patch folder in directory/patches with a/lang holding patch_files.
-static PATCH_STACK *M_PreparePatched(
-    const char *const directory, const char *const name,
-    const TH06_DATA_FILE *const patch_files, const int32_t count)
+// Writes each dialogue file of the retail data in $TH06_DATA as thcrap's
+// dialogue patches do, and checks that the game reads the same script back.
+TEST(retail_dialogue_reads_back_the_same_after_writing)
 {
-    Th06Data_WriteArchives(directory, 2);
-    const TH06_DATA_FILE files[] = {
-        { "ver0102.dat", "1.02h" },
-        { name, "archive" },
-    };
-    Th06Data_WriteArchive(directory, g_Th06Archives[2], files, 2);
-    char *const patches = TestDir_Join(directory, "patches");
-    PatchBuilder_AddPatch(patches, "a/lang", "{}");
-    for (int32_t i = 0; i < count; i++) {
-        char *const path = Str_Format("a/lang/th06/%s", patch_files[i].name);
-        PatchBuilder_Write(patches, path, patch_files[i].content);
-        Mem_Free(path);
+    const char *const dir = getenv("TH06_DATA");
+    if (dir == nullptr || dir[0] == '\0') {
+        TEST_SKIP("TH06_DATA names no folder of th06 1.02h");
     }
-    PATCH_STACK *stack = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th06", &g_PatchGame, nullptr, &stack),
-        LOG_LEVEL_ERROR));
-    Mem_Free(patches);
-    return stack;
-}
-
-TEST(a_patch_file_replaces_the_archived_file)
-{
-    char *const directory = TestDir_Prepare("patched");
-    const TH06_DATA_FILE patch_files[] = {
-        { "end00.end", "patched" },
-        { "eff01.anm", "patched" },
-        { "front.anm", "patched" },
-        { "front.png", "patched" },
+    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
+    const MSG_LIMITS limits = {
+        .last_op = UINT8_MAX,
+        .song_count = INT32_MAX,
+        .song_stops = true,
+        .side_count = INT16_MAX,
+        .interrupt_count = INT16_MAX,
+        .text_key = 0,
     };
-    PATCH_STACK *const stack =
-        M_PreparePatched(directory, "end00.end", patch_files, 4);
-    CHECK(Result_Log(Th06Data_Mount(directory), LOG_LEVEL_ERROR));
-    Data_SetPatches(stack);
-
-    READER reader;
-    CHECK(Result_Log(
-        Vfs_Open(Host_GetFiles(), "data/end00.end", VFS_IN_MEMORY, &reader),
-        LOG_LEVEL_ERROR));
-    CHECK(M_ReadsAs(&reader, "patched"));
-    Reader_Close(&reader);
-    CHECK(Data_IsPatched("data/end00.end"));
-    CHECK(Data_IsPatched("data/front.png"));
-    CHECK(Data_IsPatched("data/front.anm"));
-    CHECK(!Data_IsPatched("data/eff01.anm"));
-
+    CHECK(MsgCheck_RereadAll(Host_GetFiles(), &limits) > 0);
     Th06Data_Unmount();
-    Patch_CloseStack(stack);
-    Mem_Free(directory);
-}
-
-TEST(a_gameplay_anm_of_a_patch_is_not_used)
-{
-    char *const directory = TestDir_Prepare("ignored");
-    const TH06_DATA_FILE patch_files[] = { { "eff01.anm", "patched" } };
-    PATCH_STACK *const stack =
-        M_PreparePatched(directory, "eff01.anm", patch_files, 1);
-    CHECK(Result_Log(Th06Data_Mount(directory), LOG_LEVEL_ERROR));
-    Data_SetPatches(stack);
-
-    READER reader;
-    CHECK(Result_Log(
-        Vfs_Open(Host_GetFiles(), "data/eff01.anm", VFS_IN_MEMORY, &reader),
-        LOG_LEVEL_ERROR));
-    CHECK(M_ReadsAs(&reader, "archive"));
-    Reader_Close(&reader);
-
-    Th06Data_Unmount();
-    Patch_CloseStack(stack);
-    Mem_Free(directory);
-}
-
-TEST(a_diff_comes_from_the_patches)
-{
-    char *const directory = TestDir_Prepare("diff");
-    const TH06_DATA_FILE patch_files[] = {
-        { "msg1.dat.jdiff", "{'0': {}}" },
-    };
-    PATCH_STACK *const stack =
-        M_PreparePatched(directory, "msg1.dat", patch_files, 1);
-    CHECK(Result_Log(Th06Data_Mount(directory), LOG_LEVEL_ERROR));
-    Data_SetPatches(stack);
-
-    ARENA arena;
-    Arena_Create(&arena, "test", 1 << 16);
-    const JSON_VALUE *const diff =
-        Data_LoadDiff("data/msg1.dat", Arena_Allocator(&arena));
-    CHECK(diff != nullptr && Json_Get(diff, "0") != nullptr);
-    CHECK(Data_LoadDiff("data/msg2.dat", Arena_Allocator(&arena)) == nullptr);
-    CHECK(Data_IsPatched("data/msg1.dat"));
-    Arena_Free(&arena);
-
-    Th06Data_Unmount();
-    Patch_CloseStack(stack);
-    Mem_Free(directory);
-}
-
-TEST(without_patches_nothing_is_patched)
-{
-    char *const directory = TestDir_Prepare("unpatched");
-    Th06Data_WriteArchives(directory, -1);
-    CHECK(Result_Log(Th06Data_Mount(directory), LOG_LEVEL_ERROR));
-    Data_SetPatches(nullptr);
-    CHECK(!Data_IsPatched("data/msg1.dat"));
-    CHECK(Data_LoadDiff("data/msg1.dat", &g_HeapAllocator) == nullptr);
-    Th06Data_Unmount();
-    Mem_Free(directory);
-}
-
-TEST(gameplay_files_are_classified)
-{
-    CHECK_EQ_INT(g_PatchGame.classify("ecldata1.ecl"), PATCH_FILE_GAMEPLAY);
-    CHECK_EQ_INT(g_PatchGame.classify("stage1.std"), PATCH_FILE_GAMEPLAY);
-    CHECK_EQ_INT(g_PatchGame.classify("ply00a.sht"), PATCH_FILE_GAMEPLAY);
-    CHECK_EQ_INT(g_PatchGame.classify("msg1.dat"), PATCH_FILE_GAMEPLAY);
-    CHECK_EQ_INT(g_PatchGame.classify("front.anm"), PATCH_FILE_DATA);
-    CHECK_EQ_INT(g_PatchGame.classify("text.anm"), PATCH_FILE_DATA);
-    CHECK_EQ_INT(g_PatchGame.classify("replay00.anm"), PATCH_FILE_DATA);
-    CHECK_EQ_INT(g_PatchGame.classify("title01s.anm"), PATCH_FILE_DATA);
-    CHECK_EQ_INT(g_PatchGame.classify("select05.anm"), PATCH_FILE_DATA);
-    CHECK_EQ_INT(g_PatchGame.classify("slpl00b.anm"), PATCH_FILE_DATA);
-    CHECK_EQ_INT(g_PatchGame.classify("result03.anm"), PATCH_FILE_DATA);
-    CHECK_EQ_INT(g_PatchGame.classify("music02.anm"), PATCH_FILE_DATA);
-    CHECK_EQ_INT(g_PatchGame.classify("staff01.anm"), PATCH_FILE_DATA);
-    CHECK_EQ_INT(g_PatchGame.classify("eff01.anm"), PATCH_FILE_IGNORED);
-    CHECK_EQ_INT(g_PatchGame.classify("player00.anm"), PATCH_FILE_IGNORED);
-    CHECK_EQ_INT(g_PatchGame.classify("replay01.anm"), PATCH_FILE_IGNORED);
-    CHECK_EQ_INT(g_PatchGame.classify("front.png"), PATCH_FILE_DATA);
-    CHECK_EQ_INT(g_PatchGame.classify("th06logo.jpg"), PATCH_FILE_DATA);
-    CHECK_EQ_INT(g_PatchGame.classify("end00.end"), PATCH_FILE_DATA);
-    CHECK_EQ_INT(g_PatchGame.classify("musiccmt.txt"), PATCH_FILE_DATA);
-    CHECK_EQ_INT(g_PatchGame.classify("ver0102.dat"), PATCH_FILE_DATA);
 }

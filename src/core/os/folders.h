@@ -3,24 +3,24 @@
 #include "core/base/result.h"
 
 // Decides where a game finds its data and keeps its files: the program
-// folder, the data folder, the user folder and the patches folder.
+// folder, the data folder, the user folder and the shared folders.
 
 // Names the file that turns on portable mode.
 #define FOLDERS_PORTABLE_FILE "portable.txt"
 
 typedef enum {
-    // The user folder and the patches folder are the platform's
-    // (Path_GetUserDir, per game, and Path_GetPatchesDir).
+    // The user folder and the shared folders are the platform's
+    // (Path_GetUserDir, per game, and Path_GetSharedDir).
     FOLDERS_DEFAULT,
     // FOLDERS_PORTABLE_FILE is in the program folder: <program
-    // folder>/userdata and <program folder>/patches. Nothing is written
+    // folder>/userdata and <program folder>/<name>. Nothing is written
     // into the program folder itself, so the original game's files stay
     // untouched.
     FOLDERS_PORTABLE,
-    // --user-dir DIR: the user folder is DIR, the patches folder the
+    // --user-dir DIR: the user folder is DIR, the shared folders the
     // platform's.
     FOLDERS_USER_DIR,
-    // Both: DIR and <program folder>/patches.
+    // Both: DIR and <program folder>/<name>.
     FOLDERS_USER_DIR_PORTABLE,
 } FOLDERS_MODE;
 
@@ -63,17 +63,26 @@ typedef struct {
 RESULT Folders_Load(
     const FOLDERS_INPUT *input, const char *game_id, FOLDERS *out);
 
-// Returns the patches folder of the mode in folders, and creates it, as
-// Path_GetPatchesDir does. It depends only on portable mode, so every game
-// of one installation shares it. Mem_Free releases *out. On failure, *out
-// is nullptr.
-RESULT Folders_GetPatchesDir(const FOLDERS *folders, char **out);
+// Returns the shared folder called name for the mode of folders, and
+// creates it, as Path_GetSharedDir does. It depends only on portable
+// mode, so every game of one installation shares it. Mem_Free releases
+// *out. On failure, *out is nullptr.
+//
+// Folders_GetSharedDir(folders, name, &dir) gives
+//   normal:   ~/.local/share/opentouhou/<name>
+//   portable: <program folder>/<name>
+RESULT Folders_GetSharedDir(
+    const FOLDERS *folders, const char *name, char **out);
 
-// Returns the patches folder that the games of input's program folder
-// use, and creates it, as Folders_GetPatchesDir does. Finds no game's
-// folders, so it creates no user folder. Mem_Free releases *out. On
-// failure, *out is nullptr.
-RESULT Folders_FindPatchesDir(const FOLDERS_INPUT *input, char **out);
+// Returns the shared folder called name that the games of input's program
+// folder use, and creates it, as Folders_GetSharedDir does. It is for a
+// tool without a game: it finds no game's folders and creates no user
+// folder. Mem_Free releases *out. On failure, *out is nullptr.
+//
+// Folders_FindSharedDir(&input, name, &dir) gives the same folder as
+// Folders_GetSharedDir gives the games.
+RESULT Folders_FindSharedDir(
+    const FOLDERS_INPUT *input, const char *name, char **out);
 
 // Returns the name of a mode, as --help prints it.
 const char *Folders_GetModeName(FOLDERS_MODE mode);

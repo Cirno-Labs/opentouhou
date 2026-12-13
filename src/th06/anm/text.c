@@ -2,12 +2,13 @@
 
 #include "th06/anm/texture.h"
 #include "th06/anm/vm.h"
+#include "th06/engine_config.h"
 
 #include "core/base/cp932.h"
 #include "core/base/log.h"
 #include "core/text.h"
 #include "stg/note.h"
-#include "stg/translation.h"
+#include "stg/text_font.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -86,7 +87,9 @@ static RESULT M_MeasureRow(
 
 static int32_t M_ByteLength(const char *const text)
 {
-    if (Translation_HasBaseTsa() || strchr(text, '<') != nullptr
+    const ENGINE_CONFIG_TEXT_LAYOUT *const layout =
+        &g_EngineConfig->text_layout;
+    if (!layout->byte_grid_advance || strchr(text, '<') != nullptr
         || strchr(text, '\x14') != nullptr) {
         return -1;
     }
@@ -148,7 +151,7 @@ RESULT Anm_InitText(const char *const family)
         return OK;
     }
     MUST(Font_Init());
-    if (!Result_Ignore(Translation_OpenFont(family, M_FONT_HEIGHT, &m_Font))) {
+    if (!Result_Ignore(TextFont_Open(family, M_FONT_HEIGHT, &m_Font))) {
         LOG_WARNING(
             "No font opens, so text is not drawn. Install MS Gothic, or put "
             "a font in opentouhou/fonts/ of the data folder.");
@@ -184,10 +187,13 @@ RESULT Anm_RenderTextToTextureIndex(
         "Text row exceeds the texture");
     const int32_t height = font_height > 0 ? font_height : 15;
     FAIL_IF(height < 2 || height > 255, "Invalid ANM font height");
-    const bool halved = Translation_HasBaseTsa();
-    const int32_t surface_width = halved ? 1024 : 640;
-    const int32_t source_width = halved ? width * 2 : width * 2 - 2;
-    const int32_t source_height = halved ? 32 : height * 2 - 2;
+    const ENGINE_CONFIG_TEXT_LAYOUT *const layout =
+        &g_EngineConfig->text_layout;
+    const int32_t surface_width = layout->surface_width;
+    const int32_t source_width = width * 2 - layout->source_trim;
+    const int32_t source_height = layout->source_height > 0
+        ? layout->source_height
+        : height * 2 - layout->source_trim;
     FAIL_IF(
         source_width > surface_width || source_height > 64,
         "Text row exceeds the GDI surface");
@@ -203,8 +209,9 @@ RESULT Anm_RenderTextToTextureIndex(
     }
     Text_StampGdi(&surface, &glyphs, x * 2, offset_y, M_Color(color));
     Image_Free(&glyphs);
-    const int64_t span =
-        (int64_t)(halved ? surface_width : width * 2) * (height * 2 + 6);
+    const int32_t shaded =
+        layout->shade_surface_width ? surface_width : width * 2;
+    const int64_t span = (int64_t)shaded * (height * 2 + 6);
     M_Shade(
         &surface,
         span < surface_width * 64 ? (int32_t)span : surface_width * 64);

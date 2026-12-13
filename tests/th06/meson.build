@@ -1,5 +1,6 @@
 # Each runs test_<part>.c, part being its name with underscores for
-# slashes unless it gives its own, with the extra sources that it lists.
+# slashes unless it gives its own, with the extra sources and libs that it
+# lists.
 # The variables in env point TEST_DIR and XDG_DATA_HOME to its directory
 # under tmp, named after dir or part, and TEST_FONT_DIR to the built-in
 # fonts.
@@ -10,8 +11,8 @@ th06_data = [
   'th06_data.c',
 ]
 th06_test_libs = [
-  th06_lib, stg_translation_lib, stg_note_lib, stg_script_diff_lib, stg_msg_lib, stg_pbg3_lib,
-  core_patch_lib, core_json_lib, core_vfs_lib, core_audio_lib, core_config_lib, core_ini_lib,
+  test_json_lib, th06_lib, stg_note_lib, stg_msg_lib, msg_check_lib, stg_pbg3_lib,
+  test_engine_file_lib, core_json_lib, core_vfs_lib, core_audio_lib, core_config_lib, core_ini_lib,
   core_io_lib, core_math_lib, core_base_lib, core_gfx_lib, core_image_lib, test_fonts_lib,
 ]
 test_fonts = meson.project_source_root() / 'data' / 'fonts'
@@ -43,12 +44,15 @@ th06_tests = {
     'th06/gameplay': {'deps': [test_deps]},
     'th06/progress': {},
     'th06/saves': {'env': ['TEST_DIR']},
+    'th06/engine_config': {},
     'th06/settings': {},
     'th06/scenes/scores': {
       'part': 'th06_scores',
       'sources': th06_data + [
         'fakes/gui.c',
       ],
+      # Mounts a patch as the host mounts mods.
+      'libs': [mods_lib],
       'env': ['TEST_DIR', 'TEST_FONT_DIR'],
     },
     'th06/scenes/title': {
@@ -155,6 +159,8 @@ th06_tests = {
       'sources': th06_data + ['fakes/stage.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     },
+    # Also rereads the retail dialogue in $TH06_DATA, with that test
+    # skipped without it.
     'th06/data': {
       'sources': [
         '../pbg3_builder.c',
@@ -178,7 +184,7 @@ foreach name, t : th06_tests
       test_host_fake,
       c_args: t.get('c_args', []),
       implicit_include_directories: false,
-      link_with: th06_test_libs,
+      link_with: th06_test_libs + t.get('libs', []),
       dependencies: t.get('deps', [sdl3]),
     ),
     env: env,

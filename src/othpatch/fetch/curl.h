@@ -1,11 +1,12 @@
 #pragma once
 
+#include "thcrap/patch/fetch.h"
+
 #include "core/base/result.h"
 #include "core/base/types.h"
-#include "core/patch/fetch.h"
 
 // Fetches the contents of http:// and https:// URLs into memory, several
-// at a time, for core/patch and for the release checks, through curl.
+// at a time, for thcrap/patch and for the release checks, through curl.
 
 // Sets how many transfers run at the same time.
 #define FETCH_MAX_TRANSFERS 8

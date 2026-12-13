@@ -8,12 +8,11 @@
 #include "core/host/table.h"
 #include "core/ini.h"
 #include "core/input.h"
-#include "core/patch/stack.h"
 
 #include <stdint.h>
 
 // Describes a game to the host and runs its main loop: window, config,
-// input and patches set up once, then ticks and draws delegated to the
+// input and mods set up once, then ticks and draws delegated to the
 // game's own callbacks.
 
 typedef struct {
@@ -35,9 +34,6 @@ typedef struct {
     // after shutdown. Both are nullptr for a game without settings.
     void (*load_settings)(const INI *ini);
     void (*save_settings)(INI *ini);
-    // Describes the game to thcrap patches. the SDL host opens the patch stack
-    // from it before init. nullptr for a game that takes no patches.
-    const PATCH_GAME *patch_game;
     // Names the files that the data folder must hold, and their number.
     // the SDL host looks for them before it opens the window, as Vfs_Open
     // finds files. A missing file stops the start with a message that

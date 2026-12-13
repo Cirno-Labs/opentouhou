@@ -26,7 +26,8 @@ typedef struct {
     // Holds the UTF-8 text of the half that starts at each byte of data,
     // where one can start, and nullptr elsewhere.
     char **halves;
-    // Tells that each text line is one half, as the patches make it.
+    // Tells that each text line is one half, as the engine config's
+    // ending_layout.whole_lines makes it.
     bool whole_lines;
 } ENDING_SCRIPT;
 
@@ -41,13 +42,9 @@ typedef struct {
 extern const SCENE_STRATEGY g_SceneEnding;
 
 // Prepares a script over a copy of the size bytes of data, with whole
-// lines or with halves of 32 bytes. A script that a patch replaces or has
-// a jdiff for has whole lines, as thcrap's base_tsa patch makes the
-// original show them: a line is one half, from its start to its NUL or line
-// break, and text that is valid UTF-8 loads as UTF-8. The jdiff applies as
-// thcrap's .end patcher applies it: a key "<n>", the 0-based number of the
-// line that starts a block of text lines, gives the lines that replace the
-// whole block. They keep their markup and translator notes, for
+// lines or with halves of 32 bytes. With whole lines, a line is one half,
+// from its start to its NUL or line break, and text that is valid UTF-8
+// loads as UTF-8; its markup and translator notes stay for
 // Anm_RenderText to lay out.
 void Ending_LoadScript(
     const void *data, size_t size, bool whole_lines, ENDING_SCRIPT *out);

@@ -29,6 +29,9 @@ score, so names avoid it.
   Normal, Hard, Lunatic, and Extra or Phantasm for the bonus stages.
 - **Edge**: one row of a game's scene table: the event that it takes
   from a scene and the move that follows, a switch, a push or a pop.
+- **Engine config**: the config that the engine follows, a JSON object
+  that patches and a mod's `opentouhou/engine_config.json` merge into
+  key by key. Sections ending in `_layout` change only what is drawn.
 - **Event**: what a scene tells the scene driver has happened, such as
   a pause or a stage clear.
 - **Gate**: the state of one menu page: whether it is drawn, and whether

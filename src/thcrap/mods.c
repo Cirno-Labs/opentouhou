@@ -1,0 +1,842 @@
+#include "core/mods.h"
+
+#include "thcrap/game.h"
+#include "thcrap/patch.h"
+#include "thcrap/script_diff.h"
+
+#include "core/base/arena.h"
+#include "core/base/log.h"
+#include "core/base/memory.h"
+#include "core/base/string.h"
+#include "core/base/utils.h"
+#include "core/engine_file.h"
+#include "core/image.h"
+#include "core/io/locale.h"
+#include "core/io/reader.h"
+#include "core/io/writer.h"
+#include "core/json.h"
+#include "core/vfs.h"
+#include "core/vfs/normalize.h"
+
+#include <stdio.h>
+#include <string.h>
+
+// Loads thcrap patches as a game's mods: their files under the game's own
+// names, and an engine config file of what they give outside its files:
+// translated text, the font, notes and the layout of nmlgc/base_tsa.
+
+#define M_ARENA_CAPACITY (64 * 1024 * 1024)
+#define M_DIFF_ARENA_CAPACITY (16 * 1024 * 1024)
+#define M_FONT_DIR "opentouhou/fonts"
+#define M_BASE_TSA_PATCH "nmlgc/base_tsa"
+#define M_NUMBERED_TITLE "Music Room Numbered Title"
+#define M_IMAGE_BASE 0x400000 // of every retail executable
+#define M_KEY_SIZE 32
+#define M_SPELL_COMMENT_LINES 2
+#define M_TUNE_COUNT 32
+#define M_COMMENT_ROWS 8
+#define M_MAX_LOCALES 8
+
+// Name the number members of thcrap's "tlnotes" setting that keep their
+// names.
+static const char *const m_NoteNumbers[] = {
+    "outline_radius",
+    "fade_ms",
+    "read_speed",
+};
+
+// Name the text members of the same setting that keep their names.
+static const char *const m_NoteStrings[] = { "font", "valign" };
+
+// Holds the format of a numbered title when patches give none.
+static const char m_DefaultNumberedTitle[] = "%d %s";
+
+// Adds the member "<n>" of object with text.
+static void M_PutAt(
+    JSON_VALUE *const object, const int32_t n, const char *const text,
+    const ALLOCATOR *const allocator)
+{
+    char key[M_KEY_SIZE];
+    snprintf(key, sizeof(key), "%d", n);
+    Json_Put(object, key, Json_NewString(text, allocator), allocator);
+}
+
+// Returns the text of key in object: a string, or the first line of an
+// array of strings.
+static const char *M_GetText(const JSON_VALUE *const object, const char *key)
+{
+    const JSON_VALUE *const value = Json_Get(object, key);
+    if (value != nullptr && value->type == JSON_ARRAY) {
+        return Json_GetString(Json_At(value, 0), nullptr);
+    }
+    return Json_GetString(value, nullptr);
+}
+
+// Adds "strings": per string name, the text of stringlocs.js or
+// stringdefs.js, as plain text.
+static void M_PutStrings(
+    JSON_VALUE *const config, const THCRAP_GAME *const game,
+    const PATCH_STRINGS *const strings, const ALLOCATOR *const allocator)
+{
+    JSON_VALUE *const object =
+        Json_Put(config, "strings", Json_NewObject(allocator), allocator);
+    for (int32_t i = 0; i < game->string_count; i++) {
+        const THCRAP_STRING *const string = &game->strings[i];
+        const char *const text = string->key != nullptr
+            ? Patch_Translate(strings, string->key, nullptr)
+            : Patch_TranslateAt(strings, string->address, nullptr);
+        if (text == nullptr) {
+            continue;
+        }
+        char *const plain = Patch_PlainText(text);
+        Json_Put(
+            object, string->name, Json_NewString(plain, allocator), allocator);
+        Mem_Free(plain);
+    }
+}
+
+// Adds the object key with the text of every member of source whose key
+// is a whole number of at least first, under that number.
+static void M_PutNumbered(
+    JSON_VALUE *const config, const char *const key,
+    const JSON_VALUE *const source, const int32_t first,
+    const ALLOCATOR *const allocator)
+{
+    JSON_VALUE *const object =
+        Json_Put(config, key, Json_NewObject(allocator), allocator);
+    const bool listed = source != nullptr && source->type == JSON_OBJECT;
+    const int32_t count = listed ? source->object.count : 0;
+    for (int32_t i = 0; i < count; i++) {
+        const char *const name = source->object.members[i].key;
+        const char *const text = M_GetText(source, name);
+        uint32_t n = 0;
+        if (Str_ParseU32(name, &n) && n >= (uint32_t)first && text != nullptr) {
+            M_PutAt(object, (int32_t)n, text, allocator);
+        }
+    }
+}
+
+// Adds "spell_owners" "<card>" and "spell_comments" "<card>", an array
+// of lines 0 and 1, from spellcomments.js, whose comment_1 gives the
+// lines, a line past the comment empty.
+static void M_PutSpellComments(
+    JSON_VALUE *const config, const JSON_VALUE *const comments,
+    const ALLOCATOR *const allocator)
+{
+    const bool listed = comments != nullptr && comments->type == JSON_OBJECT;
+    const int32_t count = listed ? comments->object.count : 0;
+    JSON_VALUE *const owners =
+        Json_Put(config, "spell_owners", Json_NewObject(allocator), allocator);
+    JSON_VALUE *const texts = Json_Put(
+        config, "spell_comments", Json_NewObject(allocator), allocator);
+    for (int32_t i = 0; i < count; i++) {
+        const JSON_MEMBER *const card = &comments->object.members[i];
+        const char *const owner =
+            Json_GetString(Json_Get(card->value, "owner"), nullptr);
+        if (owner != nullptr) {
+            Json_Put(
+                owners, card->key, Json_NewString(owner, allocator), allocator);
+        }
+        const JSON_VALUE *const lines = Json_Get(card->value, "comment_1");
+        if (lines == nullptr || lines->type != JSON_ARRAY) {
+            continue;
+        }
+        JSON_VALUE *const rows =
+            Json_Put(texts, card->key, Json_NewArray(allocator), allocator);
+        for (int32_t line = 0; line < M_SPELL_COMMENT_LINES; line++) {
+            const char *const text = Json_GetString(Json_At(lines, line), "");
+            Json_Add(rows, Json_NewString(text, allocator), allocator);
+        }
+    }
+}
+
+// Returns the theme of track, from 1, in themes.js, or nullptr.
+static const char *M_GetTheme(
+    const JSON_VALUE *const themes, const THCRAP_GAME *const game,
+    const int32_t track)
+{
+    char key[M_KEY_SIZE];
+    snprintf(key, sizeof(key), "%s_%02d", game->id, track);
+    return Json_GetString(Json_Get(themes, key), nullptr);
+}
+
+// Adds "music_titles" "<tune>", from 0: the theme of track tune + 1 in
+// themes.js.
+static void M_PutTitles(
+    JSON_VALUE *const config, const THCRAP_GAME *const game,
+    const JSON_VALUE *const themes, const ALLOCATOR *const allocator)
+{
+    JSON_VALUE *const titles =
+        Json_Put(config, "music_titles", Json_NewObject(allocator), allocator);
+    for (int32_t tune = 0; tune < M_TUNE_COUNT; tune++) {
+        const char *const theme = M_GetTheme(themes, game, tune + 1);
+        if (theme != nullptr) {
+            M_PutAt(titles, tune, theme, allocator);
+        }
+    }
+}
+
+// Holds what M_PutComments reads.
+typedef struct {
+    const THCRAP_GAME *game;
+    const JSON_VALUE *themes; // themes.js
+    const JSON_VALUE *comments; // musiccmt.js
+    const PATCH_STRINGS *strings;
+    int32_t first_row;
+} M_COMMENTS;
+
+// Adds "music_comments" from musiccmt.js. Its rows fill the tune's comment
+// rows from first_row on; the rows above are null and keep the original
+// text.
+static void M_PutComments(
+    JSON_VALUE *const config, const M_COMMENTS *const from,
+    const ALLOCATOR *const allocator)
+{
+    const char *const format = Patch_Translate(
+        from->strings, M_NUMBERED_TITLE, m_DefaultNumberedTitle);
+    const bool numbered = format != m_DefaultNumberedTitle;
+    JSON_VALUE *const all = Json_Put(
+        config, "music_comments", Json_NewObject(allocator), allocator);
+    for (int32_t tune = 0; tune < M_TUNE_COUNT; tune++) {
+        char tune_key[M_KEY_SIZE];
+        snprintf(tune_key, sizeof(tune_key), "%d", tune + 1);
+        const JSON_VALUE *const rows = Json_Get(from->comments, tune_key);
+        if (rows == nullptr || rows->type != JSON_ARRAY) {
+            continue;
+        }
+        const char *const theme =
+            M_GetTheme(from->themes, from->game, tune + 1);
+        const char *const title = theme != nullptr ? theme : "";
+        char key[M_KEY_SIZE];
+        snprintf(key, sizeof(key), "%d", tune);
+        JSON_VALUE *const shown_rows =
+            Json_Put(all, key, Json_NewArray(allocator), allocator);
+        for (int32_t row = 0; row < from->first_row; row++) {
+            Json_Add(shown_rows, Json_NewString(nullptr, allocator), allocator);
+        }
+        for (int32_t row = from->first_row; row < M_COMMENT_ROWS; row++) {
+            const JSON_VALUE *const value =
+                Json_At(rows, row - from->first_row);
+            const char *const text = Json_GetString(value, "");
+            char *shown = nullptr;
+            if (strcmp(text, "@") != 0) {
+                shown = Str_Dup(text);
+            } else if (numbered) {
+                shown = Str_Format(format, tune + 1, title);
+            } else {
+                shown = Str_Dup(title);
+            }
+            Json_Add(shown_rows, Json_NewString(shown, allocator), allocator);
+            Mem_Free(shown);
+        }
+    }
+}
+
+// Adds the members first and second of object from the pair of two
+// numbers of tlnotes key, when it has one.
+static void M_PutPair(
+    JSON_VALUE *const object, const JSON_VALUE *const notes,
+    const char *const key, const char *const first, const char *const second,
+    const ALLOCATOR *const allocator)
+{
+    const JSON_VALUE *const pair = Json_Get(notes, key);
+    if (pair == nullptr) {
+        return;
+    }
+    const bool numbers = pair->type == JSON_ARRAY && pair->array.count == 2
+        && Json_At(pair, 0)->type == JSON_NUMBER
+        && Json_At(pair, 1)->type == JSON_NUMBER;
+    if (!numbers) {
+        LOG_WARNING("tlnotes: %s must be two numbers", key);
+        return;
+    }
+    const double first_number = Json_GetNumber(Json_At(pair, 0), 0.0);
+    const double second_number = Json_GetNumber(Json_At(pair, 1), 0.0);
+    Json_Put(object, first, Json_NewNumber(first_number, allocator), allocator);
+    Json_Put(
+        object, second, Json_NewNumber(second_number, allocator), allocator);
+}
+
+// Adds the "notes" object from thcrap's "tlnotes" setting: the region
+// pairs become the region members of NOTE_CONFIG (stg/note.h), and font,
+// outline_radius, fade_ms, read_speed and valign keep their names.
+// Values of the wrong type are left for the engine config to refuse.
+static void M_PutNotes(
+    JSON_VALUE *const config, const JSON_VALUE *const notes,
+    const ALLOCATOR *const allocator)
+{
+    if (notes == nullptr) {
+        return;
+    }
+    JSON_VALUE *const object =
+        Json_Put(config, "notes", Json_NewObject(allocator), allocator);
+    M_PutPair(
+        object, notes, "reference_resolution", "reference_width",
+        "reference_height", allocator);
+    M_PutPair(
+        object, notes, "region_topleft", "region_left", "region_top",
+        allocator);
+    M_PutPair(
+        object, notes, "region_size", "region_width", "region_height",
+        allocator);
+    for (size_t i = 0; i < ARRAY_SIZE(m_NoteNumbers); i++) {
+        const JSON_VALUE *const value = Json_Get(notes, m_NoteNumbers[i]);
+        if (value != nullptr && value->type == JSON_NUMBER) {
+            const double number = Json_GetNumber(value, 0.0);
+            Json_Put(
+                object, m_NoteNumbers[i], Json_NewNumber(number, allocator),
+                allocator);
+        }
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(m_NoteStrings); i++) {
+        const char *const text =
+            Json_GetString(Json_Get(notes, m_NoteStrings[i]), nullptr);
+        if (text != nullptr) {
+            Json_Put(
+                object, m_NoteStrings[i], Json_NewString(text, allocator),
+                allocator);
+        }
+    }
+}
+
+// Holds the tree that M_MergeFile merges files into.
+typedef struct {
+    JSON_VALUE *root;
+    const ALLOCATOR *allocator;
+} M_MERGE;
+
+// Merges the JSON object that reader holds into the M_MERGE user. A file
+// that does not parse is left out, with a log line.
+static RESULT M_MergeFile(void *const user, READER *const reader)
+{
+    const M_MERGE *const merge = user;
+    const size_t size = Reader_Remaining(reader);
+    char *const text = Reader_ReadAlloc(reader, size, &g_HeapAllocator);
+    JSON_VALUE *layer = nullptr;
+    if (Result_Log(Reader_Result(reader), LOG_LEVEL_WARNING)) {
+        const RESULT parsed = Json_Parse(text, size, merge->allocator, &layer);
+        Result_Log(
+            Result_Prefix(parsed, "%s", ENGINE_FILE_PATH), LOG_LEVEL_WARNING);
+    }
+    Mem_Free(text);
+    Json_Merge(merge->root, layer, merge->allocator);
+    return OK;
+}
+
+// Merges the ENGINE_FILE_PATH of files, when it has one, into merge.
+static void M_MergeDataFile(M_MERGE *const merge, VFS *const files)
+{
+    if (!Vfs_Exists(files, ENGINE_FILE_PATH)) {
+        return;
+    }
+    READER reader;
+    const RESULT opened =
+        Vfs_Open(files, ENGINE_FILE_PATH, VFS_IN_MEMORY, &reader);
+    if (Result_Log(opened, LOG_LEVEL_WARNING)) {
+        Result_Ignore(M_MergeFile(merge, &reader));
+        Reader_Close(&reader);
+    }
+}
+
+// Returns whether nmlgc/base_tsa is in patches.
+static bool M_HasBaseTsa(const PATCH_STACK *const patches)
+{
+    for (int32_t i = 0; i < Patch_GetCount(patches); i++) {
+        if (strcmp(Patch_Get(patches, i)->id, M_BASE_TSA_PATCH) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Returns the tree of text from allocator, or nullptr with a log line
+// naming origin when it fails to parse.
+static JSON_VALUE *M_Parse(
+    const char *const text, const char *const origin,
+    const ALLOCATOR *const allocator)
+{
+    JSON_VALUE *root = nullptr;
+    const RESULT result = Json_Parse(text, strlen(text), allocator, &root);
+    Result_Log(Result_Prefix(result, "%s", origin), LOG_LEVEL_ERROR);
+    return root;
+}
+
+// Returns the engine config file of the mods, size bytes from the heap:
+// - "strings", "font" (thcrap's "font" setting), "spell_names" "<card>"
+//   (spells.js), "spell_owners" and "spell_comments" (spellcomments.js),
+//   "stage_names" "<stage>" from 1 (stages.js), "music_titles" and
+//   "music_comments" (themes.js, musiccmt.js) and "notes" (thcrap's
+//   "tlnotes" setting);
+// - over them the members of game->base_tsa_config, when nmlgc/base_tsa is
+//   in patches; then the rows of musiccmt.js start at
+//   game->base_tsa_comment_row, and the rows above it are null;
+// - over them every patch's ENGINE_FILE_PATH, in the order in which the
+//   patches apply;
+// - last the ENGINE_FILE_PATH of files, the game's data files.
+// Never fails: a file that is missing or broken gives nothing.
+static uint8_t *M_BuildConfig(
+    const PATCH_STACK *const patches, const THCRAP_GAME *const game,
+    VFS *const files, size_t *const size)
+{
+    ARENA arena;
+    Arena_Create(&arena, "thcrap", M_ARENA_CAPACITY);
+    const ALLOCATOR *const allocator = Arena_Allocator(&arena);
+    JSON_VALUE *const config = Json_NewObject(allocator);
+
+    PATCH_STRINGS *const strings = Patch_LoadStrings(patches, M_IMAGE_BASE);
+    M_PutStrings(config, game, strings, allocator);
+    const JSON_VALUE *const settings = Patch_LoadSettings(patches, allocator);
+    const char *const font =
+        Json_GetString(Json_Get(settings, "font"), nullptr);
+    if (font != nullptr) {
+        Json_Put(config, "font", Json_NewString(font, allocator), allocator);
+    }
+    const JSON_VALUE *const spells =
+        Patch_LoadJson(patches, PATCH_GAME_DIR, "spells.js", allocator);
+    M_PutNumbered(config, "spell_names", spells, 0, allocator);
+    const JSON_VALUE *const spell_comments =
+        Patch_LoadJson(patches, PATCH_GAME_DIR, "spellcomments.js", allocator);
+    M_PutSpellComments(config, spell_comments, allocator);
+    const JSON_VALUE *const stages =
+        Patch_LoadJson(patches, PATCH_GAME_DIR, "stages.js", allocator);
+    M_PutNumbered(config, "stage_names", stages, 1, allocator);
+    const bool has_base_tsa = M_HasBaseTsa(patches);
+    const M_COMMENTS comments = {
+        .game = game,
+        .themes = Patch_LoadJson(patches, PATCH_ROOT, "themes.js", allocator),
+        .comments =
+            Patch_LoadJson(patches, PATCH_GAME_DIR, "musiccmt.js", allocator),
+        .strings = strings,
+        .first_row = has_base_tsa ? game->base_tsa_comment_row : 0,
+    };
+    M_PutTitles(config, game, comments.themes, allocator);
+    M_PutComments(config, &comments, allocator);
+    M_PutNotes(config, Json_Get(settings, "tlnotes"), allocator);
+
+    M_MERGE merge = { .root = config, .allocator = allocator };
+    if (has_base_tsa && game->base_tsa_config != nullptr) {
+        const JSON_VALUE *const layout =
+            M_Parse(game->base_tsa_config, M_BASE_TSA_PATCH, allocator);
+        Json_Merge(merge.root, layout, allocator);
+    }
+    const RESULT visited =
+        Patch_VisitFiles(patches, ENGINE_FILE_PATH, M_MergeFile, &merge);
+    Result_Log(visited, LOG_LEVEL_WARNING);
+    M_MergeDataFile(&merge, files);
+
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, ENGINE_FILE_PATH);
+    Json_Write(merge.root, &writer);
+    uint8_t *const bytes = Writer_TakeBuffer(&writer, size);
+    Result_Ignore(Writer_Close(&writer));
+    Patch_FreeStrings(strings);
+    Arena_Free(&arena);
+    return bytes;
+}
+
+// Serves the mods of a patch stack, which it owns, to the game's VFS under
+// the game's own names:
+// - each file as the source of Patch_CreateSource has it, retried by
+//   ThcrapGame_GetFallback's name;
+// - an image that several patches have, in a game that overlays images, as
+//   one PNG of them all, each laid over the ones that apply before it;
+// - a dialogue or ending file with a jdiff as the file below this source
+//   with the jdiff applied;
+// - each font file of the patches below M_FONT_DIR, the last of a name;
+// - ENGINE_FILE_PATH as M_BuildConfig built it.
+typedef struct {
+    VFS_SOURCE base;
+    VFS_SOURCE *patch_files; // from Patch_CreateSource
+    PATCH_STACK *stack;
+    const THCRAP_GAME *game;
+    VFS *files; // the VFS that mounts this source
+    uint8_t *config;
+    size_t config_size;
+    bool reading_below; // M_ReadBelow is reading the file below
+} M_SOURCE;
+
+// Tells what a jdiff patches.
+typedef enum {
+    M_SCRIPT_NONE,
+    M_SCRIPT_DIALOGUE,
+    M_SCRIPT_ENDING,
+} M_SCRIPT;
+
+// Reads every dialogue file whose texts decrypt with text_key.
+static MSG_LIMITS M_GetMsgLimits(const uint8_t text_key)
+{
+    return (MSG_LIMITS) {
+        .last_op = UINT8_MAX,
+        .song_count = INT32_MAX,
+        .song_stops = true,
+        .side_count = INT16_MAX,
+        .interrupt_count = INT16_MAX,
+        .text_key = text_key,
+    };
+}
+
+// Returns the name that the patch files have path under, or nullptr.
+static const char *M_FindName(
+    const M_SOURCE *const source, const char *const path)
+{
+    VFS_SOURCE *const patch_files = source->patch_files;
+    if (patch_files->funcs->contains(patch_files, path)) {
+        return path;
+    }
+    const char *const name = ThcrapGame_GetFallback(source->game, path);
+    if (name != nullptr && patch_files->funcs->contains(patch_files, name)) {
+        return name;
+    }
+    return nullptr;
+}
+
+// Returns the kind of script that a jdiff of the game file at path patches.
+static M_SCRIPT M_GetScriptKind(
+    const THCRAP_GAME *const game, const char *const path)
+{
+    if (Str_EndsWith(path, ".end")) {
+        return M_SCRIPT_ENDING;
+    }
+    const char *const slash = strrchr(path, '/');
+    const char *const name = slash != nullptr ? slash + 1 : path;
+    if (game->msg_format != nullptr && Str_StartsWith(name, "msg")
+        && Str_EndsWith(name, ".dat")) {
+        return M_SCRIPT_DIALOGUE;
+    }
+    return M_SCRIPT_NONE;
+}
+
+// Returns the name that the patches have a jdiff of the script at path
+// under, or nullptr: for a file that is no script, without a jdiff, or
+// while M_ReadBelow reads.
+static const char *M_FindDiffName(
+    const M_SOURCE *const source, const char *const path)
+{
+    if (source->reading_below
+        || M_GetScriptKind(source->game, path) == M_SCRIPT_NONE) {
+        return nullptr;
+    }
+    if (Patch_HasDiff(source->stack, path)) {
+        return path;
+    }
+    const char *const name = ThcrapGame_GetFallback(source->game, path);
+    if (name != nullptr && Patch_HasDiff(source->stack, name)) {
+        return name;
+    }
+    return nullptr;
+}
+
+// Returns the font file that path names below M_FONT_DIR, or nullptr.
+static const PATCH_FONT *M_FindFont(
+    const M_SOURCE *const source, const char *const path)
+{
+    const char *const name = VfsNormalize_NameBelow(path, M_FONT_DIR);
+    if (name == nullptr) {
+        return nullptr;
+    }
+    for (int32_t i = Patch_GetFontCount(source->stack) - 1; i >= 0; i--) {
+        const PATCH_FONT *const font = Patch_GetFont(source->stack, i);
+        if (strcmp(font->name, name) == 0) {
+            return font;
+        }
+    }
+    return nullptr;
+}
+
+static bool M_Contains(const VFS_SOURCE *const base, const char *const path)
+{
+    const M_SOURCE *const source = (const M_SOURCE *)base;
+    return strcmp(path, ENGINE_FILE_PATH) == 0
+        || M_FindName(source, path) != nullptr
+        || M_FindDiffName(source, path) != nullptr
+        || M_FindFont(source, path) != nullptr;
+}
+
+// Reads the file at path below this source into *data, *size bytes from
+// the heap.
+static RESULT M_ReadBelow(
+    M_SOURCE *const source, const char *const path, uint8_t **const data,
+    size_t *const size)
+{
+    READER reader;
+    source->reading_below = true;
+    const RESULT opened = Vfs_Open(source->files, path, VFS_IN_MEMORY, &reader);
+    source->reading_below = false;
+    MUST(opened);
+    *size = Reader_Remaining(&reader);
+    *data = Reader_ReadAlloc(&reader, *size, &g_HeapAllocator);
+    const RESULT read = Reader_Result(&reader);
+    Reader_Close(&reader);
+    if (!IS_OK(read)) {
+        Mem_Free(*data);
+        *data = nullptr;
+    }
+    return read;
+}
+
+// Opens out over the bytes that writer, a buffer writer on the heap, holds,
+// and closes writer.
+static RESULT M_OpenWritten(
+    WRITER *const writer, const char *const path, READER *const out)
+{
+    const RESULT written = Writer_Result(writer);
+    if (IS_OK(written)) {
+        size_t size = 0;
+        uint8_t *const bytes = Writer_TakeBuffer(writer, &size);
+        Reader_OpenOwnedBuffer(out, bytes, size, &g_HeapAllocator, path);
+    }
+    Result_Ignore(Writer_Close(writer));
+    return written;
+}
+
+// Writes the size bytes of the dialogue file data with diff applied, a
+// line that hides the shown translator note starting with
+// MSG_REMOVES_NOTE.
+static RESULT M_WriteDialogue(
+    const THCRAP_GAME *const game, const uint8_t *const data, const size_t size,
+    const JSON_VALUE *const diff, WRITER *const writer)
+{
+    const MSG_LIMITS limits = M_GetMsgLimits(game->msg_text_key);
+    READER reader;
+    Reader_OpenBuffer(&reader, data, size, nullptr);
+    MSG_FILE file;
+    MUST(Msg_Load(&reader, &limits, &file));
+    ThcrapScriptDiff_ApplyMsg(
+        file.scripts, file.count, diff, *game->msg_format);
+    Msg_Write(&file, &limits, writer);
+    Msg_Free(&file);
+    return OK;
+}
+
+// Opens the script at path below this source with the jdiff of name
+// applied.
+static RESULT M_OpenScript(
+    M_SOURCE *const source, const char *const path, const char *const name,
+    READER *const out)
+{
+    uint8_t *data = nullptr;
+    size_t size = 0;
+    MUST(M_ReadBelow(source, path, &data, &size));
+    ARENA arena;
+    Arena_Create(&arena, "thcrap jdiff", M_DIFF_ARENA_CAPACITY);
+    const JSON_VALUE *const diff =
+        Patch_LoadDiff(source->stack, name, Arena_Allocator(&arena));
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, path);
+    RESULT result = OK;
+    if (M_GetScriptKind(source->game, path) == M_SCRIPT_DIALOGUE) {
+        result = M_WriteDialogue(source->game, data, size, diff, &writer);
+    } else {
+        size_t patched_size = 0;
+        uint8_t *const patched =
+            ThcrapScriptDiff_ApplyEnd(data, size, diff, &patched_size);
+        Writer_WriteBytes(&writer, patched, patched_size);
+        Mem_Free(patched);
+    }
+    Arena_Free(&arena);
+    Mem_Free(data);
+    if (!IS_OK(result)) {
+        Result_Ignore(Writer_Close(&writer));
+        MUST(result, "%s", path);
+    }
+    return M_OpenWritten(&writer, path, out);
+}
+
+static RESULT M_CountFile(void *const user, READER *const reader)
+{
+    int32_t *const count = user;
+    (*count)++;
+    return OK;
+}
+
+// Lays the image of reader over the IMAGE user, which grows to hold both:
+// each pixel blends over the one below it by its alpha.
+static RESULT M_OverlayFile(void *const user, READER *const reader)
+{
+    IMAGE *const image = user;
+    IMAGE layer;
+    MUST(Image_Decode(reader, &g_HeapAllocator, &layer));
+    if (image->pixels == nullptr) {
+        *image = layer;
+        return OK;
+    }
+    if (layer.width > image->width || layer.height > image->height) {
+        IMAGE grown = Image_Create(
+            MAX(image->width, layer.width), MAX(image->height, layer.height),
+            &g_HeapAllocator);
+        Result_Ignore(Image_Paste(&grown, 0, 0, image));
+        Image_Free(image);
+        *image = grown;
+    }
+    for (int32_t y = 0; y < layer.height; y++) {
+        for (int32_t x = 0; x < layer.width; x++) {
+            const uint8_t *const top =
+                &layer
+                     .pixels[((size_t)y * (size_t)layer.width + (size_t)x) * 4];
+            uint8_t *const below =
+                &image->pixels
+                     [((size_t)y * (size_t)image->width + (size_t)x) * 4];
+            const uint32_t top_part = (uint32_t)top[3] * 255;
+            const uint32_t below_part = (uint32_t)below[3] * (255 - top[3]);
+            const uint32_t alpha = top_part + below_part;
+            if (alpha == 0) {
+                continue;
+            }
+            for (int32_t c = 0; c < 3; c++) {
+                const uint32_t color =
+                    top[c] * top_part + below[c] * below_part;
+                below[c] = (uint8_t)((color + alpha / 2) / alpha);
+            }
+            below[3] = (uint8_t)((alpha + 127) / 255);
+        }
+    }
+    Image_Free(&layer);
+    return OK;
+}
+
+// Opens the image that several patches have under name as one PNG.
+static RESULT M_OpenImage(
+    const M_SOURCE *const source, const char *const path,
+    const char *const name, READER *const out)
+{
+    IMAGE image = {};
+    const RESULT visited =
+        Patch_VisitFiles(source->stack, name, M_OverlayFile, &image);
+    if (!IS_OK(visited)) {
+        if (image.pixels != nullptr) {
+            Image_Free(&image);
+        }
+        MUST(visited, "%s", path);
+    }
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, path);
+    Image_EncodePng(&image, &writer);
+    Image_Free(&image);
+    return M_OpenWritten(&writer, path, out);
+}
+
+static RESULT M_OpenFont(
+    const PATCH_FONT *const font, const VFS_MODE mode, READER *const out)
+{
+    if (mode == VFS_STREAM) {
+        return Reader_OpenFile(out, font->path);
+    }
+    READER file;
+    MUST(Reader_OpenFile(&file, font->path));
+    const size_t size = Reader_Size(&file);
+    void *const data = Reader_ReadAlloc(&file, size, &g_HeapAllocator);
+    const RESULT result = Reader_Result(&file);
+    Reader_Close(&file);
+    MUST(result, "%s", font->path);
+    Reader_OpenOwnedBuffer(out, data, size, &g_HeapAllocator, font->path);
+    return OK;
+}
+
+static RESULT M_Open(
+    VFS_SOURCE *const base, const char *const path, const VFS_MODE mode,
+    READER *const out)
+{
+    M_SOURCE *const source = (M_SOURCE *)base;
+    if (strcmp(path, ENGINE_FILE_PATH) == 0) {
+        Reader_OpenBuffer(out, source->config, source->config_size, path);
+        return OK;
+    }
+    const char *const diff_name = M_FindDiffName(source, path);
+    if (diff_name != nullptr) {
+        return M_OpenScript(source, path, diff_name, out);
+    }
+    const PATCH_FONT *const font = M_FindFont(source, path);
+    if (font != nullptr) {
+        return M_OpenFont(font, mode, out);
+    }
+    const char *const name = M_FindName(source, path);
+    FAIL_IF(name == nullptr, "%s is not in the patches", path);
+    if (source->game->overlays_images && Str_EndsWith(name, ".png")) {
+        int32_t count = 0;
+        MUST(Patch_VisitFiles(source->stack, name, M_CountFile, &count));
+        if (count > 1) {
+            return M_OpenImage(source, path, name, out);
+        }
+    }
+    VFS_SOURCE *const patch_files = source->patch_files;
+    return patch_files->funcs->open(patch_files, name, mode, out);
+}
+
+static void M_List(
+    const VFS_SOURCE *const base, const char *const dir,
+    void (*const visit)(void *user, const char *name), void *const user)
+{
+    const M_SOURCE *const source = (const M_SOURCE *)base;
+    source->patch_files->funcs->list(source->patch_files, dir, visit, user);
+    if (strcmp(dir, M_FONT_DIR) != 0) {
+        return;
+    }
+    for (int32_t i = 0; i < Patch_GetFontCount(source->stack); i++) {
+        const PATCH_FONT *const font = Patch_GetFont(source->stack, i);
+        char *const path = Str_Format("%s/%s", M_FONT_DIR, font->name);
+        if (M_FindFont(source, path) == font) {
+            visit(user, font->name);
+        }
+        Mem_Free(path);
+    }
+}
+
+static void M_Close(VFS_SOURCE *const base)
+{
+    M_SOURCE *const source = (M_SOURCE *)base;
+    source->patch_files->funcs->close(source->patch_files);
+    Patch_CloseStack(source->stack);
+    Allocator_Free(&g_HeapAllocator, source->config, source->config_size);
+    Mem_Free(source);
+}
+
+static const VFS_SOURCE_FUNCS m_SourceFuncs = {
+    .contains = M_Contains,
+    .open = M_Open,
+    .list = M_List,
+    .close = M_Close,
+};
+
+RESULT Mods_Open(
+    const char *const game_id, const FOLDERS *const folders,
+    const INI *const settings, VFS *const files, VFS_SOURCE **const out)
+{
+    *out = nullptr;
+    const THCRAP_GAME *const game = ThcrapGame_Find(game_id);
+    if (game == nullptr) {
+        return OK;
+    }
+    LOCALE locales[M_MAX_LOCALES];
+    PATCH_CHOICE choice = {
+        .locales = locales,
+        .locale_count = Locale_ListPreferred(locales, M_MAX_LOCALES),
+    };
+    Patch_ReadChoice(settings, &choice);
+    char *dir = nullptr;
+    MUST(Patch_GetDir(folders, &dir));
+    const PATCH_GAME patch_game = ThcrapGame_GetPatchGame(game);
+    PATCH_STACK *stack = nullptr;
+    const RESULT opened =
+        Patch_OpenStack(dir, game->id, &patch_game, &choice, &stack);
+    Mem_Free(dir);
+    MUST(opened);
+    if (Patch_GetCount(stack) == 0) {
+        Patch_CloseStack(stack);
+        return OK;
+    }
+    M_SOURCE *const source = Mem_AllocZ(sizeof(*source));
+    source->patch_files = Patch_CreateSource(stack, &g_HeapAllocator);
+    source->base.funcs = &m_SourceFuncs;
+    source->base.name = source->patch_files->name;
+    source->stack = stack;
+    source->game = game;
+    source->files = files;
+    source->config = M_BuildConfig(stack, game, files, &source->config_size);
+    *out = &source->base;
+    return OK;
+}
+
+RESULT Mods_GetDir(const FOLDERS *const folders, char **const out)
+{
+    return Patch_GetDir(folders, out);
+}

@@ -10,8 +10,8 @@ th08_data = [
   '../pbgz_builder.c',
 ]
 th08_test_libs = [
-  th08_lib, msg_builder_lib, stg_scene_strategy_lib, stg_angle_lib, stg_chain_lib, stg_timer_lib, stg_pbgz_lib, stg_pbg4_lib, stg_crypt_lib,
-  stg_lzss_lib, stg_translation_lib, core_patch_lib, core_json_lib, core_vfs_lib, core_archive_lib,
+  th08_lib, msg_builder_lib, msg_check_lib, stg_scene_strategy_lib, stg_angle_lib, stg_chain_lib, stg_timer_lib, stg_pbgz_lib, stg_pbg4_lib, stg_crypt_lib,
+  stg_lzss_lib, test_engine_file_lib, core_json_lib, core_vfs_lib, core_archive_lib,
   core_audio_lib, core_config_lib, core_ini_lib, core_io_lib, core_math_lib, core_base_lib,
   core_gfx_lib, core_image_lib, test_fonts_lib,
 ]
@@ -114,7 +114,7 @@ th08_tests = {
         'fakes/item_pool.c',
         'fakes/player.c',
         'fakes/stage.c',
-        'th08_patch_setup.c',
+        'th08_notes.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     },
@@ -168,7 +168,7 @@ th08_tests = {
         'fakes/spell_card.c',
         'fakes/stage.c',
         'th08_gui_setup.c',
-        'th08_patch_setup.c',
+        'th08_notes.c',
       ],
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
       'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
@@ -237,6 +237,7 @@ th08_tests = {
         'fakes/spell_card.c',
       ],
     },
+    'th08/engine_config': {},
     'th08/progress': {},
     'th08/replay': {},
     # Reads the replays in $TH08_REPLAYS, and skips without it.
@@ -253,7 +254,7 @@ th08_tests = {
       'part': 'th08_scores',
       'sources': th08_data + [
         '../audio_backend_fake.c',
-        'th08_patch_setup.c',
+        'th08_notes.c',
       ],
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
       'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
@@ -262,7 +263,7 @@ th08_tests = {
       'part': 'th08_title',
       'sources': th08_data + [
         '../audio_backend_fake.c',
-        'th08_patch_setup.c',
+        'th08_notes.c',
       ],
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
       'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],

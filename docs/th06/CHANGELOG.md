@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed patches that change play: replays now save with them too.
+- Changed the `Patches folder` line of `--help` to `Mods folder`.
 - Fixed `--help` beside a mistyped option, which reported the mistake
   instead of printing the help.
 

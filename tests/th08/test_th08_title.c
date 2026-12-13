@@ -5,7 +5,7 @@
 #include "tests/test_dir.h"
 #include "tests/th08/th08_anm_builder.h"
 #include "tests/th08/th08_data.h"
-#include "tests/th08/th08_patch_setup.h"
+#include "tests/th08/th08_notes.h"
 #include "th08/anm.h"
 #include "th08/ascii.h"
 #include "th08/buttons.h"
@@ -23,6 +23,7 @@
 
 #include "core/base/color.h"
 #include "core/base/memory.h"
+#include "core/base/string.h"
 #include "core/image.h"
 #include "core/io/file.h"
 #include "core/io/writer.h"
@@ -965,15 +966,16 @@ TEST(the_title_returns_from_a_practice_to_its_card)
     M_Teardown();
 }
 
-// Opens the card list of Stage 6B with spells as the spells.js of the
-// patches: card 147, which no game attempted, under the cursor, then cards
-// 148 and 149.
-static void M_OpenPatchedCards(
-    const char *const case_name, const char *const spells)
+// Opens the card list of Stage 6B with names as the "spell_names" of the
+// engine config: card 147, which no game attempted, under the cursor, then
+// cards 148 and 149.
+static void M_OpenTranslatedCards(
+    const char *const case_name, const char *const names)
 {
     M_Setup(case_name);
-    const PATCH_SETUP_FILE file = { "spells.js", spells };
-    PatchSetup_Start(m_Directory, &file, 1);
+    char *const more = Str_Format("spell_names: %s", names);
+    Th08Notes_Start(more);
+    Mem_Free(more);
     M_OpenTitle();
     M_Attempt(SHOT_TYPE_BARRIER_TEAM, 148, false);
     M_Attempt(SHOT_TYPE_BARRIER_TEAM, 149, false);
@@ -981,46 +983,45 @@ static void M_OpenPatchedCards(
     M_OpenCards(STAGE_6B);
 }
 
-static void M_TeardownPatched(void)
+static void M_TeardownTranslated(void)
 {
     M_Teardown();
-    PatchSetup_Stop();
+    Th08Notes_Stop();
 }
 
-// base_tsa hooks the names of the page, which each hide the note: card
-// 149 hides the note of card 148.
+// Each name of the page hides the note: card 149 hides the note of card
+// 148.
 TEST(each_name_of_the_card_list_hides_the_note)
 {
-    M_OpenPatchedCards("spell_page_note", "{'148': 'Moon\\u0014A note'}");
-    CHECK(!PatchSetup_NoteShows());
-    M_TeardownPatched();
+    M_OpenTranslatedCards("spell_page_note", "{'148': 'Moon\\u0014A note'}");
+    CHECK(!Th08Notes_Shows());
+    M_TeardownTranslated();
 }
 
-// base_tsa also hooks the name of the details, which hides the note.
+// The name of the details also hides the note.
 TEST(the_details_show_the_translated_name_and_hide_the_note)
 {
-    M_OpenPatchedCards("spell_details_note", "{'149': 'Star\\u0014A note'}");
-    CHECK(PatchSetup_NoteShows());
+    M_OpenTranslatedCards("spell_details_note", "{'149': 'Star\\u0014A note'}");
+    CHECK(Th08Notes_Shows());
     M_Press(m_Down);
     M_Run(20);
-    CHECK(!PatchSetup_NoteShows());
+    CHECK(!Th08Notes_Shows());
     M_Press(m_Down);
     M_Run(20);
-    CHECK(PatchSetup_NoteShows());
-    M_TeardownPatched();
+    CHECK(Th08Notes_Shows());
+    M_TeardownTranslated();
 }
 
-// Opens the card list of Stage 6B with comments as the spellcomments.js of
-// the patches, card 149 captured in practice with the notes note and
-// note2, and shows the details of card 149. Returns whether a translator
-// note then shows: each test puts one in the text it expects.
+// Opens the card list of Stage 6B with the members comments of the engine
+// config, card 149 captured in practice with the notes note and note2, and
+// shows the details of card 149. Returns whether a translator note then
+// shows: each test puts one in the text it expects.
 static bool M_CommentShowsNote(
     const char *const case_name, const char *const comments,
     const char *const note, const char *const note2)
 {
     M_Setup(case_name);
-    const PATCH_SETUP_FILE file = { "spellcomments.js", comments };
-    PatchSetup_Start(m_Directory, &file, 1);
+    Th08Notes_Start(comments);
     M_OpenTitle();
     M_Attempt(SHOT_TYPE_BARRIER_TEAM, 148, false);
     const SESSION session = *g_Session;
@@ -1033,44 +1034,46 @@ static bool M_CommentShowsNote(
     M_OpenCards(STAGE_6B);
     M_PressTimes(m_Down, 2);
     M_Run(20);
-    const bool shows = PatchSetup_NoteShows();
-    M_TeardownPatched();
+    const bool shows = Th08Notes_Shows();
+    M_TeardownTranslated();
     return shows;
 }
 
-// base_tsa hooks the owner and both comment lines (spell_owner and
-// spell_comment_line#1 and #2).
+// The owner and both comment lines (spell_owner and spell_comment_line#1
+// and #2) show their notes.
 TEST(the_details_show_the_translated_owner_and_comment)
 {
     CHECK(M_CommentShowsNote(
         "spell_owner",
-        "{'149': {'owner': 'Rumia\\u0014A note', 'comment_1': ['A', 'B']}}",
+        "spell_owners: {'149': 'Rumia\\u0014A note'},"
+        "spell_comments: {'149': ['A', 'B']}",
         "Note", "Note"));
     CHECK(M_CommentShowsNote(
         "spell_comment_1",
-        "{'149': {'owner': 'Rumia', 'comment_1': ['A\\u0014A note', 'B']}}",
+        "spell_owners: {'149': 'Rumia'},"
+        "spell_comments: {'149': ['A\\u0014A note', 'B']}",
         "Note", "Note"));
     CHECK(M_CommentShowsNote(
         "spell_comment_2",
-        "{'149': {'owner': 'Rumia', 'comment_1': ['A', 'B\\u0014A note']}}",
+        "spell_owners: {'149': 'Rumia'},"
+        "spell_comments: {'149': ['A', 'B\\u0014A note']}",
         "Note", "Note"));
 }
 
-// thcrap blanks a line past the comment, so the second line of a card
-// with one line drops the original.
-TEST(a_comment_of_one_line_blanks_the_second)
+// An empty comment line replaces the original's line.
+TEST(an_empty_comment_line_replaces_the_original)
 {
     CHECK(!M_CommentShowsNote(
         "spell_comment_one_line",
-        "{'149': {'owner': 'Rumia', 'comment_1': ['A']}}", "Note",
-        "Note\024A note"));
+        "spell_owners: {'149': 'Rumia'}, spell_comments: {'149': ['A', '']}",
+        "Note", "Note\024A note"));
 }
 
 TEST(a_card_without_a_comment_keeps_the_original)
 {
     CHECK(M_CommentShowsNote(
         "spell_comment_none",
-        "{'148': {'owner': 'Rumia', 'comment_1': ['A', 'B']}}",
+        "spell_owners: {'148': 'Rumia'}, spell_comments: {'148': ['A', 'B']}",
         "Note\024A note", "Note"));
 }
 
@@ -1079,18 +1082,37 @@ TEST(a_card_without_a_comment_keeps_the_original)
 TEST(an_unseen_card_keeps_its_marks)
 {
     M_Setup("spell_comment_unseen");
-    const PATCH_SETUP_FILE file = {
-        "spellcomments.js",
-        "{'147': {'owner': 'Rumia\\u0014A note', 'comment_1': ['A\\u0014B', "
-        "'C\\u0014D']}}",
-    };
-    PatchSetup_Start(m_Directory, &file, 1);
+    Th08Notes_Start(
+        "spell_owners: {'147': 'Rumia\\u0014A note'},"
+        "spell_comments: {'147': ['A\\u0014B', 'C\\u0014D']}");
     M_OpenTitle();
     M_OpenSpellPractice();
     M_OpenCards(STAGE_6B);
     M_Run(20);
-    CHECK(!PatchSetup_NoteShows());
-    M_TeardownPatched();
+    CHECK(!Th08Notes_Shows());
+    M_TeardownTranslated();
+}
+
+// A card attempted in practice but never captured there shows the
+// original's marks in place of its comment.
+TEST(an_uncaptured_card_keeps_its_marks)
+{
+    M_Setup("spell_comment_uncaptured");
+    Th08Notes_Start(
+        "spell_comments: {'149': ['A\\u0014A note', 'B\\u0014A note']}");
+    M_OpenTitle();
+    M_Attempt(SHOT_TYPE_BARRIER_TEAM, 148, false);
+    const SESSION session = *g_Session;
+    Session_SetCharacter(SHOT_TYPE_BARRIER_TEAM);
+    Session_SetSpellCardPractice(true);
+    Progress_AddSpellCardAttempt(149, "Name", "User");
+    Session_Restore(&session);
+    M_OpenSpellPractice();
+    M_OpenCards(STAGE_6B);
+    M_PressTimes(m_Down, 2);
+    M_Run(20);
+    CHECK(!Th08Notes_Shows());
+    M_TeardownTranslated();
 }
 
 TEST(a_last_word_opens_by_its_rule_and_plays_its_stage_on_normal)

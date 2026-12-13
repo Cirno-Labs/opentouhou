@@ -3,8 +3,8 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/buttons.h"
-#include "th06/data.h"
 #include "th06/effect_pool.h"
+#include "th06/engine_config.h"
 #include "th06/game_time.h"
 #include "th06/gui/draw.h"
 #include "th06/gui/text_image.h"
@@ -13,16 +13,12 @@
 #include "th06/stage.h"
 #include "th06/strings.h"
 
-#include "core/base/arena.h"
 #include "core/base/utils.h"
 #include "core/host.h"
 #include "core/io/reader.h"
-#include "core/json.h"
 #include "core/vfs.h"
 #include "stg/chain.h"
 #include "stg/note.h"
-#include "stg/script_diff.h"
-#include "stg/translation.h"
 
 #include <string.h>
 
@@ -55,8 +51,6 @@
 #define M_BONUS_POPUP_FRAMES 250
 #define M_FULL_POWER_POPUP_FRAMES 180
 #define M_SPELL_BONUS_POPUP_FRAMES 280
-#define M_DIFF_ARENA_CAPACITY (16 * 1024 * 1024)
-
 // Tells how a frame of the dialogue script ended.
 typedef enum {
     M_RUN_ENDED,
@@ -109,16 +103,30 @@ static const MSG_LIMITS m_MsgLimits = {
 static MSG_FILE m_Msg;
 static CHAIN_ELEM m_CalcElem;
 
+// Returns the name of stage, 1 to ENGINE_CONFIG_STAGE_COUNT, that the
+// engine config gives, or original.
+static const char *M_GetStageName(
+    const int32_t stage, const char *const original)
+{
+    if (stage < 1 || stage > ENGINE_CONFIG_STAGE_COUNT) {
+        return original;
+    }
+    const char *const name = g_EngineConfig->text.stage_names[stage];
+    return name != nullptr ? name : original;
+}
+
 // Returns the title of the song of stage, or original. song 0 is the
 // stage's theme and 1 its boss theme, which are the tracks stage * 2 and
 // stage * 2 + 1.
 static const char *M_GetSongName(
     const int32_t stage, const int32_t song, const char *const original)
 {
-    if (song < 0 || song > 1) {
+    const int32_t track = stage * 2 + song;
+    if (song < 0 || song > 1 || track < 1 || track > ENGINE_TEXT_TUNE_COUNT) {
         return original;
     }
-    return Translation_GetTheme(stage * 2 + song, original);
+    const char *const theme = g_EngineConfig->text.music_titles[track - 1];
+    return theme != nullptr ? theme : original;
 }
 
 static void M_FreeMsg(void)
@@ -130,22 +138,6 @@ static void M_FreeMsg(void)
     }
 }
 
-static void M_PatchMsg(const char *const path)
-{
-    ARENA arena;
-    Arena_Create(&arena, "dialogue jdiff", M_DIFF_ARENA_CAPACITY);
-    const JSON_VALUE *const diff = Data_LoadDiff(path, Arena_Allocator(&arena));
-    ScriptDiff_ApplyMsg(
-        m_Msg.scripts, m_Msg.count, diff,
-        (MSG_DIFF_FORMAT) {
-            .line = MSG_OP_LINE,
-            .nameplate = MSG_OP_NAMEPLATE,
-            .line_count = MSG_LINE_COUNT,
-            .is_final = Msg_IsFinalOp,
-        });
-    Arena_Free(&arena);
-}
-
 static RESULT M_LoadMsg(const char *const path)
 {
     M_FreeMsg();
@@ -154,7 +146,6 @@ static RESULT M_LoadMsg(const char *const path)
     const RESULT result = Msg_Load(&reader, &m_MsgLimits, &m_Msg);
     Reader_Close(&reader);
     MUST(result, "%s", path);
-    M_PatchMsg(path);
     m_Gui.msg.script = -1;
     m_Gui.msg.pc = 0;
     return OK;
@@ -468,8 +459,7 @@ static void M_StartBanners(void)
         Result_Log(
             Anm_RenderTextCentered(
                 &m_Gui.banners.stage_name, 0xe0ffff, 0, "%s",
-                Translation_GetStageName(
-                    g_Session->run.stage, g_Stage->data.name)),
+                M_GetStageName(g_Session->run.stage, g_Stage->data.name)),
             LOG_LEVEL_WARNING);
     }
     if (g_Stage->data.song_names[0] != nullptr
@@ -616,16 +606,18 @@ bool Gui_IsLoadingShown(void)
 
 // Returns the width of the bar under a banner name: the name as
 // Anm_MeasureText measures it at height 15, and 16 pixels more. With
-// base_tsa, the name takes whole pixels, rounded down, and 4 pixels more,
-// up to the texture width of its sprite. A name of whole pixels draws its
-// crop of the row one texel to one pixel.
+// banner_crop, the name takes whole pixels, rounded down, and
+// banner_name_width_extra more, up to the texture width of its sprite. A name
+// of whole pixels draws its crop of the row one texel to one pixel.
 static float M_BannerWidth(const ANM_VM *const vm, const char *const name)
 {
     float width;
     Result_Log(
         Anm_MeasureText(name, M_BANNER_FONT_SIZE, &width), LOG_LEVEL_WARNING);
-    if (Translation_HasBaseTsa() && vm->sprite_data != nullptr) {
-        width = (float)(int32_t)width + 4.0f;
+    if (g_EngineConfig->gui_layout.banner_crop && vm->sprite_data != nullptr) {
+        const float extra =
+            (float)g_EngineConfig->gui_layout.banner_name_width_extra;
+        width = (float)(int32_t)width + extra;
         if (vm->sprite_data->texture_width < width) {
             width = vm->sprite_data->texture_width;
         }
@@ -661,7 +653,7 @@ void Gui_ShowSpellCardName(const int32_t sprite, const char *const name)
     m_Gui.banners.spell_text = name;
     ANM_VM *const vm = &m_Gui.banners.spell_name;
     Result_Log(
-        Translation_HasBaseTsa()
+        g_EngineConfig->gui_layout.spell_name_align == ENGINE_CONFIG_ALIGN_LEFT
             ? Anm_RenderText(vm, 0xfff0f0, 0, "%s", name)
             : Anm_RenderTextRightAligned(vm, 0xfff0f0, 0, "%s", name),
         LOG_LEVEL_WARNING);

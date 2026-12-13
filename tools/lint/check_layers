@@ -11,6 +11,10 @@ directory that LAYERS lacks.
 
 core serves every game, so a name in its code (not a comment or a string)
 names no game either: no th06_ or Th06 as a word part.
+
+Only src/thcrap and the programs on it know thcrap and its patches: a line
+of src/core, src/stg, src/pc98 or a game, comments included, names
+neither. Vendored code is exempt.
 """
 
 import re
@@ -36,8 +40,11 @@ LAYERS = {
     "src/core": CORE,
     "src/stg": STG,
     "src/pc98": PC98,
-    # othpatch is a program on core, without core/host.
-    "src/othpatch": [r"core/(?!host[/.])", "othpatch/"],
+    # The mod loader uses core, without core/host, and stg.
+    "src/thcrap": [r"core/(?!host[/.])", "stg/", "thcrap/"],
+    # othpatch is a program on core, without core/host, and on the patch
+    # selection of the mod loader.
+    "src/othpatch": [r"core/(?!host[/.])", "thcrap/patch/", "othpatch/"],
     "src/th01": [*PC98_GAME, "th01/"],
     "src/th02": [*PC98_GAME, "th02/"],
     "src/th03": [*PC98_GAME, "th03/"],
@@ -130,7 +137,23 @@ LAYERS = {
     "tests/core": [*CORE, *TEST_HELPERS, "tests/core/"],
     "tests/stg": [*STG, *TEST_HELPERS, "tests/stg/"],
     "tests/pc98": [*PC98, *TEST_HELPERS, "tests/pc98/"],
-    "tests/othpatch": [*CORE, "othpatch/", *TEST_HELPERS, "tests/othpatch/"],
+    "tests/othpatch": [
+        *CORE,
+        "thcrap/patch/",
+        "othpatch/",
+        *TEST_HELPERS,
+        "tests/othpatch/",
+        "tests/thcrap/",
+    ],
+    # The tests of the mod loader check its string names against each
+    # game's, and use nothing else of a game.
+    "tests/thcrap": [
+        *STG,
+        "thcrap/",
+        r"th\d\d/strings\.h$",
+        *TEST_HELPERS,
+        "tests/thcrap/",
+    ],
     "tests/replay": [
         *GAME,
         "replay/harness/",
@@ -174,6 +197,15 @@ INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]*)"')
 WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")
 # A game as a word part of a name: th06_, TH06, g_Th06, initTh06.
 GAME_RE = re.compile(r"(?:^|_)(?i:th)\d\d(?!\d)|(?<=[a-z])T[hH]\d\d(?!\d)")
+# thcrap and its patches, as a line outside the mod loader may not name them.
+MODS_RE = re.compile(
+    r"[Tt]hcrap|THCRAP|thpatch|base_tsa|jdiff|PATCH"
+    r"|(^|[^A-Za-z])[Pp]atch(es|ed|ing)?([^a-z]|$)"
+)
+# The directories that the rule of MODS_RE covers, and the vendored code in
+# them that it leaves out.
+MODS_FREE = re.compile(r"src/(core|stg|pc98|th\d\d)/")
+VENDOR_RE = re.compile(r"/vendor/")
 # Comments, strings and char literals, which hold no names.
 TEXT_RE = re.compile(
     r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S
@@ -227,6 +259,12 @@ def errors(path: str, lines: list[str]) -> list[tuple[int, str]]:
             found.append((index, f"{owner} may not include {match.group(1)}"))
     if owner == "src/core":
         found.extend(game_names(lines))
+    if MODS_FREE.match(path) and not VENDOR_RE.search(path):
+        found.extend(
+            (index, "may not name thcrap or patches")
+            for index, line in enumerate(lines)
+            if MODS_RE.search(line)
+        )
     return found
 
 

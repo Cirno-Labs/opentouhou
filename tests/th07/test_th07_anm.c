@@ -1,5 +1,4 @@
 #include "tests/gfx_recorder.h"
-#include "tests/patch_builder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th07/th07_anm_builder.h"
@@ -12,7 +11,6 @@
 #include "core/base/string.h"
 #include "core/io/file.h"
 #include "core/io/writer.h"
-#include "core/patch.h"
 #include "stg/random.h"
 
 #include <stdio.h>
@@ -438,21 +436,21 @@ TEST(a_stored_image_of_format_0_or_out_of_range_fails)
     }
 }
 
-static void M_WritePatchedPng(
-    const char *const patches, const char *const path, const int32_t width,
+static void M_WriteNestedPng(
+    const char *const directory, const char *const path, const int32_t width,
     const int32_t height, const uint32_t rgba)
 {
     char *const dir = Str_Dup(path);
     char *const slash = strrchr(dir, '/');
     *slash = '\0';
-    char *const full_dir = Str_Format("%s/%s", patches, dir);
+    char *const full_dir = Str_Format("%s/%s", directory, dir);
     CHECK(Result_Log(File_MakeDir(full_dir), LOG_LEVEL_ERROR));
     Mem_Free(full_dir);
     Mem_Free(dir);
-    M_WritePng(patches, path, width, height, rgba);
+    M_WritePng(directory, path, width, height, rgba);
 }
 
-TEST(a_patch_blends_over_an_opaque_stored_image_by_its_name)
+TEST(an_image_file_blends_over_an_opaque_stored_image_by_its_name)
 {
     const uint8_t stored[] = { 0, 0, 0, 0xff, 0, 0, 0, 0xff };
     ANM_BUILDER builder;
@@ -463,58 +461,16 @@ TEST(a_patch_blends_over_an_opaque_stored_image_by_its_name)
     char *const directory =
         M_SetupFiles("stored_patched", "test.anm", &builder);
 
-    char *const patches = TestDir_Join(directory, "patches");
-    PatchBuilder_AddPatch(patches, "a/lang", "{}");
-    M_WritePatchedPng(patches, "a/lang/th07/data/img.png", 2, 1, 0xff0000ff);
-    PATCH_STACK *stack = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th07", &g_PatchGame, nullptr, &stack),
-        LOG_LEVEL_ERROR));
-    Mem_Free(patches);
+    M_WriteNestedPng(directory, "data/img.png", 2, 1, 0xff0000ff);
 
     M_Setup(directory);
-    Data_SetPatches(stack);
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(M_Pixel(0, 0), 0xfe0000ff);
 
-    Patch_CloseStack(stack);
     M_Teardown(directory);
 }
 
-TEST(empty_patch_sprites_keep_the_image_from_earlier_layers)
-{
-    const uint8_t stored[] = {
-        0xff, 0, 0, 0xff, 0xff, 0, 0, 0xff, 0xff, 0, 0, 0xff, 0xff, 0, 0, 0xff,
-    };
-    ANM_BUILDER builder;
-    AnmBuilder_Init(&builder);
-    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 4, 1, "data/img.png");
-    AnmBuilder_SetImage(anm, 1, 4, 1, stored, sizeof(stored));
-    for (int32_t i = 0; i < 4; i++) {
-        AnmBuilder_AddSprite(anm, i, (float)i, 0, 1, 1);
-    }
-    char *const directory = M_SetupFiles("patch_layers", "test.anm", &builder);
-    char *const patches = TestDir_Join(directory, "patches");
-    PatchBuilder_AddPatch(patches, "a/base", "{}");
-    PatchBuilder_AddPatch(patches, "a/lang", "{dependencies: ['base']}");
-    M_WritePatchedPng(patches, "a/base/th07/data/img.png", 2, 1, 0xff0000ff);
-    M_WritePatchedPng(patches, "a/lang/th07/data/img.png", 4, 1, 0);
-    PATCH_STACK *stack = nullptr;
-    CHECK(
-        IS_OK(Patch_OpenStack(patches, "th07", &g_PatchGame, nullptr, &stack)));
-    M_Setup(directory);
-    Data_SetPatches(stack);
-    CHECK(IS_OK(Anm_Load(0, "test.anm", 0)));
-    CHECK_EQ_INT(M_Pixel(0, 0), 0xfe0000ff);
-    CHECK_EQ_INT(M_Pixel(0, 1), 0xfe0000ff);
-    CHECK_EQ_INT(M_Pixel(0, 2), 0x0000ffff);
-    CHECK_EQ_INT(M_Pixel(0, 3), 0x0000ffff);
-    Patch_CloseStack(stack);
-    Mem_Free(patches);
-    M_Teardown(directory);
-}
-
-TEST(a_patch_overwrites_a_sprite_with_partial_original_alpha)
+TEST(an_image_file_overwrites_a_sprite_with_partial_original_alpha)
 {
     const uint8_t stored[] = { 0xff, 0, 0, 0x80, 0xff, 0, 0, 0x80 };
     ANM_BUILDER builder;
@@ -523,22 +479,14 @@ TEST(a_patch_overwrites_a_sprite_with_partial_original_alpha)
     AnmBuilder_SetImage(anm, 1, 2, 1, stored, sizeof(stored));
     AnmBuilder_AddSprite(anm, 0, 0, 0, 2, 1);
     char *const directory = M_SetupFiles("patch_alpha", "test.anm", &builder);
-    char *const patches = TestDir_Join(directory, "patches");
-    PatchBuilder_AddPatch(patches, "a/lang", "{}");
-    M_WritePatchedPng(patches, "a/lang/th07/data/img.png", 2, 1, 0xff000040);
-    PATCH_STACK *stack = nullptr;
-    CHECK(
-        IS_OK(Patch_OpenStack(patches, "th07", &g_PatchGame, nullptr, &stack)));
+    M_WriteNestedPng(directory, "data/img.png", 2, 1, 0xff000040);
     M_Setup(directory);
-    Data_SetPatches(stack);
     CHECK(IS_OK(Anm_Load(0, "test.anm", 0)));
     CHECK_EQ_INT(M_Pixel(0, 0), 0xff000040);
-    Patch_CloseStack(stack);
-    Mem_Free(patches);
     M_Teardown(directory);
 }
 
-TEST(a_stored_image_with_no_patch_keeps_its_embedded_pixels)
+TEST(a_stored_image_without_an_image_file_keeps_its_embedded_pixels)
 {
     const uint8_t stored[] = { 0, 0, 0, 0xff, 0, 0, 0, 0xff };
     ANM_BUILDER builder;
@@ -549,6 +497,25 @@ TEST(a_stored_image_with_no_patch_keeps_its_embedded_pixels)
     char *directory;
     CHECK(M_Loads("stored_unpatched", &builder, 0, 0, &directory));
     CHECK_EQ_INT(M_Pixel(0, 0), 0x000000ff);
+    M_Teardown(directory);
+}
+
+// The clear pixels of an image file, as where the image of a patch lies
+// over a smaller one below it, keep the stored image.
+TEST(a_clear_image_file_keeps_the_stored_pixels)
+{
+    const uint8_t stored[] = { 0xff, 0, 0, 0xff, 0xff, 0, 0, 0xff };
+    ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 2, 1, "data/img.png");
+    anm->format = ANM_TEXTURE_RGBA8;
+    AnmBuilder_SetImage(anm, 1, 2, 1, stored, sizeof(stored));
+    char *const directory = M_SetupFiles("stored_clear", "test.anm", &builder);
+    M_WriteNestedPng(directory, "data/img.png", 2, 1, 0);
+    M_Setup(directory);
+    CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(M_Pixel(0, 0), 0x0000ffff);
+    CHECK_EQ_INT(M_Pixel(0, 1), 0x0000ffff);
     M_Teardown(directory);
 }
 
@@ -1085,7 +1052,7 @@ TEST(the_game_makes_the_pending_copy_after_the_draw_and_update_chains)
     GfxRecorder_Stop();
 }
 
-TEST(packed_patch_channels_drop_their_low_bits)
+TEST(packed_image_file_channels_drop_their_low_bits)
 {
     const ANM_TEXTURE_FORMAT formats[] = {
         ANM_TEXTURE_A4R4G4B4,
@@ -1104,19 +1071,10 @@ TEST(packed_patch_channels_drop_their_low_bits)
         char name[40];
         snprintf(name, sizeof(name), "packed_patch_%d", i);
         char *const directory = M_SetupFiles(name, "test.anm", &builder);
-        char *const patches = TestDir_Join(directory, "patches");
-        PatchBuilder_AddPatch(patches, "a/lang", "{}");
-        M_WritePatchedPng(
-            patches, "a/lang/th07/data/img.png", 2, 1, 0x1f2f3f4f);
-        PATCH_STACK *stack = nullptr;
-        CHECK(IS_OK(
-            Patch_OpenStack(patches, "th07", &g_PatchGame, nullptr, &stack)));
+        M_WriteNestedPng(directory, "data/img.png", 2, 1, 0x1f2f3f4f);
         M_Setup(directory);
-        Data_SetPatches(stack);
         CHECK(IS_OK(Anm_Load(0, "test.anm", 0)));
         CHECK_EQ_INT(M_Pixel(0, 0), expected[i]);
-        Patch_CloseStack(stack);
-        Mem_Free(patches);
         M_Teardown(directory);
     }
 }

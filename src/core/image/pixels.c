@@ -111,6 +111,17 @@ RESULT Image_Paste(
     return OK;
 }
 
+bool Image_IsOpaque(const IMAGE *const image)
+{
+    const int64_t count = (int64_t)image->width * image->height;
+    for (int64_t i = 0; i < count; i++) {
+        if (image->pixels[i * 4 + 3] != 255) {
+            return false;
+        }
+    }
+    return true;
+}
+
 void Image_ColorKey(IMAGE *const image, const uint32_t rgb)
 {
     const uint8_t key_r = (uint8_t)(rgb >> 16);

@@ -3,8 +3,8 @@
 #include "core/base/memory.h"
 #include "core/json/types.h"
 
-// Merges JSON trees as thcrap merges the JSON files of a patch stack, such
-// as the stringdefs.js of every patch.
+// Merges JSON trees, one over another, so that later files override the
+// members of earlier ones.
 
 // Merges source into target. Each member of source, in order, does one of
 // three things:

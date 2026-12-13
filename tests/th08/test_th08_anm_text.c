@@ -1,7 +1,9 @@
 #include "tests/gfx_recorder.h"
 #include "tests/test.h"
+#include "tests/test_engine_file.h"
 #include "tests/test_fonts.h"
 #include "th08/anm.h"
+#include "th08/engine_config.h"
 
 #include "core/base/memory.h"
 #include "core/text/font_registry.h"
@@ -87,6 +89,7 @@ static void M_UseFont(void)
 
 static void M_Setup(const int32_t texture_width)
 {
+    TestEngineFile_Load(EngineConfig_Load, "{}");
     M_UseFont();
     GfxRecorder_Start();
     CHECK(IS_OK(Anm_InitText(nullptr)));

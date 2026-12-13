@@ -1,10 +1,10 @@
 node = find_program('node', required: false)
 if node.found()
   test(
-    'core/host/sdl/web/data',
+    'packaging/web/data',
     node,
     args: ['--test', files(
-      '../../web/test_data.cjs',
+      '../../packaging/test_data.cjs',
       '../../web/test_audio.cjs',
     )],
     suite: ['unit', 'tools'],
@@ -82,7 +82,7 @@ test(
     'test_run',
     'test_run.c',
     implicit_include_directories: false,
-    link_with: [test_lib, builtin_libs['th06']],
+    link_with: [test_lib, mods_lib, builtin_libs['th06']],
     dependencies: [core_host_sdl_dep, sdl3],
   ),
   env: {
@@ -110,7 +110,7 @@ executable(
   'test_clocks',
   'test_clocks.c',
   implicit_include_directories: false,
-  link_with: [test_lib, builtin_libs['th06']],
+  link_with: [test_lib, mods_lib, builtin_libs['th06']],
   dependencies: [core_host_sdl_dep, sdl3],
 )
 
@@ -118,7 +118,7 @@ executable(
   'test_save_settings',
   'test_save_settings.c',
   implicit_include_directories: false,
-  link_with: [test_lib, builtin_libs['th06']],
+  link_with: [test_lib, mods_lib, builtin_libs['th06']],
   dependencies: [core_host_sdl_dep, sdl3],
 )
 

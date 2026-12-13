@@ -1,0 +1,45 @@
+#pragma once
+
+#include "thcrap/patch/stack.h"
+
+#include "core/base/types.h"
+
+// Translates the strings of an original executable as thcrap does:
+// stringlocs.js in a patch's game directory maps an address to a string id,
+// and stringdefs.js in the patch directory maps a string id to its text.
+
+typedef struct PATCH_STRINGS PATCH_STRINGS;
+
+// Loads the string tables of the stack, merging the files of every patch
+// as Patch_LoadJson does. A stringlocs key "Rx<hex>", in any case, is
+// relative to image_base, "0x<hex>" is absolute, and any other is left out
+// with a log line. A nullptr stack gives empty tables.
+//
+// Example:
+// PATCH_STRINGS *const strings = Patch_LoadStrings(stack, 0x400000);
+// const char *const text = Patch_TranslateAt(strings, 0x46a98c, "♪%s");
+// ...
+// Patch_FreeStrings(strings);
+PATCH_STRINGS *Patch_LoadStrings(const PATCH_STACK *stack, uint32_t image_base);
+
+// Releases the tables and every translation they returned. A nullptr
+// strings does nothing.
+void Patch_FreeStrings(PATCH_STRINGS *strings);
+
+// Returns the translation of the string at the absolute address, or
+// original when no patch translates it. A nullptr strings returns
+// original. The engine config's loader (core/engine_file) checks that a
+// translated printf format keeps the arguments of the original.
+const char *Patch_TranslateAt(
+    const PATCH_STRINGS *strings, uint32_t address, const char *original);
+
+// Returns the translation of the string id from stringdefs.js, or original,
+// as Patch_TranslateAt does.
+const char *Patch_Translate(
+    const PATCH_STRINGS *strings, const char *id, const char *original);
+
+// Returns text as plain text: thcrap's layout markup "<cmd$text$...>"
+// becomes its text, or nothing for a command with 's', and a translator
+// note, from U+0014 to the end, is cut off. Markup without its closing '>'
+// stays as it is. Mem_Free releases the result.
+char *Patch_PlainText(const char *text);

@@ -1,18 +1,18 @@
-#include "tests/patch_builder.h"
 #include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/test_engine_file.h"
 #include "tests/th06/anm_builder.h"
 #include "tests/th06/ecl_builder.h"
 #include "tests/th06/fakes/fake.h"
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
 #include "th06/bullet_pool.h"
-#include "th06/data.h"
 #include "th06/effect_pool.h"
 #include "th06/enemy.h"
 #include "th06/enemy/ecl/file.h"
 #include "th06/enemy/ecl/vm.h"
+#include "th06/engine_config.h"
 #include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/item_pool.h"
@@ -30,10 +30,8 @@
 #include "core/math/common.h"
 #include "core/math/vec.h"
 #include "core/math/x87.h"
-#include "core/patch.h"
 #include "stg/angle.h"
 #include "stg/random.h"
-#include "stg/translation.h"
 
 #include <SDL3/SDL.h>
 #include <string.h>
@@ -1464,23 +1462,14 @@ TEST(a_spell_card_starts_and_counts_an_attempt)
 TEST(a_translated_spell_card_name_is_shown_but_not_recorded)
 {
     M_Begin("spell_translated");
-    char *const patches = TestDir_Join(m_Directory, "patches");
-    PatchBuilder_AddPatch(patches, "a/lang", "{}");
-    PatchBuilder_Write(patches, "a/lang/th06/spells.js", "{'9': 'Moon Sign'}");
-    PATCH_STACK *stack = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th06", &g_PatchGame, nullptr, &stack),
-        LOG_LEVEL_ERROR));
-    Translation_Init(stack, &g_TranslationGame);
+    TestEngineFile_Load(EngineConfig_Load, "{spell_names: {'9': 'Moon Sign'}}");
     const uint8_t args[] = { 2, 0, 9, 0, 'S', 'p', 'e', 'l', 'l', 0, 0, 0 };
     EclBuilder_InstrBytes(&m_Builder, m_Sub, 0, 93, M_ALL, args, sizeof(args));
     M_Load();
     M_Frame();
     CHECK_EQ_STR(fake_Gui.spell_name, "Moon Sign");
     CHECK_EQ_STR(g_Progress->spell_cards[9].name, "Spell");
-    Translation_Shutdown();
-    Patch_CloseStack(stack);
-    Mem_Free(patches);
+    EngineConfig_Free();
     M_End();
 }
 

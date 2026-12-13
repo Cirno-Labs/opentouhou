@@ -103,7 +103,7 @@ const SDL_HOST_SETTINGS *SdlHost_GetSettings(void)
 }
 
 // Reads config.ini again so that an edit made while the game ran, such as
-// by othpatch, stays.
+// by another program, stays.
 static void M_SaveSettings(void)
 {
     if (m_IniPath == nullptr || m_LoadedSettings == nullptr) {

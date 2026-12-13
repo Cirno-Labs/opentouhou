@@ -3,12 +3,13 @@
 #include "core/base/types.h"
 #include "core/base/utils.h"
 #include "core/ini.h"
+#include "core/json/types.h"
 
 #include <stddef.h>
 
-// Declares settings as fields of a plain struct and loads and saves them
-// from the shared INI. Each part that owns settings declares the struct, a
-// table of CONFIG_OPTIONs and the schema built from it.
+// Declares settings as fields of a plain struct, loads them from the shared
+// INI or a JSON object and saves them to the INI. Each owner declares the
+// struct, a table of CONFIG_OPTIONs and the schema built from it.
 
 // Example:
 //
@@ -104,6 +105,15 @@ void Config_SetDefaults(const CONFIG_SCHEMA *schema, void *settings);
 // that parses outside its range, is a warning naming the section, the key
 // and the value, and the field keeps its default.
 void Config_Load(const CONFIG_SCHEMA *schema, const INI *ini, void *settings);
+
+// Sets the defaults, then reads every option from the JSON object root: the
+// member key of root's object member section. Never fails: a missing member
+// keeps the default, and a value of the wrong type or outside its range is
+// a warning naming the section and the key, and the field keeps its
+// default. A bool takes true or false, an int and an enum's index a whole
+// number, a float any number, and an enum or a string a string.
+void Config_LoadJson(
+    const CONFIG_SCHEMA *schema, const JSON_VALUE *root, void *settings);
 
 // Writes the current value of every option in schema into ini. A key the
 // schema does not describe is left as it is.

@@ -30,6 +30,7 @@ th06_lib = static_library(
   'gui/draw.c',
   'gui/text_image.c',
   'item_pool.c',
+  'engine_config.c',
   'menu.c',
   'player/character.c',
   'player/shot_type.c',
@@ -61,15 +62,15 @@ th06_lib = static_library(
   link_with: [
     stg_angle_lib,
     stg_chain_lib,
+    stg_engine_text_lib,
     stg_msg_lib,
     stg_note_lib,
     stg_pbg3_lib,
     stg_random_lib,
     stg_replay_files_lib,
     stg_scene_strategy_lib,
-    stg_script_diff_lib,
+    stg_text_font_lib,
     stg_timer_lib,
-    stg_translation_lib,
     stg_wave_lib,
     core_scene_lib,
   ],
@@ -94,7 +95,6 @@ th06_main_lib = static_library(
     stg_note_lib,
     stg_random_lib,
     stg_replay_files_lib,
-    stg_translation_lib,
   ],
 )
 
@@ -119,7 +119,6 @@ games += {
     'title': '東方紅魔郷',
     'title_en': 'Touhou 06',
     'subtitle_en': 'the Embodiment of Scarlet Devil',
-    'english_patch': true,
     'fonts': [
       'fonts/ipag.ttf',
       'fonts/ipagp.ttf',

@@ -3,6 +3,7 @@
 #include "th07/effect_pool.h"
 #include "th07/enemy/ecl/vars.h"
 #include "th07/enemy/pool.h"
+#include "th07/engine_config.h"
 #include "th07/gui.h"
 #include "th07/item_pool.h"
 #include "th07/progress.h"
@@ -13,7 +14,6 @@
 
 #include "core/base/assert.h"
 #include "core/base/color.h"
-#include "stg/translation.h"
 
 #define M_SPELL_CIRCLE_SCALE 0.125f
 #define M_SOUND_SPELL_END 0xf
@@ -57,7 +57,7 @@ ECL_STEP EnemyEcl_StartSpellCard(
     // bytes.
     Gui_ShowSpellCardName(
         EnemyEcl_GetArgShort(instr, 0),
-        Translation_GetSpellName(EnemyEcl_GetArgShort(instr, 1), instr->text));
+        EngineConfig_GetSpellName(EnemyEcl_GetArgShort(instr, 1), instr->text));
     const BULLET_DROPS drops = BulletPool_ClearAllToItems();
     ItemPool_SpawnDrops(drops.drops, drops.count);
     Stage_StartSpellCard();

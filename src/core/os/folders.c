@@ -155,19 +155,22 @@ RESULT Folders_Load(
     return M_FindUserDir(input, game_id, out);
 }
 
-RESULT Folders_GetPatchesDir(const FOLDERS *const folders, char **const out)
+RESULT Folders_GetSharedDir(
+    const FOLDERS *const folders, const char *const name, char **const out)
 {
     const bool portable = folders->mode == FOLDERS_PORTABLE
         || folders->mode == FOLDERS_USER_DIR_PORTABLE;
-    return Path_GetPatchesDir(portable ? folders->program_dir : nullptr, out);
+    return Path_GetSharedDir(
+        name, portable ? folders->program_dir : nullptr, out);
 }
 
-RESULT Folders_FindPatchesDir(
-    const FOLDERS_INPUT *const input, char **const out)
+RESULT Folders_FindSharedDir(
+    const FOLDERS_INPUT *const input, const char *const name, char **const out)
 {
     char *const program_dir = M_ProgramDirOf(input);
-    const RESULT result = Path_GetPatchesDir(
-        M_IsPortable(program_dir) ? program_dir : nullptr, out);
+    const char *const portable_dir =
+        M_IsPortable(program_dir) ? program_dir : nullptr;
+    const RESULT result = Path_GetSharedDir(name, portable_dir, out);
     Mem_Free(program_dir);
     return result;
 }
@@ -182,7 +185,7 @@ const char *Folders_GetModeName(const FOLDERS_MODE mode)
     case FOLDERS_USER_DIR:
         return "--user-dir";
     case FOLDERS_USER_DIR_PORTABLE:
-        return "--user-dir, with the portable patches folder";
+        return "--user-dir, with the portable shared folders";
     }
     return "unknown";
 }

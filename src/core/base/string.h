@@ -36,3 +36,10 @@ void Str_ToLower(char *text);
 // a byte that is not a digit, or a number past UINT32_MAX, and then leaves
 // *out unchanged.
 bool Str_ParseU32(const char *text, uint32_t *out);
+
+// Returns whether two printf formats take the same arguments: the same
+// conversions in the same order, each with the same length modifier and the
+// same number of '*' fields. Flags, widths, precisions and the text between
+// the conversions may differ, and "%%" is text. A format with a malformed
+// conversion matches only a format identical to it.
+bool Str_TakesSameArguments(const char *format, const char *other);

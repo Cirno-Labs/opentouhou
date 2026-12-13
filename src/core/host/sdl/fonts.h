@@ -9,7 +9,7 @@
 
 // Mounts the zip of the game's built-in files, which the build makes from
 // the files that the game lists in its meson.build, at the root of files,
-// below every other source, so that game data and patches override it.
+// below every other source, so that game data and mods override it.
 RESULT SdlHost_MountBuiltinFiles(VFS *files);
 
 // Forgets every added font, as FontRegistry_Reset does, and adds the
