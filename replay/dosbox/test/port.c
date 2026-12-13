@@ -36,8 +36,8 @@ typedef enum {
 } M_DATA;
 
 static const BINDING m_Bindings[] = {
-    { "shot", 0x1, nullptr },
-    { "ok", 0x2, nullptr },
+    { "shot", 0x1, nullptr, 0 },
+    { "ok", 0x2, nullptr, 0 },
 };
 
 static const COLUMN m_Columns[] = {

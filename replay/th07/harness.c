@@ -5,7 +5,7 @@
 #include "core/base/utils.h"
 
 static const BINDING m_Bindings[] = {
-#define M_BINDING(name, mask, ...) { #name, mask, nullptr },
+#define M_BINDING(name, mask, ...) { #name, mask, nullptr, 0 },
 #define M_STICK(...)
     BUTTONS_ACTIONS(M_BINDING, M_STICK)
 #undef M_BINDING

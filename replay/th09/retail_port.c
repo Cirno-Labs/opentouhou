@@ -112,15 +112,17 @@ static uint32_t M_ReadHeld(void)
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wattributes"
-// Gives the frame's buttons to P1 and none to P2, as the native port's
-// single player does; the menus' input reads both.
+// Gives the low half of the frame's buttons to P1 and the high half to P2;
+// the menus' input reads both.
 static void __attribute__((fastcall)) M_ReadInputs(void)
 {
-    const uint16_t buttons = (uint16_t)Retail_Buttons(M_ReadHeld);
+    const uint32_t buttons = Retail_Buttons(M_ReadHeld);
+    const uint16_t p1 = (uint16_t)(buttons & ((1u << TH09_P2_SHIFT) - 1));
+    const uint16_t p2 = (uint16_t)(buttons >> TH09_P2_SHIFT);
     RETAIL_PLAYER_INPUT *const inputs = RETAIL_PLAYER_INPUTS_AT;
-    M_Take(&inputs[SIDE_P1], buttons);
-    M_Take(&inputs[SIDE_P2], 0);
-    M_Take(&inputs[SIDE_SHARED], buttons);
+    M_Take(&inputs[SIDE_P1], p1);
+    M_Take(&inputs[SIDE_P2], p2);
+    M_Take(&inputs[SIDE_SHARED], p1 | p2);
 }
 
 // Brackets each calc from the first one after start-up's loading, which

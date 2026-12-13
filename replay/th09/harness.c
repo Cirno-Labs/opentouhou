@@ -4,11 +4,17 @@
 
 #include "core/base/utils.h"
 
+// P1's buttons in the low half of the button word, P2's in the high half.
+// A P2 binding is named with a p2_ prefix and drives the unprefixed action
+// of P2's input.
 static const BINDING m_Bindings[] = {
-#define M_BINDING(name, mask, ...) { #name, mask, nullptr },
+#define M_BINDING(name, mask, ...) { #name, mask, nullptr, 0 },
+#define M_P2_BINDING(name, mask, ...)                                          \
+    { "p2_" #name, (mask) << TH09_P2_SHIFT, #name, 1 },
 #define M_STICK(...)
-    BUTTONS_ACTIONS(M_BINDING, M_STICK)
+    BUTTONS_ACTIONS(M_BINDING, M_STICK) BUTTONS_ACTIONS(M_P2_BINDING, M_STICK)
 #undef M_BINDING
+#undef M_P2_BINDING
 #undef M_STICK
 };
 
