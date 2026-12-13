@@ -1,5 +1,6 @@
 #include "core/host/null.h"
 
+#include "core/base/assert.h"
 #include "core/base/memory.h"
 #include "core/host/requests.h"
 #include "core/host/sdl/data.h"
@@ -106,28 +107,46 @@ static void M_GetDeviceInput(const INPUT_DEVICE device, void *const out)
 }
 
 static size_t M_GetBindings(
-    const size_t action, INPUT_BINDING *const out, const size_t capacity)
+    const int32_t player, const size_t action, INPUT_BINDING *const out,
+    const size_t capacity)
 {
     if (m_Devices.input == nullptr) {
         return 0;
     }
+    ASSERT(player >= 0 && player < m_Devices.schema->players);
     return InputBindings_Get(
-        Input_GetBindings(m_Devices.input), m_Devices.schema, 0, action, out,
-        capacity);
+        Input_GetBindings(m_Devices.input), m_Devices.schema, player, action,
+        out, capacity);
 }
 
-static void M_RequestBind(const size_t action, const INPUT_BINDING binding)
+static void M_RequestBind(
+    const int32_t player, const size_t action, const INPUT_BINDING binding)
 {
-    HostRequests_Queue(
-        &m_Devices.requests,
-        (HOST_REQUEST) { HOST_REQUEST_BIND, action, binding });
+    ASSERT(
+        m_Devices.schema == nullptr
+        || (player >= 0 && player < m_Devices.schema->players));
+    const HOST_REQUEST request = {
+        .type = HOST_REQUEST_BIND,
+        .action = action,
+        .binding = binding,
+        .player = player,
+    };
+    HostRequests_Queue(&m_Devices.requests, request);
 }
 
-static void M_RequestUnbind(const size_t action, const INPUT_BINDING binding)
+static void M_RequestUnbind(
+    const int32_t player, const size_t action, const INPUT_BINDING binding)
 {
-    HostRequests_Queue(
-        &m_Devices.requests,
-        (HOST_REQUEST) { HOST_REQUEST_UNBIND, action, binding });
+    ASSERT(
+        m_Devices.schema == nullptr
+        || (player >= 0 && player < m_Devices.schema->players));
+    const HOST_REQUEST request = {
+        .type = HOST_REQUEST_UNBIND,
+        .action = action,
+        .binding = binding,
+        .player = player,
+    };
+    HostRequests_Queue(&m_Devices.requests, request);
 }
 
 static void M_RequestResetPadBindings(void)

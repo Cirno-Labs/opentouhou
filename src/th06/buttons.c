@@ -100,10 +100,10 @@ void Buttons_ReadSharedFocus(void)
     INPUT_BINDING shoot[M_MAX_BINDINGS];
     INPUT_BINDING focus[M_MAX_BINDINGS];
     const size_t shoot_count =
-        MIN(Host_GetBindings(BUTTONS_ACTION_shoot, shoot, M_MAX_BINDINGS),
+        MIN(Host_GetBindings(0, BUTTONS_ACTION_shoot, shoot, M_MAX_BINDINGS),
             (size_t)M_MAX_BINDINGS);
     const size_t focus_count =
-        MIN(Host_GetBindings(BUTTONS_ACTION_focus, focus, M_MAX_BINDINGS),
+        MIN(Host_GetBindings(0, BUTTONS_ACTION_focus, focus, M_MAX_BINDINGS),
             (size_t)M_MAX_BINDINGS);
     m_Buttons.shared_focus = false;
     for (size_t i = 0; i < focus_count; i++) {

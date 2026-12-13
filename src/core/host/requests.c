@@ -137,11 +137,13 @@ void HostRequests_ApplyQueuedBindings(
         switch (request->type) {
         case HOST_REQUEST_BIND:
             InputBindings_Bind(
-                all, schema, 0, request->action, request->binding);
+                all, schema, request->player, request->action,
+                request->binding);
             break;
         case HOST_REQUEST_UNBIND:
             InputBindings_Unbind(
-                all, schema, 0, request->action, request->binding);
+                all, schema, request->player, request->action,
+                request->binding);
             break;
         case HOST_REQUEST_RESET_PAD:
             M_ResetPad(input, schema);

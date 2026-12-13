@@ -321,8 +321,8 @@ static M_MAPPING M_CurrentMapping(void)
     M_MAPPING mapping = {};
     for (size_t row = 0; row < M_KEY_ROW_COUNT; row++) {
         INPUT_BINDING bindings[16];
-        size_t count =
-            Host_GetBindings(m_KeyActions[row], bindings, ARRAY_SIZE(bindings));
+        size_t count = Host_GetBindings(
+            0, m_KeyActions[row], bindings, ARRAY_SIZE(bindings));
         if (count > ARRAY_SIZE(bindings)) {
             count = ARRAY_SIZE(bindings);
         }
@@ -396,10 +396,10 @@ static void M_CommitMapping(const M_OPTIONS *const options)
             continue;
         }
         if (before->bound) {
-            Host_RequestUnbind(m_KeyActions[i], before->binding);
+            Host_RequestUnbind(0, m_KeyActions[i], before->binding);
         }
         if (after->bound) {
-            Host_RequestBind(m_KeyActions[i], after->binding);
+            Host_RequestBind(0, m_KeyActions[i], after->binding);
         }
     }
 }

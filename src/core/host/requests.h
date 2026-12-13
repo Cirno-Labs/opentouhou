@@ -21,6 +21,7 @@ typedef struct {
     HOST_REQUEST_TYPE type;
     size_t action;
     INPUT_BINDING binding;
+    int32_t player; // the player whose binding changes, 0 for player 1
 } HOST_REQUEST;
 
 typedef struct {
@@ -55,8 +56,8 @@ bool HostRequests_ReadPadPress(INPUT_STATE *input, INPUT_BINDING *out);
 // with a warning.
 void HostRequests_Queue(HOST_REQUESTS *requests, HOST_REQUEST request);
 
-// Applies the queued bindings to player 1 of schema, in order, and empties
-// the queue. The pad reset sets the gamepad and joystick bindings of every
-// action back to the defaults and keeps the keyboard bindings.
+// Applies the queued bindings to the players they name, in order, and
+// empties the queue. The pad reset sets the gamepad and joystick bindings of
+// every action back to the defaults and keeps the keyboard bindings.
 void HostRequests_ApplyQueuedBindings(
     HOST_REQUESTS *requests, INPUT_STATE *input, const INPUT_SCHEMA *schema);

@@ -41,7 +41,7 @@ static INPUT_BINDING M_Binding(const char *const name)
 static void M_CheckBindings(const size_t action, const char *const names)
 {
     INPUT_BINDING bindings[16];
-    const size_t count = Host_GetBindings(action, bindings, 16);
+    const size_t count = Host_GetBindings(0, action, bindings, 16);
     char joined[256] = "";
     for (size_t i = 0; i < count; i++) {
         char name[INPUT_BINDING_NAME_SIZE];
@@ -65,8 +65,8 @@ TEST(bindings_start_at_the_defaults)
 TEST(requests_take_effect_at_the_end_of_the_tick)
 {
     NullHost_SetInputSchema(&m_Schema);
-    Host_RequestUnbind(0, M_Binding("south"));
-    Host_RequestBind(0, M_Binding("north"));
+    Host_RequestUnbind(0, 0, M_Binding("south"));
+    Host_RequestBind(0, 0, M_Binding("north"));
     M_CheckBindings(0, "z, south, joy_button_0");
     NullHost_EndTick();
     M_CheckBindings(0, "z, joy_button_0, north");

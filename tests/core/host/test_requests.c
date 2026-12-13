@@ -215,19 +215,65 @@ TEST(requests_apply_in_order_after_the_queue)
     HOST_REQUESTS requests = {};
     HostRequests_Queue(
         &requests,
-        (HOST_REQUEST) { HOST_REQUEST_UNBIND, 0, M_Binding("south") });
-    HostRequests_Queue(
-        &requests, (HOST_REQUEST) { HOST_REQUEST_BIND, 0, M_Binding("east") });
+        (HOST_REQUEST) {
+            .type = HOST_REQUEST_UNBIND,
+            .action = 0,
+            .binding = M_Binding("south"),
+            .player = 0,
+        });
     HostRequests_Queue(
         &requests,
-        (HOST_REQUEST) { HOST_REQUEST_UNBIND, 1, M_Binding("east") });
+        (HOST_REQUEST) {
+            .type = HOST_REQUEST_BIND,
+            .action = 0,
+            .binding = M_Binding("east"),
+            .player = 0,
+        });
     HostRequests_Queue(
-        &requests, (HOST_REQUEST) { HOST_REQUEST_BIND, 1, M_Binding("south") });
+        &requests,
+        (HOST_REQUEST) {
+            .type = HOST_REQUEST_UNBIND,
+            .action = 1,
+            .binding = M_Binding("east"),
+            .player = 0,
+        });
+    HostRequests_Queue(
+        &requests,
+        (HOST_REQUEST) {
+            .type = HOST_REQUEST_BIND,
+            .action = 1,
+            .binding = M_Binding("south"),
+            .player = 0,
+        });
     M_CheckBindings(input, 0, "z, south, joy_button_0");
     HostRequests_ApplyQueuedBindings(&requests, input, &m_Schema);
     CHECK_EQ_INT(requests.count, 0);
     M_CheckBindings(input, 0, "z, joy_button_0, east");
     M_CheckBindings(input, 1, "x, joy_button_1, south");
+    Input_Destroy(input);
+}
+
+TEST(a_request_changes_the_bindings_of_its_player)
+{
+    static const INPUT_SCHEMA two = INPUT_SCHEMA_OF(GAME_INPUT, m_Actions, 2);
+    INPUT_STATE *const input = Input_Create(&two, &g_HeapAllocator);
+    HOST_REQUESTS requests = {};
+    const HOST_REQUEST request = {
+        .type = HOST_REQUEST_BIND,
+        .action = 0,
+        .binding = M_Binding("north"),
+        .player = 1,
+    };
+    HostRequests_Queue(&requests, request);
+    HostRequests_ApplyQueuedBindings(&requests, input, &two);
+    INPUT_BINDINGS *const all = Input_GetBindings(input);
+    INPUT_BINDING bindings[16];
+    const size_t p1 = InputBindings_Get(all, &two, 0, 0, bindings, 16);
+    CHECK(p1 > 0);
+    M_CheckName(bindings[p1 - 1], "joy_button_0");
+    const size_t p2 = InputBindings_Get(all, &two, 1, 0, bindings, 16);
+    CHECK(p2 > 0);
+    M_CheckName(bindings[p2 - 1], "north");
     Input_Destroy(input);
 }
 

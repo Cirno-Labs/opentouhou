@@ -18,14 +18,17 @@
 
 #define FAKE_HOST_REQUEST_COUNT 32
 #define FAKE_HOST_BINDING_COUNT 4
+#define FAKE_HOST_PLAYER_COUNT 2
 #define FAKE_HOST_DEVICE_INPUT_SIZE 64
 
 // Holds one request. kind is 'b' for a bind, 'u' for an unbind, 'r' for the
 // pad reset and 'f' for a window mode, with 1 for fullscreen in action.
+// player is the player of a bind or an unbind, 0 for player 1.
 typedef struct {
     char kind;
     size_t action;
     INPUT_BINDING binding;
+    int32_t player;
 } FAKE_HOST_REQUEST;
 
 typedef struct {
@@ -39,9 +42,11 @@ typedef struct {
     // size; a size of 0 means unset.
     uint8_t device_input[INPUT_DEVICE_COUNT][FAKE_HOST_DEVICE_INPUT_SIZE];
     size_t device_input_sizes[INPUT_DEVICE_COUNT];
-    // Holds the bindings that Host_GetBindings returns for each action.
-    INPUT_BINDING bindings[INPUT_MAX_ACTIONS][FAKE_HOST_BINDING_COUNT];
-    size_t binding_counts[INPUT_MAX_ACTIONS];
+    // Holds the bindings that Host_GetBindings returns for each player and
+    // action.
+    INPUT_BINDING bindings[FAKE_HOST_PLAYER_COUNT][INPUT_MAX_ACTIONS]
+                          [FAKE_HOST_BINDING_COUNT];
+    size_t binding_counts[FAKE_HOST_PLAYER_COUNT][INPUT_MAX_ACTIONS];
     // Holds the window mode that Host_IsFullscreen returns.
     bool fullscreen;
     // Holds the wall clock that Host_GetWallClock returns.

@@ -57,16 +57,17 @@ void SdlHost_GetDeviceInput(INPUT_DEVICE device, void *out);
 // lock-only triggers. Modifier-only presses are included otherwise.
 bool SdlHost_GetKeyPress(INPUT_BINDING *out);
 
-// Writes up to capacity bindings of action, of player 1 in the game's input
-// schema, into out, and returns how many the action has.
-size_t SdlHost_GetBindings(size_t action, INPUT_BINDING *out, size_t capacity);
+// Writes up to capacity bindings of action, of player (0 for player 1) in
+// the game's input schema, into out, and returns how many the action has.
+size_t SdlHost_GetBindings(
+    int32_t player, size_t action, INPUT_BINDING *out, size_t capacity);
 
-// Asks to add binding to action of player 1 in the game's input schema.
-void SdlHost_RequestBind(size_t action, INPUT_BINDING binding);
+// Asks to add binding to action of player in the game's input schema.
+void SdlHost_RequestBind(int32_t player, size_t action, INPUT_BINDING binding);
 
-// Asks to remove binding from action of player 1 in the game's input
-// schema.
-void SdlHost_RequestUnbind(size_t action, INPUT_BINDING binding);
+// Asks to remove binding from action of player in the game's input schema.
+void SdlHost_RequestUnbind(
+    int32_t player, size_t action, INPUT_BINDING binding);
 
 // Asks to set the gamepad and joystick bindings of the game's actions back
 // to the defaults. The keyboard bindings stay.
