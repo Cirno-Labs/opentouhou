@@ -1,0 +1,42 @@
+#pragma once
+
+#include "th09/anm.h"
+#include "th09/side.h"
+
+#include "core/math/vec.h"
+
+// Holds the play area, the area the players move in and the viewports that
+// each side draws through. Play-area x is 0 at the middle of a side.
+
+// A rectangle in play-area pixels.
+typedef struct {
+    float x;
+    float y;
+    float width;
+    float height;
+} PLAY_RECT;
+
+typedef struct {
+    PLAY_RECT area;
+    PLAY_RECT player_area; // where a player may move
+    // The screen rectangles of the two play areas, and the whole screen for
+    // SIDE_SHARED.
+    VIEWPORT viewports[SIDE_COUNT];
+} PLAYFIELD;
+
+extern const PLAYFIELD *const g_Playfield;
+
+// Sets the area to -144, 0, 288 x 448, the player area to -136, 16,
+// 272 x 416 and the viewports to 16, 16 and 336, 16, both 288 x 448.
+void Playfield_Reset(void);
+
+// Returns whether a box centered at x, y lies at least partly inside the
+// area. The original ignores the size of the area.
+bool Playfield_IsInArea(float x, float y, float width, float height);
+
+// Returns the screen position of pos in the play area of side.
+VEC3 Playfield_ToScreen(SIDE_ID side, VEC3 pos);
+
+// Returns a draw on the view of side clipped to its viewport, blended
+// between ticks.
+ANM_DRAW Playfield_GetDraw(SIDE_ID side);
