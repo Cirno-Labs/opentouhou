@@ -16,13 +16,14 @@ struct PLAYER_BULLET;
 struct SHOT;
 
 // A shot's callbacks. fire returns whether it fired into bullet on frame;
-// update returns whether the bullet ends; hit runs as it hits at pos.
+// update returns whether the bullet ends; hit runs as it hits at pos and
+// returns whether it passes on without damage.
 typedef bool (*SHOT_FIRE)(
     SIDE_ID side, struct PLAYER_BULLET *bullet, int32_t frame,
     const struct SHOT *shot);
 typedef bool (*SHOT_UPDATE)(SIDE_ID side, struct PLAYER_BULLET *bullet);
 typedef void (*SHOT_DRAW)(SIDE_ID side, struct PLAYER_BULLET *bullet);
-typedef void (*SHOT_HIT)(SIDE_ID side, struct PLAYER_BULLET *bullet, VEC3 pos);
+typedef bool (*SHOT_HIT)(SIDE_ID side, struct PLAYER_BULLET *bullet, VEC3 pos);
 
 #define SHOT_FIRE_COUNT 9
 #define SHOT_UPDATE_COUNT 8
