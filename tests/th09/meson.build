@@ -20,6 +20,7 @@ th09_tests = {
       'sources': th09_anm,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th09/anm/draw': {'sources': ['../gfx_recorder.c']},
     'th09/anm/vm': {},
     'th09/buttons': {'deps': [test_deps]},
     'th09/data': {
