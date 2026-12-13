@@ -1,6 +1,7 @@
 #include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "th09/replay.h"
 #include "th09/saves.h"
 
 #include "core/base/memory.h"
@@ -11,6 +12,7 @@
 #include "stg/crypt.h"
 #include "stg/lzss.h"
 #include "stg/random.h"
+#include "stg/replay_files.h"
 
 #include <string.h>
 
@@ -652,6 +654,7 @@ static void M_Put(void)
 static void M_TearDown(void)
 {
     Saves_Free();
+    ReplayFiles_Clear();
     NullHost_CloseFiles();
 }
 
@@ -742,4 +745,144 @@ TEST(saves_without_a_user_directory_stay_in_memory_and_fail_to_write)
     Result_Ignore(result);
     CHECK(Saves_GetScoreFile()->data != nullptr);
     M_TearDown();
+}
+
+// Returns a replay whose round 2 has P1 play character.
+static uint8_t *M_ReplayBytes(const uint8_t character, size_t *const size)
+{
+    REPLAY_FRAME frames[3] = {};
+    uint8_t fps[] = { 60 };
+    REPLAY_ROUND round = { .fps = fps, .fps_count = 1 };
+    for (int32_t side = 0; side < SIDE_COUNT; side++) {
+        round.streams[side].frames = frames;
+        round.streams[side].frame_count = 3;
+    }
+    round.streams[SIDE_P1].character = character;
+    const REPLAY_FILE file = {
+        .saved = 1,
+        .difficulty = 1,
+        .mode = 2,
+        .date = "11/16",
+        .name = "TEST",
+        .random = { 70, 1, 2 },
+        .version_letter = 'a',
+        .sub_version = 0x150,
+        .format_version = 30,
+        .rounds = { [2] = &round },
+    };
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    CHECK(Result_Log(Replay_Write(&writer, &file), LOG_LEVEL_ERROR));
+    return M_TakeBuffer(&writer, size);
+}
+
+static void M_Save(
+    const char *const path, uint8_t *const data, const size_t size)
+{
+    TestDir_Write(path, data, size);
+    Allocator_Free(&g_HeapAllocator, data, size);
+}
+
+static bool M_FileEquals(
+    const char *const path, const uint8_t *const data, const size_t size)
+{
+    READER reader;
+    if (!Result_Log(Reader_OpenFile(&reader, path), LOG_LEVEL_ERROR)) {
+        return false;
+    }
+    bool equal = Reader_Size(&reader) == size;
+    for (size_t i = 0; equal && i < size; i++) {
+        equal = Reader_ReadU8(&reader) == data[i];
+    }
+    Reader_Close(&reader);
+    return equal;
+}
+
+TEST(put_replay_file_replaces_a_listed_replay_and_writes_it)
+{
+    char *const directory = TestDir_Prepare("resave");
+    char *const replay_dir = TestDir_Join(directory, "replay");
+    char *const replay_path = TestDir_Join(replay_dir, "th9_03.rpy");
+    CHECK(Result_Log(File_MakeDir(replay_dir), LOG_LEVEL_ERROR));
+    size_t size = 0;
+    uint8_t *const first = M_ReplayBytes(11, &size);
+    M_Save(replay_path, first, size);
+    M_SetUp(directory);
+    static SAVED_REPLAY listed[SAVED_REPLAY_COUNT];
+    CHECK_EQ_INT(Saves_ListReplays(listed), 1);
+    char path[SAVED_REPLAY_PATH_SIZE];
+    memcpy(path, listed[0].path, sizeof(path));
+    CHECK_EQ_STR(path, "replay/th9_03.rpy");
+
+    uint8_t *const data = M_ReplayBytes(12, &size);
+    uint8_t *const copy = Mem_Dup(data, size);
+    Saves_PutReplayFile(path, data, size);
+    CHECK_EQ_INT(Saves_ListReplays(listed), 1);
+    CHECK(listed[0].summary.rounds[2]);
+    CHECK_EQ_INT(listed[0].summary.characters[2][0], 12);
+    CHECK_EQ_STR(listed[0].label, "No.03");
+    size_t kept_size = 0;
+    const uint8_t *const kept = ReplayFiles_Find(path, &kept_size);
+    CHECK(kept != nullptr && kept_size == size);
+    CHECK(memcmp(kept, copy, size) == 0);
+    CHECK(!M_FileEquals(replay_path, copy, size));
+    CHECK(Result_Log(Saves_Write(), LOG_LEVEL_ERROR));
+    CHECK(M_FileEquals(replay_path, copy, size));
+    M_TearDown();
+    Mem_Free(copy);
+    Mem_Free(replay_path);
+    Mem_Free(replay_dir);
+    Mem_Free(directory);
+}
+
+TEST(scan_lists_user_replays_after_the_slots)
+{
+    char *const directory = TestDir_Prepare("user_replays");
+    char *const replay_dir = TestDir_Join(directory, "replay");
+    CHECK(Result_Log(File_MakeDir(replay_dir), LOG_LEVEL_ERROR));
+    const char *const names[] = {
+        "TH9_UDabcd.rpy",
+        "th9_25.rpy",
+        "x.rpy",
+        "th8_udabcd.rpy",
+    };
+    for (int32_t i = 0; i < 4; i++) {
+        char *const path = TestDir_Join(replay_dir, names[i]);
+        size_t size = 0;
+        uint8_t *const data = M_ReplayBytes((uint8_t)i, &size);
+        M_Save(path, data, size);
+        Mem_Free(path);
+    }
+    M_SetUp(directory);
+    static SAVED_REPLAY listed[SAVED_REPLAY_COUNT];
+    CHECK_EQ_INT(Saves_ListReplays(listed), 2);
+    CHECK_EQ_STR(listed[0].label, "No.25");
+    CHECK_EQ_STR(listed[1].label, "abcd");
+    CHECK_EQ_STR(listed[1].path, "replay/TH9_UDabcd.rpy");
+    M_TearDown();
+    Mem_Free(replay_dir);
+    Mem_Free(directory);
+}
+
+TEST(put_replay_file_fills_an_empty_slot)
+{
+    char *const directory = TestDir_Prepare("new_slot");
+    M_SetUp(directory);
+    char *const path = Saves_GetSlotPath(4);
+    CHECK_EQ_STR(path, "replay/th9_05.rpy");
+    CHECK(!Saves_GetSlot(4)->valid);
+    size_t size = 0;
+    uint8_t *const data = M_ReplayBytes(7, &size);
+    Saves_PutReplayFile(path, data, size);
+    const SAVED_REPLAY *const slot = Saves_GetSlot(4);
+    CHECK(slot->valid);
+    CHECK_EQ_STR(slot->label, "No.05");
+    CHECK_EQ_INT(slot->summary.characters[2][0], 7);
+    CHECK(Result_Log(Saves_Write(), LOG_LEVEL_ERROR));
+    char *const disk_path = TestDir_Join(directory, path);
+    CHECK(File_Exists(disk_path));
+    Mem_Free(disk_path);
+    M_TearDown();
+    Mem_Free(path);
+    Mem_Free(directory);
 }

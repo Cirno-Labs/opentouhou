@@ -1,5 +1,7 @@
 #pragma once
 
+#include "th09/replay.h"
+
 #include "core/base/result.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
@@ -7,9 +9,14 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Keeps score.dat in memory, so a tick never opens a file. The file is read
-// and written through Host_GetUserFiles, in the original format, after the
-// tick that saved it.
+// Keeps score.dat and the replays of the replay directory in memory, so a
+// tick never opens a file. Every file is read and written through
+// Host_GetUserFiles, in the original format, after the tick that saved it.
+
+#define SAVED_REPLAY_SLOT_COUNT 25
+#define SAVED_REPLAY_USER_COUNT 25
+#define SAVED_REPLAY_COUNT (SAVED_REPLAY_SLOT_COUNT + SAVED_REPLAY_USER_COUNT)
+#define SAVED_REPLAY_PATH_SIZE 0x200
 
 #define SCORE_CHARACTER_COUNT 16
 #define SCORE_DIFFICULTY_COUNT 5
@@ -21,6 +28,18 @@
 // story matches against the character.
 #define PLAY_STATS_CLEAR_SLOT_COUNT 6
 #define PLAY_STATS_MATCHES_MET 5
+
+// Holds a replay of the replay directory as the menus show it.
+typedef struct {
+    bool valid;
+    // Holds the path of the file in Host_GetUserFiles, as playback opens
+    // it.
+    char path[SAVED_REPLAY_PATH_SIZE];
+    // Holds "No.01" to "No.25", or the four characters that follow
+    // "th9_ud" in the file's name.
+    char label[8];
+    REPLAY_SUMMARY summary;
+} SAVED_REPLAY;
 
 // Holds a score-file chunk header. Serialization reads and writes each
 // field separately.
@@ -112,7 +131,11 @@ typedef enum {
     SAVES_CHUNK_COUNT,
 } SAVES_CHUNK;
 
-// Reads score.dat. A missing or invalid file counts as empty.
+// Reads score.dat and replay/th9_01.rpy to replay/th9_25.rpy. A missing or
+// invalid file counts as empty. Also reads the first 25 files of replay/
+// whose names match th9_ud????.rpy, in byte order, as the original reads
+// the first 25 that Windows lists. A replay's path is its path in
+// Host_GetUserFiles, spelled as listed.
 void Saves_Load(void);
 
 // Writes the files that the simulation saved since the last call. Reports
@@ -122,6 +145,31 @@ RESULT Saves_Write(void);
 
 // Releases the files in memory and drops the saves not written.
 void Saves_Free(void);
+
+// Replaces the replay at path, as playback opens it, with the size bytes of
+// data, and takes data, a block from g_HeapAllocator. Playback and the replay
+// menu read the new bytes at once, also in a numbered slot that was empty. Only
+// a path in replay/ is written to Host_GetUserFiles.
+void Saves_PutReplayFile(const char *path, uint8_t *data, size_t size);
+
+// Asks for a scan of the replay directory after the tick, as the replay
+// menu does when it opens.
+void Saves_RequestReplayScan(void);
+
+// Scans the replay directory again when a tick asked for it: forgets the
+// replays read before and reads them as Saves_Load does.
+void Saves_ScanReplays(void);
+
+// Returns a number that changes with each scan of the replay directory.
+int32_t Saves_GetReplayScan(void);
+
+// Copies the valid replays into out in the replay menu's order: the
+// numbered slots, then the th9_ud files. Returns their number.
+int32_t Saves_ListReplays(SAVED_REPLAY out[SAVED_REPLAY_COUNT]);
+
+// Returns the path of numbered replay slot slot, from 0, as playback opens
+// it. Mem_Free releases it.
+char *Saves_GetSlotPath(int32_t slot);
 
 // Reads a score file: removes the block cipher of stg/crypt, then the
 // running XOR key, checks the header and unpacks the chunks with LZSS.
@@ -187,6 +235,9 @@ const SCORE_FILE *Saves_GetScoreFile(void);
 // Replaces score.dat with the size encrypted bytes of data, and takes
 // data, a block from g_HeapAllocator.
 void Saves_PutScoreFile(uint8_t *data, size_t size);
+
+// Returns numbered replay slot slot, from 0.
+const SAVED_REPLAY *Saves_GetSlot(int32_t slot);
 
 // Replaces score.dat with one written from lists and progress. Draws the
 // order of the chunks from the gameplay RNG as the original does, one

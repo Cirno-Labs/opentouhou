@@ -28,6 +28,7 @@ th09_lib = static_library(
     stg_note_lib,
     stg_pbgz_lib,
     stg_random_lib,
+    stg_replay_files_lib,
     stg_timer_lib,
     stg_translation_lib,
     stg_wave_lib,
