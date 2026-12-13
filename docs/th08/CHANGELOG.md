@@ -2,4 +2,16 @@
 
 ## Unreleased
 
-- Added the initial th08 host.
+- Added th08, compatible with original-format replays.
+- Added native packages for Windows, Linux and macOS.
+- Added English and other languages through othpatch.
+- Added smooth motion between ticks on fast displays.
+- Added `[video] scaling` in config.ini: sharp, smooth or integer
+  scaling of the screen to the window.
+- Added F11 and Alt+Enter to switch between window and fullscreen.
+- Added rebindable keys.
+- Added portable mode with a `portable.txt` beside the game.
+- Added `--user-dir` to keep your files in another folder.
+- Added a message box when the game cannot start or stops on an error.
+- Added a log of the last start in `oth08.log` in the user folder.
+- Added support for paths longer than 260 characters on Windows.
