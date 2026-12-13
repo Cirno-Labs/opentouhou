@@ -48,6 +48,10 @@ th09_tests = {
     },
     'th09/playfield': {'deps': [test_deps]},
     'th09/progress': {},
+    'th09/replay': {},
+    # Reads the demos of th09.dat and the replays of $TH09_DATA, and skips
+    # without it.
+    'th09/replay/retail': {},
     'th09/saves': {'env': ['TEST_DIR']},
     # Reads $TH09_DATA/score.dat, and skips without it.
     'th09/saves/retail': {},

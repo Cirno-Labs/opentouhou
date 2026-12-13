@@ -12,6 +12,7 @@ th09_lib = static_library(
   'game_time.c',
   'playfield.c',
   'progress.c',
+  'replay.c',
   'saves.c',
   'screen_effect.c',
   'settings.c',
