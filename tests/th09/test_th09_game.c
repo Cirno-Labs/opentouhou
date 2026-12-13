@@ -25,6 +25,8 @@ TEST(tick_reads_every_input_before_the_other_calcs)
     AnmBuilder_Add(&builder, 16, 16, "@");
     char *const directory = TestDir_Prepare("tick");
     AnmBuilder_WriteFile(&builder, directory, "text.anm");
+    AnmBuilder_WriteFile(&builder, directory, "ascii.anm");
+    AnmBuilder_WriteFile(&builder, directory, "capture.anm");
     Th09Data_OpenFiles(directory);
     CHECK(Result_Ignore(Game_Init()));
     CHAIN_ELEM elem;

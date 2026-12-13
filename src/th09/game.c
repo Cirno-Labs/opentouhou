@@ -1,7 +1,9 @@
 #include "th09/game.h"
 
 #include "th09/anm.h"
+#include "th09/ascii.h"
 #include "th09/game_time.h"
+#include "th09/playfield.h"
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
@@ -26,7 +28,9 @@ RESULT Game_Init(void)
     GameTime_Resume();
     Chain_InitElem(&m_Elem, M_Calc, nullptr);
     MUST(Chain_AddCalc(&m_Elem, 0));
-    return Anm_Load(ANM_SLOT_TEXT, "text.anm", M_TEXT_FIRST_SPRITE);
+    Playfield_Reset();
+    MUST(Anm_Load(ANM_SLOT_TEXT, "text.anm", M_TEXT_FIRST_SPRITE));
+    return Ascii_Register();
 }
 
 bool Game_Tick(const BUTTONS_SAMPLE input[BUTTONS_PLAYER_COUNT])
