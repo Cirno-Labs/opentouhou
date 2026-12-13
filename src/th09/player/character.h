@@ -1,0 +1,381 @@
+#pragma once
+
+#include "th09/anm.h"
+#include "th09/effect_pool.h"
+#include "th09/player/shot_type.h"
+#include "th09/player/shots.h"
+#include "th09/side.h"
+
+#include "core/base/result.h"
+#include "core/math/vec.h"
+#include "stg/timer.h"
+
+#include <stdint.h>
+
+// Runs each side's player: its movement and focus, the entry, death and
+// respawn, the hit areas that clear bullets, the charge and spell gauges,
+// the combo, the options and the four drops.
+
+// A character's part of the player. The callbacks are the characters
+// ticket's; nullptr does nothing.
+typedef struct {
+    const char *sht_path;
+    // The ANM files: the first, or the second while the side's variant is
+    // set.
+    const char *anm_paths[2];
+    // The effect that the focus starts beside effect 7.
+    int32_t focus_effect;
+    // The effect types the character's attacks start.
+    int32_t effect_types[5];
+    // Runs as a combo hit with points counts.
+    void (*combo)(SIDE_ID side, VEC3 pos);
+    // Returns whether pos is near the player, for the enemies.
+    bool (*is_near)(SIDE_ID side, VEC3 pos);
+    // Runs on an enemy of the ECL.
+    void (*on_enemy)(SIDE_ID side, void *enemy);
+} PLAYER_CHARACTER;
+
+// By CHARACTER.
+extern const PLAYER_CHARACTER g_PlayerCharacters[16];
+
+#define PLAYER_AREA_COUNT 0x200 // and one spare after them
+#define PLAYER_BULLET_COUNT 0x80
+#define PLAYER_OPTION_COUNT 4
+#define PLAYER_DROP_COUNT 4
+#define PLAYER_HISTORY_COUNT 16
+// The spell gauge holds 4 levels of this many.
+#define PLAYER_GAUGE_LEVEL 100.0f
+#define PLAYER_GAUGE_MAX 400.0f
+
+typedef enum {
+    PLAYER_ALIVE = 0,
+    // Comes in from below the play area, from the entry or after a death.
+    PLAYER_RESPAWNING = 1,
+    // Held still by the CPU's tables; the original never leaves it.
+    PLAYER_HELD = 2,
+    // Blinks for state.timer frames, which a clear circle also starts.
+    PLAYER_INVULNERABLE = 3,
+    PLAYER_DYING = 4,
+    // Waits for the round's dialogue, which brings it in: Player_Enter.
+    PLAYER_WAITING = 5,
+} PLAYER_STATE;
+
+// Names how a hit area acts. CLEAR and the kinds after it clear the enemy
+// bullets that they touch; DAMAGE and SPELL hurt the enemies.
+typedef enum {
+    PLAYER_AREA_DAMAGE = 0,
+    PLAYER_AREA_CLEAR = 1,
+    // Clears a bullet into a particle that flies to the other side.
+    PLAYER_AREA_SEND = 2,
+    PLAYER_AREA_SEND_ALSO = 3, // as SEND; no adder makes it
+    // Damage that the enemies count apart, as the clear circles deal it.
+    PLAYER_AREA_SPELL = 4,
+} PLAYER_AREA_KIND;
+
+// A circle while radius is set, else a width by height box, half sizes,
+// turned by angle. It waits delay frames, then each frame its sizes grow
+// and frames_left counts down; it ends at 0.
+typedef struct {
+    float x;
+    float y;
+    float radius;
+    float radius_growth;
+    float width;
+    float height;
+    float width_growth;
+    float height_growth;
+    float angle;
+    int32_t frames_left;
+    int32_t damage;
+    int32_t hits;
+    int32_t max_damage; // all that it deals, when above 0
+    int32_t damage_interval;
+    PLAYER_AREA_KIND kind;
+    bool active;
+    int32_t delay;
+} PLAYER_AREA;
+
+typedef enum {
+    PLAYER_BULLET_FREE = 0,
+    PLAYER_BULLET_FLYING = 1,
+    PLAYER_BULLET_HIT = 2,
+} PLAYER_BULLET_STATE;
+
+typedef struct PLAYER_BULLET {
+    ANM_VM vm;
+    VEC3 pos;
+    VEC3 size;
+    VEC3 velocity;
+    float speed;
+    float angle;
+    TIMER timer;
+    int16_t damage;
+    PLAYER_BULLET_STATE state;
+    int16_t type; // 2 leaves the play area without ending
+    int16_t script;
+    bool hit_blue; // drawn blue while hit
+    const SHOT *shot; // fired from, with its callbacks
+} PLAYER_BULLET;
+
+typedef struct PLAYER_OPTION {
+    ANM_VM vm;
+    VEC3 pos;
+    TIMER timer;
+    // Runs each frame of the movement while set; the characters set it.
+    void (*update)(SIDE_ID side, struct PLAYER_OPTION *option);
+} PLAYER_OPTION;
+
+// Holds the combo: hits close together count up and raise value, which
+// the bonus keeps; the bonus goes to the score as bonus_timer runs out.
+// Hits with points send particles to the other side as points pass their
+// thresholds.
+typedef struct {
+    int32_t count;
+    int32_t max_count;
+    int32_t value;
+    int32_t bonus;
+    TIMER bonus_timer;
+    TIMER timer; // the hits count while it runs
+    int32_t attack_points; // sends attack particles (effect kind 4)
+    int32_t spirit_points; // sends spirit particles (effect kind 1)
+    int32_t extra_points; // the character's combo callback spends them
+    int32_t cleared; // the bullets cleared in this combo
+    int32_t idle_frames; // since the last hit, outside dialogue
+} PLAYER_COMBO;
+
+// One of the four sprites that fall towards the bottom and act as the
+// player touches them, by kind: 0 fills the gauge, 1 sends particles,
+// 2 and 3 count a combo.
+typedef struct {
+    int32_t kind;
+    VEC3 pos;
+    VEC3 velocity;
+    bool shown;
+    ANM_VM vm;
+} PLAYER_DROP;
+
+// What the player reads of its side's buttons this frame: those held, those
+// that went down, and how long shoot has been held, up to 8.
+typedef struct {
+    uint16_t held;
+    uint16_t pressed;
+    uint16_t shoot_frames;
+} PLAYER_INPUT;
+
+// Plays a side: the human reads its buttons, the CPU decides them.
+typedef struct {
+    // Resets the strategy's state of side for a new round.
+    void (*reset)(SIDE_ID side);
+    // Returns what the player of side reads this frame.
+    PLAYER_INPUT (*control)(SIDE_ID side);
+} PLAYER_STRATEGY;
+
+extern const PLAYER_STRATEGY g_PlayerHuman;
+
+typedef struct {
+    ANM_VM vm;
+    const PLAYER_CHARACTER *character;
+    const PLAYER_STRATEGY *strategy;
+    const SHOT_TYPE *shot_type;
+    PLAYER_INPUT input; // of this frame
+
+    struct {
+        PLAYER_STATE value;
+        TIMER timer;
+        int32_t lives; // 0 hides the player and stops its movement
+        // Shot levels, set by difficulty and raised by the rank.
+        int32_t level;
+        int32_t base_level;
+        // Blocks deaths, and blinks red, for the frames after a charge
+        // releases.
+        TIMER release_guard;
+        int32_t respawn_guard; // 60 frames from each respawn frame
+        // Set on the player's last life; the update then sounds the
+        // alarm once.
+        bool last_life_alert;
+    } state;
+
+    VEC3 pos;
+    VEC3 history[PLAYER_HISTORY_COUNT]; // the positions moved to, newest first
+
+    // Half sizes of the boxes that enemy bullets test, and the boxes.
+    struct {
+        VEC3 hitbox_size;
+        VEC3 graze_size;
+        VEC3 near_size; // Player_TouchesNearBox's
+        VEC3 hitbox_min;
+        VEC3 hitbox_max;
+        VEC3 graze_min;
+        VEC3 graze_max;
+        VEC3 near_min;
+        VEC3 near_max;
+    } box;
+
+    struct {
+        // 0 still, 1 up, 2 down, 3 left, 4 right, then up left, up right,
+        // down left and down right.
+        int32_t direction;
+        uint8_t focused; // 2 until the first frame of input
+        float velocity_x;
+        float velocity_y;
+        VEC3 delta; // the move of the last frame, at the game speed
+        float angle; // of the last move
+        // Scale the movement: the characters' for a while, and each frame's,
+        // which the update puts back to 1.
+        float character_scale_x;
+        float character_scale_y;
+        float frame_scale_x;
+        float frame_scale_y;
+    } move;
+
+    // The spell gauge, 1 to 400, and the charge, which rises to it while
+    // the charge button is held and releases a boss attack per level.
+    struct {
+        float gauge;
+        float charge;
+        bool charging; // fires the charged shot table
+        TIMER charge_hold; // frames held; -1 after a release
+        TIMER full_frames; // at the gauge; 300 releases the charge
+        TIMER charge_shot; // the frame of the charged shot table
+        TIMER shot; // the frame of the shot table; -1 when idle
+        TIMER shot_cooldown; // between presses of shoot
+    } shots;
+
+    struct {
+        PLAYER_AREA items[PLAYER_AREA_COUNT + 1];
+        // The areas in use in start order, then nullptr; and the free ones,
+        // the last taken first.
+        PLAYER_AREA *active[PLAYER_AREA_COUNT + 2];
+        PLAYER_AREA *free[PLAYER_AREA_COUNT + 2];
+        int32_t active_count;
+        int32_t free_count;
+    } areas;
+
+    PLAYER_BULLET bullets[PLAYER_BULLET_COUNT];
+    PLAYER_OPTION options[PLAYER_OPTION_COUNT];
+    PLAYER_COMBO combo;
+    PLAYER_DROP drops[PLAYER_DROP_COUNT];
+    // The lowest drop not touched, which the CPU goes for: its x, or -1000,
+    // and its y halfway to 400.
+    float drop_x;
+    float drop_y;
+
+    // The positions that homing shots go for, set by the enemies each frame
+    // and reset to -999, -999 by the update.
+    VEC3 homing_target;
+    VEC3 orb_target;
+    bool target_set;
+
+    struct {
+        EFFECT *focus;
+        EFFECT *focus_character;
+        EFFECT *clear; // follows the player while a clear circle runs
+    } effects;
+} PLAYER;
+
+// Says what a test of an enemy bullet touched.
+typedef enum {
+    PLAYER_CONTACT_NONE = 0,
+    PLAYER_CONTACT_BOX = 1,
+    PLAYER_CONTACT_CLEARED = 2, // a hit area took it
+    PLAYER_CONTACT_GRAZE = 2, // Player_CheckLaserHit's
+} PLAYER_CONTACT;
+
+// The look of an enemy bullet that a SEND area sends to the other side.
+typedef struct {
+    int16_t sprite; // 0 while the bullet has not started
+    int16_t color;
+    float speed;
+    int16_t side;
+    uint8_t kind;
+} PLAYER_BULLET_LOOK;
+
+// The players of SIDE_P1 and SIDE_P2.
+extern const PLAYER *const g_Players;
+
+// Adds side's update element (priority 0xf + side) and draw elements
+// (0xc + side and 0xe + side), played by strategy. Adding loads the
+// sprites of side's character into ANM_SLOT_PLAYER(side) and its shot
+// type, and resets the player for a round, which draws from the gameplay
+// generator.
+RESULT Player_Register(SIDE_ID side, const PLAYER_STRATEGY *strategy);
+
+// Removes side's three elements, which frees the sprites and the shot type
+// that Player_Register loaded. A side that was never added removes nothing.
+void Player_Remove(SIDE_ID side);
+
+// Resets side's player for a new round, waiting below the play area.
+void Player_Reset(SIDE_ID side);
+
+// Brings side's player in from below, as the round's dialogue does.
+void Player_Enter(SIDE_ID side);
+
+// Kills side's player. Exposed for the bullets and the enemies.
+void Player_Die(SIDE_ID side);
+
+// Sets the state, as the enemies and the spell cards do.
+void Player_SetState(SIDE_ID side, PLAYER_STATE state);
+
+// Raise and lower side's spell gauge, within 1 and 400.
+void Player_AddGauge(SIDE_ID side, float amount);
+void Player_SubGauge(SIDE_ID side, float amount);
+
+// Returns the angle from pos to side's player, or pi / 2 at the player.
+float Player_GetAngleTo(SIDE_ID side, VEC3 pos);
+
+// Returns the angle from side's player to pos, or pi / 2 at the player.
+float Player_GetAngleFrom(SIDE_ID side, VEC3 pos);
+
+// Test enemy shapes against side's hitbox: a box of half size each way and
+// a circle of radius grown by the hitbox.
+bool Player_CheckHitBox(SIDE_ID side, VEC3 pos, VEC3 size);
+bool Player_CheckHitCircle(SIDE_ID side, VEC3 pos, float radius);
+
+// Tests a size box at pos turned by angle about origin: PLAYER_CONTACT_BOX
+// on the hitbox, else, with can_graze, PLAYER_CONTACT_GRAZE within 48.
+PLAYER_CONTACT Player_CheckLaserHit(
+    SIDE_ID side, VEC3 pos, VEC3 size, VEC3 origin, float angle,
+    bool can_graze);
+
+// Returns whether the size box at pos touches the near box while the
+// player is alive or invulnerable.
+bool Player_TouchesNearBox(SIDE_ID side, VEC3 pos, VEC3 size);
+
+// Tests an enemy bullet at pos against side's clearing areas, in start
+// order. A SEND area passes over a bullet with a look whose sprite is set,
+// and sends any other with a look to the other side as a particle, which
+// fills the gauge and counts a combo. Returns PLAYER_CONTACT_CLEARED or
+// PLAYER_CONTACT_NONE.
+PLAYER_CONTACT Player_CheckHitAreas(
+    SIDE_ID side, VEC3 pos, const PLAYER_BULLET_LOOK *look);
+
+// Player_CheckHitAreas, else BOX when the size box at pos grown by 60 each
+// way touches the graze box.
+PLAYER_CONTACT Player_CheckGraze(
+    SIDE_ID side, VEC3 pos, VEC3 size, const PLAYER_BULLET_LOOK *look);
+
+// Start a hit area on side at pos for frames_left frames after delay.
+// Boxes take full sizes.
+PLAYER_AREA *Player_AddArea(
+    SIDE_ID side, PLAYER_AREA_KIND kind, VEC3 pos, float width, float height,
+    int32_t damage, int32_t frames_left, int32_t delay);
+PLAYER_AREA *Player_AddAreaCircle(
+    SIDE_ID side, PLAYER_AREA_KIND kind, VEC3 pos, float radius, float growth,
+    int32_t damage, int32_t frames_left, int32_t delay);
+
+// Returns the damage that side's bullets and damage areas deal to an enemy
+// of size at pos. The bullets' share goes to *bullet_damage and the SPELL
+// areas' is added to *spell_damage. The bullets that hit turn to their hit
+// script.
+int32_t Player_CalcDamage(
+    SIDE_ID side, VEC3 pos, VEC3 size, int32_t *bullet_damage,
+    int32_t *spell_damage);
+
+// Counts a combo hit of side at pos, worth value, which with attack,
+// spirit or extra points sends particles to the other side.
+void Player_AddCombo(
+    SIDE_ID side, VEC3 pos, int32_t attack, int32_t spirit, int32_t extra,
+    int32_t value);
+
+// Starts a drop of kind at pos on side.
+void Player_AddDrop(SIDE_ID side, int32_t kind, VEC3 pos);
