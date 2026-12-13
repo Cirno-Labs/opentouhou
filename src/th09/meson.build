@@ -1,5 +1,7 @@
 th09_lib = static_library(
   'th09_lib',
+  'anm/texture.c',
+  'anm/vm.c',
   'buttons.c',
   'data.c',
   'game.c',
@@ -9,8 +11,12 @@ th09_lib = static_library(
   implicit_include_directories: false,
   dependencies: [core_dep],
   link_with: [
+    stg_angle_lib,
     stg_chain_lib,
+    stg_note_lib,
     stg_pbgz_lib,
+    stg_random_lib,
+    stg_timer_lib,
     stg_translation_lib,
   ],
 )
