@@ -239,6 +239,10 @@ void Saves_PutScoreFile(uint8_t *data, size_t size);
 // Returns numbered replay slot slot, from 0.
 const SAVED_REPLAY *Saves_GetSlot(int32_t slot);
 
+// Returns the replay of the index-th th9_ud file the scan found, from 0,
+// which the replay menu lists after the slots.
+const SAVED_REPLAY *Saves_GetUserReplay(int32_t index);
+
 // Replaces score.dat with one written from lists and progress. Draws the
 // order of the chunks from the gameplay RNG as the original does, one
 // draw of three until each chunk has come, then the file's key and random

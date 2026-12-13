@@ -18,6 +18,7 @@ th09_lib = static_library(
   'saves.c',
   'scene.c',
   'scenes/options.c',
+  'scenes/replays.c',
   'scenes/scores.c',
   'scenes/select.c',
   'scenes/title.c',
