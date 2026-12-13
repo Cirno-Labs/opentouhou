@@ -1,7 +1,11 @@
 #include "tests/host_fake.h"
 #include "tests/test.h"
+#include "tests/test_dir.h"
+#include "tests/th09/th09_anm_builder.h"
+#include "tests/th09/th09_data.h"
 #include "th09/game.h"
 
+#include "core/base/memory.h"
 #include "stg/chain.h"
 
 static uint16_t m_SeenWords[SIDE_COUNT];
@@ -16,6 +20,12 @@ static CHAIN_STATUS M_See(void *const arg)
 
 TEST(tick_reads_every_input_before_the_other_calcs)
 {
+    ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    AnmBuilder_Add(&builder, 16, 16, "@");
+    char *const directory = TestDir_Prepare("tick");
+    AnmBuilder_WriteFile(&builder, directory, "text.anm");
+    Th09Data_OpenFiles(directory);
     CHECK(Result_Ignore(Game_Init()));
     CHAIN_ELEM elem;
     Chain_InitElem(&elem, M_See, nullptr);
@@ -30,4 +40,6 @@ TEST(tick_reads_every_input_before_the_other_calcs)
     CHECK_EQ_INT(
         m_SeenWords[SIDE_SHARED], BUTTONS_MASK_shoot | BUTTONS_MASK_bomb);
     Game_Shutdown();
+    Th09Data_Unmount();
+    Mem_Free(directory);
 }
