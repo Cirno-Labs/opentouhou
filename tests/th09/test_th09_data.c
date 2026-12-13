@@ -353,3 +353,33 @@ TEST(the_retail_text_anm_fits_between_ascii_and_capture)
     GfxRecorder_Stop();
     NullHost_CloseFiles();
 }
+
+// stage.c numbers the world files from 0x400, below text.anm's 0x700.
+TEST(every_retail_world_anm_fits_below_the_text)
+{
+    const char *const dir = M_GetRetailDir();
+    char **names;
+    const int32_t count = M_ListEntries(dir, ".anm", &names);
+    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
+    GfxRecorder_Start();
+    Anm_Init(&g_HeapAllocator);
+    int32_t worlds = 0;
+    for (int32_t i = 0; i < count; i++) {
+        if (strncmp(names[i], "world", 5) != 0) {
+            continue;
+        }
+        CHECK(Result_Log(Anm_Load(4, names[i], 0x400), LOG_LEVEL_ERROR));
+        const int32_t sprites = M_CountSprites(4, 0x400, 0x700);
+        const int32_t scripts = M_CountScripts(0x400);
+        printf("%s: %d sprites, %d scripts\n", names[i], sprites, scripts);
+        CHECK(scripts <= 0x300);
+        Anm_Free(4);
+        worlds++;
+    }
+    CHECK(worlds > 0);
+    Anm_Shutdown();
+    GfxRecorder_Stop();
+    NullHost_CloseFiles();
+    M_FreeNames(names, count);
+}
