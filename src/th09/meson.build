@@ -11,6 +11,7 @@ th09_lib = static_library(
   'game.c',
   'game_time.c',
   'playfield.c',
+  'saves.c',
   'screen_effect.c',
   'settings.c',
   'sound.c',
@@ -20,6 +21,8 @@ th09_lib = static_library(
   link_with: [
     stg_angle_lib,
     stg_chain_lib,
+    stg_crypt_lib,
+    stg_lzss_lib,
     stg_note_lib,
     stg_pbgz_lib,
     stg_random_lib,
