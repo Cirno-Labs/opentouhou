@@ -5,10 +5,12 @@
 #include "th09/data.h"
 #include "th09/game.h"
 #include "th09/settings.h"
+#include "th09/sound.h"
 #include "th09/strings.h"
 #include "th09/version.h"
 
 #include "core/base/hook.h"
+#include "core/base/log.h"
 #include "core/host.h"
 #include "core/host/sdl.h"
 #include "stg/random.h"
@@ -24,6 +26,7 @@ static RESULT M_Init(void)
     Data_SetPatches(Host_GetPatches());
     Translation_Init(Host_GetPatches(), &g_TranslationGame);
     MUST(Anm_InitText(Translation_GetFont()));
+    Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
     m_GameInitialized = true;
     MUST(Game_Init());
     // Seeds the RNG from the clock once, outside the ticks, as the original
@@ -40,7 +43,9 @@ static RESULT M_Init(void)
 
 static bool M_Tick(const void *const input)
 {
-    return Game_Tick(input);
+    const bool running = Game_Tick(input);
+    Sound_Update();
+    return running;
 }
 
 static void M_Shutdown(void)
@@ -49,6 +54,7 @@ static void M_Shutdown(void)
         Game_Shutdown();
         m_GameInitialized = false;
     }
+    Sound_Shutdown();
     Anm_ShutdownText();
     Translation_Shutdown();
 }
