@@ -61,6 +61,66 @@ void Th09Data_WriteFile(
     Mem_Free(path);
 }
 
+// The header, the two table entries, and each table's shot and the shot
+// whose frame of -1 ends it.
+#define M_SHT_HEADER_SIZE 0x42c
+#define M_SHT_SHOT_SIZE 0x38
+#define M_SHT_TABLE_COUNT 2
+
+void Th09Data_WriteSht(const char *const directory, const char *const name)
+{
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    Writer_WriteU16(&writer, 0);
+    Writer_WriteU16(&writer, M_SHT_TABLE_COUNT);
+    Writer_WriteF32(&writer, TH09_DATA_SHT_HITBOX);
+    Writer_WriteF32(&writer, TH09_DATA_SHT_GRAZE);
+    Writer_WriteF32(&writer, 0.0f);
+    Writer_WriteF32(&writer, TH09_DATA_SHT_NEAR);
+    Writer_WriteF32(&writer, TH09_DATA_SHT_SPEED);
+    Writer_WriteF32(&writer, TH09_DATA_SHT_SPEED_FOCUSED);
+    Writer_WriteF32(&writer, 0.0f);
+    Writer_WriteF32(&writer, 0.0f);
+    Writer_WriteF32(&writer, 1.0f); // the charge per frame
+    Writer_WriteF32(&writer, 60.0f); // the frames of a charged attack
+    while (Writer_Tell(&writer) < M_SHT_HEADER_SIZE) {
+        Writer_WriteU8(&writer, 0);
+    }
+    const uint32_t tables = M_SHT_HEADER_SIZE + M_SHT_TABLE_COUNT * 8;
+    for (uint32_t i = 0; i < M_SHT_TABLE_COUNT; i++) {
+        Writer_WriteU32(&writer, tables + i * 2 * M_SHT_SHOT_SIZE);
+        Writer_WriteU32(&writer, 1);
+    }
+    for (int32_t i = 0; i < M_SHT_TABLE_COUNT; i++) {
+        Writer_WriteI16(&writer, 0); // the frame
+        Writer_WriteU16(&writer, 0);
+        Writer_WriteF32(&writer, 0.0f); // the offset
+        Writer_WriteF32(&writer, 0.0f);
+        Writer_WriteF32(&writer, 8.0f); // the size
+        Writer_WriteF32(&writer, 8.0f);
+        Writer_WriteF32(&writer, -1.5707964f); // the angle
+        Writer_WriteF32(&writer, 8.0f); // the speed
+        Writer_WriteI16(&writer, TH09_DATA_SHT_DAMAGE);
+        Writer_WriteU16(&writer, 0);
+        Writer_WriteI16(&writer, 0); // from the player
+        Writer_WriteI16(&writer, 0); // the type
+        Writer_WriteI16(&writer, 0); // the script
+        Writer_WriteI16(&writer, -1); // no sound
+        for (int32_t k = 0; k < 4; k++) {
+            Writer_WriteU32(&writer, 0); // the callbacks
+        }
+        Writer_WriteI16(&writer, -1);
+        for (int32_t k = 2; k < M_SHT_SHOT_SIZE; k++) {
+            Writer_WriteU8(&writer, 0);
+        }
+    }
+    size_t size = 0;
+    uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
+    Result_Ignore(Writer_Close(&writer));
+    Th09Data_WriteFile(directory, name, bytes, size);
+    Allocator_Free(&g_HeapAllocator, bytes, size);
+}
+
 void Th09Data_OpenFiles(const char *const directory)
 {
     ASSERT(Result_Ignore(NullHost_OpenFiles(directory, directory)));

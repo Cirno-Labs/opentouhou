@@ -6,6 +6,7 @@
 #include "th09/ascii.h"
 #include "th09/data.h"
 #include "th09/game_time.h"
+#include "th09/player.h"
 
 #include "core/archive.h"
 #include "core/base/memory.h"
@@ -378,6 +379,41 @@ TEST(every_retail_world_anm_fits_below_the_text)
         worlds++;
     }
     CHECK(worlds > 0);
+    Anm_Shutdown();
+    GfxRecorder_Stop();
+    NullHost_CloseFiles();
+    M_FreeNames(names, count);
+}
+
+// player/character.c numbers each side's character file from
+// PLAYER_FIRST_SPRITE.
+TEST(every_retail_player_anm_fits_in_its_side_range)
+{
+    const char *const dir = M_GetRetailDir();
+    char **names;
+    const int32_t count = M_ListEntries(dir, ".anm", &names);
+    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
+    GfxRecorder_Start();
+    Anm_Init(&g_HeapAllocator);
+    int32_t players = 0;
+    for (int32_t i = 0; i < count; i++) {
+        if (strncmp(names[i], "pl", 2) != 0) {
+            continue;
+        }
+        for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+            const int32_t slot = ANM_SLOT_PLAYER(side);
+            const int32_t first = PLAYER_FIRST_SPRITE(side);
+            CHECK(Result_Log(Anm_Load(slot, names[i], first), LOG_LEVEL_ERROR));
+            const int32_t sprites = M_CountSprites(slot, first, first + 0x100);
+            const int32_t scripts = M_CountScripts(first);
+            printf("%s: %d sprites, %d scripts\n", names[i], sprites, scripts);
+            CHECK(scripts <= 0x100);
+            Anm_Free(slot);
+        }
+        players++;
+    }
+    CHECK(players > 0);
     Anm_Shutdown();
     GfxRecorder_Stop();
     NullHost_CloseFiles();

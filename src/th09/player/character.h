@@ -46,6 +46,10 @@ extern const PLAYER_CHARACTER g_PlayerCharacters[16];
 // The spell gauge holds 4 levels of this many.
 #define PLAYER_GAUGE_LEVEL 100.0f
 #define PLAYER_GAUGE_MAX 400.0f
+// Numbers a side's sprites and scripts in the shared tables, where the
+// original numbers them within the side's ANM slot. The title's, from
+// 0x800, are freed before a match.
+#define PLAYER_FIRST_SPRITE(side) (0x800 + (side) * 0x100)
 
 typedef enum {
     PLAYER_ALIVE = 0,
@@ -312,6 +316,14 @@ void Player_Enter(SIDE_ID side);
 
 // Kills side's player. Exposed for the bullets and the enemies.
 void Player_Die(SIDE_ID side);
+
+// Sets side's shot level and the level each round starts from, as the
+// match does by difficulty.
+void Player_SetLevel(SIDE_ID side, int32_t level);
+
+// Raises side's shot level and its base by 1 each, up to 16, as the rank
+// does.
+void Player_RaiseLevel(SIDE_ID side);
 
 // Sets the state, as the enemies and the spell cards do.
 void Player_SetState(SIDE_ID side, PLAYER_STATE state);

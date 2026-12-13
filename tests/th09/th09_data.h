@@ -25,6 +25,19 @@ void Th09Data_WriteMusic(const char *directory, const void *pcm, size_t size);
 void Th09Data_WriteFile(
     const char *directory, const char *name, const void *data, size_t size);
 
+// Holds the values of the SHT file that Th09Data_WriteSht writes.
+#define TH09_DATA_SHT_HITBOX 4.0f
+#define TH09_DATA_SHT_GRAZE 40.0f
+#define TH09_DATA_SHT_NEAR 64.0f
+#define TH09_DATA_SHT_SPEED 4.0f
+#define TH09_DATA_SHT_SPEED_FOCUSED 2.0f
+#define TH09_DATA_SHT_DAMAGE 10
+
+// Writes the loose SHT file name in directory: two tables, each of one
+// shot from the player on frame 0, straight up at 8 per frame, 8 by 8 and
+// of TH09_DATA_SHT_DAMAGE.
+void Th09Data_WriteSht(const char *directory, const char *name);
+
 // Makes directory both files of the null host and mounts th09.dat into
 // Host_GetFiles with Data_Mount, whose result it returns.
 RESULT Th09Data_Mount(const char *directory);
