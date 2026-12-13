@@ -96,6 +96,18 @@ test(
   suite: 'unit',
 )
 
+test(
+  'thcrap/anm_image',
+  executable(
+    'test_anm_image',
+    'test_anm_image.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, mods_lib],
+    dependencies: [core_dep, sdl3],
+  ),
+  suite: 'unit',
+)
+
 # Opens the mods of the games' own tables over a game folder in the test
 # directory.
 test(
