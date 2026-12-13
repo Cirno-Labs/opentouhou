@@ -11,11 +11,12 @@
 
 // Names a scene. The original runs the title, its selects, options, music
 // room, replay menu and high score tables as states of one object; the
-// port pushes the selects and the options over the title.
+// port pushes the selects, the options and the tables over the title.
 enum SCENE : int32_t {
     SCENE_TITLE = 1,
     SCENE_OPTIONS,
     SCENE_SELECT,
+    SCENE_SCORES,
     SCENE_COUNT,
 };
 
@@ -23,6 +24,7 @@ enum SCENE : int32_t {
 enum SCENE_EVENT : int32_t {
     SCENE_EVENT_OPEN_SELECT,
     SCENE_EVENT_OPEN_OPTIONS,
+    SCENE_EVENT_OPEN_SCORES,
     SCENE_EVENT_DONE, // the scene is finished
     SCENE_EVENT_SHUTDOWN, // the program ends
     SCENE_EVENT_RESET,

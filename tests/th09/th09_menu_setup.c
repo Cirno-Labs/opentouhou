@@ -91,6 +91,7 @@ void MenuSetup_Start(const char *const case_name)
     M_MakeDir("replay");
     M_WriteImage("title/title00.png");
     M_WriteImage("title/select00.png");
+    M_WriteImage("title/result00.png");
     M_WriteAnm("title01.anm", MENU_SPRITE_COUNT);
     M_WriteAnm("resulttext.anm", 0x10);
     M_WriteAnm("text.anm", 0x10);

@@ -63,6 +63,11 @@ th09_tests = {
       'sources': th09_menu,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th09/scenes/scores': {
+      'part': 'th09_scores',
+      'sources': th09_menu,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th09/scenes/select': {
       'part': 'th09_select',
       'sources': th09_menu,
