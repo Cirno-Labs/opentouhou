@@ -7,6 +7,9 @@
 // Runs th09's title and the scenes pushed over it for tests, on a data
 // directory with stand-ins for the title's files.
 
+// Counts the tunes of the music room's sprt/musiccmt.txt.
+#define MENU_SETUP_TUNE_COUNT 12
+
 extern const BUTTONS_SAMPLE g_MenuNoInput;
 
 // Writes the title's files into a fresh directory named case_name, mounts
