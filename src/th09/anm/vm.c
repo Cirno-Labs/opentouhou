@@ -592,6 +592,28 @@ void Anm_StartAlphaInterp(
     vm->color_to = (vm->color_to & 0xffffffu) | ((uint32_t)to << 24);
 }
 
+void Anm_StartMoveInterp(
+    ANM_VM *const vm, const int32_t frames, const int32_t ease, const VEC3 from,
+    const VEC3 to)
+{
+    Timer_Set(&vm->interp_time[ANM_INTERP_POS], 0);
+    vm->interp_length[ANM_INTERP_POS] = frames;
+    vm->interp_ease[ANM_INTERP_POS] = (uint8_t)ease;
+    vm->move_from = from;
+    vm->move_to = to;
+}
+
+void Anm_StartColorInterp(
+    ANM_VM *const vm, const int32_t frames, const int32_t ease,
+    const uint32_t from, const uint32_t to)
+{
+    Timer_Set(&vm->interp_time[ANM_INTERP_COLOR], 0);
+    vm->interp_length[ANM_INTERP_COLOR] = frames;
+    vm->interp_ease[ANM_INTERP_COLOR] = (uint8_t)ease;
+    vm->color_from = (vm->color_from & 0xff000000u) | (from & 0xffffffu);
+    vm->color_to = (vm->color_to & 0xff000000u) | (to & 0xffffffu);
+}
+
 void Anm_SetAlpha(ANM_VM *const vm, const uint8_t alpha)
 {
     vm->color = (vm->color & 0x00ffffffu) | (uint32_t)alpha << 24;

@@ -251,6 +251,15 @@ void Anm_SetAlpha(ANM_VM *vm, uint8_t alpha);
 void Anm_StartAlphaInterp(
     ANM_VM *vm, int32_t frames, int32_t ease, uint8_t from, uint8_t to);
 
+// Moves vm from from to to over frames frames, with ease, an ANM_EASE.
+void Anm_StartMoveInterp(
+    ANM_VM *vm, int32_t frames, int32_t ease, VEC3 from, VEC3 to);
+
+// Fades the RGB of vm's color from from to to over frames frames, with
+// ease, an ANM_EASE. The alpha stays.
+void Anm_StartColorInterp(
+    ANM_VM *vm, int32_t frames, int32_t ease, uint32_t from, uint32_t to);
+
 // Resets vm and starts script on it, running its first frame at once.
 // Without a loaded script at that number, clears all of vm.
 void Anm_StartScript(ANM_VM *vm, int32_t script);

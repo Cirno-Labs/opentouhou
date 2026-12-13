@@ -40,6 +40,23 @@ void Session_SetLives(const SIDE_ID side, const int32_t lives)
     m_Session.run.lives[side] = lives;
 }
 
+void Session_SetCpu(const SIDE_ID side, const bool cpu)
+{
+    ASSERT(side == SIDE_P1 || side == SIDE_P2);
+    m_Session.run.cpu[side] = cpu;
+}
+
+void Session_SetVariant(const SIDE_ID side, const int32_t variant)
+{
+    ASSERT(side == SIDE_P1 || side == SIDE_P2);
+    m_Session.run.variants[side] = variant;
+}
+
+void Session_SetStage(const int32_t stage)
+{
+    m_Session.run.stage = stage;
+}
+
 void Session_SetStarted(const bool started)
 {
     m_Session.run.started = started;

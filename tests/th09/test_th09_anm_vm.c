@@ -702,3 +702,22 @@ TEST(series_start_scripts_in_turn_and_step_vms_skips_negative_scripts)
     CHECK_EQ_INT(vms[0].pending_interrupt, 0);
     Anm_Shutdown();
 }
+
+TEST(the_menus_move_and_color_interpolations_run_from_the_given_values)
+{
+    M_Setup();
+    ANM_VM vm;
+    START(&vm, INSTR(9, 0, 0, I(0x10), I(0x20), I(0x30)), END);
+    Anm_SetAlpha(&vm, 0x40);
+    Anm_StartMoveInterp(
+        &vm, 2, 0, (VEC3) { 0.0f, 0.0f, 0.0f }, (VEC3) { 4.0f, 8.0f, 0.0f });
+    Anm_StartColorInterp(&vm, 2, 0, 0xff000000, 0xffffff);
+    Anm_Step(&vm);
+    CHECK(vm.pos.x == 2.0f);
+    CHECK(vm.pos.y == 4.0f);
+    CHECK_EQ_INT(vm.color, COLOR_ARGB(0x40, 0x7f, 0x7f, 0x7f));
+    Anm_Step(&vm);
+    CHECK(vm.pos.x == 4.0f);
+    CHECK_EQ_INT(vm.color, COLOR_ARGB(0x40, 0xff, 0xff, 0xff));
+    Anm_Shutdown();
+}
