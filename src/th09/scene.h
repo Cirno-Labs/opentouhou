@@ -12,9 +12,12 @@
 // Names a scene. The original runs the title, its selects, options, music
 // room, replay menu and high score tables as states of one object; the
 // port pushes the selects, the options, the tables, the replay menu and
-// the music room over the title.
+// the music room over the title. The original's g_App.scene numbers also
+// steps between matches (3 the next story stage, 10 a retry, 11 and 13 a
+// restart); the port sends those as events.
 enum SCENE : int32_t {
     SCENE_TITLE = 1,
+    SCENE_GAMEPLAY,
     SCENE_OPTIONS,
     SCENE_SELECT,
     SCENE_SCORES,
@@ -34,7 +37,28 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_DONE, // the scene is finished
     SCENE_EVENT_SHUTDOWN, // the program ends
     SCENE_EVENT_RESET,
+    SCENE_EVENT_START, // carries a SCENE_EVENT_START_ARGS
+    // The match begins again and keeps its resources: the next story
+    // stage, or a retry.
+    SCENE_EVENT_NEXT_STAGE,
+    SCENE_EVENT_RETRY,
+    // The match begins again as a new game, loading its resources.
+    SCENE_EVENT_RESTART,
 };
+
+// Names how a match is played.
+typedef enum : int32_t {
+    SCENE_EVENT_START_GAME,
+    SCENE_EVENT_START_REPLAY,
+    SCENE_EVENT_START_DEMO,
+} SCENE_EVENT_START_KIND;
+
+// Says how gameplay starts a match; the payload of SCENE_EVENT_START.
+typedef struct {
+    SCENE_EVENT_START_KIND kind;
+    // The replay a replay or a demo plays.
+    char replay_path[0x200];
+} SCENE_EVENT_START_ARGS;
 
 extern const SCENE_FLOW g_SceneFlow;
 

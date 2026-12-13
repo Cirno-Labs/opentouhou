@@ -394,7 +394,6 @@ static CHAIN_STATUS M_Start(
     Session_SetDifficulty(g_Settings->difficulty);
     Session_SetLives(SIDE_P1, select->lives[0]);
     Session_SetLives(SIDE_P2, select->lives[1]);
-    Session_SetStarted(true);
     return M_Leave((int32_t)mode);
 }
 
@@ -992,7 +991,7 @@ static CHAIN_STATUS M_UpdateStage(M_SELECT *const select)
         Sound_PlayEffect(SOUND_EFFECT_OK);
         const int32_t stage = select->stages[select->cursor];
         // The last two entries stand for -1 and -2.
-        Session_SetStage(
+        Session_SetStageChoice(
             stage >= M_STORY_CHARACTER_COUNT
                 ? M_STORY_CHARACTER_COUNT - 1 - stage
                 : stage);

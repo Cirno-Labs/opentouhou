@@ -52,12 +52,7 @@ void Session_SetVariant(const SIDE_ID side, const int32_t variant)
     m_Session.run.variants[side] = variant;
 }
 
-void Session_SetStage(const int32_t stage)
+void Session_SetStageChoice(const int32_t stage)
 {
-    m_Session.run.stage = stage;
-}
-
-void Session_SetStarted(const bool started)
-{
-    m_Session.run.started = started;
+    m_Session.run.stage_choice = stage;
 }

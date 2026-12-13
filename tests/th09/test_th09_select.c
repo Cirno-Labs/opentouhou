@@ -52,7 +52,6 @@ TEST(the_story_starts_with_the_difficulty_and_character_chosen)
     MenuSetup_Press(m_Right);
     MenuSetup_Press(m_Shoot);
     CHECK(!Scene_IsOpen(SCENE_SELECT));
-    CHECK(g_Session->run.started);
     CHECK_EQ_INT(g_Session->run.mode, SESSION_MODE_STORY);
     CHECK_EQ_INT(g_Session->run.difficulty, 2);
     CHECK_EQ_INT(g_Session->run.characters[SIDE_P1], 1);
@@ -104,7 +103,6 @@ TEST(a_character_cancel_goes_back_to_the_difficulty)
     MenuSetup_Run(M_PUSH_FRAMES);
     M_Next(m_Shoot);
     MenuSetup_Press(m_Shoot);
-    CHECK(g_Session->run.started);
     CHECK_EQ_INT(g_Session->run.characters[SIDE_P1], 1);
     MenuSetup_Stop();
 }
@@ -118,10 +116,8 @@ TEST(two_players_choose_with_their_own_inputs_then_the_stage)
     MenuSetup_PressOn(SIDE_P2, m_Right);
     MenuSetup_PressOn(SIDE_P2, m_Shoot);
     MenuSetup_Press(m_Shoot);
-    CHECK(!g_Session->run.started);
     MenuSetup_Run(M_NEXT_FRAMES);
     MenuSetup_Press(m_Shoot);
-    CHECK(g_Session->run.started);
     CHECK_EQ_INT(g_Session->run.mode, SESSION_MODE_MATCH);
     CHECK_EQ_INT(g_Session->run.match, SESSION_MATCH_HUMAN_VS_HUMAN);
     CHECK_EQ_INT(g_Session->run.characters[SIDE_P1], 0);
@@ -130,7 +126,7 @@ TEST(two_players_choose_with_their_own_inputs_then_the_stage)
     CHECK(!g_Session->run.cpu[SIDE_P2]);
     // The cursor starts on the first of the two entries past the open
     // characters, which stands for -1.
-    CHECK_EQ_INT(g_Session->run.stage, -1);
+    CHECK_EQ_INT(g_Session->run.stage_choice, -1);
     MenuSetup_Stop();
 }
 
@@ -147,7 +143,6 @@ TEST(against_the_cpu_the_shared_input_chooses_both_sides)
     MenuSetup_Press(m_Shoot);
     MenuSetup_Run(M_NEXT_FRAMES);
     MenuSetup_Press(m_Shoot);
-    CHECK(g_Session->run.started);
     CHECK_EQ_INT(g_Session->run.match, SESSION_MATCH_HUMAN_VS_COM);
     CHECK_EQ_INT(g_Session->run.characters[SIDE_P1], 0);
     CHECK_EQ_INT(g_Session->run.characters[SIDE_P2], 3);
