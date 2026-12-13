@@ -6,6 +6,7 @@
 #include "th09/menu.h"
 #include "th09/progress.h"
 #include "th09/scene.h"
+#include "th09/scenes/options.h"
 #include "th09/screen_effect.h"
 #include "th09/session.h"
 #include "th09/sound.h"
@@ -39,6 +40,7 @@ typedef enum {
 
 static const M_STATE m_ReturnStates[] = {
     [MENU_RETURN_MENU] = M_STATE_TITLE,
+    [MENU_RETURN_MENU_NOW] = M_STATE_TITLE,
     [MENU_RETURN_LEAVE] = M_STATE_LEAVE,
 };
 
@@ -200,6 +202,7 @@ static CHAIN_STATUS M_ConfirmTitleEntry(M_TITLE *const title)
         return CHAIN_CONTINUE;
     case M_ENTRY_OPTION:
         Sound_PlayEffect(SOUND_EFFECT_OK);
+        Options_Preview();
         title->cursor = 0;
         title->sub_state = M_SUB_OPEN_OPTIONS;
         title->state_frames = 0;
@@ -304,6 +307,10 @@ static CHAIN_STATUS M_UpdatePushed(M_TITLE *const title)
     }
     title->cursor = g_Menu->cursor;
     M_SetState(title, m_ReturnStates[g_Menu->return_to]);
+    // The original's options run the title menu in the calc they leave.
+    if (g_Menu->return_to == MENU_RETURN_MENU_NOW) {
+        return M_UpdateTitle(title);
+    }
     return CHAIN_CONTINUE;
 }
 

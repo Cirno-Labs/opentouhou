@@ -1,6 +1,7 @@
 #include "th09/scene.h"
 
 #include "th09/buttons.h"
+#include "th09/scenes/options.h"
 #include "th09/scenes/select.h"
 #include "th09/scenes/title.h"
 
@@ -9,6 +10,7 @@
 
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_TITLE] = &g_SceneTitle,
+    [SCENE_OPTIONS] = &g_SceneOptions,
     [SCENE_SELECT] = &g_SceneSelect,
 };
 

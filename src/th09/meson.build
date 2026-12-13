@@ -17,6 +17,7 @@ th09_lib = static_library(
   'replay.c',
   'saves.c',
   'scene.c',
+  'scenes/options.c',
   'scenes/select.c',
   'scenes/title.c',
   'screen_effect.c',

@@ -150,6 +150,13 @@ void Menu_ShowChoice(
     vm->pending_interrupt = 7;
 }
 
+void Menu_ShowEntryFrame(const int32_t frame, const int32_t index)
+{
+    ANM_VM *const vm = &m_Menu.sprites[index];
+    Anm_SetSprite(vm, vm->base_sprite + frame * 2);
+    vm->pending_interrupt = 7;
+}
+
 void Menu_StartHelp(void)
 {
     for (int32_t i = 0; i < MENU_HELP_COUNT; i++) {

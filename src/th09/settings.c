@@ -7,6 +7,12 @@
 static const char *const m_MusicNames[] = { "off", "wave", "midi", nullptr };
 static const char *const m_ColorNames[] = { "32", "16", nullptr };
 
+static const char *const m_DeviceNames[] = {
+    "pad1", "pad2", "keyboard", "keyboard_left", "keyboard_right", nullptr,
+};
+
+static const char *const m_ChargeNames[] = { "slow", "charge", nullptr };
+
 static const CONFIG_OPTION m_Options[] = {
     CONFIG_INT(SETTINGS, "game", "difficulty", difficulty, M_DIFFICULTY, 0, 4),
     CONFIG_ENUM(
@@ -18,6 +24,19 @@ static const CONFIG_OPTION m_Options[] = {
     CONFIG_INT(
         SETTINGS, "game", "bgm_volume", bgm_volume, M_BGM_VOLUME, 0, 100),
     CONFIG_INT(SETTINGS, "game", "se_volume", se_volume, M_SE_VOLUME, 0, 100),
+    CONFIG_INT(SETTINGS, "game", "lives", lives, 0, 0, 2),
+    CONFIG_ENUM(
+        SETTINGS, "game", "p1_device", devices[0], SETTINGS_DEVICE_PAD1,
+        m_DeviceNames),
+    CONFIG_ENUM(
+        SETTINGS, "game", "p2_device", devices[1], SETTINGS_DEVICE_PAD2,
+        m_DeviceNames),
+    CONFIG_ENUM(
+        SETTINGS, "game", "p1_charge", charges[0], SETTINGS_CHARGE_SLOW,
+        m_ChargeNames),
+    CONFIG_ENUM(
+        SETTINGS, "game", "p2_charge", charges[1], SETTINGS_CHARGE_SLOW,
+        m_ChargeNames),
 };
 
 static const CONFIG_SCHEMA m_Schema = CONFIG_SCHEMA_OF(SETTINGS, m_Options);
@@ -30,6 +49,7 @@ static SETTINGS m_Settings = {
     .show_fps = true,
     .bgm_volume = M_BGM_VOLUME,
     .se_volume = M_SE_VOLUME,
+    .devices = { SETTINGS_DEVICE_PAD1, SETTINGS_DEVICE_PAD2 },
 };
 
 const SETTINGS *const g_Settings = &m_Settings;

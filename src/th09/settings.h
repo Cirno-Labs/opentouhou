@@ -20,6 +20,23 @@ typedef enum {
     SETTINGS_COLOR_16 = 1,
 } SETTINGS_COLOR;
 
+// Names the device that a side's input comes from, as the key config lists
+// them: a pad, or the whole keyboard or one half of it.
+typedef enum {
+    SETTINGS_DEVICE_PAD1 = 0,
+    SETTINGS_DEVICE_PAD2 = 1,
+    SETTINGS_DEVICE_KEYBOARD = 2,
+    SETTINGS_DEVICE_KEYBOARD_LEFT = 3,
+    SETTINGS_DEVICE_KEYBOARD_RIGHT = 4,
+    SETTINGS_DEVICE_COUNT = 5,
+} SETTINGS_DEVICE;
+
+// Names what a side's focus button does: move slowly, or charge.
+typedef enum {
+    SETTINGS_CHARGE_SLOW = 0,
+    SETTINGS_CHARGE_CHARGE = 1,
+} SETTINGS_CHARGE;
+
 typedef struct {
     // The difficulty that the difficulty select starts on, from 0 to 4:
     // Easy to Lunatic, then Extra.
@@ -34,6 +51,12 @@ typedef struct {
     // The music and sound effect volumes in percent, from 0 to 100.
     int32_t bgm_volume;
     int32_t se_volume;
+    // The options' first choice, from 0 to 2: a continue of the story gives
+    // this many lives and two more.
+    int32_t lives;
+    // By side, P1 and P2: a SETTINGS_DEVICE and a SETTINGS_CHARGE.
+    int32_t devices[2];
+    int32_t charges[2];
 } SETTINGS;
 
 extern const SETTINGS *const g_Settings;

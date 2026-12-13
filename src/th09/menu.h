@@ -22,10 +22,12 @@
 #define MENU_FIRST_RESULT_TEXT_SPRITE 0x500
 
 // Names where the title goes as the scene pushed over it pops: nowhere yet,
-// to the title menu, or out of the title.
+// to the title menu from the next calc or from this one, or out of the
+// title.
 typedef enum {
     MENU_RETURN_NONE,
     MENU_RETURN_MENU,
+    MENU_RETURN_MENU_NOW,
     MENU_RETURN_LEAVE,
 } MENU_RETURN;
 
@@ -76,6 +78,9 @@ int32_t Menu_MoveCursor4(SIDE_ID side, int32_t *cursor, int32_t count);
 // Shows variant 1 of count sprites from first, and variant 0 of the one at
 // chosen. Unlike th08's, it also sends interrupt 8 to each, then 7 to chosen.
 void Menu_ShowChoice(int32_t first, int32_t count, int32_t chosen);
+
+// Shows variant frame of the sprite at index, with interrupt 7.
+void Menu_ShowEntryFrame(int32_t frame, int32_t index);
 
 // Starts the help sprites' scripts and shows the first one.
 void Menu_StartHelp(void);
