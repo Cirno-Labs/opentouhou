@@ -20,6 +20,7 @@ typedef void(__attribute__((thiscall)) * M_ADD_STRING_FN)(
     void *text, void *pos, const char *string);
 typedef int(__attribute__((fastcall)) * M_CALLBACK_FN)(void *arg);
 typedef uint16_t(__attribute__((fastcall)) * M_READ_BUTTONS_FN)(int player);
+typedef void(__attribute__((thiscall)) * M_FINISH_FN)(void *app);
 #pragma GCC diagnostic pop
 
 static const CLOCK_RANGE m_Pacing[] = {
@@ -69,11 +70,44 @@ static bool M_IsLoaded(void)
     return RETAIL_MAIN_MENU_PTR->loading_state == 0;
 }
 
-// Tells whether a load runs that the native port does at once: the
-// title's as it comes back after a game.
+// Tells whether a load runs that the native port does at once: a match's,
+// or the title's as it comes back after a game. A game that ends sets the
+// match's loading state without a load and leaves it set at the title.
 static bool M_IsLoading(void)
 {
-    return RETAIL_APP_AT->cur_scene == RETAIL_SCENE_TITLE && !M_IsLoaded();
+    if (RETAIL_APP_AT->cur_scene == RETAIL_SCENE_TITLE) {
+        return !M_IsLoaded();
+    }
+    return RETAIL_GAME_MANAGER_AT->loading_thread_state != 0;
+}
+
+// Tells whether a calc only ended the match: the game manager marks the
+// next load before a thread runs it, in a calc that the native port has
+// too.
+static bool M_EndedStage(void)
+{
+    return RETAIL_APP_AT->cur_scene != RETAIL_SCENE_TITLE
+        && RETAIL_GAME_MANAGER_AT->loading_thread_state == 1
+        && RETAIL_APP_AT->sub_thread_running == 0;
+}
+
+// Tells whether the match's loading thread reached its end and waits for
+// the next calc to let it finish.
+static volatile LONG m_LoadEnding;
+
+// Lets the match's loading thread finish before a calc when it reached
+// its end, so that every calc sees it either running or done. It needs
+// the calcs only while the game manager holds it.
+static void M_FinishStageLoad(void)
+{
+    if (InterlockedCompareExchange(&m_LoadEnding, 0, 1) != 1) {
+        return;
+    }
+    const volatile RETAIL_GAME_MANAGER *const manager = RETAIL_GAME_MANAGER_AT;
+    while (manager->loading_thread_state == 1
+           && (manager->state_flags & RETAIL_GAME_MANAGER_HOLD_LOADING) == 0) {
+        Sleep(0);
+    }
 }
 
 // Takes buttons into input as ReadButtons does after its read.
@@ -135,10 +169,11 @@ static int __attribute__((thiscall)) M_RunCalcChain(void *const chain)
     if (!m_Loaded) {
         return ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
     }
+    M_FinishStageLoad();
     const bool loading = M_IsLoading();
     Retail_StartCalc();
     const int result = ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
-    if (loading || M_IsLoading()) {
+    if (loading || (M_IsLoading() && !M_EndedStage())) {
         Retail_SkipCalc();
     } else {
         Retail_EndCalc();
@@ -172,6 +207,17 @@ static int __attribute__((fastcall)) M_PlayOnUpdate2(void *const replay)
     return result;
 }
 
+// Holds the match's loading thread at its end until a calc starts, for
+// M_FinishStageLoad.
+static void __attribute__((thiscall)) M_FinishLoadingSprites(void *const app)
+{
+    ((M_FINISH_FN)RETAIL_FINISH_LOADING_SPRITES)(app);
+    InterlockedExchange(&m_LoadEnding, 1);
+    while (InterlockedCompareExchange(&m_LoadEnding, 1, 1) != 0) {
+        Sleep(0);
+    }
+}
+
 // Keeps the MainMenu that the title's calc runs, for M_Idle.
 static int __attribute__((fastcall)) M_MainMenuOnUpdate(void *const menu)
 {
@@ -191,6 +237,9 @@ static RESULT M_Hook(void *const context)
     MUST(Patch_Value32(
         RETAIL_MAIN_MENU_ON_UPDATE_SITE, RETAIL_MAIN_MENU_ON_UPDATE,
         (uint32_t)(uintptr_t)M_MainMenuOnUpdate));
+    MUST(Patch_Call(
+        RETAIL_FINISH_LOADING_SPRITES_CALL, RETAIL_FINISH_LOADING_SPRITES,
+        (uintptr_t)M_FinishLoadingSprites));
     MUST(Patch_Call(
         RETAIL_READ_INPUTS_CALL, RETAIL_READ_INPUTS, (uintptr_t)M_ReadInputs));
     return Patch_Call(

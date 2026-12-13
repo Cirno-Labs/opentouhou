@@ -15,6 +15,10 @@
 // App::OnUpdate's call of ReadInputs, a fastcall without arguments.
 #define RETAIL_READ_INPUTS_CALL 0x0043112d
 #define RETAIL_READ_INPUTS 0x0042e9c0
+// GameManager::LoadingThread's call of App::FinishLoadingSprites, after
+// its last wait for the calcs.
+#define RETAIL_FINISH_LOADING_SPRITES_CALL 0x0041b570
+#define RETAIL_FINISH_LOADING_SPRITES 0x004304a0
 // DrawFps's call of AddString with the frame rate.
 #define RETAIL_ADD_FPS_CALL 0x0043191d
 
@@ -113,3 +117,18 @@ static_assert(offsetof(RETAIL_MAIN_MENU, loading_state) == 0x1b238);
 // g_MainMenu, the MainMenu that SetUpTitleScene allocated last. It points
 // at freed memory once the title ends.
 #define RETAIL_MAIN_MENU_PTR (*(RETAIL_MAIN_MENU *const *)0x004ac8c0)
+
+// g_GameManager at 0x4a7d90.
+typedef struct {
+    uint8_t pad_000[0x124];
+    // Set while the match's loading thread runs, 2 when it failed.
+    int32_t loading_thread_state;
+    uint8_t pad_128[0x0c];
+    // Bits 5 and 6 hold the loading thread at its end.
+    uint32_t state_flags;
+} RETAIL_GAME_MANAGER;
+static_assert(offsetof(RETAIL_GAME_MANAGER, loading_thread_state) == 0x124);
+static_assert(offsetof(RETAIL_GAME_MANAGER, state_flags) == 0x134);
+#define RETAIL_GAME_MANAGER_AT ((RETAIL_GAME_MANAGER *)0x004a7d90)
+
+#define RETAIL_GAME_MANAGER_HOLD_LOADING 0x60
