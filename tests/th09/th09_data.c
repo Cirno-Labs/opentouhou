@@ -126,6 +126,29 @@ void Th09Data_OpenFiles(const char *const directory)
     ASSERT(Result_Ignore(NullHost_OpenFiles(directory, directory)));
 }
 
+void Th09Data_WriteMsg(
+    const char *const directory, const char *const name,
+    const TH09_DATA_MSG_SCRIPT *const scripts, const int32_t count)
+{
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    Writer_WriteI32(&writer, count);
+    uint32_t offset = 4 + (uint32_t)count * 8;
+    for (int32_t i = 0; i < count; i++) {
+        Writer_WriteU32(&writer, scripts[i].size == 0 ? 0 : offset);
+        Writer_WriteI32(&writer, scripts[i].weight);
+        offset += (uint32_t)scripts[i].size;
+    }
+    for (int32_t i = 0; i < count; i++) {
+        Writer_WriteBytes(&writer, scripts[i].bytes, scripts[i].size);
+    }
+    size_t size = 0;
+    uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
+    Result_Ignore(Writer_Close(&writer));
+    Th09Data_WriteFile(directory, name, bytes, size);
+    Allocator_Free(&g_HeapAllocator, bytes, size);
+}
+
 RESULT Th09Data_Mount(const char *const directory)
 {
     Th09Data_OpenFiles(directory);

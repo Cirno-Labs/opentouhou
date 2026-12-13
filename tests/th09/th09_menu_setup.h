@@ -1,5 +1,6 @@
 #pragma once
 
+#include "tests/th09/th09_data.h"
 #include "th09/buttons.h"
 
 #include <stdint.h>
@@ -18,6 +19,11 @@ void MenuSetup_Start(const char *case_name);
 
 // Writes data as the loose file name of the directory.
 void MenuSetup_WriteFile(const char *name, const void *data, size_t size);
+
+// Writes the MSG file name in the setup's directory, over the one that
+// MenuSetup_Start wrote.
+void MenuSetup_WriteMsg(
+    const char *name, const TH09_DATA_MSG_SCRIPT *scripts, int32_t count);
 
 void MenuSetup_Stop(void);
 

@@ -314,6 +314,9 @@ void Player_Reset(SIDE_ID side);
 // Brings side's player in from below, as the round's dialogue does.
 void Player_Enter(SIDE_ID side);
 
+// Ends side's combo, as a round is decided.
+void Player_EndCombo(SIDE_ID side);
+
 // Kills side's player. Exposed for the bullets and the enemies.
 void Player_Die(SIDE_ID side);
 

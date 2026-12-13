@@ -4,6 +4,7 @@
 #include "th09/ascii.h"
 #include "th09/buttons.h"
 #include "th09/game_time.h"
+#include "th09/gui.h"
 #include "th09/playfield.h"
 #include "th09/session.h"
 #include "th09/settings.h"
@@ -287,13 +288,17 @@ PLAYER_CONTACT Player_CheckGraze(
 void Player_AddGauge(const SIDE_ID side, const float amount)
 {
     PLAYER *const player = M_Get(side);
-    // gui: as the gauge passes a level, flash the new one.
+    const int32_t before = (int32_t)player->shots.gauge / 100;
     player->shots.gauge += amount;
     if (g_Session->run.characters[side] == CHARACTER_MARISA) {
         player->shots.gauge += amount * 0.15f;
     }
     if (player->shots.gauge >= PLAYER_GAUGE_MAX) {
         player->shots.gauge = PLAYER_GAUGE_MAX;
+    }
+    const int32_t after = (int32_t)player->shots.gauge / 100;
+    if (before != after) {
+        Gui_ShowLevel(side, after);
     }
 }
 
@@ -363,7 +368,9 @@ void Player_AddCombo(
 {
     PLAYER *const player = M_Get(side);
     PLAYER_COMBO *const combo = &player->combo;
-    // gui: no combo counts once the round is decided.
+    if (g_Gui->round.decided) {
+        return;
+    }
     combo->idle_frames = 0;
     combo->count++;
     if (combo->max_count < combo->count) {
@@ -464,7 +471,9 @@ static void M_UpdateCombo(const SIDE_ID side, PLAYER_COMBO *const combo)
 
 void Player_AddDrop(const SIDE_ID side, const int32_t kind, const VEC3 pos)
 {
-    // gui: no drop starts once the round is decided.
+    if (g_Gui->round.state != GUI_ROUND_PLAYING) {
+        return;
+    }
     PLAYER *const player = M_Get(side);
     for (int32_t i = 0; i < PLAYER_DROP_COUNT; i++) {
         PLAYER_DROP *const drop = &player->drops[i];
@@ -851,7 +860,7 @@ static void M_ReleaseCharge(PLAYER *const player, const SIDE_ID side)
             M_StartBossAttack(player, 0);
         }
     }
-    // gui: hide the charge meter.
+    Gui_HideCharge(side);
     Timer_Set(&player->shots.charge_hold, -1);
     player->shots.charge = 0.0f;
     if (M_Frames(&player->shots.shot_cooldown) > 0) {
@@ -869,7 +878,7 @@ static bool M_HoldCharge(PLAYER *const player, const SIDE_ID side)
     }
     if (player->shots.charge == 0.0f) {
         M_PlaySound(side, SOUND_EFFECT_CHARGE_0);
-        // gui: show the charge meter.
+        Gui_ShowCharge(side);
     }
     const int32_t before = (int32_t)player->shots.charge / 100;
     player->shots.charge += speed * player->shot_type->charge_speed;
@@ -1168,9 +1177,16 @@ void Player_Enter(const SIDE_ID side)
     Timer_Set(&player->state.timer, 0);
 }
 
+void Player_EndCombo(const SIDE_ID side)
+{
+    M_EndCombo(side, &M_Get(side)->combo);
+}
+
 void Player_Die(const SIDE_ID side)
 {
-    // gui: no death once the round is decided.
+    if (g_Gui->round.decided) {
+        return;
+    }
     PLAYER *const player = M_Get(side);
     Sound_PlayEffectAt(SOUND_EFFECT_PLAYER_DEATH, player->pos.x);
     // session: the rank's life loss, plus its CPU loss for a CPU side.
@@ -1179,14 +1195,14 @@ void Player_Die(const SIDE_ID side)
         // characters: Tewi with 200 or more in the gauge starts a boss
         // attack in place of losing.
         player->state.lives = 0;
-        // gui: count the round for the other side.
+        Gui_CountRoundWin((SIDE_ID)(1 - side));
         EffectPool_SpawnReserved(
             side, 0x13, player->pos, 4, COLOR_ARGB(0xff, 0x40, 0x40, 0xff));
     } else if (player->state.lives - loss > 1) {
         player->state.lives -= loss;
     } else {
         M_PlaySound(side, SOUND_EFFECT_LIFE);
-        // gui: sound the last life alarm.
+        Gui_ShowAlarm(side, GUI_ALARM_LAST_LIFE);
         player->state.lives = 1;
     }
     player->state.value = PLAYER_DYING;
@@ -1195,7 +1211,7 @@ void Player_Die(const SIDE_ID side)
     player->move.angle = angle;
     player->move.delta =
         (VEC3) { cosf(angle), sinf(angle), player->move.delta.z };
-    // gui: flash the side's frame red for 60 frames.
+    Gui_FlashOutline(side);
     M_StopFocus(player);
     // session: lower the rank's item gauge by 1500 and its life loss.
     M_EndCombo(side, &player->combo);
@@ -1298,8 +1314,8 @@ static void M_UpdateInvulnerable(PLAYER *const player)
 // A press of bomb starts the boss attack that the gauge holds, using it.
 static void M_UpdateSpellInput(PLAYER *const player)
 {
-    // gui: not once the round is decided.
-    if (player->state.value == PLAYER_DYING
+    if (g_Gui->round.state != GUI_ROUND_PLAYING
+        || player->state.value == PLAYER_DYING
         || !(player->input.held & BUTTONS_MASK_bomb)) {
         return;
     }
@@ -1341,8 +1357,9 @@ static CHAIN_STATUS M_Update(void *const arg)
     M_UpdateInvulnerable(player);
     player->input = player->strategy->control(side);
     M_UpdateAreas(player);
-    // gui: neither runs while the dialogue does.
-    M_UpdateSpellInput(player);
+    if (!Gui_IsMsgRunning()) {
+        M_UpdateSpellInput(player);
+    }
     if (player->state.value != PLAYER_HELD
         && player->state.value != PLAYER_DYING
         && player->state.value != PLAYER_RESPAWNING) {
@@ -1350,14 +1367,18 @@ static CHAIN_STATUS M_Update(void *const arg)
     }
     Anm_Step(&player->vm);
     M_UpdateBullets(player, side);
-    player->combo.idle_frames++;
-    if (player->state.last_life_alert) {
-        M_PlaySound(side, SOUND_EFFECT_LIFE);
-        // gui: sound the last life alarm, with the CPU's timer for P1
-        // against the CPU.
-        player->state.last_life_alert = false;
+    if (!Gui_IsMsgRunning()) {
+        player->combo.idle_frames++;
+        if (player->state.last_life_alert) {
+            M_PlaySound(side, SOUND_EFFECT_LIFE);
+            Gui_ShowAlarm(side, GUI_ALARM_LAST_LIFE);
+            // player/cpu: P1 against the CPU shows the CPU's timer.
+            player->state.last_life_alert = false;
+        }
+        if (g_Gui->round.state == GUI_ROUND_PLAYING) {
+            M_UpdateShotInput(player, side);
+        }
     }
-    M_UpdateShotInput(player, side);
     // bullet_pool: while alive and outside release_guard, a bullet that
     // touches the hitbox kills the player.
     player->orb_target = (VEC3) { -999.0f, -999.0f, 0.0f };
@@ -1401,8 +1422,9 @@ static CHAIN_STATUS M_Draw(void *const arg)
     const ANM_DRAW draw = Playfield_GetDraw(side);
     if (player->state.value != PLAYER_WAITING) {
         M_DrawBullets(player, side, PLAYER_BULLET_FLYING);
-        // gui: a player out of lives hides once the round's end shows.
-        if (player->state.lives != 0) {
+        const bool end_shows =
+            g_Gui->round.state == GUI_ROUND_SCORED || g_Gui->round.frames > 30;
+        if (player->state.lives != 0 || !end_shows) {
             player->vm.pos = Playfield_ToScreen(side, player->pos);
             player->vm.pos.z = 0.1f;
             Anm_DrawUnrotated(&player->vm, &draw);

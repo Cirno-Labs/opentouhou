@@ -135,6 +135,25 @@ static void M_WriteWorlds(void)
     }
 }
 
+// Brings both players in and ends.
+static const uint8_t m_EnterScript[] = {
+    0, 0, 23, 4, 0, 0, 0, 0, 0, 0, 23, 4, 1, 0, 0, 0, 0, 0, 0, 0,
+};
+
+// Writes a dialogue file of 220 scripts that each run m_EnterScript.
+static void M_WriteMsg(const char *const name)
+{
+    static TH09_DATA_MSG_SCRIPT scripts[220];
+    for (int32_t i = 0; i < 220; i++) {
+        scripts[i] = (TH09_DATA_MSG_SCRIPT) {
+            .bytes = m_EnterScript,
+            .size = sizeof(m_EnterScript),
+            .weight = 0x100,
+        };
+    }
+    Th09Data_WriteMsg(m_Directory, name, scripts, 220);
+}
+
 // Writes each character's files that a match loads: both ANMs, with the
 // player's script and the shots' after it, and the SHT file.
 static void M_WritePlayers(void)
@@ -146,6 +165,12 @@ static void M_WritePlayers(void)
         M_WriteAnm(anm, 8);
         M_WriteAnm(variant, 8);
         Th09Data_WriteSht(m_Directory, sht);
+        char *const msg = Str_Format("pl%02d.msg", i);
+        char *const match_msg = Str_Format("pl%02d_match.msg", i);
+        M_WriteMsg(msg);
+        M_WriteMsg(match_msg);
+        Mem_Free(msg);
+        Mem_Free(match_msg);
         Mem_Free(anm);
         Mem_Free(variant);
         Mem_Free(sht);
@@ -168,6 +193,7 @@ void MenuSetup_Start(const char *const case_name)
     M_WriteAnm("title01.anm", MENU_SPRITE_COUNT);
     M_WriteAnm("resulttext.anm", 0x10);
     M_WriteAnm("text.anm", 0x10);
+    M_WriteAnm("front.anm", 0x58);
     M_WriteComments();
     M_WriteWorlds();
     M_WritePlayers();
@@ -192,6 +218,13 @@ void MenuSetup_WriteFile(
     const char *const name, const void *const data, const size_t size)
 {
     Th09Data_WriteFile(m_Directory, name, data, size);
+}
+
+void MenuSetup_WriteMsg(
+    const char *const name, const TH09_DATA_MSG_SCRIPT *const scripts,
+    const int32_t count)
+{
+    Th09Data_WriteMsg(m_Directory, name, scripts, count);
 }
 
 void MenuSetup_Stop(void)
