@@ -34,6 +34,27 @@ static void M_SampleStage(
     out[8] = State_F32(RETAIL_APP_AT->cameras[side].eye[2]);
 }
 
+// The player columns of a side.
+#define M_PLAYER_COLUMNS (TH09_COLUMN_p2_player_x - TH09_COLUMN_p1_player_x)
+
+// Fills the player columns from column on with side's player, or with 0
+// while it has none.
+static void M_SamplePlayer(
+    uint32_t *const row, const int32_t column, const SIDE_ID side)
+{
+    const RETAIL_PLAYER *const player =
+        RETAIL_GAME_MANAGER_AT->sides[side].player;
+    if (player == nullptr) {
+        memset(&row[column], 0, M_PLAYER_COLUMNS * sizeof(*row));
+        return;
+    }
+    uint32_t *const out = &row[column];
+    out[0] = State_F32(player->pos[0]);
+    out[1] = State_F32(player->pos[1]);
+    out[2] = (uint32_t)player->state;
+    out[3] = State_F32(player->gauge);
+}
+
 void Th09Retail_Sample(void *const context, uint32_t *const row)
 {
     const RETAIL_PLAYER_INPUT *const inputs = RETAIL_PLAYER_INPUTS_AT;
@@ -44,4 +65,6 @@ void Th09Retail_Sample(void *const context, uint32_t *const row)
     row[TH09_COLUMN_stage] = 0;
     M_SampleStage(row, TH09_COLUMN_p1_stage_frames, SIDE_P1);
     M_SampleStage(row, TH09_COLUMN_p2_stage_frames, SIDE_P2);
+    M_SamplePlayer(row, TH09_COLUMN_p1_player_x, SIDE_P1);
+    M_SamplePlayer(row, TH09_COLUMN_p2_player_x, SIDE_P2);
 }

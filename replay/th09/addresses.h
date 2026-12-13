@@ -151,10 +151,23 @@ static_assert(offsetof(RETAIL_STAGE, script_time) == 0xc58);
 static_assert(offsetof(RETAIL_STAGE, frames) == 0xc68);
 static_assert(offsetof(RETAIL_STAGE, camera_pos) == 0xc70);
 
+// A side's Player, which Player::RegisterChain allocates.
+typedef struct {
+    int32_t state;
+    uint8_t pad_004[0x1b84];
+    float pos[3];
+    uint8_t pad_1b94[0x2e7f4];
+    // The spell gauge, 1 to 400.
+    float gauge;
+} RETAIL_PLAYER;
+static_assert(offsetof(RETAIL_PLAYER, pos) == 0x1b88);
+static_assert(offsetof(RETAIL_PLAYER, gauge) == 0x30388);
+
 // A GameSide of g_GameManager, indexed by SIDE_ID.
 typedef struct {
     RETAIL_STAGE *stage;
-    uint8_t pad_04[0x34];
+    RETAIL_PLAYER *player;
+    uint8_t pad_08[0x30];
 } RETAIL_GAME_SIDE;
 static_assert(sizeof(RETAIL_GAME_SIDE) == 0x38);
 
