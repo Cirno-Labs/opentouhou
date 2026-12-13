@@ -18,6 +18,15 @@ TEST(reset_places_the_area_the_player_area_and_the_viewports)
     CHECK(g_Playfield->viewports[SIDE_SHARED].max_z == 1.0f);
 }
 
+TEST(reset_clears_the_shakes)
+{
+    Playfield_SetShake(SIDE_P2, (VEC2) { 3.0f, -2.0f });
+    CHECK(g_Playfield->shakes[SIDE_P2].x == 3.0f);
+    Playfield_Reset();
+    CHECK(g_Playfield->shakes[SIDE_P2].x == 0.0f);
+    CHECK(g_Playfield->shakes[SIDE_P2].y == 0.0f);
+}
+
 TEST(to_screen_offsets_by_the_viewport_of_the_side)
 {
     Playfield_Reset();

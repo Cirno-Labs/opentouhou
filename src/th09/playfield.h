@@ -22,13 +22,19 @@ typedef struct {
     // The screen rectangles of the two play areas, and the whole screen for
     // SIDE_SHARED.
     VIEWPORT viewports[SIDE_COUNT];
+    // The offsets in pixels that each view's sprites shake by.
+    VEC2 shakes[SIDE_COUNT];
 } PLAYFIELD;
 
 extern const PLAYFIELD *const g_Playfield;
 
 // Sets the area to -144, 0, 288 x 448, the player area to -136, 16,
 // 272 x 416 and the viewports to 16, 16 and 336, 16, both 288 x 448.
+// Clears the shakes.
 void Playfield_Reset(void);
+
+// Sets the offset that the sprites of side's view shake by.
+void Playfield_SetShake(SIDE_ID side, VEC2 shake);
 
 // Returns whether a box centered at x, y lies at least partly inside the
 // area. The original ignores the size of the area.
