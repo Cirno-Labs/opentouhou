@@ -4,6 +4,7 @@
 
 - Fixed `--help` beside a mistyped option, which reported the mistake
   instead of printing the help.
+- Fixed a potential crash when a game ends.
 
 ## 1.0.2 (2026-12-08)
 
