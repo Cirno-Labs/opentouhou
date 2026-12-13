@@ -75,9 +75,19 @@ typedef struct {
 static_assert(offsetof(RETAIL_RNG, generated) == 0x04);
 #define RETAIL_RNG_AT ((RETAIL_RNG *)0x004ace0c)
 
+// A Camera of g_App: where it is, before its offset.
+typedef struct {
+    float eye[3];
+    uint8_t pad_0c[0xe4];
+} RETAIL_CAMERA;
+static_assert(sizeof(RETAIL_CAMERA) == 0xf0);
+
 // g_App at 0x4b3100.
 typedef struct {
-    uint8_t pad_000[0x58c];
+    uint8_t pad_000[0x78];
+    // The cameras of P1's and P2's play areas, and the whole screen's.
+    RETAIL_CAMERA cameras[3];
+    uint8_t pad_348[0x244];
     int32_t cur_scene;
     uint8_t pad_590[0x14];
     // Counts the frames left that draw the whole screen.
@@ -91,6 +101,7 @@ typedef struct {
     // sees it end.
     int32_t loading_thread_state;
 } RETAIL_APP;
+static_assert(offsetof(RETAIL_APP, cameras) == 0x78);
 static_assert(offsetof(RETAIL_APP, cur_scene) == 0x58c);
 static_assert(offsetof(RETAIL_APP, redraw_frames) == 0x5a4);
 static_assert(offsetof(RETAIL_APP, game_speed) == 0x5b8);
@@ -118,15 +129,49 @@ static_assert(offsetof(RETAIL_MAIN_MENU, loading_state) == 0x1b238);
 // at freed memory once the title ends.
 #define RETAIL_MAIN_MENU_PTR (*(RETAIL_MAIN_MENU *const *)0x004ac8c0)
 
+// A Timer: it counts in current, and in current_f below a full frame.
+typedef struct {
+    int32_t previous;
+    float current_f;
+    int32_t current;
+} RETAIL_TIMER;
+static_assert(sizeof(RETAIL_TIMER) == 0x0c);
+
+// A side's Stage, which Stage::RegisterChain allocates.
+typedef struct {
+    uint8_t pad_000[0xc58];
+    RETAIL_TIMER script_time;
+    int32_t script_index;
+    // Counts the stage's updates.
+    int32_t frames;
+    uint8_t pad_c6c[0x04];
+    float camera_pos[3];
+} RETAIL_STAGE;
+static_assert(offsetof(RETAIL_STAGE, script_time) == 0xc58);
+static_assert(offsetof(RETAIL_STAGE, frames) == 0xc68);
+static_assert(offsetof(RETAIL_STAGE, camera_pos) == 0xc70);
+
+// A GameSide of g_GameManager, indexed by SIDE_ID.
+typedef struct {
+    RETAIL_STAGE *stage;
+    uint8_t pad_04[0x34];
+} RETAIL_GAME_SIDE;
+static_assert(sizeof(RETAIL_GAME_SIDE) == 0x38);
+
 // g_GameManager at 0x4a7d90.
 typedef struct {
-    uint8_t pad_000[0x124];
+    RETAIL_GAME_SIDE sides[3];
+    uint8_t pad_0a8[0x4c];
+    // The stage, an index into g_StageFiles.
+    int32_t stage;
+    uint8_t pad_0f8[0x2c];
     // Set while the match's loading thread runs, 2 when it failed.
     int32_t loading_thread_state;
     uint8_t pad_128[0x0c];
     // Bits 5 and 6 hold the loading thread at its end.
     uint32_t state_flags;
 } RETAIL_GAME_MANAGER;
+static_assert(offsetof(RETAIL_GAME_MANAGER, stage) == 0xf4);
 static_assert(offsetof(RETAIL_GAME_MANAGER, loading_thread_state) == 0x124);
 static_assert(offsetof(RETAIL_GAME_MANAGER, state_flags) == 0x134);
 #define RETAIL_GAME_MANAGER_AT ((RETAIL_GAME_MANAGER *)0x004a7d90)

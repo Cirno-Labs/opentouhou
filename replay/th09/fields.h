@@ -4,10 +4,31 @@
 // where kind says how a column is printed: U32, I32, F32 (bits) or HASH.
 // Only the columns that the native port has so far.
 
+// The p1_ and p2_ columns from stage_frames to eye_z are each side's
+// stage and the eye of its camera, 0 while the side has no stage.
 #define TH09_CALC_FIELDS(X)                                                    \
     X(p1_buttons, U32)                                                         \
     X(p2_buttons, U32)                                                         \
     X(shared_buttons, U32)                                                     \
-    X(game_speed, F32)
+    X(game_speed, F32)                                                         \
+    X(stage, U32)                                                              \
+    X(p1_stage_frames, U32)                                                    \
+    X(p1_stage_time, I32)                                                      \
+    X(p1_stage_index, I32)                                                     \
+    X(p1_camera_x, F32)                                                        \
+    X(p1_camera_y, F32)                                                        \
+    X(p1_camera_z, F32)                                                        \
+    X(p1_eye_x, F32)                                                           \
+    X(p1_eye_y, F32)                                                           \
+    X(p1_eye_z, F32)                                                           \
+    X(p2_stage_frames, U32)                                                    \
+    X(p2_stage_time, I32)                                                      \
+    X(p2_stage_index, I32)                                                     \
+    X(p2_camera_x, F32)                                                        \
+    X(p2_camera_y, F32)                                                        \
+    X(p2_camera_z, F32)                                                        \
+    X(p2_eye_x, F32)                                                           \
+    X(p2_eye_y, F32)                                                           \
+    X(p2_eye_z, F32)
 
 #define TH09_COLUMNS(X) TH09_CALC_FIELDS(X)
