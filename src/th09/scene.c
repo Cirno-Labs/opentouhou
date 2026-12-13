@@ -1,6 +1,7 @@
 #include "th09/scene.h"
 
 #include "th09/buttons.h"
+#include "th09/scenes/music_room.h"
 #include "th09/scenes/options.h"
 #include "th09/scenes/replays.h"
 #include "th09/scenes/scores.h"
@@ -13,7 +14,7 @@
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_TITLE] = &g_SceneTitle,     [SCENE_OPTIONS] = &g_SceneOptions,
     [SCENE_SELECT] = &g_SceneSelect,   [SCENE_SCORES] = &g_SceneScores,
-    [SCENE_REPLAYS] = &g_SceneReplays,
+    [SCENE_REPLAYS] = &g_SceneReplays, [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
@@ -22,12 +23,15 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_OPEN_OPTIONS, .push = SCENE_OPTIONS },
         { .on = SCENE_EVENT_OPEN_SCORES, .push = SCENE_SCORES },
         { .on = SCENE_EVENT_OPEN_REPLAYS, .push = SCENE_REPLAYS },
+        { .on = SCENE_EVENT_OPEN_MUSIC_ROOM, .push = SCENE_MUSIC_ROOM },
         { .on = SCENE_EVENT_SHUTDOWN, .pop = true },
         { .on = SCENE_EVENT_RESET, .switch_to = SCENE_RESET }),
     [SCENE_OPTIONS] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_SELECT] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_SCORES] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_REPLAYS] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_MUSIC_ROOM] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
 };
 
 static CHAIN_ELEM m_Elem;

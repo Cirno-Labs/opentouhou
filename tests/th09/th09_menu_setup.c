@@ -18,10 +18,13 @@
 #include "th09/sound.h"
 
 #include "core/base/memory.h"
+#include "core/base/string.h"
 #include "core/image.h"
 #include "core/io/file.h"
 #include "core/io/writer.h"
 #include "stg/chain.h"
+
+#include <string.h>
 
 #define M_SPRITE_OP 3
 #define M_STOP_OP 20
@@ -82,6 +85,22 @@ static void M_WriteAnm(const char *const name, const int32_t count)
     AnmBuilder_WriteFile(&builder, m_Directory, name);
 }
 
+// Writes sprt/musiccmt.txt with MENU_SETUP_TUNE_COUNT tunes,
+// bgm/th09_00.mid onwards.
+static void M_WriteComments(void)
+{
+    char *text = Str_Dup("");
+    for (int32_t i = 0; i < MENU_SETUP_TUNE_COUNT; i++) {
+        char *const next = Str_Format(
+            "%s@bgm/th09_%.2d.mid\nNo.%-2d Title\n\nComment %d\n", text, i, i,
+            i);
+        Mem_Free(text);
+        text = next;
+    }
+    Th09Data_WriteFile(m_Directory, "sprt/musiccmt.txt", text, strlen(text));
+    Mem_Free(text);
+}
+
 void MenuSetup_Start(const char *const case_name)
 {
     m_Directory = TestDir_Prepare(case_name);
@@ -89,13 +108,16 @@ void MenuSetup_Start(const char *const case_name)
     Th09Data_WriteMusic(m_Directory, nullptr, 0);
     M_MakeDir("title");
     M_MakeDir("replay");
+    M_MakeDir("sprt");
     M_WriteImage("title/title00.png");
     M_WriteImage("title/select00.png");
     M_WriteImage("title/result00.png");
     M_WriteImage("title/replay00.png");
+    M_WriteImage("title/music00.png");
     M_WriteAnm("title01.anm", MENU_SPRITE_COUNT);
     M_WriteAnm("resulttext.anm", 0x10);
     M_WriteAnm("text.anm", 0x10);
+    M_WriteComments();
     CHECK(Result_Log(Th09Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
     GameTime_Resume();

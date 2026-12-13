@@ -58,6 +58,11 @@ th09_tests = {
     # Reads $TH09_DATA/score.dat, and skips without it.
     'th09/saves/retail': {},
     'th09/screen_effect': {'sources': ['../gfx_recorder.c']},
+    'th09/scenes/music_room': {
+      'part': 'th09_music_room',
+      'sources': th09_menu,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th09/scenes/options': {
       'part': 'th09_options',
       'sources': th09_menu,
