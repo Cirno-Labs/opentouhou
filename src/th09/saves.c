@@ -944,3 +944,8 @@ const SAVED_REPLAY *Saves_GetSlot(const int32_t slot)
 {
     return &m_Saves.slots[slot];
 }
+
+const SAVED_REPLAY *Saves_GetUserReplay(const int32_t index)
+{
+    return &m_Saves.user[index];
+}

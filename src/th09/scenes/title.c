@@ -36,6 +36,7 @@ typedef enum {
     M_STATE_SELECT,
     M_STATE_OPTIONS,
     M_STATE_SCORES,
+    M_STATE_REPLAYS,
     M_STATE_LEAVE,
 } M_STATE;
 
@@ -154,7 +155,7 @@ static CHAIN_STATUS M_EnterTitle(M_TITLE *const title)
             Menu_PlayMusic(0);
         }
         if (prev == M_STATE_BOOT || prev == M_STATE_SELECT
-            || prev == M_STATE_SCORES) {
+            || prev == M_STATE_SCORES || prev == M_STATE_REPLAYS) {
             const RESULT result = Anm_LoadSurface(0, "title/title00.png");
             if (!IS_OK(result)) {
                 return M_FailLoad(result);
@@ -201,6 +202,12 @@ static CHAIN_STATUS M_ConfirmTitleEntry(M_TITLE *const title)
         } else {
             Sound_PlayEffect(SOUND_EFFECT_INVALID);
         }
+        return CHAIN_CONTINUE;
+    case M_ENTRY_REPLAY:
+        Sound_PlayEffect(SOUND_EFFECT_OK);
+        M_Push(title, M_STATE_REPLAYS, SCENE_EVENT_OPEN_REPLAYS);
+        Menu_Interrupt(5);
+        Menu_InterruptHelp(2);
         return CHAIN_CONTINUE;
     case M_ENTRY_RESULT:
         Sound_PlayEffect(SOUND_EFFECT_OK);
@@ -332,6 +339,7 @@ static CHAIN_STATUS M_Update(void)
     case M_STATE_SELECT:
     case M_STATE_OPTIONS:
     case M_STATE_SCORES:
+    case M_STATE_REPLAYS:
         status = M_UpdatePushed(title);
         break;
     case M_STATE_BOOT:
