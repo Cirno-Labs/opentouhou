@@ -1,6 +1,7 @@
 #include "th09/scenes/gameplay.h"
 
 #include "th09/buttons.h"
+#include "th09/player.h"
 #include "th09/scene.h"
 #include "th09/screen_effect.h"
 #include "th09/session.h"
@@ -17,6 +18,16 @@
 // The demo fades out on this calc and ends 120 calcs later.
 #define M_DEMO_FADE_FRAME 6000
 #define M_DEMO_FADE_FRAMES 120
+
+// By whether the CPU plays the side. player/cpu: the CPU's strategy
+// takes slot 1.
+static const PLAYER_STRATEGY *const m_Strategies[2] = {
+    &g_PlayerHuman,
+    &g_PlayerHuman,
+};
+
+// The players' shot levels that each match starts with, by difficulty.
+static const int32_t m_PlayerLevels[DIFFICULTY_COUNT] = { 1, 1, 4, 8, 10 };
 
 static GAMEPLAY m_Gameplay;
 
@@ -96,6 +107,7 @@ static void M_RemoveModules(void)
 {
     for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
         Stage_Remove(side);
+        Player_Remove(side);
     }
 }
 
@@ -111,7 +123,10 @@ static CHAIN_STATUS M_Update(void)
     }
     // gui: the rank holds while the dialogue runs.
     const SESSION_RANK_RESULT rank = Session_AdvanceRank(false);
-    // player: rank.raise_players raises both players' shot levels.
+    if (rank.raise_players) {
+        Player_RaiseLevel(SIDE_P1);
+        Player_RaiseLevel(SIDE_P2);
+    }
     if (rank.item >= 0) {
         // enemy: spawn a pair of item enemies holding rank.item, one per
         // side. gui: flash both sides' item markers.
@@ -139,21 +154,31 @@ static RESULT M_Begin(const SCENE from)
     }
     // game: the loading sprites show over the screen.
     M_StartStage(loads);
-    // gui: load the interface; player: load the characters' sprites. Per
-    // side, in side order: stage, player, bullets, effects (0x100, 7),
-    // enemies, spell card, the side's interface. Then the shared effects
-    // (0x320, 1) and the extra attacks. A module that fails to load
-    // removes the match's modules again and fails the begin.
-    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
-        const RESULT result = Stage_Register(side);
-        if (!IS_OK(result)) {
-            M_RemoveModules();
-            return result;
+    // gui: load the interface. Then per side, in side order: stage,
+    // player, bullets, effects (0x100, 7), enemies, spell card, the side's
+    // interface. Then the shared effects (0x320, 1) and the extra attacks.
+    // A module that fails to load removes the match's modules again and
+    // fails the begin. The original loads both players' sprites before
+    // the sides; the player loads its side's as it registers.
+    RESULT result = OK;
+    for (SIDE_ID side = SIDE_P1; IS_OK(result) && side < SIDE_SHARED; side++) {
+        // player/cpu: a CPU side moves slowly with focus, whatever its
+        // charge setting.
+        const PLAYER_STRATEGY *const strategy =
+            m_Strategies[g_Session->run.cpu[side] ? 1 : 0];
+        result = Stage_Register(side);
+        if (IS_OK(result)) {
+            result = Player_Register(side, strategy);
         }
     }
+    if (!IS_OK(result)) {
+        M_RemoveModules();
+        return result;
+    }
     Session_ResetRank();
-    // player: both players' shot levels by difficulty: 10 in Extra, 8 on
-    // Lunatic, 4 on Hard, else 1.
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        Player_SetLevel(side, m_PlayerLevels[g_Session->run.difficulty]);
+    }
     ScreenEffect_EndLoadingFade();
     Session_SetPlaying(true);
     return OK;

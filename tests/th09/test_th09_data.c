@@ -7,6 +7,8 @@
 #include "th09/data.h"
 #include "th09/game_time.h"
 #include "th09/player.h"
+#include "th09/playfield.h"
+#include "th09/session.h"
 
 #include "core/archive.h"
 #include "core/base/memory.h"
@@ -16,6 +18,7 @@
 #include "core/host/null.h"
 #include "core/io/reader.h"
 #include "core/vfs.h"
+#include "stg/chain.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -418,4 +421,34 @@ TEST(every_retail_player_anm_fits_in_its_side_range)
     GfxRecorder_Stop();
     NullHost_CloseFiles();
     M_FreeNames(names, count);
+}
+
+// player/character.c reads each character's sprites and shot type as a
+// side registers.
+TEST(every_retail_sht_loads_as_a_player_registers)
+{
+    const char *const dir = M_GetRetailDir();
+    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
+    GfxRecorder_Start();
+    Anm_Init(&g_HeapAllocator);
+    Playfield_Reset();
+    Session_Reset();
+    Chain_Init();
+    for (int32_t character = 0; character < CHARACTER_COUNT; character++) {
+        Session_SetCharacter(SIDE_P2, character);
+        CHECK(Result_Log(
+            Player_Register(SIDE_P2, &g_PlayerHuman), LOG_LEVEL_ERROR));
+        const SHOT_TYPE *const sht = g_Players[SIDE_P2].shot_type;
+        printf(
+            "pl%02d.sht: %d tables, %d and %d shots, hitbox %g\n", character,
+            sht->table_count, sht->tables[0].count, sht->tables[1].count,
+            (double)sht->hitbox_size);
+        CHECK(sht->hitbox_size > 0.0f);
+        Player_Remove(SIDE_P2);
+    }
+    Chain_Shutdown();
+    Anm_Shutdown();
+    GfxRecorder_Stop();
+    NullHost_CloseFiles();
 }
