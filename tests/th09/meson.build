@@ -12,7 +12,7 @@ th09_anm = th09_data + [
   '../gfx_recorder.c',
 ]
 th09_test_libs = [
-  th09_lib, stg_angle_lib, stg_chain_lib, stg_note_lib, stg_random_lib, stg_timer_lib, stg_pbgz_lib, stg_pbg4_lib,
+  th09_lib, stg_angle_lib, stg_chain_lib, stg_note_lib, stg_random_lib, stg_replay_files_lib, stg_timer_lib, stg_pbgz_lib, stg_pbg4_lib,
   stg_crypt_lib, stg_lzss_lib, stg_translation_lib,
   core_patch_lib, core_json_lib, core_vfs_lib, core_archive_lib, core_audio_lib, core_config_lib, core_ini_lib, core_io_lib,
   core_math_lib, core_base_lib, core_gfx_lib, core_image_lib, test_fonts_lib,
