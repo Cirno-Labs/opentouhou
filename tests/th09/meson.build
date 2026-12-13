@@ -59,6 +59,11 @@ th09_tests = {
     'th09/saves/retail': {},
     'th09/screen_effect': {'sources': ['../gfx_recorder.c']},
     'th09/session': {},
+    'th09/scenes/gameplay': {
+      'part': 'th09_gameplay',
+      'sources': th09_menu,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th09/scenes/music_room': {
       'part': 'th09_music_room',
       'sources': th09_menu,

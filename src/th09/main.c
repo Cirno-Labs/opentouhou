@@ -7,6 +7,7 @@
 #include "th09/game.h"
 #include "th09/progress.h"
 #include "th09/saves.h"
+#include "th09/scenes/gameplay.h"
 #include "th09/session.h"
 #include "th09/settings.h"
 #include "th09/sound.h"
@@ -31,6 +32,7 @@ static RESULT M_Init(void)
     Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
     Saves_Load();
     Progress_Reset();
+    Gameplay_Reset();
     Progress_Load();
     Session_Reset();
     m_GameInitialized = true;

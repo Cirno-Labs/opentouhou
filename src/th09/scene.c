@@ -1,6 +1,7 @@
 #include "th09/scene.h"
 
 #include "th09/buttons.h"
+#include "th09/scenes/gameplay.h"
 #include "th09/scenes/music_room.h"
 #include "th09/scenes/options.h"
 #include "th09/scenes/replays.h"
@@ -12,20 +13,28 @@
 #include "stg/chain.h"
 
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
-    [SCENE_TITLE] = &g_SceneTitle,     [SCENE_OPTIONS] = &g_SceneOptions,
-    [SCENE_SELECT] = &g_SceneSelect,   [SCENE_SCORES] = &g_SceneScores,
-    [SCENE_REPLAYS] = &g_SceneReplays, [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
+    [SCENE_TITLE] = &g_SceneTitle,          [SCENE_GAMEPLAY] = &g_SceneGameplay,
+    [SCENE_OPTIONS] = &g_SceneOptions,      [SCENE_SELECT] = &g_SceneSelect,
+    [SCENE_SCORES] = &g_SceneScores,        [SCENE_REPLAYS] = &g_SceneReplays,
+    [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_TITLE] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_OPEN_SELECT, .push = SCENE_SELECT },
+        { .on = SCENE_EVENT_START, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_OPEN_OPTIONS, .push = SCENE_OPTIONS },
         { .on = SCENE_EVENT_OPEN_SCORES, .push = SCENE_SCORES },
         { .on = SCENE_EVENT_OPEN_REPLAYS, .push = SCENE_REPLAYS },
         { .on = SCENE_EVENT_OPEN_MUSIC_ROOM, .push = SCENE_MUSIC_ROOM },
         { .on = SCENE_EVENT_SHUTDOWN, .pop = true },
         { .on = SCENE_EVENT_RESET, .switch_to = SCENE_RESET }),
+    [SCENE_GAMEPLAY] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_NEXT_STAGE, .switch_to = SCENE_GAMEPLAY },
+        { .on = SCENE_EVENT_RETRY, .switch_to = SCENE_GAMEPLAY },
+        { .on = SCENE_EVENT_RESTART, .switch_to = SCENE_GAMEPLAY },
+        { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },
+        { .on = SCENE_EVENT_SHUTDOWN, .pop = true }),
     [SCENE_OPTIONS] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_SELECT] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_SCORES] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
