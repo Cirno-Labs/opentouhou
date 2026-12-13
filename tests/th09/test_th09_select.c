@@ -52,14 +52,20 @@ TEST(the_story_starts_with_the_difficulty_and_character_chosen)
     MenuSetup_Press(m_Right);
     MenuSetup_Press(m_Shoot);
     CHECK(!Scene_IsOpen(SCENE_SELECT));
+    CHECK(Scene_IsOpen(SCENE_GAMEPLAY));
+    CHECK(g_Session->run.playing);
     CHECK_EQ_INT(g_Session->run.mode, SESSION_MODE_STORY);
     CHECK_EQ_INT(g_Session->run.difficulty, 2);
     CHECK_EQ_INT(g_Session->run.characters[SIDE_P1], 1);
-    CHECK_EQ_INT(g_Session->run.characters[SIDE_P2], 0);
+    // The gameplay scene draws P2 among the first round's opponents.
+    CHECK_EQ_INT(g_Session->story.round, 0);
+    CHECK_EQ_INT(g_Session->story.opponent->round, 0);
+    CHECK_EQ_INT(
+        g_Session->run.characters[SIDE_P2],
+        g_Session->story.opponent->character);
+    CHECK(g_Session->story.met[g_Session->run.characters[SIDE_P2]]);
     CHECK(!g_Session->run.cpu[SIDE_P1]);
     CHECK(g_Session->run.cpu[SIDE_P2]);
-    MenuSetup_Run(M_OPEN_FRAMES);
-    CHECK(Title_IsIdle());
     MenuSetup_Stop();
 }
 
@@ -127,6 +133,11 @@ TEST(two_players_choose_with_their_own_inputs_then_the_stage)
     // The cursor starts on the first of the two entries past the open
     // characters, which stands for -1.
     CHECK_EQ_INT(g_Session->run.stage_choice, -1);
+    // The gameplay scene draws the stage of either side's character.
+    CHECK(Scene_IsOpen(SCENE_GAMEPLAY));
+    CHECK_EQ_INT(g_Session->story.round, SESSION_MATCH_ROUND);
+    CHECK_EQ_INT(g_Session->match.wins_needed, 2);
+    CHECK(g_Session->match.stage == 0 || g_Session->match.stage == 1);
     MenuSetup_Stop();
 }
 

@@ -380,21 +380,26 @@ static void M_ListCharacters(
     }
 }
 
-// Records the match chosen, which the session will play. The original
-// stops the music and starts the match in the gameplay scene; the port
-// goes back to the title, at the mode's entry.
+// Records the match chosen, stops the music and starts the match from the
+// story's first round, leaving the select and the title.
 static CHAIN_STATUS M_Start(
     const M_SELECT *const select, const SESSION_MODE mode, const bool cpu1,
     const bool cpu2)
 {
-    // session: play the match recorded here.
     Session_SetMode(mode);
     Session_SetCpu(SIDE_P1, cpu1);
     Session_SetCpu(SIDE_P2, cpu2);
     Session_SetDifficulty(g_Settings->difficulty);
     Session_SetLives(SIDE_P1, select->lives[0]);
     Session_SetLives(SIDE_P2, select->lives[1]);
-    return M_Leave((int32_t)mode);
+    Session_SetRound(0);
+    Session_SetReplay(false);
+    const SCENE_EVENT_START_ARGS start = { .kind = SCENE_EVENT_START_GAME };
+    Scene_NotifyWith(SCENE_EVENT_START, &start, sizeof(start));
+    Sound_StopMusic();
+    Menu_SetReturn(MENU_RETURN_LEAVE, 0);
+    Scene_Notify(SCENE_EVENT_DONE);
+    return CHAIN_CONTINUE;
 }
 
 // Starts the match of the match menu, whose kind says who plays each side.
