@@ -1,6 +1,7 @@
 #include "th09/scenes/gameplay.h"
 
 #include "th09/buttons.h"
+#include "th09/gui.h"
 #include "th09/player.h"
 #include "th09/scene.h"
 #include "th09/screen_effect.h"
@@ -108,7 +109,26 @@ static void M_RemoveModules(void)
     for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
         Stage_Remove(side);
         Player_Remove(side);
+        Gui_RemoveSide(side);
+        Gui_RemoveSideDraw(side);
     }
+    Gui_Remove();
+    Gui_RemoveDraw();
+}
+
+// Runs the interface and moves the match on where it says.
+static CHAIN_STATUS M_CalcGui(void *const arg)
+{
+    switch (Gui_Update()) {
+    case GUI_NEXT_STAGE:
+        Scene_Notify(SCENE_EVENT_NEXT_STAGE);
+        break;
+    default:
+        // ascii: the continue menu, and the menu after a match.
+        // scene: the ending, and the end of a replay.
+        break;
+    }
+    return CHAIN_CONTINUE;
 }
 
 static CHAIN_STATUS M_Update(void)
@@ -121,15 +141,16 @@ static CHAIN_STATUS M_Update(void)
     if (g_Session->run.in_demo && M_RunDemo()) {
         return CHAIN_STOP;
     }
-    // gui: the rank holds while the dialogue runs.
-    const SESSION_RANK_RESULT rank = Session_AdvanceRank(false);
+    const SESSION_RANK_RESULT rank = Session_AdvanceRank(Gui_IsMsgRunning());
     if (rank.raise_players) {
         Player_RaiseLevel(SIDE_P1);
         Player_RaiseLevel(SIDE_P2);
     }
     if (rank.item >= 0) {
         // enemy: spawn a pair of item enemies holding rank.item, one per
-        // side. gui: flash both sides' item markers.
+        // side.
+        Gui_ShowAlarm(SIDE_P1, GUI_ALARM_ITEM);
+        Gui_ShowAlarm(SIDE_P2, GUI_ALARM_ITEM);
         Sound_PlayEffect(SOUND_EFFECT_WARNING);
     }
     Session_CountScore();
@@ -154,13 +175,16 @@ static RESULT M_Begin(const SCENE from)
     }
     // game: the loading sprites show over the screen.
     M_StartStage(loads);
-    // gui: load the interface. Then per side, in side order: stage,
-    // player, bullets, effects (0x100, 7), enemies, spell card, the side's
+    // The interface loads, then per side, in side order: stage, player,
+    // bullets, effects (0x100, 7), enemies, spell card, the side's
     // interface. Then the shared effects (0x320, 1) and the extra attacks.
     // A module that fails to load removes the match's modules again and
     // fails the begin. The original loads both players' sprites before
     // the sides; the player loads its side's as it registers.
-    RESULT result = OK;
+    RESULT result = Gui_Register(M_CalcGui);
+    if (IS_OK(result)) {
+        result = Gui_RegisterDraw();
+    }
     for (SIDE_ID side = SIDE_P1; IS_OK(result) && side < SIDE_SHARED; side++) {
         // player/cpu: a CPU side moves slowly with focus, whatever its
         // charge setting.
@@ -169,6 +193,13 @@ static RESULT M_Begin(const SCENE from)
         result = Stage_Register(side);
         if (IS_OK(result)) {
             result = Player_Register(side, strategy);
+        }
+        // bullet_pool, effect_pool, enemy, spell_card: register side's.
+        if (IS_OK(result)) {
+            result = Gui_RegisterSide(side);
+        }
+        if (IS_OK(result)) {
+            result = Gui_RegisterSideDraw(side);
         }
     }
     if (!IS_OK(result)) {

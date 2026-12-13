@@ -13,6 +13,14 @@ typedef struct {
     const char *content;
 } TH09_DATA_FILE;
 
+// Holds a dialogue script's instruction bytes, as the file stores them,
+// and its weight. A script of size 0 is left out of the file.
+typedef struct {
+    const uint8_t *bytes;
+    size_t size;
+    int32_t weight;
+} TH09_DATA_MSG_SCRIPT;
+
 // Writes th09.dat in directory, holding files.
 void Th09Data_WriteArchive(
     const char *directory, const TH09_DATA_FILE *files, int32_t count);
@@ -38,9 +46,19 @@ void Th09Data_WriteFile(
 // of TH09_DATA_SHT_DAMAGE.
 void Th09Data_WriteSht(const char *directory, const char *name);
 
+// Writes the loose MSG file name in directory, holding count scripts.
+void Th09Data_WriteMsg(
+    const char *directory, const char *name,
+    const TH09_DATA_MSG_SCRIPT *scripts, int32_t count);
+
 // Makes directory both files of the null host and mounts th09.dat into
 // Host_GetFiles with Data_Mount, whose result it returns.
 RESULT Th09Data_Mount(const char *directory);
+
+// Writes the loose MSG file name in directory, holding count scripts.
+void Th09Data_WriteMsg(
+    const char *directory, const char *name,
+    const TH09_DATA_MSG_SCRIPT *scripts, int32_t count);
 
 // Makes directory both files of the null host, without mounting.
 void Th09Data_OpenFiles(const char *directory);

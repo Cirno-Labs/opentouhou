@@ -1,0 +1,201 @@
+#include "tests/chain_probe.h"
+#include "tests/test.h"
+#include "tests/th09/th09_data.h"
+#include "tests/th09/th09_menu_setup.h"
+#include "th09/gui.h"
+#include "th09/player.h"
+#include "th09/session.h"
+
+#include "stg/chain.h"
+
+#include <string.h>
+
+// The frame and opcode of an instruction, then its argument size.
+#define M_INSTR(time_, op_, size_) (time_), 0, (op_), (size_)
+#define M_I32(value_) (value_), 0, 0, 0
+
+static CHAIN_STATUS M_Calc(void *const arg)
+{
+    Gui_Update();
+    return CHAIN_CONTINUE;
+}
+
+// Brings both players in and ends, as the setup's scripts do.
+static const uint8_t m_Enter[] = {
+    M_INSTR(0, GUI_MSG_OP_ENTER, 4), M_I32(0),
+    M_INSTR(0, GUI_MSG_OP_ENTER, 4), M_I32(1),
+    M_INSTR(0, GUI_MSG_OP_END, 0),
+};
+
+// Starts a match of Reimu against Reimu on Reimu's stage with the
+// interface and both players. A script of size, when set, replaces the
+// scripts below last of Reimu's match file, which both sides read.
+static void M_Setup(
+    const char *const case_name, const uint8_t *const script, const size_t size,
+    const int32_t last)
+{
+    MenuSetup_Start(case_name);
+    if (script != nullptr) {
+        static TH09_DATA_MSG_SCRIPT scripts[220];
+        for (int32_t i = 0; i < 220; i++) {
+            const bool replaced = i < last;
+            scripts[i] = (TH09_DATA_MSG_SCRIPT) {
+                .bytes = replaced ? script : m_Enter,
+                .size = replaced ? size : sizeof(m_Enter),
+                .weight = 0x80,
+            };
+        }
+        MenuSetup_WriteMsg("pl00_match.msg", scripts, 220);
+    }
+    Session_SetMode(SESSION_MODE_MATCH);
+    Session_SetCharacter(SIDE_P2, CHARACTER_REIMU);
+    Session_SetStageChoice(CHARACTER_REIMU);
+    Session_StartStage(true);
+    Session_PickOpponent();
+    CHECK(Result_Log(Gui_Register(M_Calc), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Gui_RegisterDraw(), LOG_LEVEL_ERROR));
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        CHECK(
+            Result_Log(Player_Register(side, &g_PlayerHuman), LOG_LEVEL_ERROR));
+        CHECK(Result_Log(Gui_RegisterSide(side), LOG_LEVEL_ERROR));
+        CHECK(Result_Log(Gui_RegisterSideDraw(side), LOG_LEVEL_ERROR));
+    }
+}
+
+static void M_Teardown(void)
+{
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        Player_Remove(side);
+        Gui_RemoveSide(side);
+        Gui_RemoveSideDraw(side);
+    }
+    Gui_Remove();
+    Gui_RemoveDraw();
+    MenuSetup_Stop();
+}
+
+static void M_Run(const int32_t ticks)
+{
+    for (int32_t i = 0; i < ticks; i++) {
+        Chain_RunCalc();
+    }
+}
+
+// Returns the element at priority in chain, or nullptr.
+static const CHAIN_ELEM *M_Find(const CHAIN_ELEM *elem, const int16_t priority)
+{
+    for (; elem != nullptr; elem = elem->next) {
+        if (elem->priority == priority) {
+            return elem;
+        }
+    }
+    return nullptr;
+}
+
+TEST(registering_chains_the_sides_in_side_order)
+{
+    M_Setup("register", nullptr, 0, 0);
+    const CHAIN_ELEM *const calc = M_Find(ChainProbe_GetCalc(), 0x16);
+    CHECK(calc != nullptr);
+    CHECK(calc->next->priority == 0x17);
+    CHECK(calc->next->arg == &g_GuiSides[SIDE_P1]);
+    CHECK(calc->next->next->priority == 0x18);
+    CHECK(calc->next->next->arg == &g_GuiSides[SIDE_P2]);
+    const CHAIN_ELEM *const draw = M_Find(ChainProbe_GetDraw(), 0x1a);
+    CHECK(draw != nullptr);
+    CHECK(draw->arg == &g_GuiSides[SIDE_P1]);
+    CHECK(draw->next->priority == 0x1b);
+    CHECK(draw->next->next->priority == 0x1c);
+    CHECK(Gui_IsMsgRunning());
+    CHECK_EQ_INT(g_GuiMsg->script, g_Session->story.opponent->intro_script);
+    M_Teardown();
+}
+
+TEST(the_enter_op_brings_both_players_in)
+{
+    M_Setup("enter", nullptr, 0, 0);
+    CHECK_EQ_INT(g_Players[SIDE_P1].state.value, PLAYER_WAITING);
+    M_Run(1);
+    CHECK_EQ_INT(g_Players[SIDE_P1].state.value, PLAYER_RESPAWNING);
+    CHECK_EQ_INT(g_Players[SIDE_P2].state.value, PLAYER_RESPAWNING);
+    CHECK(!Gui_IsMsgRunning());
+    M_Teardown();
+}
+
+TEST(a_wait_holds_the_script_until_it_runs_out)
+{
+    static const uint8_t script[] = {
+        M_INSTR(0, GUI_MSG_OP_WAIT, 4),  M_I32(10),
+        M_INSTR(0, GUI_MSG_OP_ENTER, 4), M_I32(1),
+        M_INSTR(0, GUI_MSG_OP_END, 0),
+    };
+    M_Setup("wait", script, sizeof(script), 220);
+    M_Run(10);
+    CHECK_EQ_INT(g_Players[SIDE_P2].state.value, PLAYER_WAITING);
+    CHECK_EQ_INT(g_GuiMsg->wait_frames, 10);
+    M_Run(1);
+    CHECK_EQ_INT(g_Players[SIDE_P2].state.value, PLAYER_RESPAWNING);
+    CHECK_EQ_INT(g_GuiMsg->min_wait_frames, 30);
+    M_Teardown();
+}
+
+TEST(a_script_without_its_end_fails_the_add)
+{
+    static const uint8_t script[] = { M_INSTR(0, GUI_MSG_OP_HALT, 0) };
+    MenuSetup_Start("no_end");
+    const TH09_DATA_MSG_SCRIPT scripts[1] = { { script, sizeof(script), 0 } };
+    MenuSetup_WriteMsg("pl00_match.msg", scripts, 1);
+    Session_SetMode(SESSION_MODE_MATCH);
+    Session_SetStageChoice(CHARACTER_REIMU);
+    Session_PickOpponent();
+    CHECK(!Result_Ignore(Gui_Register(M_Calc)));
+    CHECK(!Gui_IsMsgRunning());
+    MenuSetup_Stop();
+}
+
+TEST(a_round_won_short_of_the_match_starts_the_next_round)
+{
+    M_Setup("next_round", nullptr, 0, 0);
+    M_Run(1);
+    Gui_CountRoundWin(SIDE_P1);
+    CHECK(g_Gui->round.decided);
+    CHECK_EQ_INT(g_Session->match.wins[SIDE_P1], 1);
+    M_Run(61);
+    CHECK(g_Session->match.round_lost[SIDE_P2]);
+    CHECK(g_Gui->round.next_round);
+    CHECK(!Gui_IsMsgRunning());
+    M_Run(100);
+    CHECK_EQ_INT(g_GuiSides[SIDE_P1].wipe, GUI_WIPE_IN);
+    M_Run(30);
+    CHECK_EQ_INT(g_Gui->round.state, GUI_ROUND_PLAYING);
+    CHECK(!g_Gui->round.decided);
+    CHECK_EQ_INT(g_GuiSides[SIDE_P1].wipe, GUI_WIPE_OUT);
+    CHECK_EQ_INT(g_GuiMsg->script, 201);
+    CHECK_EQ_INT(g_Players[SIDE_P1].state.value, PLAYER_WAITING);
+    M_Teardown();
+}
+
+TEST(the_match_won_starts_the_winners_dialogue)
+{
+    static const uint8_t script[] = {
+        M_INSTR(0, GUI_MSG_OP_ROUND_BONUS, 0),
+        M_INSTR(0, GUI_MSG_OP_HALT, 0),
+        M_INSTR(0, GUI_MSG_OP_END, 0),
+    };
+    // The random dialogue of the winner against Reimu draws from scripts 0
+    // to 9.
+    M_Setup("match_won", script, sizeof(script), 10);
+    CHECK(g_Session->story.opponent->intro_script >= 10);
+    M_Run(1);
+    Gui_CountRoundWin(SIDE_P2);
+    Gui_CountRoundWin(SIDE_P2);
+    CHECK_EQ_INT(g_Gui->round.winner, SIDE_P2);
+    M_Run(62);
+    CHECK(Gui_IsMsgRunning());
+    CHECK_EQ_INT(g_GuiMsg->side, SIDE_P2);
+    CHECK_EQ_INT(g_Gui->round.state, GUI_ROUND_SCORED);
+    const int32_t lives = g_Players[SIDE_P2].state.lives;
+    CHECK_EQ_INT(g_Gui->round.bonus.lives, lives * 100000);
+    CHECK_EQ_INT(g_Gui->round.bonus.total, g_Gui->round.bonus.lives);
+    M_Teardown();
+}
