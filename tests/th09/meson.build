@@ -38,6 +38,7 @@ th09_tests = {
       'sources': th09_anm,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th09/playfield': {'deps': [test_deps]},
     'th09/sound': {
       'sources': th09_data + ['../audio_backend_fake.c'],
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
