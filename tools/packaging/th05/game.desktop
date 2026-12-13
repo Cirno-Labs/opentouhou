@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Touhou 5: Mystic Square
+Name[ja]=東方怪綺談 ~ Mystic Square
+Comment=Play Touhou 5 with your original game data
+Exec=oth05
+Icon=th05
+Categories=Game;ArcadeGame;
+Terminal=false
