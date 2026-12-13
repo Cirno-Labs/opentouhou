@@ -1,5 +1,6 @@
 th09_lib = static_library(
   'th09_lib',
+  'anm/draw.c',
   'anm/texture.c',
   'anm/vm.c',
   'buttons.c',
