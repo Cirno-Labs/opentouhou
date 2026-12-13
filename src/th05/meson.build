@@ -136,9 +136,23 @@ th05_main_lib = static_library(
   ],
 )
 
+th05_sources = [files('entry.c')]
+if host_machine.system() == 'windows'
+  th05_sources += import('windows').compile_resources(
+    'th05.rc',
+    args: ['--include-dir', meson.current_build_dir(),
+           '--include-dir', meson.project_source_root() / 'tools/packaging/th05'],
+    depends: th05_version,
+    depend_files: files('../../tools/packaging/th05/icon.ico'),
+  )
+endif
+
 games += {
   'th05': {
-    'sources': [files('entry.c')],
+    'sources': th05_sources,
+    'title': '東方怪綺談',
+    'title_en': 'Touhou 05',
+    'subtitle_en': 'Mystic Square',
     'hdi': true,
     'fonts': [
       'fonts/shnmk16.bdf',
