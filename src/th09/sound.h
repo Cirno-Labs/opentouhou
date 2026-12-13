@@ -13,6 +13,9 @@
 #define SOUND_QUEUE_SIZE 12
 // Bounds the pans that one queued sound effect averages.
 #define SOUND_PAN_LIMIT 0x80
+// The DirectSound pan, in hundredths of a decibel, that a side's sounds
+// take towards their side.
+#define SOUND_SIDE_PAN 500
 #define SOUND_PATH_SIZE 256
 
 // Names the sound effects by their index in the sound table. ECL scripts,
@@ -171,6 +174,10 @@ void Sound_PlayEffect(int32_t sound);
 // position x across a side's playfield: from -1000 at -144, the left
 // edge, to 1000 at 144, cut towards 0.
 void Sound_PlayEffectAt(int32_t sound, float x);
+
+// Queues sound effect sound as Sound_PlayEffect does, with pan, a
+// DirectSound pan in hundredths of a decibel, as SOUND_SIDE_PAN.
+void Sound_PlayEffectPanned(int32_t sound, int32_t pan);
 
 // Asks for the track named as path with "wav" over the three bytes
 // after its last dot, which replaces the music that plays and its fade,

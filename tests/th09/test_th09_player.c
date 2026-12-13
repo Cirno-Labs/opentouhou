@@ -1,0 +1,252 @@
+#include "tests/chain_probe.h"
+#include "tests/gfx_recorder.h"
+#include "tests/test.h"
+#include "tests/test_dir.h"
+#include "tests/th09/th09_anm_builder.h"
+#include "tests/th09/th09_data.h"
+#include "th09/anm.h"
+#include "th09/game_time.h"
+#include "th09/player.h"
+#include "th09/playfield.h"
+#include "th09/session.h"
+
+#include "core/base/memory.h"
+#include "stg/chain.h"
+
+static char *m_Directory;
+
+// The sides in the order that their strategies were asked, this run.
+static SIDE_ID m_Controlled[4];
+static int32_t m_ControlCount;
+
+static void M_Reset([[maybe_unused]] const SIDE_ID side)
+{
+}
+
+static PLAYER_INPUT M_Control(const SIDE_ID side)
+{
+    if (m_ControlCount < 4) {
+        m_Controlled[m_ControlCount] = side;
+    }
+    m_ControlCount++;
+    return (PLAYER_INPUT) {};
+}
+
+static const PLAYER_STRATEGY m_Idle = {
+    .reset = M_Reset,
+    .control = M_Control,
+};
+
+// Writes Reimu's sprites: one sprite and no scripts.
+static void M_WriteAnm(const char *const name)
+{
+    ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 256, 256, "@");
+    AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 8.0f, 8.0f);
+    AnmBuilder_WriteFile(&builder, m_Directory, name);
+}
+
+// Registers both sides as Reimu, with the test sprites and shot type.
+static void M_Setup(const char *const case_name)
+{
+    Playfield_Reset();
+    GfxRecorder_Start();
+    GameTime_Resume();
+    Session_Reset();
+    m_Directory = TestDir_Prepare(case_name);
+    Th09Data_WriteSht(m_Directory, "pl00.sht");
+    M_WriteAnm("pl00.anm");
+    Th09Data_OpenFiles(m_Directory);
+    Anm_Init(&g_HeapAllocator);
+    Chain_Init();
+    m_ControlCount = 0;
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        Session_SetCharacter(side, CHARACTER_REIMU);
+        CHECK(Result_Log(Player_Register(side, &m_Idle), LOG_LEVEL_ERROR));
+    }
+}
+
+static void M_Teardown(void)
+{
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        Player_Remove(side);
+    }
+    Chain_Shutdown();
+    Anm_Shutdown();
+    Th09Data_Unmount();
+    GfxRecorder_Stop();
+    Mem_Free(m_Directory);
+}
+
+static void M_Run(const int32_t ticks)
+{
+    for (int32_t i = 0; i < ticks; i++) {
+        CHECK_EQ_INT((int32_t)Chain_RunCalc(), (int32_t)CHAIN_RUN_CONTINUE);
+    }
+}
+
+TEST(registering_chains_the_sides_in_side_order)
+{
+    M_Setup("register");
+    const CHAIN_ELEM *const calc = ChainProbe_GetCalc()->next;
+    CHECK_EQ_INT(calc->priority, 0xf);
+    CHECK_EQ_INT(calc->next->priority, 0x10);
+    CHECK(calc->next->next == nullptr);
+    const CHAIN_ELEM *draw = ChainProbe_GetDraw()->next;
+    const int16_t draws[] = { 0xc, 0xd, 0xe, 0xf };
+    for (int32_t i = 0; i < 4; i++) {
+        CHECK_EQ_INT(draw->priority, draws[i]);
+        draw = draw->next;
+    }
+    CHECK(draw == nullptr);
+    Player_Enter(SIDE_P2);
+    Player_Enter(SIDE_P1);
+    M_Run(1);
+    CHECK_EQ_INT(m_ControlCount, 2);
+    CHECK_EQ_INT(m_Controlled[0], SIDE_P1);
+    CHECK_EQ_INT(m_Controlled[1], SIDE_P2);
+    M_Teardown();
+}
+
+TEST(a_new_player_waits_below_the_play_area_until_it_enters)
+{
+    M_Setup("waits");
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        const PLAYER *const player = &g_Players[side];
+        CHECK_EQ_INT(player->state.value, PLAYER_WAITING);
+        CHECK(player->pos.x == -160.0f);
+        CHECK(player->box.hitbox_size.x == TH09_DATA_SHT_HITBOX / 2.0f);
+        CHECK(player->box.graze_size.y == TH09_DATA_SHT_GRAZE / 2.0f);
+        CHECK(player->shots.gauge == PLAYER_GAUGE_LEVEL);
+    }
+    M_Run(3);
+    CHECK_EQ_INT(m_ControlCount, 0);
+    Player_Enter(SIDE_P1);
+    CHECK_EQ_INT(g_Players[SIDE_P1].state.value, PLAYER_RESPAWNING);
+    CHECK_EQ_INT(g_Players[SIDE_P2].state.value, PLAYER_WAITING);
+    M_Teardown();
+}
+
+TEST(a_clear_circle_takes_the_bullets_inside_it_after_its_delay)
+{
+    M_Setup("clear");
+    Player_Enter(SIDE_P1);
+    const VEC3 at = { 10.0f, 100.0f, 0.0f };
+    const PLAYER_AREA *const area = Player_AddAreaCircle(
+        SIDE_P1, PLAYER_AREA_CLEAR, at, 16.0f, 0.0f, 0, 3, 1);
+    const VEC3 inside = { 20.0f, 100.0f, 0.0f };
+    const VEC3 outside = { 30.0f, 100.0f, 0.0f };
+    CHECK_EQ_INT(
+        Player_CheckHitAreas(SIDE_P1, inside, nullptr), PLAYER_CONTACT_NONE);
+    M_Run(1);
+    CHECK_EQ_INT(
+        Player_CheckHitAreas(SIDE_P1, inside, nullptr), PLAYER_CONTACT_CLEARED);
+    CHECK_EQ_INT(
+        Player_CheckHitAreas(SIDE_P1, outside, nullptr), PLAYER_CONTACT_NONE);
+    CHECK_EQ_INT(
+        Player_CheckHitAreas(SIDE_P2, inside, nullptr), PLAYER_CONTACT_NONE);
+    CHECK_EQ_INT(area->hits, 1);
+    M_Run(3);
+    CHECK(!area->active);
+    CHECK_EQ_INT(
+        Player_CheckHitAreas(SIDE_P1, inside, nullptr), PLAYER_CONTACT_NONE);
+    M_Teardown();
+}
+
+TEST(a_box_area_reaches_half_its_size_each_way)
+{
+    M_Setup("box");
+    const VEC3 at = { 0.0f, 0.0f, 0.0f };
+    Player_AddArea(SIDE_P2, PLAYER_AREA_CLEAR, at, 20.0f, 10.0f, 0, 5, 0);
+    const VEC3 edge = { 10.0f, 5.0f, 0.0f };
+    const VEC3 past = { 10.5f, 0.0f, 0.0f };
+    CHECK_EQ_INT(
+        Player_CheckHitAreas(SIDE_P2, edge, nullptr), PLAYER_CONTACT_CLEARED);
+    CHECK_EQ_INT(
+        Player_CheckHitAreas(SIDE_P2, past, nullptr), PLAYER_CONTACT_NONE);
+    M_Teardown();
+}
+
+TEST(a_full_area_pool_hands_out_the_spare_again)
+{
+    M_Setup("spare");
+    const VEC3 at = { 0.0f, 0.0f, 0.0f };
+    PLAYER_AREA *last = nullptr;
+    for (int32_t i = 0; i < PLAYER_AREA_COUNT - 1; i++) {
+        last = Player_AddArea(
+            SIDE_P1, PLAYER_AREA_DAMAGE, at, 1.0f, 1.0f, 0, 9, 0);
+    }
+    const PLAYER *const player = &g_Players[SIDE_P1];
+    CHECK_EQ_INT(player->areas.active_count, PLAYER_AREA_COUNT - 1);
+    CHECK(last != &player->areas.items[PLAYER_AREA_COUNT]);
+    const PLAYER_AREA *const spare =
+        Player_AddArea(SIDE_P1, PLAYER_AREA_DAMAGE, at, 1.0f, 1.0f, 0, 9, 0);
+    CHECK(spare == &player->areas.items[PLAYER_AREA_COUNT]);
+    CHECK(
+        Player_AddArea(SIDE_P1, PLAYER_AREA_DAMAGE, at, 1.0f, 1.0f, 0, 9, 0)
+        == spare);
+    M_Teardown();
+}
+
+TEST(damage_areas_deal_their_damage_up_to_their_most)
+{
+    M_Setup("damage");
+    Player_Enter(SIDE_P1);
+    M_Run(1);
+    const VEC3 at = { 0.0f, 50.0f, 0.0f };
+    PLAYER_AREA *const area = Player_AddAreaCircle(
+        SIDE_P1, PLAYER_AREA_SPELL, at, 8.0f, 0.0f, 4, 9, 0);
+    area->max_damage = 6;
+    const VEC3 size = { 4.0f, 4.0f, 0.0f };
+    int32_t bullets = -1;
+    int32_t spell = 0;
+    CHECK_EQ_INT(Player_CalcDamage(SIDE_P1, at, size, &bullets, &spell), 4);
+    CHECK_EQ_INT(bullets, 0);
+    CHECK_EQ_INT(spell, 4);
+    CHECK_EQ_INT(Player_CalcDamage(SIDE_P1, at, size, &bullets, &spell), 2);
+    CHECK_EQ_INT(spell, 4);
+    CHECK_EQ_INT(area->damage, 0);
+    M_Teardown();
+}
+
+TEST(the_gauge_stays_within_1_and_400)
+{
+    M_Setup("gauge");
+    Player_AddGauge(SIDE_P1, 1000.0f);
+    CHECK(g_Players[SIDE_P1].shots.gauge == PLAYER_GAUGE_MAX);
+    Player_SubGauge(SIDE_P1, 399.5f);
+    CHECK(g_Players[SIDE_P1].shots.gauge == 1.0f);
+    Player_AddGauge(SIDE_P2, 50.0f);
+    CHECK(g_Players[SIDE_P2].shots.gauge == 150.0f);
+    Session_SetCharacter(SIDE_P2, CHARACTER_MARISA);
+    Player_AddGauge(SIDE_P2, 100.0f);
+    CHECK(g_Players[SIDE_P2].shots.gauge == 265.0f);
+    M_Teardown();
+}
+
+TEST(a_combo_rounds_its_value_up_and_runs_out)
+{
+    M_Setup("combo");
+    Player_Enter(SIDE_P1);
+    const VEC3 at = { 0.0f, 0.0f, 0.0f };
+    Player_AddCombo(SIDE_P1, at, 0, 0, 0, 15);
+    const PLAYER_COMBO *const combo = &g_Players[SIDE_P1].combo;
+    CHECK_EQ_INT(combo->count, 1);
+    CHECK_EQ_INT(combo->value, 20);
+    CHECK_EQ_INT(combo->bonus, 20);
+    CHECK_EQ_INT(combo->timer.current, 30);
+    Player_AddCombo(SIDE_P1, at, 0, 0, 0, 10);
+    CHECK_EQ_INT(combo->count, 2);
+    CHECK_EQ_INT(combo->max_count, 2);
+    CHECK_EQ_INT(combo->value, 30);
+    CHECK_EQ_INT(combo->timer.current, 35);
+    M_Run(35);
+    CHECK_EQ_INT(combo->count, 0);
+    CHECK_EQ_INT(combo->value, 30);
+    M_Run(45);
+    CHECK_EQ_INT(combo->value, 0);
+    CHECK_EQ_INT(combo->bonus, 0);
+    CHECK_EQ_INT((int32_t)g_Session->sides[SIDE_P1].score.value, 3);
+    M_Teardown();
+}

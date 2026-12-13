@@ -512,6 +512,11 @@ void Sound_PlayEffectAt(const int32_t sound, const float x)
     M_Queue(sound, X87_Ftol(x * (M_PAN_EDGE / M_PLAYFIELD_HALF)));
 }
 
+void Sound_PlayEffectPanned(const int32_t sound, const int32_t pan)
+{
+    M_Queue(sound, pan);
+}
+
 void Sound_PlayMusic(const char *const path)
 {
     if (M_WavePath(path, m_SoundEvents.music_path)) {
