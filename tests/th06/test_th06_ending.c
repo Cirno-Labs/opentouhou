@@ -1,14 +1,15 @@
 #include "tests/gfx_recorder.h"
-#include "tests/patch_builder.h"
 #include "tests/scene_test.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/test_engine_file.h"
 #include "tests/th06/anm_builder.h"
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/buttons.h"
 #include "th06/data.h"
+#include "th06/engine_config.h"
 #include "th06/game_time.h"
 #include "th06/playfield.h"
 #include "th06/progress.h"
@@ -21,7 +22,6 @@
 #include "core/image.h"
 #include "core/io/file.h"
 #include "core/io/writer.h"
-#include "core/patch.h"
 #include "stg/chain.h"
 
 #include <stdio.h>
@@ -407,7 +407,7 @@ TEST(a_script_without_its_end_command_ends_at_its_last_byte)
     M_Teardown();
 }
 
-// Patched endings
+// Whole lines
 
 TEST(whole_lines_make_each_text_line_one_half)
 {
@@ -426,33 +426,33 @@ TEST(whole_lines_make_each_text_line_one_half)
     Ending_FreeScript(&script);
 }
 
-static PATCH_STACK *M_Patch(const char *const diff)
+// Runs an ending of one text line of 64 bytes with whole_lines as the
+// engine config's ending_layout.whole_lines, and returns its ticks to end.
+static int32_t M_TicksOfLongLine(
+    const char *const case_name, const bool whole_lines)
 {
-    char *const patches = TestDir_Join(m_Directory, "patches");
-    PatchBuilder_AddPatch(patches, "a/lang", "{}");
-    PatchBuilder_Write(patches, "a/lang/th06/end00.end.jdiff", diff);
-    PATCH_STACK *stack = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th06", &g_PatchGame, nullptr, &stack),
-        LOG_LEVEL_ERROR));
-    Mem_Free(patches);
-    Data_SetPatches(stack);
-    return stack;
-}
-
-TEST(a_patched_ending_shows_a_line_in_one_step)
-{
-    M_Setup("patched_full");
+    TestEngineFile_Load(
+        EngineConfig_Load,
+        whole_lines ? "{ending_layout: {whole_lines: true}}" : "{}");
+    M_Setup(case_name);
     M_RUN(
         "@s0\0"
         "0\0\r\n"
         "0123456789abcdef0123456789ABCDEF"
         "0123456789abcdef0123456789ABCDEF\r\n@z\r\n");
-    PATCH_STACK *const stack = M_Patch(
-        "{'1': {lines: ['A translated line of more than sixty-four bytes, "
-        "which shows whole.']}}");
     M_BeginEnding();
-    CHECK_EQ_INT(M_TicksToEnd(5), 2);
+    const int32_t ticks = M_TicksToEnd(20);
     M_Teardown();
-    Patch_CloseStack(stack);
+    EngineConfig_Free();
+    return ticks;
+}
+
+TEST(a_patched_ending_shows_a_line_in_one_step)
+{
+    CHECK_EQ_INT(M_TicksOfLongLine("whole_lines", true), 2);
+}
+
+TEST(the_retail_ending_shows_a_long_line_in_halves)
+{
+    CHECK(M_TicksOfLongLine("halves", false) > 2);
 }

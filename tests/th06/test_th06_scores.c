@@ -1,10 +1,10 @@
 #include "tests/gfx_recorder.h"
 #include "tests/host_fake.h"
-#include "tests/patch_builder.h"
 #include "tests/random_reference.h"
 #include "tests/scene_test.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/test_engine_file.h"
 #include "tests/test_fonts.h"
 #include "tests/th06/anm_builder.h"
 #include "tests/th06/fakes/fake.h"
@@ -13,29 +13,31 @@
 #include "th06/ascii.h"
 #include "th06/buttons.h"
 #include "th06/data.h"
+#include "th06/engine_config.h"
 #include "th06/game_time.h"
 #include "th06/playfield.h"
 #include "th06/progress.h"
 #include "th06/replay.h"
 #include "th06/saves.h"
 #include "th06/scene.h"
+#include "th06/scenes/scores.h"
 #include "th06/session.h"
 #include "th06/sound.h"
 #include "th06/strings.h"
 
 #include "core/base/memory.h"
+#include "core/host.h"
 #include "core/image.h"
 #include "core/io/file.h"
 #include "core/io/writer.h"
-#include "core/patch.h"
+#include "core/mods.h"
+#include "core/vfs.h"
 #include "stg/chain.h"
 #include "stg/random.h"
-#include "stg/translation.h"
 
 #include <string.h>
 
 static char *m_Directory;
-static PATCH_STACK *m_Patches;
 static BUTTONS_SAMPLE m_Input;
 static int32_t m_Sounds[SOUND_EFFECT_COUNT];
 
@@ -103,6 +105,7 @@ static void M_Start(void)
 
 static void M_Setup(const char *const case_name)
 {
+    TestEngineFile_Load(EngineConfig_Load, "{}");
     M_WriteData(case_name);
     M_Start();
 }
@@ -378,35 +381,10 @@ TEST(a_continued_game_cannot_save_its_replay)
     M_Teardown();
 }
 
-TEST(a_refused_game_cannot_save_its_replay)
+// Enters the name "A" and goes to the replay slots: the second, which the
+// next shot saves to.
+static void M_GoToSecondReplaySlot(void)
 {
-    M_Setup("refused");
-    M_StartGame(5000000);
-    Saves_RefuseReplays(true);
-    M_Begin(SCENE_SCORE_ENTRY);
-    M_Run(30);
-    M_Press((BUTTONS_SAMPLE) { .menu = true });
-    M_Run(95);
-    M_Press((BUTTONS_SAMPLE) { .shoot = true });
-    M_Run(110);
-    CHECK(SceneTest_Bottom() != SCENE_TITLE);
-    M_Press((BUTTONS_SAMPLE) { .shoot = true });
-    M_Run(61);
-    M_Tick();
-    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
-    CHECK(!Saves_GetSlot(0)->valid);
-    Saves_RefuseReplays(false);
-    M_Teardown();
-}
-
-TEST(saving_a_replay_writes_the_slot_and_draws_six_values)
-{
-    M_Setup("replay");
-    M_StartGame(5000000);
-    Session_SetStage(1);
-    Session_SetLives(5);
-    CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
-    Saves_SetDate("12/24/26");
     M_Begin(SCENE_SCORE_ENTRY);
     M_Run(30);
     M_Press((BUTTONS_SAMPLE) { .shoot = true });
@@ -421,6 +399,17 @@ TEST(saving_a_replay_writes_the_slot_and_draws_six_values)
     M_Run(31);
     M_Press((BUTTONS_SAMPLE) { .up = true });
     M_Press((BUTTONS_SAMPLE) { .left = true });
+}
+
+TEST(saving_a_replay_writes_the_slot_and_draws_six_values)
+{
+    M_Setup("replay");
+    M_StartGame(5000000);
+    Session_SetStage(1);
+    Session_SetLives(5);
+    CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
+    Saves_SetDate("12/24/26");
+    M_GoToSecondReplaySlot();
     RANDOM_STATE expected = *g_Random;
     RandomReference_U16InRange(&expected, 128);
     for (int32_t i = 0; i < 5; i++) {
@@ -444,6 +433,55 @@ TEST(saving_a_replay_writes_the_slot_and_draws_six_values)
     CHECK_EQ_INT(g_Session->player.lives, 5);
     CHECK_EQ_INT(g_Session->run.character, 1);
     Replay_Discard();
+    M_Teardown();
+}
+
+// Mounts a patch that replaces a stage script over the game's files, as the
+// host mounts mods.
+static void M_MountGameplayPatch(void)
+{
+    const FOLDERS folders = {
+        .mode = FOLDERS_PORTABLE,
+        .program_dir = m_Directory,
+    };
+    char *dir = nullptr;
+    CHECK(Result_Log(Mods_GetDir(&folders, &dir), LOG_LEVEL_ERROR));
+    char *const patch = TestDir_Join(dir, "a/gameplay");
+    char *const game_dir = TestDir_Join(patch, "th06");
+    CHECK(Result_Log(File_MakeDir(game_dir), LOG_LEVEL_ERROR));
+    char *const patch_js = TestDir_Join(patch, "patch.js");
+    TestDir_Write(patch_js, "{}", 2);
+    char *const ecl = TestDir_Join(game_dir, "ecldata1.ecl");
+    TestDir_Write(ecl, "ECL", 3);
+    Mem_Free(ecl);
+    Mem_Free(patch_js);
+    Mem_Free(game_dir);
+    Mem_Free(patch);
+    Mem_Free(dir);
+    INI *settings = nullptr;
+    CHECK(Result_Log(
+        Ini_Parse("", 0, &g_HeapAllocator, &settings), LOG_LEVEL_ERROR));
+    VFS *const files = Host_GetFiles();
+    VFS_SOURCE *source = nullptr;
+    const RESULT opened = Mods_Open("th06", &folders, settings, files, &source);
+    CHECK(Result_Log(opened, LOG_LEVEL_ERROR));
+    Ini_Free(settings);
+    CHECK(source != nullptr);
+    Vfs_MountSource(files, "", source, 100);
+}
+
+TEST(a_replay_saves_while_a_gameplay_patch_is_mounted)
+{
+    M_Setup("patched_replay");
+    M_MountGameplayPatch();
+    M_StartGame(5000000);
+    CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
+    M_GoToSecondReplaySlot();
+    M_Press((BUTTONS_SAMPLE) { .shoot = true });
+    M_Run(61);
+    M_Tick();
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
+    CHECK(Saves_GetSlot(1)->valid);
     M_Teardown();
 }
 
@@ -592,13 +630,33 @@ TEST(the_unlock_sequence_needs_focus_or_skip_held)
     M_Teardown();
 }
 
-// Layout with nmlgc/base_tsa
+// Layout config
+
+// Lays text out as translations do: the text of "text_layout" and
+// "draw_layout" and the rows of "scores_layout".
+static void M_SetLayout(void)
+{
+    TestEngineFile_Load(
+        EngineConfig_Load,
+        "{text_layout: {"
+        "  byte_grid_advance: false, surface_width: 1024, source_trim: 0,"
+        "  source_height: 32, shade_surface_width: true,"
+        "}, draw_layout: {scale_3d_quads_by_texture_size: false},"
+        "scores_layout: {"
+        "  shot_name_align: 'left', entry_columns: true, capture_x: 472,"
+        "}}");
+}
 
 // Sets up as M_Setup does, with text.anm holding the 16 text rows of the
-// screen, 256 x 16 each, and the text font. With base_tsa, puts
-// nmlgc/base_tsa in the patch stack of the translations.
-static void M_SetupText(const char *const case_name, const bool base_tsa)
+// screen, 256 x 16 each, and the text font. With layout, lays text out
+// by M_SetLayout.
+static void M_SetupText(const char *const case_name, const bool layout)
 {
+    if (layout) {
+        M_SetLayout();
+    } else {
+        TestEngineFile_Load(EngineConfig_Load, "{}");
+    }
     M_WriteData(case_name);
     ANM_BUILDER builder;
     AnmBuilder_Init(&builder, 256, 256);
@@ -614,25 +672,13 @@ static void M_SetupText(const char *const case_name, const bool base_tsa)
         Anm_CreateTexture(0, 256, 256, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
     TestFonts_UseBuiltin();
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
-    if (base_tsa) {
-        char *const patches = TestDir_Join(m_Directory, "patches");
-        PatchBuilder_AddPatch(patches, "nmlgc/base_tsa", "{}");
-        CHECK(Result_Log(
-            Patch_OpenStack(patches, "th06", &g_PatchGame, nullptr, &m_Patches),
-            LOG_LEVEL_ERROR));
-        Mem_Free(patches);
-        Translation_Init(m_Patches, &g_TranslationGame);
-        CHECK(Translation_HasBaseTsa());
-    }
 }
 
 static void M_TeardownText(void)
 {
     M_Teardown();
     Anm_ShutdownText();
-    Translation_Shutdown();
-    Patch_CloseStack(m_Patches);
-    m_Patches = nullptr;
+    EngineConfig_Free();
 }
 
 // Returns the leftmost column of text row row that text drew into, or -1.
@@ -663,7 +709,7 @@ TEST(the_shot_names_are_centered_in_their_rows)
     M_TeardownText();
 }
 
-TEST(base_tsa_puts_the_shot_names_at_the_left_of_their_rows)
+TEST(shot_name_align_left_puts_the_shot_names_at_the_left_of_their_rows)
 {
     M_SetupText("shot_names_left", true);
     M_StartGame(5000000);
@@ -674,7 +720,7 @@ TEST(base_tsa_puts_the_shot_names_at_the_left_of_their_rows)
     M_TeardownText();
 }
 
-TEST(base_tsa_fits_ten_score_digits_into_nine_cells)
+TEST(entry_columns_fit_ten_score_digits_into_nine_cells)
 {
     M_SetupText("score_width", true);
     M_Begin(SCENE_SCORE_BROWSE);
@@ -706,7 +752,7 @@ TEST(base_tsa_fits_ten_score_digits_into_nine_cells)
     M_TeardownText();
 }
 
-TEST(base_tsa_keeps_the_clear_label_outside_a_ten_digit_score)
+TEST(entry_columns_keep_the_clear_label_outside_a_ten_digit_score)
 {
     M_SetupText("clear_score_width", true);
     M_StartGame(1234567890);
@@ -776,9 +822,9 @@ TEST(the_capture_rates_are_368_pixels_right_of_the_numbers)
     M_TeardownText();
 }
 
-TEST(base_tsa_moves_the_capture_rates_472_pixels_right)
+TEST(capture_x_moves_the_capture_rates_472_pixels_right)
 {
-    M_SetupText("capture_base_tsa", true);
+    M_SetupText("capture_x", true);
     CHECK(M_CaptureOffset() == 472.0f);
     M_TeardownText();
 }

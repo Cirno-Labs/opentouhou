@@ -131,10 +131,12 @@ test(
 
 # Each part of core/json has a test named after it.
 foreach part : [
+  'build',
   'get',
   'index',
   'merge',
   'parse',
+  'write',
 ]
   test(
     'core/json/' + part,
@@ -142,8 +144,9 @@ foreach part : [
       'test_json_' + part,
       'test_json_' + part + '.c',
       implicit_include_directories: false,
-      link_with: [core_json_lib, core_base_lib]
+      link_with: [core_json_lib, core_io_lib, core_base_lib]
         + (part != 'parse' ? [test_json_lib] : []),
+      dependencies: [sdl3],
     ),
     suite: ['unit', 'core'],
   )
@@ -391,7 +394,10 @@ if build_games
       'test_config',
       'test_config.c',
       implicit_include_directories: false,
-      link_with: [core_config_lib, core_ini_lib, core_io_lib, core_base_lib],
+      link_with: [
+        test_json_lib, core_config_lib, core_json_lib, core_ini_lib,
+        core_io_lib, core_base_lib,
+      ],
       dependencies: [sdl3],
     ),
     suite: 'unit',
@@ -450,81 +456,6 @@ if build_games
       ],
       dependencies: [sdl3],
     ),
-    suite: 'unit',
-  )
-
-  test(
-    'core/patch/files',
-    executable(
-      'test_patch_files',
-      'test_patch_files.c',
-      implicit_include_directories: false,
-      link_with: [
-        core_patch_lib, core_json_lib, core_vfs_lib, core_io_lib, core_base_lib,
-        test_json_lib,
-      ],
-      dependencies: [sdl3],
-    ),
-    env: {'TEST_DIR': tests_tmp / 'patch_files'},
-    suite: 'unit',
-  )
-
-  test(
-    'core/patch/strings',
-    executable(
-      'test_patch_strings',
-      'test_patch_strings.c',
-      implicit_include_directories: false,
-      link_with: [
-        core_patch_lib, core_json_lib, core_vfs_lib, core_io_lib, core_base_lib,
-      ],
-      dependencies: [sdl3],
-    ),
-    env: {'TEST_DIR': tests_tmp / 'patch_strings'},
-    suite: 'unit',
-  )
-
-  # The tests of the manager read repository networks from their own
-  # directories with a fetch function that reads files. The manager allocates
-  # its arena with malloc, which MALLOC_PERTURB_ would fill byte by byte, so
-  # the tests turn it off.
-  foreach part : ['language', 'manager', 'repo', 'select', 'update']
-    test(
-      'core/patch/' + part,
-      executable(
-        'test_patch_' + part,
-        'test_patch_' + part + '.c',
-        implicit_include_directories: false,
-        link_with: [
-          core_patch_select_lib, core_ini_lib, core_json_lib, core_io_lib,
-          core_hash_lib, core_base_lib,
-        ],
-        dependencies: [sdl3],
-      ),
-      env: {
-        'TEST_DIR': tests_tmp / 'patch_' + part,
-        'MALLOC_PERTURB_': '0',
-      },
-      suite: 'unit',
-    )
-  endforeach
-
-  test(
-    'core/patch/stack',
-    executable(
-      'test_patch_stack',
-      'test_patch_stack.c',
-      implicit_include_directories: false,
-      link_with: [
-        core_patch_lib, core_json_lib, core_vfs_lib, core_image_lib, core_io_lib,
-        core_base_lib, test_fonts_lib,
-      ],
-      dependencies: [sdl3],
-    ),
-    env: {
-      'TEST_DIR': tests_tmp / 'patch_stack',
-      'TEST_FONT_DIR': meson.project_source_root() / 'data' / 'fonts',
-    },
     suite: 'unit',
   )
 
@@ -666,8 +597,8 @@ if build_games
         c_args: variant[2],
         implicit_include_directories: false,
         link_with: [
-          core_patch_lib, core_json_lib, core_vfs_lib, core_text_lib,
-          core_image_lib, core_io_lib, core_base_lib, test_fonts_lib,
+          core_text_lib, core_image_lib, core_io_lib, core_base_lib,
+          test_fonts_lib,
         ],
         dependencies: [sdl3_ttf, sdl3, text_system, cc_libm],
       ),

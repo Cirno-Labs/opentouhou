@@ -25,7 +25,7 @@ typedef struct {
     // each, the second only when the row is longer, split by bytes before
     // the conversion as the original splits them. A half that does not
     // convert, such as one that splits a two-byte code, is empty. A half
-    // that is valid UTF-8, as a file from a patch can hold, loads as UTF-8.
+    // that is valid UTF-8 loads as UTF-8.
     char comment[MUSIC_ROOM_COMMENT_ROWS][2][MUSIC_ROOM_HALF_BYTES * 3 + 1];
 } MUSIC_ROOM_TUNE;
 

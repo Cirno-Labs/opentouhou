@@ -32,5 +32,5 @@ RESULT Th09Data_Mount(const char *directory);
 // Makes directory both files of the null host, without mounting.
 void Th09Data_OpenFiles(const char *directory);
 
-// Drops the patches of Data_SetPatches and closes the null host's files.
+// Closes the null host's files.
 void Th09Data_Unmount(void);

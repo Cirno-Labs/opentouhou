@@ -35,11 +35,6 @@ const SAVES_CLOCK *Saves_GetClock(void)
     return &m_Clock;
 }
 
-bool Saves_RefusesReplays(void)
-{
-    return false;
-}
-
 void Saves_Load(void)
 {
 }
@@ -95,10 +90,6 @@ void Saves_CountFrames(const float tick_rate)
 }
 
 void Saves_ResetFrames(void)
-{
-}
-
-void Saves_RefuseReplays(const bool refuse)
 {
 }
 

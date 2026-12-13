@@ -82,8 +82,6 @@ typedef struct {
 static const CRYPT_KEY m_ScoreKey = { 0x59, 0x79, 0x100, 0xc00 };
 
 static M_SAVES m_Saves;
-static bool m_RefusesReplays;
-
 static uint8_t M_RotateKey(const uint8_t key)
 {
     return (uint8_t)(((key & 0xe0) >> 5) | ((key & 0x1f) << 3));
@@ -1229,14 +1227,4 @@ void Saves_ResetFrames(void)
 {
     m_Saves.clock.achieved_frames = 0.0f;
     m_Saves.clock.expected_frames = 0.0f;
-}
-
-bool Saves_RefusesReplays(void)
-{
-    return m_RefusesReplays;
-}
-
-void Saves_RefuseReplays(const bool refuse)
-{
-    m_RefusesReplays = refuse;
 }

@@ -1,5 +1,7 @@
 #include "tests/test.h"
+#include "tests/test_json.h"
 
+#include "core/base/arena.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/config.h"
@@ -28,6 +30,18 @@ static const CONFIG_OPTION m_Options[] = {
 };
 
 static const CONFIG_SCHEMA m_Schema = CONFIG_SCHEMA_OF(SETTINGS, m_Options);
+
+#define M_ARENA_CAPACITY (64 * 1024)
+
+// Loads settings from the JSON text with Config_LoadJson.
+static void M_LoadJson(const char *const text, SETTINGS *const settings)
+{
+    ARENA arena;
+    Arena_Create(&arena, "config json", M_ARENA_CAPACITY);
+    const ALLOCATOR *const allocator = Arena_Allocator(&arena);
+    Config_LoadJson(&m_Schema, TestJson_Parse(allocator, text), settings);
+    Arena_Free(&arena);
+}
 
 static INI *M_Parse(const char *const text)
 {
@@ -262,4 +276,57 @@ TEST(longest_string_that_fits_loads)
     Config_Load(&m_Schema, ini, &settings);
     CHECK_EQ_INT(strlen(settings.name), CONFIG_STRING_SIZE - 1);
     Ini_Free(ini);
+}
+
+TEST(load_json_reads_every_type)
+{
+    SETTINGS settings;
+    M_LoadJson(
+        "{video: {fullscreen: true, width: 1920, filter: 'Linear'},"
+        " audio: {volume: 0.5}, user: {name: 'Reimu Hakurei'}}",
+        &settings);
+    CHECK(settings.fullscreen);
+    CHECK_EQ_INT(settings.width, 1920);
+    CHECK_EQ_INT((int)(settings.volume * 1000), 500);
+    CHECK_EQ_INT(settings.filter, 1);
+    CHECK_EQ_STR(settings.name, "Reimu Hakurei");
+}
+
+TEST(load_json_of_a_missing_member_keeps_the_default)
+{
+    SETTINGS settings;
+    M_LoadJson("{video: {width: 800}, audio: 3}", &settings);
+    CHECK_EQ_INT(settings.width, 800);
+    CHECK(!settings.fullscreen);
+    CHECK_EQ_INT((int)(settings.volume * 1000), 1000);
+    CHECK_EQ_STR(settings.name, "nobody");
+}
+
+TEST(load_json_of_the_wrong_type_keeps_the_default)
+{
+    SETTINGS settings;
+    M_LoadJson(
+        "{video: {fullscreen: 'yes', width: 800.5, filter: 1},"
+        " audio: {volume: '0.5'}, user: {name: null}}",
+        &settings);
+    CHECK(!settings.fullscreen);
+    CHECK_EQ_INT(settings.width, 640);
+    CHECK_EQ_INT(settings.filter, 0);
+    CHECK_EQ_INT((int)(settings.volume * 1000), 1000);
+    CHECK_EQ_STR(settings.name, "nobody");
+}
+
+TEST(load_json_out_of_range_keeps_the_default)
+{
+    SETTINGS settings;
+    M_LoadJson(
+        "{video: {width: 99999999999, filter: 'bicubic'},"
+        " audio: {volume: Infinity}}",
+        &settings);
+    CHECK_EQ_INT(settings.width, 640);
+    CHECK_EQ_INT(settings.filter, 0);
+    CHECK_EQ_INT((int)(settings.volume * 1000), 1000);
+    M_LoadJson("{video: {width: 319}, audio: {volume: -0.5}}", &settings);
+    CHECK_EQ_INT(settings.width, 640);
+    CHECK_EQ_INT((int)(settings.volume * 1000), 1000);
 }

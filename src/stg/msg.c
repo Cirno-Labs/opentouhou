@@ -1,11 +1,16 @@
 #include "stg/msg.h"
 
+#include "core/base/array.h"
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
+#include "core/base/utils.h"
 
 #include <string.h>
 
 #define M_TEXT_OFFSET 4
+#define M_HEADER_SIZE 4
+
+typedef ARRAY(uint8_t) M_BYTES;
 
 bool Msg_IsFinalOp(const uint8_t opcode)
 {
@@ -13,15 +18,12 @@ bool Msg_IsFinalOp(const uint8_t opcode)
         || opcode == MSG_OP_NEXT_SCENE;
 }
 
-bool Msg_IsAutoLineOp(const uint8_t opcode)
+// Returns whether opcode carries a text.
+static bool M_HasText(const uint8_t opcode)
 {
-    return opcode == MSG_OP_TEXT || opcode == MSG_OP_FIRST_CHOICE
+    return opcode == MSG_OP_LINE || opcode == MSG_OP_NAMEPLATE
+        || opcode == MSG_OP_TEXT || opcode == MSG_OP_FIRST_CHOICE
         || opcode == MSG_OP_SECOND_CHOICE;
-}
-
-bool Msg_IsAutoEndOp(const uint8_t opcode)
-{
-    return opcode == MSG_OP_WAIT || opcode == MSG_OP_SPEAKER;
 }
 
 static size_t M_ArgsSize(const uint8_t opcode)
@@ -93,21 +95,40 @@ static RESULT M_CheckInstr(
     }
 }
 
-// Reads the text of instr from args at offset up to its NUL.
+// Reads the text of instr from args at offset up to its NUL. A text that
+// fills UINT8_MAX bytes of arguments without a NUL reads on from reader.
 static RESULT M_ReadText(
-    const MSG_LIMITS *const limits, uint8_t *const args, const size_t size,
-    const size_t offset, MSG_INSTR *const instr)
+    READER *const reader, const MSG_LIMITS *const limits,
+    const uint8_t *const args, const size_t size, const size_t offset,
+    MSG_INSTR *const instr)
 {
-    uint8_t *const text = &args[offset];
-    if (limits->text_key != 0) {
-        for (size_t i = 0; i < size - offset; i++) {
-            text[i] ^= limits->text_key;
-        }
+    M_BYTES text;
+    Array_Create(&text, &g_HeapAllocator);
+    bool ended = false;
+    for (size_t i = offset; i < size && !ended; i++) {
+        const uint8_t byte = (uint8_t)(args[i] ^ limits->text_key);
+        ended = byte == '\0';
+        Array_Append(&text, byte);
     }
-    const uint8_t *const end = memchr(text, '\0', size - offset);
-    FAIL_IF(end == nullptr, "the text runs past its instruction");
-    return Cp932_DecodeText(
-        (const char *)text, (size_t)(end - text), &instr->text);
+    while (!ended && size == UINT8_MAX && Reader_Remaining(reader) > 0) {
+        const uint8_t byte =
+            (uint8_t)(Reader_ReadU8(reader) ^ limits->text_key);
+        ended = byte == '\0';
+        Array_Append(&text, byte);
+    }
+    RESULT result = OK;
+    if (ended) {
+        result = Cp932_DecodeText(
+            (const char *)text.items, (size_t)text.count - 1, &instr->text);
+    }
+    Array_Free(&text);
+    FAIL_IF(!ended, "the text runs past its instruction");
+    MUST(result);
+    instr->removes_note = instr->text[0] == MSG_REMOVES_NOTE;
+    if (instr->removes_note) {
+        memmove(instr->text, instr->text + 1, strlen(instr->text));
+    }
+    return OK;
 }
 
 // Reads the instruction at the position into instr, and moves to the next
@@ -157,8 +178,8 @@ static RESULT M_ReadInstr(
     case MSG_OP_FIRST_CHOICE:
     case MSG_OP_SECOND_CHOICE:
         MUST(
-            M_ReadText(limits, args, size, 0, instr), "the text at 0x%zx",
-            start);
+            M_ReadText(reader, limits, args, size, 0, instr),
+            "the text at 0x%zx", start);
         break;
     case MSG_OP_INTERRUPT:
         instr->who = Reader_ReadI16(&fields);
@@ -169,7 +190,7 @@ static RESULT M_ReadInstr(
         instr->who = Reader_ReadI16(&fields);
         instr->index = Reader_ReadI16(&fields);
         MUST(
-            M_ReadText(limits, args, size, M_TEXT_OFFSET, instr),
+            M_ReadText(reader, limits, args, size, M_TEXT_OFFSET, instr),
             "the text at 0x%zx", start);
         break;
     }
@@ -239,6 +260,94 @@ RESULT Msg_Load(
         Msg_Free(out);
     }
     return result;
+}
+
+// Writes the text of instr with its NUL.
+static void M_WriteText(
+    WRITER *const writer, const MSG_LIMITS *const limits,
+    const MSG_INSTR *const instr)
+{
+    if (instr->removes_note) {
+        Writer_WriteU8(writer, (uint8_t)(MSG_REMOVES_NOTE ^ limits->text_key));
+    }
+    const char *const text = instr->text != nullptr ? instr->text : "";
+    for (const char *c = text; *c != '\0'; c++) {
+        Writer_WriteU8(writer, (uint8_t)((uint8_t)*c ^ limits->text_key));
+    }
+    Writer_WriteU8(writer, limits->text_key);
+}
+
+static void M_WriteInstr(
+    WRITER *const writer, const MSG_LIMITS *const limits,
+    const MSG_INSTR *const instr)
+{
+    Writer_WriteU16(writer, (uint16_t)instr->time);
+    Writer_WriteU8(writer, instr->opcode);
+    const size_t size_at = Writer_Tell(writer);
+    Writer_WriteU8(writer, 0);
+    switch (instr->opcode) {
+    case MSG_OP_WAIT:
+    case MSG_OP_SONG:
+    case MSG_OP_CHOOSE:
+        Writer_WriteI32(writer, instr->value);
+        break;
+    case MSG_OP_SKIPPABLE:
+    case MSG_OP_TEXT_BOX:
+        Writer_WriteU8(writer, (uint8_t)instr->value);
+        break;
+    case MSG_OP_SPEAKER:
+        Writer_WriteI32(writer, instr->who);
+        for (int32_t i = 0; i < MSG_PORTRAIT_COUNT; i++) {
+            Writer_WriteI32(writer, instr->sprites[i]);
+        }
+        break;
+    case MSG_OP_SPEAKER_SPRITE:
+        Writer_WriteI32(writer, instr->who);
+        Writer_WriteI32(writer, instr->sprites[0]);
+        break;
+    case MSG_OP_INTERRUPT:
+        Writer_WriteI16(writer, instr->who);
+        Writer_WriteU8(writer, (uint8_t)instr->index);
+        break;
+    case MSG_OP_LINE:
+    case MSG_OP_NAMEPLATE:
+    case MSG_OP_PORTRAIT_SCRIPT:
+    case MSG_OP_PORTRAIT_SPRITE:
+        Writer_WriteI16(writer, instr->who);
+        Writer_WriteI16(writer, instr->index);
+        break;
+    default:
+        break;
+    }
+    if (M_HasText(instr->opcode)) {
+        M_WriteText(writer, limits, instr);
+    }
+    const size_t end = Writer_Tell(writer);
+    Writer_Seek(writer, size_at);
+    Writer_WriteU8(writer, (uint8_t)MIN(end - size_at - 1, UINT8_MAX));
+    Writer_Seek(writer, end);
+}
+
+void Msg_Write(
+    const MSG_FILE *const file, const MSG_LIMITS *const limits,
+    WRITER *const writer)
+{
+    const size_t start = Writer_Tell(writer);
+    Writer_WriteI32(writer, file->count);
+    for (int32_t i = 0; i < file->count; i++) {
+        Writer_WriteI32(writer, 0);
+    }
+    for (int32_t i = 0; i < file->count; i++) {
+        const MSG_SCRIPT *const script = &file->scripts[i];
+        const size_t offset = Writer_Tell(writer);
+        for (int32_t j = 0; j < script->count; j++) {
+            M_WriteInstr(writer, limits, &script->instrs[j]);
+        }
+        const size_t end = Writer_Tell(writer);
+        Writer_Seek(writer, start + M_HEADER_SIZE + 4 * (size_t)i);
+        Writer_WriteI32(writer, (int32_t)(offset - start));
+        Writer_Seek(writer, end);
+    }
 }
 
 void Msg_Free(MSG_FILE *const file)

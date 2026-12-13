@@ -15,6 +15,7 @@
 #include "core/host/sdl/settings.h"
 #include "core/host/sdl/window.h"
 #include "core/io/path.h"
+#include "core/mods.h"
 #include "core/os/fatal.h"
 #include "core/os/folders.h"
 #include "core/os/log_file.h"
@@ -76,22 +77,22 @@ static void M_PrintHelp(
 {
     M_OpenStdout();
     Args_PrintHelp(schema, stdout);
-    char *patches_dir = nullptr;
-    Result_Ignore(Folders_GetPatchesDir(folders, &patches_dir));
+    char *mods_dir = nullptr;
+    Result_Ignore(Mods_GetDir(folders, &mods_dir));
     printf(
         "\n"
         "Mode:            %s\n"
         "Program folder:  %s\n"
         "Data folder:     %s\n"
         "User folder:     %s\n"
-        "Patches folder:  %s\n",
+        "Mods folder:     %s\n",
         Folders_GetModeName(folders->mode),
         folders->program_dir != nullptr ? folders->program_dir : "unknown",
         folders->data_dir != nullptr ? folders->data_dir : "unknown",
         folders->user_dir != nullptr ? folders->user_dir : "none",
-        patches_dir != nullptr ? patches_dir : "none");
+        mods_dir != nullptr ? mods_dir : "none");
     fflush(stdout);
-    Mem_Free(patches_dir);
+    Mem_Free(mods_dir);
 }
 
 // Prints "<game id> <version>" to stdout.
@@ -154,8 +155,8 @@ static RESULT M_Init(const int argc, char *const argv[], bool *const done)
     const char *const user_dir = found ? folders->user_dir : nullptr;
     MUST(SdlHost_LoadSettings(m_Desc, user_dir));
     MUST(SdlHost_ResetFonts(true));
+    SdlHost_MountMods(m_Desc, SdlHost_GetConfig());
     SdlHost_AddFontDir(SdlHost_GetFiles(), "opentouhou/fonts");
-    SdlHost_OpenPatches(m_Desc, SdlHost_GetConfig());
     if (SdlHost_GetSettings()->fullscreen) {
         SdlHost_SetFullscreen(true);
     }
@@ -286,7 +287,6 @@ void SdlHost_Quit(void)
 const HOST g_SdlHost = {
     .get_files = SdlHost_GetFiles,
     .get_user_files = SdlHost_GetUserFiles,
-    .get_patches = SdlHost_GetPatches,
     .get_wall_clock = SdlHost_GetWallClock,
     .get_tick_rate = SdlHost_GetTickRate,
     .get_device_input = SdlHost_GetDeviceInput,

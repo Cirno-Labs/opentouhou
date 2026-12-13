@@ -3,6 +3,7 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/buttons.h"
+#include "th07/engine_config.h"
 #include "th07/menu.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
@@ -21,7 +22,6 @@
 #include "core/io/writer.h"
 #include "stg/chain.h"
 #include "stg/note.h"
-#include "stg/translation.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -527,8 +527,7 @@ static void M_UpdateReplayPrompt(M_BOARD *const board)
         int16_t interrupt = 0xb;
         if (M_RecordsNoScore()) {
             interrupt = 0x13;
-        } else if (
-            g_Session->stats.continues_used != 0 || Saves_RefusesReplays()) {
+        } else if (g_Session->stats.continues_used != 0) {
             interrupt = 0xe;
         }
         M_Interrupt(board, interrupt);
@@ -839,13 +838,12 @@ static void M_RenderSpellCards(M_BOARD *const board)
             if (Result_Log(
                     Cp932_DecodeText((const char *)card->name, length, &name),
                     LOG_LEVEL_WARNING)) {
-                // Hides the translator note, as base_tsa's hook of the
-                // spell card name does for each card that shows its name.
+                // Hides the translator note at each card that shows its name.
                 Note_Remove();
                 Result_Log(
                     Anm_RenderText(
                         vm, 0xffffff, 0, "%s",
-                        Translation_GetSpellName(i, name)),
+                        EngineConfig_GetSpellName(i, name)),
                     LOG_LEVEL_WARNING);
                 Mem_Free(name);
             }

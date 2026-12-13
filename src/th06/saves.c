@@ -65,8 +65,6 @@ static M_SAVES m_Saves = {
     .clock = { .date = "01/01/00" },
 };
 
-static bool m_RefusesReplays;
-
 static uint8_t M_RotateKey(const uint8_t key)
 {
     return (uint8_t)(((key & 0xe0) >> 5) | ((key & 0x1f) << 3));
@@ -949,14 +947,4 @@ char *Saves_GetSlotPath(const int32_t slot)
 const SAVES_CLOCK *Saves_GetClock(void)
 {
     return &m_Saves.clock;
-}
-
-bool Saves_RefusesReplays(void)
-{
-    return m_RefusesReplays;
-}
-
-void Saves_RefuseReplays(const bool refuse)
-{
-    m_RefusesReplays = refuse;
 }

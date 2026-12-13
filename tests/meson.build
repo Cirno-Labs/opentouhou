@@ -68,6 +68,11 @@ test_json_lib = static_library(
   'test_json.c',
   implicit_include_directories: false,
 )
+test_engine_file_lib = static_library(
+  'test_engine_file_lib',
+  'test_engine_file.c',
+  implicit_include_directories: false,
+)
 zip_builder_lib = static_library(
   'zip_builder_lib',
   'zip_builder.c',
@@ -82,6 +87,13 @@ hdi_builder_lib = static_library(
 msg_builder_lib = static_library(
   'msg_builder_lib',
   'msg_builder.c',
+  implicit_include_directories: false,
+)
+# Reads dialogue files back after Msg_Write, for the tests of stg/msg and
+# of the games' retail dialogue.
+msg_check_lib = static_library(
+  'msg_check_lib',
+  'msg_check.c',
   implicit_include_directories: false,
 )
 
@@ -118,6 +130,7 @@ test_host_fake = files('host_fake.c') + core_host_null_files
 
 subdir('core/host')
 subdir('stg')
+subdir('thcrap')
 subdir('replay')
 subdir('th01')
 subdir('pc98')

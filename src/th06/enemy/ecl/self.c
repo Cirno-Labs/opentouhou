@@ -1,6 +1,7 @@
 #include "th06/bullet_pool.h"
 #include "th06/enemy/ecl/vars.h"
 #include "th06/enemy/pool.h"
+#include "th06/engine_config.h"
 #include "th06/gui.h"
 #include "th06/item_pool.h"
 #include "th06/progress.h"
@@ -9,7 +10,6 @@
 #include "th06/stage.h"
 
 #include "core/base/assert.h"
-#include "stg/translation.h"
 
 static const int32_t m_SpellCardBonuses[ECL_SPELL_CARD_COUNT] = {
     200000, 200000, 200000, 200000, 200000, 200000, 200000, 250000,
@@ -28,11 +28,11 @@ ECL_STEP EnemyEcl_StartSpellCard(
     // The name is translated only where it is drawn. The spell card
     // history keeps the ECL's name, because the score file checks its
     // bytes.
-    Gui_ShowSpellCardName(
-        EnemyEcl_GetArgShort(instr, 0),
-        Translation_GetSpellName(EnemyEcl_GetArgShort(instr, 1), instr->text));
     const int32_t index = EnemyEcl_GetArgShort(instr, 1);
     ASSERT(index >= 0 && index < ECL_SPELL_CARD_COUNT);
+    Gui_ShowSpellCardName(
+        EnemyEcl_GetArgShort(instr, 0),
+        EngineConfig_GetSpellName(index, instr->text));
     EnemyPool_StartSpellCard(index, m_SpellCardBonuses[index]);
     const BULLET_DROPS drops = BulletPool_ClearAllToItems();
     ItemPool_SpawnDrops(drops.drops, drops.count);

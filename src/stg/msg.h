@@ -2,12 +2,13 @@
 
 #include "core/base/result.h"
 #include "core/io/reader.h"
+#include "core/io/writer.h"
 
 #include <stdint.h>
 
-// Reads MSG dialogue scripts (data/msg*.dat): a script count, the offset
-// of each script, then the instructions of each script, each its frame
-// (u16), its opcode (u8), its argument size (u8) and its arguments.
+// Reads and writes MSG dialogue scripts (data/msg*.dat): a script count,
+// the offset of each script, then the instructions of each script, each
+// its frame (u16), its opcode (u8), its argument size (u8) and its arguments.
 
 #define MSG_SIDE_COUNT 2 // the player and the boss
 #define MSG_LINE_COUNT 2
@@ -45,8 +46,8 @@ typedef enum {
 // and 8, and the interrupt of opcode 5. value holds the argument of
 // opcodes 4, 7, 13, 18 and 21. Opcodes 15 and 17 put the speaker in who
 // and the sprites in sprites, opcode 17 only sprites[0]. removes_note marks a
-// line that ScriptDiff_ApplyMsg replaced, for the drawing code to hide a shown
-// translator note.
+// text that started with MSG_REMOVES_NOTE, which Msg_Load strips: the drawing
+// code hides a shown translator note at that line.
 typedef struct {
     int32_t time;
     uint8_t opcode;
@@ -57,6 +58,9 @@ typedef struct {
     char *text; // the text of a line or nameplate instruction, in UTF-8
     bool removes_note;
 } MSG_INSTR;
+
+// Starts a text that hides the shown translator note.
+#define MSG_REMOVES_NOTE '\x15'
 
 typedef struct {
     MSG_INSTR *instrs;
@@ -82,18 +86,20 @@ typedef struct {
 // 10 or 11. A header or an instruction past the file, fewer argument bytes
 // than the opcode reads, an opcode above limits->last_op, a text without
 // its NUL or not in CP932, and a side, a line or a song out of range fail
-// and leave out empty.
+// and leave out empty. A text that fills 255 bytes of arguments without a
+// NUL is longer than its argument size can tell: it runs on to its NUL, and
+// the next instruction starts there.
 RESULT Msg_Load(READER *reader, const MSG_LIMITS *limits, MSG_FILE *out);
+
+// Writes file as Msg_Load reads it with limits, of which only text_key
+// counts: each text in UTF-8, after MSG_REMOVES_NOTE when removes_note
+// marks it. Msg_Load fills MSG_INSTR, and the games read only that, so the
+// bytes it skips are dropped: the padding after the one-byte arguments of
+// opcodes 5, 13 and 18, the argument of opcode 9 and the bytes after a
+// text's NUL. In the retail files of th06, th07 and th08 all of them are 0.
+void Msg_Write(const MSG_FILE *file, const MSG_LIMITS *limits, WRITER *writer);
 
 void Msg_Free(MSG_FILE *file);
 
 // Returns whether opcode stops a script: 0, 10 or 11.
 bool Msg_IsFinalOp(uint8_t opcode);
-
-// Returns whether opcode writes the speaker's next line, as the thcrap
-// format that numbers lines by itself lists them: 16, 19 or 20.
-bool Msg_IsAutoLineOp(uint8_t opcode);
-
-// Returns whether opcode ends a box of such lines, as the same format lists
-// them: 4 or 15.
-bool Msg_IsAutoEndOp(uint8_t opcode);

@@ -133,6 +133,10 @@ embed_binary = files('tools/meson/embed_binary')
 
 if build_games
   subdir('src/stg')
+endif
+subdir('src/thcrap')
+
+if build_games
   subdir('src/pc98')
 
   # Each game's directory adds the game to this dictionary. The executables
@@ -159,7 +163,7 @@ if build_games
   if host_machine.system() == 'emscripten'
     # The web pages inline the sprite sheet of their progress bar's runner.
     web_runner = run_command(
-      python3, files('tools/web/data_url'), files('src/core/host/sdl/web/reimu_run.png'),
+      python3, files('tools/web/data_url'), files('tools/packaging/web/reimu_run.png'),
       check: true,
     ).stdout().strip()
   endif
@@ -196,25 +200,26 @@ if build_games
     executable(
       'o' + name,
       game['sources'],
-      link_with: game.get('link_with', []) + [builtin_libs[name]],
+      link_with: game.get('link_with', []) + [mods_lib, builtin_libs[name]],
       implicit_include_directories: false,
       dependencies: [core_host_sdl_dep, sdl3] + external_deps,
       win_subsystem: get_option('buildtype') == 'release' ? 'windows' : 'console',
     )
     if host_machine.system() == 'emscripten' and 'title' in game
       configure_file(
-        input: 'src/core/host/sdl/web/play.html.in',
+        input: 'tools/packaging/web/play.html.in',
         output: 'o' + name + '.html',
         configuration: {
           'RUNNER': web_runner,
-          'GAME_DATA': import('fs').read('src/core/host/sdl/web/data.js'),
+          'GAME_DATA': import('fs').read('tools/packaging/web/data.js'),
           'WEB_AUDIO': import('fs').read('src/core/audio/backend_web.js'),
           'PROGRAM': 'o' + name,
           'GAME_ID': name,
           'TITLE': game['title'],
           'TITLE_EN': game['title_en'],
           'SUBTITLE_EN': game['subtitle_en'],
-          'ENGLISH_PATCH': game.get('english_patch', false).to_string(),
+          'ENGLISH_PATCH': mods_games.contains(name).to_string(),
+          'MODS_DIR': mods_dir,
           'ASPECT': game.get('aspect', '4 / 3'),
           'CONTROLS': game.get('controls', 'stg'),
           'HDI': game.get('hdi', false).to_string(),

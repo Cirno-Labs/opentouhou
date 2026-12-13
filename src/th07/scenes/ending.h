@@ -34,12 +34,10 @@ typedef struct {
 // once a draw.
 extern const SCENE_STRATEGY g_SceneEnding;
 
-// Prepares a script over a copy of the size bytes of data. A jdiff for the
-// script applies as thcrap's .end patcher applies it: a key "<n>", the
-// 0-based number of the line that starts a block of text lines, gives the
-// lines that replace the whole block. They keep their markup and translator
-// notes, for Anm_RenderText to lay out. A script that runs past its last
-// byte ends there, where the original reads on.
+// Prepares a script over a copy of the size bytes of data. Text lines keep
+// their markup and translator notes, for Anm_RenderText to lay out. A
+// script that runs past its last byte ends there, where the original reads
+// on.
 void Ending_LoadScript(const void *data, size_t size, ENDING_SCRIPT *out);
 
 // Releases a script and leaves it empty.

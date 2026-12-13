@@ -22,7 +22,8 @@ bind every change; simulation code in particular must follow "Simulation
 state and determinism" there.
 
 Menus and screens stay row for row as in the original. A setting that
-the original lacks goes into `config.ini`, not onto a screen.
+the original lacks goes into `config.ini`, not onto a screen. Sections
+of the engine config that end in `_layout` may change only drawing.
 
 ## Setting up
 

@@ -70,7 +70,7 @@ RESULT Th08Data_Mount(const char *directory);
 // Makes directory both files of the null host, without mounting.
 void Th08Data_OpenFiles(const char *directory);
 
-// Drops the patches of Data_SetPatches and closes the null host's files.
+// Closes the null host's files.
 void Th08Data_Unmount(void);
 
 // Returns sht as SHT bytes, which Mem_Free releases, and sets *size. Each

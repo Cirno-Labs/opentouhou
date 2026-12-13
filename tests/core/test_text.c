@@ -1,14 +1,8 @@
 #include "tests/test.h"
 #include "tests/test_fonts.h"
 
-#include "core/patch.h"
-#include "core/text.h"
-#ifdef TEST_MS_GOTHIC
-    #include "tests/patch_builder.h"
-#endif
-
 #include "core/base/memory.h"
-#include "core/base/string.h"
+#include "core/text.h"
 #include "core/text/font_registry.h"
 
 #include <SDL3/SDL.h>
@@ -1008,29 +1002,19 @@ static bool M_DrawsAs(const char *const family, const char *const other)
     return same;
 }
 
-TEST(a_patch_font_changes_the_face_that_draws)
+TEST(an_added_font_changes_the_face_that_draws)
 {
     M_Init();
     TestFonts_UseBuiltin();
     FONT *font = nullptr;
     CHECK(!Result_Ignore(FontRegistry_Open("ＭＳ ゴシック", 30, &font)));
-    char *const dir = TestDir_Prepare("patch_font");
-    PatchBuilder_AddPatch(dir, "a/fonts", "{fonts: {'msgothic.ttc': true}}");
     size_t size;
     uint8_t *const data = M_ReadFont(&size);
-    char *const path = Str_Format("%s/a/fonts/msgothic.ttc", dir);
-    TestDir_Write(path, data, size);
-    const PATCH_GAME game = { .build = "v1.02h", .layout = PATCH_LAYOUT_FLAT };
-    const PATCH_CHOICE choice = { .enabled = true };
-    PATCH_STACK *stack = nullptr;
-    CHECK(IS_OK(Patch_OpenStack(dir, "th06", &game, &choice, &stack)));
+    CHECK(IS_OK(FontRegistry_Add("msgothic.ttc", data, size)));
     CHECK(!M_DrawsAs("ＭＳ ゴシック", "IPAGothic"));
     CHECK(M_DrawsAs("ＭＳ ゴシック", "MS Gothic"));
     CHECK(!M_DrawsAs("MS UI Gothic", "MS Gothic"));
-    Patch_CloseStack(stack);
-    Mem_Free(path);
     Mem_Free(data);
-    Mem_Free(dir);
     M_Shutdown();
 }
 #endif

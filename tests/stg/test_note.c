@@ -1,66 +1,55 @@
 #include "tests/gfx_recorder.h"
-#include "tests/patch_builder.h"
 #include "tests/test.h"
 #include "tests/test_fonts.h"
+#include "tests/test_json.h"
 
+#include "core/base/arena.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/config.h"
 #include "core/gfx.h"
-#include "core/patch.h"
 #include "core/text.h"
 #include "stg/note.h"
-#include "stg/translation.h"
 
 #include <string.h>
 
-// Holds base_tsa's notes settings: the region of its global.js, at a
-// synthetic reference resolution.
-#define M_BASE_TSA_NOTES                                                       \
-    "reference_resolution: [1280, 960], region_topleft: [864, 516], "          \
-    "region_size: [384, 412], font: \"'MS Gothic' 32 0 400 "                   \
-    "DEFAULT_QUALITY\""
+// Holds the members of a "notes" object: a region at a synthetic reference
+// resolution, and a font rule.
+#define M_NOTES                                                                \
+    "reference_width: 1280, reference_height: 960, region_left: 864, "         \
+    "region_top: 516, region_width: 384, region_height: 412, "                 \
+    "font: \"'MS Gothic' 32 0 400 DEFAULT_QUALITY\""
 
-static const TRANSLATION_GAME m_Game = {
-    .id = "game",
-    .image_base = 0x400000,
-    .strings = nullptr,
-    .defaults = nullptr,
-    .addresses = nullptr,
-    .string_count = 0,
-    .spell_count = 0,
-    .stage_count = 0,
+#define M_ARENA_CAPACITY (1024 * 1024)
+
+typedef struct {
+    NOTE_CONFIG notes;
+} M_CONFIG;
+
+static const CONFIG_OPTION m_Options[] = {
+    NOTE_CONFIG_OPTIONS(M_CONFIG, notes),
 };
 
-static const PATCH_GAME m_PatchGame = {
-    .build = "v1",
-    .layout = PATCH_LAYOUT_FLAT,
-};
+static const CONFIG_SCHEMA m_Schema = CONFIG_SCHEMA_OF(M_CONFIG, m_Options);
 
-static PATCH_STACK *m_Stack;
-static char *m_Directory;
-
-// Starts the notes with a patch whose global.js holds the tlnotes object
-// notes, below nmlgc/base_tsa when base_tsa is set.
+// Starts the notes with the members notes of the "notes" object of an
+// engine config, and with notes enabled when enabled is set.
 static void M_Begin(
-    const char *const name, const bool base_tsa, const char *const notes)
+    const char *const name, const bool enabled, const char *const notes)
 {
-    m_Directory = TestDir_Prepare(name);
-    if (base_tsa) {
-        PatchBuilder_AddPatch(m_Directory, "nmlgc/base_tsa", "{}");
-    }
-    PatchBuilder_AddPatch(m_Directory, "a/lang", "{}");
-    char *const settings = Str_Format("{tlnotes: {%s}}", notes);
-    PatchBuilder_Write(m_Directory, "a/lang/global.js", settings);
-    Mem_Free(settings);
-    m_Stack = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(m_Directory, "game", &m_PatchGame, nullptr, &m_Stack),
-        LOG_LEVEL_ERROR));
-    Translation_Init(m_Stack, &m_Game);
+    char *const text = Str_Format(
+        "{notes: {enabled: %s, %s}}", enabled ? "true" : "false", notes);
+    ARENA arena;
+    Arena_Create(&arena, name, M_ARENA_CAPACITY);
+    M_CONFIG config = {};
+    Config_LoadJson(
+        &m_Schema, TestJson_Parse(Arena_Allocator(&arena), text), &config);
+    Arena_Free(&arena);
+    Mem_Free(text);
     CHECK(Result_Log(Font_Init(), LOG_LEVEL_ERROR));
     TestFonts_UseBuiltin();
     GfxRecorder_Start();
-    Note_Init(m_Stack);
+    Note_Init(&config.notes, nullptr);
 }
 
 static void M_End(void)
@@ -68,9 +57,6 @@ static void M_End(void)
     Note_Shutdown();
     GfxRecorder_Stop();
     Font_Shutdown();
-    Translation_Shutdown();
-    Patch_CloseStack(m_Stack);
-    Mem_Free(m_Directory);
 }
 
 // Draws one tick of notes and returns the quad of the note, or nullptr.
@@ -94,9 +80,9 @@ static int32_t M_Alpha(const GFX_RECORDED_QUAD *const quad)
     return quad != nullptr ? quad->vertices[0].color.alpha : -1;
 }
 
-TEST(notes_need_base_tsa)
+TEST(notes_need_the_engine_config_to_enable_them)
 {
-    M_Begin("no_base_tsa", false, M_BASE_TSA_NOTES);
+    M_Begin("not_enabled", false, M_NOTES);
     Note_Show("Line\x14Note");
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 0);
@@ -105,7 +91,7 @@ TEST(notes_need_base_tsa)
 
 TEST(notes_need_a_region)
 {
-    M_Begin("no_region", true, "reference_resolution: [1280, 960]");
+    M_Begin("no_region", true, "reference_width: 1280, reference_height: 960");
     Note_Show("Line\x14Note");
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 0);
@@ -116,7 +102,8 @@ TEST(a_region_larger_than_the_reference_shows_nothing)
 {
     M_Begin(
         "large_region", true,
-        "reference_resolution: [1280, 960], region_size: [1280, 412]");
+        "reference_width: 1280, reference_height: 960, region_width: 1280, "
+        "region_height: 412");
     Note_Show("Line\x14Note");
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 0);
@@ -125,7 +112,7 @@ TEST(a_region_larger_than_the_reference_shows_nothing)
 
 TEST(a_text_without_a_note_shows_nothing)
 {
-    M_Begin("plain", true, M_BASE_TSA_NOTES);
+    M_Begin("plain", true, M_NOTES);
     Note_Show("Line");
     Note_Show("Line\x14");
     M_Draw();
@@ -135,7 +122,7 @@ TEST(a_text_without_a_note_shows_nothing)
 
 TEST(a_short_note_sits_centered_at_the_bottom_of_the_region)
 {
-    M_Begin("bottom", true, M_BASE_TSA_NOTES);
+    M_Begin("bottom", true, M_NOTES);
     Note_Show("Line\x14Note");
     const GFX_RECORDED_QUAD *const quad = M_Draw();
     CHECK(quad != nullptr);
@@ -165,11 +152,11 @@ TEST(a_short_note_sits_centered_at_the_bottom_of_the_region)
 
 TEST(valign_puts_the_note_at_the_top_or_the_center)
 {
-    M_Begin("top", true, M_BASE_TSA_NOTES ", valign: 'top'");
+    M_Begin("top", true, M_NOTES ", valign: 'top'");
     Note_Show("\x14Note");
     CHECK(M_Draw()->vertices[0].position.y == 258.0f);
     M_End();
-    M_Begin("center", true, M_BASE_TSA_NOTES ", valign: 'center'");
+    M_Begin("center", true, M_NOTES ", valign: 'center'");
     Note_Show("\x14Note");
     CHECK(M_Draw()->vertices[0].position.y == (516.0f + 206.0f - 18.0f) / 2.0f);
     M_End();
@@ -179,7 +166,8 @@ TEST(the_font_rule_sets_the_line_height)
 {
     M_Begin(
         "font_height", true,
-        "reference_resolution: [1280, 960], region_size: [384, 412], "
+        "reference_width: 1280, reference_height: 960, region_width: 384, "
+        "region_height: 412, "
         "font: \"'Face' 20 0 400\", outline_radius: 3");
     Note_Show("\x14Note");
     CHECK_EQ_INT(GfxTexture_GetHeight(M_Draw()->texture), 20 + 2 * 3);
@@ -188,7 +176,7 @@ TEST(the_font_rule_sets_the_line_height)
 
 TEST(a_note_fades_in_over_500_milliseconds)
 {
-    M_Begin("fade", true, M_BASE_TSA_NOTES);
+    M_Begin("fade", true, M_NOTES);
     Note_Show("\x14Note");
     CHECK_EQ_INT(M_Alpha(M_Draw()), 0);
     M_DrawTicks(14);
@@ -201,7 +189,7 @@ TEST(a_note_fades_in_over_500_milliseconds)
 
 TEST(fade_ms_sets_the_fade)
 {
-    M_Begin("fade_ms", true, M_BASE_TSA_NOTES ", fade_ms: 1000");
+    M_Begin("fade_ms", true, M_NOTES ", fade_ms: 1000");
     Note_Show("\x14Note");
     M_DrawTicks(30);
     CHECK_EQ_INT(M_Alpha(M_Draw()), 127);
@@ -210,7 +198,7 @@ TEST(fade_ms_sets_the_fade)
 
 TEST(the_same_note_keeps_its_fade_and_another_restarts_it)
 {
-    M_Begin("same", true, M_BASE_TSA_NOTES);
+    M_Begin("same", true, M_NOTES);
     Note_Show("One\x14Note");
     M_DrawTicks(30);
     Note_Show("Two\x14Note");
@@ -222,7 +210,7 @@ TEST(the_same_note_keeps_its_fade_and_another_restarts_it)
 
 TEST(a_removed_note_hides_and_fades_in_again)
 {
-    M_Begin("remove", true, M_BASE_TSA_NOTES);
+    M_Begin("remove", true, M_NOTES);
     Note_Show("\x14Note");
     M_DrawTicks(30);
     Note_Remove();
@@ -236,7 +224,7 @@ TEST(a_removed_note_hides_and_fades_in_again)
 // so a note hidden and shown again between two draws keeps its fade.
 TEST(a_note_hidden_and_shown_between_draws_keeps_its_fade)
 {
-    M_Begin("reshow", true, M_BASE_TSA_NOTES);
+    M_Begin("reshow", true, M_NOTES);
     Note_Show("\x14Note");
     M_DrawTicks(30);
     Note_Remove();
@@ -247,7 +235,7 @@ TEST(a_note_hidden_and_shown_between_draws_keeps_its_fade)
 
 TEST(a_note_ends_at_the_next_separator)
 {
-    M_Begin("separator", true, M_BASE_TSA_NOTES);
+    M_Begin("separator", true, M_NOTES);
     Note_Show("\x14Note\x14More");
     const int32_t width = GfxTexture_GetWidth(M_Draw()->texture);
     Note_Show("\x14Note");
@@ -257,7 +245,7 @@ TEST(a_note_ends_at_the_next_separator)
 
 TEST(a_long_note_breaks_between_words_into_lines)
 {
-    M_Begin("lines", true, M_BASE_TSA_NOTES);
+    M_Begin("lines", true, M_NOTES);
     Note_Show(
         "\x14The kanji numeral for ten is shaped like a cross, so the "
         "Japanese word for cross is literally character for ten.");
@@ -271,7 +259,7 @@ TEST(a_long_note_breaks_between_words_into_lines)
 
 TEST(a_newline_starts_a_line)
 {
-    M_Begin("newline", true, M_BASE_TSA_NOTES);
+    M_Begin("newline", true, M_NOTES);
     Note_Show("\x14One\nTwo");
     CHECK_EQ_INT(GfxTexture_GetHeight(M_Draw()->texture), 2 * 32 + 4);
     M_End();
@@ -281,7 +269,8 @@ TEST(a_word_wider_than_the_region_keeps_its_line)
 {
     M_Begin(
         "wide_word", true,
-        "reference_resolution: [1280, 960], region_size: [40, 412], "
+        "reference_width: 1280, reference_height: 960, region_width: 40, "
+        "region_height: 412, "
         "font: \"'Face' 32\"");
     Note_Show("\x14Wonderful");
     const GFX_RECORDED_QUAD *const quad = M_Draw();
@@ -309,8 +298,9 @@ TEST(a_note_taller_than_the_region_scrolls_through_it_and_starts_again)
 {
     M_Begin(
         "scroll", true,
-        "reference_resolution: [1280, 960], region_topleft: [0, 100], "
-        "region_size: [100, 40], font: \"'Face' 32\"");
+        "reference_width: 1280, reference_height: 960, region_left: 0, "
+        "region_top: 100, "
+        "region_width: 100, region_height: 40, font: \"'Face' 32\"");
     const char *const note =
         "one two six ten one two six ten one two six ten one two six ten";
     char *const text = Str_Format("\x14%s", note);
@@ -343,7 +333,7 @@ TEST(a_note_taller_than_the_region_scrolls_through_it_and_starts_again)
 
 TEST(the_note_is_white_text_with_a_black_outline)
 {
-    M_Begin("outline", true, M_BASE_TSA_NOTES);
+    M_Begin("outline", true, M_NOTES);
     Note_Show("\x14Note");
     const GFX_TEXTURE *const texture = M_Draw()->texture;
     const uint8_t *const pixels = GfxRecorder_TexturePixels(texture);
@@ -368,7 +358,7 @@ TEST(the_note_is_white_text_with_a_black_outline)
 
 TEST(outline_radius_0_draws_no_outline)
 {
-    M_Begin("no_outline", true, M_BASE_TSA_NOTES ", outline_radius: 0");
+    M_Begin("no_outline", true, M_NOTES ", outline_radius: 0");
     Note_Show("\x14Note");
     const GFX_TEXTURE *const texture = M_Draw()->texture;
     const uint8_t *const pixels = GfxRecorder_TexturePixels(texture);
@@ -387,7 +377,7 @@ TEST(outline_radius_0_draws_no_outline)
 // outline radius 2 around it: the outline is a disc.
 TEST(the_outline_is_a_disc_of_its_radius)
 {
-    M_Begin("disc", true, M_BASE_TSA_NOTES);
+    M_Begin("disc", true, M_NOTES);
     Note_Show("\x14Note");
     const GFX_TEXTURE *const texture = M_Draw()->texture;
     const uint8_t *const pixels = GfxRecorder_TexturePixels(texture);

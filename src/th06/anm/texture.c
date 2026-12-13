@@ -12,6 +12,7 @@ typedef struct {
     GFX_TEXTURE *texture;
     IMAGE image;
     ANM_TEXTURE_FORMAT format;
+    bool own_alpha; // the image file has pixels that are not opaque
 } M_TEXTURE;
 
 static M_TEXTURE m_Textures[ANM_TEXTURE_COUNT];
@@ -40,15 +41,20 @@ static void M_Quantize(IMAGE *const image, const ANM_TEXTURE_FORMAT format)
     Image_Quantize(image, M_Depth(format));
 }
 
+// Decodes the image at path into out. An image without pixels of its own
+// that are not opaque takes color_key, unless it is 0; own_alpha tells
+// which.
 static RESULT M_Decode(
-    const char *const path, const uint32_t color_key, IMAGE *const out)
+    const char *const path, const uint32_t color_key, IMAGE *const out,
+    bool *const own_alpha)
 {
     READER reader;
     MUST(Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader));
     const RESULT result = Image_Decode(&reader, &g_HeapAllocator, out);
     Reader_Close(&reader);
     MUST(result);
-    if (color_key != 0 && !Data_IsPatched(path)) {
+    *own_alpha = !Image_IsOpaque(out);
+    if (color_key != 0 && !*own_alpha) {
         Image_ColorKey(out, color_key & 0xffffff);
     }
     return OK;
@@ -75,9 +81,12 @@ RESULT Anm_LoadTexture(
 {
     ASSERT(slot >= 0 && slot < ANM_TEXTURE_COUNT);
     IMAGE image;
-    MUST(M_Decode(path, color_key, &image));
+    bool own_alpha;
+    MUST(M_Decode(path, color_key, &image, &own_alpha));
     M_Quantize(&image, format);
-    return M_Store(slot, &image, format);
+    MUST(M_Store(slot, &image, format));
+    m_Textures[slot].own_alpha = own_alpha;
+    return OK;
 }
 
 RESULT Anm_LoadTextureAlpha(
@@ -90,8 +99,12 @@ RESULT Anm_LoadTextureAlpha(
     FAIL_IF(
         format == ANM_TEXTURE_R5G6B5 || format == ANM_TEXTURE_RGB8,
         "ANM texture has no alpha channel");
+    if (texture->own_alpha) {
+        return OK;
+    }
     IMAGE alpha;
-    MUST(M_Decode(path, color_key, &alpha));
+    bool own_alpha;
+    MUST(M_Decode(path, color_key, &alpha, &own_alpha));
     M_Quantize(&alpha, format);
     RESULT result = Image_AlphaFrom(&texture->image, &alpha);
     Image_Free(&alpha);
@@ -207,9 +220,7 @@ RESULT Anm_ReadTexture(READER *const reader, const int32_t slot)
         FAIL_IF(
             memchr(alpha, '\0', Reader_Size(reader) - alpha_offset) == nullptr,
             "Unterminated ANM alpha image name");
-        if (!Data_IsPatched(name) || Data_IsPatched(alpha)) {
-            MUST(Anm_LoadTextureAlpha(slot, alpha, format, color_key));
-        }
+        MUST(Anm_LoadTextureAlpha(slot, alpha, format, color_key));
     }
     return OK;
 }
@@ -218,7 +229,8 @@ RESULT Anm_LoadSurface(const int32_t surface, const char *const path)
 {
     ASSERT(surface >= 0 && surface < ANM_SURFACE_COUNT);
     IMAGE image;
-    MUST(M_Decode(path, 0, &image));
+    bool own_alpha;
+    MUST(M_Decode(path, 0, &image, &own_alpha));
     GFX_TEXTURE *texture = nullptr;
     const RESULT result = GfxTexture_Create(&image, &texture);
     Image_Free(&image);

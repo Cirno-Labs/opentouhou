@@ -6,7 +6,7 @@ test(
     '../gfx_recorder.c',
     implicit_include_directories: false,
     link_with: [
-      stg_note_lib, stg_translation_lib, core_patch_lib, core_json_lib,
+      stg_note_lib, test_json_lib, core_config_lib, core_json_lib,
       core_io_lib, core_base_lib, core_gfx_lib, core_image_lib, test_fonts_lib,
     ],
     dependencies: [sdl3],
@@ -19,25 +19,15 @@ test(
 )
 
 test(
-  'stg/script_diff',
-  executable(
-    'test_script_diff',
-    'test_script_diff.c',
-    implicit_include_directories: false,
-    link_with: [stg_script_diff_lib, core_json_lib, core_io_lib, core_base_lib],
-    dependencies: [sdl3],
-  ),
-  env: {'TEST_DIR': tests_tmp / 'stg_script_diff'},
-  suite: 'unit',
-)
-
-test(
   'stg/msg',
   executable(
     'test_msg',
     'test_msg.c',
     implicit_include_directories: false,
-    link_with: [msg_builder_lib, stg_msg_lib, core_io_lib, core_base_lib],
+    link_with: [
+      msg_builder_lib, msg_check_lib, stg_msg_lib, core_vfs_lib, core_io_lib,
+      core_base_lib,
+    ],
     dependencies: [sdl3],
   ),
   suite: 'unit',
@@ -51,19 +41,6 @@ test(
     implicit_include_directories: false,
     link_with: [msg_builder_lib, core_base_lib],
   ),
-  suite: 'unit',
-)
-
-test(
-  'stg/translation',
-  executable(
-    'test_translation',
-    'test_translation.c',
-    implicit_include_directories: false,
-    link_with: [test_lib, stg_translation_lib, core_patch_lib, core_json_lib, core_io_lib],
-    dependencies: [sdl3],
-  ),
-  env: {'TEST_DIR': tests_tmp / 'stg_translation'},
   suite: 'unit',
 )
 

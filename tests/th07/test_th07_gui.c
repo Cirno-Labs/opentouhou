@@ -1,14 +1,14 @@
 #include "tests/gfx_recorder.h"
 #include "tests/msg_builder.h"
-#include "tests/patch_builder.h"
 #include "tests/test.h"
+#include "tests/test_engine_file.h"
 #include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_gui_setup.h"
 #include "th07/anm.h"
 #include "th07/ascii.h"
-#include "th07/data.h"
 #include "th07/enemy.h"
+#include "th07/engine_config.h"
 #include "th07/game_time.h"
 #include "th07/gui.h"
 #include "th07/playfield.h"
@@ -18,10 +18,8 @@
 #include "th07/sound.h"
 #include "th07/strings.h"
 
-#include "core/base/memory.h"
 #include "core/gfx.h"
 #include "stg/timer.h"
-#include "stg/translation.h"
 
 #include <string.h>
 
@@ -222,6 +220,7 @@ static void M_RunStageClear(void)
 
 static void M_TearDown(void)
 {
+    EngineConfig_Free();
     Ascii_Reset();
     GuiSetup_TearDown();
 }
@@ -857,21 +856,13 @@ TEST(only_the_boss_portrait_moves_by_its_offset)
     M_TearDown();
 }
 
-TEST(base_tsa_centers_translated_notices_at_their_adjusted_position)
+TEST(center_notices_centers_translated_notices_at_their_adjusted_position)
 {
+    TestEngineFile_Load(
+        EngineConfig_Load,
+        "{gui_layout: {center_notices: true},"
+        "strings: {NOTICE_BORDER_BONUS: 'Bonus %7d'}}");
     M_SetUp("translated_notice", 1);
-    char *const patches = TestDir_Prepare("translated_notice_patches");
-    PatchBuilder_AddPatch(patches, "nmlgc/base_tsa", "{}");
-    PatchBuilder_Write(
-        patches, "nmlgc/base_tsa/th07/stringlocs.js",
-        "{\"Rx983a0\":\"th07 Border Bonus Format\"}");
-    PatchBuilder_Write(
-        patches, "nmlgc/base_tsa/stringdefs.js",
-        "{\"th07 Border Bonus Format\":\"Bonus %7d\"}");
-    PATCH_STACK *stack = nullptr;
-    CHECK(
-        IS_OK(Patch_OpenStack(patches, "th07", &g_PatchGame, nullptr, &stack)));
-    Translation_Init(stack, &g_TranslationGame);
     Gui_ShowBorderBonusPopup(2947100);
     // The notice slides in for 30 frames.
     GuiSetup_Run(31);
@@ -885,27 +876,17 @@ TEST(base_tsa_centers_translated_notices_at_their_adjusted_position)
     const ASCII_STRING *const full = M_FindString("Full Power Mode!");
     CHECK(full != nullptr);
     CHECK(full->pos.x == 424.5f);
-    Translation_Shutdown();
-    Patch_CloseStack(stack);
-    Mem_Free(patches);
     M_TearDown();
+    EngineConfig_Free();
 }
 
-TEST(base_tsa_aligns_the_translated_spell_bonus_label)
+TEST(center_notices_aligns_the_translated_spell_bonus_label)
 {
+    TestEngineFile_Load(
+        EngineConfig_Load,
+        "{gui_layout: {center_notices: true},"
+        "strings: {SPELL_BONUS_NOTICE: 'Captured!'}}");
     M_SetUp("translated_spell_bonus", 1);
-    char *const patches = TestDir_Prepare("translated_spell_bonus_patches");
-    PatchBuilder_AddPatch(patches, "nmlgc/base_tsa", "{}");
-    PatchBuilder_Write(
-        patches, "nmlgc/base_tsa/th07/stringlocs.js",
-        "{\"Rx9838c\":\"th06_ascii_centered_spell_bonus\"}");
-    PatchBuilder_Write(
-        patches, "nmlgc/base_tsa/stringdefs.js",
-        "{\"th06_ascii_centered_spell_bonus\":\"Captured!\"}");
-    PATCH_STACK *stack = nullptr;
-    CHECK(
-        IS_OK(Patch_OpenStack(patches, "th07", &g_PatchGame, nullptr, &stack)));
-    Translation_Init(stack, &g_TranslationGame);
     Gui_ShowSpellCardBonus(12345);
     M_Draw();
     const ASCII_STRING *const label = M_FindString("Captured!");
@@ -915,8 +896,6 @@ TEST(base_tsa_aligns_the_translated_spell_bonus_label)
     const ASCII_STRING *const bonus = M_FindString("+12345");
     CHECK(bonus != nullptr);
     CHECK(bonus->pos.x == 128.0f);
-    Translation_Shutdown();
-    Patch_CloseStack(stack);
-    Mem_Free(patches);
     M_TearDown();
+    EngineConfig_Free();
 }

@@ -61,7 +61,8 @@ static void M_CheckPatchesDir(
     const FOLDERS *const folders, const char *const expected)
 {
     char *dir;
-    CHECK(Result_Log(Folders_GetPatchesDir(folders, &dir), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(
+        Folders_GetSharedDir(folders, "patches", &dir), LOG_LEVEL_ERROR));
     CHECK_EQ_STR(dir, expected);
     CHECK(M_IsDir(dir));
     Mem_Free(dir);
@@ -79,7 +80,8 @@ static void M_CheckFoundPatchesDir(
     const FOLDERS_INPUT input = { .exe_dir = exe_dir };
     char *patches_dir;
     CHECK(Result_Log(
-        Folders_FindPatchesDir(&input, &patches_dir), LOG_LEVEL_ERROR));
+        Folders_FindSharedDir(&input, "patches", &patches_dir),
+        LOG_LEVEL_ERROR));
     CHECK_EQ_STR(patches_dir, expected);
     CHECK(M_IsDir(patches_dir));
     Mem_Free(patches_dir);

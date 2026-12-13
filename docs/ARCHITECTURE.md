@@ -42,12 +42,13 @@ public header describes the module itself.
 
 ```
 src/core/      every game: platform, rendering, audio, input, text,
-               files, patches, maths, the scene driver, and the host
-               that runs a game
+               files, maths, the scene driver, and the host that runs
+               a game
 src/stg/       what the shooting games share beyond core
 src/pc98/      PC-98 audio chips, music formats, driver playback and
                the scene stack
 src/thXX/      one directory per game
+src/thcrap/    the thcrap adapter: patches as mods of th06-th09
 src/othpatch/  the patch downloader and updater, a program on core
 ```
 
@@ -56,6 +57,9 @@ src/othpatch/  the patch downloader and updater, a program on core
 - `stg` depends on `core`. A game depends on `core` and `stg`. othpatch
   depends on `core`, but not on `core/host`. Games never depend on each
   other.
+- `thcrap` depends on `core` and `stg` and defines `Mods_Open` of
+  `core/mods.h`. Only `src/othpatch` includes it too, and no other
+  directory under `src/` except `src/othpatch` names thcrap or patches.
 - Code moves into `stg` when a second game needs it, not before.
 - `pc98` depends only on `core`. Games can depend on `pc98`; `core`,
   and `stg` never depend on it. Game-specific audio controls and
@@ -90,8 +94,6 @@ typedef struct {
     // Load and save the game's own settings, with core's.
     void (*load_settings)(const INI *ini);
     void (*save_settings)(INI *ini);
-    // How thcrap patches apply to the game, or nullptr.
-    const PATCH_GAME *patch_game;
     // The files that the data folder must hold, checked before the
     // window opens.
     const char *const *data_files;
@@ -102,6 +104,11 @@ typedef struct {
     void (*shutdown)(void);
 } GAME_DESC;
 ```
+
+Before init, the host mounts the files that `Mods_Open` of
+`core/mods.h` returns for the game's id above the game's data. The game
+sees only the result: original file names, and its engine config in
+`opentouhou/engine_config.json` (`core/engine_file`).
 
 A **tick** is one 60 Hz step of the game. A **display frame** is one
 image on screen. Each display frame reads the input devices, runs as
@@ -211,8 +218,7 @@ core/io       readers and writers, files, paths, the locale, processes
 core/ini      the INI format our settings are stored in
 core/vfs      the file namespace the games load from
 core/archive  one interface over archive formats, zip
-core/json     JSON5 parsing, lookups, indexes, merging
-core/patch    thcrap patch repositories, the patches folder, stacks
+core/json     JSON5 parsing, lookups, indexes, building, merging
 core/math     vectors, matrices, replay-exact primitives
 core/image    image decoding, encoding and conversion
 core/gfx      rendering
@@ -220,6 +226,8 @@ core/text     fonts by family name, layout, text to texture, font
               ROMs
 core/audio    device, mixer, sources, DSP
 core/config   our settings
+core/engine_file
+              the engine config file: options and replaced text
 core/input    devices, bindings, per-player input for each tick
 core/os       folder rules, the log file, fatal error boxes
 core/scene    the scene driver
@@ -244,8 +252,7 @@ pc98/zun      master.lib and ZUN code the games share: 16-bit math,
 ```
 
 Dependencies inside `core` go down this list, except that `gfx` and
-`text` use `image`, and `patch` uses `text` to add the fonts of
-patches. `core/os` uses `core/base` and `core/io`, `core/scene` uses
+`text` use `image`. `core/os` uses `core/base` and `core/io`, `core/scene` uses
 `core/base`, and `core/host` uses everything.
 
 Two rules hold across modules:
@@ -258,9 +265,9 @@ Two rules hold across modules:
 `stg` holds what the shooting games share: the task chain, how a scene
 runs on it, the frame timer, ZUN's LZSS coder, the PBG3 and PBG4 archive
 formats, the random number generator, angle arithmetic, the wave file
-check, the replay files kept for playback, the text font, the thcrap
-translations and the translator notes shown over the screen, the MSG
-dialogue reader, and the patches of MSG and ending scripts. Each
+check, the replay files kept for playback, the text font, the
+translator notes shown over the screen and the MSG
+dialogue reader. Each
 `src/thXX/` holds the rest of its game: the `GAME_DESC`, the scenes, the
 rules and tables, the features, and its script engines, such as ANM and
 ECL.

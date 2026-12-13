@@ -3,6 +3,7 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/buttons.h"
+#include "th06/engine_config.h"
 #include "th06/scene.h"
 #include "th06/sound.h"
 
@@ -13,7 +14,6 @@
 #include "core/host.h"
 #include "core/vfs.h"
 #include "stg/chain.h"
-#include "stg/translation.h"
 
 #include <string.h>
 
@@ -163,11 +163,13 @@ static void M_ShowComment(M_ROOM *const room)
         ANM_VM *const vm = &room->comment[i];
         const char *half = tune->comment[i / 2][i % 2];
         // A translated row shows whole on the sprite of its first half.
-        // With base_tsa, the second sprite draws the same row 247 pixels
-        // to the left, so it shows the part that the first one cuts off.
+        // With comment_overlap, the second sprite draws the same row 247
+        // pixels to the left, so it shows the part that the first one cuts
+        // off.
         const char *const translated =
-            Translation_GetMusicComment(room->playing, i / 2);
-        const bool overlap = translated != nullptr && Translation_HasBaseTsa();
+            g_EngineConfig->text.music_comments[room->playing][i / 2];
+        const bool overlap = translated != nullptr
+            && g_EngineConfig->music_room_layout.comment_overlap;
         if (translated != nullptr) {
             half = overlap || i % 2 == 0 ? translated : "";
         }
@@ -313,6 +315,13 @@ static void M_InitSprite(ANM_VM *const vm, const int32_t sprite)
     Anm_SetSprite(vm, sprite);
 }
 
+// Returns the title of tune that the engine config gives, or the tune's.
+static const char *M_GetTitle(const M_ROOM *const room, const int32_t tune)
+{
+    const char *const title = g_EngineConfig->text.music_titles[tune];
+    return title != nullptr ? title : room->tunes[tune].title;
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     M_ROOM *const room = &m_Room;
@@ -337,8 +346,7 @@ static RESULT M_Begin(const SCENE from)
         M_InitSprite(title, M_FIRST_TITLE_SPRITE + i);
         Result_Log(
             Anm_RenderText(
-                title, 0xc0e0ff, 0x302080, "%s",
-                Translation_GetMusicTitle(i, room->tunes[i].title)),
+                title, 0xc0e0ff, 0x302080, "%s", M_GetTitle(room, i)),
             LOG_LEVEL_WARNING);
         title->pos =
             (VEC3) { 93.0f, 104.0f + (float)((i + 1) * 18) - 20.0f, 0.0f };

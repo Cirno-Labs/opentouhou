@@ -53,11 +53,6 @@ static VFS *M_GetUserFiles(void)
     return M_Get(&m_UserFiles);
 }
 
-static const PATCH_STACK *M_GetPatches(void)
-{
-    return nullptr;
-}
-
 static uint64_t M_GetWallClock(void)
 {
     return 0;
@@ -157,7 +152,6 @@ static void M_RequestSaveSettings(void)
 const HOST g_NullHost = {
     .get_files = M_GetFiles,
     .get_user_files = M_GetUserFiles,
-    .get_patches = M_GetPatches,
     .get_wall_clock = M_GetWallClock,
     .get_tick_rate = M_GetTickRate,
     .get_device_input = M_GetDeviceInput,

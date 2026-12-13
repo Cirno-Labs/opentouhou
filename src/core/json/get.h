@@ -12,14 +12,14 @@
 // member wins. The search is linear; a JSON_INDEX makes the lookups in a
 // large object fast.
 //
-// Example, reading the first server from a patch.js of the form
+// Example, reading the first server from a manifest of the form
 // { "update": { "servers": ["https://...", ...] } }:
-// const JSON_VALUE *const update = Json_Get(patch, "update");
+// const JSON_VALUE *const update = Json_Get(manifest, "update");
 // const JSON_VALUE *const servers = Json_Get(update, "servers");
 // const JSON_VALUE *const first = Json_At(servers, 0);
 // const char *const server = Json_GetString(first, nullptr);
 // if (server == nullptr) {
-//     return FAIL("patch.js names no server");
+//     return FAIL("the manifest names no server");
 // }
 const JSON_VALUE *Json_Get(const JSON_VALUE *object, const char *key);
 

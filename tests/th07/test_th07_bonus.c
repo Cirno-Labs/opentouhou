@@ -1,17 +1,13 @@
-#include "tests/patch_builder.h"
 #include "tests/test.h"
-#include "tests/test_dir.h"
+#include "tests/test_engine_file.h"
 #include "tests/th07/fakes/fake.h"
 #include "th07/anm.h"
 #include "th07/ascii.h"
-#include "th07/data.h"
+#include "th07/engine_config.h"
 #include "th07/playfield.h"
 #include "th07/scenes/bonus.h"
 #include "th07/session.h"
 #include "th07/strings.h"
-
-#include "core/base/memory.h"
-#include "stg/translation.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -254,7 +250,7 @@ TEST(the_total_shows_from_the_last_stage_until_the_next_is_added)
     M_TearDown();
 }
 
-TEST(base_tsa_aligns_the_translated_stage_clear_table)
+TEST(center_title_aligns_the_translated_stage_clear_table)
 {
     M_SetUp();
     // (200000 + 60377) * 12 / 10 is 312452, the 3124520 of the total row.
@@ -268,20 +264,12 @@ TEST(base_tsa_aligns_the_translated_stage_clear_table)
     M_Push();
     CHECK_EQ_INT(M_Total(), 312452);
     CHECK(M_FindString("Stage Clear")->pos.x == 144.0f);
-    char *const patches = TestDir_Prepare("translated_stage_clear_patches");
-    PatchBuilder_AddPatch(patches, "nmlgc/base_tsa", "{}");
-    PatchBuilder_Write(
-        patches, "nmlgc/base_tsa/th07/stringlocs.js",
-        "{\"Rx98518\":\"title\",\"Rx984fc\":\"clear\",\"Rx98474\":\"rank\","
-        "\"Rx98400\":\"total\"}");
-    PatchBuilder_Write(
-        patches, "nmlgc/base_tsa/stringdefs.js",
-        "{\"title\":\"Complete\",\"clear\":\"Stage = %8d\",\"rank\":\"Hard "
-        "x1.2\",\"total\":\"Sum = %8d0\"}");
-    PATCH_STACK *stack = nullptr;
-    CHECK(
-        IS_OK(Patch_OpenStack(patches, "th07", &g_PatchGame, nullptr, &stack)));
-    Translation_Init(stack, &g_TranslationGame);
+    TestEngineFile_Load(
+        EngineConfig_Load,
+        "{bonus_layout: {center_title: true}, strings: {"
+        "  STAGE_CLEAR_TITLE: 'Complete', CLEAR_STAGE: 'Stage = %8d',"
+        "  CLEAR_HARD: 'Hard x1.2', CLEAR_TOTAL: 'Sum = %8d0',"
+        "}}");
     Ascii_Reset();
     g_SceneBonus.draw();
     const ASCII_STRING *const title = M_FindString("Complete");
@@ -295,8 +283,6 @@ TEST(base_tsa_aligns_the_translated_stage_clear_table)
     CHECK(clear->pos.x == title->pos.x && clear->pos.y == 160.0f);
     CHECK(rank->pos.x == title->pos.x && rank->pos.y == 240.0f);
     CHECK(total->pos.x == title->pos.x && total->pos.y == 256.0f);
-    Translation_Shutdown();
-    Patch_CloseStack(stack);
-    Mem_Free(patches);
+    EngineConfig_Free();
     M_TearDown();
 }

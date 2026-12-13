@@ -65,13 +65,6 @@ stg_scene_strategy_lib = static_library(
   link_with: [stg_chain_lib],
 )
 
-stg_script_diff_lib = static_library(
-  'stg_script_diff',
-  'script_diff.c',
-  implicit_include_directories: false,
-  dependencies: [core_dep],
-)
-
 stg_sse_lib = static_library(
   'stg_sse',
   'sse.c',
@@ -84,9 +77,16 @@ stg_timer_lib = static_library(
   implicit_include_directories: false,
 )
 
-stg_translation_lib = static_library(
-  'stg_translation',
-  'translation.c',
+stg_text_font_lib = static_library(
+  'stg_text_font',
+  'text_font.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+)
+
+stg_engine_text_lib = static_library(
+  'stg_engine_text',
+  'engine_text.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
 )
@@ -96,7 +96,7 @@ stg_note_lib = static_library(
   'note.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
-  link_with: [stg_translation_lib],
+  link_with: [stg_text_font_lib],
 )
 
 stg_replay_files_lib = static_library(

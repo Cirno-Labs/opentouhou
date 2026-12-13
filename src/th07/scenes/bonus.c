@@ -1,13 +1,13 @@
 #include "th07/scenes/bonus.h"
 
 #include "th07/ascii.h"
+#include "th07/engine_config.h"
 #include "th07/replay.h"
 #include "th07/session.h"
 #include "th07/strings.h"
 
 #include "core/base/color.h"
 #include "core/math/x87.h"
-#include "stg/translation.h"
 
 #include <string.h>
 
@@ -121,7 +121,7 @@ static CHAIN_STATUS M_Update(void)
 static void M_Draw(void)
 {
     VEC3 cursor = { 144.0f, 128.0f, 0.0f };
-    if (Translation_HasBaseTsa()) {
+    if (g_EngineConfig->bonus_layout.center_title) {
         cursor.x = 200.0f - (float)strlen(g_Strings[STRING_CLEAR_STAGE]) * 8.0f;
     }
     Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x40));

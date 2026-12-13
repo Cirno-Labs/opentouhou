@@ -2,6 +2,7 @@
 
 #include "core/base/log.h"
 #include "core/base/string.h"
+#include "core/json/get.h"
 
 #include <errno.h>
 #include <math.h>
@@ -128,6 +129,114 @@ void Config_SetDefaults(const CONFIG_SCHEMA *const schema, void *const settings)
     }
 }
 
+// One option's value before its range check: the member that matches
+// the option's type is set, text for CONFIG_ENUM and CONFIG_STRING.
+typedef struct {
+    bool boolean;
+    int64_t integer;
+    double real;
+    const char *text;
+} M_VALUE;
+
+// Stores value into the field of option, and returns whether it lies
+// within the option's range.
+static bool M_Store(
+    const CONFIG_OPTION *const option, const M_VALUE *const value,
+    void *const field)
+{
+    switch (option->type) {
+    case CONFIG_BOOL:
+        *(bool *)field = value->boolean;
+        return true;
+    case CONFIG_INT:
+        if (value->integer < option->range.integer.min
+            || value->integer > option->range.integer.max) {
+            return false;
+        }
+        *(int32_t *)field = (int32_t)value->integer;
+        return true;
+    case CONFIG_FLOAT:
+        if (!(value->real >= option->range.real.min
+              && value->real <= option->range.real.max)) {
+            return false;
+        }
+        *(float *)field = (float)value->real;
+        return true;
+    case CONFIG_ENUM: {
+        const int32_t index = M_FindEnumName(option->range.names, value->text);
+        if (index < 0) {
+            return false;
+        }
+        *(int32_t *)field = index;
+        return true;
+    }
+    case CONFIG_STRING: {
+        const size_t size = strlen(value->text) + 1;
+        if (size > CONFIG_STRING_SIZE) {
+            return false;
+        }
+        memcpy(field, value->text, size);
+        return true;
+    }
+    }
+    return false;
+}
+
+// Reads text as the type of option into value.
+static bool M_ParseText(
+    const CONFIG_OPTION *const option, const char *const text,
+    M_VALUE *const value)
+{
+    value->text = text;
+    switch (option->type) {
+    case CONFIG_BOOL:
+        return M_ParseBool(text, &value->boolean);
+    case CONFIG_INT: {
+        int32_t number;
+        if (!M_ParseInt(text, &number)) {
+            return false;
+        }
+        value->integer = number;
+        return true;
+    }
+    case CONFIG_FLOAT: {
+        float number;
+        if (!M_ParseFloat(text, &number)) {
+            return false;
+        }
+        value->real = number;
+        return true;
+    }
+    case CONFIG_ENUM:
+    case CONFIG_STRING:
+        return true;
+    }
+    return false;
+}
+
+// Reads json as the type of option into value.
+static bool M_ReadJson(
+    const CONFIG_OPTION *const option, const JSON_VALUE *const json,
+    M_VALUE *const value)
+{
+    switch (option->type) {
+    case CONFIG_BOOL:
+        value->boolean = json->boolean;
+        return json->type == JSON_BOOL;
+    case CONFIG_INT:
+        value->integer = Json_GetInt(json, INT64_MIN);
+        return true;
+    case CONFIG_FLOAT:
+        value->real = Json_GetNumber(json, NAN);
+        return true;
+    case CONFIG_ENUM:
+    case CONFIG_STRING:
+        value->text = Json_GetString(json, nullptr);
+        return value->text != nullptr;
+    }
+    return false;
+}
+
 void Config_Load(
     const CONFIG_SCHEMA *const schema, const INI *const ini,
     void *const settings)
@@ -139,53 +248,10 @@ void Config_Load(
         if (text == nullptr) {
             continue;
         }
-        void *const field = M_FieldOf(settings, option);
-        switch (option->type) {
-        case CONFIG_BOOL: {
-            bool value;
-            if (M_ParseBool(text, &value)) {
-                *(bool *)field = value;
-            } else {
-                M_WarnBadValue(option, text);
-            }
-            break;
-        }
-        case CONFIG_INT: {
-            int32_t value;
-            if (M_ParseInt(text, &value) && value >= option->range.integer.min
-                && value <= option->range.integer.max) {
-                *(int32_t *)field = value;
-            } else {
-                M_WarnBadValue(option, text);
-            }
-            break;
-        }
-        case CONFIG_FLOAT: {
-            float value;
-            if (M_ParseFloat(text, &value) && value >= option->range.real.min
-                && value <= option->range.real.max) {
-                *(float *)field = value;
-            } else {
-                M_WarnBadValue(option, text);
-            }
-            break;
-        }
-        case CONFIG_ENUM: {
-            const int32_t index = M_FindEnumName(option->range.names, text);
-            if (index >= 0) {
-                *(int32_t *)field = index;
-            } else {
-                M_WarnBadValue(option, text);
-            }
-            break;
-        }
-        case CONFIG_STRING:
-            if (strlen(text) < CONFIG_STRING_SIZE) {
-                memcpy(field, text, strlen(text) + 1);
-            } else {
-                M_WarnBadValue(option, text);
-            }
-            break;
+        M_VALUE value = {};
+        if (!M_ParseText(option, text, &value)
+            || !M_Store(option, &value, M_FieldOf(settings, option))) {
+            M_WarnBadValue(option, text);
         }
     }
 }
@@ -220,6 +286,28 @@ void Config_Save(
         case CONFIG_STRING:
             Ini_Set(ini, option->section, option->key, (const char *)field);
             break;
+        }
+    }
+}
+
+void Config_LoadJson(
+    const CONFIG_SCHEMA *const schema, const JSON_VALUE *const root,
+    void *const settings)
+{
+    Config_SetDefaults(schema, settings);
+    for (int32_t i = 0; i < schema->count; i++) {
+        const CONFIG_OPTION *const option = &schema->options[i];
+        const JSON_VALUE *const section = Json_Get(root, option->section);
+        const JSON_VALUE *const json = Json_Get(section, option->key);
+        if (json == nullptr) {
+            continue;
+        }
+        M_VALUE value = {};
+        if (!M_ReadJson(option, json, &value)
+            || !M_Store(option, &value, M_FieldOf(settings, option))) {
+            LOG_WARNING(
+                "%s.%s: invalid value, keeping the default", option->section,
+                option->key);
         }
     }
 }

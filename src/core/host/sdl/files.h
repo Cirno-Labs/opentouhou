@@ -4,11 +4,10 @@
 #include "core/host/sdl/run.h"
 #include "core/ini.h"
 #include "core/os/folders.h"
-#include "core/patch/stack.h"
 #include "core/vfs/types.h"
 
 // Finds the game's folders and sets up the virtual filesystems a game
-// reads its data from and writes its saves to, and the patches over them.
+// reads its data from and writes its saves to, and mounts mods over them.
 // The folders follow the rule in src/core/os/folders.h.
 
 // Finds the folders of the game game_id from the command line's input, as
@@ -26,17 +25,18 @@ RESULT SdlHost_OpenFiles(const GAME_DESC *desc);
 // or nullptr.
 const char *SdlHost_GetMissingDataFile(void);
 
-// Opens the patches of desc that the [patches] settings of ini choose.
-// Logs a failure.
-void SdlHost_OpenPatches(const GAME_DESC *desc, const INI *ini);
+// Opens the mods of desc, as Mods_Open does with the settings in ini, and
+// mounts them above the game's files. Logs a failure; the game then starts
+// without mods.
+void SdlHost_MountMods(const GAME_DESC *desc, const INI *ini);
 
-// Closes the patches and the files, and forgets the folders.
+// Closes the files and the mods in them, and forgets the folders.
 void SdlHost_CloseFiles(void);
 
 // Returns the game's data files: the data folder, which is the --data
 // argument or the program folder, read-only, at priority 0. The game
-// mounts its archives and patches above it. Valid from before init to
-// after shutdown.
+// mounts its archives above it, and the host mounts mods above those.
+// Valid from before init to after shutdown.
 VFS *SdlHost_GetFiles(void);
 
 // Returns the files that the game keeps, such as scores and replays: the
@@ -45,11 +45,3 @@ VFS *SdlHost_GetFiles(void);
 // priority 0, or an empty VFS that refuses writes when there is no user
 // folder. Valid from before init to after shutdown.
 VFS *SdlHost_GetUserFiles(void);
-
-// Returns the patches of the game, from the shared patches folder, in the
-// order in which they apply. the SDL host opens them before the game's init
-// and closes them after its shutdown. core/patch/select.h selects them from
-// the [patches] settings, which Patch_ReadChoice reads from config.ini, and
-// the preferred locales. Returns nullptr when the game takes no patches, or
-// when the folder cannot be read.
-const PATCH_STACK *SdlHost_GetPatches(void);

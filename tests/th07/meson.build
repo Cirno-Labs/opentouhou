@@ -10,7 +10,7 @@ th07_data = [
 ]
 th07_test_libs = [
   th07_lib, stg_scene_strategy_lib, stg_chain_lib, stg_angle_lib, stg_timer_lib, stg_pbg4_lib, stg_lzss_lib,
-  stg_script_diff_lib, stg_msg_lib, msg_builder_lib, core_patch_lib, core_json_lib, core_vfs_lib, core_archive_lib, core_audio_lib,
+  stg_msg_lib, msg_builder_lib, msg_check_lib, test_engine_file_lib, core_json_lib, core_vfs_lib, core_archive_lib, core_audio_lib,
   core_config_lib, core_ini_lib, core_io_lib, core_math_lib, core_base_lib, core_gfx_lib,
   core_image_lib, test_fonts_lib,
 ]
@@ -70,6 +70,7 @@ th07_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th07/replay': {'sources': ['replay_lzss_literals.c'], 'deps': [test_deps]},
+    'th07/engine_config': {},
     'th07/progress': {},
     'th07/saves': {
       'sources': [
@@ -213,6 +214,8 @@ th07_tests = {
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    # Also rereads the retail dialogue in $TH07_DATA, with that test
+    # skipped without it.
     'th07/data': {'sources': ['th07_data.c'], 'env': ['TEST_DIR', 'XDG_DATA_HOME']},
     'th07/effect_pool': {
       'sources': th07_data + [

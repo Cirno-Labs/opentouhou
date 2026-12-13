@@ -1,17 +1,16 @@
-#include "tests/patch_builder.h"
+#include "tests/msg_check.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th07/th07_data.h"
 #include "th07/data.h"
 
-#include "core/base/arena.h"
 #include "core/base/memory.h"
 #include "core/host.h"
+#include "core/host/null.h"
 #include "core/io/reader.h"
-#include "core/json.h"
-#include "core/patch.h"
 #include "core/vfs.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 static const TH07_DATA_FILE m_Version = { "th07_0100b.ver", "0100b" };
@@ -147,147 +146,24 @@ TEST(a_thbgm_dat_of_another_version_fails)
     Mem_Free(directory);
 }
 
-TEST(a_patch_file_replaces_the_archived_file_by_its_path)
+// Writes each dialogue file of the retail data in $TH07_DATA as thcrap's
+// dialogue patches do, and checks that the game reads the same script back.
+TEST(retail_dialogue_reads_back_the_same_after_writing)
 {
-    char *const directory = TestDir_Prepare("patched");
-    const TH07_DATA_FILE files[] = {
-        m_Version,
-        { "end00.end", "archive" },
-        { "eff01.anm", "archive" },
-    };
-    Th07Data_WriteArchive(directory, files, 3);
-    Th07Data_WriteMusic(directory, nullptr, 0);
-    char *const patches = TestDir_Join(directory, "patches");
-    PatchBuilder_AddPatch(patches, "a/lang", "{}");
-    PatchBuilder_Write(patches, "a/lang/th07/data/end00.end", "patched");
-    PatchBuilder_Write(patches, "a/lang/th07/data/eff01.anm", "patched");
-    PatchBuilder_Write(patches, "a/lang/th07/data/front.anm", "patched");
-    PATCH_STACK *stack = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th07", &g_PatchGame, nullptr, &stack),
-        LOG_LEVEL_ERROR));
-    Mem_Free(patches);
-    CHECK(!Patch_ChangesGameplay(stack));
-    CHECK(Result_Log(Th07Data_Mount(directory), LOG_LEVEL_ERROR));
-    Data_SetPatches(stack);
-
-    READER reader;
-    CHECK(Result_Log(
-        Vfs_Open(Host_GetFiles(), "data/end00.end", VFS_IN_MEMORY, &reader),
-        LOG_LEVEL_ERROR));
-    CHECK(M_ReadsAs(&reader, "patched"));
-    Reader_Close(&reader);
-    CHECK(Result_Log(
-        Vfs_Open(Host_GetFiles(), "data/eff01.anm", VFS_IN_MEMORY, &reader),
-        LOG_LEVEL_ERROR));
-    CHECK(M_ReadsAs(&reader, "archive"));
-    Reader_Close(&reader);
-    CHECK(Data_IsPatched("data/end00.end"));
-    CHECK(Data_IsPatched("data/front.anm"));
-    CHECK(!Data_IsPatched("data/eff01.anm"));
-    CHECK(!Data_IsPatched("end00.end"));
-
-    Th07Data_Unmount();
-    Patch_CloseStack(stack);
-    Mem_Free(directory);
-}
-
-TEST(a_patch_file_replaces_a_nested_path_by_its_archive_name)
-{
-    // thcrap's lang_en ships data/title/th07logo.jpg flat, as "th07logo.jpg",
-    // since that is the name th07.dat itself stores it by.
-    char *const directory = TestDir_Prepare("archive_name_fallback");
-    const TH07_DATA_FILE files[] = {
-        m_Version,
-        { "th07logo.jpg", "archive" },
-    };
-    Th07Data_WriteArchive(directory, files, 2);
-    Th07Data_WriteMusic(directory, nullptr, 0);
-    char *const patches = TestDir_Join(directory, "patches");
-    PatchBuilder_AddPatch(patches, "a/lang", "{}");
-    PatchBuilder_Write(patches, "a/lang/th07/th07logo.jpg", "patched");
-    PATCH_STACK *stack = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th07", &g_PatchGame, nullptr, &stack),
-        LOG_LEVEL_ERROR));
-    Mem_Free(patches);
-    CHECK(Result_Log(Th07Data_Mount(directory), LOG_LEVEL_ERROR));
-    Data_SetPatches(stack);
-
-    READER reader;
-    CHECK(Result_Log(
-        Vfs_Open(
-            Host_GetFiles(), "data/title/th07logo.jpg", VFS_IN_MEMORY, &reader),
-        LOG_LEVEL_ERROR));
-    CHECK(M_ReadsAs(&reader, "patched"));
-    Reader_Close(&reader);
-    CHECK(Data_IsPatched("data/title/th07logo.jpg"));
-
-    Th07Data_Unmount();
-    Patch_CloseStack(stack);
-    Mem_Free(directory);
-}
-
-TEST(a_dialogue_jdiff_is_found_by_its_archive_name)
-{
-    char *const directory = TestDir_Prepare("jdiff_archive_name");
-    Th07Data_WriteArchive(directory, &m_Version, 1);
-    Th07Data_WriteMusic(directory, nullptr, 0);
-    char *const patches = TestDir_Join(directory, "patches");
-    PatchBuilder_AddPatch(patches, "a/lang", "{}");
-    PatchBuilder_Write(patches, "a/lang/th07/msg1.dat.jdiff", "{'0': {}}");
-    PATCH_STACK *stack = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th07", &g_PatchGame, nullptr, &stack),
-        LOG_LEVEL_ERROR));
-    Mem_Free(patches);
-    CHECK(Result_Log(Th07Data_Mount(directory), LOG_LEVEL_ERROR));
-    Data_SetPatches(stack);
-
-    ARENA arena;
-    Arena_Create(&arena, "test", 1 << 16);
-    const JSON_VALUE *const diff =
-        Data_LoadDiff("data/msg1.dat", Arena_Allocator(&arena));
-    CHECK(diff != nullptr && Json_Get(diff, "0") != nullptr);
-    CHECK(Data_IsPatched("data/msg1.dat"));
-    Arena_Free(&arena);
-
-    Th07Data_Unmount();
-    Patch_CloseStack(stack);
-    Mem_Free(directory);
-}
-
-TEST(files_are_classified_by_their_name)
-{
-    static const char *const gameplay[] = {
-        "data/ecldata1.ecl", "data/stage7.std", "data/ply00as.sht",
-        "data/msg8.dat",     "ecldata1.ecl",
-    };
-    for (size_t i = 0; i < ARRAY_SIZE(gameplay); i++) {
-        CHECK_EQ_INT(g_PatchGame.classify(gameplay[i]), PATCH_FILE_GAMEPLAY);
+    const char *const dir = getenv("TH07_DATA");
+    if (dir == nullptr || dir[0] == '\0') {
+        TEST_SKIP("TH07_DATA names no folder of th07 1.00b");
     }
-    static const char *const data[] = {
-        "data/front.anm",      "data/text.anm",     "data/title01.anm",
-        "data/result00.anm",   "data/music00.anm",  "data/staff01.anm",
-        "data/end00.end",      "data/musiccmt.txt", "data/title/th07logo.jpg",
-        "data/th07_0100b.ver",
+    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
+    const MSG_LIMITS limits = {
+        .last_op = UINT8_MAX,
+        .song_count = INT32_MAX,
+        .song_stops = true,
+        .side_count = INT16_MAX,
+        .interrupt_count = INT16_MAX,
+        .text_key = 0,
     };
-    for (size_t i = 0; i < ARRAY_SIZE(data); i++) {
-        CHECK_EQ_INT(g_PatchGame.classify(data[i]), PATCH_FILE_DATA);
-    }
-    static const char *const ignored[] = {
-        "data/eff01.anm",
-        "data/etama.anm",
-        "data/stg1enm.anm",
-        "data/face_rm00.anm",
-    };
-    for (size_t i = 0; i < ARRAY_SIZE(ignored); i++) {
-        CHECK_EQ_INT(g_PatchGame.classify(ignored[i]), PATCH_FILE_IGNORED);
-    }
-}
-
-TEST(the_patch_game_is_v1_00b_with_paths)
-{
-    CHECK_EQ_STR(g_PatchGame.build, "v1.00b");
-    CHECK_EQ_INT(g_PatchGame.layout, PATCH_LAYOUT_PATHS);
+    CHECK(MsgCheck_RereadAll(Host_GetFiles(), &limits) > 0);
+    Th07Data_Unmount();
 }

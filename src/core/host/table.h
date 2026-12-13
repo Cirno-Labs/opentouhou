@@ -5,7 +5,6 @@
 
 #include "core/base/result.h"
 #include "core/input.h"
-#include "core/patch/stack.h"
 #include "core/vfs/types.h"
 
 #include <stddef.h>
@@ -16,15 +15,13 @@
 
 typedef struct {
     // Returns the game's data files: the data folder, read-only, at
-    // priority 0. The game mounts its archives and patches above it.
+    // priority 0. The game mounts its archives above it, and
+    // the host mounts the files of mods above those.
     VFS *(*get_files)(void);
     // Returns the files that the game keeps, such as scores and replays:
     // the user folder, writable, at priority 0, or an empty VFS that
     // refuses writes when there is no user folder.
     VFS *(*get_user_files)(void);
-    // Returns the patches of the game in the order in which they apply, or
-    // nullptr when the game takes none.
-    const PATCH_STACK *(*get_patches)(void);
     // Returns the wall clock in milliseconds, from an unspecified start,
     // for play-time statistics; a game's simulation and RNG never read it.
     uint64_t (*get_wall_clock)(void);
@@ -87,7 +84,6 @@ void Host_Use(const HOST *host);
 #define HOST_CALLS(X)                                                          \
     X(VFS *, GetFiles, get_files, (), ())                                      \
     X(VFS *, GetUserFiles, get_user_files, (), ())                             \
-    X(const PATCH_STACK *, GetPatches, get_patches, (), ())                    \
     X(uint64_t, GetWallClock, get_wall_clock, (), ())                          \
     X(bool, GetTickRate, get_tick_rate, (float *out), (out))                   \
     X(size_t, GetBindings, get_bindings,                                       \

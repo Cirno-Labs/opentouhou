@@ -1,7 +1,7 @@
 #include "tests/gfx_recorder.h"
-#include "tests/patch_builder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/test_engine_file.h"
 #include "tests/test_fonts.h"
 #include "tests/th06/anm_builder.h"
 #include "tests/th06/fakes/fake.h"
@@ -10,6 +10,7 @@
 #include "th06/ascii.h"
 #include "th06/buttons.h"
 #include "th06/data.h"
+#include "th06/engine_config.h"
 #include "th06/game_time.h"
 #include "th06/gui.h"
 #include "th06/playfield.h"
@@ -20,18 +21,15 @@
 #include "th06/strings.h"
 
 #include "core/base/memory.h"
+#include "core/base/string.h"
 #include "core/base/utils.h"
 #include "core/image.h"
-#include "core/io/file.h"
 #include "core/io/writer.h"
 #include "core/math/x87.h"
-#include "core/patch.h"
 #include "stg/chain.h"
 #include "stg/note.h"
-#include "stg/translation.h"
 
 #include <SDL3/SDL.h>
-#include <stdio.h>
 #include <string.h>
 
 #define M_MAX_SCRIPTS 4
@@ -49,7 +47,6 @@ typedef struct {
 
 static char *m_Directory;
 static GUI_RESULT m_Result;
-static PATCH_STACK *m_Patches;
 static M_SCRIPT m_Scripts[M_MAX_SCRIPTS];
 static int32_t m_ScriptCount;
 
@@ -327,44 +324,13 @@ static void M_Setup(const char *const case_name)
     CHECK(Result_Log(M_SetupStage(case_name, 1), LOG_LEVEL_ERROR));
 }
 
-// Sets up stage 1 with a patch whose jdiff for msg1.dat is diff.
-static void M_SetupPatched(const char *const case_name, const char *const diff)
-{
-    M_WriteData(case_name);
-    char *const patches = TestDir_Join(m_Directory, "patches");
-    PatchBuilder_AddPatch(patches, "a/lang", "{}");
-    PatchBuilder_Write(patches, "a/lang/th06/msg1.dat.jdiff", diff);
-    m_Patches = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th06", &g_PatchGame, nullptr, &m_Patches),
-        LOG_LEVEL_ERROR));
-    Mem_Free(patches);
-    CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Data_SetPatches(m_Patches);
-    Anm_Init(&g_HeapAllocator);
-    Ascii_Reset();
-    Chain_Init();
-    GameTime_Freeze(false);
-    Playfield_Reset();
-    Session_Reset();
-    Session_SetStage(1);
-    Session_SetDifficulty(1);
-    Buttons_Clear();
-    Scene_Notify(SCENE_EVENT_START);
-    Session_SetStageCleared(false);
-    m_ScriptCount = 0;
-    CHECK(Result_Log(Gui_Register(M_CalcGui), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Gui_RegisterDraw(), LOG_LEVEL_ERROR));
-}
-
 static void M_Teardown(void)
 {
+    EngineConfig_Free();
     Chain_Shutdown();
     Ascii_Reset();
     Anm_Shutdown();
     Th06Data_Unmount();
-    Patch_CloseStack(m_Patches);
-    m_Patches = nullptr;
     Mem_Free(m_Directory);
 }
 
@@ -1092,17 +1058,31 @@ TEST(the_name_bars_take_the_drawn_width_of_the_names)
     M_Teardown();
 }
 
-// Puts nmlgc/base_tsa in the patch stack of the translations.
-static void M_UseBaseTsa(void)
+// Holds the members of the engine config that lay text out as
+// translations do: "text_layout", "draw_layout" and "gui_layout".
+#define M_LAYOUT                                                               \
+    "text_layout: {"                                                           \
+    "  byte_grid_advance: false, surface_width: 1024, source_trim: 0,"         \
+    "  source_height: 32, shade_surface_width: true,"                          \
+    "}, draw_layout: {scale_3d_quads_by_texture_size: false},"                 \
+    "gui_layout: {"                                                            \
+    "  nameplates_reversed: true, spell_name_align: 'left',"                   \
+    "  banner_crop: true, banner_name_width_extra: 4,"                         \
+    "  center_stage_label: true, right_align_bonus_popup: true,"               \
+    "  center_spell_bonus_label: true,"                                        \
+    "},"
+
+// Loads the engine config of M_LAYOUT and the members more.
+static void M_LoadLayoutWith(const char *const more)
 {
-    char *const patches = TestDir_Join(m_Directory, "patches");
-    PatchBuilder_AddPatch(patches, "nmlgc/base_tsa", "{}");
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th06", &g_PatchGame, nullptr, &m_Patches),
-        LOG_LEVEL_ERROR));
-    Mem_Free(patches);
-    Translation_Init(m_Patches, &g_TranslationGame);
-    CHECK(Translation_HasBaseTsa());
+    char *const text = Str_Format("{" M_LAYOUT "%s}", more);
+    TestEngineFile_Load(EngineConfig_Load, text);
+    Mem_Free(text);
+}
+
+static void M_SetLayout(void)
+{
+    M_LoadLayoutWith("");
 }
 
 // Draws one tick of the interface and returns the recorded quad of the
@@ -1180,12 +1160,12 @@ TEST(the_spell_card_name_ends_at_the_right_of_its_row)
     M_Teardown();
 }
 
-TEST(base_tsa_crops_the_names_and_puts_them_a_texture_width_away)
+TEST(banner_crop_crops_the_names_and_puts_them_a_texture_width_away)
 {
+    M_SetLayout();
     M_SetupBanners(
-        "banner_base_tsa", 512, (VEC3) { -128.0f, 40.0f, 0.0f },
+        "banner_crop", 512, (VEC3) { -128.0f, 40.0f, 0.0f },
         (VEC3) { 576.0f, 440.0f, 0.0f });
-    M_UseBaseTsa();
     Gui_ShowSpellCardName(1, "abcdefghijkl");
     Gui_ShowBombName(0x4a1, "abcdefghijkl");
     CHECK(g_Gui->banners.spell_width == 116.0f);
@@ -1213,14 +1193,13 @@ TEST(base_tsa_crops_the_names_and_puts_them_a_texture_width_away)
     CHECK(g_Gui->banners.bomb_name.pos.x == 576.0f);
     GfxRecorder_Stop();
     Anm_ShutdownText();
-    Translation_Shutdown();
     M_Teardown();
 }
 
-TEST(base_tsa_name_bars_take_whole_pixels)
+TEST(banner_crop_name_bars_take_whole_pixels)
 {
-    M_Setup("names_width_base_tsa");
-    M_UseBaseTsa();
+    M_SetLayout();
+    M_Setup("names_width_banner_crop");
     TestFonts_UseBuiltin();
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
     Gui_ShowSpellCardName(1, "abc");
@@ -1228,11 +1207,10 @@ TEST(base_tsa_name_bars_take_whole_pixels)
     Gui_ShowBombName(0x4a1, "abcd");
     CHECK(g_Gui->banners.bomb_width == 32.0f + 4.0f + 16.0f);
     Anm_ShutdownText();
-    Translation_Shutdown();
     M_Teardown();
 }
 
-// Lists the text images a test patch holds.
+// Lists the text images among the files of a test.
 typedef enum {
     M_IMAGE_STAGE_TITLE = 1 << 0,
     M_IMAGE_STAGE_LOGO = 1 << 1,
@@ -1243,7 +1221,7 @@ typedef enum {
         | M_IMAGE_BOSS_NAME,
 } M_IMAGES;
 
-// Writes the PNG name of the patch a/lang, width x height pixels of red.
+// Writes the PNG name, width x height pixels of red.
 static void M_WriteTextImage(
     const char *const name, const int32_t width, const int32_t height)
 {
@@ -1258,9 +1236,7 @@ static void M_WriteTextImage(
     size_t size;
     uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
     CHECK(IS_OK(Writer_Close(&writer)));
-    char path[128];
-    snprintf(path, sizeof(path), "patches/a/lang/th06/%s", name);
-    Th06Data_WriteFile(m_Directory, path, bytes, size);
+    Th06Data_WriteFile(m_Directory, name, bytes, size);
     Allocator_Free(&g_HeapAllocator, bytes, size);
     Image_Free(&image);
 }
@@ -1286,12 +1262,11 @@ static void M_WriteTextAnm(void)
     Th06Data_WriteFile(m_Directory, "data/text.anm", bytes, size);
 }
 
-// Sets up stage with text.anm and the patch a/lang holding images, below
-// nmlgc/base_tsa when base_tsa is set. The stage title image has 2 rows,
-// the song image 4, and the boss images 2.
+// Sets up stage with text.anm, the text images images and the layout
+// config. The stage title image has 2 rows, the song image 4, and the boss
+// images 2.
 static void M_SetupTextImages(
-    const char *const case_name, const int32_t stage, const bool base_tsa,
-    const M_IMAGES images)
+    const char *const case_name, const int32_t stage, const M_IMAGES images)
 {
     static char name[] = "Stage";
     static char song[] = "Song";
@@ -1303,14 +1278,7 @@ static void M_SetupTextImages(
     M_WriteFace("data/face05a.anm", 1000);
     M_WriteMsg("data/msg2.dat");
     M_WriteTextAnm();
-    char *const patches = TestDir_Join(m_Directory, "patches");
-    if (base_tsa) {
-        PatchBuilder_AddPatch(patches, "nmlgc/base_tsa", "{}");
-    }
-    PatchBuilder_AddPatch(patches, "a/lang", "{}");
-    char *const game_dir = TestDir_Join(patches, "a/lang/th06");
-    CHECK(Result_Log(File_MakeDir(game_dir), LOG_LEVEL_ERROR));
-    Mem_Free(game_dir);
+    M_SetLayout();
     if ((images & M_IMAGE_STAGE_TITLE) != 0) {
         M_WriteTextImage("ti_sttitle.png", 384, 32);
     }
@@ -1326,14 +1294,7 @@ static void M_SetupTextImages(
     if ((images & M_IMAGE_BOSS_NAME) != 0) {
         M_WriteTextImage("ti_bossname.png", 384, 128);
     }
-    m_Patches = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th06", &g_PatchGame, nullptr, &m_Patches),
-        LOG_LEVEL_ERROR));
-    Mem_Free(patches);
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Data_SetPatches(m_Patches);
-    Translation_Init(m_Patches, &g_TranslationGame);
     Anm_Init(&g_HeapAllocator);
     TestFonts_UseBuiltin();
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
@@ -1364,7 +1325,6 @@ static void M_TeardownTextImages(void)
     fake_Stage.state.data.song_names[1] = nullptr;
     Chain_Shutdown();
     Anm_ShutdownText();
-    Translation_Shutdown();
     M_Teardown();
     GfxRecorder_Stop();
 }
@@ -1396,23 +1356,10 @@ static bool M_TextRowIsDrawn(const int32_t y)
     return false;
 }
 
-TEST(text_rows_keep_their_sprites_without_base_tsa)
+TEST(text_images_without_images_keep_the_text_rows)
 {
     m_ScriptCount = 0;
-    M_SetupTextImages("text_images_no_base_tsa", 1, false, M_IMAGE_ALL);
-    CHECK_EQ_INT(Anm_GetSpriteEntry(0x700)->slot, 0);
-    CHECK_EQ_INT(Anm_GetSpriteEntry(0x701)->slot, 0);
-    CHECK_EQ_INT(Anm_GetSpriteEntry(0x704)->slot, 0);
-    CHECK(Anm_GetTexture(47) == nullptr);
-    CHECK(M_TextRowIsDrawn(0));
-    CHECK(M_TextRowIsDrawn(16));
-    M_TeardownTextImages();
-}
-
-TEST(base_tsa_without_images_keeps_the_text_rows)
-{
-    m_ScriptCount = 0;
-    M_SetupTextImages("text_images_none", 1, true, 0);
+    M_SetupTextImages("text_images_none", 1, 0);
     CHECK_EQ_INT(Anm_GetSpriteEntry(0x700)->slot, 0);
     CHECK_EQ_INT(Anm_GetSpriteEntry(0x701)->slot, 0);
     CHECK(M_TextRowIsDrawn(0));
@@ -1420,10 +1367,10 @@ TEST(base_tsa_without_images_keeps_the_text_rows)
     M_TeardownTextImages();
 }
 
-TEST(base_tsa_text_images_replace_the_stage_rows)
+TEST(text_images_replace_the_stage_rows)
 {
     m_ScriptCount = 0;
-    M_SetupTextImages("text_images_stage", 2, true, M_IMAGE_ALL);
+    M_SetupTextImages("text_images_stage", 2, M_IMAGE_ALL);
     const ANM_SPRITE *const title = Anm_GetSpriteEntry(0x700);
     CHECK_EQ_INT(title->slot, 47);
     CHECK(title->y0 == 16.0f && title->width == 384.0f);
@@ -1442,14 +1389,14 @@ TEST(base_tsa_text_images_replace_the_stage_rows)
     M_TeardownTextImages();
 }
 
-TEST(base_tsa_text_images_show_the_boss_song_and_nameplates)
+TEST(text_images_show_the_boss_song_and_nameplates)
 {
     m_ScriptCount = 0;
     M_SCRIPT *const script = M_Script();
     M_OpInt(script, 0, 7, 1);
     M_OpText(script, 0, 8, 1, 0, "Boss");
     M_Op(script, 0, 10);
-    M_SetupTextImages("text_images_boss", 1, true, M_IMAGE_ALL);
+    M_SetupTextImages("text_images_boss", 1, M_IMAGE_ALL);
     Gui_StartMsg(0);
     M_Run(1);
     CHECK(Anm_GetSpriteEntry(0x701)->y0 == 32.0f);
@@ -1462,12 +1409,11 @@ TEST(base_tsa_text_images_show_the_boss_song_and_nameplates)
     M_TeardownTextImages();
 }
 
-TEST(base_tsa_boss_images_replace_both_nameplates_or_neither)
+TEST(text_images_of_the_boss_replace_both_nameplates_or_neither)
 {
     m_ScriptCount = 0;
     M_SetupTextImages(
-        "text_images_boss_title", 1, true,
-        M_IMAGE_STAGE_TITLE | M_IMAGE_BOSS_TITLE);
+        "text_images_boss_title", 1, M_IMAGE_STAGE_TITLE | M_IMAGE_BOSS_TITLE);
     CHECK_EQ_INT(Anm_GetSpriteEntry(0x700)->slot, 47);
     CHECK_EQ_INT(Anm_GetSpriteEntry(0x704)->slot, 0);
     CHECK_EQ_INT(Anm_GetSpriteEntry(0x705)->slot, 0);
@@ -1476,10 +1422,10 @@ TEST(base_tsa_boss_images_replace_both_nameplates_or_neither)
     M_TeardownTextImages();
 }
 
-TEST(base_tsa_text_images_without_the_stage_row_keep_the_text)
+TEST(text_images_without_the_stage_row_keep_the_text)
 {
     m_ScriptCount = 0;
-    M_SetupTextImages("text_images_stage_7", 7, true, M_IMAGE_ALL);
+    M_SetupTextImages("text_images_stage_7", 7, M_IMAGE_ALL);
     CHECK_EQ_INT(Anm_GetSpriteEntry(0x700)->slot, 0);
     CHECK_EQ_INT(Anm_GetSpriteEntry(0x701)->slot, 0);
     CHECK_EQ_INT(Anm_GetSpriteEntry(0x704)->slot, 0);
@@ -1488,11 +1434,11 @@ TEST(base_tsa_text_images_without_the_stage_row_keep_the_text)
     M_TeardownTextImages();
 }
 
-TEST(base_tsa_stage_logo_takes_precedence_over_the_stage_title)
+TEST(text_images_stage_logo_takes_precedence_over_the_stage_title)
 {
     m_ScriptCount = 0;
     M_SetupTextImages(
-        "text_images_logo", 2, true, M_IMAGE_STAGE_TITLE | M_IMAGE_STAGE_LOGO);
+        "text_images_logo", 2, M_IMAGE_STAGE_TITLE | M_IMAGE_STAGE_LOGO);
     const ANM_SPRITE *const title = Anm_GetSpriteEntry(0x700);
     CHECK(title->height == 48.0f && title->y0 == 48.0f);
     CHECK(g_Gui->banners.stage_name.shown);
@@ -1500,7 +1446,7 @@ TEST(base_tsa_stage_logo_takes_precedence_over_the_stage_title)
     const int32_t with_logo = g_AsciiText->string_count;
     M_TeardownTextImages();
     m_ScriptCount = 0;
-    M_SetupTextImages("text_images_title", 2, true, M_IMAGE_STAGE_TITLE);
+    M_SetupTextImages("text_images_title", 2, M_IMAGE_STAGE_TITLE);
     CHECK(Anm_GetSpriteEntry(0x700)->height == 16.0f);
     Chain_RunDraw();
     CHECK_EQ_INT(g_AsciiText->string_count, with_logo + 1);
@@ -1510,7 +1456,7 @@ TEST(base_tsa_stage_logo_takes_precedence_over_the_stage_title)
 TEST(removing_the_interface_gives_the_text_rows_back)
 {
     m_ScriptCount = 0;
-    M_SetupTextImages("text_images_release", 1, true, M_IMAGE_ALL);
+    M_SetupTextImages("text_images_release", 1, M_IMAGE_ALL);
     const ANM_SCRIPT *const song = Anm_GetScript(0x701);
     Gui_Remove();
     Gui_RemoveDraw();
@@ -1522,11 +1468,14 @@ TEST(removing_the_interface_gives_the_text_rows_back)
     M_TeardownTextImages();
 }
 
-// Sets up stage 1 with base_tsa when asked, runs a dialogue that shows
+// Sets up stage 1 with the layout config when asked, runs a dialogue that shows
 // both nameplates, and returns whether the first draws before the second.
 static bool M_FirstNameplateDrawsFirst(
-    const char *const case_name, const bool base_tsa)
+    const char *const case_name, const bool reversed)
 {
+    if (reversed) {
+        M_SetLayout();
+    }
     M_SCRIPT *const script = M_Script();
     M_OpText(script, 0, 8, 0, 0, "a");
     M_OpText(script, 0, 8, 0, 1, "b");
@@ -1537,9 +1486,6 @@ static bool M_FirstNameplateDrawsFirst(
     CHECK(Result_Log(M_RegisterStage(1, nullptr), LOG_LEVEL_ERROR));
     M_LoadSpriteAnm(100, "data/plate0.anm", 0x704, 64, 64);
     M_LoadSpriteAnm(101, "data/plate1.anm", 0x705, 64, 64);
-    if (base_tsa) {
-        M_UseBaseTsa();
-    }
     TestFonts_UseBuiltin();
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
     Gui_StartMsg(0);
@@ -1561,10 +1507,9 @@ TEST(nameplates_draw_in_order)
     M_Teardown();
 }
 
-TEST(base_tsa_draws_the_nameplates_in_reverse)
+TEST(nameplates_reversed_draws_the_nameplates_in_reverse)
 {
-    CHECK(!M_FirstNameplateDrawsFirst("nameplates_base_tsa", true));
-    Translation_Shutdown();
+    CHECK(!M_FirstNameplateDrawsFirst("nameplates_reversed", true));
     M_Teardown();
 }
 
@@ -1681,170 +1626,11 @@ TEST(popups_slide_into_the_playfield_before_their_timer_advances)
     M_Teardown();
 }
 
-// Dialogue jdiffs
-
-// Writes script 0 of msg1.dat: a box at time 10 of the lines first and
-// second, then a halt.
-static void M_WriteBox(const char *const first, const char *const second)
-{
-    M_SCRIPT *const script = M_Script();
-    M_OpText(script, 10, 3, 0, 0, first);
-    if (second != nullptr) {
-        M_OpText(script, 10, 3, 0, 1, second);
-    }
-    M_Op(script, 10, 10);
-}
-
-TEST(a_jdiff_replaces_the_lines_of_a_box)
-{
-    M_WriteBox(M_KOUMA, M_KOUMA);
-    M_SetupPatched("jdiff_lines", "{'0': {'10_0': {lines: ['One', 'Two']}}}");
-    Gui_StartMsg(0);
-    M_Run(11);
-    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "One");
-    CHECK_EQ_STR(g_Gui->msg.line_texts[1], "Two");
-    M_Teardown();
-}
-
-TEST(a_jdiff_box_can_be_a_bare_array)
-{
-    M_WriteBox(M_KOUMA, nullptr);
-    M_SetupPatched("jdiff_bare", "{'0': {'10_0': ['One']}}");
-    Gui_StartMsg(0);
-    M_Run(11);
-    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "One");
-    M_Teardown();
-}
-
-TEST(fewer_jdiff_lines_delete_the_extra_lines)
-{
-    M_WriteBox(M_KOUMA, M_KOUMA);
-    M_SetupPatched("jdiff_fewer", "{'0': {'10_0': ['One']}}");
-    Gui_StartMsg(0);
-    M_Run(11);
-    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "One");
-    CHECK(g_Gui->msg.line_texts[1] == nullptr);
-    M_Teardown();
-}
-
-TEST(more_jdiff_lines_add_lines_on_the_same_frame)
-{
-    M_WriteBox(M_KOUMA, nullptr);
-    M_SetupPatched("jdiff_more", "{'0': {'10_0': ['One', 'Two']}}");
-    Gui_StartMsg(0);
-    M_Run(10);
-    CHECK(g_Gui->msg.line_texts[0] == nullptr);
-    M_Run(1);
-    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "One");
-    CHECK_EQ_STR(g_Gui->msg.line_texts[1], "Two");
-    M_Teardown();
-}
-
-TEST(jdiff_lines_past_the_second_are_dropped)
-{
-    M_WriteBox(M_KOUMA, nullptr);
-    M_SetupPatched("jdiff_third", "{'0': {'10_0': ['One', 'Two', 'Three']}}");
-    Gui_StartMsg(0);
-    M_Run(11);
-    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "One");
-    CHECK_EQ_STR(g_Gui->msg.line_texts[1], "Two");
-    M_Teardown();
-}
-
-TEST(a_jdiff_nameplate_takes_its_h1_key)
-{
-    M_SCRIPT *const script = M_Script();
-    M_OpText(script, 10, 8, 1, 0, M_KOUMA);
-    M_OpText(script, 10, 3, 0, 0, M_KOUMA);
-    M_Op(script, 10, 10);
-    M_SetupPatched(
-        "jdiff_h1", "{'0': {'10_h1_0': ['Rumia'], '10_0': ['Line']}}");
-    Gui_StartMsg(0);
-    M_Run(11);
-    CHECK_EQ_STR(g_Gui->msg.nameplate_texts[0], "Rumia");
-    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "Line");
-    M_Teardown();
-}
-
-TEST(jdiff_boxes_count_within_a_time_code)
-{
-    M_SCRIPT *const script = M_Script();
-    M_OpText(script, 10, 3, 0, 0, M_KOUMA);
-    M_OpInt(script, 10, 4, 1);
-    M_OpText(script, 10, 3, 0, 0, M_KOUMA);
-    M_Op(script, 10, 10);
-    M_SetupPatched("jdiff_boxes", "{'0': {'10_0': ['A'], '10_1': ['B']}}");
-    Gui_StartMsg(0);
-    M_Run(11);
-    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "A");
-    M_Run(2);
-    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "B");
-    M_Teardown();
-}
-
-// thcrap counts each line of a box that the jdiff does not translate, so
-// the box after an untranslated box of two lines is box 2.
-TEST(an_untranslated_line_counts_as_a_box)
-{
-    M_SCRIPT *const script = M_Script();
-    M_OpText(script, 10, 3, 0, 0, M_KOUMA);
-    M_OpText(script, 10, 3, 0, 1, M_KOUMA);
-    M_OpInt(script, 10, 4, 1);
-    M_OpText(script, 10, 3, 0, 0, M_KOUMA);
-    M_Op(script, 10, 10);
-    M_SetupPatched("jdiff_untranslated", "{'0': {'10_2': ['Z']}}");
-    Gui_StartMsg(0);
-    M_Run(11);
-    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "紅魔");
-    M_Run(2);
-    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "Z");
-    M_Teardown();
-}
-
-TEST(a_new_time_code_counts_its_boxes_from_0)
-{
-    M_SCRIPT *const script = M_Script();
-    M_OpText(script, 10, 3, 0, 0, M_KOUMA);
-    M_OpText(script, 11, 3, 0, 0, M_KOUMA);
-    M_Op(script, 11, 10);
-    M_SetupPatched("jdiff_time", "{'0': {'10_0': ['A'], '11_0': ['B']}}");
-    Gui_StartMsg(0);
-    M_Run(11);
-    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "A");
-    M_Run(1);
-    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "B");
-    M_Teardown();
-}
-
-TEST(jdiff_lines_keep_markup_and_notes)
-{
-    M_WriteBox(M_KOUMA, nullptr);
-    M_SetupPatched(
-        "jdiff_plain", "{'0': {'10_0': ['<c$Rumia$x> says\\u0014a note']}}");
-    Gui_StartMsg(0);
-    M_Run(11);
-    CHECK_EQ_STR(
-        g_Gui->msg.line_texts[0],
-        "<c$Rumia$x> says\x14"
-        "a note");
-    M_Teardown();
-}
-
-TEST(a_jdiff_for_another_script_changes_nothing)
-{
-    M_WriteBox(M_KOUMA, nullptr);
-    M_SetupPatched("jdiff_other", "{'1': {'10_0': ['One']}}");
-    Gui_StartMsg(0);
-    M_Run(11);
-    CHECK_EQ_STR(g_Gui->msg.line_texts[0], "紅魔");
-    M_Teardown();
-}
-
 // Translator notes
 
-// Sets up stage 1 as M_SetupPatched does, with nmlgc/base_tsa and its
-// notes region, and a text.anm whose dialogue lines show their rows.
-static void M_SetupNotes(const char *const case_name, const char *const diff)
+// Sets up stage 1 with notes enabled in the engine config, and a text.anm
+// whose dialogue lines show their rows.
+static void M_SetupNotes(const char *const case_name)
 {
     M_WriteData(case_name);
     ANM_BUILDER builder;
@@ -1861,22 +1647,13 @@ static void M_SetupNotes(const char *const case_name, const char *const diff)
     uint8_t bytes[ANM_BUILDER_MAX_SIZE];
     const size_t size = AnmBuilder_Build(&builder, bytes);
     Th06Data_WriteFile(m_Directory, "data/text.anm", bytes, size);
-    char *const patches = TestDir_Join(m_Directory, "patches");
-    PatchBuilder_AddPatch(patches, "nmlgc/base_tsa", "{}");
-    PatchBuilder_Write(
-        patches, "nmlgc/base_tsa/global.js",
-        "{tlnotes: {reference_resolution: [1280, 960], "
-        "region_topleft: [864, 516], region_size: [384, 412]}}");
-    PatchBuilder_AddPatch(patches, "a/lang", "{}");
-    PatchBuilder_Write(patches, "a/lang/th06/msg1.dat.jdiff", diff);
-    m_Patches = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th06", &g_PatchGame, nullptr, &m_Patches),
-        LOG_LEVEL_ERROR));
-    Mem_Free(patches);
     CHECK(Result_Log(Th06Data_Mount(m_Directory), LOG_LEVEL_ERROR));
-    Data_SetPatches(m_Patches);
-    Translation_Init(m_Patches, &g_TranslationGame);
+    M_LoadLayoutWith(
+        "notes: {"
+        "  enabled: true, reference_width: 1280, reference_height: 960,"
+        "  region_left: 864, region_top: 516, region_width: 384,"
+        "  region_height: 412,"
+        "}");
     GfxRecorder_Start();
     Anm_Init(&g_HeapAllocator);
     TestFonts_UseBuiltin();
@@ -1884,7 +1661,7 @@ static void M_SetupNotes(const char *const case_name, const char *const diff)
     CHECK(Result_Log(Anm_Load(0, "data/text.anm", 0x700), LOG_LEVEL_ERROR));
     CHECK(Result_Log(
         Anm_CreateTexture(0, 64, 128, ANM_TEXTURE_RGBA8), LOG_LEVEL_ERROR));
-    Note_Init(m_Patches);
+    Note_Init(&g_EngineConfig->notes, nullptr);
     Ascii_Reset();
     Chain_Init();
     GameTime_Freeze(false);
@@ -1905,7 +1682,6 @@ static void M_TeardownNotes(void)
     Chain_Shutdown();
     Note_Shutdown();
     Anm_ShutdownText();
-    Translation_Shutdown();
     M_Teardown();
     GfxRecorder_Stop();
 }
@@ -1919,23 +1695,26 @@ static bool M_NoteShows(void)
     return GfxRecorder_QuadCount() == 1;
 }
 
-// Writes script 0 of msg1.dat: a box of two lines at time 10, a box of
-// one line at time 20, then a halt.
-static void M_WriteNoteBoxes(void)
+// Writes script 0 of msg1.dat: a box of the lines first and second at
+// time 10, a box of the line third at time 20, then a halt.
+static void M_WriteNoteBoxes(
+    const char *const first, const char *const second, const char *const third)
 {
     M_SCRIPT *const script = M_Script();
-    M_OpText(script, 10, 3, 0, 0, M_KOUMA);
-    M_OpText(script, 10, 3, 0, 1, M_KOUMA);
-    M_OpText(script, 20, 3, 0, 0, M_KOUMA);
+    M_OpText(script, 10, 3, 0, 0, first);
+    M_OpText(script, 10, 3, 0, 1, second);
+    M_OpText(script, 20, 3, 0, 0, third);
     M_Op(script, 20, 10);
 }
 
-TEST(a_jdiff_note_shows_with_its_line_until_the_next_box)
+TEST(a_note_shows_with_its_line_until_a_line_that_removes_it)
 {
-    M_WriteNoteBoxes();
-    M_SetupNotes(
-        "note_next_box",
-        "{'0': {'10_0': ['One', 'Two\\u0014A note'], '20_0': ['Three']}}");
+    M_WriteNoteBoxes(
+        "One",
+        "Two\x14"
+        "A note",
+        "\x15Three");
+    M_SetupNotes("note_next_box");
     Gui_StartMsg(0);
     CHECK(!M_NoteShows());
     M_Run(11);
@@ -1945,32 +1724,37 @@ TEST(a_jdiff_note_shows_with_its_line_until_the_next_box)
     M_TeardownNotes();
 }
 
-TEST(a_jdiff_note_stays_through_its_own_box)
+TEST(a_note_stays_through_its_own_box)
 {
-    M_WriteNoteBoxes();
-    M_SetupNotes(
-        "note_own_box", "{'0': {'10_0': ['One\\u0014A note', 'Two']}}");
+    M_WriteNoteBoxes(
+        "One\x14"
+        "A note",
+        "Two", "\x15Three");
+    M_SetupNotes("note_own_box");
     Gui_StartMsg(0);
     M_Run(11);
     CHECK(M_NoteShows());
     M_TeardownNotes();
 }
 
-TEST(an_untranslated_box_keeps_the_note)
+TEST(a_line_that_does_not_remove_the_note_keeps_it)
 {
-    M_WriteNoteBoxes();
-    M_SetupNotes(
-        "note_untranslated", "{'0': {'10_0': ['One', 'Two\\u0014A note']}}");
+    M_WriteNoteBoxes(
+        "One",
+        "Two\x14"
+        "A note",
+        M_KOUMA);
+    M_SetupNotes("note_untranslated");
     Gui_StartMsg(0);
     M_Run(21);
     CHECK(M_NoteShows());
     M_TeardownNotes();
 }
 
-TEST(the_first_translated_line_of_a_script_hides_the_note)
+TEST(a_line_that_removes_the_note_hides_a_note_shown_before)
 {
-    M_WriteNoteBoxes();
-    M_SetupNotes("note_script", "{'0': {'20_0': ['Three']}}");
+    M_WriteNoteBoxes(M_KOUMA, M_KOUMA, "\x15Three");
+    M_SetupNotes("note_script");
     Note_Show(
         "\x14"
         "A note");
@@ -1984,8 +1768,8 @@ TEST(the_first_translated_line_of_a_script_hides_the_note)
 
 TEST(a_spell_card_and_an_anm_file_hide_the_note)
 {
-    M_WriteNoteBoxes();
-    M_SetupNotes("note_spell", "{}");
+    M_WriteNoteBoxes(M_KOUMA, M_KOUMA, M_KOUMA);
+    M_SetupNotes("note_spell");
     Note_Show(
         "\x14"
         "A note");
@@ -2001,19 +1785,11 @@ TEST(a_spell_card_and_an_anm_file_hide_the_note)
     M_TeardownNotes();
 }
 
-TEST(base_tsa_centers_the_translated_stage_label)
+TEST(center_stage_label_centers_the_translated_stage_label)
 {
     m_ScriptCount = 0;
+    M_LoadLayoutWith("strings: {STAGE_LABEL: 'AREA %d'}");
     M_Setup("stage_label_center");
-    char *const patches = TestDir_Join(m_Directory, "patches");
-    PatchBuilder_Write(
-        patches, "nmlgc/base_tsa/th06/stringlocs.js",
-        "{\"Rx6aca4\":\"th06_ascii_centered_stage\"}");
-    PatchBuilder_Write(
-        patches, "nmlgc/base_tsa/stringdefs.js",
-        "{\"th06_ascii_centered_stage\":\"AREA %d\"}");
-    Mem_Free(patches);
-    M_UseBaseTsa();
     // Shows the stage name through its script.
     M_Run(1);
     CHECK(g_Gui->banners.stage_name.shown);
@@ -2032,23 +1808,14 @@ TEST(base_tsa_centers_the_translated_stage_label)
     }
     CHECK(found);
     GfxRecorder_Stop();
-    Translation_Shutdown();
     M_Teardown();
 }
 
-TEST(base_tsa_centers_the_translated_bonus_notice)
+TEST(right_align_bonus_popup_centers_the_translated_bonus_notice)
 {
     m_ScriptCount = 0;
+    M_LoadLayoutWith("strings: {ASCII_BONUS_FORMAT: 'Prize %d'}");
     M_Setup("bonus_notice_center");
-    char *const patches = TestDir_Join(m_Directory, "patches");
-    PatchBuilder_Write(
-        patches, "nmlgc/base_tsa/th06/stringlocs.js",
-        "{\"Rx6a828\":\"th06_ascii_bonus_format\"}");
-    PatchBuilder_Write(
-        patches, "nmlgc/base_tsa/stringdefs.js",
-        "{\"th06_ascii_bonus_format\":\"Prize %d\"}");
-    Mem_Free(patches);
-    M_UseBaseTsa();
     Gui_ShowBonusPopup(191600);
     // Slides the popup in to its place.
     M_Run(31);
@@ -2067,23 +1834,14 @@ TEST(base_tsa_centers_the_translated_bonus_notice)
     CHECK(found);
     CHECK(g_Gui->popups.bonus.pos.x == 104.0f);
     GfxRecorder_Stop();
-    Translation_Shutdown();
     M_Teardown();
 }
 
-TEST(base_tsa_centers_the_translated_spell_bonus_label)
+TEST(center_spell_bonus_label_centers_the_translated_spell_bonus_label)
 {
     m_ScriptCount = 0;
+    M_LoadLayoutWith("strings: {SPELL_BONUS_NOTICE: 'Captured!'}");
     M_Setup("spell_bonus_center");
-    char *const patches = TestDir_Join(m_Directory, "patches");
-    PatchBuilder_Write(
-        patches, "nmlgc/base_tsa/th06/stringlocs.js",
-        "{\"Rx6a7f8\":\"th06_ascii_centered_spell_bonus\"}");
-    PatchBuilder_Write(
-        patches, "nmlgc/base_tsa/stringdefs.js",
-        "{\"th06_ascii_centered_spell_bonus\":\"Captured!\"}");
-    Mem_Free(patches);
-    M_UseBaseTsa();
     Gui_ShowSpellCardBonus(500000);
     GfxRecorder_Start();
     Gfx_BeginTick((GFX_COLOR) {});
@@ -2106,6 +1864,5 @@ TEST(base_tsa_centers_the_translated_spell_bonus_label)
     CHECK(found);
     CHECK(bonus_found);
     GfxRecorder_Stop();
-    Translation_Shutdown();
     M_Teardown();
 }

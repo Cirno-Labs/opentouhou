@@ -1,7 +1,5 @@
 #include "th07/anm/texture.h"
 
-#include "th07/data.h"
-
 #include "core/base/assert.h"
 #include "core/base/utils.h"
 #include "core/host.h"
@@ -14,6 +12,7 @@ typedef struct {
     GFX_TEXTURE *texture;
     IMAGE image;
     ANM_TEXTURE_FORMAT format;
+    bool own_alpha; // the image file has pixels that are not opaque
 } M_TEXTURE;
 
 typedef struct {
@@ -22,10 +21,12 @@ typedef struct {
     GFX_RECT dest;
 } M_PENDING_COPY;
 
+// Holds an ANM file and the texture of its embedded image, for an image
+// file of the same name to overlay.
 typedef struct {
     READER *anm;
     M_TEXTURE *texture;
-} M_IMAGE_PATCH;
+} M_OVERLAY;
 
 static M_TEXTURE m_Textures[ANM_TEXTURE_COUNT];
 static GFX_TEXTURE *m_Surfaces[ANM_SURFACE_COUNT];
@@ -52,7 +53,8 @@ static void M_Quantize(IMAGE *const image, const ANM_TEXTURE_FORMAT format)
     Image_Quantize(image, M_Depth(format));
 }
 
-static void M_QuantizePatch(IMAGE *const image, const ANM_TEXTURE_FORMAT format)
+static void M_QuantizeOverlay(
+    IMAGE *const image, const ANM_TEXTURE_FORMAT format)
 {
     if (format == ANM_TEXTURE_A4R4G4B4) {
         for (int64_t i = 0; i < (int64_t)image->width * image->height * 4;
@@ -75,15 +77,20 @@ static void M_QuantizePatch(IMAGE *const image, const ANM_TEXTURE_FORMAT format)
     }
 }
 
+// Decodes the image at path into out. An image without pixels of its own
+// that are not opaque takes color_key, unless it is 0; own_alpha tells
+// which.
 static RESULT M_Decode(
-    const char *const path, const uint32_t color_key, IMAGE *const out)
+    const char *const path, const uint32_t color_key, IMAGE *const out,
+    bool *const own_alpha)
 {
     READER reader;
     MUST(Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader));
     const RESULT result = Image_Decode(&reader, &g_HeapAllocator, out);
     Reader_Close(&reader);
     MUST(result);
-    if (color_key != 0) {
+    *own_alpha = !Image_IsOpaque(out);
+    if (color_key != 0 && !*own_alpha) {
         Image_ColorKey(out, color_key & 0xffffff);
     }
     return OK;
@@ -171,8 +178,8 @@ static RESULT M_ReadName(
     return OK;
 }
 
-static void M_PatchRegion(
-    M_TEXTURE *const texture, const IMAGE *const patch, const int32_t x,
+static void M_OverlayRegion(
+    M_TEXTURE *const texture, const IMAGE *const overlay, const int32_t x,
     const int32_t y, const int32_t width, const int32_t height)
 {
     bool empty = true;
@@ -181,8 +188,8 @@ static void M_PatchRegion(
     for (int32_t row = y; row < y + height; row++) {
         for (int32_t col = x; col < x + width; col++) {
             const size_t dst = ((size_t)row * image->width + col) * 4;
-            const size_t src = ((size_t)row * patch->width + col) * 4;
-            empty &= patch->pixels[src + 3] == 0;
+            const size_t src = ((size_t)row * overlay->width + col) * 4;
+            empty &= overlay->pixels[src + 3] == 0;
             opaque &= image->pixels[dst + 3] == 255;
         }
     }
@@ -200,7 +207,7 @@ static void M_PatchRegion(
             uint8_t *const dst =
                 image->pixels + ((size_t)row * image->width + col) * 4;
             const uint8_t *const src =
-                patch->pixels + ((size_t)row * patch->width + col) * 4;
+                overlay->pixels + ((size_t)row * overlay->width + col) * 4;
             if (!blend) {
                 memcpy(dst, src, 4);
                 continue;
@@ -216,17 +223,17 @@ static void M_PatchRegion(
     }
 }
 
-static RESULT M_PatchSprites(
-    const M_IMAGE_PATCH *const context, const IMAGE *const patch)
+static RESULT M_OverlaySprites(
+    const M_OVERLAY *const context, const IMAGE *const overlay)
 {
     READER *const reader = context->anm;
     M_TEXTURE *const texture = context->texture;
-    const int32_t width = MIN(texture->image.width, patch->width);
-    const int32_t height = MIN(texture->image.height, patch->height);
+    const int32_t width = MIN(texture->image.width, overlay->width);
+    const int32_t height = MIN(texture->image.height, overlay->height);
     Reader_Seek(reader, 0);
     const int32_t count = Reader_ReadI32(reader);
     if (count == 0) {
-        M_PatchRegion(texture, patch, 0, 0, width, height);
+        M_OverlayRegion(texture, overlay, 0, 0, width, height);
     }
     for (int32_t i = 0; i < count; i++) {
         Reader_Seek(reader, 0x40 + (size_t)i * 4);
@@ -239,27 +246,30 @@ static RESULT M_PatchSprites(
         MUST(Reader_Result(reader));
         FAIL_IF(
             !isfinite(x) || !isfinite(y) || !isfinite(w) || !isfinite(h),
-            "Invalid patch sprite rectangle");
+            "Invalid ANM sprite rectangle");
         const int32_t left = (int32_t)CLAMP(x, 0.0f, (float)width);
         const int32_t top = (int32_t)CLAMP(y, 0.0f, (float)height);
         const int32_t right = (int32_t)CLAMP(x + w, 0.0f, (float)width);
         const int32_t bottom = (int32_t)CLAMP(y + h, 0.0f, (float)height);
         if (right > left && bottom > top) {
-            M_PatchRegion(
-                texture, patch, left, top, right - left, bottom - top);
+            M_OverlayRegion(
+                texture, overlay, left, top, right - left, bottom - top);
         }
     }
     return OK;
 }
 
-static RESULT M_PatchImage(void *const user, READER *const reader)
+// Lays the image of reader over the embedded image of context's texture,
+// sprite by sprite: a sprite where the overlay is not wholly transparent
+// takes the overlay's pixels, blended over an opaque sprite.
+static RESULT M_LoadOverlay(
+    const M_OVERLAY *const context, READER *const reader)
 {
-    M_IMAGE_PATCH *const context = user;
-    IMAGE patch;
-    MUST(Image_Decode(reader, &g_HeapAllocator, &patch));
-    M_QuantizePatch(&patch, context->texture->format);
-    const RESULT result = M_PatchSprites(context, &patch);
-    Image_Free(&patch);
+    IMAGE overlay;
+    MUST(Image_Decode(reader, &g_HeapAllocator, &overlay));
+    M_QuantizeOverlay(&overlay, context->texture->format);
+    const RESULT result = M_OverlaySprites(context, &overlay);
+    Image_Free(&overlay);
     return result;
 }
 
@@ -298,9 +308,12 @@ RESULT Anm_LoadTexture(
 {
     ASSERT(slot >= 0 && slot < ANM_TEXTURE_COUNT);
     IMAGE image;
-    MUST(M_Decode(path, color_key, &image));
+    bool own_alpha;
+    MUST(M_Decode(path, color_key, &image, &own_alpha));
     M_Quantize(&image, format);
-    return M_Store(slot, &image, format);
+    MUST(M_Store(slot, &image, format));
+    m_Textures[slot].own_alpha = own_alpha;
+    return OK;
 }
 
 RESULT Anm_LoadTextureAlpha(
@@ -313,8 +326,12 @@ RESULT Anm_LoadTextureAlpha(
     FAIL_IF(
         format == ANM_TEXTURE_R5G6B5 || format == ANM_TEXTURE_RGB8,
         "ANM texture has no alpha channel");
+    if (texture->own_alpha) {
+        return OK;
+    }
     IMAGE alpha;
-    MUST(M_Decode(path, color_key, &alpha));
+    bool own_alpha;
+    MUST(M_Decode(path, color_key, &alpha, &own_alpha));
     M_Quantize(&alpha, format);
     RESULT result = Image_AlphaFrom(&texture->image, &alpha);
     Image_Free(&alpha);
@@ -483,9 +500,13 @@ RESULT Anm_ReadTexture(READER *const reader, const int32_t slot)
             "ANM image is outside the file");
         Reader_Seek(reader, image_offset);
         MUST(M_CreateTextureFromImage(slot, reader, format));
-        if (name != nullptr) {
-            M_IMAGE_PATCH context = { reader, &m_Textures[slot] };
-            MUST(Data_VisitPatches(name, M_PatchImage, &context));
+        if (name != nullptr && Vfs_Exists(Host_GetFiles(), name)) {
+            M_OVERLAY context = { reader, &m_Textures[slot] };
+            READER file;
+            MUST(Vfs_Open(Host_GetFiles(), name, VFS_IN_MEMORY, &file));
+            const RESULT result = M_LoadOverlay(&context, &file);
+            Reader_Close(&file);
+            MUST(result, "%s", name);
             const IMAGE *const image = &m_Textures[slot].image;
             GfxTexture_Upload(
                 m_Textures[slot].texture,
@@ -502,10 +523,7 @@ RESULT Anm_ReadTexture(READER *const reader, const int32_t slot)
     if (alpha_offset != 0) {
         const char *alpha;
         MUST(M_ReadName(reader, alpha_offset, &alpha));
-        // As thcrap, a patched image keeps its alpha unless the mask is too.
-        if (!Data_IsPatched(name) || Data_IsPatched(alpha)) {
-            MUST(Anm_LoadTextureAlpha(slot, alpha, format, color_key));
-        }
+        MUST(Anm_LoadTextureAlpha(slot, alpha, format, color_key));
     }
     return OK;
 }
@@ -514,7 +532,8 @@ RESULT Anm_LoadSurface(const int32_t surface, const char *const path)
 {
     ASSERT(surface >= 0 && surface < ANM_SURFACE_COUNT);
     IMAGE image;
-    MUST(M_Decode(path, 0, &image));
+    bool own_alpha;
+    MUST(M_Decode(path, 0, &image, &own_alpha));
     GFX_TEXTURE *texture = nullptr;
     const RESULT result = GfxTexture_Create(&image, &texture);
     Image_Free(&image);

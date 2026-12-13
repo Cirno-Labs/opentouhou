@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/msg_check.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th08/th08_data.h"
@@ -18,7 +19,6 @@
 #include "core/host.h"
 #include "core/host/null.h"
 #include "core/io/reader.h"
-#include "core/patch.h"
 #include "core/vfs.h"
 #include "stg/pbgz.h"
 
@@ -168,39 +168,6 @@ TEST(a_thbgm_dat_of_another_version_fails)
     CHECK(!Result_Ignore(Th08Data_Mount(directory)));
     Th08Data_Unmount();
     Mem_Free(directory);
-}
-
-TEST(files_are_classified_by_their_name)
-{
-    static const char *const gameplay[] = {
-        "data/ecldata1.ecl", "data/stage7.std", "data/ply00a.sht",
-        "data/msg8.dat",     "ecldata1.ecl",
-    };
-    for (size_t i = 0; i < ARRAY_SIZE(gameplay); i++) {
-        CHECK_EQ_INT(g_PatchGame.classify(gameplay[i]), PATCH_FILE_GAMEPLAY);
-    }
-    static const char *const data[] = {
-        "data/front.anm",      "data/text.anm",    "data/title01.anm",
-        "data/result00.anm",   "data/music00.anm", "data/staff01.anm",
-        "data/th08_0100d.ver",
-    };
-    for (size_t i = 0; i < ARRAY_SIZE(data); i++) {
-        CHECK_EQ_INT(g_PatchGame.classify(data[i]), PATCH_FILE_DATA);
-    }
-    static const char *const ignored[] = {
-        "data/eff01.anm",
-        "data/etama.anm",
-        "data/stg1enm.anm",
-    };
-    for (size_t i = 0; i < ARRAY_SIZE(ignored); i++) {
-        CHECK_EQ_INT(g_PatchGame.classify(ignored[i]), PATCH_FILE_IGNORED);
-    }
-}
-
-TEST(the_patch_game_is_v1_00d_with_paths)
-{
-    CHECK_EQ_STR(g_PatchGame.build, "v1.00d");
-    CHECK_EQ_INT(g_PatchGame.layout, PATCH_LAYOUT_PATHS);
 }
 
 TEST(every_entry_of_the_retail_archive_decodes)
@@ -582,4 +549,23 @@ TEST(every_retail_sound_effect_and_track_loads)
     printf("%d tracks\n", list.count);
     Sound_FreeBgmList(&list);
     NullHost_CloseFiles();
+}
+
+// Writes each dialogue file of the retail data in $TH08_DATA as thcrap's
+// dialogue patches do, and checks that the game reads the same script back.
+TEST(retail_dialogue_reads_back_the_same_after_writing)
+{
+    const char *const dir = M_GetRetailDir();
+    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
+    const MSG_LIMITS limits = {
+        .last_op = UINT8_MAX,
+        .song_count = INT32_MAX,
+        .song_stops = true,
+        .side_count = INT16_MAX,
+        .interrupt_count = INT16_MAX,
+        .text_key = 0x77,
+    };
+    CHECK(MsgCheck_RereadAll(Host_GetFiles(), &limits) > 0);
+    Th08Data_Unmount();
 }

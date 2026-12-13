@@ -1,6 +1,7 @@
 #include "othpatch/context.h"
 #include "othpatch/game.h"
 #include "othpatch/step.h"
+#include "thcrap/patch/language.h"
 
 #include "core/base/string.h"
 #include "core/base/utils.h"
@@ -9,7 +10,6 @@
 #include "core/io/path.h"
 #include "core/json/get.h"
 #include "core/os/folders.h"
-#include "core/patch/language.h"
 
 #include <ctype.h>
 #include <string.h>

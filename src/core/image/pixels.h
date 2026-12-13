@@ -44,6 +44,9 @@ RESULT Image_Crop(
 // does not fit inside image is a failure, and image is left unchanged.
 RESULT Image_Paste(IMAGE *image, int32_t x, int32_t y, const IMAGE *source);
 
+// Returns whether every pixel of image has alpha 255.
+bool Image_IsOpaque(const IMAGE *image);
+
 // Sets alpha to 0 on every pixel whose color is rgb (0xRRGGBB).
 void Image_ColorKey(IMAGE *image, uint32_t rgb);
 

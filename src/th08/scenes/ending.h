@@ -14,12 +14,8 @@
 // Holds an ending script. A script is CP932 text. A line that starts with
 // '@' is a command; its arguments are decimal numbers or paths, each ended
 // by NUL bytes. Any other line is text, shown whole on one of the ending's
-// fifteen rows.
-//
-// A jdiff for the script applies as thcrap's .end patcher applies it: a
-// key "<n>", the 0-based number of the line that starts a block of text
-// lines, gives the lines that replace the whole block. They keep their
-// markup and translator notes, for Anm_RenderText to lay out.
+// fifteen rows. Text lines keep their markup and translator notes, for
+// Anm_RenderText to lay out.
 typedef struct {
     uint8_t *data;
     size_t size;

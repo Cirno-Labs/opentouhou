@@ -3,6 +3,7 @@
 #include "th07/anm.h"
 #include "th07/ascii.h"
 #include "th07/enemy.h"
+#include "th07/engine_config.h"
 #include "th07/gui/state.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
@@ -15,7 +16,6 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/math/x87.h"
-#include "stg/translation.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -129,9 +129,9 @@ static void M_DrawMsg(void)
     for (int32_t i = 0; i < MSG_LINE_COUNT; i++) {
         Anm_DrawUnrotated(&g_Gui->msg.lines[i], &draw);
     }
-    // base_tsa's bosstitle_line_order binhacks render the two nameplate
-    // lines (name and title) in the opposite order.
-    const bool reversed = Translation_HasBaseTsa();
+    // With nameplates_reversed, the two nameplate lines (name and title)
+    // render in the opposite order.
+    const bool reversed = g_EngineConfig->gui_layout.nameplates_reversed;
     for (int32_t i = 0; i < MSG_LINE_COUNT; i++) {
         Anm_DrawUnrotated(
             &g_Gui->msg.nameplates[reversed ? MSG_LINE_COUNT - 1 - i : i],
@@ -398,7 +398,7 @@ static void M_DrawNoticeText(
     VEC3 pos, const char *const base, const char *const text,
     const float offset)
 {
-    if (Translation_HasBaseTsa()) {
+    if (g_EngineConfig->gui_layout.center_notices) {
         const float advance = 14.0f * g_AsciiText->scale_y;
         const float center =
             pos.x + (float)strlen(base) * advance / 2.0f + offset;

@@ -1,17 +1,17 @@
 #include "tests/chain_probe.h"
 #include "tests/gfx_recorder.h"
 #include "tests/host_fake.h"
-#include "tests/patch_builder.h"
 #include "tests/scene_test.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/test_engine_file.h"
 #include "tests/test_fonts.h"
 #include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
 #include "th07/buttons.h"
-#include "th07/data.h"
+#include "th07/engine_config.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
 #include "th07/replay.h"
@@ -912,20 +912,11 @@ TEST(quit_leaves_sixty_calcs_after_the_choice)
 TEST(options_render_the_translated_help)
 {
     M_Setup("translated_option_help");
-    char *const patches = TestDir_Join(m_Directory, "patches");
-    PatchBuilder_AddPatch(patches, "nmlgc/base_tsa", "{}");
-    PatchBuilder_AddPatch(
-        patches, "thpatch/lang", "{dependencies: ['nmlgc/base_tsa']}");
-    PatchBuilder_Write(
-        patches, "nmlgc/base_tsa/th07/stringlocs.js",
-        "{Rx9581c: 'option quit'}");
-    PatchBuilder_Write(
-        patches, "thpatch/lang/stringdefs.js", "{'option quit': ''}");
-    PATCH_STACK *stack = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th07", &g_PatchGame, nullptr, &stack),
-        LOG_LEVEL_ERROR));
-    Translation_Init(stack, &g_TranslationGame);
+    TestEngineFile_Load(
+        EngineConfig_Load,
+        "{text_layout: {"
+        "  byte_grid_advance: false, measure_at_sprite_scale: false,"
+        "}, strings: {HELP_OPTION_QUIT: ''}}");
     TestFonts_UseBuiltin();
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
     M_OpenOptions();
@@ -936,7 +927,5 @@ TEST(options_render_the_translated_help)
     }
     M_Teardown();
     Anm_ShutdownText();
-    Translation_Shutdown();
-    Patch_CloseStack(stack);
-    Mem_Free(patches);
+    EngineConfig_Free();
 }

@@ -28,10 +28,15 @@ const char *Path_GetExeDir(void);
 // Support on macOS. Mem_Free releases *out. On failure, *out is nullptr.
 RESULT Path_GetUserDir(const char *game_id, char **out);
 
-// Returns the folder that holds the thcrap patches of every game, and
-// creates it if it does not exist. Without a portable_dir, it is
-// "opentouhou/patches" in the same platform directory as the user
-// directories, so that it sits beside them. With a portable_dir, which is
-// the program folder in portable mode, it is "patches" in portable_dir.
-// Mem_Free releases *out. On failure, *out is nullptr.
-RESULT Path_GetPatchesDir(const char *portable_dir, char **out);
+// Returns the folder that every game shares under name, and creates it if
+// it does not exist: beside the user folders, or in portable_dir, the
+// program folder in portable mode. Mem_Free releases *out. On failure,
+// *out is nullptr.
+//
+// Path_GetSharedDir(name, nullptr, &dir) gives
+//   Linux:   ~/.local/share/opentouhou/<name>
+//   Windows: %APPDATA%\opentouhou\<name>
+//   macOS:   ~/Library/Application Support/opentouhou/<name>
+// Path_GetSharedDir(name, "C:/Games/oth", &dir) gives C:/Games/oth/<name>.
+RESULT Path_GetSharedDir(
+    const char *name, const char *portable_dir, char **out);

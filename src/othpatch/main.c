@@ -6,6 +6,7 @@
 #include "othpatch/install.h"
 #include "othpatch/step.h"
 #include "othpatch/version.h"
+#include "thcrap/patch/select.h"
 
 #include "core/args.h"
 #include "core/base/arena.h"
@@ -81,7 +82,7 @@ static RESULT M_FindDir(
         return OK;
     }
     const FOLDERS_INPUT input = { .exe_dir = exe_dir };
-    return Folders_FindPatchesDir(&input, out);
+    return Patch_FindDir(&input, out);
 }
 
 // Holds a command: the steps that it runs in order, whether it needs the

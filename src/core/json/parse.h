@@ -5,9 +5,8 @@
 #include "core/base/types.h"
 #include "core/json/types.h"
 
-// Parses JSON5 text into a tree of values. thcrap's patch files are JSON
-// written by hand, so the parser accepts JSON5 always, in addition to
-// strict JSON.
+// Parses JSON5 text into a tree of values. JSON files are often written by
+// hand, so the parser accepts JSON5 always, in addition to strict JSON.
 
 // Sets how deeply arrays and objects may nest. Deeper text is a failure,
 // which keeps the recursive parser within its stack.

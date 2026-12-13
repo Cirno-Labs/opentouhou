@@ -1,13 +1,14 @@
 #include "tests/gfx_recorder.h"
-#include "tests/patch_builder.h"
 #include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/test_engine_file.h"
 #include "tests/test_fonts.h"
 #include "tests/th06/anm_builder.h"
 #include "tests/th06/th06_data.h"
 #include "th06/anm.h"
 #include "th06/data.h"
+#include "th06/engine_config.h"
 #include "th06/game_time.h"
 #include "th06/strings.h"
 
@@ -15,14 +16,19 @@
 #include "core/base/memory.h"
 #include "core/io/file.h"
 #include "core/io/writer.h"
-#include "core/patch.h"
 #include "core/text.h"
 #include "core/text/font_registry.h"
 #include "stg/random.h"
 #include "stg/timer.h"
-#include "stg/translation.h"
 
 #include <string.h>
+
+// Loads the engine config of a game without the engine config file: the
+// defaults, as Data_Mount's caller would find them.
+static void M_LoadDefaults(void)
+{
+    TestEngineFile_Load(EngineConfig_Load, "{}");
+}
 
 // Prepares a directory with the six archives Data_Mount needs and a loose
 // ANM file built from builder.
@@ -662,6 +668,7 @@ TEST(clear_menu_scripts_leaves_a_running_vm_running)
 
 TEST(draw_variants_copy_geometry_and_preserve_vm_state)
 {
+    M_LoadDefaults();
     Random_Seed(5);
     Anm_Init(&g_HeapAllocator);
     CHECK(Result_Ignore(Anm_CreateTexture(0, 256, 128, ANM_TEXTURE_RGBA8)));
@@ -870,6 +877,7 @@ static int32_t M_FirstTextPixel(const IMAGE *const image, const int32_t row)
 
 TEST(text_rows_align_by_measured_width_and_preserve_other_rows)
 {
+    M_LoadDefaults();
     GfxRecorder_Start();
     TestFonts_UseBuiltin();
     CHECK(IS_OK(Anm_InitText(nullptr)));
@@ -917,6 +925,7 @@ TEST(text_rows_align_by_measured_width_and_preserve_other_rows)
 
 TEST(text_rows_lay_out_markup)
 {
+    M_LoadDefaults();
     GfxRecorder_Start();
     TestFonts_UseBuiltin();
     CHECK(IS_OK(Anm_InitText(nullptr)));
@@ -949,6 +958,7 @@ TEST(text_rows_lay_out_markup)
 
 TEST(text_aligns_by_the_drawn_width_and_fills_the_sprite_row)
 {
+    M_LoadDefaults();
     GfxRecorder_Start();
     TestFonts_UseBuiltin();
     CHECK(IS_OK(Anm_InitText(nullptr)));
@@ -1053,28 +1063,21 @@ static VEC2 M_Draw3DSize(void)
 
 TEST(world_sprites_take_their_share_of_256_units)
 {
+    M_LoadDefaults();
     const VEC2 size = M_Draw3DSize();
     CHECK(size.x == 192.0f);
     CHECK(size.y == -8.0f);
 }
 
-TEST(base_tsa_world_sprites_take_their_size_in_pixels)
+TEST(unscaled_3d_quads_take_their_size_in_pixels)
 {
-    char *const directory = TestDir_Prepare("anm_draw_base_tsa");
-    char *const patches = TestDir_Join(directory, "patches");
-    PatchBuilder_AddPatch(patches, "nmlgc/base_tsa", "{}");
-    PATCH_STACK *stack = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th06", &g_PatchGame, nullptr, &stack),
-        LOG_LEVEL_ERROR));
-    Translation_Init(stack, &g_TranslationGame);
+    TestEngineFile_Load(
+        EngineConfig_Load,
+        "{draw_layout: {scale_3d_quads_by_texture_size: false}}");
     const VEC2 size = M_Draw3DSize();
     CHECK(size.x == 384.0f);
     CHECK(size.y == -16.0f);
-    Translation_Shutdown();
-    Patch_CloseStack(stack);
-    Mem_Free(patches);
-    Mem_Free(directory);
+    EngineConfig_Free();
 }
 
 static void M_CheckTextSurfaceGradient(void)
@@ -1125,25 +1128,21 @@ TEST(text_shades_glyphs_and_transparent_rgb_before_scaling)
     M_CheckTextSurfaceGradient();
 }
 
-TEST(base_tsa_keeps_the_gdi_text_gradient)
+TEST(a_wide_text_surface_keeps_the_gdi_text_gradient)
 {
-    char *const directory = TestDir_Prepare("anm_text_base_tsa");
-    char *const patches = TestDir_Join(directory, "patches");
-    PatchBuilder_AddPatch(patches, "nmlgc/base_tsa", "{}");
-    PATCH_STACK *stack = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th06", &g_PatchGame, nullptr, &stack),
-        LOG_LEVEL_ERROR));
-    Translation_Init(stack, &g_TranslationGame);
+    TestEngineFile_Load(
+        EngineConfig_Load,
+        "{text_layout: {"
+        "  byte_grid_advance: false, surface_width: 1024, source_trim: 0,"
+        "  source_height: 32, shade_surface_width: true,"
+        "}, draw_layout: {scale_3d_quads_by_texture_size: false}}");
     M_CheckTextSurfaceGradient();
-    Translation_Shutdown();
-    Patch_CloseStack(stack);
-    Mem_Free(patches);
-    Mem_Free(directory);
+    EngineConfig_Free();
 }
 
 TEST(text_takes_the_font_of_the_family)
 {
+    M_LoadDefaults();
     GfxRecorder_Start();
     TestFonts_UseBuiltin();
     CHECK(IS_OK(Anm_InitText("IPAPGothic")));
@@ -1166,6 +1165,7 @@ TEST(text_takes_the_font_of_the_family)
     Anm_FreeTexture(100);
     Anm_ShutdownText();
     GfxRecorder_Stop();
+    EngineConfig_Free();
 }
 
 TEST(headless_text_sets_shown_without_a_font_or_texture)
@@ -1224,11 +1224,10 @@ static void M_WritePng(
     Image_Free(&image);
 }
 
-// Loads masked.anm, whose image img.png has the mask img_a.png, with the
-// patch a/lang holding the given files, and returns the alpha of its first
-// pixel.
+// Loads masked.anm, whose image img.png, of alpha image_alpha, has the
+// mask img_a.png, and returns the alpha of its first pixel.
 static int32_t M_LoadMaskedAlpha(
-    const char *const case_name, const bool patch_image, const bool patch_mask)
+    const char *const case_name, const uint8_t image_alpha)
 {
     ANM_BUILDER builder;
     AnmBuilder_Init(&builder, 4, 4);
@@ -1246,79 +1245,55 @@ static int32_t M_LoadMaskedAlpha(
     memcpy(&bytes[size], "img_a.png", 10);
     size += 10;
     Th06Data_WriteFile(directory, "masked.anm", bytes, size);
-    M_WritePng(directory, "img.png", 255, 0, 255);
+    M_WritePng(directory, "img.png", 255, 0, image_alpha);
     M_WritePng(directory, "img_a.png", 0, 10, 255);
-    char *const patches = TestDir_Join(directory, "patches");
-    PatchBuilder_AddPatch(patches, "a/lang", "{}");
-    char *const game_dir = TestDir_Join(patches, "a/lang/th06");
-    CHECK(Result_Log(File_MakeDir(game_dir), LOG_LEVEL_ERROR));
-    Mem_Free(game_dir);
-    if (patch_image) {
-        M_WritePng(directory, "patches/a/lang/th06/img.png", 0, 255, 77);
-    }
-    if (patch_mask) {
-        M_WritePng(directory, "patches/a/lang/th06/img_a.png", 0, 99, 255);
-    }
-    PATCH_STACK *stack = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th06", &g_PatchGame, nullptr, &stack),
-        LOG_LEVEL_ERROR));
     GfxRecorder_Start();
     M_Setup(directory);
-    Data_SetPatches(stack);
     CHECK(Result_Log(Anm_Load(3, "masked.anm", 0), LOG_LEVEL_ERROR));
     const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(3));
     const int32_t alpha = image != nullptr ? image->pixels[3] : -1;
     M_Teardown(directory);
     GfxRecorder_Stop();
-    Patch_CloseStack(stack);
-    Mem_Free(patches);
     return alpha;
 }
 
-TEST(the_mask_of_the_game_gives_its_image_alpha)
+TEST(the_mask_gives_an_opaque_image_its_alpha)
 {
-    CHECK_EQ_INT(M_LoadMaskedAlpha("mask_game", false, false), 10);
+    CHECK_EQ_INT(M_LoadMaskedAlpha("mask_opaque", 255), 10);
 }
 
-TEST(a_patch_image_without_a_patch_mask_keeps_its_alpha)
+TEST(an_image_with_alpha_of_its_own_keeps_it_over_the_mask)
 {
-    CHECK_EQ_INT(M_LoadMaskedAlpha("mask_image", true, false), 77);
+    CHECK_EQ_INT(M_LoadMaskedAlpha("mask_own_alpha", 77), 77);
 }
 
-TEST(a_patch_mask_gives_the_patch_image_alpha)
-{
-    CHECK_EQ_INT(M_LoadMaskedAlpha("mask_both", true, true), 99);
-}
-
-TEST(a_patch_keeps_black_pixels_with_partial_alpha)
+// Loads img.png, black of alpha image_alpha, with black as the color key,
+// and returns the alpha of its first pixel.
+static int32_t M_LoadBlackAlpha(
+    const char *const case_name, const uint8_t image_alpha)
 {
     GfxRecorder_Start();
-    char *const directory = TestDir_Prepare("patch_black_alpha");
+    char *const directory = TestDir_Prepare(case_name);
     Th06Data_WriteArchives(directory, -1);
-    M_WritePng(directory, "img.png", 0, 0, 255);
-    char *const patches = TestDir_Join(directory, "patches");
-    PatchBuilder_AddPatch(patches, "a/lang", "{}");
-    char *const game_dir = TestDir_Join(patches, "a/lang/th06");
-    CHECK(Result_Log(File_MakeDir(game_dir), LOG_LEVEL_ERROR));
-    Mem_Free(game_dir);
-    M_WritePng(directory, "patches/a/lang/th06/img.png", 0, 0, 153);
-    PATCH_STACK *stack = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th06", &g_PatchGame, nullptr, &stack),
-        LOG_LEVEL_ERROR));
+    M_WritePng(directory, "img.png", 0, 0, image_alpha);
     M_Setup(directory);
     CHECK(IS_OK(Anm_LoadTexture(
         100, "img.png", ANM_TEXTURE_A4R4G4B4, COLOR_ARGB(255, 0, 0, 0))));
-    CHECK_EQ_INT(GfxRecorder_TextureImage(Anm_GetTexture(100))->pixels[3], 0);
-    Data_SetPatches(stack);
-    CHECK(IS_OK(Anm_LoadTexture(
-        100, "img.png", ANM_TEXTURE_A4R4G4B4, COLOR_ARGB(255, 0, 0, 0))));
-    CHECK_EQ_INT(GfxRecorder_TextureImage(Anm_GetTexture(100))->pixels[3], 153);
+    const int32_t alpha =
+        GfxRecorder_TextureImage(Anm_GetTexture(100))->pixels[3];
     M_Teardown(directory);
-    Patch_CloseStack(stack);
-    Mem_Free(patches);
     GfxRecorder_Stop();
+    return alpha;
+}
+
+TEST(the_color_key_clears_black_pixels_of_an_opaque_image)
+{
+    CHECK_EQ_INT(M_LoadBlackAlpha("black_opaque", 255), 0);
+}
+
+TEST(an_image_with_alpha_of_its_own_keeps_its_black_pixels)
+{
+    CHECK_EQ_INT(M_LoadBlackAlpha("black_own_alpha", 153), 153);
 }
 
 TEST(title_initialization_runs_commands_without_advancing_animation)

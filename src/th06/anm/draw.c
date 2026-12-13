@@ -2,11 +2,11 @@
 
 #include "th06/anm/texture.h"
 #include "th06/anm/vm.h"
+#include "th06/engine_config.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
 #include "core/math/x87.h"
-#include "stg/translation.h"
 
 #include <math.h>
 
@@ -123,7 +123,7 @@ static void M_World(
     MAT4 world = Mat4_Identity();
     world.m[0][0] = vm->uv_scale_x * vm->scale_x;
     world.m[1][1] = -vm->scale_y * vm->uv_scale_y;
-    if (Translation_HasBaseTsa()) {
+    if (!g_EngineConfig->draw_layout.scale_3d_quads_by_texture_size) {
         world.m[0][0] *= sprite->texture_width / 256.0f;
         world.m[1][1] *= sprite->texture_height / 256.0f;
     }

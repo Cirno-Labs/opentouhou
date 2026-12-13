@@ -2,6 +2,7 @@
 
 #include "th07/anm/texture.h"
 #include "th07/anm/vm.h"
+#include "th07/engine_config.h"
 
 #include "core/base/cp932.h"
 #include "core/base/log.h"
@@ -9,7 +10,7 @@
 #include "core/math/x87.h"
 #include "core/text.h"
 #include "stg/note.h"
-#include "stg/translation.h"
+#include "stg/text_font.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -92,8 +93,8 @@ static RESULT M_Measure(
 
 static int32_t M_ByteLength(const char *const text)
 {
-    if (Translation_HasBaseTsa() || strchr(text, '<') != nullptr
-        || strchr(text, '\x14') != nullptr) {
+    if (!g_EngineConfig->text_layout.byte_grid_advance
+        || strchr(text, '<') != nullptr || strchr(text, '\x14') != nullptr) {
         return -1;
     }
     char *bytes;
@@ -206,17 +207,18 @@ static RESULT M_Format(
         if (count >= 0) {
             advance = (float)count * (float)font_width * sprite->scale_x;
         } else {
-            const bool translated = Translation_HasBaseTsa();
-            const int32_t font = translated
-                ? font_width
-                : X87_Ftol((float)font_width * sprite->scale_x);
+            const bool scaled =
+                g_EngineConfig->text_layout.measure_at_sprite_scale;
+            const int32_t font = scaled
+                ? X87_Ftol((float)font_width * sprite->scale_x)
+                : font_width;
             int32_t measured;
             const RESULT measuring = M_Measure(text, font, &measured);
             if (!IS_OK(measuring)) {
                 Mem_Free(text);
                 return measuring;
             }
-            if (translated) {
+            if (!scaled) {
                 const int32_t half = measured / 2;
                 advance = alignment == 1
                     ? (float)(half + 4) * 2.0f
@@ -247,7 +249,7 @@ RESULT Anm_InitText(const char *const family)
         return OK;
     }
     MUST(Font_Init());
-    if (!Result_Ignore(Translation_OpenFont(family, 30.0f, &m_Font))) {
+    if (!Result_Ignore(TextFont_Open(family, 30.0f, &m_Font))) {
         LOG_WARNING(
             "No font opens, so text is not drawn. Install MS Gothic, or put "
             "a font in opentouhou/fonts/ of the data folder.");

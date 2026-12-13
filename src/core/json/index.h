@@ -6,12 +6,12 @@
 
 // Maps the keys of one object to their values for lookups in constant time
 // instead of Json_Get's linear time, for objects with many members such as
-// stringdefs.js.
+// a table of thousands of strings.
 
 // Example:
 // JSON_INDEX strings;
-// Json_BuildIndex(stringdefs, alloc, &strings);
-// const char *text = Json_GetString(Json_IndexGet(&strings, "th06_title"), "");
+// Json_BuildIndex(table, alloc, &strings);
+// const char *text = Json_GetString(Json_IndexGet(&strings, "title"), "");
 // ...
 // HashMap_Free(&strings);
 

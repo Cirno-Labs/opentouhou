@@ -4,11 +4,14 @@
 #include "core/base/memory.h"
 #include "core/host/sdl/data.h"
 #include "core/host/sdl/fonts.h"
-#include "core/io/locale.h"
-#include "core/patch.h"
+#include "core/io/reader.h"
+#include "core/mods.h"
 #include "core/vfs.h"
 
-#define M_MAX_LOCALES 8
+#include <stddef.h>
+
+// Mounts the mods above the game's archives.
+#define M_MODS_PRIORITY 100
 
 static FOLDERS m_Folders;
 static VFS *m_Files;
@@ -16,7 +19,6 @@ static VFS *m_UserFiles;
 // Points at the entry of the game's data files that the data folder lacks,
 // or is nullptr.
 static const char *m_MissingDataFile;
-static PATCH_STACK *m_Patches;
 
 RESULT SdlHost_FindFolders(
     const FOLDERS_INPUT *const input, const char *const game_id)
@@ -70,26 +72,15 @@ const char *SdlHost_GetMissingDataFile(void)
     return m_MissingDataFile;
 }
 
-void SdlHost_OpenPatches(const GAME_DESC *const desc, const INI *const ini)
+void SdlHost_MountMods(const GAME_DESC *const desc, const INI *const ini)
 {
-    if (desc->patch_game == nullptr) {
-        return;
-    }
-    char *dir;
-    const RESULT found = Folders_GetPatchesDir(&m_Folders, &dir);
-    if (!Result_Log(found, LOG_LEVEL_ERROR)) {
-        return;
-    }
-    LOCALE locales[M_MAX_LOCALES];
-    PATCH_CHOICE choice = {
-        .locales = locales,
-        .locale_count = Locale_ListPreferred(locales, M_MAX_LOCALES),
-    };
-    Patch_ReadChoice(ini, &choice);
+    VFS_SOURCE *source = nullptr;
     const RESULT opened =
-        Patch_OpenStack(dir, desc->id, desc->patch_game, &choice, &m_Patches);
+        Mods_Open(desc->id, &m_Folders, ini, m_Files, &source);
     Result_Log(opened, LOG_LEVEL_ERROR);
-    Mem_Free(dir);
+    if (source != nullptr) {
+        Vfs_MountSource(m_Files, "", source, M_MODS_PRIORITY);
+    }
 }
 
 void SdlHost_CloseFiles(void)
@@ -100,7 +91,6 @@ void SdlHost_CloseFiles(void)
     if (m_UserFiles != nullptr) {
         Vfs_Destroy(m_UserFiles);
     }
-    Patch_CloseStack(m_Patches);
     Folders_Free(&m_Folders);
 }
 
@@ -112,9 +102,4 @@ VFS *SdlHost_GetFiles(void)
 VFS *SdlHost_GetUserFiles(void)
 {
     return m_UserFiles;
-}
-
-const PATCH_STACK *SdlHost_GetPatches(void)
-{
-    return m_Patches;
 }

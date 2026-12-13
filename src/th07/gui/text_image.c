@@ -1,12 +1,12 @@
 #include "th07/gui/text_image.h"
 
 #include "th07/anm.h"
-#include "th07/data.h"
 
 #include "core/base/log.h"
 #include "core/base/utils.h"
 #include "core/gfx.h"
-#include "stg/translation.h"
+#include "core/host.h"
+#include "core/vfs.h"
 
 #define M_BOSS_TITLE 0x702
 #define M_BOSS_NAME 0x703
@@ -36,9 +36,8 @@ typedef struct {
     ANM_SCRIPT script;
 } M_SLOT;
 
-// Holds base_tsa's scripts for the nameplate's name and title text
-// images, as its textimage_init breakpoint names them. The float
-// arguments are IEEE 754 bit patterns.
+// Holds the scripts for the nameplate's name and title text images. The
+// float arguments are IEEE 754 bit patterns.
 // clang-format off
 static ANM_INSTR m_BossTitleScript[] = {
     { .opcode = 3, .args = { { .i = 2 } } },
@@ -61,7 +60,7 @@ static ANM_INSTR m_BossNameScript[] = {
 };
 // clang-format on
 
-// Reproduces base_tsa's text image setup for th07: the two pre-drawn
+// Sets the text images of th07 up: the two pre-drawn
 // nameplate images (the speaker's name and their title), their texture
 // slots and their scripts. Each is a strip of one row per stage.
 // clang-format off
@@ -166,12 +165,10 @@ static void M_CommitAll(void)
 
 void Gui_LoadTextImages(void)
 {
-    if (!Translation_HasBaseTsa()) {
-        return;
-    }
     for (size_t i = 0; i < ARRAY_SIZE(m_Images); i++) {
         M_SLOT *const slot = M_GetSlot(m_Images[i].sprite);
-        if (slot->image == nullptr && Data_IsPatched(m_Images[i].file)) {
+        if (slot->image == nullptr
+            && Vfs_Exists(Host_GetFiles(), m_Images[i].file)) {
             Result_Log(M_LoadImage(&m_Images[i], slot), LOG_LEVEL_WARNING);
         }
     }

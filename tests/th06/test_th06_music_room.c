@@ -1,9 +1,9 @@
 #include "tests/chain_probe.h"
 #include "tests/gfx_recorder.h"
-#include "tests/patch_builder.h"
 #include "tests/scene_test.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/test_engine_file.h"
 #include "tests/test_fonts.h"
 #include "tests/th06/anm_builder.h"
 #include "tests/th06/th06_data.h"
@@ -11,6 +11,7 @@
 #include "th06/ascii.h"
 #include "th06/buttons.h"
 #include "th06/data.h"
+#include "th06/engine_config.h"
 #include "th06/scene.h"
 #include "th06/scenes/music_room.h"
 #include "th06/sound.h"
@@ -23,7 +24,6 @@
 #include "core/io/reader.h"
 #include "core/io/writer.h"
 #include "stg/chain.h"
-#include "stg/translation.h"
 
 #include <string.h>
 
@@ -320,23 +320,21 @@ TEST(the_screen_draws_every_quad_once)
     M_Teardown();
 }
 
-TEST(base_tsa_overlaps_both_halves_of_a_translated_comment)
+TEST(comment_overlap_overlaps_both_halves_of_a_translated_comment)
 {
+    TestEngineFile_Load(
+        EngineConfig_Load,
+        "{text_layout: {"
+        "  byte_grid_advance: false, surface_width: 1024, source_trim: 0,"
+        "  source_height: 32, shade_surface_width: true,"
+        "}, draw_layout: {scale_3d_quads_by_texture_size: false},"
+        "music_room_layout: {comment_overlap: true},"
+        "music_comments: {'0': ["
+        "  'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW',"
+        "  '', '', '', '', '', '', '',"
+        "]}}");
     M_Setup("translated_comment", 3);
-    char *const patches = TestDir_Join(m_Directory, "patches");
-    PatchBuilder_AddPatch(patches, "nmlgc/base_tsa", "{}");
-    PatchBuilder_AddPatch(
-        patches, "thpatch/lang", "{dependencies: ['nmlgc/base_tsa']}");
-    PatchBuilder_Write(
-        patches, "thpatch/lang/th06/musiccmt.js",
-        "{'1': ['WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"
-        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW']}");
-    PATCH_STACK *stack = nullptr;
-    CHECK(Result_Log(
-        Patch_OpenStack(patches, "th06", &g_PatchGame, nullptr, &stack),
-        LOG_LEVEL_ERROR));
-    Translation_Init(stack, &g_TranslationGame);
-    CHECK(Translation_HasBaseTsa());
     TestFonts_UseBuiltin();
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
     M_Run(9);
@@ -354,7 +352,5 @@ TEST(base_tsa_overlaps_both_halves_of_a_translated_comment)
     CHECK(visible > 100);
     M_Teardown();
     Anm_ShutdownText();
-    Translation_Shutdown();
-    Patch_CloseStack(stack);
-    Mem_Free(patches);
+    EngineConfig_Free();
 }

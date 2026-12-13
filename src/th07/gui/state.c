@@ -3,8 +3,8 @@
 #include "th07/anm.h"
 #include "th07/bullet_pool.h"
 #include "th07/buttons.h"
-#include "th07/data.h"
 #include "th07/enemy.h"
+#include "th07/engine_config.h"
 #include "th07/game_time.h"
 #include "th07/gui/draw.h"
 #include "th07/gui/state.h"
@@ -16,7 +16,6 @@
 #include "th07/sound.h"
 #include "th07/stage.h"
 
-#include "core/base/arena.h"
 #include "core/base/assert.h"
 #include "core/base/color.h"
 #include "core/base/log.h"
@@ -24,12 +23,9 @@
 #include "core/gfx.h"
 #include "core/host.h"
 #include "core/io/reader.h"
-#include "core/json.h"
 #include "core/vfs.h"
 #include "stg/chain.h"
 #include "stg/note.h"
-#include "stg/script_diff.h"
-#include "stg/translation.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -74,8 +70,6 @@
 #define M_SPELL_BONUS_POPUP_FRAMES 280
 
 #define M_PATH_SIZE 32
-#define M_DIFF_ARENA_CAPACITY (16 * 1024 * 1024)
-
 // Tells how a frame of the dialogue script ended.
 typedef enum {
     M_RUN_ENDED,
@@ -356,7 +350,8 @@ static M_RUN M_RunInstrs(GUI_RESULT *const result)
             }
             if (!Gui_TextImageReplaces(M_NAMEPLATE_SCRIPT)) {
                 Result_Log(
-                    Translation_HasBaseTsa()
+                    g_EngineConfig->gui_layout.nameplate_align
+                            == ENGINE_CONFIG_ALIGN_LEFT
                         ? Anm_RenderText(
                               nameplate, m_TextColors[instr->who], 0, "%s",
                               instr->text)
@@ -484,22 +479,6 @@ static void M_StartTransition(void)
     Gui_StartTiles();
 }
 
-static void M_PatchMsg(const char *const path)
-{
-    ARENA arena;
-    Arena_Create(&arena, "dialogue jdiff", M_DIFF_ARENA_CAPACITY);
-    const JSON_VALUE *const diff = Data_LoadDiff(path, Arena_Allocator(&arena));
-    ScriptDiff_ApplyMsg(
-        m_Msg.scripts, m_Msg.count, diff,
-        (MSG_DIFF_FORMAT) {
-            .line = MSG_OP_LINE,
-            .nameplate = MSG_OP_NAMEPLATE,
-            .line_count = MSG_LINE_COUNT,
-            .is_final = Msg_IsFinalOp,
-        });
-    Arena_Free(&arena);
-}
-
 static RESULT M_LoadMsg(const char *const path)
 {
     Msg_Free(&m_Msg);
@@ -508,7 +487,6 @@ static RESULT M_LoadMsg(const char *const path)
     const RESULT result = Msg_Load(&reader, &m_MsgLimits, &m_Msg);
     Reader_Close(&reader);
     MUST(result, "%s", path);
-    M_PatchMsg(path);
     m_Gui.msg.script = GUI_MSG_NONE;
     m_Gui.msg.pc = 0;
     return OK;

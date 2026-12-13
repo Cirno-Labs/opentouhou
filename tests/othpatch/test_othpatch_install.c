@@ -1,8 +1,8 @@
 #include "othpatch/install.h"
 #include "tests/othpatch/fake_program.h"
-#include "tests/patch_builder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/thcrap/patch_builder.h"
 #include "tests/zip_builder.h"
 
 #include "core/base/memory.h"

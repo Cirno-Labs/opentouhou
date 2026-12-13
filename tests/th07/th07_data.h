@@ -66,7 +66,7 @@ void Th07Data_WriteFile(
 // Host_GetFiles with Data_Mount, whose result it returns.
 RESULT Th07Data_Mount(const char *directory);
 
-// Drops the patches of Data_SetPatches and closes the null host's files.
+// Closes the null host's files.
 void Th07Data_Unmount(void);
 
 // Returns sht as SHT bytes, which Mem_Free releases, and sets *size. Each

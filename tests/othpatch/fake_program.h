@@ -8,8 +8,8 @@
 // tests need no shell.
 
 #include "tests/othpatch/fake_program_marker.h"
-#include "tests/patch_builder.h"
 #include "tests/test.h"
+#include "tests/thcrap/patch_builder.h"
 
 #include "core/base/memory.h"
 #include "core/base/string.h"

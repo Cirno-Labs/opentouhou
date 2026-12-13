@@ -4,6 +4,7 @@
 #include "th06/ascii.h"
 #include "th06/buttons.h"
 #include "th06/data.h"
+#include "th06/engine_config.h"
 #include "th06/game.h"
 #include "th06/replay.h"
 #include "th06/saves.h"
@@ -19,12 +20,10 @@
 #include "core/gfx.h"
 #include "core/host.h"
 #include "core/host/sdl.h"
-#include "core/patch.h"
 #include "core/vfs.h"
 #include "stg/note.h"
 #include "stg/random.h"
 #include "stg/replay_files.h"
-#include "stg/translation.h"
 
 #include <time.h>
 
@@ -58,15 +57,10 @@ static RESULT M_KeepDemo(void)
 
 static RESULT M_Init(void)
 {
+    EngineConfig_Load(Host_GetFiles());
     MUST(Data_Mount());
-    Data_SetPatches(Host_GetPatches());
-    Translation_Init(Host_GetPatches(), &g_TranslationGame);
-    if (Patch_ChangesGameplay(Host_GetPatches())) {
-        LOG_INFO("The patches change gameplay, so replays are not saved");
-        Saves_RefuseReplays(true);
-    }
-    MUST(Anm_InitText(Translation_GetFont()));
-    Note_Init(Host_GetPatches());
+    MUST(Anm_InitText(g_EngineConfig->text.font));
+    Note_Init(&g_EngineConfig->notes, g_EngineConfig->text.font);
     Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
     Saves_Load();
     Result_Log(M_KeepDemo(), LOG_LEVEL_WARNING);
@@ -119,7 +113,7 @@ static void M_Shutdown(void)
     Sound_Shutdown();
     Note_Shutdown();
     Anm_ShutdownText();
-    Translation_Shutdown();
+    EngineConfig_Free();
 }
 
 const GAME_DESC g_GameDesc = {
@@ -131,7 +125,6 @@ const GAME_DESC g_GameDesc = {
     .input_schema = &g_InputSchema,
     .load_settings = Settings_Load,
     .save_settings = Settings_Save,
-    .patch_game = &g_PatchGame,
     .data_files = g_DataArchives,
     .data_file_count = DATA_ARCHIVE_COUNT,
     .init = M_Init,

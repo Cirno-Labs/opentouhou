@@ -2,9 +2,8 @@
 
 #include <stdint.h>
 
-// Loads base_tsa's nameplate text images (the speaker's name and their
-// title) when the active patches hold their files. A nullptr stack does
-// nothing.
+// Loads the nameplate text images (the speaker's name and their
+// title) that the game's files have, ti_*.png.
 void Gui_LoadTextImages(void);
 void Gui_FreeTextImages(void);
 

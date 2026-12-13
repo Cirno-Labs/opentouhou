@@ -74,6 +74,5 @@ RESULT Th09Data_Mount(const char *const directory)
 
 void Th09Data_Unmount(void)
 {
-    Data_SetPatches(nullptr);
     NullHost_CloseFiles();
 }
