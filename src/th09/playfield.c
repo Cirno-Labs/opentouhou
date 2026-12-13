@@ -18,6 +18,11 @@ void Playfield_Reset(void)
     m_Playfield = m_Start;
 }
 
+void Playfield_SetShake(const SIDE_ID side, const VEC2 shake)
+{
+    m_Playfield.shakes[side] = shake;
+}
+
 bool Playfield_IsInArea(
     const float x, const float y, const float width, const float height)
 {
