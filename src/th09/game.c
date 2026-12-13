@@ -4,6 +4,7 @@
 #include "th09/ascii.h"
 #include "th09/game_time.h"
 #include "th09/playfield.h"
+#include "th09/scene.h"
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
@@ -11,23 +12,12 @@
 
 #define M_TEXT_FIRST_SPRITE 0x700
 
-static CHAIN_ELEM m_Elem;
-
-static CHAIN_STATUS M_Calc(void *const arg)
-{
-    for (SIDE_ID side = 0; side < SIDE_COUNT; side++) {
-        Buttons_Update(side);
-    }
-    return CHAIN_CONTINUE;
-}
-
 RESULT Game_Init(void)
 {
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameTime_Resume();
-    Chain_InitElem(&m_Elem, M_Calc, nullptr);
-    MUST(Chain_AddCalc(&m_Elem, 0));
+    MUST(Scene_Register());
     Playfield_Reset();
     MUST(Anm_Load(ANM_SLOT_TEXT, "text.anm", M_TEXT_FIRST_SPRITE));
     return Ascii_Register();

@@ -1,0 +1,170 @@
+#include "tests/th09/th09_menu_setup.h"
+
+#include "tests/gfx_recorder.h"
+#include "tests/host_fake.h"
+#include "tests/test.h"
+#include "tests/test_dir.h"
+#include "tests/th09/th09_anm_builder.h"
+#include "tests/th09/th09_data.h"
+#include "th09/anm.h"
+#include "th09/ascii.h"
+#include "th09/game_time.h"
+#include "th09/menu.h"
+#include "th09/progress.h"
+#include "th09/saves.h"
+#include "th09/scene.h"
+#include "th09/session.h"
+#include "th09/settings.h"
+#include "th09/sound.h"
+
+#include "core/base/memory.h"
+#include "core/image.h"
+#include "core/io/file.h"
+#include "core/io/writer.h"
+#include "stg/chain.h"
+
+#define M_SPRITE_OP 3
+#define M_STOP_OP 20
+// Gives each ANM of the test files the sprites of the menus' digits.
+#define M_ANM_SPRITES 20
+
+const BUTTONS_SAMPLE g_MenuNoInput;
+
+static const TH09_DATA_FILE m_Version = { "th09_0150a.ver", "0150a" };
+
+static char *m_Directory;
+
+static void M_MakeDir(const char *const name)
+{
+    char *const dir = TestDir_Join(m_Directory, name);
+    CHECK(Result_Log(File_MakeDir(dir), LOG_LEVEL_ERROR));
+    Mem_Free(dir);
+}
+
+static void M_WriteImage(const char *const name)
+{
+    IMAGE image = Image_Create(4, 4, &g_HeapAllocator);
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    Image_EncodePng(&image, &writer);
+    size_t size;
+    uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
+    Result_Ignore(Writer_Close(&writer));
+    Th09Data_WriteFile(m_Directory, name, bytes, size);
+    Allocator_Free(&g_HeapAllocator, bytes, size);
+    Image_Free(&image);
+}
+
+// Writes name with count scripts, split into a chain of ANMs as the
+// builder holds ANM_BUILDER_MAX_SCRIPTS each. Each ANM has M_ANM_SPRITES
+// sprites and its scripts show the first.
+static void M_WriteAnm(const char *const name, const int32_t count)
+{
+    static ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    for (int32_t first = 0; first < count; first += ANM_BUILDER_MAX_SCRIPTS) {
+        ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 32, 16, "@");
+        const int32_t k = first / ANM_BUILDER_MAX_SCRIPTS;
+        for (int32_t i = 0; i < M_ANM_SPRITES; i++) {
+            const float x = (float)(i % 2) * 16.0f;
+            AnmBuilder_AddSprite(
+                anm, M_ANM_SPRITES * k + i, x, 0.0f, 16.0f, 16.0f);
+        }
+        const uint32_t sprite = (uint32_t)(M_ANM_SPRITES * k);
+        const int32_t end = first + ANM_BUILDER_MAX_SCRIPTS;
+        for (int32_t i = first; i < count && i < end; i++) {
+            const int32_t s = AnmBuilder_BeginScript(anm, i);
+            AnmBuilder_Instr(anm, s, M_SPRITE_OP, 0, 0, &sprite, 1);
+            AnmBuilder_Instr(anm, s, M_STOP_OP, 0, 0, nullptr, 0);
+            AnmBuilder_End(anm, s);
+        }
+    }
+    AnmBuilder_WriteFile(&builder, m_Directory, name);
+}
+
+void MenuSetup_Start(const char *const case_name)
+{
+    m_Directory = TestDir_Prepare(case_name);
+    Th09Data_WriteArchive(m_Directory, &m_Version, 1);
+    Th09Data_WriteMusic(m_Directory, nullptr, 0);
+    M_MakeDir("title");
+    M_MakeDir("replay");
+    M_WriteImage("title/title00.png");
+    M_WriteImage("title/select00.png");
+    M_WriteAnm("title01.anm", MENU_SPRITE_COUNT);
+    M_WriteAnm("resulttext.anm", 0x10);
+    M_WriteAnm("text.anm", 0x10);
+    CHECK(Result_Log(Th09Data_Mount(m_Directory), LOG_LEVEL_ERROR));
+    GfxRecorder_Start();
+    GameTime_Resume();
+    Session_Reset();
+    Progress_Reset();
+    FakeHost_Reset();
+    Settings_Reset();
+    Sound_Reset();
+    Saves_Load();
+    Progress_Load();
+    Anm_Init(&g_HeapAllocator);
+    Chain_Init();
+    CHECK(Result_Log(
+        Anm_Load(ANM_SLOT_TEXT, "text.anm", 0x700), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Scene_Register(), LOG_LEVEL_ERROR));
+}
+
+void MenuSetup_WriteFile(
+    const char *const name, const void *const data, const size_t size)
+{
+    Th09Data_WriteFile(m_Directory, name, data, size);
+}
+
+void MenuSetup_Stop(void)
+{
+    Chain_Shutdown();
+    Ascii_Reset();
+    Anm_Shutdown();
+    Saves_Free();
+    GfxRecorder_Stop();
+    Th09Data_Unmount();
+    Mem_Free(m_Directory);
+}
+
+void MenuSetup_Tick2(const BUTTONS_SAMPLE p1, const BUTTONS_SAMPLE p2)
+{
+    const BUTTONS_SAMPLE input[BUTTONS_PLAYER_COUNT] = { p1, p2 };
+    Sound_Reset();
+    Buttons_Latch(input);
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+    Ascii_Reset();
+    Chain_RunCalc();
+    Saves_ScanReplays();
+}
+
+void MenuSetup_Tick(const BUTTONS_SAMPLE input)
+{
+    MenuSetup_Tick2(input, g_MenuNoInput);
+}
+
+void MenuSetup_Run(const int32_t ticks)
+{
+    for (int32_t i = 0; i < ticks; i++) {
+        MenuSetup_Tick(g_MenuNoInput);
+    }
+}
+
+void MenuSetup_Press(const BUTTONS_SAMPLE input)
+{
+    MenuSetup_Tick(input);
+    MenuSetup_Tick(g_MenuNoInput);
+}
+
+void MenuSetup_PressOn(const SIDE_ID side, const BUTTONS_SAMPLE input)
+{
+    if (side == SIDE_P2) {
+        MenuSetup_Tick2(g_MenuNoInput, input);
+    } else {
+        MenuSetup_Tick(input);
+    }
+    MenuSetup_Tick(g_MenuNoInput);
+}
