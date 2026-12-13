@@ -3,6 +3,7 @@
 #include "replay/harness/state.h"
 #include "th09/buttons.h"
 #include "th09/game_time.h"
+#include "th09/player.h"
 #include "th09/session.h"
 #include "th09/stage.h"
 
@@ -35,6 +36,26 @@ static void M_SampleStage(
     out[8] = State_F32(stage->camera.current.eye.z);
 }
 
+// The player columns of a side.
+#define M_PLAYER_COLUMNS (TH09_COLUMN_p2_player_x - TH09_COLUMN_p1_player_x)
+
+// Fills the player columns from column on with side's player, or with 0
+// while it has none.
+static void M_SamplePlayer(
+    uint32_t *const row, const int32_t column, const SIDE_ID side)
+{
+    const PLAYER *const player = &g_Players[side];
+    if (player->shot_type == nullptr) {
+        memset(&row[column], 0, M_PLAYER_COLUMNS * sizeof(*row));
+        return;
+    }
+    uint32_t *const out = &row[column];
+    out[0] = State_F32(player->pos.x);
+    out[1] = State_F32(player->pos.y);
+    out[2] = (uint32_t)player->state.value;
+    out[3] = State_F32(player->shots.gauge);
+}
+
 void Th09Native_Sample(void *const context, uint32_t *const row)
 {
     row[TH09_COLUMN_p1_buttons] = g_Buttons[SIDE_P1].word;
@@ -44,4 +65,6 @@ void Th09Native_Sample(void *const context, uint32_t *const row)
     row[TH09_COLUMN_stage] = 0;
     M_SampleStage(row, TH09_COLUMN_p1_stage_frames, SIDE_P1);
     M_SampleStage(row, TH09_COLUMN_p2_stage_frames, SIDE_P2);
+    M_SamplePlayer(row, TH09_COLUMN_p1_player_x, SIDE_P1);
+    M_SamplePlayer(row, TH09_COLUMN_p2_player_x, SIDE_P2);
 }

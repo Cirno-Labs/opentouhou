@@ -5,7 +5,9 @@
 // Only the columns that the native port has so far.
 
 // The p1_ and p2_ columns from stage_frames to eye_z are each side's
-// stage and the eye of its camera, 0 while the side has no stage.
+// stage and the eye of its camera, 0 while the side has no stage. The
+// p1_ and p2_ columns from player_x to gauge are each side's player, 0
+// while the side has none.
 #define TH09_CALC_FIELDS(X)                                                    \
     X(p1_buttons, U32)                                                         \
     X(p2_buttons, U32)                                                         \
@@ -29,6 +31,14 @@
     X(p2_camera_z, F32)                                                        \
     X(p2_eye_x, F32)                                                           \
     X(p2_eye_y, F32)                                                           \
-    X(p2_eye_z, F32)
+    X(p2_eye_z, F32)                                                           \
+    X(p1_player_x, F32)                                                        \
+    X(p1_player_y, F32)                                                        \
+    X(p1_player_state, U32)                                                    \
+    X(p1_gauge, F32)                                                           \
+    X(p2_player_x, F32)                                                        \
+    X(p2_player_y, F32)                                                        \
+    X(p2_player_state, U32)                                                    \
+    X(p2_gauge, F32)
 
 #define TH09_COLUMNS(X) TH09_CALC_FIELDS(X)
