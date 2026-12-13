@@ -1,0 +1,185 @@
+#include "tests/test.h"
+#include "tests/th09/th09_menu_setup.h"
+#include "th09/menu.h"
+#include "th09/progress.h"
+#include "th09/scene.h"
+#include "th09/scenes/title.h"
+#include "th09/session.h"
+#include "th09/settings.h"
+
+// Brings the title from its first calc to its menu.
+#define M_OPEN_FRAMES 18
+// Counts the calcs before a select takes input: after the calc that pushed
+// it, and after a choice that opened the next one in the same calc.
+#define M_PUSH_FRAMES 8
+#define M_NEXT_FRAMES 7
+
+static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
+static const BUTTONS_SAMPLE m_Bomb = { .bomb = true };
+static const BUTTONS_SAMPLE m_Down = { .down = true };
+static const BUTTONS_SAMPLE m_Left = { .left = true };
+static const BUTTONS_SAMPLE m_Right = { .right = true };
+
+// Opens the select of the title entry that downs presses of down reach,
+// which skip the locked Extra entry, at its first input.
+static void M_OpenSelect(const int32_t downs)
+{
+    MenuSetup_Run(M_OPEN_FRAMES);
+    CHECK(Title_IsIdle());
+    for (int32_t i = 0; i < downs; i++) {
+        MenuSetup_Press(m_Down);
+    }
+    MenuSetup_Press(m_Shoot);
+    CHECK(Scene_IsOpen(SCENE_SELECT));
+    MenuSetup_Run(M_PUSH_FRAMES);
+}
+
+// Chooses the entry at the cursor, which opens the next select.
+static void M_Next(const BUTTONS_SAMPLE input)
+{
+    MenuSetup_Press(input);
+    MenuSetup_Run(M_NEXT_FRAMES);
+}
+
+TEST(the_story_starts_with_the_difficulty_and_character_chosen)
+{
+    MenuSetup_Start("story");
+    M_OpenSelect(0);
+    CHECK_EQ_INT(g_Session->run.lives[SIDE_P1], 10);
+    MenuSetup_Press(m_Down);
+    M_Next(m_Shoot);
+    CHECK_EQ_INT(g_Settings->difficulty, 2);
+    MenuSetup_Press(m_Right);
+    MenuSetup_Press(m_Shoot);
+    CHECK(!Scene_IsOpen(SCENE_SELECT));
+    CHECK(g_Session->run.started);
+    CHECK_EQ_INT(g_Session->run.mode, SESSION_MODE_STORY);
+    CHECK_EQ_INT(g_Session->run.difficulty, 2);
+    CHECK_EQ_INT(g_Session->run.characters[SIDE_P1], 1);
+    CHECK_EQ_INT(g_Session->run.characters[SIDE_P2], 0);
+    CHECK(!g_Session->run.cpu[SIDE_P1]);
+    CHECK(g_Session->run.cpu[SIDE_P2]);
+    MenuSetup_Run(M_OPEN_FRAMES);
+    CHECK(Title_IsIdle());
+    MenuSetup_Stop();
+}
+
+TEST(the_story_select_skips_the_characters_not_open)
+{
+    MenuSetup_Start("story_locked");
+    M_OpenSelect(0);
+    M_Next(m_Shoot);
+    MenuSetup_Press(m_Left);
+    MenuSetup_Press(m_Shoot);
+    CHECK_EQ_INT(g_Session->run.characters[SIDE_P1], 4);
+    MenuSetup_Stop();
+}
+
+TEST(a_cancel_goes_back_to_the_title_after_twenty_calcs)
+{
+    MenuSetup_Start("cancel");
+    M_OpenSelect(0);
+    MenuSetup_Press(m_Down);
+    MenuSetup_Tick(m_Bomb);
+    MenuSetup_Run(19);
+    CHECK(Scene_IsOpen(SCENE_SELECT));
+    MenuSetup_Run(1);
+    CHECK(!Scene_IsOpen(SCENE_SELECT));
+    CHECK_EQ_INT(g_Settings->difficulty, 2);
+    MenuSetup_Run(M_OPEN_FRAMES);
+    CHECK(Title_IsIdle());
+    CHECK_EQ_INT(g_Menu->help, 0);
+    MenuSetup_Stop();
+}
+
+TEST(a_character_cancel_goes_back_to_the_difficulty)
+{
+    MenuSetup_Start("back");
+    M_OpenSelect(0);
+    M_Next(m_Shoot);
+    MenuSetup_Press(m_Right);
+    MenuSetup_Press(m_Bomb);
+    CHECK(Scene_IsOpen(SCENE_SELECT));
+    CHECK_EQ_INT(g_Session->run.characters[SIDE_P1], 1);
+    MenuSetup_Run(M_PUSH_FRAMES);
+    M_Next(m_Shoot);
+    MenuSetup_Press(m_Shoot);
+    CHECK(g_Session->run.started);
+    CHECK_EQ_INT(g_Session->run.characters[SIDE_P1], 1);
+    MenuSetup_Stop();
+}
+
+TEST(two_players_choose_with_their_own_inputs_then_the_stage)
+{
+    MenuSetup_Start("versus");
+    M_OpenSelect(1);
+    M_Next(m_Shoot);
+    M_Next(m_Shoot);
+    MenuSetup_PressOn(SIDE_P2, m_Right);
+    MenuSetup_PressOn(SIDE_P2, m_Shoot);
+    MenuSetup_Press(m_Shoot);
+    CHECK(!g_Session->run.started);
+    MenuSetup_Run(M_NEXT_FRAMES);
+    MenuSetup_Press(m_Shoot);
+    CHECK(g_Session->run.started);
+    CHECK_EQ_INT(g_Session->run.mode, SESSION_MODE_MATCH);
+    CHECK_EQ_INT(g_Session->run.match, SESSION_MATCH_HUMAN_VS_HUMAN);
+    CHECK_EQ_INT(g_Session->run.characters[SIDE_P1], 0);
+    CHECK_EQ_INT(g_Session->run.characters[SIDE_P2], 2);
+    CHECK(!g_Session->run.cpu[SIDE_P1]);
+    CHECK(!g_Session->run.cpu[SIDE_P2]);
+    // The cursor starts on the first of the two entries past the open
+    // characters, which stands for -1.
+    CHECK_EQ_INT(g_Session->run.stage, -1);
+    MenuSetup_Stop();
+}
+
+TEST(against_the_cpu_the_shared_input_chooses_both_sides)
+{
+    MenuSetup_Start("versus_cpu");
+    M_OpenSelect(1);
+    MenuSetup_Press(m_Down);
+    M_Next(m_Shoot);
+    M_Next(m_Shoot);
+    MenuSetup_Press(m_Shoot);
+    MenuSetup_Press(m_Right);
+    MenuSetup_Press(m_Right);
+    MenuSetup_Press(m_Shoot);
+    MenuSetup_Run(M_NEXT_FRAMES);
+    MenuSetup_Press(m_Shoot);
+    CHECK(g_Session->run.started);
+    CHECK_EQ_INT(g_Session->run.match, SESSION_MATCH_HUMAN_VS_COM);
+    CHECK_EQ_INT(g_Session->run.characters[SIDE_P1], 0);
+    CHECK_EQ_INT(g_Session->run.characters[SIDE_P2], 3);
+    CHECK(g_Session->run.cpu[SIDE_P2]);
+    MenuSetup_Stop();
+}
+
+TEST(the_same_character_on_both_sides_takes_the_other_variant)
+{
+    MenuSetup_Start("variant");
+    M_OpenSelect(1);
+    M_Next(m_Shoot);
+    M_Next(m_Shoot);
+    MenuSetup_PressOn(SIDE_P2, m_Left);
+    MenuSetup_Press(m_Shoot);
+    MenuSetup_PressOn(SIDE_P2, m_Shoot);
+    CHECK_EQ_INT(g_Session->run.variants[SIDE_P1], 0);
+    CHECK_EQ_INT(g_Session->run.variants[SIDE_P2], 1);
+    MenuSetup_Stop();
+}
+
+TEST(the_netplay_entry_goes_back_to_the_match_menu)
+{
+    MenuSetup_Start("netplay");
+    M_OpenSelect(1);
+    for (int32_t i = 0; i < 4; i++) {
+        MenuSetup_Press(m_Down);
+    }
+    MenuSetup_Press(m_Shoot);
+    MenuSetup_Run(10);
+    CHECK_EQ_INT(g_Session->run.match, SESSION_MATCH_NETPLAY);
+    CHECK(Scene_IsOpen(SCENE_SELECT));
+    CHECK_EQ_INT(g_Settings->difficulty, 1);
+    MenuSetup_Stop();
+}
