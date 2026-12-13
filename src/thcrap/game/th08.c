@@ -253,7 +253,7 @@ const THCRAP_GAME g_ThcrapGameTh08 = {
         .layout = PATCH_LAYOUT_PATHS,
     },
     .names_by_last_component = true,
-    .overlays_images = true,
+    .embeds_images = true,
     .interface_anms = m_InterfaceAnms,
     .interface_anm_count = ARRAY_SIZE(m_InterfaceAnms),
     .strings = m_Strings,

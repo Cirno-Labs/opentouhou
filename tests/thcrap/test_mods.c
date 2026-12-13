@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/thcrap/anm_builder.h"
 #include "tests/thcrap/patch_builder.h"
 
 #include "core/base/arena.h"
@@ -96,21 +97,31 @@ static char *M_Read(
     return text;
 }
 
+// Returns a PNG of width x height pixels, given as RGBA bytes, of *size
+// bytes. Mem_Free releases it.
+static uint8_t *M_EncodePng(
+    const int32_t width, const int32_t height, const uint8_t *const pixels,
+    size_t *const size)
+{
+    IMAGE image = Image_Create(width, height, &g_HeapAllocator);
+    memcpy(image.pixels, pixels, (size_t)width * (size_t)height * 4);
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    Image_EncodePng(&image, &writer);
+    Image_Free(&image);
+    uint8_t *const bytes = Writer_TakeBuffer(&writer, size);
+    Result_Ignore(Writer_Close(&writer));
+    return bytes;
+}
+
 // Writes a PNG of width x height pixels, given as RGBA bytes, to path
 // below the mods folder.
 static void M_WritePng(
     const M_GAME *const game, const char *const path, const int32_t width,
     const int32_t height, const uint8_t *const pixels)
 {
-    IMAGE image = Image_Create(width, height, &g_HeapAllocator);
-    memcpy(image.pixels, pixels, (size_t)width * (size_t)height * 4);
-    WRITER writer;
-    Writer_OpenBuffer(&writer, &g_HeapAllocator, path);
-    Image_EncodePng(&image, &writer);
-    Image_Free(&image);
     size_t size = 0;
-    uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
-    Result_Ignore(Writer_Close(&writer));
+    uint8_t *const bytes = M_EncodePng(width, height, pixels, &size);
     PatchBuilder_Write(game->mods_dir, path, "");
     char *const full = Str_Format("%s/%s", game->mods_dir, path);
     TestDir_Write(full, bytes, size);
@@ -151,44 +162,6 @@ TEST(the_font_files_of_the_patches_are_served_under_opentouhou_fonts)
     M_End(&game);
 }
 
-TEST(the_images_of_several_patches_lie_over_each_other)
-{
-    M_GAME game;
-    M_Begin(&game, "images");
-    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
-    PatchBuilder_AddPatch(game.mods_dir, "a/two", "{}");
-    // The lower image: red and green, one row.
-    static const uint8_t below[] = {
-        255, 0, 0, 255, 0, 255, 0, 255,
-    };
-    // The upper one, a row taller: clear, white at half alpha over the
-    // green, then opaque blue and clear in the new row.
-    static const uint8_t above[] = {
-        0, 0, 255, 0, 255, 255, 255, 128, 0, 0, 255, 255, 9, 9, 9, 0,
-    };
-    M_WritePng(&game, "a/one/th09/face/x.png", 2, 1, below);
-    M_WritePng(&game, "a/two/th09/face/x.png", 2, 2, above);
-    CHECK(M_Mount(&game, "th09"));
-    READER reader;
-    CHECK(Result_Log(
-        Vfs_Open(game.files, "face/x.png", VFS_IN_MEMORY, &reader),
-        LOG_LEVEL_ERROR));
-    IMAGE image = {};
-    CHECK(Result_Log(
-        Image_Decode(&reader, &g_HeapAllocator, &image), LOG_LEVEL_ERROR));
-    Reader_Close(&reader);
-    static const uint8_t expected[] = {
-        255, 0, 0, 255, 128, 255, 128, 255, 0, 0, 255, 255, 0, 0, 0, 0,
-    };
-    CHECK_EQ_INT(image.width, 2);
-    CHECK_EQ_INT(image.height, 2);
-    CHECK(
-        image.pixels != nullptr
-        && memcmp(image.pixels, expected, sizeof(expected)) == 0);
-    Image_Free(&image);
-    M_End(&game);
-}
-
 // Checks that the file at path of the game holds text.
 static void M_CheckFile(
     const M_GAME *const game, const char *const path, const char *const text)
@@ -197,6 +170,143 @@ static void M_CheckFile(
     char *const read = M_Read(game, path, &size);
     CHECK_EQ_STR(read, text);
     Mem_Free(read);
+}
+
+// Writes the ANM file of one entry to root/path.
+static void M_WriteAnm(
+    const char *const root, const char *const path,
+    const ANM_BUILDER_ENTRY *const entry)
+{
+    size_t size = 0;
+    uint8_t *const bytes = AnmBuilder_Build(entry, 1, &size);
+    PatchBuilder_Write(root, path, "");
+    char *const full = Str_Format("%s/%s", root, path);
+    TestDir_Write(full, bytes, size);
+    Mem_Free(full);
+    Mem_Free(bytes);
+}
+
+// Checks that the ANM file at path of the game is the one of entry, with
+// expected as the pixels of its image.
+static void M_CheckAnm(
+    const M_GAME *const game, const char *const path,
+    const ANM_BUILDER_ENTRY *const entry, const uint8_t *const expected)
+{
+    ANM_BUILDER_ENTRY patched = *entry;
+    patched.pixels = expected;
+    size_t expected_size = 0;
+    uint8_t *const bytes = AnmBuilder_Build(&patched, 1, &expected_size);
+    size_t size = 0;
+    char *const served = M_Read(game, path, &size);
+    CHECK_EQ_INT((int32_t)size, (int32_t)expected_size);
+    const size_t at = AnmBuilder_GetPixelsOffset(entry);
+    for (size_t i = 0; i < entry->pixels_size && size == expected_size; i++) {
+        CHECK_EQ_INT((uint8_t)served[at + i], expected[i]);
+    }
+    CHECK(size == expected_size && memcmp(served, bytes, size) == 0);
+    Mem_Free(served);
+    Mem_Free(bytes);
+}
+
+static const ANM_BUILDER_SPRITE m_Sprites[] = {
+    { 0.0f, 0.0f, 2.0f, 1.0f },
+    { 2.0f, 0.0f, 2.0f, 1.0f },
+};
+
+static const uint8_t m_Pixels[4 * 4] = {};
+
+// Describes an ANM file of two sprites of two pixels, in an image that is
+// clear.
+static const ANM_BUILDER_ENTRY m_Entry = {
+    .sprites = m_Sprites,
+    .sprite_count = ARRAY_SIZE(m_Sprites),
+    .name = "data/ascii/ascii.png",
+    .format = 1,
+    .width = 4,
+    .height = 1,
+    .pixels = m_Pixels,
+    .pixels_size = sizeof(m_Pixels),
+};
+
+TEST(the_images_of_the_patches_lie_over_an_embedded_image_in_turn)
+{
+    M_GAME game;
+    M_Begin(&game, "images");
+    M_WriteAnm(game.dir, "game/data/ascii/ascii.anm", &m_Entry);
+    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
+    PatchBuilder_AddPatch(game.mods_dir, "a/two", "{}");
+    // The lower image: a faint shadow and white in the first sprite, red
+    // and clear white in the second.
+    static const uint8_t below[] = {
+        0, 0, 0, 17, 255, 255, 255, 255, 255, 0, 0, 255, 255, 255, 255, 0,
+    };
+    // The upper one: clear blue and blue in the first sprite, and clear in
+    // the second.
+    static const uint8_t above[] = {
+        0, 0, 255, 0, 0, 0, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0,
+    };
+    M_WritePng(&game, "a/one/th08/data/ascii/ascii.png", 4, 1, below);
+    M_WritePng(&game, "a/two/th08/data/ascii/ascii.png", 4, 1, above);
+    CHECK(M_Mount(&game, "th08"));
+    // The first sprite is the upper image's alone, without the shadow and
+    // with blue under its clear pixel; the second stays the lower one's,
+    // with white under its clear pixel. The pixels are B, G, R, A.
+    static const uint8_t expected[] = {
+        255, 0, 0, 0, 255, 0, 0, 255, 0, 0, 255, 255, 255, 255, 255, 0,
+    };
+    M_CheckAnm(&game, "data/ascii/ascii.anm", &m_Entry, expected);
+    M_End(&game);
+}
+
+TEST(an_image_lies_over_the_embedded_image_by_its_archive_name)
+{
+    M_GAME game;
+    M_Begin(&game, "image_name");
+    M_WriteAnm(game.dir, "game/data/ascii/ascii.anm", &m_Entry);
+    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
+    static const uint8_t image[] = {
+        1, 2, 3, 255, 4, 5, 6, 255, 0, 0, 0, 0, 0, 0, 0, 0,
+    };
+    M_WritePng(&game, "a/one/th08/ascii.png", 4, 1, image);
+    CHECK(M_Mount(&game, "th08"));
+    static const uint8_t expected[] = {
+        3, 2, 1, 255, 6, 5, 4, 255, 0, 0, 0, 0, 0, 0, 0, 0,
+    };
+    M_CheckAnm(&game, "data/ascii/ascii.anm", &m_Entry, expected);
+    M_End(&game);
+}
+
+TEST(the_images_lie_over_the_anm_file_of_a_patch)
+{
+    M_GAME game;
+    M_Begin(&game, "image_anm");
+    PatchBuilder_Write(game.dir, "game/data/title/title.anm", "game");
+    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
+    M_WriteAnm(game.mods_dir, "a/one/th08/data/title/title.anm", &m_Entry);
+    static const uint8_t image[] = {
+        0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 255, 4, 5, 6, 255,
+    };
+    M_WritePng(&game, "a/one/th08/data/ascii/ascii.png", 4, 1, image);
+    CHECK(M_Mount(&game, "th08"));
+    static const uint8_t expected[] = {
+        0, 0, 0, 0, 0, 0, 0, 0, 3, 2, 1, 255, 6, 5, 4, 255,
+    };
+    M_CheckAnm(&game, "data/title/title.anm", &m_Entry, expected);
+    M_End(&game);
+}
+
+TEST(an_anm_file_without_images_of_the_patches_is_the_game_s)
+{
+    M_GAME game;
+    M_Begin(&game, "image_none");
+    M_WriteAnm(game.dir, "game/data/ascii/ascii.anm", &m_Entry);
+    PatchBuilder_Write(game.dir, "game/data/ascii/loading.anm", "no ANM file");
+    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
+    CHECK(M_Mount(&game, "th08"));
+    M_CheckAnm(&game, "data/ascii/ascii.anm", &m_Entry, m_Pixels);
+    M_CheckFile(&game, "data/ascii/loading.anm", "no ANM file");
+    CHECK(!Vfs_Exists(game.files, "data/ascii/none.anm"));
+    M_End(&game);
 }
 
 TEST(an_ending_jdiff_replaces_the_lines_whole)

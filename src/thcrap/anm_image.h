@@ -1,0 +1,46 @@
+#pragma once
+
+#include "core/base/result.h"
+#include "core/image.h"
+
+#include <stddef.h>
+#include <stdint.h>
+
+// Lays the images of thcrap's patches over the images that the ANM files
+// of th07 to th09 embed, as thcrap does: in the ANM file, in the embedded
+// image's own pixel format, sprite by sprite.
+
+// Names one image that an ANM file embeds.
+typedef struct {
+    const char *name; // the name of the image's file, in the ANM file
+    const uint8_t *entry; // the entry of the ANM file that embeds the image
+    size_t entry_size; // the bytes from entry to the end of the ANM file
+    uint8_t *pixels; // width x height pixels of format, in the ANM file
+    int32_t width;
+    int32_t height;
+    uint16_t format; // as the ANM file numbers it
+} THCRAP_ANM_IMAGE;
+
+// Visits one embedded image. A failure ends ThcrapAnmImage_Visit, which
+// reports it.
+typedef RESULT (*THCRAP_ANM_IMAGE_VISITOR)(
+    void *user, const THCRAP_ANM_IMAGE *image);
+
+// Visits every image that the size bytes of the ANM file anm embed, in
+// the order of their entries. Fails at an entry or an image that runs past
+// the file.
+RESULT ThcrapAnmImage_Visit(
+    uint8_t *anm, size_t size, THCRAP_ANM_IMAGE_VISITOR visit, void *user);
+
+// Lays layer over image, in the ANM file, sprite by sprite of image's
+// entry in their order. A sprite where layer is wholly clear keeps its
+// pixels. A sprite whose pixels are all opaque takes layer's blended over
+// them, and any other sprite takes layer's pixels as they are, the clear
+// ones too. layer's pixels lose the low bits that the format has no room
+// for. An entry of at most one sprite is one sprite of the whole image, a
+// sprite that runs past an edge of the image goes on from the opposite
+// edge, and the part of a sprite outside layer keeps its pixels. Only
+// images of 8 bits a channel with alpha, A4R4G4B4 and R5G6B5 change; the
+// last has neither clear pixels nor blending. Fails at a sprite outside
+// the file.
+RESULT ThcrapAnmImage_Lay(const THCRAP_ANM_IMAGE *image, const IMAGE *layer);

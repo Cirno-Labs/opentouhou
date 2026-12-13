@@ -28,9 +28,9 @@ typedef struct {
     // names. Patches cannot replace the game's other ANM files yet.
     const char *const *interface_anms;
     int32_t interface_anm_count;
-    // Tells that an image of a patch lies over the game's own of that
-    // name, so that the images of several patches lie over each other.
-    bool overlays_images;
+    // Tells that the game's ANM files embed their images, so that an image
+    // of a patch lies over the embedded image of its name.
+    bool embeds_images;
     const THCRAP_STRING *strings;
     int32_t string_count;
     // The engine config JSON text that lays the game's text out as

@@ -1,5 +1,6 @@
 #include "core/mods.h"
 
+#include "thcrap/anm_image.h"
 #include "thcrap/game.h"
 #include "thcrap/patch.h"
 #include "thcrap/script_diff.h"
@@ -438,8 +439,10 @@ static uint8_t *M_BuildConfig(
 // the game's own names:
 // - each file as the source of Patch_CreateSource has it, retried by
 //   ThcrapGame_GetFallback's name;
-// - an image that several patches have, in a game that overlays images, as
-//   one PNG of them all, each laid over the ones that apply before it;
+// - an ANM file of a game that embeds its images as the file below this
+//   source, a patch's own or the game's, with every patch's image of an
+//   embedded image's name laid over that image, as ThcrapAnmImage_Lay
+//   does, in the order in which the patches apply;
 // - a dialogue or ending file with a jdiff as the file below this source
 //   with the jdiff applied;
 // - each font file of the patches below M_FONT_DIR, the last of a name;
@@ -543,13 +546,31 @@ static const PATCH_FONT *M_FindFont(
     return nullptr;
 }
 
+// Tells whether path names an ANM file that embeds its images, so that
+// the images of the patches lie over them in the file. It does not while
+// M_ReadBelow reads.
+static bool M_EmbedsImages(const M_SOURCE *const source, const char *const path)
+{
+    return source->game->embeds_images && !source->reading_below
+        && Str_EndsWith(path, ".anm");
+}
+
+static bool M_ExistsBelow(M_SOURCE *const source, const char *const path)
+{
+    source->reading_below = true;
+    const bool exists = Vfs_Exists(source->files, path);
+    source->reading_below = false;
+    return exists;
+}
+
 static bool M_Contains(const VFS_SOURCE *const base, const char *const path)
 {
-    const M_SOURCE *const source = (const M_SOURCE *)base;
+    M_SOURCE *const source = (M_SOURCE *)base;
     return strcmp(path, ENGINE_FILE_PATH) == 0
         || M_FindName(source, path) != nullptr
         || M_FindDiffName(source, path) != nullptr
-        || M_FindFont(source, path) != nullptr;
+        || M_FindFont(source, path) != nullptr
+        || (M_EmbedsImages(source, path) && M_ExistsBelow(source, path));
 }
 
 // Reads the file at path below this source into *data, *size bytes from
@@ -642,77 +663,48 @@ static RESULT M_OpenScript(
     return M_OpenWritten(&writer, path, out);
 }
 
-static RESULT M_CountFile(void *const user, READER *const reader)
+// Lays the image of reader over the THCRAP_ANM_IMAGE user.
+static RESULT M_LayFile(void *const user, READER *const reader)
 {
-    int32_t *const count = user;
-    (*count)++;
-    return OK;
-}
-
-// Lays the image of reader over the IMAGE user, which grows to hold both:
-// each pixel blends over the one below it by its alpha.
-static RESULT M_OverlayFile(void *const user, READER *const reader)
-{
-    IMAGE *const image = user;
     IMAGE layer;
     MUST(Image_Decode(reader, &g_HeapAllocator, &layer));
-    if (image->pixels == nullptr) {
-        *image = layer;
-        return OK;
-    }
-    if (layer.width > image->width || layer.height > image->height) {
-        IMAGE grown = Image_Create(
-            MAX(image->width, layer.width), MAX(image->height, layer.height),
-            &g_HeapAllocator);
-        Result_Ignore(Image_Paste(&grown, 0, 0, image));
-        Image_Free(image);
-        *image = grown;
-    }
-    for (int32_t y = 0; y < layer.height; y++) {
-        for (int32_t x = 0; x < layer.width; x++) {
-            const uint8_t *const top =
-                &layer
-                     .pixels[((size_t)y * (size_t)layer.width + (size_t)x) * 4];
-            uint8_t *const below =
-                &image->pixels
-                     [((size_t)y * (size_t)image->width + (size_t)x) * 4];
-            const uint32_t top_part = (uint32_t)top[3] * 255;
-            const uint32_t below_part = (uint32_t)below[3] * (255 - top[3]);
-            const uint32_t alpha = top_part + below_part;
-            if (alpha == 0) {
-                continue;
-            }
-            for (int32_t c = 0; c < 3; c++) {
-                const uint32_t color =
-                    top[c] * top_part + below[c] * below_part;
-                below[c] = (uint8_t)((color + alpha / 2) / alpha);
-            }
-            below[3] = (uint8_t)((alpha + 127) / 255);
-        }
-    }
+    const RESULT result = ThcrapAnmImage_Lay(user, &layer);
     Image_Free(&layer);
-    return OK;
+    return result;
 }
 
-// Opens the image that several patches have under name as one PNG.
-static RESULT M_OpenImage(
-    const M_SOURCE *const source, const char *const path,
-    const char *const name, READER *const out)
+// Lays every patch's image of image's name over image, in the order in
+// which the patches apply.
+static RESULT M_LayFiles(void *const user, const THCRAP_ANM_IMAGE *const image)
 {
-    IMAGE image = {};
-    const RESULT visited =
-        Patch_VisitFiles(source->stack, name, M_OverlayFile, &image);
-    if (!IS_OK(visited)) {
-        if (image.pixels != nullptr) {
-            Image_Free(&image);
-        }
-        MUST(visited, "%s", path);
+    const M_SOURCE *const source = user;
+    char *path = nullptr;
+    if (!Result_Ignore(
+            VfsNormalize_Path(image->name, &g_HeapAllocator, &path))) {
+        return OK;
     }
-    WRITER writer;
-    Writer_OpenBuffer(&writer, &g_HeapAllocator, path);
-    Image_EncodePng(&image, &writer);
-    Image_Free(&image);
-    return M_OpenWritten(&writer, path, out);
+    const char *const name = M_FindName(source, path);
+    const RESULT result = name != nullptr
+        ? Patch_VisitFiles(source->stack, name, M_LayFile, (void *)image)
+        : OK;
+    Mem_Free(path);
+    return result;
+}
+
+// Opens the ANM file at path below this source, which may be a patch's
+// own, with the images of the patches laid over the images it embeds. A
+// file or an image that fails to load is logged, and the file is served
+// with the images laid until then.
+static RESULT M_OpenAnm(
+    M_SOURCE *const source, const char *const path, READER *const out)
+{
+    uint8_t *data = nullptr;
+    size_t size = 0;
+    MUST(M_ReadBelow(source, path, &data, &size));
+    const RESULT laid = ThcrapAnmImage_Visit(data, size, M_LayFiles, source);
+    Result_Log(Result_Prefix(laid, "%s", path), LOG_LEVEL_WARNING);
+    Reader_OpenOwnedBuffer(out, data, size, &g_HeapAllocator, path);
+    return OK;
 }
 
 static RESULT M_OpenFont(
@@ -749,15 +741,11 @@ static RESULT M_Open(
     if (font != nullptr) {
         return M_OpenFont(font, mode, out);
     }
+    if (M_EmbedsImages(source, path)) {
+        return M_OpenAnm(source, path, out);
+    }
     const char *const name = M_FindName(source, path);
     FAIL_IF(name == nullptr, "%s is not in the patches", path);
-    if (source->game->overlays_images && Str_EndsWith(name, ".png")) {
-        int32_t count = 0;
-        MUST(Patch_VisitFiles(source->stack, name, M_CountFile, &count));
-        if (count > 1) {
-            return M_OpenImage(source, path, name, out);
-        }
-    }
     VFS_SOURCE *const patch_files = source->patch_files;
     return patch_files->funcs->open(patch_files, name, mode, out);
 }

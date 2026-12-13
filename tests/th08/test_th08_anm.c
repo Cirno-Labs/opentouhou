@@ -12,7 +12,6 @@
 #include "core/io/writer.h"
 #include "stg/random.h"
 
-#include <stdio.h>
 #include <string.h>
 
 #define M_NO_PATCH SIZE_MAX
@@ -463,42 +462,6 @@ static void M_WriteNestedPng(
     M_WritePng(directory, path, width, height, rgba);
 }
 
-TEST(an_image_file_blends_over_an_opaque_stored_image_by_its_name)
-{
-    const uint8_t stored[] = { 0, 0, 0, 0xff, 0, 0, 0, 0xff };
-    ANM_BUILDER builder;
-    AnmBuilder_Init(&builder);
-    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 2, 1, "data/img.png");
-    anm->format = ANM_TEXTURE_RGBA8;
-    AnmBuilder_SetImage(anm, 1, 2, 1, stored, sizeof(stored));
-    char *const directory =
-        M_SetupFiles("stored_patched", "test.anm", &builder);
-
-    M_WriteNestedPng(directory, "data/img.png", 2, 1, 0xff0000ff);
-
-    M_Setup(directory);
-    CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(M_Pixel(0, 0), 0xfe0000ff);
-
-    M_Teardown(directory);
-}
-
-TEST(an_image_file_overwrites_a_sprite_with_partial_original_alpha)
-{
-    const uint8_t stored[] = { 0xff, 0, 0, 0x80, 0xff, 0, 0, 0x80 };
-    ANM_BUILDER builder;
-    AnmBuilder_Init(&builder);
-    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 2, 1, "data/img.png");
-    AnmBuilder_SetImage(anm, 1, 2, 1, stored, sizeof(stored));
-    AnmBuilder_AddSprite(anm, 0, 0, 0, 2, 1);
-    char *const directory = M_SetupFiles("patch_alpha", "test.anm", &builder);
-    M_WriteNestedPng(directory, "data/img.png", 2, 1, 0xff000040);
-    M_Setup(directory);
-    CHECK(IS_OK(Anm_Load(0, "test.anm", 0)));
-    CHECK_EQ_INT(M_Pixel(0, 0), 0xff000040);
-    M_Teardown(directory);
-}
-
 TEST(a_stored_image_without_an_image_file_keeps_its_embedded_pixels)
 {
     const uint8_t stored[] = { 0, 0, 0, 0xff, 0, 0, 0, 0xff };
@@ -513,9 +476,7 @@ TEST(a_stored_image_without_an_image_file_keeps_its_embedded_pixels)
     M_Teardown(directory);
 }
 
-// The clear pixels of an image file, as where the image of a patch lies
-// over a smaller one below it, keep the stored image.
-TEST(a_clear_image_file_keeps_the_stored_pixels)
+TEST(a_stored_image_keeps_its_pixels_beside_an_image_file_of_its_name)
 {
     const uint8_t stored[] = { 0xff, 0, 0, 0xff, 0xff, 0, 0, 0xff };
     ANM_BUILDER builder;
@@ -523,8 +484,8 @@ TEST(a_clear_image_file_keeps_the_stored_pixels)
     ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 2, 1, "data/img.png");
     anm->format = ANM_TEXTURE_RGBA8;
     AnmBuilder_SetImage(anm, 1, 2, 1, stored, sizeof(stored));
-    char *const directory = M_SetupFiles("stored_clear", "test.anm", &builder);
-    M_WriteNestedPng(directory, "data/img.png", 2, 1, 0);
+    char *const directory = M_SetupFiles("stored_beside", "test.anm", &builder);
+    M_WriteNestedPng(directory, "data/img.png", 2, 1, 0x00ff00ff);
     M_Setup(directory);
     CHECK(Result_Log(Anm_Load(0, "test.anm", 0), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(M_Pixel(0, 0), 0x0000ffff);
@@ -986,33 +947,6 @@ TEST(a_failed_pending_copy_is_dropped)
     CHECK_EQ_INT(GfxRecorder_TextureImage(Anm_GetTexture(200))->pixels[0], 0);
     Anm_FreeTexture(200);
     GfxRecorder_Stop();
-}
-
-TEST(packed_image_file_channels_drop_their_low_bits)
-{
-    const ANM_TEXTURE_FORMAT formats[] = {
-        ANM_TEXTURE_A4R4G4B4,
-        ANM_TEXTURE_R5G6B5,
-    };
-    const uint32_t expected[] = { 0x11223344, 0x182c39ff };
-    const uint8_t stored[] = { 0, 0x80, 0, 0x80 };
-    for (int32_t i = 0; i < 2; i++) {
-        ANM_BUILDER builder;
-        AnmBuilder_Init(&builder);
-        ANM_BUILDER_ANM *const anm =
-            AnmBuilder_Add(&builder, 2, 1, "data/img.png");
-        anm->format = formats[i];
-        AnmBuilder_SetImage(anm, formats[i], 2, 1, stored, sizeof(stored));
-        AnmBuilder_AddSprite(anm, 0, 0, 0, 2, 1);
-        char name[40];
-        snprintf(name, sizeof(name), "packed_patch_%d", i);
-        char *const directory = M_SetupFiles(name, "test.anm", &builder);
-        M_WriteNestedPng(directory, "data/img.png", 2, 1, 0x1f2f3f4f);
-        M_Setup(directory);
-        CHECK(IS_OK(Anm_Load(0, "test.anm", 0)));
-        CHECK_EQ_INT(M_Pixel(0, 0), expected[i]);
-        M_Teardown(directory);
-    }
 }
 
 TEST(draw_rect_discards_alpha_below_the_reference)

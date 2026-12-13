@@ -52,6 +52,7 @@ if build_games
   endforeach
   mods_lib = static_library(
     'mods',
+    'anm_image.c',
     'game.c',
     mods_game_sources,
     'mods.c',
