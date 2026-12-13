@@ -47,6 +47,7 @@ th09_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th09/playfield': {'deps': [test_deps]},
+    'th09/progress': {},
     'th09/saves': {'env': ['TEST_DIR']},
     # Reads $TH09_DATA/score.dat, and skips without it.
     'th09/saves/retail': {},
