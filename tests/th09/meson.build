@@ -11,8 +11,9 @@ th09_anm = th09_data + [
   'th09_anm_builder.c',
   '../gfx_recorder.c',
 ]
+th09_menu = th09_anm + ['th09_menu_setup.c']
 th09_test_libs = [
-  th09_lib, stg_angle_lib, stg_chain_lib, stg_note_lib, stg_random_lib, stg_replay_files_lib, stg_timer_lib, stg_pbgz_lib, stg_pbg4_lib,
+  th09_lib, stg_angle_lib, core_scene_lib, stg_scene_strategy_lib, stg_chain_lib, stg_note_lib, stg_random_lib, stg_replay_files_lib, stg_timer_lib, stg_pbgz_lib, stg_pbg4_lib,
   stg_crypt_lib, stg_lzss_lib,
   test_engine_file_lib, core_json_lib, core_vfs_lib, core_archive_lib, core_audio_lib, core_config_lib, core_ini_lib, core_io_lib,
   core_math_lib, core_base_lib, core_gfx_lib, core_image_lib, test_fonts_lib,
@@ -57,6 +58,11 @@ th09_tests = {
     # Reads $TH09_DATA/score.dat, and skips without it.
     'th09/saves/retail': {},
     'th09/screen_effect': {'sources': ['../gfx_recorder.c']},
+    'th09/scenes/title': {
+      'part': 'th09_title',
+      'sources': th09_menu,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th09/sound': {
       'sources': th09_data + ['../audio_backend_fake.c'],
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],

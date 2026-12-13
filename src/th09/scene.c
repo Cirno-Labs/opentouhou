@@ -1,0 +1,66 @@
+#include "th09/scene.h"
+
+#include "th09/buttons.h"
+#include "th09/scenes/title.h"
+
+#include "core/base/log.h"
+#include "stg/chain.h"
+
+static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
+    [SCENE_TITLE] = &g_SceneTitle,
+};
+
+static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
+    [SCENE_TITLE] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_OPEN_SELECT, .push = SCENE_SELECT },
+        { .on = SCENE_EVENT_OPEN_OPTIONS, .push = SCENE_OPTIONS },
+        { .on = SCENE_EVENT_SHUTDOWN, .pop = true },
+        { .on = SCENE_EVENT_RESET, .switch_to = SCENE_RESET }),
+    [SCENE_OPTIONS] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_SELECT] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+};
+
+static CHAIN_ELEM m_Elem;
+
+// Reports failure for a scene that is not ported yet, which leaves the game
+// in no scene and quits.
+static RESULT M_BeginScene(const SCENE scene, const SCENE from)
+{
+    FAIL_IF(m_Scenes[scene] == nullptr, "scene %d is not ported", scene);
+    return SceneStrategy_Begin(m_Scenes[scene], from);
+}
+
+// Reads the three inputs, then applies the switch that the last calc asked
+// for.
+static CHAIN_STATUS M_Calc(void *const arg)
+{
+    for (SIDE_ID side = 0; side < SIDE_COUNT; side++) {
+        Buttons_Update(side);
+    }
+    switch (Scene_Apply()) {
+    case SCENE_APPLY_NOTHING:
+    case SCENE_APPLY_SWITCHED:
+        return CHAIN_CONTINUE;
+    case SCENE_APPLY_QUIT:
+        return CHAIN_QUIT;
+    case SCENE_APPLY_RESET:
+        return CHAIN_RESET;
+    }
+    return CHAIN_CONTINUE;
+}
+
+const SCENE_FLOW g_SceneFlow = {
+    .edges = m_Edges,
+    .scene_count = SCENE_COUNT,
+    .first = SCENE_TITLE,
+    .begin_scene = M_BeginScene,
+    .end_scene = SceneStrategy_End,
+};
+
+RESULT Scene_Register(void)
+{
+    MUST(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT));
+    Scene_Init(&g_SceneFlow, &g_HeapAllocator);
+    Chain_InitElem(&m_Elem, M_Calc, nullptr);
+    return Chain_AddCalc(&m_Elem, 0);
+}

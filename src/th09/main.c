@@ -5,6 +5,9 @@
 #include "th09/data.h"
 #include "th09/engine_config.h"
 #include "th09/game.h"
+#include "th09/progress.h"
+#include "th09/saves.h"
+#include "th09/session.h"
 #include "th09/settings.h"
 #include "th09/sound.h"
 #include "th09/strings.h"
@@ -26,6 +29,10 @@ static RESULT M_Init(void)
     MUST(Data_Mount());
     MUST(Anm_InitText(g_EngineConfig->text.font));
     Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
+    Saves_Load();
+    Progress_Reset();
+    Progress_Load();
+    Session_Reset();
     m_GameInitialized = true;
     MUST(Game_Init());
     // Seeds the RNG from the clock once, outside the ticks, as the original
@@ -43,6 +50,8 @@ static RESULT M_Init(void)
 static bool M_Tick(const void *const input)
 {
     const bool running = Game_Tick(input);
+    Result_Log(Saves_Write(), LOG_LEVEL_WARNING);
+    Saves_ScanReplays();
     Sound_Update();
     return running;
 }
@@ -53,6 +62,8 @@ static void M_Shutdown(void)
         Game_Shutdown();
         m_GameInitialized = false;
     }
+    Result_Log(Saves_Write(), LOG_LEVEL_WARNING);
+    Saves_Free();
     Sound_Shutdown();
     Anm_ShutdownText();
     EngineConfig_Free();
