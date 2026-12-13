@@ -38,6 +38,10 @@ th09_tests = {
       'deps': [sdl3],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th09/effect_pool': {
+      'sources': th09_anm,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th09/game': {
       'sources': th09_anm,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
