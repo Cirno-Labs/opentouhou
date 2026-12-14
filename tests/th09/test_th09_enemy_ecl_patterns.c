@@ -5,19 +5,20 @@
 #include "th09/session.h"
 #include "th09/sound.h"
 
-#define M_E (&g_EclSetupEnemy)
+#define M_ENEMY (&g_EclSetupEnemy)
 
 TEST(function_1_freezes_both_sides_as_word_1_says)
 {
     EclSetup_Prepare("frozen");
-    const int32_t sub = EclBuilder_BeginSub(M_E);
+    const int32_t sub = EclBuilder_BeginSub(M_ENEMY);
     EclBuilder_BeginSub(&g_EclSetupCharacter);
-    ECL_INSTR(M_E, sub, 0, ECL_OP_CALL_FUNC, 0, ECL_FUNC_SET_FROZEN, 1);
-    ECL_INSTR(M_E, sub, 1, ECL_OP_CALL_FUNC, 0, ECL_FUNC_SET_FROZEN, 0);
-    ECL_INSTR(M_E, sub, 2, ECL_OP_SET_FRAME_FUNC, 0, ECL_FUNC_SET_FROZEN, 1);
-    ECL_INSTR(M_E, sub, 3, ECL_OP_CALL_FUNC, 0, ECL_FUNC_SET_FROZEN, 0);
-    ECL_INSTR(M_E, sub, 4, ECL_OP_SET_FRAME_FUNC, 0, -1, 0);
-    ECL_INSTR(M_E, sub, 4, ECL_OP_CALL_FUNC, 0, ECL_FUNC_SET_FROZEN, 0);
+    ECL_INSTR(M_ENEMY, sub, 0, ECL_OP_CALL_FUNC, 0, ECL_FUNC_SET_FROZEN, 1);
+    ECL_INSTR(M_ENEMY, sub, 1, ECL_OP_CALL_FUNC, 0, ECL_FUNC_SET_FROZEN, 0);
+    ECL_INSTR(
+        M_ENEMY, sub, 2, ECL_OP_SET_FRAME_FUNC, 0, ECL_FUNC_SET_FROZEN, 1);
+    ECL_INSTR(M_ENEMY, sub, 3, ECL_OP_CALL_FUNC, 0, ECL_FUNC_SET_FROZEN, 0);
+    ECL_INSTR(M_ENEMY, sub, 4, ECL_OP_SET_FRAME_FUNC, 0, -1, 0);
+    ECL_INSTR(M_ENEMY, sub, 4, ECL_OP_CALL_FUNC, 0, ECL_FUNC_SET_FROZEN, 0);
     EclSetup_Register();
     ENEMY *const enemy = EclSetup_Spawn(ECL_FILE_ENEMY, 0, (VEC3) {}, false);
     CHECK(g_Session->match.frozen[SIDE_P1]);
@@ -36,11 +37,11 @@ TEST(function_1_freezes_both_sides_as_word_1_says)
 TEST(the_extra_attack_and_scatter_functions_change_nothing_yet)
 {
     EclSetup_Prepare("seams");
-    const int32_t sub = EclBuilder_BeginSub(M_E);
+    const int32_t sub = EclBuilder_BeginSub(M_ENEMY);
     EclBuilder_BeginSub(&g_EclSetupCharacter);
     for (int32_t func = 0; func < ECL_FUNC_COUNT; func++) {
         if (func != ECL_FUNC_SET_FROZEN) {
-            ECL_INSTR(M_E, sub, 0, ECL_OP_CALL_FUNC, 0, func, 0);
+            ECL_INSTR(M_ENEMY, sub, 0, ECL_OP_CALL_FUNC, 0, func, 0);
         }
     }
     EclSetup_Register();
@@ -65,10 +66,10 @@ static bool M_Queued(const int32_t sound)
 TEST(function_1_sounds_the_time_stop_only_as_it_freezes)
 {
     EclSetup_Prepare("frozen_sound");
-    const int32_t sub = EclBuilder_BeginSub(M_E);
+    const int32_t sub = EclBuilder_BeginSub(M_ENEMY);
     EclBuilder_BeginSub(&g_EclSetupCharacter);
-    ECL_INSTR(M_E, sub, 1, ECL_OP_CALL_FUNC, 0, ECL_FUNC_SET_FROZEN, 0);
-    ECL_INSTR(M_E, sub, 2, ECL_OP_CALL_FUNC, 0, ECL_FUNC_SET_FROZEN, 1);
+    ECL_INSTR(M_ENEMY, sub, 1, ECL_OP_CALL_FUNC, 0, ECL_FUNC_SET_FROZEN, 0);
+    ECL_INSTR(M_ENEMY, sub, 2, ECL_OP_CALL_FUNC, 0, ECL_FUNC_SET_FROZEN, 1);
     EclSetup_Register();
     ENEMY *const enemy = EclSetup_Spawn(ECL_FILE_ENEMY, 0, (VEC3) {}, false);
     Sound_Reset();
@@ -85,12 +86,12 @@ TEST(function_1_sounds_the_time_stop_only_as_it_freezes)
 TEST(the_function_may_be_a_variable_but_function_1s_word_never_is)
 {
     EclSetup_Prepare("func_var");
-    const int32_t sub = EclBuilder_BeginSub(M_E);
+    const int32_t sub = EclBuilder_BeginSub(M_ENEMY);
     EclBuilder_BeginSub(&g_EclSetupCharacter);
-    ECL_INSTR(M_E, sub, 0, ECL_OP_SET_INT, 0x1, 10000, ECL_FUNC_SET_FROZEN);
-    ECL_INSTR(M_E, sub, 0, ECL_OP_SET_INT, 0x1, 10001, 0);
+    ECL_INSTR(M_ENEMY, sub, 0, ECL_OP_SET_INT, 0x1, 10000, ECL_FUNC_SET_FROZEN);
+    ECL_INSTR(M_ENEMY, sub, 0, ECL_OP_SET_INT, 0x1, 10001, 0);
     // Word 1 is 10001 itself, not the 0 of that variable.
-    ECL_INSTR(M_E, sub, 0, ECL_OP_CALL_FUNC, 0x3, 10000, 10001);
+    ECL_INSTR(M_ENEMY, sub, 0, ECL_OP_CALL_FUNC, 0x3, 10000, 10001);
     EclSetup_Register();
     EclSetup_Spawn(ECL_FILE_ENEMY, 0, (VEC3) {}, false);
     CHECK(g_Session->match.frozen[SIDE_P1]);
@@ -103,12 +104,12 @@ TEST(the_function_may_be_a_variable_but_function_1s_word_never_is)
 TEST(each_seam_runs_as_the_frame_function_and_changes_nothing)
 {
     EclSetup_Prepare("seam_frames");
-    const int32_t sub = EclBuilder_BeginSub(M_E);
+    const int32_t sub = EclBuilder_BeginSub(M_ENEMY);
     EclBuilder_BeginSub(&g_EclSetupCharacter);
     int32_t time = 0;
     for (int32_t func = 0; func < ECL_FUNC_COUNT; func++) {
         if (func != ECL_FUNC_SET_FROZEN) {
-            ECL_INSTR(M_E, sub, time, ECL_OP_SET_FRAME_FUNC, 0, func, 0);
+            ECL_INSTR(M_ENEMY, sub, time, ECL_OP_SET_FRAME_FUNC, 0, func, 0);
             time++;
         }
     }
