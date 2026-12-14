@@ -56,6 +56,10 @@ void Video_CopyRect(
 // Writes indexed bits through display operations; index includes the tail.
 void Video_WritePixel(uint32_t index, uint8_t keep, uint8_t bits);
 
+// Writes count pixels from index in one color, as Video_WritePixel(index
+// + x, 0, color) on each one does.
+void Video_FillPixels(uint32_t index, size_t count, uint8_t color);
+
 // Keeps only the planes keep of every visible pixel of the drawing page,
 // as Video_WritePixel(index, keep, 0) on each one does.
 void Video_KeepPlanes(uint8_t keep);

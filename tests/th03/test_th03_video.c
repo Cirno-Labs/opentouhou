@@ -28,6 +28,11 @@ TEST(page_selectors_and_masks_preserve_independent_indexed_storage)
     Video_WritePixel(VIDEO_PAGE_SIZE - 1, 0, 12);
     CHECK_EQ_INT(g_Video->pages[1][VIDEO_PAGE_SIZE - 1], 12);
     CHECK_EQ_INT(g_Video->pages[0][VIDEO_PAGE_SIZE - 1], 0);
+    Video_FillPixels(VIDEO_PAGE_SIZE - 3, 2, 0x1d);
+    CHECK_EQ_INT(g_Video->pages[1][VIDEO_PAGE_SIZE - 4], 0);
+    CHECK_EQ_INT(g_Video->pages[1][VIDEO_PAGE_SIZE - 3], 13);
+    CHECK_EQ_INT(g_Video->pages[1][VIDEO_PAGE_SIZE - 2], 13);
+    CHECK_EQ_INT(g_Video->pages[1][VIDEO_PAGE_SIZE - 1], 12);
     Arena_Free(&arena);
 }
 
