@@ -100,7 +100,7 @@ void EclSetup_WriteFiles(void)
     Th09Data_WriteFile(m_Directory, "enemy.ecl", m_File, size);
     size = EclBuilder_Build(&g_EclSetupCharacter, m_File);
     for (int32_t i = 0; i < M_CHARACTER_COUNT; i++) {
-        const char *const path = g_PlayerCharacters[i].ecl_path;
+        const char *const path = g_PlayerCharacters[i]->ecl_path;
         Th09Data_WriteFile(m_Directory, path, m_File, size);
     }
     M_Reopen();
@@ -109,7 +109,7 @@ void EclSetup_WriteFiles(void)
 void EclSetup_WriteCharacter(const int32_t character)
 {
     const size_t size = EclBuilder_Build(&g_EclSetupCharacter, m_File);
-    const char *const path = g_PlayerCharacters[character].ecl_path;
+    const char *const path = g_PlayerCharacters[character]->ecl_path;
     Th09Data_WriteFile(m_Directory, path, m_File, size);
     M_Reopen();
 }

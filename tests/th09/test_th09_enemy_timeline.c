@@ -105,7 +105,7 @@ static void M_WriteEcl(const M_TIMELINE *const timelines, const int16_t count)
     Th09Data_WriteFile(m_Directory, "enemy.ecl", file, at);
     const int32_t character[2] = { 0x900, 0 };
     for (int32_t i = 0; i < 16; i++) {
-        const char *const path = g_PlayerCharacters[i].ecl_path;
+        const char *const path = g_PlayerCharacters[i]->ecl_path;
         Th09Data_WriteFile(m_Directory, path, character, sizeof(character));
     }
 }

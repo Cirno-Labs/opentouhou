@@ -323,7 +323,7 @@ RESULT EnemyEcl_Load(const SIDE_ID side)
     const int32_t character = g_Session->run.characters[other];
     RESULT result = M_LoadFile(side, ECL_FILE_ENEMY, M_ENEMY_PATH);
     if (IS_OK(result)) {
-        const char *const path = g_PlayerCharacters[character].ecl_path;
+        const char *const path = g_PlayerCharacters[character]->ecl_path;
         result = M_LoadFile(side, ECL_FILE_CHARACTER, path);
     }
     for (ECL_FILE i = 0; i < ECL_FILE_COUNT && IS_OK(result); i++) {

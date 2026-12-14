@@ -137,7 +137,7 @@ TEST(every_retail_shot_type_loads)
     CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
     for (size_t i = 0; i < ARRAY_SIZE(g_PlayerCharacters); i++) {
         SHOT_TYPE out;
-        const char *const path = g_PlayerCharacters[i].sht_path;
+        const char *const path = g_PlayerCharacters[i]->sht_path;
         CHECK(Result_Log(Player_LoadShotType(path, &out), LOG_LEVEL_ERROR));
         CHECK(out.table_count >= 2);
         Player_FreeShotType(&out);

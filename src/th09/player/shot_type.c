@@ -13,7 +13,9 @@
 #define M_TABLE_SIZE 8
 #define M_SHOT_SIZE 0x38
 
-static RESULT M_ReadShot(READER *const reader, SHOT *const shot)
+static RESULT M_ReadShot(
+    READER *const reader, const SHOT_CALLBACKS *const callbacks,
+    SHOT *const shot)
 {
     shot->frame = Reader_ReadI16(reader);
     Reader_Skip(reader, 2);
@@ -41,17 +43,18 @@ static RESULT M_ReadShot(READER *const reader, SHOT *const shot)
     FAIL_IF(
         shot->option < 0 || shot->option > PLAYER_OPTION_COUNT,
         "option %d is unknown", shot->option);
-    shot->fire = g_ShotCallbacks.fire[fire];
-    shot->update = g_ShotCallbacks.update[update];
-    shot->draw = g_ShotCallbacks.draw[draw];
-    shot->hit = g_ShotCallbacks.hit[hit];
+    shot->fire = callbacks->fire[fire];
+    shot->update = callbacks->update[update];
+    shot->draw = callbacks->draw[draw];
+    shot->hit = callbacks->hit[hit];
     return OK;
 }
 
 // Reads the shots at offset up to the one whose frame is below 0, which
 // may be the first.
 static RESULT M_ReadTable(
-    READER *const reader, const uint32_t offset, SHOT_TABLE *const table)
+    READER *const reader, const uint32_t offset,
+    const SHOT_CALLBACKS *const callbacks, SHOT_TABLE *const table)
 {
     Reader_Seek(reader, offset);
     int32_t count = 0;
@@ -71,7 +74,7 @@ static RESULT M_ReadTable(
     table->count = count;
     Reader_Seek(reader, offset);
     for (int32_t i = 0; i < count; i++) {
-        MUST(M_ReadShot(reader, &shots[i]), "shot %d", i);
+        MUST(M_ReadShot(reader, callbacks, &shots[i]), "shot %d", i);
     }
     return OK;
 }
@@ -109,10 +112,13 @@ static RESULT M_Read(READER *const reader, SHOT_TYPE *const shot_type)
         "%d tables do not fit", shot_type->table_count);
     shot_type->tables =
         Mem_AllocArrZ((size_t)shot_type->table_count, sizeof(SHOT_TABLE));
+    SHOT_CALLBACKS callbacks = {};
+    Player_GatherShotCallbacks(&callbacks);
     for (int32_t i = 0; i < shot_type->table_count; i++) {
         Reader_Seek(reader, M_HEADER_SIZE + (size_t)i * M_TABLE_SIZE);
         const uint32_t offset = Reader_ReadU32(reader);
-        MUST(M_ReadTable(reader, offset, &shot_type->tables[i]), "table %d", i);
+        SHOT_TABLE *const table = &shot_type->tables[i];
+        MUST(M_ReadTable(reader, offset, &callbacks, table), "table %d", i);
     }
     return OK;
 }

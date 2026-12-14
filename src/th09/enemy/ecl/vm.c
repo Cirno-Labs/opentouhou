@@ -4,12 +4,15 @@
 #include "th09/enemy/ecl/vars.h"
 #include "th09/enemy/pool.h"
 #include "th09/game_time.h"
+#include "th09/player.h"
 #include "th09/session.h"
+#include "th09/sound.h"
 
 #include "core/base/assert.h"
 #include "core/base/memory.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
+#include "stg/random.h"
 
 #define M_MAX_DEPTH 15
 #define M_TURN_SPEED 0.01f
@@ -133,6 +136,48 @@ static void M_MoveTo(ENEMY *const enemy)
     }
 }
 
+// Moves a bursting enemy as its side's character holds it: it drifts
+// sideways at random and rises, faster until 120 frames, by hold_rise. A
+// hold_rise of 0 stops it instead.
+static void M_MoveHeld(ENEMY *const enemy, const float rise)
+{
+    VEC3 *const velocity = &enemy->move.velocity2;
+    *velocity = (VEC3) {};
+    if (rise != 0.0f) {
+        const float step = -rise / 120.0f;
+        velocity->x = Random_F32SignedInRange(0.1f);
+        velocity->y = enemy->burst_timer.current > 120
+            ? -rise
+            : Timer_GetFloat(&enemy->burst_timer) * step;
+    }
+    Timer_TickAt(&enemy->burst_timer, GameTime_GetSpeed());
+}
+
+// A spirit that the player's focus area catches bursts: it starts its
+// burst script and stops turning. Its side's character then holds it.
+static void M_Hold(ENEMY *const enemy)
+{
+    if (enemy->flags.spirit == 0) {
+        return;
+    }
+    const SIDE_ID side = enemy->side;
+    const PLAYER *const player = &g_Players[side];
+    const PLAYER_CHARACTER *const character = player->character;
+    if (!enemy->flags.bursting && player->effects.focus != nullptr
+        && character->is_near != nullptr
+        && character->is_near(side, enemy->move.pos)) {
+        enemy->flags.bursting = true;
+        const int32_t script = enemy->flags.spirit + 0x16;
+        Anm_StartScript(&enemy->vm, EnemyEcl_GetScript(enemy, script));
+        enemy->turns.left = -1;
+        const int32_t pan = side == SIDE_P1 ? -SOUND_SIDE_PAN : SOUND_SIDE_PAN;
+        Sound_PlayEffectPanned(SOUND_EFFECT_GO_SPELL, pan);
+    }
+    if (enemy->flags.bursting) {
+        M_MoveHeld(enemy, character->hold_rise);
+    }
+}
+
 static void M_Move(ENEMY *const enemy)
 {
     switch (enemy->flags.move) {
@@ -172,10 +217,7 @@ static void M_Move(ENEMY *const enemy)
     default:
         break;
     }
-    // characters: while the enemy can be held, the player's focus area
-    // (PLAYER_CHARACTER.is_near) catches it: it bursts (ENEMY_FLAGS.bursting)
-    // and starts its burst script with sound 0x2f. The hold then moves it
-    // each frame, rising by PLAYER_CHARACTER.hold_rise after 120 frames.
+    M_Hold(enemy);
 }
 
 static void M_Turn(ENEMY *const enemy)
