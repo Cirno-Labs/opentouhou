@@ -5,9 +5,12 @@
 #include "tests/th09/th09_anm_builder.h"
 #include "tests/th09/th09_data.h"
 #include "th09/anm.h"
+#include "th09/bullet_pool.h"
 #include "th09/effect_pool.h"
 #include "th09/game_time.h"
+#include "th09/player.h"
 #include "th09/playfield.h"
+#include "th09/session.h"
 
 #include "core/base/color.h"
 #include "core/base/memory.h"
@@ -16,6 +19,8 @@
 #include "stg/angle.h"
 #include "stg/chain.h"
 #include "stg/random.h"
+
+#include <math.h>
 
 #define I(x) { .i = (x) }
 #define F(x) { .f = (x) }
@@ -84,8 +89,9 @@ static void M_Register(const SIDE_ID side)
     CHECK(Result_Log(EffectPool_Register(side), LOG_LEVEL_ERROR));
 }
 
-// Registers every pool, then installs a script that runs for 1000 frames
-// at every script number of the effect types, and a sprite for it.
+// Writes etama.anm and Reimu's files and registers every pool, then
+// installs a script that runs for 1000 frames at every script number of
+// the effect types, and a sprite for it.
 static void M_Setup(const char *const case_name)
 {
     Playfield_Reset();
@@ -97,6 +103,8 @@ static void M_Setup(const char *const case_name)
     ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 64, 64, "@");
     AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 8.0f, 8.0f);
     AnmBuilder_WriteFile(&builder, m_Directory, "etama.anm");
+    AnmBuilder_WriteFile(&builder, m_Directory, "pl00.anm");
+    Th09Data_WriteSht(m_Directory, "pl00.sht");
     Th09Data_OpenFiles(m_Directory);
     Random_Seed(99);
     Anm_Init(&g_HeapAllocator);
@@ -123,6 +131,61 @@ static void M_Setup(const char *const case_name)
     for (int32_t i = 28; i <= 93; i++) {
         Anm_SetScriptEntry(M_Script(i), &m_Long);
     }
+}
+
+static void M_Reset([[maybe_unused]] const SIDE_ID side)
+{
+}
+
+static PLAYER_INPUT M_Control([[maybe_unused]] const SIDE_ID side)
+{
+    return (PLAYER_INPUT) {};
+}
+
+static const PLAYER_STRATEGY m_Idle = {
+    .reset = M_Reset,
+    .control = M_Control,
+};
+
+// M_Setup, with every bullet script running too. Registers both
+// players as Reimu and removes them again, so that they keep their state
+// without updating, and registers both bullet pools.
+static void M_SetupSides(const char *const case_name)
+{
+    M_Setup(case_name);
+    for (int32_t i = 0; i <= 107; i++) {
+        Anm_SetScriptEntry(M_Script(i), &m_Long);
+    }
+    Session_Reset();
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        Session_SetCharacter(side, CHARACTER_REIMU);
+        CHECK(Result_Log(Player_Register(side, &m_Idle), LOG_LEVEL_ERROR));
+        Player_Remove(side);
+        CHECK(Result_Log(BulletPool_Register(side), LOG_LEVEL_ERROR));
+    }
+}
+
+// Returns the first bullet in play on side, or nullptr.
+static const BULLET *M_FirstBullet(const SIDE_ID side)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        const BULLET *const bullet = &g_BulletPools[side].bullets[i];
+        if (bullet->state != BULLET_FREE) {
+            return bullet;
+        }
+    }
+    return nullptr;
+}
+
+// Runs the updates until effect ends, and returns how many ran.
+static int32_t M_RunUntilEnded(const EFFECT *const effect)
+{
+    int32_t frames = 0;
+    while (effect->active && frames < 1000) {
+        Chain_RunCalc();
+        frames++;
+    }
+    return frames;
 }
 
 static void M_Teardown(void)
@@ -332,5 +395,74 @@ TEST(a_ring_takes_its_shape_from_its_velocity_then_its_script)
     M_Tick();
     // A strip of 6 segments draws one quad for each.
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 6);
+    M_Teardown();
+}
+
+TEST(a_sent_bullet_curves_to_its_target_and_fires_there)
+{
+    M_SetupSides("send_bullet");
+    const VEC3 pos = { 100.0f, 300.0f, 0.0f };
+    const VEC3 target = { 20.0f, 50.0f, 0.0f };
+    const EFFECT_SEND send = {
+        .from = SIDE_P1,
+        .sprite = 2,
+        .color = 6,
+        .speed = 2.0f,
+    };
+    EFFECT *const effect =
+        EffectPool_Send(EFFECT_SEND_BULLET, pos, target, &send);
+    CHECK_EQ_INT(effect->type, EFFECT_SEND_BULLET);
+    CHECK_EQ_INT(effect->side, SIDE_SHARED);
+    CHECK(effect->send.start.x == 100.0f && effect->send.start.y == 300.0f);
+    const VEC3 end = Playfield_ToScreen(SIDE_P2, target);
+    CHECK(effect->send.end.x == end.x && effect->send.end.y == end.y);
+    CHECK(effect->send.frames >= 60.0f && effect->send.frames < 160.0f);
+    CHECK_EQ_INT(effect->send.load.color, 6);
+    Chain_RunCalc();
+    CHECK(effect->active && !effect->hidden);
+    CHECK(M_FirstBullet(SIDE_P2) == nullptr);
+    const int32_t frames = M_RunUntilEnded(effect);
+    CHECK_EQ_INT(frames, (int32_t)ceilf(effect->send.frames));
+    const BULLET *const bullet = M_FirstBullet(SIDE_P2);
+    CHECK(bullet != nullptr);
+    // It starts 4 steps back for its spawn sprite, each under 3.
+    CHECK(fabsf(bullet->pos.x - 20.0f) < 15.0f);
+    CHECK(fabsf(bullet->pos.y - 50.0f) < 15.0f);
+    CHECK_EQ_INT(bullet->sent_count, 1);
+    CHECK(bullet->color == 5 || bullet->color == 3);
+    CHECK(M_FirstBullet(SIDE_P1) == nullptr);
+    M_Teardown();
+}
+
+TEST(a_sent_bullet_hides_until_its_wait_ends)
+{
+    M_SetupSides("send_wait");
+    const EFFECT_SEND send = { .from = SIDE_P2, .wait = 3.0f };
+    EFFECT *const effect =
+        EffectPool_Send(EFFECT_SEND_BULLET, m_Origin, m_Origin, &send);
+    CHECK_EQ_INT(effect->type, EFFECT_SEND_BULLET + 1);
+    for (int32_t i = 0; i < 3; i++) {
+        Chain_RunCalc();
+        CHECK(effect->hidden);
+        CHECK(effect->pos.x == 10.0f);
+    }
+    Chain_RunCalc();
+    CHECK(!effect->hidden);
+    CHECK(effect->send.load.wait == 0.0f);
+    CHECK_EQ_INT(effect->timer.current, 1);
+    M_Teardown();
+}
+
+// test_th09_enemy lands the spirit at the curve's end.
+TEST(a_sent_spirit_heads_for_the_other_side)
+{
+    M_SetupSides("send_spirit");
+    const VEC3 target = { -30.0f, 100.0f, 0.0f };
+    const EFFECT_SEND send = { .from = SIDE_P2 };
+    EFFECT *const effect =
+        EffectPool_Send(EFFECT_SEND_SPIRIT, m_Origin, target, &send);
+    CHECK_EQ_INT(effect->type, EFFECT_SEND_SPIRIT + 1);
+    const VEC3 end = Playfield_ToScreen(SIDE_P1, target);
+    CHECK(effect->send.end.x == end.x && effect->send.end.y == end.y);
     M_Teardown();
 }
