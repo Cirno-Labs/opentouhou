@@ -27,7 +27,7 @@ repos:
     exclude: ^src/pc98/opna/vendor/
 
   - id: commit-msg
-    name: Commit message has a module prefix, follows 50/72, no trailers
+    name: Commit message has a module prefix, follows 50/72, no trailers, releases match
     entry: tools/lint/check_commit_msg
     language: python
     stages: [commit-msg]

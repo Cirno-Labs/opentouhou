@@ -6,14 +6,36 @@ The subject also has to open with a module prefix, and the message carries
 no trailers such as `Co-Authored-By` or `Signed-off-by`. Wired in as a
 prek/pre-commit commit-msg hook so it is enforced mechanically instead of by
 memory.
+
+A release commit, as tools/bump --commit writes it, has the subject
+`release: th06, othpatch` and one `program version` line per program in
+its body. It changes exactly the version.txt files of those programs,
+each to that release version, and only a release commit sets a
+version.txt to a release version; a development version, such as
+0.1.0-dev, goes in by hand under any prefix. The commit-msg hook reads
+the changes from the index that git is committing. --rev reads them from
+a commit that exists, as the lint of a pull request does for each of its
+commits.
 """
 
+import argparse
 import re
+import subprocess
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-MAX_SUBJECT = 50
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from shared.versioning import (
+    MAX_SUBJECT,
+    RELEASE_PREFIX,
+    VERSION,
+    programs,
+    release_subject,
+    series_order,
+)
+
 MAX_BODY = 72
 
 # `module-prefix: description`, the prefix at the very start of the subject.
@@ -32,12 +54,109 @@ TRAILER_RE = re.compile(r"^[A-Za-z]+(-[A-Za-z]+)*-by:", re.IGNORECASE)
 EXEMPT_PREFIXES = ("Merge ", "Revert ", "fixup! ", "squash! ", "amend! ")
 
 
-def main(argv: Sequence[str]) -> int:
-    if len(argv) != 2:
-        sys.stderr.write(f"Usage: {argv[0]} COMMIT_MSG_FILE\n")
-        return 2
+# The version file of a program, src/<program>/version.txt.
+VERSION_FILE_RE = re.compile(r"^src/([^/]+)/version\.txt$")
 
-    message_path = Path(argv[1])
+
+def git(*args: str) -> str:
+    return subprocess.run(
+        ["git", *args], check=True, capture_output=True, text=True
+    ).stdout
+
+
+def version_changes(rev: str | None) -> dict[str, str]:
+    """Return each program whose version.txt the commit changes, with the
+    version it sets, "" for a removed file: the commit rev, or without
+    rev the index that git is committing."""
+    if rev is None:
+        names = git("diff", "--cached", "--name-only", "--", "src/*/version.txt")
+        spec = ":{}"
+    else:
+        names = git(
+            "diff-tree",
+            "--root",
+            "--no-commit-id",
+            "--name-only",
+            "-r",
+            rev,
+            "--",
+            "src/*/version.txt",
+        )
+        spec = rev + ":{}"
+    changes: dict[str, str] = {}
+    for name in names.splitlines():
+        match = VERSION_FILE_RE.match(name)
+        if not match:
+            continue
+        try:
+            changes[match.group(1)] = git("show", spec.format(name)).strip()
+        except subprocess.CalledProcessError:
+            changes[match.group(1)] = ""
+    return changes
+
+
+def is_release(version: str) -> bool:
+    return bool(VERSION.fullmatch(version))
+
+
+def release_errors(
+    subject: str, body: list[str], changes: dict[str, str], known: list[str]
+) -> list[str]:
+    """Return how a commit breaks the rules of release commits, given the
+    version that it sets for each program whose version.txt it changes and
+    the known programs."""
+    if not subject.startswith(RELEASE_PREFIX.strip()):
+        return [
+            f"sets {program} to the release version {version}; only a"
+            " `release:` commit sets one (tools/bump --commit)"
+            for program, version in changes.items()
+            if is_release(version)
+        ]
+    errors: list[str] = []
+    listed: dict[str, str] = {}
+    for line in filter(None, body):
+        program, _, version = line.partition(" ")
+        if not is_release(version) or " " in version:
+            errors.append(f"release body line `{line}` is not `program X.Y.Z`")
+        elif program in listed:
+            errors.append(f"the release body lists {program} twice")
+        else:
+            listed[program] = version
+    if not listed:
+        return [*errors, "a `release:` commit lists `program X.Y.Z` in its body"]
+    for program, version in listed.items():
+        if program not in known:
+            errors.append(
+                f"the release body lists {program}, which is not a program:"
+                f" {', '.join(known)}"
+            )
+        elif program not in changes:
+            errors.append(f"lists {program} {version} but leaves its version.txt")
+        elif changes[program] != version:
+            errors.append(
+                f"lists {program} {version} but sets its version.txt to"
+                f" {changes[program] or 'nothing'}"
+            )
+    errors += [
+        f"changes src/{program}/version.txt, which the body does not list"
+        for program in changes
+        if program not in listed
+    ]
+    if list(listed) != series_order(list(listed)):
+        errors.append("the release body lists the programs out of series order")
+    expected = release_subject(list(listed))
+    if subject != expected:
+        errors.append(f"the release subject for this body is `{expected}`")
+    return errors
+
+
+def main(argv: Sequence[str], changes: dict[str, str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog=argv[0])
+    parser.add_argument("--rev", help="check the changes of this commit")
+    parser.add_argument("message", help="the file of the commit message")
+    args = parser.parse_args(argv[1:])
+
+    message_path = Path(args.message)
     with message_path.open(encoding="utf-8") as handle:
         raw_lines = handle.read().splitlines()
 
@@ -89,6 +208,10 @@ def main(argv: Sequence[str]) -> int:
             errors.append(f"body line {number} is {len(line)} chars (max {MAX_BODY})")
         if TRAILER_RE.match(line):
             errors.append(f"body line {number} is a trailer; drop it")
+    if not subject.startswith(EXEMPT_PREFIXES):
+        if changes is None:
+            changes = version_changes(args.rev)
+        errors += release_errors(subject, lines[2:], changes, programs())
 
     if errors:
         sys.stderr.write("Commit message breaks the commit rules:\n")
