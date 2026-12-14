@@ -361,3 +361,38 @@ TEST(a_sent_attack_raises_the_shot_or_the_base_level_up_to_16)
     CHECK_EQ_INT(g_Players[SIDE_P2].state.base_level, other);
     M_Teardown();
 }
+
+TEST(bullets_turn_to_their_angle_when_their_sprite_auto_rotates)
+{
+    M_Setup("auto_rotate");
+    Player_Enter(SIDE_P1);
+    PLAYER *const player = (PLAYER *)&g_Players[SIDE_P1];
+    const SHOT shot = {};
+    for (int32_t i = 0; i < 2; i++) {
+        PLAYER_BULLET *const bullet = &player->bullets[i];
+        Anm_ResetVm(&bullet->vm);
+        Anm_SetSprite(&bullet->vm, PLAYER_FIRST_SPRITE(SIDE_P1));
+        bullet->vm.auto_rotate = 1;
+        bullet->vm.draw_mode = ANM_DRAW_MODE_UNROTATED;
+        bullet->pos = (VEC3) { 100.0f, 100.0f, 0.495f };
+        bullet->angle = 1.0f;
+        bullet->shot = &shot;
+        bullet->state = i == 0 ? PLAYER_BULLET_FLYING : PLAYER_BULLET_HIT;
+    }
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+    CHECK(player->bullets[0].vm.rotation.z == 1.0f);
+    CHECK(player->bullets[1].vm.rotation.z == 1.0f);
+    CHECK(player->bullets[0].vm.pos.z == 0.4f);
+    CHECK(player->bullets[1].vm.pos.z == 0.2f);
+    // A flying bullet draws first and turned; a hit one draws last and by
+    // its draw mode, here unrotated.
+    const int32_t count = GfxRecorder_QuadCount();
+    CHECK(count >= 2);
+    const GFX_VERTEX *const flying = GfxRecorder_Quad(0)->vertices;
+    const GFX_VERTEX *const hit = GfxRecorder_Quad(count - 1)->vertices;
+    CHECK(flying[0].position.y != flying[1].position.y);
+    CHECK(hit[0].position.y == hit[1].position.y);
+    M_Teardown();
+}

@@ -1720,16 +1720,23 @@ static void M_DrawBullets(
         if (bullet->state != state) {
             continue;
         }
-        const VEC3 at = Playfield_ToScreen(side, bullet->pos);
-        bullet->vm.pos = at;
-        bullet->vm.color = bullet->hit_blue && state == PLAYER_BULLET_HIT
+        if (bullet->vm.auto_rotate != 0) {
+            bullet->vm.rotation.z = bullet->angle;
+            bullet->vm.rotation_changed = true;
+        }
+        const bool flying = state == PLAYER_BULLET_FLYING;
+        bullet->vm.pos = Playfield_ToScreen(side, bullet->pos);
+        bullet->vm.pos.z = flying ? 0.4f : 0.2f;
+        bullet->vm.color = bullet->hit_blue && !flying
             ? COLOR_ARGB(0xff, 0x40, 0x40, 0xff)
             : bullet->vm.color;
-        if (state == PLAYER_BULLET_FLYING && bullet->shot->draw != nullptr) {
+        if (!flying) {
+            Anm_DrawSprite(&bullet->vm, &draw);
+        } else if (bullet->shot->draw != nullptr) {
             bullet->shot->draw(side, bullet);
-            continue;
+        } else {
+            Anm_Draw(&bullet->vm, &draw);
         }
-        Anm_Draw(&bullet->vm, &draw);
     }
 }
 
