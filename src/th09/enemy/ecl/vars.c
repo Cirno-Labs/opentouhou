@@ -374,8 +374,9 @@ static void M_RunInterp(
     if (interp->kind == M_INTERP_HERMITE) {
         const float slope_in = M_GetFloat(enemy, interp->tangent_from);
         const float slope_out = M_GetFloat(enemy, interp->tangent_to);
-        const float h_start = (t - 1.0f) * (t - 1.0f) * (2.0f * t + 1.0f);
-        const float h_end = t * t * (3.0f - 2.0f * t);
+        // The products round in the order that the original multiplies.
+        const float h_start = (2.0f * t + 1.0f) * (t - 1.0f) * (t - 1.0f);
+        const float h_end = (3.0f - 2.0f * t) * t * t;
         const float w_in = (1.0f - t) * (1.0f - t) * t;
         const float w_out = (t - 1.0f) * t * t;
         value =
