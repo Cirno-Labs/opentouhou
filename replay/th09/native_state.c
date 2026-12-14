@@ -1,6 +1,7 @@
 #include "replay/th09/native_state.h"
 
 #include "replay/harness/state.h"
+#include "th09/bullet_pool.h"
 #include "th09/buttons.h"
 #include "th09/game_time.h"
 #include "th09/player.h"
@@ -36,6 +37,28 @@ static void M_SampleStage(
     out[8] = State_F32(stage->camera.current.eye.z);
 }
 
+// The bullet columns of a side.
+#define M_BULLET_COLUMNS (TH09_COLUMN_p2_bullets - TH09_COLUMN_p1_bullets)
+
+// Fills the bullet columns from column on with the bullets in play of
+// side and the position of the first in slot order.
+static void M_SampleBullets(
+    uint32_t *const row, const int32_t column, const SIDE_ID side)
+{
+    const BULLET_POOL *const pool = &g_BulletPools[side];
+    uint32_t *const out = &row[column];
+    memset(out, 0, M_BULLET_COLUMNS * sizeof(*row));
+    for (int32_t i = BULLET_COUNT - 1; i >= 0; i--) {
+        const BULLET *const bullet = &pool->bullets[i];
+        if (bullet->state == BULLET_FREE) {
+            continue;
+        }
+        out[0]++;
+        out[1] = State_F32(bullet->pos.x);
+        out[2] = State_F32(bullet->pos.y);
+    }
+}
+
 // The player columns of a side.
 #define M_PLAYER_COLUMNS (TH09_COLUMN_p2_player_x - TH09_COLUMN_p1_player_x)
 
@@ -67,4 +90,6 @@ void Th09Native_Sample(void *const context, uint32_t *const row)
     M_SampleStage(row, TH09_COLUMN_p2_stage_frames, SIDE_P2);
     M_SamplePlayer(row, TH09_COLUMN_p1_player_x, SIDE_P1);
     M_SamplePlayer(row, TH09_COLUMN_p2_player_x, SIDE_P2);
+    M_SampleBullets(row, TH09_COLUMN_p1_bullets, SIDE_P1);
+    M_SampleBullets(row, TH09_COLUMN_p2_bullets, SIDE_P2);
 }

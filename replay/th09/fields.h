@@ -7,7 +7,9 @@
 // The p1_ and p2_ columns from stage_frames to eye_z are each side's
 // stage and the eye of its camera, 0 while the side has no stage. The
 // p1_ and p2_ columns from player_x to gauge are each side's player, 0
-// while the side has none.
+// while the side has none. The p1_ and p2_ bullet columns count each
+// side's bullets in play and give the position of the first in slot
+// order, 0 without any.
 #define TH09_CALC_FIELDS(X)                                                    \
     X(p1_buttons, U32)                                                         \
     X(p2_buttons, U32)                                                         \
@@ -39,6 +41,12 @@
     X(p2_player_x, F32)                                                        \
     X(p2_player_y, F32)                                                        \
     X(p2_player_state, U32)                                                    \
-    X(p2_gauge, F32)
+    X(p2_gauge, F32)                                                           \
+    X(p1_bullets, U32)                                                         \
+    X(p1_bullet_x, F32)                                                        \
+    X(p1_bullet_y, F32)                                                        \
+    X(p2_bullets, U32)                                                         \
+    X(p2_bullet_x, F32)                                                        \
+    X(p2_bullet_y, F32)
 
 #define TH09_COLUMNS(X) TH09_CALC_FIELDS(X)

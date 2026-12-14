@@ -4,6 +4,8 @@
 #include "replay/th09/addresses.h"
 #include "th09/side.h"
 
+#include "core/base/utils.h"
+
 #include <string.h>
 
 // The stage columns of a side.
@@ -32,6 +34,43 @@ static void M_SampleStage(
     out[6] = State_F32(RETAIL_APP_AT->cameras[side].eye[0]);
     out[7] = State_F32(RETAIL_APP_AT->cameras[side].eye[1]);
     out[8] = State_F32(RETAIL_APP_AT->cameras[side].eye[2]);
+}
+
+// The bullet columns of a side.
+#define M_BULLET_COLUMNS (TH09_COLUMN_p2_bullets - TH09_COLUMN_p1_bullets)
+
+// Counts bullet into out when it is in play, keeping the position of the
+// first in slot order as the walk goes down.
+static void M_CountBullet(
+    uint32_t *const out, const RETAIL_BULLET *const bullet)
+{
+    if (bullet->state == 0 || bullet->state == 6) {
+        return;
+    }
+    out[0]++;
+    out[1] = State_F32(bullet->pos[0]);
+    out[2] = State_F32(bullet->pos[1]);
+}
+
+// Fills the bullet columns from column on with the bullets in play of
+// side and the position of the first in slot order, or with 0 while the
+// side has no bullets.
+static void M_SampleBullets(
+    uint32_t *const row, const int32_t column, const SIDE_ID side)
+{
+    const RETAIL_BULLET_MANAGER *const manager =
+        RETAIL_GAME_MANAGER_AT->sides[side].bullets;
+    uint32_t *const out = &row[column];
+    memset(out, 0, M_BULLET_COLUMNS * sizeof(*row));
+    if (manager == nullptr) {
+        return;
+    }
+    for (int32_t i = (int32_t)ARRAY_SIZE(manager->bullets2) - 1; i >= 0; i--) {
+        M_CountBullet(out, &manager->bullets2[i]);
+    }
+    for (int32_t i = (int32_t)ARRAY_SIZE(manager->bullets) - 1; i >= 0; i--) {
+        M_CountBullet(out, &manager->bullets[i]);
+    }
 }
 
 // The player columns of a side.
@@ -67,4 +106,6 @@ void Th09Retail_Sample(void *const context, uint32_t *const row)
     M_SampleStage(row, TH09_COLUMN_p2_stage_frames, SIDE_P2);
     M_SamplePlayer(row, TH09_COLUMN_p1_player_x, SIDE_P1);
     M_SamplePlayer(row, TH09_COLUMN_p2_player_x, SIDE_P2);
+    M_SampleBullets(row, TH09_COLUMN_p1_bullets, SIDE_P1);
+    M_SampleBullets(row, TH09_COLUMN_p2_bullets, SIDE_P2);
 }
