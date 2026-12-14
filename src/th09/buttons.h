@@ -105,6 +105,10 @@ void Buttons_SetPlaying(bool playing);
 // hold, as the system input does: any match but one of two humans.
 void Buttons_SetJoined(bool joined);
 
+// Clears the buttons of side, P1 or P2, as the CPU does as it plays the
+// side: its live word reads 0 until the next Buttons_Update.
+void Buttons_Clear(SIDE_ID side);
+
 // Steps the buttons of side, P1 or P2, on word in place of the player's
 // input, as Buttons_Update steps them, as replay playback does.
 void Buttons_Play(SIDE_ID side, uint16_t word);

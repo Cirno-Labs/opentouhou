@@ -107,6 +107,19 @@ TEST(joined_sides_read_both_players)
     CHECK_EQ_INT(Buttons_ReadLive(SIDE_P2), BUTTONS_MASK_up);
 }
 
+TEST(cleared_side_reads_nothing_until_its_update)
+{
+    M_Release();
+    const BUTTONS_SAMPLE shoot = { .shoot = true };
+    M_Update(shoot, shoot);
+    Buttons_Clear(SIDE_P2);
+    CHECK_EQ_INT(g_Buttons[SIDE_P2].word, 0);
+    CHECK_EQ_INT(Buttons_ReadLive(SIDE_P2), 0);
+    CHECK_EQ_INT(Buttons_ReadLive(SIDE_P1), BUTTONS_MASK_shoot);
+    M_Update(shoot, shoot);
+    CHECK_EQ_INT(g_Buttons[SIDE_P2].pressed, BUTTONS_MASK_shoot);
+}
+
 TEST(update_reports_pressed_and_released_once)
 {
     M_Release();
