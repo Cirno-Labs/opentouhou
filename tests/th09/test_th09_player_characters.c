@@ -518,3 +518,78 @@ TEST(yuukas_combo_spends_its_cost_per_attack)
     CHECK_EQ_INT(combo.extra_points, 0);
     M_Teardown();
 }
+
+// Aya
+
+TEST(ayas_shots_curl_either_way_as_they_slow_down)
+{
+    M_Setup("aya_shots");
+    const PLAYER_CHARACTER *const aya = &g_PlayerCharacterAya;
+    const VEC3 up = { 0.0f, -5.0f, 0.0f };
+    PLAYER_BULLET right = M_Bullet((VEC3) {}, up, 1);
+    right.angle = -1.5707964f;
+    CHECK(!aya->shots.update[6](SIDE_P1, &right));
+    CHECK(M_Near(right.angle, -1.5707964f + 0.07853982f));
+    CHECK(M_Near(right.speed, 4.8f));
+    CHECK(M_Near(right.velocity.x, cosf(right.angle) * 4.8f));
+    CHECK(right.velocity.x > 0.0f);
+    PLAYER_BULLET left = M_Bullet((VEC3) {}, up, 1);
+    left.angle = -1.5707964f;
+    CHECK(!aya->shots.update[7](SIDE_P1, &left));
+    CHECK(M_Near(left.angle, -1.5707964f - 0.07853982f));
+    CHECK(M_Near(left.velocity.y, sinf(left.angle) * 4.8f));
+    CHECK(left.velocity.x < 0.0f);
+    M_Teardown();
+}
+
+TEST(ayas_focus_arc_spreads_about_its_angle)
+{
+    M_Setup("aya_focus");
+    const PLAYER_CHARACTER *const aya = &g_PlayerCharacterAya;
+    m_Focus.radius = 50.0f;
+    m_Focus.spread = 1.0f;
+    CHECK(aya->is_near(SIDE_P1, M_FromPlayer(40.0f, 0.0f)));
+    CHECK(!aya->is_near(SIDE_P1, M_FromPlayer(0.0f, 40.0f)));
+    M_Teardown();
+}
+
+TEST(ayas_combo_spends_its_cost_per_attack)
+{
+    M_Setup("aya_combo");
+    const int32_t cost = (25 - g_Session->rank.value) * 4;
+    PLAYER_COMBO combo = { .extra_points = cost * 2 + cost - 1 };
+    g_PlayerCharacterAya.combo(SIDE_P1, (VEC3) {}, &combo);
+    CHECK_EQ_INT(combo.extra_points, cost - 1);
+    M_Teardown();
+}
+
+// Medicine
+
+TEST(medicines_focus_area_is_a_pentagram_from_the_effects_angle)
+{
+    M_Setup("medicine_focus");
+    const PLAYER_CHARACTER *const medicine = &g_PlayerCharacterMedicine;
+    m_Focus.radius = 40.0f;
+    m_Focus.angle = -1.5707964f;
+    CHECK(medicine->is_near(SIDE_P1, M_FromPlayer(0.0f, 0.0f)));
+    CHECK(medicine->is_near(SIDE_P1, M_FromPlayer(0.0f, -38.0f)));
+    CHECK(medicine->is_near(SIDE_P1, M_FromPlayer(22.0f, 30.0f)));
+    CHECK(medicine->is_near(SIDE_P1, M_FromPlayer(-36.0f, -12.0f)));
+    CHECK(!medicine->is_near(SIDE_P1, M_FromPlayer(0.0f, -41.0f)));
+    CHECK(!medicine->is_near(SIDE_P1, M_FromPlayer(0.0f, 20.0f)));
+    CHECK(!medicine->is_near(SIDE_P1, M_FromPlayer(20.0f, -20.0f)));
+    m_Focus.angle = 1.5707964f;
+    CHECK(medicine->is_near(SIDE_P1, M_FromPlayer(0.0f, 38.0f)));
+    CHECK(!medicine->is_near(SIDE_P1, M_FromPlayer(0.0f, -20.0f)));
+    M_Teardown();
+}
+
+TEST(medicines_combo_spends_its_cost_per_attack)
+{
+    M_Setup("medicine_combo");
+    const int32_t cost = (28 - g_Session->rank.value) * 5;
+    PLAYER_COMBO combo = { .extra_points = cost * 2 };
+    g_PlayerCharacterMedicine.combo(SIDE_P1, (VEC3) {}, &combo);
+    CHECK_EQ_INT(combo.extra_points, 0);
+    M_Teardown();
+}
