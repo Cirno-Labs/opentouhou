@@ -3,6 +3,7 @@
 #include "th09/anm.h"
 #include "th09/bullet_pool.h"
 #include "th09/effect_pool.h"
+#include "th09/enemy/ecl/file.h"
 #include "th09/side.h"
 
 #include "core/base/result.h"
@@ -14,11 +15,6 @@
 // Runs each side's enemies: spawns them from the timelines (timeline.h)
 // and the other side's spirits and attacks, damages them with the player's
 // shots, kills them into combos and spirits for the other side.
-
-// The difficulty mask of the match: every difficulty's instructions run.
-#define ECL_DIFFICULTY_MASK 0xff
-#define ECL_THREAD_COUNT 4
-#define ECL_INTERP_COUNT 8
 
 // The sprites and scripts of enemy.anm, in ANM_SLOT_ENEMY, are numbered
 // from this: after etama.anm's, below the world files' 0x400.
@@ -34,13 +30,6 @@
 #define ENEMY_LASER_COUNT 0x20
 #define ENEMY_TRAIL_COUNT 0x60
 #define ENEMY_DRAW_LIST_COUNT 4
-
-// Selects the script file that a context runs: enemy.ecl, or the other
-// side's character's plXX.ecl, which holds the enemies of its attacks.
-typedef enum {
-    ECL_FILE_ENEMY = 0,
-    ECL_FILE_CHARACTER = 1,
-} ECL_FILE;
 
 // Holds the arguments of a call: ints, then floats.
 typedef struct {
@@ -71,16 +60,14 @@ typedef struct {
     bool active;
 } ECL_INTERP;
 
-// Holds where one script context is. A call saves the whole state. The
-// ECL ticket fills in what runs the instructions.
+// Holds where one script context is. A call saves the whole state.
 typedef struct {
     ECL_FILE file;
     int16_t sub;
     int32_t pc;
     TIMER timer;
-    // The pattern function run each frame with the instruction that set
-    // it; -1 for none.
-    int32_t frame_func;
+    ECL_FUNC frame_func; // runs each frame
+    const ECL_INSTR *frame_func_instr; // that set frame_func (opcode 137)
     ECL_VARS vars;
     TIMER wait; // holds the instructions while above 0
     ECL_INTERP interps[ECL_INTERP_COUNT];
@@ -170,7 +157,9 @@ typedef struct {
     // Dies on its next update without dropping anything, as the other
     // side's boss attack starts over its boss.
     bool cancelled;
-    bool hold_fire; // the fire opcodes only set the shooter up
+    bool hold_fire; // the fire opcodes only keep their instruction
+    // Takes the sprite scripts from the other side's character's ANM.
+    bool use_character_anm;
     bool mirrored; // mirrors the horizontal movement
     bool clamp_pos; // keeps pos within move.bounds_min and bounds_max
     ENEMY_DEATH death;
@@ -289,8 +278,8 @@ typedef struct ENEMY {
     int32_t bullet_damage;
     int32_t spell_damage;
 
-    // ecl: the ECL ticket adds the fire instruction that hold_fire keeps.
     struct {
+        ECL_INSTR fire_instr; // fires every interval; hold_fire keeps it
         BULLET_SHOOTER shooter;
         VEC3 offset; // from move.abs_pos
         int32_t interval; // fires every interval frames, when above 0
@@ -418,9 +407,8 @@ extern const ENEMY_POOL *const g_EnemyPools;
 // Adds side's update element (priority 0xa + side) and draw elements
 // (0xa + side and 0x11 + side), and resets the side's pool. Adding loads
 // the enemy ANM of the stage into ANM_SLOT_ENEMY unless the other side
-// did, the scripts (ecl: enemy.ecl and the other side's character's file)
-// and the timelines (EnemyTimeline_Load), in that order, and sets
-// burst_frames by side's character.
+// did, the scripts (EnemyEcl_Load) and the timelines (EnemyTimeline_Load), in
+// that order, and sets burst_frames by side's character.
 RESULT EnemyPool_Register(SIDE_ID side);
 
 // Removes side's three elements; their removal frees the threads, the
