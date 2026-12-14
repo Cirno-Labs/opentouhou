@@ -1,11 +1,13 @@
 #include "th09/player/character.h"
+#include "th09/playfield.h"
 #include "th09/session.h"
 
 #include "core/math/x87.h"
+#include "stg/random.h"
 #include "stg/timer.h"
 
 // Reimu's part of the player (pl00): orbs that home in on the orb target,
-// and the focus circle.
+// the focus circle, and extra attacks that fall bouncing off the sides.
 
 #define M_HOMING_FROM 40
 #define M_NO_TARGET -900.0f
@@ -52,13 +54,98 @@ static bool M_UpdateOrb(const SIDE_ID side, PLAYER_BULLET *const bullet)
     return false;
 }
 
+typedef struct {
+    int32_t state;
+    VEC3 velocity;
+    EX_ATTACK_FLIGHT flight;
+} M_DROP;
+
+// Type 0, from the combo: lands at random on the top of the other side.
+static bool M_InitDrop(EX_ATTACK *const attack)
+{
+    M_DROP *const drop = ExAttack_Alloc(attack, 1, sizeof(*drop));
+    Anm_StartScriptAtOrigin(&attack->vms[0], EX_ATTACK_FLIGHT_SCRIPT);
+    ExAttack_DrawVelocity(&drop->velocity, 2.0f);
+    attack->layer = SIDE_SHARED;
+    ExAttack_DrawTangents(&drop->flight);
+    const float half_width = g_Playfield->area.width * 0.5f - 8.0f;
+    drop->flight.landing.x = Random_F32SignedInRange(half_width);
+    drop->flight.landing.y = Random_F32InRange(128.0f);
+    ExAttack_AimFlight(attack, &drop->flight);
+    return true;
+}
+
+// Type 1, from an enemy: lands near where it starts after 90 frames. The
+// original takes the landing's y from the x too.
+static bool M_InitNearDrop(EX_ATTACK *const attack)
+{
+    M_DROP *const drop = ExAttack_Alloc(attack, 1, sizeof(*drop));
+    Anm_StartScriptAtOrigin(&attack->vms[0], EX_ATTACK_FLIGHT_SCRIPT);
+    ExAttack_DrawVelocity(&drop->velocity, 2.0f);
+    Timer_Set(&attack->timer, 90);
+    attack->layer = SIDE_SHARED;
+    ExAttack_DrawTangents(&drop->flight);
+    drop->flight.landing.x = Random_F32SignedInRange(64.0f) + attack->pos.x;
+    drop->flight.landing.y = Random_F32SignedInRange(64.0f) + attack->pos.x;
+    ExAttack_AimFlight(attack, &drop->flight);
+    return true;
+}
+
+// Flies in for 90 frames, waits 20, then falls bouncing off the sides as a
+// circle of 18 until it leaves the bottom or a clearing area takes it.
+static bool M_UpdateDrop(EX_ATTACK *const attack)
+{
+    M_DROP *const drop = attack->data;
+    const SIDE_ID target = attack->target_side;
+    switch (drop->state) {
+    case 0:
+        if (ExAttack_Fly(attack, &drop->flight, 90.0f)) {
+            const int32_t script = PLAYER_FIRST_SPRITE(attack->side) + 9;
+            Anm_StartScriptAtOrigin(&attack->vms[0], script);
+            drop->state = 1;
+        }
+        break;
+    case 1:
+        if (attack->timer.current <= 20) {
+            break;
+        }
+        if (Player_CheckHitAreas(target, attack->pos, nullptr)
+            == PLAYER_CONTACT_CLEARED) {
+            drop->state = 2;
+            ExAttack_Break(attack);
+            break;
+        }
+        attack->pos = Vec3_Add(attack->pos, drop->velocity);
+        if ((drop->velocity.x < 0.0f && attack->pos.x < -144.0f)
+            || (drop->velocity.x > 0.0f && attack->pos.x > 144.0f)) {
+            drop->velocity.x = -drop->velocity.x;
+        }
+        drop->velocity.y += 0.04f;
+        if (drop->velocity.y > 3.0f) {
+            drop->velocity.y = 3.0f;
+        }
+        Player_AddThreatCircle(target, attack->pos, 18.0f);
+        return attack->pos.y < 480.0f;
+    default:
+        return attack->timer.current <= 20;
+    }
+    return true;
+}
+
+static const EX_ATTACK_TYPE m_Drop = { M_InitDrop, M_UpdateDrop, nullptr };
+
+static const EX_ATTACK_TYPE m_NearDrop = {
+    M_InitNearDrop,
+    M_UpdateDrop,
+    nullptr,
+};
+
 static void M_SendCombo(
-    [[maybe_unused]] const SIDE_ID side, [[maybe_unused]] const VEC3 pos,
-    PLAYER_COMBO *const combo)
+    const SIDE_ID side, const VEC3 pos, PLAYER_COMBO *const combo)
 {
     const int32_t cost = (28 - g_Session->rank.value) * 5;
     while (combo->extra_points >= cost) {
-        // ex_attack: send extra attack 0 from pos to the other side.
+        ExAttack_Send(0, side, pos);
         combo->extra_points -= cost;
     }
 }
@@ -73,4 +160,5 @@ const PLAYER_CHARACTER g_PlayerCharacterReimu = {
     .is_near = Player_IsInFocusCircle,
     .hold_rise = 1.0f,
     .shots = { .update = { [1] = M_UpdateOrb } },
+    .ex_attacks = { &m_Drop, &m_NearDrop },
 };

@@ -1,12 +1,15 @@
 #include "th09/anm.h"
+#include "th09/effect_pool.h"
 #include "th09/player/character.h"
 #include "th09/playfield.h"
 #include "th09/session.h"
 
+#include "stg/random.h"
 #include "stg/timer.h"
 
 // Youmu's part of the player (pl03): a slash that rises from the player,
-// slowing it, and clears and damages a widening box above it.
+// slowing it, and clears and damages a widening box above it, and an
+// extra attack that lies in wait near the other player.
 
 #define M_SLASH_SPEED -24.0f
 #define M_SLOW 0.5f
@@ -85,12 +88,82 @@ static bool M_PassOn(
     return true;
 }
 
+typedef struct {
+    int32_t state;
+    EX_ATTACK_FLIGHT flight;
+} M_MINE;
+
+// Type 13: lands within 128 of the other side's player, kept inside the
+// play area and above its bottom.
+static bool M_InitMine(EX_ATTACK *const attack)
+{
+    M_MINE *const mine = ExAttack_Alloc(attack, 1, sizeof(*mine));
+    Anm_StartScriptAtOrigin(&attack->vms[0], EX_ATTACK_FLIGHT_SCRIPT);
+    attack->layer = SIDE_SHARED;
+    ExAttack_DrawTangents(&mine->flight);
+    const VEC3 player = g_Players[attack->target_side].pos;
+    VEC3 *const landing = &mine->flight.landing;
+    landing->x = Random_F32SignedInRange(128.0f) + player.x;
+    landing->y = Random_F32SignedInRange(128.0f) + player.y;
+    if (landing->y > 432.0f) {
+        landing->y = 432.0f;
+    }
+    if (landing->x < -128.0f) {
+        landing->x = -128.0f;
+    } else if (landing->x > 128.0f) {
+        landing->x = 128.0f;
+    }
+    ExAttack_AimFlight(attack, &mine->flight);
+    return true;
+}
+
+// Flies in for 180 frames, then sits there shedding effect 9 every other
+// frame, from frame 20 a circle of 14, until a clearing area takes it or
+// 300 frames pass.
+static bool M_UpdateMine(EX_ATTACK *const attack)
+{
+    M_MINE *const mine = attack->data;
+    const SIDE_ID target = attack->target_side;
+    switch (mine->state) {
+    case 0:
+        if (ExAttack_Fly(attack, &mine->flight, 180.0f)) {
+            const int32_t script = PLAYER_FIRST_SPRITE(attack->side) + 9;
+            Anm_StartScriptAtOrigin(&attack->vms[0], script);
+            mine->state = 1;
+        }
+        break;
+    case 1:
+        if (Timer_HasTicked(&attack->timer) && attack->timer.current % 2 == 0) {
+            EffectPool_Spawn(target, 9, attack->pos, 1, 0xffffffffu);
+        }
+        if (attack->timer.current <= 20) {
+            break;
+        }
+        if (Player_CheckHitAreas(target, attack->pos, nullptr)
+            == PLAYER_CONTACT_CLEARED) {
+            mine->state = 2;
+            ExAttack_Break(attack);
+        } else {
+            Player_AddThreatCircle(target, attack->pos, 14.0f);
+        }
+        if (attack->timer.current > 300) {
+            mine->state = 2;
+            ExAttack_Break(attack);
+        }
+        break;
+    default:
+        return attack->timer.current <= 20;
+    }
+    return true;
+}
+
+static const EX_ATTACK_TYPE m_Mine = { M_InitMine, M_UpdateMine, nullptr };
+
 static void M_SendCombo(
-    [[maybe_unused]] const SIDE_ID side, [[maybe_unused]] const VEC3 pos,
-    PLAYER_COMBO *const combo)
+    const SIDE_ID side, const VEC3 pos, PLAYER_COMBO *const combo)
 {
     while (combo->extra_points >= 70 - g_Session->rank.value * 3) {
-        // ex_attack: send extra attack 13 from pos to the other side.
+        ExAttack_Send(13, side, pos);
         combo->extra_points -= 70;
     }
 }
@@ -102,6 +175,7 @@ const PLAYER_CHARACTER g_PlayerCharacterYoumu = {
     .focus_effect = 18,
     .effect_types = { 10, 31, 15, 45, 23 },
     .combo = M_SendCombo,
+    .ex_attacks = { &m_Mine },
     .is_near = Player_IsInFocusCircle,
     .hold_rise = 1.0f,
     .shots = {

@@ -4,6 +4,7 @@
 #include "th09/buttons.h"
 #include "th09/effect_pool.h"
 #include "th09/enemy.h"
+#include "th09/ex_attack.h"
 #include "th09/gui.h"
 #include "th09/player.h"
 #include "th09/scene.h"
@@ -119,6 +120,7 @@ static void M_RemoveModules(void)
         Gui_RemoveSideDraw(side);
     }
     EffectPool_Remove(SIDE_SHARED);
+    ExAttack_Remove();
     Gui_Remove();
     Gui_RemoveDraw();
 }
@@ -220,7 +222,9 @@ static RESULT M_Begin(const SCENE from)
     if (IS_OK(result)) {
         result = EffectPool_Register(SIDE_SHARED);
     }
-    // ex_attack: register the extra attacks.
+    if (IS_OK(result)) {
+        result = ExAttack_Register();
+    }
     if (!IS_OK(result)) {
         M_RemoveModules();
         return result;

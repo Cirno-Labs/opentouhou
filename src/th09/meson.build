@@ -9,6 +9,7 @@ th09_lib = static_library(
   'buttons.c',
   'data.c',
   'effect_pool.c',
+  'ex_attack.c',
   'enemy/ecl/file.c',
   'enemy/ecl/move.c',
   'enemy/ecl/patterns.c',

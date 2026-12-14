@@ -1194,6 +1194,13 @@ void Player_ScaleMove(const SIDE_ID side, const float scale)
     player->move.character_scale_y = scale;
 }
 
+void Player_SlowFrame(const SIDE_ID side, const float scale)
+{
+    PLAYER *const player = M_Get(side);
+    player->move.frame_scale_x *= scale;
+    player->move.frame_scale_y *= scale;
+}
+
 bool Player_IsInFocusCircle(const SIDE_ID side, const VEC3 pos)
 {
     const PLAYER *const player = M_Get(side);
@@ -1512,6 +1519,20 @@ void Player_AddThreatTurned(
     threat->size = (VEC3) { size.x / 2.0f, size.y / 2.0f, size.z };
     threat->radius = 0.0f;
     threat->angle = angle;
+    threat->tag = nullptr;
+}
+
+void Player_AddThreatCircle(
+    const SIDE_ID side, const VEC3 pos, const float radius)
+{
+    PLAYER_THREAT *const threat = M_NextThreat(M_Get(side));
+    if (threat == nullptr) {
+        return;
+    }
+    // The original keeps the rest of the entry as it was; the radius
+    // decides alone.
+    threat->pos = pos;
+    threat->radius = radius;
     threat->tag = nullptr;
 }
 
