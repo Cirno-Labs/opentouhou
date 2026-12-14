@@ -5,6 +5,7 @@
 #include "th09/enemy/pool.h"
 #include "th09/game_time.h"
 #include "th09/gui.h"
+#include "th09/player.h"
 #include "th09/playfield.h"
 #include "th09/session.h"
 #include "th09/sound.h"
@@ -333,7 +334,468 @@ static bool M_SendSpirit(EFFECT *const effect)
     return false;
 }
 
-// The types with a script 0 do not run yet; see EFFECT_TYPE.
+// The colors of the focus areas: their center and rim, or the middle and
+// edges of a band.
+#define M_FOCUS_CENTER 0x40600040
+#define M_FOCUS_RIM 0x70600040
+#define M_SECTOR_CENTER 0x30600040
+#define M_SECTOR_RIM 0x50600040
+#define M_PENTAGRAM_CENTER 0x20600040
+#define M_GOLDEN 1.618f
+#define M_PETAL_RADIUS 24.0f
+#define M_PETAL_COUNT 6
+
+// How much each focus area's radius grows a frame, and up to what.
+typedef struct {
+    float step;
+    float max;
+} M_GROWTH;
+
+static const M_GROWTH m_Growths[EFFECT_TYPE_COUNT] = {
+    [EFFECT_FOCUS_CIRCLE] = { 4.0f, 96.0f },
+    [18] = { 0.7f, 144.0f },
+    [24] = { 8.0f, 48.0f },
+    [25] = { 4.0f, 56.0f },
+    [EFFECT_FOCUS_TWIN_ARCS] = { 8.0f, 112.0f },
+    [EFFECT_FOCUS_BAND] = { 0.5f, 16.0f },
+    [28] = { 8.0f, 320.0f },
+    [EFFECT_FOCUS_PETALS] = { 4.0f, 48.0f },
+    [EFFECT_FOCUS_PENTAGRAM] = { 6.0f, 128.0f },
+    [33] = { 16.0f, 96.0f },
+    [36] = { 0.5f, 24.0f },
+    [37] = { 0.5f, 8.0f },
+};
+
+// The petals' turns from the first, a sixth of a turn apart.
+static const float m_PetalTurns[M_PETAL_COUNT - 1] = {
+    1.0471976f, 2.0943952f, 3.1415927f, 4.1887903f, 5.2359877f,
+};
+
+static void M_FollowPlayer(EFFECT *const effect)
+{
+    effect->pos = g_Players[effect->side].pos;
+}
+
+static bool M_PlayerAura(EFFECT *const effect)
+{
+    M_FollowPlayer(effect);
+    return true;
+}
+
+static void M_InitFocus(EFFECT *const effect)
+{
+    effect->origin = effect->pos;
+    effect->angle = effect->velocity.x;
+    effect->ring.width = effect->velocity.z;
+    effect->ring.segments = 0x20;
+    effect->radius = 16.0f;
+}
+
+static void M_InitFocusCone(EFFECT *const effect)
+{
+    M_InitFocus(effect);
+    effect->spread = 0.01f;
+}
+
+// Returns the angle that faces away from the last move of the player of
+// side.
+static float M_AwayFromMove(const SIDE_ID side)
+{
+    return Angle_AddNormalize(g_Players[side].move.angle, MATH_PI);
+}
+
+static void M_InitFocusSector(EFFECT *const effect)
+{
+    effect->origin = effect->pos;
+    effect->angle = M_AwayFromMove(effect->side);
+    effect->ring.width = effect->velocity.z;
+    effect->ring.segments = 0x10;
+    effect->radius = 160.0f;
+}
+
+static void M_InitFocusSectorUp(EFFECT *const effect)
+{
+    M_InitFocusSector(effect);
+    effect->radius = 128.0f;
+    effect->angle = -MATH_HALF_PI;
+}
+
+static void M_InitFocusBand(EFFECT *const effect)
+{
+    M_InitFocus(effect);
+    effect->radius = 0.0f;
+}
+
+static void M_InitFocusPetals(EFFECT *const effect)
+{
+    M_InitFocus(effect);
+    effect->angle = 0.0f;
+    effect->radius = 32.0f;
+}
+
+static void M_InitFocusPentagram(EFFECT *const effect)
+{
+    M_InitFocus(effect);
+    effect->angle = -MATH_HALF_PI;
+}
+
+static void M_InitFocusFlash(EFFECT *const effect)
+{
+    M_InitFocus(effect);
+    effect->radius = 640.0f;
+}
+
+// Grows the radius by the type's growth and follows the player.
+static void M_Grow(EFFECT *const effect)
+{
+    const M_GROWTH *const growth = &m_Growths[effect->type];
+    if (effect->radius < growth->max) {
+        effect->radius += growth->step;
+    }
+    M_FollowPlayer(effect);
+}
+
+// Turns the angle by share of the shorter way to face away from the
+// player's last move.
+static void M_TurnAway(EFFECT *const effect, const float share)
+{
+    const float target = M_AwayFromMove(effect->side);
+    float delta = target - effect->angle;
+    if (target > effect->angle) {
+        if (delta > MATH_PI) {
+            delta -= MATH_TWO_PI;
+        }
+    } else if (delta < -MATH_PI) {
+        delta += MATH_TWO_PI;
+    }
+    effect->angle = Angle_AddNormalize(effect->angle, delta * share);
+}
+
+static bool M_FocusGrow(EFFECT *const effect)
+{
+    M_Grow(effect);
+    return true;
+}
+
+static bool M_FocusRaised(EFFECT *const effect)
+{
+    M_Grow(effect);
+    effect->pos.y -= effect->radius * 1.5f;
+    return true;
+}
+
+static bool M_FocusCone(EFFECT *const effect)
+{
+    if (effect->timer.current >= 30 && effect->spread < 0.08f) {
+        effect->spread += 0.001f;
+    }
+    M_FollowPlayer(effect);
+    return true;
+}
+
+static bool M_FocusSector(EFFECT *const effect)
+{
+    if (effect->spread < MATH_HALF_PI) {
+        effect->spread += 0.05235988f;
+    }
+    M_FollowPlayer(effect);
+    M_TurnAway(effect, 0.25f);
+    return true;
+}
+
+static bool M_FocusSectorUp(EFFECT *const effect)
+{
+    if (effect->spread < MATH_HALF_PI) {
+        effect->spread += 0.031415928f;
+    }
+    M_FollowPlayer(effect);
+    effect->angle = -MATH_HALF_PI;
+    return true;
+}
+
+static bool M_FocusTwinArcs(EFFECT *const effect)
+{
+    M_Grow(effect);
+    M_TurnAway(effect, 0.125f);
+    return true;
+}
+
+static bool M_FocusTwinArcsAhead(EFFECT *const effect)
+{
+    M_Grow(effect);
+    effect->angle = 0.0f;
+    return true;
+}
+
+static bool M_FocusPetals(EFFECT *const effect)
+{
+    M_Grow(effect);
+    effect->angle = Angle_AddNormalize(effect->angle, 0.05235988f);
+    return true;
+}
+
+// Leans the pentagram towards -2pi / 3 or -pi / 3 as the player moves left
+// or right, and back up while the player does not move across.
+static bool M_FocusPentagram(EFFECT *const effect)
+{
+    M_Grow(effect);
+    const float across = g_Players[effect->side].move.delta.x;
+    if (across < 0.0f) {
+        effect->angle += (-2.0943952f - effect->angle) * 0.02f;
+    } else if (across > 0.0f) {
+        effect->angle += (-1.0471976f - effect->angle) * 0.02f;
+    } else {
+        effect->angle += (-MATH_HALF_PI - effect->angle) * 0.05f;
+    }
+    return true;
+}
+
+static bool M_FocusFlash(EFFECT *const effect)
+{
+    effect->hidden = effect->radius <= 0.0f;
+    if (!effect->hidden) {
+        effect->radius -= 32.0f;
+    }
+    M_FollowPlayer(effect);
+    return true;
+}
+
+// Returns a vertex at pos in side's play area.
+static ANM_FAN_VERTEX M_FanVertex(
+    const SIDE_ID side, const VEC3 pos, const uint32_t color)
+{
+    return (ANM_FAN_VERTEX) { Playfield_ToScreen(side, pos), color };
+}
+
+// Returns a vertex at angle, distance out from center.
+static ANM_FAN_VERTEX M_RimVertex(
+    const SIDE_ID side, const VEC3 center, const float angle,
+    const float distance, const uint32_t color)
+{
+    VEC3 pos = {};
+    X87_SinCosScale(angle, distance, &pos.x, &pos.y);
+    return M_FanVertex(side, Vec3_Add(pos, center), color);
+}
+
+// Fills count + 1 vertices with a fan of count rim vertices around center,
+// from angle on in steps of step.
+static void M_FillCircleFan(
+    const SIDE_ID side, ANM_FAN_VERTEX *const vertices, const VEC3 center,
+    const float radius, float angle, const float step, const int32_t count)
+{
+    vertices[0] = M_FanVertex(side, center, M_FOCUS_CENTER);
+    for (int32_t i = 1; i <= count; i++) {
+        if (angle >= MATH_PI) {
+            angle -= MATH_TWO_PI;
+        }
+        vertices[i] = M_RimVertex(side, center, angle, radius, M_FOCUS_RIM);
+        angle += step;
+    }
+}
+
+static void M_DrawFocusCircle(EFFECT *const effect, const ANM_DRAW *const draw)
+{
+    ANM_FAN_VERTEX vertices[0x21];
+    const int32_t count = effect->ring.segments;
+    const float step = MATH_TWO_PI / (float)(count - 1);
+    M_FillCircleFan(
+        effect->side, vertices, effect->pos, effect->radius, -MATH_PI, step,
+        count);
+    Anm_DrawColoredFan(&effect->vm, vertices, count + 1, draw);
+}
+
+// Draws a fan from 432 above the effect down to a half circle of radius
+// 448, squeezed across by spread.
+static void M_DrawFocusCone(EFFECT *const effect, const ANM_DRAW *const draw)
+{
+    ANM_FAN_VERTEX vertices[0x21];
+    const int32_t count = effect->ring.segments;
+    const float step = MATH_PI / (float)(count - 1);
+    VEC3 top = effect->pos;
+    top.y -= 432.0f;
+    vertices[0] = M_FanVertex(effect->side, top, M_SECTOR_CENTER);
+    float angle = 0.0f;
+    for (int32_t i = 1; i <= count; i++) {
+        VEC3 pos = {};
+        X87_SinCosScale(angle, 448.0f, &pos.x, &pos.y);
+        pos.x *= effect->spread;
+        pos = Vec3_Add(pos, effect->pos);
+        pos.y -= 432.0f;
+        vertices[i] = M_FanVertex(effect->side, pos, M_SECTOR_RIM);
+        angle += step;
+    }
+    Anm_DrawColoredFan(&effect->vm, vertices, count + 1, draw);
+}
+
+static void M_DrawFocusSector(EFFECT *const effect, const ANM_DRAW *const draw)
+{
+    ANM_FAN_VERTEX vertices[0x21];
+    const int32_t count = effect->ring.segments;
+    const float step = effect->spread / (float)(count - 1);
+    vertices[0] = M_FanVertex(effect->side, effect->pos, M_SECTOR_CENTER);
+    float angle = effect->angle - effect->spread * 0.5f;
+    for (int32_t i = 1; i <= count; i++) {
+        angle = Angle_AddNormalize(angle, 0.0f);
+        vertices[i] = M_RimVertex(
+            effect->side, effect->pos, angle, effect->radius, M_SECTOR_RIM);
+        angle += step;
+    }
+    Anm_DrawColoredFan(&effect->vm, vertices, count + 1, draw);
+}
+
+// Fills count / 2 rim vertices from angle on, around center, and returns
+// the angle after them.
+static float M_FillArc(
+    const EFFECT *const effect, ANM_FAN_VERTEX *const vertices,
+    const VEC3 center, float angle, const float step)
+{
+    for (int32_t i = 0; i < effect->ring.segments / 2; i++) {
+        if (angle >= MATH_PI) {
+            angle -= MATH_TWO_PI;
+        }
+        VEC3 pos = {};
+        X87_SinCosScale(angle, effect->radius, &pos.x, &pos.y);
+        pos = Vec3_Add(pos, center);
+        pos.z = 0.0f;
+        vertices[i] = M_FanVertex(effect->side, pos, M_FOCUS_RIM);
+        angle += step;
+    }
+    return angle;
+}
+
+// Draws two arcs of span each, centered offset radii either side of the
+// effect across its angle, the first starting start past the angle and the
+// second gap after the first ends.
+static void M_DrawTwinArcs(
+    const EFFECT *const effect, const ANM_DRAW *const draw, const float span,
+    const float start, const float offset, const float gap)
+{
+    ANM_FAN_VERTEX vertices[0x21];
+    const int32_t half = effect->ring.segments / 2;
+    const float step = span / (float)(half - 1);
+    const float across = Angle_AddNormalize(effect->angle, -MATH_HALF_PI);
+    VEC3 shift = {};
+    X87_SinCosScale(across, effect->radius * offset, &shift.x, &shift.y);
+    vertices[0] = M_FanVertex(effect->side, effect->pos, M_FOCUS_CENTER);
+    float angle = Angle_AddNormalize(effect->angle, start);
+    angle = M_FillArc(
+        effect, &vertices[1], Vec3_Add(effect->pos, shift), angle, step);
+    angle = Angle_AddNormalize(angle, gap - step);
+    M_FillArc(
+        effect, &vertices[1 + half], Vec3_Sub(effect->pos, shift), angle, step);
+    Anm_DrawColoredFan(&effect->vm, vertices, half * 2 + 1, draw);
+}
+
+static void M_DrawFocusTwinArcs(
+    EFFECT *const effect, const ANM_DRAW *const draw)
+{
+    M_DrawTwinArcs(effect, draw, 2.0943952f, 0.5235988f, 0.5f, 1.0471976f);
+}
+
+static void M_DrawFocusTwinArcsAhead(
+    EFFECT *const effect, const ANM_DRAW *const draw)
+{
+    M_DrawTwinArcs(
+        effect, draw, 1.0471976f, 1.0471976f, 0.8660254f, 2.0943952f);
+}
+
+static void M_DrawFocusPetals(EFFECT *const effect, const ANM_DRAW *const draw)
+{
+    ANM_FAN_VERTEX vertices[0x21];
+    const int32_t count = effect->ring.segments;
+    const float step = MATH_TWO_PI / (float)(count - 1);
+    M_FillCircleFan(
+        effect->side, vertices, effect->pos, effect->radius, -MATH_PI, step,
+        count);
+    Anm_DrawColoredFan(&effect->vm, vertices, count + 1, draw);
+    const int32_t petal_count = count / 2;
+    const float petal_step = MATH_TWO_PI / (float)(petal_count - 1);
+    for (int32_t i = 0; i < M_PETAL_COUNT; i++) {
+        const float angle = i == 0
+            ? effect->angle
+            : Angle_AddNormalize(effect->angle, m_PetalTurns[i - 1]);
+        VEC3 center = {};
+        const float out = effect->radius + M_PETAL_RADIUS;
+        X87_SinCosScale(angle, out, &center.x, &center.y);
+        center = Vec3_Add(center, effect->pos);
+        M_FillCircleFan(
+            effect->side, vertices, center, M_PETAL_RADIUS, angle, petal_step,
+            petal_count);
+        Anm_DrawColoredFan(&effect->vm, vertices, petal_count + 1, draw);
+    }
+}
+
+// Returns the inner corner of a pentagram between the points from and to.
+static VEC3 M_InnerCorner(const VEC3 from, const VEC3 to)
+{
+    return Vec3_Add(Vec3_Scale(Vec3_Sub(from, to), 1.0f / M_GOLDEN), to);
+}
+
+// Draws a pentagram of radius about the effect, a point at its angle, as a
+// fan from the center through its points and inner corners.
+static void M_DrawFocusPentagram(
+    EFFECT *const effect, const ANM_DRAW *const draw)
+{
+    VEC3 points[10] = {};
+    float angle = effect->angle;
+    for (int32_t i = 0; i < 10; i += 2) {
+        if (i > 0) {
+            angle = Angle_AddNormalize(angle, 1.2566371f);
+        }
+        X87_SinCosScale(angle, effect->radius, &points[i].x, &points[i].y);
+    }
+    for (int32_t i = 1; i < 10; i += 2) {
+        points[i] = M_InnerCorner(points[(i + 9) % 10], points[(i + 3) % 10]);
+    }
+    ANM_FAN_VERTEX vertices[12];
+    vertices[0] = M_FanVertex(effect->side, effect->pos, M_PENTAGRAM_CENTER);
+    for (int32_t i = 0; i <= 10; i++) {
+        const VEC3 pos = Vec3_Add(points[i % 10], effect->pos);
+        vertices[i + 1] = M_FanVertex(effect->side, pos, M_FOCUS_RIM);
+    }
+    Anm_DrawColoredFan(&effect->vm, vertices, 12, draw);
+}
+
+// Fills 6 vertices with a band: across from x - radius to x + radius when
+// across, else down from y - radius to y + radius, over the whole play
+// area, faint in the middle.
+static void M_FillBand(
+    const EFFECT *const effect, ANM_FAN_VERTEX *const vertices,
+    const bool across)
+{
+    static const uint32_t colors[3] = {
+        M_FOCUS_RIM,
+        M_SECTOR_CENTER,
+        M_FOCUS_RIM,
+    };
+    for (int32_t i = 0; i < 3; i++) {
+        const float at = (float)(i - 1) * effect->radius;
+        for (int32_t end = 0; end < 2; end++) {
+            VEC3 pos = effect->pos;
+            if (across) {
+                pos.y += at;
+                pos.x = end == 0 ? -144.0f : 144.0f;
+            } else {
+                pos.x += at;
+                pos.y = end == 0 ? 0.0f : 448.0f;
+            }
+            vertices[i * 2 + end] = M_FanVertex(effect->side, pos, colors[i]);
+        }
+    }
+}
+
+static void M_DrawFocusBand(EFFECT *const effect, const ANM_DRAW *const draw)
+{
+    ANM_FAN_VERTEX vertices[6];
+    M_FillBand(effect, vertices, effect->type == 36);
+    Anm_DrawColoredStrip(&effect->vm, vertices, 6, draw);
+    if (effect->type == 37) {
+        M_FillBand(effect, vertices, true);
+        Anm_DrawColoredStrip(&effect->vm, vertices, 6, draw);
+    }
+}
+
+// The types with a script 0, 34 and 35, do not run yet.
 static const M_TYPE m_Types[EFFECT_TYPE_COUNT] = {
     [0] = { 28, nullptr, nullptr, nullptr },
     [EFFECT_SEND_BULLET] = { 33, M_InitSend, M_SendBullet, nullptr },
@@ -342,18 +804,55 @@ static const M_TYPE m_Types[EFFECT_TYPE_COUNT] = {
     [4] = { 36, M_InitSend, M_SendSpirit, nullptr },
     [5] = { 32, nullptr, nullptr, nullptr },
     [EFFECT_RING] = { 86, M_InitRing, M_Ring, M_DrawRing },
+    [EFFECT_PLAYER_AURA] = { 63, nullptr, M_PlayerAura, nullptr },
     [8] = { 87, M_InitRing, M_Ring, M_DrawRing },
     [9] = { 85, nullptr, nullptr, nullptr },
+    [EFFECT_FOCUS_CIRCLE] = {
+        88, M_InitFocus, M_FocusGrow, M_DrawFocusCircle,
+    },
     [EFFECT_MOVE_OUT] = { 89, M_InitMoveOut, nullptr, nullptr },
     [12] = { 90, M_InitMoveOut, nullptr, nullptr },
     [13] = { 91, M_InitRing, M_Ring, M_DrawRing },
     [14] = { 92, M_InitRing, M_Ring, M_DrawRing },
     [15] = { 93, M_InitRing, M_Ring, M_DrawRing },
+    [EFFECT_FOCUS_CONE] = {
+        88, M_InitFocusCone, M_FocusCone, M_DrawFocusCone,
+    },
+    [EFFECT_FOCUS_SECTOR] = {
+        88, M_InitFocusSector, M_FocusSector, M_DrawFocusSector,
+    },
+    [18] = { 88, M_InitFocus, M_FocusGrow, M_DrawFocusCircle },
     [19] = { 53, nullptr, nullptr, nullptr },
     [20] = { 28, nullptr, nullptr, nullptr },
     [21] = { 29, nullptr, nullptr, nullptr },
     [22] = { 30, nullptr, nullptr, nullptr },
     [23] = { 31, nullptr, nullptr, nullptr },
+    [24] = { 88, M_InitFocus, M_FocusGrow, M_DrawFocusCircle },
+    [25] = { 88, M_InitFocus, M_FocusRaised, M_DrawFocusCircle },
+    [EFFECT_FOCUS_TWIN_ARCS] = {
+        88, M_InitFocus, M_FocusTwinArcs, M_DrawFocusTwinArcs,
+    },
+    [EFFECT_FOCUS_BAND] = {
+        88, M_InitFocusBand, M_FocusGrow, M_DrawFocusBand,
+    },
+    [28] = {
+        88, M_InitFocus, M_FocusTwinArcsAhead, M_DrawFocusTwinArcsAhead,
+    },
+    [EFFECT_FOCUS_PETALS] = {
+        88, M_InitFocusPetals, M_FocusPetals, M_DrawFocusPetals,
+    },
+    [EFFECT_FOCUS_SECTOR_UP] = {
+        88, M_InitFocusSectorUp, M_FocusSectorUp, M_DrawFocusSector,
+    },
+    [EFFECT_FOCUS_PENTAGRAM] = {
+        88, M_InitFocusPentagram, M_FocusPentagram, M_DrawFocusPentagram,
+    },
+    [EFFECT_FOCUS_FLASH] = {
+        88, M_InitFocusFlash, M_FocusFlash, M_DrawFocusCircle,
+    },
+    [33] = { 88, M_InitFocus, M_FocusGrow, M_DrawFocusCircle },
+    [36] = { 88, M_InitFocusBand, M_FocusGrow, M_DrawFocusBand },
+    [37] = { 88, M_InitFocusBand, M_FocusGrow, M_DrawFocusBand },
 };
 
 static CHAIN_STATUS M_Update(void *const arg)

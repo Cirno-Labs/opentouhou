@@ -13,6 +13,7 @@
 #include "th09/session.h"
 
 #include "core/base/color.h"
+#include "core/base/hook.h"
 #include "core/base/memory.h"
 #include "core/math/common.h"
 #include "core/math/x87.h"
@@ -190,6 +191,7 @@ static int32_t M_RunUntilEnded(const EFFECT *const effect)
 
 static void M_Teardown(void)
 {
+    Hook_Clear();
     Chain_Shutdown();
     Anm_Shutdown();
     Th09Data_Unmount();
@@ -464,5 +466,165 @@ TEST(a_sent_spirit_heads_for_the_other_side)
     CHECK_EQ_INT(effect->type, EFFECT_SEND_SPIRIT + 1);
     const VEC3 end = Playfield_ToScreen(SIDE_P1, target);
     CHECK(effect->send.end.x == end.x && effect->send.end.y == end.y);
+    M_Teardown();
+}
+
+// Sets the players' state that only their own update sets.
+static PLAYER *M_Player(const SIDE_ID side)
+{
+    return (PLAYER *)&g_Players[side];
+}
+
+// Spawns a focus area of type on P1, away from the player, and runs one
+// update.
+static EFFECT *M_SpawnFocus(const EFFECT_TYPE type)
+{
+    M_Player(SIDE_P1)->pos = (VEC3) { 30.0f, 300.0f, 0.0f };
+    EFFECT *const effect = EffectPool_Spawn(SIDE_P1, type, m_Origin, 1, 0);
+    Chain_RunCalc();
+    return effect;
+}
+
+TEST(the_player_aura_follows_its_sides_player)
+{
+    M_SetupSides("aura");
+    EFFECT *const effect = M_SpawnFocus(EFFECT_PLAYER_AURA);
+    CHECK(effect->pos.x == 30.0f && effect->pos.y == 300.0f);
+    M_Teardown();
+}
+
+TEST(a_focus_circle_grows_to_its_size_on_the_player)
+{
+    M_SetupSides("focus_circle");
+    EFFECT *const effect = M_SpawnFocus(EFFECT_FOCUS_CIRCLE);
+    CHECK(effect->radius == 20.0f);
+    CHECK(effect->pos.x == 30.0f && effect->pos.y == 300.0f);
+    for (int32_t i = 0; i < 30; i++) {
+        Chain_RunCalc();
+    }
+    CHECK(effect->radius == 96.0f);
+    M_Tick();
+    // 32 rim vertices around the center make 16 quads.
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 16);
+    M_Teardown();
+}
+
+TEST(focus_circle_25_rises_one_and_a_half_radii_above_the_player)
+{
+    M_SetupSides("focus_raised");
+    EFFECT *const effect = M_SpawnFocus(25);
+    CHECK(effect->radius == 20.0f);
+    CHECK(effect->pos.y == 300.0f - 30.0f);
+    M_Teardown();
+}
+
+TEST(a_focus_cone_widens_after_30_frames)
+{
+    M_SetupSides("focus_cone");
+    EFFECT *const effect = M_SpawnFocus(EFFECT_FOCUS_CONE);
+    for (int32_t i = 0; i < 30; i++) {
+        CHECK(effect->spread == 0.01f);
+        Chain_RunCalc();
+    }
+    CHECK(effect->spread > 0.0109f && effect->spread < 0.0111f);
+    M_Teardown();
+}
+
+TEST(a_focus_sector_opens_and_turns_away_from_the_last_move)
+{
+    M_SetupSides("focus_sector");
+    M_Player(SIDE_P1)->move.angle = MATH_HALF_PI;
+    EFFECT *const effect = M_SpawnFocus(EFFECT_FOCUS_SECTOR);
+    CHECK(effect->radius == 160.0f);
+    CHECK(effect->spread == 0.05235988f);
+    CHECK(fabsf(effect->angle + MATH_HALF_PI) < 0.00001f);
+    M_Player(SIDE_P1)->move.angle = 0.0f;
+    Chain_RunCalc();
+    // A quarter of the way from -pi / 2 to pi, the shorter way round.
+    CHECK(effect->angle > -1.97f && effect->angle < -1.96f);
+    for (int32_t i = 0; i < 40; i++) {
+        Chain_RunCalc();
+    }
+    CHECK(effect->spread >= MATH_HALF_PI);
+    M_Teardown();
+}
+
+TEST(the_upward_sector_stays_up)
+{
+    M_SetupSides("focus_sector_up");
+    M_Player(SIDE_P1)->move.angle = 0.0f;
+    EFFECT *const effect = M_SpawnFocus(EFFECT_FOCUS_SECTOR_UP);
+    CHECK(effect->radius == 128.0f);
+    CHECK(effect->angle == -MATH_HALF_PI);
+    CHECK(effect->spread == 0.031415928f);
+    M_Teardown();
+}
+
+TEST(twin_arcs_draw_one_fan)
+{
+    M_SetupSides("focus_twin_arcs");
+    EFFECT *const effect = M_SpawnFocus(EFFECT_FOCUS_TWIN_ARCS);
+    CHECK(effect->radius == 24.0f);
+    M_Tick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 16);
+    M_Teardown();
+}
+
+TEST(the_focus_petals_turn_and_draw_seven_fans)
+{
+    M_SetupSides("focus_petals");
+    EFFECT *const effect = M_SpawnFocus(EFFECT_FOCUS_PETALS);
+    CHECK(effect->radius == 36.0f);
+    CHECK(effect->angle == 0.05235988f);
+    M_Tick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 16 + 6 * 8);
+    M_Teardown();
+}
+
+TEST(the_pentagram_leans_the_way_the_player_moves)
+{
+    M_SetupSides("focus_pentagram");
+    M_Player(SIDE_P1)->move.delta.x = -1.0f;
+    EFFECT *const effect = M_SpawnFocus(EFFECT_FOCUS_PENTAGRAM);
+    CHECK(effect->radius == 22.0f);
+    const float leaned = -MATH_HALF_PI + (-2.0943952f + MATH_HALF_PI) * 0.02f;
+    CHECK(effect->angle == leaned);
+    M_Player(SIDE_P1)->move.delta.x = 0.0f;
+    Chain_RunCalc();
+    CHECK(effect->angle > leaned);
+    M_Tick();
+    // A center and 11 rim vertices make 5 quads.
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 5);
+    M_Teardown();
+}
+
+TEST(the_focus_flash_shrinks_then_hides)
+{
+    M_SetupSides("focus_flash");
+    EFFECT *const effect = M_SpawnFocus(EFFECT_FOCUS_FLASH);
+    CHECK(effect->radius == 608.0f);
+    for (int32_t i = 0; i < 19; i++) {
+        Chain_RunCalc();
+    }
+    CHECK(effect->radius == 0.0f && !effect->hidden);
+    Chain_RunCalc();
+    CHECK(effect->hidden);
+    M_Tick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 0);
+    M_Teardown();
+}
+
+TEST(focus_bands_reach_across_the_play_area)
+{
+    M_SetupSides("focus_bands");
+    EFFECT *const down = M_SpawnFocus(EFFECT_FOCUS_BAND);
+    CHECK(down->radius == 0.5f);
+    M_Tick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
+    down->active = false;
+    EffectPool_Spawn(SIDE_P1, 37, m_Origin, 1, 0);
+    Chain_RunCalc();
+    M_Tick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 4);
     M_Teardown();
 }
