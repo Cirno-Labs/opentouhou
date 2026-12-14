@@ -162,20 +162,17 @@ static void M_ShowComment(M_ROOM *const room)
     for (int32_t i = 0; i < M_COMMENT_SPRITES; i++) {
         ANM_VM *const vm = &room->comment[i];
         const char *half = tune->comment[i / 2][i % 2];
-        // A translated row shows whole on the sprite of its first half.
-        // With comment_overlap, the second sprite draws the same row 247
-        // pixels to the left, so it shows the part that the first one cuts
-        // off.
+        // A translated row draws whole on both sprites of its row, the
+        // second one 247 pixels to the left, so that it shows the part that
+        // the first one cuts off.
         const char *const translated =
             g_EngineConfig->text.music_comments[room->playing][i / 2];
-        const bool overlap = translated != nullptr
-            && g_EngineConfig->music_room_layout.comment_overlap;
         if (translated != nullptr) {
-            half = overlap || i % 2 == 0 ? translated : "";
+            half = translated;
         }
-        if (overlap || half[0] != '\0') {
+        if (translated != nullptr || half[0] != '\0') {
             vm->visible = true;
-            if (overlap && i % 2 != 0) {
+            if (translated != nullptr && i % 2 != 0) {
                 const ANM_SPRITE *const sprite = vm->sprite_data;
                 Result_Log(
                     Anm_RenderTextToTextureIndex(

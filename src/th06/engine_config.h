@@ -66,13 +66,6 @@ typedef struct {
     int32_t capture_x;
 } ENGINE_CONFIG_SCORES_LAYOUT;
 
-// Holds "music_room_layout": how the music room lays comments out.
-typedef struct {
-    // A translated comment row draws whole on both sprites of its row, the
-    // second one 247 pixels to the left.
-    bool comment_overlap;
-} ENGINE_CONFIG_MUSIC_ROOM_LAYOUT;
-
 // Holds "ending_layout": how the ending shows its text.
 typedef struct {
     // Each text line of an ending is one half, shown whole on the first
@@ -96,7 +89,6 @@ typedef struct {
     ENGINE_CONFIG_DRAW_LAYOUT draw_layout;
     ENGINE_CONFIG_GUI_LAYOUT gui_layout;
     ENGINE_CONFIG_SCORES_LAYOUT scores_layout;
-    ENGINE_CONFIG_MUSIC_ROOM_LAYOUT music_room_layout;
     ENGINE_CONFIG_ENDING_LAYOUT ending_layout;
     NOTE_CONFIG notes; // "notes"
     ENGINE_CONFIG_TEXT text;
