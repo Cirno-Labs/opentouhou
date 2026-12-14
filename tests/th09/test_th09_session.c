@@ -234,3 +234,26 @@ TEST(the_end_of_a_match_records_its_stage_and_characters)
     CHECK_EQ_INT(g_Session->match.prev_characters[SIDE_P1], CHARACTER_TEWI);
     CHECK_EQ_INT(g_Session->match.prev_characters[SIDE_P2], CHARACTER_EIKI);
 }
+
+TEST(a_death_lowers_the_item_gauge_and_the_tier)
+{
+    M_Setup(SESSION_MODE_MATCH, CHARACTER_REIMU, DIFFICULTY_NORMAL, 1);
+    Session_ResetRank();
+    // The tier rises on frames 719, 1439 and 2159, to 5.
+    for (int32_t i = 0; i < 2160; i++) {
+        Session_AdvanceRank(false);
+    }
+    CHECK_EQ_INT(g_Session->rank.tier, 5);
+    const int32_t gauge = g_Session->rank.item_gauge;
+    CHECK(gauge > 6000 && gauge < 7500);
+    Session_LowerRankOnDeath();
+    CHECK_EQ_INT(g_Session->rank.tier, 3);
+    CHECK_EQ_INT(g_Session->rank.item_gauge, gauge - 1500);
+    Session_LowerRankOnDeath();
+    CHECK_EQ_INT(g_Session->rank.tier, 2);
+    for (int32_t i = 0; i < 4; i++) {
+        Session_LowerRankOnDeath();
+    }
+    CHECK_EQ_INT(g_Session->rank.tier, 2);
+    CHECK_EQ_INT(g_Session->rank.item_gauge, 0);
+}

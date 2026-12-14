@@ -230,6 +230,10 @@ void Session_ResetRank(void);
 // per round played in the story, and takes 1000 from the item gauge.
 void Session_ResetRound(void);
 
+// Lowers the rank for a death: takes 1500 from the item gauge, and lowers
+// the tier by 2 above 4, else by 1 above 2.
+void Session_LowerRankOnDeath(void);
+
 // Counts a round won by side. Returns whether side has won the match.
 bool Session_AddRoundWin(SIDE_ID side);
 

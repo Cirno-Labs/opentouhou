@@ -1335,8 +1335,9 @@ void Player_Die(const SIDE_ID side)
     }
     PLAYER *const player = M_Get(side);
     Sound_PlayEffectAt(SOUND_EFFECT_PLAYER_DEATH, player->pos.x);
-    // session: the rank's life loss, plus its CPU loss for a CPU side.
-    const int32_t loss = 1;
+    // The rank's tier, plus the CPU level's rank for a CPU side.
+    const int32_t loss = g_Session->rank.tier
+        + (g_Session->run.cpu[side] ? g_Session->rank.cpu : 0);
     if (player->state.lives <= 1) {
         // characters: Tewi with 200 or more in the gauge starts a boss
         // attack in place of losing.
@@ -1359,7 +1360,7 @@ void Player_Die(const SIDE_ID side)
         (VEC3) { cosf(angle), sinf(angle), player->move.delta.z };
     Gui_FlashOutline(side);
     M_StopFocus(player);
-    // session: lower the rank's item gauge by 1500 and its life loss.
+    Session_LowerRankOnDeath();
     M_EndCombo(side, &player->combo);
     player->strategy->reset(side);
 }

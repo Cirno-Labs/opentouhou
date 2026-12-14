@@ -753,6 +753,19 @@ void Session_ResetRound(void)
     }
 }
 
+void Session_LowerRankOnDeath(void)
+{
+    m_Session.rank.item_gauge -= 1500;
+    if (m_Session.rank.item_gauge < 0) {
+        m_Session.rank.item_gauge = 0;
+    }
+    if (m_Session.rank.tier > 4) {
+        m_Session.rank.tier -= 2;
+    } else if (m_Session.rank.tier > 2) {
+        m_Session.rank.tier--;
+    }
+}
+
 bool Session_AddRoundWin(const SIDE_ID side)
 {
     M_CheckSide(side);
