@@ -39,16 +39,8 @@ static uint16_t M_TileAddress(const uint8_t image)
 static void M_CopyTileRow(
     const uint16_t y, const size_t column, const uint16_t source)
 {
-    uint8_t pixels[16];
-    for (size_t x = 0; x < 16; x++) {
-        pixels[x] = g_Video->pages[g_Video->drawing_page]
-                                  [((size_t)source * 8 + x) % VIDEO_PAGE_SIZE];
-    }
     const uint16_t destination = (uint16_t)(y * 80 + 4 + column * 2);
-    for (size_t x = 0; x < 16; x++) {
-        Video_WritePixel(
-            ((size_t)destination * 8 + x) % VIDEO_PAGE_SIZE, 0, pixels[x]);
-    }
+    Video_CopyPixels((uint32_t)destination * 8, (uint32_t)source * 8, 16);
 }
 
 static void M_CopyRow(const uint16_t y)

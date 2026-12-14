@@ -57,6 +57,15 @@ void Video_RestoreRect16(
 // Updates indexed bits on the drawing page, including its hidden tail.
 void Video_WritePixel(uint32_t index, uint8_t keep, uint8_t bits);
 
+// Sets each of the eight pixels from index whose bit is set in mask, bit
+// 7 for the leftmost, to the low four bits of (pixel & keep) | bits.
+void Video_WriteBits(uint32_t index, uint8_t mask, uint8_t keep, uint8_t bits);
+
+// Copies count pixels of the drawing page from source onward to
+// destination onward, each index wrapping at the end of the hidden tail.
+// The two runs must not overlap.
+void Video_CopyPixels(uint32_t destination, uint32_t source, size_t count);
+
 // Reads or replaces eight dots in one of four 32768-byte planes. Bit 7 is
 // leftmost; plane order is blue, red, green, intensity.
 uint8_t Video_ReadPlaneByte(uint8_t page, uint8_t plane, uint16_t offset);
