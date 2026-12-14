@@ -125,7 +125,19 @@ rpy-cases game data replays out:
 # every state row of every case matches.
 [group('replay')]
 [no-cd]
-check game data cases jobs=num_cpus():
+check game data cases jobs=num_cpus(): (_check game data cases jobs "")
+
+# Do what check does, but replay only the cases whose inputs changed since
+# they last passed: the case, the game's native program, tools/harness and
+# the path, size and time of each data file (see tools/cached_run). A case
+# that passes keeps a stamp under the build's replay-stamps directory; a
+# case that fails keeps none.
+[group('replay')]
+[no-cd]
+check-changed game data cases jobs=num_cpus(): (_check game data cases jobs "cached")
+
+[no-cd]
+_check game data cases jobs cached:
     #!/usr/bin/env bash
     set -euo pipefail
     root={{quote(justfile_directory())}}
@@ -134,10 +146,19 @@ check game data cases jobs=num_cpus():
     list=({{quote(cases)}}/**/*.othtc)
     out=$(mktemp -d)
     trap 'rm -rf "$out"' EXIT
+    replay='"$2/tools/harness" replay "$1" --program "$5" --data "$3" --out "$4/$name" --headless'
+    if [ -n {{quote(cached)}} ]; then
+        stamps="$(dirname "$program")/replay-stamps/{{game}}"
+        key=$("$root/tools/cached_run" key --program "$program" --input "$root/tools/harness" \
+            --stat {{quote(data)}})
+        export stamps key
+        replay='"$2/tools/cached_run" run "$stamps/$name.stamp" --key "$key" --input "$1" -- '$replay
+    fi
     printf '%s\0' "${list[@]}" | xargs -0 -P {{jobs}} -I{} sh -c \
-        'name=${1#"$6"/}; name=${name%.othtc}; mkdir -p "$(dirname "$4/$name")"; "$2/tools/harness" replay "$1" --program "$5" --data "$3" --out "$4/$name" --headless > "$4/$name.log" 2>&1 || touch "$4/$name.fail"' \
+        'name=${1#"$6"/}; name=${name%.othtc}; mkdir -p "$(dirname "$4/$name")"; '"$replay"' > "$4/$name.log" 2>&1 || touch "$4/$name.fail"' \
         _ {} "$root" {{quote(data)}} "$out" "$program" {{quote(cases)}}
     failed=0
+    cached=0
     for case in "${list[@]}"; do
         name=${case#{{quote(cases)}}/}
         name=${name%.othtc}
@@ -145,11 +166,20 @@ check game data cases jobs=num_cpus():
             failed=$((failed + 1))
             echo "FAIL $name"
             cat "$out/$name.log" "$out/$name/report.ini" 2> /dev/null || true
-        else
+        elif [ -n {{quote(cached)}} ] && grep -qx cached "$out/$name.log"; then
+            cached=$((cached + 1))
+            echo "ok   $name cached"
+        elif [ -e "$out/$name/report.ini" ]; then
             echo "ok   $name $(grep -x 'rows = .*' "$out/$name/report.ini")"
+        else
+            failed=$((failed + 1))
+            echo "FAIL $name: no report"
+            cat "$out/$name.log"
         fi
     done
-    echo "${#list[@]} cases, $failed failed"
+    summary="${#list[@]} cases, $failed failed"
+    if [ -n {{quote(cached)}} ]; then summary+=", $cached cached"; fi
+    echo "$summary"
     [ "${#list[@]}" -gt 0 ] && [ "$failed" -eq 0 ]
 
 # Measure the code of a game that the case files under the directory cases
