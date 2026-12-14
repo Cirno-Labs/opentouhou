@@ -67,16 +67,18 @@ th02_tests = [
   {'name': 'demo', 'libs': ['core_vfs_lib', 'core_io_lib'], 'env': {'TEST_DIR': tests_tmp / 'th02' / 'demo'}},
   {'name': 'audio', 'sources': ['../audio_backend_fake.c'], 'libs': ['core_audio_lib', 'core_hash_lib', 'core_io_lib'], 'deps': ['core_dep', 'avcodec', 'avutil', 'avformat', 'swresample', 'cc_libm']},
   {'name': 'title', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'main': true, 'fakes': ['audio', 'scene'], 'env': {'TEST_DIR': tests_tmp / 'th02' / 'title'}},
+  # Boots the real program (th02_main_lib) over fakes of every loader and
+  # screen it calls, so no program fake here.
+  {'name': 'program', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib', 'core_audio_lib'], 'deps': ['core_dep'], 'main': true, 'program': false, 'fakes': ['fake', 'data', 'audio', 'bonus', 'ending', 'font_assets', 'game_over', 'music_room', 'options', 'gameplay', 'logo', 'pc98/zun/logo1', 'select', 'title', 'present', 'saves', 'score', 'high_scores', 'scenes/high_scores', 'scenes/name_entry', 'scripts', 'sprite_assets']},
 ]
 
+# Each test's sources beyond its own compile once, into
+# th02_test_objects, and the test takes their objects from there. They
+# link as objects, ahead of the libraries, as the fakes need.
+th02_test_sources = []
+th02_test_builds = []
 foreach t : th02_tests
-  t_name = t.get('name')
-  t_sources = ['test_th02_' + t_name + '.c'] + t.get('sources', [])
-  t_objects = []
-  # A test links the host fake unless it says 'host': false.
-  if t.get('host', true)
-    t_objects += test_host_fake
-  endif
+  t_sources = t.get('sources', [])
   if t.get('program', true)
     t_sources += [
       'fakes/program.c',
@@ -90,6 +92,28 @@ foreach t : th02_tests
       t_sources += ['fakes/' + f + '.c']
     endif
   endforeach
+  foreach source : t_sources
+    if source not in th02_test_sources
+      th02_test_sources += source
+    endif
+  endforeach
+  th02_test_builds += t + {'sources': t_sources}
+endforeach
+th02_test_objects = static_library(
+  'th02_test_objects',
+  th02_test_sources,
+  implicit_include_directories: false,
+  dependencies: [core_dep, sdl3],
+  build_by_default: false,
+)
+
+foreach t : th02_test_builds
+  t_name = t.get('name')
+  t_objects = [th02_test_objects.extract_objects(t.get('sources'))]
+  # A test links the host fake unless it says 'host': false.
+  if t.get('host', true)
+    t_objects += test_host_fake
+  endif
   t_libs = t.get('main', false) ? [th02_main_lib, th02_lib] : [th02_lib]
   foreach l : t.get('libs', [])
     t_libs += [get_variable(l)]
@@ -110,7 +134,7 @@ foreach t : th02_tests
     'th02/' + t_name,
     executable(
       'test_th02_' + t_name,
-      t_sources,
+      'test_th02_' + t_name + '.c',
       objects: t_objects,
       implicit_include_directories: false,
       link_with: t_libs,
@@ -147,42 +171,6 @@ test(
     implicit_include_directories: false,
     link_with: [test_lib, pc98_zun_math16_lib],
     dependencies: [core_dep, test_deps],
-  ),
-  suite: 'unit',
-)
-# Boots the real program (th02_main_lib) over fakes of every loader and
-# screen it calls, so no program fake here.
-test(
-  'th02/program',
-  executable(
-    'test_th02_program',
-    'test_th02_program.c',
-    'fakes/fake.c',
-    'fakes/data.c',
-    'fakes/audio.c',
-    'fakes/bonus.c',
-    'fakes/ending.c',
-    'fakes/font_assets.c',
-    'fakes/game_over.c',
-    'fakes/music_room.c',
-    'fakes/options.c',
-    'fakes/gameplay.c',
-    'fakes/logo.c',
-    '../pc98/fakes/zun/logo1.c',
-    'fakes/select.c',
-    'fakes/title.c',
-    'fakes/present.c',
-    'fakes/saves.c',
-    'fakes/score.c',
-    'fakes/high_scores.c',
-    'fakes/scenes/high_scores.c',
-    'fakes/scenes/name_entry.c',
-    'fakes/scripts.c',
-    'fakes/sprite_assets.c',
-    objects: test_host_fake,
-    implicit_include_directories: false,
-    link_with: [th02_main_lib, th02_lib, core_io_lib, core_vfs_lib, core_hash_lib, core_audio_lib, core_base_lib],
-    dependencies: [core_dep, sdl3],
   ),
   suite: 'unit',
 )
