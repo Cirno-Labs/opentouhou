@@ -75,6 +75,22 @@ static void M_OnTerm(const int signal_number)
 }
 #endif
 
+#ifdef __linux__
+// Stand in for the C library's, for SDL_FlushIO and every other caller in
+// the process. A test throws its files away, so waiting for them to reach
+// the disk only slows it down, by tens of milliseconds a file when other
+// tests write at the same time.
+int fdatasync(int)
+{
+    return 0;
+}
+
+int fsync(int)
+{
+    return 0;
+}
+#endif
+
 int main(void)
 {
     setvbuf(stdout, nullptr, _IONBF, 0);
