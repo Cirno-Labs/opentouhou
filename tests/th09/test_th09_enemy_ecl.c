@@ -13,6 +13,8 @@
 #include "core/math/x87.h"
 #include "stg/chain.h"
 
+#include <math.h>
+
 #define M_E (&g_EclSetupEnemy)
 #define M_C (&g_EclSetupCharacter)
 #define M_INSTR ECL_INSTR
@@ -730,5 +732,29 @@ TEST(world_opcodes_set_sprites_items_and_sounds)
     CHECK(M_Queued(SOUND_EFFECT_TIME_STOP));
     CHECK(!m_Enemy->flags.use_main_sprite_offset);
     CHECK_EQ_INT(m_Enemy->death.item, 2);
+    EclSetup_Teardown();
+}
+
+TEST(a_bursting_enemy_fires_three_bullets_at_1_plus_a_tenth_of_rank)
+{
+    EclSetup_Prepare("burst");
+    const int32_t sub = EclBuilder_BeginSub(M_E);
+    EclBuilder_BeginSub(M_C);
+    M_INSTR(M_E, sub, 1000, ECL_OP_WAIT, 0, 1);
+    M_Start(ECL_FILE_ENEMY);
+    // A spirit that the focus caught: its script holds it as it bursts.
+    m_Enemy->flags.spirit = 1;
+    m_Enemy->flags.bursting = true;
+    for (int32_t i = 0; i < 170 && m_Enemy->flags.active; i++) {
+        CHECK_EQ_INT((int32_t)Chain_RunCalc(), (int32_t)CHAIN_RUN_CONTINUE);
+    }
+    CHECK(!m_Enemy->flags.active);
+    const float speed = (float)g_Session->rank.value * 0.1f + 1.0f;
+    const BULLET *const bullets = g_BulletPools[SIDE_P1].bullets;
+    for (int32_t i = 0; i < 3; i++) {
+        CHECK(bullets[i].state != BULLET_FREE);
+        CHECK(fabsf(bullets[i].speed - speed) < 0.0001f);
+    }
+    CHECK_EQ_INT(bullets[3].state, BULLET_FREE);
     EclSetup_Teardown();
 }
