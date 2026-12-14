@@ -42,6 +42,24 @@ TEST(lines_clip_inclusive_endpoints_and_reversed_directions)
     Arena_Free(&arena);
 }
 
+TEST(boxes_clip_to_the_clip_and_the_screen)
+{
+    ARENA arena;
+    M_Init(&arena);
+    Draw_BoxFill(&m_Clip, 300, 0, 400, 9, 11);
+    Draw_BoxFill(&m_Clip, 20, 30, 10, 40, 11);
+    const CLIP wide = { -100, -100, 1000, 1000 };
+    Draw_BoxFill(&wide, -5, 398, 3, 500, 0x16);
+    for (int y = 0; y < 400; y++) {
+        for (int x = 0; x < 640; x++) {
+            const bool clipped = x >= 300 && x <= 303 && y >= 8 && y <= 9;
+            const bool wide_box = x <= 3 && y >= 398;
+            CHECK_EQ_INT(M_Pixel(x, y), clipped ? 11 : wide_box ? 6 : 0);
+        }
+    }
+    Arena_Free(&arena);
+}
+
 TEST(circles_and_filled_edges_keep_their_original_bottom_rules)
 {
     ARENA arena;
