@@ -56,6 +56,18 @@ const PLAYER_CHARACTER *const g_PlayerCharacters[16] = {
     [CHARACTER_LUNASA] = &g_PlayerCharacterLunasa,
 };
 
+// The speed of the bullets that attacks and drops send, by difficulty: so
+// much per rank, plus a base.
+static const float m_AttackSpeeds[DIFFICULTY_COUNT][2] = {
+    { 0.04f, 0.9f }, { 0.05f, 1.1f }, { 0.08f, 1.3f },
+    { 0.11f, 1.3f }, { 0.04f, 1.6f },
+};
+
+static const float m_DropSpeeds[DIFFICULTY_COUNT][2] = {
+    { 0.04f, 0.9f }, { 0.05f, 1.1f }, { 0.08f, 1.3f },
+    { 0.1f, 1.7f },  { 0.08f, 1.5f },
+};
+
 typedef struct {
     CHAIN_ELEM calc;
     CHAIN_ELEM draw;
@@ -208,15 +220,43 @@ static bool M_AreaTouches(const PLAYER_AREA *const area, const VEC3 pos)
     return !(min_x > pos.x || max_x < pos.x || min_y > pos.y || max_y < pos.y);
 }
 
-// Sends a cleared bullet to the other side and counts it.
-static void M_SendBullet(
-    PLAYER *const player, const SIDE_ID side, const VEC3 pos)
+// Returns pos in side's play area on the screen, moved by up to scatter
+// each way.
+static VEC3 M_ScatterOnScreen(
+    const SIDE_ID side, const VEC3 pos, const float scatter)
 {
-    // effect_pool: draw the particle's velocity (x signed in half the area
-    // less 8, y in 128) and send it to the other side as effect side + 1
-    // in SIDE_SHARED with the bullet's look.
-    Random_F32SignedInRange(g_Playfield->area.width * 0.5f - 8.0f);
-    Random_F32InRange(128.0f);
+    VEC3 at = Playfield_ToScreen(side, pos);
+    at.x += Random_F32SignedInRange(scatter);
+    at.y += Random_F32SignedInRange(scatter);
+    at.z = 0.0f;
+    return at;
+}
+
+// Returns a random point of the top 128 rows of a play area, where sent
+// effects go.
+static VEC3 M_RandomTarget(void)
+{
+    VEC3 target = {};
+    target.x = Random_F32SignedInRange(g_Playfield->area.width * 0.5f - 8.0f);
+    target.y = Random_F32InRange(128.0f);
+    return target;
+}
+
+// Sends a cleared bullet with look to the other side and counts it.
+static void M_SendBullet(
+    PLAYER *const player, const SIDE_ID side, const VEC3 pos,
+    const PLAYER_BULLET_LOOK *const look)
+{
+    VEC3 at = Playfield_ToScreen(side, pos);
+    at.z = 0.0f;
+    const EFFECT_SEND send = {
+        .from = (SIDE_ID)look->side,
+        .sprite = look->sprite,
+        .color = look->color,
+        .speed = look->speed,
+        .sent_count = (int8_t)look->kind,
+    };
+    EffectPool_Send(EFFECT_SEND_BULLET, at, M_RandomTarget(), &send);
     Player_AddGauge(side, 0.2f);
     M_PlaySound(side, SOUND_EFFECT_ERASE);
     const int32_t kills = player->combo.kills;
@@ -249,7 +289,7 @@ PLAYER_CONTACT Player_CheckHitAreas(
             return PLAYER_CONTACT_CLEARED;
         }
         if (look != nullptr && look->sprite == 0) {
-            M_SendBullet(player, side, pos);
+            M_SendBullet(player, side, pos, look);
             area->hits++;
             return PLAYER_CONTACT_CLEARED;
         }
@@ -352,16 +392,6 @@ static uint32_t M_ComboColor(const int32_t value)
     return COLOR_WHITE;
 }
 
-// Draws what a particle sent to the other side takes from the generator:
-// its offset, 32 each way, and its velocity.
-static void M_DrawParticle(void)
-{
-    Random_F32SignedInRange(32.0f);
-    Random_F32SignedInRange(32.0f);
-    Random_F32SignedInRange(g_Playfield->area.width * 0.5f - 8.0f);
-    Random_F32InRange(128.0f);
-}
-
 // Sends a spirit of level 1 from pos to the other side, while it has
 // fewer than 25.
 static void M_SendSpirit(const SIDE_ID side, const VEC3 pos, const int32_t rank)
@@ -370,11 +400,10 @@ static void M_SendSpirit(const SIDE_ID side, const VEC3 pos, const int32_t rank)
     if (g_EnemyPools[other].spirit_count >= 25) {
         return;
     }
-    const VEC3 screen = Playfield_ToScreen(side, pos);
-    VEC3 at = {};
-    at.x = screen.x + Random_F32SignedInRange(32.0f);
-    at.y = screen.y + Random_F32SignedInRange(32.0f);
-    EFFECT *const effect = EffectPool_SendSpirit(side, at, 0, 1);
+    const VEC3 at = M_ScatterOnScreen(side, pos, 32.0f);
+    const EFFECT_SEND sent = { .from = side, .color = 1 };
+    EFFECT *const effect =
+        EffectPool_Send(EFFECT_SEND_SPIRIT, at, M_RandomTarget(), &sent);
     effect->send.load.speed =
         Random_F32InRange(0.5f) * 0.016666668f + (float)rank * 0.0016666667f;
 }
@@ -421,8 +450,8 @@ void Player_AddCombo(
         if (player->character->combo != nullptr) {
             player->character->combo(side, pos, combo);
         }
-        // effect_pool: each threshold passed sends a particle to the other
-        // side, effect side + 3 for a spirit and side + 1 for an attack.
+        // Each threshold passed sends a spirit or a bullet to the other
+        // side.
         const int32_t rank = g_Session->rank.value;
         while (combo->spirit_points >= 60 - rank * 3 / 2) {
             M_SendSpirit(side, pos, rank);
@@ -433,7 +462,15 @@ void Player_AddCombo(
             }
         }
         while (combo->attack_points >= (30 - rank) * 4) {
-            M_DrawParticle();
+            const VEC3 at = M_ScatterOnScreen(side, pos, 32.0f);
+            const float *const speed =
+                m_AttackSpeeds[g_Session->run.difficulty];
+            const EFFECT_SEND bullet = {
+                .from = side,
+                .color = 4,
+                .speed = (float)rank * speed[0] + speed[1],
+            };
+            EffectPool_Send(EFFECT_SEND_BULLET, at, M_RandomTarget(), &bullet);
             combo->attack_points += rank * 4 - 120;
         }
     }
@@ -537,6 +574,26 @@ void Player_SetInvulnerable(const SIDE_ID side, const int32_t frames)
     player->state.value = PLAYER_INVULNERABLE;
 }
 
+// Sends rank + 10 + difficulty * 2 bullets to the other side from around
+// the player, each 2 frames after the one before.
+static void M_SendDropBullets(const PLAYER *const player, const SIDE_ID side)
+{
+    const int32_t difficulty = g_Session->run.difficulty;
+    const int32_t count = g_Session->rank.value + 10 + difficulty * 2;
+    const float *const speed = m_DropSpeeds[difficulty];
+    for (int32_t i = 0; i < count; i++) {
+        const VEC3 at = M_ScatterOnScreen(side, player->pos, 64.0f);
+        const EFFECT_SEND bullet = {
+            .from = side,
+            .sprite = 3,
+            .color = 4,
+            .speed = (float)g_Session->rank.value * speed[0] + speed[1],
+            .wait = (float)i * 2.0f,
+        };
+        EffectPool_Send(EFFECT_SEND_BULLET, at, M_RandomTarget(), &bullet);
+    }
+}
+
 static void M_CollectDrop(
     PLAYER *const player, const SIDE_ID side, int32_t kind)
 {
@@ -545,8 +602,7 @@ static void M_CollectDrop(
         Player_AddGauge(side, PLAYER_GAUGE_MAX);
         break;
     case 1:
-        // effect_pool: send rank + 10 + difficulty * 2 particles to the
-        // other side from around the player.
+        M_SendDropBullets(player, side);
         break;
     case 2:
         Player_AddCombo(side, player->pos, 1, 0, 400, 0);

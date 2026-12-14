@@ -344,11 +344,19 @@ static void M_SendSpirit(const ENEMY *const enemy)
     if (m_Pools[M_Other(side)].spirit_count >= M_SPIRIT_SEND_MAX) {
         return;
     }
-    const VEC3 pos = Playfield_ToScreen(side, enemy->move.pos);
+    VEC3 at = Playfield_ToScreen(side, enemy->move.pos);
+    at.z = 0.0f;
+    VEC3 target = {};
+    target.x = Random_F32SignedInRange(g_Playfield->area.width * 0.5f - 8.0f);
+    target.y = Random_F32InRange(128.0f);
     const int32_t level = enemy->flags.spirit;
-    EFFECT *const effect = EffectPool_SendSpirit(
-        side, (VEC3) { pos.x, pos.y, 0.0f }, (int16_t)(level > 2 ? 2 : level),
-        (int16_t)(level + 1 > 3 ? 3 : level + 1));
+    const EFFECT_SEND sent = {
+        .from = side,
+        .sprite = (int16_t)(level > 2 ? 2 : level),
+        .color = (int16_t)(level + 1 > 3 ? 3 : level + 1),
+    };
+    EFFECT *const effect =
+        EffectPool_Send(EFFECT_SEND_SPIRIT, at, target, &sent);
     effect->send.load.speed = Random_F32InRange(0.5f) * 0.016666668f;
 }
 

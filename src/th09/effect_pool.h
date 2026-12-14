@@ -170,9 +170,3 @@ EFFECT *EffectPool_GetReserved(SIDE_ID side, int32_t slot);
 // when none could start.
 EFFECT *EffectPool_Send(
     EFFECT_TYPE type, VEC3 pos, VEC3 target, const EFFECT_SEND *send);
-
-// Sends a spirit of level from side from at pos on screen: draws where it
-// lands in the other play area and starts its EFFECT_SEND_SPIRIT in
-// SIDE_SHARED, which lands as subroutine sub. The caller sets its speed.
-EFFECT *EffectPool_SendSpirit(
-    SIDE_ID from, VEC3 pos, int16_t sub, int16_t level);

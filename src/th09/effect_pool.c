@@ -1,9 +1,13 @@
 #include "th09/effect_pool.h"
 
 #include "th09/anm.h"
+#include "th09/bullet_pool.h"
 #include "th09/enemy/pool.h"
 #include "th09/game_time.h"
+#include "th09/gui.h"
 #include "th09/playfield.h"
+#include "th09/session.h"
+#include "th09/sound.h"
 
 #include "core/base/assert.h"
 #include "core/base/color.h"
@@ -83,65 +87,6 @@ static void M_InitMoveOut(EFFECT *const effect)
     effect->pos.y += y;
     effect->vm.rotation.z =
         Angle_AddNormalize(effect->velocity.x, MATH_HALF_PI);
-}
-
-// The side that sends an EFFECT_SEND_SPIRIT, and the side it lands on.
-static SIDE_ID M_SpiritSender(const EFFECT *const effect)
-{
-    return (SIDE_ID)(effect->type - EFFECT_SEND_SPIRIT);
-}
-
-static SIDE_ID M_SpiritTarget(const EFFECT *const effect)
-{
-    return M_SpiritSender(effect) == SIDE_P1 ? SIDE_P2 : SIDE_P1;
-}
-
-// Draws a tangent of a spirit's flight: the radius, then the angle, as the
-// original evaluates the arguments.
-static VEC3 M_DrawTangent(void)
-{
-    const float radius = Random_F32InRange(256.0f) + 64.0f;
-    const float angle = Random_F32SignedInRange(MATH_PI);
-    VEC3 tangent = {};
-    X87_SinCosScale(angle, radius, &tangent.x, &tangent.y);
-    return tangent;
-}
-
-static void M_InitSpirit(EFFECT *const effect)
-{
-    effect->send.start = effect->pos;
-    effect->send.end =
-        Playfield_ToScreen(M_SpiritTarget(effect), effect->velocity);
-    effect->send.end.z = effect->velocity.z;
-    effect->send.start_tangent = M_DrawTangent();
-    effect->send.end_tangent = M_DrawTangent();
-    effect->send.frames = Random_F32InRange(100.0f) + 60.0f;
-}
-
-// Flies the spirit along its curve, then lands it on the other side.
-static bool M_Spirit(EFFECT *const effect)
-{
-    const float frames = Timer_GetFloat(&effect->timer);
-    if (frames < effect->send.frames) {
-        const float t = frames / effect->send.frames;
-        const float f00 = (2.0f * t + 1.0f) * (t - 1.0f) * (t - 1.0f);
-        const float f01 = (3.0f - 2.0f * t) * t * t;
-        const float f10 = (1.0f - t) * (1.0f - t) * t;
-        const float f11 = (t - 1.0f) * t * t;
-        const VEC3 *const start = &effect->send.start;
-        const VEC3 *const end = &effect->send.end;
-        const VEC3 *const from = &effect->send.start_tangent;
-        const VEC3 *const to = &effect->send.end_tangent;
-        effect->pos.x =
-            f00 * start->x + f10 * from->x + f01 * end->x + f11 * to->x;
-        effect->pos.y =
-            f00 * start->y + f10 * from->y + f01 * end->y + f11 * to->y;
-        return true;
-    }
-    EnemyPool_SpawnSpirit(
-        M_SpiritTarget(effect), effect->send.load.sprite,
-        effect->send.load.color, effect->velocity, effect->send.load.speed);
-    return false;
 }
 
 static bool M_Ring(EFFECT *const effect)
@@ -260,11 +205,141 @@ static void M_DrawRing(EFFECT *const effect, const ANM_DRAW *const draw)
     Anm_DrawStrip(&effect->vm, vertices, count, draw);
 }
 
+// Returns the side that a sent effect of type comes from.
+static SIDE_ID M_SentFrom(const int8_t type)
+{
+    return (SIDE_ID)((type - EFFECT_SEND_BULLET) % 2);
+}
+
+// Sets tangent to a random direction, 64 to 320 long. The original draws
+// the length first, as it evaluates arguments from the right.
+static void M_RandomTangent(VEC3 *const tangent)
+{
+    const float length = Random_F32InRange(256.0f) + 64.0f;
+    const float angle = Random_F32SignedInRange(MATH_PI);
+    X87_SinCosScale(angle, length, &tangent->x, &tangent->y);
+}
+
+static void M_InitSend(EFFECT *const effect)
+{
+    const SIDE_ID to = (SIDE_ID)(1 - M_SentFrom(effect->type));
+    effect->send.start = effect->pos;
+    effect->send.end = Playfield_ToScreen(to, effect->velocity);
+    M_RandomTangent(&effect->send.start_tangent);
+    M_RandomTangent(&effect->send.end_tangent);
+    effect->send.frames = Random_F32InRange(100.0f) + 60.0f;
+}
+
+// Moves a sent effect along its curve. Returns false once the curve ends.
+static bool M_FollowCurve(EFFECT *const effect)
+{
+    const float frames = Timer_GetFloat(&effect->timer);
+    if (frames >= effect->send.frames) {
+        return false;
+    }
+    const float t = frames / effect->send.frames;
+    const float f00 = (2.0f * t + 1.0f) * (t - 1.0f) * (t - 1.0f);
+    const float f01 = (3.0f - 2.0f * t) * t * t;
+    const float f10 = (1.0f - t) * (1.0f - t) * t;
+    const float f11 = (t - 1.0f) * t * t;
+    const VEC3 start = effect->send.start;
+    const VEC3 end = effect->send.end;
+    const VEC3 out = effect->send.start_tangent;
+    const VEC3 in = effect->send.end_tangent;
+    effect->pos.x = f00 * start.x + f10 * out.x + f01 * end.x + f11 * in.x;
+    effect->pos.y = f00 * start.y + f10 * out.y + f01 * end.y + f11 * in.y;
+    return true;
+}
+
+// Fires the bullet that a sent effect carries at its target, aimed at the
+// player there two times in three, else falling.
+static void M_FireSentBullet(const EFFECT *const effect)
+{
+    const EFFECT_SEND *const load = &effect->send.load;
+    const SIDE_ID to = (SIDE_ID)(1 - load->from);
+    BULLET_SHOOTER shooter;
+    BulletPool_ResetShooter(&shooter);
+    shooter.pos = effect->velocity;
+    shooter.type = load->sprite;
+    if (load->sent_count >= 2 && Random_U32InRange(5) == 0) {
+        shooter.type = 3;
+    }
+    shooter.color = load->color;
+    shooter.aim = BULLET_AIM_FAN;
+    shooter.columns = 1;
+    shooter.rows = 1;
+    if (shooter.type == 3) {
+        shooter.angle1 = Random_F32SignedInRange(0.1308997f) + MATH_HALF_PI;
+    } else if (Random_U32InRange(3) != 0) {
+        shooter.color = 5;
+        shooter.aim = BULLET_AIM_FAN_AT_PLAYER;
+        shooter.angle1 = Random_F32SignedInRange(0.22439948f);
+    } else {
+        shooter.color = 3;
+        shooter.angle1 = Random_F32SignedInRange(0.2617994f) + MATH_HALF_PI;
+    }
+    shooter.speed1 = Random_F32SignedInRange(0.4f) + load->speed;
+    if (g_Session->run.characters[to] == CHARACTER_AYA) {
+        shooter.speed1 *= 0.93f;
+    }
+    if (shooter.type == 3) {
+        shooter.speed1 += 0.3f;
+    }
+    const float max_speed = (float)g_Session->rank.value * 0.1f + 3.0f;
+    if (shooter.speed1 >= max_speed) {
+        shooter.speed1 = max_speed;
+    } else if (shooter.speed1 < 0.8f) {
+        shooter.speed1 = 0.8f;
+    }
+    shooter.sent_count = (int8_t)(load->sent_count + 1);
+    shooter.flags = BULLET_FLAG_SPAWN_2;
+    BulletPool_FirePattern(to, BULLET_SET_ATTACK, &shooter);
+}
+
+static bool M_SendBullet(EFFECT *const effect)
+{
+    EFFECT_SEND *const load = &effect->send.load;
+    if (load->wait != 0.0f) {
+        effect->hidden = true;
+        if (Timer_GetFloat(&effect->timer) >= load->wait) {
+            // The original pans by the side of the pool, which is never P1.
+            Sound_PlayEffectPanned(SOUND_EFFECT_ERASE, SOUND_SIDE_PAN);
+            load->wait = 0.0f;
+            Timer_Set(&effect->timer, 0);
+            effect->hidden = false;
+        }
+        return true;
+    }
+    if (M_FollowCurve(effect)) {
+        return true;
+    }
+    if (!g_Gui->round.decided) {
+        M_FireSentBullet(effect);
+    }
+    return false;
+}
+
+// Lands the spirit that a sent effect carries at its target once the
+// curve ends, as an enemy of its subroutine and level.
+static bool M_SendSpirit(EFFECT *const effect)
+{
+    if (M_FollowCurve(effect)) {
+        return true;
+    }
+    const EFFECT_SEND *const load = &effect->send.load;
+    EnemyPool_SpawnSpirit(
+        (SIDE_ID)(1 - load->from), load->sprite, load->color, effect->velocity,
+        load->speed);
+    return false;
+}
+
 // The types with a script 0 do not run yet; see EFFECT_TYPE.
 static const M_TYPE m_Types[EFFECT_TYPE_COUNT] = {
     [0] = { 28, nullptr, nullptr, nullptr },
-    [EFFECT_SEND_SPIRIT] = { 35, M_InitSpirit, M_Spirit, nullptr },
-    [EFFECT_SEND_SPIRIT + 1] = { 36, M_InitSpirit, M_Spirit, nullptr },
+    [EFFECT_SEND_BULLET] = { 33, M_InitSend, M_SendBullet, nullptr },
+    [2] = { 34, M_InitSend, M_SendBullet, nullptr },
+    [EFFECT_SEND_SPIRIT] = { 35, M_InitSend, M_SendSpirit, nullptr },
+    [4] = { 36, M_InitSend, M_SendSpirit, nullptr },
     [5] = { 32, nullptr, nullptr, nullptr },
     [EFFECT_RING] = { 86, M_InitRing, M_Ring, M_DrawRing },
     [8] = { 87, M_InitRing, M_Ring, M_DrawRing },
@@ -314,6 +389,9 @@ static CHAIN_STATUS M_Draw(void *const arg)
     const ANM_DRAW draw = Playfield_GetDraw(side);
     for (int32_t i = 0; i < pool->drawn_count; i++) {
         EFFECT *const effect = pool->drawn[i];
+        if (effect->hidden) {
+            continue;
+        }
         const M_TYPE *const type = &m_Types[effect->type];
         if (type->draw != nullptr) {
             type->draw(effect, &draw);
@@ -450,16 +528,13 @@ EFFECT *EffectPool_GetReserved(const SIDE_ID side, const int32_t slot)
     return &pool->effects[pool->count + slot];
 }
 
-EFFECT *EffectPool_SendSpirit(
-    const SIDE_ID from, const VEC3 pos, const int16_t sub, const int16_t level)
+EFFECT *EffectPool_Send(
+    const EFFECT_TYPE type, const VEC3 pos, const VEC3 target,
+    const EFFECT_SEND *const send)
 {
-    VEC3 velocity = {};
-    velocity.x = Random_F32SignedInRange(g_Playfield->area.width * 0.5f - 8.0f);
-    velocity.y = Random_F32InRange(128.0f);
-    EFFECT *const effect = M_Spawn(
-        SIDE_SHARED, (EFFECT_TYPE)(EFFECT_SEND_SPIRIT + from), pos, velocity, 1,
-        COLOR_WHITE);
-    effect->send.load.sprite = sub;
-    effect->send.load.color = level;
+    const EFFECT_TYPE sent = (EFFECT_TYPE)(type + send->from);
+    EFFECT *const effect =
+        M_Spawn(SIDE_SHARED, sent, pos, target, 1, COLOR_WHITE);
+    effect->send.load = *send;
     return effect;
 }
