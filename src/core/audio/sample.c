@@ -20,20 +20,20 @@ struct AUDIO_SAMPLE {
     size_t count;
     size_t capacity;
     size_t references;
-    atomic_bool *release_signal;
+    atomic_int *release_signal;
 };
 
 static AUDIO_SAMPLE *m_Samples;
 
 static void M_Free(AUDIO_SAMPLE *const sample)
 {
-    atomic_bool *const released = sample->release_signal;
+    atomic_int *const released = sample->release_signal;
     AudioJob_Close(&sample->job);
     Mem_Free(sample->error);
     Mem_Free(sample->pcm);
     Mem_Free(sample);
     if (released != nullptr) {
-        atomic_store(released, true);
+        atomic_fetch_add(released, 1);
     }
 }
 
@@ -171,18 +171,24 @@ RESULT AudioSample_GetInfo(
 
 void AudioSample_Free(AUDIO_SAMPLE *const sample)
 {
-    if (sample == nullptr) {
-        return;
-    }
-    atomic_bool released = false;
+    AudioSample_FreeEach(&sample, 1);
+}
+
+void AudioSample_FreeEach(
+    AUDIO_SAMPLE *const *const samples, const size_t count)
+{
+    atomic_int released = 0;
+    int waiting = 0;
     Audio_Lock();
-    sample->references--;
-    const bool wait = sample->references == 0;
-    if (wait) {
-        sample->release_signal = &released;
+    for (size_t i = 0; i < count; i++) {
+        AUDIO_SAMPLE *const sample = samples[i];
+        if (sample != nullptr && --sample->references == 0) {
+            sample->release_signal = &released;
+            waiting++;
+        }
     }
     Audio_Unlock();
-    while (wait && !atomic_load(&released)) {
+    while (atomic_load(&released) < waiting) {
         SDL_Delay(1);
     }
 }
