@@ -328,11 +328,7 @@ static void M_ColorByte(
     const uint32_t offset, const uint8_t mask, const uint8_t keep,
     const uint8_t color)
 {
-    for (size_t bit = 0; bit < 8; bit++) {
-        if ((mask & (0x80u >> bit)) != 0) {
-            Video_WritePixel((offset & 32767) * 8 + bit, keep, color);
-        }
-    }
+    Video_WriteBits((offset & 32767) * 8, mask, keep, color);
 }
 
 static void M_MaskGlyph(
