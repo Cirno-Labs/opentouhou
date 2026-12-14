@@ -175,9 +175,9 @@ TEST(a_full_item_gauge_spawns_a_pair_with_a_new_item)
         CHECK_EQ_INT(result.raise_players, i == 3598);
     }
 
-    // A round lost holds the gauge.
+    // A hold holds the gauge.
     const int32_t gauge = g_Session->rank.item_gauge;
-    Session_SetRoundLost(SIDE_P1, true);
+    Session_SetHeld(SIDE_P1, true);
     Session_AdvanceRank(false);
     CHECK_EQ_INT(g_Session->rank.item_gauge, gauge);
 }
@@ -359,4 +359,19 @@ TEST(the_story_last_round_gives_no_further_extends)
     Session_AddScore(SIDE_P1, 900000000);
     Session_EndScore();
     CHECK(!Session_GiveExtend());
+}
+
+TEST(lowering_the_item_gauge_stops_at_0)
+{
+    M_Setup(SESSION_MODE_MATCH, CHARACTER_REIMU, DIFFICULTY_NORMAL, 1);
+    Session_ResetRank();
+    for (int32_t i = 0; i < 10; i++) {
+        Session_AdvanceRank(false);
+    }
+    const int32_t gauge = g_Session->rank.item_gauge;
+    CHECK(gauge > 20);
+    Session_LowerItemGauge(20);
+    CHECK_EQ_INT(g_Session->rank.item_gauge, gauge - 20);
+    Session_LowerItemGauge(500);
+    CHECK_EQ_INT(g_Session->rank.item_gauge, 0);
 }

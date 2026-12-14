@@ -213,7 +213,7 @@ TEST(a_frozen_side_holds_and_a_lost_round_holds_both)
     CHECK_EQ_INT(g_Stages[SIDE_P2].frames, 3);
     CHECK(g_Stages[SIDE_P2].camera.current.fov == 2.0f);
     Session_SetFrozen(SIDE_P1, false);
-    Session_SetRoundLost(SIDE_P1, true);
+    Session_SetHeld(SIDE_P1, true);
     M_Run(2);
     CHECK_EQ_INT(g_Stages[SIDE_P1].frames, 0);
     CHECK_EQ_INT(g_Stages[SIDE_P2].frames, 3);

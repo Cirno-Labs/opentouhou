@@ -145,9 +145,10 @@ typedef struct {
         int32_t rounds_played;
         int32_t wins_needed;
         int32_t wins[2];
-        // Set for the side that lost the round, which holds its bullets,
-        // enemies and effects, until its boss attack clears it.
-        bool round_lost[2];
+        // Set for a side as a boss attack lands on it or it loses the
+        // round; holds both sides' players, bullets, enemies and effects
+        // until the side's spell card clears it (stateFlags & 0x1800).
+        bool held[2];
         // Hold the sides' bullets, enemies and effects; set by ECL.
         bool frozen[2];
     } match;
@@ -241,6 +242,9 @@ void Session_ResetRank(void);
 // per round played in the story, and takes 1000 from the item gauge.
 void Session_ResetRound(void);
 
+// Takes amount from the item gauge, down to 0, as a boss attack takes 500.
+void Session_LowerItemGauge(int32_t amount);
+
 // Lowers the rank for a death: takes 1500 from the item gauge, and lowers
 // the tier by 2 above 4, else by 1 above 2.
 void Session_LowerRankOnDeath(void);
@@ -283,7 +287,7 @@ bool Session_GiveExtend(void);
 void Session_StopExtends(void);
 
 void Session_SetFrozen(SIDE_ID side, bool frozen);
-void Session_SetRoundLost(SIDE_ID side, bool lost);
+void Session_SetHeld(SIDE_ID side, bool held);
 
 // Counts the frames of a round.
 void Session_AddFrame(void);

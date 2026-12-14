@@ -298,6 +298,9 @@ TEST(the_cpu_releases_its_charge_at_the_rolled_gauge)
 {
     M_Setup("release", false);
     Player_AddGauge(SIDE_P1, PLAYER_GAUGE_MAX);
+    // A release of 200 or more would start a boss attack on P2, which has
+    // no enemies to start.
+    g_PlayerCpu.start(SIDE_P1, 100.0f);
     const PLAYER *const player = &g_Players[SIDE_P1];
     int32_t held_frames = 0;
     bool released = false;

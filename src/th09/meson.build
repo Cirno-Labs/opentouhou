@@ -66,6 +66,7 @@ th09_lib = static_library(
   'session.c',
   'settings.c',
   'sound.c',
+  'spell_card.c',
   'stage.c',
   'strings.c',
   implicit_include_directories: false,

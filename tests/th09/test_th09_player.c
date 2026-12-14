@@ -344,3 +344,20 @@ TEST(slowing_a_frame_scales_the_movement_until_the_next_update)
     CHECK(player->move.frame_scale_y == 1.0f);
     M_Teardown();
 }
+
+TEST(a_sent_attack_raises_the_shot_or_the_base_level_up_to_16)
+{
+    M_Setup("raise_levels");
+    const int32_t other = g_Players[SIDE_P2].state.base_level;
+    Player_SetLevel(SIDE_P1, 15);
+    Player_RaiseShotLevel(SIDE_P1);
+    CHECK_EQ_INT(g_Players[SIDE_P1].state.level, 16);
+    CHECK_EQ_INT(g_Players[SIDE_P1].state.base_level, 15);
+    Player_RaiseShotLevel(SIDE_P1);
+    CHECK_EQ_INT(g_Players[SIDE_P1].state.level, 16);
+    Player_RaiseBaseLevel(SIDE_P1);
+    Player_RaiseBaseLevel(SIDE_P1);
+    CHECK_EQ_INT(g_Players[SIDE_P1].state.base_level, 16);
+    CHECK_EQ_INT(g_Players[SIDE_P2].state.base_level, other);
+    M_Teardown();
+}

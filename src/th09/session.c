@@ -653,8 +653,8 @@ void Session_SetRound(const int32_t round)
 void Session_StartStage(const bool loads)
 {
     M_ResetState();
-    m_Session.match.round_lost[SIDE_P1] = false;
-    m_Session.match.round_lost[SIDE_P2] = false;
+    m_Session.match.held[SIDE_P1] = false;
+    m_Session.match.held[SIDE_P2] = false;
     m_Session.run.continued_this_stage = false;
     m_Session.rank.last_item = -1;
     m_Session.run.frames = 0;
@@ -780,7 +780,12 @@ void Session_ResetRound(void)
     }
     m_Session.rank.frames = 0;
     m_Session.run.frames = 0;
-    m_Session.rank.item_gauge -= 1000;
+    Session_LowerItemGauge(1000);
+}
+
+void Session_LowerItemGauge(const int32_t amount)
+{
+    m_Session.rank.item_gauge -= amount;
     if (m_Session.rank.item_gauge < 0) {
         m_Session.rank.item_gauge = 0;
     }
@@ -788,10 +793,7 @@ void Session_ResetRound(void)
 
 void Session_LowerRankOnDeath(void)
 {
-    m_Session.rank.item_gauge -= 1500;
-    if (m_Session.rank.item_gauge < 0) {
-        m_Session.rank.item_gauge = 0;
-    }
+    Session_LowerItemGauge(1500);
     if (m_Session.rank.tier > 4) {
         m_Session.rank.tier -= 2;
     } else if (m_Session.rank.tier > 2) {
@@ -861,8 +863,7 @@ SESSION_RANK_RESULT Session_AdvanceRank(const bool dialogue_running)
         && m_Session.rank.tier_frames % 720 == 719) {
         m_Session.rank.tier++;
     }
-    if (!m_Session.match.round_lost[SIDE_P1]
-        && !m_Session.match.round_lost[SIDE_P2]
+    if (!m_Session.match.held[SIDE_P1] && !m_Session.match.held[SIDE_P2]
         && !m_Session.match.frozen[SIDE_P1]) {
         m_Session.rank.item_gauge += M_GetItemGaugeGain(frames);
     }
@@ -975,10 +976,10 @@ void Session_SetFrozen(const SIDE_ID side, const bool frozen)
     m_Session.match.frozen[side] = frozen;
 }
 
-void Session_SetRoundLost(const SIDE_ID side, const bool lost)
+void Session_SetHeld(const SIDE_ID side, const bool held)
 {
     M_CheckSide(side);
-    m_Session.match.round_lost[side] = lost;
+    m_Session.match.held[side] = held;
 }
 
 void Session_AddFrame(void)

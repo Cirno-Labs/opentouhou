@@ -398,6 +398,11 @@ void Player_SetLevel(SIDE_ID side, int32_t level);
 // does.
 void Player_RaiseLevel(SIDE_ID side);
 
+// Raise side's shot level, or the level each round starts from, by 1 up
+// to 16, as the boss attacks that side sends do.
+void Player_RaiseShotLevel(SIDE_ID side);
+void Player_RaiseBaseLevel(SIDE_ID side);
+
 // Sets the state, as the enemies and the spell cards do.
 void Player_SetState(SIDE_ID side, PLAYER_STATE state);
 
