@@ -211,6 +211,12 @@ static void M_BoxFill(
         return;
     }
     for (int32_t y = y2; y >= y1; y--) {
+        if (m_Charger.disabled_planes == 0) {
+            Video_FillPixels(
+                (uint32_t)(y * 640 + x1), (size_t)(x2 - x1 + 1),
+                m_Charger.bits);
+            continue;
+        }
         for (int32_t x = x1; x <= x2; x++) {
             Video_WritePixel(
                 (uint32_t)(y * 640 + x), m_Charger.disabled_planes,
@@ -1022,12 +1028,13 @@ static void M_Gaiji(
 {
     for (size_t y = 0; y < 16; y++) {
         const uint16_t start = (uint16_t)(offset + y * 80);
-        for (size_t x = 0; x < 16; x++) {
-            if ((rows[y] & (0x8000u >> x)) != 0) {
-                const size_t pixel =
-                    ((start + (x + shift) / 8) % VIDEO_PLANE_SIZE) * 8
-                    + (x + shift) % 8;
-                Video_WritePixel(pixel, 0, color & 15);
+        // The row spans three bytes from start, the first shifted right.
+        const uint32_t bits = (uint32_t)rows[y] << (8 - shift);
+        for (size_t byte = 0; byte < 3; byte++) {
+            const uint8_t mask = (uint8_t)(bits >> (16 - byte * 8));
+            if (mask != 0) {
+                const size_t pixel = ((start + byte) % VIDEO_PLANE_SIZE) * 8;
+                Video_WriteBits(pixel, mask, 0, color & 15);
             }
         }
     }
