@@ -965,8 +965,13 @@ static RESULT M_Added(void *const arg)
         MUST(Anm_Load(ANM_SLOT_ENEMY, M_GetAnmPath(), ENEMY_FIRST_SCRIPT));
         m_AnmLoaded = true;
     }
-    // ecl: load enemy.ecl and the other side's character's ecl_path.
-    const RESULT result = EnemyTimeline_Load(side);
+    RESULT result = EnemyEcl_Load(side);
+    if (IS_OK(result)) {
+        result = EnemyTimeline_Load(side);
+        if (!IS_OK(result)) {
+            EnemyEcl_Free(side);
+        }
+    }
     if (!IS_OK(result) && loads) {
         Anm_Free(ANM_SLOT_ENEMY);
         m_AnmLoaded = false;
@@ -988,7 +993,7 @@ static void M_Deleted(void *const arg)
         Anm_Free(ANM_SLOT_ENEMY);
         m_AnmLoaded = false;
     }
-    // ecl: free both script files.
+    EnemyEcl_Free(side);
     EnemyTimeline_Free(side);
 }
 

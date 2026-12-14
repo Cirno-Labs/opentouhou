@@ -10,6 +10,7 @@
 #include "th09/ascii.h"
 #include "th09/game_time.h"
 #include "th09/menu.h"
+#include "th09/player.h"
 #include "th09/progress.h"
 #include "th09/saves.h"
 #include "th09/scene.h"
@@ -180,7 +181,8 @@ static void M_WritePlayers(void)
 }
 
 // Writes the files of the effects and the enemies: etama.anm, each enemy
-// ANM, and enemy.ecl with one empty timeline.
+// ANM, enemy.ecl with one empty timeline, and each character's empty
+// plXX.ecl.
 static void M_WriteEnemies(void)
 {
     M_WriteAnm("etama.anm", 0x80);
@@ -189,6 +191,11 @@ static void M_WriteEnemies(void)
     M_WriteAnm("enemy13.anm", 8);
     const int32_t ecl[4] = { 0x900, 1 << 16, 12, -1 };
     Th09Data_WriteFile(m_Directory, "enemy.ecl", ecl, sizeof(ecl));
+    const int32_t character[2] = { 0x900, 0 };
+    for (int32_t i = 0; i < 16; i++) {
+        const char *const path = g_PlayerCharacters[i].ecl_path;
+        Th09Data_WriteFile(m_Directory, path, character, sizeof(character));
+    }
 }
 
 void MenuSetup_Start(const char *const case_name)
