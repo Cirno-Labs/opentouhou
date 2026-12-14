@@ -3,3 +3,22 @@
 ## Unreleased
 
 - Added the initial TH05 host with original data checks.
+- Added native packages for Windows, Linux and macOS, and the web
+  player, which plays the game in a browser.
+- Added TH05 startup, title, options and character selection menus for
+  Reimu, Marisa, Mima and Yuuka, with their music transitions.
+- Added TH05 score browsing and the music room with its piano.
+- Added the six normal TH05 stages with their midbosses, the bosses
+  from Sara to Shinki, dialogue, bombs and pause.
+- Added the TH05 Extra Stage with Alice and its unlock per character.
+- Added TH05 Game Over, Continue and score-name entry.
+- Added the good, bad and Extra endings of every character, the staff
+  roll, the all-cast roll and the verdict.
+- Added the attract demos, including the hidden Extra demo once all four
+  characters cleared the Extra Stage.
+- Added import of original TH05 options from `MIKO.CFG` on the first
+  native run, and of high scores from `GENSOU.SCR`.
+- Added TH05 high-score storage in the user folder.
+- Added a default-on fix for bold text, which the original draws with
+  a part of each letter repeated 15 pixels to its right; disabling
+  `[fixes] bold_text` restores the original.
