@@ -345,6 +345,15 @@ BULLET *BulletPool_FirePattern(
 // laser, or a spare laser that never runs when no slot is free.
 LASER *BulletPool_SpawnLaser(SIDE_ID side, const BULLET_SHOOTER *shooter);
 
+// Doubles each bullet of side within radius of pos that was not doubled
+// yet, but for those whose type starts at etama sprite 0x14a, the attack
+// sets first: fires a copy of type type in color 0 into the bullet's set
+// at its angle, faster by speeds[set], and marks both as doubled. Eiki's
+// extra attack does it.
+void BulletPool_DoubleNear(
+    SIDE_ID side, VEC3 pos, float radius, int16_t type,
+    const float speeds[BULLET_SET_COUNT]);
+
 // Zeroes shooter, with no bullet sound.
 void BulletPool_ResetShooter(BULLET_SHOOTER *shooter);
 

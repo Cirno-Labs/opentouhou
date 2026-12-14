@@ -693,3 +693,122 @@ TEST(ayas_gust_dives_at_the_player_trailing_three_sprites)
     M_End(&attack);
     M_Teardown();
 }
+
+// The bursts and the discs
+
+TEST(reisens_burst_opens_near_the_player_and_hits_for_29_frames)
+{
+    M_Setup("reisen_burst");
+    const EX_ATTACK_TYPE *const type = g_PlayerCharacterReisen.ex_attacks[1];
+    const EX_ATTACK_AIM aim = {
+        .landing = { 0.0f, 320.0f, 0.0f },
+        .heading = MATH_HALF_PI,
+    };
+    EX_ATTACK attack = M_StartAimed(type, SIDE_P2, m_From, aim);
+    M_Land(&attack);
+    CHECK(attack.pos.x == 0.0f && attack.pos.y == 320.0f);
+    // Lands 64 above the player, then bursts on its first fall.
+    CHECK(M_Step(&attack));
+    CHECK(!attack.vms[0].shown);
+    CHECK(M_Step(&attack));
+    CHECK_EQ_INT(M_TakeThreats(), 0);
+    float radius = 0.0f;
+    int32_t hits = 0;
+    for (int32_t i = 0; i < 40 && M_Step(&attack); i++) {
+        if (M_TakeThreats() == 0) {
+            continue;
+        }
+        const float hit = g_Players[SIDE_P2].threats.items[0].radius;
+        CHECK(hit > radius);
+        if (hits == 0) {
+            const float t = 1.0f - 2.0f * 0.020833334f;
+            CHECK(M_Near(hit, (1.0f - t * t) * 64.0f * 0.8f));
+        }
+        radius = hit;
+        hits++;
+    }
+    CHECK_EQ_INT(hits, 29);
+    M_End(&attack);
+    M_Teardown();
+}
+
+TEST(medicines_poison_slows_the_player_within_64_from_frame_21)
+{
+    M_Setup("medicine_poison");
+    const EX_ATTACK_TYPE *const type = g_PlayerCharacterMedicine.ex_attacks[0];
+    EX_ATTACK attack = M_Start(type, SIDE_P1, m_From);
+    M_Land(&attack);
+    CHECK(!attack.vms[0].visible);
+    PLAYER *const player = M_Player(SIDE_P2);
+    player->pos = Vec3_Add(attack.pos, (VEC3) { 60.0f, 0.0f, 0.0f });
+    player->move.frame_scale_x = 1.0f;
+    player->move.frame_scale_y = 1.0f;
+    for (int32_t i = 0; i < 20; i++) {
+        CHECK(M_Step(&attack));
+    }
+    CHECK(player->move.frame_scale_x == 1.0f);
+    CHECK(M_Step(&attack));
+    CHECK(M_Near(player->move.frame_scale_x, 0.4f));
+    CHECK(M_Near(player->move.frame_scale_y, 0.4f));
+    player->move.frame_scale_x = 1.0f;
+    player->pos = Vec3_Add(attack.pos, (VEC3) { 65.0f, 0.0f, 0.0f });
+    CHECK(M_Step(&attack));
+    CHECK(player->move.frame_scale_x == 1.0f);
+    player->move.frame_scale_y = 1.0f;
+    M_End(&attack);
+    M_Teardown();
+}
+
+TEST(eikis_mirror_doubles_the_bullets_within_32_but_type_0x14a)
+{
+    M_Setup("eiki_mirror");
+    const EX_ATTACK_TYPE *const type = g_PlayerCharacterEiki.ex_attacks[0];
+    EX_ATTACK attack = M_Start(type, SIDE_P1, m_From);
+    M_Land(&attack);
+    BULLET_SHOOTER shooter;
+    BulletPool_ResetShooter(&shooter);
+    shooter.pos = attack.pos;
+    shooter.columns = 1;
+    shooter.rows = 1;
+    BULLET *const near =
+        BulletPool_FirePattern(SIDE_P2, BULLET_SET_ATTACK, &shooter);
+    shooter.pos = Vec3_Add(attack.pos, (VEC3) { 0.0f, 31.0f, 0.0f });
+    BULLET *const skipped =
+        BulletPool_FirePattern(SIDE_P2, BULLET_SET_ATTACK, &shooter);
+    skipped->sprites.first_sprite = EFFECT_FIRST_SCRIPT + 0x14a;
+    shooter.pos = Vec3_Add(attack.pos, (VEC3) { 0.0f, 33.0f, 0.0f });
+    BulletPool_FirePattern(SIDE_P2, BULLET_SET_ATTACK, &shooter);
+    CHECK_EQ_INT(M_CountBullets(SIDE_P2), 3);
+    CHECK(M_Step(&attack));
+    CHECK_EQ_INT(M_CountBullets(SIDE_P2), 4);
+    CHECK(near->doubled);
+    CHECK(!skipped->doubled);
+    CHECK(M_Step(&attack));
+    CHECK_EQ_INT(M_CountBullets(SIDE_P2), 4);
+    M_End(&attack);
+    M_Teardown();
+}
+
+TEST(reisens_aimed_burst_from_an_enemy_lands_where_the_send_aims)
+{
+    M_Setup("reisen_aimed");
+    CHECK(Result_Log(ExAttack_Register(), LOG_LEVEL_ERROR));
+    const EX_ATTACK_AIM aim = {
+        .landing = { 40.0f, 300.0f, 0.0f },
+        .heading = MATH_HALF_PI,
+    };
+    ExAttack_SendFromEnemy(22, SIDE_P2, m_From, aim);
+    const EX_ATTACK *const attack = &g_ExAttacks->attacks[0];
+    CHECK(attack->active);
+    CHECK_EQ_INT(attack->origin, SIDE_P2);
+    CHECK(attack->aim.landing.x == 40.0f && attack->aim.landing.y == 300.0f);
+    for (int32_t i = 0; i < 91; i++) {
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(attack->layer, SIDE_SHARED);
+    Chain_RunCalc();
+    CHECK_EQ_INT(attack->layer, SIDE_P2);
+    CHECK(attack->pos.x == 40.0f && attack->pos.y == 300.0f);
+    ExAttack_Remove();
+    M_Teardown();
+}

@@ -4,6 +4,9 @@
 #include "th09/session.h"
 #include "th09/sound.h"
 
+#include "core/math/common.h"
+#include "core/math/x87.h"
+
 // Starts extra attack kind at pos on the enemy's side, sent by the other
 // side.
 static void M_SendExAttack(
@@ -62,13 +65,23 @@ static void M_SendExAttack12(ENEMY *const enemy, const ECL_INSTR *const instr)
     M_SendStream(enemy, 12);
 }
 
-// Sends three, each toward a point 64 from pos at 72, 90 and 108
-// degrees, which ex_attack takes with the send.
-static void M_SendExAttack22(
-    [[maybe_unused]] ENEMY *const enemy,
-    [[maybe_unused]] const ECL_INSTR *const instr)
+// Starts three of type 22, each landing 64 from pos at 72, 90 and 108
+// degrees and falling at that angle.
+static void M_SendExAttack22(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
-    // ex_attack: start type 22 once it is ported.
+    static const float angles[3] = {
+        MATH_HALF_PI,
+        MATH_PI_RATIO(2, 5),
+        MATH_PI_RATIO(3, 5),
+    };
+    const VEC3 pos = enemy->move.pos;
+    for (int32_t i = 0; i < 3; i++) {
+        EX_ATTACK_AIM aim = { .heading = angles[i] };
+        X87_SinCosScale(angles[i], 64.0f, &aim.landing.x, &aim.landing.y);
+        aim.landing.x += pos.x;
+        aim.landing.y += pos.y;
+        ExAttack_SendFromEnemy(22, enemy->side, pos, aim);
+    }
 }
 
 static void M_SendExAttack23(ENEMY *const enemy, const ECL_INSTR *const instr)
