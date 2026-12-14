@@ -739,8 +739,12 @@ ECL_STEP EnemyEcl_PolarNormalized(
     const float angle =
         Angle_AddNormalize(EnemyEcl_GetFloatArg(enemy, instr, 2), 0.0f);
     const float radius = EnemyEcl_GetFloatArg(enemy, instr, 3);
-    EnemyEcl_SetFloatArg(enemy, instr, 0, X87_Cos(angle) * radius);
-    EnemyEcl_SetFloatArg(enemy, instr, 1, X87_Sin(angle) * radius);
+    // fcos and fsin stay unrounded into the multiply.
+    float x = 0.0f;
+    float y = 0.0f;
+    X87_SinCosScale(angle, radius, &x, &y);
+    EnemyEcl_SetFloatArg(enemy, instr, 0, x);
+    EnemyEcl_SetFloatArg(enemy, instr, 1, y);
     return ECL_STEP_NEXT;
 }
 
@@ -792,13 +796,18 @@ ECL_STEP EnemyEcl_GetBossFloat(
 ECL_STEP EnemyEcl_Polar(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    // The second pair of operands is read after the first store.
-    float angle = EnemyEcl_GetFloatArg(enemy, instr, 2);
-    float radius = EnemyEcl_GetFloatArg(enemy, instr, 3);
-    EnemyEcl_SetFloatArg(enemy, instr, 1, X87_Sin(angle) * radius);
-    angle = EnemyEcl_GetFloatArg(enemy, instr, 2);
-    radius = EnemyEcl_GetFloatArg(enemy, instr, 3);
-    EnemyEcl_SetFloatArg(enemy, instr, 0, X87_Cos(angle) * radius);
+    // The second pair of operands is read after the first store. fsin and
+    // fcos stay unrounded into the multiply.
+    float x = 0.0f;
+    float y = 0.0f;
+    X87_SinCosScale(
+        EnemyEcl_GetFloatArg(enemy, instr, 2),
+        EnemyEcl_GetFloatArg(enemy, instr, 3), &x, &y);
+    EnemyEcl_SetFloatArg(enemy, instr, 1, y);
+    X87_SinCosScale(
+        EnemyEcl_GetFloatArg(enemy, instr, 2),
+        EnemyEcl_GetFloatArg(enemy, instr, 3), &x, &y);
+    EnemyEcl_SetFloatArg(enemy, instr, 0, x);
     return ECL_STEP_NEXT;
 }
 

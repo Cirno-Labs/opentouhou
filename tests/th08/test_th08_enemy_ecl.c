@@ -767,6 +767,27 @@ TEST(operands_name_different_variables_in_each_table)
     M_TearDownRun();
 }
 
+TEST(polar_rounds_each_product_once)
+{
+    M_SetUpRun("polar");
+    EclBuilder_BeginSub(&m_Builder);
+    M_INSTR(
+        0, 0, ECL_OP_POLAR_NORMALIZED, 3, M_F(10016.0f), M_F(10017.0f),
+        M_F(2.5f), M_F(5.0f));
+    M_INSTR(
+        0, 0, ECL_OP_POLAR, 3, M_F(10018.0f), M_F(10019.0f), M_F(2.5f),
+        M_F(5.0f));
+    M_Start();
+    M_Frames(1);
+    // Rounding cos and sin to float before the multiply gives
+    // -0x1.005daep+2 and 0x1.7f05acp+1.
+    CHECK(M_Floats()[0] == -0x1.005db0p+2f);
+    CHECK(M_Floats()[1] == 0x1.7f05aep+1f);
+    CHECK(M_Floats()[2] == -0x1.005db0p+2f);
+    CHECK(M_Floats()[3] == 0x1.7f05aep+1f);
+    M_TearDownRun();
+}
+
 TEST(call_arguments_last_across_loads)
 {
     M_SetUpRun("call_args");
