@@ -162,6 +162,13 @@ static RESULT M_Attach(const RETAIL_PORT *const port)
             && (work_dir[length] == L'\\' || work_dir[length] == L'\0'),
         "out_dir lies in game_dir");
     MUST(Driver_Open(&port->port, run, "retail", &m_Retail.driver));
+    const char *const mods = Driver_Mods(m_Retail.driver);
+    FAIL_IF(
+        mods[0] != '\0' && run->thcrap_config == nullptr,
+        "the mods %s need --thcrap and --thcrap-config", mods);
+    FAIL_IF(
+        mods[0] == '\0' && run->thcrap_config != nullptr,
+        "--thcrap: the run has no mods");
     size_t count;
     const STAGED_FILE *const staged = Driver_Staged(m_Retail.driver, &count);
     MUST(Overlay_Install(
