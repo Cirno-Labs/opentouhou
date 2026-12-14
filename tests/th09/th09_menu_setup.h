@@ -25,6 +25,10 @@ void MenuSetup_WriteFile(const char *name, const void *data, size_t size);
 void MenuSetup_WriteMsg(
     const char *name, const TH09_DATA_MSG_SCRIPT *scripts, int32_t count);
 
+// Mounts the directory again, so that the files written since the last
+// mount are found.
+void MenuSetup_Remount(void);
+
 void MenuSetup_Stop(void);
 
 // Runs one tick with P1's and P2's samples.

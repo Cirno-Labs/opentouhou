@@ -250,6 +250,12 @@ void MenuSetup_WriteMsg(
     Th09Data_WriteMsg(m_Directory, name, scripts, count);
 }
 
+void MenuSetup_Remount(void)
+{
+    Th09Data_Unmount();
+    CHECK(Result_Log(Th09Data_Mount(m_Directory), LOG_LEVEL_ERROR));
+}
+
 void MenuSetup_Stop(void)
 {
     Chain_Shutdown();
