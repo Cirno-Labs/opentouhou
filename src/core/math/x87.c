@@ -40,6 +40,17 @@ void X87_SinCosScale(
     *y = (float)(otm_Sin(a) * r);
 }
 
+void X87_SinCosScale2(
+    const float angle, const float a, const float b, float *const x,
+    float *const y)
+{
+    float scaled_x = 0.0f;
+    float scaled_y = 0.0f;
+    X87_SinCosScale(angle, a, &scaled_x, &scaled_y);
+    *x = scaled_x * b;
+    *y = scaled_y * b;
+}
+
 float X87_Rint(const float x)
 {
     if (!isfinite(x) || fabsf(x) >= 8388608.0f) { // 2**23: already integral
