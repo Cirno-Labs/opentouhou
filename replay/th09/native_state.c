@@ -42,13 +42,17 @@ static void M_SampleStage(
 #define M_BULLET_COLUMNS (TH09_COLUMN_p2_bullets - TH09_COLUMN_p1_bullets)
 
 // Fills the bullet columns from column on with the bullets in play of
-// side and the position of the first in slot order.
+// side and the position of the first in slot order, or with 0 while side
+// has no stage, as retail frees its pools with it.
 static void M_SampleBullets(
     uint32_t *const row, const int32_t column, const SIDE_ID side)
 {
     const BULLET_POOL *const pool = &g_BulletPools[side];
     uint32_t *const out = &row[column];
     memset(out, 0, M_BULLET_COLUMNS * sizeof(*row));
+    if (g_Stages[side].data.script == nullptr) {
+        return;
+    }
     for (int32_t i = BULLET_COUNT - 1; i >= 0; i--) {
         const BULLET *const bullet = &pool->bullets[i];
         if (bullet->state == BULLET_FREE) {
@@ -85,12 +89,15 @@ static void M_SamplePlayer(
     (TH09_COLUMN_p2_enemy_count - TH09_COLUMN_p1_enemy_count)
 
 // Fills the enemy columns from column on: the count of side's active
-// enemies, then where the first two are.
+// enemies, then where the first two are; 0 while side has no stage.
 static void M_SampleEnemies(
     uint32_t *const row, const int32_t column, const SIDE_ID side)
 {
     uint32_t *const out = &row[column];
     memset(out, 0, M_ENEMY_COLUMNS * sizeof(*row));
+    if (g_Stages[side].data.script == nullptr) {
+        return;
+    }
     for (int32_t i = 0; i < ENEMY_COUNT; i++) {
         const ENEMY *const enemy = &g_EnemyPools[side].enemies[i];
         if (!enemy->flags.active) {
