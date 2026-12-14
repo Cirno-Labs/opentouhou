@@ -76,6 +76,14 @@ th09_tests = {
       'sources': th09_menu,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th09/enemy': {
+      'sources': th09_anm,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
+    'th09/enemy/timeline': {
+      'sources': th09_anm,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th09/scenes/gameplay': {
       'part': 'th09_gameplay',
       'sources': th09_menu,

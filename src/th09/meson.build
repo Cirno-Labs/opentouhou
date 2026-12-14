@@ -9,6 +9,8 @@ th09_lib = static_library(
   'buttons.c',
   'data.c',
   'effect_pool.c',
+  'enemy/pool.c',
+  'enemy/timeline.c',
   'engine_config.c',
   'game.c',
   'game_time.c',
