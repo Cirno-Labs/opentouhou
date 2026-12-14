@@ -9,25 +9,23 @@
 
 #include <string.h>
 
-// The graphics charger (GRCG): each write sets the masked bits of the
-// enabled planes to their tile bytes.
+// The graphics charger (GRCG): each write sets the enabled planes of the
+// masked pixels to their tiles. Every tile here is all ones or all zeros,
+// so the pixels get the same bits.
 typedef struct {
     uint8_t disabled_planes;
-    uint8_t tiles[4];
+    uint8_t bits;
 } CHARGER;
 
 static CHARGER m_Charger;
 
 static void M_WriteByte(const uint16_t offset, const uint8_t mask)
 {
-    const uint16_t address = offset & 0x7fff;
-    for (uint8_t plane = 0; plane < 4; plane++) {
-        if ((m_Charger.disabled_planes & (1u << plane)) == 0) {
-            const uint8_t previous =
-                Video_ReadPlaneByte(g_Video->drawing_page, plane, address);
-            const uint8_t bits =
-                (previous & ~mask) | (m_Charger.tiles[plane] & mask);
-            Video_WritePlaneByte(plane, address, bits);
+    const uint32_t first = (uint32_t)(offset & 0x7fff) * 8;
+    for (uint32_t bit = 0; bit < 8; bit++) {
+        if ((mask & (0x80u >> bit)) != 0) {
+            Video_WritePixel(
+                first + bit, m_Charger.disabled_planes, m_Charger.bits);
         }
     }
 }
@@ -42,10 +40,7 @@ static void M_Charge(const uint8_t color, const DRAW_BLEND blend)
 {
     const bool keep_others = blend == DRAW_OR;
     m_Charger.disabled_planes = keep_others ? ~color & 15 : 0;
-    for (size_t plane = 0; plane < 4; plane++) {
-        const bool set = keep_others || (color & (1u << plane)) != 0;
-        m_Charger.tiles[plane] = set ? 255 : 0;
-    }
+    m_Charger.bits = color & 15;
 }
 
 static CLIP m_Clip;
@@ -220,15 +215,10 @@ static void M_BoxFill(
         return;
     }
     for (int32_t y = y2; y >= y1; y--) {
-        for (int32_t byte = x1 / 16 * 2; byte <= x2 / 16 * 2 + 1; byte++) {
-            uint8_t mask = 0;
-            for (int32_t bit = 0; bit < 8; bit++) {
-                if (byte * 8 + bit >= x1 && byte * 8 + bit <= x2) {
-                    mask |= 0x80u >> bit;
-                }
-            }
-            const uint16_t offset = y * 80 + byte;
-            M_WriteByte(offset, mask);
+        for (int32_t x = x1; x <= x2; x++) {
+            Video_WritePixel(
+                (uint32_t)(y * 640 + x), m_Charger.disabled_planes,
+                m_Charger.bits);
         }
     }
 }
