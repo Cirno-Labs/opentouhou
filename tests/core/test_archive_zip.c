@@ -6,7 +6,6 @@
 #include "core/archive.h"
 #include "core/archive/formats/zip.h"
 #include "core/base/memory.h"
-#include "core/hash/crc32.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
 
@@ -390,7 +389,7 @@ static ZIP_BUILDER_ARCHIVE M_LargeZip(const size_t size)
     while (status != Z_STREAM_END) {
         const size_t count =
             remaining < sizeof(input) ? remaining : sizeof(input);
-        crc = Crc32_Update(crc, input, count);
+        crc = (uint32_t)crc32(crc, input, (uInt)count);
         stream.next_in = input;
         stream.avail_in = (uInt)count;
         remaining -= count;
