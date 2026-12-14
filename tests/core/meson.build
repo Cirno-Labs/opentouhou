@@ -102,6 +102,18 @@ test(
 )
 
 test(
+  'core/net/udp',
+  executable(
+    'test_core_net_udp',
+    'net/test_core_net_udp.c',
+    implicit_include_directories: false,
+    link_with: [core_base_lib],
+    dependencies: [core_net_dep],
+  ),
+  suite: ['unit', 'core'],
+)
+
+test(
   'core/archive/hdi',
   executable(
     'test_archive_hdi',

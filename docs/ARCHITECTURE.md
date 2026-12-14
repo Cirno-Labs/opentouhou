@@ -229,6 +229,7 @@ core/config   our settings
 core/engine_file
               the engine config file: options and replaced text
 core/input    devices, bindings, per-player input for each tick
+core/net      UDP datagrams to one peer
 core/os       folder rules, the log file, fatal error boxes
 core/scene    the scene driver
 core/host     the HOST table of what a game asks of its host, the

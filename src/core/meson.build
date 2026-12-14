@@ -106,6 +106,29 @@ core_host_lib = static_library(
   implicit_include_directories: false,
 )
 
+# core/net needs core/base and the system's sockets: Winsock on Windows.
+# The browser has none, so its backend only fails.
+if host_machine.system() == 'emscripten'
+  net_backend = 'net/backend_web.c'
+  net_system = dependency('', required: false)
+elif host_machine.system() == 'windows'
+  net_backend = 'net/backend_sockets.c'
+  net_system = meson.get_compiler('c').find_library('ws2_32')
+else
+  net_backend = 'net/backend_sockets.c'
+  net_system = dependency('', required: false)
+endif
+core_net_lib = static_library(
+  'core_net',
+  'net/udp.c',
+  net_backend,
+  implicit_include_directories: false,
+)
+core_net_dep = declare_dependency(
+  link_with: core_net_lib,
+  dependencies: net_system,
+)
+
 if not build_games
   subdir_done()
 endif
