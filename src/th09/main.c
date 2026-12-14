@@ -8,6 +8,7 @@
 #include "th09/progress.h"
 #include "th09/saves.h"
 #include "th09/scenes/gameplay.h"
+#include "th09/scenes/title.h"
 #include "th09/session.h"
 #include "th09/settings.h"
 #include "th09/sound.h"
@@ -16,13 +17,39 @@
 
 #include "core/base/hook.h"
 #include "core/base/log.h"
+#include "core/base/memory.h"
 #include "core/host.h"
 #include "core/host/sdl.h"
+#include "core/vfs.h"
 #include "stg/random.h"
+#include "stg/replay_files.h"
 
 #include <time.h>
 
 static bool m_GameInitialized;
+
+// Keeps the demo replays of the title for playback, as the saves keep the
+// user's replays. The title plays no demo whose file is missing.
+static void M_KeepDemos(void)
+{
+    for (int32_t i = 0; i < TITLE_DEMO_COUNT; i++) {
+        const char *const path = Title_GetDemoPath(i);
+        READER reader;
+        if (!Result_Log(
+                Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader),
+                LOG_LEVEL_WARNING)) {
+            continue;
+        }
+        const size_t size = Reader_Remaining(&reader);
+        uint8_t *const data = Reader_ReadAlloc(&reader, size, &g_HeapAllocator);
+        if (Result_Log(Reader_Result(&reader), LOG_LEVEL_WARNING)) {
+            ReplayFiles_Add(path, data, size);
+        } else if (data != nullptr) {
+            Allocator_Free(&g_HeapAllocator, data, size);
+        }
+        Reader_Close(&reader);
+    }
+}
 
 static RESULT M_Init(void)
 {
@@ -31,6 +58,7 @@ static RESULT M_Init(void)
     MUST(Anm_InitText(g_EngineConfig->text.font));
     Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
     Saves_Load();
+    M_KeepDemos();
     Progress_Reset();
     Gameplay_Reset();
     Progress_Load();

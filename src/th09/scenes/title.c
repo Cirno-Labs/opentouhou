@@ -12,8 +12,10 @@
 #include "th09/sound.h"
 #include "th09/strings.h"
 
+#include "core/base/assert.h"
 #include "core/base/color.h"
 #include "core/base/log.h"
+#include "stg/replay_files.h"
 
 #include <string.h>
 
@@ -87,6 +89,12 @@ static const STRING m_TitleHelp[M_ENTRIES] = {
 };
 
 static M_TITLE m_Title;
+static const char *const m_DemoPaths[TITLE_DEMO_COUNT] = {
+    "demo/demorpy0.rpy",
+    "demo/demorpy1.rpy",
+    "demo/demorpy2.rpy",
+};
+
 static int32_t m_DemoIndex; // the demo that comes next
 
 static bool M_IsExtraOpen(void)
@@ -139,13 +147,30 @@ static void M_OpenSelect(M_TITLE *const title)
     Session_SetLives(SIDE_P2, 10);
 }
 
-// Moves on to the next demo. The original starts it in the gameplay scene.
-static void M_StartDemo(M_TITLE *const title)
+// Starts the next demo, a match on Lunatic, and leaves the title. The
+// replay sets who plays each side. Returns false when the demo's file is
+// missing, which the original finds only as the match loads.
+static bool M_StartDemo(M_TITLE *const title)
 {
-    // session: start demo/demorpy<m_DemoIndex>.rpy as a demo, Com vs Com
-    // on Lunatic, and leave the title.
+    const char *const path = m_DemoPaths[m_DemoIndex];
+    size_t size = 0;
+    if (ReplayFiles_Find(path, &size) == nullptr) {
+        LOG_ERROR("no demo replay %s", path);
+        title->idle_frames = 0;
+        return false;
+    }
     m_DemoIndex = (m_DemoIndex + 1) % TITLE_DEMO_COUNT;
-    title->idle_frames = 0;
+    SCENE_EVENT_START_ARGS start = { .kind = SCENE_EVENT_START_DEMO };
+    const size_t path_size = strlen(path) + 1;
+    ASSERT(path_size <= sizeof(start.replay_path));
+    memcpy(start.replay_path, path, path_size);
+    Session_SetRound(SESSION_MATCH_ROUND);
+    Session_SetDifficulty(DIFFICULTY_LUNATIC);
+    Session_SetCpu(SIDE_P1, false);
+    Session_SetCpu(SIDE_P2, true);
+    Session_SetMode(SESSION_MODE_MATCH);
+    Scene_NotifyWith(SCENE_EVENT_START, &start, sizeof(start));
+    return true;
 }
 
 static CHAIN_STATUS M_EnterTitle(M_TITLE *const title)
@@ -265,9 +290,8 @@ static CHAIN_STATUS M_UpdateTitleMenu(M_TITLE *const title)
         title->idle_frames = 0;
     }
     title->idle_frames++;
-    if (title->idle_frames > M_IDLE_FRAMES) {
-        M_StartDemo(title);
-        return CHAIN_CONTINUE;
+    if (title->idle_frames > M_IDLE_FRAMES && M_StartDemo(title)) {
+        return CHAIN_REMOVE;
     }
     if (Buttons_IsPressed(SIDE_SHARED, BUTTONS_MASK_ok)) {
         const CHAIN_STATUS status = M_ConfirmTitleEntry(title);
@@ -399,6 +423,12 @@ static void M_End(const SCENE to)
     Anm_Free(ANM_SLOT_RESULT_TEXT);
     Anm_FreeSurface(0);
     title->added = false;
+}
+
+const char *Title_GetDemoPath(const int32_t index)
+{
+    ASSERT(index >= 0 && index < TITLE_DEMO_COUNT);
+    return m_DemoPaths[index];
 }
 
 bool Title_IsIdle(void)
