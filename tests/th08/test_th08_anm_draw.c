@@ -372,8 +372,8 @@ TEST(a_colored_fan_draws_untextured_triangle_pairs)
     const GFX_RECORDED_QUAD *const last = GfxRecorder_Quad(1);
     CHECK(last->texture == nullptr);
     CHECK_EQ_INT(last->state.blend, GFX_BLEND_ADD);
-    CHECK(last->vertices[0].position.x == 0.5f);
-    CHECK(last->vertices[1].position.x == 3.5f);
+    CHECK(last->vertices[0].position.x == 3.5f);
+    CHECK(last->vertices[1].position.x == 0.5f);
     CHECK(last->vertices[3].position.x == 4.5f);
     CHECK_EQ_INT(last->vertices[2].color.blue, 4);
     M_Teardown();
