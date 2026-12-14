@@ -182,7 +182,8 @@ static BULLET *M_FindFree(BULLET_POOL *const pool, const BULLET_SET set)
 }
 
 // Returns the angle of the bullet at column col and row row, and sets
-// *speed to its speed.
+// *speed to its speed. Each term is added on its own, in the original's
+// order, so that the float roundings match.
 static float M_Aim(
     const BULLET_SHOOTER *const shooter, const int32_t col, const int32_t row,
     const float aim_angle, float *const speed)
@@ -209,7 +210,8 @@ static float M_Aim(
         [[fallthrough]];
     case BULLET_AIM_RING:
         angle += (float)col * MATH_TWO_PI / (float)shooter->columns;
-        angle += (float)row * shooter->angle2 + shooter->angle1;
+        angle += (float)row * shooter->angle2;
+        angle += shooter->angle1;
         break;
     case BULLET_AIM_RING_OFFSET_AT_PLAYER:
         angle += aim_angle;
@@ -227,7 +229,8 @@ static float M_Aim(
         *speed = Random_F32InRange(shooter->speed1 - shooter->speed2)
             + shooter->speed2;
         angle += (float)col * MATH_TWO_PI / (float)shooter->columns;
-        angle += (float)row * shooter->angle2 + shooter->angle1;
+        angle += (float)row * shooter->angle2;
+        angle += shooter->angle1;
         break;
     case BULLET_AIM_RANDOM:
         angle = Random_F32InRange(shooter->angle1 - shooter->angle2)

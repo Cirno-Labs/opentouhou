@@ -196,6 +196,27 @@ TEST(a_full_set_returns_its_first_bullet)
     M_Teardown();
 }
 
+TEST(a_ring_adds_its_angles_one_at_a_time)
+{
+    M_Setup("ring");
+    BULLET_SHOOTER shooter = M_Shooter(3, (VEC3) { 0.0f, 100.0f, 0.0f });
+    shooter.aim = BULLET_AIM_RING;
+    shooter.rows = 2;
+    shooter.angle1 = 0.1f;
+    shooter.angle2 = 0.1f;
+    BulletPool_FirePattern(SIDE_P1, BULLET_SET_ATTACK, &shooter);
+    // Row 1, column 1: 2.09439516f + 0.1f, then + 0.1f, rounds down where
+    // 2.09439516f + 0.2f rounds up.
+    CHECK(g_BulletPools[SIDE_P1].bullets[4].angle == 2.29439497f);
+    // A ring of random speeds sums its angle the same way.
+    shooter.aim = BULLET_AIM_RING_RANDOM_SPEED;
+    shooter.speed1 = 2.0f;
+    shooter.speed2 = 1.0f;
+    BulletPool_FirePattern(SIDE_P1, BULLET_SET_ATTACK, &shooter);
+    CHECK(g_BulletPools[SIDE_P1].bullets[10].angle == 2.29439497f);
+    M_Teardown();
+}
+
 TEST(the_update_counts_each_set_and_hands_grazing_bullets_to_the_player)
 {
     M_Setup("update");
