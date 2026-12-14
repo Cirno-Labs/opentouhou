@@ -125,8 +125,17 @@ if not build_games
 endif
 
 # The host that every test running game code on a host links: the null host
-# with the fake entries of host_fake.c, selected before the cases run.
-test_host_fake = files('host_fake.c') + core_host_null_files
+# with the fake entries of host_fake.c, selected before the cases run. They
+# compile once here, and a test takes their objects in objects:, so the
+# linker takes them ahead of the libraries.
+test_host_fake = static_library(
+  'test_host_fake',
+  'host_fake.c',
+  core_host_null_files,
+  implicit_include_directories: false,
+  dependencies: [sdl3],
+  build_by_default: false,
+).extract_all_objects(recursive: false)
 
 subdir('core/host')
 subdir('stg')

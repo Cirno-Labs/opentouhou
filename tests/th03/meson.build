@@ -1,9 +1,3 @@
-# The program test boots the real program over the audio backend and
-# host fakes.
-th03_program_sources = files(
-  '../audio_backend_fake.c',
-) + test_host_fake
-
 # Each entry describes one th03 test executable beyond its own
 # 'test_th03_<name>.c': extra sources, extra libs (named as variables,
 # resolved below with get_variable), its suite env, whether it links
@@ -15,66 +9,71 @@ th03_program_sources = files(
 th03_tests = [
   {'name': 'music_room', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
   {'name': 'ending', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
-  {'name': 'cutscene', 'main': true, 'fakes': ['audio']},
+  {'name': 'cutscene', 'host': false, 'main': true, 'fakes': ['audio']},
   {'name': 'game_over', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
   {'name': 'winner', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
   {'name': 'high_scores', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'high_scores'}},
-  {'name': 'input', 'main': true},
-  {'name': 'session', 'main': true},
-  {'name': 'battle_result', 'main': true},
+  {'name': 'input', 'host': false, 'main': true},
+  {'name': 'session', 'host': false, 'main': true},
+  {'name': 'battle_result', 'host': false, 'main': true},
   {'name': 'gameplay', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
-  {'name': 'program', 'sources': th03_program_sources, 'main': true, 'fakes': ['cutscene', 'data', 'ending', 'font_assets', 'game_over', 'gameplay', 'music_room', 'pc98/zun/logo1', 'present', 'saves', 'scene', 'high_scores', 'scenes/high_scores', 'select', 'stage_intro', 'title', 'winner']},
-  {'name': 'wait', 'main': true},
-  {'name': 'sprite_assets', 'main': true},
-  {'name': 'font_assets', 'main': true},
-  {'name': 'patterns', 'main': true},
-  {'name': 'video', 'main': true},
-  {'name': 'palette', 'main': true},
-  {'name': 'text', 'main': true},
-  {'name': 'draw', 'main': true},
-  {'name': 'menu', 'main': true},
+  {'name': 'program', 'sources': ['../audio_backend_fake.c'], 'main': true, 'fakes': ['cutscene', 'data', 'ending', 'font_assets', 'game_over', 'gameplay', 'music_room', 'pc98/zun/logo1', 'present', 'saves', 'scene', 'high_scores', 'scenes/high_scores', 'select', 'stage_intro', 'title', 'winner']},
+  {'name': 'wait', 'host': false, 'main': true},
+  {'name': 'sprite_assets', 'host': false, 'main': true},
+  {'name': 'font_assets', 'host': false, 'main': true},
+  {'name': 'patterns', 'host': false, 'main': true},
+  {'name': 'video', 'host': false, 'main': true},
+  {'name': 'palette', 'host': false, 'main': true},
+  {'name': 'text', 'host': false, 'main': true},
+  {'name': 'draw', 'host': false, 'main': true},
+  {'name': 'menu', 'host': false, 'main': true},
   {'name': 'title', 'main': true, 'fakes': ['audio', 'input', 'music_room', 'program', 'scene', 'select']},
   {'name': 'dialogue', 'main': true, 'fakes': ['cutscene', 'gameplay', 'input', 'program', 'scene']},
   {'name': 'select', 'main': true, 'fakes': ['input', 'program', 'scene']},
   {'name': 'stage_intro', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
-  {'name': 'hud', 'main': true, 'fakes': ['audio', 'pc98/zun/random']},
-  {'name': 'hud_counters', 'main': true, 'fakes': ['audio']},
-  {'name': 'warnings', 'main': true, 'fakes': ['audio']},
+  {'name': 'hud', 'host': false, 'main': true, 'fakes': ['audio', 'pc98/zun/random']},
+  {'name': 'hud_counters', 'host': false, 'main': true, 'fakes': ['audio']},
+  {'name': 'warnings', 'host': false, 'main': true, 'fakes': ['audio']},
   {'name': 'pause', 'main': true, 'fakes': ['audio', 'cutscene', 'gameplay', 'input', 'program', 'scene']},
-  {'name': 'background', 'main': true, 'fakes': ['pc98/zun/random']},
-  {'name': 'enemy_pool', 'main': true, 'fakes': ['pc98/zun/random']},
-  {'name': 'collision', 'main': true},
-  {'name': 'shot_pool', 'main': true},
-  {'name': 'player', 'main': true, 'fakes': ['audio', 'pc98/zun/random']},
-  {'name': 'player_cpu', 'main': true, 'fakes': ['pc98/zun/random']},
-  {'name': 'score', 'main': true},
-  {'name': 'bullet_pool', 'main': true, 'fakes': ['pc98/zun/random']},
-  {'name': 'combat', 'main': true, 'fakes': ['pc98/zun/random']},
-  {'name': 'charge', 'main': true},
-  {'name': 'effect_pool', 'main': true},
-  {'name': 'extra', 'main': true},
-  {'name': 'audio', 'main': true},
-  {'name': 'gauge', 'main': true},
-  {'name': 'bomb', 'main': true, 'fakes': ['audio']},
-  {'name': 'player_weapons', 'main': true, 'fakes': ['audio', 'charge', 'gauge', 'shot_pool']},
-  {'name': 'boss', 'main': true, 'fakes': ['audio']},
-  {'name': 'boss_patterns', 'main': true, 'fakes': ['audio', 'extra', 'pc98/zun/random']},
+  {'name': 'background', 'host': false, 'main': true, 'fakes': ['pc98/zun/random']},
+  {'name': 'enemy_pool', 'host': false, 'main': true, 'fakes': ['pc98/zun/random']},
+  {'name': 'collision', 'host': false, 'main': true},
+  {'name': 'shot_pool', 'host': false, 'main': true},
+  {'name': 'player', 'host': false, 'main': true, 'fakes': ['audio', 'pc98/zun/random']},
+  {'name': 'player_cpu', 'host': false, 'main': true, 'fakes': ['pc98/zun/random']},
+  {'name': 'score', 'host': false, 'main': true},
+  {'name': 'bullet_pool', 'host': false, 'main': true, 'fakes': ['pc98/zun/random']},
+  {'name': 'combat', 'host': false, 'main': true, 'fakes': ['pc98/zun/random']},
+  {'name': 'charge', 'host': false, 'main': true},
+  {'name': 'effect_pool', 'host': false, 'main': true},
+  {'name': 'extra', 'host': false, 'main': true},
+  {'name': 'audio', 'host': false, 'main': true},
+  {'name': 'gauge', 'host': false, 'main': true},
+  {'name': 'bomb', 'host': false, 'main': true, 'fakes': ['audio']},
+  {'name': 'player_weapons', 'host': false, 'main': true, 'fakes': ['audio', 'charge', 'gauge', 'shot_pool']},
+  {'name': 'boss', 'host': false, 'main': true, 'fakes': ['audio']},
+  {'name': 'boss_patterns', 'host': false, 'main': true, 'fakes': ['audio', 'extra', 'pc98/zun/random']},
   {'name': 'opening_assets', 'main': true, 'fakes': ['input', 'program', 'scene'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'opening_assets'}},
   {'name': 'select_assets', 'main': true, 'fakes': ['input', 'program', 'scene'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'select_assets'}},
   {'name': 'winner_assets', 'main': true, 'fakes': ['font_assets', 'input', 'program', 'scene'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'winner_assets'}},
   {'name': 'music_room_assets', 'main': true, 'fakes': ['font_assets', 'input', 'pictures', 'program', 'scene'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'music_room_assets'}},
-  {'name': 'battle_assets', 'env': {'TEST_DIR': tests_tmp / 'th03' / 'battle_assets'}},
-  {'name': 'cutscene_assets', 'fakes': ['font_assets'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'cutscene_assets'}},
-  {'name': 'unlocks', 'env': {'TEST_DIR': tests_tmp / 'th03' / 'unlocks'}},
-  {'name': 'saves_settings', 'env': {'TEST_DIR': tests_tmp / 'th03' / 'saves_settings'}},
-  {'name': 'saves_scores', 'env': {'TEST_DIR': tests_tmp / 'th03' / 'saves_scores'}},
-  {'name': 'archives', 'sources': ['../../src/core/host/sdl/data.c'], 'libs': ['zip_builder_lib', 'hdi_builder_lib'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'archives'}},
-  {'name': 'harness', 'libs': ['th03_harness_lib', 'harness_lib']},
+  {'name': 'battle_assets', 'host': false, 'env': {'TEST_DIR': tests_tmp / 'th03' / 'battle_assets'}},
+  {'name': 'cutscene_assets', 'host': false, 'fakes': ['font_assets'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'cutscene_assets'}},
+  {'name': 'unlocks', 'host': false, 'env': {'TEST_DIR': tests_tmp / 'th03' / 'unlocks'}},
+  {'name': 'saves_settings', 'host': false, 'env': {'TEST_DIR': tests_tmp / 'th03' / 'saves_settings'}},
+  {'name': 'saves_scores', 'host': false, 'env': {'TEST_DIR': tests_tmp / 'th03' / 'saves_scores'}},
+  {'name': 'archives', 'host': false, 'sources': ['../../src/core/host/sdl/data.c'], 'libs': ['zip_builder_lib', 'hdi_builder_lib'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'archives'}},
+  {'name': 'harness', 'host': false, 'libs': ['th03_harness_lib', 'harness_lib']},
 ]
 
 foreach t : th03_tests
   t_name = t.get('name')
   t_sources = ['test_th03_' + t_name + '.c'] + t.get('sources', [])
+  t_objects = []
+  # A test links the host fake unless it says 'host': false.
+  if t.get('host', true)
+    t_objects += test_host_fake
+  endif
   if t.get('fakes', []).length() > 0
     t_sources += ['fakes/fake.c']
   endif
@@ -83,9 +82,6 @@ foreach t : th03_tests
       t_sources += ['../pc98/fakes/' + f.substring(5) + '.c']
     else
       t_sources += ['fakes/' + f + '.c']
-      if f == 'program'
-        t_sources += test_host_fake
-      endif
     endif
   endforeach
   t_libs = [test_lib]
@@ -101,6 +97,7 @@ foreach t : th03_tests
     executable(
       'test_th03_' + t_name,
       t_sources,
+      objects: t_objects,
       implicit_include_directories: false,
       link_with: t_libs,
       dependencies: [core_dep, test_deps, sdl3],

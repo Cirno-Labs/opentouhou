@@ -289,6 +289,11 @@ th08_tests = {
 
 foreach name, t : th08_tests
   part = t.get('part', name.replace('/', '_'))
+  t_objects = []
+  # A test links the host fake unless it says 'host': false.
+  if t.get('host', true)
+    t_objects += test_host_fake
+  endif
   env = {}
   foreach var : t.get('env', [])
     env += {var: var == 'TEST_FONT_DIR' ? test_fonts : tests_tmp / part}
@@ -299,7 +304,7 @@ foreach name, t : th08_tests
       'test_' + part,
       t.get('main', 'test_' + part + '.c'),
       t.get('sources', []),
-      test_host_fake,
+      objects: t_objects,
       c_args: t.get('c_args', []),
       implicit_include_directories: false,
       link_with: th08_test_libs,
