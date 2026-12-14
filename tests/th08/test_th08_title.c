@@ -222,6 +222,19 @@ static void M_Run(const int32_t ticks)
     }
 }
 
+// Runs ticks calcs without input and without drawing, for the long idle
+// waits, where drawing the whole menu each tick made the test slow.
+static void M_Wait(const int32_t ticks)
+{
+    for (int32_t i = 0; i < ticks; i++) {
+        Sound_Reset();
+        Buttons_Latch(&m_NoInput);
+        Ascii_Reset();
+        Chain_RunCalc();
+        Saves_ScanReplays();
+    }
+}
+
 static void M_Press(const BUTTONS_SAMPLE input)
 {
     M_Tick(input);
@@ -304,7 +317,7 @@ TEST(the_demo_starts_after_1500_idle_calcs_from_its_first_stage)
     M_OpenTitle();
     // The menu took its first calc ten calcs before M_OpenTitle returned,
     // and the switch to the demo applies in the calc after the request.
-    M_Run(M_IDLE_FRAMES - (M_OPEN_FRAMES - 10));
+    M_Wait(M_IDLE_FRAMES - (M_OPEN_FRAMES - 10));
     CHECK(Scene_IsOpen(SCENE_TITLE));
     M_Run(1);
     CHECK(!Scene_IsOpen(SCENE_TITLE));
@@ -319,9 +332,9 @@ TEST(input_holds_the_demo_off_and_a_missing_demo_waits_again)
 {
     M_Setup("demo_missing");
     M_OpenTitle();
-    M_Run(M_IDLE_FRAMES - 10);
+    M_Wait(M_IDLE_FRAMES - 10);
     M_Press(m_Left);
-    M_Run(M_IDLE_FRAMES);
+    M_Wait(M_IDLE_FRAMES);
     CHECK(Title_IsIdle());
     M_Teardown();
 }
@@ -527,7 +540,7 @@ TEST(the_options_close_after_an_idle_minute)
 {
     M_Setup("options_idle");
     M_OpenOptions();
-    M_Run(3600 - 6);
+    M_Wait(3600 - 6);
     CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
     M_Run(1);
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_CANCEL);
