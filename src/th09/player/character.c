@@ -775,8 +775,8 @@ void Player_FireShot(
     bullet->size = (VEC3) { shot->size_x, shot->size_y, 1.0f };
     bullet->angle = shot->angle;
     bullet->speed = shot->speed;
-    bullet->velocity.x = cosf(shot->angle) * shot->speed;
-    bullet->velocity.y = sinf(shot->angle) * shot->speed;
+    X87_SinCosScale(
+        shot->angle, shot->speed, &bullet->velocity.x, &bullet->velocity.y);
     Timer_Set(&bullet->timer, 0);
     bullet->type = shot->type;
     bullet->damage = shot->damage;

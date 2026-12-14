@@ -12,6 +12,7 @@
 
 #include "core/base/memory.h"
 #include "core/math/common.h"
+#include "core/math/x87.h"
 #include "stg/chain.h"
 
 #include <math.h>
@@ -248,6 +249,21 @@ TEST(sakuyas_laser_follows_the_player_and_trails_spell_boxes_for_30_frames)
     M_Teardown();
 }
 
+TEST(a_shot_takes_its_velocity_from_unrounded_cos_and_sin)
+{
+    M_Setup("fire_shot");
+    const SHOT shot = { .angle = 0.5f, .speed = 7.7f, .sound = -1 };
+    PLAYER_BULLET bullet = {};
+    Player_FireShot(SIDE_P1, &bullet, &shot);
+    float x = 0.0f;
+    float y = 0.0f;
+    X87_SinCosScale(0.5f, 7.7f, &x, &y);
+    CHECK(bullet.velocity.x == x && bullet.velocity.y == y);
+    // Rounding cos to a float first gives another last bit here.
+    CHECK(bullet.velocity.x != X87_Cos(0.5f) * 7.7f);
+    M_Teardown();
+}
+
 TEST(sakuyas_knives_stand_still_then_turn_to_the_target_on_frame_30)
 {
     M_Setup("sakuya_knife");
@@ -273,6 +289,11 @@ TEST(sakuyas_knives_stand_still_then_turn_to_the_target_on_frame_30)
     update(SIDE_P1, &bullet);
     CHECK(M_Near(bullet.angle, MATH_HALF_PI));
     CHECK(M_Near(bullet.velocity.y, 5.0f));
+    // fsincos leaves cos and sin unrounded for the multiply by the speed.
+    float x = 0.0f;
+    float y = 0.0f;
+    X87_SinCosScale(bullet.angle, 5.0f, &x, &y);
+    CHECK(bullet.velocity.x == x && bullet.velocity.y == y);
     M_Teardown();
 }
 

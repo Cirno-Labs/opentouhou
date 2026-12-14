@@ -4,9 +4,8 @@
 #include "th09/session.h"
 
 #include "core/math/common.h"
+#include "core/math/x87.h"
 #include "stg/random.h"
-
-#include <math.h>
 
 // Komachi's part of the player (pl12): shots aimed at the orb target, the
 // focus circle, and an extra attack that fires a spiral.
@@ -28,8 +27,8 @@ static bool M_FireAimed(
         angle = -MATH_HALF_PI;
     }
     Player_FireShot(side, bullet, shot);
-    bullet->velocity.x = cosf(angle) * shot->speed;
-    bullet->velocity.y = sinf(angle) * shot->speed;
+    X87_SinCosScale(
+        angle, shot->speed, &bullet->velocity.x, &bullet->velocity.y);
     bullet->angle = angle;
     return true;
 }
