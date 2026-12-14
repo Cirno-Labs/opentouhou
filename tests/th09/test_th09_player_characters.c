@@ -439,3 +439,31 @@ TEST(lyricas_combo_spends_less_than_it_needs)
     CHECK_EQ_INT(combo.extra_points, 100 - rank * 3 - (28 - rank) * 5);
     M_Teardown();
 }
+
+// Mystia
+
+TEST(mystias_focus_circle_sits_one_and_a_half_radii_above_her)
+{
+    M_Setup("mystia_focus");
+    const PLAYER_CHARACTER *const mystia = &g_PlayerCharacterMystia;
+    m_Focus.radius = 20.0f;
+    CHECK(mystia->is_near(SIDE_P1, M_FromPlayer(0.0f, -45.0f)));
+    CHECK(mystia->is_near(SIDE_P1, M_FromPlayer(15.0f, -30.0f)));
+    CHECK(!mystia->is_near(SIDE_P1, M_FromPlayer(0.0f, -5.0f)));
+    CHECK(!mystia->is_near(SIDE_P1, M_FromPlayer(0.0f, 0.0f)));
+    M_Teardown();
+}
+
+TEST(mystias_attacks_cost_5_spirit_points_down_to_0)
+{
+    M_Setup("mystia_combo");
+    const int32_t cost = 200 - g_Session->rank.value * 3;
+    PLAYER_COMBO combo = { .extra_points = cost * 2, .spirit_points = 7 };
+    g_PlayerCharacterMystia.combo(SIDE_P1, (VEC3) {}, &combo);
+    CHECK_EQ_INT(combo.extra_points, 0);
+    CHECK_EQ_INT(combo.spirit_points, 0);
+    combo = (PLAYER_COMBO) { .extra_points = cost, .spirit_points = 7 };
+    g_PlayerCharacterMystia.combo(SIDE_P1, (VEC3) {}, &combo);
+    CHECK_EQ_INT(combo.spirit_points, 2);
+    M_Teardown();
+}
