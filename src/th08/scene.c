@@ -90,7 +90,9 @@ static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 // Merges the buttons of a dropped calc into the next one. Opens the
 // continue menu at the start of the calc after a death sets the flag. The
 // notify does nothing while the menu is open. Then applies the switch that
-// the last calc asked for.
+// the last calc asked for, which clears the buttons. A switch to gameplay
+// reads them again: the original loads the stage on a thread in a calc of
+// its own, and the stage's first calc reads the buttons anew.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
     if (!g_Gameplay->calc_dropped) {
@@ -106,6 +108,9 @@ static CHAIN_STATUS M_Calc(void *const arg)
         return CHAIN_CONTINUE;
     case SCENE_APPLY_SWITCHED:
         Buttons_Clear();
+        if (Scene_IsOpen(SCENE_GAMEPLAY)) {
+            Buttons_Update();
+        }
         return CHAIN_CONTINUE;
     case SCENE_APPLY_QUIT:
         return CHAIN_QUIT;
