@@ -1,6 +1,7 @@
 #include "th09/session.h"
 
 #include "th09/progress.h"
+#include "th09/settings.h"
 
 #include "core/base/assert.h"
 #include "stg/random.h"
@@ -17,7 +18,9 @@
 #define M_ITEM_COUNT 4
 #define M_MAX_LIVES 7.0f
 #define M_NO_EXTENDS 99999
+#define M_LAST_EXTEND 9999 // the story's last round: past every threshold
 #define M_MAX_TIER 6
+#define M_LEVEL_COLUMNS 5 // the CPU levels of a story round
 
 static SESSION m_Session;
 const SESSION *const g_Session = &m_Session;
@@ -336,7 +339,7 @@ static const SESSION_OPPONENT m_MatchStages[] = {
 };
 
 static const int32_t m_StoryCpuLevels[DIFFICULTY_COUNT][SESSION_MATCH_ROUND]
-                                     [5] = {
+                                     [M_LEVEL_COLUMNS] = {
                                          {
                                              { 5, 4, 3, 2, 1 },
                                              { 5, 4, 3, 2, 1 },
@@ -395,6 +398,25 @@ static const int32_t m_StoryCpuLevels[DIFFICULTY_COUNT][SESSION_MATCH_ROUND]
                                      };
 
 static const int32_t m_MatchCpuLevels[DIFFICULTY_COUNT] = { 10, 30, 50, 60, 0 };
+
+// Returns column of the story's CPU levels for the difficulty and the
+// round. The original reads its table flat: a column past the row's 5
+// reads on into the next rows, and past the last into m_MatchCpuLevels.
+static int32_t M_GetStoryCpuLevel(const int32_t column)
+{
+    const int32_t row =
+        m_Session.run.difficulty * SESSION_MATCH_ROUND + m_Session.story.round;
+    const int32_t index = row * M_LEVEL_COLUMNS + column;
+    const int32_t size =
+        DIFFICULTY_COUNT * SESSION_MATCH_ROUND * M_LEVEL_COLUMNS;
+    ASSERT(index >= 0 && index < size + DIFFICULTY_COUNT);
+    if (index >= size) {
+        return m_MatchCpuLevels[index - size];
+    }
+    const int32_t at = index / M_LEVEL_COLUMNS;
+    return m_StoryCpuLevels[at / SESSION_MATCH_ROUND][at % SESSION_MATCH_ROUND]
+                           [index % M_LEVEL_COLUMNS];
+}
 
 static bool M_IsStory(void)
 {
@@ -462,16 +484,14 @@ static void M_PickStoryOpponent(void)
     Progress_CountMatchMet(opponent->character);
     m_Session.story.met[opponent->character] = true;
     m_Session.story.opponent = opponent;
-    const int32_t (*const levels)[5] =
-        m_StoryCpuLevels[m_Session.run.difficulty];
     const SESSION_STATS *const p1 = &m_Session.sides[SIDE_P1];
     if (p1->continues_used == 0 && p1->lives > 0.0f) {
-        m_Session.story.cpu_levels[SIDE_P2] = levels[m_Session.story.round][0];
+        m_Session.story.cpu_levels[SIDE_P2] = M_GetStoryCpuLevel(0);
         return;
     }
     const int32_t played = m_Session.match.rounds_played;
     m_Session.story.cpu_levels[SIDE_P2] =
-        levels[m_Session.story.round][(played > 3 ? 3 : played) + 1];
+        M_GetStoryCpuLevel((played > 3 ? 3 : played) + 1);
 }
 
 static const SESSION_OPPONENT *M_FindMatchStage(const int32_t character)
@@ -597,6 +617,11 @@ void Session_SetDemo(const bool in_demo)
     m_Session.run.in_demo = in_demo;
 }
 
+void Session_SetOutOfLives(const bool out_of_lives)
+{
+    m_Session.run.out_of_lives = out_of_lives;
+}
+
 void Session_SetPlaying(const bool playing)
 {
     m_Session.run.playing = playing;
@@ -605,6 +630,14 @@ void Session_SetPlaying(const bool playing)
 void Session_SetRngSeed(const uint16_t seed)
 {
     m_Session.run.rng_seed = seed;
+}
+
+void Session_SetCharges(const int32_t charges[2])
+{
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        m_Session.run.charges[side] =
+            m_Session.run.cpu[side] ? SETTINGS_CHARGE_SLOW : charges[side];
+    }
 }
 
 void Session_SetCpuRank(const int32_t rank)
@@ -766,6 +799,37 @@ void Session_LowerRankOnDeath(void)
     }
 }
 
+void Session_SetStoryCpuLevel(void)
+{
+    if (!M_IsStory()) {
+        return;
+    }
+    const int32_t played = m_Session.match.rounds_played;
+    const bool continued = m_Session.run.continued_this_stage;
+    m_Session.story.cpu_levels[SIDE_P2] =
+        M_GetStoryCpuLevel(played >= 4 && continued ? 4 : played + 1);
+}
+
+void Session_LoseLife(void)
+{
+    m_Session.sides[SIDE_P1].lives -= 1.0f;
+    m_Session.sides[SIDE_P1].lives_lost += 1.0f;
+}
+
+void Session_Continue(const int32_t extra_lives)
+{
+    m_Session.sides[SIDE_P1].continues_used++;
+    m_Session.run.continued = true;
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        m_Session.sides[side].score.shown = 0;
+        m_Session.sides[side].score.value = 0;
+        m_Session.sides[side].score.step = 0;
+        m_Session.match.wins[side] = 0;
+    }
+    m_Session.sides[SIDE_P1].lives = (float)extra_lives + 2.0f;
+    m_Session.run.continued_this_stage = true;
+}
+
 bool Session_AddRoundWin(const SIDE_ID side)
 {
     M_CheckSide(side);
@@ -898,6 +962,11 @@ bool Session_GiveExtend(void)
         p1->extends = M_NO_EXTENDS;
     }
     return gained;
+}
+
+void Session_StopExtends(void)
+{
+    m_Session.sides[SIDE_P1].extends = M_LAST_EXTEND;
 }
 
 void Session_SetFrozen(const SIDE_ID side, const bool frozen)
