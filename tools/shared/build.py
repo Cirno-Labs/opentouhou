@@ -101,16 +101,24 @@ def compile_programs(
 
 
 def run_tests(
-    root: Path, skipped: list[str], env: dict[str, str] | None = None
+    root: Path,
+    skipped: list[str],
+    env: dict[str, str] | None = None,
+    cached: bool = False,
+    keys: list[str] | None = None,
 ) -> None:
     """Run the tests of the build directory root with tools/run_tests,
-    except those of the Meson suites in skipped."""
+    except those of the Meson suites in skipped. cached runs only those
+    whose inputs and keys, texts such as the image, changed since they
+    last passed."""
     subprocess.check_call(
         [
             sys.executable,
             str(REPO_DIR / "tools/run_tests"),
             str(root),
             *(f"--no-suite={suite}" for suite in skipped),
+            *(["--cached"] if cached else []),
+            *(f"--key={key}" for key in keys or []),
         ],
         env=env,
     )

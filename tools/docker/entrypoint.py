@@ -110,9 +110,17 @@ def run_capture_build(game: str) -> None:
     subprocess.check_call(["meson", "compile", "-C", str(build_dir)])
 
 
-def run_test(platform: str, programs: str, target: str, skipped: list[str]) -> None:
+def run_test(
+    platform: str,
+    programs: str,
+    target: str,
+    skipped: list[str],
+    cached: bool,
+    keys: list[str],
+) -> None:
     run_build(platform, programs, target)
-    run_tests(build_dir(platform, programs, target), skipped)
+    root = build_dir(platform, programs, target)
+    run_tests(root, skipped, cached=cached, keys=keys)
 
 
 def write_zip(
@@ -265,6 +273,18 @@ def main() -> None:
         dest="skipped",
         help="leave out the tests of a Meson suite",
     )
+    subparsers.choices["test"].add_argument(
+        "--cached",
+        action="store_true",
+        help="run only the tests whose inputs changed since they last passed",
+    )
+    subparsers.choices["test"].add_argument(
+        "--key",
+        action="append",
+        default=[],
+        dest="keys",
+        help="with --cached, a text that changes every outcome, such as the image",
+    )
     capture_parser = subparsers.add_parser("replay")
     capture_parser.add_argument("game")
     args = parser.parse_args()
@@ -277,7 +297,14 @@ def main() -> None:
     if args.command == "build":
         run_build(args.platform, args.programs, args.target, args.only)
     elif args.command == "test":
-        run_test(args.platform, args.programs, args.target, args.skipped)
+        run_test(
+            args.platform,
+            args.programs,
+            args.target,
+            args.skipped,
+            args.cached,
+            args.keys,
+        )
     elif args.command == "replay":
         run_capture_build(args.game)
     elif args.command == "package-othpatch":

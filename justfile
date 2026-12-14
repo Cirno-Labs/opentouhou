@@ -88,18 +88,31 @@ run game *args: (_docker_build "linux" "media") (_docker_run "linux" "media" "bu
     shift
     exec {{quote(justfile_directory())}}/build/linux/debug/o{{game}} "$@"
 
-[group('test')]
-_test image: (_docker_build "linux" image) (_docker_run "linux" image "test")
-
 # Run the unit tests inside the Linux images (all, games or othpatch).
 [group('test')]
-test programs="all":
+test programs="all": (_test programs "")
+
+# Do what test does, but run only the tests whose inputs changed since
+# they last passed (see tools/run_tests --cached).
+[group('test')]
+test-changed programs="all": (_test programs "cached")
+
+_test programs cached:
     #!/usr/bin/env bash
     set -euo pipefail
+    # The cached path keys each test by the image too, which holds the
+    # compiler and the system libraries.
+    flags() {
+        if [ -n {{quote(cached)}} ]; then
+            echo "--cached --key=image:$(tools/docker/image tag linux "$1")"
+        fi
+    }
     case "{{programs}}" in
         all) ;;
-        games) exec just _test media ;;
-        othpatch) exec just _test othpatch ;;
+        games | othpatch)
+            image={{ if programs == "games" { "media" } else { "othpatch" } }}
+            just _docker_build linux "$image"
+            exec just _docker_run linux "$image" test $(flags "$image") ;;
         *) echo "Unknown programs {{programs}}: all, games or othpatch" >&2; exit 1 ;;
     esac
     # Runs both images at once. The media image runs the suites that
@@ -108,10 +121,10 @@ test programs="all":
     just _docker_build linux othpatch
     log=$(mktemp)
     trap 'rm -f "$log"' EXIT
-    just _docker_run linux othpatch test --no-suite core --no-suite tools > "$log" 2>&1 &
+    just _docker_run linux othpatch test $(flags othpatch) --no-suite core --no-suite tools > "$log" 2>&1 &
     othpatch=$!
     status=0
-    just _docker_run linux media test || status=1
+    just _docker_run linux media test $(flags media) || status=1
     wait "$othpatch" || status=1
     cat "$log"
     exit "$status"
@@ -130,7 +143,14 @@ build-win-tests programs="all":
 
 # Run the Windows unit tests under wine, when it is installed (all, games or othpatch).
 [group('test')]
-test-win programs="all":
+test-win programs="all": (_test-win programs "")
+
+# Do what test-win does, but run only the tests whose inputs changed since
+# they last passed (see tools/run_tests --cached).
+[group('test')]
+test-win-changed programs="all": (_test-win programs "cached")
+
+_test-win programs cached:
     #!/usr/bin/env bash
     set -euo pipefail
     if ! command -v wine > /dev/null; then
@@ -154,7 +174,10 @@ test-win programs="all":
     wineserver -p
     trap 'wineserver -k' EXIT
     wineboot -i > /dev/null 2>&1
-    tools/run_tests --wrapper wine --timeout-multiplier 3 --no-suite tools "${dirs[@]}"
+    # The cached path keys each test by the wine version too.
+    flags=()
+    if [ -n {{quote(cached)}} ]; then flags=(--cached "--key=wine:$(wine --version)"); fi
+    tools/run_tests --wrapper wine --timeout-multiplier 3 --no-suite tools "${flags[@]}" "${dirs[@]}"
 
 # Run the tests of the Python tools on this machine.
 [group('test')]
