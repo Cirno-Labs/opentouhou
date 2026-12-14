@@ -137,6 +137,10 @@ test_host_fake = static_library(
   build_by_default: false,
 ).extract_all_objects(recursive: false)
 
+# Each game's tests compile their extra sources once, into the library
+# thNN_test_objects of their directory, so a test's c_args reach only its
+# own test_<part>.c.
+
 subdir('core/host')
 subdir('stg')
 subdir('thcrap')
