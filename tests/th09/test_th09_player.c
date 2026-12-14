@@ -224,6 +224,27 @@ TEST(a_full_area_pool_hands_out_the_spare_again)
     M_Teardown();
 }
 
+TEST(a_waiting_spare_leaves_the_end_of_the_list_alone)
+{
+    M_Setup("spare-wait");
+    Player_Enter(SIDE_P1);
+    const VEC3 at = { 0.0f, 0.0f, 0.0f };
+    const PLAYER *const player = &g_Players[SIDE_P1];
+    const PLAYER_AREA *const spare = &player->areas.items[PLAYER_AREA_COUNT];
+    PLAYER_AREA *area = nullptr;
+    while (area != spare) {
+        area = Player_AddArea(
+            SIDE_P1, PLAYER_AREA_DAMAGE, at, 1.0f, 1.0f, 0, 9, 2);
+    }
+    const int32_t end = player->areas.active_count;
+    CHECK(player->areas.active[end] == nullptr);
+    M_Run(2);
+    CHECK(player->areas.active[end] == nullptr);
+    M_Run(1);
+    CHECK(player->areas.active[end] == spare);
+    M_Teardown();
+}
+
 TEST(damage_areas_deal_their_damage_up_to_their_most)
 {
     M_Setup("damage");
