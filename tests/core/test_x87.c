@@ -75,6 +75,26 @@ TEST(sincosscale_scales_both_components)
     CHECK(y == 0.0f);
 }
 
+TEST(sincosscale2_rounds_the_first_product_before_the_second)
+{
+    float x;
+    float y;
+    X87_SinCosScale2(0.0f, 3.0f, 0.5f, &x, &y);
+    CHECK(x == 1.5f);
+    CHECK(y == 0.0f);
+    // cos(0.1781) * 30 rounds to float first: one rounding of the whole
+    // product would give 0x1.06e50cp+5.
+    const float angle = 0.1781f;
+    const float speed = 1.113f;
+    float first;
+    float unused;
+    X87_SinCosScale(angle, 30.0f, &first, &unused);
+    X87_SinCosScale2(angle, 30.0f, speed, &x, &y);
+    const float expected = first * speed;
+    CHECK(x == expected);
+    CHECK(x == 0x1.06e50ep+5f);
+}
+
 TEST(atan2_matches_quadrants)
 {
     CHECK(X87_Atan2(0.0f, 1.0f) == 0.0f);

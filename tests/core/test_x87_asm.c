@@ -147,6 +147,31 @@ static void M_RealSinCosScale(
     M_SetControlWord(saved);
 }
 
+static void M_RealSinCosScale2(
+    const float angle, const float a, const float b, float *const x,
+    float *const y)
+{
+    const uint16_t saved = M_GetControlWord();
+    const uint16_t cw = PC24_CW;
+    M_SetControlWord(cw);
+    // At 24-bit precision each fmul rounds its product, so the first
+    // product is rounded before the second multiplies it.
+    __asm__ volatile(
+        "flds %2\n\t" // st(0) = angle
+        "fsincos\n\t" // st(1) = sin, st(0) = cos
+        "fld %%st(0)\n\t" // st(0) = cos (copy), st(1) = cos, st(2) = sin
+        "fmuls %3\n\t" // st(0) = cos * a
+        "fmuls %4\n\t" // st(0) = cos * a * b
+        "fstps %0\n\t" // pop into *x; st(0) = cos, st(1) = sin
+        "fstp %%st(0)\n\t" // discard the original cos
+        "fmuls %3\n\t" // st(0) = sin * a
+        "fmuls %4\n\t" // st(0) = sin * a * b
+        "fstps %1"
+        : "=m"(*x), "=m"(*y)
+        : "m"(angle), "m"(a), "m"(b));
+    M_SetControlWord(saved);
+}
+
 static float M_RealRint(const float x)
 {
     const uint16_t saved = M_GetControlWord();
@@ -237,6 +262,7 @@ TEST(trig_functions_match_the_real_x87_over_game_ranges)
     SWEEP_RESULT atan2_r = { "Atan2", 0, 0 };
     SWEEP_RESULT sincos_r = { "SinCos", 0, 0 };
     SWEEP_RESULT scale_r = { "SinCosScale", 0, 0 };
+    SWEEP_RESULT scale2_r = { "SinCosScale2", 0, 0 };
 
     for (int64_t i = 0; i < count; i++) {
         const double t = -range + 2.0 * range * (double)i / (double)(count - 1);
@@ -284,6 +310,15 @@ TEST(trig_functions_match_the_real_x87_over_game_ranges)
         if (!M_SameBits(ex, ax) || !M_SameBits(ey, ay)) {
             scale_r.mismatches++;
         }
+
+        // A move's frames, then its speed.
+        const float frames = (float)(i % 128 + 1);
+        X87_SinCosScale2(x, frames, y, &ex, &ey);
+        M_RealSinCosScale2(x, frames, y, &ax, &ay);
+        scale2_r.total++;
+        if (!M_SameBits(ex, ax) || !M_SameBits(ey, ay)) {
+            scale2_r.mismatches++;
+        }
     }
 
     M_Report(&sin_r);
@@ -292,6 +327,7 @@ TEST(trig_functions_match_the_real_x87_over_game_ranges)
     M_Report(&atan2_r);
     M_Report(&sincos_r);
     M_Report(&scale_r);
+    M_Report(&scale2_r);
 
     // The vendored libm and the x87's own argument reduction can land on
     // different sides of a half-ulp boundary; this is near 0, not exactly
@@ -302,6 +338,7 @@ TEST(trig_functions_match_the_real_x87_over_game_ranges)
     CHECK(atan2_r.mismatches <= atan2_r.total / 100);
     CHECK(sincos_r.mismatches <= sincos_r.total / 100);
     CHECK(scale_r.mismatches <= scale_r.total / 100);
+    CHECK(scale2_r.mismatches <= scale2_r.total / 100);
 }
 
 TEST(rint_ftol_and_sqrt_match_the_real_x87_exactly)

@@ -32,6 +32,12 @@ void X87_SinCos(float angle, float *sin, float *cos);
 // a different last bit).
 void X87_SinCosScale(float angle, float radius, float *x, float *y);
 
+// Sets *x = cos(angle) * a * b and *y = sin(angle) * a * b, as
+// X87_SinCosScale followed by one more fmul. At 24-bit precision each fmul
+// rounds its product, so the result is X87_SinCosScale's times b, rounded
+// again.
+void X87_SinCosScale2(float angle, float a, float b, float *x, float *y);
+
 // Returns x rounded to the nearest integer, reproducing frndint in the
 // default round-to-nearest-even mode. Ties round to the even integer:
 // X87_Rint(0.5) is 0, X87_Rint(1.5) is 2, X87_Rint(2.5) is 2.
