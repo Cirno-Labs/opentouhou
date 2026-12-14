@@ -682,14 +682,15 @@ static CHAIN_STATUS M_Update(void *const arg)
     } else {
         Timer_TickAt(&pool->unfocused_frames, GameTime_GetSpeed());
     }
-    const bool frozen = g_Session->match.frozen[side];
     for (int32_t i = 0; i < ENEMY_COUNT; i++) {
         ENEMY *const enemy = &pool->enemies[i];
         if (!enemy->flags.active) {
             continue;
         }
+        // An enemy's script may freeze or thaw the sides, which then holds
+        // or frees the enemies after it on this frame.
         const uint8_t level = enemy->flags.attack_level;
-        if (frozen && level != 1 && level != 2) {
+        if (g_Session->match.frozen[side] && level != 1 && level != 2) {
             if (!enemy->flags.hidden) {
                 M_AddToDrawList(pool, enemy);
             }
