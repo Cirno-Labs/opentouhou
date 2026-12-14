@@ -1185,3 +1185,35 @@ void BulletPool_SetShooterCommand(
     shooter->commands[index] = command;
     shooter->flags |= (int32_t)command.flag;
 }
+
+void BulletPool_DoubleNear(
+    const SIDE_ID side, const VEC3 pos, const float radius, const int16_t type,
+    const float speeds[BULLET_SET_COUNT])
+{
+    BULLET_POOL *const pool = M_Get(side);
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &pool->bullets[i];
+        if (bullet->state == BULLET_FREE || bullet->doubled
+            || bullet->sprites.first_sprite == EFFECT_FIRST_SCRIPT + 0x14a) {
+            continue;
+        }
+        const float x = bullet->pos.x - pos.x;
+        const float y = bullet->pos.y - pos.y;
+        if (x * x + y * y > radius * radius) {
+            continue;
+        }
+        const BULLET_SET set =
+            i < BULLET_ATTACK_COUNT ? BULLET_SET_ATTACK : BULLET_SET_SCRIPT;
+        bullet->doubled = true;
+        BULLET_SHOOTER shooter;
+        BulletPool_ResetShooter(&shooter);
+        shooter.pos = bullet->pos;
+        shooter.type = type;
+        shooter.aim = BULLET_AIM_FAN;
+        shooter.columns = 1;
+        shooter.rows = 1;
+        shooter.angle1 = bullet->angle;
+        shooter.speed1 = bullet->speed + speeds[set];
+        BulletPool_FirePattern(side, set, &shooter)->doubled = true;
+    }
+}
