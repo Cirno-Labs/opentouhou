@@ -1411,8 +1411,7 @@ void Player_Die(const SIDE_ID side)
     Timer_Set(&player->state.timer, 0);
     const float angle = Random_F32SignedInRange(MATH_PI);
     player->move.angle = angle;
-    player->move.delta =
-        (VEC3) { cosf(angle), sinf(angle), player->move.delta.z };
+    X87_SinCosScale(angle, 1.0f, &player->move.delta.x, &player->move.delta.y);
     Gui_FlashOutline(side);
     M_StopFocus(player);
     Session_LowerRankOnDeath();

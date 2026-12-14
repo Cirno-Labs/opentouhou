@@ -12,6 +12,7 @@
 
 #include "core/base/hook.h"
 #include "core/base/memory.h"
+#include "core/math/x87.h"
 #include "stg/chain.h"
 
 static char *m_Directory;
@@ -321,6 +322,9 @@ TEST(a_threat_circle_kills_the_player_once_it_reaches_the_hitbox)
     Player_AddThreatCircle(SIDE_P1, away, 45.0f);
     M_Run(1);
     CHECK_EQ_INT(player->state.value, PLAYER_DYING);
+    // The blow-back takes fcos and fsin of its random angle.
+    CHECK(player->move.delta.x == X87_Cos(player->move.angle));
+    CHECK(player->move.delta.y == X87_Sin(player->move.angle));
     M_Teardown();
 }
 
