@@ -4,6 +4,7 @@
 #include "tests/th09/th09_anm_builder.h"
 #include "tests/th09/th09_data.h"
 #include "th09/anm.h"
+#include "th09/effect_pool.h"
 #include "th09/game_time.h"
 #include "th09/player.h"
 #include "th09/playfield.h"
@@ -378,5 +379,63 @@ TEST(reisens_combo_spends_its_cost_per_attack)
     PLAYER_COMBO combo = { .extra_points = cost * 3 };
     g_PlayerCharacterReisen.combo(SIDE_P1, (VEC3) {}, &combo);
     CHECK_EQ_INT(combo.extra_points, 0);
+    M_Teardown();
+}
+
+// Cirno
+
+TEST(cirnos_combo_spends_its_cost_per_attack)
+{
+    M_Setup("cirno_combo");
+    const int32_t cost = 25 - g_Session->rank.value / 2;
+    PLAYER_COMBO combo = { .extra_points = cost * 2 + cost - 1 };
+    g_PlayerCharacterCirno.combo(SIDE_P1, (VEC3) {}, &combo);
+    CHECK_EQ_INT(combo.extra_points, cost - 1);
+    M_Teardown();
+}
+
+// Lyrica
+
+TEST(lyricas_shots_fire_from_the_effect_or_while_it_does_not_run)
+{
+    M_Setup("lyrica_shots");
+    const PLAYER_CHARACTER *const lyrica = &g_PlayerCharacterLyrica;
+    const SHOT shot = { .frame = 2, .speed = 6.0f, .sound = -1 };
+    PLAYER_BULLET bullet = {};
+    CHECK(!lyrica->shots.fire[4](SIDE_P1, &bullet, 2, &shot));
+    EFFECT *const effect = EffectPool_GetReserved(SIDE_P1, 5);
+    effect->active = false;
+    CHECK(!lyrica->shots.fire[5](SIDE_P1, &bullet, 1, &shot));
+    CHECK(lyrica->shots.fire[5](SIDE_P1, &bullet, 2, &shot));
+    effect->active = true;
+    CHECK(!lyrica->shots.fire[5](SIDE_P1, &bullet, 2, &shot));
+    effect->pos = (VEC3) { 10.0f, 200.0f, 0.0f };
+    CHECK(!lyrica->shots.fire[6](SIDE_P1, &bullet, 1, &shot));
+    CHECK(lyrica->shots.fire[6](SIDE_P1, &bullet, 2, &shot));
+    CHECK(bullet.pos.x == 10.0f && bullet.pos.y == 200.0f);
+    CHECK(bullet.velocity.x == 0.0f && bullet.velocity.y == -6.0f);
+    CHECK(bullet.angle == -1.5707964f);
+    effect->active = false;
+    M_Teardown();
+}
+
+TEST(lyricas_focus_band_reaches_up_and_down_the_play_area)
+{
+    M_Setup("lyrica_focus");
+    const PLAYER_CHARACTER *const lyrica = &g_PlayerCharacterLyrica;
+    m_Focus.radius = 20.0f;
+    CHECK(lyrica->is_near(SIDE_P1, M_FromPlayer(19.0f, -300.0f)));
+    CHECK(lyrica->is_near(SIDE_P1, M_FromPlayer(-19.0f, 30.0f)));
+    CHECK(!lyrica->is_near(SIDE_P1, M_FromPlayer(21.0f, 0.0f)));
+    M_Teardown();
+}
+
+TEST(lyricas_combo_spends_less_than_it_needs)
+{
+    M_Setup("lyrica_combo");
+    const int32_t rank = g_Session->rank.value;
+    PLAYER_COMBO combo = { .extra_points = 100 - rank * 3 };
+    g_PlayerCharacterLyrica.combo(SIDE_P1, (VEC3) {}, &combo);
+    CHECK_EQ_INT(combo.extra_points, 100 - rank * 3 - (28 - rank) * 5);
     M_Teardown();
 }
