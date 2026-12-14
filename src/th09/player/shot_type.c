@@ -99,10 +99,12 @@ static RESULT M_Read(READER *const reader, SHOT_TYPE *const shot_type)
     for (int32_t i = 0; i < 3; i++) {
         shot_type->spell_names[i][SHOT_TYPE_SPELL_NAME_SIZE - 1] = '\0';
     }
-    // The original turns the diagonal speeds with its own sinf.
-    const float diagonal = sinf(MATH_QUARTER_PI);
-    shot_type->speed_diagonal = diagonal * shot_type->speed;
-    shot_type->speed_diagonal_focused = diagonal * shot_type->speed_focused;
+    // The original multiplies fsin's result before rounding it, on its
+    // loading thread, whose x87 keeps 53 bits: in double, rounded once.
+    const double diagonal = sin((double)MATH_QUARTER_PI);
+    shot_type->speed_diagonal = (float)(diagonal * shot_type->speed);
+    shot_type->speed_diagonal_focused =
+        (float)(diagonal * shot_type->speed_focused);
     FAIL_IF(
         shot_type->table_count < 2, "the file has %d tables",
         shot_type->table_count);
