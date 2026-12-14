@@ -32,7 +32,6 @@
 #define M_FOCUS_EFFECT 7
 #define M_RESERVED_FOCUS 0
 #define M_RESERVED_FOCUS_CHARACTER 2
-#define M_PI_2 1.5707964f
 #define M_LEVEL_MAX 16
 
 // The original's per-character tables at 0x4a19d0 to 0x4a1bd0, one
@@ -657,7 +656,7 @@ float Player_GetAngleTo(const SIDE_ID side, const VEC3 pos)
     const float dx = player->pos.x - pos.x;
     const float dy = player->pos.y - pos.y;
     if (dy == 0.0f && dx == 0.0f) {
-        return M_PI_2;
+        return MATH_HALF_PI;
     }
     return X87_Atan2(dy, dx);
 }
@@ -668,7 +667,7 @@ float Player_GetAngleFrom(const SIDE_ID side, const VEC3 pos)
     const float dx = pos.x - player->pos.x;
     const float dy = pos.y - player->pos.y;
     if (dy == 0.0f && dx == 0.0f) {
-        return M_PI_2;
+        return MATH_HALF_PI;
     }
     return X87_Atan2(dy, dx);
 }
@@ -1127,10 +1126,10 @@ static VEC2 M_Delta(
         player->move.angle = 3.1415927f;
         return (VEC2) { -speed, 0.0f };
     case 1:
-        player->move.angle = -M_PI_2;
+        player->move.angle = -MATH_HALF_PI;
         return (VEC2) { 0.0f, -speed };
     case 2:
-        player->move.angle = M_PI_2;
+        player->move.angle = MATH_HALF_PI;
         return (VEC2) { 0.0f, speed };
     case 5:
         player->move.angle = -2.3561945f;
@@ -1717,7 +1716,7 @@ void Player_Reset(const SIDE_ID side)
         player->state.last_life_alert = true;
     }
     Timer_Set(&player->shots.shot, -1);
-    player->move.angle = -M_PI_2;
+    player->move.angle = -MATH_HALF_PI;
     player->effects.focus = nullptr;
     player->strategy->reset(side);
     memset(player->drops, 0, sizeof(player->drops));
