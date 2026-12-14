@@ -81,7 +81,8 @@ static void M_MarisaA(BOMB *const bomb)
 
 static float M_MilkyWayAngle(void)
 {
-    return Random_F32() * 0.3926991f - 0.19634955f - MATH_HALF_PI;
+    return Random_F32() * MATH_PI_RATIO(1, 8) - MATH_PI_RATIO(1, 16)
+        - MATH_HALF_PI;
 }
 
 static void M_LaunchMilkyWayStar(BOMB *const bomb, const int32_t i)

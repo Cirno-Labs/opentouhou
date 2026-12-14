@@ -6,6 +6,7 @@
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"
+#include "core/math/common.h"
 
 #include <string.h>
 
@@ -16,7 +17,7 @@ static const TH07_SHT_SHOT m_Plain = {
     .offset_y = -8.0f,
     .size_x = 12.0f,
     .size_y = 24.0f,
-    .angle = -1.5707964f,
+    .angle = -MATH_HALF_PI,
     .speed = 12.0f,
     .damage = 30,
     .option = 2,
@@ -121,7 +122,7 @@ TEST(reads_the_header_and_every_shot_field)
     CHECK(shot->offset_y == -8.0f);
     CHECK(shot->size_x == 12.0f);
     CHECK(shot->size_y == 24.0f);
-    CHECK(shot->angle == -1.5707964f);
+    CHECK(shot->angle == -MATH_HALF_PI);
     CHECK(shot->speed == 12.0f);
     CHECK_EQ_INT(shot->damage, 30);
     CHECK_EQ_INT(shot->option, 2);

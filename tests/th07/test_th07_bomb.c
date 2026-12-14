@@ -849,7 +849,8 @@ TEST(the_stars_set_their_boxes_two_frames_in_three)
 
 static float M_MilkyWayAngle(RANDOM_STATE *const rng)
 {
-    return RandomReference_F32(rng) * 0.3926991f - 0.19634955f - MATH_HALF_PI;
+    return RandomReference_F32(rng) * MATH_PI_RATIO(1, 8) - MATH_PI_RATIO(1, 16)
+        - MATH_HALF_PI;
 }
 
 TEST(a_milky_way_star_draws_its_velocity_then_its_acceleration)

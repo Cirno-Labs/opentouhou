@@ -14,11 +14,6 @@
 #include <string.h>
 
 #define M_INTERP_HERMITE 7
-#define M_HALF_PI 1.5707964f
-#define M_QUARTER_PI 0.7853982f
-#define M_THREE_QUARTER_PI 2.3561945f
-#define M_PI_F 3.1415927f
-#define M_TWO_PI 6.2831855f
 
 // Hold the shared variables 10037 to 10044. They last across loads.
 static int32_t m_SharedInts[4];
@@ -293,7 +288,7 @@ static float M_GetFloat(ENEMY *const enemy, const float id)
     case 10056:
         return Random_F32InRange(vars->floats[10]) + vars->floats[11];
     case 10060:
-        return Random_F32() * M_TWO_PI - M_PI_F;
+        return Random_F32() * MATH_TWO_PI - MATH_PI;
     case 10062:
         return (float)enemy->boss_index;
     case 10061:
@@ -399,24 +394,24 @@ static float M_PickAngleInBounds(const ENEMY *const enemy)
     float angle;
     if (g_Player->pos.x < enemy->move.pos.x) {
         angle = Angle_AddNormalize(
-            Random_F32InRange(M_HALF_PI) + M_THREE_QUARTER_PI, 0.0f);
+            Random_F32InRange(MATH_HALF_PI) + MATH_PI_RATIO(3, 4), 0.0f);
     } else {
-        angle = Random_F32InRange(M_HALF_PI) - M_QUARTER_PI;
+        angle = Random_F32InRange(MATH_HALF_PI) - MATH_QUARTER_PI;
     }
     if (enemy->move.bounds_min.x + 96.0f > enemy->move.pos.x) {
-        if (angle > M_HALF_PI) {
-            angle = M_PI_F - angle;
-        } else if (angle < -M_HALF_PI) {
-            angle = -M_PI_F - angle;
+        if (angle > MATH_HALF_PI) {
+            angle = MATH_PI - angle;
+        } else if (angle < -MATH_HALF_PI) {
+            angle = -MATH_PI - angle;
         }
     }
     if (enemy->move.bounds_max.x - 96.0f < enemy->move.pos.x) {
-        if (angle < M_HALF_PI && angle >= 0.0f) {
+        if (angle < MATH_HALF_PI && angle >= 0.0f) {
             // The original mirrors the angle the enemy moves at, not the
             // one drawn.
-            angle = M_PI_F - enemy->move.angle;
-        } else if (angle > -M_HALF_PI && angle <= 0.0f) {
-            angle = -M_PI_F - angle;
+            angle = MATH_PI - enemy->move.angle;
+        } else if (angle > -MATH_HALF_PI && angle <= 0.0f) {
+            angle = -MATH_PI - angle;
         }
     }
     if (enemy->move.bounds_min.y + 48.0f > enemy->move.pos.y && angle < 0.0f) {
@@ -844,9 +839,9 @@ ECL_STEP EnemyEcl_RandomSideAngle(
     if ((g_Player->pos.x < enemy->move.pos.x && enemy->move.pos.x > 96.0f)
         || enemy->move.pos.x > 288.0f) {
         angle = Angle_AddNormalize(
-            Random_F32InRange(M_HALF_PI) + M_THREE_QUARTER_PI, 0.0f);
+            Random_F32InRange(MATH_HALF_PI) + MATH_PI_RATIO(3, 4), 0.0f);
     } else {
-        angle = Random_F32InRange(M_HALF_PI) - M_QUARTER_PI;
+        angle = Random_F32InRange(MATH_HALF_PI) - MATH_QUARTER_PI;
     }
     M_SetFloatArg(enemy, instr, 0, angle);
     return ECL_STEP_NEXT;
