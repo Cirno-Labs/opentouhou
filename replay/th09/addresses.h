@@ -163,11 +163,35 @@ typedef struct {
 static_assert(offsetof(RETAIL_PLAYER, pos) == 0x1b88);
 static_assert(offsetof(RETAIL_PLAYER, gauge) == 0x30388);
 
+// A Bullet of a BulletManager.
+typedef struct {
+    uint8_t pad_000[0xd4c];
+    float pos[3];
+    uint8_t pad_d58[0x66];
+    // 0 while free, 6 for the spare after each set.
+    uint16_t state;
+    uint8_t pad_dc0[0x304];
+} RETAIL_BULLET;
+static_assert(offsetof(RETAIL_BULLET, pos) == 0xd4c);
+static_assert(offsetof(RETAIL_BULLET, state) == 0xdbe);
+static_assert(sizeof(RETAIL_BULLET) == 0x10c4);
+
+// A side's BulletManager: two sets of bullets, each with a spare after
+// its last.
+typedef struct {
+    uint8_t pad_00000[0x1a900];
+    RETAIL_BULLET bullets[0xb0];
+    RETAIL_BULLET bullets2[0x169];
+} RETAIL_BULLET_MANAGER;
+static_assert(
+    offsetof(RETAIL_BULLET_MANAGER, bullets2) == 0x1a900 + 0xb0 * 0x10c4);
+
 // A GameSide of g_GameManager, indexed by SIDE_ID.
 typedef struct {
     RETAIL_STAGE *stage;
     RETAIL_PLAYER *player;
-    uint8_t pad_08[0x30];
+    RETAIL_BULLET_MANAGER *bullets;
+    uint8_t pad_0c[0x2c];
 } RETAIL_GAME_SIDE;
 static_assert(sizeof(RETAIL_GAME_SIDE) == 0x38);
 
