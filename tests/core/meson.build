@@ -362,13 +362,21 @@ if build_games
     suite: 'unit',
   )
 
+  # The audio backend fake compiles once, for every audio test.
+  test_audio_backend_fake = static_library(
+    'test_audio_backend_fake',
+    '../audio_backend_fake.c',
+    implicit_include_directories: false,
+    dependencies: [sdl3],
+    build_by_default: false,
+  ).extract_all_objects(recursive: false)
   foreach part : ['audio', 'audio_decoder', 'audio_resampler', 'audio_live']
     test(
       'core/' + part.replace('_', '/'),
       executable(
         'test_' + part,
         'test_' + part + '.c',
-        '../audio_backend_fake.c',
+        objects: test_audio_backend_fake,
         implicit_include_directories: false,
         link_with: [core_audio_lib, core_io_lib, core_base_lib],
         dependencies: [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
@@ -382,7 +390,7 @@ if build_games
     executable(
       'test_audio_zip',
       'test_audio_zip.c',
-      '../audio_backend_fake.c',
+      objects: test_audio_backend_fake,
       implicit_include_directories: false,
       link_with: [
         core_audio_lib, core_archive_lib, core_hash_lib, core_io_lib, core_base_lib,
