@@ -371,7 +371,7 @@ bool Gui_IsMsgRunning(void)
 static bool M_SkipHeld(void)
 {
     return m_Msg.skippable
-        && (g_Buttons[SIDE_SHARED].word & BUTTONS_MASK_skip) != 0;
+        && (g_SystemMatchButtons->word & BUTTONS_MASK_skip) != 0;
 }
 
 // Maps a face of the script to the screen: faces 0 and 1 swap in a script
@@ -514,7 +514,7 @@ static bool M_Wait(const int32_t frames)
         return true;
     }
     const bool pressed =
-        (g_Buttons[SIDE_SHARED].pressed & BUTTONS_MASK_shoot) != 0;
+        (g_SystemMatchButtons->pressed & BUTTONS_MASK_shoot) != 0;
     if (pressed && m_Msg.wait_frames >= m_Msg.min_wait_frames) {
         m_Msg.new_page = true;
         m_Msg.min_wait_frames = 8;
