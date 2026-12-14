@@ -1549,6 +1549,33 @@ static bool M_Threatens(const SIDE_ID side, const PLAYER_THREAT *const threat)
     return contact != PLAYER_CONTACT_NONE;
 }
 
+bool Player_CheckThreatsAt(
+    const SIDE_ID side, const VEC3 pos, const VEC3 size, const float margin)
+{
+    PLAYER *const player = M_Get(side);
+    if (player->state.value != PLAYER_ALIVE
+        || player->state.release_guard.current > 0) {
+        return false;
+    }
+    const VEC3 saved_pos = player->pos;
+    const VEC3 saved_size = player->box.hitbox_size;
+    player->pos = pos;
+    player->box.hitbox_min = Vec3_Sub(pos, size);
+    player->box.hitbox_max = Vec3_Add(pos, size);
+    player->box.hitbox_size = size;
+    bool touched = false;
+    for (int32_t i = 0; i < player->threats.count && !touched; i++) {
+        PLAYER_THREAT threat = player->threats.items[i];
+        if (threat.radius != 0.0f) {
+            threat.radius += margin;
+        }
+        touched = M_Threatens(side, &threat);
+    }
+    player->pos = saved_pos;
+    player->box.hitbox_size = saved_size;
+    return touched;
+}
+
 // Kills the player on the first threat that touches its hitbox.
 static void M_TestThreats(PLAYER *const player, const SIDE_ID side)
 {
@@ -1718,8 +1745,10 @@ void Player_Reset(const SIDE_ID side)
     }
     player->move.focused = 2;
     Timer_Set(&player->shots.shot_cooldown, 6);
-    // player/cpu: the charge that the CPU releases at, 100 to 400.
-    Random_F32InRange(400.0f);
+    float release = Random_F32InRange(400.0f) + 100.0f;
+    if (release >= PLAYER_GAUGE_MAX) {
+        release = PLAYER_GAUGE_MAX;
+    }
     M_EndCombo(side, &player->combo);
     Timer_Set(&player->state.release_guard, 0);
     player->shots.charge = 0.0f;
@@ -1739,7 +1768,7 @@ void Player_Reset(const SIDE_ID side)
     Timer_Set(&player->shots.shot, -1);
     player->move.angle = -MATH_HALF_PI;
     player->effects.focus = nullptr;
-    player->strategy->reset(side);
+    player->strategy->start(side, release);
     memset(player->drops, 0, sizeof(player->drops));
 }
 
@@ -1786,6 +1815,7 @@ RESULT Player_Register(
     memset(player, 0, sizeof(*player));
     Timer_Set(&player->state.timer, 0);
     player->strategy = strategy;
+    strategy->init(side);
     M_ELEMS *const elems = &m_Elems[side];
     elems->side = side;
     Chain_InitElem(&elems->calc, M_Update, elems);

@@ -54,7 +54,14 @@ static PLAYER_INPUT M_Control([[maybe_unused]] const SIDE_ID side)
     return (PLAYER_INPUT) {};
 }
 
+static void M_StartRound(
+    [[maybe_unused]] const SIDE_ID side, [[maybe_unused]] const float release)
+{
+}
+
 static const PLAYER_STRATEGY m_Idle = {
+    .init = M_Reset,
+    .start = M_StartRound,
     .reset = M_Reset,
     .control = M_Control,
 };

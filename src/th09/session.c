@@ -602,6 +602,11 @@ void Session_SetRngSeed(const uint16_t seed)
     m_Session.run.rng_seed = seed;
 }
 
+void Session_SetCpuRank(const int32_t rank)
+{
+    m_Session.rank.cpu = rank;
+}
+
 void Session_SetRound(const int32_t round)
 {
     m_Session.story.round = round;

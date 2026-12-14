@@ -192,6 +192,9 @@ void Session_SetDemo(bool in_demo);
 void Session_SetPlaying(bool playing);
 void Session_SetRngSeed(uint16_t seed);
 
+// Sets the rank of the CPU level, as the CPU does each frame it plays.
+void Session_SetCpuRank(int32_t rank);
+
 // Sets the story round; a new game starts at 0.
 void Session_SetRound(int32_t round);
 
