@@ -1,5 +1,6 @@
 #include "th09/scenes/gameplay.h"
 
+#include "th09/bullet_pool.h"
 #include "th09/buttons.h"
 #include "th09/gui.h"
 #include "th09/player.h"
@@ -109,6 +110,7 @@ static void M_RemoveModules(void)
     for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
         Stage_Remove(side);
         Player_Remove(side);
+        BulletPool_Remove(side);
         Gui_RemoveSide(side);
         Gui_RemoveSideDraw(side);
     }
@@ -194,7 +196,10 @@ static RESULT M_Begin(const SCENE from)
         if (IS_OK(result)) {
             result = Player_Register(side, strategy);
         }
-        // bullet_pool, effect_pool, enemy, spell_card: register side's.
+        if (IS_OK(result)) {
+            result = BulletPool_Register(side);
+        }
+        // effect_pool, enemy, spell_card: register side's.
         if (IS_OK(result)) {
             result = Gui_RegisterSide(side);
         }

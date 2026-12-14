@@ -5,6 +5,7 @@ th09_lib = static_library(
   'anm/texture.c',
   'anm/vm.c',
   'ascii.c',
+  'bullet_pool.c',
   'buttons.c',
   'data.c',
   'effect_pool.c',

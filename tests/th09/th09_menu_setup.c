@@ -30,6 +30,8 @@
 #define M_STOP_OP 20
 // Gives each ANM of the test files the sprites of the menus' digits.
 #define M_ANM_SPRITES 20
+// The bullet types' scripts of etama.anm end below this.
+#define M_BULLET_SCRIPT_COUNT 108
 
 const BUTTONS_SAMPLE g_MenuNoInput;
 
@@ -194,6 +196,7 @@ void MenuSetup_Start(const char *const case_name)
     M_WriteAnm("resulttext.anm", 0x10);
     M_WriteAnm("text.anm", 0x10);
     M_WriteAnm("front.anm", 0x58);
+    M_WriteAnm("etama.anm", M_BULLET_SCRIPT_COUNT);
     M_WriteComments();
     M_WriteWorlds();
     M_WritePlayers();
