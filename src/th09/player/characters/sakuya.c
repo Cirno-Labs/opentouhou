@@ -10,8 +10,8 @@
 #include <math.h>
 
 // Sakuya's part of the player (pl02): a laser that trails damage down the
-// play area, knives that stand still and turn to the orb target, and the
-// focus arc.
+// play area, knives that stand still and turn to the orb target, the focus
+// arc, and extra attacks that throw knives across both play areas.
 
 #define M_LASER_FRAMES 30
 #define M_LASER_TRAIL 15 // its damage boxes, at every other point
@@ -138,13 +138,156 @@ static bool M_UpdateKnife(const SIDE_ID side, PLAYER_BULLET *const bullet)
     return false;
 }
 
+typedef struct {
+    int32_t state;
+    VEC3 velocity;
+    VEC3 trail[32]; // where it was, newest first
+} M_KNIVES;
+
+// Moves the trail on by attack's pos and sets the four trailing sprites on
+// its points 6, 12, 18 and 24.
+static void M_DragTrail(EX_ATTACK *const attack, M_KNIVES *const knives)
+{
+    for (int32_t i = 31; i > 0; i--) {
+        knives->trail[i] = knives->trail[i - 1];
+    }
+    knives->trail[0] = attack->pos;
+    for (int32_t i = 1; i < 5; i++) {
+        const VEC3 point = knives->trail[i * 6];
+        attack->vms[i].pos_offset = Vec3_Sub(point, attack->pos);
+    }
+}
+
+static bool M_IsOffScreen(const VEC3 pos)
+{
+    return pos.x < -32.0f || pos.x > 672.0f || pos.y < -32.0f || pos.y > 512.0f;
+}
+
+static void M_StartKnives(
+    EX_ATTACK *const attack, M_KNIVES *const knives, const int32_t script)
+{
+    const int32_t first = PLAYER_FIRST_SPRITE(attack->side) + script;
+    for (int32_t i = 0; i < 5; i++) {
+        Anm_StartScriptAtOrigin(&attack->vms[i], first + i);
+    }
+    for (int32_t i = 0; i < 32; i++) {
+        knives->trail[i] = attack->pos;
+    }
+}
+
+// Type 3: five sprites that fly across the screen at the other player at
+// 3.5, with a type 4 that follows them on the other side.
+static bool M_InitKnives(EX_ATTACK *const attack)
+{
+    M_KNIVES *const knives = ExAttack_Alloc(attack, 5, sizeof(*knives));
+    const VEC3 player = g_Players[attack->target_side].pos;
+    const VEC3 target = Playfield_ToScreen(attack->target_side, player);
+    VEC3 pos = Playfield_ToScreen(attack->side, attack->pos);
+    pos.z = 0.0f;
+    attack->pos = pos;
+    attack->layer = SIDE_SHARED;
+    const float angle = X87_Atan2(target.y - pos.y, target.x - pos.x);
+    attack->angle = angle;
+    X87_SinCosScale(angle, 3.5f, &knives->velocity.x, &knives->velocity.y);
+    M_StartKnives(attack, knives, 9);
+    ExAttack_SendFollower(4, attack, pos);
+    return true;
+}
+
+// From frame 30 flies on until the end of its trail leaves the screen, or
+// until a clearing area of the other side takes it, its trail's point 12
+// or its point 24.
+static bool M_UpdateKnives(EX_ATTACK *const attack)
+{
+    M_KNIVES *const knives = attack->data;
+    const SIDE_ID target = attack->target_side;
+    if (knives->state != 0) {
+        return attack->timer.current < 15;
+    }
+    M_DragTrail(attack, knives);
+    const VEC3 points[3] = {
+        Playfield_FromScreen(target, attack->pos),
+        Playfield_FromScreen(target, knives->trail[12]),
+        Playfield_FromScreen(target, knives->trail[24]),
+    };
+    for (int32_t i = 0; i < 3; i++) {
+        const VEC3 point = { points[i].x, points[i].y, 0.0f };
+        if (Player_CheckHitAreas(target, point, nullptr)
+            == PLAYER_CONTACT_CLEARED) {
+            knives->state = 1;
+            ExAttack_Break(attack);
+            return true;
+        }
+    }
+    if (attack->timer.current >= 30) {
+        attack->pos = Vec3_Add(attack->pos, knives->velocity);
+        return !M_IsOffScreen(knives->trail[31]);
+    }
+    return true;
+}
+
+// Type 4: type 3's twin on the other side, from the same screen position.
+static bool M_InitShadowKnives(EX_ATTACK *const attack)
+{
+    M_KNIVES *const knives = ExAttack_Alloc(attack, 5, sizeof(*knives));
+    const VEC3 pos = Playfield_FromScreen(attack->target_side, attack->pos);
+    attack->pos.x = pos.x;
+    attack->pos.y = pos.y;
+    attack->layer = attack->target_side;
+    attack->angle = attack->parent->angle;
+    const M_KNIVES *const parent = attack->parent->data;
+    knives->velocity = parent->velocity;
+    M_StartKnives(attack, knives, 14);
+    return true;
+}
+
+// Moves as type 3 does, as five circles of 12 on its trail from frame 30,
+// until type 3's trail point 24 leaves the screen, or type 3 ends or is
+// taken.
+static bool M_UpdateShadowKnives(EX_ATTACK *const attack)
+{
+    M_KNIVES *const knives = attack->data;
+    if (knives->state != 0) {
+        return attack->timer.current < 15;
+    }
+    M_DragTrail(attack, knives);
+    const EX_ATTACK *const parent = attack->parent;
+    const M_KNIVES *const theirs = parent->active ? parent->data : nullptr;
+    if (theirs == nullptr || theirs->state != 0) {
+        knives->state = 1;
+        ExAttack_Break(attack);
+        return true;
+    }
+    if (attack->timer.current < 30) {
+        return true;
+    }
+    const SIDE_ID target = attack->target_side;
+    attack->pos = Vec3_Add(attack->pos, knives->velocity);
+    Player_AddThreatCircle(target, attack->pos, 12.0f);
+    for (int32_t i = 1; i < 5; i++) {
+        Player_AddThreatCircle(target, knives->trail[i * 6], 12.0f);
+    }
+    return !M_IsOffScreen(theirs->trail[24]);
+}
+
+static const EX_ATTACK_TYPE m_Knives = {
+    M_InitKnives,
+    M_UpdateKnives,
+    nullptr,
+};
+
+static const EX_ATTACK_TYPE m_ShadowKnives = {
+    M_InitShadowKnives,
+    M_UpdateShadowKnives,
+    nullptr,
+};
+
 static void M_SendCombo(
-    [[maybe_unused]] const SIDE_ID side, [[maybe_unused]] const VEC3 pos,
-    PLAYER_COMBO *const combo)
+    const SIDE_ID side, const VEC3 pos, PLAYER_COMBO *const combo)
 {
     const int32_t cost = (45 - g_Session->rank.value) * 2;
     while (combo->extra_points >= cost) {
-        // ex_attack: send extra attack 3 from pos to the other side.
+        ExAttack_Send(3, side, pos);
         combo->extra_points -= cost;
     }
 }
@@ -156,6 +299,7 @@ const PLAYER_CHARACTER g_PlayerCharacterSakuya = {
     .focus_effect = 17,
     .effect_types = { 19, 38, 24, 45, 32 },
     .combo = M_SendCombo,
+    .ex_attacks = { &m_Knives, &m_ShadowKnives },
     .is_near = Player_IsInFocusArc,
     .hold_rise = 0.0f,
     .shots = {

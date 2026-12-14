@@ -43,6 +43,9 @@ bool Playfield_IsInArea(float x, float y, float width, float height);
 // Returns the screen position of pos in the play area of side.
 VEC3 Playfield_ToScreen(SIDE_ID side, VEC3 pos);
 
+// Returns the position in the play area of side of the screen position pos.
+VEC3 Playfield_FromScreen(SIDE_ID side, VEC3 pos);
+
 // Returns a draw on the view of side clipped to its viewport, blended
 // between ticks.
 ANM_DRAW Playfield_GetDraw(SIDE_ID side);
