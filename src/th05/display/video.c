@@ -197,10 +197,10 @@ void Video_WritePlaneByte(
 {
     ASSERT(plane < 4 && offset < VIDEO_PLANE_SIZE);
     const uint8_t mask = (uint8_t)(1u << plane);
+    uint8_t *const pixels = m_Pages[m_Video.drawing_page] + (size_t)offset * 8;
     for (size_t bit = 0; bit < 8; bit++) {
-        Video_WritePixel(
-            (uint32_t)offset * 8 + bit, (uint8_t)~mask,
-            (bits & (0x80u >> bit)) != 0 ? mask : 0);
+        const uint8_t set = (bits & (0x80u >> bit)) != 0 ? mask : 0;
+        pixels[bit] = ((pixels[bit] & (uint8_t)~mask) | set) & 15;
     }
 }
 
