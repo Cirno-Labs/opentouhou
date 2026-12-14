@@ -1038,11 +1038,16 @@ void Draw_BoxFill(
     const CLIP *const clip, const int16_t left, const int16_t top,
     const int16_t right, const int16_t bottom, const uint8_t color)
 {
-    for (int32_t y = MAX(top, clip->top); y <= MIN(bottom, clip->bottom); y++) {
-        for (int32_t x = MAX(left, clip->left); x <= MIN(right, clip->right);
-             x++) {
-            Draw_Pixel(x, y, color);
-        }
+    const int32_t first = MAX(MAX(left, clip->left), 0);
+    const int32_t last = MIN(MIN(right, clip->right), VIDEO_WIDTH - 1);
+    const int32_t bottom_row = MIN(MIN(bottom, clip->bottom), VIDEO_HEIGHT - 1);
+    if (first > last) {
+        return;
+    }
+    for (int32_t y = MAX(MAX(top, clip->top), 0); y <= bottom_row; y++) {
+        Video_FillPixels(
+            (uint32_t)(y * VIDEO_WIDTH + first), (size_t)(last - first + 1),
+            color);
     }
 }
 

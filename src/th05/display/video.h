@@ -57,6 +57,10 @@ void Video_RestoreRect16(
 // Updates indexed bits on the drawing page, including its hidden tail.
 void Video_WritePixel(uint32_t index, uint8_t keep, uint8_t bits);
 
+// Writes count pixels from index in one color, as Video_WritePixel(index
+// + x, 0, color) on each one does.
+void Video_FillPixels(uint32_t index, size_t count, uint8_t color);
+
 // Sets each of the eight pixels from index whose bit is set in mask, bit
 // 7 for the leftmost, to the low four bits of (pixel & keep) | bits.
 void Video_WriteBits(uint32_t index, uint8_t mask, uint8_t keep, uint8_t bits);
