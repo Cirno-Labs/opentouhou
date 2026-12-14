@@ -153,7 +153,7 @@ static float M_GetSharedFloat(
     case 10047:
         return g_Players[enemy->side].pos.z;
     case 10048:
-        return Player_GetAngleTo(enemy->side, enemy->move.abs_pos);
+        return Player_GetAngleFrom(enemy->side, enemy->move.abs_pos);
     case 10050:
         return M_Length(
             Vec3_Sub(g_Players[enemy->side].pos, enemy->move.abs_pos));
