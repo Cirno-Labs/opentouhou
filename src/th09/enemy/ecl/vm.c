@@ -89,9 +89,36 @@ static ECL_STEP M_JumpAt(
     ENEMY *const enemy, const ECL_INSTR *const instr, const int32_t time,
     int32_t *const pc)
 {
-    enemy->script.current->timer.current = time;
+    ECL_STATE *const state = enemy->script.current;
+    Timer_Set(&state->timer, time);
+    state->jumped = false;
     *pc = instr->target;
     return ECL_STEP_JUMP;
+}
+
+// Jumps as M_JumpAt does, but only until the timer's next step, which goes
+// on from the count before the jump.
+static ECL_STEP M_JumpIfAt(
+    ENEMY *const enemy, const ECL_INSTR *const instr, const int32_t time,
+    int32_t *const pc)
+{
+    ECL_STATE *const state = enemy->script.current;
+    if (!state->jumped) {
+        state->unjumped_time = state->timer.current;
+        state->jumped = true;
+    }
+    state->timer.current = time;
+    *pc = instr->target;
+    return ECL_STEP_JUMP;
+}
+
+// Takes the count back from a conditional jump before the timer steps.
+static void M_Unjump(ECL_STATE *const state)
+{
+    if (state->jumped) {
+        state->timer.current = state->unjumped_time;
+        state->jumped = false;
+    }
 }
 
 static void M_RunPattern(
@@ -311,7 +338,7 @@ ECL_STEP EnemyEcl_JumpIfInt(
     if (!M_CompareInts(instr->opcode, a, b)) {
         return ECL_STEP_NEXT;
     }
-    return M_JumpAt(enemy, instr, instr->args[2].i, pc);
+    return M_JumpIfAt(enemy, instr, instr->args[2].i, pc);
 }
 
 ECL_STEP EnemyEcl_JumpIfFloat(
@@ -322,7 +349,7 @@ ECL_STEP EnemyEcl_JumpIfFloat(
     if (!M_CompareFloats(instr->opcode, a, b)) {
         return ECL_STEP_NEXT;
     }
-    return M_JumpAt(enemy, instr, instr->args[2].i, pc);
+    return M_JumpIfAt(enemy, instr, instr->args[2].i, pc);
 }
 
 ECL_STEP EnemyEcl_CallSub(
@@ -390,6 +417,7 @@ ECL_STEP EnemyEcl_StartThread(
 ECL_STEP EnemyEcl_AddTime(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
+    M_Unjump(enemy->script.current);
     Timer_AddAt(
         &enemy->script.current->timer, EnemyEcl_GetIntArg(enemy, instr, 0),
         GameTime_GetSpeed());
@@ -443,6 +471,7 @@ restart:
         enemy->move.abs_pos = Vec3_Add(enemy->move.pos, enemy->move.origin);
         if (state->wait.current > 0) {
             Timer_SubAt(&state->wait, 1, GameTime_GetSpeed());
+            M_Unjump(state);
             Timer_SubAt(&state->timer, 1, GameTime_GetSpeed());
             break;
         }
@@ -503,6 +532,7 @@ static void M_FinishContext(ENEMY *const enemy, const int32_t thread)
         enemy->script.threads[thread]->depth = enemy->script.depth;
     }
     // session: timeline_speed stays 1, which the original adds.
+    M_Unjump(state);
     Timer_AddAt(&state->timer, 1, GameTime_GetSpeed());
 }
 
@@ -531,6 +561,7 @@ void EnemyEcl_StartSub(
     }
     state->pc = 0;
     Timer_Set(&state->timer, 0);
+    state->jumped = false;
     Timer_Set(&state->wait, 0);
     state->sub = sub;
     state->file = file;

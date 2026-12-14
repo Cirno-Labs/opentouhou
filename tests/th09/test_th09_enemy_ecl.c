@@ -298,6 +298,41 @@ TEST(run_waits_jumps_and_loops_on_the_timer)
     EclSetup_Teardown();
 }
 
+TEST(a_conditional_jump_keeps_the_time_after_its_frame)
+{
+    EclSetup_Prepare("jump_time");
+    const int32_t sub = EclBuilder_BeginSub(M_ENEMY);
+    EclBuilder_BeginSub(M_C);
+    const int32_t jump = M_INSTR(
+        M_ENEMY, sub, 1, ECL_OP_JUMP_GREATER_EQUAL_INT, 0x1, 10000, 0, 20, 0);
+    M_INSTR(M_ENEMY, sub, 2, ECL_OP_SET_INT, 0x1, 10001, 1);
+    const int32_t target =
+        M_INSTR(M_ENEMY, sub, 20, ECL_OP_SET_INT, 0x1, 10002, 1);
+    M_INSTR(M_ENEMY, sub, 21, ECL_OP_SET_INT, 0x1, 10003, 1);
+    M_Target(M_ENEMY, sub, jump, 3, target);
+    const int32_t loop = M_INSTR(M_ENEMY, sub, 23, ECL_OP_JUMP, 0, 30, 0);
+    const int32_t back =
+        M_INSTR(M_ENEMY, sub, 30, ECL_OP_SET_INT, 0x1, 10004, 1);
+    M_Target(M_ENEMY, sub, loop, 1, back);
+    M_INSTR(M_ENEMY, sub, 31, ECL_OP_SET_INT, 0x1, 10005, 1);
+    M_Start(ECL_FILE_ENEMY);
+    // The jump runs its target at once, but the next frame goes on at 2,
+    // not 21.
+    M_Frames(1);
+    CHECK_EQ_INT(M_Ints()[2], 1);
+    M_Frames(1);
+    CHECK_EQ_INT(m_Enemy->script.current->timer.current, 3);
+    CHECK_EQ_INT(M_Ints()[3], 0);
+    M_Frames(19);
+    CHECK_EQ_INT(M_Ints()[3], 1);
+    // A jump sets the time for good.
+    M_Frames(2);
+    CHECK_EQ_INT(M_Ints()[4], 1);
+    M_Frames(1);
+    CHECK_EQ_INT(M_Ints()[5], 1);
+    EclSetup_Teardown();
+}
+
 TEST(calls_return_and_interrupts_start_enemy_ecl_subroutines)
 {
     EclSetup_Prepare("calls");
