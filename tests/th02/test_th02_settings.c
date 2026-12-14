@@ -29,20 +29,56 @@ static SETTINGS M_Defaults(void)
     return settings;
 }
 
+// An original game directory in memory that holds huuma.cfg alone. The
+// import loops read it over two thousand times, which on disk took most of
+// the test's time.
+typedef struct {
+    VFS_SOURCE base;
+    const uint8_t *bytes;
+    size_t size;
+} CONFIG_SOURCE;
+
+static bool M_ConfigContains(
+    const VFS_SOURCE *const base, const char *const path)
+{
+    return strcmp(path, "huuma.cfg") == 0;
+}
+
+static RESULT M_ConfigOpen(
+    VFS_SOURCE *const base, const char *const path, const VFS_MODE mode,
+    READER *const out)
+{
+    const CONFIG_SOURCE *const source = (const CONFIG_SOURCE *)base;
+    FAIL_IF(strcmp(path, "huuma.cfg") != 0, "No %s in the test source", path);
+    Reader_OpenBuffer(out, source->bytes, source->size, path);
+    return OK;
+}
+
+static void M_ConfigClose(VFS_SOURCE *const base)
+{
+    Mem_Free(base);
+}
+
+static const VFS_SOURCE_FUNCS m_ConfigFuncs = {
+    .contains = M_ConfigContains,
+    .open = M_ConfigOpen,
+    .close = M_ConfigClose,
+};
+
 // Imports bytes as the original huuma.cfg, with no config.ini.
 static RESULT M_Read(const uint8_t *bytes, size_t size, SETTINGS *out)
 {
-    char *const directory = TestDir_Prepare("settings-import");
-    char *const path = TestDir_Join(directory, "huuma.cfg");
-    TestDir_Write(path, bytes, size);
+    CONFIG_SOURCE *const source = Mem_AllocZ(sizeof(*source));
+    source->base.funcs = &m_ConfigFuncs;
+    source->base.name = "huuma.cfg in memory";
+    source->bytes = bytes;
+    source->size = size;
     VFS *const original = Vfs_Create(&g_HeapAllocator);
     VFS *const user = Vfs_Create(&g_HeapAllocator);
-    CHECK(Result_Ignore(Vfs_MountDir(original, "", directory, 0, false)));
+    Vfs_MountSource(original, "", &source->base, 0);
     const RESULT result = Saves_ImportSettings(original, user, out);
     Vfs_Destroy(user);
     Vfs_Destroy(original);
-    Mem_Free(path);
-    Mem_Free(directory);
     return result;
 }
 
