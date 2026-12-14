@@ -24,6 +24,7 @@ enum SCENE : int32_t {
     // The replay menu, on SCENE_EVENT_OPEN_REPLAYS; th08's is in its title.
     SCENE_REPLAYS,
     SCENE_MUSIC_ROOM,
+    SCENE_ENDING,
     SCENE_COUNT,
 };
 
@@ -44,6 +45,8 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_RETRY,
     // The match begins again as a new game, loading its resources.
     SCENE_EVENT_RESTART,
+    // P1 won the story's last match: the ending runs.
+    SCENE_EVENT_GAME_CLEAR,
 };
 
 // Names how a match is played.

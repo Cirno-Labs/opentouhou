@@ -110,6 +110,13 @@ th09_tests = {
       'sources': th09_ecl,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    # Also reads the retail endings in $TH09_DATA, with that test skipped
+    # without it.
+    'th09/scenes/ending': {
+      'part': 'th09_ending',
+      'sources': th09_menu,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th09/scenes/gameplay': {
       'part': 'th09_gameplay',
       'sources': th09_menu,
