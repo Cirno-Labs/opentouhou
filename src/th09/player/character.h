@@ -16,30 +16,6 @@
 // respawn, the hit areas that clear bullets, the charge and spell gauges,
 // the combo, the options and the four drops.
 
-// A character's part of the player. The callbacks are the characters
-// ticket's; nullptr does nothing.
-typedef struct {
-    const char *sht_path;
-    // The ANM files: the first, or the second while the side's variant is
-    // set.
-    const char *anm_paths[2];
-    // The effect that the focus starts beside effect 7.
-    int32_t focus_effect;
-    // The effect types the character's attacks start.
-    int32_t effect_types[5];
-    // Runs as a combo hit with points counts.
-    void (*combo)(SIDE_ID side, VEC3 pos);
-    // Returns whether pos is near the player, for the enemies.
-    bool (*is_near)(SIDE_ID side, VEC3 pos);
-    // Runs on an enemy of the ECL.
-    void (*on_enemy)(SIDE_ID side, void *enemy);
-    // The enemies of its attacks, which the other side's enemy pool loads.
-    const char *ecl_path;
-} PLAYER_CHARACTER;
-
-// By CHARACTER.
-extern const PLAYER_CHARACTER g_PlayerCharacters[16];
-
 #define PLAYER_AREA_COUNT 0x200 // and one spare after them
 #define PLAYER_BULLET_COUNT 0x80
 #define PLAYER_OPTION_COUNT 4
@@ -161,6 +137,53 @@ typedef struct {
     int32_t kills; // the enemies killed in this combo (Player_CountKill)
     int32_t idle_frames; // since the last hit, outside dialogue
 } PLAYER_COMBO;
+
+// A character's part of the player, one file each in characters/. The
+// callbacks may be nullptr, which does nothing.
+typedef struct {
+    const char *sht_path;
+    // The ANM files: the first, or the second while the side's variant is
+    // set.
+    const char *anm_paths[2];
+    // The effect that the focus starts beside effect 7.
+    int32_t focus_effect;
+    // The effect types the character's attacks start.
+    int32_t effect_types[5];
+    // Runs as a combo hit with points counts; it spends the points that
+    // send its extra attacks.
+    void (*combo)(SIDE_ID side, VEC3 pos, PLAYER_COMBO *combo);
+    // Returns whether pos is in the focus area, for the enemies. The focus
+    // is on.
+    bool (*is_near)(SIDE_ID side, VEC3 pos);
+    // How fast an enemy that the focus holds rises once held 120 frames,
+    // as it drifts sideways at random; 0 stops it instead.
+    float hold_rise;
+    // The enemies of its attacks, which the other side's enemy pool loads.
+    const char *ecl_path;
+    // The shot callbacks that the character fills, at the indices that the
+    // shot types name (shots.h).
+    SHOT_CALLBACKS shots;
+} PLAYER_CHARACTER;
+
+// By CHARACTER.
+extern const PLAYER_CHARACTER *const g_PlayerCharacters[16];
+
+extern const PLAYER_CHARACTER g_PlayerCharacterReimu;
+extern const PLAYER_CHARACTER g_PlayerCharacterMarisa;
+extern const PLAYER_CHARACTER g_PlayerCharacterSakuya;
+extern const PLAYER_CHARACTER g_PlayerCharacterYoumu;
+extern const PLAYER_CHARACTER g_PlayerCharacterReisen;
+extern const PLAYER_CHARACTER g_PlayerCharacterCirno;
+extern const PLAYER_CHARACTER g_PlayerCharacterLyrica;
+extern const PLAYER_CHARACTER g_PlayerCharacterMystia;
+extern const PLAYER_CHARACTER g_PlayerCharacterTewi;
+extern const PLAYER_CHARACTER g_PlayerCharacterYuuka;
+extern const PLAYER_CHARACTER g_PlayerCharacterAya;
+extern const PLAYER_CHARACTER g_PlayerCharacterMedicine;
+extern const PLAYER_CHARACTER g_PlayerCharacterKomachi;
+extern const PLAYER_CHARACTER g_PlayerCharacterEiki;
+extern const PLAYER_CHARACTER g_PlayerCharacterMerlin;
+extern const PLAYER_CHARACTER g_PlayerCharacterLunasa;
 
 // One of the four sprites that fall towards the bottom and act as the
 // player touches them, by kind: 0 fills the gauge, 1 sends particles,
