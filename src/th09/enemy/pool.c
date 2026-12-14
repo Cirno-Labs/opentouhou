@@ -123,7 +123,7 @@ static bool M_RunScript(ENEMY *const enemy)
 }
 
 // Fires the burst of a bursting enemy: a row of 3 bullets aimed at the
-// player, 1 on Shikieiki's side, 9 degrees apart at 2 + rank / 10.
+// player, 1 on Shikieiki's side, 9 degrees apart at 1 + rank / 10.
 static void M_FireBurst(const ENEMY *const enemy)
 {
     const bool eiki = g_Session->run.characters[enemy->side] == CHARACTER_EIKI;
@@ -133,7 +133,9 @@ static void M_FireBurst(const ENEMY *const enemy)
     shooter.color = 2;
     shooter.pos = enemy->move.pos;
     shooter.aim = BULLET_AIM_FAN_AT_PLAYER;
-    shooter.speed1 = (float)g_Session->rank.value * 0.1f + 2.0f;
+    // Rounds once, as the original's x87 sum does.
+    const double rank = (double)g_Session->rank.value;
+    shooter.speed1 = (float)(rank * (double)0.1f + 1.0);
     shooter.angle2 = M_BURST_SPREAD;
     shooter.columns = eiki ? 1 : 3;
     shooter.rows = 1;
