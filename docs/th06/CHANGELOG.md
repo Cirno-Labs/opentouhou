@@ -6,6 +6,7 @@
 - Changed the `Patches folder` line of `--help` to `Mods folder`.
 - Fixed `--help` beside a mistyped option, which reported the mistake
   instead of printing the help.
+- Fixed occasional crackling in the music and sound effects.
 
 ## 1.0.4 (2026-12-08)
 
