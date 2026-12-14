@@ -1,0 +1,122 @@
+"""Tests of tools/slow_tests and the testlog that tools/run_tests writes."""
+
+import contextlib
+import importlib.machinery
+import importlib.util
+import io
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+import unittest.mock
+from pathlib import Path
+
+TOOLS_DIR = Path(__file__).resolve().parents[2] / "tools"
+
+# tools/slow_tests, loaded in this process so each case starts no Python.
+LOADER = importlib.machinery.SourceFileLoader(
+    "slow_tests", str(TOOLS_DIR / "slow_tests")
+)
+SLOW_TESTS = importlib.util.module_from_spec(
+    importlib.util.spec_from_loader(LOADER.name, LOADER)
+)
+LOADER.exec_module(SLOW_TESTS)
+
+
+class SlowTestsTest(unittest.TestCase):
+    """Runs the tools on a build directory of one test, a shell script
+    that exits with the status in a file and sleeps on the runs that a
+    file lists."""
+
+    def setUp(self) -> None:
+        self.dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.build = self.dir / "build"
+        (self.build / "meson-info").mkdir(parents=True)
+        self.status = self.dir / "status"
+        self.status.write_text("0")
+        program = self.build / "test_fake"
+        self.runs = self.dir / "runs"
+        self.runs.write_text("0")
+        self.sleepy = self.dir / "sleepy"
+        self.sleepy.write_text("")
+        program.write_text(
+            "#!/bin/sh\n"
+            f"run=$(($(cat '{self.runs}') + 1))\n"
+            f"echo $run > '{self.runs}'\n"
+            f"grep -qx $run '{self.sleepy}' && sleep 0.06\n"
+            f"exit $(cat '{self.status}')\n"
+        )
+        program.chmod(0o755)
+        directories = {"build": str(self.build), "source": str(self.dir)}
+        info = {"directories": directories}
+        (self.build / "meson-info" / "meson-info.json").write_text(json.dumps(info))
+        test = {
+            "name": "fake",
+            "suite": ["opentouhou:unit"],
+            "cmd": [str(program)],
+            "env": {},
+            "workdir": None,
+            "timeout": 30,
+        }
+        tests = json.dumps([test])
+        (self.build / "meson-info" / "intro-tests.json").write_text(tests)
+        self.testlog = self.build / "meson-logs" / "testlog.json"
+
+    def write_testlog(self, duration: float) -> None:
+        self.testlog.parent.mkdir()
+        entry = {"name": "fake", "result": "OK", "duration": duration}
+        self.testlog.write_text(json.dumps(entry) + "\n")
+
+    def slow_tests(self, *flags: str) -> tuple[int, str]:
+        """Return the exit status and the output of tools/slow_tests."""
+        argv = ["slow_tests", str(self.build), *flags]
+        output = io.StringIO()
+        with (
+            unittest.mock.patch.object(sys, "argv", argv),
+            contextlib.redirect_stdout(output),
+        ):
+            status = SLOW_TESTS.main()
+        return status, output.getvalue()
+
+    def test_run_tests_writes_each_duration(self) -> None:
+        tool = [sys.executable, str(TOOLS_DIR / "run_tests"), str(self.build)]
+        args = [*tool, "--source", str(self.dir)]
+        subprocess.run(args, capture_output=True, check=True)
+        entry = json.loads(self.testlog.read_text())
+        self.assertEqual(entry["name"], "fake")
+        self.assertEqual(entry["result"], "OK")
+        self.assertLess(entry["duration"], 30)
+
+    def test_passes_without_a_slow_test(self) -> None:
+        self.write_testlog(0.1)
+        self.assertEqual(self.slow_tests()[0], 0)
+
+    def test_passes_a_slow_test_that_is_quick_again(self) -> None:
+        self.write_testlog(9.0)
+        self.assertEqual(self.slow_tests()[0], 0)
+
+    def test_counts_a_slow_test_by_its_fastest_rerun(self) -> None:
+        # The first and last reruns sleep past the limit, the second not.
+        self.write_testlog(9.0)
+        self.sleepy.write_text("1\n3\n")
+        self.assertEqual(self.slow_tests("--limit=0.03")[0], 0)
+        self.assertEqual(self.runs.read_text().strip(), "3")
+
+    def test_lists_a_test_slow_in_every_rerun(self) -> None:
+        self.write_testlog(9.0)
+        status, output = self.slow_tests("--limit=0")
+        self.assertEqual(status, 1)
+        self.assertIn("9.00 s, then at best", output)
+
+    def test_lists_a_slow_test_that_fails_again(self) -> None:
+        self.write_testlog(9.0)
+        self.status.write_text("1")
+        status, output = self.slow_tests()
+        self.assertEqual(status, 1)
+        self.assertIn("fake", output)
+        self.assertIn("9.00 s, then failed", output)
+
+
+if __name__ == "__main__":
+    unittest.main()

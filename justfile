@@ -117,17 +117,26 @@ _test programs cached:
     esac
     # Runs both images at once. The media image runs the suites that
     # every build has, and the output of othpatch follows that of media.
+    # The durations are checked once both are done: the check runs the
+    # slow tests again, and a busy machine would slow them down.
     just _docker_build linux media
     just _docker_build linux othpatch
     log=$(mktemp)
     trap 'rm -f "$log"' EXIT
-    just _docker_run linux othpatch test $(flags othpatch) --no-suite core --no-suite tools > "$log" 2>&1 &
+    just _docker_run linux othpatch test $(flags othpatch) --no-check-times --no-suite core --no-suite tools > "$log" 2>&1 &
     othpatch=$!
-    status=0
-    just _docker_run linux media test $(flags media) || status=1
-    wait "$othpatch" || status=1
+    media=0
+    just _docker_run linux media test $(flags media) --no-check-times || media=1
+    othpatch_status=0
+    wait "$othpatch" || othpatch_status=1
     cat "$log"
-    exit "$status"
+    if [ "$media" = 0 ]; then
+        just _docker_run linux media check-times || media=1
+    fi
+    if [ "$othpatch_status" = 0 ]; then
+        just _docker_run linux othpatch check-times || othpatch_status=1
+    fi
+    exit $((media | othpatch_status))
 
 # Build the Windows unit tests in the Windows images (all, games or othpatch).
 [group('test')]
