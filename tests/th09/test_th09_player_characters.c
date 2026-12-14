@@ -291,3 +291,92 @@ TEST(sakuyas_combo_spends_its_cost_per_attack)
     CHECK_EQ_INT(combo.extra_points, 1);
     M_Teardown();
 }
+
+// Youmu
+
+TEST(youmus_slash_rises_from_the_player_and_slows_it_for_15_frames)
+{
+    M_Setup("youmu_slash");
+    const PLAYER_CHARACTER *const youmu = &g_PlayerCharacterYoumu;
+    const SHOT shot = { .frame = 1, .speed = 8.0f, .sound = -1 };
+    PLAYER_BULLET bullet = {};
+    CHECK(!youmu->shots.fire[3](SIDE_P1, &bullet, 0, &shot));
+    CHECK(youmu->shots.fire[3](SIDE_P1, &bullet, 1, &shot));
+    CHECK(bullet.velocity.x == 0.0f && bullet.velocity.y == -24.0f);
+    const PLAYER *const player = &g_Players[SIDE_P1];
+    CHECK(player->move.character_scale_x == 0.5f);
+    CHECK(player->move.character_scale_y == 0.5f);
+    bullet.timer = M_Bullet((VEC3) {}, (VEC3) {}, 14).timer;
+    CHECK(!youmu->shots.update[4](SIDE_P1, &bullet));
+    CHECK(bullet.pos.y == player->pos.y - 24.0f);
+    CHECK(bullet.velocity.y == -25.0f);
+    CHECK(player->move.character_scale_x == 0.5f);
+    bullet.timer = M_Bullet((VEC3) {}, (VEC3) {}, 15).timer;
+    youmu->shots.update[4](SIDE_P1, &bullet);
+    CHECK(player->move.character_scale_x == 1.0f);
+    M_Teardown();
+}
+
+TEST(youmus_slash_damages_and_clears_a_box_that_widens_with_its_age)
+{
+    M_Setup("youmu_boxes");
+    PLAYER_BULLET bullet = M_Bullet((VEC3) {}, (VEC3) {}, 16);
+    const PLAYER *const player = &g_Players[SIDE_P1];
+    const int32_t areas = player->areas.active_count;
+    g_PlayerCharacterYoumu.shots.update[4](SIDE_P1, &bullet);
+    CHECK_EQ_INT(player->areas.active_count, areas + 2);
+    const PLAYER_AREA *const damage = player->areas.active[areas];
+    CHECK_EQ_INT(damage->kind, (int32_t)PLAYER_AREA_DAMAGE);
+    CHECK_EQ_INT(damage->damage, 15);
+    CHECK(damage->width == 48.0f);
+    CHECK(damage->height == 20.0f);
+    CHECK(damage->x == player->pos.x);
+    CHECK(damage->y == player->pos.y - 16.0f);
+    const PLAYER_AREA *const clear = player->areas.active[areas + 1];
+    CHECK_EQ_INT(clear->kind, (int32_t)PLAYER_AREA_CLEAR);
+    CHECK(clear->height == 15.0f);
+    bullet.state = PLAYER_BULLET_HIT;
+    g_PlayerCharacterYoumu.shots.update[4](SIDE_P1, &bullet);
+    CHECK_EQ_INT(player->areas.active_count, areas + 2);
+    M_Teardown();
+}
+
+TEST(youmus_slash_passes_over_what_it_hits)
+{
+    PLAYER_BULLET bullet = {};
+    CHECK(g_PlayerCharacterYoumu.shots.hit[2](SIDE_P1, &bullet, (VEC3) {}));
+}
+
+TEST(youmus_combo_spends_70_per_attack)
+{
+    M_Setup("youmu_combo");
+    const int32_t need = 70 - g_Session->rank.value * 3;
+    PLAYER_COMBO combo = { .extra_points = need };
+    g_PlayerCharacterYoumu.combo(SIDE_P1, (VEC3) {}, &combo);
+    CHECK_EQ_INT(combo.extra_points, need - 70);
+    M_Teardown();
+}
+
+// Reisen
+
+TEST(reisens_focus_circle_sits_half_a_radius_beside_the_player)
+{
+    M_Setup("reisen_focus");
+    const PLAYER_CHARACTER *const reisen = &g_PlayerCharacterReisen;
+    m_Focus.radius = 40.0f;
+    CHECK(reisen->is_near(SIDE_P1, M_FromPlayer(30.0f, 5.0f)));
+    CHECK(reisen->is_near(SIDE_P1, M_FromPlayer(0.0f, 15.0f)));
+    CHECK(!reisen->is_near(SIDE_P1, M_FromPlayer(30.0f, 25.0f)));
+    CHECK(!reisen->is_near(SIDE_P1, M_FromPlayer(0.0f, -50.0f)));
+    M_Teardown();
+}
+
+TEST(reisens_combo_spends_its_cost_per_attack)
+{
+    M_Setup("reisen_combo");
+    const int32_t cost = (28 - g_Session->rank.value) * 5;
+    PLAYER_COMBO combo = { .extra_points = cost * 3 };
+    g_PlayerCharacterReisen.combo(SIDE_P1, (VEC3) {}, &combo);
+    CHECK_EQ_INT(combo.extra_points, 0);
+    M_Teardown();
+}
