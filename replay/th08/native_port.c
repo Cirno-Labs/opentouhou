@@ -29,9 +29,14 @@ static void M_Start(void *const arg, void *const data)
     start->settings.sound = false;
 }
 
+static bool M_InFrameLoop(void *const context)
+{
+    return Scene_IsOpen(SCENE_TITLE) && Title_IsSplashing();
+}
+
 static void M_CalcEnd(void *const arg, void *const data)
 {
-    if (Scene_IsOpen(SCENE_TITLE) && Title_IsSplashing()) {
+    if (M_InFrameLoop(nullptr)) {
         // The original is still in the calc that adds the title.
         return;
     }
@@ -57,6 +62,7 @@ int main(int argc, char **argv)
         },
         .game = &g_GameDesc,
         .hook = M_Hook,
+        .in_frame_loop = M_InFrameLoop,
     };
     const HOOK_SUBSCRIPTION hooks[] = {
         { GAME_EVENT_START, M_Start, nullptr },
