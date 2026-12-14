@@ -11,6 +11,8 @@
 #include "core/base/arena.h"
 #include "pc98/zun/random.h"
 
+#include <string.h>
+
 static EXTRA_INPUT m_Input;
 static const MATH16_VECTOR m_Center = { 2304, 3200 };
 
@@ -52,6 +54,8 @@ TEST(saturated_allocations_preserve_each_familys_random_draw_order)
     }
 }
 
+static const uint8_t m_Blank[128000];
+
 TEST(all_nine_families_reach_visible_attack_frames)
 {
     ARENA arena;
@@ -82,9 +86,7 @@ TEST(all_nine_families_reach_visible_attack_frames)
                 Extra_Draw(
                     owner, &normal, &extra, &frame,
                     m_Input.frame.foreground_shift);
-                for (size_t pixel = 0; pixel < 128000; pixel++) {
-                    visible |= g_Video->pages[0][pixel] != 0;
-                }
+                visible |= memcmp(g_Video->pages[0], m_Blank, 128000) != 0;
             }
             CHECK(visible);
         }
