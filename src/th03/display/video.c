@@ -97,6 +97,19 @@ void Video_WritePixel(
     *pixel = ((*pixel & keep) | bits) & 15;
 }
 
+void Video_KeepPlanes(const uint8_t keep)
+{
+    static_assert(VIDEO_VISIBLE_SIZE % 8 == 0);
+    uint8_t *const page = m_Pages[m_Video.drawing_page];
+    const uint64_t mask = (keep & 15) * UINT64_C(0x0101010101010101);
+    for (size_t i = 0; i < VIDEO_VISIBLE_SIZE; i += 8) {
+        uint64_t pixels;
+        memcpy(&pixels, page + i, sizeof(pixels));
+        pixels &= mask;
+        memcpy(page + i, &pixels, sizeof(pixels));
+    }
+}
+
 void Video_Scanout(
     uint8_t *const pixels, const size_t stride, GFX_COLOR palette[16])
 {

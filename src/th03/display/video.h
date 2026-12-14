@@ -56,6 +56,10 @@ void Video_CopyRect(
 // Writes indexed bits through display operations; index includes the tail.
 void Video_WritePixel(uint32_t index, uint8_t keep, uint8_t bits);
 
+// Keeps only the planes keep of every visible pixel of the drawing page,
+// as Video_WritePixel(index, keep, 0) on each one does.
+void Video_KeepPlanes(uint8_t keep);
+
 // Reads the completed visible graphics without advancing any state.
 // Copies the displayed palette into palette.
 void Video_Scanout(uint8_t *pixels, size_t stride, GFX_COLOR palette[16]);

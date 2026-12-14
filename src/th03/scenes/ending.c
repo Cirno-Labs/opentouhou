@@ -114,9 +114,7 @@ static const STAFF_SEGMENT m_Segments[] = {
 
 static void M_ClearSnow(void)
 {
-    for (uint32_t pixel = 0; pixel < VIDEO_VISIBLE_SIZE; pixel++) {
-        Video_WritePixel(pixel, 14, 0);
-    }
+    Video_KeepPlanes(14);
 }
 
 static void M_ClearInterior(void)
