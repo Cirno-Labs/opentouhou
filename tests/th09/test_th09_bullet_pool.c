@@ -476,3 +476,175 @@ TEST(a_send_area_takes_the_bullets_of_type_0_and_scores_them)
     Player_Remove(SIDE_P1);
     M_Teardown();
 }
+
+TEST(a_scatter_holds_every_bullet_then_speeds_it_up_at_a_random_angle)
+{
+    M_Setup("scatter");
+    const ANM_SPRITE colored = {
+        .slot = ANM_SLOT_BULLET,
+        .width = 16.0f,
+        .height = 16.0f,
+        .scale_x = 1.0f,
+        .scale_y = 1.0f,
+    };
+    Anm_SetSpriteEntry(M_SPRITE + 15, &colored);
+    const VEC3 at = { 0.0f, 100.0f, 0.0f };
+    BULLET_SHOOTER shooter = M_Shooter(2, at);
+    shooter.angle1 = MATH_HALF_PI;
+    shooter.speed1 = 2.0f;
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        BulletPool_FirePattern(side, BULLET_SET_SCRIPT, &shooter);
+    }
+    BulletPool_Scatter(SIDE_P1, 1.0f);
+    const BULLET *const p1 = &g_BulletPools[SIDE_P1].bullets[0];
+    const BULLET *const p2 = &g_BulletPools[SIDE_P2].bullets[0];
+    for (int32_t i = BULLET_ATTACK_COUNT; i < BULLET_ATTACK_COUNT + 2; i++) {
+        CHECK(p1[i].velocity.x == 0.0f && p1[i].velocity.y == 0.0f);
+        CHECK_EQ_INT(p1[i].type, 1);
+        CHECK_EQ_INT(p1[i].sprites.flying.sprite, M_SPRITE + 15);
+        CHECK_EQ_INT(p2[i].sprites.flying.sprite, M_SPRITE + 15);
+    }
+    // On the other side, the first slot of the set is even in the
+    // original's count, which has a spare slot before it.
+    CHECK_EQ_INT(p2[BULLET_ATTACK_COUNT].type, 0);
+    CHECK_EQ_INT(p2[BULLET_ATTACK_COUNT + 1].type, 1);
+    const VEC3 held = p1[BULLET_ATTACK_COUNT].pos;
+    M_Frames(61);
+    CHECK(p1[BULLET_ATTACK_COUNT].pos.x == held.x);
+    CHECK(p1[BULLET_ATTACK_COUNT].pos.y == held.y);
+    M_Frames(1);
+    const float x = p1[BULLET_ATTACK_COUNT].pos.x - held.x;
+    const float y = p1[BULLET_ATTACK_COUNT].pos.y - held.y;
+    CHECK(M_Near(sqrtf(x * x + y * y), 1.0f));
+    M_Teardown();
+}
+
+// Registers both sides again with sprites height high, then fires two
+// bullets of type 1 on each side in the first slots of the script set.
+static void M_FireSprites(const float height)
+{
+    const ANM_SPRITE sprite = {
+        .slot = ANM_SLOT_BULLET,
+        .width = 16.0f,
+        .height = height,
+        .scale_x = 1.0f,
+        .scale_y = 1.0f,
+    };
+    Anm_SetSpriteEntry(M_SPRITE, &sprite);
+    Anm_SetSpriteEntry(M_SPRITE + 15, &sprite);
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        BulletPool_Remove(side);
+        CHECK(Result_Log(BulletPool_Register(side), LOG_LEVEL_ERROR));
+    }
+    const VEC3 at = { 0.0f, 100.0f, 0.0f };
+    const BULLET_SHOOTER shooter = M_Shooter(2, at);
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        BulletPool_FirePattern(side, BULLET_SET_SCRIPT, &shooter);
+    }
+}
+
+#define M_LAST_COLORED (EFFECT_FIRST_SCRIPT + 0x156)
+
+// Show the last sprite the other side recolors, and the one after it.
+static ANM_INSTR m_LastColoredInstrs[] = {
+    INSTR(M_SPRITE_OP, 0, { .i = M_LAST_COLORED }),
+    INSTR(M_END_OP, 1000),
+};
+
+static ANM_SCRIPT m_LastColored = { m_LastColoredInstrs, 2, 0 };
+
+static ANM_INSTR m_UncoloredInstrs[] = {
+    INSTR(M_SPRITE_OP, 0, { .i = M_LAST_COLORED + 1 }),
+    INSTR(M_END_OP, 1000),
+};
+
+static ANM_SCRIPT m_Uncolored = { m_UncoloredInstrs, 2, 0 };
+
+TEST(a_scatter_keeps_the_color_of_the_last_types_on_the_other_side)
+{
+    M_Setup("scatter_last_types");
+    const ANM_SPRITE small = {
+        .slot = ANM_SLOT_BULLET,
+        .width = 16.0f,
+        .height = 16.0f,
+        .scale_x = 1.0f,
+        .scale_y = 1.0f,
+    };
+    for (int32_t i = 0; i < 2; i++) {
+        Anm_SetSpriteEntry(M_LAST_COLORED + i, &small);
+        Anm_SetSpriteEntry(M_LAST_COLORED + i + 15, &small);
+    }
+    // Types 1 and 2 fly with scripts 1 and 2.
+    Anm_SetScriptEntry(EFFECT_FIRST_SCRIPT + 1, &m_Uncolored);
+    Anm_SetScriptEntry(EFFECT_FIRST_SCRIPT + 2, &m_LastColored);
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        BulletPool_Remove(side);
+        CHECK(Result_Log(BulletPool_Register(side), LOG_LEVEL_ERROR));
+    }
+    const VEC3 at = { 0.0f, 100.0f, 0.0f };
+    BULLET_SHOOTER shooter = M_Shooter(1, at);
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        BulletPool_FirePattern(side, BULLET_SET_SCRIPT, &shooter);
+    }
+    shooter.type = 2;
+    BulletPool_FirePattern(SIDE_P2, BULLET_SET_SCRIPT, &shooter);
+    BulletPool_Scatter(SIDE_P1, 1.0f);
+    const BULLET *const p1 = &g_BulletPools[SIDE_P1].bullets[0];
+    const BULLET *const p2 = &g_BulletPools[SIDE_P2].bullets[0];
+    const int32_t first = BULLET_ATTACK_COUNT;
+    CHECK_EQ_INT(p1[first].sprites.flying.sprite, M_LAST_COLORED + 16);
+    CHECK_EQ_INT(p2[first].sprites.flying.sprite, M_LAST_COLORED + 1);
+    CHECK_EQ_INT(p2[first + 1].sprites.flying.sprite, M_LAST_COLORED + 15);
+    M_Teardown();
+}
+
+TEST(a_scatter_turns_only_bullets_exactly_16_high_to_type_0)
+{
+    M_Setup("scatter_15_high");
+    M_FireSprites(15.0f);
+    BulletPool_Scatter(SIDE_P1, 1.0f);
+    const BULLET *const p2 = &g_BulletPools[SIDE_P2].bullets[0];
+    CHECK_EQ_INT(p2[BULLET_ATTACK_COUNT].type, 1);
+    CHECK_EQ_INT(p2[BULLET_ATTACK_COUNT].sprites.flying.sprite, M_SPRITE + 15);
+    M_Teardown();
+}
+
+TEST(a_scatter_keeps_the_color_of_bullets_taller_than_16)
+{
+    M_Setup("scatter_tall");
+    M_FireSprites(32.0f);
+    BulletPool_Scatter(SIDE_P1, 1.0f);
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        const BULLET *const bullets = &g_BulletPools[side].bullets[0];
+        const BULLET *const bullet = &bullets[BULLET_ATTACK_COUNT];
+        CHECK_EQ_INT(bullet->sprites.flying.sprite, M_SPRITE);
+        CHECK_EQ_INT(bullet->type, 1);
+    }
+    M_Teardown();
+}
+
+TEST(a_scatter_skips_free_slots)
+{
+    M_Setup("scatter_free");
+    M_FireSprites(16.0f);
+    const BULLET *const free = &g_BulletPools[SIDE_P2].bullets[0];
+    CHECK_EQ_INT(free->state, BULLET_FREE);
+    BulletPool_Scatter(SIDE_P1, 1.0f);
+    // A stopped bullet waits.
+    CHECK_EQ_INT(free->flags, 0);
+    CHECK_EQ_INT(free->commands[0].flag, 0);
+    M_Teardown();
+}
+
+TEST(a_scatter_from_p2_treats_p1_as_the_other_side)
+{
+    M_Setup("scatter_p2");
+    M_FireSprites(16.0f);
+    BulletPool_Scatter(SIDE_P2, 1.0f);
+    const BULLET *const p1 = &g_BulletPools[SIDE_P1].bullets[0];
+    const BULLET *const p2 = &g_BulletPools[SIDE_P2].bullets[0];
+    CHECK_EQ_INT(p1[BULLET_ATTACK_COUNT].type, 0);
+    CHECK_EQ_INT(p2[BULLET_ATTACK_COUNT].type, 1);
+    CHECK_EQ_INT(p2[BULLET_ATTACK_COUNT].sprites.flying.sprite, M_SPRITE + 15);
+    M_Teardown();
+}

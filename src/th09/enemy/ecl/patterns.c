@@ -1,3 +1,4 @@
+#include "th09/bullet_pool.h"
 #include "th09/enemy/ecl/vm.h"
 #include "th09/enemy/pool.h"
 #include "th09/ex_attack.h"
@@ -105,12 +106,13 @@ static void M_SetFrozen(ENEMY *const enemy, const ECL_INSTR *const instr)
     }
 }
 
-// bullet_pool: stops every bullet of both sides at a random angle, to
-// speed up again after 60 frames by floats[0].
+// Scatters the bullets of both sides, to speed up again by the script's
+// first float.
 static void M_ScatterBullets(
-    [[maybe_unused]] ENEMY *const enemy,
-    [[maybe_unused]] const ECL_INSTR *const instr)
+    ENEMY *const enemy, [[maybe_unused]] const ECL_INSTR *const instr)
 {
+    BulletPool_Scatter(enemy->side, enemy->script.current->vars.floats[0]);
+    Sound_PlayEffect(SOUND_EFFECT_TIME_STOP);
 }
 
 const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT] = {
