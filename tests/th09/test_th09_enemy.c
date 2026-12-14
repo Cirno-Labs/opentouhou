@@ -82,8 +82,9 @@ static void M_PutF32(uint8_t *const file, size_t *const at, const float value)
     M_Put(file, at, &value, sizeof(value));
 }
 
-// Writes enemy.ecl of version: one subroutine, and one timeline that
-// spawns an enemy anywhere at y 32 on frame 0.
+// Writes enemy.ecl of version: one empty subroutine, and one timeline
+// that spawns an enemy anywhere at y 32 on frame 0. Writes each
+// character's empty plXX.ecl too.
 static void M_WriteEcl(const int32_t version)
 {
     uint8_t file[64] = {};
@@ -92,7 +93,7 @@ static void M_WriteEcl(const int32_t version)
     M_PutI32(file, &at, version);
     M_Put(file, &at, counts, sizeof(counts));
     M_PutI32(file, &at, 16); // the timeline
-    M_PutI32(file, &at, 0); // the subroutine, never read here
+    M_PutI32(file, &at, 48); // the subroutine
     const int16_t opcode = ENEMY_TIMELINE_SPAWN_ANYWHERE;
     const uint8_t size_mask[2] = { 28, 0xff };
     M_PutI32(file, &at, 0);
@@ -104,7 +105,13 @@ static void M_WriteEcl(const int32_t version)
     M_PutI32(file, &at, 0); // item
     M_PutI32(file, &at, 100); // score
     M_PutI32(file, &at, -1);
+    M_PutI32(file, &at, -1); // the subroutine's end
     Th09Data_WriteFile(m_Directory, "enemy.ecl", file, at);
+    const int32_t character[2] = { 0x900, 0 };
+    for (int32_t i = 0; i < 16; i++) {
+        const char *const path = g_PlayerCharacters[i].ecl_path;
+        Th09Data_WriteFile(m_Directory, path, character, sizeof(character));
+    }
 }
 
 static void M_WriteAnm(void)

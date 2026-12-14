@@ -6,6 +6,7 @@
 #include "th09/enemy.h"
 #include "th09/game_time.h"
 #include "th09/gui.h"
+#include "th09/player.h"
 #include "th09/playfield.h"
 #include "th09/session.h"
 
@@ -67,7 +68,8 @@ static void M_Put(
     *at += size;
 }
 
-// Writes enemy.ecl with one subroutine and the timelines.
+// Writes enemy.ecl with the timelines and one empty subroutine, and each
+// character's empty plXX.ecl.
 static void M_WriteEcl(const M_TIMELINE *const timelines, const int16_t count)
 {
     static uint8_t file[0x2000];
@@ -82,7 +84,7 @@ static void M_WriteEcl(const M_TIMELINE *const timelines, const int16_t count)
         M_Put(file, &at, &offset, sizeof(offset));
         offset += M_ENTRY_SIZE * (timelines[i].count - 1) + 4;
     }
-    const int32_t sub = 0; // never read here
+    const int32_t sub = offset; // after the timelines
     M_Put(file, &at, &sub, sizeof(sub));
     for (int16_t i = 0; i < count; i++) {
         for (int32_t j = 0; j < timelines[i].count; j++) {
@@ -97,8 +99,15 @@ static void M_WriteEcl(const M_TIMELINE *const timelines, const int16_t count)
             M_Put(file, &at, entry->words, sizeof(entry->words));
         }
     }
+    const int32_t end = -1;
+    M_Put(file, &at, &end, sizeof(end));
     CHECK(at <= sizeof(file));
     Th09Data_WriteFile(m_Directory, "enemy.ecl", file, at);
+    const int32_t character[2] = { 0x900, 0 };
+    for (int32_t i = 0; i < 16; i++) {
+        const char *const path = g_PlayerCharacters[i].ecl_path;
+        Th09Data_WriteFile(m_Directory, path, character, sizeof(character));
+    }
 }
 
 static void M_Setup(
