@@ -99,7 +99,7 @@ static bool M_UpdateGust(EX_ATTACK *const attack)
             Anm_StartScriptAtOrigin(&attack->vms[i], first + 10);
         }
         gust->state = 1;
-        gust->heading = Player_GetAngleTo(target, attack->pos);
+        gust->heading = Player_GetAngleFrom(target, attack->pos);
         gust->speed = 0.2f;
         gust->bounced = false;
         for (int32_t i = 0; i < 16; i++) {

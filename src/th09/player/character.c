@@ -691,7 +691,7 @@ static void M_UpdateDrops(PLAYER *const player, const SIDE_ID side)
 
 // Tests
 
-float Player_GetAngleTo(const SIDE_ID side, const VEC3 pos)
+float Player_GetAngleFrom(const SIDE_ID side, const VEC3 pos)
 {
     const PLAYER *const player = M_Get(side);
     const float dx = player->pos.x - pos.x;
@@ -702,7 +702,7 @@ float Player_GetAngleTo(const SIDE_ID side, const VEC3 pos)
     return X87_Atan2(dy, dx);
 }
 
-float Player_GetAngleFrom(const SIDE_ID side, const VEC3 pos)
+float Player_GetAngleTo(const SIDE_ID side, const VEC3 pos)
 {
     const PLAYER *const player = M_Get(side);
     const float dx = pos.x - player->pos.x;
@@ -1257,7 +1257,7 @@ bool Player_IsInFocusArc(const SIDE_ID side, const VEC3 pos)
         return false;
     }
     const EFFECT *const area = M_Get(side)->effects.focus_character;
-    float angle = Player_GetAngleFrom(side, pos) - area->angle;
+    float angle = Player_GetAngleTo(side, pos) - area->angle;
     if (fabsf(angle) > MATH_PI) {
         angle = angle > 0.0f ? angle - MATH_TWO_PI : angle + MATH_TWO_PI;
     }

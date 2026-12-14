@@ -22,7 +22,7 @@ static bool M_FireAimed(
         return false;
     }
     const VEC3 target = g_Players[side].orb_target;
-    float angle = Player_GetAngleFrom(side, target) + shot->angle;
+    float angle = Player_GetAngleTo(side, target) + shot->angle;
     if (target.x < M_LEFT_OF_PLAY_AREA) {
         angle = -MATH_HALF_PI;
     }
