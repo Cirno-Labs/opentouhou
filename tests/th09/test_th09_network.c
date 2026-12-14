@@ -90,6 +90,19 @@ static void M_PollUntil(bool (*const done)(void))
     CHECK(done());
 }
 
+// Polls until the lockstep can play its next frame with local held here,
+// which waits on the other side's input for it, and plays it into buttons.
+static void M_StepUntilReady(const uint16_t local, uint16_t *const buttons)
+{
+    for (int32_t i = 0; i < 100000; i++) {
+        if (Network_Step(local, buttons)) {
+            return;
+        }
+        Network_Poll();
+    }
+    CHECK(false);
+}
+
 // Opens the network as a guest of the test's side, with sync low: one
 // frame of delay. The guest sends its first HELLO.
 static void M_OpenGuest(void)
@@ -385,9 +398,7 @@ TEST(inputs_wait_their_delay_and_a_lost_packet_is_recovered)
         .count = 3,
         .inputs = { 0x2, 0x1, 0 },
     });
-    for (int32_t i = 0; i < 100000 && !Network_Step(0x20, buttons); i++) {
-        Network_Poll();
-    }
+    M_StepUntilReady(0x20, buttons);
     CHECK_EQ_INT(buttons[SIDE_P1], 0x1);
     CHECK_EQ_INT(buttons[SIDE_P2], 0x10);
     CHECK(Network_Step(0x30, buttons));
@@ -489,16 +500,14 @@ TEST(duplicate_and_reordered_inputs_count_once)
     M_SendInput(1, 0x1);
     M_SendInput(2, 0x2);
     M_SendInput(1, 0x1);
-    M_Poll(100);
-    CHECK(Network_Step(0, buttons));
+    M_StepUntilReady(0, buttons);
     CHECK_EQ_INT(buttons[SIDE_P1], 0x1);
-    CHECK(Network_Step(0, buttons));
+    M_StepUntilReady(0, buttons);
     CHECK_EQ_INT(buttons[SIDE_P1], 0x2);
     // A late copy of a frame already played changes nothing.
     M_SendInput(2, 0x9);
     M_SendInput(3, 0x3);
-    M_Poll(100);
-    CHECK(Network_Step(0, buttons));
+    M_StepUntilReady(0, buttons);
     CHECK_EQ_INT(buttons[SIDE_P1], 0x3);
     M_Leave();
 }
@@ -512,8 +521,7 @@ TEST(inputs_too_far_ahead_are_dropped)
     // Frame 129 shares frame 1's slot.
     M_SendInput(1, 0x1);
     M_SendInput(129, 0x7);
-    M_Poll(100);
-    CHECK(Network_Step(0, buttons));
+    M_StepUntilReady(0, buttons);
     CHECK_EQ_INT(buttons[SIDE_P1], 0x1);
     M_Leave();
 }
