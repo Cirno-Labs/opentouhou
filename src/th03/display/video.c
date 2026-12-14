@@ -106,14 +106,18 @@ void Video_FillPixels(
 
 void Video_KeepPlanes(const uint8_t keep)
 {
-    static_assert(VIDEO_VISIBLE_SIZE % 8 == 0);
+    // Four words a step, which runs faster in an unoptimized build.
+    static_assert(VIDEO_VISIBLE_SIZE % 32 == 0);
     uint8_t *const page = m_Pages[m_Video.drawing_page];
     const uint64_t mask = (keep & 15) * UINT64_C(0x0101010101010101);
-    for (size_t i = 0; i < VIDEO_VISIBLE_SIZE; i += 8) {
-        uint64_t pixels;
-        memcpy(&pixels, page + i, sizeof(pixels));
-        pixels &= mask;
-        memcpy(page + i, &pixels, sizeof(pixels));
+    for (size_t i = 0; i < VIDEO_VISIBLE_SIZE; i += 32) {
+        uint64_t pixels[4];
+        memcpy(pixels, page + i, sizeof(pixels));
+        pixels[0] &= mask;
+        pixels[1] &= mask;
+        pixels[2] &= mask;
+        pixels[3] &= mask;
+        memcpy(page + i, pixels, sizeof(pixels));
     }
 }
 
