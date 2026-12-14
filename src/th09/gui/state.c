@@ -11,6 +11,7 @@
 #include "th09/playfield.h"
 #include "th09/screen_effect.h"
 #include "th09/session.h"
+#include "th09/settings.h"
 #include "th09/sound.h"
 #include "th09/stage.h"
 
@@ -183,7 +184,7 @@ static void M_ResetSide(const SIDE_ID side)
 }
 
 // Starts the next round, in the order of the original's round reset.
-static void M_StartNextRound(void)
+void Gui_ResetRound(void)
 {
     Session_ResetRound();
     // ascii: the pause and continue menus start over.
@@ -199,7 +200,6 @@ static void M_StartNextRound(void)
         M_ResetSide(side);
     }
     EffectPool_Reset(SIDE_SHARED);
-    // player/cpu: in the story, P2's CPU level follows the rounds played.
 }
 
 static void M_DecideRound(void)
@@ -244,7 +244,7 @@ static void M_StartRoundDialogue(void)
     }
     const SESSION_OPPONENT *const opponent = g_Session->story.opponent;
     if (winner != SIDE_P1 && g_Session->sides[SIDE_P1].lives > 0.0f) {
-        // session: take a life from P1 and count it lost.
+        Session_LoseLife();
         m_Gui.round.next_round = true;
     } else if (winner == SIDE_P1) {
         Gui_StartMsg(SIDE_P1, opponent->win_script);
@@ -291,7 +291,8 @@ static GUI_NEXT M_UpdateRound(void)
         M_StartWipe(SIDE_P1);
         M_StartWipe(SIDE_P2);
     } else if (m_Gui.round.next_round && frames == 190) {
-        M_StartNextRound();
+        Gui_ResetRound();
+        Session_SetStoryCpuLevel();
     }
     m_Gui.round.frames++;
     return next;
@@ -374,10 +375,14 @@ void Gui_ScoreRoundBonus(void)
         // progress: open the play record of P2's character.
         if (last_round) {
             M_Start(&m_Gui.round.sprites[4], 0x40);
-            // session: P1 gets no further extends.
+            Session_StopExtends();
         }
-        // settings: with continues used in the story, show sprite 0x41
-        // and score no bonus.
+        // The story played with extra lives scores no bonus.
+        if (g_Settings->lives > 0
+            && g_Session->run.mode == SESSION_MODE_STORY) {
+            M_Start(&m_Gui.round.sprites[5], 0x41);
+            m_Gui.round.bonus.total = 0;
+        }
     }
     Session_AddScore(side, m_Gui.round.bonus.total);
 }

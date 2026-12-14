@@ -2,6 +2,7 @@
 
 #include "th09/buttons.h"
 #include "th09/scenes/ending.h"
+#include "th09/scenes/game_over.h"
 #include "th09/scenes/gameplay.h"
 #include "th09/scenes/music_room.h"
 #include "th09/scenes/options.h"
@@ -18,6 +19,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_OPTIONS] = &g_SceneOptions,      [SCENE_SELECT] = &g_SceneSelect,
     [SCENE_SCORES] = &g_SceneScores,        [SCENE_REPLAYS] = &g_SceneReplays,
     [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom, [SCENE_ENDING] = &g_SceneEnding,
+    [SCENE_GAME_OVER] = &g_SceneGameOver,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
@@ -34,6 +36,7 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_NEXT_STAGE, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_RETRY, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_RESTART, .switch_to = SCENE_GAMEPLAY },
+        { .on = SCENE_EVENT_OUT_OF_LIVES, .push = SCENE_GAME_OVER },
         { .on = SCENE_EVENT_GAME_CLEAR, .switch_to = SCENE_ENDING },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_SHUTDOWN, .pop = true }),
@@ -43,6 +46,7 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_REPLAYS] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_MUSIC_ROOM] =
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_GAME_OVER] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_ENDING] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_SHUTDOWN, .pop = true }),

@@ -1060,7 +1060,7 @@ static void M_UpdateShotInput(PLAYER *const player, const SIDE_ID side)
 {
     const PLAYER_INPUT *const input = &player->input;
     const bool charge_button =
-        g_Settings->charges[side] == SETTINGS_CHARGE_CHARGE;
+        g_Session->run.charges[side] == SETTINGS_CHARGE_CHARGE;
     const bool focus = (input->held & BUTTONS_MASK_focus) != 0;
     const bool shoot = (input->held & BUTTONS_MASK_shoot) != 0;
     const bool pressed = (input->pressed & BUTTONS_MASK_shoot) != 0;
@@ -1230,7 +1230,7 @@ static void M_Move(PLAYER *const player, const SIDE_ID side)
     }
     const PLAYER_INPUT *const input = &player->input;
     player->move.direction = M_Direction(input->held);
-    if (g_Settings->charges[side] == SETTINGS_CHARGE_CHARGE) {
+    if (g_Session->run.charges[side] == SETTINGS_CHARGE_CHARGE) {
         player->move.focused = input->shoot_frames >= 8;
     } else {
         player->move.focused = (input->held & BUTTONS_MASK_focus) != 0;

@@ -3,6 +3,7 @@
 #include "th09/anm.h"
 #include "th09/game_time.h"
 #include "th09/playfield.h"
+#include "th09/session.h"
 
 #include "core/base/assert.h"
 #include "core/base/color.h"
@@ -45,10 +46,13 @@ static void M_TickPopups(ASCII_POPUP *const popups)
 static CHAIN_STATUS M_Update(void *const arg)
 {
     ASCII_TEXT *const text = arg;
-    // session: the popups hold still while the pause or the continue menu
-    // is open, in the two states of stateFlags & 0x1800, and on a side
-    // with flag 1 set. The menus update here then, and the continue and
-    // third menus may end the calc.
+    // The popups hold still while the continue menu is open. session: and
+    // while the pause is, in the two states of stateFlags & 0x1800, and on
+    // a side with flag 1 set. The pause and third menus update here then,
+    // and the third may end the calc.
+    if (g_Session->run.out_of_lives) {
+        return CHAIN_CONTINUE;
+    }
     for (SIDE_ID side = SIDE_P1; side <= SIDE_P2; side++) {
         M_TickPopups(text->popups[side]);
     }
@@ -98,7 +102,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
     ASCII_TEXT *const text = arg;
     M_DrawStrings(text);
     M_ClearStrings(text);
-    // session: the pause, continue and third menus draw here.
+    // session: the pause and third menus draw here.
     return CHAIN_CONTINUE;
 }
 

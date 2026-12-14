@@ -63,7 +63,7 @@ static RESULT M_StartStage(const bool loads)
     Session_StartStage(loads);
     m_Gameplay.demo_frames = 0;
     // saves: the high score entry takes today's date.
-    // replay: the match plays with a copy of the settings.
+    Session_SetCharges(g_Settings->charges);
     if (loads) {
         Session_StartGame(g_Settings->lives);
         Replay_Discard();
@@ -138,9 +138,15 @@ static CHAIN_STATUS M_CalcGui(void *const arg)
     case GUI_NEXT_ENDING:
         Scene_Notify(SCENE_EVENT_GAME_CLEAR);
         break;
+    case GUI_NEXT_CONTINUE:
+        Session_SetOutOfLives(true);
+        Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
+        break;
+    case GUI_NEXT_REPLAY_END:
+        Scene_Notify(SCENE_EVENT_DONE);
+        break;
     default:
-        // ascii: the continue menu, and the menu after a match.
-        // scene: the end of a replay.
+        // ascii: the menu after a match.
         break;
     }
     return CHAIN_CONTINUE;
@@ -154,6 +160,11 @@ static CHAIN_STATUS M_Update(void)
     // pause: the pause button opens the pause outside a demo while no
     // menu is open, and every menu holds the match.
     if (g_Session->run.in_demo && M_RunDemo()) {
+        return CHAIN_STOP;
+    }
+    // The continue menu holds the match, on its last calc too.
+    if (g_Session->run.out_of_lives) {
+        Session_SetOutOfLives(Scene_IsOpen(SCENE_GAME_OVER));
         return CHAIN_STOP;
     }
     const SESSION_RANK_RESULT rank = Session_AdvanceRank(Gui_IsMsgRunning());
@@ -202,8 +213,6 @@ static RESULT M_Begin(const SCENE from)
         result = Gui_RegisterDraw();
     }
     for (SIDE_ID side = SIDE_P1; IS_OK(result) && side < SIDE_SHARED; side++) {
-        // player/cpu: a CPU side moves slowly with focus, whatever its
-        // charge setting.
         const PLAYER_STRATEGY *const strategy =
             m_Strategies[g_Session->run.cpu[side] ? 1 : 0];
         result = Stage_Register(side);
@@ -253,6 +262,7 @@ static void M_End(const SCENE to)
     Session_EndScore();
     Session_EndMatch();
     Session_SetPlaying(false);
+    Session_SetOutOfLives(false);
     // saves: fill the high score entry from P1's score and character.
     // Remove the modules that the begin loaded, then play the sounds
     // still queued. A match that frees its resources ends its replay.

@@ -73,3 +73,66 @@ TEST(the_match_counts_its_frames_and_the_shown_score)
     CHECK_EQ_INT(g_Session->sides[SIDE_P1].score.shown, 150);
     MenuSetup_Stop();
 }
+
+static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
+static const BUTTONS_SAMPLE m_Down = { .down = true };
+
+// Opens the continue menu, as the gui does once P1 loses the story.
+static void M_LoseStory(void)
+{
+    Session_SetOutOfLives(true);
+    Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
+    CHECK(Scene_IsOpen(SCENE_GAME_OVER));
+}
+
+TEST(the_continue_menu_holds_the_match_and_yes_continues)
+{
+    M_StartStory("continue");
+    Session_AddScore(SIDE_P1, 1000);
+    M_LoseStory();
+    const uint32_t frames = g_Session->run.frames;
+    // The menu opens on no and takes input after 4 calcs.
+    MenuSetup_Run(5);
+    CHECK_EQ_INT((int32_t)g_Session->run.frames, (int32_t)frames);
+    MenuSetup_Press(m_Down);
+    MenuSetup_Press(m_Shoot);
+    // The menu closes on its 20th calc after the choice, which the match
+    // still holds.
+    MenuSetup_Run(19);
+    CHECK(!Scene_IsOpen(SCENE_GAME_OVER));
+    CHECK(Scene_IsOpen(SCENE_GAMEPLAY));
+    CHECK(!g_Session->run.out_of_lives);
+    CHECK_EQ_INT((int32_t)g_Session->run.frames, 0);
+    CHECK_EQ_INT(g_Session->sides[SIDE_P1].continues_used, 1);
+    CHECK_EQ_INT((int32_t)g_Session->sides[SIDE_P1].score.value, 0);
+    CHECK_EQ_INT((int32_t)g_Session->sides[SIDE_P1].lives, 2);
+    CHECK(g_Session->run.continued_this_stage);
+    // The round starts again.
+    MenuSetup_Run(1);
+    CHECK_EQ_INT((int32_t)g_Session->run.frames, 1);
+    MenuSetup_Stop();
+}
+
+TEST(no_on_the_continue_menu_leaves_for_the_title)
+{
+    M_StartStory("give_up");
+    M_LoseStory();
+    MenuSetup_Run(5);
+    MenuSetup_Press(m_Shoot);
+    MenuSetup_Run(20);
+    CHECK(Scene_IsOpen(SCENE_TITLE));
+    CHECK(!Scene_IsOpen(SCENE_GAME_OVER));
+    CHECK(!g_Session->run.out_of_lives);
+    CHECK_EQ_INT(g_Session->sides[SIDE_P1].continues_used, 0);
+    MenuSetup_Stop();
+}
+
+TEST(a_replay_leaves_for_the_title_where_the_continue_menu_opens)
+{
+    M_StartStory("replay_lost");
+    Session_SetReplay(true);
+    M_LoseStory();
+    MenuSetup_Run(2);
+    CHECK(Scene_IsOpen(SCENE_TITLE));
+    MenuSetup_Stop();
+}

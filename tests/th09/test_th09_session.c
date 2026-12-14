@@ -2,6 +2,7 @@
 #include "tests/test.h"
 #include "th09/progress.h"
 #include "th09/session.h"
+#include "th09/settings.h"
 
 #include "stg/random.h"
 
@@ -256,4 +257,106 @@ TEST(a_death_lowers_the_item_gauge_and_the_tier)
     }
     CHECK_EQ_INT(g_Session->rank.tier, 2);
     CHECK_EQ_INT(g_Session->rank.item_gauge, 0);
+}
+
+// Plays rounds lost by P1 on the stage.
+static void M_LoseRounds(const int32_t rounds)
+{
+    for (int32_t i = 0; i < rounds; i++) {
+        Session_AddRoundWin(SIDE_P2);
+    }
+}
+
+TEST(the_story_cpu_level_follows_the_rounds_played)
+{
+    M_Setup(SESSION_MODE_STORY, CHARACTER_REIMU, DIFFICULTY_NORMAL, 1);
+    Session_SetRound(3);
+    M_LoseRounds(1);
+    Session_SetStoryCpuLevel();
+    CHECK_EQ_INT(g_Session->story.cpu_levels[SIDE_P2], 12);
+    // Past the row's five, the original reads on into the next round's.
+    M_LoseRounds(4);
+    Session_SetStoryCpuLevel();
+    CHECK_EQ_INT(g_Session->story.cpu_levels[SIDE_P2], 18);
+    // On a continued stage, four rounds played or more read the last.
+    Session_Continue(0);
+    Session_SetStoryCpuLevel();
+    CHECK_EQ_INT(g_Session->story.cpu_levels[SIDE_P2], 7);
+}
+
+TEST(the_story_cpu_level_past_the_table_reads_the_match_levels)
+{
+    M_Setup(SESSION_MODE_EXTRA, CHARACTER_REIMU, DIFFICULTY_EXTRA, 1);
+    Session_SetRound(8);
+    M_LoseRounds(5);
+    Session_SetStoryCpuLevel();
+    CHECK_EQ_INT(g_Session->story.cpu_levels[SIDE_P2], 30);
+}
+
+TEST(a_match_keeps_its_cpu_levels_between_rounds)
+{
+    M_Setup(SESSION_MODE_MATCH, CHARACTER_REIMU, DIFFICULTY_HARD, 1);
+    Session_SetStageChoice(CHARACTER_REIMU);
+    Session_PickOpponent();
+    M_LoseRounds(1);
+    Session_SetStoryCpuLevel();
+    CHECK_EQ_INT(g_Session->story.cpu_levels[SIDE_P2], 50);
+}
+
+TEST(a_lost_story_round_takes_a_life_from_p1)
+{
+    M_Setup(SESSION_MODE_STORY, CHARACTER_REIMU, DIFFICULTY_NORMAL, 1);
+    Session_LoseLife();
+    CHECK_EQ_INT((int32_t)g_Session->sides[SIDE_P1].lives, 1);
+    CHECK_EQ_INT((int32_t)g_Session->sides[SIDE_P1].lives_lost, 1);
+}
+
+TEST(a_continue_restores_the_lives_and_zeroes_scores_and_wins)
+{
+    M_Setup(SESSION_MODE_STORY, CHARACTER_REIMU, DIFFICULTY_NORMAL, 1);
+    Session_AddScore(SIDE_P1, 1000);
+    Session_AddScore(SIDE_P2, 2000);
+    Session_CountScore();
+    M_LoseRounds(2);
+    Session_LoseLife();
+    Session_LoseLife();
+    Session_Continue(2);
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        CHECK_EQ_INT((int32_t)g_Session->sides[side].score.value, 0);
+        CHECK_EQ_INT((int32_t)g_Session->sides[side].score.shown, 0);
+        CHECK_EQ_INT((int32_t)g_Session->sides[side].score.step, 0);
+        CHECK_EQ_INT(g_Session->match.wins[side], 0);
+    }
+    CHECK_EQ_INT((int32_t)g_Session->sides[SIDE_P1].lives, 4);
+    CHECK_EQ_INT(g_Session->sides[SIDE_P1].continues_used, 1);
+    CHECK(g_Session->run.continued);
+    CHECK(g_Session->run.continued_this_stage);
+    // The rounds played stay; the next stage forgets the continue.
+    CHECK_EQ_INT(g_Session->match.rounds_played, 2);
+    Session_StartStage(false);
+    CHECK(!g_Session->run.continued_this_stage);
+    CHECK(g_Session->run.continued);
+}
+
+TEST(a_cpu_side_charges_slowly_whatever_its_setting)
+{
+    M_Setup(SESSION_MODE_STORY, CHARACTER_REIMU, DIFFICULTY_NORMAL, 1);
+    Session_SetCpu(SIDE_P2, true);
+    const int32_t charges[2] = {
+        SETTINGS_CHARGE_CHARGE,
+        SETTINGS_CHARGE_CHARGE,
+    };
+    Session_SetCharges(charges);
+    CHECK_EQ_INT(g_Session->run.charges[SIDE_P1], SETTINGS_CHARGE_CHARGE);
+    CHECK_EQ_INT(g_Session->run.charges[SIDE_P2], SETTINGS_CHARGE_SLOW);
+}
+
+TEST(the_story_last_round_gives_no_further_extends)
+{
+    M_Setup(SESSION_MODE_STORY, CHARACTER_REIMU, DIFFICULTY_NORMAL, 1);
+    Session_StopExtends();
+    CHECK_EQ_INT(g_Session->sides[SIDE_P1].extends, 9999);
+    Session_AddScore(SIDE_P1, 900000000);
+    Session_EndScore();
+    CHECK(!Session_GiveExtend());
 }
