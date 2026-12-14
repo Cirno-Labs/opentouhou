@@ -151,8 +151,9 @@ static void M_QuarterImages(
     for (size_t i = first; i <= last; i++) {
         uint8_t *const pixels = f->assets.images.images[i].pixels;
         for (size_t y = 0; y < 400; y++) {
-            for (size_t x = 0; x < 640; x++) {
-                pixels[y * 640 + x] = (uint8_t)(1 + i + x / 320 + y / 200 * 2);
+            for (size_t half = 0; half < 2; half++) {
+                const int value = (int)(1 + i + half + y / 200 * 2);
+                memset(pixels + y * 640 + half * 320, value, 320);
             }
         }
     }
