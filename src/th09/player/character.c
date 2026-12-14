@@ -39,6 +39,7 @@
 #define M_CHARACTER(name, number, focus, a, b, c, d, e)                        \
     [CHARACTER_##name] = {                                                     \
         .sht_path = "pl" number ".sht",                                        \
+        .ecl_path = "pl" number ".ecl",                                        \
         .anm_paths = { "pl" number ".anm", "pl" number "b.anm" },              \
         .focus_effect = focus,                                                 \
         .effect_types = { a, b, c, d, e },                                     \
@@ -226,11 +227,10 @@ static void M_SendBullet(
     Random_F32InRange(128.0f);
     Player_AddGauge(side, 0.2f);
     M_PlaySound(side, SOUND_EFFECT_ERASE);
-    const int32_t cleared = player->combo.cleared;
+    const int32_t kills = player->combo.kills;
     const int32_t attack =
         (g_Session->run.difficulty >= DIFFICULTY_LUNATIC ? 1 : 0) + 2;
-    Player_AddCombo(
-        side, pos, attack, 2, 0, cleared > 100 ? 1000 : cleared * 10);
+    Player_AddCombo(side, pos, attack, 2, 0, kills > 100 ? 1000 : kills * 10);
     Session_AddScore(side, 50);
 }
 
@@ -439,7 +439,7 @@ static void M_EndCombo(const SIDE_ID side, PLAYER_COMBO *const combo)
 {
     Timer_Set(&combo->timer, 0);
     combo->count = 0;
-    combo->cleared = 0;
+    combo->kills = 0;
     Session_AddScore(side, combo->bonus);
     combo->bonus = 0;
     combo->value = 0;
@@ -454,7 +454,7 @@ static void M_UpdateCombo(const SIDE_ID side, PLAYER_COMBO *const combo)
         if (M_Frames(&combo->timer) <= 0) {
             Timer_Set(&combo->timer, 0);
             combo->count = 0;
-            combo->cleared = 0;
+            combo->kills = 0;
         }
     }
     if (M_Frames(&combo->bonus_timer) > 0) {

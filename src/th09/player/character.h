@@ -33,6 +33,8 @@ typedef struct {
     bool (*is_near)(SIDE_ID side, VEC3 pos);
     // Runs on an enemy of the ECL.
     void (*on_enemy)(SIDE_ID side, void *enemy);
+    // The enemies of its attacks, which the other side's enemy pool loads.
+    const char *ecl_path;
 } PLAYER_CHARACTER;
 
 // By CHARACTER.
@@ -156,7 +158,7 @@ typedef struct {
     int32_t attack_points; // sends attack particles (effect kind 4)
     int32_t spirit_points; // sends spirit particles (effect kind 1)
     int32_t extra_points; // the character's combo callback spends them
-    int32_t cleared; // the bullets cleared in this combo
+    int32_t kills; // the enemies killed in this combo (Player_CountKill)
     int32_t idle_frames; // since the last hit, outside dialogue
 } PLAYER_COMBO;
 
@@ -424,3 +426,20 @@ void Player_AddThreatTurned(
 
 // Starts a drop of kind at pos on side.
 void Player_AddDrop(SIDE_ID side, int32_t kind, VEC3 pos);
+
+// Counts an enemy that side killed, then a combo hit as Player_AddCombo.
+void Player_CountKill(
+    SIDE_ID side, VEC3 pos, int32_t attack, int32_t spirit, int32_t extra,
+    int32_t value);
+
+// Starts side's combo count again: its hits and kills, and its timer. The
+// bonus stays.
+void Player_RestartCombo(SIDE_ID side);
+
+// Makes pos the target of side's homing shots when it is nearer the player
+// than the target kept, as each enemy that the shots test offers itself.
+void Player_OfferTarget(SIDE_ID side, VEC3 pos);
+
+// Makes side's player PLAYER_INVULNERABLE for frames, as an enemy that
+// survives its death does.
+void Player_SetInvulnerable(SIDE_ID side, int32_t frames);

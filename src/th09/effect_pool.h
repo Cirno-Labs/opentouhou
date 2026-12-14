@@ -28,9 +28,14 @@
 // Selects what an effect shows and how it moves. Scripts pick types by
 // number too, so the numbers are fixed. The types that are not named only
 // run their script. m_Types in effect_pool.c lists the types that run;
-// the others, 1 to 4, 7, 10, 16 to 18 and 24 to 37, need the players,
+// the others, 1, 2, 7, 10, 16 to 18 and 24 to 37, need the players,
 // bullets and enemies, and are added with them.
 typedef enum {
+    // A spirit that SIDE_P1 sends (4 for SIDE_P2's), in SIDE_SHARED: it
+    // flies from pos to the other play area's velocity along a curve that
+    // two random turns bend, then lands there as an enemy
+    // (EnemyPool_SpawnSpirit).
+    EFFECT_SPIRIT = 3,
     // A ring whose script sets its width (scale_x), radius and y radius or
     // wave (pos_offset), angle (rotation.z), ellipse turn or wave start
     // (rotation.y), segments (int_vars[0]) and waves (int_vars[1]). 8, 13,
@@ -58,6 +63,18 @@ typedef struct EFFECT {
         float turn;
         float waves;
     } ring;
+    // EFFECT_SPIRIT's flight: from start to end on screen, bent by the two
+    // tangents, over frames; and what lands, set by its sender.
+    struct {
+        VEC3 start;
+        VEC3 end;
+        VEC3 tangent_start;
+        VEC3 tangent_end;
+        float frames;
+        float acceleration; // added to the enemy's
+        int16_t sub;
+        int16_t level;
+    } spirit;
     int32_t reserved_slot; // set by EffectPool_SpawnReserved
     TIMER timer;
     int8_t type;
@@ -94,3 +111,9 @@ EFFECT *EffectPool_SpawnReserved(
 
 // Returns the effect in reserved slot slot of side's pool.
 EFFECT *EffectPool_GetReserved(SIDE_ID side, int32_t slot);
+
+// Sends a spirit of level from side from at pos on screen: draws where it
+// lands in the other play area and starts its EFFECT_SPIRIT in SIDE_SHARED,
+// which lands as subroutine sub. The caller sets its acceleration.
+EFFECT *EffectPool_SendSpirit(
+    SIDE_ID from, VEC3 pos, int16_t sub, int16_t level);
