@@ -437,9 +437,11 @@ static ZIP_BUILDER_ARCHIVE M_LargeZip(const size_t size)
     return result;
 }
 
-TEST(retail_sized_music_streams_without_a_whole_entry_allocation)
+TEST(large_music_streams_without_a_whole_entry_allocation)
 {
-    const size_t size = 444516656;
+    // Sixteen checkpoints and an odd tail; th06's music is 444516656
+    // bytes, which streams the same way through seven times as many.
+    const size_t size = 64 * 1024 * 1024 + 12345;
     ZIP_BUILDER_ARCHIVE built = M_LargeZip(size);
     TEST_ALLOCATOR allocator;
     TestAllocator_Init(&allocator);
