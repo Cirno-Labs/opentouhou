@@ -179,6 +179,18 @@ static void M_WritePlayers(void)
     }
 }
 
+// Writes the files of the effects and the enemies: etama.anm, each enemy
+// ANM, and enemy.ecl with one empty timeline.
+static void M_WriteEnemies(void)
+{
+    M_WriteAnm("etama.anm", 0x80);
+    M_WriteAnm("enemy.anm", 8);
+    M_WriteAnm("enemy1.anm", 8);
+    M_WriteAnm("enemy13.anm", 8);
+    const int32_t ecl[4] = { 0x900, 1 << 16, 12, -1 };
+    Th09Data_WriteFile(m_Directory, "enemy.ecl", ecl, sizeof(ecl));
+}
+
 void MenuSetup_Start(const char *const case_name)
 {
     m_Directory = TestDir_Prepare(case_name);
@@ -200,6 +212,7 @@ void MenuSetup_Start(const char *const case_name)
     M_WriteComments();
     M_WriteWorlds();
     M_WritePlayers();
+    M_WriteEnemies();
     CHECK(Result_Log(Th09Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GfxRecorder_Start();
     GameTime_Resume();

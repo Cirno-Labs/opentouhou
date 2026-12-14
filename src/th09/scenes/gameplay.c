@@ -2,6 +2,8 @@
 
 #include "th09/bullet_pool.h"
 #include "th09/buttons.h"
+#include "th09/effect_pool.h"
+#include "th09/enemy.h"
 #include "th09/gui.h"
 #include "th09/player.h"
 #include "th09/scene.h"
@@ -111,9 +113,12 @@ static void M_RemoveModules(void)
         Stage_Remove(side);
         Player_Remove(side);
         BulletPool_Remove(side);
+        EffectPool_Remove(side);
+        EnemyPool_Remove(side);
         Gui_RemoveSide(side);
         Gui_RemoveSideDraw(side);
     }
+    EffectPool_Remove(SIDE_SHARED);
     Gui_Remove();
     Gui_RemoveDraw();
 }
@@ -149,8 +154,7 @@ static CHAIN_STATUS M_Update(void)
         Player_RaiseLevel(SIDE_P2);
     }
     if (rank.item >= 0) {
-        // enemy: spawn a pair of item enemies holding rank.item, one per
-        // side.
+        EnemyPool_SpawnItemCarriers(rank.item);
         Gui_ShowAlarm(SIDE_P1, GUI_ALARM_ITEM);
         Gui_ShowAlarm(SIDE_P2, GUI_ALARM_ITEM);
         Sound_PlayEffect(SOUND_EFFECT_WARNING);
@@ -199,7 +203,13 @@ static RESULT M_Begin(const SCENE from)
         if (IS_OK(result)) {
             result = BulletPool_Register(side);
         }
-        // effect_pool, enemy, spell_card: register side's.
+        if (IS_OK(result)) {
+            result = EffectPool_Register(side);
+        }
+        if (IS_OK(result)) {
+            result = EnemyPool_Register(side);
+        }
+        // spell_card: register side's.
         if (IS_OK(result)) {
             result = Gui_RegisterSide(side);
         }
@@ -207,6 +217,10 @@ static RESULT M_Begin(const SCENE from)
             result = Gui_RegisterSideDraw(side);
         }
     }
+    if (IS_OK(result)) {
+        result = EffectPool_Register(SIDE_SHARED);
+    }
+    // ex_attack: register the extra attacks.
     if (!IS_OK(result)) {
         M_RemoveModules();
         return result;

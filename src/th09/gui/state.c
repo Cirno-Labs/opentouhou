@@ -2,6 +2,8 @@
 
 #include "th09/anm.h"
 #include "th09/bullet_pool.h"
+#include "th09/effect_pool.h"
+#include "th09/enemy.h"
 #include "th09/game_time.h"
 #include "th09/gui/msg.h"
 #include "th09/player.h"
@@ -190,10 +192,12 @@ static void M_StartNextRound(void)
         Stage_Reset(side);
         Player_Reset(side);
         BulletPool_Reset(side);
-        // effect_pool, enemy, spell_card: reset side's.
+        EffectPool_Reset(side);
+        EnemyPool_Reset(side);
+        // spell_card: reset side's.
         M_ResetSide(side);
     }
-    // effect_pool: reset the shared effects.
+    EffectPool_Reset(SIDE_SHARED);
     // player/cpu: in the story, P2's CPU level follows the rounds played.
 }
 

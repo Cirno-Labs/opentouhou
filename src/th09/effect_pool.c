@@ -1,14 +1,17 @@
 #include "th09/effect_pool.h"
 
 #include "th09/anm.h"
+#include "th09/enemy/pool.h"
 #include "th09/game_time.h"
 #include "th09/playfield.h"
 
 #include "core/base/assert.h"
+#include "core/base/color.h"
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
+#include "stg/random.h"
 
 #include <string.h>
 
@@ -80,6 +83,65 @@ static void M_InitMoveOut(EFFECT *const effect)
     effect->pos.y += y;
     effect->vm.rotation.z =
         Angle_AddNormalize(effect->velocity.x, MATH_HALF_PI);
+}
+
+// The side that sends an EFFECT_SPIRIT, and the side it lands on.
+static SIDE_ID M_SpiritSender(const EFFECT *const effect)
+{
+    return (SIDE_ID)(effect->type - EFFECT_SPIRIT);
+}
+
+static SIDE_ID M_SpiritTarget(const EFFECT *const effect)
+{
+    return M_SpiritSender(effect) == SIDE_P1 ? SIDE_P2 : SIDE_P1;
+}
+
+// Draws a tangent of a spirit's flight: the radius, then the angle, as the
+// original evaluates the arguments.
+static VEC3 M_DrawTangent(void)
+{
+    const float radius = Random_F32InRange(256.0f) + 64.0f;
+    const float angle = Random_F32SignedInRange(MATH_PI);
+    VEC3 tangent = {};
+    X87_SinCosScale(angle, radius, &tangent.x, &tangent.y);
+    return tangent;
+}
+
+static void M_InitSpirit(EFFECT *const effect)
+{
+    effect->spirit.start = effect->pos;
+    effect->spirit.end =
+        Playfield_ToScreen(M_SpiritTarget(effect), effect->velocity);
+    effect->spirit.end.z = effect->velocity.z;
+    effect->spirit.tangent_start = M_DrawTangent();
+    effect->spirit.tangent_end = M_DrawTangent();
+    effect->spirit.frames = Random_F32InRange(100.0f) + 60.0f;
+}
+
+// Flies the spirit along its curve, then lands it on the other side.
+static bool M_Spirit(EFFECT *const effect)
+{
+    const float frames = Timer_GetFloat(&effect->timer);
+    if (frames < effect->spirit.frames) {
+        const float t = frames / effect->spirit.frames;
+        const float f00 = (2.0f * t + 1.0f) * (t - 1.0f) * (t - 1.0f);
+        const float f01 = (3.0f - 2.0f * t) * t * t;
+        const float f10 = (1.0f - t) * (1.0f - t) * t;
+        const float f11 = (t - 1.0f) * t * t;
+        const VEC3 *const start = &effect->spirit.start;
+        const VEC3 *const end = &effect->spirit.end;
+        const VEC3 *const from = &effect->spirit.tangent_start;
+        const VEC3 *const to = &effect->spirit.tangent_end;
+        effect->pos.x =
+            f00 * start->x + f10 * from->x + f01 * end->x + f11 * to->x;
+        effect->pos.y =
+            f00 * start->y + f10 * from->y + f01 * end->y + f11 * to->y;
+        return true;
+    }
+    EnemyPool_SpawnSpirit(
+        M_SpiritTarget(effect), effect->spirit.sub, effect->spirit.level,
+        effect->velocity, effect->spirit.acceleration);
+    return false;
 }
 
 static bool M_Ring(EFFECT *const effect)
@@ -201,6 +263,8 @@ static void M_DrawRing(EFFECT *const effect, const ANM_DRAW *const draw)
 // The types with a script 0 do not run yet; see EFFECT_TYPE.
 static const M_TYPE m_Types[EFFECT_TYPE_COUNT] = {
     [0] = { 28, nullptr, nullptr, nullptr },
+    [EFFECT_SPIRIT] = { 35, M_InitSpirit, M_Spirit, nullptr },
+    [EFFECT_SPIRIT + 1] = { 36, M_InitSpirit, M_Spirit, nullptr },
     [5] = { 32, nullptr, nullptr, nullptr },
     [EFFECT_RING] = { 86, M_InitRing, M_Ring, M_DrawRing },
     [8] = { 87, M_InitRing, M_Ring, M_DrawRing },
@@ -384,4 +448,18 @@ EFFECT *EffectPool_GetReserved(const SIDE_ID side, const int32_t slot)
     M_POOL *const pool = &m_Pools[side];
     ASSERT(slot >= 0 && slot < pool->reserved_count);
     return &pool->effects[pool->count + slot];
+}
+
+EFFECT *EffectPool_SendSpirit(
+    const SIDE_ID from, const VEC3 pos, const int16_t sub, const int16_t level)
+{
+    VEC3 velocity = {};
+    velocity.x = Random_F32SignedInRange(g_Playfield->area.width * 0.5f - 8.0f);
+    velocity.y = Random_F32InRange(128.0f);
+    EFFECT *const effect = M_Spawn(
+        SIDE_SHARED, (EFFECT_TYPE)(EFFECT_SPIRIT + from), pos, velocity, 1,
+        COLOR_WHITE);
+    effect->spirit.sub = sub;
+    effect->spirit.level = level;
+    return effect;
 }

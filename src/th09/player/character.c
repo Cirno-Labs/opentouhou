@@ -3,6 +3,7 @@
 #include "th09/anm.h"
 #include "th09/ascii.h"
 #include "th09/buttons.h"
+#include "th09/enemy/pool.h"
 #include "th09/game_time.h"
 #include "th09/gui.h"
 #include "th09/playfield.h"
@@ -332,6 +333,13 @@ static void M_StartClearCircle(PLAYER *const player, const int32_t level)
 
 // Starts the boss attack of level on the other side and clears around the
 // player.
+// Returns whether a boss of level 3 runs on the side other than side.
+static bool M_OtherHasBoss(const SIDE_ID side)
+{
+    const SIDE_ID other = side == SIDE_P1 ? SIDE_P2 : SIDE_P1;
+    return EnemyPool_FindAttack(other, 3) != nullptr;
+}
+
 static void M_StartBossAttack(PLAYER *const player, const int32_t level)
 {
     // spell_card: start the attack of level on the other side, named
@@ -361,6 +369,23 @@ static void M_DrawParticle(void)
     Random_F32SignedInRange(32.0f);
     Random_F32SignedInRange(g_Playfield->area.width * 0.5f - 8.0f);
     Random_F32InRange(128.0f);
+}
+
+// Sends a spirit of level 1 from pos to the other side, while it has
+// fewer than 25.
+static void M_SendSpirit(const SIDE_ID side, const VEC3 pos, const int32_t rank)
+{
+    const SIDE_ID other = side == SIDE_P1 ? SIDE_P2 : SIDE_P1;
+    if (g_EnemyPools[other].spirit_count >= 25) {
+        return;
+    }
+    const VEC3 screen = Playfield_ToScreen(side, pos);
+    VEC3 at = {};
+    at.x = screen.x + Random_F32SignedInRange(32.0f);
+    at.y = screen.y + Random_F32SignedInRange(32.0f);
+    EFFECT *const effect = EffectPool_SendSpirit(side, at, 0, 1);
+    effect->spirit.acceleration =
+        Random_F32InRange(0.5f) * 0.016666668f + (float)rank * 0.0016666667f;
 }
 
 void Player_AddCombo(
@@ -409,10 +434,7 @@ void Player_AddCombo(
         // side, effect side + 3 for a spirit and side + 1 for an attack.
         const int32_t rank = g_Session->rank.value;
         while (combo->spirit_points >= 60 - rank * 3 / 2) {
-            // enemy: a spirit goes only while the other side has fewer
-            // than 25 enemies.
-            M_DrawParticle();
-            Random_F32InRange(0.5f); // its speed
+            M_SendSpirit(side, pos, rank);
             combo->spirit_points += rank * 2 - 60;
             combo->attack_points -= 10;
             if (combo->attack_points < 0) {
@@ -488,6 +510,40 @@ void Player_AddDrop(const SIDE_ID side, const int32_t kind, const VEC3 pos)
         // bullet_pool: start etama.anm's script 0x46 + kind at the origin.
         return;
     }
+}
+
+void Player_CountKill(
+    const SIDE_ID side, const VEC3 pos, const int32_t attack,
+    const int32_t spirit, const int32_t extra, const int32_t value)
+{
+    M_Get(side)->combo.kills++;
+    Player_AddCombo(side, pos, attack, spirit, extra, value);
+}
+
+void Player_RestartCombo(const SIDE_ID side)
+{
+    PLAYER_COMBO *const combo = &M_Get(side)->combo;
+    Timer_Set(&combo->timer, 0);
+    combo->count = 0;
+    combo->kills = 0;
+}
+
+void Player_OfferTarget(const SIDE_ID side, const VEC3 pos)
+{
+    PLAYER *const player = M_Get(side);
+    const VEC3 kept = Vec3_Sub(player->orb_target, player->pos);
+    const VEC3 offered = Vec3_Sub(pos, player->pos);
+    if (kept.x * kept.x + kept.y * kept.y
+        > offered.x * offered.x + offered.y * offered.y) {
+        player->orb_target = pos;
+    }
+}
+
+void Player_SetInvulnerable(const SIDE_ID side, const int32_t frames)
+{
+    PLAYER *const player = M_Get(side);
+    Timer_Set(&player->state.timer, frames);
+    player->state.value = PLAYER_INVULNERABLE;
 }
 
 static void M_CollectDrop(
@@ -849,8 +905,8 @@ static void M_ReleaseCharge(PLAYER *const player, const SIDE_ID side)
         player->shots.charging = true;
         Timer_Set(&player->shots.charge_shot, 0);
         Timer_Set(&player->state.release_guard, 8);
-        // enemy: the top level needs no boss of level 3 on the other side.
-        if (player->shots.charge >= 400.0f) {
+        // The top level needs no boss of level 3 on the other side.
+        if (player->shots.charge >= 400.0f && !M_OtherHasBoss(side)) {
             M_StartBossAttack(player, 2);
             Player_SubGauge(side, 300.0f);
         } else if (player->shots.charge >= 300.0f) {
@@ -1313,7 +1369,7 @@ static void M_UpdateInvulnerable(PLAYER *const player)
 }
 
 // A press of bomb starts the boss attack that the gauge holds, using it.
-static void M_UpdateSpellInput(PLAYER *const player)
+static void M_UpdateSpellInput(PLAYER *const player, const SIDE_ID side)
 {
     if (g_Gui->round.state != GUI_ROUND_PLAYING
         || player->state.value == PLAYER_DYING
@@ -1324,11 +1380,16 @@ static void M_UpdateSpellInput(PLAYER *const player)
     if (gauge < 200.0f) {
         return;
     }
-    // enemy: at 400, a boss of level 3 on the other side starts level 1
-    // and keeps 100.
-    const int32_t level = gauge >= 400.0f ? 2 : gauge >= 300.0f ? 1 : 0;
-    player->shots.charge = 0.0f;
-    player->shots.gauge = 0.0f;
+    // At 400, a boss of level 3 on the other side starts level 1 and keeps
+    // 100.
+    int32_t level = gauge >= 400.0f ? 2 : gauge >= 300.0f ? 1 : 0;
+    float kept = 0.0f;
+    if (level == 2 && M_OtherHasBoss(side)) {
+        level = 1;
+        kept = 100.0f;
+    }
+    player->shots.charge = kept;
+    player->shots.gauge = kept;
     M_StartBossAttack(player, level);
 }
 
@@ -1434,7 +1495,7 @@ static CHAIN_STATUS M_Update(void *const arg)
     player->input = player->strategy->control(side);
     M_UpdateAreas(player);
     if (!Gui_IsMsgRunning()) {
-        M_UpdateSpellInput(player);
+        M_UpdateSpellInput(player, side);
     }
     if (player->state.value != PLAYER_HELD
         && player->state.value != PLAYER_DYING
