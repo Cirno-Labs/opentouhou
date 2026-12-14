@@ -863,8 +863,7 @@ SESSION_RANK_RESULT Session_AdvanceRank(const bool dialogue_running)
         && m_Session.rank.tier_frames % 720 == 719) {
         m_Session.rank.tier++;
     }
-    if (!m_Session.match.held[SIDE_P1] && !m_Session.match.held[SIDE_P2]
-        && !m_Session.match.frozen[SIDE_P1]) {
+    if (!Session_IsHeld() && !m_Session.match.frozen[SIDE_P1]) {
         m_Session.rank.item_gauge += M_GetItemGaugeGain(frames);
     }
     if (m_Session.rank.item_gauge > M_ITEM_GAUGE_FULL) {
@@ -980,6 +979,11 @@ void Session_SetHeld(const SIDE_ID side, const bool held)
 {
     M_CheckSide(side);
     m_Session.match.held[side] = held;
+}
+
+bool Session_IsHeld(void)
+{
+    return m_Session.match.held[SIDE_P1] || m_Session.match.held[SIDE_P2];
 }
 
 void Session_AddFrame(void)

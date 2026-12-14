@@ -290,9 +290,7 @@ void ExAttack_DrawDisc(
 
 static CHAIN_STATUS M_Update([[maybe_unused]] void *const arg)
 {
-    // session: holds still too in the two freeze states of stateFlags &
-    // 0x1800.
-    if (g_Session->match.frozen[SIDE_P1]) {
+    if (Session_IsHeld() || g_Session->match.frozen[SIDE_P1]) {
         return CHAIN_CONTINUE;
     }
     memset(m_State.drawn_counts, 0, sizeof(m_State.drawn_counts));

@@ -289,6 +289,10 @@ void Session_StopExtends(void);
 void Session_SetFrozen(SIDE_ID side, bool frozen);
 void Session_SetHeld(SIDE_ID side, bool held);
 
+// Returns whether a side is held: then nothing in the match moves but the
+// spell cards, the interface and the shared effects.
+bool Session_IsHeld(void);
+
 // Counts the frames of a round.
 void Session_AddFrame(void);
 
