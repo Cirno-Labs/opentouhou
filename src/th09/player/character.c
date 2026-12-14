@@ -12,6 +12,7 @@
 
 #include "core/base/assert.h"
 #include "core/base/color.h"
+#include "core/base/hook.h"
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
@@ -1331,6 +1332,81 @@ static void M_UpdateSpellInput(PLAYER *const player)
     M_StartBossAttack(player, level);
 }
 
+// Threats
+
+static PLAYER_THREAT *M_NextThreat(PLAYER *const player)
+{
+    if (player->threats.count >= PLAYER_THREAT_COUNT) {
+        return nullptr;
+    }
+    return &player->threats.items[player->threats.count++];
+}
+
+void Player_AddThreat(
+    const SIDE_ID side, const VEC3 pos, const VEC3 size, void *const tag)
+{
+    PLAYER_THREAT *const threat = M_NextThreat(M_Get(side));
+    if (threat == nullptr) {
+        return;
+    }
+    threat->pos = pos;
+    threat->size = (VEC3) { size.x / 2.0f, size.y / 2.0f, size.z };
+    threat->radius = 0.0f;
+    threat->angle = 0.0f;
+    threat->tag = tag;
+}
+
+void Player_AddThreatTurned(
+    const SIDE_ID side, const VEC3 pos, const VEC3 size, const VEC3 origin,
+    const float angle)
+{
+    PLAYER_THREAT *const threat = M_NextThreat(M_Get(side));
+    if (threat == nullptr) {
+        return;
+    }
+    threat->pos = pos;
+    threat->origin = origin;
+    threat->size = (VEC3) { size.x / 2.0f, size.y / 2.0f, size.z };
+    threat->radius = 0.0f;
+    threat->angle = angle;
+    threat->tag = nullptr;
+}
+
+static bool M_Threatens(const SIDE_ID side, const PLAYER_THREAT *const threat)
+{
+    if (threat->radius != 0.0f) {
+        return Player_CheckHitCircle(side, threat->pos, threat->radius);
+    }
+    if (threat->angle == 0.0f) {
+        return Player_CheckHitBox(side, threat->pos, threat->size);
+    }
+    const PLAYER_CONTACT contact = Player_CheckLaserHit(
+        side, threat->pos, threat->size, threat->origin, threat->angle, false);
+    return contact != PLAYER_CONTACT_NONE;
+}
+
+// Kills the player on the first threat that touches its hitbox.
+static void M_TestThreats(PLAYER *const player, const SIDE_ID side)
+{
+    if (player->state.value != PLAYER_ALIVE
+        || player->state.release_guard.current > 0) {
+        return;
+    }
+    player->box.hitbox_min = Vec3_Sub(player->pos, player->box.hitbox_size);
+    player->box.hitbox_max = Vec3_Add(player->pos, player->box.hitbox_size);
+    for (int32_t i = 0; i < player->threats.count; i++) {
+        const PLAYER_THREAT *const threat = &player->threats.items[i];
+        if (!M_Threatens(side, threat)) {
+            continue;
+        }
+        if (threat->tag != nullptr) {
+            Hook_Call(PLAYER_EVENT_STRUCK, threat->tag);
+        }
+        Player_Die(side);
+        return;
+    }
+}
+
 static CHAIN_STATUS M_Update(void *const arg)
 {
     const M_ELEMS *const elems = arg;
@@ -1379,8 +1455,9 @@ static CHAIN_STATUS M_Update(void *const arg)
             M_UpdateShotInput(player, side);
         }
     }
-    // bullet_pool: while alive and outside release_guard, a bullet that
-    // touches the hitbox kills the player.
+    if (!frozen && g_Gui->round.state == GUI_ROUND_PLAYING) {
+        M_TestThreats(player, side);
+    }
     player->orb_target = (VEC3) { -999.0f, -999.0f, 0.0f };
     player->homing_target = (VEC3) { -999.0f, -999.0f, 0.0f };
     player->target_set = false;
@@ -1389,6 +1466,7 @@ static CHAIN_STATUS M_Update(void *const arg)
     if (!frozen) {
         M_UpdateCombo(side, &player->combo);
     }
+    player->threats.count = 0;
     return CHAIN_CONTINUE;
 }
 

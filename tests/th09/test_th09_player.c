@@ -10,6 +10,7 @@
 #include "th09/playfield.h"
 #include "th09/session.h"
 
+#include "core/base/hook.h"
 #include "core/base/memory.h"
 #include "stg/chain.h"
 
@@ -248,5 +249,46 @@ TEST(a_combo_rounds_its_value_up_and_runs_out)
     CHECK_EQ_INT(combo->value, 0);
     CHECK_EQ_INT(combo->bonus, 0);
     CHECK_EQ_INT((int32_t)g_Session->sides[SIDE_P1].score.value, 3);
+    M_Teardown();
+}
+
+// The tag that PLAYER_EVENT_STRUCK passed last.
+static void *m_Struck;
+
+static void M_OnStruck([[maybe_unused]] void *const arg, void *const data)
+{
+    m_Struck = data;
+}
+
+TEST(a_threat_on_the_hitbox_strikes_its_tag_and_kills_the_player)
+{
+    M_Setup("threat");
+    Session_SetLives(SIDE_P1, 5);
+    Player_Reset(SIDE_P1);
+    Player_Enter(SIDE_P1);
+    const PLAYER *const player = &g_Players[SIDE_P1];
+    for (int32_t i = 0; i < 100 && player->state.value != PLAYER_ALIVE; i++) {
+        M_Run(1);
+    }
+    CHECK_EQ_INT(player->state.value, PLAYER_ALIVE);
+    m_Struck = nullptr;
+    CHECK(Result_Log(
+        Hook_Subscribe(PLAYER_EVENT_STRUCK, M_OnStruck, nullptr),
+        LOG_LEVEL_ERROR));
+    static int32_t tag;
+    const VEC3 size = { 4.0f, 4.0f, 0.0f };
+    const VEC3 away = Vec3_Add(player->pos, (VEC3) { 40.0f, 0.0f, 0.0f });
+    Player_AddThreat(SIDE_P1, away, size, &tag);
+    M_Run(1);
+    CHECK_EQ_INT(player->state.value, PLAYER_ALIVE);
+    CHECK_EQ_INT(player->threats.count, 0);
+    CHECK(m_Struck == nullptr);
+    Player_AddThreat(SIDE_P1, away, size, nullptr);
+    Player_AddThreat(SIDE_P1, player->pos, size, &tag);
+    M_Run(1);
+    CHECK_EQ_INT(player->state.value, PLAYER_DYING);
+    CHECK_EQ_INT(player->state.lives, 4);
+    CHECK(m_Struck == &tag);
+    Hook_Unsubscribe(PLAYER_EVENT_STRUCK, M_OnStruck, nullptr);
     M_Teardown();
 }
