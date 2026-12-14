@@ -349,7 +349,7 @@ static void M_SendSpirit(const ENEMY *const enemy)
     EFFECT *const effect = EffectPool_SendSpirit(
         side, (VEC3) { pos.x, pos.y, 0.0f }, (int16_t)(level > 2 ? 2 : level),
         (int16_t)(level + 1 > 3 ? 3 : level + 1));
-    effect->spirit.acceleration = Random_F32InRange(0.5f) * 0.016666668f;
+    effect->send.load.speed = Random_F32InRange(0.5f) * 0.016666668f;
 }
 
 // Returns the radius that the clear circle of a death grows by a frame.

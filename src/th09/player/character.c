@@ -375,7 +375,7 @@ static void M_SendSpirit(const SIDE_ID side, const VEC3 pos, const int32_t rank)
     at.x = screen.x + Random_F32SignedInRange(32.0f);
     at.y = screen.y + Random_F32SignedInRange(32.0f);
     EFFECT *const effect = EffectPool_SendSpirit(side, at, 0, 1);
-    effect->spirit.acceleration =
+    effect->send.load.speed =
         Random_F32InRange(0.5f) * 0.016666668f + (float)rank * 0.0016666667f;
 }
 
