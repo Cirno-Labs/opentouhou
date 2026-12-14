@@ -15,6 +15,8 @@
 #include "core/math/x87.h"
 #include "stg/chain.h"
 
+#include <math.h>
+
 static char *m_Directory;
 
 // The sides in the order that their strategies were asked, this run.
@@ -175,6 +177,29 @@ TEST(a_box_area_reaches_half_its_size_each_way)
         Player_CheckHitAreas(SIDE_P2, edge, nullptr), PLAYER_CONTACT_CLEARED);
     CHECK_EQ_INT(
         Player_CheckHitAreas(SIDE_P2, past, nullptr), PLAYER_CONTACT_NONE);
+    M_Teardown();
+}
+
+TEST(a_tilted_box_turns_the_bullet_back_by_its_angle)
+{
+    M_Setup("tilted");
+    const VEC3 at = { 0.0f, 0.0f, 0.0f };
+    // Turned back by 0.7, the point sits at 6.9844546, -3.66 from the
+    // centre: x only when cos * 7.7 rounds once, as fcos left on the stack.
+    const VEC3 pos = { 7.7f, 1.7f, 0.0f };
+    PLAYER_AREA *const area = Player_AddArea(
+        SIDE_P1, PLAYER_AREA_CLEAR, at, 13.968909f, 8.0f, 0, 5, 0);
+    area->angle = 0.7f;
+    CHECK_EQ_INT(
+        Player_CheckHitAreas(SIDE_P1, pos, nullptr), PLAYER_CONTACT_CLEARED);
+    area->width = nextafterf(area->width, 0.0f);
+    CHECK_EQ_INT(
+        Player_CheckHitAreas(SIDE_P1, pos, nullptr), PLAYER_CONTACT_NONE);
+    // Turned the other way, the point leaves the box's height.
+    area->width = 10.0f;
+    const VEC3 mirrored = { 7.7f, -1.7f, 0.0f };
+    CHECK_EQ_INT(
+        Player_CheckHitAreas(SIDE_P1, mirrored, nullptr), PLAYER_CONTACT_NONE);
     M_Teardown();
 }
 
