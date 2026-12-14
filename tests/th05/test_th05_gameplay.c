@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/th05/th05_session.h"
 #include "th05/audio.h"
+#include "th05/boss.h"
 #include "th05/display/text.h"
 #include "th05/display/video.h"
 #include "th05/gameplay.h"
@@ -408,6 +409,13 @@ TEST(losing_the_last_life_yields_game_over_and_continue_resumes)
     M_End();
 }
 
+// The runner keeps the fight right after its eight-byte view.
+static BOSS_FIGHT *M_Fight(void)
+{
+    static_assert(sizeof(BOSS) == 8 && _Alignof(BOSS_FIGHT) <= 4);
+    return (BOSS_FIGHT *)((char *)g_Boss + sizeof(BOSS));
+}
+
 TEST(a_cleared_stage_awards_its_bonus_and_starts_the_next_stage)
 {
     M_Init();
@@ -422,6 +430,13 @@ TEST(a_cleared_stage_awards_its_bonus_and_starts_the_next_stage)
     unsigned dialogues = 0;
     for (unsigned i = 0; i < 40000 && m_Session->stage == STAGE_ONE; i++) {
         Player_SetInvincibility(255);
+        // Each of Sara's phases ends at the first hit past its HP fill.
+        BOSS_STATE *const boss = &M_Fight()->state;
+        if (dialogues == 1 && boss->phase > BOSS_PHASE_ENTRANCE
+            && boss->phase < BOSS_PHASE_EXPLODE_SMALL
+            && boss->hp > boss->end_hp + 1) {
+            boss->hp = boss->end_hp + 1;
+        }
         Wait_VSync();
         events = M_Update(&shot);
         if (events.event == EVENT_DIALOGUE) {
