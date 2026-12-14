@@ -4,11 +4,14 @@
 // the same bits. Unlike core/math/x87, these are safe to use outside the
 // simulation too.
 
-// Pi, its quarter, half and double as the float constants the originals use.
-#define MATH_PI 3.1415927f
-#define MATH_QUARTER_PI 0.7853982f
-#define MATH_HALF_PI 1.5707964f
-#define MATH_TWO_PI 6.2831855f
+// num/den of pi as the float nearest the exact value, as the originals
+// write it. Pi, its double, half and quarter have names.
+#define MATH_PI_RATIO(num, den)                                                \
+    ((float)((num) * 3.14159265358979323846 / (den)))
+#define MATH_PI MATH_PI_RATIO(1, 1)
+#define MATH_TWO_PI MATH_PI_RATIO(2, 1)
+#define MATH_HALF_PI MATH_PI_RATIO(1, 2)
+#define MATH_QUARTER_PI MATH_PI_RATIO(1, 4)
 
 // Returns the absolute value of x. Flips the sign bit; NaN keeps its
 // payload, with the sign bit cleared.
