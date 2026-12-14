@@ -168,7 +168,8 @@ static bool M_StepArea(PLAYER_AREA *const area)
 }
 
 // Runs the areas in use, freeing those that end. The spare runs too and
-// ends the list while it is active.
+// ends the list while it is active, except while it waits: then the end
+// of the list stays as it was.
 static void M_UpdateAreas(PLAYER *const player)
 {
     int32_t i = 0;
@@ -190,6 +191,10 @@ static void M_UpdateAreas(PLAYER *const player)
     PLAYER_AREA *const spare = &player->areas.items[M_SPARE];
     if (!spare->active) {
         player->areas.active[player->areas.active_count] = nullptr;
+        return;
+    }
+    if (spare->delay > 0) {
+        spare->delay--;
         return;
     }
     if (M_StepArea(spare)) {
