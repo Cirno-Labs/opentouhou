@@ -86,6 +86,9 @@ checks:
   and screenshots.
 - `replay::check` replays every case of a directory on the native
   backend, in parallel.
+- `replay::check-changed` does the same for the cases whose inputs
+  changed since they last passed (see "Cached runs" in
+  [BUILDING.md](BUILDING.md)).
 - `replay::retail` checks the port against the original, and with
   screenshots compares the two backends' frames. It needs msgothic.ttc
   in the Fonts folder of the Wine prefix as a real file, not a link

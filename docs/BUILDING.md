@@ -129,6 +129,36 @@ These tests use generated images and do not need game data. The replay
 comparisons need private cases and original data, so they run apart
 from `just test` (see "Replay tools").
 
+### Cached runs
+
+`just test-changed`, `just test-win-changed` and
+`just replay::check-changed` take the arguments of `just test`,
+`just test-win` and `just replay::check`, but run only the unit tests and
+cases whose inputs changed since they last passed. A run that passes
+writes its key, a sha256 of its inputs, into a stamp under the build
+directory: `test-stamps/` and `replay-stamps/<game>/`. One that fails
+leaves none, so it runs next time. A program's key leaves out its build
+ID and the commit in its version, so a commit that changes only th07
+runs only th07's tests and cases, while one in `src/core` runs them all.
+
+A test's key covers its program, the shared libraries of the build's
+`tests/` directories that it can load, the source files and directories
+that its command and environment name, its command and environment, and
+the Docker image, or the wine version for `test-win-changed`. A case's
+key covers the case file, the game's native program, `tools/harness`,
+and the path, size and modification time of each data file. A key does
+not cover what a run reads without naming it: a fixture that a test
+opens by a path compiled into it, the host's own libraries outside the
+image, or the Python that runs `tools/harness`. A change to those needs
+a full run. The tests of the Python tools run every time.
+
+The recipes without `-changed` still run everything. To run all
+on the cached path again, delete the stamps:
+
+```sh
+find build -type d -name '*-stamps' -prune -exec rm -rf {} +
+```
+
 ## Checks
 
 [prek](https://github.com/j178/prek) runs the checks, configured in
