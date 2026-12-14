@@ -23,6 +23,10 @@ agents.
 
 - Run `prek -a` and `just test` on each commit of a series, not only on
   the last.
+- A port is finished only when every menu, stage, boss, playable
+  character and difficulty of the original is captured from it as an
+  `.othtc` case in opentouhou-cases, and the port matches every one.
+  Until then, the port is not ready for release.
 
 # Safety
 
