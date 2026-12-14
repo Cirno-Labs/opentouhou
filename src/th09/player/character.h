@@ -478,6 +478,9 @@ void Player_SetInvulnerable(SIDE_ID side, int32_t frames);
 // and change the bullet after.
 void Player_FireShot(SIDE_ID side, PLAYER_BULLET *bullet, const SHOT *shot);
 
+// Fires the shots of side's shot table table that fire on frame.
+void Player_FireShots(SIDE_ID side, int32_t frame, int32_t table);
+
 // Scales side's movement by scale both ways until a respawn, a reset or
 // another call, as some shots slow the player.
 void Player_ScaleMove(SIDE_ID side, float scale);

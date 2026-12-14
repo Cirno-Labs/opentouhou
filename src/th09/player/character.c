@@ -359,7 +359,8 @@ static void M_StartClearCircle(PLAYER *const player, const int32_t level)
         frames[level], 0);
     player->state.value = PLAYER_INVULNERABLE;
     Timer_Set(&player->state.timer, frames[level]);
-    // effect_pool: start effect 0xd + level at the player.
+    EffectPool_Spawn(
+        side, (EFFECT_TYPE)(13 + level), player->pos, 1, COLOR_WHITE);
 }
 
 // Starts the boss attack of level on the other side and clears around the
@@ -799,6 +800,12 @@ static void M_FireShots(
             }
         }
     }
+}
+
+void Player_FireShots(
+    const SIDE_ID side, const int32_t frame, const int32_t table)
+{
+    M_FireShots(M_Get(side), frame, table);
 }
 
 static void M_UpdateBullets(PLAYER *const player, const SIDE_ID side)

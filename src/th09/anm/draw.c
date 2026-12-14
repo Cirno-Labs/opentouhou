@@ -650,6 +650,48 @@ void Anm_DrawColoredFan(
     }
 }
 
+void Anm_DrawColoredLineStrip(
+    const ANM_FAN_VERTEX *const vertices, const int32_t count,
+    const ANM_DRAW *const draw)
+{
+    m_State.blend = GFX_BLEND_ALPHA;
+    const GFX_STATE state = {
+        .blend = GFX_BLEND_ALPHA,
+        .depth_test = draw->depth_test,
+        .alpha_test = true,
+    };
+    Gfx_SetView(&draw->view);
+    for (int32_t i = 0; i + 1 < count; i++) {
+        const ANM_FAN_VERTEX *const from = &vertices[i];
+        const ANM_FAN_VERTEX *const to = &vertices[i + 1];
+        const float dx = to->pos.x - from->pos.x;
+        const float dy = to->pos.y - from->pos.y;
+        const float length = sqrtf(dx * dx + dy * dy);
+        if (length == 0.0f) {
+            continue;
+        }
+        // Half a pixel either side of the line, across it.
+        const float nx = -dy / length * 0.5f;
+        const float ny = dx / length * 0.5f;
+        const ANM_FAN_VERTEX *const ends[4] = { from, to, to, from };
+        const float sides[4] = { 1.0f, 1.0f, -1.0f, -1.0f };
+        GFX_VERTEX quad[4];
+        for (int32_t c = 0; c < 4; c++) {
+            const VEC3 pos = ends[c]->pos;
+            quad[c] = (GFX_VERTEX) {
+                {
+                    pos.x + nx * sides[c] + 0.5f,
+                    pos.y + ny * sides[c] + 0.5f,
+                    pos.z,
+                },
+                M_Rgba(ends[c]->color),
+                {},
+            };
+        }
+        Gfx_DrawQuad(&state, nullptr, quad, 0);
+    }
+}
+
 void Anm_DrawSprite(ANM_VM *const vm, const ANM_DRAW *const draw)
 {
     switch (vm->draw_mode) {
