@@ -66,6 +66,11 @@ typedef struct {
     int16_t sub;
     int32_t pc;
     TIMER timer;
+    // Holds the count that a conditional jump replaced, while jumped is
+    // set: the original's jump sets the count but not the fraction that
+    // the timer's next step recomputes the count from.
+    int32_t unjumped_time;
+    bool jumped;
     ECL_FUNC frame_func; // runs each frame
     const ECL_INSTR *frame_func_instr; // that set frame_func (opcode 137)
     ECL_VARS vars;
