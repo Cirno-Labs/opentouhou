@@ -130,6 +130,8 @@ static void M_SendCombo(
 const PLAYER_CHARACTER g_PlayerCharacterYuuka = {
     .sht_path = "pl09.sht",
     .ecl_path = "pl09.ecl",
+    .hud_script = 15,
+    .boss_script = 13,
     .anm_paths = { "pl09.anm", "pl09b.anm" },
     .focus_effect = 29,
     .effect_types = { 15, 13, 20, 42, 28 },

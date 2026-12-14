@@ -73,17 +73,13 @@ static const uint32_t m_TextColors[M_FACE_COUNT] = {
 };
 
 // By CHARACTER: the first sprite and the first script of the faces in the
-// character's ANM, and the script of its nameplate.
+// character's ANM.
 static const int32_t m_FaceSprites[CHARACTER_COUNT] = {
     42, 42, 45, 45, 38, 41, 41, 43, 40, 42, 40, 40, 41, 44, 34, 41,
 };
 
 static const int32_t m_FaceScripts[CHARACTER_COUNT] = {
     15, 15, 24, 15, 15, 15, 14, 17, 20, 20, 18, 17, 17, 19, 14, 14,
-};
-
-static const int32_t m_NameScripts[CHARACTER_COUNT] = {
-    10, 10, 19, 10, 10, 10, 9, 12, 15, 15, 13, 12, 12, 14, 9, 9,
 };
 
 // Steps the portraits in this order, the first sprites of two faces
@@ -533,6 +529,14 @@ static bool M_Wait(const int32_t frames)
     return false;
 }
 
+// Returns the first script of P2's nameplate.
+static int32_t M_NameplateScript(void)
+{
+    const int32_t character = g_Session->run.characters[SIDE_P2];
+    return PLAYER_FIRST_SPRITE(SIDE_P2)
+        + g_PlayerCharacters[character]->hud_script + M_NAMEPLATE_SCRIPT;
+}
+
 static M_RUN M_RunInstrs(GUI_NEXT *const next)
 {
     const M_SCRIPT *const script = &M_File(m_Msg.side)->scripts[m_Msg.script];
@@ -599,11 +603,7 @@ static M_RUN M_RunInstrs(GUI_NEXT *const next)
             M_PlaySong(instr->value);
             break;
         case GUI_MSG_OP_NAMEPLATE:
-            Anm_StartScript(
-                &m_Msg.nameplate,
-                PLAYER_FIRST_SPRITE(SIDE_P2)
-                    + m_NameScripts[g_Session->run.characters[SIDE_P2]]
-                    + M_NAMEPLATE_SCRIPT);
+            Anm_StartScript(&m_Msg.nameplate, M_NameplateScript());
             m_Msg.wait_frames = 0;
             break;
         case GUI_MSG_OP_ROUND_BONUS:

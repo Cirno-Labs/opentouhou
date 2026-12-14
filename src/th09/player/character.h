@@ -168,6 +168,13 @@ typedef struct {
     float hold_rise;
     // The enemies of its attacks, which the other side's enemy pool loads.
     const char *ecl_path;
+    // The first of its ANM's scripts that the interface starts: the faces
+    // of its boss attacks, two for each side they land on (P2's first),
+    // then its nameplate.
+    int32_t hud_script;
+    // The first script of the sprites that its boss shows on the other
+    // side's stage.
+    int32_t boss_script;
     // The extra attack types that its combo and its enemies send, in the
     // order of their numbers (ex_attack.c).
     const EX_ATTACK_TYPE *ex_attacks[PLAYER_EX_ATTACK_COUNT];

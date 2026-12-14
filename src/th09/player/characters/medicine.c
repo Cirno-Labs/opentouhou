@@ -164,6 +164,8 @@ static void M_SendCombo(
 const PLAYER_CHARACTER g_PlayerCharacterMedicine = {
     .sht_path = "pl11.sht",
     .ecl_path = "pl11.ecl",
+    .hud_script = 12,
+    .boss_script = 10,
     .anm_paths = { "pl11.anm", "pl11b.anm" },
     .focus_effect = 31,
     .effect_types = { 12, 10, 17, 40, 25 },

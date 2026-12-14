@@ -146,6 +146,8 @@ static void M_SendCombo(
 const PLAYER_CHARACTER g_PlayerCharacterLyrica = {
     .sht_path = "pl06.sht",
     .ecl_path = "pl06.ecl",
+    .hud_script = 9,
+    .boss_script = 29,
     .anm_paths = { "pl06.anm", "pl06b.anm" },
     .focus_effect = 27,
     .effect_types = { 9, 29, 14, 41, 22 },
