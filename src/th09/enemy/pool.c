@@ -3,6 +3,7 @@
 #include "th09/anm.h"
 #include "th09/ascii.h"
 #include "th09/bullet_pool.h"
+#include "th09/enemy/ecl/vm.h"
 #include "th09/enemy/timeline.h"
 #include "th09/game_time.h"
 #include "th09/gui.h"
@@ -113,20 +114,11 @@ static void M_ResetPool(const SIDE_ID side)
     enemy->shots.min_distance_sq = 1024.0f;
 }
 
-// ecl: the ECL ticket starts subroutine sub of file in the enemy's main
-// context, and runs a frame of the enemy's script, which returns false
-// once the enemy is gone. Until then scripts do nothing and every enemy
-// stays where it spawned, hidden for want of a sprite.
-static void M_StartSub(
-    ENEMY *const enemy, const ECL_FILE file, const int16_t sub)
+// Runs a frame of the enemy's script. Returns false once the enemy is
+// gone.
+static bool M_RunScript(ENEMY *const enemy)
 {
-    enemy->script.state.file = file;
-    enemy->script.state.sub = sub;
-}
-
-static bool M_RunScript([[maybe_unused]] ENEMY *const enemy)
-{
-    return true;
+    return EnemyEcl_RunEnemy(enemy) == ECL_RUN_CONTINUE;
 }
 
 // Fires the burst of a bursting enemy: a row of 3 bullets aimed at the
@@ -510,7 +502,8 @@ static void M_Die(ENEMY *const enemy, const int32_t kind)
     Enemy_FreeThreads(enemy);
     enemy->shots.shooter = m_Templates[enemy->side].shots.shooter;
     enemy->shots.interval = 0;
-    M_StartSub(enemy, ECL_FILE_ENEMY, enemy->script.death_sub);
+    EnemyEcl_StartSub(
+        &enemy->script.state, ECL_FILE_ENEMY, enemy->script.death_sub);
     enemy->script.death_sub = -1;
 }
 
@@ -1086,7 +1079,7 @@ ENEMY *EnemyPool_Spawn(
         if (mirrored) {
             enemy->move.pos.x = -enemy->move.pos.x;
         }
-        M_StartSub(enemy, file, (int16_t)sub);
+        EnemyEcl_StartSub(&enemy->script.state, file, (int16_t)sub);
         if (!M_FinishSpawn(enemy, item, score)) {
             index = ENEMY_COUNT;
         }
@@ -1107,7 +1100,7 @@ ENEMY *EnemyPool_SpawnWithVars(
             enemy->life = life;
         }
         enemy->move.pos = pos;
-        M_StartSub(enemy, file, (int16_t)sub);
+        EnemyEcl_StartSub(&enemy->script.state, file, (int16_t)sub);
         enemy->script.state.vars = *vars;
         if (!M_FinishSpawn(enemy, item, score)) {
             index = ENEMY_COUNT;
@@ -1153,6 +1146,13 @@ void EnemyPool_SpawnSpirit(
     }
     enemy->move.angle = Player_GetAngleTo(side, enemy->move.abs_pos)
         + Random_F32SignedInRange(0.3926991f);
+}
+
+void EnemyPool_SetBoss(
+    const SIDE_ID side, const int32_t index, ENEMY *const enemy)
+{
+    ASSERT(index >= 0 && index < ENEMY_BOSS_COUNT);
+    m_Pools[side].bosses[index] = enemy;
 }
 
 void EnemyPool_InterruptBoss(
@@ -1261,7 +1261,8 @@ int32_t EnemyPool_ClearForBonus(
             }
         }
         if (enemy->script.death_sub >= 0) {
-            M_StartSub(enemy, ECL_FILE_ENEMY, enemy->script.death_sub);
+            EnemyEcl_StartSub(
+                &enemy->script.state, ECL_FILE_ENEMY, enemy->script.death_sub);
             enemy->script.death_sub = -1;
         }
     }

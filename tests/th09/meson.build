@@ -12,6 +12,10 @@ th09_anm = th09_data + [
   '../gfx_recorder.c',
 ]
 th09_menu = th09_anm + ['th09_menu_setup.c']
+th09_ecl = th09_anm + [
+  'th09_ecl_builder.c',
+  'th09_ecl_setup.c',
+]
 th09_test_libs = [
   th09_lib, stg_angle_lib, core_scene_lib, stg_scene_strategy_lib, stg_chain_lib, stg_note_lib, stg_random_lib, stg_replay_files_lib, stg_sse_lib, stg_timer_lib, stg_pbgz_lib, stg_pbg4_lib,
   stg_crypt_lib, stg_lzss_lib,
@@ -78,6 +82,16 @@ th09_tests = {
     },
     'th09/enemy': {
       'sources': th09_anm,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
+    # Builds its script files and runs them on enemies of SIDE_P1.
+    'th09/enemy_ecl': {
+      'sources': th09_ecl,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
+    # Runs each function of opcodes 136 and 137.
+    'th09/enemy_ecl_patterns': {
+      'sources': th09_ecl,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th09/enemy/timeline': {

@@ -774,6 +774,7 @@ static bool M_UpdateLaser(const SIDE_ID side, LASER *const laser)
                 ? Timer_GetFloat(&laser->timer) * laser->width
                     / (float)laser->start_frames
                 : 1.2f;
+            laser->base_width = width;
             laser->beam.scale_x = width / 16.0f;
             size.x = width / 2.0f;
         }
@@ -786,6 +787,7 @@ static bool M_UpdateLaser(const SIDE_ID side, LASER *const laser)
         }
         Timer_Set(&laser->timer, 0);
         laser->state = LASER_FIRING;
+        laser->base_width = laser->width;
         // Hands the player the beam a second time in the frame that starts
         // firing.
         [[fallthrough]];

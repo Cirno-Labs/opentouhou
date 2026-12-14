@@ -37,6 +37,11 @@ uint8_t EnemyEcl_GetArgByte(const ECL_INSTR *instr, int32_t index);
 // Returns boss index of the side of enemy, or nullptr when there is none.
 ENEMY *EnemyEcl_GetBoss(const ENEMY *enemy, int32_t index);
 
+// Returns the number in the shared tables of sprite script script of
+// enemy.anm, or of the other side's character's ANM when the enemy takes
+// its scripts from there.
+int32_t EnemyEcl_GetScript(const ENEMY *enemy, int32_t script);
+
 // Runs the curves of the running context of enemy for one frame. Returns
 // whether one of them moved the position of enemy.
 bool EnemyEcl_RunInterps(ENEMY *enemy);

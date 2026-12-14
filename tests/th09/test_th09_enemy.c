@@ -26,6 +26,7 @@
         .args = { __VA_ARGS__ },                                               \
     }
 #define M_SPRITE 3
+#define M_SUB_COUNT 8
 #define M_SPRITE_OP 3
 #define M_END_OP -1
 
@@ -82,18 +83,21 @@ static void M_PutF32(uint8_t *const file, size_t *const at, const float value)
     M_Put(file, at, &value, sizeof(value));
 }
 
-// Writes enemy.ecl of version: one empty subroutine, and one timeline
-// that spawns an enemy anywhere at y 32 on frame 0. Writes each
+// Writes enemy.ecl of version: M_SUB_COUNT empty subroutines, and one
+// timeline that spawns an enemy anywhere at y 32 on frame 0. Writes each
 // character's empty plXX.ecl too.
 static void M_WriteEcl(const int32_t version)
 {
-    uint8_t file[64] = {};
+    uint8_t file[128] = {};
     size_t at = 0;
-    const int16_t counts[2] = { 1, 1 };
+    const int16_t counts[2] = { M_SUB_COUNT, 1 };
+    const int32_t timeline = 12 + 4 * M_SUB_COUNT;
     M_PutI32(file, &at, version);
     M_Put(file, &at, counts, sizeof(counts));
-    M_PutI32(file, &at, 16); // the timeline
-    M_PutI32(file, &at, 48); // the subroutine
+    M_PutI32(file, &at, timeline);
+    for (int32_t i = 0; i < M_SUB_COUNT; i++) {
+        M_PutI32(file, &at, timeline + 32); // the subroutines' end
+    }
     const int16_t opcode = ENEMY_TIMELINE_SPAWN_ANYWHERE;
     const uint8_t size_mask[2] = { 28, 0xff };
     M_PutI32(file, &at, 0);
@@ -105,7 +109,8 @@ static void M_WriteEcl(const int32_t version)
     M_PutI32(file, &at, 0); // item
     M_PutI32(file, &at, 100); // score
     M_PutI32(file, &at, -1);
-    M_PutI32(file, &at, -1); // the subroutine's end
+    M_PutI32(file, &at, -1); // the subroutines' end
+    CHECK(at <= sizeof(file));
     Th09Data_WriteFile(m_Directory, "enemy.ecl", file, at);
     const int32_t character[2] = { 0x900, 0 };
     for (int32_t i = 0; i < 16; i++) {

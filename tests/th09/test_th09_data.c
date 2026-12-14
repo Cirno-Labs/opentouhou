@@ -5,6 +5,8 @@
 #include "th09/anm.h"
 #include "th09/ascii.h"
 #include "th09/data.h"
+#include "th09/effect_pool.h"
+#include "th09/enemy.h"
 #include "th09/game_time.h"
 #include "th09/player.h"
 #include "th09/playfield.h"
@@ -386,6 +388,34 @@ TEST(every_retail_world_anm_fits_below_the_text)
     GfxRecorder_Stop();
     NullHost_CloseFiles();
     M_FreeNames(names, count);
+}
+
+// enemy/pool.c numbers each enemy file from ENEMY_FIRST_SCRIPT, after
+// etama.anm's sprites from EFFECT_FIRST_SCRIPT.
+TEST(every_retail_enemy_anm_fits_between_etama_and_the_worlds)
+{
+    const char *const dir = M_GetRetailDir();
+    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
+    GfxRecorder_Start();
+    Anm_Init(&g_HeapAllocator);
+    const int32_t etama = ANM_SLOT_BULLET;
+    CHECK(Result_Log(
+        Anm_Load(etama, "etama.anm", EFFECT_FIRST_SCRIPT), LOG_LEVEL_ERROR));
+    M_CountSprites(etama, EFFECT_FIRST_SCRIPT, ENEMY_FIRST_SCRIPT);
+    CHECK(M_CountScripts(EFFECT_FIRST_SCRIPT) <= 0x180);
+    const char *const names[] = { "enemy.anm", "enemy1.anm", "enemy13.anm" };
+    for (size_t i = 0; i < ARRAY_SIZE(names); i++) {
+        const int32_t slot = ANM_SLOT_ENEMY;
+        const int32_t first = ENEMY_FIRST_SCRIPT;
+        CHECK(Result_Log(Anm_Load(slot, names[i], first), LOG_LEVEL_ERROR));
+        M_CountSprites(slot, first, 0x400);
+        CHECK(M_CountScripts(first) <= 0x100);
+        Anm_Free(slot);
+    }
+    Anm_Shutdown();
+    GfxRecorder_Stop();
+    NullHost_CloseFiles();
 }
 
 // player/character.c numbers each side's character file from

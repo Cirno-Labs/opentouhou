@@ -445,6 +445,9 @@ void EnemyPool_SpawnItemCarriers(int32_t item);
 void EnemyPool_SpawnSpirit(
     SIDE_ID side, int32_t sub, int32_t level, VEC3 pos, float acceleration);
 
+// Makes enemy side's boss at index, or empties that slot for nullptr.
+void EnemyPool_SetBoss(SIDE_ID side, int32_t index, ENEMY *enemy);
+
 // Has side's boss at index run interrupt next frame. The boss must be set.
 void EnemyPool_InterruptBoss(SIDE_ID side, int32_t index, int16_t interrupt);
 

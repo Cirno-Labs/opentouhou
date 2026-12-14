@@ -281,6 +281,9 @@ typedef struct {
     float end_offset;
     float max_length;
     float width;
+    // Holds the width the beam has grown to while it starts, then width;
+    // opcode 121 ends the laser at it.
+    float base_width;
     float speed;
     int32_t start_frames;
     int32_t hit_start_frame; // the frame of LASER_STARTING that starts to hit
