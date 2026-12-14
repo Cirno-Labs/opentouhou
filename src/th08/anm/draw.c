@@ -560,10 +560,11 @@ void Anm_DrawColoredFan(
         .alpha_test = true,
     };
     Gfx_SetView(&draw->view);
-    // Each quad is two triangles of the fan.
+    // Each quad is two triangles of the fan, split along the diagonal
+    // from the center, so a fan that is not convex keeps its shape.
     for (int32_t i = 1; i + 1 < count; i += 2) {
         const int32_t last = i + 2 < count ? i + 2 : i + 1;
-        const int32_t corners[4] = { 0, i, i + 1, last };
+        const int32_t corners[4] = { i, 0, last, i + 1 };
         GFX_VERTEX quad[4];
         for (int32_t c = 0; c < 4; c++) {
             const ANM_FAN_VERTEX *const from = &vertices[corners[c]];
