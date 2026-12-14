@@ -13,8 +13,6 @@
 #include "core/math/x87.h"
 #include "stg/chain.h"
 
-#include <math.h>
-
 #define M_ENEMY (&g_EclSetupEnemy)
 #define M_C (&g_EclSetupCharacter)
 #define M_INSTR ECL_INSTR
@@ -785,15 +783,18 @@ TEST(a_bursting_enemy_fires_three_bullets_at_1_plus_a_tenth_of_rank)
     // A spirit that the focus caught: its script holds it as it bursts.
     m_Enemy->flags.spirit = 1;
     m_Enemy->flags.bursting = true;
+    SESSION session = *g_Session;
+    session.rank.value = 9;
+    Session_Restore(&session);
     for (int32_t i = 0; i < 170 && m_Enemy->flags.active; i++) {
         CHECK_EQ_INT((int32_t)Chain_RunCalc(), (int32_t)CHAIN_RUN_CONTINUE);
     }
     CHECK(!m_Enemy->flags.active);
-    const float speed = (float)g_Session->rank.value * 0.1f + 1.0f;
+    // 9 * 0.1f rounds up to 0.90000004f, and 1.90000004 ties to even.
     const BULLET *const bullets = g_BulletPools[SIDE_P1].bullets;
     for (int32_t i = 0; i < 3; i++) {
         CHECK(bullets[i].state != BULLET_FREE);
-        CHECK(fabsf(bullets[i].speed - speed) < 0.0001f);
+        CHECK(bullets[i].speed == 1.90000010f);
     }
     CHECK_EQ_INT(bullets[3].state, BULLET_FREE);
     EclSetup_Teardown();

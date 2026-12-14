@@ -133,9 +133,9 @@ static void M_FireBurst(const ENEMY *const enemy)
     shooter.color = 2;
     shooter.pos = enemy->move.pos;
     shooter.aim = BULLET_AIM_FAN_AT_PLAYER;
-    // Rounds once, as the original's x87 sum does.
-    const double rank = (double)g_Session->rank.value;
-    shooter.speed1 = (float)(rank * (double)0.1f + 1.0);
+    // The x87 runs at 24-bit precision, so the product rounds to float
+    // before the sum.
+    shooter.speed1 = (float)g_Session->rank.value * 0.1f + 1.0f;
     shooter.angle2 = M_BURST_SPREAD;
     shooter.columns = eiki ? 1 : 3;
     shooter.rows = 1;
