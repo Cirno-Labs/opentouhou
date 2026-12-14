@@ -21,13 +21,9 @@ static CHARGER m_Charger;
 
 static void M_WriteByte(const uint16_t offset, const uint8_t mask)
 {
-    const uint32_t first = (uint32_t)(offset & 0x7fff) * 8;
-    for (uint32_t bit = 0; bit < 8; bit++) {
-        if ((mask & (0x80u >> bit)) != 0) {
-            Video_WritePixel(
-                first + bit, m_Charger.disabled_planes, m_Charger.bits);
-        }
-    }
+    Video_WriteBits(
+        (uint32_t)(offset & 0x7fff) * 8, mask, m_Charger.disabled_planes,
+        m_Charger.bits);
 }
 
 static void M_WriteWord(const uint16_t offset, const uint16_t mask)

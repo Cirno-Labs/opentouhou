@@ -96,6 +96,10 @@ void Video_RestoreMask16(const uint16_t rows[16], int16_t left, int16_t top);
 // in keep plus bits.
 void Video_WritePixel(uint32_t index, uint8_t keep, uint8_t bits);
 
+// Sets each of the eight pixels from index whose bit is set in mask, bit
+// 7 for the leftmost, to the low four bits of (pixel & keep) | bits.
+void Video_WriteBits(uint32_t index, uint8_t mask, uint8_t keep, uint8_t bits);
+
 // Reads or replaces eight dots in one of four 32768-byte planes. Bit 7 is
 // leftmost; plane order is blue, red, green, intensity.
 uint8_t Video_ReadPlaneByte(uint8_t page, uint8_t plane, uint16_t offset);
