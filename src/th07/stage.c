@@ -12,6 +12,7 @@
 #include "core/base/memory.h"
 #include "core/host.h"
 #include "core/io/reader.h"
+#include "core/math/common.h"
 #include "core/math/x87.h"
 #include "core/vfs.h"
 #include "stg/chain.h"
@@ -31,7 +32,7 @@
 #define M_QUAD_SIZE 28
 #define M_INSTANCE_SIZE 16
 #define M_INSTR_SIZE 20
-#define M_FOV 0.5235988f
+#define M_FOV MATH_PI_RATIO(1, 6)
 #define M_FIXED_FOV 0.31415927f
 
 static STAGE m_Stage;

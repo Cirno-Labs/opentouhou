@@ -758,9 +758,10 @@ static void M_CheckBurst(
             source.y + (RandomReference_F32(expected) * 32.0f - 16.0f);
         const uint16_t pick = RandomReference_U16InRange(expected, 3);
         const float angle = arg == 0
-            ? RandomReference_F32(expected) * 4.712389f - MATH_HALF_PI
+            ? RandomReference_F32(expected) * MATH_PI_RATIO(3, 2) - MATH_HALF_PI
             : Angle_AddNormalize(
-                  RandomReference_F32(expected) * 4.712389f, 0.7853982f);
+                  RandomReference_F32(expected) * MATH_PI_RATIO(3, 2),
+                  MATH_QUARTER_PI);
         const float turn = RandomReference_F32(expected) * 0.008f + 0.01f;
         const bool spawn = alternate && (j & 1) != 0;
         CHECK_EQ_INT(fired->color, colors[pick]);
@@ -937,7 +938,7 @@ TEST(bullets_to_enemies_spawns_the_next_subroutine_on_each)
     CHECK_EQ_INT(m_Spawns[0].vars.ints[3], 9);
     CHECK(m_Spawns[0].pos.x == 10.0f && m_Spawns[0].pos.y == 20.0f);
     CHECK(m_Spawns[1].vars.floats[0] == 0.25f);
-    CHECK(m_Spawns[1].vars.floats[7] == -MATH_PI + 0.7853982f);
+    CHECK(m_Spawns[1].vars.floats[7] == -MATH_PI + MATH_QUARTER_PI);
     const ENEMY *const spawned = &g_EnemyPool->enemies[0];
     CHECK(spawned->flags.active);
     CHECK_EQ_INT(spawned->life, 1);

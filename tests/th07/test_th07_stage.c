@@ -17,6 +17,7 @@
 
 #include "core/base/color.h"
 #include "core/base/memory.h"
+#include "core/math/common.h"
 #include "stg/chain.h"
 
 #include <SDL3/SDL.h>
@@ -205,7 +206,7 @@ TEST(registering_loads_the_data_file)
     CHECK_EQ_INT(g_Stage->data.script_count, 3);
     CHECK(g_Stage->data.sprites[0].script == Anm_GetScript(0x300));
     CHECK(g_Stage->camera.current.eye.z == 1000.0f);
-    CHECK(g_Stage->camera.start.fov == 0.5235988f);
+    CHECK(g_Stage->camera.start.fov == MATH_PI_RATIO(1, 6));
     CHECK(g_Stage->fog.current.color == COLOR_ARGB(0xff, 0x00, 0x00, 0x00));
     M_Teardown();
 }

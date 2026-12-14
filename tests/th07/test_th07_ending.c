@@ -20,6 +20,7 @@
 #include "core/image.h"
 #include "core/io/file.h"
 #include "core/io/writer.h"
+#include "core/math/common.h"
 #include "stg/chain.h"
 
 #include <stdio.h>
@@ -367,7 +368,7 @@ TEST(staff_sprites_keep_their_animation_rotation)
     AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 32.0f, 8.0f);
     const int32_t script = AnmBuilder_BeginScript(anm, 1);
     const uint32_t sprite = 0;
-    const float rotation[3] = { 0.0f, 0.0f, 1.5707964f };
+    const float rotation[3] = { 0.0f, 0.0f, MATH_HALF_PI };
     uint32_t angles[3];
     memcpy(angles, rotation, sizeof(angles));
     AnmBuilder_Instr(anm, script, 3, 0, 0, &sprite, 1);

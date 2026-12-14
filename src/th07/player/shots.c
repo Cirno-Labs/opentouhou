@@ -401,7 +401,7 @@ static bool M_Hit(
             bullet->velocity.x *= 0.88f;
             bullet->velocity.y *= 0.88f;
         } else {
-            M_Linger(bullet, Random_F32() * 1.5707964f - 2.3561945f);
+            M_Linger(bullet, Random_F32() * MATH_HALF_PI - MATH_PI_RATIO(3, 4));
         }
         if (bullet->timer.current % 6 == 0) {
             EffectPool_Spawn(M_EFFECT_SHOT_HIT, pos, 1, COLOR_WHITE);

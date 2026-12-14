@@ -556,7 +556,7 @@ TEST(the_aim_angle_turns_against_the_move_up_to_its_limit)
     M_SetUpAlive("aim", 0);
     M_Hold(M_SHOOT | M_RIGHT);
     M_Frame();
-    const float step = -(4.0f / 4.0f) * 3.1415927f / 5.0f / 10.0f;
+    const float step = -(4.0f / 4.0f) * MATH_PI / 5.0f / 10.0f;
     CHECK(g_Player->shots.aim_angle == -MATH_HALF_PI - step);
     M_Frames(20);
     CHECK(g_Player->shots.aim_angle == -0.9424778f);

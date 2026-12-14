@@ -17,8 +17,7 @@
 
 #define M_TALL_HEIGHT 60.0f
 #define M_BURST_HEIGHT 48.0f
-#define M_BURST_SPREAD 4.712389f
-#define M_QUARTER_PI 0.7853982f
+#define M_BURST_SPREAD MATH_PI_RATIO(3, 2)
 #define M_UNTURNED_FIRST_SPRITE 0x278
 #define M_UNTURNED_LAST_SPRITE 0x27f
 #define M_UNTURNED_SPRITE 0x27c
@@ -168,7 +167,7 @@ static void M_FansBackFromBullets(ENEMY *const enemy, const int32_t arg)
         shooter.type = 6;
         shooter.color = 15;
         shooter.angle1 = Angle_AddNormalize(bullet->angle, MATH_PI);
-        shooter.angle2 = 0.5235988f;
+        shooter.angle2 = MATH_PI_RATIO(1, 6);
         shooter.speed1 = bullet->speed * 1.1f;
         if (M_Difficulty() < 3) {
             shooter.columns = 4;
@@ -199,7 +198,7 @@ static void M_FansBackFromBullets(ENEMY *const enemy, const int32_t arg)
         }
         shooter.aim = BULLET_AIM_FAN;
         BulletPool_FirePattern(&shooter);
-        shooter.angle2 = 1.0471976f;
+        shooter.angle2 = MATH_PI_RATIO(1, 3);
         if (arg == 0) {
             shooter.flags = BULLET_FLAG_STAY_OUTSIDE;
         } else if (arg == 1) {
@@ -278,8 +277,8 @@ static void M_Burst(
         if (arg == 0) {
             shooter->angle1 = Random_F32() * M_BURST_SPREAD - MATH_HALF_PI;
         } else {
-            shooter->angle1 =
-                Angle_AddNormalize(Random_F32() * M_BURST_SPREAD, M_QUARTER_PI);
+            shooter->angle1 = Angle_AddNormalize(
+                Random_F32() * M_BURST_SPREAD, MATH_QUARTER_PI);
         }
         shooter->speed1 = 0.1f;
         shooter->columns = 1;
@@ -358,7 +357,7 @@ static void M_FireBackFromUnturned(ENEMY *const enemy, const int32_t arg)
         shooter.type = 0;
         shooter.color = 6;
         shooter.angle1 = Angle_AddNormalize(bullet->angle, MATH_PI);
-        shooter.angle2 = 0.3926991f;
+        shooter.angle2 = MATH_PI_RATIO(1, 8);
         shooter.speed1 = enemy->script.state.vars.floats[1];
         shooter.columns = 5;
         shooter.rows = 1;
@@ -383,7 +382,7 @@ static void M_BulletsToEnemies(ENEMY *const enemy, const int32_t arg)
             && bullet->sprites.flying.sprite == M_UNTURNED_SPRITE) {
             vars.floats[0] = bullet->angle;
             vars.floats[7] = theta;
-            theta += M_QUARTER_PI;
+            theta += MATH_QUARTER_PI;
             EnemyPool_SpawnWithVars(sub, bullet->pos, 1, -2, 10, &vars);
             Bullet_Free(bullet);
         } else if (M_IsUnturnedSprite(bullet)) {

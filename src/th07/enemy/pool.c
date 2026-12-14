@@ -14,6 +14,7 @@
 
 #include "core/base/assert.h"
 #include "core/base/color.h"
+#include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
@@ -50,10 +51,10 @@
 #define M_MARKER_OFFSET 32.0f
 #define M_MARKER_Y 472.0f
 #define M_TRAIL_GONE -990.0f
-#define M_AIM_MIN -2.0943952f
-#define M_AIM_MAX -1.0471976f
+#define M_AIM_MIN -MATH_PI_RATIO(2, 3)
+#define M_AIM_MAX -MATH_PI_RATIO(1, 3)
 #define M_AIM_NONE -900.0f
-#define M_FULL_TURN 6.2831855f
+#define M_FULL_TURN MATH_TWO_PI
 #define M_STRIP_ANGLE_EPSILON 0.00001f
 #define M_AIMING_CHARACTER 2
 

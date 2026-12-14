@@ -213,7 +213,7 @@ TEST(a_shot_velocity_rounds_its_trig_product_once)
 {
     M_SetUp();
     SHOT shot = M_Plain();
-    shot.angle = -1.57079637f;
+    shot.angle = -MATH_HALF_PI;
     shot.speed = 12.0f;
     const PLAYER_BULLET *const bullet = M_FireOne(shot);
     // Rounding the cosine to float first gives -5.2453663e-07.
@@ -837,7 +837,8 @@ TEST(a_lingering_shot_grows_and_turns_up_on_its_first_hit)
     shot.angle = -1.0f;
     PLAYER_BULLET *const bullet = M_FireOne(shot);
     RANDOM_STATE rng = *g_Random;
-    const float angle = RandomReference_F32(&rng) * 1.5707964f - 2.3561945f;
+    const float angle =
+        RandomReference_F32(&rng) * MATH_HALF_PI - MATH_PI_RATIO(3, 4);
     float x;
     float y;
     X87_SinCosScale(angle, 6.0f, &x, &y);

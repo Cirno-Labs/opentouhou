@@ -23,6 +23,7 @@
 
 #include "core/base/color.h"
 #include "core/base/utils.h"
+#include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
@@ -47,10 +48,6 @@
     EclBuilder_Instr(&m_Builder, sub_, time_, opcode_, M_ALL, 0, nullptr, 0)
 #define M_F(x_) EclBuilder_Float(x_)
 #define M_NONE ((uint32_t)-1)
-#define M_PI_F 3.1415927f
-#define M_HALF_PI 1.5707964f
-#define M_QUARTER_PI 0.7853982f
-#define M_THREE_QUARTER_PI 2.3561945f
 
 static const char *m_Directory;
 static ECL_BUILDER m_Builder;
@@ -679,7 +676,7 @@ TEST(operands_draw_random_values)
     CHECK_EQ_INT(M_Ints()[0], (int32_t)RandomReference_U32(&expected));
     CHECK(
         M_Floats()[0]
-        == RandomReference_F32(&expected) * 6.2831855f - 3.1415927f);
+        == RandomReference_F32(&expected) * MATH_TWO_PI - MATH_PI);
     CHECK_EQ_INT(
         M_Ints()[1], (int32_t)RandomReference_U32InRange(&expected, 10) + 100);
     M_TearDown();
@@ -1254,9 +1251,9 @@ TEST(random_angle_near_the_right_bound_mirrors_the_move_angle)
     RANDOM_STATE expected = *g_Random;
     M_Frames(1);
     const float drawn =
-        RandomReference_F32InRange(&expected, M_HALF_PI) - M_QUARTER_PI;
+        RandomReference_F32InRange(&expected, MATH_HALF_PI) - MATH_QUARTER_PI;
     CHECK(drawn >= 0.0f);
-    CHECK(M_Floats()[0] == M_PI_F - 0.25f);
+    CHECK(M_Floats()[0] == MATH_PI - 0.25f);
     M_TearDown();
 }
 
@@ -1272,9 +1269,10 @@ TEST(random_angle_turns_from_the_left_bound_and_the_vertical_ones)
     RANDOM_STATE expected = *g_Random;
     M_Frames(1);
     const float drawn = Angle_AddNormalize(
-        RandomReference_F32InRange(&expected, M_HALF_PI) + M_THREE_QUARTER_PI,
+        RandomReference_F32InRange(&expected, MATH_HALF_PI)
+            + MATH_PI_RATIO(3, 4),
         0.0f);
-    float angle = drawn > 0.0f ? M_PI_F - drawn : -M_PI_F - drawn;
+    float angle = drawn > 0.0f ? MATH_PI - drawn : -MATH_PI - drawn;
     if (angle > 0.0f) {
         angle = -angle;
     }
@@ -1297,22 +1295,23 @@ TEST(random_angle_155_faces_the_player_or_the_left_edge)
     CHECK(
         M_Floats()[0]
         == Angle_AddNormalize(
-            RandomReference_F32InRange(&expected, M_HALF_PI)
-                + M_THREE_QUARTER_PI,
+            RandomReference_F32InRange(&expected, MATH_HALF_PI)
+                + MATH_PI_RATIO(3, 4),
             0.0f));
     m_Enemy.move.pos.x = 90.0f;
     M_Frames(1);
     CHECK(
         M_Floats()[0]
-        == RandomReference_F32InRange(&expected, M_HALF_PI) - M_QUARTER_PI);
+        == RandomReference_F32InRange(&expected, MATH_HALF_PI)
+            - MATH_QUARTER_PI);
     m_Enemy.move.pos.x = 290.0f;
     fake_PlayerState.pos.x = 300.0f;
     M_Frames(1);
     CHECK(
         M_Floats()[0]
         == Angle_AddNormalize(
-            RandomReference_F32InRange(&expected, M_HALF_PI)
-                + M_THREE_QUARTER_PI,
+            RandomReference_F32InRange(&expected, MATH_HALF_PI)
+                + MATH_PI_RATIO(3, 4),
             0.0f));
     M_TearDown();
 }
