@@ -1,6 +1,6 @@
 # th06 changelog
 
-## Unreleased
+## 1.1.0 (2026-12-14)
 
 - Changed patches that change play: replays now save with them too.
 - Changed the `Patches folder` line of `--help` to `Mods folder`.

@@ -1,6 +1,6 @@
 # th01 changelog
 
-## Unreleased
+## 1.1.0 (2026-12-14)
 
 - Fixed `--help` beside a mistyped option, which reported the mistake
   instead of printing the help.
