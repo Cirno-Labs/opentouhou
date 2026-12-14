@@ -186,12 +186,32 @@ typedef struct {
 static_assert(
     offsetof(RETAIL_BULLET_MANAGER, bullets2) == 0x1a900 + 0xb0 * 0x10c4);
 
+// An Enemy of an EnemyManager.
+typedef struct {
+    uint8_t pad_0000[0x2d74];
+    float pos[3];
+    uint8_t pad_2d80[0x5fc];
+    uint32_t flags; // bit 0: active
+    uint8_t pad_3380[0x20b0];
+} RETAIL_ENEMY;
+static_assert(offsetof(RETAIL_ENEMY, flags) == 0x337c);
+static_assert(sizeof(RETAIL_ENEMY) == 0x5430);
+
+// A side's EnemyManager, which EnemyManager::RegisterChain allocates.
+typedef struct {
+    uint8_t pad_0000[0x5758];
+    RETAIL_ENEMY enemies[0x80];
+} RETAIL_ENEMY_MANAGER;
+static_assert(offsetof(RETAIL_ENEMY_MANAGER, enemies) == 0x5758);
+
 // A GameSide of g_GameManager, indexed by SIDE_ID.
 typedef struct {
     RETAIL_STAGE *stage;
     RETAIL_PLAYER *player;
     RETAIL_BULLET_MANAGER *bullets;
-    uint8_t pad_0c[0x2c];
+    void *effects;
+    RETAIL_ENEMY_MANAGER *enemies;
+    uint8_t pad_14[0x24];
 } RETAIL_GAME_SIDE;
 static_assert(sizeof(RETAIL_GAME_SIDE) == 0x38);
 
