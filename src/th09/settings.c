@@ -3,6 +3,7 @@
 #define M_DIFFICULTY 1
 #define M_BGM_VOLUME 100
 #define M_SE_VOLUME 80
+#define M_NETPLAY_PORT 10800
 
 static const char *const m_MusicNames[] = { "off", "wave", "midi", nullptr };
 static const char *const m_ColorNames[] = { "32", "16", nullptr };
@@ -12,6 +13,12 @@ static const char *const m_DeviceNames[] = {
 };
 
 static const char *const m_ChargeNames[] = { "slow", "charge", nullptr };
+
+static const char *const m_SyncNames[] = {
+    "lan", "high", "low", "bad", nullptr,
+};
+
+static const char *const m_SideNames[] = { "1p", "2p", "auto", nullptr };
 
 static const CONFIG_OPTION m_Options[] = {
     CONFIG_INT(SETTINGS, "game", "difficulty", difficulty, M_DIFFICULTY, 0, 4),
@@ -37,6 +44,15 @@ static const CONFIG_OPTION m_Options[] = {
     CONFIG_ENUM(
         SETTINGS, "game", "p2_charge", charges[1], SETTINGS_CHARGE_SLOW,
         m_ChargeNames),
+    CONFIG_STRING(SETTINGS, "netplay", "host", netplay.host, ""),
+    CONFIG_INT(
+        SETTINGS, "netplay", "port", netplay.port, M_NETPLAY_PORT, 1, 65535),
+    CONFIG_ENUM(
+        SETTINGS, "netplay", "sync", netplay.sync, SETTINGS_SYNC_LOW,
+        m_SyncNames),
+    CONFIG_ENUM(
+        SETTINGS, "netplay", "side", netplay.side, SETTINGS_SIDE_AUTO,
+        m_SideNames),
 };
 
 static const CONFIG_SCHEMA m_Schema = CONFIG_SCHEMA_OF(SETTINGS, m_Options);
@@ -50,6 +66,11 @@ static SETTINGS m_Settings = {
     .bgm_volume = M_BGM_VOLUME,
     .se_volume = M_SE_VOLUME,
     .devices = { SETTINGS_DEVICE_PAD1, SETTINGS_DEVICE_PAD2 },
+    .netplay = {
+        .port = M_NETPLAY_PORT,
+        .sync = SETTINGS_SYNC_LOW,
+        .side = SETTINGS_SIDE_AUTO,
+    },
 };
 
 const SETTINGS *const g_Settings = &m_Settings;

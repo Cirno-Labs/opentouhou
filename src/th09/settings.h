@@ -37,6 +37,31 @@ typedef enum {
     SETTINGS_CHARGE_CHARGE = 1,
 } SETTINGS_CHARGE;
 
+// Names the network play's sync, from the fastest link to the worst: as
+// the original's, it sets how many frames each side's input waits.
+typedef enum {
+    SETTINGS_SYNC_LAN = 0,
+    SETTINGS_SYNC_HIGH = 1,
+    SETTINGS_SYNC_LOW = 2,
+    SETTINGS_SYNC_BAD = 3,
+} SETTINGS_SYNC;
+
+// Names the side that this program plays over the network.
+typedef enum {
+    SETTINGS_SIDE_1P = 0,
+    SETTINGS_SIDE_2P = 1,
+    SETTINGS_SIDE_AUTO = 2,
+} SETTINGS_SIDE;
+
+// Holds [netplay], in place of the original's IP.txt: the host to join,
+// empty to host, the port, a SETTINGS_SYNC and a SETTINGS_SIDE.
+typedef struct {
+    char host[CONFIG_STRING_SIZE];
+    int32_t port;
+    int32_t sync;
+    int32_t side;
+} SETTINGS_NETPLAY;
+
 typedef struct {
     // The difficulty that the difficulty select starts on, from 0 to 4:
     // Easy to Lunatic, then Extra.
@@ -57,6 +82,7 @@ typedef struct {
     // By side, P1 and P2: a SETTINGS_DEVICE and a SETTINGS_CHARGE.
     int32_t devices[2];
     int32_t charges[2];
+    SETTINGS_NETPLAY netplay;
 } SETTINGS;
 
 extern const SETTINGS *const g_Settings;
