@@ -97,6 +97,23 @@ static char *M_ReadText(const char *const dir, const char *const name)
 }
 
 // Returns the entry name of the case file path as text, or nullptr.
+// Returns the size that the case at path lists for its entry name, 0
+// when it has none.
+static size_t M_EntrySize(const char *const path, const char *const name)
+{
+    READER file;
+    ARCHIVE *archive;
+    if (!Result_Ignore(Reader_OpenFile(&file, path))
+        || !Result_Ignore(
+            Archive_Open(&g_ZipFormat, &file, &g_HeapAllocator, &archive))) {
+        return 0;
+    }
+    const ARCHIVE_ENTRY *const entry = Archive_Find(archive, name);
+    const size_t size = entry == nullptr ? 0 : ArchiveEntry_GetSize(entry);
+    Archive_Close(archive);
+    return size;
+}
+
 static char *M_ReadEntry(const char *const path, const char *const name)
 {
     READER file;
@@ -986,9 +1003,10 @@ TEST(a_shot_list_can_come_from_a_file)
 
 TEST(a_capture_holds_a_chain_of_full_runs)
 {
-    // A change of buttons every frame writes ~30 MiB of inputs.txt, as
-    // a case that chains four full runs does.
-    enum { M_FRAMES = 1600000 };
+    // A change of all buttons every frame writes ~19 MiB of inputs.txt,
+    // more than the driver's old 64 MiB arena held. A case that chains
+    // four full runs writes about 25 MiB.
+    enum { M_FRAMES = 900000 };
     char *const root = TestDir_Prepare("driver_long");
     char *const out_dir = TestDir_Join(root, "out");
     char *const case_path = TestDir_Join(root, "long.othtc");
@@ -1010,7 +1028,7 @@ TEST(a_capture_holds_a_chain_of_full_runs)
     DRIVER *driver;
     CHECK(Result_Ignore(Driver_Open(&port, &capture, "native", &driver)));
     while (game.frame < M_FRAMES) {
-        Driver_Buttons(driver, game.frame % 2);
+        Driver_Buttons(driver, game.frame % 2 * 0x13);
         Driver_EndCalc(driver);
         CHECK(Result_Ignore(Driver_EndFrame(driver, nullptr)));
         game.frame++;
@@ -1018,9 +1036,7 @@ TEST(a_capture_holds_a_chain_of_full_runs)
     bool differs = true;
     CHECK(Result_Ignore(Driver_Close(driver, true, &differs)));
     CHECK(!differs);
-    char *const inputs = M_ReadEntry(case_path, "inputs.txt");
-    CHECK(strlen(inputs) > 24 * 1024 * 1024);
-    Mem_Free(inputs);
+    CHECK(M_EntrySize(case_path, "inputs.txt") > 18 * 1024 * 1024);
     Mem_Free(case_path);
     Mem_Free(out_dir);
     Mem_Free(root);

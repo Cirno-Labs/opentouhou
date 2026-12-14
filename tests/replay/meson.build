@@ -23,7 +23,6 @@ test(
   ),
   env: { 'TEST_DIR': tests_tmp / 'recorder' },
   suite: 'unit',
-  timeout: 120,
 )
 
 # The game fake compiles once, for every part.
