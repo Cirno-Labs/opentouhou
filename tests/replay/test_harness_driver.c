@@ -96,7 +96,6 @@ static char *M_ReadText(const char *const dir, const char *const name)
     return text;
 }
 
-// Returns the entry name of the case file path as text, or nullptr.
 // Returns the size that the case at path lists for its entry name, 0
 // when it has none.
 static size_t M_EntrySize(const char *const path, const char *const name)
@@ -1003,16 +1002,31 @@ TEST(a_shot_list_can_come_from_a_file)
 
 TEST(a_capture_holds_a_chain_of_full_runs)
 {
-    // A change of all buttons every frame writes ~19 MiB of inputs.txt,
-    // more than the driver's old 64 MiB arena held. A case that chains
-    // four full runs writes about 25 MiB.
-    enum { M_FRAMES = 900000 };
+    // A change of all buttons every frame, with 250-letter names, writes
+    // ~20 MiB of inputs.txt: more than the driver's old 64 MiB arena held.
+    // A case that chains four full runs writes about 25 MiB.
+    enum { M_FRAMES = 52000, M_NAME = 250 };
+    char names[3][M_NAME + 1] = {};
+    BINDING bindings[3];
+    // Letters that do not repeat within a name keep deflate's searches
+    // short, where a run of one letter makes them slow.
+    uint32_t seed = 1;
+    for (size_t i = 0; i < ARRAY_SIZE(bindings); i++) {
+        for (size_t j = 0; j < M_NAME; j++) {
+            seed = seed * 1103515245u + 12345u;
+            names[i][j] = (char)('a' + (seed >> 16) % 26);
+        }
+        bindings[i] = g_TestGame.bindings[i];
+        bindings[i].name = names[i];
+    }
+    HARNESS_GAME long_names = g_TestGame;
+    long_names.bindings = bindings;
     char *const root = TestDir_Prepare("driver_long");
     char *const out_dir = TestDir_Join(root, "out");
     char *const case_path = TestDir_Join(root, "long.othtc");
     M_GAME game = {};
     const PORT port = {
-        .game = &g_TestGame,
+        .game = &long_names,
         .context = &game,
         .sample = M_Sample,
         .idle = M_Idle,
