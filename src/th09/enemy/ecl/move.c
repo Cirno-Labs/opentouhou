@@ -7,7 +7,6 @@
 #include "stg/angle.h"
 #include "stg/random.h"
 
-#define M_THREE_QUARTER_PI 2.3561945f
 #define M_SIDE_MARGIN 96.0f
 #define M_EDGE_MARGIN 48.0f
 #define M_ROOM_WIDTH 384.0f
@@ -91,7 +90,7 @@ static void M_MoveRandom(
 static float M_RandomLeftAngle(void)
 {
     return Angle_AddNormalize(
-        Random_F32InRange(MATH_HALF_PI) + M_THREE_QUARTER_PI, 0.0f);
+        Random_F32InRange(MATH_HALF_PI) + MATH_PI_RATIO(3, 4), 0.0f);
 }
 
 static float M_RandomRightAngle(void)

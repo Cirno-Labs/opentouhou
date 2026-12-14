@@ -9,6 +9,7 @@
 #include "core/host.h"
 #include "core/host/null.h"
 #include "core/io/reader.h"
+#include "core/math/common.h"
 #include "core/vfs.h"
 
 #include <math.h>
@@ -64,7 +65,7 @@ TEST(reads_the_header_and_every_shot)
     CHECK(out.near_size == TH09_DATA_SHT_NEAR);
     CHECK(out.speed == TH09_DATA_SHT_SPEED);
     CHECK(out.speed_focused == TH09_DATA_SHT_SPEED_FOCUSED);
-    const float diagonal = sinf(0.7853982f);
+    const float diagonal = sinf(MATH_QUARTER_PI);
     CHECK(out.speed_diagonal == diagonal * TH09_DATA_SHT_SPEED);
     CHECK(out.charge_speed == 1.0f);
     CHECK(out.charge_frames == 60.0f);

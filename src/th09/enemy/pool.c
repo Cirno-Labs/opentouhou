@@ -16,6 +16,7 @@
 #include "core/base/color.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
+#include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
@@ -39,7 +40,7 @@
 #define M_YELLOW COLOR_ARGB(0xff, 0xff, 0xff, 0x00)
 #define M_FLASH_COLOR 0xff6080u
 #define M_TRAIL_GONE -990.0f
-#define M_FULL_TURN 6.2831855f
+#define M_FULL_TURN MATH_TWO_PI
 #define M_STRIP_ANGLE_EPSILON 0.00001f
 #define M_EFFECT_SMOKE ((EFFECT_TYPE)9)
 #define M_EFFECT_SPIRIT_HIT ((EFFECT_TYPE)5)
@@ -1149,11 +1150,12 @@ void EnemyPool_SpawnSpirit(
     enemy->move.acceleration += acceleration;
     const bool mystia = g_Session->run.characters[side] == CHARACTER_MYSTIA;
     if (Random_U32InRange(mystia ? 4 : 5) != 0) {
-        enemy->move.angle = Random_F32SignedInRange(0.015707964f) + 1.5707964f;
+        enemy->move.angle =
+            Random_F32SignedInRange(0.015707964f) + MATH_HALF_PI;
         return;
     }
     enemy->move.angle = Player_GetAngleTo(side, enemy->move.abs_pos)
-        + Random_F32SignedInRange(0.3926991f);
+        + Random_F32SignedInRange(MATH_PI_RATIO(1, 8));
 }
 
 void EnemyPool_SetBoss(

@@ -1,6 +1,7 @@
 #include "th09/player/character.h"
 #include "th09/session.h"
 
+#include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
 
@@ -12,7 +13,8 @@
 
 // The petals' turns from the effect's angle, a sixth of a turn apart.
 static const float m_PetalTurns[M_PETAL_COUNT] = {
-    0.0f, 1.0471976f, 2.0943952f, 3.1415927f, 4.1887903f, 5.2359877f,
+    0.0f,    MATH_PI_RATIO(1, 3), MATH_PI_RATIO(2, 3),
+    MATH_PI, MATH_PI_RATIO(4, 3), MATH_PI_RATIO(5, 3),
 };
 
 // Returns whether pos is within the focus effect's radius of the player
