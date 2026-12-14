@@ -1,6 +1,7 @@
-"""Tests of the stamps of cached checks: tools/shared/stamps.py and
-tools/cached_run."""
+"""Tests of the stamps of cached checks: tools/shared/stamps.py,
+tools/cached_run and tools/run_tests --cached."""
 
+import json
 import os
 import subprocess
 import sys
@@ -132,6 +133,73 @@ class CachedRunTest(unittest.TestCase):
         self.assertFalse(self.stamp.exists())
         self.assertEqual(self.run_tool(1), 1)
         self.assertEqual(self.runs(), 3)
+
+
+class RunTestsCachedTest(unittest.TestCase):
+    """Runs tools/run_tests --cached on a build directory with one test, a
+    shell script that counts its runs and exits with the status in a
+    file."""
+
+    def setUp(self) -> None:
+        self.dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.build = self.dir / "build"
+        (self.build / "meson-info").mkdir(parents=True)
+        self.count = self.dir / "count"
+        self.status = self.dir / "status"
+        self.status.write_text("0")
+        self.program = self.build / "tests" / "test_fake"
+        self.program.parent.mkdir()
+        self.write_program("")
+        directories = {"build": str(self.build), "source": str(self.dir)}
+        info = {"directories": directories}
+        (self.build / "meson-info" / "meson-info.json").write_text(json.dumps(info))
+        test = {
+            "name": "fake",
+            "suite": ["opentouhou:unit"],
+            "cmd": [str(self.program)],
+            "env": {},
+            "workdir": None,
+            "timeout": 30,
+        }
+        tests = json.dumps([test])
+        (self.build / "meson-info" / "intro-tests.json").write_text(tests)
+
+    def write_program(self, comment: str) -> None:
+        lines = [
+            "#!/bin/sh",
+            f"# {comment}",
+            f"echo x >> '{self.count}'",
+            f"exit $(cat '{self.status}')",
+        ]
+        self.program.write_text("\n".join(lines) + "\n")
+        self.program.chmod(0o755)
+
+    def run_tests(self) -> str:
+        tool = [sys.executable, str(TOOLS_DIR / "run_tests"), str(self.build)]
+        args = [*tool, "--source", str(self.dir), "--cached"]
+        result = subprocess.run(args, capture_output=True, text=True, check=False)
+        return result.stdout
+
+    def runs(self) -> int:
+        return len(self.count.read_text().split()) if self.count.exists() else 0
+
+    def test_caches_a_test_that_passed(self) -> None:
+        self.assertIn("Ok: 1", self.run_tests())
+        self.assertIn("Cached: 1", self.run_tests())
+        self.assertEqual(self.runs(), 1)
+
+    def test_runs_again_after_a_change(self) -> None:
+        self.run_tests()
+        self.write_program("changed")
+        self.assertIn("Ok: 1", self.run_tests())
+        self.assertEqual(self.runs(), 2)
+
+    def test_keeps_no_stamp_after_a_failure(self) -> None:
+        self.status.write_text("1")
+        self.assertIn("Failed: 1", self.run_tests())
+        self.assertIn("Failed: 1", self.run_tests())
+        self.assertEqual(self.runs(), 2)
+        self.assertFalse((self.build / "test-stamps" / "fake.stamp").exists())
 
 
 if __name__ == "__main__":

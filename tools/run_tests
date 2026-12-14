@@ -17,21 +17,39 @@ through a program, such as wine or valgrind: a Windows .exe, or a file
 of the build directory that can run. --timeout-multiplier scales each
 test's timeout, as in Meson, for a wrapper that slows every test down.
 Exit status 77 means that the test is skipped, as in Meson.
+
+--cached runs only the tests whose inputs changed since they last passed
+in the build directory, as tools/cached_run does: the executables of the
+build that a test runs, the shared libraries beside them or above them
+below the build directory, the other files of the source that its
+command names, the files of the source that its environment names, its
+command and environment, and each --key text, such as the image or wine
+version that the tests run under. A test that
+passes keeps a stamp under the build directory's test-stamps; one that
+fails keeps none. A test that runs no executable of the build, such as a
+test of the Python tools, runs every time.
 """
 
 import argparse
 import concurrent.futures
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parents[1]
+
+sys.path.insert(0, str(REPO_DIR / "tools"))
+
+from shared import stamps
+
 SKIP_STATUS = 77
+SHARED_LIBRARY = re.compile(r".*\.(so(\.[0-9.]+)?|dll|dylib)")
 
 
 @dataclass
@@ -42,6 +60,16 @@ class Test:
     env: dict[str, str]
     workdir: Path
     timeout: float | None
+    # The inputs of the test's key, for --cached: no programs means that
+    # the test runs every time.
+    stamp: Path
+    programs: list[Path] = field(default_factory=list)
+    inputs: list[Path] = field(default_factory=list)
+
+    def key(self, extra: list[str]) -> str:
+        texts = [*extra, self.name, shlex.join(self.cmd)]
+        texts += [f"{name}={value}" for name, value in sorted(self.env.items())]
+        return stamps.run_key(texts, self.programs, self.inputs)
 
 
 @dataclass
@@ -68,6 +96,61 @@ def is_executable(arg: str, build_dir: Path) -> bool:
         and os.access(path, os.X_OK)
         and path.resolve().is_relative_to(build_dir.resolve())
     )
+
+
+def libraries_of(program: Path, build_dir: Path) -> list[Path]:
+    """Return the shared libraries of the build in a program's directory
+    and in those above it, below the build directory: those of the tests,
+    such as libtest_deps, and not the programs' at the top."""
+    found = []
+    directory = program.resolve().parent
+    root = build_dir.resolve()
+    while directory != root and directory.is_relative_to(root):
+        found += sorted(
+            path
+            for path in directory.iterdir()
+            if path.is_file() and SHARED_LIBRARY.fullmatch(path.name)
+        )
+        directory = directory.parent
+    return found
+
+
+def is_source(path: Path, build_dir: Path, source_dir: Path) -> bool:
+    """Return whether a path is in the source and not in the build
+    directory, which can lie inside the source."""
+    resolved = path.resolve()
+    in_build = resolved.is_relative_to(build_dir.resolve())
+    return resolved.is_relative_to(source_dir.resolve()) and not in_build
+
+
+def test_inputs(
+    cmd: list[str],
+    env: dict[str, str],
+    workdir: Path,
+    build_dir: Path,
+    source_dir: Path,
+) -> tuple[list[Path], list[Path]]:
+    """Return the programs and the other inputs of a test's key: the
+    build's executables and libraries, whose digests leave out the commit,
+    and the source files and directories that its command and environment
+    name, relative to its working directory. The test's outputs in the
+    build directory stay out."""
+    programs = []
+    inputs = []
+    for arg in cmd:
+        path = workdir / arg
+        if not path.is_file():
+            continue
+        if is_executable(str(path), build_dir):
+            programs += [path, *libraries_of(path, build_dir)]
+        elif is_source(path, build_dir, source_dir):
+            inputs.append(path)
+    for value in env.values():
+        path = Path(value)
+        if path.is_absolute() and path.exists():
+            if is_source(path, build_dir, source_dir):
+                inputs.append(path)
+    return list(dict.fromkeys(programs)), list(dict.fromkeys(inputs))
 
 
 def load_tests(build_dir: Path, source_dir: Path, wrapper: list[str]) -> list[Test]:
@@ -112,18 +195,43 @@ def load_tests(build_dir: Path, source_dir: Path, wrapper: list[str]) -> list[Te
                 ["Z:" + path for path in libraries]
                 + os.environ.get("WINEPATH", "").split(";")
             ).rstrip(";")
-        workdir = entry["workdir"]
+        workdir = (
+            Path(local_path(entry["workdir"], prefixes))
+            if entry["workdir"]
+            else build_dir
+        )
+        programs, inputs = test_inputs(cmd, env, workdir, build_dir, source_dir)
+        stamp_name = re.sub(r"[^\w./-]", "_", entry["name"]) + ".stamp"
         tests.append(
             Test(
                 name=entry["name"],
                 suites=[suite.split(":")[-1] for suite in entry["suite"]],
                 cmd=cmd,
                 env=env,
-                workdir=Path(local_path(workdir, prefixes)) if workdir else build_dir,
+                workdir=workdir,
                 timeout=entry["timeout"] or None,
+                stamp=build_dir / "test-stamps" / stamp_name,
+                programs=programs,
+                inputs=inputs,
             )
         )
     return tests
+
+
+def run_cached_test(test: Test, extra: list[str]) -> Outcome:
+    """Run a test unless its stamp holds its key, with the extra texts,
+    and keep the key in its stamp when it passes."""
+    if not test.programs:
+        return run_test(test)
+    start = time.monotonic()
+    key = test.key(extra)
+    if stamps.is_fresh(test.stamp, key):
+        return Outcome(test, "CACHED", time.monotonic() - start, "")
+    stamps.clear(test.stamp)
+    outcome = run_test(test)
+    if outcome.status == "OK":
+        stamps.record(test.stamp, key)
+    return outcome
 
 
 def run_test(test: Test) -> Outcome:
@@ -192,6 +300,18 @@ def main() -> int:
         default=jobs,
         help="concurrent tests (default: available CPUs)",
     )
+    parser.add_argument(
+        "--cached",
+        action="store_true",
+        help="run only the tests whose inputs changed since they last passed",
+    )
+    parser.add_argument(
+        "--key",
+        action="append",
+        default=[],
+        dest="keys",
+        help="with --cached, a text that changes every outcome, such as an image",
+    )
     args = parser.parse_args()
 
     wrapper = shlex.split(args.wrapper)
@@ -208,8 +328,12 @@ def main() -> int:
 
     failed = []
     skipped = 0
+    cached = 0
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
-        outcomes = pool.map(run_test, tests)
+        if args.cached:
+            outcomes = pool.map(lambda test: run_cached_test(test, args.keys), tests)
+        else:
+            outcomes = pool.map(run_test, tests)
         for number, outcome in enumerate(outcomes, 1):
             print(
                 f"{number:>3}/{len(tests)} {outcome.test.name:<40}"
@@ -218,6 +342,8 @@ def main() -> int:
             )
             if outcome.status == "SKIP":
                 skipped += 1
+            elif outcome.status == "CACHED":
+                cached += 1
             elif outcome.status != "OK":
                 failed.append(outcome)
 
@@ -225,8 +351,11 @@ def main() -> int:
         print(f"\n--- {outcome.test.name}: {outcome.status}")
         print(shlex.join(outcome.test.cmd))
         print(outcome.output, end="")
-    passed = len(tests) - len(failed) - skipped
-    print(f"\nOk: {passed}  Skipped: {skipped}  Failed: {len(failed)}")
+    passed = len(tests) - len(failed) - skipped - cached
+    summary = f"\nOk: {passed}  Skipped: {skipped}  Failed: {len(failed)}"
+    if args.cached:
+        summary += f"  Cached: {cached}"
+    print(summary)
     return 1 if failed else 0
 
 
