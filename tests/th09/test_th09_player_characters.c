@@ -641,3 +641,49 @@ TEST(eikis_combo_spends_its_cost_per_attack)
     CHECK_EQ_INT(combo.extra_points, cost - 1);
     M_Teardown();
 }
+
+// Merlin
+
+TEST(merlins_focus_band_reaches_across_the_play_area)
+{
+    M_Setup("merlin_focus");
+    const PLAYER_CHARACTER *const merlin = &g_PlayerCharacterMerlin;
+    m_Focus.radius = 20.0f;
+    CHECK(merlin->is_near(SIDE_P1, M_FromPlayer(-150.0f, 19.0f)));
+    CHECK(merlin->is_near(SIDE_P1, M_FromPlayer(100.0f, -19.0f)));
+    CHECK(!merlin->is_near(SIDE_P1, M_FromPlayer(0.0f, 21.0f)));
+    M_Teardown();
+}
+
+TEST(merlins_combo_spends_less_than_it_needs)
+{
+    M_Setup("merlin_combo");
+    const int32_t rank = g_Session->rank.value;
+    PLAYER_COMBO combo = { .extra_points = 100 - rank * 3 };
+    g_PlayerCharacterMerlin.combo(SIDE_P1, (VEC3) {}, &combo);
+    CHECK_EQ_INT(combo.extra_points, 100 - rank * 3 - (28 - rank) * 5);
+    M_Teardown();
+}
+
+// Lunasa
+
+TEST(lunasas_focus_cross_reaches_across_and_up_and_down)
+{
+    M_Setup("lunasa_focus");
+    const PLAYER_CHARACTER *const lunasa = &g_PlayerCharacterLunasa;
+    m_Focus.radius = 20.0f;
+    CHECK(lunasa->is_near(SIDE_P1, M_FromPlayer(19.0f, -300.0f)));
+    CHECK(lunasa->is_near(SIDE_P1, M_FromPlayer(-150.0f, 19.0f)));
+    CHECK(!lunasa->is_near(SIDE_P1, M_FromPlayer(21.0f, 21.0f)));
+    M_Teardown();
+}
+
+TEST(lunasas_combo_spends_its_cost_per_attack)
+{
+    M_Setup("lunasa_combo");
+    const int32_t cost = 80 - g_Session->rank.value * 3;
+    PLAYER_COMBO combo = { .extra_points = cost * 2 + 5 };
+    g_PlayerCharacterLunasa.combo(SIDE_P1, (VEC3) {}, &combo);
+    CHECK_EQ_INT(combo.extra_points, 5);
+    M_Teardown();
+}
