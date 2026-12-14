@@ -256,6 +256,25 @@ static uint16_t M_SourceWord(
     return value;
 }
 
+// Restores the 16 pixels at offset on page 0 from page 1 and puts the
+// sprite's word over them, as M_Full's planar reads and writes do when
+// both bytes lie in the first 32000 of each plane.
+static void M_RestoreWord(
+    const BOS *const sprites, const int16_t image, const int32_t word,
+    const uint16_t offset)
+{
+    const size_t start =
+        (size_t)image * sprites->width * sprites->height + word * 16;
+    const uint8_t *const back = g_Video->pages[1] + (size_t)offset * 8;
+    uint8_t *const pixels = g_Video->pages[0] + (size_t)offset * 8;
+    for (size_t bit = 0; bit < 16; bit++) {
+        const uint8_t under =
+            sprites->coverage[start + bit] != 0 ? 0 : back[bit] & 15;
+        const uint8_t sprite = sprites->pixels[start + bit] & 15;
+        pixels[bit] = (uint8_t)((pixels[bit] & ~15) | under | sprite);
+    }
+}
+
 static void M_Full(
     const BOSS_METADATA *const metadata, const BOS *const sprites,
     const int16_t left, const int16_t top, const int16_t image,
@@ -278,7 +297,10 @@ static void M_Full(
                 const uint16_t coverage =
                     M_SourceWord(sprites, image, source, -1);
                 const uint16_t address = (uint16_t)offset;
-                if (kind == BOSS_RESTORE_PUT) {
+                if (kind == BOSS_RESTORE_PUT && address < 31999) {
+                    Video_AccessPage(0);
+                    M_RestoreWord(sprites, image, source, address);
+                } else if (kind == BOSS_RESTORE_PUT) {
                     uint16_t background[4];
                     for (int32_t plane = 0; plane < 4; plane++) {
                         background[plane] =
