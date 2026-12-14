@@ -87,9 +87,11 @@ void SdlHost_CloseFiles(void)
 {
     if (m_Files != nullptr) {
         Vfs_Destroy(m_Files);
+        m_Files = nullptr;
     }
     if (m_UserFiles != nullptr) {
         Vfs_Destroy(m_UserFiles);
+        m_UserFiles = nullptr;
     }
     Folders_Free(&m_Folders);
 }
