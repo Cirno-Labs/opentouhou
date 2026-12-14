@@ -33,6 +33,15 @@
 // The wraps keep th08's play area, from 0 to 384 wide.
 #define M_WRAP_WIDTH 384.0f
 #define M_PLAY_HEIGHT 448.0f
+// How long BulletPool_Scatter holds the bullets and then speeds them up,
+// and the color it gives the small ones.
+#define M_SCATTER_FRAMES 60
+#define M_SCATTER_COLOR 15
+// The original compares the sprite height to 16.0f: <= to recolor, and
+// its bit pattern for equality to turn a bullet to type 0.
+#define M_SCATTER_SMALL_HEIGHT 16.0f
+// The other side keeps the color of types from this sprite on.
+#define M_SCATTER_UNCOLORED_SPRITE (EFFECT_FIRST_SCRIPT + 0x157)
 
 #define M_TURNS                                                                \
     (BULLET_FLAG_TURN | BULLET_FLAG_TURN_AT_PLAYER | BULLET_FLAG_TURN_TO       \
@@ -1218,5 +1227,94 @@ void BulletPool_DoubleNear(
         shooter.angle1 = bullet->angle;
         shooter.speed1 = bullet->speed + speeds[set];
         BulletPool_FirePattern(side, set, &shooter)->doubled = true;
+    }
+}
+
+// Stops bullet and turns it to a random angle, with no commands left.
+static void M_Stop(BULLET *const bullet)
+{
+    bullet->speed = 0.0f;
+    bullet->angle = Random_F32SignedInRange(MATH_PI);
+    bullet->velocity = (VEC3) { 0.0f, 0.0f, 0.0f };
+    bullet->next_command = 0;
+    bullet->flags = 0;
+    bullet->running = 0;
+    for (int32_t i = 0; i < BULLET_COMMAND_COUNT; i++) {
+        bullet->commands[i].flag = 0;
+    }
+}
+
+// Sets command index of bullet and adds its flag to the flags.
+static void M_SetCommand(
+    BULLET *const bullet, const int32_t index, const BULLET_COMMAND command)
+{
+    bullet->commands[index] = command;
+    bullet->flags |= command.flag;
+}
+
+// Gives bullet the commands, from index on, that hold it and then speed
+// it up by speed along its angle.
+static void M_HoldThenAccelerate(
+    BULLET *const bullet, const int32_t index, const float speed)
+{
+    const BULLET_COMMAND hold = {
+        .flag = BULLET_FLAG_WAIT,
+        .frames = M_SCATTER_FRAMES,
+    };
+    const BULLET_COMMAND accelerate = {
+        .flag = BULLET_FLAG_ACCELERATE,
+        .frames = M_SCATTER_FRAMES,
+        .args = { speed, -999.0f },
+    };
+    M_SetCommand(bullet, index, hold);
+    M_SetCommand(bullet, index + 1, accelerate);
+}
+
+// Recolors bullet if it is small and recolor is set, then stops it.
+static void M_Scatter(BULLET *const bullet, const bool recolor)
+{
+    const ANM_VM *const flying = &bullet->sprites.flying;
+    if (recolor && flying->sprite_height <= M_SCATTER_SMALL_HEIGHT) {
+        Anm_SetSprite(
+            &bullet->sprites.flying,
+            bullet->sprites.first_sprite + M_SCATTER_COLOR);
+    }
+    M_Stop(bullet);
+}
+
+void BulletPool_Scatter(const SIDE_ID side, const float speed)
+{
+    BULLET_POOL *const own = M_Get(side);
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &own->bullets[i];
+        if (bullet->state == BULLET_FREE) {
+            continue;
+        }
+        M_Scatter(bullet, true);
+        M_HoldThenAccelerate(bullet, 0, speed);
+    }
+    BULLET_POOL *const other = M_Get(side == SIDE_P1 ? SIDE_P2 : SIDE_P1);
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &other->bullets[i];
+        if (bullet->state == BULLET_FREE) {
+            continue;
+        }
+        const int32_t first = bullet->sprites.first_sprite;
+        M_Scatter(bullet, first < M_SCATTER_UNCOLORED_SPRITE);
+        // The original counts the spare bullet after the attack set.
+        const int32_t slot = i < BULLET_ATTACK_COUNT ? i : i + 1;
+        const float height = bullet->sprites.flying.sprite_height;
+        if (slot % 2 == 0 && height == M_SCATTER_SMALL_HEIGHT) {
+            const BULLET_COMMAND change = {
+                .flag = BULLET_FLAG_CHANGE_TYPE,
+                .frames = 0,
+                .count = M_SCATTER_COLOR,
+            };
+            bullet->type = 0;
+            M_SetCommand(bullet, 0, change);
+            M_HoldThenAccelerate(bullet, 1, speed);
+        } else {
+            M_HoldThenAccelerate(bullet, 0, speed);
+        }
     }
 }

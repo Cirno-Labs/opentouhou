@@ -354,6 +354,13 @@ void BulletPool_DoubleNear(
     SIDE_ID side, VEC3 pos, float radius, int16_t type,
     const float speeds[BULLET_SET_COUNT]);
 
+// Stops every bullet of side and of the other side, turns it to a random
+// angle, holds it for 60 frames and then speeds it up by speed along that
+// angle over 60 frames. Small bullets take color 15, on the other side
+// only below sprite 0x157 of etama; every second one 16 high there,
+// counting the original's spare slot, turns to type 0.
+void BulletPool_Scatter(SIDE_ID side, float speed);
+
 // Zeroes shooter, with no bullet sound.
 void BulletPool_ResetShooter(BULLET_SHOOTER *shooter);
 
