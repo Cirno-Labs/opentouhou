@@ -8,8 +8,6 @@
 #include "stg/random.h"
 #include "stg/timer.h"
 
-#include <math.h>
-
 // Aya's part of the player (pl10): shots that curl either way as they
 // slow down, the focus arc, and extra attacks that dive at the player.
 
@@ -23,8 +21,7 @@ static void M_Curl(PLAYER_BULLET *const bullet, const float turn)
     const float speed = bullet->speed * M_SLOWING;
     bullet->angle = angle;
     bullet->speed = speed;
-    bullet->velocity.x = cosf(angle) * speed;
-    bullet->velocity.y = sinf(angle) * speed;
+    X87_SinCosScale(angle, speed, &bullet->velocity.x, &bullet->velocity.y);
 }
 
 static bool M_CurlRight(

@@ -7,8 +7,6 @@
 #include "core/math/x87.h"
 #include "stg/angle.h"
 
-#include <math.h>
-
 // Sakuya's part of the player (pl02): a laser that trails damage down the
 // play area, knives that stand still and turn to the orb target, the focus
 // arc, and extra attacks that throw knives across both play areas.
@@ -132,8 +130,8 @@ static bool M_UpdateKnife(const SIDE_ID side, PLAYER_BULLET *const bullet)
         }
     }
     angle = Angle_AddNormalize(angle, 0.0f);
-    bullet->velocity.x = cosf(angle) * bullet->speed;
-    bullet->velocity.y = sinf(angle) * bullet->speed;
+    X87_SinCosScale(
+        angle, bullet->speed, &bullet->velocity.x, &bullet->velocity.y);
     bullet->angle = angle;
     return false;
 }
