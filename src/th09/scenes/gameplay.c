@@ -135,9 +135,12 @@ static CHAIN_STATUS M_CalcGui(void *const arg)
     case GUI_NEXT_STAGE:
         Scene_Notify(SCENE_EVENT_NEXT_STAGE);
         break;
+    case GUI_NEXT_ENDING:
+        Scene_Notify(SCENE_EVENT_GAME_CLEAR);
+        break;
     default:
         // ascii: the continue menu, and the menu after a match.
-        // scene: the ending, and the end of a replay.
+        // scene: the end of a replay.
         break;
     }
     return CHAIN_CONTINUE;
