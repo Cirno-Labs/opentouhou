@@ -99,6 +99,48 @@ void Video_WritePixel(
     *pixel = ((*pixel & keep) | bits) & 15;
 }
 
+void Video_FillPixels(
+    const uint32_t index, const size_t count, const uint8_t color)
+{
+    ASSERT(index <= VIDEO_PAGE_SIZE && count <= VIDEO_PAGE_SIZE - index);
+    memset(m_Pages[m_Video.drawing_page] + index, color & 15, count);
+}
+
+void Video_WriteBits(
+    const uint32_t index, const uint8_t mask, const uint8_t keep,
+    const uint8_t bits)
+{
+    ASSERT(index <= VIDEO_PAGE_SIZE - 8);
+    uint8_t *const pixels = m_Pages[m_Video.drawing_page] + index;
+    if (mask == 0xff && keep == 0) {
+        memset(pixels, bits & 15, 8);
+        return;
+    }
+    // Stops after the last bit set, as most masks of a line have one.
+    uint8_t rest = mask;
+    for (size_t bit = 0; rest != 0; bit++, rest = (uint8_t)(rest << 1)) {
+        if ((rest & 0x80u) != 0) {
+            pixels[bit] = ((pixels[bit] & keep) | bits) & 15;
+        }
+    }
+}
+
+void Video_CopyPixels(
+    const uint32_t destination, const uint32_t source, const size_t count)
+{
+    ASSERT(count <= VIDEO_PAGE_SIZE);
+    uint8_t *const page = m_Pages[m_Video.drawing_page];
+    const size_t to = destination % VIDEO_PAGE_SIZE;
+    const size_t from = source % VIDEO_PAGE_SIZE;
+    if (to + count <= VIDEO_PAGE_SIZE && from + count <= VIDEO_PAGE_SIZE) {
+        memcpy(page + to, page + from, count);
+        return;
+    }
+    for (size_t x = 0; x < count; x++) {
+        page[(to + x) % VIDEO_PAGE_SIZE] = page[(from + x) % VIDEO_PAGE_SIZE];
+    }
+}
+
 uint8_t Video_ReadPlaneByte(
     const uint8_t page, const uint8_t plane, const uint16_t offset)
 {

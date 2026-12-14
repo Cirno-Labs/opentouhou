@@ -63,6 +63,37 @@ TEST(plane_bytes_preserve_other_bits_and_hidden_tails)
     Video_Shutdown();
 }
 
+TEST(pixel_runs_and_masked_bytes_write_the_drawing_page)
+{
+    Video_Init(&g_HeapAllocator);
+    Video_AccessPage(1);
+    for (uint32_t x = 0; x < 16; x++) {
+        Video_WritePixel(640 + x, 0, (uint8_t)x);
+    }
+    for (uint32_t x = 0; x < 8; x++) {
+        Video_WritePixel(VIDEO_PAGE_SIZE - 8 + x, 0, (uint8_t)(15 - x));
+    }
+    Video_CopyPixels(0, 640, 16);
+    for (uint32_t x = 0; x < 16; x++) {
+        CHECK_EQ_INT(g_Video->pages[1][x], x);
+        CHECK_EQ_INT(g_Video->pages[0][x], 0);
+    }
+    // The source runs past the tail into the start of the page.
+    Video_CopyPixels(VIDEO_PAGE_SIZE + 100, VIDEO_PAGE_SIZE - 8, 16);
+    for (uint32_t x = 0; x < 8; x++) {
+        CHECK_EQ_INT(g_Video->pages[1][100 + x], 15 - x);
+        CHECK_EQ_INT(g_Video->pages[1][108 + x], x);
+    }
+    // The mask picks the pixels, bit 7 the leftmost.
+    Video_WriteBits(200, 0xa1, 0, 9);
+    Video_WriteBits(200, 0x81, 0x0c, 2);
+    for (uint32_t x = 0; x < 8; x++) {
+        const uint8_t expected = x == 0 || x == 7 ? 10 : x == 2 ? 9 : 0;
+        CHECK_EQ_INT(g_Video->pages[1][200 + x], expected);
+    }
+    Video_Shutdown();
+}
+
 TEST(scroll_split_zero_run_and_plane_wrap)
 {
     Video_Init(&g_HeapAllocator);

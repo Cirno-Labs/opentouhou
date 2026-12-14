@@ -239,11 +239,7 @@ static void M_ColorByte(
     const uint32_t offset, const uint8_t mask, const uint8_t keep,
     const uint8_t color)
 {
-    for (size_t bit = 0; bit < 8; bit++) {
-        if ((mask & (0x80u >> bit)) != 0) {
-            Video_WritePixel((offset & 32767) * 8 + bit, keep, color);
-        }
-    }
+    Video_WriteBits((offset & 32767) * 8, mask, keep, color);
 }
 
 static uint16_t M_Rotate(const uint16_t word, const uint8_t shift)
@@ -655,11 +651,16 @@ void Draw_BoxFill(
     const CLIP *const clip, const int16_t left, const int16_t top,
     const int16_t right, const int16_t bottom, const uint8_t color)
 {
-    for (int32_t y = MAX(top, clip->top); y <= MIN(bottom, clip->bottom); y++) {
-        for (int32_t x = MAX(left, clip->left); x <= MIN(right, clip->right);
-             x++) {
-            Draw_Pixel(x, y, color);
-        }
+    const int32_t first = MAX(MAX(left, clip->left), 0);
+    const int32_t last = MIN(MIN(right, clip->right), VIDEO_WIDTH - 1);
+    const int32_t bottom_row = MIN(MIN(bottom, clip->bottom), VIDEO_HEIGHT - 1);
+    if (first > last) {
+        return;
+    }
+    for (int32_t y = MAX(MAX(top, clip->top), 0); y <= bottom_row; y++) {
+        Video_FillPixels(
+            (uint32_t)(y * VIDEO_WIDTH + first), (size_t)(last - first + 1),
+            color);
     }
 }
 

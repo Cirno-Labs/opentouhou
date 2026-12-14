@@ -115,6 +115,24 @@ TEST(stage_clip_wrap_and_circle_zero_radius)
     Video_Shutdown();
 }
 
+TEST(boxes_clip_to_the_clip_and_the_screen)
+{
+    Video_Init(&g_HeapAllocator);
+    const CLIP clip = { 16, 8, 303, 191 };
+    Draw_BoxFill(&clip, 300, 0, 400, 9, 11);
+    Draw_BoxFill(&clip, 20, 30, 10, 40, 11);
+    const CLIP wide = { -100, -100, 1000, 1000 };
+    Draw_BoxFill(&wide, -5, 398, 3, 500, 0x16);
+    for (int y = 0; y < VIDEO_HEIGHT; y++) {
+        for (int x = 0; x < VIDEO_WIDTH; x++) {
+            const bool clipped = x >= 300 && x <= 303 && y >= 8 && y <= 9;
+            const bool wide_box = x <= 3 && y >= 398;
+            CHECK_EQ_INT(M_Pixel(x, y), clipped ? 11 : wide_box ? 6 : 0);
+        }
+    }
+    Video_Shutdown();
+}
+
 TEST(cdg_clear_then_or_keeps_color_outside_alpha)
 {
     Video_Init(&g_HeapAllocator);
