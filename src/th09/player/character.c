@@ -686,9 +686,10 @@ PLAYER_CONTACT Player_CheckLaserHit(
 
 // Shots
 
-static void M_FireShot(
-    PLAYER *const player, PLAYER_BULLET *const bullet, const SHOT *const shot)
+void Player_FireShot(
+    const SIDE_ID side, PLAYER_BULLET *const bullet, const SHOT *const shot)
 {
+    const PLAYER *const player = M_Get(side);
     bullet->pos =
         shot->option == 0 ? player->pos : player->options[shot->option - 1].pos;
     bullet->pos.x += shot->offset_x;
@@ -706,7 +707,6 @@ static void M_FireShot(
     if (shot->sound >= 0) {
         Sound_PlayEffectAt(shot->sound, player->pos.x);
     }
-    const SIDE_ID side = (SIDE_ID)(player - m_Players);
     Anm_StartScript(&bullet->vm, PLAYER_FIRST_SPRITE(side) + shot->script + 5);
     bullet->hit_blue = false;
 }
@@ -730,7 +730,7 @@ static void M_FireShots(
             if (shot->fire != nullptr) {
                 fired = shot->fire(side, bullet, frame, shot);
             } else if (frame == shot->frame) {
-                M_FireShot(player, bullet, shot);
+                Player_FireShot(side, bullet, shot);
                 fired = true;
             }
             if (fired) {
@@ -1123,6 +1123,35 @@ static void M_StartFocus(PLAYER *const player, const SIDE_ID side)
     player->effects.focus_character = EffectPool_SpawnReserved(
         side, player->character->focus_effect, player->pos,
         M_RESERVED_FOCUS_CHARACTER + (int32_t)side, COLOR_WHITE);
+}
+
+void Player_ScaleMove(const SIDE_ID side, const float scale)
+{
+    PLAYER *const player = M_Get(side);
+    player->move.character_scale_x = scale;
+    player->move.character_scale_y = scale;
+}
+
+bool Player_IsInFocusCircle(const SIDE_ID side, const VEC3 pos)
+{
+    const PLAYER *const player = M_Get(side);
+    const float dx = player->pos.x - pos.x;
+    const float dy = player->pos.y - pos.y;
+    const float radius = player->effects.focus_character->radius;
+    return dx * dx + dy * dy < radius * radius;
+}
+
+bool Player_IsInFocusArc(const SIDE_ID side, const VEC3 pos)
+{
+    if (!Player_IsInFocusCircle(side, pos)) {
+        return false;
+    }
+    const EFFECT *const area = M_Get(side)->effects.focus_character;
+    float angle = Player_GetAngleFrom(side, pos) - area->angle;
+    if (fabsf(angle) > MATH_PI) {
+        angle = angle > 0.0f ? angle - MATH_TWO_PI : angle + MATH_TWO_PI;
+    }
+    return fabsf(angle) <= area->spread * 0.5f;
 }
 
 static void M_Move(PLAYER *const player, const SIDE_ID side)
@@ -1531,15 +1560,15 @@ static void M_DrawBullets(
         if (bullet->state != state) {
             continue;
         }
-        if (state == PLAYER_BULLET_FLYING && bullet->shot->draw != nullptr) {
-            bullet->shot->draw(side, bullet);
-            continue;
-        }
         const VEC3 at = Playfield_ToScreen(side, bullet->pos);
         bullet->vm.pos = at;
         bullet->vm.color = bullet->hit_blue && state == PLAYER_BULLET_HIT
             ? COLOR_ARGB(0xff, 0x40, 0x40, 0xff)
             : bullet->vm.color;
+        if (state == PLAYER_BULLET_FLYING && bullet->shot->draw != nullptr) {
+            bullet->shot->draw(side, bullet);
+            continue;
+        }
         Anm_Draw(&bullet->vm, &draw);
     }
 }

@@ -18,6 +18,7 @@
 
 #define PLAYER_AREA_COUNT 0x200 // and one spare after them
 #define PLAYER_BULLET_COUNT 0x80
+#define PLAYER_TRAIL_COUNT 0x20
 #define PLAYER_OPTION_COUNT 4
 #define PLAYER_DROP_COUNT 4
 #define PLAYER_HISTORY_COUNT 16
@@ -109,6 +110,11 @@ typedef struct PLAYER_BULLET {
     int16_t type; // 2 leaves the play area without ending
     int16_t script;
     bool hit_blue; // drawn blue while hit
+    // Where it was, newest first, for the shots that draw or hit along a
+    // trail: up to the first x of -999, of which the shot uses
+    // trail_length.
+    VEC3 trail[PLAYER_TRAIL_COUNT];
+    int16_t trail_length;
     const SHOT *shot; // fired from, with its callbacks
 } PLAYER_BULLET;
 
@@ -466,3 +472,18 @@ void Player_OfferTarget(SIDE_ID side, VEC3 pos);
 // Makes side's player PLAYER_INVULNERABLE for frames, as an enemy that
 // survives its death does.
 void Player_SetInvulnerable(SIDE_ID side, int32_t frames);
+
+// Fires shot into bullet: from the player or its option, at the shot's
+// angle and speed, with its sound and script. The fire callbacks call it
+// and change the bullet after.
+void Player_FireShot(SIDE_ID side, PLAYER_BULLET *bullet, const SHOT *shot);
+
+// Scales side's movement by scale both ways until a respawn, a reset or
+// another call, as some shots slow the player.
+void Player_ScaleMove(SIDE_ID side, float scale);
+
+// The focus areas that more than one character has, as is_near callbacks:
+// within the focus effect's radius of the player, and within it and its
+// spread, an arc about its angle.
+bool Player_IsInFocusCircle(SIDE_ID side, VEC3 pos);
+bool Player_IsInFocusArc(SIDE_ID side, VEC3 pos);
