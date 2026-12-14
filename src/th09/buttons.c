@@ -31,8 +31,14 @@ static bool m_Playing;
 // Set while P1 and P2 read what both players hold.
 static bool m_Joined;
 
+// Set by side from Buttons_Clear until its next update.
+static bool m_Cleared[SIDE_COUNT];
+
 static uint16_t M_Read(const SIDE_ID side)
 {
+    if (m_Cleared[side]) {
+        return 0;
+    }
     if (side != SIDE_SHARED && !m_Joined) {
         return Buttons_EncodeWord(&m_Input[side]);
     }
@@ -101,6 +107,7 @@ static void M_Step(BUTTONS *const buttons, const uint16_t word)
 
 void Buttons_Update(const SIDE_ID side)
 {
+    m_Cleared[side] = false;
     if (m_Playing && side != SIDE_SHARED) {
         return;
     }
@@ -110,6 +117,12 @@ void Buttons_Update(const SIDE_ID side)
 void Buttons_SetPlaying(const bool playing)
 {
     m_Playing = playing;
+}
+
+void Buttons_Clear(const SIDE_ID side)
+{
+    m_Buttons[side] = (BUTTONS) {};
+    m_Cleared[side] = true;
 }
 
 void Buttons_SetJoined(const bool joined)

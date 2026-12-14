@@ -557,6 +557,7 @@ static PLAYER_INPUT M_Control(const SIDE_ID side)
 {
     ASSERT(side == SIDE_P1 || side == SIDE_P2);
     PLAYER_INPUT input = {};
+    Buttons_Clear(side);
     if (g_Gui->round.state != GUI_ROUND_PLAYING || Gui_IsMsgRunning()) {
         return input;
     }
