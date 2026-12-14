@@ -66,14 +66,13 @@ th03_tests = [
   {'name': 'harness', 'host': false, 'libs': ['th03_harness_lib', 'harness_lib']},
 ]
 
+# Each test's sources beyond its own compile once, into
+# th03_test_objects, and the test takes their objects from there. They
+# link as objects, ahead of the libraries, as the fakes need.
+th03_test_sources = []
+th03_test_builds = []
 foreach t : th03_tests
-  t_name = t.get('name')
-  t_sources = ['test_th03_' + t_name + '.c'] + t.get('sources', [])
-  t_objects = []
-  # A test links the host fake unless it says 'host': false.
-  if t.get('host', true)
-    t_objects += test_host_fake
-  endif
+  t_sources = t.get('sources', [])
   if t.get('fakes', []).length() > 0
     t_sources += ['fakes/fake.c']
   endif
@@ -84,6 +83,28 @@ foreach t : th03_tests
       t_sources += ['fakes/' + f + '.c']
     endif
   endforeach
+  foreach source : t_sources
+    if source not in th03_test_sources
+      th03_test_sources += source
+    endif
+  endforeach
+  th03_test_builds += t + {'sources': t_sources}
+endforeach
+th03_test_objects = static_library(
+  'th03_test_objects',
+  th03_test_sources,
+  implicit_include_directories: false,
+  dependencies: [core_dep, sdl3],
+  build_by_default: false,
+)
+
+foreach t : th03_test_builds
+  t_name = t.get('name')
+  t_objects = [th03_test_objects.extract_objects(t.get('sources'))]
+  # A test links the host fake unless it says 'host': false.
+  if t.get('host', true)
+    t_objects += test_host_fake
+  endif
   t_libs = [test_lib]
   if t.get('main', false)
     t_libs += [th03_main_lib]
@@ -96,7 +117,7 @@ foreach t : th03_tests
     'th03/' + t_name,
     executable(
       'test_th03_' + t_name,
-      t_sources,
+      'test_th03_' + t_name + '.c',
       objects: t_objects,
       implicit_include_directories: false,
       link_with: t_libs,
