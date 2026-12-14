@@ -9,7 +9,8 @@
 // p1_ and p2_ columns from player_x to gauge are each side's player, 0
 // while the side has none. The p1_ and p2_ bullet columns count each
 // side's bullets in play and give the position of the first in slot
-// order, 0 without any.
+// order, 0 without any. The p1_ and p2_ enemy columns count each side's
+// active enemies and place its first two, 0 for an enemy it lacks.
 #define TH09_CALC_FIELDS(X)                                                    \
     X(p1_buttons, U32)                                                         \
     X(p2_buttons, U32)                                                         \
@@ -47,6 +48,16 @@
     X(p1_bullet_y, F32)                                                        \
     X(p2_bullets, U32)                                                         \
     X(p2_bullet_x, F32)                                                        \
-    X(p2_bullet_y, F32)
+    X(p2_bullet_y, F32)                                                        \
+    X(p1_enemy_count, U32)                                                     \
+    X(p1_enemy0_x, F32)                                                        \
+    X(p1_enemy0_y, F32)                                                        \
+    X(p1_enemy1_x, F32)                                                        \
+    X(p1_enemy1_y, F32)                                                        \
+    X(p2_enemy_count, U32)                                                     \
+    X(p2_enemy0_x, F32)                                                        \
+    X(p2_enemy0_y, F32)                                                        \
+    X(p2_enemy1_x, F32)                                                        \
+    X(p2_enemy1_y, F32)
 
 #define TH09_COLUMNS(X) TH09_CALC_FIELDS(X)

@@ -94,6 +94,35 @@ static void M_SamplePlayer(
     out[3] = State_F32(player->gauge);
 }
 
+// The enemy columns of a side.
+#define M_ENEMY_COLUMNS                                                        \
+    (TH09_COLUMN_p2_enemy_count - TH09_COLUMN_p1_enemy_count)
+
+// Fills the enemy columns from column on: the count of side's active
+// enemies, then where the first two are.
+static void M_SampleEnemies(
+    uint32_t *const row, const int32_t column, const SIDE_ID side)
+{
+    uint32_t *const out = &row[column];
+    memset(out, 0, M_ENEMY_COLUMNS * sizeof(*row));
+    const RETAIL_ENEMY_MANAGER *const enemies =
+        RETAIL_GAME_MANAGER_AT->sides[side].enemies;
+    if (enemies == nullptr) {
+        return;
+    }
+    for (int32_t i = 0; i < 0x80; i++) {
+        const RETAIL_ENEMY *const enemy = &enemies->enemies[i];
+        if ((enemy->flags & 1) == 0) {
+            continue;
+        }
+        if (out[0] < 2) {
+            out[1 + out[0] * 2] = State_F32(enemy->pos[0]);
+            out[2 + out[0] * 2] = State_F32(enemy->pos[1]);
+        }
+        out[0]++;
+    }
+}
+
 void Th09Retail_Sample(void *const context, uint32_t *const row)
 {
     const RETAIL_PLAYER_INPUT *const inputs = RETAIL_PLAYER_INPUTS_AT;
@@ -108,4 +137,6 @@ void Th09Retail_Sample(void *const context, uint32_t *const row)
     M_SamplePlayer(row, TH09_COLUMN_p2_player_x, SIDE_P2);
     M_SampleBullets(row, TH09_COLUMN_p1_bullets, SIDE_P1);
     M_SampleBullets(row, TH09_COLUMN_p2_bullets, SIDE_P2);
+    M_SampleEnemies(row, TH09_COLUMN_p1_enemy_count, SIDE_P1);
+    M_SampleEnemies(row, TH09_COLUMN_p2_enemy_count, SIDE_P2);
 }
