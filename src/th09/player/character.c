@@ -199,6 +199,21 @@ static void M_UpdateAreas(PLAYER *const player)
     }
 }
 
+// Turns in by +angle into out, as Rotate2D (0x42af40): Angle_Rotate2D by
+// -angle up to rounding. cos stays unrounded into its multiplies and sin
+// is rounded first. out may be in: the new y then uses the new x.
+static void M_Turn2D(VEC3 *const out, const VEC3 *const in, const float angle)
+{
+    const float s = X87_Sin(angle);
+    float c_x = 0.0f;
+    float c_y = 0.0f;
+    float unused = 0.0f;
+    X87_SinCosScale(angle, in->y, &c_y, &unused);
+    X87_SinCosScale(angle, in->x, &c_x, &unused);
+    out->x = c_x - s * in->y;
+    out->y = c_y + s * in->x;
+}
+
 static bool M_AreaTouches(const PLAYER_AREA *const area, const VEC3 pos)
 {
     if (area->radius != 0.0f) {
@@ -209,7 +224,7 @@ static bool M_AreaTouches(const PLAYER_AREA *const area, const VEC3 pos)
     if (area->angle != 0.0f) {
         const VEC3 d = { pos.x - area->x, pos.y - area->y, 0.0f };
         VEC3 rot = {};
-        Angle_Rotate2D(&rot, &d, -area->angle);
+        M_Turn2D(&rot, &d, -area->angle);
         return -area->width <= rot.x && rot.x <= area->width
             && -area->height <= rot.y && rot.y <= area->height;
     }
@@ -738,7 +753,7 @@ PLAYER_CONTACT Player_CheckLaserHit(
     const PLAYER *const player = M_Get(side);
     const VEC3 from_origin = Vec3_Sub(player->pos, origin);
     VEC3 turned = {};
-    Angle_Rotate2D(&turned, &from_origin, -angle);
+    M_Turn2D(&turned, &from_origin, -angle);
     turned.z = 0.0f;
     const VEC3 at = Vec3_Add(turned, origin);
     const VEC3 box_min = Vec3_Sub(at, player->box.hitbox_size);
@@ -926,7 +941,7 @@ static bool M_AreaDamages(
     }
     const VEC3 from_area = { pos.x - area->x, pos.y - area->y, 0.0f };
     VEC3 turned = {};
-    Angle_Rotate2D(&turned, &from_area, -area->angle);
+    M_Turn2D(&turned, &from_area, -area->angle);
     return !(
         -area->width > size.x / 2.0f + turned.x
         || area->width < turned.x - size.x / 2.0f
