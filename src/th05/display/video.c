@@ -136,6 +136,13 @@ void Video_WritePixel(
     *pixel = ((*pixel & keep) | bits) & 15;
 }
 
+void Video_FillPixels(
+    const uint32_t index, const size_t count, const uint8_t color)
+{
+    ASSERT(index <= VIDEO_PAGE_SIZE && count <= VIDEO_PAGE_SIZE - index);
+    memset(m_Pages[m_Video.drawing_page] + index, color & 15, count);
+}
+
 void Video_WriteBits(
     const uint32_t index, const uint8_t mask, const uint8_t keep,
     const uint8_t bits)
