@@ -219,7 +219,7 @@ ECL_STEP EnemyEcl_AimAtPlayer(
 {
     const float offset = EnemyEcl_GetFloatArg(enemy, instr, 0);
     enemy->move.angle = Angle_AddNormalize(
-        offset, Player_GetAngleTo(enemy->side, enemy->move.pos));
+        offset, Player_GetAngleFrom(enemy->side, enemy->move.pos));
     enemy->move.speed = EnemyEcl_GetFloatArg(enemy, instr, 1);
     return ECL_STEP_NEXT;
 }
@@ -234,7 +234,7 @@ ECL_STEP EnemyEcl_MoveAtPlayer(
     }
     const float offset = EnemyEcl_GetFloatArg(enemy, instr, 2);
     enemy->move.angle = Angle_AddNormalize(
-        offset, Player_GetAngleTo(enemy->side, enemy->move.pos));
+        offset, Player_GetAngleFrom(enemy->side, enemy->move.pos));
     enemy->move.speed = EnemyEcl_GetFloatArg(enemy, instr, 3);
     enemy->flags.move = ENEMY_MOVE_ANGLE;
     enemy->move.duration = EnemyEcl_GetIntArg(enemy, instr, 0);

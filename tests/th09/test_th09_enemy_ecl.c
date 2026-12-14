@@ -356,6 +356,42 @@ TEST(a_curve_on_the_position_becomes_a_velocity)
     EclSetup_Teardown();
 }
 
+// Returns the angle from pos to side's player.
+static float M_AngleToPlayer(const SIDE_ID side, const VEC3 pos)
+{
+    const VEC3 to = Vec3_Sub(g_Players[side].pos, pos);
+    CHECK(to.x != 0.0f || to.y != 0.0f);
+    return X87_Atan2(to.y, to.x);
+}
+
+TEST(aims_take_the_angle_from_the_enemy_to_the_player)
+{
+    EclSetup_Prepare("aim");
+    EclBuilder_BeginSub(M_E);
+    EclBuilder_BeginSub(M_E);
+    EclBuilder_BeginSub(M_C);
+    M_INSTR(M_E, 0, 0, ECL_OP_SET_FLOAT, 0x3, M_F(10016.0f), M_F(10048.0f));
+    M_INSTR(M_E, 0, 0, ECL_OP_AIM_AT_PLAYER, 0, M_F(0.0f), M_F(2.0f));
+    M_INSTR(M_E, 0, 0, ECL_OP_SET_LASER_INDEX, 0, 2);
+    M_INSTR(
+        M_E, 0, 0, ECL_OP_LASER, 0, 0, M_F(1.0f), M_F(0.0f), M_F(0.0f),
+        M_F(64.0f), M_F(64.0f), M_F(30.0f), 30, 60, 20, 10, 10, 0);
+    M_INSTR(M_E, 0, 0, ECL_OP_AIM_LASER, 0, 2, M_F(0.25f));
+    M_INSTR(M_E, 1, 0, ECL_OP_MOVE_AT_PLAYER, 0, 0, 0, M_F(0.0f), M_F(2.0f));
+    M_Start(ECL_FILE_ENEMY);
+    const float angle = M_AngleToPlayer(m_Enemy->side, m_Enemy->move.pos);
+    CHECK(M_Floats()[0] == angle);
+    CHECK(m_Enemy->move.angle == angle);
+    const LASER *const laser = m_Enemy->shots.lasers[2];
+    CHECK(laser != nullptr);
+    const float aim = M_AngleToPlayer(m_Enemy->side, laser->pos) + 0.25f;
+    CHECK(laser->angle == aim);
+    const VEC3 pos = { 40.0f, 60.0f, 0.0f };
+    ENEMY *const mover = EclSetup_Spawn(ECL_FILE_ENEMY, 1, pos, false);
+    CHECK(mover->move.angle == M_AngleToPlayer(mover->side, pos));
+    EclSetup_Teardown();
+}
+
 TEST(moves_set_their_motion_from_the_shown_position)
 {
     EclSetup_Prepare("move");
