@@ -1639,7 +1639,10 @@ static CHAIN_STATUS M_Update(void *const arg)
         if (player->state.last_life_alert) {
             M_PlaySound(side, SOUND_EFFECT_LIFE);
             Gui_ShowAlarm(side, GUI_ALARM_LAST_LIFE);
-            // player/cpu: P1 against the CPU shows the CPU's timer.
+            if (g_Session->run.mode == SESSION_MODE_EXTRA && side == SIDE_P1) {
+                const int32_t countdown = Player_GetCpuCountdown(SIDE_P2);
+                Gui_ShowCpuTimer(side, countdown);
+            }
             player->state.last_life_alert = false;
         }
         if (g_Gui->round.state == GUI_ROUND_PLAYING) {

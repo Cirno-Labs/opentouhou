@@ -24,11 +24,10 @@
 #define M_DEMO_FADE_FRAME 6000
 #define M_DEMO_FADE_FRAMES 120
 
-// By whether the CPU plays the side. player/cpu: the CPU's strategy
-// takes slot 1.
+// By whether the CPU plays the side.
 static const PLAYER_STRATEGY *const m_Strategies[2] = {
     &g_PlayerHuman,
-    &g_PlayerHuman,
+    &g_PlayerCpu,
 };
 
 // The players' shot levels that each match starts with, by difficulty.

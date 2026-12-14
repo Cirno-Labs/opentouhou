@@ -44,6 +44,7 @@ th09_lib = static_library(
   'player/characters/tewi.c',
   'player/characters/youmu.c',
   'player/characters/yuuka.c',
+  'player/cpu.c',
   'player/human.c',
   'player/shot_type.c',
   'player/shots.c',
