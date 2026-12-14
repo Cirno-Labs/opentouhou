@@ -38,9 +38,10 @@ typedef struct {
 
 // Holds the angle that each ring starts from.
 static const float m_RingAngles[M_RING_COUNT] = {
-    0.7853982f,
-    1.1780972f,
-    1.5707964f,
+    MATH_QUARTER_PI,
+    MATH_PI_RATIO(3, 8),
+    MATH_HALF_PI,
+    // raw pi: 5/8 of the float pi, an ulp above 5/8 pi.
     1.9634955f,
 };
 

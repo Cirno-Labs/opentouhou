@@ -45,7 +45,7 @@ static void M_StartOrbs(BOMB *const bomb)
         BOMB_PART *const orb = &bomb->parts[i];
         Anm_StartScript(&orb->vms[0], M_ORB_SCRIPT);
         orb->angle = angle;
-        angle += 0.3926991f;
+        angle += MATH_PI_RATIO(1, 8);
         orb->pos = bomb->player_pos;
         orb->trail[0] = orb->pos;
         orb->homing_speed = 0.0f;

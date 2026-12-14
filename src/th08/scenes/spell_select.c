@@ -17,6 +17,7 @@
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
+#include "core/math/common.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
 #include "stg/note.h"
@@ -782,7 +783,7 @@ static void M_DrawFan(
     ANM_FAN_VERTEX vertices[M_FAN_VERTEX_COUNT];
     vertices[0] = (ANM_FAN_VERTEX) { center, color };
     const VEC3 offset = { diameter / 2.0f, 0.0f, 0.0f };
-    float angle = -1.5707964f;
+    float angle = -MATH_HALF_PI;
     for (int32_t i = 1; i < M_FAN_VERTEX_COUNT; i++) {
         VEC3 pos;
         Angle_Rotate2D(&pos, &offset, -angle);
