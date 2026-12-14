@@ -13,6 +13,7 @@
 #include "th09/session.h"
 #include "th09/settings.h"
 #include "th09/sound.h"
+#include "th09/spell_card.h"
 #include "th09/stage.h"
 
 #include "core/base/assert.h"
@@ -25,7 +26,6 @@
 
 #define M_CALC_PRIORITY 0x16
 #define M_SIDE_CALC_PRIORITY 0x17
-#define M_FRONT_SPRITE 0x600
 #define M_STORY_FACE_SPRITE 0x680
 #define M_LAST_ROUND 8 // the story's round of the last opponent
 #define M_STORY_FACE_CHARACTER CHARACTER_LYRICA
@@ -58,12 +58,12 @@ static const char *const m_StoryFacePaths[2] = {
 
 static void M_Start(ANM_VM *const vm, const int32_t script)
 {
-    Anm_StartScriptAtOrigin(vm, M_FRONT_SPRITE + script);
+    Anm_StartScriptAtOrigin(vm, GUI_FRONT_SPRITE + script);
 }
 
 static void M_SetSprite(ANM_VM *const vm, const int32_t sprite)
 {
-    Anm_SetSprite(vm, M_FRONT_SPRITE + sprite);
+    Anm_SetSprite(vm, GUI_FRONT_SPRITE + sprite);
 }
 
 static bool M_InStory(void)
@@ -85,8 +85,8 @@ static void M_ResetRound(void)
 
 static RESULT M_Load(void)
 {
-    if (Anm_GetScript(M_FRONT_SPRITE) == nullptr) {
-        MUST(Anm_Load(ANM_SLOT_FRONT, "front.anm", M_FRONT_SPRITE));
+    if (Anm_GetScript(GUI_FRONT_SPRITE) == nullptr) {
+        MUST(Anm_Load(ANM_SLOT_FRONT, "front.anm", GUI_FRONT_SPRITE));
     }
     const int32_t variant = g_Session->run.variants[SIDE_P1];
     m_StoryFaces = M_InStory() && g_Session->story.round == M_LAST_ROUND
@@ -196,7 +196,6 @@ void Gui_ResetRound(void)
         BulletPool_Reset(side);
         EffectPool_Reset(side);
         EnemyPool_Reset(side);
-        // spell_card: reset side's.
         M_ResetSide(side);
     }
     EffectPool_Reset(SIDE_SHARED);
@@ -206,8 +205,7 @@ static void M_DecideRound(void)
 {
     const SIDE_ID winner = m_Gui.round.winner;
     const SIDE_ID loser = (SIDE_ID)(1 - winner);
-    Session_SetRoundLost(loser, true);
-    // spell_card: end the loser's boss attack.
+    SpellCard_Hold(loser);
     const VEC3 center = { 0.0f, 224.0f, 0.0f };
     for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
         Player_AddAreaCircle(
@@ -355,10 +353,11 @@ void Gui_ScoreRoundBonus(void)
     m_Gui.round.state = GUI_ROUND_SCORED;
     m_Gui.round.bonus.lives = player->state.lives * 100000;
     m_Gui.round.bonus.max_combo = M_Bonus(player->combo.max_count, 999, 10000);
-    // spell_card: count the boss attacks of each level that side sent.
-    m_Gui.round.bonus.level_1_attacks = M_Bonus(0, 66, 150000);
-    m_Gui.round.bonus.level_2_attacks = M_Bonus(0, 33, 300000);
-    m_Gui.round.bonus.level_3_attacks = M_Bonus(0, 33, 300000);
+    const SPELL_CARD *const card = &g_SpellCards[side];
+    m_Gui.round.bonus.level_1_attacks = M_Bonus(card->sent.attacks, 66, 150000);
+    m_Gui.round.bonus.level_2_attacks = M_Bonus(card->sent.bosses, 33, 300000);
+    m_Gui.round.bonus.level_3_attacks =
+        M_Bonus(card->sent.counters, 33, 300000);
     m_Gui.round.bonus.story_lives = 0;
     const bool last_round =
         M_InStory() && g_Session->story.round == M_LAST_ROUND;
@@ -568,7 +567,7 @@ static RESULT M_AddedSide(void *const arg)
 {
     GUI_SIDE *const gui = arg;
     FAIL_IF(
-        Anm_GetScript(M_FRONT_SPRITE) == nullptr, "front.anm is not loaded");
+        Anm_GetScript(GUI_FRONT_SPRITE) == nullptr, "front.anm is not loaded");
     for (int32_t i = 0; i < GUI_COMBO_SPRITE_COUNT; i++) {
         M_Start(&gui->combo[i], i + 7);
         gui->combo[i].pos_offset = gui->combo[i].pos;
@@ -650,6 +649,13 @@ void Gui_ShowAlarm(const SIDE_ID side, const GUI_ALARM alarm)
 void Gui_ShowCpuReady(const SIDE_ID side)
 {
     M_Start(&m_Sides[side].cpu_ready, 0x4e);
+}
+
+void Gui_ShowAttackFaces(const SIDE_ID side, const int32_t script)
+{
+    for (int32_t i = 0; i < 2; i++) {
+        Anm_StartScriptAtOrigin(&m_Sides[side].attack_faces[i], script + i);
+    }
 }
 
 void Gui_ShowCpuTimer(const SIDE_ID side, const int32_t frames)

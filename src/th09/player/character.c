@@ -10,6 +10,7 @@
 #include "th09/session.h"
 #include "th09/settings.h"
 #include "th09/sound.h"
+#include "th09/spell_card.h"
 
 #include "core/base/assert.h"
 #include "core/base/color.h"
@@ -373,9 +374,9 @@ static bool M_OtherHasBoss(const SIDE_ID side)
 
 static void M_StartBossAttack(PLAYER *const player, const int32_t level)
 {
-    // spell_card: start the attack of level on the other side, named
-    // shot_type->spell_names[level]; level 2 only while no boss of level 3
-    // runs there.
+    const SIDE_ID side = (SIDE_ID)(player - m_Players);
+    const SIDE_ID other = side == SIDE_P1 ? SIDE_P2 : SIDE_P1;
+    SpellCard_Start(other, (SPELL_CARD_LEVEL)level);
     M_StartClearCircle(player, level);
 }
 
@@ -408,12 +409,34 @@ static void M_SendSpirit(const SIDE_ID side, const VEC3 pos, const int32_t rank)
         Random_F32InRange(0.5f) * 0.016666668f + (float)rank * 0.0016666667f;
 }
 
+// Starts boss attacks on the other side as the combo's value passes
+// 500000: level 3, and the boss too while none runs there; 300000: the
+// boss while none runs there; 100000: the boss.
+static void M_SendComboAttacks(
+    const SIDE_ID side, const int32_t before, const int32_t value)
+{
+    const SIDE_ID other = side == SIDE_P1 ? SIDE_P2 : SIDE_P1;
+    if (value >= 500000 && before < 500000) {
+        SpellCard_Start(other, SPELL_CARD_LEVEL_3);
+        if (!M_OtherHasBoss(side)) {
+            SpellCard_Start(other, SPELL_CARD_BOSS);
+        }
+    } else if (value >= 300000 && before < 300000) {
+        if (!M_OtherHasBoss(side)) {
+            SpellCard_Start(other, SPELL_CARD_BOSS);
+        }
+    } else if (value >= 100000 && before < 100000) {
+        SpellCard_Start(other, SPELL_CARD_BOSS);
+    }
+}
+
 void Player_AddCombo(
     const SIDE_ID side, const VEC3 pos, int32_t attack, const int32_t spirit,
     const int32_t extra, const int32_t value)
 {
     PLAYER *const player = M_Get(side);
     PLAYER_COMBO *const combo = &player->combo;
+    const int32_t before = combo->value;
     if (g_Gui->round.decided) {
         return;
     }
@@ -430,9 +453,7 @@ void Player_AddCombo(
         combo->value = 999990;
         Session_AddScore(side, 5000);
     }
-    // spell_card: as value passes 500000, the other side starts boss
-    // attack 1, and 2 too without a boss of level 3; past 300000, 2 without
-    // one; past 100000, 2.
+    M_SendComboAttacks(side, before, combo->value);
     const int32_t shown = combo->value >= 999990 ? -1 : combo->value;
     const int32_t every = combo->count < 10 ? 2 : combo->count < 30 ? 5 : 10;
     if (combo->count % every == 0) {
@@ -1307,10 +1328,21 @@ void Player_SetLevel(const SIDE_ID side, const int32_t level)
 
 void Player_RaiseLevel(const SIDE_ID side)
 {
+    Player_RaiseShotLevel(side);
+    Player_RaiseBaseLevel(side);
+}
+
+void Player_RaiseShotLevel(const SIDE_ID side)
+{
     PLAYER *const player = M_Get(side);
     if (player->state.level < M_LEVEL_MAX) {
         player->state.level++;
     }
+}
+
+void Player_RaiseBaseLevel(const SIDE_ID side)
+{
+    PLAYER *const player = M_Get(side);
     if (player->state.base_level < M_LEVEL_MAX) {
         player->state.base_level++;
     }
@@ -1328,6 +1360,25 @@ void Player_EndCombo(const SIDE_ID side)
     M_EndCombo(side, &M_Get(side)->combo);
 }
 
+// Spends a gauge of 200 or more on the boss attack that it holds. At 400,
+// a boss of level 3 on the other side starts level 1 and keeps 100.
+static void M_SpendGauge(PLAYER *const player, const SIDE_ID side)
+{
+    const float gauge = player->shots.gauge;
+    if (gauge < 200.0f) {
+        return;
+    }
+    int32_t level = gauge >= 400.0f ? 2 : gauge >= 300.0f ? 1 : 0;
+    float kept = 0.0f;
+    if (level == 2 && M_OtherHasBoss(side)) {
+        level = 1;
+        kept = 100.0f;
+    }
+    player->shots.charge = kept;
+    player->shots.gauge = kept;
+    M_StartBossAttack(player, level);
+}
+
 void Player_Die(const SIDE_ID side)
 {
     if (g_Gui->round.decided) {
@@ -1339,8 +1390,12 @@ void Player_Die(const SIDE_ID side)
     const int32_t loss = g_Session->rank.tier
         + (g_Session->run.cpu[side] ? g_Session->rank.cpu : 0);
     if (player->state.lives <= 1) {
-        // characters: Tewi with 200 or more in the gauge starts a boss
-        // attack in place of losing.
+        // Tewi spends a gauge of 200 or more in place of losing.
+        const bool tewi = g_Session->run.characters[side] == CHARACTER_TEWI;
+        if (tewi && player->shots.gauge >= 200.0f) {
+            M_SpendGauge(player, side);
+            return;
+        }
         player->state.lives = 0;
         Gui_CountRoundWin((SIDE_ID)(1 - side));
         EffectPool_SpawnReserved(
@@ -1466,21 +1521,7 @@ static void M_UpdateSpellInput(PLAYER *const player, const SIDE_ID side)
         || !(player->input.held & BUTTONS_MASK_bomb)) {
         return;
     }
-    const float gauge = player->shots.gauge;
-    if (gauge < 200.0f) {
-        return;
-    }
-    // At 400, a boss of level 3 on the other side starts level 1 and keeps
-    // 100.
-    int32_t level = gauge >= 400.0f ? 2 : gauge >= 300.0f ? 1 : 0;
-    float kept = 0.0f;
-    if (level == 2 && M_OtherHasBoss(side)) {
-        level = 1;
-        kept = 100.0f;
-    }
-    player->shots.charge = kept;
-    player->shots.gauge = kept;
-    M_StartBossAttack(player, level);
+    M_SpendGauge(player, side);
 }
 
 // Threats

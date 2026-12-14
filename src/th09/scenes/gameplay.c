@@ -13,6 +13,7 @@
 #include "th09/session.h"
 #include "th09/settings.h"
 #include "th09/sound.h"
+#include "th09/spell_card.h"
 #include "th09/stage.h"
 
 #include "core/base/assert.h"
@@ -119,6 +120,7 @@ static void M_RemoveModules(void)
         BulletPool_Remove(side);
         EffectPool_Remove(side);
         EnemyPool_Remove(side);
+        SpellCard_Remove(side);
         Gui_RemoveSide(side);
         Gui_RemoveSideDraw(side);
     }
@@ -228,7 +230,9 @@ static RESULT M_Begin(const SCENE from)
         if (IS_OK(result)) {
             result = EnemyPool_Register(side);
         }
-        // spell_card: register side's.
+        if (IS_OK(result)) {
+            result = SpellCard_Register(side);
+        }
         if (IS_OK(result)) {
             result = Gui_RegisterSide(side);
         }

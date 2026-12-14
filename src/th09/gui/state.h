@@ -15,6 +15,9 @@
 // the end of each round and its bonus, and each side's HUD of combo,
 // score, gauges, lives and round wins. Timers run at the game speed.
 
+// front.anm's sprites and scripts are numbered from here.
+#define GUI_FRONT_SPRITE 0x600
+
 #define GUI_FRAME_SPRITE_COUNT 7
 #define GUI_ROUND_SPRITE_COUNT 8
 #define GUI_COMBO_SPRITE_COUNT 11 // the label, 3 combo digits, 6 bonus digits
@@ -176,3 +179,7 @@ void Gui_SetCpuTimer(SIDE_ID side, int32_t frames);
 
 // Shows that the CPU on side's opponent is ready.
 void Gui_ShowCpuReady(SIDE_ID side);
+
+// Starts side's two attack faces at script and the one after it, as a
+// boss attack that side sent lands.
+void Gui_ShowAttackFaces(SIDE_ID side, int32_t script);

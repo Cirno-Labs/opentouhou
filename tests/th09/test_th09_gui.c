@@ -161,7 +161,7 @@ TEST(a_round_won_short_of_the_match_starts_the_next_round)
     CHECK(g_Gui->round.decided);
     CHECK_EQ_INT(g_Session->match.wins[SIDE_P1], 1);
     M_Run(61);
-    CHECK(g_Session->match.round_lost[SIDE_P2]);
+    CHECK(g_Session->match.held[SIDE_P2]);
     CHECK(g_Gui->round.next_round);
     CHECK(!Gui_IsMsgRunning());
     M_Run(100);

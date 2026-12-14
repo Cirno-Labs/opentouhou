@@ -1,5 +1,9 @@
 #include "th09/enemy/ecl/vars.h"
 #include "th09/enemy/pool.h"
+#include "th09/player.h"
+#include "th09/session.h"
+#include "th09/spell_card.h"
+#include "th09/stage.h"
 
 #include "core/base/assert.h"
 
@@ -301,12 +305,23 @@ ECL_STEP EnemyEcl_SetAttackLevel(
     return ECL_STEP_NEXT;
 }
 
-// spell_card: below attack level 3 marks the side's running boss attack
-// as started; at level 3, the boss's spell card, which starts its
-// portraits from the other side's character's ANM.
+// Shows the name of the side's boss attack that waits for it; a boss of
+// level 3 also starts its spell card on the stage, with the sprites from
+// the other side's character's ANM.
 ECL_STEP EnemyEcl_StartBossAttack(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
+    const SIDE_ID side = enemy->side;
+    if (enemy->flags.attack_level < 3) {
+        SpellCard_ShowName(side, false);
+    } else if (SpellCard_ShowName(side, true)) {
+        const SIDE_ID other = side == SIDE_P1 ? SIDE_P2 : SIDE_P1;
+        const int32_t character = g_Session->run.characters[other];
+        Stage_StartSpellCard(
+            side,
+            PLAYER_FIRST_SPRITE(other)
+                + g_PlayerCharacters[character]->boss_script);
+    }
     return ECL_STEP_NEXT;
 }
 
