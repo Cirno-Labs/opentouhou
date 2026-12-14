@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Fail when a test of the last run took longer than the limit.
+
+Reads the durations of each build directory's last test run from its
+meson-logs/testlog.json, which Meson and tools/run_tests write. A test
+that took longer than --limit seconds runs three more times through the
+runner of tools/run_tests, with the other slow ones one at a time, and
+counts by its fastest run: a loaded machine only ever adds time, so a
+test that was slow only on a busy machine passes. Those over the limit
+again, or that fail a run, print with both durations, and the exit
+status is 1.
+"""
+
+import argparse
+import importlib.machinery
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+REPO_DIR = Path(__file__).resolve().parents[1]
+
+# tools/run_tests, loaded in this process so the reruns start no Python.
+LOADER = importlib.machinery.SourceFileLoader(
+    "run_tests", str(REPO_DIR / "tools/run_tests")
+)
+RUN_TESTS = importlib.util.module_from_spec(
+    importlib.util.spec_from_loader(LOADER.name, LOADER)
+)
+LOADER.exec_module(RUN_TESTS)
+
+# How many times a slow test runs again; its fastest run counts.
+RERUNS = 3
+
+
+def read_durations(path: Path) -> dict[str, float]:
+    """Return the duration of each test that passed in the testlog at path."""
+    durations = {}
+    if not path.exists():
+        return durations
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            entry = json.loads(line)
+            if entry.get("result") == "OK":
+                durations[entry["name"]] = float(entry["duration"])
+    return durations
+
+
+def rerun(build_dir: Path, names: list[str]) -> list[dict[str, float]]:
+    """Run the tests names of build_dir again RERUNS times, one at a time,
+    and return the durations of those that passed, one dict per round."""
+    tests = RUN_TESTS.load_tests(build_dir, REPO_DIR, [])
+    wanted = [test for test in tests if test.name in names]
+    runs = []
+    for _ in range(RERUNS):
+        durations = {}
+        for test in wanted:
+            outcome = RUN_TESTS.run_test(test)
+            if outcome.status == "OK":
+                durations[test.name] = outcome.seconds
+        runs.append(durations)
+    return runs
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("build_dirs", nargs="+", type=Path, metavar="build_dir")
+    parser.add_argument(
+        "--limit",
+        type=float,
+        default=0.5,
+        help="the longest a test may take, in seconds (default: 0.5)",
+    )
+    args = parser.parse_args()
+
+    slow = []
+    for build_dir in args.build_dirs:
+        durations = read_durations(build_dir / "meson-logs/testlog.json")
+        names = sorted(name for name, took in durations.items() if took > args.limit)
+        if not names:
+            continue
+        runs = rerun(build_dir, names)
+        for name in names:
+            # A test that failed or did not run in any rerun counts as slow.
+            fastest = None
+            if all(name in run for run in runs):
+                fastest = min(run[name] for run in runs)
+            if fastest is None or fastest > args.limit:
+                slow.append((name, durations[name], fastest))
+    if not slow:
+        return 0
+    print(f"\n{len(slow)} tests took longer than {args.limit:g} s:")
+    for name, first, second in sorted(slow, key=lambda row: -row[1]):
+        rerun_text = "failed" if second is None else f"at best {second:.2f} s"
+        print(f"  {name:<40} {first:6.2f} s, then {rerun_text}")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

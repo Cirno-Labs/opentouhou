@@ -28,6 +28,11 @@ version that the tests run under. A test that
 passes keeps a stamp under the build directory's test-stamps; one that
 fails keeps none. A test that runs no executable of the build, such as a
 test of the Python tools, runs every time.
+
+Each test that runs writes a line of its name, result and duration to
+the testlog.json of the first build directory's meson-logs, as Meson
+does, for tools/slow_tests; --testlog writes them elsewhere. --test runs
+only the tests of that name.
 """
 
 import argparse
@@ -312,6 +317,19 @@ def main() -> int:
         dest="keys",
         help="with --cached, a text that changes every outcome, such as an image",
     )
+    parser.add_argument(
+        "--test",
+        action="append",
+        default=[],
+        dest="only",
+        help="run only the test of this name; repeatable",
+    )
+    parser.add_argument(
+        "--testlog",
+        type=Path,
+        help="the file of the tests' durations"
+        " (default: meson-logs/testlog.json of the first build directory)",
+    )
     args = parser.parse_args()
 
     wrapper = shlex.split(args.wrapper)
@@ -319,17 +337,27 @@ def main() -> int:
     names = set()
     for build_dir in args.build_dirs:
         for test in load_tests(build_dir, args.source, wrapper):
-            if test.name not in names and not set(test.suites) & set(args.skipped):
+            wanted = not args.only or test.name in args.only
+            if (
+                wanted
+                and test.name not in names
+                and not set(test.suites) & set(args.skipped)
+            ):
                 names.add(test.name)
                 if test.timeout is not None:
                     test.timeout *= args.timeout_multiplier
                 tests.append(test)
     tests.sort(key=lambda test: test.name)
 
+    testlog = args.testlog or args.build_dirs[0] / "meson-logs/testlog.json"
+    testlog.parent.mkdir(parents=True, exist_ok=True)
     failed = []
     skipped = 0
     cached = 0
-    with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
+    with (
+        testlog.open("w", encoding="utf-8") as log,
+        concurrent.futures.ThreadPoolExecutor(args.jobs) as pool,
+    ):
         if args.cached:
             outcomes = pool.map(lambda test: run_cached_test(test, args.keys), tests)
         else:
@@ -340,6 +368,13 @@ def main() -> int:
                 f" {outcome.status:<10} {outcome.seconds:6.2f}s",
                 flush=True,
             )
+            if outcome.status != "CACHED":
+                entry = {
+                    "name": outcome.test.name,
+                    "result": outcome.status.split()[0],
+                    "duration": outcome.seconds,
+                }
+                log.write(json.dumps(entry) + "\n")
             if outcome.status == "SKIP":
                 skipped += 1
             elif outcome.status == "CACHED":

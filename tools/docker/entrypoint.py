@@ -32,7 +32,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from shared.build import compile_programs, run_tests
+from shared.build import check_test_times, compile_programs, run_tests
 from shared.othpatch_release import pinned_othpatch
 from shared.package_docs import package_documents
 from shared.package_files import copy_package_files, package_files
@@ -117,10 +117,13 @@ def run_test(
     skipped: list[str],
     cached: bool,
     keys: list[str],
+    check_times: bool,
 ) -> None:
     run_build(platform, programs, target)
     root = build_dir(platform, programs, target)
     run_tests(root, skipped, cached=cached, keys=keys)
+    if check_times:
+        check_test_times(root)
 
 
 def write_zip(
@@ -254,7 +257,7 @@ def main() -> None:
     parser.add_argument("--platform", choices=["linux", "win", "web"], required=True)
     parser.add_argument("--programs", choices=["games", "othpatch"], required=True)
     subparsers = parser.add_subparsers(dest="command", required=True)
-    for name in ["build", "test", "package", "package-othpatch"]:
+    for name in ["build", "test", "check-times", "package", "package-othpatch"]:
         subparser = subparsers.add_parser(name)
         # A coverage build is a release build that records the lines it
         # runs, in build/<platform>/coverage/.
@@ -285,6 +288,12 @@ def main() -> None:
         dest="keys",
         help="with --cached, a text that changes every outcome, such as the image",
     )
+    subparsers.choices["test"].add_argument(
+        "--no-check-times",
+        action="store_false",
+        dest="check_times",
+        help="leave the durations to a later check-times",
+    )
     capture_parser = subparsers.add_parser("replay")
     capture_parser.add_argument("game")
     args = parser.parse_args()
@@ -304,7 +313,10 @@ def main() -> None:
             args.skipped,
             args.cached,
             args.keys,
+            args.check_times,
         )
+    elif args.command == "check-times":
+        check_test_times(build_dir(args.platform, args.programs, args.target))
     elif args.command == "replay":
         run_capture_build(args.game)
     elif args.command == "package-othpatch":

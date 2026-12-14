@@ -84,6 +84,14 @@ core/base, core/json, core/io and the tools run in both images, except
 in `just test`: it runs the two images at the same time and runs these
 tests in the media image only.
 
+Each test run writes its durations to the build directory's
+`meson-logs/testlog.json`. `tools/slow_tests` runs the tests that took
+longer than half a second three more times, one at a time, and fails on
+those whose fastest run is still slow, as load only ever adds time.
+`just test` runs it for each Linux image once the tests
+of all of them are done, so that the reruns have the machine to
+themselves.
+
 The tests link the external libraries from one shared library,
 `libtest_deps`, which the build puts beside them in `tests/`, so that
 each test does not carry its own copy. The programs link them
