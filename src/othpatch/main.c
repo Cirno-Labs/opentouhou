@@ -68,7 +68,7 @@ static const ARG_SCHEMA m_Schema = ARG_SCHEMA_OF(
     "Without an argument, othpatch updates the language and every patch "
     "that you have. When no language is set yet, it sets the language of "
     "the system.",
-    m_Options, m_Rules);
+    m_Options, ARG_RULES(m_Rules));
 
 // Returns the patches folder: --dir, or else the patches folder of the
 // games beside othpatch. Mem_Free releases *out.

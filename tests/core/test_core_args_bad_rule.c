@@ -13,7 +13,7 @@ static const ARG_RULE m_Rules[] = {
 };
 
 static const ARG_SCHEMA m_Schema =
-    ARG_SCHEMA_OF("tool", nullptr, m_Options, m_Rules);
+    ARG_SCHEMA_OF("tool", nullptr, m_Options, ARG_RULES(m_Rules));
 
 int main(void)
 {

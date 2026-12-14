@@ -35,7 +35,7 @@
 // };
 //
 // static const ARG_SCHEMA m_Schema =
-//     ARG_SCHEMA_OF("tool", "Runs the tool.", m_Options, m_Rules);
+//     ARG_SCHEMA_OF("tool", "Runs the tool.", m_Options, ARG_RULES(m_Rules));
 //
 // M_ARGS args;
 // bool help;
@@ -59,7 +59,7 @@ typedef enum {
 typedef struct {
     // "--game", or "cases" for a positional argument.
     const char *name;
-    // "-h", or nullptr.
+    // "-v", or nullptr.
     const char *short_name;
     ARG_TYPE type;
     // The field's position in the args struct, from offsetof.
@@ -72,6 +72,9 @@ typedef struct {
     const char *metavar;
     const char *help;
     bool required;
+    // Given, the required options and the rules go unchecked, as with
+    // --help: for an option such as --version that does not run the program.
+    bool standalone;
 } ARG_OPTION;
 
 typedef enum {
@@ -89,30 +92,64 @@ typedef struct {
     const char *options[4];
 } ARG_RULE;
 
+// Another table of options, which write the fields of *out during the
+// parse, and of rules between its options and the schema's others. out
+// must be valid for any table with options, live through the parse and be
+// read only after it. A zero ARG_TABLE has no options.
 typedef struct {
-    const char *program;
-    const char *summary;
     const ARG_OPTION *options;
     size_t option_count;
     const ARG_RULE *rules;
     size_t rule_count;
+    void *out;
+} ARG_TABLE;
+
+// Holds a program's command line. The options of every table come after
+// the schema's own in the help, and the rules of any table may name any
+// option. Each name and short name, --help and -h included, belongs to one
+// option only: a schema that breaks this is fatal at the parse.
+typedef struct {
+    const char *program;
+    const char *summary;
+    // The options that fill Args_Parse's out.
+    const ARG_OPTION *options;
+    size_t option_count;
+    const ARG_RULE *rules;
+    size_t rule_count;
+    const ARG_TABLE *tables;
+    size_t table_count;
 } ARG_SCHEMA;
 
-// Builds the ARG_SCHEMA of a program from its ARG_OPTION table and,
-// optionally, its ARG_RULE table.
+// Builds the ARG_TABLE of an ARG_OPTION table and the struct it fills.
+// Extra designators go last, such as ARG_RULES: a bare rules array there is
+// an excess initializer, an error with Clang but only a warning with GCC.
+#define ARG_TABLE_OF(options_, out_, ...)                                      \
+    { .options = (options_),                                                   \
+      .option_count = ARRAY_SIZE(options_),                                    \
+      .out = (out_),                                                           \
+      __VA_ARGS__ }
+
+// Builds the ARG_SCHEMA of a program from its ARG_OPTION table. Extra
+// designators go last, such as ARG_RULES and ARG_TABLES.
 #define ARG_SCHEMA_OF(program_, summary_, options_, ...)                       \
     { .program = (program_),                                                   \
       .summary = (summary_),                                                   \
       .options = (options_),                                                   \
       .option_count = ARRAY_SIZE(options_),                                    \
-      __VA_OPT__(                                                              \
-              .rules = (__VA_ARGS__),                                          \
-              .rule_count = ARRAY_SIZE(__VA_ARGS__), ) }
+      __VA_ARGS__ }
 
-// Fills *out from argv[1] on (fallbacks first) and checks the rules. Sets
-// *help when --help or -h is given in place of an option: the other
-// arguments are still read, so the options given with it take effect, but
-// their usage errors, the required options and the rules are not checked.
+// Gives an ARG_SCHEMA_OF or ARG_TABLE_OF its ARG_RULE table.
+#define ARG_RULES(rules_) .rules = (rules_), .rule_count = ARRAY_SIZE(rules_)
+// Gives an ARG_SCHEMA_OF its ARG_TABLE array.
+#define ARG_TABLES(tables_)                                                    \
+    .tables = (tables_), .table_count = ARRAY_SIZE(tables_)
+
+// Fills *out and each table's out from argv[1] on (fallbacks first) and
+// checks the rules. Sets *help when --help or -h is given in place of an
+// option: the other arguments are still read, so the options given with it
+// take effect, but their usage errors, the required options and the rules
+// are not checked. A standalone option, such as --version, skips the same
+// checks, but its usage errors still fail.
 // Prints nothing: the RESULT carries the usage error.
 RESULT Args_Parse(
     const ARG_SCHEMA *schema, int argc, char *const argv[], void *out,
@@ -132,6 +169,7 @@ void Args_PrintHelp(const ARG_SCHEMA *schema, FILE *out);
 
 #define ARG_REQUIRED .required = true
 #define ARG_SHORT(short_name_) .short_name = (short_name_)
+#define ARG_STANDALONE .standalone = true
 // Gives an ARG_STRING_OF option the value it holds when not given, which is
 // nullptr otherwise.
 #define ARG_FALLBACK(string_) .fallback = { .string = (string_) }

@@ -27,6 +27,8 @@ endif
 add_project_arguments(
   cc.get_supported_arguments(
     '-Werror=incompatible-pointer-types',
+    # Clang only: GCC has no switch for it and only warns.
+    '-Werror=excess-initializers',
     '-Wno-unused-parameter',
     '-Wshadow',
     '-Wstrict-prototypes',
