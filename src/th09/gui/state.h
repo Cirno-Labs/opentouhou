@@ -134,6 +134,12 @@ RESULT Gui_RegisterSide(SIDE_ID side);
 
 void Gui_RemoveSide(SIDE_ID side);
 
+// Starts the round again, as the original's GameManager::ResetRound: the
+// session's round, the interface with the round's dialogue, and every
+// side's stage, player, bullets, effects and enemies, then the shared
+// effects.
+void Gui_ResetRound(void);
+
 // Counts a round won by side and decides the round. Once side has won the
 // match, starts the win and lose signs.
 void Gui_CountRoundWin(SIDE_ID side);

@@ -25,6 +25,8 @@ enum SCENE : int32_t {
     SCENE_REPLAYS,
     SCENE_MUSIC_ROOM,
     SCENE_ENDING,
+    // The continue menu, over the match; the original's runs in its ascii.
+    SCENE_GAME_OVER,
     SCENE_COUNT,
 };
 
@@ -47,6 +49,8 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_RESTART,
     // P1 won the story's last match: the ending runs.
     SCENE_EVENT_GAME_CLEAR,
+    // P1 lost the story: the continue menu opens over the match.
+    SCENE_EVENT_OUT_OF_LIVES,
 };
 
 // Names how a match is played.

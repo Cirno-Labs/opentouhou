@@ -107,11 +107,17 @@ typedef struct {
         int32_t lives[2];
         bool cpu[2];
         int32_t variants[2];
+        // The SETTINGS_CHARGE that each side plays with: a copy of the
+        // settings' as the stage loads, SETTINGS_CHARGE_SLOW for a CPU side.
+        int32_t charges[2];
         // The stage that the match select chose: a character's, or one of
         // SESSION_STAGE_EITHER and SESSION_STAGE_RANDOM.
         int32_t stage_choice;
         bool in_replay;
         bool in_demo;
+        // P1 lost the story: the continue menu is open, or opens at the
+        // start of the next calc. It holds the match.
+        bool out_of_lives;
         // A match is loaded and has not ended. Only the gameplay scene
         // writes it.
         bool playing;
@@ -192,8 +198,13 @@ void Session_SetVariant(SIDE_ID side, int32_t variant);
 void Session_SetStageChoice(int32_t stage);
 void Session_SetReplay(bool in_replay);
 void Session_SetDemo(bool in_demo);
+void Session_SetOutOfLives(bool out_of_lives);
 void Session_SetPlaying(bool playing);
 void Session_SetRngSeed(uint16_t seed);
+
+// Copies the charge settings that the match plays with; a CPU side, as
+// run.cpu says now, charges slowly whatever its setting.
+void Session_SetCharges(const int32_t charges[2]);
 
 // Sets the rank of the CPU level, as the CPU does each frame it plays.
 void Session_SetCpuRank(int32_t rank);
@@ -234,6 +245,20 @@ void Session_ResetRound(void);
 // the tier by 2 above 4, else by 1 above 2.
 void Session_LowerRankOnDeath(void);
 
+// Sets P2's CPU level for the story round that starts after a lost one:
+// by the rounds played, or the level after the fourth once 4 are played
+// on a stage that was continued. Does nothing in a match.
+void Session_SetStoryCpuLevel(void);
+
+// Takes a life from P1 and counts it lost, as a story round that P2 wins
+// does while P1 has one.
+void Session_LoseLife(void);
+
+// Continues the story: counts the continue, zeroes both scores and wins,
+// gives P1 the story's lives, extra_lives + 2, again and marks the game
+// and the stage as continued. The round starts again apart from this.
+void Session_Continue(int32_t extra_lives);
+
 // Counts a round won by side. Returns whether side has won the match.
 bool Session_AddRoundWin(SIDE_ID side);
 
@@ -253,6 +278,9 @@ void Session_AddScore(SIDE_ID side, int32_t points);
 // every 2,000,000 from 1,000,000, up to 5; in Extra every 500,000, up to
 // 8. Returns whether P1 gained a life, which stops at 7.
 bool Session_GiveExtend(void);
+
+// Gives P1 no further extends, as winning the story's last round does.
+void Session_StopExtends(void);
 
 void Session_SetFrozen(SIDE_ID side, bool frozen);
 void Session_SetRoundLost(SIDE_ID side, bool lost);
