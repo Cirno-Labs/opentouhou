@@ -291,10 +291,11 @@ static float M_StartMusic(void)
     return 0.0f;
 }
 
-// Gives the worker time to load music, for checks that it stays silent.
+// Gives the worker, which polls every millisecond, time to load music,
+// for checks that it stays silent.
 static void M_WaitReady(void)
 {
-    SDL_Delay(50);
+    SDL_Delay(10);
 }
 
 static void M_CheckQueue(const int32_t *const expected)
@@ -814,9 +815,10 @@ TEST(a_track_that_cannot_be_played_leaves_silence)
     };
     for (size_t i = 0; i < ARRAY_SIZE(paths); i++) {
         Sound_PlayMusic(paths[i]);
+        Sound_Update();
+        M_WaitReady();
         for (int32_t tick = 0; tick < 10; tick++) {
             Sound_Update();
-            M_WaitReady();
             M_CheckNear(M_Mix(), 0.0f);
         }
     }

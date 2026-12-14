@@ -29,6 +29,10 @@ RESULT AudioSample_GetInfo(const AUDIO_SAMPLE *sample, AUDIO_INFO *out);
 // Waits for pending reader use to end. Existing playbacks retain decoded data.
 void AudioSample_Free(AUDIO_SAMPLE *sample);
 
+// Frees each sample of samples that is not null, as AudioSample_Free
+// does, waiting once for all of them.
+void AudioSample_FreeEach(AUDIO_SAMPLE *const *samples, size_t count);
+
 // Keeps a ready sample alive for a playback until Drop, and returns its
 // decoded frames at the output rate. Call both with Audio_Lock held.
 void AudioSample_Hold(AUDIO_SAMPLE *sample, const float **pcm, size_t *count);

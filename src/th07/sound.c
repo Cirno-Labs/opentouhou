@@ -172,8 +172,8 @@ static void M_FreeEffects(void)
         AudioPlayback_Destroy(m_Player.playbacks[i]);
         m_Player.playbacks[i] = nullptr;
     }
+    AudioSample_FreeEach(m_Player.samples, M_FILE_COUNT);
     for (int32_t i = 0; i < M_FILE_COUNT; i++) {
-        AudioSample_Free(m_Player.samples[i]);
         m_Player.samples[i] = nullptr;
     }
     m_Player.effects_loaded = false;
