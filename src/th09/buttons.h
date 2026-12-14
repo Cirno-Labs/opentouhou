@@ -101,6 +101,10 @@ void Buttons_Update(SIDE_ID side);
 // and P2 to Buttons_Play, and steps only the system input.
 void Buttons_SetPlaying(bool playing);
 
+// Starts or ends a match in which P1 and P2 both read what both players
+// hold, as the system input does: any match but one of two humans.
+void Buttons_SetJoined(bool joined);
+
 // Steps the buttons of side, P1 or P2, on word in place of the player's
 // input, as Buttons_Update steps them, as replay playback does.
 void Buttons_Play(SIDE_ID side, uint16_t word);

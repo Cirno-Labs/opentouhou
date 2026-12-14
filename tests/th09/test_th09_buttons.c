@@ -93,6 +93,20 @@ TEST(shared_input_reads_both_players)
         g_Buttons[SIDE_SHARED].word, BUTTONS_MASK_shoot | BUTTONS_MASK_up);
 }
 
+TEST(joined_sides_read_both_players)
+{
+    M_Release();
+    Buttons_SetJoined(true);
+    M_Update(
+        (BUTTONS_SAMPLE) { .shoot = true }, (BUTTONS_SAMPLE) { .up = true });
+    const uint16_t both = BUTTONS_MASK_shoot | BUTTONS_MASK_up;
+    CHECK_EQ_INT(g_Buttons[SIDE_P1].word, both);
+    CHECK_EQ_INT(g_Buttons[SIDE_P2].word, both);
+    CHECK_EQ_INT(Buttons_ReadLive(SIDE_P2), both);
+    Buttons_SetJoined(false);
+    CHECK_EQ_INT(Buttons_ReadLive(SIDE_P2), BUTTONS_MASK_up);
+}
+
 TEST(update_reports_pressed_and_released_once)
 {
     M_Release();
