@@ -1,6 +1,7 @@
 #include "th09/gui/state.h"
 
 #include "th09/anm.h"
+#include "th09/bullet_pool.h"
 #include "th09/game_time.h"
 #include "th09/gui/msg.h"
 #include "th09/player.h"
@@ -188,7 +189,8 @@ static void M_StartNextRound(void)
     for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
         Stage_Reset(side);
         Player_Reset(side);
-        // bullet_pool, effect_pool, enemy, spell_card: reset side's.
+        BulletPool_Reset(side);
+        // effect_pool, enemy, spell_card: reset side's.
         M_ResetSide(side);
     }
     // effect_pool: reset the shared effects.

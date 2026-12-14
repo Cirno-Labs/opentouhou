@@ -33,6 +33,10 @@ th09_tests = {
       'sources': th09_anm,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th09/bullet_pool': {
+      'sources': th09_anm,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th09/buttons': {'deps': [test_deps]},
     'th09/data': {
       'sources': th09_anm,
