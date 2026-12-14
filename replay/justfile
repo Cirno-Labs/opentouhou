@@ -122,7 +122,8 @@ rpy-cases game data replays out:
 
 # Replay every case file under the directory cases on the native backend
 # headless, with a release build and one process per case, and fail unless
-# every state row of every case matches.
+# every state row of every case matches. A case with mods, such as an _en
+# case, loads them from $OPENTOUHOU_PATCHES and fails without it.
 [group('replay')]
 [no-cd]
 check game data cases jobs=num_cpus(): (_check game data cases jobs "")
@@ -131,7 +132,8 @@ check game data cases jobs=num_cpus(): (_check game data cases jobs "")
 # they last passed: the case, the game's native program, tools/harness and
 # the path, size and time of each data file (see tools/cached_run). A case
 # that passes keeps a stamp under the build's replay-stamps directory; a
-# case that fails keeps none.
+# case that fails keeps none. With $OPENTOUHOU_PATCHES, the patches count
+# as data.
 [group('replay')]
 [no-cd]
 check-changed game data cases jobs=num_cpus(): (_check game data cases jobs "cached")
@@ -149,8 +151,10 @@ _check game data cases jobs cached:
     replay='"$2/tools/harness" replay "$1" --program "$5" --data "$3" --out "$4/$name" --headless'
     if [ -n {{quote(cached)}} ]; then
         stamps="$(dirname "$program")/replay-stamps/{{game}}"
+        patches=()
+        if [ -n "${OPENTOUHOU_PATCHES:-}" ]; then patches=(--stat "$OPENTOUHOU_PATCHES"); fi
         key=$("$root/tools/cached_run" key --program "$program" --input "$root/tools/harness" \
-            --stat {{quote(data)}})
+            --stat {{quote(data)}} "${patches[@]}")
         export stamps key
         replay='"$2/tools/cached_run" run "$stamps/$name.stamp" --key "$key" --input "$1" -- '$replay
     fi
