@@ -1426,9 +1426,11 @@ static void M_UpdateDying(PLAYER *const player, const SIDE_ID side)
 {
     const float frames = Timer_GetFloat(&player->state.timer);
     if (frames < (float)M_DEATH_FRAMES) {
-        const float scale = ((float)M_DEATH_FRAMES - frames) / 20.0f;
-        player->pos.x += player->move.delta.x * scale;
-        player->pos.y += player->move.delta.y * scale;
+        // As D3DX's vector operators: scaled by the frames left, then by
+        // 1 / 20, which the division multiplies with.
+        const VEC3 scaled =
+            Vec3_Scale(player->move.delta, (float)M_DEATH_FRAMES - frames);
+        player->pos = Vec3_Add(player->pos, Vec3_Scale(scaled, 1.0f / 20.0f));
         M_ClampToArea(player);
         const uint32_t alpha =
             (uint32_t)(M_Frames(&player->state.timer) * 255 / 10);
