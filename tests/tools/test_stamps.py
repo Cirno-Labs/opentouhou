@@ -1,12 +1,17 @@
 """Tests of the stamps of cached checks: tools/shared/stamps.py,
 tools/cached_run and tools/run_tests --cached."""
 
+import contextlib
+import importlib.machinery
+import importlib.util
+import io
 import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 TOOLS_DIR = Path(__file__).resolve().parents[2] / "tools"
@@ -14,6 +19,30 @@ TOOLS_DIR = Path(__file__).resolve().parents[2] / "tools"
 sys.path.insert(0, str(TOOLS_DIR))
 
 from shared import stamps
+
+# cached_run runs in this process, which starts it far faster than a new
+# Python each time.
+LOADER = importlib.machinery.SourceFileLoader(
+    "cached_run", str(TOOLS_DIR / "cached_run")
+)
+CACHED_RUN = importlib.util.module_from_spec(
+    importlib.util.spec_from_loader(LOADER.name, LOADER)
+)
+LOADER.exec_module(CACHED_RUN)
+
+
+def cached_run(args: list[str]) -> tuple[int, str]:
+    """Run cached_run with args and return its exit status and output."""
+    output = io.StringIO()
+    argv = ["cached_run", *args]
+    with unittest.mock.patch.object(sys, "argv", argv):
+        with contextlib.redirect_stdout(output):
+            try:
+                status = CACHED_RUN.main()
+            except SystemExit as error:
+                status = error.code
+    return status, output.getvalue()
+
 
 BUILD_ID_NOTE = b"\x04\x00\x00\x00\x14\x00\x00\x00\x03\x00\x00\x00GNU\x00"
 
@@ -88,15 +117,11 @@ class CachedRunTest(unittest.TestCase):
     def run_tool(self, status: int) -> int:
         """Run cached_run on a command that counts its runs and exits with
         status."""
-        script = (
-            "import sys; from pathlib import Path; p = Path(sys.argv[1]);"
-            " p.write_text(p.read_text() + 'x' if p.exists() else 'x');"
-            " sys.exit(int(sys.argv[2]))"
-        )
-        command = [sys.executable, "-c", script, str(self.count), str(status)]
-        tool = [sys.executable, str(TOOLS_DIR / "cached_run"), "run", str(self.stamp)]
-        args = [*tool, "--input", str(self.input), "--", *command]
-        return subprocess.run(args, check=False).returncode
+        # A shell starts much faster than a second Python.
+        script = 'printf x >> "$1"; exit "$2"'
+        command = ["sh", "-c", script, "sh", str(self.count), str(status)]
+        args = ["run", str(self.stamp), "--input", str(self.input), "--", *command]
+        return cached_run(args)[0]
 
     def runs(self) -> int:
         return len(self.count.read_text()) if self.count.exists() else 0
@@ -119,12 +144,12 @@ class CachedRunTest(unittest.TestCase):
         self.assertFalse(self.stamp.exists())
 
     def test_prints_a_key(self) -> None:
-        tool = [sys.executable, str(TOOLS_DIR / "cached_run"), "key"]
-        args = [*tool, "--input", str(self.input), "--key", "data"]
-        first = subprocess.run(args, capture_output=True, text=True, check=True)
-        second = subprocess.run(args, capture_output=True, text=True, check=True)
-        self.assertRegex(first.stdout, r"^[0-9a-f]{64}\n$")
-        self.assertEqual(first.stdout, second.stdout)
+        args = ["key", "--input", str(self.input), "--key", "data"]
+        first = cached_run(args)
+        second = cached_run(args)
+        self.assertEqual(first[0], 0)
+        self.assertRegex(first[1], r"^[0-9a-f]{64}\n$")
+        self.assertEqual(first, second)
 
     def test_keeps_no_stamp_after_a_failure(self) -> None:
         self.run_tool(0)
