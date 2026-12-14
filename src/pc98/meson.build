@@ -7,6 +7,7 @@ pc98_opna_lib = static_library(
   'opna.c',
   implicit_include_directories: false,
   dependencies: [core_dep, opna_dep],
+  override_options: opna_override,
 )
 
 pc98_dc_filter_lib = static_library(
