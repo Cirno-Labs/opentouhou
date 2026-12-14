@@ -2,6 +2,7 @@
 
 #include "core/base/memory.h"
 #include "core/gfx/backend.h"
+#include "core/math/common.h"
 #include "core/math/mat4.h"
 
 #include <math.h>
@@ -515,7 +516,7 @@ TEST(sprites_blend_center_scale_and_the_shorter_rotation)
     M_Present(0.5f);
     GFX_VERTEX blended[4];
     memcpy(blended, m_Recording.vertices, sizeof(blended));
-    const float turn = 2.0f * 3.14159265f - 6.0f;
+    const float turn = 2.0f * MATH_PI - 6.0f;
     const GFX_MOTION half = { { 15, 20 }, { 3, 3 }, 3.0f + turn / 2.0f };
     Gfx_BeginTick((GFX_COLOR) {});
     M_DrawSprite(&half, 9);

@@ -14,6 +14,7 @@
 #include <string.h>
 
 #define WAIT_MILLISECONDS 5000
+// raw pi: the test tones are made in double.
 #define TAU 6.283185307179586
 
 typedef struct {

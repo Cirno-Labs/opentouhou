@@ -1,5 +1,6 @@
 #include "tests/test.h"
 
+#include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
 
@@ -11,18 +12,18 @@ TEST(add_normalize_keeps_angles_in_range)
 
 TEST(add_normalize_turns_into_range)
 {
-    CHECK(Angle_AddNormalize(3.0f, 1.0f) == 4.0f - 6.2831855f);
-    CHECK(Angle_AddNormalize(-3.0f, -1.0f) == -4.0f + 6.2831855f);
+    CHECK(Angle_AddNormalize(3.0f, 1.0f) == 4.0f - MATH_TWO_PI);
+    CHECK(Angle_AddNormalize(-3.0f, -1.0f) == -4.0f + MATH_TWO_PI);
 }
 
 TEST(add_normalize_stops_after_eighteen_turns)
 {
     float expected = 200.0f;
     for (int i = 0; i < 18; i++) {
-        expected -= 6.2831855f;
+        expected -= MATH_TWO_PI;
     }
     CHECK(Angle_AddNormalize(200.0f, 0.0f) == expected);
-    CHECK(expected > 3.1415927f);
+    CHECK(expected > MATH_PI);
 }
 
 TEST(rotate_2d_keeps_z)

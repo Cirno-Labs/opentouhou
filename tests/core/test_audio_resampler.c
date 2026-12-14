@@ -6,6 +6,7 @@
 
 #include <math.h>
 
+// raw pi: the test tones are made in double.
 #define TAU 6.283185307179586
 
 static AUDIO_RESAMPLER *M_Open(const uint32_t rate)
