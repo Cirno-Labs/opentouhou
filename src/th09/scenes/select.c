@@ -3,6 +3,7 @@
 #include "th09/anm.h"
 #include "th09/buttons.h"
 #include "th09/menu.h"
+#include "th09/network.h"
 #include "th09/progress.h"
 #include "th09/scene.h"
 #include "th09/session.h"
@@ -134,6 +135,7 @@ static CHAIN_STATUS M_FailLoad(const RESULT result)
 // Goes back to the title menu, at entry.
 static CHAIN_STATUS M_Leave(const int32_t entry)
 {
+    Network_Close();
     Menu_SetReturn(MENU_RETURN_MENU, entry);
     Scene_Notify(SCENE_EVENT_DONE);
     return CHAIN_CONTINUE;
@@ -446,6 +448,22 @@ static CHAIN_STATUS M_BackToDifficulty(M_SELECT *const select, const int32_t c0)
     return CHAIN_CONTINUE;
 }
 
+// Opens the network as [netplay] and the command line say. Returns false
+// when it cannot, which the log explains.
+static bool M_OpenNetwork(void)
+{
+    if (!Network_IsAvailable()) {
+        return false;
+    }
+    NETWORK_CONFIG config;
+    const RESULT got =
+        Network_GetConfig(&g_Settings->netplay, &g_NetworkArgs, &config);
+    if (!Result_Log(got, LOG_LEVEL_ERROR)) {
+        return false;
+    }
+    return Result_Log(Network_Open(&config), LOG_LEVEL_ERROR);
+}
+
 static CHAIN_STATUS M_UpdateMatch(M_SELECT *const select)
 {
     switch (select->sub_state) {
@@ -475,10 +493,12 @@ static CHAIN_STATUS M_UpdateMatch(M_SELECT *const select)
             Menu_ShowChoice(M_MATCH_ENTRIES, 5, select->cursor);
         }
         if (Buttons_IsPressed(SIDE_SHARED, BUTTONS_MASK_ok)) {
+            if (select->cursor == SESSION_MATCH_NETPLAY && !M_OpenNetwork()) {
+                Sound_PlayEffect(SOUND_EFFECT_CANCEL);
+                return CHAIN_CONTINUE;
+            }
             Session_SetMatch(select->cursor);
             if (select->cursor == SESSION_MATCH_NETPLAY) {
-                // netplay: the original opens the network here and
-                // resets the run.
                 Settings_SetDifficulty(M_DIFFICULTY_NORMAL);
                 Session_SetCharacter(SIDE_P1, 0);
                 Session_SetCharacter(SIDE_P2, 1);
@@ -519,6 +539,26 @@ static CHAIN_STATUS M_LeaveDifficulty(M_SELECT *const select)
     Menu_Interrupt(6);
     select->sub_state = M_SUB_LEAVE;
     return CHAIN_AGAIN;
+}
+
+// Waits on the difficulty select for the other side; cancel stops. Once
+// the setup is in, both sides start the lockstep on the same seed and run
+// the character select from the next frame on.
+static CHAIN_STATUS M_WaitNetwork(M_SELECT *const select)
+{
+    const bool cancel = Buttons_IsPressed(SIDE_SHARED, BUTTONS_MASK_cancel);
+    if (!Network_IsOpen() || cancel) {
+        Network_Close();
+        return M_LeaveDifficulty(select);
+    }
+    if (!Network_IsReady()) {
+        return M_Count(select);
+    }
+    Random_Seed(Network_GetSeed());
+    Settings_SetDifficulty(M_DIFFICULTY_NORMAL);
+    Network_Start();
+    M_SetState(select, M_STATE_VERSUS);
+    return CHAIN_CONTINUE;
 }
 
 static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
@@ -578,11 +618,8 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
             Menu_GetSprite(entry)->pending_interrupt = 9;
             return CHAIN_CONTINUE;
         }
-        // netplay: the original leaves a match over the network that is
-        // not open.
-        if (g_Session->run.match == SESSION_MATCH_NETPLAY
-            && M_LeaveDifficulty(select) == CHAIN_CONTINUE) {
-            return CHAIN_CONTINUE;
+        if (g_Session->run.match == SESSION_MATCH_NETPLAY) {
+            return M_WaitNetwork(select);
         }
         if (Buttons_IsPressed(SIDE_SHARED, BUTTONS_MASK_cancel)) {
             Settings_SetDifficulty(select->cursor);
@@ -841,9 +878,9 @@ static CHAIN_STATUS M_BackFromVersus(M_SELECT *const select)
 // Runs the character select of two humans, each with their own input.
 static CHAIN_STATUS M_UpdateVersusHumans(M_SELECT *const select)
 {
-    // netplay: the original leaves a match over the network that is not
-    // open.
-    if (g_Session->run.match == SESSION_MATCH_NETPLAY) {
+    // The original leaves a match over the network that is not open.
+    if (g_Session->run.match == SESSION_MATCH_NETPLAY && !Network_IsRunning()) {
+        Network_Close();
         Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         select->state_frames = 0;
         M_SetState(select, M_STATE_MATCH_DIFFICULTY);
