@@ -1,8 +1,11 @@
 #include "tests/test.h"
 
+#include "core/base/utils.h"
 #include "core/math/common.h"
 
 #include <math.h>
+#include <stdint.h>
+#include <string.h>
 
 TEST(abs_clears_the_sign)
 {
@@ -47,4 +50,41 @@ TEST(fmod_keeps_the_sign_of_x)
     CHECK(Math_Fmod(5.5f, 2.0f) == 1.5f);
     CHECK(Math_Fmod(-5.5f, 2.0f) == -1.5f);
     CHECK(Math_Fmod(5.5f, -2.0f) == 1.5f);
+}
+
+static uint32_t M_Bits(const float x)
+{
+    uint32_t bits = 0;
+    memcpy(&bits, &x, sizeof(bits));
+    return bits;
+}
+
+// Pins each ratio the games use to the float literal it replaced.
+TEST(pi_ratios_hold_the_floats_the_games_wrote)
+{
+    const struct {
+        float ratio;
+        float literal;
+    } pins[] = {
+        { MATH_PI_RATIO(1, 1), 3.1415927f }, // raw pi: the old literal
+        { MATH_PI_RATIO(2, 1), 6.2831855f }, // raw pi: the old literal
+        { MATH_PI_RATIO(1, 2), 1.5707964f }, // raw pi: the old literal
+        { MATH_PI_RATIO(1, 4), 0.7853982f }, // raw pi: the old literal
+        { MATH_PI_RATIO(1, 16), 0.19634955f }, // raw pi: the old literal
+        { MATH_PI_RATIO(1, 12), 0.2617994f }, // raw pi: the old literal
+        { MATH_PI_RATIO(1, 8), 0.3926991f }, // raw pi: the old literal
+        { MATH_PI_RATIO(1, 6), 0.5235988f }, // raw pi: the old literal
+        { MATH_PI_RATIO(1, 3), 1.0471976f }, // raw pi: the old literal
+        { MATH_PI_RATIO(3, 8), 1.1780972f }, // raw pi: the old literal
+        { MATH_PI_RATIO(5, 12), 1.3089969f }, // raw pi: the old literal
+        { MATH_PI_RATIO(2, 3), 2.0943952f }, // raw pi: the old literal
+        { MATH_PI_RATIO(3, 4), 2.3561945f }, // raw pi: the old literal
+        { MATH_PI_RATIO(5, 6), 2.6179938f }, // raw pi: the old literal
+        { MATH_PI_RATIO(4, 3), 4.1887903f }, // raw pi: the old literal
+        { MATH_PI_RATIO(3, 2), 4.712389f }, // raw pi: the old literal
+        { MATH_PI_RATIO(5, 3), 5.2359877f }, // raw pi: the old literal
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(pins); i++) {
+        CHECK(M_Bits(pins[i].ratio) == M_Bits(pins[i].literal));
+    }
 }
