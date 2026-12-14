@@ -28,8 +28,9 @@ typedef struct {
 } REPLAY_FRAME;
 
 // Holds the state of one side at the start of a round, then the frames of
-// its input. Only P1's stream holds the stage, the extends and the RNG
-// seed that playback uses; the system input's stream holds only the seed.
+// its input. Only P1's stream holds the stage, the stage choice, the
+// extends and the RNG seed that playback uses; the system input's stream
+// holds only the seed.
 typedef struct {
     uint32_t score;
     uint16_t rng_seed;
@@ -38,8 +39,8 @@ typedef struct {
     // frames of such a side 0.
     uint8_t cpu;
     uint8_t lives;
-    int8_t unknown_9;
-    uint16_t unknown_a;
+    int8_t stage_choice; // a character, or a SESSION_STAGE_* choice
+    uint16_t cpu_level; // the CPU's level of the side
     uint8_t stage;
     uint8_t reserved_d[3];
     int32_t extends_given;
@@ -70,7 +71,7 @@ typedef struct {
     uint8_t mode;
     uint8_t match;
     uint8_t initial_lives[2]; // by side, in half lives
-    uint8_t unknown_1e8[2]; // by side
+    uint8_t variants[2]; // by side: 1 for a character's other faces
     char date[10]; // MM/DD and what the bytes held after it
     char name[25]; // UTF-8, decoded from up to eight CP932 bytes
     uint8_t config[REPLAY_CONFIG_SIZE]; // the original's th09.cfg
@@ -92,7 +93,7 @@ typedef struct {
         uint8_t after_key[2];
         uint8_t after_difficulty[4];
         uint8_t after_config[0x28];
-        uint8_t after_unknown_1e8[2];
+        uint8_t after_variants[2];
     } unknown;
     REPLAY_ROUND *rounds[REPLAY_ROUND_COUNT];
     // Holds the "USER" text section as read.
@@ -111,6 +112,12 @@ typedef struct {
     // Hold the characters of P1 and P2 in each present round.
     uint8_t characters[REPLAY_ROUND_COUNT][2];
 } REPLAY_SUMMARY;
+
+// Names what a replay session does. Only playback is ported.
+typedef enum {
+    REPLAY_RECORD = 0,
+    REPLAY_PLAY = 1,
+} REPLAY_MODE;
 
 // Reads, decrypts, decompresses and validates an original-format replay.
 // Allocates *out on success; leaves it nullptr on failure. Rejects a
@@ -131,3 +138,15 @@ void Replay_Free(REPLAY_FILE *file);
 
 // Fills out from file.
 void Replay_Summarize(const REPLAY_FILE *file, REPLAY_SUMMARY *out);
+
+// Starts playback, or moves it on to the session's next round. Loads path
+// from the replay files on the first registration, then puts the round at
+// the session's story round into the session: the characters and who
+// plays them, the stage, the difficulty, the lives and scores, and the RNG
+// seed. Each calc that a match plays, at priority 6, the round's streams
+// of P1 and P2 become their buttons. Fails without the file or the round,
+// and for REPLAY_RECORD.
+RESULT Replay_Register(REPLAY_MODE mode, const char *path);
+
+// Ends playback and frees its file. Does nothing without a session.
+void Replay_Discard(void);

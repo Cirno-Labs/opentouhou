@@ -1,18 +1,24 @@
 #include "th09/replay.h"
 
+#include "th09/buttons.h"
+#include "th09/gui.h"
+#include "th09/session.h"
+
 #include "core/base/cp932.h"
+#include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
+#include "stg/chain.h"
 #include "stg/lzss.h"
+#include "stg/random.h"
+#include "stg/replay_files.h"
 
 #include <limits.h>
 #include <string.h>
 
-// session: recording and playback plug in here as th08's do. Recording
-// adds its calc at priority 0x1a and the latch of the inputs at 7;
-// playback adds its calc at 6 and the dialogue skip at 0x1b. Both start a
-// round at GameManager's round index, and recording stores only the
+// session: recording plugs in here as playback does. It adds its calc at
+// priority 0x1a and the latch of the inputs at 7, and stores only the
 // streams of sides that no CPU plays.
 
 #define M_PLAIN_SIZE 0xc0
@@ -30,6 +36,10 @@
 // The original has no limit; this one keeps a damaged size from
 // allocating without end.
 #define M_MAX_DATA_SIZE 0x1000000
+#define M_PLAY_PRIORITY 6
+#define M_SKIP_PRIORITY 0x1b
+// Playback runs dialogue at three calcs a frame.
+#define M_SKIP_PERIOD 3
 #define M_STREAM_REGION_COUNT (SIDE_COUNT * REPLAY_ROUND_COUNT)
 #define M_REGION_COUNT (M_STREAM_REGION_COUNT + REPLAY_ROUND_COUNT)
 
@@ -164,8 +174,8 @@ static RESULT M_ReadStream(READER *const reader, REPLAY_STREAM *const stream)
     stream->character = Reader_ReadU8(reader);
     stream->cpu = Reader_ReadU8(reader);
     stream->lives = Reader_ReadU8(reader);
-    stream->unknown_9 = (int8_t)Reader_ReadU8(reader);
-    stream->unknown_a = Reader_ReadU16(reader);
+    stream->stage_choice = (int8_t)Reader_ReadU8(reader);
+    stream->cpu_level = Reader_ReadU16(reader);
     stream->stage = Reader_ReadU8(reader);
     Reader_ReadBytes(reader, stream->reserved_d, sizeof(stream->reserved_d));
     stream->extends_given = Reader_ReadI32(reader);
@@ -277,10 +287,10 @@ static RESULT M_Read(
     file->mode = Reader_ReadU8(reader);
     file->match = Reader_ReadU8(reader);
     Reader_ReadBytes(reader, file->initial_lives, sizeof(file->initial_lives));
-    Reader_ReadBytes(reader, file->unknown_1e8, sizeof(file->unknown_1e8));
+    Reader_ReadBytes(reader, file->variants, sizeof(file->variants));
     Reader_ReadBytes(
-        reader, file->unknown.after_unknown_1e8,
-        sizeof(file->unknown.after_unknown_1e8));
+        reader, file->unknown.after_variants,
+        sizeof(file->unknown.after_variants));
     MUST(Reader_Result(reader));
     bool any_round = false;
     for (int32_t i = 0; i < REPLAY_ROUND_COUNT; i++) {
@@ -329,8 +339,8 @@ static void M_WriteStream(
     Writer_WriteU8(writer, stream->character);
     Writer_WriteU8(writer, stream->cpu);
     Writer_WriteU8(writer, stream->lives);
-    Writer_WriteU8(writer, (uint8_t)stream->unknown_9);
-    Writer_WriteU16(writer, stream->unknown_a);
+    Writer_WriteU8(writer, (uint8_t)stream->stage_choice);
+    Writer_WriteU16(writer, stream->cpu_level);
     Writer_WriteU8(writer, stream->stage);
     Writer_WriteBytes(writer, stream->reserved_d, sizeof(stream->reserved_d));
     Writer_WriteI32(writer, stream->extends_given);
@@ -448,10 +458,10 @@ static RESULT M_Write(WRITER *const writer, const REPLAY_FILE *const file)
     Writer_WriteU8(writer, file->mode);
     Writer_WriteU8(writer, file->match);
     Writer_WriteBytes(writer, file->initial_lives, sizeof(file->initial_lives));
-    Writer_WriteBytes(writer, file->unknown_1e8, sizeof(file->unknown_1e8));
+    Writer_WriteBytes(writer, file->variants, sizeof(file->variants));
     Writer_WriteBytes(
-        writer, file->unknown.after_unknown_1e8,
-        sizeof(file->unknown.after_unknown_1e8));
+        writer, file->unknown.after_variants,
+        sizeof(file->unknown.after_variants));
     for (int32_t side = 0; side < SIDE_COUNT; side++) {
         for (int32_t i = 0; i < REPLAY_ROUND_COUNT; i++) {
             if (file->rounds[i] != nullptr) {
@@ -581,4 +591,162 @@ void Replay_Free(REPLAY_FILE *const file)
     }
     Mem_Free(file->user);
     Mem_Free(file);
+}
+
+// Holds the playback session.
+typedef struct {
+    char *path;
+    REPLAY_FILE *file;
+    const REPLAY_ROUND *round;
+    int32_t frame; // the calcs played of the round
+    bool past_end_logged;
+    CHAIN_ELEM calc;
+    CHAIN_ELEM skip;
+} M_REPLAY;
+
+static M_REPLAY *m_Replay;
+
+static RESULT M_LoadFile(M_REPLAY *const replay)
+{
+    size_t size = 0;
+    const uint8_t *const data = ReplayFiles_Find(replay->path, &size);
+    FAIL_IF(data == nullptr, "no replay is kept for %s", replay->path);
+    READER reader;
+    Reader_OpenBuffer(&reader, data, size, nullptr);
+    const RESULT result = Replay_Load(&reader, &replay->file);
+    Reader_Close(&reader);
+    MUST(result, "%s", replay->path);
+    return OK;
+}
+
+// Puts the round at the session's story round into the session, with the
+// opponents of the story's earlier rounds as met.
+static RESULT M_PlayAdded(void *const arg)
+{
+    M_REPLAY *const replay = arg;
+    replay->frame = 0;
+    replay->past_end_logged = false;
+    replay->round = nullptr;
+    if (replay->file == nullptr) {
+        MUST(M_LoadFile(replay));
+    }
+    const REPLAY_FILE *const file = replay->file;
+    const int32_t index = g_Session->story.round;
+    FAIL_IF(
+        index < 0 || index >= REPLAY_ROUND_COUNT
+            || file->rounds[index] == nullptr,
+        "replay has no round %d", index);
+    const REPLAY_ROUND *const round = file->rounds[index];
+    replay->round = round;
+    SESSION session = *g_Session;
+    memset(session.story.met, 0, sizeof(session.story.met));
+    if (session.run.mode != SESSION_MODE_MATCH) {
+        for (int32_t i = 0; i < index; i++) {
+            const REPLAY_ROUND *const earlier = file->rounds[i];
+            if (earlier != nullptr) {
+                const uint8_t character = earlier->streams[SIDE_P2].character;
+                if (character < CHARACTER_COUNT) {
+                    session.story.met[character] = true;
+                }
+            }
+        }
+    }
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        const REPLAY_STREAM *const stream = &round->streams[side];
+        session.run.characters[side] = stream->character;
+        session.run.cpu[side] = stream->cpu != 0;
+        session.story.cpu_levels[side] = stream->cpu_level;
+        session.run.lives[side] = file->initial_lives[side];
+        session.run.variants[side] = file->variants[side];
+        session.sides[side].score.value = stream->score;
+        session.sides[side].score.shown = stream->score;
+        session.sides[side].lives = (float)stream->lives;
+    }
+    const REPLAY_STREAM *const p1 = &round->streams[SIDE_P1];
+    session.match.stage = p1->stage;
+    session.run.stage_choice = p1->stage_choice;
+    session.run.difficulty = file->difficulty;
+    session.sides[SIDE_P1].extends = p1->extends_given;
+    Session_Restore(&session);
+    Random_RestoreSeed(p1->rng_seed);
+    return OK;
+}
+
+// Returns the word of side's stream at the current frame. The original
+// reads on into whatever follows the stream; this reads 0.
+static uint16_t M_Word(M_REPLAY *const replay, const SIDE_ID side)
+{
+    const REPLAY_STREAM *const stream = &replay->round->streams[side];
+    if (replay->frame < stream->frame_count) {
+        return stream->frames[replay->frame].buttons;
+    }
+    if (!replay->past_end_logged) {
+        LOG_WARNING("replay round has no more frames");
+        replay->past_end_logged = true;
+    }
+    return 0;
+}
+
+// Plays the round's streams of P1 and P2 into their buttons. The system
+// stream is not played: the native dialogue reads the system input as
+// it is.
+static CHAIN_STATUS M_Play(void *const arg)
+{
+    M_REPLAY *const replay = arg;
+    if (replay->round == nullptr || !g_Session->run.playing) {
+        return CHAIN_CONTINUE;
+    }
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        Buttons_Play(side, M_Word(replay, side));
+    }
+    replay->frame++;
+    return CHAIN_CONTINUE;
+}
+
+// Runs the calc chain again on two calcs of three while dialogue runs.
+static CHAIN_STATUS M_Skip(void *const arg)
+{
+    const M_REPLAY *const replay = arg;
+    if (g_Session->run.playing && Gui_IsMsgRunning()
+        && replay->frame % M_SKIP_PERIOD != M_SKIP_PERIOD - 1) {
+        return CHAIN_RESTART;
+    }
+    return CHAIN_CONTINUE;
+}
+
+static void M_Deleted(void *const arg)
+{
+    M_REPLAY *const replay = arg;
+    Chain_Remove(&replay->skip);
+    Buttons_SetPlaying(false);
+    Replay_Free(replay->file);
+    Mem_Free(replay->path);
+    Mem_Free(replay);
+    m_Replay = nullptr;
+}
+
+RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
+{
+    FAIL_IF(mode != REPLAY_PLAY, "replay mode %d is not ported", mode);
+    if (m_Replay != nullptr) {
+        return M_PlayAdded(m_Replay);
+    }
+    FAIL_IF(path == nullptr, "replay path is missing");
+    M_REPLAY *const replay = Mem_AllocZ(sizeof(M_REPLAY));
+    m_Replay = replay;
+    replay->path = Mem_Dup(path, strlen(path) + 1);
+    Buttons_SetPlaying(true);
+    Chain_InitElem(&replay->calc, M_Play, replay);
+    replay->calc.added = M_PlayAdded;
+    replay->calc.deleted = M_Deleted;
+    MUST(Chain_AddCalc(&replay->calc, M_PLAY_PRIORITY));
+    Chain_InitElem(&replay->skip, M_Skip, replay);
+    return Chain_AddCalc(&replay->skip, M_SKIP_PRIORITY);
+}
+
+void Replay_Discard(void)
+{
+    if (m_Replay != nullptr) {
+        Chain_Remove(&m_Replay->calc);
+    }
 }

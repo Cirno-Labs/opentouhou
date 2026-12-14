@@ -1,9 +1,15 @@
 #include "tests/test.h"
+#include "th09/buttons.h"
+#include "th09/gui.h"
 #include "th09/replay.h"
+#include "th09/session.h"
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
+#include "stg/chain.h"
+#include "stg/random.h"
+#include "stg/replay_files.h"
 
 #include <string.h>
 
@@ -18,8 +24,8 @@ static void M_FillStream(
     stream->character = (uint8_t)(seed % 16);
     stream->cpu = (uint8_t)(seed & 1);
     stream->lives = 5;
-    stream->unknown_9 = -2;
-    stream->unknown_a = 0x0302;
+    stream->stage_choice = -2;
+    stream->cpu_level = 0x0302;
     stream->stage = 3;
     stream->reserved_d[1] = 0xdd;
     stream->extends_given = 2;
@@ -57,7 +63,7 @@ static REPLAY_FILE *M_MakeFile(void)
     file->match = 1;
     file->initial_lives[0] = 8;
     file->initial_lives[1] = 10;
-    file->unknown_1e8[1] = 1;
+    file->variants[1] = 1;
     memcpy(file->date, "12/13", 6);
     memcpy(file->name, "Kuu", 4);
     for (int32_t i = 0; i < REPLAY_CONFIG_SIZE; i++) {
@@ -76,7 +82,7 @@ static REPLAY_FILE *M_MakeFile(void)
     file->unknown.after_key[1] = 0xf2;
     file->unknown.after_difficulty[3] = 0xf3;
     file->unknown.after_config[0x27] = 0xf4;
-    file->unknown.after_unknown_1e8[0] = 0xf5;
+    file->unknown.after_variants[0] = 0xf5;
     file->rounds[0] = M_MakeRound(61, 3, 10);
     file->rounds[3] = M_MakeRound(90, 3, 20);
     file->rounds[5] = M_MakeRound(7, 0, 30);
@@ -166,8 +172,8 @@ static void M_CheckStreamsEqual(
     CHECK_EQ_INT(a->rng_seed, b->rng_seed);
     CHECK_EQ_INT(a->character, b->character);
     CHECK_EQ_INT(a->cpu, b->cpu);
-    CHECK_EQ_INT(a->unknown_9, b->unknown_9);
-    CHECK_EQ_INT(a->unknown_a, b->unknown_a);
+    CHECK_EQ_INT(a->stage_choice, b->stage_choice);
+    CHECK_EQ_INT(a->cpu_level, b->cpu_level);
     CHECK_EQ_INT(a->stage, b->stage);
     CHECK(memcmp(a->reserved_d, b->reserved_d, sizeof(a->reserved_d)) == 0);
     CHECK_EQ_INT(a->extends_given, b->extends_given);
@@ -192,7 +198,7 @@ TEST(write_then_read_round_trips_every_field)
     CHECK_EQ_INT(read->mode, 2);
     CHECK_EQ_INT(read->match, 1);
     CHECK_EQ_INT(read->initial_lives[1], 10);
-    CHECK_EQ_INT(read->unknown_1e8[1], 1);
+    CHECK_EQ_INT(read->variants[1], 1);
     CHECK_EQ_STR(read->date, "12/13");
     CHECK_EQ_STR(read->name, "Kuu");
     CHECK(memcmp(read->config, file->config, sizeof(file->config)) == 0);
@@ -354,5 +360,57 @@ TEST(summary_lists_the_rounds_and_their_characters)
     CHECK(!summary.rounds[1]);
     CHECK_EQ_INT(summary.characters[3][0], 4);
     CHECK_EQ_INT(summary.characters[3][1], 5);
+    Replay_Free(file);
+}
+
+TEST(playback_restores_the_round_and_plays_its_streams)
+{
+    REPLAY_FILE *const file = M_MakeFile();
+    size_t size = 0;
+    uint8_t *const bytes = M_Encode(file, &size);
+    ReplayFiles_Add("demo/test.rpy", bytes, size);
+    Session_Reset();
+    Session_SetMode(SESSION_MODE_MATCH);
+    Session_SetRound(3);
+    CHECK(Result_Log(
+        Replay_Register(REPLAY_PLAY, "demo/test.rpy"), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(g_Session->run.characters[SIDE_P1], 4);
+    CHECK_EQ_INT(g_Session->run.characters[SIDE_P2], 5);
+    CHECK(!g_Session->run.cpu[SIDE_P1] && g_Session->run.cpu[SIDE_P2]);
+    CHECK_EQ_INT(g_Session->run.difficulty, 3);
+    CHECK_EQ_INT(g_Session->run.lives[SIDE_P1], 8);
+    CHECK_EQ_INT(g_Session->run.variants[SIDE_P2], 1);
+    CHECK_EQ_INT(g_Session->run.stage_choice, -2);
+    CHECK_EQ_INT(g_Session->match.stage, 3);
+    CHECK_EQ_INT(g_Session->sides[SIDE_P2].score.value, 21000);
+    CHECK_EQ_INT(g_Session->sides[SIDE_P1].extends, 2);
+    CHECK_EQ_INT(g_Random->seed, 20 + 0x1234);
+    Gui_FreeMsg();
+    Session_SetPlaying(true);
+    for (int32_t calc = 0; calc < 2; calc++) {
+        Chain_RunCalc();
+        CHECK_EQ_INT(g_Buttons[SIDE_P1].word, 20 + calc * 3);
+        CHECK_EQ_INT(g_Buttons[SIDE_P2].word, 21 + calc * 3);
+    }
+    Replay_Discard();
+    Chain_Shutdown();
+    Session_Reset();
+    ReplayFiles_Clear();
+    Replay_Free(file);
+}
+
+TEST(playback_fails_without_the_round)
+{
+    REPLAY_FILE *const file = M_MakeFile();
+    size_t size = 0;
+    uint8_t *const bytes = M_Encode(file, &size);
+    ReplayFiles_Add("demo/test.rpy", bytes, size);
+    Session_Reset();
+    Session_SetRound(1);
+    CHECK(!IS_OK(Replay_Register(REPLAY_PLAY, "demo/test.rpy")));
+    Replay_Discard();
+    Chain_Shutdown();
+    Session_Reset();
+    ReplayFiles_Clear();
     Replay_Free(file);
 }

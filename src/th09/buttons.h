@@ -97,6 +97,18 @@ void Buttons_Latch(const BUTTONS_SAMPLE input[BUTTONS_PLAYER_COUNT]);
 // counts, repeats, and pressed and released buttons.
 void Buttons_Update(SIDE_ID side);
 
+// Starts or ends replay playback: while it plays, Buttons_Update leaves P1
+// and P2 to Buttons_Play, and steps only the system input.
+void Buttons_SetPlaying(bool playing);
+
+// Steps the buttons of side, P1 or P2, on word in place of the player's
+// input, as Buttons_Update steps them, as replay playback does.
+void Buttons_Play(SIDE_ID side, uint16_t word);
+
+// Returns the word that side's players hold in the samples latched for
+// this tick, which Buttons_Update reads, also while a replay plays.
+uint16_t Buttons_ReadLive(SIDE_ID side);
+
 // Returns whether a button of mask went down on side this calc.
 bool Buttons_IsPressed(SIDE_ID side, uint16_t mask);
 

@@ -106,9 +106,10 @@ static void M_SampleEnemies(
 
 void Th09Native_Sample(void *const context, uint32_t *const row)
 {
-    row[TH09_COLUMN_p1_buttons] = g_Buttons[SIDE_P1].word;
-    row[TH09_COLUMN_p2_buttons] = g_Buttons[SIDE_P2].word;
-    row[TH09_COLUMN_shared_buttons] = g_Buttons[SIDE_SHARED].word;
+    // The live words, as retail's columns hold them also during playback.
+    row[TH09_COLUMN_p1_buttons] = Buttons_ReadLive(SIDE_P1);
+    row[TH09_COLUMN_p2_buttons] = Buttons_ReadLive(SIDE_P2);
+    row[TH09_COLUMN_shared_buttons] = Buttons_ReadLive(SIDE_SHARED);
     row[TH09_COLUMN_game_speed] = State_F32(GameTime_GetSpeed());
     row[TH09_COLUMN_stage] = 0;
     M_SampleStage(row, TH09_COLUMN_p1_stage_frames, SIDE_P1);
