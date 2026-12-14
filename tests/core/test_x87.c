@@ -54,7 +54,7 @@ TEST(sin_cos_tan_match_their_single_counterparts)
     CHECK(X87_Sin(0.0f) == 0.0f);
     CHECK(X87_Cos(0.0f) == 1.0f);
     CHECK(X87_Tan(0.0f) == 0.0f);
-    CHECK(Math_Abs(X87_Sin(1.5707963f) - 1.0f) < 0.0001f);
+    CHECK(Math_Abs(X87_Sin(MATH_HALF_PI) - 1.0f) < 0.0001f);
 }
 
 TEST(sincos_matches_sin_and_cos)
@@ -98,5 +98,5 @@ TEST(sincosscale2_rounds_the_first_product_before_the_second)
 TEST(atan2_matches_quadrants)
 {
     CHECK(X87_Atan2(0.0f, 1.0f) == 0.0f);
-    CHECK(Math_Abs(X87_Atan2(1.0f, 0.0f) - 1.5707963f) < 0.0001f);
+    CHECK(Math_Abs(X87_Atan2(1.0f, 0.0f) - MATH_HALF_PI) < 0.0001f);
 }

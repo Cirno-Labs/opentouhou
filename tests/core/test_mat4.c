@@ -1,5 +1,6 @@
 #include "tests/test.h"
 
+#include "core/math/common.h"
 #include "core/math/mat4.h"
 
 #include <math.h>
@@ -74,7 +75,7 @@ TEST(the_identity_quaternion_gives_the_identity)
 
 TEST(perspective_matches_the_documented_formula)
 {
-    const float fov_y = 1.0471976f; // pi/3
+    const float fov_y = MATH_PI_RATIO(1, 3);
     const float aspect = 1.3333333f;
     const float near_z = 1.0f;
     const float far_z = 100.0f;
@@ -97,8 +98,8 @@ TEST(project_maps_the_origin_to_the_viewport_center)
     const VEC3 at = { 0.0f, 0.0f, 0.0f };
     const VEC3 up = { 0.0f, 1.0f, 0.0f };
     const MAT4 view = Mat4_LookAtLH(eye, at, up);
-    const MAT4 projection =
-        Mat4_PerspectiveFovLH(1.0471976f, 640.0f / 480.0f, 1.0f, 100.0f);
+    const MAT4 projection = Mat4_PerspectiveFovLH(
+        MATH_PI_RATIO(1, 3), 640.0f / 480.0f, 1.0f, 100.0f);
     const VEC3 v = { 0.0f, 0.0f, 0.0f };
     const VEC3 r = Mat4_Project(v, &viewport, &projection, &view, &world);
     CHECK(M_Near(r.x, 320.0f));

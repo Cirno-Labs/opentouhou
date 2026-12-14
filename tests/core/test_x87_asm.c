@@ -255,6 +255,7 @@ static int64_t M_SweepCount(void)
 TEST(trig_functions_match_the_real_x87_over_game_ranges)
 {
     const int64_t count = M_SweepCount();
+    // raw pi: the sweep steps in double.
     const double range = 8.0 * 3.14159265358979323846;
     SWEEP_RESULT sin_r = { "Sin", 0, 0 };
     SWEEP_RESULT cos_r = { "Cos", 0, 0 };
