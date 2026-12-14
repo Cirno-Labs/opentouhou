@@ -29,8 +29,10 @@ class RawPiTest(unittest.TestCase):
             "#define TAU 6.283185307179586\n"
             "    spread = 0.19634955f;\n"
             "    angle = 1.5708f;\n"
+            "    angle += 1.2566371f;\n"
+            "#define M_FOV 0.31415927f\n"
         )
-        self.assertEqual(errors(text), [0, 1, 2, 3, 4, 5, 6])
+        self.assertEqual(errors(text), [0, 1, 2, 3, 4, 5, 6, 7, 8])
 
     def test_pi_defines_fail(self) -> None:
         text = (
