@@ -4,6 +4,7 @@
 
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/base/utils.h"
 #include "core/io/reader.h"
 #include "core/text/font_registry.h"
 
@@ -40,12 +41,31 @@ uint8_t *TestFonts_Read(const char *const name, size_t *const size)
     return data;
 }
 
+// The built-in fonts that TestFonts_Add read, kept for the whole program,
+// since many cases add them again.
+static struct {
+    const char *name;
+    uint8_t *data;
+    size_t size;
+} m_Read[2];
+
 void TestFonts_Add(const char *const name)
 {
-    size_t size;
-    uint8_t *const data = TestFonts_Read(name, &size);
-    CHECK(IS_OK(FontRegistry_Add(name, data, size)));
-    Mem_Free(data);
+    size_t i = 0;
+    for (; i < ARRAY_SIZE(m_Read) && m_Read[i].name != nullptr; i++) {
+        if (strcmp(m_Read[i].name, name) == 0) {
+            break;
+        }
+    }
+    if (i == ARRAY_SIZE(m_Read)) {
+        fprintf(stderr, "TestFonts_Add keeps only the built-in fonts\n");
+        abort();
+    }
+    if (m_Read[i].name == nullptr) {
+        m_Read[i].data = TestFonts_Read(name, &m_Read[i].size);
+        m_Read[i].name = name;
+    }
+    CHECK(IS_OK(FontRegistry_Add(name, m_Read[i].data, m_Read[i].size)));
 }
 
 void TestFonts_UseBuiltin(void)
