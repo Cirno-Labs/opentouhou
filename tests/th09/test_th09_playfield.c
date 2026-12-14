@@ -39,6 +39,16 @@ TEST(to_screen_offsets_by_the_viewport_of_the_side)
     CHECK(p2.y == 16.0f);
 }
 
+TEST(from_screen_undoes_to_screen)
+{
+    Playfield_Reset();
+    const VEC3 p2 =
+        Playfield_FromScreen(SIDE_P2, (VEC3) { 336.0f, 16.0f, 0.5f });
+    CHECK(p2.x == -144.0f);
+    CHECK(p2.y == 0.0f);
+    CHECK(p2.z == 0.5f);
+}
+
 TEST(a_box_touching_an_edge_is_in_the_area)
 {
     Playfield_Reset();

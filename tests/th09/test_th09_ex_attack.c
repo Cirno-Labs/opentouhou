@@ -129,9 +129,10 @@ static void M_Teardown(void)
 }
 
 // Starts an attack of type as ExAttack_Send would from P1 at pos in P1's
-// play area, or with origin from an enemy there, outside the pool.
-static EX_ATTACK M_Start(
-    const EX_ATTACK_TYPE *const type, const SIDE_ID origin, const VEC3 pos)
+// play area, or with origin and aim from an enemy there, outside the pool.
+static EX_ATTACK M_StartAimed(
+    const EX_ATTACK_TYPE *const type, const SIDE_ID origin, const VEC3 pos,
+    const EX_ATTACK_AIM aim)
 {
     EX_ATTACK attack = {
         .type = type,
@@ -140,9 +141,16 @@ static EX_ATTACK M_Start(
         .target_side = SIDE_P2,
         .pos = pos,
         .origin = origin,
+        .aim = aim,
     };
     CHECK(type->init(&attack));
     return attack;
+}
+
+static EX_ATTACK M_Start(
+    const EX_ATTACK_TYPE *const type, const SIDE_ID origin, const VEC3 pos)
+{
+    return M_StartAimed(type, origin, pos, (EX_ATTACK_AIM) {});
 }
 
 // Runs one frame of attack as the pool does, and returns whether it goes
@@ -538,6 +546,150 @@ TEST(lunasas_violin_fires_one_bullet_every_3_frames_until_frame_50)
     CHECK_EQ_INT(M_Run(&attack), 51);
     // On frames 21, 24 and so on to 51, the frame that ends it.
     CHECK_EQ_INT(M_CountBullets(SIDE_P2), 11);
+    M_End(&attack);
+    M_Teardown();
+}
+
+// The attacks that cross a side
+
+TEST(sakuyas_knives_send_a_twin_that_hits_as_five_circles_from_frame_30)
+{
+    M_Setup("sakuya_knives");
+    Session_SetCharacter(SIDE_P1, CHARACTER_SAKUYA);
+    CHECK(Result_Log(ExAttack_Register(), LOG_LEVEL_ERROR));
+    ExAttack_Send(3, SIDE_P1, m_From);
+    for (int32_t i = 0; i < 30; i++) {
+        Chain_RunCalc();
+        CHECK_EQ_INT(M_TakeThreats(), 0);
+    }
+    Chain_RunCalc();
+    CHECK_EQ_INT(g_Players[SIDE_P2].threats.count, 5);
+    for (int32_t i = 0; i < 5; i++) {
+        CHECK(g_Players[SIDE_P2].threats.items[i].radius == 12.0f);
+    }
+    M_TakeThreats();
+    int32_t frames = 0;
+    while (frames < 1000) {
+        Chain_RunCalc();
+        frames++;
+        if (M_TakeThreats() == 0) {
+            break;
+        }
+    }
+    CHECK(frames > 1 && frames < 1000);
+    ExAttack_Remove();
+    M_Teardown();
+}
+
+TEST(mystias_rings_have_columns_by_the_senders_shot_level)
+{
+    M_Setup("mystia_rings");
+    Session_SetDifficulty(0);
+    M_Player(SIDE_P1)->state.level = 10;
+    M_Player(SIDE_P1)->state.base_level = 1;
+    // Type 8, from an enemy on P2's side, lands on the right.
+    const EX_ATTACK_TYPE *const type = g_PlayerCharacterMystia.ex_attacks[2];
+    const VEC3 pos = { 0.0f, 100.0f, 0.0f };
+    EX_ATTACK attack = M_Start(type, SIDE_P2, pos);
+    M_Land(&attack);
+    CHECK(attack.pos.x == 144.0f && attack.pos.y == 192.0f);
+    int32_t frames = 0;
+    while (M_CountBullets(SIDE_P2) == 0 && frames < 100) {
+        CHECK(M_Step(&attack));
+        frames++;
+    }
+    // It fires once its timer, from 0 as it lands, reaches 30.
+    CHECK_EQ_INT(frames, 30);
+    CHECK_EQ_INT(M_CountBullets(SIDE_P2), 10 / 5 + 2);
+    M_Player(SIDE_P1)->state.level = 15;
+    for (int32_t i = 0; i < 10; i++) {
+        CHECK(M_Step(&attack));
+    }
+    CHECK_EQ_INT(M_CountBullets(SIDE_P2), 4 + 15 / 5 + 2);
+    M_End(&attack);
+    M_Teardown();
+}
+
+TEST(mystias_swoop_crosses_from_the_edge_firing_pairs)
+{
+    M_Setup("mystia_swoop");
+    const EX_ATTACK_TYPE *const type = g_PlayerCharacterMystia.ex_attacks[0];
+    EX_ATTACK attack = M_Start(type, SIDE_P1, m_From);
+    CHECK_EQ_INT(M_Land(&attack), 92);
+    CHECK(fabsf(attack.pos.x) == 144.0f);
+    CHECK(attack.pos.y >= 0.0f && attack.pos.y < 320.0f);
+    const VEC3 landed = attack.pos;
+    for (int32_t i = 0; i < 21; i++) {
+        CHECK(M_Step(&attack));
+    }
+    // It heads across, within 30 degrees, at 1.5.
+    const float dx = attack.pos.x - landed.x;
+    CHECK(landed.x < 0.0f ? dx > 1.29f : dx < -1.29f);
+    CHECK(M_Near(Vec3_Length(Vec3_Sub(attack.pos, landed)), 1.5f));
+    M_Run(&attack);
+    const int32_t bullets = M_CountBullets(SIDE_P2);
+    CHECK(bullets > 0 && bullets % 2 == 0);
+    M_End(&attack);
+    M_Teardown();
+}
+
+TEST(mystias_stream_from_an_enemy_heads_at_the_sends_heading)
+{
+    M_Setup("mystia_stream");
+    CHECK(Result_Log(ExAttack_Register(), LOG_LEVEL_ERROR));
+    const VEC3 pos = { 32.0f, 100.0f, 0.0f };
+    const EX_ATTACK_AIM aim = { .heading = MATH_HALF_PI };
+    ExAttack_SendFromEnemy(12, SIDE_P2, pos, aim);
+    const EX_ATTACK *const attack = &g_ExAttacks->attacks[0];
+    CHECK(attack->aim.heading == MATH_HALF_PI);
+    for (int32_t i = 0; i < 22; i++) {
+        Chain_RunCalc();
+    }
+    CHECK(attack->pos.x == pos.x && attack->pos.y == pos.y);
+    Chain_RunCalc();
+    CHECK(M_Near(attack->pos.x, pos.x));
+    CHECK(M_Near(attack->pos.y, pos.y + 1.5f));
+    // One bullet every 10 frames, from frame 30.
+    for (int32_t i = 0; i < 8; i++) {
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(M_CountBullets(SIDE_P2), 0);
+    Chain_RunCalc();
+    CHECK_EQ_INT(M_CountBullets(SIDE_P2), 1);
+    for (int32_t i = 0; i < 10; i++) {
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(M_CountBullets(SIDE_P2), 2);
+    ExAttack_Remove();
+    M_Teardown();
+}
+
+TEST(ayas_gust_dives_at_the_player_trailing_three_sprites)
+{
+    M_Setup("aya_gust");
+    const EX_ATTACK_TYPE *const type = g_PlayerCharacterAya.ex_attacks[0];
+    EX_ATTACK attack = M_Start(type, SIDE_P1, m_From);
+    CHECK_EQ_INT(attack.vm_count, 4);
+    CHECK_EQ_INT(M_Land(&attack), 92);
+    CHECK(attack.pos.y >= 0.0f && attack.pos.y < 128.0f);
+    for (int32_t i = 0; i < 20; i++) {
+        CHECK(M_Step(&attack));
+    }
+    CHECK_EQ_INT(M_TakeThreats(), 0);
+    const VEC3 player = g_Players[SIDE_P2].pos;
+    const float distance = Vec3_Length(Vec3_Sub(player, attack.pos));
+    CHECK(M_Step(&attack));
+    CHECK_EQ_INT(M_TakeThreats(), 1);
+    CHECK(g_Players[SIDE_P2].threats.items[0].radius == 12.0f);
+    for (int32_t i = 0; i < 8; i++) {
+        CHECK(M_Step(&attack));
+    }
+    CHECK(Vec3_Length(Vec3_Sub(player, attack.pos)) < distance);
+    // The trail lies behind, the further sprites further back.
+    const float near = attack.vms[1].pos_offset.y;
+    CHECK(near < 0.0f && attack.vms[3].pos_offset.y < near);
+    M_Run(&attack);
+    CHECK(attack.pos.y >= 480.0f);
     M_End(&attack);
     M_Teardown();
 }

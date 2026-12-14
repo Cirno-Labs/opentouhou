@@ -41,6 +41,16 @@ VEC3 Playfield_ToScreen(const SIDE_ID side, const VEC3 pos)
     };
 }
 
+VEC3 Playfield_FromScreen(const SIDE_ID side, const VEC3 pos)
+{
+    const VIEWPORT *const viewport = &m_Playfield.viewports[side];
+    return (VEC3) {
+        pos.x - viewport->x + m_Playfield.area.x,
+        pos.y - viewport->y + m_Playfield.area.y,
+        pos.z,
+    };
+}
+
 ANM_DRAW Playfield_GetDraw(const SIDE_ID side)
 {
     ANM_DRAW draw = Anm_GetScreenDraw();

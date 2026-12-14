@@ -17,25 +17,19 @@ static void M_SendExAttack1(ENEMY *const enemy, const ECL_INSTR *const instr)
     M_SendExAttack(enemy->side, 1, enemy->move.pos);
 }
 
-static void M_SendExAttack7(
-    [[maybe_unused]] ENEMY *const enemy,
-    [[maybe_unused]] const ECL_INSTR *const instr)
+static void M_SendExAttack7(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
-    // ex_attack: start type 7 once it is ported.
+    M_SendExAttack(enemy->side, 7, enemy->move.pos);
 }
 
-static void M_SendExAttack8(
-    [[maybe_unused]] ENEMY *const enemy,
-    [[maybe_unused]] const ECL_INSTR *const instr)
+static void M_SendExAttack8(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
-    // ex_attack: start type 8 once it is ported.
+    M_SendExAttack(enemy->side, 8, enemy->move.pos);
 }
 
-static void M_SendExAttack9(
-    [[maybe_unused]] ENEMY *const enemy,
-    [[maybe_unused]] const ECL_INSTR *const instr)
+static void M_SendExAttack9(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
-    // ex_attack: start type 9 once it is ported.
+    M_SendExAttack(enemy->side, 9, enemy->move.pos);
 }
 
 static void M_SendExAttack10(ENEMY *const enemy, const ECL_INSTR *const instr)
@@ -48,18 +42,24 @@ static void M_SendExAttack10(ENEMY *const enemy, const ECL_INSTR *const instr)
     M_SendExAttack(enemy->side, 10, pos);
 }
 
-static void M_SendExAttack11(
-    [[maybe_unused]] ENEMY *const enemy,
-    [[maybe_unused]] const ECL_INSTR *const instr)
+// Starts a stream of kind at the script's second floats, heading at its
+// first float.
+static void M_SendStream(const ENEMY *const enemy, const int32_t kind)
 {
-    // ex_attack: start type 11 once it is ported.
+    const ECL_VARS *const vars = &enemy->script.current->vars;
+    const VEC3 pos = { vars->floats2[0], vars->floats2[1], 0.0f };
+    const EX_ATTACK_AIM aim = { .heading = vars->floats[0] };
+    ExAttack_SendFromEnemy(kind, enemy->side, pos, aim);
 }
 
-static void M_SendExAttack12(
-    [[maybe_unused]] ENEMY *const enemy,
-    [[maybe_unused]] const ECL_INSTR *const instr)
+static void M_SendExAttack11(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
-    // ex_attack: start type 12 once it is ported.
+    M_SendStream(enemy, 11);
+}
+
+static void M_SendExAttack12(ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    M_SendStream(enemy, 12);
 }
 
 // Sends three, each toward a point 64 from pos at 72, 90 and 108
@@ -76,11 +76,9 @@ static void M_SendExAttack23(ENEMY *const enemy, const ECL_INSTR *const instr)
     M_SendExAttack(enemy->side, 23, enemy->move.pos);
 }
 
-static void M_SendExAttack24(
-    [[maybe_unused]] ENEMY *const enemy,
-    [[maybe_unused]] const ECL_INSTR *const instr)
+static void M_SendExAttack24(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
-    // ex_attack: start type 24 once it is ported.
+    M_SendExAttack(enemy->side, 24, enemy->move.pos);
 }
 
 // Freezes both sides while word 1, never a variable, is set.
