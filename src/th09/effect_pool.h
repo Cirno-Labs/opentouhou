@@ -53,6 +53,8 @@ typedef struct EFFECT {
     VEC3 origin; // the ring's center
     float radius; // the ring's radius
     float angle; // where the ring starts
+    // A character's focus area: its arc, or how far across it reaches.
+    float spread;
     // A ring's shape: its width, its segments, its y radius (an ellipse)
     // or, with waves, how far its radius waves, the ellipse's turn or where
     // the wave starts, and its waves.
