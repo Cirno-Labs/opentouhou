@@ -411,10 +411,10 @@ void Player_AddGauge(SIDE_ID side, float amount);
 void Player_SubGauge(SIDE_ID side, float amount);
 
 // Returns the angle from pos to side's player, or pi / 2 at the player.
-float Player_GetAngleTo(SIDE_ID side, VEC3 pos);
+float Player_GetAngleFrom(SIDE_ID side, VEC3 pos);
 
 // Returns the angle from side's player to pos, or pi / 2 at the player.
-float Player_GetAngleFrom(SIDE_ID side, VEC3 pos);
+float Player_GetAngleTo(SIDE_ID side, VEC3 pos);
 
 // Test enemy shapes against side's hitbox: a box of half size each way and
 // a circle of radius grown by the hitbox.

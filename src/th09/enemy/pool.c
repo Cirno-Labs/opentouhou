@@ -1155,7 +1155,7 @@ void EnemyPool_SpawnSpirit(
             Random_F32SignedInRange(0.015707964f) + MATH_HALF_PI;
         return;
     }
-    enemy->move.angle = Player_GetAngleTo(side, enemy->move.abs_pos)
+    enemy->move.angle = Player_GetAngleFrom(side, enemy->move.abs_pos)
         + Random_F32SignedInRange(MATH_PI_RATIO(1, 8));
 }
 

@@ -517,7 +517,7 @@ static void M_Turn(BULLET *const bullet, const BULLET_FLAG flag)
             bullet->angle = bullet->turn.angle;
             break;
         default: {
-            const float to = Player_GetAngleTo(M_SideOf(bullet), bullet->pos);
+            const float to = Player_GetAngleFrom(M_SideOf(bullet), bullet->pos);
             bullet->angle = Angle_AddNormalize(to, bullet->turn.angle);
             break;
         }
@@ -1120,7 +1120,7 @@ BULLET *BulletPool_FirePattern(
     BULLET_POOL *const pool = M_Get(side);
     ASSERT(shooter->type >= 0 && shooter->type < BULLET_TYPE_COUNT);
     const BULLET_SPRITES *const type = &pool->types[shooter->type];
-    const float aim_angle = Player_GetAngleTo(side, shooter->pos);
+    const float aim_angle = Player_GetAngleFrom(side, shooter->pos);
     BULLET *last = nullptr;
     for (int32_t row = 0; row < shooter->rows; row++) {
         for (int32_t col = 0; col < shooter->columns; col++) {
@@ -1162,7 +1162,7 @@ LASER *BulletPool_SpawnLaser(
         laser->active = true;
         laser->angle = shooter->angle1;
         if (shooter->aim == BULLET_AIM_FAN_AT_PLAYER) {
-            laser->angle += Player_GetAngleTo(side, shooter->pos);
+            laser->angle += Player_GetAngleFrom(side, shooter->pos);
         }
         laser->flags = (uint16_t)shooter->flags;
         Timer_Set(&laser->timer, 0);
