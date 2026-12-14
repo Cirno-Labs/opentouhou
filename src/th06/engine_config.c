@@ -57,9 +57,6 @@ static const CONFIG_OPTION m_Options[] = {
         ENGINE_CONFIG, "scores_layout", "capture_x", scores_layout.capture_x,
         368, 0, 640),
     CONFIG_BOOL(
-        ENGINE_CONFIG, "music_room_layout", "comment_overlap",
-        music_room_layout.comment_overlap, false),
-    CONFIG_BOOL(
         ENGINE_CONFIG, "ending_layout", "whole_lines",
         ending_layout.whole_lines, false),
     NOTE_CONFIG_OPTIONS(ENGINE_CONFIG, notes),

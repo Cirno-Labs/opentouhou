@@ -320,7 +320,7 @@ TEST(the_screen_draws_every_quad_once)
     M_Teardown();
 }
 
-TEST(comment_overlap_overlaps_both_halves_of_a_translated_comment)
+TEST(an_untranslated_comment_row_keeps_its_halves)
 {
     TestEngineFile_Load(
         EngineConfig_Load,
@@ -328,7 +328,43 @@ TEST(comment_overlap_overlaps_both_halves_of_a_translated_comment)
         "  byte_grid_advance: false, surface_width: 1024, source_trim: 0,"
         "  source_height: 32, shade_surface_width: true,"
         "}, draw_layout: {scale_3d_quads_by_texture_size: false},"
-        "music_room_layout: {comment_overlap: true},"
+        "music_comments: {'0': ["
+        "  'Translated', null, null, null, null, null, null, null,"
+        "]}}");
+    M_Setup("untranslated_comment", 3);
+    TestFonts_UseBuiltin();
+    CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
+    M_Run(9);
+    M_Press(m_Shoot);
+    const IMAGE *const image = GfxRecorder_TextureImage(Anm_GetTexture(0x2b));
+    // Row 1 is "Comment" from the original data: its first half draws, and
+    // its second half, which has no text, draws nothing.
+    int32_t first = 0;
+    int32_t second = 0;
+    for (int32_t y = 0; y < 16; y++) {
+        for (int32_t x = 0; x < 512; x++) {
+            first += image->pixels[((size_t)(y + 32) * 512 + (size_t)x) * 4 + 3]
+                != 0;
+            second +=
+                image->pixels[((size_t)(y + 48) * 512 + (size_t)x) * 4 + 3]
+                != 0;
+        }
+    }
+    CHECK(first > 20);
+    CHECK_EQ_INT(second, 0);
+    M_Teardown();
+    Anm_ShutdownText();
+    EngineConfig_Free();
+}
+
+TEST(a_translated_comment_overlaps_both_halves_of_its_row)
+{
+    TestEngineFile_Load(
+        EngineConfig_Load,
+        "{text_layout: {"
+        "  byte_grid_advance: false, surface_width: 1024, source_trim: 0,"
+        "  source_height: 32, shade_surface_width: true,"
+        "}, draw_layout: {scale_3d_quads_by_texture_size: false},"
         "music_comments: {'0': ["
         "  'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"
         "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW',"
