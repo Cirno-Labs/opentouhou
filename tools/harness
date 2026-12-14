@@ -13,6 +13,13 @@ that image, the run starts a container of it. A script's `backend clock
 pinned` line, or --pinned-clock for a script without one, makes its frames
 last as long as the native backend's and the game's work take no emulated
 time; the case keeps it in [backend] and replays so by itself.
+--mods IDS, or a script's `backend mods IDS` line, loads thcrap patches,
+such as lang_en, with their dependencies above the game's files, from the
+patches folder that --patches or $OPENTOUHOU_PATCHES gives
+(DIR/<repo>/<patch>/). The case keeps the full ids in [backend], and every
+replay loads them and needs --patches: the native backend with its own mod
+loader, the retail backend by injecting thcrap from the folder that
+--thcrap gives.
 The exit status is 0 when the run matches, 1 when a state row or a
 compared screenshot differs and 2 on an error.
 rows prints a case's state rows, the changed ones by default, and with a
@@ -24,6 +31,7 @@ import argparse
 import configparser
 import contextlib
 import io
+import json
 import os
 import platform
 import re
@@ -170,6 +178,106 @@ def start(
     return subprocess.run(command, env=env).returncode
 
 
+def installed_patches(root: Path) -> list[str]:
+    """Returns the ids, <repo>/<patch>, of the patches in root, in byte
+    order."""
+    return sorted(
+        f"{patch_js.parent.parent.name}/{patch_js.parent.name}"
+        for patch_js in root.glob("*/*/patch.js")
+    )
+
+
+def resolve_patch(installed: list[str], name: str, repo: str = "") -> str:
+    """Returns the id of the patch that name gives: an id names itself, and
+    a bare name the patch of that name in repo, or else in the first
+    repository in byte order that has one, as thcrap/patch/select.h does."""
+    if "/" in name:
+        if name in installed:
+            return name
+    else:
+        if f"{repo}/{name}" in installed:
+            return f"{repo}/{name}"
+        for patch_id in installed:
+            if patch_id.split("/")[1] == name:
+                return patch_id
+    raise SystemExit(f"harness: the patch {name} is not installed")
+
+
+def resolve_mods(args: argparse.Namespace, mods: str) -> str:
+    """Returns mods, patch names separated by commas, as full ids."""
+    if args.patches is None:
+        raise SystemExit(f"harness: the mods {mods} need --patches")
+    installed = installed_patches(args.patches)
+    return ",".join(resolve_patch(installed, name) for name in mods.split(","))
+
+
+def load_order(root: Path, mods: str) -> list[str]:
+    """Returns the patches that mods load, with their dependencies, in the
+    order that they apply: each after its dependencies, ties in byte order
+    of the ids, as thcrap/patch/select.h orders one chosen language."""
+    installed = installed_patches(root)
+    needs: dict[str, list[str]] = {}
+    pending = mods.split(",")
+    while pending:
+        patch_id = pending.pop()
+        if patch_id in needs:
+            continue
+        patch_js = json.loads((root / patch_id / "patch.js").read_text("utf-8"))
+        repo = patch_id.split("/")[0]
+        needs[patch_id] = [
+            resolve_patch(installed, name, repo)
+            for name in patch_js.get("dependencies", [])
+        ]
+        pending += needs[patch_id]
+    order: list[str] = []
+    while len(order) < len(needs):
+        ready = [
+            patch_id
+            for patch_id in sorted(needs)
+            if patch_id not in order and all(n in order for n in needs[patch_id])
+        ]
+        if not ready:
+            raise SystemExit(f"harness: the dependencies of {mods} form a loop")
+        order.append(ready[0])
+    return order
+
+
+def script_mods(script: Path | None) -> str | None:
+    """Returns the mods of the script's `backend mods` line, or None."""
+    if script is None:
+        return None
+    for line in script.read_text("utf-8").splitlines():
+        fields = line.split("#")[0].split()
+        if fields[:2] == ["backend", "mods"] and len(fields) == 3:
+            return fields[2]
+    return None
+
+
+def mods_argv(args: argparse.Namespace, mods: str | None, out: Path) -> list[str]:
+    """Returns the options of a run with mods, full ids, and writes the
+    thcrap run configuration of a retail run into out."""
+    argv = []
+    if args.patches is not None:
+        argv += ["--patches", program_path(args, args.patches)]
+    if not mods or args.backend != "retail":
+        return argv
+    if args.patches is None:
+        raise SystemExit(f"harness: the mods {mods} need --patches")
+    if args.thcrap is None:
+        raise SystemExit(f"harness: the mods {mods} need --thcrap on retail")
+    archives = [
+        {"archive": program_path(args, args.patches / patch_id) + "\\"}
+        for patch_id in load_order(args.patches, mods)
+    ]
+    config = {"console": False, "dat_dump": False, "patches": archives}
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / "thcrap.js"
+    path.write_text(json.dumps(config, indent=2) + "\n", "utf-8")
+    argv += ["--thcrap", program_path(args, args.thcrap)]
+    argv += ["--thcrap-config", program_path(args, path)]
+    return argv
+
+
 def common_argv(args: argparse.Namespace, role: str, out: Path) -> list[str]:
     argv = [
         role,
@@ -212,6 +320,12 @@ def capture(args: argparse.Namespace) -> int:
             argv += file_argv(args, spec)
         if args.note is not None:
             argv += ["--note", args.note]
+        mods = args.mods
+        if mods is not None:
+            mods = resolve_mods(args, mods)
+            argv += ["--mods", mods]
+        mods = mods or script_mods(args.script)
+        argv += mods_argv(args, mods, Path(out))
         return start(args, args.game, argv, Path(out))
 
 
@@ -232,8 +346,11 @@ def read_manifest(case: Path) -> configparser.ConfigParser:
 
 
 def replay(args: argparse.Namespace) -> int:
-    game = read_manifest(args.case)["case"]["game"]
+    manifest = read_manifest(args.case)
+    game = manifest["case"]["game"]
     argv = common_argv(args, "replay", args.out)
+    backend = manifest["backend"] if "backend" in manifest else {}
+    argv += mods_argv(args, backend.get("mods"), args.out)
     if args.fast:
         argv.append("--fast")
     if args.system_fonts:
@@ -403,6 +520,20 @@ def add_backend(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="pin a dosbox capture's clock where its script does not say",
     )
+    parser.add_argument(
+        "--patches",
+        type=Path,
+        default=os.environ.get("OPENTOUHOU_PATCHES"),
+        help="the folder of the mods' thcrap patches, DIR/<repo>/<patch>/ "
+        "(default: $OPENTOUHOU_PATCHES)",
+    )
+    parser.add_argument(
+        "--thcrap",
+        type=Path,
+        default=os.environ.get("OPENTOUHOU_THCRAP"),
+        help="thcrap's folder, for a retail run with mods "
+        "(default: $OPENTOUHOU_THCRAP)",
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -425,6 +556,9 @@ def main(argv: list[str] | None = None) -> int:
         help="stage FILE at PATH among the game's files from frame 0 on",
     )
     capture_parser.add_argument("--note")
+    capture_parser.add_argument(
+        "--mods", help="the thcrap patches to load, such as lang_en"
+    )
     capture_parser.add_argument("--out", type=Path, help="keep the run's output here")
     capture_parser.add_argument(
         "--shots", help="the frames to screenshot; requires --out"

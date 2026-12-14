@@ -2,6 +2,7 @@
 
 import importlib.machinery
 import importlib.util
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -123,6 +124,56 @@ class HarnessTest(unittest.TestCase):
         argv += [str(self.dir), "--live", "--window"]
         with self.assertRaises(SystemExit):
             harness.main(argv)
+
+    def write_patch(self, patch_id: str, dependencies: list[str]) -> None:
+        patch = self.dir / "patches" / patch_id
+        patch.mkdir(parents=True)
+        (patch / "patch.js").write_text(json.dumps({"dependencies": dependencies}))
+
+    def test_mods_load_after_their_dependencies(self) -> None:
+        self.write_patch("thpatch/lang_en", ["base_tsa", "nmlgc/script_latin"])
+        self.write_patch("nmlgc/base_tsa", [])
+        self.write_patch("nmlgc/script_latin", ["base_tsa"])
+        self.write_patch("a/base_tsa", [])
+        self.write_patch("a/lang_de", [])
+        patches = self.dir / "patches"
+        installed = harness.installed_patches(patches)
+        self.assertEqual(harness.resolve_patch(installed, "lang_en"), "thpatch/lang_en")
+        self.assertEqual(harness.resolve_patch(installed, "base_tsa"), "a/base_tsa")
+        self.assertEqual(
+            harness.load_order(patches, "thpatch/lang_en"),
+            ["a/base_tsa", "nmlgc/base_tsa", "nmlgc/script_latin", "thpatch/lang_en"],
+        )
+        with self.assertRaises(SystemExit):
+            harness.resolve_patch(installed, "lang_fr")
+
+    def test_a_retail_replay_with_mods_gets_a_thcrap_configuration(self) -> None:
+        self.write_patch("thpatch/lang_en", ["nmlgc/base_tsa"])
+        self.write_patch("nmlgc/base_tsa", [])
+        commands = []
+
+        def run(command, env=None):
+            commands.append(command)
+            return mock.Mock(returncode=0)
+
+        program = self.dir / "th06retail.exe"
+        program.write_bytes(b"")
+        out = self.dir / "out"
+        manifest = {"case": {"game": "th06"}, "backend": {"mods": "thpatch/lang_en"}}
+        argv = ["replay", str(self.dir / "c.othtc"), "--data", str(self.dir)]
+        argv += ["--out", str(out), "--backend", "retail", "--program", str(program)]
+        argv += ["--patches", str(self.dir / "patches"), "--thcrap", str(self.dir)]
+        with (
+            mock.patch.object(harness, "read_manifest", return_value=manifest),
+            mock.patch.object(harness, "under_wine", return_value=False),
+            mock.patch.object(harness.subprocess, "run", run),
+        ):
+            self.assertEqual(harness.main(argv), 0)
+        config = json.loads((out / "thcrap.js").read_text())
+        archives = [patch["archive"] for patch in config["patches"]]
+        self.assertTrue(archives[0].endswith("base_tsa\\"))
+        self.assertTrue(archives[1].endswith("lang_en\\"))
+        self.assertIn("--thcrap-config", commands[0])
 
     def test_stage_rpy_stages_into_the_games_slot(self) -> None:
         with mock.patch.object(stage_rpy.subprocess, "run") as run:

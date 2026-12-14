@@ -36,6 +36,26 @@ the time that each stage's timer starts with, right after the game sets
 them, on both backends. Cases that set every field to what the run
 would have anyway match the cases that set none, row for row.
 
+A run can load thcrap patches above the game's files, such as the
+English translation: `--mods lang_en` on a capture, or the script's
+`backend mods IDS` line, names them, and `--patches DIR` gives the
+folder that holds them as `DIR/<repo>/<patch>/`, such as a copy of the
+thpatch mirror. Each patch loads with its dependencies. The case keeps
+the full ids in `[backend]`, and every replay loads the same patches and
+fails when `--patches` is missing; `$OPENTOUHOU_PATCHES` stands in for
+it, so that `replay::check` replays such cases too. The native backend
+opens them with the port's own mod loader (`Mods_OpenStack` of
+`core/mods.h`), with every other patch of the folder left out. The
+retail backend injects thcrap, from the folder that `--thcrap` or
+`$OPENTOUHOU_THCRAP` gives, into the original before its own DLL, with a
+run configuration that `tools/harness` writes into the output directory
+as `thcrap.js`: the patches in the order that they apply, each after its
+dependencies. thcrap goes first so that the DLL's import hooks sit above
+thcrap's and the overlay still takes every file call. thcrap runs
+offline: the run configuration names local folders, and the launcher
+never starts thcrap's updater. Cases with mods carry the suffix `_en`
+for the English translation.
+
 `tools/stage_rpy` captures a case that plays one of the game's own
 replay files: it stages the file at the slot that `replay/GAME/rpy.ini`
 names and plays the input script that it names, which selects the slot
@@ -189,8 +209,9 @@ note. Its `[choices]` section holds the run's choices, such as th06's
 difficulty and character, once rather than in every row, its
 `[preconditions]` the staging steps in order, and `[start]` the start
 values. `[backend]` holds the options that a run of the case takes,
-which the harness checks: only `clock`, `emulated` (the default, also when
-it is missing) or `pinned`.
+which the harness checks: `clock`, `emulated` (the default, also when
+it is missing) or `pinned`, and `mods`, the ids of the thcrap patches
+that the run loads, separated by commas.
 
 `state.bin` packs the rows into chunks that each decode on their own,
 with a running hash that a replay checks on every row.
