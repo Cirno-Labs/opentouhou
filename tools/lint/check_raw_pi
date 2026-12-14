@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Fail when a multiple of pi is written as a raw number.
+
+Takes the paths of C files. Flags a decimal literal within 1e-5 of
+n/d pi (d up to 16, the value up to 4 pi), and a macro whose name has
+PI as a word of its own. Such a value is MATH_PI, MATH_TWO_PI,
+MATH_HALF_PI or MATH_QUARTER_PI from core/math/common.h, and any other
+multiple MATH_PI_RATIO(num, den). A literal that is an original's own
+rounding, off the constant by an ulp, carries "// raw pi:" and the
+reason on its line or on a comment line of its own just above it.
+"""
+
+import math
+import re
+import sys
+from pathlib import Path
+
+LITERAL_RE = re.compile(
+    r"(?<![\w.])(\d+\.\d*(?:[eE][-+]?\d+)?|\.\d+(?:[eE][-+]?\d+)?|\d+[eE][-+]?\d+)"
+    r"[fFlL]?(?![\w.])"
+)
+DEFINE_RE = re.compile(
+    r"^\s*#\s*define\s+\w*(?<![A-Za-z])PI(?![A-Za-z])", re.IGNORECASE
+)
+MARKER = "// raw pi:"
+DENOMINATORS = (1, 2, 3, 4, 6, 8, 12, 16)
+MULTIPLES = sorted({n * math.pi / d for d in DENOMINATORS for n in range(1, 4 * d + 1)})
+TOLERANCE = 1e-5
+MESSAGE = (
+    "write pi as MATH_PI, MATH_TWO_PI, MATH_HALF_PI or MATH_QUARTER_PI,"
+    " any other multiple as MATH_PI_RATIO(num, den)"
+)
+
+
+def is_pi_multiple(value: float) -> bool:
+    """Return whether value is n/d pi, to within the tolerance."""
+    return any(abs(value - multiple) <= multiple * TOLERANCE for multiple in MULTIPLES)
+
+
+def errors(lines: list[str]) -> list[int]:
+    """Return the indices of the lines that write pi as a raw number."""
+    found = []
+    for index, line in enumerate(lines):
+        above = lines[index - 1].strip() if index > 0 else ""
+        if MARKER in line or above.startswith(MARKER):
+            continue
+        code = line.split("//", 1)[0]
+        literals = (float(match.group(1)) for match in LITERAL_RE.finditer(code))
+        if DEFINE_RE.search(code) or any(map(is_pi_multiple, literals)):
+            found.append(index)
+    return found
+
+
+def main(argv: list[str] | None = None) -> int:
+    paths = [Path(path) for path in (sys.argv[1:] if argv is None else argv)]
+    failed = False
+    for path in paths:
+        for index in errors(path.read_text().split("\n")):
+            failed = True
+            print(f"{path}:{index + 1}: {MESSAGE}")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

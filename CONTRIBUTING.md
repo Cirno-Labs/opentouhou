@@ -99,6 +99,9 @@ Rules:
   (`"tests/test.h"`), never from the including file's directory.
 - A directory includes only the layers that it may use
   (`tools/lint/check_layers` lists them).
+- Pi is `MATH_PI`, `MATH_TWO_PI`, `MATH_HALF_PI` or `MATH_QUARTER_PI`,
+  any other multiple `MATH_PI_RATIO(num, den)`, never a literal
+  (lint-enforced).
 - Comments are `//` only.
 - In a header, a blank line comes before each commented function
   declaration, so that every documented function stands apart.
