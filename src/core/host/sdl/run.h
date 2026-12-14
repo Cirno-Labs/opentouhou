@@ -4,6 +4,7 @@
 // entry points, which set up core/host/sdl, tick the game and draw each
 // display frame, and g_SdlHost, which answers the game from those parts.
 
+#include "core/args.h"
 #include "core/base/result.h"
 #include "core/host/table.h"
 #include "core/ini.h"
@@ -41,6 +42,9 @@ typedef struct {
     // inside a zip or an .hdi.
     const char *const *data_files;
     int32_t data_file_count;
+    // The game's own command-line options and the struct they fill before
+    // init, parsed with the host's, or nullptr.
+    const ARG_TABLE *options;
     // Prepares the game. Called once, after the window exists.
     RESULT (*init)(void);
     // Advances the game by one 60 Hz step and draws it through core/gfx.

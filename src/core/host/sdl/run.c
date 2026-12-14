@@ -53,7 +53,9 @@ static const ARG_OPTION m_Options[] = {
     ARG_STRING_OF(
         M_ARGS, "--user-dir", folders.user_dir, "<dir>",
         "keep settings, scores and replays in <dir>"),
-    ARG_FLAG_OF(M_ARGS, "--version", version, "print the version and quit"),
+    ARG_FLAG_OF(
+        M_ARGS, "--version", version, "print the version and quit",
+        ARG_STANDALONE),
 };
 
 // Prepares stdout for printing. On Windows, a release build has no console
@@ -119,7 +121,9 @@ static RESULT M_Init(const int argc, char *const argv[], bool *const done)
     char *const program = Str_Format("o%s", m_Desc->id);
     char *const summary =
         Str_Format("Runs %s, version %s.", m_Desc->title, m_Desc->version);
-    const ARG_SCHEMA schema = ARG_SCHEMA_OF(program, summary, m_Options);
+    const ARG_SCHEMA schema = ARG_SCHEMA_OF(
+        program, summary, m_Options, .tables = m_Desc->options,
+        .table_count = m_Desc->options != nullptr ? 1 : 0);
     bool help;
     const RESULT result = Args_Parse(&schema, argc, argv, &args, &help);
     if (IS_OK(result) && help) {
