@@ -115,8 +115,9 @@ static const float m_CircleTurns[PLAYER_OPTION_COUNT] = {
 // The angles that trailing options turn to by the direction of the player,
 // from 1.
 static const float m_DirectionAngles[8] = {
-    MATH_HALF_PI, -MATH_HALF_PI,    0.0f,        MATH_PI, MATH_QUARTER_PI,
-    2.3561945f,   -MATH_QUARTER_PI, -2.3561945f,
+    MATH_HALF_PI,     -MATH_HALF_PI,        0.0f,
+    MATH_PI,          MATH_QUARTER_PI,      MATH_PI_RATIO(3, 4),
+    -MATH_QUARTER_PI, -MATH_PI_RATIO(3, 4),
 };
 
 static bool M_IsBombing(void)
@@ -1084,7 +1085,8 @@ static bool M_Hit(
             bullet->velocity.x *= 0.88f;
             bullet->velocity.y *= 0.88f;
         } else {
-            M_Linger(bullet, Random_F32InRange(1.5707964f) - 2.3561945f);
+            M_Linger(
+                bullet, Random_F32InRange(MATH_HALF_PI) - MATH_PI_RATIO(3, 4));
         }
         if (bullet->timer.current % 6 == 0) {
             EffectPool_Spawn(M_EFFECT_SHOT_HIT, pos, 1, COLOR_WHITE);

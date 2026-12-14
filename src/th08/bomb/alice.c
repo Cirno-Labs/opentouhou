@@ -7,6 +7,7 @@
 
 #include "core/base/color.h"
 #include "core/base/utils.h"
+#include "core/math/common.h"
 #include "stg/timer.h"
 
 #define M_CARRY_FRAMES 60 // of the doll flying to the middle
@@ -123,12 +124,12 @@ static bool M_UpdateEllipse(EFFECT *const effect, const float turn)
 static bool M_UpdateRightEllipse(EFFECT *const effect)
 {
     effect->ring.waves = 0.0f;
-    return M_UpdateEllipse(effect, 0.7853982f);
+    return M_UpdateEllipse(effect, MATH_QUARTER_PI);
 }
 
 static bool M_UpdateLeftEllipse(EFFECT *const effect)
 {
-    return M_UpdateEllipse(effect, -0.7853982f);
+    return M_UpdateEllipse(effect, -MATH_QUARTER_PI);
 }
 
 // Widens an octagon out to radius 192.

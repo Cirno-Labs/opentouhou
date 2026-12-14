@@ -18,6 +18,7 @@
 #include "core/base/color.h"
 #include "core/base/log.h"
 #include "core/base/utils.h"
+#include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
@@ -655,13 +656,13 @@ static void M_DropTimeOrbs(
 static void M_DropTimeOrbPair(SPELL_CARD *const sc)
 {
     const EFFECT *const effect = sc->capture_effect;
-    float angle = (Timer_GetFloat(&effect->timer) - 10.0f) * 6.2831855f / 40.0f
-        - 1.5707964f;
+    float angle = (Timer_GetFloat(&effect->timer) - 10.0f) * MATH_TWO_PI / 40.0f
+        - MATH_HALF_PI;
     angle = Angle_AddNormalize(angle, 0.0f);
     int32_t count = MIN(sc->time_orb_bonus, M_TIME_ORB_ITEMS);
     M_DropTimeOrbs(effect, angle, count);
     sc->time_orb_bonus -= count;
-    angle = Angle_AddNormalize(angle, 3.1415927f);
+    angle = Angle_AddNormalize(angle, MATH_PI);
     count = MIN(sc->time_orb_bonus, M_TIME_ORB_ITEMS);
     // The original drops six on the second side, whatever it counts.
     M_DropTimeOrbs(effect, angle, 6);

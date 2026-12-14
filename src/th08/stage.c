@@ -42,7 +42,7 @@
 #define M_LINE_QUAD_SIZE 36
 #define M_INSTANCE_SIZE 16
 #define M_INSTR_SIZE 20
-#define M_FOV 0.5235988f
+#define M_FOV MATH_PI_RATIO(1, 6)
 #define M_FIXED_FOV 0.31415927f
 
 static STAGE m_Stage;
