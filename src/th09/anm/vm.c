@@ -326,6 +326,11 @@ static RESULT M_Next(
     const int32_t offset = Reader_ReadI32(file);
     MUST(Reader_Result(file));
     FAIL_IF(sprite_count < 0 || script_count < 0, "bad header");
+    // Checked before the chain's tables are allocated from the counts.
+    FAIL_IF(
+        4 * (uint64_t)sprite_count + 8 * (uint64_t)script_count
+            > Reader_Size(file) - base,
+        "the sprite and script tables run past the file");
     FAIL_IF(
         offset != 0
             && (offset < 0
