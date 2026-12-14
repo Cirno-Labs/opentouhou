@@ -287,9 +287,27 @@ th08_tests = {
     },
 }
 
+# Each test's sources beyond its own compile once, into
+# th08_test_objects, and the test takes their objects from there. They
+# link as objects, ahead of the libraries, as the fakes need.
+th08_test_sources = []
+foreach name, t : th08_tests
+  foreach source : t.get('sources', [])
+    if source not in th08_test_sources
+      th08_test_sources += source
+    endif
+  endforeach
+endforeach
+th08_test_objects = static_library(
+  'th08_test_objects',
+  th08_test_sources,
+  implicit_include_directories: false,
+  dependencies: [core_dep, sdl3],
+  build_by_default: false,
+)
 foreach name, t : th08_tests
   part = t.get('part', name.replace('/', '_'))
-  t_objects = []
+  t_objects = [th08_test_objects.extract_objects(t.get('sources', []))]
   # A test links the host fake unless it says 'host': false.
   if t.get('host', true)
     t_objects += test_host_fake
@@ -303,7 +321,6 @@ foreach name, t : th08_tests
     executable(
       'test_' + part,
       t.get('main', 'test_' + part + '.c'),
-      t.get('sources', []),
       objects: t_objects,
       c_args: t.get('c_args', []),
       implicit_include_directories: false,
