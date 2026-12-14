@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/th09/th09_menu_setup.h"
 #include "th09/menu.h"
+#include "th09/network.h"
 #include "th09/progress.h"
 #include "th09/scene.h"
 #include "th09/scenes/title.h"
@@ -175,9 +176,19 @@ TEST(the_same_character_on_both_sides_takes_the_other_variant)
     MenuSetup_Stop();
 }
 
-TEST(the_netplay_entry_goes_back_to_the_match_menu)
+// Hosts on a free port, so that the tests need no fixed one.
+static void M_HostAnywhere(void)
+{
+    SETTINGS settings = *g_Settings;
+    settings.netplay.host[0] = '\0';
+    settings.netplay.port = 0;
+    Settings_Set(&settings);
+}
+
+TEST(the_netplay_entry_waits_for_the_other_side_until_a_cancel)
 {
     MenuSetup_Start("netplay");
+    M_HostAnywhere();
     M_OpenSelect(1);
     for (int32_t i = 0; i < 4; i++) {
         MenuSetup_Press(m_Down);
@@ -187,5 +198,24 @@ TEST(the_netplay_entry_goes_back_to_the_match_menu)
     CHECK_EQ_INT(g_Session->run.match, SESSION_MATCH_NETPLAY);
     CHECK(Scene_IsOpen(SCENE_SELECT));
     CHECK_EQ_INT(g_Settings->difficulty, 1);
+    CHECK(Network_IsOpen());
+    MenuSetup_Press(m_Bomb);
+    MenuSetup_Run(10);
+    CHECK(!Network_IsOpen());
+    CHECK(Scene_IsOpen(SCENE_SELECT));
+    MenuSetup_Stop();
+}
+
+TEST(leaving_the_select_closes_the_network)
+{
+    MenuSetup_Start("netplay_leave");
+    M_HostAnywhere();
+    M_OpenSelect(0);
+    NETWORK_CONFIG config = { .hosting = true };
+    CHECK(Result_Log(Network_Open(&config), LOG_LEVEL_ERROR));
+    MenuSetup_Tick(m_Bomb);
+    MenuSetup_Run(20);
+    CHECK(!Scene_IsOpen(SCENE_SELECT));
+    CHECK(!Network_IsOpen());
     MenuSetup_Stop();
 }

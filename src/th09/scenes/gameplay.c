@@ -6,6 +6,7 @@
 #include "th09/enemy.h"
 #include "th09/ex_attack.h"
 #include "th09/gui.h"
+#include "th09/network.h"
 #include "th09/player.h"
 #include "th09/replay.h"
 #include "th09/scene.h"
@@ -64,7 +65,9 @@ static RESULT M_StartStage(const bool loads)
     Session_StartStage(loads);
     m_Gameplay.demo_frames = 0;
     // saves: the high score entry takes today's date.
-    Session_SetCharges(g_Settings->charges);
+    // A match over the network plays each side's own charge setting.
+    const bool networked = Network_IsRunning();
+    Session_SetCharges(networked ? Network_GetCharges() : g_Settings->charges);
     if (loads) {
         Session_StartGame(g_Settings->lives);
         Replay_Discard();
@@ -276,6 +279,7 @@ static void M_End(const SCENE to)
     M_RemoveModules();
     if (to != SCENE_GAMEPLAY) {
         Replay_Discard();
+        Network_Close();
     }
 }
 

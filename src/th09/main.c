@@ -5,6 +5,7 @@
 #include "th09/data.h"
 #include "th09/engine_config.h"
 #include "th09/game.h"
+#include "th09/network.h"
 #include "th09/progress.h"
 #include "th09/saves.h"
 #include "th09/scenes/gameplay.h"
@@ -110,6 +111,7 @@ const GAME_DESC g_GameDesc = {
     .save_settings = Settings_Save,
     .data_files = g_DataArchives,
     .data_file_count = DATA_ARCHIVE_COUNT,
+    .options = &g_NetworkOptions,
     .init = M_Init,
     .tick = M_Tick,
     .shutdown = M_Shutdown,
