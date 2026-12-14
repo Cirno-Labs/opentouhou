@@ -5,6 +5,8 @@
 #include "th09/session.h"
 #include "th09/sound.h"
 
+#include "stg/chain.h"
+
 #define M_ENEMY (&g_EclSetupEnemy)
 
 TEST(function_1_freezes_both_sides_as_word_1_says)
@@ -31,6 +33,33 @@ TEST(function_1_freezes_both_sides_as_word_1_says)
     CHECK(g_Session->match.frozen[SIDE_P1]);
     EclSetup_Frames(enemy, 1);
     CHECK(!g_Session->match.frozen[SIDE_P2]);
+    EclSetup_Teardown();
+}
+
+TEST(a_freeze_holds_only_the_enemies_after_the_freezer_on_its_frame)
+{
+    EclSetup_Prepare("frozen_order");
+    const int32_t mover = EclBuilder_BeginSub(M_ENEMY);
+    const int32_t freezer = EclBuilder_BeginSub(M_ENEMY);
+    EclBuilder_BeginSub(&g_EclSetupCharacter);
+    ECL_INSTR(
+        M_ENEMY, mover, 0, ECL_OP_SET_MOTION, 0, ECL_F(0.0f), ECL_F(2.0f));
+    ECL_INSTR(M_ENEMY, freezer, 1, ECL_OP_CALL_FUNC, 0, ECL_FUNC_SET_FROZEN, 1);
+    EclSetup_Register();
+    const VEC3 pos = { 10.0f, 50.0f, 0.0f };
+    const ENEMY *const before =
+        EclSetup_Spawn(ECL_FILE_ENEMY, mover, pos, false);
+    EclSetup_Spawn(ECL_FILE_ENEMY, freezer, pos, false);
+    const ENEMY *const after =
+        EclSetup_Spawn(ECL_FILE_ENEMY, mover, pos, false);
+    CHECK(before < after);
+    const float start = after->move.pos.x;
+    CHECK_EQ_INT((int32_t)Chain_RunCalc(), (int32_t)CHAIN_RUN_CONTINUE);
+    CHECK(g_Session->match.frozen[SIDE_P1]);
+    CHECK(before->move.pos.x == start + 2.0f);
+    CHECK(after->move.pos.x == start);
+    Session_SetFrozen(SIDE_P1, false);
+    Session_SetFrozen(SIDE_P2, false);
     EclSetup_Teardown();
 }
 
