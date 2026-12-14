@@ -11,14 +11,14 @@ test(
   ),
   suite: 'unit',
 )
-th01_boss_fixtures = files('th01_boss.c')
+th01_boss_fixtures = ['th01_boss.c']
 # The program test boots the real program with the test assets, whose
 # bosses load from written files, over the audio backend fake; gameplay
 # runs the real gameplay, bonus and pause scenes over the same.
-th01_program_sources = files(
+th01_program_sources = [
   '../audio_backend_fake.c',
   'th01_assets.c',
-)
+]
 th01_core_libs = [
   'core_hash_lib',
   'core_config_lib',
@@ -102,16 +102,37 @@ th01_tests = [
   {'name': 'stage_obstacles', 'host': false, 'files': true},
 ]
 
+# Each test's sources beyond its own compile once, into
+# th01_test_objects, and the test takes their objects from there. They
+# link as objects, ahead of the libraries, as the fakes need.
+th01_test_sources = []
+th01_test_builds = []
 foreach t : th01_tests
-  t_name = t.get('name')
-  t_sources = ['test_th01_' + t_name + '.c'] + t.get('sources', [])
+  t_sources = t.get('sources', [])
   if t.get('fakes', []).length() > 0
     t_sources += ['fakes/fake.c']
   endif
   foreach f : t.get('fakes', [])
     t_sources += ['fakes/' + f + '.c']
   endforeach
-  t_objects = []
+  foreach source : t_sources
+    if source not in th01_test_sources
+      th01_test_sources += source
+    endif
+  endforeach
+  th01_test_builds += t + {'sources': t_sources}
+endforeach
+th01_test_objects = static_library(
+  'th01_test_objects',
+  th01_test_sources,
+  implicit_include_directories: false,
+  dependencies: [core_dep, sdl3],
+  build_by_default: false,
+)
+
+foreach t : th01_test_builds
+  t_name = t.get('name')
+  t_objects = [th01_test_objects.extract_objects(t.get('sources'))]
   # A test links the host fake unless it says 'host': false.
   if t.get('host', true)
     t_objects += test_host_fake
@@ -136,7 +157,7 @@ foreach t : th01_tests
     'th01/' + t_name,
     executable(
       'test_th01_' + t_name,
-      t_sources,
+      'test_th01_' + t_name + '.c',
       objects: t_objects,
       implicit_include_directories: false,
       link_with: t_libs,
