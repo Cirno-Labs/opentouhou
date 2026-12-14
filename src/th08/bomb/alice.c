@@ -11,7 +11,7 @@
 #include "stg/timer.h"
 
 #define M_CARRY_FRAMES 60 // of the doll flying to the middle
-#define M_CARRY_TURN -0.31415927f
+#define M_CARRY_TURN -MATH_PI_RATIO(1, 10)
 #define M_FLARE_INTERVAL 4
 #define M_BURST_INTERVAL 10
 #define M_NO_ITEM 6

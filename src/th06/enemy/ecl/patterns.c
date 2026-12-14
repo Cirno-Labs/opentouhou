@@ -83,13 +83,14 @@ static void M_StarPattern(ENEMY *const enemy, const int32_t *const arg)
         m_Star.from = enemy->move.pos;
         m_Star.to = g_Player->pos;
         m_Star.angles[0] = Random_F32InRange(MATH_TWO_PI) - MATH_PI;
-        m_Star.angles[1] = Angle_AddNormalize(m_Star.angles[0], 2.5132742f);
+        m_Star.angles[1] =
+            Angle_AddNormalize(m_Star.angles[0], MATH_PI_RATIO(4, 5));
     }
     if (state->int_vars[2] % 30 == 0) {
         m_Star.angles[0] = m_Star.angles[1];
         for (int32_t i = 1; i < 6; i++) {
             m_Star.angles[i] =
-                Angle_AddNormalize(m_Star.angles[i - 1], 2.5132742f);
+                Angle_AddNormalize(m_Star.angles[i - 1], MATH_PI_RATIO(4, 5));
         }
     }
     if (state->int_vars[2] % 6 == 0) {

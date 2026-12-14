@@ -559,10 +559,10 @@ TEST(the_aim_angle_turns_against_the_move_up_to_its_limit)
     const float step = -(4.0f / 4.0f) * MATH_PI / 5.0f / 10.0f;
     CHECK(g_Player->shots.aim_angle == -MATH_HALF_PI - step);
     M_Frames(20);
-    CHECK(g_Player->shots.aim_angle == -0.9424778f);
+    CHECK(g_Player->shots.aim_angle == -MATH_PI_RATIO(3, 10));
     M_Hold(M_SHOOT | M_LEFT | M_FOCUS);
     M_Frame();
-    CHECK(g_Player->shots.aim_angle == -0.9424778f);
+    CHECK(g_Player->shots.aim_angle == -MATH_PI_RATIO(3, 10));
     M_TearDown();
 }
 

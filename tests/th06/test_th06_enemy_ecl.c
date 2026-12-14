@@ -1856,14 +1856,15 @@ TEST(star_pattern_fires_five_points_every_sixth_frame)
     RANDOM_STATE expected = *g_Random;
     float angles[6];
     angles[0] = RandomReference_F32InRange(&expected, MATH_TWO_PI) - MATH_PI;
-    angles[1] = Angle_AddNormalize(angles[0], 2.5132742f);
+    angles[1] = Angle_AddNormalize(angles[0], MATH_PI_RATIO(4, 5));
     for (int32_t frame = 0; frame < 13; frame++) {
         const int32_t fired = fake_Bullet.fire_count;
         M_Frame();
         if (frame % 30 == 0) {
             angles[0] = angles[1];
             for (int32_t i = 1; i < 6; i++) {
-                angles[i] = Angle_AddNormalize(angles[i - 1], 2.5132742f);
+                angles[i] =
+                    Angle_AddNormalize(angles[i - 1], MATH_PI_RATIO(4, 5));
             }
         }
         if (frame == 12) {

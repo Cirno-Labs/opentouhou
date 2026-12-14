@@ -1638,9 +1638,9 @@ TEST(the_beams_draw_along_their_angles_turned_a_quarter)
         const int32_t i = 2;
         const ANM_VM *const vm =
             focused != 0 ? &g_Bomb->parts[0].vms[i] : &g_Bomb->parts[i].vms[0];
-        const float angle = focused != 0
-            ? 0.62831855f * (float)i / 3.0f - MATH_PI + 1.2566371f
-            : g_Bomb->parts[i].laser_angle;
+        const float fan = MATH_PI_RATIO(1, 5) * (float)i / 3.0f - MATH_PI
+            + MATH_PI_RATIO(2, 5);
+        const float angle = focused != 0 ? fan : g_Bomb->parts[i].laser_angle;
         const float half = M_SPRITE_SIZE * vm->scale_y / 2.0f;
         CHECK(vm->pos.x == 32.0f + (100.0f + X87_Cos(angle) * half));
         CHECK(vm->pos.y == 16.0f + (M_START_Y + X87_Sin(angle) * half));

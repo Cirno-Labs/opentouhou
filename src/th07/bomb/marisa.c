@@ -351,8 +351,8 @@ static void M_DrawMarisaBFocused(BOMB *const bomb, const ANM_DRAW *const draw)
 {
     for (int32_t i = 0; i < M_SPARK_SPRITES; i++) {
         ANM_VM *const vm = &bomb->parts[0].vms[i];
-        const float angle =
-            0.62831855f * (float)i / 3.0f - MATH_PI + 1.2566371f;
+        const float angle = MATH_PI_RATIO(1, 5) * (float)i / 3.0f - MATH_PI
+            + MATH_PI_RATIO(2, 5);
         M_PlaceBeam(bomb, vm, angle);
         Anm_Draw(vm, draw);
     }

@@ -43,7 +43,7 @@
 #define M_INSTANCE_SIZE 16
 #define M_INSTR_SIZE 20
 #define M_FOV MATH_PI_RATIO(1, 6)
-#define M_FIXED_FOV 0.31415927f
+#define M_FIXED_FOV MATH_PI_RATIO(1, 10)
 
 static STAGE m_Stage;
 const STAGE *const g_Stage = &m_Stage;
