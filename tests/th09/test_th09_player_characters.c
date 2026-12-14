@@ -593,3 +593,51 @@ TEST(medicines_combo_spends_its_cost_per_attack)
     CHECK_EQ_INT(combo.extra_points, 0);
     M_Teardown();
 }
+
+// Komachi
+
+TEST(komachis_shots_aim_at_the_orb_target_or_straight_up)
+{
+    M_Setup("komachi_shots");
+    const SHOT_FIRE fire = g_PlayerCharacterKomachi.shots.fire[7];
+    const SHOT shot = {
+        .frame = 3,
+        .angle = 0.25f,
+        .speed = 4.0f,
+        .sound = -1,
+    };
+    PLAYER_BULLET bullet = {};
+    CHECK(!fire(SIDE_P1, &bullet, 2, &shot));
+    CHECK(fire(SIDE_P1, &bullet, 3, &shot));
+    CHECK(M_Near(bullet.angle, -1.5707964f));
+    CHECK(M_Near(bullet.velocity.y, -4.0f));
+    M_Player(SIDE_P1)->orb_target = M_FromPlayer(100.0f, 0.0f);
+    bullet = (PLAYER_BULLET) {};
+    CHECK(fire(SIDE_P1, &bullet, 3, &shot));
+    CHECK(M_Near(bullet.angle, 0.25f));
+    CHECK(M_Near(bullet.velocity.x, cosf(0.25f) * 4.0f));
+    CHECK(M_Near(bullet.velocity.y, sinf(0.25f) * 4.0f));
+    M_Teardown();
+}
+
+TEST(komachis_combo_spends_its_cost_per_attack)
+{
+    M_Setup("komachi_combo");
+    const int32_t cost = (40 - g_Session->rank.value) * 4;
+    PLAYER_COMBO combo = { .extra_points = cost + 2 };
+    g_PlayerCharacterKomachi.combo(SIDE_P1, (VEC3) {}, &combo);
+    CHECK_EQ_INT(combo.extra_points, 2);
+    M_Teardown();
+}
+
+// Eiki
+
+TEST(eikis_combo_spends_its_cost_per_attack)
+{
+    M_Setup("eiki_combo");
+    const int32_t cost = (28 - g_Session->rank.value) * 5;
+    PLAYER_COMBO combo = { .extra_points = cost * 2 + cost - 1 };
+    g_PlayerCharacterEiki.combo(SIDE_P1, (VEC3) {}, &combo);
+    CHECK_EQ_INT(combo.extra_points, cost - 1);
+    M_Teardown();
+}
