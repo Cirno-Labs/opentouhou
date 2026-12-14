@@ -4,26 +4,43 @@
 
 #include <string.h>
 
-TEST(original_priority_matrix_reaches_the_driver_at_the_update_boundary)
+// Plays each effect from first to end - 1 and then each of the 33 effects,
+// and checks that the one of higher priority reaches the driver at the
+// next update, the second on a tie.
+static void M_CheckPriorities(const int16_t first, const int16_t end)
 {
     TEST_SOUND sound;
     TestSound_Init(&sound);
     const uint8_t priorities[33] = {
         0, 0, 32, 9, 2, 16, 5, 6, 48, 8, 9, 5, 16, 10, 17, 12, 32, 32, 16,
     };
-    for (int16_t first = 0; first < 33; first++) {
-        for (int16_t second = 0; second < 33; second++) {
+    for (int16_t one = first; one < end; one++) {
+        for (int16_t two = 0; two < 33; two++) {
             Audio_ResetEffects();
-            Audio_PlayEffect(first);
-            Audio_PlayEffect(second);
+            Audio_PlayEffect(one);
+            Audio_PlayEffect(two);
             TestSound_Check(&sound, -1);
             Audio_UpdateEffects();
             TestSound_Check(
-                &sound,
-                priorities[first] <= priorities[second] ? second : first);
+                &sound, priorities[one] <= priorities[two] ? two : one);
         }
     }
     TestSound_Free(&sound);
+}
+
+TEST(original_priority_matrix_from_effects_0_to_10)
+{
+    M_CheckPriorities(0, 11);
+}
+
+TEST(original_priority_matrix_from_effects_11_to_21)
+{
+    M_CheckPriorities(11, 22);
+}
+
+TEST(original_priority_matrix_from_effects_22_to_32)
+{
+    M_CheckPriorities(22, 33);
 }
 
 TEST(original_hold_frames_reject_low_priority_until_the_expiry_update)

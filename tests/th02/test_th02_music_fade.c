@@ -72,89 +72,125 @@ static void M_Advance(FIXTURE *const fixture, const uint32_t frames)
     CHECK(!Audio_Failed());
 }
 
-TEST(scene_wait_matches_driver_phase_across_start_counter_wrap_and_fades)
+// The fades start at each driver phase, after each start count, at the
+// speeds 15 and 40 in turn; the scene wait must end at the driver's frame
+// and measure.
+static const uint32_t m_Phases[] = { 0, 13, 883 };
+static const uint8_t m_Counts[] = { 0, 1, 6, 7, 8, 9, 247, 248, 254, 255 };
+static const struct {
+    uint32_t frames;
+    uint16_t ready_measure;
+    uint16_t stop_measure;
+} m_Boundaries[][10] = {
+    {
+        { 120517, 155, 164 },
+        { 48739, 64, 64 },
+        { 115201, 155, 164 },
+        { 43422, 64, 64 },
+        { 113428, 155, 164 },
+        { 48739, 73, 73 },
+        { 114314, 429, 438 },
+        { 42536, 338, 338 },
+        { 115201, 438, 448 },
+        { 43422, 347, 347 },
+    },
+    {
+        { 120504, 155, 164 },
+        { 48726, 64, 64 },
+        { 115188, 155, 164 },
+        { 43409, 64, 64 },
+        { 120505, 164, 173 },
+        { 48726, 73, 73 },
+        { 114301, 429, 438 },
+        { 49612, 347, 347 },
+        { 115188, 438, 448 },
+        { 43409, 347, 347 },
+    },
+    {
+        { 119634, 154, 163 },
+        { 47856, 63, 63 },
+        { 114318, 154, 163 },
+        { 42539, 63, 63 },
+        { 119635, 163, 172 },
+        { 47856, 72, 72 },
+        { 113431, 428, 437 },
+        { 48742, 346, 346 },
+        { 114318, 437, 447 },
+        { 42539, 346, 346 },
+    },
+};
+
+// Fades the song from phase at the start counts first to end - 1 and
+// checks where each fade ends.
+static void M_CheckFades(
+    const size_t phase, const size_t first, const size_t end)
 {
-    const uint32_t phases[] = { 0, 13, 883 };
-    const uint8_t counts[] = { 0, 1, 6, 7, 8, 9, 247, 248, 254, 255 };
-    const struct {
-        uint32_t frames;
-        uint16_t ready_measure;
-        uint16_t stop_measure;
-    } boundaries[][10] = {
-        {
-            { 120517, 155, 164 },
-            { 48739, 64, 64 },
-            { 115201, 155, 164 },
-            { 43422, 64, 64 },
-            { 113428, 155, 164 },
-            { 48739, 73, 73 },
-            { 114314, 429, 438 },
-            { 42536, 338, 338 },
-            { 115201, 438, 448 },
-            { 43422, 347, 347 },
-        },
-        {
-            { 120504, 155, 164 },
-            { 48726, 64, 64 },
-            { 115188, 155, 164 },
-            { 43409, 64, 64 },
-            { 120505, 164, 173 },
-            { 48726, 73, 73 },
-            { 114301, 429, 438 },
-            { 49612, 347, 347 },
-            { 115188, 438, 448 },
-            { 43409, 347, 347 },
-        },
-        {
-            { 119634, 154, 163 },
-            { 47856, 63, 63 },
-            { 114318, 154, 163 },
-            { 42539, 63, 63 },
-            { 119635, 163, 172 },
-            { 47856, 72, 72 },
-            { 113431, 428, 437 },
-            { 48742, 346, 346 },
-            { 114318, 437, 447 },
-            { 42539, 346, 346 },
-        },
-    };
-    for (size_t phase = 0; phase < ARRAY_SIZE(phases); phase++) {
-        for (size_t count = 0; count < ARRAY_SIZE(counts); count++) {
-            FIXTURE fixture;
-            M_Init(&fixture);
-            M_Advance(&fixture, phases[phase]);
-            Audio_StartSong();
-            M_Advance(
-                &fixture, (uint32_t)((uint64_t)counts[count] * 737280 / 832));
-            const int8_t speed = count % 2 == 0 ? 15 : 40;
-            Audio_FadeSong(speed);
-            const uint32_t blocks[] = { 1, 0, 137, 800, 2047 };
-            uint32_t remaining = boundaries[phase][count].frames - 1;
-            unsigned index = 0;
-            while (remaining != 0) {
-                const uint32_t block = blocks[index++ % ARRAY_SIZE(blocks)];
-                const uint32_t frames = block < remaining ? block : remaining;
-                M_Advance(&fixture, frames);
-                remaining -= frames;
-                CHECK(!Audio_IsSongFaded());
-            }
-            M_Advance(&fixture, 1);
-            CHECK(Audio_IsSongFaded());
-            CHECK_EQ_INT(
-                Pmd_GetMeasure(fixture.pmd),
-                boundaries[phase][count].ready_measure);
-            M_Advance(&fixture, 16000);
-            CHECK_EQ_INT(
-                Pmd_GetMeasure(fixture.pmd),
-                boundaries[phase][count].stop_measure);
-            M_Advance(&fixture, 10000);
-            CHECK_EQ_INT(
-                Pmd_GetMeasure(fixture.pmd),
-                boundaries[phase][count].stop_measure);
-            Audio_InitMusic(nullptr, nullptr, nullptr, false);
-            Arena_Free(&fixture.arena);
+    for (size_t count = first; count < end; count++) {
+        FIXTURE fixture;
+        M_Init(&fixture);
+        M_Advance(&fixture, m_Phases[phase]);
+        Audio_StartSong();
+        M_Advance(
+            &fixture, (uint32_t)((uint64_t)m_Counts[count] * 737280 / 832));
+        const int8_t speed = count % 2 == 0 ? 15 : 40;
+        Audio_FadeSong(speed);
+        const uint32_t blocks[] = { 1, 0, 137, 800, 2047 };
+        uint32_t remaining = m_Boundaries[phase][count].frames - 1;
+        unsigned index = 0;
+        while (remaining != 0) {
+            const uint32_t block = blocks[index++ % ARRAY_SIZE(blocks)];
+            const uint32_t frames = block < remaining ? block : remaining;
+            M_Advance(&fixture, frames);
+            remaining -= frames;
+            CHECK(!Audio_IsSongFaded());
         }
+        M_Advance(&fixture, 1);
+        CHECK(Audio_IsSongFaded());
+        CHECK_EQ_INT(
+            Pmd_GetMeasure(fixture.pmd),
+            m_Boundaries[phase][count].ready_measure);
+        M_Advance(&fixture, 16000);
+        CHECK_EQ_INT(
+            Pmd_GetMeasure(fixture.pmd),
+            m_Boundaries[phase][count].stop_measure);
+        M_Advance(&fixture, 10000);
+        CHECK_EQ_INT(
+            Pmd_GetMeasure(fixture.pmd),
+            m_Boundaries[phase][count].stop_measure);
+        Audio_InitMusic(nullptr, nullptr, nullptr, false);
+        Arena_Free(&fixture.arena);
     }
+}
+
+// Before the start counter wraps, and around its wrap.
+TEST(scene_wait_matches_driver_at_phase_0_before_wrap)
+{
+    M_CheckFades(0, 0, 6);
+}
+
+TEST(scene_wait_matches_driver_at_phase_0_across_wrap)
+{
+    M_CheckFades(0, 6, 10);
+}
+
+TEST(scene_wait_matches_driver_at_phase_13_before_wrap)
+{
+    M_CheckFades(1, 0, 6);
+}
+
+TEST(scene_wait_matches_driver_at_phase_13_across_wrap)
+{
+    M_CheckFades(1, 6, 10);
+}
+
+TEST(scene_wait_matches_driver_at_phase_883_before_wrap)
+{
+    M_CheckFades(2, 0, 6);
+}
+
+TEST(scene_wait_matches_driver_at_phase_883_across_wrap)
+{
+    M_CheckFades(2, 6, 10);
 }
 
 TEST(scene_wait_releases_at_equality_before_driver_stop)

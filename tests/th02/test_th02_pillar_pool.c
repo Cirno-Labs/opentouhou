@@ -141,6 +141,17 @@ TEST(pillar_grows_becomes_active_and_retracts_in_forty_one_frames)
     M_Free(&f);
 }
 
+// Hashes a page eight pixels at a time.
+static uint64_t M_HashPage(uint64_t hash, const uint8_t *const page)
+{
+    for (size_t i = 0; i < VIDEO_PAGE_SIZE; i += 8) {
+        uint64_t pixels;
+        memcpy(&pixels, page + i, sizeof(pixels));
+        hash = (hash ^ pixels) * UINT64_C(1099511628211);
+    }
+    return hash;
+}
+
 static uint64_t M_HashValue(uint64_t hash, const uint32_t value)
 {
     for (size_t byte = 0; byte < 4; byte++) {
@@ -150,61 +161,74 @@ static uint64_t M_HashValue(uint64_t hash, const uint32_t value)
     return hash;
 }
 
-TEST(pillar_cycles_keep_pool_order_scroll_pixels_collision_and_sound)
+// Runs three pillars for 160 frames on the drawing page page, with the
+// background still or rolling, once for each lifetime of the first, and
+// hashes the pool's order, the scroll, the pixels, the collision and the
+// sound after every frame.
+static uint64_t M_HashCycles(const uint8_t page, const bool rolling)
 {
     const int16_t durations[] = { 0, 3, 160 };
     uint64_t hash = UINT64_C(14695981039346656037);
-    for (uint8_t page = 0; page < 2; page++) {
-        for (uint8_t rolling = 0; rolling < 2; rolling++) {
-            for (size_t duration = 0; duration < ARRAY_SIZE(durations);
-                 duration++) {
-                FIXTURE f;
-                M_Init(&f);
-                TEST_SOUND sound;
-                TestSound_Init(&sound);
-                Video_AccessPage(page);
-                fake_Player.current = (ENTITY_POINT) { 224, 96 };
-                fake_Player.invincibility = 255;
-                PillarPool_Add(224, 96, durations[duration], 111);
-                PillarPool_Add(32, 112, 3, 103);
-                PillarPool_Add(415, 128, 3, 111);
-                for (uint32_t frame = 0; frame < 160; frame++) {
-                    f.scroll =
-                        rolling != 0 ? (int16_t)((frame * 7 + 399) % 400) : 0;
-                    M_SetPages(0, f.scroll);
-                    PillarPool_Invalidate(frame + 1);
-                    M_SetPages(0, f.scroll);
-                    PillarPool_Update(frame, &f.graphics.patterns);
-                    const int32_t values[] = {
-                        g_Player->hit,
-                        g_Random->cursor,
-                        g_Video->drawing_page,
-                    };
-                    for (size_t i = 0; i < ARRAY_SIZE(values); i++) {
-                        hash = M_HashValue(hash, (uint32_t)values[i]);
-                    }
-                    for (size_t x = 0; x < TILE_COLUMNS; x++) {
-                        hash =
-                            M_HashValue(hash, g_Background->cache.columns[x]);
-                        for (size_t y = 0; y < TILE_ROWS; y++) {
-                            hash = M_HashValue(
-                                hash, g_Background->cache.dirty[x][y]);
-                        }
-                    }
-                    for (size_t back = 0; back < 2; back++) {
-                        for (size_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
-                            hash = (hash ^ g_Video->pages[back][i])
-                                * UINT64_C(1099511628211);
-                        }
-                    }
-                    Audio_UpdateEffects();
-                    hash = TestSound_Hash(&sound, hash);
-                    Video_AccessPage(g_Video->drawing_page ^ 1);
-                }
-                TestSound_Free(&sound);
-                M_Free(&f);
+    for (size_t duration = 0; duration < ARRAY_SIZE(durations); duration++) {
+        FIXTURE f;
+        M_Init(&f);
+        TEST_SOUND sound;
+        TestSound_Init(&sound);
+        Video_AccessPage(page);
+        fake_Player.current = (ENTITY_POINT) { 224, 96 };
+        fake_Player.invincibility = 255;
+        PillarPool_Add(224, 96, durations[duration], 111);
+        PillarPool_Add(32, 112, 3, 103);
+        PillarPool_Add(415, 128, 3, 111);
+        for (uint32_t frame = 0; frame < 160; frame++) {
+            f.scroll = rolling ? (int16_t)((frame * 7 + 399) % 400) : 0;
+            M_SetPages(0, f.scroll);
+            PillarPool_Invalidate(frame + 1);
+            M_SetPages(0, f.scroll);
+            PillarPool_Update(frame, &f.graphics.patterns);
+            const int32_t values[] = {
+                g_Player->hit,
+                g_Random->cursor,
+                g_Video->drawing_page,
+            };
+            for (size_t i = 0; i < ARRAY_SIZE(values); i++) {
+                hash = M_HashValue(hash, (uint32_t)values[i]);
             }
+            for (size_t x = 0; x < TILE_COLUMNS; x++) {
+                hash = M_HashValue(hash, g_Background->cache.columns[x]);
+                for (size_t y = 0; y < TILE_ROWS; y++) {
+                    hash = M_HashValue(hash, g_Background->cache.dirty[x][y]);
+                }
+            }
+            for (size_t back = 0; back < 2; back++) {
+                hash = M_HashPage(hash, g_Video->pages[back]);
+            }
+            Audio_UpdateEffects();
+            hash = TestSound_Hash(&sound, hash);
+            Video_AccessPage(g_Video->drawing_page ^ 1);
         }
+        TestSound_Free(&sound);
+        M_Free(&f);
     }
-    CHECK(hash == UINT64_C(15734737422710246141));
+    return hash;
+}
+
+TEST(pillar_cycles_on_page_0_with_a_still_background)
+{
+    CHECK(M_HashCycles(0, false) == UINT64_C(246305827301849327));
+}
+
+TEST(pillar_cycles_on_page_0_with_a_rolling_background)
+{
+    CHECK(M_HashCycles(0, true) == UINT64_C(5942188906185006791));
+}
+
+TEST(pillar_cycles_on_page_1_with_a_still_background)
+{
+    CHECK(M_HashCycles(1, false) == UINT64_C(8964738625282294719));
+}
+
+TEST(pillar_cycles_on_page_1_with_a_rolling_background)
+{
+    CHECK(M_HashCycles(1, true) == UINT64_C(6786748056123856503));
 }
