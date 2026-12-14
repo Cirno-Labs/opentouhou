@@ -141,3 +141,25 @@ TEST(release_resets_the_held_count)
     M_Update((BUTTONS_SAMPLE) {}, (BUTTONS_SAMPLE) {});
     CHECK_EQ_INT(g_Buttons[SIDE_P1].held_frames[6], 0);
 }
+
+TEST(playback_steps_p1_and_p2_on_the_played_word)
+{
+    M_Release();
+    Buttons_SetPlaying(true);
+    const BUTTONS_SAMPLE shoot = { .shoot = true };
+    M_Update(shoot, shoot);
+    Buttons_Play(SIDE_P1, BUTTONS_MASK_bomb);
+    Buttons_Play(SIDE_P2, 0);
+    CHECK_EQ_INT(g_Buttons[SIDE_P1].word, BUTTONS_MASK_bomb);
+    CHECK_EQ_INT(g_Buttons[SIDE_P1].pressed, BUTTONS_MASK_bomb);
+    CHECK_EQ_INT(g_Buttons[SIDE_P2].word, 0);
+    CHECK_EQ_INT(g_Buttons[SIDE_SHARED].word, BUTTONS_MASK_shoot);
+    M_Update(shoot, shoot);
+    Buttons_Play(SIDE_P1, BUTTONS_MASK_bomb);
+    CHECK_EQ_INT(g_Buttons[SIDE_P1].pressed, 0);
+    CHECK_EQ_INT(g_Buttons[SIDE_P1].held_frames[1], 2);
+    Buttons_SetPlaying(false);
+    M_Update(shoot, (BUTTONS_SAMPLE) {});
+    CHECK_EQ_INT(g_Buttons[SIDE_P1].word, BUTTONS_MASK_shoot);
+    CHECK_EQ_INT(g_Buttons[SIDE_P1].released, BUTTONS_MASK_bomb);
+}

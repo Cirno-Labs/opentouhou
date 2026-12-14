@@ -179,6 +179,9 @@ typedef struct {
 // Empties the session: the story on Easy, Reimu against Marisa.
 void Session_Reset(void);
 
+// Replaces the session with state, as a replay round starts it.
+void Session_Restore(const SESSION *state);
+
 void Session_SetMode(SESSION_MODE mode);
 void Session_SetMatch(SESSION_MATCH match);
 void Session_SetDifficulty(int32_t difficulty);

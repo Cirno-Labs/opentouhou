@@ -7,6 +7,7 @@
 #include "th09/ex_attack.h"
 #include "th09/gui.h"
 #include "th09/player.h"
+#include "th09/replay.h"
 #include "th09/scene.h"
 #include "th09/screen_effect.h"
 #include "th09/session.h"
@@ -38,24 +39,26 @@ static GAMEPLAY m_Gameplay;
 const GAMEPLAY *const g_Gameplay = &m_Gameplay;
 
 // Picks the opponent with the seed that the match records. A replay
-// restores its seed first.
-static void M_PickOpponent(void)
+// starts its playback, or moves it on to the next round, first, which
+// restores the round's seed and its session.
+static RESULT M_PickOpponent(void)
 {
     if (!g_Session->run.in_replay) {
         Session_SetRngSeed(g_Random->seed);
         Session_PickOpponent();
         // replay: start recording, or, from the next stage, record the
         // next stage.
-        return;
+        return OK;
     }
-    // replay: open replay_path, or move on to its next stage, and restore
-    // its seed and its settings.
+    MUST(Replay_Register(REPLAY_PLAY, m_Gameplay.replay_path));
     Session_PickOpponent();
+    return OK;
 }
 
 // Starts the stage's counters: a new game's when it loads its resources,
-// else the next stage's, with the extend that P1's score has reached.
-static void M_StartStage(const bool loads)
+// else the next stage's, with the extend that P1's score has reached. A
+// new game ends the replay that played before.
+static RESULT M_StartStage(const bool loads)
 {
     Session_StartStage(loads);
     m_Gameplay.demo_frames = 0;
@@ -63,16 +66,17 @@ static void M_StartStage(const bool loads)
     // replay: the match plays with a copy of the settings.
     if (loads) {
         Session_StartGame(g_Settings->lives);
-        M_PickOpponent();
-        return;
+        Replay_Discard();
+        return M_PickOpponent();
     }
     if (Session_GiveExtend()) {
         Sound_PlayEffect(SOUND_EFFECT_EXTEND);
     }
-    M_PickOpponent();
+    MUST(M_PickOpponent());
     if (g_Session->run.mode != SESSION_MODE_MATCH) {
         Session_ResetOpponentStats();
     }
+    return OK;
 }
 
 // Writes the session up for the match that start describes.
@@ -181,14 +185,16 @@ static RESULT M_Begin(const SCENE from)
         ScreenEffect_StartLoadingFade(false);
     }
     // game: the loading sprites show over the screen.
-    M_StartStage(loads);
+    RESULT result = M_StartStage(loads);
     // The interface loads, then per side, in side order: stage, player,
     // bullets, effects (0x100, 7), enemies, spell card, the side's
     // interface. Then the shared effects (0x320, 1) and the extra attacks.
     // A module that fails to load removes the match's modules again and
     // fails the begin. The original loads both players' sprites before
     // the sides; the player loads its side's as it registers.
-    RESULT result = Gui_Register(M_CalcGui);
+    if (IS_OK(result)) {
+        result = Gui_Register(M_CalcGui);
+    }
     if (IS_OK(result)) {
         result = Gui_RegisterDraw();
     }
@@ -226,6 +232,7 @@ static RESULT M_Begin(const SCENE from)
     }
     if (!IS_OK(result)) {
         M_RemoveModules();
+        Replay_Discard();
         return result;
     }
     Session_ResetRank();
@@ -244,10 +251,12 @@ static void M_End(const SCENE to)
     Session_EndMatch();
     Session_SetPlaying(false);
     // saves: fill the high score entry from P1's score and character.
-    // replay: a match that frees its resources ends its replay.
     // Remove the modules that the begin loaded, then play the sounds
-    // still queued.
+    // still queued. A match that frees its resources ends its replay.
     M_RemoveModules();
+    if (to != SCENE_GAMEPLAY) {
+        Replay_Discard();
+    }
 }
 
 void Gameplay_Reset(void)

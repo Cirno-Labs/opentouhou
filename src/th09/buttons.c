@@ -1,5 +1,6 @@
 #include "th09/buttons.h"
 
+#include "core/base/assert.h"
 #include "core/base/utils.h"
 
 #define M_REPEAT_START 26
@@ -23,6 +24,9 @@ static BUTTONS m_Buttons[SIDE_COUNT];
 const BUTTONS *const g_Buttons = m_Buttons;
 
 static BUTTONS_SAMPLE m_Input[BUTTONS_PLAYER_COUNT];
+
+// Set while a replay plays P1 and P2.
+static bool m_Playing;
 
 static uint16_t M_Read(const SIDE_ID side)
 {
@@ -68,11 +72,12 @@ void Buttons_Latch(const BUTTONS_SAMPLE input[BUTTONS_PLAYER_COUNT])
     }
 }
 
-void Buttons_Update(const SIDE_ID side)
+// Steps buttons on word: its held counts, repeats, and pressed and released
+// buttons.
+static void M_Step(BUTTONS *const buttons, const uint16_t word)
 {
-    BUTTONS *const buttons = &m_Buttons[side];
     buttons->previous_word = buttons->word;
-    buttons->word = M_Read(side);
+    buttons->word = word;
     buttons->repeated = 0;
     for (int32_t i = 0; i < (int32_t)ARRAY_SIZE(buttons->held_frames); i++) {
         uint16_t *const held = &buttons->held_frames[i];
@@ -89,6 +94,30 @@ void Buttons_Update(const SIDE_ID side)
     const uint16_t changed = buttons->word ^ buttons->previous_word;
     buttons->pressed = changed & buttons->word;
     buttons->released = changed & (uint16_t)~buttons->word;
+}
+
+void Buttons_Update(const SIDE_ID side)
+{
+    if (m_Playing && side != SIDE_SHARED) {
+        return;
+    }
+    M_Step(&m_Buttons[side], M_Read(side));
+}
+
+void Buttons_SetPlaying(const bool playing)
+{
+    m_Playing = playing;
+}
+
+void Buttons_Play(const SIDE_ID side, const uint16_t word)
+{
+    ASSERT(side == SIDE_P1 || side == SIDE_P2);
+    M_Step(&m_Buttons[side], word);
+}
+
+uint16_t Buttons_ReadLive(const SIDE_ID side)
+{
+    return M_Read(side);
 }
 
 bool Buttons_IsPressed(const SIDE_ID side, const uint16_t mask)

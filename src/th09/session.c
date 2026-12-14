@@ -538,6 +538,11 @@ void Session_Reset(void)
     m_Session.rank.last_item = -1;
 }
 
+void Session_Restore(const SESSION *const state)
+{
+    m_Session = *state;
+}
+
 void Session_SetMode(const SESSION_MODE mode)
 {
     m_Session.run.mode = mode;
