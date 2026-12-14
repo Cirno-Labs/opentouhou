@@ -114,6 +114,22 @@ TEST(plane_byte_writes_preserve_other_planes_on_both_pages)
     Arena_Free(&arena);
 }
 
+TEST(masked_bytes_set_only_their_pixels)
+{
+    ARENA arena;
+    M_Init(&arena);
+    Video_AccessPage(1);
+    Video_WriteBits(VIDEO_PAGE_SIZE - 8, 0xff, 0, 9);
+    Video_WriteBits(VIDEO_PAGE_SIZE - 8, 0x81, 0x0c, 2);
+    Video_WriteBits(VIDEO_PAGE_SIZE - 8, 0x20, 0, 5);
+    const uint8_t expected[8] = { 10, 9, 5, 9, 9, 9, 9, 10 };
+    for (size_t x = 0; x < 8; x++) {
+        CHECK_EQ_INT(g_Video->pages[1][VIDEO_PAGE_SIZE - 8 + x], expected[x]);
+        CHECK_EQ_INT(g_Video->pages[0][VIDEO_PAGE_SIZE - 8 + x], 0);
+    }
+    Arena_Free(&arena);
+}
+
 TEST(circular_scroll_keeps_every_source_row_in_order)
 {
     ARENA arena;

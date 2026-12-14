@@ -208,6 +208,23 @@ void Video_WritePixel(
     *pixel = (*pixel & keep) | bits;
 }
 
+void Video_WriteBits(
+    const uint32_t index, const uint8_t mask, const uint8_t keep,
+    const uint8_t bits)
+{
+    ASSERT(index <= VIDEO_PAGE_SIZE - 8);
+    uint8_t *const pixels = m_Pages[m_Video.drawing_page] + index;
+    if (mask == 0xff && keep == 0) {
+        memset(pixels, bits & 15, 8);
+        return;
+    }
+    for (size_t bit = 0; bit < 8; bit++) {
+        if ((mask & (0x80u >> bit)) != 0) {
+            pixels[bit] = ((pixels[bit] & keep) | bits) & 15;
+        }
+    }
+}
+
 uint8_t Video_ReadPlaneByte(
     const uint8_t page, const uint8_t plane, const uint16_t offset)
 {
