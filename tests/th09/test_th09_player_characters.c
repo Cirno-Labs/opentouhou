@@ -1,0 +1,194 @@
+#include "tests/gfx_recorder.h"
+#include "tests/test.h"
+#include "tests/test_dir.h"
+#include "tests/th09/th09_anm_builder.h"
+#include "tests/th09/th09_data.h"
+#include "th09/anm.h"
+#include "th09/game_time.h"
+#include "th09/player.h"
+#include "th09/playfield.h"
+#include "th09/session.h"
+
+#include "core/base/memory.h"
+#include "stg/chain.h"
+
+#include <math.h>
+#include <string.h>
+
+static char *m_Directory;
+static EFFECT m_Focus;
+
+static void M_Reset([[maybe_unused]] const SIDE_ID side)
+{
+}
+
+static PLAYER_INPUT M_Control([[maybe_unused]] const SIDE_ID side)
+{
+    return (PLAYER_INPUT) {};
+}
+
+static const PLAYER_STRATEGY m_Idle = {
+    .reset = M_Reset,
+    .control = M_Control,
+};
+
+// Sets the players' state that only the enemies and the focus set.
+static PLAYER *M_Player(const SIDE_ID side)
+{
+    return (PLAYER *)&g_Players[side];
+}
+
+static void M_WriteAnm(const char *const name)
+{
+    ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 256, 256, "@");
+    AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 8.0f, 8.0f);
+    AnmBuilder_WriteFile(&builder, m_Directory, name);
+}
+
+// Registers P1 as Reimu, with the test sprites and shot type, with no orb
+// target and with m_Focus as its focus area.
+static void M_Setup(const char *const case_name)
+{
+    Playfield_Reset();
+    GfxRecorder_Start();
+    GameTime_Resume();
+    Session_Reset();
+    m_Directory = TestDir_Prepare(case_name);
+    Th09Data_WriteSht(m_Directory, "pl00.sht");
+    M_WriteAnm("pl00.anm");
+    Th09Data_OpenFiles(m_Directory);
+    Anm_Init(&g_HeapAllocator);
+    Chain_Init();
+    Session_SetCharacter(SIDE_P1, CHARACTER_REIMU);
+    CHECK(Result_Log(Player_Register(SIDE_P1, &m_Idle), LOG_LEVEL_ERROR));
+    M_Player(SIDE_P1)->orb_target = (VEC3) { -999.0f, -999.0f, 0.0f };
+    memset(&m_Focus, 0, sizeof(m_Focus));
+    M_Player(SIDE_P1)->effects.focus_character = &m_Focus;
+}
+
+static void M_Teardown(void)
+{
+    M_Player(SIDE_P1)->effects.focus_character = nullptr;
+    Player_Remove(SIDE_P1);
+    Chain_Shutdown();
+    Anm_Shutdown();
+    Th09Data_Unmount();
+    GfxRecorder_Stop();
+    Mem_Free(m_Directory);
+}
+
+// Returns a flying bullet at pos with velocity, whose timer just ticked to
+// frame.
+static PLAYER_BULLET M_Bullet(
+    const VEC3 pos, const VEC3 velocity, const int32_t frame)
+{
+    PLAYER_BULLET bullet = {
+        .pos = pos,
+        .velocity = velocity,
+        .speed = sqrtf(velocity.x * velocity.x + velocity.y * velocity.y),
+        .state = PLAYER_BULLET_FLYING,
+    };
+    Timer_Set(&bullet.timer, frame - 1);
+    Timer_Tick(&bullet.timer);
+    return bullet;
+}
+
+static bool M_Near(const float a, const float b)
+{
+    return fabsf(a - b) < 0.0001f;
+}
+
+// Returns pos offset by x and y from P1.
+static VEC3 M_FromPlayer(const float x, const float y)
+{
+    const VEC3 at = g_Players[SIDE_P1].pos;
+    return (VEC3) { at.x + x, at.y + y, 0.0f };
+}
+
+TEST(gathering_puts_each_characters_shot_callbacks_at_their_index)
+{
+    SHOT_CALLBACKS callbacks = {};
+    Player_GatherShotCallbacks(&callbacks);
+    CHECK(callbacks.update[1] == g_PlayerCharacterReimu.shots.update[1]);
+    CHECK(callbacks.fire[0] == nullptr);
+    CHECK(callbacks.update[0] == nullptr);
+}
+
+// Reimu
+
+TEST(reimus_orbs_speed_up_by_a_third_without_a_target_from_frame_40)
+{
+    M_Setup("reimu_speed");
+    const SHOT_UPDATE update = g_PlayerCharacterReimu.shots.update[1];
+    const VEC3 up = { 0.0f, -4.0f, 0.0f };
+    PLAYER_BULLET early = M_Bullet((VEC3) {}, up, 39);
+    CHECK(!update(SIDE_P1, &early));
+    CHECK(early.speed == 4.0f);
+    PLAYER_BULLET bullet = M_Bullet((VEC3) {}, up, 40);
+    CHECK(!update(SIDE_P1, &bullet));
+    CHECK(M_Near(bullet.speed, 4.3333335f));
+    CHECK(M_Near(bullet.velocity.y, -4.3333335f));
+    CHECK(M_Near(bullet.angle, -1.5707964f));
+    M_Teardown();
+}
+
+TEST(reimus_orbs_steer_to_the_orb_target)
+{
+    M_Setup("reimu_steer");
+    M_Player(SIDE_P1)->orb_target = (VEC3) { 100.0f, 0.0f, 0.0f };
+    const VEC3 up = { 0.0f, -4.0f, 0.0f };
+    PLAYER_BULLET bullet = M_Bullet((VEC3) {}, up, 40);
+    g_PlayerCharacterReimu.shots.update[1](SIDE_P1, &bullet);
+    CHECK(M_Near(bullet.velocity.x, 1.0f));
+    CHECK(M_Near(bullet.velocity.y, -4.0f));
+    CHECK(M_Near(bullet.speed, sqrtf(17.0f)));
+    M_Teardown();
+}
+
+TEST(reimus_focus_circle_holds_what_is_inside_its_radius)
+{
+    M_Setup("reimu_focus");
+    m_Focus.radius = 32.0f;
+    CHECK(g_PlayerCharacterReimu.is_near(SIDE_P1, M_FromPlayer(31.0f, 0.0f)));
+    CHECK(!g_PlayerCharacterReimu.is_near(SIDE_P1, M_FromPlayer(0.0f, 33.0f)));
+    M_Teardown();
+}
+
+TEST(reimus_combo_spends_its_cost_per_attack)
+{
+    M_Setup("reimu_combo");
+    const int32_t cost = (28 - g_Session->rank.value) * 5;
+    PLAYER_COMBO combo = { .extra_points = cost * 2 + 3 };
+    g_PlayerCharacterReimu.combo(SIDE_P1, (VEC3) {}, &combo);
+    CHECK_EQ_INT(combo.extra_points, 3);
+    M_Teardown();
+}
+
+// Marisa
+
+TEST(marisas_focus_area_opens_above_the_player)
+{
+    M_Setup("marisa_focus");
+    const PLAYER_CHARACTER *const marisa = &g_PlayerCharacterMarisa;
+    // 100 above, the width is (448 * 448 - 316 * 316) * 0.05 * 0.05.
+    m_Focus.spread = 0.05f;
+    CHECK(marisa->is_near(SIDE_P1, M_FromPlayer(15.0f, -100.0f)));
+    CHECK(!marisa->is_near(SIDE_P1, M_FromPlayer(16.0f, -100.0f)));
+    CHECK(!marisa->is_near(SIDE_P1, M_FromPlayer(0.0f, 32.0f)));
+    m_Focus.spread = 0.0f;
+    CHECK(marisa->is_near(SIDE_P1, M_FromPlayer(14.0f, -100.0f)));
+    CHECK(!marisa->is_near(SIDE_P1, M_FromPlayer(14.5f, -100.0f)));
+    M_Teardown();
+}
+
+TEST(marisas_combo_spends_less_than_it_needs)
+{
+    M_Setup("marisa_combo");
+    const int32_t rank = g_Session->rank.value;
+    PLAYER_COMBO combo = { .extra_points = (40 - rank) * 3 };
+    g_PlayerCharacterMarisa.combo(SIDE_P1, (VEC3) {}, &combo);
+    CHECK_EQ_INT(combo.extra_points, (40 - rank) * 3 - (30 - rank) * 4);
+    M_Teardown();
+}
