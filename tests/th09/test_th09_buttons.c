@@ -120,6 +120,25 @@ TEST(cleared_side_reads_nothing_until_its_update)
     CHECK_EQ_INT(g_Buttons[SIDE_P2].pressed, BUTTONS_MASK_shoot);
 }
 
+TEST(system_match_buttons_follow_the_system_input)
+{
+    M_Release();
+    M_Update((BUTTONS_SAMPLE) { .shoot = true }, (BUTTONS_SAMPLE) {});
+    CHECK_EQ_INT(g_SystemMatchButtons->word, BUTTONS_MASK_shoot);
+    CHECK_EQ_INT(g_SystemMatchButtons->pressed, BUTTONS_MASK_shoot);
+}
+
+TEST(playback_steps_the_system_match_buttons_only)
+{
+    M_Release();
+    Buttons_SetPlaying(true);
+    M_Update((BUTTONS_SAMPLE) { .bomb = true }, (BUTTONS_SAMPLE) {});
+    Buttons_Play(SIDE_SHARED, BUTTONS_MASK_skip);
+    CHECK_EQ_INT(g_SystemMatchButtons->word, BUTTONS_MASK_skip);
+    CHECK_EQ_INT(g_Buttons[SIDE_SHARED].word, BUTTONS_MASK_bomb);
+    Buttons_SetPlaying(false);
+}
+
 TEST(update_reports_pressed_and_released_once)
 {
     M_Release();

@@ -89,6 +89,11 @@ typedef struct {
 // and SIDE_SHARED, the input that the menus read, reads both.
 extern const BUTTONS *const g_Buttons;
 
+// Holds the system input's buttons as the match reads them, the
+// original's second set: the dialogue reads these, which a replay plays
+// as it plays P1's and P2's, while the menus read g_Buttons[SIDE_SHARED].
+extern const BUTTONS *const g_SystemMatchButtons;
+
 // Stores the samples that the host read for this tick, one per player,
 // from Game_Tick. Buttons_Update later turns them into buttons.
 void Buttons_Latch(const BUTTONS_SAMPLE input[BUTTONS_PLAYER_COUNT]);
@@ -97,8 +102,9 @@ void Buttons_Latch(const BUTTONS_SAMPLE input[BUTTONS_PLAYER_COUNT]);
 // counts, repeats, and pressed and released buttons.
 void Buttons_Update(SIDE_ID side);
 
-// Starts or ends replay playback: while it plays, Buttons_Update leaves P1
-// and P2 to Buttons_Play, and steps only the system input.
+// Starts or ends replay playback: while it plays, Buttons_Update leaves
+// the match's buttons to Buttons_Play, and steps only the menus' system
+// input.
 void Buttons_SetPlaying(bool playing);
 
 // Starts or ends a match in which P1 and P2 both read what both players
@@ -109,7 +115,7 @@ void Buttons_SetJoined(bool joined);
 // side: its live word reads 0 until the next Buttons_Update.
 void Buttons_Clear(SIDE_ID side);
 
-// Steps the buttons of side, P1 or P2, on word in place of the player's
+// Steps the match's buttons of side on word in place of the players'
 // input, as Buttons_Update steps them, as replay playback does.
 void Buttons_Play(SIDE_ID side, uint16_t word);
 

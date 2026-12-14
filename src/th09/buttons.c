@@ -1,6 +1,5 @@
 #include "th09/buttons.h"
 
-#include "core/base/assert.h"
 #include "core/base/utils.h"
 
 #define M_REPEAT_START 26
@@ -23,9 +22,13 @@ static BUTTONS m_Buttons[SIDE_COUNT];
 
 const BUTTONS *const g_Buttons = m_Buttons;
 
+static BUTTONS m_SystemMatch;
+
+const BUTTONS *const g_SystemMatchButtons = &m_SystemMatch;
+
 static BUTTONS_SAMPLE m_Input[BUTTONS_PLAYER_COUNT];
 
-// Set while a replay plays P1 and P2.
+// Set while a replay plays the match's buttons.
 static bool m_Playing;
 
 // Set while P1 and P2 read what both players hold.
@@ -108,10 +111,14 @@ static void M_Step(BUTTONS *const buttons, const uint16_t word)
 void Buttons_Update(const SIDE_ID side)
 {
     m_Cleared[side] = false;
-    if (m_Playing && side != SIDE_SHARED) {
+    const uint16_t word = M_Read(side);
+    if (side == SIDE_SHARED) {
+        M_Step(&m_Buttons[side], word);
+    }
+    if (m_Playing) {
         return;
     }
-    M_Step(&m_Buttons[side], M_Read(side));
+    M_Step(side == SIDE_SHARED ? &m_SystemMatch : &m_Buttons[side], word);
 }
 
 void Buttons_SetPlaying(const bool playing)
@@ -132,8 +139,7 @@ void Buttons_SetJoined(const bool joined)
 
 void Buttons_Play(const SIDE_ID side, const uint16_t word)
 {
-    ASSERT(side == SIDE_P1 || side == SIDE_P2);
-    M_Step(&m_Buttons[side], word);
+    M_Step(side == SIDE_SHARED ? &m_SystemMatch : &m_Buttons[side], word);
 }
 
 uint16_t Buttons_ReadLive(const SIDE_ID side)

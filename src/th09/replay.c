@@ -687,16 +687,15 @@ static uint16_t M_Word(M_REPLAY *const replay, const SIDE_ID side)
     return 0;
 }
 
-// Plays the round's streams of P1 and P2 into their buttons. The system
-// stream is not played: the native dialogue reads the system input as
-// it is.
+// Plays the round's streams into the match's buttons: P1's, P2's and the
+// system input's, which the dialogue reads.
 static CHAIN_STATUS M_Play(void *const arg)
 {
     M_REPLAY *const replay = arg;
     if (replay->round == nullptr || !g_Session->run.playing) {
         return CHAIN_CONTINUE;
     }
-    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+    for (SIDE_ID side = SIDE_P1; side < SIDE_COUNT; side++) {
         Buttons_Play(side, M_Word(replay, side));
     }
     replay->frame++;
