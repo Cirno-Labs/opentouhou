@@ -26,13 +26,21 @@ test(
   timeout: 120,
 )
 
+# The game fake compiles once, for every part.
+test_harness_game = static_library(
+  'test_harness_game',
+  '../harness_game.c',
+  implicit_include_directories: false,
+  dependencies: [sdl3],
+  build_by_default: false,
+).extract_all_objects(recursive: false)
 foreach part : ['script', 'case', 'state', 'compare', 'driver']
   test(
     'replay/harness/' + part,
     executable(
       'test_harness_' + part,
       'test_harness_' + part + '.c',
-      '../harness_game.c',
+      objects: test_harness_game,
       implicit_include_directories: false,
       link_with: [test_lib, harness_lib],
       dependencies: [sdl3, zlib, avcodec, avutil, swscale, jpeg, cc_libm],
