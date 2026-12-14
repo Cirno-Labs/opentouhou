@@ -1,15 +1,15 @@
 #include "th09/enemy/ecl/vm.h"
 #include "th09/enemy/pool.h"
+#include "th09/ex_attack.h"
 #include "th09/session.h"
 #include "th09/sound.h"
 
-// ex_attack: sends extra attack kind from pos to the side other than
-// side's. Functions 0 and 3 to 11 send theirs (ECL_FUNC), and nothing
-// more.
+// Starts extra attack kind at pos on the enemy's side, sent by the other
+// side.
 static void M_SendExAttack(
-    [[maybe_unused]] const SIDE_ID side, [[maybe_unused]] const int32_t kind,
-    [[maybe_unused]] const VEC3 pos)
+    const SIDE_ID side, const int32_t kind, const VEC3 pos)
 {
+    ExAttack_SendFromEnemy(kind, side, pos, (EX_ATTACK_AIM) {});
 }
 
 static void M_SendExAttack1(ENEMY *const enemy, const ECL_INSTR *const instr)
@@ -17,19 +17,25 @@ static void M_SendExAttack1(ENEMY *const enemy, const ECL_INSTR *const instr)
     M_SendExAttack(enemy->side, 1, enemy->move.pos);
 }
 
-static void M_SendExAttack7(ENEMY *const enemy, const ECL_INSTR *const instr)
+static void M_SendExAttack7(
+    [[maybe_unused]] ENEMY *const enemy,
+    [[maybe_unused]] const ECL_INSTR *const instr)
 {
-    M_SendExAttack(enemy->side, 7, enemy->move.pos);
+    // ex_attack: start type 7 once it is ported.
 }
 
-static void M_SendExAttack8(ENEMY *const enemy, const ECL_INSTR *const instr)
+static void M_SendExAttack8(
+    [[maybe_unused]] ENEMY *const enemy,
+    [[maybe_unused]] const ECL_INSTR *const instr)
 {
-    M_SendExAttack(enemy->side, 8, enemy->move.pos);
+    // ex_attack: start type 8 once it is ported.
 }
 
-static void M_SendExAttack9(ENEMY *const enemy, const ECL_INSTR *const instr)
+static void M_SendExAttack9(
+    [[maybe_unused]] ENEMY *const enemy,
+    [[maybe_unused]] const ECL_INSTR *const instr)
 {
-    M_SendExAttack(enemy->side, 9, enemy->move.pos);
+    // ex_attack: start type 9 once it is ported.
 }
 
 static void M_SendExAttack10(ENEMY *const enemy, const ECL_INSTR *const instr)
@@ -42,27 +48,27 @@ static void M_SendExAttack10(ENEMY *const enemy, const ECL_INSTR *const instr)
     M_SendExAttack(enemy->side, 10, pos);
 }
 
-static void M_SendExAttack11(ENEMY *const enemy, const ECL_INSTR *const instr)
+static void M_SendExAttack11(
+    [[maybe_unused]] ENEMY *const enemy,
+    [[maybe_unused]] const ECL_INSTR *const instr)
 {
-    const ECL_VARS *const vars = &enemy->script.current->vars;
-    const VEC3 pos = { vars->floats2[0], vars->floats2[1], vars->floats[0] };
-    M_SendExAttack(enemy->side, 11, pos);
+    // ex_attack: start type 11 once it is ported.
 }
 
-static void M_SendExAttack12(ENEMY *const enemy, const ECL_INSTR *const instr)
+static void M_SendExAttack12(
+    [[maybe_unused]] ENEMY *const enemy,
+    [[maybe_unused]] const ECL_INSTR *const instr)
 {
-    const ECL_VARS *const vars = &enemy->script.current->vars;
-    const VEC3 pos = { vars->floats2[0], vars->floats2[1], vars->floats[0] };
-    M_SendExAttack(enemy->side, 12, pos);
+    // ex_attack: start type 12 once it is ported.
 }
 
 // Sends three, each toward a point 64 from pos at 72, 90 and 108
 // degrees, which ex_attack takes with the send.
-static void M_SendExAttack22(ENEMY *const enemy, const ECL_INSTR *const instr)
+static void M_SendExAttack22(
+    [[maybe_unused]] ENEMY *const enemy,
+    [[maybe_unused]] const ECL_INSTR *const instr)
 {
-    M_SendExAttack(enemy->side, 22, enemy->move.pos);
-    M_SendExAttack(enemy->side, 22, enemy->move.pos);
-    M_SendExAttack(enemy->side, 22, enemy->move.pos);
+    // ex_attack: start type 22 once it is ported.
 }
 
 static void M_SendExAttack23(ENEMY *const enemy, const ECL_INSTR *const instr)
@@ -70,9 +76,11 @@ static void M_SendExAttack23(ENEMY *const enemy, const ECL_INSTR *const instr)
     M_SendExAttack(enemy->side, 23, enemy->move.pos);
 }
 
-static void M_SendExAttack24(ENEMY *const enemy, const ECL_INSTR *const instr)
+static void M_SendExAttack24(
+    [[maybe_unused]] ENEMY *const enemy,
+    [[maybe_unused]] const ECL_INSTR *const instr)
 {
-    M_SendExAttack(enemy->side, 24, enemy->move.pos);
+    // ex_attack: start type 24 once it is ported.
 }
 
 // Freezes both sides while word 1, never a variable, is set.

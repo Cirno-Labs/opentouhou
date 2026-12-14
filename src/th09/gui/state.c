@@ -4,6 +4,7 @@
 #include "th09/bullet_pool.h"
 #include "th09/effect_pool.h"
 #include "th09/enemy.h"
+#include "th09/ex_attack.h"
 #include "th09/game_time.h"
 #include "th09/gui/msg.h"
 #include "th09/player.h"
@@ -187,7 +188,7 @@ static void M_StartNextRound(void)
     Session_ResetRound();
     // ascii: the pause and continue menus start over.
     M_ResetRound();
-    // ex_attack: clear the extra attacks.
+    ExAttack_Reset();
     for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
         Stage_Reset(side);
         Player_Reset(side);

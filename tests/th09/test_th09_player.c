@@ -292,3 +292,46 @@ TEST(a_threat_on_the_hitbox_strikes_its_tag_and_kills_the_player)
     Hook_Unsubscribe(PLAYER_EVENT_STRUCK, M_OnStruck, nullptr);
     M_Teardown();
 }
+
+TEST(a_threat_circle_kills_the_player_once_it_reaches_the_hitbox)
+{
+    M_Setup("threat_circle");
+    Session_SetLives(SIDE_P1, 5);
+    Player_Reset(SIDE_P1);
+    Player_Enter(SIDE_P1);
+    const PLAYER *const player = &g_Players[SIDE_P1];
+    for (int32_t i = 0; i < 100 && player->state.value != PLAYER_ALIVE; i++) {
+        M_Run(1);
+    }
+    CHECK_EQ_INT(player->state.value, PLAYER_ALIVE);
+    const VEC3 away = Vec3_Add(player->pos, (VEC3) { 40.0f, 0.0f, 0.0f });
+    Player_AddThreatCircle(SIDE_P1, away, 30.0f);
+    M_Run(1);
+    CHECK_EQ_INT(player->state.value, PLAYER_ALIVE);
+    CHECK_EQ_INT(player->threats.count, 0);
+    Player_AddThreatCircle(SIDE_P1, away, 45.0f);
+    M_Run(1);
+    CHECK_EQ_INT(player->state.value, PLAYER_DYING);
+    M_Teardown();
+}
+
+TEST(slowing_a_frame_scales_the_movement_until_the_next_update)
+{
+    M_Setup("slow_frame");
+    Session_SetLives(SIDE_P1, 5);
+    Player_Reset(SIDE_P1);
+    Player_Enter(SIDE_P1);
+    const PLAYER *const player = &g_Players[SIDE_P1];
+    for (int32_t i = 0; i < 100 && player->state.value != PLAYER_ALIVE; i++) {
+        M_Run(1);
+    }
+    Player_SlowFrame(SIDE_P1, 0.5f);
+    Player_SlowFrame(SIDE_P1, 0.4f);
+    CHECK(player->move.frame_scale_x == 0.2f);
+    CHECK(player->move.frame_scale_y == 0.2f);
+    CHECK(g_Players[SIDE_P2].move.frame_scale_x == 1.0f);
+    M_Run(1);
+    CHECK(player->move.frame_scale_x == 1.0f);
+    CHECK(player->move.frame_scale_y == 1.0f);
+    M_Teardown();
+}

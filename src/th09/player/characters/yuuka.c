@@ -1,12 +1,14 @@
 #include "th09/player/character.h"
+#include "th09/playfield.h"
 #include "th09/session.h"
 
 #include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
+#include "stg/random.h"
 
 // Yuuka's part of the player (pl09): a focus circle with six petals
-// around it.
+// around it, and an extra attack that falls as a flower.
 
 #define M_PETAL_COUNT 6
 #define M_PETAL_RADIUS 24.0f
@@ -49,13 +51,78 @@ static bool M_IsNear(const SIDE_ID side, const VEC3 pos)
     return false;
 }
 
+typedef struct {
+    int32_t state;
+    VEC3 velocity;
+    EX_ATTACK_FLIGHT flight;
+    int32_t variant; // of the four sprites, picked as it lands
+} M_FLOWER;
+
+// Type 17: lands at random on the top of the other side.
+static bool M_InitFlower(EX_ATTACK *const attack)
+{
+    M_FLOWER *const flower = ExAttack_Alloc(attack, 1, sizeof(*flower));
+    Anm_StartScriptAtOrigin(&attack->vms[0], EX_ATTACK_FLIGHT_SCRIPT);
+    Random_F32InRange(-MATH_PI); // the heading of the others, unused
+    attack->layer = SIDE_SHARED;
+    ExAttack_DrawTangents(&flower->flight);
+    const float half_width = g_Playfield->area.width * 0.5f - 8.0f;
+    flower->flight.landing.x = Random_F32SignedInRange(half_width);
+    flower->flight.landing.y = Random_F32InRange(128.0f);
+    ExAttack_AimFlight(attack, &flower->flight);
+    flower->velocity.y = Random_F32InRange(2.0f) + 0.5f;
+    return true;
+}
+
+// Flies in for 90 frames and lands as one of four sprites, waits 20, then
+// falls as a circle, of 28 for the first two and 18 for the others, until
+// it leaves the bottom or a clearing area takes it.
+static bool M_UpdateFlower(EX_ATTACK *const attack)
+{
+    M_FLOWER *const flower = attack->data;
+    const SIDE_ID target = attack->target_side;
+    switch (flower->state) {
+    case 0:
+        if (ExAttack_Fly(attack, &flower->flight, 90.0f)) {
+            flower->variant = Random_U16InRange(4);
+            const int32_t first = PLAYER_FIRST_SPRITE(attack->side);
+            Anm_StartScriptAtOrigin(
+                &attack->vms[0], first + flower->variant + 9);
+            flower->state = 1;
+        }
+        break;
+    case 1:
+        if (attack->timer.current <= 20) {
+            break;
+        }
+        if (Player_CheckHitAreas(target, attack->pos, nullptr)
+            == PLAYER_CONTACT_CLEARED) {
+            flower->state = 2;
+            ExAttack_Break(attack);
+            break;
+        }
+        attack->pos = Vec3_Add(attack->pos, flower->velocity);
+        Player_AddThreatCircle(
+            target, attack->pos, flower->variant < 2 ? 28.0f : 18.0f);
+        return attack->pos.y < 512.0f;
+    default:
+        return attack->timer.current <= 20;
+    }
+    return true;
+}
+
+static const EX_ATTACK_TYPE m_Flower = {
+    M_InitFlower,
+    M_UpdateFlower,
+    nullptr,
+};
+
 static void M_SendCombo(
-    [[maybe_unused]] const SIDE_ID side, [[maybe_unused]] const VEC3 pos,
-    PLAYER_COMBO *const combo)
+    const SIDE_ID side, const VEC3 pos, PLAYER_COMBO *const combo)
 {
     const int32_t cost = (30 - g_Session->rank.value) * 2;
     while (combo->extra_points >= cost) {
-        // ex_attack: send extra attack 17 from pos to the other side.
+        ExAttack_Send(17, side, pos);
         combo->extra_points -= cost;
     }
 }
@@ -67,6 +134,7 @@ const PLAYER_CHARACTER g_PlayerCharacterYuuka = {
     .focus_effect = 29,
     .effect_types = { 15, 13, 20, 42, 28 },
     .combo = M_SendCombo,
+    .ex_attacks = { &m_Flower },
     .is_near = M_IsNear,
     .hold_rise = 1.0f,
 };

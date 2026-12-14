@@ -2,6 +2,7 @@
 
 #include "th09/anm.h"
 #include "th09/effect_pool.h"
+#include "th09/ex_attack.h"
 #include "th09/player/shot_type.h"
 #include "th09/player/shots.h"
 #include "th09/side.h"
@@ -22,6 +23,7 @@
 #define PLAYER_OPTION_COUNT 4
 #define PLAYER_DROP_COUNT 4
 #define PLAYER_HISTORY_COUNT 16
+#define PLAYER_EX_ATTACK_COUNT 6
 #define PLAYER_THREAT_COUNT 0x80
 // The spell gauge holds 4 levels of this many.
 #define PLAYER_GAUGE_LEVEL 100.0f
@@ -166,6 +168,9 @@ typedef struct {
     float hold_rise;
     // The enemies of its attacks, which the other side's enemy pool loads.
     const char *ecl_path;
+    // The extra attack types that its combo and its enemies send, in the
+    // order of their numbers (ex_attack.c).
+    const EX_ATTACK_TYPE *ex_attacks[PLAYER_EX_ATTACK_COUNT];
     // The shot callbacks that the character fills, at the indices that the
     // shot types name (shots.h).
     SHOT_CALLBACKS shots;
@@ -444,14 +449,15 @@ void Player_AddCombo(
     SIDE_ID side, VEC3 pos, int32_t attack, int32_t spirit, int32_t extra,
     int32_t value);
 
-// Hand side's player a threat for this frame: a box of size at pos, or one
-// turned by angle about origin. Boxes take full sizes. Its update tests
-// them in the order they came, while it is alive and its release guard is
-// out, and drops them all. The first that touches the hitbox kills the
-// player. Past PLAYER_THREAT_COUNT, threats are ignored.
+// Hand side's player a threat for this frame: a box of size at pos, one
+// turned by angle about origin, or a circle of radius. Boxes take full sizes.
+// Its update tests them in the order they came, while it is alive and its
+// release guard is out, and drops them all. The first that touches the hitbox
+// kills the player. Past PLAYER_THREAT_COUNT, threats are ignored.
 void Player_AddThreat(SIDE_ID side, VEC3 pos, VEC3 size, void *tag);
 void Player_AddThreatTurned(
     SIDE_ID side, VEC3 pos, VEC3 size, VEC3 origin, float angle);
+void Player_AddThreatCircle(SIDE_ID side, VEC3 pos, float radius);
 
 // Starts a drop of kind at pos on side.
 void Player_AddDrop(SIDE_ID side, int32_t kind, VEC3 pos);
@@ -484,6 +490,10 @@ void Player_FireShots(SIDE_ID side, int32_t frame, int32_t table);
 // Scales side's movement by scale both ways until a respawn, a reset or
 // another call, as some shots slow the player.
 void Player_ScaleMove(SIDE_ID side, float scale);
+
+// Scales side's movement of this frame by scale both ways, on top of the
+// calls before; the update puts it back.
+void Player_SlowFrame(SIDE_ID side, float scale);
 
 // The focus areas that more than one character has, as is_near callbacks:
 // within the focus effect's radius of the player, and within it and its
