@@ -177,7 +177,9 @@ TEST(a_full_item_gauge_spawns_a_pair_with_a_new_item)
 
     // A hold holds the gauge.
     const int32_t gauge = g_Session->rank.item_gauge;
+    CHECK(!Session_IsHeld());
     Session_SetHeld(SIDE_P1, true);
+    CHECK(Session_IsHeld());
     Session_AdvanceRank(false);
     CHECK_EQ_INT(g_Session->rank.item_gauge, gauge);
 }

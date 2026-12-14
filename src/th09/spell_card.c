@@ -64,11 +64,6 @@ static SIDE_ID M_Side(const SPELL_CARD *const card)
     return (SIDE_ID)(card - m_Cards);
 }
 
-static bool M_IsHeld(void)
-{
-    return g_Session->match.held[SIDE_P1] || g_Session->match.held[SIDE_P2];
-}
-
 // Starts the banner with the name of the last attack started.
 static void M_ShowBanner(SPELL_CARD *const card)
 {
@@ -125,7 +120,7 @@ static CHAIN_STATUS M_Update(void *const arg)
         }
         card->boss.name = SPELL_CARD_NAME_NONE;
     }
-    if (M_IsHeld() && card->frames.current > M_HOLD_FRAMES) {
+    if (Session_IsHeld() && card->frames.current > M_HOLD_FRAMES) {
         Session_SetHeld(side, false);
     }
     if (card->attack.active && card->frames.current > M_ATTACK_FRAMES) {

@@ -1647,6 +1647,9 @@ static CHAIN_STATUS M_Update(void *const arg)
     PLAYER *const player = &m_Players[side];
     // pause: nothing runs while the match holds. characters: a frozen
     // side runs on for Sakuya.
+    if (Session_IsHeld()) {
+        return CHAIN_CONTINUE;
+    }
     const bool frozen = g_Session->match.frozen[side];
     if (frozen && g_Session->run.characters[side] != CHARACTER_SAKUYA) {
         return CHAIN_CONTINUE;

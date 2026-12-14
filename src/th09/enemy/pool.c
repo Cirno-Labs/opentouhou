@@ -656,7 +656,7 @@ static CHAIN_STATUS M_Update(void *const arg)
     const M_ELEMS *const elems = arg;
     const SIDE_ID side = elems->side;
     ENEMY_POOL *const pool = &m_Pools[side];
-    if (g_Session->match.held[SIDE_P1] || g_Session->match.held[SIDE_P2]) {
+    if (Session_IsHeld()) {
         return CHAIN_CONTINUE;
     }
     Gui_ShowEnemyMarker(side, (VEC3) { M_NOWHERE, 0.0f, 0.0f });

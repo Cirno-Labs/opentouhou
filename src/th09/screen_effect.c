@@ -3,6 +3,7 @@
 #include "th09/anm.h"
 #include "th09/game_time.h"
 #include "th09/playfield.h"
+#include "th09/session.h"
 
 #include "core/base/assert.h"
 #include "core/base/memory.h"
@@ -123,8 +124,11 @@ static float M_ShakeAxis(const float shake)
 static CHAIN_STATUS M_Shake(void *const arg)
 {
     M_EFFECT *const effect = arg;
-    // session: holds still, drawing no random numbers, while the side's
-    // flag 0 or the two freeze states of stateFlags & 0x1800 are set.
+    // Holds still, drawing no random numbers, while the side is frozen or
+    // held.
+    if (g_Session->match.frozen[effect->side] || Session_IsHeld()) {
+        return CHAIN_CONTINUE;
+    }
     if (m_StopFrames != 0) {
         return CHAIN_REMOVE;
     }

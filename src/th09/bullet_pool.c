@@ -842,6 +842,9 @@ static CHAIN_STATUS M_Calc(void *const arg)
     const SIDE_ID side = elems->side;
     BULLET_POOL *const pool = M_Get(side);
     // pause: nothing runs while the match holds.
+    if (Session_IsHeld()) {
+        return CHAIN_CONTINUE;
+    }
     const bool frozen = g_Session->match.frozen[side];
     pool->count = 0;
     pool->counts[BULLET_SET_ATTACK] = 0;

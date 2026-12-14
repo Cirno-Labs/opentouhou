@@ -943,8 +943,9 @@ static const M_TYPE m_Types[EFFECT_TYPE_COUNT] = {
 static CHAIN_STATUS M_Update(void *const arg)
 {
     M_POOL *const pool = arg;
-    // session: holds every pool still in the two freeze states of
-    // stateFlags & 0x1800 and while P1's flag 0 is set.
+    if (Session_IsHeld() || g_Session->match.frozen[SIDE_P1]) {
+        return CHAIN_CONTINUE;
+    }
     pool->drawn_count = 0;
     for (int32_t i = 0; i < pool->count + pool->reserved_count; i++) {
         EFFECT *const effect = &pool->effects[i];

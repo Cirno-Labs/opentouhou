@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/th09/th09_ecl_builder.h"
 #include "tests/th09/th09_ecl_setup.h"
+#include "th09/bullet_pool.h"
 #include "th09/buttons.h"
 #include "th09/enemy.h"
 #include "th09/gui.h"
@@ -12,13 +13,15 @@
 #include "core/base/log.h"
 #include "stg/chain.h"
 
-// Writes the character ECL's subroutines 0 to 2, whose enemies take the
+// Writes enemy.ecl's subroutine 0, which runs for 1000 frames, and the
+// character ECL's subroutines 0 to 2, whose enemies take the
 // attack levels 1 to 3 and run for 1000 frames, the boss asking for its
 // name on its second frame, and registers the spell cards.
 static void M_Setup(const char *const case_name)
 {
     EclSetup_Prepare(case_name);
-    EclBuilder_BeginSub(&g_EclSetupEnemy);
+    const int32_t enemy = EclBuilder_BeginSub(&g_EclSetupEnemy);
+    ECL_NOARGS(&g_EclSetupEnemy, enemy, 1000, ECL_OP_NOP);
     for (int32_t i = 0; i < SPELL_CARD_LEVEL_COUNT; i++) {
         ECL_BUILDER *const b = &g_EclSetupCharacter;
         const int32_t sub = EclBuilder_BeginSub(b);
@@ -261,5 +264,37 @@ TEST(the_round_bonus_counts_what_the_winner_sent)
     CHECK_EQ_INT(g_Gui->round.bonus.level_3_attacks, 300000);
     // A scored round stops the bomb presses of the tests that follow.
     ((GUI *)g_Gui)->round.state = GUI_ROUND_PLAYING;
+    M_Teardown();
+}
+
+TEST(a_hold_stops_the_players_bullets_and_enemies)
+{
+    M_Setup("held");
+    Player_SetState(SIDE_P1, PLAYER_ALIVE);
+    BULLET_SHOOTER shooter;
+    BulletPool_ResetShooter(&shooter);
+    shooter.type = 1;
+    shooter.pos = (VEC3) { 0.0f, 100.0f, 0.0f };
+    shooter.rows = 1;
+    shooter.columns = 1;
+    const BULLET *const bullet =
+        BulletPool_FirePattern(SIDE_P1, BULLET_SET_ATTACK, &shooter);
+    const VEC3 pos = { 0.0f, 100.0f, 0.0f };
+    const ENEMY *const enemy = EclSetup_Spawn(ECL_FILE_ENEMY, 0, pos, false);
+    M_Run(1);
+    const int32_t idle = g_Players[SIDE_P1].combo.idle_frames;
+    const int32_t age = bullet->timer.current;
+    const int32_t time = enemy->script.state.timer.current;
+    SpellCard_Start(SIDE_P2, SPELL_CARD_LEVEL_2);
+    CHECK(Session_IsHeld());
+    M_Run(31);
+    CHECK_EQ_INT(g_Players[SIDE_P1].combo.idle_frames, idle);
+    CHECK_EQ_INT(bullet->timer.current, age);
+    CHECK_EQ_INT(enemy->script.state.timer.current, time);
+    M_Run(2);
+    CHECK(!Session_IsHeld());
+    CHECK(g_Players[SIDE_P1].combo.idle_frames > idle);
+    CHECK(bullet->timer.current > age);
+    CHECK(enemy->script.state.timer.current > time);
     M_Teardown();
 }
