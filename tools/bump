@@ -1,31 +1,37 @@
 #!/usr/bin/env python3
-"""Set the version of a program for its next release.
+"""Set the versions of programs for their next release.
 
-Writes the version into src/<program>/version.txt and turns the
-Unreleased section of docs/<program>/CHANGELOG.md into the section of
-that version, "## X.Y.Z (YYYY-MM-DD)" with today's date in UTC. The
-bump commit is the commit that the release workflow publishes, and a
-released section never changes after it, so the date is set here.
-The release workflow then publishes every program whose version has no
-release yet. --commit commits the change.
+    tools/bump [--commit] [--minor | --major] PROGRAM[=VERSION]...
 
-The version is never a development version, such as 0.1.0-dev: a
-program gets one by hand, in its version.txt. Bumping a program with a
+For each program, writes the version into src/<program>/version.txt
+and turns the Unreleased section of docs/<program>/CHANGELOG.md into
+the section of that version, "## X.Y.Z (YYYY-MM-DD)" with today's date
+in UTC. The bump commit is the commit that the release workflow
+publishes, and a released section never changes after it, so the date
+is set here. The release workflow then publishes every program whose
+version has no release yet. --commit makes one commit of all of them,
+"release: th06, th07" with one "program version" line each in its body.
+
+PROGRAM=X.Y.Z sets that version. A bare PROGRAM raises its version: the
+patch, or the minor with --minor or the major with --major, which apply
+to bare names only. The version is never a development version, such as
+0.1.0-dev: a program gets one by hand, in its version.txt, and a bare
+PROGRAM with one has no release to raise. Setting a program with a
 development version to X.Y.Z is its first release of that version.
 
---with-games, for othpatch, also makes every game ship that othpatch:
+--with-games, with othpatch, also makes every game ship that othpatch:
 it writes the version into src/<game>/othpatch.txt, adds "Changed the
 packages to ship othpatch X.Y.Z." to the game's unreleased changes and
-raises the game's patch version by one in the same way. A game with a
-development version gets the othpatch.txt alone: it has no release to
-raise.
+raises the game's patch version by one in the same way, whatever
+--minor or --major says; a game named among the programs gets the
+version it is named with instead. A game with a development version
+gets the othpatch.txt alone: it has no release to raise.
 """
 
 import argparse
 import datetime
 import subprocess
 import sys
-import textwrap
 from pathlib import Path
 
 from shared.changelog import UNRELEASED, VERBS, changelog_path, heading
@@ -37,6 +43,7 @@ from shared.versioning import (
     othpatch_pin_path,
     program_version,
     programs,
+    release_message,
     version_path,
 )
 
@@ -97,60 +104,122 @@ def add_change(path: Path, entry: str) -> None:
 
 
 def ship_othpatch(game: str, version: str, repo_dir: Path) -> list[Path]:
-    """Make a game ship othpatch version in a new patch release, or a game
-    with a development version in its next release, and return the files
-    it changed."""
-    current = program_version(game, repo_dir)
+    """Make a game ship othpatch version: write its othpatch.txt and, for a
+    game with a release, add the change to its unreleased changes. Return
+    the files it changed."""
     pin = othpatch_pin_path(game, repo_dir)
     pin.write_text(f"{version}\n")
-    if is_dev(current):
+    if is_dev(program_version(game, repo_dir)):
         return [pin]
-    major, minor, patch = current.split(".")
     add_change(
         changelog_path(game, repo_dir),
         f"- Changed the packages to ship othpatch {version}.",
     )
-    return [pin, *bump(game, f"{major}.{minor}.{int(patch) + 1}", repo_dir)]
+    return [pin]
+
+
+def patch_raised(program: str, repo_dir: Path) -> str:
+    """Return the version of a program with a release, its patch raised."""
+    major, minor, patch = program_version(program, repo_dir).split(".")
+    return f"{major}.{minor}.{int(patch) + 1}"
+
+
+def parse_target(target: str, raise_part: int, repo_dir: Path) -> tuple[str, str]:
+    """Return the program and the version of PROGRAM=VERSION, or of a bare
+    PROGRAM its current version raised at raise_part (0 major, 1 minor, 2
+    patch)."""
+    program, equals, version = target.partition("=")
+    if program not in programs(repo_dir):
+        sys.exit(f"{program} is not a program: {', '.join(programs(repo_dir))}")
+    if equals and not version:
+        sys.exit(f"{target} names no version: write {program}=1.2.0 or {program}")
+    if version:
+        version = version.removeprefix("v")
+        if is_dev(version):
+            sys.exit(
+                "A release needs a version without -dev. Write a development"
+                " version into version.txt by hand."
+            )
+        if not VERSION.fullmatch(version):
+            sys.exit(f"The version of {program} must look like 1.2.0")
+        return program, version
+    current = program_version(program, repo_dir)
+    if is_dev(current):
+        sys.exit(
+            f"{program} has the development version {current}, so no release"
+            f" to raise: name its version, such as {program}=1.0.0"
+        )
+    parts = [int(part) for part in current.split(".")]
+    parts[raise_part] += 1
+    parts[raise_part + 1 :] = [0] * (2 - raise_part)
+    return program, ".".join(map(str, parts))
 
 
 def main(argv: list[str] | None = None, repo_dir: Path = REPO_DIR) -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("program", choices=programs(repo_dir))
-    parser.add_argument("version", help="such as 1.2.0")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "targets",
+        nargs="+",
+        metavar="PROGRAM[=VERSION]",
+        help="such as th06=1.2.0, or th06 to raise its version",
+    )
+    raised = parser.add_mutually_exclusive_group()
+    raised.add_argument(
+        "--minor",
+        action="store_true",
+        help="raise the minor version of each bare PROGRAM, not a PROGRAM=VERSION",
+    )
+    raised.add_argument(
+        "--major",
+        action="store_true",
+        help="raise the major version of each bare PROGRAM, not a PROGRAM=VERSION",
+    )
     parser.add_argument(
         "--with-games",
         action="store_true",
-        help="for othpatch: make every game ship it in a new patch release",
+        help="with othpatch: make every game ship it; a game not named raises"
+        " its patch, whatever --minor or --major says",
     )
     parser.add_argument("--commit", action="store_true", help="commit the change")
     args = parser.parse_args(argv)
-    version = args.version.removeprefix("v")
-    if is_dev(version):
-        sys.exit(
-            "A release needs a version without -dev. Write a development"
-            " version into version.txt by hand."
-        )
-    if not VERSION.fullmatch(version):
-        sys.exit("The version must look like 1.2.0")
-    if args.with_games and args.program != "othpatch":
-        sys.exit("--with-games is for othpatch only")
+    raise_part = 0 if args.major else 1 if args.minor else 2
+    versions: dict[str, str] = {}
+    for target in args.targets:
+        program, version = parse_target(target, raise_part, repo_dir)
+        if program in versions:
+            sys.exit(f"{program} is named twice")
+        versions[program] = version
+    if args.with_games and "othpatch" not in versions:
+        sys.exit("--with-games needs othpatch among the programs")
     if args.commit and git(repo_dir, "status", "--porcelain"):
         sys.exit("The working tree has uncommitted changes")
-
-    changed = bump(args.program, version, repo_dir)
-    released = [f"{args.program} {version}"]
+    # Each game that ships othpatch, and whether it has a release to raise.
+    shipping: dict[str, bool] = {}
     if args.with_games:
         for game in games(repo_dir):
-            changed += ship_othpatch(game, version, repo_dir)
-            game_version = program_version(game, repo_dir)
-            if not is_dev(game_version):
-                released.append(f"{game} {game_version}")
-    for path in changed:
+            shipping[game] = not is_dev(program_version(game, repo_dir))
+    for program in versions:
+        if shipping.get(program):
+            continue
+        changelog = changelog_path(program, repo_dir)
+        if f"## {UNRELEASED}" not in changelog.read_text().splitlines():
+            sys.exit(f"{changelog.relative_to(repo_dir)} has no unreleased changes")
+
+    changed: list[Path] = []
+    for game, released in shipping.items():
+        changed += ship_othpatch(game, versions["othpatch"], repo_dir)
+        if released:
+            versions.setdefault(game, patch_raised(game, repo_dir))
+    for program, version in versions.items():
+        changed += bump(program, version, repo_dir)
+    for path in dict.fromkeys(changed):
         print(f"Changed {path.relative_to(repo_dir)}")
     if args.commit:
-        body = f"Set the versions for the release of {', '.join(released)}."
-        message = f"{args.program}: release {version}\n\n{textwrap.fill(body, 72)}\n"
-        git(repo_dir, "commit", "-q", "-m", message, "--", *map(str, changed))
+        message = release_message(versions)
+        paths = map(str, dict.fromkeys(changed))
+        git(repo_dir, "commit", "-q", "-m", message, "--", *paths)
         print("Committed. Push it, then run the release workflow.")
 
 

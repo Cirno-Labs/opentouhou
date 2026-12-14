@@ -430,7 +430,7 @@ A release has two steps: a commit that sets the versions, and a manual
 run of the "Publish the releases" workflow. To release th06 1.2.0:
 
 ```sh
-tools/bump th06 1.2.0 --commit
+tools/bump --commit th06=1.2.0
 git push origin HEAD
 gh workflow run release.yml --ref main
 ```
@@ -438,11 +438,18 @@ gh workflow run release.yml --ref main
 `tools/bump` writes the version into `version.txt` and turns th06's
 `## Unreleased` heading into `## 1.2.0 (YYYY-MM-DD)` with the date of
 the day in UTC. The workflow publishes the bump commit, so the date is
-set there. To release othpatch and make every game ship it, each game
-in a new patch release:
+set there. A bare program name raises its version: `tools/bump th06`
+raises the patch, `--minor` the minor and `--major` the major. One
+commit releases every program named, such as `tools/bump --commit th06
+th07=1.1.0`: its subject is `release: th06, th07`, and its body lists
+each program with its version, one per line. Consecutive games collapse
+to a range, as in `release: th01-th04, th06`, othpatch comes last, and
+a subject over 50 characters becomes `release: multiple programs`. To
+release othpatch and make every game ship it, each game in a new patch
+release:
 
 ```sh
-tools/bump othpatch 0.2.0 --with-games --commit
+tools/bump --commit othpatch=0.2.0 --with-games
 ```
 
 A game with a development version gets the new `othpatch.txt` only.

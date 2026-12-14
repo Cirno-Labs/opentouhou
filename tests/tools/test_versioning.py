@@ -175,13 +175,13 @@ class BumpTest(RepoTest):
         return run(BUMP.main, list(args), self.repo)
 
     def test_bump_to_a_dev_version_fails(self) -> None:
-        code, _, stderr = self.bump("th06", "1.1.0-dev")
+        code, _, stderr = self.bump("th06=1.1.0-dev")
         self.assertEqual(code, 1)
         self.assertIn("without -dev", stderr)
         self.assertEqual(self.read("src/th06/version.txt"), "1.0.0\n")
 
     def test_with_games_pins_a_dev_game_without_releasing_it(self) -> None:
-        code, stdout, stderr = self.bump("othpatch", "1.0.1", "--with-games")
+        code, stdout, stderr = self.bump("othpatch=1.0.1", "--with-games")
         self.assertEqual(code, 0, stderr)
         self.assertEqual(self.read("src/th06/othpatch.txt"), "1.0.1\n")
         self.assertEqual(self.read("src/th06/version.txt"), "1.0.1\n")
@@ -199,7 +199,7 @@ class BumpTest(RepoTest):
         (self.repo / "docs/th99/CHANGELOG.md").write_text(
             "# th99 changelog\n\n## Unreleased\n\n- Added th99.\n"
         )
-        code, _, stderr = self.bump("th99", "0.1.0")
+        code, _, stderr = self.bump("th99=0.1.0")
         self.assertEqual(code, 0, stderr)
         self.assertEqual(self.read("src/th99/version.txt"), "0.1.0\n")
         self.assertEqual(
@@ -207,10 +207,123 @@ class BumpTest(RepoTest):
         )
 
     def test_release_without_unreleased_changes_keeps_the_version(self) -> None:
-        code, _, stderr = self.bump("th99", "0.1.0")
+        code, _, stderr = self.bump("th99=0.1.0")
         self.assertEqual(code, 1)
         self.assertIn("has no unreleased changes", stderr)
         self.assertEqual(self.read("src/th99/version.txt"), "0.1.0-dev\n")
+
+    def test_several_programs_raise_their_patch(self) -> None:
+        code, _, stderr = self.bump("th06", "othpatch")
+        self.assertEqual(code, 0, stderr)
+        self.assertEqual(self.read("src/th06/version.txt"), "1.0.1\n")
+        self.assertEqual(self.read("src/othpatch/version.txt"), "1.0.1\n")
+        self.assertEqual(
+            section(self.read("docs/othpatch/CHANGELOG.md"), "1.0.1"),
+            "- Fixed a thing.",
+        )
+
+    def test_minor_and_major_raise_their_part(self) -> None:
+        code, _, stderr = self.bump("--minor", "th06", "othpatch=3.0.0")
+        self.assertEqual(code, 0, stderr)
+        self.assertEqual(self.read("src/th06/version.txt"), "1.1.0\n")
+        self.assertEqual(self.read("src/othpatch/version.txt"), "3.0.0\n")
+
+    def test_major_raises_the_major(self) -> None:
+        (self.repo / "src/th06/version.txt").write_text("1.2.3\n")
+        code, _, stderr = self.bump("--major", "th06")
+        self.assertEqual(code, 0, stderr)
+        self.assertEqual(self.read("src/th06/version.txt"), "2.0.0\n")
+
+    def test_bare_dev_program_fails_before_any_change(self) -> None:
+        code, _, stderr = self.bump("th06", "th99")
+        self.assertEqual(code, 1)
+        self.assertIn("th99 has the development version 0.1.0-dev", stderr)
+        self.assertEqual(self.read("src/th06/version.txt"), "1.0.0\n")
+
+    def test_empty_version_fails(self) -> None:
+        code, _, stderr = self.bump("th06=")
+        self.assertEqual(code, 1)
+        self.assertIn("th06= names no version", stderr)
+        self.assertEqual(self.read("src/th06/version.txt"), "1.0.0\n")
+
+    def test_program_named_twice_fails(self) -> None:
+        code, _, stderr = self.bump("th06", "th06=1.1.0")
+        self.assertEqual(code, 1)
+        self.assertIn("th06 is named twice", stderr)
+        self.assertEqual(self.read("src/th06/version.txt"), "1.0.0\n")
+
+    def test_with_games_raises_the_patch_of_other_games(self) -> None:
+        code, _, stderr = self.bump("--minor", "othpatch", "--with-games")
+        self.assertEqual(code, 0, stderr)
+        self.assertEqual(self.read("src/othpatch/version.txt"), "1.1.0\n")
+        self.assertEqual(self.read("src/th06/version.txt"), "1.0.1\n")
+
+    def test_with_games_needs_othpatch(self) -> None:
+        code, _, stderr = self.bump("th06", "--with-games")
+        self.assertEqual(code, 1)
+        self.assertIn("needs othpatch", stderr)
+
+    def test_with_games_keeps_a_named_game_version(self) -> None:
+        code, _, stderr = self.bump("othpatch", "th06=1.1.0", "--with-games")
+        self.assertEqual(code, 0, stderr)
+        self.assertEqual(self.read("src/th06/version.txt"), "1.1.0\n")
+        self.assertIn(
+            "- Changed the packages to ship othpatch 1.0.1.",
+            section(self.read("docs/th06/CHANGELOG.md"), "1.1.0"),
+        )
+
+    def test_commit_releases_all_in_one_commit(self) -> None:
+        # A git hook or a rebase --exec sets GIT_DIR, GIT_INDEX_FILE and the
+        # like, which would point git at the repository that runs the tests.
+        git_env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        patcher = mock.patch.dict(os.environ, git_env, clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        def git(*args: str) -> str:
+            return subprocess.run(
+                ["git", *args],
+                cwd=self.repo,
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+
+        git("init", "-q")
+        git("config", "user.name", "Test")
+        git("config", "user.email", "test@example.com")
+        git("config", "commit.gpgsign", "false")
+        git("config", "core.hooksPath", str(self.repo / "no-hooks"))
+        git("add", "-A")
+        git("commit", "-q", "-m", "test: start")
+        code, _, stderr = self.bump("othpatch", "--with-games", "--commit")
+        self.assertEqual(code, 0, stderr)
+        self.assertEqual(
+            git("log", "-1", "--format=%B"),
+            "release: th06, othpatch\n\nth06 1.0.1\nothpatch 1.0.1\n\n",
+        )
+        self.assertEqual(git("status", "--porcelain"), "")
+
+
+class ReleaseMessageTest(unittest.TestCase):
+    def test_consecutive_games_collapse_to_a_range(self) -> None:
+        names = ["th07", "othpatch", "th02", "th01", "th03", "th04", "th06"]
+        self.assertEqual(
+            versioning.release_subject(names),
+            "release: th01-th04, th06, th07, othpatch",
+        )
+
+    def test_long_subject_names_no_program(self) -> None:
+        names = ["th01", "th03", "th05", "th07", "th09", "th11", "othpatch"]
+        self.assertEqual(
+            versioning.release_subject(names), "release: multiple programs"
+        )
+
+    def test_body_lists_each_program_in_series_order(self) -> None:
+        message = versioning.release_message({"othpatch": "1.1.0", "th06": "1.0.2"})
+        self.assertEqual(
+            message, "release: th06, othpatch\n\nth06 1.0.2\nothpatch 1.1.0\n"
+        )
 
 
 class CheckVersionsTest(RepoTest):

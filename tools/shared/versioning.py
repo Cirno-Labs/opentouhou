@@ -192,3 +192,53 @@ def othpatch_asset_name(version: str, platform: str) -> str:
     othpatch-1.2.0-Windows.exe."""
     suffix = ".exe" if platform == "win" else ""
     return f"othpatch-{file_version(version)}-{PLATFORM_NAMES[platform]}{suffix}"
+
+
+# The longest subject of a commit, as tools/lint/check_commit_msg checks.
+MAX_SUBJECT = 50
+RELEASE_PREFIX = "release: "
+
+
+def series_order(names: list[str]) -> list[str]:
+    """Return programs in the order of the series: the games by number,
+    then othpatch."""
+    return sorted(names, key=lambda name: (name == "othpatch", name))
+
+
+def game_number(name: str) -> int | None:
+    """Return the number of a game in the series, such as 6 for th06, or
+    None for othpatch."""
+    return int(name[2:]) if name.startswith("th") else None
+
+
+def release_subject(names: list[str]) -> str:
+    """Return the subject of the commit that releases programs, such as
+    "release: th01-th04, th06, th07, othpatch".
+
+    Three or more games of consecutive numbers collapse to a range. A
+    subject over MAX_SUBJECT characters becomes "release: multiple
+    programs".
+    """
+    runs: list[list[str]] = []
+    for name in series_order(names):
+        number = game_number(name)
+        if runs and number is not None and game_number(runs[-1][-1]) == number - 1:
+            runs[-1].append(name)
+        else:
+            runs.append([name])
+    parts: list[str] = []
+    for run in runs:
+        parts += [f"{run[0]}-{run[-1]}"] if len(run) >= 3 else run
+    subject = RELEASE_PREFIX + ", ".join(parts)
+    if len(subject) > MAX_SUBJECT:
+        return RELEASE_PREFIX + "multiple programs"
+    return subject
+
+
+def release_message(versions: dict[str, str]) -> str:
+    """Return the message of the commit that releases programs at the
+    given versions: the subject, then one "program version" line each, in
+    the order of the series."""
+    names = series_order(list(versions))
+    lines = [f"{name} {versions[name]}" for name in names]
+    return release_subject(names) + "\n\n" + "\n".join(lines) + "\n"
