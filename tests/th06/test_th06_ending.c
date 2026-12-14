@@ -86,18 +86,22 @@ static void M_WriteScript(
 
 #define M_SCRIPT(name_, text_) M_WriteScript(name_, text_, sizeof(text_) - 1)
 
+// Writes a blank 640x960 PNG, which every case encodes the same, so the
+// first call encodes it for them all.
 static void M_WriteImage(const char *const name)
 {
-    IMAGE image = Image_Create(640, 960, &g_HeapAllocator);
-    WRITER writer;
-    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    Image_EncodePng(&image, &writer);
-    size_t size;
-    uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
-    Result_Ignore(Writer_Close(&writer));
+    static uint8_t *bytes;
+    static size_t size;
+    if (bytes == nullptr) {
+        IMAGE image = Image_Create(640, 960, &g_HeapAllocator);
+        WRITER writer;
+        Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+        Image_EncodePng(&image, &writer);
+        bytes = Writer_TakeBuffer(&writer, &size);
+        Result_Ignore(Writer_Close(&writer));
+        Image_Free(&image);
+    }
     Th06Data_WriteFile(m_Directory, name, bytes, size);
-    Allocator_Free(&g_HeapAllocator, bytes, size);
-    Image_Free(&image);
 }
 
 // Writes the ending's files and those of the score entry it goes to.
