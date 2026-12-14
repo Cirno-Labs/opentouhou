@@ -36,7 +36,6 @@
 #include <SDL3/SDL.h>
 #include <string.h>
 
-#define M_QUARTER_PI 0.7853982f
 #define M_ALL 0xff
 
 static char *m_Directory;
@@ -1885,7 +1884,7 @@ TEST(star_pattern_fires_five_points_every_sixth_frame)
             0.0f,
         };
         progress += 0.5f;
-        float angle = 1.0471976f * progress;
+        float angle = MATH_PI_RATIO(1, 3) * progress;
         for (int32_t i = 0; i < 5; i++) {
             const float s = (float)(frame % 30) / 30.0f;
             VEC3 from = {};
@@ -1900,7 +1899,7 @@ TEST(star_pattern_fires_five_points_every_sixth_frame)
                 shooter->speed1
                 == 1.0f + RandomReference_F32InRange(&expected, 0.5f));
             CHECK(shooter->angle1 == angle);
-            angle -= 0.5235988f * progress;
+            angle -= MATH_PI_RATIO(1, 6) * progress;
         }
         CHECK(m_Enemy.shots.shooter.speed1 == 1.0f);
     }
@@ -1953,7 +1952,7 @@ TEST(freeze_or_send_off_sends_large_bullets_off)
         CHECK_EQ_INT(fake_Bullet.send_off_max, difficulty <= 1 ? 14 : 52);
         CHECK(
             fake_Bullet.send_off_range
-            == (difficulty <= 1 ? 2.3561945f : MATH_TWO_PI));
+            == (difficulty <= 1 ? MATH_PI_RATIO(3, 4) : MATH_TWO_PI));
         CHECK(
             fake_Bullet.send_off_offset
             == (difficulty <= 1 ? MATH_QUARTER_PI : 0.0f));
@@ -1995,14 +1994,14 @@ TEST(side_arc_fans_fire_nine_bullets_every_ninth_frame)
     to_player = Vec3_Scale(to_player, scale);
     const VEC3 offset = Vec3_Add(to_player, perp);
     perp = (VEC3) { -perp.x, -perp.y, -perp.z };
-    float c = X87_Cos(M_QUARTER_PI);
-    float s = X87_Sin(M_QUARTER_PI);
+    float c = X87_Cos(MATH_QUARTER_PI);
+    float s = X87_Sin(MATH_QUARTER_PI);
     VEC3 old = perp;
     perp.x = old.x * c + old.y * s;
     perp.y = -old.x * s + old.y * c;
     c = X87_Cos(-0.17453294f);
     s = X87_Sin(-0.17453294f);
-    float angle = -M_QUARTER_PI;
+    float angle = -MATH_QUARTER_PI;
     for (int32_t i = 0; i < 9; i++, angle += 0.17453294f) {
         old = perp;
         perp.x = old.x * c + old.y * s;
@@ -2015,7 +2014,7 @@ TEST(side_arc_fans_fire_nine_bullets_every_ninth_frame)
         CHECK_EQ_INT(shooter->type, 8);
         CHECK_EQ_INT(shooter->color, 3);
         CHECK_EQ_INT(shooter->columns, 1);
-        CHECK(shooter->angle2 == 0.5235988f);
+        CHECK(shooter->angle2 == MATH_PI_RATIO(1, 6));
     }
     for (int32_t i = 0; i < 8; i++) {
         M_Frame();
@@ -2092,15 +2091,16 @@ static void M_TwoRings(
     int32_t n = 0;
     for (int32_t half = 0; half < 2; half++) {
         const float start =
+            // raw pi: 7/8 of the float pi, an ulp above 7/8 pi.
             half == 0 ? -MATH_PI + origin : -2.7488937f + origin;
-        const float step = half == 0 ? M_QUARTER_PI : -M_QUARTER_PI;
+        const float step = half == 0 ? MATH_QUARTER_PI : -MATH_QUARTER_PI;
         VEC3 at[8];
         float angle = start;
         for (int32_t i = 0; i < 8; i++) {
             at[i] = pos;
             at[i].x += X87_Cos(angle) * 32.0f;
             at[i].y += X87_Sin(angle) * 32.0f;
-            angle += M_QUARTER_PI;
+            angle += MATH_QUARTER_PI;
         }
         angle = start;
         for (int32_t k = 0; k < 3; k++) {
@@ -2112,7 +2112,7 @@ static void M_TwoRings(
                 n++;
                 at[i].x += X87_Cos(angle) * radius;
                 at[i].y += X87_Sin(angle) * radius;
-                angle += M_QUARTER_PI;
+                angle += MATH_QUARTER_PI;
             }
             angle += step - MATH_TWO_PI;
         }

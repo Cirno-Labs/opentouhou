@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "th06/playfield.h"
 
+#include "core/math/common.h"
 #include "core/math/x87.h"
 
 #include <math.h>
@@ -79,7 +80,7 @@ TEST(the_camera_uses_truncated_viewport_dimensions)
     CHECK(g_Playfield->viewport.height == 447.0f);
     CHECK(
         g_Playfield->camera.view.m[3][2]
-        == (447.0f / 2.0f) / X87_Tan(0.5235988f / 2.0f));
+        == (447.0f / 2.0f) / X87_Tan(MATH_PI_RATIO(1, 6) / 2.0f));
     const MAT4 fixed = g_Playfield->camera.view;
     Playfield_SetCameraOffset((VEC3) { 10.0f, 0.0f, 2.0f });
     Playfield_SetFixedCamera();

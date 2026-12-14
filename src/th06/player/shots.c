@@ -10,6 +10,7 @@
 #include "th06/sound.h"
 
 #include "core/base/color.h"
+#include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/timer.h"
@@ -287,7 +288,7 @@ void Player_DrawShots(PLAYER *const player, const PLAYER_BULLET_STATE state)
         }
         if (bullet->vm.auto_rotate != 0) {
             bullet->vm.rotation.z =
-                1.5707964f - Angle_AddNormalize(bullet->angle, 3.1415927f);
+                MATH_HALF_PI - Angle_AddNormalize(bullet->angle, MATH_PI);
         }
         if (state == PLAYER_BULLET_HIT) {
             bullet->vm.pos.z = 0.4f;

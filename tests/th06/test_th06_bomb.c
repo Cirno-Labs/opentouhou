@@ -17,6 +17,7 @@
 
 #include "core/base/color.h"
 #include "core/base/memory.h"
+#include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/random.h"
 
@@ -273,7 +274,7 @@ TEST(an_orb_launches_at_a_random_angle_and_steers_at_once)
     M_RunTo(79);
     RANDOM_STATE rng = *g_Random;
     M_RunTo(80);
-    const float angle = RandomReference_F32(&rng) * 6.2831855f - 3.1415927f;
+    const float angle = RandomReference_F32(&rng) * MATH_TWO_PI - MATH_PI;
     BOMB_PART expected = {
         .state = 1,
         .speed = 4.0f,
@@ -528,7 +529,7 @@ TEST(the_stars_bomb_sends_eight_stars_out)
     CHECK(M_SameShake(&fake_ScreenEffect.shakes[0], 120, 4, 1));
     for (int32_t i = 0; i < BOMB_PART_COUNT; i++) {
         const BOMB_PART *const star = &g_Bomb->parts[i];
-        const float angle = (float)i * 6.2831855f / 8.0f;
+        const float angle = (float)i * MATH_TWO_PI / 8.0f;
         CHECK(star->velocity.x == X87_Cos(angle) * 2.0f);
         CHECK(star->velocity.y == X87_Sin(angle) * 2.0f);
         CHECK(star->pos.x == M_START_X && star->pos.y == M_START_Y);

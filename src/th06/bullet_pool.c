@@ -629,7 +629,7 @@ static void M_DrawBullet(BULLET *const bullet, const ANM_DRAW *const draw)
     vm->pos = (VEC3) { bullet->pos.x, bullet->pos.y, 0.0f };
     vm->color = (vm->color & 0xff000000u) | 0xffffffu;
     if (vm->auto_rotate != 0) {
-        vm->rotation.z = 1.5707964f - bullet->angle;
+        vm->rotation.z = MATH_HALF_PI - bullet->angle;
     }
     Anm_Draw3DRounded(vm, draw);
 }

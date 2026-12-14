@@ -1543,7 +1543,7 @@ TEST(send_off_large_sends_one_in_four_off_up_to_the_count)
     for (int32_t round = 0; round < 2; round++) {
         M_Setup("send_off");
         const int32_t max = round == 0 ? 14 : 52;
-        const float range = round == 0 ? 2.3561945f : MATH_TWO_PI;
+        const float range = round == 0 ? MATH_PI_RATIO(3, 4) : MATH_TWO_PI;
         const float offset = round == 0 ? MATH_QUARTER_PI : 0.0f;
         for (int32_t i = 0; i < 300; i++) {
             const VEC3 pos = { i % 2 == 0 ? 0.0f : 300.0f, 0.0f, 0.0f };
