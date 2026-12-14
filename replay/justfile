@@ -68,11 +68,13 @@ native game data:
 # on the retail backend with an input script and replay the case on the
 # native backend headless. With shots, also replay the case on the
 # original with those screenshots and compare the native ones with them.
-# Keeps the case and every run in out when it is given. Fails unless every
+# Keeps the case and every run in out when it is given. With mods, such as
+# lang_en, both sides load those thcrap patches from $OPENTOUHOU_PATCHES,
+# the original under thcrap from $OPENTOUHOU_THCRAP. Fails unless every
 # state row matches, since the two backends draw differently.
 [group('replay')]
 [no-cd]
-retail game data script shots="" out="":
+retail game data script shots="" out="" mods="":
     #!/usr/bin/env bash
     set -euo pipefail
     root={{quote(justfile_directory())}}
@@ -82,7 +84,9 @@ retail game data script shots="" out="":
     trap 'rm -rf "$dir"' EXIT
     harness=("$root/tools/harness")
     data=(--data {{quote(data)}})
-    "${harness[@]}" capture {{game}} "$dir/case.othtc" "${data[@]}" --backend retail --script {{quote(script)}}
+    mods=()
+    if [ -n {{quote(mods)}} ]; then mods=(--mods {{quote(mods)}}); fi
+    "${harness[@]}" capture {{game}} "$dir/case.othtc" "${data[@]}" --backend retail --script {{quote(script)}} "${mods[@]}"
     native=(--headless)
     if [ -n {{quote(shots)}} ]; then
         "${harness[@]}" replay "$dir/case.othtc" "${data[@]}" --backend retail --out "$dir/retail" --shots {{quote(shots)}}
