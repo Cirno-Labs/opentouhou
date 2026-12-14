@@ -27,7 +27,7 @@
 #define M_SHARED_SLOTS (EFFECT_SHARED_COUNT + EFFECT_SHARED_RESERVED_COUNT + 1)
 
 typedef struct {
-    int32_t script; // in etama.anm; 0 for a type that does not run yet
+    int32_t script; // in etama.anm
     void (*init)(EFFECT *effect);
     // Returns false to end the effect.
     bool (*update)(EFFECT *effect);
@@ -795,7 +795,85 @@ static void M_DrawFocusBand(EFFECT *const effect, const ANM_DRAW *const draw)
     }
 }
 
-// The types with a script 0, 34 and 35, do not run yet.
+// Opens the disc to 64 over 50 frames, easing out, then shakes the rings
+// out further each frame for 30 frames and ends.
+static bool M_Impact(EFFECT *const effect)
+{
+    if (!effect->impact.fading) {
+        const float t = 1.0f - Timer_GetFloat(&effect->timer) * 0.02f;
+        effect->impact.radius = (1.0f - t * t) * 64.0f;
+        if (effect->timer.current >= 50) {
+            effect->impact.fading = true;
+            Timer_Set(&effect->timer, 0);
+        }
+        return true;
+    }
+    for (int32_t i = 0; i < 4; i++) {
+        for (int32_t j = 0; j < 0x20; j++) {
+            const float frames = Timer_GetFloat(&effect->timer);
+            effect->impact.shakes[i][j] = Random_F32SignedInRange(frames);
+        }
+    }
+    return effect->timer.current < 30;
+}
+
+// Draws the red disc, then its first ring, or all four once it fades. Each
+// ring goes on round from where the one before ended.
+static void M_DrawImpact(EFFECT *const effect, const ANM_DRAW *const draw)
+{
+    const float step = 0.2026834f;
+    uint8_t alpha = 0xff;
+    if (effect->impact.fading) {
+        alpha = (uint8_t)(0xff - effect->timer.current * 0xff / 50);
+    }
+    const uint32_t red = ((uint32_t)alpha << 24) | 0xff0000u;
+    const uint32_t white = ((uint32_t)alpha << 24) | 0xffffffu;
+    ANM_FAN_VERTEX vertices[0x21];
+    vertices[0] = M_FanVertex(
+        effect->side, effect->pos, ((uint32_t)(alpha / 4) << 24) | 0xff0000u);
+    float angle = -MATH_PI;
+    for (int32_t i = 1; i <= 0x20; i++) {
+        if (angle >= MATH_PI) {
+            angle -= MATH_TWO_PI;
+        }
+        vertices[i] = M_RimVertex(
+            effect->side, effect->pos, angle, effect->impact.radius, red);
+        angle += step;
+    }
+    Anm_DrawColoredFan(&effect->vm, vertices, 0x21, draw);
+    for (int32_t i = 0; i < 4; i++) {
+        for (int32_t j = 0; j < 0x20; j++) {
+            if (angle >= MATH_PI) {
+                angle -= MATH_TWO_PI;
+            }
+            const float out =
+                effect->impact.shakes[i][j] + effect->impact.radius;
+            vertices[j] =
+                M_RimVertex(effect->side, effect->pos, angle, out, white);
+            angle += step;
+        }
+        Anm_DrawColoredLineStrip(vertices, 0x20, draw);
+        if (!effect->impact.fading) {
+            break;
+        }
+        angle += 0.05067085f;
+    }
+}
+
+static void M_InitShotSource(EFFECT *const effect)
+{
+    ANM_VM *const vm = &effect->vm;
+    Anm_StartScript(vm, PLAYER_FIRST_SPRITE(effect->side) + 7);
+    vm->z_write_off = true;
+    vm->pos_offset = (VEC3) {};
+}
+
+static bool M_ShotSource(EFFECT *const effect)
+{
+    Player_FireShots(effect->side, effect->timer.current, 2);
+    return true;
+}
+
 static const M_TYPE m_Types[EFFECT_TYPE_COUNT] = {
     [0] = { 28, nullptr, nullptr, nullptr },
     [EFFECT_SEND_BULLET] = { 33, M_InitSend, M_SendBullet, nullptr },
@@ -851,6 +929,8 @@ static const M_TYPE m_Types[EFFECT_TYPE_COUNT] = {
         88, M_InitFocusFlash, M_FocusFlash, M_DrawFocusCircle,
     },
     [33] = { 88, M_InitFocus, M_FocusGrow, M_DrawFocusCircle },
+    [EFFECT_IMPACT] = { 88, M_InitFocus, M_Impact, M_DrawImpact },
+    [EFFECT_SHOT_SOURCE] = { 88, M_InitShotSource, M_ShotSource, nullptr },
     [36] = { 88, M_InitFocusBand, M_FocusGrow, M_DrawFocusBand },
     [37] = { 88, M_InitFocusBand, M_FocusGrow, M_DrawFocusBand },
 };
@@ -923,7 +1003,7 @@ static void M_Start(
     const VEC3 pos, const VEC3 velocity, const uint32_t color)
 {
     const M_TYPE *const info = &m_Types[type];
-    ASSERT(info->script != 0);
+    ASSERT(type >= 0 && type < EFFECT_TYPE_COUNT);
     memset(effect, 0, sizeof(*effect));
     effect->type = (int8_t)type;
     effect->active = true;

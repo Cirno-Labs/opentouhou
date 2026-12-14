@@ -628,3 +628,29 @@ TEST(focus_bands_reach_across_the_play_area)
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 4);
     M_Teardown();
 }
+
+TEST(an_impact_opens_then_shakes_its_rings_and_ends)
+{
+    M_SetupSides("impact");
+    EFFECT *const effect = M_SpawnFocus(EFFECT_IMPACT);
+    CHECK(effect->impact.radius == 0.0f);
+    Chain_RunCalc();
+    CHECK(effect->impact.radius > 2.5f && effect->impact.radius < 2.6f);
+    M_Tick();
+    // The disc's 16 quads and the first ring's 31 lines.
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 16 + 31);
+    for (int32_t i = 0; i < 49; i++) {
+        Chain_RunCalc();
+    }
+    CHECK(effect->impact.fading);
+    CHECK(effect->impact.radius == 64.0f);
+    CHECK_EQ_INT(effect->timer.current, 1);
+    Chain_RunCalc();
+    CHECK(effect->impact.shakes[3][31] != 0.0f);
+    CHECK(fabsf(effect->impact.shakes[0][0]) <= 1.0f);
+    M_Tick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 16 + 4 * 31);
+    CHECK_EQ_INT(GfxRecorder_Quad(16)->state.blend, GFX_BLEND_ALPHA);
+    CHECK_EQ_INT(M_RunUntilEnded(effect), 29);
+    M_Teardown();
+}

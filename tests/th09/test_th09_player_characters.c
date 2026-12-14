@@ -402,8 +402,14 @@ TEST(lyricas_shots_fire_from_the_effect_or_while_it_does_not_run)
     const PLAYER_CHARACTER *const lyrica = &g_PlayerCharacterLyrica;
     const SHOT shot = { .frame = 2, .speed = 6.0f, .sound = -1 };
     PLAYER_BULLET bullet = {};
-    CHECK(!lyrica->shots.fire[4](SIDE_P1, &bullet, 2, &shot));
     EFFECT *const effect = EffectPool_GetReserved(SIDE_P1, 5);
+    CHECK(!lyrica->shots.fire[4](SIDE_P1, &bullet, 1, &shot));
+    CHECK(!effect->active);
+    CHECK(!lyrica->shots.fire[4](SIDE_P1, &bullet, 2, &shot));
+    CHECK(effect->active);
+    CHECK_EQ_INT(effect->type, EFFECT_SHOT_SOURCE);
+    CHECK(effect->pos.x == g_Players[SIDE_P1].pos.x);
+    CHECK(effect->pos.y == g_Players[SIDE_P1].pos.y);
     effect->active = false;
     CHECK(!lyrica->shots.fire[5](SIDE_P1, &bullet, 1, &shot));
     CHECK(lyrica->shots.fire[5](SIDE_P1, &bullet, 2, &shot));

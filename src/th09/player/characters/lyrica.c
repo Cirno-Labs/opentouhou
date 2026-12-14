@@ -2,6 +2,7 @@
 #include "th09/player/character.h"
 #include "th09/session.h"
 
+#include "core/base/color.h"
 #include "core/math/common.h"
 
 // Lyrica's part of the player (pl06): shots fired from the effect in the
@@ -12,13 +13,14 @@
 
 // Starts the effect that the other shots fire from. It fires no bullet.
 static bool M_FireEffect(
-    [[maybe_unused]] const SIDE_ID side,
-    [[maybe_unused]] PLAYER_BULLET *const bullet,
-    [[maybe_unused]] const int32_t frame,
-    [[maybe_unused]] const SHOT *const shot)
+    const SIDE_ID side, [[maybe_unused]] PLAYER_BULLET *const bullet,
+    const int32_t frame, const SHOT *const shot)
 {
-    // effect_pool: on the shot's frame, start effect 0x23 at the player in
-    // reserved slot 5.
+    if (frame == shot->frame) {
+        EffectPool_SpawnReserved(
+            side, EFFECT_SHOT_SOURCE, g_Players[side].pos, M_EFFECT_SLOT,
+            COLOR_WHITE);
+    }
     return false;
 }
 

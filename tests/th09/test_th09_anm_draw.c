@@ -350,6 +350,30 @@ TEST(a_colored_fan_draws_untextured_triangle_pairs)
     M_Teardown();
 }
 
+TEST(a_line_strip_draws_a_pixel_wide_quad_per_line)
+{
+    ANM_VM vm;
+    M_Setup(&vm);
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    const ANM_FAN_VERTEX vertices[3] = {
+        { { 10.0f, 10.0f, 0.0f }, 0x80ffffffu },
+        { { 20.0f, 10.0f, 0.0f }, 0x80ffffffu },
+        { { 20.0f, 10.0f, 0.0f }, 0x80ffffffu },
+    };
+    Anm_DrawColoredLineStrip(vertices, 3, &draw);
+    Gfx_EndTick();
+    // The second line has no length and draws nothing.
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
+    const GFX_RECORDED_QUAD *const line = GfxRecorder_Quad(0);
+    CHECK(line->texture == nullptr);
+    CHECK_EQ_INT(line->state.blend, GFX_BLEND_ALPHA);
+    CHECK(line->vertices[0].position.x == 10.5f);
+    CHECK(line->vertices[0].position.y == 11.0f);
+    CHECK(line->vertices[2].position.x == 20.5f);
+    CHECK(line->vertices[2].position.y == 10.0f);
+    M_Teardown();
+}
+
 TEST(each_side_projects_through_its_own_camera)
 {
     ANM_VM vm;

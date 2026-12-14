@@ -37,7 +37,8 @@ typedef struct {
     VEC2 uv;
 } ANM_STRIP_VERTEX;
 
-// Holds one vertex of a colored triangle strip or fan, in screen pixels.
+// Holds one vertex of a colored triangle strip, fan or line strip, in
+// screen pixels.
 typedef struct {
     VEC3 pos;
     uint32_t color; // 0xAARRGGBB
@@ -130,3 +131,9 @@ void Anm_DrawColoredStrip(
 void Anm_DrawColoredFan(
     const ANM_VM *vm, const ANM_FAN_VERTEX *vertices, int32_t count,
     const ANM_DRAW *draw);
+
+// Draws count vertices as an untextured line strip one pixel wide, with
+// the alpha blend and without depth writes, and leaves the alpha blend as
+// the current blend.
+void Anm_DrawColoredLineStrip(
+    const ANM_FAN_VERTEX *vertices, int32_t count, const ANM_DRAW *draw);
