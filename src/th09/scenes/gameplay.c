@@ -156,8 +156,6 @@ static CHAIN_STATUS M_CalcGui(void *const arg)
 
 static CHAIN_STATUS M_Update(void)
 {
-    // buttons: outside a match of two humans, both sides read the system
-    // input.
     // sound: the first calc after loading plays the match's music.
     // pause: the pause button opens the pause outside a demo while no
     // menu is open, and every menu holds the match.
@@ -256,6 +254,10 @@ static RESULT M_Begin(const SCENE from)
         Player_SetLevel(side, m_PlayerLevels[g_Session->run.difficulty]);
     }
     ScreenEffect_EndLoadingFade();
+    // Outside a match of two humans, both sides read the system input.
+    const bool humans = g_Session->run.mode == SESSION_MODE_MATCH
+        && !g_Session->run.cpu[SIDE_P1] && !g_Session->run.cpu[SIDE_P2];
+    Buttons_SetJoined(!humans);
     Session_SetPlaying(true);
     return OK;
 }
@@ -266,6 +268,7 @@ static void M_End(const SCENE to)
     Session_EndScore();
     Session_EndMatch();
     Session_SetPlaying(false);
+    Buttons_SetJoined(false);
     Session_SetOutOfLives(false);
     // saves: fill the high score entry from P1's score and character.
     // Remove the modules that the begin loaded, then play the sounds

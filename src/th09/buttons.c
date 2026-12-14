@@ -28,9 +28,12 @@ static BUTTONS_SAMPLE m_Input[BUTTONS_PLAYER_COUNT];
 // Set while a replay plays P1 and P2.
 static bool m_Playing;
 
+// Set while P1 and P2 read what both players hold.
+static bool m_Joined;
+
 static uint16_t M_Read(const SIDE_ID side)
 {
-    if (side != SIDE_SHARED) {
+    if (side != SIDE_SHARED && !m_Joined) {
         return Buttons_EncodeWord(&m_Input[side]);
     }
     uint16_t word = 0;
@@ -107,6 +110,11 @@ void Buttons_Update(const SIDE_ID side)
 void Buttons_SetPlaying(const bool playing)
 {
     m_Playing = playing;
+}
+
+void Buttons_SetJoined(const bool joined)
+{
+    m_Joined = joined;
 }
 
 void Buttons_Play(const SIDE_ID side, const uint16_t word)
