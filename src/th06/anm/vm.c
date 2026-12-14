@@ -164,8 +164,13 @@ static RESULT M_Parse(
     const float texture_width = (float)Reader_ReadI32(reader);
     const float texture_height = (float)Reader_ReadI32(reader);
     FAIL_IF(
-        Reader_Failed(reader) || sprite_count < 0 || script_count < 0,
+        Reader_Failed(reader) || Reader_Size(reader) < M_HEADER_SIZE
+            || sprite_count < 0 || script_count < 0,
         "bad header");
+    FAIL_IF(
+        4 * (uint64_t)sprite_count + 8 * (uint64_t)script_count
+            > Reader_Size(reader) - M_HEADER_SIZE,
+        "the sprite and script tables run past the file");
 
     loaded->sprites =
         Allocator_Alloc(m_Allocator, (size_t)sprite_count * sizeof(int32_t));
