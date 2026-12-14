@@ -112,7 +112,10 @@ TEST(card_scores_caps_widths_and_synchronous_order)
         for (int32_t variant = 0; variant < 9; variant++) {
             CASE state;
             M_Init(&state, 0);
-            M_Combo(&state, combos[variant]);
+            // Builds the combo of that many card hits, without the hits.
+            for (int32_t hit = 0; hit < combos[variant]; hit++) {
+                Score_AddCombo();
+            }
             ItemPool_Init();
             Score_Set(0);
             Stage_BeginRun(0);
