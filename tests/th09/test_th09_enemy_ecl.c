@@ -215,6 +215,27 @@ TEST(variables_name_the_context_the_enemy_and_its_values)
     EclSetup_Teardown();
 }
 
+TEST(polar_rounds_each_product_once)
+{
+    EclSetup_Prepare("polar");
+    const int32_t sub = EclBuilder_BeginSub(M_ENEMY);
+    EclBuilder_BeginSub(M_C);
+    M_INSTR(
+        M_ENEMY, sub, 0, ECL_OP_POLAR_NORMALIZED, 0x3, M_F(10016.0f),
+        M_F(10017.0f), M_F(2.5f), M_F(5.0f));
+    M_INSTR(
+        M_ENEMY, sub, 0, ECL_OP_POLAR, 0x3, M_F(10018.0f), M_F(10019.0f),
+        M_F(2.5f), M_F(5.0f));
+    M_Start(ECL_FILE_ENEMY);
+    // Rounding cos and sin to float before the multiply gives
+    // -0x1.005daep+2 and 0x1.7f05acp+1.
+    CHECK(M_Floats()[0] == -0x1.005db0p+2f);
+    CHECK(M_Floats()[1] == 0x1.7f05aep+1f);
+    CHECK(M_Floats()[2] == -0x1.005db0p+2f);
+    CHECK(M_Floats()[3] == 0x1.7f05aep+1f);
+    EclSetup_Teardown();
+}
+
 TEST(call_arguments_are_enemy_ecls_even_in_the_character_file)
 {
     EclSetup_Prepare("call_args");
