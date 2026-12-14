@@ -10,6 +10,7 @@
 #include "th05/scene.h"
 #include "th05/score.h"
 #include "th05/settings.h"
+#include "th05/shot_pool.h"
 #include "th05/wait.h"
 
 #include "pc98/zun/palette.h"
@@ -414,6 +415,9 @@ TEST(a_cleared_stage_awards_its_bonus_and_starts_the_next_stage)
     CHECK(Result_Ignore(Gameplay_Begin(&m_Assets)));
     const INPUT_SAMPLE shot = { .shot = true };
     M_RunSetup(&shot);
+    // Full power fells the boss in a fraction of the frames.
+    ShotPool_SetPower(128);
+    ShotPool_RefreshLevel();
     EVENTS events = {};
     unsigned dialogues = 0;
     for (unsigned i = 0; i < 40000 && m_Session->stage == STAGE_ONE; i++) {
