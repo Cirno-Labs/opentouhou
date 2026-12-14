@@ -27,6 +27,7 @@ th09_lib = static_library(
   'gui/msg.c',
   'gui/state.c',
   'menu.c',
+  'network.c',
   'player/character.c',
   'player/characters/aya.c',
   'player/characters/cirno.c',
@@ -70,7 +71,7 @@ th09_lib = static_library(
   'stage.c',
   'strings.c',
   implicit_include_directories: false,
-  dependencies: [core_dep],
+  dependencies: [core_dep, core_net_dep],
   link_with: [
     stg_angle_lib,
     stg_chain_lib,
