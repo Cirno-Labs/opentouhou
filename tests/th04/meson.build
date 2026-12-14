@@ -65,17 +65,38 @@ th04_tests = [
   {'name': 'images', 'host': false},
 ]
 
+# Each test's sources beyond its own compile once, into
+# th04_test_objects, and the test takes their objects from there. They
+# link as objects, ahead of the libraries, as the fakes need.
+th04_test_sources = []
+th04_test_builds = []
 foreach t : th04_tests
+  t_sources = t.get('sources', [])
+  foreach f : t.get('fakes', [])
+    t_sources += ['fakes/' + f + '.c']
+  endforeach
+  foreach source : t_sources
+    if source not in th04_test_sources
+      th04_test_sources += source
+    endif
+  endforeach
+  th04_test_builds += t + {'sources': t_sources}
+endforeach
+th04_test_objects = static_library(
+  'th04_test_objects',
+  th04_test_sources,
+  implicit_include_directories: false,
+  dependencies: [core_dep, sdl3],
+  build_by_default: false,
+)
+
+foreach t : th04_test_builds
   t_name = t.get('name')
-  t_sources = ['test_th04_' + t_name + '.c'] + t.get('sources', [])
-  t_objects = []
+  t_objects = [th04_test_objects.extract_objects(t.get('sources'))]
   # A test links the host fake unless it says 'host': false.
   if t.get('host', true)
     t_objects += test_host_fake
   endif
-  foreach f : t.get('fakes', [])
-    t_sources += ['fakes/' + f + '.c']
-  endforeach
   t_libs = [test_lib]
   if t.get('main', false)
     t_libs += [th04_main_lib]
@@ -92,7 +113,7 @@ foreach t : th04_tests
     'th04/' + t_name,
     executable(
       'test_th04_' + t_name,
-      t_sources,
+      'test_th04_' + t_name + '.c',
       objects: t_objects,
       implicit_include_directories: false,
       link_with: t_libs,
