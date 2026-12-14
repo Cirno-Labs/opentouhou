@@ -5,9 +5,11 @@
 #include "th09/buttons.h"
 #include "th09/menu.h"
 #include "th09/saves.h"
+#include "th09/session.h"
 #include "th09/sound.h"
 #include "th09/strings.h"
 
+#include "core/base/assert.h"
 #include "core/base/color.h"
 #include "core/base/log.h"
 #include "stg/chain.h"
@@ -140,6 +142,45 @@ static CHAIN_STATUS M_UpdateList(M_REPLAYS *const replays)
     return CHAIN_AGAIN;
 }
 
+// By the replay's kind of match: whether the CPU plays P1 and P2.
+static const bool m_MatchCpus[SESSION_MATCH_COUNT][2] = {
+    [SESSION_MATCH_HUMAN_VS_HUMAN] = { false, false },
+    [SESSION_MATCH_HUMAN_VS_COM] = { false, true },
+    [SESSION_MATCH_COM_VS_HUMAN] = { true, false },
+    [SESSION_MATCH_COM_VS_COM] = { true, true },
+    [SESSION_MATCH_NETPLAY] = { false, false },
+};
+
+// Plays round cursor of the chosen replay in its mode, with the sides
+// played as its kind of match says, and leaves the menu with the title.
+// The round's streams then set the rest. A kind past the known ones
+// leaves who plays each side as it was, as in the original.
+static void M_PlayRound(const M_REPLAYS *const replays)
+{
+    const SAVED_REPLAY *const replay = M_GetReplay(replays->chosen);
+    const REPLAY_SUMMARY *const summary = &replay->summary;
+    if (summary->mode == 0 || summary->mode == 1) {
+        Session_SetMode(
+            summary->mode == 0 ? SESSION_MODE_STORY : SESSION_MODE_EXTRA);
+        Session_SetCpu(SIDE_P1, false);
+        Session_SetCpu(SIDE_P2, true);
+    } else {
+        Session_SetMode(SESSION_MODE_MATCH);
+        if (summary->match < SESSION_MATCH_COUNT) {
+            Session_SetCpu(SIDE_P1, m_MatchCpus[summary->match][0]);
+            Session_SetCpu(SIDE_P2, m_MatchCpus[summary->match][1]);
+        }
+    }
+    Session_SetRound(replays->cursor);
+    SCENE_EVENT_START_ARGS start = { .kind = SCENE_EVENT_START_REPLAY };
+    const size_t size = strlen(replay->path) + 1;
+    ASSERT(size <= sizeof(start.replay_path));
+    memcpy(start.replay_path, replay->path, size);
+    Scene_NotifyWith(SCENE_EVENT_START, &start, sizeof(start));
+    Menu_SetReturn(MENU_RETURN_LEAVE, 0);
+    Scene_Notify(SCENE_EVENT_DONE);
+}
+
 // Moves the cursor among the rounds present, wrapping.
 static void M_UpdateRounds(M_REPLAYS *const replays)
 {
@@ -162,10 +203,7 @@ static void M_UpdateRounds(M_REPLAYS *const replays)
         replays->cursor = replays->chosen;
     }
     if (Buttons_IsPressed(SIDE_SHARED, BUTTONS_MASK_ok)) {
-        // session: play round cursor of the chosen replay, its sides
-        // played as the mode and the kind of match say. The original
-        // leaves the menu for the gameplay scene, and comes back to it
-        // after the replay.
+        M_PlayRound(replays);
     }
 }
 

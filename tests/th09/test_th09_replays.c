@@ -6,6 +6,7 @@
 #include "th09/saves.h"
 #include "th09/scene.h"
 #include "th09/scenes/title.h"
+#include "th09/session.h"
 #include "th09/sound.h"
 
 #include "core/base/memory.h"
@@ -185,5 +186,27 @@ TEST(a_replay_lists_its_rounds_and_cancels_to_its_line)
     CHECK(strings[0].pos.y == 160.0f);
     MenuSetup_Press(m_Bomb);
     CHECK_EQ_INT(M_ListCursor(), 2);
+    MenuSetup_Stop();
+}
+
+TEST(ok_on_a_round_plays_it_in_the_replays_mode)
+{
+    MenuSetup_Start("replays_play");
+    M_WriteReplay("replay/th9_03.rpy");
+    M_OpenReplays();
+    M_PressTimes(m_Down, 2);
+    MenuSetup_Tick(m_Shoot);
+    MenuSetup_Run(8);
+    MenuSetup_Press(m_Shoot);
+    CHECK(!Scene_IsOpen(SCENE_REPLAYS));
+    CHECK(!Scene_IsOpen(SCENE_TITLE));
+    CHECK(Scene_IsOpen(SCENE_GAMEPLAY));
+    CHECK(g_Session->run.in_replay);
+    CHECK(!g_Session->run.in_demo);
+    CHECK_EQ_INT(g_Session->run.mode, SESSION_MODE_MATCH);
+    // Round 2's streams set the characters.
+    CHECK_EQ_INT(g_Session->run.characters[SIDE_P1], 5);
+    CHECK_EQ_INT(g_Session->run.characters[SIDE_P2], 0);
+    CHECK_EQ_INT(g_Session->run.difficulty, 1);
     MenuSetup_Stop();
 }
