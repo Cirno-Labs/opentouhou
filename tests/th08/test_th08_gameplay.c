@@ -112,6 +112,21 @@ TEST(a_retry_goes_back_to_stage_1_but_keeps_the_stage_of_a_practice)
     }
 }
 
+TEST(a_retry_plays_the_buttons_held_as_the_stage_starts)
+{
+    Th08Play_SetUp();
+    Th08Play_Run(1);
+    Scene_Notify(SCENE_EVENT_RETRY);
+    Th08Play_Tick(0x1);
+    CHECK(g_Session->run.retried);
+    // The original reads the buttons again in the calc after the one that
+    // starts the stage's load, with none held before.
+    CHECK_EQ_INT(g_Buttons->word, 0x1);
+    CHECK_EQ_INT(g_Buttons->previous_word, 0);
+    CHECK_EQ_INT(g_Buttons->play_word, 0x1);
+    Th08Play_TearDown();
+}
+
 TEST(a_card_practice_on_a_final_stage_picks_the_spell_backgrounds)
 {
     const struct {
