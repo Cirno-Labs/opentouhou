@@ -7,9 +7,12 @@
 #include "core/host/null.h"
 #include "core/host/sdl.h"
 #include "core/host/sdl/data.h"
+#include "core/host/sdl/files.h"
 #include "core/host/sdl/fonts.h"
 #include "core/ini.h"
+#include "core/mods.h"
 #include "core/text/font_registry.h"
+#include "core/vfs.h"
 
 #include <SDL3/SDL.h>
 #define SDL_MAIN_HANDLED
@@ -161,6 +164,22 @@ static RESULT M_OpenVideo(M_NATIVE *const native)
     return Gfx_Init(native->window, desc->logical_width, desc->logical_height);
 }
 
+// Mounts the run's mods above the game's data, where the SDL host mounts
+// the chosen patches.
+static RESULT M_MountMods(M_NATIVE *const native)
+{
+    const char *const mods = Driver_Mods(native->driver);
+    if (mods[0] == '\0') {
+        return OK;
+    }
+    VFS_SOURCE *source = nullptr;
+    MUST(Mods_OpenStack(
+        native->port->game->id, native->run.patches_dir, mods, Host_GetFiles(),
+        &source));
+    Vfs_MountSource(Host_GetFiles(), "", source, SDLHOST_MODS_PRIORITY);
+    return OK;
+}
+
 static RESULT M_Start(M_NATIVE *const native)
 {
     const NATIVE_PORT *const port = native->port;
@@ -177,7 +196,10 @@ static RESULT M_Start(M_NATIVE *const native)
         Host_GetFiles(), run->game_dir,
         port->game->data_file_count > 0 ? port->game->data_files[0] : nullptr));
     MUST(SdlHost_MountBuiltinFiles(Host_GetFiles()));
+    MUST(M_MountMods(native));
     MUST(SdlHost_ResetFonts(run->system_fonts));
+    // Registers the patches' font files, as the SDL host does.
+    SdlHost_AddFontDir(Host_GetFiles(), "opentouhou/fonts");
     Driver_MountStaged(native->driver, Host_GetFiles());
     Driver_MountStaged(native->driver, Host_GetUserFiles());
     MUST(Driver_MountWork(native->driver, Host_GetUserFiles()));

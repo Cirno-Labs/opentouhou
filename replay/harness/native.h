@@ -29,10 +29,11 @@ typedef struct {
 // Runs the command line of Run_Parse and returns the exit status: 0 when
 // the run matches, 1 when it differs, 2 on an error. Starts the game with
 // the staged files (Driver_MountStaged) over its data and user files, work/
-// (Driver_MountWork) over its user files only, no sound and no patches,
-// then runs one tick per frame without interpolation until Driver_Done.
-// Each tick's input holds Driver_Buttons, the tick rate is Driver_Fps and
-// the wall clock counts the frames' milliseconds, rounded up. A tick draws
+// (Driver_MountWork) over its user files only, the patches of its mods
+// (Driver_Mods) from patches_dir over its data and no sound, then runs one
+// tick per frame without interpolation until Driver_Done. Each tick's
+// input holds Driver_Buttons, the tick rate is Driver_Fps and the wall
+// clock counts the frames' milliseconds, rounded up. A tick draws
 // only when Driver_WantsDraw, and a headless run opens no video. Text uses
 // the built-in fonts alone, never the system's, so that runs draw alike.
 int Native_Main(const NATIVE_PORT *port, int argc, char **argv);

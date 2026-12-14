@@ -10,9 +10,6 @@
 
 #include <stddef.h>
 
-// Mounts the mods above the game's archives.
-#define M_MODS_PRIORITY 100
-
 static FOLDERS m_Folders;
 static VFS *m_Files;
 static VFS *m_UserFiles;
@@ -79,7 +76,7 @@ void SdlHost_MountMods(const GAME_DESC *const desc, const INI *const ini)
         Mods_Open(desc->id, &m_Folders, ini, m_Files, &source);
     Result_Log(opened, LOG_LEVEL_ERROR);
     if (source != nullptr) {
-        Vfs_MountSource(m_Files, "", source, M_MODS_PRIORITY);
+        Vfs_MountSource(m_Files, "", source, SDLHOST_MODS_PRIORITY);
     }
 }
 

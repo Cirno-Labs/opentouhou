@@ -12,6 +12,7 @@
 #include "core/io/writer.h"
 #include "core/vfs.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #define M_ARENA_SIZE (1024 * 1024)
@@ -797,6 +798,82 @@ TEST(a_case_keeps_its_clock_and_replays_on_it)
     Mem_Free(emulated);
     Mem_Free(plain);
     Mem_Free(script_dir);
+    Mem_Free(root);
+}
+
+// Opens a replay of case_path with mods and patches_dir, and returns
+// whether it opens, with its mods in out.
+static bool M_OpenMods(
+    const char *const root, const char *const case_path, const char *const mods,
+    const char *const patches_dir, char out[BACKEND_MODS_SIZE])
+{
+    char *const out_dir = TestDir_Join(root, "open");
+    M_GAME game = {};
+    const PORT port = {
+        .game = &g_TestGame,
+        .context = &game,
+        .sample = M_Sample,
+        .idle = M_Idle,
+        .seed = M_Seed,
+    };
+    const RUN run = {
+        .role = RUN_REPLAY,
+        .game_dir = root,
+        .case_path = case_path,
+        .out_dir = out_dir,
+        .mods = mods,
+        .patches_dir = patches_dir,
+    };
+    DRIVER *driver;
+    const bool opened =
+        Result_Ignore(Driver_Open(&port, &run, "native", &driver));
+    if (opened) {
+        snprintf(out, BACKEND_MODS_SIZE, "%s", Driver_Mods(driver));
+        bool differs;
+        CHECK(Result_Ignore(Driver_Close(driver, false, &differs)));
+    }
+    Mem_Free(out_dir);
+    return opened;
+}
+
+TEST(a_case_keeps_its_mods_and_needs_their_folder)
+{
+    char *const root = TestDir_Prepare("driver_mods");
+    char *const script = TestDir_Join(root, "plain.txt");
+    char *const case_path = TestDir_Join(root, "mods.othtc");
+    char *const capture_dir = TestDir_Join(root, "capture");
+    M_WriteText(root, "plain.txt", "frames 2\n");
+    M_GAME game = {};
+    const PORT port = {
+        .game = &g_TestGame,
+        .context = &game,
+        .sample = M_Sample,
+        .idle = M_Idle,
+        .seed = M_Seed,
+    };
+    const RUN capture = {
+        .role = RUN_CAPTURE,
+        .game_dir = root,
+        .script = script,
+        .case_path = case_path,
+        .out_dir = capture_dir,
+        .mods = "thpatch/lang_en",
+        .patches_dir = root,
+    };
+    CHECK(!M_Run(&port, &capture));
+    char *const text = M_ReadEntry(case_path, "case.ini");
+    CHECK(strstr(text, "[backend]\nmods = thpatch/lang_en\n") != nullptr);
+    Mem_Free(text);
+
+    char mods[BACKEND_MODS_SIZE] = "";
+    CHECK(!M_OpenMods(root, case_path, nullptr, nullptr, mods));
+    CHECK(M_OpenMods(root, case_path, nullptr, root, mods));
+    CHECK_EQ_STR(mods, "thpatch/lang_en");
+    CHECK(M_OpenMods(root, case_path, "thpatch/lang_en", root, mods));
+    CHECK(!M_OpenMods(root, case_path, "thpatch/lang_de", root, mods));
+    Mem_Free(capture_dir);
+    Mem_Free(case_path);
+    Mem_Free(script);
     Mem_Free(root);
 }
 

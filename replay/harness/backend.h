@@ -37,9 +37,12 @@ typedef struct {
 //
 //     PROGRAM capture CASE --data DIR --out DIR (--script FILE | --live)
 //         [--file FILE=PATH]... [--note TEXT] [--headless | --shots FRAMES]
-//         [--pinned-clock]
+//         [--pinned-clock] [--mods IDS] [MODS]
 //     PROGRAM replay CASE --data DIR --out DIR [--shots FRAMES]
-//         [--against DIR] [--headless | --fast] [--pinned-clock]
+//         [--against DIR] [--headless | --fast] [--pinned-clock] [MODS]
+//
+// MODS is [--patches DIR] [--thcrap DIR --thcrap-config FILE]: where the
+// run finds the thcrap patches of its mods (Driver_Mods).
 //
 // FRAMES is a list such as 21345 or 0,100,every:300, or @FILE, a file of
 // such items separated by commas or white space, with '#' comments.
@@ -76,6 +79,18 @@ typedef struct {
     // not set backend clock. A script or case that sets it otherwise
     // fails the run.
     bool pinned_clock;
+    // Gives the mods (BACKEND_OPTIONS) of a capture whose script does not
+    // set them, or nullptr. A script that sets others fails the run.
+    const char *mods;
+    // Gives the folder that holds the patches of the mods, as
+    // <patches_dir>/<repo>/<patch>/, or nullptr. A run with mods needs it.
+    const char *patches_dir;
+    // Gives a retail run's thcrap folder and the thcrap run configuration
+    // that lists the patches of the mods, which the launcher injects
+    // thcrap with before the backend's DLL, or nullptr. A retail run with
+    // mods needs them.
+    const char *thcrap_dir;
+    const char *thcrap_config;
 } RUN;
 
 // Gives a file that a run serves at path among the game's files from
@@ -148,6 +163,11 @@ RESULT Driver_MountWork(DRIVER *driver, VFS *vfs);
 // case's or script's backend clock, or for a capture whose script does not
 // set it, run's pinned_clock. The other backends ignore it.
 bool Driver_IsClockPinned(const DRIVER *driver);
+
+// Returns the mods (BACKEND_OPTIONS) of the case, or of a capture's script
+// or run's mods, or "" for a run without mods. Driver_Open fails for a run
+// with mods and no patches_dir.
+const char *Driver_Mods(const DRIVER *driver);
 
 // Returns the start values of the case, or of a capture's script, and sets
 // *count. The port applies them as the game starts its first run.

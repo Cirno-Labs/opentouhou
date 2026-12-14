@@ -221,7 +221,8 @@ static RESULT M_CheckWork(DRIVER *const driver)
 }
 
 // Takes the backend options of the case, or of a capture's script, with
-// --pinned-clock pinning a clock that they leave unset.
+// --pinned-clock pinning a clock and --mods setting mods that they leave
+// unset.
 static RESULT M_ResolveBackendOptions(DRIVER *const driver)
 {
     const RUN *const run = driver->run;
@@ -237,6 +238,19 @@ static RESULT M_ResolveBackendOptions(DRIVER *const driver)
             run->role == RUN_REPLAY ? "case" : "script");
         options.clock = BACKEND_CLOCK_PINNED;
     }
+    if (run->mods != nullptr) {
+        if (options.mods[0] == '\0') {
+            MUST(Script_SetBackendOption(&options, "mods", run->mods));
+        }
+        FAIL_IF(
+            strcmp(options.mods, run->mods) != 0,
+            "--mods %s: the %s runs with mods %s", run->mods,
+            run->role == RUN_REPLAY ? "case" : "script", options.mods);
+    }
+    FAIL_IF(
+        options.mods[0] != '\0' && run->patches_dir == nullptr,
+        "the %s runs with mods %s: give their folder with --patches",
+        run->role == RUN_REPLAY ? "case" : "capture", options.mods);
     driver->backend_options = options;
     return OK;
 }
@@ -330,6 +344,11 @@ RESULT Driver_MountWork(DRIVER *const driver, VFS *const vfs)
     char *const work = M_Join(&driver->arena, driver->run->out_dir, "work");
     MUST(File_MakeDir(work));
     return Vfs_MountDir(vfs, "", work, INT32_MAX, true);
+}
+
+const char *Driver_Mods(const DRIVER *const driver)
+{
+    return driver->backend_options.mods;
 }
 
 bool Driver_IsClockPinned(const DRIVER *const driver)

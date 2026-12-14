@@ -23,6 +23,10 @@ typedef struct {
     bool system_fonts;
     bool live;
     bool pinned_clock;
+    const char *mods;
+    const char *patches_dir;
+    const char *thcrap_dir;
+    const char *thcrap_config;
 } M_ARGS;
 
 static const ARG_OPTION m_Options[] = {
@@ -63,6 +67,19 @@ static const ARG_OPTION m_Options[] = {
     ARG_FLAG_OF(
         M_ARGS, "--pinned-clock", pinned_clock,
         "a capture pins a dosbox run's clock where its script does not say"),
+    ARG_STRING_OF(
+        M_ARGS, "--mods", mods, "<ids>",
+        "a capture loads these thcrap patches where its script does not say, "
+        "ids <repo>/<patch> separated by commas"),
+    ARG_STRING_OF(
+        M_ARGS, "--patches", patches_dir, "<dir>",
+        "the folder of the patches of the mods, <dir>/<repo>/<patch>/"),
+    ARG_STRING_OF(
+        M_ARGS, "--thcrap", thcrap_dir, "<dir>",
+        "a retail run's thcrap folder, which holds bin/thcrap.dll"),
+    ARG_STRING_OF(
+        M_ARGS, "--thcrap-config", thcrap_config, "<file>",
+        "a retail run's thcrap run configuration of the mods"),
 };
 
 static const ARG_RULE m_Rules[] = {
@@ -70,6 +87,8 @@ static const ARG_RULE m_Rules[] = {
     { ARG_EXCLUSIVE, { "--live", "--headless" } },
     { ARG_EXCLUSIVE, { "--headless", "--fast" } },
     { ARG_EXCLUSIVE, { "--headless", "--shots" } },
+    { ARG_REQUIRES, { "--thcrap", "--thcrap-config" } },
+    { ARG_REQUIRES, { "--thcrap-config", "--thcrap" } },
 };
 
 // Reads one item of a screenshot list into out.
@@ -166,6 +185,10 @@ RESULT Run_Parse(
         .system_fonts = args.system_fonts,
         .live = args.live,
         .pinned_clock = args.pinned_clock,
+        .mods = args.mods,
+        .patches_dir = args.patches_dir,
+        .thcrap_dir = args.thcrap_dir,
+        .thcrap_config = args.thcrap_config,
     };
     if (strcmp(args.role, "capture") == 0) {
         run.role = RUN_CAPTURE;
