@@ -192,3 +192,102 @@ TEST(marisas_combo_spends_less_than_it_needs)
     CHECK_EQ_INT(combo.extra_points, (40 - rank) * 3 - (30 - rank) * 4);
     M_Teardown();
 }
+
+// Sakuya
+
+TEST(sakuyas_laser_fires_on_its_frame_with_an_empty_trail)
+{
+    M_Setup("sakuya_laser");
+    const SHOT_FIRE fire = g_PlayerCharacterSakuya.shots.fire[1];
+    const SHOT shot = { .frame = 3, .offset_x = 12.0f, .sound = -1 };
+    PLAYER_BULLET bullet = {};
+    CHECK(!fire(SIDE_P1, &bullet, 2, &shot));
+    CHECK(fire(SIDE_P1, &bullet, 3, &shot));
+    CHECK_EQ_INT(bullet.type, 2);
+    CHECK_EQ_INT(bullet.trail_length, 15);
+    CHECK(bullet.velocity.z == 12.0f);
+    CHECK(bullet.pos.x == -999.0f);
+    CHECK(bullet.trail[0].x == -999.0f);
+    CHECK(bullet.trail[PLAYER_TRAIL_COUNT - 1].x == -999.0f);
+    M_Teardown();
+}
+
+TEST(sakuyas_laser_follows_the_player_and_trails_spell_boxes_for_30_frames)
+{
+    M_Setup("sakuya_trail");
+    const PLAYER_CHARACTER *const sakuya = &g_PlayerCharacterSakuya;
+    const SHOT shot = { .offset_x = 12.0f, .sound = -1 };
+    PLAYER_BULLET bullet = {};
+    CHECK(sakuya->shots.fire[1](SIDE_P1, &bullet, 0, &shot));
+    const PLAYER *const player = &g_Players[SIDE_P1];
+    const int32_t areas = player->areas.active_count;
+    CHECK(!sakuya->shots.update[2](SIDE_P1, &bullet));
+    CHECK(bullet.pos.x == player->pos.x + 12.0f);
+    CHECK(bullet.pos.y == player->pos.y * 0.5f);
+    CHECK(bullet.size.y == player->pos.y);
+    CHECK(bullet.trail[0].x == bullet.pos.x);
+    CHECK_EQ_INT(player->areas.active_count, areas);
+    CHECK(!sakuya->shots.update[2](SIDE_P1, &bullet));
+    CHECK(bullet.trail[1].y == bullet.pos.y - 1.0f);
+    CHECK_EQ_INT(player->areas.active_count, areas + 1);
+    CHECK_EQ_INT(player->areas.active[areas]->kind, (int32_t)PLAYER_AREA_SPELL);
+    for (int32_t i = 2; i < 30; i++) {
+        CHECK(!sakuya->shots.update[2](SIDE_P1, &bullet));
+    }
+    CHECK(sakuya->shots.update[2](SIDE_P1, &bullet));
+    CHECK_EQ_INT(bullet.state, PLAYER_BULLET_FREE);
+    M_Teardown();
+}
+
+TEST(sakuyas_knives_stand_still_then_turn_to_the_target_on_frame_30)
+{
+    M_Setup("sakuya_knife");
+    const PLAYER_CHARACTER *const sakuya = &g_PlayerCharacterSakuya;
+    const SHOT shot = { .angle = 0.5f, .speed = 5.0f, .sound = -1 };
+    PLAYER_BULLET bullet = {};
+    CHECK(sakuya->shots.fire[2](SIDE_P1, &bullet, 0, &shot));
+    CHECK(bullet.velocity.x == 0.0f && bullet.velocity.y == 0.0f);
+    CHECK(bullet.angle == 0.5f);
+    bullet = M_Bullet((VEC3) {}, (VEC3) {}, 29);
+    bullet.speed = 5.0f;
+    const SHOT_UPDATE update = sakuya->shots.update[3];
+    update(SIDE_P1, &bullet);
+    CHECK(bullet.velocity.x == 0.0f && bullet.velocity.y == 0.0f);
+    bullet = M_Bullet((VEC3) {}, (VEC3) {}, 30);
+    bullet.speed = 5.0f;
+    update(SIDE_P1, &bullet);
+    CHECK(M_Near(bullet.angle, -1.5707964f));
+    CHECK(M_Near(bullet.velocity.y, -5.0f));
+    M_Player(SIDE_P1)->orb_target = (VEC3) { 0.0f, 100.0f, 0.0f };
+    bullet = M_Bullet((VEC3) {}, (VEC3) {}, 30);
+    bullet.speed = 5.0f;
+    update(SIDE_P1, &bullet);
+    CHECK(M_Near(bullet.angle, 1.5707964f));
+    CHECK(M_Near(bullet.velocity.y, 5.0f));
+    M_Teardown();
+}
+
+TEST(sakuyas_focus_arc_spreads_about_its_angle)
+{
+    M_Setup("sakuya_focus");
+    const PLAYER_CHARACTER *const sakuya = &g_PlayerCharacterSakuya;
+    m_Focus.radius = 50.0f;
+    m_Focus.spread = 1.5707964f;
+    CHECK(sakuya->is_near(SIDE_P1, M_FromPlayer(30.0f, 10.0f)));
+    CHECK(!sakuya->is_near(SIDE_P1, M_FromPlayer(0.0f, 30.0f)));
+    CHECK(!sakuya->is_near(SIDE_P1, M_FromPlayer(-30.0f, 0.0f)));
+    CHECK(!sakuya->is_near(SIDE_P1, M_FromPlayer(60.0f, 0.0f)));
+    m_Focus.angle = 3.0f;
+    CHECK(sakuya->is_near(SIDE_P1, M_FromPlayer(-30.0f, -1.0f)));
+    M_Teardown();
+}
+
+TEST(sakuyas_combo_spends_its_cost_per_attack)
+{
+    M_Setup("sakuya_combo");
+    const int32_t cost = (45 - g_Session->rank.value) * 2;
+    PLAYER_COMBO combo = { .extra_points = cost + 1 };
+    g_PlayerCharacterSakuya.combo(SIDE_P1, (VEC3) {}, &combo);
+    CHECK_EQ_INT(combo.extra_points, 1);
+    M_Teardown();
+}
