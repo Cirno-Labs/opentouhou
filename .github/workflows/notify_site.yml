@@ -3,7 +3,9 @@ name: Tell the site about new releases
 # Has the download site read the release index again after a run that
 # may have changed it, through its /refresh, which takes the secret
 # SITE_REFRESH_TOKEN. Without it, nothing happens, and the site reads the
-# index once a day.
+# index once a day. A run that failed may still have published some
+# programs, such as the games when the macOS build was cancelled, so
+# every run that finished refreshes the site.
 on:
   workflow_run:
     workflows:
@@ -18,7 +20,7 @@ permissions: {}
 jobs:
   notify:
     name: Notify the site
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event.workflow_run.conclusion != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
       - name: Refresh the site
