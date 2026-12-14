@@ -467,3 +467,54 @@ TEST(mystias_attacks_cost_5_spirit_points_down_to_0)
     CHECK_EQ_INT(combo.spirit_points, 2);
     M_Teardown();
 }
+
+// Tewi
+
+TEST(tewis_focus_circle_sits_beside_the_player_away_from_pos)
+{
+    M_Setup("tewi_focus");
+    const PLAYER_CHARACTER *const tewi = &g_PlayerCharacterTewi;
+    m_Focus.radius = 40.0f;
+    CHECK(tewi->is_near(SIDE_P1, M_FromPlayer(0.0f, 5.0f)));
+    CHECK(tewi->is_near(SIDE_P1, M_FromPlayer(0.0f, -5.0f)));
+    CHECK(!tewi->is_near(SIDE_P1, M_FromPlayer(0.0f, 10.0f)));
+    CHECK(!tewi->is_near(SIDE_P1, M_FromPlayer(30.0f, 0.0f)));
+    M_Teardown();
+}
+
+TEST(tewis_combo_spends_its_cost_per_attack)
+{
+    M_Setup("tewi_combo");
+    const int32_t cost = 100 - g_Session->rank.value * 3;
+    PLAYER_COMBO combo = { .extra_points = cost * 2 + 1 };
+    g_PlayerCharacterTewi.combo(SIDE_P1, (VEC3) {}, &combo);
+    CHECK_EQ_INT(combo.extra_points, 1);
+    M_Teardown();
+}
+
+// Yuuka
+
+TEST(yuukas_focus_circle_has_six_petals_around_it)
+{
+    M_Setup("yuuka_focus");
+    const PLAYER_CHARACTER *const yuuka = &g_PlayerCharacterYuuka;
+    m_Focus.radius = 20.0f;
+    CHECK(yuuka->is_near(SIDE_P1, M_FromPlayer(19.0f, 0.0f)));
+    CHECK(yuuka->is_near(SIDE_P1, M_FromPlayer(30.0f, 0.0f)));
+    CHECK(yuuka->is_near(SIDE_P1, M_FromPlayer(-15.0f, 26.0f)));
+    CHECK(!yuuka->is_near(SIDE_P1, M_FromPlayer(21.65f, 12.5f)));
+    CHECK(!yuuka->is_near(SIDE_P1, M_FromPlayer(45.0f, 0.0f)));
+    m_Focus.angle = 0.5235988f;
+    CHECK(yuuka->is_near(SIDE_P1, M_FromPlayer(21.65f, 12.5f)));
+    M_Teardown();
+}
+
+TEST(yuukas_combo_spends_its_cost_per_attack)
+{
+    M_Setup("yuuka_combo");
+    const int32_t cost = (30 - g_Session->rank.value) * 2;
+    PLAYER_COMBO combo = { .extra_points = cost * 3 };
+    g_PlayerCharacterYuuka.combo(SIDE_P1, (VEC3) {}, &combo);
+    CHECK_EQ_INT(combo.extra_points, 0);
+    M_Teardown();
+}
