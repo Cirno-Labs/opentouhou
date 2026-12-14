@@ -150,14 +150,14 @@ static void M_DrawMarisaB(BOMB *const bomb, const ANM_DRAW *const draw)
         if (vm->sprite_data == nullptr) {
             continue;
         }
-        float angle = 0.62831855f * (float)i / 3.0f - 3.1415927f + 1.2566371f;
+        float angle = 0.62831855f * (float)i / 3.0f - MATH_PI + 1.2566371f;
         vm->pos = bomb->player_pos;
         vm->pos.x +=
             X87_Cos(angle) * vm->sprite_data->height * vm->scale_y / 2.0f;
         vm->pos.y +=
             X87_Sin(angle) * vm->sprite_data->height * vm->scale_y / 2.0f;
-        angle = 1.5707964f - angle;
-        vm->rotation.z = Angle_AddNormalize(angle, 3.1415927f);
+        angle = MATH_HALF_PI - angle;
+        vm->rotation.z = Angle_AddNormalize(angle, MATH_PI);
         vm->pos.x += g_Playfield->area.x;
         vm->pos.y += g_Playfield->area.y;
         vm->pos.z = 0.0f;

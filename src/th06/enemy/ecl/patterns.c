@@ -99,7 +99,7 @@ static void M_StarPattern(ENEMY *const enemy, const int32_t *const arg)
             Vec3_Scale(Vec3_Sub(m_Star.to, m_Star.from), t), m_Star.from);
         center.z = 0.0f;
         progress += 0.5f;
-        shooter->angle1 = 1.0471976f * progress;
+        shooter->angle1 = MATH_PI_RATIO(1, 3) * progress;
         for (int32_t i = 0; i < 5; i++) {
             const float s = (float)(state->int_vars[2] % 30) / 30.0f;
             VEC3 from = {};
@@ -113,7 +113,7 @@ static void M_StarPattern(ENEMY *const enemy, const int32_t *const arg)
             shooter->speed1 += Random_F32InRange(shooter->speed2);
             BulletPool_FirePattern(shooter);
             shooter->speed1 = speed;
-            shooter->angle1 -= 0.5235988f * progress;
+            shooter->angle1 -= MATH_PI_RATIO(1, 6) * progress;
         }
         Sound_PlayEffect(SOUND_EFFECT_SHOT_0_QUIET);
     }
@@ -138,7 +138,7 @@ static void M_FreezeOrSendOff(ENEMY *const enemy, const int32_t *const arg)
         EffectPool_Spawn(EFFECT_SHOCKWAVE, enemy->move.pos, 1, COLOR_WHITE);
         GameTime_Freeze((int8_t)mode != 0);
     } else if (g_Session->run.difficulty <= DIFFICULTY_NORMAL) {
-        BulletPool_SendOffLarge(14, 2.3561945f, MATH_QUARTER_PI);
+        BulletPool_SendOffLarge(14, MATH_PI_RATIO(3, 4), MATH_QUARTER_PI);
     } else {
         BulletPool_SendOffLarge(52, MATH_TWO_PI, 0.0f);
     }
@@ -158,7 +158,7 @@ static void M_SideArcFans(ENEMY *const enemy, const int32_t *const arg)
         shooter.columns =
             g_Session->run.difficulty <= DIFFICULTY_NORMAL ? 1 : 3;
         shooter.rows = 1;
-        shooter.angle2 = 0.5235988f;
+        shooter.angle2 = MATH_PI_RATIO(1, 6);
         shooter.flags = 0;
         const float scale = 0.5f - (float)count * 0.5f / 9.0f;
         VEC3 to_player = Vec3_Sub(g_Player->pos, enemy->move.pos);
@@ -259,6 +259,7 @@ static void M_TwoRingShots(ENEMY *const enemy, const int32_t *const arg)
     const float origin = Random_F32InRange(MATH_TWO_PI);
     for (int32_t half = 0; half < 2; half++) {
         const float start =
+            // raw pi: 7/8 of the float pi, an ulp above 7/8 pi.
             half == 0 ? -MATH_PI + origin : -2.7488937f + origin;
         const float step = half == 0 ? MATH_QUARTER_PI : -MATH_QUARTER_PI;
         float angle = start;

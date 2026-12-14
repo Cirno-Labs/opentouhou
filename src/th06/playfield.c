@@ -1,10 +1,11 @@
 #include "th06/playfield.h"
 
+#include "core/math/common.h"
 #include "core/math/x87.h"
 
 #include <string.h>
 
-#define M_FOV 0.5235988f
+#define M_FOV MATH_PI_RATIO(1, 6)
 
 static PLAYFIELD m_Playfield;
 const PLAYFIELD *const g_Playfield = &m_Playfield;

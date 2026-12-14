@@ -541,7 +541,7 @@ TEST(the_power_level_starts_at_its_threshold)
     const PLAYER_BULLET *const option = &g_Player->shots.bullets[1];
     CHECK(option->pos.x == M_START_X - 24.0f);
     CHECK_EQ_INT(option->type, PLAYER_BULLET_HOMING);
-    CHECK(option->angle == -2.0943952f);
+    CHECK(option->angle == -MATH_PI_RATIO(2, 3));
     M_Teardown();
 }
 
@@ -561,7 +561,7 @@ TEST(a_shot_that_does_not_fire_leaves_its_bullet_free)
     Session_SetPower(16);
     M_SetButton(BUTTONS_MASK_shoot, true);
     M_Frames(16);
-    CHECK(g_Player->shots.bullets[5].angle == -1.5707964f);
+    CHECK(g_Player->shots.bullets[5].angle == -MATH_HALF_PI);
     CHECK(g_Player->shots.bullets[6].angle == -1.4835299f);
     CHECK(g_Player->shots.bullets[7].angle == -1.6580628f);
     CHECK_EQ_INT(g_Player->shots.bullets[8].state, PLAYER_BULLET_FREE);
@@ -581,7 +581,7 @@ TEST(shots_past_the_last_free_bullet_do_not_fire)
     CHECK_EQ_INT(M_CountBullets(&m_Shooter), PLAYER_BULLET_COUNT);
     const PLAYER_BULLET *const last =
         &m_Shooter.shots.bullets[PLAYER_BULLET_COUNT - 1];
-    CHECK(last->angle == -1.5707964f);
+    CHECK(last->angle == -MATH_HALF_PI);
     for (int32_t i = 0; i < 5; i++) {
         Player_UpdateFiring(&m_Shooter);
     }
