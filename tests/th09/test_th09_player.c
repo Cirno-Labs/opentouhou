@@ -62,6 +62,7 @@ static void M_Setup(const char *const case_name)
     GfxRecorder_Start();
     GameTime_Resume();
     Session_Reset();
+    Session_StartStage(true);
     m_Directory = TestDir_Prepare(case_name);
     Th09Data_WriteSht(m_Directory, "pl00.sht");
     M_WriteAnm("pl00.anm");
@@ -294,7 +295,8 @@ TEST(a_threat_on_the_hitbox_strikes_its_tag_and_kills_the_player)
     Player_AddThreat(SIDE_P1, player->pos, size, &tag);
     M_Run(1);
     CHECK_EQ_INT(player->state.value, PLAYER_DYING);
-    CHECK_EQ_INT(player->state.lives, 4);
+    // A death takes the rank's tier, 2 as the stage starts.
+    CHECK_EQ_INT(player->state.lives, 3);
     CHECK(m_Struck == &tag);
     Hook_Unsubscribe(PLAYER_EVENT_STRUCK, M_OnStruck, nullptr);
     M_Teardown();
