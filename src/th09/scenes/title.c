@@ -78,6 +78,9 @@ typedef struct {
     int32_t state_frames;
     int32_t input_lockout;
     int32_t idle_frames;
+    // Set after a replay that the replay menu started, to open that menu
+    // again as the title menu shows.
+    bool to_replays;
     bool added;
 } M_TITLE;
 
@@ -196,8 +199,14 @@ static CHAIN_STATUS M_EnterTitle(M_TITLE *const title)
                 M_LOCKED_COLOR;
         }
         // session: after a match the original goes back to the match
-        // select, and after a replay to the replay menu.
+        // select.
         Menu_ShowChoice(M_FIRST_ENTRY, M_ENTRIES, title->cursor);
+        if (title->to_replays) {
+            title->to_replays = false;
+            M_Push(title, M_STATE_REPLAYS, SCENE_EVENT_OPEN_REPLAYS);
+            Menu_Interrupt(5);
+            return CHAIN_CONTINUE;
+        }
     }
     // The original renders one help text a calc, without counting frames.
     if (title->input_lockout < M_ENTRIES) {
@@ -405,6 +414,14 @@ static RESULT M_Begin(const SCENE from)
     memset(title, 0, sizeof(*title));
     Menu_Clear();
     GameTime_Resume();
+    // After a replay or a demo the sides take their first characters
+    // again, and after a replay of the replay menu the title opens that
+    // menu.
+    if (g_Session->run.in_replay) {
+        Session_SetCharacter(SIDE_P1, CHARACTER_REIMU);
+        Session_SetCharacter(SIDE_P2, CHARACTER_MARISA);
+    }
+    title->to_replays = g_Session->run.in_replay && !g_Session->run.in_demo;
     // session: after a game the cursor goes to the mode's entry.
     M_SetState(title, M_STATE_TITLE);
     MUST(Anm_Load(ANM_SLOT_TITLE, "title01.anm", MENU_FIRST_SPRITE));

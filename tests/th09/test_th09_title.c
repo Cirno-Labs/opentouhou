@@ -4,6 +4,7 @@
 #include "th09/progress.h"
 #include "th09/scene.h"
 #include "th09/scenes/title.h"
+#include "th09/session.h"
 
 #include "core/base/color.h"
 
@@ -88,6 +89,28 @@ TEST(a_locked_extra_entry_refuses_and_stays)
     MenuSetup_Press(m_Shoot);
     CHECK(Title_IsIdle());
     CHECK_EQ_INT(M_Chosen(), 1);
+    MenuSetup_Stop();
+}
+
+TEST(after_a_replay_the_title_opens_the_replay_menu)
+{
+    MenuSetup_Start("after_replay");
+    Session_SetReplay(true);
+    Session_SetCharacter(SIDE_P1, CHARACTER_YUUKA);
+    MenuSetup_Run(1);
+    CHECK(Scene_IsOpen(SCENE_REPLAYS));
+    CHECK_EQ_INT(g_Session->run.characters[SIDE_P1], CHARACTER_REIMU);
+    CHECK_EQ_INT(g_Session->run.characters[SIDE_P2], CHARACTER_MARISA);
+    MenuSetup_Stop();
+}
+
+TEST(after_a_demo_the_title_stays)
+{
+    MenuSetup_Start("after_demo");
+    Session_SetReplay(true);
+    Session_SetDemo(true);
+    M_OpenTitle();
+    CHECK(!Scene_IsOpen(SCENE_REPLAYS));
     MenuSetup_Stop();
 }
 
