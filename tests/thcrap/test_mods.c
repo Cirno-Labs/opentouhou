@@ -707,3 +707,56 @@ TEST(base_tsa_draws_the_notes_in_bold)
     CHECK(Json_GetInt(Json_Get(notes, "font_weight"), 0) == 700);
     M_EndConvert(&game);
 }
+
+// Opens the stack of ids from the game's mods folder and mounts it over
+// the game's own files. Returns whether it opened.
+static bool M_MountStack(M_GAME *const game, const char *const ids)
+{
+    char *const own = Str_Format("%s/game", game->dir);
+    CHECK(Result_Log(
+        Vfs_MountDir(game->files, "", own, 0, false), LOG_LEVEL_ERROR));
+    Mem_Free(own);
+    VFS_SOURCE *source = nullptr;
+    const RESULT opened =
+        Mods_OpenStack("th06", game->mods_dir, ids, game->files, &source);
+    if (!Result_Log(opened, LOG_LEVEL_INFO)) {
+        return false;
+    }
+    Vfs_MountSource(game->files, "", source, 1);
+    return true;
+}
+
+TEST(a_stack_loads_the_named_patches_and_their_dependencies_only)
+{
+    M_GAME game;
+    M_Begin(&game, "stack_only");
+    PatchBuilder_AddPatch(game.mods_dir, "a/base", "{}");
+    PatchBuilder_AddPatch(game.mods_dir, "a/tl", "{dependencies: ['a/base']}");
+    PatchBuilder_AddPatch(game.mods_dir, "a/other", "{}");
+    PatchBuilder_Write(game.mods_dir, "a/base/th06/base.txt", "base");
+    PatchBuilder_Write(game.mods_dir, "a/tl/th06/tl.txt", "tl");
+    PatchBuilder_Write(game.mods_dir, "a/other/th06/other.txt", "other");
+    CHECK(M_MountStack(&game, "a/tl"));
+    M_CheckFile(&game, "tl.txt", "tl");
+    M_CheckFile(&game, "base.txt", "base");
+    CHECK(!Vfs_Exists(game.files, "other.txt"));
+    M_End(&game);
+}
+
+TEST(a_stack_with_a_missing_patch_fails)
+{
+    M_GAME game;
+    M_Begin(&game, "stack_missing");
+    PatchBuilder_AddPatch(game.mods_dir, "a/tl", "{}");
+    CHECK(!M_MountStack(&game, "a/tl,a/gone"));
+    M_End(&game);
+}
+
+TEST(a_stack_with_a_bad_id_fails)
+{
+    M_GAME game;
+    M_Begin(&game, "stack_bad_id");
+    PatchBuilder_AddPatch(game.mods_dir, "a/tl", "{}");
+    CHECK(!M_MountStack(&game, "tl"));
+    M_End(&game);
+}

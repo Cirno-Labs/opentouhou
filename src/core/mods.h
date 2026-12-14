@@ -16,6 +16,14 @@ RESULT Mods_Open(
     const char *game_id, const FOLDERS *folders, const INI *settings,
     VFS *files, VFS_SOURCE **out);
 
+// Opens the mods ids of the mods folder dir for game game_id, each with the
+// mods that it needs, as one source over files, as Mods_Open does with
+// every other mod of the folder off. ids are "<repo>/<name>" separated by
+// commas. Fails for a game without mods and for an id that does not load.
+RESULT Mods_OpenStack(
+    const char *game_id, const char *dir, const char *ids, VFS *files,
+    VFS_SOURCE **out);
+
 // Returns the folder that holds the mods of every game, and creates it,
 // as Folders_GetSharedDir does. Mem_Free releases *out. On failure, *out
 // is nullptr.

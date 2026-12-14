@@ -785,6 +785,27 @@ static const VFS_SOURCE_FUNCS m_SourceFuncs = {
     .close = M_Close,
 };
 
+// Makes the source of the patches of stack, which it takes, or closes an
+// empty stack and leaves *out nullptr.
+static void M_CreateSource(
+    PATCH_STACK *const stack, const THCRAP_GAME *const game, VFS *const files,
+    VFS_SOURCE **const out)
+{
+    if (Patch_GetCount(stack) == 0) {
+        Patch_CloseStack(stack);
+        return;
+    }
+    M_SOURCE *const source = Mem_AllocZ(sizeof(*source));
+    source->patch_files = Patch_CreateSource(stack, &g_HeapAllocator);
+    source->base.funcs = &m_SourceFuncs;
+    source->base.name = source->patch_files->name;
+    source->stack = stack;
+    source->game = game;
+    source->files = files;
+    source->config = M_BuildConfig(stack, game, files, &source->config_size);
+    *out = &source->base;
+}
+
 RESULT Mods_Open(
     const char *const game_id, const FOLDERS *const folders,
     const INI *const settings, VFS *const files, VFS_SOURCE **const out)
@@ -808,19 +829,86 @@ RESULT Mods_Open(
         Patch_OpenStack(dir, game->id, &patch_game, &choice, &stack);
     Mem_Free(dir);
     MUST(opened);
-    if (Patch_GetCount(stack) == 0) {
-        Patch_CloseStack(stack);
-        return OK;
+    M_CreateSource(stack, game, files, out);
+    return OK;
+}
+
+// Returns whether ids, separated by commas, list id.
+static bool M_Lists(const char *const ids, const char *const id)
+{
+    const size_t length = strlen(id);
+    for (const char *at = ids; at != nullptr;) {
+        const char *const end = at + strcspn(at, ",");
+        if ((size_t)(end - at) == length && strncmp(at, id, length) == 0) {
+            return true;
+        }
+        at = *end == ',' ? end + 1 : nullptr;
     }
-    M_SOURCE *const source = Mem_AllocZ(sizeof(*source));
-    source->patch_files = Patch_CreateSource(stack, &g_HeapAllocator);
-    source->base.funcs = &m_SourceFuncs;
-    source->base.name = source->patch_files->name;
-    source->stack = stack;
-    source->game = game;
-    source->files = files;
-    source->config = M_BuildConfig(stack, game, files, &source->config_size);
-    *out = &source->base;
+    return false;
+}
+
+// Lists, separated by commas, every installed patch of selection that is
+// not a library and not in ids, so that only ids and their dependencies
+// can load. Mem_Free releases it.
+static char *M_ListOthers(
+    const PATCH_SELECTION *const selection, const char *const ids)
+{
+    char *others = Str_Dup("");
+    for (int32_t i = 0; i < Patch_GetEntryCount(selection); i++) {
+        const PATCH_ENTRY *const entry = Patch_GetEntry(selection, i);
+        if (entry->role == PATCH_ROLE_LIBRARY || M_Lists(ids, entry->id)) {
+            continue;
+        }
+        char *const longer = Str_Format(
+            "%s%s%s", others, others[0] != '\0' ? "," : "", entry->id);
+        Mem_Free(others);
+        others = longer;
+    }
+    return others;
+}
+
+// Fails unless each of ids, separated by commas, is in stack.
+static RESULT M_CheckLoaded(
+    const PATCH_STACK *const stack, const char *const dir,
+    const char *const ids)
+{
+    for (const char *at = ids; at != nullptr;) {
+        const size_t length = strcspn(at, ",");
+        bool loaded = false;
+        for (int32_t i = 0; i < Patch_GetCount(stack) && !loaded; i++) {
+            const char *const id = Patch_Get(stack, i)->id;
+            loaded = strlen(id) == length && strncmp(id, at, length) == 0;
+        }
+        FAIL_IF(!loaded, "%.*s of %s does not load", (int)length, at, dir);
+        at = at[length] == ',' ? at + length + 1 : nullptr;
+    }
+    return OK;
+}
+
+RESULT Mods_OpenStack(
+    const char *const game_id, const char *const dir, const char *const ids,
+    VFS *const files, VFS_SOURCE **const out)
+{
+    *out = nullptr;
+    const THCRAP_GAME *const game = ThcrapGame_Find(game_id);
+    FAIL_IF(game == nullptr, "%s takes no mods", game_id);
+    PATCH_SELECTION *selection = nullptr;
+    MUST(Patch_Select(dir, game->id, nullptr, &selection));
+    char *const others = M_ListOthers(selection, ids);
+    Patch_FreeSelection(selection);
+    const PATCH_CHOICE choice = { .enabled = true, .disabled = others };
+    const PATCH_GAME patch_game = ThcrapGame_GetPatchGame(game);
+    PATCH_STACK *stack = nullptr;
+    const RESULT opened =
+        Patch_OpenStack(dir, game->id, &patch_game, &choice, &stack);
+    Mem_Free(others);
+    MUST(opened);
+    const RESULT loaded = M_CheckLoaded(stack, dir, ids);
+    if (!IS_OK(loaded)) {
+        Patch_CloseStack(stack);
+        return loaded;
+    }
+    M_CreateSource(stack, game, files, out);
     return OK;
 }
 
