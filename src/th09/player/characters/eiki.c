@@ -94,6 +94,8 @@ static void M_SendCombo(
 const PLAYER_CHARACTER g_PlayerCharacterEiki = {
     .sht_path = "pl13.sht",
     .ecl_path = "pl13.ecl",
+    .hud_script = 14,
+    .boss_script = 12,
     .anm_paths = { "pl13.anm", "pl13b.anm" },
     .focus_effect = 33,
     .effect_types = { 14, 12, 19, 44, 27 },

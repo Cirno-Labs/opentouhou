@@ -171,6 +171,8 @@ static void M_SendCombo(
 const PLAYER_CHARACTER g_PlayerCharacterYoumu = {
     .sht_path = "pl03.sht",
     .ecl_path = "pl03.ecl",
+    .hud_script = 10,
+    .boss_script = 31,
     .anm_paths = { "pl03.anm", "pl03b.anm" },
     .focus_effect = 18,
     .effect_types = { 10, 31, 15, 45, 23 },

@@ -224,6 +224,8 @@ static void M_SendCombo(
 const PLAYER_CHARACTER g_PlayerCharacterReisen = {
     .sht_path = "pl04.sht",
     .ecl_path = "pl04.ecl",
+    .hud_script = 10,
+    .boss_script = 29,
     .anm_paths = { "pl04.anm", "pl04b.anm" },
     .focus_effect = 26,
     .effect_types = { 10, 29, 15, 38, 23 },

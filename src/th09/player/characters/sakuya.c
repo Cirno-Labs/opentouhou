@@ -295,6 +295,8 @@ static void M_SendCombo(
 const PLAYER_CHARACTER g_PlayerCharacterSakuya = {
     .sht_path = "pl02.sht",
     .ecl_path = "pl02.ecl",
+    .hud_script = 19,
+    .boss_script = 38,
     .anm_paths = { "pl02.anm", "pl02b.anm" },
     .focus_effect = 17,
     .effect_types = { 19, 38, 24, 45, 32 },

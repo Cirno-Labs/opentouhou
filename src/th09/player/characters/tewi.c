@@ -131,6 +131,8 @@ static void M_SendCombo(
 const PLAYER_CHARACTER g_PlayerCharacterTewi = {
     .sht_path = "pl08.sht",
     .ecl_path = "pl08.ecl",
+    .hud_script = 15,
+    .boss_script = 13,
     .anm_paths = { "pl08.anm", "pl08b.anm" },
     .focus_effect = 28,
     .effect_types = { 15, 13, 20, 40, 28 },
