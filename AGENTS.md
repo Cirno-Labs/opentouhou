@@ -23,10 +23,20 @@ agents.
 
 - Run `prek -a` and `just test` on each commit of a series, not only on
   the last.
-- A port is finished only when every menu, stage, boss, playable
-  character and difficulty of the original is captured from it as an
-  `.othtc` case in opentouhou-cases, and the port matches every one.
-  Until then, the port is not ready for release.
+- A port is finished, and ready for release, only when it passes this
+  gate:
+  - Every menu, stage, boss, playable character, difficulty, practice
+    mode and ending of the original is captured from it as an `.othtc`
+    case in opentouhou-cases: menu cases from input scripts, run and
+    practice cases from replays.
+  - The port matches every case row for row (`just replay::check`).
+  - The screen grid (the screen-grid skill) compares the port's frames
+    with the original's for every case: every frame of a short case,
+    every tenth of a long one. Each differing pair is fixed, or written
+    down as a deliberate deviation.
+  - Where thcrap has an English patch for the game, the same holds
+    with it: `_en` cases captured from the original running under
+    thcrap with lang_en, against the port with the same patches.
 
 # Safety
 
