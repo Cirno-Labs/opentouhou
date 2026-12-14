@@ -5,6 +5,7 @@
 
 #include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
 
 typedef struct {
     const char *game;
@@ -41,35 +42,35 @@ static const ARG_RULE m_OneOf[] = {
 };
 
 static const ARG_SCHEMA m_OneOfSchema =
-    ARG_SCHEMA_OF("tool", nullptr, m_Options, m_OneOf);
+    ARG_SCHEMA_OF("tool", nullptr, m_Options, ARG_RULES(m_OneOf));
 
 static const ARG_RULE m_OneOfThree[] = {
     { ARG_ONE_OF, { "--replay", "--live", "--fast" } },
 };
 
 static const ARG_SCHEMA m_OneOfThreeSchema =
-    ARG_SCHEMA_OF("tool", nullptr, m_Options, m_OneOfThree);
+    ARG_SCHEMA_OF("tool", nullptr, m_Options, ARG_RULES(m_OneOfThree));
 
 static const ARG_RULE m_Exclusive[] = {
     { ARG_EXCLUSIVE, { "--fast", "--live", "--times" } },
 };
 
 static const ARG_SCHEMA m_ExclusiveSchema =
-    ARG_SCHEMA_OF("tool", nullptr, m_Options, m_Exclusive);
+    ARG_SCHEMA_OF("tool", nullptr, m_Options, ARG_RULES(m_Exclusive));
 
 static const ARG_RULE m_ExclusiveCase[] = {
     { ARG_EXCLUSIVE, { "case", "--live" } },
 };
 
 static const ARG_SCHEMA m_ExclusiveCaseSchema =
-    ARG_SCHEMA_OF("tool", nullptr, m_Options, m_ExclusiveCase);
+    ARG_SCHEMA_OF("tool", nullptr, m_Options, ARG_RULES(m_ExclusiveCase));
 
 static const ARG_RULE m_Requires[] = {
     { ARG_REQUIRES, { "--fast", "--live" } },
 };
 
 static const ARG_SCHEMA m_RequiresSchema =
-    ARG_SCHEMA_OF("tool", nullptr, m_Options, m_Requires);
+    ARG_SCHEMA_OF("tool", nullptr, m_Options, ARG_RULES(m_Requires));
 
 // Parses the arguments after the program name, up to nullptr, into *args.
 static RESULT M_Parse(
@@ -413,5 +414,141 @@ TEST(help_wraps_long_text_under_its_column)
         "  --a-very-long-option-name <value>\n"
         "              short\n"
         "  -h, --help  print this help\n");
+    Mem_Free(text);
+}
+
+typedef struct {
+    bool loud;
+    int32_t port;
+    const char *room;
+    const char *seat;
+} M_MORE;
+
+static const ARG_OPTION m_MoreOptions[] = {
+    ARG_FLAG_OF(M_MORE, "--loud", loud, "play loud"),
+    ARG_INT_OF(
+        M_MORE, "--port", port, "<n>", "the port", ARG_FALLBACK_INT(4100)),
+    ARG_STRING_OF(M_MORE, "--room", room, "<name>", "the room", ARG_REQUIRED),
+    ARG_STRING_OF(M_MORE, "seat", seat, "<seat>", "the seat"),
+};
+
+static const ARG_RULE m_MoreRules[] = {
+    { ARG_REQUIRES, { "--loud", "--fast" } },
+};
+
+static M_MORE m_More;
+
+static const ARG_TABLE m_MoreTables[] = {
+    ARG_TABLE_OF(m_MoreOptions, &m_More, ARG_RULES(m_MoreRules)),
+};
+
+static const ARG_SCHEMA m_MoreSchema =
+    ARG_SCHEMA_OF("tool", nullptr, m_Options, ARG_TABLES(m_MoreTables));
+
+TEST(each_table_fills_its_own_struct)
+{
+    M_ARGS args;
+    bool help;
+    memset(&m_More, 0xff, sizeof(m_More));
+    CHECK(Result_Ignore(M_Parse(
+        &m_MoreSchema, &args, &help, "-g", "d", "--room", "r", nullptr)));
+    CHECK(!m_More.loud);
+    CHECK_EQ_INT(m_More.port, 4100);
+    CHECK(m_More.seat == nullptr);
+    CHECK(Result_Ignore(M_Parse(
+        &m_MoreSchema, &args, &help, "--port", "7", "-g", "d", "--fast",
+        "--loud", "--room", "r", "c.othtc", "north", nullptr)));
+    CHECK_EQ_STR(args.game, "d");
+    CHECK(args.fast);
+    CHECK_EQ_STR(args.case_path, "c.othtc");
+    CHECK(m_More.loud);
+    CHECK_EQ_INT(m_More.port, 7);
+    CHECK_EQ_STR(m_More.room, "r");
+    CHECK_EQ_STR(m_More.seat, "north");
+}
+
+TEST(a_tables_required_option_is_required)
+{
+    M_ARGS args;
+    bool help;
+    M_CheckFail(
+        M_Parse(&m_MoreSchema, &args, &help, "-g", "d", nullptr),
+        "tool: --room is required (see --help)");
+}
+
+TEST(a_tables_rules_name_options_of_any_table)
+{
+    M_ARGS args;
+    bool help;
+    M_CheckFail(
+        M_Parse(
+            &m_MoreSchema, &args, &help, "-g", "d", "--room", "r", "--loud",
+            nullptr),
+        "tool: --loud needs --fast (see --help)");
+}
+
+TEST(an_empty_table_adds_nothing)
+{
+    const ARG_TABLE tables[] = { {} };
+    const ARG_SCHEMA schema =
+        ARG_SCHEMA_OF("tool", "Runs the tool.", m_Options, ARG_TABLES(tables));
+    M_ARGS args;
+    bool help;
+    CHECK(Result_Ignore(M_Parse(&schema, &args, &help, "-g", "d", nullptr)));
+    char *const text = M_Help(&schema);
+    char *const expected = M_Help(&m_Schema);
+    CHECK_EQ_STR(text, expected);
+    Mem_Free(expected);
+    Mem_Free(text);
+}
+
+typedef struct {
+    bool version;
+} M_VERSION;
+
+static const ARG_OPTION m_VersionOptions[] = {
+    ARG_FLAG_OF(
+        M_VERSION, "--version", version, "print the version", ARG_STANDALONE),
+};
+
+TEST(a_standalone_option_skips_the_checks)
+{
+    M_VERSION version;
+    const ARG_TABLE tables[] = {
+        ARG_TABLE_OF(m_VersionOptions, &version),
+        ARG_TABLE_OF(m_MoreOptions, &m_More, ARG_RULES(m_MoreRules)),
+    };
+    const ARG_SCHEMA schema =
+        ARG_SCHEMA_OF("tool", nullptr, m_Options, ARG_TABLES(tables));
+    M_ARGS args;
+    bool help;
+    CHECK(Result_Ignore(
+        M_Parse(&schema, &args, &help, "--version", "--loud", nullptr)));
+    CHECK(version.version);
+    CHECK(!help);
+    M_CheckFail(
+        M_Parse(&schema, &args, &help, "--version", "--port", "x", nullptr),
+        "tool: --port needs an integer, not x (see --help)");
+}
+
+TEST(help_lists_the_options_of_every_table)
+{
+    const ARG_OPTION options[] = {
+        ARG_FLAG_OF(M_ARGS, "--fast", fast, "run fast"),
+    };
+    const ARG_SCHEMA schema =
+        ARG_SCHEMA_OF("tool", nullptr, options, ARG_TABLES(m_MoreTables));
+    char *const text = M_Help(&schema);
+    CHECK_EQ_STR(
+        text,
+        "Usage: tool [--fast] [--loud] [--port <n>] --room <name> [<seat>]\n"
+        "\n"
+        "Options:\n"
+        "  --fast         run fast\n"
+        "  --loud         play loud\n"
+        "  --port <n>     the port\n"
+        "  --room <name>  the room\n"
+        "  <seat>         the seat\n"
+        "  -h, --help     print this help\n");
     Mem_Free(text);
 }

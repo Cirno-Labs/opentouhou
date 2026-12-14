@@ -1,6 +1,5 @@
 #include "core/args.h"
 
-#include "core/base/assert.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
@@ -12,7 +11,8 @@
 
 #define M_WIDTH 79
 #define M_HELP_COLUMN_MAX 28
-#define M_OPTION_MAX 32
+// Holds "tables[i]" for any int i.
+#define M_TABLE_NAME_SIZE (sizeof("tables[]") + sizeof("-2147483648"))
 
 typedef struct {
     FILE *out;
@@ -20,11 +20,30 @@ typedef struct {
     size_t indent;
 } M_LINE;
 
+// An option of any table of the schema, and the struct that it fills.
+typedef struct {
+    const ARG_OPTION *option;
+    char *out;
+    // Its index in the schema's tables, or -1 for the schema's own options.
+    int table;
+} M_ENTRY;
+
+// The options and rules of every table of a schema, in the order of the
+// help.
 typedef struct {
     const ARG_SCHEMA *schema;
-    char *out;
-    bool given[M_OPTION_MAX];
+    M_ENTRY *entries;
+    bool *given;
+    size_t count;
+    const ARG_RULE **rules;
+    size_t rule_count;
 } M_PARSE;
+
+static const ARG_OPTION m_HelpOption = {
+    .name = "--help",
+    .short_name = "-h",
+    .help = "print this help",
+};
 
 static bool M_IsPositional(const ARG_OPTION *const option)
 {
@@ -66,11 +85,144 @@ static bool M_ParseInt(const char *const text, int32_t *const out)
     return true;
 }
 
-static void M_SetFallbacks(const ARG_SCHEMA *const schema, char *const out)
+// Returns a name or short name that both options have, or nullptr.
+static const char *M_Clash(
+    const ARG_OPTION *const option, const ARG_OPTION *const other)
 {
-    for (size_t i = 0; i < schema->option_count; i++) {
-        const ARG_OPTION *const option = &schema->options[i];
-        void *const field = out + option->offset;
+    const char *const names[] = { option->name, option->short_name };
+    const char *const other_names[] = { other->name, other->short_name };
+    for (size_t i = 0; i < ARRAY_SIZE(names); i++) {
+        for (size_t j = 0; j < ARRAY_SIZE(other_names); j++) {
+            if (names[i] != nullptr && other_names[j] != nullptr
+                && strcmp(names[i], other_names[j]) == 0) {
+                return names[i];
+            }
+        }
+    }
+    return nullptr;
+}
+
+// Names a table in fatal messages: "the schema" for its own options, or
+// "tables[i]".
+static const char *M_TableName(
+    const int table, char (*const name)[M_TABLE_NAME_SIZE])
+{
+    if (table < 0) {
+        return "the schema";
+    }
+    snprintf(*name, sizeof(*name), "tables[%d]", table);
+    return *name;
+}
+
+// Fails fatally when the option of table shares a name or short name with
+// --help or an option before it.
+static void M_CheckNames(
+    const M_PARSE *const parse, const ARG_OPTION *const option, const int table)
+{
+    for (size_t i = 0; i <= parse->count; i++) {
+        const bool help = i == parse->count;
+        const ARG_OPTION *const other =
+            help ? &m_HelpOption : parse->entries[i].option;
+        const char *const name = M_Clash(option, other);
+        if (name == nullptr) {
+            continue;
+        }
+        char table_name[M_TABLE_NAME_SIZE];
+        char other_table_name[M_TABLE_NAME_SIZE];
+        const char *const other_table = help
+            ? "the parser"
+            : M_TableName(parse->entries[i].table, &other_table_name);
+        LOG_FATAL(
+            "args: %s: %s (%s) and %s (%s) both take %s",
+            parse->schema->program, option->name,
+            M_TableName(table, &table_name), other->name, other_table, name);
+    }
+}
+
+// Fails fatally unless a pointer and its count agree, as when a bare array
+// goes to ARG_SCHEMA_OF or ARG_TABLE_OF in place of ARG_RULES or ARG_TABLES.
+static void M_CheckCount(
+    const ARG_SCHEMA *const schema, const int table, const char *const field,
+    const void *const pointer, const size_t count)
+{
+    if ((pointer != nullptr) != (count > 0)) {
+        char name[M_TABLE_NAME_SIZE];
+        LOG_FATAL(
+            "args: %s: %s: %s and their count disagree", schema->program,
+            M_TableName(table, &name), field);
+    }
+}
+
+static void M_AddTable(
+    M_PARSE *const parse, const ARG_TABLE *const table, const int index,
+    const bool filling)
+{
+    const ARG_SCHEMA *const schema = parse->schema;
+    M_CheckCount(schema, index, "options", table->options, table->option_count);
+    M_CheckCount(schema, index, "rules", table->rules, table->rule_count);
+    if (filling && table->option_count > 0 && table->out == nullptr) {
+        char name[M_TABLE_NAME_SIZE];
+        LOG_FATAL(
+            "args: %s: %s fills no struct", parse->schema->program,
+            M_TableName(index, &name));
+    }
+    for (size_t i = 0; i < table->option_count; i++) {
+        M_CheckNames(parse, &table->options[i], index);
+        parse->entries[parse->count++] = (M_ENTRY) {
+            .option = &table->options[i],
+            .out = table->out,
+            .table = index,
+        };
+    }
+    for (size_t i = 0; i < table->rule_count; i++) {
+        parse->rules[parse->rule_count++] = &table->rules[i];
+    }
+}
+
+// Lists the options and rules of every table of schema, the first filling
+// out, which may be nullptr unless filling.
+static void M_Collect(
+    M_PARSE *const parse, const ARG_SCHEMA *const schema, void *const out,
+    const bool filling)
+{
+    M_CheckCount(schema, -1, "tables", schema->tables, schema->table_count);
+    const ARG_TABLE own = {
+        .options = schema->options,
+        .option_count = schema->option_count,
+        .rules = schema->rules,
+        .rule_count = schema->rule_count,
+        .out = out,
+    };
+    size_t option_count = own.option_count;
+    size_t rule_count = own.rule_count;
+    for (size_t i = 0; i < schema->table_count; i++) {
+        option_count += schema->tables[i].option_count;
+        rule_count += schema->tables[i].rule_count;
+    }
+    *parse = (M_PARSE) {
+        .schema = schema,
+        .entries = Mem_AllocArrZ(option_count, sizeof(M_ENTRY)),
+        .given = Mem_AllocArrZ(option_count, sizeof(bool)),
+        .rules = Mem_AllocArrZ(rule_count, sizeof(const ARG_RULE *)),
+    };
+    M_AddTable(parse, &own, -1, filling);
+    for (size_t i = 0; i < schema->table_count; i++) {
+        M_AddTable(parse, &schema->tables[i], (int)i, filling);
+    }
+}
+
+static void M_Free(M_PARSE *const parse)
+{
+    Mem_Free(parse->entries);
+    Mem_Free(parse->given);
+    Mem_Free(parse->rules);
+}
+
+static void M_SetFallbacks(const M_PARSE *const parse)
+{
+    for (size_t i = 0; i < parse->count; i++) {
+        const ARG_OPTION *const option = parse->entries[i].option;
+        void *const field = parse->entries[i].out + option->offset;
         switch (option->type) {
         case ARG_FLAG:
             *(bool *)field = false;
@@ -91,8 +243,8 @@ static void M_SetFallbacks(const ARG_SCHEMA *const schema, char *const out)
 static RESULT M_SetValue(
     M_PARSE *const parse, const size_t index, const char *const text)
 {
-    const ARG_OPTION *const option = &parse->schema->options[index];
-    void *const field = parse->out + option->offset;
+    const ARG_OPTION *const option = parse->entries[index].option;
+    void *const field = parse->entries[index].out + option->offset;
     if (parse->given[index]
         && (option->type == ARG_STRING || option->type == ARG_INT)) {
         return Args_Fail(parse->schema, "%s given twice", M_Label(option));
@@ -126,10 +278,10 @@ static RESULT M_SetValue(
     return OK;
 }
 
-static int M_FindOption(const ARG_SCHEMA *const schema, const char *const arg)
+static int M_FindOption(const M_PARSE *const parse, const char *const arg)
 {
-    for (size_t i = 0; i < schema->option_count; i++) {
-        const ARG_OPTION *const option = &schema->options[i];
+    for (size_t i = 0; i < parse->count; i++) {
+        const ARG_OPTION *const option = parse->entries[i].option;
         if (M_IsPositional(option)) {
             continue;
         }
@@ -146,8 +298,8 @@ static int M_FindOption(const ARG_SCHEMA *const schema, const char *const arg)
 // given yet, or a list.
 static int M_FindPositional(const M_PARSE *const parse)
 {
-    for (size_t i = 0; i < parse->schema->option_count; i++) {
-        const ARG_OPTION *const option = &parse->schema->options[i];
+    for (size_t i = 0; i < parse->count; i++) {
+        const ARG_OPTION *const option = parse->entries[i].option;
         if (M_IsPositional(option)
             && (!parse->given[i] || option->type == ARG_LIST)) {
             return (int)i;
@@ -156,15 +308,15 @@ static int M_FindPositional(const M_PARSE *const parse)
     return -1;
 }
 
-static size_t M_FindNamed(
-    const ARG_SCHEMA *const schema, const char *const name)
+static size_t M_FindNamed(const M_PARSE *const parse, const char *const name)
 {
-    for (size_t i = 0; i < schema->option_count; i++) {
-        if (strcmp(schema->options[i].name, name) == 0) {
+    for (size_t i = 0; i < parse->count; i++) {
+        if (strcmp(parse->entries[i].option->name, name) == 0) {
             return i;
         }
     }
-    LOG_FATAL("args: rule names %s, which %s lacks", name, schema->program);
+    LOG_FATAL(
+        "args: rule names %s, which %s lacks", name, parse->schema->program);
 }
 
 static size_t M_RuleSize(const ARG_RULE *const rule)
@@ -179,13 +331,13 @@ static size_t M_RuleSize(const ARG_RULE *const rule)
 
 static bool M_Given(const M_PARSE *const parse, const char *const name)
 {
-    return parse->given[M_FindNamed(parse->schema, name)];
+    return parse->given[M_FindNamed(parse, name)];
 }
 
 static const char *M_RuleLabel(
-    const ARG_SCHEMA *const schema, const char *const name)
+    const M_PARSE *const parse, const char *const name)
 {
-    return M_Label(&schema->options[M_FindNamed(schema, name)]);
+    return M_Label(parse->entries[M_FindNamed(parse, name)].option);
 }
 
 // Fails when more than one option of rule was given.
@@ -200,8 +352,8 @@ static RESULT M_CheckExclusive(
         if (first != nullptr) {
             return Args_Fail(
                 parse->schema, "%s cannot go with %s",
-                M_RuleLabel(parse->schema, first),
-                M_RuleLabel(parse->schema, rule->options[i]));
+                M_RuleLabel(parse, first),
+                M_RuleLabel(parse, rule->options[i]));
         }
         first = rule->options[i];
     }
@@ -227,7 +379,7 @@ static RESULT M_CheckOneOf(
                 : i + 1 == count //
                     ? " or "
                     : ", ",
-            M_RuleLabel(parse->schema, rule->options[i]));
+            M_RuleLabel(parse, rule->options[i]));
     }
     return Args_Fail(parse->schema, "give %s", names);
 }
@@ -240,8 +392,8 @@ static RESULT M_CheckRequires(
             && !M_Given(parse, rule->options[i])) {
             return Args_Fail(
                 parse->schema, "%s needs %s",
-                M_RuleLabel(parse->schema, rule->options[0]),
-                M_RuleLabel(parse->schema, rule->options[i]));
+                M_RuleLabel(parse, rule->options[0]),
+                M_RuleLabel(parse, rule->options[i]));
         }
     }
     return OK;
@@ -253,21 +405,21 @@ static RESULT M_CheckRequires(
 static RESULT M_Check(const M_PARSE *const parse)
 {
     const ARG_SCHEMA *const schema = parse->schema;
-    for (size_t i = 0; i < schema->rule_count; i++) {
-        const ARG_RULE *const rule = &schema->rules[i];
+    for (size_t i = 0; i < parse->rule_count; i++) {
+        const ARG_RULE *const rule = parse->rules[i];
         const size_t count = M_RuleSize(rule);
         for (size_t j = 0; j < count; j++) {
-            M_FindNamed(schema, rule->options[j]);
+            M_FindNamed(parse, rule->options[j]);
         }
     }
-    for (size_t i = 0; i < schema->option_count; i++) {
-        if (schema->options[i].required && !parse->given[i]) {
-            return Args_Fail(
-                schema, "%s is required", M_Label(&schema->options[i]));
+    for (size_t i = 0; i < parse->count; i++) {
+        const ARG_OPTION *const option = parse->entries[i].option;
+        if (option->required && !parse->given[i]) {
+            return Args_Fail(schema, "%s is required", M_Label(option));
         }
     }
-    for (size_t i = 0; i < schema->rule_count; i++) {
-        const ARG_RULE *const rule = &schema->rules[i];
+    for (size_t i = 0; i < parse->rule_count; i++) {
+        const ARG_RULE *const rule = parse->rules[i];
         const size_t count = M_RuleSize(rule);
         switch (rule->type) {
         case ARG_ONE_OF:
@@ -372,19 +524,20 @@ static void M_UsageWord(M_LINE *const line, const ARG_OPTION *const option)
     fputs(list ? "..." : "", line->out);
 }
 
-static void M_PrintUsage(const ARG_SCHEMA *const schema, FILE *const out)
+static void M_PrintUsage(const M_PARSE *const parse, FILE *const out)
 {
-    fprintf(out, "Usage: %s ", schema->program);
-    const size_t indent = strlen("Usage: ") + strlen(schema->program) + 1;
+    const char *const program = parse->schema->program;
+    fprintf(out, "Usage: %s ", program);
+    const size_t indent = strlen("Usage: ") + strlen(program) + 1;
     M_LINE line = { .out = out, .column = indent, .indent = indent };
-    for (size_t i = 0; i < schema->option_count; i++) {
-        if (!M_IsPositional(&schema->options[i])) {
-            M_UsageWord(&line, &schema->options[i]);
+    for (size_t i = 0; i < parse->count; i++) {
+        if (!M_IsPositional(parse->entries[i].option)) {
+            M_UsageWord(&line, parse->entries[i].option);
         }
     }
-    for (size_t i = 0; i < schema->option_count; i++) {
-        if (M_IsPositional(&schema->options[i])) {
-            M_UsageWord(&line, &schema->options[i]);
+    for (size_t i = 0; i < parse->count; i++) {
+        if (M_IsPositional(parse->entries[i].option)) {
+            M_UsageWord(&line, parse->entries[i].option);
         }
     }
     fputc('\n', out);
@@ -425,11 +578,11 @@ static RESULT M_ParseArgs(
             continue;
         }
         if (arg[0] == '-' && arg[1] != '\0') {
-            const int index = M_FindOption(schema, arg);
+            const int index = M_FindOption(parse, arg);
             if (index < 0) {
                 return Args_Fail(schema, "unknown option %s", arg);
             }
-            const ARG_OPTION *const option = &schema->options[index];
+            const ARG_OPTION *const option = parse->entries[index].option;
             const char *text = nullptr;
             if (option->type != ARG_FLAG) {
                 if (i + 1 >= argc) {
@@ -449,27 +602,41 @@ static RESULT M_ParseArgs(
     return OK;
 }
 
+// Returns whether a standalone option was given.
+static bool M_GivenStandalone(const M_PARSE *const parse)
+{
+    for (size_t i = 0; i < parse->count; i++) {
+        if (parse->given[i] && parse->entries[i].option->standalone) {
+            return true;
+        }
+    }
+    return false;
+}
+
 RESULT Args_Parse(
     const ARG_SCHEMA *const schema, const int argc, char *const argv[],
     void *const out, bool *const help)
 {
-    ASSERT(schema->option_count <= M_OPTION_MAX);
     *help = false;
-    M_PARSE parse = { .schema = schema, .out = out };
-    M_SetFallbacks(schema, parse.out);
+    M_PARSE parse;
+    M_Collect(&parse, schema, out, true);
+    M_SetFallbacks(&parse);
     int stop = argc;
-    const RESULT parsed = M_ParseArgs(&parse, argc, argv, help, &stop);
-    if (!IS_OK(parsed)) {
+    RESULT result = M_ParseArgs(&parse, argc, argv, help, &stop);
+    if (!IS_OK(result)) {
         // --help wins over a usage error before or after it.
         for (int i = stop + 1; i < argc && !*help; i++) {
             *help = M_IsHelp(argv[i]);
         }
-        if (!*help) {
-            return parsed;
+        if (*help) {
+            Result_Ignore(result);
+            result = OK;
         }
-        Result_Ignore(parsed);
+    } else if (!*help && !M_GivenStandalone(&parse)) {
+        result = M_Check(&parse);
     }
-    return *help ? OK : M_Check(&parse);
+    M_Free(&parse);
+    return result;
 }
 
 RESULT Args_Fail(const ARG_SCHEMA *const schema, const char *const format, ...)
@@ -485,27 +652,26 @@ RESULT Args_Fail(const ARG_SCHEMA *const schema, const char *const format, ...)
 
 void Args_PrintHelp(const ARG_SCHEMA *const schema, FILE *const out)
 {
-    M_PrintUsage(schema, out);
+    M_PARSE parse;
+    M_Collect(&parse, schema, nullptr, false);
+    M_PrintUsage(&parse, out);
     if (schema->summary != nullptr) {
         fputc('\n', out);
         M_LINE line = { .out = out };
         M_Text(&line, schema->summary);
     }
-    static const ARG_OPTION help_option = {
-        .name = "--help",
-        .short_name = "-h",
-        .help = "print this help",
-    };
-    size_t column = 2 + M_LabelLength(&help_option, true) + 2;
-    for (size_t i = 0; i < schema->option_count; i++) {
-        const size_t width = 2 + M_LabelLength(&schema->options[i], true) + 2;
+    size_t column = 2 + M_LabelLength(&m_HelpOption, true) + 2;
+    for (size_t i = 0; i < parse.count; i++) {
+        const size_t width =
+            2 + M_LabelLength(parse.entries[i].option, true) + 2;
         if (width <= M_HELP_COLUMN_MAX) {
             column = MAX(column, width);
         }
     }
     fputs("\nOptions:\n", out);
-    for (size_t i = 0; i < schema->option_count; i++) {
-        M_PrintEntry(out, &schema->options[i], column);
+    for (size_t i = 0; i < parse.count; i++) {
+        M_PrintEntry(out, parse.entries[i].option, column);
     }
-    M_PrintEntry(out, &help_option, column);
+    M_PrintEntry(out, &m_HelpOption, column);
+    M_Free(&parse);
 }

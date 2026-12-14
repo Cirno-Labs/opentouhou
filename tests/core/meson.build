@@ -244,6 +244,33 @@ test(
   suite: ['unit', 'core'],
 )
 
+# Each case breaks a schema in its own way, which the parse finds fatal.
+core_args_fatal = executable(
+  'test_core_args_fatal',
+  'test_core_args_fatal.c',
+  implicit_include_directories: false,
+  link_with: [core_args_lib, core_base_lib],
+)
+foreach case, expected : {
+  'same_short': 'args: tool: --quick (tables[0]) and --fast (the schema) both take -f',
+  'same_name': 'args: tool: --fast (tables[0]) and --fast (the schema) both take --fast',
+  'help_short': 'args: tool: --hint (tables[0]) and --help (the parser) both take -h',
+  'help_name': 'args: tool: --help (tables[0]) and --help (the parser) both take --help',
+  'no_out': 'args: tool: tables[0] fills no struct',
+  'bare_rules': 'args: tool: the schema: rules and their count disagree',
+  'bare_table_rules': 'args: tool: tables[0]: rules and their count disagree',
+  'tables_no_count': 'args: tool: the schema: tables and their count disagree',
+  'options_no_count': 'args: tool: the schema: options and their count disagree',
+  'table_options_no_count': 'args: tool: tables[0]: options and their count disagree',
+}
+  test(
+    'core/args/fatal/' + case,
+    python,
+    args: [expect_fatal, expected, core_args_fatal, case],
+    suite: ['unit', 'core'],
+  )
+endforeach
+
 # The tests of core/os.
 test(
   'core/os/folders',

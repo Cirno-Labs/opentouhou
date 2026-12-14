@@ -146,7 +146,8 @@ RESULT Run_Parse(
     ARENA *const arena, RUN *const out, bool *const help)
 {
     const ARG_SCHEMA schema = ARG_SCHEMA_OF(
-        program, "Runs a game under the replay harness.", m_Options, m_Rules);
+        program, "Runs a game under the replay harness.", m_Options,
+        ARG_RULES(m_Rules));
     M_ARGS args;
     MUST(Args_Parse(&schema, argc, argv, &args, help));
     if (*help) {
