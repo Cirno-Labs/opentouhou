@@ -572,8 +572,9 @@ static float M_Hermite(
     const float p0, const float p1, const float m0, const float m1,
     const float t)
 {
-    const float f00 = (t - 1.0f) * (t - 1.0f) * (2.0f * t + 1.0f);
-    const float f01 = t * t * (3.0f - 2.0f * t);
+    // The products round in the order that the original multiplies them.
+    const float f00 = (2.0f * t + 1.0f) * (t - 1.0f) * (t - 1.0f);
+    const float f01 = (3.0f - 2.0f * t) * t * t;
     const float f10 = (1.0f - t) * (1.0f - t) * t;
     const float f11 = (t - 1.0f) * t * t;
     return f00 * p0 + f01 * p1 + f10 * m0 + f11 * m1;
