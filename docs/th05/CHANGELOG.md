@@ -1,6 +1,6 @@
 # th05 changelog
 
-## Unreleased
+## 1.0.0 (2026-12-14)
 
 - Added the initial TH05 host with original data checks.
 - Added native packages for Windows, Linux and macOS, and the web
