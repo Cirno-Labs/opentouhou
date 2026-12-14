@@ -5,6 +5,7 @@
 
 #include "core/base/memory.h"
 #include "core/host.h"
+#include "core/math/common.h"
 #include "core/vfs.h"
 
 #include <math.h>
@@ -99,7 +100,7 @@ static RESULT M_Read(READER *const reader, SHOT_TYPE *const shot_type)
         shot_type->spell_names[i][SHOT_TYPE_SPELL_NAME_SIZE - 1] = '\0';
     }
     // The original turns the diagonal speeds with its own sinf.
-    const float diagonal = sinf(0.7853982f);
+    const float diagonal = sinf(MATH_QUARTER_PI);
     shot_type->speed_diagonal = diagonal * shot_type->speed;
     shot_type->speed_diagonal_focused = diagonal * shot_type->speed_focused;
     FAIL_IF(

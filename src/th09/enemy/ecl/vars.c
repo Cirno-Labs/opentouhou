@@ -12,11 +12,6 @@
 #include "stg/random.h"
 
 #define M_INTERP_HERMITE 7
-#define M_HALF_PI 1.5707964f
-#define M_QUARTER_PI 0.7853982f
-#define M_THREE_QUARTER_PI 2.3561945f
-#define M_PI_F 3.1415927f
-#define M_TWO_PI 6.2831855f
 
 // Holds the call arguments of each side's files: those of enemy.ecl are
 // operands 10061 to 10068. They last across loads.
@@ -265,7 +260,7 @@ static float M_GetFloat(ENEMY *const enemy, const float id)
     const int32_t n = X87_Ftol(id);
     switch (n) {
     case 10082:
-        return Random_F32InRange(M_TWO_PI) - M_PI_F;
+        return Random_F32InRange(MATH_TWO_PI) - MATH_PI;
     case 10079:
         return enemy->move.delta.x;
     case 10080:
@@ -780,9 +775,9 @@ ECL_STEP EnemyEcl_RandomSideAngle(
          && enemy->move.pos.x > 96.0f)
         || enemy->move.pos.x > 288.0f) {
         angle = Angle_AddNormalize(
-            Random_F32InRange(M_HALF_PI) + M_THREE_QUARTER_PI, 0.0f);
+            Random_F32InRange(MATH_HALF_PI) + MATH_PI_RATIO(3, 4), 0.0f);
     } else {
-        angle = Random_F32InRange(M_HALF_PI) - M_QUARTER_PI;
+        angle = Random_F32InRange(MATH_HALF_PI) - MATH_QUARTER_PI;
     }
     EnemyEcl_SetFloatArg(enemy, instr, 0, angle);
     return ECL_STEP_NEXT;

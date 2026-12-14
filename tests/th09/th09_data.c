@@ -9,6 +9,7 @@
 #include "core/base/string.h"
 #include "core/host/null.h"
 #include "core/io/writer.h"
+#include "core/math/common.h"
 
 #include <SDL3/SDL.h>
 #include <string.h>
@@ -98,7 +99,7 @@ void Th09Data_WriteSht(const char *const directory, const char *const name)
         Writer_WriteF32(&writer, 0.0f);
         Writer_WriteF32(&writer, 8.0f); // the size
         Writer_WriteF32(&writer, 8.0f);
-        Writer_WriteF32(&writer, -1.5707964f); // the angle
+        Writer_WriteF32(&writer, -MATH_HALF_PI); // the angle
         Writer_WriteF32(&writer, 8.0f); // the speed
         Writer_WriteI16(&writer, TH09_DATA_SHT_DAMAGE);
         Writer_WriteU16(&writer, 0);

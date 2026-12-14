@@ -532,7 +532,7 @@ TEST(turns_take_six_scripts_of_enemy_anm_or_the_character_anm)
     M_INSTR(M_E, 0, 0, ECL_OP_SET_TURNS_FROM, 0, 5);
     M_INSTR(M_E, 0, 0, ECL_OP_SET_MOTION, 0, M_F(0.0f), M_F(2.0f));
     M_INSTR(M_E, 1, 0, ECL_OP_SET_CHARACTER_TURNS_FROM, 0, 3);
-    M_INSTR(M_E, 1, 0, ECL_OP_SET_MOTION, 0, M_F(3.1415927f), M_F(2.0f));
+    M_INSTR(M_E, 1, 0, ECL_OP_SET_MOTION, 0, M_F(MATH_PI), M_F(2.0f));
     EclBuilder_BeginSub(M_C);
     M_Start(ECL_FILE_ENEMY);
     CHECK_EQ_INT(m_Enemy->turns.still, 5);

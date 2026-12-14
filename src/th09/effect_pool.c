@@ -277,7 +277,8 @@ static void M_FireSentBullet(const EFFECT *const effect)
         shooter.angle1 = Random_F32SignedInRange(0.22439948f);
     } else {
         shooter.color = 3;
-        shooter.angle1 = Random_F32SignedInRange(0.2617994f) + MATH_HALF_PI;
+        shooter.angle1 =
+            Random_F32SignedInRange(MATH_PI_RATIO(1, 12)) + MATH_HALF_PI;
     }
     shooter.speed1 = Random_F32SignedInRange(0.4f) + load->speed;
     if (g_Session->run.characters[to] == CHARACTER_AYA) {
@@ -368,7 +369,8 @@ static const M_GROWTH m_Growths[EFFECT_TYPE_COUNT] = {
 
 // The petals' turns from the first, a sixth of a turn apart.
 static const float m_PetalTurns[M_PETAL_COUNT - 1] = {
-    1.0471976f, 2.0943952f, 3.1415927f, 4.1887903f, 5.2359877f,
+    MATH_PI_RATIO(1, 3), MATH_PI_RATIO(2, 3), MATH_PI,
+    MATH_PI_RATIO(4, 3), MATH_PI_RATIO(5, 3),
 };
 
 static void M_FollowPlayer(EFFECT *const effect)
@@ -541,9 +543,9 @@ static bool M_FocusPentagram(EFFECT *const effect)
     M_Grow(effect);
     const float across = g_Players[effect->side].move.delta.x;
     if (across < 0.0f) {
-        effect->angle += (-2.0943952f - effect->angle) * 0.02f;
+        effect->angle += (-MATH_PI_RATIO(2, 3) - effect->angle) * 0.02f;
     } else if (across > 0.0f) {
-        effect->angle += (-1.0471976f - effect->angle) * 0.02f;
+        effect->angle += (-MATH_PI_RATIO(1, 3) - effect->angle) * 0.02f;
     } else {
         effect->angle += (-MATH_HALF_PI - effect->angle) * 0.05f;
     }
@@ -689,14 +691,17 @@ static void M_DrawTwinArcs(
 static void M_DrawFocusTwinArcs(
     EFFECT *const effect, const ANM_DRAW *const draw)
 {
-    M_DrawTwinArcs(effect, draw, 2.0943952f, 0.5235988f, 0.5f, 1.0471976f);
+    M_DrawTwinArcs(
+        effect, draw, MATH_PI_RATIO(2, 3), MATH_PI_RATIO(1, 6), 0.5f,
+        MATH_PI_RATIO(1, 3));
 }
 
 static void M_DrawFocusTwinArcsAhead(
     EFFECT *const effect, const ANM_DRAW *const draw)
 {
     M_DrawTwinArcs(
-        effect, draw, 1.0471976f, 1.0471976f, 0.8660254f, 2.0943952f);
+        effect, draw, MATH_PI_RATIO(1, 3), MATH_PI_RATIO(1, 3), 0.8660254f,
+        MATH_PI_RATIO(2, 3));
 }
 
 static void M_DrawFocusPetals(EFFECT *const effect, const ANM_DRAW *const draw)

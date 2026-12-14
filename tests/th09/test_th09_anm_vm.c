@@ -311,7 +311,7 @@ TEST(trigonometry_and_angle_normalization)
         INSTR(38, 0, 1, F(10005.0f), F(5.0f)), INSTR(66, 0, 1, F(10005.0f)),
         END);
     CHECK(vm.float_vars[0] == X87_Atan2(0.7f, 1.0f));
-    CHECK(vm.float_vars[1] == 5.0f - 6.2831855f);
+    CHECK(vm.float_vars[1] == 5.0f - MATH_TWO_PI);
     Anm_Shutdown();
 }
 

@@ -1123,7 +1123,7 @@ static VEC2 M_Delta(
         player->move.angle = 0.0f;
         return (VEC2) { speed, 0.0f };
     case 3:
-        player->move.angle = 3.1415927f;
+        player->move.angle = MATH_PI;
         return (VEC2) { -speed, 0.0f };
     case 1:
         player->move.angle = -MATH_HALF_PI;
@@ -1132,16 +1132,16 @@ static VEC2 M_Delta(
         player->move.angle = MATH_HALF_PI;
         return (VEC2) { 0.0f, speed };
     case 5:
-        player->move.angle = -2.3561945f;
+        player->move.angle = -MATH_PI_RATIO(3, 4);
         return (VEC2) { -diagonal, -diagonal };
     case 7:
-        player->move.angle = 2.3561945f;
+        player->move.angle = MATH_PI_RATIO(3, 4);
         return (VEC2) { -diagonal, diagonal };
     case 6:
-        player->move.angle = -0.7853982f;
+        player->move.angle = -MATH_QUARTER_PI;
         return (VEC2) { diagonal, -diagonal };
     case 8:
-        player->move.angle = 0.7853982f;
+        player->move.angle = MATH_QUARTER_PI;
         return (VEC2) { diagonal, diagonal };
     default:
         return (VEC2) {};
@@ -1346,7 +1346,7 @@ void Player_Die(const SIDE_ID side)
     }
     player->state.value = PLAYER_DYING;
     Timer_Set(&player->state.timer, 0);
-    const float angle = Random_F32SignedInRange(3.1415927f);
+    const float angle = Random_F32SignedInRange(MATH_PI);
     player->move.angle = angle;
     player->move.delta =
         (VEC3) { cosf(angle), sinf(angle), player->move.delta.z };

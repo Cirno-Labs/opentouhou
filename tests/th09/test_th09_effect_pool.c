@@ -587,7 +587,8 @@ TEST(the_pentagram_leans_the_way_the_player_moves)
     M_Player(SIDE_P1)->move.delta.x = -1.0f;
     EFFECT *const effect = M_SpawnFocus(EFFECT_FOCUS_PENTAGRAM);
     CHECK(effect->radius == 22.0f);
-    const float leaned = -MATH_HALF_PI + (-2.0943952f + MATH_HALF_PI) * 0.02f;
+    const float leaned =
+        -MATH_HALF_PI + (-MATH_PI_RATIO(2, 3) + MATH_HALF_PI) * 0.02f;
     CHECK(effect->angle == leaned);
     M_Player(SIDE_P1)->move.delta.x = 0.0f;
     Chain_RunCalc();

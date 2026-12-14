@@ -11,6 +11,7 @@
 #include "th09/session.h"
 
 #include "core/base/memory.h"
+#include "core/math/common.h"
 #include "stg/chain.h"
 
 #include <math.h>
@@ -131,7 +132,7 @@ TEST(reimus_orbs_speed_up_by_a_third_without_a_target_from_frame_40)
     CHECK(!update(SIDE_P1, &bullet));
     CHECK(M_Near(bullet.speed, 4.3333335f));
     CHECK(M_Near(bullet.velocity.y, -4.3333335f));
-    CHECK(M_Near(bullet.angle, -1.5707964f));
+    CHECK(M_Near(bullet.angle, -MATH_HALF_PI));
     M_Teardown();
 }
 
@@ -257,13 +258,13 @@ TEST(sakuyas_knives_stand_still_then_turn_to_the_target_on_frame_30)
     bullet = M_Bullet((VEC3) {}, (VEC3) {}, 30);
     bullet.speed = 5.0f;
     update(SIDE_P1, &bullet);
-    CHECK(M_Near(bullet.angle, -1.5707964f));
+    CHECK(M_Near(bullet.angle, -MATH_HALF_PI));
     CHECK(M_Near(bullet.velocity.y, -5.0f));
     M_Player(SIDE_P1)->orb_target = (VEC3) { 0.0f, 100.0f, 0.0f };
     bullet = M_Bullet((VEC3) {}, (VEC3) {}, 30);
     bullet.speed = 5.0f;
     update(SIDE_P1, &bullet);
-    CHECK(M_Near(bullet.angle, 1.5707964f));
+    CHECK(M_Near(bullet.angle, MATH_HALF_PI));
     CHECK(M_Near(bullet.velocity.y, 5.0f));
     M_Teardown();
 }
@@ -273,7 +274,7 @@ TEST(sakuyas_focus_arc_spreads_about_its_angle)
     M_Setup("sakuya_focus");
     const PLAYER_CHARACTER *const sakuya = &g_PlayerCharacterSakuya;
     m_Focus.radius = 50.0f;
-    m_Focus.spread = 1.5707964f;
+    m_Focus.spread = MATH_HALF_PI;
     CHECK(sakuya->is_near(SIDE_P1, M_FromPlayer(30.0f, 10.0f)));
     CHECK(!sakuya->is_near(SIDE_P1, M_FromPlayer(0.0f, 30.0f)));
     CHECK(!sakuya->is_near(SIDE_P1, M_FromPlayer(-30.0f, 0.0f)));
@@ -420,7 +421,7 @@ TEST(lyricas_shots_fire_from_the_effect_or_while_it_does_not_run)
     CHECK(lyrica->shots.fire[6](SIDE_P1, &bullet, 2, &shot));
     CHECK(bullet.pos.x == 10.0f && bullet.pos.y == 200.0f);
     CHECK(bullet.velocity.x == 0.0f && bullet.velocity.y == -6.0f);
-    CHECK(bullet.angle == -1.5707964f);
+    CHECK(bullet.angle == -MATH_HALF_PI);
     effect->active = false;
     M_Teardown();
 }
@@ -510,7 +511,7 @@ TEST(yuukas_focus_circle_has_six_petals_around_it)
     CHECK(yuuka->is_near(SIDE_P1, M_FromPlayer(-15.0f, 26.0f)));
     CHECK(!yuuka->is_near(SIDE_P1, M_FromPlayer(21.65f, 12.5f)));
     CHECK(!yuuka->is_near(SIDE_P1, M_FromPlayer(45.0f, 0.0f)));
-    m_Focus.angle = 0.5235988f;
+    m_Focus.angle = MATH_PI_RATIO(1, 6);
     CHECK(yuuka->is_near(SIDE_P1, M_FromPlayer(21.65f, 12.5f)));
     M_Teardown();
 }
@@ -533,16 +534,16 @@ TEST(ayas_shots_curl_either_way_as_they_slow_down)
     const PLAYER_CHARACTER *const aya = &g_PlayerCharacterAya;
     const VEC3 up = { 0.0f, -5.0f, 0.0f };
     PLAYER_BULLET right = M_Bullet((VEC3) {}, up, 1);
-    right.angle = -1.5707964f;
+    right.angle = -MATH_HALF_PI;
     CHECK(!aya->shots.update[6](SIDE_P1, &right));
-    CHECK(M_Near(right.angle, -1.5707964f + 0.07853982f));
+    CHECK(M_Near(right.angle, -MATH_HALF_PI + 0.07853982f));
     CHECK(M_Near(right.speed, 4.8f));
     CHECK(M_Near(right.velocity.x, cosf(right.angle) * 4.8f));
     CHECK(right.velocity.x > 0.0f);
     PLAYER_BULLET left = M_Bullet((VEC3) {}, up, 1);
-    left.angle = -1.5707964f;
+    left.angle = -MATH_HALF_PI;
     CHECK(!aya->shots.update[7](SIDE_P1, &left));
-    CHECK(M_Near(left.angle, -1.5707964f - 0.07853982f));
+    CHECK(M_Near(left.angle, -MATH_HALF_PI - 0.07853982f));
     CHECK(M_Near(left.velocity.y, sinf(left.angle) * 4.8f));
     CHECK(left.velocity.x < 0.0f);
     M_Teardown();
@@ -576,7 +577,7 @@ TEST(medicines_focus_area_is_a_pentagram_from_the_effects_angle)
     M_Setup("medicine_focus");
     const PLAYER_CHARACTER *const medicine = &g_PlayerCharacterMedicine;
     m_Focus.radius = 40.0f;
-    m_Focus.angle = -1.5707964f;
+    m_Focus.angle = -MATH_HALF_PI;
     CHECK(medicine->is_near(SIDE_P1, M_FromPlayer(0.0f, 0.0f)));
     CHECK(medicine->is_near(SIDE_P1, M_FromPlayer(0.0f, -38.0f)));
     CHECK(medicine->is_near(SIDE_P1, M_FromPlayer(22.0f, 30.0f)));
@@ -584,7 +585,7 @@ TEST(medicines_focus_area_is_a_pentagram_from_the_effects_angle)
     CHECK(!medicine->is_near(SIDE_P1, M_FromPlayer(0.0f, -41.0f)));
     CHECK(!medicine->is_near(SIDE_P1, M_FromPlayer(0.0f, 20.0f)));
     CHECK(!medicine->is_near(SIDE_P1, M_FromPlayer(20.0f, -20.0f)));
-    m_Focus.angle = 1.5707964f;
+    m_Focus.angle = MATH_HALF_PI;
     CHECK(medicine->is_near(SIDE_P1, M_FromPlayer(0.0f, 38.0f)));
     CHECK(!medicine->is_near(SIDE_P1, M_FromPlayer(0.0f, -20.0f)));
     M_Teardown();
@@ -615,7 +616,7 @@ TEST(komachis_shots_aim_at_the_orb_target_or_straight_up)
     PLAYER_BULLET bullet = {};
     CHECK(!fire(SIDE_P1, &bullet, 2, &shot));
     CHECK(fire(SIDE_P1, &bullet, 3, &shot));
-    CHECK(M_Near(bullet.angle, -1.5707964f));
+    CHECK(M_Near(bullet.angle, -MATH_HALF_PI));
     CHECK(M_Near(bullet.velocity.y, -4.0f));
     M_Player(SIDE_P1)->orb_target = M_FromPlayer(100.0f, 0.0f);
     bullet = (PLAYER_BULLET) {};
