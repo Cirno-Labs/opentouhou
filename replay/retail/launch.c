@@ -4,6 +4,7 @@
 #include "core/hash/sha1.h"
 #include "core/io/file.h"
 #include "core/io/path.h"
+#include "core/io/reader.h"
 
 #include <windows.h>
 #include <stdio.h>
@@ -13,8 +14,13 @@
 
 // GAMEretail.exe, with the command line of Run_Parse and absolute paths,
 // starts the game's program in game_dir suspended, makes work/ of
-// out_dir, injects GAMEretail.dll and writes its command line to the
-// program's standard input.
+// out_dir, injects thcrap when the run gives it, then GAMEretail.dll, and
+// writes its command line to the program's standard input.
+
+// Matches thcrap_inject_into_running of thcrap's bin/thcrap.dll, which
+// loads thcrap into process and runs its init with config, the text of a
+// run configuration, before it returns. Returns 0 on success.
+typedef int (*M_THCRAP_INJECT)(HANDLE process, const char *config);
 
 static wchar_t *M_Wide(ARENA *const arena, const char *const text)
 {
@@ -90,6 +96,41 @@ static RESULT M_Inject(const HANDLE process, const wchar_t *const dll)
     return OK;
 }
 
+// Injects thcrap with the run configuration of the run's mods. thcrap
+// goes first, so that the import hooks of GAMEretail.dll sit above
+// thcrap's own and every file call of the game still meets the overlay.
+static RESULT M_InjectThcrap(
+    const HANDLE process, const RUN *const run, ARENA *const arena)
+{
+    const ALLOCATOR *const allocator = Arena_Allocator(arena);
+    READER reader;
+    MUST(Reader_OpenFile(&reader, run->thcrap_config));
+    const size_t size = Reader_Remaining(&reader);
+    char *const config = Arena_Alloc(arena, size + 1);
+    Reader_ReadBytes(&reader, config, size);
+    config[size] = '\0';
+    const RESULT read = Reader_Result(&reader);
+    Reader_Close(&reader);
+    MUST(read);
+    const char *const path =
+        Path_Join(allocator, run->thcrap_dir, "bin/thcrap.dll");
+    const HMODULE thcrap = LoadLibraryExW(
+        M_Wide(arena, path), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+    FAIL_IF(
+        thcrap == nullptr, "cannot load %s: %lu", path,
+        (unsigned long)GetLastError());
+    const M_THCRAP_INJECT inject = (M_THCRAP_INJECT)(uintptr_t)GetProcAddress(
+        thcrap, "thcrap_inject_into_running");
+    FAIL_IF(inject == nullptr, "%s has no thcrap_inject_into_running", path);
+    // thcrap stays loaded: its log and threads may outlive the call. It
+    // reports failures only in its log, not to the caller.
+    const int status = inject(process, config);
+    FAIL_IF(
+        status != 0, "thcrap does not start: %d; see %s", status,
+        Path_Join(allocator, run->thcrap_dir, "logs/thcrap_log.txt"));
+    return OK;
+}
+
 // Starts the program suspended in game_dir with a pipe as its standard
 // input, which carries the command line to the DLL.
 static RESULT M_Start(
@@ -156,7 +197,13 @@ static RESULT M_Launch(
 
     PROCESS_INFORMATION process;
     MUST(M_Start(program, run, argc, argv, arena, &process));
-    const RESULT injected = M_Inject(process.hProcess, dll);
+    RESULT injected = OK;
+    if (run->thcrap_dir != nullptr) {
+        injected = M_InjectThcrap(process.hProcess, run, arena);
+    }
+    if (IS_OK(injected)) {
+        injected = M_Inject(process.hProcess, dll);
+    }
     if (!IS_OK(injected)) {
         TerminateProcess(process.hProcess, 2);
     } else {
