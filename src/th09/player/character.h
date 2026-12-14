@@ -43,6 +43,7 @@ extern const PLAYER_CHARACTER g_PlayerCharacters[16];
 #define PLAYER_OPTION_COUNT 4
 #define PLAYER_DROP_COUNT 4
 #define PLAYER_HISTORY_COUNT 16
+#define PLAYER_THREAT_COUNT 0x80
 // The spell gauge holds 4 levels of this many.
 #define PLAYER_GAUGE_LEVEL 100.0f
 #define PLAYER_GAUGE_MAX 400.0f
@@ -104,6 +105,18 @@ typedef enum {
     PLAYER_BULLET_FLYING = 1,
     PLAYER_BULLET_HIT = 2,
 } PLAYER_BULLET_STATE;
+
+// A shape handed to the player for one frame that kills it on touch: a box
+// of half size about pos, turned by angle about origin unless angle is 0,
+// or a circle of radius when radius is not 0.
+typedef struct {
+    VEC3 pos;
+    VEC3 origin;
+    VEC3 size;
+    float radius;
+    float angle;
+    void *tag; // passed to PLAYER_EVENT_STRUCK; nullptr for none
+} PLAYER_THREAT;
 
 typedef struct PLAYER_BULLET {
     ANM_VM vm;
@@ -255,6 +268,11 @@ typedef struct {
         int32_t free_count;
     } areas;
 
+    struct {
+        PLAYER_THREAT items[PLAYER_THREAT_COUNT];
+        int32_t count;
+    } threats;
+
     PLAYER_BULLET bullets[PLAYER_BULLET_COUNT];
     PLAYER_OPTION options[PLAYER_OPTION_COUNT];
     PLAYER_COMBO combo;
@@ -293,6 +311,9 @@ typedef struct {
     int16_t side;
     uint8_t kind;
 } PLAYER_BULLET_LOOK;
+
+// Raised when a threat with a tag kills the player; data is the tag.
+#define PLAYER_EVENT_STRUCK "player/struck"
 
 // The players of SIDE_P1 and SIDE_P2.
 extern const PLAYER *const g_Players;
@@ -391,6 +412,15 @@ int32_t Player_CalcDamage(
 void Player_AddCombo(
     SIDE_ID side, VEC3 pos, int32_t attack, int32_t spirit, int32_t extra,
     int32_t value);
+
+// Hand side's player a threat for this frame: a box of size at pos, or one
+// turned by angle about origin. Boxes take full sizes. Its update tests
+// them in the order they came, while it is alive and its release guard is
+// out, and drops them all. The first that touches the hitbox kills the
+// player. Past PLAYER_THREAT_COUNT, threats are ignored.
+void Player_AddThreat(SIDE_ID side, VEC3 pos, VEC3 size, void *tag);
+void Player_AddThreatTurned(
+    SIDE_ID side, VEC3 pos, VEC3 size, VEC3 origin, float angle);
 
 // Starts a drop of kind at pos on side.
 void Player_AddDrop(SIDE_ID side, int32_t kind, VEC3 pos);
