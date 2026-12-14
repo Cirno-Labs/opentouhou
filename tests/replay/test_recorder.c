@@ -315,7 +315,9 @@ TEST(a_search_past_a_dead_end_gives_the_same_run_each_time)
 {
     m_Trap = M_TRAP;
     m_Spring = 700;
-    const char *const extra[] = { "--seed", "7" };
+    // 100 candidates meet dozens of dead ends. This seed's search never
+    // gets past the spring, so it would spend the whole default budget.
+    const char *const extra[] = { "--seed", "7", "--budget", "100" };
     int32_t first_frames;
     M_INPUT *const first =
         M_Record("trap_a", &m_Game, extra, ARRAY_SIZE(extra), &first_frames);
@@ -332,8 +334,10 @@ TEST(snapshots_give_the_same_run_as_fresh_starts)
 {
     m_Trap = M_TRAP;
     m_Spring = 700;
-    const char *const forked[] = { "--seed", "3" };
-    const char *const fresh[] = { "--seed", "3", "--no-fork" };
+    const char *const forked[] = { "--seed", "3", "--budget", "100" };
+    const char *const fresh[] = {
+        "--seed", "3", "--budget", "100", "--no-fork",
+    };
     int32_t first_frames;
     M_INPUT *const first =
         M_Record("forked", &m_Game, forked, ARRAY_SIZE(forked), &first_frames);
