@@ -3,6 +3,7 @@
 #include "th09/gui.h"
 #include "th09/replay.h"
 #include "th09/session.h"
+#include "th09/settings.h"
 
 #include "core/base/memory.h"
 #include "core/io/reader.h"
@@ -66,8 +67,9 @@ static REPLAY_FILE *M_MakeFile(void)
     file->variants[1] = 1;
     memcpy(file->date, "12/13", 6);
     memcpy(file->name, "Kuu", 4);
+    uint8_t *const config = (uint8_t *)&file->config;
     for (int32_t i = 0; i < REPLAY_CONFIG_SIZE; i++) {
-        file->config[i] = (uint8_t)i;
+        config[i] = (uint8_t)i;
     }
     file->exe_size = EXE_SIZE;
     file->exe_checksum = EXE_CHECKSUM;
@@ -201,7 +203,7 @@ TEST(write_then_read_round_trips_every_field)
     CHECK_EQ_INT(read->variants[1], 1);
     CHECK_EQ_STR(read->date, "12/13");
     CHECK_EQ_STR(read->name, "Kuu");
-    CHECK(memcmp(read->config, file->config, sizeof(file->config)) == 0);
+    CHECK(memcmp(&read->config, &file->config, sizeof(file->config)) == 0);
     CHECK_EQ_INT(read->exe_size, EXE_SIZE);
     CHECK_EQ_INT(read->exe_checksum, EXE_CHECKSUM);
     CHECK_EQ_STR(read->exe_version, "0150a");
@@ -366,6 +368,8 @@ TEST(summary_lists_the_rounds_and_their_characters)
 TEST(playback_restores_the_round_and_plays_its_streams)
 {
     REPLAY_FILE *const file = M_MakeFile();
+    file->config.charges[SIDE_P1] = SETTINGS_CHARGE_CHARGE;
+    file->config.charges[SIDE_P2] = SETTINGS_CHARGE_CHARGE;
     size_t size = 0;
     uint8_t *const bytes = M_Encode(file, &size);
     ReplayFiles_Add("demo/test.rpy", bytes, size);
@@ -385,6 +389,8 @@ TEST(playback_restores_the_round_and_plays_its_streams)
     CHECK_EQ_INT(g_Session->sides[SIDE_P2].score.value, 21000);
     CHECK_EQ_INT(g_Session->sides[SIDE_P1].extends, 2);
     CHECK_EQ_INT(g_Random->seed, 20 + 0x1234);
+    CHECK_EQ_INT(g_Session->run.charges[SIDE_P1], SETTINGS_CHARGE_CHARGE);
+    CHECK_EQ_INT(g_Session->run.charges[SIDE_P2], SETTINGS_CHARGE_SLOW);
     Gui_FreeMsg();
     Session_SetPlaying(true);
     for (int32_t calc = 0; calc < 2; calc++) {
@@ -392,6 +398,26 @@ TEST(playback_restores_the_round_and_plays_its_streams)
         CHECK_EQ_INT(g_Buttons[SIDE_P1].word, 20 + calc * 3);
         CHECK_EQ_INT(g_Buttons[SIDE_P2].word, 21 + calc * 3);
     }
+    Replay_Discard();
+    Chain_Shutdown();
+    Session_Reset();
+    ReplayFiles_Clear();
+    Replay_Free(file);
+}
+
+TEST(playback_moves_slowly_with_a_charge_byte_other_than_1)
+{
+    REPLAY_FILE *const file = M_MakeFile();
+    file->config.charges[SIDE_P1] = 2;
+    size_t size = 0;
+    uint8_t *const bytes = M_Encode(file, &size);
+    ReplayFiles_Add("demo/test.rpy", bytes, size);
+    Session_Reset();
+    Session_SetMode(SESSION_MODE_MATCH);
+    Session_SetRound(3);
+    CHECK(Result_Log(
+        Replay_Register(REPLAY_PLAY, "demo/test.rpy"), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(g_Session->run.charges[SIDE_P1], SETTINGS_CHARGE_SLOW);
     Replay_Discard();
     Chain_Shutdown();
     Session_Reset();

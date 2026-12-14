@@ -3,6 +3,7 @@
 #include "th09/buttons.h"
 #include "th09/gui.h"
 #include "th09/session.h"
+#include "th09/settings.h"
 
 #include "core/base/cp932.h"
 #include "core/base/log.h"
@@ -276,7 +277,7 @@ static RESULT M_Read(
     Reader_ReadBytes(
         reader, file->unknown.after_difficulty,
         sizeof(file->unknown.after_difficulty));
-    Reader_ReadBytes(reader, file->config, sizeof(file->config));
+    Reader_ReadBytes(reader, &file->config, sizeof(file->config));
     Reader_ReadBytes(
         reader, file->unknown.after_config, sizeof(file->unknown.after_config));
     file->format_version = Reader_ReadU32(reader);
@@ -448,7 +449,7 @@ static RESULT M_Write(WRITER *const writer, const REPLAY_FILE *const file)
     Writer_WriteBytes(
         writer, file->unknown.after_difficulty,
         sizeof(file->unknown.after_difficulty));
-    Writer_WriteBytes(writer, file->config, sizeof(file->config));
+    Writer_WriteBytes(writer, &file->config, sizeof(file->config));
     Writer_WriteBytes(
         writer, file->unknown.after_config, sizeof(file->unknown.after_config));
     Writer_WriteU32(writer, file->format_version);
@@ -620,7 +621,8 @@ static RESULT M_LoadFile(M_REPLAY *const replay)
 }
 
 // Puts the round at the session's story round into the session, with the
-// opponents of the story's earlier rounds as met.
+// opponents of the story's earlier rounds as met, and the charge settings
+// of the config that the replay recorded.
 static RESULT M_PlayAdded(void *const arg)
 {
     M_REPLAY *const replay = arg;
@@ -668,6 +670,14 @@ static RESULT M_PlayAdded(void *const arg)
     session.run.difficulty = file->difficulty;
     session.sides[SIDE_P1].extends = p1->extends_given;
     Session_Restore(&session);
+    // The original compares the byte to 1, so any other value moves slowly.
+    int32_t charges[2] = {};
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        const bool charge =
+            file->config.charges[side] == SETTINGS_CHARGE_CHARGE;
+        charges[side] = charge ? SETTINGS_CHARGE_CHARGE : SETTINGS_CHARGE_SLOW;
+    }
+    Session_SetCharges(charges);
     Random_RestoreSeed(p1->rng_seed);
     return OK;
 }

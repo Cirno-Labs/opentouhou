@@ -22,6 +22,15 @@
 #define REPLAY_ROUND_COUNT 10
 #define REPLAY_CONFIG_SIZE 0xcc
 
+// The original's th09.cfg as a replay records it. Only the charge
+// settings take part in playback.
+typedef struct {
+    uint8_t reserved_00[0xb4];
+    uint8_t charges[2]; // by side: 1 charges, any other value moves slowly
+    uint8_t reserved_b6[REPLAY_CONFIG_SIZE - 0xb6];
+} REPLAY_CONFIG;
+static_assert(sizeof(REPLAY_CONFIG) == REPLAY_CONFIG_SIZE);
+
 // Holds what one calc of a recording stores: the buttons held.
 typedef struct {
     uint16_t buttons;
@@ -74,7 +83,7 @@ typedef struct {
     uint8_t variants[2]; // by side: 1 for a character's other faces
     char date[10]; // MM/DD and what the bytes held after it
     char name[25]; // UTF-8, decoded from up to eight CP932 bytes
-    uint8_t config[REPLAY_CONFIG_SIZE]; // the original's th09.cfg
+    REPLAY_CONFIG config; // the original's th09.cfg
     // Hold the identity of the executable that recorded the replay.
     uint32_t exe_size;
     uint32_t exe_checksum;
