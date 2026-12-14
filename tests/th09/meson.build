@@ -75,6 +75,10 @@ th09_tests = {
       'sources': th09_anm,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th09/player_cpu': {
+      'sources': th09_ecl,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th09/player_shot_type': {'sources': th09_data, 'env': ['TEST_DIR']},
     'th09/stage': {
       'sources': th09_anm,
