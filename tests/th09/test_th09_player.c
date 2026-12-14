@@ -24,6 +24,11 @@ static void M_Reset([[maybe_unused]] const SIDE_ID side)
 {
 }
 
+static void M_Start(
+    [[maybe_unused]] const SIDE_ID side, [[maybe_unused]] const float release)
+{
+}
+
 static PLAYER_INPUT M_Control(const SIDE_ID side)
 {
     if (m_ControlCount < 4) {
@@ -34,6 +39,8 @@ static PLAYER_INPUT M_Control(const SIDE_ID side)
 }
 
 static const PLAYER_STRATEGY m_Idle = {
+    .init = M_Reset,
+    .start = M_Start,
     .reset = M_Reset,
     .control = M_Control,
 };

@@ -10,6 +10,16 @@
 #define M_SHOOT_BIT 0
 #define M_SHOOT_FRAMES_MAX 8
 
+static void M_Init(const SIDE_ID side)
+{
+    ASSERT(side == SIDE_P1 || side == SIDE_P2);
+}
+
+static void M_Start(const SIDE_ID side, [[maybe_unused]] const float release)
+{
+    ASSERT(side == SIDE_P1 || side == SIDE_P2);
+}
+
 static void M_Reset(const SIDE_ID side)
 {
     ASSERT(side == SIDE_P1 || side == SIDE_P2);
@@ -28,6 +38,8 @@ static PLAYER_INPUT M_Control(const SIDE_ID side)
 }
 
 const PLAYER_STRATEGY g_PlayerHuman = {
+    .init = M_Init,
+    .start = M_Start,
     .reset = M_Reset,
     .control = M_Control,
 };

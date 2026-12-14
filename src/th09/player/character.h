@@ -217,13 +217,19 @@ typedef struct {
 
 // Plays a side: the human reads its buttons, the CPU decides them.
 typedef struct {
-    // Resets the strategy's state of side for a new round.
+    // Clears the strategy's state of side as the player registers.
+    void (*init)(SIDE_ID side);
+    // Starts a round of side. release is the gauge, 100 to 400, that the
+    // CPU releases its charge at; the player draws it for every side.
+    void (*start)(SIDE_ID side, float release);
+    // Restarts the strategy's timers of side after a death.
     void (*reset)(SIDE_ID side);
     // Returns what the player of side reads this frame.
     PLAYER_INPUT (*control)(SIDE_ID side);
 } PLAYER_STRATEGY;
 
 extern const PLAYER_STRATEGY g_PlayerHuman;
+extern const PLAYER_STRATEGY g_PlayerCpu;
 
 typedef struct {
     ANM_VM vm;
@@ -413,6 +419,12 @@ PLAYER_CONTACT Player_CheckLaserHit(
 // player is alive or invulnerable.
 bool Player_TouchesNearBox(SIDE_ID side, VEC3 pos, VEC3 size);
 
+// Returns whether a threat of this frame touches a size box at pos, the
+// circles grown by margin, as the CPU tests the spots it may move to. None
+// does unless the player is alive and no release guard runs. Leaves the
+// hitbox's corners at the box tested.
+bool Player_CheckThreatsAt(SIDE_ID side, VEC3 pos, VEC3 size, float margin);
+
 // Tests an enemy bullet at pos against side's clearing areas, in start
 // order. A SEND area passes over a bullet with a look whose sprite is set,
 // and sends any other with a look to the other side as a particle, which
@@ -500,3 +512,7 @@ void Player_SlowFrame(SIDE_ID side, float scale);
 // spread, an arc about its angle.
 bool Player_IsInFocusCircle(SIDE_ID side, VEC3 pos);
 bool Player_IsInFocusArc(SIDE_ID side, VEC3 pos);
+
+// Returns the frames left until the CPU of side stops guarding with its
+// bombs, which the extra shows on the other side.
+int32_t Player_GetCpuCountdown(SIDE_ID side);
