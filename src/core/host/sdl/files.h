@@ -25,6 +25,9 @@ RESULT SdlHost_OpenFiles(const GAME_DESC *desc);
 // or nullptr.
 const char *SdlHost_GetMissingDataFile(void);
 
+// The priority of the mods' source above the game's files.
+#define SDLHOST_MODS_PRIORITY 100
+
 // Opens the mods of desc, as Mods_Open does with the settings in ini, and
 // mounts them above the game's files. Logs a failure; the game then starts
 // without mods.

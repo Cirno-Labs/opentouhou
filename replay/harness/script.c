@@ -225,10 +225,38 @@ static const char *const m_BackendClocks[] = {
     [BACKEND_CLOCK_PINNED] = "pinned",
 };
 
+// Checks mods: ids "<repo>/<patch>" separated by commas.
+static RESULT M_CheckMods(const char *const mods)
+{
+    const char *id = mods;
+    while (true) {
+        const char *const end = id + strcspn(id, ",");
+        const char *const slash = memchr(id, '/', (size_t)(end - id));
+        FAIL_IF(
+            slash == nullptr || slash == id || slash + 1 == end
+                || memchr(slash + 1, '/', (size_t)(end - slash - 1)) != nullptr,
+            "bad backend mods %s: ids <repo>/<patch> separated by commas",
+            mods);
+        if (*end == '\0') {
+            return OK;
+        }
+        id = end + 1;
+    }
+}
+
 RESULT Script_SetBackendOption(
     BACKEND_OPTIONS *const options, const char *const key,
     const char *const value)
 {
+    if (strcmp(key, "mods") == 0) {
+        FAIL_IF(options->mods[0] != '\0', "backend %s is set twice", key);
+        FAIL_IF(
+            strlen(value) >= sizeof(options->mods),
+            "backend mods %s is too long", value);
+        MUST(M_CheckMods(value));
+        strcpy(options->mods, value);
+        return OK;
+    }
     FAIL_IF(strcmp(key, "clock") != 0, "unknown backend option %s", key);
     FAIL_IF(
         options->clock != BACKEND_CLOCK_UNSET, "backend %s is set twice", key);
@@ -243,14 +271,22 @@ RESULT Script_SetBackendOption(
 }
 
 bool Script_GetBackendOption(
-    const BACKEND_OPTIONS *const options, const size_t index,
-    const char **const key, const char **const value)
+    const BACKEND_OPTIONS *const options, size_t index, const char **const key,
+    const char **const value)
 {
-    if (index > 0 || options->clock == BACKEND_CLOCK_UNSET) {
+    if (options->clock != BACKEND_CLOCK_UNSET) {
+        if (index == 0) {
+            *key = "clock";
+            *value = m_BackendClocks[options->clock];
+            return true;
+        }
+        index--;
+    }
+    if (index > 0 || options->mods[0] == '\0') {
         return false;
     }
-    *key = "clock";
-    *value = m_BackendClocks[options->clock];
+    *key = "mods";
+    *value = options->mods;
     return true;
 }
 

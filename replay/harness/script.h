@@ -47,10 +47,15 @@ typedef enum {
     BACKEND_CLOCK_PINNED,
 } BACKEND_CLOCK;
 
+#define BACKEND_MODS_SIZE 256
+
 // Holds the backend options of a script's backend lines or of case.ini's
-// [backend]. Keys: clock.
+// [backend]. Keys: clock, and mods, the thcrap patches that the run loads
+// above the game's files: ids "<repo>/<patch>" separated by commas, each
+// loading with its dependencies. mods is "" when it is not set.
 typedef struct {
     BACKEND_CLOCK clock;
+    char mods[BACKEND_MODS_SIZE];
 } BACKEND_OPTIONS;
 
 typedef struct {

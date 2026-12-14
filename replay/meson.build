@@ -16,13 +16,14 @@ harness_lib = static_library(
   dependencies: [zlib, cc_libm],
 )
 # The native backend runs a game on a host of its own, made from the null
-# host, so a native backend program links it instead of the SDL host.
+# host, so a native backend program links it instead of the SDL host. It
+# loads a run's mods with the thcrap mod loader.
 harness_native_lib = static_library(
   'harness_native',
   'harness/native.c',
   core_host_null_files,
   implicit_include_directories: false,
-  link_with: core_host_fonts_lib,
+  link_with: [core_host_fonts_lib, mods_lib],
   dependencies: [sdl3, cc_libm],
 )
 

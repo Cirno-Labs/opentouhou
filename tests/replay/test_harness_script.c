@@ -91,6 +91,28 @@ TEST(a_script_holds_backend_options_and_writes_none)
     Script_Free(&script);
 }
 
+TEST(a_script_holds_mods_after_the_clock)
+{
+    SCRIPT script;
+    CHECK(Result_Ignore(M_Read(
+        "backend mods thpatch/lang_en,a/b\nbackend clock pinned\n", &script)));
+    CHECK_EQ_STR(script.backend_options.mods, "thpatch/lang_en,a/b");
+    const char *key;
+    const char *value;
+    CHECK(Script_GetBackendOption(&script.backend_options, 0, &key, &value));
+    CHECK_EQ_STR(key, "clock");
+    CHECK(Script_GetBackendOption(&script.backend_options, 1, &key, &value));
+    CHECK_EQ_STR(key, "mods");
+    CHECK_EQ_STR(value, "thpatch/lang_en,a/b");
+    CHECK(!Script_GetBackendOption(&script.backend_options, 2, &key, &value));
+    Script_Free(&script);
+    CHECK(Result_Ignore(M_Read("backend mods a/b\n", &script)));
+    CHECK(Script_GetBackendOption(&script.backend_options, 0, &key, &value));
+    CHECK_EQ_STR(key, "mods");
+    CHECK(!Script_GetBackendOption(&script.backend_options, 1, &key, &value));
+    Script_Free(&script);
+}
+
 TEST(a_script_rejects_bad_lines)
 {
     const char *const texts[] = {
@@ -110,6 +132,11 @@ TEST(a_script_rejects_bad_lines)
         "backend clock frozen\n",
         "backend clock\n",
         "backend clock pinned\nbackend clock pinned\n",
+        "backend mods lang_en\n",
+        "backend mods a/b,\n",
+        "backend mods a/b/c\n",
+        "backend mods /b\n",
+        "backend mods a/b\nbackend mods a/b\n",
     };
     for (size_t i = 0; i < ARRAY_SIZE(texts); i++) {
         SCRIPT script = { .frames = 7 };
