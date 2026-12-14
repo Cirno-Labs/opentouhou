@@ -206,6 +206,9 @@ static void M_Snow(void)
             const uint16_t raw = m_Flakes[flake->cel][y];
             const uint16_t bits =
                 (uint16_t)((raw >> shift) | ((uint32_t)raw << (16 - shift)));
+            if (bits == 0) {
+                continue;
+            }
             for (uint8_t x = 0; x < 16; x++) {
                 if ((bits & (1u << ((x & 8) + 7 - (x & 7)))) != 0) {
                     Video_WritePixel(
