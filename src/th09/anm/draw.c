@@ -546,14 +546,16 @@ void Anm_DrawStrip(
 }
 
 // Returns the corners of quad n of a fan of count vertices, two triangles in
-// fan order. The last quad of an even count repeats its last vertex.
+// fan order: the quad's diagonal runs from the center, so a fan that is not
+// convex keeps its shape. The last quad of an even count repeats its last
+// vertex.
 static void M_FanQuad(const int32_t n, const int32_t count, int32_t corners[4])
 {
     const int32_t i = 1 + n * 2;
-    corners[0] = 0;
-    corners[1] = i;
-    corners[2] = i + 1;
-    corners[3] = i + 2 < count ? i + 2 : i + 1;
+    corners[0] = i;
+    corners[1] = 0;
+    corners[2] = i + 2 < count ? i + 2 : i + 1;
+    corners[3] = i + 1;
 }
 
 static int32_t M_FanQuadCount(const int32_t count)

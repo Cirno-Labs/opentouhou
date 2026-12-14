@@ -343,8 +343,8 @@ TEST(a_colored_fan_draws_untextured_triangle_pairs)
     const GFX_RECORDED_QUAD *const last = GfxRecorder_Quad(1);
     CHECK(last->texture == nullptr);
     CHECK_EQ_INT(last->state.blend, GFX_BLEND_ADD);
-    CHECK(last->vertices[0].position.x == 0.5f);
-    CHECK(last->vertices[1].position.x == 3.5f);
+    CHECK(last->vertices[0].position.x == 3.5f);
+    CHECK(last->vertices[1].position.x == 0.5f);
     CHECK(last->vertices[3].position.x == 4.5f);
     CHECK_EQ_INT(last->vertices[2].color.blue, 4);
     M_Teardown();
@@ -423,8 +423,8 @@ TEST(a_textured_fan_draws_hidden_sprites_without_depth_writes)
     const GFX_RECORDED_QUAD *const last = GfxRecorder_Quad(1);
     CHECK(last->texture == Anm_GetTexture(0));
     CHECK(!last->state.depth_write);
-    CHECK(last->vertices[0].uv.x == 0.0f);
-    CHECK(last->vertices[1].uv.x == 3.0f);
+    CHECK(last->vertices[0].uv.x == 3.0f);
+    CHECK(last->vertices[1].uv.x == 0.0f);
     CHECK(last->vertices[3].uv.x == 4.0f);
     CHECK_EQ_INT(last->vertices[2].color.blue, 4);
     M_Teardown();
