@@ -745,7 +745,7 @@ static void M_DrawFocusPentagram(
     float angle = effect->angle;
     for (int32_t i = 0; i < 10; i += 2) {
         if (i > 0) {
-            angle = Angle_AddNormalize(angle, 1.2566371f);
+            angle = Angle_AddNormalize(angle, MATH_PI_RATIO(2, 5));
         }
         X87_SinCosScale(angle, effect->radius, &points[i].x, &points[i].y);
     }

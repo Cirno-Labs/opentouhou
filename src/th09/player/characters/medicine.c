@@ -2,6 +2,7 @@
 #include "th09/playfield.h"
 #include "th09/session.h"
 
+#include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/random.h"
@@ -9,7 +10,7 @@
 // Medicine's part of the player (pl11): a pentagram for the focus area,
 // and an extra attack that slows the other player.
 
-#define M_POINT_TURN 1.2566371f // a fifth of a turn
+#define M_POINT_TURN MATH_PI_RATIO(2, 5) // a fifth of a turn
 #define M_GOLDEN 1.618f
 
 // Returns whether p is left of the line from a to b, or on it. The cross
