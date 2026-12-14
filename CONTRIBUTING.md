@@ -375,5 +375,8 @@ For commit messages, documentation and pull requests:
 - No trailers (`Co-Authored-By`, `Signed-off-by`).
 - One commit does one thing. Split a commit that does several.
 - Every commit stands on its own: `prek -a` clean and `just test` green.
+- A release commit has the prefix `release`, written by
+  `tools/bump --commit` (see docs/BUILDING.md), and only a release
+  commit sets a `version.txt` to a release version.
 - The commit-msg hook (`tools/lint/check_commit_msg`) enforces the
-  subject, wrapping and trailer rules.
+  subject, wrapping, trailer and release rules.

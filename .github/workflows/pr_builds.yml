@@ -36,6 +36,8 @@ jobs:
 
       # The commit-msg hook is skipped by --no-verify, and a later commit
       # can hide a failure, so each commit of the pull request is checked.
+      # The message check comes from the head of the pull request, so that
+      # a commit made before the check learned --rev is judged by it too.
       - name: Run the checks on each commit
         if: github.event_name == 'pull_request'
         env:
@@ -43,10 +45,11 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           message="$RUNNER_TEMP/message"
+          git worktree add -q --detach "$RUNNER_TEMP/head" "$HEAD"
           for commit in $(git rev-list --reverse --no-merges "$BASE..$HEAD"); do
             git checkout -q -f "$commit"
             git log -1 --format=%B "$commit" > "$message"
-            if ! prek -a || ! tools/lint/check_commit_msg "$message"; then
+            if ! prek -a || ! "$RUNNER_TEMP/head/tools/lint/check_commit_msg" --rev "$commit" "$message"; then
               git diff
               echo "::error::$(git log -1 --format='%h %s' "$commit") fails the checks"
               exit 1

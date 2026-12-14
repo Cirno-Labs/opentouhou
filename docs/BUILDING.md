@@ -444,7 +444,10 @@ commit releases every program named, such as `tools/bump --commit th06
 th07=1.1.0`: its subject is `release: th06, th07`, and its body lists
 each program with its version, one per line. Consecutive games collapse
 to a range, as in `release: th01-th04, th06`, othpatch comes last, and
-a subject over 50 characters becomes `release: multiple programs`. To
+a subject over 50 characters becomes `release: multiple programs`.
+`tools/lint/check_commit_msg` holds such a commit to that form: a
+`release:` commit sets exactly the versions that its body lists, and
+only a `release:` commit sets a `version.txt` to a release version. To
 release othpatch and make every game ship it, each game in a new patch
 release:
 
