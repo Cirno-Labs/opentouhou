@@ -72,11 +72,16 @@ th02_tests = [
 foreach t : th02_tests
   t_name = t.get('name')
   t_sources = ['test_th02_' + t_name + '.c'] + t.get('sources', [])
+  t_objects = []
+  # A test links the host fake unless it says 'host': false.
+  if t.get('host', true)
+    t_objects += test_host_fake
+  endif
   if t.get('program', true)
     t_sources += [
       'fakes/program.c',
       'fakes/fake.c',
-    ] + test_host_fake
+    ]
   endif
   foreach f : t.get('fakes', [])
     if f.startswith('pc98/')
@@ -106,6 +111,7 @@ foreach t : th02_tests
     executable(
       'test_th02_' + t_name,
       t_sources,
+      objects: t_objects,
       implicit_include_directories: false,
       link_with: t_libs,
       dependencies: t_deps,
@@ -151,7 +157,6 @@ test(
   executable(
     'test_th02_program',
     'test_th02_program.c',
-    test_host_fake,
     'fakes/fake.c',
     'fakes/data.c',
     'fakes/audio.c',
@@ -174,6 +179,7 @@ test(
     'fakes/scenes/name_entry.c',
     'fakes/scripts.c',
     'fakes/sprite_assets.c',
+    objects: test_host_fake,
     implicit_include_directories: false,
     link_with: [th02_main_lib, th02_lib, core_io_lib, core_vfs_lib, core_hash_lib, core_audio_lib, core_base_lib],
     dependencies: [core_dep, sdl3],

@@ -34,7 +34,7 @@ test(
     'test_null',
     'test_null.c',
     '../../input_backend_fake.c',
-    test_host_fake,
+    objects: test_host_fake,
     implicit_include_directories: false,
     link_with: test_lib,
     dependencies: [core_dep, sdl3],
