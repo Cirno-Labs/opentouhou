@@ -13,6 +13,9 @@ typedef struct {
     int x;
     int32_t adjust;
     int32_t shift;
+    // How far SDL_ttf lowered the line of the cluster to fit the glyphs
+    // that rise above the base font's ascent.
+    int32_t rise;
     bool has_glyph;
 } M_CLUSTER;
 
@@ -91,6 +94,7 @@ static RESULT M_Open(
         !TTF_GetTextSize(run->text, &run->width, &run->height),
         "Cannot measure glyphs: %s", SDL_GetError());
     const TTF_TextData *const data = run->text->internal;
+    const int line_skip = TTF_GetFontLineSkip(Font_GetTtf(font));
     run->clusters = Mem_AllocArr((size_t)data->num_clusters, sizeof(M_CLUSTER));
     for (int32_t i = 0; i < data->num_clusters; i++) {
         const TTF_SubString *const cluster = &data->clusters[i];
@@ -99,6 +103,7 @@ static RESULT M_Open(
             run->clusters[run->count++] = (M_CLUSTER) {
                 .offset = cluster->offset,
                 .x = cluster->rect.x,
+                .rise = cluster->rect.y - cluster->line_index * line_skip,
             };
         }
     }
@@ -212,10 +217,18 @@ static RESULT M_Render(
                 result = FAIL("Cannot render glyph: %s", SDL_GetError());
                 break;
             }
+            const M_CLUSTER *const cluster = M_Find(run, op->copy.text_offset);
             SDL_Rect dest = op->copy.dst;
-            dest.x += M_Find(run, op->copy.text_offset)->shift;
-            dest.x += offset_x;
+            dest.x += cluster->shift + offset_x;
             dest.y += offset_y;
+            if (gdi) {
+                // SDL_ttf lowers a line whose glyphs rise above the base
+                // font's ascent and puts a fallback glyph on the fallback's
+                // own baseline. GDI keeps the base font's baseline for all
+                // and lets glyphs rise past the top of the line.
+                dest.y -= cluster->rise + TTF_GetFontAscent(op->copy.glyph_font)
+                    - TTF_GetFontAscent(Font_GetTtf(run->font));
+            }
             const bool drawn = SDL_BlitSurface(
                 glyph, gdi ? nullptr : &op->copy.src, surface, &dest);
             SDL_DestroySurface(glyph);
