@@ -218,6 +218,7 @@ static RESULT M_StartStage(bool *const replay_failed)
     }
     Session_PrepareStage();
     Ascii_Reset();
+    Ascii_StartScripts();
     Ascii_SetRing(0, g_AsciiText->ring_radius);
     m_Gameplay.calc_dropped = false;
     M_PlayMusic();

@@ -30,6 +30,8 @@
 #define M_FIRST_SCRIPT 4
 #define M_LAST_SCRIPT 11
 #define M_SUMMARY_SCRIPT 5
+#define M_MIN_SCRIPT 6
+#define M_MAX_SCRIPT 7
 #define M_NEEDLE_SCRIPT 8
 
 static char *m_Directory;
@@ -39,8 +41,8 @@ static ANM_INSTR m_Instrs[] = {
     INSTR(-1),
 };
 
-// The scripts of the summary and its needle place them at 100, 200 with
-// alpha 0xc0.
+// The scripts of the summary, its ends and its needle place them at 100,
+// 200 with alpha 0xc0.
 static ANM_INSTR m_SummaryInstrs[] = {
     INSTR(3, I(0)),    INSTR(6, F(100.0f), F(200.0f), F(0.0f)),
     INSTR(8, I(0xc0)), INSTR(20),
@@ -83,7 +85,8 @@ static void M_SetEntries(const uint32_t scripts)
     }
     for (int32_t i = M_FIRST_SCRIPT; i <= M_LAST_SCRIPT; i++) {
         if ((scripts & 1u << i) != 0) {
-            const bool summary = i == M_SUMMARY_SCRIPT || i == M_NEEDLE_SCRIPT;
+            const bool summary = i == M_SUMMARY_SCRIPT || i == M_MIN_SCRIPT
+                || i == M_MAX_SCRIPT || i == M_NEEDLE_SCRIPT;
             m_Scripts[i] = (ANM_SCRIPT) {
                 summary ? m_SummaryInstrs : m_Instrs,
                 summary ? 5 : 3,
@@ -463,6 +466,29 @@ TEST(summary_colors_the_gauge_by_its_zone_and_caps_the_percent)
     for (int32_t i = 0; i < 8; i++) {
         CHECK_EQ_INT(M_Sprite(4 + i), percent[i]);
     }
+    M_Teardown();
+}
+
+// Starts the summary scripts again with the gauge reaching limit to each
+// side.
+static void M_StartWithGaugeLimit(const int16_t limit)
+{
+    SESSION session = *g_Session;
+    session.gauge.min = (int16_t)-limit;
+    session.gauge.max = limit;
+    Session_Restore(&session);
+    Ascii_StartScripts();
+}
+
+TEST(restarted_summary_scripts_place_the_gauge_ends_anew)
+{
+    M_SetupStarted("summary_restart", 0x1f0);
+    M_StartWithGaugeLimit(10000);
+    CHECK(g_AsciiText->summary_min.pos.x == 44.0f);
+    CHECK(g_AsciiText->summary_max.pos.x == 156.0f);
+    M_StartWithGaugeLimit(5000);
+    CHECK(g_AsciiText->summary_min.pos.x == 72.0f);
+    CHECK(g_AsciiText->summary_max.pos.x == 128.0f);
     M_Teardown();
 }
 

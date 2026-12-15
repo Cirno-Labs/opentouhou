@@ -113,6 +113,10 @@ RESULT Ascii_Register(void);
 // capture_background.
 void Ascii_Reset(void);
 
+// Starts the summary, boss marker and bomb icon scripts again, with the
+// gauge's ends at the session's gauge limits.
+void Ascii_StartScripts(void);
+
 // Updates the frame rate shown at the bottom of the screen.
 void Ascii_SetFrameRate(float rate);
 

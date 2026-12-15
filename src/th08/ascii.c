@@ -136,8 +136,9 @@ static void M_RunScripts(ASCII_TEXT *const text)
     Anm_Step(&text->summary_bomb_icon);
 }
 
-static void M_StartScripts(ASCII_TEXT *const text)
+void Ascii_StartScripts(void)
 {
+    ASCII_TEXT *const text = &m_AsciiText;
     Anm_StartScript(&text->summary, 5);
     Anm_StartScript(&text->summary_max, 7);
     Anm_StartScript(&text->summary_min, 6);
@@ -512,7 +513,7 @@ static RESULT M_Added(void *const arg)
     MUST(Anm_Load(M_ASCII_SLOT, "ascii.anm", 0));
     MUST(Anm_Load(ASCII_CAPTURE_SLOT, "capture.anm", ASCII_CAPTURE_SPRITE));
     Ascii_Reset();
-    M_StartScripts(&m_AsciiText);
+    Ascii_StartScripts();
     return OK;
 }
 
