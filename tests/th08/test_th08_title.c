@@ -1,3 +1,4 @@
+#include "tests/chain_probe.h"
 #include "tests/gfx_recorder.h"
 #include "tests/host_fake.h"
 #include "tests/scene_test.h"
@@ -873,6 +874,71 @@ TEST(spell_practice_opens_with_a_final_a_clear)
     CHECK(Title_IsIdle());
     CHECK_EQ_INT(M_Chosen(), 2);
     CHECK(!g_Session->run.in_practice);
+    M_Teardown();
+}
+
+#define M_MAX_DRAWS 32
+
+// Holds the draw elements of the chain at a moment.
+typedef struct {
+    const CHAIN_ELEM *elems[M_MAX_DRAWS];
+    int32_t count;
+} M_DRAWS;
+
+static M_DRAWS M_GetDraws(void)
+{
+    M_DRAWS draws = {};
+    for (const CHAIN_ELEM *elem = ChainProbe_GetDraw()->next; elem != nullptr;
+         elem = elem->next) {
+        CHECK(draws.count < M_MAX_DRAWS);
+        draws.elems[draws.count++] = elem;
+    }
+    return draws;
+}
+
+// Checks that the one draw element added since before, a scene pushed
+// over the title, draws after the title's: after the one other element
+// that runs a scene.
+static void M_CheckDrawsAfterTitle(const M_DRAWS *const before)
+{
+    const M_DRAWS after = M_GetDraws();
+    CHECK_EQ_INT(after.count, before->count + 1);
+    int32_t added = -1;
+    for (int32_t i = 0; i < after.count && added < 0; i++) {
+        added = i;
+        for (int32_t j = 0; j < before->count; j++) {
+            if (after.elems[i] == before->elems[j]) {
+                added = -1;
+            }
+        }
+    }
+    CHECK(added >= 0);
+    int32_t scenes_before = 0;
+    for (int32_t i = 0; i < after.count; i++) {
+        if (i != added
+            && after.elems[i]->callback == after.elems[added]->callback) {
+            CHECK(i < added);
+            scenes_before++;
+        }
+    }
+    CHECK_EQ_INT(scenes_before, 1);
+}
+
+TEST(the_selects_draw_after_the_title)
+{
+    M_Setup("select_draw");
+    M_OpenTitle();
+    M_DRAWS before = M_GetDraws();
+    M_Press(m_Shoot);
+    M_Run(10);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_SELECT);
+    M_CheckDrawsAfterTitle(&before);
+    M_Press(m_Bomb);
+    M_Run(40);
+    CHECK(Title_IsIdle());
+    before = M_GetDraws();
+    M_OpenSpellPractice();
+    M_CheckDrawsAfterTitle(&before);
     M_Teardown();
 }
 
