@@ -26,7 +26,10 @@
 #include <string.h>
 
 #define M_CALC_PRIORITY 2
-#define M_DRAW_PRIORITY 0
+// Draws after the title, whose draw copies the background over the screen,
+// as the original draws the state after the title's sprites. Pushed over
+// the title, the menu joins the chain after it at the same priority.
+#define M_DRAW_PRIORITY 3
 // A menu takes input from this calc of its state on.
 #define M_INPUT_FROM 8
 // The title menu's entry of the spell card practice.
