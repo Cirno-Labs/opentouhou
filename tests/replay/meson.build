@@ -33,7 +33,7 @@ test_harness_game = static_library(
   dependencies: [sdl3],
   build_by_default: false,
 ).extract_all_objects(recursive: false)
-foreach part : ['script', 'case', 'state', 'compare', 'driver']
+foreach part : ['script', 'case', 'state', 'compare', 'frame_ring', 'driver']
   test(
     'replay/harness/' + part,
     executable(
