@@ -91,15 +91,32 @@ int fsync(int)
 }
 #endif
 
-int main(void)
+// Reads the part argument "K/N" into its part K, from 1, and its count N.
+static bool M_ParsePart(
+    const char *const arg, int *const part, int *const count)
+{
+    char end;
+    return sscanf(arg, "%d/%d%c", part, count, &end) == 2 && *count >= 1
+        && *part >= 1 && *part <= *count;
+}
+
+int main(const int argc, char **const argv)
 {
     setvbuf(stdout, nullptr, _IONBF, 0);
 #ifndef _WIN32
     signal(SIGTERM, M_OnTerm);
 #endif
+    int part = 1;
+    int count = 1;
+    if (argc > 2 || (argc == 2 && !M_ParsePart(argv[1], &part, &count))) {
+        fprintf(stderr, "usage: %s [K/N]\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+    int ran = 0;
     int failed = 0;
     int skipped = 0;
-    for (int i = 0; i < g_TestCaseCount; i++) {
+    for (int i = part - 1; i < g_TestCaseCount; i += count) {
+        ran++;
         const int failures_before = g_TestFailures;
         g_TestRunning = g_TestCases[i].name;
         const bool was_skipped = !M_Run(g_TestCases[i].func);
@@ -113,7 +130,7 @@ int main(void)
         }
         printf("  %s  %s\n", status, g_TestCases[i].name);
     }
-    const int passed = g_TestCaseCount - failed - skipped;
+    const int passed = ran - failed - skipped;
     printf("%d passed, %d failed, %d skipped\n", passed, failed, skipped);
     if (failed > 0) {
         return EXIT_FAILURE;
