@@ -152,6 +152,47 @@ checks:
   dosbox --pinned-clock` pins a capture whose script does not say, and
   fails for a script or case that sets the clock otherwise.
 
+## Lockstep
+
+A lockstep replay runs a case on the original and on the port at the
+same time and compares every frame in memory, with no screenshot on
+disk unless a pair differs. It is the last check before a release, and
+runs faster than real time: the original is on its frame clock and the
+port is never paced. `--ring FILE` names a file that both runs map
+(`replay/harness/frame_ring.h`): the original publishes each frame
+into a ring of four slots and waits only while the ring is full, and
+the native run takes each frame, compares it with its own, and keeps
+the pair when a channel differs by more than `--tolerance` (1 by
+default): its own frame, `xor/` and `delta/` in its output directory,
+and the original's frame in `--ring-out DIR`'s `shots/`. A run that
+ends, fails or makes no progress for 10 seconds (2 minutes before its
+first frame) stops the other with an error. `--stop-at-first` ends
+both at the first pair that differs.
+
+`tools/screen_grid/screen_grid lockstep GRID TARGETS...` runs both sides
+of each case into a grid that `diff` and `browse` read as they read one
+of `run`. A target is a case file, a directory of them, or a game such
+as `th08` for each case of that game in the cases checkout (`--cases-dir`).
+Each job has a Wine prefix of its own, copied from `$WINEPREFIX`, and
+its own Xvfb display:
+
+```
+tools/screen_grid/screen_grid lockstep GRID th08 --data DATA --jobs 4
+```
+
+Both sides draw with Mesa's llvmpipe, whose pixels the original's and
+the port's renderers agree on; a GPU driver rounds the port's frames
+differently and makes most pairs differ. Writing a pair costs far more
+than comparing it, so a case writes at most `--max-pairs` pairs that
+differ (100 by default, 0 for all) and counts the rest: the first pair
+that differs, then the strongest, those with the largest difference of
+one channel and then the most pixels, so that a frame far off is kept
+over many that are off by a little. The native
+run's report.ini gains a `[lockstep]` section: the tolerance, the frames
+compared, the frames that differ, the first of them, the pairs written,
+the largest difference of one channel, the pixels that differ and their
+bounds as `box = left,top,right,bottom`.
+
 ## Output
 
 A replay writes into its output directory:

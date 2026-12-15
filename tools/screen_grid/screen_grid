@@ -9,6 +9,15 @@ the retail run's, when the grid has one: the harness then writes
 GRID/CASE/native/shots.tsv and an image of each pair that differs. Run
 the retail side first.
 
+lockstep runs both sides of each case at the same time and compares every
+frame in memory (docs/REPLAY.md): the retail run hands each frame to the
+native run, which keeps only the pairs that differ, in the layout that run
+writes, so that diff and browse read the grid the same way. Its targets
+are case files, directories of them, or a game such as th08 for every case
+of that game in the cases checkout. Each case writes at most
+--max-pairs pairs that differ, the first and the strongest, and counts
+the rest.
+
 diff reads every shots.tsv of a grid and writes the summary file: the
 counts of each case and every pair that differs. Pairs whose three images
 are the same files fold into one, with each place where they appear.
@@ -23,13 +32,17 @@ compared case, and 2 on a usage error.
 """
 
 import argparse
+import contextlib
 import hashlib
 import html
 import json
 import os
+import queue
+import re
 import shutil
 import subprocess
 import sys
+import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from configparser import ConfigParser
@@ -44,6 +57,8 @@ SIDES = ("retail", "native")
 # ones every LONG_STEP frames, which keeps a grid of menu cases small.
 SHORT_FRAMES = 300
 LONG_STEP = 10
+
+GAME_TARGET = re.compile(r"th\d\d")
 
 
 def case_frames(case: Path) -> int:
@@ -135,6 +150,139 @@ def run(args: argparse.Namespace) -> int:
         reason = "timed out" if status is None else f"exit status {status}"
         print(f"FAIL {name}: {reason}, see {args.grid / name}.{args.side}.log")
     print(f"{len(cases)} cases, {len(failed)} failed")
+    return 1 if failed else 0
+
+
+def lockstep_cases(args: argparse.Namespace) -> list[Path]:
+    """Returns the case files of the targets: files, directories of them,
+    or a game's every case under the cases checkout."""
+    paths = []
+    for target in args.targets:
+        if GAME_TARGET.fullmatch(target) and not Path(target).exists():
+            paths += sorted((args.cases_dir / target).rglob("*.othtc"))
+        else:
+            paths += find_cases([Path(target)])
+    return paths
+
+
+def wine_prefix(args: argparse.Namespace, job: int) -> Path:
+    """Returns the Wine prefix of a job, copied from the template prefix
+    on first use: jobs never share one, as Wine runs of one prefix share
+    their wineserver."""
+    prefix = args.prefixes / str(job)
+    if not prefix.exists():
+        template = Path(os.environ.get("WINEPREFIX", Path.home() / ".wine"))
+        shutil.copytree(template, prefix, symlinks=True)
+    return prefix
+
+
+def lockstep_argv(
+    args: argparse.Namespace, case: Path, side: str, ring: Path
+) -> list[str]:
+    """Returns the harness command line of one side of a lockstep run."""
+    out = args.grid / case.stem
+    argv = [
+        sys.executable,
+        str(args.harness),
+        "replay",
+        str(case),
+        "--data",
+        str(args.data),
+        "--out",
+        str(out / side),
+        "--ring",
+        str(ring),
+    ]
+    if args.patches is not None:
+        argv += ["--patches", str(args.patches)]
+    if side == "retail":
+        argv += ["--backend", "retail"]
+        if args.thcrap is not None:
+            argv += ["--thcrap", str(args.thcrap)]
+        return argv
+    argv += ["--ring-out", str(out / "retail"), "--system-fonts"]
+    argv += ["--tolerance", str(args.tolerance)]
+    argv += ["--max-pairs", str(args.max_pairs)]
+    if args.stop_at_first:
+        argv.append("--stop-at-first")
+    return argv
+
+
+def lockstep_case(args: argparse.Namespace, case: Path, job: int) -> str:
+    """Runs both sides of one case at once and returns its result line."""
+    out = args.grid / case.stem
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    ring = out / "ring.bin"
+    env = os.environ | {"WINEPREFIX": str(wine_prefix(args, job))}
+    started = time.monotonic()
+    logs = {side: args.grid / f"{case.stem}.{side}.log" for side in SIDES}
+    statuses = {}
+    with contextlib.ExitStack() as stack:
+        runs = {}
+        for side in SIDES:
+            log = stack.enter_context(open(logs[side], "w"))
+            argv = lockstep_argv(args, case, side, ring)
+            runs[side] = subprocess.Popen(
+                argv, stdout=log, stderr=subprocess.STDOUT, env=env
+            )
+        for side, process in runs.items():
+            left = max(1.0, args.timeout - (time.monotonic() - started))
+            try:
+                statuses[side] = process.wait(timeout=left)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+                statuses[side] = None
+    seconds = time.monotonic() - started
+    ring.unlink(missing_ok=True)
+    for side in SIDES:
+        shutil.rmtree(out / side / "work", ignore_errors=True)
+    # The harness returns 1 when a state row or a pair differs.
+    failed = [
+        f"{side} {'timed out' if status is None else f'exit status {status}'}"
+        f" (see {logs[side]})"
+        for side, status in statuses.items()
+        if status not in (0, 1)
+    ]
+    if failed:
+        return f"FAIL {case.stem}: {', '.join(failed)}"
+    report = ConfigParser()
+    report.read(out / "native" / "report.ini")
+    lockstep = report["lockstep"] if "lockstep" in report else {}
+    frames = int(lockstep.get("frames", 0))
+    differ = int(lockstep.get("different_frames", 0))
+    fps = frames / seconds if seconds > 0 else 0
+    return f"{case.stem}: {frames} frames, {differ} differ, {fps:.0f} fps"
+
+
+def lockstep(args: argparse.Namespace) -> int:
+    cases = lockstep_cases(args)
+    if not cases:
+        print("no case files", file=sys.stderr)
+        return 1
+    args.grid.mkdir(parents=True, exist_ok=True)
+    args.prefixes = args.prefixes or args.grid / "prefixes"
+    # A case takes a free job number, and with it a Wine prefix.
+    free = queue.Queue()
+    for job in range(args.jobs):
+        free.put(job)
+
+    def one(case: Path) -> str:
+        job = free.get()
+        try:
+            return lockstep_case(args, case, job)
+        finally:
+            free.put(job)
+
+    with ThreadPoolExecutor(args.jobs) as pool:
+        lines = pool.map(one, cases)
+        failed = 0
+        for line in lines:
+            print(line, flush=True)
+            failed += line.startswith("FAIL")
+    print(f"{len(cases)} cases, {failed} failed")
     return 1 if failed else 0
 
 
@@ -296,6 +444,68 @@ def main(argv: list[str] | None = None) -> int:
         help=argparse.SUPPRESS,
     )
     run_parser.set_defaults(run=run)
+
+    lockstep_parser = verbs.add_parser(
+        "lockstep", help="run both sides of cases at once into a grid"
+    )
+    lockstep_parser.add_argument("grid", type=Path, help="the grid directory")
+    lockstep_parser.add_argument(
+        "targets", nargs="+", help="case files, directories of them, or games"
+    )
+    lockstep_parser.add_argument(
+        "--data", type=Path, required=True, help="the game's directory"
+    )
+    lockstep_parser.add_argument(
+        "--cases-dir",
+        type=Path,
+        default=Path(os.environ.get("OPENTOUHOU_CASES", "../opentouhou-cases")),
+        help="the cases checkout that a game target reads "
+        "(default: $OPENTOUHOU_CASES or ../opentouhou-cases)",
+    )
+    lockstep_parser.add_argument(
+        "--patches",
+        type=Path,
+        help="the folder of the mods' thcrap patches (default: $OPENTOUHOU_PATCHES)",
+    )
+    lockstep_parser.add_argument(
+        "--thcrap", type=Path, help="thcrap's folder (default: $OPENTOUHOU_THCRAP)"
+    )
+    lockstep_parser.add_argument(
+        "--tolerance",
+        type=int,
+        default=1,
+        help="a pair differs where one channel differs by more than this",
+    )
+    lockstep_parser.add_argument(
+        "--stop-at-first",
+        action="store_true",
+        help="end each case at its first pair that differs",
+    )
+    lockstep_parser.add_argument(
+        "--max-pairs",
+        type=int,
+        default=100,
+        help="the pairs that differ that each case writes; 0 writes them all",
+    )
+    lockstep_parser.add_argument(
+        "--jobs", type=int, default=1, help="the cases that run at once"
+    )
+    lockstep_parser.add_argument(
+        "--prefixes",
+        type=Path,
+        help="the folder of each job's Wine prefix, copied from $WINEPREFIX "
+        "or ~/.wine (default: GRID/prefixes)",
+    )
+    lockstep_parser.add_argument(
+        "--timeout", type=float, default=14400, help="the seconds a case may take"
+    )
+    lockstep_parser.add_argument(
+        "--harness",
+        type=Path,
+        default=TOOLS_DIR / "harness",
+        help=argparse.SUPPRESS,
+    )
+    lockstep_parser.set_defaults(run=lockstep)
 
     diff_parser = verbs.add_parser("diff", help="write a grid's summary file")
     diff_parser.add_argument("grid", type=Path, help="the grid directory")
