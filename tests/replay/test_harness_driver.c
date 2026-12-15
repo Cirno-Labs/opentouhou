@@ -1,4 +1,5 @@
 #include "replay/harness/backend.h"
+#include "replay/harness/frame_ring.h"
 #include "tests/harness_game.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
@@ -640,6 +641,85 @@ TEST(a_replay_against_another_run_differs_by_its_shots)
     Arena_Free(&arena);
     Mem_Free(second);
     Mem_Free(first);
+    Mem_Free(capture_dir);
+    Mem_Free(case_path);
+    Mem_Free(script);
+    Mem_Free(root);
+}
+
+TEST(a_lockstep_replay_reports_the_pairs_that_differ)
+{
+    char *const root = TestDir_Prepare("driver_lockstep");
+    char *const script = TestDir_Join(root, "inputs.txt");
+    char *const case_path = TestDir_Join(root, "lockstep.othtc");
+    char *const capture_dir = TestDir_Join(root, "capture");
+    char *const native_dir = TestDir_Join(root, "native");
+    char *const retail_dir = TestDir_Join(root, "retail");
+    char *const ring_path = TestDir_Join(root, "ring.bin");
+    M_WriteText(root, "inputs.txt", "input 2 shoot\ninput 5 none\n");
+    M_GAME game = {};
+    const PORT port = {
+        .game = &g_TestGame,
+        .context = &game,
+        .sample = M_Sample,
+        .idle = M_Idle,
+        .seed = M_Seed,
+    };
+    const RUN capture = {
+        .role = RUN_CAPTURE,
+        .game_dir = root,
+        .script = script,
+        .case_path = case_path,
+        .out_dir = capture_dir,
+    };
+    CHECK(!M_Run(&port, &capture));
+    // Publishes a full ring whose frame 2 differs by 9 in one channel and
+    // frame 3 by 1, which the tolerance takes as equal.
+    const FRAME_RING_LIMITS limits = { .start_ms = 1000, .stall_ms = 1000 };
+    FRAME_RING *writer;
+    CHECK(Result_Ignore(
+        FrameRing_Open(ring_path, FRAME_RING_WRITER, 4, 2, limits, &writer)));
+    IMAGE frame = Image_Create(4, 2, &g_HeapAllocator);
+    const uint8_t marks[] = { 0, 0, 9, 1 };
+    for (size_t i = 0; i < ARRAY_SIZE(marks); i++) {
+        frame.pixels[5] = marks[i];
+        bool ended = true;
+        CHECK(
+            Result_Ignore(FrameRing_Publish(writer, &frame, &ended)) && !ended);
+    }
+    Image_Free(&frame);
+    char *args[] = {
+        "test",     "replay",          case_path, "--data",  root,
+        "--out",    native_dir,        "--ring",  ring_path, "--ring-out",
+        retail_dir, "--stop-at-first", nullptr,
+    };
+    ARENA arena;
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
+    RUN replay;
+    CHECK(M_Parse(args, &arena, &replay));
+    CHECK(M_Run(&port, &replay));
+    FrameRing_Close(writer, true);
+    char *const report = M_ReadText(native_dir, "report.ini");
+    CHECK(report != nullptr);
+    const char *const lines[] = {
+        "[lockstep]\ntolerance = 1\nframes = 3\ndifferent_frames = 1\n"
+        "first_different_frame = 2\nwritten_pairs = 1\nmax_delta = 9\n"
+        "different_pixels = 1\n"
+        "box = 1,0,2,1\n",
+    };
+    CHECK(report != nullptr && strstr(report, lines[0]) != nullptr);
+    char *const tsv = M_ReadText(native_dir, "shots.tsv");
+    CHECK_EQ_STR(tsv, "frame\tdifferent_pixels\tmax_delta\n2\t1\t9\n");
+    char *const theirs = TestDir_Join(retail_dir, "shots/000002.png");
+    CHECK(File_Exists(theirs));
+
+    Mem_Free(theirs);
+    Mem_Free(tsv);
+    Mem_Free(report);
+    Arena_Free(&arena);
+    Mem_Free(ring_path);
+    Mem_Free(retail_dir);
+    Mem_Free(native_dir);
     Mem_Free(capture_dir);
     Mem_Free(case_path);
     Mem_Free(script);

@@ -1,6 +1,7 @@
 #include "replay/harness/backend.h"
 #include "replay/harness/case.h"
 #include "replay/harness/compare.h"
+#include "replay/harness/frame_ring.h"
 #include "replay/harness/staged.h"
 
 #include "core/archive/formats/zip.h"
@@ -15,12 +16,32 @@
 
 #include <inttypes.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 // Holds a whole case: one that chains several full runs writes tens of
 // MiB of inputs.txt, through a buffer that grows by doubling.
 #define M_ARENA_SIZE (256 * 1024 * 1024)
 #define M_PROGRESS_FRAMES 600
+// Bound a lockstep run's wait for the other run: before its first frame,
+// which covers the start of a game under Wine, and after it.
+#define M_RING_START_MS 120000
+#define M_RING_STALL_MS 10000
+
+// Holds what a comparing lockstep run found: the frames it compared, the
+// pairs that differ, and over them the first frame, the largest
+// difference of one channel, the pixels and their bounds. pairs holds
+// the ones it wrote, up to the run's max_pairs: the first, then the
+// strongest.
+typedef struct {
+    uint32_t frames;
+    uint32_t different_frames;
+    uint32_t first_different_frame;
+    ARRAY(SHOT_DIFF) pairs;
+    uint8_t max_delta;
+    int64_t pixels;
+    SHOT_BOX box;
+} M_LOCKSTEP;
 
 struct DRIVER {
     const PORT *port;
@@ -54,6 +75,12 @@ struct DRIVER {
     STATE_DIFF diff;
     uint32_t different_choices;
     uint32_t different_shots;
+    // Links a lockstep run to the other run, or is nullptr.
+    FRAME_RING *ring;
+    // Tells that a lockstep run ends early: the other run ended, or
+    // --stop-at-first met a pair that differs.
+    bool lockstep_over;
+    M_LOCKSTEP lockstep;
 };
 
 static char *M_Join(
@@ -255,6 +282,38 @@ static RESULT M_ResolveBackendOptions(DRIVER *const driver)
     return OK;
 }
 
+static bool M_Compares(const DRIVER *const driver)
+{
+    return driver->run->ring_path != nullptr
+        && strcmp(driver->backend, "native") == 0;
+}
+
+// Makes the directories of a lockstep run's pairs and maps the file that
+// it shares with the other run: a native run compares, any other
+// publishes.
+static RESULT M_OpenRing(DRIVER *const driver)
+{
+    const RUN *const run = driver->run;
+    const bool compares = M_Compares(driver);
+    if (compares) {
+        MUST(File_MakeDir(M_Join(&driver->arena, run->out_dir, "xor")));
+        MUST(File_MakeDir(M_Join(&driver->arena, run->out_dir, "delta")));
+        if (run->ring_out_dir != nullptr) {
+            MUST(File_MakeDir(run->ring_out_dir));
+            MUST(File_MakeDir(
+                M_Join(&driver->arena, run->ring_out_dir, "shots")));
+        }
+    }
+    Array_Create(&driver->lockstep.pairs, Arena_Allocator(&driver->arena));
+    const FRAME_RING_LIMITS limits = {
+        .start_ms = M_RING_START_MS,
+        .stall_ms = M_RING_STALL_MS,
+    };
+    return FrameRing_Open(
+        run->ring_path, compares ? FRAME_RING_READER : FRAME_RING_WRITER,
+        driver->game->width, driver->game->height, limits, &driver->ring);
+}
+
 static RESULT M_Open(DRIVER *const driver)
 {
     MUST(M_CheckWork(driver));
@@ -279,6 +338,9 @@ static RESULT M_Open(DRIVER *const driver)
         || run->shots.frames.count > 0) {
         char *const shots = M_Join(&driver->arena, run->out_dir, "shots");
         MUST(File_MakeDir(shots));
+    }
+    if (run->ring_path != nullptr) {
+        MUST(M_OpenRing(driver));
     }
     Writer_OpenBuffer(&driver->state_out, &g_HeapAllocator, "state.bin");
     driver->state = State_OpenWriter(&driver->state_out, driver->game);
@@ -453,7 +515,8 @@ static uint32_t M_NextShot(const DRIVER *const driver, const uint32_t frame)
 
 bool Driver_WantsShot(const DRIVER *const driver)
 {
-    return M_NextShot(driver, driver->frame) == driver->frame;
+    return driver->run->ring_path != nullptr
+        || M_NextShot(driver, driver->frame) == driver->frame;
 }
 
 // Returns whether frame draws.
@@ -462,6 +525,9 @@ static bool M_WantsDraw(const DRIVER *const driver, const uint32_t frame)
     const RUN *const run = driver->run;
     if (run->headless) {
         return false;
+    }
+    if (run->ring_path != nullptr) {
+        return true;
     }
     const uint32_t next = M_NextShot(driver, frame);
     if (run->fast) {
@@ -494,9 +560,113 @@ static RESULT M_WriteShot(DRIVER *const driver, const IMAGE *const screen)
     return Writer_Close(&writer);
 }
 
+// Tells whether a is a weaker pair than b: a smaller largest difference
+// of one channel, or as large over fewer pixels.
+static bool M_Weaker(const SHOT_DIFF *const a, const SHOT_DIFF *const b)
+{
+    if (a->max_delta != b->max_delta) {
+        return a->max_delta < b->max_delta;
+    }
+    return a->different_pixels < b->different_pixels;
+}
+
+// Returns the slot of lockstep's pairs that diff takes: a new one while
+// there is room, else the weakest pair after the first when diff is
+// stronger, else -1.
+static int32_t M_PairSlot(
+    const M_LOCKSTEP *const lockstep, const SHOT_DIFF *const diff,
+    const uint32_t max_pairs)
+{
+    const int32_t count = lockstep->pairs.count;
+    if (max_pairs == 0 || (uint32_t)count < max_pairs) {
+        return count;
+    }
+    int32_t weakest = -1;
+    for (int32_t i = 1; i < count; i++) {
+        const SHOT_DIFF *const pair = &lockstep->pairs.items[i];
+        if (weakest < 0 || M_Weaker(pair, &lockstep->pairs.items[weakest])) {
+            weakest = i;
+        }
+    }
+    if (weakest < 0 || !M_Weaker(&lockstep->pairs.items[weakest], diff)) {
+        return -1;
+    }
+    return weakest;
+}
+
+// Compares screen with the other run's frame and keeps the pair when it
+// differs and is among the strongest so far.
+static RESULT M_CompareRing(DRIVER *const driver, const IMAGE *const screen)
+{
+    const RUN *const run = driver->run;
+    IMAGE other;
+    bool ended = false;
+    MUST(FrameRing_Receive(driver->ring, &other, &ended));
+    FAIL_IF(ended, "the other run ended first");
+    SHOT_DIFF diff;
+    SHOT_BOX box;
+    Compare_Scan(screen, &other, driver->frame, run->tolerance, &diff, &box);
+    M_LOCKSTEP *const lockstep = &driver->lockstep;
+    lockstep->frames++;
+    RESULT result = OK;
+    if (diff.different_pixels != 0) {
+        SHOT_BOX *const all = &lockstep->box;
+        if (lockstep->different_frames == 0) {
+            lockstep->first_different_frame = driver->frame;
+            *all = box;
+        } else {
+            all->left = box.left < all->left ? box.left : all->left;
+            all->top = box.top < all->top ? box.top : all->top;
+            all->right = box.right > all->right ? box.right : all->right;
+            all->bottom = box.bottom > all->bottom ? box.bottom : all->bottom;
+        }
+        lockstep->different_frames++;
+        lockstep->pixels += diff.different_pixels;
+        if (diff.max_delta > lockstep->max_delta) {
+            lockstep->max_delta = diff.max_delta;
+        }
+        const int32_t slot = M_PairSlot(lockstep, &diff, run->max_pairs);
+        if (slot >= 0 && slot < lockstep->pairs.count) {
+            result = Compare_RemovePair(
+                lockstep->pairs.items[slot].frame, run->out_dir,
+                run->ring_out_dir);
+        }
+        if (slot >= 0 && IS_OK(result)) {
+            result = Compare_WritePair(
+                screen, &other, driver->frame, run->out_dir, run->ring_out_dir);
+        }
+        if (slot >= 0 && IS_OK(result)) {
+            if (slot == lockstep->pairs.count) {
+                Array_Append(&lockstep->pairs, diff);
+            } else {
+                lockstep->pairs.items[slot] = diff;
+            }
+        }
+        driver->lockstep_over = run->stop_at_first;
+    }
+    FrameRing_Release(driver->ring);
+    return result;
+}
+
+// Hands screen to the other lockstep run.
+static RESULT M_Lockstep(DRIVER *const driver, const IMAGE *const screen)
+{
+    FAIL_IF(
+        screen->width != driver->game->width
+            || screen->height != driver->game->height,
+        "the screen is %dx%d, not %dx%d", screen->width, screen->height,
+        driver->game->width, driver->game->height);
+    if (M_Compares(driver)) {
+        return M_CompareRing(driver, screen);
+    }
+    return FrameRing_Publish(driver->ring, screen, &driver->lockstep_over);
+}
+
 RESULT Driver_EndFrame(DRIVER *const driver, const IMAGE *const screen)
 {
-    if (screen != nullptr) {
+    if (screen != nullptr && driver->run->ring_path != nullptr) {
+        MUST(M_Lockstep(driver, screen), "frame %" PRIu32, driver->frame);
+    } else if (screen != nullptr) {
         MUST(M_WriteShot(driver, screen), "frame %" PRIu32, driver->frame);
     }
     driver->frame++;
@@ -515,6 +685,9 @@ RESULT Driver_EndFrame(DRIVER *const driver, const IMAGE *const screen)
 
 bool Driver_Done(const DRIVER *const driver)
 {
+    if (driver->lockstep_over) {
+        return true;
+    }
     if (driver->run->role == RUN_REPLAY) {
         return driver->frame >= driver->manifest.frames;
     }
@@ -722,6 +895,56 @@ static void M_SetChoices(INI *const ini, const DRIVER *const driver)
     }
 }
 
+// Adds what a comparing lockstep run found to ini.
+static void M_SetLockstep(INI *const ini, const DRIVER *const driver)
+{
+    const M_LOCKSTEP *const lockstep = &driver->lockstep;
+    M_SetU64(ini, "lockstep", "tolerance", driver->run->tolerance);
+    M_SetU64(ini, "lockstep", "frames", lockstep->frames);
+    M_SetU64(ini, "lockstep", "different_frames", lockstep->different_frames);
+    if (lockstep->different_frames == 0) {
+        return;
+    }
+    M_SetU64(
+        ini, "lockstep", "first_different_frame",
+        lockstep->first_different_frame);
+    M_SetU64(ini, "lockstep", "written_pairs", (uint64_t)lockstep->pairs.count);
+    M_SetU64(ini, "lockstep", "max_delta", lockstep->max_delta);
+    M_SetU64(ini, "lockstep", "different_pixels", (uint64_t)lockstep->pixels);
+    const SHOT_BOX *const box = &lockstep->box;
+    char text[64];
+    snprintf(
+        text, sizeof(text), "%d,%d,%d,%d", box->left, box->top, box->right,
+        box->bottom);
+    Ini_Set(ini, "lockstep", "box", text);
+}
+
+static int M_CompareFrames(const void *const a, const void *const b)
+{
+    const uint32_t frame_a = ((const SHOT_DIFF *)a)->frame;
+    const uint32_t frame_b = ((const SHOT_DIFF *)b)->frame;
+    return (frame_a > frame_b) - (frame_a < frame_b);
+}
+
+// Writes shots.tsv of a comparing lockstep run: the pairs that differ and
+// that it wrote, in frame order, as Compare_Shots writes them.
+static void M_WriteLockstepPairs(DRIVER *const driver, WRITER *const out)
+{
+    qsort(
+        driver->lockstep.pairs.items, (size_t)driver->lockstep.pairs.count,
+        sizeof(SHOT_DIFF), M_CompareFrames);
+    const char *const head = "frame\tdifferent_pixels\tmax_delta\n";
+    Writer_WriteBytes(out, head, strlen(head));
+    for (int32_t i = 0; i < driver->lockstep.pairs.count; i++) {
+        const SHOT_DIFF *const diff = &driver->lockstep.pairs.items[i];
+        char line[64];
+        const int length = snprintf(
+            line, sizeof(line), "%" PRIu32 "\t%lld\t%u\n", diff->frame,
+            (long long)diff->different_pixels, diff->max_delta);
+        Writer_WriteBytes(out, line, (size_t)length);
+    }
+}
+
 static void M_WriteReport(DRIVER *const driver, WRITER *const out)
 {
     INI *ini;
@@ -738,6 +961,9 @@ static void M_WriteReport(DRIVER *const driver, WRITER *const out)
     }
     M_SetChoices(ini, driver);
     M_SetU64(ini, "report", "different_choices", driver->different_choices);
+    if (M_Compares(driver)) {
+        M_SetLockstep(ini, driver);
+    }
     if (diff->differs) {
         M_SetDifference(ini, driver);
     }
@@ -780,6 +1006,9 @@ static RESULT M_Finish(DRIVER *const driver, const ZIP_ENTRY *const state)
             run->out_dir, run->against_dir, run->out_dir,
             &driver->different_shots));
     }
+    if (M_Compares(driver)) {
+        MUST(M_WriteFile(driver, "shots.tsv", M_WriteLockstepPairs));
+    }
     return M_WriteFile(driver, "report.ini", M_WriteReport);
 }
 
@@ -787,6 +1016,12 @@ RESULT Driver_Close(
     DRIVER *const driver, const bool completed, bool *const differs)
 {
     RESULT result = OK;
+    if (driver->ring != nullptr) {
+        // Lets the other run go on, or stop, before this one writes its
+        // outputs.
+        FrameRing_Close(driver->ring, completed);
+        driver->ring = nullptr;
+    }
     if (driver->compare != nullptr) {
         Compare_CloseState(driver->compare, &driver->diff);
         driver->different_choices = M_CountChoices(driver);
@@ -810,7 +1045,8 @@ RESULT Driver_Close(
         Result_Ignore(Writer_Close(&driver->state_out));
     }
     *differs = driver->diff.differs || driver->different_shots != 0
-        || driver->different_choices != 0;
+        || driver->different_choices != 0
+        || driver->lockstep.different_frames != 0;
     Script_Free(&driver->script);
     Script_Free(&driver->recorded);
     Arena_Free(&driver->arena);

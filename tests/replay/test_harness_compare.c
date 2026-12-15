@@ -162,6 +162,34 @@ TEST(images_give_xor_and_scaled_difference)
     Image_Free(&b);
 }
 
+TEST(a_scan_counts_channels_past_the_tolerance_and_bounds_them)
+{
+    IMAGE a = Image_Create(3, 2, &g_HeapAllocator);
+    IMAGE b = Image_Create(3, 2, &g_HeapAllocator);
+    memset(a.pixels, 0x40, 24);
+    memset(b.pixels, 0x40, 24);
+    // Pixel (0, 0) differs by the tolerance, which counts as equal;
+    // (1, 0) by one more and (2, 1) by 0x30.
+    b.pixels[0] = 0x42;
+    b.pixels[5] = 0x43;
+    b.pixels[22] = 0x10;
+    SHOT_DIFF diff;
+    SHOT_BOX box;
+    Compare_Scan(&a, &b, 7, 2, &diff, &box);
+    CHECK_EQ_INT(diff.frame, 7);
+    CHECK_EQ_INT(diff.different_pixels, 2);
+    CHECK_EQ_INT(diff.max_delta, 0x30);
+    CHECK_EQ_INT(box.left, 1);
+    CHECK_EQ_INT(box.top, 0);
+    CHECK_EQ_INT(box.right, 3);
+    CHECK_EQ_INT(box.bottom, 2);
+    Compare_Scan(&a, &a, 8, 0, &diff, &box);
+    CHECK_EQ_INT(diff.different_pixels, 0);
+    CHECK_EQ_INT(box.right, 0);
+    Image_Free(&a);
+    Image_Free(&b);
+}
+
 static void M_Save(
     const char *const dir, const char *const name, const uint8_t value)
 {
