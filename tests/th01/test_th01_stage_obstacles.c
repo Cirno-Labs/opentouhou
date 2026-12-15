@@ -98,7 +98,9 @@ TEST(bumpers_teleport_and_only_reverse_speed_four_even_on_reset)
     }
 }
 
-TEST(bar_boundaries_shared_block_and_ordered_release)
+// Puts the orb at every offset up to 33 pixels from a bar of the type
+// types[type] and checks that it collides inside the bar's bounds only.
+static void M_CheckBarBoundaries(const int32_t type)
 {
     const STAGE_DATA_OBSTACLE types[] = {
         STAGE_DATA_BAR_TOP,
@@ -106,35 +108,55 @@ TEST(bar_boundaries_shared_block_and_ordered_release)
         STAGE_DATA_BAR_LEFT,
         STAGE_DATA_BAR_RIGHT,
     };
-    for (int32_t type = 0; type < 4; type++) {
-        for (int32_t dx = -33; dx <= 33; dx++) {
-            for (int32_t dy = -33; dy <= 33; dy++) {
-                CASE state;
-                M_Init(&state);
-                state.layouts[0].cells[2][3].obstacle = types[type];
-                M_Begin(&state);
-                Orb_Teleport((int16_t)(96 + dx), (int16_t)(128 + dy));
-                Orb_SetVelocityX(ORB_X_LEFT_4);
-                const bool collision = type == 0 //
-                    ? dx > -32 && dx < 32 && dy < 0 && dy >= -32
-                    : type == 1 //
-                        ? dx > -32 && dx < 32 && dy > 0 && dy <= 32
-                        : type == 2
-                            ? dy > -32 && dy < 32 && dx >= -32 && dx <= 0
-                            : dy > -32 && dy < 32 && dx >= 0 && dx <= 32;
-                Stage_UpdateObstacles(&state.sprites, false);
-                CHECK_EQ_INT(
-                    g_StageObjects->obstacles[0].frame, collision ? 2 : 0);
-                CHECK_EQ_INT(
-                    g_StageObjects->vertical_bar_active,
-                    collision && type >= 2);
-                CHECK_EQ_INT(
-                    g_Orb->velocity_x,
-                    collision && type >= 2 ? ORB_X_RIGHT_4 : ORB_X_LEFT_4);
-                Arena_Free(&state.arena);
-            }
+    for (int32_t dx = -33; dx <= 33; dx++) {
+        for (int32_t dy = -33; dy <= 33; dy++) {
+            CASE state;
+            M_Init(&state);
+            state.layouts[0].cells[2][3].obstacle = types[type];
+            M_Begin(&state);
+            Orb_Teleport((int16_t)(96 + dx), (int16_t)(128 + dy));
+            Orb_SetVelocityX(ORB_X_LEFT_4);
+            const bool collision = type == 0 //
+                ? dx > -32 && dx < 32 && dy < 0 && dy >= -32
+                : type == 1 //
+                    ? dx > -32 && dx < 32 && dy > 0 && dy <= 32
+                    : type == 2 //
+                        ? dy > -32 && dy < 32 && dx >= -32 && dx <= 0
+                        : dy > -32 && dy < 32 && dx >= 0 && dx <= 32;
+            Stage_UpdateObstacles(&state.sprites, false);
+            CHECK_EQ_INT(g_StageObjects->obstacles[0].frame, collision ? 2 : 0);
+            CHECK_EQ_INT(
+                g_StageObjects->vertical_bar_active, collision && type >= 2);
+            CHECK_EQ_INT(
+                g_Orb->velocity_x,
+                collision && type >= 2 ? ORB_X_RIGHT_4 : ORB_X_LEFT_4);
+            Arena_Free(&state.arena);
         }
     }
+}
+
+TEST(top_bar_boundaries)
+{
+    M_CheckBarBoundaries(0);
+}
+
+TEST(bottom_bar_boundaries)
+{
+    M_CheckBarBoundaries(1);
+}
+
+TEST(left_bar_boundaries)
+{
+    M_CheckBarBoundaries(2);
+}
+
+TEST(right_bar_boundaries)
+{
+    M_CheckBarBoundaries(3);
+}
+
+TEST(bars_share_a_block_and_release_in_order)
+{
     CASE state;
     M_Init(&state);
     // The orb touches both bars: 32 pixels right of the first, on the

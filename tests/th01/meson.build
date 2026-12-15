@@ -39,8 +39,10 @@ th01_core_libs = [
 # (fakes/<name>.c, with the shared call log fakes/fake.c). A fake is a
 # complete definition of its module's header, so th01_lib's real member
 # is never pulled in beside it.
+# 'parts': N runs the test as N tests, each with every N-th case, so
+# that none takes long.
 th01_tests = [
-  {'name': 'program', 'sources': th01_program_sources + th01_boss_fixtures, 'main': true, 'files': true, 'libs': ['core_audio_lib', 'core_text_lib', 'core_image_lib', 'core_hash_lib', 'core_config_lib', 'core_ini_lib', 'core_io_lib', 'core_base_lib'], 'deps': ['sdl3_ttf', 'avcodec', 'avutil', 'avformat', 'swresample', 'cc_libm']},
+  {'name': 'program', 'parts': 2, 'sources': th01_program_sources + th01_boss_fixtures, 'main': true, 'files': true, 'libs': ['core_audio_lib', 'core_text_lib', 'core_image_lib', 'core_hash_lib', 'core_config_lib', 'core_ini_lib', 'core_io_lib', 'core_base_lib'], 'deps': ['sdl3_ttf', 'avcodec', 'avutil', 'avformat', 'swresample', 'cc_libm']},
   {'name': 'draw', 'main': true, 'fakes': ['program'], 'libs': ['core_text_lib', 'core_image_lib', 'core_io_lib', 'core_base_lib', 'test_fonts_lib'], 'deps': ['sdl3_ttf', 'cc_libm'], 'env': {'TEST_FONT_DIR': meson.project_source_root() / 'data' / 'fonts'}},
   {'name': 'title', 'sources': ['../input_backend_fake.c'], 'main': true, 'fakes': ['audio', 'program', 'high_scores'], 'libs': ['core_text_lib', 'core_image_lib', 'core_input_lib', 'core_config_lib', 'core_ini_lib', 'core_vfs_lib', 'core_io_lib', 'core_base_lib'], 'deps': ['sdl3_ttf', 'cc_libm']},
   {'name': 'input', 'host': false, 'sources': ['../input_backend_fake.c'], 'libs': ['core_input_lib', 'core_config_lib', 'core_ini_lib', 'core_io_lib', 'core_base_lib']},
@@ -52,7 +54,7 @@ th01_tests = [
   {'name': 'kikuri', 'host': false, 'sources': th01_boss_fixtures, 'files': true},
   {'name': 'elis', 'host': false, 'sources': th01_boss_fixtures, 'files': true},
   {'name': 'konngara', 'host': false, 'sources': th01_boss_fixtures, 'files': true},
-  {'name': 'sariel', 'host': false, 'sources': th01_boss_fixtures, 'files': true},
+  {'name': 'sariel', 'parts': 2, 'host': false, 'sources': th01_boss_fixtures, 'files': true},
   {'name': 'boss_entity', 'host': false, 'files': true},
   {'name': 'boss_render', 'host': false, 'files': true},
   {'name': 'boss_hit', 'host': false, 'files': true},
@@ -99,7 +101,7 @@ th01_tests = [
   {'name': 'stage_group', 'host': false, 'files': true},
   {'name': 'stage_objects', 'host': false, 'files': true},
   {'name': 'stage', 'host': false, 'files': true},
-  {'name': 'stage_obstacles', 'host': false, 'files': true},
+  {'name': 'stage_obstacles', 'parts': 2, 'host': false, 'files': true},
 ]
 
 # Each test's sources beyond its own compile once, into
@@ -153,19 +155,34 @@ foreach t : th01_test_builds
   else
     t_env = t.get('env', {})
   endif
-  test(
-    'th01/' + t_name,
-    executable(
-      'test_th01_' + t_name,
-      'test_th01_' + t_name + '.c',
-      objects: t_objects,
-      implicit_include_directories: false,
-      link_with: t_libs,
-      dependencies: t_deps,
-    ),
-    suite: 'unit',
-    env: t_env,
+  t_exe = executable(
+    'test_th01_' + t_name,
+    'test_th01_' + t_name + '.c',
+    objects: t_objects,
+    implicit_include_directories: false,
+    link_with: t_libs,
+    dependencies: t_deps,
   )
+  t_parts = t.get('parts', 1)
+  if t_parts == 1
+    test('th01/' + t_name, t_exe, suite: 'unit', env: t_env)
+  else
+    # Each part runs every t_parts-th case (tests/test.h), with a TEST_DIR
+    # of its own.
+    foreach k : range(1, t_parts + 1)
+      k_env = t_env
+      if 'TEST_DIR' in t_env
+        k_env += {'TEST_DIR': t_env['TEST_DIR'] / k.to_string()}
+      endif
+      test(
+        'th01/@0@/@1@'.format(t_name, k),
+        t_exe,
+        args: ['@0@/@1@'.format(k, t_parts)],
+        suite: 'unit',
+        env: k_env,
+      )
+    endforeach
+  endif
 endforeach
 test(
   'replay/th01',
