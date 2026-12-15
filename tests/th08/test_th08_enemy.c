@@ -279,6 +279,22 @@ TEST(a_timeline_waits_for_the_signal_of_another)
     M_TearDown();
 }
 
+TEST(the_open_continue_entry_opens_the_continue_menu)
+{
+    EclBuilder_Init(&m_Builder);
+    EclBuilder_BeginSub(&m_Builder);
+    const int32_t timeline = EclBuilder_BeginTimeline(&m_Builder);
+    const uint32_t none[7] = { 0 };
+    EclBuilder_Entry(
+        &m_Builder, timeline, 1, ECL_TIMELINE_OPEN_CONTINUE, 0xf, 12, none);
+    M_Start("timeline_open_continue");
+    M_Frame();
+    CHECK(!g_Session->run.out_of_lives);
+    M_Frame();
+    CHECK(g_Session->run.out_of_lives);
+    M_TearDown();
+}
+
 TEST(shots_deal_at_most_70_and_score_a_fifth_of_it)
 {
     M_SetUp("damage");

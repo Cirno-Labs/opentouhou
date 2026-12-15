@@ -288,7 +288,9 @@ typedef enum {
     // Puts arg into every free one of the four signals.
     ECL_TIMELINE_SIGNAL = 14,
     ECL_TIMELINE_SPAWN_ALWAYS = 15,
-    ECL_TIMELINE_OPEN_CONTINUE = 16, // marks the continue menu as open
+    // Opens the continue menu, as a death without lives does: the end of
+    // a practised spell card.
+    ECL_TIMELINE_OPEN_CONTINUE = 16,
 } ECL_TIMELINE_OP;
 
 // Holds one entry of a timeline. The last entry has a negative time.
