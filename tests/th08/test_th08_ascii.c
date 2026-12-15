@@ -1,12 +1,15 @@
 #include "tests/gfx_recorder.h"
+#include "tests/host_fake.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th08/th08_anm_builder.h"
 #include "tests/th08/th08_data.h"
 #include "th08/anm.h"
 #include "th08/ascii.h"
+#include "th08/game.h"
 #include "th08/game_time.h"
 #include "th08/playfield.h"
+#include "th08/saves.h"
 #include "th08/session.h"
 #include "th08/settings.h"
 
@@ -476,6 +479,27 @@ TEST(demo_icon_runs_only_in_a_demo)
     Chain_RunCalc();
     CHECK_EQ_INT(g_AsciiText->demo_icon.script_index, 0);
     CHECK_EQ_INT(g_AsciiText->frame_counter, 2);
+    M_Teardown();
+}
+
+TEST(a_tick_shows_and_counts_the_measured_tick_rate)
+{
+    M_Setup("tick_rate");
+    FakeHost_Reset();
+    Saves_ResetFrames();
+    Session_SetPlaying(true);
+    const BUTTONS_SAMPLE input = {};
+    CHECK(Game_Tick(&input));
+    CHECK(Saves_GetClock()->expected_frames == 0.0f);
+    g_FakeHost.tick_rate_measured = true;
+    g_FakeHost.tick_rate = 45.0f;
+    CHECK(Game_Tick(&input));
+    CHECK(!g_FakeHost.tick_rate_measured);
+    CHECK_EQ_STR(g_AsciiText->frame_rate, "45.00fps");
+    CHECK(Saves_GetClock()->expected_frames == 60.0f);
+    CHECK(Saves_GetClock()->achieved_frames == 48.0f);
+    Session_SetPlaying(false);
+    Saves_ResetFrames();
     M_Teardown();
 }
 
