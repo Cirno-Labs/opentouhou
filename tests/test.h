@@ -7,9 +7,11 @@
 // unit a test links, so a fixture in its own .c file can fail a check
 // too.
 //
-// main runs every case and exits with 1 when any case failed, with
-// meson's skip status 77 when none failed and at least one skipped, and
-// with 0 otherwise.
+// main runs every case, or with the argument K/N only part K of N: the
+// cases K, K + N, K + 2N and so on, from 1, in the order they register.
+// meson runs the parts of a long test as tests of their own, at once. It
+// exits with 1 when any case failed, with meson's skip status 77 when none
+// failed and at least one skipped, and with 0 otherwise.
 
 #include <stdint.h>
 #include <stdio.h>

@@ -9,6 +9,8 @@
 # of its module's header, so on every linker here it is never shadowed by
 # the real member of th02_lib or a pc98 module library (see
 # th02-step11-design-fable.md section 2).
+# 'parts': N runs the test as N tests, each with every N-th case, so
+# that none takes long.
 th02_tests = [
   {'name': 'input'},
   {'name': 'tram', 'libs': ['core_io_lib']},
@@ -130,19 +132,34 @@ foreach t : th02_test_builds
   else
     t_env = t.get('env', {})
   endif
-  test(
-    'th02/' + t_name,
-    executable(
-      'test_th02_' + t_name,
-      'test_th02_' + t_name + '.c',
-      objects: t_objects,
-      implicit_include_directories: false,
-      link_with: t_libs,
-      dependencies: t_deps,
-    ),
-    suite: 'unit',
-    env: t_env,
+  t_exe = executable(
+    'test_th02_' + t_name,
+    'test_th02_' + t_name + '.c',
+    objects: t_objects,
+    implicit_include_directories: false,
+    link_with: t_libs,
+    dependencies: t_deps,
   )
+  t_parts = t.get('parts', 1)
+  if t_parts == 1
+    test('th02/' + t_name, t_exe, suite: 'unit', env: t_env)
+  else
+    # Each part runs every t_parts-th case (tests/test.h), with a TEST_DIR
+    # of its own.
+    foreach k : range(1, t_parts + 1)
+      k_env = t_env
+      if 'TEST_DIR' in t_env
+        k_env += {'TEST_DIR': t_env['TEST_DIR'] / k.to_string()}
+      endif
+      test(
+        'th02/@0@/@1@'.format(t_name, k),
+        t_exe,
+        args: ['@0@/@1@'.format(k, t_parts)],
+        suite: 'unit',
+        env: k_env,
+      )
+    endforeach
+  endif
 endforeach
 
 # One-off executables and tests outside the common th02_lib+sdl3 shape.
