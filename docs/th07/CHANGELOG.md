@@ -1,5 +1,11 @@
 # th07 changelog
 
+## Unreleased
+
+- Fixed the "？？？？？" of unseen spell cards in the score screen's
+  spell card list in English, which were smaller and closer together
+  than in the original.
+
 ## 1.1.0 (2026-12-14)
 
 - Changed patches that change play: replays now save with them too.
