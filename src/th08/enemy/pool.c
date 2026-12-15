@@ -343,6 +343,7 @@ static bool M_RunEntry(const ECL_TIMELINE_ENTRY *const entry)
         }
         return false;
     case ECL_TIMELINE_OPEN_CONTINUE:
+        Session_SetOutOfLives(true);
         return false;
     }
     return false;
