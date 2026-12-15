@@ -25,15 +25,42 @@ static FONT *M_OpenLinked(
     return font;
 }
 
-// Opens the default font, or returns nullptr when neither pair opens.
-static FONT *M_OpenDefault(const float pixel_height)
+// Names a font linked with its fallback, and the free fonts that stand in
+// for both.
+typedef struct {
+    const char *family;
+    const char *fallback_family;
+    const char *free_family;
+    const char *free_fallback_family;
+} M_PAIR;
+
+// ＭＳ ゴシック linked with MS UI Gothic: the default font.
+static const M_PAIR m_Gothic = {
+    .family = M_GOTHIC,
+    .fallback_family = M_UI_GOTHIC,
+    .free_family = M_FREE_GOTHIC,
+    .free_fallback_family = M_FREE_UI_GOTHIC,
+};
+
+// MS UI Gothic linked with ＭＳ ゴシック: what GDI links a font to.
+static const M_PAIR m_UiGothic = {
+    .family = M_UI_GOTHIC,
+    .fallback_family = M_GOTHIC,
+    .free_family = M_FREE_UI_GOTHIC,
+    .free_fallback_family = M_FREE_GOTHIC,
+};
+
+// Opens the pair's family linked with its fallback, else the free pair
+// sized em to cell, or returns nullptr when neither opens.
+static FONT *M_OpenPair(const M_PAIR *const pair, const float pixel_height)
 {
-    FONT *const font = M_OpenLinked(M_GOTHIC, M_UI_GOTHIC, pixel_height);
+    FONT *const font =
+        M_OpenLinked(pair->family, pair->fallback_family, pixel_height);
     if (font != nullptr) {
         return font;
     }
-    FONT *const free_font =
-        M_OpenLinked(M_FREE_GOTHIC, M_FREE_UI_GOTHIC, pixel_height);
+    FONT *const free_font = M_OpenLinked(
+        pair->free_family, pair->free_fallback_family, pixel_height);
     if (free_font != nullptr
         && !Result_Log(Font_SetEmToCell(free_font), LOG_LEVEL_WARNING)) {
         Font_Close(free_font);
@@ -46,18 +73,18 @@ RESULT TextFont_Open(
     const char *const family, const float pixel_height, FONT **const out)
 {
     *out = nullptr;
-    FONT *const base = M_OpenDefault(pixel_height);
     if (family != nullptr
         && Result_Log(
             FontRegistry_Open(family, pixel_height, out), LOG_LEVEL_WARNING)) {
-        if (base != nullptr) {
-            Font_SetFallback(*out, base);
+        FONT *const fallback = M_OpenPair(&m_UiGothic, pixel_height);
+        if (fallback != nullptr) {
+            Font_SetFallback(*out, fallback);
         }
         return OK;
     }
-    *out = base;
+    *out = M_OpenPair(&m_Gothic, pixel_height);
     FAIL_IF(
-        base == nullptr, "No font has the family %s or %s", M_GOTHIC,
+        *out == nullptr, "No font has the family %s or %s", M_GOTHIC,
         M_FREE_GOTHIC);
     return OK;
 }

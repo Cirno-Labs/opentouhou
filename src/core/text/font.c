@@ -14,6 +14,10 @@ struct FONT {
     TTF_Font *font;
     // The em size for each pixel of cell height.
     float cell_scale;
+    // The cell height that the font was last sized to, and whether its em
+    // size was rounded to whole pixels.
+    float pixel_height;
+    bool rounded;
     float ascent_scale;
     void *raster_face;
     bool native_bold;
@@ -159,8 +163,6 @@ static RESULT M_UpdateBoldAdvance(FONT *const font)
     return OK;
 }
 
-// Sets the em size of font and its fallbacks, as GDI's font linking draws
-// the linked faces at the base font's em.
 static RESULT M_SetEm(FONT *const font, const float em)
 {
     if (TTF_GetFontSize(font->font) != em) {
@@ -170,8 +172,28 @@ static RESULT M_SetEm(FONT *const font, const float em)
         MUST(M_SetFaceSize(font->raster_face, em));
         MUST(M_UpdateBoldAdvance(font));
     }
+    return OK;
+}
+
+// Sizes font and its fallbacks to the cell height pixel_height, each by its
+// own metrics, as GDI's font linking creates the linked fonts with the
+// height of the base font. With rounded, rounds each em size to whole
+// pixels, as GDI's pixels per em are.
+static RESULT M_SetCell(
+    FONT *const font, const float pixel_height, const bool rounded)
+{
+    float em = pixel_height * font->cell_scale;
+    if (rounded) {
+        em = roundf(em);
+        if (em < 1.0f) {
+            em = 1.0f;
+        }
+    }
+    MUST(M_SetEm(font, em));
+    font->pixel_height = pixel_height;
+    font->rounded = rounded;
     if (font->fallback != nullptr) {
-        MUST(M_SetEm(font->fallback, em));
+        MUST(M_SetCell(font->fallback, pixel_height, rounded));
     }
     return OK;
 }
@@ -232,6 +254,7 @@ RESULT Font_Open(
     FONT *const font = Mem_AllocZ(sizeof(*font));
     font->font = face;
     font->cell_scale = cell_scale;
+    font->pixel_height = pixel_height;
     font->ascent_scale = ascent_scale;
     font->native_bold = (TTF_GetFontStyle(face) & TTF_STYLE_BOLD) != 0;
     const RESULT raster = M_OpenFace(
@@ -256,14 +279,7 @@ static RESULT M_SetSize(
         font == nullptr || !isfinite(pixel_height) || pixel_height <= 0.0f
             || pixel_height > 4096.0f,
         "Invalid font size");
-    float size = pixel_height * font->cell_scale;
-    if (rounded) {
-        size = roundf(size);
-        if (size < 1.0f) {
-            size = 1.0f;
-        }
-    }
-    return M_SetEm(font, size);
+    return M_SetCell(font, pixel_height, rounded);
 }
 
 float Font_GetEmSize(const FONT *const font)
@@ -275,8 +291,10 @@ RESULT Font_SetEmToCell(FONT *const font)
 {
     FAIL_IF(font == nullptr, "Missing font");
     const float pixel_height = TTF_GetFontSize(font->font) / font->cell_scale;
-    font->cell_scale = 1.0f;
-    return M_SetEm(font, pixel_height);
+    for (FONT *f = font; f != nullptr; f = f->fallback) {
+        f->cell_scale = 1.0f;
+    }
+    return M_SetCell(font, pixel_height, false);
 }
 
 RESULT Font_SetSize(FONT *const font, const float pixel_height)
@@ -309,7 +327,8 @@ void Font_SetFallback(FONT *const font, FONT *const fallback)
         return;
     }
     Result_Log(
-        M_SetEm(fallback, TTF_GetFontSize(font->font)), LOG_LEVEL_WARNING);
+        M_SetCell(fallback, font->pixel_height, font->rounded),
+        LOG_LEVEL_WARNING);
     if (!TTF_AddFallbackFont(font->font, fallback->font)) {
         LOG_WARNING("Cannot add a fallback font: %s", SDL_GetError());
     }
