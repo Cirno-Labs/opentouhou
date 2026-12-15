@@ -2,6 +2,8 @@
 # 'test_th05_<name>.c': extra sources, fakes from fakes/, extra libraries,
 # its suite env and whether it links th05_main_lib ('main: true': the
 # program and the scene driver).
+# 'parts': N runs the test as N tests, each with every N-th case, so
+# that none takes long.
 th05_tests = [
   {'name': 'audio', 'host': false, 'sources': ['sound.c'], 'fakes': ['audio_output']},
   {'name': 'program', 'sources': ['sound.c'], 'main': true, 'fakes': ['data', 'audio_output', 'present', 'font_assets', 'opening']},
@@ -14,7 +16,7 @@ th05_tests = [
   {'name': 'shot_pool', 'host': false},
   {'name': 'item_pool', 'host': false},
   {'name': 'stage_bonus', 'host': false},
-  {'name': 'gameplay', 'host': false},
+  {'name': 'gameplay', 'parts': 4, 'host': false},
   {'name': 'gameplay_assets', 'host': false},
   {'name': 'bomb', 'host': false},
   {'name': 'enemy_pool', 'host': false},
@@ -38,7 +40,7 @@ th05_tests = [
   {'name': 'session', 'host': false},
   {'name': 'setup', 'host': false, 'fakes': ['program', 'scene']},
   {'name': 'spark_pool', 'host': false},
-  {'name': 'logo', 'host': false, 'fakes': ['program', 'scene']},
+  {'name': 'logo', 'parts': 3, 'host': false, 'fakes': ['program', 'scene']},
   {'name': 'title', 'host': false, 'fakes': ['program', 'scene']},
   {'name': 'transition', 'host': false},
   {'name': 'select', 'host': false, 'fakes': ['program', 'scene']},
@@ -47,7 +49,7 @@ th05_tests = [
   {'name': 'name_entry', 'host': false, 'fakes': ['program', 'scene']},
   {'name': 'ending_screens', 'host': false, 'fakes': ['program', 'scene']},
   {'name': 'dialogue', 'host': false, 'fakes': ['program', 'scene']},
-  {'name': 'music_room', 'host': false, 'fakes': ['program', 'scene']},
+  {'name': 'music_room', 'parts': 3, 'host': false, 'fakes': ['program', 'scene']},
   {'name': 'high_scores_scene', 'host': false, 'fakes': ['program', 'scene']},
   {'name': 'main_menu', 'host': false},
   {'name': 'opening', 'host': false, 'fakes': ['program']},
@@ -97,17 +99,33 @@ foreach t : th05_test_builds
   foreach l : t.get('libs', [])
     t_libs += [get_variable(l)]
   endforeach
-  test(
-    'th05/' + t_name,
-    executable(
-      'test_th05_' + t_name,
-      'test_th05_' + t_name + '.c',
-      objects: t_objects,
-      implicit_include_directories: false,
-      link_with: t_libs,
-      dependencies: [core_dep, test_deps],
-    ),
-    suite: 'unit',
-    env: t.get('env', {}),
+  t_exe = executable(
+    'test_th05_' + t_name,
+    'test_th05_' + t_name + '.c',
+    objects: t_objects,
+    implicit_include_directories: false,
+    link_with: t_libs,
+    dependencies: [core_dep, test_deps],
   )
+  t_env = t.get('env', {})
+  t_parts = t.get('parts', 1)
+  if t_parts == 1
+    test('th05/' + t_name, t_exe, suite: 'unit', env: t_env)
+  else
+    # Each part runs every t_parts-th case (tests/test.h), with a TEST_DIR
+    # of its own.
+    foreach k : range(1, t_parts + 1)
+      k_env = t_env
+      if 'TEST_DIR' in t_env
+        k_env += {'TEST_DIR': t_env['TEST_DIR'] / k.to_string()}
+      endif
+      test(
+        'th05/@0@/@1@'.format(t_name, k),
+        t_exe,
+        args: ['@0@/@1@'.format(k, t_parts)],
+        suite: 'unit',
+        env: k_env,
+      )
+    endforeach
+  endif
 endforeach
