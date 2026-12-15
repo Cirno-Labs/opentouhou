@@ -11,8 +11,10 @@ th04_audio_live_sources = [
 # driver), and a 'fakes' list of the module fakes it links
 # (fakes/<name>.c). A fake is a complete definition of its module's
 # header, so the real member of th04_lib is never pulled in beside it.
+# 'parts': N runs the test as N tests, each with every N-th case, so
+# that none takes long.
 th04_tests = [
-  {'name': 'program', 'sources': ['sound.c'], 'main': true, 'fakes': ['data', 'present', 'font_assets', 'opening', 'select', 'scores', 'music_room', 'audio_output', 'gameplay', 'dialogue', 'game_over', 'name_entry', 'ending']},
+  {'name': 'program', 'parts': 4, 'sources': ['sound.c'], 'main': true, 'fakes': ['data', 'present', 'font_assets', 'opening', 'select', 'scores', 'music_room', 'audio_output', 'gameplay', 'dialogue', 'game_over', 'name_entry', 'ending']},
   {'name': 'session', 'host': false},
   {'name': 'settings', 'host': false},
   {'name': 'input', 'host': false},
@@ -46,7 +48,7 @@ th04_tests = [
   {'name': 'transition', 'host': false},
   {'name': 'beeper', 'host': false},
   {'name': 'title', 'host': false, 'fakes': ['program', 'scene']},
-  {'name': 'logo', 'host': false, 'fakes': ['program', 'scene']},
+  {'name': 'logo', 'parts': 3, 'host': false, 'fakes': ['program', 'scene']},
   {'name': 'setup', 'host': false, 'fakes': ['program', 'scene']},
   {'name': 'main_menu', 'host': false},
   {'name': 'opening', 'host': false, 'fakes': ['program']},
@@ -57,7 +59,7 @@ th04_tests = [
   {'name': 'dialogue', 'host': false, 'fakes': ['program', 'scene']},
   {'name': 'game_over', 'host': false, 'fakes': ['program', 'scene']},
   {'name': 'name_entry', 'fakes': ['program', 'scene']},
-  {'name': 'ending_screens', 'host': false, 'fakes': ['program', 'scene']},
+  {'name': 'ending_screens', 'parts': 2, 'host': false, 'fakes': ['program', 'scene']},
   {'name': 'high_scores', 'env': {'TEST_DIR': tests_tmp / 'th04' / 'high_scores'}},
   {'name': 'audio', 'host': false, 'sources': ['sound.c'], 'fakes': ['audio_output']},
   {'name': 'audio_live', 'host': false, 'sources': th04_audio_live_sources, 'deps': ['sdl3']},
@@ -109,19 +111,35 @@ foreach t : th04_test_builds
   foreach d : t.get('deps', [])
     t_deps += [get_variable(d)]
   endforeach
-  test(
-    'th04/' + t_name,
-    executable(
-      'test_th04_' + t_name,
-      'test_th04_' + t_name + '.c',
-      objects: t_objects,
-      implicit_include_directories: false,
-      link_with: t_libs,
-      dependencies: t_deps,
-    ),
-    suite: 'unit',
-    env: t.get('env', {}),
+  t_exe = executable(
+    'test_th04_' + t_name,
+    'test_th04_' + t_name + '.c',
+    objects: t_objects,
+    implicit_include_directories: false,
+    link_with: t_libs,
+    dependencies: t_deps,
   )
+  t_env = t.get('env', {})
+  t_parts = t.get('parts', 1)
+  if t_parts == 1
+    test('th04/' + t_name, t_exe, suite: 'unit', env: t_env)
+  else
+    # Each part runs every t_parts-th case (tests/test.h), with a TEST_DIR
+    # of its own.
+    foreach k : range(1, t_parts + 1)
+      k_env = t_env
+      if 'TEST_DIR' in t_env
+        k_env += {'TEST_DIR': t_env['TEST_DIR'] / k.to_string()}
+      endif
+      test(
+        'th04/@0@/@1@'.format(t_name, k),
+        t_exe,
+        args: ['@0@/@1@'.format(k, t_parts)],
+        suite: 'unit',
+        env: k_env,
+      )
+    endforeach
+  endif
 endforeach
 
 # Needs a GL context; docs/BUILDING.md shows how to run it.

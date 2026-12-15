@@ -214,43 +214,60 @@ TEST(music_off_resets_count_and_raw_bank_palettes_wait_for_publication)
     M_End(&assets);
 }
 
-TEST(full_logo_and_early_or_late_skip_keep_original_wait_and_rng_counts)
+// Runs the logo to its end, with shot held from skip_edges[mode] on:
+// never in the full logo (mode 0), from the start in an early skip (mode
+// 1), and from the fade out on in a late skip (mode 2). The skip keeps the
+// original wait and random counts.
+static void M_RunLogo(const size_t mode)
 {
     static const unsigned skip_edges[] = { UINT32_MAX, 0, 320 };
-    for (size_t mode = 0; mode < 3; mode++) {
-        LOGO2_ASSETS assets;
-        M_Load(&assets);
-        m_Audio.music = MUSIC_OFF;
-        Input_Clear();
-        INPUT_SAMPLE sample = { .shot = skip_edges[mode] == 0 };
-        CHECK(Result_Ignore(M_BeginLogo(&assets)));
-        CHECK(!M_UpdateLogo(&sample));
-        unsigned edge = 0;
-        bool complete = false;
-        while (!complete && edge < 400) {
-            edge++;
-            Wait_VSync();
-            sample.shot = edge >= skip_edges[mode];
-            complete = M_UpdateLogo(&sample);
-            if (mode == 0 && edge < 340) {
-                CHECK_EQ_INT(g_Palette->tone, 100);
-            }
-            if (mode == 2 && edge == 340) {
-                CHECK_EQ_INT(g_Palette->tone, 100);
-            }
+    LOGO2_ASSETS assets;
+    M_Load(&assets);
+    m_Audio.music = MUSIC_OFF;
+    Input_Clear();
+    INPUT_SAMPLE sample = { .shot = skip_edges[mode] == 0 };
+    CHECK(Result_Ignore(M_BeginLogo(&assets)));
+    CHECK(!M_UpdateLogo(&sample));
+    unsigned edge = 0;
+    bool complete = false;
+    while (!complete && edge < 400) {
+        edge++;
+        Wait_VSync();
+        sample.shot = edge >= skip_edges[mode];
+        complete = M_UpdateLogo(&sample);
+        if (mode == 0 && edge < 340) {
+            CHECK_EQ_INT(g_Palette->tone, 100);
         }
-        CHECK(complete);
-        CHECK_EQ_INT(edge, mode == 1 ? 102 : 358);
-        CHECK_EQ_INT(m_Updates, mode == 1 ? 50 : 170);
-        CHECK_EQ_INT(m_Effects, mode == 1 ? 80 : 316);
-        CHECK_EQ_INT(g_Palette->tone, 0);
-        if (mode != 1) {
-            CHECK_EQ_INT(g_Random->seed, UINT32_C(0x9838d669));
+        if (mode == 2 && edge == 340) {
+            CHECK_EQ_INT(g_Palette->tone, 100);
         }
-        const uint32_t seed = g_Random->seed;
-        CHECK(M_UpdateLogo(&sample));
-        CHECK_EQ_INT(g_Random->seed, seed);
-        CHECK_EQ_INT(m_Updates, mode == 1 ? 50 : 170);
-        M_End(&assets);
     }
+    CHECK(complete);
+    CHECK_EQ_INT(edge, mode == 1 ? 102 : 358);
+    CHECK_EQ_INT(m_Updates, mode == 1 ? 50 : 170);
+    CHECK_EQ_INT(m_Effects, mode == 1 ? 80 : 316);
+    CHECK_EQ_INT(g_Palette->tone, 0);
+    if (mode != 1) {
+        CHECK_EQ_INT(g_Random->seed, UINT32_C(0x9838d669));
+    }
+    const uint32_t seed = g_Random->seed;
+    CHECK(M_UpdateLogo(&sample));
+    CHECK_EQ_INT(g_Random->seed, seed);
+    CHECK_EQ_INT(m_Updates, mode == 1 ? 50 : 170);
+    M_End(&assets);
+}
+
+TEST(full_logo_keeps_original_wait_and_rng_counts)
+{
+    M_RunLogo(0);
+}
+
+TEST(early_skip_keeps_original_wait_and_rng_counts)
+{
+    M_RunLogo(1);
+}
+
+TEST(late_skip_keeps_original_wait_and_rng_counts)
+{
+    M_RunLogo(2);
 }
