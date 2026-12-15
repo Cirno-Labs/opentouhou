@@ -27,6 +27,11 @@ typedef struct {
     const char *patches_dir;
     const char *thcrap_dir;
     const char *thcrap_config;
+    const char *ring;
+    const char *ring_out;
+    int32_t tolerance;
+    int32_t max_pairs;
+    bool stop_at_first;
 } M_ARGS;
 
 static const ARG_OPTION m_Options[] = {
@@ -80,6 +85,26 @@ static const ARG_OPTION m_Options[] = {
     ARG_STRING_OF(
         M_ARGS, "--thcrap-config", thcrap_config, "<file>",
         "a retail run's thcrap run configuration of the mods"),
+    ARG_STRING_OF(
+        M_ARGS, "--ring", ring, "<file>",
+        "a lockstep replay shares its frames with another run of the case "
+        "through this file: a native run compares, any other publishes"),
+    ARG_STRING_OF(
+        M_ARGS, "--ring-out", ring_out, "<dir>",
+        "a comparing run writes the other run's frame of each pair that "
+        "differs into <dir>/shots/"),
+    ARG_INT_OF(
+        M_ARGS, "--tolerance", tolerance, "<n>",
+        "a lockstep pair differs where one channel differs by more than n",
+        .fallback.integer = 1),
+    ARG_INT_OF(
+        M_ARGS, "--max-pairs", max_pairs, "<n>",
+        "a lockstep replay writes at most n pairs that differ, the first and "
+        "the strongest, and counts the rest; 0 writes them all",
+        .fallback.integer = 100),
+    ARG_FLAG_OF(
+        M_ARGS, "--stop-at-first", stop_at_first,
+        "a lockstep replay ends at its first pair that differs"),
 };
 
 static const ARG_RULE m_Rules[] = {
@@ -89,6 +114,14 @@ static const ARG_RULE m_Rules[] = {
     { ARG_EXCLUSIVE, { "--headless", "--shots" } },
     { ARG_REQUIRES, { "--thcrap", "--thcrap-config" } },
     { ARG_REQUIRES, { "--thcrap-config", "--thcrap" } },
+    { ARG_EXCLUSIVE, { "--ring", "--shots" } },
+    { ARG_EXCLUSIVE, { "--ring", "--against" } },
+    { ARG_EXCLUSIVE, { "--ring", "--headless" } },
+    { ARG_EXCLUSIVE, { "--ring", "--fast" } },
+    { ARG_REQUIRES, { "--ring-out", "--ring" } },
+    { ARG_REQUIRES, { "--tolerance", "--ring" } },
+    { ARG_REQUIRES, { "--max-pairs", "--ring" } },
+    { ARG_REQUIRES, { "--stop-at-first", "--ring" } },
 };
 
 // Reads one item of a screenshot list into out.
@@ -189,14 +222,27 @@ RESULT Run_Parse(
         .patches_dir = args.patches_dir,
         .thcrap_dir = args.thcrap_dir,
         .thcrap_config = args.thcrap_config,
+        .ring_path = args.ring,
+        .ring_out_dir = args.ring_out,
+        .tolerance = (uint8_t)args.tolerance,
+        .max_pairs = (uint32_t)args.max_pairs,
+        .stop_at_first = args.stop_at_first,
     };
+    if (args.tolerance < 0 || args.tolerance > 255) {
+        return Args_Fail(&schema, "the tolerance is 0 to 255");
+    }
+    if (args.max_pairs < 0) {
+        return Args_Fail(&schema, "the most pairs are 0 or more");
+    }
     if (strcmp(args.role, "capture") == 0) {
         run.role = RUN_CAPTURE;
         if (run.script == nullptr && !run.live) {
             return Args_Fail(&schema, "a capture takes --script or --live");
         }
-        if (run.against_dir != nullptr || run.fast) {
-            return Args_Fail(&schema, "a capture takes no --against or --fast");
+        if (run.against_dir != nullptr || run.fast
+            || run.ring_path != nullptr) {
+            return Args_Fail(
+                &schema, "a capture takes no --against, --fast or --ring");
         }
         MUST(M_ParseFiles(&schema, &args.files, arena, &run));
     } else if (strcmp(args.role, "replay") == 0) {

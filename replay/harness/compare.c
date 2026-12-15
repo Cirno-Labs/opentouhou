@@ -127,6 +127,44 @@ void Compare_CloseState(STATE_COMPARE *const compare, STATE_DIFF *const out)
     Mem_Free(compare);
 }
 
+void Compare_Scan(
+    const IMAGE *const a, const IMAGE *const b, const uint32_t frame,
+    const uint8_t tolerance, SHOT_DIFF *const out, SHOT_BOX *const box)
+{
+    SHOT_DIFF diff = { .frame = frame };
+    SHOT_BOX bounds = { .left = a->width, .top = a->height };
+    for (int32_t y = 0; y < a->height; y++) {
+        const size_t row = (size_t)y * (size_t)a->width * 4;
+        const uint8_t *const pa = a->pixels + row;
+        const uint8_t *const pb = b->pixels + row;
+        // Skips equal rows at memcmp's speed, which most rows are.
+        if (memcmp(pa, pb, (size_t)a->width * 4) == 0) {
+            continue;
+        }
+        for (int32_t x = 0; x < a->width; x++) {
+            uint8_t largest = 0;
+            for (size_t c = 0; c < 4; c++) {
+                const uint8_t ca = pa[x * 4 + c];
+                const uint8_t cb = pb[x * 4 + c];
+                const uint8_t delta = ca > cb ? ca - cb : cb - ca;
+                largest = delta > largest ? delta : largest;
+            }
+            if (largest <= tolerance) {
+                continue;
+            }
+            diff.different_pixels++;
+            diff.max_delta =
+                largest > diff.max_delta ? largest : diff.max_delta;
+            bounds.left = x < bounds.left ? x : bounds.left;
+            bounds.top = y < bounds.top ? y : bounds.top;
+            bounds.right = x + 1 > bounds.right ? x + 1 : bounds.right;
+            bounds.bottom = y + 1 > bounds.bottom ? y + 1 : bounds.bottom;
+        }
+    }
+    *out = diff;
+    *box = diff.different_pixels != 0 ? bounds : (SHOT_BOX) {};
+}
+
 RESULT Compare_Images(
     const IMAGE *const a, const IMAGE *const b, const uint32_t frame,
     IMAGE *const xor_out, IMAGE *const delta_out, SHOT_DIFF *const out)
@@ -279,6 +317,32 @@ static RESULT M_ComparePair(
     Image_Free(&delta_image);
     Image_Free(&a);
     Image_Free(&b);
+    return result;
+}
+
+RESULT Compare_WritePair(
+    const IMAGE *const run, const IMAGE *const other, const uint32_t frame,
+    const char *const run_dir, const char *const other_dir)
+{
+    IMAGE xor_image = { .allocator = &g_HeapAllocator };
+    IMAGE delta_image = xor_image;
+    SHOT_DIFF diff = {};
+    RESULT result =
+        Compare_Images(run, other, frame, &xor_image, &delta_image, &diff);
+    if (IS_OK(result)) {
+        result = M_SaveImage(run_dir, "shots", frame, run);
+    }
+    if (IS_OK(result) && other_dir != nullptr) {
+        result = M_SaveImage(other_dir, "shots", frame, other);
+    }
+    if (IS_OK(result)) {
+        result = M_SaveImage(run_dir, "xor", frame, &xor_image);
+    }
+    if (IS_OK(result)) {
+        result = M_SaveImage(run_dir, "delta", frame, &delta_image);
+    }
+    Image_Free(&xor_image);
+    Image_Free(&delta_image);
     return result;
 }
 

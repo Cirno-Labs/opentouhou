@@ -358,7 +358,24 @@ def replay(args: argparse.Namespace) -> int:
     argv += shots_argv(args)
     if args.against is not None:
         argv += ["--against", program_path(args, args.against)]
+    argv += ring_argv(args)
     return start(args, game, argv, args.out)
+
+
+def ring_argv(args: argparse.Namespace) -> list[str]:
+    """Returns the lockstep options of a replay."""
+    if args.ring is None:
+        return []
+    argv = ["--ring", program_path(args, args.ring)]
+    if args.ring_out is not None:
+        argv += ["--ring-out", program_path(args, args.ring_out)]
+    if args.tolerance is not None:
+        argv += ["--tolerance", str(args.tolerance)]
+    if args.max_pairs is not None:
+        argv += ["--max-pairs", str(args.max_pairs)]
+    if args.stop_at_first:
+        argv.append("--stop-at-first")
+    return argv
 
 
 # The chunks and checks of state.bin (replay/harness/state.h).
@@ -587,6 +604,36 @@ def main(argv: list[str] | None = None) -> int:
         "--system-fonts",
         action="store_true",
         help="a native run also opens the system's fonts, such as MS Gothic",
+    )
+    replay_parser.add_argument(
+        "--ring",
+        type=Path,
+        help="a lockstep replay shares its frames with another run of the "
+        "case through this file: a native run compares, any other publishes",
+    )
+    replay_parser.add_argument(
+        "--ring-out",
+        type=Path,
+        help="a comparing run writes the other run's frame of each pair "
+        "that differs into DIR/shots/",
+    )
+    replay_parser.add_argument(
+        "--tolerance",
+        type=int,
+        help="a lockstep pair differs where one channel differs by more "
+        "than this (default 1)",
+    )
+    replay_parser.add_argument(
+        "--max-pairs",
+        type=int,
+        help="a lockstep replay writes at most N pairs that differ, the first "
+        "and the strongest, and counts the rest; 0 writes them all "
+        "(default 100)",
+    )
+    replay_parser.add_argument(
+        "--stop-at-first",
+        action="store_true",
+        help="a lockstep replay ends at its first pair that differs",
     )
     replay_parser.set_defaults(run=replay)
 

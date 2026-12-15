@@ -40,6 +40,9 @@ typedef struct {
 //         [--pinned-clock] [--mods IDS] [MODS]
 //     PROGRAM replay CASE --data DIR --out DIR [--shots FRAMES]
 //         [--against DIR] [--headless | --fast] [--pinned-clock] [MODS]
+//     PROGRAM replay CASE --data DIR --out DIR --ring FILE
+//         [--ring-out DIR] [--tolerance N] [--max-pairs N]
+//         [--stop-at-first] [MODS]
 //
 // MODS is [--patches DIR] [--thcrap DIR --thcrap-config FILE]: where the
 // run finds the thcrap patches of its mods (Driver_Mods).
@@ -93,6 +96,24 @@ typedef struct {
     // mods needs them.
     const char *thcrap_dir;
     const char *thcrap_config;
+    // Gives the file that a lockstep replay shares with another run of
+    // the same case (replay/harness/frame_ring.h), or nullptr. A native run
+    // compares every frame with the other's and keeps the pairs that
+    // differ; any other run publishes its frames.
+    const char *ring_path;
+    // Receives, in shots/, the other run's frame of each pair that
+    // differs, or nothing when nullptr.
+    const char *ring_out_dir;
+    // Gives the largest difference of one channel that a lockstep pair
+    // takes as equal.
+    uint8_t tolerance;
+    // Gives the most pairs that a lockstep replay writes: the first that
+    // differs, then the strongest, those with the largest difference of
+    // one channel and then the most pixels. report.ini counts them all.
+    // 0 writes every pair.
+    uint32_t max_pairs;
+    // Ends a lockstep replay at its first pair that differs.
+    bool stop_at_first;
 } RUN;
 
 // Gives a file that a run serves at path among the game's files from

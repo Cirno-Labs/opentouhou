@@ -42,6 +42,15 @@ typedef struct {
     uint8_t max_delta;
 } SHOT_DIFF;
 
+// Holds the pixels that differ as a box, right and bottom exclusive,
+// empty when right is 0.
+typedef struct {
+    int32_t left;
+    int32_t top;
+    int32_t right;
+    int32_t bottom;
+} SHOT_BOX;
+
 typedef struct STATE_COMPARE STATE_COMPARE;
 
 // Starts comparing rows with expected, which stays owned by the caller,
@@ -66,6 +75,22 @@ void Compare_CloseState(STATE_COMPARE *compare, STATE_DIFF *out);
 RESULT Compare_Images(
     const IMAGE *a, const IMAGE *b, uint32_t frame, IMAGE *xor_out,
     IMAGE *delta_out, SHOT_DIFF *out);
+
+// Compares a and b, of the same size, without writing images: a pixel
+// differs when one channel differs by more than tolerance. Fills *out
+// with frame, the count of such pixels and the largest difference of one
+// channel among them, and *box with their bounds.
+void Compare_Scan(
+    const IMAGE *a, const IMAGE *b, uint32_t frame, uint8_t tolerance,
+    SHOT_DIFF *out, SHOT_BOX *box);
+
+// Writes a lockstep pair that differs: run as run_dir/shots/FRAME.png,
+// with xor/ and delta/ beside it as Compare_Shots writes them, and other,
+// the other run's frame, as other_dir/shots/FRAME.png when other_dir is
+// not nullptr. The directories must exist.
+RESULT Compare_WritePair(
+    const IMAGE *run, const IMAGE *other, uint32_t frame, const char *run_dir,
+    const char *other_dir);
 
 // Returns dir/kind/FRAME.png, the file of the screenshot of frame, from
 // allocator.
