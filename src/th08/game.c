@@ -3,10 +3,12 @@
 #include "th08/anm.h"
 #include "th08/ascii.h"
 #include "th08/game_time.h"
+#include "th08/saves.h"
 #include "th08/scene.h"
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/host.h"
 #include "stg/chain.h"
 #include "stg/note.h"
 
@@ -23,6 +25,11 @@ RESULT Game_Init(void)
 bool Game_Tick(const BUTTONS_SAMPLE *const input)
 {
     Buttons_Latch(input);
+    float tick_rate;
+    if (Host_GetTickRate(&tick_rate)) {
+        Saves_CountFrames(tick_rate);
+        Ascii_SetFrameRate(tick_rate);
+    }
     const CHAIN_RUN run = Chain_RunCalc();
     if (run == CHAIN_RUN_RESET) {
         Game_Shutdown();
