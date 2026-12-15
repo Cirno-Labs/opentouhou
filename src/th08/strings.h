@@ -115,6 +115,21 @@
     STRING(REPLAY_SAVE_SLOT, "No.%.2d %8s %5s  %7s %9d0")                      \
     STRING(REPLAY_SAVE_EMPTY, "No.%.2d -------- --/--  -------          0")    \
     STRING(REPLAY_SAVE_CURSOR, "      %8s")                                    \
+    STRING(MUSIC_ROOM_UNHEARD_HEADER, "＊＊＊注意＊＊＊")                      \
+    STRING(MUSIC_ROOM_UNHEARD_1, "　この曲はまだ、ゲーム中で流れておりません") \
+    STRING(                                                                    \
+        MUSIC_ROOM_UNHEARD_2,                                                  \
+        "　自分でプレイする前に聴きたくない、コメントを見たくない、")          \
+    STRING(                                                                    \
+        MUSIC_ROOM_UNHEARD_3,                                                  \
+        "　という方は一刻も早くここから立ち去る事をお奨めします。")            \
+    STRING(MUSIC_ROOM_UNHEARD_4, "　")                                         \
+    STRING(                                                                    \
+        MUSIC_ROOM_UNHEARD_5,                                                  \
+        "　（なお、ここで決定ボタンを押せば、他の曲と同様、")                  \
+    STRING(                                                                    \
+        MUSIC_ROOM_UNHEARD_6,                                                  \
+        "　　曲の再生とコメント表示が行われますので、注意）")                  \
     STRING(STATS_RUN_TIME, "総起動時間   %.2d:%.2d:%.2d")                      \
     STRING(STATS_PLAY_TIME, "総プレイ時間 %.2d:%.2d:%.2d")                     \
     STRING(                                                                    \

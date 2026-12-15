@@ -7,6 +7,7 @@
 #include "th08/progress.h"
 #include "th08/scene.h"
 #include "th08/sound.h"
+#include "th08/strings.h"
 
 #include "core/base/color.h"
 #include "core/base/cp932.h"
@@ -69,14 +70,11 @@ typedef struct {
     ANM_VM now_playing; // the first comment row of the tune that plays
 } M_ROOM;
 
-static const char *const m_NotHeardComment[MUSIC_ROOM_COMMENT_ROWS] = {
-    "＊＊＊注意＊＊＊",
-    "　この曲はまだ、ゲーム中で流れておりません",
-    "　自分でプレイする前に聴きたくない、コメントを見たくない、",
-    "　という方は一刻も早くここから立ち去る事をお奨めします。",
-    "　",
-    "　（なお、ここで決定ボタンを押せば、他の曲と同様、",
-    "　　曲の再生とコメント表示が行われますので、注意）",
+static const STRING m_NotHeardComment[MUSIC_ROOM_COMMENT_ROWS] = {
+    STRING_MUSIC_ROOM_UNHEARD_HEADER, STRING_MUSIC_ROOM_UNHEARD_1,
+    STRING_MUSIC_ROOM_UNHEARD_2,      STRING_MUSIC_ROOM_UNHEARD_3,
+    STRING_MUSIC_ROOM_UNHEARD_4,      STRING_MUSIC_ROOM_UNHEARD_5,
+    STRING_MUSIC_ROOM_UNHEARD_6,
 };
 
 static M_ROOM m_Room;
@@ -231,7 +229,9 @@ static void M_ShowCommentRow(M_ROOM *const room)
     vm->pending_interrupt = M_SELECTED_INTERRUPT;
     const bool known =
         room->playing == room->cursor || room->heard[room->cursor];
-    M_RenderRow(vm, known ? M_GetComment(room, row) : m_NotHeardComment[row]);
+    M_RenderRow(
+        vm,
+        known ? M_GetComment(room, row) : g_Strings[m_NotHeardComment[row]]);
 }
 
 static void M_Play(M_ROOM *const room)
