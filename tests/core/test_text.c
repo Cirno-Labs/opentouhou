@@ -244,6 +244,19 @@ TEST(resize_uses_loaded_font_data)
     M_Shutdown();
 }
 
+// Sets the Windows ascent and descent of the first face of the font in
+// data.
+static void M_SetCell(
+    uint8_t *const data, const int32_t ascent, const int32_t descent)
+{
+    uint8_t *const table = M_Table(data, "OS/2");
+    CHECK(table != nullptr);
+    table[74] = (uint8_t)(ascent >> 8);
+    table[75] = (uint8_t)ascent;
+    table[76] = (uint8_t)(descent >> 8);
+    table[77] = (uint8_t)descent;
+}
+
 // Opens the font under test with the Windows ascent and descent of its
 // first face set, at pixel_height.
 static FONT *M_LoadWithCell(
@@ -251,12 +264,7 @@ static FONT *M_LoadWithCell(
 {
     size_t size;
     uint8_t *const data = M_ReadFont(&size);
-    uint8_t *const table = M_Table(data, "OS/2");
-    CHECK(table != nullptr);
-    table[74] = (uint8_t)(ascent >> 8);
-    table[75] = (uint8_t)ascent;
-    table[76] = (uint8_t)(descent >> 8);
-    table[77] = (uint8_t)descent;
+    M_SetCell(data, ascent, descent);
     FONT *const font = M_OpenData(data, size, pixel_height);
     Mem_Free(data);
     return font;
@@ -883,6 +891,73 @@ TEST(fallback_glyphs_take_the_base_cell)
     CHECK(IS_OK(Font_SetSize(font, 35)));
     M_CheckFallbackCell(fallback, 35);
     Font_Close(font);
+    M_Shutdown();
+}
+
+// Opens the font under test as M_LoadWithCell does, without character
+// maps, so that it maps no text and its fallback draws it all.
+static FONT *M_LoadWithoutGlyphs(
+    const int32_t ascent, const int32_t descent, const float pixel_height)
+{
+    size_t size;
+    uint8_t *const data = M_ReadFont(&size);
+    M_SetCell(data, ascent, descent);
+    uint8_t *const cmap = M_Table(data, "cmap");
+    CHECK(cmap != nullptr);
+    cmap[2] = 0;
+    cmap[3] = 0;
+    FONT *const font = M_OpenData(data, size, pixel_height);
+    Mem_Free(data);
+    return font;
+}
+
+// Returns the first row of image with ink, or -1.
+static int32_t M_FirstInkRow(const IMAGE *const image)
+{
+    for (int32_t y = 0; y < image->height; y++) {
+        for (int32_t x = 0; x < image->width; x++) {
+            if (image->pixels
+                    [((size_t)y * (size_t)image->width + (size_t)x) * 4 + 3]
+                != 0) {
+                return y;
+            }
+        }
+    }
+    return -1;
+}
+
+// Returns the first row with ink of "あ" drawn with font as GDI does.
+static int32_t M_KanaTop(const FONT *const font)
+{
+    TEXT_STYLE style = Text_GetDefaultStyle();
+    style.gdi_raster = true;
+    IMAGE image;
+    CHECK(IS_OK(Text_Render(font, "あ", &style, &g_HeapAllocator, &image)));
+    const int32_t top = M_FirstInkRow(&image);
+    Image_Free(&image);
+    CHECK(top >= 0);
+    return top;
+}
+
+TEST(fallback_glyphs_sit_on_the_base_baseline)
+{
+    M_Init();
+    const int32_t units = M_Units();
+    const int32_t ascent = units;
+    const int32_t descent = units / 4;
+    FONT *const expected = M_LoadWithCell(ascent, descent, 32);
+    const int32_t top = M_KanaTop(expected);
+    Font_Close(expected);
+    // A fallback that rises above the base font and one that sits below it.
+    const int32_t shifts[] = { units / 4, -units / 4 };
+    for (size_t i = 0; i < sizeof(shifts) / sizeof(shifts[0]); i++) {
+        FONT *const font = M_LoadWithoutGlyphs(ascent, descent, 32);
+        FONT *const fallback =
+            M_LoadWithCell(ascent + shifts[i], descent - shifts[i], 32);
+        Font_SetFallback(font, fallback);
+        CHECK_EQ_INT(M_KanaTop(font), top);
+        Font_Close(font);
+    }
     M_Shutdown();
 }
 
