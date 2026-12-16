@@ -34,9 +34,8 @@ void main()
             : texel.rgb * v_color.rgb;
         color.a = texel.a * v_color.a;
     }
-    // Keep byte alpha 4 despite sampler normalization error.
-    const float alpha_ref = uintBitsToFloat(floatBitsToUint(4.0 / 255.0) - 2u);
-    if (u_alpha_test != 0 && color.a < alpha_ref) {
+    // Compares alpha as a byte, rounded, as Direct3D does.
+    if (u_alpha_test != 0 && floor(color.a * 255.0 + 0.5) < 4.0) {
         discard;
     }
     if (u_fog != 0) {
