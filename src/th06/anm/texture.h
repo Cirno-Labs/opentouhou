@@ -56,3 +56,6 @@ void Anm_RequestScreenCopy(int32_t slot, GFX_RECT rectangle);
 
 // Makes the copy that Anm_RequestScreenCopy requested, if any.
 RESULT Anm_MakeScreenCopy(void);
+
+// Tells whether a screen copy waits for Anm_MakeScreenCopy.
+bool Anm_HasScreenCopy(void);

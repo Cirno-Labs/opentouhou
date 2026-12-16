@@ -1,6 +1,7 @@
 #include "replay/harness/native.h"
 #include "replay/th07/harness.h"
 #include "replay/th07/native_state.h"
+#include "th07/anm.h"
 #include "th07/game.h"
 #include "th07/main.h"
 #include "th07/scene.h"
@@ -38,6 +39,9 @@ static bool M_InFrameLoop(void *const context)
 
 static void M_CalcEnd(void *const arg, void *const data)
 {
+    if (Anm_HasScreenCopy()) {
+        Native_DrawFrame();
+    }
     if (M_InFrameLoop(nullptr)) {
         // The original is still in the calc that adds the title.
         return;

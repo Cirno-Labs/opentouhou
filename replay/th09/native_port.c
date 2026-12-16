@@ -1,6 +1,7 @@
 #include "replay/harness/native.h"
 #include "replay/th09/harness.h"
 #include "replay/th09/native_state.h"
+#include "th09/anm.h"
 #include "th09/game.h"
 #include "th09/main.h"
 #include "th09/settings.h"
@@ -31,6 +32,9 @@ static void M_Start(void *const arg, void *const data)
 
 static void M_CalcEnd(void *const arg, void *const data)
 {
+    if (Anm_HasScreenCopy()) {
+        Native_DrawFrame();
+    }
     DRIVER *const *const driver = arg;
     Driver_EndCalc(*driver);
 }

@@ -328,6 +328,11 @@ void Anm_RequestScreenCopy(const int32_t slot, const GFX_RECT rectangle)
     m_PendingRectangle = rectangle;
 }
 
+bool Anm_HasScreenCopy(void)
+{
+    return m_PendingTexture >= 0;
+}
+
 RESULT Anm_MakeScreenCopy(void)
 {
     if (m_PendingTexture < 0) {
