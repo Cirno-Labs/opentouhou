@@ -50,8 +50,21 @@ static bool M_IsInside(
     return x >= 0 && x < width && (row[x / 8] & (0x80 >> (x % 8))) != 0;
 }
 
-// Counts the samples inside the outline in each pixel. Bold smears each
-// row of samples one pixel to the right, as GDI emboldens.
+// Adds to each level the level one pixel to its left, at most 16, as
+// GDI emboldens antialiased text.
+static void M_Embolden(M_LEVELS *const levels)
+{
+    for (int32_t y = 0; y < levels->height; y++) {
+        uint8_t *const row = levels->levels + (size_t)y * (size_t)levels->width;
+        for (int32_t x = levels->width - 1; x > 0; x--) {
+            const int32_t sum = row[x] + row[x - 1];
+            row[x] = (uint8_t)(sum < 16 ? sum : 16);
+        }
+    }
+}
+
+// Counts the samples inside the outline in each pixel. Bold adds a column
+// on the right for M_Embolden.
 static RESULT M_SampleOutline(
     FT_GlyphSlot const slot, const bool bold, M_LEVELS *const out)
 {
@@ -96,23 +109,20 @@ static RESULT M_SampleOutline(
     out->width = width + bold;
     out->height = height;
     out->levels = Mem_AllocArrZ((size_t)out->width, (size_t)height);
-    const int32_t smear = bold ? M_OVERSCALE : 0;
     for (int32_t y = 0; y < samples_height; y++) {
         const uint8_t *const row = samples + (size_t)y * (size_t)pitch;
         uint8_t *const levels =
             out->levels + (size_t)(y / M_OVERSCALE) * (size_t)out->width;
-        for (int32_t x = 0; x < samples_width + smear; x++) {
-            const bool inside = M_IsInside(row, samples_width, x)
-                || (bold && M_IsInside(row, samples_width, x - smear));
-            levels[x / M_OVERSCALE] += inside;
+        for (int32_t x = 0; x < samples_width; x++) {
+            levels[x / M_OVERSCALE] += M_IsInside(row, samples_width, x);
         }
     }
     Mem_Free(samples);
     return OK;
 }
 
-// Quantizes a glyph bitmap to the levels. Bold smears it one pixel to the
-// right.
+// Quantizes a glyph bitmap to the levels. Bold adds a column on the right
+// for M_Embolden.
 static RESULT M_QuantizeBitmap(
     FT_GlyphSlot const slot, const bool bold, M_LEVELS *const out)
 {
@@ -133,11 +143,7 @@ static RESULT M_QuantizeBitmap(
     out->levels = Mem_AllocArrZ((size_t)out->width, (size_t)out->height);
     for (int32_t y = 0; y < out->height; y++) {
         for (int32_t x = 0; x < out->width; x++) {
-            int32_t coverage = M_Coverage(bitmap, x, y);
-            if (bold) {
-                const int32_t previous = M_Coverage(bitmap, x - 1, y);
-                coverage = previous > coverage ? previous : coverage;
-            }
+            const int32_t coverage = M_Coverage(bitmap, x, y);
             out->levels[(size_t)y * (size_t)out->width + (size_t)x] =
                 (uint8_t)(coverage * 17 / 256);
         }
@@ -168,6 +174,9 @@ static RESULT M_RenderGlyph(
         MUST(M_SampleOutline(face->glyph, bold, &levels));
     } else {
         MUST(M_QuantizeBitmap(face->glyph, bold, &levels));
+    }
+    if (bold) {
+        M_Embolden(&levels);
     }
     *left = levels.left;
     *top = levels.top;

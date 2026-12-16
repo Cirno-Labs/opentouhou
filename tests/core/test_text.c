@@ -368,6 +368,51 @@ TEST(gdi_raster_uses_quantized_glyph_coverage)
     M_Shutdown();
 }
 
+static int32_t M_Level(
+    const IMAGE *const image, const int32_t x, const int32_t y)
+{
+    if (x < 0 || x >= image->width) {
+        return 0;
+    }
+    const uint8_t alpha =
+        image->pixels[((size_t)y * (size_t)image->width + (size_t)x) * 4 + 3];
+    return (alpha * 16 + 127) / 255;
+}
+
+TEST(gdi_bold_adds_the_levels_one_pixel_left)
+{
+    M_Init();
+    FONT *font = nullptr;
+    CHECK(IS_OK(M_Open(30, &font)));
+    int32_t offset;
+    CHECK(IS_OK(Font_SetSizeRounded(font, 30, &offset)));
+    TEXT_STYLE style = Text_GetDefaultStyle();
+    style.gdi_raster = true;
+    IMAGE regular;
+    CHECK(IS_OK(Text_Render(font, "東", &style, &g_HeapAllocator, &regular)));
+    style.face = TEXT_FACE_BOLD;
+    IMAGE bold;
+    CHECK(IS_OK(Text_Render(font, "東", &style, &g_HeapAllocator, &bold)));
+    CHECK_EQ_INT(bold.height, regular.height);
+    int32_t mismatches = 0;
+    int32_t summed = 0;
+    for (int32_t y = 0; y < bold.height; y++) {
+        for (int32_t x = 0; x < bold.width; x++) {
+            const int32_t left = M_Level(&regular, x - 1, y);
+            const int32_t here = M_Level(&regular, x, y);
+            const int32_t sum = left + here < 16 ? left + here : 16;
+            mismatches += M_Level(&bold, x, y) != sum;
+            summed += left != 0 && here != 0 && sum < 16;
+        }
+    }
+    CHECK_EQ_INT(mismatches, 0);
+    CHECK(summed > 0);
+    Image_Free(&bold);
+    Image_Free(&regular);
+    Font_Close(font);
+    M_Shutdown();
+}
+
 TEST(gdi_paint_uses_the_intensity_curve_and_five_bit_colors)
 {
     IMAGE glyphs = Image_Create(5, 1, &g_HeapAllocator);
