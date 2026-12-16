@@ -353,9 +353,11 @@ def main(argv: list[str] | None = None) -> int:
         )
         label = f"Minting {len(args.cases)} {g} case(s) headless"
     else:
+        # Only the asked cases are staged, so naming their folders picks
+        # exactly them and keeps the command under Windows' length limit.
+        folders = sorted({str(Path(case_rel(c)).parent) for c in args.cases})
         win_cases = " ".join(
-            f'"{win_run}\\cases\\{case_rel(c).replace("/", chr(92))}"'
-            for c in args.cases
+            f'"{win_run}\\cases\\{f.replace("/", chr(92))}"' for f in folders
         )
         win_native = f"{win_run}\\build\\win\\release\\{g}native.exe"
         win_cmd = (
