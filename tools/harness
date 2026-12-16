@@ -137,6 +137,7 @@ def mounts(args: argparse.Namespace, out: Path) -> list[str]:
         add(args.against)
         if args.verb == "replay":
             add(args.ring, True)
+            add(args.calcs, True)
     if args.shots is not None and args.shots.startswith("@"):
         add(Path(args.shots[1:]))
     options = []
@@ -590,6 +591,8 @@ def replay(args: argparse.Namespace) -> int:
     argv += shots_argv(args)
     if args.against is not None:
         argv += ["--against", program_path(args, args.against)]
+    if args.calcs is not None:
+        argv += ["--calcs", program_path(args, args.calcs)]
     argv += ring_argv(args)
     return start(args, game, argv, args.out)
 
@@ -875,6 +878,12 @@ def main(argv: list[str] | None = None) -> int:
         "--system-fonts",
         action="store_true",
         help="a native run also opens the system's fonts, such as MS Gothic",
+    )
+    replay_parser.add_argument(
+        "--calcs",
+        type=Path,
+        help="a native replay runs the calcs that the original skipped as it "
+        "loaded at the frames of this file; any other replay writes them there",
     )
     replay_parser.add_argument(
         "--ring",

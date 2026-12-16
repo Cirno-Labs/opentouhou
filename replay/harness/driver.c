@@ -56,6 +56,12 @@ typedef struct {
     SHOT_BOX box;
 } M_LOCKSTEP;
 
+// Holds the calcs that the original skipped in one frame.
+typedef struct {
+    uint32_t frame;
+    uint32_t calcs;
+} M_FRAME_CALCS;
+
 struct DRIVER {
     const PORT *port;
     const RUN *run;
@@ -92,6 +98,13 @@ struct DRIVER {
     FRAME_RING *ring;
     // Counts the calcs that a publishing run skipped since its last frame.
     uint32_t skipped_calcs;
+    // Holds the calcs of calcs_path by frame: those that a native replay
+    // runs, in frame order, with the next one to run at next_calcs, or
+    // those that any other replay skipped, which frame_calcs counts for
+    // the current frame.
+    ARRAY(M_FRAME_CALCS) calcs;
+    int32_t next_calcs;
+    uint32_t frame_calcs;
     // Holds the other run's frame of a comparing run, which
     // Driver_StartFrame receives and Driver_EndFrame compares and releases.
     IMAGE other;
@@ -301,10 +314,49 @@ static RESULT M_ResolveBackendOptions(DRIVER *const driver)
     return OK;
 }
 
+static bool M_IsNative(const DRIVER *const driver)
+{
+    return strcmp(driver->backend, "native") == 0;
+}
+
 static bool M_Compares(const DRIVER *const driver)
 {
-    return driver->run->ring_path != nullptr
-        && strcmp(driver->backend, "native") == 0;
+    return driver->run->ring_path != nullptr && M_IsNative(driver);
+}
+
+// Reads the calcs of each frame from calcs_path, which a native replay
+// runs: lines of FRAME CALCS in frame order.
+static RESULT M_ReadCalcs(DRIVER *const driver)
+{
+    const char *const path = driver->run->calcs_path;
+    READER reader;
+    MUST(Reader_OpenFile(&reader, path));
+    size_t size;
+    char *text =
+        Reader_ReadCString(&reader, Arena_Allocator(&driver->arena), &size);
+    const RESULT read = Reader_Result(&reader);
+    Reader_Close(&reader);
+    MUST(read);
+    for (char *line; (line = Script_NextLine(&text)) != nullptr;) {
+        const char *const frame = strtok(line, " \t\r");
+        if (frame == nullptr) {
+            continue;
+        }
+        const char *const calcs = strtok(nullptr, " \t\r");
+        M_FRAME_CALCS item = {};
+        FAIL_IF(
+            calcs == nullptr || strtok(nullptr, " \t\r") != nullptr
+                || !Str_ParseU32(frame, &item.frame)
+                || !Str_ParseU32(calcs, &item.calcs),
+            "%s: a line is not FRAME CALCS", path);
+        const int32_t count = driver->calcs.count;
+        FAIL_IF(
+            count > 0 && driver->calcs.items[count - 1].frame >= item.frame,
+            "%s: frame %" PRIu32 " is not after the one before", path,
+            item.frame);
+        Array_Append(&driver->calcs, item);
+    }
+    return OK;
 }
 
 // Makes the directories of a lockstep run's pairs and maps the file that
@@ -362,6 +414,10 @@ static RESULT M_Open(DRIVER *const driver)
     }
     if (run->ring_path != nullptr) {
         MUST(M_OpenRing(driver));
+    }
+    Array_Create(&driver->calcs, Arena_Allocator(&driver->arena));
+    if (run->calcs_path != nullptr && M_IsNative(driver)) {
+        MUST(M_ReadCalcs(driver));
     }
     Writer_OpenBuffer(&driver->state_out, &g_HeapAllocator, "state.bin");
     driver->state = State_OpenWriter(&driver->state_out, driver->game);
@@ -508,6 +564,7 @@ const SCRIPT_CLOCK *Driver_Clocks(
 void Driver_SkipCalc(DRIVER *const driver)
 {
     driver->skipped_calcs++;
+    driver->frame_calcs++;
 }
 
 // Receives the other run's next frame into driver->other, with the calcs
@@ -527,6 +584,17 @@ static RESULT M_ReceiveOther(
 // so the calcs skipped in between reach it with the next of those frames.
 RESULT Driver_StartFrame(DRIVER *const driver)
 {
+    const PORT *const port = driver->port;
+    const bool runs_calcs =
+        driver->run->calcs_path != nullptr && M_IsNative(driver);
+    if (runs_calcs && driver->next_calcs < driver->calcs.count
+        && driver->calcs.items[driver->next_calcs].frame == driver->frame) {
+        const uint32_t calcs = driver->calcs.items[driver->next_calcs].calcs;
+        driver->next_calcs++;
+        if (calcs > 0 && port->run_skipped_calcs != nullptr) {
+            port->run_skipped_calcs(port->context, calcs);
+        }
+    }
     if (driver->ring == nullptr || !M_Compares(driver)
         || !Driver_WantsShot(driver)) {
         return OK;
@@ -535,7 +603,6 @@ RESULT Driver_StartFrame(DRIVER *const driver)
     MUST(
         M_ReceiveOther(driver, &skipped_calcs), "frame %" PRIu32,
         driver->frame);
-    const PORT *const port = driver->port;
     if (skipped_calcs > 0 && port->run_skipped_calcs != nullptr) {
         port->run_skipped_calcs(port->context, skipped_calcs);
     }
@@ -795,6 +862,14 @@ RESULT Driver_EndFrame(DRIVER *const driver, const IMAGE *const screen)
     }
     if (driver->ring != nullptr) {
         FrameRing_CountFrame(driver->ring);
+    }
+    if (driver->frame_calcs > 0) {
+        const M_FRAME_CALCS item = {
+            .frame = driver->frame,
+            .calcs = driver->frame_calcs,
+        };
+        Array_Append(&driver->calcs, item);
+        driver->frame_calcs = 0;
     }
     driver->frame++;
     const PORT *const port = driver->port;
@@ -1143,6 +1218,22 @@ static RESULT M_WriteCase(DRIVER *const driver, const ZIP_ENTRY *const state)
     return closed;
 }
 
+// Writes calcs_path of a replay that is not native: the calcs that it
+// skipped, by frame.
+static void M_WriteCalcs(DRIVER *const driver, WRITER *const out)
+{
+    const char *const head = "# frame calcs\n";
+    Writer_WriteBytes(out, head, strlen(head));
+    for (int32_t i = 0; i < driver->calcs.count; i++) {
+        const M_FRAME_CALCS *const item = &driver->calcs.items[i];
+        char line[32];
+        const int length = snprintf(
+            line, sizeof(line), "%" PRIu32 " %" PRIu32 "\n", item->frame,
+            item->calcs);
+        Writer_WriteBytes(out, line, (size_t)length);
+    }
+}
+
 // Writes the outputs of a run: a capture's case, or a replay's rows and
 // report, which a replay cut short also keeps, without the screenshots'
 // comparison.
@@ -1158,6 +1249,12 @@ static RESULT M_Finish(
     MUST(Writer_OpenFile(&writer, path));
     Writer_WriteBytes(&writer, state->data, state->size);
     MUST(Writer_Close(&writer));
+    if (run->calcs_path != nullptr && !M_IsNative(driver)) {
+        WRITER calcs;
+        MUST(Writer_OpenFile(&calcs, run->calcs_path));
+        M_WriteCalcs(driver, &calcs);
+        MUST(Writer_Close(&calcs));
+    }
     if (completed && run->against_dir != nullptr) {
         MUST(Compare_Shots(
             run->out_dir, run->against_dir, run->out_dir,
