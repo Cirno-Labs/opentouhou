@@ -51,6 +51,9 @@ bool Anm_RequestScreenCopy(int32_t slot, GFX_RECT source, GFX_RECT dest);
 // with Image_Resize, and updates the texture.
 RESULT Anm_MakeScreenCopy(void);
 
+// Tells whether a screen copy waits for Anm_MakeScreenCopy.
+bool Anm_HasScreenCopy(void);
+
 RESULT Anm_LoadSurface(int32_t surface, const char *path);
 void Anm_FreeSurface(int32_t surface);
 

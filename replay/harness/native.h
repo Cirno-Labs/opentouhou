@@ -38,3 +38,10 @@ typedef struct {
 // only when Driver_WantsDraw, and a headless run opens no video. Text uses
 // the built-in fonts alone, never the system's, so that runs draw alike.
 int Native_Main(const NATIVE_PORT *port, int argc, char **argv);
+
+// Draws the frame under way after all when the run skips its draw, as a
+// fast run does far from its shots. A port calls it after a calc whose
+// game copies the screen at the end of the frame, as a pause menu does to
+// show the paused game: the copy then holds this frame's screen, not a
+// stale one.
+void Native_DrawFrame(void);

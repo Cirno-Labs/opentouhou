@@ -42,6 +42,8 @@ typedef struct {
     void *input;
     size_t input_size;
     uint32_t frame;
+    // Tells whether the tick under way draws.
+    bool drawing;
     // Holds the rate that the game was last shown, and whether the host
     // reports a rate to the game's next tick.
     FPS shown;
@@ -240,24 +242,24 @@ static RESULT M_Frame(M_NATIVE *const native)
     }
     M_UpdateRate(native);
     native->port->hook(native->port->port.context, native->driver);
-    const bool draw = Driver_WantsDraw(native->driver);
-    if (draw) {
+    native->drawing = Driver_WantsDraw(native->driver);
+    if (native->drawing) {
         Gfx_BeginTick((GFX_COLOR) { 0, 0, 0, 255 });
     }
     const bool running = native->port->game->tick(native->input);
     NullHost_EndTick();
-    if (draw) {
+    if (native->drawing) {
         Gfx_EndTick();
     }
     FAIL_IF(!running, "the game quit at frame %u", native->frame);
     while (native->port->in_frame_loop != nullptr
            && native->port->in_frame_loop(native->port->port.context)) {
         M_SetInput(native, 0);
-        if (draw) {
+        if (native->drawing) {
             Gfx_BeginTick((GFX_COLOR) { 0, 0, 0, 255 });
         }
         const bool looping = native->port->game->tick(native->input);
-        if (draw) {
+        if (native->drawing) {
             Gfx_EndTick();
         }
         FAIL_IF(!looping, "the game quit at frame %u", native->frame);
@@ -274,6 +276,16 @@ static RESULT M_Frame(M_NATIVE *const native)
     }
     native->frame++;
     return result;
+}
+
+void Native_DrawFrame(void)
+{
+    M_NATIVE *const native = m_Native;
+    if (native == nullptr || native->drawing || native->run.headless) {
+        return;
+    }
+    native->drawing = true;
+    Gfx_BeginTick((GFX_COLOR) { 0, 0, 0, 255 });
 }
 
 static void M_Stop(M_NATIVE *const native)

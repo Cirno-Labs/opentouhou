@@ -261,6 +261,11 @@ bool Anm_RequestScreenCopy(
     return true;
 }
 
+bool Anm_HasScreenCopy(void)
+{
+    return m_PendingCopy.slot >= 0;
+}
+
 RESULT Anm_MakeScreenCopy(void)
 {
     const M_PENDING_COPY copy = m_PendingCopy;
