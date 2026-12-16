@@ -267,7 +267,7 @@ static bool M_Orbit(EFFECT *const effect)
         v = Sse_Vec3Normalize(v);
     }
     v = Vec3_Scale(v, effect->radius);
-    v = Mat4_TransformCoord(v, &m);
+    v = Sse_Vec3TransformCoord(v, &m);
     v.z *= 6.0f;
     effect->pos = Vec3_Add(v, effect->origin);
     effect->pos.z = 0.0f;
