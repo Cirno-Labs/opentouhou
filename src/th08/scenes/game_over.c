@@ -27,6 +27,7 @@
 #define M_SPRITE_COUNT 4
 #define M_BACKGROUND_PART 4
 #define M_CLOCK_LIMIT 11 // the step from which a game over ends the game
+#define M_CONTINUE_REDRAW_FRAMES 8
 #define M_CALC_PRIORITY 1
 #define M_DRAW_PRIORITY 20
 #define M_HOLD_PRIORITY 5
@@ -141,6 +142,7 @@ static void M_Close(M_MENU *const menu)
 static void M_Continue(void)
 {
     Session_Continue((float)X87_Ftol(g_Player->shot_type.bombs));
+    Gui_RedrawHud(M_CONTINUE_REDRAW_FRAMES);
     Progress_CountContinue();
     Sound_ResumeMusic();
     Progress_StartPlayTime();
