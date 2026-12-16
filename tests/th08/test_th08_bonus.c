@@ -4,7 +4,19 @@
 #include "th08/scene.h"
 #include "th08/session.h"
 
+#include "stg/chain.h"
+
 #define M_SHOOT 0x1
+// Just after the original's game manager in the draw chain, as the stage.
+#define M_STAGE_DRAW_PRIORITY 6
+
+static int32_t m_StageDraws;
+
+static CHAIN_STATUS M_CountStageDraw(void *const arg)
+{
+    m_StageDraws++;
+    return CHAIN_CONTINUE;
+}
 
 // Plays the stage until the interface ends it.
 static void M_EndStage(void)
@@ -26,6 +38,28 @@ TEST(a_cleared_stage_starts_the_next_at_once)
     CHECK_EQ_INT(fake_Gui.loading_bar_starts, 1);
     CHECK_EQ_INT(g_Session->run.stage, STAGE_2);
     CHECK(g_Session->run.stage_cleared);
+    Th08Play_TearDown();
+}
+
+TEST(the_calc_that_leaves_holds_the_stage_draws)
+{
+    Th08Play_SetUp();
+    CHAIN_ELEM stage = { 0 };
+    Chain_InitElem(&stage, M_CountStageDraw, nullptr);
+    CHECK(IS_OK(Chain_AddDraw(&stage, M_STAGE_DRAW_PRIORITY)));
+    m_StageDraws = 0;
+    M_EndStage();
+    Chain_RunDraw();
+    CHECK_EQ_INT(m_StageDraws, 1);
+    Th08Play_Run(1);
+    CHECK(Scene_IsOpen(SCENE_BONUS));
+    Chain_RunDraw();
+    CHECK_EQ_INT(m_StageDraws, 1);
+    Th08Play_Run(1);
+    CHECK(!Scene_IsOpen(SCENE_BONUS));
+    Chain_RunDraw();
+    CHECK_EQ_INT(m_StageDraws, 2);
+    Chain_Remove(&stage);
     Th08Play_TearDown();
 }
 
