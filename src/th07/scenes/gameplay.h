@@ -23,6 +23,7 @@ extern const GAMEPLAY *const g_Gameplay;
 
 // Counts the stage's calcs and the demo's in its update, drops the calcs
 // of slow playback and slow mode, and starts the stage again on a retry.
+// Draws the loading screen as it begins, but for the next stage.
 extern const SCENE_STRATEGY g_SceneGameplay;
 
 // Clears what a run keeps, once as the program starts: a soft reset keeps
