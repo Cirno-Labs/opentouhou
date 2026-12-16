@@ -21,6 +21,8 @@ typedef void(__attribute__((thiscall)) * M_ADD_STRING_FN)(
 typedef int(__attribute__((fastcall)) * M_CALLBACK_FN)(void *arg);
 typedef uint16_t(__attribute__((fastcall)) * M_READ_BUTTONS_FN)(void);
 typedef void(__attribute__((thiscall)) * M_FINISH_FN)(void *app);
+typedef int(__attribute__((thiscall)) * M_PRELOAD_SURFACE_FN)(
+    void *engine, int index, const char *path);
 #pragma GCC diagnostic pop
 
 static const CLOCK_RANGE m_Pacing[] = {
@@ -137,6 +139,25 @@ static void M_FinishStageLoad(void)
     }
 }
 
+// Tells whether the title's loading thread reached its fade in and waits
+// for the next calc to let it finish.
+static volatile LONG m_TitleLoadEnding;
+
+// Lets the title's loading thread start the fade in and finish before a
+// calc when it reached its end, so that the fade first steps in the first
+// calc that sees the title loaded, as the native port's does.
+static void M_FinishTitleLoad(void)
+{
+    if (InterlockedCompareExchange(&m_TitleLoadEnding, 0, 1) != 1) {
+        return;
+    }
+    const volatile RETAIL_APP *const app = RETAIL_APP_AT;
+    const volatile RETAIL_MAIN_MENU *const menu = RETAIL_MAIN_MENU_PTR;
+    while (app->sub_thread_running != 0 && menu->loading_state != 2) {
+        Sleep(0);
+    }
+}
+
 static uint32_t M_ReadHeld(void)
 {
     return ((M_READ_BUTTONS_FN)RETAIL_READ_BUTTONS)();
@@ -155,6 +176,7 @@ static uint16_t __attribute__((fastcall)) M_ReadButtons(void)
 static int __attribute__((thiscall)) M_RunCalcChain(void *const chain)
 {
     m_Menu = nullptr;
+    M_FinishTitleLoad();
     m_Loaded = m_Loaded || M_IsLoaded();
     if (!m_Loaded) {
         return ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
@@ -208,6 +230,20 @@ static void __attribute__((thiscall)) M_FinishLoadingSprites(void *const app)
     }
 }
 
+// Holds the title's loading thread before its fade in until a calc starts,
+// for M_FinishTitleLoad.
+static int __attribute__((thiscall)) M_PreloadTitle(
+    void *const engine, const int index, const char *const path)
+{
+    const int result =
+        ((M_PRELOAD_SURFACE_FN)RETAIL_PRELOAD_SURFACE)(engine, index, path);
+    InterlockedExchange(&m_TitleLoadEnding, 1);
+    while (InterlockedCompareExchange(&m_TitleLoadEnding, 1, 1) != 0) {
+        Sleep(0);
+    }
+    return result;
+}
+
 // Keeps the MainMenu that the title's calc runs, for M_Idle.
 static int __attribute__((fastcall)) M_MainMenuOnUpdate(void *const menu)
 {
@@ -230,6 +266,9 @@ static RESULT M_Hook(void *const context)
     MUST(Patch_Call(
         RETAIL_FINISH_LOADING_SPRITES_CALL, RETAIL_FINISH_LOADING_SPRITES,
         (uintptr_t)M_FinishLoadingSprites));
+    MUST(Patch_Call(
+        RETAIL_PRELOAD_TITLE_CALL, RETAIL_PRELOAD_SURFACE,
+        (uintptr_t)M_PreloadTitle));
     MUST(Patch_CallsIn(
         RETAIL_APP_ON_UPDATE, RETAIL_APP_ON_UPDATE_SIZE, RETAIL_READ_BUTTONS,
         (uintptr_t)M_ReadButtons, 2));
