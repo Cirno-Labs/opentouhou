@@ -1034,6 +1034,50 @@ void Gui_ShowBossSection(
     m_Gui.boss.sections[index].color = color;
 }
 
+// Returns the sprite of front.anm's second texture that holds the name of
+// the stage's boss, or -1 for a practised card that keeps the name there.
+static int32_t M_PickBossName(void)
+{
+    const bool practice = g_Session->run.in_spell_card_practice;
+    const int32_t card = g_Session->run.practice_spell_card;
+    switch (g_Session->run.stage) {
+    case STAGE_2:
+        return 0x11;
+    case STAGE_3:
+        return 0x12;
+    case STAGE_4A:
+        if (!practice || card == 0xd6) {
+            return 0x13;
+        }
+        if (card >= 0xd8 && card <= 0xdd) {
+            return 0x1a + card - 0xd8;
+        }
+        return -1;
+    case STAGE_4B:
+        return 0x14;
+    case STAGE_5:
+        return !practice || card == 0xd4 ? 0x15 : 0x16;
+    case STAGE_6A:
+        return 0x17;
+    case STAGE_6B:
+        return !practice || (card >= 0x93 && card <= 0x96) ? 0x17 : 0x18;
+    case STAGE_EXTRA: {
+        const bool first = (card >= 0xbf && card <= 0xc1) || card == 0xd5;
+        return !practice || first ? 0x20 : 0x19;
+    }
+    default:
+        return 0x10;
+    }
+}
+
+void Gui_ShowBossName(void)
+{
+    const int32_t sprite = M_PickBossName();
+    if (sprite >= 0) {
+        M_ShowArt(sprite);
+    }
+}
+
 const GUI_PRACTICE_SONG *Gui_GetPracticeSong(void)
 {
     for (size_t i = 0; i < ARRAY_SIZE(m_PracticeSongs); i++) {
