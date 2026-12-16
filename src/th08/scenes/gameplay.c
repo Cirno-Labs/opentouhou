@@ -223,6 +223,7 @@ static RESULT M_StartStage(bool *const replay_failed)
     Ascii_StartScripts();
     Ascii_SetRing(0, g_AsciiText->ring_radius);
     m_Gameplay.calc_dropped = false;
+    Gui_ShowBossName();
     M_PlayMusic();
     ScreenEffect_StopFor(2);
     return OK;

@@ -206,6 +206,11 @@ bool Gui_IsLoadingShown(void);
 // menus do when they leave the game.
 void Gui_StartLoadingBar(void);
 
+// Copies the name of the stage's boss, or of the practised card's, to
+// front.anm's sprite 10, which the boss bar shows at the top left, as the
+// original does before the stage's music starts.
+void Gui_ShowBossName(void);
+
 // Returns the song of g_Session->run.practice_spell_card, or nullptr
 // past the last card.
 const GUI_PRACTICE_SONG *Gui_GetPracticeSong(void);

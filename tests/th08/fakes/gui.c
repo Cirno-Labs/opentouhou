@@ -56,6 +56,10 @@ void Gui_StartLoadingBar(void)
     fake_Gui.loading_bar_starts++;
 }
 
+void Gui_ShowBossName(void)
+{
+}
+
 const GUI_PRACTICE_SONG *Gui_GetPracticeSong(void)
 {
     return fake_Gui.practice_song;
