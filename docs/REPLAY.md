@@ -230,9 +230,12 @@ frames.tsv       with --ring: every frame that differs, one per line,
 work/            every file that the game wrote
 ```
 
-Screenshots are PNG files of the logical screen and never go into a
-case. The game's directory stays unchanged: the game reads the staged
-files, never the player's own saves, and writes into `work/`. A run
+A replay that fails, such as one whose game quits before the case
+ends, still writes `state.bin` and `report.ini` for the calcs it ran,
+so `tools/harness rows` can compare them with the case. Screenshots
+are PNG files of the logical screen and never go into a case. The
+game's directory stays unchanged: the game reads the staged files,
+never the player's own saves, and writes into `work/`. A run
 fails when `work/` already holds files, since the game would read an
 earlier run's saves and settings there. A DOSBox image profile can keep
 its disk writes in guest RAM; its game contract states the persistence

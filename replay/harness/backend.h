@@ -244,7 +244,8 @@ RESULT Driver_EndFrame(DRIVER *driver, const IMAGE *screen);
 bool Driver_Done(const DRIVER *driver);
 
 // Destroys driver. After a completed run, compares the screenshots with
-// against_dir and writes the outputs and report.ini; after a failed one,
-// writes nothing. Sets *differs when a row, a choice or a screenshot
-// differs; a difference is not a failure.
+// against_dir and writes the outputs and report.ini. A failed replay, such
+// as one whose game quit early, still writes its rows and report.ini for
+// the calcs it ran; a failed capture writes nothing. Sets *differs when a row,
+// a choice or a screenshot differs; a difference is not a failure.
 RESULT Driver_Close(DRIVER *driver, bool completed, bool *differs);

@@ -212,8 +212,8 @@ static uint64_t M_Deadline(void)
     return m_Dosbox.anchor + (uint64_t)(frames * 1e6 / rate);
 }
 
-// Closes the driver, which writes its outputs only after a completed run,
-// and returns the run's exit status.
+// Closes the driver, which writes a capture's case only after a completed
+// run and a replay's rows either way, and returns the run's exit status.
 static int M_Close(const bool completed)
 {
     DRIVER *const driver = m_Dosbox.driver;
