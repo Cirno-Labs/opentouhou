@@ -25,6 +25,9 @@ typedef struct {
     // The Full Power and spell bonus notices center their text on the
     // original's text.
     bool center_notices;
+    // The stage clear table starts left of x 200 by 8 pixels a byte of
+    // the Clear line's format.
+    bool align_stage_clear;
 } ENGINE_CONFIG_GUI_LAYOUT;
 
 // Holds the number of spell cards and stages whose text the engine

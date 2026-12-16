@@ -566,6 +566,23 @@ TEST(center_notices_centers_translated_notices_at_their_adjusted_position)
     EngineConfig_Free();
 }
 
+TEST(align_stage_clear_starts_the_table_by_the_clear_line)
+{
+    TestEngineFile_Load(
+        EngineConfig_Load,
+        "{gui_layout: {align_stage_clear: true},"
+        "strings: {STAGE_CLEAR_BONUS: 'Clear Bonus %8d0'}}");
+    M_SetUp("aligned_clear", STAGE_1);
+    Gui_StartMsg(M_STAGE_CLEAR_MSG);
+    GuiSetup_Run(2);
+    M_Draw();
+    const ASCII_STRING *const title = M_FindString("Stage Clear");
+    CHECK(title != nullptr);
+    CHECK(title->pos.x == 72.0f);
+    M_TearDown();
+    EngineConfig_Free();
+}
+
 TEST(the_text_box_opens_with_the_dialogue_timer)
 {
     M_SetUp("text_box", STAGE_1);

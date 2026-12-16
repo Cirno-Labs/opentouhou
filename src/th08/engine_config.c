@@ -16,6 +16,9 @@ static const CONFIG_OPTION m_Options[] = {
     CONFIG_BOOL(
         ENGINE_CONFIG, "gui_layout", "center_notices",
         gui_layout.center_notices, false),
+    CONFIG_BOOL(
+        ENGINE_CONFIG, "gui_layout", "align_stage_clear",
+        gui_layout.align_stage_clear, false),
     NOTE_CONFIG_OPTIONS(ENGINE_CONFIG, notes),
 };
 

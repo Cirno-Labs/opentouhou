@@ -172,6 +172,10 @@ static void M_DrawStageClear(void)
 {
     const int32_t stage = g_Session->run.stage;
     VEC3 cursor = { 120.0f, 96.0f, 0.0f };
+    if (g_EngineConfig->gui_layout.align_stage_clear) {
+        const size_t length = strlen(g_Strings[STRING_STAGE_CLEAR_BONUS]);
+        cursor.x = (float)(200 - (int32_t)length * 8);
+    }
     Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xff, 0x40));
     if (stage < STAGE_6A) {
         Ascii_AddString(cursor, g_Strings[STRING_STAGE_CLEAR_TITLE]);
