@@ -1,7 +1,10 @@
+// clock_gettime is POSIX, which strict C23 hides.
+#define _POSIX_C_SOURCE 200809L
+
 // The case registry, the failure counter, the running-case name, the skip
-// and main() for the harness tests/test.h declares. One instance per
-// executable, true globals so a fixture in its own translation unit shares
-// them.
+// and main(), which times each case, for the harness tests/test.h
+// declares. One instance per executable, true globals so a fixture in its
+// own translation unit shares them.
 
 #include "tests/test.h"
 
@@ -10,8 +13,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
-#ifndef _WIN32
+#ifdef _WIN32
+    #include <windows.h>
+#else
     #include <unistd.h>
 #endif
 #if __has_include(<execinfo.h>)
@@ -91,6 +97,22 @@ int fsync(int)
 }
 #endif
 
+// Returns the seconds of a monotonic clock: core's clocks are the host's.
+static double M_Seconds(void)
+{
+#ifdef _WIN32
+    LARGE_INTEGER count;
+    LARGE_INTEGER frequency;
+    QueryPerformanceCounter(&count);
+    QueryPerformanceFrequency(&frequency);
+    return (double)count.QuadPart / (double)frequency.QuadPart;
+#else
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (double)now.tv_sec + (double)now.tv_nsec / 1e9;
+#endif
+}
+
 // Reads the part argument "K/N" into its part K, from 1, and its count N.
 static bool M_ParsePart(
     const char *const arg, int *const part, int *const count)
@@ -119,7 +141,9 @@ int main(const int argc, char **const argv)
         ran++;
         const int failures_before = g_TestFailures;
         g_TestRunning = g_TestCases[i].name;
+        const double start = M_Seconds();
         const bool was_skipped = !M_Run(g_TestCases[i].func);
+        const double seconds = M_Seconds() - start;
         const char *status = "PASS";
         if (g_TestFailures != failures_before) {
             status = "FAIL";
@@ -128,7 +152,7 @@ int main(const int argc, char **const argv)
             status = "SKIP";
             skipped++;
         }
-        printf("  %s  %s\n", status, g_TestCases[i].name);
+        printf("  %s  %s  %.3f s\n", status, g_TestCases[i].name, seconds);
     }
     const int passed = ran - failed - skipped;
     printf("%d passed, %d failed, %d skipped\n", passed, failed, skipped);
