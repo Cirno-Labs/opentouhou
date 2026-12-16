@@ -34,6 +34,7 @@ typedef struct {
     MAT4 view;
     MAT4 projection;
     GFX_FOG fog;
+    bool pretransformed; // as in GFX_VIEW
     float scissor_x;
     float scissor_y;
     float scissor_width;

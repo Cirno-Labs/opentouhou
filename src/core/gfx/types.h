@@ -88,6 +88,11 @@ typedef struct {
     MAT4 projection;
     VIEWPORT viewport;
     GFX_FOG fog;
+    // Takes positions as Direct3D's pre-transformed vertices: x and y in
+    // logical-screen pixels with pixel centers at integers. The backend
+    // maps them to viewport as DXVK does, with its half-pixel shift; the
+    // projection then only gives the depth.
+    bool pretransformed;
     // Stays the same across ticks; 0 is never blended. The nth view of an
     // id in a tick blends with the nth view of that id in the tick before.
     uint32_t id;

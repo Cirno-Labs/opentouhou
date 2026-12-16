@@ -171,6 +171,9 @@ typedef struct {
 #undef M_GL_FIELD
     void(APIENTRY *clear_depth)(GLdouble depth);
     void(APIENTRY *clear_depthf)(GLfloat depth);
+    // Only with ARB_viewport_array.
+    void(APIENTRY *viewport_indexedf)(
+        GLuint index, GLfloat x, GLfloat y, GLfloat w, GLfloat h);
 } M_GL;
 
 typedef struct {
@@ -195,6 +198,8 @@ typedef struct {
     GLint fog;
     GLint fog_range;
     GLint fog_color;
+    GLint pretransformed;
+    GLint screen_map;
 } M_LOCATIONS;
 
 typedef struct {
@@ -245,6 +250,11 @@ static RESULT M_LoadFunctions(void)
     m_Backend.gl.clear_depthf =
         (typeof(m_Backend.gl.clear_depthf))SDL_GL_GetProcAddress(
             "glClearDepthf");
+    if (SDL_GL_ExtensionSupported("GL_ARB_viewport_array")) {
+        m_Backend.gl.viewport_indexedf =
+            (typeof(m_Backend.gl.viewport_indexedf))SDL_GL_GetProcAddress(
+                "glViewportIndexedf");
+    }
     return OK;
 }
 
@@ -311,6 +321,8 @@ static RESULT M_CreateProgram(void)
     at->fog = gl->get_uniform_location(program, "u_fog");
     at->fog_range = gl->get_uniform_location(program, "u_fog_range");
     at->fog_color = gl->get_uniform_location(program, "u_fog_color");
+    at->pretransformed = gl->get_uniform_location(program, "u_pretransformed");
+    at->screen_map = gl->get_uniform_location(program, "u_screen_map");
     gl->use_program(program);
     gl->uniform_1i(at->texture, 0);
     gl->uniform_1i(at->palette, 1);
@@ -566,6 +578,46 @@ static void M_SetScissor(const GFX_PASS_VIEW *const view)
         (GLsizei)MAX(y1 - y0, 0));
 }
 
+// Maps the positions of a pre-transformed view as DXVK does: the shader
+// takes them to the viewport's NDC with the extent and offset below, and
+// the viewport, moved by half a pixel, places them. Without float
+// viewports, the map goes straight to the target, the half pixel included.
+static void M_SetViewport(const GFX_PASS_VIEW *const view)
+{
+    const M_GL *const gl = &m_Backend.gl;
+    const M_LOCATIONS *const at = &m_Backend.locations;
+    const M_TARGET *const target = m_Backend.target;
+    const GFX_PASS_OUTPUT *const output = &m_Backend.pass_output;
+    gl->uniform_1i(at->pretransformed, view->pretransformed ? 1 : 0);
+    if (!view->pretransformed) {
+        gl->viewport(0, 0, target->width, target->height);
+        return;
+    }
+    if (gl->viewport_indexedf == nullptr) {
+        const float to_ndc_x = 2.0f / target->width;
+        const float to_ndc_y = 2.0f / target->height;
+        const float shift_x = 0.5f * output->scale_x + output->offset_x;
+        const float shift_y = 0.5f * output->scale_y + output->offset_y;
+        gl->uniform_4f(
+            at->screen_map, output->scale_x * to_ndc_x,
+            -output->scale_y * to_ndc_y, shift_x * to_ndc_x - 1.0f,
+            1.0f - shift_y * to_ndc_y);
+        gl->viewport(0, 0, target->width, target->height);
+        return;
+    }
+    const float extent_x = 2.0f / view->scissor_width;
+    const float extent_y = -2.0f / view->scissor_height;
+    const float offset_x = -view->scissor_x * extent_x;
+    const float offset_y = -view->scissor_y * extent_y;
+    gl->uniform_4f(
+        at->screen_map, extent_x, extent_y, offset_x - 1.0f, offset_y + 1.0f);
+    gl->viewport_indexedf(
+        0, (view->scissor_x + 0.5f) * output->scale_x + output->offset_x,
+        (view->scissor_y + 0.5f) * output->scale_y + output->offset_y,
+        view->scissor_width * output->scale_x,
+        view->scissor_height * output->scale_y);
+}
+
 static void M_SetView(const GFX_PASS_VIEW *const view)
 {
     const M_GL *const gl = &m_Backend.gl;
@@ -579,6 +631,7 @@ static void M_SetView(const GFX_PASS_VIEW *const view)
         at->fog_color, view->fog.color.red / 255.0f,
         view->fog.color.green / 255.0f, view->fog.color.blue / 255.0f);
     M_SetScissor(view);
+    M_SetViewport(view);
 }
 
 static void M_SetState(const GFX_STATE *const state, GFX_TEXTURE *const texture)

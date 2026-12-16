@@ -178,7 +178,8 @@ static bool M_SameView(const GFX_VIEW *const a, const GFX_VIEW *const b)
         && a->viewport.min_z == b->viewport.min_z
         && a->viewport.max_z == b->viewport.max_z
         && a->fog.enabled == b->fog.enabled && a->fog.begin == b->fog.begin
-        && a->fog.end == b->fog.end && M_SameColor(a->fog.color, b->fog.color);
+        && a->fog.end == b->fog.end && M_SameColor(a->fog.color, b->fog.color)
+        && a->pretransformed == b->pretransformed;
 }
 
 static bool M_SameState(const GFX_STATE *const a, const GFX_STATE *const b)
@@ -206,6 +207,7 @@ static GFX_PASS_VIEW M_PassView(const GFX_VIEW *const view)
         .view = view->view,
         .projection = Mat4_Multiply(&view->projection, &remap),
         .fog = view->fog,
+        .pretransformed = view->pretransformed,
         .scissor_x = viewport->x,
         .scissor_y = viewport->y,
         .scissor_width = viewport->width,
