@@ -9,6 +9,7 @@
 #include "th08/session.h"
 #include "th08/settings.h"
 #include "th08/sound.h"
+#include "th08/spell_card.h"
 #include "th08/strings.h"
 
 #include "core/base/color.h"
@@ -480,6 +481,11 @@ static void M_DrawHud(void)
     x = 488.0f;
     for (int32_t i = 0; i < bombs; i++, x += 16.0f) {
         M_HudSprite(M_BOMB_ICON, x, 104.0f, M_ICON_Z, &draw);
+    }
+    const bool last_spell =
+        g_Session->fight.last_spell == SESSION_LAST_SPELL_RUNNING;
+    if (last_spell && g_SpellCard->active) {
+        Anm_DrawUnrotated(&g_Gui->lives_bombs_overlay, &draw);
     }
     for (x = 32.0f; x < 368.0f; x += 128.0f) {
         M_HudSprite(M_FRAME_EDGE, x, 464.0f, M_FRAME_Z, &draw);
