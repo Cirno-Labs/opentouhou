@@ -5,11 +5,13 @@
 #include "tests/th08/th08_data.h"
 #include "th08/anm.h"
 #include "th08/data.h"
+#include "th08/game.h"
 
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/io/file.h"
 #include "core/io/writer.h"
+#include "stg/chain.h"
 #include "stg/random.h"
 
 #include <string.h>
@@ -945,6 +947,42 @@ TEST(a_failed_pending_copy_is_dropped)
     CHECK(Anm_RequestScreenCopy(200, m_CopySource, (GFX_RECT) { 6, 4, 8, 6 }));
     CHECK(!Result_Log(Anm_MakeScreenCopy(), LOG_LEVEL_INFO));
     CHECK_EQ_INT(GfxRecorder_TextureImage(Anm_GetTexture(200))->pixels[0], 0);
+    Anm_FreeTexture(200);
+    GfxRecorder_Stop();
+}
+
+static int32_t m_ReadsInDraw;
+
+static CHAIN_STATUS M_RequestCopy(void *const arg)
+{
+    CHECK(Anm_RequestScreenCopy(200, m_CopySource, m_CopyDest));
+    return CHAIN_CONTINUE;
+}
+
+static CHAIN_STATUS M_CountReads(void *const arg)
+{
+    m_ReadsInDraw = GfxRecorder_ReadCount();
+    return CHAIN_CONTINUE;
+}
+
+TEST(the_game_makes_the_pending_copy_after_the_update_and_draw_chains)
+{
+    GfxRecorder_Start();
+    M_SetScreen(m_CopySource);
+    CHECK(IS_OK(Anm_CreateTexture(200, 12, 8, ANM_TEXTURE_RGBA8)));
+    Chain_Init();
+    CHAIN_ELEM calc;
+    CHAIN_ELEM draw;
+    Chain_InitElem(&calc, M_RequestCopy, nullptr);
+    Chain_InitElem(&draw, M_CountReads, nullptr);
+    CHECK(IS_OK(Chain_AddCalc(&calc, 1)));
+    CHECK(IS_OK(Chain_AddDraw(&draw, 1)));
+    m_ReadsInDraw = -1;
+    CHECK(Game_Tick(&(BUTTONS_SAMPLE) {}));
+    CHECK_EQ_INT(m_ReadsInDraw, 0);
+    CHECK_EQ_INT(GfxRecorder_ReadCount(), 1);
+    M_CheckCopied(200);
+    Chain_Shutdown();
     Anm_FreeTexture(200);
     GfxRecorder_Stop();
 }

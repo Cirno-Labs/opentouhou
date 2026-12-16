@@ -42,6 +42,7 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     }
     Chain_RunDraw();
     Note_Draw();
+    Result_Log(Anm_MakeScreenCopy(), LOG_LEVEL_WARNING);
     return true;
 }
 
