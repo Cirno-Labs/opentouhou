@@ -221,7 +221,7 @@ static uint8_t *M_Write(
 {
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
-    CHECK(Result_Log(Zip_Write(&writer, entries, count), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Zip_Write(&writer, entries, count, 2), LOG_LEVEL_ERROR));
     uint8_t *const data = Writer_TakeBuffer(&writer, size);
     Result_Ignore(Writer_Close(&writer));
     return data;

@@ -50,6 +50,8 @@ typedef struct {
     RUN_ROLE role;
     // Gives the case file that a capture writes and a replay reads.
     const char *case_path;
+    // Gives the deflate level of the written case; 0 for ZIP_LEVEL_BEST.
+    int zip_level;
     // Gives the directory that the game loads from.
     const char *game_dir;
     // Receives state.bin, the screenshots and report.ini of a run, and
