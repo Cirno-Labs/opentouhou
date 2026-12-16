@@ -10,6 +10,9 @@ static const CONFIG_OPTION m_Options[] = {
     CONFIG_BOOL(
         ENGINE_CONFIG, "text_layout", "measure_at_sprite_scale",
         text_layout.measure_at_sprite_scale, true),
+    CONFIG_BOOL(
+        ENGINE_CONFIG, "gui_layout", "redraw_hud", gui_layout.redraw_hud,
+        false),
     NOTE_CONFIG_OPTIONS(ENGINE_CONFIG, notes),
 };
 

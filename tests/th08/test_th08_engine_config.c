@@ -37,3 +37,13 @@ TEST(spell_text_replaces_the_original_where_the_file_gives_it)
     EngineConfig_Free();
     CHECK_EQ_STR(EngineConfig_GetSpellOwner(5, "orig"), "orig");
 }
+
+TEST(gui_layout_redraws_the_hud_only_when_asked)
+{
+    M_Load("{}");
+    CHECK(!g_EngineConfig->gui_layout.redraw_hud);
+    EngineConfig_Free();
+    M_Load("{gui_layout: {redraw_hud: true}}");
+    CHECK(g_EngineConfig->gui_layout.redraw_hud);
+    EngineConfig_Free();
+}

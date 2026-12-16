@@ -3,6 +3,7 @@
 #include "th08/anm.h"
 #include "th08/ascii.h"
 #include "th08/enemy.h"
+#include "th08/engine_config.h"
 #include "th08/gui/state.h"
 #include "th08/playfield.h"
 #include "th08/scene.h"
@@ -451,14 +452,15 @@ static void M_DrawHudFrame(ANM_DRAW *const draw)
 }
 
 // Tells whether the original draws the whole HUD this frame: while the
-// frame's script runs and for the redraw frames. Other frames it draws
+// frame's script runs, for the redraw frames and on every frame when the
+// engine config asks for it. Other frames it draws
 // only the backgrounds of the values over the screen it kept, which the
 // port draws again, so they lie over the frame.
 static bool M_RedrawsHud(void)
 {
     const ANM_VM *const side = &m_Draw.sprites[M_FRAME_SIDE];
     return (side->script != nullptr && side->pc >= 0)
-        || m_Draw.redraw_frames != 0;
+        || m_Draw.redraw_frames != 0 || g_EngineConfig->gui_layout.redraw_hud;
 }
 
 static void M_DrawHud(void)

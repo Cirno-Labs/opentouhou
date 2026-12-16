@@ -19,6 +19,11 @@ typedef struct {
     bool measure_at_sprite_scale;
 } ENGINE_CONFIG_TEXT_LAYOUT;
 
+// Holds "gui_layout": how the gui draws.
+typedef struct {
+    bool redraw_hud; // the whole HUD draws every frame
+} ENGINE_CONFIG_GUI_LAYOUT;
+
 // Holds the number of spell cards and stages whose text the engine
 // config can replace.
 #define ENGINE_CONFIG_SPELL_COUNT 222
@@ -31,6 +36,7 @@ typedef ENGINE_TEXT(
 // Holds the engine config, one part per member of the JSON object.
 typedef struct {
     ENGINE_CONFIG_TEXT_LAYOUT text_layout;
+    ENGINE_CONFIG_GUI_LAYOUT gui_layout;
     NOTE_CONFIG notes; // "notes"
     ENGINE_CONFIG_TEXT text;
 } ENGINE_CONFIG;
