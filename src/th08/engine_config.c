@@ -13,6 +13,9 @@ static const CONFIG_OPTION m_Options[] = {
     CONFIG_BOOL(
         ENGINE_CONFIG, "gui_layout", "redraw_hud", gui_layout.redraw_hud,
         false),
+    CONFIG_BOOL(
+        ENGINE_CONFIG, "gui_layout", "center_notices",
+        gui_layout.center_notices, false),
     NOTE_CONFIG_OPTIONS(ENGINE_CONFIG, notes),
 };
 

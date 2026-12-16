@@ -1,6 +1,7 @@
 #include "tests/gfx_recorder.h"
 #include "tests/msg_builder.h"
 #include "tests/test.h"
+#include "tests/test_engine_file.h"
 #include "tests/th08/fakes/fake.h"
 #include "tests/th08/th08_anm_builder.h"
 #include "tests/th08/th08_gui_setup.h"
@@ -8,6 +9,7 @@
 #include "th08/ascii.h"
 #include "th08/buttons.h"
 #include "th08/data.h"
+#include "th08/engine_config.h"
 #include "th08/game_time.h"
 #include "th08/gui.h"
 #include "th08/playfield.h"
@@ -532,6 +534,36 @@ TEST(the_popups_draw_their_texts)
     CHECK(value != nullptr);
     CHECK(value->scale_x == 2.0f);
     M_TearDown();
+}
+
+TEST(center_notices_centers_translated_notices_at_their_adjusted_position)
+{
+    TestEngineFile_Load(
+        EngineConfig_Load,
+        "{gui_layout: {center_notices: true},"
+        "strings: {NOTICE_FULL_POWER: 'Full Power!',"
+        "SPELL_BONUS_NOTICE: 'Captured!'}}");
+    M_SetUp("centered_notices", STAGE_1);
+    Gui_ShowFullPowerPopup();
+    // The notice slides in for 30 frames.
+    GuiSetup_Run(31);
+    Gui_ShowSpellCardBonus(5678);
+    M_Draw();
+    CHECK(g_Gui->popups.notice.pos.x == 104.0f);
+    const ASCII_STRING *const full = M_FindString("Full Power!");
+    CHECK(full != nullptr);
+    CHECK(full->pos.x == 152.0f);
+    const ASCII_STRING *const card = M_FindString("Captured!");
+    CHECK(card != nullptr);
+    CHECK(card->pos.x == 165.5f);
+    Gui_ShowSpellFailedPopup(true);
+    GuiSetup_Run(31);
+    M_Draw();
+    const ASCII_STRING *const failed = M_FindString("Last Spell Failed");
+    CHECK(failed != nullptr);
+    CHECK(failed->pos.x > 122.49f && failed->pos.x < 122.51f);
+    M_TearDown();
+    EngineConfig_Free();
 }
 
 TEST(the_text_box_opens_with_the_dialogue_timer)
