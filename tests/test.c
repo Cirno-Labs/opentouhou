@@ -113,32 +113,15 @@ static double M_Seconds(void)
 #endif
 }
 
-// Reads the part argument "K/N" into its part K, from 1, and its count N.
-static bool M_ParsePart(
-    const char *const arg, int *const part, int *const count)
-{
-    char end;
-    return sscanf(arg, "%d/%d%c", part, count, &end) == 2 && *count >= 1
-        && *part >= 1 && *part <= *count;
-}
-
-int main(const int argc, char **const argv)
+int main(void)
 {
     setvbuf(stdout, nullptr, _IONBF, 0);
 #ifndef _WIN32
     signal(SIGTERM, M_OnTerm);
 #endif
-    int part = 1;
-    int count = 1;
-    if (argc > 2 || (argc == 2 && !M_ParsePart(argv[1], &part, &count))) {
-        fprintf(stderr, "usage: %s [K/N]\n", argv[0]);
-        return EXIT_FAILURE;
-    }
-    int ran = 0;
     int failed = 0;
     int skipped = 0;
-    for (int i = part - 1; i < g_TestCaseCount; i += count) {
-        ran++;
+    for (int i = 0; i < g_TestCaseCount; i++) {
         const int failures_before = g_TestFailures;
         g_TestRunning = g_TestCases[i].name;
         const double start = M_Seconds();
@@ -154,7 +137,7 @@ int main(const int argc, char **const argv)
         }
         printf("  %s  %s  %.3f s\n", status, g_TestCases[i].name, seconds);
     }
-    const int passed = ran - failed - skipped;
+    const int passed = g_TestCaseCount - failed - skipped;
     printf("%d passed, %d failed, %d skipped\n", passed, failed, skipped);
     if (failed > 0) {
         return EXIT_FAILURE;

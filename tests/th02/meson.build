@@ -9,8 +9,6 @@
 # of its module's header, so on every linker here it is never shadowed by
 # the real member of th02_lib or a pc98 module library (see
 # th02-step11-design-fable.md section 2).
-# 'parts': N runs the test as N tests, each with every N-th case, so
-# that none takes long.
 th02_tests = [
   {'name': 'input'},
   {'name': 'tram', 'libs': ['core_io_lib']},
@@ -33,11 +31,11 @@ th02_tests = [
   {'name': 'background'},
   {'name': 'dialogue', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'fakes': ['background', 'playfield', 'player', 'score']},
   {'name': 'stage', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'fakes': ['background', 'enemy_pool', 'playfield']},
-  {'name': 'effect_pool', 'parts': 2, 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'fakes': ['playfield', 'pc98/zun/random']},
+  {'name': 'effect_pool', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'fakes': ['playfield', 'pc98/zun/random']},
   {'name': 'bomb_assets', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'sprites': true},
   {'name': 'font_assets', 'libs': ['core_text_lib', 'core_image_lib', 'core_io_lib'], 'deps': ['sdl3_ttf', 'text_system', 'cc_libm']},
-  {'name': 'sound_effects', 'parts': 4, 'libs': ['core_hash_lib', 'core_io_lib']},
-  {'name': 'music_fade', 'parts': 7, 'libs': ['core_hash_lib', 'core_io_lib'], 'deps': ['core_dep']},
+  {'name': 'sound_effects', 'libs': ['core_hash_lib', 'core_io_lib']},
+  {'name': 'music_fade', 'libs': ['core_hash_lib', 'core_io_lib'], 'deps': ['core_dep']},
   {'name': 'game_over', 'deps': ['core_dep'], 'main': true, 'fakes': ['gameplay', 'scene']},
   {'name': 'options', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'main': true, 'fakes': ['audio', 'scene']},
   {'name': 'high_scores', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'main': true, 'fakes': ['audio', 'scene'], 'env': {'TEST_DIR': tests_tmp / 'th02' / 'high_scores'}},
@@ -53,11 +51,11 @@ th02_tests = [
   {'name': 'item_pool', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'fakes': ['performance', 'player', 'playfield', 'pc98/zun/random', 'score']},
   {'name': 'bomb', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'fakes': ['performance', 'playfield', 'pc98/zun/random', 'score']},
   {'name': 'player', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'fakes': ['bullet_pool', 'performance', 'playfield', 'pc98/zun/random', 'score']},
-  {'name': 'pillar_pool', 'parts': 4, 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'fakes': ['player', 'playfield', 'pc98/zun/random']},
+  {'name': 'pillar_pool', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'fakes': ['player', 'playfield', 'pc98/zun/random']},
   {'name': 'enemy_pool', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'fakes': ['performance', 'player', 'playfield', 'pc98/zun/random', 'score']},
   {'name': 'boss', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'fakes': ['score']},
   {'name': 'gameplay', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'sprites': true, 'fakes': ['audio', 'pc98/zun/random', 'score', 'performance']},
-  {'name': 'ending', 'parts': 5, 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'main': true, 'fakes': ['audio', 'saves', 'scene']},
+  {'name': 'ending', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'main': true, 'fakes': ['audio', 'saves', 'scene']},
   {'name': 'stage_assets', 'libs': ['core_io_lib']},
   {'name': 'bonus', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'main': true, 'fakes': ['bomb', 'effect_pool', 'gameplay', 'item_pool', 'performance', 'player', 'saves', 'scene', 'score', 'stage']},
   {'name': 'sprite_assets', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep']},
@@ -140,26 +138,7 @@ foreach t : th02_test_builds
     link_with: t_libs,
     dependencies: t_deps,
   )
-  t_parts = t.get('parts', 1)
-  if t_parts == 1
-    test('th02/' + t_name, t_exe, suite: 'unit', env: t_env)
-  else
-    # Each part runs every t_parts-th case (tests/test.h), with a TEST_DIR
-    # of its own.
-    foreach k : range(1, t_parts + 1)
-      k_env = t_env
-      if 'TEST_DIR' in t_env
-        k_env += {'TEST_DIR': t_env['TEST_DIR'] / k.to_string()}
-      endif
-      test(
-        'th02/@0@/@1@'.format(t_name, k),
-        t_exe,
-        args: ['@0@/@1@'.format(k, t_parts)],
-        suite: 'unit',
-        env: k_env,
-      )
-    endforeach
-  endif
+  test('th02/' + t_name, t_exe, suite: 'unit', env: t_env)
 endforeach
 
 # One-off executables and tests outside the common th02_lib+sdl3 shape.

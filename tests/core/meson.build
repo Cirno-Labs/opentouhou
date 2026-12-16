@@ -125,26 +125,21 @@ test(
   suite: ['unit', 'core'],
 )
 
-# Two tests, each with every other case (tests/test.h).
-archive_zip_exe = executable(
-  'test_archive_zip',
-  'test_archive_zip.c',
-  implicit_include_directories: false,
-  link_with: [
-    core_archive_lib, core_hash_lib, core_io_lib, core_base_lib,
-    zip_builder_lib,
-  ],
-  dependencies: [zlib, sdl3],
+test(
+  'core/archive/zip',
+  executable(
+    'test_archive_zip',
+    'test_archive_zip.c',
+    implicit_include_directories: false,
+    link_with: [
+      core_archive_lib, core_hash_lib, core_io_lib, core_base_lib,
+      zip_builder_lib,
+    ],
+    dependencies: [zlib, sdl3],
+  ),
+  env: {'TEST_DIR': tests_tmp / 'archive_zip'},
+  suite: ['unit', 'core'],
 )
-foreach k : [1, 2]
-  test(
-    'core/archive/zip/@0@'.format(k),
-    archive_zip_exe,
-    args: ['@0@/2'.format(k)],
-    env: {'TEST_DIR': tests_tmp / 'archive_zip' / k.to_string()},
-    suite: ['unit', 'core'],
-  )
-endforeach
 
 # Each part of core/json has a test named after it.
 foreach part : [
@@ -354,23 +349,18 @@ foreach part : ['no_move', 'two_moves']
 endforeach
 
 if build_games
-  # Each case plays a sound to its end, so each is a test of its own.
-  audio_device_exe = executable(
-    'test_audio_device',
-    'test_audio_device.c',
-    implicit_include_directories: false,
-    link_with: [core_audio_lib, core_io_lib, core_base_lib],
-    dependencies: [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
+  test(
+    'core/audio/device',
+    executable(
+      'test_audio_device',
+      'test_audio_device.c',
+      implicit_include_directories: false,
+      link_with: [core_audio_lib, core_io_lib, core_base_lib],
+      dependencies: [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
+    ),
+    env: {'SDL_AUDIO_DRIVER': 'dummy'},
+    suite: 'unit',
   )
-  foreach k : [1, 2]
-    test(
-      'core/audio/device/@0@'.format(k),
-      audio_device_exe,
-      args: ['@0@/2'.format(k)],
-      env: {'SDL_AUDIO_DRIVER': 'dummy'},
-      suite: 'unit',
-    )
-  endforeach
 
   # The audio backend fake compiles once, for every audio test.
   test_audio_backend_fake = static_library(
@@ -380,9 +370,7 @@ if build_games
     dependencies: [sdl3],
     build_by_default: false,
   ).extract_all_objects(recursive: false)
-  # Each runs as that many tests, each with every N-th case (tests/test.h).
-  audio_tests = {'audio': 3, 'audio_decoder': 1, 'audio_resampler': 1, 'audio_live': 1}
-  foreach part, parts : audio_tests
+  foreach part : ['audio', 'audio_decoder', 'audio_resampler', 'audio_live']
     part_exe = executable(
       'test_' + part,
       'test_' + part + '.c',
@@ -391,18 +379,7 @@ if build_games
       link_with: [core_audio_lib, core_io_lib, core_base_lib],
       dependencies: [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
     )
-    if parts == 1
-      test('core/' + part.replace('_', '/'), part_exe, suite: 'unit')
-    else
-      foreach k : range(1, parts + 1)
-        test(
-          'core/@0@/@1@'.format(part.replace('_', '/'), k),
-          part_exe,
-          args: ['@0@/@1@'.format(k, parts)],
-          suite: 'unit',
-        )
-      endforeach
-    endif
+    test('core/' + part.replace('_', '/'), part_exe, suite: 'unit')
   endforeach
 
   test(
