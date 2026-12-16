@@ -400,7 +400,9 @@ TEST(a_staged_path_must_stay_below_the_game_directory)
     Mem_Free(root);
 }
 
-TEST(a_failed_run_writes_no_case_or_report)
+// A failed capture writes no case; a replay cut short, as when its game
+// quits, keeps the rows that it ran, with their difference from the case.
+TEST(a_failed_run_keeps_only_a_replays_rows)
 {
     char *const root = TestDir_Prepare("driver_failed");
     char *const out_dir = TestDir_Join(root, "out");
@@ -439,9 +441,24 @@ TEST(a_failed_run_writes_no_case_or_report)
         .out_dir = out_dir,
     };
     CHECK(Result_Ignore(Driver_Open(&port, &replay, "native", &driver)));
+    game = (M_GAME) {};
+    for (int i = 0; i < 2; i++) {
+        Driver_EndCalc(driver);
+        CHECK(Result_Ignore(Driver_EndFrame(driver, nullptr)));
+        game.frame++;
+    }
+    differs = false;
     CHECK(Result_Ignore(Driver_Close(driver, false, &differs)));
+    CHECK(differs);
+    char *const state = TestDir_Join(out_dir, "state.bin");
+    CHECK(File_Exists(state));
     char *const report = M_ReadText(out_dir, "report.ini");
-    CHECK(report == nullptr);
+    CHECK(report != nullptr && strstr(report, "rows = 2\n") != nullptr);
+    const char *const missing =
+        "[difference]\nrow = 2\nframe = 2\nmissing = actual\n";
+    CHECK(report != nullptr && strstr(report, missing) != nullptr);
+    Mem_Free(report);
+    Mem_Free(state);
     Mem_Free(script);
     Mem_Free(case_path);
     Mem_Free(out_dir);

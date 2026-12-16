@@ -94,8 +94,8 @@ static void M_Check(const RESULT result)
     }
 }
 
-// Closes the driver, which writes its outputs only after a completed run,
-// and returns the run's exit status.
+// Closes the driver, which writes a capture's case only after a completed
+// run and a replay's rows either way, and returns the run's exit status.
 static int M_Close(const bool completed)
 {
     DRIVER *const driver = m_Retail.driver;

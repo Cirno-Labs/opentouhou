@@ -1044,7 +1044,7 @@ static void M_WriteReport(DRIVER *const driver, WRITER *const out)
     }
     const STATE_DIFF *const diff = &driver->diff;
     M_SetU64(ini, "report", "frames", driver->frame);
-    M_SetU64(ini, "report", "rows", diff->rows);
+    M_SetU64(ini, "report", "rows", driver->rows);
     M_SetU64(ini, "report", "shots", driver->shots);
     if (driver->run->against_dir != nullptr) {
         M_SetU64(ini, "report", "different_shots", driver->different_shots);
@@ -1080,7 +1080,11 @@ static RESULT M_WriteCase(DRIVER *const driver, const ZIP_ENTRY *const state)
     return closed;
 }
 
-static RESULT M_Finish(DRIVER *const driver, const ZIP_ENTRY *const state)
+// Writes the outputs of a run: a capture's case, or a replay's rows and
+// report, which a replay cut short also keeps, without the screenshots'
+// comparison.
+static RESULT M_Finish(
+    DRIVER *const driver, const ZIP_ENTRY *const state, const bool completed)
 {
     const RUN *const run = driver->run;
     if (run->role == RUN_CAPTURE) {
@@ -1091,7 +1095,7 @@ static RESULT M_Finish(DRIVER *const driver, const ZIP_ENTRY *const state)
     MUST(Writer_OpenFile(&writer, path));
     Writer_WriteBytes(&writer, state->data, state->size);
     MUST(Writer_Close(&writer));
-    if (run->against_dir != nullptr) {
+    if (completed && run->against_dir != nullptr) {
         MUST(Compare_Shots(
             run->out_dir, run->against_dir, run->out_dir,
             &driver->different_shots));
@@ -1136,8 +1140,9 @@ RESULT Driver_Close(
         } else {
             Result_Ignore(closed);
         }
-        if (IS_OK(result) && completed) {
-            result = M_Finish(driver, &state);
+        const bool replay = driver->run->role == RUN_REPLAY;
+        if (IS_OK(result) && (completed || replay)) {
+            result = M_Finish(driver, &state, completed);
         }
         Allocator_Free(&g_HeapAllocator, bytes, size);
         Result_Ignore(Writer_Close(&driver->state_out));
