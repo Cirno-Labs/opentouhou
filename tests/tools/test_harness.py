@@ -1,4 +1,4 @@
-"""Tests of tools/harness and tools/stage_rpy without a game."""
+"""Tests of tools/harness without a game."""
 
 import importlib.machinery
 import importlib.util
@@ -21,7 +21,6 @@ def load(name: str) -> ModuleType:
 
 
 harness = load("harness")
-stage_rpy = load("stage_rpy")
 
 
 class HarnessTest(unittest.TestCase):
@@ -175,14 +174,30 @@ class HarnessTest(unittest.TestCase):
         self.assertTrue(archives[1].endswith("lang_en\\"))
         self.assertIn("--thcrap-config", commands[0])
 
-    def test_stage_rpy_stages_into_the_games_slot(self) -> None:
-        with mock.patch.object(stage_rpy.subprocess, "run") as run:
+    def test_capture_rpy_stages_into_the_games_slot(self) -> None:
+        program = self.dir / "th06native"
+        program.touch()
+        rpy = self.dir / "x.rpy"
+        rpy.touch()
+        argv = [
+            "capture",
+            "th06",
+            str(self.dir / "c.othtc"),
+            "--data",
+            str(self.dir),
+            "--rpy",
+            str(rpy),
+            "--headless",
+            "--program",
+            str(program),
+        ]
+        with mock.patch.object(harness.subprocess, "run") as run:
             run.return_value.returncode = 0
-            stage_rpy.main(["th06", "x.rpy", "c.othtc", "--headless"])
+            self.assertEqual(harness.main(argv), 0)
         command = run.call_args.args[0]
-        self.assertEqual(command[1:4], ["capture", "th06", "c.othtc"])
-        self.assertIn("x.rpy=replay/th6_01.rpy", command)
-        self.assertEqual(command[-1], "--headless")
+        self.assertEqual(command[1:3], ["capture", str(self.dir / "c.othtc")])
+        self.assertIn(f"{rpy}=replay/th6_01.rpy", command)
+        self.assertIn("--headless", command)
 
 
 if __name__ == "__main__":

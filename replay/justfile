@@ -64,83 +64,74 @@ native game data:
     "${harness[@]}" replay "$dir/case.othtc" "${data[@]}" --out "$dir/second" "${shots[@]}" --against "$dir/first"
     echo "{{game}} native: $(grep -x 'rows = .*' "$dir/headless/report.ini"), $(grep -x 'shots = .*' "$dir/second/report.ini") match"
 
-# Check a game's native port against its original: capture the original
-# on the retail backend with an input script and replay the case on the
-# native backend headless. With shots, also replay the case on the
-# original with those screenshots and compare the native ones with them.
-# Keeps the case and every run in out when it is given. With mods, such as
-# lang_en, both sides load those thcrap patches from $OPENTOUHOU_PATCHES,
-# the original under thcrap from $OPENTOUHOU_THCRAP. Fails unless every
-# state row matches, since the two backends draw differently.
-[group('replay')]
+# Check a game's native port against its original on the given backend
+# (retail or dosbox).
 [no-cd]
-retail game data script shots="" out="" mods="":
+_compare backend game data script shots="" out="":
     #!/usr/bin/env bash
     set -euo pipefail
     root={{quote(justfile_directory())}}
-    just -f "$root/justfile" replay::build {{game}}
+    if [ "{{backend}}" = "retail" ]; then
+        just -f "$root/justfile" replay::build {{game}}
+    else
+        just -f "$root/justfile" replay::dosbox-x
+    fi
     program=$(just -f "$root/justfile" replay::_native {{game}} debug)
     dir=$(mktemp -d)
     trap 'rm -rf "$dir"' EXIT
     harness=("$root/tools/harness")
     data=(--data {{quote(data)}})
-    mods=()
-    if [ -n {{quote(mods)}} ]; then mods=(--mods {{quote(mods)}}); fi
-    "${harness[@]}" capture {{game}} "$dir/case.othtc" "${data[@]}" --backend retail --script {{quote(script)}} "${mods[@]}"
+    "${harness[@]}" capture {{game}} "$dir/case.othtc" "${data[@]}" --backend {{backend}} --script {{quote(script)}}
     native=(--headless)
     if [ -n {{quote(shots)}} ]; then
-        "${harness[@]}" replay "$dir/case.othtc" "${data[@]}" --backend retail --out "$dir/retail" --shots {{quote(shots)}}
-        native=(--shots {{quote(shots)}} --against "$dir/retail" --system-fonts)
+        "${harness[@]}" replay "$dir/case.othtc" "${data[@]}" --backend {{backend}} --out "$dir/{{backend}}" --shots {{quote(shots)}}
+        native=(--shots {{quote(shots)}} --against "$dir/{{backend}}")
+        if [ "{{backend}}" = "retail" ]; then native+=(--system-fonts); fi
     fi
     status=0
     "${harness[@]}" replay "$dir/case.othtc" "${data[@]}" --program "$program" --out "$dir/native" "${native[@]}" || status=$?
     cat "$dir/native/report.ini"
     if [ -n {{quote(shots)}} ]; then cat "$dir/native/shots.tsv"; fi
+    if [ "{{backend}}" = "dosbox" ]; then
+        "${harness[@]}" rows "$dir/case.othtc" "$dir/native" --limit 10 || true
+    fi
     if [ -n {{quote(out)}} ]; then
         mkdir -p {{quote(out)}}
         cp -r "$dir/case.othtc" "$dir/native" {{quote(out)}}
-        if [ -d "$dir/retail" ]; then cp -r "$dir/retail" {{quote(out)}}; fi
+        if [ -d "$dir/{{backend}}" ]; then cp -r "$dir/{{backend}}" {{quote(out)}}; fi
     fi
     [ "$status" -le 1 ] && ! grep -qx '\[difference\]' "$dir/native/report.ini"
 
-# Capture one case per .rpy file under the directory replays into out, at
-# the same relative path: the retail backend stages each into the
-# original's replay slot and plays it.
+# Check a Windows game's native port against its original on the retail backend.
 [group('replay')]
 [no-cd]
-rpy-cases game data replays out:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    root={{quote(justfile_directory())}}
-    just -f "$root/justfile" replay::build {{game}}
-    mkdir -p {{quote(out)}}
-    shopt -s nullglob globstar
-    for rpy in {{quote(replays)}}/**/*.rpy; do
-        name=${rpy#{{quote(replays)}}/}
-        name=${name%.rpy}
-        mkdir -p "$(dirname {{quote(out)}}/"$name")"
-        "$root/tools/stage_rpy" {{game}} "$rpy" {{quote(out)}}/"$name.othtc" \
-            --backend retail --data {{quote(data)}} --headless > /dev/null
-        echo "captured $name"
-    done
+retail game data script shots="" out="": (_compare "retail" game data script shots out)
+
+# Check a PC-98 game's native port against its original on the dosbox backend.
+[group('replay')]
+[no-cd]
+dosbox game data script shots="" out="": (_compare "dosbox" game data script shots out)
+
+# Capture one case per .rpy file under the directory replays into out.
+[group('replay')]
+[no-cd]
+rpy-cases game data replays out jobs="1":
+    just -f {{justfile_directory()}}/justfile replay::build {{game}}
+    {{quote(justfile_directory())}}/tools/harness capture-batch {{game}} {{quote(replays)}} {{quote(out)}} \
+        --kind rpy --backend retail --data {{quote(data)}} --jobs {{jobs}}
 
 # Replay every case file under the directory cases on the native backend
 # headless, with a release build and one process per case, and fail unless
-# every state row of every case matches. A case with mods, such as an _en
-# case, loads them from $OPENTOUHOU_PATCHES and fails without it.
+# every state row of every case matches.
 [group('replay')]
 [no-cd]
 check game data cases jobs=num_cpus(): (_check game data cases jobs "")
 
 # Do what check does, but replay only the cases whose inputs changed since
-# they last passed: the case, the game's native program, tools/harness and
-# the path, size and time of each data file (see tools/cached_run). A case
-# that passes keeps a stamp under the build's replay-stamps directory; a
-# case that fails keeps none. With $OPENTOUHOU_PATCHES, the patches count
-# as data.
+# they last passed.
 [group('replay')]
 [no-cd]
-check-changed game data cases jobs=num_cpus(): (_check game data cases jobs "cached")
+check-changed game data cases jobs=num_cpus(): (_check game data cases jobs "--cached")
 
 [no-cd]
 _check game data cases jobs cached:
@@ -148,47 +139,8 @@ _check game data cases jobs cached:
     set -euo pipefail
     root={{quote(justfile_directory())}}
     program=$(just -f "$root/justfile" replay::_native {{game}} release)
-    shopt -s nullglob globstar
-    list=({{quote(cases)}}/**/*.othtc)
-    out=$(mktemp -d)
-    trap 'rm -rf "$out"' EXIT
-    replay='"$2/tools/harness" replay "$1" --program "$5" --data "$3" --out "$4/$name" --headless'
-    if [ -n {{quote(cached)}} ]; then
-        stamps="$(dirname "$program")/replay-stamps/{{game}}"
-        patches=()
-        if [ -n "${OPENTOUHOU_PATCHES:-}" ]; then patches=(--stat "$OPENTOUHOU_PATCHES"); fi
-        key=$("$root/tools/cached_run" key --program "$program" --input "$root/tools/harness" \
-            --stat {{quote(data)}} "${patches[@]}")
-        export stamps key
-        replay='"$2/tools/cached_run" run "$stamps/$name.stamp" --key "$key" --input "$1" -- '$replay
-    fi
-    printf '%s\0' "${list[@]}" | xargs -0 -P {{jobs}} -I{} sh -c \
-        'name=${1#"$6"/}; name=${name%.othtc}; mkdir -p "$(dirname "$4/$name")"; '"$replay"' > "$4/$name.log" 2>&1 || touch "$4/$name.fail"' \
-        _ {} "$root" {{quote(data)}} "$out" "$program" {{quote(cases)}}
-    failed=0
-    cached=0
-    for case in "${list[@]}"; do
-        name=${case#{{quote(cases)}}/}
-        name=${name%.othtc}
-        if [ -e "$out/$name.fail" ]; then
-            failed=$((failed + 1))
-            echo "FAIL $name"
-            cat "$out/$name.log" "$out/$name/report.ini" 2> /dev/null || true
-        elif [ -n {{quote(cached)}} ] && grep -qx cached "$out/$name.log"; then
-            cached=$((cached + 1))
-            echo "ok   $name cached"
-        elif [ -e "$out/$name/report.ini" ]; then
-            echo "ok   $name $(grep -x 'rows = .*' "$out/$name/report.ini")"
-        else
-            failed=$((failed + 1))
-            echo "FAIL $name: no report"
-            cat "$out/$name.log"
-        fi
-    done
-    summary="${#list[@]} cases, $failed failed"
-    if [ -n {{quote(cached)}} ]; then summary+=", $cached cached"; fi
-    echo "$summary"
-    [ "${#list[@]}" -gt 0 ] && [ "$failed" -eq 0 ]
+    exec "$root/tools/harness" check {{game}} {{quote(cases)}} \
+        --program "$program" --data {{quote(data)}} --jobs {{jobs}} {{cached}}
 
 # Measure the code of a game that the case files under the directory cases
 # reach: replay them on a coverage build of the native backend, then print
@@ -204,15 +156,9 @@ coverage game data cases jobs=num_cpus():
     just -f "$root/justfile" _docker_run linux media build --target coverage >&2
     build="$root/build/linux/coverage"
     find "$build" -name '*.gcda' -delete
-    shopt -s nullglob globstar
-    list=({{quote(cases)}}/**/*.othtc)
-    out=$(mktemp -d)
-    trap 'rm -rf "$out"' EXIT
     # The build records into /app; GCOV_PREFIX moves that to this checkout.
-    printf '%s\0' "${list[@]}" | GCOV_PREFIX="$root" GCOV_PREFIX_STRIP=1 xargs -0 -P {{jobs}} -I{} sh -c \
-        'name=${1#"$6"/}; name=${name%.othtc}; mkdir -p "$(dirname "$4/$name")"; "$2/tools/harness" replay "$1" --program "$5" --data "$3" --out "$4/$name" --headless > "$4/$name.log" 2>&1 || echo "FAIL $name"' \
-        _ {} "$root" {{quote(data)}} "$out" "$build/{{game}}native" {{quote(cases)}}
-    echo "${#list[@]} cases"
+    GCOV_PREFIX="$root" GCOV_PREFIX_STRIP=1 "$root/tools/harness" check {{game}} {{quote(cases)}} \
+        --program "$build/{{game}}native" --data {{quote(data)}} --jobs {{jobs}} --keep-going
     "$root/tools/coverage_report" "$build" "$root/src/{{game}}"
 
 # Pull or build the patched DOSBox-X and tag it opentouhou-dosbox-x locally.
@@ -257,12 +203,7 @@ dosbox-x-test shot="": dosbox-x
             exit "$status"'
     if [ -n {{quote(shot)}} ]; then cp "$dir/shot.ppm" {{quote(shot)}}; fi
 
-# Check the dosbox backend end to end with its test game: build the Linux
-# programs, assemble FRAMES.COM, capture replay/dosbox/test/frames.txt,
-# replay the case headless and twice with screenshots, and check the run's
-# sums in case.ini, its work/, pinned captures by flag and by script line
-# that replay and recapture pinned with no flag, and the watchdog of a run
-# that hangs.
+# Check the dosbox backend end to end with its test game.
 [group('replay')]
 [no-cd]
 dosbox-test: dosbox-x
@@ -294,7 +235,7 @@ dosbox-test: dosbox-x
     "${harness[@]}" replay "$dir/pinned.othtc" "${data[@]}" --out "$dir/pinned" --headless
     { echo "backend clock pinned"; cat "$root/replay/dosbox/test/frames.txt"; } > "$dir/pinned.txt"
     "${harness[@]}" capture dostest "$dir/scripted.othtc" "${data[@]}" --script "$dir/pinned.txt"
-    "$root/tools/recapture" dostest "$dir/scripted.othtc" "$dir/recaptured.othtc" "${data[@]}"
+    "${harness[@]}" recapture dostest "$dir/scripted.othtc" "$dir/recaptured.othtc" "${data[@]}"
     unzip -p "$dir/recaptured.othtc" case.ini | grep -qx 'clock = pinned' || { echo "the recapture lacks clock = pinned"; exit 1; }
     "${harness[@]}" replay "$dir/recaptured.othtc" "${data[@]}" --out "$dir/recaptured" --headless
     status=0
@@ -329,94 +270,16 @@ dosbox-cow-test: dosbox-x
     printf 'after\r\n' | cmp - "$dir/CHANGED.TXT"
     echo "DOSBox image writes stay in RAM; backing and adjacent data match"
 
-# Check a PC-98 game's native port against its original: capture the
-# original on the dosbox backend with an input script and replay the case
-# on the native backend headless, then print the first rows that differ.
-# With shots, also replay the case on the original with those screenshots
-# and compare the native ones with them. Keeps the case and every run in
-# out when it is given. Fails unless every state row matches.
-[group('replay')]
-[no-cd]
-dosbox game data script shots="" out="": dosbox-x
-    #!/usr/bin/env bash
-    set -euo pipefail
-    root={{quote(justfile_directory())}}
-    program=$(just -f "$root/justfile" replay::_native {{game}} debug)
-    dir=$(mktemp -d)
-    trap 'rm -rf "$dir"' EXIT
-    harness=("$root/tools/harness")
-    data=(--data {{quote(data)}})
-    "${harness[@]}" capture {{game}} "$dir/case.othtc" "${data[@]}" --backend dosbox --script {{quote(script)}}
-    native=(--headless)
-    if [ -n {{quote(shots)}} ]; then
-        "${harness[@]}" replay "$dir/case.othtc" "${data[@]}" --backend dosbox --out "$dir/dosbox" --shots {{quote(shots)}}
-        native=(--shots {{quote(shots)}} --against "$dir/dosbox")
-    fi
-    status=0
-    "${harness[@]}" replay "$dir/case.othtc" "${data[@]}" --program "$program" --out "$dir/native" "${native[@]}" || status=$?
-    cat "$dir/native/report.ini"
-    if [ -n {{quote(shots)}} ]; then cat "$dir/native/shots.tsv"; fi
-    "${harness[@]}" rows "$dir/case.othtc" "$dir/native" --limit 10 || true
-    if [ -n {{quote(out)}} ]; then
-        mkdir -p {{quote(out)}}
-        cp -r "$dir/case.othtc" "$dir/native" {{quote(out)}}
-        if [ -d "$dir/dosbox" ]; then cp -r "$dir/dosbox" {{quote(out)}}; fi
-    fi
-    [ "$status" -le 1 ] && ! grep -qx '\[difference\]' "$dir/native/report.ini"
-
-# Capture one case per input script under the directory scripts into out,
-# at the same relative path: the dosbox backend plays each on the original,
-# one process per script. A case there without a script next to it is
-# captured again from its own inputs. Each script must set its frames,
-# and each capture stops after an hour.
+# Capture one case per input script (or recapture cases without a script)
+# under scripts into out on the dosbox backend.
 [group('replay')]
 [no-cd]
 dosbox-cases game data scripts out jobs="2": dosbox-x
-    #!/usr/bin/env python3
-    import subprocess, sys
-    from concurrent.futures import ThreadPoolExecutor
-    from pathlib import Path
+    just -f {{justfile_directory()}}/justfile _build linux media debug >&2
+    {{quote(justfile_directory())}}/tools/harness capture-batch {{game}} {{quote(scripts)}} {{quote(out)}} \
+        --kind scripts --backend dosbox --data {{quote(data)}} --jobs {{jobs}}
 
-    root = Path({{quote(justfile_directory())}})
-    scripts = Path({{quote(scripts)}})
-    out = Path({{quote(out)}})
-    sources = sorted(scripts.glob("**/*.txt"))
-    for script in sources:
-        if not any(line.split()[:1] == ["frames"] for line in script.read_text().splitlines()):
-            sys.exit(f"{script}: needs a frames line")
-    sources += sorted(c for c in scripts.glob("**/*.othtc") if not c.with_suffix(".txt").exists())
-    subprocess.run(["just", "-f", str(root / "justfile"), "_build", "linux", "media", "debug"], check=True, stdout=sys.stderr)
-
-    def capture(source):
-        name = source.relative_to(scripts).with_suffix("")
-        case = out / name.with_suffix(".othtc")
-        log = out / name.with_suffix(".log")
-        case.parent.mkdir(parents=True, exist_ok=True)
-        if source.suffix == ".txt":
-            command = [root / "tools/harness", "capture", {{quote(game)}}, case, "--script", source]
-        else:
-            command = [root / "tools/recapture", {{quote(game)}}, source, case]
-        command += ["--backend", "dosbox", "--data", {{quote(data)}}]
-        with open(log, "w") as f:
-            try:
-                ok = subprocess.run(command, stdout=f, stderr=subprocess.STDOUT, timeout=3600).returncode == 0
-            except subprocess.TimeoutExpired:
-                ok = False
-        if ok:
-            log.unlink()
-            print(f"captured {name}")
-        else:
-            print(f"FAIL {name}: see {log}")
-
-    with ThreadPoolExecutor(int({{quote(jobs)}})) as pool:
-        list(pool.map(capture, sources))
-
-# Check a person's play of a PC-98 game against its original: capture the
-# play on the native backend in a window, then capture the original on the
-# dosbox backend with the play's inputs and replay that case on the native
-# backend headless. Keeps live.othtc, case.othtc and the native run in
-# out. After the first row that differs, the inputs no longer fit the
-# original, so that row is the finding.
+# Check a person's play of a PC-98 game against its original.
 [group('replay')]
 [no-cd]
 live-dosbox game data out: dosbox-x
@@ -438,3 +301,10 @@ live-dosbox game data out: dosbox-x
     cat "$out/native/report.ini"
     "${harness[@]}" rows "$out/case.othtc" "$out/native" --limit 10 || true
     [ "$status" -le 1 ] && ! grep -qx '\[difference\]' "$out/native/report.ini"
+
+# Run native-Windows GPU lockstep replays on a remote desktop configured in a
+# git-excluded INI file (default: .replay-remote.ini).
+[group('replay')]
+[no-cd]
+lockstep-remote game *args:
+    python3 {{quote(justfile_directory())}}/tools/screen_grid/remote_lockstep.py {{quote(game)}} {{args}}

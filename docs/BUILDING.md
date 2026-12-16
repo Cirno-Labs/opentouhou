@@ -393,7 +393,8 @@ their replay recorders, such as `th06record`. All are used locally and
 never packaged or released.
 
 `tools/harness` captures and replays cases on either backend, and
-`tools/stage_rpy` captures a case that plays a game's own `.rpy` file.
+`tools/harness capture --rpy` captures a case that plays a game's own `.rpy`
+file.
 `tools/screen_grid/screen_grid` replays cases on both backends and
 writes a page of the screenshot pairs that differ, worst first.
 [REPLAY.md](REPLAY.md) gives the recipes that run them. Cases, `.rpy`

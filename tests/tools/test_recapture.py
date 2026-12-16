@@ -1,4 +1,4 @@
-"""Tests of tools/recapture: the input script that it rebuilds from a
+"""Tests of tools/harness recapture: the input script that it rebuilds from a
 case."""
 
 import importlib.machinery
@@ -24,7 +24,7 @@ def load_tool(path: Path) -> ModuleType:
     return module
 
 
-RECAPTURE = load_tool(TOOLS_DIR / "recapture")
+HARNESS = load_tool(TOOLS_DIR / "harness")
 
 CASE_INI = """[case]
 frames = 120
@@ -57,14 +57,25 @@ class RecaptureTest(unittest.TestCase):
         the script that it passes."""
         scripts = []
 
-        def capture(command: list[str]) -> subprocess.CompletedProcess:
+        def capture(command: list[str], env=None) -> subprocess.CompletedProcess:
             path = Path(command[command.index("--script") + 1])
             scripts.append(path.read_text())
             return subprocess.CompletedProcess(command, 0)
 
-        args = ["th06", str(self.source), str(self.dir / "new.othtc")]
-        with mock.patch.object(RECAPTURE.subprocess, "run", capture):
-            self.assertEqual(RECAPTURE.main(args), 0)
+        program = self.dir / "th06native"
+        program.touch()
+        args = [
+            "recapture",
+            "th06",
+            str(self.source),
+            str(self.dir / "new.othtc"),
+            "--data",
+            str(self.dir),
+            "--program",
+            str(program),
+        ]
+        with mock.patch.object(HARNESS.subprocess, "run", capture):
+            self.assertEqual(HARNESS.main(args), 0)
         return scripts[0].splitlines()
 
     def test_keeps_the_description_first(self) -> None:
@@ -82,7 +93,7 @@ class RecaptureTest(unittest.TestCase):
 
     def test_splits_no_description(self) -> None:
         lines = ["frames 1", "# not a description", "1 shot"]
-        self.assertEqual(RECAPTURE.split_description(lines), ([], lines))
+        self.assertEqual(HARNESS.split_description(lines), ([], lines))
 
 
 if __name__ == "__main__":
