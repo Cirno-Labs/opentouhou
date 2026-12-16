@@ -122,6 +122,12 @@ void Ascii_Reset(void);
 // gauge's ends at the session's gauge limits.
 void Ascii_StartScripts(void);
 
+// Steps the demo icon and the frame counter calcs times, as the update
+// element does in the original's calcs that load a scene. The popups that
+// they tick and the scripts that they step are those that the load
+// clears and starts again at its end.
+void Ascii_RunLoadCalcs(int32_t calcs);
+
 // Updates the frame rate shown at the bottom of the screen and, in a
 // replay, the recorded frame rate shown under the play area.
 void Ascii_SetFrameRate(float rate);

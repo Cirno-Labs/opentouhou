@@ -75,3 +75,10 @@ extern const SCENE_FLOW g_SceneFlow;
 // Runs the init of every scene, starts the driver on g_SceneFlow and adds
 // the element that runs first in every calc.
 RESULT Scene_Register(void);
+
+// Sets the calcs that the original's load took before the next calc, as
+// the original counted them in a lockstep run. A switch in that calc runs
+// them: the reads of the buttons and the steps of the demo icon and the
+// interface's frame counter. Without a count, a switch to the title reads
+// the buttons as often as the cases' machine did and steps nothing.
+void Scene_SetLoadCalcs(int32_t calcs);

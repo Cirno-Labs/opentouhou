@@ -44,6 +44,11 @@ static void M_CalcEnd(void *const arg, void *const data)
     Driver_EndCalc(*driver);
 }
 
+static void M_RunSkippedCalcs(void *const context, const uint32_t calcs)
+{
+    Scene_SetLoadCalcs((int32_t)calcs);
+}
+
 static void M_Hook(void *const context, DRIVER *const driver)
 {
     DRIVER **const hooked = context;
@@ -59,6 +64,7 @@ int main(int argc, char **argv)
             .context = &driver,
             .sample = Th08Native_Sample,
             .idle = M_Idle,
+            .run_skipped_calcs = M_RunSkippedCalcs,
         },
         .game = &g_GameDesc,
         .hook = M_Hook,
