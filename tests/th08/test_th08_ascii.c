@@ -10,6 +10,7 @@
 #include "th08/game_time.h"
 #include "th08/player.h"
 #include "th08/playfield.h"
+#include "th08/replay.h"
 #include "th08/saves.h"
 #include "th08/session.h"
 #include "th08/settings.h"
@@ -554,6 +555,24 @@ TEST(a_tick_keeps_the_screen_of_the_tick_before)
     Th08Data_Unmount();
     GfxRecorder_Stop();
     Mem_Free(m_Directory);
+}
+
+TEST(a_replay_shows_its_recorded_frame_rate_under_the_play_area)
+{
+    M_Setup("replay_rate");
+    Replay_Reset();
+    Session_SetPlaying(true);
+    Session_SetReplay(true);
+    Ascii_SetFrameRate(59.5f);
+    M_Draw();
+    // "59.50fps", then the replay's 60.
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 10);
+    CHECK(M_X(8) == 384.0f && M_Y(8) == 448.0f);
+    CHECK_EQ_INT(M_Color(8), COLOR_ARGB(0xff, 0xff, 0xff, 0xd0));
+    CHECK_EQ_INT(g_AsciiText->color, COLOR_WHITE);
+    Session_SetReplay(false);
+    Session_SetPlaying(false);
+    M_Teardown();
 }
 
 TEST(frame_rate_keeps_the_text_style)
