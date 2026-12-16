@@ -261,7 +261,6 @@ th08_tests = {
     },
     'th08/scenes/title': {
       'part': 'th08_title',
-      'parts': 2,
       'sources': th08_data + [
         '../audio_backend_fake.c',
         'th08_notes.c',
@@ -326,27 +325,5 @@ foreach name, t : th08_tests
   foreach var : t.get('env', [])
     t_env += {var: var == 'TEST_FONT_DIR' ? test_fonts : tests_tmp / part}
   endforeach
-  # 'parts': N runs the test as N tests, each with every N-th case.
-  t_parts = t.get('parts', 1)
-  if t_parts == 1
-    test(name, t_exe, env: t_env, suite: 'unit')
-  else
-    # Each part runs every t_parts-th case (tests/test.h), with directories
-    # of its own: TEST_DIR and XDG_DATA_HOME both.
-    foreach k : range(1, t_parts + 1)
-      k_env = t_env
-      foreach var : ['TEST_DIR', 'XDG_DATA_HOME']
-        if var in t_env
-          k_env += {var: t_env[var] / k.to_string()}
-        endif
-      endforeach
-      test(
-        '@0@/@1@'.format(name, k),
-        t_exe,
-        args: ['@0@/@1@'.format(k, t_parts)],
-        env: k_env,
-        suite: 'unit',
-      )
-    endforeach
-  endif
+  test(name, t_exe, env: t_env, suite: 'unit')
 endforeach

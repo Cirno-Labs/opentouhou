@@ -6,11 +6,9 @@
 # fakes/fake.c; pc98/<path> is ../pc98/fakes/<path>.c). A fake is a
 # complete definition of its module's header, so the real member of
 # th03_lib or a pc98 module library is never pulled in beside it.
-# 'parts': N runs the test as N tests, each with every N-th case, so
-# that none takes long.
 th03_tests = [
   {'name': 'music_room', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
-  {'name': 'ending', 'parts': 3, 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
+  {'name': 'ending', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
   {'name': 'cutscene', 'host': false, 'main': true, 'fakes': ['audio']},
   {'name': 'game_over', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
   {'name': 'winner', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
@@ -18,7 +16,7 @@ th03_tests = [
   {'name': 'input', 'host': false, 'main': true},
   {'name': 'session', 'host': false, 'main': true},
   {'name': 'battle_result', 'host': false, 'main': true},
-  {'name': 'gameplay', 'parts': 3, 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
+  {'name': 'gameplay', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
   {'name': 'program', 'sources': ['../audio_backend_fake.c'], 'main': true, 'fakes': ['cutscene', 'data', 'ending', 'font_assets', 'game_over', 'gameplay', 'music_room', 'pc98/zun/logo1', 'present', 'saves', 'scene', 'high_scores', 'scenes/high_scores', 'select', 'stage_intro', 'title', 'winner']},
   {'name': 'wait', 'host': false, 'main': true},
   {'name': 'sprite_assets', 'host': false, 'main': true},
@@ -31,7 +29,7 @@ th03_tests = [
   {'name': 'menu', 'host': false, 'main': true},
   {'name': 'title', 'main': true, 'fakes': ['audio', 'input', 'music_room', 'program', 'scene', 'select']},
   {'name': 'dialogue', 'main': true, 'fakes': ['cutscene', 'gameplay', 'input', 'program', 'scene']},
-  {'name': 'select', 'parts': 2, 'main': true, 'fakes': ['input', 'program', 'scene']},
+  {'name': 'select', 'main': true, 'fakes': ['input', 'program', 'scene']},
   {'name': 'stage_intro', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
   {'name': 'hud', 'host': false, 'main': true, 'fakes': ['audio', 'pc98/zun/random']},
   {'name': 'hud_counters', 'host': false, 'main': true, 'fakes': ['audio']},
@@ -59,7 +57,7 @@ th03_tests = [
   {'name': 'select_assets', 'main': true, 'fakes': ['input', 'program', 'scene'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'select_assets'}},
   {'name': 'winner_assets', 'main': true, 'fakes': ['font_assets', 'input', 'program', 'scene'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'winner_assets'}},
   {'name': 'music_room_assets', 'main': true, 'fakes': ['font_assets', 'input', 'pictures', 'program', 'scene'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'music_room_assets'}},
-  {'name': 'battle_assets', 'parts': 2, 'host': false, 'env': {'TEST_DIR': tests_tmp / 'th03' / 'battle_assets'}},
+  {'name': 'battle_assets', 'host': false, 'env': {'TEST_DIR': tests_tmp / 'th03' / 'battle_assets'}},
   {'name': 'cutscene_assets', 'host': false, 'fakes': ['font_assets'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'cutscene_assets'}},
   {'name': 'unlocks', 'host': false, 'env': {'TEST_DIR': tests_tmp / 'th03' / 'unlocks'}},
   {'name': 'saves_settings', 'host': false, 'env': {'TEST_DIR': tests_tmp / 'th03' / 'saves_settings'}},
@@ -124,26 +122,7 @@ foreach t : th03_test_builds
     dependencies: [core_dep, test_deps, sdl3],
   )
   t_env = t.get('env', {})
-  t_parts = t.get('parts', 1)
-  if t_parts == 1
-    test('th03/' + t_name, t_exe, suite: 'unit', env: t_env)
-  else
-    # Each part runs every t_parts-th case (tests/test.h), with a TEST_DIR
-    # of its own.
-    foreach k : range(1, t_parts + 1)
-      k_env = t_env
-      if 'TEST_DIR' in t_env
-        k_env += {'TEST_DIR': t_env['TEST_DIR'] / k.to_string()}
-      endif
-      test(
-        'th03/@0@/@1@'.format(t_name, k),
-        t_exe,
-        args: ['@0@/@1@'.format(k, t_parts)],
-        suite: 'unit',
-        env: k_env,
-      )
-    endforeach
-  endif
+  test('th03/' + t_name, t_exe, suite: 'unit', env: t_env)
 endforeach
 
 # Needs a GL context; docs/BUILDING.md shows how to run it.

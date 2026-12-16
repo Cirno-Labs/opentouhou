@@ -12,23 +12,18 @@ test(
   suite: 'unit',
 )
 
-# Three tests, each with every third case (tests/test.h).
-recorder_exe = executable(
-  'test_recorder',
-  'test_recorder.c',
-  implicit_include_directories: false,
-  link_with: [test_lib, bot_lib],
-  dependencies: [core_dep, sdl3, cc_libm],
+test(
+  'replay/bot/recorder',
+  executable(
+    'test_recorder',
+    'test_recorder.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, bot_lib],
+    dependencies: [core_dep, sdl3, cc_libm],
+  ),
+  env: {'TEST_DIR': tests_tmp / 'recorder'},
+  suite: 'unit',
 )
-foreach k : [1, 2, 3]
-  test(
-    'replay/bot/recorder/@0@'.format(k),
-    recorder_exe,
-    args: ['@0@/3'.format(k)],
-    env: { 'TEST_DIR': tests_tmp / 'recorder' / k.to_string() },
-    suite: 'unit',
-  )
-endforeach
 
 # The game fake compiles once, for every part.
 test_harness_game = static_library(
