@@ -16,6 +16,10 @@
 // its last wait for the calcs.
 #define RETAIL_FINISH_LOADING_SPRITES_CALL 0x0043b886
 #define RETAIL_FINISH_LOADING_SPRITES 0x00448972
+// MainMenu::LoadingThread's call of SpriteEngine::PreloadSurface with the
+// title's picture, before it starts the fade in.
+#define RETAIL_PRELOAD_TITLE_CALL 0x004710c2
+#define RETAIL_PRELOAD_SURFACE 0x00466a60
 // DrawFps's call of AddString with the frame rate, before the one with
 // the replay's speed.
 #define RETAIL_ADD_FPS_CALL 0x00447220
