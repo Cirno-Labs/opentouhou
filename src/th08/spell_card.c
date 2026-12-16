@@ -268,8 +268,9 @@ static void M_ShowSpellName(
     SPELL_CARD_BOMB_BANNER *const bomb = &sc->bomb_banner;
     SPELL_CARD_SPELL_BANNER *const spell = &sc->spell_banner;
     if (face >= 0) {
-        Anm_StartScript(&spell->portrait, GUI_FACE_FIRST_SPRITE(2));
-        Anm_SetSprite(&spell->portrait, GUI_FACE_FIRST_SPRITE(2) + face);
+        const int32_t first = SpellCard_FaceSprite(2);
+        Anm_StartScript(&spell->portrait, first);
+        Anm_SetSprite(&spell->portrait, first + face);
     }
     // The spell card starts the bomb banner's glow and frame, with the
     // scripts of the spell card's.
@@ -581,6 +582,19 @@ void SpellCard_FixEffect(const bool fixed)
 void SpellCard_SetEffectPos(const VEC3 pos)
 {
     m_SpellCard.effect->pos = pos;
+}
+
+void SpellCard_SwapBossFaces(void)
+{
+    m_SpellCard.boss_faces_swapped = !m_SpellCard.boss_faces_swapped;
+}
+
+int32_t SpellCard_FaceSprite(const int32_t face)
+{
+    ASSERT(face >= 0 && face < 4);
+    const bool boss = face >= 2;
+    const bool swapped = boss && m_SpellCard.boss_faces_swapped;
+    return GUI_FACE_FIRST_SPRITE(swapped ? face ^ 1 : face);
 }
 
 // Fades the name out while the player is under it, in the top right

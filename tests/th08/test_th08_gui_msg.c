@@ -307,6 +307,24 @@ TEST(a_speaker_sets_the_faces_and_takes_the_front)
     GuiSetup_TearDown();
 }
 
+TEST(the_first_dialogue_of_stage_6b_swaps_the_boss_faces)
+{
+    MSG_BUILDER msg;
+    MsgBuilder_Init(&msg);
+    const int32_t s = MsgBuilder_BeginScript(&msg);
+    const int32_t sprite[] = { 3, 2 };
+    MsgBuilder_Instr(&msg, s, 0, MSG_OP_SPEAKER_SPRITE, sprite, sizeof(sprite));
+    MsgBuilder_Op(&msg, s, 0, MSG_OP_HALT);
+    GuiSetup_SetUp("swap", STAGE_6B, &msg);
+    Gui_StartMsg(0);
+    GuiSetup_Run(1);
+    CHECK(fake_SpellCard.state.boss_faces_swapped);
+    CHECK_EQ_INT(g_Gui->msg.portraits[3].sprite, M_FACE(2, 2));
+    Gui_StartMsg(0);
+    CHECK(!fake_SpellCard.state.boss_faces_swapped);
+    GuiSetup_TearDown();
+}
+
 TEST(the_text_fills_two_lines_and_then_a_new_page)
 {
     MSG_BUILDER msg;

@@ -4,6 +4,7 @@
 #include "th08/spell_card.h"
 
 #include "tests/th08/fakes/fake.h"
+#include "th08/gui.h"
 
 FAKE_SPELL_CARD fake_SpellCard;
 const SPELL_CARD *const g_SpellCard = &fake_SpellCard.state;
@@ -128,4 +129,16 @@ void SpellCard_FixEffect(const bool fixed)
 void SpellCard_SetEffectPos(const VEC3 pos)
 {
     fake_SpellCard.effect_pos = pos;
+}
+
+void SpellCard_SwapBossFaces(void)
+{
+    fake_SpellCard.state.boss_faces_swapped =
+        !fake_SpellCard.state.boss_faces_swapped;
+}
+
+int32_t SpellCard_FaceSprite(const int32_t face)
+{
+    const bool swapped = face >= 2 && fake_SpellCard.state.boss_faces_swapped;
+    return GUI_FACE_FIRST_SPRITE(swapped ? face ^ 1 : face);
 }

@@ -14,6 +14,7 @@
 #include "th08/session.h"
 #include "th08/settings.h"
 #include "th08/sound.h"
+#include "th08/spell_card.h"
 #include "th08/stage.h"
 
 #include "core/base/assert.h"
@@ -361,7 +362,7 @@ static void M_SetSpeaker(const int32_t who)
 static void M_SetFace(const int32_t who, const int32_t sprite)
 {
     Anm_SetSprite(
-        &m_Gui.msg.portraits[who], GUI_FACE_FIRST_SPRITE(who) + sprite);
+        &m_Gui.msg.portraits[who], SpellCard_FaceSprite(who) + sprite);
 }
 
 // Starts the portrait script or sprite of instr. Retail reads the width of
@@ -369,7 +370,7 @@ static void M_SetFace(const int32_t who, const int32_t sprite)
 static void M_ShowPortrait(const MSG_INSTR *const instr)
 {
     ANM_VM *const portrait = &m_Gui.msg.portraits[instr->who];
-    const int32_t first = GUI_FACE_FIRST_SPRITE(instr->who);
+    const int32_t first = SpellCard_FaceSprite(instr->who);
     if (instr->opcode == MSG_OP_PORTRAIT_SCRIPT) {
         Anm_StartScript(portrait, first + instr->index);
         ASSERT(portrait->sprite_data != nullptr);
@@ -608,7 +609,7 @@ static M_RUN M_RunInstrs(GUI_RESULT *const result)
             break;
         case MSG_OP_NAMEPLATE:
             Anm_StartScript(
-                &gui->msg.nameplates[0], GUI_FACE_FIRST_SPRITE(2) + 1);
+                &gui->msg.nameplates[0], SpellCard_FaceSprite(2) + 1);
             gui->msg.wait_frames = 0;
             break;
         case MSG_OP_STAGE_CLEAR:
@@ -891,10 +892,12 @@ void Gui_StartMsg(const int32_t index)
             Stage_UseSpellBackgrounds(2, g_Stage->spell_background.count);
             break;
         case STAGE_6B:
+            SpellCard_SwapBossFaces();
             Stage_UseSpellBackgrounds(2, g_Stage->spell_background.count);
             M_ShowArt(0x18);
             break;
         case STAGE_EXTRA:
+            SpellCard_SwapBossFaces();
             Stage_UseSpellBackgrounds(2, g_Stage->spell_background.count);
             M_ShowArt(0x19);
             break;

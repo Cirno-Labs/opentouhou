@@ -62,6 +62,8 @@ static void M_SetUp(const char *const case_name)
     M_WriteAnm("face_rm00.anm", 4, 4);
     M_WriteAnm("face_yk00.anm", 4, 4);
     M_WriteAnm("face_st01.anm", 4, 4);
+    M_WriteAnm("face_st06.anm", 4, 4);
+    M_WriteAnm("face_st07.anm", 4, 4);
     GfxRecorder_Start();
     CHECK(Result_Log(Th08Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     Anm_Init(&g_HeapAllocator);
@@ -342,6 +344,24 @@ TEST(a_bomb_shows_and_ends_its_banner)
     SpellCard_EndBombName();
     CHECK_EQ_INT(bomb->name.pending_interrupt, 1);
     CHECK_EQ_INT(bomb->bar.pending_interrupt, 2);
+    M_TearDown();
+}
+
+TEST(swapped_boss_faces_show_the_last_boss_until_added_again)
+{
+    M_SetUp("swap");
+    SpellCard_Remove();
+    Session_SetStage(STAGE_6B);
+    CHECK(Result_Log(SpellCard_Register(), LOG_LEVEL_ERROR));
+    SpellCard_SwapBossFaces();
+    CHECK_EQ_INT(SpellCard_FaceSprite(1), 0x840 + 0x10);
+    CHECK_EQ_INT(SpellCard_FaceSprite(3), 0x840 + 0x20);
+    SpellCard_Start(M_CARD, "Sign", 1, M_BONUS, &m_Enemy, "", "", "");
+    const SPELL_CARD_SPELL_BANNER *const spell = &g_SpellCard->spell_banner;
+    CHECK_EQ_INT(spell->portrait.sprite, 0x840 + 0x30 + 1);
+    SpellCard_Remove();
+    CHECK(Result_Log(SpellCard_Register(), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(SpellCard_FaceSprite(2), 0x840 + 0x20);
     M_TearDown();
 }
 
