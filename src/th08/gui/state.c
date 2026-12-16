@@ -532,6 +532,7 @@ static void M_ClearStage(void)
     if (!M_IsFinalStage() && g_Session->player.bombs < 3.0f && ghost) {
         Session_AddBombs(1);
         Sound_PlayEffect(SOUND_EFFECT_CARD_GET);
+        Gui_RedrawBombs(2);
     }
 }
 
@@ -786,6 +787,8 @@ static RESULT M_Load(void)
     m_Gui.popups.bonus.shown = false;
     m_Gui.popups.notice.shown = false;
     m_Gui.popups.spell_bonus.shown = false;
+    Gui_RedrawLives(2);
+    Gui_RedrawBombs(2);
     Anm_StartScript(&m_Gui.clock_step, M_ASCII_SCRIPT_CLOCK_STEP);
     m_Gui.stage_clear.counted = 0;
     Gui_RedrawHud(M_LOAD_REDRAW_FRAMES);

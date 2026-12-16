@@ -200,8 +200,10 @@ static void M_AddLifeOrBomb(void)
 {
     if (X87_Ftol(g_Session->player.lives) < M_MAX_LIVES) {
         Session_AddLives(1);
+        Gui_RedrawLives(2);
     } else if (X87_Ftol(g_Session->player.bombs) < M_MAX_BOMBS) {
         Session_AddBombs(1);
+        Gui_RedrawBombs(2);
     } else {
         return;
     }
@@ -340,6 +342,7 @@ static bool M_Collect(ITEM *const item)
     case ITEM_BOMB:
         if (X87_Ftol(g_Session->player.bombs) < M_MAX_BOMBS) {
             Session_AddBombs(1);
+            Gui_RedrawBombs(2);
         }
         Session_AddRank(5);
         return false;

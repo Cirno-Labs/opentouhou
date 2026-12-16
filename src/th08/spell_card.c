@@ -371,6 +371,8 @@ void SpellCard_Start(
     sc->bonus_frozen = false;
     M_StartEffect(sc);
     sc->last_spell = g_Session->fight.last_spell != SESSION_LAST_SPELL_NONE;
+    Gui_RedrawBombs(3);
+    Gui_RedrawLives(3);
     if (g_Session->run.in_spell_card_practice) {
         sc->note = note;
         sc->note2 = note2;
@@ -486,6 +488,8 @@ void SpellCard_End(void)
         }
         Player_SetBombCooldown(16);
         Player_MakeInvulnerable(70);
+        Gui_RedrawBombs(3);
+        Gui_RedrawLives(3);
         Sound_PlayEffect(SOUND_EFFECT_SHOT_0_ALT);
         Stage_EndSpellCard();
     }

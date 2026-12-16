@@ -468,6 +468,8 @@ static void M_DrawHud(void)
     if (M_RedrawsHud()) {
         M_DrawHudItems(&draw);
         M_DrawHudFrame(&draw);
+        m_Draw.lives_frames = 2;
+        m_Draw.bombs_frames = 2;
     } else {
         M_DrawHudFrame(&draw);
         M_DrawHudItems(&draw);
@@ -482,9 +484,12 @@ static void M_DrawHud(void)
     for (int32_t i = 0; i < bombs; i++, x += 16.0f) {
         M_HudSprite(M_BOMB_ICON, x, 104.0f, M_ICON_Z, &draw);
     }
-    const bool last_spell =
-        g_Session->fight.last_spell == SESSION_LAST_SPELL_RUNNING;
-    if (last_spell && g_SpellCard->active) {
+    if (m_Draw.lives_frames != 0 || m_Draw.bombs_frames != 0) {
+        const bool last_spell =
+            g_Session->fight.last_spell == SESSION_LAST_SPELL_RUNNING;
+        m_Draw.nullity_shown = last_spell && g_SpellCard->active;
+    }
+    if (m_Draw.nullity_shown) {
         Anm_DrawUnrotated(&g_Gui->lives_bombs_overlay, &draw);
     }
     for (x = 32.0f; x < 368.0f; x += 128.0f) {
@@ -518,6 +523,12 @@ static void M_DrawHud(void)
         Ascii_AddFormat((VEC3) { 488.0f, 136.0f, 0.0f }, "%d", power);
     } else {
         Ascii_AddString((VEC3) { 488.0f, 136.0f, 0.0f }, "MAX");
+    }
+    if (m_Draw.lives_frames != 0) {
+        m_Draw.lives_frames--;
+    }
+    if (m_Draw.bombs_frames != 0) {
+        m_Draw.bombs_frames--;
     }
 }
 
@@ -701,6 +712,16 @@ void Gui_StartHud(void)
 void Gui_RedrawHud(const int32_t frames)
 {
     m_Draw.redraw_frames = frames;
+}
+
+void Gui_RedrawLives(const int32_t frames)
+{
+    m_Draw.lives_frames = frames;
+}
+
+void Gui_RedrawBombs(const int32_t frames)
+{
+    m_Draw.bombs_frames = frames;
 }
 
 void Gui_HideBossBar(void)

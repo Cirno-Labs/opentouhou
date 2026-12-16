@@ -771,7 +771,9 @@ static bool M_UpdateDying(PLAYER_RESULT *const result)
         return false;
     }
     Session_AddLives(-1);
+    Gui_RedrawLives(2);
     Session_SetBombs((float)X87_Ftol(player->shot_type.bombs));
+    Gui_RedrawBombs(2);
     return true;
 }
 
@@ -884,6 +886,7 @@ static void M_StartBomb(const bool forced)
         ? Bomb_StartDissolve(player->pos, player->homing_target)
         : M_StartCharacterBomb(forced);
     player->state.last_word_ready = false;
+    Gui_RedrawBombs(2);
     player->state.bomb_started = true;
     Session_SetBomb(true);
     Timer_Set(&player->state.timer, result.invulnerable_frames);
