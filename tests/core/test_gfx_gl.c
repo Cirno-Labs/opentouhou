@@ -624,12 +624,12 @@ TEST(a_screen_rect_reads_mid_tick_and_drawing_goes_on)
     Image_Free(&rect);
 }
 
-TEST(alpha_test_keeps_fractional_alpha_until_the_comparison)
+TEST(alpha_test_rounds_alpha_to_a_byte_before_the_comparison)
 {
     REQUIRE_GL();
     const GFX_COLOR texels[] = {
+        { 255, 255, 255, 109 },
         { 255, 255, 255, 128 },
-        { 255, 255, 255, 146 },
     };
     GFX_TEXTURE *const texture = M_Texture(2, 1, texels);
     Gfx_BeginTick(BLACK);
