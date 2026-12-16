@@ -7,18 +7,24 @@
 #include "th08/scene.h"
 #include "th08/session.h"
 
+#include "stg/chain.h"
+
 #include <string.h>
 
 #define M_CALC_PRIORITY 1
+// The original's game manager draws here and holds the draws after it.
+#define M_HOLD_PRIORITY 5
 #define M_CLOCK_END 12
 
 typedef struct {
     bool decided;
+    bool left; // the event went out this calc
     bool waits_for_ok; // the event waits for the OK button
     SCENE_EVENT event; // where the stage leads
 } M_BONUS;
 
 static M_BONUS m_Bonus;
+static CHAIN_ELEM m_HoldElem;
 
 // Moves the replay on to the next stage it holds, or ends it.
 static SCENE_EVENT M_NextReplayStage(void)
@@ -75,10 +81,25 @@ static bool M_Decide(void)
     return false;
 }
 
+// Sends the event out. The original's game manager stops drawing the
+// stage from the calc that picks the next scene, so the screen keeps the
+// last frame, which the next stage's loading bar copies.
+static void M_Leave(void)
+{
+    m_Bonus.left = true;
+    Scene_Notify(m_Bonus.event);
+}
+
+static CHAIN_STATUS M_HoldDraw(void *const arg)
+{
+    return m_Bonus.left ? CHAIN_STOP : CHAIN_CONTINUE;
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Bonus, 0, sizeof(m_Bonus));
-    return OK;
+    Chain_InitElem(&m_HoldElem, M_HoldDraw, nullptr);
+    return Chain_AddDraw(&m_HoldElem, M_HOLD_PRIORITY);
 }
 
 static CHAIN_STATUS M_Update(void)
@@ -86,18 +107,19 @@ static CHAIN_STATUS M_Update(void)
     if (!m_Bonus.decided) {
         m_Bonus.decided = true;
         if (M_Decide()) {
-            Scene_Notify(m_Bonus.event);
+            M_Leave();
         }
         return CHAIN_STOP;
     }
     if (!m_Bonus.waits_for_ok || Buttons_IsPressed(BUTTONS_MASK_ok)) {
-        Scene_Notify(m_Bonus.event);
+        M_Leave();
     }
     return CHAIN_STOP;
 }
 
 static void M_End(const SCENE to)
 {
+    Chain_Remove(&m_HoldElem);
 }
 
 const SCENE_STRATEGY g_SceneBonus = {
