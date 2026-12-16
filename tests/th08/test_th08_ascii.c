@@ -398,7 +398,7 @@ TEST(boss_markers_dim_and_flash_by_state)
     CHECK_EQ_INT(M_Sprite(1), 0x9e);
     CHECK_EQ_INT(M_Color(1), COLOR_WHITE);
     CHECK_EQ_INT(M_Sprite(2), 0x9d);
-    CHECK_EQ_INT(M_Color(2), COLOR_ARGB(0x80, 0x40, 0x40, 0xff));
+    CHECK_EQ_INT(M_Color(2), COLOR_ARGB(0x80, 0xff, 0x40, 0x40));
     Chain_RunCalc();
     M_Redraw();
     CHECK_EQ_INT(M_Sprite(1), 0x9d);

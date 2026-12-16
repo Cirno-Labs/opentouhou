@@ -221,7 +221,7 @@ static void M_DrawBossMarkers(ASCII_TEXT *const text, const ANM_DRAW *draw)
         Anm_SetSprite(marker, M_BOSS_MARKER_SPRITE);
         if (state == ASCII_BOSS_MARKER_DIMMED) {
             Anm_SetAlpha(marker, 0x80);
-            M_SetRgb(marker, 0x40, 0x40, 0xff);
+            M_SetRgb(marker, 0xff, 0x40, 0x40);
         } else if (M_IsBossMarkerFlashing(text, state)) {
             Anm_SetSprite(marker, M_BOSS_MARKER_FLASH_SPRITE);
             Anm_SetAlpha(marker, 0xff);

@@ -27,7 +27,7 @@
 // sprite once every 8, 4 or 2 frames and draw as normal between.
 typedef enum : uint8_t {
     ASCII_BOSS_MARKER_NORMAL,
-    ASCII_BOSS_MARKER_DIMMED, // in blue
+    ASCII_BOSS_MARKER_DIMMED, // in red
     ASCII_BOSS_MARKER_FLASH_SLOW,
     ASCII_BOSS_MARKER_FLASH,
     ASCII_BOSS_MARKER_FLASH_FAST,
