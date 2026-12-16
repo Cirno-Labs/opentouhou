@@ -235,10 +235,10 @@ TEST(strings_advance_by_glyph_width_and_scale)
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 5);
     CHECK_EQ_INT(M_Sprite(0), 'A' - 1);
-    CHECK(M_X(0) == 100.0f && M_Y(0) == 50.0f);
-    CHECK(M_X(1) == 122.0f);
-    CHECK(M_X(2) == 166.0f);
-    CHECK(M_X(3) == 100.0f && M_Y(3) == 58.0f);
+    CHECK(M_X(0) == 99.5f && M_Y(0) == 49.5f);
+    CHECK(M_X(1) == 121.5f);
+    CHECK(M_X(2) == 165.5f);
+    CHECK(M_X(3) == 99.5f && M_Y(3) == 57.5f);
     CHECK(M_Width(0) == 16.0f);
     CHECK_EQ_INT(M_Color(0), COLOR_ARGB(0x80, 0x10, 0x20, 0x30));
     CHECK_EQ_INT(M_Sprite(4), 'A' + 0x8a);
@@ -490,8 +490,8 @@ TEST(summary_shows_the_gauge_in_percent_and_the_point_value)
     for (int32_t i = 0; i < 5; i++) {
         CHECK_EQ_INT(M_Sprite(10 + i), points[i]);
     }
-    CHECK(M_X(10) == 144.0f && M_Y(10) == 207.0f);
-    CHECK(M_X(11) == 151.0f);
+    CHECK(M_X(10) == 143.5f && M_Y(10) == 206.5f);
+    CHECK(M_X(11) == 150.5f);
     M_Teardown();
 }
 
@@ -615,7 +615,7 @@ TEST(a_replay_shows_its_recorded_frame_rate_under_the_play_area)
     M_Draw();
     // "59.50fps", then the replay's 60.
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 10);
-    CHECK(M_X(8) == 384.0f && M_Y(8) == 448.0f);
+    CHECK(M_X(8) == 383.5f && M_Y(8) == 447.5f);
     CHECK_EQ_INT(M_Color(8), COLOR_ARGB(0xff, 0xff, 0xff, 0xd0));
     CHECK_EQ_INT(g_AsciiText->color, COLOR_WHITE);
     Session_SetReplay(false);
@@ -635,7 +635,7 @@ TEST(frame_rate_keeps_the_text_style)
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 8);
     CHECK_EQ_INT(M_Color(0), COLOR_WHITE);
-    CHECK(M_X(0) == 512.0f && M_Y(0) == 464.0f);
+    CHECK(M_X(0) == 511.5f && M_Y(0) == 463.5f);
     CHECK_EQ_INT(g_AsciiText->color, COLOR_ARGB(0xff, 0x10, 0x20, 0x30));
     CHECK(g_AsciiText->scale_x == 2.0f);
     CHECK(g_AsciiText->highlight && g_AsciiText->in_arena);
