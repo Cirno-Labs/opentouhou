@@ -1,6 +1,7 @@
 #include "replay/retail/retail.h"
 
 #include "replay/retail/direct3d.h"
+#include "replay/retail/iat.h"
 #include "replay/retail/overlay.h"
 
 #include "core/base/log.h"
@@ -137,6 +138,59 @@ static void M_Present(IDirect3DDevice8 *const device)
     Direct3d_SetDrawing(Driver_WantsDraw(driver));
 }
 
+// Matches Wine's disabled audio drivers for non-live runs: prevents
+// DirectSound / MIDI / waveOut from stalling in headless Windows Session 0
+// when a game toggles music or sound on.
+static HRESULT WINAPI
+M_NoDirectSound(const void *const guid, void **const out, void *const unk)
+{
+    if (out != nullptr) {
+        *out = nullptr;
+    }
+    return (HRESULT)0x88780078; // DSERR_NODRIVER
+}
+
+static UINT WINAPI M_NoMidiOutOpen(
+    void **const out, const UINT dev, const DWORD_PTR cb, const DWORD_PTR inst,
+    const DWORD flags)
+{
+    if (out != nullptr) {
+        *out = nullptr;
+    }
+    return 6; // MMSYSERR_NODRIVER
+}
+
+static UINT WINAPI M_NoWaveOutOpen(
+    void **const out, const UINT dev, const void *const fmt, const DWORD_PTR cb,
+    const DWORD_PTR inst, const DWORD flags)
+{
+    if (out != nullptr) {
+        *out = nullptr;
+    }
+    return 6; // MMSYSERR_NODRIVER
+}
+
+static void M_DisableAudio(const HMODULE module)
+{
+    uintptr_t unused = 0;
+    Iat_Patch(
+        module, "dsound.dll", "DirectSoundCreate8", (uintptr_t)M_NoDirectSound,
+        &unused);
+    Iat_Patch(
+        module, "dsound.dll", "DirectSoundCreate", (uintptr_t)M_NoDirectSound,
+        &unused);
+    Iat_PatchOrdinal(
+        module, "dsound.dll", 11, (uintptr_t)M_NoDirectSound, &unused);
+    Iat_PatchOrdinal(
+        module, "dsound.dll", 1, (uintptr_t)M_NoDirectSound, &unused);
+    Iat_Patch(
+        module, "winmm.dll", "midiOutOpen", (uintptr_t)M_NoMidiOutOpen,
+        &unused);
+    Iat_Patch(
+        module, "winmm.dll", "waveOutOpen", (uintptr_t)M_NoWaveOutOpen,
+        &unused);
+}
+
 static RESULT M_Attach(const RETAIL_PORT *const port)
 {
     m_Retail.port = port;
@@ -186,6 +240,9 @@ static RESULT M_Attach(const RETAIL_PORT *const port)
         "the program does not import Direct3DCreate8");
     Direct3d_SetDrawing(Driver_WantsDraw(m_Retail.driver));
     Direct3d_SetPresenting(run->live);
+    if (!run->live) {
+        M_DisableAudio(module);
+    }
     return port->hook(port->port.context);
 }
 

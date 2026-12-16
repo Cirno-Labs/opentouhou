@@ -2,9 +2,9 @@
 
 #include <string.h>
 
-bool Iat_Patch(
-    HMODULE module, const char *dll, const char *name, uintptr_t hook,
-    uintptr_t *original)
+static bool M_Patch(
+    const HMODULE module, const char *const dll, const char *const name,
+    const uint16_t ordinal, const uintptr_t hook, uintptr_t *const original)
 {
     uint8_t *base = (uint8_t *)module;
     IMAGE_DOS_HEADER *dos_header = (IMAGE_DOS_HEADER *)base;
@@ -33,13 +33,23 @@ bool Iat_Patch(
             (IMAGE_THUNK_DATA *)(base + descriptor->FirstThunk);
         for (; name_thunk->u1.AddressOfData != 0;
              name_thunk++, address_thunk++) {
-            if ((name_thunk->u1.Ordinal & IMAGE_ORDINAL_FLAG) != 0) {
-                continue;
-            }
-            IMAGE_IMPORT_BY_NAME *import_name =
-                (IMAGE_IMPORT_BY_NAME *)(base + name_thunk->u1.AddressOfData);
-            if (strcmp((const char *)import_name->Name, name) != 0) {
-                continue;
+            const bool by_ordinal =
+                (name_thunk->u1.Ordinal & IMAGE_ORDINAL_FLAG) != 0;
+            if (name != nullptr) {
+                if (by_ordinal) {
+                    continue;
+                }
+                IMAGE_IMPORT_BY_NAME *import_name =
+                    (IMAGE_IMPORT_BY_NAME *)(base
+                                             + name_thunk->u1.AddressOfData);
+                if (strcmp((const char *)import_name->Name, name) != 0) {
+                    continue;
+                }
+            } else {
+                if (!by_ordinal
+                    || IMAGE_ORDINAL(name_thunk->u1.Ordinal) != ordinal) {
+                    continue;
+                }
             }
 
             uintptr_t *slot = (uintptr_t *)&address_thunk->u1.Function;
@@ -56,4 +66,18 @@ bool Iat_Patch(
         return false;
     }
     return false;
+}
+
+bool Iat_Patch(
+    HMODULE module, const char *dll, const char *name, uintptr_t hook,
+    uintptr_t *original)
+{
+    return M_Patch(module, dll, name, 0, hook, original);
+}
+
+bool Iat_PatchOrdinal(
+    HMODULE module, const char *dll, uint16_t ordinal, uintptr_t hook,
+    uintptr_t *original)
+{
+    return M_Patch(module, dll, nullptr, ordinal, hook, original);
 }
