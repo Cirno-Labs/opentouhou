@@ -155,9 +155,28 @@ the native run takes each frame, compares it with its own, and keeps
 the pair when a channel differs by more than `--tolerance` (1 by
 default): its own frame, `xor/` and `delta/` in its output directory,
 and the original's frame in `--ring-out DIR`'s `shots/`. A run that
-ends, fails or makes no progress for 10 seconds (2 minutes before its
+ends, fails or runs no frame for 10 seconds (2 minutes before its
 first frame) stops the other with an error. `--stop-at-first` ends
 both at the first pair that differs.
+
+The original skips a number of calcs as it loads that depends on the
+machine's timing, which the port runs at once; a lockstep original
+hands each frame's skipped calcs to the port, which runs them before
+the frame's calc. `--calcs FILE` does the same without a lockstep run:
+a replay on the original writes its skipped calcs there, one `FRAME
+CALCS` line per frame with any, and a native replay runs them at those
+frames. A native replay without either keeps the port's own load calcs.
+
+`--stored DIR` compares a native replay with frames stored earlier
+instead of a live original: the frames of its `--shots` with
+`DIR/shots/FFFFFF.png`, as a lockstep run does, into the same outputs
+and `[lockstep]` counts, with `--ring-out`, `--tolerance`,
+`--max-pairs` and `--stop-at-first`.
+
+A fast replay draws only the frames just before each shot, and also a
+frame whose calc leaves a screen copy pending, such as the pause and
+continue menus taking the paused game: the copy holds that frame's
+screen, as in a run that draws every frame.
 
 `tools/compare_retail/compare_retail run RUN TARGETS...` compares the
 port with the original: it runs both sides of each case in lockstep into
@@ -190,6 +209,33 @@ and the port draws only the frames just before each, as `--fast` does,
 while the original still draws every frame. The report's `sample` gives
 the spec, and `frames` counts the frames compared.
 
+`compare_retail capture STORE TARGETS...` stores the original's frames
+of each case once, and `compare_retail run RUN TARGETS... --stored
+STORE` then compares the port with them without the original, in a
+fraction of a lockstep run's time. STORE holds the stored frames of one
+game, one entry per case, named after the case's path under the game's
+cases (`--cases-dir`) without `.othtc`:
+
+```
+STORE/menu/title_demo_idle/
+  store.ini     the case's SHA-256, the frames spec, the SHA-1 of the
+                original's executables and of DXVK's d3d8.dll and
+                d3d9.dll, the case's mods with the SHA-1 of their
+                patches and thcrap, the date of the capture, and the
+                shots and calcs it holds
+  shots/        FFFFFF.png, the original's frame F
+  frames.txt    the stored frames, one per line
+  calcs.txt     the calcs that the original skipped, FRAME CALCS
+```
+
+capture plays the original alone at `--frames` (every:600 by default),
+drawing every frame, and skips a case whose entry is current: the same
+case, frames, executables, DXVK and patches. `--force` captures it
+again. run `--stored` plays only the port, fast, at the stored frames
+with the stored calcs, and writes the same run as a lockstep compare;
+a case whose entry is missing or stale, by any key but the frames, is
+listed as SKIP and never compared.
+
 `compare_retail view RUN` shows a run in a browser: its cases, every
 frame that differs, worst first by pixels times the largest difference,
 and the kept pairs side by side with zoom; all cases at once list only
@@ -204,9 +250,15 @@ folder, so a fixed case can be run again into a baseline. `--host
 original game, so keep it to a private network. `just
 replay::compare-view RUN` runs it.
 
-`just replay::compare-retail` and `just replay::make-cases` run
+`just replay::compare-retail`, `replay::capture-retail`,
+`replay::compare-stored` and `replay::make-cases` run
 `tools/compare_retail/remote` against a remote Windows/WSL host
-configured in a git-excluded `.replay-remote.ini`:
+configured in a git-excluded `.replay-remote.ini`. capture-retail
+stores the original's frames of cases (`--frames SPEC`, `--force`) in
+`wsl_retail_store/GAME`, and compare-stored compares the port with them
+and brings the run back flat with `--out OUT --name NAME`, as
+compare-retail does. The store sits on a Windows drive, a `/mnt/DRIVE/`
+path, where the Windows runs read it:
 
 ```ini
 [remote]
@@ -218,6 +270,8 @@ win_python = D:\path\to\python.exe
 wsl_data_root = /path/to/game/data
 wsl_cases_root = /path/to/opentouhou-cases
 # Optional: wsl_git_mirror, wsl_patches_dir, wsl_thcrap_dir, wsl_dxvk_x32
+# For capture-retail and compare-stored:
+wsl_retail_store = /mnt/c/path/to/retail/store
 
 [game.th08]
 data_subdir = th08
@@ -237,8 +291,8 @@ report.ini       its frames, rows and screenshots, the first row that
 shots/F.png      the screenshot of frame F, F with 6 digits
 xor/, delta/     with --against: images of each pair that differs
 shots.tsv        with --against: one line per pair
-frames.tsv       with --ring: every frame that differs, one per line,
-                 with its pixels, deltas and bounds
+frames.tsv       with --ring or --stored: every frame that differs,
+                 one per line, with its pixels, deltas and bounds
 work/            every file that the game wrote
 ```
 

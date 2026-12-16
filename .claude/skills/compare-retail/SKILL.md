@@ -36,7 +36,12 @@ paths.
    without tools. On the remote Windows host, `just
    replay::compare-retail GAME CASES... --out OUT` does the same and
    brings the run back flat (docs/REPLAY.md). `compare_retail export`
-   flattens an older run.
+   flattens an older run. To compare again and again, store the
+   original's frames once with `just replay::capture-retail GAME
+   CASES...` (`compare_retail capture`) and compare the port alone with
+   `just replay::compare-stored GAME CASES... --out OUT`
+   (`compare_retail run --stored`); it skips a case whose stored frames
+   are missing or stale.
 3. Show it in a browser: `just replay::compare-view OUT/RUN` (or the
    run itself), `--host 0.0.0.0` for other machines. The cases
    sort worst first; "all cases" lists every differing frame of the run.
