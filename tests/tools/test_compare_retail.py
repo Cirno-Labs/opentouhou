@@ -256,6 +256,42 @@ class CompareRetailTest(unittest.TestCase):
         self.assertFalse((self.grid / "short" / "native" / "work").exists())
         self.assertTrue((self.grid / "short.native.log").is_file())
 
+    def test_run_with_frames_hands_both_sides_the_frames(self) -> None:
+        self.make_case("short", 120)
+        commands = []
+
+        def popen(command, **kwargs):
+            commands.append(command)
+            out = Path(command[command.index("--out") + 1])
+            out.mkdir(parents=True, exist_ok=True)
+            if out.name == "native":
+                (out / "report.ini").write_text(
+                    "[lockstep]\nframes = 2\nsample = every:60\ndifferent_frames = 0\n"
+                )
+            proc = mock.Mock()
+            proc.wait.return_value = 0
+            return proc
+
+        with mock.patch.object(MODULE.subprocess, "Popen", popen):
+            status, out = main(
+                "run",
+                self.grid,
+                self.dir / "cases",
+                "--backend",
+                "dosbox",
+                "--data",
+                self.dir,
+                "--frames",
+                "every:60",
+            )
+        self.assertEqual(status, 0)
+        self.assertIn("short: 2 frames, 0 differ", out)
+        retail, native = sorted(commands, key=lambda c: "--ring-out" in c)
+        for command in (retail, native):
+            self.assertEqual(command[command.index("--shots") + 1], "every:60")
+        self.assertNotIn("--fast", retail)
+        self.assertIn("--fast", native)
+
     def test_run_with_flat_also_writes_the_flat_folder(self) -> None:
         self.make_case("short", 120)
 

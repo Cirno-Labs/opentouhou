@@ -235,6 +235,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--jobs", type=int, default=1)
     p.add_argument("--tolerance", type=int, default=1)
     p.add_argument("--max-pairs", type=int, default=100)
+    p.add_argument(
+        "--frames",
+        metavar="SPEC",
+        help="compare only these frames, as compare_retail run --frames takes them",
+    )
     p.add_argument("--timeout", type=int, default=14400)
     p.add_argument("--patches", help="override wsl_patches_dir from config")
     p.add_argument("--thcrap", help="override wsl_thcrap_dir from config")
@@ -336,6 +341,13 @@ def main(argv: list[str] | None = None) -> int:
             f'dst="{wsl_win_run}/{in_sub}/{rel}"; '
             'mkdir -p "$(dirname "$dst")" && cp -f "$src" "$dst"'
         )
+    frames = args.frames
+    if frames is not None and frames.startswith("@"):
+        # Stages the local list beside the cases, for both sides to read.
+        text = Path(frames[1:]).read_text()
+        target = f'"{wsl_win_run}/frames.txt"'
+        stage.append(f"cat > {target} <<'OTH_FRAMES'\n{text}\nOTH_FRAMES")
+        frames = f"@{win_run}\\frames.txt"
     run_wsl(host, distro, "\n".join(stage))
 
     extra = "".join(
@@ -367,6 +379,8 @@ def main(argv: list[str] | None = None) -> int:
             f"--jobs {args.jobs} --tolerance {args.tolerance} "
             f"--max-pairs {args.max_pairs} --timeout {args.timeout}"
         )
+        if frames is not None:
+            win_cmd += f' --frames "{frames}"'
         label = f"Comparing {len(args.cases)} case(s) with the original"
 
     print(f"{label} (jobs={args.jobs}, run={run_id}) ...", flush=True)
