@@ -41,9 +41,14 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_DIR / "tools"))
+
+from shared import stamps  # noqa: E402
+
 BACKENDS = ("native", "retail", "dosbox")
 DOSBOX_IMAGE = "opentouhou-dosbox-x"
 # Wine runs a game without audio drivers, since a run plays no sound and a
@@ -130,6 +135,7 @@ def mounts(args: argparse.Namespace, out: Path) -> list[str]:
     else:
         add(args.case)
         add(args.against)
+        add(getattr(args, "ring", None), True)
     if args.shots is not None and args.shots.startswith("@"):
         add(Path(args.shots[1:]))
     options = []
@@ -302,8 +308,30 @@ def file_argv(args: argparse.Namespace, spec: str) -> list[str]:
     return ["--file", spec]
 
 
+def split_description(lines: list[str]) -> tuple[list[str], list[str]]:
+    """Split the lines of inputs.txt into its description, the leading '#'
+    lines with the blank lines between and after them, and the rest."""
+    end = 0
+    for index, line in enumerate(lines):
+        if line.strip() and not line.startswith("#"):
+            break
+        end = index + 1
+    if not any(line.startswith("#") for line in lines[:end]):
+        return [], lines
+    return lines[:end], lines[end:]
+
+
 def capture(args: argparse.Namespace) -> int:
     args.case.parent.mkdir(parents=True, exist_ok=True)
+    if getattr(args, "rpy", None) is not None:
+        game_dir = REPO_DIR / "replay" / args.game
+        config = configparser.ConfigParser(inline_comment_prefixes=(";", "#"))
+        if not config.read(game_dir / "rpy.ini"):
+            raise SystemExit(f"{args.game} has no replay/{args.game}/rpy.ini")
+        rpy = config["rpy"]
+        args.script = args.script or (game_dir / rpy["script"])
+        args.file = list(args.file) + [f"{args.rpy}={rpy['slot']}"]
+        args.note = args.note or args.rpy.name
     output = (
         contextlib.nullcontext(args.out)
         if args.out is not None
@@ -327,6 +355,227 @@ def capture(args: argparse.Namespace) -> int:
         mods = mods or script_mods(args.script)
         argv += mods_argv(args, mods, Path(out))
         return start(args, args.game, argv, Path(out))
+
+
+def recapture(args: argparse.Namespace) -> int:
+    with zipfile.ZipFile(args.source) as archive, tempfile.TemporaryDirectory() as tmp:
+        ini = configparser.ConfigParser(delimiters=("=",), interpolation=None)
+        ini.optionxform = str
+        ini.read_string(archive.read("case.ini").decode())
+        inputs = archive.read("inputs.txt").decode().splitlines()
+        description, inputs = split_description(inputs)
+        lines = [*description, f"frames {ini['case']['frames']}"]
+        if ini.has_section("start"):
+            lines += [f"start {k} {v}" for k, v in ini["start"].items()]
+        if ini.has_section("backend"):
+            lines += [f"backend {k} {v}" for k, v in ini["backend"].items()]
+        for line in inputs:
+            if not line.startswith("clock "):
+                lines.append(line)
+        script = Path(tmp) / "script.txt"
+        script.write_text("\n".join(lines) + "\n")
+        files = list(args.file)
+        if ini.has_section("preconditions"):
+            for value in ini["preconditions"].values():
+                kind, rule = value.split(None, 1)
+                source, target = (s.strip() for s in rule.split("->"))
+                if kind != "stage":
+                    raise SystemExit(f"{args.source}: cannot recreate {value}")
+                path = Path(tmp) / source
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(archive.read(source))
+                files.append(f"{path}={target}")
+        args.script = script
+        args.file = files
+        args.live = False
+        args.mods = None
+        args.note = None
+        return capture(args)
+
+
+def check_cases(args: argparse.Namespace) -> int:
+    cases = sorted(args.cases.rglob("*.othtc"))
+    if not cases:
+        print(f"harness: no .othtc files under {args.cases}", file=sys.stderr)
+        return 1
+    program_path_bin, build = program(args, args.game)
+    if not program_path_bin.is_file():
+        message = f"harness: {program_path_bin} is missing"
+        if build is not None:
+            message += f"; build the {args.backend} backend with `{build}`"
+        print(message, file=sys.stderr)
+        return 2
+    key = None
+    stamps_dir = None
+    if args.cached:
+        stamps_dir = args.stamps_dir or (
+            program_path_bin.parent / "replay-stamps" / args.game
+        )
+        key = stamps.run_key(
+            [],
+            [program_path_bin],
+            [Path(__file__).resolve()],
+            [args.data],
+        )
+
+    def run_one(case: Path) -> tuple[str, str, str]:
+        name = case.relative_to(args.cases).with_suffix("").as_posix()
+        stamp = stamps_dir / f"{name}.stamp" if stamps_dir is not None else None
+        case_key = None
+        if stamp is not None and key is not None:
+            case_key = stamps.run_key([key], [], [case])
+            if stamps.is_fresh(stamp, case_key):
+                return name, "cached", ""
+            stamps.clear(stamp)
+        with tempfile.TemporaryDirectory(prefix="harness-check-") as tmp:
+            out = Path(tmp)
+            cmd = [
+                sys.executable,
+                str(Path(__file__).resolve()),
+                "replay",
+                str(case),
+                "--program",
+                str(program_path_bin),
+                "--data",
+                str(args.data),
+                "--out",
+                str(out),
+                "--headless",
+            ]
+            if args.patches is not None:
+                cmd += ["--patches", str(args.patches)]
+            proc = subprocess.run(
+                cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+            )
+            report = out / "report.ini"
+            if proc.returncode == 0 and report.is_file():
+                if stamp is not None and case_key is not None:
+                    stamps.record(stamp, case_key)
+                rows_line = next(
+                    (
+                        line
+                        for line in report.read_text().splitlines()
+                        if line.startswith("rows = ")
+                    ),
+                    "rows = ?",
+                )
+                return name, "ok", rows_line
+            detail = proc.stdout
+            if report.is_file():
+                detail += report.read_text()
+            return name, "fail", detail
+
+    with ThreadPoolExecutor(args.jobs) as pool:
+        results = list(pool.map(run_one, cases))
+    failed = 0
+    cached = 0
+    for name, status, detail in results:
+        if status == "cached":
+            cached += 1
+            print(f"ok   {name} cached")
+        elif status == "ok":
+            print(f"ok   {name} {detail}")
+        else:
+            failed += 1
+            print(f"FAIL {name}")
+            if detail and not args.keep_going:
+                print(detail, end="" if detail.endswith("\n") else "\n")
+    summary = f"{len(cases)} cases, {failed} failed"
+    if args.cached:
+        summary += f", {cached} cached"
+    print(summary)
+    return 0 if (failed == 0 or args.keep_going) else 1
+
+
+def capture_batch(args: argparse.Namespace) -> int:
+    sources_dir: Path = args.sources
+    out_dir: Path = args.out
+    out_dir.mkdir(parents=True, exist_ok=True)
+    if args.kind == "rpy":
+        sources = sorted(sources_dir.rglob("*.rpy"))
+    else:
+        sources = sorted(sources_dir.rglob("*.txt"))
+        for script in sources:
+            if not any(
+                line.split()[:1] == ["frames"]
+                for line in script.read_text().splitlines()
+            ):
+                raise SystemExit(f"{script}: needs a frames line")
+        sources += sorted(
+            c
+            for c in sources_dir.rglob("*.othtc")
+            if not c.with_suffix(".txt").exists()
+        )
+    if not sources:
+        print(f"harness: no sources under {sources_dir}", file=sys.stderr)
+        return 1
+
+    def run_one(source: Path) -> tuple[str, bool, Path]:
+        rel = source.relative_to(sources_dir).with_suffix("")
+        case = out_dir / rel.with_suffix(".othtc")
+        log = out_dir / rel.with_suffix(".log")
+        case.parent.mkdir(parents=True, exist_ok=True)
+        if source.suffix == ".rpy":
+            cmd = [
+                sys.executable,
+                str(Path(__file__).resolve()),
+                "capture",
+                args.game,
+                str(case),
+                "--rpy",
+                str(source),
+                "--headless",
+            ]
+        elif source.suffix == ".txt":
+            cmd = [
+                sys.executable,
+                str(Path(__file__).resolve()),
+                "capture",
+                args.game,
+                str(case),
+                "--script",
+                str(source),
+            ]
+        else:
+            cmd = [
+                sys.executable,
+                str(Path(__file__).resolve()),
+                "recapture",
+                args.game,
+                str(source),
+                str(case),
+            ]
+        cmd += ["--backend", args.backend, "--data", str(args.data)]
+        if args.patches is not None:
+            cmd += ["--patches", str(args.patches)]
+        if args.thcrap is not None:
+            cmd += ["--thcrap", str(args.thcrap)]
+        with open(log, "w") as stream:
+            try:
+                ok = (
+                    subprocess.run(
+                        cmd,
+                        stdout=stream,
+                        stderr=subprocess.STDOUT,
+                        timeout=args.timeout,
+                    ).returncode
+                    == 0
+                )
+            except subprocess.TimeoutExpired:
+                ok = False
+        if ok:
+            log.unlink(missing_ok=True)
+        return rel.as_posix(), ok, log
+
+    failed = 0
+    with ThreadPoolExecutor(args.jobs) as pool:
+        for name, ok, log in pool.map(run_one, sources):
+            if ok:
+                print(f"captured {name}", flush=True)
+            else:
+                failed += 1
+                print(f"FAIL {name}: see {log}", flush=True)
+    return 1 if failed else 0
 
 
 def shots_argv(args: argparse.Namespace) -> list[str]:
@@ -563,6 +812,11 @@ def main(argv: list[str] | None = None) -> int:
     add_backend(capture_parser)
     capture_parser.add_argument("--script", type=Path, help="the input script")
     capture_parser.add_argument(
+        "--rpy",
+        type=Path,
+        help="stage a game replay .rpy into its replay/GAME/rpy.ini slot",
+    )
+    capture_parser.add_argument(
         "--live", action="store_true", help="record a person's play"
     )
     capture_parser.add_argument(
@@ -581,6 +835,65 @@ def main(argv: list[str] | None = None) -> int:
         "--shots", help="the frames to screenshot; requires --out"
     )
     capture_parser.set_defaults(run=capture)
+
+    recapture_parser = verbs.add_parser(
+        "recapture", help="capture a case again from an existing case's inputs"
+    )
+    recapture_parser.add_argument("game", help="the game id, such as th02")
+    recapture_parser.add_argument("source", type=Path, help="the case to recapture")
+    recapture_parser.add_argument("case", type=Path, help="the case file to write")
+    add_backend(recapture_parser)
+    recapture_parser.add_argument(
+        "--file",
+        action="append",
+        default=[],
+        metavar="FILE=PATH",
+        help="extra staged file",
+    )
+    recapture_parser.add_argument("--out", type=Path, help="keep the run's output here")
+    recapture_parser.add_argument("--shots", help="the frames to screenshot")
+    recapture_parser.set_defaults(run=recapture)
+
+    check_parser = verbs.add_parser(
+        "check", help="replay every case under a directory in parallel"
+    )
+    check_parser.add_argument("game", help="the game id, such as th06")
+    check_parser.add_argument("cases", type=Path, help="directory of .othtc cases")
+    add_backend(check_parser)
+    check_parser.add_argument(
+        "--jobs", type=int, default=os.cpu_count() or 1, help="parallel jobs"
+    )
+    check_parser.add_argument(
+        "--cached", action="store_true", help="skip cases whose inputs have not changed"
+    )
+    check_parser.add_argument(
+        "--stamps-dir", type=Path, help="directory for cached stamps"
+    )
+    check_parser.add_argument(
+        "--keep-going",
+        action="store_true",
+        help="exit 0 even if some cases fail (for coverage runs)",
+    )
+    check_parser.set_defaults(run=check_cases)
+
+    batch_parser = verbs.add_parser(
+        "capture-batch", help="capture a directory of .rpy or .txt/.othtc sources"
+    )
+    batch_parser.add_argument("game", help="the game id, such as th06")
+    batch_parser.add_argument("sources", type=Path, help="source directory")
+    batch_parser.add_argument("out", type=Path, help="output directory")
+    add_backend(batch_parser)
+    batch_parser.add_argument(
+        "--kind",
+        choices=("scripts", "rpy"),
+        default="scripts",
+        help="capture .txt/.othtc scripts or .rpy replays",
+    )
+    batch_parser.add_argument("--jobs", type=int, default=2, help="parallel jobs")
+    batch_parser.add_argument(
+        "--timeout", type=float, default=3600, help="per-case timeout in seconds"
+    )
+    batch_parser.set_defaults(run=capture_batch)
 
     replay_parser = verbs.add_parser("replay", help="run a case and compare")
     replay_parser.add_argument("case", type=Path, help="the case file")

@@ -56,7 +56,7 @@ offline: the run configuration names local folders, and the launcher
 never starts thcrap's updater. Cases with mods carry the suffix `_en`
 for the English translation.
 
-`tools/stage_rpy` captures a case that plays one of the game's own
+`tools/harness capture --rpy` captures a case that plays one of the game's own
 replay files: it stages the file at the slot that `replay/GAME/rpy.ini`
 names and plays the input script that it names, which selects the slot
 and lets the replay play. The harness itself never reads a replay file.
