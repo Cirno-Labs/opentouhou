@@ -2,6 +2,7 @@
 
 #include "th08/anm.h"
 #include "th08/game_time.h"
+#include "th08/player.h"
 #include "th08/playfield.h"
 #include "th08/scene.h"
 #include "th08/session.h"
@@ -12,6 +13,7 @@
 #include "core/base/string.h"
 #include "stg/chain.h"
 
+#include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -223,8 +225,12 @@ static void M_DrawBossMarkers(ASCII_TEXT *const text, const ANM_DRAW *draw)
             Anm_SetAlpha(marker, 0xff);
             M_SetRgb(marker, 0xff, 0xff, 0xff);
         } else {
+            // Fades towards 0x60 as the player comes within 64 pixels.
+            const float distance =
+                fabsf(marker->pos.x - 32.0f - g_Player->pos.x);
             M_SetRgb(marker, 0xff, 0xff, 0xff);
-            Anm_SetAlpha(marker, 0xa0);
+            Anm_SetAlpha(
+                marker, distance < 64.0f ? (uint8_t)(distance + 96.0f) : 0xa0);
         }
         ANM_DRAW marker_draw = *draw;
         marker_draw.interpolate = true;
