@@ -3,8 +3,9 @@
 #include "core/base/result.h"
 #include "core/base/types.h"
 
-// Rasterizes glyphs as GDI does, with FreeType: GDI's 17 levels of coverage
-// and its synthetic bold. A font's raster face comes from Font_Open.
+// Rasterizes glyphs as GDI's antialiased text does, with FreeType: 4 by 4
+// samples of the hinted outline per pixel give 17 levels; synthetic bold
+// smears them one pixel right. A font's raster face comes from Font_Open.
 
 typedef struct FONT FONT;
 typedef struct SDL_Surface SDL_Surface;

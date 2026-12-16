@@ -6,6 +6,8 @@
 #include <SDL3_ttf/SDL_ttf.h>
 #include <ft2build.h>
 #include FT_FREETYPE_H
+#include FT_DRIVER_H
+#include FT_MODULE_H
 #include <limits.h>
 #include <math.h>
 #include <string.h>
@@ -34,6 +36,14 @@ static RESULT M_InitFaces(void)
     FAIL_IF(
         FT_Init_FreeType(&m_Library) != 0,
         "Cannot initialize glyph rasterizer");
+    // GDI runs a font's hinting instructions in both directions, as
+    // FreeType's version 35 interpreter does.
+    const FT_UInt version = TT_INTERPRETER_VERSION_35;
+    const FT_Error hinting =
+        FT_Property_Set(m_Library, "truetype", "interpreter-version", &version);
+    if (hinting != 0) {
+        LOG_WARNING("Cannot hint glyphs as GDI does: error %d", hinting);
+    }
     return OK;
 }
 
