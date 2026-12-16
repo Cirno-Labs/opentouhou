@@ -2,12 +2,17 @@
 """Run a test program and check its exit status and the lines it prints.
 
 Passes when the program exits with STATUS and prints every LINE as a
-whole line of its standard output. The program and its arguments come
+whole line of its standard output, less the time in seconds that ends
+each case line of tests/test.c. The program and its arguments come
 last, after --, so that a wrapper such as wine can go before it.
 """
 
+import re
 import subprocess
 import sys
+
+# The time that ends a case line of tests/test.c, as in "  0.123 s".
+CASE_TIME = re.compile(r"  [0-9.]+ s$")
 
 
 def main() -> int:
@@ -23,7 +28,7 @@ def main() -> int:
     result = subprocess.run(
         sys.argv[separator + 1 :], capture_output=True, text=True, check=False
     )
-    lines = result.stdout.splitlines()
+    lines = [CASE_TIME.sub("", line) for line in result.stdout.splitlines()]
 
     errors = []
     if result.returncode != status:
