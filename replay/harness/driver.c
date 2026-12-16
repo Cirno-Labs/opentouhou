@@ -627,8 +627,29 @@ static void M_FreeKept(M_LOCKSTEP *const lockstep)
     Array_Free(&lockstep->different);
 }
 
+static bool M_HasKeptPair(
+    const M_LOCKSTEP *const lockstep, const SHOT_DIFF *const diff,
+    const IMAGE *const run, const IMAGE *const other)
+{
+    const size_t bytes = (size_t)run->width * (size_t)run->height * 4;
+    for (int32_t i = 0; i < lockstep->kept.count; i++) {
+        const SHOT_DIFF *const pair = &lockstep->pairs.items[i];
+        if (pair->different_pixels != diff->different_pixels
+            || pair->max_delta != diff->max_delta
+            || pair->total_delta != diff->total_delta) {
+            continue;
+        }
+        const M_KEPT_PAIR *const kept = &lockstep->kept.items[i];
+        if (memcmp(kept->run.pixels, run->pixels, bytes) == 0
+            && memcmp(kept->other.pixels, other->pixels, bytes) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // Compares screen with the other run's frame and keeps the pair when it
-// differs and is among the strongest so far.
+// differs, is unique among kept pairs, and is among the strongest so far.
 static RESULT M_CompareRing(DRIVER *const driver, const IMAGE *const screen)
 {
     const RUN *const run = driver->run;
@@ -660,7 +681,10 @@ static RESULT M_CompareRing(DRIVER *const driver, const IMAGE *const screen)
         if (diff.max_delta > lockstep->max_delta) {
             lockstep->max_delta = diff.max_delta;
         }
-        const int32_t slot = M_PairSlot(lockstep, &diff, run->max_pairs);
+        const bool duplicate = run->max_pairs > 0
+            && M_HasKeptPair(lockstep, &diff, screen, &other);
+        const int32_t slot =
+            duplicate ? -1 : M_PairSlot(lockstep, &diff, run->max_pairs);
         if (slot >= 0) {
             if (run->max_pairs > 0) {
                 M_KEPT_PAIR pair = {
