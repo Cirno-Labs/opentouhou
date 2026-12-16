@@ -39,6 +39,8 @@
 #define RETAIL_ADD_STRING 0x00402920
 
 #define RETAIL_SCENE_TITLE 1
+// The scene that runs the game manager, stages and their ends.
+#define RETAIL_SCENE_GAME 2
 
 // MainMenu states and the title menu's sub-state once it takes input.
 #define RETAIL_MAIN_MENU_TITLE 0
