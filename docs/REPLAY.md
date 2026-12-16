@@ -109,27 +109,17 @@ checks:
 - `replay::check-changed` does the same for the cases whose inputs
   changed since they last passed (see "Cached runs" in
   [BUILDING.md](BUILDING.md)).
-- `replay::retail` checks the port against the original, and with
-  screenshots compares the two backends' frames. It needs msgothic.ttc
-  in the Fonts folder of the Wine prefix as a real file, not a link
-  into WSL's /mnt/c, which the original's 32-bit FreeType cannot open.
-  A native run draws with the built-in fonts alone, so that its
-  screenshots do not depend on the machine; `--system-fonts` lets it
-  open installed ones too, so that it draws MS Gothic as the original
-  does, and the recipe passes it.
-- `replay::rpy-cases` captures the original playing each `.rpy` file of
-  a directory.
 - `replay::live` captures a person's play of the original.
 - `replay::dosbox` checks a PC-98 port against its original on the
   dosbox backend, and `replay::live-dosbox` does it for a person's play.
-- `replay::dosbox-cases` captures one case per script of a directory on
-  the original, and recaptures each case there that has no script from
-  the inputs it carries; `replay::check` then replays them all on the
-  native backend. Both walk subdirectories, so both take the cases
-  repository's game directory:
+- `tools/harness capture-batch` captures a directory of `.rpy` files
+  (`--kind rpy`) or input scripts and existing cases (`--kind scripts`)
+  on any backend; `replay::capture-remote` runs headless retail capture
+  on a remote Windows host, and `replay::check` replays the resulting
+  cases on the native backend:
 
   ```
-  just replay::dosbox-cases th01 DATA CASES/th01 CASES/th01
+  tools/harness capture-batch th01 CASES/th01 CASES/th01 --backend dosbox --data DATA
   just replay::check th01 DATA CASES/th01
   ```
 - `replay::coverage` replays every case of a directory on a coverage
@@ -192,6 +182,25 @@ run's report.ini gains a `[lockstep]` section: the tolerance, the frames
 compared, the frames that differ, the first of them, the pairs written,
 the largest difference of one channel, the pixels that differ and their
 bounds as `box = left,top,right,bottom`.
+
+`just replay::lockstep-remote` and `just replay::capture-remote` run
+`tools/screen_grid/remote_lockstep` against a remote Windows/WSL host
+configured in a git-excluded `.replay-remote.ini`:
+
+```ini
+[remote]
+ssh_host = host-alias
+wsl_distro = Ubuntu
+wsl_work_dir = /path/to/remote/work
+win_work_dir = D:\path\to\remote\work
+win_python = D:\path\to\python.exe
+wsl_data_root = /path/to/game/data
+wsl_cases_root = /path/to/opentouhou-cases
+# Optional: wsl_git_mirror, wsl_patches_dir, wsl_thcrap_dir, wsl_dxvk_x32
+
+[game.th08]
+data_subdir = th08
+```
 
 ## Output
 
