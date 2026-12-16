@@ -72,6 +72,13 @@ static const ARG_RULE m_Requires[] = {
 static const ARG_SCHEMA m_RequiresSchema =
     ARG_SCHEMA_OF("tool", nullptr, m_Options, ARG_RULES(m_Requires));
 
+static const ARG_RULE m_RequiresAny[] = {
+    { ARG_REQUIRES_ANY, { "--fast", "--live", "--replay" } },
+};
+
+static const ARG_SCHEMA m_RequiresAnySchema =
+    ARG_SCHEMA_OF("tool", nullptr, m_Options, ARG_RULES(m_RequiresAny));
+
 // Parses the arguments after the program name, up to nullptr, into *args.
 static RESULT M_Parse(
     const ARG_SCHEMA *const schema, M_ARGS *const args, bool *const help, ...)
@@ -356,6 +363,21 @@ TEST(requires_needs_the_other_option)
     CHECK(Result_Ignore(M_Parse(
         &m_RequiresSchema, &args, &help, "-g", "d", "--fast", "--live",
         nullptr)));
+}
+
+TEST(requires_any_needs_one_of_the_others)
+{
+    M_ARGS args;
+    bool help;
+    CHECK(Result_Ignore(
+        M_Parse(&m_RequiresAnySchema, &args, &help, "-g", "d", nullptr)));
+    M_CheckFail(
+        M_Parse(
+            &m_RequiresAnySchema, &args, &help, "-g", "d", "--fast", nullptr),
+        "tool: --fast needs --live or --replay (see --help)");
+    CHECK(Result_Ignore(M_Parse(
+        &m_RequiresAnySchema, &args, &help, "-g", "d", "--fast", "--replay",
+        "r", nullptr)));
 }
 
 TEST(help_lists_the_usage_and_every_option)
