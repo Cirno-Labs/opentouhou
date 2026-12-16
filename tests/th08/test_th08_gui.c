@@ -363,6 +363,23 @@ TEST(the_6b_clear_screen_shows_the_night_bonus)
     M_TearDown();
 }
 
+TEST(the_stage_clear_screen_shows_the_gauge_shares)
+{
+    M_SetUp("clear_gauge", STAGE_1);
+    Session_SetUpGauge();
+    Session_SetGauge(g_Session->gauge.low1);
+    Session_CountGaugeFrame();
+    Session_SetGauge(0);
+    Session_CountGaugeFrame();
+    Session_CountGaugeFrame();
+    Gui_StartMsg(M_STAGE_CLEAR_MSG);
+    GuiSetup_Run(2);
+    M_Draw();
+    CHECK(M_FindString("over-80% =  33.33%") != nullptr);
+    CHECK(M_FindString("over 80% =   0.00%") != nullptr);
+    M_TearDown();
+}
+
 TEST(the_next_stage_lays_the_tiles_out)
 {
     M_SetUp("tiles", STAGE_1);

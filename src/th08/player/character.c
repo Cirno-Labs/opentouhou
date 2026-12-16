@@ -986,8 +986,11 @@ void Player_UpdateMove(void)
     Player_UpdateShots(player);
     Player_UpdateFiring(player);
     M_ResetTargets();
-    if (!Gui_IsMsgRunning() && M_IsGaugeFull()) {
-        Session_AddScore(100);
+    if (!Gui_IsMsgRunning()) {
+        Session_CountGaugeFrame();
+        if (M_IsGaugeFull()) {
+            Session_AddScore(100);
+        }
     }
 }
 
