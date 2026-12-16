@@ -6,7 +6,6 @@ import importlib.machinery
 import importlib.util
 import io
 import json
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -29,8 +28,10 @@ LOADER.exec_module(SLOW_TESTS)
 class SlowTestsTest(unittest.TestCase):
     """Runs the tools on a build directory of one test, a shell script
     that counts its runs in a file and exits with the status in another.
-    The reruns of tools/slow_tests take the durations that slow_runs
-    gives them rather than the clock's, so no case hangs on a margin."""
+    With cases set it prints two cases as tests/test.c does: quick, and
+    slow, which takes longer than the limit in the runs of slow_runs. The
+    reruns of tools/slow_tests take the durations that slow_runs gives
+    them rather than the clock's, so no case hangs on a margin."""
 
     def setUp(self) -> None:
         self.dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -43,10 +44,20 @@ class SlowTestsTest(unittest.TestCase):
         self.runs.write_text("0")
         # The runs, counted from 1, that take longer than the limit.
         self.slow_runs: set[int] = set()
+        self.slow_runs_file = self.dir / "slow_runs"
+        self.cases = self.dir / "cases"
         program.write_text(
             "#!/bin/sh\n"
             f"run=$(($(cat '{self.runs}') + 1))\n"
             f"echo $run > '{self.runs}'\n"
+            f"if [ -e '{self.cases}' ]; then\n"
+            '  echo "  PASS  quick  0.001 s"\n'
+            f"  if grep -qx $run '{self.slow_runs_file}'; then\n"
+            '    echo "  PASS  slow  9.000 s"\n'
+            "  else\n"
+            '    echo "  PASS  slow  0.100 s"\n'
+            "  fi\n"
+            "fi\n"
             f"exit $(cat '{self.status}')\n"
         )
         program.chmod(0o755)
@@ -65,14 +76,23 @@ class SlowTestsTest(unittest.TestCase):
         (self.build / "meson-info" / "intro-tests.json").write_text(tests)
         self.testlog = self.build / "meson-logs" / "testlog.json"
 
-    def write_testlog(self, duration: float) -> None:
+    def write_testlog(self, duration: float, stdout: str = "") -> None:
         self.testlog.parent.mkdir()
         entry = {"name": "fake", "result": "OK", "duration": duration}
+        entry["stdout"] = stdout
         self.testlog.write_text(json.dumps(entry) + "\n")
+
+    def write_cases(self, slow: float) -> None:
+        """Write a testlog of a slow binary whose case slow took slow
+        seconds, and make the reruns print cases."""
+        self.cases.touch()
+        stdout = f"  PASS  quick  0.001 s\n  PASS  slow  {slow:.3f} s\n"
+        self.write_testlog(9.0, stdout)
 
     def slow_tests(self, *flags: str) -> tuple[int, str]:
         """Return the exit status and the output of tools/slow_tests."""
         argv = ["slow_tests", str(self.build), *flags]
+        self.slow_runs_file.write_text("".join(f"{run}\n" for run in self.slow_runs))
         output = io.StringIO()
         run_tests = SLOW_TESTS.RUN_TESTS
         run_test = run_tests.run_test
@@ -91,14 +111,21 @@ class SlowTestsTest(unittest.TestCase):
             status = SLOW_TESTS.main()
         return status, output.getvalue()
 
-    def test_run_tests_writes_each_duration(self) -> None:
-        tool = [sys.executable, str(TOOLS_DIR / "run_tests"), str(self.build)]
-        args = [*tool, "--source", str(self.dir)]
-        subprocess.run(args, capture_output=True, check=True)
+    def test_run_tests_writes_each_duration_and_output(self) -> None:
+        self.cases.touch()
+        argv = ["run_tests", str(self.build), "--source", str(self.dir)]
+        # run_tests reconfigures its stdout, which a StringIO cannot do.
+        output = io.TextIOWrapper(io.BytesIO())
+        with (
+            unittest.mock.patch.object(sys, "argv", argv),
+            contextlib.redirect_stdout(output),
+        ):
+            self.assertEqual(SLOW_TESTS.RUN_TESTS.main(), 0)
         entry = json.loads(self.testlog.read_text())
         self.assertEqual(entry["name"], "fake")
         self.assertEqual(entry["result"], "OK")
         self.assertLess(entry["duration"], 30)
+        self.assertIn("  PASS  slow  0.100 s\n", entry["stdout"])
 
     def test_passes_without_a_slow_test(self) -> None:
         self.write_testlog(0.1)
@@ -128,6 +155,45 @@ class SlowTestsTest(unittest.TestCase):
         status, output = self.slow_tests()
         self.assertEqual(status, 1)
         self.assertIn("fake", output)
+        self.assertIn("9.00 s, then failed", output)
+
+    def test_reads_the_cases_that_passed(self) -> None:
+        output = "  PASS  a  0.250 s\nnoise  FAIL  b  9.000 s\n  SKIP  c  0.000 s\n"
+        times = SLOW_TESTS.read_times("fake", 9.0, output)
+        self.assertEqual(times, {("fake", "a"): 0.25})
+
+    def test_reads_a_test_without_cases_as_a_whole(self) -> None:
+        times = SLOW_TESTS.read_times("fake", 9.0, "Ran 3 tests\nOK\n")
+        self.assertEqual(times, {("fake", None): 9.0})
+
+    def test_passes_a_slow_binary_of_quick_cases(self) -> None:
+        self.write_cases(0.1)
+        self.assertEqual(self.slow_tests()[0], 0)
+        self.assertEqual(self.runs.read_text().strip(), "0")
+
+    def test_counts_a_slow_case_by_its_fastest_rerun(self) -> None:
+        # The first and last reruns take longer than the limit, the second
+        # not.
+        self.write_cases(9.0)
+        self.slow_runs = {1, 3}
+        self.assertEqual(self.slow_tests()[0], 0)
+        self.assertEqual(self.runs.read_text().strip(), "3")
+
+    def test_lists_a_case_slow_in_every_rerun(self) -> None:
+        self.write_cases(9.0)
+        self.slow_runs = {1, 2, 3}
+        status, output = self.slow_tests()
+        self.assertEqual(status, 1)
+        self.assertIn("fake: slow", output)
+        self.assertIn("9.00 s, then at best 9.00 s", output)
+        self.assertNotIn("quick", output)
+
+    def test_lists_a_slow_case_that_fails_again(self) -> None:
+        self.write_cases(9.0)
+        self.status.write_text("1")
+        status, output = self.slow_tests()
+        self.assertEqual(status, 1)
+        self.assertIn("fake: slow", output)
         self.assertIn("9.00 s, then failed", output)
 
 

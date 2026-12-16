@@ -84,10 +84,13 @@ core/base, core/json, core/io and the tools run in both images, except
 in `just test`: it runs the two images at the same time and runs these
 tests in the media image only.
 
-Each test run writes its durations to the build directory's
-`meson-logs/testlog.json`. `tools/slow_tests` runs the tests that took
-longer than half a second three more times, one at a time, and fails on
-those whose fastest run is still slow, as load only ever adds time.
+Each test run writes the durations and output of its tests to the build
+directory's `meson-logs/testlog.json`, and a test binary prints the time
+of each of its cases. `tools/slow_tests` runs the binaries with a case
+that took longer than half a second three more times, one at a time, and
+fails on the cases whose fastest run is still slow, as load only ever
+adds time. A test that prints no cases, such as a test of the tools,
+counts as a whole.
 `just test` runs it for each Linux image once the tests
 of all of them are done, so that the reruns have the machine to
 themselves.
