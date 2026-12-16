@@ -146,6 +146,25 @@ TEST(clear_keeps_held_frames_and_counts_as_pressed_next)
     CHECK(Buttons_IsPressed(BUTTONS_MASK_shoot));
 }
 
+TEST(load_reads_once_per_calc_from_cleared_buttons)
+{
+    Buttons_Clear();
+    const BUTTONS_SAMPLE input = { .shoot = true };
+    for (int calc = 0; calc < 5; calc++) {
+        Buttons_Latch(&input);
+        M_Update(false);
+    }
+    M_SetShootFocuses(false);
+    Buttons_Load(1);
+    CHECK(Buttons_IsPressed(BUTTONS_MASK_shoot));
+    CHECK_EQ_INT(g_Buttons->held_frames, 0);
+
+    Buttons_Load(83);
+    CHECK(!Buttons_IsPressed(BUTTONS_MASK_shoot));
+    CHECK(!Buttons_IsRepeated(BUTTONS_MASK_shoot));
+    CHECK_EQ_INT(g_Buttons->held_frames, 34);
+}
+
 TEST(pressed_or_repeated_counts_a_held_bit_on_a_repeat)
 {
     Buttons_Clear();

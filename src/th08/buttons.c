@@ -151,3 +151,11 @@ void Buttons_Clear(void)
     m_Buttons.previous_word = 0;
     m_Buttons.repeat = false;
 }
+
+void Buttons_Load(const int32_t calcs)
+{
+    Buttons_Clear();
+    for (int32_t calc = 0; calc < calcs; calc++) {
+        Buttons_Update();
+    }
+}

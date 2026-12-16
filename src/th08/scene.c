@@ -88,14 +88,22 @@ static RESULT M_BeginScene(const SCENE scene, const SCENE from)
     return SceneStrategy_Begin(m_Scenes[scene], from);
 }
 
+// The calcs that the original's load of the title takes, each reading
+// the buttons. The count depends on the machine: on the one the th08
+// cases come from it is 83 to 115, which leave a held button on the same
+// repeat phase.
+#define M_TITLE_LOAD_CALCS 83
+
 // Merges the buttons of a dropped calc into the next one. Opens the
 // continue menu at the start of the calc after a death sets the flag. The
 // notify does nothing while the menu is open. Then applies the switch that
 // the last calc asked for, which clears the buttons. A switch to gameplay
 // reads them again: the original loads the stage on a thread in a calc of
-// its own, and the stage's first calc reads the buttons anew. Last, counts
-// down the screen effects' hold, as the end of each of the original's
-// calcs does.
+// its own, and the stage's first calc reads the buttons anew. A switch to
+// the title reads them on every calc that the original's load of the
+// title takes, so a held button comes back held and repeating. Last,
+// counts down the screen effects' hold, as the end of each of the
+// original's calcs does.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
     if (!g_Gameplay->calc_dropped) {
@@ -110,9 +118,12 @@ static CHAIN_STATUS M_Calc(void *const arg)
     case SCENE_APPLY_NOTHING:
         break;
     case SCENE_APPLY_SWITCHED:
-        Buttons_Clear();
         if (Scene_IsOpen(SCENE_GAMEPLAY)) {
-            Buttons_Update();
+            Buttons_Load(1);
+        } else if (Scene_IsOpen(SCENE_TITLE)) {
+            Buttons_Load(M_TITLE_LOAD_CALCS);
+        } else {
+            Buttons_Clear();
         }
         break;
     case SCENE_APPLY_QUIT:

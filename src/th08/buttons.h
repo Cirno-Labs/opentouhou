@@ -120,6 +120,10 @@ bool Buttons_IsRepeated(uint16_t mask);
 // and shot_held_frames stay.
 void Buttons_Clear(void);
 
+// Clears the buttons, then reads them calcs times, as the original's
+// calcs that load a scene do. The last read is the new scene's first.
+void Buttons_Load(int32_t calcs);
+
 // Converts to and from the button word that replays store.
 uint16_t Buttons_EncodeWord(const BUTTONS_SAMPLE *input);
 BUTTONS_SAMPLE Buttons_DecodeWord(uint16_t word);
