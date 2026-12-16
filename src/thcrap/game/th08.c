@@ -184,6 +184,8 @@ static const THCRAP_STRING m_Strings[] = {
     { 0x4b4ef0, nullptr, "STAGE_CLEAR_POINT" },
     { 0x4b4ee0, nullptr, "STAGE_CLEAR_GRAZE" },
     { 0x4b4ed0, nullptr, "STAGE_CLEAR_TIME_ORBS" },
+    { 0x4b4eb8, nullptr, "STAGE_CLEAR_LOW_GAUGE" },
+    { 0x4b4ea0, nullptr, "STAGE_CLEAR_HIGH_GAUGE" },
     { 0x4b4e90, nullptr, "STAGE_CLEAR_PLAYER" },
     { 0x4b4e80, nullptr, "STAGE_CLEAR_BOMB" },
     { 0x4b4e68, nullptr, "STAGE_CLEAR_LAST_TIME" },

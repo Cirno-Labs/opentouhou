@@ -244,6 +244,8 @@
     STRING(STAGE_CLEAR_POINT, "Point = %8d0")                                  \
     STRING(STAGE_CLEAR_GRAZE, "Graze = %8d0")                                  \
     STRING(STAGE_CLEAR_TIME_ORBS, "Time  = %8d0")                              \
+    STRING(STAGE_CLEAR_LOW_GAUGE, "over-80%% = %3d.%.2d%%")                    \
+    STRING(STAGE_CLEAR_HIGH_GAUGE, "over 80%% = %3d.%.2d%%")                   \
     STRING(STAGE_CLEAR_PLAYER, "Player =%8d0")                                 \
     STRING(STAGE_CLEAR_BOMB, "Bomb   = %7d0")                                  \
     STRING(STAGE_CLEAR_LAST_TIME, "Last Time = %2d:%.2d")                      \

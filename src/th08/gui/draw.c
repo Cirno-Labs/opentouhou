@@ -126,6 +126,17 @@ static void M_AddTime(VEC3 pos, const int32_t minutes)
         minutes % 60);
 }
 
+// Draws the share of the stage's gauge frames that frames is, in percent
+// with two decimals.
+static void M_DrawGaugeShare(
+    const VEC3 pos, const STRING format, const int32_t frames)
+{
+    const int32_t total = g_Session->gauge.frames;
+    const int32_t whole = total != 0 ? frames * 100 / total : 0;
+    const int32_t hundredths = total != 0 ? frames * 10000 / total % 100 : 0;
+    Ascii_AddFormat(pos, g_Strings[format], whole, hundredths);
+}
+
 // Draws the night's bonuses for the final stages.
 static void M_DrawFinalBonuses(VEC3 *const cursor)
 {
@@ -184,9 +195,12 @@ static void M_DrawStageClear(void)
     Ascii_AddFormat(
         cursor, g_Strings[STRING_STAGE_CLEAR_TIME_ORBS],
         g_Gui->stage_clear.time_orbs * 100);
-    // Skips the blank row and the two rows of the gauge's shares, which
-    // need the gauge's frame counts.
-    cursor.y += 48.0f;
+    const int32_t low = g_Session->gauge.low_frames;
+    const int32_t high = g_Session->gauge.high_frames;
+    cursor.y += 32.0f;
+    M_DrawGaugeShare(cursor, STRING_STAGE_CLEAR_LOW_GAUGE, low);
+    cursor.y += 16.0f;
+    M_DrawGaugeShare(cursor, STRING_STAGE_CLEAR_HIGH_GAUGE, high);
     if (stage >= STAGE_6A && !g_Session->run.in_practice) {
         M_DrawFinalBonuses(&cursor);
     }

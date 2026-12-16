@@ -171,6 +171,9 @@ void Session_StartStage(void)
     s->rank.sub = 0;
     s->player.point_items = 0;
     s->player.graze = 0;
+    s->gauge.frames = 0;
+    s->gauge.low_frames = 0;
+    s->gauge.high_frames = 0;
     s->fight.last_spell = SESSION_LAST_SPELL_NONE;
     s->fight.boss_hit_anywhere = false;
     s->night.time_orbs = 0;
@@ -430,6 +433,17 @@ bool Session_IsGaugeAt(const SESSION_GAUGE_LEVEL level)
         return value >= m_Session.gauge.high2;
     }
     return false;
+}
+
+void Session_CountGaugeFrame(void)
+{
+    SESSION *const s = &m_Session;
+    s->gauge.frames++;
+    if (Session_IsGaugeAt(SESSION_GAUGE_LOW1)) {
+        s->gauge.low_frames++;
+    } else if (Session_IsGaugeAt(SESSION_GAUGE_HIGH1)) {
+        s->gauge.high_frames++;
+    }
 }
 
 void Session_AddTimeOrbs(int32_t amount)

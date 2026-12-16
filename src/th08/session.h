@@ -116,6 +116,11 @@ typedef struct {
         int16_t low2;
         int16_t high1;
         int16_t high2;
+        // The stage's calcs outside dialogue, and those of them in the
+        // far human and youkai zones, which the stage clear shows.
+        int32_t frames;
+        int32_t low_frames;
+        int32_t high_frames;
     } gauge;
 
     struct {
@@ -315,6 +320,10 @@ void Session_SetGauge(int16_t value);
 
 // Returns whether the gauge is in the zone.
 bool Session_IsGaugeAt(SESSION_GAUGE_LEVEL level);
+
+// Counts a calc of the stage outside dialogue in gauge.frames, and in
+// low_frames or high_frames when the gauge is in a far zone.
+void Session_CountGaugeFrame(void);
 
 // Adds amount time orbs, then draws two random numbers as the checksum
 // update does. A loss of more than there are clears them without the
