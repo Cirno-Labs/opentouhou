@@ -58,4 +58,7 @@ void ScreenEffect_StopFor(const int32_t frames)
 
 void ScreenEffect_CountFrame(void)
 {
+    if (fake_ScreenEffect.stop_frames != 0) {
+        fake_ScreenEffect.stop_frames--;
+    }
 }

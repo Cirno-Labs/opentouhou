@@ -8,6 +8,7 @@
 #include "th08/saves.h"
 #include "th08/scene.h"
 #include "th08/scenes/scores/draw.h"
+#include "th08/screen_effect.h"
 #include "th08/session.h"
 #include "th08/sound.h"
 #include "th08/strings.h"
@@ -1270,6 +1271,7 @@ static RESULT M_Begin(const bool entry)
 {
     SCORES_BOARD *const board = &m_Board;
     memset(board, 0, sizeof(*board));
+    ScreenEffect_StopFor(0);
     MUST(M_LoadGraphics(board));
     const SCORE_FILE *const file = Saves_GetScoreFile();
     Saves_LoadHighScoreLists(file, board->scores);

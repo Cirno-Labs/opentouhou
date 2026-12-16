@@ -995,6 +995,7 @@ static RESULT M_Begin(const SCENE from)
 {
     M_TITLE *const title = &m_Title;
     memset(title, 0, sizeof(*title));
+    ScreenEffect_StopFor(0);
     Menu_Clear();
     title->from = from;
     GameTime_Resume();

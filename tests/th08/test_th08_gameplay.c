@@ -37,6 +37,16 @@ TEST(the_stage_seed_follows_the_new_game_draws)
     Th08Play_TearDown();
 }
 
+TEST(the_screen_effects_hold_through_the_first_stage_calc)
+{
+    Th08Play_SetUp();
+    Th08Play_Run(1);
+    CHECK_EQ_INT(fake_ScreenEffect.stop_frames, 1);
+    Th08Play_Run(1);
+    CHECK_EQ_INT(fake_ScreenEffect.stop_frames, 0);
+    Th08Play_TearDown();
+}
+
 TEST(a_game_records_the_buttons_that_gameplay_acts_on)
 {
     Th08Play_SetUp();

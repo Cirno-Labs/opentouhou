@@ -150,7 +150,8 @@ typedef struct {
 } FAKE_ECL;
 
 // Records the last flash and ramped shake of the screen effects, and the
-// frames of the last ScreenEffect_StopFor.
+// frames of the last ScreenEffect_StopFor, which ScreenEffect_CountFrame
+// counts down.
 typedef struct {
     int32_t flash_count;
     int32_t flash_duration;

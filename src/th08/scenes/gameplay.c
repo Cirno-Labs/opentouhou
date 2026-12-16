@@ -172,7 +172,9 @@ static void M_PlayMusic(void)
 
 // Starts the stage: a new game unless the stage before was cleared, the
 // replay's stage, then the stage's modules, the recording and the music.
-// Sets *replay_failed when the replay or its stage fails to load.
+// Last, holds the screen effects for two counts, as the end of the
+// original's loading thread does. Sets *replay_failed when the replay or its
+// stage fails to load.
 static RESULT M_StartStage(bool *const replay_failed)
 {
     Session_UpdateShotIndex();
@@ -222,12 +224,13 @@ static RESULT M_StartStage(bool *const replay_failed)
     Ascii_SetRing(0, g_AsciiText->ring_radius);
     m_Gameplay.calc_dropped = false;
     M_PlayMusic();
+    ScreenEffect_StopFor(2);
     return OK;
 }
 
 // Ends the stage: stops the music unless a card practice starts again
-// with its song, removes the stage's modules, ends the recorded stage and
-// stops counting the play time.
+// with its song, removes the stage's modules, ends the recorded stage,
+// stops counting the play time and holds the screen effects for a count.
 static void M_EndStage(void)
 {
     if (!g_Session->run.in_spell_card_practice || !g_Session->run.retried) {
@@ -250,6 +253,7 @@ static void M_EndStage(void)
     Ascii_Reset();
     m_Gameplay.calc_dropped = false;
     Session_SetStageFrames(0);
+    ScreenEffect_StopFor(1);
 }
 
 // Returns whether the demo ended.
