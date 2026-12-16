@@ -49,6 +49,7 @@ typedef struct {
     bool captured;
     bool name_only; // shows a name, without a bonus or a capture
     bool bonus_frozen;
+    bool boss_faces_swapped; // faces 2 and 3 trade places
     struct ENEMY *enemy; // the boss whose card it is
     int32_t enemy_index; // enemy->index at the start
     int32_t card;
@@ -151,3 +152,11 @@ void SpellCard_FixEffect(bool fixed);
 
 // Moves the ring to pos.
 void SpellCard_SetEffectPos(VEC3 pos);
+
+// Swaps the boss's two faces, 2 and 3, in the spell card's portrait and
+// in the dialogue, as the first dialogue of stage 6B and the Extra stage
+// starts. Adding the spell card unswaps them.
+void SpellCard_SwapBossFaces(void);
+
+// Returns the first sprite and script of face 0 to 3, as swapped.
+int32_t SpellCard_FaceSprite(int32_t face);
