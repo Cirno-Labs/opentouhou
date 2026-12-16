@@ -560,6 +560,17 @@ if build_games
       dependencies: [core_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
+    executable(
+      'th08record',
+      'replay/th08/recorder.c',
+      implicit_include_directories: false,
+      link_with: [
+        bot_lib, core_host_fonts_lib, th08_main_lib, th08_lib,
+        builtin_libs['th08'],
+      ],
+      dependencies: [core_dep, sdl3] + external_deps,
+      win_subsystem: 'console',
+    )
   endif
 endif
 
