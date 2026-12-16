@@ -159,15 +159,16 @@ ends, fails or makes no progress for 10 seconds (2 minutes before its
 first frame) stops the other with an error. `--stop-at-first` ends
 both at the first pair that differs.
 
-`tools/screen_grid/screen_grid lockstep GRID TARGETS...` runs both sides
-of each case into a grid, a directory with one directory per case. A
-target is a case file, a directory of them, or a game such as `th08`
-for each case of that game in the cases checkout (`--cases-dir`).
+`tools/compare_retail/compare_retail run RUN TARGETS...` compares the
+port with the original: it runs both sides of each case in lockstep into
+RUN, a directory with one directory per case. A target is a case file,
+a directory of them, or a game such as `th08` for each case of that
+game in the cases checkout (`--cases-dir`).
 Each job has a Wine prefix of its own, copied from `$WINEPREFIX`, and
 its own Xvfb display:
 
 ```
-tools/screen_grid/screen_grid lockstep GRID th08 --data DATA --jobs 4
+tools/compare_retail/compare_retail run RUN th08 --data DATA --jobs 4
 ```
 
 Both sides draw with Mesa's llvmpipe, whose pixels the original's and
@@ -183,17 +184,17 @@ compared, the frames that differ, the first of them, the pairs written,
 the largest difference of one channel, the pixels that differ and their
 bounds as `box = left,top,right,bottom`.
 
-`screen_grid serve RUN` shows a run in a browser: its cases, every frame
-that differs, worst first by pixels times the largest difference, and
-the kept pairs side by side with zoom. RUN is a grid or a folder that
-`screen_grid export OUT GRID...` wrote: one flat folder per grid, with
+`compare_retail view RUN` shows a run in a browser: its cases, every
+frame that differs, worst first by pixels times the largest difference,
+and the kept pairs side by side with zoom. RUN is a run or a folder that
+`compare_retail export OUT RUN...` wrote: one flat folder per run, with
 `summary.txt`, and per case `CASE.report.ini`, `CASE.frames.txt` and
 `CASE_FFFFFF_original.png`, `_port.png` and `_delta.png`. `--host
 0.0.0.0` serves it to other machines; the screenshots come from the
 original game, so keep it to a private network.
 
 `just replay::lockstep-remote` and `just replay::capture-remote` run
-`tools/screen_grid/remote_lockstep` against a remote Windows/WSL host
+`tools/compare_retail/remote` against a remote Windows/WSL host
 configured in a git-excluded `.replay-remote.ini`:
 
 ```ini

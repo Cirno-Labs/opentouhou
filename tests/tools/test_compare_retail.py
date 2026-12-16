@@ -1,4 +1,4 @@
-"""Tests of tools/screen_grid on grids of tiny generated images."""
+"""Tests of tools/compare_retail on runs of tiny generated images."""
 
 import importlib.machinery
 import importlib.util
@@ -18,9 +18,11 @@ from io import StringIO
 from pathlib import Path
 from unittest import mock
 
-TOOL = Path(__file__).resolve().parents[2] / "tools" / "screen_grid" / "screen_grid"
+TOOL = (
+    Path(__file__).resolve().parents[2] / "tools" / "compare_retail" / "compare_retail"
+)
 
-LOADER = importlib.machinery.SourceFileLoader("screen_grid", str(TOOL))
+LOADER = importlib.machinery.SourceFileLoader("compare_retail", str(TOOL))
 MODULE = importlib.util.module_from_spec(
     importlib.util.spec_from_loader(LOADER.name, LOADER)
 )
@@ -50,7 +52,7 @@ def main(*argv: str) -> tuple[int, str]:
     return status, out.getvalue()
 
 
-class ScreenGridTest(unittest.TestCase):
+class CompareRetailTest(unittest.TestCase):
     def setUp(self) -> None:
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -159,7 +161,7 @@ class ScreenGridTest(unittest.TestCase):
                 MODULE.main(["export", str(self.dir / "out"), str(self.grid)]), 1
             )
 
-    def test_serve_answers_the_page_frames_and_images_only(self) -> None:
+    def test_view_answers_the_page_frames_and_images_only(self) -> None:
         self.make_run()
         server = ThreadingHTTPServer(("127.0.0.1", 0), MODULE.handler(self.grid))
         # A short poll interval: shutdown waits up to one.
@@ -191,7 +193,7 @@ class ScreenGridTest(unittest.TestCase):
                 get(path)
             self.assertEqual(caught.exception.code, 404)
 
-    def test_lockstep_runs_both_sides_in_parallel(self) -> None:
+    def test_run_runs_both_sides_in_parallel(self) -> None:
         short = self.make_case("short", 120)
         self.make_case("long", 4000)
         commands = []
@@ -210,7 +212,7 @@ class ScreenGridTest(unittest.TestCase):
 
         with mock.patch.object(MODULE.subprocess, "Popen", popen):
             status, out = main(
-                "lockstep",
+                "run",
                 self.grid,
                 self.dir / "cases",
                 "--backend",
@@ -229,7 +231,7 @@ class ScreenGridTest(unittest.TestCase):
         self.assertFalse((self.grid / "short" / "native" / "work").exists())
         self.assertTrue((self.grid / "short.native.log").is_file())
 
-    def test_lockstep_reports_a_failed_side(self) -> None:
+    def test_run_reports_a_failed_side(self) -> None:
         case = self.make_case("x", 10)
 
         def popen(command, **kwargs):
@@ -239,7 +241,7 @@ class ScreenGridTest(unittest.TestCase):
 
         with mock.patch.object(MODULE.subprocess, "Popen", popen):
             status, out = main(
-                "lockstep",
+                "run",
                 self.grid,
                 case,
                 "--backend",
@@ -250,7 +252,7 @@ class ScreenGridTest(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertIn("FAIL x: retail exit status 2", out)
 
-    def test_lockstep_fails_when_no_frames_compared(self) -> None:
+    def test_run_fails_when_no_frames_compared(self) -> None:
         case = self.make_case("empty", 10)
 
         def popen(command, **kwargs):
@@ -260,7 +262,7 @@ class ScreenGridTest(unittest.TestCase):
 
         with mock.patch.object(MODULE.subprocess, "Popen", popen):
             status, out = main(
-                "lockstep",
+                "run",
                 self.grid,
                 case,
                 "--backend",
@@ -272,7 +274,7 @@ class ScreenGridTest(unittest.TestCase):
         self.assertIn("FAIL empty: no frames compared", out)
         self.assertIn("1 cases, 1 failed", out)
 
-    def test_lockstep_fails_when_report_has_zero_frames(self) -> None:
+    def test_run_fails_when_report_has_zero_frames(self) -> None:
         case = self.make_case("zero", 10)
 
         def popen(command, **kwargs):
@@ -288,7 +290,7 @@ class ScreenGridTest(unittest.TestCase):
 
         with mock.patch.object(MODULE.subprocess, "Popen", popen):
             status, out = main(
-                "lockstep",
+                "run",
                 self.grid,
                 case,
                 "--backend",
