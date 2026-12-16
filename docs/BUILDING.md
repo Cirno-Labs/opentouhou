@@ -395,8 +395,8 @@ never packaged or released.
 `tools/harness` captures and replays cases on either backend, and
 `tools/harness capture --rpy` captures a case that plays a game's own `.rpy`
 file.
-`tools/screen_grid/screen_grid` replays cases on both backends and
-writes a page of the screenshot pairs that differ, worst first.
+`tools/screen_grid/screen_grid` replays cases on both backends at once
+and shows the frames that differ in a browser, worst first.
 [REPLAY.md](REPLAY.md) gives the recipes that run them. Cases, `.rpy`
 files and screenshots stay outside the repository. Original files are
 only read.
