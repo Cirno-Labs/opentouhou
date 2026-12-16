@@ -29,6 +29,7 @@ typedef struct {
     const char *thcrap_config;
     const char *calcs;
     const char *ring;
+    const char *stored;
     const char *ring_out;
     int32_t tolerance;
     int32_t max_pairs;
@@ -96,6 +97,11 @@ static const ARG_OPTION m_Options[] = {
         "a lockstep replay shares its frames with another run of the case "
         "through this file: a native run compares, any other publishes"),
     ARG_STRING_OF(
+        M_ARGS, "--stored", stored, "<dir>",
+        "a native replay compares the frames of its shots, as a lockstep "
+        "replay does, with another run's screenshots in <dir>/shots/, such "
+        "as the original's"),
+    ARG_STRING_OF(
         M_ARGS, "--ring-out", ring_out, "<dir>",
         "a comparing run writes the other run's frame of each pair that "
         "differs into <dir>/shots/"),
@@ -123,10 +129,13 @@ static const ARG_RULE m_Rules[] = {
     { ARG_EXCLUSIVE, { "--ring", "--against" } },
     { ARG_EXCLUSIVE, { "--ring", "--calcs" } },
     { ARG_EXCLUSIVE, { "--ring", "--headless" } },
-    { ARG_REQUIRES, { "--ring-out", "--ring" } },
-    { ARG_REQUIRES, { "--tolerance", "--ring" } },
-    { ARG_REQUIRES, { "--max-pairs", "--ring" } },
-    { ARG_REQUIRES, { "--stop-at-first", "--ring" } },
+    { ARG_EXCLUSIVE, { "--ring", "--stored" } },
+    { ARG_EXCLUSIVE, { "--stored", "--against" } },
+    { ARG_REQUIRES, { "--stored", "--shots" } },
+    { ARG_REQUIRES_ANY, { "--ring-out", "--ring", "--stored" } },
+    { ARG_REQUIRES_ANY, { "--tolerance", "--ring", "--stored" } },
+    { ARG_REQUIRES_ANY, { "--max-pairs", "--ring", "--stored" } },
+    { ARG_REQUIRES_ANY, { "--stop-at-first", "--ring", "--stored" } },
 };
 
 // Reads one item of a screenshot list into out.
@@ -230,6 +239,7 @@ RESULT Run_Parse(
         .thcrap_config = args.thcrap_config,
         .calcs_path = args.calcs,
         .ring_path = args.ring,
+        .stored_dir = args.stored,
         .ring_out_dir = args.ring_out,
         .tolerance = (uint8_t)args.tolerance,
         .max_pairs = (uint32_t)args.max_pairs,
@@ -247,10 +257,11 @@ RESULT Run_Parse(
             return Args_Fail(&schema, "a capture takes --script or --live");
         }
         if (run.against_dir != nullptr || run.fast || run.ring_path != nullptr
-            || run.calcs_path != nullptr) {
+            || run.stored_dir != nullptr || run.calcs_path != nullptr) {
             return Args_Fail(
                 &schema,
-                "a capture takes no --against, --fast, --ring or --calcs");
+                "a capture takes no --against, --fast, --ring, --stored or "
+                "--calcs");
         }
         MUST(M_ParseFiles(&schema, &args.files, arena, &run));
     } else if (strcmp(args.role, "replay") == 0) {

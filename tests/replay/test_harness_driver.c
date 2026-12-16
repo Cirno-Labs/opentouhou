@@ -855,6 +855,90 @@ TEST(a_sampled_lockstep_replay_compares_and_draws_only_its_frames)
     Mem_Free(root);
 }
 
+// Writes the stored frame of a 4x2 screen whose byte 5 is mark.
+static void M_WriteStored(
+    const char *const dir, const uint32_t frame, const uint8_t mark)
+{
+    IMAGE image = Image_Create(4, 2, &g_HeapAllocator);
+    image.pixels[5] = mark;
+    char *const path = Compare_ShotPath(&g_HeapAllocator, dir, "shots", frame);
+    WRITER writer;
+    CHECK(Result_Ignore(Writer_OpenFile(&writer, path)));
+    Image_EncodePng(&image, &writer);
+    CHECK(Result_Ignore(Writer_Close(&writer)));
+    Mem_Free(path);
+    Image_Free(&image);
+}
+
+TEST(a_stored_replay_compares_with_the_stored_frames)
+{
+    char *const root = TestDir_Prepare("driver_stored");
+    char *const script = TestDir_Join(root, "inputs.txt");
+    char *const case_path = TestDir_Join(root, "stored.othtc");
+    char *const capture_dir = TestDir_Join(root, "capture");
+    char *const stored_dir = TestDir_Join(root, "stored");
+    char *const stored_shots = TestDir_Join(stored_dir, "shots");
+    char *const native_dir = TestDir_Join(root, "native");
+    char *const retail_dir = TestDir_Join(root, "retail");
+    M_WriteText(root, "inputs.txt", "input 2 shoot\ninput 5 none\n");
+    M_GAME game = {};
+    const PORT port = {
+        .game = &g_TestGame,
+        .context = &game,
+        .sample = M_Sample,
+        .idle = M_Idle,
+        .seed = M_Seed,
+    };
+    const RUN capture = {
+        .role = RUN_CAPTURE,
+        .game_dir = root,
+        .script = script,
+        .case_path = case_path,
+        .out_dir = capture_dir,
+    };
+    CHECK(!M_Run(&port, &capture));
+    // Stores frames 2 and 5, the second off by 9.
+    CHECK(Result_Ignore(File_MakeDir(stored_dir)));
+    CHECK(Result_Ignore(File_MakeDir(stored_shots)));
+    M_WriteStored(stored_dir, 2, 0);
+    M_WriteStored(stored_dir, 5, 9);
+    char *args[] = {
+        "test",     "replay",   case_path,  "--data",   root,
+        "--out",    native_dir, "--stored", stored_dir, "--ring-out",
+        retail_dir, "--shots",  "2,5",      "--fast",   nullptr,
+    };
+    ARENA arena;
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
+    RUN replay;
+    CHECK(M_Parse(args, &arena, &replay));
+    CHECK(M_Run(&port, &replay));
+    char *const report = M_ReadText(native_dir, "report.ini");
+    const char *const lines =
+        "frames = 2\nsample = 2,5\ndifferent_frames = 1\n"
+        "first_different_frame = 5\n";
+    CHECK(report != nullptr && strstr(report, lines) != nullptr);
+    char *const frames = M_ReadText(native_dir, "frames.tsv");
+    CHECK_EQ_STR(
+        frames,
+        "frame\tdifferent_pixels\tmax_delta\ttotal_delta\tleft\ttop\tright"
+        "\tbottom\n5\t1\t9\t9\t1\t0\t2\t1\n");
+    char *const theirs = TestDir_Join(retail_dir, "shots/000005.png");
+    CHECK(File_Exists(theirs));
+
+    Mem_Free(theirs);
+    Mem_Free(frames);
+    Mem_Free(report);
+    Arena_Free(&arena);
+    Mem_Free(retail_dir);
+    Mem_Free(native_dir);
+    Mem_Free(stored_shots);
+    Mem_Free(stored_dir);
+    Mem_Free(capture_dir);
+    Mem_Free(case_path);
+    Mem_Free(script);
+    Mem_Free(root);
+}
+
 TEST(a_replay_writes_its_skipped_calcs_and_a_native_one_runs_them)
 {
     char *const root = TestDir_Prepare("driver_calcs");

@@ -319,9 +319,13 @@ static bool M_IsNative(const DRIVER *const driver)
     return strcmp(driver->backend, "native") == 0;
 }
 
+// Tells whether the run compares its frames with another run's: a
+// native run with a ring or stored frames.
 static bool M_Compares(const DRIVER *const driver)
 {
-    return driver->run->ring_path != nullptr && M_IsNative(driver);
+    const RUN *const run = driver->run;
+    return (run->ring_path != nullptr || run->stored_dir != nullptr)
+        && M_IsNative(driver);
 }
 
 // Reads the calcs of each frame from calcs_path, which a native replay
@@ -360,9 +364,9 @@ static RESULT M_ReadCalcs(DRIVER *const driver)
 }
 
 // Makes the directories of a lockstep run's pairs and maps the file that
-// it shares with the other run: a native run compares, any other
+// it shares with the other run, if any: a native run compares, any other
 // publishes.
-static RESULT M_OpenRing(DRIVER *const driver)
+static RESULT M_OpenLockstep(DRIVER *const driver)
 {
     const RUN *const run = driver->run;
     const bool compares = M_Compares(driver);
@@ -378,6 +382,9 @@ static RESULT M_OpenRing(DRIVER *const driver)
     Array_Create(&driver->lockstep.pairs, Arena_Allocator(&driver->arena));
     Array_Create(&driver->lockstep.kept, &g_HeapAllocator);
     Array_Create(&driver->lockstep.different, &g_HeapAllocator);
+    if (run->ring_path == nullptr) {
+        return OK;
+    }
     const FRAME_RING_LIMITS limits = {
         .start_ms = M_RING_START_MS,
         .stall_ms = M_RING_STALL_MS,
@@ -412,8 +419,8 @@ static RESULT M_Open(DRIVER *const driver)
         char *const shots = M_Join(&driver->arena, run->out_dir, "shots");
         MUST(File_MakeDir(shots));
     }
-    if (run->ring_path != nullptr) {
-        MUST(M_OpenRing(driver));
+    if (run->ring_path != nullptr || M_Compares(driver)) {
+        MUST(M_OpenLockstep(driver));
     }
     Array_Create(&driver->calcs, Arena_Allocator(&driver->arena));
     if (run->calcs_path != nullptr && M_IsNative(driver)) {
@@ -567,11 +574,38 @@ void Driver_SkipCalc(DRIVER *const driver)
     driver->frame_calcs++;
 }
 
+// Loads the stored frame of the current frame into driver->other.
+static RESULT M_LoadStored(DRIVER *const driver)
+{
+    const char *const path = Compare_ShotPath(
+        Arena_Allocator(&driver->arena), driver->run->stored_dir, "shots",
+        driver->frame);
+    READER reader;
+    MUST(Reader_OpenFile(&reader, path));
+    const RESULT decoded =
+        Image_Decode(&reader, &g_HeapAllocator, &driver->other);
+    Reader_Close(&reader);
+    MUST(decoded, "%s", path);
+    if (driver->other.width != driver->game->width
+        || driver->other.height != driver->game->height) {
+        Image_Free(&driver->other);
+        return FAIL(
+            "%s is not %dx%d", path, driver->game->width, driver->game->height);
+    }
+    driver->has_other = true;
+    return OK;
+}
+
 // Receives the other run's next frame into driver->other, with the calcs
-// that it skipped before it.
+// that it skipped before it, or loads it from the stored frames, which
+// come with none.
 static RESULT M_ReceiveOther(
     DRIVER *const driver, uint32_t *const skipped_calcs)
 {
+    if (driver->ring == nullptr) {
+        *skipped_calcs = 0;
+        return M_LoadStored(driver);
+    }
     bool ended = false;
     MUST(
         FrameRing_Receive(driver->ring, &driver->other, skipped_calcs, &ended));
@@ -767,6 +801,18 @@ static bool M_HasKeptPair(
     return false;
 }
 
+// Frees the other run's frame: its slot of the ring, or the stored
+// frame's pixels.
+static void M_ReleaseOther(DRIVER *const driver)
+{
+    if (driver->ring != nullptr) {
+        FrameRing_Release(driver->ring);
+    } else if (driver->other.pixels != nullptr) {
+        Image_Free(&driver->other);
+    }
+    driver->has_other = false;
+}
+
 // Compares screen with the other run's frame and keeps the pair when it
 // differs, is unique among kept pairs, and is among the strongest so far.
 static RESULT M_CompareRing(DRIVER *const driver, const IMAGE *const screen)
@@ -832,7 +878,7 @@ static RESULT M_CompareRing(DRIVER *const driver, const IMAGE *const screen)
         }
         driver->lockstep_over = run->stop_at_first;
     }
-    FrameRing_Release(driver->ring);
+    M_ReleaseOther(driver);
     return result;
 }
 
@@ -855,7 +901,8 @@ static RESULT M_Lockstep(DRIVER *const driver, const IMAGE *const screen)
 
 RESULT Driver_EndFrame(DRIVER *const driver, const IMAGE *const screen)
 {
-    if (screen != nullptr && driver->run->ring_path != nullptr) {
+    if (screen != nullptr
+        && (driver->run->ring_path != nullptr || M_Compares(driver))) {
         MUST(M_Lockstep(driver, screen), "frame %" PRIu32, driver->frame);
     } else if (screen != nullptr) {
         MUST(M_WriteShot(driver, screen), "frame %" PRIu32, driver->frame);
@@ -1278,6 +1325,9 @@ RESULT Driver_Close(
     DRIVER *const driver, const bool completed, bool *const differs)
 {
     RESULT result = OK;
+    if (driver->has_other && driver->ring == nullptr) {
+        M_ReleaseOther(driver);
+    }
     if (driver->ring != nullptr) {
         // Lets the other run go on, or stop, before this one writes its
         // outputs.
