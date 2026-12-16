@@ -12,6 +12,7 @@
 
 #include "core/base/color.h"
 #include "core/gfx.h"
+#include "stg/chain.h"
 
 #include <string.h>
 
@@ -37,6 +38,8 @@ static const VEC3 m_Raised = { -4.0f, -4.0f, 0.0f };
 #define M_PAUSE_VM_COUNT 10
 #define M_CALC_PRIORITY 1
 #define M_DRAW_PRIORITY 20
+// The original's game manager draws here and holds the draws after it.
+#define M_HOLD_PRIORITY 5
 
 typedef enum {
     M_PAUSE_OPEN = 0,
@@ -58,9 +61,12 @@ typedef struct {
     ANM_VM sprites[M_PAUSE_VM_COUNT];
     ANM_VM background;
     bool closed; // play goes on, and the scene pops as its update returns
+    bool left; // a quit or a retry went out this calc
+    bool open; // the scene has begun and not ended
 } M_PAUSE_MENU;
 
 static M_PAUSE_MENU m_Pause;
+static CHAIN_ELEM m_HoldElem;
 
 static void M_Interrupt(
     ANM_VM *const sprites, const int32_t first, const int32_t end,
@@ -313,6 +319,7 @@ static void M_Quit(M_PAUSE_MENU *const menu)
         return;
     }
     M_ClosePause(menu);
+    menu->left = true;
     Scene_Notify(SCENE_EVENT_ABORT_GAME);
     Progress_StartPlayTime();
     Progress_Save();
@@ -338,6 +345,7 @@ static void M_Retry(M_PAUSE_MENU *const menu)
         Gui_StartLoadingBar();
     }
     M_ClosePause(menu);
+    menu->left = true;
     Scene_Notify(SCENE_EVENT_RETRY);
     Progress_StartPlayTime();
 }
@@ -420,11 +428,26 @@ static void M_DrawPause(M_PAUSE_MENU *const menu)
     }
 }
 
+// The original's game manager stops drawing the stage from the calc that
+// leaves it, so the screen keeps the last frame of the menu, which a
+// practice retry's loading bar copies. The scene pops in that calc, so
+// the hold outlives it until its draw.
+static CHAIN_STATUS M_HoldDraw(void *const arg)
+{
+    if (m_Pause.left) {
+        m_Pause.left = false;
+        return CHAIN_STOP;
+    }
+    return m_Pause.open ? CHAIN_CONTINUE : CHAIN_REMOVE;
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Pause, 0, sizeof(m_Pause));
     m_Pause.closed = false;
-    return OK;
+    m_Pause.open = true;
+    Chain_InitElem(&m_HoldElem, M_HoldDraw, nullptr);
+    return Chain_AddDraw(&m_HoldElem, M_HOLD_PRIORITY);
 }
 
 // Runs the pause menu and pops the scene once it is closed.
@@ -444,6 +467,7 @@ static void M_Draw(void)
 
 static void M_End(const SCENE to)
 {
+    m_Pause.open = false;
 }
 
 const SCENE_STRATEGY g_ScenePause = {
