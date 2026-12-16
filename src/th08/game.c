@@ -8,12 +8,14 @@
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/gfx.h"
 #include "core/host.h"
 #include "stg/chain.h"
 #include "stg/note.h"
 
 RESULT Game_Init(void)
 {
+    Gfx_SetPersistentScreen(true);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameTime_Resume();

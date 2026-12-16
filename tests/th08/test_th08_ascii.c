@@ -529,6 +529,28 @@ TEST(a_tick_shows_and_counts_the_measured_tick_rate)
     M_Teardown();
 }
 
+TEST(a_tick_keeps_the_screen_of_the_tick_before)
+{
+    Playfield_Reset();
+    Session_Reset();
+    GfxRecorder_Start();
+    GameTime_Resume();
+    m_Directory = TestDir_Prepare("keeps_screen");
+    M_WriteAnm("text.anm");
+    M_WriteAnm("ascii.anm");
+    M_WriteAnm("capture.anm");
+    Th08Data_OpenFiles(m_Directory);
+    CHECK(Result_Log(Game_Init(), LOG_LEVEL_ERROR));
+    Gfx_BeginTick((GFX_COLOR) {});
+    CHECK(GfxRecorder_ScreenPreserved());
+    Gfx_EndTick();
+    Gfx_SetPersistentScreen(false);
+    Game_Shutdown();
+    Th08Data_Unmount();
+    GfxRecorder_Stop();
+    Mem_Free(m_Directory);
+}
+
 TEST(frame_rate_keeps_the_text_style)
 {
     M_Setup("frame_rate");
