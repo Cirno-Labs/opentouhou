@@ -9,7 +9,9 @@ build or source directory of the build are changed to the given build
 directory and to --source. A Python script runs with the Python that
 runs this script.
 
-The tests run, and their results print, in the order of their names. A
+The tests run, and their results print, in the order of their names,
+except that a test that Meson marks is_parallel: false runs alone after
+the others, as in Meson. A
 test with the name of a test in an earlier build directory is left out,
 so the suites that every build has run once. --no-suite leaves out
 the tests of a Meson suite, as in Meson. --wrapper runs each executable
@@ -37,6 +39,7 @@ only the tests of that name.
 
 import argparse
 import concurrent.futures
+import itertools
 import json
 import os
 import re
@@ -65,6 +68,8 @@ class Test:
     env: dict[str, str]
     workdir: Path
     timeout: float | None
+    # Tells whether the test may run beside others.
+    parallel: bool
     # The inputs of the test's key, for --cached: no programs means that
     # the test runs every time.
     stamp: Path
@@ -215,6 +220,7 @@ def load_tests(build_dir: Path, source_dir: Path, wrapper: list[str]) -> list[Te
                 env=env,
                 workdir=workdir,
                 timeout=entry["timeout"] or None,
+                parallel=entry.get("is_parallel", True),
                 stamp=build_dir / "test-stamps" / stamp_name,
                 programs=programs,
                 inputs=inputs,
@@ -347,7 +353,12 @@ def main() -> int:
                 if test.timeout is not None:
                     test.timeout *= args.timeout_multiplier
                 tests.append(test)
-    tests.sort(key=lambda test: test.name)
+    tests.sort(key=lambda test: (not test.parallel, test.name))
+
+    def run(test: Test) -> Outcome:
+        if args.cached:
+            return run_cached_test(test, args.keys)
+        return run_test(test)
 
     testlog = args.testlog or args.build_dirs[0] / "meson-logs/testlog.json"
     testlog.parent.mkdir(parents=True, exist_ok=True)
@@ -358,10 +369,11 @@ def main() -> int:
         testlog.open("w", encoding="utf-8") as log,
         concurrent.futures.ThreadPoolExecutor(args.jobs) as pool,
     ):
-        if args.cached:
-            outcomes = pool.map(lambda test: run_cached_test(test, args.keys), tests)
-        else:
-            outcomes = pool.map(run_test, tests)
+        parallel = [test for test in tests if test.parallel]
+        alone = [test for test in tests if not test.parallel]
+        # map is lazy: each test of alone starts once the one before it has
+        # printed, and the first once every test of the pool has.
+        outcomes = itertools.chain(pool.map(run, parallel), map(run, alone))
         for number, outcome in enumerate(outcomes, 1):
             print(
                 f"{number:>3}/{len(tests)} {outcome.test.name:<40}"
