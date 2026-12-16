@@ -2,21 +2,12 @@
 """Compare the screenshots of the original game and the port, case by case.
 
 A grid is a directory with one directory per case, named after the case
-file. run replays cases under tools/harness (docs/REPLAY.md) and writes
-each run's screenshots into GRID/CASE/retail or GRID/CASE/native, and its
-log into GRID/CASE.SIDE.log. A native run compares its screenshots with
-the retail run's, when the grid has one: the harness then writes
-GRID/CASE/native/shots.tsv and an image of each pair that differs. Run
-the retail side first.
-
-lockstep runs both sides of each case at the same time and compares every
-frame in memory (docs/REPLAY.md): the retail run hands each frame to the
-native run, which keeps only the pairs that differ, in the layout that run
-writes, so that diff and browse read the grid the same way. Its targets
+file. lockstep runs both sides of each case at the same time and compares
+every frame in memory (docs/REPLAY.md): the original run hands each frame
+to the native run, which keeps only the pairs that differ (up to
+--max-pairs, the first and the strongest) and counts the rest. Its targets
 are case files, directories of them, or a game such as th08 for every case
-of that game in the cases checkout. Each case writes at most
---max-pairs pairs that differ, the first and the strongest, and counts
-the rest.
+of that game in the cases checkout.
 
 diff reads every shots.tsv of a grid and writes the summary file: the
 counts of each case and every pair that differs. Pairs whose three images
@@ -43,7 +34,6 @@ import shutil
 import subprocess
 import sys
 import time
-import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from configparser import ConfigParser
 from pathlib import Path
@@ -53,24 +43,7 @@ TEMPLATE = Path(__file__).resolve().parent / "browser.html"
 SUMMARY = "pairs.json"
 SIDES = ("retail", "native")
 
-# Cases shorter than SHORT_FRAMES take a screenshot every frame; longer
-# ones every LONG_STEP frames, which keeps a grid of menu cases small.
-SHORT_FRAMES = 300
-LONG_STEP = 10
-
 GAME_TARGET = re.compile(r"th\d\d")
-
-
-def case_frames(case: Path) -> int:
-    """Returns the frame count of a case's manifest."""
-    manifest = ConfigParser(inline_comment_prefixes=(";", "#"))
-    with zipfile.ZipFile(case) as archive:
-        manifest.read_string(archive.read("case.ini").decode())
-    return manifest.getint("case", "frames")
-
-
-def shot_spec(frames: int) -> str:
-    return "every:1" if frames < SHORT_FRAMES else f"every:{LONG_STEP}"
 
 
 def find_cases(paths: list[Path]) -> list[Path]:
@@ -82,75 +55,6 @@ def find_cases(paths: list[Path]) -> list[Path]:
         else:
             cases.append(path)
     return cases
-
-
-def replay_argv(args: argparse.Namespace, case: Path) -> list[str]:
-    """Returns the harness command line of one case's run."""
-    out = args.grid / case.stem / args.side
-    argv = [
-        sys.executable,
-        str(args.harness),
-        "replay",
-        str(case),
-        "--data",
-        str(args.data),
-        "--out",
-        str(out),
-        "--shots",
-        args.shots or shot_spec(case_frames(case)),
-    ]
-    if args.side == "retail":
-        argv += ["--backend", "retail"]
-    if args.program is not None:
-        argv += ["--program", str(args.program)]
-    if args.side == "native":
-        retail = args.grid / case.stem / "retail"
-        if (retail / "shots").is_dir():
-            argv += ["--against", str(retail)]
-        if args.system_fonts:
-            argv.append("--system-fonts")
-    return argv
-
-
-def run_case(args: argparse.Namespace, case: Path) -> tuple[str, int | None]:
-    """Replays one case and returns its name and the harness's exit status,
-    None on a timeout. Replaces the side's earlier output and removes the
-    files that the game wrote."""
-    out = args.grid / case.stem / args.side
-    if out.exists():
-        shutil.rmtree(out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    log = args.grid / f"{case.stem}.{args.side}.log"
-    with open(log, "w") as stream:
-        try:
-            status = subprocess.run(
-                replay_argv(args, case),
-                stdout=stream,
-                stderr=subprocess.STDOUT,
-                timeout=args.timeout,
-            ).returncode
-        except subprocess.TimeoutExpired:
-            status = None
-    shutil.rmtree(out / "work", ignore_errors=True)
-    return case.stem, status
-
-
-def run(args: argparse.Namespace) -> int:
-    cases = find_cases(args.cases)
-    if not cases:
-        print("no case files", file=sys.stderr)
-        return 1
-    args.grid.mkdir(parents=True, exist_ok=True)
-    with ThreadPoolExecutor(args.jobs) as pool:
-        results = list(pool.map(lambda case: run_case(args, case), cases))
-    # The harness returns 1 when a state row or a screenshot differs, which
-    # a comparison of two programs expects.
-    failed = [(name, status) for name, status in results if status not in (0, 1)]
-    for name, status in failed:
-        reason = "timed out" if status is None else f"exit status {status}"
-        print(f"FAIL {name}: {reason}, see {args.grid / name}.{args.side}.log")
-    print(f"{len(cases)} cases, {len(failed)} failed")
-    return 1 if failed else 0
 
 
 def lockstep_cases(args: argparse.Namespace) -> list[Path]:
@@ -196,13 +100,22 @@ def lockstep_argv(
     if args.patches is not None:
         argv += ["--patches", str(args.patches)]
     if side == "retail":
-        argv += ["--backend", "retail"]
-        if args.thcrap is not None:
+        argv += ["--backend", args.backend]
+        if args.backend == "retail" and args.thcrap is not None:
             argv += ["--thcrap", str(args.thcrap)]
         return argv
-    argv += ["--ring-out", str(out / "retail"), "--system-fonts"]
-    argv += ["--tolerance", str(args.tolerance)]
-    argv += ["--max-pairs", str(args.max_pairs)]
+    if args.native_program is not None:
+        argv += ["--program", str(args.native_program)]
+    argv += [
+        "--ring-out",
+        str(out / "retail"),
+        "--tolerance",
+        str(args.tolerance),
+        "--max-pairs",
+        str(args.max_pairs),
+    ]
+    if args.backend == "retail":
+        argv.append("--system-fonts")
     if args.stop_at_first:
         argv.append("--stop-at-first")
     return argv
@@ -214,8 +127,18 @@ def lockstep_case(args: argparse.Namespace, case: Path, job: int) -> str:
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    ring = out / "ring.bin"
-    env = os.environ | {"WINEPREFIX": str(wine_prefix(args, job))}
+    shm = Path("/dev/shm")
+    ring = (
+        shm / f"oth-ring-{os.getpid()}-{job}.bin"
+        if sys.platform != "win32" and shm.is_dir() and os.access(shm, os.W_OK)
+        else out / "ring.bin"
+    )
+    ring.unlink(missing_ok=True)
+    env = (
+        os.environ.copy()
+        if sys.platform == "win32" or args.backend != "retail"
+        else os.environ | {"WINEPREFIX": str(wine_prefix(args, job))}
+    )
     started = time.monotonic()
     logs = {side: args.grid / f"{case.stem}.{side}.log" for side in SIDES}
     statuses = {}
@@ -409,96 +332,31 @@ def main(argv: list[str] | None = None) -> int:
     )
     verbs = parser.add_subparsers(dest="verb", required=True)
 
-    run_parser = verbs.add_parser("run", help="replay cases into a grid")
-    run_parser.add_argument("grid", type=Path, help="the grid directory")
-    run_parser.add_argument(
-        "cases", type=Path, nargs="+", help="case files or directories of them"
-    )
-    run_parser.add_argument("--side", choices=SIDES, required=True)
-    run_parser.add_argument(
-        "--data", type=Path, required=True, help="the game's directory"
-    )
-    run_parser.add_argument(
-        "--program", type=Path, help="the backend program, if not the build's"
-    )
-    run_parser.add_argument(
-        "--shots",
-        help=f"the frames to screenshot; by default every frame of a case"
-        f" under {SHORT_FRAMES} frames, else every {LONG_STEP}th",
-    )
-    run_parser.add_argument(
-        "--system-fonts",
-        action="store_true",
-        help="a native run also opens the system's fonts, such as MS Gothic",
-    )
-    run_parser.add_argument(
-        "--jobs", type=int, default=1, help="the cases that run at once"
-    )
-    run_parser.add_argument(
-        "--timeout", type=float, default=1500, help="the seconds a run may take"
-    )
-    run_parser.add_argument(
-        "--harness",
-        type=Path,
-        default=TOOLS_DIR / "harness",
-        help=argparse.SUPPRESS,
-    )
-    run_parser.set_defaults(run=run)
-
     lockstep_parser = verbs.add_parser(
         "lockstep", help="run both sides of cases at once into a grid"
     )
     lockstep_parser.add_argument("grid", type=Path, help="the grid directory")
     lockstep_parser.add_argument(
-        "targets", nargs="+", help="case files, directories of them, or games"
+        "targets", nargs="+", help="case files, directories, or games"
     )
     lockstep_parser.add_argument(
-        "--data", type=Path, required=True, help="the game's directory"
+        "--backend", choices=("retail", "dosbox"), default="retail"
     )
+    lockstep_parser.add_argument("--data", type=Path, required=True)
     lockstep_parser.add_argument(
         "--cases-dir",
         type=Path,
         default=Path(os.environ.get("OPENTOUHOU_CASES", "../opentouhou-cases")),
-        help="the cases checkout that a game target reads "
-        "(default: $OPENTOUHOU_CASES or ../opentouhou-cases)",
     )
-    lockstep_parser.add_argument(
-        "--patches",
-        type=Path,
-        help="the folder of the mods' thcrap patches (default: $OPENTOUHOU_PATCHES)",
-    )
-    lockstep_parser.add_argument(
-        "--thcrap", type=Path, help="thcrap's folder (default: $OPENTOUHOU_THCRAP)"
-    )
-    lockstep_parser.add_argument(
-        "--tolerance",
-        type=int,
-        default=1,
-        help="a pair differs where one channel differs by more than this",
-    )
-    lockstep_parser.add_argument(
-        "--stop-at-first",
-        action="store_true",
-        help="end each case at its first pair that differs",
-    )
-    lockstep_parser.add_argument(
-        "--max-pairs",
-        type=int,
-        default=100,
-        help="the pairs that differ that each case writes; 0 writes them all",
-    )
-    lockstep_parser.add_argument(
-        "--jobs", type=int, default=1, help="the cases that run at once"
-    )
-    lockstep_parser.add_argument(
-        "--prefixes",
-        type=Path,
-        help="the folder of each job's Wine prefix, copied from $WINEPREFIX "
-        "or ~/.wine (default: GRID/prefixes)",
-    )
-    lockstep_parser.add_argument(
-        "--timeout", type=float, default=14400, help="the seconds a case may take"
-    )
+    lockstep_parser.add_argument("--patches", type=Path)
+    lockstep_parser.add_argument("--thcrap", type=Path)
+    lockstep_parser.add_argument("--tolerance", type=int, default=1)
+    lockstep_parser.add_argument("--stop-at-first", action="store_true")
+    lockstep_parser.add_argument("--max-pairs", type=int, default=100)
+    lockstep_parser.add_argument("--jobs", type=int, default=1)
+    lockstep_parser.add_argument("--prefixes", type=Path)
+    lockstep_parser.add_argument("--timeout", type=float, default=14400)
+    lockstep_parser.add_argument("--native-program", type=Path)
     lockstep_parser.add_argument(
         "--harness",
         type=Path,

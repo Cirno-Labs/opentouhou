@@ -143,56 +143,64 @@ class ScreenGridTest(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertIn('const BASE = "";', (self.grid / "index.html").read_text())
 
-    def test_run_replays_each_case_against_the_retail_side(self) -> None:
+    def test_lockstep_runs_both_sides_in_parallel(self) -> None:
         short = self.make_case("short", 120)
         self.make_case("long", 4000)
-        (self.grid / "short" / "retail" / "shots").mkdir(parents=True)
         commands = []
 
-        def run(command, **kwargs):
+        def popen(command, **kwargs):
             commands.append(command)
             out = Path(command[command.index("--out") + 1])
-            (out / "work").mkdir(parents=True)
-            return mock.Mock(returncode=1 if out.parent.name == "short" else 0)
+            (out / "work").mkdir(parents=True, exist_ok=True)
+            if out.name == "native":
+                (out / "report.ini").write_text(
+                    "[lockstep]\nframes = 120\ndifferent_frames = 2\n"
+                )
+            proc = mock.Mock()
+            proc.wait.return_value = 1 if out.name == "native" else 0
+            return proc
 
-        with mock.patch.object(MODULE.subprocess, "run", run):
+        with mock.patch.object(MODULE.subprocess, "Popen", popen):
             status, out = main(
-                "run",
+                "lockstep",
                 self.grid,
                 self.dir / "cases",
-                "--side",
-                "native",
+                "--backend",
+                "dosbox",
                 "--data",
                 self.dir,
-                "--system-fonts",
             )
         self.assertEqual(status, 0)
         self.assertIn("2 cases, 0 failed", out)
-        by_case = {Path(c[3]).stem: c for c in commands}
-        self.assertEqual(by_case["short"][3], str(short))
-        shots = {n: c[c.index("--shots") + 1] for n, c in by_case.items()}
-        self.assertEqual(shots, {"short": "every:1", "long": "every:10"})
-        self.assertIn("--against", by_case["short"])
-        self.assertNotIn("--against", by_case["long"])
-        self.assertIn("--system-fonts", by_case["long"])
-        self.assertNotIn("--backend", by_case["long"])
+        self.assertIn("short: 120 frames, 2 differ", out)
+        retail_cmds = [c for c in commands if "--backend" in c]
+        native_cmds = [c for c in commands if "--ring-out" in c]
+        self.assertEqual(len(retail_cmds), 2)
+        self.assertEqual(len(native_cmds), 2)
+        self.assertTrue(any(str(short) in c for c in retail_cmds))
         self.assertFalse((self.grid / "short" / "native" / "work").exists())
         self.assertTrue((self.grid / "short.native.log").is_file())
 
-    def test_run_reports_a_failed_retail_run(self) -> None:
+    def test_lockstep_reports_a_failed_side(self) -> None:
         case = self.make_case("x", 10)
 
-        def run(command, **kwargs):
-            self.assertEqual(command[command.index("--backend") + 1], "retail")
-            self.assertNotIn("--against", command)
-            return mock.Mock(returncode=2)
+        def popen(command, **kwargs):
+            proc = mock.Mock()
+            proc.wait.return_value = 2 if "--backend" in command else 0
+            return proc
 
-        with mock.patch.object(MODULE.subprocess, "run", run):
+        with mock.patch.object(MODULE.subprocess, "Popen", popen):
             status, out = main(
-                "run", self.grid, case, "--side", "retail", "--data", self.dir
+                "lockstep",
+                self.grid,
+                case,
+                "--backend",
+                "dosbox",
+                "--data",
+                self.dir,
             )
         self.assertEqual(status, 1)
-        self.assertIn("FAIL x: exit status 2", out)
+        self.assertIn("FAIL x: retail exit status 2", out)
 
 
 if __name__ == "__main__":
