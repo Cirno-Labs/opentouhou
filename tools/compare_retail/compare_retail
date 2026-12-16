@@ -2,12 +2,13 @@
 """Compare the port's screens with the original game's, case by case.
 
 run plays each case on the original and on the port at the same time and
-compares every frame in memory. A run is a directory with one directory
-per case, named after the case file (docs/REPLAY.md): the original run hands each frame
-to the native run, which keeps only the pairs that differ (up to
---max-pairs, the first and the strongest) and counts the rest. Its targets
-are case files, directories of them, or a game such as th08 for every case
-of that game in the cases checkout.
+compares every frame in memory, or with --frames only those. A run is a
+directory with one directory per case, named after the case file
+(docs/REPLAY.md): the original run hands each frame to the native run,
+which keeps only the pairs that differ (up to --max-pairs, the first and
+the strongest) and counts the rest. Its targets are case files,
+directories of them, or a game such as th08 for every case of that game
+in the cases checkout.
 
 export copies runs into flat folders, one per run, that need no tools to
 read, and run --flat does so as it ends: summary.txt with a row per case,
@@ -118,6 +119,8 @@ def lockstep_argv(
     ]
     if args.patches is not None:
         argv += ["--patches", str(args.patches)]
+    if args.frames is not None:
+        argv += ["--shots", args.frames]
     if side == "retail":
         argv += ["--backend", args.backend]
         if args.backend == "retail" and args.thcrap is not None:
@@ -135,6 +138,8 @@ def lockstep_argv(
     ]
     if args.backend == "retail":
         argv.append("--system-fonts")
+    if args.frames is not None:
+        argv.append("--fast")
     return argv
 
 
@@ -516,6 +521,12 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument("--thcrap", type=Path)
     run_parser.add_argument("--tolerance", type=int, default=1)
     run_parser.add_argument("--max-pairs", type=int, default=100)
+    run_parser.add_argument(
+        "--frames",
+        metavar="SPEC",
+        help="compare only these frames, as harness replay --shots takes them, "
+        "such as every:60, 0,100,every:300 or @FILE",
+    )
     run_parser.add_argument("--jobs", type=int, default=1)
     run_parser.add_argument("--prefixes", type=Path)
     run_parser.add_argument("--timeout", type=float, default=14400)
