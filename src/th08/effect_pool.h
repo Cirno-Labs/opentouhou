@@ -144,6 +144,9 @@ EFFECT *EffectPool_SpawnReservedMoving(
 // Ends the effect in reserved slot slot.
 void EffectPool_EndReserved(int32_t slot);
 
+// Returns the effect in reserved slot slot, ended or not.
+const EFFECT *EffectPool_GetReserved(int32_t slot);
+
 // Moves the boss petals of EFFECT_BOSS_PETAL by offset.
 void EffectPool_OffsetPetals(VEC3 offset);
 

@@ -47,6 +47,11 @@ void Stage_UseSpellBackgrounds(const int32_t offset, const int32_t count)
     fake_Stage.state.spell_background.count = count;
 }
 
+void Stage_SetSpellBackgroundDraw(const STAGE_SPELL_DRAW draw)
+{
+    fake_Stage.state.spell_background.draw = draw;
+}
+
 void Stage_InterruptSpellBackgrounds(const int16_t interrupt)
 {
     fake_Stage.state.spell_background.sprites[0].pending_interrupt = interrupt;

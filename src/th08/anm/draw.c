@@ -598,6 +598,37 @@ void Anm_DrawColoredFan(
     }
 }
 
+void Anm_DrawColoredStrip(
+    const ANM_FAN_VERTEX *const vertices, const int32_t count,
+    const ANM_DRAW *const draw)
+{
+    const GFX_STATE state = {
+        .blend = m_State.blend,
+        .depth_test = draw->depth_test,
+        .depth_write = draw->depth_write,
+        .alpha_test = true,
+    };
+    Gfx_SetView(&draw->view);
+    // Each quad is two triangles of the strip, in perimeter order.
+    for (int32_t i = 0; i + 4 <= count; i += 2) {
+        GFX_VERTEX quad[4];
+        for (int32_t c = 0; c < 4; c++) {
+            const ANM_FAN_VERTEX *const from = &vertices[i + m_StripCorners[c]];
+            quad[c] = (GFX_VERTEX) {
+                { from->pos.x + 0.5f, from->pos.y + 0.5f, from->pos.z },
+                {
+                    (uint8_t)(from->color >> 16),
+                    (uint8_t)(from->color >> 8),
+                    (uint8_t)from->color,
+                    (uint8_t)(from->color >> 24),
+                },
+                {},
+            };
+        }
+        Gfx_DrawQuad(&state, nullptr, quad, 0);
+    }
+}
+
 void Anm_DrawSprite(ANM_VM *const vm, const ANM_DRAW *const draw)
 {
     switch (vm->draw_mode) {

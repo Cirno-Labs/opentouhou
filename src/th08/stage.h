@@ -16,6 +16,9 @@
 
 #define STAGE_SONG_COUNT 4
 
+// Draws over the spell card background, with the play area's draw.
+typedef void (*STAGE_SPELL_DRAW)(const ANM_DRAW *draw);
+
 // Selects what a stage script instruction does at its frame. An
 // instruction at frame -1 ends the script; any other opcode does nothing.
 typedef enum {
@@ -232,6 +235,7 @@ typedef struct {
         int32_t count;
         int32_t offset;
         ANM_VM sprites[32];
+        STAGE_SPELL_DRAW draw; // nullptr for none
     } spell_background;
 
     bool clear_once; // clears the play area to black at the next draw
@@ -256,7 +260,8 @@ void Stage_SetTint(uint32_t color);
 // Sets the tint as Stage_SetTint does and keeps it through the next frame.
 void Stage_KeepTint(uint32_t color);
 
-// Fades in the spell card background and starts its scripts.
+// Fades in the spell card background, starts its scripts and drops its
+// draw callback.
 void Stage_StartSpellCard(void);
 
 // Drops the spell card background.
@@ -265,6 +270,10 @@ void Stage_EndSpellCard(void);
 // Picks the count spell background scripts from offset on that the next
 // spell card starts.
 void Stage_UseSpellBackgrounds(int32_t offset, int32_t count);
+
+// Draws with draw over the spell card background until the next spell
+// card starts.
+void Stage_SetSpellBackgroundDraw(STAGE_SPELL_DRAW draw);
 
 // Sends interrupt to the first two spell background sprites.
 void Stage_InterruptSpellBackgrounds(int16_t interrupt);

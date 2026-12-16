@@ -26,6 +26,17 @@
 #define M_TWIN_SLOT 9
 #define M_TWIN_SLOT2 10
 #define M_TWIN_SPELL_BACKGROUNDS 2
+#define M_TWIN_HALF_SIDE 0.70710683f
+#define M_TWIN_MASK_VERTICES 10
+#define M_TWIN_MASK_Z 0.8f
+#define M_TWIN_MIRRORED_Z 0.7f
+#define M_TWIN_TURNED_Z 0.6f
+#define M_TWIN_MASK_COLOR COLOR_ARGB(0xff, 0x00, 0x00, 0x00)
+#define M_TWIN_TINT COLOR_ARGB(0xff, 0xe0, 0xc0, 0xc0)
+#define M_PLAY_LEFT 32.0f
+#define M_PLAY_TOP 16.0f
+#define M_PLAY_RIGHT 416.0f
+#define M_PLAY_BOTTOM 464.0f
 #define M_BEAM_LENGTH 590.0f
 #define M_BEAM_GRAZE_INTERVAL 12
 #define M_FORMATION_PULL 0.02f
@@ -113,8 +124,53 @@ static void M_BounceOffSides(ENEMY *const enemy, const ECL_INSTR *const instr)
     }
 }
 
+// Draws the band between the twin effects' squares, whose half sides are
+// their radii over the square root of 2, with the first two spell
+// backgrounds again behind a depth mask: the first mirrored both ways, the
+// second turning the other way, both tinted.
+static void M_DrawTwinEffects(const ANM_DRAW *const draw)
+{
+    const EFFECT *const first = EffectPool_GetReserved(M_TWIN_SLOT);
+    const EFFECT *const second = EffectPool_GetReserved(M_TWIN_SLOT2);
+    const float r1 = first->vm.pos.x * M_TWIN_HALF_SIDE;
+    const float r2 = second->vm.pos.x * M_TWIN_HALF_SIDE;
+    const float x = M_PLAY_LEFT + first->pos.x;
+    const float y = M_PLAY_TOP + first->pos.y;
+    const VEC2 corners[M_TWIN_MASK_VERTICES] = {
+        { x - r1, y - r1 }, { x - r2, y - r2 }, { x + r1, y - r1 },
+        { x + r2, y - r2 }, { x + r1, y + r1 }, { x + r2, y + r2 },
+        { x - r1, y + r1 }, { x - r2, y + r2 }, { x - r1, y - r1 },
+        { x - r2, y - r2 },
+    };
+    ANM_FAN_VERTEX mask[M_TWIN_MASK_VERTICES];
+    for (int32_t i = 0; i < M_TWIN_MASK_VERTICES; i++) {
+        mask[i] = (ANM_FAN_VERTEX) {
+            .pos = { corners[i].x, corners[i].y, M_TWIN_MASK_Z },
+            .color = M_TWIN_MASK_COLOR,
+        };
+    }
+    Anm_DrawColoredStrip(mask, M_TWIN_MASK_VERTICES, draw);
+
+    ANM_DRAW behind = *draw;
+    behind.depth_test = GFX_DEPTH_LESS_EQUAL;
+    ANM_VM mirrored = g_Stage->spell_background.sprites[0];
+    mirrored.scale_x = -mirrored.scale_x;
+    mirrored.scale_y = -mirrored.scale_y;
+    mirrored.pos = (VEC3) { M_PLAY_RIGHT, M_PLAY_BOTTOM, M_TWIN_MIRRORED_Z };
+    mirrored.color = M_TWIN_TINT;
+    behind.part = M_TWIN_SPELL_BACKGROUNDS;
+    Anm_Draw(&mirrored, &behind);
+    ANM_VM turned = g_Stage->spell_background.sprites[1];
+    turned.rotation.z = -turned.rotation.z;
+    turned.pos.z = M_TWIN_TURNED_Z;
+    turned.color = M_TWIN_TINT;
+    behind.part = M_TWIN_SPELL_BACKGROUNDS + 1;
+    Anm_Draw(&turned, &behind);
+}
+
 // Spawns the two effects of type in the reserved slots of the twin
-// effects, the second on script.
+// effects, the second on script, and draws the band between them over the
+// spell card background.
 static void M_StartTwinEffects(
     const ENEMY *const enemy, const EFFECT_TYPE type, const int32_t script)
 {
@@ -122,6 +178,7 @@ static void M_StartTwinEffects(
     EFFECT *const effect = EffectPool_SpawnReserved(
         type, enemy->move.pos, M_TWIN_SLOT2, COLOR_WHITE);
     Anm_StartScript(&effect->vm, script + EFFECT_FIRST_SCRIPT);
+    Stage_SetSpellBackgroundDraw(M_DrawTwinEffects);
 }
 
 static void M_StartTwinEffectsA(

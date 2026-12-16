@@ -69,6 +69,11 @@ void EffectPool_EndReserved(const int32_t slot)
     fake_Effect.reserved[slot].active = false;
 }
 
+const EFFECT *EffectPool_GetReserved(const int32_t slot)
+{
+    return &fake_Effect.reserved[slot];
+}
+
 void EffectPool_OffsetPetals(const VEC3 offset)
 {
 }

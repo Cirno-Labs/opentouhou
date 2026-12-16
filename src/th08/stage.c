@@ -1347,6 +1347,9 @@ static CHAIN_STATUS M_Draw2(void *const arg)
             draw.part = (uint32_t)i;
             Anm_Draw(&m_Stage.spell_background.sprites[i], &draw);
         }
+        if (m_Stage.spell_background.draw != nullptr) {
+            m_Stage.spell_background.draw(&draw);
+        }
     }
     const GFX_VIEW fixed = M_FixedView();
     const GFX_VIEW stage = M_StageView();
@@ -1453,6 +1456,7 @@ void Stage_StartSpellCard(void)
             &m_Stage.spell_background.sprites[i],
             i + m_Stage.spell_background.offset + EFFECT_STAGE_FIRST_SCRIPT);
     }
+    m_Stage.spell_background.draw = nullptr;
 }
 
 void Stage_EndSpellCard(void)
@@ -1464,6 +1468,11 @@ void Stage_UseSpellBackgrounds(const int32_t offset, const int32_t count)
 {
     m_Stage.spell_background.offset = offset;
     m_Stage.spell_background.count = count;
+}
+
+void Stage_SetSpellBackgroundDraw(const STAGE_SPELL_DRAW draw)
+{
+    m_Stage.spell_background.draw = draw;
 }
 
 void Stage_InterruptSpellBackgrounds(const int16_t interrupt)
