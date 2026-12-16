@@ -14,6 +14,7 @@
 #include "core/base/color.h"
 #include "core/gfx.h"
 #include "core/math/x87.h"
+#include "stg/chain.h"
 
 #include <string.h>
 
@@ -28,6 +29,7 @@
 #define M_CLOCK_LIMIT 11 // the step from which a game over ends the game
 #define M_CALC_PRIORITY 1
 #define M_DRAW_PRIORITY 20
+#define M_HOLD_PRIORITY 5
 
 typedef enum {
     M_OPEN = 0,
@@ -42,9 +44,12 @@ typedef struct {
     int32_t state_frames;
     ANM_VM sprites[M_SPRITE_COUNT];
     ANM_VM background;
+    bool left; // the game went to another scene this calc
+    bool open; // the scene has begun and not ended
 } M_MENU;
 
 static M_MENU m_Menu;
+static CHAIN_ELEM m_HoldElem;
 
 static const VEC3 m_Raised = { -4.0f, -4.0f, 0.0f };
 
@@ -117,6 +122,7 @@ static bool M_StartBackground(ANM_VM *const background)
 // Leaves the game over for event with the score shown in full.
 static void M_Leave(const SCENE_EVENT event)
 {
+    m_Menu.left = true;
     Session_SetOutOfLives(false);
     Session_ShowScore();
     Scene_Notify(event);
@@ -144,6 +150,7 @@ static void M_Continue(void)
 // it.
 static void M_Retry(void)
 {
+    m_Menu.left = true;
     Session_SetOutOfLives(false);
     if (M_KeepsSong()) {
         Sound_ResumeMusic();
@@ -261,10 +268,25 @@ static bool M_RunContinue(M_MENU *const menu)
     return false;
 }
 
+// Stops the draws after it in the calc that left the game, as the
+// original's game manager does once the scene changes. The play area
+// keeps the last frame.
+static CHAIN_STATUS M_HoldDraw(void *const arg)
+{
+    if (m_Menu.left) {
+        m_Menu.left = false;
+        return CHAIN_STOP;
+    }
+    return m_Menu.open ? CHAIN_CONTINUE : CHAIN_REMOVE;
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Menu, 0, sizeof(m_Menu));
-    return OK;
+    m_Menu.open = true;
+    Chain_Remove(&m_HoldElem);
+    Chain_InitElem(&m_HoldElem, M_HoldDraw, nullptr);
+    return Chain_AddDraw(&m_HoldElem, M_HOLD_PRIORITY);
 }
 
 static CHAIN_STATUS M_Update(void)
@@ -299,6 +321,7 @@ static CHAIN_STATUS M_Update(void)
     case M_GIVING_UP:
         if (menu->state_frames >= 20) {
             M_Close(menu);
+            menu->left = true;
             Session_ShowScore();
             Progress_StartPlayTime();
             Scene_Notify(SCENE_EVENT_ENTER_SCORE);
@@ -344,6 +367,7 @@ static void M_Draw(void)
 
 static void M_End(const SCENE to)
 {
+    m_Menu.open = false;
 }
 
 const SCENE_STRATEGY g_SceneGameOver = {
