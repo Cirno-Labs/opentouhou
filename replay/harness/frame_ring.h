@@ -28,7 +28,9 @@ typedef enum {
 // frame is there. A side that closes marks itself done or failed, and the
 // other then stops instead of waiting; a side that makes no progress for
 // start_ms before its first frame, which covers a game's start, or
-// stall_ms after it, counts as failed.
+// stall_ms after it, counts as failed. A side progresses as it hands over
+// or frees a frame, and as it runs one (FrameRing_CountFrame), so a run
+// that hands over only some of its frames still shows that it runs.
 typedef struct {
     uint32_t start_ms;
     uint32_t stall_ms;
@@ -57,6 +59,9 @@ RESULT FrameRing_Receive(
 
 // Frees the slot of the frame that FrameRing_Receive returned.
 void FrameRing_Release(FRAME_RING *ring);
+
+// Counts a frame that this side ran, handed over or not.
+void FrameRing_CountFrame(FRAME_RING *ring);
 
 // Marks this side done after a completed run, else failed, and unmaps
 // the file.
