@@ -268,16 +268,23 @@ live-dosbox game data out: dosbox-x
     "${harness[@]}" rows "$out/case.othtc" "$out/native" --limit 10 || true
     [ "$status" -le 1 ] && ! grep -qx '\[difference\]' "$out/native/report.ini"
 
-# Run native-Windows GPU lockstep replays on a remote host configured in a
-# git-excluded INI file (default: .replay-remote.ini).
+# Compare cases with the original, frame by frame, on the remote Windows
+# host of the git-excluded .replay-remote.ini; --out OUT brings the run
+# back flat into OUT/NAME.
 [group('replay')]
 [no-cd]
-lockstep-remote game *args:
+compare-retail game *args:
     {{quote(justfile_directory())}}/tools/compare_retail/remote {{quote(game)}} {{args}}
 
-# Mint .othtc cases headless on native Windows Session 0 via the remote host
-# configured in .replay-remote.ini.
+# Show a comparison with the original in a browser.
 [group('replay')]
 [no-cd]
-capture-remote game *args:
+compare-view run *args:
+    {{quote(justfile_directory())}}/tools/compare_retail/compare_retail view {{quote(run)}} {{args}}
+
+# Make .othtc cases by playing input scripts or .rpy files on the original,
+# headless on the remote Windows host of .replay-remote.ini.
+[group('replay')]
+[no-cd]
+make-cases game *args:
     {{quote(justfile_directory())}}/tools/compare_retail/remote {{quote(game)}} --action make-cases {{args}}

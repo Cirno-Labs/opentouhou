@@ -28,19 +28,17 @@ paths.
 2. Compare:
 
    ```sh
-   tools/compare_retail/compare_retail run RUN TARGETS... --data DATA --jobs 4
+   tools/compare_retail/compare_retail run RUN TARGETS... --data DATA \
+       --jobs 4 --flat OUT
    ```
 
-   On a remote Windows host, `tools/compare_retail/remote` does the same
-   (docs/REPLAY.md).
-3. Copy the run into one flat folder, which reads without tools:
-
-   ```sh
-   tools/compare_retail/compare_retail export OUT RUN
-   ```
-
-4. Show it in a browser: `tools/compare_retail/compare_retail view OUT/RUN`
-   (or the run itself), `--host 0.0.0.0` for other machines. The cases
+   `--flat` also writes the run as one flat folder, OUT/RUN, which reads
+   without tools. On the remote Windows host, `just
+   replay::compare-retail GAME CASES... --out OUT` does the same and
+   brings the run back flat (docs/REPLAY.md). `compare_retail export`
+   flattens an older run.
+3. Show it in a browser: `just replay::compare-view OUT/RUN` (or the
+   run itself), `--host 0.0.0.0` for other machines. The cases
    sort worst first; "all cases" lists every differing frame of the run.
    Keys: `j`/`k` next and previous frame, `n`/`p` next and previous kept
    pair, `f` flips original and port, `b` brightens the delta, `x` shows
