@@ -144,6 +144,10 @@ typedef struct {
     // its next frames, as after a scene change. nullptr when the game
     // always does.
     void (*request_full_repaint)(void *context);
+    // Runs what the original does in the calcs that the other lockstep run
+    // skipped before the next frame, as it loaded, which the port does at
+    // once, or nullptr. Driver_StartFrame calls it before the frame's calc.
+    void (*run_skipped_calcs)(void *context, uint32_t calcs);
     // Lists the files that every run serves beneath its case's, such as a
     // configuration with windowed play and no sound.
     const STAGED_FILE *files;
@@ -222,6 +226,15 @@ bool Driver_Clock(const DRIVER *driver, uint32_t key, uint64_t *out);
 
 // Borrows the current frame's clock samples, or nullptr when empty.
 const SCRIPT_CLOCK *Driver_Clocks(const DRIVER *driver, size_t *count);
+
+// Starts the current frame, before its calc. A comparing lockstep run
+// receives the other run's frame here and hands the calcs that the other
+// run skipped before it to the port's run_skipped_calcs.
+RESULT Driver_StartFrame(DRIVER *driver);
+
+// Counts a calc that the run skipped, as the game loaded: a lockstep run
+// hands the count to the other run with its next frame.
+void Driver_SkipCalc(DRIVER *driver);
 
 // Samples, writes and compares the game's row after a completed calc.
 void Driver_EndCalc(DRIVER *driver);
