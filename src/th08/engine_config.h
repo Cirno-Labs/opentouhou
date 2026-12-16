@@ -22,6 +22,9 @@ typedef struct {
 // Holds "gui_layout": how the gui draws.
 typedef struct {
     bool redraw_hud; // the whole HUD draws every frame
+    // The Full Power and spell bonus notices center their text on the
+    // original's text.
+    bool center_notices;
 } ENGINE_CONFIG_GUI_LAYOUT;
 
 // Holds the number of spell cards and stages whose text the engine

@@ -534,13 +534,31 @@ static void M_DrawHud(void)
     }
 }
 
+// Adds text at pos. With center_notices and a base, centers it on base's
+// center there moved by offset, measured at 13 pixels a glyph at the
+// current scale.
+static void M_DrawNoticeText(
+    VEC3 pos, const char *const base, const char *const text,
+    const float offset)
+{
+    if (g_EngineConfig->gui_layout.center_notices && base != nullptr) {
+        const float advance = 13.0f * g_AsciiText->scale_x;
+        const float center =
+            pos.x + (float)strlen(base) * advance / 2.0f + offset;
+        pos.x = center - (float)strlen(text) * advance / 2.0f;
+    }
+    Ascii_AddString(pos, text);
+}
+
 // Draws text at the narrow style of the later notices.
-static void M_DrawNarrow(const VEC3 pos, const char *const text)
+static void M_DrawNarrow(
+    const VEC3 pos, const char *const base, const char *const text,
+    const float offset)
 {
     Ascii_SetScale(0.9f, 1.0f);
     Ascii_SetGlyphWidth(11);
     Ascii_SetColor(COLOR_ARGB(0xff, 0xe0, 0xb0, 0xff));
-    Ascii_AddString(pos, text);
+    M_DrawNoticeText(pos, base, text, offset);
     Ascii_SetColor(COLOR_WHITE);
     Ascii_SetScale(1.0f, 1.0f);
     Ascii_SetGlyphWidth(13);
@@ -554,31 +572,38 @@ static void M_DrawNotice(void)
     }
     switch (g_Gui->popups.notice_kind) {
     case GUI_NOTICE_FULL_POWER:
-    case GUI_NOTICE_CHERRY_MAX: {
-        const STRING text = g_Gui->popups.notice_kind == GUI_NOTICE_FULL_POWER
-            ? STRING_NOTICE_FULL_POWER
-            : STRING_NOTICE_CHERRY_MAX;
         Ascii_SetColor(COLOR_ARGB(0xff, 0xc0, 0xb0, 0xff));
-        Ascii_AddString(notice->pos, g_Strings[text]);
+        M_DrawNoticeText(
+            notice->pos, "Full Power Mode!",
+            g_Strings[STRING_NOTICE_FULL_POWER], 15.5f);
         Ascii_SetColor(COLOR_WHITE);
         break;
-    }
+    case GUI_NOTICE_CHERRY_MAX:
+        Ascii_SetColor(COLOR_ARGB(0xff, 0xc0, 0xb0, 0xff));
+        Ascii_AddString(notice->pos, g_Strings[STRING_NOTICE_CHERRY_MAX]);
+        Ascii_SetColor(COLOR_WHITE);
+        break;
     case GUI_NOTICE_BORDER_START:
-        M_DrawNarrow(notice->pos, g_Strings[STRING_NOTICE_BORDER_START]);
+        M_DrawNarrow(
+            notice->pos, nullptr, g_Strings[STRING_NOTICE_BORDER_START], 0.0f);
         break;
     case GUI_NOTICE_BORDER_BONUS: {
         char text[32];
         snprintf(
             text, sizeof(text), g_Strings[STRING_NOTICE_BORDER_BONUS],
             notice->value);
-        M_DrawNarrow(notice->pos, text);
+        M_DrawNarrow(notice->pos, nullptr, text, 0.0f);
         break;
     }
     case GUI_NOTICE_SPELL_BONUS_FAILED:
-        M_DrawNarrow(notice->pos, g_Strings[STRING_NOTICE_SPELL_FAILED]);
+        M_DrawNarrow(
+            notice->pos, "Spell Bonus Failed",
+            g_Strings[STRING_NOTICE_SPELL_FAILED], 13.5f);
         break;
     case GUI_NOTICE_LAST_SPELL_FAILED:
-        M_DrawNarrow(notice->pos, g_Strings[STRING_NOTICE_LAST_SPELL_FAILED]);
+        M_DrawNarrow(
+            notice->pos, "Last Spell Failed",
+            g_Strings[STRING_NOTICE_LAST_SPELL_FAILED], 18.5f);
         break;
     default:
         break;
@@ -597,14 +622,14 @@ static void M_DrawPopups(void)
     }
     M_DrawNotice();
     if (g_Gui->popups.spell_bonus.shown) {
-        const char *const label = g_Strings[STRING_SPELL_BONUS_NOTICE];
+        const char *const base = "Spell Card Bonus!";
         VEC3 pos = {
-            (384.0f - (float)strlen(label) * 14.0f) / 2.0f + 32.0f,
+            (384.0f - (float)strlen(base) * 14.0f) / 2.0f + 32.0f,
             80.0f,
             g_Gui->popups.spell_bonus.pos.z,
         };
         Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0x00, 0x00));
-        Ascii_AddString(pos, label);
+        M_DrawNoticeText(pos, base, g_Strings[STRING_SPELL_BONUS_NOTICE], 8.5f);
         pos.y += 16.0f;
         char buffer[32];
         snprintf(

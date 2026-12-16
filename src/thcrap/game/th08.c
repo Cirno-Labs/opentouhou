@@ -223,6 +223,7 @@ static const char m_BaseTsaConfig[] = //
     "  },"
     "  gui_layout: {"
     "    redraw_hud: true,"
+    "    center_notices: true,"
     "  },"
     "  notes: {"
     "    enabled: true,"
