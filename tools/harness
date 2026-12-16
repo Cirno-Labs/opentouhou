@@ -135,7 +135,8 @@ def mounts(args: argparse.Namespace, out: Path) -> list[str]:
     else:
         add(args.case)
         add(args.against)
-        add(getattr(args, "ring", None), True)
+        if args.verb == "replay":
+            add(args.ring, True)
     if args.shots is not None and args.shots.startswith("@"):
         add(Path(args.shots[1:]))
     options = []
@@ -421,9 +422,8 @@ def check_cases(args: argparse.Namespace) -> int:
     def run_one(case: Path) -> tuple[str, str, str]:
         name = case.relative_to(args.cases).with_suffix("").as_posix()
         stamp = stamps_dir / f"{name}.stamp" if stamps_dir is not None else None
-        case_key = None
-        if stamp is not None and key is not None:
-            case_key = stamps.run_key([key], [], [case])
+        case_key = stamps.run_key([key], [], [case]) if (stamp and key) else None
+        if stamp and case_key:
             if stamps.is_fresh(stamp, case_key):
                 return name, "cached", ""
             stamps.clear(stamp)
@@ -441,28 +441,24 @@ def check_cases(args: argparse.Namespace) -> int:
                 "--out",
                 str(out),
                 "--headless",
-            ]
-            if args.patches is not None:
-                cmd += ["--patches", str(args.patches)]
+            ] + (["--patches", str(args.patches)] if args.patches else [])
             proc = subprocess.run(
                 cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
             )
             report = out / "report.ini"
             if proc.returncode == 0 and report.is_file():
-                if stamp is not None and case_key is not None:
+                if stamp and case_key:
                     stamps.record(stamp, case_key)
                 rows_line = next(
                     (
-                        line
-                        for line in report.read_text().splitlines()
-                        if line.startswith("rows = ")
+                        row
+                        for row in report.read_text().splitlines()
+                        if row.startswith("rows = ")
                     ),
                     "rows = ?",
                 )
                 return name, "ok", rows_line
-            detail = proc.stdout
-            if report.is_file():
-                detail += report.read_text()
+            detail = proc.stdout + (report.read_text() if report.is_file() else "")
             return name, "fail", detail
 
     with ThreadPoolExecutor(args.jobs) as pool:
@@ -515,37 +511,24 @@ def capture_batch(args: argparse.Namespace) -> int:
         case = out_dir / rel.with_suffix(".othtc")
         log = out_dir / rel.with_suffix(".log")
         case.parent.mkdir(parents=True, exist_ok=True)
-        if source.suffix == ".rpy":
-            cmd = [
-                sys.executable,
-                str(Path(__file__).resolve()),
-                "capture",
-                args.game,
-                str(case),
-                "--rpy",
-                str(source),
-                "--headless",
-            ]
-        elif source.suffix == ".txt":
-            cmd = [
-                sys.executable,
-                str(Path(__file__).resolve()),
-                "capture",
-                args.game,
-                str(case),
-                "--script",
-                str(source),
-            ]
-        else:
-            cmd = [
-                sys.executable,
-                str(Path(__file__).resolve()),
-                "recapture",
-                args.game,
-                str(source),
-                str(case),
-            ]
-        cmd += ["--backend", args.backend, "--data", str(args.data)]
+        verb_args = (
+            ["capture", args.game, str(case), "--rpy", str(source)]
+            if source.suffix == ".rpy"
+            else ["capture", args.game, str(case), "--script", str(source)]
+            if source.suffix == ".txt"
+            else ["recapture", args.game, str(source), str(case)]
+        )
+        cmd = [
+            sys.executable,
+            str(Path(__file__).resolve()),
+            *verb_args,
+            "--backend",
+            args.backend,
+            "--data",
+            str(args.data),
+        ]
+        if args.headless or source.suffix == ".rpy":
+            cmd.append("--headless")
         if args.patches is not None:
             cmd += ["--patches", str(args.patches)]
         if args.thcrap is not None:
@@ -836,63 +819,38 @@ def main(argv: list[str] | None = None) -> int:
     )
     capture_parser.set_defaults(run=capture)
 
-    recapture_parser = verbs.add_parser(
-        "recapture", help="capture a case again from an existing case's inputs"
-    )
-    recapture_parser.add_argument("game", help="the game id, such as th02")
-    recapture_parser.add_argument("source", type=Path, help="the case to recapture")
-    recapture_parser.add_argument("case", type=Path, help="the case file to write")
+    recapture_parser = verbs.add_parser("recapture", help="recapture an existing case")
+    recapture_parser.add_argument("game")
+    recapture_parser.add_argument("source", type=Path)
+    recapture_parser.add_argument("case", type=Path)
     add_backend(recapture_parser)
     recapture_parser.add_argument(
-        "--file",
-        action="append",
-        default=[],
-        metavar="FILE=PATH",
-        help="extra staged file",
+        "--file", action="append", default=[], metavar="FILE=PATH"
     )
-    recapture_parser.add_argument("--out", type=Path, help="keep the run's output here")
-    recapture_parser.add_argument("--shots", help="the frames to screenshot")
+    recapture_parser.add_argument("--out", type=Path)
+    recapture_parser.add_argument("--shots")
     recapture_parser.set_defaults(run=recapture)
 
-    check_parser = verbs.add_parser(
-        "check", help="replay every case under a directory in parallel"
-    )
-    check_parser.add_argument("game", help="the game id, such as th06")
-    check_parser.add_argument("cases", type=Path, help="directory of .othtc cases")
+    check_parser = verbs.add_parser("check", help="replay every case under a directory")
+    check_parser.add_argument("game")
+    check_parser.add_argument("cases", type=Path)
     add_backend(check_parser)
-    check_parser.add_argument(
-        "--jobs", type=int, default=os.cpu_count() or 1, help="parallel jobs"
-    )
-    check_parser.add_argument(
-        "--cached", action="store_true", help="skip cases whose inputs have not changed"
-    )
-    check_parser.add_argument(
-        "--stamps-dir", type=Path, help="directory for cached stamps"
-    )
-    check_parser.add_argument(
-        "--keep-going",
-        action="store_true",
-        help="exit 0 even if some cases fail (for coverage runs)",
-    )
+    check_parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+    check_parser.add_argument("--cached", action="store_true")
+    check_parser.add_argument("--stamps-dir", type=Path)
+    check_parser.add_argument("--keep-going", action="store_true")
     check_parser.set_defaults(run=check_cases)
 
     batch_parser = verbs.add_parser(
-        "capture-batch", help="capture a directory of .rpy or .txt/.othtc sources"
+        "capture-batch", help="capture a directory of sources"
     )
-    batch_parser.add_argument("game", help="the game id, such as th06")
-    batch_parser.add_argument("sources", type=Path, help="source directory")
-    batch_parser.add_argument("out", type=Path, help="output directory")
+    batch_parser.add_argument("game")
+    batch_parser.add_argument("sources", type=Path)
+    batch_parser.add_argument("out", type=Path)
     add_backend(batch_parser)
-    batch_parser.add_argument(
-        "--kind",
-        choices=("scripts", "rpy"),
-        default="scripts",
-        help="capture .txt/.othtc scripts or .rpy replays",
-    )
-    batch_parser.add_argument("--jobs", type=int, default=2, help="parallel jobs")
-    batch_parser.add_argument(
-        "--timeout", type=float, default=3600, help="per-case timeout in seconds"
-    )
+    batch_parser.add_argument("--kind", choices=("scripts", "rpy"), default="scripts")
+    batch_parser.add_argument("--jobs", type=int, default=2)
+    batch_parser.add_argument("--timeout", type=float, default=3600)
     batch_parser.set_defaults(run=capture_batch)
 
     replay_parser = verbs.add_parser("replay", help="run a case and compare")

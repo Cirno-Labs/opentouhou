@@ -308,3 +308,10 @@ live-dosbox game data out: dosbox-x
 [no-cd]
 lockstep-remote game *args:
     python3 {{quote(justfile_directory())}}/tools/screen_grid/remote_lockstep.py {{quote(game)}} {{args}}
+
+# Mint .othtc cases headless on native Windows Session 0 via the remote desktop
+# configured in .replay-remote.ini.
+[group('replay')]
+[no-cd]
+capture-remote game *args:
+    python3 {{quote(justfile_directory())}}/tools/screen_grid/remote_lockstep.py {{quote(game)}} --action capture {{args}}
