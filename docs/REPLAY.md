@@ -186,7 +186,8 @@ bounds as `box = left,top,right,bottom`.
 
 `compare_retail view RUN` shows a run in a browser: its cases, every
 frame that differs, worst first by pixels times the largest difference,
-and the kept pairs side by side with zoom. RUN is a run or a folder that
+and the kept pairs side by side with zoom; all cases at once list only
+the frames with a kept pair. RUN is a run or a folder that
 `compare_retail export OUT RUN...` wrote: one flat folder per run, with
 `summary.txt`, and per case `CASE.report.ini`, `CASE.frames.txt` and
 `CASE_FFFFFF_original.png`, `_port.png` and `_delta.png`. Exporting
