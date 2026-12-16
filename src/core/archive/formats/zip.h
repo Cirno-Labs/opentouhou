@@ -30,8 +30,13 @@ typedef struct {
     size_t size;
 } ZIP_ENTRY;
 
-// Writes entries to out as a zip archive, each one deflated with its
-// UTF-8 name and dated 1980-01-01, so that equal entries give equal files.
-// Does not close out. Reports failure when an entry or the archive is too
-// large for a zip without ZIP64.
-RESULT Zip_Write(WRITER *out, const ZIP_ENTRY *entries, size_t count);
+// Gives the deflate level for files that are kept, such as cases.
+#define ZIP_LEVEL_BEST 9
+
+// Writes entries to out as a zip archive, each one deflated at level, as
+// zlib's 1 to 9, with its UTF-8 name and dated 1980-01-01, so that equal
+// entries at one level give equal files. Does not close out. Reports
+// failure when an entry or the archive is too large for a zip without
+// ZIP64.
+RESULT Zip_Write(
+    WRITER *out, const ZIP_ENTRY *entries, size_t count, int level);

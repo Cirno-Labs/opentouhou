@@ -163,6 +163,7 @@ TEST(a_live_capture_records_the_held_buttons)
     };
     const RUN capture = {
         .role = RUN_CAPTURE,
+        .zip_level = 2,
         .game_dir = root,
         .case_path = case_path,
         .out_dir = out_dir,
@@ -193,6 +194,7 @@ TEST(a_capture_records_date_and_clock_and_replay_returns_them)
     };
     const RUN capture = {
         .role = RUN_CAPTURE,
+        .zip_level = 2,
         .game_dir = root,
         .case_path = case_path,
         .out_dir = capture_dir,
@@ -283,6 +285,7 @@ TEST(a_capture_replays_to_a_match)
     };
     RUN capture = {
         .role = RUN_CAPTURE,
+        .zip_level = 2,
         .game_dir = root,
         .script = script,
         .case_path = case_path,
@@ -380,6 +383,7 @@ TEST(a_staged_path_must_stay_below_the_game_directory)
     for (size_t i = 0; i < ARRAY_SIZE(paths); i++) {
         const RUN capture = {
             .role = RUN_CAPTURE,
+            .zip_level = 2,
             .game_dir = root,
             .script = script,
             .case_path = out_dir,
@@ -412,6 +416,7 @@ TEST(a_failed_run_writes_no_case_or_report)
     };
     const RUN capture = {
         .role = RUN_CAPTURE,
+        .zip_level = 2,
         .game_dir = root,
         .script = script,
         .case_path = case_path,
@@ -461,6 +466,7 @@ TEST(the_port_files_lie_beneath_the_staged_ones)
     };
     const RUN capture = {
         .role = RUN_CAPTURE,
+        .zip_level = 2,
         .game_dir = root,
         .script = script,
         .case_path = out_dir,
@@ -498,6 +504,7 @@ TEST(the_overlay_serves_the_staged_files_and_takes_the_writes)
     const PORT port = { .game = &g_TestGame, .context = &game };
     const RUN capture = {
         .role = RUN_CAPTURE,
+        .zip_level = 2,
         .game_dir = root,
         .script = script,
         .case_path = out_dir,
@@ -592,6 +599,7 @@ TEST(a_replay_against_another_run_differs_by_its_shots)
     };
     const RUN capture = {
         .role = RUN_CAPTURE,
+        .zip_level = 2,
         .game_dir = root,
         .script = script,
         .case_path = case_path,
@@ -693,6 +701,7 @@ TEST(a_case_of_another_version_fails)
     };
     const RUN capture = {
         .role = RUN_CAPTURE,
+        .zip_level = 2,
         .game_dir = root,
         .script = script,
         .case_path = case_path,
@@ -776,6 +785,7 @@ TEST(a_case_keeps_its_clock_and_replays_on_it)
     };
     RUN capture = {
         .role = RUN_CAPTURE,
+        .zip_level = 2,
         .game_dir = root,
         .script = plain,
         .case_path = plain_case,
@@ -869,6 +879,7 @@ TEST(a_case_keeps_its_mods_and_needs_their_folder)
     };
     const RUN capture = {
         .role = RUN_CAPTURE,
+        .zip_level = 2,
         .game_dir = root,
         .script = script,
         .case_path = case_path,
@@ -955,6 +966,7 @@ TEST(a_replay_draws_only_before_its_shots)
     };
     const RUN capture = {
         .role = RUN_CAPTURE,
+        .zip_level = 2,
         .game_dir = root,
         .script = script,
         .case_path = case_path,
@@ -1034,6 +1046,7 @@ TEST(a_capture_holds_a_chain_of_full_runs)
     };
     const RUN capture = {
         .role = RUN_CAPTURE,
+        .zip_level = 2,
         .game_dir = root,
         .case_path = case_path,
         .out_dir = out_dir,

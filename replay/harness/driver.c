@@ -755,8 +755,10 @@ static RESULT M_WriteCase(DRIVER *const driver, const ZIP_ENTRY *const state)
     Array_AppendSlice(&entries, driver->entries.items, driver->entries.count);
     WRITER writer;
     MUST(Writer_OpenFile(&writer, driver->run->case_path));
-    const RESULT result =
-        Zip_Write(&writer, entries.items, (size_t)entries.count);
+    const int level = driver->run->zip_level;
+    const RESULT result = Zip_Write(
+        &writer, entries.items, (size_t)entries.count,
+        level != 0 ? level : ZIP_LEVEL_BEST);
     const RESULT closed = Writer_Close(&writer);
     MUST(result);
     return closed;

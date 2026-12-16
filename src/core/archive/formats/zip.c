@@ -298,7 +298,8 @@ static void M_WriteHeader(
 }
 
 static RESULT M_WriteEntry(
-    WRITER *const out, const ZIP_ENTRY *const entry, M_WRITTEN *const written)
+    WRITER *const out, const ZIP_ENTRY *const entry, const int level,
+    M_WRITTEN *const written)
 {
     FAIL_IF(
         entry->size > UINT32_MAX / 2 || strlen(entry->name) > UINT16_MAX,
@@ -306,8 +307,7 @@ static RESULT M_WriteEntry(
     z_stream stream = {};
     FAIL_IF(
         deflateInit2(
-            &stream, Z_BEST_COMPRESSION, Z_DEFLATED, -MAX_WBITS, 9,
-            Z_DEFAULT_STRATEGY)
+            &stream, level, Z_DEFLATED, -MAX_WBITS, 9, Z_DEFAULT_STRATEGY)
             != Z_OK,
         "cannot start deflate");
     const uLong bound = deflateBound(&stream, (uLong)entry->size);
@@ -336,13 +336,14 @@ static RESULT M_WriteEntry(
 }
 
 RESULT Zip_Write(
-    WRITER *const out, const ZIP_ENTRY *const entries, const size_t count)
+    WRITER *const out, const ZIP_ENTRY *const entries, const size_t count,
+    const int level)
 {
     FAIL_IF(count > UINT16_MAX, "too many entries for a zip");
     M_WRITTEN *const written = Mem_AllocArrZ(count, sizeof(*written));
     RESULT result = OK;
     for (size_t i = 0; i < count && IS_OK(result); i++) {
-        result = M_WriteEntry(out, &entries[i], &written[i]);
+        result = M_WriteEntry(out, &entries[i], level, &written[i]);
     }
     if (!IS_OK(result)) {
         Mem_Free(written);
