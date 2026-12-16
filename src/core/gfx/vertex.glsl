@@ -1,6 +1,8 @@
 #ifdef GL_ES
 precision highp float;
 precision highp int;
+#else
+#extension GL_ARB_gpu_shader5 : enable
 #endif
 
 layout(location = 0) in vec3 a_position;
@@ -13,6 +15,8 @@ uniform mat4 u_projection;
 uniform vec4 u_output;
 uniform int u_fog;
 uniform vec2 u_fog_range;
+uniform int u_pretransformed;
+uniform vec4 u_screen_map;
 
 out vec4 v_color;
 out vec2 v_uv;
@@ -26,6 +30,15 @@ void main()
     gl_Position = vec4(
         clip.xy * u_output.xy + clip.w * u_output.zw,
         clip.z * 2.0 - clip.w, clip.w);
+    if (u_pretransformed != 0) {
+        // The map's y points up, as Direct3D's NDC; the target's points down.
+#ifdef GL_ARB_gpu_shader5
+        precise vec2 ndc = fma(a_position.xy, u_screen_map.xy, u_screen_map.zw);
+#else
+        vec2 ndc = a_position.xy * u_screen_map.xy + u_screen_map.zw;
+#endif
+        gl_Position.xy = vec2(ndc.x, -ndc.y);
+    }
     v_color = a_color;
     v_uv = a_uv;
     v_rect = a_rect;
