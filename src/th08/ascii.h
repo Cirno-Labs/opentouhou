@@ -76,6 +76,9 @@ typedef struct {
     ASCII_STRING strings[ASCII_STRING_COUNT];
     int32_t string_count;
     char frame_rate[32];
+    // The replay's recorded frame rate, from the last frame rate measured
+    // in a replay; shown at the play area's bottom right.
+    char replay_rate[8];
     bool hide_frame_rate;
     uint32_t color;
     float scale_x;
@@ -117,7 +120,8 @@ void Ascii_Reset(void);
 // gauge's ends at the session's gauge limits.
 void Ascii_StartScripts(void);
 
-// Updates the frame rate shown at the bottom of the screen.
+// Updates the frame rate shown at the bottom of the screen and, in a
+// replay, the recorded frame rate shown under the play area.
 void Ascii_SetFrameRate(float rate);
 
 void Ascii_SetColor(uint32_t color);

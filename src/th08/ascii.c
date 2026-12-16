@@ -4,6 +4,7 @@
 #include "th08/game_time.h"
 #include "th08/player.h"
 #include "th08/playfield.h"
+#include "th08/replay.h"
 #include "th08/scene.h"
 #include "th08/session.h"
 #include "th08/settings.h"
@@ -306,6 +307,12 @@ static CHAIN_STATUS M_Draw(void *const arg)
         text->highlight = false;
         text->in_arena = false;
         Ascii_AddString((VEC3) { 512.0f, 464.0f, 0.0f }, text->frame_rate);
+        if (g_Session->run.in_replay && g_Session->run.playing) {
+            text->color = g_ReplayPlayback->fps_warning
+                ? COLOR_ARGB(0xff, 0xff, 0x40, 0x40)
+                : COLOR_ARGB(0xff, 0xff, 0xff, 0xd0);
+            Ascii_AddString((VEC3) { 384.0f, 448.0f, 0.0f }, text->replay_rate);
+        }
         text->color = color;
         text->scale_x = scale_x;
         text->scale_y = scale_y;
@@ -566,6 +573,11 @@ void Ascii_SetFrameRate(const float rate)
     snprintf(
         m_AsciiText.frame_rate, sizeof(m_AsciiText.frame_rate), "%.02ffps",
         (double)rate);
+    if (g_Session->run.in_replay && g_Session->run.playing) {
+        snprintf(
+            m_AsciiText.replay_rate, sizeof(m_AsciiText.replay_rate), "%2d",
+            g_ReplayPlayback->fps);
+    }
 }
 
 void Ascii_SetColor(const uint32_t color)
