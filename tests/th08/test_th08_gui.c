@@ -15,6 +15,7 @@
 #include "th08/sound.h"
 #include "th08/stage.h"
 
+#include "core/base/color.h"
 #include "core/gfx.h"
 #include "core/host/null.h"
 
@@ -189,6 +190,17 @@ static const ASCII_STRING *M_FindString(const char *const text)
     return nullptr;
 }
 
+// Returns the active number popup, or nullptr.
+static const ASCII_POPUP *M_FindNumberPopup(void)
+{
+    for (int32_t i = 0; i < ASCII_NUMBER_POPUP_COUNT; i++) {
+        if (g_AsciiText->number_popups[i].active) {
+            return &g_AsciiText->number_popups[i];
+        }
+    }
+    return nullptr;
+}
+
 // Shows the boss bar for a boss at health, up to the frame the bar shows,
 // and returns how many frames it took.
 static int32_t M_ShowBossBar(const float health)
@@ -318,6 +330,36 @@ TEST(the_boss_timer_counts_down_with_sounds_below_10_and_3)
     Gui_ShowBossSeconds(2);
     M_Draw();
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_TIMEOUT_2);
+    M_TearDown();
+}
+
+TEST(the_boss_bar_counts_the_first_bosss_followers)
+{
+    M_SetUp("bar_followers", STAGE_1);
+    M_ShowBossBar(0.0f);
+    static ENEMY boss;
+    static ENEMY followers[2];
+    boss.followers.next = &followers[0];
+    followers[0].followers.leader = &boss;
+    followers[0].followers.next = &followers[1];
+    followers[1].followers.leader = &boss;
+    boss.followers.count = 140;
+    fake_EnemyPoolState.bosses[0] = &boss;
+    M_Draw();
+    // "+2(140)" in yellow under the name, moved right 3.5 a glyph.
+    const ASCII_POPUP *const popup = M_FindNumberPopup();
+    CHECK(popup != nullptr);
+    CHECK_EQ_INT(popup->digit_count, 7);
+    CHECK_EQ_INT(popup->digits[0], 0xf);
+    CHECK_EQ_INT(popup->digits[4], 0xe);
+    CHECK_EQ_INT(popup->digits[5], 2);
+    CHECK(popup->color == COLOR_ARGB(0xff, 0xf0, 0xf0, 0x0f));
+    CHECK(popup->pos.x == 2.0f + 7 * 3.5f + g_Playfield->area.x);
+    CHECK(popup->pos.y == 29.0f + g_Playfield->area.y);
+    // Without a boss it shows nothing.
+    fake_EnemyPoolState.bosses[0] = nullptr;
+    M_Draw();
+    CHECK(M_FindNumberPopup() == nullptr);
     M_TearDown();
 }
 

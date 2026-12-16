@@ -63,6 +63,18 @@ void Enemy_LeaveFollowers(ENEMY *const enemy)
 {
 }
 
+int32_t Enemy_CountFollowers(const ENEMY *const enemy)
+{
+    int32_t count = 0;
+    if (enemy->followers.leader == nullptr) {
+        for (const ENEMY *e = enemy->followers.next; e != nullptr;
+             e = e->followers.next) {
+            count++;
+        }
+    }
+    return count;
+}
+
 int32_t EnemyPool_ClearForBonus(const int32_t max_bonus, const int32_t start)
 {
     fake_Enemy.clear_count++;

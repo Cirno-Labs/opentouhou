@@ -2,6 +2,7 @@
 
 #include "th08/anm.h"
 #include "th08/ascii.h"
+#include "th08/enemy.h"
 #include "th08/gui/state.h"
 #include "th08/playfield.h"
 #include "th08/scene.h"
@@ -325,6 +326,15 @@ static void M_DrawBossBar(const ANM_DRAW *const draw)
     Ascii_AddFormat((VEC3) { 384.0f, 16.0f, 0.0f }, "%.2d", shown_seconds);
     Ascii_SetColor(COLOR_WHITE);
     m_Draw.boss_seconds_drawn = seconds;
+    // The first boss's followers, and its count, under its name.
+    const ENEMY *const boss = g_EnemyPool->bosses[0];
+    if (!Scene_IsOpen(SCENE_PAUSE) && !g_Session->run.out_of_lives
+        && !g_Session->fight.deathbomb_freeze && boss != nullptr) {
+        Ascii_SetScale(1.0f, 1.0f);
+        Ascii_AddNumberPopupBrief(
+            (VEC3) { 2.0f, 29.0f, 0.0f }, Enemy_CountFollowers(boss),
+            boss->followers.count, COLOR_ARGB(0xff, 0xf0, 0xf0, 0x0f));
+    }
 }
 
 static void M_DrawBanners(void)

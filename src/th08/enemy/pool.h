@@ -520,6 +520,9 @@ void Enemy_ReleaseFollowers(ENEMY *enemy, bool collect);
 // Takes enemy out of its leader's list.
 void Enemy_LeaveFollowers(ENEMY *enemy);
 
+// Returns how many enemies follow enemy, 0 for a follower.
+int32_t Enemy_CountFollowers(const ENEMY *enemy);
+
 // Kills every active enemy except the bosses and the undying ones, takes
 // each out of its leader's list and starts its death subroutine. Each
 // grazeable enemy, and every sixth box of its trail, drops a homing
