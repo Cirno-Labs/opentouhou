@@ -115,6 +115,7 @@ typedef struct {
     char date[6]; // MM/DD
     char name[25]; // UTF-8
     int16_t spell_card; // the spell card practised, or -1
+    char spell_card_name[0x50]; // UTF-8, empty outside spell practice
     uint32_t score; // in units of ten points
     float slowdown;
     bool stages[9]; // whether each STAGE_NUMBER is present
