@@ -276,6 +276,22 @@ live-dosbox game data out: dosbox-x
 compare-retail game *args:
     {{quote(justfile_directory())}}/tools/compare_retail/remote {{quote(game)}} {{args}}
 
+# Store the original's frames of cases, those of --frames SPEC (default
+# every:600), on the remote Windows host, in its wsl_retail_store; skips
+# the cases whose stored frames are current unless --force.
+[group('replay')]
+[no-cd]
+capture-retail game *args:
+    {{quote(justfile_directory())}}/tools/compare_retail/remote {{quote(game)}} --action capture-retail {{args}}
+
+# Compare cases with the original's stored frames, playing only the port,
+# on the remote Windows host; --out OUT brings the run back flat into
+# OUT/NAME. A case without current stored frames is listed and skipped.
+[group('replay')]
+[no-cd]
+compare-stored game *args:
+    {{quote(justfile_directory())}}/tools/compare_retail/remote {{quote(game)}} --action compare-stored {{args}}
+
 # Show a comparison with the original in a browser.
 [group('replay')]
 [no-cd]

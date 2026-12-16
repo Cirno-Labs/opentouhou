@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Compare cases with the original, or make cases, on a remote Windows host."""
+"""Compare cases with the original, or make cases, on a remote Windows host.
+
+--action compare plays each case on the original and the port at once.
+capture-retail plays the original alone and keeps its frames in the
+store, wsl_retail_store/GAME, and compare-stored plays the port alone and
+compares it with them (compare_retail capture and run --stored).
+"""
 
 import argparse
 import configparser
@@ -15,6 +21,10 @@ from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parents[2]
 COMPARE = Path(__file__).resolve().parent / "compare_retail"
+ACTIONS = ("compare", "make-cases", "capture-retail", "compare-stored")
+# Stages a longer --frames list as a file: cmd.exe through ssh bounds a
+# command line at a few thousand characters.
+FRAMES_INLINE = 1000
 REQUIRED_KEYS = (
     "ssh_host",
     "wsl_work_dir",
@@ -195,6 +205,17 @@ def stage_shared(
     return "\n".join(lines)
 
 
+def win_path(wsl: str) -> str:
+    """Returns the Windows path of a WSL path under /mnt/DRIVE/."""
+    m = re.fullmatch(r"/mnt/([a-z])(/.*)?", wsl)
+    if m is None:
+        raise SystemExit(
+            f"compare_retail/remote: {wsl} is not under /mnt/DRIVE/, "
+            "where Windows reads it"
+        )
+    return f"{m[1].upper()}:" + (m[2] or "/").replace("/", "\\")
+
+
 def case_rel(case: str) -> str:
     """Returns a collision-free relative subpath for staging case."""
     p = Path(case)
@@ -224,12 +245,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("game", help="game id, e.g. th08")
     p.add_argument("cases", nargs="+", help="paths relative to wsl_cases_root/<game>")
     p.add_argument("--config", type=Path, default=REPO_DIR / ".replay-remote.ini")
-    p.add_argument("--action", choices=("compare", "make-cases"), default="compare")
+    p.add_argument("--action", choices=ACTIONS, default="compare")
     p.add_argument("--kind", choices=("scripts", "rpy"), default="scripts")
     p.add_argument(
         "--out",
         type=Path,
-        help="make-cases: pull the cases here; compare: write the run flat to OUT/NAME",
+        help="make-cases: pull the cases here; compare and compare-stored: "
+        "write the run flat to OUT/NAME",
     )
     p.add_argument("--mode", choices=("win",), default="win")
     p.add_argument("--jobs", type=int, default=1)
@@ -238,7 +260,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument(
         "--frames",
         metavar="SPEC",
-        help="compare only these frames, as compare_retail run --frames takes them",
+        help="compare only these frames, as compare_retail run --frames takes "
+        "them; capture-retail: the frames to store (default every:600)",
+    )
+    p.add_argument(
+        "--force",
+        action="store_true",
+        help="capture-retail: capture current entries again",
     )
     p.add_argument("--timeout", type=int, default=14400)
     p.add_argument("--patches", help="override wsl_patches_dir from config")
@@ -279,7 +307,20 @@ def main(argv: list[str] | None = None) -> int:
     win_run = f"{win_work}\\runs\\{run_id}"
     wsl_win_run = f"{wsl_win_work}/runs/{run_id}"
     capture = args.action == "make-cases"
+    retail = args.action != "compare-stored"
+    native = args.action in ("compare", "compare-stored")
     g = args.game
+    store = r.get("wsl_retail_store", "").rstrip("/")
+    if args.action in ("capture-retail", "compare-stored") and not store:
+        raise SystemExit(
+            f"compare_retail/remote: {args.config} missing [remote] key "
+            "'wsl_retail_store'"
+        )
+    if args.action == "compare-stored" and args.frames is not None:
+        raise SystemExit(
+            "compare_retail/remote: compare-stored compares the stored frames"
+        )
+    win_store = f"{win_path(store)}\\{g}" if store else ""
 
     if not args.no_sync:
         sync_source(
@@ -294,10 +335,14 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     if not args.no_build:
-        what = "retail" if capture else "retail + native release"
+        what = " + ".join(
+            name for name, on in (("retail", retail), ("native release", native)) if on
+        )
         print(f"Building Windows {what} for {g} ...", flush=True)
-        build = f'set -euo pipefail\ncd "{wsl_src}"\njust replay::build {g}\n'
-        if not capture:
+        build = f'set -euo pipefail\ncd "{wsl_src}"\n'
+        if retail:
+            build += f"just replay::build {g}\n"
+        if native:
             build += (
                 "just _docker_build win media\n"
                 f"just _docker_run win media build --target release --only {g}native\n"
@@ -310,13 +355,16 @@ def main(argv: list[str] | None = None) -> int:
     in_sub = "mint-in" if capture else "cases"
     stage = [
         "set -euo pipefail",
-        f'mkdir -p "{wsl_win_run}/build/retail/{g}" '
-        f'"{wsl_win_run}/tools/shared" "{wsl_win_run}/{in_sub}"',
-        f'cp -f "{wsl_src}/build/retail/{g}/{g}retail."{{exe,dll}} '
-        f'"{wsl_win_run}/build/retail/{g}/"',
+        f'mkdir -p "{wsl_win_run}/tools/shared" "{wsl_win_run}/{in_sub}"',
         f'cp -f "{wsl_src}/tools/harness" "{wsl_win_run}/tools/harness"',
         f'cp -a "{wsl_src}/tools/shared/." "{wsl_win_run}/tools/shared/"',
     ]
+    if retail:
+        stage += [
+            f'mkdir -p "{wsl_win_run}/build/retail/{g}"',
+            f'cp -f "{wsl_src}/build/retail/{g}/{g}retail."{{exe,dll}} '
+            f'"{wsl_win_run}/build/retail/{g}/"',
+        ]
     if capture:
         stage += [
             f'mkdir -p "{wsl_win_run}/replay/{g}" "{wsl_win_run}/mint-out"',
@@ -325,14 +373,17 @@ def main(argv: list[str] | None = None) -> int:
         ]
     else:
         stage += [
-            f'mkdir -p "{wsl_win_run}/build/win/release" '
-            f'"{wsl_win_run}/tools/compare_retail"',
+            f'mkdir -p "{wsl_win_run}/tools/compare_retail"',
+            f'cp -f "{wsl_src}/tools/compare_retail/"{{compare_retail,browser.html}} '
+            f'"{wsl_win_run}/tools/compare_retail/"',
+        ]
+    if native:
+        stage += [
+            f'mkdir -p "{wsl_win_run}/build/win/release"',
             f'cp -f "{wsl_src}/build/win/release/{g}native.exe" '
             f'"{wsl_win_run}/build/win/release/"',
             f'cp -f "{wsl_src}/build/win/release/"*.dll '
             f'"{wsl_win_run}/build/win/release/" 2>/dev/null || true',
-            f'cp -f "{wsl_src}/tools/compare_retail/"{{compare_retail,browser.html}} '
-            f'"{wsl_win_run}/tools/compare_retail/"',
         ]
     for c in args.cases:
         rel = case_rel(c)
@@ -342,9 +393,12 @@ def main(argv: list[str] | None = None) -> int:
             'mkdir -p "$(dirname "$dst")" && cp -f "$src" "$dst"'
         )
     frames = args.frames
-    if frames is not None and frames.startswith("@"):
-        # Stages the local list beside the cases, for both sides to read.
-        text = Path(frames[1:]).read_text()
+    if args.action == "capture-retail" and frames is None:
+        frames = "every:600"
+    if frames is not None and (frames.startswith("@") or len(frames) > FRAMES_INLINE):
+        # Stages the list beside the cases, for both sides to read.
+        text = Path(frames[1:]).read_text() if frames.startswith("@") else frames
+        text = text.replace(",", "\n")
         target = f'"{wsl_win_run}/frames.txt"'
         stage.append(f"cat > {target} <<'OTH_FRAMES'\n{text}\nOTH_FRAMES")
         frames = f"@{win_run}\\frames.txt"
@@ -371,17 +425,33 @@ def main(argv: list[str] | None = None) -> int:
         win_cases = " ".join(
             f'"{win_run}\\cases\\{f.replace("/", chr(92))}"' for f in folders
         )
-        win_native = f"{win_run}\\build\\win\\release\\{g}native.exe"
-        win_cmd = (
-            f'"{win_py}" "{win_run}\\tools\\compare_retail\\compare_retail" '
-            f'run "{win_work}\\{args.name}-win" {win_cases} '
-            f'--data "{win_data}" --native-program "{win_native}"{extra} '
-            f"--jobs {args.jobs} --tolerance {args.tolerance} "
-            f"--max-pairs {args.max_pairs} --timeout {args.timeout}"
+        tool = f'"{win_py}" "{win_run}\\tools\\compare_retail\\compare_retail"'
+        cases_dir = f'--cases-dir "{win_run}\\cases"'
+        common = (
+            f'--data "{win_data}"{extra} --jobs {args.jobs} --timeout {args.timeout}'
         )
-        if frames is not None:
-            win_cmd += f' --frames "{frames}"'
-        label = f"Comparing {len(args.cases)} case(s) with the original"
+        win_native = f"{win_run}\\build\\win\\release\\{g}native.exe"
+        if args.action == "capture-retail":
+            win_cmd = (
+                f'{tool} capture "{win_store}" {win_cases} {cases_dir} {common} '
+                f'--frames "{frames}"'
+            )
+            if args.force:
+                win_cmd += " --force"
+            label = f"Storing the original's frames of {len(args.cases)} case(s)"
+        else:
+            win_cmd = (
+                f'{tool} run "{win_work}\\{args.name}-win" {win_cases} {common} '
+                f'--native-program "{win_native}" '
+                f"--tolerance {args.tolerance} --max-pairs {args.max_pairs}"
+            )
+            if args.action == "compare-stored":
+                win_cmd += f' --stored "{win_store}" {cases_dir}'
+                label = f"Comparing {len(args.cases)} case(s) with the stored frames"
+            else:
+                label = f"Comparing {len(args.cases)} case(s) with the original"
+            if frames is not None:
+                win_cmd += f' --frames "{frames}"'
 
     print(f"{label} (jobs={args.jobs}, run={run_id}) ...", flush=True)
     t0 = time.monotonic()
@@ -394,7 +464,8 @@ def main(argv: list[str] | None = None) -> int:
             pull_dir(host, distro, f"{wsl_win_run}/mint-out", *tars, args.out)
             print(f"Pulled the cases to {args.out}", flush=True)
         # A run whose cases differ or fail still has a report to read.
-        if not capture and rc in (0, 1) and args.out is not None:
+        compared = args.action in ("compare", "compare-stored")
+        if compared and rc in (0, 1) and args.out is not None:
             with tempfile.TemporaryDirectory() as temp:
                 run = Path(temp) / safe_name
                 remote_run = f"{wsl_win_work}/{args.name}-win"
