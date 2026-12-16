@@ -149,7 +149,7 @@ TEST(bounce_off_sides_turns_at_the_edges_and_falls)
     CHECK(m_Enemy.move.angle == 9.0f);
 }
 
-TEST(twin_effects_start_in_slots_9_and_10_and_end_there)
+TEST(twin_effects_start_in_slots_9_and_10_draw_a_band_and_end_there)
 {
     const ECL_FUNC funcs[3] = {
         ECL_FUNC_START_TWIN_EFFECTS_A,
@@ -168,6 +168,7 @@ TEST(twin_effects_start_in_slots_9_and_10_and_end_there)
             CHECK(fake_Effect.reserved[slot].active);
             CHECK(fake_Effect.reserved[slot].pos.y == 20.0f);
         }
+        CHECK(fake_Stage.state.spell_background.draw != nullptr);
     }
     fake_Stage.state.spell_background.offset = 4;
     fake_Stage.state.spell_background.count = 6;
@@ -176,6 +177,7 @@ TEST(twin_effects_start_in_slots_9_and_10_and_end_there)
     CHECK(!fake_Effect.reserved[10].active);
     CHECK_EQ_INT(fake_Stage.state.spell_background.offset, 4);
     CHECK_EQ_INT(fake_Stage.state.spell_background.count, 2);
+    CHECK(fake_Stage.state.spell_background.draw != nullptr);
     Anm_Shutdown();
 }
 

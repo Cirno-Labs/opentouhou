@@ -464,6 +464,29 @@ TEST(a_spell_card_runs_its_sprites_and_fades_in_over_sixty_frames)
     M_Teardown();
 }
 
+static int32_t m_SpellDraws;
+
+static void M_CountSpellDraw(const ANM_DRAW *const draw)
+{
+    m_SpellDraws++;
+}
+
+TEST(a_spell_background_draw_runs_until_the_next_spell_card)
+{
+    CHECK(Result_Log(M_Setup("spell_draw", m_Keyframes, 3), LOG_LEVEL_ERROR));
+    Stage_UseSpellBackgrounds(M_STAGE_SPRITE - EFFECT_STAGE_FIRST_SCRIPT, 1);
+    Stage_StartSpellCard();
+    m_SpellDraws = 0;
+    Stage_SetSpellBackgroundDraw(M_CountSpellDraw);
+    M_Draw();
+    M_Draw();
+    CHECK_EQ_INT(m_SpellDraws, 2);
+    Stage_StartSpellCard();
+    M_Draw();
+    CHECK_EQ_INT(m_SpellDraws, 2);
+    M_Teardown();
+}
+
 TEST(the_color_scale_follows_who_is_in_front)
 {
     CHECK(Result_Log(M_Setup("color_scale", m_Keyframes, 3), LOG_LEVEL_ERROR));

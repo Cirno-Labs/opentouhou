@@ -840,6 +840,12 @@ void EffectPool_EndReserved(const int32_t slot)
     m_Effects[EFFECT_COUNT + EFFECT_IN_ORDER_COUNT + slot].active = false;
 }
 
+const EFFECT *EffectPool_GetReserved(const int32_t slot)
+{
+    ASSERT(slot >= 0 && slot < EFFECT_RESERVED_COUNT);
+    return &m_Effects[EFFECT_COUNT + EFFECT_IN_ORDER_COUNT + slot];
+}
+
 // Moves inactive boss petals too, as the original.
 void EffectPool_OffsetPetals(const VEC3 offset)
 {
