@@ -24,6 +24,8 @@
 #include <string.h>
 
 #define M_CALC_PRIORITY 4
+// The info screens run where the original's App calc adds the title.
+#define M_INFO_CALC_PRIORITY 0
 #define M_DRAW_PRIORITY 3
 #define M_TITLE_SLOT 0x14
 #define M_RESULT_TEXT_SLOT 0x16
@@ -161,6 +163,7 @@ static const char *const m_StageNames[STAGE_COUNT] = {
 };
 
 static M_TITLE m_Title;
+static CHAIN_ELEM m_InfoElem;
 static int32_t m_DemoIndex; // the demo played last
 // Holds, by info screen, whether its content was open when the title last
 // came up.
@@ -749,8 +752,12 @@ static bool M_NextInfo(M_TITLE *const title)
     return true;
 }
 
-static CHAIN_STATUS M_UpdateInfo(M_TITLE *const title)
+// Runs the info screens. The original shows them inside the calc that adds
+// the title, so what the title starts after the last screen runs in that
+// same calc: the fade in, then the title's first update.
+static CHAIN_STATUS M_CalcInfo(void *const arg)
 {
+    M_TITLE *const title = &m_Title;
     const uint16_t word = g_Buttons->word & M_SKIP_INFO;
     if (title->info_frames >= M_INFO_SKIP_FROM
         && title->info_frames < M_INFO_SKIP_TO && word != 0
@@ -765,7 +772,11 @@ static CHAIN_STATUS M_UpdateInfo(M_TITLE *const title)
     title->info = M_INFO_COUNT;
     Anm_FreeSurface(0);
     const RESULT result = M_FinishAdded(title);
-    return IS_OK(result) ? CHAIN_CONTINUE : M_FailLoad(result);
+    if (!IS_OK(result)) {
+        title->state = M_STATE_LEAVE;
+        return M_FailLoad(result);
+    }
+    return CHAIN_REMOVE;
 }
 
 static CHAIN_STATUS M_UpdateLeave(M_TITLE *const title)
@@ -819,13 +830,7 @@ static CHAIN_STATUS M_Update(void)
 {
     M_TITLE *const title = &m_Title;
     if (M_ShowsInfo(title)) {
-        const CHAIN_STATUS status = M_UpdateInfo(title);
-        // The original shows the info screens inside the calc that adds the
-        // title, so the title's first update follows the last screen's last
-        // frame in the same calc.
-        if (M_ShowsInfo(title) || status != CHAIN_CONTINUE) {
-            return status;
-        }
+        return CHAIN_CONTINUE;
     }
     const CHAIN_STATUS status = m_Screens[title->state]->update(title);
     if (status == CHAIN_REMOVE) {
@@ -1018,7 +1023,8 @@ static RESULT M_Begin(const SCENE from)
     title->info = 0;
     title->info_previous = g_Buttons->previous_word;
     if (M_NextInfo(title)) {
-        return OK;
+        Chain_InitElem(&m_InfoElem, M_CalcInfo, nullptr);
+        return Chain_AddCalc(&m_InfoElem, M_INFO_CALC_PRIORITY);
     }
     return M_FinishAdded(title);
 }
@@ -1026,6 +1032,7 @@ static RESULT M_Begin(const SCENE from)
 static void M_End(const SCENE to)
 {
     M_TITLE *const title = &m_Title;
+    Chain_Remove(&m_InfoElem);
     Anm_Free(M_TITLE_SLOT);
     Anm_Free(M_RESULT_TEXT_SLOT);
     Anm_FreeSurface(0);
