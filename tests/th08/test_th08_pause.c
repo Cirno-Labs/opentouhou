@@ -55,6 +55,25 @@ TEST(the_menu_button_closes_the_menu_too)
     Th08Play_TearDown();
 }
 
+// The ticks run no draws, so the hold of the first pause is still in the
+// chain when the second opens, as when the original's calc that resumes
+// pauses again.
+TEST(a_pause_opens_again_before_the_hold_of_the_last_is_drawn)
+{
+    Th08Play_SetUp();
+    M_Pause();
+    Th08Play_Press(M_SHOOT);
+    Th08Play_Run(20);
+    CHECK(!Scene_IsOpen(SCENE_PAUSE));
+    Th08Play_Tick(M_MENU);
+    CHECK(Scene_IsOpen(SCENE_PAUSE));
+    Th08Play_Run(5);
+    Th08Play_Press(M_MENU);
+    Th08Play_Run(20);
+    CHECK(!Scene_IsOpen(SCENE_PAUSE));
+    Th08Play_TearDown();
+}
+
 TEST(quit_asks_first_and_yes_leaves_the_game)
 {
     Th08Play_SetUp();

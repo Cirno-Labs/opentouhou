@@ -431,7 +431,8 @@ static void M_DrawPause(M_PAUSE_MENU *const menu)
 // The original's game manager stops drawing the stage from the calc that
 // leaves it, so the screen keeps the last frame of the menu, which a
 // practice retry's loading bar copies. The scene pops in that calc, so
-// the hold outlives it until its draw.
+// the hold outlives it until its draw. A pause that opens again in the
+// calc that closed it finds the hold not drawn yet, still in the chain.
 static CHAIN_STATUS M_HoldDraw(void *const arg)
 {
     if (m_Pause.left) {
@@ -446,6 +447,7 @@ static RESULT M_Begin(const SCENE from)
     memset(&m_Pause, 0, sizeof(m_Pause));
     m_Pause.closed = false;
     m_Pause.open = true;
+    Chain_Remove(&m_HoldElem);
     Chain_InitElem(&m_HoldElem, M_HoldDraw, nullptr);
     return Chain_AddDraw(&m_HoldElem, M_HOLD_PRIORITY);
 }
