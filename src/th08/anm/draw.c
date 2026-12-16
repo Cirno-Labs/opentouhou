@@ -302,10 +302,20 @@ GFX_VIEW Anm_GetScreenView(const VIEWPORT viewport, const uint32_t id)
 
 void Anm_DrawRect(const GFX_RECT rect, const uint32_t color)
 {
-    const float x0 = (float)rect.x;
-    const float y0 = (float)rect.y;
-    const float x1 = (float)(rect.x + rect.width);
-    const float y1 = (float)(rect.y + rect.height);
+    const VEC2 min = { (float)rect.x, (float)rect.y };
+    const VEC2 max = {
+        (float)(rect.x + rect.width),
+        (float)(rect.y + rect.height),
+    };
+    Anm_DrawBox(min, max, color);
+}
+
+void Anm_DrawBox(const VEC2 min, const VEC2 max, const uint32_t color)
+{
+    const float x0 = min.x;
+    const float y0 = min.y;
+    const float x1 = max.x;
+    const float y1 = max.y;
     const GFX_COLOR rgba = {
         (uint8_t)(color >> 16),
         (uint8_t)(color >> 8),
@@ -360,6 +370,11 @@ void Anm_SetShake(const float x, const float y)
 {
     m_State.shake_x = x;
     m_State.shake_y = y;
+}
+
+VEC2 Anm_GetShake(void)
+{
+    return (VEC2) { m_State.shake_x, m_State.shake_y };
 }
 
 void Anm_DrawUnrotated(const ANM_VM *const vm, const ANM_DRAW *const draw)

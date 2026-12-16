@@ -6,6 +6,7 @@
 #include "tests/th08/th08_data.h"
 #include "th08/anm.h"
 #include "th08/ascii.h"
+#include "th08/effect_pool.h"
 #include "th08/game.h"
 #include "th08/game_time.h"
 #include "th08/player.h"
@@ -406,6 +407,35 @@ TEST(boss_markers_dim_and_flash_by_state)
     Ascii_MoveBossMarker(0, (VEC3) { g_Player->pos.x + 72.5f, 470.0f, 0.0f });
     M_Redraw();
     CHECK_EQ_INT(M_Color(0), COLOR_ARGB(0x88, 0xff, 0xff, 0xff));
+    M_Teardown();
+}
+
+static float M_Bottom(const int32_t quad)
+{
+    return GfxRecorder_Quad(quad)->vertices[2].position.y;
+}
+
+TEST(the_ring_darkens_all_but_a_square_around_the_player)
+{
+    M_Setup("ring");
+    static const ANM_SCRIPT ring = { m_Instrs, 3, 0x100 };
+    Anm_SetScriptEntry(EFFECT_FIRST_SCRIPT + 0x69, &ring);
+    // The player at the play area's top left corner, at screen 32, 16:
+    // only the strips right of and below the square show.
+    Ascii_SetRing(0x80, 32.0f);
+    M_Draw();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 3);
+    const uint32_t tint = COLOR_ARGB(0x80, 0x00, 0x00, 0x00);
+    CHECK(M_X(0) == 64.0f && M_Y(0) == 16.0f && M_Width(0) == 352.0f);
+    CHECK(M_Bottom(0) == 464.0f);
+    CHECK_EQ_INT(M_Color(0), tint);
+    CHECK(M_X(1) == 32.0f && M_Y(1) == 48.0f && M_Width(1) == 32.0f);
+    CHECK_EQ_INT(M_Color(1), tint);
+    CHECK_EQ_INT(M_Sprite(2), 0x100);
+    CHECK_EQ_INT(M_Color(2) >> 24, 0x80);
+    Ascii_SetRing(0, 32.0f);
+    M_Redraw();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 0);
     M_Teardown();
 }
 
