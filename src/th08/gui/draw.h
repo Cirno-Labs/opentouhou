@@ -36,6 +36,13 @@ typedef struct {
     // g_App.redrawFrames. The frames between draw only the backgrounds of
     // the values over what the screen kept.
     int32_t redraw_frames;
+    // Count the frames left that draw the Player and Spell rows again, the
+    // original's livesChanged and bombsChanged.
+    int32_t lives_frames;
+    int32_t bombs_frames;
+    // Whether the screen keeps the Nullity stamp: it changes only on a
+    // frame that draws the Player or Spell row.
+    bool nullity_shown;
 } GUI_DRAW;
 
 extern const GUI_DRAW *const g_GuiDraw;
@@ -56,6 +63,12 @@ void Gui_StartHud(void);
 
 // Draws the whole HUD for the next frames, not only the values.
 void Gui_RedrawHud(int32_t frames);
+
+// Draws the Player row again for the next frames.
+void Gui_RedrawLives(int32_t frames);
+
+// Draws the Spell row again for the next frames.
+void Gui_RedrawBombs(int32_t frames);
 
 // Hides the boss bar at once, as each stage starts.
 void Gui_HideBossBar(void);
