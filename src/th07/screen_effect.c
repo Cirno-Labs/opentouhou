@@ -14,6 +14,8 @@
 
 #define M_CALC_PRIORITY 15
 #define M_DRAW_PRIORITY 17
+#define M_LOADING_SPRITE 0x10c
+#define M_LOADING_SHADE 0xa0000000u
 
 typedef enum {
     M_AREA_SCREEN,
@@ -196,4 +198,17 @@ void ScreenEffect_Flash(
                       .flashes = count,
                       .flash_alpha = (int32_t)(color >> 24),
                       .area = M_AREA_PLAY });
+}
+
+void ScreenEffect_DrawLoading(void)
+{
+    ANM_VM sprite = {};
+    Anm_ResetVm(&sprite);
+    Anm_SetSprite(&sprite, M_LOADING_SPRITE);
+    sprite.pos = (VEC3) { 528.0f, 448.0f, 0.0f };
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    for (int32_t i = 0; i < 2; i++) {
+        Anm_DrawRect((GFX_RECT) { 0, 0, 640, 480 }, M_LOADING_SHADE);
+        Anm_DrawUnrotated(&sprite, &draw);
+    }
 }

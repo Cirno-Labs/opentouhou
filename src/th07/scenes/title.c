@@ -805,6 +805,9 @@ static RESULT M_FinishAdded(M_TITLE *const title)
         Menu_SetFromPractice(true);
     }
     Session_SetPractice(false);
+    if (previous != SCENE_NONE) {
+        ScreenEffect_DrawLoading();
+    }
     MUST(Anm_Load(0x20, "data/title01.anm", 0x900));
     if (!g_Session->run.in_demo) {
         ScreenEffect_FadeIn(70, 0xffffff);
