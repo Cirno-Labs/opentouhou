@@ -64,61 +64,36 @@ native game data:
     "${harness[@]}" replay "$dir/case.othtc" "${data[@]}" --out "$dir/second" "${shots[@]}" --against "$dir/first"
     echo "{{game}} native: $(grep -x 'rows = .*' "$dir/headless/report.ini"), $(grep -x 'shots = .*' "$dir/second/report.ini") match"
 
-# Check a game's native port against its original on the given backend
-# (retail or dosbox).
+# Check a PC-98 game's native port against its original on the dosbox backend.
+[group('replay')]
 [no-cd]
-_compare backend game data script shots="" out="":
+dosbox game data script shots="" out="":
     #!/usr/bin/env bash
     set -euo pipefail
     root={{quote(justfile_directory())}}
-    if [ "{{backend}}" = "retail" ]; then
-        just -f "$root/justfile" replay::build {{game}}
-    else
-        just -f "$root/justfile" replay::dosbox-x
-    fi
+    just -f "$root/justfile" replay::dosbox-x
     program=$(just -f "$root/justfile" replay::_native {{game}} debug)
     dir=$(mktemp -d)
     trap 'rm -rf "$dir"' EXIT
     harness=("$root/tools/harness")
     data=(--data {{quote(data)}})
-    "${harness[@]}" capture {{game}} "$dir/case.othtc" "${data[@]}" --backend {{backend}} --script {{quote(script)}}
+    "${harness[@]}" capture {{game}} "$dir/case.othtc" "${data[@]}" --backend dosbox --script {{quote(script)}}
     native=(--headless)
     if [ -n {{quote(shots)}} ]; then
-        "${harness[@]}" replay "$dir/case.othtc" "${data[@]}" --backend {{backend}} --out "$dir/{{backend}}" --shots {{quote(shots)}}
-        native=(--shots {{quote(shots)}} --against "$dir/{{backend}}")
-        if [ "{{backend}}" = "retail" ]; then native+=(--system-fonts); fi
+        "${harness[@]}" replay "$dir/case.othtc" "${data[@]}" --backend dosbox --out "$dir/dosbox" --shots {{quote(shots)}}
+        native=(--shots {{quote(shots)}} --against "$dir/dosbox")
     fi
     status=0
     "${harness[@]}" replay "$dir/case.othtc" "${data[@]}" --program "$program" --out "$dir/native" "${native[@]}" || status=$?
     cat "$dir/native/report.ini"
     if [ -n {{quote(shots)}} ]; then cat "$dir/native/shots.tsv"; fi
-    if [ "{{backend}}" = "dosbox" ]; then
-        "${harness[@]}" rows "$dir/case.othtc" "$dir/native" --limit 10 || true
-    fi
+    "${harness[@]}" rows "$dir/case.othtc" "$dir/native" --limit 10 || true
     if [ -n {{quote(out)}} ]; then
         mkdir -p {{quote(out)}}
         cp -r "$dir/case.othtc" "$dir/native" {{quote(out)}}
-        if [ -d "$dir/{{backend}}" ]; then cp -r "$dir/{{backend}}" {{quote(out)}}; fi
+        if [ -d "$dir/dosbox" ]; then cp -r "$dir/dosbox" {{quote(out)}}; fi
     fi
     [ "$status" -le 1 ] && ! grep -qx '\[difference\]' "$dir/native/report.ini"
-
-# Check a Windows game's native port against its original on the retail backend.
-[group('replay')]
-[no-cd]
-retail game data script shots="" out="": (_compare "retail" game data script shots out)
-
-# Check a PC-98 game's native port against its original on the dosbox backend.
-[group('replay')]
-[no-cd]
-dosbox game data script shots="" out="": (_compare "dosbox" game data script shots out)
-
-# Capture one case per .rpy file under the directory replays into out.
-[group('replay')]
-[no-cd]
-rpy-cases game data replays out jobs="1":
-    just -f {{justfile_directory()}}/justfile replay::build {{game}}
-    {{quote(justfile_directory())}}/tools/harness capture-batch {{game}} {{quote(replays)}} {{quote(out)}} \
-        --kind rpy --backend retail --data {{quote(data)}} --jobs {{jobs}}
 
 # Replay every case file under the directory cases on the native backend
 # headless, with a release build and one process per case, and fail unless
@@ -270,15 +245,6 @@ dosbox-cow-test: dosbox-x
     printf 'after\r\n' | cmp - "$dir/CHANGED.TXT"
     echo "DOSBox image writes stay in RAM; backing and adjacent data match"
 
-# Capture one case per input script (or recapture cases without a script)
-# under scripts into out on the dosbox backend.
-[group('replay')]
-[no-cd]
-dosbox-cases game data scripts out jobs="2": dosbox-x
-    just -f {{justfile_directory()}}/justfile _build linux media debug >&2
-    {{quote(justfile_directory())}}/tools/harness capture-batch {{game}} {{quote(scripts)}} {{quote(out)}} \
-        --kind scripts --backend dosbox --data {{quote(data)}} --jobs {{jobs}}
-
 # Check a person's play of a PC-98 game against its original.
 [group('replay')]
 [no-cd]
@@ -302,16 +268,16 @@ live-dosbox game data out: dosbox-x
     "${harness[@]}" rows "$out/case.othtc" "$out/native" --limit 10 || true
     [ "$status" -le 1 ] && ! grep -qx '\[difference\]' "$out/native/report.ini"
 
-# Run native-Windows GPU lockstep replays on a remote desktop configured in a
+# Run native-Windows GPU lockstep replays on a remote host configured in a
 # git-excluded INI file (default: .replay-remote.ini).
 [group('replay')]
 [no-cd]
 lockstep-remote game *args:
-    python3 {{quote(justfile_directory())}}/tools/screen_grid/remote_lockstep.py {{quote(game)}} {{args}}
+    {{quote(justfile_directory())}}/tools/screen_grid/remote_lockstep {{quote(game)}} {{args}}
 
-# Mint .othtc cases headless on native Windows Session 0 via the remote desktop
+# Mint .othtc cases headless on native Windows Session 0 via the remote host
 # configured in .replay-remote.ini.
 [group('replay')]
 [no-cd]
 capture-remote game *args:
-    python3 {{quote(justfile_directory())}}/tools/screen_grid/remote_lockstep.py {{quote(game)}} --action capture {{args}}
+    {{quote(justfile_directory())}}/tools/screen_grid/remote_lockstep {{quote(game)}} --action capture {{args}}
