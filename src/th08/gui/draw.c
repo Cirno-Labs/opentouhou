@@ -6,6 +6,7 @@
 #include "th08/engine_config.h"
 #include "th08/gui/state.h"
 #include "th08/playfield.h"
+#include "th08/replay.h"
 #include "th08/scene.h"
 #include "th08/session.h"
 #include "th08/settings.h"
@@ -209,7 +210,8 @@ static void M_DrawStageClear(void)
     M_DrawGaugeShare(cursor, STRING_STAGE_CLEAR_LOW_GAUGE, low);
     cursor.y += 16.0f;
     M_DrawGaugeShare(cursor, STRING_STAGE_CLEAR_HIGH_GAUGE, high);
-    if (stage >= STAGE_6A && !g_Session->run.in_practice) {
+    const bool practice = g_Session->run.in_practice || Replay_IsPractice();
+    if (stage >= STAGE_6A && !practice) {
         M_DrawFinalBonuses(&cursor);
     }
     cursor.y += 32.0f;

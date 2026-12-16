@@ -206,3 +206,7 @@ void Replay_SetSpeed(REPLAY_SPEED speed);
 // Returns whether the replay being played holds stage, a STAGE_NUMBER;
 // false without playback.
 bool Replay_HasStage(int32_t stage);
+
+// Returns whether the replay being played was recorded in practice; false
+// without playback.
+bool Replay_IsPractice(void);
