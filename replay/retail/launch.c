@@ -28,6 +28,13 @@ static wchar_t *M_Wide(ARENA *const arena, const char *const text)
     wchar_t *const wide = Arena_AllocArrZ(
         arena, (size_t)(length > 0 ? length : 1), sizeof(wchar_t));
     MultiByteToWideChar(CP_UTF8, 0, text, -1, wide, length);
+    // LoadLibraryExW with LOAD_WITH_ALTERED_SEARCH_PATH requires backslashes
+    // on Windows to locate sibling DLLs in the target directory.
+    for (wchar_t *p = wide; *p != L'\0'; p++) {
+        if (*p == L'/') {
+            *p = L'\\';
+        }
+    }
     return wide;
 }
 
@@ -122,9 +129,20 @@ static RESULT M_InjectThcrap(
     const M_THCRAP_INJECT inject = (M_THCRAP_INJECT)(uintptr_t)GetProcAddress(
         thcrap, "thcrap_inject_into_running");
     FAIL_IF(inject == nullptr, "%s has no thcrap_inject_into_running", path);
+    // Serialize thcrap injection across parallel jobs: thcrap's log rotation
+    // and injection IPC race when multiple processes inject simultaneously.
+    const HANDLE lock =
+        CreateMutexW(nullptr, FALSE, L"Local\\opentouhou-thcrap-inject");
+    if (lock != nullptr) {
+        WaitForSingleObject(lock, INFINITE);
+    }
     // thcrap stays loaded: its log and threads may outlive the call. It
     // reports failures only in its log, not to the caller.
     const int status = inject(process, config);
+    if (lock != nullptr) {
+        ReleaseMutex(lock);
+        CloseHandle(lock);
+    }
     FAIL_IF(
         status != 0, "thcrap does not start: %d; see %s", status,
         Path_Join(allocator, run->thcrap_dir, "logs/thcrap_log.txt"));
