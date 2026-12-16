@@ -175,6 +175,19 @@ static void M_TickPopups(
     }
 }
 
+// Starts the demo icon's script in a demo and steps it, else stops it.
+static void M_StepDemoIcon(ASCII_TEXT *const text)
+{
+    if (g_Session->run.in_demo) {
+        if (text->demo_icon.script_index == 0) {
+            Anm_StartScript(&text->demo_icon, M_DEMO_ICON_SCRIPT);
+        }
+        Anm_Step(&text->demo_icon);
+    } else {
+        text->demo_icon.script_index = 0;
+    }
+}
+
 static CHAIN_STATUS M_Update(void *const arg)
 {
     ASCII_TEXT *const text = arg;
@@ -184,16 +197,18 @@ static CHAIN_STATUS M_Update(void *const arg)
         M_TickPopups(text->number_popups, ASCII_NUMBER_POPUP_COUNT, 0.0f, 90);
     }
     M_RunScripts(text);
-    if (g_Session->run.in_demo) {
-        if (text->demo_icon.script_index == 0) {
-            Anm_StartScript(&text->demo_icon, M_DEMO_ICON_SCRIPT);
-        }
-        Anm_Step(&text->demo_icon);
-    } else {
-        text->demo_icon.script_index = 0;
-    }
+    M_StepDemoIcon(text);
     text->frame_counter++;
     return CHAIN_CONTINUE;
+}
+
+void Ascii_RunLoadCalcs(const int32_t calcs)
+{
+    ASCII_TEXT *const text = &m_AsciiText;
+    for (int32_t calc = 0; calc < calcs; calc++) {
+        M_StepDemoIcon(text);
+        text->frame_counter++;
+    }
 }
 
 static bool M_IsBossMarkerFlashing(

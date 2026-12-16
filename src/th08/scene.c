@@ -1,5 +1,6 @@
 #include "th08/scene.h"
 
+#include "th08/ascii.h"
 #include "th08/buttons.h"
 #include "th08/scenes/bonus.h"
 #include "th08/scenes/ending.h"
@@ -94,6 +95,10 @@ static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 // repeat phase.
 #define M_TITLE_LOAD_CALCS 83
 
+// The calcs that the original's load took before this calc, as
+// Scene_SetLoadCalcs set them, or -1.
+static int32_t m_LoadCalcs = -1;
+
 // Merges the buttons of a dropped calc into the next one. Opens the
 // continue menu at the start of the calc after a death sets the flag. The
 // notify does nothing while the menu is open. Then applies the switch that
@@ -101,11 +106,15 @@ static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 // reads them again: the original loads the stage on a thread in a calc of
 // its own, and the stage's first calc reads the buttons anew. A switch to
 // the title reads them on every calc that the original's load of the
-// title takes, so a held button comes back held and repeating. Last,
+// title takes, so a held button comes back held and repeating. A switch
+// after a counted load also steps the demo icon's fade and the
+// interface's frame counter in each of its calcs. Last,
 // counts down the screen effects' hold, as the end of each of the
 // original's calcs does.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
+    const int32_t load_calcs = m_LoadCalcs;
+    m_LoadCalcs = -1;
     if (!g_Gameplay->calc_dropped) {
         Buttons_Update();
     } else {
@@ -121,9 +130,12 @@ static CHAIN_STATUS M_Calc(void *const arg)
         if (Scene_IsOpen(SCENE_GAMEPLAY)) {
             Buttons_Load(1);
         } else if (Scene_IsOpen(SCENE_TITLE)) {
-            Buttons_Load(M_TITLE_LOAD_CALCS);
+            Buttons_Load(load_calcs >= 0 ? load_calcs : M_TITLE_LOAD_CALCS);
         } else {
             Buttons_Clear();
+        }
+        if (load_calcs > 0) {
+            Ascii_RunLoadCalcs(load_calcs);
         }
         break;
     case SCENE_APPLY_QUIT:
@@ -133,6 +145,11 @@ static CHAIN_STATUS M_Calc(void *const arg)
     }
     ScreenEffect_CountFrame();
     return CHAIN_CONTINUE;
+}
+
+void Scene_SetLoadCalcs(const int32_t calcs)
+{
+    m_LoadCalcs = calcs;
 }
 
 const SCENE_FLOW g_SceneFlow = {
