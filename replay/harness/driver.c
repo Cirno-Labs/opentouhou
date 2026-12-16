@@ -528,10 +528,19 @@ static uint32_t M_NextShot(const DRIVER *const driver, const uint32_t frame)
     return next;
 }
 
+// Tells whether run selects screenshots, or the frames of a lockstep run.
+static bool M_HasShots(const RUN *const run)
+{
+    return run->shots.every != 0 || run->shots.frames.count > 0;
+}
+
 bool Driver_WantsShot(const DRIVER *const driver)
 {
-    return driver->run->ring_path != nullptr
-        || M_NextShot(driver, driver->frame) == driver->frame;
+    const RUN *const run = driver->run;
+    if (run->ring_path != nullptr && !M_HasShots(run)) {
+        return true;
+    }
+    return M_NextShot(driver, driver->frame) == driver->frame;
 }
 
 // Returns whether frame draws.
@@ -541,14 +550,14 @@ static bool M_WantsDraw(const DRIVER *const driver, const uint32_t frame)
     if (run->headless) {
         return false;
     }
-    if (run->ring_path != nullptr) {
+    const bool shots = M_HasShots(run);
+    if (run->ring_path != nullptr && (!run->fast || !shots)) {
         return true;
     }
     const uint32_t next = M_NextShot(driver, frame);
     if (run->fast) {
         return next != UINT32_MAX && next - frame <= driver->game->draw_frames;
     }
-    const bool shots = run->shots.every != 0 || run->shots.frames.count > 0;
     return run->role != RUN_REPLAY || !shots || next != UINT32_MAX;
 }
 
@@ -968,6 +977,9 @@ static void M_SetLockstep(INI *const ini, const DRIVER *const driver)
     const M_LOCKSTEP *const lockstep = &driver->lockstep;
     M_SetU64(ini, "lockstep", "tolerance", driver->run->tolerance);
     M_SetU64(ini, "lockstep", "frames", lockstep->frames);
+    if (M_HasShots(driver->run) && driver->run->shots.spec != nullptr) {
+        Ini_Set(ini, "lockstep", "sample", driver->run->shots.spec);
+    }
     M_SetU64(ini, "lockstep", "different_frames", lockstep->different_frames);
     if (lockstep->different_frames == 0) {
         return;

@@ -56,7 +56,7 @@ static const ARG_OPTION m_Options[] = {
     ARG_STRING_OF(
         M_ARGS, "--shots", shots, "<frames>",
         "screenshot frames, such as 21345 or 0,100,every:300, or "
-        "@file with such frames"),
+        "@file with such frames; a lockstep replay compares only these"),
     ARG_STRING_OF(
         M_ARGS, "--against", against_dir, "<dir>",
         "a replay compares its screenshots with this earlier run's"),
@@ -114,10 +114,8 @@ static const ARG_RULE m_Rules[] = {
     { ARG_EXCLUSIVE, { "--headless", "--shots" } },
     { ARG_REQUIRES, { "--thcrap", "--thcrap-config" } },
     { ARG_REQUIRES, { "--thcrap-config", "--thcrap" } },
-    { ARG_EXCLUSIVE, { "--ring", "--shots" } },
     { ARG_EXCLUSIVE, { "--ring", "--against" } },
     { ARG_EXCLUSIVE, { "--ring", "--headless" } },
-    { ARG_EXCLUSIVE, { "--ring", "--fast" } },
     { ARG_REQUIRES, { "--ring-out", "--ring" } },
     { ARG_REQUIRES, { "--tolerance", "--ring" } },
     { ARG_REQUIRES, { "--max-pairs", "--ring" } },
@@ -158,6 +156,7 @@ static RESULT M_ReadShots(
 {
     Array_Create(&out->frames, Arena_Allocator(arena));
     out->every = 0;
+    out->spec = spec;
     if (spec == nullptr || spec[0] == '\0') {
         return OK;
     }
