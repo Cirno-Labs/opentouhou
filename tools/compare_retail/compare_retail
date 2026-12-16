@@ -362,14 +362,21 @@ def case_info(name: str, case: RunCase) -> dict:
 
 
 def export_run(run: Path, out: Path) -> int:
-    """Copies run into the flat folder out and returns its count of
-    cases."""
+    """Copies run into the flat folder out, replacing the files of the
+    cases it holds, and returns its count of cases. summary.txt lists
+    every case in out."""
     cases = read_run(run)
     if not cases:
         return 0
     out.mkdir(parents=True, exist_ok=True)
-    rows = []
     for name, case in cases.items():
+        # A case run again replaces its own files, and only those, so a
+        # folder can take fixed cases one at a time.
+        for old in out.glob(f"{name}[._]*"):
+            pair = FLAT_PAIR.fullmatch(old.name)
+            texts = (f"{name}.report.ini", f"{name}.frames.txt")
+            if (pair and pair[1] == name) or old.name in texts:
+                old.unlink()
         shutil.copyfile(case.report, out / f"{name}.report.ini")
         if case.frames is not None:
             text = case.frames.read_text()
@@ -379,6 +386,8 @@ def export_run(run: Path, out: Path) -> int:
         for frame, sides in case.pairs.items():
             for side, image in sides.items():
                 shutil.copyfile(image, out / f"{name}_{frame:06d}_{side}.png")
+    rows = []
+    for name, case in read_run(out).items():
         counts = lockstep_counts(case.report)
         rows.append(
             [name]
