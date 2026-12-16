@@ -12,6 +12,7 @@
 #include "th08/scenes/select.h"
 #include "th08/scenes/spell_select.h"
 #include "th08/scenes/title.h"
+#include "th08/screen_effect.h"
 #include "th08/session.h"
 
 #include "core/base/log.h"
@@ -92,7 +93,9 @@ static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 // notify does nothing while the menu is open. Then applies the switch that
 // the last calc asked for, which clears the buttons. A switch to gameplay
 // reads them again: the original loads the stage on a thread in a calc of
-// its own, and the stage's first calc reads the buttons anew.
+// its own, and the stage's first calc reads the buttons anew. Last, counts
+// down the screen effects' hold, as the end of each of the original's
+// calcs does.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
     if (!g_Gameplay->calc_dropped) {
@@ -105,18 +108,19 @@ static CHAIN_STATUS M_Calc(void *const arg)
     }
     switch (Scene_Apply()) {
     case SCENE_APPLY_NOTHING:
-        return CHAIN_CONTINUE;
+        break;
     case SCENE_APPLY_SWITCHED:
         Buttons_Clear();
         if (Scene_IsOpen(SCENE_GAMEPLAY)) {
             Buttons_Update();
         }
-        return CHAIN_CONTINUE;
+        break;
     case SCENE_APPLY_QUIT:
         return CHAIN_QUIT;
     case SCENE_APPLY_RESET:
         return CHAIN_RESET;
     }
+    ScreenEffect_CountFrame();
     return CHAIN_CONTINUE;
 }
 
