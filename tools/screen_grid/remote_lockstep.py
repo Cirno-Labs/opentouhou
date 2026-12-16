@@ -147,6 +147,23 @@ def main(argv: list[str] | None = None) -> int:
         help="path to git-excluded remote config INI",
     )
     parser.add_argument(
+        "--action",
+        choices=("lockstep", "capture"),
+        default="lockstep",
+        help="run visual lockstep or headless .othtc minting (default: lockstep)",
+    )
+    parser.add_argument(
+        "--kind",
+        choices=("scripts", "rpy"),
+        default="scripts",
+        help="for --action capture: mint from .txt/.othtc or .rpy files",
+    )
+    parser.add_argument(
+        "--out",
+        type=Path,
+        help="for --action capture: pull minted .othtc files to this local dir",
+    )
+    parser.add_argument(
         "--mode",
         choices=("win", "wsl-gpu", "wsl-cpu"),
         default="win",
@@ -196,6 +213,98 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.no_sync:
         sync_source(ssh_host, distro, wsl_src, win_work, wsl_win_work, wsl_git_mirror)
+
+    if args.action == "capture":
+        if not args.no_build:
+            print(f"Building Windows retail for {args.game} ...", flush=True)
+            build_cmd = (
+                f'set -euo pipefail\ncd "{wsl_src}"\njust replay::build {args.game}\n'
+            )
+            run_wsl(ssh_host, distro, build_cmd)
+
+        quoted_src = " ".join(f'"{c}"' for c in args.cases)
+        win_data_wsl = f"{wsl_win_work}/data/{data_subdir}"
+        stage_lines = [
+            "set -euo pipefail",
+            f'mkdir -p "{wsl_win_work}/build/retail/{args.game}" '
+            f'"{wsl_win_work}/tools/shared" '
+            f'"{wsl_win_work}/replay/{args.game}" '
+            f'"{wsl_win_work}/mint-in" '
+            f'"{wsl_win_work}/mint-out"',
+            f'cp -f "{wsl_src}/build/retail/{args.game}/{args.game}retail.exe" '
+            f'"{wsl_src}/build/retail/{args.game}/{args.game}retail.dll" '
+            f'"{wsl_win_work}/build/retail/{args.game}/"',
+            f'cp -f "{wsl_src}/tools/harness" "{wsl_win_work}/tools/harness"',
+            f'cp -f "{wsl_src}/tools/shared/stamps.py" '
+            f'"{wsl_win_work}/tools/shared/stamps.py"',
+            f'cp -f "{wsl_src}/replay/{args.game}/rpy."* '
+            f'"{wsl_win_work}/replay/{args.game}/" 2>/dev/null || true',
+            f'if [ ! -d "{win_data_wsl}" ]; then',
+            f'    mkdir -p "{wsl_win_work}/data"',
+            f'    cp -a "{wsl_data_root}/{data_subdir}" "{win_data_wsl}"',
+            "fi",
+            f'if [ -f "{wsl_dxvk_x32}/d3d8.dll" ]; then',
+            f'    cp -f "{wsl_dxvk_x32}/d3d8.dll" "{wsl_dxvk_x32}/d3d9.dll" '
+            f'"{win_data_wsl}/"',
+            '    printf "d3d9.enumerateByDisplays = False\\n'
+            f'd3d9.presentInterval = 0\\n" > "{win_data_wsl}/dxvk.conf"',
+            "fi",
+            f'rm -rf "{wsl_win_work}/mint-in/"* "{wsl_win_work}/mint-out/"*',
+            f"for rel in {quoted_src}; do",
+            f'    src="{wsl_cases_root}/{args.game}/$rel"',
+            '    [ -e "$src" ] || src="$rel"',
+            f'    cp -f "$src" "{wsl_win_work}/mint-in/$(basename "$src")"',
+            "done",
+        ]
+        run_wsl(ssh_host, distro, "\n".join(stage_lines) + "\n")
+
+        win_data = f"{win_work}\\data\\{data_subdir}"
+        win_cmd = (
+            f'"{win_python}" "{win_work}\\tools\\harness" capture-batch '
+            f'{args.game} "{win_work}\\mint-in" "{win_work}\\mint-out" '
+            f"--kind {args.kind} --backend retail "
+            f'--data "{win_data}" --headless '
+            f"--jobs {args.jobs} --timeout {args.timeout}"
+        )
+        print(
+            f"Minting {len(args.cases)} {args.game} case(s) headless on "
+            f"native Windows Session 0 (jobs={args.jobs}) ...",
+            flush=True,
+        )
+        t0 = time.monotonic()
+        proc = run_win(ssh_host, win_cmd, check=False)
+        elapsed = time.monotonic() - t0
+        print(f"Total remote mint wall time: {elapsed:.2f} s", flush=True)
+        if proc.returncode == 0 and args.out is not None:
+            args.out.mkdir(parents=True, exist_ok=True)
+            run_wsl(
+                ssh_host,
+                distro,
+                f'tar -cf "{wsl_win_work}/mint-out.tar" -C "{wsl_win_work}/mint-out" .',
+            )
+            remote_tar = win_work.replace("\\", "/") + "/mint-out.tar"
+            with tempfile.NamedTemporaryFile(suffix=".tar", delete=False) as tmp:
+                local_tar = Path(tmp.name)
+            try:
+                subprocess.run(
+                    [
+                        "scp",
+                        "-q",
+                        "-o",
+                        "BatchMode=yes",
+                        f"{ssh_host}:{remote_tar}",
+                        str(local_tar),
+                    ],
+                    check=True,
+                )
+                subprocess.run(
+                    ["tar", "-xf", str(local_tar), "-C", str(args.out)],
+                    check=True,
+                )
+            finally:
+                local_tar.unlink(missing_ok=True)
+            print(f"Pulled minted cases to {args.out}", flush=True)
+        return proc.returncode
 
     if args.mode in ("wsl-gpu", "wsl-cpu"):
         if not args.no_build:
