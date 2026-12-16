@@ -69,15 +69,32 @@ static bool M_IsLoaded(void)
     return RETAIL_MAIN_MENU_PTR->loading_state == 0;
 }
 
+// Tells whether the game manager holds a stage's end without a load: a
+// practice, a game clear or an Extra clear waits there for a press with
+// the loading state set, and no thread runs.
+static bool M_HoldsStageEnd(void)
+{
+    const RETAIL_GAME_MANAGER *const manager = RETAIL_GAME_MANAGER_AT;
+    return manager->loading_thread_state == 1
+        && (manager->state_flags & RETAIL_GAME_MANAGER_HOLD_LOADING) != 0
+        && RETAIL_APP_AT->sub_thread_running == 0;
+}
+
 // Tells whether a load runs that the native port does at once: a stage's,
 // or the title's as it comes back after a game. A game that ends sets the
-// stage's loading state without a load and leaves it set at the title.
+// stage's loading state without a load and leaves it set in the scenes
+// that follow, which run no game manager.
 static bool M_IsLoading(void)
 {
-    if (RETAIL_APP_AT->cur_scene == RETAIL_SCENE_TITLE) {
+    const int32_t scene = RETAIL_APP_AT->cur_scene;
+    if (scene == RETAIL_SCENE_TITLE) {
         return !M_IsLoaded();
     }
-    return RETAIL_GAME_MANAGER_AT->loading_thread_state != 0;
+    if (scene != RETAIL_SCENE_GAME) {
+        return false;
+    }
+    return RETAIL_GAME_MANAGER_AT->loading_thread_state != 0
+        && !M_HoldsStageEnd();
 }
 
 // Tells whether a calc only ended the stage: the game manager marks the
