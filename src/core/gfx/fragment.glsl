@@ -39,7 +39,7 @@ void main()
         discard;
     }
     if (u_fog != 0) {
-        color.rgb = mix(u_fog_color, color.rgb, clamp(v_fog, 0.0, 1.0));
+        color.rgb = mix(u_fog_color, color.rgb, v_fog);
     }
     out_color = color;
 }

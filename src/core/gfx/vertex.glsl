@@ -29,8 +29,10 @@ void main()
     v_color = a_color;
     v_uv = a_uv;
     v_rect = a_rect;
+    // Clamps the fog factor per vertex, as Direct3D does, before it is
+    // interpolated.
     v_fog = u_fog != 0
-        ? (u_fog_range.y - view_position.z)
-            / (u_fog_range.y - u_fog_range.x)
+        ? clamp((u_fog_range.y - view_position.z)
+            / (u_fog_range.y - u_fog_range.x), 0.0, 1.0)
         : 1.0;
 }
