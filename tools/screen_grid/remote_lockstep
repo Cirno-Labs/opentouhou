@@ -1,0 +1,393 @@
+#!/usr/bin/env python3
+"""Run headless Windows GPU lockstep or .othtc capture on a remote host."""
+
+import argparse
+import configparser
+import hashlib
+import os
+import re
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+REPO_DIR = Path(__file__).resolve().parents[2]
+REQUIRED_KEYS = (
+    "ssh_host",
+    "wsl_work_dir",
+    "win_work_dir",
+    "win_python",
+    "wsl_data_root",
+    "wsl_cases_root",
+)
+
+
+def run_ssh(cmd: list[str], *, text_in: str | None = None, check: bool = True) -> int:
+    proc = subprocess.run(
+        cmd,
+        input=text_in,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+    if proc.stdout:
+        print(proc.stdout, end="" if proc.stdout.endswith("\n") else "\n", flush=True)
+    if check and proc.returncode != 0:
+        raise SystemExit(proc.returncode)
+    return proc.returncode
+
+
+def run_win(host: str, cmd: str, check: bool = True) -> int:
+    return run_ssh(["ssh", "-o", "BatchMode=yes", host, cmd], check=check)
+
+
+def run_wsl(host: str, distro: str, script: str, check: bool = True) -> int:
+    return run_ssh(
+        ["ssh", "-o", "BatchMode=yes", host, f"wsl -d {distro} -- bash -ls"],
+        text_in=script + "\n",
+        check=check,
+    )
+
+
+def with_flock(lock: str, script: str) -> str:
+    parent = lock.rsplit("/", 1)[0]
+    return f'mkdir -p "{parent}"\nexec 9>"{lock}"\nflock 9\n{script}\n'
+
+
+def scp_transfer(src: str, dst: str) -> None:
+    if run_ssh(["scp", "-q", "-o", "BatchMode=yes", src, dst], check=False) != 0:
+        raise SystemExit(f"remote_lockstep: scp failed ({src} -> {dst})")
+
+
+def kill_remote_run(host: str, run_id: str) -> None:
+    ps = (
+        "Get-CimInstance Win32_Process | "
+        f"Where-Object {{ $_.CommandLine -like '*{run_id}*' }} | "
+        "ForEach-Object { Stop-Process -Id $_.ProcessId -Force "
+        "-ErrorAction SilentlyContinue }"
+    )
+    subprocess.run(
+        ["ssh", "-o", "BatchMode=yes", host, f'powershell -NoProfile -Command "{ps}"'],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def run_win_stream(host: str, cmd: str, run_id: str) -> int:
+    proc = subprocess.Popen(
+        ["ssh", "-o", "BatchMode=yes", host, cmd],
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+    )
+    try:
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            print(line, end="", flush=True)
+        return proc.wait()
+    except BaseException:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+        kill_remote_run(host, run_id)
+        raise
+
+
+def load_config(path: Path) -> configparser.ConfigParser:
+    if not path.is_file():
+        raise SystemExit(
+            f"remote_lockstep: config {path} not found "
+            "(see docs/REPLAY.md for .replay-remote.ini)."
+        )
+    cfg = configparser.ConfigParser()
+    cfg.read(path, encoding="utf-8")
+    if "remote" not in cfg:
+        raise SystemExit(f"remote_lockstep: {path} missing [remote] section")
+    for key in REQUIRED_KEYS:
+        if not cfg["remote"].get(key, "").strip():
+            raise SystemExit(f"remote_lockstep: {path} missing [remote] key '{key}'")
+    return cfg
+
+
+def sync_source(
+    host: str,
+    distro: str,
+    wsl_src: str,
+    win_work: str,
+    wsl_win_work: str,
+    mirror: str,
+    lock: str,
+    run_id: str,
+) -> None:
+    print(f"Syncing working tree to {host}:{wsl_src} ...", flush=True)
+    run_win(host, f'if not exist "{win_work}" mkdir "{win_work}"')
+    tar_name = f"src-{run_id}.tar.gz"
+    with tempfile.NamedTemporaryFile(suffix=".tar.gz", delete=False) as tmp:
+        tar_path = Path(tmp.name)
+    try:
+        excl = [
+            "./.git",
+            "./.claude",
+            "./build",
+            "./game",
+            "./blob",
+            "*.log",
+            "__pycache__",
+        ]
+        cmd = ["tar", "-czf", str(tar_path)] + [f"--exclude={e}" for e in excl]
+        try:
+            subprocess.run(cmd + ["-C", str(REPO_DIR), "."], check=True)
+        except subprocess.CalledProcessError as err:
+            raise SystemExit(f"remote_lockstep: tar failed ({err})") from err
+        remote = f"{host}:{win_work.replace(chr(92), '/')}/{tar_name}"
+        scp_transfer(str(tar_path), remote)
+    finally:
+        tar_path.unlink(missing_ok=True)
+    init = (
+        f'[ -d "{wsl_src}/.git" ] || '
+        f'(rm -rf "{wsl_src}" && git clone -q "{mirror}" "{wsl_src}")'
+        if mirror
+        else f'mkdir -p "{wsl_src}"'
+    )
+    script = (
+        f"set -euo pipefail\n{init}\n"
+        f'tar -xzf "{wsl_win_work}/{tar_name}" -C "{wsl_src}"\n'
+        f'rm -f "{wsl_win_work}/{tar_name}"'
+    )
+    run_wsl(host, distro, with_flock(lock, script))
+
+
+def stage_shared(
+    wsl_win_work: str,
+    data_root: str,
+    data_subdir: str,
+    dxvk: str,
+    patches: str,
+    thcrap: str,
+) -> str:
+    win_data = f"{wsl_win_work}/data/{data_subdir}"
+    lines = [
+        "set -euo pipefail",
+        f'if [ ! -d "{win_data}" ]; then mkdir -p "{wsl_win_work}/data" && '
+        f'cp -r --no-preserve=mode "{data_root}/{data_subdir}" "{win_data}"; fi',
+        f'if [ -f "{dxvk}/d3d8.dll" ]; then '
+        f'cp -f "{dxvk}/d3d8.dll" "{dxvk}/d3d9.dll" "{win_data}/" && '
+        'printf "d3d9.enumerateByDisplays = False\\nd3d9.presentInterval = 0\\n" '
+        f'> "{win_data}/dxvk.conf"; fi',
+    ]
+    for name, src in (("patches", patches), ("thcrap", thcrap)):
+        if src:
+            dst = f"{wsl_win_work}/{name}"
+            lines.append(
+                f'if [ ! -d "{dst}" ]; then rm -rf "{dst}.tmp" && '
+                f'mkdir -p "{dst}.tmp" && tar -C "{src}" -cf - . | '
+                f'tar -C "{dst}.tmp" -xf - --no-same-permissions --no-same-owner '
+                f'&& mv "{dst}.tmp" "{dst}"; fi'
+            )
+    return "\n".join(lines)
+
+
+def case_rel(case: str) -> str:
+    """Returns a collision-free relative subpath for staging case."""
+    p = Path(case)
+    return p.name if p.is_absolute() else p.as_posix().lstrip("./")
+
+
+def pull_dir(
+    host: str, distro: str, wsl_dir: str, win_tar: str, wsl_tar: str, out: Path
+) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    run_wsl(host, distro, f'tar -cf "{wsl_tar}" -C "{wsl_dir}" .')
+    with tempfile.NamedTemporaryFile(suffix=".tar", delete=False) as tmp:
+        local_tar = Path(tmp.name)
+    try:
+        scp_transfer(f"{host}:{win_tar.replace(chr(92), '/')}", str(local_tar))
+        try:
+            subprocess.run(["tar", "-xf", str(local_tar), "-C", str(out)], check=True)
+        except subprocess.CalledProcessError as err:
+            raise SystemExit(f"remote_lockstep: untar failed ({err})") from err
+    finally:
+        local_tar.unlink(missing_ok=True)
+        run_wsl(host, distro, f'rm -f "{wsl_tar}"', check=False)
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("game", help="game id, e.g. th08")
+    p.add_argument("cases", nargs="+", help="paths relative to wsl_cases_root/<game>")
+    p.add_argument("--config", type=Path, default=REPO_DIR / ".replay-remote.ini")
+    p.add_argument("--action", choices=("lockstep", "capture"), default="lockstep")
+    p.add_argument("--kind", choices=("scripts", "rpy"), default="scripts")
+    p.add_argument("--out", type=Path, help="pull minted cases or grid here")
+    p.add_argument("--mode", choices=("win",), default="win")
+    p.add_argument("--jobs", type=int, default=1)
+    p.add_argument("--tolerance", type=int, default=1)
+    p.add_argument("--max-pairs", type=int, default=100)
+    p.add_argument("--timeout", type=int, default=14400)
+    p.add_argument("--patches", help="override wsl_patches_dir from config")
+    p.add_argument("--thcrap", help="override wsl_thcrap_dir from config")
+    p.add_argument("--no-sync", action="store_true")
+    p.add_argument("--no-build", action="store_true")
+    p.add_argument("--grid-name", default="grid")
+    args = p.parse_args(argv)
+
+    def _on_sigterm(_signum: int, _frame: object) -> None:
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, _on_sigterm)
+    cfg = load_config(args.config)
+    r = cfg["remote"]
+    host, distro = r["ssh_host"], r.get("wsl_distro", "Ubuntu")
+    wsl_work = r["wsl_work_dir"].rstrip("/")
+    win_work = r["win_work_dir"].rstrip("\\")
+    win_py = r["win_python"]
+    data_root = r["wsl_data_root"].rstrip("/")
+    cases_root = r["wsl_cases_root"].rstrip("/")
+    patches = (
+        args.patches if args.patches is not None else r.get("wsl_patches_dir", "")
+    ).rstrip("/")
+    thcrap = (
+        args.thcrap if args.thcrap is not None else r.get("wsl_thcrap_dir", "")
+    ).rstrip("/")
+    dxvk = r.get("wsl_dxvk_x32", f"{wsl_work}/dxvk/x32").rstrip("/")
+    data_subdir = cfg.get(f"game.{args.game}", "data_subdir", fallback=args.game)
+
+    wt_id = hashlib.sha1(str(REPO_DIR).encode()).hexdigest()[:8]
+    safe_grid = re.sub(r"[^A-Za-z0-9._-]", "_", args.grid_name)
+    run_id = f"{safe_grid}-{wt_id}-{os.getpid()}-{int(time.time())}"
+    wsl_src = f"{wsl_work}/src-{wt_id}"
+    src_lock = f"{wsl_work}/locks/src-{wt_id}.lock"
+    shared_lock = f"{wsl_work}/locks/stage-shared.lock"
+    wsl_win_work = "/mnt/" + win_work[0].lower() + win_work[2:].replace("\\", "/")
+    win_run = f"{win_work}\\runs\\{run_id}"
+    wsl_win_run = f"{wsl_win_work}/runs/{run_id}"
+    capture = args.action == "capture"
+    g = args.game
+
+    if not args.no_sync:
+        sync_source(
+            host,
+            distro,
+            wsl_src,
+            win_work,
+            wsl_win_work,
+            r.get("wsl_git_mirror", "").rstrip("/"),
+            src_lock,
+            run_id,
+        )
+
+    if not args.no_build:
+        what = "retail" if capture else "retail + native release"
+        print(f"Building Windows {what} for {g} ...", flush=True)
+        build = f'set -euo pipefail\ncd "{wsl_src}"\njust replay::build {g}\n'
+        if not capture:
+            build += (
+                "just _docker_build win media\n"
+                f"just _docker_run win media build --target release --only {g}native\n"
+            )
+        run_wsl(host, distro, with_flock(src_lock, build))
+
+    shared = stage_shared(wsl_win_work, data_root, data_subdir, dxvk, patches, thcrap)
+    run_wsl(host, distro, with_flock(shared_lock, shared))
+
+    in_sub = "mint-in" if capture else "cases"
+    stage = [
+        "set -euo pipefail",
+        f'mkdir -p "{wsl_win_run}/build/retail/{g}" '
+        f'"{wsl_win_run}/tools/shared" "{wsl_win_run}/{in_sub}"',
+        f'cp -f "{wsl_src}/build/retail/{g}/{g}retail."{{exe,dll}} '
+        f'"{wsl_win_run}/build/retail/{g}/"',
+        f'cp -f "{wsl_src}/tools/harness" "{wsl_win_run}/tools/harness"',
+        f'cp -a "{wsl_src}/tools/shared/." "{wsl_win_run}/tools/shared/"',
+    ]
+    if capture:
+        stage += [
+            f'mkdir -p "{wsl_win_run}/replay/{g}" "{wsl_win_run}/mint-out"',
+            f'cp -f "{wsl_src}/replay/{g}/rpy."* "{wsl_win_run}/replay/{g}/" '
+            "2>/dev/null || true",
+        ]
+    else:
+        stage += [
+            f'mkdir -p "{wsl_win_run}/build/win/release" '
+            f'"{wsl_win_run}/tools/screen_grid"',
+            f'cp -f "{wsl_src}/build/win/release/{g}native.exe" '
+            f'"{wsl_win_run}/build/win/release/"',
+            f'cp -f "{wsl_src}/build/win/release/"*.dll '
+            f'"{wsl_win_run}/build/win/release/" 2>/dev/null || true',
+            f'cp -f "{wsl_src}/tools/screen_grid/"{{screen_grid,browser.html}} '
+            f'"{wsl_win_run}/tools/screen_grid/"',
+        ]
+    for c in args.cases:
+        rel = case_rel(c)
+        stage.append(
+            f'src="{cases_root}/{g}/{c}"; [ -e "$src" ] || src="{c}"; '
+            f'dst="{wsl_win_run}/{in_sub}/{rel}"; '
+            'mkdir -p "$(dirname "$dst")" && cp -f "$src" "$dst"'
+        )
+    run_wsl(host, distro, "\n".join(stage))
+
+    extra = "".join(
+        f' --{k} "{win_work}\\{k}"'
+        for k, v in (("patches", patches), ("thcrap", thcrap))
+        if v
+    )
+    win_data = f"{win_work}\\data\\{data_subdir}"
+    if capture:
+        win_cmd = (
+            f'"{win_py}" "{win_run}\\tools\\harness" capture-batch '
+            f'{g} "{win_run}\\mint-in" "{win_run}\\mint-out" --kind {args.kind} '
+            f'--backend retail --data "{win_data}"{extra} --headless '
+            f"--jobs {args.jobs} --timeout {args.timeout}"
+        )
+        label = f"Minting {len(args.cases)} {g} case(s) headless"
+    else:
+        win_cases = " ".join(
+            f'"{win_run}\\cases\\{case_rel(c).replace("/", chr(92))}"'
+            for c in args.cases
+        )
+        win_native = f"{win_run}\\build\\win\\release\\{g}native.exe"
+        win_cmd = (
+            f'"{win_py}" "{win_run}\\tools\\screen_grid\\screen_grid" '
+            f'lockstep "{win_work}\\{args.grid_name}-win" {win_cases} '
+            f'--data "{win_data}" --native-program "{win_native}"{extra} '
+            f"--jobs {args.jobs} --tolerance {args.tolerance} "
+            f"--max-pairs {args.max_pairs} --timeout {args.timeout}"
+        )
+        label = f"Running Windows GPU lockstep ({len(args.cases)} case(s))"
+
+    print(f"{label} (jobs={args.jobs}, run={run_id}) ...", flush=True)
+    t0 = time.monotonic()
+    rc = 1
+    try:
+        rc = run_win_stream(host, win_cmd, run_id)
+        print(f"Total remote wall time: {time.monotonic() - t0:.2f} s", flush=True)
+        if rc == 0 and args.out is not None:
+            src_dir = (
+                f"{wsl_win_run}/mint-out"
+                if capture
+                else f"{wsl_win_work}/{args.grid_name}-win"
+            )
+            pull_dir(
+                host,
+                distro,
+                src_dir,
+                f"{win_run}\\out.tar",
+                f"{wsl_win_run}/out.tar",
+                args.out,
+            )
+            print(f"Pulled output to {args.out}", flush=True)
+        return rc
+    except KeyboardInterrupt:
+        return 130
+    finally:
+        if rc == 0:
+            run_wsl(host, distro, f'rm -rf "{wsl_win_run}"', check=False)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
