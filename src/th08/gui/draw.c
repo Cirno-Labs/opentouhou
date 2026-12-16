@@ -4,6 +4,7 @@
 #include "th08/ascii.h"
 #include "th08/gui/state.h"
 #include "th08/playfield.h"
+#include "th08/scene.h"
 #include "th08/session.h"
 #include "th08/settings.h"
 #include "th08/sound.h"
@@ -401,7 +402,9 @@ static void M_DrawFraction(const float y, const int32_t count, const int32_t of)
     Ascii_AddFormat(pos, "%d", of);
 }
 
-static void M_DrawHudFrame(ANM_DRAW *const draw)
+// Draws the backgrounds of the values: the two scores, the rows under them
+// and the corner under the frame rate.
+static void M_DrawHudItems(ANM_DRAW *const draw)
 {
     for (size_t i = 0; i < 2; i++) {
         const float y = i == 0 ? 40.0f : 56.0f;
@@ -411,6 +414,11 @@ static void M_DrawHudFrame(ANM_DRAW *const draw)
         M_HudSprite(M_FRAME_ITEM, 480.0f, m_ItemRows[i], M_FRAME_ITEM_Z, draw);
     }
     M_HudSprite(M_FRAME_ITEM, 512.0f, 464.0f, M_FRAME_ITEM_Z, draw);
+}
+
+// Draws the frame around the play area and its labels.
+static void M_DrawHudFrame(ANM_DRAW *const draw)
+{
     for (float y = 0.0f; y < 464.0f; y += 32.0f) {
         M_HudSprite(M_FRAME_SIDE, 0.0f, y, M_FRAME_Z, draw);
     }
@@ -431,11 +439,28 @@ static void M_DrawHudFrame(ANM_DRAW *const draw)
     Anm_DrawUnrotated(&g_Gui->difficulty, draw);
 }
 
+// Tells whether the original draws the whole HUD this frame: while the
+// frame's script runs and for the redraw frames. Other frames it draws
+// only the backgrounds of the values over the screen it kept, which the
+// port draws again, so they lie over the frame.
+static bool M_RedrawsHud(void)
+{
+    const ANM_VM *const side = &m_Draw.sprites[M_FRAME_SIDE];
+    return (side->script != nullptr && side->pc >= 0)
+        || m_Draw.redraw_frames != 0;
+}
+
 static void M_DrawHud(void)
 {
     Playfield_SetViewport(true);
     ANM_DRAW draw = M_ScreenDraw(ANM_VIEW_HUD);
-    M_DrawHudFrame(&draw);
+    if (M_RedrawsHud()) {
+        M_DrawHudItems(&draw);
+        M_DrawHudFrame(&draw);
+    } else {
+        M_DrawHudFrame(&draw);
+        M_DrawHudItems(&draw);
+    }
     const int32_t lives = X87_Ftol(g_Session->player.lives);
     float x = 488.0f;
     for (int32_t i = 0; i < lives; i++, x += 16.0f) {
@@ -628,6 +653,9 @@ static CHAIN_STATUS M_Draw(void *const arg)
     M_DrawBanners();
     M_DrawHud();
     M_DrawPopups();
+    if (m_Draw.redraw_frames != 0 && !Scene_IsOpen(SCENE_PAUSE)) {
+        m_Draw.redraw_frames--;
+    }
     return CHAIN_CONTINUE;
 }
 
@@ -652,6 +680,11 @@ void Gui_StartHud(void)
     for (int32_t i = 0; i < GUI_SPRITE_COUNT; i++) {
         Anm_StartScript(&m_Draw.sprites[i], i + M_FRONT_SCRIPT);
     }
+}
+
+void Gui_RedrawHud(const int32_t frames)
+{
+    m_Draw.redraw_frames = frames;
 }
 
 void Gui_HideBossBar(void)

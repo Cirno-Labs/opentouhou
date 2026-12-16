@@ -298,6 +298,7 @@ static void M_ShowSpellName(
         spell->score_bar.pending_interrupt = 1;
     }
     Sound_PlayEffect(SOUND_EFFECT_CARD);
+    Gui_RedrawHud(2);
 }
 
 // Starts the ring around the boss, which closes in from 256 out.
@@ -519,6 +520,7 @@ void SpellCard_ShowBombName(
         Anm_RenderText(&bomb->name, color, 0, "%s", name), LOG_LEVEL_WARNING);
     bomb->bar.pending_interrupt = 1;
     Sound_PlayEffect(SOUND_EFFECT_CARD);
+    Gui_RedrawHud(2);
 }
 
 void SpellCard_EndBombName(void)
