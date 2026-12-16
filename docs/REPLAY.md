@@ -207,6 +207,8 @@ report.ini       its frames, rows and screenshots, the first row that
 shots/F.png      the screenshot of frame F, F with 6 digits
 xor/, delta/     with --against: images of each pair that differs
 shots.tsv        with --against: one line per pair
+frames.tsv       with --ring: every frame that differs, one per line,
+                 with its pixels, deltas and bounds
 work/            every file that the game wrote
 ```
 

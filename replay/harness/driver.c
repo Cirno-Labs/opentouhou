@@ -32,11 +32,17 @@
 // pairs that differ, and over them the first frame, the largest
 // difference of one channel, the pixels and their bounds. pairs holds
 // the ones it wrote, up to the run's max_pairs: the first, then the
-// strongest.
+// strongest. different holds every frame that differs.
 typedef struct {
     IMAGE run;
     IMAGE other;
 } M_KEPT_PAIR;
+
+// Holds one frame that differs, for frames.tsv.
+typedef struct {
+    SHOT_DIFF diff;
+    SHOT_BOX box;
+} M_DIFFERENT_FRAME;
 
 typedef struct {
     uint32_t frames;
@@ -44,6 +50,7 @@ typedef struct {
     uint32_t first_different_frame;
     ARRAY(SHOT_DIFF) pairs;
     ARRAY(M_KEPT_PAIR) kept;
+    ARRAY(M_DIFFERENT_FRAME) different;
     uint8_t max_delta;
     int64_t pixels;
     SHOT_BOX box;
@@ -312,6 +319,7 @@ static RESULT M_OpenRing(DRIVER *const driver)
     }
     Array_Create(&driver->lockstep.pairs, Arena_Allocator(&driver->arena));
     Array_Create(&driver->lockstep.kept, &g_HeapAllocator);
+    Array_Create(&driver->lockstep.different, &g_HeapAllocator);
     const FRAME_RING_LIMITS limits = {
         .start_ms = M_RING_START_MS,
         .stall_ms = M_RING_STALL_MS,
@@ -616,6 +624,7 @@ static void M_FreeKept(M_LOCKSTEP *const lockstep)
         Image_Free(&lockstep->kept.items[i].other);
     }
     Array_Free(&lockstep->kept);
+    Array_Free(&lockstep->different);
 }
 
 // Compares screen with the other run's frame and keeps the pair when it
@@ -646,6 +655,8 @@ static RESULT M_CompareRing(DRIVER *const driver, const IMAGE *const screen)
         }
         lockstep->different_frames++;
         lockstep->pixels += diff.different_pixels;
+        const M_DIFFERENT_FRAME row = { .diff = diff, .box = box };
+        Array_Append(&lockstep->different, row);
         if (diff.max_delta > lockstep->max_delta) {
             lockstep->max_delta = diff.max_delta;
         }
@@ -979,6 +990,27 @@ static void M_WriteLockstepPairs(DRIVER *const driver, WRITER *const out)
     }
 }
 
+// Writes frames.tsv of a comparing lockstep run: every frame that
+// differs, in frame order, with the bounds of its differing pixels.
+static void M_WriteLockstepFrames(DRIVER *const driver, WRITER *const out)
+{
+    const char *const head =
+        "frame\tdifferent_pixels\tmax_delta\t"
+        "total_delta\tleft\ttop\tright\tbottom\n";
+    Writer_WriteBytes(out, head, strlen(head));
+    for (int32_t i = 0; i < driver->lockstep.different.count; i++) {
+        const M_DIFFERENT_FRAME *const row =
+            &driver->lockstep.different.items[i];
+        char line[160];
+        const int length = snprintf(
+            line, sizeof(line), "%" PRIu32 "\t%lld\t%u\t%lld\t%d\t%d\t%d\t%d\n",
+            row->diff.frame, (long long)row->diff.different_pixels,
+            row->diff.max_delta, (long long)row->diff.total_delta,
+            row->box.left, row->box.top, row->box.right, row->box.bottom);
+        Writer_WriteBytes(out, line, (size_t)length);
+    }
+}
+
 static void M_WriteReport(DRIVER *const driver, WRITER *const out)
 {
     INI *ini;
@@ -1049,6 +1081,7 @@ static RESULT M_Finish(DRIVER *const driver, const ZIP_ENTRY *const state)
                 run->ring_out_dir));
         }
         MUST(M_WriteFile(driver, "shots.tsv", M_WriteLockstepPairs));
+        MUST(M_WriteFile(driver, "frames.tsv", M_WriteLockstepFrames));
     }
     return M_WriteFile(driver, "report.ini", M_WriteReport);
 }
