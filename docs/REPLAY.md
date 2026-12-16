@@ -114,9 +114,9 @@ checks:
   dosbox backend, and `replay::live-dosbox` does it for a person's play.
 - `tools/harness capture-batch` captures a directory of `.rpy` files
   (`--kind rpy`) or input scripts and existing cases (`--kind scripts`)
-  on any backend; `replay::capture-remote` runs headless retail capture
-  on a remote Windows host, and `replay::check` replays the resulting
-  cases on the native backend:
+  on any backend; `replay::make-cases` makes cases the same way on the
+  original, headless on a remote Windows host, and `replay::check`
+  replays the resulting cases on the native backend:
 
   ```
   tools/harness capture-batch th01 CASES/th01 CASES/th01 --backend dosbox --data DATA
@@ -191,9 +191,10 @@ and the kept pairs side by side with zoom. RUN is a run or a folder that
 `summary.txt`, and per case `CASE.report.ini`, `CASE.frames.txt` and
 `CASE_FFFFFF_original.png`, `_port.png` and `_delta.png`. `--host
 0.0.0.0` serves it to other machines; the screenshots come from the
-original game, so keep it to a private network.
+original game, so keep it to a private network. `just
+replay::compare-view RUN` runs it.
 
-`just replay::lockstep-remote` and `just replay::capture-remote` run
+`just replay::compare-retail` and `just replay::make-cases` run
 `tools/compare_retail/remote` against a remote Windows/WSL host
 configured in a git-excluded `.replay-remote.ini`:
 
