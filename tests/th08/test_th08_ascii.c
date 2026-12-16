@@ -8,6 +8,7 @@
 #include "th08/ascii.h"
 #include "th08/game.h"
 #include "th08/game_time.h"
+#include "th08/player.h"
 #include "th08/playfield.h"
 #include "th08/saves.h"
 #include "th08/session.h"
@@ -400,6 +401,10 @@ TEST(boss_markers_dim_and_flash_by_state)
     M_Redraw();
     CHECK_EQ_INT(M_Sprite(1), 0x9d);
     CHECK_EQ_INT(M_Color(1), COLOR_ARGB(0xa0, 0xff, 0xff, 0xff));
+    // Within 64 pixels of the player it fades: 40.5 away gives 0x88.
+    Ascii_MoveBossMarker(0, (VEC3) { g_Player->pos.x + 72.5f, 470.0f, 0.0f });
+    M_Redraw();
+    CHECK_EQ_INT(M_Color(0), COLOR_ARGB(0x88, 0xff, 0xff, 0xff));
     M_Teardown();
 }
 
