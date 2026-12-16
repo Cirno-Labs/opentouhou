@@ -5,6 +5,7 @@
 #include "core/base/color.h"
 #include "core/base/memory.h"
 #include "core/math/x87.h"
+#include "stg/sse.h"
 
 // Sets vm up on a 64 x 16 sprite of a 256 x 64 texture.
 static void M_Setup(ANM_VM *const vm)
@@ -174,7 +175,12 @@ TEST(projected_sprites_scale_by_the_right_vector_and_reject_depth)
     const GFX_VERTEX *const top_left = &GfxRecorder_Quad(0)->vertices[0];
     CHECK(top_left->position.x == 128.5f);
     CHECK(top_left->position.y == 56.5f);
-    CHECK(top_left->position.z == 0.25f);
+    // D3DX8's SSE division leaves the depth a step below 0.25 on Intel.
+    MAT4 world = Mat4_Identity();
+    world.m[3][2] = 0.25f;
+    const VEC3 center = Sse_Vec3Project(
+        (VEC3) {}, &camera.viewport, &camera.projection, &camera.view, &world);
+    CHECK(top_left->position.z == center.z);
     M_Teardown();
 }
 

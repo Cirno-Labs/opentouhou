@@ -5,6 +5,7 @@
 
 #include "core/base/color.h"
 #include "core/math/x87.h"
+#include "stg/sse.h"
 
 #include <math.h>
 
@@ -269,7 +270,7 @@ static const GFX_VIEW *M_Camera(void)
 static VEC3 M_Project(const VEC3 v, const MAT4 *const world)
 {
     const GFX_VIEW *const camera = M_Camera();
-    return Mat4_Project(
+    return Sse_Vec3Project(
         v, &camera->viewport, &camera->projection, &camera->view, world);
 }
 
