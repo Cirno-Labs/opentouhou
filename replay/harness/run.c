@@ -27,6 +27,7 @@ typedef struct {
     const char *patches_dir;
     const char *thcrap_dir;
     const char *thcrap_config;
+    const char *calcs;
     const char *ring;
     const char *ring_out;
     int32_t tolerance;
@@ -86,6 +87,11 @@ static const ARG_OPTION m_Options[] = {
         M_ARGS, "--thcrap-config", thcrap_config, "<file>",
         "a retail run's thcrap run configuration of the mods"),
     ARG_STRING_OF(
+        M_ARGS, "--calcs", calcs, "<file>",
+        "a native replay runs the calcs that the original skipped as it "
+        "loaded at the frames that this file lists, as FRAME CALCS lines; "
+        "any other replay writes the calcs that it skipped there"),
+    ARG_STRING_OF(
         M_ARGS, "--ring", ring, "<file>",
         "a lockstep replay shares its frames with another run of the case "
         "through this file: a native run compares, any other publishes"),
@@ -115,6 +121,7 @@ static const ARG_RULE m_Rules[] = {
     { ARG_REQUIRES, { "--thcrap", "--thcrap-config" } },
     { ARG_REQUIRES, { "--thcrap-config", "--thcrap" } },
     { ARG_EXCLUSIVE, { "--ring", "--against" } },
+    { ARG_EXCLUSIVE, { "--ring", "--calcs" } },
     { ARG_EXCLUSIVE, { "--ring", "--headless" } },
     { ARG_REQUIRES, { "--ring-out", "--ring" } },
     { ARG_REQUIRES, { "--tolerance", "--ring" } },
@@ -221,6 +228,7 @@ RESULT Run_Parse(
         .patches_dir = args.patches_dir,
         .thcrap_dir = args.thcrap_dir,
         .thcrap_config = args.thcrap_config,
+        .calcs_path = args.calcs,
         .ring_path = args.ring,
         .ring_out_dir = args.ring_out,
         .tolerance = (uint8_t)args.tolerance,
@@ -238,10 +246,11 @@ RESULT Run_Parse(
         if (run.script == nullptr && !run.live) {
             return Args_Fail(&schema, "a capture takes --script or --live");
         }
-        if (run.against_dir != nullptr || run.fast
-            || run.ring_path != nullptr) {
+        if (run.against_dir != nullptr || run.fast || run.ring_path != nullptr
+            || run.calcs_path != nullptr) {
             return Args_Fail(
-                &schema, "a capture takes no --against, --fast or --ring");
+                &schema,
+                "a capture takes no --against, --fast, --ring or --calcs");
         }
         MUST(M_ParseFiles(&schema, &args.files, arena, &run));
     } else if (strcmp(args.role, "replay") == 0) {

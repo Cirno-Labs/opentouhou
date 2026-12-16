@@ -29,6 +29,8 @@ typedef struct {
     // Holds, by frame, the calcs that the other lockstep run skipped
     // before it.
     uint32_t skipped_calcs[10];
+    // Holds, by frame, the calcs that the game skips in it.
+    uint32_t skips[10];
 } M_GAME;
 
 static void M_Sample(void *const context, uint32_t *const row)
@@ -68,18 +70,24 @@ static void M_RunSkippedCalcs(void *const context, const uint32_t calcs)
     game->skipped_calcs[game->frame] += calcs;
 }
 
-static bool M_Run(const PORT *const port, const RUN *const run)
+static bool M_RunOn(
+    const PORT *const port, const RUN *const run, const char *const backend)
 {
     DRIVER *driver;
-    CHECK(Result_Ignore(Driver_Open(port, run, "native", &driver)));
+    CHECK(Result_Ignore(Driver_Open(port, run, backend, &driver)));
     M_GAME *const game = port->context;
-    *game = (M_GAME) { .bias = game->bias, .shade = game->shade };
+    M_GAME start = { .bias = game->bias, .shade = game->shade };
+    memcpy(start.skips, game->skips, sizeof(start.skips));
+    *game = start;
     IMAGE screen = Image_Create(4, 2, &g_HeapAllocator);
     screen.pixels[0] = game->shade;
     while (!Driver_Done(driver) && game->frame < 10) {
         CHECK(Result_Ignore(Driver_StartFrame(driver)));
         const uint32_t held = game->frame >= 2 && game->frame < 5 ? 0x1 : 0;
         game->score += Driver_Buttons(driver, held);
+        for (uint32_t i = 0; i < game->skips[game->frame]; i++) {
+            Driver_SkipCalc(driver);
+        }
         Driver_EndCalc(driver);
         Driver_Fps(driver, (FPS) { game->frame >= 3, 60.0f });
         CHECK(Result_Ignore(Driver_EndFrame(
@@ -90,6 +98,11 @@ static bool M_Run(const PORT *const port, const RUN *const run)
     bool differs = true;
     CHECK(Result_Ignore(Driver_Close(driver, true, &differs)));
     return differs;
+}
+
+static bool M_Run(const PORT *const port, const RUN *const run)
+{
+    return M_RunOn(port, run, "native");
 }
 
 static char *M_ReadText(const char *const dir, const char *const name)
@@ -836,6 +849,70 @@ TEST(a_sampled_lockstep_replay_compares_and_draws_only_its_frames)
     Arena_Free(&arena);
     Mem_Free(ring_path);
     Mem_Free(native_dir);
+    Mem_Free(capture_dir);
+    Mem_Free(case_path);
+    Mem_Free(script);
+    Mem_Free(root);
+}
+
+TEST(a_replay_writes_its_skipped_calcs_and_a_native_one_runs_them)
+{
+    char *const root = TestDir_Prepare("driver_calcs");
+    char *const script = TestDir_Join(root, "inputs.txt");
+    char *const case_path = TestDir_Join(root, "calcs.othtc");
+    char *const capture_dir = TestDir_Join(root, "capture");
+    char *const retail_dir = TestDir_Join(root, "retail");
+    char *const native_dir = TestDir_Join(root, "native");
+    char *const calcs_path = TestDir_Join(root, "calcs.txt");
+    M_WriteText(root, "inputs.txt", "input 2 shoot\ninput 5 none\n");
+    M_GAME game = {};
+    const PORT port = {
+        .game = &g_TestGame,
+        .context = &game,
+        .sample = M_Sample,
+        .idle = M_Idle,
+        .seed = M_Seed,
+        .run_skipped_calcs = M_RunSkippedCalcs,
+    };
+    const RUN capture = {
+        .role = RUN_CAPTURE,
+        .game_dir = root,
+        .script = script,
+        .case_path = case_path,
+        .out_dir = capture_dir,
+    };
+    CHECK(!M_Run(&port, &capture));
+    char *retail_args[] = {
+        "test",  "replay",   case_path, "--data",   root,
+        "--out", retail_dir, "--calcs", calcs_path, nullptr,
+    };
+    ARENA arena;
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
+    RUN retail;
+    CHECK(M_Parse(retail_args, &arena, &retail));
+    game.skips[1] = 3;
+    game.skips[4] = 2;
+    CHECK(!M_RunOn(&port, &retail, "retail"));
+    char *const calcs = M_ReadText(root, "calcs.txt");
+    CHECK_EQ_STR(calcs, "# frame calcs\n1 3\n4 2\n");
+    char *native_args[] = {
+        "test",  "replay",   case_path, "--data",   root,
+        "--out", native_dir, "--calcs", calcs_path, nullptr,
+    };
+    RUN native;
+    CHECK(M_Parse(native_args, &arena, &native));
+    memset(game.skips, 0, sizeof(game.skips));
+    CHECK(!M_Run(&port, &native));
+    const uint32_t expected[10] = { [1] = 3, [4] = 2 };
+    for (size_t i = 0; i < ARRAY_SIZE(expected); i++) {
+        CHECK_EQ_INT(game.skipped_calcs[i], expected[i]);
+    }
+
+    Mem_Free(calcs);
+    Arena_Free(&arena);
+    Mem_Free(calcs_path);
+    Mem_Free(native_dir);
+    Mem_Free(retail_dir);
     Mem_Free(capture_dir);
     Mem_Free(case_path);
     Mem_Free(script);

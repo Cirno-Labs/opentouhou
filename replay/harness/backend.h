@@ -98,6 +98,12 @@ typedef struct {
     // mods needs them.
     const char *thcrap_dir;
     const char *thcrap_config;
+    // Gives the file of the calcs that the original skipped as it loaded,
+    // one line FRAME CALCS per frame with any, or nullptr. A native
+    // replay runs those of each frame before its calc, as a lockstep
+    // replay does with the other run's; any other replay writes the
+    // calcs that it skipped there.
+    const char *calcs_path;
     // Gives the file that a lockstep replay shares with another run of
     // the same case (replay/harness/frame_ring.h), or nullptr. A native run
     // compares every frame with the other's and keeps the pairs that
@@ -229,11 +235,13 @@ const SCRIPT_CLOCK *Driver_Clocks(const DRIVER *driver, size_t *count);
 
 // Starts the current frame, before its calc. A comparing lockstep run
 // receives the other run's frame here and hands the calcs that the other
-// run skipped before it to the port's run_skipped_calcs.
+// run skipped before it to the port's run_skipped_calcs, as a native
+// replay with calcs_path does with the frame's calcs there.
 RESULT Driver_StartFrame(DRIVER *driver);
 
 // Counts a calc that the run skipped, as the game loaded: a lockstep run
-// hands the count to the other run with its next frame.
+// hands the count to the other run with its next frame, and a replay with
+// calcs_path writes it as the current frame's.
 void Driver_SkipCalc(DRIVER *driver);
 
 // Samples, writes and compares the game's row after a completed calc.
