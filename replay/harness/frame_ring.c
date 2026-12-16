@@ -47,7 +47,9 @@ typedef struct {
     _Atomic uint32_t state[2];
     // Holds, by slot, the calcs that the writer skipped before its frame.
     uint32_t skipped_calcs[M_SLOTS];
-    uint32_t reserved[8];
+    // Counts the frames that each side ran, indexed by FRAME_RING_ROLE.
+    _Atomic uint32_t ran[2];
+    uint32_t reserved[6];
 } M_HEADER;
 
 struct FRAME_RING {
@@ -218,9 +220,23 @@ typedef enum {
     M_WAIT_ENDED,
 } M_WAIT;
 
-// Waits until ready(ring) holds. The other side's counter tells its
-// progress; the wait fails when the other side failed, or made no
-// progress for the limit, and ends when it closed after a completed run.
+// Returns the progress of the other side: progress, its counter of
+// frames handed over or freed, plus the frames that it ran.
+static uint32_t M_Progress(
+    const FRAME_RING *const ring, _Atomic uint32_t *const progress)
+{
+    const FRAME_RING_ROLE other =
+        ring->role == FRAME_RING_WRITER ? FRAME_RING_READER : FRAME_RING_WRITER;
+    const uint32_t moved = atomic_load_explicit(progress, memory_order_acquire);
+    const uint32_t ran =
+        atomic_load_explicit(&ring->header->ran[other], memory_order_relaxed);
+    return moved + ran;
+}
+
+// Waits until ready(ring) holds. The other side's counter and the frames
+// that it ran tell its progress; the wait fails when the other side
+// failed, or made no progress for the limit, and ends when it closed
+// after a completed run.
 static RESULT M_Wait(
     FRAME_RING *const ring, bool (*const ready)(const FRAME_RING *ring),
     _Atomic uint32_t *const progress, M_WAIT *const out)
@@ -228,7 +244,7 @@ static RESULT M_Wait(
     M_HEADER *const header = ring->header;
     const FRAME_RING_ROLE other =
         ring->role == FRAME_RING_WRITER ? FRAME_RING_READER : FRAME_RING_WRITER;
-    uint32_t seen = atomic_load_explicit(progress, memory_order_acquire);
+    uint32_t seen = M_Progress(ring, progress);
     uint64_t since = M_NowMs();
     for (int32_t spin = 0;; spin++) {
         if (ready(ring)) {
@@ -244,8 +260,7 @@ static RESULT M_Wait(
             *out = ready(ring) ? M_WAIT_READY : M_WAIT_ENDED;
             return OK;
         }
-        const uint32_t now =
-            atomic_load_explicit(progress, memory_order_acquire);
+        const uint32_t now = M_Progress(ring, progress);
         const uint64_t ms = M_NowMs();
         if (now != seen) {
             seen = now;
@@ -337,6 +352,12 @@ void FrameRing_Release(FRAME_RING *const ring)
     const uint32_t frame =
         atomic_load_explicit(&header->consumed, memory_order_relaxed);
     atomic_store_explicit(&header->consumed, frame + 1, memory_order_release);
+}
+
+void FrameRing_CountFrame(FRAME_RING *const ring)
+{
+    atomic_fetch_add_explicit(
+        &ring->header->ran[ring->role], 1, memory_order_relaxed);
 }
 
 void FrameRing_Close(FRAME_RING *const ring, const bool completed)

@@ -793,6 +793,9 @@ RESULT Driver_EndFrame(DRIVER *const driver, const IMAGE *const screen)
     } else if (screen != nullptr) {
         MUST(M_WriteShot(driver, screen), "frame %" PRIu32, driver->frame);
     }
+    if (driver->ring != nullptr) {
+        FrameRing_CountFrame(driver->ring);
+    }
     driver->frame++;
     const PORT *const port = driver->port;
     if (driver->run->fast && port->request_full_repaint != nullptr
