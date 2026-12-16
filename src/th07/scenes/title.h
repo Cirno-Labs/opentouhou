@@ -20,9 +20,9 @@
 //
 // The replay menu asks for a scan of the replay directory
 // (th07/saves.h) as it opens, which runs after that tick.
-// The menu shows the files of the previous scan until then. The original
-// shows a loading screen when it comes back to the title; the port does
-// not.
+// The menu shows the files of the previous scan until then. When it comes
+// back from another scene, the title draws the original's loading screen
+// over the last frame of that scene, in the calc that switches.
 extern const SCENE_STRATEGY g_SceneTitle;
 
 // Returns whether the title rests at the title menu, ready for input, or

@@ -1,5 +1,5 @@
-// Implements th07/screen_effect.h: records each call in fake_ScreenEffect
-// and draws nothing.
+// Implements th07/screen_effect.h: records each effect in
+// fake_ScreenEffect and draws nothing.
 #include "th07/screen_effect.h"
 
 #include "tests/th07/fakes/fake.h"
@@ -51,4 +51,8 @@ void ScreenEffect_Flash(
         .count = count,
         .color = color,
     });
+}
+
+void ScreenEffect_DrawLoading(void)
+{
 }
