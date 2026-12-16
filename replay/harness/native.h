@@ -22,7 +22,8 @@ typedef struct {
     // Optional. Returns true while the game runs something that the
     // original runs as a loop inside one frame, such as th07's Phantasm
     // splash. The harness keeps ticking the game in the same frame, with
-    // no input and no drawing, until it returns false.
+    // no input, until it returns false. The frame shows what the last of
+    // those ticks draws, as the original's next present does.
     bool (*in_frame_loop)(void *context);
 } NATIVE_PORT;
 
