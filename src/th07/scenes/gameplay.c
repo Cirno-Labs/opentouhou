@@ -384,6 +384,9 @@ static RESULT M_Begin(const SCENE from)
         M_Start(g_SceneStack->payload);
     }
     const SCENE_EVENT event = g_SceneStack->event;
+    if (event != SCENE_EVENT_NEXT_STAGE) {
+        ScreenEffect_DrawLoading();
+    }
     if (event != SCENE_EVENT_NEXT_STAGE && event != SCENE_EVENT_RETRY) {
         Session_SetStageCleared(false);
         Session_SetRetried(false);

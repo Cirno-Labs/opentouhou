@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- Added the loading screen that the original shows for a frame when it
-  goes back to the title from another screen, such as the score screen,
-  the music room or a game.
+- Added the loading screen that the original shows for a frame when a
+  game starts or restarts, and when it goes back to the title from
+  another screen, such as the score screen, the music room or a game.
 - Fixed the soft edges of the game's text, such as spell card names,
   which were blurrier than in the original.
 - Fixed the strokes of the game's bold text, such as spell card names,
