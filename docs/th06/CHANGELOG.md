@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed the soft edges of the game's text, such as spell card names,
+  which were blurrier than in the original.
 - Fixed the fog of the stage backgrounds, which was too dark in places:
   it now fades between corners as in the original.
 - Fixed the soft edges of some sprites, which differed slightly from

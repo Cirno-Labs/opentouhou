@@ -1,5 +1,6 @@
 #include "core/text/raster.h"
 
+#include "core/base/memory.h"
 #include "core/text/font.h"
 
 #include <SDL3_ttf/SDL_ttf.h>
@@ -10,8 +11,23 @@
 #include <limits.h>
 #include <math.h>
 
-// GDI's antialiased text draws outlines, never a font's embedded bitmaps.
+// GDI's antialiased text draws hinted outlines, never a font's embedded
+// bitmaps.
 #define M_LOAD_FLAGS (FT_LOAD_NO_BITMAP | FT_LOAD_TARGET_NORMAL)
+
+// GDI samples each pixel of antialiased text at the centres of a 4 by 4
+// grid, and the count of samples inside the outline is its level.
+#define M_OVERSCALE 4
+
+// The levels of a glyph's pixels, from 0 to 16, width by height.
+typedef struct {
+    uint8_t *levels;
+    int32_t width;
+    int32_t height;
+    // The top left pixel from the origin, y upward.
+    int32_t left;
+    int32_t top;
+} M_LEVELS;
 
 static uint8_t M_Coverage(
     const FT_Bitmap *const bitmap, const int32_t x, const int32_t y)
@@ -28,40 +44,83 @@ static uint8_t M_Coverage(
         : 0;
 }
 
-RESULT TextRaster_Glyph(
-    const FONT *const font, const uint32_t index, SDL_Surface **const out,
-    int32_t *const offset_x, int32_t *const offset_y)
+static bool M_IsInside(
+    const uint8_t *const row, const int32_t width, const int32_t x)
 {
-    *out = nullptr;
-    FT_Face const face = Font_GetRasterFace(font);
-    FAIL_IF(
-        FT_Load_Glyph(face, index, M_LOAD_FLAGS) != 0, "Cannot load GDI glyph");
-    const int32_t left =
-        (int32_t)floorf((float)face->glyph->metrics.horiBearingX / 64.0f);
-    const int32_t top =
-        (int32_t)ceilf((float)face->glyph->metrics.horiBearingY / 64.0f);
-    const uint32_t style = TTF_GetFontStyle(Font_GetTtf(font));
-    const bool bold = (style & TTF_STYLE_BOLD) != 0
-        && (face->style_flags & FT_STYLE_FLAG_BOLD) == 0;
-    const bool outline = face->glyph->format == FT_GLYPH_FORMAT_OUTLINE;
-    if (outline) {
-        if (bold) {
-            const FT_Pos strength =
-                ((FT_Pos)face->size->metrics.y_ppem * 64 + 12) / 24;
-            FAIL_IF(
-                FT_Outline_Embolden(&face->glyph->outline, strength) != 0,
-                "Cannot embolden GDI glyph");
-        }
-        if ((style & TTF_STYLE_ITALIC) != 0
-            && (face->style_flags & FT_STYLE_FLAG_ITALIC) == 0) {
-            const FT_Matrix italic = { 65536, 16384, 0, 65536 };
-            FT_Outline_Transform(&face->glyph->outline, &italic);
+    return x >= 0 && x < width && (row[x / 8] & (0x80 >> (x % 8))) != 0;
+}
+
+// Counts the samples inside the outline in each pixel. Bold smears each
+// row of samples one pixel to the right, as GDI emboldens.
+static RESULT M_SampleOutline(
+    FT_GlyphSlot const slot, const bool bold, M_LEVELS *const out)
+{
+    FT_Outline *const outline = &slot->outline;
+    FT_BBox box;
+    FT_Outline_Get_CBox(outline, &box);
+    const FT_Pos x0 = box.xMin & -64;
+    const FT_Pos y0 = box.yMin & -64;
+    const FT_Pos x1 = (box.xMax + 63) & -64;
+    const FT_Pos y1 = (box.yMax + 63) & -64;
+    const int32_t width = (int32_t)((x1 - x0) / 64);
+    const int32_t height = (int32_t)((y1 - y0) / 64);
+    *out = (M_LEVELS) { .left = (int32_t)(x0 / 64), .top = (int32_t)(y1 / 64) };
+    if (width == 0 || height == 0) {
+        return OK;
+    }
+    const int32_t samples_width = width * M_OVERSCALE;
+    const int32_t samples_height = height * M_OVERSCALE;
+    const int32_t pitch = (samples_width + 7) / 8;
+    uint8_t *const samples =
+        Mem_AllocArrZ((size_t)pitch, (size_t)samples_height);
+    FT_Outline_Translate(outline, -x0, -y0);
+    const FT_Matrix scale = {
+        M_OVERSCALE * 0x10000,
+        0,
+        0,
+        M_OVERSCALE * 0x10000,
+    };
+    FT_Outline_Transform(outline, &scale);
+    FT_Bitmap bitmap = {
+        .rows = (unsigned int)samples_height,
+        .width = (unsigned int)samples_width,
+        .pitch = pitch,
+        .buffer = samples,
+        .num_grays = 2,
+        .pixel_mode = FT_PIXEL_MODE_MONO,
+    };
+    if (FT_Outline_Get_Bitmap(slot->library, outline, &bitmap) != 0) {
+        Mem_Free(samples);
+        return FAIL("Cannot rasterize GDI glyph");
+    }
+    out->width = width + bold;
+    out->height = height;
+    out->levels = Mem_AllocArrZ((size_t)out->width, (size_t)height);
+    const int32_t smear = bold ? M_OVERSCALE : 0;
+    for (int32_t y = 0; y < samples_height; y++) {
+        const uint8_t *const row = samples + (size_t)y * (size_t)pitch;
+        uint8_t *const levels =
+            out->levels + (size_t)(y / M_OVERSCALE) * (size_t)out->width;
+        for (int32_t x = 0; x < samples_width + smear; x++) {
+            const bool inside = M_IsInside(row, samples_width, x)
+                || (bold && M_IsInside(row, samples_width, x - smear));
+            levels[x / M_OVERSCALE] += inside;
         }
     }
+    Mem_Free(samples);
+    return OK;
+}
+
+// Quantizes a glyph bitmap to the levels. Bold smears it one pixel to the
+// right.
+static RESULT M_QuantizeBitmap(
+    FT_GlyphSlot const slot, const bool bold, M_LEVELS *const out)
+{
     FAIL_IF(
-        FT_Render_Glyph(face->glyph, FT_RENDER_MODE_NORMAL) != 0,
+        FT_Render_Glyph(slot, FT_RENDER_MODE_NORMAL) != 0,
         "Cannot rasterize GDI glyph");
-    const FT_Bitmap *const bitmap = &face->glyph->bitmap;
+    const FT_Bitmap *const bitmap = &slot->bitmap;
+    *out = (M_LEVELS) { .left = slot->bitmap_left, .top = slot->bitmap_top };
     if (bitmap->width == 0 || bitmap->rows == 0) {
         return OK;
     }
@@ -69,30 +128,84 @@ RESULT TextRaster_Glyph(
         bitmap->pixel_mode != FT_PIXEL_MODE_MONO
             && bitmap->pixel_mode != FT_PIXEL_MODE_GRAY,
         "Unsupported GDI glyph bitmap");
-    const bool extend = bold && !outline;
-    SDL_Surface *const surface = SDL_CreateSurface(
-        (int32_t)bitmap->width + extend, (int32_t)bitmap->rows,
-        SDL_PIXELFORMAT_RGBA32);
-    FAIL_IF(
-        surface == nullptr, "Cannot create GDI glyph pixels: %s",
-        SDL_GetError());
-    for (int32_t y = 0; y < surface->h; y++) {
-        for (int32_t x = 0; x < surface->w; x++) {
+    out->width = (int32_t)bitmap->width + bold;
+    out->height = (int32_t)bitmap->rows;
+    out->levels = Mem_AllocArrZ((size_t)out->width, (size_t)out->height);
+    for (int32_t y = 0; y < out->height; y++) {
+        for (int32_t x = 0; x < out->width; x++) {
             int32_t coverage = M_Coverage(bitmap, x, y);
-            if (extend) {
+            if (bold) {
                 const int32_t previous = M_Coverage(bitmap, x - 1, y);
                 coverage = previous > coverage ? previous : coverage;
             }
-            const int32_t level = coverage * 17 / 256;
+            out->levels[(size_t)y * (size_t)out->width + (size_t)x] =
+                (uint8_t)(coverage * 17 / 256);
+        }
+    }
+    return OK;
+}
+
+// Rasterizes a glyph of the loaded face to white pixels with the levels as
+// alpha. Leaves out nullptr for a glyph without pixels.
+static RESULT M_RenderGlyph(
+    const FONT *const font, const uint32_t index, SDL_Surface **const out,
+    int32_t *const left, int32_t *const top)
+{
+    *out = nullptr;
+    FT_Face const face = Font_GetRasterFace(font);
+    FAIL_IF(
+        FT_Load_Glyph(face, index, M_LOAD_FLAGS) != 0, "Cannot load GDI glyph");
+    const uint32_t style = TTF_GetFontStyle(Font_GetTtf(font));
+    const bool bold = (style & TTF_STYLE_BOLD) != 0
+        && (face->style_flags & FT_STYLE_FLAG_BOLD) == 0;
+    M_LEVELS levels = {};
+    if (face->glyph->format == FT_GLYPH_FORMAT_OUTLINE) {
+        if ((style & TTF_STYLE_ITALIC) != 0
+            && (face->style_flags & FT_STYLE_FLAG_ITALIC) == 0) {
+            const FT_Matrix italic = { 65536, 16384, 0, 65536 };
+            FT_Outline_Transform(&face->glyph->outline, &italic);
+        }
+        MUST(M_SampleOutline(face->glyph, bold, &levels));
+    } else {
+        MUST(M_QuantizeBitmap(face->glyph, bold, &levels));
+    }
+    *left = levels.left;
+    *top = levels.top;
+    if (levels.levels == nullptr) {
+        return OK;
+    }
+    SDL_Surface *const surface =
+        SDL_CreateSurface(levels.width, levels.height, SDL_PIXELFORMAT_RGBA32);
+    if (surface == nullptr) {
+        Mem_Free(levels.levels);
+        return FAIL("Cannot create GDI glyph pixels: %s", SDL_GetError());
+    }
+    for (int32_t y = 0; y < levels.height; y++) {
+        for (int32_t x = 0; x < levels.width; x++) {
+            const int32_t level =
+                levels.levels[(size_t)y * (size_t)levels.width + (size_t)x];
             uint8_t *const pixel = (uint8_t *)surface->pixels
                 + (size_t)y * (size_t)surface->pitch + (size_t)x * 4;
             pixel[0] = pixel[1] = pixel[2] = 255;
             pixel[3] = (uint8_t)((level * 255 + 8) / 16);
         }
     }
-    *offset_x = face->glyph->bitmap_left - left;
-    *offset_y = top - face->glyph->bitmap_top;
+    Mem_Free(levels.levels);
     *out = surface;
+    return OK;
+}
+
+RESULT TextRaster_Glyph(
+    const FONT *const font, const uint32_t index, SDL_Surface **const out,
+    int32_t *const offset_x, int32_t *const offset_y)
+{
+    int32_t left = 0;
+    int32_t top = 0;
+    MUST(M_RenderGlyph(font, index, out, &left, &top));
+    FT_Face const face = Font_GetRasterFace(font);
+    const FT_Glyph_Metrics *const metrics = &face->glyph->metrics;
+    *offset_x = left - (int32_t)floorf((float)metrics->horiBearingX / 64.0f);
+    *offset_y = (int32_t)ceilf((float)metrics->horiBearingY / 64.0f) - top;
     return OK;
 }
 
@@ -193,18 +306,17 @@ RESULT TextRaster_RenderSimple(
         if (!IS_OK(result)) {
             break;
         }
-        SDL_Surface *glyph;
-        int32_t offset_x;
-        int32_t offset_y;
-        result = TextRaster_Glyph(f, index, &glyph, &offset_x, &offset_y);
+        SDL_Surface *glyph = nullptr;
+        int32_t glyph_left = 0;
+        int32_t glyph_top = 0;
+        result = M_RenderGlyph(f, index, &glyph, &glyph_left, &glyph_top);
         if (!IS_OK(result)) {
             break;
         }
         if (glyph != nullptr) {
-            FT_Face const face = Font_GetRasterFace(f);
-            const int32_t left = pen + face->glyph->bitmap_left;
+            const int32_t left = pen + glyph_left;
             const int32_t top =
-                TTF_GetFontAscent(Font_GetTtf(font)) - face->glyph->bitmap_top;
+                TTF_GetFontAscent(Font_GetTtf(font)) - glyph_top;
             for (int32_t y = 0; y < glyph->h; y++) {
                 const int32_t yy = top + y;
                 if (yy < 0 || yy >= height) {
