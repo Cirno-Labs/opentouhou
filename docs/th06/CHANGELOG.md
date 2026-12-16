@@ -1,5 +1,12 @@
 # th06 changelog
 
+## Unreleased
+
+- Fixed the fog of the stage backgrounds, which was too dark in places:
+  it now fades between corners as in the original.
+- Fixed the soft edges of some sprites, which differed slightly from
+  the original's.
+
 ## 1.1.0 (2026-12-14)
 
 - Changed patches that change play: replays now save with them too.
