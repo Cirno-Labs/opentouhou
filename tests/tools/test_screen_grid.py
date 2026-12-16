@@ -6,10 +6,14 @@ import json
 import re
 import struct
 import tempfile
+import threading
 import unittest
+import urllib.error
+import urllib.request
 import zipfile
 import zlib
 from contextlib import redirect_stdout
+from http.server import ThreadingHTTPServer
 from io import StringIO
 from pathlib import Path
 from unittest import mock
@@ -79,69 +83,113 @@ class ScreenGridTest(unittest.TestCase):
             archive.writestr("case.ini", f"[case]\ngame = th06\nframes = {frames}\n")
         return case
 
-    def test_ranges_join_runs_of_one_step(self) -> None:
-        self.assertEqual(MODULE.ranges([1, 2, 3, 10, 20, 30, 35]), "1-3, 10-30, 35")
-        self.assertEqual(MODULE.ranges([7]), "7")
-
-    def test_diff_folds_pairs_of_the_same_images(self) -> None:
-        self.add_pair("a", 0, (0, 0, 0), (0, 0, 0))
-        self.add_pair("a", 1, (0, 0, 0), (9, 0, 0))
-        self.add_pair("a", 2, (0, 0, 0), (9, 0, 0))
-        self.add_pair("b", 5, (0, 0, 0), (9, 0, 0))
-        self.add_pair("b", 6, (0, 0, 0), (0, 40, 0))
-        self.write_tsv("a", ["0\t0\t0\n", "1\t4\t9\n", "2\t4\t9\n", "3\t-1\t0\n"])
-        self.write_tsv("b", ["5\t4\t9\n", "6\t4\t40\n"])
-        status, out = main("diff", self.grid)
-        self.assertEqual(status, 0)
-        self.assertIn("2 cases, 0 the same; 4 pairs differ, 2 distinct", out)
-        summary = json.loads((self.grid / "pairs.json").read_text())
-        self.assertEqual(
-            summary["cases"]["a"], {"frames": 4, "differ": 2, "missing": 1}
+    def write_report(self, case: str, different: int) -> None:
+        report = self.grid / case / "native" / "report.ini"
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(
+            "[report]\nframes = 4\n\n[lockstep]\nframes = 4\n"
+            f"different_frames = {different}\nmax_delta = 9\n"
         )
-        folded = {p["f"]: p for p in summary["pairs"]}
-        self.assertEqual(sorted(folded), [1, 6])
-        self.assertEqual(folded[1]["n"], 3)
-        self.assertEqual(folded[1]["at"], [["a", "1-2"], ["b", "5"]])
-        self.assertEqual(folded[6]["n"], 1)
 
-    def test_diff_names_cases_without_a_comparison(self) -> None:
+    def write_frames(self, case: str, lines: list[str]) -> None:
+        tsv = self.grid / case / "native" / "frames.tsv"
+        tsv.write_text(
+            "frame\tdifferent_pixels\tmax_delta\ttotal_delta\tleft\ttop\tright\tbottom\n"
+            + "".join(lines)
+        )
+
+    def make_run(self) -> None:
+        """A grid of two cases: a differs at frames 1 to 3 and keeps the
+        pair of frame 1; b, which predates frames.tsv, keeps frame 2."""
+        self.write_report("a", 3)
+        self.write_frames(
+            "a",
+            [
+                "1\t4\t9\t36\t0\t0\t2\t2\n",
+                "2\t1\t2\t2\t1\t1\t2\t2\n",
+                "3\t2\t3\t6\t0\t0\t1\t2\n",
+            ],
+        )
         self.add_pair("a", 1, (0, 0, 0), (9, 0, 0))
-        self.write_tsv("a", ["1\t4\t9\n"])
-        (self.grid / "b" / "native" / "shots").mkdir(parents=True)
-        status, out = main("diff", self.grid)
-        self.assertEqual(status, 0)
-        self.assertIn("not compared: b", out)
+        self.write_report("b", 1)
+        self.write_tsv("b", ["0\t0\t0\n", "2\t4\t40\n", "3\t-1\t0\n"])
+        self.add_pair("b", 2, (0, 0, 0), (0, 40, 0))
 
-    def test_diff_fails_on_a_grid_without_comparisons(self) -> None:
+    def test_read_run_finds_frames_and_pairs_of_a_grid(self) -> None:
+        self.make_run()
+        cases = MODULE.read_run(self.grid)
+        self.assertEqual(sorted(cases), ["a", "b"])
+        self.assertTrue(cases["a"].complete)
+        self.assertFalse(cases["b"].complete)
+        self.assertEqual(sorted(cases["a"].pairs[1]), ["delta", "original", "port"])
+        frames = MODULE.read_frames(cases["a"].frames)
+        self.assertEqual(frames["f"], [1, 2, 3])
+        self.assertEqual(frames["box"][1], [1, 1, 2, 2])
+        # shots.tsv: only pairs that differ, and no bounds.
+        kept = MODULE.read_frames(cases["b"].frames)
+        self.assertEqual((kept["f"], kept["max"], kept["box"]), ([2], [40], [None]))
+
+    def test_export_writes_one_flat_folder_that_reads_the_same(self) -> None:
+        self.make_run()
+        out = self.dir / "out"
+        status, _ = main("export", out, self.grid)
+        self.assertEqual(status, 0)
+        flat = out / "grid"
+        self.assertEqual([p for p in flat.iterdir() if p.is_dir()], [])
+        self.assertTrue((flat / "a_000001_original.png").is_file())
+        self.assertTrue(
+            (flat / "b.frames.txt").read_text().startswith("# kept pairs only")
+        )
+        summary = (flat / "summary.txt").read_text().splitlines()
+        self.assertEqual(summary[1].split("\t")[:3], ["a", "4", "3"])
+        self.assertEqual(summary[2].split("\t")[-2:], ["1", "kept"])
+        grid, copy = MODULE.read_run(self.grid), MODULE.read_run(flat)
+        for name in ("a", "b"):
+            self.assertEqual(copy[name].complete, grid[name].complete)
+            self.assertEqual(sorted(copy[name].pairs), sorted(grid[name].pairs))
+            self.assertEqual(
+                MODULE.read_frames(copy[name].frames),
+                MODULE.read_frames(grid[name].frames),
+            )
+
+    def test_export_fails_on_a_folder_without_cases(self) -> None:
         self.grid.mkdir()
         with redirect_stdout(StringIO()), mock.patch("sys.stderr", StringIO()):
-            self.assertEqual(MODULE.main(["diff", str(self.grid)]), 1)
+            self.assertEqual(
+                MODULE.main(["export", str(self.dir / "out"), str(self.grid)]), 1
+            )
 
-    def test_browse_writes_the_pairs_and_the_grids_path(self) -> None:
-        self.add_pair("a", 1, (0, 0, 0), (9, 0, 0))
-        self.write_tsv("a", ["1\t4\t9\n"])
-        summary = self.dir / "out" / "pairs.json"
-        summary.parent.mkdir()
-        main("diff", self.grid, "--out", summary)
-        page = self.dir / "out" / "index.html"
-        status, _ = main(
-            "browse", self.grid, "--summary", summary, "--out", page, "--title", "a<b"
-        )
-        self.assertEqual(status, 0)
-        text = page.read_text()
-        self.assertIn("<title>a&lt;b</title>", text)
-        self.assertIn('const BASE = "../grid/";', text)
-        pairs = json.loads(re.search(r"const PAIRS = (.*);\n", text).group(1))
-        self.assertEqual([(p["c"], p["f"]) for p in pairs], [("a", 1)])
-        self.assertNotIn("__", text)
+    def test_serve_answers_the_page_frames_and_images_only(self) -> None:
+        self.make_run()
+        server = ThreadingHTTPServer(("127.0.0.1", 0), MODULE.handler(self.grid))
+        # A short poll interval: shutdown waits up to one.
+        serve = threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True)
+        serve.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        base = f"http://127.0.0.1:{server.server_address[1]}"
 
-    def test_browse_inside_the_grid_uses_relative_paths(self) -> None:
-        self.add_pair("a", 1, (0, 0, 0), (9, 0, 0))
-        self.write_tsv("a", ["1\t4\t9\n"])
-        main("diff", self.grid)
-        status, _ = main("browse", self.grid)
-        self.assertEqual(status, 0)
-        self.assertIn('const BASE = "";', (self.grid / "index.html").read_text())
+        def get(path: str) -> bytes:
+            with urllib.request.urlopen(base + path) as reply:
+                return reply.read()
+
+        page = get("/").decode()
+        info = json.loads(re.search(r"const RUN = (.*);\n", page).group(1))
+        self.assertEqual([c["name"] for c in info["cases"]], ["a", "b"])
+        self.assertEqual(info["cases"][0]["diff"], 3)
+        self.assertNotIn("__", page)
+        self.assertEqual(json.loads(get("/api/frames/a"))["f"], [1, 2, 3])
+        delta = self.grid / "a" / "native" / "delta" / "000001.png"
+        self.assertEqual(get("/img/a/1/delta"), delta.read_bytes())
+        for path in (
+            "/img/a/2/delta",
+            "/img/a/1/report.ini",
+            "/img/..%2Fa/1/delta",
+            "/api/frames/c",
+        ):
+            with self.assertRaises(urllib.error.HTTPError) as caught:
+                get(path)
+            self.assertEqual(caught.exception.code, 404)
 
     def test_lockstep_runs_both_sides_in_parallel(self) -> None:
         short = self.make_case("short", 120)
