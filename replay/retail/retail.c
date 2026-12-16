@@ -82,6 +82,7 @@ static RESULT M_FullPathW(const char *const path, wchar_t out[MAX_PATH])
 static void M_Exit(const int status)
 {
     fflush(stdout);
+    fflush(stderr);
     TerminateProcess(GetCurrentProcess(), (UINT)status);
 }
 
@@ -184,6 +185,7 @@ static RESULT M_Attach(const RETAIL_PORT *const port)
         !Direct3d_Install(module, M_Present),
         "the program does not import Direct3DCreate8");
     Direct3d_SetDrawing(Driver_WantsDraw(m_Retail.driver));
+    Direct3d_SetPresenting(run->live);
     return port->hook(port->port.context);
 }
 

@@ -709,7 +709,8 @@ TEST(a_lockstep_replay_reports_the_pairs_that_differ)
     };
     CHECK(report != nullptr && strstr(report, lines[0]) != nullptr);
     char *const tsv = M_ReadText(native_dir, "shots.tsv");
-    CHECK_EQ_STR(tsv, "frame\tdifferent_pixels\tmax_delta\n2\t1\t9\n");
+    CHECK_EQ_STR(
+        tsv, "frame\tdifferent_pixels\tmax_delta\ttotal_delta\n2\t1\t9\t9\n");
     char *const theirs = TestDir_Join(retail_dir, "shots/000002.png");
     CHECK(File_Exists(theirs));
 

@@ -5,16 +5,27 @@
 
 #include "replay/retail/iat.h"
 
+#include <stdio.h>
 #include <string.h>
 
 typedef IDirect3D8 *(WINAPI *M_CREATE_FN)(UINT sdk_version);
+typedef HANDLE(WINAPI *M_CREATE_MUTEX_A_FN)(
+    LPSECURITY_ATTRIBUTES, BOOL, LPCSTR);
 
 // Holds the hooks; the hooked methods take no context. The vtables are
 // Wine's, shared by every object of their interface.
 static struct {
     M_CREATE_FN create;
+    M_CREATE_MUTEX_A_FN create_mutex_a;
     void (*present)(IDirect3DDevice8 *device);
     bool draw;
+    bool present_to_screen;
+    WNDPROC real_wndproc;
+    IDirect3DDevice8 *copy_device;
+    IDirect3DSurface8 *copy_surface;
+    UINT copy_width;
+    UINT copy_height;
+    D3DFORMAT copy_format;
     HRESULT(STDMETHODCALLTYPE *create_device)(
         IDirect3D8 *, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS *,
         IDirect3DDevice8 **);
@@ -39,7 +50,7 @@ static HRESULT STDMETHODCALLTYPE M_Present(
     const RECT *const dst, const HWND window, const RGNDATA *const dirty)
 {
     m_Direct3d.present(device);
-    return m_Direct3d.draw
+    return (m_Direct3d.draw && m_Direct3d.present_to_screen)
         ? m_Direct3d.real_present(device, src, dst, window, dirty)
         : D3D_OK;
 }
@@ -97,6 +108,31 @@ static bool M_Unprotect(void *const vtbl, const SIZE_T size, DWORD *const old)
     return VirtualProtect(vtbl, size, PAGE_READWRITE, old);
 }
 
+static LRESULT CALLBACK M_KeepActiveWndProc(
+    const HWND hwnd, const UINT msg, const WPARAM wparam, const LPARAM lparam)
+{
+    if ((msg == WM_ACTIVATEAPP && wparam == 0)
+        || (msg == WM_ACTIVATE && LOWORD(wparam) == WA_INACTIVE)
+        || msg == WM_KILLFOCUS) {
+        return 0;
+    }
+    return CallWindowProcA(m_Direct3d.real_wndproc, hwnd, msg, wparam, lparam);
+}
+
+static void M_KeepWindowActive(const HWND window)
+{
+    if (window == nullptr || m_Direct3d.real_wndproc != nullptr) {
+        return;
+    }
+    WNDPROC prev = (WNDPROC)(uintptr_t)SetWindowLongPtrA(
+        window, GWLP_WNDPROC, (LONG_PTR)(uintptr_t)M_KeepActiveWndProc);
+    if (prev != nullptr && prev != M_KeepActiveWndProc) {
+        m_Direct3d.real_wndproc = prev;
+        CallWindowProcA(prev, window, WM_ACTIVATEAPP, TRUE, 0);
+        CallWindowProcA(prev, window, WM_ACTIVATE, WA_ACTIVE, 0);
+    }
+}
+
 static HRESULT STDMETHODCALLTYPE M_CreateDevice(
     IDirect3D8 *const d3d, const UINT adapter, const D3DDEVTYPE type,
     const HWND window, const DWORD flags, D3DPRESENT_PARAMETERS *const params,
@@ -106,6 +142,9 @@ static HRESULT STDMETHODCALLTYPE M_CreateDevice(
         d3d, adapter, type, window, flags, params, device);
     if (FAILED(result) || *device == nullptr) {
         return result;
+    }
+    if (!m_Direct3d.present_to_screen) {
+        M_KeepWindowActive(window);
     }
     IDirect3DDevice8Vtbl *const vtbl =
         (IDirect3DDevice8Vtbl *)(*device)->lpVtbl;
@@ -151,12 +190,37 @@ void Direct3d_SetDrawing(const bool draw)
     m_Direct3d.draw = draw;
 }
 
+void Direct3d_SetPresenting(const bool present)
+{
+    m_Direct3d.present_to_screen = present;
+}
+
+static HANDLE WINAPI M_CreateMutexA(
+    LPSECURITY_ATTRIBUTES const attrs, const BOOL initial_owner,
+    LPCSTR const name)
+{
+    if (name != nullptr && name[0] != '\0') {
+        char unique[256];
+        snprintf(
+            unique, sizeof(unique), "%s_%lu", name,
+            (unsigned long)GetCurrentProcessId());
+        return m_Direct3d.create_mutex_a(attrs, initial_owner, unique);
+    }
+    return m_Direct3d.create_mutex_a(attrs, initial_owner, name);
+}
+
 bool Direct3d_Install(
     const HMODULE module, void (*const present)(IDirect3DDevice8 *device))
 {
     m_Direct3d.present = present;
     m_Direct3d.draw = true;
+    m_Direct3d.present_to_screen = true;
     uintptr_t original;
+    if (Iat_Patch(
+            module, "kernel32.dll", "CreateMutexA", (uintptr_t)M_CreateMutexA,
+            &original)) {
+        m_Direct3d.create_mutex_a = (M_CREATE_MUTEX_A_FN)original;
+    }
     if (!Iat_Patch(
             module, "d3d8.dll", "Direct3DCreate8", (uintptr_t)M_Direct3DCreate8,
             &original)) {
@@ -170,9 +234,9 @@ static void M_ToRgba(
     const D3DFORMAT format, const uint8_t *const row, uint8_t *const out,
     const int32_t width)
 {
-    for (int32_t x = 0; x < width; x++) {
-        uint8_t *const pixel = &out[x * 4];
-        if (format == D3DFMT_R5G6B5) {
+    if (format == D3DFMT_R5G6B5) {
+        for (int32_t x = 0; x < width; x++) {
+            uint8_t *const pixel = &out[x * 4];
             uint16_t value;
             memcpy(&value, &row[x * 2], sizeof(value));
             const uint8_t r = (value >> 11) & 0x1f;
@@ -181,13 +245,44 @@ static void M_ToRgba(
             pixel[0] = (uint8_t)(r << 3 | r >> 2);
             pixel[1] = (uint8_t)(g << 2 | g >> 4);
             pixel[2] = (uint8_t)(b << 3 | b >> 2);
-        } else {
-            pixel[0] = row[x * 4 + 2];
-            pixel[1] = row[x * 4 + 1];
-            pixel[2] = row[x * 4];
+            pixel[3] = 255;
         }
-        pixel[3] = 255;
+        return;
     }
+    for (int32_t x = 0; x < width; x++) {
+        uint32_t bgra;
+        memcpy(&bgra, &row[x * 4], sizeof(bgra));
+        const uint32_t rgba = (bgra & 0x0000ff00u)
+            | ((bgra & 0x00ff0000u) >> 16) | ((bgra & 0x000000ffu) << 16)
+            | 0xff000000u;
+        memcpy(&out[x * 4], &rgba, sizeof(rgba));
+    }
+}
+
+static RESULT M_EnsureCopySurface(
+    IDirect3DDevice8 *const device, const D3DSURFACE_DESC *const desc)
+{
+    if (m_Direct3d.copy_surface != nullptr && m_Direct3d.copy_device == device
+        && m_Direct3d.copy_width == desc->Width
+        && m_Direct3d.copy_height == desc->Height
+        && m_Direct3d.copy_format == desc->Format) {
+        return OK;
+    }
+    if (m_Direct3d.copy_surface != nullptr) {
+        m_Direct3d.copy_surface->lpVtbl->Release(m_Direct3d.copy_surface);
+        m_Direct3d.copy_surface = nullptr;
+    }
+    IDirect3DSurface8 *copy = nullptr;
+    FAIL_IF(
+        FAILED(device->lpVtbl->CreateImageSurface(
+            device, desc->Width, desc->Height, desc->Format, &copy)),
+        "cannot create a surface for the back buffer");
+    m_Direct3d.copy_device = device;
+    m_Direct3d.copy_surface = copy;
+    m_Direct3d.copy_width = desc->Width;
+    m_Direct3d.copy_height = desc->Height;
+    m_Direct3d.copy_format = desc->Format;
+    return OK;
 }
 
 static RESULT M_ReadSurface(
@@ -202,11 +297,8 @@ static RESULT M_ReadSurface(
         desc.Format != D3DFMT_X8R8G8B8 && desc.Format != D3DFMT_A8R8G8B8
             && desc.Format != D3DFMT_R5G6B5,
         "the back buffer has format %d", (int)desc.Format);
-    IDirect3DSurface8 *copy;
-    FAIL_IF(
-        FAILED(device->lpVtbl->CreateImageSurface(
-            device, desc.Width, desc.Height, desc.Format, &copy)),
-        "cannot create a surface for the back buffer");
+    MUST(M_EnsureCopySurface(device, &desc));
+    IDirect3DSurface8 *const copy = m_Direct3d.copy_surface;
     RESULT result = OK;
     D3DLOCKED_RECT locked;
     if (FAILED(device->lpVtbl->CopyRects(
@@ -226,7 +318,6 @@ static RESULT M_ReadSurface(
         }
         copy->lpVtbl->UnlockRect(copy);
     }
-    copy->lpVtbl->Release(copy);
     return result;
 }
 

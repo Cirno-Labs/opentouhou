@@ -76,7 +76,7 @@ TEST(a_full_ring_fails_once_the_comparer_failed)
     FRAME_RING *reader;
     M_OpenBoth("frame_ring_failed", &writer, &reader);
     IMAGE screen = Image_Create(2, 1, &g_HeapAllocator);
-    for (uint8_t i = 0; i < 4; i++) {
+    for (uint8_t i = 0; i < 16; i++) {
         CHECK(M_Publish(writer, &screen, i));
     }
     FrameRing_Close(reader, false);
@@ -92,7 +92,7 @@ TEST(a_full_ring_fails_when_the_comparer_stalls)
     FRAME_RING *reader;
     M_OpenBoth("frame_ring_stalled", &writer, &reader);
     IMAGE screen = Image_Create(2, 1, &g_HeapAllocator);
-    for (uint8_t i = 0; i < 4; i++) {
+    for (uint8_t i = 0; i < 16; i++) {
         CHECK(M_Publish(writer, &screen, i));
     }
     bool ended = false;
@@ -138,7 +138,7 @@ TEST(a_finished_comparer_ends_the_publisher)
     FRAME_RING *reader;
     M_OpenBoth("frame_ring_stopped", &writer, &reader);
     IMAGE screen = Image_Create(2, 1, &g_HeapAllocator);
-    for (uint8_t i = 0; i < 4; i++) {
+    for (uint8_t i = 0; i < 16; i++) {
         CHECK(M_Publish(writer, &screen, i));
     }
     FrameRing_Close(reader, true);
