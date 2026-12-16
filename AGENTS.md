@@ -30,10 +30,10 @@ agents.
     case in opentouhou-cases: menu cases from input scripts, run and
     practice cases from replays.
   - The port matches every case row for row (`just replay::check`).
-  - The screen grid (the screen-grid skill) compares the port's frames
-    with the original's for every case: every frame of a short case,
-    every tenth of a long one. Each differing pair is fixed, or written
-    down as a deliberate deviation.
+  - The comparison with the original (the compare-retail skill)
+    compares every frame of the port with the original's, for every
+    case. Each difference is fixed, or written down as a deliberate
+    deviation.
   - Where thcrap has an English patch for the game, the same holds
     with it: `_en` cases captured from the original running under
     thcrap with lang_en, against the port with the same patches.

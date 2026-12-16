@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run headless Windows GPU lockstep or .othtc capture on a remote host."""
+"""Compare cases with the original, or make cases, on a remote Windows host."""
 
 import argparse
 import configparser
@@ -58,7 +58,7 @@ def with_flock(lock: str, script: str) -> str:
 
 def scp_transfer(src: str, dst: str) -> None:
     if run_ssh(["scp", "-q", "-o", "BatchMode=yes", src, dst], check=False) != 0:
-        raise SystemExit(f"remote_lockstep: scp failed ({src} -> {dst})")
+        raise SystemExit(f"compare_retail/remote: scp failed ({src} -> {dst})")
 
 
 def kill_remote_run(host: str, run_id: str) -> None:
@@ -101,16 +101,18 @@ def run_win_stream(host: str, cmd: str, run_id: str) -> int:
 def load_config(path: Path) -> configparser.ConfigParser:
     if not path.is_file():
         raise SystemExit(
-            f"remote_lockstep: config {path} not found "
+            f"compare_retail/remote: config {path} not found "
             "(see docs/REPLAY.md for .replay-remote.ini)."
         )
     cfg = configparser.ConfigParser()
     cfg.read(path, encoding="utf-8")
     if "remote" not in cfg:
-        raise SystemExit(f"remote_lockstep: {path} missing [remote] section")
+        raise SystemExit(f"compare_retail/remote: {path} missing [remote] section")
     for key in REQUIRED_KEYS:
         if not cfg["remote"].get(key, "").strip():
-            raise SystemExit(f"remote_lockstep: {path} missing [remote] key '{key}'")
+            raise SystemExit(
+                f"compare_retail/remote: {path} missing [remote] key '{key}'"
+            )
     return cfg
 
 
@@ -143,7 +145,7 @@ def sync_source(
         try:
             subprocess.run(cmd + ["-C", str(REPO_DIR), "."], check=True)
         except subprocess.CalledProcessError as err:
-            raise SystemExit(f"remote_lockstep: tar failed ({err})") from err
+            raise SystemExit(f"compare_retail/remote: tar failed ({err})") from err
         remote = f"{host}:{win_work.replace(chr(92), '/')}/{tar_name}"
         scp_transfer(str(tar_path), remote)
     finally:
@@ -210,7 +212,7 @@ def pull_dir(
         try:
             subprocess.run(["tar", "-xf", str(local_tar), "-C", str(out)], check=True)
         except subprocess.CalledProcessError as err:
-            raise SystemExit(f"remote_lockstep: untar failed ({err})") from err
+            raise SystemExit(f"compare_retail/remote: untar failed ({err})") from err
     finally:
         local_tar.unlink(missing_ok=True)
         run_wsl(host, distro, f'rm -f "{wsl_tar}"', check=False)
@@ -221,7 +223,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("game", help="game id, e.g. th08")
     p.add_argument("cases", nargs="+", help="paths relative to wsl_cases_root/<game>")
     p.add_argument("--config", type=Path, default=REPO_DIR / ".replay-remote.ini")
-    p.add_argument("--action", choices=("lockstep", "capture"), default="lockstep")
+    p.add_argument("--action", choices=("compare", "make-cases"), default="compare")
     p.add_argument("--kind", choices=("scripts", "rpy"), default="scripts")
     p.add_argument("--out", type=Path, help="pull minted cases or grid here")
     p.add_argument("--mode", choices=("win",), default="win")
@@ -266,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
     wsl_win_work = "/mnt/" + win_work[0].lower() + win_work[2:].replace("\\", "/")
     win_run = f"{win_work}\\runs\\{run_id}"
     wsl_win_run = f"{wsl_win_work}/runs/{run_id}"
-    capture = args.action == "capture"
+    capture = args.action == "make-cases"
     g = args.game
 
     if not args.no_sync:
@@ -314,13 +316,13 @@ def main(argv: list[str] | None = None) -> int:
     else:
         stage += [
             f'mkdir -p "{wsl_win_run}/build/win/release" '
-            f'"{wsl_win_run}/tools/screen_grid"',
+            f'"{wsl_win_run}/tools/compare_retail"',
             f'cp -f "{wsl_src}/build/win/release/{g}native.exe" '
             f'"{wsl_win_run}/build/win/release/"',
             f'cp -f "{wsl_src}/build/win/release/"*.dll '
             f'"{wsl_win_run}/build/win/release/" 2>/dev/null || true',
-            f'cp -f "{wsl_src}/tools/screen_grid/"{{screen_grid,browser.html}} '
-            f'"{wsl_win_run}/tools/screen_grid/"',
+            f'cp -f "{wsl_src}/tools/compare_retail/"{{compare_retail,browser.html}} '
+            f'"{wsl_win_run}/tools/compare_retail/"',
         ]
     for c in args.cases:
         rel = case_rel(c)
@@ -352,13 +354,13 @@ def main(argv: list[str] | None = None) -> int:
         )
         win_native = f"{win_run}\\build\\win\\release\\{g}native.exe"
         win_cmd = (
-            f'"{win_py}" "{win_run}\\tools\\screen_grid\\screen_grid" '
-            f'lockstep "{win_work}\\{args.grid_name}-win" {win_cases} '
+            f'"{win_py}" "{win_run}\\tools\\compare_retail\\compare_retail" '
+            f'run "{win_work}\\{args.grid_name}-win" {win_cases} '
             f'--data "{win_data}" --native-program "{win_native}"{extra} '
             f"--jobs {args.jobs} --tolerance {args.tolerance} "
             f"--max-pairs {args.max_pairs} --timeout {args.timeout}"
         )
-        label = f"Running Windows GPU lockstep ({len(args.cases)} case(s))"
+        label = f"Comparing {len(args.cases)} case(s) with the original"
 
     print(f"{label} (jobs={args.jobs}, run={run_id}) ...", flush=True)
     t0 = time.monotonic()

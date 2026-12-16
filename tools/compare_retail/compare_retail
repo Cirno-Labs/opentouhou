@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Compare the screenshots of the original game and the port, case by case.
+"""Compare the port's screens with the original game's, case by case.
 
-A grid is a directory with one directory per case, named after the case
-file. lockstep runs both sides of each case at the same time and compares
-every frame in memory (docs/REPLAY.md): the original run hands each frame
+run plays each case on the original and on the port at the same time and
+compares every frame in memory. A run is a directory with one directory
+per case, named after the case file (docs/REPLAY.md): the original run hands each frame
 to the native run, which keeps only the pairs that differ (up to
 --max-pairs, the first and the strongest) and counts the rest. Its targets
 are case files, directories of them, or a game such as th08 for every case
@@ -14,7 +14,7 @@ read: summary.txt with a row per case, and per case CASE.report.ini,
 CASE.frames.txt (every differing frame) and the kept pairs as
 CASE_FFFFFF_original.png, _port.png and _delta.png.
 
-serve shows a run, a grid or an exported one, in a browser: its cases,
+view shows a run, as run or export wrote it, in a browser: its cases,
 every differing frame worst first, and the kept pairs side by side with
 zoom. --host 0.0.0.0 serves it to other machines.
 
@@ -468,42 +468,42 @@ def main(argv: list[str] | None = None) -> int:
     )
     verbs = parser.add_subparsers(dest="verb", required=True)
 
-    lockstep_parser = verbs.add_parser(
-        "lockstep", help="run both sides of cases at once into a grid"
+    run_parser = verbs.add_parser(
+        "run", help="compare cases on the original and the port"
     )
-    lockstep_parser.add_argument("grid", type=Path, help="the grid directory")
-    lockstep_parser.add_argument(
+    run_parser.add_argument("grid", type=Path, metavar="RUN", help="the run directory")
+    run_parser.add_argument(
         "targets", nargs="+", help="case files, directories, or games"
     )
-    lockstep_parser.add_argument(
-        "--backend", choices=("retail", "dosbox"), default="retail"
-    )
-    lockstep_parser.add_argument("--data", type=Path, required=True)
-    lockstep_parser.add_argument(
+    run_parser.add_argument("--backend", choices=("retail", "dosbox"), default="retail")
+    run_parser.add_argument("--data", type=Path, required=True)
+    run_parser.add_argument(
         "--cases-dir",
         type=Path,
         default=Path(os.environ.get("OPENTOUHOU_CASES", "../opentouhou-cases")),
     )
-    lockstep_parser.add_argument("--patches", type=Path)
-    lockstep_parser.add_argument("--thcrap", type=Path)
-    lockstep_parser.add_argument("--tolerance", type=int, default=1)
-    lockstep_parser.add_argument("--max-pairs", type=int, default=100)
-    lockstep_parser.add_argument("--jobs", type=int, default=1)
-    lockstep_parser.add_argument("--prefixes", type=Path)
-    lockstep_parser.add_argument("--timeout", type=float, default=14400)
-    lockstep_parser.add_argument("--native-program", type=Path)
-    lockstep_parser.set_defaults(run=lockstep)
+    run_parser.add_argument("--patches", type=Path)
+    run_parser.add_argument("--thcrap", type=Path)
+    run_parser.add_argument("--tolerance", type=int, default=1)
+    run_parser.add_argument("--max-pairs", type=int, default=100)
+    run_parser.add_argument("--jobs", type=int, default=1)
+    run_parser.add_argument("--prefixes", type=Path)
+    run_parser.add_argument("--timeout", type=float, default=14400)
+    run_parser.add_argument("--native-program", type=Path)
+    run_parser.set_defaults(run=lockstep)
 
     export_parser = verbs.add_parser("export", help="copy runs into flat folders")
     export_parser.add_argument("out", type=Path, help="the folder of the copies")
-    export_parser.add_argument("runs", nargs="+", type=Path, help="the runs")
+    export_parser.add_argument("runs", nargs="+", type=Path, help="the run directories")
     export_parser.set_defaults(run=export)
 
-    serve_parser = verbs.add_parser("serve", help="show a run in a browser")
-    serve_parser.add_argument("run_dir", type=Path, help="a grid or an exported run")
-    serve_parser.add_argument("--host", default="127.0.0.1")
-    serve_parser.add_argument("--port", type=int, default=8077)
-    serve_parser.set_defaults(run=serve)
+    view_parser = verbs.add_parser("view", help="show a run in a browser")
+    view_parser.add_argument(
+        "run_dir", type=Path, help="a run, as run or export wrote it"
+    )
+    view_parser.add_argument("--host", default="127.0.0.1")
+    view_parser.add_argument("--port", type=int, default=8077)
+    view_parser.set_defaults(run=serve)
 
     args = parser.parse_args(argv)
     return args.run(args)
