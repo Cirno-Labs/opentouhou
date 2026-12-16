@@ -21,7 +21,7 @@ test's timeout, as in Meson, for a wrapper that slows every test down.
 Exit status 77 means that the test is skipped, as in Meson.
 
 --cached runs only the tests whose inputs changed since they last passed
-in the build directory, as tools/cached_run does: the executables of the
+in the build directory, using tools/shared/stamps.py: the executables of the
 build that a test runs, the shared libraries beside them or above them
 below the build directory, the other files of the source that its
 command names, the files of the source that its environment names, its
