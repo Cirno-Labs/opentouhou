@@ -1,6 +1,7 @@
 #include "th08/main.h"
 
 #include "th08/anm.h"
+#include "th08/ascii.h"
 #include "th08/buttons.h"
 #include "th08/data.h"
 #include "th08/engine_config.h"
@@ -91,6 +92,7 @@ static RESULT M_Init(void)
     Hook_Call(GAME_EVENT_START, &start);
     Random_Seed(start.rng_seed);
     Settings_Set(&start.settings);
+    Ascii_EnableBackgroundCapture(true);
     return OK;
 }
 
