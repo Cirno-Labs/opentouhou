@@ -1074,6 +1074,13 @@ bool Replay_HasStage(const int32_t stage)
         && replay->file != nullptr && replay->file->stages[stage] != nullptr;
 }
 
+bool Replay_IsPractice(void)
+{
+    const M_REPLAY *const replay = m_Replay;
+    return replay != nullptr && replay->mode == REPLAY_PLAY
+        && replay->file != nullptr && replay->file->in_practice;
+}
+
 RESULT Replay_Save(WRITER *const writer, const REPLAY_SAVE_INFO *const info)
 {
     M_REPLAY *const replay = m_Replay;
