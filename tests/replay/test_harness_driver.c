@@ -750,6 +750,80 @@ TEST(a_lockstep_replay_reports_the_pairs_that_differ)
     Mem_Free(root);
 }
 
+TEST(a_sampled_lockstep_replay_compares_and_draws_only_its_frames)
+{
+    char *const root = TestDir_Prepare("driver_lockstep_sample");
+    char *const script = TestDir_Join(root, "inputs.txt");
+    char *const case_path = TestDir_Join(root, "lockstep.othtc");
+    char *const capture_dir = TestDir_Join(root, "capture");
+    char *const native_dir = TestDir_Join(root, "native");
+    char *const ring_path = TestDir_Join(root, "ring.bin");
+    M_WriteText(root, "inputs.txt", "input 2 shoot\ninput 5 none\n");
+    M_GAME game = {};
+    const PORT port = {
+        .game = &g_TestGame,
+        .context = &game,
+        .sample = M_Sample,
+        .idle = M_Idle,
+        .seed = M_Seed,
+        .request_full_repaint = M_RequestFullRepaint,
+    };
+    const RUN capture = {
+        .role = RUN_CAPTURE,
+        .game_dir = root,
+        .script = script,
+        .case_path = case_path,
+        .out_dir = capture_dir,
+    };
+    CHECK(!M_Run(&port, &capture));
+    // Publishes only the sampled frames 2 and 5, the second off by 9.
+    const FRAME_RING_LIMITS limits = { .start_ms = 1000, .stall_ms = 1000 };
+    FRAME_RING *writer;
+    CHECK(Result_Ignore(
+        FrameRing_Open(ring_path, FRAME_RING_WRITER, 4, 2, limits, &writer)));
+    IMAGE frame = Image_Create(4, 2, &g_HeapAllocator);
+    const uint8_t marks[] = { 0, 9 };
+    for (size_t i = 0; i < ARRAY_SIZE(marks); i++) {
+        frame.pixels[5] = marks[i];
+        bool ended = true;
+        CHECK(
+            Result_Ignore(FrameRing_Publish(writer, &frame, &ended)) && !ended);
+    }
+    Image_Free(&frame);
+    char *args[] = {
+        "test",   "replay",  case_path, "--data", root,     "--out", native_dir,
+        "--ring", ring_path, "--shots", "2,5",    "--fast", nullptr,
+    };
+    ARENA arena;
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
+    RUN replay;
+    CHECK(M_Parse(args, &arena, &replay));
+    CHECK(M_Run(&port, &replay));
+    FrameRing_Close(writer, true);
+    // Draws only frames 1, 2, 4 and 5, from a full repaint at 1 and 4.
+    CHECK_EQ_INT(game.repaints, 0x12);
+    char *const report = M_ReadText(native_dir, "report.ini");
+    const char *const lines =
+        "frames = 2\nsample = 2,5\ndifferent_frames = 1\n"
+        "first_different_frame = 5\n";
+    CHECK(report != nullptr && strstr(report, lines) != nullptr);
+    char *const frames = M_ReadText(native_dir, "frames.tsv");
+    CHECK_EQ_STR(
+        frames,
+        "frame\tdifferent_pixels\tmax_delta\ttotal_delta\tleft\ttop\tright"
+        "\tbottom\n5\t1\t9\t9\t1\t0\t2\t1\n");
+
+    Mem_Free(frames);
+    Mem_Free(report);
+    Arena_Free(&arena);
+    Mem_Free(ring_path);
+    Mem_Free(native_dir);
+    Mem_Free(capture_dir);
+    Mem_Free(case_path);
+    Mem_Free(script);
+    Mem_Free(root);
+}
+
 TEST(a_command_line_must_fit_its_role)
 {
     char *missing[] = { "test", "capture", "/c", "--data", "/g", nullptr };

@@ -21,9 +21,11 @@ typedef enum {
 } RUN_ROLE;
 
 // Selects each listed frame, and every multiple of every when it is not 0.
+// spec gives the --shots text that selected them, or nullptr.
 typedef struct {
     ARRAY(uint32_t) frames;
     uint32_t every;
+    const char *spec;
 } SHOTS;
 
 // Gives a file on disk that a capture stages at path among the game's
@@ -99,7 +101,8 @@ typedef struct {
     // Gives the file that a lockstep replay shares with another run of
     // the same case (replay/harness/frame_ring.h), or nullptr. A native run
     // compares every frame with the other's and keeps the pairs that
-    // differ; any other run publishes its frames.
+    // differ; any other run publishes its frames. With shots, both runs
+    // hand over only the frames that shots selects.
     const char *ring_path;
     // Receives, in shots/, the other run's frame of each pair that
     // differs, or nothing when nullptr.
@@ -223,12 +226,14 @@ const SCRIPT_CLOCK *Driver_Clocks(const DRIVER *driver, size_t *count);
 // Samples, writes and compares the game's row after a completed calc.
 void Driver_EndCalc(DRIVER *driver);
 
-// Returns whether the current frame has a screenshot.
+// Returns whether the current frame has a screenshot. A lockstep run hands
+// over every frame, or those that its shots select.
 bool Driver_WantsShot(const DRIVER *driver);
 
 // Returns whether the current frame draws: never in a headless run or after
 // a replay's last screenshot, only within the game's draw_frames before a
-// screenshot in a fast run, and always else.
+// screenshot in a fast run, which a lockstep run is only with shots, and
+// always else.
 bool Driver_WantsDraw(const DRIVER *driver);
 
 // Ends the current frame after its presentation. screen holds the
