@@ -231,6 +231,38 @@ class CompareRetailTest(unittest.TestCase):
         self.assertFalse((self.grid / "short" / "native" / "work").exists())
         self.assertTrue((self.grid / "short.native.log").is_file())
 
+    def test_run_with_flat_also_writes_the_flat_folder(self) -> None:
+        self.make_case("short", 120)
+
+        def popen(command, **kwargs):
+            out = Path(command[command.index("--out") + 1])
+            (out / "work").mkdir(parents=True, exist_ok=True)
+            if out.name == "native":
+                (out / "report.ini").write_text(
+                    "[lockstep]\nframes = 120\ndifferent_frames = 2\n"
+                )
+            proc = mock.Mock()
+            proc.wait.return_value = 1 if out.name == "native" else 0
+            return proc
+
+        flat = self.dir / "flat"
+        with mock.patch.object(MODULE.subprocess, "Popen", popen):
+            status, out = main(
+                "run",
+                self.grid,
+                self.dir / "cases",
+                "--backend",
+                "dosbox",
+                "--data",
+                self.dir,
+                "--flat",
+                flat,
+            )
+        self.assertEqual(status, 0)
+        self.assertIn(f"{flat / 'grid'}: 1 cases", out)
+        self.assertTrue((flat / "grid" / "short.report.ini").is_file())
+        self.assertTrue((flat / "grid" / "summary.txt").is_file())
+
     def test_run_reports_a_failed_side(self) -> None:
         case = self.make_case("x", 10)
 
