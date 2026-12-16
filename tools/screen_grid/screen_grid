@@ -81,13 +81,13 @@ def wine_prefix(args: argparse.Namespace, job: int) -> Path:
 
 
 def lockstep_argv(
-    args: argparse.Namespace, case: Path, side: str, ring: Path
+    args: argparse.Namespace, case: Path, name: str, side: str, ring: Path
 ) -> list[str]:
     """Returns the harness command line of one side of a lockstep run."""
-    out = args.grid / case.stem
+    out = args.grid / name
     argv = [
         sys.executable,
-        str(args.harness),
+        str(TOOLS_DIR / "harness"),
         "replay",
         str(case),
         "--data",
@@ -116,14 +116,12 @@ def lockstep_argv(
     ]
     if args.backend == "retail":
         argv.append("--system-fonts")
-    if args.stop_at_first:
-        argv.append("--stop-at-first")
     return argv
 
 
-def lockstep_case(args: argparse.Namespace, case: Path, job: int) -> str:
+def lockstep_case(args: argparse.Namespace, case: Path, name: str, job: int) -> str:
     """Runs both sides of one case at once and returns its result line."""
-    out = args.grid / case.stem
+    out = args.grid / name
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
@@ -140,24 +138,39 @@ def lockstep_case(args: argparse.Namespace, case: Path, job: int) -> str:
         else os.environ | {"WINEPREFIX": str(wine_prefix(args, job))}
     )
     started = time.monotonic()
-    logs = {side: args.grid / f"{case.stem}.{side}.log" for side in SIDES}
-    statuses = {}
+    logs = {side: args.grid / f"{name}.{side}.log" for side in SIDES}
+    statuses: dict[str, int | None] = {}
     with contextlib.ExitStack() as stack:
-        runs = {}
-        for side in SIDES:
-            log = stack.enter_context(open(logs[side], "w"))
-            argv = lockstep_argv(args, case, side, ring)
-            runs[side] = subprocess.Popen(
-                argv, stdout=log, stderr=subprocess.STDOUT, env=env
+        runs = {
+            side: subprocess.Popen(
+                lockstep_argv(args, case, name, side, ring),
+                stdout=stack.enter_context(open(logs[side], "w")),
+                stderr=subprocess.STDOUT,
+                env=env,
             )
-        for side, process in runs.items():
-            left = max(1.0, args.timeout - (time.monotonic() - started))
-            try:
-                statuses[side] = process.wait(timeout=left)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait()
-                statuses[side] = None
+            for side in SIDES
+        }
+        while len(statuses) < len(runs):
+            for side, process in runs.items():
+                if side in statuses:
+                    continue
+                left = args.timeout - (time.monotonic() - started)
+                if left <= 0:
+                    process.kill()
+                    process.wait()
+                    statuses[side] = None
+                    continue
+                try:
+                    rc = process.wait(timeout=min(0.05, left))
+                except subprocess.TimeoutExpired:
+                    continue
+                statuses[side] = rc
+                if rc not in (0, 1):
+                    for other, proc in runs.items():
+                        if other not in statuses:
+                            proc.kill()
+                            statuses[other] = proc.wait()
+                    break
     seconds = time.monotonic() - started
     ring.unlink(missing_ok=True)
     for side in SIDES:
@@ -170,14 +183,19 @@ def lockstep_case(args: argparse.Namespace, case: Path, job: int) -> str:
         if status not in (0, 1)
     ]
     if failed:
-        return f"FAIL {case.stem}: {', '.join(failed)}"
+        return f"FAIL {name}: {', '.join(failed)}"
+    report_path = out / "native" / "report.ini"
     report = ConfigParser()
-    report.read(out / "native" / "report.ini")
-    lockstep = report["lockstep"] if "lockstep" in report else {}
-    frames = int(lockstep.get("frames", 0))
-    differ = int(lockstep.get("different_frames", 0))
+    report.read(report_path)
+    lockstep_sec = report["lockstep"] if "lockstep" in report else {}
+    frames = int(lockstep_sec.get("frames", 0))
+    if not report_path.is_file() or frames == 0:
+        return (
+            f"FAIL {name}: no frames compared (see {logs['native']}, {logs['retail']})"
+        )
+    differ = int(lockstep_sec.get("different_frames", 0))
     fps = frames / seconds if seconds > 0 else 0
-    return f"{case.stem}: {frames} frames, {differ} differ, {fps:.0f} fps"
+    return f"{name}: {frames} frames, {differ} differ, {fps:.0f} fps"
 
 
 def lockstep(args: argparse.Namespace) -> int:
@@ -187,20 +205,26 @@ def lockstep(args: argparse.Namespace) -> int:
         return 1
     args.grid.mkdir(parents=True, exist_ok=True)
     args.prefixes = args.prefixes or args.grid / "prefixes"
+    stems = [c.stem for c in cases]
+    named = [
+        (c, f"{c.parent.name}_{c.stem}" if stems.count(c.stem) > 1 else c.stem)
+        for c in cases
+    ]
     # A case takes a free job number, and with it a Wine prefix.
     free = queue.Queue()
     for job in range(args.jobs):
         free.put(job)
 
-    def one(case: Path) -> str:
+    def one(item: tuple[Path, str]) -> str:
+        case, name = item
         job = free.get()
         try:
-            return lockstep_case(args, case, job)
+            return lockstep_case(args, case, name, job)
         finally:
             free.put(job)
 
     with ThreadPoolExecutor(args.jobs) as pool:
-        lines = pool.map(one, cases)
+        lines = pool.map(one, named)
         failed = 0
         for line in lines:
             print(line, flush=True)
@@ -351,18 +375,11 @@ def main(argv: list[str] | None = None) -> int:
     lockstep_parser.add_argument("--patches", type=Path)
     lockstep_parser.add_argument("--thcrap", type=Path)
     lockstep_parser.add_argument("--tolerance", type=int, default=1)
-    lockstep_parser.add_argument("--stop-at-first", action="store_true")
     lockstep_parser.add_argument("--max-pairs", type=int, default=100)
     lockstep_parser.add_argument("--jobs", type=int, default=1)
     lockstep_parser.add_argument("--prefixes", type=Path)
     lockstep_parser.add_argument("--timeout", type=float, default=14400)
     lockstep_parser.add_argument("--native-program", type=Path)
-    lockstep_parser.add_argument(
-        "--harness",
-        type=Path,
-        default=TOOLS_DIR / "harness",
-        help=argparse.SUPPRESS,
-    )
     lockstep_parser.set_defaults(run=lockstep)
 
     diff_parser = verbs.add_parser("diff", help="write a grid's summary file")
