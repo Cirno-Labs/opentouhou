@@ -202,6 +202,56 @@ class ScreenGridTest(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertIn("FAIL x: retail exit status 2", out)
 
+    def test_lockstep_fails_when_no_frames_compared(self) -> None:
+        case = self.make_case("empty", 10)
+
+        def popen(command, **kwargs):
+            proc = mock.Mock()
+            proc.wait.return_value = 1
+            return proc
+
+        with mock.patch.object(MODULE.subprocess, "Popen", popen):
+            status, out = main(
+                "lockstep",
+                self.grid,
+                case,
+                "--backend",
+                "dosbox",
+                "--data",
+                self.dir,
+            )
+        self.assertEqual(status, 1)
+        self.assertIn("FAIL empty: no frames compared", out)
+        self.assertIn("1 cases, 1 failed", out)
+
+    def test_lockstep_fails_when_report_has_zero_frames(self) -> None:
+        case = self.make_case("zero", 10)
+
+        def popen(command, **kwargs):
+            out = Path(command[command.index("--out") + 1])
+            if out.name == "native":
+                out.mkdir(parents=True, exist_ok=True)
+                (out / "report.ini").write_text(
+                    "[lockstep]\nframes = 0\ndifferent_frames = 0\n"
+                )
+            proc = mock.Mock()
+            proc.wait.return_value = 0
+            return proc
+
+        with mock.patch.object(MODULE.subprocess, "Popen", popen):
+            status, out = main(
+                "lockstep",
+                self.grid,
+                case,
+                "--backend",
+                "dosbox",
+                "--data",
+                self.dir,
+            )
+        self.assertEqual(status, 1)
+        self.assertIn("FAIL zero: no frames compared", out)
+        self.assertIn("1 cases, 1 failed", out)
+
 
 if __name__ == "__main__":
     unittest.main()
