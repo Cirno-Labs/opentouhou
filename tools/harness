@@ -138,6 +138,7 @@ def mounts(args: argparse.Namespace, out: Path) -> list[str]:
         if args.verb == "replay":
             add(args.ring, True)
             add(args.calcs, True)
+            add(args.stored)
     if args.shots is not None and args.shots.startswith("@"):
         add(Path(args.shots[1:]))
     options = []
@@ -593,6 +594,8 @@ def replay(args: argparse.Namespace) -> int:
         argv += ["--against", program_path(args, args.against)]
     if args.calcs is not None:
         argv += ["--calcs", program_path(args, args.calcs)]
+    if args.stored is not None:
+        argv += ["--stored", program_path(args, args.stored)]
     argv += ring_argv(args)
     return start(args, game, argv, args.out)
 
@@ -890,6 +893,12 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         help="a lockstep replay shares its frames with another run of the "
         "case through this file: a native run compares, any other publishes",
+    )
+    replay_parser.add_argument(
+        "--stored",
+        type=Path,
+        help="a native replay compares the frames of its shots, as a lockstep "
+        "replay does, with another run's screenshots in DIR/shots/",
     )
     replay_parser.add_argument(
         "--ring-out",

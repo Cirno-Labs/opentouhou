@@ -110,6 +110,11 @@ typedef struct {
     // differ; any other run publishes its frames. With shots, both runs
     // hand over only the frames that shots selects.
     const char *ring_path;
+    // Gives the directory of another run's screenshots, shots/FRAME.png,
+    // such as the original's, or nullptr. A native replay compares the
+    // frames of its shots with those as a lockstep replay compares them
+    // with a live run's, and writes the same outputs.
+    const char *stored_dir;
     // Receives, in shots/, the other run's frame of each pair that
     // differs, or nothing when nullptr.
     const char *ring_out_dir;
