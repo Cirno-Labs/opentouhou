@@ -34,10 +34,16 @@
 // the ones it wrote, up to the run's max_pairs: the first, then the
 // strongest.
 typedef struct {
+    IMAGE run;
+    IMAGE other;
+} M_KEPT_PAIR;
+
+typedef struct {
     uint32_t frames;
     uint32_t different_frames;
     uint32_t first_different_frame;
     ARRAY(SHOT_DIFF) pairs;
+    ARRAY(M_KEPT_PAIR) kept;
     uint8_t max_delta;
     int64_t pixels;
     SHOT_BOX box;
@@ -305,6 +311,7 @@ static RESULT M_OpenRing(DRIVER *const driver)
         }
     }
     Array_Create(&driver->lockstep.pairs, Arena_Allocator(&driver->arena));
+    Array_Create(&driver->lockstep.kept, &g_HeapAllocator);
     const FRAME_RING_LIMITS limits = {
         .start_ms = M_RING_START_MS,
         .stall_ms = M_RING_STALL_MS,
@@ -594,6 +601,23 @@ static int32_t M_PairSlot(
     return weakest;
 }
 
+static IMAGE M_CopyImage(const IMAGE *const src)
+{
+    IMAGE dst = Image_Create(src->width, src->height, &g_HeapAllocator);
+    memcpy(
+        dst.pixels, src->pixels, (size_t)src->width * (size_t)src->height * 4);
+    return dst;
+}
+
+static void M_FreeKept(M_LOCKSTEP *const lockstep)
+{
+    for (int32_t i = 0; i < lockstep->kept.count; i++) {
+        Image_Free(&lockstep->kept.items[i].run);
+        Image_Free(&lockstep->kept.items[i].other);
+    }
+    Array_Free(&lockstep->kept);
+}
+
 // Compares screen with the other run's frame and keeps the pair when it
 // differs and is among the strongest so far.
 static RESULT M_CompareRing(DRIVER *const driver, const IMAGE *const screen)
@@ -626,20 +650,28 @@ static RESULT M_CompareRing(DRIVER *const driver, const IMAGE *const screen)
             lockstep->max_delta = diff.max_delta;
         }
         const int32_t slot = M_PairSlot(lockstep, &diff, run->max_pairs);
-        if (slot >= 0 && slot < lockstep->pairs.count) {
-            result = Compare_RemovePair(
-                lockstep->pairs.items[slot].frame, run->out_dir,
-                run->ring_out_dir);
-        }
-        if (slot >= 0 && IS_OK(result)) {
-            result = Compare_WritePair(
-                screen, &other, driver->frame, run->out_dir, run->ring_out_dir);
-        }
-        if (slot >= 0 && IS_OK(result)) {
-            if (slot == lockstep->pairs.count) {
-                Array_Append(&lockstep->pairs, diff);
+        if (slot >= 0) {
+            if (run->max_pairs > 0) {
+                M_KEPT_PAIR pair = {
+                    .run = M_CopyImage(screen),
+                    .other = M_CopyImage(&other),
+                };
+                if (slot == lockstep->pairs.count) {
+                    Array_Append(&lockstep->pairs, diff);
+                    Array_Append(&lockstep->kept, pair);
+                } else {
+                    Image_Free(&lockstep->kept.items[slot].run);
+                    Image_Free(&lockstep->kept.items[slot].other);
+                    lockstep->pairs.items[slot] = diff;
+                    lockstep->kept.items[slot] = pair;
+                }
             } else {
-                lockstep->pairs.items[slot] = diff;
+                result = Compare_WritePair(
+                    screen, &other, driver->frame, run->out_dir,
+                    run->ring_out_dir);
+                if (IS_OK(result)) {
+                    Array_Append(&lockstep->pairs, diff);
+                }
             }
         }
         driver->lockstep_over = run->stop_at_first;
@@ -933,14 +965,16 @@ static void M_WriteLockstepPairs(DRIVER *const driver, WRITER *const out)
     qsort(
         driver->lockstep.pairs.items, (size_t)driver->lockstep.pairs.count,
         sizeof(SHOT_DIFF), M_CompareFrames);
-    const char *const head = "frame\tdifferent_pixels\tmax_delta\n";
+    const char *const head =
+        "frame\tdifferent_pixels\tmax_delta\ttotal_delta\n";
     Writer_WriteBytes(out, head, strlen(head));
     for (int32_t i = 0; i < driver->lockstep.pairs.count; i++) {
         const SHOT_DIFF *const diff = &driver->lockstep.pairs.items[i];
-        char line[64];
+        char line[96];
         const int length = snprintf(
-            line, sizeof(line), "%" PRIu32 "\t%lld\t%u\n", diff->frame,
-            (long long)diff->different_pixels, diff->max_delta);
+            line, sizeof(line), "%" PRIu32 "\t%lld\t%u\t%lld\n", diff->frame,
+            (long long)diff->different_pixels, diff->max_delta,
+            (long long)diff->total_delta);
         Writer_WriteBytes(out, line, (size_t)length);
     }
 }
@@ -1007,6 +1041,13 @@ static RESULT M_Finish(DRIVER *const driver, const ZIP_ENTRY *const state)
             &driver->different_shots));
     }
     if (M_Compares(driver)) {
+        for (int32_t i = 0; i < driver->lockstep.kept.count; i++) {
+            MUST(Compare_WritePair(
+                &driver->lockstep.kept.items[i].run,
+                &driver->lockstep.kept.items[i].other,
+                driver->lockstep.pairs.items[i].frame, run->out_dir,
+                run->ring_out_dir));
+        }
         MUST(M_WriteFile(driver, "shots.tsv", M_WriteLockstepPairs));
     }
     return M_WriteFile(driver, "report.ini", M_WriteReport);
@@ -1047,6 +1088,7 @@ RESULT Driver_Close(
     *differs = driver->diff.differs || driver->different_shots != 0
         || driver->different_choices != 0
         || driver->lockstep.different_frames != 0;
+    M_FreeKept(&driver->lockstep);
     Script_Free(&driver->script);
     Script_Free(&driver->recorded);
     Arena_Free(&driver->arena);

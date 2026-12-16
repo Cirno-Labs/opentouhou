@@ -133,8 +133,10 @@ static void M_UpdateRate(M_NATIVE *const native)
 
 static RESULT M_OpenVideo(M_NATIVE *const native)
 {
-    // Prefers the offscreen driver, which needs no desktop, and falls back
-    // to the platform's driver with a hidden window.
+#ifndef _WIN32
+    // Prefers the offscreen driver on Linux/macOS, which needs no desktop,
+    // and falls back to the platform's driver with a hidden window. Windows
+    // uses WGL via the platform driver (offscreen requires EGL).
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
@@ -142,6 +144,10 @@ static RESULT M_OpenVideo(M_NATIVE *const native)
             !SDL_Init(SDL_INIT_VIDEO), "Cannot initialize SDL: %s",
             SDL_GetError());
     }
+#else
+    FAIL_IF(
+        !SDL_Init(SDL_INIT_VIDEO), "Cannot initialize SDL: %s", SDL_GetError());
+#endif
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(

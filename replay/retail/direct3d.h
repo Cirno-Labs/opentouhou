@@ -16,5 +16,9 @@ bool Direct3d_Install(
 // the next call. They draw from Direct3d_Install on.
 void Direct3d_SetDrawing(bool draw);
 
+// Controls whether M_Present forwards to the real Present after reading the
+// back buffer. Enabled by default; offscreen/lockstep runs can disable it.
+void Direct3d_SetPresenting(bool present);
+
 // Reads device's back buffer as an RGBA8 image with full alpha.
 RESULT Direct3d_ReadBackBuffer(IDirect3DDevice8 *device, IMAGE *out);

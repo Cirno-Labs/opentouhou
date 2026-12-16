@@ -21,7 +21,7 @@
 #endif
 
 #define M_MAGIC 0x5048544fu // "OTHP"
-#define M_SLOTS 4u
+#define M_SLOTS 16u
 #define M_SPINS 2000
 
 // The state of each side in the file.

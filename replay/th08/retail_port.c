@@ -1,3 +1,4 @@
+#include "replay/retail/iat.h"
 #include "replay/retail/patch.h"
 #include "replay/retail/retail.h"
 #include "replay/th08/addresses.h"
@@ -66,7 +67,17 @@ static bool M_IsLoaded(void)
         || app->sub_thread_running != 0) {
         return false;
     }
-    return RETAIL_MAIN_MENU_PTR->loading_state == 0;
+    const RETAIL_MAIN_MENU *const menu = RETAIL_MAIN_MENU_PTR;
+    if (menu == nullptr) {
+        return true;
+    }
+    MEMORY_BASIC_INFORMATION mbi = {};
+    if (VirtualQuery(&menu->loading_state, &mbi, sizeof(mbi)) == 0
+        || mbi.State != MEM_COMMIT
+        || (mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD)) != 0) {
+        return true;
+    }
+    return menu->loading_state == 0;
 }
 
 // Tells whether the game manager holds a stage's end without a load: a

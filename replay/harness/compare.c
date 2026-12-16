@@ -143,16 +143,19 @@ void Compare_Scan(
         }
         for (int32_t x = 0; x < a->width; x++) {
             uint8_t largest = 0;
+            uint32_t sum = 0;
             for (size_t c = 0; c < 4; c++) {
                 const uint8_t ca = pa[x * 4 + c];
                 const uint8_t cb = pb[x * 4 + c];
                 const uint8_t delta = ca > cb ? ca - cb : cb - ca;
                 largest = delta > largest ? delta : largest;
+                sum += delta;
             }
             if (largest <= tolerance) {
                 continue;
             }
             diff.different_pixels++;
+            diff.total_delta += (int64_t)sum;
             diff.max_delta =
                 largest > diff.max_delta ? largest : diff.max_delta;
             bounds.left = x < bounds.left ? x : bounds.left;

@@ -38,6 +38,8 @@ typedef struct {
 typedef struct {
     uint32_t frame;
     int64_t different_pixels;
+    // Sum of per-channel absolute differences across differing pixels.
+    int64_t total_delta;
     // Gives the largest difference of one channel.
     uint8_t max_delta;
 } SHOT_DIFF;
