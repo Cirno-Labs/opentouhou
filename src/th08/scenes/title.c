@@ -754,7 +754,8 @@ static bool M_NextInfo(M_TITLE *const title)
 
 // Runs the info screens. The original shows them inside the calc that adds
 // the title, so what the title starts after the last screen runs in that
-// same calc: the fade in, then the title's first update.
+// same calc: the fade in, then the title's first update. No other calc
+// runs while a screen shows.
 static CHAIN_STATUS M_CalcInfo(void *const arg)
 {
     M_TITLE *const title = &m_Title;
@@ -767,7 +768,7 @@ static CHAIN_STATUS M_CalcInfo(void *const arg)
     }
     title->info_frames++;
     if (title->info_frames < M_INFO_FRAMES || M_NextInfo(title)) {
-        return CHAIN_CONTINUE;
+        return CHAIN_STOP;
     }
     title->info = M_INFO_COUNT;
     Anm_FreeSurface(0);
