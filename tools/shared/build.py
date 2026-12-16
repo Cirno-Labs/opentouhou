@@ -125,8 +125,9 @@ def run_tests(
 
 
 def check_test_times(root: Path) -> None:
-    """Fail when a test of the last run in the build directory root took
-    longer than half a second, also when tools/slow_tests runs it again."""
+    """Fail when a test case of the last run in the build directory root
+    took longer than half a second, also when tools/slow_tests runs it
+    again."""
     subprocess.check_call(
         [sys.executable, str(REPO_DIR / "tools/slow_tests"), str(root)]
     )

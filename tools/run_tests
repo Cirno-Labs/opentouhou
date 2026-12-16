@@ -31,9 +31,9 @@ passes keeps a stamp under the build directory's test-stamps; one that
 fails keeps none. A test that runs no executable of the build, such as a
 test of the Python tools, runs every time.
 
-Each test that runs writes a line of its name, result and duration to
-the testlog.json of the first build directory's meson-logs, as Meson
-does, for tools/slow_tests; --testlog writes them elsewhere. --test runs
+Each test that runs writes a line of its name, result, duration and
+output to the testlog.json of the first build directory's meson-logs, as
+Meson does, for tools/slow_tests; --testlog writes them elsewhere. --test runs
 only the tests of that name.
 """
 
@@ -385,6 +385,7 @@ def main() -> int:
                     "name": outcome.test.name,
                     "result": outcome.status.split()[0],
                     "duration": outcome.seconds,
+                    "stdout": outcome.output,
                 }
                 log.write(json.dumps(entry) + "\n")
             if outcome.status == "SKIP":
