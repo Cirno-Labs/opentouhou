@@ -1,6 +1,7 @@
 """Tests of tools/slow_tests and the testlog that tools/run_tests writes."""
 
 import contextlib
+import dataclasses
 import importlib.machinery
 import importlib.util
 import io
@@ -11,6 +12,7 @@ import tempfile
 import unittest
 import unittest.mock
 from pathlib import Path
+from typing import Any
 
 TOOLS_DIR = Path(__file__).resolve().parents[2] / "tools"
 
@@ -26,8 +28,9 @@ LOADER.exec_module(SLOW_TESTS)
 
 class SlowTestsTest(unittest.TestCase):
     """Runs the tools on a build directory of one test, a shell script
-    that exits with the status in a file and sleeps on the runs that a
-    file lists."""
+    that counts its runs in a file and exits with the status in another.
+    The reruns of tools/slow_tests take the durations that slow_runs
+    gives them rather than the clock's, so no case hangs on a margin."""
 
     def setUp(self) -> None:
         self.dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -38,13 +41,12 @@ class SlowTestsTest(unittest.TestCase):
         program = self.build / "test_fake"
         self.runs = self.dir / "runs"
         self.runs.write_text("0")
-        self.sleepy = self.dir / "sleepy"
-        self.sleepy.write_text("")
+        # The runs, counted from 1, that take longer than the limit.
+        self.slow_runs: set[int] = set()
         program.write_text(
             "#!/bin/sh\n"
             f"run=$(($(cat '{self.runs}') + 1))\n"
             f"echo $run > '{self.runs}'\n"
-            f"grep -qx $run '{self.sleepy}' && sleep 0.06\n"
             f"exit $(cat '{self.status}')\n"
         )
         program.chmod(0o755)
@@ -72,8 +74,18 @@ class SlowTestsTest(unittest.TestCase):
         """Return the exit status and the output of tools/slow_tests."""
         argv = ["slow_tests", str(self.build), *flags]
         output = io.StringIO()
+        run_tests = SLOW_TESTS.RUN_TESTS
+        run_test = run_tests.run_test
+
+        def timed_run(test: Any) -> Any:
+            outcome = run_test(test)
+            run = int(self.runs.read_text())
+            seconds = 9.0 if run in self.slow_runs else 0.1
+            return dataclasses.replace(outcome, seconds=seconds)
+
         with (
             unittest.mock.patch.object(sys, "argv", argv),
+            unittest.mock.patch.object(run_tests, "run_test", timed_run),
             contextlib.redirect_stdout(output),
         ):
             status = SLOW_TESTS.main()
@@ -97,10 +109,11 @@ class SlowTestsTest(unittest.TestCase):
         self.assertEqual(self.slow_tests()[0], 0)
 
     def test_counts_a_slow_test_by_its_fastest_rerun(self) -> None:
-        # The first and last reruns sleep past the limit, the second not.
+        # The first and last reruns take longer than the limit, the second
+        # not.
         self.write_testlog(9.0)
-        self.sleepy.write_text("1\n3\n")
-        self.assertEqual(self.slow_tests("--limit=0.03")[0], 0)
+        self.slow_runs = {1, 3}
+        self.assertEqual(self.slow_tests()[0], 0)
         self.assertEqual(self.runs.read_text().strip(), "3")
 
     def test_lists_a_test_slow_in_every_rerun(self) -> None:
