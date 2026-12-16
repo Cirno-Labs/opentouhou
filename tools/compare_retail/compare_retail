@@ -10,8 +10,9 @@ are case files, directories of them, or a game such as th08 for every case
 of that game in the cases checkout.
 
 export copies runs into flat folders, one per run, that need no tools to
-read: summary.txt with a row per case, and per case CASE.report.ini,
-CASE.frames.txt (every differing frame) and the kept pairs as
+read, and run --flat does so as it ends: summary.txt with a row per case,
+and per case CASE.report.ini, CASE.frames.txt (every differing frame)
+and the kept pairs as
 CASE_FFFFFF_original.png, _port.png and _delta.png.
 
 view shows a run, as run or export wrote it, in a browser: its cases,
@@ -248,6 +249,9 @@ def lockstep(args: argparse.Namespace) -> int:
             print(line, flush=True)
             failed += line.startswith("FAIL")
     print(f"{len(cases)} cases, {failed} failed")
+    if args.flat is not None:
+        out = args.flat / args.grid.name
+        print(f"{out}: {export_run(args.grid, out)} cases")
     return 1 if failed else 0
 
 
@@ -357,37 +361,46 @@ def case_info(name: str, case: RunCase) -> dict:
     }
 
 
+def export_run(run: Path, out: Path) -> int:
+    """Copies run into the flat folder out and returns its count of
+    cases."""
+    cases = read_run(run)
+    if not cases:
+        return 0
+    out.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for name, case in cases.items():
+        shutil.copyfile(case.report, out / f"{name}.report.ini")
+        if case.frames is not None:
+            text = case.frames.read_text()
+            if not case.complete and not text.startswith(KEPT_ONLY[:1]):
+                text = KEPT_ONLY + text
+            (out / f"{name}.frames.txt").write_text(text)
+        for frame, sides in case.pairs.items():
+            for side, image in sides.items():
+                shutil.copyfile(image, out / f"{name}_{frame:06d}_{side}.png")
+        counts = lockstep_counts(case.report)
+        rows.append(
+            [name]
+            + [counts.get(key, "") for key in SUMMARY_KEYS]
+            + [str(len(case.pairs)), "all" if case.complete else "kept"]
+        )
+    head = ["case", *SUMMARY_KEYS, "kept_pairs", "frames_txt"]
+    lines = ["\t".join(row) + "\n" for row in [head, *rows]]
+    (out / "summary.txt").write_text("".join(lines))
+    return len(cases)
+
+
 def export(args: argparse.Namespace) -> int:
     status = 0
     for run in args.runs:
-        cases = read_run(run)
-        if not cases:
+        out = args.out / run.name
+        count = export_run(run, out)
+        if count:
+            print(f"{out}: {count} cases")
+        else:
             print(f"{run}: no cases", file=sys.stderr)
             status = 1
-            continue
-        out = args.out / run.name
-        out.mkdir(parents=True, exist_ok=True)
-        rows = []
-        for name, case in cases.items():
-            shutil.copyfile(case.report, out / f"{name}.report.ini")
-            if case.frames is not None:
-                text = case.frames.read_text()
-                if not case.complete and not text.startswith(KEPT_ONLY[:1]):
-                    text = KEPT_ONLY + text
-                (out / f"{name}.frames.txt").write_text(text)
-            for frame, sides in case.pairs.items():
-                for side, image in sides.items():
-                    shutil.copyfile(image, out / f"{name}_{frame:06d}_{side}.png")
-            counts = lockstep_counts(case.report)
-            rows.append(
-                [name]
-                + [counts.get(key, "") for key in SUMMARY_KEYS]
-                + [str(len(case.pairs)), "all" if case.complete else "kept"]
-            )
-        head = ["case", *SUMMARY_KEYS, "kept_pairs", "frames_txt"]
-        lines = ["\t".join(row) + "\n" for row in [head, *rows]]
-        (out / "summary.txt").write_text("".join(lines))
-        print(f"{out}: {len(cases)} cases")
     return status
 
 
@@ -490,6 +503,9 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument("--prefixes", type=Path)
     run_parser.add_argument("--timeout", type=float, default=14400)
     run_parser.add_argument("--native-program", type=Path)
+    run_parser.add_argument(
+        "--flat", type=Path, help="also copy the run into OUT/RUN, flat"
+    )
     run_parser.set_defaults(run=lockstep)
 
     export_parser = verbs.add_parser("export", help="copy runs into flat folders")

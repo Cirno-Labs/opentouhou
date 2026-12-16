@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parents[2]
+COMPARE = Path(__file__).resolve().parent / "compare_retail"
 REQUIRED_KEYS = (
     "ssh_host",
     "wsl_work_dir",
@@ -225,7 +226,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--config", type=Path, default=REPO_DIR / ".replay-remote.ini")
     p.add_argument("--action", choices=("compare", "make-cases"), default="compare")
     p.add_argument("--kind", choices=("scripts", "rpy"), default="scripts")
-    p.add_argument("--out", type=Path, help="pull minted cases or grid here")
+    p.add_argument(
+        "--out",
+        type=Path,
+        help="make-cases: pull the cases here; compare: write the run flat to OUT/NAME",
+    )
     p.add_argument("--mode", choices=("win",), default="win")
     p.add_argument("--jobs", type=int, default=1)
     p.add_argument("--tolerance", type=int, default=1)
@@ -235,7 +240,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--thcrap", help="override wsl_thcrap_dir from config")
     p.add_argument("--no-sync", action="store_true")
     p.add_argument("--no-build", action="store_true")
-    p.add_argument("--grid-name", default="grid")
+    p.add_argument("--name", default="run", help="the run's name")
     args = p.parse_args(argv)
 
     def _on_sigterm(_signum: int, _frame: object) -> None:
@@ -260,8 +265,8 @@ def main(argv: list[str] | None = None) -> int:
     data_subdir = cfg.get(f"game.{args.game}", "data_subdir", fallback=args.game)
 
     wt_id = hashlib.sha1(str(REPO_DIR).encode()).hexdigest()[:8]
-    safe_grid = re.sub(r"[^A-Za-z0-9._-]", "_", args.grid_name)
-    run_id = f"{safe_grid}-{wt_id}-{os.getpid()}-{int(time.time())}"
+    safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", args.name)
+    run_id = f"{safe_name}-{wt_id}-{os.getpid()}-{int(time.time())}"
     wsl_src = f"{wsl_work}/src-{wt_id}"
     src_lock = f"{wsl_work}/locks/src-{wt_id}.lock"
     shared_lock = f"{wsl_work}/locks/stage-shared.lock"
@@ -355,7 +360,7 @@ def main(argv: list[str] | None = None) -> int:
         win_native = f"{win_run}\\build\\win\\release\\{g}native.exe"
         win_cmd = (
             f'"{win_py}" "{win_run}\\tools\\compare_retail\\compare_retail" '
-            f'run "{win_work}\\{args.grid_name}-win" {win_cases} '
+            f'run "{win_work}\\{args.name}-win" {win_cases} '
             f'--data "{win_data}" --native-program "{win_native}"{extra} '
             f"--jobs {args.jobs} --tolerance {args.tolerance} "
             f"--max-pairs {args.max_pairs} --timeout {args.timeout}"
@@ -368,21 +373,18 @@ def main(argv: list[str] | None = None) -> int:
     try:
         rc = run_win_stream(host, win_cmd, run_id)
         print(f"Total remote wall time: {time.monotonic() - t0:.2f} s", flush=True)
-        if rc == 0 and args.out is not None:
-            src_dir = (
-                f"{wsl_win_run}/mint-out"
-                if capture
-                else f"{wsl_win_work}/{args.grid_name}-win"
-            )
-            pull_dir(
-                host,
-                distro,
-                src_dir,
-                f"{win_run}\\out.tar",
-                f"{wsl_win_run}/out.tar",
-                args.out,
-            )
-            print(f"Pulled output to {args.out}", flush=True)
+        tars = (f"{win_run}\\out.tar", f"{wsl_win_run}/out.tar")
+        if capture and rc == 0 and args.out is not None:
+            pull_dir(host, distro, f"{wsl_win_run}/mint-out", *tars, args.out)
+            print(f"Pulled the cases to {args.out}", flush=True)
+        # A run whose cases differ or fail still has a report to read.
+        if not capture and rc in (0, 1) and args.out is not None:
+            with tempfile.TemporaryDirectory() as temp:
+                run = Path(temp) / safe_name
+                remote_run = f"{wsl_win_work}/{args.name}-win"
+                pull_dir(host, distro, remote_run, *tars, run)
+                export = [sys.executable, str(COMPARE), "export", str(args.out)]
+                subprocess.run([*export, str(run)], check=True)
         return rc
     except KeyboardInterrupt:
         return 130
