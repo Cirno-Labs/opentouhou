@@ -28,6 +28,7 @@ static GFX_PASS m_Pass;
 static int32_t m_Copies;
 static IMAGE m_Screen;
 static int32_t m_Reads;
+static bool m_ScreenPreserved;
 static uintptr_t m_NextHandle;
 
 static RESULT M_Init(
@@ -149,6 +150,7 @@ static void M_BeginPass(
     m_Pass = pass;
     if (pass == GFX_PASS_SCREEN) {
         Array_Clear(&m_Quads);
+        m_ScreenPreserved = preserve;
     } else {
         Array_Clear(&m_Window);
         Array_Clear(&m_WindowViews);
@@ -230,6 +232,7 @@ void GfxRecorder_Start(void)
     Array_Create(&m_Textures, &g_HeapAllocator);
     m_Copies = 0;
     m_Reads = 0;
+    m_ScreenPreserved = false;
     if (!Result_Log(
             Gfx_InitBackend(&m_Backend, nullptr, 640, 480), LOG_LEVEL_ERROR)) {
         LOG_FATAL("Cannot start the graphics recorder");
@@ -304,6 +307,11 @@ void GfxRecorder_SetScreen(const IMAGE *const image)
 int32_t GfxRecorder_ReadCount(void)
 {
     return m_Reads;
+}
+
+bool GfxRecorder_ScreenPreserved(void)
+{
+    return m_ScreenPreserved;
 }
 
 const GFX_VERTEX *GfxRecorder_Blend(const float t, const int32_t index)

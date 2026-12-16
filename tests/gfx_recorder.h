@@ -42,6 +42,10 @@ void GfxRecorder_SetScreen(const IMAGE *image);
 // Returns how many times the screen was read back since GfxRecorder_Start.
 int32_t GfxRecorder_ReadCount(void);
 
+// Returns whether the last screen pass kept the screen of the tick before
+// instead of clearing it.
+bool GfxRecorder_ScreenPreserved(void);
+
 // Presents the last tick, blended toward the tick before by t, and returns
 // the vertices of quad index as the window draws them.
 const GFX_VERTEX *GfxRecorder_Blend(float t, int32_t index);
