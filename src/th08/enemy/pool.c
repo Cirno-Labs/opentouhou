@@ -147,7 +147,7 @@ static bool M_IsFollower(const ENEMY *const enemy)
     return enemy->followers.leader != nullptr;
 }
 
-static int32_t M_CountFollowers(const ENEMY *const enemy)
+int32_t Enemy_CountFollowers(const ENEMY *const enemy)
 {
     if (M_IsFollower(enemy)) {
         return 0;
@@ -1676,7 +1676,7 @@ static uint32_t M_FollowerTint(const int32_t count)
 // Lets the followers of leader go, collecting them with collect.
 static void M_ReleaseList(ENEMY *const leader, const bool collect)
 {
-    int32_t count = M_CountFollowers(leader);
+    int32_t count = Enemy_CountFollowers(leader);
     if (count == 0) {
         return;
     }
