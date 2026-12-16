@@ -154,6 +154,29 @@ class CompareRetailTest(unittest.TestCase):
                 MODULE.read_frames(grid[name].frames),
             )
 
+    def test_export_again_replaces_only_the_cases_it_holds(self) -> None:
+        self.make_run()
+        self.write_report("a_en", 1)
+        self.write_frames("a_en", ["1\t4\t9\t36\t0\t0\t2\t2\n"])
+        self.add_pair("a_en", 1, (0, 0, 0), (9, 0, 0))
+        out = self.dir / "out"
+        main("export", out, self.grid)
+        # The same run name again, with a fixed a that differs only at 3.
+        self.grid = self.dir / "again" / "grid"
+        self.write_report("a", 1)
+        self.write_frames("a", ["3\t2\t3\t6\t0\t0\t1\t2\n"])
+        self.add_pair("a", 3, (0, 0, 0), (3, 0, 0))
+        status, _ = main("export", out, self.grid)
+        self.assertEqual(status, 0)
+        flat = out / "grid"
+        self.assertEqual(sorted(flat.glob("a_0*")), sorted(flat.glob("a_000003_*")))
+        self.assertTrue((flat / "a_en_000001_port.png").is_file())
+        self.assertTrue((flat / "b_000002_port.png").is_file())
+        summary = (flat / "summary.txt").read_text().splitlines()
+        rows = [row.split("\t") for row in summary[1:]]
+        want = [("a", "1"), ("a_en", "1"), ("b", "1")]
+        self.assertEqual([(row[0], row[2]) for row in rows], want)
+
     def test_export_fails_on_a_folder_without_cases(self) -> None:
         self.grid.mkdir()
         with redirect_stdout(StringIO()), mock.patch("sys.stderr", StringIO()):

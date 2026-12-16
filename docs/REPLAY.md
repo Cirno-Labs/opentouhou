@@ -189,7 +189,10 @@ frame that differs, worst first by pixels times the largest difference,
 and the kept pairs side by side with zoom. RUN is a run or a folder that
 `compare_retail export OUT RUN...` wrote: one flat folder per run, with
 `summary.txt`, and per case `CASE.report.ini`, `CASE.frames.txt` and
-`CASE_FFFFFF_original.png`, `_port.png` and `_delta.png`. `--host
+`CASE_FFFFFF_original.png`, `_port.png` and `_delta.png`. Exporting
+a run of some cases into a folder that already holds them replaces
+those cases' files only, and `summary.txt` lists every case in the
+folder, so a fixed case can be run again into a baseline. `--host
 0.0.0.0` serves it to other machines; the screenshots come from the
 original game, so keep it to a private network. `just
 replay::compare-view RUN` runs it.
