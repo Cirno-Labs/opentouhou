@@ -90,6 +90,12 @@ struct DRIVER {
     uint32_t different_shots;
     // Links a lockstep run to the other run, or is nullptr.
     FRAME_RING *ring;
+    // Counts the calcs that a publishing run skipped since its last frame.
+    uint32_t skipped_calcs;
+    // Holds the other run's frame of a comparing run, which
+    // Driver_StartFrame receives and Driver_EndFrame compares and releases.
+    IMAGE other;
+    bool has_other;
     // Tells that a lockstep run ends early: the other run ended, or
     // --stop-at-first met a pair that differs.
     bool lockstep_over;
@@ -499,6 +505,43 @@ const SCRIPT_CLOCK *Driver_Clocks(
     return Script_Clocks(script, driver->frame, count);
 }
 
+void Driver_SkipCalc(DRIVER *const driver)
+{
+    driver->skipped_calcs++;
+}
+
+// Receives the other run's next frame into driver->other, with the calcs
+// that it skipped before it.
+static RESULT M_ReceiveOther(
+    DRIVER *const driver, uint32_t *const skipped_calcs)
+{
+    bool ended = false;
+    MUST(
+        FrameRing_Receive(driver->ring, &driver->other, skipped_calcs, &ended));
+    FAIL_IF(ended, "the other run ended first");
+    driver->has_other = true;
+    return OK;
+}
+
+// A sampled run meets the other run only on the frames that it compares,
+// so the calcs skipped in between reach it with the next of those frames.
+RESULT Driver_StartFrame(DRIVER *const driver)
+{
+    if (driver->ring == nullptr || !M_Compares(driver)
+        || !Driver_WantsShot(driver)) {
+        return OK;
+    }
+    uint32_t skipped_calcs = 0;
+    MUST(
+        M_ReceiveOther(driver, &skipped_calcs), "frame %" PRIu32,
+        driver->frame);
+    const PORT *const port = driver->port;
+    if (skipped_calcs > 0 && port->run_skipped_calcs != nullptr) {
+        port->run_skipped_calcs(port->context, skipped_calcs);
+    }
+    return OK;
+}
+
 void Driver_EndCalc(DRIVER *const driver)
 {
     driver->port->sample(driver->port->context, driver->row);
@@ -662,10 +705,12 @@ static bool M_HasKeptPair(
 static RESULT M_CompareRing(DRIVER *const driver, const IMAGE *const screen)
 {
     const RUN *const run = driver->run;
-    IMAGE other;
-    bool ended = false;
-    MUST(FrameRing_Receive(driver->ring, &other, &ended));
-    FAIL_IF(ended, "the other run ended first");
+    if (!driver->has_other) {
+        uint32_t skipped_calcs = 0;
+        MUST(M_ReceiveOther(driver, &skipped_calcs));
+    }
+    const IMAGE other = driver->other;
+    driver->has_other = false;
     SHOT_DIFF diff;
     SHOT_BOX box;
     Compare_Scan(screen, &other, driver->frame, run->tolerance, &diff, &box);
@@ -735,7 +780,10 @@ static RESULT M_Lockstep(DRIVER *const driver, const IMAGE *const screen)
     if (M_Compares(driver)) {
         return M_CompareRing(driver, screen);
     }
-    return FrameRing_Publish(driver->ring, screen, &driver->lockstep_over);
+    const uint32_t skipped_calcs = driver->skipped_calcs;
+    driver->skipped_calcs = 0;
+    return FrameRing_Publish(
+        driver->ring, screen, skipped_calcs, &driver->lockstep_over);
 }
 
 RESULT Driver_EndFrame(DRIVER *const driver, const IMAGE *const screen)

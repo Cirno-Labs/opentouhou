@@ -28,18 +28,26 @@ static bool M_Publish(
 {
     screen->pixels[0] = mark;
     bool ended = true;
-    return Result_Ignore(FrameRing_Publish(ring, screen, &ended)) && !ended;
+    const RESULT published = FrameRing_Publish(ring, screen, mark, &ended);
+    return Result_Ignore(published) && !ended;
 }
 
-// Returns the mark of the next frame, or -1 when none comes.
+// Returns the mark of the next frame, or -1 when none comes or the
+// skipped calcs that came with it are not its mark.
 static int32_t M_Receive(FRAME_RING *const ring)
 {
     IMAGE frame;
+    uint32_t skipped_calcs = 0;
     bool ended = true;
-    if (!Result_Ignore(FrameRing_Receive(ring, &frame, &ended)) || ended) {
+    const RESULT received =
+        FrameRing_Receive(ring, &frame, &skipped_calcs, &ended);
+    if (!Result_Ignore(received) || ended) {
         return -1;
     }
     const int32_t mark = frame.pixels[0];
+    if (skipped_calcs != (uint32_t)mark) {
+        return -1;
+    }
     FrameRing_Release(ring);
     return mark;
 }
@@ -81,7 +89,7 @@ TEST(a_full_ring_fails_once_the_comparer_failed)
     }
     FrameRing_Close(reader, false);
     bool ended = false;
-    CHECK(!Result_Ignore(FrameRing_Publish(writer, &screen, &ended)));
+    CHECK(!Result_Ignore(FrameRing_Publish(writer, &screen, 0, &ended)));
     Image_Free(&screen);
     FrameRing_Close(writer, false);
 }
@@ -96,7 +104,7 @@ TEST(a_full_ring_fails_when_the_comparer_stalls)
         CHECK(M_Publish(writer, &screen, i));
     }
     bool ended = false;
-    CHECK(!Result_Ignore(FrameRing_Publish(writer, &screen, &ended)));
+    CHECK(!Result_Ignore(FrameRing_Publish(writer, &screen, 0, &ended)));
     Image_Free(&screen);
     FrameRing_Close(writer, false);
     FrameRing_Close(reader, false);
@@ -126,8 +134,11 @@ TEST(a_finished_publisher_ends_the_comparer_after_its_frames)
     FrameRing_Close(writer, true);
     CHECK_EQ_INT(M_Receive(reader), 7);
     IMAGE frame;
+    uint32_t skipped_calcs = 0;
     bool ended = false;
-    CHECK(Result_Ignore(FrameRing_Receive(reader, &frame, &ended)));
+    const RESULT received =
+        FrameRing_Receive(reader, &frame, &skipped_calcs, &ended);
+    CHECK(Result_Ignore(received));
     CHECK(ended);
     FrameRing_Close(reader, true);
 }
@@ -143,7 +154,7 @@ TEST(a_finished_comparer_ends_the_publisher)
     }
     FrameRing_Close(reader, true);
     bool ended = false;
-    CHECK(Result_Ignore(FrameRing_Publish(writer, &screen, &ended)));
+    CHECK(Result_Ignore(FrameRing_Publish(writer, &screen, 0, &ended)));
     CHECK(ended);
     Image_Free(&screen);
     FrameRing_Close(writer, true);

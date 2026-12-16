@@ -26,6 +26,9 @@ typedef struct {
     uint8_t shade;
     // Holds the frames that start with a full repaint, one bit each.
     uint32_t repaints;
+    // Holds, by frame, the calcs that the other lockstep run skipped
+    // before it.
+    uint32_t skipped_calcs[10];
 } M_GAME;
 
 static void M_Sample(void *const context, uint32_t *const row)
@@ -59,6 +62,12 @@ static void M_RequestFullRepaint(void *const context)
 // Runs the fake game under driver, one calc per frame, and returns how
 // the run ended. A person holds shoot from frame 2 to 4 and quits after
 // frame 9.
+static void M_RunSkippedCalcs(void *const context, const uint32_t calcs)
+{
+    M_GAME *const game = context;
+    game->skipped_calcs[game->frame] += calcs;
+}
+
 static bool M_Run(const PORT *const port, const RUN *const run)
 {
     DRIVER *driver;
@@ -68,6 +77,7 @@ static bool M_Run(const PORT *const port, const RUN *const run)
     IMAGE screen = Image_Create(4, 2, &g_HeapAllocator);
     screen.pixels[0] = game->shade;
     while (!Driver_Done(driver) && game->frame < 10) {
+        CHECK(Result_Ignore(Driver_StartFrame(driver)));
         const uint32_t held = game->frame >= 2 && game->frame < 5 ? 0x1 : 0;
         game->score += Driver_Buttons(driver, held);
         Driver_EndCalc(driver);
@@ -681,6 +691,7 @@ TEST(a_lockstep_replay_reports_the_pairs_that_differ)
         .sample = M_Sample,
         .idle = M_Idle,
         .seed = M_Seed,
+        .run_skipped_calcs = M_RunSkippedCalcs,
     };
     const RUN capture = {
         .role = RUN_CAPTURE,
@@ -691,7 +702,8 @@ TEST(a_lockstep_replay_reports_the_pairs_that_differ)
     };
     CHECK(!M_Run(&port, &capture));
     // Publishes a full ring whose frame 2 differs by 9 in one channel and
-    // frame 3 by 1, which the tolerance takes as equal.
+    // frame 3 by 1, which the tolerance takes as equal, and whose frame 1
+    // follows 7 skipped calcs.
     const FRAME_RING_LIMITS limits = { .start_ms = 1000, .stall_ms = 1000 };
     FRAME_RING *writer;
     CHECK(Result_Ignore(
@@ -700,9 +712,11 @@ TEST(a_lockstep_replay_reports_the_pairs_that_differ)
     const uint8_t marks[] = { 0, 0, 9, 1 };
     for (size_t i = 0; i < ARRAY_SIZE(marks); i++) {
         frame.pixels[5] = marks[i];
+        const uint32_t skipped_calcs = i == 1 ? 7 : 0;
         bool ended = true;
-        CHECK(
-            Result_Ignore(FrameRing_Publish(writer, &frame, &ended)) && !ended);
+        const RESULT published =
+            FrameRing_Publish(writer, &frame, skipped_calcs, &ended);
+        CHECK(Result_Ignore(published) && !ended);
     }
     Image_Free(&frame);
     char *args[] = {
@@ -716,6 +730,9 @@ TEST(a_lockstep_replay_reports_the_pairs_that_differ)
     CHECK(M_Parse(args, &arena, &replay));
     CHECK(M_Run(&port, &replay));
     FrameRing_Close(writer, true);
+    CHECK_EQ_INT(game.skipped_calcs[0], 0);
+    CHECK_EQ_INT(game.skipped_calcs[1], 7);
+    CHECK_EQ_INT(game.skipped_calcs[2], 0);
     char *const report = M_ReadText(native_dir, "report.ini");
     CHECK(report != nullptr);
     const char *const lines[] = {
@@ -787,7 +804,8 @@ TEST(a_sampled_lockstep_replay_compares_and_draws_only_its_frames)
         frame.pixels[5] = marks[i];
         bool ended = true;
         CHECK(
-            Result_Ignore(FrameRing_Publish(writer, &frame, &ended)) && !ended);
+            Result_Ignore(FrameRing_Publish(writer, &frame, 0, &ended))
+            && !ended);
     }
     Image_Free(&frame);
     char *args[] = {

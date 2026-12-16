@@ -292,6 +292,7 @@ void Retail_RestartCalc(void)
 
 void Retail_SkipCalc(void)
 {
+    Driver_SkipCalc(m_Retail.driver);
     m_Retail.in_calc = false;
     m_Retail.skipped = true;
 }

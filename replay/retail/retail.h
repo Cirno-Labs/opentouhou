@@ -60,8 +60,9 @@ void Retail_EndCalc(void);
 void Retail_RestartCalc(void);
 
 // Ends a calc in place of Retail_EndCalc when it is no frame, as when a
-// loading thread holds the game: it samples no row, and the Present after
-// it ends no frame.
+// loading thread holds the game: it samples no row, the Present after it
+// ends no frame, and a lockstep run hands the count of such calcs to the
+// other run with its next frame (Driver_SkipCalc).
 void Retail_SkipCalc(void);
 
 // Returns the frame rate that the program's display shows in place of

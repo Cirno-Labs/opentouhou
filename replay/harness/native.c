@@ -232,6 +232,7 @@ static RESULT M_Start(M_NATIVE *const native)
 
 static RESULT M_Frame(M_NATIVE *const native)
 {
+    MUST(Driver_StartFrame(native->driver), "frame %u", native->frame);
     M_SetInput(native, Driver_Buttons(native->driver, 0));
     if (native->port->prepare_input != nullptr) {
         native->port->prepare_input(

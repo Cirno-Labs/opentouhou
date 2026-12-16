@@ -11,8 +11,9 @@
 // FRAME_RING *ring;
 // MUST(FrameRing_Open(path, FRAME_RING_READER, 640, 480, limits, &ring));
 // IMAGE theirs;
+// uint32_t skipped_calcs;
 // bool ended;
-// MUST(FrameRing_Receive(ring, &theirs, &ended));
+// MUST(FrameRing_Receive(ring, &theirs, &skipped_calcs, &ended));
 // ... compare theirs with this run's frame ...
 // FrameRing_Release(ring);
 // FrameRing_Close(ring, true);
@@ -41,14 +42,18 @@ RESULT FrameRing_Open(
     const char *path, FRAME_RING_ROLE role, int32_t width, int32_t height,
     FRAME_RING_LIMITS limits, FRAME_RING **out);
 
-// Copies screen into the next slot once one is free. Sets *ended, and
-// copies nothing, when the reader has closed after a completed run.
-RESULT FrameRing_Publish(FRAME_RING *ring, const IMAGE *screen, bool *ended);
+// Copies screen into the next slot once one is free, with the calcs that
+// the writer skipped since its last frame. Sets *ended, and copies
+// nothing, when the reader has closed after a completed run.
+RESULT FrameRing_Publish(
+    FRAME_RING *ring, const IMAGE *screen, uint32_t skipped_calcs, bool *ended);
 
 // Waits for the next frame and points out at its slot, whose pixels stay
-// valid until FrameRing_Release. Sets *ended when the writer has closed
+// valid until FrameRing_Release, and sets *skipped_calcs to the calcs that
+// the writer skipped before it. Sets *ended when the writer has closed
 // after a completed run and sent every frame.
-RESULT FrameRing_Receive(FRAME_RING *ring, IMAGE *out, bool *ended);
+RESULT FrameRing_Receive(
+    FRAME_RING *ring, IMAGE *out, uint32_t *skipped_calcs, bool *ended);
 
 // Frees the slot of the frame that FrameRing_Receive returned.
 void FrameRing_Release(FRAME_RING *ring);
