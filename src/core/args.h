@@ -84,6 +84,8 @@ typedef enum {
     ARG_EXCLUSIVE,
     // The first option only with each of the others.
     ARG_REQUIRES,
+    // The first option only with at least one of the others.
+    ARG_REQUIRES_ANY,
 } ARG_RULE_TYPE;
 
 typedef struct {

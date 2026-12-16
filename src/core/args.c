@@ -360,28 +360,63 @@ static RESULT M_CheckExclusive(
     return OK;
 }
 
-static RESULT M_CheckOneOf(
-    const M_PARSE *const parse, const ARG_RULE *const rule, const size_t count)
+// Writes the labels of the options of rule from first on into names, as
+// "a, b or c".
+static void M_ListNames(
+    const M_PARSE *const parse, const ARG_RULE *const rule, const size_t first,
+    const size_t count, char *const names, const size_t size)
 {
-    MUST(M_CheckExclusive(parse, rule, count));
-    for (size_t i = 0; i < count; i++) {
-        if (M_Given(parse, rule->options[i])) {
-            return OK;
-        }
-    }
-    char names[256] = "";
-    for (size_t i = 0; i < count; i++) {
+    names[0] = '\0';
+    for (size_t i = first; i < count; i++) {
         const size_t length = strlen(names);
         snprintf(
-            names + length, sizeof(names) - length, "%s%s",
-            i == 0 //
+            names + length, size - length, "%s%s",
+            i == first //
                 ? ""
                 : i + 1 == count //
                     ? " or "
                     : ", ",
             M_RuleLabel(parse, rule->options[i]));
     }
+}
+
+static bool M_GivenFrom(
+    const M_PARSE *const parse, const ARG_RULE *const rule, const size_t first,
+    const size_t count)
+{
+    for (size_t i = first; i < count; i++) {
+        if (M_Given(parse, rule->options[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static RESULT M_CheckOneOf(
+    const M_PARSE *const parse, const ARG_RULE *const rule, const size_t count)
+{
+    MUST(M_CheckExclusive(parse, rule, count));
+    if (M_GivenFrom(parse, rule, 0, count)) {
+        return OK;
+    }
+    char names[256];
+    M_ListNames(parse, rule, 0, count, names, sizeof(names));
     return Args_Fail(parse->schema, "give %s", names);
+}
+
+// Fails when the first option of rule was given without any other.
+static RESULT M_CheckRequiresAny(
+    const M_PARSE *const parse, const ARG_RULE *const rule, const size_t count)
+{
+    if (!M_Given(parse, rule->options[0])
+        || M_GivenFrom(parse, rule, 1, count)) {
+        return OK;
+    }
+    char names[256];
+    M_ListNames(parse, rule, 1, count, names, sizeof(names));
+    return Args_Fail(
+        parse->schema, "%s needs %s", M_RuleLabel(parse, rule->options[0]),
+        names);
 }
 
 static RESULT M_CheckRequires(
@@ -430,6 +465,9 @@ static RESULT M_Check(const M_PARSE *const parse)
             break;
         case ARG_REQUIRES:
             MUST(M_CheckRequires(parse, rule, count));
+            break;
+        case ARG_REQUIRES_ANY:
+            MUST(M_CheckRequiresAny(parse, rule, count));
             break;
         }
     }
