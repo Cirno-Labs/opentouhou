@@ -550,6 +550,16 @@ void Replay_Summarize(const REPLAY_FILE *const file, REPLAY_SUMMARY *const out)
     out->slowdown = file->slowdown;
     memcpy(out->date, file->date, sizeof(out->date));
     memcpy(out->name, file->name, sizeof(out->name));
+    const uint8_t *const card = file->spell_card_name;
+    const uint8_t *const end = memchr(card, 0, sizeof(file->spell_card_name));
+    const size_t length =
+        end != nullptr ? (size_t)(end - card) : sizeof(file->spell_card_name);
+    char *name = nullptr;
+    if (Result_Ignore(Cp932_DecodeText((const char *)card, length, &name))) {
+        snprintf(
+            out->spell_card_name, sizeof(out->spell_card_name), "%s", name);
+        Mem_Free(name);
+    }
     for (int32_t i = 0; i < M_SLOTS; i++) {
         if (file->stages[i] != nullptr) {
             out->stages[i] = true;

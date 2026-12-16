@@ -100,6 +100,7 @@ typedef struct {
     int32_t replay_cursor;
     int32_t replay_stage;
     int32_t replay_scan;
+    ANM_VM card_name; // the spell card name of the chosen replay
     // Holds the info screens still to show, and the frames of the one shown.
     bool infos[M_INFO_COUNT];
     int32_t info;
@@ -552,6 +553,24 @@ static void M_MarkReplay(M_TITLE *const title, const int16_t interrupt)
         17;
 }
 
+// Renders the spell card name of the chosen replay, as the original does
+// for every replay that it opens.
+static void M_RenderCardName(M_TITLE *const title)
+{
+    const REPLAY_SUMMARY *const summary =
+        &title->replays[title->replay_cursor].summary;
+    ANM_VM *const vm = &title->card_name;
+    Anm_ClearVm(vm);
+    Anm_ResetVm(vm);
+    Anm_SetSprite(vm, MENU_FIRST_RESULT_TEXT_SPRITE + 11);
+    vm->anchor = 3;
+    vm->font_width = 15;
+    vm->font_height = 15;
+    const RESULT result =
+        Anm_RenderText(vm, 0xffffff, 0, "%s", summary->spell_card_name);
+    Result_Log(result, LOG_LEVEL_WARNING);
+}
+
 static void M_UpdateReplayList(M_TITLE *const title)
 {
     Menu_MoveCursor(&title->cursor, title->replay_count);
@@ -587,6 +606,7 @@ static void M_UpdateReplayList(M_TITLE *const title)
                && !M_StagePresent(title, title->cursor)) {
             title->cursor++;
         }
+        M_RenderCardName(title);
         return;
     }
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
@@ -862,6 +882,19 @@ static void M_SetRowColor(const bool chosen, const uint32_t other)
     Ascii_SetColor(chosen ? COLOR_WHITE : other);
 }
 
+// Draws the spell card name a row below the score of a spell card replay.
+static void M_DrawCardName(const M_TITLE *const title)
+{
+    ANM_VM vm = title->card_name;
+    vm.pos = g_Menu->sprites[0x61].pos;
+    vm.pos.y += 16.0f;
+    ANM_DRAW draw = Anm_GetScreenDraw();
+    draw.view = Anm_GetScreenView(
+        (VIEWPORT) { 0.0f, 0.0f, 640.0f, 480.0f, 0.0f, 1.0f }, ANM_VIEW_SCREEN);
+    draw.interpolate = true;
+    Anm_DrawUnrotated(&vm, &draw);
+}
+
 static void M_DrawReplayStages(
     const M_TITLE *const title, const REPLAY_SUMMARY *const summary)
 {
@@ -929,6 +962,7 @@ static void M_DrawReplays(const M_TITLE *const title)
                 g_Menu->sprites[0x61].pos,
                 g_Strings[STRING_MENU_SPELL_CARD_SCORE],
                 summary->spell_card + 1, (int32_t)summary->score);
+            M_DrawCardName(title);
         }
     }
     Ascii_SetColor(COLOR_WHITE);
