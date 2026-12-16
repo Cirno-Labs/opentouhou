@@ -7,12 +7,12 @@ import importlib.util
 import io
 import json
 import os
-import subprocess
 import sys
 import tempfile
 import unittest
 import unittest.mock
 from pathlib import Path
+from types import ModuleType
 
 TOOLS_DIR = Path(__file__).resolve().parents[2] / "tools"
 
@@ -20,15 +20,20 @@ sys.path.insert(0, str(TOOLS_DIR))
 
 from shared import stamps
 
-# cached_run runs in this process, which starts it far faster than a new
-# Python each time.
-LOADER = importlib.machinery.SourceFileLoader(
-    "cached_run", str(TOOLS_DIR / "cached_run")
-)
-CACHED_RUN = importlib.util.module_from_spec(
-    importlib.util.spec_from_loader(LOADER.name, LOADER)
-)
-LOADER.exec_module(CACHED_RUN)
+
+def load_tool(name: str) -> ModuleType:
+    """Load the tool of that name in this process, which starts it far
+    faster than a new Python each time."""
+    loader = importlib.machinery.SourceFileLoader(name, str(TOOLS_DIR / name))
+    module = importlib.util.module_from_spec(
+        importlib.util.spec_from_loader(loader.name, loader)
+    )
+    loader.exec_module(module)
+    return module
+
+
+CACHED_RUN = load_tool("cached_run")
+RUN_TESTS = load_tool("run_tests")
 
 
 def cached_run(args: list[str]) -> tuple[int, str]:
@@ -200,10 +205,16 @@ class RunTestsCachedTest(unittest.TestCase):
         self.program.chmod(0o755)
 
     def run_tests(self) -> str:
-        tool = [sys.executable, str(TOOLS_DIR / "run_tests"), str(self.build)]
-        args = [*tool, "--source", str(self.dir), "--cached"]
-        result = subprocess.run(args, capture_output=True, text=True, check=False)
-        return result.stdout
+        argv = ["run_tests", str(self.build), "--source", str(self.dir), "--cached"]
+        # run_tests reconfigures its stdout, which a StringIO cannot.
+        output = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+        with (
+            unittest.mock.patch.object(sys, "argv", argv),
+            contextlib.redirect_stdout(output),
+        ):
+            RUN_TESTS.main()
+        output.seek(0)
+        return output.read()
 
     def runs(self) -> int:
         return len(self.count.read_text().split()) if self.count.exists() else 0
