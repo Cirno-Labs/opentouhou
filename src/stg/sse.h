@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/math/mat4.h"
 #include "core/math/vec.h"
 
 // Reproduces the SSE code path of the D3DX8 maths that th08 and th09
@@ -14,3 +15,26 @@ float Sse_Rsqrt(float x);
 // Newton step refines Sse_Rsqrt of the squared length. A vector whose
 // squared length is below 2^-46 comes back as zero.
 VEC3 Sse_Vec3Normalize(VEC3 v);
+
+// Returns 1 / x as rcpss approximates it, to 12 bits. On x86 it is the
+// CPU's own rcpss, whose bits differ between vendors: the original's are
+// Intel's. Other targets get the exact quotient, which the Newton step of
+// Sse_Vec3TransformCoord brings to within an ulp or so of Intel's.
+float Sse_Rcp(float x);
+
+// Returns a * b as D3DXMatrixMultiply does on SSE: each element sums its
+// four products from the first on, so that a sum of negative zeros stays
+// negative.
+MAT4 Sse_MatrixMultiply(const MAT4 *a, const MAT4 *b);
+
+// Transforms v as a point by m as D3DXVec3TransformCoord does on SSE: x
+// and y's terms summed, then z's term and the translation, then the two
+// sums added, and divided by w through one Newton step on Sse_Rcp.
+VEC3 Sse_Vec3TransformCoord(VEC3 v, const MAT4 *m);
+
+// Projects v through world, view and projection onto viewport as
+// D3DXVec3Project does with the SSE maths: Mat4_Project, with the
+// functions above in place of the exact ones.
+VEC3 Sse_Vec3Project(
+    VEC3 v, const VIEWPORT *viewport, const MAT4 *projection, const MAT4 *view,
+    const MAT4 *world);

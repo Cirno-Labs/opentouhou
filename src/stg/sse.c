@@ -3,6 +3,10 @@
 #include <stdint.h>
 #include <string.h>
 
+#if defined(__SSE__)
+    #include <xmmintrin.h>
+#endif
+
 // The squared length below which Sse_Vec3Normalize returns zero.
 #define M_MIN_SQUARED_LENGTH 0x1p-46f
 
@@ -244,4 +248,55 @@ VEC3 Sse_Vec3Normalize(const VEC3 v)
     const float r = Sse_Rsqrt(squared);
     const float k = 0.5f * r * (3.0f - squared * r * r);
     return (VEC3) { k * v.x, k * v.y, k * v.z };
+}
+
+float Sse_Rcp(const float x)
+{
+#if defined(__SSE__)
+    return _mm_cvtss_f32(_mm_rcp_ss(_mm_set_ss(x)));
+#else
+    return 1.0f / x;
+#endif
+}
+
+MAT4 Sse_MatrixMultiply(const MAT4 *const a, const MAT4 *const b)
+{
+    MAT4 result = {};
+    for (int32_t i = 0; i < 4; i++) {
+        for (int32_t j = 0; j < 4; j++) {
+            float sum = a->m[i][0] * b->m[0][j];
+            for (int32_t k = 1; k < 4; k++) {
+                sum += a->m[i][k] * b->m[k][j];
+            }
+            result.m[i][j] = sum;
+        }
+    }
+    return result;
+}
+
+VEC3 Sse_Vec3TransformCoord(const VEC3 v, const MAT4 *const m)
+{
+    float out[4] = {};
+    for (int32_t j = 0; j < 4; j++) {
+        const float xy = v.x * m->m[0][j] + v.y * m->m[1][j];
+        const float zw = v.z * m->m[2][j] + m->m[3][j];
+        out[j] = xy + zw;
+    }
+    const float r = Sse_Rcp(out[3]);
+    const float inverse = (r + r) - r * out[3] * r;
+    return (VEC3) { out[0] * inverse, out[1] * inverse, out[2] * inverse };
+}
+
+VEC3 Sse_Vec3Project(
+    const VEC3 v, const VIEWPORT *const viewport, const MAT4 *const projection,
+    const MAT4 *const view, const MAT4 *const world)
+{
+    const MAT4 world_view = Sse_MatrixMultiply(world, view);
+    const MAT4 m = Sse_MatrixMultiply(&world_view, projection);
+    const VEC3 clip = Sse_Vec3TransformCoord(v, &m);
+    return (VEC3) {
+        (clip.x + 1.0f) * viewport->width * 0.5f + viewport->x,
+        (1.0f - clip.y) * viewport->height * 0.5f + viewport->y,
+        (viewport->max_z - viewport->min_z) * clip.z + viewport->min_z,
+    };
 }
