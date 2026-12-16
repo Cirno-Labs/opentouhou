@@ -204,6 +204,8 @@ class CompareRetailTest(unittest.TestCase):
         self.assertEqual(info["cases"][0]["diff"], 3)
         self.assertNotIn("__", page)
         self.assertEqual(json.loads(get("/api/frames/a"))["f"], [1, 2, 3])
+        kept = json.loads(get("/api/frames/a?kept=1"))
+        self.assertEqual((kept["f"], kept["px"]), ([1], [4]))
         delta = self.grid / "a" / "native" / "delta" / "000001.png"
         self.assertEqual(get("/img/a/1/delta"), delta.read_bytes())
         for path in (

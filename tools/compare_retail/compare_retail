@@ -431,7 +431,9 @@ def handler(run: Path) -> type[BaseHTTPRequestHandler]:
             self.wfile.write(data)
 
         def do_GET(self) -> None:
-            path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
+            url = urllib.parse.urlsplit(self.path)
+            path = urllib.parse.unquote(url.path)
+            kept = urllib.parse.parse_qs(url.query).get("kept") == ["1"]
             parts = path.strip("/").split("/") if path != "/" else []
             cases = state["cases"]
             if not parts:
@@ -447,7 +449,13 @@ def handler(run: Path) -> type[BaseHTTPRequestHandler]:
             elif (
                 parts[:2] == ["api", "frames"] and len(parts) == 3 and parts[2] in cases
             ):
-                frames = read_frames(cases[parts[2]].frames)
+                case = cases[parts[2]]
+                frames = read_frames(case.frames)
+                if kept:
+                    # Only the frames with a pair: all cases at once
+                    # would be millions of rows.
+                    rows = [i for i, f in enumerate(frames["f"]) if f in case.pairs]
+                    frames = {k: [v[i] for i in rows] for k, v in frames.items()}
                 self.send(json.dumps(frames), "application/json")
             elif (
                 parts[:1] == ["img"]

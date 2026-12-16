@@ -106,22 +106,23 @@ ctab.onclick = e => {
   if (tr) openSel(+tr.dataset.i);
 };
 
-async function loadCase(ci) {
-  const c = RUN.cases[ci];
-  if (cache[c.name]) return cache[c.name];
-  const d = await (await fetch("api/frames/" + encodeURIComponent(c.name))).json();
+// kept: only the frames with a pair, as "all cases" loads every case.
+async function loadCase(ci, kept = false) {
+  const c = RUN.cases[ci], query = kept ? "?kept=1" : "", key = c.name + query;
+  if (cache[key]) return cache[key];
+  const d = await (await fetch("api/frames/" + encodeURIComponent(c.name) + query)).json();
   // Kept pairs missing from frames.txt still get a row.
   const have = new Set(d.f);
   for (const p of c.pairs) if (!have.has(p)) { d.f.push(p); d.px.push(0); d.max.push(0); d.box.push(null); }
   d.ci = new Array(d.f.length).fill(ci);
-  return cache[c.name] = d;
+  return cache[key] = d;
 }
 
 async function openSel(s, caseName, frame) {
   sel = s;
   drawCases();
   $("count").textContent = "loading…";
-  const parts = s < 0 ? await Promise.all(RUN.cases.map((c, i) => loadCase(i))) : [await loadCase(s)];
+  const parts = s < 0 ? await Promise.all(RUN.cases.map((c, i) => loadCase(i, true))) : [await loadCase(s)];
   data = parts.length === 1 ? parts[0] : {
     f: parts.flatMap(d => d.f), px: parts.flatMap(d => d.px), max: parts.flatMap(d => d.max),
     box: parts.flatMap(d => d.box), ci: parts.flatMap(d => d.ci)};
@@ -273,7 +274,7 @@ document.querySelectorAll(".view").forEach(view => {
 function drawStrip(c, f) {
   const cv = $("strip"), w = cv.width = cv.clientWidth, h = cv.height = 60, g = cv.getContext("2d");
   g.fillStyle = "#1d1f24"; g.fillRect(0, 0, w, h);
-  const d = c && cache[c.name];
+  const d = c && (cache[c.name] || cache[c.name + "?kept=1"]);
   if (!d) return;
   const total = Math.max(c.frames || 1, ...d.f.slice(-1), 1);
   const top = Math.log10(1 + 640 * 480), bh = h - 12;
@@ -301,6 +302,7 @@ function drawStrip(c, f) {
 }
 
 function stepPair(dir) {
+  if (!data || !rows.length) return;
   const i = rows[at], f = data.f[i], c = caseOf(i);
   const ps = c.pairs.filter(p => dir > 0 ? p > f : p < f);
   if (!ps.length) return;
