@@ -4,9 +4,10 @@
 Reads each build directory's last test run from its
 meson-logs/testlog.json, which Meson and tools/run_tests write with the
 output of each test. A test binary of tests/test.h prints the time of
-each of its cases, and each case that passed counts on its own; the
-binary as a whole does not. A test that prints no cases, such as a test
-of the Python tools, counts as a whole.
+each of its cases, as tests/run_cases.py does for a Python test, and
+each case that passed counts on its own; the test as a whole does not.
+A test that prints no cases, such as one that checks a fatal error
+through tests/expect_fatal.py, counts as a whole.
 
 A case or test that took longer than --limit seconds runs three more
 times through the runner of tools/run_tests, its whole binary for a
