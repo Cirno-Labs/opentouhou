@@ -433,6 +433,34 @@ TEST(an_info_screen_shows_for_6000_calcs)
     M_Teardown();
 }
 
+// Draws a frame and returns the alpha of its last quad: the fade in, which
+// draws over everything.
+static int32_t M_TopAlpha(void)
+{
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+    const int32_t count = GfxRecorder_QuadCount();
+    if (count == 0) {
+        return -1;
+    }
+    return GfxRecorder_Quad(count - 1)->vertices[0].color.alpha;
+}
+
+TEST(the_fade_in_after_an_info_screen_steps_in_the_same_calc)
+{
+    M_Setup("info_fade");
+    // The fade draws its first step after its second calc.
+    M_Run(2);
+    const int32_t first_step = M_TopAlpha();
+    CHECK(first_step > 0 && first_step < 0xff);
+    M_OpenExtra();
+    M_Run(M_INFO_FRAMES);
+    CHECK(!Title_IsSplashing());
+    CHECK_EQ_INT(M_TopAlpha(), first_step);
+    M_Teardown();
+}
+
 // Opens the options from the title, ready for input.
 static void M_OpenOptions(void)
 {
