@@ -57,6 +57,10 @@ GFX_VIEW Anm_GetScreenView(VIEWPORT viewport, uint32_t id);
 // Fills rect with color (0xAARRGGBB), alpha blended, without depth.
 void Anm_DrawRect(GFX_RECT rect, uint32_t color);
 
+// Fills the screen box from min to max as Anm_DrawRect does, with edges
+// between pixels.
+void Anm_DrawBox(VEC2 min, VEC2 max, uint32_t color);
+
 // Sets the views of both cameras. right, the stage camera's right vector,
 // sizes projected sprites.
 void Anm_SetCameras(const GFX_VIEW *fixed, const GFX_VIEW *stage, VEC3 right);
@@ -76,6 +80,9 @@ void Anm_ResetColorModulation(void);
 
 // Moves every sprite drawn by x and y screen pixels.
 void Anm_SetShake(float x, float y);
+
+// Returns the offset that Anm_SetShake set.
+VEC2 Anm_GetShake(void);
 
 // Draws a sprite rotated about its position, as Anm_DrawUnrotated without z
 // rotation. Skips hidden sprites and those outside the viewport.

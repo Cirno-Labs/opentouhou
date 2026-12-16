@@ -95,10 +95,12 @@ typedef struct {
     ANM_VM demo_icon;
     ASCII_POPUP popups[ASCII_POPUP_COUNT];
     ASCII_POPUP number_popups[ASCII_NUMBER_POPUP_COUNT];
-    // Darken the play area but a ring of ring_radius around the player, at
-    // ring_alpha while it is above 0.
+    // While ring_alpha is above 0, darken the play area outside a square
+    // of ring_radius around the player by ring_alpha, and draw ring there,
+    // scaled to ring_radius.
     int32_t ring_alpha;
     float ring_radius;
+    ANM_VM ring; // etama.anm's script 0x69
     // Enables the menu background scripts when framebuffer capture is
     // available.
     bool capture_background;

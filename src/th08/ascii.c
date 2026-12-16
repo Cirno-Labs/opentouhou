@@ -1,6 +1,7 @@
 #include "th08/ascii.h"
 
 #include "th08/anm.h"
+#include "th08/effect_pool.h"
 #include "th08/game_time.h"
 #include "th08/player.h"
 #include "th08/playfield.h"
@@ -493,6 +494,48 @@ static void M_DrawSummary(ASCII_TEXT *const text, ANM_DRAW *const draw)
     }
 }
 
+// Darkens the play area outside a square of ring_radius around the player,
+// from the top and bottom strips' full width and the sides' between them,
+// and draws the ring on its edge.
+static void M_DrawRing(ASCII_TEXT *const text, ANM_DRAW *draw)
+{
+    const PLAY_RECT *const area = &g_Playfield->area;
+    const float left = area->x;
+    const float top = area->y;
+    const float right = left + area->width;
+    const float bottom = top + area->height;
+    const VEC2 shake = Anm_GetShake();
+    const float x = g_Player->pos.x + left + shake.x;
+    const float y = g_Player->pos.y + top + shake.y;
+    const float radius = text->ring_radius;
+    const uint32_t tint = (uint32_t)text->ring_alpha << 24;
+    if (x - radius > left) {
+        Anm_DrawBox((VEC2) { left, top }, (VEC2) { x - radius, bottom }, tint);
+    }
+    if (right > x + radius) {
+        Anm_DrawBox((VEC2) { x + radius, top }, (VEC2) { right, bottom }, tint);
+    }
+    const float from = fmaxf(x - radius, left);
+    const float to = fminf(x + radius, right);
+    if (y - radius > top) {
+        Anm_DrawBox((VEC2) { from, top }, (VEC2) { to, y - radius }, tint);
+    }
+    if (bottom > y + radius) {
+        Anm_DrawBox((VEC2) { from, y + radius }, (VEC2) { to, bottom }, tint);
+    }
+    ANM_VM *const ring = &text->ring;
+    Anm_StartScript(ring, EFFECT_FIRST_SCRIPT + 0x69);
+    ring->scale_x = radius / 63.0f;
+    ring->scale_y = ring->scale_x;
+    ring->pos = g_Player->pos;
+    ring->pos.x += left;
+    ring->pos.y += top;
+    Anm_SetAlpha(ring, (uint8_t)text->ring_alpha);
+    ANM_DRAW ring_draw = *draw;
+    ring_draw.interpolate = false; // stays on the strips' edges
+    Anm_DrawUnrotated(ring, &ring_draw);
+}
+
 static CHAIN_STATUS M_Draw2(void *const arg)
 {
     ASCII_TEXT *const text = arg;
@@ -504,6 +547,9 @@ static CHAIN_STATUS M_Draw2(void *const arg)
         if (popup->active) {
             M_DrawPopup(text, popup, &draw);
         }
+    }
+    if (text->ring_alpha > 0) {
+        M_DrawRing(text, &draw);
     }
     for (int32_t i = 0; i < ASCII_NUMBER_POPUP_COUNT; i++) {
         const ASCII_POPUP *const popup = &text->number_popups[i];
