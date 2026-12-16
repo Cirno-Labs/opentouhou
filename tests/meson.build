@@ -112,6 +112,10 @@ expect_fatal = files('expect_fatal.py')
 # status.
 expect_run = files('expect_run.py')
 
+# Runs the unittest cases of a Python test and prints the time of each, as
+# a test of tests/test.h does.
+run_cases = files('run_cases.py')
+
 subdir('core')
 subdir('tools')
 
