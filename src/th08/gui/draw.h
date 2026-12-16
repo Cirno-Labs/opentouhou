@@ -32,6 +32,10 @@ typedef struct {
     int32_t boss_seconds_drawn; // g_Gui->boss.seconds when last drawn
     ANM_VM tiles[GUI_TILE_COUNT]; // break the play area of the last stage up
     int32_t tiles_running; // the tiles whose scripts have not ended
+    // Counts the frames left that draw the whole HUD, the original's
+    // g_App.redrawFrames. The frames between draw only the backgrounds of
+    // the values over what the screen kept.
+    int32_t redraw_frames;
 } GUI_DRAW;
 
 extern const GUI_DRAW *const g_GuiDraw;
@@ -49,6 +53,9 @@ void Gui_ResetDraw(void);
 
 // Starts the script of every HUD sprite.
 void Gui_StartHud(void);
+
+// Draws the whole HUD for the next frames, not only the values.
+void Gui_RedrawHud(int32_t frames);
 
 // Hides the boss bar at once, as each stage starts.
 void Gui_HideBossBar(void);

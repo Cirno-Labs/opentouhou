@@ -40,6 +40,10 @@
 #define M_FRONT_SPRITE 0x600
 #define M_FRONT_ART_TARGET 10
 #define M_LOADING_SLOT 0xc
+// The HUD redraws whole for 60 frames as a stage's load ends, and for at
+// least 8 while the skip button is held.
+#define M_LOAD_REDRAW_FRAMES 60
+#define M_SKIP_REDRAW_FRAMES 8
 #define M_LOADING_SCRIPT 0x640
 #define M_TEXT_SLOT 0xd
 #define M_TEXT_SCRIPT 0x800
@@ -619,6 +623,7 @@ static M_RUN M_RunInstrs(GUI_RESULT *const result)
         case MSG_OP_FADE_OUT_SCREEN:
             ScreenEffect_FadeOutScreen(
                 0x1ba, COLOR_ARGB(0x00, 0xff, 0xff, 0xff));
+            Gui_RedrawHud(0x1ba);
             break;
         case MSG_OP_NEXT_SCENE:
             if (M_IsFinalStage()) {
@@ -677,6 +682,10 @@ GUI_RESULT Gui_Update(void)
     GUI_RESULT result = {};
     M_UpdateInterface(&result);
     M_RunMsg(&result);
+    const bool skips = (g_Buttons->word & BUTTONS_MASK_skip) != 0;
+    if (skips && g_GuiDraw->redraw_frames < M_SKIP_REDRAW_FRAMES) {
+        Gui_RedrawHud(M_SKIP_REDRAW_FRAMES);
+    }
     m_Gui.frames++;
     return result;
 }
@@ -773,6 +782,7 @@ static RESULT M_Load(void)
     m_Gui.popups.spell_bonus.shown = false;
     Anm_StartScript(&m_Gui.clock_step, M_ASCII_SCRIPT_CLOCK_STEP);
     m_Gui.stage_clear.counted = 0;
+    Gui_RedrawHud(M_LOAD_REDRAW_FRAMES);
     return OK;
 }
 
@@ -809,6 +819,7 @@ static void M_ShowPopup(
     popup->shown = true;
     Timer_Set(&popup->timer, 0);
     popup->value = value;
+    Gui_RedrawHud(2);
 }
 
 static void M_ShowNotice(const GUI_NOTICE kind)

@@ -24,6 +24,7 @@
 
 #define M_SPRITE_OP 3
 #define M_DELETE_OP 1
+#define M_STATIC_OP 2
 #define M_STOP_OP 20
 #define M_LABEL_OP 21
 #define M_BAR_APPEAR_FRAMES 100
@@ -87,6 +88,42 @@ static void M_WriteInterface(void)
     M_AddEndingScript(anm, 3, 2);
     M_AddEndingScript(anm, 4, 4);
     GuiSetup_WriteBuilder(&builder, "capture.anm");
+}
+
+// Writes front.anm whose frame side shows sprite 4 and ends, and whose
+// value background shows sprite 5 and stops, so that the order of the two
+// shows in the recorded quads.
+static void M_WriteHudFrame(void)
+{
+    static ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    ANM_BUILDER_ANM *const anm = GuiSetup_AddAnm(&builder, 0x20);
+    for (int32_t i = 0; i < GUI_SPRITE_COUNT; i++) {
+        if (i != 13 && i != 15) {
+            GuiSetup_AddScript(anm, i);
+            continue;
+        }
+        const int32_t s = AnmBuilder_BeginScript(anm, i);
+        const uint32_t sprite = i == 13 ? 4 : 5;
+        const int16_t op = i == 13 ? M_STATIC_OP : M_STOP_OP;
+        AnmBuilder_Instr(anm, s, M_SPRITE_OP, 0, 0, &sprite, 1);
+        AnmBuilder_Instr(anm, s, op, 0, 0, nullptr, 0);
+        AnmBuilder_End(anm, s);
+    }
+    GuiSetup_WriteBuilder(&builder, "front.anm");
+}
+
+// Returns the index of the last quad drawn from the sprite at u, or -1.
+static int32_t M_FindLastSprite(const float u)
+{
+    int32_t found = -1;
+    for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
+        const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(i);
+        if (quad->texture != nullptr && quad->vertices[0].uv.x == u) {
+            found = i;
+        }
+    }
+    return found;
 }
 
 // Writes the data with two dialogue scripts, 0 halts and M_STAGE_CLEAR_MSG
@@ -322,6 +359,35 @@ TEST(the_hud_draws_the_values_of_the_run)
     const int32_t power = M_FindFill(488.0f, 136.0f);
     CHECK(power >= 0);
     CHECK(GfxRecorder_Quad(power)->vertices[1].position.x == 616.0f);
+    M_TearDown();
+}
+
+TEST(the_value_backgrounds_lie_over_the_frame_once_it_stops_redrawing)
+{
+    M_Open("hud_redraw", STAGE_1);
+    M_WriteHudFrame();
+    CHECK(Result_Log(Gui_Register(GuiSetup_Calc), LOG_LEVEL_ERROR));
+    GuiSetup_Run(1);
+    const float side = 32.0f / 512.0f;
+    const float item = 48.0f / 512.0f;
+    // A stage's load redraws the whole HUD for 60 frames: the frame over
+    // the backgrounds of the values.
+    CHECK_EQ_INT(g_GuiDraw->redraw_frames, 60);
+    M_Draw();
+    CHECK_EQ_INT(g_GuiDraw->redraw_frames, 59);
+    CHECK(M_FindLastSprite(item) < M_FindLastSprite(side));
+    for (int32_t i = 0; i < 59; i++) {
+        M_Draw();
+    }
+    CHECK_EQ_INT(g_GuiDraw->redraw_frames, 0);
+    M_Draw();
+    CHECK(M_FindLastSprite(side) >= 0);
+    CHECK(M_FindLastSprite(item) > M_FindLastSprite(side));
+    // A popup redraws it for 2 frames.
+    Gui_ShowBonusPopup(100);
+    CHECK_EQ_INT(g_GuiDraw->redraw_frames, 2);
+    M_Draw();
+    CHECK(M_FindLastSprite(item) < M_FindLastSprite(side));
     M_TearDown();
 }
 
