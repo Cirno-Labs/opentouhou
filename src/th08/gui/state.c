@@ -134,9 +134,14 @@ static const MSG_LIMITS m_MsgLimits = {
 static MSG_FILE m_Msg;
 static CHAIN_ELEM m_CalcElem;
 
+// Returns whether the interface stays loaded: into the next stage, and
+// through a retry in a practice or in Extra, which breaks the last play
+// area up into tiles. A retry of the main game loads it anew.
 static bool M_KeepsInterface(void)
 {
-    return g_Session->run.stage_cleared;
+    const bool stays = g_Session->run.in_practice
+        || g_Session->run.difficulty >= DIFFICULTY_EXTRA;
+    return g_Session->run.stage_cleared || (g_Session->run.retried && stays);
 }
 
 static bool M_IsFinalStage(void)
