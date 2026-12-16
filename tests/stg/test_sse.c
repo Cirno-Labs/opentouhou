@@ -59,6 +59,32 @@ static uint32_t M_RealRsqrtBits(const uint32_t bits)
 }
 #endif
 
+// Skips the case unless rcpss is Intel's, whose bits the expected values
+// below come from.
+static void M_NeedIntelRcp(void)
+{
+#if M_HAS_SSE
+    if (!M_IsIntel()) {
+        TEST_SKIP("needs an Intel CPU");
+    }
+#else
+    TEST_SKIP("needs SSE");
+#endif
+}
+
+static MAT4 M_Translation(const float x, const float y, const float z)
+{
+    MAT4 m = {};
+    m.m[0][0] = 1.0f;
+    m.m[1][1] = 1.0f;
+    m.m[2][2] = 1.0f;
+    m.m[3][0] = x;
+    m.m[3][1] = y;
+    m.m[3][2] = z;
+    m.m[3][3] = 1.0f;
+    return m;
+}
+
 TEST(rsqrt_scales_the_table_by_half_the_exponent)
 {
     CHECK_EQ_INT(M_RsqrtBits(M_Bits(1.0f)), 0x3f7ff000);
@@ -147,4 +173,59 @@ TEST(normalize_returns_zero_below_the_minimum_length)
     CHECK_EQ_INT(M_Bits(tiny.x), 0);
     const VEC3 least = Sse_Vec3Normalize((VEC3) { 0x1p-23f, 0.0f, 0.0f });
     CHECK(least.x > 0.99f);
+}
+
+TEST(rcp_matches_intel_rcpss)
+{
+    M_NeedIntelRcp();
+    CHECK_EQ_INT(M_Bits(Sse_Rcp(1.0f)), 0x3f7ff000);
+    CHECK_EQ_INT(M_Bits(Sse_Rcp(2.0f)), 0x3efff000);
+}
+
+TEST(matrix_multiply_starts_each_sum_at_the_first_product)
+{
+    MAT4 a = {};
+    MAT4 b = {};
+    for (int32_t i = 0; i < 4; i++) {
+        a.m[0][i] = 1.0f;
+        b.m[i][0] = -0.0f;
+    }
+    b.m[0][1] = 1.0f;
+    b.m[1][1] = 0x3p-24f;
+    b.m[2][1] = 0x3p-24f;
+    const MAT4 m = Sse_MatrixMultiply(&a, &b);
+    CHECK_EQ_INT(M_Bits(m.m[0][0]), 0x80000000);
+    // 1 + 1.5 ulp rounds to 1 + 2 ulp, and 1.5 ulp more to 1 + 4 ulp.
+    CHECK_EQ_INT(M_Bits(m.m[0][1]), 0x3f800004);
+}
+
+// x sums (1 + 0) + (1.5 ulp + 1.5 ulp) exactly to 1 + 3 ulp, where adding
+// the terms in turn would round twice to 1 + 4 ulp; the Newton step on
+// rcpss(1) then scales by 1 - 2^-24.
+TEST(transform_coord_adds_the_sums_in_pairs)
+{
+    M_NeedIntelRcp();
+    MAT4 m = {};
+    m.m[0][0] = 1.0f;
+    m.m[2][0] = 0x3p-24f;
+    m.m[3][0] = 0x3p-24f;
+    m.m[1][1] = 2.0f;
+    m.m[3][3] = 1.0f;
+    const VEC3 v = Sse_Vec3TransformCoord((VEC3) { 1.0f, 1.0f, 1.0f }, &m);
+    CHECK_EQ_INT(M_Bits(v.x), 0x3f800002);
+    CHECK_EQ_INT(M_Bits(v.y), 0x3fffffff);
+    CHECK_EQ_INT(M_Bits(v.z), 0);
+}
+
+TEST(project_maps_the_refined_point_onto_the_viewport)
+{
+    M_NeedIntelRcp();
+    const VIEWPORT viewport = { 32.0f, 16.0f, 384.0f, 448.0f, 0.0f, 1.0f };
+    const MAT4 identity = M_Translation(0.0f, 0.0f, 0.0f);
+    const MAT4 world = M_Translation(0.25f, -0.5f, 0.5f);
+    const VEC3 p =
+        Sse_Vec3Project((VEC3) {}, &viewport, &identity, &identity, &world);
+    CHECK_EQ_INT(M_Bits(p.x), M_Bits(272.0f));
+    CHECK_EQ_INT(M_Bits(p.y), M_Bits(352.0f));
+    CHECK_EQ_INT(M_Bits(p.z), 0x3effffff);
 }
