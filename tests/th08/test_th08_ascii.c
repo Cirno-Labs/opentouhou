@@ -320,12 +320,14 @@ TEST(popups_swap_digits_late_in_the_text_scale)
 {
     M_Setup("popup_draw");
     Ascii_AddPopup2(
-        (VEC3) { 10.0f, 20.0f, 0.0f }, -1, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
+        (VEC3) { 200.0f, 300.0f, 0.0f }, -1,
+        COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
     Ascii_AddPopup2(
-        (VEC3) { 10.0f, 20.0f, 0.0f }, 7, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
+        (VEC3) { 200.0f, 300.0f, 0.0f }, 7, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
     M_Run(52);
     Ascii_AddPopup(
-        (VEC3) { 10.0f, 20.0f, 0.0f }, 105, COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
+        (VEC3) { 200.0f, 300.0f, 0.0f }, 105,
+        COLOR_ARGB(0xff, 0x00, 0xff, 0x00));
     Ascii_SetScale(0.5f, 1.0f);
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 5);
@@ -338,6 +340,22 @@ TEST(popups_swap_digits_late_in_the_text_scale)
     CHECK_EQ_INT(GfxRecorder_Quad(0)->state.depth_test, GFX_DEPTH_ALWAYS);
     CHECK_EQ_INT(M_Sprite(3), 10 + 0xb);
     CHECK_EQ_INT(M_Sprite(4), 7 + 0xb);
+    M_Teardown();
+}
+
+TEST(popups_fade_near_the_player)
+{
+    M_Setup("popup_fade");
+    const VEC3 player = g_Player->pos;
+    const VEC3 far = { player.x + 200.0f, player.y + 300.0f, 0.0f };
+    const VEC3 near = { player.x + 10.0f, player.y + 20.0f, 0.0f };
+    Ascii_AddNumberPopup(far, 1, 0, COLOR_WHITE);
+    Ascii_AddNumberPopup(near, 1, 0, COLOR_WHITE);
+    M_Draw();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 4);
+    CHECK_EQ_INT(M_Color(0) >> 24, 0xd0);
+    // 42 * 42 + 36 * 36 = 3060 lies between 32 * 32 and 64 * 64.
+    CHECK_EQ_INT(M_Color(2) >> 24, 0xa4);
     M_Teardown();
 }
 

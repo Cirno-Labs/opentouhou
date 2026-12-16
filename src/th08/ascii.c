@@ -13,6 +13,7 @@
 #include "core/base/color.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/math/x87.h"
 #include "stg/chain.h"
 
 #include <math.h>
@@ -330,12 +331,29 @@ static CHAIN_STATUS M_Draw(void *const arg)
     return CHAIN_CONTINUE;
 }
 
+// Fades a popup from 0xd0 to 0x50 as the player comes within 64 pixels of
+// it, through 32 pixels.
+static uint8_t M_GetPopupAlpha(const ASCII_POPUP *const popup)
+{
+    const float dx = g_Player->pos.x - popup->pos.x;
+    const float dy = g_Player->pos.y - popup->pos.y;
+    const int32_t distance_sq = X87_Ftol(dx * dx + dy * dy);
+    if (distance_sq > 0x1000) {
+        return 0xd0;
+    }
+    if (distance_sq > 0x400) {
+        return (uint8_t)((distance_sq - 0x400) * 0x80 / 0xc00 + 0x50);
+    }
+    return 0x50;
+}
+
 static void M_DrawPopup(
     ASCII_TEXT *const text, const ASCII_POPUP *const popup, ANM_DRAW *draw)
 {
     text->digit.pos.x = popup->pos.x - (float)(popup->digit_count << 2);
     text->digit.pos.y = popup->pos.y;
     text->digit.color = popup->color;
+    const uint8_t alpha = M_GetPopupAlpha(popup);
     text->digit.scale_x = text->scale_x;
     text->digit.scale_y = text->scale_y;
     for (int32_t i = popup->digit_count - 1; i >= 0; i--) {
@@ -347,7 +365,7 @@ static void M_DrawPopup(
         } else {
             Anm_SetSprite(&text->digit, digit + 0x15);
         }
-        Anm_SetAlpha(&text->digit, 0xd0);
+        Anm_SetAlpha(&text->digit, alpha);
         ANM_VM vm = text->digit;
         vm.presentation_generation = popup->presentation_generation;
         draw->part = (uint32_t)i;
@@ -363,11 +381,12 @@ static void M_DrawNumberPopup(
     digit->pos.x = popup->pos.x - (float)popup->digit_count * 3.5f;
     digit->pos.y = popup->pos.y;
     digit->color = popup->color;
+    const uint8_t alpha = M_GetPopupAlpha(popup);
     digit->scale_x = popup->scale_x;
     digit->scale_y = popup->scale_y;
     for (int32_t i = popup->digit_count - 1; i >= 0; i--) {
         Anm_SetSprite(digit, popup->digits[i] + M_NUMBER_SPRITE);
-        Anm_SetAlpha(digit, 0xd0);
+        Anm_SetAlpha(digit, alpha);
         ANM_VM vm = *digit;
         vm.presentation_generation = popup->presentation_generation;
         draw->part = (uint32_t)i;
