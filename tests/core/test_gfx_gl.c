@@ -285,7 +285,7 @@ TEST(fog_mixes_toward_its_color_by_view_depth)
     Image_Free(&image);
 }
 
-TEST(fog_is_clamped_after_interpolation)
+TEST(fog_is_clamped_per_vertex_before_interpolation)
 {
     REQUIRE_GL();
     Gfx_BeginTick(BLACK);
@@ -307,9 +307,9 @@ TEST(fog_is_clamped_after_interpolation)
     };
     Gfx_DrawQuad(&m_Opaque, nullptr, vertices, 0);
     IMAGE image = M_Screen();
-    M_CheckPixel(&image, 0, 4, RED, 0);
-    M_CheckPixel(&image, 2, 4, (GFX_COLOR) { 191, 0, 64, 255 }, 1);
-    M_CheckPixel(&image, 4, 4, BLUE, 0);
+    M_CheckPixel(&image, 0, 4, (GFX_COLOR) { 239, 0, 16, 255 }, 1);
+    M_CheckPixel(&image, 2, 4, (GFX_COLOR) { 175, 0, 80, 255 }, 1);
+    M_CheckPixel(&image, 4, 4, (GFX_COLOR) { 112, 0, 143, 255 }, 1);
     Image_Free(&image);
 }
 
