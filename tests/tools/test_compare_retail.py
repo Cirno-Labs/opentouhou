@@ -395,6 +395,125 @@ class CompareRetailTest(unittest.TestCase):
         self.assertIn("FAIL zero: no frames compared", out)
         self.assertIn("1 cases, 1 failed", out)
 
+    def fake_harness(self, command: list[str]) -> mock.Mock:
+        """Plays the harness: a capture shoots frames 0 and 600 and skips 5
+        calcs at frame 30, a stored compare reports 2 frames."""
+        out = Path(command[command.index("--out") + 1])
+        if "--stored" in command:
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "report.ini").write_text(
+                "[lockstep]\nframes = 2\ndifferent_frames = 1\n"
+            )
+        else:
+            spec = command[command.index("--shots") + 1]
+            if spec.startswith("@"):
+                self.spec_text = Path(spec[1:]).read_text()
+            (out / "shots").mkdir(parents=True)
+            for frame in (0, 600):
+                (out / "shots" / f"{frame:06d}.png").write_bytes(png((0, 0, 0)))
+            calcs = Path(command[command.index("--calcs") + 1])
+            calcs.write_text("# frame calcs\n30 5\n")
+        proc = mock.Mock()
+        proc.wait.return_value = 0
+        return proc
+
+    def capture(self, *extra: object) -> tuple[int, str, list[list[str]]]:
+        commands = []
+
+        def popen(command, **kwargs):
+            commands.append(command)
+            return self.fake_harness(command)
+
+        (self.dir / "prefixes" / "0").mkdir(parents=True, exist_ok=True)
+        with mock.patch.object(MODULE.subprocess, "Popen", popen):
+            status, out = main(
+                "capture",
+                self.dir / "store",
+                self.dir / "cases",
+                "--data",
+                self.dir,
+                "--cases-dir",
+                self.dir / "cases",
+                "--prefixes",
+                self.dir / "prefixes",
+                *extra,
+            )
+        return status, out, commands
+
+    def test_capture_stores_an_entry_and_skips_a_current_one(self) -> None:
+        self.make_case("short", 1200)
+        status, out, commands = self.capture()
+        self.assertEqual(status, 0)
+        self.assertIn("captured short: 2 frames, 5 calcs", out)
+        entry = self.dir / "store" / "short"
+        self.assertEqual((entry / "frames.txt").read_text(), "0\n600\n")
+        self.assertEqual((entry / "calcs.txt").read_text(), "# frame calcs\n30 5\n")
+        self.assertTrue((entry / "shots" / "000600.png").is_file())
+        self.assertFalse((entry / "run").exists())
+        store = (entry / "store.ini").read_text()
+        self.assertIn("frames = every:600", store)
+        self.assertIn("exe_sha1 = none", store)
+        self.assertEqual(commands[0][commands[0].index("--shots") + 1], "every:600")
+        status, out, commands = self.capture()
+        self.assertIn("current short", out)
+        self.assertEqual(commands, [])
+        status, out, commands = self.capture("--frames", "every:300")
+        self.assertIn("captured short", out)
+        status, out, commands = self.capture("--frames", "every:300", "--force")
+        self.assertIn("captured short", out)
+
+    def test_capture_hands_a_long_frame_list_over_as_a_file(self) -> None:
+        self.make_case("short", 1200)
+        frames = ",".join(str(f) for f in range(0, 300000, 60))
+        status, out, commands = self.capture("--frames", frames)
+        self.assertEqual(status, 0)
+        spec = commands[0][commands[0].index("--shots") + 1]
+        self.assertTrue(spec.startswith("@"))
+        self.assertEqual(self.spec_text.split(), frames.split(","))
+        self.assertFalse((self.dir / "store" / "short" / "shots.txt").exists())
+
+    def test_run_stored_compares_current_entries_and_skips_the_rest(self) -> None:
+        self.make_case("current", 1200)
+        stale = self.make_case("stale", 1200)
+        self.capture()
+        self.make_case("missing", 1200)
+        with zipfile.ZipFile(stale, "a") as archive:
+            archive.writestr("inputs.txt", "input 2 shoot\n")
+        commands = []
+
+        def popen(command, **kwargs):
+            commands.append(command)
+            return self.fake_harness(command)
+
+        with mock.patch.object(MODULE.subprocess, "Popen", popen):
+            status, out = main(
+                "run",
+                self.grid,
+                self.dir / "cases",
+                "--data",
+                self.dir,
+                "--cases-dir",
+                self.dir / "cases",
+                "--stored",
+                self.dir / "store",
+            )
+        self.assertEqual(status, 0)
+        self.assertIn("current: 2 frames, 1 differ", out)
+        self.assertIn("SKIP missing: no entry", out)
+        self.assertIn("is stale: case_sha256", out)
+        self.assertIn("3 cases, 0 failed, 2 skipped", out)
+        self.assertEqual(len(commands), 1)
+        command = commands[0]
+        entry = self.dir / "store" / "current"
+        self.assertEqual(command[command.index("--stored") + 1], str(entry))
+        self.assertEqual(
+            command[command.index("--calcs") + 1], str(entry / "calcs.txt")
+        )
+        self.assertEqual(
+            command[command.index("--shots") + 1], f"@{entry / 'frames.txt'}"
+        )
+        self.assertIn("--fast", command)
+
 
 if __name__ == "__main__":
     unittest.main()

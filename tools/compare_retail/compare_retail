@@ -10,6 +10,18 @@ the strongest) and counts the rest. Its targets are case files,
 directories of them, or a game such as th08 for every case of that game
 in the cases checkout.
 
+capture plays each case on the original alone and stores its frames,
+those of --frames (every:600 by default), with the calcs that it skipped
+as it loaded: one entry per case, STORE/CASE/ with store.ini, shots/,
+frames.txt and calcs.txt, CASE the case's path under the game's cases
+without .othtc. An entry is current while the case, the frames, the
+original's executables, DXVK and the case's patches match its
+store.ini; capture skips current entries unless --force. run --stored
+STORE then plays only the port and compares it with the stored frames,
+as run compares it with a live original, at the stored frames with the
+stored calcs; it lists a case whose entry is missing or stale, and
+skips it.
+
 export copies runs into flat folders, one per run, that need no tools to
 read, and run --flat does so as it ends: summary.txt with a row per case,
 and per case CASE.report.ini, CASE.frames.txt (every differing frame)
@@ -26,6 +38,8 @@ compared case, and 2 on a usage error.
 
 import argparse
 import contextlib
+import datetime
+import hashlib
 import html
 import json
 import os
@@ -37,6 +51,7 @@ import subprocess
 import sys
 import time
 import urllib.parse
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from configparser import ConfigParser
 from dataclasses import dataclass, field
@@ -64,6 +79,13 @@ SUMMARY_KEYS = (
 SIDES = ("retail", "native")
 
 GAME_TARGET = re.compile(r"th\d\d")
+# The keys of store.ini that make an entry current; a stored compare
+# takes any frames.
+STORE_KEYS = ("case_sha256", "frames", "exe_sha1", "dxvk_sha1", "patches")
+STORED_KEYS = tuple(key for key in STORE_KEYS if key != "frames")
+# Hands a longer --frames list over as a file: Windows bounds a command
+# line at about 8k characters, and cmd.exe through ssh at less.
+FRAMES_INLINE = 1000
 
 
 def find_cases(paths: list[Path]) -> list[Path]:
@@ -87,6 +109,18 @@ def lockstep_cases(args: argparse.Namespace) -> list[Path]:
         else:
             paths += find_cases([Path(target)])
     return paths
+
+
+def frames_spec(args: argparse.Namespace, where: Path) -> str | None:
+    """Returns --frames as harness replay --shots takes it: a list too long
+    for a command line goes into where/shots.txt."""
+    spec = args.frames
+    if spec is None or spec.startswith("@") or len(spec) <= FRAMES_INLINE:
+        return spec
+    where.mkdir(parents=True, exist_ok=True)
+    path = where / "shots.txt"
+    path.write_text(spec.replace(",", "\n") + "\n")
+    return f"@{path}"
 
 
 def wine_prefix(args: argparse.Namespace, job: int) -> Path:
@@ -119,8 +153,8 @@ def lockstep_argv(
     ]
     if args.patches is not None:
         argv += ["--patches", str(args.patches)]
-    if args.frames is not None:
-        argv += ["--shots", args.frames]
+    if args.shots is not None:
+        argv += ["--shots", args.shots]
     if side == "retail":
         argv += ["--backend", args.backend]
         if args.backend == "retail" and args.thcrap is not None:
@@ -143,8 +177,11 @@ def lockstep_argv(
     return argv
 
 
-def lockstep_case(args: argparse.Namespace, case: Path, name: str, job: int) -> str:
-    """Runs both sides of one case at once and returns its result line."""
+def lockstep_case(
+    args: argparse.Namespace, case: Path, name: str, job: int, cache: dict
+) -> str:
+    """Runs both sides of one case at once and returns its result line;
+    cache serves only the stored cases."""
     out = args.grid / name
     if out.exists():
         shutil.rmtree(out)
@@ -199,6 +236,18 @@ def lockstep_case(args: argparse.Namespace, case: Path, name: str, job: int) -> 
     ring.unlink(missing_ok=True)
     for side in SIDES:
         shutil.rmtree(out / side / "work", ignore_errors=True)
+    return case_result(name, out, statuses, logs, seconds)
+
+
+def case_result(
+    name: str,
+    out: Path,
+    statuses: dict[str, int | None],
+    logs: dict[str, Path],
+    seconds: float,
+) -> str:
+    """Returns the result line of a case from the exit status of each side,
+    None when it timed out, and the native side's report."""
     # The harness returns 1 when a state row or a pair differs.
     failed = [
         f"{side} {'timed out' if status is None else f'exit status {status}'}"
@@ -214,12 +263,273 @@ def lockstep_case(args: argparse.Namespace, case: Path, name: str, job: int) -> 
     lockstep_sec = report["lockstep"] if "lockstep" in report else {}
     frames = int(lockstep_sec.get("frames", 0))
     if not report_path.is_file() or frames == 0:
-        return (
-            f"FAIL {name}: no frames compared (see {logs['native']}, {logs['retail']})"
-        )
+        seen = ", ".join(str(log) for log in logs.values())
+        return f"FAIL {name}: no frames compared (see {seen})"
     differ = int(lockstep_sec.get("different_frames", 0))
     fps = frames / seconds if seconds > 0 else 0
     return f"{name}: {frames} frames, {differ} differ, {fps:.0f} fps"
+
+
+def run_process(argv: list[str], log: Path, env: dict, timeout: float) -> int | None:
+    """Runs argv into log and returns its exit status, or None when it
+    timed out and was killed."""
+    with open(log, "w") as stream:
+        process = subprocess.Popen(
+            argv, stdout=stream, stderr=subprocess.STDOUT, env=env
+        )
+        try:
+            return process.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+            return None
+
+
+def sha_of(paths: list[Path], kind: str = "sha1") -> str:
+    """Returns the digest of the names and bytes of paths, "none" without
+    any."""
+    if not paths:
+        return "none"
+    digest = hashlib.new(kind)
+    for path in paths:
+        digest.update(path.name.encode() + b"\0")
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def case_manifest(case: Path) -> ConfigParser:
+    """Returns the case.ini of a case."""
+    manifest = ConfigParser(inline_comment_prefixes=(";", "#"), interpolation=None)
+    with zipfile.ZipFile(case) as archive:
+        manifest.read_string(archive.read("case.ini").decode())
+    return manifest
+
+
+def store_key(args: argparse.Namespace, case: Path, cache: dict) -> dict[str, str]:
+    """Returns what makes a stored entry of case current: the case, the
+    frames, the original's executables, DXVK's DLLs and the patches of
+    the case's mods with thcrap."""
+    # Threads share cache: each entry goes in whole, at once.
+    if "data" not in cache:
+        dlls = [args.data / name for name in ("d3d8.dll", "d3d9.dll")]
+        cache["data"] = (
+            sha_of(sorted(args.data.glob("*.exe"))),
+            sha_of([dll for dll in dlls if dll.is_file()]),
+        )
+    exe, dxvk = cache["data"]
+    mods = case_manifest(case).get("backend", "mods", fallback="").strip()
+    if mods and mods not in cache:
+        files = []
+        for mod in mods.split(","):
+            if args.patches is not None:
+                root = args.patches / mod.strip()
+                files += sorted(f for f in root.rglob("*") if f.is_file())
+        if args.thcrap is not None:
+            files.append(args.thcrap / "bin" / "thcrap.dll")
+        cache[mods] = f"{mods}@{sha_of([f for f in files if f.is_file()])}"
+    frames = args.frames or ""
+    if frames.startswith("@"):
+        frames = "sha1:" + hashlib.sha1(Path(frames[1:]).read_bytes()).hexdigest()
+    return {
+        "case_sha256": sha_of([case], "sha256"),
+        "frames": frames,
+        "exe_sha1": exe,
+        "dxvk_sha1": dxvk,
+        "patches": cache[mods] if mods else "none",
+    }
+
+
+def store_entry(args: argparse.Namespace, case: Path) -> Path:
+    """Returns the store's entry of case: its path under the game's cases,
+    or under --cases-dir, without .othtc."""
+    path = case.resolve()
+    game = case_manifest(case).get("case", "game", fallback="")
+    for root in (args.cases_dir / game, args.cases_dir):
+        with contextlib.suppress(ValueError):
+            return args.store / path.relative_to(root.resolve()).with_suffix("")
+    return args.store / case.stem
+
+
+def stale_keys(entry: Path, key: dict[str, str], names: tuple[str, ...]) -> list[str]:
+    """Returns the keys of names on which entry's store.ini differs from
+    key, or ["missing"] without one."""
+    ini = ConfigParser(interpolation=None)
+    if not ini.read(entry / "store.ini") or not ini.has_section("store"):
+        return ["missing"]
+    stored = ini["store"]
+    return [name for name in names if stored.get(name) != key[name]]
+
+
+def capture_case(
+    args: argparse.Namespace, case: Path, name: str, job: int, cache: dict
+) -> str:
+    """Stores the original's frames and calcs of case, unless its entry is
+    current, and returns its result line."""
+    entry = store_entry(args, case)
+    key = store_key(args, case, cache)
+    if not args.force and not stale_keys(entry, key, STORE_KEYS):
+        return f"current {name}"
+    new = entry.with_name(entry.name + ".new")
+    shutil.rmtree(new, ignore_errors=True)
+    new.mkdir(parents=True)
+    run = new / "run"
+    argv = [
+        sys.executable,
+        str(TOOLS_DIR / "harness"),
+        "replay",
+        str(case),
+        "--backend",
+        args.backend,
+        "--data",
+        str(args.data),
+        "--out",
+        str(run),
+        "--shots",
+        frames_spec(args, new) or "every:600",
+        "--calcs",
+        str(new / "calcs.txt"),
+    ]
+    if args.patches is not None:
+        argv += ["--patches", str(args.patches)]
+    if args.thcrap is not None:
+        argv += ["--thcrap", str(args.thcrap)]
+    env = (
+        os.environ.copy()
+        if sys.platform == "win32"
+        else os.environ | {"WINEPREFIX": str(wine_prefix(args, job))}
+    )
+    log = new / "capture.log"
+    started = time.monotonic()
+    status = run_process(argv, log, env, args.timeout)
+    seconds = time.monotonic() - started
+    if status not in (0, 1) or not (run / "shots").is_dir():
+        what = "timed out" if status is None else f"exit status {status}"
+        return f"FAIL {name}: {what} (see {log})"
+    shots = sorted(int(p.stem) for p in (run / "shots").glob("*.png"))
+    (run / "shots").rename(new / "shots")
+    (new / "frames.txt").write_text("".join(f"{f}\n" for f in shots))
+    calcs = 0
+    for line in (new / "calcs.txt").read_text().splitlines():
+        fields = line.split()
+        if fields and not line.startswith("#"):
+            calcs += int(fields[1])
+    ini = ConfigParser(interpolation=None)
+    ini["store"] = key | {
+        "captured": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "shots": str(len(shots)),
+        "calcs": str(calcs),
+        # The harness returns 1 when the original's rows differ from the
+        # case's.
+        "rows_differ": "yes" if status == 1 else "no",
+    }
+    with open(new / "store.ini", "w") as stream:
+        ini.write(stream)
+    shutil.rmtree(run)
+    log.unlink()
+    (new / "shots.txt").unlink(missing_ok=True)
+    shutil.rmtree(entry, ignore_errors=True)
+    new.rename(entry)
+    return f"captured {name}: {len(shots)} frames, {calcs} calcs, {seconds:.0f} s"
+
+
+def stored_case(
+    args: argparse.Namespace, case: Path, name: str, job: int, cache: dict
+) -> str:
+    """Compares the port's run of case with its stored entry and returns
+    its result line; a missing or stale entry is skipped."""
+    entry = store_entry(args, case)
+    stale = stale_keys(entry, store_key(args, case, cache), STORED_KEYS)
+    if stale == ["missing"]:
+        return f"SKIP {name}: no entry {entry}"
+    if stale:
+        return f"SKIP {name}: entry {entry} is stale: {', '.join(stale)}"
+    out = args.grid / name
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    argv = [
+        sys.executable,
+        str(TOOLS_DIR / "harness"),
+        "replay",
+        str(case),
+        "--data",
+        str(args.data),
+        "--out",
+        str(out / "native"),
+        "--stored",
+        str(entry),
+        "--ring-out",
+        str(out / "retail"),
+        "--calcs",
+        str(entry / "calcs.txt"),
+        "--shots",
+        f"@{entry / 'frames.txt'}",
+        "--fast",
+        "--tolerance",
+        str(args.tolerance),
+        "--max-pairs",
+        str(args.max_pairs),
+        "--system-fonts",
+    ]
+    if args.patches is not None:
+        argv += ["--patches", str(args.patches)]
+    if args.native_program is not None:
+        argv += ["--program", str(args.native_program)]
+    logs = {"native": args.grid / f"{name}.native.log"}
+    started = time.monotonic()
+    status = run_process(argv, logs["native"], os.environ.copy(), args.timeout)
+    seconds = time.monotonic() - started
+    shutil.rmtree(out / "native" / "work", ignore_errors=True)
+    return case_result(name, out, {"native": status}, logs, seconds)
+
+
+def case_names(cases: list[Path]) -> list[tuple[Path, str]]:
+    """Returns each case with its name in a run: its file's stem, after
+    its directory's name where two cases share the stem."""
+    stems = [c.stem for c in cases]
+    return [
+        (c, f"{c.parent.name}_{c.stem}" if stems.count(c.stem) > 1 else c.stem)
+        for c in cases
+    ]
+
+
+def run_cases(args: argparse.Namespace, one_case, cases: list[Path]) -> list[str]:
+    """Runs one_case on each case in args.jobs threads and prints each
+    result line as it comes, in order."""
+    # A case takes a free job number, and with it a Wine prefix.
+    free = queue.Queue()
+    for job in range(args.jobs):
+        free.put(job)
+    cache: dict = {}
+
+    def one(item: tuple[Path, str]) -> str:
+        case, name = item
+        job = free.get()
+        try:
+            return one_case(args, case, name, job, cache)
+        finally:
+            free.put(job)
+
+    lines = []
+    with ThreadPoolExecutor(args.jobs) as pool:
+        for line in pool.map(one, case_names(cases)):
+            print(line, flush=True)
+            lines.append(line)
+    return lines
+
+
+def capture(args: argparse.Namespace) -> int:
+    cases = lockstep_cases(args)
+    if not cases:
+        print("no case files", file=sys.stderr)
+        return 1
+    args.store.mkdir(parents=True, exist_ok=True)
+    args.prefixes = args.prefixes or args.store / ".prefixes"
+    lines = run_cases(args, capture_case, cases)
+    failed = sum(line.startswith("FAIL") for line in lines)
+    current = sum(line.startswith("current") for line in lines)
+    print(f"{len(cases)} cases, {failed} failed, {current} current")
+    return 1 if failed else 0
 
 
 def lockstep(args: argparse.Namespace) -> int:
@@ -229,30 +539,19 @@ def lockstep(args: argparse.Namespace) -> int:
         return 1
     args.grid.mkdir(parents=True, exist_ok=True)
     args.prefixes = args.prefixes or args.grid / "prefixes"
-    stems = [c.stem for c in cases]
-    named = [
-        (c, f"{c.parent.name}_{c.stem}" if stems.count(c.stem) > 1 else c.stem)
-        for c in cases
-    ]
-    # A case takes a free job number, and with it a Wine prefix.
-    free = queue.Queue()
-    for job in range(args.jobs):
-        free.put(job)
-
-    def one(item: tuple[Path, str]) -> str:
-        case, name = item
-        job = free.get()
-        try:
-            return lockstep_case(args, case, name, job)
-        finally:
-            free.put(job)
-
-    with ThreadPoolExecutor(args.jobs) as pool:
-        lines = pool.map(one, named)
-        failed = 0
-        for line in lines:
-            print(line, flush=True)
-            failed += line.startswith("FAIL")
+    if args.stored is not None:
+        args.store = args.stored
+        lines = run_cases(args, stored_case, cases)
+        failed = sum(line.startswith("FAIL") for line in lines)
+        skipped = sum(line.startswith("SKIP") for line in lines)
+        print(f"{len(cases)} cases, {failed} failed, {skipped} skipped")
+        if args.flat is not None:
+            out = args.flat / args.grid.name
+            print(f"{out}: {export_run(args.grid, out)} cases")
+        return 1 if failed else 0
+    args.shots = frames_spec(args, args.grid)
+    lines = run_cases(args, lockstep_case, cases)
+    failed = sum(line.startswith("FAIL") for line in lines)
     print(f"{len(cases)} cases, {failed} failed")
     if args.flat is not None:
         out = args.flat / args.grid.name
@@ -532,9 +831,47 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument("--timeout", type=float, default=14400)
     run_parser.add_argument("--native-program", type=Path)
     run_parser.add_argument(
+        "--stored",
+        type=Path,
+        metavar="STORE",
+        help="play only the port and compare it with the frames that capture "
+        "stored in STORE",
+    )
+    run_parser.add_argument(
         "--flat", type=Path, help="also copy the run into OUT/RUN, flat"
     )
     run_parser.set_defaults(run=lockstep)
+
+    capture_parser = verbs.add_parser(
+        "capture", help="store the original's frames of cases"
+    )
+    capture_parser.add_argument("store", type=Path, help="the game's store")
+    capture_parser.add_argument(
+        "targets", nargs="+", help="case files, directories, or games"
+    )
+    capture_parser.add_argument("--backend", choices=("retail",), default="retail")
+    capture_parser.add_argument("--data", type=Path, required=True)
+    capture_parser.add_argument(
+        "--cases-dir",
+        type=Path,
+        default=Path(os.environ.get("OPENTOUHOU_CASES", "../opentouhou-cases")),
+    )
+    capture_parser.add_argument("--patches", type=Path)
+    capture_parser.add_argument("--thcrap", type=Path)
+    capture_parser.add_argument(
+        "--frames",
+        metavar="SPEC",
+        default="every:600",
+        help="the frames to store, as harness replay --shots takes them "
+        "(default every:600)",
+    )
+    capture_parser.add_argument("--jobs", type=int, default=1)
+    capture_parser.add_argument("--prefixes", type=Path)
+    capture_parser.add_argument("--timeout", type=float, default=14400)
+    capture_parser.add_argument(
+        "--force", action="store_true", help="capture current entries again"
+    )
+    capture_parser.set_defaults(run=capture)
 
     export_parser = verbs.add_parser("export", help="copy runs into flat folders")
     export_parser.add_argument("out", type=Path, help="the folder of the copies")
