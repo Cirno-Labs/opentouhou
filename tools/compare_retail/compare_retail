@@ -483,7 +483,22 @@ def stored_case(
     status = run_process(argv, logs["native"], os.environ.copy(), args.timeout)
     seconds = time.monotonic() - started
     shutil.rmtree(out / "native" / "work", ignore_errors=True)
+    copy_stored_originals(entry, out)
     return case_result(name, out, {"native": status}, logs, seconds)
+
+
+def copy_stored_originals(entry: Path, out: Path) -> None:
+    """Copies the stored shot of each pair that a stored compare kept to
+    the original's side of out, where a live original would have put it."""
+    kept = out / Path(*GRID_SIDES["delta"])
+    if not kept.is_dir():
+        return
+    shots = out / Path(*GRID_SIDES["original"])
+    shots.mkdir(parents=True, exist_ok=True)
+    for delta in kept.glob("*.png"):
+        stored = entry / "shots" / delta.name
+        if stored.exists():
+            shutil.copy2(stored, shots / delta.name)
 
 
 def case_names(cases: list[Path]) -> list[tuple[Path, str]]:
