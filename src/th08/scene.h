@@ -82,3 +82,9 @@ RESULT Scene_Register(void);
 // interface's frame counter. Without a count, a switch to the title reads
 // the buttons as often as the cases' machine did and steps nothing.
 void Scene_SetLoadCalcs(int32_t calcs);
+
+// Sends event at the start of the next calc if the OK button is down in
+// it: the original loads the next stage on a thread after a stage clear,
+// with the buttons cleared, and a press in the calcs of that load ends
+// the stage at once.
+void Scene_NotifyOnOk(SCENE_EVENT event);

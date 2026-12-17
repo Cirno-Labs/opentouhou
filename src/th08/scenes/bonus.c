@@ -18,7 +18,7 @@
 
 typedef struct {
     bool decided;
-    bool left; // the event went out this calc
+    bool holds_draw; // the stage stopped drawing
     bool waits_for_ok; // the event waits for the OK button
     SCENE_EVENT event; // where the stage leads
 } M_BONUS;
@@ -41,7 +41,11 @@ static SCENE_EVENT M_NextReplayStage(void)
 
 // Marks the stage cleared and picks where it leads. Returns whether the
 // scene leaves at once; otherwise it leaves from the next calc, after the
-// OK button unless the stage was a final one.
+// OK button unless the stage was a final one. A final stage starts at
+// once; another on a press in this calc or on the button down in the
+// next, which stands for the original's load, or else it waits for a
+// press, as the original's loading thread does at its end, and starts in
+// the calc after it.
 static bool M_Decide(void)
 {
     Progress_MarkStageCleared();
@@ -65,7 +69,13 @@ static bool M_Decide(void)
         Session_AdvanceStage();
         Gui_StartLoadingBar();
         m_Bonus.event = SCENE_EVENT_NEXT_STAGE;
-        return true;
+        if (g_Session->run.stage >= STAGE_6A
+            || Buttons_IsPressed(BUTTONS_MASK_ok)) {
+            return true;
+        }
+        m_Bonus.holds_draw = true;
+        Scene_NotifyOnOk(m_Bonus.event);
+        return false;
     }
     if (g_Session->run.in_replay) {
         m_Bonus.event = SCENE_EVENT_REPLAY_END;
@@ -86,13 +96,13 @@ static bool M_Decide(void)
 // last frame, which the next stage's loading bar copies.
 static void M_Leave(void)
 {
-    m_Bonus.left = true;
+    m_Bonus.holds_draw = true;
     Scene_Notify(m_Bonus.event);
 }
 
 static CHAIN_STATUS M_HoldDraw(void *const arg)
 {
-    return m_Bonus.left ? CHAIN_STOP : CHAIN_CONTINUE;
+    return m_Bonus.holds_draw ? CHAIN_STOP : CHAIN_CONTINUE;
 }
 
 static RESULT M_Begin(const SCENE from)
