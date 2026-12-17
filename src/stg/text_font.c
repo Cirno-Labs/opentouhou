@@ -78,7 +78,7 @@ RESULT TextFont_Open(
             FontRegistry_Open(family, pixel_height, out), LOG_LEVEL_WARNING)) {
         FONT *const fallback = M_OpenPair(&m_UiGothic, pixel_height);
         if (fallback != nullptr) {
-            Font_SetFallback(*out, fallback);
+            Font_SetDefaultFallback(*out, fallback);
         }
         return OK;
     }

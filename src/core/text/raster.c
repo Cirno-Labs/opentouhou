@@ -335,8 +335,10 @@ RESULT TextRaster_RenderSimple(
         }
         if (glyph != nullptr) {
             const int32_t left = pen + glyph_left;
-            const int32_t top =
-                TTF_GetFontAscent(Font_GetTtf(font)) - glyph_top;
+            int32_t top = TTF_GetFontAscent(Font_GetTtf(font)) - glyph_top;
+            if (f != font) {
+                top += Font_GetFallbackDrop(font);
+            }
             for (int32_t y = 0; y < glyph->h; y++) {
                 const int32_t yy = top + y;
                 if (yy < 0 || yy >= height) {
