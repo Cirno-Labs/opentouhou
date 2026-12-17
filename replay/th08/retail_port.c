@@ -21,6 +21,7 @@ typedef void(__attribute__((thiscall)) * M_ADD_STRING_FN)(
 typedef int(__attribute__((fastcall)) * M_CALLBACK_FN)(void *arg);
 typedef uint16_t(__attribute__((fastcall)) * M_READ_BUTTONS_FN)(void);
 typedef void(__attribute__((thiscall)) * M_FINISH_FN)(void *app);
+typedef void(__attribute__((thiscall)) * M_START_SCRIPTS_FN)(void *text);
 typedef int(__attribute__((thiscall)) * M_PRELOAD_SURFACE_FN)(
     void *engine, int index, const char *path);
 #pragma GCC diagnostic pop
@@ -90,6 +91,15 @@ static bool M_IsLoaded(void)
 // after the press.
 static volatile LONG m_LoadEnding;
 static bool m_LoadHeld;
+
+// Held by each calc, and by the stage's loading thread from the start of
+// the interface's scripts to its end. Only the loading thread touches
+// m_ScriptsHeld.
+static SRWLOCK m_CalcLock = SRWLOCK_INIT;
+static bool m_ScriptsHeld;
+
+// How long M_StartScripts waits for the load's calcs, in milliseconds.
+#define M_LOAD_CALCS_TIMEOUT 10000
 
 // Tells whether the game manager holds a stage's end for a press: a
 // practice, a game clear or an Extra clear waits there with the loading
@@ -205,11 +215,13 @@ static int __attribute__((thiscall)) M_RunCalcChain(void *const chain)
     if (!m_Loaded) {
         return ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
     }
+    AcquireSRWLockExclusive(&m_CalcLock);
     M_FinishHeldLoad();
     M_WaitForLoader();
     const bool loading = M_IsLoading();
     Retail_StartCalc();
     const int result = ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
+    ReleaseSRWLockExclusive(&m_CalcLock);
     if (loading || (M_IsLoading() && !M_EndedStage())) {
         Retail_SkipCalc();
     } else {
@@ -244,12 +256,42 @@ static int __attribute__((fastcall)) M_PlayOnUpdate2(void *const replay)
     return result;
 }
 
+// Starts the interface's scripts once the load ran the calcs that it
+// waits for, between two calcs, and holds the calcs until the load ends.
+// A load that fails or stalls starts them without holding the calcs.
+//
+// The native port starts them as the load ends; the original's calcs step
+// them in between as often as the machine's timing lets them.
+static void __attribute__((thiscall)) M_StartScripts(void *const text)
+{
+    const volatile RETAIL_GAME_MANAGER *const manager = RETAIL_GAME_MANAGER_AT;
+    const bool replay =
+        (manager->state_flags & RETAIL_GAME_MANAGER_REPLAY) != 0;
+    const int32_t calcs = replay ? RETAIL_LOAD_CALCS_REPLAY : RETAIL_LOAD_CALCS;
+    const DWORD start = GetTickCount();
+    bool ran = true;
+    while (ran && manager->loading_frames < calcs) {
+        ran = manager->loading_thread_state != 2
+            && GetTickCount() - start < M_LOAD_CALCS_TIMEOUT;
+        Sleep(0);
+    }
+    if (ran) {
+        AcquireSRWLockExclusive(&m_CalcLock);
+        m_ScriptsHeld = true;
+    }
+    ((M_START_SCRIPTS_FN)RETAIL_START_ASCII_SCRIPTS)(text);
+}
+
 // Holds the stage's loading thread at its end until a calc starts, for
 // M_WaitForLoader.
 static void __attribute__((thiscall)) M_FinishLoadingSprites(void *const app)
 {
     ((M_FINISH_FN)RETAIL_FINISH_LOADING_SPRITES)(app);
     InterlockedExchange(&m_LoadEnding, 1);
+    if (m_ScriptsHeld) {
+        m_ScriptsHeld = false;
+        ReleaseSRWLockExclusive(&m_CalcLock);
+    }
     while (InterlockedCompareExchange(&m_LoadEnding, 1, 1) != 0) {
         Sleep(0);
     }
@@ -291,6 +333,9 @@ static RESULT M_Hook(void *const context)
     MUST(Patch_Call(
         RETAIL_FINISH_LOADING_SPRITES_CALL, RETAIL_FINISH_LOADING_SPRITES,
         (uintptr_t)M_FinishLoadingSprites));
+    MUST(Patch_Call(
+        RETAIL_START_ASCII_SCRIPTS_CALL, RETAIL_START_ASCII_SCRIPTS,
+        (uintptr_t)M_StartScripts));
     MUST(Patch_Call(
         RETAIL_PRELOAD_TITLE_CALL, RETAIL_PRELOAD_SURFACE,
         (uintptr_t)M_PreloadTitle));
