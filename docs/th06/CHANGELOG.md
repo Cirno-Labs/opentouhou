@@ -17,6 +17,8 @@
   configuration, which showed 07 instead of the original's 04.
 - Fixed the edges of the play area while a bomb shakes the screen,
   which the bomb's shade darkened, unlike the original.
+- Fixed the columns of yellow lights in stage 3's background, which
+  the original hides behind the ground.
 
 ## 1.1.0 (2026-12-14)
 
