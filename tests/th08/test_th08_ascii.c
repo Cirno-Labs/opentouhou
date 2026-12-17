@@ -593,6 +593,7 @@ TEST(a_tick_keeps_the_screen_of_the_tick_before)
     M_WriteAnm("text.anm");
     M_WriteAnm("ascii.anm");
     M_WriteAnm("capture.anm");
+    M_WriteAnm("nowloading.anm");
     Th08Data_OpenFiles(m_Directory);
     CHECK(Result_Log(Game_Init(), LOG_LEVEL_ERROR));
     Gfx_BeginTick((GFX_COLOR) {});

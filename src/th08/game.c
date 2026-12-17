@@ -3,6 +3,7 @@
 #include "th08/anm.h"
 #include "th08/ascii.h"
 #include "th08/game_time.h"
+#include "th08/loading.h"
 #include "th08/saves.h"
 #include "th08/scene.h"
 
@@ -13,6 +14,10 @@
 #include "stg/chain.h"
 #include "stg/note.h"
 
+// The calcs that the loading sprites run while the original loads at
+// start-up, before the first calc that the cases count.
+#define M_STARTUP_LOAD_CALCS 600
+
 RESULT Game_Init(void)
 {
     Gfx_SetPersistentScreen(true);
@@ -21,6 +26,9 @@ RESULT Game_Init(void)
     GameTime_Resume();
     MUST(Scene_Register());
     MUST(Anm_Load(0, "text.anm", 0x700));
+    MUST(Loading_Register());
+    Loading_Start((VEC3) { 500.0f, 440.0f, 0.0f });
+    Loading_RunLoadCalcs(M_STARTUP_LOAD_CALCS);
     return Ascii_Register();
 }
 
