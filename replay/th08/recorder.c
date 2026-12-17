@@ -38,7 +38,8 @@
 #endif
 
 // Records a th08 run as th08record, from the title that the game boots into
-// with every stage cleared, so that practice offers each stage, or (with
+// on a fresh save, which `title` unlocks so that practice offers each
+// stage, or (with
 // --ending MODE DATA RPY OUT) plays an existing .rpy as a live input script
 // into an ending and staff roll and writes inputs.txt to OUT.
 //
@@ -70,7 +71,7 @@ static const char *const m_Scenes[SCENE_COUNT] = {
 };
 
 // Gives the downs from Start that pick each entry of the title menu, all
-// open as every stage is cleared.
+// open as `unlock` clears every stage.
 static const RECORDER_VALUE m_TitleEntries[] = {
     { "start", 0 },      { "extra", 1 },  { "spell_practice", 2 },
     { "practice", 3 },   { "replay", 4 }, { "result", 5 },
@@ -137,6 +138,7 @@ static const RECORDER_PARAM m_PracticeParams[] = {
 static const RECORDER_EXPANSION m_Expansions[] = {
     RECORDER_EXPANSION_OF(
         "title", m_TitleParams,
+        "unlock\n"
         "wait until frame 120\n"
         "tap down repeat $entry wait 10\n"
         "tap shoot\n"),
@@ -165,7 +167,8 @@ static const RECORDER_EXPANSION m_Expansions[] = {
         "tap shoot\n"),
     RECORDER_EXPANSION_OF(
         "start", m_StartParams,
-        "title start\n"
+        "wait until frame 120\n"
+        "tap shoot\n"
         "difficulty $difficulty\n"
         "wait until scene select\n"
         "tap right repeat $character wait 10\n"
@@ -236,7 +239,6 @@ static RESULT M_Load(const RECORDER_SESSION *const session)
         NullHost_EndTick();
     }
     FAIL_IF(!Scene_IsOpen(SCENE_TITLE), "the game did not reach the title");
-    Progress_ClearAllStages();
     m_Lives = (int32_t)g_Session->player.lives;
     m_Setbacks = 0;
     m_Saves = 0;
@@ -468,10 +470,13 @@ static RESULT M_Flip(
 {
     M_RUN run = M_GetRun(session);
     MUST(M_QuitToTitle(session));
-    // Practice Start is the fourth row, as every stage is cleared.
-    RecorderSession_Tap(session, BUTTONS_MASK_down, 2, 18);
-    RecorderSession_Tap(session, BUTTONS_MASK_down, 2, 18);
-    RecorderSession_Tap(session, BUTTONS_MASK_down, 2, 18);
+    // Practice Start is the fourth row; the cursor skips Extra Start and
+    // Spell Practice while they are locked.
+    const int32_t downs = 1 + (Progress_AnyShotHasExtraOpen() ? 1 : 0)
+        + (Progress_AnyShotHasClearedFinalA() ? 1 : 0);
+    for (int32_t i = 0; i < downs; i++) {
+        RecorderSession_Tap(session, BUTTONS_MASK_down, 2, 18);
+    }
     for (int32_t i = 0; i < 4; i++) {
         RecorderSession_Tap(session, BUTTONS_MASK_shoot, 2, 58);
     }
@@ -1858,6 +1863,7 @@ int main(int argc, char **argv)
         .expansions = m_Expansions,
         .expansion_count = ARRAY_SIZE(m_Expansions),
         .load = M_Load,
+        .unlock = Progress_ClearAllStages,
         .tick = M_Tick,
         .sample = M_Sample,
         .save = M_Save,
