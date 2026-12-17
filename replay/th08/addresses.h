@@ -16,6 +16,10 @@
 // its last wait for the calcs.
 #define RETAIL_FINISH_LOADING_SPRITES_CALL 0x0043b886
 #define RETAIL_FINISH_LOADING_SPRITES 0x00448972
+// GameManager::LoadingThread's call of AsciiText::StartScripts, before
+// its last wait for the calcs.
+#define RETAIL_START_ASCII_SCRIPTS_CALL 0x0043b830
+#define RETAIL_START_ASCII_SCRIPTS 0x00402600
 // MainMenu::LoadingThread's call of SpriteEngine::PreloadSurface with the
 // title's picture, before it starts the fade in.
 #define RETAIL_PRELOAD_TITLE_CALL 0x004710c2
@@ -100,15 +104,25 @@ typedef struct {
     uint8_t pad_00000[0x38];
     // Set while the stage's loading thread runs, 2 when it failed.
     int32_t loading_thread_state;
-    uint8_t pad_0003c[0x3db70];
-    // Bits 5 and 6 hold the loading thread at its end.
+    // Counts the calcs while the stage's loading thread runs.
+    int32_t loading_frames;
+    uint8_t pad_00040[0x3db6c];
+    // Bits 5 and 6 hold the loading thread at its end; bit 3 is set in a
+    // replay.
     uint32_t state_flags;
 } RETAIL_GAME_MANAGER;
 static_assert(offsetof(RETAIL_GAME_MANAGER, loading_thread_state) == 0x38);
+static_assert(offsetof(RETAIL_GAME_MANAGER, loading_frames) == 0x3c);
 static_assert(offsetof(RETAIL_GAME_MANAGER, state_flags) == 0x3dbac);
 #define RETAIL_GAME_MANAGER_AT ((RETAIL_GAME_MANAGER *)0x0160f508)
 
 #define RETAIL_GAME_MANAGER_HOLD_LOADING 0x60
+#define RETAIL_GAME_MANAGER_REPLAY 0x08
+// The calcs that the stage's loading thread waits for at its end, in a
+// replay and otherwise: GameManager::LoadingThread's waits at 0x0043b859
+// and 0x0043b86e.
+#define RETAIL_LOAD_CALCS_REPLAY 0x50
+#define RETAIL_LOAD_CALCS 0x1e
 
 // The MainMenu that SetUpTitleScene allocates.
 typedef struct {
