@@ -182,11 +182,13 @@ typedef struct {
     // Holds where the sprites that sparkle were drawn, in screen pixels.
     // The update spawns EFFECT_STAGE_SPARKLE at the first 12 of them every
     // third update from update 700, or from the start in spell card
-    // practice. The update finds them as each draw would, first zeroing
-    // the first 16.
+    // practice. Each draw zeroes the first 16 and, when an update ran
+    // since the last draw (record), finds them again; the updates of a
+    // frame that runs several reuse those of the draw before them.
     struct {
         VEC3 pos[0x20];
         int32_t count;
+        bool record;
     } sparkles;
 
     struct {
