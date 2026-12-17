@@ -7,6 +7,14 @@
 
 #define M_COUNTS_PER_MS 1000
 
+// Gives the time of the first frame, in milliseconds: an hour after boot,
+// as on a machine just started. The games treat a time of 0 as unset:
+// th06's title fades in for 120 frames instead of 200. Direct3D leaves
+// the FPU in single precision, in which th06's frame pacing stops
+// counting off frames once the time passes 2^29 ms, six days after boot,
+// and its first frame never ends.
+#define M_START_MS (60 * 60 * 1000)
+
 // Holds the clocks; the hooked imports take no context.
 static struct {
     double frame_rate;
@@ -21,9 +29,6 @@ static struct {
     uint64_t frames;
     // Gives one frame in milliseconds, rounded up.
     LONG frame_ms;
-    // Gives the real time at install: th06's title fades in for 120 frames
-    // instead of 200 when its start time reads 0.
-    DWORD start;
     volatile LONG time;
     volatile LONG pacing_time;
     // Gives 1 more than the frame whose message queue ran empty, 0 before.
@@ -34,7 +39,7 @@ static struct {
 // Returns the time at the start of frame, in milliseconds.
 static LONG M_Time(const uint64_t frame)
 {
-    return (LONG)(m_Clock.start
+    return (LONG)(M_START_MS
                   + (DWORD)ceil((double)frame * 1000.0 / m_Clock.frame_rate));
 }
 
@@ -93,7 +98,6 @@ bool Clock_Install(
     m_Clock.pacing = pacing;
     m_Clock.pacing_count = count;
     m_Clock.real_time = real_time;
-    m_Clock.start = timeGetTime();
     m_Clock.time = M_Time(0);
     m_Clock.pacing_time = m_Clock.time;
     if (real_time) {
