@@ -20,6 +20,15 @@ typedef enum {
     GUI_BOSS_BAR_LEAVING = 3,
 } GUI_BOSS_BAR;
 
+#define GUI_ROW_DRAWS_MAX 64
+
+// Tells what a frame drew of the Player and Spell rows.
+typedef enum {
+    GUI_ROWS_LIVES = 1, // the Player row's background and stars
+    GUI_ROWS_BOMBS = 2, // the Spell row's background and stars
+    GUI_ROWS_NULLITY = 4, // the Nullity stamp over both
+} GUI_ROWS;
+
 // Holds the HUD and the tiles of the transition between stages that the
 // drawing of the interface draws, and what it keeps between frames.
 typedef struct {
@@ -40,9 +49,12 @@ typedef struct {
     // original's livesChanged and bombsChanged.
     int32_t lives_frames;
     int32_t bombs_frames;
-    // Whether the screen keeps the Nullity stamp: it changes only on a
-    // frame that draws the Player or Spell row.
-    bool nullity_shown;
+    // Lists what each frame that drew the Player or Spell row drew since
+    // the whole HUD was last drawn, oldest first, as GUI_ROWS flags: the
+    // screen keeps them, and the Nullity stamp builds up over itself where
+    // no row's background covers it.
+    uint8_t row_draws[GUI_ROW_DRAWS_MAX];
+    int32_t row_draw_count;
 } GUI_DRAW;
 
 extern const GUI_DRAW *const g_GuiDraw;

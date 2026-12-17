@@ -469,38 +469,85 @@ static bool M_RedrawsHud(void)
         || m_Draw.redraw_frames != 0 || g_EngineConfig->gui_layout.redraw_hud;
 }
 
+// Adds what this frame draws of the Player and Spell rows to the frames
+// the screen keeps. Under a whole redraw, the frame covers the rows'
+// backgrounds.
+static void M_AddRowDraw(const bool redraws)
+{
+    uint8_t rows = 0;
+    if (!redraws && m_Draw.lives_frames != 0) {
+        rows |= GUI_ROWS_LIVES;
+    }
+    if (!redraws && m_Draw.bombs_frames != 0) {
+        rows |= GUI_ROWS_BOMBS;
+    }
+    if (g_Session->fight.last_spell == SESSION_LAST_SPELL_RUNNING
+        && g_SpellCard->active) {
+        rows |= GUI_ROWS_NULLITY;
+    }
+    if (m_Draw.row_draw_count == GUI_ROW_DRAWS_MAX) {
+        memmove(
+            m_Draw.row_draws, &m_Draw.row_draws[1],
+            sizeof(m_Draw.row_draws) - sizeof(m_Draw.row_draws[0]));
+        m_Draw.row_draw_count--;
+    }
+    m_Draw.row_draws[m_Draw.row_draw_count++] = rows;
+}
+
+// Draws the stars of rows, over their backgrounds when backgrounds, and
+// the Nullity stamp when rows has it.
+static void M_DrawRows(
+    ANM_DRAW *const draw, const uint8_t rows, const bool backgrounds)
+{
+    if ((rows & GUI_ROWS_LIVES) != 0) {
+        if (backgrounds) {
+            M_HudSprite(M_FRAME_ITEM, 480.0f, 88.0f, M_FRAME_ITEM_Z, draw);
+        }
+        const int32_t lives = X87_Ftol(g_Session->player.lives);
+        float x = 488.0f;
+        for (int32_t i = 0; i < lives; i++, x += 16.0f) {
+            M_HudSprite(M_LIFE_ICON, x, 88.0f, M_ICON_Z, draw);
+        }
+    }
+    if ((rows & GUI_ROWS_BOMBS) != 0) {
+        if (backgrounds) {
+            M_HudSprite(M_FRAME_ITEM, 480.0f, 104.0f, M_FRAME_ITEM_Z, draw);
+        }
+        const int32_t bombs = X87_Ftol(g_Session->player.bombs);
+        float x = 488.0f;
+        for (int32_t i = 0; i < bombs; i++, x += 16.0f) {
+            M_HudSprite(M_BOMB_ICON, x, 104.0f, M_ICON_Z, draw);
+        }
+    }
+    if ((rows & GUI_ROWS_NULLITY) != 0) {
+        Anm_DrawUnrotated(&g_Gui->lives_bombs_overlay, draw);
+        draw->part++;
+    }
+}
+
 static void M_DrawHud(void)
 {
     Playfield_SetViewport(true);
     ANM_DRAW draw = M_ScreenDraw(ANM_VIEW_HUD);
-    if (M_RedrawsHud()) {
+    const bool redraws = M_RedrawsHud();
+    if (redraws) {
         M_DrawHudItems(&draw);
         M_DrawHudFrame(&draw);
         m_Draw.lives_frames = 2;
         m_Draw.bombs_frames = 2;
+        m_Draw.row_draw_count = 0;
     } else {
         M_DrawHudFrame(&draw);
         M_DrawHudItems(&draw);
     }
-    const int32_t lives = X87_Ftol(g_Session->player.lives);
-    float x = 488.0f;
-    for (int32_t i = 0; i < lives; i++, x += 16.0f) {
-        M_HudSprite(M_LIFE_ICON, x, 88.0f, M_ICON_Z, &draw);
-    }
-    const int32_t bombs = X87_Ftol(g_Session->player.bombs);
-    x = 488.0f;
-    for (int32_t i = 0; i < bombs; i++, x += 16.0f) {
-        M_HudSprite(M_BOMB_ICON, x, 104.0f, M_ICON_Z, &draw);
-    }
     if (m_Draw.lives_frames != 0 || m_Draw.bombs_frames != 0) {
-        const bool last_spell =
-            g_Session->fight.last_spell == SESSION_LAST_SPELL_RUNNING;
-        m_Draw.nullity_shown = last_spell && g_SpellCard->active;
+        M_AddRowDraw(redraws);
     }
-    if (m_Draw.nullity_shown) {
-        Anm_DrawUnrotated(&g_Gui->lives_bombs_overlay, &draw);
+    M_DrawRows(&draw, GUI_ROWS_LIVES | GUI_ROWS_BOMBS, false);
+    for (int32_t i = 0; i < m_Draw.row_draw_count; i++) {
+        M_DrawRows(&draw, m_Draw.row_draws[i], true);
     }
-    for (x = 32.0f; x < 368.0f; x += 128.0f) {
+    for (float x = 32.0f; x < 368.0f; x += 128.0f) {
         M_HudSprite(M_FRAME_EDGE, x, 464.0f, M_FRAME_Z, &draw);
     }
     M_DrawScore(56.0f, g_Session->score.shown, g_Session->stats.continues_used);
