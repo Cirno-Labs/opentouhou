@@ -77,6 +77,13 @@ TEST(to_lower_folds_ascii_only)
     CHECK(strcmp(text, "ms gothic Ä[z]") == 0);
 }
 
+TEST(unescape_percents_prints_a_format_without_arguments)
+{
+    char text[] = "-10%% Reflowering- %%%d %";
+    Str_UnescapePercents(text);
+    CHECK(strcmp(text, "-10% Reflowering- %%d %") == 0);
+}
+
 TEST(parse_u32_reads_whole_decimal_numbers)
 {
     uint32_t value = 7;

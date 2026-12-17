@@ -19,6 +19,8 @@
 #include "core/base/assert.h"
 #include "core/base/color.h"
 #include "core/base/log.h"
+#include "core/base/memory.h"
+#include "core/base/string.h"
 #include "core/base/utils.h"
 #include "core/gfx.h"
 #include "core/host.h"
@@ -745,11 +747,15 @@ void Gui_ShowSpellCardName(const int32_t sprite, const char *const name)
     Anm_StartScript(&gui->banners.spell_frame, M_SPELL_FRAME_SCRIPT);
     Anm_SetSprite(&gui->banners.spell_frame, M_GLOW_SPRITE);
     Anm_StartScript(&gui->banners.spell_name, M_SPELL_NAME_SCRIPT);
+    // The original formats the name as printf does, so "%%" shows as "%".
+    char *const text = Str_Dup(name);
+    Str_UnescapePercents(text);
     Result_Log(
         Anm_RenderTextRightAligned(
             &gui->banners.spell_name, COLOR_ARGB(0x00, 0xff, 0xf0, 0xf0), 0,
-            "%s", name),
+            "%s", text),
         LOG_LEVEL_WARNING);
+    Mem_Free(text);
     Gui_ShowSpellBars();
     Sound_PlayEffect(SOUND_EFFECT_CARD);
 }

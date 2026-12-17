@@ -21,6 +21,8 @@
 - Fixed the size, spacing and height of the "？？？？？" of unseen
   spell cards in the score screen's spell card list in English, which
   differed from the original's.
+- Fixed the percent sign of the English patch's spell card names, such
+  as "Resurrection Butterfly -10% Reflowering-", which showed twice.
 
 ## 1.1.0 (2026-12-14)
 

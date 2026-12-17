@@ -144,6 +144,18 @@ void Str_ToLower(char *const text)
     }
 }
 
+void Str_UnescapePercents(char *const text)
+{
+    char *out = text;
+    for (const char *c = text; *c != '\0'; c++) {
+        *out++ = *c;
+        if (c[0] == '%' && c[1] == '%') {
+            c++;
+        }
+    }
+    *out = '\0';
+}
+
 bool Str_ParseU32(const char *const text, uint32_t *const out)
 {
     uint32_t value = 0;
