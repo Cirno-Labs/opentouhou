@@ -309,6 +309,7 @@ static void M_CollectTimeOrb(const ITEM *const item)
     Ascii_AddPopup2(
         item->pos, amount,
         short_of_quota ? M_TIME_ORB_COLOR : M_TIME_ORB_QUOTA_COLOR);
+    Gui_RedrawTimeOrbs(2);
     Session_AddScore(amount);
     Session_AddTimeOrbs(1);
     SpellCard_AddBonus(8000);
