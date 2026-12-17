@@ -69,6 +69,7 @@ stg_sse_lib = static_library(
   'stg_sse',
   'sse.c',
   implicit_include_directories: false,
+  link_with: [core_math_lib],
 )
 
 stg_timer_lib = static_library(

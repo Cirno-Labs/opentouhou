@@ -259,6 +259,27 @@ float Sse_Rcp(const float x)
 #endif
 }
 
+MAT4 Sse_MatrixLookAtLH(const VEC3 eye, const VEC3 at, const VEC3 up)
+{
+    const VEC3 z_axis = Sse_Vec3Normalize(Vec3_Sub(at, eye));
+    const VEC3 x_axis = Sse_Vec3Normalize(Vec3_Cross(up, z_axis));
+    const VEC3 y_axis = Vec3_Cross(z_axis, x_axis);
+    MAT4 m = Mat4_Identity();
+    m.m[0][0] = x_axis.x;
+    m.m[1][0] = x_axis.y;
+    m.m[2][0] = x_axis.z;
+    m.m[0][1] = y_axis.x;
+    m.m[1][1] = y_axis.y;
+    m.m[2][1] = y_axis.z;
+    m.m[0][2] = z_axis.x;
+    m.m[1][2] = z_axis.y;
+    m.m[2][2] = z_axis.z;
+    m.m[3][0] = -Vec3_Dot(x_axis, eye);
+    m.m[3][1] = -Vec3_Dot(y_axis, eye);
+    m.m[3][2] = -Vec3_Dot(z_axis, eye);
+    return m;
+}
+
 MAT4 Sse_MatrixMultiply(const MAT4 *const a, const MAT4 *const b)
 {
     MAT4 result = {};

@@ -27,6 +27,11 @@ float Sse_Rcp(float x);
 // negative.
 MAT4 Sse_MatrixMultiply(const MAT4 *a, const MAT4 *b);
 
+// Returns the view from eye towards at with up as D3DXMatrixLookAtLH
+// does on SSE: Mat4_LookAtLH with its axes normalized through
+// Sse_Vec3Normalize.
+MAT4 Sse_MatrixLookAtLH(VEC3 eye, VEC3 at, VEC3 up);
+
 // Transforms v as a point by m as D3DXVec3TransformCoord does on SSE: x
 // and y's terms summed, then z's term and the translation, then the two
 // sums added, and divided by w through one Newton step on Sse_Rcp.
