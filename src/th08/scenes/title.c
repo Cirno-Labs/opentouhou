@@ -1016,12 +1016,16 @@ static RESULT M_FinishAdded(M_TITLE *const title)
     if (title->from != SCENE_NONE) {
         Loading_Start((VEC3) { 500.0f, 440.0f, 0.0f });
     }
+    if (title->from == SCENE_GAMEPLAY) {
+        ScreenEffect_StartLoadingFade();
+    }
     MUST(Anm_Load(M_TITLE_SLOT, "title01.anm", MENU_FIRST_SPRITE));
     MUST(Anm_Load(
         M_RESULT_TEXT_SLOT, "resulttext.anm", MENU_FIRST_RESULT_TEXT_SPRITE));
     Menu_StartHelp();
     ScreenEffect_FadeIn(70, 0xffffff);
     Loading_Stop();
+    ScreenEffect_EndLoadingFade();
     Session_SetDemo(false);
     return OK;
 }
