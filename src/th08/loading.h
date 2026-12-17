@@ -27,6 +27,11 @@ void Loading_Step(void);
 // the switch started them, in its Loading_Step.
 void Loading_RunLoadCalcs(int32_t calcs);
 
+// Steps the sprites as the calc that sees a scene loaded, if a stop came
+// in this calc: the original stops them as its load ends, before that
+// calc steps them. For a switch that no counted load calcs precede.
+void Loading_FinishLoad(void);
+
 // Draws the sprites again, for a scene that has just copied a surface to
 // the back buffer. The original batches the sprites' quads at priority 2
 // and sends the batch only at the next element's first change of state,
