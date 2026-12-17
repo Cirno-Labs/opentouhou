@@ -26,5 +26,10 @@ bool Clock_Install(
     HMODULE module, double frame_rate, const CLOCK_RANGE *pacing, size_t count,
     bool real_time);
 
+// Puts timeGetTime of module, a library loaded into the game, on the frame
+// clock of Clock_Install too, so that what it times by the clock moves on
+// by frames as the game does. Returns whether module imports it.
+bool Clock_Share(HMODULE module);
+
 // Moves the frame clock on by one frame.
 void Clock_Advance(void);

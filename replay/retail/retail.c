@@ -235,6 +235,11 @@ static RESULT M_Attach(const RETAIL_PORT *const port)
             module, port->port.game->frame_rate, port->pacing,
             port->pacing_count, run->live),
         "the program imports no clock");
+    // thcrap fades its translator notes in by the clock.
+    const HMODULE thcrap = GetModuleHandleW(L"thcrap.dll");
+    if (thcrap != nullptr) {
+        Clock_Share(thcrap);
+    }
     FAIL_IF(
         !Direct3d_Install(module, M_Present),
         "the program does not import Direct3DCreate8");
