@@ -83,8 +83,12 @@ static bool M_IsLoaded(void)
     return menu->loading_state == 0;
 }
 
-// Tells whether the stage's loading thread finished loading and waits for
-// the press that ends the stage clear screen, which it missed.
+// The handshake with the stage's loading thread at its end.
+// m_LoadEnding tells that the thread reached its end and waits for the
+// next calc to let it finish. m_LoadHeld is set while it waits there for
+// the press that the stage clear missed, and cleared once it finished
+// after the press.
+static volatile LONG m_LoadEnding;
 static bool m_LoadHeld;
 
 // Tells whether the game manager holds a stage's end for a press: a
@@ -126,30 +130,34 @@ static bool M_EndedStage(void)
         && (RETAIL_APP_AT->sub_thread_running == 0 || m_LoadHeld);
 }
 
-// Tells whether the stage's loading thread reached its end and waits for
-// the next calc to let it finish.
-static volatile LONG m_LoadEnding;
-
-// Lets the stage's loading thread finish before a calc when it reached
-// its end, so that every calc sees it either running or done. It needs
-// the calcs only while the game manager holds it: then it waits for the
-// press, which a later calc gives, and finishes before the calc after.
-static void M_FinishStageLoad(void)
+// Waits for a held load's thread to finish once a press let it go, so
+// that the stage starts in the calc after the press.
+static void M_FinishHeldLoad(void)
 {
     const volatile RETAIL_GAME_MANAGER *const manager = RETAIL_GAME_MANAGER_AT;
     const volatile RETAIL_APP *const app = RETAIL_APP_AT;
-    const uint32_t hold = RETAIL_GAME_MANAGER_HOLD_LOADING;
-    if (m_LoadHeld && (manager->state_flags & hold) == 0) {
-        while (app->sub_thread_running != 0) {
-            Sleep(0);
-        }
-        m_LoadHeld = false;
+    if (!m_LoadHeld
+        || (manager->state_flags & RETAIL_GAME_MANAGER_HOLD_LOADING) != 0) {
+        return;
     }
+    while (app->sub_thread_running != 0) {
+        Sleep(0);
+    }
+    m_LoadHeld = false;
+}
+
+// Lets the stage's loading thread finish before a calc when it reached
+// its end, so that every calc sees it either running or done. It needs
+// the calcs only while the game manager holds it: then it waits at its
+// end for the press, and M_FinishHeldLoad lets it finish.
+static void M_WaitForLoader(void)
+{
     if (InterlockedCompareExchange(&m_LoadEnding, 0, 1) != 1) {
         return;
     }
+    const volatile RETAIL_GAME_MANAGER *const manager = RETAIL_GAME_MANAGER_AT;
     while (manager->loading_thread_state == 1
-           && (manager->state_flags & hold) == 0) {
+           && (manager->state_flags & RETAIL_GAME_MANAGER_HOLD_LOADING) == 0) {
         Sleep(0);
     }
     m_LoadHeld = manager->loading_thread_state == 1;
@@ -197,7 +205,8 @@ static int __attribute__((thiscall)) M_RunCalcChain(void *const chain)
     if (!m_Loaded) {
         return ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
     }
-    M_FinishStageLoad();
+    M_FinishHeldLoad();
+    M_WaitForLoader();
     const bool loading = M_IsLoading();
     Retail_StartCalc();
     const int result = ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
@@ -236,7 +245,7 @@ static int __attribute__((fastcall)) M_PlayOnUpdate2(void *const replay)
 }
 
 // Holds the stage's loading thread at its end until a calc starts, for
-// M_FinishStageLoad.
+// M_WaitForLoader.
 static void __attribute__((thiscall)) M_FinishLoadingSprites(void *const app)
 {
     ((M_FINISH_FN)RETAIL_FINISH_LOADING_SPRITES)(app);

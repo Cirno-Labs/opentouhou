@@ -1209,10 +1209,11 @@ static int M_RunEnding(
                             uint16_t cw = 0;
                             if (k == k_trans) {
                                 cw = next_f1 != 0 ? next_f1 : BUTTONS_MASK_skip;
-                                // The load of a stage before 6A ends on
-                                // shoot or confirm in the stage's first
-                                // calc; confirm leaves its play alone.
-                                if (next_st < STAGE_6A) {
+                                // The original's game manager holds the
+                                // loader at its end until shoot or confirm
+                                // (mask 0x1001) is pressed; confirm, unused
+                                // in play, lets it go in this calc.
+                                if (Session_LoadWaitsForPress(next_st)) {
                                     cw |= BUTTONS_MASK_confirm;
                                 }
                             } else if (
