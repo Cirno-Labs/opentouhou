@@ -23,6 +23,8 @@
   differed from the original's.
 - Fixed the percent sign of the English patch's spell card names, such
   as "Resurrection Butterfly -10% Reflowering-", which showed twice.
+- Fixed the number that the key configuration shows for the gamepad's
+  start button, the menu's default: 04 as in the original, not 07.
 
 ## 1.1.0 (2026-12-14)
 
