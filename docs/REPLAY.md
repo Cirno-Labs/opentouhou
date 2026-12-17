@@ -147,8 +147,9 @@ checks:
 A lockstep replay runs a case on the original and on the port at the
 same time and compares every frame in memory, with no screenshot on
 disk unless a pair differs. It is the last check before a release, and
-runs faster than real time: the original is on its frame clock and the
-port is never paced. `--ring FILE` names a file that both runs map
+runs faster than real time: the original is on its frame clock, and so
+is thcrap, which fades its translator notes in by it, and the port is
+never paced. `--ring FILE` names a file that both runs map
 (`replay/harness/frame_ring.h`): the original publishes each frame
 into a ring of four slots and waits only while the ring is full, and
 the native run takes each frame, compares it with its own, and keeps

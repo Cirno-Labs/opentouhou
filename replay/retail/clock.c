@@ -124,6 +124,14 @@ bool Clock_Install(
     return time || counter;
 }
 
+bool Clock_Share(const HMODULE module)
+{
+    uintptr_t original = 0;
+    return Iat_Patch(
+        module, "WINMM.dll", "timeGetTime", (uintptr_t)M_TimeGetTime,
+        &original);
+}
+
 // Sleeps until the frame clock's time since the first frame has passed in
 // real time.
 static void M_WaitReal(const LONG time)
