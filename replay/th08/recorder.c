@@ -2,6 +2,7 @@
 
 #include "replay/bot/bot.h"
 #include "replay/recorder/snapshot.h"
+#include "replay/recorder/steer.h"
 #include "replay/th08/harness.h"
 #include "th08/buttons.h"
 #include "th08/data.h"
@@ -117,7 +118,7 @@ static const RECORDER_PARAM m_StageParams[] = {
 static const RECORDER_PARAM m_ReplayParams[] = { { .name = "slot" } };
 
 static const RECORDER_PARAM m_StartParams[] = {
-    { .name = "character" },
+    { "character", m_Characters, ARRAY_SIZE(m_Characters) },
     { .name = "difficulty" },
 };
 
@@ -130,7 +131,9 @@ static const RECORDER_PARAM m_PracticeParams[] = {
 // Walks the title's menus as a player would, one expansion per menu: the
 // title from boot, then the select's difficulty, character and practice
 // stage, or the replay menu's slot, whose replay plays from its first
-// stage at normal speed. `start` and `practice` walk them into a run.
+// stage at normal speed. `start` and `practice` walk them into a run;
+// `start` picks the character itself, so that it ends on the first stage's
+// first frame, where `rpy` begins.
 static const RECORDER_EXPANSION m_Expansions[] = {
     RECORDER_EXPANSION_OF(
         "title", m_TitleParams,
@@ -164,8 +167,26 @@ static const RECORDER_EXPANSION m_Expansions[] = {
         "start", m_StartParams,
         "title start\n"
         "difficulty $difficulty\n"
-        "character $character\n"
+        "wait until scene select\n"
+        "tap right repeat $character wait 10\n"
+        "tap shoot\n"
         "wait until scene gameplay\n"),
+    // Plays from the last stage's clear through the ending and the staff
+    // roll, then the score entry: Menu ends the name, Shoot leaves the
+    // statistics once they take it, 90 frames in, Right moves the replay
+    // prompt to No and Shoot takes it.
+    {
+        .name = "finish",
+        .body = "tap shoot until scene score_entry wait 28\n"
+                "wait 60\n"
+                "tap menu wait 18\n"
+                "wait 100\n"
+                "tap shoot wait 48\n"
+                "tap right wait 18\n"
+                "tap shoot wait 18\n"
+                "wait until scene title\n"
+                "wait 30\n",
+    },
     RECORDER_EXPANSION_OF(
         "practice", m_PracticeParams,
         "title practice\n"
@@ -178,6 +199,8 @@ static const RECORDER_EXPANSION m_Expansions[] = {
 static bool m_Started;
 static int32_t m_Lives;
 static int32_t m_Setbacks;
+// Counts the replays that flips saved, each to the next slot.
+static int32_t m_Saves;
 
 static void M_OnGameStart(void *const arg [[maybe_unused]], void *const data)
 {
@@ -208,6 +231,7 @@ static RESULT M_Load(const RECORDER_SESSION *const session)
     Progress_ClearAllStages();
     m_Lives = (int32_t)g_Session->player.lives;
     m_Setbacks = 0;
+    m_Saves = 0;
     return OK;
 }
 
@@ -244,6 +268,7 @@ static RECORDER_STATE M_Sample(void)
 {
     return (RECORDER_STATE) {
         .playing = Scene_IsOpen(SCENE_GAMEPLAY),
+        .stage = g_Session->run.stage,
         .ended = Scene_IsOpen(SCENE_SCORE_ENTRY),
         .setbacks = m_Setbacks,
         .score = M_GetScore(),
@@ -263,6 +288,254 @@ static RESULT M_Save(
     MUST(result);
     return closed;
 }
+
+// Reads an rpy, whose stages, by STAGE_NUMBER, hold a word from each calc
+// after an empty first one.
+static RESULT M_LoadReplay(
+    const void *const data, const size_t size, ARENA *const arena,
+    RECORDER_REPLAY *const out)
+{
+    READER reader;
+    Reader_OpenBuffer(&reader, data, size, "rpy");
+    REPLAY_FILE *rpy = nullptr;
+    const RESULT load = Replay_Load(&reader, &rpy);
+    Reader_Close(&reader);
+    MUST(load);
+    for (int32_t s = 0; s < (int32_t)ARRAY_SIZE(rpy->stages); s++) {
+        const REPLAY_STAGE *const stage = rpy->stages[s];
+        if (stage == nullptr) {
+            continue;
+        }
+        out->lives = out->lives < 0 ? stage->lives : out->lives;
+        uint32_t *const presses = Arena_AllocArrZ(
+            arena, (size_t)stage->frame_count, sizeof(uint32_t));
+        for (int32_t i = 0; i < stage->frame_count; i++) {
+            presses[i] = stage->frames[i].buttons;
+        }
+        out->stages[s] = (RECORDER_REPLAY_STAGE) {
+            .present = true,
+            .seed = stage->rng_seed,
+            .presses = presses,
+            .count = stage->frame_count,
+        };
+    }
+    Replay_Free(rpy);
+    return OK;
+}
+
+static RECORDER_STAGE_STATE M_SampleStage(void)
+{
+    return (RECORDER_STAGE_STATE) {
+        .running = Scene_IsOpen(SCENE_GAMEPLAY) && g_Session->run.playing,
+        .input_index = g_Session->run.stage_frames + 1,
+        .seed = g_Session->run.rng_seed,
+        .lives = (int32_t)g_Session->player.lives,
+        .out_of_lives = g_Session->run.out_of_lives,
+        .cleared = g_Session->run.game_cleared,
+        .dialogue = Gui_IsMsgRunning(),
+    };
+}
+
+static uint16_t M_GetSeed(void)
+{
+    return g_Random->seed;
+}
+
+static uint16_t M_GetNextSeed(const uint16_t seed)
+{
+    RANDOM_STATE state = { .seed = seed };
+    RandomState_U16(&state);
+    return state.seed;
+}
+
+// Steps until the title's menu waits for a press.
+static RESULT M_WaitForTitle(RECORDER_SESSION *const session)
+{
+    for (int32_t t = 0; !(Scene_IsOpen(SCENE_TITLE) && Title_IsIdle()); t++) {
+        FAIL_IF(t >= 1200, "the title did not open");
+        RecorderSession_Step(session, 0);
+    }
+    RecorderSession_StepN(session, 0, 30);
+    return OK;
+}
+
+// Holds the run that a restart starts again, and the presses tried: the
+// title's rows up (below 0) or down, and the rights on the character
+// select, whose cursor stays or goes back to the first team.
+typedef struct {
+    RECORDER_SESSION *session;
+    int32_t difficulty;
+    int32_t shot_index;
+    int32_t moves;
+    int32_t rights;
+} M_RUN;
+
+static M_RUN M_GetRun(RECORDER_SESSION *const session)
+{
+    return (M_RUN) {
+        .session = session,
+        .difficulty = g_Session->run.difficulty,
+        .shot_index = g_Session->run.shot_index,
+    };
+}
+
+// Moves the title's rows, confirms the row and the difficulty, whose
+// cursor stays, moves the character's and confirms it, and checks that
+// the same run started.
+static RESULT M_StartFrom(const M_RUN *const run)
+{
+    RECORDER_SESSION *const session = run->session;
+    const int32_t count = run->moves < 0 ? -run->moves : run->moves;
+    const uint32_t move = run->moves < 0 ? BUTTONS_MASK_up : BUTTONS_MASK_down;
+    for (int32_t i = 0; i < count; i++) {
+        RecorderSession_Tap(session, move, 2, 18);
+    }
+    RecorderSession_Tap(session, BUTTONS_MASK_shoot, 2, 58);
+    RecorderSession_Tap(session, BUTTONS_MASK_shoot, 2, 58);
+    for (int32_t i = 0; i < run->rights; i++) {
+        RecorderSession_Tap(session, BUTTONS_MASK_right, 2, 18);
+    }
+    RecorderSession_Step(session, BUTTONS_MASK_shoot);
+    for (int32_t t = 0; !M_SampleStage().running; t++) {
+        FAIL_IF(t >= 600, "the menus did not start a run");
+        RecorderSession_Step(session, 0);
+    }
+    const bool same = g_Session->run.difficulty == run->difficulty
+        && g_Session->run.shot_index == run->shot_index;
+    FAIL_IF(!same, "the menus started another run");
+    return OK;
+}
+
+static void M_ProbeStart(void *const arg, void *const result)
+{
+    *(bool *)result = IS_OK(M_StartFrom(arg));
+}
+
+// Gives the title's moves to try in turn: the cursor rests on Start, on
+// Extra Start or on a row near them.
+static const int32_t m_TitleMoves[] = { 0, -1, -2, -3, 1, 2, 3 };
+
+// Starts run again from the title, by the first presses that a fork finds
+// to start it.
+static RESULT M_StartRun(M_RUN *const run)
+{
+    for (size_t i = 0; i < 2 * ARRAY_SIZE(m_TitleMoves); i++) {
+        run->moves = m_TitleMoves[i / 2];
+        run->rights = i % 2 == 0 ? 0 : run->shot_index;
+        bool started = false;
+        RecorderSteer_Probe(M_ProbeStart, run, &started, sizeof(started));
+        if (started) {
+            return M_StartFrom(run);
+        }
+    }
+    return FAIL("no title row starts the run");
+}
+
+// Quits from the pause menu, which a stage's first frames do not open.
+static RESULT M_QuitToTitle(RECORDER_SESSION *const session)
+{
+    for (int32_t t = 0; !Scene_IsOpen(SCENE_PAUSE); t++) {
+        FAIL_IF(t >= 120, "the pause menu did not open");
+        RecorderSession_Step(session, t % 2 == 0 ? BUTTONS_MASK_menu : 0);
+    }
+    RecorderSession_StepN(session, 0, 20);
+    RecorderSession_Tap(session, BUTTONS_MASK_quit, 1, 0);
+    return M_WaitForTitle(session);
+}
+
+// Quits from the pause menu and starts the same run from the title.
+static RESULT M_Restart(RECORDER_SESSION *const session)
+{
+    M_RUN run = M_GetRun(session);
+    MUST(M_QuitToTitle(session));
+    return M_StartRun(&run);
+}
+
+// Quits to the title, plays practice stage 1 on the menus' cursors, flying
+// up into it without shooting to the game over, and saves a replay to the
+// next slot, which draws three times, then starts the same run again.
+// Every start, quit and stage frame draws an even count.
+static RESULT M_Flip(
+    RECORDER_SESSION *const session, const int32_t way [[maybe_unused]])
+{
+    M_RUN run = M_GetRun(session);
+    MUST(M_QuitToTitle(session));
+    // Practice Start is the fourth row, as every stage is cleared.
+    RecorderSession_Tap(session, BUTTONS_MASK_down, 2, 18);
+    RecorderSession_Tap(session, BUTTONS_MASK_down, 2, 18);
+    RecorderSession_Tap(session, BUTTONS_MASK_down, 2, 18);
+    for (int32_t i = 0; i < 4; i++) {
+        RecorderSession_Tap(session, BUTTONS_MASK_shoot, 2, 58);
+    }
+    for (int32_t t = 0; !Scene_IsOpen(SCENE_SCORE_ENTRY); t++) {
+        FAIL_IF(t >= 20000, "practice did not take every life");
+        // Up, then up-left, then up-right, 30 frames each.
+        static const uint32_t sides[] = {
+            0,
+            BUTTONS_MASK_left,
+            BUTTONS_MASK_right,
+        };
+        const uint32_t presses = BUTTONS_MASK_up | sides[t % 90 / 30];
+        RecorderSession_Step(session, presses);
+    }
+    // The replay prompt opens on Yes; the name ends on its ninth letter.
+    RecorderSession_StepN(session, 0, 30);
+    RecorderSession_Tap(session, BUTTONS_MASK_shoot, 2, 38);
+    for (int32_t i = 0; i < m_Saves; i++) {
+        RecorderSession_Tap(session, BUTTONS_MASK_down, 2, 18);
+    }
+    m_Saves++;
+    for (int32_t k = 0; k < 13 && Scene_IsOpen(SCENE_SCORE_ENTRY); k++) {
+        RecorderSession_Tap(session, BUTTONS_MASK_shoot, 2, 38);
+    }
+    // Bomb backs out of the practice menus to the title.
+    for (int32_t k = 0;
+         k < 20 && !(Scene_IsOpen(SCENE_TITLE) && Title_IsIdle()); k++) {
+        RecorderSession_Tap(session, BUTTONS_MASK_bomb, 2, 38);
+    }
+    MUST(M_WaitForTitle(session));
+    return M_StartRun(&run);
+}
+
+// Releases the loader of a stage that waits for shoot or confirm at its
+// end; confirm, unused in play, does it in the calc that it is pressed.
+static uint32_t M_Handover(const int32_t next)
+{
+    return Session_LoadWaitsForPress(next) ? BUTTONS_MASK_confirm : 0;
+}
+
+// Answers stage 5's choice of the final stage, which opens on Final B as
+// every stage is cleared: Up picks Final A, Shoot takes it.
+static bool M_Answer(const int32_t next, uint32_t *const presses)
+{
+    if (g_Session->run.stage != STAGE_5 || next != STAGE_6A
+        || g_Session->run.clear_level == 0) {
+        return false;
+    }
+    if (Gui_IsMsgRunning()) {
+        const int32_t phase = g_Session->run.stage_frames % 16;
+        *presses = 0;
+        if (phase < 2) {
+            *presses = BUTTONS_MASK_up;
+        } else if (phase >= 8 && phase < 10) {
+            *presses = BUTTONS_MASK_shoot;
+        }
+    }
+    return true;
+}
+
+static const RECORDER_REPLAY_HOOKS m_ReplayHooks = {
+    .load = M_LoadReplay,
+    .sample = M_SampleStage,
+    .rng_seed = M_GetSeed,
+    .rng_next = M_GetNextSeed,
+    .restart = M_Restart,
+    .flip = M_Flip,
+    .flip_ways = 1,
+    .handover = M_Handover,
+    .answer = M_Answer,
+    .skip = BUTTONS_MASK_skip,
+};
 
 static void M_Unload(void)
 {
@@ -1581,6 +1854,7 @@ int main(int argc, char **argv)
         .sample = M_Sample,
         .save = M_Save,
         .unload = M_Unload,
+        .replay = &m_ReplayHooks,
     };
     return Recorder_Main(&game, argc, argv);
 }

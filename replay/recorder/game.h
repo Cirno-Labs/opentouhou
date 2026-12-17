@@ -126,6 +126,11 @@ typedef struct {
     // flip the generator's parity, then restarts.
     RESULT (*flip)(RECORDER_SESSION *session, int32_t way);
     int32_t flip_ways;
+    // Optional: gives the presses that hand the stage on to slot next.
+    uint32_t (*handover)(int32_t next);
+    // Optional: puts the answer toward slot next to a choice of the stage
+    // in presses; true while the choice is open.
+    bool (*answer)(int32_t next, uint32_t *presses);
     // Gives the buttons that hurry a dialogue.
     uint32_t skip;
 } RECORDER_REPLAY_HOOKS;
