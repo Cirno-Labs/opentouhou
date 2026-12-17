@@ -617,8 +617,7 @@ void ItemPool_RecycleCollected(void)
 
 void ItemPool_Draw(void)
 {
-    ANM_DRAW draw = Anm_GetScreenDraw();
-    draw.interpolate = true;
+    const ANM_DRAW draw = Playfield_GetDraw();
     for (ITEM *item = m_Items.first; item != nullptr; item = item->next) {
         item->vm.pos = (VEC3) {
             g_Playfield->area.x + item->pos.x,

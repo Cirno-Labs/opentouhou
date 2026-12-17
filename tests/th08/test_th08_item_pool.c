@@ -10,6 +10,7 @@
 #include "th08/session.h"
 
 #include "core/base/memory.h"
+#include "core/gfx/draw.h"
 #include "core/math/x87.h"
 #include "stg/random.h"
 
@@ -75,6 +76,20 @@ TEST(drops_join_the_active_items_in_the_order_they_drop)
     CHECK(g_ItemPool->last == first->next->next);
     CHECK_EQ_INT(g_ItemPool->next_slot, 3);
     CHECK(first->vm.script == Anm_GetScript(EFFECT_FIRST_SCRIPT + 0x3e));
+    M_Teardown();
+}
+
+TEST(items_draw_clipped_to_the_play_area)
+{
+    M_Setup();
+    ItemPool_Spawn(m_Pos, ITEM_POINT, ITEM_FALLING);
+    Gfx_BeginTick((GFX_COLOR) {});
+    ItemPool_Draw();
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
+    const GFX_PASS_VIEW *const view = &GfxRecorder_Quad(0)->view;
+    CHECK(view->scissor_x == 32.0f && view->scissor_y == 16.0f);
+    CHECK(view->scissor_width == 384.0f && view->scissor_height == 448.0f);
     M_Teardown();
 }
 
