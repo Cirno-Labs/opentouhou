@@ -541,7 +541,9 @@ static void M_DrawLayer(const int32_t layer)
                 vm->scale_x = (right.x - origin.x) / width;
                 vm->scale_y = vm->scale_x;
                 vm->pos = origin;
-                ANM_DRAW screen = Anm_GetScreenDraw();
+                // DXVK maps a pre-transformed depth through the viewport's
+                // depth range too, which puts these behind the floor.
+                ANM_DRAW screen = Playfield_GetScreenDraw();
                 screen.interpolate = true;
                 screen.part = draw.part;
                 Anm_DrawNoRound(vm, &screen);
