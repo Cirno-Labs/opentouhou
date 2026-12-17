@@ -840,11 +840,14 @@ static void M_RenderSpellCards(M_BOARD *const board)
                     LOG_LEVEL_WARNING)) {
                 // Hides the translator note at each card that shows its name.
                 Note_Remove();
+                // The original formats the name as printf does, so "%%"
+                // shows as "%".
+                char *const text = Str_Dup(EngineConfig_GetSpellName(i, name));
+                Str_UnescapePercents(text);
                 Result_Log(
-                    Anm_RenderText(
-                        vm, 0xffffff, 0, "%s",
-                        EngineConfig_GetSpellName(i, name)),
+                    Anm_RenderText(vm, 0xffffff, 0, "%s", text),
                     LOG_LEVEL_WARNING);
+                Mem_Free(text);
                 Mem_Free(name);
             }
         }

@@ -32,6 +32,10 @@ bool Str_EqualIgnoreCase(const char *a, const char *b);
 // Turns the ASCII capitals of text into lowercase, in place.
 void Str_ToLower(char *text);
 
+// Turns each "%%" of text into "%", in place, as printf prints a format
+// that takes no arguments. Other conversions stay as written.
+void Str_UnescapePercents(char *text);
+
 // Reads text, a whole decimal number, into *out. Fails on an empty text,
 // a byte that is not a digit, or a number past UINT32_MAX, and then leaves
 // *out unchanged.
