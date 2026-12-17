@@ -4,6 +4,7 @@
 #include "th08/ascii.h"
 #include "th08/buttons.h"
 #include "th08/game_time.h"
+#include "th08/loading.h"
 #include "th08/menu.h"
 #include "th08/progress.h"
 #include "th08/replay.h"
@@ -977,6 +978,7 @@ static void M_Draw(void)
         return;
     }
     Anm_CopySurfaceToBackBuffer(0, 0, 0, 0, 0);
+    Loading_DrawOverCopy();
     Menu_Draw();
     if (title->state == M_STATE_REPLAYS) {
         M_DrawReplays(title);
@@ -1011,6 +1013,9 @@ static RESULT M_FinishAdded(M_TITLE *const title)
     }
     Session_SetPractice(false);
     Session_SetSpellCardPractice(false);
+    if (title->from != SCENE_NONE) {
+        Loading_Start((VEC3) { 500.0f, 440.0f, 0.0f });
+    }
     MUST(Anm_Load(M_TITLE_SLOT, "title01.anm", MENU_FIRST_SPRITE));
     MUST(Anm_Load(
         M_RESULT_TEXT_SLOT, "resulttext.anm", MENU_FIRST_RESULT_TEXT_SPRITE));
@@ -1018,6 +1023,7 @@ static RESULT M_FinishAdded(M_TITLE *const title)
     if (!g_Session->run.in_demo) {
         ScreenEffect_FadeIn(70, 0xffffff);
     }
+    Loading_Stop();
     Session_SetDemo(false);
     return OK;
 }

@@ -4,6 +4,7 @@
 #include "th08/ascii.h"
 #include "th08/buttons.h"
 #include "th08/engine_config.h"
+#include "th08/loading.h"
 #include "th08/progress.h"
 #include "th08/scene.h"
 #include "th08/sound.h"
@@ -281,6 +282,7 @@ static bool M_UpdateList(M_ROOM *const room)
         M_Play(room);
     }
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
+        Loading_Start((VEC3) { 500.0f, 440.0f, 0.0f });
         Scene_Notify(SCENE_EVENT_DONE);
         return true;
     }

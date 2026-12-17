@@ -33,6 +33,7 @@ th08_lib = static_library(
   'gui/draw.c',
   'gui/state.c',
   'item_pool.c',
+  'loading.c',
   'engine_config.c',
   'menu.c',
   'player/character.c',
