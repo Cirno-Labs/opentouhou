@@ -104,6 +104,13 @@ void Loading_RunLoadCalcs(const int32_t calcs)
     }
 }
 
+void Loading_FinishLoad(void)
+{
+    if (m_Loading.stopping) {
+        Loading_Step();
+    }
+}
+
 void Loading_DrawOverCopy(void)
 {
     M_DrawSprites(&m_Loading);

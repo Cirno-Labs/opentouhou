@@ -100,20 +100,7 @@ static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 // Scene_SetLoadCalcs set them, or -1.
 static int32_t m_LoadCalcs = -1;
 
-// Steps the loading sprites. Merges the buttons of a dropped calc into the
-// next one. Opens the continue menu at the start of the calc after a death
-// sets the flag. The notify does nothing while the menu is open. Runs the open
-// scenes' begin_calc, so that a scene can leave on this calc's buttons. Then
-// applies the switch that the last calc asked for, which clears the buttons. A
-// switch to gameplay reads them again: the original loads the stage on a
-// thread in a calc of its own, and the stage's first calc reads the buttons
-// anew. A switch to the title reads them on every calc that the original's
-// load of the title takes, so a held button comes back held and repeating. A
-// switch after a counted load also steps the loading sprites in each of its
-// calcs. The calcs of a load step the demo icon's fade and the interface's
-// frame counter with or without a switch: a run that meets the original only
-// on the frames it compares hears of a load late. Last, counts down the screen
-// effects' hold, as the end of each of the original's calcs does.
+// Runs the scene flow's part of a calc, in the order of the original's calc.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
     const int32_t load_calcs = m_LoadCalcs;
@@ -127,11 +114,16 @@ static CHAIN_STATUS M_Calc(void *const arg)
     if (g_Session->run.out_of_lives) {
         Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
     }
+    // Lets a scene leave on this calc's buttons, before the switch clears
+    // them.
     SceneStrategy_BeginCalc();
     switch (Scene_Apply()) {
     case SCENE_APPLY_NOTHING:
         break;
     case SCENE_APPLY_SWITCHED:
+        // The original loads a stage on a thread, in a calc of its own, and
+        // the title on every calc of its load, so a held button comes back
+        // held and repeating.
         if (Scene_IsOpen(SCENE_GAMEPLAY)) {
             Buttons_Load(1);
         } else if (Scene_IsOpen(SCENE_TITLE)) {
@@ -141,6 +133,8 @@ static CHAIN_STATUS M_Calc(void *const arg)
         }
         if (load_calcs > 0) {
             Loading_RunLoadCalcs(load_calcs);
+        } else {
+            Loading_FinishLoad();
         }
         break;
     case SCENE_APPLY_QUIT:
@@ -148,6 +142,8 @@ static CHAIN_STATUS M_Calc(void *const arg)
     case SCENE_APPLY_RESET:
         return CHAIN_RESET;
     }
+    // A load's calcs step the demo icon and the interface's frame counter
+    // with or without a switch.
     if (load_calcs > 0) {
         Ascii_RunLoadCalcs(load_calcs);
     }
