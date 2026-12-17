@@ -42,10 +42,13 @@ void main()
     v_color = a_color;
     v_uv = a_uv;
     v_rect = a_rect;
-    // Clamps the fog factor per vertex, as Direct3D does, before it is
-    // interpolated.
+    // u_fog is 0 without fog, 1 per vertex and 2 per pixel. Per vertex
+    // clamps the factor before it is interpolated; the fragment shader
+    // clamps it in both.
     v_fog = u_fog != 0
-        ? clamp((u_fog_range.y - view_position.z)
-            / (u_fog_range.y - u_fog_range.x), 0.0, 1.0)
+        ? (u_fog_range.y - view_position.z) / (u_fog_range.y - u_fog_range.x)
         : 1.0;
+    if (u_fog == 1) {
+        v_fog = clamp(v_fog, 0.0, 1.0);
+    }
 }
