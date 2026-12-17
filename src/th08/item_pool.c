@@ -155,6 +155,7 @@ static bool M_AddPower(const ITEM *const item, const int32_t amount)
         Gui_ShowFullPowerPopup();
         M_ConvertPowerItems(item);
     }
+    Gui_RedrawPower(2);
     Session_AddScore(10);
     while (M_Power() >= m_PowerLevels[level]) {
         level++;
@@ -227,6 +228,7 @@ static void M_CollectPoint(ITEM *const item)
     }
     Session_AddScore(amount);
     Session_AddPointItem();
+    Gui_RedrawPoints(2);
     Session_AddRank(amount >= max ? 10 : 3);
     if (g_Session->player.extends >= 0) {
         while (true) {
@@ -273,6 +275,7 @@ static bool M_CollectFullPower(const ITEM *const item)
     M_FillPower();
     Session_AddScore(1000);
     Ascii_AddPopup(item->pos, 1000, COLOR_WHITE);
+    Gui_RedrawPower(2);
     return clear;
 }
 

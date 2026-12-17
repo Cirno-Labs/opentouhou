@@ -238,6 +238,7 @@ static void M_Graze(const VEC3 pos, const bool laser)
     const VEC3 mid = Vec3_Scale(Vec3_Add(m_Player.pos, pos), 1.0f / 2.0f);
     EffectPool_Spawn(M_EFFECT_GRAZE, mid, 1, COLOR_WHITE);
     Session_AddRank(6);
+    Gui_RedrawGraze(2);
     Sound_PlayEffectAt(SOUND_EFFECT_GRAZE, pos.x);
     Session_AddScore(Session_IsGaugeAt(SESSION_GAUGE_HIGH2) ? 4000 : 2000);
     if (m_Player.youkai) {
@@ -688,6 +689,7 @@ static void M_EndBombWindow(void)
         if (M_Bombs() > 0 && bomb) {
             ItemPool_Spawn(pos, ITEM_BOMB, ITEM_THROWN);
         }
+        Gui_RedrawPower(2);
         ItemPool_RecycleCollected();
     } else {
         Session_SetPower(0.0f);
@@ -695,6 +697,7 @@ static void M_EndBombWindow(void)
         for (int32_t i = 0; i < M_DEATH_POWER_ITEMS; i++) {
             ItemPool_Spawn(pos, ITEM_FULL_POWER, ITEM_THROWN);
         }
+        Gui_RedrawPower(2);
     }
     Session_SubRank(1600);
 }
@@ -917,6 +920,9 @@ static void M_UpdateBomb(void)
         player->state.bomb_cooldown--;
     }
     if (g_Bomb->running) {
+        if (Timer_HasTicked(&g_Bomb->timer)) {
+            Gui_RedrawPoints(2);
+        }
         M_ApplyBomb(Bomb_Update(player->pos, player->homing_target));
         if (!g_Bomb->running) {
             SpellCard_EndBombName();

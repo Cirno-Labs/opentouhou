@@ -20,15 +20,6 @@ typedef enum {
     GUI_BOSS_BAR_LEAVING = 3,
 } GUI_BOSS_BAR;
 
-#define GUI_ROW_DRAWS_MAX 64
-
-// Tells what a frame drew of the Player and Spell rows.
-typedef enum {
-    GUI_ROWS_LIVES = 1, // the Player row's background and stars
-    GUI_ROWS_BOMBS = 2, // the Spell row's background and stars
-    GUI_ROWS_NULLITY = 4, // the Nullity stamp over both
-} GUI_ROWS;
-
 // Holds the HUD and the tiles of the transition between stages that the
 // drawing of the interface draws, and what it keeps between frames.
 typedef struct {
@@ -42,23 +33,16 @@ typedef struct {
     ANM_VM tiles[GUI_TILE_COUNT]; // break the play area of the last stage up
     int32_t tiles_running; // the tiles whose scripts have not ended
     // Counts the frames left that draw the whole HUD, the original's
-    // g_App.redrawFrames. The frames between draw only the backgrounds of
-    // the values over what the screen kept.
+    // g_App.redrawFrames. The frames between draw, over the screen kept,
+    // only the scores and the rows whose counters below run.
     int32_t redraw_frames;
-    // Count the frames left that draw the Player and Spell rows again, the
-    // original's livesChanged and bombsChanged.
-    int32_t lives_frames;
-    int32_t bombs_frames;
-    // Counts the frames left that draw the Time row again, the original's
-    // timeOrbsChanged, and holds the count of time orbs that it drew last.
-    int32_t time_orbs_frames;
-    int32_t time_orbs_shown;
-    // Lists what each frame that drew the Player or Spell row drew since
-    // the whole HUD was last drawn, oldest first, as GUI_ROWS flags: the
-    // screen keeps them, and the Nullity stamp builds up over itself where
-    // no row's background covers it.
-    uint8_t row_draws[GUI_ROW_DRAWS_MAX];
-    int32_t row_draw_count;
+    // Count the frames left that draw each row again.
+    int32_t lives_frames; // the original's livesChanged
+    int32_t bombs_frames; // the original's bombsChanged
+    int32_t power_frames; // the original's powerChanged
+    int32_t graze_frames; // the original's grazeChanged
+    int32_t points_frames; // the original's pointsChanged
+    int32_t time_orbs_frames; // the original's timeOrbsChanged
 } GUI_DRAW;
 
 extern const GUI_DRAW *const g_GuiDraw;
@@ -85,6 +69,15 @@ void Gui_RedrawLives(int32_t frames);
 
 // Draws the Spell row again for the next frames.
 void Gui_RedrawBombs(int32_t frames);
+
+// Draws the Power row again for the next frames.
+void Gui_RedrawPower(int32_t frames);
+
+// Draws the Graze row again for the next frames.
+void Gui_RedrawGraze(int32_t frames);
+
+// Draws the Point row again for the next frames.
+void Gui_RedrawPoints(int32_t frames);
 
 // Draws the Time row again for the next frames.
 void Gui_RedrawTimeOrbs(int32_t frames);
