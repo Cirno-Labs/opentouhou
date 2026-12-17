@@ -242,6 +242,7 @@ static RESULT M_ReadCase(DRIVER *const driver, ARCHIVE *const archive)
     MUST(Case_ReadEntry(archive, "inputs.txt", &inputs));
     MUST(M_ReadScript(driver, &inputs));
     MUST(M_ReadSteps(driver, archive));
+    MUST(Case_CheckAttachments(archive, &driver->manifest));
     MUST(Case_ReadEntry(archive, "state.bin", &state));
     Reader_OpenBuffer(&driver->state_in, state.data, state.size, "state.bin");
     driver->expected = State_OpenReader(

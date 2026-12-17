@@ -1,5 +1,5 @@
-"""Tests of tools/harness recapture: the input script that it rebuilds from a
-case."""
+"""Tests of tools/harness recapture, the input script that it rebuilds from a
+case, and of attach."""
 
 import importlib.machinery
 import importlib.util
@@ -94,6 +94,49 @@ class RecaptureTest(unittest.TestCase):
     def test_splits_no_description(self) -> None:
         lines = ["frames 1", "# not a description", "1 shot"]
         self.assertEqual(HARNESS.split_description(lines), ([], lines))
+
+
+class AttachTest(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        self.case = self.dir / "case.othtc"
+        with zipfile.ZipFile(self.case, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("case.ini", CASE_INI)
+            archive.writestr("inputs.txt", INPUTS)
+            archive.writestr("state.bin", b"rows")
+        self.plan = self.dir / "plan.txt"
+        self.plan.write_text("game th06\n")
+
+    def entries(self) -> dict[str, bytes]:
+        raw = self.case.read_bytes()
+        return {name: local for name, local, _ in HARNESS.zip_records(raw)}
+
+    def test_keeps_the_other_entries(self) -> None:
+        before = self.entries()
+        HARNESS.main(["attach", str(self.case), f"plan.txt=plan:{self.plan}"])
+        after = self.entries()
+        self.assertEqual(after["inputs.txt"], before["inputs.txt"])
+        self.assertEqual(after["state.bin"], before["state.bin"])
+        with zipfile.ZipFile(self.case) as archive:
+            self.assertIsNone(archive.testzip())
+            self.assertEqual(archive.read("attach/plan.txt"), b"game th06\n")
+            ini = archive.read("case.ini").decode()
+        self.assertTrue(ini.startswith(CASE_INI.rstrip("\n")))
+        self.assertTrue(ini.endswith("\n[attachments]\nplan.txt = plan\n"))
+
+    def test_replaces_an_attachment(self) -> None:
+        HARNESS.main(["attach", str(self.case), f"plan.txt=plan:{self.plan}"])
+        self.plan.write_text("game th07\n")
+        HARNESS.main(["attach", str(self.case), f"plan.txt=plan:{self.plan}"])
+        with zipfile.ZipFile(self.case) as archive:
+            self.assertEqual(archive.read("attach/plan.txt"), b"game th07\n")
+            self.assertEqual(archive.read("case.ini").decode().count("plan.txt"), 1)
+
+    def test_refuses_a_bad_role(self) -> None:
+        with self.assertRaises(SystemExit):
+            HARNESS.main(["attach", str(self.case), f"plan.txt=Plan:{self.plan}"])
 
 
 if __name__ == "__main__":

@@ -193,3 +193,50 @@ TEST(a_bad_staging_step_is_rejected)
         Arena_Free(&arena);
     }
 }
+
+TEST(attachments_round_trip_in_order)
+{
+    const CASE_ATTACHMENT attachments[] = {
+        { "plan.txt", "plan" },
+        { "a.rpy", "replay" },
+    };
+    const CASE_MANIFEST manifest = {
+        .format = CASE_FORMAT,
+        .game = "test",
+        .choices = (uint32_t[]) { 0 },
+        .attachments = attachments,
+        .attachment_count = 2,
+    };
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    Case_WriteManifest(&writer, &g_TestGame, &manifest);
+    char *const text = M_Take(&writer);
+    CHECK(
+        strstr(text, "[attachments]\nplan.txt = plan\na.rpy = replay\n")
+        != nullptr);
+    ARENA arena;
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
+    READER reader;
+    Reader_OpenBuffer(&reader, text, strlen(text), "case.ini");
+    CASE_MANIFEST read;
+    CHECK(
+        Result_Ignore(Case_ReadManifest(&reader, &g_TestGame, &arena, &read)));
+    Reader_Close(&reader);
+    CHECK_EQ_INT(read.attachment_count, 2);
+    CHECK_EQ_STR(read.attachments[0].name, "plan.txt");
+    CHECK_EQ_STR(read.attachments[1].role, "replay");
+    Mem_Free(text);
+    Arena_Free(&arena);
+}
+
+TEST(an_attachment_needs_one_name_and_a_lowercase_role)
+{
+    CHECK(Result_Ignore(Case_CheckAttachment(
+        &(CASE_ATTACHMENT) { .name = "plan.txt", .role = "plan" })));
+    CHECK(!Result_Ignore(Case_CheckAttachment(
+        &(CASE_ATTACHMENT) { .name = "a/plan.txt", .role = "plan" })));
+    CHECK(!Result_Ignore(Case_CheckAttachment(
+        &(CASE_ATTACHMENT) { .name = "plan.txt", .role = "Plan" })));
+    CHECK(!Result_Ignore(Case_CheckAttachment(
+        &(CASE_ATTACHMENT) { .name = "plan.txt", .role = nullptr })));
+}
