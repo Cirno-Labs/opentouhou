@@ -1053,25 +1053,27 @@ TEST(fallback_glyphs_sit_on_the_base_baseline)
     M_Shutdown();
 }
 
-// Holds the GDI advances of bold "あ", "A" and "　" at 22 pixels in a face.
+// Holds the GDI advances of bold "あ", "A", "　" and "？" at 22 pixels in a
+// face.
 typedef struct {
     const char *family;
     int32_t kana;
     int32_t latin;
     int32_t space;
+    int32_t fullwidth;
 } M_ADVANCES;
 
 #ifdef TEST_MS_GOTHIC
 // Retail's advances, from GDI.
 static const M_ADVANCES m_Advances[] = {
-    { "MS Gothic", 23, 12, 23 },
-    { "ＭＳ Ｐゴシック", 22, 15, 16 },
-    { "MS UI Gothic", 19, 15, 16 },
+    { "MS Gothic", 23, 12, 23, 23 },
+    { "ＭＳ Ｐゴシック", 22, 15, 16, 23 },
+    { "MS UI Gothic", 19, 15, 16, 23 },
 };
 #else
 static const M_ADVANCES m_Advances[] = {
-    { "IPAGothic", 21, 11, 21 },
-    { "IPAPGothic", 19, 14, 21 },
+    { "IPAGothic", 21, 11, 21, 21 },
+    { "IPAPGothic", 19, 14, 21, 15 },
 };
 #endif
 
@@ -1100,6 +1102,8 @@ TEST(each_face_has_its_gdi_advances)
         CHECK_EQ_INT(width, m_Advances[i].latin);
         CHECK(IS_OK(Text_Measure(font, "　", &style, &width, &height)));
         CHECK_EQ_INT(width, m_Advances[i].space);
+        CHECK(IS_OK(Text_Measure(font, "？？", &style, &width, &height)));
+        CHECK_EQ_INT(width, m_Advances[i].fullwidth * 2);
         Font_Close(font);
     }
     M_Shutdown();

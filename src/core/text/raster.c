@@ -237,7 +237,8 @@ bool TextRaster_IsSimple(
         const bool kana = (c >= 0x3000 && c <= 0x3029)
             || (c >= 0x3030 && c <= 0x3098) || (c >= 0x309b && c <= 0x30ff);
         const bool kanji = c >= 0x3400 && c <= 0x9fff;
-        if (!latin && !punctuation && !kana && !kanji) {
+        const bool fullwidth = c >= 0xff01 && c <= 0xffef;
+        if (!latin && !punctuation && !kana && !kanji && !fullwidth) {
             return false;
         }
     }

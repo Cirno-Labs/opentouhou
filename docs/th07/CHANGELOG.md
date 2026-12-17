@@ -15,9 +15,9 @@
   it now fades between corners as in the original.
 - Fixed the soft edges of some sprites, which differed slightly from
   the original's.
-- Fixed the size of the "？？？？？" of unseen spell cards in the score
-  screen's spell card list in English, which differed from the
-  original's.
+- Fixed the size and spacing of the "？？？？？" of unseen spell cards
+  in the score screen's spell card list in English, which differed
+  from the original's.
 
 ## 1.1.0 (2026-12-14)
 
