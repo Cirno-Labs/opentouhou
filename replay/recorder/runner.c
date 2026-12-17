@@ -46,8 +46,9 @@ static const ARG_RULE m_Rules[] = {
 };
 
 static const RECORDER_STEP_KIND *const m_Kinds[] = {
-    &g_RecorderEnter, &g_RecorderFile, &g_RecorderRpy, &g_RecorderSearch,
-    &g_RecorderSet,   &g_RecorderWait, &g_RecorderTap, &g_RecorderSave,
+    &g_RecorderEnter, &g_RecorderFile,   &g_RecorderLose,
+    &g_RecorderRpy,   &g_RecorderSearch, &g_RecorderSet,
+    &g_RecorderWait,  &g_RecorderTap,    &g_RecorderSave,
 };
 
 // Reads the plan attachment of the case in archive into out, and every
