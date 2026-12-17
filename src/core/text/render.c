@@ -503,19 +503,23 @@ static uint8_t M_Expand5(const int32_t value)
     return (uint8_t)((value << 3) | (value >> 2));
 }
 
+// GDI's weights, out of 256, of the brighter color at each level of
+// glyph coverage when it paints text on a 16-bit surface. At level n the
+// text color weighs m_Weights[n] where it is the brighter color, and the
+// surface's color m_Weights[16 - n] where that is brighter.
+static const int16_t m_Weights[17] = {
+    0,   77,  105, 125, 141, 155, 168, 180, 190,
+    200, 209, 218, 226, 234, 241, 249, 256,
+};
+
 static uint8_t M_Paint(
     const uint8_t destination, const uint8_t color, const int32_t level)
 {
-    const int32_t text = M_Expand5(color >> 3);
-    const int32_t low = m_Intensities[level] * text / 255;
-    const int32_t high = m_Intensities[16 - level]
-        + (255 - m_Intensities[16 - level]) * text / 255;
-    int32_t value = text;
-    if (destination < text) {
-        value = low + destination * (text - low) / text;
-    } else if (destination > text) {
-        value = high - (255 - destination) * (high - text) / (255 - text);
-    }
+    const int32_t surface = destination & 0xf8;
+    const int32_t text = color & 0xf8;
+    const int32_t value = text >= surface
+        ? surface + (text - surface) * m_Weights[level] / 256
+        : text + (surface - text) * m_Weights[16 - level] / 256;
     return M_Expand5(value >> 3);
 }
 
