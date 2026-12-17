@@ -414,6 +414,59 @@ TEST(gdi_bold_adds_the_levels_one_pixel_left)
     M_Shutdown();
 }
 
+#ifdef TEST_MS_GOTHIC
+// GDI's levels of 禁 in MS Gothic at height 28, from GetGlyphOutline with
+// GGO_GRAY4_BITMAP on Windows. Its outline has edges right on sample
+// centres, which GDI counts as inside, and thin diagonal tips, where GDI
+// adds no dropout samples.
+TEST(gdi_raster_samples_the_outline_as_gdi_does)
+{
+    static const char *const levels[] = {
+        "000000683000000009c5000000", "000000cg400000000cg4000000",
+        "000000cg400000000cg4000000", "048888ega88804888ega888820",
+        "08gggggggggg08gggggggggg40", "048889ggb88804888ggd888820",
+        "00000bggg9100000aggg900000", "0001dgggggf5001agggdge4000",
+        "007fgdcg6dgd03dgdcg4aggd61", "3eggd1cg40a6aggd1cg407fgf1",
+        "1fg900cg4000ag910cg4002aa0", "06200068200024000682000000",
+        "00002888888888888888820000", "00004gggggggggggggggg40000",
+        "00002888888888888888820000", "00000000000000000000000000",
+        "06cccccccccccccccccccccc60", "08gggggggggggggggggggggg80",
+        "02444444444agga44444444420", "000000aa0008gg8001c7000000",
+        "00002dgg9008gg800cggc40000", "0007fggd3008gg8002dgggd610",
+        "05eggga0004agg800008fggg90", "05ggf50000gggg80000019ff10",
+        "00a8100000gggg500000000200", "0000000000acc8000000000000",
+    };
+    M_Init();
+    FONT *font = nullptr;
+    CHECK(IS_OK(M_Open(28, &font)));
+    int32_t offset;
+    CHECK(IS_OK(Font_SetSizeRounded(font, 28, &offset)));
+    TEXT_STYLE style = Text_GetDefaultStyle();
+    style.gdi_raster = true;
+    IMAGE image;
+    CHECK(IS_OK(Text_Render(font, "禁", &style, &g_HeapAllocator, &image)));
+    int32_t mismatches = 0;
+    for (int32_t y = 0; y < image.height; y++) {
+        for (int32_t x = 0; x < image.width; x++) {
+            const int32_t row = y - 2;
+            const int32_t column = x - 1;
+            const int32_t rows = (int32_t)ARRAY_SIZE(levels);
+            const int32_t columns = (int32_t)strlen(levels[0]);
+            int32_t want = 0;
+            if (row >= 0 && row < rows && column >= 0 && column < columns) {
+                const char level = levels[row][column];
+                want = level <= '9' ? level - '0' : level - 'a' + 10;
+            }
+            mismatches += M_Level(&image, x, y) != want;
+        }
+    }
+    CHECK_EQ_INT(mismatches, 0);
+    Image_Free(&image);
+    Font_Close(font);
+    M_Shutdown();
+}
+#endif
+
 // Values of GDI on Windows, painting MS Gothic on a 16-bit DIB section.
 TEST(gdi_paint_uses_gdis_sixteen_bit_weights)
 {

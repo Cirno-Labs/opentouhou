@@ -11,6 +11,8 @@
 - Fixed the soft edges of the game's text, such as spell card names,
   whose blend with the shadow behind was a shade lighter than in the
   original.
+- Fixed the soft edges of the game's text, such as spell card names,
+  where a few pixels of each letter were a shade off the original's.
 - Fixed the width of the English patch's text, such as spell card
   names, which was a few pixels wider than in the original.
 - Fixed the soft edges of some sprites, which differed slightly from
