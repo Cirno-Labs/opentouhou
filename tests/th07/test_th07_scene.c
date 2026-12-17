@@ -10,6 +10,7 @@
 #include "th07/buttons.h"
 #include "th07/data.h"
 #include "th07/game.h"
+#include "th07/game_time.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
 #include "th07/replay.h"
@@ -138,6 +139,7 @@ static void M_Setup(const char *const case_name)
     Playfield_Reset();
     Session_Reset();
     Progress_Reset();
+    GameTime_Reset();
     Buttons_Clear();
     Buttons_ClearPlay();
     FakeHost_Reset();
@@ -286,6 +288,15 @@ TEST(warmup_stops_for_quit_and_reset)
         CHECK_EQ_INT(warmup.calcs, 4);
         M_Teardown();
     }
+}
+
+TEST(boot_runs_at_speed_0_until_the_title)
+{
+    M_Setup("boot_speed");
+    CHECK(GameTime_GetSpeed() == 0.0f);
+    CHECK(M_Tick(&m_NoInput));
+    CHECK(GameTime_GetSpeed() == 1.0f);
+    M_Teardown();
 }
 
 TEST(boot_goes_to_title)
