@@ -1178,7 +1178,7 @@ static CHAIN_STATUS M_Update(void)
         Anm_Step(&board->sprites[i]);
     }
     board->frame++;
-    if (board->frame > 20) {
+    if (board->frame >= 20) {
         board->spell_rows_sliding = false;
     }
     return CHAIN_CONTINUE;
