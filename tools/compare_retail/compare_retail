@@ -175,8 +175,6 @@ def lockstep_argv(
     ]
     if args.backend == "retail":
         argv.append("--system-fonts")
-    if args.frames is not None:
-        argv.append("--fast")
     return argv
 
 
@@ -467,7 +465,6 @@ def stored_case(
         str(entry / "calcs.txt"),
         "--shots",
         f"@{entry / 'frames.txt'}",
-        "--fast",
         "--tolerance",
         str(args.tolerance),
         "--max-pairs",

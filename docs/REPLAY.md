@@ -204,9 +204,10 @@ the largest difference of one channel, the pixels that differ and their
 bounds as `box = left,top,right,bottom`.
 
 `--frames SPEC`, in the grammar of `--shots` (`every:60`, `0,100` or
-`@FILE`), compares only those frames: the original hands over only them,
-and the port draws only the frames just before each, as `--fast` does,
-while the original still draws every frame. The report's `sample` gives
+`@FILE`), compares only those frames: the original hands over only them.
+Both sides still draw every frame, since a screen that a game copies or
+keeps across frames (a stage clear, a pause menu) holds what the frames
+before it drew. The report's `sample` gives
 the spec, and `frames` counts the frames compared.
 
 `compare_retail capture STORE TARGETS...` stores the original's frames
@@ -231,10 +232,10 @@ STORE/menu/title_demo_idle/
 capture plays the original alone at `--frames` (every:600 by default),
 drawing every frame, and skips a case whose entry is current: the same
 case, frames, executables, DXVK and patches. `--force` captures it
-again. run `--stored` plays only the port, fast, at the stored frames
-with the stored calcs, and writes the same run as a lockstep compare;
-a case whose entry is missing or stale, by any key but the frames, is
-listed as SKIP and never compared.
+again. run `--stored` plays only the port, drawing every frame, with
+the stored calcs, compares it at the stored frames and writes the same
+run as a lockstep compare; a case whose entry is missing or stale, by
+any key but the frames, is listed as SKIP and never compared.
 
 `compare_retail view RUN` shows a run in a browser: its cases, every
 frame that differs, worst first by pixels times the largest difference,

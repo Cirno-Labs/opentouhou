@@ -317,7 +317,7 @@ class CompareRetailTest(unittest.TestCase):
         for command in (retail, native):
             self.assertEqual(command[command.index("--shots") + 1], "every:60")
         self.assertNotIn("--fast", retail)
-        self.assertIn("--fast", native)
+        self.assertNotIn("--fast", native)
 
     def test_run_with_flat_also_writes_the_flat_folder(self) -> None:
         self.make_case("short", 120)
@@ -539,7 +539,7 @@ class CompareRetailTest(unittest.TestCase):
         self.assertEqual(
             command[command.index("--shots") + 1], f"@{entry / 'frames.txt'}"
         )
-        self.assertIn("--fast", command)
+        self.assertNotIn("--fast", command)
 
     def test_a_stored_compare_keeps_the_stored_shot_of_each_kept_pair(self) -> None:
         entry = self.dir / "store" / "case"
