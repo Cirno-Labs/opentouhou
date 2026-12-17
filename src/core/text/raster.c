@@ -46,12 +46,6 @@ static uint8_t M_Coverage(
         : 0;
 }
 
-static bool M_IsInside(
-    const uint8_t *const row, const int32_t width, const int32_t x)
-{
-    return x >= 0 && x < width && (row[x / 8] & (0x80 >> (x % 8))) != 0;
-}
-
 // Adds to each level the level one pixel to its left, at most 16, as
 // GDI emboldens antialiased text.
 static void M_Embolden(M_LEVELS *const levels)
@@ -65,8 +59,205 @@ static void M_Embolden(M_LEVELS *const levels)
     }
 }
 
-// Counts the samples inside the outline in each pixel. Bold adds a column
-// on the right for M_Embolden.
+typedef struct {
+    double x;
+    double y;
+} M_POINT;
+
+// A piece of the outline between two y values, a line or a conic whose y
+// only rises or only falls, in 26.6 pixels. A line ends at p[1].
+typedef struct {
+    M_POINT p[3];
+    bool conic;
+} M_EDGE;
+
+typedef struct {
+    M_EDGE *edges;
+    int32_t count;
+    int32_t capacity;
+    M_POINT pen;
+} M_EDGES;
+
+// Where a sample row meets the outline, from x0 to x1: a crossing adds its
+// direction to the winding of the samples right of it; a touch adds none.
+typedef struct {
+    double x0;
+    double x1;
+    int32_t direction;
+} M_CROSSING;
+
+static M_POINT M_Point(const FT_Vector *const vector)
+{
+    return (M_POINT) { (double)vector->x, (double)vector->y };
+}
+
+static M_POINT M_Lerp(const M_POINT a, const M_POINT b, const double t)
+{
+    return (M_POINT) { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t };
+}
+
+static void M_AddEdge(M_EDGES *const edges, const M_EDGE edge)
+{
+    if (edges->count == edges->capacity) {
+        edges->capacity = edges->capacity != 0 ? edges->capacity * 2 : 64;
+        edges->edges = Mem_ReallocArr(
+            edges->edges, (size_t)edges->capacity, sizeof(M_EDGE));
+    }
+    edges->edges[edges->count++] = edge;
+}
+
+// Adds a conic, split where its y turns so that each piece is monotone.
+static void M_AddConic(
+    M_EDGES *const edges, const M_POINT a, const M_POINT b, const M_POINT c)
+{
+    const double turn = a.y - 2.0 * b.y + c.y;
+    const double t = turn != 0.0 ? (a.y - b.y) / turn : 0.0;
+    if (t <= 0.0 || t >= 1.0) {
+        M_AddEdge(edges, (M_EDGE) { .p = { a, b, c }, .conic = true });
+        return;
+    }
+    const M_POINT ab = M_Lerp(a, b, t);
+    const M_POINT bc = M_Lerp(b, c, t);
+    const M_POINT middle = M_Lerp(ab, bc, t);
+    M_AddEdge(edges, (M_EDGE) { .p = { a, ab, middle }, .conic = true });
+    M_AddEdge(edges, (M_EDGE) { .p = { middle, bc, c }, .conic = true });
+}
+
+static int M_MoveTo(const FT_Vector *const to, void *const user)
+{
+    ((M_EDGES *)user)->pen = M_Point(to);
+    return 0;
+}
+
+static int M_LineTo(const FT_Vector *const to, void *const user)
+{
+    M_EDGES *const edges = user;
+    const M_POINT end = M_Point(to);
+    M_AddEdge(edges, (M_EDGE) { .p = { edges->pen, end } });
+    edges->pen = end;
+    return 0;
+}
+
+static int M_ConicTo(
+    const FT_Vector *const control, const FT_Vector *const to, void *const user)
+{
+    M_EDGES *const edges = user;
+    const M_POINT end = M_Point(to);
+    M_AddConic(edges, edges->pen, M_Point(control), end);
+    edges->pen = end;
+    return 0;
+}
+
+// Approximates a cubic, which TrueType outlines never have, by conics
+// through points of it.
+static int M_CubicTo(
+    const FT_Vector *const control1, const FT_Vector *const control2,
+    const FT_Vector *const to, void *const user)
+{
+    M_EDGES *const edges = user;
+    const M_POINT p[4] = {
+        edges->pen,
+        M_Point(control1),
+        M_Point(control2),
+        M_Point(to),
+    };
+    enum { PIECES = 16 };
+    M_POINT start = p[0];
+    for (int32_t i = 1; i <= PIECES; i++) {
+        M_POINT points[2];
+        for (int32_t j = 0; j < 2; j++) {
+            const double t = (i - 0.5 * j) / PIECES;
+            const M_POINT ab = M_Lerp(p[0], p[1], t);
+            const M_POINT bc = M_Lerp(p[1], p[2], t);
+            const M_POINT cd = M_Lerp(p[2], p[3], t);
+            points[j] = M_Lerp(M_Lerp(ab, bc, t), M_Lerp(bc, cd, t), t);
+        }
+        const M_POINT end = points[0];
+        const M_POINT middle = points[1];
+        const M_POINT control = {
+            2.0 * middle.x - 0.5 * (start.x + end.x),
+            2.0 * middle.y - 0.5 * (start.y + end.y),
+        };
+        M_AddConic(edges, start, control, end);
+        start = end;
+    }
+    edges->pen = p[3];
+    return 0;
+}
+
+// The x where a monotone conic meets the row y, which lies between its
+// ends.
+static double M_ConicX(const M_EDGE *const edge, const double y)
+{
+    const M_POINT *const p = edge->p;
+    const double a = p[0].y - 2.0 * p[1].y + p[2].y;
+    const double b = 2.0 * (p[1].y - p[0].y);
+    const double c = p[0].y - y;
+    double t;
+    if (fabs(a) < 1e-12) {
+        t = -c / b;
+    } else {
+        // Of the two roots, the one inside the conic is nearer its middle.
+        const double root = sqrt(fmax(b * b - 4.0 * a * c, 0.0));
+        const double q = -0.5 * (b + (b < 0.0 ? -root : root));
+        const double t0 = q / a;
+        const double t1 = q != 0.0 ? c / q : t0;
+        t = fabs(t0 - 0.5) <= fabs(t1 - 0.5) ? t0 : t1;
+    }
+    t = fmin(fmax(t, 0.0), 1.0);
+    const double u = 1.0 - t;
+    return u * u * p[0].x + 2.0 * u * t * p[1].x + t * t * p[2].x;
+}
+
+// Writes where the edge meets the row y and returns 1, or returns 0. A row
+// counts the lower end of an edge and not its upper one, so that a vertex
+// counts once; an upper end on the row, or a flat edge along it, still
+// touches the samples there.
+static int32_t M_Cross(
+    const M_EDGE *const edge, const double y, M_CROSSING *const out)
+{
+    const M_POINT start = edge->p[0];
+    const M_POINT end = edge->p[edge->conic ? 2 : 1];
+    if (start.y == end.y) {
+        if (start.y != y || edge->p[1].y != y) {
+            return 0;
+        }
+        const double x0 = fmin(start.x, end.x);
+        const double x1 = fmax(start.x, end.x);
+        *out = (M_CROSSING) { .x0 = x0, .x1 = x1 };
+        return 1;
+    }
+    const double low = fmin(start.y, end.y);
+    const double high = fmax(start.y, end.y);
+    if (y < low || y > high) {
+        return 0;
+    }
+    double x;
+    if (y == start.y) {
+        x = start.x;
+    } else if (y == end.y) {
+        x = end.x;
+    } else if (edge->conic) {
+        x = M_ConicX(edge, y);
+    } else {
+        x = start.x + (end.x - start.x) * (y - start.y) / (end.y - start.y);
+    }
+    const int32_t direction = y == high ? 0 : end.y > start.y ? 1 : -1;
+    *out = (M_CROSSING) { .x0 = x, .x1 = x, .direction = direction };
+    return 1;
+}
+
+static int M_CompareCrossings(const void *const a, const void *const b)
+{
+    const double x0 = ((const M_CROSSING *)a)->x0;
+    const double x1 = ((const M_CROSSING *)b)->x0;
+    return (x0 > x1) - (x0 < x1);
+}
+
+// Counts the samples of each pixel that lie inside the outline, by the
+// nonzero rule, or on it, as GDI does: it samples the outline itself at the
+// centres of a 4 by 4 grid, without dropout control. Bold adds a column on
+// the right for M_Embolden.
 static RESULT M_SampleOutline(
     FT_GlyphSlot const slot, const bool bold, M_LEVELS *const out)
 {
@@ -83,43 +274,48 @@ static RESULT M_SampleOutline(
     if (width == 0 || height == 0) {
         return OK;
     }
-    const int32_t samples_width = width * M_OVERSCALE;
-    const int32_t samples_height = height * M_OVERSCALE;
-    const int32_t pitch = (samples_width + 7) / 8;
-    uint8_t *const samples =
-        Mem_AllocArrZ((size_t)pitch, (size_t)samples_height);
-    FT_Outline_Translate(outline, -x0, -y0);
-    const FT_Matrix scale = {
-        M_OVERSCALE * 0x10000,
-        0,
-        0,
-        M_OVERSCALE * 0x10000,
+    M_EDGES edges = {};
+    const FT_Outline_Funcs funcs = {
+        .move_to = M_MoveTo,
+        .line_to = M_LineTo,
+        .conic_to = M_ConicTo,
+        .cubic_to = M_CubicTo,
     };
-    FT_Outline_Transform(outline, &scale);
-    FT_Bitmap bitmap = {
-        .rows = (unsigned int)samples_height,
-        .width = (unsigned int)samples_width,
-        .pitch = pitch,
-        .buffer = samples,
-        .num_grays = 2,
-        .pixel_mode = FT_PIXEL_MODE_MONO,
-    };
-    if (FT_Outline_Get_Bitmap(slot->library, outline, &bitmap) != 0) {
-        Mem_Free(samples);
+    if (FT_Outline_Decompose(outline, &funcs, &edges) != 0) {
+        Mem_Free(edges.edges);
         return FAIL("Cannot rasterize GDI glyph");
     }
     out->width = width + bold;
     out->height = height;
     out->levels = Mem_AllocArrZ((size_t)out->width, (size_t)height);
-    for (int32_t y = 0; y < samples_height; y++) {
-        const uint8_t *const row = samples + (size_t)y * (size_t)pitch;
+    M_CROSSING *const crossings =
+        Mem_AllocArr((size_t)edges.count + 1, sizeof(M_CROSSING));
+    const double step = 64.0 / M_OVERSCALE;
+    for (int32_t row = 0; row < height * M_OVERSCALE; row++) {
+        const double y = (double)y1 - step * (row + 0.5);
+        int32_t count = 0;
+        for (int32_t i = 0; i < edges.count; i++) {
+            count += M_Cross(&edges.edges[i], y, &crossings[count]);
+        }
+        qsort(crossings, (size_t)count, sizeof(M_CROSSING), M_CompareCrossings);
         uint8_t *const levels =
-            out->levels + (size_t)(y / M_OVERSCALE) * (size_t)out->width;
-        for (int32_t x = 0; x < samples_width; x++) {
-            levels[x / M_OVERSCALE] += M_IsInside(row, samples_width, x);
+            out->levels + (size_t)(row / M_OVERSCALE) * (size_t)out->width;
+        int32_t next = 0;
+        int32_t winding = 0;
+        for (int32_t column = 0; column < width * M_OVERSCALE; column++) {
+            const double x = (double)x0 + step * (column + 0.5);
+            while (next < count && crossings[next].x0 <= x) {
+                winding += crossings[next++].direction;
+            }
+            bool on = false;
+            for (int32_t i = 0; i < next && !on; i++) {
+                on = crossings[i].x1 >= x;
+            }
+            levels[column / M_OVERSCALE] += winding != 0 || on;
         }
     }
-    Mem_Free(samples);
+    Mem_Free(crossings);
+    Mem_Free(edges.edges);
     return OK;
 }
 
