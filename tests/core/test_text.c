@@ -850,7 +850,7 @@ static void M_StripInstructions(uint8_t *const data)
     maxp[27] = 0;
 }
 
-TEST(gdi_advances_of_a_font_without_instructions_are_not_auto_hinted)
+TEST(gdi_advances_of_a_font_without_instructions_scale_by_the_cell)
 {
     M_Init();
     size_t size;
@@ -865,10 +865,11 @@ TEST(gdi_advances_of_a_font_without_instructions_are_not_auto_hinted)
     CHECK(Font_GetEmSize(font) == 22.0f);
     TEXT_STYLE style = Text_GetDefaultStyle();
     style.gdi_raster = true;
-    // Their advances at 22 pixels per em, rounded; the auto-hinter widens
-    // each of them by a pixel.
+    // Their advances at the em of the cell, 22.31 pixels, rounded: at 22
+    // pixels "&" is 15, and the auto-hinter widens "(", "f" and "n" by a
+    // pixel.
     const char *const letters[] = { "&", "(", "f", "n" };
-    const int32_t advances[] = { 15, 7, 7, 13 };
+    const int32_t advances[] = { 16, 7, 7, 13 };
     for (size_t i = 0; i < sizeof(letters) / sizeof(letters[0]); i++) {
         int32_t width;
         int32_t height;

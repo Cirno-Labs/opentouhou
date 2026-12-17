@@ -8,6 +8,8 @@
 #include FT_FREETYPE_H
 #include FT_DRIVER_H
 #include FT_MODULE_H
+#include FT_TRUETYPE_TABLES_H
+#include FT_TRUETYPE_TAGS_H
 #include <limits.h>
 #include <math.h>
 #include <string.h>
@@ -20,6 +22,10 @@ struct FONT {
     // size was rounded to whole pixels.
     float pixel_height;
     bool rounded;
+    // The em size before rounding to whole pixels, and whether the font has
+    // hinting instructions.
+    float cell_em;
+    bool instructed;
     float ascent_scale;
     void *raster_face;
     bool native_bold;
@@ -62,6 +68,13 @@ static RESULT M_SetFaceSize(void *const handle, const float em)
         FT_Set_Pixel_Sizes(handle, 0, pixels) != 0,
         "Cannot set glyph raster size");
     return OK;
+}
+
+static bool M_HasTable(void *const handle, const FT_ULong tag)
+{
+    FT_ULong length = 0;
+    return FT_Load_Sfnt_Table(handle, tag, 0, nullptr, &length) == 0
+        && length != 0;
 }
 
 static RESULT M_OpenFace(
@@ -193,6 +206,7 @@ static RESULT M_SetLinked(
 {
     for (FONT *f = font->fallback; f != nullptr; f = f->fallback) {
         MUST(M_SetEm(f, em));
+        f->cell_em = em;
         f->pixel_height = pixel_height;
         f->rounded = rounded;
     }
@@ -213,6 +227,7 @@ static RESULT M_SetCell(
         }
     }
     MUST(M_SetEm(font, em));
+    font->cell_em = pixel_height * font->cell_scale;
     font->pixel_height = pixel_height;
     font->rounded = rounded;
     return M_SetLinked(font, em, pixel_height, rounded);
@@ -275,6 +290,7 @@ RESULT Font_Open(
     font->font = face;
     font->cell_scale = cell_scale;
     font->pixel_height = pixel_height;
+    font->cell_em = pixel_height * cell_scale;
     font->ascent_scale = ascent_scale;
     font->native_bold = (TTF_GetFontStyle(face) & TTF_STYLE_BOLD) != 0;
     const RESULT raster = M_OpenFace(
@@ -283,6 +299,8 @@ RESULT Font_Open(
         Font_Close(font);
         return raster;
     }
+    font->instructed = M_HasTable(font->raster_face, TTAG_fpgm)
+        || M_HasTable(font->raster_face, TTAG_prep);
     const RESULT metrics = M_UpdateBoldAdvance(font);
     if (!IS_OK(metrics)) {
         Font_Close(font);
@@ -374,6 +392,11 @@ TTF_Font *Font_GetTtf(const FONT *const font)
 void *Font_GetRasterFace(const FONT *const font)
 {
     return font->raster_face;
+}
+
+float Font_GetAdvanceEm(const FONT *const font)
+{
+    return font->instructed ? 0.0f : font->cell_em;
 }
 
 int32_t Font_GetBoldAdvanceAdjust(const FONT *const font)
