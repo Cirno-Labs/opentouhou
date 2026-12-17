@@ -849,12 +849,13 @@ static bool M_Direction(const VEC3 a, const VEC3 b, VEC3 *const out)
     return true;
 }
 
-// Records the sparkles as the next draw of the layers finds them.
+// Records the sparkles where the draw of the layers finds them, when an
+// update ran since the last draw.
 static void M_FindSparkles(void)
 {
     memset(m_Stage.sparkles.pos, 0, 0x10 * sizeof(m_Stage.sparkles.pos[0]));
     m_Stage.sparkles.count = 0;
-    if (!M_LayersShown()) {
+    if (!m_Stage.sparkles.record || !M_LayersShown()) {
         return;
     }
     const GFX_VIEW view = M_BuildStageView();
@@ -1010,9 +1011,6 @@ static CHAIN_STATUS M_Update(void *const arg)
     if (g_Session->fight.deathbomb_freeze) {
         return CHAIN_CONTINUE;
     }
-    if (m_Stage.frames > 0) {
-        M_FindSparkles();
-    }
     if (g_Session->run.stage == STAGE_6B) {
         M_RunRing();
     }
@@ -1047,6 +1045,7 @@ static CHAIN_STATUS M_Update(void *const arg)
         m_Stage.clear_color = m_Stage.layers[2].color;
     }
     M_SpawnSparkles();
+    m_Stage.sparkles.record = true;
     m_Stage.frames++;
     return CHAIN_CONTINUE;
 }
@@ -1300,6 +1299,7 @@ static void M_Clear(void)
 
 static CHAIN_STATUS M_Draw(void *const arg)
 {
+    M_FindSparkles();
     Anm_SetLastCamera(-1);
     if (m_Stage.clear_once) {
         GFX_VIEW view = GfxView_GetScreen();
@@ -1373,6 +1373,7 @@ static CHAIN_STATUS M_Draw2(void *const arg)
         Anm_ResetColorModulation();
     }
     m_Stage.tint.keep = false;
+    m_Stage.sparkles.record = false;
     return CHAIN_CONTINUE;
 }
 

@@ -539,11 +539,12 @@ TEST(projected_sprites_that_sparkle_spawn_sparkles_where_drawn)
     EFFECT *const first = EffectPool_Spawn(EFFECT_SPARK, (VEC3) {}, 1, 0);
     CHECK_EQ_INT(first - before, 13);
     CHECK_EQ_INT(g_Stage->sparkles.count, 0);
-    M_Run(2);
+    M_Draw();
     CHECK_EQ_INT(g_Stage->sparkles.count, 1);
     const VEC3 pos = g_Stage->sparkles.pos[0];
     CHECK(pos.z == 0.0f);
     CHECK(pos.x > 32.0f && pos.x < 416.0f);
+    M_Run(2);
     EFFECT *const second = EffectPool_Spawn(EFFECT_SPARK, (VEC3) {}, 1, 0);
     CHECK_EQ_INT(second - first, 1);
     M_Run(1);
@@ -557,6 +558,34 @@ TEST(projected_sprites_that_sparkle_spawn_sparkles_where_drawn)
     M_Teardown();
 }
 
+TEST(the_updates_of_one_frame_spawn_sparkles_where_its_draw_found_them)
+{
+    const M_OPTIONS options = { .stage = STAGE_1, .practice = true };
+    CHECK(Result_Log(
+        M_SetupWith("sparkles", m_Camera, 4, options), LOG_LEVEL_ERROR));
+    ANM_VM *const vm = &g_Stage->data.sprites[0];
+    vm->auto_rotate = 0x12;
+    M_Run(1);
+    M_Draw();
+    const VEC3 pos = g_Stage->sparkles.pos[0];
+    // The sprite moves on, but the updates between two draws keep the
+    // sparkles of the draw before them.
+    vm->pos_offset.x = 10.0f;
+    M_Run(5);
+    CHECK_EQ_INT(g_Stage->sparkles.count, 1);
+    CHECK(g_Stage->sparkles.pos[0].x == pos.x);
+    CHECK(g_Stage->sparkles.pos[0].y == pos.y);
+    M_Draw();
+    CHECK(
+        g_Stage->sparkles.pos[0].x != pos.x
+        || g_Stage->sparkles.pos[0].y != pos.y);
+    // A draw with no update since the last one finds none.
+    M_Draw();
+    CHECK_EQ_INT(g_Stage->sparkles.count, 0);
+    CHECK(g_Stage->sparkles.pos[0].x == 0.0f);
+    M_Teardown();
+}
+
 TEST(the_loading_view_hides_the_layers_and_their_sparkles)
 {
     const M_OPTIONS options = { .stage = STAGE_1, .practice = true };
@@ -565,10 +594,10 @@ TEST(the_loading_view_hides_the_layers_and_their_sparkles)
     g_Stage->data.sprites[0].auto_rotate = 0x12;
     fake_Gui.loading_shown = true;
     M_Run(3);
-    CHECK_EQ_INT(g_Stage->sparkles.count, 0);
     GfxRecorder_Start();
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 0);
+    CHECK_EQ_INT(g_Stage->sparkles.count, 0);
     GfxRecorder_Stop();
     fake_Gui.loading_shown = false;
     GfxRecorder_Start();
