@@ -377,6 +377,29 @@ TEST(triangle_filter_keeps_both_axes_when_one_size_changes)
     Image_Free(&image);
 }
 
+TEST(triangle_downsampling_rounds_as_d3dx_does)
+{
+    // Reds of an 8x4 A1R5G5B5 surface and the 4x2 one D3DX 8 makes from
+    // it; the last pixel takes D3DX's own single-precision sums.
+    static const uint8_t reds[32] = {
+        4,  4,  25, 15, 18, 19, 22, 0,  15, 4,  12, 29, 17, 2, 17, 4,
+        24, 30, 31, 19, 27, 11, 4,  16, 14, 21, 31, 8,  27, 4, 11, 25,
+    };
+    static const uint8_t expected[8] = { 9, 20, 15, 11, 21, 22, 16, 14 };
+    IMAGE image = Image_Create(8, 4, &g_HeapAllocator);
+    for (int32_t i = 0; i < 32; i++) {
+        image.pixels[i * 4] = (uint8_t)(reds[i] << 3 | reds[i] >> 2);
+        image.pixels[i * 4 + 3] = 255;
+    }
+    Image_DownsampleTriangle(
+        &image, 4, 2, IMAGE_DEPTH_A1R5G5B5, IMAGE_DEPTH_A1R5G5B5);
+    for (int32_t i = 0; i < 8; i++) {
+        CHECK_EQ_INT(image.pixels[i * 4] >> 3, expected[i]);
+        CHECK_EQ_INT(image.pixels[i * 4 + 3], 255);
+    }
+    Image_Free(&image);
+}
+
 TEST(dithered_triangle_downsampling_dithers_the_unrounded_average)
 {
     IMAGE image = Image_Create(2, 2, &g_HeapAllocator);

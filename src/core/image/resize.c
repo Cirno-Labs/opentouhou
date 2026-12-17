@@ -23,41 +23,106 @@ static int32_t M_ChannelBits(const IMAGE_DEPTH depth, const int32_t channel)
     return 8;
 }
 
-static double M_TriangleIntegral(const double x)
-{
-    if (x <= -1.0) {
-        return 0.0;
-    }
-    if (x < 0.0) {
-        return (x + 1.0) * (x + 1.0) * 0.5;
-    }
-    if (x < 1.0) {
-        return 1.0 - (1.0 - x) * (1.0 - x) * 0.5;
-    }
-    return 1.0;
-}
-
-static float M_TriangleWeight(
-    const double left, const double right, const int32_t pixel)
-{
-    const double area = M_TriangleIntegral(right - pixel - 0.5)
-        - M_TriangleIntegral(left - pixel - 0.5);
-    return (float)(area / (right - left));
-}
-
 static int32_t M_WrapPixel(const int32_t pixel, const int32_t size)
 {
     const int32_t wrapped = pixel % size;
     return wrapped < 0 ? wrapped + size : wrapped;
 }
 
-static float M_UnpackChannel(const uint8_t value, const int32_t bits)
+// One source pixel's share of one destination pixel.
+typedef struct {
+    int32_t index;
+    float weight;
+} M_TAP;
+
+// The taps of each source pixel along one axis, as D3DX 8 builds them:
+// a triangle one source pixel wide on each side of the pixel's center,
+// integrated over each destination pixel it reaches, in single
+// precision. Indices past either edge wrap. A share of 0.00001 or less
+// is dropped.
+typedef struct {
+    M_TAP *taps;
+    int32_t *counts;
+    int32_t stride;
+} M_TAPS;
+
+static M_TAPS M_BuildTaps(const int32_t source, const int32_t destination)
 {
-    return bits == 0
-        ? 1.0f
-        : (float)(value >> (8 - bits)) / (float)((1u << bits) - 1u);
+    const float scale = (float)destination / (float)source;
+    const float half = 0.5f / scale;
+    // Each half of a triangle meets at most ceil(scale) + 1 pixels.
+    const int32_t stride = 2 * ((int32_t)ceilf(scale) + 1);
+    M_TAPS taps = {
+        .taps = Mem_AllocArr((size_t)source * stride, sizeof(M_TAP)),
+        .counts = Mem_AllocArr((size_t)source, sizeof(int32_t)),
+        .stride = stride,
+    };
+    for (int32_t p = 0; p < source; p++) {
+        M_TAP *const out = &taps.taps[(size_t)p * stride];
+        int32_t count = 0;
+        int32_t current = -1;
+        float sum = 0.0f;
+        for (int32_t k = 0; k < 2; k++) {
+            const float offset = (float)(k + p) - 0.5f;
+            const float start = offset * scale;
+            const float end = scale + start;
+            for (int32_t i = (int32_t)floorf(start); (float)i < end; i++) {
+                const int32_t index = M_WrapPixel(i, destination);
+                if (index != current) {
+                    if (sum > 0.00001f) {
+                        out[count++] = (M_TAP) { current, sum };
+                    }
+                    sum = 0.0f;
+                    current = index;
+                }
+                const float low = (float)i < start ? start : (float)i;
+                const float high = (float)(i + 1) <= end ? (float)(i + 1) : end;
+                const float mid = (high + low) * half;
+                float value = mid - offset;
+                if (k != 0) {
+                    value = 1.0f - value;
+                }
+                const float area = (high - low) * value;
+                sum += area;
+            }
+        }
+        if (sum > 0.00001f) {
+            out[count++] = (M_TAP) { current, sum };
+        }
+        taps.counts[p] = count;
+    }
+    return taps;
 }
 
+static void M_FreeTaps(M_TAPS *const taps)
+{
+    Mem_Free(taps->taps);
+    Mem_Free(taps->counts);
+}
+
+// Rounds a double toward zero to the nearest float.
+static float M_ChopToFloat(const double value)
+{
+    float result = (float)value;
+    if (fabs((double)result) > fabs(value)) {
+        result = nextafterf(result, 0.0f);
+    }
+    return result;
+}
+
+// Reads a channel as D3DX 8 does: the stored value times the reciprocal
+// of its largest value.
+static float M_UnpackChannel(const uint8_t value, const int32_t bits)
+{
+    if (bits == 0) {
+        return 1.0f;
+    }
+    const float maximum = (float)((1u << bits) - 1u);
+    return (float)(value >> (8 - bits)) * (1.0f / maximum);
+}
+
+// Packs a channel as D3DX 8 does: scaled and biased in single precision
+// with the FPU rounding toward zero, then truncated.
 static uint8_t M_PackChannel(
     const float value, const int32_t bits, const float bias)
 {
@@ -65,8 +130,14 @@ static uint8_t M_PackChannel(
         return 255;
     }
     const uint32_t maximum = (1u << bits) - 1u;
-    const uint32_t packed = (uint32_t)floorf(
-        fminf(1.0f, fmaxf(0.0f, value)) * (float)maximum + bias);
+    // Double precision holds the product of two floats exactly, and the
+    // sum with the bias closely enough to round it toward zero alike.
+    const float scaled = M_ChopToFloat((double)value * (double)maximum);
+    const float biased = M_ChopToFloat((double)scaled + (double)bias);
+    uint32_t packed = (uint32_t)biased;
+    if (packed > maximum) {
+        packed = maximum;
+    }
     uint32_t expanded = packed;
     int32_t filled = bits;
     while (filled < 8) {
@@ -120,57 +191,57 @@ static void M_DownsampleTriangle(
         }
         return;
     }
-    IMAGE result = Image_Create(width, height, image->allocator);
-    float *const rows =
-        Mem_AllocArr((size_t)width * image->height * 4, sizeof(float));
-    const double scale_x = (double)image->width / width;
-    const double scale_y = (double)image->height / height;
-    for (int32_t y = 0; y < image->height; y++) {
-        for (int32_t x = 0; x < width; x++) {
-            float sum[4] = {};
-            const double left = x * scale_x;
-            const double right = (x + 1) * scale_x;
-            for (int32_t i = (int32_t)floor(left - 0.5);
-                 i < (int32_t)ceil(right + 0.5); i++) {
-                const float weight = M_TriangleWeight(left, right, i);
-                const uint8_t *const pixel = image->pixels
-                    + ((size_t)y * image->width + M_WrapPixel(i, image->width))
-                        * 4;
-                for (int32_t c = 0; c < 4; c++) {
-                    sum[c] += M_UnpackChannel(
-                                  pixel[c], M_ChannelBits(source_depth, c))
-                        * weight;
-                }
-            }
+    // D3DX 8 scatters each source pixel into every destination pixel its
+    // taps reach, source rows in order and pixels left to right, in
+    // single precision.
+    M_TAPS columns = M_BuildTaps(image->width, width);
+    M_TAPS rows = M_BuildTaps(image->height, height);
+    float *const sums =
+        Mem_AllocArrZ((size_t)width * height * 4, sizeof(float));
+    for (int32_t sy = 0; sy < image->height; sy++) {
+        const M_TAP *const row_taps = &rows.taps[(size_t)sy * rows.stride];
+        for (int32_t sx = 0; sx < image->width; sx++) {
+            const uint8_t *const pixel =
+                image->pixels + ((size_t)sy * image->width + sx) * 4;
+            float source[4];
             for (int32_t c = 0; c < 4; c++) {
-                rows[((size_t)y * width + x) * 4 + c] = sum[c];
+                source[c] =
+                    M_UnpackChannel(pixel[c], M_ChannelBits(source_depth, c));
+            }
+            const M_TAP *const column_taps =
+                &columns.taps[(size_t)sx * columns.stride];
+            for (int32_t j = 0; j < rows.counts[sy]; j++) {
+                for (int32_t i = 0; i < columns.counts[sx]; i++) {
+                    const float weight =
+                        column_taps[i].weight * row_taps[j].weight;
+                    float *const sum = sums
+                        + ((size_t)row_taps[j].index * width
+                           + column_taps[i].index)
+                            * 4;
+                    for (int32_t c = 0; c < 4; c++) {
+                        const float part = weight * source[c];
+                        sum[c] += part;
+                    }
+                }
             }
         }
     }
+    IMAGE result = Image_Create(width, height, image->allocator);
     for (int32_t y = 0; y < height; y++) {
-        const double top = y * scale_y;
-        const double bottom = (y + 1) * scale_y;
         for (int32_t x = 0; x < width; x++) {
             const float bias = dithered
                 ? (float)(31 - 2 * g_ImageDitherRanks[y % 4][x % 4]) / 32.0f
                 : 0.5f;
-            float sum[4] = {};
-            for (int32_t i = (int32_t)floor(top - 0.5);
-                 i < (int32_t)ceil(bottom + 0.5); i++) {
-                const float weight = M_TriangleWeight(top, bottom, i);
-                const float *const pixel = rows
-                    + ((size_t)M_WrapPixel(i, image->height) * width + x) * 4;
-                for (int32_t c = 0; c < 4; c++) {
-                    sum[c] += pixel[c] * weight;
-                }
-            }
+            const size_t at = ((size_t)y * width + x) * 4;
             for (int32_t c = 0; c < 4; c++) {
-                result.pixels[((size_t)y * width + x) * 4 + c] = M_PackChannel(
-                    sum[c], M_ChannelBits(destination_depth, c), bias);
+                result.pixels[at + c] = M_PackChannel(
+                    sums[at + c], M_ChannelBits(destination_depth, c), bias);
             }
         }
     }
-    Mem_Free(rows);
+    M_FreeTaps(&columns);
+    M_FreeTaps(&rows);
+    Mem_Free(sums);
     Image_Free(image);
     *image = result;
 }

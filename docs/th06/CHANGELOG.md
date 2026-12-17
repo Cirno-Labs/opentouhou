@@ -25,6 +25,9 @@
   as an arrow, which were a few pixels wider than in the original.
 - Fixed the loading of a damaged sprite file, which took gigabytes of
   memory before it failed: it now fails at once.
+- Fixed a few pixels of the game's text, such as spell card names, and
+  of shrunk screen captures, whose color was a shade off from the
+  original.
 
 ## 1.1.0 (2026-12-14)
 
