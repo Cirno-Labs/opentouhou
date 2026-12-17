@@ -38,6 +38,9 @@
 - Fixed a few pixels of the game's text, such as spell card names, and
   of shrunk screen captures, whose color was a shade off from the
   original.
+- Fixed the lowest row of letters that reach below the line, such as
+  the tail of y in spell card names and music room comments, which
+  was dimmer than in the original.
 
 ## 1.1.0 (2026-12-14)
 

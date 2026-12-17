@@ -465,6 +465,53 @@ TEST(gdi_raster_samples_the_outline_as_gdi_does)
     Font_Close(font);
     M_Shutdown();
 }
+
+// GDI's levels of y in MS Gothic at height 28, from GetGlyphOutline with
+// GGO_GRAY4_BITMAP on Windows: its top is row 8 of the cell and its tail
+// reaches the cell's last row, 27, below SDL_ttf's baseline and height.
+TEST(gdi_raster_draws_down_to_the_cell_bottom)
+{
+    static const char *const levels[] = {
+        "442000000343", "cga000000dg9", "6gf100002gg4", "1fg600007gf0",
+        "0agb0000cga0", "05gg2001gg50", "00eg7006gf00", "009gd00bga00",
+        "002gg30fg600", "000dg95gg100", "0006geagb000", "0001gggg6000",
+        "0000aggg1000", "00005ggb0000", "00000eg70000", "00000fg20000",
+        "00007gd00000", "0989gg600000", "0cgggb000000", "058860000000",
+    };
+    M_Init();
+    FONT *font = nullptr;
+    CHECK(IS_OK(M_Open(28, &font)));
+    int32_t offset = 0;
+    CHECK(IS_OK(Font_SetSizeRounded(font, 28, &offset)));
+    TEXT_STYLE style = Text_GetDefaultStyle();
+    style.gdi_raster = true;
+    IMAGE image;
+    CHECK(IS_OK(Text_Render(font, "y", &style, &g_HeapAllocator, &image)));
+    CHECK(image.height + offset >= 28);
+    int32_t width = 0;
+    int32_t height = 0;
+    CHECK(IS_OK(Text_Measure(font, "y", &style, &width, &height)));
+    CHECK_EQ_INT(height, image.height);
+    const int32_t rows = (int32_t)ARRAY_SIZE(levels);
+    const int32_t columns = (int32_t)strlen(levels[0]);
+    int32_t mismatches = 0;
+    for (int32_t y = 0; y < image.height; y++) {
+        const int32_t row = y + offset - 8;
+        for (int32_t x = 0; x < image.width; x++) {
+            const int32_t column = x - 1;
+            int32_t want = 0;
+            if (row >= 0 && row < rows && column >= 0 && column < columns) {
+                const char level = levels[row][column];
+                want = level <= '9' ? level - '0' : level - 'a' + 10;
+            }
+            mismatches += M_Level(&image, x, y) != want;
+        }
+    }
+    CHECK_EQ_INT(mismatches, 0);
+    Image_Free(&image);
+    Font_Close(font);
+    M_Shutdown();
+}
 #endif
 
 // Values of GDI on Windows, painting MS Gothic on a 16-bit DIB section.
@@ -1021,6 +1068,12 @@ static void M_CheckFallbackEm(const FONT *const fallback, const float em)
     CHECK(IS_OK(Text_Measure(
         expected, "十　あ", &style, &expected_width, &expected_height)));
     CHECK_EQ_INT(width, expected_width);
+    // Compares the lines without GDI's, which reaches down to the cell of
+    // the font that fallback is linked to.
+    style.gdi_raster = false;
+    CHECK(IS_OK(Text_Measure(fallback, "十　あ", &style, &width, &height)));
+    CHECK(IS_OK(Text_Measure(
+        expected, "十　あ", &style, &expected_width, &expected_height)));
     CHECK_EQ_INT(height, expected_height);
     Font_Close(expected);
 }
