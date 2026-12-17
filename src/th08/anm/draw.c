@@ -11,7 +11,8 @@
 
 typedef struct {
     GFX_VIEW cameras[ANM_CAMERA_COUNT];
-    VEC3 camera_right;
+    VEC3 stage_right; // the stage camera's right vector now
+    VEC3 camera_right; // stage_right as of the last stage camera set up
     ANM_CAMERA camera;
     int32_t last_camera; // -1 for none
     bool modulate;
@@ -339,12 +340,15 @@ void Anm_SetCameras(
 {
     m_State.cameras[ANM_CAMERA_FIXED] = *fixed;
     m_State.cameras[ANM_CAMERA_STAGE] = *stage;
-    m_State.camera_right = right;
+    m_State.stage_right = right;
 }
 
 void Anm_SetCamera(const ANM_CAMERA camera)
 {
     m_State.camera = camera;
+    if (camera == ANM_CAMERA_STAGE) {
+        m_State.camera_right = m_State.stage_right;
+    }
 }
 
 void Anm_SetLastCamera(const int32_t camera)
@@ -501,7 +505,7 @@ void Anm_Draw3D(ANM_VM *const vm, const ANM_DRAW *const draw)
         vm->stage_camera ? ANM_CAMERA_STAGE : ANM_CAMERA_FIXED;
     if (m_State.last_camera != (int32_t)camera) {
         m_State.last_camera = (int32_t)camera;
-        m_State.camera = camera;
+        Anm_SetCamera(camera);
     }
     VEC3 positions[4];
     for (int32_t i = 0; i < 4; i++) {
