@@ -161,11 +161,15 @@ typedef struct {
     // into a practice stage.
     const RECORDER_EXPANSION *expansions;
     int32_t expansion_count;
-    // Loads the game from Host_GetFiles before its first frame; again after
-    // unload for a fresh run. Start values that the session's `set` steps
+    // Loads the game from Host_GetFiles before its first frame, on a fresh
+    // save as the original's first boot; again after unload for a fresh
+    // run. Start values that the session's `set` steps
     // give (RecorderSession_GetStarts) apply as the game starts its run, as
     // a case's [start] does.
     RESULT (*load)(const RECORDER_SESSION *session);
+    // Opens what a full save has open, such as each stage for practice.
+    // Optional: `unlock` refuses without it.
+    void (*unlock)(void);
     // Runs one frame; false when the game quit.
     bool (*tick)(const void *input);
     // Reads the state of the frame that has just run.

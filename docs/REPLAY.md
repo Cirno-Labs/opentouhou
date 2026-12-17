@@ -160,6 +160,10 @@ The verbs:
   is lost, or until its goal, such as `until scene ending`.
 - `set FIELD VALUE...` sets start fields of the game's harness, which
   the game applies as its run starts, as it does a case's `[start]`.
+- `unlock` opens what a full save has open (th06-th08): it clears every
+  stage, so that each title entry, Extra and practice stage is open. A
+  run starts from a fresh save, as the original's first boot does, and
+  a replay recorded on one plays the same only from one.
 - `enter` marks the run's start: the frame from which `save replay`
   saves the game's own replay (th06-th08) or a case script (th01-th04).
   PC-98 plans enter at boot, as case scripts play from boot.
@@ -188,12 +192,11 @@ gives one expansion per menu and builds its runs from them; an
 expansion that uses itself, or a nesting deeper than 8, fails as the
 plan is parsed, with the chain of expansions and the line.
 
-th06, th07 and th08 boot with every stage cleared, so that each title
-entry, Extra and practice stage is open, and give:
+th06, th07 and th08 give:
 
-- `title ENTRY` from boot: the title menu's entries by name, such as
-  `start`, `extra`, `practice`, `replay`, `option` or `quit`, and th08's
-  `spell_practice`.
+- `title ENTRY` from boot: unlocks, then picks the title menu's entry
+  by name, such as `start`, `extra`, `practice`, `replay`, `option` or
+  `quit`, and th08's `spell_practice`.
 - `difficulty D`, `character C` and, in th06 and th07, `shot S` on the
   select screen: `easy` to `lunatic`, `extra` and th07's `phantasm`;
   the characters, th08's teams and, after them, its characters alone,
@@ -203,7 +206,8 @@ entry, Extra and practice stage is open, and give:
   replay plays from its first stage (at normal speed in th07 and th08).
 - `start` (th06 and th07: `CHARACTER SHOT DIFFICULTY`; th08: `CHARACTER
   DIFFICULTY`) into the first stage of a game, and `practice` with the
-  same arguments and a stage into a practice stage.
+  same arguments and a stage into a practice stage. `start` keeps the
+  fresh save; `practice` unlocks by way of `title`.
 
 th06-th08 also give `finish`, from the last stage's clear through the
 ending and the staff roll, the score entry and its replay prompt, to the
@@ -219,7 +223,8 @@ save script
 ```
 
 A game from Stage 1, Extra, and a replay of the user files, each of
-which ends in gameplay; `start` walks the same menus as the first:
+which ends in gameplay; `start` walks the same menus as the first, on
+the fresh save:
 
 ```
 game th06

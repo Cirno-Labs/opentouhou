@@ -122,6 +122,7 @@ bot_lib = static_library(
   'recorder/steps/search.c',
   'recorder/steps/set.c',
   'recorder/steps/tap.c',
+  'recorder/steps/unlock.c',
   'recorder/steps/wait.c',
   'recorder/user_files.c',
   core_host_null_files,

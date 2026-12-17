@@ -12,4 +12,5 @@ extern const RECORDER_STEP_KIND g_RecorderSearch;
 extern const RECORDER_STEP_KIND g_RecorderSet;
 extern const RECORDER_STEP_KIND g_RecorderWait;
 extern const RECORDER_STEP_KIND g_RecorderTap;
+extern const RECORDER_STEP_KIND g_RecorderUnlock;
 extern const RECORDER_STEP_KIND g_RecorderSave;

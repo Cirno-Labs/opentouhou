@@ -21,13 +21,8 @@
 #include "stg/random.h"
 
 // Records a th06 run as th06record, from the title that the game boots
-// into with every stage cleared, so that practice offers each stage.
-//
-// The score is the stage progress, then the boss phases passed, the
-// damage dealt to enemies since the last one, the margin to the nearest
-// bullet or laser, and the pull towards the nearest enemy, as
-// replay/th02/recorder.c scores a run but without the per-stage reset: a
-// practice run plays one stage.
+// into on a fresh save. `title` clears every stage first, so that each
+// entry and practice stage is open; `start` keeps the fresh save.
 
 static const char *const m_Stages[] = { "1", "2", "3", "4", "5", "6", "extra" };
 
@@ -46,7 +41,7 @@ static const char *const m_Scenes[SCENE_COUNT] = {
 };
 
 // Gives the downs from Start that pick each entry of the title menu, all
-// open as every stage is cleared.
+// open as `unlock` clears every stage.
 static const RECORDER_VALUE m_TitleEntries[] = {
     { "start", 0 }, { "extra", 1 },      { "practice", 2 }, { "replay", 3 },
     { "score", 4 }, { "music_room", 5 }, { "option", 6 },   { "quit", 7 },
@@ -113,6 +108,7 @@ static const RECORDER_PARAM m_PracticeParams[] = {
 static const RECORDER_EXPANSION m_Expansions[] = {
     RECORDER_EXPANSION_OF(
         "title", m_TitleParams,
+        "unlock\n"
         "wait until frame 200\n"
         "tap shoot wait 70\n"
         "tap down repeat $entry wait 32\n"
@@ -142,7 +138,9 @@ static const RECORDER_EXPANSION m_Expansions[] = {
         "tap shoot\n"),
     RECORDER_EXPANSION_OF(
         "start", m_StartParams,
-        "title start\n"
+        "wait until frame 200\n"
+        "tap shoot wait 70\n"
+        "tap shoot wait 110\n"
         "difficulty $difficulty\n"
         "character $character\n"
         "tap down repeat $shot wait 10\n"
@@ -199,7 +197,6 @@ static RESULT M_Load(const RECORDER_SESSION *const session)
     const BUTTONS_SAMPLE none = {};
     FAIL_IF(!Game_Tick(&none), "the game quit at boot");
     FAIL_IF(!Scene_IsOpen(SCENE_TITLE), "the game did not reach the title");
-    Progress_ClearAllStages();
     m_Lives = g_Session->player.lives;
     m_Setbacks = 0;
     return OK;
@@ -374,6 +371,7 @@ int main(int argc, char **argv)
         .expansions = m_Expansions,
         .expansion_count = ARRAY_SIZE(m_Expansions),
         .load = M_Load,
+        .unlock = Progress_ClearAllStages,
         .tick = M_Tick,
         .sample = M_Sample,
         .save = M_Save,
