@@ -15,6 +15,8 @@
 #define M_CHOICES "choices"
 #define M_START "start"
 #define M_BACKEND "backend"
+#define M_ATTACHMENTS "attachments"
+#define M_ATTACH "attach/"
 #define M_STAGE "stage "
 #define M_ARROW " -> "
 
@@ -75,6 +77,23 @@ RESULT Case_CheckStep(const STAGE_STEP *const step)
     const bool same = strcmp(normal, step->path) == 0;
     Allocator_Free(&g_HeapAllocator, normal, strlen(normal) + 1);
     FAIL_IF(!same, "staged path %s is not in normal form", step->path);
+    return OK;
+}
+
+RESULT Case_CheckAttachment(const CASE_ATTACHMENT *const attachment)
+{
+    const char *const name = attachment->name;
+    FAIL_IF(
+        name[0] == '\0' || strchr(name, '/') != nullptr
+            || strcmp(name, ".") == 0 || strcmp(name, "..") == 0,
+        "attachment %s is not one name", name);
+    const char *const role = attachment->role;
+    FAIL_IF(role == nullptr, "attachment %s has no role", name);
+    for (const char *at = role; *at != '\0'; at++) {
+        FAIL_IF(
+            *at < 'a' || *at > 'z', "attachment %s has the bad role %s", name,
+            role);
+    }
     return OK;
 }
 
@@ -159,6 +178,28 @@ static RESULT M_ReadStarts(
     return OK;
 }
 
+static RESULT M_ReadAttachments(
+    const INI *const ini, ARENA *const arena, CASE_MANIFEST *const out)
+{
+    size_t count = 0;
+    while (Ini_GetKey(ini, M_ATTACHMENTS, count) != nullptr) {
+        count++;
+    }
+    CASE_ATTACHMENT *const attachments =
+        Arena_AllocArrZ(arena, count > 0 ? count : 1, sizeof(CASE_ATTACHMENT));
+    for (size_t i = 0; i < count; i++) {
+        const char *const name = Ini_GetKey(ini, M_ATTACHMENTS, i);
+        attachments[i] = (CASE_ATTACHMENT) {
+            .name = Str_DupWith(Arena_Allocator(arena), name),
+            .role = M_Get(ini, arena, M_ATTACHMENTS, name),
+        };
+        MUST(Case_CheckAttachment(&attachments[i]), M_ATTACHMENTS ".%s", name);
+    }
+    out->attachments = attachments;
+    out->attachment_count = count;
+    return OK;
+}
+
 static RESULT M_ReadBackendOptions(
     const INI *const ini, CASE_MANIFEST *const out)
 {
@@ -193,6 +234,7 @@ static RESULT M_ReadManifest(
     MUST(M_ReadSteps(ini, arena, &manifest));
     MUST(M_ReadStarts(ini, game, arena, &manifest));
     MUST(M_ReadBackendOptions(ini, &manifest));
+    MUST(M_ReadAttachments(ini, arena, &manifest));
     *out = manifest;
     return OK;
 }
@@ -263,6 +305,10 @@ void Case_WriteManifest(
          i++) {
         Ini_Set(ini, M_BACKEND, key, value);
     }
+    for (size_t i = 0; i < manifest->attachment_count; i++) {
+        const CASE_ATTACHMENT *const attachment = &manifest->attachments[i];
+        Ini_Set(ini, M_ATTACHMENTS, attachment->name, attachment->role);
+    }
     Ini_Write(ini, out);
     Ini_Free(ini);
 }
@@ -280,4 +326,36 @@ RESULT Case_ReadEntry(
         .size = ArchiveEntry_GetSize(entry),
     };
     return OK;
+}
+
+RESULT Case_CheckAttachments(
+    ARCHIVE *const archive, const CASE_MANIFEST *const manifest)
+{
+    for (size_t i = 0; i < manifest->attachment_count; i++) {
+        const char *const name = manifest->attachments[i].name;
+        char *const entry = Str_Format(M_ATTACH "%s", name);
+        const bool found = Archive_Find(archive, entry) != nullptr;
+        Mem_Free(entry);
+        FAIL_IF(!found, "the case has no " M_ATTACH "%s", name);
+    }
+    return OK;
+}
+
+RESULT Case_ReadAttachment(
+    ARCHIVE *const archive, const CASE_MANIFEST *const manifest,
+    const char *const role, ZIP_ENTRY *const out)
+{
+    for (size_t i = 0; i < manifest->attachment_count; i++) {
+        const CASE_ATTACHMENT *const attachment = &manifest->attachments[i];
+        if (strcmp(attachment->role, role) != 0) {
+            continue;
+        }
+        char *const entry = Str_Format(M_ATTACH "%s", attachment->name);
+        const RESULT result = Case_ReadEntry(archive, entry, out);
+        Mem_Free(entry);
+        MUST(result);
+        out->name = attachment->name;
+        return OK;
+    }
+    return FAIL("the case has no %s attachment", role);
 }

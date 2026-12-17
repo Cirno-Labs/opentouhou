@@ -10,9 +10,9 @@
 #include "core/io/reader.h"
 #include "core/io/writer.h"
 
-// Reads and writes a case: one ZIP file of case.ini, the manifest,
-// inputs.txt (script.h), state.bin (state.h) and the files that
-// its staging steps serve among the game's files, each at files/NAME.
+// Reads and writes a case: one ZIP of case.ini, the manifest, inputs.txt
+// (script.h), state.bin (state.h), the files that its staging steps serve
+// among the game's files at files/NAME, and its attachments at attach/NAME.
 
 #define CASE_FORMAT 6
 
@@ -22,6 +22,13 @@ typedef struct {
     const char *source;
     const char *path;
 } STAGE_STEP;
+
+// Names an entry attach/NAME of the case and what it is for, such as
+// "plan" or "replay". The harness carries attachments unread.
+typedef struct {
+    const char *name;
+    const char *role;
+} CASE_ATTACHMENT;
 
 typedef struct {
     // Holds CASE_FORMAT.
@@ -47,16 +54,22 @@ typedef struct {
     // fields.
     const START_VALUE *starts;
     size_t start_count;
+    // Lists the attachments of [attachments].
+    const CASE_ATTACHMENT *attachments;
+    size_t attachment_count;
 } CASE_MANIFEST;
 
 // Checks step: source is files/ and one name, and path is in the normal
 // form of core/vfs.
 RESULT Case_CheckStep(const STAGE_STEP *step);
 
+// Checks attachment: one name, a role of lowercase letters.
+RESULT Case_CheckAttachment(const CASE_ATTACHMENT *attachment);
+
 // Reads case.ini, with the choices and start fields of game. Everything
 // comes from arena. Reports failure for any format but CASE_FORMAT, for a
-// missing choice, a bad start value, a bad staging step and a bad backend
-// option. On failure, leaves out unchanged.
+// missing choice, a bad start value, a bad staging step, a bad attachment
+// and a bad backend option. On failure, leaves out unchanged.
 RESULT Case_ReadManifest(
     READER *in, const HARNESS_GAME *game, ARENA *arena, CASE_MANIFEST *out);
 
@@ -67,3 +80,12 @@ void Case_WriteManifest(
 // Reads the entry name of the case file archive whole into memory from the
 // archive's allocator. Reports failure when it is missing.
 RESULT Case_ReadEntry(ARCHIVE *archive, const char *name, ZIP_ENTRY *out);
+
+// Checks that the entry of each attachment of manifest is in archive.
+RESULT Case_CheckAttachments(ARCHIVE *archive, const CASE_MANIFEST *manifest);
+
+// Reads the entry of the first attachment of manifest with role whole into
+// memory from the archive's allocator. Reports failure when there is none.
+RESULT Case_ReadAttachment(
+    ARCHIVE *archive, const CASE_MANIFEST *manifest, const char *role,
+    ZIP_ENTRY *out);
