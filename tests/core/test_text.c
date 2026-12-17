@@ -413,27 +413,31 @@ TEST(gdi_bold_adds_the_levels_one_pixel_left)
     M_Shutdown();
 }
 
-TEST(gdi_paint_uses_the_intensity_curve_and_five_bit_colors)
+// Values of GDI on Windows, painting MS Gothic on a 16-bit DIB section.
+TEST(gdi_paint_uses_gdis_sixteen_bit_weights)
 {
-    IMAGE glyphs = Image_Create(5, 1, &g_HeapAllocator);
-    const uint8_t coverage[5] = { 0, 16, 32, 128, 255 };
-    for (int32_t i = 0; i < 5; i++) {
-        glyphs.pixels[(size_t)i * 4 + 3] = coverage[i];
-    }
-    IMAGE surface = Image_Create(5, 1, &g_HeapAllocator);
-    Text_StampGdi(&surface, &glyphs, 0, 0, (GFX_COLOR) { 240, 240, 255, 255 });
-    const uint8_t expected[20] = {
-        0,   0,   0,   0,   0,   0,   0,   0,   99,  99,
-        107, 255, 181, 181, 189, 255, 247, 247, 255, 255,
+    // The five-bit text color, surface color, level and painted color.
+    const uint8_t cases[][4] = {
+        { 31, 0, 2, 12 },  { 31, 0, 7, 21 },  { 31, 0, 15, 30 },
+        { 0, 31, 2, 29 },  { 0, 31, 9, 21 },  { 0, 31, 15, 9 },
+        { 10, 20, 9, 17 }, { 20, 10, 9, 17 }, { 30, 3, 5, 19 },
+        { 3, 28, 12, 16 }, { 17, 17, 8, 17 }, { 31, 0, 1, 0 },
     };
-    CHECK(memcmp(surface.pixels, expected, sizeof(expected)) == 0);
-    memset(surface.pixels, 255, 20);
-    Text_StampGdi(&surface, &glyphs, 0, 0, (GFX_COLOR) { 0, 0, 0, 255 });
-    CHECK_EQ_INT(surface.pixels[12], 189);
-    CHECK_EQ_INT(surface.pixels[13], 189);
-    CHECK_EQ_INT(surface.pixels[14], 189);
-    Image_Free(&surface);
-    Image_Free(&glyphs);
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        const uint8_t *const c = cases[i];
+        const uint8_t text = (uint8_t)(c[0] << 3 | c[0] >> 2);
+        const uint8_t painted = (uint8_t)(c[3] << 3 | c[3] >> 2);
+        IMAGE glyph = Image_Create(1, 1, &g_HeapAllocator);
+        glyph.pixels[3] = (uint8_t)((c[2] * 255 + 8) / 16);
+        IMAGE surface = Image_Create(1, 1, &g_HeapAllocator);
+        memset(surface.pixels, c[1] << 3 | c[1] >> 2, 3);
+        Text_StampGdi(
+            &surface, &glyph, 0, 0, (GFX_COLOR) { text, text, text, 255 });
+        CHECK_EQ_INT(surface.pixels[0], painted);
+        CHECK_EQ_INT(surface.pixels[2], painted);
+        Image_Free(&surface);
+        Image_Free(&glyph);
+    }
 }
 
 TEST(a_tall_cell_shrinks_the_em)
