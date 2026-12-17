@@ -1209,6 +1209,12 @@ static int M_RunEnding(
                             uint16_t cw = 0;
                             if (k == k_trans) {
                                 cw = next_f1 != 0 ? next_f1 : BUTTONS_MASK_skip;
+                                // The load of a stage before 6A ends on
+                                // shoot or confirm in the stage's first
+                                // calc; confirm leaves its play alone.
+                                if (next_st < STAGE_6A) {
+                                    cw |= BUTTONS_MASK_confirm;
+                                }
                             } else if (
                                 k >= best_delay && k < best_delay + best_hold) {
                                 cw = BUTTONS_MASK_shoot;
