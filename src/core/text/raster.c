@@ -232,13 +232,16 @@ bool TextRaster_IsSimple(
     while (remaining != 0) {
         const uint32_t c = SDL_StepUTF8(&cursor, &remaining);
         const bool latin = (c >= 32 && c <= 126) || (c >= 0xa0 && c <= 0x24f);
-        const bool punctuation =
-            (c >= 0x2000 && c <= 0x200a) || (c >= 0x2010 && c <= 0x2027);
+        const bool punctuation = (c >= 0x2000 && c <= 0x200a)
+            || (c >= 0x2010 && c <= 0x2027) || (c >= 0x2030 && c <= 0x205e);
+        const bool symbols =
+            (c >= 0x2100 && c <= 0x23ff) || (c >= 0x2460 && c <= 0x27bf);
         const bool kana = (c >= 0x3000 && c <= 0x3029)
             || (c >= 0x3030 && c <= 0x3098) || (c >= 0x309b && c <= 0x30ff);
         const bool kanji = c >= 0x3400 && c <= 0x9fff;
         const bool fullwidth = c >= 0xff01 && c <= 0xffef;
-        if (!latin && !punctuation && !kana && !kanji && !fullwidth) {
+        if (!latin && !punctuation && !symbols && !kana && !kanji
+            && !fullwidth) {
             return false;
         }
     }
