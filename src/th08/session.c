@@ -487,6 +487,11 @@ int32_t Session_GetClockStep(void)
     }
 }
 
+bool Session_LoadWaitsForPress(const STAGE_NUMBER stage)
+{
+    return stage < STAGE_6A;
+}
+
 bool Session_IsSoloHuman(void)
 {
     const uint8_t character = m_Session.run.character;
