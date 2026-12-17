@@ -1,15 +1,16 @@
-#include "replay/bot/recorder.h"
+#include "replay/recorder.h"
+#include "replay/recorder/steps.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 
 #include "core/base/memory.h"
+#include "core/base/string.h"
 #include "core/base/utils.h"
 #include "core/host.h"
 #include "core/io/reader.h"
 #include "core/vfs.h"
 
 #include <stddef.h>
-#include <stdlib.h>
 #include <string.h>
 
 #define M_TRAP 10
@@ -58,7 +59,10 @@ static int32_t m_SavedFrames;
 // Counts the sources that the toy game mounts at each start and that are
 // still open.
 static int32_t m_OpenSources;
+static const RECORDER_SESSION *m_Session;
 static int32_t m_MostOpenSources;
+// Holds the bytes of notes/a.txt among the user files at the last load.
+static char m_Note[16];
 
 static bool M_Contains(const VFS_SOURCE *const source, const char *const path)
 {
@@ -92,13 +96,6 @@ static const VFS_SOURCE_FUNCS m_SourceFuncs = {
 
 static VFS_SOURCE m_Source = { .funcs = &m_SourceFuncs, .name = "toy" };
 
-static RESULT M_SetStart(const char *const name, const char *const value)
-{
-    FAIL_IF(strcmp(name, "lives") != 0, "there is no start value %s", name);
-    m_StartLives = atoi(value);
-    return OK;
-}
-
 static void M_Reset(void)
 {
     m_Frame = 0;
@@ -107,27 +104,39 @@ static void M_Reset(void)
     m_TrapX = 0;
 }
 
-static RESULT M_Start(void)
+static RESULT M_Load(const RECORDER_SESSION *const session)
 {
+    m_Session = session;
     Vfs_MountSource(Host_GetFiles(), "", &m_Source, 0);
     m_OpenSources++;
     m_MostOpenSources = MAX(m_MostOpenSources, m_OpenSources);
+    memset(m_Note, 0, sizeof(m_Note));
+    READER note;
+    if (Result_Ignore(Vfs_Open(
+            Host_GetUserFiles(), "notes/a.txt", VFS_IN_MEMORY, &note))) {
+        Reader_ReadBytes(&note, m_Note, MIN(Reader_Size(&note), 15));
+        Reader_Close(&note);
+    }
     M_Reset();
     return OK;
 }
 
-static bool M_ScriptInput(const int32_t frame, void *const input)
+// Starts the run with the lives that the plan sets, at its first frame.
+static void M_Start(void)
 {
-    if (frame >= 3) {
-        return false;
-    }
-    *(M_INPUT *)input = (M_INPUT) { .shoot = true };
-    return true;
+    size_t count = 0;
+    const START_VALUE *const starts =
+        RecorderSession_GetStarts(m_Session, &count);
+    m_StartLives = count > 0 ? (int32_t)starts[0].value : 0;
+    m_Lives = m_StartLives;
 }
 
 static bool M_Tick(const void *const input)
 {
     const M_INPUT *const held = input;
+    if (m_Frame == 0 && m_Session != nullptr) {
+        M_Start();
+    }
     m_X = MAX(-50, MIN(50, m_X + held->right - held->left));
     m_Frame++;
     if (m_Trap == 0) {
@@ -142,20 +151,14 @@ static bool M_Tick(const void *const input)
     return true;
 }
 
-static int32_t M_Setbacks(void)
-{
-    return m_StartLives - m_Lives;
-}
-
-static RECORDER_SCORE M_Score(void)
+static RECORDER_STATE M_Sample(void)
 {
     const int32_t x = m_Trap == 0 ? m_X : MIN(m_X, m_Trap);
-    return (RECORDER_SCORE) { .values = { m_Frame, x }, .count = 2 };
-}
-
-static bool M_HasEnded(void)
-{
-    return m_Trap == 0 ? m_Lives < 0 : m_Frame >= M_TRAP_END;
+    return (RECORDER_STATE) {
+        .ended = m_Trap == 0 ? m_Lives < 0 : m_Frame >= M_TRAP_END,
+        .setbacks = m_StartLives - m_Lives,
+        .score = (RECORDER_SCORE) { .values = { m_Frame, x }, .count = 2 },
+    };
 }
 
 static RESULT M_Save(
@@ -167,31 +170,75 @@ static RESULT M_Save(
     return OK;
 }
 
-static void M_Stop(void)
+static void M_Unload(void)
 {
+    m_Session = nullptr;
 }
+
+static const COLUMN m_Starts[] = { { "lives", COLUMN_I32 } };
+
+static const HARNESS_GAME m_Harness = {
+    .id = "toy",
+    .starts = m_Starts,
+    .start_count = ARRAY_SIZE(m_Starts),
+};
+
+static const char *const m_Scenes[] = { nullptr, "menu", "play" };
+
+static const RECORDER_VALUE m_Sides[] = {
+    { "left", 1 },
+    { "right", 2 },
+};
+
+static const RECORDER_VALUE m_Lengths[] = {
+    { "short", 1 },
+    { "long", 5 },
+};
+
+static const RECORDER_PARAM m_OpenParams[] = {
+    { "hold", nullptr, 0 },
+    { "side", m_Sides, ARRAY_SIZE(m_Sides) },
+    { "length", m_Lengths, ARRAY_SIZE(m_Lengths) },
+};
+
+static const RECORDER_PARAM m_BothParams[] = { { .name = "side" } };
+
+static const RECORDER_EXPANSION m_Expansions[] = {
+    {
+        .name = "open",
+        .params = m_OpenParams,
+        .param_count = ARRAY_SIZE(m_OpenParams),
+        .body = "tap shoot hold $hold # the script\n"
+                "\n"
+                "tap right repeat $side hold $length\n",
+    },
+    RECORDER_EXPANSION_OF(
+        "both", m_BothParams, "open 1 $side short\nopen 2 $side long\n"),
+    { .name = "ping", .body = "pong\n" },
+    { .name = "pong", .body = "tap left\nping\n" },
+};
 
 static const RECORDER_GAME m_Game = {
     .program = "toyrecord",
     .input_schema = &m_Schema,
+    .harness = &m_Harness,
     .max_frames = 216000,
-    .set_start = M_SetStart,
-    .start = M_Start,
-    .script_input = M_ScriptInput,
+    .scenes = m_Scenes,
+    .scene_count = ARRAY_SIZE(m_Scenes),
+    .expansions = m_Expansions,
+    .expansion_count = ARRAY_SIZE(m_Expansions),
+    .load = M_Load,
     .tick = M_Tick,
-    .setbacks = M_Setbacks,
-    .score = M_Score,
-    .has_ended = M_HasEnded,
+    .sample = M_Sample,
     .save = M_Save,
-    .stop = M_Stop,
+    .unload = M_Unload,
 };
 
-// Records a run of game with the extra arguments and returns its inputs
-// and frames.
+// Records a run of game by a plan whose search step takes the keys and
+// goal of search, and returns its inputs and frames.
 static M_INPUT *M_Record(
     const char *const name, const RECORDER_GAME *const game,
-    const char *const *const extra, const int32_t extra_count,
-    int32_t *const frames)
+    const char *const search, int32_t *const frames)
 {
     char *const dir = TestDir_Prepare(name);
     char *const ini = TestDir_Join(dir, "bot.ini");
@@ -199,15 +246,15 @@ static M_INPUT *M_Record(
     TestDir_Write(ini, text, sizeof(text) - 1);
     RECORDER_GAME with_ini = *game;
     with_ini.bot_ini = ini;
-    const char *args[16] = {
-        "toyrecord", "--data", dir, "--out", "unused", "--start", "lives=2",
+    char *const plan = Str_Format(
+        "game toy\nset lives 2\nenter\ntap shoot hold 3\nsearch %s\nsave "
+        "replay\n",
+        search);
+    const char *const args[] = {
+        "toyrecord", "--data", dir, "--out", "unused", "-e", plan,
     };
-    int32_t count = 7;
-    for (int32_t i = 0; i < extra_count && count < (int32_t)ARRAY_SIZE(args);
-         i++) {
-        args[count++] = extra[i];
-    }
-    CHECK_EQ_INT(Recorder_Main(&with_ini, count, (char **)args), 0);
+    CHECK_EQ_INT(Recorder_Main(&with_ini, ARRAY_SIZE(args), (char **)args), 0);
+    Mem_Free(plan);
     Mem_Free(ini);
     Mem_Free(dir);
     M_INPUT *const saved = m_Saved;
@@ -229,10 +276,9 @@ static int32_t M_Play(const M_INPUT *const inputs, const int32_t frames)
 TEST(a_minimized_run_starts_with_the_script_and_loses_every_life)
 {
     m_Trap = 0;
-    const char *const extra[] = { "--minimize" };
+    const char *const extra = "minimize yes";
     int32_t frames;
-    M_INPUT *const inputs =
-        M_Record("lose", &m_Game, extra, ARRAY_SIZE(extra), &frames);
+    M_INPUT *const inputs = M_Record("lose", &m_Game, extra, &frames);
     CHECK(inputs[0].shoot && !inputs[0].left && !inputs[0].right);
     CHECK_EQ_INT(M_Play(inputs, frames), -1);
     Mem_Free(inputs);
@@ -241,13 +287,12 @@ TEST(a_minimized_run_starts_with_the_script_and_loses_every_life)
 TEST(a_search_gives_the_same_run_each_time)
 {
     m_Trap = 0;
-    const char *const extra[] = { "--until", "300", "--seed", "5" };
+    const char *const extra = "until score 300 seed 5";
     int32_t first_frames;
-    M_INPUT *const first =
-        M_Record("search_a", &m_Game, extra, ARRAY_SIZE(extra), &first_frames);
+    M_INPUT *const first = M_Record("search_a", &m_Game, extra, &first_frames);
     int32_t second_frames;
     M_INPUT *const second =
-        M_Record("search_b", &m_Game, extra, ARRAY_SIZE(extra), &second_frames);
+        M_Record("search_b", &m_Game, extra, &second_frames);
     CHECK(first_frames >= 300);
     CHECK_EQ_INT(second_frames, first_frames);
     CHECK(memcmp(first, second, (size_t)first_frames * sizeof(M_INPUT)) == 0);
@@ -260,10 +305,9 @@ TEST(each_start_gets_fresh_files)
 {
     m_Trap = 0;
     m_MostOpenSources = 0;
-    const char *const extra[] = { "--until", "300" };
+    const char *const extra = "until score 300";
     int32_t frames;
-    M_INPUT *const inputs =
-        M_Record("files", &m_Game, extra, ARRAY_SIZE(extra), &frames);
+    M_INPUT *const inputs = M_Record("files", &m_Game, extra, &frames);
     CHECK_EQ_INT(m_MostOpenSources, 1);
     CHECK_EQ_INT(m_OpenSources, 0);
     Mem_Free(inputs);
@@ -275,7 +319,7 @@ TEST(a_search_stops_at_the_frame_cap)
     RECORDER_GAME game = m_Game;
     game.max_frames = 200;
     int32_t frames;
-    M_INPUT *const inputs = M_Record("cap", &game, nullptr, 0, &frames);
+    M_INPUT *const inputs = M_Record("cap", &game, "", &frames);
     CHECK_EQ_INT(frames, 200);
     CHECK_EQ_INT(M_Play(inputs, frames), 2);
     Mem_Free(inputs);
@@ -287,12 +331,11 @@ TEST(a_dead_end_sends_the_search_to_another_branch)
     m_Spring = 700;
     m_MostTrapX = -50;
     // Plays every candidate in this process, where m_MostTrapX sees it.
-    // --seed picks one where a quiet try crosses safely early, since the
+    // The seed picks one where a quiet try crosses safely early, since the
     // default seed's first 4 do not with several independent tails.
-    const char *const extra[] = { "--no-fork", "--seed", "8" };
+    const char *const extra = "no-fork yes seed 8";
     int32_t frames;
-    M_INPUT *const inputs =
-        M_Record("trap", &m_Game, extra, ARRAY_SIZE(extra), &frames);
+    M_INPUT *const inputs = M_Record("trap", &m_Game, extra, &frames);
     CHECK_EQ_INT(frames, M_TRAP_END);
     CHECK_EQ_INT(M_Play(inputs, frames), 2);
     CHECK(m_TrapX < M_TRAP);
@@ -305,7 +348,7 @@ TEST(a_search_of_dead_ends_saves_its_best_run)
     m_Trap = -50;
     m_Spring = 250;
     int32_t frames;
-    M_INPUT *const inputs = M_Record("doom", &m_Game, nullptr, 0, &frames);
+    M_INPUT *const inputs = M_Record("doom", &m_Game, "", &frames);
     CHECK(frames >= M_TRAP_FRAME && frames < m_Spring);
     CHECK_EQ_INT(M_Play(inputs, frames), 2);
     Mem_Free(inputs);
@@ -317,13 +360,11 @@ TEST(a_search_past_a_dead_end_gives_the_same_run_each_time)
     m_Spring = 700;
     // 100 candidates meet dozens of dead ends. This seed's search never
     // gets past the spring, so it would spend the whole default budget.
-    const char *const extra[] = { "--seed", "7", "--budget", "100" };
+    const char *const extra = "seed 7 budget 100";
     int32_t first_frames;
-    M_INPUT *const first =
-        M_Record("trap_a", &m_Game, extra, ARRAY_SIZE(extra), &first_frames);
+    M_INPUT *const first = M_Record("trap_a", &m_Game, extra, &first_frames);
     int32_t second_frames;
-    M_INPUT *const second =
-        M_Record("trap_b", &m_Game, extra, ARRAY_SIZE(extra), &second_frames);
+    M_INPUT *const second = M_Record("trap_b", &m_Game, extra, &second_frames);
     CHECK_EQ_INT(second_frames, first_frames);
     CHECK(memcmp(first, second, (size_t)first_frames * sizeof(M_INPUT)) == 0);
     Mem_Free(first);
@@ -334,16 +375,12 @@ TEST(snapshots_give_the_same_run_as_fresh_starts)
 {
     m_Trap = M_TRAP;
     m_Spring = 700;
-    const char *const forked[] = { "--seed", "3", "--budget", "100" };
-    const char *const fresh[] = {
-        "--seed", "3", "--budget", "100", "--no-fork",
-    };
+    const char *const forked = "seed 3 budget 100";
+    const char *const fresh = "seed 3 budget 100 no-fork yes";
     int32_t first_frames;
-    M_INPUT *const first =
-        M_Record("forked", &m_Game, forked, ARRAY_SIZE(forked), &first_frames);
+    M_INPUT *const first = M_Record("forked", &m_Game, forked, &first_frames);
     int32_t second_frames;
-    M_INPUT *const second =
-        M_Record("fresh", &m_Game, fresh, ARRAY_SIZE(fresh), &second_frames);
+    M_INPUT *const second = M_Record("fresh", &m_Game, fresh, &second_frames);
     CHECK_EQ_INT(second_frames, first_frames);
     CHECK(memcmp(first, second, (size_t)first_frames * sizeof(M_INPUT)) == 0);
     Mem_Free(first);
@@ -355,8 +392,176 @@ TEST(scores_compare_value_by_value)
     const RECORDER_SCORE low = { .values = { 1, 9 }, .count = 2 };
     const RECORDER_SCORE high = { .values = { 2, 0 }, .count = 2 };
     const RECORDER_SCORE tie = { .values = { 2, 5 }, .count = 2 };
-    CHECK(Recorder_CompareScores(high, low) > 0);
-    CHECK(Recorder_CompareScores(low, high) < 0);
-    CHECK(Recorder_CompareScores(tie, high) > 0);
-    CHECK_EQ_INT(Recorder_CompareScores(high, high), 0);
+    CHECK(RecorderScore_Compare(high, low) > 0);
+    CHECK(RecorderScore_Compare(low, high) < 0);
+    CHECK(RecorderScore_Compare(tie, high) > 0);
+    CHECK_EQ_INT(RecorderScore_Compare(high, high), 0);
+}
+
+TEST(a_plan_names_the_line_of_its_first_error)
+{
+    ARENA arena;
+    Arena_Create(&arena, "test", 65536);
+    const RECORDER_STEP_KIND *const kinds[] = { &g_RecorderEnter };
+    RECORDER_PLAN plan;
+    CHECK(Result_Ignore(RecorderPlan_Parse(
+        "# toy\ngame toy\n\nenter\n", &m_Game, kinds, 1, &arena, &plan)));
+    CHECK_EQ_INT(plan.step_count, 1);
+    CHECK_EQ_INT(plan.steps[0].line, 4);
+    CHECK(!Result_Ignore(RecorderPlan_Parse(
+        "game toy\nenter\nfly\n", &m_Game, kinds, 1, &arena, &plan)));
+    CHECK(!Result_Ignore(RecorderPlan_Parse(
+        "game toy lives 2\nenter\n", &m_Game, kinds, 1, &arena, &plan)));
+    CHECK(!Result_Ignore(RecorderPlan_Parse(
+        "game toy\nenter now\n", &m_Game, kinds, 1, &arena, &plan)));
+    Arena_Free(&arena);
+}
+
+TEST(set_takes_the_start_fields_of_the_harness)
+{
+    ARENA arena;
+    Arena_Create(&arena, "test", 65536);
+    const RECORDER_STEP_KIND *const kinds[] = { &g_RecorderSet };
+    RECORDER_PLAN plan;
+    CHECK(Result_Ignore(RecorderPlan_Parse(
+        "game toy\nset lives -1\n", &m_Game, kinds, 1, &arena, &plan)));
+    CHECK(!Result_Ignore(RecorderPlan_Parse(
+        "game toy\nset bombs 2\n", &m_Game, kinds, 1, &arena, &plan)));
+    CHECK(!Result_Ignore(RecorderPlan_Parse(
+        "game toy\nset lives many\n", &m_Game, kinds, 1, &arena, &plan)));
+    CHECK(!Result_Ignore(RecorderPlan_Parse(
+        "game toy\nset\n", &m_Game, kinds, 1, &arena, &plan)));
+    Arena_Free(&arena);
+}
+
+TEST(a_wait_names_a_scene_of_the_game)
+{
+    ARENA arena;
+    Arena_Create(&arena, "test", 65536);
+    const RECORDER_STEP_KIND *const kinds[] = { &g_RecorderWait };
+    RECORDER_PLAN plan;
+    CHECK(Result_Ignore(RecorderPlan_Parse(
+        "game toy\nwait until scene play\n", &m_Game, kinds, 1, &arena,
+        &plan)));
+    CHECK_EQ_INT(plan.steps[0].goal.type, RECORDER_GOAL_SCENE);
+    CHECK_EQ_INT(plan.steps[0].goal.value, 2);
+    CHECK(!Result_Ignore(RecorderPlan_Parse(
+        "game toy\nwait until scene pause\n", &m_Game, kinds, 1, &arena,
+        &plan)));
+    Arena_Free(&arena);
+}
+
+TEST(an_expansion_gives_the_steps_of_its_body)
+{
+    ARENA arena;
+    Arena_Create(&arena, "test", 65536);
+    const RECORDER_STEP_KIND *const kinds[] = { &g_RecorderTap };
+    RECORDER_PLAN plan;
+    CHECK(Result_Ignore(RecorderPlan_Parse(
+        "game toy\nopen 3 right long\ntap left\n", &m_Game, kinds, 1, &arena,
+        &plan)));
+    CHECK_EQ_INT(plan.step_count, 3);
+    CHECK_EQ_INT(plan.steps[0].line, 2);
+    CHECK_EQ_STR(plan.steps[0].keys[0].value, "3");
+    CHECK_EQ_INT(plan.steps[1].line, 2);
+    CHECK_EQ_STR(RecorderPlan_GetKey(&plan.steps[1], "repeat"), "2");
+    CHECK_EQ_STR(RecorderPlan_GetKey(&plan.steps[1], "hold"), "5");
+    CHECK_EQ_INT(plan.steps[2].line, 3);
+    CHECK(!Result_Ignore(RecorderPlan_Parse(
+        "game toy\nopen 3 right\n", &m_Game, kinds, 1, &arena, &plan)));
+    CHECK(!Result_Ignore(RecorderPlan_Parse(
+        "game toy\nopen 3 up long\n", &m_Game, kinds, 1, &arena, &plan)));
+    CHECK(!Result_Ignore(RecorderPlan_Parse(
+        "game toy\nopen x left long\n", &m_Game, kinds, 1, &arena, &plan)));
+    Arena_Free(&arena);
+}
+
+TEST(an_expansion_gives_the_steps_of_the_expansions_it_uses)
+{
+    ARENA arena;
+    Arena_Create(&arena, "test", 65536);
+    const RECORDER_STEP_KIND *const kinds[] = { &g_RecorderTap };
+    RECORDER_PLAN plan = {};
+    CHECK(Result_Ignore(RecorderPlan_Parse(
+        "game toy\nboth right\n", &m_Game, kinds, 1, &arena, &plan)));
+    CHECK_EQ_INT(plan.step_count, 4);
+    CHECK_EQ_INT(plan.steps[3].line, 2);
+    CHECK_EQ_STR(RecorderPlan_GetKey(&plan.steps[1], "hold"), "1");
+    CHECK_EQ_STR(RecorderPlan_GetKey(&plan.steps[3], "hold"), "5");
+    const RESULT bad = RecorderPlan_Parse(
+        "game toy\n\nboth up\n", &m_Game, kinds, 1, &arena, &plan);
+    CHECK_EQ_STR(bad.message, "line 3: both: open: side has no up");
+    CHECK(!Result_Ignore(bad));
+    Arena_Free(&arena);
+}
+
+TEST(an_expansion_that_uses_itself_fails_with_its_chain)
+{
+    ARENA arena;
+    Arena_Create(&arena, "test", 65536);
+    const RECORDER_STEP_KIND *const kinds[] = { &g_RecorderTap };
+    RECORDER_PLAN plan = {};
+    const RESULT cycle = RecorderPlan_Parse(
+        "game toy\nping\n", &m_Game, kinds, 1, &arena, &plan);
+    CHECK_EQ_STR(
+        cycle.message, "line 2: ping: pong: ping: the expansions loop");
+    CHECK(!Result_Ignore(cycle));
+    Arena_Free(&arena);
+}
+
+TEST(a_file_reaches_the_user_files_before_the_first_frame)
+{
+    char *const dir = TestDir_Prepare("file");
+    char *const ini = TestDir_Join(dir, "bot.ini");
+    const char roles[] = "[roles]\nshoot = shoot\n";
+    TestDir_Write(ini, roles, sizeof(roles) - 1);
+    char *const note = TestDir_Join(dir, "note.txt");
+    TestDir_Write(note, "hello", 5);
+    RECORDER_GAME game = m_Game;
+    game.bot_ini = ini;
+    char *const plan =
+        Str_Format("game toy\nfile %s as notes/a.txt\nwait 3\n", note);
+    const char *const args[] = {
+        "toyrecord", "--data", dir, "--out", "unused", "-e", plan,
+    };
+    CHECK_EQ_INT(Recorder_Main(&game, ARRAY_SIZE(args), (char **)args), 0);
+    CHECK_EQ_STR(m_Note, "hello");
+    ARENA arena;
+    Arena_Create(&arena, "test", 65536);
+    const RECORDER_STEP_KIND *const kinds[] = { &g_RecorderFile };
+    RECORDER_PLAN parsed = {};
+    CHECK(!Result_Ignore(RecorderPlan_Parse(
+        "game toy\nfile missing.txt as notes/a.txt\n", &m_Game, kinds, 1,
+        &arena, &parsed)));
+    CHECK(!Result_Ignore(RecorderPlan_Parse(
+        "game toy\nfile note.txt\n", &m_Game, kinds, 1, &arena, &parsed)));
+    Arena_Free(&arena);
+    Mem_Free(plan);
+    Mem_Free(note);
+    Mem_Free(ini);
+    Mem_Free(dir);
+}
+
+TEST(a_wait_of_frames_plays_that_many_frames)
+{
+    char *const dir = TestDir_Prepare("wait");
+    char *const ini = TestDir_Join(dir, "bot.ini");
+    const char roles[] = "[roles]\nshoot = shoot\n";
+    TestDir_Write(ini, roles, sizeof(roles) - 1);
+    RECORDER_GAME game = m_Game;
+    game.bot_ini = ini;
+    const char plan[] =
+        "game toy\nwait 4\nenter\nwait 7\nwait 0\nsave replay\n";
+    const char *const args[] = {
+        "toyrecord", "--data", dir, "--out", "unused", "-e", plan,
+    };
+    CHECK_EQ_INT(Recorder_Main(&game, ARRAY_SIZE(args), (char **)args), 0);
+    CHECK_EQ_INT(m_SavedFrames, 7);
+    for (int32_t i = 0; i < m_SavedFrames; i++) {
+        CHECK(!m_Saved[i].shoot && !m_Saved[i].left && !m_Saved[i].right);
+    }
+    Mem_Free(m_Saved);
+    m_Saved = nullptr;
+    Mem_Free(ini);
+    Mem_Free(dir);
 }

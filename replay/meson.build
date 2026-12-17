@@ -102,16 +102,28 @@ th09_harness_lib = static_library(
   dependencies: [sdl3],
 )
 
-# The recorder of new replay files: the bot, its program and the host that
-# it runs the games on.
+# The recorder of new replay files: the bot, the plan runner, its steps and
+# the host that it runs the games on.
 bot_lib = static_library(
   'bot',
   'bot/bot.c',
-  'bot/main.c',
-  'bot/host.c',
-  'bot/snapshot.c',
+  'recorder/runner.c',
+  'recorder/game.c',
+  'recorder/host.c',
+  'recorder/plan.c',
+  'recorder/session.c',
+  'recorder/snapshot.c',
+  'recorder/steps/enter.c',
+  'recorder/steps/file.c',
+  'recorder/steps/save.c',
+  'recorder/steps/search.c',
+  'recorder/steps/set.c',
+  'recorder/steps/tap.c',
+  'recorder/steps/wait.c',
+  'recorder/user_files.c',
   core_host_null_files,
   implicit_include_directories: false,
+  link_with: [harness_lib, core_scene_lib],
   dependencies: [sdl3, cc_libm],
 )
 

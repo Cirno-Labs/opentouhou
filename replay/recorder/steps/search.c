@@ -1,12 +1,11 @@
-#include "replay/bot/bot.h"
-#include "replay/bot/recorder.h"
-#include "replay/bot/snapshot.h"
+#include "replay/recorder.h"
+#include "replay/recorder/snapshot.h"
+#include "replay/recorder/steps.h"
 
-#include "core/args.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/base/string.h"
 #include "core/base/utils.h"
-#include "core/host/null.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -17,35 +16,36 @@
     #include <unistd.h>
 #endif
 
+// Searches holds of role combinations (bot.h) for the run that gets
+// furthest, from the session's frame to the step's goal or the run's end,
+// and plays it. Keys: seed (1), which gives all randomness, budget,
+// minimize and no-fork (yes or no).
+
+// A child of a node adds a segment of random holds, or its best child's
+// with a few changed, and is dropped when its setbacks rise. A node's
+// first M_BRANCHES_MIN tries never bomb.
 #define M_SEGMENT_FRAMES 150
 #define M_LONGEST_SEGMENT 300
 #define M_LOSING_SEGMENT 3000
 #define M_BRANCHES_MIN 4
 #define M_BRANCHES 16
+// A node reaches as far as the best of M_TAILS random tails past its end;
+// the tails start at M_HORIZON_INIT frames and double when the best node
+// stalls for M_STALL candidates.
 #define M_HORIZON_INIT 600
 #define M_STALL 5000
-#define M_DEFAULT_BUDGET 20000
-#define M_SNAPSHOTS 256
 #define M_TAILS 8
+#define M_DEFAULT_BUDGET 20000
+// On Linux a node keeps a snapshot (snapshot.h) to go on from; no-fork
+// plays from the start instead, for the same run.
+#define M_SNAPSHOTS 256
 
 typedef struct {
-    const char *data;
-    const char *out;
-    ARG_ITEMS starts;
     int32_t seed;
-    int32_t until;
     int32_t budget;
     bool minimize;
     bool no_fork;
 } M_ARGS;
-
-// Holds the input structs of a run, one per frame.
-typedef struct {
-    uint8_t *inputs;
-    int32_t frames;
-    int32_t capacity;
-    size_t size;
-} M_INPUTS;
 
 // Holds a role combination, a mask of BOT_ROLE bits, for some frames.
 typedef struct {
@@ -75,6 +75,7 @@ typedef struct {
     int32_t slot;
     RECORDER_SCORE score;
     bool ended;
+    bool reached;
     bool exhausted;
 } M_NODE;
 
@@ -104,6 +105,7 @@ typedef struct {
     bool quit;
     bool alive;
     bool ended;
+    bool reached;
     int32_t frames;
     int32_t tail;
     RECORDER_SCORE score;
@@ -120,8 +122,9 @@ typedef struct {
 typedef struct {
     const RECORDER_GAME *game;
     const M_ARGS *args;
+    const RECORDER_GOAL *goal;
+    RECORDER_SESSION *session;
     const BOT *bot;
-    M_INPUTS script;
     M_HOLDS holds;
     M_HOLDS candidate;
     int32_t segment;
@@ -136,7 +139,7 @@ typedef struct {
     int32_t path_capacity;
     int32_t best;
     int32_t tip;
-    int32_t goal;
+    int32_t goal_node;
     int32_t evaluated;
     int32_t stalled;
     int32_t dead;
@@ -150,43 +153,7 @@ typedef struct {
 
 static const int32_t m_HoldFrames[] = { 4, 10, 20, 40 };
 
-static const ARG_OPTION m_Options[] = {
-    ARG_STRING_OF(
-        M_ARGS, "--data", data, "<dir>", "the game's directory", ARG_REQUIRED),
-    ARG_STRING_OF(
-        M_ARGS, "--out", out, "<file>", "the file to write", ARG_REQUIRED),
-    ARG_LIST_OF(
-        M_ARGS, "--start", starts, "<name=value>",
-        "a start value of the run, such as stage=1; repeatable"),
-    ARG_INT_OF(
-        M_ARGS, "--seed", seed, "<n>", "the seed of the search",
-        ARG_FALLBACK_INT(1)),
-    ARG_INT_OF(
-        M_ARGS, "--until", until, "<n>",
-        "end the run once its score's first value reaches n",
-        ARG_FALLBACK_INT(-1)),
-    ARG_INT_OF(
-        M_ARGS, "--budget", budget, "<n>",
-        "the candidates to try before keeping the best run",
-        ARG_FALLBACK_INT(-1)),
-    ARG_FLAG_OF(
-        M_ARGS, "--minimize", minimize,
-        "keep only segments that add setbacks, for a game over"),
-    ARG_FLAG_OF(
-        M_ARGS, "--no-fork", no_fork,
-        "play each candidate's run from a fresh start, not from a snapshot"),
-};
-
-int Recorder_CompareScores(const RECORDER_SCORE a, const RECORDER_SCORE b)
-{
-    const int32_t count = a.count < b.count ? a.count : b.count;
-    for (int32_t i = 0; i < count; i++) {
-        if (a.values[i] != b.values[i]) {
-            return a.values[i] < b.values[i] ? -1 : 1;
-        }
-    }
-    return 0;
-}
+static const char *const m_Keys[] = { "seed", "budget", "minimize", "no-fork" };
 
 // Makes room for one more item in an array of count items of size bytes.
 static void *M_Grow(
@@ -198,14 +165,6 @@ static void *M_Grow(
     }
     *capacity = *capacity == 0 ? 64 : *capacity * 2;
     return Mem_ReallocArr(items, (size_t)*capacity, size);
-}
-
-static void *M_Append(M_INPUTS *const run)
-{
-    run->inputs = M_Grow(run->inputs, &run->capacity, run->frames, run->size);
-    void *const input = run->inputs + (size_t)run->frames * run->size;
-    run->frames++;
-    return input;
 }
 
 static void M_AddHold(M_HOLDS *const holds, const M_HOLD hold)
@@ -263,25 +222,6 @@ static M_HOLD M_RandomHold(
     return M_FitHold(bot, hold);
 }
 
-// Restarts the game with its files opened anew, since a game may mount
-// files at each start that only closing them unmounts, and plays the
-// script.
-static RESULT M_Restart(
-    const RECORDER_GAME *const game, const char *const data,
-    const M_INPUTS *const script)
-{
-    game->stop();
-    MUST(NullHost_OpenFiles(data, nullptr));
-    Recorder_ResetClock();
-    MUST(game->start());
-    for (int32_t i = 0; i < script->frames; i++) {
-        FAIL_IF(
-            !game->tick(script->inputs + (size_t)i * script->size),
-            "the game quit during the run");
-    }
-    return OK;
-}
-
 // Lists the nodes from the root's first child to node in search->path and
 // returns their number.
 static int32_t M_Path(M_SEARCH *const search, const int32_t node)
@@ -319,7 +259,7 @@ static bool M_PlayHolds(
 // Plays the run of node from a fresh start.
 static RESULT M_Replay(M_SEARCH *const search, const int32_t node)
 {
-    MUST(M_Restart(search->game, search->args->data, &search->script));
+    MUST(RecorderSession_Replay(search->session));
     const int32_t depth = M_Path(search, node);
     for (int32_t i = 0; i < depth; i++) {
         const M_NODE *const at = &search->nodes[search->path[i]];
@@ -343,7 +283,7 @@ static bool M_PlaySegment(
     const RECORDER_GAME *const game = search->game;
     const bool minimize = search->args->minimize;
     *outcome = (M_OUTCOME) {};
-    const int32_t setbacks = game->setbacks();
+    const int32_t setbacks = game->sample().setbacks;
     bool lost = false;
     for (int32_t i = 0; i < request->segment && !outcome->ended && !lost; i++) {
         const M_HOLD hold = holds[i];
@@ -355,12 +295,15 @@ static bool M_PlaySegment(
                 outcome->quit = true;
                 return false;
             }
+            const RECORDER_STATE state = game->sample();
             outcome->frames++;
-            outcome->ended = game->has_ended();
-            lost = game->setbacks() > setbacks;
+            outcome->ended = state.ended;
+            lost = state.setbacks > setbacks;
         }
     }
-    outcome->score = game->score();
+    outcome->score = game->sample().score;
+    outcome->reached = search->goal->type != RECORDER_GOAL_FRAME
+        && RecorderSession_Reached(search->session, search->goal);
     if (minimize ? !lost && !outcome->ended : lost || outcome->frames == 0) {
         return false;
     }
@@ -379,7 +322,7 @@ static int32_t M_PlayTail(
     const int32_t count, bool *const quit)
 {
     const RECORDER_GAME *const game = search->game;
-    const int32_t setbacks = game->setbacks();
+    const int32_t setbacks = game->sample().setbacks;
     int32_t length = 0;
     bool ended = false;
     bool lost = false;
@@ -392,9 +335,10 @@ static int32_t M_PlayTail(
                 *quit = true;
                 return length;
             }
+            const RECORDER_STATE state = game->sample();
             length++;
-            ended = game->has_ended();
-            lost = game->setbacks() > setbacks;
+            ended = state.ended;
+            lost = state.setbacks > setbacks;
         }
     }
     return length;
@@ -585,7 +529,7 @@ static RESULT M_Reach(M_SEARCH *const search, const int32_t node)
 // by waiting.
 static bool M_Better(const M_NODE *const a, const M_NODE *const b)
 {
-    const int order = Recorder_CompareScores(a->score, b->score);
+    const int order = RecorderScore_Compare(a->score, b->score);
     if (order != 0) {
         return order > 0;
     }
@@ -597,9 +541,11 @@ static bool M_Better(const M_NODE *const a, const M_NODE *const b)
 
 static bool M_IsGoal(const M_SEARCH *const search, const M_NODE *const node)
 {
-    const int32_t until = search->args->until;
-    return node->ended || node->frames >= search->game->max_frames
-        || (until >= 0 && node->score.values[0] >= until);
+    const RECORDER_GOAL *const goal = search->goal;
+    const bool reached = goal->type == RECORDER_GOAL_FRAME
+        ? node->frames >= goal->value
+        : node->reached;
+    return node->ended || node->frames >= search->game->max_frames || reached;
 }
 
 // Raises the reach of node and every node above it to at least reach.
@@ -615,9 +561,10 @@ static void M_Raise(M_SEARCH *const search, int32_t node, const int32_t reach)
 // carrying the tail length that its segment's end survived, and returns its
 // index.
 static int32_t M_AddNode(
-    M_SEARCH *const search, const int32_t parent, const int32_t frames,
-    const int32_t tail, const RECORDER_SCORE score, const bool ended)
+    M_SEARCH *const search, const int32_t parent,
+    const M_OUTCOME *const outcome)
 {
+    const int32_t frames = outcome->frames;
     search->nodes = M_Grow(
         search->nodes, &search->node_capacity, search->node_count,
         sizeof(M_NODE));
@@ -632,9 +579,10 @@ static int32_t M_AddNode(
         .first = search->holds.count,
         .frames = nodes[parent].frames + frames,
         .depth = nodes[parent].depth + 1,
-        .tail = tail,
-        .score = score,
-        .ended = ended,
+        .tail = outcome->tail,
+        .score = outcome->score,
+        .ended = outcome->ended,
+        .reached = outcome->reached,
     };
     node->reach = node->frames + node->tail;
     for (int32_t i = 0, left = frames; left > 0; i++) {
@@ -661,8 +609,8 @@ static int32_t M_AddNode(
         printf(", %d candidates\n", search->evaluated);
         fflush(stdout);
     }
-    if (search->goal < 0 && M_IsGoal(search, node)) {
-        search->goal = index;
+    if (search->goal_node < 0 && M_IsGoal(search, node)) {
+        search->goal_node = index;
     }
     return index;
 }
@@ -720,9 +668,7 @@ static RESULT M_Try(
     }
     FAIL_IF(outcome.quit, "the game quit during the run");
     if (outcome.alive) {
-        *child = M_AddNode(
-            search, parent, outcome.frames, outcome.tail, outcome.score,
-            outcome.ended);
+        *child = M_AddNode(search, parent, &outcome);
         if (search->forked) {
             M_Store(search, *child, kept);
         }
@@ -845,14 +791,9 @@ static int32_t M_BestLiveChild(const M_SEARCH *const search, const int32_t node)
     return best;
 }
 
-// Descends from the root to the node to expand next: one with fewer than
-// M_BRANCHES_MIN tries, so that every node gets a few alternatives before
-// anything commits to one of them; otherwise the live child with the best
-// reach, when it beats the node's own frames plus tail (a segment of
-// search beat one random tail). When no live child does, the node is
-// expanded further, up to M_BRANCHES tries, before it is marked exhausted,
-// its snapshot released, and the walk continues one level up: a subtree is
-// abandoned once its proven reach stops rising, not once it is enumerated.
+// Descends to the node to expand next: one with few tries, else its best
+// live child when that beats the node's own reach, else the node itself
+// until its tries run out and the walk goes back up.
 static int32_t M_Select(M_SEARCH *const search)
 {
     M_NODE *const nodes = search->nodes;
@@ -923,7 +864,8 @@ static RESULT M_Expand(M_SEARCH *const search)
 }
 
 // Plays one random segment at the tip and moves the tip to it when it
-// survives.
+// survives: minimize's search, whose segments keep only a rise of the
+// setbacks.
 static RESULT M_Descend(M_SEARCH *const search)
 {
     M_Explore(search, false);
@@ -939,25 +881,26 @@ static RESULT M_Descend(M_SEARCH *const search)
     return OK;
 }
 
-// Searches from the root, the end of the script, and returns the node
-// whose run to save.
+// Searches from the root, the session's current frame, and returns the
+// node whose run to save.
 static RESULT M_RunSearch(M_SEARCH *const search, int32_t *const result)
 {
     const RECORDER_GAME *const game = search->game;
+    const RECORDER_STATE state = game->sample();
     search->nodes = M_Grow(nullptr, &search->node_capacity, 0, sizeof(M_NODE));
     search->nodes[0] = (M_NODE) {
         .parent = -1,
         .child = -1,
         .sibling = -1,
         .slot = -1,
-        .frames = search->script.frames,
-        .score = game->score(),
-        .ended = game->has_ended(),
+        .frames = RecorderSession_GetFrame(search->session),
+        .score = state.score,
+        .ended = state.ended,
+        .reached = RecorderSession_Reached(search->session, search->goal),
     };
     search->node_count = 1;
-    search->goal = M_IsGoal(search, &search->nodes[0]) ? 0 : -1;
-    if (search->forked && search->goal < 0) {
-        MUST(M_Restart(game, search->args->data, &search->script));
+    search->goal_node = M_IsGoal(search, &search->nodes[0]) ? 0 : -1;
+    if (search->forked && search->goal_node < 0) {
         SNAPSHOT root;
         MUST(Snapshot_Start(&root, M_Serve, search));
         M_Store(search, 0, root);
@@ -968,19 +911,19 @@ static RESULT M_RunSearch(M_SEARCH *const search, int32_t *const result)
         : game->budget > 0 //
             ? game->budget
             : M_DEFAULT_BUDGET;
-    while (search->goal < 0 && !search->nodes[0].exhausted
+    while (search->goal_node < 0 && !search->nodes[0].exhausted
            && search->evaluated < budget) {
         MUST(minimize ? M_Descend(search) : M_Expand(search));
     }
-    if (search->goal >= 0) {
-        const M_NODE *const goal = &search->nodes[search->goal];
-        *result = search->goal;
+    if (search->goal_node >= 0) {
+        const M_NODE *const goal = &search->nodes[search->goal_node];
+        *result = search->goal_node;
         if (goal->ended) {
             printf("the game ended\n");
         } else if (goal->frames >= game->max_frames) {
             printf("the run reached the frame cap\n");
         } else {
-            printf("the score reached --until\n");
+            printf("the run reached its goal\n");
         }
     } else if (search->nodes[0].exhausted) {
         *result = search->best;
@@ -992,9 +935,9 @@ static RESULT M_RunSearch(M_SEARCH *const search, int32_t *const result)
     return OK;
 }
 
-// Writes the inputs of the run of node into run, after the script's.
-static void M_WriteRun(
-    M_SEARCH *const search, const int32_t node, M_INPUTS *const run)
+// Plays the run of node on the session from the root, which keeps its
+// presses.
+static RESULT M_PlayRun(M_SEARCH *const search, const int32_t node)
 {
     const int32_t depth = M_Path(search, node);
     for (int32_t i = 0; i < depth; i++) {
@@ -1002,49 +945,82 @@ static void M_WriteRun(
         for (int32_t j = 0; j < at->count; j++) {
             const M_HOLD hold = search->holds.holds[at->first + j];
             for (int32_t frame = 0; frame < hold.frames; frame++) {
-                Bot_WriteInput(search->bot, hold.roles, frame, M_Append(run));
+                const uint32_t presses =
+                    Bot_GetPresses(search->bot, hold.roles, frame);
+                FAIL_IF(
+                    !RecorderSession_Step(search->session, presses),
+                    "the game quit during the run");
             }
         }
     }
+    return OK;
 }
 
-static RESULT M_Search(
-    const RECORDER_GAME *const game, const M_ARGS *const args,
-    const BOT *const bot, M_INPUTS *const run)
+static RESULT M_ParseYes(
+    const RECORDER_PLAN_STEP *const step, const char *const key,
+    bool *const out)
 {
-    while (!game->has_ended()) {
-        FAIL_IF(
-            run->frames >= game->max_frames, "the script ran past %d frames",
-            game->max_frames);
-        void *const input = M_Append(run);
-        if (!game->script_input(run->frames - 1, input)) {
-            run->frames--;
-            break;
-        }
-        FAIL_IF(!game->tick(input), "the game quit during the run");
-    }
+    const char *const text = RecorderPlan_GetKey(step, key);
+    *out = text != nullptr && strcmp(text, "yes") == 0;
+    FAIL_IF(
+        text != nullptr && !*out && strcmp(text, "no") != 0,
+        "%s takes yes or no, not %s", key, text);
+    return OK;
+}
+
+static RESULT M_Parse(
+    const RECORDER_PLAN_STEP *const step, const RECORDER_GAME *const game,
+    ARENA *const arena, void **const args)
+{
+    M_ARGS *const search = Arena_AllocZ(arena, sizeof(*search));
+    search->budget = -1;
+    uint32_t value = 1;
+    const char *const seed = RecorderPlan_GetKey(step, "seed");
+    FAIL_IF(
+        seed != nullptr && !Str_ParseU32(seed, &value), "bad seed %s", seed);
+    search->seed = (int32_t)value;
+    const char *const budget = RecorderPlan_GetKey(step, "budget");
+    FAIL_IF(
+        budget != nullptr && (!Str_ParseU32(budget, &value) || value == 0),
+        "bad budget %s", budget);
+    search->budget = budget != nullptr ? (int32_t)value : -1;
+    MUST(M_ParseYes(step, "minimize", &search->minimize));
+    MUST(M_ParseYes(step, "no-fork", &search->no_fork));
+    *args = search;
+    return OK;
+}
+
+static RESULT M_Play(
+    RECORDER_SESSION *const session, const RECORDER_PLAN_STEP *const step,
+    const void *const args)
+{
+    const M_ARGS *const search_args = args;
+    const RECORDER_GAME *const game = RecorderSession_GetGame(session);
     M_SEARCH search = {
         .game = game,
-        .args = args,
-        .bot = bot,
-        .script = *run,
-        .rng = (uint64_t)args->seed,
+        .args = search_args,
+        .goal = &step->goal,
+        .session = session,
+        .bot = RecorderSession_GetBot(session),
+        .rng = (uint64_t)search_args->seed,
         .horizon = M_HORIZON_INIT,
-        .forked = SNAPSHOT_AVAILABLE && !args->no_fork,
-        .input = Mem_AllocZ(run->size),
+        .forked = SNAPSHOT_AVAILABLE && !search_args->no_fork,
+        .input = Mem_AllocZ(game->input_schema->size),
     };
     // Keeps the replays from repeating the first run's messages.
     const LOG_LEVEL level = Log_GetMinLevel();
     Log_SetMinLevel(LOG_LEVEL_ERROR);
     int32_t node;
     RESULT result = M_RunSearch(&search, &node);
+    if (IS_OK(result) && !search.forked) {
+        result = RecorderSession_Replay(session);
+    }
     Log_SetMinLevel(level);
     if (IS_OK(result)) {
-        M_WriteRun(&search, node, run);
         printf(
             "searched %d candidates, %d of them dead\n", search.evaluated,
             search.dead);
-        result = M_Restart(game, args->data, run);
+        result = M_PlayRun(&search, node);
     }
     for (int32_t i = 0; i < search.slot_count; i++) {
         Snapshot_Close(&search.slots[i].snapshot);
@@ -1061,74 +1037,11 @@ static RESULT M_Search(
     return result;
 }
 
-static RESULT M_SetStarts(
-    const RECORDER_GAME *const game, const M_ARGS *const args)
-{
-    for (size_t i = 0; i < args->starts.count; i++) {
-        const char *const item = args->starts.items[i];
-        const char *const equals = strchr(item, '=');
-        FAIL_IF(equals == nullptr, "--start takes name=value, not %s", item);
-        char name[64];
-        FAIL_IF(
-            (size_t)(equals - item) >= sizeof(name), "--start %s is too long",
-            item);
-        memcpy(name, item, (size_t)(equals - item));
-        name[equals - item] = '\0';
-        MUST(game->set_start(name, equals + 1), "--start %s", item);
-    }
-    return OK;
-}
-
-static RESULT M_Run(const RECORDER_GAME *const game, const M_ARGS *const args)
-{
-    BOT bot;
-    MUST(Bot_Load(&bot, game->bot_ini, game->input_schema));
-    M_INPUTS run = { .size = game->input_schema->size };
-    RESULT result = game->start();
-    if (IS_OK(result)) {
-        result = M_Search(game, args, &bot, &run);
-    }
-    if (IS_OK(result)) {
-        result = game->save(args->out, run.inputs, run.frames);
-    }
-    if (IS_OK(result)) {
-        printf(
-            "saved %s after %d frames, %s, %d setbacks, score %lld\n",
-            args->out, run.frames, game->has_ended() ? "ended" : "not ended",
-            game->setbacks(), (long long)game->score().values[0]);
-    }
-    Mem_Free(run.inputs);
-    return result;
-}
-
-static RESULT M_Main(const RECORDER_GAME *const game, const M_ARGS *const args)
-{
-    MUST(M_SetStarts(game, args));
-    Recorder_UseHost();
-    NullHost_SetInputSchema(game->input_schema);
-    RESULT result = NullHost_OpenFiles(args->data, nullptr);
-    if (IS_OK(result)) {
-        result = M_Run(game, args);
-    }
-    game->stop();
-    NullHost_CloseFiles();
-    return result;
-}
-
-int Recorder_Main(
-    const RECORDER_GAME *const game, const int argc, char **const argv)
-{
-    const ARG_SCHEMA schema = ARG_SCHEMA_OF(
-        game->program, "Plays a run with a bot and saves it.", m_Options);
-    M_ARGS args;
-    bool help;
-    if (!Result_Log(
-            Args_Parse(&schema, argc, argv, &args, &help), LOG_LEVEL_ERROR)) {
-        return 1;
-    }
-    if (help) {
-        Args_PrintHelp(&schema, stdout);
-        return 0;
-    }
-    return Result_Log(M_Main(game, &args), LOG_LEVEL_ERROR) ? 0 : 1;
-}
+const RECORDER_STEP_KIND g_RecorderSearch = {
+    .verb = "search",
+    .goal = RECORDER_PART_OPTIONAL,
+    .keys = m_Keys,
+    .key_count = ARRAY_SIZE(m_Keys),
+    .parse = M_Parse,
+    .play = M_Play,
+};

@@ -1,5 +1,6 @@
-#include "replay/bot/recorder.h"
+#include "replay/recorder.h"
 
+#include "replay/recorder/user_files.h"
 #include "replay/th04/harness.h"
 #include "th04/gameplay.h"
 #include "th04/program.h"
@@ -8,298 +9,171 @@
 #include "th04/session.h"
 #include "th04/settings.h"
 
-#include "core/base/memory.h"
 #include "core/base/utils.h"
 #include "core/config.h"
 #include "core/host.h"
 #include "core/host/null.h"
 #include "core/host/sdl/data.h"
 #include "core/host/sdl/fonts.h"
-#include "core/io/file.h"
-#include "core/io/reader.h"
-#include "core/vfs/normalize.h"
 
-#include <SDL3/SDL_stdinc.h>
-#include <inttypes.h>
-#include <stdio.h>
 #include <string.h>
 
-// Records actual boot, menu selection and play. Start choices are keyboard
-// scripts, never modifications of resident or actor state. User writes live
-// only in the same private memory overlay used by the TH02 recorder.
+// Records a th04 run as th04record, from boot, and saves it as a case
+// script. The expansions walk the menus by keyboard, as a player does.
 
-#define M_USER_FILES 8
-#define M_PREFIX_LIMIT 5000
-#define M_END_LIMIT 20000
+static const char *const m_Scenes[SCENE_COUNT] = {
+    [SCENE_OPENING] = "opening",
+    [SCENE_SETUP] = "setup",
+    [SCENE_LOGO] = "logo",
+    [SCENE_TITLE] = "title",
+    [SCENE_SELECT] = "select",
+    [SCENE_HIGH_SCORES] = "high_scores",
+    [SCENE_MUSIC_ROOM] = "music_room",
+    [SCENE_GAMEPLAY] = "gameplay",
+    [SCENE_PAUSE] = "pause",
+    [SCENE_DIALOGUE] = "dialogue",
+    [SCENE_DIALOGUE_BAD] = "dialogue_bad",
+    [SCENE_GAME_OVER] = "game_over",
+    [SCENE_MAIN_END_FADE] = "main_end_fade",
+    [SCENE_ENDING] = "ending",
+    [SCENE_NAME_ENTRY_DELAY] = "name_entry_delay",
+    [SCENE_NAME_ENTRY] = "name_entry",
+    [SCENE_CUTSCENE] = "cutscene",
+    [SCENE_STAFF_ROLL] = "staff_roll",
+    [SCENE_VERDICT] = "verdict",
+    [SCENE_CONGRATULATIONS] = "congratulations",
+};
 
-typedef struct {
-    VFS_SOURCE base;
-    struct {
-        char *path;
-        void *data;
-        size_t size;
-    } files[M_USER_FILES];
-    size_t count;
-} M_USER_SOURCE;
+// Gives the ups from Start that pick each entry of the main menu.
+static const RECORDER_VALUE m_TitleEntries[] = {
+    { "start", 0 },      { "quit", 1 },  { "option", 2 },
+    { "music_room", 3 }, { "score", 4 }, { "extra", 5 },
+};
 
-typedef enum { M_UP, M_DOWN, M_RIGHT, M_OK, M_CANCEL } M_KEY;
+// Gives the rights that pick each character on the shot selection.
+static const RECORDER_VALUE m_Characters[] = {
+    { "reimu", 0 },
+    { "marisa", 1 },
+};
+
+static const RECORDER_PARAM m_TitleParams[] = {
+    { "entry", m_TitleEntries, ARRAY_SIZE(m_TitleEntries) },
+};
+
+// Takes the difficulty in rights from Normal on the options' rank.
+static const RECORDER_PARAM m_DifficultyParams[] = {
+    {
+        "difficulty",
+        g_RecorderDifficulties,
+        ARRAY_SIZE(g_RecorderDifficulties),
+    },
+};
+
+static const RECORDER_PARAM m_CharacterParams[] = {
+    { "character", m_Characters, ARRAY_SIZE(m_Characters) },
+};
+
+// Takes the shot type in downs on the shot selection.
+static const RECORDER_PARAM m_ShotParams[] = {
+    { "shot", g_RecorderShotTypes, ARRAY_SIZE(g_RecorderShotTypes) },
+};
+
+static const RECORDER_PARAM m_StartParams[] = {
+    { .name = "difficulty" },
+    { .name = "character" },
+    { .name = "shot" },
+};
+
+// Walks the menus by keyboard, one expansion per menu: `boot` accepts the
+// setup and skips the logo up to the main menu, whose cursor `title` and
+// `difficulty` leave on Start; `difficulty` sets the rank in the options.
+// The shot selection takes the character and the shot with focus held.
+// `start` walks them into the first stage.
+static const RECORDER_EXPANSION m_Expansions[] = {
+    {
+        .name = "boot",
+        .body = "tap shot+ok hold 4 wait 56 repeat 3\n"
+                "wait until scene title\n"
+                "wait until frame 840\n",
+    },
+    RECORDER_EXPANSION_OF(
+        "title", m_TitleParams,
+        "tap up repeat $entry hold 4 wait 44\n"
+        "tap ok hold 4\n"),
+    RECORDER_EXPANSION_OF(
+        "difficulty", m_DifficultyParams,
+        "title option\n"
+        "wait 44\n"
+        "tap right repeat $difficulty hold 4 wait 44\n"
+        "tap cancel hold 4 wait 44\n"
+        "tap down repeat 2 hold 4 wait 44\n"),
+    RECORDER_EXPANSION_OF(
+        "character", m_CharacterParams,
+        "wait until scene select\n"
+        "tap focus hold 96\n"
+        "tap focus+right repeat $character hold 4\n"
+        "tap focus hold 60\n"
+        "tap focus+ok hold 4\n"),
+    RECORDER_EXPANSION_OF(
+        "shot", m_ShotParams,
+        "tap focus hold 92\n"
+        "tap focus+down repeat $shot hold 4\n"
+        "tap focus hold 60\n"
+        "tap focus+ok hold 4\n"),
+    RECORDER_EXPANSION_OF(
+        "start", m_StartParams,
+        "boot\n"
+        "difficulty $difficulty\n"
+        "title start\n"
+        "character $character\n"
+        "shot $shot\n"
+        "wait until scene gameplay\n"),
+    // `give_up` answers the continue prompt No, which stage 6 does not ask.
+    {
+        .name = "give_up",
+        .body = "tap cancel until scene name_entry_delay hold 4 wait 44\n",
+    },
+    // `finish` takes the ending, the staff roll and the name entry back to
+    // the title menu.
+    {
+        .name = "finish",
+        .body = "tap shot+ok until scene title hold 4 wait 44\n"
+                "wait 30\n",
+    },
+};
 
 static const char *m_DataPath;
-static int32_t m_Rank = 1;
-static CHARACTER m_Character = CHARACTER_REIMU;
-static SHOT_TYPE m_Shot = SHOT_A;
-static bool m_Extra;
+static const RECORDER_SESSION *m_Session;
 static bool m_Initialized;
 static bool m_InGameplay;
-static bool m_Failed;
 static int32_t m_Frame;
 static int32_t m_Setbacks;
 static uint8_t m_Misses;
-static int32_t m_MenuFrame;
-static int32_t m_SelectionFrame;
-static M_KEY m_MenuKeys[16];
-static size_t m_MenuCount;
 
-static size_t M_FindUserFile(
-    const VFS_SOURCE *const base, const char *const path)
+static RESULT M_Load(const RECORDER_SESSION *const session)
 {
-    const M_USER_SOURCE *const source = (const M_USER_SOURCE *)base;
-    for (size_t i = 0; i < source->count; i++) {
-        if (SDL_strcasecmp(source->files[i].path, path) == 0) {
-            return i;
-        }
-    }
-    return SIZE_MAX;
-}
-
-static bool M_UserContains(
-    const VFS_SOURCE *const source, const char *const path)
-{
-    return M_FindUserFile(source, path) != SIZE_MAX;
-}
-
-static RESULT M_UserOpen(
-    VFS_SOURCE *const base, const char *const path, const VFS_MODE mode,
-    READER *const out)
-{
-    const M_USER_SOURCE *const source = (const M_USER_SOURCE *)base;
-    const size_t i = M_FindUserFile(base, path);
-    FAIL_IF(i == SIZE_MAX, "%s: not written", path);
-    Reader_OpenBuffer(out, source->files[i].data, source->files[i].size, path);
-    return OK;
-}
-
-static void M_UserList(
-    const VFS_SOURCE *const base, const char *const dir,
-    void (*const visit)(void *user, const char *name), void *const user)
-{
-    const M_USER_SOURCE *const source = (const M_USER_SOURCE *)base;
-    for (size_t i = 0; i < source->count; i++) {
-        const char *const name =
-            VfsNormalize_NameBelow(source->files[i].path, dir);
-        if (name != nullptr) {
-            visit(user, name);
-        }
-    }
-}
-
-static RESULT M_UserWrite(
-    VFS_SOURCE *const base, const char *const path, const void *const data,
-    const size_t size)
-{
-    M_USER_SOURCE *const source = (M_USER_SOURCE *)base;
-    size_t i = M_FindUserFile(base, path);
-    if (i == SIZE_MAX) {
-        FAIL_IF(source->count == M_USER_FILES, "%s: too many files", path);
-        i = source->count++;
-        source->files[i].path = Mem_Dup(path, strlen(path) + 1);
-    } else {
-        Mem_Free(source->files[i].data);
-    }
-    source->files[i].data = Mem_Dup(data, size);
-    source->files[i].size = size;
-    return OK;
-}
-
-static RESULT M_UserRemove(VFS_SOURCE *const base, const char *const path)
-{
-    M_USER_SOURCE *const source = (M_USER_SOURCE *)base;
-    const size_t i = M_FindUserFile(base, path);
-    if (i != SIZE_MAX) {
-        Mem_Free(source->files[i].path);
-        Mem_Free(source->files[i].data);
-        source->files[i] = source->files[--source->count];
-    }
-    return OK;
-}
-
-static void M_UserClose(VFS_SOURCE *const base)
-{
-    M_USER_SOURCE *const source = (M_USER_SOURCE *)base;
-    for (size_t i = 0; i < source->count; i++) {
-        Mem_Free(source->files[i].path);
-        Mem_Free(source->files[i].data);
-    }
-    Mem_Free(source);
-}
-
-static const VFS_SOURCE_FUNCS m_UserFuncs = {
-    .contains = M_UserContains,
-    .open = M_UserOpen,
-    .list = M_UserList,
-    .write = M_UserWrite,
-    .close = M_UserClose,
-    .remove = M_UserRemove,
-};
-
-static void M_MountUserFiles(void)
-{
-    M_USER_SOURCE *const source = Mem_AllocZ(sizeof(*source));
-    source->base.funcs = &m_UserFuncs;
-    source->base.name = "memory";
-    Vfs_MountSource(Host_GetUserFiles(), "", &source->base, 0);
-}
-
-static RESULT M_SetStart(const char *const name, const char *const value)
-{
-    if (strcmp(name, "difficulty") == 0) {
-        static const char *const ranks[] = {
-            "easy", "normal", "hard", "lunatic", "extra",
-        };
-        for (size_t i = 0; i < ARRAY_SIZE(ranks); i++) {
-            if (strcmp(value, ranks[i]) == 0) {
-                m_Extra = i == 4;
-                m_Rank = m_Extra ? 1 : (int32_t)i;
-                return OK;
-            }
-        }
-    } else if (strcmp(name, "character") == 0) {
-        if (strcmp(value, "reimu") == 0 || strcmp(value, "marisa") == 0) {
-            m_Character = strcmp(value, "reimu") == 0 //
-                ? CHARACTER_REIMU
-                : CHARACTER_MARISA;
-            return OK;
-        }
-    } else if (strcmp(name, "shot") == 0) {
-        if (strcmp(value, "a") == 0 || strcmp(value, "b") == 0) {
-            m_Shot = strcmp(value, "a") == 0 ? SHOT_A : SHOT_B;
-            return OK;
-        }
-    }
-    return FAIL("unsupported TH04 start %s=%s", name, value);
-}
-
-static RESULT M_Start(void)
-{
+    m_Session = session;
     // The shared recorder opens the image without a game marker. Mount it
-    // exactly as the native backend does, below the TH04 archive directory.
+    // exactly as the native backend does, below the th04 directory.
     MUST(NullHost_OpenFiles(nullptr, nullptr));
     MUST(SdlHost_MountData(
         Host_GetFiles(), m_DataPath, g_GameDesc.data_files[0]));
     MUST(SdlHost_MountBuiltinFiles(Host_GetFiles()));
     MUST(SdlHost_ResetFonts(false));
-    M_MountUserFiles();
+    RecorderUserFiles_Mount();
     Settings_Reset();
     m_InGameplay = false;
-    m_Failed = false;
     m_Frame = 0;
     m_Setbacks = 0;
     m_Misses = 0;
-    m_MenuFrame = -1;
-    m_SelectionFrame = -1;
-    m_MenuCount = 0;
     m_Initialized = true;
     return g_GameDesc.init();
 }
 
-static void M_Key(INPUT_SAMPLE *const sample, const M_KEY key)
+static bool M_IsPlaying(void)
 {
-    switch (key) {
-    case M_UP:
-        sample->up = true;
-        break;
-    case M_DOWN:
-        sample->down = true;
-        break;
-    case M_RIGHT:
-        sample->right = true;
-        break;
-    case M_OK:
-        sample->ok = true;
-        break;
-    case M_CANCEL:
-        sample->cancel = true;
-        break;
-    }
-}
-
-static void M_MenuScript(void)
-{
-    const int32_t rank = g_Session->options.rank;
-    if (!m_Extra && rank != m_Rank) {
-        // Up twice reaches Options without crossing the possibly locked
-        // Extra row. Options initially selects Rank.
-        m_MenuKeys[m_MenuCount++] = M_UP;
-        m_MenuKeys[m_MenuCount++] = M_UP;
-        m_MenuKeys[m_MenuCount++] = M_OK;
-        const int32_t changes = (m_Rank + 4 - rank) % 4;
-        for (int32_t i = 0; i < changes; i++) {
-            m_MenuKeys[m_MenuCount++] = M_RIGHT;
-        }
-        m_MenuKeys[m_MenuCount++] = M_CANCEL;
-        m_MenuKeys[m_MenuCount++] = M_DOWN;
-        m_MenuKeys[m_MenuCount++] = M_DOWN;
-    }
-    if (m_Extra) {
-        m_MenuKeys[m_MenuCount++] = M_DOWN;
-    }
-    m_MenuKeys[m_MenuCount++] = M_OK;
-}
-
-// Returns the top scene, SCENE_NONE when none is open.
-static SCENE M_Top(void)
-{
-    const int32_t depth = g_SceneStack->depth;
-    return depth == 0 ? SCENE_NONE : g_SceneStack->scenes[depth - 1];
-}
-
-static bool M_ScriptInput(const int32_t frame, void *const input)
-{
-    if (m_InGameplay) {
-        return false;
-    }
-    INPUT_SAMPLE *const sample = input;
-    memset(sample, 0, sizeof(*sample));
-    sample->focus = true;
-    if (M_Top() == SCENE_SELECT) {
-        if (m_SelectionFrame < 0) {
-            m_SelectionFrame = frame;
-        }
-        const int32_t at = frame - m_SelectionFrame;
-        if (at >= 96 && at < 100 && m_Character == CHARACTER_MARISA) {
-            sample->right = true;
-        } else if ((at >= 160 && at < 164) || (at >= 320 && at < 324)) {
-            sample->ok = true;
-        } else if (at >= 256 && at < 260 && m_Shot == SHOT_B) {
-            sample->down = true;
-        }
-        return true;
-    }
-    if (*g_ProgramKind == PROGRAM_OPENING && g_Session->seed > 0) {
-        if (m_MenuFrame < 0) {
-            m_MenuFrame = frame + 60;
-            M_MenuScript();
-        }
-        const int32_t at = frame - m_MenuFrame;
-        if (at >= 0 && at / 48 < (int32_t)m_MenuCount && at % 48 < 4) {
-            M_Key(sample, m_MenuKeys[at / 48]);
-        }
-    } else if (frame % 60 < 4) {
-        // Accept setup and skip logo/title only through their normal keys.
-        sample->shot = true;
-        sample->ok = true;
-    }
-    return true;
+    return g_Gameplay->actors_started && g_Gameplay->frame > 0
+        && g_Session->demo == 0;
 }
 
 static bool M_Tick(const void *const input)
@@ -310,35 +184,22 @@ static bool M_Tick(const void *const input)
     sample.scanout_microseconds = sample.frame_microseconds;
     m_Frame++;
     const bool running = g_GameDesc.tick(&sample);
-    if (!m_InGameplay && g_Gameplay->actors_started && g_Gameplay->frame > 0
-        && g_Session->demo == 0) {
+    if (!m_InGameplay && M_IsPlaying()) {
         m_InGameplay = true;
-        m_Failed = g_Session->character != m_Character
-            || g_Session->shot != m_Shot
-            || g_Session->stage != (m_Extra ? STAGE_EXTRA : STAGE_ONE)
-            || (!m_Extra && g_Session->options.rank != m_Rank);
     }
     if (m_InGameplay && *g_ProgramKind == PROGRAM_MAIN) {
         m_Setbacks += (uint8_t)(g_Session->misses - m_Misses);
         m_Misses = g_Session->misses;
     }
-    if ((!m_InGameplay && m_Frame >= M_PREFIX_LIMIT) || m_Failed) {
-        fputs(
-            "TH04 recorder: menu prefix did not admit requested loadout "
-            "(Extra requires an existing legitimate unlock)\n",
-            stderr);
-        m_Failed = true;
-        return false;
-    }
     return running;
 }
 
-static int32_t M_Setbacks(void)
+static int32_t M_GetSetbacks(void)
 {
     return m_Setbacks;
 }
 
-static RECORDER_SCORE M_Score(void)
+static RECORDER_SCORE M_GetScore(void)
 {
     RECORDER_SCORE score = { .count = 3 };
     if (!m_InGameplay) {
@@ -357,116 +218,30 @@ static RECORDER_SCORE M_Score(void)
 static bool M_HasEnded(void)
 {
     return m_InGameplay
-        && (*g_ProgramKind != PROGRAM_MAIN || M_Top() == SCENE_GAME_OVER);
+        && (*g_ProgramKind != PROGRAM_MAIN
+            || RecorderGame_GetOpenScene() == SCENE_GAME_OVER);
 }
 
-static uint32_t M_Buttons(const uint8_t *const input)
+static RECORDER_STATE M_Sample(void)
 {
-    uint32_t buttons = 0;
-    for (size_t i = 0; i < g_Th04Harness.binding_count; i++) {
-        const BINDING *const binding = &g_Th04Harness.bindings[i];
-        for (size_t j = 0; j < g_InputSchema.count; j++) {
-            const INPUT_ACTION *const action = &g_InputSchema.actions[j];
-            if (strcmp(action->name, binding->name) == 0
-                && *(const bool *)(input + action->offset)) {
-                buttons |= binding->mask;
-            }
-        }
-    }
-    return buttons;
+    return (RECORDER_STATE) {
+        .playing = m_InGameplay,
+        .ended = M_HasEnded(),
+        .setbacks = M_GetSetbacks(),
+        .score = M_GetScore(),
+    };
 }
 
-static void M_WriteButtons(FILE *const file, const uint32_t buttons)
-{
-    if (buttons == 0) {
-        fputs("none", file);
-        return;
-    }
-    bool first = true;
-    for (size_t i = 0; i < g_Th04Harness.binding_count; i++) {
-        const BINDING *const binding = &g_Th04Harness.bindings[i];
-        if ((buttons & binding->mask) != 0) {
-            fprintf(file, "%s%s", first ? "" : "+", binding->name);
-            first = false;
-        }
-    }
-}
-
-// Ends only through real screen updates. A refused Game Over reaches
-// name entry; actual ending/name-entry pulses continue until a fresh OP
-// menu advances its seed. A capped search prefix is saved as a prefix.
+// Writes the run as a case script.
 static RESULT M_Save(
     const char *const path, const void *const inputs, const int32_t frames)
 {
-    FAIL_IF(!m_InGameplay || m_Failed, "TH04 menu prefix failed");
-    INPUT_SAMPLE *const suffix = Mem_AllocZ(M_END_LIMIT * sizeof(*suffix));
-    int32_t count = 0;
-    if (M_HasEnded()) {
-        uint32_t seed = g_Session->seed;
-        unsigned stable = 0;
-        while (count < M_END_LIMIT && stable < 30) {
-            INPUT_SAMPLE sample = { .focus = true };
-            if (stable == 0 && count % 48 < 4) {
-                if (M_Top() == SCENE_GAME_OVER) {
-                    sample.cancel = true;
-                } else {
-                    sample.shot = true;
-                    sample.ok = true;
-                }
-            }
-            suffix[count++] = sample;
-            if (!M_Tick(&sample)) {
-                Mem_Free(suffix);
-                return FAIL("TH04 ending continuation quit before fresh OP");
-            }
-            if (*g_ProgramKind == PROGRAM_OPENING && M_Top() == SCENE_OPENING
-                && g_Session->seed != seed) {
-                stable++;
-            } else if (
-                *g_ProgramKind != PROGRAM_OPENING || M_Top() != SCENE_OPENING) {
-                stable = 0;
-            }
-            seed = g_Session->seed;
-        }
-        if (stable < 30) {
-            Mem_Free(suffix);
-            return FAIL(
-                "TH04 ending continuation exceeded %d frames", M_END_LIMIT);
-        }
-    }
-    FILE *file;
-    const RESULT opened = File_CreateText(path, &file);
-    if (!IS_OK(opened)) {
-        Mem_Free(suffix);
-        return opened;
-    }
-    fputs("backend clock pinned\n", file);
-    fprintf(file, "frames %" PRId32 "\n", frames + count);
-    fputs(
-        count > 0 //
-            ? "# Actual ending and fresh OP included.\n"
-            : "# Search prefix; campaign completion not claimed.\n",
-        file);
-    uint32_t held = 0;
-    for (int32_t i = 0; i < frames + count; i++) {
-        const uint8_t *const input = i < frames
-            ? (const uint8_t *)inputs + (size_t)i * g_InputSchema.size
-            : (const uint8_t *)&suffix[i - frames];
-        const uint32_t buttons = M_Buttons(input);
-        if (buttons != held) {
-            fprintf(file, "input %" PRId32 " ", i);
-            M_WriteButtons(file, buttons);
-            fputc('\n', file);
-            held = buttons;
-        }
-    }
-    Mem_Free(suffix);
-    const bool failed = ferror(file) != 0;
-    FAIL_IF(fclose(file) != 0 || failed, "cannot write %s", path);
-    return OK;
+    FAIL_IF(!m_InGameplay, "the run never reached gameplay");
+    const char *const header = "backend clock pinned\n";
+    return RecorderGame_SaveCase(m_Session, path, header, inputs, frames);
 }
 
-static void M_Stop(void)
+static void M_Unload(void)
 {
     if (m_Initialized) {
         g_GameDesc.shutdown();
@@ -488,17 +263,18 @@ int main(int argc, char **argv)
     const RECORDER_GAME game = {
         .program = "th04record",
         .input_schema = &g_InputSchema,
+        .harness = &g_Th04Harness,
         .bot_ini = "replay/th04/bot.ini",
         .max_frames = 400000,
-        .set_start = M_SetStart,
-        .start = M_Start,
-        .script_input = M_ScriptInput,
+        .scenes = m_Scenes,
+        .scene_count = SCENE_COUNT,
+        .expansions = m_Expansions,
+        .expansion_count = ARRAY_SIZE(m_Expansions),
+        .load = M_Load,
         .tick = M_Tick,
-        .setbacks = M_Setbacks,
-        .score = M_Score,
-        .has_ended = M_HasEnded,
+        .sample = M_Sample,
         .save = M_Save,
-        .stop = M_Stop,
+        .unload = M_Unload,
     };
     return Recorder_Main(&game, argc, argv);
 }
