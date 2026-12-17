@@ -6,6 +6,7 @@
 #include "th07/data.h"
 #include "th07/engine_config.h"
 #include "th07/game.h"
+#include "th07/game_time.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
 #include "th07/replay.h"
@@ -81,6 +82,7 @@ static RESULT M_Init(void)
     Progress_Reset();
     Replay_Reset();
     Session_Reset();
+    GameTime_Reset();
     Progress_LoadPlayStats();
     m_GameInitialized = true;
     MUST(Game_Init());

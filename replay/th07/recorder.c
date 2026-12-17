@@ -3,6 +3,7 @@
 #include "th07/buttons.h"
 #include "th07/data.h"
 #include "th07/game.h"
+#include "th07/game_time.h"
 #include "th07/playfield.h"
 #include "th07/progress.h"
 #include "th07/replay.h"
@@ -110,6 +111,7 @@ static RESULT M_Start(void)
     Progress_Reset();
     Replay_Reset();
     Session_Reset();
+    GameTime_Reset();
     m_Started = true;
     MUST(Game_Init());
     const BUTTONS_SAMPLE none = {};
