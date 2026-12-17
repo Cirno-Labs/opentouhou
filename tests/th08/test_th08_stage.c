@@ -621,6 +621,41 @@ TEST(a_line_quad_draws_a_strip_between_its_ends)
     M_Teardown();
 }
 
+TEST(a_line_quad_end_past_the_fog_starts_each_draw_black)
+{
+    // The start lies 200 from the eye, the end 204: both within the fog
+    // of frame 0, only the start within the fog of frame 1.
+    const STAGE_INSTR script[] = {
+        { 0, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
+        { 0, STAGE_OP_EYE, { 0.0f, 0.0f, -200.0f } },
+        { 0, STAGE_OP_AT, { 0.0f, 0.0f, 1.0f } },
+        { 0, STAGE_OP_FOG, { M_Bits(0xff808080), 100.0f, 300.0f } },
+        { 1, STAGE_OP_FOG, { M_Bits(0xff808080), 100.0f, 202.0f } },
+        { -1, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
+    };
+    const M_OPTIONS options = { .stage = STAGE_1, .line = true };
+    CHECK(Result_Log(
+        M_SetupWith("line_fog", script, 6, options), LOG_LEVEL_ERROR));
+    M_Run(1);
+    GfxRecorder_Start();
+    M_Draw();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
+    CHECK(GfxRecorder_Quad(1)->vertices[2].color.red != 0);
+    GfxRecorder_Stop();
+    M_Run(1);
+    CHECK(g_Stage->fog.current.far == 202.0f);
+    GfxRecorder_Start();
+    M_Draw();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
+    const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(1);
+    CHECK(quad->vertices[0].color.alpha != 0);
+    CHECK_EQ_INT(quad->vertices[2].color.red, 0);
+    CHECK_EQ_INT(quad->vertices[2].color.green, 0);
+    CHECK_EQ_INT(quad->vertices[2].color.alpha, 0);
+    GfxRecorder_Stop();
+    M_Teardown();
+}
+
 TEST(objects_beyond_the_draw_distance_are_not_drawn)
 {
     // The object's middle lies 1400 ahead of the eye, within the 1460 that

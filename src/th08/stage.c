@@ -1129,10 +1129,12 @@ static void M_DrawProjected(
 }
 
 // Sets a pair of vertices of a line quad: at pos, half wide across the
-// screen, in the sprite's color faded into the fog.
+// screen, in the sprite's color faded into the fog. Past the fog, the pair
+// keeps the color of end of the line quad before, but clear.
 static void M_PlaceLineEnd(
     const ANM_VM *const vm, const GFX_VIEW *const view, const VEC3 origin,
-    const VEC3 pos, const float width, ANM_STRIP_VERTEX *const pair)
+    const VEC3 pos, const float width, const int32_t end,
+    ANM_STRIP_VERTEX *const pair)
 {
     const VEC3 right = Sse_Vec3Normalize(
         (VEC3) { view->view.m[0][0], view->view.m[0][1], view->view.m[0][2] });
@@ -1145,9 +1147,10 @@ static void M_PlaceLineEnd(
     uint32_t color = vm->color;
     if (m_Stage.fog.current.near < distance) {
         const float depth = M_FogDepth(distance);
-        color =
-            depth < 1.0f ? M_FadeIntoFog(color, depth) : vm->color & 0xffffffu;
+        const uint32_t kept = m_Stage.fog.line_colors[end] & 0xffffffu;
+        color = depth < 1.0f ? M_FadeIntoFog(color, depth) : kept;
     }
+    m_Stage.fog.line_colors[end] = color;
     pair[0].color = color;
     pair[1].color = color;
 }
@@ -1167,8 +1170,8 @@ static void M_DrawLine(
     const float width =
         quad->width != 0.0f ? quad->width : vm->sprite_data->width;
     ANM_STRIP_VERTEX vertices[4] = {};
-    M_PlaceLineEnd(vm, view, *origin, start, width, &vertices[0]);
-    M_PlaceLineEnd(vm, view, *origin, end, width, &vertices[2]);
+    M_PlaceLineEnd(vm, view, *origin, start, width, 0, &vertices[0]);
+    M_PlaceLineEnd(vm, view, *origin, end, width, 1, &vertices[2]);
     const VEC3 a = vertices[0].pos;
     const VEC3 b = vertices[2].pos;
     const float half_a = vertices[1].pos.x;
@@ -1199,6 +1202,14 @@ static void M_DrawLine(
     draw.depth_test = GFX_DEPTH_LESS_EQUAL;
     draw.part = part;
     Anm_DrawStrip(vm, vertices, 4, &draw);
+}
+
+// Clears the colors that line quads keep past the fog. The original's
+// vertices start out as zeros on the stack of each of its two draws.
+static void M_ClearLineColors(void)
+{
+    m_Stage.fog.line_colors[0] = 0;
+    m_Stage.fog.line_colors[1] = 0;
 }
 
 static void M_DrawLayer(const int32_t layer)
@@ -1322,6 +1333,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
     m_Fog.end = m_Stage.fog.current.far;
     m_Fog.color = M_Rgba(modulate ? M_ModulateFog(color, tint) : color);
     if (M_LayersShown()) {
+        M_ClearLineColors();
         M_DrawLayer(0);
         M_DrawLayer(1);
     }
@@ -1331,6 +1343,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
 static CHAIN_STATUS M_Draw2(void *const arg)
 {
     if (M_LayersShown()) {
+        M_ClearLineColors();
         M_DrawLayer(2);
         M_DrawLayer(3);
         EffectPool_DrawPetals();
