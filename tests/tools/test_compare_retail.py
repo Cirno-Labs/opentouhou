@@ -3,6 +3,7 @@
 import importlib.machinery
 import importlib.util
 import json
+import os
 import re
 import struct
 import tempfile
@@ -176,6 +177,32 @@ class CompareRetailTest(unittest.TestCase):
         rows = [row.split("\t") for row in summary[1:]]
         want = [("a", "1"), ("a_en", "1"), ("b", "1")]
         self.assertEqual([(row[0], row[2]) for row in rows], want)
+
+    def test_export_again_keeps_the_mtime_of_unchanged_files(self) -> None:
+        self.make_run()
+        out = self.dir / "out"
+        main("export", out, self.grid)
+        flat = out / "grid"
+        old = 1_000_000_000
+        for path in flat.iterdir():
+            os.utime(path, (old, old))
+        # Only the port's image of a's frame 1 changes.
+        self.add_pair("a", 1, (0, 0, 0), (8, 0, 0))
+        main("export", out, self.grid)
+        changed = sorted(p.name for p in flat.iterdir() if p.stat().st_mtime != old)
+        self.assertEqual(changed, ["a_000001_delta.png", "a_000001_port.png"])
+
+    def test_summary_lists_the_cases_of_a_flat_folder(self) -> None:
+        self.make_run()
+        out = self.dir / "out"
+        main("export", out, self.grid)
+        flat = out / "grid"
+        for path in flat.glob("b[._]*"):
+            path.unlink()
+        status, text = main("summary", flat)
+        self.assertEqual((status, text.strip()), (0, f"{flat}: 1 cases"))
+        rows = (flat / "summary.txt").read_text().splitlines()[1:]
+        self.assertEqual([row.split("\t")[0] for row in rows], ["a"])
 
     def test_export_fails_on_a_folder_without_cases(self) -> None:
         self.grid.mkdir()

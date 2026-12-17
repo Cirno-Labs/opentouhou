@@ -26,7 +26,9 @@ export copies runs into flat folders, one per run, that need no tools to
 read, and run --flat does so as it ends: summary.txt with a row per case,
 and per case CASE.report.ini, CASE.frames.txt (every differing frame)
 and the kept pairs as
-CASE_FFFFFF_original.png, _port.png and _delta.png.
+CASE_FFFFFF_original.png, _port.png and _delta.png. A file whose bytes
+did not change keeps its mtime, so rsync skips it. summary writes a
+flat folder's summary.txt again, after its cases changed.
 
 view shows a run, as run or export wrote it, in a browser: its cases,
 every differing frame worst first, and the kept pairs side by side with
@@ -39,6 +41,7 @@ compared case, and 2 on a usage error.
 import argparse
 import contextlib
 import datetime
+import filecmp
 import hashlib
 import html
 import json
@@ -665,31 +668,24 @@ def case_info(name: str, case: RunCase) -> dict:
     }
 
 
-def export_run(run: Path, out: Path) -> int:
-    """Copies run into the flat folder out, replacing the files of the
-    cases it holds, and returns its count of cases. summary.txt lists
-    every case in out."""
-    cases = read_run(run)
-    if not cases:
-        return 0
-    out.mkdir(parents=True, exist_ok=True)
-    for name, case in cases.items():
-        # A case run again replaces its own files, and only those, so a
-        # folder can take fixed cases one at a time.
-        for old in out.glob(f"{name}[._]*"):
-            pair = FLAT_PAIR.fullmatch(old.name)
-            texts = (f"{name}.report.ini", f"{name}.frames.txt")
-            if (pair and pair[1] == name) or old.name in texts:
-                old.unlink()
-        shutil.copyfile(case.report, out / f"{name}.report.ini")
-        if case.frames is not None:
-            text = case.frames.read_text()
-            if not case.complete and not text.startswith(KEPT_ONLY[:1]):
-                text = KEPT_ONLY + text
-            (out / f"{name}.frames.txt").write_text(text)
-        for frame, sides in case.pairs.items():
-            for side, image in sides.items():
-                shutil.copyfile(image, out / f"{name}_{frame:06d}_{side}.png")
+def put_file(src: Path, dst: Path) -> None:
+    """Copies src to dst unless dst holds the same bytes, so that an
+    unchanged file keeps its mtime and rsync skips it."""
+    same = dst.is_file() and dst.stat().st_size == src.stat().st_size
+    if not (same and filecmp.cmp(src, dst, shallow=False)):
+        shutil.copyfile(src, dst)
+
+
+def put_text(text: str, dst: Path) -> None:
+    """Writes text to dst unless dst holds it already, as put_file."""
+    data = text.encode()
+    if not (dst.is_file() and dst.read_bytes() == data):
+        dst.write_bytes(data)
+
+
+def write_summary(out: Path) -> int:
+    """Writes the summary.txt of the flat folder out, a row per case,
+    and returns its count of cases."""
     rows = []
     for name, case in read_run(out).items():
         counts = lockstep_counts(case.report)
@@ -700,8 +696,50 @@ def export_run(run: Path, out: Path) -> int:
         )
     head = ["case", *SUMMARY_KEYS, "kept_pairs", "frames_txt"]
     lines = ["\t".join(row) + "\n" for row in [head, *rows]]
-    (out / "summary.txt").write_text("".join(lines))
+    put_text("".join(lines), out / "summary.txt")
+    return len(rows)
+
+
+def export_run(run: Path, out: Path) -> int:
+    """Copies run into the flat folder out, replacing the files of the
+    cases it holds, and returns its count of cases. summary.txt lists
+    every case in out. A file whose bytes did not change keeps its
+    mtime."""
+    cases = read_run(run)
+    if not cases:
+        return 0
+    out.mkdir(parents=True, exist_ok=True)
+    for name, case in cases.items():
+        files: dict[str, Path | str] = {f"{name}.report.ini": case.report}
+        if case.frames is not None:
+            text = case.frames.read_text()
+            if not case.complete and not text.startswith(KEPT_ONLY[:1]):
+                text = KEPT_ONLY + text
+            files[f"{name}.frames.txt"] = text
+        for frame, sides in case.pairs.items():
+            for side, image in sides.items():
+                files[f"{name}_{frame:06d}_{side}.png"] = image
+        # A case run again replaces its own files, and only those, so a
+        # folder can take fixed cases one at a time.
+        for old in out.glob(f"{name}[._]*"):
+            pair = FLAT_PAIR.fullmatch(old.name)
+            texts = (f"{name}.report.ini", f"{name}.frames.txt")
+            mine = (pair and pair[1] == name) or old.name in texts
+            if mine and old.name not in files:
+                old.unlink()
+        for dst, src in files.items():
+            if isinstance(src, str):
+                put_text(src, out / dst)
+            else:
+                put_file(src, out / dst)
+    write_summary(out)
     return len(cases)
+
+
+def summary(args: argparse.Namespace) -> int:
+    count = write_summary(args.flat_dir)
+    print(f"{args.flat_dir}: {count} cases")
+    return 0 if count else 1
 
 
 def export(args: argparse.Namespace) -> int:
@@ -877,6 +915,12 @@ def main(argv: list[str] | None = None) -> int:
     export_parser.add_argument("out", type=Path, help="the folder of the copies")
     export_parser.add_argument("runs", nargs="+", type=Path, help="the run directories")
     export_parser.set_defaults(run=export)
+
+    summary_parser = verbs.add_parser(
+        "summary", help="write a flat folder's summary.txt again"
+    )
+    summary_parser.add_argument("flat_dir", type=Path, help="a folder export wrote")
+    summary_parser.set_defaults(run=summary)
 
     view_parser = verbs.add_parser("view", help="show a run in a browser")
     view_parser.add_argument(
