@@ -13,6 +13,7 @@
 #include "core/base/string.h"
 #include "core/base/utils.h"
 #include "core/host/null.h"
+#include "core/io/path.h"
 #include "core/io/reader.h"
 
 #include <stdio.h>
@@ -45,14 +46,15 @@ static const ARG_RULE m_Rules[] = {
 };
 
 static const RECORDER_STEP_KIND *const m_Kinds[] = {
-    &g_RecorderEnter, &g_RecorderFile, &g_RecorderSearch, &g_RecorderSet,
-    &g_RecorderWait,  &g_RecorderTap,  &g_RecorderSave,
+    &g_RecorderEnter, &g_RecorderFile, &g_RecorderRpy, &g_RecorderSearch,
+    &g_RecorderSet,   &g_RecorderWait, &g_RecorderTap, &g_RecorderSave,
 };
 
-// Reads the plan attachment of the case in archive into out, from arena.
+// Reads the plan attachment of the case in archive into out, and every
+// attachment into files, all from arena.
 static RESULT M_ReadCasePlan(
     const RECORDER_GAME *const game, ARCHIVE *const archive, ARENA *const arena,
-    char **const out)
+    char **const out, RECORDER_PLAN_FILES *const files)
 {
     ZIP_ENTRY ini;
     MUST(Case_ReadEntry(archive, "case.ini", &ini));
@@ -71,13 +73,32 @@ static RESULT M_ReadCasePlan(
     *out = Arena_Alloc(arena, plan.size + 1);
     memcpy(*out, plan.data, plan.size);
     (*out)[plan.size] = '\0';
+    const size_t count = manifest.attachment_count;
+    RECORDER_PLAN_FILE *const attachments =
+        Arena_AllocArrZ(arena, count > 0 ? count : 1, sizeof(*attachments));
+    for (size_t i = 0; i < count; i++) {
+        const char *const name = manifest.attachments[i].name;
+        char *const entry = Str_Format("attach/%s", name);
+        ZIP_ENTRY data = {};
+        const RESULT read = Case_ReadEntry(archive, entry, &data);
+        Mem_Free(entry);
+        MUST(read);
+        void *const copy = Arena_Alloc(arena, data.size > 0 ? data.size : 1);
+        memcpy(copy, data.data, data.size);
+        attachments[i] = (RECORDER_PLAN_FILE) { name, copy, data.size };
+    }
+    *files = (RECORDER_PLAN_FILES) {
+        .attachments = attachments,
+        .attachment_count = count,
+    };
     return OK;
 }
 
-// Reads the plan's text from --plan or -e into out, from arena.
+// Reads the plan's text from --plan or -e into out, and gives the files
+// that it names, all from arena.
 static RESULT M_ReadPlan(
     const RECORDER_GAME *const game, const M_ARGS *const args,
-    ARENA *const arena, char **const out)
+    ARENA *const arena, char **const out, RECORDER_PLAN_FILES *const files)
 {
     if (args->text != nullptr) {
         *out = Str_DupWith(Arena_Allocator(arena), args->text);
@@ -91,11 +112,15 @@ static RESULT M_ReadPlan(
         *out = Reader_ReadCString(&file, Arena_Allocator(arena), &size);
         const RESULT result = Reader_Result(&file);
         Reader_Close(&file);
+        const char *const name = Path_GetName(args->plan);
+        char *const dir = Str_DupWith(Arena_Allocator(arena), args->plan);
+        dir[name - args->plan] = '\0';
+        files->dir = dir[0] != '\0' ? dir : nullptr;
         return Result_Prefix(result, "%s", args->plan);
     }
     ARCHIVE *archive;
     MUST(Archive_Open(&g_ZipFormat, &file, Arena_Allocator(arena), &archive));
-    const RESULT result = M_ReadCasePlan(game, archive, arena, out);
+    const RESULT result = M_ReadCasePlan(game, archive, arena, out, files);
     Archive_Close(archive);
     return Result_Prefix(result, "%s", args->plan);
 }
@@ -135,11 +160,12 @@ static RESULT M_Main(const RECORDER_GAME *const game, const M_ARGS *const args)
     ARENA arena;
     Arena_Create(&arena, "recorder plan", M_ARENA_SIZE);
     char *text = nullptr;
+    RECORDER_PLAN_FILES files = {};
     RECORDER_PLAN plan = {};
-    RESULT result = M_ReadPlan(game, args, &arena, &text);
+    RESULT result = M_ReadPlan(game, args, &arena, &text, &files);
     if (IS_OK(result)) {
         result = RecorderPlan_Parse(
-            text, game, m_Kinds, ARRAY_SIZE(m_Kinds), &arena, &plan);
+            text, game, &files, m_Kinds, ARRAY_SIZE(m_Kinds), &arena, &plan);
     }
     if (IS_OK(result)) {
         RecorderHost_Use();

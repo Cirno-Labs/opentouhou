@@ -131,16 +131,26 @@ The verbs:
 
 - `tap BUTTONS` holds buttons of the game's input schema, joined by
   `+`, for `hold` frames (2), then nothing for `wait` frames (0),
-  `repeat` times (1).
+  `repeat` times (1). With `until GOAL` in place of `repeat`, it taps again
+  and again up to the goal.
 - `wait FRAMES` presses nothing for that many frames, and `wait until
   GOAL` up to the goal. Goals are `stage
   SLOT`, `scene NAME` (the scene on top, named as the game's SCENE
   values in lower case, such as `select` or `gameplay`), `frame N`
   (from boot) and `score N`.
-- `file SRC as NAME` adds the file SRC on disk to the game's user files
-  as NAME, as a case's `files/NAME` reach them, such as a replay for the
+- `file SRC as NAME` adds the file SRC to the game's user files as
+  NAME, as a case's `files/NAME` reach them, such as a replay for the
   game's replay menu. It reads SRC as the plan is parsed, and comes
-  before the steps that play.
+  before the steps that play. A file that a plan names is an attachment
+  of its case when the plan is one, else a path beside the plan file.
+- `rpy FILE` plays the game's own replay FILE live (th06), from the
+  first stage of its run, which the plan entered with the same
+  difficulty and shot. It steers the generator to the seed that the
+  replay's first stage starts on, by restarts from the pause menu that
+  forks of the game measure ahead, then plays each stage's presses,
+  checked to start on the replay's seed; past them it holds shoot, or
+  skip through a dialogue. It ends at its goal, such as `until stage
+  6`, else when the game is cleared or the run ends.
 - `set FIELD VALUE...` sets start fields of the game's harness, which
   the game applies as its run starts, as it does a case's `[start]`.
 - `enter` marks the run's start: the frame from which `save replay`
@@ -187,6 +197,18 @@ entry, Extra and practice stage is open, and give:
 - `start` (th06 and th07: `CHARACTER SHOT DIFFICULTY`; th08: `CHARACTER
   DIFFICULTY`) into the first stage of a game, and `practice` with the
   same arguments and a stage into a practice stage.
+
+th06 also gives `finish`, from the last stage's clear through the
+ending and the staff roll, the score entry and its replay prompt, to the
+title. A run into the ending from a replay:
+
+```
+game th06
+start reimu a easy
+rpy wr_easy_reimu_a.rpy
+finish
+save script
+```
 
 A game from Stage 1, Extra, and a replay of the user files, each of
 which ends in gameplay; `start` walks the same menus as the first:

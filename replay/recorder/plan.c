@@ -5,6 +5,8 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/base/utils.h"
+#include "core/io/path.h"
+#include "core/io/reader.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -241,6 +243,7 @@ static char *M_SplitLine(
 // steps so far and the expansions that it expands, outermost first.
 typedef struct {
     const RECORDER_GAME *game;
+    const RECORDER_PLAN_FILES *files;
     const RECORDER_STEP_KIND *const *kinds;
     size_t kind_count;
     ARENA *arena;
@@ -349,7 +352,7 @@ static RESULT M_ParseLine(
             parser->steps, parser->capacity, sizeof(RECORDER_PLAN_STEP));
     }
     RECORDER_PLAN_STEP *const step = &parser->steps[parser->step_count++];
-    *step = (RECORDER_PLAN_STEP) { .line = line };
+    *step = (RECORDER_PLAN_STEP) { .line = line, .files = parser->files };
     return M_ParseStep(
         tokens, count, parser->game, parser->kinds, parser->kind_count,
         parser->arena, step);
@@ -379,11 +382,14 @@ static RESULT M_Parse(M_PARSER *const parser, char *next)
 
 RESULT RecorderPlan_Parse(
     const char *const text, const RECORDER_GAME *const game,
+    const RECORDER_PLAN_FILES *const files,
     const RECORDER_STEP_KIND *const *const kinds, const size_t kind_count,
     ARENA *const arena, RECORDER_PLAN *const out)
 {
+    static const RECORDER_PLAN_FILES none = {};
     M_PARSER parser = {
         .game = game,
+        .files = files != nullptr ? files : &none,
         .kinds = kinds,
         .kind_count = kind_count,
         .arena = arena,
@@ -404,6 +410,29 @@ RESULT RecorderPlan_Parse(
     }
     Mem_Free(parser.steps);
     return result;
+}
+
+RESULT RecorderPlan_ReadFile(
+    const RECORDER_PLAN_STEP *const step, const char *const name,
+    ARENA *const arena, const void **const data, size_t *const size)
+{
+    const RECORDER_PLAN_FILES *const files = step->files;
+    for (size_t i = 0; i < files->attachment_count; i++) {
+        if (strcmp(files->attachments[i].name, name) == 0) {
+            *data = files->attachments[i].data;
+            *size = files->attachments[i].size;
+            return OK;
+        }
+    }
+    char *const path = files->dir != nullptr
+        ? Path_Join(Arena_Allocator(arena), files->dir, name)
+        : Str_DupWith(Arena_Allocator(arena), name);
+    READER reader;
+    MUST(Reader_OpenFile(&reader, path));
+    *data = Reader_ReadCString(&reader, Arena_Allocator(arena), size);
+    const RESULT result = Reader_Result(&reader);
+    Reader_Close(&reader);
+    return Result_Prefix(result, "%s", name);
 }
 
 const char *RecorderPlan_GetKey(

@@ -6,6 +6,7 @@
 
 extern const RECORDER_STEP_KIND g_RecorderEnter;
 extern const RECORDER_STEP_KIND g_RecorderFile;
+extern const RECORDER_STEP_KIND g_RecorderRpy;
 extern const RECORDER_STEP_KIND g_RecorderSearch;
 extern const RECORDER_STEP_KIND g_RecorderSet;
 extern const RECORDER_STEP_KIND g_RecorderWait;

@@ -405,15 +405,17 @@ TEST(a_plan_names_the_line_of_its_first_error)
     const RECORDER_STEP_KIND *const kinds[] = { &g_RecorderEnter };
     RECORDER_PLAN plan;
     CHECK(Result_Ignore(RecorderPlan_Parse(
-        "# toy\ngame toy\n\nenter\n", &m_Game, kinds, 1, &arena, &plan)));
+        "# toy\ngame toy\n\nenter\n", &m_Game, nullptr, kinds, 1, &arena,
+        &plan)));
     CHECK_EQ_INT(plan.step_count, 1);
     CHECK_EQ_INT(plan.steps[0].line, 4);
     CHECK(!Result_Ignore(RecorderPlan_Parse(
-        "game toy\nenter\nfly\n", &m_Game, kinds, 1, &arena, &plan)));
+        "game toy\nenter\nfly\n", &m_Game, nullptr, kinds, 1, &arena, &plan)));
     CHECK(!Result_Ignore(RecorderPlan_Parse(
-        "game toy lives 2\nenter\n", &m_Game, kinds, 1, &arena, &plan)));
+        "game toy lives 2\nenter\n", &m_Game, nullptr, kinds, 1, &arena,
+        &plan)));
     CHECK(!Result_Ignore(RecorderPlan_Parse(
-        "game toy\nenter now\n", &m_Game, kinds, 1, &arena, &plan)));
+        "game toy\nenter now\n", &m_Game, nullptr, kinds, 1, &arena, &plan)));
     Arena_Free(&arena);
 }
 
@@ -424,13 +426,15 @@ TEST(set_takes_the_start_fields_of_the_harness)
     const RECORDER_STEP_KIND *const kinds[] = { &g_RecorderSet };
     RECORDER_PLAN plan;
     CHECK(Result_Ignore(RecorderPlan_Parse(
-        "game toy\nset lives -1\n", &m_Game, kinds, 1, &arena, &plan)));
+        "game toy\nset lives -1\n", &m_Game, nullptr, kinds, 1, &arena,
+        &plan)));
     CHECK(!Result_Ignore(RecorderPlan_Parse(
-        "game toy\nset bombs 2\n", &m_Game, kinds, 1, &arena, &plan)));
+        "game toy\nset bombs 2\n", &m_Game, nullptr, kinds, 1, &arena, &plan)));
     CHECK(!Result_Ignore(RecorderPlan_Parse(
-        "game toy\nset lives many\n", &m_Game, kinds, 1, &arena, &plan)));
+        "game toy\nset lives many\n", &m_Game, nullptr, kinds, 1, &arena,
+        &plan)));
     CHECK(!Result_Ignore(RecorderPlan_Parse(
-        "game toy\nset\n", &m_Game, kinds, 1, &arena, &plan)));
+        "game toy\nset\n", &m_Game, nullptr, kinds, 1, &arena, &plan)));
     Arena_Free(&arena);
 }
 
@@ -441,13 +445,13 @@ TEST(a_wait_names_a_scene_of_the_game)
     const RECORDER_STEP_KIND *const kinds[] = { &g_RecorderWait };
     RECORDER_PLAN plan;
     CHECK(Result_Ignore(RecorderPlan_Parse(
-        "game toy\nwait until scene play\n", &m_Game, kinds, 1, &arena,
+        "game toy\nwait until scene play\n", &m_Game, nullptr, kinds, 1, &arena,
         &plan)));
     CHECK_EQ_INT(plan.steps[0].goal.type, RECORDER_GOAL_SCENE);
     CHECK_EQ_INT(plan.steps[0].goal.value, 2);
     CHECK(!Result_Ignore(RecorderPlan_Parse(
-        "game toy\nwait until scene pause\n", &m_Game, kinds, 1, &arena,
-        &plan)));
+        "game toy\nwait until scene pause\n", &m_Game, nullptr, kinds, 1,
+        &arena, &plan)));
     Arena_Free(&arena);
 }
 
@@ -458,8 +462,8 @@ TEST(an_expansion_gives_the_steps_of_its_body)
     const RECORDER_STEP_KIND *const kinds[] = { &g_RecorderTap };
     RECORDER_PLAN plan;
     CHECK(Result_Ignore(RecorderPlan_Parse(
-        "game toy\nopen 3 right long\ntap left\n", &m_Game, kinds, 1, &arena,
-        &plan)));
+        "game toy\nopen 3 right long\ntap left\n", &m_Game, nullptr, kinds, 1,
+        &arena, &plan)));
     CHECK_EQ_INT(plan.step_count, 3);
     CHECK_EQ_INT(plan.steps[0].line, 2);
     CHECK_EQ_STR(plan.steps[0].keys[0].value, "3");
@@ -468,11 +472,14 @@ TEST(an_expansion_gives_the_steps_of_its_body)
     CHECK_EQ_STR(RecorderPlan_GetKey(&plan.steps[1], "hold"), "5");
     CHECK_EQ_INT(plan.steps[2].line, 3);
     CHECK(!Result_Ignore(RecorderPlan_Parse(
-        "game toy\nopen 3 right\n", &m_Game, kinds, 1, &arena, &plan)));
+        "game toy\nopen 3 right\n", &m_Game, nullptr, kinds, 1, &arena,
+        &plan)));
     CHECK(!Result_Ignore(RecorderPlan_Parse(
-        "game toy\nopen 3 up long\n", &m_Game, kinds, 1, &arena, &plan)));
+        "game toy\nopen 3 up long\n", &m_Game, nullptr, kinds, 1, &arena,
+        &plan)));
     CHECK(!Result_Ignore(RecorderPlan_Parse(
-        "game toy\nopen x left long\n", &m_Game, kinds, 1, &arena, &plan)));
+        "game toy\nopen x left long\n", &m_Game, nullptr, kinds, 1, &arena,
+        &plan)));
     Arena_Free(&arena);
 }
 
@@ -483,13 +490,13 @@ TEST(an_expansion_gives_the_steps_of_the_expansions_it_uses)
     const RECORDER_STEP_KIND *const kinds[] = { &g_RecorderTap };
     RECORDER_PLAN plan = {};
     CHECK(Result_Ignore(RecorderPlan_Parse(
-        "game toy\nboth right\n", &m_Game, kinds, 1, &arena, &plan)));
+        "game toy\nboth right\n", &m_Game, nullptr, kinds, 1, &arena, &plan)));
     CHECK_EQ_INT(plan.step_count, 4);
     CHECK_EQ_INT(plan.steps[3].line, 2);
     CHECK_EQ_STR(RecorderPlan_GetKey(&plan.steps[1], "hold"), "1");
     CHECK_EQ_STR(RecorderPlan_GetKey(&plan.steps[3], "hold"), "5");
     const RESULT bad = RecorderPlan_Parse(
-        "game toy\n\nboth up\n", &m_Game, kinds, 1, &arena, &plan);
+        "game toy\n\nboth up\n", &m_Game, nullptr, kinds, 1, &arena, &plan);
     CHECK_EQ_STR(bad.message, "line 3: both: open: side has no up");
     CHECK(!Result_Ignore(bad));
     Arena_Free(&arena);
@@ -502,7 +509,7 @@ TEST(an_expansion_that_uses_itself_fails_with_its_chain)
     const RECORDER_STEP_KIND *const kinds[] = { &g_RecorderTap };
     RECORDER_PLAN plan = {};
     const RESULT cycle = RecorderPlan_Parse(
-        "game toy\nping\n", &m_Game, kinds, 1, &arena, &plan);
+        "game toy\nping\n", &m_Game, nullptr, kinds, 1, &arena, &plan);
     CHECK_EQ_STR(
         cycle.message, "line 2: ping: pong: ping: the expansions loop");
     CHECK(!Result_Ignore(cycle));
@@ -531,10 +538,11 @@ TEST(a_file_reaches_the_user_files_before_the_first_frame)
     const RECORDER_STEP_KIND *const kinds[] = { &g_RecorderFile };
     RECORDER_PLAN parsed = {};
     CHECK(!Result_Ignore(RecorderPlan_Parse(
-        "game toy\nfile missing.txt as notes/a.txt\n", &m_Game, kinds, 1,
-        &arena, &parsed)));
+        "game toy\nfile missing.txt as notes/a.txt\n", &m_Game, nullptr, kinds,
+        1, &arena, &parsed)));
     CHECK(!Result_Ignore(RecorderPlan_Parse(
-        "game toy\nfile note.txt\n", &m_Game, kinds, 1, &arena, &parsed)));
+        "game toy\nfile note.txt\n", &m_Game, nullptr, kinds, 1, &arena,
+        &parsed)));
     Arena_Free(&arena);
     Mem_Free(plan);
     Mem_Free(note);
@@ -562,6 +570,38 @@ TEST(a_wait_of_frames_plays_that_many_frames)
     }
     Mem_Free(m_Saved);
     m_Saved = nullptr;
+    Mem_Free(ini);
+    Mem_Free(dir);
+}
+
+TEST(a_tap_with_a_goal_taps_up_to_it)
+{
+    char *const dir = TestDir_Prepare("tap_until");
+    char *const ini = TestDir_Join(dir, "bot.ini");
+    const char roles[] = "[roles]\nshoot = shoot\n";
+    TestDir_Write(ini, roles, sizeof(roles) - 1);
+    RECORDER_GAME game = m_Game;
+    game.bot_ini = ini;
+    const char plan[] =
+        "game toy\nenter\ntap shoot until frame 5 hold 1 wait 1\nsave replay\n";
+    const char *const args[] = {
+        "toyrecord", "--data", dir, "--out", "unused", "-e", plan,
+    };
+    CHECK_EQ_INT(Recorder_Main(&game, ARRAY_SIZE(args), (char **)args), 0);
+    CHECK_EQ_INT(m_SavedFrames, 5);
+    for (int32_t i = 0; i < m_SavedFrames; i++) {
+        CHECK(m_Saved[i].shoot == (i % 2 == 0));
+    }
+    Mem_Free(m_Saved);
+    m_Saved = nullptr;
+    ARENA arena;
+    Arena_Create(&arena, "test", 65536);
+    const RECORDER_STEP_KIND *const kinds[] = { &g_RecorderTap };
+    RECORDER_PLAN parsed = {};
+    CHECK(!Result_Ignore(RecorderPlan_Parse(
+        "game toy\ntap shoot until frame 5 repeat 2\n", &m_Game, nullptr, kinds,
+        1, &arena, &parsed)));
+    Arena_Free(&arena);
     Mem_Free(ini);
     Mem_Free(dir);
 }

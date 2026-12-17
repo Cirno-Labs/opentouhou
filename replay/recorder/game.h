@@ -2,15 +2,18 @@
 
 #include "replay/harness/game.h"
 
+#include "core/base/arena.h"
 #include "core/base/result.h"
 #include "core/input/schema.h"
 
+#include <stddef.h>
 #include <stdint.h>
 
 // Gives the contract that each game's recorder implements: its program, its
 // stages, scenes and expansions, and the hooks that load and run it.
 
 #define RECORDER_SCORE_MAX 5
+#define RECORDER_STAGES_MAX 9
 
 typedef struct RECORDER_SESSION RECORDER_SESSION;
 
@@ -71,6 +74,58 @@ typedef struct {
       .param_count = ARRAY_SIZE(params_),                                      \
       .body = body_ }
 
+// Holds one stage of a replay: the generator's seed at its start and its
+// presses, one per stage frame, each a mask of input schema action indices.
+typedef struct {
+    bool present;
+    uint16_t seed;
+    const uint32_t *presses;
+    int32_t count;
+} RECORDER_REPLAY_STAGE;
+
+// Holds a replay's run, its stages by the game's stage slot.
+typedef struct {
+    // Gives the lives that its first stage starts with, or -1 when the
+    // replay does not say.
+    int32_t lives;
+    RECORDER_REPLAY_STAGE stages[RECORDER_STAGES_MAX];
+} RECORDER_REPLAY;
+
+// Gives what playing a replay needs of the live stage.
+typedef struct {
+    // The stage's frames run, past its load.
+    bool running;
+    // Gives the replay press that the stage's next frame plays.
+    int32_t input_index;
+    // Gives the seed that the stage started on.
+    uint16_t seed;
+    int32_t lives;
+    bool out_of_lives;
+    // The game's last stage is cleared.
+    bool cleared;
+    // A dialogue runs, which the skip buttons hurry.
+    bool dialogue;
+} RECORDER_STAGE_STATE;
+
+// Plays a game's own replays live (the `rpy` verb).
+typedef struct {
+    // Reads the replay of size bytes at data into out, its presses from
+    // arena.
+    RESULT (*load)(
+        const void *data, size_t size, ARENA *arena, RECORDER_REPLAY *out);
+    // Reads the stage of the frame that has just run.
+    RECORDER_STAGE_STATE (*sample)(void);
+    // Gives the generator's seed now, and the seed after one draw from
+    // seed. The 16-bit seeds form one cycle.
+    uint16_t (*rng_seed)(void);
+    uint16_t (*rng_next)(uint16_t seed);
+    // Starts the same run again from the title's menu up to its first
+    // stage, as steering a seed (steer.h) does.
+    RESULT (*restart)(RECORDER_SESSION *session);
+    // Gives the buttons that hurry a dialogue.
+    uint32_t skip;
+} RECORDER_REPLAY_HOOKS;
+
 typedef struct {
     // Names the program, such as "th06record".
     const char *program;
@@ -113,6 +168,8 @@ typedef struct {
     // Unloads the game once after each load, also after load failed, so
     // it has to tolerate a partial load.
     void (*unload)(void);
+    // Optional: `rpy` refuses without it.
+    const RECORDER_REPLAY_HOOKS *replay;
 } RECORDER_GAME;
 
 // Returns a negative number, 0 or a positive number when a is lower than,
