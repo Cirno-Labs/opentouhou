@@ -42,6 +42,13 @@ static const int32_t m_StageBgms[STAGE_COUNT] = {
     1, 3, 5, 7, 7, 10, 12, 12, 16,
 };
 
+// Marks a calc dropped in slow mode, which skips DrawFps's measurement.
+static void M_SetCalcDropped(const bool dropped)
+{
+    m_Gameplay.calc_dropped = dropped;
+    Ascii_SkipMeasure(dropped);
+}
+
 // Runs the player in its slot of the update chain.
 static CHAIN_STATUS M_CalcPlayer(void *const arg)
 {
@@ -225,8 +232,9 @@ static RESULT M_StartStage(bool *const replay_failed)
     Session_PrepareStage();
     Ascii_Reset();
     Ascii_StartScripts();
+    Ascii_MeasureLoad();
     Ascii_SetRing(0, g_AsciiText->ring_radius);
-    m_Gameplay.calc_dropped = false;
+    M_SetCalcDropped(false);
     Gui_ShowBossName();
     M_PlayMusic();
     ScreenEffect_StopFor(2);
@@ -256,7 +264,7 @@ static void M_EndStage(void)
     Session_SetPlaying(false);
     Ascii_SetRing(0, g_AsciiText->ring_radius);
     Ascii_Reset();
-    m_Gameplay.calc_dropped = false;
+    M_SetCalcDropped(false);
     Session_SetStageFrames(0);
     ScreenEffect_StopFor(1);
 }
@@ -302,14 +310,14 @@ static bool M_DropsSlowPlayback(void)
 // Drops calcs in slow mode, more of them the more bullets show.
 static bool M_DropsSlowMode(void)
 {
-    m_Gameplay.calc_dropped = false;
+    M_SetCalcDropped(false);
     m_Gameplay.drop_frames++;
     const int32_t bullets = g_BulletPool->count;
     const uint32_t frames = m_Gameplay.drop_frames;
     if ((bullets >= 320 && frames % 3 == 0)
         || (bullets < 320 && bullets >= 224 && frames % 4 == 0)
         || (bullets < 224 && bullets >= 128 && frames % 5 == 0)) {
-        m_Gameplay.calc_dropped = true;
+        M_SetCalcDropped(true);
         return true;
     }
     if (bullets < 128) {
@@ -440,6 +448,7 @@ static void M_End(const SCENE to)
 void Gameplay_Reset(void)
 {
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
+    Ascii_SkipMeasure(false);
 }
 
 const SCENE_STRATEGY g_SceneGameplay = {

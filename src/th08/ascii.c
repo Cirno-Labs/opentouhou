@@ -13,6 +13,7 @@
 #include "core/base/color.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/host.h"
 #include "core/math/x87.h"
 #include "stg/chain.h"
 
@@ -26,6 +27,9 @@
 #define M_CALC_PRIORITY 1
 #define M_DRAW_PRIORITY 20
 #define M_DRAW2_PRIORITY 14
+// The original's DrawFps (0x00446f53) measures again once half a second
+// passed since its last measurement.
+#define M_MEASURE_MS 500
 
 #define M_NUMBER_SPRITE 0x88
 #define M_BOSS_MARKER_SPRITE 0x9d
@@ -38,6 +42,14 @@ const ASCII_TEXT *const g_AsciiText = &m_AsciiText;
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
 static CHAIN_ELEM m_DrawElem2;
+
+// DrawFps's timer: the time of its last measurement, in milliseconds,
+// and whether a calc dropped in slow mode skips it.
+static struct {
+    bool started;
+    bool skip;
+    uint64_t last;
+} m_Measure;
 
 static void M_AddPopup(
     ASCII_POPUP *const popup, const VEC3 pos, int32_t value,
@@ -308,9 +320,35 @@ static void M_ClearStrings(ASCII_TEXT *const text)
     text->string_count = 0;
 }
 
+// Tells whether DrawFps measures now, half a second after its last
+// measurement, and moves its timer on when it does. A clock that went
+// back starts the timer again.
+static bool M_Measures(void)
+{
+    if (m_Measure.skip) {
+        return false;
+    }
+    const uint64_t now = Host_GetWallClock();
+    if (!m_Measure.started || now < m_Measure.last) {
+        m_Measure.started = true;
+        m_Measure.last = now;
+    }
+    if (now - m_Measure.last < M_MEASURE_MS) {
+        return false;
+    }
+    m_Measure.last = now;
+    return true;
+}
+
 static CHAIN_STATUS M_Draw(void *const arg)
 {
     ASCII_TEXT *const text = arg;
+    // A measurement in a frame that draws shows the replay's recorded rate.
+    if (M_Measures() && g_Session->run.in_replay && g_Session->run.playing) {
+        snprintf(
+            text->replay_rate, sizeof(text->replay_rate), "%2d",
+            g_ReplayPlayback->fps);
+    }
     if (g_Settings->show_fps && !text->hide_frame_rate
         && text->frame_rate[0] != '\0') {
         const uint32_t color = text->color;
@@ -602,6 +640,7 @@ static RESULT M_Added(void *const arg)
 {
     const bool capture_background = m_AsciiText.capture_background;
     memset(&m_AsciiText, 0, sizeof(m_AsciiText));
+    memset(&m_Measure, 0, sizeof(m_Measure));
     m_AsciiText.capture_background = capture_background;
     MUST(Anm_Load(M_ASCII_SLOT, "ascii.anm", 0));
     MUST(Anm_Load(ASCII_CAPTURE_SLOT, "capture.anm", ASCII_CAPTURE_SPRITE));
@@ -653,11 +692,16 @@ void Ascii_SetFrameRate(const float rate)
     snprintf(
         m_AsciiText.frame_rate, sizeof(m_AsciiText.frame_rate), "%.02ffps",
         (double)rate);
-    if (g_Session->run.in_replay && g_Session->run.playing) {
-        snprintf(
-            m_AsciiText.replay_rate, sizeof(m_AsciiText.replay_rate), "%2d",
-            g_ReplayPlayback->fps);
-    }
+}
+
+void Ascii_MeasureLoad(void)
+{
+    M_Measures();
+}
+
+void Ascii_SkipMeasure(const bool skip)
+{
+    m_Measure.skip = skip;
 }
 
 void Ascii_SetColor(const uint32_t color)
