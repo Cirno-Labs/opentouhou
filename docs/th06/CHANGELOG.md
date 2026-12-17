@@ -11,8 +11,6 @@
   original.
 - Fixed the width of the English patch's text, such as spell card
   names, which was a few pixels wider than in the original.
-- Fixed the fog of the stage backgrounds, which was too dark in places:
-  it now fades between corners as in the original.
 - Fixed the soft edges of some sprites, which differed slightly from
   the original's.
 - Fixed the number of the menu button of a gamepad in the key

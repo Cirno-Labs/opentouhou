@@ -177,8 +177,9 @@ static bool M_SameView(const GFX_VIEW *const a, const GFX_VIEW *const b)
         && a->viewport.height == b->viewport.height
         && a->viewport.min_z == b->viewport.min_z
         && a->viewport.max_z == b->viewport.max_z
-        && a->fog.enabled == b->fog.enabled && a->fog.begin == b->fog.begin
-        && a->fog.end == b->fog.end && M_SameColor(a->fog.color, b->fog.color)
+        && a->fog.enabled == b->fog.enabled && a->fog.mode == b->fog.mode
+        && a->fog.begin == b->fog.begin && a->fog.end == b->fog.end
+        && M_SameColor(a->fog.color, b->fog.color)
         && a->pretransformed == b->pretransformed;
 }
 

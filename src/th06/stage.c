@@ -272,6 +272,7 @@ static GFX_FOG M_GetFog(const float begin, const float end)
     const uint32_t color = m_Stage.fog.current.color;
     return (GFX_FOG) {
         .enabled = true,
+        .mode = GFX_FOG_PER_PIXEL,
         .begin = begin,
         .end = end,
         .color = {

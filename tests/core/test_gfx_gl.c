@@ -285,15 +285,17 @@ TEST(fog_mixes_toward_its_color_by_view_depth)
     Image_Free(&image);
 }
 
-TEST(fog_is_clamped_per_vertex_before_interpolation)
+// Draws a quad from depth 0 at its left edge to depth 4 at its right,
+// under fog from 1 to 2: both ends lie outside the fog's range.
+static IMAGE M_DrawFogRamp(const GFX_FOG_MODE mode)
 {
-    REQUIRE_GL();
     Gfx_BeginTick(BLACK);
     GFX_VIEW view = GfxView_GetScreen();
     view.projection.m[2][2] = 0.0f;
     view.projection.m[3][2] = 0.5f;
     view.fog = (GFX_FOG) {
         .enabled = true,
+        .mode = mode,
         .begin = 1.0f,
         .end = 2.0f,
         .color = BLUE,
@@ -306,10 +308,26 @@ TEST(fog_is_clamped_per_vertex_before_interpolation)
         { { 0, SIZE, 0 }, RED, { 0, 0 } },
     };
     Gfx_DrawQuad(&m_Opaque, nullptr, vertices, 0);
-    IMAGE image = M_Screen();
+    return M_Screen();
+}
+
+TEST(fog_per_vertex_is_clamped_before_interpolation)
+{
+    REQUIRE_GL();
+    IMAGE image = M_DrawFogRamp(GFX_FOG_PER_VERTEX);
     M_CheckPixel(&image, 0, 4, (GFX_COLOR) { 239, 0, 16, 255 }, 1);
     M_CheckPixel(&image, 2, 4, (GFX_COLOR) { 175, 0, 80, 255 }, 1);
     M_CheckPixel(&image, 4, 4, (GFX_COLOR) { 112, 0, 143, 255 }, 1);
+    Image_Free(&image);
+}
+
+TEST(fog_per_pixel_is_clamped_after_interpolation)
+{
+    REQUIRE_GL();
+    IMAGE image = M_DrawFogRamp(GFX_FOG_PER_PIXEL);
+    M_CheckPixel(&image, 0, 4, RED, 0);
+    M_CheckPixel(&image, 2, 4, (GFX_COLOR) { 191, 0, 64, 255 }, 1);
+    M_CheckPixel(&image, 4, 4, BLUE, 0);
     Image_Free(&image);
 }
 

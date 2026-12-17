@@ -625,7 +625,8 @@ static void M_SetView(const GFX_PASS_VIEW *const view)
     gl->uniform_matrix_4fv(at->view, 1, GL_FALSE, &view->view.m[0][0]);
     gl->uniform_matrix_4fv(
         at->projection, 1, GL_FALSE, &view->projection.m[0][0]);
-    gl->uniform_1i(at->fog, view->fog.enabled ? 1 : 0);
+    const int32_t fog_mode = view->fog.mode == GFX_FOG_PER_PIXEL ? 2 : 1;
+    gl->uniform_1i(at->fog, view->fog.enabled ? fog_mode : 0);
     gl->uniform_2f(at->fog_range, view->fog.begin, view->fog.end);
     gl->uniform_3f(
         at->fog_color, view->fog.color.red / 255.0f,

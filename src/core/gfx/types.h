@@ -72,9 +72,19 @@ typedef struct {
     GFX_FILTER filter;
 } GFX_STATE;
 
+// Where linear fog takes its factor, as Direct3D's two fog modes.
+typedef enum {
+    // Clamps the factor at each vertex, then interpolates it, as
+    // D3DRS_FOGVERTEXMODE.
+    GFX_FOG_PER_VERTEX,
+    // Clamps the factor at each pixel, from its interpolated depth, as
+    // D3DRS_FOGTABLEMODE.
+    GFX_FOG_PER_PIXEL,
+} GFX_FOG_MODE;
+
 typedef struct {
     bool enabled;
-    // Clamps the fog factor after interpolation across a triangle.
+    GFX_FOG_MODE mode;
     float begin;
     float end; // view-space depth
     GFX_COLOR color;
