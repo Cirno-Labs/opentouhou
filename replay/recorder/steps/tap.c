@@ -8,7 +8,8 @@
 
 // Holds buttons, named by the game's input schema and joined by '+', for
 // hold frames (2 by default), then nothing for wait frames (0 by default),
-// repeat times (once by default; 0 taps nothing).
+// repeat times (once by default; 0 taps nothing). With a goal, it taps
+// again and again, and stops at the first frame that meets the goal.
 
 typedef struct {
     uint32_t presses;
@@ -64,6 +65,11 @@ static RESULT M_Parse(
     MUST(M_ParseCount(step, "hold", 2, &tap->hold));
     MUST(M_ParseCount(step, "wait", 0, &tap->wait));
     MUST(M_ParseCount(step, "repeat", 1, &tap->repeat));
+    const bool goal = step->goal.type != RECORDER_GOAL_NONE;
+    FAIL_IF(
+        goal && RecorderPlan_GetKey(step, "repeat") != nullptr,
+        "tap takes repeat or a goal, not both");
+    FAIL_IF(goal && tap->hold + tap->wait == 0, "the tap takes no frames");
     *args = tap;
     return OK;
 }
@@ -73,8 +79,22 @@ static RESULT M_Play(
     const void *const args)
 {
     const M_ARGS *const tap = args;
-    for (int32_t i = 0; i < tap->repeat; i++) {
-        RecorderSession_Tap(session, tap->presses, tap->hold, tap->wait);
+    if (step->goal.type == RECORDER_GOAL_NONE) {
+        for (int32_t i = 0; i < tap->repeat; i++) {
+            RecorderSession_Tap(session, tap->presses, tap->hold, tap->wait);
+        }
+        return OK;
+    }
+    const RECORDER_GAME *const game = RecorderSession_GetGame(session);
+    const int32_t period = tap->hold + tap->wait;
+    for (int32_t t = 0; !RecorderSession_Reached(session, &step->goal); t++) {
+        FAIL_IF(
+            RecorderSession_GetFrame(session) >= game->max_frames,
+            "the run reached %d frames first", game->max_frames);
+        const uint32_t presses = t % period < tap->hold ? tap->presses : 0;
+        FAIL_IF(
+            !RecorderSession_Step(session, presses),
+            "the game quit during the tap");
     }
     return OK;
 }
@@ -82,6 +102,7 @@ static RESULT M_Play(
 const RECORDER_STEP_KIND g_RecorderTap = {
     .verb = "tap",
     .arg = RECORDER_PART_REQUIRED,
+    .goal = RECORDER_PART_OPTIONAL,
     .keys = m_Keys,
     .key_count = ARRAY_SIZE(m_Keys),
     .parse = M_Parse,

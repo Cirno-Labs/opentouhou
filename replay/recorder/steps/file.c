@@ -2,14 +2,13 @@
 #include "replay/recorder/steps.h"
 
 #include "core/base/utils.h"
-#include "core/io/reader.h"
 
 #include <string.h>
 
-// Adds the file at SRC on disk to the game's user files as NAME, `file SRC
-// as NAME`, such as a replay for the game's replay menu, as a case's
-// files/NAME go there. The parse reads the file; the game loads again with
-// it before the plan's first frame.
+// Adds the plan's file SRC (RecorderPlan_ReadFile) to the game's user
+// files as NAME, `file SRC as NAME`, such as a replay for the game's replay
+// menu, as a case's files/NAME go there. The parse reads the file; the game
+// loads again with it before the plan's first frame.
 
 typedef struct {
     const char *name;
@@ -27,14 +26,8 @@ static RESULT M_Parse(
     FAIL_IF(name == nullptr, "file needs as NAME");
     M_ARGS *const file = Arena_AllocZ(arena, sizeof(*file));
     file->name = name;
-    READER reader;
-    MUST(Reader_OpenFile(&reader, step->arg));
-    size_t size = 0;
-    file->data = Reader_ReadCString(&reader, Arena_Allocator(arena), &size);
-    file->size = size;
-    const RESULT result = Reader_Result(&reader);
-    Reader_Close(&reader);
-    MUST(result, "%s", step->arg);
+    MUST(RecorderPlan_ReadFile(
+        step, step->arg, arena, &file->data, &file->size));
     *args = file;
     return OK;
 }

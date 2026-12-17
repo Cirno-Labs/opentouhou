@@ -36,6 +36,22 @@ typedef struct {
 
 typedef struct RECORDER_STEP_KIND RECORDER_STEP_KIND;
 
+// Holds a file that a plan names, read whole.
+typedef struct {
+    const char *name;
+    const void *data;
+    size_t size;
+} RECORDER_PLAN_FILE;
+
+// Gives the files that a plan's steps name, such as a replay: the
+// attachments of the case that holds the plan, else the files in dir, the
+// directory of a loose plan, or the working directory without one.
+typedef struct {
+    const RECORDER_PLAN_FILE *attachments;
+    size_t attachment_count;
+    const char *dir;
+} RECORDER_PLAN_FILES;
+
 typedef struct {
     int32_t line;
     const RECORDER_STEP_KIND *kind;
@@ -43,6 +59,7 @@ typedef struct {
     RECORDER_GOAL goal;
     const RECORDER_PLAN_KEY *keys;
     size_t key_count;
+    const RECORDER_PLAN_FILES *files;
     // Holds what the kind's parse kept for its play.
     const void *args;
 } RECORDER_PLAN_STEP;
@@ -83,12 +100,18 @@ typedef struct {
 
 // Parses text against game's stages, scenes and expansions and the verb
 // table kinds: checks each step's parts against its kind and runs the
-// kind's parse. Reports the first error with its line. Everything comes
-// from arena.
+// kind's parse, which reads the files that it names from files (nullptr:
+// the working directory). Reports the first error with its line.
+// Everything comes from arena.
 RESULT RecorderPlan_Parse(
     const char *text, const RECORDER_GAME *game,
-    const RECORDER_STEP_KIND *const *kinds, size_t kind_count, ARENA *arena,
-    RECORDER_PLAN *out);
+    const RECORDER_PLAN_FILES *files, const RECORDER_STEP_KIND *const *kinds,
+    size_t kind_count, ARENA *arena, RECORDER_PLAN *out);
+
+// Reads the file name of step's plan whole into data and size, from arena.
+RESULT RecorderPlan_ReadFile(
+    const RECORDER_PLAN_STEP *step, const char *name, ARENA *arena,
+    const void **data, size_t *size);
 
 // Returns the value of key among step's keys, or nullptr.
 const char *RecorderPlan_GetKey(
