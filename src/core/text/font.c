@@ -2,6 +2,7 @@
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/base/utils.h"
 
 #include <SDL3_ttf/SDL_ttf.h>
 #include <ft2build.h>
@@ -30,8 +31,24 @@ struct FONT {
     void *raster_face;
     bool native_bold;
     int32_t bold_advance_adjust;
-    // The font that gives the code points font lacks, or nullptr.
+    // The font that gives the code points font lacks, or nullptr, and
+    // whether GDI links it by its default list.
     FONT *fallback;
+    bool default_link;
+};
+
+// The ascent of Microsoft Sans Serif, which owns GDI's default font links,
+// at the cell heights 1 to 127: tmAscent as GDI sizes it from its VDMX
+// table.
+static const uint8_t m_DefaultLinkAscents[] = {
+    2,  2,  2,  3,  4,  5,  6,  7,  7,  7,  7,  10,  11,  11,  13,  13,
+    14, 15, 15, 16, 16, 18, 18, 19, 20, 21, 21, 21,  23,  25,  26,  26,
+    27, 27, 29, 29, 29, 31, 32, 33, 33, 35, 35, 36,  36,  37,  38,  39,
+    39, 39, 41, 42, 43, 44, 44, 44, 46, 47, 48, 48,  49,  49,  51,  52,
+    53, 53, 54, 54, 56, 57, 58, 58, 59, 60, 61, 62,  62,  63,  64,  64,
+    66, 67, 67, 67, 69, 70, 71, 71, 72, 73, 74, 75,  76,  76,  77,  78,
+    79, 80, 80, 80, 82, 83, 83, 85, 85, 85, 87, 88,  89,  89,  90,  90,
+    92, 93, 94, 94, 95, 96, 97, 98, 98, 99, 99, 101, 101, 103, 103,
 };
 
 static FT_Library m_Library;
@@ -356,6 +373,7 @@ RESULT Font_SetSizeRounded(
 
 void Font_SetFallback(FONT *const font, FONT *const fallback)
 {
+    font->default_link = false;
     if (font->fallback != nullptr) {
         TTF_RemoveFallbackFont(font->font, font->fallback->font);
         Font_Close(font->fallback);
@@ -372,6 +390,30 @@ void Font_SetFallback(FONT *const font, FONT *const fallback)
     if (!TTF_AddFallbackFont(font->font, fallback->font)) {
         LOG_WARNING("Cannot add a fallback font: %s", SDL_GetError());
     }
+}
+
+void Font_SetDefaultFallback(FONT *const font, FONT *const fallback)
+{
+    Font_SetFallback(font, fallback);
+    font->default_link = fallback != nullptr;
+}
+
+int32_t Font_GetFallbackDrop(const FONT *const font)
+{
+    if (!font->default_link || font->ascent_scale <= 0.0f) {
+        return 0;
+    }
+    const int32_t ascent =
+        (int32_t)roundf(TTF_GetFontSize(font->font) * font->ascent_scale);
+    const int32_t cell = (int32_t)roundf(font->pixel_height);
+    const int32_t count = (int32_t)ARRAY_SIZE(m_DefaultLinkAscents);
+    int32_t link_ascent = 0;
+    if (cell >= 1 && cell <= count) {
+        link_ascent = m_DefaultLinkAscents[cell - 1];
+    } else {
+        link_ascent = (int32_t)roundf((float)cell * 1888.0f / 2318.0f);
+    }
+    return (link_ascent > ascent) - (link_ascent < ascent);
 }
 
 void Font_Close(FONT *const font)

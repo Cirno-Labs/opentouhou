@@ -2,6 +2,7 @@
 #include "tests/test_fonts.h"
 
 #include "core/base/memory.h"
+#include "core/base/utils.h"
 #include "core/text.h"
 #include "core/text/font_registry.h"
 
@@ -1053,6 +1054,37 @@ TEST(fallback_glyphs_sit_on_the_base_baseline)
         Font_SetFallback(font, fallback);
         CHECK_EQ_INT(M_KanaTop(font), top);
         Font_Close(font);
+    }
+    M_Shutdown();
+}
+
+TEST(default_fallback_glyphs_drop_as_gdi_draws_them)
+{
+    M_Init();
+    const int32_t units = M_Units();
+    // Cell 28, where Microsoft Sans Serif's ascent is 21: a base ascent of
+    // 20 (Aroania's proportions), 21 and 23 (Arial's).
+    const struct {
+        int32_t ascent;
+        int32_t descent;
+        int32_t drop;
+    } cases[] = {
+        { units * 1896 / 2048, units * 700 / 2048, 1 },
+        { units * 21 / 28, units * 7 / 28, 0 },
+        { units * 1854 / 2048, units * 434 / 2048, -1 },
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(cases); i++) {
+        const int32_t ascent = cases[i].ascent;
+        const int32_t descent = cases[i].descent;
+        FONT *const linked = M_LoadWithoutGlyphs(ascent, descent, 28);
+        Font_SetFallback(linked, M_LoadWithCell(ascent, descent, 28));
+        CHECK_EQ_INT(Font_GetFallbackDrop(linked), 0);
+        FONT *const font = M_LoadWithoutGlyphs(ascent, descent, 28);
+        Font_SetDefaultFallback(font, M_LoadWithCell(ascent, descent, 28));
+        CHECK_EQ_INT(Font_GetFallbackDrop(font), cases[i].drop);
+        CHECK_EQ_INT(M_KanaTop(font), M_KanaTop(linked) + cases[i].drop);
+        Font_Close(font);
+        Font_Close(linked);
     }
     M_Shutdown();
 }

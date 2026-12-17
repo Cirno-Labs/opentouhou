@@ -38,6 +38,17 @@ RESULT Font_SetSizeRounded(FONT *font, float pixel_height, int32_t *offset_y);
 // fallback that font had.
 void Font_SetFallback(FONT *font, FONT *fallback);
 
+// Links fallback to font as Font_SetFallback does, as one of the fonts
+// that GDI links by default to a font with no link list of its own.
+void Font_SetDefaultFallback(FONT *font, FONT *fallback);
+
+// Returns the rows by which GDI draws the glyphs of font's fallbacks below
+// font's baseline when the text is placed by the top of its cell: -1, 0 or
+// 1. With a default link, GDI places the linked glyphs on the ascent of
+// Microsoft Sans Serif at font's cell height and then moves them to within
+// one row of font's baseline. 0 for other links.
+int32_t Font_GetFallbackDrop(const FONT *font);
+
 // Returns the em size of font in pixels.
 float Font_GetEmSize(const FONT *font);
 
