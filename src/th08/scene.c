@@ -108,9 +108,11 @@ static int32_t m_LoadCalcs = -1;
 // calc of its own, and the stage's first calc reads the buttons anew. A switch
 // to the title reads them on every calc that the original's load of the title
 // takes, so a held button comes back held and repeating. A switch after a
-// counted load also steps the demo icon's fade, the interface's frame counter
-// and the loading sprites in each of its calcs. Last, counts down the screen
-// effects' hold, as the end of each of the original's calcs does.
+// counted load also steps the loading sprites in each of its calcs. The calcs
+// of a load step the demo icon's fade and the interface's frame counter with
+// or without a switch: a run that meets the original only on the frames it
+// compares hears of a load late. Last, counts down the screen effects' hold,
+// as the end of each of the original's calcs does.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
     const int32_t load_calcs = m_LoadCalcs;
@@ -136,7 +138,6 @@ static CHAIN_STATUS M_Calc(void *const arg)
             Buttons_Clear();
         }
         if (load_calcs > 0) {
-            Ascii_RunLoadCalcs(load_calcs);
             Loading_RunLoadCalcs(load_calcs);
         }
         break;
@@ -144,6 +145,9 @@ static CHAIN_STATUS M_Calc(void *const arg)
         return CHAIN_QUIT;
     case SCENE_APPLY_RESET:
         return CHAIN_RESET;
+    }
+    if (load_calcs > 0) {
+        Ascii_RunLoadCalcs(load_calcs);
     }
     ScreenEffect_CountFrame();
     return CHAIN_CONTINUE;
