@@ -61,11 +61,13 @@ void Anm_DrawRect(GFX_RECT rect, uint32_t color);
 // between pixels.
 void Anm_DrawBox(VEC2 min, VEC2 max, uint32_t color);
 
-// Sets the views of both cameras. right, the stage camera's right vector,
-// sizes projected sprites.
+// Sets the views of both cameras and right, the stage camera's right
+// vector.
 void Anm_SetCameras(const GFX_VIEW *fixed, const GFX_VIEW *stage, VEC3 right);
 
-// Makes camera the one that projected and 3D sprites go through.
+// Makes camera the one that projected and 3D sprites go through. Setting up
+// the stage camera also takes its right vector, which sizes projected
+// sprites from then on, through either camera.
 void Anm_SetCamera(ANM_CAMERA camera);
 
 // Records camera, or -1 for none, as the one the last 3D sprite set up. A

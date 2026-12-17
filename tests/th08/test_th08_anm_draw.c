@@ -162,7 +162,11 @@ TEST(projected_sprites_scale_by_the_right_vector_and_reject_depth)
     GFX_VIEW stage = camera;
     stage.projection.m[0][0] = 2.0f;
     Anm_SetCameras(&camera, &stage, (VEC3) { 0.03125f, 0.0f, 0.0f });
+    Anm_SetCamera(ANM_CAMERA_STAGE);
     Anm_SetCamera(ANM_CAMERA_FIXED);
+    // The right vector sizing sprites is the one of the last stage camera
+    // set up, not the newest.
+    Anm_SetCameras(&camera, &stage, (VEC3) { 1.0f, 0.0f, 0.0f });
     const ANM_DRAW draw = Anm_GetScreenDraw();
     vm.pos = (VEC3) { 0.5f, 0.5f, 0.25f };
     Anm_DrawProjected(&vm, &draw);
@@ -346,6 +350,7 @@ TEST(a_projected_draw_moves_its_center_with_the_callback)
         .viewport = { 0, 0, 512, 480, 0, 1 },
     };
     Anm_SetCameras(&camera, &camera, (VEC3) { 0.03125f, 0.0f, 0.0f });
+    Anm_SetCamera(ANM_CAMERA_STAGE);
     Anm_SetCamera(ANM_CAMERA_FIXED);
     const ANM_DRAW draw = Anm_GetScreenDraw();
     vm.pos = (VEC3) { 0.5f, 0.5f, 0.25f };
