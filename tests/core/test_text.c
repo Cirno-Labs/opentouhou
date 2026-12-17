@@ -832,6 +832,53 @@ TEST(gdi_latin_text_keeps_individual_letters_and_advances)
     M_Shutdown();
 }
 
+// Takes the hinting instructions out of the font in data, as a font that
+// ships none, such as thcrap's Aroania.
+static void M_StripInstructions(uint8_t *const data)
+{
+    const int32_t count = data[4] << 8 | data[5];
+    for (int32_t i = 0; i < count; i++) {
+        uint8_t *const record = data + 12 + i * 16;
+        if (memcmp(record, "fpgm", 4) == 0 || memcmp(record, "prep", 4) == 0
+            || memcmp(record, "cvt ", 4) == 0) {
+            record[0] = 'x';
+        }
+    }
+    uint8_t *const maxp = M_Table(data, "maxp");
+    CHECK(maxp != nullptr);
+    maxp[26] = 0;
+    maxp[27] = 0;
+}
+
+TEST(gdi_advances_of_a_font_without_instructions_are_not_auto_hinted)
+{
+    M_Init();
+    size_t size;
+    uint8_t *const data = TestFonts_Read(TEST_FONT_UI_GOTHIC, &size);
+    M_StripInstructions(data);
+    CHECK(IS_OK(FontRegistry_Add("font without instructions", data, size)));
+    Mem_Free(data);
+    FONT *font = nullptr;
+    CHECK(IS_OK(FontRegistry_Open("IPAPGothic", 24, &font)));
+    int32_t offset;
+    CHECK(IS_OK(Font_SetSizeRounded(font, 24, &offset)));
+    CHECK(Font_GetEmSize(font) == 22.0f);
+    TEXT_STYLE style = Text_GetDefaultStyle();
+    style.gdi_raster = true;
+    // Their advances at 22 pixels per em, rounded; the auto-hinter widens
+    // each of them by a pixel.
+    const char *const letters[] = { "&", "(", "f", "n" };
+    const int32_t advances[] = { 15, 7, 7, 13 };
+    for (size_t i = 0; i < sizeof(letters) / sizeof(letters[0]); i++) {
+        int32_t width;
+        int32_t height;
+        CHECK(IS_OK(Text_Measure(font, letters[i], &style, &width, &height)));
+        CHECK_EQ_INT(width, advances[i]);
+    }
+    Font_Close(font);
+    M_Shutdown();
+}
+
 TEST(gdi_white_text_uses_eight_bit_intensity)
 {
     CHECK_EQ_INT(Text_GdiIntensity(0), 0);
