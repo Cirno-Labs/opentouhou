@@ -57,3 +57,8 @@ TTF_Font *Font_GetTtf(const FONT *font);
 void *Font_GetRasterFace(const FONT *font);
 int32_t Font_GetBoldAdvanceAdjust(const FONT *font);
 const FONT *Font_GetFallback(const FONT *font);
+
+// Returns the em size that GDI scales the advances of a font without
+// hinting instructions by: its em before rounding to whole pixels. Returns
+// 0 for a font with instructions, whose hinted advances GDI takes.
+float Font_GetAdvanceEm(const FONT *font);

@@ -6,6 +6,7 @@
 #include <SDL3_ttf/SDL_ttf.h>
 #include <ft2build.h>
 #include FT_FREETYPE_H
+#include FT_ADVANCES_H
 #include FT_OUTLINE_H
 
 #include <limits.h>
@@ -264,6 +265,14 @@ static RESULT M_Advance(
     const bool bold =
         (TTF_GetFontStyle(Font_GetTtf(font)) & TTF_STYLE_BOLD) != 0
         && (face->style_flags & FT_STYLE_FLAG_BOLD) == 0;
+    const float em = Font_GetAdvanceEm(font);
+    FT_Fixed units = 0;
+    if (em > 0.0f
+        && FT_Get_Advance(face, index, FT_LOAD_NO_SCALE, &units) == 0) {
+        const double scaled = (double)units * em / face->units_per_EM;
+        *advance = (int32_t)floor(scaled + 0.5) + bold;
+        return OK;
+    }
     *advance = (int32_t)((face->glyph->advance.x + 32) / 64) + bold;
     return OK;
 }
