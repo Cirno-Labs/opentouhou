@@ -898,14 +898,12 @@ TEST(gdi_combining_accents_keep_shaped_advances)
     M_Shutdown();
 }
 
-// Checks that fallback, a font whose em is its cell, has the cell height
-// pixel_height as its em size and measures "十　あ" as the font under test
-// at that cell height does.
-static void M_CheckFallbackCell(
-    const FONT *const fallback, const float pixel_height)
+// Checks that fallback, a font whose em is its cell, has the em size em
+// and measures "十　あ" as the font under test at that cell height does.
+static void M_CheckFallbackEm(const FONT *const fallback, const float em)
 {
-    CHECK(Font_GetEmSize(fallback) == pixel_height);
-    FONT *const expected = M_LoadWithEmCell(pixel_height);
+    CHECK(Font_GetEmSize(fallback) == em);
+    FONT *const expected = M_LoadWithEmCell(em);
     TEXT_STYLE style = Text_GetDefaultStyle();
     style.face = TEXT_FACE_BOLD;
     style.gdi_raster = true;
@@ -921,20 +919,21 @@ static void M_CheckFallbackCell(
     Font_Close(expected);
 }
 
-TEST(fallback_glyphs_take_the_base_cell)
+TEST(fallback_glyphs_take_the_base_em)
 {
     M_Init();
     const int32_t units = M_Units();
     FONT *const font = M_LoadWithCell(units, units / 2, 28);
     FONT *const fallback = M_LoadWithEmCell(20);
     Font_SetFallback(font, fallback);
-    M_CheckFallbackCell(fallback, 28);
+    CHECK(Font_GetEmSize(font) < 28.0f);
+    M_CheckFallbackEm(fallback, Font_GetEmSize(font));
     int32_t offset;
     CHECK(IS_OK(Font_SetSizeRounded(font, 28, &offset)));
-    CHECK(Font_GetEmSize(font) != 28.0f);
-    M_CheckFallbackCell(fallback, 28);
+    CHECK(Font_GetEmSize(font) == 19.0f);
+    M_CheckFallbackEm(fallback, 19.0f);
     CHECK(IS_OK(Font_SetSize(font, 35)));
-    M_CheckFallbackCell(fallback, 35);
+    M_CheckFallbackEm(fallback, Font_GetEmSize(font));
     Font_Close(font);
     M_Shutdown();
 }

@@ -185,9 +185,22 @@ static RESULT M_SetEm(FONT *const font, const float em)
     return OK;
 }
 
-// Sizes font and its fallbacks to the cell height pixel_height, each by its
-// own metrics, as GDI's font linking creates the linked fonts with the
-// height of the base font. With rounded, rounds each em size to whole
+// Sizes the fallbacks of font to its em size em, as GDI's font linking
+// sizes the linked fonts.
+static RESULT M_SetLinked(
+    FONT *const font, const float em, const float pixel_height,
+    const bool rounded)
+{
+    for (FONT *f = font->fallback; f != nullptr; f = f->fallback) {
+        MUST(M_SetEm(f, em));
+        f->pixel_height = pixel_height;
+        f->rounded = rounded;
+    }
+    return OK;
+}
+
+// Sizes font to the cell height pixel_height by its own metrics, and its
+// fallbacks to its em size. With rounded, rounds the em size to whole
 // pixels, as GDI's pixels per em are.
 static RESULT M_SetCell(
     FONT *const font, const float pixel_height, const bool rounded)
@@ -202,10 +215,7 @@ static RESULT M_SetCell(
     MUST(M_SetEm(font, em));
     font->pixel_height = pixel_height;
     font->rounded = rounded;
-    if (font->fallback != nullptr) {
-        MUST(M_SetCell(font->fallback, pixel_height, rounded));
-    }
-    return OK;
+    return M_SetLinked(font, em, pixel_height, rounded);
 }
 
 RESULT Font_Init(void)
@@ -337,7 +347,9 @@ void Font_SetFallback(FONT *const font, FONT *const fallback)
         return;
     }
     Result_Log(
-        M_SetCell(fallback, font->pixel_height, font->rounded),
+        M_SetLinked(
+            font, TTF_GetFontSize(font->font), font->pixel_height,
+            font->rounded),
         LOG_LEVEL_WARNING);
     if (!TTF_AddFallbackFont(font->font, fallback->font)) {
         LOG_WARNING("Cannot add a fallback font: %s", SDL_GetError());

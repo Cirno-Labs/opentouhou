@@ -34,8 +34,8 @@ RESULT Font_SetSize(FONT *font, float pixel_height);
 RESULT Font_SetSizeRounded(FONT *font, float pixel_height, int32_t *offset_y);
 
 // Draws the code points that font lacks with fallback, which font then owns,
-// at font's cell height and the fallback's own em size for it, as GDI's
-// font linking does. Replaces and frees the fallback that font had.
+// at font's em size, as GDI's font linking does. Replaces and frees the
+// fallback that font had.
 void Font_SetFallback(FONT *font, FONT *fallback);
 
 // Returns the em size of font in pixels.
