@@ -536,6 +536,7 @@ static void M_DrawHud(void)
         m_Draw.lives_frames = 2;
         m_Draw.bombs_frames = 2;
         m_Draw.row_draw_count = 0;
+        m_Draw.time_orbs_frames = 2;
     } else {
         M_DrawHudFrame(&draw);
         M_DrawHudItems(&draw);
@@ -557,7 +558,10 @@ static void M_DrawHud(void)
     M_DrawFraction(
         168.0f, g_Session->player.point_items_total,
         g_Session->player.next_extend_items);
-    const int32_t orbs = g_Session->night.time_orbs;
+    if (m_Draw.time_orbs_frames != 0 || g_EngineConfig->gui_layout.redraw_hud) {
+        m_Draw.time_orbs_shown = g_Session->night.time_orbs;
+    }
+    const int32_t orbs = m_Draw.time_orbs_shown;
     const int32_t needed = g_Session->night.time_orbs_needed;
     if (orbs >= needed) {
         Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xf0, 0xc0));
@@ -584,6 +588,9 @@ static void M_DrawHud(void)
     }
     if (m_Draw.bombs_frames != 0) {
         m_Draw.bombs_frames--;
+    }
+    if (m_Draw.time_orbs_frames != 0) {
+        m_Draw.time_orbs_frames--;
     }
 }
 
@@ -802,6 +809,11 @@ void Gui_RedrawLives(const int32_t frames)
 void Gui_RedrawBombs(const int32_t frames)
 {
     m_Draw.bombs_frames = frames;
+}
+
+void Gui_RedrawTimeOrbs(const int32_t frames)
+{
+    m_Draw.time_orbs_frames = frames;
 }
 
 void Gui_HideBossBar(void)

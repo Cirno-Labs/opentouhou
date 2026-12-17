@@ -667,6 +667,7 @@ static void M_EndBombWindow(void)
     player->state.last_word_ready = false;
     SpellCard_LoseCapture();
     Session_AddDeaths(1);
+    Gui_RedrawTimeOrbs(2);
     const int32_t orbs = g_Session->night.time_orbs;
     Session_AddTimeOrbs(orbs > 5000 ? -500 : -orbs / 10);
     const VEC3 pos = player->pos;

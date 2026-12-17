@@ -49,6 +49,10 @@ typedef struct {
     // original's livesChanged and bombsChanged.
     int32_t lives_frames;
     int32_t bombs_frames;
+    // Counts the frames left that draw the Time row again, the original's
+    // timeOrbsChanged, and holds the count of time orbs that it drew last.
+    int32_t time_orbs_frames;
+    int32_t time_orbs_shown;
     // Lists what each frame that drew the Player or Spell row drew since
     // the whole HUD was last drawn, oldest first, as GUI_ROWS flags: the
     // screen keeps them, and the Nullity stamp builds up over itself where
@@ -81,6 +85,9 @@ void Gui_RedrawLives(int32_t frames);
 
 // Draws the Spell row again for the next frames.
 void Gui_RedrawBombs(int32_t frames);
+
+// Draws the Time row again for the next frames.
+void Gui_RedrawTimeOrbs(int32_t frames);
 
 // Hides the boss bar at once, as each stage starts.
 void Gui_HideBossBar(void);

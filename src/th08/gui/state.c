@@ -789,6 +789,7 @@ static RESULT M_Load(void)
     m_Gui.popups.spell_bonus.shown = false;
     Gui_RedrawLives(2);
     Gui_RedrawBombs(2);
+    Gui_RedrawTimeOrbs(2);
     Anm_StartScript(&m_Gui.clock_step, M_ASCII_SCRIPT_CLOCK_STEP);
     m_Gui.stage_clear.counted = 0;
     Gui_RedrawHud(M_LOAD_REDRAW_FRAMES);
