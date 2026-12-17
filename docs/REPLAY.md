@@ -211,8 +211,12 @@ th06, th07 and th08 give:
 
 th06-th08 also give `finish`, from the last stage's clear through the
 ending and the staff roll, the score entry and its replay prompt, to the
-title, and th08 `continue`, which answers the continue prompt Yes. A
-run into the ending from a replay:
+title. th08 gives `continue`, which answers the continue prompt Yes;
+`cheat`, which enters the score browser's unlock cheat from boot and
+opens Final B, Extra and the characters alone, as a player can on the
+original, where `unlock` exists only in the port; and `extra CHARACTER`,
+which walks into the Extra stage as `start` into the first. A run into
+the ending from a replay:
 
 ```
 game th06
@@ -221,6 +225,21 @@ rpy wr_easy_reimu_a.rpy
 finish
 save script
 ```
+
+th08's ending cases come from plans of this shape, T a character and
+each `.rpy` that of a run case; each ends with `finish` and `save
+script`:
+
+- `ending_finala_T`: `start T normal`, `rpy finala_normal_T.rpy`.
+- `ending_finalb_T`: `cheat`, `start T normal`, `rpy wr_normal_T.rpy`.
+- `ending_extra_T`: `cheat`, `extra T`, `rpy wr_extra_T.rpy`.
+- `ending_bad_T`: `cheat`, `start T normal`, `rpy wr_normal_T.rpy until
+  stage 6b`, `lose`.
+- `continue_bad_ending_T`: `start T normal`, `rpy finala_normal_T.rpy
+  until frame N`, `lose`, `continue`, `search until scene ending`. N
+  falls late in the replay's Stage 6A, before the boss's last attack,
+  which ends the stage on its own: 120000 for the barrier team. From
+  the start of 6A, the search runs out of candidates first.
 
 A game from Stage 1, Extra, and a replay of the user files, each of
 which ends in gameplay; `start` walks the same menus as the first, on
