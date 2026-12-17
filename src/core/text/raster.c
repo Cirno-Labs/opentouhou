@@ -1,6 +1,7 @@
 #include "core/text/raster.h"
 
 #include "core/base/memory.h"
+#include "core/base/utils.h"
 #include "core/text/font.h"
 
 #include <SDL3_ttf/SDL_ttf.h>
@@ -494,7 +495,9 @@ RESULT TextRaster_MeasureSimple(
         FAIL_IF(pen > INT32_MAX, "GDI text exceeds the image limit");
     }
     *width = (int32_t)pen;
-    *height = TTF_GetFontHeight(Font_GetTtf(font));
+    // GDI draws the glyphs down to the bottom of its own cell.
+    const int32_t line = TTF_GetFontHeight(Font_GetTtf(font));
+    *height = MAX(line, Font_GetCellBottom(font));
     return OK;
 }
 
@@ -503,8 +506,8 @@ RESULT TextRaster_RenderSimple(
     SDL_Surface **const out)
 {
     *out = nullptr;
-    int32_t width;
-    int32_t height;
+    int32_t width = 0;
+    int32_t height = 0;
     MUST(TextRaster_MeasureSimple(font, text, size, &width, &height));
     SDL_Surface *const surface =
         SDL_CreateSurface(width, height, SDL_PIXELFORMAT_RGBA32);

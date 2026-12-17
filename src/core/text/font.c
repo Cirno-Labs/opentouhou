@@ -357,6 +357,13 @@ RESULT Font_SetSize(FONT *const font, const float pixel_height)
     return M_SetSize(font, pixel_height, false);
 }
 
+// Returns the Windows ascent of font in whole pixels, where GDI puts the
+// baseline. Needs a Windows ascent (ascent_scale above 0).
+static int32_t M_GetWindowsAscent(const FONT *const font)
+{
+    return (int32_t)roundf(TTF_GetFontSize(font->font) * font->ascent_scale);
+}
+
 RESULT Font_SetSizeRounded(
     FONT *const font, const float pixel_height, int32_t *const offset_y)
 {
@@ -364,9 +371,7 @@ RESULT Font_SetSizeRounded(
     *offset_y = 0;
     MUST(M_SetSize(font, pixel_height, true));
     if (font->ascent_scale > 0.0f) {
-        *offset_y =
-            (int32_t)roundf(TTF_GetFontSize(font->font) * font->ascent_scale)
-            - TTF_GetFontAscent(font->font);
+        *offset_y = M_GetWindowsAscent(font) - TTF_GetFontAscent(font->font);
     }
     return OK;
 }
@@ -403,8 +408,7 @@ int32_t Font_GetFallbackDrop(const FONT *const font)
     if (!font->default_link || font->ascent_scale <= 0.0f) {
         return 0;
     }
-    const int32_t ascent =
-        (int32_t)roundf(TTF_GetFontSize(font->font) * font->ascent_scale);
+    const int32_t ascent = M_GetWindowsAscent(font);
     const int32_t cell = (int32_t)roundf(font->pixel_height);
     const int32_t count = (int32_t)ARRAY_SIZE(m_DefaultLinkAscents);
     int32_t link_ascent = 0;
@@ -414,6 +418,15 @@ int32_t Font_GetFallbackDrop(const FONT *const font)
         link_ascent = (int32_t)roundf((float)cell * 1888.0f / 2318.0f);
     }
     return (link_ascent > ascent) - (link_ascent < ascent);
+}
+
+int32_t Font_GetCellBottom(const FONT *const font)
+{
+    if (font->ascent_scale <= 0.0f) {
+        return 0;
+    }
+    const int32_t cell = (int32_t)roundf(font->pixel_height);
+    return TTF_GetFontAscent(font->font) - M_GetWindowsAscent(font) + cell;
 }
 
 void Font_Close(FONT *const font)

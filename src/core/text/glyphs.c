@@ -1,6 +1,7 @@
 #include "core/text/glyphs.h"
 
 #include "core/base/memory.h"
+#include "core/base/utils.h"
 #include "core/text/font.h"
 #include "core/text/raster.h"
 
@@ -80,9 +81,11 @@ static void M_Close(M_RUN *const run)
     Mem_Free(run->clusters);
 }
 
+// Lays text out in run. With gdi, the run reaches down to the bottom of
+// GDI's cell, which GDI draws the glyphs into.
 static RESULT M_Open(
     const FONT *const font, const char *const text, const size_t size,
-    M_RUN *const run)
+    const bool gdi, M_RUN *const run)
 {
     *run = (M_RUN) { .font = font };
     run->text = TTF_CreateText(&m_Engine, Font_GetTtf(font), text, size);
@@ -93,6 +96,9 @@ static RESULT M_Open(
     FAIL_IF(
         !TTF_GetTextSize(run->text, &run->width, &run->height),
         "Cannot measure glyphs: %s", SDL_GetError());
+    if (gdi) {
+        run->height = MAX(run->height, Font_GetCellBottom(font));
+    }
     const TTF_TextData *const data = run->text->internal;
     const int line_skip = TTF_GetFontLineSkip(Font_GetTtf(font));
     run->clusters = Mem_AllocArr((size_t)data->num_clusters, sizeof(M_CLUSTER));
@@ -257,14 +263,14 @@ RESULT TextGlyphs_Measure(
     if (gdi && TextRaster_IsSimple(font, text, size)) {
         return TextRaster_MeasureSimple(font, text, size, width, height);
     }
-    if (!M_NeedsAdjustment(font)) {
+    if (!gdi && !M_NeedsAdjustment(font)) {
         FAIL_IF(
             !TTF_GetStringSize(Font_GetTtf(font), text, size, width, height),
             "Cannot measure text: %s", SDL_GetError());
         return OK;
     }
     M_RUN run;
-    const RESULT result = M_Open(font, text, size, &run);
+    const RESULT result = M_Open(font, text, size, gdi, &run);
     if (IS_OK(result)) {
         *width = run.width;
         *height = run.height;
@@ -292,7 +298,7 @@ RESULT TextGlyphs_Render(
         return OK;
     }
     M_RUN run;
-    RESULT result = M_Open(font, text, size, &run);
+    RESULT result = M_Open(font, text, size, gdi, &run);
     if (IS_OK(result)) {
         result = M_Render(&run, gdi, out);
     }

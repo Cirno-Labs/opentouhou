@@ -49,6 +49,12 @@ void Font_SetDefaultFallback(FONT *font, FONT *fallback);
 // one row of font's baseline. 0 for other links.
 int32_t Font_GetFallbackDrop(const FONT *font);
 
+// Returns how many rows below the top of font's line GDI's cell ends: GDI
+// puts the baseline at the Windows ascent, which Font_SetSizeRounded
+// rounds, and makes the cell the cell height tall. 0 when font has no
+// Windows ascent.
+int32_t Font_GetCellBottom(const FONT *font);
+
 // Returns the em size of font in pixels.
 float Font_GetEmSize(const FONT *font);
 

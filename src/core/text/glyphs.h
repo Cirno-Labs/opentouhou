@@ -4,7 +4,7 @@
 
 // Measures and draws a run of text with SDL_ttf, taking each glyph that the
 // font lacks from its fallback. With gdi, draws the glyphs through
-// TextRaster instead.
+// TextRaster instead, down to the bottom of GDI's cell.
 
 typedef struct SDL_Surface SDL_Surface;
 

@@ -25,7 +25,9 @@ typedef struct {
     GFX_COLOR shadow;
     int32_t shadow_x;
     int32_t shadow_y;
-    // Uses GDI's outlines and grayscale coverage, with rounded font sizing.
+    // Uses GDI's outlines and grayscale coverage, with rounded font sizing,
+    // and a line that reaches down to the bottom of GDI's cell
+    // (Font_GetCellBottom).
     bool gdi_raster;
 } TEXT_STYLE;
 
