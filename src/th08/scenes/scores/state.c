@@ -3,6 +3,7 @@
 #include "th08/anm.h"
 #include "th08/buttons.h"
 #include "th08/engine_config.h"
+#include "th08/loading.h"
 #include "th08/progress.h"
 #include "th08/replay.h"
 #include "th08/saves.h"
@@ -1104,6 +1105,7 @@ static CHAIN_STATUS M_UpdatePlayStats(SCORES_BOARD *const board)
 static CHAIN_STATUS M_UpdateLeave(SCORES_BOARD *const board)
 {
     if (board->frame == 1) {
+        Loading_Start((VEC3) { 500.0f, 440.0f, 0.0f });
         M_Interrupt(board, M_LEAVE);
     }
     if (board->frame < 20) {
