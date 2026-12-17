@@ -33,6 +33,9 @@
   playfield, which ran a frame ahead of the original's.
 - Fixed the width of the English patch's lines that hold a symbol, such
   as an arrow, which were a few pixels wider than in the original.
+- Fixed a few pixels of the game's text, such as spell card names, and
+  of shrunk screen captures, whose color was a shade off from the
+  original.
 
 ## 1.1.0 (2026-12-14)
 
