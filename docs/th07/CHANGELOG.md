@@ -5,6 +5,8 @@
 - Added the loading screen that the original shows for a frame when a
   game starts or restarts, and when it goes back to the title from
   another screen, such as the score screen, the music room or a game.
+- Changed how the game frees its sound effects when it quits: all at
+  once instead of one by one, so it quits a little sooner.
 - Fixed the soft edges of the game's text, such as spell card names,
   which were blurrier than in the original.
 - Fixed the strokes of the game's bold text, such as spell card names,
@@ -29,6 +31,8 @@
   the other way round from the original's: menu is button 4, skip 3.
 - Fixed the pulse of the border's sign at the bottom left of the
   playfield, which ran a frame ahead of the original's.
+- Fixed the width of the English patch's lines that hold a symbol, such
+  as an arrow, which were a few pixels wider than in the original.
 
 ## 1.1.0 (2026-12-14)
 
