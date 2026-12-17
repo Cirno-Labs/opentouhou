@@ -23,13 +23,17 @@
 #include "core/base/assert.h"
 #include "core/base/log.h"
 #include "core/math/x87.h"
+#include "stg/chain.h"
 #include "stg/random.h"
 
 #include <string.h>
 
 #define M_CALC_PRIORITY 2
+#define M_HOLD_PRIORITY 5
 
 static GAMEPLAY m_Gameplay;
+static CHAIN_ELEM m_HoldElem;
+static bool m_DemoLeft; // set in the calc that leaves a demo
 
 const GAMEPLAY *const g_Gameplay = &m_Gameplay;
 
@@ -261,6 +265,7 @@ static void M_EndStage(void)
 static bool M_RunDemo(void)
 {
     if (Buttons_IsPressed(BUTTONS_MASK_any)) {
+        m_DemoLeft = true;
         Scene_Notify(SCENE_EVENT_DONE);
     }
     m_Gameplay.demo_frames++;
@@ -270,6 +275,7 @@ static bool M_RunDemo(void)
         Sound_FadeOutMusic(3.0f);
     }
     if (m_Gameplay.demo_frames >= fade + 120) {
+        m_DemoLeft = true;
         Scene_Notify(SCENE_EVENT_DONE);
         return true;
     }
@@ -375,8 +381,18 @@ static void M_Start(const SCENE_EVENT_START_ARGS *const start)
     }
 }
 
+// The original's game manager stops drawing from the calc that leaves a
+// demo, so the screen keeps the demo's last frame until the title draws.
+static CHAIN_STATUS M_HoldDraw(void *const arg)
+{
+    return m_DemoLeft ? CHAIN_STOP : CHAIN_CONTINUE;
+}
+
 static RESULT M_Begin(const SCENE from)
 {
+    m_DemoLeft = false;
+    Chain_InitElem(&m_HoldElem, M_HoldDraw, nullptr);
+    MUST(Chain_AddDraw(&m_HoldElem, M_HOLD_PRIORITY));
     if (g_SceneStack->payload != nullptr) {
         ASSERT(g_SceneStack->payload_size == sizeof(SCENE_EVENT_START_ARGS));
         M_Start(g_SceneStack->payload);
@@ -390,6 +406,7 @@ static RESULT M_Begin(const SCENE from)
     bool replay_failed = false;
     const RESULT started = M_StartStage(&replay_failed);
     if (!IS_OK(started)) {
+        Chain_Remove(&m_HoldElem);
         M_EndStage();
         return started;
     }
@@ -405,6 +422,7 @@ static RESULT M_Begin(const SCENE from)
 // and in Extra from the stage being played.
 static void M_End(const SCENE to)
 {
+    Chain_Remove(&m_HoldElem);
     const SCENE_EVENT event = g_SceneStack->event;
     Session_SetStageCleared(event == SCENE_EVENT_NEXT_STAGE);
     Session_SetRetried(event == SCENE_EVENT_RETRY);
