@@ -100,26 +100,20 @@ static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 // Scene_SetLoadCalcs set them, or -1.
 static int32_t m_LoadCalcs = -1;
 
-// Holds the event that Scene_NotifyOnOk sends on a press in the next calc.
-static bool m_OnOk;
-static SCENE_EVENT m_OnOkEvent;
-
 // Steps the loading sprites. Merges the buttons of a dropped calc into the
 // next one. Opens the continue menu at the start of the calc after a death
-// sets the flag, and sends a Scene_NotifyOnOk event on its press, read
-// anew: the original's load clears the buttons, so a held one counts. The
-// notify does nothing while the menu is open. Then applies the switch that
-// the last calc asked for, which clears the buttons but for the stage
-// clear's, which runs in the stage's calcs. A switch to gameplay reads them
-// again: the original loads the stage on a thread in a calc of its own, and
-// the stage's first calc reads the buttons anew. A switch
-// to the title reads them on every calc that the original's load of the title
-// takes, so a held button comes back held and repeating. A switch after a
-// counted load also steps the loading sprites in each of its calcs. The calcs
-// of a load step the demo icon's fade and the interface's frame counter with
-// or without a switch: a run that meets the original only on the frames it
-// compares hears of a load late. Last, counts down the screen effects' hold,
-// as the end of each of the original's calcs does.
+// sets the flag. The notify does nothing while the menu is open. Runs the open
+// scenes' begin_calc, so that a scene can leave on this calc's buttons. Then
+// applies the switch that the last calc asked for, which clears the buttons. A
+// switch to gameplay reads them again: the original loads the stage on a
+// thread in a calc of its own, and the stage's first calc reads the buttons
+// anew. A switch to the title reads them on every calc that the original's
+// load of the title takes, so a held button comes back held and repeating. A
+// switch after a counted load also steps the loading sprites in each of its
+// calcs. The calcs of a load step the demo icon's fade and the interface's
+// frame counter with or without a switch: a run that meets the original only
+// on the frames it compares hears of a load late. Last, counts down the screen
+// effects' hold, as the end of each of the original's calcs does.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
     const int32_t load_calcs = m_LoadCalcs;
@@ -133,20 +127,12 @@ static CHAIN_STATUS M_Calc(void *const arg)
     if (g_Session->run.out_of_lives) {
         Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
     }
-    if (m_OnOk) {
-        m_OnOk = false;
-        Buttons_Load(1);
-        if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
-            Scene_Notify(m_OnOkEvent);
-        }
-    }
+    SceneStrategy_BeginCalc();
     switch (Scene_Apply()) {
     case SCENE_APPLY_NOTHING:
         break;
     case SCENE_APPLY_SWITCHED:
-        if (Scene_IsOpen(SCENE_BONUS)) {
-            // The buttons go on.
-        } else if (Scene_IsOpen(SCENE_GAMEPLAY)) {
+        if (Scene_IsOpen(SCENE_GAMEPLAY)) {
             Buttons_Load(1);
         } else if (Scene_IsOpen(SCENE_TITLE)) {
             Buttons_Load(load_calcs >= 0 ? load_calcs : M_TITLE_LOAD_CALCS);
@@ -174,12 +160,6 @@ void Scene_SetLoadCalcs(const int32_t calcs)
     m_LoadCalcs = calcs;
 }
 
-void Scene_NotifyOnOk(const SCENE_EVENT event)
-{
-    m_OnOk = true;
-    m_OnOkEvent = event;
-}
-
 const SCENE_FLOW g_SceneFlow = {
     .edges = m_Edges,
     .scene_count = SCENE_COUNT,
@@ -192,7 +172,6 @@ RESULT Scene_Register(void)
 {
     MUST(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT));
     Scene_Init(&g_SceneFlow, &g_HeapAllocator);
-    m_OnOk = false;
     Chain_InitElem(&m_Elem, M_Calc, nullptr);
     return Chain_AddCalc(&m_Elem, 0);
 }

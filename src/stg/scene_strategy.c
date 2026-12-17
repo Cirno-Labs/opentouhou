@@ -93,6 +93,16 @@ RESULT SceneStrategy_Begin(
         : OK;
 }
 
+void SceneStrategy_BeginCalc(void)
+{
+    for (int32_t i = 0; i < m_Depth; i++) {
+        const SCENE_STRATEGY *const strategy = m_Stack[i].strategy;
+        if (strategy->begin_calc != nullptr) {
+            strategy->begin_calc();
+        }
+    }
+}
+
 void SceneStrategy_End(const SCENE next)
 {
     ASSERT(m_Depth > 0);

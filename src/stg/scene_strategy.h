@@ -22,6 +22,10 @@ typedef struct SCENE_STRATEGY {
     // from: the scene that ended or that is open below this one
     RESULT (*begin)(SCENE from);
     CHAIN_STATUS (*update)(void);
+    // Runs at SceneStrategy_BeginCalc, before the game's scene flow applies
+    // a switch, so that a scene can leave in the calc whose buttons it
+    // reads; nullptr for most scenes.
+    void (*begin_calc)(void);
     void (*draw)(void);
     // next: the scene that replaces this one, 0 when this one closes or
     // removes itself
@@ -38,6 +42,9 @@ RESULT SceneStrategy_InitAll(
 // Begins strategy over the open scenes. A scene that updates begins as its
 // calc element is added.
 RESULT SceneStrategy_Begin(const SCENE_STRATEGY *strategy, SCENE from);
+
+// Runs the begin_calc of each open scene, bottom first.
+void SceneStrategy_BeginCalc(void);
 
 // Ends the top scene. A scene that updates ends as its calc element is
 // removed, which waits for its update to return.

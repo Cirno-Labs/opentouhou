@@ -13,8 +13,8 @@ enum SCENE : int32_t {
     SCENE_COUNT,
 };
 
-// Logs "iX" for each init, "+X" for each begin, "uX" for each update and
-// "-X" for each end, X naming the scene.
+// Logs "iX" for each init, "+X" for each begin, "bX" for each begin_calc,
+// "uX" for each update and "-X" for each end, X naming the scene.
 static char m_Log[64];
 static SCENE m_FailingInit;
 static SCENE m_From;
@@ -68,6 +68,11 @@ static CHAIN_STATUS M_UpdatePause(void)
     return m_RemovesItself ? CHAIN_REMOVE : CHAIN_CONTINUE;
 }
 
+static void M_BeginCalcPause(void)
+{
+    M_Log('b', 'U');
+}
+
 static const SCENE_STRATEGY m_Menu = {
     .init = M_InitMenu,
     .begin = M_BeginMenu,
@@ -80,6 +85,7 @@ static const SCENE_STRATEGY m_Pause = {
     .init = M_InitPause,
     .begin = M_BeginPause,
     .update = M_UpdatePause,
+    .begin_calc = M_BeginCalcPause,
     .end = M_EndPause,
     .calc_priority = 1,
 };
@@ -132,6 +138,21 @@ TEST(a_scene_that_updates_begins_and_ends_on_the_chain)
     CHECK_EQ_INT(m_Next, SCENE_PAUSE);
     Chain_RunCalc();
     CHECK_EQ_STR(m_Log, "+MuM-M");
+    Chain_Shutdown();
+}
+
+TEST(begin_calc_runs_for_the_open_scenes_that_have_one)
+{
+    M_Setup();
+    SceneStrategy_BeginCalc();
+    CHECK(IS_OK(SceneStrategy_Begin(&m_Menu, (SCENE)0)));
+    SceneStrategy_BeginCalc();
+    CHECK(IS_OK(SceneStrategy_Begin(&m_Pause, SCENE_MENU)));
+    SceneStrategy_BeginCalc();
+    CHECK_EQ_STR(m_Log, "+M+UbU");
+    SceneStrategy_End(SCENE_MENU);
+    SceneStrategy_BeginCalc();
+    CHECK_EQ_STR(m_Log, "+M+UbU-U");
     Chain_Shutdown();
 }
 

@@ -339,6 +339,11 @@ void Session_AddClock(int8_t amount);
 // Extra.
 int32_t Session_GetClockStep(void);
 
+// Returns whether the load of stage waits for a press of shoot or confirm
+// after a stage clear without one, as the original's game manager holds
+// the loading thread at its end for every stage but 6A, 6B and Extra.
+bool Session_LoadWaitsForPress(STAGE_NUMBER stage);
+
 // Returns whether the shot type is a human alone or a youkai alone.
 bool Session_IsSoloHuman(void);
 bool Session_IsSoloYoukai(void);
