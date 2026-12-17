@@ -21,6 +21,8 @@
 #include "core/math/x87.h"
 #include "stg/chain.h"
 
+#include <float.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -617,7 +619,9 @@ TEST(stage_layers_draw_through_the_stage_camera_in_fog)
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(0);
-    CHECK(quad->view.view.m[3][2] == 200.0f);
+    // The SSE normalization leaves the axes a few ulps off unit length.
+    const float depth = quad->view.view.m[3][2];
+    CHECK(fabsf(depth - 200.0f) <= 4.0f * FLT_EPSILON * 200.0f);
     CHECK_EQ_INT(quad->state.depth_test, GFX_DEPTH_LESS_EQUAL);
     CHECK(quad->view.fog.enabled);
     CHECK(quad->view.fog.begin == 200.0f);
