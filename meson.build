@@ -548,7 +548,7 @@ if build_games
       'th06record',
       'replay/th06/recorder.c',
       implicit_include_directories: false,
-      link_with: [bot_lib, th06_lib],
+      link_with: [bot_lib, th06_harness_lib, th06_lib],
       dependencies: [core_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
@@ -556,7 +556,7 @@ if build_games
       'th07record',
       'replay/th07/recorder.c',
       implicit_include_directories: false,
-      link_with: [bot_lib, th07_lib],
+      link_with: [bot_lib, th07_harness_lib, th07_lib],
       dependencies: [core_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
@@ -565,7 +565,7 @@ if build_games
       'replay/th08/recorder.c',
       implicit_include_directories: false,
       link_with: [
-        bot_lib, core_host_fonts_lib, th08_main_lib, th08_lib,
+        bot_lib, core_host_fonts_lib, th08_main_lib, th08_harness_lib, th08_lib,
         builtin_libs['th08'],
       ],
       dependencies: [core_dep, sdl3] + external_deps,

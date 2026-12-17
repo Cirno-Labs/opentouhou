@@ -123,7 +123,7 @@ RESULT Bot_Load(
     return OK;
 }
 
-static void M_Write(const BOT *const bot, const uint32_t buttons, void *out)
+void Bot_WritePresses(const BOT *const bot, const uint32_t buttons, void *out)
 {
     uint8_t *const input = out;
     memset(input, 0, bot->schema->size);
@@ -158,9 +158,8 @@ int32_t Bot_GetLeadFrames(const BOT *const bot, const uint32_t roles)
     return 0;
 }
 
-void Bot_WriteInput(
-    const BOT *const bot, const uint32_t roles, const int32_t frame,
-    void *const out)
+uint32_t Bot_GetPresses(
+    const BOT *const bot, const uint32_t roles, const int32_t frame)
 {
     uint32_t buttons = 0;
     bool lead = true;
@@ -173,11 +172,29 @@ void Bot_WriteInput(
             buttons |= sequence->frames[0];
         } else if (sequence->count > 1 && lead) {
             if (frame < sequence->count) {
-                M_Write(bot, sequence->frames[frame], out);
-                return;
+                return sequence->frames[frame];
             }
             lead = false;
         }
     }
-    M_Write(bot, buttons, out);
+    return buttons;
+}
+
+void Bot_WriteInput(
+    const BOT *const bot, const uint32_t roles, const int32_t frame,
+    void *const out)
+{
+    Bot_WritePresses(bot, Bot_GetPresses(bot, roles, frame), out);
+}
+
+uint32_t Bot_ReadPresses(const BOT *const bot, const void *const input)
+{
+    const uint8_t *const bytes = input;
+    uint32_t presses = 0;
+    for (size_t i = 0; i < bot->schema->count; i++) {
+        if (*(const bool *)(bytes + bot->schema->actions[i].offset)) {
+            presses |= 1u << i;
+        }
+    }
+    return presses;
 }

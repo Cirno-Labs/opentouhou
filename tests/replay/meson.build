@@ -13,7 +13,7 @@ test(
 )
 
 test(
-  'replay/bot/recorder',
+  'replay/recorder',
   executable(
     'test_recorder',
     'test_recorder.c',

@@ -63,7 +63,7 @@ and lets the replay play. The harness itself never reads a replay file.
 
 The recorder, such as `th06record`, `th07record` or `th01record`, plays
 a run with a bot on the native game and saves it in the game's own
-format: th06 and th07 write a `.rpy`, th01 a case script for
+format: th06-th08 write a `.rpy`, th01-th04 a case script for
 `tools/harness capture`. The recorder plays holds of roles (shoot,
 focus, bomb, strike and the four directions), and no behavior of its
 own: it searches the holds directly against the game's score.
@@ -71,31 +71,233 @@ own: it searches the holds directly against the game's score.
 word per frame, so a role can be a sequence such as th01's bomb.
 [bot.h](../replay/bot/bot.h) gives the format.
 
+The recorder runs a plan: a header line `game NAME`, then one step per
+line, `VERB [ARG] [until GOAL] [KEY VALUE]...`, with `#` comments.
+`--plan FILE` reads it from a file, or from the plan attachment of a
+case, and `-e TEXT` takes it inline. A plan walks the game's real menus
+from boot, as a player would. A practice run of each game:
+
 ```
-th06record --data DATA --out OUT.rpy --start difficulty=normal \
-    --start stage=1 --start character=reimu --start shot=a --seed 1
-th07record --data DATA --out OUT.rpy --start difficulty=normal \
-    --start stage=1 --start character=reimu --start shot=a --minimize
-th01record --data DATA --out OUT.txt --start stage=19 --start route=0 \
-    --start lives=6 --start bombs=9 --start boss_hp=18 --until 8
+game th06
+practice reimu a normal 1
+enter
+search budget 300 seed 5
+save replay
 ```
 
-`--start` sets the run's start values: th06's and th07's practice
-choices, or the start fields of a th01 case. The recorder grows the run
-by Monte Carlo tree search over prefixes without a setback, such as a
-lost life, made of random and mutated segments of holds; `--seed` seeds
-the search. Each game scores its runs: th01 by the boss's phase or the
-cards removed, th02 by the stage and then the game's score, th06 and
-th07 by a clear and then the game's score; among runs that score the
-same, the shorter one wins, so a run gains nothing by waiting. The run
-ends with the
-game, at the game's frame cap, or with `--until` once the first value of
-its score reaches a value; when the search runs out first (after
-`--budget` candidates, or the game's own budget), the recorder saves its
-best run. With `--minimize`, the search keeps only
-segments that add a setback, for a game over.
-[recorder.h](../replay/bot/recorder.h) describes the search. The same
-arguments always give the same run.
+```
+game th07
+practice sakuya b hard 2
+enter
+search budget 300 seed 5
+save replay
+```
+
+```
+game th08
+practice magic_team normal 1
+enter
+search budget 300 seed 5
+save replay
+```
+
+```
+game th01
+enter
+set stage 19 route 0 lives 6 bombs 9 boss_hp 18
+start
+search until score 8 budget 300 seed 5
+save replay
+```
+
+```
+game th02
+enter
+set lives 5
+start defense
+search budget 300 seed 5
+save replay
+```
+
+```
+game th04
+enter
+start normal reimu a
+search budget 300 seed 5
+save replay
+```
+
+The verbs:
+
+- `tap BUTTONS` holds buttons of the game's input schema, joined by
+  `+`, for `hold` frames (2), then nothing for `wait` frames (0),
+  `repeat` times (1).
+- `wait FRAMES` presses nothing for that many frames, and `wait until
+  GOAL` up to the goal. Goals are `stage
+  SLOT`, `scene NAME` (the scene on top, named as the game's SCENE
+  values in lower case, such as `select` or `gameplay`), `frame N`
+  (from boot) and `score N`.
+- `file SRC as NAME` adds the file SRC on disk to the game's user files
+  as NAME, as a case's `files/NAME` reach them, such as a replay for the
+  game's replay menu. It reads SRC as the plan is parsed, and comes
+  before the steps that play.
+- `set FIELD VALUE...` sets start fields of the game's harness, which
+  the game applies as its run starts, as it does a case's `[start]`.
+- `enter` marks the run's start: the frame from which `save replay`
+  saves the game's own replay (th06-th08) or a case script (th01-th04).
+  PC-98 plans enter at boot, as case scripts play from boot.
+- `search` grows the run by Monte Carlo tree search over prefixes
+  without a setback, such as a lost life, made of random and mutated
+  segments of holds; its key `seed` seeds the search. Each game scores
+  its runs: th01 by the boss's phase or the cards removed, th02 by the
+  stage and then the game's score, th06-th08 by a clear and then the
+  game's score; among runs that score the same, the shorter one wins,
+  so a run gains nothing by waiting. The run ends with the game, at the
+  game's frame cap, or at the step's goal, such as `until score 8`;
+  when the search runs out first (after `budget` candidates, or the
+  game's own budget), the recorder keeps its best run. With `minimize
+  yes`, the search keeps only segments that add a setback, for a game
+  over. [search.c](../replay/recorder/steps/search.c) describes it.
+- `save script` or `save replay` writes the input script from boot or
+  the game's own replay of the run to `--out`.
+
+A game also gives expansions: a step such as `practice` stands for the
+steps of a body that the game declares in its `replay/GAME/recorder.c`,
+written in the plan language, with the step's arguments in place of
+`$PARAM`. An argument is the name a player sees, such as `reimu` or
+`normal`; the game maps it to the presses that pick it in its menu,
+which a `tap` repeats. A body may use other expansions, so each game
+gives one expansion per menu and builds its runs from them; an
+expansion that uses itself, or a nesting deeper than 8, fails as the
+plan is parsed, with the chain of expansions and the line.
+
+th06, th07 and th08 boot with every stage cleared, so that each title
+entry, Extra and practice stage is open, and give:
+
+- `title ENTRY` from boot: the title menu's entries by name, such as
+  `start`, `extra`, `practice`, `replay`, `option` or `quit`, and th08's
+  `spell_practice`.
+- `difficulty D`, `character C` and, in th06 and th07, `shot S` on the
+  select screen: `easy` to `lunatic`, `extra` and th07's `phantasm`;
+  the characters, th08's teams and, after them, its characters alone,
+  such as `barrier_team` or `youmu`; shot `a` or `b`.
+- `stage N` on the practice menu, such as `1` or th08's `4a`.
+- `replay SLOT` on the replay menu: the slot's index in the menu, whose
+  replay plays from its first stage (at normal speed in th07 and th08).
+- `start` (th06 and th07: `CHARACTER SHOT DIFFICULTY`; th08: `CHARACTER
+  DIFFICULTY`) into the first stage of a game, and `practice` with the
+  same arguments and a stage into a practice stage.
+
+A game from Stage 1, Extra, and a replay of the user files, each of
+which ends in gameplay; `start` walks the same menus as the first:
+
+```
+game th06
+title start
+difficulty hard
+character marisa
+shot b
+wait until scene gameplay
+```
+
+```
+game th07
+start sakuya b lunatic
+```
+
+```
+game th08
+start youmu hard
+```
+
+```
+game th06
+title extra
+difficulty extra
+character reimu
+shot a
+wait until scene gameplay
+```
+
+```
+game th07
+title extra
+difficulty phantasm
+character sakuya
+shot a
+wait until scene gameplay
+```
+
+```
+game th08
+title extra
+difficulty extra
+character magic_team
+wait until scene gameplay
+```
+
+```
+game th06
+file wr_easy_marisa_a.rpy as replay/th6_ud0000.rpy
+title replay
+replay 0
+wait until scene gameplay
+```
+
+```
+game th07
+file wr_easy_marisa_a.rpy as replay/th7_ud0000.rpy
+title replay
+replay 0
+wait until scene gameplay
+```
+
+```
+game th08
+file finala_normal_alice.rpy as replay/th8_ud0000.rpy
+title replay
+replay 0
+wait until scene gameplay
+```
+
+A replay's slot is its index in the replay menu, which lists the
+numbered slots and then the `_ud` files. th04 gives `boot` up to the
+main menu, `difficulty D` in the options, `title ENTRY`, then
+`character C` and `shot S` on the shot selection, and `start DIFFICULTY
+CHARACTER SHOT` from them. After a run, `give_up` answers the continue
+prompt No, and `finish` takes the ending and the name entry back to the
+title menu:
+
+```
+game th04
+boot
+difficulty hard
+title start
+character marisa
+shot b
+wait until scene gameplay
+```
+
+th02 gives `title` up to the shot selection and `shot S` on it
+(`mobility`, `defense` or `attack`), and `start SHOT` from them; th01
+gives `start`. Both press as their case scripts do. A game from Stage 1
+of each:
+
+```
+game th01
+enter
+start
+```
+
+```
+game th02
+enter
+title
+shot attack
+wait until scene gameplay
+```
+
+The same plan always gives the same run.
 
 ## Recipes
 

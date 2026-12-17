@@ -1,4 +1,4 @@
-#include "replay/bot/snapshot.h"
+#include "replay/recorder/snapshot.h"
 
 #if SNAPSHOT_AVAILABLE
 

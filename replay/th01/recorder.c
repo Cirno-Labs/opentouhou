@@ -1,4 +1,4 @@
-#include "replay/bot/recorder.h"
+#include "replay/recorder.h"
 
 #include "replay/th01/harness.h"
 #include "replay/th01/start.h"
@@ -17,21 +17,33 @@
 #include "core/config.h"
 #include "core/host.h"
 #include "core/host/sdl/fonts.h"
-#include "core/io/file.h"
-
-#include <inttypes.h>
-#include <stdio.h>
-#include <string.h>
 
 // Records a th01 run as th01record, from boot, and saves it as a case
-// script. The start values are those of a case script's start lines, and
-// the run presses shot at frames 760 and 1000, as the case scripts do, to
-// get from the title into gameplay before the bot plays.
+// script whose start lines are the values that the plan's `set` steps
+// give. The expansion `start` walks from the title into gameplay.
 
-#define M_BOT_FRAME 1002
+static const char *const m_Scenes[SCENE_COUNT] = {
+    [SCENE_LOGO] = "logo",           [SCENE_TITLE] = "title",
+    [SCENE_OPTIONS] = "options",     [SCENE_GAMEPLAY] = "gameplay",
+    [SCENE_PAUSE] = "pause",         [SCENE_BONUS] = "bonus",
+    [SCENE_GAME_OVER] = "game_over", [SCENE_NAME_ENTRY] = "name_entry",
+    [SCENE_ENDING] = "ending",       [SCENE_ROUTE_SELECT] = "route_select",
+};
 
-static START_VALUE m_Starts[TH01_START_COUNT];
-static size_t m_StartCount;
+// Walks from boot into the first stage, `start`, as the case scripts do:
+// shot on the title, shot again to start.
+static const RECORDER_EXPANSION m_Expansions[] = {
+    {
+        .name = "start",
+        .body = "wait until frame 760\n"
+                "tap shot hold 1\n"
+                "wait until frame 1000\n"
+                "tap shot\n"
+                "wait until scene gameplay\n",
+    },
+};
+
+static const RECORDER_SESSION *m_Session;
 static bool m_Initialized;
 static bool m_StartApplied;
 static bool m_InGameplay;
@@ -39,46 +51,41 @@ static int16_t m_StartStage;
 static int32_t m_Lives;
 static int32_t m_Setbacks;
 
+// Returns the start values that the plan's `set` steps gave.
+static const START_VALUE *M_GetStarts(size_t *const count)
+{
+    return RecorderSession_GetStarts(m_Session, count);
+}
+
 static void M_OnStart(void *const arg, void *const data)
 {
     if (!m_StartApplied) {
         m_StartApplied = true;
-        Th01Start_Apply(m_Starts, m_StartCount, data);
+        size_t count = 0;
+        const START_VALUE *const starts = M_GetStarts(&count);
+        Th01Start_Apply(starts, count, data);
     }
 }
 
 static void M_OnBoss(void *const arg, void *const data)
 {
-    Th01Start_ApplyBoss(m_Starts, m_StartCount, data);
+    size_t count = 0;
+    const START_VALUE *const starts = M_GetStarts(&count);
+    Th01Start_ApplyBoss(starts, count, data);
 }
 
 static void M_OnStageTime(void *const arg, void *const data)
 {
-    Th01Start_ApplyStageTime(m_Starts, m_StartCount, data);
-}
-
-static RESULT M_SetStart(const char *const name, const char *const value)
-{
-    const int32_t field = Game_FindStart(&g_Th01Harness, name);
-    FAIL_IF(field < 0, "there is no start value %s", name);
-    START_VALUE start = { .field = (uint32_t)field };
-    FAIL_IF(
-        !Game_ParseValue(g_Th01Harness.starts[field].kind, value, &start.value),
-        "bad start value %s", value);
-    for (size_t i = 0; i < m_StartCount; i++) {
-        if (m_Starts[i].field == start.field) {
-            m_Starts[i] = start;
-            return OK;
-        }
-    }
-    m_Starts[m_StartCount++] = start;
-    return OK;
+    size_t count = 0;
+    const START_VALUE *const starts = M_GetStarts(&count);
+    Th01Start_ApplyStageTime(starts, count, data);
 }
 
 // Sets up the game as the native backend does, without the debouncing fix
 // that the original lacks.
-static RESULT M_Start(void)
+static RESULT M_Load(const RECORDER_SESSION *const session)
 {
+    m_Session = session;
     MUST(SdlHost_MountBuiltinFiles(Host_GetFiles()));
     MUST(SdlHost_ResetFonts(false));
     Settings_Reset();
@@ -99,18 +106,7 @@ static RESULT M_Start(void)
     return g_GameDesc.init();
 }
 
-static bool M_ScriptInput(const int32_t frame, void *const input)
-{
-    if (frame >= M_BOT_FRAME && m_InGameplay) {
-        return false;
-    }
-    *(INPUT_SAMPLE *)input = (INPUT_SAMPLE) {
-        .shot = frame == 760 || frame == 1000 || frame == 1001,
-    };
-    return true;
-}
-
-static bool M_Playing(void)
+static bool M_IsPlaying(void)
 {
     return Scene_IsOpen(SCENE_GAMEPLAY) && !Scene_IsOpen(SCENE_NAME_ENTRY);
 }
@@ -119,7 +115,7 @@ static bool M_Playing(void)
 static bool M_Tick(const void *const input)
 {
     const bool running = g_GameDesc.tick(input);
-    if (!m_InGameplay && M_Playing()) {
+    if (!m_InGameplay && M_IsPlaying()) {
         m_InGameplay = true;
         m_StartStage = g_Session->stage_id;
         m_Lives = g_Session->lives;
@@ -132,14 +128,14 @@ static bool M_Tick(const void *const input)
     return running;
 }
 
-static int32_t M_Setbacks(void)
+static int32_t M_GetSetbacks(void)
 {
     return m_Setbacks;
 }
 
 // Gives the boss's phase and the damage dealt to it while a boss runs, or the
 // cards removed otherwise, then the score and the bombs left.
-static RECORDER_SCORE M_Score(void)
+static RECORDER_SCORE M_GetScore(void)
 {
     RECORDER_SCORE score = { .count = 4 };
     if (!m_InGameplay) {
@@ -164,77 +160,27 @@ static RECORDER_SCORE M_Score(void)
 static bool M_HasEnded(void)
 {
     return m_InGameplay
-        && (!M_Playing() || g_Session->stage_id != m_StartStage);
+        && (!M_IsPlaying() || g_Session->stage_id != m_StartStage);
 }
 
-static uint32_t M_Buttons(const uint8_t *const input)
+static RECORDER_STATE M_Sample(void)
 {
-    uint32_t buttons = 0;
-    for (size_t i = 0; i < g_Th01Harness.binding_count; i++) {
-        const BINDING *const binding = &g_Th01Harness.bindings[i];
-        for (size_t j = 0; j < g_InputSchema.count; j++) {
-            const INPUT_ACTION *const action = &g_InputSchema.actions[j];
-            if (strcmp(action->name, Game_GetAction(binding)) == 0
-                && *(const bool *)(input + action->offset)) {
-                buttons |= binding->mask;
-            }
-        }
-    }
-    return buttons;
+    return (RECORDER_STATE) {
+        .playing = m_InGameplay,
+        .ended = M_HasEnded(),
+        .setbacks = M_GetSetbacks(),
+        .score = M_GetScore(),
+    };
 }
 
-static void M_WriteButtons(FILE *const file, const uint32_t buttons)
-{
-    if (buttons == 0) {
-        fputs("none", file);
-        return;
-    }
-    bool first = true;
-    for (size_t i = 0; i < g_Th01Harness.binding_count; i++) {
-        const BINDING *const binding = &g_Th01Harness.bindings[i];
-        if ((buttons & binding->mask) != 0) {
-            fprintf(file, "%s%s", first ? "" : "+", binding->name);
-            first = false;
-        }
-    }
-}
-
-// Writes the run as a case script: its frames, its start lines and a line
-// at each frame whose held buttons differ from the frame before.
+// Writes the run as a case script.
 static RESULT M_Save(
     const char *const path, const void *const inputs, const int32_t frames)
 {
-    FILE *file;
-    MUST(File_CreateText(path, &file));
-    fprintf(file, "frames %" PRId32 "\n", frames);
-    for (size_t i = 0; i < m_StartCount; i++) {
-        const COLUMN *const field = &g_Th01Harness.starts[m_Starts[i].field];
-        if (field->kind == COLUMN_I32) {
-            fprintf(
-                file, "start %s %" PRId32 "\n", field->name,
-                (int32_t)m_Starts[i].value);
-        } else {
-            fprintf(
-                file, "start %s %" PRIu32 "\n", field->name, m_Starts[i].value);
-        }
-    }
-    uint32_t held = 0;
-    for (int32_t i = 0; i < frames; i++) {
-        const uint32_t buttons =
-            M_Buttons((const uint8_t *)inputs + (size_t)i * g_InputSchema.size);
-        if (buttons != held) {
-            fprintf(file, "input %" PRId32 " ", i);
-            M_WriteButtons(file, buttons);
-            fputc('\n', file);
-            held = buttons;
-        }
-    }
-    const bool failed = ferror(file) != 0;
-    FAIL_IF(fclose(file) != 0 || failed, "cannot write %s", path);
-    return OK;
+    return RecorderGame_SaveCase(m_Session, path, nullptr, inputs, frames);
 }
 
-static void M_Stop(void)
+static void M_Unload(void)
 {
     if (m_Initialized) {
         g_GameDesc.shutdown();
@@ -248,17 +194,18 @@ int main(int argc, char **argv)
     const RECORDER_GAME game = {
         .program = "th01record",
         .input_schema = &g_InputSchema,
+        .harness = &g_Th01Harness,
         .bot_ini = "replay/th01/bot.ini",
         .max_frames = 20000,
-        .set_start = M_SetStart,
-        .start = M_Start,
-        .script_input = M_ScriptInput,
+        .scenes = m_Scenes,
+        .scene_count = SCENE_COUNT,
+        .expansions = m_Expansions,
+        .expansion_count = ARRAY_SIZE(m_Expansions),
+        .load = M_Load,
         .tick = M_Tick,
-        .setbacks = M_Setbacks,
-        .score = M_Score,
-        .has_ended = M_HasEnded,
+        .sample = M_Sample,
         .save = M_Save,
-        .stop = M_Stop,
+        .unload = M_Unload,
     };
     return Recorder_Main(&game, argc, argv);
 }

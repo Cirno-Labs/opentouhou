@@ -37,16 +37,10 @@ typedef struct {
     BOT_SEQUENCE roles[BOT_ROLE_COUNT];
 } BOT;
 
-// Sets bot up from the bot.ini at path, with the buttons of schema. Fails
-// when the file is missing, or names a role or button that does not exist.
-// A value holds one word per frame: a button name, several joined by '+'
-// to hold them in one frame, or '.' for a frame with none. A role that
-// bot.ini leaves out presses nothing.
-//
-// Example:
-// [roles]
-// shoot = shot
-// bomb = shot . shot . strike . strike
+// Sets bot up from the bot.ini at path, with the buttons of schema, such
+// as `bomb = shot . shot . strike`: one word per frame, buttons joined by
+// '+' or '.' for none. A role left out presses nothing. Fails on a missing
+// file or an unknown role or button.
 RESULT Bot_Load(BOT *bot, const char *path, const INPUT_SCHEMA *schema);
 
 // Sets bot up from size bytes of bot.ini text, as Bot_Load does.
@@ -65,3 +59,15 @@ int32_t Bot_GetLeadFrames(const BOT *bot, uint32_t roles);
 // of several frames in BOT_ROLE order plays its frames alone at the start
 // of the hold; the buttons of the other roles of one frame fill the rest.
 void Bot_WriteInput(const BOT *bot, uint32_t roles, int32_t frame, void *out);
+
+// Returns the buttons that Bot_WriteInput holds, a mask of schema action
+// indices.
+uint32_t Bot_GetPresses(const BOT *bot, uint32_t roles, int32_t frame);
+
+// Writes the buttons of presses, a mask of schema action indices, into out,
+// a struct of the schema's size, with every other field zero.
+void Bot_WritePresses(const BOT *bot, uint32_t presses, void *out);
+
+// Returns the buttons held in input, a struct of the schema's size, as a
+// mask of schema action indices.
+uint32_t Bot_ReadPresses(const BOT *bot, const void *input);

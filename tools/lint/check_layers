@@ -29,7 +29,7 @@ PC98 = [*CORE, "pc98/"]
 GAME = [*CORE, "stg/"]
 PC98_GAME = [*GAME, "pc98/"]
 # What a replay of a Windows game uses beside the game.
-REPLAY = [*GAME, "replay/harness/", "replay/bot/", "replay/retail/"]
+REPLAY = [*GAME, "replay/harness/", "replay/bot/", "replay/recorder", "replay/retail/"]
 # The helpers directly in tests/, but not the areas below it.
 TEST_HELPERS = [r"tests/[^/]+$"]
 
@@ -60,6 +60,8 @@ LAYERS = {
     "src/th09": [*GAME, "th09/"],
     "replay/harness": [*CORE, "replay/harness/"],
     "replay/bot": [*GAME, "replay/bot/"],
+    "replay": ["replay/recorder/"],
+    "replay/recorder": [*CORE, "replay/harness/", "replay/bot/", "replay/recorder"],
     "replay/dosbox": [*CORE, "replay/harness/", "replay/dosbox/"],
     "replay/retail": [*CORE, "replay/harness/", "replay/retail/"],
     "replay/th01": [
@@ -67,6 +69,7 @@ LAYERS = {
         "th01/",
         "replay/harness/",
         "replay/bot/",
+        "replay/recorder",
         "replay/dosbox/",
         "replay/th01/",
     ],
@@ -75,6 +78,7 @@ LAYERS = {
         "th02/",
         "replay/harness/",
         "replay/bot/",
+        "replay/recorder",
         "replay/dosbox/",
         "replay/th02/",
     ],
@@ -89,6 +93,7 @@ LAYERS = {
         *PC98_GAME,
         "th04/",
         "replay/bot/",
+        "replay/recorder",
         "replay/harness/",
         "replay/dosbox/",
         "replay/th04/",
@@ -105,6 +110,7 @@ LAYERS = {
         "th06/",
         "replay/harness/",
         "replay/bot/",
+        "replay/recorder",
         "replay/retail/",
         "replay/th06/",
     ],
@@ -113,6 +119,7 @@ LAYERS = {
         "th07/",
         "replay/harness/",
         "replay/bot/",
+        "replay/recorder",
         "replay/retail/",
         "replay/th07/",
     ],
@@ -121,6 +128,7 @@ LAYERS = {
         "th08/",
         "replay/harness/",
         "replay/bot/",
+        "replay/recorder",
         "replay/retail/",
         "replay/th08/",
     ],
@@ -129,6 +137,7 @@ LAYERS = {
         "th09/",
         "replay/harness/",
         "replay/bot/",
+        "replay/recorder",
         "replay/retail/",
         "replay/th09/",
     ],
@@ -158,6 +167,7 @@ LAYERS = {
         *GAME,
         "replay/harness/",
         "replay/bot/",
+        "replay/recorder",
         "replay/dosbox/",
         *TEST_HELPERS,
         "tests/replay/",

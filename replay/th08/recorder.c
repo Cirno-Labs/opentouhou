@@ -1,7 +1,8 @@
-#include "replay/bot/recorder.h"
+#include "replay/recorder.h"
 
 #include "replay/bot/bot.h"
-#include "replay/bot/snapshot.h"
+#include "replay/recorder/snapshot.h"
+#include "replay/th08/harness.h"
 #include "th08/buttons.h"
 #include "th08/data.h"
 #include "th08/game.h"
@@ -35,9 +36,10 @@
     #include <unistd.h>
 #endif
 
-// Records a th08 practice stage as th08record, or (with --ending MODE DATA RPY
-// OUT) plays an existing .rpy as a live input script into an ending and staff
-// roll and writes inputs.txt to OUT.
+// Records a th08 run as th08record, from the title that the game boots into
+// with every stage cleared, so that practice offers each stage, or (with
+// --ending MODE DATA RPY OUT) plays an existing .rpy as a live input script
+// into an ending and staff roll and writes inputs.txt to OUT.
 //
 // Modes:
 //   finala      Live Stages 1-6A clear -> Final A ending + staff roll
@@ -47,45 +49,137 @@
 //   continue6a  Live Stages 1-5 -> lose lives in 6A -> continue -> bot clears
 //               6A -> ending + staff roll
 
-typedef enum {
-    M_START_DIFFICULTY,
-    M_START_STAGE,
-    M_START_CHARACTER,
-    M_START_COUNT,
-} M_START_INDEX;
-
-typedef struct {
-    const char *name;
-    const char *const *values;
-    int32_t count;
-} M_START;
-
-static const char *const m_Difficulties[] = {
-    "easy", "normal", "hard", "lunatic", "extra",
-};
-
 static const char *const m_Stages[] = {
     "1", "2", "3", "4a", "4b", "5", "6a", "6b", "extra",
 };
 
-static const char *const m_Characters[] = {
-    "barrier_team", "magic_team", "scarlet_team", "ghost_team",
-    "reimu",        "yukari",     "marisa",       "alice",
-    "sakuya",       "remilia",    "youmu",        "yuyuko",
+static const char *const m_Scenes[SCENE_COUNT] = {
+    [SCENE_TITLE] = "title",
+    [SCENE_GAMEPLAY] = "gameplay",
+    [SCENE_SCORE_BROWSE] = "score_browse",
+    [SCENE_SCORE_ENTRY] = "score_entry",
+    [SCENE_MUSIC_ROOM] = "music_room",
+    [SCENE_ENDING] = "ending",
+    [SCENE_PAUSE] = "pause",
+    [SCENE_OPTIONS] = "options",
+    [SCENE_SELECT] = "select",
+    [SCENE_GAME_OVER] = "game_over",
+    [SCENE_BONUS] = "bonus",
+    [SCENE_SPELL_SELECT] = "spell_select",
 };
 
-static const M_START m_StartNames[M_START_COUNT] = {
+// Gives the downs from Start that pick each entry of the title menu, all
+// open as every stage is cleared.
+static const RECORDER_VALUE m_TitleEntries[] = {
+    { "start", 0 },      { "extra", 1 },  { "spell_practice", 2 },
+    { "practice", 3 },   { "replay", 4 }, { "result", 5 },
+    { "music_room", 6 }, { "option", 7 }, { "quit", 8 },
+};
+
+// Gives the downs from Normal that pick each difficulty; Extra is the
+// only one of its menu.
+static const RECORDER_VALUE m_Difficulties[] = {
+    { "easy", 3 },    { "normal", 0 }, { "hard", 1 },
+    { "lunatic", 2 }, { "extra", 0 },
+};
+
+// Gives the rights that pick each team, then each character alone, on the
+// character menu.
+static const RECORDER_VALUE m_Characters[] = {
+    { "barrier_team", 0 }, { "magic_team", 1 }, { "scarlet_team", 2 },
+    { "ghost_team", 3 },   { "reimu", 4 },      { "yukari", 5 },
+    { "marisa", 6 },       { "alice", 7 },      { "sakuya", 8 },
+    { "remilia", 9 },      { "youmu", 10 },     { "yuyuko", 11 },
+};
+
+// Gives the downs that pick each stage on the practice menu.
+static const RECORDER_VALUE m_PracticeStages[] = {
+    { "1", 0 },  { "2", 1 }, { "3", 2 },  { "4a", 3 },
+    { "4b", 4 }, { "5", 5 }, { "6a", 6 }, { "6b", 7 },
+};
+
+static const RECORDER_PARAM m_TitleParams[] = {
+    { "entry", m_TitleEntries, ARRAY_SIZE(m_TitleEntries) },
+};
+
+static const RECORDER_PARAM m_DifficultyParams[] = {
     { "difficulty", m_Difficulties, ARRAY_SIZE(m_Difficulties) },
-    { "stage", m_Stages, ARRAY_SIZE(m_Stages) },
+};
+
+static const RECORDER_PARAM m_CharacterParams[] = {
     { "character", m_Characters, ARRAY_SIZE(m_Characters) },
 };
 
-static int32_t m_Starts[M_START_COUNT] = { -1, -1, -1 };
+static const RECORDER_PARAM m_StageParams[] = {
+    { "stage", m_PracticeStages, ARRAY_SIZE(m_PracticeStages) },
+};
+
+static const RECORDER_PARAM m_ReplayParams[] = { { .name = "slot" } };
+
+static const RECORDER_PARAM m_StartParams[] = {
+    { .name = "character" },
+    { .name = "difficulty" },
+};
+
+static const RECORDER_PARAM m_PracticeParams[] = {
+    { .name = "character" },
+    { .name = "difficulty" },
+    { .name = "stage" },
+};
+
+// Walks the title's menus as a player would, one expansion per menu: the
+// title from boot, then the select's difficulty, character and practice
+// stage, or the replay menu's slot, whose replay plays from its first
+// stage at normal speed. `start` and `practice` walk them into a run.
+static const RECORDER_EXPANSION m_Expansions[] = {
+    RECORDER_EXPANSION_OF(
+        "title", m_TitleParams,
+        "wait until frame 120\n"
+        "tap down repeat $entry wait 10\n"
+        "tap shoot\n"),
+    RECORDER_EXPANSION_OF(
+        "difficulty", m_DifficultyParams,
+        "wait until scene select\n"
+        "wait until frame 240\n"
+        "wait 30\n"
+        "tap down repeat $difficulty wait 10\n"
+        "tap shoot wait 60\n"),
+    RECORDER_EXPANSION_OF(
+        "character", m_CharacterParams,
+        "wait until scene select\n"
+        "tap right repeat $character wait 10\n"
+        "tap shoot wait 60\n"),
+    RECORDER_EXPANSION_OF(
+        "stage", m_StageParams,
+        "tap down repeat $stage wait 10\n"
+        "tap shoot\n"),
+    RECORDER_EXPANSION_OF(
+        "replay", m_ReplayParams,
+        "wait 80\n"
+        "tap down repeat $slot wait 10\n"
+        "tap shoot wait 60\n"
+        "tap shoot wait 60\n"
+        "tap shoot\n"),
+    RECORDER_EXPANSION_OF(
+        "start", m_StartParams,
+        "title start\n"
+        "difficulty $difficulty\n"
+        "character $character\n"
+        "wait until scene gameplay\n"),
+    RECORDER_EXPANSION_OF(
+        "practice", m_PracticeParams,
+        "title practice\n"
+        "difficulty $difficulty\n"
+        "character $character\n"
+        "stage $stage\n"
+        "wait until scene gameplay\n"),
+};
+
 static bool m_Started;
 static int32_t m_Lives;
 static int32_t m_Setbacks;
 
-static void M_GameStartHook(void *const arg [[maybe_unused]], void *const data)
+static void M_OnGameStart(void *const arg [[maybe_unused]], void *const data)
 {
     START_STATE *const start = data;
     start->rng_seed = 0;
@@ -93,43 +187,15 @@ static void M_GameStartHook(void *const arg [[maybe_unused]], void *const data)
     start->settings.sound = false;
 }
 
-static RESULT M_SetStart(const char *const name, const char *const value)
+static RESULT M_Load(const RECORDER_SESSION *const session)
 {
-    for (int32_t i = 0; i < M_START_COUNT; i++) {
-        const M_START *const start = &m_StartNames[i];
-        if (strcmp(start->name, name) != 0) {
-            continue;
-        }
-        char names[256] = "";
-        for (int32_t j = 0; j < start->count; j++) {
-            if (Str_EqualIgnoreCase(start->values[j], value)) {
-                m_Starts[i] = j;
-                return OK;
-            }
-            snprintf(
-                names + strlen(names), sizeof(names) - strlen(names), "%s%s",
-                j > 0 ? ", " : "", start->values[j]);
-        }
-        return FAIL("%s takes one of %s, not %s", name, names, value);
-    }
-    return FAIL(
-        "there is no start value %s: give difficulty, stage and character",
-        name);
-}
-
-static RESULT M_Start(void)
-{
-    for (int32_t i = 0; i < M_START_COUNT; i++) {
-        FAIL_IF(
-            m_Starts[i] < 0, "the start value %s is missing",
-            m_StartNames[i].name);
-    }
     const HOOK_SUBSCRIPTION hook = {
         GAME_EVENT_START,
-        M_GameStartHook,
+        M_OnGameStart,
         nullptr,
     };
     MUST(Hook_SubscribeAll(&hook, 1));
+    Settings_Reset();
     MUST(g_GameDesc.init());
     m_Started = true;
     const BUTTONS_SAMPLE none = {};
@@ -139,39 +205,29 @@ static RESULT M_Start(void)
         NullHost_EndTick();
     }
     FAIL_IF(!Scene_IsOpen(SCENE_TITLE), "the game did not reach the title");
-    Session_SetCharacter((uint8_t)m_Starts[M_START_CHARACTER]);
-    Session_SetDifficulty(m_Starts[M_START_DIFFICULTY]);
-    Session_SetStage(m_Starts[M_START_STAGE]);
-    Session_SetPractice(true);
-    const SCENE_EVENT_START_ARGS start = { .kind = SCENE_EVENT_START_GAME };
-    Scene_NotifyWith(SCENE_EVENT_START, &start, sizeof(start));
+    Progress_ClearAllStages();
     m_Lives = (int32_t)g_Session->player.lives;
     m_Setbacks = 0;
     return OK;
 }
 
-static bool M_ScriptInput(
-    const int32_t frame [[maybe_unused]], void *const input [[maybe_unused]])
-{
-    return false;
-}
-
+// Runs the title's info screens within the frame, without input, as the
+// original does and native_port.c follows.
 static bool M_Tick(const void *const input)
 {
-    const bool running = g_GameDesc.tick(input);
+    bool running = g_GameDesc.tick(input);
     NullHost_EndTick();
+    const BUTTONS_SAMPLE none = {};
+    while (running && Scene_IsOpen(SCENE_TITLE) && Title_IsSplashing()) {
+        running = g_GameDesc.tick(&none);
+    }
     const int32_t lives = (int32_t)g_Session->player.lives;
     m_Setbacks += lives < m_Lives ? m_Lives - lives : 0;
     m_Lives = lives;
     return running;
 }
 
-static int32_t M_Setbacks(void)
-{
-    return m_Setbacks;
-}
-
-static RECORDER_SCORE M_Score(void)
+static RECORDER_SCORE M_GetScore(void)
 {
     return (RECORDER_SCORE) {
         .values = {
@@ -182,9 +238,16 @@ static RECORDER_SCORE M_Score(void)
     };
 }
 
-static bool M_HasEnded(void)
+// Ends the run at the result scene, which practice reaches both after a
+// clear and after the last life.
+static RECORDER_STATE M_Sample(void)
 {
-    return Scene_IsOpen(SCENE_SCORE_ENTRY);
+    return (RECORDER_STATE) {
+        .playing = Scene_IsOpen(SCENE_GAMEPLAY),
+        .ended = Scene_IsOpen(SCENE_SCORE_ENTRY),
+        .setbacks = m_Setbacks,
+        .score = M_GetScore(),
+    };
 }
 
 static RESULT M_Save(
@@ -201,7 +264,7 @@ static RESULT M_Save(
     return closed;
 }
 
-static void M_Stop(void)
+static void M_Unload(void)
 {
     if (m_Started) {
         g_GameDesc.shutdown();
@@ -628,7 +691,7 @@ static int M_RunEnding(
     const M_MODE mode, const char *const data_dir, const char *const rpy_path,
     const char *const out_path)
 {
-    Recorder_UseHost();
+    RecorderHost_Use();
     NullHost_SetInputSchema(&g_InputSchema);
     if (!Result_Log(NullHost_OpenFiles(data_dir, nullptr), LOG_LEVEL_ERROR)) {
         return 1;
@@ -1504,17 +1567,20 @@ int main(int argc, char **argv)
     const RECORDER_GAME game = {
         .program = "th08record",
         .input_schema = &g_InputSchema,
+        .harness = &g_Th08Harness,
         .bot_ini = "replay/th08/bot.ini",
         .max_frames = 216000,
-        .set_start = M_SetStart,
-        .start = M_Start,
-        .script_input = M_ScriptInput,
+        .stages = m_Stages,
+        .stage_count = ARRAY_SIZE(m_Stages),
+        .scenes = m_Scenes,
+        .scene_count = SCENE_COUNT,
+        .expansions = m_Expansions,
+        .expansion_count = ARRAY_SIZE(m_Expansions),
+        .load = M_Load,
         .tick = M_Tick,
-        .setbacks = M_Setbacks,
-        .score = M_Score,
-        .has_ended = M_HasEnded,
+        .sample = M_Sample,
         .save = M_Save,
-        .stop = M_Stop,
+        .unload = M_Unload,
     };
     return Recorder_Main(&game, argc, argv);
 }

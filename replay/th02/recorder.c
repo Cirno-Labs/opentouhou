@@ -1,5 +1,6 @@
-#include "replay/bot/recorder.h"
+#include "replay/recorder.h"
 
+#include "replay/recorder/user_files.h"
 #include "replay/th02/harness.h"
 #include "replay/th02/start.h"
 #include "th02/boss.h"
@@ -13,46 +14,73 @@
 #include "th02/stage.h"
 
 #include "core/base/hook.h"
-#include "core/base/memory.h"
 #include "core/base/utils.h"
 #include "core/config.h"
 #include "core/host.h"
 #include "core/host/sdl/fonts.h"
-#include "core/io/file.h"
-#include "core/io/reader.h"
-#include "core/vfs.h"
-#include "core/vfs/normalize.h"
 
-#include <SDL3/SDL_stdinc.h>
-#include <inttypes.h>
 #include <math.h>
-#include <stdio.h>
-#include <string.h>
 
 // Records a th02 run as th02record, from boot, and saves it as a case
-// script. The start values are those of a case script's start lines, and
-// the run presses ok at frame 700 and shot at frames 780 and 1000, as the
-// case scripts do, to get from the title through shot selection into
-// gameplay before the bot plays.
+// script whose start lines are the values that the plan's `set` steps
+// give. The expansion `start` walks from the title through the shot
+// selection into gameplay.
 
-#define M_BOT_FRAME 1002
-#define M_USER_FILES 8
+static const char *const m_Scenes[SCENE_COUNT] = {
+    [SCENE_LOGO] = "logo",
+    [SCENE_OPENING] = "opening",
+    [SCENE_TITLE] = "title",
+    [SCENE_GAMEPLAY] = "gameplay",
+    [SCENE_HIGH_SCORES] = "high_scores",
+    [SCENE_MUSIC_ROOM] = "music_room",
+    [SCENE_NAME_ENTRY] = "name_entry",
+    [SCENE_ENDING] = "ending",
+    [SCENE_PAUSE] = "pause",
+    [SCENE_BONUS] = "bonus",
+    [SCENE_GAME_OVER] = "game_over",
+    [SCENE_OPTIONS] = "options",
+    [SCENE_SELECT] = "select",
+};
 
-// Holds the files that the game writes, such as HUUHI.DAT, in memory, so
-// that each run starts without them, as a capture's empty work directory
-// does.
-typedef struct {
-    VFS_SOURCE base;
-    struct {
-        char *path;
-        void *data;
-        size_t size;
-    } files[M_USER_FILES];
-    size_t count;
-} M_USER_SOURCE;
+// Gives the rights from the middle choice, Defense, that pick each shot
+// type on the shot selection, which wraps from the right to the left.
+static const RECORDER_VALUE m_Shots[] = {
+    { "mobility", 2 },
+    { "defense", 0 },
+    { "attack", 1 },
+};
 
-static START_VALUE m_Starts[TH02_START_COUNT];
-static size_t m_StartCount;
+static const RECORDER_PARAM m_ShotParams[] = {
+    { "shot", m_Shots, ARRAY_SIZE(m_Shots) },
+};
+
+static const RECORDER_PARAM m_StartParams[] = { { .name = "shot" } };
+
+// Walks from boot into the first stage as the case scripts do, one
+// expansion per menu: `title` takes ok on the title screen and shot on
+// the menu's Start, `shot SHOT` picks the shot type and starts, and `start
+// SHOT` walks both.
+static const RECORDER_EXPANSION m_Expansions[] = {
+    {
+        .name = "title",
+        .body = "wait until frame 700\n"
+                "tap ok\n"
+                "wait until frame 780\n"
+                "tap shot\n",
+    },
+    RECORDER_EXPANSION_OF(
+        "shot", m_ShotParams,
+        "wait until frame 1000\n"
+        "tap right repeat $shot wait 30\n"
+        "tap shot\n"),
+    RECORDER_EXPANSION_OF(
+        "start", m_StartParams,
+        "title\n"
+        "shot $shot\n"
+        "wait until scene gameplay\n"),
+};
+
+static const RECORDER_SESSION *m_Session;
 static bool m_Initialized;
 static bool m_StartApplied;
 static bool m_InGameplay;
@@ -61,11 +89,19 @@ static int32_t m_Lives;
 static int32_t m_Setbacks;
 static uint8_t m_Stage;
 
+// Returns the start values that the plan's `set` steps gave.
+static const START_VALUE *M_GetStarts(size_t *const count)
+{
+    return RecorderSession_GetStarts(m_Session, count);
+}
+
 static void M_OnStart(void *const arg, void *const data)
 {
     if (!m_StartApplied) {
         m_StartApplied = true;
-        Th02Start_Apply(m_Starts, m_StartCount, data);
+        size_t count = 0;
+        const START_VALUE *const starts = M_GetStarts(&count);
+        Th02Start_Apply(starts, count, data);
     }
 }
 
@@ -73,136 +109,19 @@ static void M_OnStart(void *const arg, void *const data)
 static void M_OnBoss(void *const arg, void *const data)
 {
     const BOSS_PHASE_EVENT *const event = data;
-    Th02Start_ApplyBoss(
-        m_Starts, m_StartCount, event->damage, event->threshold);
-}
-
-static size_t M_FindUserFile(
-    const VFS_SOURCE *const base, const char *const path)
-{
-    const M_USER_SOURCE *const source = (const M_USER_SOURCE *)base;
-    for (size_t i = 0; i < source->count; i++) {
-        if (SDL_strcasecmp(source->files[i].path, path) == 0) {
-            return i;
-        }
-    }
-    return SIZE_MAX;
-}
-
-static bool M_UserContains(
-    const VFS_SOURCE *const source, const char *const path)
-{
-    return M_FindUserFile(source, path) != SIZE_MAX;
-}
-
-static RESULT M_UserOpen(
-    VFS_SOURCE *const base, const char *const path, const VFS_MODE mode,
-    READER *const out)
-{
-    const M_USER_SOURCE *const source = (const M_USER_SOURCE *)base;
-    const size_t i = M_FindUserFile(base, path);
-    FAIL_IF(i == SIZE_MAX, "%s: not written", path);
-    Reader_OpenBuffer(out, source->files[i].data, source->files[i].size, path);
-    return OK;
-}
-
-static void M_UserList(
-    const VFS_SOURCE *const base, const char *const dir,
-    void (*const visit)(void *user, const char *name), void *const user)
-{
-    const M_USER_SOURCE *const source = (const M_USER_SOURCE *)base;
-    for (size_t i = 0; i < source->count; i++) {
-        const char *const name =
-            VfsNormalize_NameBelow(source->files[i].path, dir);
-        if (name != nullptr) {
-            visit(user, name);
-        }
-    }
-}
-
-static RESULT M_UserWrite(
-    VFS_SOURCE *const base, const char *const path, const void *const data,
-    const size_t size)
-{
-    M_USER_SOURCE *const source = (M_USER_SOURCE *)base;
-    size_t i = M_FindUserFile(base, path);
-    if (i == SIZE_MAX) {
-        FAIL_IF(source->count == M_USER_FILES, "%s: too many files", path);
-        i = source->count++;
-        source->files[i].path = Mem_Dup(path, strlen(path) + 1);
-    } else {
-        Mem_Free(source->files[i].data);
-    }
-    source->files[i].data = Mem_Dup(data, size);
-    source->files[i].size = size;
-    return OK;
-}
-
-static RESULT M_UserRemove(VFS_SOURCE *const base, const char *const path)
-{
-    M_USER_SOURCE *const source = (M_USER_SOURCE *)base;
-    const size_t i = M_FindUserFile(base, path);
-    if (i != SIZE_MAX) {
-        Mem_Free(source->files[i].path);
-        Mem_Free(source->files[i].data);
-        source->files[i] = source->files[--source->count];
-    }
-    return OK;
-}
-
-static void M_UserClose(VFS_SOURCE *const base)
-{
-    M_USER_SOURCE *const source = (M_USER_SOURCE *)base;
-    for (size_t i = 0; i < source->count; i++) {
-        Mem_Free(source->files[i].path);
-        Mem_Free(source->files[i].data);
-    }
-    Mem_Free(source);
-}
-
-static const VFS_SOURCE_FUNCS m_UserFuncs = {
-    .contains = M_UserContains,
-    .open = M_UserOpen,
-    .list = M_UserList,
-    .write = M_UserWrite,
-    .close = M_UserClose,
-    .remove = M_UserRemove,
-};
-
-static void M_MountUserFiles(void)
-{
-    M_USER_SOURCE *const source = Mem_Alloc(sizeof(*source));
-    *source = (M_USER_SOURCE) {
-        .base = { .funcs = &m_UserFuncs, .name = "memory" },
-    };
-    Vfs_MountSource(Host_GetUserFiles(), "", &source->base, 0);
-}
-
-static RESULT M_SetStart(const char *const name, const char *const value)
-{
-    const int32_t field = Game_FindStart(&g_Th02Harness, name);
-    FAIL_IF(field < 0, "there is no start value %s", name);
-    START_VALUE start = { .field = (uint32_t)field };
-    FAIL_IF(
-        !Game_ParseValue(g_Th02Harness.starts[field].kind, value, &start.value),
-        "bad start value %s", value);
-    for (size_t i = 0; i < m_StartCount; i++) {
-        if (m_Starts[i].field == start.field) {
-            m_Starts[i] = start;
-            return OK;
-        }
-    }
-    m_Starts[m_StartCount++] = start;
-    return OK;
+    size_t count = 0;
+    const START_VALUE *const starts = M_GetStarts(&count);
+    Th02Start_ApplyBoss(starts, count, event->damage, event->threshold);
 }
 
 // Sets up the game as the native backend does for a case without the
 // bomb profile.
-static RESULT M_Start(void)
+static RESULT M_Load(const RECORDER_SESSION *const session)
 {
+    m_Session = session;
     MUST(SdlHost_MountBuiltinFiles(Host_GetFiles()));
     MUST(SdlHost_ResetFonts(false));
-    M_MountUserFiles();
+    RecorderUserFiles_Mount();
     Settings_Reset();
     m_StartApplied = false;
     m_InGameplay = false;
@@ -218,23 +137,11 @@ static RESULT M_Start(void)
     return g_GameDesc.init();
 }
 
-static bool M_ScriptInput(const int32_t frame, void *const input)
-{
-    if (frame >= M_BOT_FRAME && m_InGameplay) {
-        return false;
-    }
-    *(INPUT_SAMPLE *)input = (INPUT_SAMPLE) {
-        .ok = frame == 700 || frame == 701,
-        .shot = frame == 780 || frame == 781 || frame >= 1000,
-    };
-    return true;
-}
-
 // Gives the game the clock samples that the native backend's frame clock
 // gives it, so that a capture of the saved script plays the same run.
 // Counts each life lost in play as a setback and keeps the boss's damage.
 // Returns whether gameplay runs a stage, its bonus or its leave wipe.
-static bool M_Playing(void)
+static bool M_IsPlaying(void)
 {
     return Scene_IsOpen(SCENE_GAMEPLAY) && !Scene_IsOpen(SCENE_GAME_OVER);
 }
@@ -252,7 +159,7 @@ static bool M_Tick(const void *const input)
     raw.clock_count = sizeof(clocks) / sizeof(clocks[0]);
     m_Frame++;
     const bool running = g_GameDesc.tick(&raw);
-    const bool playing = M_Playing();
+    const bool playing = M_IsPlaying();
     if (!m_InGameplay && playing) {
         m_InGameplay = true;
         m_Stage = g_Session->stage;
@@ -268,7 +175,7 @@ static bool M_Tick(const void *const input)
     return running;
 }
 
-static int32_t M_Setbacks(void)
+static int32_t M_GetSetbacks(void)
 {
     return m_Setbacks;
 }
@@ -276,7 +183,7 @@ static int32_t M_Setbacks(void)
 // Gives the stage, then the game's own score with the points still
 // counting up: a run scores by killing, collecting and getting on through
 // the stage, and a dialogue or any wait adds nothing to it.
-static RECORDER_SCORE M_Score(void)
+static RECORDER_SCORE M_GetScore(void)
 {
     RECORDER_SCORE score = { .count = 2 };
     if (!m_InGameplay) {
@@ -290,77 +197,27 @@ static RECORDER_SCORE M_Score(void)
 // Ends the run when play ends, as at a game over or the ending.
 static bool M_HasEnded(void)
 {
-    return m_InGameplay && !M_Playing();
+    return m_InGameplay && !M_IsPlaying();
 }
 
-static uint32_t M_Buttons(const uint8_t *const input)
+static RECORDER_STATE M_Sample(void)
 {
-    uint32_t buttons = 0;
-    for (size_t i = 0; i < g_Th02Harness.binding_count; i++) {
-        const BINDING *const binding = &g_Th02Harness.bindings[i];
-        for (size_t j = 0; j < g_InputSchema.count; j++) {
-            const INPUT_ACTION *const action = &g_InputSchema.actions[j];
-            if (strcmp(action->name, Game_GetAction(binding)) == 0
-                && *(const bool *)(input + action->offset)) {
-                buttons |= binding->mask;
-            }
-        }
-    }
-    return buttons;
+    return (RECORDER_STATE) {
+        .playing = m_InGameplay,
+        .ended = M_HasEnded(),
+        .setbacks = M_GetSetbacks(),
+        .score = M_GetScore(),
+    };
 }
 
-static void M_WriteButtons(FILE *const file, const uint32_t buttons)
-{
-    if (buttons == 0) {
-        fputs("none", file);
-        return;
-    }
-    bool first = true;
-    for (size_t i = 0; i < g_Th02Harness.binding_count; i++) {
-        const BINDING *const binding = &g_Th02Harness.bindings[i];
-        if ((buttons & binding->mask) != 0) {
-            fprintf(file, "%s%s", first ? "" : "+", binding->name);
-            first = false;
-        }
-    }
-}
-
-// Writes the run as a case script: its frames, its start lines and a line
-// at each frame whose held buttons differ from the frame before.
+// Writes the run as a case script.
 static RESULT M_Save(
     const char *const path, const void *const inputs, const int32_t frames)
 {
-    FILE *file;
-    MUST(File_CreateText(path, &file));
-    fprintf(file, "frames %" PRId32 "\n", frames);
-    for (size_t i = 0; i < m_StartCount; i++) {
-        const COLUMN *const field = &g_Th02Harness.starts[m_Starts[i].field];
-        if (field->kind == COLUMN_I32) {
-            fprintf(
-                file, "start %s %" PRId32 "\n", field->name,
-                (int32_t)m_Starts[i].value);
-        } else {
-            fprintf(
-                file, "start %s %" PRIu32 "\n", field->name, m_Starts[i].value);
-        }
-    }
-    uint32_t held = 0;
-    for (int32_t i = 0; i < frames; i++) {
-        const uint32_t buttons =
-            M_Buttons((const uint8_t *)inputs + (size_t)i * g_InputSchema.size);
-        if (buttons != held) {
-            fprintf(file, "input %" PRId32 " ", i);
-            M_WriteButtons(file, buttons);
-            fputc('\n', file);
-            held = buttons;
-        }
-    }
-    const bool failed = ferror(file) != 0;
-    FAIL_IF(fclose(file) != 0 || failed, "cannot write %s", path);
-    return OK;
+    return RecorderGame_SaveCase(m_Session, path, nullptr, inputs, frames);
 }
 
-static void M_Stop(void)
+static void M_Unload(void)
 {
     if (m_Initialized) {
         g_GameDesc.shutdown();
@@ -374,17 +231,18 @@ int main(int argc, char **argv)
     const RECORDER_GAME game = {
         .program = "th02record",
         .input_schema = &g_InputSchema,
+        .harness = &g_Th02Harness,
         .bot_ini = "replay/th02/bot.ini",
         .max_frames = 400000,
-        .set_start = M_SetStart,
-        .start = M_Start,
-        .script_input = M_ScriptInput,
+        .scenes = m_Scenes,
+        .scene_count = SCENE_COUNT,
+        .expansions = m_Expansions,
+        .expansion_count = ARRAY_SIZE(m_Expansions),
+        .load = M_Load,
         .tick = M_Tick,
-        .setbacks = M_Setbacks,
-        .score = M_Score,
-        .has_ended = M_HasEnded,
+        .sample = M_Sample,
         .save = M_Save,
-        .stop = M_Stop,
+        .unload = M_Unload,
     };
     return Recorder_Main(&game, argc, argv);
 }
