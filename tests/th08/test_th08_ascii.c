@@ -613,12 +613,72 @@ TEST(a_replay_shows_its_recorded_frame_rate_under_the_play_area)
     Session_SetPlaying(true);
     Session_SetReplay(true);
     Ascii_SetFrameRate(59.5f);
+    // The load starts the timer; a draw measures once half a second
+    // passed since.
+    Ascii_MeasureLoad();
+    g_FakeHost.wall_clock += 1000;
     M_Draw();
     // "59.50fps", then the replay's 60.
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 10);
     CHECK(M_X(8) == 383.5f && M_Y(8) == 447.5f);
     CHECK_EQ_INT(M_Color(8), COLOR_ARGB(0xff, 0xff, 0xff, 0xd0));
     CHECK_EQ_INT(g_AsciiText->color, COLOR_WHITE);
+    Session_SetReplay(false);
+    Session_SetPlaying(false);
+    M_Teardown();
+}
+
+TEST(a_replay_shows_its_recorded_frame_rate_only_from_a_measurement)
+{
+    M_Setup("replay_rate_timed");
+    Replay_Reset();
+    Session_SetPlaying(true);
+    Session_SetReplay(true);
+    Ascii_SetFrameRate(59.5f);
+    // The load measures without showing the rate; a draw 499 ms later
+    // does not measure.
+    Ascii_MeasureLoad();
+    g_FakeHost.wall_clock += 1000;
+    Ascii_MeasureLoad();
+    g_FakeHost.wall_clock += 499;
+    M_Draw();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 8);
+    Session_SetReplay(false);
+    Session_SetPlaying(false);
+    M_Teardown();
+}
+
+TEST(a_clock_that_went_back_starts_the_replay_rate_timer_again)
+{
+    M_Setup("replay_rate_back");
+    Replay_Reset();
+    Session_SetPlaying(true);
+    Session_SetReplay(true);
+    Ascii_SetFrameRate(59.5f);
+    g_FakeHost.wall_clock += 1000;
+    Ascii_MeasureLoad();
+    // 600 ms back: the draw starts the timer there and does not measure.
+    g_FakeHost.wall_clock -= 600;
+    M_Draw();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 8);
+    Session_SetReplay(false);
+    Session_SetPlaying(false);
+    M_Teardown();
+}
+
+TEST(a_dropped_calc_skips_the_replay_rate_measurement)
+{
+    M_Setup("replay_rate_dropped");
+    Replay_Reset();
+    Session_SetPlaying(true);
+    Session_SetReplay(true);
+    Ascii_SetFrameRate(59.5f);
+    Ascii_MeasureLoad();
+    g_FakeHost.wall_clock += 1000;
+    Ascii_SkipMeasure(true);
+    M_Draw();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 8);
+    Ascii_SkipMeasure(false);
     Session_SetReplay(false);
     Session_SetPlaying(false);
     M_Teardown();

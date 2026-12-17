@@ -76,8 +76,8 @@ typedef struct {
     ASCII_STRING strings[ASCII_STRING_COUNT];
     int32_t string_count;
     char frame_rate[32];
-    // The replay's recorded frame rate, from the last frame rate measured
-    // in a replay; shown at the play area's bottom right.
+    // The replay's recorded frame rate at the last measurement of a frame
+    // that drew in a replay; shown at the play area's bottom right.
     char replay_rate[8];
     bool hide_frame_rate;
     uint32_t color;
@@ -128,9 +128,16 @@ void Ascii_StartScripts(void);
 // clears and starts again at its end.
 void Ascii_RunLoadCalcs(int32_t calcs);
 
-// Updates the frame rate shown at the bottom of the screen and, in a
-// replay, the recorded frame rate shown under the play area.
+// Updates the frame rate shown at the bottom of the screen.
 void Ascii_SetFrameRate(float rate);
+
+// Measures as the original's DrawFps does as a stage's load ends, without
+// showing the replay's recorded rate.
+void Ascii_MeasureLoad(void);
+
+// Skips DrawFps's measurement while skip is set, as the original does in
+// a calc dropped in slow mode.
+void Ascii_SkipMeasure(bool skip);
 
 void Ascii_SetColor(uint32_t color);
 
