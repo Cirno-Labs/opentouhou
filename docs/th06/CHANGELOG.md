@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed how the game frees its sound effects when it quits: all at
+  once instead of one by one, so it quits a little sooner.
 - Fixed the soft edges of the game's text, such as spell card names,
   which were blurrier than in the original.
 - Fixed the strokes of the game's bold text, such as spell card names,
@@ -19,6 +21,10 @@
   which the bomb's shade darkened, unlike the original.
 - Fixed the columns of yellow lights in stage 3's background, which
   the original hides behind the ground.
+- Fixed the width of the English patch's lines that hold a symbol, such
+  as an arrow, which were a few pixels wider than in the original.
+- Fixed the loading of a damaged sprite file, which took gigabytes of
+  memory before it failed: it now fails at once.
 
 ## 1.1.0 (2026-12-14)
 
