@@ -25,6 +25,8 @@
   as "Resurrection Butterfly -10% Reflowering-", which showed twice.
 - Fixed the number that the key configuration shows for the gamepad's
   start button, the menu's default: 04 as in the original, not 07.
+- Fixed the default joystick buttons of the menu and skip, which were
+  the other way round from the original's: menu is button 4, skip 3.
 
 ## 1.1.0 (2026-12-14)
 
