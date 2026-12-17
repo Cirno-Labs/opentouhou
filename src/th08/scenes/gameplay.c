@@ -183,9 +183,9 @@ static void M_PlayMusic(void)
 
 // Starts the stage: a new game unless the stage before was cleared, the
 // replay's stage, then the stage's modules, the recording and the music.
-// Last, holds the screen effects for two counts, as the end of the
-// original's loading thread does. Sets *replay_failed when the replay or its
-// stage fails to load.
+// Last, holds the screen effects for two counts and ends the loading
+// fade, as the end of the original's loading thread does. Sets
+// *replay_failed when the replay or its stage fails to load.
 static RESULT M_StartStage(bool *const replay_failed)
 {
     Session_UpdateShotIndex();
@@ -238,6 +238,7 @@ static RESULT M_StartStage(bool *const replay_failed)
     Gui_ShowBossName();
     M_PlayMusic();
     ScreenEffect_StopFor(2);
+    ScreenEffect_EndLoadingFade();
     return OK;
 }
 
@@ -411,6 +412,9 @@ static RESULT M_Begin(const SCENE from)
         Session_SetRetried(false);
     }
     Session_SetStageFrames(0);
+    if (from == SCENE_TITLE) {
+        ScreenEffect_StartLoadingFade();
+    }
     bool replay_failed = false;
     const RESULT started = M_StartStage(&replay_failed);
     if (!IS_OK(started)) {
