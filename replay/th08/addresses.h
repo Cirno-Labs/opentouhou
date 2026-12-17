@@ -63,6 +63,12 @@ typedef struct {
 static_assert(offsetof(RETAIL_RNG, generated) == 0x04);
 #define RETAIL_RNG_AT ((RETAIL_RNG *)0x0164d520)
 
+// g_AsciiText.frameCounter (0x4cce20 + 0x8284): the calcs that
+// AsciiText::OnUpdate ran, which time the boss markers' flash. The
+// start-up loading thread adds the element, so the calcs of start-up
+// that it counts depend on the machine.
+#define RETAIL_ASCII_FRAME_COUNTER (*(uint32_t *)0x004d50a4)
+
 // g_App at 0x17ce758.
 typedef struct {
     uint8_t pad_0000[0x158];

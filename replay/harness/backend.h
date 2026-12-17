@@ -148,7 +148,8 @@ typedef struct {
     void (*sample)(void *context, uint32_t *row);
     // Returns whether the game rests at its main menu with no run going.
     bool (*idle)(void *context);
-    // Sets the gameplay RNG to the game's fixed state before the first
+    // Sets the gameplay RNG, and any counter that the original's start-up
+    // leaves to the machine, to the game's fixed state before the first
     // calc, or nullptr when the game's own start hook does.
     void (*seed)(void *context);
     // Requests a full repaint: the game draws its whole screen again over

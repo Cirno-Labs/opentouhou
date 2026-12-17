@@ -52,6 +52,7 @@ static void M_Seed(void *const context)
 {
     RETAIL_RNG_AT->seed = 0;
     RETAIL_RNG_AT->generated = 0;
+    RETAIL_ASCII_FRAME_COUNTER = 0;
 }
 
 static void M_RequestFullRepaint(void *const context)
