@@ -1,3 +1,8 @@
+// getpid is POSIX, which strict C23 hides.
+#ifndef _WIN32
+    #define _POSIX_C_SOURCE 200809L
+#endif
+
 #include "core/io/reader.h"
 
 #include "core/base/assert.h"
@@ -10,9 +15,16 @@
 #include <stdckdint.h>
 #include <stdio.h>
 #include <string.h>
+#ifndef _WIN32
+    #include <unistd.h>
+#endif
 
 struct READER_FILE {
     SDL_IOStream *stream;
+#ifndef _WIN32
+    // Gives the process that opened stream.
+    pid_t pid;
+#endif
     char *path;
     char *error;
     size_t size;
@@ -23,11 +35,35 @@ struct READER_FILE {
 
 static const uint8_t m_NoData[1];
 
+// Opens the file again in a fork()ed copy of the process that opened it:
+// both streams would share one file offset, so copies that read at once,
+// such as the replay recorder's, would read each other's bytes.
+static bool M_OwnStream(READER_FILE *const file)
+{
+#ifndef _WIN32
+    const pid_t pid = getpid();
+    if (file->pid == pid) {
+        return true;
+    }
+    char *const system_path = IoBackend_SystemPath(file->path);
+    SDL_IOStream *const stream = SDL_IOFromFile(system_path, "rb");
+    Mem_Free(system_path);
+    if (stream == nullptr) {
+        return false;
+    }
+    SDL_CloseIO(file->stream);
+    file->stream = stream;
+    file->pid = pid;
+#endif
+    return true;
+}
+
 static bool M_ReadStream(
     READER_FILE *const file, const size_t offset, uint8_t *const buffer,
     const size_t size)
 {
-    bool read = SDL_SeekIO(file->stream, (Sint64)offset, SDL_IO_SEEK_SET) >= 0;
+    bool read = M_OwnStream(file)
+        && SDL_SeekIO(file->stream, (Sint64)offset, SDL_IO_SEEK_SET) >= 0;
     size_t total = 0;
     while (read && total < size) {
         const size_t count =
@@ -251,6 +287,9 @@ RESULT Reader_OpenFile(READER *const reader, const char *const path)
 
     READER_FILE *const file = Mem_AllocZ(sizeof(*file));
     file->stream = stream;
+#ifndef _WIN32
+    file->pid = getpid();
+#endif
     file->path = Str_Dup(path);
     file->size = (size_t)size;
     reader->file = file;
