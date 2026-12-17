@@ -157,7 +157,8 @@ static void M_SetShake(const float shake)
     Anm_SetShake(x, y);
 }
 
-// Ends without clearing the offset; th08/ascii's draw clears it.
+// Ends without clearing the offset; the next calc and th08/ascii's draw
+// clear it.
 static CHAIN_STATUS M_Shake(void *const arg)
 {
     M_EFFECT *const effect = arg;

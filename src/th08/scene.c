@@ -1,5 +1,6 @@
 #include "th08/scene.h"
 
+#include "th08/anm.h"
 #include "th08/ascii.h"
 #include "th08/buttons.h"
 #include "th08/loading.h"
@@ -105,6 +106,9 @@ static CHAIN_STATUS M_Calc(void *const arg)
 {
     const int32_t load_calcs = m_LoadCalcs;
     m_LoadCalcs = -1;
+    // Each calc starts unshaken, also one that a replay's skip restarts,
+    // so a shake that ends there leaves the frame unshaken.
+    Anm_SetShake(0.0f, 0.0f);
     Loading_Step();
     if (!g_Gameplay->calc_dropped) {
         Buttons_Update();
