@@ -143,14 +143,21 @@ The verbs:
   game's replay menu. It reads SRC as the plan is parsed, and comes
   before the steps that play. A file that a plan names is an attachment
   of its case when the plan is one, else a path beside the plan file.
-- `rpy FILE` plays the game's own replay FILE live (th06), from the
+- `rpy FILE` plays the game's own replay FILE live (th06-th08), from the
   first stage of its run, which the plan entered with the same
   difficulty and shot. It steers the generator to the seed that the
   replay's first stage starts on, by restarts from the pause menu that
   forks of the game measure ahead, then plays each stage's presses,
   checked to start on the replay's seed; past them it holds shoot, or
-  skip through a dialogue. It ends at its goal, such as `until stage
-  6`, else when the game is cleared or the run ends.
+  skip through a dialogue. Where restarts alone cannot reach the seed's
+  parity, as their restarts and stage frames draw even counts, th07 and
+  th08 lose a run and save a replay, which draws an odd count. th08
+  also times each stage's handover, whose frame decides the next
+  stage's seed, and answers the choice of final stage after stage 5
+  toward the replay's. It ends at its goal, such as `until stage 6`,
+  else when the game is cleared or the run ends.
+- `lose` flies up into the stage without shooting until the last life
+  is lost, or until its goal, such as `until scene ending`.
 - `set FIELD VALUE...` sets start fields of the game's harness, which
   the game applies as its run starts, as it does a case's `[start]`.
 - `enter` marks the run's start: the frame from which `save replay`
@@ -198,9 +205,10 @@ entry, Extra and practice stage is open, and give:
   DIFFICULTY`) into the first stage of a game, and `practice` with the
   same arguments and a stage into a practice stage.
 
-th06 also gives `finish`, from the last stage's clear through the
+th06-th08 also give `finish`, from the last stage's clear through the
 ending and the staff roll, the score entry and its replay prompt, to the
-title. A run into the ending from a replay:
+title, and th08 `continue`, which answers the continue prompt Yes. A
+run into the ending from a replay:
 
 ```
 game th06

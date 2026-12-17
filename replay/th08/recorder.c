@@ -171,6 +171,14 @@ static const RECORDER_EXPANSION m_Expansions[] = {
         "tap right repeat $character wait 10\n"
         "tap shoot\n"
         "wait until scene gameplay\n"),
+    // Answers the continue prompt that the last life's loss opens Yes, as
+    // the cursor rests on No.
+    {
+        .name = "continue",
+        .body = "wait 50\n"
+                "tap up wait 10\n"
+                "tap shoot\n",
+    },
     // Plays from the last stage's clear through the ending and the staff
     // roll, then the score entry: Menu ends the name, Shoot leaves the
     // statistics once they take it, 90 frames in, Right moves the replay
