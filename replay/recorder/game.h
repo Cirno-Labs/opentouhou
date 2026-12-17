@@ -122,6 +122,10 @@ typedef struct {
     // Starts the same run again from the title's menu up to its first
     // stage, as steering a seed (steer.h) does.
     RESULT (*restart)(RECORDER_SESSION *session);
+    // Optional: loses the run and saves a replay in way, of flip_ways, to
+    // flip the generator's parity, then restarts.
+    RESULT (*flip)(RECORDER_SESSION *session, int32_t way);
+    int32_t flip_ways;
     // Gives the buttons that hurry a dialogue.
     uint32_t skip;
 } RECORDER_REPLAY_HOOKS;
