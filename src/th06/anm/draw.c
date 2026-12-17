@@ -187,6 +187,14 @@ GFX_VIEW Anm_GetScreenView(const VIEWPORT viewport, const uint32_t id)
 
 void Anm_DrawRect(const GFX_RECT rect, const uint32_t color)
 {
+    GFX_VIEW view = GfxView_GetScreen();
+    view.id = ANM_VIEW_SCREEN;
+    Anm_DrawRectIn(&view, rect, color);
+}
+
+void Anm_DrawRectIn(
+    const GFX_VIEW *const view, const GFX_RECT rect, const uint32_t color)
+{
     const float x0 = (float)rect.x;
     const float y0 = (float)rect.y;
     const float x1 = (float)(rect.x + rect.width);
@@ -198,9 +206,7 @@ void Anm_DrawRect(const GFX_RECT rect, const uint32_t color)
         { { x1, y1, 0.0f }, rgba, {} },
         { { x0, y1, 0.0f }, rgba, {} },
     };
-    GFX_VIEW view = GfxView_GetScreen();
-    view.id = ANM_VIEW_SCREEN;
-    Gfx_SetView(&view);
+    Gfx_SetView(view);
     Gfx_DrawQuad(
         &(GFX_STATE) { .blend = GFX_BLEND_ALPHA, .alpha_test = true }, nullptr,
         vertices, 0);

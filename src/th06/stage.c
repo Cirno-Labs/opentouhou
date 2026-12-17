@@ -568,10 +568,12 @@ static CHAIN_STATUS M_Draw2(void *const arg)
         M_DrawLayer(2);
         M_DrawLayer(3);
         if (m_Stage.spell_card.state == 1) {
-            Anm_DrawRect(
-                (GFX_RECT) { 32, 16, 384, 448 },
-                (uint32_t)(uint8_t)(m_Stage.spell_card.frames * 255 / 60)
-                    << 24);
+            const GFX_VIEW view =
+                Anm_GetScreenView(g_Playfield->viewport, ANM_VIEW_PLAY_AREA);
+            const uint8_t alpha =
+                (uint8_t)(m_Stage.spell_card.frames * 255 / 60);
+            Anm_DrawRectIn(
+                &view, (GFX_RECT) { 32, 16, 384, 448 }, (uint32_t)alpha << 24);
         }
     }
     if (m_Stage.spell_card.state >= 1) {

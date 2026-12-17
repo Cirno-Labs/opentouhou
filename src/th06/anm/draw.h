@@ -36,6 +36,10 @@ GFX_VIEW Anm_GetScreenView(VIEWPORT viewport, uint32_t id);
 // depth.
 void Anm_DrawRect(GFX_RECT rect, uint32_t color);
 
+// Draws rect as Anm_DrawRect does, through view: the original's
+// pre-transformed quads are clipped to the viewport they meet.
+void Anm_DrawRectIn(const GFX_VIEW *view, GFX_RECT rect, uint32_t color);
+
 // Draws a sprite with pixel rounding or rotation around its rounded center.
 // Skips hidden sprites without changing the VM.
 void Anm_Draw(const ANM_VM *vm, const ANM_DRAW *draw);

@@ -76,7 +76,10 @@ static void M_Dim(void)
     } else {
         alpha = 176;
     }
-    Anm_DrawRect((GFX_RECT) { 32, 16, 384, 448 }, (uint32_t)alpha << 24);
+    const GFX_VIEW view =
+        Anm_GetScreenView(g_Playfield->viewport, ANM_VIEW_PLAY_AREA);
+    Anm_DrawRectIn(
+        &view, (GFX_RECT) { 32, 16, 384, 448 }, (uint32_t)alpha << 24);
 }
 
 void Bomb_Place(ANM_VM *const vm, const VEC3 pos, const bool offset)

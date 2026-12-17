@@ -15,6 +15,8 @@
   the original's.
 - Fixed the number of the menu button of a gamepad in the key
   configuration, which showed 07 instead of the original's 04.
+- Fixed the edges of the play area while a bomb shakes the screen,
+  which the bomb's shade darkened, unlike the original.
 
 ## 1.1.0 (2026-12-14)
 
