@@ -61,20 +61,21 @@ typedef struct {
     CHAIN_STATUS (*update)(M_OPTIONS *options);
 } M_PAGE_STRATEGY;
 
-// Names the gamepad buttons that the configuration assigns, in the order
-// of their codes, so that it shows each as a number, as the original shows
-// its pad's button numbers. The d-pad is left out: like the sticks and the
-// hats, it moves the cursor only, as the pad's directions do in the
-// original.
+// Names the gamepad buttons that the configuration assigns, so that it
+// shows each as a number, as the original shows its pad's button numbers.
+// The default buttons come first, in the order of the original's default
+// numbers: shoot 0, bomb 1, focus 2, skip 3, menu 4. The d-pad is left out:
+// like the sticks and the hats, it moves the cursor only, as the pad's
+// directions do in the original.
 static const char *const m_GamepadButtons[] = {
     "south",
     "east",
     "west",
     "north",
+    "start",
     "left_shoulder",
     "right_shoulder",
     "back",
-    "start",
     "guide",
     "left_stick_press",
     "right_stick_press",

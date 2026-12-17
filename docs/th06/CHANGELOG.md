@@ -15,6 +15,8 @@
   it now fades between corners as in the original.
 - Fixed the soft edges of some sprites, which differed slightly from
   the original's.
+- Fixed the number of the menu button of a gamepad in the key
+  configuration, which showed 07 instead of the original's 04.
 
 ## 1.1.0 (2026-12-14)
 
