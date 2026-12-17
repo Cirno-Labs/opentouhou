@@ -541,6 +541,21 @@ class CompareRetailTest(unittest.TestCase):
         )
         self.assertIn("--fast", command)
 
+    def test_a_stored_compare_keeps_the_stored_shot_of_each_kept_pair(self) -> None:
+        entry = self.dir / "store" / "case"
+        (entry / "shots").mkdir(parents=True)
+        for frame in ("000600", "001200"):
+            (entry / "shots" / f"{frame}.png").write_bytes(frame.encode())
+        out = self.dir / "grid" / "case"
+        (out / "native" / "delta").mkdir(parents=True)
+        (out / "native" / "delta" / "001200.png").write_bytes(b"delta")
+
+        MODULE.copy_stored_originals(entry, out)
+
+        shots = out / "retail" / "shots"
+        self.assertEqual(sorted(p.name for p in shots.iterdir()), ["001200.png"])
+        self.assertEqual((shots / "001200.png").read_bytes(), b"001200")
+
 
 if __name__ == "__main__":
     unittest.main()
