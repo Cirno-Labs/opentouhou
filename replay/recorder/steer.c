@@ -199,11 +199,49 @@ bool RecorderSteer_Probe(
 #endif
 }
 
+typedef struct {
+    RECORDER_SESSION *session;
+    int32_t way;
+} M_FLIP;
+
+// Gives the draws from here to the seed of the stage that a flip by the
+// way starts, or -1.
+static void M_ProbeFlip(void *const arg, void *const result)
+{
+    const M_FLIP *const flip = arg;
+    const RECORDER_REPLAY_HOOKS *const hooks = M_GetHooks(flip->session);
+    const uint16_t start = hooks->rng_seed();
+    int32_t *const draws = result;
+    *draws = -1;
+    if (IS_OK(hooks->flip(flip->session, flip->way))) {
+        const uint16_t seed = hooks->sample().seed;
+        *draws = RecorderSteer_GetDistance(flip->session, start, seed);
+    }
+}
+
+// Flips the parity of the restarts' landings: plays the first way whose
+// draws to the next stage's seed differ in parity from a restart's.
+static RESULT M_Flip(RECORDER_SESSION *const s, const int32_t restart)
+{
+    const RECORDER_REPLAY_HOOKS *const hooks = M_GetHooks(s);
+    for (int32_t way = 0; way < hooks->flip_ways; way++) {
+        M_FLIP flip = { .session = s, .way = way };
+        int32_t draws = -1;
+        RecorderSteer_Probe(M_ProbeFlip, &flip, &draws, sizeof(draws));
+        if (draws >= 0 && (draws - restart) % 2 != 0) {
+            printf("flipping the parity by way %d\n", way);
+            return hooks->flip(s, way);
+        }
+    }
+    return FAIL("no way of the flip changes the parity");
+}
+
 // A restart draws one of a few counts, by the frame it quits on, and
 // holding presses in the stage draws counts that a fork measures ahead.
 // Each cycle looks for the frames of a hold after which a restart lands
 // on target, verified in a fork, and otherwise idles a few frames and
-// restarts, which moves the generator on.
+// restarts, which moves the generator on. Where no restart can land on
+// target's parity, the game's flip hook flips it.
 RESULT RecorderSteer_ToSeed(RECORDER_SESSION *const s, const uint16_t target)
 {
     const RECORDER_REPLAY_HOOKS *const hooks = M_GetHooks(s);
@@ -219,6 +257,7 @@ RESULT RecorderSteer_ToSeed(RECORDER_SESSION *const s, const uint16_t target)
         shoot | Bot_GetPresses(bot, 1u << BOT_ROLE_right, 0),
     };
     M_COSTS costs = {};
+    int32_t flips = 0;
     for (int32_t cycle = 0; cycle < M_CYCLES_MAX; cycle++) {
         if (hooks->sample().seed == target) {
             printf("steered to 0x%04x in %d cycles\n", target, cycle);
@@ -233,6 +272,16 @@ RESULT RecorderSteer_ToSeed(RECORDER_SESSION *const s, const uint16_t target)
         FAIL_IF(costs.count == 0, "a restart did not lead into the stage");
         const int32_t now =
             RecorderSteer_GetDistance(s, hooks->rng_seed(), target);
+        bool odd = true;
+        for (int32_t i = 0; i < costs.count; i++) {
+            odd = odd && (now - costs.values[i]) % 2 != 0;
+        }
+        if (odd && hooks->flip != nullptr) {
+            FAIL_IF(flips >= 4, "%d flips kept the parity", flips);
+            MUST(M_Flip(s, costs.values[0]));
+            flips++;
+            continue;
+        }
         uint32_t presses = 0;
         for (size_t i = 0; i < ARRAY_SIZE(holds) && idle < 0; i++) {
             presses = holds[i];
