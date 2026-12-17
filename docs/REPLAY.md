@@ -257,8 +257,11 @@ configured in a git-excluded `.replay-remote.ini`. capture-retail
 stores the original's frames of cases (`--frames SPEC`, `--force`) in
 `wsl_retail_store/GAME`, and compare-stored compares the port with them
 and brings the run back flat with `--out OUT --name NAME`, as
-compare-retail does. The store sits on a Windows drive, a `/mnt/DRIVE/`
-path, where the Windows runs read it:
+compare-retail does. The run comes back with rsync, which skips the
+files that did not change, so the same `--name` again copies only the
+new frames; each case of the run replaces its own files in OUT/NAME and
+the other cases there stay. The store sits on a Windows drive, a
+`/mnt/DRIVE/` path, where the Windows runs read it:
 
 ```ini
 [remote]
