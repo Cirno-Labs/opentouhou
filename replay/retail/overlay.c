@@ -27,6 +27,19 @@
 //
 // Only O gives the private paths, files or directories below G, so a
 // scripted run starts without the player's saves.
+//
+// The originals are Shift-JIS programs: they pass their paths to the
+// narrow functions in code page 932, whatever the system's ANSI code page
+// is. The hooks turn them into UTF-8 as they take them, and names that go
+// back to a game into code page 932 again. In between the overlay works in
+// UTF-8, as the staged paths are, and reaches Windows only through the wide
+// functions. th06 names its data files in Japanese.
+
+#define GAME_CODE_PAGE 932
+
+// Holds a path in UTF-8, which takes up to 3 bytes for each character of
+// the code page 932 path of MAX_PATH bytes that it comes from.
+#define M_PATH_SIZE (MAX_PATH * 3)
 
 #define MAX_FIND_HANDLES 64
 #define MAX_MEMORY_HANDLES 16
@@ -68,9 +81,9 @@ typedef struct {
 
 static wchar_t m_GameDirW[MAX_PATH];
 static wchar_t m_WorkDirW[MAX_PATH];
-static char m_GameDirA[MAX_PATH];
-static size_t m_GameDirALen;
-static char m_VirtualDir[MAX_PATH];
+static char m_GameDir[M_PATH_SIZE];
+static size_t m_GameDirLength;
+static char m_VirtualDir[M_PATH_SIZE];
 static const char *const *m_PrivatePaths;
 static size_t m_PrivateCount;
 
@@ -102,10 +115,10 @@ static void M_LogCall(const char *func, const char *path, const char *verdict)
 
 static bool M_IsUnderGame(const char *full)
 {
-    if (_strnicmp(full, m_GameDirA, m_GameDirALen) != 0) {
+    if (_strnicmp(full, m_GameDir, m_GameDirLength) != 0) {
         return false;
     }
-    char next = full[m_GameDirALen];
+    char next = full[m_GameDirLength];
     return next == '\0' || next == '\\';
 }
 
@@ -118,7 +131,7 @@ static bool M_IsRelative(const char *path)
 // Returns the part of full, a path under the game directory, below it.
 static const char *M_Relative(const char *const full)
 {
-    const char *relative = full + m_GameDirALen;
+    const char *relative = full + m_GameDirLength;
     while (*relative == '\\') {
         relative++;
     }
@@ -155,25 +168,10 @@ static bool M_SamePath(const char *a, const char *b, size_t length)
     return true;
 }
 
-// Converts text from the code page of codepage to that of to, into out.
-static void M_Recode(
-    const char *const text, const UINT codepage, const UINT to,
-    char out[MAX_PATH * 3])
-{
-    wchar_t wide[MAX_PATH];
-    out[0] = '\0';
-    if (MultiByteToWideChar(codepage, 0, text, -1, wide, MAX_PATH) != 0) {
-        WideCharToMultiByte(
-            to, 0, wide, -1, out, MAX_PATH * 3, nullptr, nullptr);
-    }
-}
-
-// Returns the staged file at full, a path under the game directory in the
-// ANSI code page; staged paths are UTF-8.
+// Returns the staged file at full, a path under the game directory.
 static const STAGED_FILE *M_FindStaged(const char *const full)
 {
-    char relative[MAX_PATH * 3];
-    M_Recode(M_Relative(full), CP_ACP, CP_UTF8, relative);
+    const char *const relative = M_Relative(full);
     for (size_t i = m_StagedCount; i > 0; i--) {
         if (M_SamePath(m_Staged[i - 1].path, relative, SIZE_MAX)) {
             return &m_Staged[i - 1];
@@ -219,24 +217,62 @@ static MEMORY_HANDLE *M_FindMemory(const HANDLE handle)
     return found;
 }
 
-static bool M_FullPath(const char *path, char full[MAX_PATH])
+// Converts path, in UTF-8, to UTF-16 into out.
+static bool M_Wide(const char *const path, wchar_t out[MAX_PATH])
 {
-    char joined[MAX_PATH];
+    return MultiByteToWideChar(CP_UTF8, 0, path, -1, out, MAX_PATH) != 0;
+}
+
+// Converts path, in UTF-16, to UTF-8 into out of size bytes, and returns
+// its length, or 0 when it does not fit.
+static DWORD M_Narrow(const wchar_t *const path, char *const out, DWORD size)
+{
+    const int length = WideCharToMultiByte(
+        CP_UTF8, 0, path, -1, out, (int)size, nullptr, nullptr);
+    return length > 0 ? (DWORD)length - 1 : 0;
+}
+
+// Converts path, as a game passes it, to UTF-8 into out.
+static bool M_FromGame(const char *const path, char out[M_PATH_SIZE])
+{
+    wchar_t wide[MAX_PATH];
+    return MultiByteToWideChar(GAME_CODE_PAGE, 0, path, -1, wide, MAX_PATH) != 0
+        && M_Narrow(wide, out, M_PATH_SIZE) != 0;
+}
+
+// Converts path, in UTF-16, to the games' code page into out of size bytes,
+// and returns its length, or 0 when it does not fit.
+static DWORD M_ToGame(const wchar_t *const path, char *const out, DWORD size)
+{
+    const int length = WideCharToMultiByte(
+        GAME_CODE_PAGE, 0, path, -1, out, (int)size, nullptr, nullptr);
+    return length > 0 ? (DWORD)length - 1 : 0;
+}
+
+static bool M_FullPath(const char *path, char full[M_PATH_SIZE])
+{
+    char joined[M_PATH_SIZE];
     if (m_VirtualDir[0] != '\0' && M_IsRelative(path)) {
         const int length =
             snprintf(joined, sizeof(joined), "%s\\%s", m_VirtualDir, path);
-        if (length < 0 || length >= MAX_PATH) {
+        if (length < 0 || length >= M_PATH_SIZE) {
             return false;
         }
         path = joined;
     }
-    const DWORD length = GetFullPathNameA(path, MAX_PATH, full, nullptr);
-    return length != 0 && length < MAX_PATH;
+    wchar_t wide[MAX_PATH];
+    wchar_t full_w[MAX_PATH];
+    if (!M_Wide(path, wide)) {
+        return false;
+    }
+    const DWORD length = GetFullPathNameW(wide, MAX_PATH, full_w, nullptr);
+    return length != 0 && length < MAX_PATH
+        && M_Narrow(full_w, full, M_PATH_SIZE) != 0;
 }
 
 static void M_MapToOut(const char *full, wchar_t *out_buf, size_t out_cap)
 {
-    const char *relative = full + m_GameDirALen;
+    const char *relative = full + m_GameDirLength;
     while (*relative == '\\') {
         relative++;
     }
@@ -246,9 +282,7 @@ static void M_MapToOut(const char *full, wchar_t *out_buf, size_t out_cap)
         return;
     }
     wchar_t relative_w[MAX_PATH];
-    MultiByteToWideChar(
-        CP_ACP, 0, relative, -1, relative_w,
-        sizeof(relative_w) / sizeof(relative_w[0]));
+    M_Wide(relative, relative_w);
     swprintf(out_buf, (int)out_cap, L"%ls\\%ls", m_WorkDirW, relative_w);
 }
 
@@ -292,27 +326,43 @@ static bool M_FileExistsW(const wchar_t *path)
     return GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES;
 }
 
-static bool M_FileExistsA(const char *path)
+static bool M_FileExists(const char *path)
 {
-    return GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
+    wchar_t wide[MAX_PATH];
+    return M_Wide(path, wide) && M_FileExistsW(wide);
+}
+
+// Opens full through the wide function.
+static HANDLE M_CreateFileFull(
+    const char *const full, DWORD access, DWORD share, LPSECURITY_ATTRIBUTES sa,
+    DWORD disposition, DWORD flags, HANDLE template_file)
+{
+    wchar_t wide[MAX_PATH];
+    if (!M_Wide(full, wide)) {
+        SetLastError(ERROR_FILENAME_EXCED_RANGE);
+        return INVALID_HANDLE_VALUE;
+    }
+    return CreateFileW(
+        wide, access, share, sa, disposition, flags, template_file);
 }
 
 static HANDLE WINAPI M_CreateFileA(
-    LPCSTR path, DWORD access, DWORD share, LPSECURITY_ATTRIBUTES sa,
+    LPCSTR game_path, DWORD access, DWORD share, LPSECURITY_ATTRIBUTES sa,
     DWORD disposition, DWORD flags, HANDLE template_file)
 {
     const bool wants_write_or_create = (access & WRITE_ACCESS) != 0
         || disposition == CREATE_ALWAYS || disposition == CREATE_NEW
         || disposition == OPEN_ALWAYS || disposition == TRUNCATE_EXISTING;
-    char full[MAX_PATH];
-    if (!M_FullPath(path, full)) {
+    char path[M_PATH_SIZE] = "";
+    char full[M_PATH_SIZE] = "";
+    if (!M_FromGame(game_path, path) || !M_FullPath(path, full)) {
         if (wants_write_or_create) {
             M_LogCall("CreateFileA", path, "refused");
             SetLastError(ERROR_ACCESS_DENIED);
             return INVALID_HANDLE_VALUE;
         }
         return m_RealCreateFileA(
-            path, access, share, sa, disposition, flags, template_file);
+            game_path, access, share, sa, disposition, flags, template_file);
     }
     if (!M_IsUnderGame(full)) {
         if (wants_write_or_create) {
@@ -320,7 +370,7 @@ static HANDLE WINAPI M_CreateFileA(
             SetLastError(ERROR_ACCESS_DENIED);
             return INVALID_HANDLE_VALUE;
         }
-        return m_RealCreateFileA(
+        return M_CreateFileFull(
             full, access, share, sa, disposition, flags, template_file);
     }
 
@@ -349,12 +399,12 @@ static HANDLE WINAPI M_CreateFileA(
             return INVALID_HANDLE_VALUE;
         }
         M_LogCall("CreateFileA", path, "game");
-        return m_RealCreateFileA(
+        return M_CreateFileFull(
             full, access, share, sa, disposition, flags, template_file);
     }
 
     if (needs_existing_content && !M_FileExistsW(out_path)
-        && (M_FileExistsA(full) || M_FindStaged(full) != nullptr)) {
+        && (M_FileExists(full) || M_FindStaged(full) != nullptr)) {
         M_LogCall("CreateFileA", path, "refused");
         SetLastError(ERROR_ACCESS_DENIED);
         return INVALID_HANDLE_VALUE;
@@ -367,10 +417,13 @@ static HANDLE WINAPI M_CreateFileA(
     return handle;
 }
 
-static BOOL WINAPI M_CreateDirectoryA(LPCSTR path, LPSECURITY_ATTRIBUTES sa)
+static BOOL WINAPI
+M_CreateDirectoryA(LPCSTR game_path, LPSECURITY_ATTRIBUTES sa)
 {
-    char full[MAX_PATH];
-    if (!M_FullPath(path, full) || !M_IsUnderGame(full)) {
+    char path[M_PATH_SIZE] = "";
+    char full[M_PATH_SIZE] = "";
+    if (!M_FromGame(game_path, path) || !M_FullPath(path, full)
+        || !M_IsUnderGame(full)) {
         M_LogCall("CreateDirectoryA", path, "refused");
         SetLastError(ERROR_ACCESS_DENIED);
         return FALSE;
@@ -384,10 +437,12 @@ static BOOL WINAPI M_CreateDirectoryA(LPCSTR path, LPSECURITY_ATTRIBUTES sa)
     return result;
 }
 
-static BOOL WINAPI M_DeleteFileA(LPCSTR path)
+static BOOL WINAPI M_DeleteFileA(LPCSTR game_path)
 {
-    char full[MAX_PATH];
-    if (!M_FullPath(path, full) || !M_IsUnderGame(full)) {
+    char path[M_PATH_SIZE] = "";
+    char full[M_PATH_SIZE] = "";
+    if (!M_FromGame(game_path, path) || !M_FullPath(path, full)
+        || !M_IsUnderGame(full)) {
         M_LogCall("DeleteFileA", path, "refused");
         SetLastError(ERROR_ACCESS_DENIED);
         return FALSE;
@@ -415,9 +470,7 @@ static void M_CopyFindDataW(const WIN32_FIND_DATAW *src, WIN32_FIND_DATAA *dst)
     dst->nFileSizeLow = src->nFileSizeLow;
     dst->dwReserved0 = src->dwReserved0;
     dst->dwReserved1 = src->dwReserved1;
-    WideCharToMultiByte(
-        CP_ACP, 0, src->cFileName, -1, dst->cFileName, sizeof(dst->cFileName),
-        nullptr, nullptr);
+    M_ToGame(src->cFileName, dst->cFileName, sizeof(dst->cFileName));
     dst->cAlternateFileName[0] = '\0';
 }
 
@@ -433,7 +486,7 @@ static bool M_HasName(
 }
 
 // Returns whether name matches pattern, with '*' and '?' as Windows reads
-// them, without regard to case.
+// them, without regard to the case of ASCII letters.
 static bool M_Matches(const char *const pattern, const char *const name)
 {
     if (*pattern == '\0') {
@@ -451,19 +504,18 @@ static bool M_Matches(const char *const pattern, const char *const name)
     }
     return *name != '\0'
         && (*pattern == '?'
-            || CharLowerA((LPSTR)(uintptr_t)(unsigned char)*pattern)
-                == CharLowerA((LPSTR)(uintptr_t)(unsigned char)*name))
+            || tolower((unsigned char)*pattern)
+                == tolower((unsigned char)*name))
         && M_Matches(pattern + 1, name + 1);
 }
 
 // Adds each staged file that full, a search pattern under the game
-// directory, matches and entries lacks.
+// directory, matches and entries lacks, named as the game reads them.
 static void M_AddStagedEntries(
     const char *const full, WIN32_FIND_DATAA *const entries, DWORD *const count,
     const DWORD capacity)
 {
-    char relative[MAX_PATH * 3];
-    M_Recode(M_Relative(full), CP_ACP, CP_UTF8, relative);
+    const char *const relative = M_Relative(full);
     const char *const slash = strrchr(relative, '\\');
     const size_t dir_length = slash != nullptr ? (size_t)(slash - relative) : 0;
     const char *const pattern = slash != nullptr ? slash + 1 : relative;
@@ -474,29 +526,39 @@ static void M_AddStagedEntries(
             file_slash != nullptr ? (size_t)(file_slash - file->path) : 0;
         const char *const name =
             file_slash != nullptr ? file_slash + 1 : file->path;
-        char ansi[MAX_PATH * 3];
-        M_Recode(name, CP_UTF8, CP_ACP, ansi);
+        wchar_t wide[MAX_PATH];
+        char game_name[MAX_PATH];
         if (file_dir_length != dir_length
             || !M_SamePath(file->path, relative, dir_length)
-            || !M_Matches(pattern, name) || M_HasName(entries, *count, ansi)) {
+            || !M_Matches(pattern, name) || !M_Wide(name, wide)
+            || M_ToGame(wide, game_name, sizeof(game_name)) == 0
+            || M_HasName(entries, *count, game_name)) {
             continue;
         }
         WIN32_FIND_DATAA *const entry = &entries[(*count)++];
         memset(entry, 0, sizeof(*entry));
         entry->dwFileAttributes = FILE_ATTRIBUTE_NORMAL;
         entry->nFileSizeLow = (DWORD)file->size;
-        snprintf(entry->cFileName, sizeof(entry->cFileName), "%s", ansi);
+        snprintf(entry->cFileName, sizeof(entry->cFileName), "%s", game_name);
     }
 }
 
-static HANDLE WINAPI M_FindFirstFileA(LPCSTR pattern, LPWIN32_FIND_DATAA data)
+static HANDLE WINAPI
+M_FindFirstFileA(LPCSTR game_pattern, LPWIN32_FIND_DATAA data)
 {
-    char full[MAX_PATH];
-    if (!M_FullPath(pattern, full)) {
-        return m_RealFindFirstFileA(pattern, data);
+    char pattern[M_PATH_SIZE] = "";
+    char full[M_PATH_SIZE] = "";
+    if (!M_FromGame(game_pattern, pattern) || !M_FullPath(pattern, full)) {
+        return m_RealFindFirstFileA(game_pattern, data);
     }
     if (!M_IsUnderGame(full)) {
-        return m_RealFindFirstFileA(full, data);
+        wchar_t wide[MAX_PATH];
+        char game_full[MAX_PATH];
+        if (!M_Wide(full, wide)
+            || M_ToGame(wide, game_full, sizeof(game_full)) == 0) {
+            return m_RealFindFirstFileA(game_pattern, data);
+        }
+        return m_RealFindFirstFileA(game_full, data);
     }
 
     wchar_t out_pattern[MAX_PATH];
@@ -519,19 +581,22 @@ static HANDLE WINAPI M_FindFirstFileA(LPCSTR pattern, LPWIN32_FIND_DATAA data)
 
     M_AddStagedEntries(full, entries, &count, ARRAYSIZE(entries));
 
-    WIN32_FIND_DATAA game_data;
-    HANDLE game_handle = M_IsPrivate(full)
+    wchar_t full_w[MAX_PATH];
+    WIN32_FIND_DATAW game_data;
+    HANDLE game_handle = M_IsPrivate(full) || !M_Wide(full, full_w)
         ? INVALID_HANDLE_VALUE
-        : m_RealFindFirstFileA(full, &game_data);
+        : FindFirstFileW(full_w, &game_data);
     if (game_handle != INVALID_HANDLE_VALUE) {
         do {
+            WIN32_FIND_DATAA entry;
+            M_CopyFindDataW(&game_data, &entry);
             if (count < ARRAYSIZE(entries)
-                && !M_HasName(entries, count, game_data.cFileName)) {
-                entries[count] = game_data;
+                && !M_HasName(entries, count, entry.cFileName)) {
+                entries[count] = entry;
                 count++;
             }
-        } while (m_RealFindNextFileA(game_handle, &game_data));
-        m_RealFindClose(game_handle);
+        } while (FindNextFileW(game_handle, &game_data));
+        FindClose(game_handle);
     }
 
     M_LogCall("FindFirstFileA", pattern, count > 0 ? "out" : "none");
@@ -622,22 +687,23 @@ static bool M_IsDirectoryW(const wchar_t *path)
         && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
 }
 
-static bool M_IsDirectoryA(const char *path)
+static bool M_IsDirectory(const char *path)
 {
-    const DWORD attributes = GetFileAttributesA(path);
-    return attributes != INVALID_FILE_ATTRIBUTES
-        && (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+    wchar_t wide[MAX_PATH];
+    return M_Wide(path, wide) && M_IsDirectoryW(wide);
 }
 
-static BOOL WINAPI M_SetCurrentDirectoryA(LPCSTR path)
+static BOOL WINAPI M_SetCurrentDirectoryA(LPCSTR game_path)
 {
-    char full[MAX_PATH];
-    if (!M_FullPath(path, full)) {
+    char path[M_PATH_SIZE] = "";
+    char full[M_PATH_SIZE] = "";
+    if (!M_FromGame(game_path, path) || !M_FullPath(path, full)) {
         SetLastError(ERROR_PATH_NOT_FOUND);
         return FALSE;
     }
-    if (!M_IsUnderGame(full) || M_IsDirectoryA(full)) {
-        const BOOL result = m_RealSetCurrentDirectoryA(full);
+    if (!M_IsUnderGame(full) || M_IsDirectory(full)) {
+        wchar_t wide[MAX_PATH];
+        const BOOL result = M_Wide(full, wide) && SetCurrentDirectoryW(wide);
         if (result) {
             m_VirtualDir[0] = '\0';
         }
@@ -656,14 +722,23 @@ static BOOL WINAPI M_SetCurrentDirectoryA(LPCSTR path)
 
 static DWORD WINAPI M_GetCurrentDirectoryA(DWORD size, LPSTR buffer)
 {
-    if (m_VirtualDir[0] == '\0') {
+    wchar_t wide[MAX_PATH];
+    bool found = false;
+    if (m_VirtualDir[0] != '\0') {
+        found = M_Wide(m_VirtualDir, wide);
+    } else {
+        const DWORD wide_length = GetCurrentDirectoryW(MAX_PATH, wide);
+        found = wide_length != 0 && wide_length < MAX_PATH;
+    }
+    char current[MAX_PATH * 2];
+    if (!found || M_ToGame(wide, current, sizeof(current)) == 0) {
         return m_RealGetCurrentDirectoryA(size, buffer);
     }
-    const DWORD length = (DWORD)strlen(m_VirtualDir);
+    const DWORD length = (DWORD)strlen(current);
     if (buffer == nullptr || size <= length) {
         return length + 1;
     }
-    memcpy(buffer, m_VirtualDir, length + 1);
+    memcpy(buffer, current, length + 1);
     return length;
 }
 
@@ -785,10 +860,7 @@ RESULT Overlay_Install(
     m_GameDirW[MAX_PATH - 1] = L'\0';
     wcsncpy(m_WorkDirW, work_dir, MAX_PATH);
     m_WorkDirW[MAX_PATH - 1] = L'\0';
-    WideCharToMultiByte(
-        CP_ACP, 0, m_GameDirW, -1, m_GameDirA, sizeof(m_GameDirA), nullptr,
-        nullptr);
-    m_GameDirALen = strlen(m_GameDirA);
+    m_GameDirLength = M_Narrow(m_GameDirW, m_GameDir, sizeof(m_GameDir));
 
     HMODULE module = GetModuleHandleW(nullptr);
 
