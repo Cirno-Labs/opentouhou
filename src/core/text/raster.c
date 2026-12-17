@@ -11,9 +11,10 @@
 #include <limits.h>
 #include <math.h>
 
-// GDI's antialiased text draws hinted outlines, never a font's embedded
-// bitmaps.
-#define M_LOAD_FLAGS (FT_LOAD_NO_BITMAP | FT_LOAD_TARGET_NORMAL)
+// GDI's antialiased text draws outlines hinted by the font's own
+// instructions, never auto-hinted ones, and never its embedded bitmaps.
+#define M_LOAD_FLAGS                                                           \
+    (FT_LOAD_NO_BITMAP | FT_LOAD_NO_AUTOHINT | FT_LOAD_TARGET_NORMAL)
 
 // GDI samples each pixel of antialiased text at the centres of a 4 by 4
 // grid, and the count of samples inside the outline is its level.
