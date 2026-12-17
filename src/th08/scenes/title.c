@@ -1020,9 +1020,7 @@ static RESULT M_FinishAdded(M_TITLE *const title)
     MUST(Anm_Load(
         M_RESULT_TEXT_SLOT, "resulttext.anm", MENU_FIRST_RESULT_TEXT_SPRITE));
     Menu_StartHelp();
-    if (!g_Session->run.in_demo) {
-        ScreenEffect_FadeIn(70, 0xffffff);
-    }
+    ScreenEffect_FadeIn(70, 0xffffff);
     Loading_Stop();
     Session_SetDemo(false);
     return OK;
