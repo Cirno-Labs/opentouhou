@@ -435,6 +435,34 @@ TEST(the_value_backgrounds_lie_over_the_frame_once_it_stops_redrawing)
     M_TearDown();
 }
 
+TEST(the_screen_keeps_the_rows_each_frame_drew_since_the_last_redraw)
+{
+    M_Open("hud_rows", STAGE_1);
+    M_WriteHudFrame();
+    CHECK(Result_Log(Gui_Register(GuiSetup_Calc), LOG_LEVEL_ERROR));
+    GuiSetup_Run(1);
+    // Each frame of a whole redraw starts over; the frame covers the
+    // rows' backgrounds.
+    for (int32_t i = 0; i < 60; i++) {
+        M_Draw();
+    }
+    CHECK_EQ_INT(g_GuiDraw->row_draw_count, 1);
+    CHECK_EQ_INT(g_GuiDraw->row_draws[0], 0);
+    // The frame after it draws both rows once more, then neither.
+    M_Draw();
+    M_Draw();
+    CHECK_EQ_INT(g_GuiDraw->row_draw_count, 2);
+    CHECK_EQ_INT(g_GuiDraw->row_draws[1], GUI_ROWS_LIVES | GUI_ROWS_BOMBS);
+    Gui_RedrawLives(2);
+    M_Draw();
+    M_Draw();
+    M_Draw();
+    CHECK_EQ_INT(g_GuiDraw->row_draw_count, 4);
+    CHECK_EQ_INT(g_GuiDraw->row_draws[2], GUI_ROWS_LIVES);
+    CHECK_EQ_INT(g_GuiDraw->row_draws[3], GUI_ROWS_LIVES);
+    M_TearDown();
+}
+
 TEST(the_stage_clear_screen_counts_the_night)
 {
     M_SetUp("clear_screen", STAGE_1);
