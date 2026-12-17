@@ -35,11 +35,6 @@ RESULT Game_Init(void)
 bool Game_Tick(const BUTTONS_SAMPLE *const input)
 {
     Buttons_Latch(input);
-    float tick_rate;
-    if (Host_GetTickRate(&tick_rate)) {
-        Saves_CountFrames(tick_rate);
-        Ascii_SetFrameRate(tick_rate);
-    }
     const CHAIN_RUN run = Chain_RunCalc();
     if (run == CHAIN_RUN_RESET) {
         Game_Shutdown();
@@ -47,6 +42,13 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     }
     if (run == CHAIN_RUN_QUIT) {
         return false;
+    }
+    // The original measures in its draw chain, after the frame's calcs, so
+    // a replay shows the rate its calcs just read.
+    float tick_rate;
+    if (Host_GetTickRate(&tick_rate)) {
+        Saves_CountFrames(tick_rate);
+        Ascii_SetFrameRate(tick_rate);
     }
     Chain_RunDraw();
     Note_Draw();
