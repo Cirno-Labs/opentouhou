@@ -54,7 +54,8 @@ static const uint32_t m_TimerColors[] = {
     COLOR_ARGB(0x00, 0xff, 0x40, 0x40),
 };
 
-// The rows of values whose background the HUD draws, under the score.
+// The rows of values under the score: Player, Spell, Power, Graze, Point
+// and Time.
 static const float m_ItemRows[] = {
     88.0f, 104.0f, 136.0f, 152.0f, 168.0f, 184.0f,
 };
@@ -420,16 +421,23 @@ static void M_DrawFraction(const float y, const int32_t count, const int32_t of)
     Ascii_AddFormat(pos, "%d", of);
 }
 
-// Draws the backgrounds of the values: the two scores, the rows under them
-// and the corner under the frame rate.
+// Draws the backgrounds of the values: the two scores, the rows whose
+// counters run and the corner under the frame rate.
 static void M_DrawHudItems(ANM_DRAW *const draw)
 {
     for (size_t i = 0; i < 2; i++) {
         const float y = i == 0 ? 40.0f : 56.0f;
         M_HudSprite(M_FRAME_ITEM, 480.0f, y, M_FRAME_Z, draw);
     }
+    const int32_t rows[ARRAY_SIZE(m_ItemRows)] = {
+        m_Draw.lives_frames, m_Draw.bombs_frames,  m_Draw.power_frames,
+        m_Draw.graze_frames, m_Draw.points_frames, m_Draw.time_orbs_frames,
+    };
     for (size_t i = 0; i < ARRAY_SIZE(m_ItemRows); i++) {
-        M_HudSprite(M_FRAME_ITEM, 480.0f, m_ItemRows[i], M_FRAME_ITEM_Z, draw);
+        if (rows[i] != 0) {
+            const float y = m_ItemRows[i];
+            M_HudSprite(M_FRAME_ITEM, 480.0f, y, M_FRAME_ITEM_Z, draw);
+        }
     }
     M_HudSprite(M_FRAME_ITEM, 512.0f, 464.0f, M_FRAME_ITEM_Z, draw);
 }
@@ -457,11 +465,9 @@ static void M_DrawHudFrame(ANM_DRAW *const draw)
     Anm_DrawUnrotated(&g_Gui->difficulty, draw);
 }
 
-// Tells whether the original draws the whole HUD this frame: while the
-// frame's script runs, for the redraw frames and on every frame when the
-// engine config asks for it. Other frames it draws
-// only the backgrounds of the values over the screen it kept, which the
-// port draws again, so they lie over the frame.
+// Tells whether the whole HUD draws this frame: while the frame's script
+// runs, for the redraw frames and on every frame when the engine config
+// asks for it.
 static bool M_RedrawsHud(void)
 {
     const ANM_VM *const side = &m_Draw.sprites[M_FRAME_SIDE];
@@ -469,105 +475,20 @@ static bool M_RedrawsHud(void)
         || m_Draw.redraw_frames != 0 || g_EngineConfig->gui_layout.redraw_hud;
 }
 
-// Adds what this frame draws of the Player and Spell rows to the frames
-// the screen keeps. Under a whole redraw, the frame covers the rows'
-// backgrounds.
-static void M_AddRowDraw(const bool redraws)
+// Draws count icons of the HUD sprite icon along the row at y.
+static void M_DrawIcons(
+    ANM_DRAW *const draw, const int32_t icon, const float y, const float count)
 {
-    uint8_t rows = 0;
-    if (!redraws && m_Draw.lives_frames != 0) {
-        rows |= GUI_ROWS_LIVES;
-    }
-    if (!redraws && m_Draw.bombs_frames != 0) {
-        rows |= GUI_ROWS_BOMBS;
-    }
-    if (g_Session->fight.last_spell == SESSION_LAST_SPELL_RUNNING
-        && g_SpellCard->active) {
-        rows |= GUI_ROWS_NULLITY;
-    }
-    if (m_Draw.row_draw_count == GUI_ROW_DRAWS_MAX) {
-        memmove(
-            m_Draw.row_draws, &m_Draw.row_draws[1],
-            sizeof(m_Draw.row_draws) - sizeof(m_Draw.row_draws[0]));
-        m_Draw.row_draw_count--;
-    }
-    m_Draw.row_draws[m_Draw.row_draw_count++] = rows;
-}
-
-// Draws the stars of rows, over their backgrounds when backgrounds, and
-// the Nullity stamp when rows has it.
-static void M_DrawRows(
-    ANM_DRAW *const draw, const uint8_t rows, const bool backgrounds)
-{
-    if ((rows & GUI_ROWS_LIVES) != 0) {
-        if (backgrounds) {
-            M_HudSprite(M_FRAME_ITEM, 480.0f, 88.0f, M_FRAME_ITEM_Z, draw);
-        }
-        const int32_t lives = X87_Ftol(g_Session->player.lives);
-        float x = 488.0f;
-        for (int32_t i = 0; i < lives; i++, x += 16.0f) {
-            M_HudSprite(M_LIFE_ICON, x, 88.0f, M_ICON_Z, draw);
-        }
-    }
-    if ((rows & GUI_ROWS_BOMBS) != 0) {
-        if (backgrounds) {
-            M_HudSprite(M_FRAME_ITEM, 480.0f, 104.0f, M_FRAME_ITEM_Z, draw);
-        }
-        const int32_t bombs = X87_Ftol(g_Session->player.bombs);
-        float x = 488.0f;
-        for (int32_t i = 0; i < bombs; i++, x += 16.0f) {
-            M_HudSprite(M_BOMB_ICON, x, 104.0f, M_ICON_Z, draw);
-        }
-    }
-    if ((rows & GUI_ROWS_NULLITY) != 0) {
-        Anm_DrawUnrotated(&g_Gui->lives_bombs_overlay, draw);
-        draw->part++;
+    const int32_t icons = X87_Ftol(count);
+    float x = 488.0f;
+    for (int32_t i = 0; i < icons; i++, x += 16.0f) {
+        M_HudSprite(icon, x, y, M_ICON_Z, draw);
     }
 }
 
-static void M_DrawHud(void)
+// Draws the power bar and its value.
+static void M_DrawPower(void)
 {
-    Playfield_SetViewport(true);
-    ANM_DRAW draw = M_ScreenDraw(ANM_VIEW_HUD);
-    const bool redraws = M_RedrawsHud();
-    if (redraws) {
-        M_DrawHudItems(&draw);
-        M_DrawHudFrame(&draw);
-        m_Draw.lives_frames = 2;
-        m_Draw.bombs_frames = 2;
-        m_Draw.row_draw_count = 0;
-        m_Draw.time_orbs_frames = 2;
-    } else {
-        M_DrawHudFrame(&draw);
-        M_DrawHudItems(&draw);
-    }
-    if (m_Draw.lives_frames != 0 || m_Draw.bombs_frames != 0) {
-        M_AddRowDraw(redraws);
-    }
-    M_DrawRows(&draw, GUI_ROWS_LIVES | GUI_ROWS_BOMBS, false);
-    for (int32_t i = 0; i < m_Draw.row_draw_count; i++) {
-        M_DrawRows(&draw, m_Draw.row_draws[i], true);
-    }
-    for (float x = 32.0f; x < 368.0f; x += 128.0f) {
-        M_HudSprite(M_FRAME_EDGE, x, 464.0f, M_FRAME_Z, &draw);
-    }
-    M_DrawScore(56.0f, g_Session->score.shown, g_Session->stats.continues_used);
-    M_DrawScore(40.0f, g_Session->score.high, g_Session->score.high_continues);
-    Ascii_AddFormat(
-        (VEC3) { 488.0f, 152.0f, 0.0f }, "%d", g_Session->player.graze_total);
-    M_DrawFraction(
-        168.0f, g_Session->player.point_items_total,
-        g_Session->player.next_extend_items);
-    if (m_Draw.time_orbs_frames != 0 || g_EngineConfig->gui_layout.redraw_hud) {
-        m_Draw.time_orbs_shown = g_Session->night.time_orbs;
-    }
-    const int32_t orbs = m_Draw.time_orbs_shown;
-    const int32_t needed = g_Session->night.time_orbs_needed;
-    if (orbs >= needed) {
-        Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xf0, 0xc0));
-    }
-    M_DrawFraction(184.0f, orbs, needed);
-    Ascii_SetColor(COLOR_WHITE);
     const int32_t power = X87_Ftol(g_Session->player.power);
     if (power > 0) {
         const float right = (float)(power + 488);
@@ -583,15 +504,77 @@ static void M_DrawHud(void)
     } else {
         Ascii_AddString((VEC3) { 488.0f, 136.0f, 0.0f }, "MAX");
     }
+}
+
+static void M_CountDown(int32_t *const frames)
+{
+    if (*frames != 0) {
+        (*frames)--;
+    }
+}
+
+// Draws the HUD as the original does. It keeps the screen, so a frame that
+// does not draw the whole HUD draws only the scores and the rows whose
+// counters run over it, and what else lands on the sidebar builds up.
+static void M_DrawHud(void)
+{
+    Playfield_SetViewport(true);
+    ANM_DRAW draw = M_ScreenDraw(ANM_VIEW_HUD);
+    M_DrawHudItems(&draw);
+    if (M_RedrawsHud()) {
+        M_DrawHudFrame(&draw);
+        m_Draw.lives_frames = 2;
+        m_Draw.bombs_frames = 2;
+        m_Draw.graze_frames = 2;
+        m_Draw.points_frames = 2;
+        m_Draw.power_frames = 2;
+        m_Draw.time_orbs_frames = 2;
+    }
     if (m_Draw.lives_frames != 0) {
-        m_Draw.lives_frames--;
+        M_DrawIcons(&draw, M_LIFE_ICON, 88.0f, g_Session->player.lives);
     }
     if (m_Draw.bombs_frames != 0) {
-        m_Draw.bombs_frames--;
+        M_DrawIcons(&draw, M_BOMB_ICON, 104.0f, g_Session->player.bombs);
+    }
+    const bool rows = m_Draw.lives_frames != 0 || m_Draw.bombs_frames != 0;
+    const bool last_spell =
+        g_Session->fight.last_spell == SESSION_LAST_SPELL_RUNNING;
+    if (rows && last_spell && g_SpellCard->active) {
+        Anm_DrawUnrotated(&g_Gui->lives_bombs_overlay, &draw);
+        draw.part++;
+    }
+    for (float x = 32.0f; x < 368.0f; x += 128.0f) {
+        M_HudSprite(M_FRAME_EDGE, x, 464.0f, M_FRAME_Z, &draw);
+    }
+    M_DrawScore(56.0f, g_Session->score.shown, g_Session->stats.continues_used);
+    M_DrawScore(40.0f, g_Session->score.high, g_Session->score.high_continues);
+    if (m_Draw.graze_frames != 0) {
+        const VEC3 pos = { 488.0f, 152.0f, 0.0f };
+        Ascii_AddFormat(pos, "%d", g_Session->player.graze_total);
+    }
+    if (m_Draw.points_frames != 0) {
+        M_DrawFraction(
+            168.0f, g_Session->player.point_items_total,
+            g_Session->player.next_extend_items);
     }
     if (m_Draw.time_orbs_frames != 0) {
-        m_Draw.time_orbs_frames--;
+        const int32_t orbs = g_Session->night.time_orbs;
+        const int32_t needed = g_Session->night.time_orbs_needed;
+        if (orbs >= needed) {
+            Ascii_SetColor(COLOR_ARGB(0xff, 0xff, 0xf0, 0xc0));
+        }
+        M_DrawFraction(184.0f, orbs, needed);
+        Ascii_SetColor(COLOR_WHITE);
     }
+    if (m_Draw.power_frames != 0) {
+        M_DrawPower();
+    }
+    M_CountDown(&m_Draw.lives_frames);
+    M_CountDown(&m_Draw.power_frames);
+    M_CountDown(&m_Draw.bombs_frames);
+    M_CountDown(&m_Draw.graze_frames);
+    M_CountDown(&m_Draw.points_frames);
+    M_CountDown(&m_Draw.time_orbs_frames);
 }
 
 // Adds text at pos. With center_notices and a base, centers it on base's
@@ -809,6 +792,21 @@ void Gui_RedrawLives(const int32_t frames)
 void Gui_RedrawBombs(const int32_t frames)
 {
     m_Draw.bombs_frames = frames;
+}
+
+void Gui_RedrawPower(const int32_t frames)
+{
+    m_Draw.power_frames = frames;
+}
+
+void Gui_RedrawGraze(const int32_t frames)
+{
+    m_Draw.graze_frames = frames;
+}
+
+void Gui_RedrawPoints(const int32_t frames)
+{
+    m_Draw.points_frames = frames;
 }
 
 void Gui_RedrawTimeOrbs(const int32_t frames)

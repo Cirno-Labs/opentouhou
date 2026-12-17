@@ -129,6 +129,19 @@ static int32_t M_FindLastSprite(const float u)
     return found;
 }
 
+// Returns the number of quads drawn from the sprite at u.
+static int32_t M_CountSprite(const float u)
+{
+    int32_t count = 0;
+    for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
+        const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(i);
+        if (quad->texture != nullptr && quad->vertices[0].uv.x == u) {
+            count++;
+        }
+    }
+    return count;
+}
+
 // Writes the data with two dialogue scripts, 0 halts and M_STAGE_CLEAR_MSG
 // clears the stage and halts, and starts the game state at stage.
 static void M_Open(const char *const case_name, const int32_t stage)
@@ -425,8 +438,8 @@ TEST(the_value_backgrounds_lie_over_the_frame_once_it_stops_redrawing)
     }
     CHECK_EQ_INT(g_GuiDraw->redraw_frames, 0);
     M_Draw();
-    CHECK(M_FindLastSprite(side) >= 0);
-    CHECK(M_FindLastSprite(item) > M_FindLastSprite(side));
+    CHECK_EQ_INT(M_FindLastSprite(side), -1);
+    CHECK(M_FindLastSprite(item) >= 0);
     // A popup redraws it for 2 frames.
     Gui_ShowBonusPopup(100);
     CHECK_EQ_INT(g_GuiDraw->redraw_frames, 2);
@@ -435,31 +448,36 @@ TEST(the_value_backgrounds_lie_over_the_frame_once_it_stops_redrawing)
     M_TearDown();
 }
 
-TEST(the_screen_keeps_the_rows_each_frame_drew_since_the_last_redraw)
+TEST(between_redraws_only_the_changed_rows_draw)
 {
     M_Open("hud_rows", STAGE_1);
     M_WriteHudFrame();
     CHECK(Result_Log(Gui_Register(GuiSetup_Calc), LOG_LEVEL_ERROR));
     GuiSetup_Run(1);
-    // Each frame of a whole redraw starts over; the frame covers the
-    // rows' backgrounds.
+    SESSION session = *g_Session;
+    session.player.graze_total = 77;
+    Session_Restore(&session);
+    const float item = 48.0f / 512.0f;
     for (int32_t i = 0; i < 60; i++) {
         M_Draw();
     }
-    CHECK_EQ_INT(g_GuiDraw->row_draw_count, 1);
-    CHECK_EQ_INT(g_GuiDraw->row_draws[0], 0);
-    // The frame after it draws both rows once more, then neither.
+    // The frame after a whole redraw draws every row once more: the two
+    // scores, six rows and the corner. Later frames draw the scores alone.
     M_Draw();
+    CHECK_EQ_INT(M_CountSprite(item), 9);
+    CHECK(M_FindString("77") != nullptr);
     M_Draw();
-    CHECK_EQ_INT(g_GuiDraw->row_draw_count, 2);
-    CHECK_EQ_INT(g_GuiDraw->row_draws[1], GUI_ROWS_LIVES | GUI_ROWS_BOMBS);
-    Gui_RedrawLives(2);
+    CHECK_EQ_INT(M_CountSprite(item), 3);
+    CHECK(M_FindString("77") == nullptr);
+    // A graze draws its row for two frames.
+    Gui_RedrawGraze(2);
+    for (int32_t i = 0; i < 2; i++) {
+        M_Draw();
+        CHECK_EQ_INT(M_CountSprite(item), 4);
+        CHECK(M_FindString("77") != nullptr);
+    }
     M_Draw();
-    M_Draw();
-    M_Draw();
-    CHECK_EQ_INT(g_GuiDraw->row_draw_count, 4);
-    CHECK_EQ_INT(g_GuiDraw->row_draws[2], GUI_ROWS_LIVES);
-    CHECK_EQ_INT(g_GuiDraw->row_draws[3], GUI_ROWS_LIVES);
+    CHECK(M_FindString("77") == nullptr);
     M_TearDown();
 }
 
