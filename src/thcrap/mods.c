@@ -502,6 +502,10 @@ static M_SCRIPT M_GetScriptKind(
     }
     const char *const slash = strrchr(path, '/');
     const char *const name = slash != nullptr ? slash + 1 : path;
+    if (game->write_dialogue != nullptr && game->msg_suffix != nullptr
+        && Str_EndsWith(name, game->msg_suffix)) {
+        return M_SCRIPT_DIALOGUE;
+    }
     if (game->msg_format != nullptr && Str_StartsWith(name, "msg")
         && Str_EndsWith(name, ".dat")) {
         return M_SCRIPT_DIALOGUE;
@@ -617,6 +621,9 @@ static RESULT M_WriteDialogue(
     const THCRAP_GAME *const game, const uint8_t *const data, const size_t size,
     const JSON_VALUE *const diff, WRITER *const writer)
 {
+    if (game->write_dialogue != nullptr) {
+        return game->write_dialogue(data, size, diff, writer);
+    }
     const MSG_LIMITS limits = M_GetMsgLimits(game->msg_text_key);
     READER reader;
     Reader_OpenBuffer(&reader, data, size, nullptr);

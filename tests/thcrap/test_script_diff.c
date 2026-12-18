@@ -1,4 +1,6 @@
 #include "tests/test.h"
+#include "tests/thcrap/msg09_fixture.h"
+#include "thcrap/msg09.h"
 #include "thcrap/script_diff.h"
 
 #include "core/base/arena.h"
@@ -6,9 +8,13 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/base/utils.h"
+#include "core/io/reader.h"
+#include "core/io/writer.h"
 #include "core/json.h"
 
 #include <string.h>
+
+static const uint8_t m_Msg09Fixture[] = { MSG09_FIXTURE_BYTES };
 
 // Returns script with diff applied, as a new string, or nullptr when
 // diff does not parse.
@@ -492,4 +498,94 @@ TEST(an_auto_line_after_a_line_starts_its_own_box)
     };
     M_CheckInstrs(expected, ARRAY_SIZE(expected));
     M_Teardown();
+}
+
+static uint8_t *M_ApplyMsg09(
+    const uint8_t *const original, const size_t size, const char *const diff,
+    size_t *const patched_size, bool *const ok)
+{
+    ARENA arena;
+    Arena_Create(&arena, "msg09 test", 1 << 16);
+    JSON_VALUE *tree = nullptr;
+    CHECK(Result_Log(
+        Json_Parse(diff, strlen(diff), Arena_Allocator(&arena), &tree),
+        LOG_LEVEL_ERROR));
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, "patched.msg");
+    *ok = Result_Ignore(ThcrapMsg09_Write(original, size, tree, &writer));
+    uint8_t *const bytes = Writer_TakeBuffer(&writer, patched_size);
+    Result_Ignore(Writer_Close(&writer));
+    Arena_Free(&arena);
+    return bytes;
+}
+
+TEST(th09_preserves_weights_absent_scripts_and_opaque_arguments)
+{
+    size_t size;
+    bool ok;
+    uint8_t *const patched =
+        M_ApplyMsg09(m_Msg09Fixture, sizeof(m_Msg09Fixture), "{}", &size, &ok);
+    CHECK(ok);
+    CHECK(size == sizeof(m_Msg09Fixture));
+    CHECK(memcmp(patched, m_Msg09Fixture, size) == 0);
+    Mem_Free(patched);
+}
+
+TEST(th09_adds_and_deletes_auto_lines_without_changing_other_instructions)
+{
+    size_t size;
+    bool ok;
+    uint8_t *const patched = M_ApplyMsg09(
+        m_Msg09Fixture, sizeof(m_Msg09Fixture),
+        "{'0': {'10_0': ['One', 'Two'], '20_0': []}}", &size, &ok);
+    CHECK(ok);
+    CHECK(memcmp(patched, m_Msg09Fixture, 27) == 0);
+    READER reader;
+    Reader_OpenBuffer(&reader, patched, size, nullptr);
+    Reader_Seek(&reader, 27);
+    const char *const lines[] = {
+        "\x15"
+        "One",
+        "Two",
+    };
+    for (size_t line = 0; line < ARRAY_SIZE(lines); line++) {
+        CHECK_EQ_INT(Reader_ReadU16(&reader), 10);
+        CHECK_EQ_INT(Reader_ReadU8(&reader), 16);
+        const uint8_t length = Reader_ReadU8(&reader);
+        CHECK_EQ_INT(length, strlen(lines[line]) + 1);
+        uint8_t key = 0x77;
+        uint8_t step = 7;
+        for (size_t i = 0; i < length; i++) {
+            CHECK_EQ_INT(Reader_ReadU8(&reader) ^ key, lines[line][i]);
+            key = (uint8_t)(key + step);
+            step = (uint8_t)(step + 0x10);
+        }
+    }
+    const uint8_t tail[] = {
+        10, 0, 4, 4, 60, 0, 0, 0, 20, 0, 4, 4, 60, 0, 0, 0, 20, 0, 0, 0,
+    };
+    CHECK_EQ_INT(Reader_Remaining(&reader), sizeof(tail));
+    uint8_t actual[sizeof(tail)];
+    Reader_ReadBytes(&reader, actual, sizeof(actual));
+    CHECK(memcmp(actual, tail, sizeof(tail)) == 0);
+    Reader_Close(&reader);
+    Mem_Free(patched);
+}
+
+TEST(th09_rejects_bad_offsets_and_unterminated_text)
+{
+    uint8_t original[sizeof(m_Msg09Fixture)];
+    memcpy(original, m_Msg09Fixture, sizeof(original));
+    size_t size;
+    bool ok;
+    original[4] = 19;
+    uint8_t *patched =
+        M_ApplyMsg09(original, sizeof(original), "{}", &size, &ok);
+    CHECK(!ok);
+    Mem_Free(patched);
+    original[4] = 20;
+    original[32] = 0;
+    patched = M_ApplyMsg09(original, sizeof(original), "{}", &size, &ok);
+    CHECK(!ok);
+    Mem_Free(patched);
 }
