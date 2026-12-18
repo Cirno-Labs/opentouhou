@@ -37,7 +37,8 @@ typedef struct {
 // format.line_count. The box counter restarts at a new time code, and
 // whenever a nameplate instruction meets a line instruction or the
 // reverse. A line instruction starts a box at its line 0; auto lines
-// fill a box in order, which ends at an auto end after an auto line. A
+// fill a box in order, which ends at an auto end after an auto line, and
+// an auto line after a line instruction starts a box of its own. A
 // jdiff line keeps its markup and translator notes; removes_note marks
 // the line that hides a shown note, as thcrap's patcher marks it.
 void ThcrapScriptDiff_ApplyMsg(

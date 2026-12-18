@@ -189,12 +189,17 @@ static void M_PatchScript(
             state.time = instr.time;
             state.box = -1;
         }
-        if (M_IsAuto(format.is_auto_end, instr.opcode) && state.last_seen >= 0
-            && M_IsAuto(format.is_auto_line, (uint8_t)state.last_seen)) {
+        const bool auto_line = M_IsAuto(format.is_auto_line, instr.opcode);
+        const bool after_auto_line = state.last_seen >= 0
+            && M_IsAuto(format.is_auto_line, (uint8_t)state.last_seen);
+        // An auto end closes a box of auto lines, and an auto line after a
+        // numbered line starts a box of its own.
+        const bool auto_end = M_IsAuto(format.is_auto_end, instr.opcode);
+        if ((auto_end && after_auto_line)
+            || (auto_line && state.last_seen >= 0 && !after_auto_line)) {
             M_EndBox(&state, format.line_count);
         }
         Array_Append(&state.out, instr);
-        const bool auto_line = M_IsAuto(format.is_auto_line, instr.opcode);
         if (!auto_line && instr.opcode != format.line
             && instr.opcode != format.nameplate) {
             continue;
