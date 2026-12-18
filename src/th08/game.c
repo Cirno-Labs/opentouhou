@@ -15,8 +15,9 @@
 #include "stg/note.h"
 
 // The calcs that the loading sprites run while the original loads at
-// start-up, before the first calc that the cases count.
-#define M_STARTUP_LOAD_CALCS 600
+// start-up, before the first calc that the cases count. The original's
+// count depends on the machine; the replay harness holds it at this one.
+#define M_STARTUP_LOAD_CALCS 30000
 
 RESULT Game_Init(void)
 {
