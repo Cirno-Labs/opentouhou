@@ -1,0 +1,12 @@
+# Opens the first replay slot from the title, starts its first round and
+# lets every round play to its end.
+input 150 down
+input 152 none
+input 170 down
+input 172 none
+input 190 shoot
+input 192 none
+input 250 shoot
+input 252 none
+input 310 shoot
+input 312 none

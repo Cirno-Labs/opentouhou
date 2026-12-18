@@ -4,6 +4,8 @@
 #include "th09/anm.h"
 #include "th09/game.h"
 #include "th09/main.h"
+#include "th09/scene.h"
+#include "th09/scenes/title.h"
 #include "th09/settings.h"
 
 #include "core/base/hook.h"
@@ -13,11 +15,10 @@
 
 // Runs th09 on the native backend as th09native.
 
-// Returns whether the game rests at its main menu: never yet, as the port
-// has no title.
 static bool M_Idle(void *const context)
 {
-    return false;
+    return Scene_IsOpen(SCENE_TITLE)
+        && (Title_IsIdle() || Scene_IsOpen(SCENE_REPLAYS));
 }
 
 // Turns off music and sound, as the th09.cfg that retail_port.c stages
