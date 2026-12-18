@@ -175,6 +175,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
         name->use_pos_offset = banner->use_pos_offset;
         name->use_color2 = banner->use_color2;
         name->flip = banner->flip;
+        name->anchor = banner->anchor;
         Anm_DrawUnrotated(name, &draw);
     }
     for (int32_t i = 0; i < SPELL_CARD_LEVEL_SPRITE_COUNT; i++) {
