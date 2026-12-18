@@ -35,6 +35,8 @@
   was dimmer than in the original.
 - Fixed the letter pairs of the English patch's text, such as fi and
   ky, which the original joins into one narrower letter.
+- Fixed the italic words of the English patch's text, which leaned
+  less than in the original and left a wider space after them.
 
 ## 1.1.0 (2026-12-14)
 

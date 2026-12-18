@@ -368,7 +368,11 @@ static RESULT M_RenderGlyph(
     if (face->glyph->format == FT_GLYPH_FORMAT_OUTLINE) {
         if ((style & TTF_STYLE_ITALIC) != 0
             && (face->style_flags & FT_STYLE_FLAG_ITALIC) == 0) {
-            const FT_Matrix italic = { 65536, 16384, 0, 65536 };
+            // GDI slants a face that has no italic of its own about the
+            // baseline and keeps its advances. The slant of a third is
+            // fitted to the original's frames under Wine: of 1/4, tan 18,
+            // 1/3 and tan 20 degrees, 1/3 differed in the fewest pixels.
+            const FT_Matrix italic = { 65536, 65536 / 3, 0, 65536 };
             FT_Outline_Transform(&face->glyph->outline, &italic);
         }
         MUST(M_SampleOutline(face->glyph, bold, &levels));
@@ -429,7 +433,7 @@ bool TextRaster_IsSimple(
     const FONT *const font, const char *const text, const size_t size)
 {
     const uint32_t style = TTF_GetFontStyle(Font_GetTtf(font));
-    if ((style & (TTF_STYLE_ITALIC | TTF_STYLE_UNDERLINE)) != 0) {
+    if ((style & TTF_STYLE_UNDERLINE) != 0) {
         return false;
     }
     const char *cursor = text;
