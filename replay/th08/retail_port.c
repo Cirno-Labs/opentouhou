@@ -5,6 +5,7 @@
 #include "replay/th08/harness.h"
 #include "replay/th08/retail_state.h"
 
+#include "core/base/log.h"
 #include "core/base/utils.h"
 
 #include <windows.h>
@@ -38,6 +39,14 @@ static const RETAIL_MAIN_MENU *m_Menu;
 
 // Tells whether the start-up loading ended, from the first calc after it.
 static bool m_Loaded;
+
+// The calcs of start-up's loading, which step its sprites: as many as the
+// machine's timing lets the original run, some 18,600 here. The harness
+// holds the title's load until the original ran this many, one more than
+// the native port's M_STARTUP_LOAD_CALCS (src/th08/game.c), which leaves
+// the sprites where the port's are.
+#define M_STARTUP_LOAD_CALCS 30001
+static int32_t m_StartupCalcs;
 
 static bool M_Idle(void *const context)
 {
@@ -194,8 +203,14 @@ static volatile LONG m_TitleLoadEnding;
 // calc that sees the title loaded, as the native port's does.
 static void M_FinishTitleLoad(void)
 {
+    if (!m_Loaded && m_StartupCalcs < M_STARTUP_LOAD_CALCS) {
+        return;
+    }
     if (InterlockedCompareExchange(&m_TitleLoadEnding, 0, 1) != 1) {
         return;
+    }
+    if (!m_Loaded && m_StartupCalcs > M_STARTUP_LOAD_CALCS) {
+        LOG_WARNING("start-up loaded after %d calcs", m_StartupCalcs);
     }
     const volatile RETAIL_APP *const app = RETAIL_APP_AT;
     const volatile RETAIL_MAIN_MENU *const menu = RETAIL_MAIN_MENU_PTR;
@@ -225,6 +240,7 @@ static int __attribute__((thiscall)) M_RunCalcChain(void *const chain)
     M_FinishTitleLoad();
     m_Loaded = m_Loaded || M_IsLoaded();
     if (!m_Loaded) {
+        m_StartupCalcs++;
         return ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
     }
     AcquireSRWLockExclusive(&m_CalcLock);
