@@ -519,13 +519,14 @@ typedef struct {
     uint32_t index;
 } M_GLYPH;
 
-// Appends the glyphs of run, count glyphs of font, to glyphs with
-// font's ligatures.
+// Appends the glyphs of run, count glyphs of font, to glyphs, with
+// font's ligatures formed when shaped.
 static void M_AppendRun(
-    const FONT *const font, uint32_t *const run, const int32_t count,
-    M_GLYPH *const glyphs, int32_t *const written)
+    const FONT *const font, const bool shaped, uint32_t *const run,
+    const int32_t count, M_GLYPH *const glyphs, int32_t *const written)
 {
-    const TEXT_LIGATURES *const ligatures = Font_GetLigatures(font);
+    const TEXT_LIGATURES *const ligatures =
+        shaped ? Font_GetLigatures(font) : nullptr;
     const int32_t formed = ligatures != nullptr
         ? TextLigatures_Apply(ligatures, run, count)
         : count;
@@ -534,9 +535,28 @@ static void M_AppendRun(
     }
 }
 
+// Returns whether GDI under Wine shapes the size bytes of text in font,
+// which it does only when font lacks one of its code points, such as a
+// full-width space in a Latin line. Text that font draws on its own comes
+// out glyph by glyph, Latin letters included.
+static bool M_IsShaped(
+    const FONT *const font, const char *const text, const size_t size)
+{
+    const char *cursor = text;
+    size_t remaining = size;
+    while (remaining != 0) {
+        const uint32_t code_point = SDL_StepUTF8(&cursor, &remaining);
+        if (FT_Get_Char_Index(Font_GetRasterFace(font), code_point) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // Returns the glyphs of the size bytes of text, count of them, as GDI
 // draws them under Wine: the glyph of each code point from the font that
-// has it, and the ligatures of each run of Latin code points from one font.
+// has it, and, when the text is shaped (M_IsShaped), the ligatures of
+// each run of Latin code points from one font.
 // GDI measures text without the ligatures: TextRaster_MeasureSimple adds
 // up M_Advance of each code point's own glyph. Mem_Free frees the glyphs.
 static M_GLYPH *M_GetGlyphs(
@@ -545,6 +565,7 @@ static M_GLYPH *M_GetGlyphs(
 {
     M_GLYPH *const glyphs = Mem_AllocArr(size, sizeof(M_GLYPH));
     uint32_t *const run = Mem_AllocArr(size, sizeof(uint32_t));
+    const bool shaped = M_IsShaped(font, text, size);
     int32_t written = 0;
     int32_t run_count = 0;
     const FONT *run_font = nullptr;
@@ -555,7 +576,7 @@ static M_GLYPH *M_GetGlyphs(
         const FONT *const f = M_CodePointFont(font, code_point);
         const bool latin = M_IsLatin(code_point);
         if (run_count > 0 && (!latin || f != run_font)) {
-            M_AppendRun(run_font, run, run_count, glyphs, &written);
+            M_AppendRun(run_font, shaped, run, run_count, glyphs, &written);
             run_count = 0;
         }
         const uint32_t index =
@@ -568,7 +589,7 @@ static M_GLYPH *M_GetGlyphs(
         }
     }
     if (run_count > 0) {
-        M_AppendRun(run_font, run, run_count, glyphs, &written);
+        M_AppendRun(run_font, shaped, run, run_count, glyphs, &written);
     }
     Mem_Free(run);
     *count = written;

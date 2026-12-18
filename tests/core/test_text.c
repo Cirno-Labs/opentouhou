@@ -405,24 +405,30 @@ static bool M_SamePixels(const IMAGE *const a, const IMAGE *const b)
         && memcmp(a->pixels, b->pixels, (size_t)a->width * a->height * 4) == 0;
 }
 
+// U+3040, which no font has, stands for a code point that the font lacks.
+#define M_MISSING "\u3040"
+
 TEST(gdi_raster_draws_latin_runs_with_ligatures)
 {
     M_Init();
     FONT *plain = nullptr;
     CHECK(IS_OK(M_Open(30, &plain)));
+    CHECK_EQ_INT(M_GlyphIndex(plain, 0x3040), 0);
     const uint32_t f = M_GlyphIndex(plain, 'f');
     const uint32_t i = M_GlyphIndex(plain, 'i');
     const uint32_t x = M_GlyphIndex(plain, 'x');
-    IMAGE fi = M_RenderGdi(plain, "fi");
-    IMAGE xx = M_RenderGdi(plain, "x");
-    IMAGE cut = M_RenderGdi(plain, "f\u3042i");
+    IMAGE fi = M_RenderGdi(plain, "fi" M_MISSING);
+    IMAGE xx = M_RenderGdi(plain, "x" M_MISSING);
+    IMAGE letters = M_RenderGdi(plain, "fi");
+    IMAGE cut = M_RenderGdi(plain, "f\u3042i" M_MISSING);
     size_t size;
     uint8_t *const data = M_ReadFont(&size);
     M_WriteLigature(data, f, i, x);
     FONT *const font = M_OpenData(data, size, 30);
-    // The ligature x takes the place of f and i, and the text keeps the
-    // width of the two letters.
-    IMAGE ligature = M_RenderGdi(font, "fi");
+    // In text that holds a code point the font lacks, the ligature x takes
+    // the place of f and i, and the text keeps the width of the two
+    // letters.
+    IMAGE ligature = M_RenderGdi(font, "fi" M_MISSING);
     CHECK_EQ_INT(ligature.width, fi.width);
     CHECK_EQ_INT(ligature.height, xx.height);
     for (int32_t row = 0; row < ligature.height; row++) {
@@ -436,12 +442,17 @@ TEST(gdi_raster_draws_latin_runs_with_ligatures)
             CHECK_EQ_INT(alpha, expected);
         }
     }
+    // Text that the font draws on its own keeps its letters.
+    IMAGE unshaped = M_RenderGdi(font, "fi");
+    CHECK(M_SamePixels(&unshaped, &letters));
     // A code point of another script ends the run of Latin letters.
-    IMAGE apart = M_RenderGdi(font, "f\u3042i");
+    IMAGE apart = M_RenderGdi(font, "f\u3042i" M_MISSING);
     CHECK(M_SamePixels(&apart, &cut));
     Image_Free(&apart);
+    Image_Free(&unshaped);
     Image_Free(&ligature);
     Image_Free(&cut);
+    Image_Free(&letters);
     Image_Free(&xx);
     Image_Free(&fi);
     Font_Close(font);
