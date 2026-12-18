@@ -49,6 +49,9 @@
 #define RETAIL_SCENE_TITLE 1
 // The scene that runs the game manager, stages and their ends.
 #define RETAIL_SCENE_GAME 2
+// The result screen, after a practice, an Extra clear or an ending.
+#define RETAIL_SCENE_RESULT 6
+#define RETAIL_SCENE_ENDING 9
 
 // MainMenu states and the title menu's sub-state once it takes input.
 #define RETAIL_MAIN_MENU_TITLE 0
@@ -77,7 +80,9 @@ static_assert(offsetof(RETAIL_RNG, generated) == 0x04);
 typedef struct {
     uint8_t pad_0000[0x158];
     int32_t cur_scene;
-    uint8_t pad_015c[0x18];
+    // The scene to switch to when it differs from cur_scene.
+    int32_t scene;
+    uint8_t pad_0160[0x14];
     // Counts the frames left that draw the whole screen.
     int32_t redraw_frames;
     uint8_t pad_0178[0x10];
@@ -90,6 +95,7 @@ typedef struct {
     int32_t loading_thread_state;
 } RETAIL_APP;
 static_assert(offsetof(RETAIL_APP, cur_scene) == 0x158);
+static_assert(offsetof(RETAIL_APP, scene) == 0x15c);
 static_assert(offsetof(RETAIL_APP, redraw_frames) == 0x174);
 static_assert(offsetof(RETAIL_APP, game_speed) == 0x188);
 static_assert(offsetof(RETAIL_APP, sub_thread_running) == 0x290);
