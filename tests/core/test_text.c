@@ -477,6 +477,66 @@ TEST(gdi_raster_uses_quantized_glyph_coverage)
     M_Shutdown();
 }
 
+// Gives the first and last rows with ink in image and the leftmost inked
+// column of each.
+static void M_FindInkRows(
+    const IMAGE *const image, int32_t *const top, int32_t *const top_left,
+    int32_t *const bottom, int32_t *const bottom_left)
+{
+    *top = -1;
+    *top_left = 0;
+    *bottom = -1;
+    *bottom_left = 0;
+    for (int32_t y = 0; y < image->height; y++) {
+        for (int32_t x = 0; x < image->width; x++) {
+            const size_t pixel = (size_t)y * (size_t)image->width + (size_t)x;
+            if (image->pixels[pixel * 4 + 3] < 128) {
+                continue;
+            }
+            if (*top < 0) {
+                *top = y;
+                *top_left = x;
+            }
+            *bottom = y;
+            *bottom_left = x;
+            break;
+        }
+    }
+}
+
+TEST(gdi_italic_slants_by_a_third_and_keeps_the_advances)
+{
+    M_Init();
+    FONT *font = nullptr;
+    CHECK(IS_OK(M_Open(30, &font)));
+    TEXT_STYLE style = Text_GetDefaultStyle();
+    style.gdi_raster = true;
+    int32_t width = 0;
+    int32_t height = 0;
+    CHECK(IS_OK(Text_Measure(font, "Il", &style, &width, &height)));
+    style.face = TEXT_FACE_ITALIC;
+    int32_t italic_width = 0;
+    CHECK(IS_OK(Text_Measure(font, "Il", &style, &italic_width, &height)));
+    CHECK_EQ_INT(italic_width, width);
+    IMAGE image;
+    CHECK(IS_OK(Text_Render(font, "I", &style, &g_HeapAllocator, &image)));
+    int32_t top = 0;
+    int32_t top_left = 0;
+    int32_t bottom = 0;
+    int32_t bottom_left = 0;
+    M_FindInkRows(&image, &top, &top_left, &bottom, &bottom_left);
+    CHECK(top >= 0 && bottom - top > 10);
+    // The leftmost inked pixel of a row moves by a third of a pixel per
+    // row, so rounding and the antialiased edge put it within a pixel of
+    // a third of the rows between.
+    const int32_t slant = top_left - bottom_left;
+    const int32_t expected = (bottom - top) / 3;
+    CHECK(slant >= expected - 1 && slant <= expected + 1);
+    Image_Free(&image);
+    Font_Close(font);
+    M_Shutdown();
+}
+
 static int32_t M_Level(
     const IMAGE *const image, const int32_t x, const int32_t y)
 {

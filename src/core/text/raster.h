@@ -5,7 +5,7 @@
 
 // Rasterizes glyphs as GDI's antialiased text does, with FreeType: 4 by 4
 // samples of the hinted outline per pixel give 17 levels; synthetic bold
-// smears them one pixel right. A font's raster face comes from Font_Open.
+// smears them one pixel right, synthetic italic slants the outline.
 
 typedef struct FONT FONT;
 typedef struct SDL_Surface SDL_Surface;
@@ -15,8 +15,8 @@ RESULT TextRaster_Glyph(
     int32_t *offset_y);
 
 // Returns whether the simple path below draws text in font's style: text
-// without italic or underline whose code points are all of the scripts it
-// knows.
+// without underline, italic or not, whose code points are all of the
+// scripts it knows.
 bool TextRaster_IsSimple(const FONT *font, const char *text, size_t size);
 
 // Measure and draw text glyph by glyph on GDI's advances, without kerning.
