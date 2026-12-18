@@ -113,6 +113,37 @@ TEST(a_script_holds_mods_after_the_clock)
     Script_Free(&script);
 }
 
+TEST(a_script_holds_pad_buttons_and_writes_them_back)
+{
+    SCRIPT script;
+    CHECK(Result_Ignore(
+        M_Read("input 3 shoot\npad 4 3\npad 6 0+31\npad 9 none\n", &script)));
+    CHECK_EQ_INT(Script_PadButtons(&script, 3), 0);
+    CHECK_EQ_INT(Script_PadButtons(&script, 4), 0x8);
+    CHECK_EQ_INT(Script_PadButtons(&script, 7), 0x80000001u);
+    CHECK_EQ_INT(Script_PadButtons(&script, 9), 0);
+    CHECK_EQ_INT(Script_Buttons(&script, 7), 0x1);
+    char *const text = M_Write(&script);
+    CHECK_EQ_STR(text, "input 3 shoot\npad 4 3\npad 6 0+31\npad 9 none\n");
+    Mem_Free(text);
+    Script_Free(&script);
+}
+
+TEST(a_recorded_script_writes_only_pad_changes)
+{
+    SCRIPT script = {};
+    Array_Create(&script.pads, &g_HeapAllocator);
+    Script_RecordPadButtons(&script, 0, 0);
+    Script_RecordPadButtons(&script, 1, 0x4);
+    Script_RecordPadButtons(&script, 1, 0x2);
+    Script_RecordPadButtons(&script, 2, 0x2);
+    Script_RecordPadButtons(&script, 5, 0);
+    char *const text = M_Write(&script);
+    CHECK_EQ_STR(text, "pad 1 1\npad 5 none\n");
+    Mem_Free(text);
+    Script_Free(&script);
+}
+
 TEST(a_script_rejects_bad_lines)
 {
     const char *const texts[] = {
@@ -137,6 +168,10 @@ TEST(a_script_rejects_bad_lines)
         "backend mods a/b/c\n",
         "backend mods /b\n",
         "backend mods a/b\nbackend mods a/b\n",
+        "pad 3 32\n",
+        "pad 3 x\n",
+        "pad 3 1\npad 3 2\n",
+        "pad 3\n",
     };
     for (size_t i = 0; i < ARRAY_SIZE(texts); i++) {
         SCRIPT script = { .frames = 7 };

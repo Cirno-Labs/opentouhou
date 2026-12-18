@@ -15,6 +15,12 @@ typedef struct {
     uint32_t buttons;
 } SCRIPT_INPUT;
 
+// Holds the raw pad buttons held from frame on: bit N is button N.
+typedef struct {
+    uint32_t frame;
+    uint32_t buttons;
+} SCRIPT_PAD;
+
 // Holds a displayed frame rate; available is false before the game's
 // first measurement.
 typedef struct {
@@ -64,6 +70,7 @@ typedef struct {
     // Holds the script's description block, or nullptr when it has none.
     char *description;
     ARRAY(SCRIPT_INPUT) inputs;
+    ARRAY(SCRIPT_PAD) pads;
     ARRAY(SCRIPT_FPS) fps;
     ARRAY(SCRIPT_DATE) dates;
     ARRAY(SCRIPT_CLOCK) clocks;
@@ -77,6 +84,8 @@ typedef struct {
 //
 //     frames N            the run ends after frame N - 1; optional
 //     input FRAME KEYS    holds KEYS from FRAME on; "none" releases all
+//     pad FRAME BUTTONS   holds the raw pad BUTTONS from FRAME on, numbers
+//                         0 to 31 separated by '+'; "none" releases all
 //     fps FRAME RATE      shows RATE from FRAME on; "none" shows nothing
 //     date FRAME YYYY-MM-DD supplies the local calendar date from FRAME on;
 //                         "none" leaves it unspecified
@@ -123,6 +132,9 @@ void Script_Free(SCRIPT *script);
 // Returns the buttons held at frame.
 uint32_t Script_Buttons(const SCRIPT *script, uint32_t frame);
 
+// Returns the raw pad buttons held at frame, bit N for button N.
+uint32_t Script_PadButtons(const SCRIPT *script, uint32_t frame);
+
 // Returns the rate shown at frame.
 FPS Script_Fps(const SCRIPT *script, uint32_t frame);
 
@@ -148,6 +160,10 @@ void Script_RecordDate(SCRIPT *script, uint32_t frame, uint32_t date);
 // Appends an input line when buttons differ from those held at frame.
 // Frames must not decrease from one call to the next.
 void Script_RecordButtons(SCRIPT *script, uint32_t frame, uint32_t buttons);
+
+// Appends a pad line when buttons differ from the pad buttons held at
+// frame. Frames must not decrease from one call to the next.
+void Script_RecordPadButtons(SCRIPT *script, uint32_t frame, uint32_t buttons);
 
 // Appends an fps line when fps differs from the rate shown at frame.
 // Frames must not decrease from one call to the next.

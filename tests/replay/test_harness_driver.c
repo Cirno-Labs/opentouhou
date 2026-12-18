@@ -285,6 +285,87 @@ TEST(a_capture_records_date_and_clock_and_replay_returns_them)
     Mem_Free(root);
 }
 
+// Gives the pad buttons that the pad test holds at frame: button 3 from
+// frame 2 to 4.
+static uint32_t M_HeldPad(const uint32_t frame)
+{
+    return frame >= 2 && frame < 5 ? 0x8u : 0u;
+}
+
+TEST(a_capture_records_pad_buttons_and_replay_returns_them)
+{
+    char *const root = TestDir_Prepare("driver_pad");
+    char *const capture_dir = TestDir_Join(root, "capture");
+    char *const case_path = TestDir_Join(root, "test.othtc");
+    char *const replay_dir = TestDir_Join(root, "replay");
+    M_GAME game = {};
+    const PORT port = {
+        .game = &g_TestGame,
+        .context = &game,
+        .sample = M_Sample,
+        .idle = M_Idle,
+        .seed = M_Seed,
+    };
+    const RUN capture = {
+        .role = RUN_CAPTURE,
+        .zip_level = 2,
+        .game_dir = root,
+        .case_path = case_path,
+        .out_dir = capture_dir,
+        .live = true,
+    };
+    DRIVER *driver;
+    CHECK(Result_Ignore(Driver_Open(&port, &capture, "native", &driver)));
+    while (!Driver_Done(driver) && game.frame < 10) {
+        Driver_Buttons(driver, 0);
+        const uint32_t held = M_HeldPad(game.frame);
+        CHECK_EQ_INT(Driver_PadButtons(driver, held), held);
+        Driver_EndCalc(driver);
+        CHECK(Result_Ignore(Driver_EndFrame(driver, nullptr)));
+        game.frame++;
+    }
+    bool differs = true;
+    CHECK(Result_Ignore(Driver_Close(driver, true, &differs)));
+    CHECK(!differs);
+
+    char *const inputs = M_ReadEntry(case_path, "inputs.txt");
+    CHECK(
+        inputs != nullptr
+        && strstr(inputs, "pad 2 3\npad 5 none\n") != nullptr);
+    Mem_Free(inputs);
+
+    const RUN replay = {
+        .role = RUN_REPLAY,
+        .game_dir = root,
+        .case_path = case_path,
+        .out_dir = replay_dir,
+    };
+    M_GAME replay_game = {};
+    const PORT replay_port = {
+        .game = &g_TestGame,
+        .context = &replay_game,
+        .sample = M_Sample,
+        .idle = M_Idle,
+        .seed = M_Seed,
+    };
+    CHECK(Result_Ignore(Driver_Open(&replay_port, &replay, "native", &driver)));
+    while (!Driver_Done(driver) && replay_game.frame < 10) {
+        Driver_Buttons(driver, 0);
+        CHECK_EQ_INT(
+            Driver_PadButtons(driver, 0x1), M_HeldPad(replay_game.frame));
+        Driver_EndCalc(driver);
+        CHECK(Result_Ignore(Driver_EndFrame(driver, nullptr)));
+        replay_game.frame++;
+    }
+    CHECK(Result_Ignore(Driver_Close(driver, true, &differs)));
+    CHECK(!differs);
+
+    Mem_Free(replay_dir);
+    Mem_Free(case_path);
+    Mem_Free(capture_dir);
+    Mem_Free(root);
+}
+
 TEST(a_capture_replays_to_a_match)
 {
     char *const root = TestDir_Prepare("driver");

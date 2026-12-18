@@ -219,6 +219,11 @@ const START_VALUE *Driver_Starts(const DRIVER *driver, size_t *count);
 // capture held, the buttons that a person holds.
 uint32_t Driver_Buttons(DRIVER *driver, uint32_t held);
 
+// Returns the raw pad buttons of the current frame, bit N for button N:
+// the script's, or in a live capture held, which the capture records as
+// the frame's.
+uint32_t Driver_PadButtons(DRIVER *driver, uint32_t held);
+
 // Returns the frame rate to show, which the backend measures on the frame
 // clock. A capture records measured and returns it; a replay returns the
 // recorded rate.

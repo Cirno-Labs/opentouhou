@@ -34,9 +34,12 @@ typedef struct {
 // (Driver_Mods) from patches_dir over its data and no sound, then runs one
 // tick per frame without interpolation until Driver_Done. Each tick's
 // input holds Driver_Buttons, the tick rate is Driver_Fps and the wall
-// clock counts the frames' milliseconds, rounded up. A tick draws
-// only when Driver_WantsDraw, and a headless run opens no video. Text uses
-// the built-in fonts alone, never the system's, so that runs draw alike.
+// clock counts the frames' milliseconds, rounded up. The host's pad press
+// (Host_GetPadPress) reports to a frame's first tick the lowest button of
+// Driver_PadButtons that goes down in that frame, as a joystick button. A
+// tick draws only when Driver_WantsDraw, and a headless run opens no
+// video. Text uses the built-in fonts alone, never the system's, so that
+// runs draw alike.
 int Native_Main(const NATIVE_PORT *port, int argc, char **argv);
 
 // Draws the frame under way after all when the run skips its draw, as a

@@ -89,6 +89,8 @@ struct DRIVER {
     // Holds the columns, then the choices, of the last row.
     uint32_t *row;
     uint32_t frame;
+    // Holds the pad buttons that a live capture last read.
+    uint32_t live_pad;
     uint32_t rows;
     uint32_t shots;
     STATE_DIFF diff;
@@ -445,11 +447,13 @@ RESULT Driver_Open(
     };
     Arena_Create(&driver->arena, "harness driver", M_ARENA_SIZE);
     Array_Create(&driver->script.inputs, &g_HeapAllocator);
+    Array_Create(&driver->script.pads, &g_HeapAllocator);
     Array_Create(&driver->script.fps, &g_HeapAllocator);
     Array_Create(&driver->script.dates, &g_HeapAllocator);
     Array_Create(&driver->script.clocks, &g_HeapAllocator);
     Array_Create(&driver->script.starts, &g_HeapAllocator);
     Array_Create(&driver->recorded.inputs, &g_HeapAllocator);
+    Array_Create(&driver->recorded.pads, &g_HeapAllocator);
     Array_Create(&driver->recorded.fps, &g_HeapAllocator);
     Array_Create(&driver->recorded.dates, &g_HeapAllocator);
     Array_Create(&driver->recorded.clocks, &g_HeapAllocator);
@@ -523,6 +527,15 @@ uint32_t Driver_Buttons(DRIVER *const driver, const uint32_t held)
         Script_RecordButtons(&driver->recorded, driver->frame, buttons);
     }
     return buttons;
+}
+
+uint32_t Driver_PadButtons(DRIVER *const driver, const uint32_t held)
+{
+    if (driver->run->live) {
+        driver->live_pad = held;
+        return held;
+    }
+    return Script_PadButtons(&driver->script, driver->frame);
 }
 
 FPS Driver_Fps(DRIVER *const driver, const FPS measured)
@@ -919,6 +932,12 @@ RESULT Driver_EndFrame(DRIVER *const driver, const IMAGE *const screen)
         Array_Append(&driver->calcs, item);
         driver->frame_calcs = 0;
     }
+    if (driver->run->role == RUN_CAPTURE) {
+        const uint32_t pad = driver->run->live
+            ? driver->live_pad
+            : Script_PadButtons(&driver->script, driver->frame);
+        Script_RecordPadButtons(&driver->recorded, driver->frame, pad);
+    }
     driver->frame++;
     const PORT *const port = driver->port;
     if (driver->run->fast && port->request_full_repaint != nullptr
@@ -951,6 +970,13 @@ bool Driver_Done(const DRIVER *const driver)
     uint32_t last_input = script->inputs.count == 0
         ? 0
         : script->inputs.items[script->inputs.count - 1].frame;
+    if (script->pads.count > 0) {
+        const uint32_t last_pad =
+            script->pads.items[script->pads.count - 1].frame;
+        if (last_pad > last_input) {
+            last_input = last_pad;
+        }
+    }
     if (script->dates.count > 0) {
         const uint32_t last_date =
             script->dates.items[script->dates.count - 1].frame;

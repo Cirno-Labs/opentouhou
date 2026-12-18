@@ -12,6 +12,7 @@
 
 #define M_MAX_FIELDS 4
 #define M_MAX_KEYS 32
+#define M_PAD_BUTTONS 32
 
 // Splits text in place at runs of the bytes in seps into up to
 // capacity fields. Returns their number, or capacity + 1 when there are
@@ -49,6 +50,25 @@ static RESULT M_ReadKeys(
         const BINDING *const binding = Game_FindBinding(game, names[i]);
         FAIL_IF(binding == nullptr, "unknown key %s", names[i]);
         *out |= binding->mask;
+    }
+    return OK;
+}
+
+static RESULT M_ReadPadButtons(char *const text, uint32_t *const out)
+{
+    *out = 0;
+    if (strcmp(text, "none") == 0) {
+        return OK;
+    }
+    char *numbers[M_PAD_BUTTONS];
+    const size_t count = M_Split(text, "+", numbers, M_PAD_BUTTONS);
+    FAIL_IF(count > M_PAD_BUTTONS, "too many pad buttons");
+    for (size_t i = 0; i < count; i++) {
+        uint32_t button = 0;
+        FAIL_IF(
+            !Str_ParseU32(numbers[i], &button) || button >= M_PAD_BUTTONS,
+            "bad pad button %s", numbers[i]);
+        *out |= 1u << button;
     }
     return OK;
 }
@@ -195,6 +215,16 @@ static RESULT M_ReadLine(
         SCRIPT_INPUT input = { .frame = frame };
         MUST(M_ReadKeys(game, fields[2], &input.buttons));
         Array_Append(&script->inputs, input);
+        return OK;
+    }
+    if (strcmp(fields[0], "pad") == 0) {
+        FAIL_IF(
+            script->pads.count > 0
+                && script->pads.items[script->pads.count - 1].frame >= frame,
+            "pad frames must increase");
+        SCRIPT_PAD pad = { .frame = frame };
+        MUST(M_ReadPadButtons(fields[2], &pad.buttons));
+        Array_Append(&script->pads, pad);
         return OK;
     }
     if (strcmp(fields[0], "fps") == 0) {
@@ -345,6 +375,7 @@ RESULT Script_Read(
     }
     SCRIPT script = { .description = M_ReadDescription(text) };
     Array_Create(&script.inputs, &g_HeapAllocator);
+    Array_Create(&script.pads, &g_HeapAllocator);
     Array_Create(&script.fps, &g_HeapAllocator);
     Array_Create(&script.dates, &g_HeapAllocator);
     Array_Create(&script.clocks, &g_HeapAllocator);
@@ -390,6 +421,23 @@ static void M_WriteKeys(
     }
 }
 
+static void M_WritePadButtons(WRITER *const out, const uint32_t buttons)
+{
+    if (buttons == 0) {
+        M_Write(out, "none");
+        return;
+    }
+    const char *sep = "";
+    for (uint32_t i = 0; i < M_PAD_BUTTONS; i++) {
+        if ((buttons & (1u << i)) != 0) {
+            char number[16];
+            snprintf(number, sizeof(number), "%s%" PRIu32, sep, i);
+            M_Write(out, number);
+            sep = "+";
+        }
+    }
+}
+
 void Script_Write(
     WRITER *const out, const HARNESS_GAME *const game,
     const SCRIPT *const script)
@@ -407,6 +455,13 @@ void Script_Write(
         snprintf(line, sizeof(line), "input %" PRIu32 " ", input->frame);
         M_Write(out, line);
         M_WriteKeys(out, game, input->buttons);
+        M_Write(out, "\n");
+    }
+    for (int32_t i = 0; i < script->pads.count; i++) {
+        const SCRIPT_PAD *const pad = &script->pads.items[i];
+        snprintf(line, sizeof(line), "pad %" PRIu32 " ", pad->frame);
+        M_Write(out, line);
+        M_WritePadButtons(out, pad->buttons);
         M_Write(out, "\n");
     }
     for (int32_t i = 0; i < script->fps.count; i++) {
@@ -447,6 +502,7 @@ void Script_Free(SCRIPT *const script)
 {
     Mem_Free(script->description);
     Array_Free(&script->inputs);
+    Array_Free(&script->pads);
     Array_Free(&script->fps);
     Array_Free(&script->dates);
     Array_Free(&script->clocks);
@@ -481,6 +537,13 @@ uint32_t Script_Buttons(const SCRIPT *const script, const uint32_t frame)
         script->inputs.items, script->inputs.count, sizeof(SCRIPT_INPUT),
         frame);
     return i < 0 ? 0 : script->inputs.items[i].buttons;
+}
+
+uint32_t Script_PadButtons(const SCRIPT *const script, const uint32_t frame)
+{
+    const int32_t i = M_Find(
+        script->pads.items, script->pads.count, sizeof(SCRIPT_PAD), frame);
+    return i < 0 ? 0 : script->pads.items[i].buttons;
 }
 
 FPS Script_Fps(const SCRIPT *const script, const uint32_t frame)
@@ -566,6 +629,20 @@ void Script_RecordButtons(
         Array_Append(
             &script->inputs,
             ((SCRIPT_INPUT) { .frame = frame, .buttons = buttons }));
+    }
+}
+
+void Script_RecordPadButtons(
+    SCRIPT *const script, const uint32_t frame, const uint32_t buttons)
+{
+    if (script->pads.count > 0
+        && script->pads.items[script->pads.count - 1].frame == frame) {
+        script->pads.count--;
+    }
+    if (Script_PadButtons(script, frame) != buttons) {
+        Array_Append(
+            &script->pads,
+            ((SCRIPT_PAD) { .frame = frame, .buttons = buttons }));
     }
 }
 
