@@ -3,9 +3,9 @@
 #include "core/base/result.h"
 #include "core/base/types.h"
 
-// Forms the ligatures that GDI's text drawing forms under Wine, which
-// shapes Latin text with a font's GSUB features locl, ccmp, rlig, liga and
-// clig.
+// Forms the ligatures that GDI's text drawing forms under Wine when it
+// shapes Latin text, with a font's GSUB features locl, ccmp, rlig, liga
+// and clig.
 
 typedef struct TEXT_LIGATURES TEXT_LIGATURES;
 
