@@ -627,6 +627,11 @@ void Session_SetPlaying(const bool playing)
     m_Session.run.playing = playing;
 }
 
+void Session_SetPaused(const bool paused)
+{
+    m_Session.run.paused = paused;
+}
+
 void Session_SetRngSeed(const uint16_t seed)
 {
     m_Session.run.rng_seed = seed;
