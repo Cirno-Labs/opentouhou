@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/thcrap/anm_builder.h"
+#include "tests/thcrap/msg09_fixture.h"
 #include "tests/thcrap/patch_builder.h"
 
 #include "core/base/arena.h"
@@ -18,6 +19,8 @@
 #include "stg/msg.h"
 
 #include <string.h>
+
+static const uint8_t m_Msg09Fixture[] = { MSG09_FIXTURE_BYTES };
 
 // Holds a game folder with its own files below the mods: the test
 // directory is the program folder of a portable installation, the game's
@@ -758,5 +761,29 @@ TEST(a_stack_with_a_bad_id_fails)
     M_Begin(&game, "stack_bad_id");
     PatchBuilder_AddPatch(game.mods_dir, "a/tl", "{}");
     CHECK(!M_MountStack(&game, "tl"));
+    M_End(&game);
+}
+
+TEST(th09_character_dialogue_jdiff_is_mounted)
+{
+    M_GAME game;
+    M_Begin(&game, "msg09_jdiff");
+    char *const path = Str_Format("%s/game/pl00.msg", game.dir);
+    TestDir_Write(path, m_Msg09Fixture, sizeof(m_Msg09Fixture));
+    Mem_Free(path);
+    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
+    PatchBuilder_Write(
+        game.mods_dir, "a/one/th09/pl00.msg.jdiff",
+        "{'0': {'10_0': ['Translated']}}");
+    CHECK(M_Mount(&game, "th09"));
+    size_t size;
+    char *const bytes = M_Read(&game, "pl00.msg", &size);
+    CHECK(size > sizeof(m_Msg09Fixture));
+    CHECK(memcmp(bytes, m_Msg09Fixture, 27) == 0);
+    // The replacement starts with the translator-note removal marker.
+    CHECK_EQ_INT((uint8_t)bytes[30], strlen("Translated") + 2);
+    CHECK_EQ_INT((uint8_t)bytes[31] ^ 0x77, 0x15);
+    CHECK_EQ_INT((uint8_t)bytes[32] ^ 0x7e, 'T');
+    Mem_Free(bytes);
     M_End(&game);
 }

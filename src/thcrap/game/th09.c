@@ -1,4 +1,5 @@
 #include "thcrap/game.h"
+#include "thcrap/msg09.h"
 
 #include "core/base/utils.h"
 
@@ -113,4 +114,6 @@ const THCRAP_GAME g_ThcrapGameTh09 = {
     .strings = m_Strings,
     .string_count = ARRAY_SIZE(m_Strings),
     .base_tsa_config = m_BaseTsaConfig,
+    .msg_suffix = ".msg",
+    .write_dialogue = ThcrapMsg09_Write,
 };

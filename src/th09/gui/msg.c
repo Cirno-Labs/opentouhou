@@ -16,6 +16,8 @@
 #include "core/host.h"
 #include "core/io/reader.h"
 #include "core/vfs.h"
+#include "stg/msg.h"
+#include "stg/note.h"
 #include "stg/random.h"
 
 #include <stdio.h>
@@ -465,7 +467,12 @@ static void M_WriteLine(
     Anm_StartScript(vm, M_TEXT_SCRIPT + line);
     vm->font_width = M_FONT_SIZE;
     vm->font_height = M_FONT_SIZE;
-    M_RenderLine(vm, face, text);
+    const char *shown = text;
+    if (shown[0] == MSG_REMOVES_NOTE) {
+        Note_Remove();
+        shown++;
+    }
+    M_RenderLine(vm, face, shown);
     m_Msg.wait_frames = 0;
 }
 

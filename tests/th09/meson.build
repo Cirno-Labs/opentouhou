@@ -89,6 +89,9 @@ th09_tests = {
       'sources': th09_anm,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th09/msg_patches': {
+      'libs': [mods_lib],
+    },
     'th09/gui': {
       'sources': th09_menu,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
@@ -200,7 +203,7 @@ foreach name, t : th09_tests
       'test_' + part + '.c',
       objects: t_objects,
       implicit_include_directories: false,
-      link_with: th09_test_libs,
+      link_with: th09_test_libs + t.get('libs', []),
       dependencies: t.get('deps', [sdl3]),
     ),
     env: env,

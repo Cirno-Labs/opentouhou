@@ -43,6 +43,12 @@ typedef struct {
     // nullptr for a game without them.
     const THCRAP_MSG_FORMAT *msg_format;
     uint8_t msg_text_key; // the text_key of the game's MSG_LIMITS
+    // A different dialogue container may supply its own writer and file
+    // suffix. The default writer handles msg*.dat through msg_format.
+    const char *msg_suffix;
+    RESULT (*write_dialogue)(
+        const uint8_t *data, size_t size, const JSON_VALUE *diff,
+        WRITER *writer);
 } THCRAP_GAME;
 
 extern const THCRAP_GAME g_ThcrapGameTh06;

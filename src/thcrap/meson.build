@@ -39,6 +39,7 @@ if build_games
   thcrap_script_diff_lib = static_library(
     'thcrap_script_diff',
     'script_diff.c',
+    'msg09.c',
     implicit_include_directories: false,
     dependencies: [core_dep],
     link_with: [stg_msg_lib],
