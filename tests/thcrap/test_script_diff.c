@@ -474,3 +474,22 @@ TEST(an_auto_end_after_a_line_keeps_its_box_open)
     CHECK_EQ_STR(M_FindLine(10, 1)->text, "B");
     M_Teardown();
 }
+
+TEST(an_auto_line_after_a_line_starts_its_own_box)
+{
+    M_Line(10, 0, "a");
+    M_AddInstr(10, M_OP_WAIT, 0, nullptr);
+    M_Line(11, 1, "b");
+    M_AddInstr(11, M_OP_WAIT, 0, nullptr);
+    M_AddInstr(12, M_OP_AUTO_LINE, 0, "c");
+    M_End(12);
+    M_ApplyMsgAs("{'0': {'10_0': ['A', 'B'], '12_0': ['C']}}", m_AutoFormat);
+    CHECK_EQ_STR(M_FindLine(10, 0)->text, "A");
+    CHECK_EQ_STR(M_FindLine(11, 1)->text, "B");
+    static const M_EXPECTED expected[] = {
+        { M_OP_LINE, "A" },     { M_OP_WAIT, nullptr },  { M_OP_LINE, "B" },
+        { M_OP_WAIT, nullptr }, { M_OP_AUTO_LINE, "C" }, { M_OP_END, nullptr },
+    };
+    M_CheckInstrs(expected, ARRAY_SIZE(expected));
+    M_Teardown();
+}
