@@ -4,12 +4,14 @@
 
 #include "core/base/memory.h"
 #include "core/base/utils.h"
+#include "core/host.h"
+#include "core/input/names.h"
 #include "core/input/schema.h"
 
 #include <string.h>
 
 // Runs a two-player fake game under Native_Main and checks which player's
-// input each binding drives.
+// input each binding drives and which pad press the host reports.
 
 #define M_FRAMES 4
 
@@ -53,6 +55,8 @@ static HARNESS_GAME m_Game = {
 static DRIVER *m_Driver;
 static int32_t m_Frame;
 static M_INPUT m_Seen[M_FRAMES][2];
+// Holds the name of the pad press that each frame's tick saw, or "".
+static char m_Pads[M_FRAMES][INPUT_BINDING_NAME_SIZE];
 
 static RESULT M_Init(void)
 {
@@ -65,6 +69,10 @@ static bool M_Tick(const void *const input)
     if (m_Frame < M_FRAMES) {
         m_Seen[m_Frame][0] = players[0];
         m_Seen[m_Frame][1] = players[1];
+        INPUT_BINDING pad;
+        if (Host_GetPadPress(&pad)) {
+            Input_BindingName(pad, m_Pads[m_Frame]);
+        }
     }
     m_Frame++;
     Driver_EndCalc(m_Driver);
@@ -104,22 +112,22 @@ static void M_Hook(void *const context, DRIVER *const driver)
     m_Driver = driver;
 }
 
-// Captures the script under Native_Main with bindings, and returns its exit
-// status.
+// Captures text, a script, under Native_Main with bindings, and returns its
+// exit status.
 static int M_Capture(
-    const char *const name, const BINDING *const bindings,
-    const size_t binding_count)
+    const char *const name, const char *const text,
+    const BINDING *const bindings, const size_t binding_count)
 {
     char *const root = TestDir_Prepare(name);
     char *const script = TestDir_Join(root, "inputs.txt");
     char *const case_path = TestDir_Join(root, "two.othtc");
     char *const out = TestDir_Join(root, "out");
-    const char text[] = "frames 4\ninput 1 p2_shoot\ninput 2 shoot\n";
     TestDir_Write(script, text, strlen(text));
     m_Game.bindings = bindings;
     m_Game.binding_count = binding_count;
     m_Frame = 0;
     memset(m_Seen, 0, sizeof(m_Seen));
+    memset(m_Pads, 0, sizeof(m_Pads));
     const NATIVE_PORT port = {
         .port = {
             .game = &m_Game,
@@ -141,10 +149,16 @@ static int M_Capture(
     return status;
 }
 
+static const char m_PlayersScript[] =
+    "frames 4\ninput 1 p2_shoot\ninput 2 shoot\n";
+
 TEST(a_binding_drives_the_input_of_its_player)
 {
     CHECK_EQ_INT(
-        M_Capture("native_players", m_Bindings, ARRAY_SIZE(m_Bindings)), 0);
+        M_Capture(
+            "native_players", m_PlayersScript, m_Bindings,
+            ARRAY_SIZE(m_Bindings)),
+        0);
     CHECK_EQ_INT(m_Frame, M_FRAMES);
     CHECK(!m_Seen[0][0].shoot && !m_Seen[0][1].shoot);
     CHECK(!m_Seen[1][0].shoot && m_Seen[1][1].shoot);
@@ -155,7 +169,20 @@ TEST(a_binding_past_the_last_player_fails_the_run)
 {
     CHECK_EQ_INT(
         M_Capture(
-            "native_bad_player", m_BadBindings, ARRAY_SIZE(m_BadBindings)),
+            "native_bad_player", m_PlayersScript, m_BadBindings,
+            ARRAY_SIZE(m_BadBindings)),
         2);
     CHECK_EQ_INT(m_Frame, 0);
+}
+
+TEST(a_pad_button_going_down_is_pressed_once)
+{
+    const char text[] = "frames 4\npad 1 5+2\npad 3 2+5+7\n";
+    CHECK_EQ_INT(
+        M_Capture("native_pad", text, m_Bindings, ARRAY_SIZE(m_Bindings)), 0);
+    CHECK_EQ_INT(m_Frame, M_FRAMES);
+    CHECK_EQ_STR(m_Pads[0], "");
+    CHECK_EQ_STR(m_Pads[1], "joy_button_2");
+    CHECK_EQ_STR(m_Pads[2], "");
+    CHECK_EQ_STR(m_Pads[3], "joy_button_7");
 }

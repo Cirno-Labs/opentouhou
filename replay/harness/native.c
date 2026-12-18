@@ -48,11 +48,16 @@ typedef struct {
     // reports a rate to the game's next tick.
     FPS shown;
     bool rate_pending;
+    // Holds the pad buttons of the last frame, and the press that the host
+    // reports to the frame's first tick.
+    uint32_t pad_held;
+    bool pad_pending;
+    INPUT_BINDING pad_press;
 } M_NATIVE;
 
 static M_NATIVE *m_Native;
 
-// The null host with the clocks below.
+// The null host with the clocks and the pad presses below.
 static HOST m_Host;
 
 static bool M_GetTickRate(float *const out)
@@ -61,6 +66,35 @@ static bool M_GetTickRate(float *const out)
         *out = m_Native->shown.rate;
     }
     return m_Native->rate_pending;
+}
+
+static bool M_GetPadPress(INPUT_BINDING *const out)
+{
+    if (m_Native->pad_pending) {
+        *out = m_Native->pad_press;
+    }
+    return m_Native->pad_pending;
+}
+
+// Reports the lowest pad button that goes down in this frame as a press of
+// the joystick's button, as the SDL host reports one.
+static void M_UpdatePad(M_NATIVE *const native)
+{
+    const uint32_t held = Driver_PadButtons(native->driver, 0);
+    const uint32_t pressed = held & ~native->pad_held;
+    native->pad_held = held;
+    native->pad_pending = pressed != 0;
+    if (native->pad_pending) {
+        int button = 0;
+        while ((pressed & (1u << button)) == 0) {
+            button++;
+        }
+        native->pad_press = (INPUT_BINDING) {
+            .device = INPUT_DEVICE_JOYSTICK,
+            .count = 1,
+            .codes = { Input_JoyButton(button) },
+        };
+    }
 }
 
 static uint64_t M_GetWallClock(void)
@@ -198,6 +232,7 @@ static RESULT M_Start(M_NATIVE *const native)
     m_Host = g_NullHost;
     m_Host.get_tick_rate = M_GetTickRate;
     m_Host.get_wall_clock = M_GetWallClock;
+    m_Host.get_pad_press = M_GetPadPress;
     Host_Use(&m_Host);
     MUST(NullHost_OpenFiles(nullptr, nullptr));
     MUST(SdlHost_MountData(
@@ -241,6 +276,7 @@ static RESULT M_Frame(M_NATIVE *const native)
             native->port->port.context, native->driver, native->input);
     }
     M_UpdateRate(native);
+    M_UpdatePad(native);
     native->port->hook(native->port->port.context, native->driver);
     native->drawing = Driver_WantsDraw(native->driver);
     if (native->drawing) {
@@ -248,6 +284,7 @@ static RESULT M_Frame(M_NATIVE *const native)
     }
     const bool running = native->port->game->tick(native->input);
     NullHost_EndTick();
+    native->pad_pending = false;
     if (native->drawing) {
         Gfx_EndTick();
     }

@@ -594,6 +594,14 @@ state.bin    the rows, one per calc
 files/NAME   each file that a staging step serves
 ```
 
+`inputs.txt` holds the buttons that each frame holds and the frame rates
+that the game shows. Its `pad FRAME BUTTONS` lines hold raw pad buttons
+by number from a frame on, such as `pad 530 7`, for a key
+configuration's pad rows: the native backend reports each button as the
+host's pad press on the frame that it goes down, and a retail port may
+feed it to the original's pad read. A capture records the pad lines of
+its script, or in a live capture the pad buttons that the original read.
+
 `case.ini` holds the case format, the game and its version, the
 capturing backend, the columns version, the frame and row counts and a
 note. Its `[choices]` section holds the run's choices, such as th06's
