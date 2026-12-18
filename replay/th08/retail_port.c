@@ -113,10 +113,22 @@ static bool M_HoldsStageEnd(void)
         && (RETAIL_APP_AT->sub_thread_running == 0 || m_LoadHeld);
 }
 
+// Tells whether the next calc leaves the game for the ending or the
+// result screen, which load nothing: that calc runs the new scene's first
+// calc and draws it.
+static bool M_LeavesGame(void)
+{
+    const RETAIL_APP *const app = RETAIL_APP_AT;
+    return app->cur_scene == RETAIL_SCENE_GAME
+        && (app->scene == RETAIL_SCENE_ENDING
+            || app->scene == RETAIL_SCENE_RESULT);
+}
+
 // Tells whether a load runs that the native port does at once: a stage's,
 // or the title's as it comes back after a game. A game that ends sets the
-// stage's loading state without a load and leaves it set in the scenes
-// that follow, which run no game manager.
+// stage's loading state without a load, and it stays set in the calc that
+// leaves the game and in the scenes that follow, which run no game
+// manager.
 static bool M_IsLoading(void)
 {
     const int32_t scene = RETAIL_APP_AT->cur_scene;
@@ -127,7 +139,7 @@ static bool M_IsLoading(void)
         return false;
     }
     return RETAIL_GAME_MANAGER_AT->loading_thread_state != 0
-        && !M_HoldsStageEnd();
+        && !M_HoldsStageEnd() && !M_LeavesGame();
 }
 
 // Tells whether a calc only ended the stage: the game manager marks the
