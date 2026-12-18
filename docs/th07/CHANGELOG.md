@@ -41,6 +41,8 @@
 - Fixed the lowest row of letters that reach below the line, such as
   the tail of y in spell card names and music room comments, which
   was dimmer than in the original.
+- Fixed the letter pairs of the English patch's text, such as fi and
+  ky, which the original joins into one narrower letter.
 
 ## 1.1.0 (2026-12-14)
 

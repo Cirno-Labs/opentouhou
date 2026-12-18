@@ -3,6 +3,7 @@
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
+#include "core/text/ligatures.h"
 
 #include <SDL3_ttf/SDL_ttf.h>
 #include <ft2build.h>
@@ -29,6 +30,9 @@ struct FONT {
     bool instructed;
     float ascent_scale;
     void *raster_face;
+    // The ligatures that GDI's drawing forms, or nullptr without a GSUB
+    // table.
+    TEXT_LIGATURES *ligatures;
     bool native_bold;
     int32_t bold_advance_adjust;
     // The font that gives the code points font lacks, or nullptr, and
@@ -92,6 +96,25 @@ static bool M_HasTable(void *const handle, const FT_ULong tag)
     FT_ULong length = 0;
     return FT_Load_Sfnt_Table(handle, tag, 0, nullptr, &length) == 0
         && length != 0;
+}
+
+static RESULT M_LoadLigatures(void *const handle, TEXT_LIGATURES **const out)
+{
+    *out = nullptr;
+    FT_ULong length = 0;
+    if (FT_Load_Sfnt_Table(handle, TTAG_GSUB, 0, nullptr, &length) != 0
+        || length == 0) {
+        return OK;
+    }
+    uint8_t *const table = Mem_Alloc(length);
+    RESULT result = OK;
+    if (FT_Load_Sfnt_Table(handle, TTAG_GSUB, 0, table, &length) != 0) {
+        result = FAIL("Cannot read the font's GSUB table");
+    } else {
+        result = TextLigatures_Load(table, length, out);
+    }
+    Mem_Free(table);
+    return result;
 }
 
 static RESULT M_OpenFace(
@@ -318,6 +341,12 @@ RESULT Font_Open(
     }
     font->instructed = M_HasTable(font->raster_face, TTAG_fpgm)
         || M_HasTable(font->raster_face, TTAG_prep);
+    const RESULT ligatures =
+        M_LoadLigatures(font->raster_face, &font->ligatures);
+    if (!IS_OK(ligatures)) {
+        Font_Close(font);
+        return ligatures;
+    }
     const RESULT metrics = M_UpdateBoldAdvance(font);
     if (!IS_OK(metrics)) {
         Font_Close(font);
@@ -433,6 +462,7 @@ void Font_Close(FONT *const font)
 {
     if (font != nullptr) {
         M_CloseFace(font->raster_face);
+        TextLigatures_Free(font->ligatures);
         TTF_CloseFont(font->font);
         Font_Close(font->fallback);
         Mem_Free(font);
@@ -447,6 +477,11 @@ TTF_Font *Font_GetTtf(const FONT *const font)
 void *Font_GetRasterFace(const FONT *const font)
 {
     return font->raster_face;
+}
+
+const TEXT_LIGATURES *Font_GetLigatures(const FONT *const font)
+{
+    return font->ligatures;
 }
 
 float Font_GetAdvanceEm(const FONT *const font)
