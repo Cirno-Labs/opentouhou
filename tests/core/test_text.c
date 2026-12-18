@@ -7,6 +7,8 @@
 #include "core/text/font_registry.h"
 
 #include <SDL3/SDL.h>
+#include <ft2build.h>
+#include FT_FREETYPE_H
 #include <math.h>
 #include <string.h>
 
@@ -339,6 +341,112 @@ TEST(rounded_cells_use_whole_em_pixels_and_windows_baselines)
     Font_Close(low_ascent);
     Font_Close(em);
     Font_Close(font);
+    M_Shutdown();
+}
+
+static void M_PutU16(uint8_t *const at, const uint32_t value)
+{
+    at[0] = (uint8_t)(value >> 8);
+    at[1] = (uint8_t)value;
+}
+
+// Writes over the GSUB table of the font in data a table whose feature
+// liga, for the script latn, forms the glyph ligature from first and
+// second.
+static void M_WriteLigature(
+    uint8_t *const data, const uint32_t first, const uint32_t second,
+    const uint32_t ligature)
+{
+    // The header, the script list (10) with latn, its script (18) and
+    // language system (22), the feature list (30) with liga and its
+    // feature (38), the lookup list (44) and its ligature lookup (48), its
+    // subtable (56) with coverage (64), ligature set (70) and ligature
+    // (74), whose glyph and second component come last.
+    static const uint8_t table[] = {
+        0x00, 0x01, 0x00, 0x00, 0x00, 0x0a, 0x00, 0x1e, 0x00, 0x2c, //
+        0x00, 0x01, 'l',  'a',  't',  'n',  0x00, 0x08, //
+        0x00, 0x04, 0x00, 0x00, //
+        0x00, 0x00, 0xff, 0xff, 0x00, 0x01, 0x00, 0x00, //
+        0x00, 0x01, 'l',  'i',  'g',  'a',  0x00, 0x08, //
+        0x00, 0x00, 0x00, 0x01, 0x00, 0x00, //
+        0x00, 0x01, 0x00, 0x04, //
+        0x00, 0x04, 0x00, 0x00, 0x00, 0x01, 0x00, 0x08, //
+        0x00, 0x01, 0x00, 0x08, 0x00, 0x01, 0x00, 0x0e, //
+        0x00, 0x01, 0x00, 0x01, 0x00, 0x00, //
+        0x00, 0x01, 0x00, 0x04, //
+        0x00, 0x00, 0x00, 0x02, 0x00, 0x00, //
+    };
+    uint8_t *const gsub = M_Table(data, "GSUB");
+    CHECK(gsub != nullptr);
+    memcpy(gsub, table, sizeof(table));
+    M_PutU16(gsub + 68, first);
+    M_PutU16(gsub + 74, ligature);
+    M_PutU16(gsub + 78, second);
+}
+
+static uint32_t M_GlyphIndex(const FONT *const font, const uint32_t c)
+{
+    return FT_Get_Char_Index(Font_GetRasterFace(font), c);
+}
+
+// Renders text with GDI's raster.
+static IMAGE M_RenderGdi(FONT *const font, const char *const text)
+{
+    TEXT_STYLE style = Text_GetDefaultStyle();
+    style.gdi_raster = true;
+    IMAGE image;
+    CHECK(IS_OK(Text_Render(font, text, &style, &g_HeapAllocator, &image)));
+    return image;
+}
+
+static bool M_SamePixels(const IMAGE *const a, const IMAGE *const b)
+{
+    return a->width == b->width && a->height == b->height
+        && memcmp(a->pixels, b->pixels, (size_t)a->width * a->height * 4) == 0;
+}
+
+TEST(gdi_raster_draws_latin_runs_with_ligatures)
+{
+    M_Init();
+    FONT *plain = nullptr;
+    CHECK(IS_OK(M_Open(30, &plain)));
+    const uint32_t f = M_GlyphIndex(plain, 'f');
+    const uint32_t i = M_GlyphIndex(plain, 'i');
+    const uint32_t x = M_GlyphIndex(plain, 'x');
+    IMAGE fi = M_RenderGdi(plain, "fi");
+    IMAGE xx = M_RenderGdi(plain, "x");
+    IMAGE cut = M_RenderGdi(plain, "f\u3042i");
+    size_t size;
+    uint8_t *const data = M_ReadFont(&size);
+    M_WriteLigature(data, f, i, x);
+    FONT *const font = M_OpenData(data, size, 30);
+    // The ligature x takes the place of f and i, and the text keeps the
+    // width of the two letters.
+    IMAGE ligature = M_RenderGdi(font, "fi");
+    CHECK_EQ_INT(ligature.width, fi.width);
+    CHECK_EQ_INT(ligature.height, xx.height);
+    for (int32_t row = 0; row < ligature.height; row++) {
+        for (int32_t column = 0; column < ligature.width; column++) {
+            const size_t at = (size_t)row * (size_t)ligature.width + column;
+            const uint8_t alpha = ligature.pixels[at * 4 + 3];
+            uint8_t expected = 0;
+            if (column < xx.width) {
+                expected = xx.pixels[((size_t)row * xx.width + column) * 4 + 3];
+            }
+            CHECK_EQ_INT(alpha, expected);
+        }
+    }
+    // A code point of another script ends the run of Latin letters.
+    IMAGE apart = M_RenderGdi(font, "f\u3042i");
+    CHECK(M_SamePixels(&apart, &cut));
+    Image_Free(&apart);
+    Image_Free(&ligature);
+    Image_Free(&cut);
+    Image_Free(&xx);
+    Image_Free(&fi);
+    Font_Close(font);
+    Font_Close(plain);
+    Mem_Free(data);
     M_Shutdown();
 }
 

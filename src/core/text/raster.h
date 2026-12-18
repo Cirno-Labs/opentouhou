@@ -14,7 +14,14 @@ RESULT TextRaster_Glyph(
     const FONT *font, uint32_t index, SDL_Surface **out, int32_t *offset_x,
     int32_t *offset_y);
 
+// Returns whether the simple path below draws text in font's style: text
+// without italic or underline whose code points are all of the scripts it
+// knows.
 bool TextRaster_IsSimple(const FONT *font, const char *text, size_t size);
+
+// Measure and draw text glyph by glyph on GDI's advances, without kerning.
+// Drawing forms the font's ligatures in runs of Latin code points, which
+// measuring leaves out, as GDI does.
 RESULT TextRaster_MeasureSimple(
     const FONT *font, const char *text, size_t size, int32_t *width,
     int32_t *height);

@@ -3,6 +3,7 @@
 #include "core/base/memory.h"
 #include "core/base/utils.h"
 #include "core/text/font.h"
+#include "core/text/ligatures.h"
 
 #include <SDL3_ttf/SDL_ttf.h>
 #include <ft2build.h>
@@ -417,6 +418,13 @@ RESULT TextRaster_Glyph(
     return OK;
 }
 
+// Returns whether c is a printable code point of the Latin script, which
+// GDI shapes with the font's ligatures.
+static bool M_IsLatin(const uint32_t c)
+{
+    return (c >= 32 && c <= 126) || (c >= 0xa0 && c <= 0x24f);
+}
+
 bool TextRaster_IsSimple(
     const FONT *const font, const char *const text, const size_t size)
 {
@@ -428,7 +436,7 @@ bool TextRaster_IsSimple(
     size_t remaining = size;
     while (remaining != 0) {
         const uint32_t c = SDL_StepUTF8(&cursor, &remaining);
-        const bool latin = (c >= 32 && c <= 126) || (c >= 0xa0 && c <= 0x24f);
+        const bool latin = M_IsLatin(c);
         const bool punctuation = (c >= 0x2000 && c <= 0x200a)
             || (c >= 0x2010 && c <= 0x2027) || (c >= 0x2030 && c <= 0x205e);
         const bool symbols =
@@ -501,6 +509,68 @@ RESULT TextRaster_MeasureSimple(
     return OK;
 }
 
+// A glyph that GDI draws: its index in font.
+typedef struct {
+    const FONT *font;
+    uint32_t index;
+} M_GLYPH;
+
+// Appends the glyphs of run, count glyphs of font, to glyphs with
+// font's ligatures.
+static void M_AppendRun(
+    const FONT *const font, uint32_t *const run, const int32_t count,
+    M_GLYPH *const glyphs, int32_t *const written)
+{
+    const TEXT_LIGATURES *const ligatures = Font_GetLigatures(font);
+    const int32_t formed = ligatures != nullptr
+        ? TextLigatures_Apply(ligatures, run, count)
+        : count;
+    for (int32_t i = 0; i < formed; i++) {
+        glyphs[(*written)++] = (M_GLYPH) { font, run[i] };
+    }
+}
+
+// Returns the glyphs of the size bytes of text, count of them, as GDI
+// draws them under Wine: the glyph of each code point from the font that
+// has it, and the ligatures of each run of Latin code points from one font.
+// GDI measures text without the ligatures: TextRaster_MeasureSimple adds
+// up M_Advance of each code point's own glyph. Mem_Free frees the glyphs.
+static M_GLYPH *M_GetGlyphs(
+    const FONT *const font, const char *const text, const size_t size,
+    int32_t *const count)
+{
+    M_GLYPH *const glyphs = Mem_AllocArr(size, sizeof(M_GLYPH));
+    uint32_t *const run = Mem_AllocArr(size, sizeof(uint32_t));
+    int32_t written = 0;
+    int32_t run_count = 0;
+    const FONT *run_font = nullptr;
+    const char *cursor = text;
+    size_t remaining = size;
+    while (remaining != 0) {
+        const uint32_t code_point = SDL_StepUTF8(&cursor, &remaining);
+        const FONT *const f = M_CodePointFont(font, code_point);
+        const bool latin = M_IsLatin(code_point);
+        if (run_count > 0 && (!latin || f != run_font)) {
+            M_AppendRun(run_font, run, run_count, glyphs, &written);
+            run_count = 0;
+        }
+        const uint32_t index =
+            FT_Get_Char_Index(Font_GetRasterFace(f), code_point);
+        if (latin) {
+            run_font = f;
+            run[run_count++] = index;
+        } else {
+            glyphs[written++] = (M_GLYPH) { f, index };
+        }
+    }
+    if (run_count > 0) {
+        M_AppendRun(run_font, run, run_count, glyphs, &written);
+    }
+    Mem_Free(run);
+    *count = written;
+    return glyphs;
+}
+
 RESULT TextRaster_RenderSimple(
     const FONT *const font, const char *const text, const size_t size,
     SDL_Surface **const out)
@@ -516,13 +586,11 @@ RESULT TextRaster_RenderSimple(
         SDL_GetError());
     int32_t pen = 0;
     RESULT result = OK;
-    const char *cursor = text;
-    size_t remaining = size;
-    while (remaining != 0) {
-        const uint32_t code_point = SDL_StepUTF8(&cursor, &remaining);
-        const FONT *const f = M_CodePointFont(font, code_point);
-        const uint32_t index =
-            FT_Get_Char_Index(Font_GetRasterFace(f), code_point);
+    int32_t count = 0;
+    M_GLYPH *const glyphs = M_GetGlyphs(font, text, size, &count);
+    for (int32_t i = 0; i < count; i++) {
+        const FONT *const f = glyphs[i].font;
+        const uint32_t index = glyphs[i].index;
         int32_t advance = 0;
         result = M_Advance(f, index, &advance);
         if (!IS_OK(result)) {
@@ -563,6 +631,7 @@ RESULT TextRaster_RenderSimple(
         }
         pen += advance;
     }
+    Mem_Free(glyphs);
     if (!IS_OK(result)) {
         SDL_DestroySurface(surface);
         return result;

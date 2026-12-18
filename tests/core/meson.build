@@ -644,7 +644,7 @@ if build_games
           core_text_lib, core_image_lib, core_io_lib, core_base_lib,
           test_fonts_lib,
         ],
-        dependencies: [sdl3_ttf, sdl3, text_system, cc_libm],
+        dependencies: [sdl3_ttf, sdl3, freetype, text_system, cc_libm],
       ),
       suite: 'unit',
       env: {
@@ -682,6 +682,18 @@ if build_games
       implicit_include_directories: false,
       link_with: [core_text_lib, core_image_lib, core_io_lib, core_base_lib],
       dependencies: [sdl3_ttf, sdl3, text_system, cc_libm],
+    ),
+    suite: 'unit',
+  )
+
+  test(
+    'core/text/ligatures',
+    executable(
+      'test_text_ligatures',
+      'test_text_ligatures.c',
+      implicit_include_directories: false,
+      link_with: [core_text_lib, core_base_lib],
+      dependencies: [sdl3_ttf, sdl3, cc_libm],
     ),
     suite: 'unit',
   )
