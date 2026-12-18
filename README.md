@@ -29,6 +29,20 @@ Phantasmagoria of Dim.Dream</a>
 
 <p>
 <img align="middle" width="48" height="48" hspace="8" alt=""
+src="https://opentouhou.org/icons/oth04.webp">
+<b>TH04</b> <a href="https://opentouhou.org/oth04">東方幻想郷 ~
+Lotus Land Story</a>
+</p>
+
+<p>
+<img align="middle" width="48" height="48" hspace="8" alt=""
+src="https://opentouhou.org/icons/oth05.webp">
+<b>TH05</b> <a href="https://opentouhou.org/oth05">東方怪綺談 ~
+Mystic Square</a>
+</p>
+
+<p>
+<img align="middle" width="48" height="48" hspace="8" alt=""
 src="https://opentouhou.org/icons/oth06.webp">
 <b>TH06</b> <a href="https://opentouhou.org/oth06">東方紅魔郷 ~
 the Embodiment of Scarlet Devil</a>
@@ -39,6 +53,13 @@ the Embodiment of Scarlet Devil</a>
 src="https://opentouhou.org/icons/oth07.webp">
 <b>TH07</b> <a href="https://opentouhou.org/oth07">東方妖々夢 ~
 Perfect Cherry Blossom</a>
+</p>
+
+<p>
+<img align="middle" width="48" height="48" hspace="8" alt=""
+src="https://opentouhou.org/icons/oth08.webp">
+<b>TH08</b> <a href="https://opentouhou.org/oth08">東方永夜抄 ~
+Imperishable Night</a>
 </p>
 
 Each game plays the same as the original, from the title screen to
