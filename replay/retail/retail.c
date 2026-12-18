@@ -274,6 +274,11 @@ uint32_t Retail_Buttons(uint32_t (*const read)(void))
     return Driver_Buttons(m_Retail.driver, m_Retail.run.live ? read() : 0);
 }
 
+uint32_t Retail_PadButtons(uint32_t (*const read)(void))
+{
+    return Driver_PadButtons(m_Retail.driver, m_Retail.run.live ? read() : 0);
+}
+
 void Retail_StartCalc(void)
 {
     m_Retail.in_calc = true;

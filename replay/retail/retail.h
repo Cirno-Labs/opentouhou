@@ -30,7 +30,8 @@ typedef struct {
     size_t private_count;
     // Patches the program: its input read calls Retail_Buttons, its calc
     // Retail_StartCalc, Retail_RestartCalc and Retail_EndCalc or
-    // Retail_SkipCalc and its rate display Retail_Fps.
+    // Retail_SkipCalc and its rate display Retail_Fps. The pad read of a
+    // key configuration may call Retail_PadButtons.
     RESULT (*hook)(void *context);
 } RETAIL_PORT;
 
@@ -50,6 +51,11 @@ void Retail_Detach(void);
 // Returns the buttons that the current frame applies. A live capture calls
 // read, the program's own input read, and records what a person holds.
 uint32_t Retail_Buttons(uint32_t (*read)(void));
+
+// Returns the raw pad buttons that the current frame holds, bit N for
+// button N. A live capture calls read, the program's own pad read, and
+// records what a person holds.
+uint32_t Retail_PadButtons(uint32_t (*read)(void));
 
 // Brackets one calc. The first sets the gameplay RNG; Retail_EndCalc
 // samples the row.
