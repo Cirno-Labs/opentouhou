@@ -16,8 +16,8 @@
 #define M_HOLD_PRIORITY 5
 #define M_CLOCK_END 12
 
-// Names the steps of the scene. The draws of the stage stop from
-// M_HOLDING_LOAD on.
+// Names the steps of the scene. The draws of the stage stop once the
+// first calc has decided.
 typedef enum {
     // the first calc marks the stage cleared and picks where it leads
     M_DECIDING,
@@ -116,7 +116,7 @@ static void M_Leave(void)
 
 static CHAIN_STATUS M_HoldDraw(void *const arg)
 {
-    return m_Bonus.state >= M_HOLDING_LOAD ? CHAIN_STOP : CHAIN_CONTINUE;
+    return m_Bonus.state != M_DECIDING ? CHAIN_STOP : CHAIN_CONTINUE;
 }
 
 static RESULT M_Begin(const SCENE from)
