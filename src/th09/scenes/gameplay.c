@@ -160,8 +160,14 @@ static CHAIN_STATUS M_CalcGui(void *const arg)
 static CHAIN_STATUS M_Update(void)
 {
     // sound: the first calc after loading plays the match's music.
-    // pause: the pause button opens the pause outside a demo while no
-    // menu is open, and every menu holds the match.
+    if (!g_Session->run.in_demo && !g_Session->run.out_of_lives
+        && !g_Session->run.paused
+        && Buttons_IsPressed(SIDE_SHARED, BUTTONS_MASK_menu)) {
+        Scene_Notify(SCENE_EVENT_PAUSE);
+    }
+    if (g_Session->run.paused) {
+        return CHAIN_STOP;
+    }
     if (g_Session->run.in_demo && M_RunDemo()) {
         return CHAIN_STOP;
     }

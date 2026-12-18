@@ -59,6 +59,7 @@ th09_lib = static_library(
   'scenes/gameplay.c',
   'scenes/music_room.c',
   'scenes/options.c',
+  'scenes/pause.c',
   'scenes/replays.c',
   'scenes/scores.c',
   'scenes/select.c',

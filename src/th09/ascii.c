@@ -46,11 +46,8 @@ static void M_TickPopups(ASCII_POPUP *const popups)
 static CHAIN_STATUS M_Update(void *const arg)
 {
     ASCII_TEXT *const text = arg;
-    // The popups hold still while the continue menu is open, or a side is
-    // held. session: and while the pause is, and on a side with flag 1
-    // set. The pause and third menus update here then, and the third may
-    // end the calc.
-    if (g_Session->run.out_of_lives || Session_IsHeld()) {
+    if (g_Session->run.paused || g_Session->run.out_of_lives
+        || Session_IsHeld()) {
         return CHAIN_CONTINUE;
     }
     for (SIDE_ID side = SIDE_P1; side <= SIDE_P2; side++) {

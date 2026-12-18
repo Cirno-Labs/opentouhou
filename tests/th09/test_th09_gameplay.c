@@ -77,6 +77,40 @@ TEST(the_match_counts_its_frames_and_the_shown_score)
 static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
 static const BUTTONS_SAMPLE m_Down = { .down = true };
 
+TEST(pause_holds_the_match_until_resume_finishes)
+{
+    M_StartStory("pause_resume");
+    const uint32_t frames = g_Session->run.frames;
+    MenuSetup_Press((BUTTONS_SAMPLE) { .menu = true });
+    CHECK(Scene_IsOpen(SCENE_PAUSE));
+    CHECK(g_Session->run.paused);
+    MenuSetup_Run(10);
+    CHECK_EQ_INT((int32_t)g_Session->run.frames, (int32_t)frames);
+    MenuSetup_Press(m_Shoot);
+    MenuSetup_Run(18);
+    CHECK(g_Session->run.paused);
+    CHECK_EQ_INT((int32_t)g_Session->run.frames, (int32_t)frames);
+    MenuSetup_Run(1);
+    CHECK(!Scene_IsOpen(SCENE_PAUSE));
+    CHECK(!g_Session->run.paused);
+    CHECK_EQ_INT((int32_t)g_Session->run.frames, (int32_t)frames + 1);
+    MenuSetup_Stop();
+}
+
+TEST(the_pause_quit_key_leaves_the_match)
+{
+    M_StartStory("pause_quit");
+    MenuSetup_Press((BUTTONS_SAMPLE) { .menu = true });
+    MenuSetup_Run(5);
+    MenuSetup_Press((BUTTONS_SAMPLE) { .quit = true });
+    MenuSetup_Run(30);
+    CHECK(Scene_IsOpen(SCENE_TITLE));
+    CHECK(!Scene_IsOpen(SCENE_PAUSE));
+    CHECK(!g_Session->run.paused);
+    CHECK(!g_Session->run.playing);
+    MenuSetup_Stop();
+}
+
 // Opens the continue menu, as the gui does once P1 loses the story.
 static void M_LoseStory(void)
 {

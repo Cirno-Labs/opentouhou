@@ -118,6 +118,7 @@ typedef struct {
         // P1 lost the story: the continue menu is open, or opens at the
         // start of the next calc. It holds the match.
         bool out_of_lives;
+        bool paused;
         // A match is loaded and has not ended. Only the gameplay scene
         // writes it.
         bool playing;
@@ -200,6 +201,7 @@ void Session_SetStageChoice(int32_t stage);
 void Session_SetReplay(bool in_replay);
 void Session_SetDemo(bool in_demo);
 void Session_SetOutOfLives(bool out_of_lives);
+void Session_SetPaused(bool paused);
 void Session_SetPlaying(bool playing);
 void Session_SetRngSeed(uint16_t seed);
 
