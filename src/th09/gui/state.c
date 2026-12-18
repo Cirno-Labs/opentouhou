@@ -508,9 +508,8 @@ static void M_ShowGauges(GUI_SIDE *const gui, const PLAYER *const player)
     gui->gauges[1].scale_x = player->shots.charge * 0.0025f;
     gui->gauges[1].color = M_ChargeColor(gui, player->shots.charge);
     gui->gauges[0].color = M_GaugeColor(player->shots.gauge);
-    // player: the items that side took, by kind, on gauges 3 to 6.
-    M_ShowDigits(&gui->gauges[3], 2, 0, M_DIGIT);
-    M_ShowDigits(&gui->gauges[5], 2, 0, M_DIGIT);
+    M_ShowDigits(&gui->gauges[3], 2, player->state.level, M_DIGIT);
+    M_ShowDigits(&gui->gauges[5], 2, player->state.base_level, M_DIGIT);
 }
 
 static CHAIN_STATUS M_UpdateSide(void *const arg)
