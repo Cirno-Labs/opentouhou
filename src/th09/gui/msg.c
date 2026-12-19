@@ -463,7 +463,9 @@ static void M_RunPortraitScript(const M_INSTR *const instr)
 static void M_WriteLine(
     const int32_t line, const int32_t face, const char *const text)
 {
-    ANM_VM *const vm = &m_Msg.lines[line];
+    // The original's third text slot aliases its nameplate sprite.
+    ANM_VM *const vm =
+        line == GUI_MSG_LINE_COUNT ? &m_Msg.nameplate : &m_Msg.lines[line];
     Anm_StartScript(vm, M_TEXT_SCRIPT + line);
     vm->font_width = M_FONT_SIZE;
     vm->font_height = M_FONT_SIZE;
@@ -587,7 +589,7 @@ static M_RUN M_RunInstrs(GUI_NEXT *const next)
                 M_BlankLine(m_Msg.speaker);
                 m_Msg.next_line = 0;
             }
-            ASSERT(m_Msg.next_line < GUI_MSG_LINE_COUNT);
+            ASSERT(m_Msg.next_line <= GUI_MSG_LINE_COUNT);
             M_WriteLine(m_Msg.next_line, m_Msg.speaker, instr->text);
             m_Msg.new_page = false;
             m_Msg.next_line++;
