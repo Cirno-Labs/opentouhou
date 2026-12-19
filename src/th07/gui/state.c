@@ -345,6 +345,7 @@ static M_RUN M_RunInstrs(GUI_RESULT *const result)
             M_ShowSongTitle(instr->value);
             break;
         case MSG_OP_NAMEPLATE: {
+            Gui_ShowStageImages(g_Session->run.stage);
             ANM_VM *const nameplate = &m_Gui.msg.nameplates[instr->index];
             Anm_StartScript(nameplate, instr->index + M_NAMEPLATE_SCRIPT);
             if (instr->removes_note) {
