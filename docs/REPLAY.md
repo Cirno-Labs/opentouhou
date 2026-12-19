@@ -183,6 +183,8 @@ The verbs:
   game's own budget), the recorder keeps its best run. With `minimize
   yes`, the search keeps only segments that add a setback, for a game
   over. [search.c](../replay/recorder/steps/search.c) describes it.
+  A future `until frame N` goal caps the committed prefix at N; speculative
+  lookahead can still explore later frames.
 
   In th04 Extra, boss phase transitions and active gameplay frames rank
   before points. Surviving Gengetsu's last timed attack is progress even

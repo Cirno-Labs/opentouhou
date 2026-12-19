@@ -534,6 +534,69 @@ TEST(a_search_stops_at_the_frame_cap)
     Mem_Free(inputs);
 }
 
+TEST(a_frame_goal_caps_the_committed_run_in_both_search_modes)
+{
+    m_Trap = 0;
+    const char *const searches[] = {
+        "until frame 17 seed 5 budget 32",
+        "until frame 17 seed 5 budget 32 no-fork yes",
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(searches); i++) {
+        int32_t frames;
+        M_INPUT *const inputs =
+            M_Record("frame_goal", &m_Game, searches[i], &frames);
+        CHECK_EQ_INT(frames, 17);
+        CHECK_EQ_INT(m_Frame, 17);
+        for (int32_t frame = 0; frame < 3; frame++) {
+            CHECK(inputs[frame].shoot);
+            CHECK(!inputs[frame].left && !inputs[frame].right);
+        }
+        CHECK_EQ_INT(M_Play(inputs, frames), 2);
+        Mem_Free(inputs);
+    }
+}
+
+TEST(an_already_reached_frame_goal_keeps_the_existing_prefix)
+{
+    m_Trap = 0;
+    int32_t frames;
+    M_INPUT *const inputs = M_Record(
+        "reached_frame_goal", &m_Game, "until frame 2 budget 1", &frames);
+    CHECK_EQ_INT(frames, 3);
+    CHECK_EQ_INT(m_Frame, 3);
+    CHECK_EQ_INT(M_Play(inputs, frames), 2);
+    Mem_Free(inputs);
+}
+
+TEST(an_earlier_game_cap_still_wins_over_the_frame_goal)
+{
+    m_Trap = 0;
+    RECORDER_GAME game = m_Game;
+    game.max_frames = 11;
+    int32_t frames;
+    M_INPUT *const inputs =
+        M_Record("earlier_cap", &game, "until frame 17 budget 1", &frames);
+    CHECK_EQ_INT(frames, 11);
+    CHECK_EQ_INT(m_Frame, 11);
+    CHECK_EQ_INT(M_Play(inputs, frames), 2);
+    Mem_Free(inputs);
+}
+
+TEST(minimizing_never_commits_a_loss_past_its_frame_goal)
+{
+    m_Trap = 0;
+    int32_t frames;
+    M_INPUT *const inputs = M_Record(
+        "minimize_frame_goal", &m_Game, "until frame 17 minimize yes budget 4",
+        &frames);
+    // The first possible loss is at frame 25, beyond this goal. No losing
+    // segment qualifies, so the existing three-frame prefix is retained.
+    CHECK_EQ_INT(frames, 3);
+    CHECK_EQ_INT(m_Frame, 3);
+    CHECK_EQ_INT(M_Play(inputs, frames), 2);
+    Mem_Free(inputs);
+}
+
 TEST(a_dead_end_sends_the_search_to_another_branch)
 {
     m_Trap = M_TRAP;
