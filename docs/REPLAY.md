@@ -407,6 +407,11 @@ checks:
   dosbox --pinned-clock` pins a capture whose script does not say, and
   fails for a script or case that sets the clock otherwise.
 
+The PC-98 dosbox backends use a generated Anex86 BMP from Shinonome 16
+as their emulated BIOS font. This selects the same free font environment
+as the native backends' built-in fallback. Screenshot comparisons need
+the same font environment on both backends.
+
 ## Lockstep
 
 A lockstep replay runs a case on the original and on the port at the
