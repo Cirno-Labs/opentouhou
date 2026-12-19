@@ -54,6 +54,22 @@ static const uint8_t m_DefaultLinkAscents[] = {
     92, 93, 94, 94, 95, 96, 97, 98, 98, 99, 99, 101, 101, 103, 103,
 };
 
+// The em size at which GDI realizes Microsoft Sans Serif, the font that
+// owns Windows' default link list, at the cell heights 1 to 127
+// (tmHeight - tmInternalLeading for lfHeight = cell). It comes from that
+// font's hinting, so it is measured on Windows rather than computed.
+static const uint8_t m_SansSerifEms[] = {
+    2,   2,   3,   3,   4,   5,   6,   7,  8,   8,   8,   9,   10,  11,  12,
+    13,  14,  15,  15,  16,  17,  18,  18, 19,  20,  22,  22,  22,  23,  26,
+    27,  28,  29,  29,  31,  30,  32,  33, 34,  36,  36,  37,  37,  38,  39,
+    40,  41,  42,  42,  42,  43,  44,  46, 47,  48,  48,  49,  50,  51,  52,
+    53,  53,  54,  56,  57,  57,  58,  59, 60,  61,  62,  63,  64,  65,  66,
+    67,  67,  68,  69,  70,  71,  72,  73, 73,  74,  76,  77,  77,  78,  79,
+    80,  81,  82,  82,  83,  85,  86,  87, 87,  87,  88,  90,  91,  92,  93,
+    93,  94,  95,  97,  97,  98,  98,  99, 101, 102, 102, 103, 104, 105, 106,
+    107, 108, 108, 109, 110, 111, 112,
+};
+
 static FT_Library m_Library;
 static bool m_Initialized;
 
@@ -237,15 +253,41 @@ static RESULT M_SetEm(FONT *const font, const float em)
     return OK;
 }
 
-// Sizes the fallbacks of font to its em size em, as GDI's font linking
-// sizes the linked fonts.
+// The em size at which GDI links the fonts on its default list to a font
+// whose cell height is cell. RFONTOBJ::ComputeEUDCLogfont takes the em of
+// the font that owns the list, Microsoft Sans Serif, and then moves ems 11
+// and 13 up to 12 and 15.
+static int32_t M_DefaultLinkEm(const int32_t cell)
+{
+    const int32_t count = (int32_t)ARRAY_SIZE(m_SansSerifEms);
+    int32_t em = (int32_t)roundf((float)cell * 2048.0f / 2318.0f);
+    if (cell <= count) {
+        em = m_SansSerifEms[cell - 1];
+    }
+    if (em == 11 && cell > 11) {
+        return 12;
+    }
+    if (em == 13 && cell > 14) {
+        return 15;
+    }
+    return em;
+}
+
+// Sizes the fallbacks of font as GDI's font linking sizes the linked
+// fonts: to font's em size em, or for the default list to the em that
+// only font's cell height decides.
 static RESULT M_SetLinked(
     FONT *const font, const float em, const float pixel_height,
     const bool rounded)
 {
+    const int32_t cell = (int32_t)roundf(pixel_height);
+    float linked = em;
+    if (font->default_link && rounded && cell >= 1) {
+        linked = (float)M_DefaultLinkEm(cell);
+    }
     for (FONT *f = font->fallback; f != nullptr; f = f->fallback) {
-        MUST(M_SetEm(f, em));
-        f->cell_em = em;
+        MUST(M_SetEm(f, linked));
+        f->cell_em = linked;
         f->pixel_height = pixel_height;
         f->rounded = rounded;
     }
@@ -407,9 +449,10 @@ RESULT Font_SetSizeRounded(
     return OK;
 }
 
-void Font_SetFallback(FONT *const font, FONT *const fallback)
+static void M_AttachFallback(
+    FONT *const font, FONT *const fallback, const bool default_link)
 {
-    font->default_link = false;
+    font->default_link = default_link && fallback != nullptr;
     if (font->fallback != nullptr) {
         TTF_RemoveFallbackFont(font->font, font->fallback->font);
         Font_Close(font->fallback);
@@ -428,10 +471,14 @@ void Font_SetFallback(FONT *const font, FONT *const fallback)
     }
 }
 
+void Font_SetFallback(FONT *const font, FONT *const fallback)
+{
+    M_AttachFallback(font, fallback, false);
+}
+
 void Font_SetDefaultFallback(FONT *const font, FONT *const fallback)
 {
-    Font_SetFallback(font, fallback);
-    font->default_link = fallback != nullptr;
+    M_AttachFallback(font, fallback, true);
 }
 
 int32_t Font_GetFallbackDrop(const FONT *const font)
