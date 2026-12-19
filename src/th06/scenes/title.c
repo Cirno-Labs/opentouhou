@@ -20,6 +20,7 @@
 #include "core/base/utils.h"
 #include "stg/chain.h"
 
+#include <math.h>
 #include <string.h>
 
 #define M_CALC_PRIORITY 2
@@ -661,9 +662,13 @@ static void M_DrawReplays(const M_TITLE *const title)
             &title->replays[title->replay_cursor].summary;
         Ascii_SetColor(COLOR_WHITE);
         Ascii_SetHighlight(false);
-        Ascii_AddFormat(
-            g_Menu->sprites[0x61].pos, "       %2.3f%%",
-            (double)summary->slowdown);
+        if (isnan(summary->slowdown) && signbit(summary->slowdown)) {
+            Ascii_AddString(g_Menu->sprites[0x61].pos, "       -nan(ind)%");
+        } else {
+            Ascii_AddFormat(
+                g_Menu->sprites[0x61].pos, "       %2.3f%%",
+                (double)summary->slowdown);
+        }
         Ascii_AddString(
             g_Menu->sprites[0x72].pos, g_Strings[STRING_MENU_STAGE_HEADER]);
         for (int32_t i = 0; i < 7; i++) {

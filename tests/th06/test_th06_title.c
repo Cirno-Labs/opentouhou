@@ -28,6 +28,7 @@
 #include "core/io/writer.h"
 #include "stg/chain.h"
 
+#include <math.h>
 #include <string.h>
 
 static const char *const m_AnmFiles[] = {
@@ -312,7 +313,8 @@ TEST(practice_starts_at_a_cleared_stage)
     M_Teardown();
 }
 
-static uint8_t *M_ReplayBytes(const int32_t first, size_t *const size)
+static uint8_t *M_ReplayBytes(
+    const int32_t first, const bool indeterminate, size_t *const size)
 {
     REPLAY_FRAME frames[] = { { 0, 0 }, { 5, 0x81 }, { 9999999, 0 } };
     REPLAY_STAGE second = {
@@ -336,10 +338,14 @@ static uint8_t *M_ReplayBytes(const int32_t first, size_t *const size)
     const REPLAY_SAVE_INFO info = {
         .name = "REPLAY",
         .date = "01/02/03",
-        .achieved_frames = 1.0f,
-        .expected_frames = 1.0f,
+        .achieved_frames = indeterminate ? 0.0f : 1.0f,
+        .expected_frames = indeterminate ? 0.0f : 1.0f,
     };
     CHECK(Result_Log(Replay_Prepare(&info, &file), LOG_LEVEL_ERROR));
+    if (indeterminate) {
+        CHECK(isnan(file.slowdown));
+        file.slowdown = copysignf(file.slowdown, -1.0f);
+    }
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
     const uint8_t random[4] = { 70, 1, 2, 3 };
@@ -353,7 +359,7 @@ static uint8_t *M_ReplayBytes(const int32_t first, size_t *const size)
 static void M_PutReplay(const int32_t slot, const int32_t first)
 {
     size_t size;
-    uint8_t *const data = M_ReplayBytes(first, &size);
+    uint8_t *const data = M_ReplayBytes(first, false, &size);
     char *const path = Saves_GetSlotPath(slot);
     Saves_PutReplayFile(path, data, size);
     Mem_Free(path);
@@ -362,9 +368,40 @@ static void M_PutReplay(const int32_t slot, const int32_t first)
 static void M_WriteReplay(const char *const name, const int32_t first)
 {
     size_t size;
-    uint8_t *const data = M_ReplayBytes(first, &size);
+    uint8_t *const data = M_ReplayBytes(first, false, &size);
     Th06Data_WriteFile(m_Directory, name, data, size);
     Allocator_Free(&g_HeapAllocator, data, size);
+}
+
+TEST(replay_stage_slowdown_keeps_the_original_indeterminate_text)
+{
+    for (int32_t indeterminate = 0; indeterminate <= 1; indeterminate++) {
+        M_Setup(indeterminate ? "slowdown_nan" : "slowdown_finite");
+        size_t size;
+        uint8_t *const data = M_ReplayBytes(1, indeterminate != 0, &size);
+        char *const path = Saves_GetSlotPath(0);
+        Saves_PutReplayFile(path, data, size);
+        Mem_Free(path);
+        M_BeginReplays();
+        M_Press(m_Shoot);
+        M_Run(40);
+        Ascii_Reset();
+        Gfx_BeginTick((GFX_COLOR) {});
+        Chain_RunDraw();
+        Gfx_EndTick();
+        int32_t found = 0;
+        for (int32_t i = 0; i < g_AsciiText->string_count; i++) {
+            const ASCII_STRING *const string = &g_AsciiText->strings[i];
+            if (strchr(string->text, '%') != nullptr) {
+                CHECK_EQ_STR(
+                    string->text,
+                    indeterminate ? "       -nan(ind)%" : "       0.000%");
+                found++;
+            }
+        }
+        CHECK_EQ_INT(found, 1);
+        M_Teardown();
+    }
 }
 
 TEST(a_replay_starts_with_the_lives_of_its_first_stage)

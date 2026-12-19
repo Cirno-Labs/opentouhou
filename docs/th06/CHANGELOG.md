@@ -4,6 +4,8 @@
 
 - Changed how the game frees its sound effects when it quits: all at
   once instead of one by one, so it quits a little sooner.
+- Fixed the replay menu's undefined slowdown value, which showed a
+  shorter label than in the original.
 - Fixed a one-frame blank screen when leaving the music room.
 - Fixed the soft edges of the game's text, such as spell card names,
   which were blurrier than in the original.
