@@ -262,10 +262,10 @@ void Driver_EndCalc(DRIVER *driver);
 // over every frame, or those that its shots select.
 bool Driver_WantsShot(const DRIVER *driver);
 
-// Returns whether the current frame draws: never in a headless run or after
-// a replay's last screenshot, only within the game's draw_frames before a
-// screenshot in a fast run, which a lockstep run is only with shots, and
-// always else.
+// Returns whether the current frame draws: never when headless, always
+// when live or in a full lockstep run. Other runs stop drawing after their
+// last requested screenshot, or keep drawing without a finite shot list.
+// A fast replay draws only within the game's draw_frames before a shot.
 bool Driver_WantsDraw(const DRIVER *driver);
 
 // Ends the current frame after its presentation. screen holds the

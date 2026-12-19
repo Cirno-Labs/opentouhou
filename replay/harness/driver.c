@@ -716,7 +716,7 @@ static bool M_WantsDraw(const DRIVER *const driver, const uint32_t frame)
     if (run->fast) {
         return next != UINT32_MAX && next - frame <= driver->game->draw_frames;
     }
-    return run->role != RUN_REPLAY || !shots || next != UINT32_MAX;
+    return run->live || !shots || next != UINT32_MAX;
 }
 
 bool Driver_WantsDraw(const DRIVER *const driver)
