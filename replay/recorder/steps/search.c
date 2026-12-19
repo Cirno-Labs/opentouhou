@@ -632,6 +632,10 @@ static RESULT M_Try(
         .count = search->candidate.count,
         .tail_count = search->tail_count,
     };
+    if (search->goal->type == RECORDER_GOAL_FRAME) {
+        request.limit = MIN(
+            request.limit, search->goal->value - search->nodes[parent].frames);
+    }
     memcpy(request.tails, search->tails, sizeof(request.tails));
     M_OUTCOME outcome;
     SNAPSHOT kept = { .fd = -1 };
