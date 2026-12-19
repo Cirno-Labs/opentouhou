@@ -252,6 +252,22 @@ class HarnessTest(unittest.TestCase):
         self.assertTrue(archives[1].endswith("lang_en\\"))
         self.assertIn("--thcrap-config", commands[0])
 
+    def test_a_check_replays_each_case_on_its_backend(self) -> None:
+        program = self.dir / "th04dosbox"
+        program.touch()
+        cases = self.dir / "cases"
+        cases.mkdir()
+        (cases / "a.othtc").touch()
+        argv = ["check", "th04", str(cases), "--data", str(self.dir)]
+        argv += ["--backend", "dosbox", "--program", str(program)]
+        with mock.patch.object(harness.subprocess, "run") as run:
+            run.return_value.returncode = 0
+            run.return_value.stdout = ""
+            harness.main(argv)
+        command = run.call_args.args[0]
+        self.assertEqual(command[2], "replay")
+        self.assertEqual(command[command.index("--backend") + 1], "dosbox")
+
     def test_capture_rpy_stages_into_the_games_slot(self) -> None:
         program = self.dir / "th06native"
         program.touch()
