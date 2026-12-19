@@ -9,6 +9,7 @@
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 // Hooks retail th07 1.00b for the retail backend, as th07retail.dll.
 
@@ -19,6 +20,8 @@ typedef void(__attribute__((thiscall)) * M_ADD_STRING_FN)(
     void *text, void *pos, const char *string);
 typedef int(__attribute__((fastcall)) * M_CALLBACK_FN)(void *arg);
 typedef uint16_t(__attribute__((fastcall)) * M_READ_BUTTONS_FN)(void);
+typedef RETAIL_PAD_BUTTONS *(__attribute__((fastcall)) * M_GET_PAD_BUTTONS_FN)(
+    void);
 #pragma GCC diagnostic pop
 
 static const CLOCK_RANGE m_Pacing[] = {
@@ -30,6 +33,9 @@ static const char *const m_Private[] = { "score.dat", "replay" };
 
 // Holds the title's MainMenu while its calc runs in the current calc.
 static const RETAIL_MAIN_MENU *m_Menu;
+
+// Holds the raw pad buttons that the key configuration reads.
+static RETAIL_PAD_BUTTONS m_PadButtons;
 
 static bool M_Idle(void *const context)
 {
@@ -57,11 +63,37 @@ static uint32_t M_ReadHeld(void)
     return ((M_READ_BUTTONS_FN)RETAIL_READ_BUTTONS)();
 }
 
+static uint32_t M_ReadPad(void)
+{
+    const RETAIL_PAD_BUTTONS *const pad =
+        ((M_GET_PAD_BUTTONS_FN)RETAIL_GET_PAD_BUTTONS)();
+    uint32_t held = 0;
+    for (uint32_t i = 0; i < RETAIL_PAD_ASSIGNABLE; i++) {
+        if ((pad->buttons[i] & RETAIL_PAD_BUTTON_DOWN) != 0) {
+            held |= 1u << i;
+        }
+    }
+    return held;
+}
+
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wattributes"
 static uint16_t __attribute__((fastcall)) M_ReadButtons(void)
 {
     return (uint16_t)Retail_Buttons(M_ReadHeld);
+}
+
+// Gives the original's binding UI the driver's raw pad buttons.
+static RETAIL_PAD_BUTTONS *__attribute__((fastcall)) M_GetPadButtons(void)
+{
+    const uint32_t held = Retail_PadButtons(M_ReadPad);
+    memset(&m_PadButtons, 0, sizeof(m_PadButtons));
+    for (uint32_t i = 0; i < RETAIL_PAD_ASSIGNABLE; i++) {
+        if ((held & (1u << i)) != 0) {
+            m_PadButtons.buttons[i] = RETAIL_PAD_BUTTON_DOWN;
+        }
+    }
+    return &m_PadButtons;
 }
 
 static int __attribute__((thiscall)) M_RunCalcChain(void *const chain)
@@ -121,6 +153,9 @@ static RESULT M_Hook(void *const context)
     MUST(Patch_CallsIn(
         RETAIL_APP_ON_UPDATE, RETAIL_APP_ON_UPDATE_SIZE, RETAIL_READ_BUTTONS,
         (uintptr_t)M_ReadButtons, 2));
+    MUST(Patch_Call(
+        RETAIL_GET_PAD_BUTTONS_CALL, RETAIL_GET_PAD_BUTTONS,
+        (uintptr_t)M_GetPadButtons));
     return Patch_Call(
         RETAIL_ADD_FPS_CALL, RETAIL_ADD_STRING, (uintptr_t)M_AddFps);
 }

@@ -12,6 +12,10 @@
 #define RETAIL_PLAY_ON_UPDATE_2 0x00442e50
 #define RETAIL_MAIN_MENU_ON_UPDATE_SITE 0x0045c633
 #define RETAIL_MAIN_MENU_ON_UPDATE 0x004554d6
+// MainMenu::UpdateKeyConfig's sole call of GetPadButtons, a fastcall
+// without arguments returning the raw pad's button states.
+#define RETAIL_GET_PAD_BUTTONS_CALL 0x004574d7
+#define RETAIL_GET_PAD_BUTTONS 0x004309c0
 // DrawFps's call of AddString with the frame rate, before the one with
 // the replay's speed.
 #define RETAIL_ADD_FPS_CALL 0x0043938c
@@ -43,6 +47,14 @@
 
 // The buttons the game plays by, g_PlayButtons.
 #define RETAIL_PLAY_BUTTONS (*(uint16_t *)0x004b9e50)
+
+// GetPadButtons returns 128 bytes, 0x80 when down. The key configuration
+// assigns the lowest down button of the first 32.
+#define RETAIL_PAD_BUTTON_DOWN 0x80
+#define RETAIL_PAD_ASSIGNABLE 32
+typedef struct {
+    uint8_t buttons[0x80];
+} RETAIL_PAD_BUTTONS;
 
 // g_Rng at 0x49fe20.
 typedef struct {
