@@ -251,6 +251,7 @@ typedef enum {
     M_SEED_FAILED_RESTART,
     M_SEED_DEAD_RESTART,
     M_SEED_UNREAD,
+    M_SEED_POST_START,
 } M_SEED_CONTROL;
 
 static M_SEED_CONTROL m_SeedControl;
@@ -263,7 +264,10 @@ static bool m_SeedDead;
 
 static uint16_t M_SeedPhase(void)
 {
-    return m_SeedControl == M_SEED_NO_PROGRESS ? 0 : 40;
+    if (m_SeedControl == M_SEED_NO_PROGRESS) {
+        return 0;
+    }
+    return m_SeedControl == M_SEED_POST_START ? 1030 : 40;
 }
 
 static RESULT M_SeedLoad(const RECORDER_SESSION *const session)
@@ -283,6 +287,7 @@ static void M_SeedUnload(void)
 
 // The stage draws nothing in its first seven frames. Shooting draws two
 // per later frame, other holds four, until its bounded life runs out.
+// The post-start control draws two, with one extra on the last safe shot.
 static bool M_SeedTick(const void *const input)
 {
     const M_INPUT *const held = input;
@@ -292,7 +297,14 @@ static bool M_SeedTick(const void *const input)
         _Exit(1);
     }
     if (m_SeedFrame > 7) {
-        m_CurrentSeed += held->shoot ? 2 : 4;
+        if (m_SeedControl == M_SEED_POST_START) {
+            m_CurrentSeed += 2;
+            if (held->shoot && m_SeedFrame == 2999) {
+                m_CurrentSeed++;
+            }
+        } else {
+            m_CurrentSeed += held->shoot ? 2 : 4;
+        }
     }
     m_SeedDead = m_SeedFrame >= 3000;
     return true;
@@ -319,7 +331,10 @@ static uint16_t M_SeedNext(const uint16_t seed)
 
 static RESULT M_SeedRestart(RECORDER_SESSION *const session)
 {
-    if (m_SeedControl != M_SEED_NORMAL) {
+    if (m_SeedControl == M_SEED_POST_START) {
+        FAIL_IF(
+            m_SeedRestarts >= 12, "the control stops after twelve restarts");
+    } else if (m_SeedControl != M_SEED_NORMAL) {
         FAIL_IF(m_SeedRestarts >= 2, "the control stops after two restarts");
         FAIL_IF(
             m_SeedControl == M_SEED_FAILED_RESTART && m_SeedFrame > 7,
@@ -389,6 +404,23 @@ TEST(an_exact_later_hold_precedes_an_earlier_priming_candidate)
     CHECK(Result_Ignore(RecorderSteer_ToSeed(session, 4300)));
     CHECK_EQ_INT(m_StageSeed, 4300);
     CHECK_EQ_INT(m_SeedRestarts, 1);
+    RecorderSession_Destroy(session);
+    Mem_Free(dir);
+}
+
+TEST(seed_priming_accounts_for_draws_after_the_stage_seed)
+{
+    if (!SNAPSHOT_AVAILABLE) {
+        TEST_SKIP("seed steering needs fork");
+    }
+    m_SeedControl = M_SEED_POST_START;
+    char *dir;
+    RECORDER_SESSION *const session = M_SeedSession(&dir);
+    CHECK(Result_Ignore(RecorderSteer_ToSeed(session, 64000)));
+    CHECK_EQ_INT(m_StageSeed, 64000);
+    CHECK_EQ_INT(m_CurrentSeed, 65030);
+    CHECK(m_SeedRestarts <= 10);
+    CHECK(!m_SeedDead);
     RecorderSession_Destroy(session);
     Mem_Free(dir);
 }
