@@ -13,6 +13,9 @@
 #include "th04/session.h"
 #include "th04/wait.h"
 
+GAMEPLAY fake_Gameplay;
+const GAMEPLAY *const g_Gameplay = &fake_Gameplay;
+
 static SESSION *m_Session;
 static const VSYNC_COUNTERS *m_Clock;
 static GAMEPLAY_EVENT m_Event;
@@ -29,6 +32,7 @@ static bool m_Pausing;
 
 void FakeGameplay_Reset(void)
 {
+    memset(&fake_Gameplay, 0, sizeof(fake_Gameplay));
     m_Session = nullptr;
     m_Clock = nullptr;
     m_Event = GAMEPLAY_RUNNING;
@@ -260,3 +264,17 @@ const SCENE_STRATEGY g_ScenePause = {
     .update = M_PauseUpdate,
     .end = M_PauseEnd,
 };
+
+void Gameplay_ClearStagePatterns(void)
+{
+}
+
+RESULT Gameplay_AppendPatterns(const BFNT_PATTERN_BANK *const bank)
+{
+    return OK;
+}
+
+const BFNT_PATTERN_IMAGE *Gameplay_GetPatterns(void)
+{
+    return nullptr;
+}

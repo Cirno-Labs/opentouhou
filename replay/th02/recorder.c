@@ -84,7 +84,9 @@ static bool m_Initialized;
 static bool m_StartApplied;
 static bool m_InGameplay;
 static int32_t m_Frame;
-static int32_t m_Lives;
+static uint8_t m_Misses;
+static bool m_DeathCounted;
+static bool m_TrackingMisses;
 static int32_t m_Setbacks;
 static uint8_t m_Stage;
 
@@ -125,6 +127,9 @@ static RESULT M_Load(const RECORDER_SESSION *const session)
     m_InGameplay = false;
     m_Frame = 0;
     m_Setbacks = 0;
+    m_Misses = 0;
+    m_DeathCounted = false;
+    m_TrackingMisses = false;
     Hook_Clear();
     const HOOK_SUBSCRIPTION hooks[] = {
         { PROGRAM_EVENT_START, M_OnStart, nullptr },
@@ -161,15 +166,36 @@ static bool M_Tick(const void *const input)
     if (!m_InGameplay && playing) {
         m_InGameplay = true;
         m_Stage = g_Session->stage;
-        m_Lives = g_Score->lives;
+        m_Misses = g_PlayerMiss->stage_misses;
     }
     if (m_InGameplay && playing) {
-        if (g_Session->stage != m_Stage) {
-            m_Stage = g_Session->stage;
+        const uint8_t misses = g_PlayerMiss->stage_misses;
+        if (!m_TrackingMisses || g_Session->stage != m_Stage
+            || misses < m_Misses) {
+            m_Misses = misses;
+            m_DeathCounted = false;
         }
-        m_Setbacks += g_Score->lives < m_Lives ? m_Lives - g_Score->lives : 0;
-        m_Lives = g_Score->lives;
+        const int32_t lost = misses - m_Misses;
+        m_Setbacks += MAX(0, lost - (m_DeathCounted ? 1 : 0));
+        m_DeathCounted |= lost > 0;
+        // Hazards may mark a protected player; Player_Control drops that hit.
+        const bool pending = g_Player->hit != 0
+            && (g_PlayerMiss->active != 0
+                || (g_Player->invincibility == 0
+                    && g_Player->bomb_invincible == 0));
+        if (pending && !m_DeathCounted) {
+            m_Setbacks++;
+            m_DeathCounted = true;
+        }
+        if (g_Player->hit == 0) {
+            m_DeathCounted = false;
+        }
+        m_Misses = misses;
+        m_Stage = g_Session->stage;
+    } else {
+        m_DeathCounted = false;
     }
+    m_TrackingMisses = playing;
     return running;
 }
 

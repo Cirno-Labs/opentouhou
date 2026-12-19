@@ -6,6 +6,7 @@
 #include "th07/game.h"
 #include "th07/gui.h"
 #include "th07/main.h"
+#include "th07/player.h"
 #include "th07/progress.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
@@ -186,8 +187,9 @@ static const RECORDER_EXPANSION m_Expansions[] = {
 };
 
 static bool m_Started;
-static int32_t m_Lives;
+static int32_t m_Deaths;
 static int32_t m_Setbacks;
+static bool m_DeathCounted;
 // Counts the replays that flips saved, each to the next slot.
 static int32_t m_Saves;
 
@@ -221,8 +223,9 @@ static RESULT M_Load(const RECORDER_SESSION *const session)
     FAIL_IF(
         !Scene_IsOpen(SCENE_TITLE) || !Title_IsIdle(),
         "the game did not reach the title");
-    m_Lives = (int32_t)g_Session->player.lives;
+    m_Deaths = (int32_t)g_Session->stats.deaths;
     m_Setbacks = 0;
+    m_DeathCounted = false;
     m_Saves = 0;
     return OK;
 }
@@ -237,9 +240,28 @@ static bool M_Tick(const void *const input)
     while (running && Scene_IsOpen(SCENE_TITLE) && Title_IsSplashing()) {
         running = g_GameDesc.tick(&none);
     }
-    const int32_t lives = (int32_t)g_Session->player.lives;
-    m_Setbacks += lives < m_Lives ? m_Lives - lives : 0;
-    m_Lives = lives;
+    const int32_t deaths = (int32_t)g_Session->stats.deaths;
+    if (deaths < m_Deaths) {
+        m_Deaths = deaths;
+        m_DeathCounted = false;
+    }
+    const int32_t lost = deaths - m_Deaths;
+    m_Setbacks += MAX(0, lost - (m_DeathCounted ? 1 : 0));
+    m_DeathCounted |= lost > 0;
+    const bool pending = Scene_IsOpen(SCENE_GAMEPLAY)
+        && g_Player->state.value == PLAYER_DYING
+        && (g_Player->state.bomb_window == 0
+            || (int32_t)g_Session->player.bombs == 0)
+        && g_Player->border_state == PLAYER_BORDER_NONE;
+    if (pending && !m_DeathCounted) {
+        m_Setbacks++;
+        m_DeathCounted = true;
+    }
+    if (g_Player->state.value != PLAYER_DYING
+        && g_Player->state.value != PLAYER_RESPAWNING) {
+        m_DeathCounted = false;
+    }
+    m_Deaths = deaths;
     return running;
 }
 

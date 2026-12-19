@@ -119,3 +119,42 @@ foreach game : ['06', '07', '08', '09']
     suite: 'unit',
   )
 endforeach
+
+# The program's real entry gives its callbacks to the fake Recorder_Main.
+# Tests exercise that public descriptor rather than including private source.
+recorder_tests = {
+  '02': {'sources': ['program', 'player', 'score', 'scene', 'fake'], 'objects': test_host_fake},
+  '04': {'sources': ['program', 'player', 'score', 'gameplay', 'font_assets'], 'extra': ['../th04/sound.c']},
+  '05': {'sources': ['program', 'player', 'score', 'gameplay']},
+  '06': {'sources': ['player']},
+  '07': {'sources': ['player']},
+  '08': {'sources': ['player']},
+  '09': {'sources': ['gui_state']},
+}
+foreach game, config : recorder_tests
+  prefix = 'th' + game
+  entry = static_library(
+    prefix + '_recorder_test_entry',
+    '../../replay' / prefix / 'recorder.c',
+    c_args: ['-Dmain=RecorderProgram_Main'],
+    implicit_include_directories: false,
+    dependencies: [core_dep, sdl3],
+    build_by_default: false,
+  )
+  sources = ['..' / prefix / ('test_' + prefix + '_recorder.c')] + config.get('extra', [])
+  foreach name : config.get('sources')
+    sources += ['..' / prefix / 'fakes' / (name + '.c')]
+  endforeach
+  test(
+    'replay/' + prefix + '/recorder',
+    executable(
+      'test_' + prefix + '_recorder',
+      sources,
+      objects: config.get('objects', []),
+      implicit_include_directories: false,
+      link_with: [test_lib, entry, bot_lib, core_host_fonts_lib, get_variable(prefix + '_harness_lib'), get_variable(prefix + '_lib'), core_scene_lib, harness_lib, builtin_libs[prefix]],
+      dependencies: [core_dep, test_deps, sdl3],
+    ),
+    suite: 'unit',
+  )
+endforeach
