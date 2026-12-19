@@ -55,8 +55,9 @@ uint32_t Bot_GetRoles(const BOT *bot);
 int32_t Bot_GetLeadFrames(const BOT *bot, uint32_t roles);
 
 // Writes the input of the frame-th frame of a hold of roles, a mask of
-// BOT_ROLE bits, into out, a struct of the schema's size. The first role
-// of several frames in BOT_ROLE order plays its frames alone at the start
+// BOT_ROLE bits, into out, an array of schema->players samples of
+// schema->size bytes. The first role of several frames in BOT_ROLE order
+// plays its frames alone at the start
 // of the hold; the buttons of the other roles of one frame fill the rest.
 void Bot_WriteInput(const BOT *bot, uint32_t roles, int32_t frame, void *out);
 
@@ -65,7 +66,8 @@ void Bot_WriteInput(const BOT *bot, uint32_t roles, int32_t frame, void *out);
 uint32_t Bot_GetPresses(const BOT *bot, uint32_t roles, int32_t frame);
 
 // Writes the buttons of presses, a mask of schema action indices, into out,
-// a struct of the schema's size, with every other field zero.
+// an array of schema->players samples, with only P1 controlled and all
+// other fields zero.
 void Bot_WritePresses(const BOT *bot, uint32_t presses, void *out);
 
 // Returns the buttons held in input, a struct of the schema's size, as a

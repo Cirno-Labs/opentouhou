@@ -1005,7 +1005,8 @@ static RESULT M_Play(
         .rng = (uint64_t)search_args->seed,
         .horizon = M_HORIZON_INIT,
         .forked = SNAPSHOT_AVAILABLE && !search_args->no_fork,
-        .input = Mem_AllocZ(game->input_schema->size),
+        .input =
+            Mem_AllocZ(game->input_schema->size * game->input_schema->players),
     };
     // Keeps the replays from repeating the first run's messages.
     const LOG_LEVEL level = Log_GetMinLevel();

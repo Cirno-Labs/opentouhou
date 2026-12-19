@@ -76,7 +76,8 @@ RESULT RecorderSession_Create(
     s->game = game;
     s->bot = bot;
     s->files = *files;
-    s->input = Mem_AllocZ(game->input_schema->size);
+    s->input =
+        Mem_AllocZ(game->input_schema->size * game->input_schema->players);
     *out = s;
     return M_Load(s);
 }

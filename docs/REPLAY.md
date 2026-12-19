@@ -67,7 +67,7 @@ and lets the replay play. The harness itself never reads a replay file.
 
 The recorder, such as `th06record`, `th07record` or `th01record`, plays
 a run with a bot on the native game and saves it in the game's own
-format: th06-th08 write a `.rpy`, th01-th05 a case script for
+format: th06-th09 write a `.rpy`, th01-th05 a case script for
 `tools/harness capture`. The recorder plays holds of roles (shoot,
 focus, bomb, strike and the four directions), and no behavior of its
 own: it searches the holds directly against the game's score.
@@ -147,7 +147,7 @@ The verbs:
   game's replay menu. It reads SRC as the plan is parsed, and comes
   before the steps that play. A file that a plan names is an attachment
   of its case when the plan is one, else a path beside the plan file.
-- `rpy FILE` plays the game's own replay FILE live (th06-th08), from the
+- `rpy FILE` plays the game's own replay FILE live (th06-th09), from the
   first stage of its run, which the plan entered with the same
   difficulty and shot. It steers the generator to the seed that the
   replay's first stage starts on, by restarts from the pause menu that
@@ -234,6 +234,34 @@ rpy wr_easy_reimu_a.rpy
 finish
 save script
 ```
+
+th09record authors P1 story and Extra runs; the second player sample
+stays empty and the game plays P2 by CPU. Its shooting bot role also
+holds Skip to advance dialogue during seed steering and search.
+It gives `title`,
+`difficulty DIFFICULTY`, `character CHARACTER`, `start CHARACTER
+DIFFICULTY`, `extra CHARACTER`, `cheat`, `continue` and `finish`.
+`cheat` enters the result screen's real unlock sequence; it opens
+characters and Extra without counting as a live clear. Match and
+network replay authoring are unsupported. `rpy` plans must select the
+same mode, difficulty, character, health,
+variants and P1 charge setting as the replay. It steers seeds through
+real menus; an unreachable seed fails instead of changing
+live state. A continued run requires `save script`.
+
+```
+game th09
+enter
+start reimu easy
+rpy easy_reimu.rpy
+finish
+save script
+```
+
+Place `enter` before the menus to retain them in the authored run.
+`save replay` writes the game's recorded original-format `.rpy`;
+`save script` writes the real presses from boot, including menus and
+continues. TH09 has nine story rounds and a 400,000-frame plan limit.
 
 th08's ending cases come from plans of this shape, T a character and
 each `.rpy` that of a run case; each ends with `finish` and `save

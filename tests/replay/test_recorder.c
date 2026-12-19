@@ -1,4 +1,5 @@
 #include "replay/recorder.h"
+#include "replay/recorder/session.h"
 #include "replay/recorder/steps.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
@@ -11,6 +12,7 @@
 #include "core/vfs.h"
 
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 
 #define M_TRAP 10
@@ -602,6 +604,114 @@ TEST(a_tap_with_a_goal_taps_up_to_it)
         "game toy\ntap shoot until frame 5 repeat 2\n", &m_Game, nullptr, kinds,
         1, &arena, &parsed)));
     Arena_Free(&arena);
+    Mem_Free(ini);
+    Mem_Free(dir);
+}
+
+static bool M_TickPair(const void *const input)
+{
+    const M_INPUT *const players = input;
+    CHECK(!players[1].shoot && !players[1].left && !players[1].right);
+    return M_Tick(&players[0]);
+}
+
+static RESULT M_SavePair(
+    const char *const path, const void *const inputs, const int32_t frames)
+{
+    const M_INPUT *const players = inputs;
+    Mem_Free(m_Saved);
+    m_Saved = Mem_AllocArrZ((size_t)frames, sizeof(M_INPUT));
+    m_SavedFrames = frames;
+    for (int32_t i = 0; i < frames; i++) {
+        CHECK(
+            !players[i * 2 + 1].shoot && !players[i * 2 + 1].left
+            && !players[i * 2 + 1].right);
+        m_Saved[i] = players[i * 2];
+    }
+    return OK;
+}
+
+TEST(two_player_search_and_replay_export_keep_full_frame_strides)
+{
+    INPUT_SCHEMA schema = m_Schema;
+    schema.players = 2;
+    RECORDER_GAME game = m_Game;
+    game.input_schema = &schema;
+    game.tick = M_TickPair;
+    game.save = M_SavePair;
+    m_Trap = 0;
+    int32_t frames;
+    M_INPUT *const saved =
+        M_Record("pair", &game, "until score 30 no-fork yes", &frames);
+    int32_t control_frames;
+    M_INPUT *const control = M_Record(
+        "pair_control", &m_Game, "until score 30 no-fork yes", &control_frames);
+    CHECK(frames >= 30);
+    CHECK_EQ_INT(frames, control_frames);
+    CHECK(memcmp(saved, control, (size_t)frames * sizeof(M_INPUT)) == 0);
+    Mem_Free(control);
+    Mem_Free(saved);
+}
+
+static RESULT M_SavePairCase(
+    const char *const path, const void *const inputs, const int32_t frames)
+{
+    // Deliberately distinct P1/P2 presses, including a frame with no P1.
+    const M_INPUT pairs[3][2] = {
+        { { .shoot = true }, {} },
+        { {}, { .shoot = true } },
+        { { .left = true }, { .right = true } },
+    };
+    return RecorderGame_SaveCase(m_Session, path, nullptr, pairs, 3);
+}
+
+TEST(case_bindings_read_their_player_without_mirroring_or_skipping_frames)
+{
+    static const BINDING bindings[] = {
+        { .name = "shoot", .action = "shoot", .mask = 1, .player = 0 },
+        { .name = "p2shoot", .action = "shoot", .mask = 2, .player = 1 },
+        { .name = "left", .action = "left", .mask = 4, .player = 0 },
+        { .name = "p2right", .action = "right", .mask = 8, .player = 1 },
+    };
+    INPUT_SCHEMA schema = m_Schema;
+    schema.players = 2;
+    HARNESS_GAME harness = m_Harness;
+    harness.bindings = bindings;
+    harness.binding_count = ARRAY_SIZE(bindings);
+    RECORDER_GAME game = m_Game;
+    game.input_schema = &schema;
+    game.harness = &harness;
+    game.tick = M_TickPair;
+    game.save = M_SavePairCase;
+    char *const dir = TestDir_Prepare("pair_case");
+    char *const ini = TestDir_Join(dir, "bot.ini");
+    char *const out = TestDir_Join(dir, "input.txt");
+    const char roles[] = "[roles]\nshoot = shoot\n";
+    TestDir_Write(ini, roles, sizeof(roles) - 1);
+    game.bot_ini = ini;
+    const char *const args[] = {
+        "toyrecord",
+        "--data",
+        dir,
+        "--out",
+        out,
+        "-e",
+        "game toy\nenter\ntap shoot\nsave replay\n",
+    };
+    CHECK_EQ_INT(Recorder_Main(&game, ARRAY_SIZE(args), (char **)args), 0);
+    FILE *const file = fopen(out, "r");
+    CHECK(file != nullptr);
+    char text[256] = {};
+    const size_t count = fread(text, 1, sizeof(text) - 1, file);
+    CHECK(count > 0);
+    CHECK_EQ_INT(fclose(file), 0);
+    CHECK(
+        strcmp(
+            text,
+            "frames 3\ninput 0 shoot\ninput 1 p2shoot\n"
+            "input 2 left+p2right\n")
+        == 0);
+    Mem_Free(out);
     Mem_Free(ini);
     Mem_Free(dir);
 }

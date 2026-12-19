@@ -592,6 +592,17 @@ if build_games
       dependencies: [core_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
+    executable(
+      'th09record',
+      'replay/th09/recorder.c',
+      implicit_include_directories: false,
+      link_with: [
+        bot_lib, core_host_fonts_lib, th09_main_lib, th09_harness_lib, th09_lib,
+        builtin_libs['th09'],
+      ],
+      dependencies: [core_dep, sdl3] + external_deps,
+      win_subsystem: 'console',
+    )
   endif
 endif
 

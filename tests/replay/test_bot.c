@@ -102,3 +102,29 @@ TEST(an_unknown_role_or_button_fails_the_load)
             Bot_LoadText(&bot, bad[i], strlen(bad[i]), &m_Schema)));
     }
 }
+
+TEST(two_player_frames_clear_p2_without_touching_neighboring_bytes)
+{
+    INPUT_SCHEMA schema = m_Schema;
+    schema.players = 2;
+    BOT bot;
+    CHECK(Result_Log(
+        Bot_LoadText(&bot, m_Roles, sizeof(m_Roles) - 1, &schema),
+        LOG_LEVEL_ERROR));
+    struct {
+        uint8_t before[8];
+        M_INPUT players[2];
+        uint8_t after[8];
+    } guarded;
+    memset(&guarded, 0xa5, sizeof(guarded));
+    Bot_WriteInput(&bot, 1u << BOT_ROLE_shoot, 0, guarded.players);
+    CHECK(guarded.players[0].shoot);
+    CHECK(!guarded.players[0].bomb && !guarded.players[0].left);
+    const M_INPUT none = {};
+    CHECK(memcmp(&guarded.players[1], &none, sizeof(none)) == 0);
+    for (size_t i = 0; i < sizeof(guarded.before); i++) {
+        CHECK_EQ_INT(guarded.before[i], 0xa5);
+        CHECK_EQ_INT(guarded.after[i], 0xa5);
+    }
+    CHECK_EQ_INT(Bot_ReadPresses(&bot, guarded.players), 1);
+}
