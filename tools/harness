@@ -342,8 +342,15 @@ def capture(args: argparse.Namespace) -> int:
         if args.out is not None
         else tempfile.TemporaryDirectory(prefix="harness-capture-")
     )
-    with output as out:
+    with (
+        output as out,
+        tempfile.TemporaryDirectory(
+            prefix=".harness-capture-", dir=args.case.parent
+        ) as tmp,
+    ):
+        captured = Path(tmp) / args.case.name
         argv = common_argv(args, "capture", Path(out))
+        argv[1] = program_path(args, captured)
         argv += shots_argv(args)
         if args.live:
             argv.append("--live")
@@ -359,7 +366,17 @@ def capture(args: argparse.Namespace) -> int:
             argv += ["--mods", mods]
         mods = mods or script_mods(args.script)
         argv += mods_argv(args, mods, Path(out))
-        return start(args, args.game, argv, Path(out))
+        status = start(args, args.game, argv, Path(out))
+        if status != 0:
+            return status
+        if not captured.is_file() or captured.stat().st_size == 0:
+            print(
+                f"harness: capture produced no case for {args.case}",
+                file=sys.stderr,
+            )
+            return 2
+        captured.replace(args.case)
+        return 0
 
 
 def recapture(args: argparse.Namespace) -> int:
@@ -644,6 +661,8 @@ def capture_batch(args: argparse.Namespace) -> int:
                         timeout=args.timeout,
                     ).returncode
                     == 0
+                    and case.is_file()
+                    and case.stat().st_size > 0
                 )
             except subprocess.TimeoutExpired:
                 ok = False
