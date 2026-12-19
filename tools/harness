@@ -561,7 +561,11 @@ def check_cases(args: argparse.Namespace) -> int:
                 "--out",
                 str(out),
                 "--headless",
+                "--backend",
+                args.backend,
             ] + (["--patches", str(args.patches)] if args.patches else [])
+            if args.thcrap is not None:
+                cmd += ["--thcrap", str(args.thcrap)]
             proc = subprocess.run(
                 cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
             )
