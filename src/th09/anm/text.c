@@ -227,7 +227,7 @@ static RESULT M_Format(
             }
             advance = scaled //
                 ? (float)(measured / 2 * 2 + 16) * sprite->scale_x
-                : (float)measured;
+                : (float)(measured / 2 * 2);
         }
         x = X87_Ftol(
             sprite->x0 + sprite->width * sprite->scale_x / 2.0f
