@@ -157,9 +157,10 @@ static size_t M_SkipWord(const char *const text, size_t at, const size_t end)
     return at;
 }
 
-// Breaks the paragraph from start to end into lines, as GDI's DrawText
-// does with DT_WORDBREAK: each line takes as many words as fit in the
-// region width, and at least one. The spaces at a break belong to no line.
+// Breaks the paragraph from start to end into lines at spaces, as GDI's
+// DrawText does with DT_WORDBREAK but for its breaks between Japanese
+// characters: each line takes as many words as fit in the region width,
+// and at least one. The spaces at a break belong to no line.
 static RESULT M_BreakParagraph(
     const char *const text, size_t start, const size_t end,
     M_LINE_ARRAY *const lines)
