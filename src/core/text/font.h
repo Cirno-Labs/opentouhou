@@ -78,7 +78,7 @@ const TEXT_LIGATURES *Font_GetLigatures(const FONT *font);
 int32_t Font_GetBoldAdvanceAdjust(const FONT *font);
 const FONT *Font_GetFallback(const FONT *font);
 
-// Returns the em size that GDI scales the advances of a font without
-// hinting instructions by: its em before rounding to whole pixels. Returns
-// 0 for a font with instructions, whose hinted advances GDI takes.
+// Returns the unrounded em for a font's linear GDI advances. Returns 0
+// when instructions or the head table's advance-width flag require fitted
+// glyph advances instead.
 float Font_GetAdvanceEm(const FONT *font);
