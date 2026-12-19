@@ -10,6 +10,7 @@
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
 #include "th07/anm.h"
+#include "th07/ascii.h"
 #include "th07/buttons.h"
 #include "th07/engine_config.h"
 #include "th07/playfield.h"
@@ -30,6 +31,7 @@
 #include "stg/chain.h"
 #include "stg/replay_files.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -64,11 +66,11 @@ static void M_PutU32(uint8_t *const b, const size_t offset, const uint32_t v)
     }
 }
 
-// Returns a replay of shot and difficulty with one frame in each slot of
-// slots, from 1 to 7, as SaveReplay writes it, in *size bytes.
+// Returns a replay of shot, difficulty and slowdown with one frame in each
+// slot of slots, from 1 to 7, as SaveReplay writes it, in *size bytes.
 static uint8_t *M_Replay(
     const uint8_t shot, const uint8_t difficulty, const uint32_t slots,
-    size_t *const size)
+    const float slowdown, size_t *const size)
 {
     uint8_t plain[M_MAX_SIZE] = {};
     memcpy(plain, "T7RP", 4);
@@ -82,6 +84,7 @@ static uint8_t *M_Replay(
     plain[0x57] = difficulty;
     memcpy(plain + 0x58, "11/15", 6);
     memcpy(plain + 0x5e, "TEST", 5);
+    memcpy(plain + 0xcc, &slowdown, sizeof(slowdown));
     memcpy(plain + 0xe0, "0100b", 6);
     size_t end = M_HEADER_SIZE;
     for (int32_t slot = 1; slot <= 7; slot++) {
@@ -134,7 +137,7 @@ static void M_WriteReplay(
     const uint32_t slots)
 {
     size_t size;
-    uint8_t *const bytes = M_Replay(shot, difficulty, slots, &size);
+    uint8_t *const bytes = M_Replay(shot, difficulty, slots, 0.0f, &size);
     Th07Data_WriteFile(m_Directory, name, bytes, size);
     Mem_Free(bytes);
 }
@@ -144,7 +147,7 @@ static void M_KeepDemo(
     const uint32_t slots)
 {
     size_t size;
-    uint8_t *const bytes = M_Replay(shot, difficulty, slots, &size);
+    uint8_t *const bytes = M_Replay(shot, difficulty, slots, 0.0f, &size);
     ReplayFiles_Add(Title_GetDemoPath(index), bytes, size);
 }
 
@@ -550,6 +553,37 @@ TEST(the_replay_menu_starts_a_stage_with_the_playback_choice)
         strstr(fake_Gameplay.start.replay_path, "replay/th7_03.rpy")
         != nullptr);
     M_Teardown();
+}
+
+TEST(replay_stage_slowdown_keeps_the_original_indeterminate_text)
+{
+    for (int32_t indeterminate = 0; indeterminate <= 1; indeterminate++) {
+        M_Setup(indeterminate ? "slowdown_nan" : "slowdown_finite");
+        const float slowdown = indeterminate ? copysignf(NAN, -1.0f) : 0.0f;
+        size_t size;
+        uint8_t *const bytes = M_Replay(3, 2, 1 << 2, slowdown, &size);
+        Th07Data_WriteFile(m_Directory, "replay/th7_01.rpy", bytes, size);
+        Mem_Free(bytes);
+        M_OpenReplays();
+        M_Press(m_Shoot);
+        M_Run(40);
+        Ascii_Reset();
+        Gfx_BeginTick((GFX_COLOR) {});
+        Chain_RunDraw();
+        Gfx_EndTick();
+        int32_t found = 0;
+        for (int32_t i = 0; i < g_AsciiText->string_count; i++) {
+            const ASCII_STRING *const string = &g_AsciiText->strings[i];
+            if (strchr(string->text, '%') != nullptr) {
+                CHECK_EQ_STR(
+                    string->text,
+                    indeterminate ? "       -nan(ind)%" : "       0.000%");
+                found++;
+            }
+        }
+        CHECK_EQ_INT(found, 1);
+        M_Teardown();
+    }
 }
 
 TEST(the_replay_menu_starts_at_the_first_stage_and_skips_missing_ones)

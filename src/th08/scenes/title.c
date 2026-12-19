@@ -22,6 +22,7 @@
 #include "stg/chain.h"
 #include "stg/replay_files.h"
 
+#include <math.h>
 #include <string.h>
 
 #define M_CALC_PRIORITY 4
@@ -951,9 +952,13 @@ static void M_DrawReplays(const M_TITLE *const title)
         const REPLAY_SUMMARY *const summary = M_GetSummary(title);
         Ascii_SetColor(COLOR_WHITE);
         Ascii_SetHighlight(false);
-        Ascii_AddFormat(
-            g_Menu->sprites[0x4e].pos, g_Strings[STRING_MENU_SLOWDOWN],
-            (double)summary->slowdown);
+        if (isnan(summary->slowdown) && signbit(summary->slowdown)) {
+            Ascii_AddString(g_Menu->sprites[0x4e].pos, "       -nan(ind)%");
+        } else {
+            Ascii_AddFormat(
+                g_Menu->sprites[0x4e].pos, g_Strings[STRING_MENU_SLOWDOWN],
+                (double)summary->slowdown);
+        }
         Ascii_AddString(
             g_Menu->sprites[0x5f].pos, g_Strings[STRING_MENU_STAGE_HEADER]);
         if (summary->spell_card < 0) {
