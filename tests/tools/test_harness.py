@@ -2,7 +2,9 @@
 
 import importlib.machinery
 import importlib.util
+import io
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -23,6 +25,13 @@ def load(name: str) -> ModuleType:
 harness = load("harness")
 
 
+def write_capture(
+    command: list[str], env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
+    Path(command[2]).write_bytes(b"captured case")
+    return subprocess.CompletedProcess(command, 0)
+
+
 class HarnessTest(unittest.TestCase):
     def setUp(self) -> None:
         # resolve: on macOS the temporary folder lies behind a symlink.
@@ -31,9 +40,11 @@ class HarnessTest(unittest.TestCase):
     def test_a_capture_passes_the_command_line_to_the_program(self) -> None:
         commands = []
 
-        def run(command, env=None):
+        def run(
+            command: list[str], env: dict[str, str] | None = None
+        ) -> subprocess.CompletedProcess[str]:
             commands.append(command)
-            return mock.Mock(returncode=0)
+            return write_capture(command, env)
 
         script = self.dir / "inputs.txt"
         script.write_text("frames 1\n")
@@ -47,7 +58,9 @@ class HarnessTest(unittest.TestCase):
             self.assertEqual(harness.main(argv), 0)
         command = commands[0]
         self.assertEqual(command[0], str(program))
-        self.assertEqual(command[1:3], ["capture", str(self.dir / "c.othtc")])
+        self.assertEqual(command[1], "capture")
+        self.assertEqual(Path(command[2]).name, "c.othtc")
+        self.assertEqual(Path(command[2]).parent.parent, self.dir)
         self.assertIn("--headless", command)
         self.assertEqual(command[command.index("--script") + 1], str(script))
         self.assertEqual(command[command.index("--file") + 1], f"{rpy}=replay/a.rpy")
@@ -65,7 +78,7 @@ class HarnessTest(unittest.TestCase):
         argv += ["--out", str(out), "--shots", "@" + str(shots)]
         argv += ["--program", str(program)]
         with mock.patch.object(harness.subprocess, "run") as run:
-            run.return_value.returncode = 0
+            run.side_effect = write_capture
             self.assertEqual(harness.main(argv), 0)
         command = run.call_args.args[0]
         self.assertEqual(command[command.index("--out") + 1], str(out))
@@ -76,6 +89,69 @@ class HarnessTest(unittest.TestCase):
         argv += ["--data", str(self.dir), "--shots", "0"]
         with self.assertRaises(SystemExit):
             harness.main(argv)
+
+    def test_capture_replaces_its_destination_only_after_success(self) -> None:
+        program = self.dir / "th06native"
+        program.touch()
+        case = self.dir / "c.othtc"
+        argv = ["capture", "th06", str(case), "--data", str(self.dir)]
+        argv += ["--program", str(program)]
+        for status, content in [(0, None), (0, b""), (1, b"partial")]:
+            with self.subTest(status=status, content=content):
+                case.write_bytes(b"old case")
+
+                def run(
+                    command: list[str],
+                    env: dict[str, str] | None = None,
+                    *,
+                    content: bytes | None = content,
+                    status: int = status,
+                ) -> subprocess.CompletedProcess[str]:
+                    if content is not None:
+                        Path(command[2]).write_bytes(content)
+                    return subprocess.CompletedProcess(command, status)
+
+                with (
+                    mock.patch.object(harness.subprocess, "run", run),
+                    mock.patch("sys.stderr", new_callable=io.StringIO),
+                ):
+                    self.assertEqual(harness.main(argv), status or 2)
+                self.assertEqual(case.read_bytes(), b"old case")
+                self.assertEqual(list(self.dir.glob(".harness-capture-*")), [])
+        with mock.patch.object(harness.subprocess, "run", write_capture):
+            self.assertEqual(harness.main(argv), 0)
+        self.assertEqual(case.read_bytes(), b"captured case")
+
+    def test_capture_requires_a_new_case_file(self) -> None:
+        program = self.dir / "th06native"
+        program.touch()
+        case = self.dir / "c.othtc"
+        argv = ["capture", "th06", str(case), "--data", str(self.dir)]
+        argv += ["--program", str(program)]
+        with (
+            mock.patch.object(harness.subprocess, "run") as run,
+            mock.patch("sys.stderr", new_callable=io.StringIO) as stderr,
+        ):
+            run.return_value.returncode = 0
+            self.assertEqual(harness.main(argv), 2)
+        self.assertIn("capture produced no case", stderr.getvalue())
+        self.assertFalse(case.exists())
+
+    def test_batch_keeps_the_log_when_no_case_was_written(self) -> None:
+        sources = self.dir / "sources"
+        sources.mkdir()
+        (sources / "menu.txt").write_text("frames 1\n")
+        out = self.dir / "captured"
+        argv = ["capture-batch", "th06", str(sources), str(out)]
+        argv += ["--data", str(self.dir), "--jobs", "1"]
+        with (
+            mock.patch.object(harness.subprocess, "run") as run,
+            mock.patch("sys.stdout", new_callable=io.StringIO) as stdout,
+        ):
+            run.return_value.returncode = 0
+            self.assertEqual(harness.main(argv), 1)
+        self.assertIn("FAIL menu", stdout.getvalue())
+        self.assertTrue((out / "menu.log").is_file())
 
     def test_a_dosbox_run_starts_a_container_with_its_paths(self) -> None:
         commands = []
@@ -192,10 +268,11 @@ class HarnessTest(unittest.TestCase):
             str(program),
         ]
         with mock.patch.object(harness.subprocess, "run") as run:
-            run.return_value.returncode = 0
+            run.side_effect = write_capture
             self.assertEqual(harness.main(argv), 0)
         command = run.call_args.args[0]
-        self.assertEqual(command[1:3], ["capture", str(self.dir / "c.othtc")])
+        self.assertEqual(command[1], "capture")
+        self.assertEqual(Path(command[2]).name, "c.othtc")
         self.assertIn(f"{rpy}=replay/th6_01.rpy", command)
         self.assertIn("--headless", command)
 

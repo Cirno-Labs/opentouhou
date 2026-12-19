@@ -57,9 +57,12 @@ class RecaptureTest(unittest.TestCase):
         the script that it passes."""
         scripts = []
 
-        def capture(command: list[str], env=None) -> subprocess.CompletedProcess:
+        def capture(
+            command: list[str], env: dict[str, str] | None = None
+        ) -> subprocess.CompletedProcess[str]:
             path = Path(command[command.index("--script") + 1])
             scripts.append(path.read_text())
+            Path(command[2]).write_bytes(b"captured case")
             return subprocess.CompletedProcess(command, 0)
 
         program = self.dir / "th06native"
