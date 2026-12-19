@@ -555,6 +555,17 @@ if build_games
       win_subsystem: 'console',
     )
     executable(
+      'th05record',
+      'replay/th05/recorder.c',
+      implicit_include_directories: false,
+      link_with: [
+        bot_lib, core_host_fonts_lib, th05_main_lib, th05_harness_lib, th05_lib, harness_lib,
+        builtin_libs['th05'],
+      ],
+      dependencies: [core_dep, sdl3] + external_deps,
+      win_subsystem: 'console',
+    )
+    executable(
       'th06record',
       'replay/th06/recorder.c',
       implicit_include_directories: false,

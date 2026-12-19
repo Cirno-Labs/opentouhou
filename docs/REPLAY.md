@@ -67,7 +67,7 @@ and lets the replay play. The harness itself never reads a replay file.
 
 The recorder, such as `th06record`, `th07record` or `th01record`, plays
 a run with a bot on the native game and saves it in the game's own
-format: th06-th08 write a `.rpy`, th01-th04 a case script for
+format: th06-th08 write a `.rpy`, th01-th05 a case script for
 `tools/harness capture`. The recorder plays holds of roles (shoot,
 focus, bomb, strike and the four directions), and no behavior of its
 own: it searches the holds directly against the game's score.
@@ -169,7 +169,7 @@ The verbs:
   run starts from a fresh save, as the original's first boot does, and
   a replay recorded on one plays the same only from one.
 - `enter` marks the run's start: the frame from which `save replay`
-  saves the game's own replay (th06-th08) or a case script (th01-th04).
+  saves the game's own replay (th06-th08) or a case script (th01-th05).
   PC-98 plans enter at boot, as case scripts play from boot.
 - `search` grows the run by Monte Carlo tree search over prefixes
   without a setback, such as a lost life, made of random and mutated
@@ -340,6 +340,44 @@ character marisa
 shot b
 wait until scene gameplay
 ```
+
+th05 gives `boot`, `title ENTRY`, `difficulty D` from Normal in the
+Options menu, and `character C` from Reimu on the normal selection's
+2x2 grid. `column C` and `row C` give the same grid's right/down
+counts. `start DIFFICULTY CHARACTER` composes those paths from clean
+boot. The stage goals are `1` to `6` and `extra`; attract demos do not
+meet a playing-stage goal.
+
+Use a read-only clean data view without `MIKO.CFG` or `GENSOU.SCR`:
+those original saves bypass setup and change the menus. The recorder
+refuses them; never remove, rename or copy the user's files. A
+temporary bwrap view can bind the existing files read-only, omitting
+those two names. Include `ZUN.COM` as well as all three DAT archives.
+Extra must be unlocked by an actual clear. Its selection starts on
+the first unlocked character, so use real grid taps from that origin.
+
+```
+game th05
+enter
+start easy marisa
+search budget 300 seed 5
+save replay
+```
+
+`continue` expects the untouched Game Over prompt: it sends finite
+confirmation pulses, then waits with no keys for actual gameplay.
+Exhausted credits cannot confirm a new game; the wait fails at the
+frame cap. `give_up` refuses Continue and reaches name entry;
+`finish` takes an ending and its rolls back to the title.
+
+For case export, use `enter` at boot and `save replay`. The latter
+calls the game's save callback and writes `backend clock pinned`,
+every declared start and the real setup/Options presses, including
+audio choices. Generic `save script` does not call that callback.
+TH05 declares no start fields or date/backend-audio overrides;
+unsupported declarations fail rather than being silently lost.
+Its search score ranks stage, completed ending, boss-phase changes,
+active gameplay frames and points; no HP ranking is claimed.
 
 th02 gives `title` up to the shot selection and `shot S` on it
 (`mobility`, `defense` or `attack`), and `start SHOT` from them; th01
