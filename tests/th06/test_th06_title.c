@@ -764,6 +764,9 @@ TEST(the_window_row_changes_the_mode_when_the_options_close)
     M_Press(m_Shoot);
     CHECK_EQ_INT(g_FakeHost.request_count, 1);
     M_CheckRequest(0, 'f', 0, "");
+    CHECK(!M_TitleRemoved());
+    CHECK_EQ_INT(M_Tick(), CHAIN_RUN_CONTINUE);
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_TITLE);
     FakeHost_Reset();
     M_Teardown();
 }
@@ -783,6 +786,86 @@ TEST(an_unchanged_window_row_asks_for_nothing)
     M_Press(m_Down);
     M_Press(m_Shoot);
     CHECK_EQ_INT(g_FakeHost.request_count, 0);
+    CHECK(!M_TitleRemoved());
+    FakeHost_Reset();
+    M_Teardown();
+}
+
+TEST(restoring_defaults_keeps_the_live_window_color_and_game_state)
+{
+    for (int32_t fullscreen = 0; fullscreen <= 1; fullscreen++) {
+        M_Setup(fullscreen ? "defaults_fullscreen" : "defaults_windowed");
+        M_SetUpApp();
+        g_FakeHost.fullscreen = fullscreen != 0;
+        SETTINGS settings = *g_Settings;
+        settings.lives = 4;
+        settings.bombs = 1;
+        settings.music = SETTINGS_MUSIC_OFF;
+        settings.sound = false;
+        settings.color = SETTINGS_COLOR_16;
+        Settings_Set(&settings);
+        M_OpenOptions();
+        Session_AddScore(12345);
+        Progress_MarkCleared(1, 2, false);
+        const SESSION session = *g_Session;
+        const PROGRESS progress = *g_Progress;
+        for (int32_t i = 0; i < 6; i++) {
+            M_Press(m_Down);
+        }
+        M_Press(m_Shoot);
+        CHECK_EQ_INT(g_Settings->lives, 2);
+        CHECK_EQ_INT(g_Settings->bombs, 3);
+        CHECK_EQ_INT(g_Settings->music, SETTINGS_MUSIC_WAVE);
+        CHECK(g_Settings->sound);
+        CHECK_EQ_INT(g_Settings->color, SETTINGS_COLOR_16);
+        CHECK_EQ_INT(g_FakeHost.request_count, 0);
+        CHECK(!M_TitleRemoved());
+        M_Press(m_Down);
+        M_Press(m_Down);
+        m_Input = m_Shoot;
+        CHECK_EQ_INT(M_Tick(), CHAIN_RUN_CONTINUE);
+        memset(&m_Input, 0, sizeof(m_Input));
+        for (int32_t i = 0; i < 40; i++) {
+            CHECK_EQ_INT(M_Tick(), CHAIN_RUN_CONTINUE);
+        }
+        CHECK_EQ_INT(g_FakeHost.request_count, 0);
+        CHECK(!M_TitleRemoved());
+        CHECK_EQ_INT(SceneTest_Top(), SCENE_TITLE);
+        CHECK(memcmp(g_Session, &session, sizeof(session)) == 0);
+        CHECK(memcmp(g_Progress, &progress, sizeof(progress)) == 0);
+        FakeHost_Reset();
+        M_Teardown();
+    }
+}
+
+TEST(changing_color_depth_keeps_the_title_and_game_state_alive)
+{
+    M_Setup("color_live");
+    M_SetUpApp();
+    M_OpenOptions();
+    Session_AddScore(12345);
+    Progress_MarkCleared(1, 2, false);
+    const SESSION session = *g_Session;
+    const PROGRESS progress = *g_Progress;
+    M_Press(m_Down);
+    M_Press(m_Down);
+    M_Press(m_Right);
+    CHECK_EQ_INT(g_Settings->color, SETTINGS_COLOR_16);
+    for (int32_t i = 0; i < 6; i++) {
+        M_Press(m_Down);
+    }
+    m_Input = m_Shoot;
+    CHECK_EQ_INT(M_Tick(), CHAIN_RUN_CONTINUE);
+    memset(&m_Input, 0, sizeof(m_Input));
+    for (int32_t i = 0; i < 40; i++) {
+        CHECK_EQ_INT(M_Tick(), CHAIN_RUN_CONTINUE);
+    }
+    CHECK(!M_TitleRemoved());
+    CHECK_EQ_INT(SceneTest_Top(), SCENE_TITLE);
+    CHECK_EQ_INT(g_FakeHost.request_count, 0);
+    CHECK_EQ_INT(g_Settings->color, SETTINGS_COLOR_16);
+    CHECK(memcmp(g_Session, &session, sizeof(session)) == 0);
+    CHECK(memcmp(g_Progress, &progress, sizeof(progress)) == 0);
     FakeHost_Reset();
     M_Teardown();
 }
