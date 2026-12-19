@@ -589,6 +589,7 @@ int main(int argc, char **argv)
         .program = "th08record",
         .input_schema = &g_InputSchema,
         .harness = &g_Th08Harness,
+        .desc = &g_GameDesc,
         .bot_ini = "replay/th08/bot.ini",
         .max_frames = 216000,
         .stages = m_Stages,

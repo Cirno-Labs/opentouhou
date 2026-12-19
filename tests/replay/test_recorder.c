@@ -224,10 +224,13 @@ static const RECORDER_EXPANSION m_Expansions[] = {
     { .name = "pong", .body = "tap left\nping\n" },
 };
 
+static const GAME_DESC m_Desc = {};
+
 static const RECORDER_GAME m_Game = {
     .program = "toyrecord",
     .input_schema = &m_Schema,
     .harness = &m_Harness,
+    .desc = &m_Desc,
     .max_frames = 216000,
     .scenes = m_Scenes,
     .scene_count = ARRAY_SIZE(m_Scenes),

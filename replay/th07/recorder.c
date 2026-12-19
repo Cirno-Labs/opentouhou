@@ -521,6 +521,7 @@ int main(int argc, char **argv)
         .program = "th07record",
         .input_schema = &g_InputSchema,
         .harness = &g_Th07Harness,
+        .desc = &g_GameDesc,
         .bot_ini = "replay/th07/bot.ini",
         .max_frames = 216000,
         .stages = m_Stages,

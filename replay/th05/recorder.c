@@ -1,6 +1,5 @@
 #include "replay/recorder.h"
 
-#include "replay/recorder/user_files.h"
 #include "replay/th05/harness.h"
 #include "th05/boss.h"
 #include "th05/gameplay.h"
@@ -13,8 +12,6 @@
 
 #include "core/base/utils.h"
 #include "core/host.h"
-#include "core/host/null.h"
-#include "core/host/sdl/data.h"
 #include "core/host/sdl/fonts.h"
 #include "core/vfs.h"
 
@@ -166,7 +163,6 @@ typedef struct {
     bool active;
 } M_PROGRESS;
 
-static const char *m_DataPath;
 static const RECORDER_SESSION *m_Session;
 static bool m_Initialized;
 static bool m_HasPlayed;
@@ -183,9 +179,6 @@ static M_PROGRESS m_Progress;
 static RESULT M_Load(const RECORDER_SESSION *const session)
 {
     m_Session = session;
-    MUST(NullHost_OpenFiles(nullptr, nullptr));
-    MUST(SdlHost_MountData(
-        Host_GetFiles(), m_DataPath, g_GameDesc.data_files[0]));
     FAIL_IF(
         Vfs_Exists(Host_GetFiles(), "MIKO.CFG")
             || Vfs_Exists(Host_GetFiles(), "GENSOU.SCR"),
@@ -193,7 +186,6 @@ static RESULT M_Load(const RECORDER_SESSION *const session)
         "leave the original files unchanged");
     MUST(SdlHost_MountBuiltinFiles(Host_GetFiles()));
     MUST(SdlHost_ResetFonts(false));
-    RecorderUserFiles_Mount();
     Settings_Reset();
     SETTINGS settings = *g_Settings;
     settings.fix_bold_text = false;
@@ -349,17 +341,11 @@ static void M_Unload(void)
 
 int main(int argc, char **argv)
 {
-    for (int32_t i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--data") == 0 && i + 1 < argc) {
-            m_DataPath = argv[++i];
-        } else if (strncmp(argv[i], "--data=", 7) == 0) {
-            m_DataPath = argv[i] + 7;
-        }
-    }
     const RECORDER_GAME game = {
         .program = "th05record",
         .input_schema = &g_InputSchema,
         .harness = &g_Th05Harness,
+        .desc = &g_GameDesc,
         .bot_ini = "replay/th05/bot.ini",
         .max_frames = 400000,
         .stages = m_Stages,

@@ -1,6 +1,5 @@
 #include "replay/recorder.h"
 
-#include "replay/recorder/user_files.h"
 #include "replay/th04/harness.h"
 #include "th04/boss.h"
 #include "th04/gameplay.h"
@@ -13,11 +12,7 @@
 #include "core/base/utils.h"
 #include "core/config.h"
 #include "core/host.h"
-#include "core/host/null.h"
-#include "core/host/sdl/data.h"
 #include "core/host/sdl/fonts.h"
-
-#include <string.h>
 
 // Records a th04 run as th04record, from boot, and saves it as a case
 // script. The expansions walk the menus by keyboard, as a player does.
@@ -151,7 +146,6 @@ static const RECORDER_EXPANSION m_Expansions[] = {
     },
 };
 
-static const char *m_DataPath;
 static const RECORDER_SESSION *m_Session;
 static bool m_Initialized;
 static bool m_InGameplay;
@@ -163,14 +157,8 @@ static M_EXTRA_PROGRESS m_ExtraProgress;
 static RESULT M_Load(const RECORDER_SESSION *const session)
 {
     m_Session = session;
-    // The shared recorder opens the image without a game marker. Mount it
-    // exactly as the native backend does, below the th04 directory.
-    MUST(NullHost_OpenFiles(nullptr, nullptr));
-    MUST(SdlHost_MountData(
-        Host_GetFiles(), m_DataPath, g_GameDesc.data_files[0]));
     MUST(SdlHost_MountBuiltinFiles(Host_GetFiles()));
     MUST(SdlHost_ResetFonts(false));
-    RecorderUserFiles_Mount();
     Settings_Reset();
     m_InGameplay = false;
     m_Frame = 0;
@@ -303,19 +291,11 @@ static void M_Unload(void)
 
 int main(int argc, char **argv)
 {
-    // Recorder_Main owns validation; retain its data argument for the
-    // game-specific marker mount on every fresh candidate restart.
-    for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--data") == 0 && i + 1 < argc) {
-            m_DataPath = argv[++i];
-        } else if (strncmp(argv[i], "--data=", 7) == 0) {
-            m_DataPath = argv[i] + 7;
-        }
-    }
     const RECORDER_GAME game = {
         .program = "th04record",
         .input_schema = &g_InputSchema,
         .harness = &g_Th04Harness,
+        .desc = &g_GameDesc,
         .bot_ini = "replay/th04/bot.ini",
         .max_frames = 400000,
         .scenes = m_Scenes,
