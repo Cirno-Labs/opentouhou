@@ -1,5 +1,6 @@
 #include "th07/scene.h"
 
+#include "th07/anm.h"
 #include "th07/buttons.h"
 #include "th07/replay.h"
 #include "th07/scenes/bonus.h"
@@ -89,6 +90,9 @@ static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 // open. Then applies the switch that the last calc asked for.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
+    // Each calc starts unmodulated, as the original's App::OnUpdate makes
+    // it, so a tint kept past its last stage draw ends with that frame.
+    Anm_ResetColorModulation();
     if (!g_Gameplay->calc_dropped) {
         Buttons_Update();
         Replay_TakeLiveButtons();

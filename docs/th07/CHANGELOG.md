@@ -9,6 +9,8 @@
   once instead of one by one, so it quits a little sooner.
 - Fixed the replay menu's undefined slowdown value, which showed a
   shorter label than in the original.
+- Fixed a stage tint, such as a bomb's, that could stay on for one more
+  frame after it ended.
 - Fixed the English patch's boss nameplates from stage 4 onward, which
   could show another boss's name and title.
 - Fixed the soft edges of the game's text, such as spell card names,
