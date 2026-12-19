@@ -319,7 +319,8 @@ static RESULT M_LoadReplay(
                    && stage->frames[at + 1].frame <= i) {
                 at++;
             }
-            presses[i] = stage->frames[at].buttons;
+            presses[i] =
+                stage->frames[at].buttons & ~(uint32_t)BUTTONS_MASK_menu;
         }
         out->stages[s - STAGE_1] = (RECORDER_REPLAY_STAGE) {
             .present = true,

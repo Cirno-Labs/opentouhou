@@ -359,7 +359,8 @@ static RESULT M_LoadReplay(
         uint32_t *const presses = Arena_AllocArrZ(
             arena, (size_t)stage->frame_count, sizeof(uint32_t));
         for (int32_t i = 0; i < stage->frame_count; i++) {
-            presses[i] = stage->frames[i].buttons;
+            presses[i] =
+                stage->frames[i].buttons & ~(uint32_t)BUTTONS_MASK_menu;
         }
         out->stages[s] = (RECORDER_REPLAY_STAGE) {
             .present = true,
