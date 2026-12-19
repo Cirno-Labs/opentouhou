@@ -647,7 +647,7 @@ static void M_End(const SCENE to)
 {
     M_ENDING *const ending = &m_Ending;
     Anm_Free(ANM_SLOT_STAFF);
-    Scene_Notify(SCENE_EVENT_DONE);
+    Scene_Notify(SCENE_EVENT_SCORE_ENTRY);
     Anm_FreeSurface(0);
     Ending_FreeScript(&ending->script);
 }

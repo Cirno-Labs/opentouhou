@@ -211,3 +211,22 @@ void Progress_AddPlayTime(void)
         &stats->play_hours, &stats->play_minutes, &stats->play_seconds,
         &stats->play_milliseconds, M_Measure(&m_PlayStart, now));
 }
+
+void Progress_SetHighScoreName(
+    const int32_t character, const int32_t difficulty, const int32_t rank,
+    const uint8_t name[9])
+{
+    M_CheckCharacter(character);
+    ASSERT(difficulty >= 0 && difficulty < SCORE_DIFFICULTY_COUNT);
+    ASSERT(rank >= 0 && rank < HIGH_SCORE_LIST_SIZE);
+    uint8_t *const target =
+        m_Progress.high_scores[difficulty][character].entries[rank].name;
+    memcpy(target, name, 8);
+    target[8] = 0;
+}
+
+void Progress_SetLastName(const uint8_t name[9])
+{
+    memset(m_Progress.last_name.name, 0, sizeof(m_Progress.last_name.name));
+    memcpy(m_Progress.last_name.name, name, 8);
+}

@@ -272,6 +272,7 @@ void MenuSetup_Tick2(const BUTTONS_SAMPLE p1, const BUTTONS_SAMPLE p2)
     const BUTTONS_SAMPLE input[BUTTONS_PLAYER_COUNT] = { p1, p2 };
     Sound_Reset();
     Buttons_Latch(input);
+    SceneStrategy_BeginCalc();
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
     Gfx_EndTick();

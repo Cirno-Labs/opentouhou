@@ -193,39 +193,47 @@ static CHAIN_STATUS M_Update(void)
 
 static void M_DrawTable(
     const M_TABLE *const table, const HIGH_SCORE_LIST *const list,
-    const uint32_t alpha)
+    const uint32_t alpha, const bool lit, const int32_t rank)
 {
     VEC3 pos = { table->x, table->y, 0.0f };
-    Ascii_SetColor((alpha << 24) | table->rgb);
+    Ascii_SetColor(lit ? (alpha << 24) | table->rgb : 0xff808080);
     Ascii_AddString(pos, g_Strings[table->title]);
     pos.y += 16.0f;
-    Ascii_SetColor((alpha << 24) | 0xc0f0ff);
     for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
         const HIGH_SCORE *const entry = &list->entries[i];
+        Ascii_SetColor(
+            lit //
+                ? (alpha << 24) | (rank == i ? 0xfff0ef : 0xc0f0ff)
+                : (alpha << 24) | 0x809090);
         // The original shows byte 0x2b of the entry after the score.
         Ascii_AddFormat(
             pos, g_Strings[STRING_RESULT_ENTRY], g_Strings[m_RankNames[i]],
             (const char *)entry->name, (int32_t)entry->score,
-            (int8_t)entry->reserved_27[4]);
+            (int8_t)entry->continues_used);
         pos.y += 16.0f;
     }
 }
 
-// Draws the five tables of the character, fading in over 30 calcs.
-static void M_Draw(void)
+void Scores_DrawTables(
+    const int32_t character, const int32_t frames, const int32_t difficulty,
+    const int32_t rank)
 {
-    const M_SCORES *const scores = &m_Scores;
-    const int32_t lockout = scores->input_lockout;
-    const uint32_t alpha = lockout < M_FADE_FRAMES
-        ? (uint32_t)(lockout * 255 / M_FADE_FRAMES)
-        : 255;
+    const uint32_t alpha =
+        frames < M_FADE_FRAMES ? (uint32_t)(frames * 255 / M_FADE_FRAMES) : 255;
     for (int32_t d = 0; d < SCORE_DIFFICULTY_COUNT; d++) {
         const HIGH_SCORE_LIST *const list =
-            &g_Progress->high_scores[d][scores->character];
-        M_DrawTable(&m_Tables[d], list, alpha);
+            &g_Progress->high_scores[d][character];
+        M_DrawTable(
+            &m_Tables[d], list, alpha, difficulty < 0 || difficulty == d,
+            difficulty == d ? rank : -1);
     }
     Ascii_SetColor(COLOR_WHITE);
     Ascii_SetScale(1.0f, 1.0f);
+}
+
+static void M_Draw(void)
+{
+    Scores_DrawTables(m_Scores.character, m_Scores.input_lockout, -1, -1);
 }
 
 static RESULT M_Init(void)

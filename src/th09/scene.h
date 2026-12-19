@@ -28,6 +28,7 @@ enum SCENE : int32_t {
     // The continue menu, over the match; the original's runs in its ascii.
     SCENE_GAME_OVER,
     SCENE_PAUSE,
+    SCENE_SCORE_ENTRY,
     SCENE_COUNT,
 };
 
@@ -53,6 +54,8 @@ enum SCENE_EVENT : int32_t {
     // P1 lost the story: the continue menu opens over the match.
     SCENE_EVENT_OUT_OF_LIVES,
     SCENE_EVENT_PAUSE,
+    SCENE_EVENT_MATCH_OVER, // opens the choices after a match
+    SCENE_EVENT_SCORE_ENTRY, // opens the post-game name and save flow
 };
 
 // Names how a match is played.

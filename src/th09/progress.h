@@ -68,3 +68,10 @@ void Progress_StartPlayTime(void);
 // Adds the time since the played time last started or added to the
 // played time. A wall clock that went backward measures from its start.
 void Progress_AddPlayTime(void);
+
+// Sets the eight-byte CP932 name of a high score entry, followed by NUL.
+void Progress_SetHighScoreName(
+    int32_t character, int32_t difficulty, int32_t rank, const uint8_t name[9]);
+
+// Sets the last entered name, eight CP932 bytes followed by NUL.
+void Progress_SetLastName(const uint8_t name[9]);

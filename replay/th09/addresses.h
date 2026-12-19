@@ -6,6 +6,8 @@
 // Describes retail 1.50a. It has no relocations, so addresses are absolute.
 
 // Patch sites, each followed by the value it holds.
+#define RETAIL_FORMAT_DATE_CALL 0x0041af43
+#define RETAIL_FORMAT_DATE 0x0041a796
 #define RETAIL_RUN_CALC_CHAIN_CALL 0x0042dca9
 #define RETAIL_RUN_CALC_CHAIN 0x0042c700
 #define RETAIL_PLAY_ON_UPDATE_2_SITE 0x00421723

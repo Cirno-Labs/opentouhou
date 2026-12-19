@@ -83,8 +83,13 @@ TEST(the_next_stage_ends_old_shakes_without_changing_the_rng)
                 CHECK_EQ_INT(g_Random->seed, expected[frame].seed);
                 CHECK_EQ_INT(g_Random->generated, expected[frame].generated);
             } else {
-                CHECK_EQ_INT(
-                    g_Random->generated, expected[frame].generated + 4);
+                RANDOM_STATE shaken = expected[frame];
+                for (int32_t draw = 0; draw < 4; draw++) {
+                    RandomState_U16(&shaken);
+                }
+                CHECK_EQ_INT(g_Random->seed, shaken.seed);
+                // Recording resets the draw count after the shake's update.
+                CHECK_EQ_INT(g_Random->generated, expected[frame].generated);
             }
         }
         MenuSetup_Stop();

@@ -68,9 +68,12 @@ typedef struct {
     uint8_t rank; // the place in its list, from 0
     uint8_t reserved_17;
     uint8_t name[9];
-    char date[6]; // MM/DD
-    uint8_t reserved_27[5];
+    char date[9]; // yy/mm/dd
+    uint8_t reserved_2a;
+    uint8_t continues_used;
 } HIGH_SCORE;
+
+static_assert(sizeof(HIGH_SCORE) == 0x2c);
 
 // Holds the five entries of the high score list of one character and
 // difficulty, best first. The list is always full: defaults fill it.
@@ -166,6 +169,12 @@ int32_t Saves_GetReplayScan(void);
 // Copies the valid replays into out in the replay menu's order: the
 // numbered slots, then the th9_ud files. Returns their number.
 int32_t Saves_ListReplays(SAVED_REPLAY out[SAVED_REPLAY_COUNT]);
+
+// Sets the cached date, yy/mm/dd, outside the simulation ticks.
+void Saves_SetDate(const char *date);
+
+// Returns the cached date.
+const char *Saves_GetDate(void);
 
 // Returns the path of numbered replay slot slot, from 0, as playback opens
 // it. Mem_Free releases it.

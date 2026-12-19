@@ -62,6 +62,7 @@ th09_lib = static_library(
   'scenes/pause.c',
   'scenes/replays.c',
   'scenes/scores.c',
+  'scenes/score_entry.c',
   'scenes/select.c',
   'scenes/title.c',
   'screen_effect.c',
