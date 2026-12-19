@@ -31,20 +31,18 @@ static const CLOCK_RANGE m_Pacing[] = {
 
 static const char *const m_Private[] = { "score.dat", "scoretmp", "replay" };
 
-// Holds the title's MainMenu while its calc runs in the current calc.
-static const RETAIL_MAIN_MENU *m_Menu;
+// Copies the title's state while its callback still owns the menu. The
+// chain can free that object before the end-of-calc hooks run.
+static bool m_MenuIdle;
+static bool m_TitleLoaded;
+static bool m_TitleReadyAtCalc;
 
 // Tells whether the start-up loading ended, from the first calc after it.
 static bool m_Loaded;
 
 static bool M_Idle(void *const context)
 {
-    if (RETAIL_APP_AT->cur_scene != RETAIL_SCENE_TITLE || m_Menu == nullptr) {
-        return false;
-    }
-    return (m_Menu->state == RETAIL_MAIN_MENU_TITLE
-            && m_Menu->sub_state == RETAIL_MAIN_MENU_TITLE_READY)
-        || m_Menu->state == RETAIL_MAIN_MENU_REPLAYS;
+    return RETAIL_APP_AT->cur_scene == RETAIL_SCENE_TITLE && m_MenuIdle;
 }
 
 static void M_Seed(void *const context)
@@ -68,7 +66,7 @@ static bool M_IsLoaded(void)
         || app->sub_thread_running != 0) {
         return false;
     }
-    return RETAIL_MAIN_MENU_PTR->loading_state == 0;
+    return m_TitleLoaded;
 }
 
 // Tells whether a load runs that the native port does at once: a match's,
@@ -165,16 +163,28 @@ static void __attribute__((fastcall)) M_ReadInputs(void)
 // port loads at once. Returns 0 to quit.
 static int __attribute__((thiscall)) M_RunCalcChain(void *const chain)
 {
-    m_Menu = nullptr;
+    if (RETAIL_APP_AT->cur_scene != RETAIL_SCENE_TITLE) {
+        m_TitleLoaded = false;
+    }
+    m_MenuIdle = false;
+    m_TitleReadyAtCalc = false;
     m_Loaded = m_Loaded || M_IsLoaded();
     if (!m_Loaded) {
         return ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
     }
     M_FinishStageLoad();
+    const bool title_threads_ready =
+        RETAIL_APP_AT->cur_scene == RETAIL_SCENE_TITLE
+        && RETAIL_APP_AT->loading_thread_state == 0
+        && RETAIL_APP_AT->sub_thread_running == 0;
     const bool loading = M_IsLoading();
     Retail_StartCalc();
     const int result = ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
-    if (loading || (M_IsLoading() && !M_EndedStage())) {
+    // A title's own loader can finish between calcs. Its live callback
+    // observes that before updating, even when the previous snapshot did
+    // not; that calc was ready when it started and must not be skipped.
+    if ((loading && !(title_threads_ready && m_TitleReadyAtCalc))
+        || (M_IsLoading() && !M_EndedStage())) {
         Retail_SkipCalc();
     } else {
         Retail_EndCalc();
@@ -226,11 +236,18 @@ static void __attribute__((fastcall)) M_FormatDate(char *const date)
     memcpy(date, "00/01/01", 9);
 }
 
-// Keeps the MainMenu that the title's calc runs, for M_Idle.
+// Samples the live menu before the chain can remove its callback owner.
 static int __attribute__((fastcall)) M_MainMenuOnUpdate(void *const menu)
 {
-    m_Menu = menu;
-    return ((M_CALLBACK_FN)RETAIL_MAIN_MENU_ON_UPDATE)(menu);
+    const RETAIL_MAIN_MENU *const title = menu;
+    m_TitleReadyAtCalc = title->loading_state == 0;
+    const int result = ((M_CALLBACK_FN)RETAIL_MAIN_MENU_ON_UPDATE)(menu);
+    m_TitleLoaded = title->loading_state == 0;
+    m_MenuIdle = m_TitleLoaded
+        && ((title->state == RETAIL_MAIN_MENU_TITLE
+             && title->sub_state == RETAIL_MAIN_MENU_TITLE_READY)
+            || title->state == RETAIL_MAIN_MENU_REPLAYS);
+    return result;
 }
 #pragma GCC diagnostic pop
 
