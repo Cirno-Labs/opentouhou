@@ -493,10 +493,11 @@ static RESULT M_Flip(
 {
     M_RUN run = M_GetRun(session);
     MUST(M_QuitToTitle(session));
-    // Practice Start is the fourth row; the cursor skips Extra Start and
-    // Spell Practice while they are locked.
+    // Practice Start is the fourth row; locked rows are skipped. A quit
+    // from Extra returns to Extra Start, one row below Start.
     const int32_t downs = 1 + (Progress_AnyShotHasExtraOpen() ? 1 : 0)
-        + (Progress_AnyShotHasClearedFinalA() ? 1 : 0);
+        + (Progress_AnyShotHasClearedFinalA() ? 1 : 0)
+        - (run.difficulty >= DIFFICULTY_EXTRA ? 1 : 0);
     for (int32_t i = 0; i < downs; i++) {
         RecorderSession_Tap(session, BUTTONS_MASK_down, 2, 18);
     }
