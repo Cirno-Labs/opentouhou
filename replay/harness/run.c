@@ -122,6 +122,7 @@ static const ARG_OPTION m_Options[] = {
 static const ARG_RULE m_Rules[] = {
     { ARG_EXCLUSIVE, { "--script", "--live" } },
     { ARG_EXCLUSIVE, { "--live", "--headless" } },
+    { ARG_EXCLUSIVE, { "--live", "--fast" } },
     { ARG_EXCLUSIVE, { "--headless", "--fast" } },
     { ARG_EXCLUSIVE, { "--headless", "--shots" } },
     { ARG_REQUIRES, { "--thcrap", "--thcrap-config" } },
@@ -256,12 +257,11 @@ RESULT Run_Parse(
         if (run.script == nullptr && !run.live) {
             return Args_Fail(&schema, "a capture takes --script or --live");
         }
-        if (run.against_dir != nullptr || run.fast || run.ring_path != nullptr
+        if (run.against_dir != nullptr || run.ring_path != nullptr
             || run.stored_dir != nullptr || run.calcs_path != nullptr) {
             return Args_Fail(
                 &schema,
-                "a capture takes no --against, --fast, --ring, --stored or "
-                "--calcs");
+                "a capture takes no --against, --ring, --stored or --calcs");
         }
         MUST(M_ParseFiles(&schema, &args.files, arena, &run));
     } else if (strcmp(args.role, "replay") == 0) {
