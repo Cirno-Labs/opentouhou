@@ -16,6 +16,10 @@ char *Path_Join(const ALLOCATOR *allocator, const char *a, const char *b);
 // it has neither.
 const char *Path_GetName(const char *path);
 
+// Returns true when path is absolute: it starts with '/' or '\', or with a
+// drive letter, ':' and one of them, as C:/games does.
+bool Path_IsAbsolute(const char *path);
+
 // Returns the directory that holds the executable, or nullptr when the
 // platform cannot tell. The string stays valid for the life of the program.
 const char *Path_GetExeDir(void);

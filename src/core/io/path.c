@@ -32,6 +32,16 @@ char *Path_Join(
     return path;
 }
 
+bool Path_IsAbsolute(const char *const path)
+{
+    if (path[0] == '/' || path[0] == '\\') {
+        return true;
+    }
+    const bool letter = (path[0] >= 'A' && path[0] <= 'Z')
+        || (path[0] >= 'a' && path[0] <= 'z');
+    return letter && path[1] == ':' && (path[2] == '/' || path[2] == '\\');
+}
+
 const char *Path_GetName(const char *const path)
 {
     const char *name = path;
