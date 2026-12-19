@@ -313,12 +313,28 @@ static RESULT M_Save(
     const int32_t frames [[maybe_unused]])
 {
     Saves_Free();
-    WRITER writer;
-    MUST(Writer_OpenFile(&writer, path));
+    // Replay_Save writes nothing after the recording was discarded. Do not
+    // replace an output file until a complete recording is available.
+    WRITER buffer;
+    Writer_OpenBuffer(&buffer, &g_HeapAllocator, path);
     const REPLAY_SAVE_INFO info = { .name = "", .date = "01/01" };
-    const RESULT result = Replay_Save(&writer, &info);
+    const RESULT result = Replay_Save(&buffer, &info);
+    size_t size = 0;
+    uint8_t *const bytes = Writer_TakeBuffer(&buffer, &size);
+    Result_Ignore(Writer_Close(&buffer));
+    if (!IS_OK(result) || size == 0) {
+        Mem_Free(bytes);
+        MUST(result);
+        return FAIL("no recorded replay to save");
+    }
+    WRITER writer;
+    const RESULT opened = Writer_OpenFile(&writer, path);
+    if (IS_OK(opened)) {
+        Writer_WriteBytes(&writer, bytes, size);
+    }
+    Mem_Free(bytes);
     const RESULT closed = Writer_Close(&writer);
-    MUST(result);
+    MUST(opened);
     return closed;
 }
 
