@@ -1342,8 +1342,32 @@ TEST(a_case_keeps_its_mods_and_needs_their_folder)
     Mem_Free(root);
 }
 
-// Replays the case at case_path into out_dir with screenshots of the
-// frames of shots, and returns the frames that draw, one bit each.
+// Runs eight frames and returns the ones that draw, one bit each.
+static uint32_t M_DrawFrames(const PORT *const port, const RUN *const run)
+{
+    DRIVER *driver;
+    CHECK(Result_Ignore(Driver_Open(port, run, "native", &driver)));
+    M_GAME *const game = port->context;
+    *game = (M_GAME) {};
+    IMAGE screen = Image_Create(4, 2, &g_HeapAllocator);
+    uint32_t draws = 0;
+    while (!Driver_Done(driver) && game->frame < 8) {
+        game->score += Driver_Buttons(driver, 0);
+        Driver_EndCalc(driver);
+        Driver_Fps(driver, (FPS) { game->frame >= 3, 60.0f });
+        draws |= Driver_WantsDraw(driver) ? 1u << game->frame : 0;
+        CHECK(Result_Ignore(Driver_EndFrame(
+            driver, Driver_WantsShot(driver) ? &screen : nullptr)));
+        game->frame++;
+    }
+    Image_Free(&screen);
+    bool differs;
+    CHECK(Result_Ignore(Driver_Close(driver, true, &differs)));
+    CHECK(!differs);
+    return draws;
+}
+
+// Replays the case with screenshots of shots and returns its draw mask.
 static uint32_t M_Draws(
     const PORT *const port, const char *const case_path,
     const char *const out_dir, const bool headless, const bool fast,
@@ -1363,27 +1387,56 @@ static uint32_t M_Draws(
             Array_Append(&replay.shots.frames, frame);
         }
     }
-    DRIVER *driver;
-    CHECK(Result_Ignore(Driver_Open(port, &replay, "native", &driver)));
-    M_GAME *const game = port->context;
-    *game = (M_GAME) {};
-    IMAGE screen = Image_Create(4, 2, &g_HeapAllocator);
-    uint32_t draws = 0;
-    while (!Driver_Done(driver)) {
-        game->score += Driver_Buttons(driver, 0);
-        Driver_EndCalc(driver);
-        Driver_Fps(driver, (FPS) { game->frame >= 3, 60.0f });
-        draws |= Driver_WantsDraw(driver) ? 1u << game->frame : 0;
-        CHECK(Result_Ignore(Driver_EndFrame(
-            driver, Driver_WantsShot(driver) ? &screen : nullptr)));
-        game->frame++;
-    }
-    Image_Free(&screen);
-    bool differs;
-    CHECK(Result_Ignore(Driver_Close(driver, true, &differs)));
-    CHECK(!differs);
+    const uint32_t draws = M_DrawFrames(port, &replay);
     Array_Free(&replay.shots.frames);
     return draws;
+}
+
+TEST(a_capture_draws_only_through_its_last_finite_shot)
+{
+    char *const root = TestDir_Prepare("driver_capture_draws");
+    char *const script = TestDir_Join(root, "inputs.txt");
+    char *const case_path = TestDir_Join(root, "draws.othtc");
+    char *const out_dir = TestDir_Join(root, "out");
+    M_WriteText(root, "inputs.txt", "frames 8\n");
+    M_GAME game = {};
+    const PORT port = {
+        .game = &g_TestGame,
+        .context = &game,
+        .sample = M_Sample,
+        .idle = M_Idle,
+        .seed = M_Seed,
+    };
+    RUN capture = {
+        .role = RUN_CAPTURE,
+        .game_dir = root,
+        .script = script,
+        .case_path = case_path,
+        .out_dir = out_dir,
+    };
+    Array_Create(&capture.shots.frames, &g_HeapAllocator);
+    Array_Append(&capture.shots.frames, 1u);
+    Array_Append(&capture.shots.frames, 4u);
+    CHECK_EQ_INT(M_DrawFrames(&port, &capture), 0x1f);
+    char *const manifest = M_ReadEntry(case_path, "case.ini");
+    CHECK(manifest != nullptr && strstr(manifest, "frames = 8") != nullptr);
+    CHECK(manifest != nullptr && strstr(manifest, "rows = 8") != nullptr);
+    Mem_Free(manifest);
+    capture.shots.every = 3;
+    CHECK_EQ_INT(M_DrawFrames(&port, &capture), 0xff);
+    capture.shots.every = 0;
+    capture.live = true;
+    capture.script = nullptr;
+    CHECK_EQ_INT(M_DrawFrames(&port, &capture), 0xff);
+    capture.live = false;
+    capture.script = script;
+    Array_Clear(&capture.shots.frames);
+    CHECK_EQ_INT(M_DrawFrames(&port, &capture), 0xff);
+    Array_Free(&capture.shots.frames);
+    Mem_Free(out_dir);
+    Mem_Free(case_path);
+    Mem_Free(script);
+    Mem_Free(root);
 }
 
 TEST(a_replay_draws_only_before_its_shots)
