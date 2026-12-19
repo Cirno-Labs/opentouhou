@@ -3,6 +3,7 @@
 #include "replay/th08/native_state.h"
 #include "th08/anm.h"
 #include "th08/game.h"
+#include "th08/gui.h"
 #include "th08/main.h"
 #include "th08/scene.h"
 #include "th08/scenes/title.h"
@@ -18,6 +19,11 @@
 static bool M_Idle(void *const context)
 {
     return Scene_IsOpen(SCENE_TITLE) && Title_IsIdle();
+}
+
+static void M_RequestFullRepaint(void *const context)
+{
+    Gui_RedrawHud((int32_t)g_Th08Harness.draw_frames);
 }
 
 // Turns off music and sound, as the th08.cfg that retail_port.c stages
@@ -68,6 +74,7 @@ int main(int argc, char **argv)
             .context = &driver,
             .sample = Th08Native_Sample,
             .idle = M_Idle,
+            .request_full_repaint = M_RequestFullRepaint,
             .run_skipped_calcs = M_RunSkippedCalcs,
         },
         .game = &g_GameDesc,

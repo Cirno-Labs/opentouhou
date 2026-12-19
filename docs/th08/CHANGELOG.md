@@ -1,5 +1,9 @@
 # th08 changelog
 
+## Unreleased
+
+- Fixed stale HUD values in sparse native replay screenshots.
+
 ## 1.0.0 (2026-12-18)
 
 - Added th08, compatible with original-format replays.
