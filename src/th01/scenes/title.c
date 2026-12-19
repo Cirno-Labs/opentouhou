@@ -25,6 +25,9 @@ typedef enum {
     M_PROMPT,
     M_MAIN,
     M_EXIT_FADE,
+    M_QUIT_BEGIN,
+    M_QUIT_FADE,
+    M_QUIT_DONE,
 } M_PHASE;
 
 static const char *const m_MainMenuItems[4] = {
@@ -133,7 +136,7 @@ static void M_MainMenu(void)
     Input_ClearIntro();
     // Cancel wins over the options.
     if (events.cancel || events.chosen == 3) {
-        Scene_Notify(SCENE_EVENT_SHUTDOWN);
+        m_Title.phase = M_QUIT_BEGIN;
     } else if (events.chosen == 2) {
         Scene_Notify(SCENE_EVENT_OPEN_OPTIONS);
     }
@@ -152,6 +155,28 @@ static void M_ExitFade(void)
     }
     HighScores_SyncSession();
     Scene_Notify(SCENE_EVENT_START);
+}
+
+// After the menu loop's last VSync, OP clears both pages and removes its
+// counter interrupt before the shutdown palette fade.
+static void M_Quit(void)
+{
+    if (m_Title.phase == M_QUIT_BEGIN) {
+        Audio_ForceStopSong();
+        Menu_End();
+        Video_AccessPage(1);
+        Video_Clear();
+        Video_AccessPage(0);
+        Video_Clear();
+        Wait_Mask(true);
+        Colors_BeginFade(&m_Title.fade, COLORS_FADE_BLACK_OUT);
+        m_Title.phase = M_QUIT_FADE;
+    }
+    Wait_ResetFrame();
+    Colors_FadeStep(&m_Title.fade);
+    if (m_Title.fade.remaining == 0) {
+        m_Title.phase = M_QUIT_DONE;
+    }
 }
 
 static void M_Prompt(void)
@@ -203,7 +228,16 @@ static RESULT M_Begin(const SCENE from)
 
 static void M_Update(void)
 {
+    // The fade's final delay(10) resumes on the next host tick.
+    if (m_Title.phase == M_QUIT_DONE) {
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
+        return;
+    }
     if (!Wait_TickEdge()) {
+        return;
+    }
+    if (m_Title.phase == M_QUIT_BEGIN || m_Title.phase == M_QUIT_FADE) {
+        M_Quit();
         return;
     }
     if (m_Title.phase == M_EXIT_FADE) {
