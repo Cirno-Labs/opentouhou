@@ -2,6 +2,7 @@
 
 #include "replay/harness/staged.h"
 #include "replay/recorder.h"
+#include "replay/recorder/user_files.h"
 
 #include "core/base/memory.h"
 #include "core/host.h"
@@ -51,6 +52,7 @@ static RESULT M_Load(RECORDER_SESSION *const s)
             Staged_CreateSource(s->added, s->added_count);
         Vfs_MountSource(Host_GetUserFiles(), "", source, 0);
     }
+    RecorderUserFiles_Mount();
     RecorderHost_ResetClock();
     s->frame = 0;
     s->loaded = true;
