@@ -327,9 +327,10 @@ TEST(music_entry_suppresses_one_confirmation_and_shares_options_history)
     CHECK_EQ_INT(g_Menu->selection, 0);
     const uint32_t frame_rand = g_Session->frame_rand;
     Input_LatchIntro(&(INPUT_SAMPLE) { .ok = true }, nullptr);
-    for (int32_t i = 0; i < 14; i++) {
+    for (int32_t i = 0; i < 15; i++) {
         CHECK(M_RunLatched((INPUT_SAMPLE) { .down = true }));
         CHECK_EQ_INT(g_Session->frame_rand, frame_rand);
+        CHECK_EQ_INT(g_WaitVSync->count1, i);
         CHECK(Input_IntroPressed());
     }
     CHECK(M_RunLatched((INPUT_SAMPLE) { .down = true }));
@@ -371,7 +372,7 @@ TEST(debouncing_fix_plays_once_per_confirm_press)
     CHECK_EQ_INT(M_HeldStarts(false), 6);
 }
 
-TEST(option_exit_applies_changed_music_then_pops_after_fifteen_plus_tail)
+TEST(option_exit_waits_for_the_menu_vsync_then_fifteen_frames_and_tail)
 {
     ARENA arena;
     M_Init(&arena);
@@ -383,8 +384,11 @@ TEST(option_exit_applies_changed_music_then_pops_after_fifteen_plus_tail)
     M_Tick((INPUT_SAMPLE) {});
     CHECK_EQ_INT(fake_Audio.plays, plays + 1);
     CHECK_EQ_INT(fake_Audio.song, 15);
-    for (int32_t i = 1; i < 15; i++) {
+    CHECK_EQ_INT(g_WaitVSync->count1, 0);
+    CHECK_EQ_INT(g_Session->frame_rand, frame_rand);
+    for (int32_t i = 1; i < 16; i++) {
         M_Tick((INPUT_SAMPLE) {});
+        CHECK_EQ_INT(g_WaitVSync->count1, i < 15 ? i : 0);
     }
     CHECK_EQ_INT(SceneTest_Top(), SCENE_OPTIONS);
     CHECK_EQ_INT(g_Session->frame_rand, frame_rand + 1);
@@ -455,9 +459,19 @@ TEST(continue_fades_and_cancel_wins_over_options)
         M_Tick((INPUT_SAMPLE) { .down = true });
         M_Tick((INPUT_SAMPLE) {});
     }
-    CHECK(!M_Run((INPUT_SAMPLE) { .ok = true, .cancel = true }, false));
+    CHECK(M_Run((INPUT_SAMPLE) { .ok = true, .cancel = true }, false));
     CHECK_EQ_INT(SceneTest_Top(), SCENE_TITLE);
     CHECK_EQ_INT(fake_Audio.stops, 0);
+    const uint32_t frame_rand = g_Session->frame_rand;
+    for (int32_t tick = 0; tick < 16; tick++) {
+        M_Tick((INPUT_SAMPLE) {});
+        CHECK_EQ_INT(fake_Audio.stops, 1);
+        CHECK_EQ_INT(g_WaitVSync->count1, 0);
+        CHECK_EQ_INT(g_Session->frame_rand, frame_rand);
+        CHECK_EQ_INT(Th01Test_Pixel(0, 0, 0), 0);
+        CHECK_EQ_INT(Th01Test_Pixel(1, 0, 0), 0);
+    }
+    CHECK(!M_Run((INPUT_SAMPLE) {}, false));
     Arena_Free(&arena);
 }
 
@@ -477,7 +491,7 @@ TEST(horizontal_locks_ignore_releases_in_other_menus_and_waits)
     M_Tick((INPUT_SAMPLE) { .left = true });
     CHECK_EQ_INT(*g_MusicTestTrack, 14);
     M_Tick((INPUT_SAMPLE) { .cancel = true });
-    for (int32_t i = 0; i < 15; i++) {
+    for (int32_t i = 0; i < 16; i++) {
         M_Tick((INPUT_SAMPLE) {});
     }
     M_Tick((INPUT_SAMPLE) { .left = true });

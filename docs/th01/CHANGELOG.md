@@ -1,5 +1,11 @@
 # th01 changelog
 
+## Unreleased
+
+- Fixed quitting from the title menu, which closed the game at once
+  instead of stopping the music and fading to black as the original
+  does.
+
 ## 1.1.0 (2026-12-14)
 
 - Fixed `--help` beside a mistyped option, which reported the mistake

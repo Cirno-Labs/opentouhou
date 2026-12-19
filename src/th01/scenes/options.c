@@ -250,6 +250,9 @@ static void M_Wait(void)
             }
         }
         m_Wait = 15;
+        // Finish the menu loop's frame_delay(1) before its longer wait.
+        Wait_ResetFrame();
+        return;
     }
     if (--m_Wait == 0) {
         m_Phase = m_Phase == M_WAIT_MAIN ? M_DONE : M_OPTIONS;
