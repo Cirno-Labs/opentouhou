@@ -19,7 +19,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define M_ARENA_SIZE (1024 * 1024)
+#define M_ARENA_SIZE (64 * 1024 * 1024)
 
 typedef struct {
     const char *data;
