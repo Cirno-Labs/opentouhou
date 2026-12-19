@@ -81,7 +81,7 @@ static RESULT M_SaveReplay(
     FAIL_IF(game->save == nullptr, "%s saves no replay", game->program);
     const int32_t start = RecorderSession_GetRunStart(session);
     const int32_t frames = count - start;
-    const size_t size = game->input_schema->size;
+    const size_t size = game->input_schema->size * game->input_schema->players;
     uint8_t *const inputs = Mem_AllocArrZ((size_t)MAX(frames, 1), size);
     for (int32_t i = 0; i < frames; i++) {
         Bot_WritePresses(

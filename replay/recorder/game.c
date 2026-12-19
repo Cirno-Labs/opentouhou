@@ -55,7 +55,8 @@ static uint32_t M_GetButtons(
         for (size_t j = 0; j < schema->count; j++) {
             const INPUT_ACTION *const action = &schema->actions[j];
             if (strcmp(action->name, Game_GetAction(binding)) == 0
-                && *(const bool *)(input + action->offset)) {
+                && *(const bool *)(input + binding->player * schema->size
+                                   + action->offset)) {
                 buttons |= binding->mask;
             }
         }
@@ -111,7 +112,7 @@ RESULT RecorderGame_SaveCase(
     }
     fprintf(file, "frames %" PRId32 "\n", frames);
     M_WriteStarts(file, session, game->harness);
-    const size_t size = game->input_schema->size;
+    const size_t size = game->input_schema->size * game->input_schema->players;
     uint32_t held = 0;
     for (int32_t i = 0; i < frames; i++) {
         const uint8_t *const input = (const uint8_t *)inputs + (size_t)i * size;

@@ -126,7 +126,7 @@ RESULT Bot_Load(
 void Bot_WritePresses(const BOT *const bot, const uint32_t buttons, void *out)
 {
     uint8_t *const input = out;
-    memset(input, 0, bot->schema->size);
+    memset(input, 0, bot->schema->size * bot->schema->players);
     for (size_t i = 0; i < bot->schema->count; i++) {
         if ((buttons & 1u << i) != 0) {
             *(bool *)(input + bot->schema->actions[i].offset) = true;
