@@ -128,7 +128,7 @@ def mounts(args: argparse.Namespace, out: Path) -> list[str]:
 
     add(args.data)
     add(out, True)
-    if args.verb == "capture":
+    if args.verb in ("capture", "recapture"):
         add(args.case, True)
         add(args.script)
         for spec in args.file:
