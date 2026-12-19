@@ -569,7 +569,9 @@ if build_games
       'th06record',
       'replay/th06/recorder.c',
       implicit_include_directories: false,
-      link_with: [bot_lib, th06_harness_lib, th06_lib],
+      link_with: [
+        bot_lib, core_host_fonts_lib, th06_main_lib, th06_harness_lib, th06_lib,
+      ],
       dependencies: [core_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
