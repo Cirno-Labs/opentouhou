@@ -4,6 +4,7 @@
 
 #include "core/base/arena.h"
 #include "core/base/result.h"
+#include "core/host/sdl/run.h"
 #include "core/input/schema.h"
 
 #include <stddef.h>
@@ -142,6 +143,9 @@ typedef struct {
     // Reads the cases whose plan attachment --plan runs, and gives the
     // start fields that `set` steps take.
     const HARNESS_GAME *harness;
+    // Gives the game's data files; the first marks its directory inside a
+    // disk image, as the native backend mounts it.
+    const GAME_DESC *desc;
     // Gives the bot.ini that maps roles to buttons, relative to the
     // checkout.
     const char *bot_ini;

@@ -7,6 +7,7 @@
 #include "core/base/memory.h"
 #include "core/host.h"
 #include "core/host/null.h"
+#include "core/host/sdl/data.h"
 #include "core/vfs.h"
 
 #include <string.h>
@@ -46,7 +47,11 @@ static void M_Unload(RECORDER_SESSION *const s)
 static RESULT M_Load(RECORDER_SESSION *const s)
 {
     M_Unload(s);
-    MUST(NullHost_OpenFiles(s->files.data, nullptr));
+    const GAME_DESC *const desc = s->game->desc;
+    const char *const marker =
+        desc->data_file_count > 0 ? desc->data_files[0] : nullptr;
+    MUST(NullHost_OpenFiles(nullptr, nullptr));
+    MUST(SdlHost_MountData(Host_GetFiles(), s->files.data, marker));
     if (s->added_count > 0) {
         VFS_SOURCE *const source =
             Staged_CreateSource(s->added, s->added_count);

@@ -375,6 +375,7 @@ int main(int argc, char **argv)
         .program = "th09record",
         .input_schema = &g_InputSchema,
         .harness = &g_Th09Harness,
+        .desc = &g_GameDesc,
         .bot_ini = "replay/th09/bot.ini",
         .max_frames = 400000,
         .stages = m_Stages,

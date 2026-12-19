@@ -1,6 +1,5 @@
 #include "replay/recorder.h"
 
-#include "replay/recorder/user_files.h"
 #include "replay/th02/harness.h"
 #include "replay/th02/start.h"
 #include "th02/boss.h"
@@ -121,7 +120,6 @@ static RESULT M_Load(const RECORDER_SESSION *const session)
     m_Session = session;
     MUST(SdlHost_MountBuiltinFiles(Host_GetFiles()));
     MUST(SdlHost_ResetFonts(false));
-    RecorderUserFiles_Mount();
     Settings_Reset();
     m_StartApplied = false;
     m_InGameplay = false;
@@ -232,6 +230,7 @@ int main(int argc, char **argv)
         .program = "th02record",
         .input_schema = &g_InputSchema,
         .harness = &g_Th02Harness,
+        .desc = &g_GameDesc,
         .bot_ini = "replay/th02/bot.ini",
         .max_frames = 400000,
         .scenes = m_Scenes,
