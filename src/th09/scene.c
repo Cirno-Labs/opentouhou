@@ -1,5 +1,6 @@
 #include "th09/scene.h"
 
+#include "th09/anm.h"
 #include "th09/buttons.h"
 #include "th09/scenes/ending.h"
 #include "th09/scenes/game_over.h"
@@ -83,6 +84,9 @@ static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 // for.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
+    // Each calc starts unmodulated, as the original's App::OnUpdate makes
+    // it, so a tint kept past its last stage draw ends with that frame.
+    Anm_ResetColorModulation();
     for (SIDE_ID side = 0; side < SIDE_COUNT; side++) {
         Buttons_Update(side);
     }
