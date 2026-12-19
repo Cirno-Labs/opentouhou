@@ -1,5 +1,8 @@
 #include "replay/recorder.h"
+#include "replay/recorder/host.h"
 #include "replay/recorder/session.h"
+#include "replay/recorder/snapshot.h"
+#include "replay/recorder/steer.h"
 #include "replay/recorder/steps.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
@@ -8,6 +11,7 @@
 #include "core/base/string.h"
 #include "core/base/utils.h"
 #include "core/host.h"
+#include "core/host/null.h"
 #include "core/io/reader.h"
 #include "core/vfs.h"
 
@@ -235,6 +239,172 @@ static const RECORDER_GAME m_Game = {
     .save = M_Save,
     .unload = M_Unload,
 };
+
+typedef enum {
+    M_SEED_NORMAL,
+    M_SEED_NO_PROGRESS,
+    M_SEED_FAILED_RESTART,
+    M_SEED_DEAD_RESTART,
+    M_SEED_UNREAD,
+} M_SEED_CONTROL;
+
+static M_SEED_CONTROL m_SeedControl;
+static int32_t m_SeedFrame;
+static int32_t m_SeedLongestHold;
+static int32_t m_SeedRestarts;
+static uint16_t m_StageSeed;
+static uint16_t m_CurrentSeed;
+static bool m_SeedDead;
+
+static uint16_t M_SeedPhase(void)
+{
+    return m_SeedControl == M_SEED_NO_PROGRESS ? 0 : 40;
+}
+
+static RESULT M_SeedLoad(const RECORDER_SESSION *const session)
+{
+    m_SeedFrame = 0;
+    m_SeedLongestHold = 0;
+    m_SeedRestarts = 0;
+    m_StageSeed = 0;
+    m_CurrentSeed = M_SeedPhase();
+    m_SeedDead = false;
+    return OK;
+}
+
+static void M_SeedUnload(void)
+{
+}
+
+// The stage draws nothing in its first seven frames. Shooting draws two
+// per later frame, other holds four, until its bounded life runs out.
+static bool M_SeedTick(const void *const input)
+{
+    const M_INPUT *const held = input;
+    m_SeedFrame++;
+    m_SeedLongestHold = MAX(m_SeedLongestHold, m_SeedFrame);
+    if (m_SeedControl == M_SEED_UNREAD && m_SeedFrame > 7) {
+        _Exit(1);
+    }
+    if (m_SeedFrame > 7) {
+        m_CurrentSeed += held->shoot ? 2 : 4;
+    }
+    m_SeedDead = m_SeedFrame >= 3000;
+    return true;
+}
+
+static RECORDER_STAGE_STATE M_SeedSample(void)
+{
+    return (RECORDER_STAGE_STATE) {
+        .running = !m_SeedDead,
+        .seed = m_StageSeed,
+        .out_of_lives = m_SeedDead,
+    };
+}
+
+static uint16_t M_SeedCurrent(void)
+{
+    return m_CurrentSeed;
+}
+
+static uint16_t M_SeedNext(const uint16_t seed)
+{
+    return seed + 1;
+}
+
+static RESULT M_SeedRestart(RECORDER_SESSION *const session)
+{
+    if (m_SeedControl != M_SEED_NORMAL) {
+        FAIL_IF(m_SeedRestarts >= 2, "the control stops after two restarts");
+        FAIL_IF(
+            m_SeedControl == M_SEED_FAILED_RESTART && m_SeedFrame > 7,
+            "the priming restart failed");
+    }
+    m_SeedRestarts++;
+    const bool dead = m_SeedControl == M_SEED_DEAD_RESTART && m_SeedFrame > 7;
+    m_StageSeed = m_SeedControl == M_SEED_NO_PROGRESS ? 0 : m_CurrentSeed + 82;
+    m_CurrentSeed = m_StageSeed + M_SeedPhase();
+    m_SeedFrame = 0;
+    m_SeedDead = dead;
+    return OK;
+}
+
+static RECORDER_SESSION *M_SeedSession(char **const dir)
+{
+    static const BOT bot = {
+        .schema = &m_Schema,
+        .roles = { [BOT_ROLE_shoot] = { .frames = { 1 }, .count = 1 } },
+    };
+    static const RECORDER_REPLAY_HOOKS hooks = {
+        .sample = M_SeedSample,
+        .rng_seed = M_SeedCurrent,
+        .rng_next = M_SeedNext,
+        .restart = M_SeedRestart,
+    };
+    static RECORDER_GAME game;
+    game = m_Game;
+    game.load = M_SeedLoad;
+    game.tick = M_SeedTick;
+    game.unload = M_SeedUnload;
+    game.replay = &hooks;
+    RecorderHost_Use();
+    NullHost_SetInputSchema(&m_Schema);
+    *dir = TestDir_Prepare("seed_prime");
+    const RECORDER_SESSION_FILES files = { .data = *dir, .out = "unused" };
+    RECORDER_SESSION *session = nullptr;
+    CHECK(Result_Ignore(RecorderSession_Create(&game, &bot, &files, &session)));
+    return session;
+}
+
+TEST(seed_steering_primes_a_distant_target_with_bounded_live_holds)
+{
+    if (!SNAPSHOT_AVAILABLE) {
+        TEST_SKIP("seed steering needs fork");
+    }
+    m_SeedControl = M_SEED_NORMAL;
+    char *dir;
+    RECORDER_SESSION *const session = M_SeedSession(&dir);
+    CHECK(Result_Ignore(RecorderSteer_ToSeed(session, 64000)));
+    CHECK_EQ_INT(m_StageSeed, 64000);
+    CHECK_EQ_INT(m_CurrentSeed, 64040);
+    CHECK(m_SeedRestarts <= 8);
+    CHECK(m_SeedLongestHold < 3000);
+    RecorderSession_Destroy(session);
+    Mem_Free(dir);
+}
+
+TEST(an_exact_later_hold_precedes_an_earlier_priming_candidate)
+{
+    if (!SNAPSHOT_AVAILABLE) {
+        TEST_SKIP("seed steering needs fork");
+    }
+    m_SeedControl = M_SEED_NORMAL;
+    char *dir;
+    RECORDER_SESSION *const session = M_SeedSession(&dir);
+    CHECK(Result_Ignore(RecorderSteer_ToSeed(session, 4300)));
+    CHECK_EQ_INT(m_StageSeed, 4300);
+    CHECK_EQ_INT(m_SeedRestarts, 1);
+    RecorderSession_Destroy(session);
+    Mem_Free(dir);
+}
+
+TEST(priming_rejects_nonprogress_failed_dead_and_unread_probes)
+{
+    if (!SNAPSHOT_AVAILABLE) {
+        TEST_SKIP("seed steering needs fork");
+    }
+    for (M_SEED_CONTROL control = M_SEED_NO_PROGRESS; control <= M_SEED_UNREAD;
+         control++) {
+        m_SeedControl = control;
+        char *dir;
+        RECORDER_SESSION *const session = M_SeedSession(&dir);
+        CHECK(!Result_Ignore(RecorderSteer_ToSeed(session, 64000)));
+        CHECK(m_SeedLongestHold <= 7);
+        CHECK_EQ_INT(m_SeedRestarts, 2);
+        RecorderSession_Destroy(session);
+        Mem_Free(dir);
+    }
+}
 
 // Records a run of game by a plan whose search step takes the keys and
 // goal of search, and returns its inputs and frames.

@@ -70,7 +70,7 @@ static void M_ProbeRestart(void *const arg, void *const result)
     restart->to_seed = -1;
     RecorderSession_StepN(s, cycle->presses, cycle->idle);
     const uint16_t start = hooks->rng_seed();
-    if (!M_IsPlaying(s) || !IS_OK(hooks->restart(s))) {
+    if (!M_IsPlaying(s) || !IS_OK(hooks->restart(s)) || !M_IsPlaying(s)) {
         return;
     }
     restart->seed = hooks->sample().seed;
@@ -141,18 +141,59 @@ static bool M_Lands(
 // each verified in a fork. Returns -1 when none do.
 static int32_t M_FindLanding(
     RECORDER_SESSION *const s, const uint32_t presses, const int32_t now,
-    const uint16_t target, M_COSTS *const costs)
+    const uint16_t target, M_COSTS *const costs, M_CYCLE *const prime)
 {
     static int32_t draws[M_LOOKAHEAD + 1];
     M_IDLE idle = { .session = s, .presses = presses };
-    RecorderSteer_Probe(M_ProbeIdle, &idle, draws, sizeof(draws));
+    if (!RecorderSteer_Probe(M_ProbeIdle, &idle, draws, sizeof(draws))) {
+        return -1;
+    }
+    int32_t least_cost = costs->values[0];
+    for (int32_t i = 1; i < costs->count; i++) {
+        least_cost = MIN(least_cost, costs->values[i]);
+    }
+    int32_t most_draws = 0;
     for (int32_t f = 0; f <= M_LOOKAHEAD && draws[f] >= 0; f++) {
         const int32_t left = now - draws[f];
         if (M_HasCost(costs, left) && M_Lands(s, presses, f, target, costs)) {
             return f;
         }
+        if (draws[f] > most_draws && left >= least_cost) {
+            most_draws = draws[f];
+            prime->idle = f;
+        }
     }
     return -1;
+}
+
+// Among the already measured safe holds, takes only a restart whose
+// actual stage seed is closer to the target than the current stage's.
+static M_CYCLE M_FindPrime(
+    RECORDER_SESSION *const s, const M_CYCLE *const candidates,
+    const size_t count, const uint16_t target)
+{
+    M_CYCLE best = { .session = s, .idle = -1 };
+    int32_t distance =
+        RecorderSteer_GetDistance(s, M_GetHooks(s)->sample().seed, target);
+    for (size_t i = 0; i < count; i++) {
+        M_CYCLE candidate = candidates[i];
+        if (candidate.idle < 0) {
+            continue;
+        }
+        M_RESTART restart = { .to_seed = -1 };
+        if (!RecorderSteer_Probe(
+                M_ProbeRestart, &candidate, &restart, sizeof(restart))
+            || restart.to_seed < 0) {
+            continue;
+        }
+        const int32_t remaining =
+            RecorderSteer_GetDistance(s, restart.seed, target);
+        if (remaining < distance) {
+            distance = remaining;
+            best = candidate;
+        }
+    }
+    return best;
 }
 
 int32_t RecorderSteer_GetDistance(
@@ -283,13 +324,21 @@ RESULT RecorderSteer_ToSeed(RECORDER_SESSION *const s, const uint16_t target)
             continue;
         }
         uint32_t presses = 0;
+        M_CYCLE primes[ARRAY_SIZE(holds)] = {};
         for (size_t i = 0; i < ARRAY_SIZE(holds) && idle < 0; i++) {
             presses = holds[i];
-            idle = M_FindLanding(s, presses, now, target, &costs);
+            primes[i] = (M_CYCLE) {
+                .session = s,
+                .presses = presses,
+                .idle = -1,
+            };
+            idle = M_FindLanding(s, presses, now, target, &costs, &primes[i]);
         }
         if (idle < 0) {
-            presses = 0;
-            idle = 1 + cycle % 7;
+            const M_CYCLE prime =
+                M_FindPrime(s, primes, ARRAY_SIZE(primes), target);
+            presses = prime.idle >= 0 ? prime.presses : 0;
+            idle = prime.idle >= 0 ? prime.idle : 1 + cycle % 7;
         }
         printf("cycle %d: hold 0x%x %d frames\n", cycle, presses, idle);
         RecorderSession_StepN(s, presses, idle);
