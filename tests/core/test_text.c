@@ -1140,6 +1140,9 @@ TEST(gdi_advances_of_a_font_without_instructions_scale_by_the_cell)
     size_t size;
     uint8_t *const data = TestFonts_Read(TEST_FONT_UI_GOTHIC, &size);
     M_StripInstructions(data);
+    uint8_t *const head = M_Table(data, "head");
+    CHECK(head != nullptr);
+    head[17] &= (uint8_t)~0x10;
     CHECK(IS_OK(FontRegistry_Add("font without instructions", data, size)));
     Mem_Free(data);
     FONT *font = nullptr;
@@ -1513,3 +1516,33 @@ TEST(an_added_font_changes_the_face_that_draws)
     M_Shutdown();
 }
 #endif
+
+TEST(gdi_fits_advances_when_the_font_flags_changes_without_instructions)
+{
+    M_Init();
+    size_t size;
+    uint8_t *const data = TestFonts_Read(TEST_FONT_UI_GOTHIC, &size);
+    M_StripInstructions(data);
+    uint8_t *const head = M_Table(data, "head");
+    CHECK(head != nullptr);
+    head[17] |= 0x10;
+    CHECK(IS_OK(FontRegistry_Add("font with fitted advances", data, size)));
+    Mem_Free(data);
+    FONT *font = nullptr;
+    CHECK(IS_OK(FontRegistry_Open("IPAPGothic", 24, &font)));
+    int32_t offset;
+    CHECK(IS_OK(Font_SetSizeRounded(font, 24, &offset)));
+    CHECK(Font_GetEmSize(font) == 22.0f);
+    TEXT_STYLE style = Text_GetDefaultStyle();
+    style.gdi_raster = true;
+    const char *const letters[] = { "&", "(", "f", "n" };
+    const int32_t advances[] = { 15, 7, 7, 13 };
+    for (size_t i = 0; i < ARRAY_SIZE(letters); i++) {
+        int32_t width;
+        int32_t height;
+        CHECK(IS_OK(Text_Measure(font, letters[i], &style, &width, &height)));
+        CHECK_EQ_INT(width, advances[i]);
+    }
+    Font_Close(font);
+    M_Shutdown();
+}

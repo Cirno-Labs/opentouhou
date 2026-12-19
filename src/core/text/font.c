@@ -24,10 +24,9 @@ struct FONT {
     // size was rounded to whole pixels.
     float pixel_height;
     bool rounded;
-    // The em size before rounding to whole pixels, and whether the font has
-    // hinting instructions.
+    // The unrounded em for linear advances, and whether GDI fits them.
     float cell_em;
-    bool instructed;
+    bool fitted_advances;
     float ascent_scale;
     void *raster_face;
     // The ligatures that GDI's drawing forms, or nullptr without a GSUB
@@ -339,8 +338,11 @@ RESULT Font_Open(
         Font_Close(font);
         return raster;
     }
-    font->instructed = M_HasTable(font->raster_face, TTAG_fpgm)
-        || M_HasTable(font->raster_face, TTAG_prep);
+    const TT_Header *const head =
+        FT_Get_Sfnt_Table(font->raster_face, ft_sfnt_head);
+    font->fitted_advances = M_HasTable(font->raster_face, TTAG_fpgm)
+        || M_HasTable(font->raster_face, TTAG_prep)
+        || (head != nullptr && (head->Flags & 0x10) != 0);
     const RESULT ligatures =
         M_LoadLigatures(font->raster_face, &font->ligatures);
     if (!IS_OK(ligatures)) {
@@ -486,7 +488,7 @@ const TEXT_LIGATURES *Font_GetLigatures(const FONT *const font)
 
 float Font_GetAdvanceEm(const FONT *const font)
 {
-    return font->instructed ? 0.0f : font->cell_em;
+    return font->fitted_advances ? 0.0f : font->cell_em;
 }
 
 int32_t Font_GetBoldAdvanceAdjust(const FONT *const font)
