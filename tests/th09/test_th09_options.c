@@ -227,6 +227,21 @@ TEST(the_key_config_swaps_a_pressed_button_on_each_side)
     MenuSetup_Stop();
 }
 
+TEST(a_joystick_button_swaps_with_the_row_of_its_number)
+{
+    // joy_button_1 shows as 1, the number of the default east.
+    MenuSetup_Start("keys_joystick");
+    M_OpenKeyConfig();
+    M_PressTimes(m_Down, 3);
+    M_PressPad("joy_button_1");
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_OK);
+    MenuSetup_Tick(g_MenuNoInput);
+    // The bomb row took the shoot row's south, which shows as 00.
+    const ANM_VM *const ones = &g_Menu->sprites[0x35];
+    CHECK_EQ_INT(ones->sprite, ones->base_sprite);
+    MenuSetup_Stop();
+}
+
 TEST(a_side_on_a_keyboard_dims_and_skips_the_button_rows)
 {
     MenuSetup_Start("keys_device");

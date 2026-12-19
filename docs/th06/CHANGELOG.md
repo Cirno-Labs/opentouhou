@@ -7,6 +7,8 @@
 - Fixed the replay menu's undefined slowdown value, which showed a
   shorter label than in the original.
 - Fixed a one-frame blank screen when leaving the music room.
+- Fixed the key configuration, where a joystick button did not swap with
+  a row that showed the same number.
 - Fixed the soft edges of the game's text, such as spell card names,
   which were blurrier than in the original.
 - Fixed the strokes of the game's bold text, such as spell card names,

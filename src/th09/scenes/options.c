@@ -433,15 +433,13 @@ static int32_t M_PadNumber(const INPUT_BINDING binding)
     return -1;
 }
 
+// Tells whether two rows show the same button: the original has one pad,
+// so a gamepad and a joystick button of one number are the same.
 static bool M_SameButton(
     const M_PAD_BUTTON *const a, const M_PAD_BUTTON *const b)
 {
-    if (a->bound != b->bound) {
-        return false;
-    }
-    return !a->bound
-        || (a->binding.device == b->binding.device
-            && a->binding.codes[0] == b->binding.codes[0]);
+    return a->bound == b->bound
+        && (!a->bound || M_PadNumber(a->binding) == M_PadNumber(b->binding));
 }
 
 static M_PAD_BUTTON M_FirstPadButton(
