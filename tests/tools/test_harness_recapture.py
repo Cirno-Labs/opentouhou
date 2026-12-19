@@ -46,7 +46,7 @@ clock 0 16
 
 class RecaptureTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.dir = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.source = self.dir / "source.othtc"
         with zipfile.ZipFile(self.source, "w") as case:
             case.writestr("case.ini", CASE_INI)
