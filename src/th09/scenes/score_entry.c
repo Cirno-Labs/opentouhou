@@ -266,13 +266,13 @@ static RESULT M_EditName(const bool replay)
 static void M_UpdatePrompt(void)
 {
     if (Menu_MoveCursorLR(&m_Entry.cursor, 2) != 0) {
-        M_Choices(0x7d, 19);
+        Menu_ShowChoice(0x7d, 2, m_Entry.cursor);
     }
     if (Buttons_IsPressed(SIDE_SHARED, BUTTONS_MASK_cancel)) {
         if (m_Entry.cursor == 0) {
             Sound_PlayEffect(SOUND_EFFECT_CANCEL);
             m_Entry.cursor = 1;
-            M_Choices(0x7d, 19);
+            Menu_ShowChoice(0x7d, 2, m_Entry.cursor);
             return;
         }
         M_Close();
@@ -322,7 +322,7 @@ static void M_UpdateOverwrite(void)
         return;
     }
     if (Menu_MoveCursorLR(&m_Entry.cursor, 2) != 0) {
-        M_Choices(0x81, 21);
+        Menu_ShowChoice(0x81, 2, m_Entry.cursor);
     }
     if (Buttons_IsPressed(SIDE_SHARED, BUTTONS_MASK_cancel)
         || (Buttons_IsPressed(SIDE_SHARED, BUTTONS_MASK_ok)
