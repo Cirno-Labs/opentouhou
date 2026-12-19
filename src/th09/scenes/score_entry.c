@@ -87,9 +87,7 @@ static void M_Choices(const int32_t first, const int32_t interrupt)
 {
     Menu_Interrupt((int16_t)interrupt);
     Menu_StepSprites();
-    for (int32_t i = 0; i < 2; i++) {
-        Menu_ShowEntryFrame(i == m_Entry.cursor ? 0 : 1, first + i);
-    }
+    Menu_ShowChoice(first, 2, m_Entry.cursor);
 }
 
 static void M_StartSlots(void)
