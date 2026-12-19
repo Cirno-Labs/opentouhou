@@ -33,3 +33,5 @@ unsigned FakeGameplay_GetDialogueResumes(void);
 INPUT_FRAME FakeGameplay_GetDialogueInput(void);
 unsigned FakeGameplay_GetGameOverResumes(void);
 INPUT_FRAME FakeGameplay_GetGameOverInput(void);
+
+extern GAMEPLAY fake_Gameplay;

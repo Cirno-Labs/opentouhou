@@ -119,6 +119,7 @@ static const RECORDER_EXPANSION m_Expansions[] = {
 static bool m_Started;
 static int32_t m_Setbacks;
 static float m_LostLives;
+static bool m_LossCounted;
 static bool m_Tracking;
 static int32_t m_Round;
 static uint32_t m_RoundFrames;
@@ -146,6 +147,7 @@ static RESULT M_Load(const RECORDER_SESSION *const session)
     m_Started = true;
     m_Setbacks = 0;
     m_LostLives = 0;
+    m_LossCounted = false;
     m_Tracking = false;
     m_Round = 0;
     m_RoundFrames = 0;
@@ -158,8 +160,21 @@ static bool M_Tick(const void *const input)
     const bool running = g_GameDesc.tick(input);
     NullHost_EndTick();
     const float lost = g_Session->sides[SIDE_P1].lives_lost;
-    if (lost > m_LostLives) {
+    if (lost < m_LostLives) {
+        m_LostLives = lost;
+        m_LossCounted = false;
+    }
+    const int32_t losses = (int32_t)(lost - m_LostLives);
+    m_Setbacks += MAX(0, losses - (m_LossCounted ? 1 : 0));
+    m_LossCounted |= losses > 0;
+    const bool decided = Scene_IsOpen(SCENE_GAMEPLAY) && g_Gui->round.decided
+        && g_Gui->round.winner == SIDE_P2;
+    if (decided && !m_LossCounted) {
         m_Setbacks++;
+        m_LossCounted = true;
+    }
+    if (!g_Gui->round.decided) {
+        m_LossCounted = false;
     }
     m_LostLives = lost;
     // Recording appends across a lost subround, while Session_ResetRound
@@ -194,8 +209,8 @@ static RECORDER_STATE M_Sample(void)
             .values = {
                 cleared ? 1 : 0,
                 g_Session->story.round,
-                g_Session->rank.clock_frames,
                 g_Session->sides[SIDE_P1].score.value,
+                g_Session->rank.clock_frames,
             },
             .count = 4,
         },

@@ -3,6 +3,7 @@
 #include "replay/th04/harness.h"
 #include "th04/boss.h"
 #include "th04/gameplay.h"
+#include "th04/player.h"
 #include "th04/program.h"
 #include "th04/scene.h"
 #include "th04/score.h"
@@ -149,9 +150,11 @@ static const RECORDER_EXPANSION m_Expansions[] = {
 static const RECORDER_SESSION *m_Session;
 static bool m_Initialized;
 static bool m_InGameplay;
+static bool m_InMain;
 static int32_t m_Frame;
 static int32_t m_Setbacks;
 static uint8_t m_Misses;
+static bool m_DeathCounted;
 static M_EXTRA_PROGRESS m_ExtraProgress;
 
 static RESULT M_Load(const RECORDER_SESSION *const session)
@@ -161,9 +164,11 @@ static RESULT M_Load(const RECORDER_SESSION *const session)
     MUST(SdlHost_ResetFonts(false));
     Settings_Reset();
     m_InGameplay = false;
+    m_InMain = false;
     m_Frame = 0;
     m_Setbacks = 0;
     m_Misses = 0;
+    m_DeathCounted = false;
     m_ExtraProgress = (M_EXTRA_PROGRESS) {};
     m_Initialized = true;
     return g_GameDesc.init();
@@ -202,6 +207,36 @@ static void M_UpdateExtraProgress(void)
     m_ExtraProgress.frame = frame;
 }
 
+static void M_ObserveSetbacks(void)
+{
+    const bool main = m_InGameplay && *g_ProgramKind == PROGRAM_MAIN
+        && g_Gameplay->begun && g_Session->demo == 0;
+    if (!main) {
+        m_InMain = false;
+        m_DeathCounted = false;
+        return;
+    }
+    const uint8_t misses = g_Session->misses;
+    if (!m_InMain || misses < m_Misses) {
+        m_Misses = misses;
+        m_DeathCounted = false;
+    }
+    const int32_t lost = misses - m_Misses;
+    m_Setbacks += MAX(0, lost - (m_DeathCounted ? 1 : 0));
+    m_DeathCounted |= lost > 0;
+    const bool pending = g_Player->miss_time != 0
+        && (g_Player->miss_time <= 32 || g_Session->bombs == 0);
+    if (pending && !m_DeathCounted) {
+        m_Setbacks++;
+        m_DeathCounted = true;
+    }
+    if (g_Player->miss_time == 0) {
+        m_DeathCounted = false;
+    }
+    m_Misses = misses;
+    m_InMain = true;
+}
+
 static bool M_Tick(const void *const input)
 {
     INPUT_SAMPLE sample = *(const INPUT_SAMPLE *)input;
@@ -213,10 +248,7 @@ static bool M_Tick(const void *const input)
     if (!m_InGameplay && M_IsPlaying()) {
         m_InGameplay = true;
     }
-    if (m_InGameplay && *g_ProgramKind == PROGRAM_MAIN) {
-        m_Setbacks += (uint8_t)(g_Session->misses - m_Misses);
-        m_Misses = g_Session->misses;
-    }
+    M_ObserveSetbacks();
     M_UpdateExtraProgress();
     return running;
 }
@@ -245,9 +277,9 @@ static RECORDER_SCORE M_GetScore(void)
             && g_Session->end_sequence == END_SEQUENCE_EXTRA;
         if (m_ExtraProgress.active) {
             score.values[2] = m_ExtraProgress.phase_changes;
-            score.values[3] = m_ExtraProgress.frames;
+            score.values[4] = m_ExtraProgress.frames;
         }
-        score.values[4] = points;
+        score.values[3] = points;
     } else {
         score.values[1] = points;
         score.values[2] = g_Gameplay->std_frames;

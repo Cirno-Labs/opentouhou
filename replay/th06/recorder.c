@@ -179,7 +179,7 @@ static const RECORDER_EXPANSION m_Expansions[] = {
 };
 
 static bool m_Started;
-static int32_t m_Lives;
+static int32_t m_Deaths;
 static int32_t m_Setbacks;
 static bool m_DeathCounted;
 
@@ -211,7 +211,7 @@ static RESULT M_Load(const RECORDER_SESSION *const session)
     FAIL_IF(
         !Scene_IsOpen(SCENE_TITLE) || !Title_IsIdle(),
         "the game did not reach the title");
-    m_Lives = g_Session->player.lives;
+    m_Deaths = (int32_t)g_Session->stats.deaths;
     m_Setbacks = 0;
     m_DeathCounted = false;
     return OK;
@@ -223,17 +223,27 @@ static bool M_Tick(const void *const input)
 {
     const bool running = g_GameDesc.tick(input);
     NullHost_EndTick();
-    const int32_t lives = g_Session->player.lives;
-    const int32_t lost = MAX(0, m_Lives - lives);
-    m_Setbacks += MAX(0, lost - (m_DeathCounted ? 1 : 0));
-    const bool committed = Scene_IsOpen(SCENE_GAMEPLAY)
-        && g_Player->state.value == PLAYER_DYING
-        && (g_Player->state.bomb_window == 0 || g_Session->player.bombs == 0);
-    if (committed && !m_DeathCounted) {
-        m_Setbacks++;
+    const int32_t deaths = (int32_t)g_Session->stats.deaths;
+    if (deaths < m_Deaths) {
+        m_Deaths = deaths;
+        m_DeathCounted = false;
     }
-    m_DeathCounted = committed;
-    m_Lives = lives;
+    const int32_t lost = deaths - m_Deaths;
+    m_Setbacks += MAX(0, lost - (m_DeathCounted ? 1 : 0));
+    m_DeathCounted |= lost > 0;
+    const bool pending = Scene_IsOpen(SCENE_GAMEPLAY)
+        && g_Player->state.value == PLAYER_DYING
+        && (g_Player->state.bomb_window == 0
+            || (int32_t)g_Session->player.bombs == 0);
+    if (pending && !m_DeathCounted) {
+        m_Setbacks++;
+        m_DeathCounted = true;
+    }
+    if (g_Player->state.value != PLAYER_DYING
+        && g_Player->state.value != PLAYER_RESPAWNING) {
+        m_DeathCounted = false;
+    }
+    m_Deaths = deaths;
     return running;
 }
 

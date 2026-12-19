@@ -1,0 +1,116 @@
+#include "replay/recorder.h"
+#include "tests/test.h"
+#include "tests/th04/fakes/gameplay.h"
+#include "tests/th04/fakes/player.h"
+#include "tests/th04/fakes/program.h"
+#include "tests/th04/fakes/score.h"
+#include "tests/th04/th04_session.h"
+
+#include "core/base/memory.h"
+
+// The program entry passes its real callbacks to this recorder dependency.
+// No search or game-private function is replaced or called by the test.
+int RecorderProgram_Main(int argc, char **argv);
+
+static RECORDER_GAME m_Game;
+
+int Recorder_Main(const RECORDER_GAME *const game, const int argc, char **argv)
+{
+    m_Game = *game;
+    return 0;
+}
+
+static RESULT M_Begin(const SCENE scene, const SCENE from)
+{
+    return OK;
+}
+
+static void M_Start(void)
+{
+    char *args[] = { "th04record" };
+    CHECK_EQ_INT(RecorderProgram_Main(1, args), 0);
+    fake_ProgramKind = PROGRAM_OPENING;
+    const INPUT_SAMPLE none = {};
+    m_Game.tick(&none);
+    fake_PlayerState = (PLAYER) {};
+    Session_Init();
+    Boss_End();
+    Boss_Begin();
+    SESSION *const session = TestSession_Edit();
+    session->stage = STAGE_EXTRA;
+    session->bombs = 0;
+    fake_ProgramKind = PROGRAM_MAIN;
+    fake_Gameplay.begun = true;
+    fake_Gameplay.actors_started = true;
+    fake_Gameplay.frame = 100;
+    fake_Gameplay.total_frames = 100;
+    static const SCENE_EDGES edges[SCENE_COUNT] = {};
+    static const SCENE_FLOW flow = {
+        .edges = edges,
+        .first = SCENE_GAMEPLAY,
+        .scene_count = SCENE_COUNT,
+        .begin_scene = M_Begin,
+    };
+    Scene_Init(&flow, &g_HeapAllocator);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    const INPUT_SAMPLE input = {};
+    CHECK(m_Game.tick(&input));
+}
+
+TEST(actual_recorder_prefers_damage_to_waiting)
+{
+    M_Start();
+    const INPUT_SAMPLE input = {};
+    fake_Score.digits[1] = 2;
+    fake_Gameplay.frame++;
+    fake_Gameplay.total_frames++;
+    CHECK(m_Game.tick(&input));
+    const RECORDER_SCORE damage = m_Game.sample().score;
+    // Another candidate lasted longer but dealt fewer damage points.
+    fake_Score.digits[1] = 1;
+    fake_Gameplay.frame += 100;
+    fake_Gameplay.total_frames += 100;
+    CHECK(m_Game.tick(&input));
+    CHECK(RecorderScore_Compare(damage, m_Game.sample().score) > 0);
+}
+
+TEST(actual_recorder_counts_pending_misses_once_and_baselines_new_runs)
+{
+    M_Start();
+    // Program lifetime is shared by tests, so compare against prior setbacks.
+    fake_ProgramKind = PROGRAM_OPENING;
+    const INPUT_SAMPLE input = {};
+    m_Game.tick(&input);
+    SESSION *const session = TestSession_Edit();
+    session->misses = 0;
+    session->bombs = 0;
+    fake_ProgramKind = PROGRAM_MAIN;
+    m_Game.tick(&input);
+    const int32_t base = m_Game.sample().setbacks;
+    fake_PlayerState.miss_time = 37;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().setbacks, base + 1);
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().setbacks, base + 1);
+    session->misses++;
+    fake_PlayerState.miss_time = 32;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().setbacks, base + 1);
+    fake_PlayerState.miss_time = 0;
+    CHECK(m_Game.tick(&input));
+    session->bombs = 1;
+    fake_PlayerState.miss_time = 37;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().setbacks, base + 1);
+    fake_PlayerState.miss_time = 32;
+    session->misses++;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().setbacks, base + 2);
+    fake_PlayerState.miss_time = 0;
+    fake_ProgramKind = PROGRAM_OPENING;
+    CHECK(m_Game.tick(&input));
+    fake_ProgramKind = PROGRAM_MAIN;
+    session->misses = 0;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().setbacks, base + 2);
+}

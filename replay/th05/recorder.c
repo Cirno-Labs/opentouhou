@@ -4,6 +4,7 @@
 #include "th05/boss.h"
 #include "th05/gameplay.h"
 #include "th05/input.h"
+#include "th05/player.h"
 #include "th05/program.h"
 #include "th05/scene.h"
 #include "th05/score.h"
@@ -171,6 +172,7 @@ static bool m_Cleared;
 static int32_t m_Frame;
 static int32_t m_Setbacks;
 static uint8_t m_Misses;
+static bool m_DeathCounted;
 static uint8_t m_Continues;
 static STAGE m_LastStage;
 static int64_t m_Points;
@@ -196,6 +198,7 @@ static RESULT M_Load(const RECORDER_SESSION *const session)
     m_Frame = 0;
     m_Setbacks = 0;
     m_Misses = 0;
+    m_DeathCounted = false;
     m_Continues = 0;
     m_LastStage = STAGE_ONE;
     m_Points = 0;
@@ -258,8 +261,21 @@ static void M_Observe(void)
     if (fresh) {
         m_Cleared = false;
     }
-    if (!fresh && g_Session->misses >= m_Misses) {
-        m_Setbacks += g_Session->misses - m_Misses;
+    if (fresh || g_Session->misses < m_Misses) {
+        m_Misses = g_Session->misses;
+        m_DeathCounted = false;
+    }
+    const int32_t lost = g_Session->misses - m_Misses;
+    m_Setbacks += MAX(0, lost - (m_DeathCounted ? 1 : 0));
+    m_DeathCounted |= lost > 0;
+    const bool pending = g_Player->miss_time != 0
+        && (g_Player->miss_time <= 32 || g_Session->bombs == 0);
+    if (pending && !m_DeathCounted) {
+        m_Setbacks++;
+        m_DeathCounted = true;
+    }
+    if (g_Player->miss_time == 0) {
+        m_DeathCounted = false;
     }
     m_Misses = g_Session->misses;
     m_Continues = g_Score->digits[0];
@@ -307,9 +323,9 @@ static RECORDER_STATE M_Sample(void)
         score.values[1] = m_Cleared;
         if (!M_HasEnded() || m_Cleared) {
             score.values[2] = m_Progress.phase_changes;
-            score.values[3] = m_Progress.frames;
+            score.values[4] = m_Progress.frames;
         }
-        score.values[4] = m_Points;
+        score.values[3] = m_Points;
     }
     return (RECORDER_STATE) {
         .playing = M_IsPlaying(),
