@@ -2,11 +2,10 @@
 
 #include "replay/th06/harness.h"
 #include "th06/buttons.h"
-#include "th06/data.h"
 #include "th06/game.h"
-#include "th06/game_time.h"
 #include "th06/gui.h"
-#include "th06/playfield.h"
+#include "th06/main.h"
+#include "th06/player.h"
 #include "th06/progress.h"
 #include "th06/replay.h"
 #include "th06/saves.h"
@@ -15,7 +14,9 @@
 #include "th06/session.h"
 #include "th06/settings.h"
 
+#include "core/base/hook.h"
 #include "core/base/utils.h"
+#include "core/host/null.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
 #include "stg/random.h"
@@ -180,35 +181,58 @@ static const RECORDER_EXPANSION m_Expansions[] = {
 static bool m_Started;
 static int32_t m_Lives;
 static int32_t m_Setbacks;
+static bool m_DeathCounted;
+
+static void M_OnGameStart(void *const arg [[maybe_unused]], void *const data)
+{
+    START_STATE *const start = data;
+    start->rng_seed = 0;
+    start->settings.music = SETTINGS_MUSIC_OFF;
+    start->settings.sound = false;
+}
 
 static RESULT M_Load(const RECORDER_SESSION *const session)
 {
-    MUST(Data_Mount());
+    const HOOK_SUBSCRIPTION hook = {
+        GAME_EVENT_START,
+        M_OnGameStart,
+        nullptr,
+    };
+    MUST(Hook_SubscribeAll(&hook, 1));
     Settings_Reset();
-    Random_Seed(0);
-    GameTime_Freeze(false);
-    Playfield_Reset();
-    Progress_Reset();
-    Session_Reset();
+    MUST(g_GameDesc.init());
     m_Started = true;
-    // Reads the replays that `file` steps add, as main.c does.
-    Saves_Load();
-    MUST(Game_Init());
     const BUTTONS_SAMPLE none = {};
-    FAIL_IF(!Game_Tick(&none), "the game quit at boot");
-    FAIL_IF(!Scene_IsOpen(SCENE_TITLE), "the game did not reach the title");
+    for (int32_t i = 0;
+         i < 600 && !(Scene_IsOpen(SCENE_TITLE) && Title_IsIdle()); i++) {
+        FAIL_IF(!g_GameDesc.tick(&none), "the game quit while booting");
+        NullHost_EndTick();
+    }
+    FAIL_IF(
+        !Scene_IsOpen(SCENE_TITLE) || !Title_IsIdle(),
+        "the game did not reach the title");
     m_Lives = g_Session->player.lives;
     m_Setbacks = 0;
+    m_DeathCounted = false;
     return OK;
 }
 
-// Counts each life lost as a setback.
+// Counts a death as soon as its bomb window cannot rescue it, so search
+// never keeps a dying endpoint merely because the life drops later.
 static bool M_Tick(const void *const input)
 {
-    const bool running = Game_Tick(input);
-    Saves_ScanReplays();
+    const bool running = g_GameDesc.tick(input);
+    NullHost_EndTick();
     const int32_t lives = g_Session->player.lives;
-    m_Setbacks += lives < m_Lives ? m_Lives - lives : 0;
+    const int32_t lost = MAX(0, m_Lives - lives);
+    m_Setbacks += MAX(0, lost - (m_DeathCounted ? 1 : 0));
+    const bool committed = Scene_IsOpen(SCENE_GAMEPLAY)
+        && g_Player->state.value == PLAYER_DYING
+        && (g_Player->state.bomb_window == 0 || g_Session->player.bombs == 0);
+    if (committed && !m_DeathCounted) {
+        m_Setbacks++;
+    }
+    m_DeathCounted = committed;
     m_Lives = lives;
     return running;
 }
@@ -366,10 +390,10 @@ static const RECORDER_REPLAY_HOOKS m_ReplayHooks = {
 static void M_Unload(void)
 {
     if (m_Started) {
-        Game_Shutdown();
-        Saves_Free();
+        g_GameDesc.shutdown();
         m_Started = false;
     }
+    Hook_Clear();
 }
 
 int main(int argc, char **argv)
