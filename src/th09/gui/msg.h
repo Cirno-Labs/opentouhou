@@ -77,7 +77,8 @@ typedef struct {
     bool text_box_shown;
     int32_t speaker; // the face whose colours the text takes
     bool new_page; // GUI_MSG_OP_TEXT clears the second line first
-    int32_t next_line; // the line that GUI_MSG_OP_TEXT writes next
+    // The next text slot; slot 2 writes into the nameplate.
+    int32_t next_line;
     int32_t active_portrait; // in front, or -1 for none
     ANM_VM portraits[GUI_MSG_PORTRAIT_COUNT];
     ANM_VM lines[GUI_MSG_LINE_COUNT];

@@ -2,6 +2,7 @@
 #include "tests/test.h"
 #include "tests/th09/th09_data.h"
 #include "tests/th09/th09_menu_setup.h"
+#include "th09/buttons.h"
 #include "th09/gui.h"
 #include "th09/player.h"
 #include "th09/session.h"
@@ -136,6 +137,35 @@ TEST(a_wait_holds_the_script_until_it_runs_out)
     M_Run(1);
     CHECK_EQ_INT(g_Players[SIDE_P2].state.value, PLAYER_RESPAWNING);
     CHECK_EQ_INT(g_GuiMsg->min_wait_frames, 30);
+    M_Teardown();
+}
+
+TEST(skipping_a_wait_writes_the_third_line_into_the_nameplate)
+{
+    static const uint8_t script[] = {
+        M_INSTR(0, GUI_MSG_OP_TEXT, 2),
+        0x36,
+        0x7e,
+        M_INSTR(0, GUI_MSG_OP_WAIT, 4),
+        M_I32(60),
+        M_INSTR(0, GUI_MSG_OP_TEXT, 2),
+        0x36,
+        0x7e,
+        M_INSTR(0, GUI_MSG_OP_TEXT, 2),
+        0x36,
+        0x7e,
+        M_INSTR(0, GUI_MSG_OP_HALT, 0),
+        M_INSTR(0, GUI_MSG_OP_END, 0),
+    };
+    M_Setup("third_line", script, sizeof(script), 220);
+    Gui_StartMsg(SIDE_P1, 0);
+    Buttons_Play(SIDE_SHARED, BUTTONS_MASK_skip);
+    CHECK_EQ_INT(Gui_RunMsg(), GUI_NEXT_NONE);
+    CHECK_EQ_INT(g_GuiMsg->next_line, 3);
+    CHECK_EQ_INT(g_GuiMsg->lines[0].script_index, 0x700);
+    CHECK_EQ_INT(g_GuiMsg->lines[1].script_index, 0x701);
+    CHECK_EQ_INT(g_GuiMsg->nameplate.script_index, 0x702);
+    CHECK_EQ_INT(g_GuiMsg->nameplate.font_height, 24);
     M_Teardown();
 }
 
