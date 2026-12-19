@@ -26,6 +26,7 @@ int main(int argc, char **argv)
         .commands = commands,
         .command_count = ARRAY_SIZE(commands),
         .library = "th01dosbox.so",
+        .font = "th01-font.bmp",
     };
     return Dosbox_Launch(&program, argc, argv);
 }
