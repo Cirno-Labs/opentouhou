@@ -174,3 +174,24 @@ TEST(a_continued_story_names_its_score_without_offering_a_replay)
     CHECK(!Saves_GetSlot(0)->valid);
     M_Stop();
 }
+
+TEST(an_extra_score_returns_to_the_extra_entry)
+{
+    M_Start("extra_score_return", false);
+    Progress_OpenExtra(CHARACTER_KOMACHI);
+    Session_SetMode(SESSION_MODE_EXTRA);
+    Session_SetDifficulty(DIFFICULTY_EXTRA);
+    M_OpenScore();
+    MenuSetup_Press(m_Shoot);
+    MenuSetup_Run(12);
+    MenuSetup_Press(m_Bomb);
+    MenuSetup_Press(m_Shoot);
+    MenuSetup_Run(20);
+    CHECK(!Scene_IsOpen(SCENE_SCORE_ENTRY));
+    CHECK_EQ_INT(g_Menu->help, 1);
+    MenuSetup_Press(m_Shoot);
+    MenuSetup_Run(10);
+    CHECK(Scene_IsOpen(SCENE_SELECT));
+    CHECK_EQ_INT(g_Menu->cursor, 1);
+    M_Stop();
+}

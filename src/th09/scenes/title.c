@@ -370,6 +370,10 @@ static CHAIN_STATUS M_UpdatePushed(M_TITLE *const title)
         return CHAIN_REMOVE;
     }
     title->cursor = g_Menu->cursor;
+    if (title->state == M_STATE_SCORE_ENTRY
+        && g_Session->run.mode == SESSION_MODE_EXTRA) {
+        title->cursor = M_ENTRY_EXTRA_START;
+    }
     M_SetState(title, m_ReturnStates[g_Menu->return_to]);
     // The original's options run the title menu in the calc they leave.
     if (g_Menu->return_to == MENU_RETURN_MENU_NOW) {
@@ -433,7 +437,10 @@ static RESULT M_Begin(const SCENE from)
     }
     title->to_score_entry = g_SceneStack->event == SCENE_EVENT_SCORE_ENTRY;
     title->to_replays = g_Session->run.in_replay && !g_Session->run.in_demo;
-    // session: after a game the cursor goes to the mode's entry.
+    if (!g_Session->run.in_replay && !g_Session->run.in_demo
+        && g_Session->run.mode == SESSION_MODE_EXTRA) {
+        title->cursor = M_ENTRY_EXTRA_START;
+    }
     M_SetState(title, M_STATE_TITLE);
     MUST(Anm_Load(ANM_SLOT_TITLE, "title01.anm", MENU_FIRST_SPRITE));
     MUST(Anm_Load(
