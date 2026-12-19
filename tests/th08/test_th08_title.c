@@ -666,6 +666,28 @@ TEST(the_key_config_swaps_a_pressed_button_with_its_row)
     M_Teardown();
 }
 
+TEST(a_joystick_button_swaps_with_the_row_of_its_number)
+{
+    // joy_button_2 shows as 2, the number of the default west.
+    M_Setup("keys_joystick");
+    M_OpenKeyConfig();
+    g_FakeHost.pad_pending = true;
+    g_FakeHost.pad_press = M_Binding("joy_button_2");
+    M_Tick(m_NoInput);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_OK);
+    M_PressTimes(m_Up, 1);
+    M_Press(m_Shoot);
+    CHECK_EQ_INT(g_FakeHost.request_count, 4);
+    CHECK_EQ_INT(g_FakeHost.requests[1].action, BUTTONS_ACTION_shoot);
+    CHECK(
+        g_FakeHost.requests[1].binding.codes[0]
+        == M_Binding("joy_button_2").codes[0]);
+    CHECK_EQ_INT(g_FakeHost.requests[3].action, BUTTONS_ACTION_focus);
+    CHECK(
+        g_FakeHost.requests[3].binding.codes[0] == M_Binding("south").codes[0]);
+    M_Teardown();
+}
+
 TEST(the_key_config_toggles_shoot_focus_and_restores_defaults)
 {
     M_Setup("keys_focus");

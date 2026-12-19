@@ -11,6 +11,8 @@
   shorter label than in the original.
 - Fixed a stage tint, such as a bomb's, that could stay on for one more
   frame after it ended.
+- Fixed the key configuration, where a joystick button did not swap with
+  a row that showed the same number.
 - Fixed the English patch's boss nameplates from stage 4 onward, which
   could show another boss's name and title.
 - Fixed the soft edges of the game's text, such as spell card names,
