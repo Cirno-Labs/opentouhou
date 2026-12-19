@@ -94,6 +94,72 @@ class RecaptureTest(unittest.TestCase):
         self.assertIn("90 bomb", lines)
         self.assertFalse(any(line.startswith("clock ") for line in lines))
 
+    def test_dosbox_mounts_the_rebuilt_script_and_staged_files(self) -> None:
+        with zipfile.ZipFile(self.source, "w") as case:
+            case.writestr(
+                "case.ini",
+                CASE_INI + "\n[preconditions]\n"
+                "1 = stage files/config.ini -> config.ini\n",
+            )
+            case.writestr("files/config.ini", "[game]\nrank=easy\n")
+            case.writestr("inputs.txt", INPUTS)
+        data = self.dir / "original"
+        data.mkdir()
+        image = data / "game.hdi"
+        image.touch()
+        program = self.dir / "bin" / "th03dosbox"
+        program.parent.mkdir()
+        program.touch()
+        destination = self.dir / "cases" / "new.othtc"
+        output = self.dir / "screenshots"
+
+        def capture(
+            command: list[str], env: dict[str, str] | None = None
+        ) -> subprocess.CompletedProcess[str]:
+            self.assertEqual(command[:4], ["docker", "run", "--rm", "--init"])
+            self.assertIn(f"{data}:{data}:ro", command)
+            self.assertIn(f"{destination.parent}:{destination.parent}", command)
+            self.assertIn(f"{output}:{output}", command)
+            script = Path(command[command.index("--script") + 1])
+            self.assertIn(f"{script.parent}:{script.parent}:ro", command)
+            self.assertIn("start difficulty 1", script.read_text())
+            file, _, target = command[command.index("--file") + 1].partition("=")
+            fixture = Path(file)
+            self.assertEqual(target, "config.ini")
+            self.assertEqual(fixture.read_text(), "[game]\nrank=easy\n")
+            self.assertIn(f"{fixture.parent}:{fixture.parent}:ro", command)
+            index = command.index(str(program))
+            self.assertEqual(command[index + 1], "capture")
+            Path(command[index + 2]).write_bytes(b"captured case")
+            return subprocess.CompletedProcess(command, 0)
+
+        with (
+            mock.patch.object(HARNESS.subprocess, "run", capture),
+            mock.patch.object(HARNESS.shutil, "which", return_value=None),
+        ):
+            self.assertEqual(
+                HARNESS.main(
+                    [
+                        "recapture",
+                        "th03",
+                        str(self.source),
+                        str(destination),
+                        "--backend",
+                        "dosbox",
+                        "--data",
+                        str(image),
+                        "--program",
+                        str(program),
+                        "--out",
+                        str(output),
+                        "--shots",
+                        "30",
+                    ]
+                ),
+                0,
+            )
+        self.assertEqual(destination.read_bytes(), b"captured case")
+
     def test_splits_no_description(self) -> None:
         lines = ["frames 1", "# not a description", "1 shot"]
         self.assertEqual(HARNESS.split_description(lines), ([], lines))
