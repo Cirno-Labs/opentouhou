@@ -76,6 +76,7 @@ class HarnessTest(unittest.TestCase):
         argv = ["capture", "th04", str(self.dir / "c.othtc")]
         argv += ["--data", str(self.dir), "--script", str(script)]
         argv += ["--out", str(out), "--shots", "@" + str(shots)]
+        argv += ["--fast"]
         argv += ["--program", str(program)]
         with mock.patch.object(harness.subprocess, "run") as run:
             run.side_effect = write_capture
@@ -83,6 +84,7 @@ class HarnessTest(unittest.TestCase):
         command = run.call_args.args[0]
         self.assertEqual(command[command.index("--out") + 1], str(out))
         self.assertEqual(command[command.index("--shots") + 1], "@" + str(shots))
+        self.assertIn("--fast", command)
 
     def test_capture_screenshots_require_a_persistent_output(self) -> None:
         argv = ["capture", "th04", str(self.dir / "c.othtc")]

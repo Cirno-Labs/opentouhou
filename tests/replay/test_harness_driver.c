@@ -702,6 +702,27 @@ TEST(a_command_line_gives_every_option)
     Arena_Free(&arena);
 }
 
+TEST(fast_capture_requires_a_script)
+{
+    char *args[] = {
+        "test",     "capture", "/c.othtc", "--data",  "/g",  "--out", "/o",
+        "--script", "/s.txt",  "--fast",   "--shots", "100", nullptr,
+    };
+    ARENA arena;
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
+    RUN run = {};
+    CHECK(M_Parse(args, &arena, &run));
+    CHECK_EQ_INT(run.role, RUN_CAPTURE);
+    CHECK(run.fast);
+    CHECK_EQ_INT(run.shots.frames.count, 1);
+    char *live[] = {
+        "test",  "capture", "/c.othtc", "--data", "/g",
+        "--out", "/o",      "--live",   "--fast", nullptr,
+    };
+    CHECK(!M_Parse(live, &arena, &run));
+    Arena_Free(&arena);
+}
+
 TEST(a_replay_against_another_run_differs_by_its_shots)
 {
     char *const root = TestDir_Prepare("driver_against");

@@ -352,6 +352,8 @@ def capture(args: argparse.Namespace) -> int:
         argv = common_argv(args, "capture", Path(out))
         argv[1] = program_path(args, captured)
         argv += shots_argv(args)
+        if getattr(args, "fast", False):
+            argv.append("--fast")
         if args.live:
             argv.append("--live")
         if args.script is not None:
@@ -940,6 +942,11 @@ def main(argv: list[str] | None = None) -> int:
     capture_parser.add_argument("--out", type=Path, help="keep the run's output here")
     capture_parser.add_argument(
         "--shots", help="the frames to screenshot; requires --out"
+    )
+    capture_parser.add_argument(
+        "--fast",
+        action="store_true",
+        help="draw only the frames just before each screenshot",
     )
     capture_parser.set_defaults(run=capture)
 

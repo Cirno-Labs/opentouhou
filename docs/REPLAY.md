@@ -22,9 +22,9 @@ slot, and the case keeps them, so every replay starts from the same
 files. A capture with `--shots FRAMES --out DIR` also saves screenshots
 in `DIR/shots/` during recording. Screenshots stay outside the case.
 A scripted capture or replay draws nothing after its last requested
-screenshot. Live captures keep drawing. A
-fast replay draws only the frames just before each screenshot, and has
-the game repaint its whole screen as they start, so its screenshots are
+screenshot. Live captures keep drawing. A capture or replay with
+`--fast` draws only the frames just before each screenshot, and has the
+game repaint its whole screen as they start, so its screenshots are
 close to a full run's, not exact.
 
 A case can start the game's first run at a chosen state instead of
