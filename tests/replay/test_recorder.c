@@ -518,6 +518,52 @@ TEST(an_expansion_that_uses_itself_fails_with_its_chain)
     Arena_Free(&arena);
 }
 
+static void M_CheckUserFile(const char *const path, const char *const expected)
+{
+    READER reader;
+    const bool opened = Result_Ignore(
+        Vfs_Open(Host_GetUserFiles(), path, VFS_IN_MEMORY, &reader));
+    CHECK(opened);
+    if (!opened) {
+        return;
+    }
+    char text[16] = {};
+    CHECK(Reader_Size(&reader) < sizeof(text));
+    Reader_ReadBytes(
+        &reader, text, MIN(Reader_Size(&reader), sizeof(text) - 1));
+    Reader_Close(&reader);
+    CHECK_EQ_STR(text, expected);
+}
+
+TEST(user_writes_shadow_staged_files_until_the_session_reloads)
+{
+    char *const dir = TestDir_Prepare("user_writes");
+    const BOT bot = { .schema = &m_Schema };
+    const RECORDER_SESSION_FILES files = { .data = dir, .out = "unused" };
+    RECORDER_SESSION *session = nullptr;
+    CHECK(
+        Result_Ignore(RecorderSession_Create(&m_Game, &bot, &files, &session)));
+    const char staged[] = "staged";
+    CHECK(Result_Ignore(RecorderSession_AddFile(
+        session, "notes/a.txt", staged, sizeof(staged) - 1)));
+    CHECK_EQ_STR(m_Note, staged);
+    CHECK(
+        Result_Ignore(Vfs_Write(Host_GetUserFiles(), "new.txt", "created", 7)));
+    M_CheckUserFile("new.txt", "created");
+    CHECK(Result_Ignore(
+        Vfs_Write(Host_GetUserFiles(), "notes/a.txt", "first", 5)));
+    M_CheckUserFile("notes/a.txt", "first");
+    CHECK(Result_Ignore(
+        Vfs_Write(Host_GetUserFiles(), "notes/a.txt", "second", 6)));
+    M_CheckUserFile("notes/a.txt", "second");
+    CHECK(Result_Ignore(RecorderSession_Replay(session)));
+    CHECK_EQ_STR(m_Note, staged);
+    CHECK(!Vfs_Exists(Host_GetUserFiles(), "new.txt"));
+    M_CheckUserFile("notes/a.txt", staged);
+    RecorderSession_Destroy(session);
+    Mem_Free(dir);
+}
+
 TEST(a_file_reaches_the_user_files_before_the_first_frame)
 {
     char *const dir = TestDir_Prepare("file");
