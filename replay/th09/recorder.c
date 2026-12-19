@@ -316,9 +316,6 @@ static RESULT M_Restart(RECORDER_SESSION *const session)
         RecorderSession_Step(session, 0);
     }
     RecorderSession_StepN(session, 0, 30);
-    if (mode == SESSION_MODE_EXTRA) {
-        RecorderSession_Tap(session, BUTTONS_MASK_down, 2, 18);
-    }
     RecorderSession_Tap(session, BUTTONS_MASK_shoot, 2, 60);
     RecorderSession_Tap(
         session, BUTTONS_MASK_shoot | BUTTONS_MASK_focus, 2, 60);

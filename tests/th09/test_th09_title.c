@@ -127,6 +127,39 @@ TEST(after_a_demo_the_title_stays)
     MenuSetup_Stop();
 }
 
+TEST(after_an_extra_run_the_title_selects_extra)
+{
+    MenuSetup_Start("after_extra");
+    Progress_OpenExtra(M_EXTRA_CHARACTER);
+    Session_SetMode(SESSION_MODE_EXTRA);
+    M_OpenTitle();
+    CHECK_EQ_INT(M_Chosen(), 1);
+    MenuSetup_Press(m_Shoot);
+    MenuSetup_Run(10);
+    CHECK(Scene_IsOpen(SCENE_SELECT));
+    CHECK_EQ_INT(g_Menu->cursor, 1);
+    MenuSetup_Stop();
+}
+
+TEST(an_extra_replay_or_demo_does_not_select_extra)
+{
+    MenuSetup_Start("after_extra_replay");
+    Session_SetMode(SESSION_MODE_EXTRA);
+    Session_SetReplay(true);
+    MenuSetup_Run(1);
+    CHECK(Scene_IsOpen(SCENE_REPLAYS));
+    CHECK_EQ_INT(g_Menu->cursor, 0);
+    MenuSetup_Stop();
+
+    MenuSetup_Start("after_extra_demo");
+    Session_SetMode(SESSION_MODE_EXTRA);
+    Session_SetReplay(true);
+    Session_SetDemo(true);
+    M_OpenTitle();
+    CHECK_EQ_INT(M_Chosen(), 0);
+    MenuSetup_Stop();
+}
+
 TEST(cancel_moves_to_quit_and_quit_leaves_sixty_calcs_after)
 {
     MenuSetup_Start("quit");
