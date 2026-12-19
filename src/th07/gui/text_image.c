@@ -1,6 +1,8 @@
 #include "th07/gui/text_image.h"
 
 #include "th07/anm.h"
+#include "th07/gui/state.h"
+#include "th07/session.h"
 
 #include "core/base/log.h"
 #include "core/base/utils.h"
@@ -188,8 +190,16 @@ void Gui_FreeTextImages(void)
 
 void Gui_ShowStageImages(const int32_t stage)
 {
-    M_GetSlot(M_BOSS_TITLE)->shown_row = stage - 1;
-    M_GetSlot(M_BOSS_NAME)->shown_row = stage - 1;
+    int32_t row = stage - 1;
+    if (stage >= STAGE_5) {
+        row += 2;
+    } else if (stage == STAGE_4) {
+        // The three Prismriver sisters have separate rows. Their portrait
+        // sprites occupy three entries each, starting at 0x4ad.
+        row += (g_Gui->msg.portraits[1].sprite - 0x4ad) / 3;
+    }
+    M_GetSlot(M_BOSS_TITLE)->shown_row = row;
+    M_GetSlot(M_BOSS_NAME)->shown_row = row;
     M_CommitAll();
 }
 

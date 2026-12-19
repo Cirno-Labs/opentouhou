@@ -4,6 +4,7 @@
 #include "tests/test_engine_file.h"
 #include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_anm_builder.h"
+#include "tests/th07/th07_data.h"
 #include "tests/th07/th07_gui_setup.h"
 #include "th07/anm.h"
 #include "th07/ascii.h"
@@ -18,7 +19,10 @@
 #include "th07/sound.h"
 #include "th07/strings.h"
 
+#include "core/base/memory.h"
 #include "core/gfx.h"
+#include "core/image.h"
+#include "core/io/writer.h"
 #include "stg/timer.h"
 
 #include <string.h>
@@ -30,6 +34,7 @@
 #define M_SNAPSHOT_SCRIPT 0x725
 #define M_TILE_SCRIPT 0x726 // and 0x727, in a checkerboard
 #define M_TITLE_SCRIPT 0x800
+#define M_NAMEPLATE_SCRIPT 0x702
 #define M_BOMB_NAME_SCRIPT 0x704
 #define M_SPELL_NAME_SCRIPT 0x705
 #define M_PLAYER_PORTRAIT 0x4a0
@@ -223,6 +228,62 @@ static void M_TearDown(void)
     EngineConfig_Free();
     Ascii_Reset();
     GuiSetup_TearDown();
+}
+
+static void M_WriteNameplate(
+    const char *const directory, const char *const name)
+{
+    IMAGE image = Image_Create(384, 640, &g_HeapAllocator);
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    Image_EncodePng(&image, &writer);
+    size_t size;
+    uint8_t *const bytes = Writer_TakeBuffer(&writer, &size);
+    Result_Ignore(Writer_Close(&writer));
+    Th07Data_WriteFile(directory, name, bytes, size);
+    Allocator_Free(&g_HeapAllocator, bytes, size);
+    Image_Free(&image);
+}
+
+TEST(translated_nameplates_follow_the_stage_and_prismriver_portrait)
+{
+    for (int32_t stage = STAGE_4; stage <= STAGE_PHANTASM; stage++) {
+        MSG_BUILDER msg;
+        MsgBuilder_Init(&msg);
+        for (int32_t sister = 0; sister < 3; sister++) {
+            const int32_t script = MsgBuilder_BeginScript(&msg);
+            MsgBuilder_OpWho(
+                &msg, script, 0, MSG_OP_PORTRAIT_SPRITE, 1, sister * 3);
+            MsgBuilder_OpText(&msg, script, 0, MSG_OP_NAMEPLATE, 1, 0, "title");
+            MsgBuilder_OpText(&msg, script, 0, MSG_OP_NAMEPLATE, 1, 1, "name");
+            MsgBuilder_Op(&msg, script, 0, MSG_OP_HALT);
+        }
+        const char *const directory =
+            GuiSetup_WriteData("nameplate_rows", stage, &msg);
+        M_WriteInterface();
+        ANM_BUILDER builder;
+        AnmBuilder_Init(&builder);
+        ANM_BUILDER_ANM *const anm = GuiSetup_AddAnm(&builder);
+        AnmBuilder_AddSprite(anm, 6, 0.0f, 0.0f, 16.0f, 16.0f);
+        char face[32];
+        snprintf(face, sizeof(face), "data/face_%02d_00.anm", stage);
+        GuiSetup_WriteBuilder(&builder, face);
+        M_WriteNameplate(directory, "ti_bosstitle.png");
+        M_WriteNameplate(directory, "ti_bossname.png");
+        GuiSetup_Start(stage);
+        CHECK(IS_OK(Gui_Register(GuiSetup_Calc)));
+        for (int32_t sister = 0; sister < 3; sister++) {
+            GuiSetup_StartMsg(sister);
+            GuiSetup_Run(1);
+            const int32_t row = stage == STAGE_4 ? 3 + sister : stage + 1;
+            for (int32_t line = 0; line < MSG_LINE_COUNT; line++) {
+                const ANM_SPRITE *const sprite =
+                    Anm_GetSpriteEntry(M_NAMEPLATE_SCRIPT + line);
+                CHECK(sprite->y0 == (float)(row * 64));
+            }
+        }
+        M_TearDown();
+    }
 }
 
 // Draws the interface into a new tick and a new text queue.

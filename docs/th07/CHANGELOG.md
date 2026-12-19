@@ -7,6 +7,8 @@
   another screen, such as the score screen, the music room or a game.
 - Changed how the game frees its sound effects when it quits: all at
   once instead of one by one, so it quits a little sooner.
+- Fixed the English patch's boss nameplates from stage 4 onward, which
+  could show another boss's name and title.
 - Fixed the soft edges of the game's text, such as spell card names,
   which were blurrier than in the original.
 - Fixed the strokes of the game's bold text, such as spell card names,
