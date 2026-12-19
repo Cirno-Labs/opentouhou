@@ -3,11 +3,9 @@
 #include "replay/recorder/steer.h"
 #include "replay/th07/harness.h"
 #include "th07/buttons.h"
-#include "th07/data.h"
 #include "th07/game.h"
-#include "th07/game_time.h"
 #include "th07/gui.h"
-#include "th07/playfield.h"
+#include "th07/main.h"
 #include "th07/progress.h"
 #include "th07/replay.h"
 #include "th07/saves.h"
@@ -16,8 +14,10 @@
 #include "th07/session.h"
 #include "th07/settings.h"
 
+#include "core/base/hook.h"
 #include "core/base/utils.h"
 #include "core/config.h"
+#include "core/host/null.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
 #include "stg/random.h"
@@ -191,41 +191,52 @@ static int32_t m_Setbacks;
 // Counts the replays that flips saved, each to the next slot.
 static int32_t m_Saves;
 
+static void M_OnGameStart(void *const arg [[maybe_unused]], void *const data)
+{
+    START_STATE *const start = data;
+    start->rng_seed = 0;
+    start->settings.music = SETTINGS_MUSIC_OFF;
+    start->settings.sound = false;
+    start->settings.fix_replay_desync = false;
+    start->settings.fix_input_lag = false;
+}
+
 static RESULT M_Load(const RECORDER_SESSION *const session)
 {
-    MUST(Data_Mount());
+    const HOOK_SUBSCRIPTION hook = {
+        GAME_EVENT_START,
+        M_OnGameStart,
+        nullptr,
+    };
+    MUST(Hook_SubscribeAll(&hook, 1));
     Settings_Reset();
-    Random_Seed(0);
-    Playfield_Reset();
-    Progress_Reset();
-    Replay_Reset();
-    Session_Reset();
-    GameTime_Reset();
+    MUST(g_GameDesc.init());
     m_Started = true;
-    // Reads the replays that `file` steps add, as main.c does.
-    Saves_Load();
-    MUST(Game_Init());
     const BUTTONS_SAMPLE none = {};
-    const CHAIN_RUN warmup = Game_WarmUp(&none);
-    FAIL_IF(warmup == CHAIN_RUN_QUIT, "the game quit while booting");
-    FAIL_IF(!Scene_IsOpen(SCENE_TITLE), "the game did not reach the title");
+    for (int32_t i = 0;
+         i < 600 && !(Scene_IsOpen(SCENE_TITLE) && Title_IsIdle()); i++) {
+        FAIL_IF(!g_GameDesc.tick(&none), "the game quit while booting");
+        NullHost_EndTick();
+    }
+    FAIL_IF(
+        !Scene_IsOpen(SCENE_TITLE) || !Title_IsIdle(),
+        "the game did not reach the title");
     m_Lives = (int32_t)g_Session->player.lives;
     m_Setbacks = 0;
     m_Saves = 0;
     return OK;
 }
 
-// Runs the title's info screens within the frame, without input, as the
-// original does and native_port.c follows. Counts each life lost as a
-// setback.
+// Runs the complete tick, including queued saves and host requests. The
+// original keeps title splashes within the same frame. Counts life losses.
 static bool M_Tick(const void *const input)
 {
-    bool running = Game_Tick(input);
+    bool running = g_GameDesc.tick(input);
+    NullHost_EndTick();
     const BUTTONS_SAMPLE none = {};
     while (running && Scene_IsOpen(SCENE_TITLE) && Title_IsSplashing()) {
-        running = Game_Tick(&none);
+        running = g_GameDesc.tick(&none);
     }
-    Saves_ScanReplays();
     const int32_t lives = (int32_t)g_Session->player.lives;
     m_Setbacks += lives < m_Lives ? m_Lives - lives : 0;
     m_Lives = lives;
@@ -499,8 +510,7 @@ static const RECORDER_REPLAY_HOOKS m_ReplayHooks = {
 static void M_Unload(void)
 {
     if (m_Started) {
-        Game_Shutdown();
-        Saves_Free();
+        g_GameDesc.shutdown();
         m_Started = false;
     }
 }

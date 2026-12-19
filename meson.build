@@ -579,7 +579,10 @@ if build_games
       'th07record',
       'replay/th07/recorder.c',
       implicit_include_directories: false,
-      link_with: [bot_lib, th07_harness_lib, th07_lib],
+      link_with: [
+        bot_lib, core_host_fonts_lib, th07_main_lib, th07_harness_lib, th07_lib,
+        builtin_libs['th07'],
+      ],
       dependencies: [core_dep, sdl3] + external_deps,
       win_subsystem: 'console',
     )
