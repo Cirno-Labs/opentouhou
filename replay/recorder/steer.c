@@ -59,6 +59,7 @@ typedef struct {
 typedef struct {
     int32_t to_seed;
     uint16_t seed;
+    uint16_t rng_seed;
 } M_RESTART;
 
 static void M_ProbeRestart(void *const arg, void *const result)
@@ -74,6 +75,7 @@ static void M_ProbeRestart(void *const arg, void *const result)
         return;
     }
     restart->seed = hooks->sample().seed;
+    restart->rng_seed = hooks->rng_seed();
     restart->to_seed = RecorderSteer_GetDistance(s, start, restart->seed);
 }
 
@@ -166,15 +168,34 @@ static int32_t M_FindLanding(
     return -1;
 }
 
-// Among the already measured safe holds, takes only a restart whose
-// actual stage seed is closer to the target than the current stage's.
+static bool M_IsBetterDistance(const int32_t distance, const int32_t before)
+{
+    return (distance % 2 == 0 && before % 2 != 0)
+        || (distance % 2 == before % 2 && distance < before);
+}
+
+static int32_t M_DistanceToRestart(
+    const M_COSTS *const costs, const int32_t now)
+{
+    int32_t distance = -1;
+    for (int32_t i = 0; i < costs->count; i++) {
+        const int32_t remaining = (now - costs->values[i] + M_SEEDS) % M_SEEDS;
+        if (distance < 0 || M_IsBetterDistance(remaining, distance)) {
+            distance = remaining;
+        }
+    }
+    return distance;
+}
+
+// Ranks the live generator after startup: the saved stage seed can be
+// behind it. Keeps an exact landing before considering another restart.
 static M_CYCLE M_FindPrime(
     RECORDER_SESSION *const s, const M_CYCLE *const candidates,
-    const size_t count, const uint16_t target)
+    const size_t count, const uint16_t target, const M_COSTS *const costs)
 {
     M_CYCLE best = { .session = s, .idle = -1 };
-    int32_t distance =
-        RecorderSteer_GetDistance(s, M_GetHooks(s)->sample().seed, target);
+    int32_t distance = M_DistanceToRestart(
+        costs, RecorderSteer_GetDistance(s, M_GetHooks(s)->rng_seed(), target));
     for (size_t i = 0; i < count; i++) {
         M_CYCLE candidate = candidates[i];
         if (candidate.idle < 0) {
@@ -186,9 +207,12 @@ static M_CYCLE M_FindPrime(
             || restart.to_seed < 0) {
             continue;
         }
-        const int32_t remaining =
-            RecorderSteer_GetDistance(s, restart.seed, target);
-        if (remaining < distance) {
+        if (restart.seed == target) {
+            return candidate;
+        }
+        const int32_t remaining = M_DistanceToRestart(
+            costs, RecorderSteer_GetDistance(s, restart.rng_seed, target));
+        if (M_IsBetterDistance(remaining, distance)) {
             distance = remaining;
             best = candidate;
         }
@@ -336,7 +360,7 @@ RESULT RecorderSteer_ToSeed(RECORDER_SESSION *const s, const uint16_t target)
         }
         if (idle < 0) {
             const M_CYCLE prime =
-                M_FindPrime(s, primes, ARRAY_SIZE(primes), target);
+                M_FindPrime(s, primes, ARRAY_SIZE(primes), target, &costs);
             presses = prime.idle >= 0 ? prime.presses : 0;
             idle = prime.idle >= 0 ? prime.idle : 1 + cycle % 7;
         }
