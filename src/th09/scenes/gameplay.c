@@ -263,6 +263,7 @@ static RESULT M_Begin(const SCENE from)
         Player_SetLevel(side, m_PlayerLevels[g_Session->run.difficulty]);
     }
     ScreenEffect_EndLoadingFade();
+    ScreenEffect_StopFor(2);
     // Outside a match of two humans, both sides read the system input.
     const bool humans = g_Session->run.mode == SESSION_MODE_MATCH
         && !g_Session->run.cpu[SIDE_P1] && !g_Session->run.cpu[SIDE_P2];

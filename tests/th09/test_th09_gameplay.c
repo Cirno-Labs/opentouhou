@@ -2,7 +2,10 @@
 #include "tests/th09/th09_menu_setup.h"
 #include "th09/scene.h"
 #include "th09/scenes/gameplay.h"
+#include "th09/screen_effect.h"
 #include "th09/session.h"
+
+#include "stg/random.h"
 
 // Starts a story game of Reimu on Normal from the title.
 static void M_StartStory(const char *const case_name)
@@ -55,6 +58,37 @@ TEST(a_restart_loads_a_new_game)
     CHECK_EQ_INT(g_Session->story.round, 0);
     CHECK_EQ_INT(g_Session->sides[SIDE_P1].score.value, 0);
     MenuSetup_Stop();
+}
+
+TEST(the_next_stage_ends_old_shakes_without_changing_the_rng)
+{
+    RANDOM_STATE expected[3];
+    for (int32_t pass = 0; pass < 2; pass++) {
+        M_StartStory(pass == 0 ? "next_stage_rng" : "next_stage_shakes");
+        MenuSetup_Run(2);
+        if (pass != 0) {
+            ScreenEffect_Shake(SIDE_P1, 120, 8, 0);
+            ScreenEffect_Shake(SIDE_P2, 120, 8, 0);
+        }
+        Random_Seed(1234);
+        Scene_Notify(SCENE_EVENT_NEXT_STAGE);
+        for (int32_t frame = 0; frame < 3; frame++) {
+            if (frame == 2 && pass != 0) {
+                ScreenEffect_Shake(SIDE_P1, 120, 8, 0);
+            }
+            MenuSetup_Run(1);
+            if (pass == 0) {
+                expected[frame] = *g_Random;
+            } else if (frame < 2) {
+                CHECK_EQ_INT(g_Random->seed, expected[frame].seed);
+                CHECK_EQ_INT(g_Random->generated, expected[frame].generated);
+            } else {
+                CHECK_EQ_INT(
+                    g_Random->generated, expected[frame].generated + 4);
+            }
+        }
+        MenuSetup_Stop();
+    }
 }
 
 TEST(the_match_counts_its_frames_and_the_shown_score)
