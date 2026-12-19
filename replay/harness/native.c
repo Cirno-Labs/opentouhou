@@ -331,6 +331,7 @@ static void M_Stop(M_NATIVE *const native)
         native->port->game->shutdown();
     }
     NullHost_CloseFiles();
+    NullHost_SetInputSchema(nullptr);
     FontRegistry_Reset(false);
     Gfx_Shutdown();
     if (native->gl != nullptr) {

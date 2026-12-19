@@ -173,6 +173,8 @@ static RESULT M_Main(const RECORDER_GAME *const game, const M_ARGS *const args)
         NullHost_SetInputSchema(game->input_schema);
         result = M_Play(game, args, &plan);
         NullHost_CloseFiles();
+        // The schema belongs to the caller and may not outlive this run.
+        NullHost_SetInputSchema(nullptr);
     }
     Arena_Free(&arena);
     return result;
