@@ -11,6 +11,7 @@
 #include "th09/scenes/scores.h"
 #include "th09/scenes/select.h"
 #include "th09/scenes/title.h"
+#include "th09/screen_effect.h"
 
 #include "core/base/log.h"
 #include "stg/chain.h"
@@ -72,7 +73,9 @@ static CHAIN_STATUS M_Calc(void *const arg)
     for (SIDE_ID side = 0; side < SIDE_COUNT; side++) {
         Buttons_Update(side);
     }
-    switch (Scene_Apply()) {
+    const SCENE_APPLY_RESULT result = Scene_Apply();
+    ScreenEffect_CountFrame();
+    switch (result) {
     case SCENE_APPLY_NOTHING:
     case SCENE_APPLY_SWITCHED:
         return CHAIN_CONTINUE;
