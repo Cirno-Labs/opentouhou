@@ -31,6 +31,7 @@
 #include "stg/chain.h"
 #include "stg/replay_files.h"
 
+#include <math.h>
 #include <string.h>
 
 #define M_SPRITE_OP 3
@@ -102,11 +103,11 @@ static void M_WriteAnm(const char *const name, const int32_t count)
     AnmBuilder_WriteFile(&builder, m_Directory, name);
 }
 
-// Returns a replay of shot and difficulty with one frame in each of
-// stages, in *size bytes.
+// Returns a replay of shot, difficulty and slowdown with one frame in each
+// of stages, in *size bytes.
 static uint8_t *M_Replay(
     const uint8_t shot, const uint8_t difficulty, const int32_t *const stages,
-    const size_t count, size_t *const size)
+    const size_t count, const float slowdown, size_t *const size)
 {
     REPLAY_FILE *const file = Mem_AllocZ(sizeof(REPLAY_FILE));
     file->saved = 1;
@@ -115,6 +116,7 @@ static uint8_t *M_Replay(
     memcpy(file->date, "12/11", 6);
     strcpy(file->name, "TEST");
     file->spell_card = -1;
+    file->slowdown = slowdown;
     file->version_byte = 100;
     file->sub_version = 0x100;
     file->format_version = 30;
@@ -143,7 +145,7 @@ static void M_WriteReplay(
 {
     size_t size;
     uint8_t *const bytes =
-        M_Replay(shot, DIFFICULTY_HARD, stages, count, &size);
+        M_Replay(shot, DIFFICULTY_HARD, stages, count, 0.0f, &size);
     Th08Data_WriteFile(m_Directory, name, bytes, size);
     Allocator_Free(&g_HeapAllocator, bytes, size);
 }
@@ -152,7 +154,8 @@ static void M_KeepDemo(
     const int32_t index, const uint8_t shot, const int32_t stage)
 {
     size_t size;
-    uint8_t *const bytes = M_Replay(shot, DIFFICULTY_NORMAL, &stage, 1, &size);
+    uint8_t *const bytes =
+        M_Replay(shot, DIFFICULTY_NORMAL, &stage, 1, 0.0f, &size);
     ReplayFiles_Add(Title_GetDemoPath(index), bytes, size);
 }
 
@@ -369,6 +372,39 @@ TEST(the_replay_menu_starts_the_picked_stage_with_the_playback_choice)
     CHECK_EQ_INT(g_Session->run.stage, STAGE_4B);
     CHECK(!g_Session->run.in_spell_card_practice);
     M_Teardown();
+}
+
+TEST(replay_stage_slowdown_keeps_the_original_indeterminate_text)
+{
+    for (int32_t indeterminate = 0; indeterminate <= 1; indeterminate++) {
+        M_Setup(indeterminate ? "slowdown_nan" : "slowdown_finite");
+        const float slowdown = indeterminate ? copysignf(NAN, -1.0f) : 0.0f;
+        const int32_t stage = STAGE_3;
+        size_t size;
+        uint8_t *const bytes = M_Replay(
+            SHOT_TYPE_GHOST_TEAM, DIFFICULTY_HARD, &stage, 1, slowdown, &size);
+        Th08Data_WriteFile(m_Directory, "replay/th8_01.rpy", bytes, size);
+        Allocator_Free(&g_HeapAllocator, bytes, size);
+        M_OpenReplays();
+        M_Press(m_Shoot);
+        M_Run(40);
+        Ascii_Reset();
+        Gfx_BeginTick((GFX_COLOR) {});
+        Chain_RunDraw();
+        Gfx_EndTick();
+        int32_t found = 0;
+        for (int32_t i = 0; i < g_AsciiText->string_count; i++) {
+            const ASCII_STRING *const string = &g_AsciiText->strings[i];
+            if (strchr(string->text, '%') != nullptr) {
+                CHECK_EQ_STR(
+                    string->text,
+                    indeterminate ? "       -nan(ind)%" : "       0.000%");
+                found++;
+            }
+        }
+        CHECK_EQ_INT(found, 1);
+        M_Teardown();
+    }
 }
 
 TEST(the_replay_menu_cancels_back_to_its_entry)

@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Fixed stale HUD values in sparse native replay screenshots.
+- Fixed the replay menu's undefined slowdown value, which showed a
+  shorter label than in the original.
 
 ## 1.0.0 (2026-12-18)
 
