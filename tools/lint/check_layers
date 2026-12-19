@@ -101,6 +101,7 @@ LAYERS = {
     "replay/th05": [
         *PC98_GAME,
         "th05/",
+        "replay/recorder",
         "replay/harness/",
         "replay/dosbox/",
         "replay/th05/",
