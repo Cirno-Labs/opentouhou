@@ -24,6 +24,7 @@ typedef struct {
     uint16_t frame;
     int64_t phase_changes;
     int64_t frames;
+    int64_t phase_frames;
 } M_EXTRA_PROGRESS;
 
 static const char *const m_Scenes[SCENE_COUNT] = {
@@ -201,8 +202,14 @@ static void M_UpdateExtraProgress(void)
     }
     // Mugetsu's final phase gives way to Gengetsu's phase zero. Count the
     // transitions so that this handover still moves the score forward.
-    m_ExtraProgress.phase_changes += phase != m_ExtraProgress.phase;
-    m_ExtraProgress.frames += (uint16_t)(frame - m_ExtraProgress.frame);
+    const uint16_t elapsed = (uint16_t)(frame - m_ExtraProgress.frame);
+    if (phase != m_ExtraProgress.phase) {
+        m_ExtraProgress.phase_changes++;
+        m_ExtraProgress.phase_frames = 0;
+    } else {
+        m_ExtraProgress.phase_frames += elapsed;
+    }
+    m_ExtraProgress.frames += elapsed;
     m_ExtraProgress.phase = phase;
     m_ExtraProgress.frame = frame;
 }
@@ -275,11 +282,17 @@ static RECORDER_SCORE M_GetScore(void)
         score.count = 5;
         score.values[1] = *g_ProgramKind != PROGRAM_MAIN
             && g_Session->end_sequence == END_SEQUENCE_EXTRA;
+        score.values[3] = points;
         if (m_ExtraProgress.active) {
             score.values[2] = m_ExtraProgress.phase_changes;
-            score.values[4] = m_ExtraProgress.frames;
+            // Both sisters' final patterns and Gengetsu's timed lead-in
+            // advance by surviving their clock. Invincible hits and item
+            // pickups can award points without bringing that end closer.
+            const bool timed =
+                m_ExtraProgress.phase >= 6 && m_ExtraProgress.phase <= 8;
+            score.values[3] = timed ? m_ExtraProgress.phase_frames : points;
+            score.values[4] = timed ? points : m_ExtraProgress.frames;
         }
-        score.values[3] = points;
     } else {
         score.values[1] = points;
         score.values[2] = g_Gameplay->std_frames;

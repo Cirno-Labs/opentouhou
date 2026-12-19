@@ -158,6 +158,7 @@ static const RECORDER_EXPANSION m_Expansions[] = {
 typedef struct {
     STAGE stage;
     uint8_t phase;
+    int16_t phase_frame;
     uint32_t frame;
     int64_t phase_changes;
     int64_t frames;
@@ -293,6 +294,7 @@ static void M_Observe(void)
         m_Progress.frames += (uint32_t)(frame - m_Progress.frame);
     }
     m_Progress.phase = phase;
+    m_Progress.phase_frame = Boss_GetPhaseFrame();
     m_Progress.frame = frame;
     m_Progress.active = true;
 }
@@ -321,11 +323,16 @@ static RECORDER_STATE M_Sample(void)
     if (m_HasPlayed) {
         score.values[0] = m_LastStage + 1;
         score.values[1] = m_Cleared;
+        score.values[3] = m_Points;
         if (!M_HasEnded() || m_Cleared) {
             score.values[2] = m_Progress.phase_changes;
-            score.values[4] = m_Progress.frames;
+            // Extra Alice's final fan ends at its continuous 5000-frame
+            // timeout, while score can rise during bomb invulnerability.
+            const bool timed =
+                m_Progress.stage == STAGE_EXTRA && m_Progress.phase == 17;
+            score.values[3] = timed ? m_Progress.phase_frame : m_Points;
+            score.values[4] = timed ? m_Points : m_Progress.frames;
         }
-        score.values[3] = m_Points;
     }
     return (RECORDER_STATE) {
         .playing = M_IsPlaying(),

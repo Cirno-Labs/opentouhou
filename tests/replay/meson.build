@@ -124,8 +124,8 @@ endforeach
 # Tests exercise that public descriptor rather than including private source.
 recorder_tests = {
   '02': {'sources': ['program', 'player', 'score', 'scene', 'fake'], 'objects': test_host_fake},
-  '04': {'sources': ['program', 'player', 'score', 'gameplay', 'font_assets'], 'extra': ['../th04/sound.c']},
-  '05': {'sources': ['program', 'player', 'score', 'gameplay']},
+  '04': {'sources': ['program', 'player', 'score', 'gameplay', 'font_assets', 'boss'], 'extra': ['../th04/sound.c']},
+  '05': {'sources': ['program', 'player', 'score', 'gameplay', 'boss']},
   '06': {'sources': ['player']},
   '07': {'sources': ['player']},
   '08': {'sources': ['player']},
