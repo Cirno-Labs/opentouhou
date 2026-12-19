@@ -5,6 +5,7 @@
 #include "th09/game_time.h"
 #include "th09/menu.h"
 #include "th09/progress.h"
+#include "th09/replay.h"
 #include "th09/scene.h"
 #include "th09/scenes/options.h"
 #include "th09/screen_effect.h"
@@ -40,6 +41,7 @@ typedef enum {
     M_STATE_SCORES,
     M_STATE_REPLAYS,
     M_STATE_MUSIC_ROOM,
+    M_STATE_SCORE_ENTRY,
     M_STATE_LEAVE,
 } M_STATE;
 
@@ -81,6 +83,7 @@ typedef struct {
     // Set after a replay that the replay menu started, to open that menu
     // again as the title menu shows.
     bool to_replays;
+    bool to_score_entry;
     bool added;
 } M_TITLE;
 
@@ -180,18 +183,24 @@ static CHAIN_STATUS M_EnterTitle(M_TITLE *const title)
 {
     if (title->input_lockout == 0) {
         const M_STATE prev = title->prev_state;
-        if (prev == M_STATE_BOOT || prev == M_STATE_MUSIC_ROOM) {
+        if (prev == M_STATE_BOOT || prev == M_STATE_MUSIC_ROOM
+            || prev == M_STATE_SCORE_ENTRY) {
             Menu_PlayMusic(0);
         }
         if (prev == M_STATE_BOOT || prev == M_STATE_SELECT
             || prev == M_STATE_SCORES || prev == M_STATE_REPLAYS
-            || prev == M_STATE_MUSIC_ROOM) {
+            || prev == M_STATE_MUSIC_ROOM || prev == M_STATE_SCORE_ENTRY) {
             const RESULT result = Anm_LoadSurface(0, "title/title00.png");
             if (!IS_OK(result)) {
                 return M_FailLoad(result);
             }
         }
         Menu_StartSprites();
+        if (title->to_score_entry) {
+            title->to_score_entry = false;
+            M_Push(title, M_STATE_SCORE_ENTRY, SCENE_EVENT_SCORE_ENTRY);
+            return CHAIN_CONTINUE;
+        }
         Menu_Interrupt(2);
         Menu_StepSprites();
         if (!M_IsExtraOpen()) {
@@ -382,6 +391,7 @@ static CHAIN_STATUS M_Update(void)
     case M_STATE_SCORES:
     case M_STATE_REPLAYS:
     case M_STATE_MUSIC_ROOM:
+    case M_STATE_SCORE_ENTRY:
         status = M_UpdatePushed(title);
         break;
     case M_STATE_BOOT:
@@ -421,6 +431,7 @@ static RESULT M_Begin(const SCENE from)
         Session_SetCharacter(SIDE_P1, CHARACTER_REIMU);
         Session_SetCharacter(SIDE_P2, CHARACTER_MARISA);
     }
+    title->to_score_entry = g_SceneStack->event == SCENE_EVENT_SCORE_ENTRY;
     title->to_replays = g_Session->run.in_replay && !g_Session->run.in_demo;
     // session: after a game the cursor goes to the mode's entry.
     M_SetState(title, M_STATE_TITLE);

@@ -11,9 +11,10 @@
 // START_STATE, which a subscriber may change.
 #define GAME_EVENT_START "game/start"
 
-// Holds what the game starts with: the RNG seed and the settings.
+// Holds the startup RNG seed, calendar date and settings.
 typedef struct {
     uint16_t rng_seed;
+    uint32_t date; // YYYYMMDD, sampled outside ticks
     SETTINGS settings;
 } START_STATE;
 

@@ -8,6 +8,7 @@
 #include "th09/scenes/options.h"
 #include "th09/scenes/pause.h"
 #include "th09/scenes/replays.h"
+#include "th09/scenes/score_entry.h"
 #include "th09/scenes/scores.h"
 #include "th09/scenes/select.h"
 #include "th09/scenes/title.h"
@@ -17,11 +18,17 @@
 #include "stg/chain.h"
 
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
-    [SCENE_TITLE] = &g_SceneTitle,          [SCENE_GAMEPLAY] = &g_SceneGameplay,
-    [SCENE_OPTIONS] = &g_SceneOptions,      [SCENE_SELECT] = &g_SceneSelect,
-    [SCENE_SCORES] = &g_SceneScores,        [SCENE_REPLAYS] = &g_SceneReplays,
-    [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom, [SCENE_ENDING] = &g_SceneEnding,
-    [SCENE_GAME_OVER] = &g_SceneGameOver,   [SCENE_PAUSE] = &g_ScenePause,
+    [SCENE_SCORE_ENTRY] = &g_SceneScoreEntry,
+    [SCENE_TITLE] = &g_SceneTitle,
+    [SCENE_GAMEPLAY] = &g_SceneGameplay,
+    [SCENE_OPTIONS] = &g_SceneOptions,
+    [SCENE_SELECT] = &g_SceneSelect,
+    [SCENE_SCORES] = &g_SceneScores,
+    [SCENE_REPLAYS] = &g_SceneReplays,
+    [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
+    [SCENE_ENDING] = &g_SceneEnding,
+    [SCENE_GAME_OVER] = &g_SceneGameOver,
+    [SCENE_PAUSE] = &g_ScenePause,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
@@ -30,6 +37,7 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_START, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_OPEN_OPTIONS, .push = SCENE_OPTIONS },
         { .on = SCENE_EVENT_OPEN_SCORES, .push = SCENE_SCORES },
+        { .on = SCENE_EVENT_SCORE_ENTRY, .push = SCENE_SCORE_ENTRY },
         { .on = SCENE_EVENT_OPEN_REPLAYS, .push = SCENE_REPLAYS },
         { .on = SCENE_EVENT_OPEN_MUSIC_ROOM, .push = SCENE_MUSIC_ROOM },
         { .on = SCENE_EVENT_SHUTDOWN, .pop = true },
@@ -40,6 +48,8 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_RESTART, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_OUT_OF_LIVES, .push = SCENE_GAME_OVER },
         { .on = SCENE_EVENT_PAUSE, .push = SCENE_PAUSE },
+        { .on = SCENE_EVENT_MATCH_OVER, .push = SCENE_SCORE_ENTRY },
+        { .on = SCENE_EVENT_SCORE_ENTRY, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_GAME_CLEAR, .switch_to = SCENE_ENDING },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_SHUTDOWN, .pop = true }),
@@ -51,7 +61,10 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_GAME_OVER] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_PAUSE] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_SCORE_ENTRY] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_ENDING] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_SCORE_ENTRY, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_SHUTDOWN, .pop = true }),
 };

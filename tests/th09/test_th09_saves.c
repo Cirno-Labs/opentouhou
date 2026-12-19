@@ -596,7 +596,7 @@ TEST(write_then_read_round_trips_every_record)
     const SCORE_FILE empty = {};
     M_LoadRecords(&empty);
     m_Lists[4][15].entries[2].score = 123456;
-    m_Lists[4][15].entries[2].reserved_27[4] = 0x5a;
+    m_Lists[4][15].entries[2].continues_used = 0x5a;
     m_LastName.name[0] = 'Z';
     m_PlayStats.header.magic = 0x54534c50;
     m_PlayStats.header.size = M_PLAY_STATS_SIZE;

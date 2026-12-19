@@ -71,6 +71,7 @@ typedef struct {
 static const CRYPT_KEY m_ScoreKey = { 0x3a, 0xcd, 0x100, 0xc00 };
 
 static M_SAVES m_Saves;
+static char m_Date[9] = "00/01/01";
 
 static uint8_t M_RotateKey(const uint8_t key)
 {
@@ -192,7 +193,8 @@ static void M_ReadHighScore(READER *const reader, HIGH_SCORE *const out)
     out->reserved_17 = Reader_ReadU8(reader);
     Reader_ReadBytes(reader, out->name, sizeof(out->name));
     Reader_ReadBytes(reader, out->date, sizeof(out->date));
-    Reader_ReadBytes(reader, out->reserved_27, sizeof(out->reserved_27));
+    out->reserved_2a = Reader_ReadU8(reader);
+    out->continues_used = Reader_ReadU8(reader);
 }
 
 static void M_Decrypt(uint8_t *const data, const int32_t size)
@@ -318,7 +320,7 @@ void Saves_ResetHighScores(
         entry->difficulty = (uint8_t)difficulty;
         entry->rank = (uint8_t)i;
         memcpy(entry->name, "No Name ", sizeof(entry->name));
-        memcpy(entry->date, "--/--", sizeof(entry->date));
+        memcpy(entry->date, "--/--", 6);
     }
 }
 
@@ -448,7 +450,8 @@ static void M_WriteHighScore(
     Writer_WriteU8(writer, entry->reserved_17);
     Writer_WriteBytes(writer, entry->name, sizeof(entry->name));
     Writer_WriteBytes(writer, entry->date, sizeof(entry->date));
-    Writer_WriteBytes(writer, entry->reserved_27, sizeof(entry->reserved_27));
+    Writer_WriteU8(writer, entry->reserved_2a);
+    Writer_WriteU8(writer, entry->continues_used);
 }
 
 static void M_WriteHighScores(
@@ -948,4 +951,14 @@ const SAVED_REPLAY *Saves_GetSlot(const int32_t slot)
 const SAVED_REPLAY *Saves_GetUserReplay(const int32_t index)
 {
     return &m_Saves.user[index];
+}
+
+void Saves_SetDate(const char *const date)
+{
+    snprintf(m_Date, sizeof(m_Date), "%s", date);
+}
+
+const char *Saves_GetDate(void)
+{
+    return m_Date;
 }

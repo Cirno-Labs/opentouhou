@@ -2,12 +2,15 @@
 
 #include "th09/buttons.h"
 #include "th09/gui.h"
+#include "th09/saves.h"
 #include "th09/session.h"
 #include "th09/settings.h"
 
 #include "core/base/cp932.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/base/string.h"
+#include "core/host.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
 #include "stg/chain.h"
@@ -16,11 +19,8 @@
 #include "stg/replay_files.h"
 
 #include <limits.h>
+#include <stdio.h>
 #include <string.h>
-
-// session: recording plugs in here as playback does. It adds its calc at
-// priority 0x1a and the latch of the inputs at 7, and stores only the
-// streams of sides that no CPU plays.
 
 #define M_PLAIN_SIZE 0xc0
 #define M_FILL_OFFSET 0x14
@@ -594,6 +594,244 @@ void Replay_Free(REPLAY_FILE *const file)
     Mem_Free(file);
 }
 
+#define M_RECORD_CHUNK_FRAMES 0xe0e
+#define M_RECORD_PRIORITY 0x1a
+#define M_LATCH_PRIORITY 7
+
+typedef struct {
+    REPLAY_FILE *file;
+    REPLAY_ROUND *round;
+    int32_t capacity;
+    int32_t clear_frames;
+    int32_t chunk_frames;
+    int32_t chunk_fps;
+    int32_t fps_base;
+    bool records_frame;
+    uint16_t words[SIDE_COUNT];
+    CHAIN_ELEM calc;
+    CHAIN_ELEM latch;
+} M_RECORD;
+
+static M_RECORD *m_Record;
+
+static const char *const m_RecordCharacters[CHARACTER_COUNT] = {
+    "霊夢",   "魔理沙",     "咲夜",     "妖夢",   "鈴仙", "チルノ",
+    "リリカ", "ミスティア", "てゐ",     "幽香",   "文",   "メディスン",
+    "小町",   "四季映姫",   "メルラン", "ルナサ",
+};
+
+static const char *const m_RecordModes[] = {
+    "Story",          "Extra",          "Match 人 vs 人",
+    "Match 人 vs 式", "Match 式 vs 人", "Match 式 vs 式",
+};
+
+static const char *const m_RecordDifficulties[DIFFICULTY_COUNT] = {
+    "Easy", "Normal", "Hard", "Lunatic", "Extra",
+};
+
+static void M_FreeRound(REPLAY_ROUND *const round)
+{
+    if (round == nullptr) {
+        return;
+    }
+    for (SIDE_ID side = SIDE_P1; side < SIDE_COUNT; side++) {
+        Mem_Free(round->streams[side].frames);
+    }
+    Mem_Free(round->fps);
+    Mem_Free(round);
+}
+
+static RESULT M_RecordAdded(M_RECORD *const record)
+{
+    const int32_t index = g_Session->story.round;
+    FAIL_IF(
+        index < 0 || index >= REPLAY_ROUND_COUNT, "recording has no round %d",
+        index);
+    if (record->file == nullptr) {
+        REPLAY_FILE *const file = Mem_AllocZ(sizeof(REPLAY_FILE));
+        record->file = file;
+        file->difficulty = (uint8_t)g_Session->run.difficulty;
+        file->mode = (uint8_t)g_Session->run.mode;
+        file->match = g_Session->run.match == SESSION_MATCH_NETPLAY
+            ? SESSION_MATCH_HUMAN_VS_HUMAN
+            : (uint8_t)g_Session->run.match;
+        file->exe_size = EXE_SIZE;
+        file->exe_checksum = EXE_CHECKSUM;
+        memcpy(file->exe_version, "0150a", 6);
+        file->version_letter = 'a';
+        file->sub_version = 0x150;
+        file->format_version = 30;
+        memcpy(file->name, "NO NAME", 8);
+        for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+            file->initial_lives[side] = (uint8_t)g_Session->run.lives[side];
+            file->variants[side] = (uint8_t)g_Session->run.variants[side];
+            file->config.charges[side] = (uint8_t)g_Settings->charges[side];
+        }
+    }
+    REPLAY_FILE *const file = record->file;
+    M_FreeRound(file->rounds[index]);
+    REPLAY_ROUND *const round = Mem_AllocZ(sizeof(REPLAY_ROUND));
+    file->rounds[index] = round;
+    record->round = round;
+    record->capacity = 0;
+    record->clear_frames = 0;
+    record->chunk_frames = 0;
+    record->chunk_fps = 0;
+    record->fps_base = 0;
+    for (SIDE_ID side = SIDE_P1; side < SIDE_COUNT; side++) {
+        REPLAY_STREAM *const stream = &round->streams[side];
+        stream->rng_seed = g_Session->run.rng_seed;
+        if (side == SIDE_SHARED) {
+            continue;
+        }
+        stream->score = g_Session->sides[side].score.value;
+        stream->character = (uint8_t)g_Session->run.characters[side];
+        stream->cpu = g_Session->run.cpu[side];
+        stream->lives = (uint8_t)g_Session->sides[side].lives;
+        stream->cpu_level = (uint16_t)g_Session->story.cpu_levels[side];
+    }
+    round->streams[SIDE_P1].stage = (uint8_t)g_Session->match.stage;
+    round->streams[SIDE_P1].stage_choice = (int8_t)g_Session->run.stage_choice;
+    round->streams[SIDE_P1].extends_given = g_Session->sides[SIDE_P1].extends;
+    return OK;
+}
+
+static CHAIN_STATUS M_LatchRecord(void *const arg)
+{
+    M_RECORD *const record = arg;
+    record->records_frame = g_Session->run.playing && !g_Session->run.paused
+        && !g_Session->run.out_of_lives;
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        record->words[side] = g_Buttons[side].word;
+    }
+    record->words[SIDE_SHARED] = g_SystemMatchButtons->word;
+    Random_ResetGenerated();
+    return CHAIN_CONTINUE;
+}
+
+static CHAIN_STATUS M_Record(void *const arg)
+{
+    M_RECORD *const record = arg;
+    if (!record->records_frame) {
+        return CHAIN_CONTINUE;
+    }
+    if (g_Gui->round.state == GUI_ROUND_SCORED && !Gui_IsMsgRunning()
+        && record->clear_frames++ >= 3) {
+        return CHAIN_CONTINUE;
+    }
+    REPLAY_ROUND *const round = record->round;
+    const int32_t frame = round->streams[SIDE_P1].frame_count;
+    if (frame == record->capacity) {
+        record->capacity += M_RECORD_CHUNK_FRAMES;
+        for (SIDE_ID side = SIDE_P1; side < SIDE_COUNT; side++) {
+            round->streams[side].frames = Mem_ReallocArr(
+                round->streams[side].frames, (size_t)record->capacity,
+                sizeof(REPLAY_FRAME));
+        }
+        round->fps = Mem_Realloc(round->fps, (size_t)record->capacity / 30 + 4);
+    }
+    for (SIDE_ID side = SIDE_P1; side < SIDE_COUNT; side++) {
+        REPLAY_STREAM *const stream = &round->streams[side];
+        stream->frames[frame].buttons =
+            side != SIDE_SHARED && stream->cpu != 0 ? 0 : record->words[side];
+        stream->frame_count++;
+    }
+    if (frame % 30 == 0) {
+        float rate = 60.0f;
+        Host_GetTickRate(&rate);
+        if (rate < 0.0f) {
+            rate = 0.0f;
+        } else if (rate > 127.0f) {
+            rate = 127.0f;
+        }
+        const uint8_t fps = (uint8_t)(rate + 0.5f);
+        round->fps[record->fps_base + record->chunk_fps++] = fps;
+    }
+    record->chunk_frames++;
+    // SaveReplay drops the partial FPS sample of each 3598-frame chunk.
+    round->fps_count = record->fps_base + record->chunk_frames / 30;
+    if (record->chunk_frames == M_RECORD_CHUNK_FRAMES) {
+        record->fps_base = round->fps_count;
+        record->chunk_frames = 0;
+        record->chunk_fps = 0;
+    }
+    return CHAIN_CONTINUE;
+}
+
+static void M_RecordDeleted(void *const arg)
+{
+    M_RECORD *const record = arg;
+    Chain_Remove(&record->latch);
+    Replay_Free(record->file);
+    Mem_Free(record);
+    m_Record = nullptr;
+}
+
+static RESULT M_RegisterRecord(void)
+{
+    if (m_Record != nullptr) {
+        return M_RecordAdded(m_Record);
+    }
+    M_RECORD *const record = Mem_AllocZ(sizeof(M_RECORD));
+    m_Record = record;
+    const RESULT result = M_RecordAdded(record);
+    if (!IS_OK(result)) {
+        Replay_Free(record->file);
+        Mem_Free(record);
+        m_Record = nullptr;
+        return result;
+    }
+    Chain_InitElem(&record->calc, M_Record, record);
+    record->calc.deleted = M_RecordDeleted;
+    MUST(Chain_AddCalc(&record->calc, M_RECORD_PRIORITY));
+    Chain_InitElem(&record->latch, M_LatchRecord, record);
+    MUST(Chain_AddCalc(&record->latch, M_LATCH_PRIORITY));
+    M_LatchRecord(record);
+    return OK;
+}
+
+static RESULT M_RecordUser(REPLAY_FILE *const file, const char *const name)
+{
+    const int32_t mode =
+        file->mode == SESSION_MODE_MATCH ? file->match + 2 : file->mode;
+    const int32_t p1 = g_Session->run.characters[SIDE_P1];
+    const int32_t p2 = g_Session->run.characters[SIDE_P2];
+    char *const characters = file->mode == SESSION_MODE_MATCH
+        ? Str_Format(
+              "対戦キャラ\t\t%s vs %s\r\n", m_RecordCharacters[p1],
+              m_RecordCharacters[p2])
+        : Str_Format("使用キャラ\t\t%s\r\n", m_RecordCharacters[p1]);
+    char *const text = Str_Format(
+        "プレイヤー名\t%s\r\nプレイ時刻\t%s\r\n難易度\t\t%s\r\nモード\t\t%"
+        "s\r\n%s"
+        "初期体力\t\t%1.1f vs %1.1f\r\nゲームのバージョン\t%s\r\n",
+        name, Saves_GetDate(), m_RecordDifficulties[file->difficulty],
+        m_RecordModes[mode], characters, (double)file->initial_lives[0] * 0.5,
+        (double)file->initial_lives[1] * 0.5, "東方花映塚 ver 1.50a");
+    Mem_Free(characters);
+    char *encoded = nullptr;
+    const RESULT result = Cp932_Encode(text, strlen(text), &encoded);
+    Mem_Free(text);
+    MUST(result);
+    const size_t size = strlen(encoded) + 1;
+    const size_t padded = (size + 1) & ~(size_t)1;
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    Writer_WriteU32(&writer, 0x52455355);
+    Writer_WriteU32(&writer, (uint32_t)(padded + 12));
+    Writer_WriteU32(&writer, 0);
+    Writer_WriteBytes(&writer, encoded, size);
+    if (padded != size) {
+        Writer_WriteU8(&writer, 0);
+    }
+    Mem_Free(encoded);
+    Mem_Free(file->user);
+    size_t bytes;
+    file->user = Writer_TakeBuffer(&writer, &bytes);
+    file->user_size = (int32_t)bytes;
+    return Writer_Close(&writer);
+}
+
 // Holds the playback session.
 typedef struct {
     char *path;
@@ -736,7 +974,12 @@ static void M_Deleted(void *const arg)
 
 RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
 {
-    FAIL_IF(mode != REPLAY_PLAY, "replay mode %d is not ported", mode);
+    if (mode == REPLAY_RECORD) {
+        FAIL_IF(m_Replay != nullptr, "playback is already running");
+        return M_RegisterRecord();
+    }
+    FAIL_IF(mode != REPLAY_PLAY, "invalid replay mode %d", mode);
+    FAIL_IF(m_Record != nullptr, "recording is already running");
     if (m_Replay != nullptr) {
         return M_PlayAdded(m_Replay);
     }
@@ -755,7 +998,47 @@ RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
 
 void Replay_Discard(void)
 {
+    if (m_Record != nullptr) {
+        Chain_Remove(&m_Record->calc);
+    }
     if (m_Replay != nullptr) {
         Chain_Remove(&m_Replay->calc);
     }
+}
+
+RESULT Replay_Save(const char *const path, const char *const name)
+{
+    FAIL_IF(
+        m_Record == nullptr || m_Record->file == nullptr, "no recorded run");
+    FAIL_IF(
+        path == nullptr || strncmp(path, "replay/", 7) != 0 || path[7] == 0
+            || strchr(path + 7, '/') != nullptr || strchr(path, '\\') != nullptr
+            || strstr(path, "..") != nullptr,
+        "invalid replay path");
+    FAIL_IF(name == nullptr, "replay name is missing");
+    char *encoded = nullptr;
+    MUST(Cp932_Encode(name, strlen(name), &encoded));
+    const size_t length = strlen(encoded);
+    Mem_Free(encoded);
+    FAIL_IF(length > 8, "replay name exceeds eight CP932 bytes");
+    REPLAY_FILE *const file = m_Record->file;
+    MUST(M_RecordUser(file, name));
+    file->saved = 1;
+    snprintf(file->name, sizeof(file->name), "%s", name);
+    snprintf(file->date, sizeof(file->date), "%s", Saves_GetDate());
+    file->random[1] = (uint8_t)(Random_U16InRange(0x80) + 0x40);
+    file->random[2] = (uint8_t)Random_U16InRange(0x100);
+    file->random[0] = (uint8_t)Random_U16InRange(0x100);
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    const RESULT result = Replay_Write(&writer, file);
+    if (!IS_OK(result)) {
+        Result_Ignore(Writer_Close(&writer));
+        return result;
+    }
+    size_t size;
+    uint8_t *const data = Writer_TakeBuffer(&writer, &size);
+    MUST(Writer_Close(&writer));
+    Saves_PutReplayFile(path, data, size);
+    return OK;
 }

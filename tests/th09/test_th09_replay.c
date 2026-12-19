@@ -2,6 +2,7 @@
 #include "th09/buttons.h"
 #include "th09/gui.h"
 #include "th09/replay.h"
+#include "th09/saves.h"
 #include "th09/session.h"
 #include "th09/settings.h"
 
@@ -439,4 +440,140 @@ TEST(playback_fails_without_the_round)
     Session_Reset();
     ReplayFiles_Clear();
     Replay_Free(file);
+}
+
+static CHAIN_STATUS M_ClearCpuButtons(void *const arg)
+{
+    Buttons_Clear(SIDE_P2);
+    return CHAIN_CONTINUE;
+}
+
+static REPLAY_FILE *M_ReadRecording(const char *const path)
+{
+    size_t size;
+    const uint8_t *const bytes = ReplayFiles_Find(path, &size);
+    CHECK(bytes != nullptr);
+    REPLAY_FILE *file = nullptr;
+    if (bytes != nullptr) {
+        CHECK(Result_Log(M_Decode(bytes, size, &file), LOG_LEVEL_ERROR));
+    }
+    return file;
+}
+
+TEST(recording_latches_human_inputs_before_the_cpu_and_keeps_each_round)
+{
+    Chain_Init();
+    Session_Reset();
+    Settings_Reset();
+    Saves_SetDate("26/12/19");
+    Session_SetCpu(SIDE_P2, true);
+    Session_StartStage(true);
+    Session_StartGame(3);
+    Session_PickOpponent();
+    Session_SetRngSeed(0x4567);
+    Session_SetPlaying(true);
+    CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
+    CHAIN_ELEM cpu;
+    Chain_InitElem(&cpu, M_ClearCpuButtons, nullptr);
+    CHECK(Result_Log(Chain_AddCalc(&cpu, 10), LOG_LEVEL_ERROR));
+    for (int32_t i = 0; i < 3605; i++) {
+        const BUTTONS_SAMPLE samples[2] = {
+            { .shoot = i % 2 == 0, .left = i % 2 != 0 },
+            { .right = true },
+        };
+        Buttons_Latch(samples);
+        for (SIDE_ID side = SIDE_P1; side < SIDE_COUNT; side++) {
+            Buttons_Update(side);
+        }
+        Chain_RunCalc();
+    }
+    Session_SetPaused(true);
+    Chain_RunCalc();
+    Session_SetPaused(false);
+    CHECK(
+        Result_Log(Replay_Save("replay/th9_01.rpy", "Koko"), LOG_LEVEL_ERROR));
+    REPLAY_FILE *file = M_ReadRecording("replay/th9_01.rpy");
+    CHECK(file != nullptr);
+    if (file != nullptr) {
+        const REPLAY_ROUND *const round = file->rounds[0];
+        CHECK_EQ_INT(round->streams[SIDE_P1].rng_seed, 0x4567);
+        CHECK_EQ_INT(round->streams[SIDE_P1].frame_count, 3605);
+        CHECK_EQ_INT(
+            round->streams[SIDE_P1].frames[0].buttons, BUTTONS_MASK_shoot);
+        CHECK_EQ_INT(
+            round->streams[SIDE_P1].frames[1].buttons, BUTTONS_MASK_left);
+        CHECK_EQ_INT(round->streams[SIDE_P2].frames[0].buttons, 0);
+        CHECK_EQ_INT(
+            round->streams[SIDE_SHARED].frames[0].buttons,
+            BUTTONS_MASK_shoot | BUTTONS_MASK_right);
+        CHECK_EQ_INT(round->fps_count, 119);
+        CHECK_EQ_STR(file->date, "26/12/19");
+        CHECK_EQ_STR(file->name, "Koko");
+        Replay_Free(file);
+    }
+    Session_SetRound(1);
+    CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
+    Chain_RunCalc();
+    CHECK(
+        Result_Log(Replay_Save("replay/th9_01.rpy", "Koko"), LOG_LEVEL_ERROR));
+    file = M_ReadRecording("replay/th9_01.rpy");
+    if (file != nullptr) {
+        CHECK_EQ_INT(file->rounds[0]->streams[0].frame_count, 3605);
+        CHECK_EQ_INT(file->rounds[1]->streams[0].frame_count, 1);
+        Replay_Free(file);
+    }
+    Replay_Discard();
+    CHECK(!Result_Ignore(Replay_Save("replay/th9_02.rpy", "Koko")));
+    Chain_Shutdown();
+    Saves_Free();
+    ReplayFiles_Clear();
+}
+
+TEST(recording_rejects_an_invalid_round_and_invalid_save_requests)
+{
+    Chain_Init();
+    Session_Reset();
+    Session_SetRound(10);
+    CHECK(!Result_Ignore(Replay_Register(REPLAY_RECORD, nullptr)));
+    Replay_Discard();
+    Session_SetRound(0);
+    Session_SetPlaying(true);
+    CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
+    Chain_RunCalc();
+    CHECK(!Result_Ignore(Replay_Save("score.dat", "Koko")));
+    CHECK(!Result_Ignore(Replay_Save("replay/../score.dat", "Koko")));
+    CHECK(!Result_Ignore(Replay_Save("replay/th9_01.rpy", "NineChars")));
+    Replay_Discard();
+    Chain_Shutdown();
+    Saves_Free();
+}
+
+static CHAIN_STATUS M_PauseAfterLatch(void *const arg)
+{
+    Session_SetPaused(true);
+    return CHAIN_CONTINUE;
+}
+
+TEST(recording_keeps_the_frame_that_opens_a_menu_after_the_latch)
+{
+    Chain_Init();
+    Session_Reset();
+    Session_SetPlaying(true);
+    CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
+    CHAIN_ELEM pause;
+    Chain_InitElem(&pause, M_PauseAfterLatch, nullptr);
+    CHECK(Result_Log(Chain_AddCalc(&pause, 20), LOG_LEVEL_ERROR));
+    Chain_RunCalc();
+    Chain_RunCalc();
+    CHECK(
+        Result_Log(Replay_Save("replay/th9_01.rpy", "Koko"), LOG_LEVEL_ERROR));
+    REPLAY_FILE *const file = M_ReadRecording("replay/th9_01.rpy");
+    if (file != nullptr) {
+        CHECK_EQ_INT(file->rounds[0]->streams[0].frame_count, 1);
+        Replay_Free(file);
+    }
+    Replay_Discard();
+    Chain_Shutdown();
+    Saves_Free();
+    ReplayFiles_Clear();
 }

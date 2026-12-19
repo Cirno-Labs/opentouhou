@@ -122,7 +122,7 @@ typedef struct {
     uint8_t characters[REPLAY_ROUND_COUNT][2];
 } REPLAY_SUMMARY;
 
-// Names what a replay session does. Only playback is ported.
+// Names whether a replay session records or plays a run.
 typedef enum {
     REPLAY_RECORD = 0,
     REPLAY_PLAY = 1,
@@ -153,9 +153,16 @@ void Replay_Summarize(const REPLAY_FILE *file, REPLAY_SUMMARY *out);
 // the session's story round into the session: the characters and who
 // plays them, the stage, the difficulty, the lives and scores, and the RNG
 // seed. Each calc that a match plays, at priority 6, the round's streams
-// of P1 and P2 become their buttons. Fails without the file or the round,
-// and for REPLAY_RECORD.
+// of P1 and P2 become their buttons. Fails without the file or the round.
+// REPLAY_RECORD latches inputs at priority 7 and records at 0x1a; path is
+// unused. It retains each round until Replay_Discard.
 RESULT Replay_Register(REPLAY_MODE mode, const char *path);
 
-// Ends playback and frees its file. Does nothing without a session.
+// Ends recording or playback and frees its file. Does nothing without a
+// session.
 void Replay_Discard(void);
+
+// Saves a recorded run to a replay/ path with a UTF-8 name that fits eight
+// CP932 bytes. Queues the bytes for Saves_Write. Fails without a recording,
+// for an invalid path or name, or when serialization fails.
+RESULT Replay_Save(const char *path, const char *name);

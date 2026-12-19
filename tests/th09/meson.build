@@ -92,6 +92,10 @@ th09_tests = {
     'th09/msg_patches': {
       'libs': [mods_lib],
     },
+    'th09/score_entry': {
+      'sources': th09_menu,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th09/gui': {
       'sources': th09_menu,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],

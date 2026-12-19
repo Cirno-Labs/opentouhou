@@ -27,6 +27,7 @@ static void M_Start(void *const arg, void *const data)
 {
     START_STATE *const start = data;
     start->rng_seed = 0;
+    start->date = 20000101;
     start->settings.music = SETTINGS_MUSIC_OFF;
     start->settings.sound = false;
 }

@@ -25,6 +25,7 @@
 #include "stg/random.h"
 #include "stg/replay_files.h"
 
+#include <stdio.h>
 #include <time.h>
 
 static bool m_GameInitialized;
@@ -68,11 +69,23 @@ static RESULT M_Init(void)
     MUST(Game_Init());
     // Seeds the RNG from the clock once, outside the ticks, as the original
     // seeds it at start. Replays restore their own seeds.
+    const time_t now = time(nullptr);
+    const struct tm *const local = localtime(&now);
+    const uint32_t date = local != nullptr
+        ? (uint32_t)(local->tm_year + 1900) * 10000
+            + (uint32_t)(local->tm_mon + 1) * 100 + (uint32_t)local->tm_mday
+        : 20000101;
     START_STATE start = {
+        .date = date,
         .rng_seed = (uint16_t)time(nullptr),
         .settings = *g_Settings,
     };
     Hook_Call(GAME_EVENT_START, &start);
+    char date_text[9];
+    snprintf(
+        date_text, sizeof(date_text), "%.2u/%.2u/%.2u",
+        start.date / 10000 % 100, start.date / 100 % 100, start.date % 100);
+    Saves_SetDate(date_text);
     Random_Seed(start.rng_seed);
     Settings_Set(&start.settings);
     return OK;

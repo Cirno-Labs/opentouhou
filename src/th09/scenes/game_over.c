@@ -147,7 +147,10 @@ static CHAIN_STATUS M_Update(void)
     // the title itself after a replay.
     if (g_Session->run.in_replay
         || g_Session->sides[SIDE_P1].continues_used >= M_MAX_CONTINUES) {
-        M_Leave(SCENE_EVENT_DONE);
+        M_Leave(
+            g_Session->run.in_replay //
+                ? SCENE_EVENT_DONE
+                : SCENE_EVENT_SCORE_ENTRY);
         return CHAIN_CONTINUE;
     }
     switch (menu->state) {
@@ -162,7 +165,10 @@ static CHAIN_STATUS M_Update(void)
     case M_GIVING_UP:
         if (menu->state_frames >= M_CLOSE_FRAMES) {
             M_Hide(menu->sprites);
-            M_Leave(SCENE_EVENT_DONE);
+            M_Leave(
+                g_Session->run.in_replay //
+                    ? SCENE_EVENT_DONE
+                    : SCENE_EVENT_SCORE_ENTRY);
             return CHAIN_CONTINUE;
         }
         break;

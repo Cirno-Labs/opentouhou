@@ -10,6 +10,7 @@
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 // Hooks retail th09 1.50a for the retail backend, as th09retail.dll.
 
@@ -218,6 +219,13 @@ static void __attribute__((thiscall)) M_FinishLoadingSprites(void *const app)
     }
 }
 
+// Pins the calendar outside the original's wall clock, as the native
+// startup hook does, so post-game dates stay reproducible.
+static void __attribute__((fastcall)) M_FormatDate(char *const date)
+{
+    memcpy(date, "00/01/01", 9);
+}
+
 // Keeps the MainMenu that the title's calc runs, for M_Idle.
 static int __attribute__((fastcall)) M_MainMenuOnUpdate(void *const menu)
 {
@@ -228,6 +236,8 @@ static int __attribute__((fastcall)) M_MainMenuOnUpdate(void *const menu)
 
 static RESULT M_Hook(void *const context)
 {
+    MUST(Patch_Call(
+        RETAIL_FORMAT_DATE_CALL, RETAIL_FORMAT_DATE, (uintptr_t)M_FormatDate));
     MUST(Patch_Call(
         RETAIL_RUN_CALC_CHAIN_CALL, RETAIL_RUN_CALC_CHAIN,
         (uintptr_t)M_RunCalcChain));

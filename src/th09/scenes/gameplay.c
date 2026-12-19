@@ -37,6 +37,7 @@ static const PLAYER_STRATEGY *const m_Strategies[2] = {
 static const int32_t m_PlayerLevels[DIFFICULTY_COUNT] = { 1, 1, 4, 8, 10 };
 
 static GAMEPLAY m_Gameplay;
+static bool m_MatchOver;
 
 const GAMEPLAY *const g_Gameplay = &m_Gameplay;
 
@@ -48,9 +49,7 @@ static RESULT M_PickOpponent(void)
     if (!g_Session->run.in_replay) {
         Session_SetRngSeed(g_Random->seed);
         Session_PickOpponent();
-        // replay: start recording, or, from the next stage, record the
-        // next stage.
-        return OK;
+        return Replay_Register(REPLAY_RECORD, nullptr);
     }
     MUST(Replay_Register(REPLAY_PLAY, m_Gameplay.replay_path));
     Session_PickOpponent();
@@ -150,15 +149,34 @@ static CHAIN_STATUS M_CalcGui(void *const arg)
     case GUI_NEXT_REPLAY_END:
         Scene_Notify(SCENE_EVENT_DONE);
         break;
+    case GUI_NEXT_MATCH_OVER:
+        if (!m_MatchOver) {
+            m_MatchOver = true;
+            if (!g_Session->run.in_replay) {
+                Scene_Notify(SCENE_EVENT_MATCH_OVER);
+            }
+        }
+        break;
     default:
-        // ascii: the menu after a match.
         break;
     }
     return CHAIN_CONTINUE;
 }
 
+static void M_BeginCalc(void)
+{
+    if (m_MatchOver && g_Session->run.in_replay) {
+        Scene_Notify(SCENE_EVENT_DONE);
+    }
+}
+
 static CHAIN_STATUS M_Update(void)
 {
+    // A replay's remaining fast-forward calcs keep the finished match;
+    // the original applies its scene change at the next display frame.
+    if (m_MatchOver && g_Session->run.in_replay) {
+        return CHAIN_STOP;
+    }
     // sound: the first calc after loading plays the match's music.
     if (!g_Session->run.in_demo && !g_Session->run.out_of_lives
         && !g_Session->run.paused
@@ -197,6 +215,7 @@ static CHAIN_STATUS M_Update(void)
 
 static RESULT M_Begin(const SCENE from)
 {
+    m_MatchOver = false;
     if (g_SceneStack->payload != nullptr) {
         ASSERT(g_SceneStack->payload_size == sizeof(SCENE_EVENT_START_ARGS));
         M_Start(g_SceneStack->payload);
@@ -278,6 +297,7 @@ static void M_End(const SCENE to)
     Session_EndScore();
     Session_EndMatch();
     Session_SetPlaying(false);
+    Session_SetPaused(false);
     Buttons_SetJoined(false);
     Session_SetOutOfLives(false);
     // saves: fill the high score entry from P1's score and character.
@@ -285,7 +305,11 @@ static void M_End(const SCENE to)
     // still queued. A match that frees its resources ends its replay.
     M_RemoveModules();
     if (to != SCENE_GAMEPLAY) {
-        Replay_Discard();
+        if (g_Session->run.in_replay
+            || (to != SCENE_ENDING
+                && g_SceneStack->event != SCENE_EVENT_SCORE_ENTRY)) {
+            Replay_Discard();
+        }
         Network_Close();
     }
 }
@@ -293,11 +317,13 @@ static void M_End(const SCENE to)
 void Gameplay_Reset(void)
 {
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
+    m_MatchOver = false;
 }
 
 const SCENE_STRATEGY g_SceneGameplay = {
     .begin = M_Begin,
     .update = M_Update,
+    .begin_calc = M_BeginCalc,
     .end = M_End,
     .calc_priority = M_CALC_PRIORITY,
 };
