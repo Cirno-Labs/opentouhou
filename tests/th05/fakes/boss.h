@@ -1,0 +1,6 @@
+#pragma once
+
+#include "th05/boss.h"
+
+extern uint8_t fake_BossPhase;
+extern int16_t fake_BossPhaseFrame;

@@ -1,5 +1,6 @@
 #include "replay/recorder.h"
 #include "tests/test.h"
+#include "tests/th05/fakes/boss.h"
 #include "tests/th05/fakes/gameplay.h"
 #include "tests/th05/fakes/player.h"
 #include "tests/th05/fakes/program.h"
@@ -61,6 +62,7 @@ TEST(actual_recorder_prefers_damage_to_waiting)
 {
     M_Start();
     const INPUT_SAMPLE input = {};
+    fake_BossPhase = 2;
     fake_Score.digits[1] = 2;
     fake_Gameplay.frame++;
     fake_Gameplay.total_frames++;
@@ -72,6 +74,40 @@ TEST(actual_recorder_prefers_damage_to_waiting)
     fake_Gameplay.total_frames += 100;
     CHECK(m_Game.tick(&input));
     CHECK(RecorderScore_Compare(damage, m_Game.sample().score) > 0);
+}
+
+TEST(actual_recorder_timed_final_prefers_survival_to_score_windfalls)
+{
+    M_Start();
+    const INPUT_SAMPLE input = {};
+    fake_BossPhase = 17;
+    fake_BossPhaseFrame = 100;
+    fake_Score.digits[1] = 9;
+    CHECK(m_Game.tick(&input));
+    const RECORDER_SCORE windfall = m_Game.sample().score;
+    fake_BossPhaseFrame++;
+    fake_Score.digits[1] = 1;
+    fake_Gameplay.total_frames++;
+    CHECK(m_Game.tick(&input));
+    CHECK(RecorderScore_Compare(m_Game.sample().score, windfall) > 0);
+}
+
+TEST(actual_recorder_clear_keeps_cached_final_clock_after_owner_ends)
+{
+    M_Start();
+    const INPUT_SAMPLE input = {};
+    fake_BossPhase = 17;
+    fake_BossPhaseFrame = 4000;
+    CHECK(m_Game.tick(&input));
+    const RECORDER_SCORE surviving = m_Game.sample().score;
+    TestSession_Edit()->end_sequence = END_SEQUENCE_EXTRA;
+    fake_ProgramKind = PROGRAM_ENDING;
+    Boss_End();
+    CHECK(m_Game.tick(&input));
+    const RECORDER_STATE cleared = m_Game.sample();
+    CHECK(cleared.ended);
+    CHECK_EQ_INT(cleared.score.values[3], 4000);
+    CHECK(RecorderScore_Compare(cleared.score, surviving) > 0);
 }
 
 TEST(actual_recorder_counts_pending_misses_once_and_baselines_new_runs)

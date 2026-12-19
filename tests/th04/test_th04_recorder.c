@@ -1,5 +1,6 @@
 #include "replay/recorder.h"
 #include "tests/test.h"
+#include "tests/th04/fakes/boss.h"
 #include "tests/th04/fakes/gameplay.h"
 #include "tests/th04/fakes/player.h"
 #include "tests/th04/fakes/program.h"
@@ -61,6 +62,7 @@ TEST(actual_recorder_prefers_damage_to_waiting)
 {
     M_Start();
     const INPUT_SAMPLE input = {};
+    fake_BossPhase = 2;
     fake_Score.digits[1] = 2;
     fake_Gameplay.frame++;
     fake_Gameplay.total_frames++;
@@ -72,6 +74,71 @@ TEST(actual_recorder_prefers_damage_to_waiting)
     fake_Gameplay.total_frames += 100;
     CHECK(m_Game.tick(&input));
     CHECK(RecorderScore_Compare(damage, m_Game.sample().score) > 0);
+}
+
+TEST(actual_recorder_timed_patterns_prefer_survival_to_score_windfalls)
+{
+    for (uint8_t phase = 6; phase <= 8; phase++) {
+        M_Start();
+        const INPUT_SAMPLE input = {};
+        fake_BossPhase = phase;
+        fake_Gameplay.frame++;
+        CHECK(m_Game.tick(&input));
+        fake_Score.digits[1] = 9;
+        fake_Gameplay.frame += 10;
+        CHECK(m_Game.tick(&input));
+        const RECORDER_SCORE windfall = m_Game.sample().score;
+        // A later surviving candidate can score less without being further
+        // from the timed phase's end. Points need not mean boss damage.
+        fake_Score.digits[1] = 1;
+        fake_Gameplay.frame++;
+        CHECK(m_Game.tick(&input));
+        CHECK(RecorderScore_Compare(m_Game.sample().score, windfall) > 0);
+    }
+}
+
+TEST(actual_recorder_timed_clock_excludes_earlier_phase_waiting)
+{
+    M_Start();
+    const INPUT_SAMPLE input = {};
+    fake_BossPhase = 7;
+    fake_Gameplay.frame = 1000;
+    CHECK(m_Game.tick(&input));
+    fake_BossPhase = 8;
+    fake_Gameplay.frame++;
+    CHECK(m_Game.tick(&input));
+    fake_Gameplay.frame += 50;
+    CHECK(m_Game.tick(&input));
+    const RECORDER_SCORE further = m_Game.sample().score;
+
+    M_Start();
+    fake_BossPhase = 7;
+    fake_Gameplay.frame = 50000;
+    CHECK(m_Game.tick(&input));
+    fake_BossPhase = 8;
+    fake_Gameplay.frame++;
+    CHECK(m_Game.tick(&input));
+    fake_Gameplay.frame += 20;
+    CHECK(m_Game.tick(&input));
+    CHECK(RecorderScore_Compare(further, m_Game.sample().score) > 0);
+}
+
+TEST(actual_recorder_clear_outweighs_timed_progress_after_owner_ends)
+{
+    M_Start();
+    const INPUT_SAMPLE input = {};
+    fake_BossPhase = 8;
+    CHECK(m_Game.tick(&input));
+    fake_Gameplay.frame += 4000;
+    CHECK(m_Game.tick(&input));
+    const RECORDER_SCORE surviving = m_Game.sample().score;
+    TestSession_Edit()->end_sequence = END_SEQUENCE_EXTRA;
+    fake_ProgramKind = PROGRAM_ENDING;
+    Boss_End();
+    CHECK(m_Game.tick(&input));
+    const RECORDER_STATE cleared = m_Game.sample();
+    CHECK(cleared.ended);
+    CHECK(RecorderScore_Compare(cleared.score, surviving) > 0);
 }
 
 TEST(actual_recorder_counts_pending_misses_once_and_baselines_new_runs)
