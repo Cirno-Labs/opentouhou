@@ -51,6 +51,18 @@ TEST(the_name_follows_the_last_separator)
     CHECK_EQ_STR(Path_GetName(""), "");
 }
 
+TEST(absolute_paths_start_at_a_root_or_a_drive)
+{
+    CHECK(Path_IsAbsolute("/home/user/a.rpy"));
+    CHECK(Path_IsAbsolute("\\server\\share"));
+    CHECK(Path_IsAbsolute("C:/games/th09"));
+    CHECK(Path_IsAbsolute("d:\\games"));
+    CHECK(!Path_IsAbsolute("replay/a.rpy"));
+    CHECK(!Path_IsAbsolute("a.rpy"));
+    CHECK(!Path_IsAbsolute("C:games"));
+    CHECK(!Path_IsAbsolute(""));
+}
+
 TEST(the_executable_directory_holds_the_executable)
 {
     const char *const directory = Path_GetExeDir();

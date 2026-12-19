@@ -12,6 +12,8 @@
 #include "core/base/utils.h"
 #include "core/host.h"
 #include "core/host/null.h"
+#include "core/io/file.h"
+#include "core/io/path.h"
 #include "core/io/reader.h"
 #include "core/vfs.h"
 
@@ -592,6 +594,37 @@ TEST(a_plan_names_the_line_of_its_first_error)
     CHECK(!Result_Ignore(RecorderPlan_Parse(
         "game toy\nenter now\n", &m_Game, nullptr, kinds, 1, &arena, &plan)));
     Arena_Free(&arena);
+}
+
+TEST(a_plan_file_reads_absolute_names_as_they_are)
+{
+    char *const dir = TestDir_Prepare("plan_files");
+    char *const plan_dir = TestDir_Join(dir, "plan");
+    char *const beside = TestDir_Join(plan_dir, "beside.txt");
+    char *const elsewhere = TestDir_Join(dir, "elsewhere.txt");
+    CHECK(Result_Ignore(File_MakeDir(plan_dir)));
+    TestDir_Write(beside, "near", 4);
+    TestDir_Write(elsewhere, "far", 3);
+    CHECK(Path_IsAbsolute(elsewhere));
+    const RECORDER_PLAN_FILES files = { .dir = plan_dir };
+    const RECORDER_PLAN_STEP step = { .files = &files };
+    ARENA arena;
+    Arena_Create(&arena, "test", 65536);
+    const void *data;
+    size_t size;
+    CHECK(Result_Ignore(
+        RecorderPlan_ReadFile(&step, "beside.txt", &arena, &data, &size)));
+    CHECK_EQ_INT((int32_t)size, 4);
+    CHECK(memcmp(data, "near", 4) == 0);
+    CHECK(Result_Ignore(
+        RecorderPlan_ReadFile(&step, elsewhere, &arena, &data, &size)));
+    CHECK_EQ_INT((int32_t)size, 3);
+    CHECK(memcmp(data, "far", 3) == 0);
+    Arena_Free(&arena);
+    Mem_Free(elsewhere);
+    Mem_Free(beside);
+    Mem_Free(plan_dir);
+    Mem_Free(dir);
 }
 
 TEST(set_takes_the_start_fields_of_the_harness)

@@ -424,7 +424,8 @@ RESULT RecorderPlan_ReadFile(
             return OK;
         }
     }
-    char *const path = files->dir != nullptr
+    // An absolute name stays as it is; a relative one is beside the plan.
+    char *const path = files->dir != nullptr && !Path_IsAbsolute(name)
         ? Path_Join(Arena_Allocator(arena), files->dir, name)
         : Str_DupWith(Arena_Allocator(arena), name);
     READER reader;
