@@ -199,10 +199,10 @@ LAYERS = {
         "tests/pc98/fakes/",
         "tests/th03/",
     ],
-    "tests/th06": [*GAME, "th06/", *TEST_HELPERS, "tests/th06/"],
-    "tests/th07": [*GAME, "th07/", *TEST_HELPERS, "tests/th07/"],
-    "tests/th08": [*GAME, "th08/", *TEST_HELPERS, "tests/th08/"],
-    "tests/th09": [*GAME, "th09/", *TEST_HELPERS, "tests/th09/"],
+    "tests/th06": ["replay/recorder.h", *GAME, "th06/", *TEST_HELPERS, "tests/th06/"],
+    "tests/th07": ["replay/recorder.h", *GAME, "th07/", *TEST_HELPERS, "tests/th07/"],
+    "tests/th08": ["replay/recorder.h", *GAME, "th08/", *TEST_HELPERS, "tests/th08/"],
+    "tests/th09": ["replay/recorder.h", *GAME, "th09/", *TEST_HELPERS, "tests/th09/"],
 }
 INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]*)"')
 WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")

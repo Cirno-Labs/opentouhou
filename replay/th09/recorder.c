@@ -256,6 +256,7 @@ static RESULT M_LoadReplay(
             if (i < shared->frame_count) {
                 presses[i] |= shared->frames[i].buttons;
             }
+            presses[i] &= ~(uint32_t)BUTTONS_MASK_menu;
         }
         out->stages[s] = (RECORDER_REPLAY_STAGE) {
             .present = true,

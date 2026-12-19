@@ -96,3 +96,26 @@ test(
   ),
   suite: 'unit',
 )
+
+foreach game : ['06', '07', '08', '09']
+  prefix = 'th' + game
+  entry = static_library(
+    prefix + '_recorder_replay_test_entry',
+    '../../replay' / prefix / 'recorder.c',
+    c_args: ['-Dmain=RecorderProgram_Main'],
+    implicit_include_directories: false,
+    dependencies: [core_dep, sdl3],
+    build_by_default: false,
+  )
+  test(
+    'replay/' + prefix + '/recorder_replay',
+    executable(
+      'test_' + prefix + '_recorder_replay',
+      '..' / prefix / ('test_' + prefix + '_recorder_replay.c'),
+      implicit_include_directories: false,
+      link_with: [test_lib, entry, bot_lib, core_host_fonts_lib, get_variable(prefix + '_harness_lib'), get_variable(prefix + '_lib'), core_scene_lib, harness_lib, builtin_libs[prefix]],
+      dependencies: [core_dep, test_deps, sdl3],
+    ),
+    suite: 'unit',
+  )
+endforeach
