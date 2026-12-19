@@ -183,6 +183,11 @@ The verbs:
   game's own budget), the recorder keeps its best run. With `minimize
   yes`, the search keeps only segments that add a setback, for a game
   over. [search.c](../replay/recorder/steps/search.c) describes it.
+
+  In th04 Extra, boss phase transitions and active gameplay frames rank
+  before points. Surviving Gengetsu's last timed attack is progress even
+  while the stage script's frame counter is stopped. A completed clear
+  outranks an active fight; a Game Over gets no phase or time progress.
 - `save script` or `save replay` writes the input script from boot or
   the game's own replay of the run to `--out`.
 

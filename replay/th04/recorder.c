@@ -2,6 +2,7 @@
 
 #include "replay/recorder/user_files.h"
 #include "replay/th04/harness.h"
+#include "th04/boss.h"
 #include "th04/gameplay.h"
 #include "th04/program.h"
 #include "th04/scene.h"
@@ -20,6 +21,14 @@
 
 // Records a th04 run as th04record, from boot, and saves it as a case
 // script. The expansions walk the menus by keyboard, as a player does.
+
+typedef struct {
+    bool active;
+    uint8_t phase;
+    uint16_t frame;
+    int64_t phase_changes;
+    int64_t frames;
+} M_EXTRA_PROGRESS;
 
 static const char *const m_Scenes[SCENE_COUNT] = {
     [SCENE_OPENING] = "opening",
@@ -149,6 +158,7 @@ static bool m_InGameplay;
 static int32_t m_Frame;
 static int32_t m_Setbacks;
 static uint8_t m_Misses;
+static M_EXTRA_PROGRESS m_ExtraProgress;
 
 static RESULT M_Load(const RECORDER_SESSION *const session)
 {
@@ -166,6 +176,7 @@ static RESULT M_Load(const RECORDER_SESSION *const session)
     m_Frame = 0;
     m_Setbacks = 0;
     m_Misses = 0;
+    m_ExtraProgress = (M_EXTRA_PROGRESS) {};
     m_Initialized = true;
     return g_GameDesc.init();
 }
@@ -174,6 +185,33 @@ static bool M_IsPlaying(void)
 {
     return g_Gameplay->actors_started && g_Gameplay->frame > 0
         && g_Session->demo == 0;
+}
+
+static void M_UpdateExtraProgress(void)
+{
+    if (!m_InGameplay || *g_ProgramKind != PROGRAM_MAIN
+        || g_Session->stage != STAGE_EXTRA || g_Session->demo != 0
+        || !g_Gameplay->actors_started
+        || RecorderGame_GetOpenScene() == SCENE_GAME_OVER) {
+        m_ExtraProgress.active = false;
+        return;
+    }
+    const uint8_t phase = Boss_GetPhase();
+    const uint16_t frame = g_Gameplay->frame;
+    if (!m_ExtraProgress.active) {
+        m_ExtraProgress = (M_EXTRA_PROGRESS) {
+            .active = true,
+            .phase = phase,
+            .frame = frame,
+        };
+        return;
+    }
+    // Mugetsu's final phase gives way to Gengetsu's phase zero. Count the
+    // transitions so that this handover still moves the score forward.
+    m_ExtraProgress.phase_changes += phase != m_ExtraProgress.phase;
+    m_ExtraProgress.frames += (uint16_t)(frame - m_ExtraProgress.frame);
+    m_ExtraProgress.phase = phase;
+    m_ExtraProgress.frame = frame;
 }
 
 static bool M_Tick(const void *const input)
@@ -191,6 +229,7 @@ static bool M_Tick(const void *const input)
         m_Setbacks += (uint8_t)(g_Session->misses - m_Misses);
         m_Misses = g_Session->misses;
     }
+    M_UpdateExtraProgress();
     return running;
 }
 
@@ -208,10 +247,23 @@ static RECORDER_SCORE M_GetScore(void)
     score.values[0] = g_Session->stage;
     const uint8_t *const digits =
         g_Gameplay->begun ? g_Score->digits : g_Session->score;
+    int64_t points = 0;
     for (int i = 7; i >= 1; i--) {
-        score.values[1] = score.values[1] * 10 + digits[i];
+        points = points * 10 + digits[i];
     }
-    score.values[2] = g_Gameplay->std_frames;
+    if (g_Session->stage == STAGE_EXTRA) {
+        score.count = 5;
+        score.values[1] = *g_ProgramKind != PROGRAM_MAIN
+            && g_Session->end_sequence == END_SEQUENCE_EXTRA;
+        if (m_ExtraProgress.active) {
+            score.values[2] = m_ExtraProgress.phase_changes;
+            score.values[3] = m_ExtraProgress.frames;
+        }
+        score.values[4] = points;
+    } else {
+        score.values[1] = points;
+        score.values[2] = g_Gameplay->std_frames;
+    }
     return score;
 }
 
