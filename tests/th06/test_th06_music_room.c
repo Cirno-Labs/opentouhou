@@ -1,4 +1,3 @@
-#include "tests/chain_probe.h"
 #include "tests/gfx_recorder.h"
 #include "tests/scene_test.h"
 #include "tests/test.h"
@@ -300,13 +299,23 @@ TEST(cancel_returns_to_the_title_after_a_confirm_in_the_same_calc)
 {
     M_Setup("cancel", 3);
     M_Run(9);
+    GFX_TEXTURE *const background = Anm_GetTexture(0x29);
+    CHECK(background != nullptr);
     M_Tick((BUTTONS_SAMPLE) { .shoot = true, .bomb = true });
     CHECK(M_Plays("bgm/th06_00.mid"));
-    CHECK(
-        ChainProbe_GetCalc()->next != nullptr
-        && ChainProbe_GetCalc()->next->next == nullptr);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_MUSIC_ROOM);
+    CHECK(Anm_GetTexture(0x29) == background);
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+    bool drew_background = false;
+    for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
+        drew_background |= GfxRecorder_Quad(i)->texture == background;
+    }
+    CHECK(drew_background);
     M_Tick((BUTTONS_SAMPLE) {});
     CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
+    CHECK(Anm_GetTexture(0x29) == nullptr);
     M_Teardown();
 }
 

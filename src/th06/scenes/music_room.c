@@ -245,7 +245,9 @@ static CHAIN_STATUS M_Update(void)
         break;
     case M_STATE_LIST:
         if (M_UpdateList(room)) {
-            return CHAIN_REMOVE;
+            // The queued switch applies in the next calc. Keep this frame's
+            // background and draw until then, as the original does.
+            return CHAIN_CONTINUE;
         }
         break;
     }
