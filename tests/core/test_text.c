@@ -1279,6 +1279,48 @@ TEST(fallback_glyphs_take_the_base_em)
     M_Shutdown();
 }
 
+TEST(default_fallback_glyphs_take_the_em_that_gdi_links)
+{
+    M_Init();
+    const int32_t units = M_Units();
+    // Aroania's proportions, and the em sizes at which GDI links MS UI
+    // Gothic to it on Windows: Microsoft Sans Serif's em at that cell
+    // height, with ems 11 and 13 moved up to 12 and 15 (cells 14 and 16).
+    const int32_t ascent = units * 1896 / 2048;
+    const int32_t descent = units * 700 / 2048;
+    const struct {
+        int32_t cell;
+        float em;
+        float linked;
+    } cases[] = {
+        { 13, 10.0f, 10.0f }, { 14, 11.0f, 12.0f }, { 16, 13.0f, 15.0f },
+        { 17, 13.0f, 14.0f }, { 25, 20.0f, 20.0f }, { 32, 25.0f, 28.0f },
+        { 40, 32.0f, 36.0f },
+    };
+    FONT *const font = M_LoadWithCell(ascent, descent, 32);
+    FONT *const fallback = M_LoadWithEmCell(20);
+    Font_SetDefaultFallback(font, fallback);
+    for (size_t i = 0; i < ARRAY_SIZE(cases); i++) {
+        int32_t offset;
+        CHECK(IS_OK(Font_SetSizeRounded(font, (float)cases[i].cell, &offset)));
+        CHECK(Font_GetEmSize(font) == cases[i].em);
+        M_CheckFallbackEm(fallback, cases[i].linked);
+    }
+    // A fallback whose cell is larger than its em still takes the linked
+    // em, since GDI links at an em size.
+    FONT *const tall = M_LoadWithCell(units, units / 4, 20);
+    Font_SetDefaultFallback(font, tall);
+    int32_t offset;
+    CHECK(IS_OK(Font_SetSizeRounded(font, 32.0f, &offset)));
+    CHECK(Font_GetEmSize(tall) == 28.0f);
+    // A fallback that is not on the default list takes the base em.
+    FONT *const linked = M_LoadWithEmCell(20);
+    Font_SetFallback(font, linked);
+    M_CheckFallbackEm(linked, Font_GetEmSize(font));
+    Font_Close(font);
+    M_Shutdown();
+}
+
 // Opens the font under test as M_LoadWithCell does, without character
 // maps, so that it maps no text and its fallback draws it all.
 static FONT *M_LoadWithoutGlyphs(
