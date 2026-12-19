@@ -1,10 +1,12 @@
 #include "tests/chain_probe.h"
+#include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "tests/th09/th09_data.h"
 #include "tests/th09/th09_menu_setup.h"
 #include "th09/buttons.h"
 #include "th09/gui.h"
 #include "th09/player.h"
+#include "th09/playfield.h"
 #include "th09/session.h"
 
 #include "stg/chain.h"
@@ -26,6 +28,28 @@ static const uint8_t m_Enter[] = {
     M_INSTR(0, GUI_MSG_OP_ENTER, 4), M_I32(0),
     M_INSTR(0, GUI_MSG_OP_ENTER, 4), M_I32(1),
     M_INSTR(0, GUI_MSG_OP_END, 0),
+};
+
+// Lists each triangle in play-area coordinates, without the half-pixel offset.
+static const VEC2 m_WipeClosed[4][3] = {
+    { { -144, 0 }, { 144, 0 }, { -144, 448 } },
+    { { -144, 448 }, { 144, 448 }, { 144, 0 } },
+    { { -144, 0 }, { -144, 448 }, { 144, 448 } },
+    { { 144, 448 }, { 144, 0 }, { -144, 0 } },
+};
+
+static const VEC2 m_WipeHalf[4][3] = {
+    { { -144, 0 }, { 144, 0 }, { -144, 224 } },
+    { { -144, 448 }, { 144, 448 }, { 144, 224 } },
+    { { -144, 0 }, { -144, 448 }, { 0, 448 } },
+    { { 144, 448 }, { 144, 0 }, { 0, 0 } },
+};
+
+static const VEC2 m_WipeOpen[4][3] = {
+    { { -144, 0 }, { 144, 0 }, { -144, 0 } },
+    { { -144, 448 }, { 144, 448 }, { 144, 448 } },
+    { { -144, 0 }, { -144, 448 }, { -144, 448 } },
+    { { 144, 448 }, { 144, 0 }, { 144, 0 } },
 };
 
 // Starts a match of Reimu against Reimu on Reimu's stage with the
@@ -202,6 +226,98 @@ TEST(a_round_won_short_of_the_match_starts_the_next_round)
     CHECK_EQ_INT(g_GuiSides[SIDE_P1].wipe, GUI_WIPE_OUT);
     CHECK_EQ_INT(g_GuiMsg->script, 201);
     CHECK_EQ_INT(g_Players[SIDE_P1].state.value, PLAYER_WAITING);
+    M_Teardown();
+}
+
+static void M_CheckWipe(const VEC2 triangles[4][3], const bool opening)
+{
+    Gfx_BeginTick((GFX_COLOR) {});
+    for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+        const CHAIN_ELEM *const draw =
+            M_Find(ChainProbe_GetDraw(), (int16_t)(0x1a + side));
+        CHECK_EQ_INT(draw->callback(draw->arg), CHAIN_CONTINUE);
+    }
+    Gfx_EndTick();
+    int32_t count = 0;
+    for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
+        const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(i);
+        if (quad->texture != nullptr) {
+            continue;
+        }
+        CHECK(triangles != nullptr);
+        if (triangles == nullptr || count >= 8) {
+            continue;
+        }
+        const SIDE_ID side = (SIDE_ID)(count / 4);
+        const int32_t triangle = count % 4;
+        CHECK(side < SIDE_SHARED);
+        CHECK_EQ_INT(quad->state.depth_test, GFX_DEPTH_ALWAYS);
+        CHECK(!quad->state.depth_write);
+        CHECK_EQ_INT(quad->state.blend, GFX_BLEND_NONE);
+        CHECK(quad->view.scissor_x == (side == SIDE_P1 ? 16.0f : 336.0f));
+        CHECK(quad->view.scissor_y == 16.0f);
+        CHECK(quad->view.scissor_width == 288.0f);
+        CHECK(quad->view.scissor_height == 448.0f);
+        for (int32_t j = 0; j < 4; j++) {
+            const int32_t vertex = j < 3 ? j : 2;
+            VEC2 expected = triangles[triangle][vertex];
+            if (opening) {
+                if (triangle < 2) {
+                    expected.x = -expected.x;
+                } else {
+                    expected.y = 448.0f - expected.y;
+                }
+            }
+            const float screen_x = side == SIDE_P1 ? 160.5f : 480.5f;
+            CHECK(quad->vertices[j].position.x == expected.x + screen_x);
+            CHECK(quad->vertices[j].position.y == expected.y + 16.5f);
+            CHECK(quad->vertices[j].position.z == 0.0f);
+            CHECK_EQ_INT(quad->vertices[j].color.alpha, 255);
+            CHECK_EQ_INT(quad->vertices[j].color.red, 0);
+            CHECK_EQ_INT(quad->vertices[j].color.green, 0);
+            CHECK_EQ_INT(quad->vertices[j].color.blue, 0);
+        }
+        count++;
+    }
+    CHECK_EQ_INT(count, triangles == nullptr ? 0 : 8);
+}
+
+static void M_RunSideHud(const int32_t frames)
+{
+    for (int32_t i = 0; i < frames; i++) {
+        for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
+            const CHAIN_ELEM *const calc =
+                M_Find(ChainProbe_GetCalc(), (int16_t)(0x17 + side));
+            CHECK_EQ_INT(calc->callback(calc->arg), CHAIN_CONTINUE);
+        }
+    }
+}
+
+TEST(round_wipes_cover_each_play_area_then_open_in_reverse)
+{
+    M_Setup("wipe_draw", nullptr, 0, 0);
+    Playfield_Reset();
+    M_CheckWipe(nullptr, false);
+    M_Run(1);
+    Gui_CountRoundWin(SIDE_P1);
+    for (int32_t i = 0; i < 161; i++) {
+        Gui_Update();
+    }
+    CHECK_EQ_INT(g_GuiSides[SIDE_P1].wipe, GUI_WIPE_IN);
+    CHECK_EQ_INT(g_GuiSides[SIDE_P1].wipe_timer.current, 0);
+    M_CheckWipe(m_WipeOpen, false);
+    M_RunSideHud(15);
+    M_CheckWipe(m_WipeHalf, false);
+    M_RunSideHud(15);
+    M_CheckWipe(m_WipeClosed, false);
+    Gui_ResetRound();
+    CHECK_EQ_INT(g_GuiSides[SIDE_P1].wipe, GUI_WIPE_OUT);
+    M_CheckWipe(m_WipeClosed, true);
+    M_RunSideHud(15);
+    M_CheckWipe(m_WipeHalf, true);
+    M_RunSideHud(15);
+    CHECK_EQ_INT(g_GuiSides[SIDE_P1].wipe, GUI_WIPE_NONE);
+    M_CheckWipe(nullptr, true);
     M_Teardown();
 }
 

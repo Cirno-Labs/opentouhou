@@ -9,6 +9,7 @@
 #include "th09/session.h"
 
 #include "core/base/assert.h"
+#include "core/gfx/draw.h"
 #include "stg/chain.h"
 
 #define M_DRAW_PRIORITY 0x1c
@@ -195,6 +196,61 @@ void Gui_RemoveDraw(void)
     Chain_Remove(&m_DrawElem);
 }
 
+static void M_DrawWipe(
+    const GUI_SIDE *const gui, const SIDE_ID side, const ANM_DRAW *const draw)
+{
+    if (gui->wipe == GUI_WIPE_NONE) {
+        return;
+    }
+    const float frames = Timer_GetFloat(&gui->wipe_timer);
+    const float capped = frames < 30.0f ? frames : 30.0f;
+    const bool closing = gui->wipe == GUI_WIPE_IN;
+    const float left = closing ? -144.0f : 144.0f;
+    const float right = -left;
+    const float bottom = closing ? 448.0f : 0.0f;
+    const float top = 448.0f - bottom;
+    const VEC2 triangles[4][3] = {
+        {
+            { left, 0.0f },
+            { right, 0.0f },
+            { left, capped * (448.0f / 30.0f) },
+        },
+        {
+            { left, 448.0f },
+            { right, 448.0f },
+            { right, 448.0f - frames * (448.0f / 30.0f) },
+        },
+        {
+            { -144.0f, top },
+            { -144.0f, bottom },
+            { frames * (288.0f / 30.0f) - 144.0f, bottom },
+        },
+        {
+            { 144.0f, bottom },
+            { 144.0f, top },
+            { 144.0f - frames * (288.0f / 30.0f), top },
+        },
+    };
+    const GFX_STATE state = { .depth_test = draw->depth_test };
+    Gfx_SetView(&draw->view);
+    for (int32_t i = 0; i < 4; i++) {
+        GFX_VERTEX quad[4];
+        for (int32_t j = 0; j < 3; j++) {
+            VEC3 pos = Playfield_ToScreen(
+                side, (VEC3) { triangles[i][j].x, triangles[i][j].y, 0.0f });
+            pos.x += 0.5f;
+            pos.y += 0.5f;
+            quad[j] = (GFX_VERTEX) {
+                .position = pos,
+                .color = { .alpha = 255 },
+            };
+        }
+        // Repeating the last vertex makes the quad's second triangle empty.
+        quad[3] = quad[2];
+        Gfx_DrawQuad(&state, nullptr, quad, 0);
+    }
+}
+
 static CHAIN_STATUS M_DrawSide(void *const arg)
 {
     const GUI_SIDE *const gui = arg;
@@ -223,7 +279,7 @@ static CHAIN_STATUS M_DrawSide(void *const arg)
         gui->story_lives, GUI_STORY_LIFE_SPRITE_COUNT, side, none, &draw,
         false);
     M_DrawAll(gui->wins, GUI_WIN_SPRITE_COUNT, side, none, &draw, true);
-    // The wipe between rounds is not drawn: four black triangles.
+    M_DrawWipe(gui, side, &draw);
     return CHAIN_CONTINUE;
 }
 
