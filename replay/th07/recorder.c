@@ -465,12 +465,18 @@ static RESULT M_StartRun(M_RUN *const run)
 }
 
 // Quits from the pause menu and starts the same run from the title.
+// Fails when the calc of play that follows the quit ends the last life:
+// the original keeps running its continue menu over the title, which
+// there either waits for an answer or, in Extra and Phantasm, at once
+// asks for the score entry that the title cannot open. Either way the run
+// that the menus pick never starts.
 static RESULT M_Restart(RECORDER_SESSION *const session)
 {
     M_RUN run = M_GetRun(session);
     RecorderSession_Tap(session, BUTTONS_MASK_menu, 1, 20);
     RecorderSession_Tap(session, BUTTONS_MASK_quit, 1, 0);
     MUST(M_WaitForTitle(session));
+    FAIL_IF(g_Session->run.out_of_lives, "the quit ended the last life");
     return M_StartRun(&run);
 }
 
