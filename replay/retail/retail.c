@@ -122,12 +122,15 @@ static void M_Present(IDirect3DDevice8 *const device)
         return;
     }
     IMAGE screen = {};
+    bool owned = false;
     const bool shot = Driver_WantsShot(driver);
     if (shot) {
+        M_Check(Driver_ReserveScreen(driver, &screen));
+        owned = screen.pixels == nullptr;
         M_Check(Direct3d_ReadBackBuffer(device, &screen));
     }
     const RESULT result = Driver_EndFrame(driver, shot ? &screen : nullptr);
-    if (shot) {
+    if (owned) {
         Image_Free(&screen);
     }
     M_Check(result);

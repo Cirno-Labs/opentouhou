@@ -20,5 +20,7 @@ void Direct3d_SetDrawing(bool draw);
 // back buffer. Enabled by default; offscreen/lockstep runs can disable it.
 void Direct3d_SetPresenting(bool present);
 
-// Reads device's back buffer as an RGBA8 image with full alpha.
+// Reads device's back buffer as an RGBA8 image with full alpha: into
+// out's pixels when it has some, which must be the back buffer's size,
+// else into a new image.
 RESULT Direct3d_ReadBackBuffer(IDirect3DDevice8 *device, IMAGE *out);
