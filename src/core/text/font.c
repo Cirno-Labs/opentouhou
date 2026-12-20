@@ -27,7 +27,8 @@ struct FONT {
     // The unrounded em for linear advances, and whether GDI fits them.
     float cell_em;
     bool fitted_advances;
-    float ascent_scale;
+    // usWinAscent over usWinAscent + usWinDescent, or 0 without them.
+    float ascent_share;
     void *raster_face;
     // The ligatures that GDI's drawing forms, or nullptr without a GSUB
     // table.
@@ -170,14 +171,15 @@ static uint32_t M_ReadBe(const uint8_t *const data, const int32_t bytes)
 }
 
 // Returns the em size for each pixel of cell height: units per em of the
-// head table over usWinAscent + usWinDescent of the OS/2 table. Returns 1
-// when the data lacks either table. A collection uses its first font, as
-// the font of face_index.
+// head table over usWinAscent + usWinDescent of the OS/2 table, and gives
+// the share of the cell above the baseline, usWinAscent over the same sum.
+// Returns 1 and gives 0 when the data lacks either table. A collection
+// uses its first font, as the font of face_index.
 static float M_CellScale(
     const uint8_t *const data, const size_t size, const int32_t face_index,
-    float *const ascent_scale)
+    float *const ascent_share)
 {
-    *ascent_scale = 0.0f;
+    *ascent_share = 0.0f;
     size_t base = 0;
     if (size >= 16 && memcmp(data, "ttcf", 4) == 0) {
         const size_t entry = 12 + (size_t)face_index * 4;
@@ -211,7 +213,7 @@ static float M_CellScale(
         }
     }
     if (units != 0 && cell != 0) {
-        *ascent_scale = (float)ascent / (float)units;
+        *ascent_share = (float)ascent / (float)cell;
     }
     return units != 0 && cell != 0 ? (float)units / (float)cell : 1.0f;
 }
@@ -352,8 +354,8 @@ RESULT Font_Open(
     if (stream == nullptr) {
         return FAIL("Cannot open font data: %s", SDL_GetError());
     }
-    float ascent_scale;
-    const float cell_scale = M_CellScale(data, size, face_index, &ascent_scale);
+    float ascent_share;
+    const float cell_scale = M_CellScale(data, size, face_index, &ascent_share);
     const SDL_PropertiesID props = SDL_CreateProperties();
     SDL_SetPointerProperty(
         props, TTF_PROP_FONT_CREATE_IOSTREAM_POINTER, stream);
@@ -372,7 +374,7 @@ RESULT Font_Open(
     font->cell_scale = cell_scale;
     font->pixel_height = pixel_height;
     font->cell_em = pixel_height * cell_scale;
-    font->ascent_scale = ascent_scale;
+    font->ascent_share = ascent_share;
     font->native_bold = (TTF_GetFontStyle(face) & TTF_STYLE_BOLD) != 0;
     const RESULT raster = M_OpenFace(
         data, size, face_index, TTF_GetFontSize(face), &font->raster_face);
@@ -431,10 +433,12 @@ RESULT Font_SetSize(FONT *const font, const float pixel_height)
 }
 
 // Returns the Windows ascent of font in whole pixels, where GDI puts the
-// baseline. Needs a Windows ascent (ascent_scale above 0).
+// baseline: the cell height's share above the baseline, rounded, even
+// where GDI rounds the em size to fewer pixels. Needs a Windows ascent
+// (ascent_share above 0).
 static int32_t M_GetWindowsAscent(const FONT *const font)
 {
-    return (int32_t)roundf(TTF_GetFontSize(font->font) * font->ascent_scale);
+    return (int32_t)roundf(font->pixel_height * font->ascent_share);
 }
 
 RESULT Font_SetSizeRounded(
@@ -443,7 +447,7 @@ RESULT Font_SetSizeRounded(
     FAIL_IF(offset_y == nullptr, "Missing font baseline offset");
     *offset_y = 0;
     MUST(M_SetSize(font, pixel_height, true));
-    if (font->ascent_scale > 0.0f) {
+    if (font->ascent_share > 0.0f) {
         *offset_y = M_GetWindowsAscent(font) - TTF_GetFontAscent(font->font);
     }
     return OK;
@@ -483,7 +487,7 @@ void Font_SetDefaultFallback(FONT *const font, FONT *const fallback)
 
 int32_t Font_GetFallbackDrop(const FONT *const font)
 {
-    if (!font->default_link || font->ascent_scale <= 0.0f) {
+    if (!font->default_link || font->ascent_share <= 0.0f) {
         return 0;
     }
     const int32_t ascent = M_GetWindowsAscent(font);
@@ -500,7 +504,7 @@ int32_t Font_GetFallbackDrop(const FONT *const font)
 
 int32_t Font_GetCellBottom(const FONT *const font)
 {
-    if (font->ascent_scale <= 0.0f) {
+    if (font->ascent_share <= 0.0f) {
         return 0;
     }
     const int32_t cell = (int32_t)roundf(font->pixel_height);

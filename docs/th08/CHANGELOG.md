@@ -5,6 +5,8 @@
 - Fixed the English patch's katakana and other Japanese text in an
   English line, which was drawn a little smaller than in the original,
   so the rest of the line was a pixel off.
+- Fixed English text, which was drawn half a pixel higher than in the
+  original.
 - Fixed stale HUD values in sparse native replay screenshots.
 - Fixed the replay menu's undefined slowdown value, which showed a
   shorter label than in the original.
