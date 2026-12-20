@@ -74,6 +74,7 @@ static void M_BlitScreen(const GFX_PASS_OUTPUT *const output)
 static RESULT M_ReadPixels(
     const GFX_PASS pass, const ALLOCATOR *const allocator, IMAGE *const out)
 {
+    Image_Free(out);
     return FAIL("The null renderer keeps no pixels");
 }
 
