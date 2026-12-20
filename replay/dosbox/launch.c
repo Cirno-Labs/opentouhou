@@ -89,7 +89,7 @@ static RESULT M_CheckOut(const RUN *const run)
 // section.
 static RESULT M_WriteConfig(
     const DOSBOX_PROGRAM *const program, const char *const base,
-    const char *const path, const char *const font)
+    const char *const path, const char *const font, const bool live)
 {
     READER reader;
     MUST(Reader_OpenFile(&reader, base));
@@ -105,6 +105,9 @@ static RESULT M_WriteConfig(
     }
     if (IS_OK(result)) {
         fwrite(text, 1, size, file);
+        if (live) {
+            fprintf(file, "\n[cpu]\nturbo = false\n");
+        }
         if (font != nullptr) {
             fprintf(
                 file,
@@ -151,7 +154,6 @@ static RESULT M_Launch(
     const DOSBOX_PROGRAM *const program, const int argc, char **const argv,
     const RUN *const run, ARENA *const arena, int *const status)
 {
-    FAIL_IF(run->live, "the dosbox backend takes no --live");
     MUST(M_CheckFiles(program, run, arena));
     MUST(M_CheckOut(run));
     const ALLOCATOR *const allocator = Arena_Allocator(arena);
@@ -167,7 +169,7 @@ static RESULT M_Launch(
     char dir[] = "/tmp/dosbox-XXXXXX";
     FAIL_IF(mkdtemp(dir) == nullptr, "cannot make a temporary directory");
     const char *const config = Path_Join(allocator, dir, M_CONFIG);
-    RESULT result = M_WriteConfig(program, base, config, font);
+    RESULT result = M_WriteConfig(program, base, config, font, run->live);
     if (IS_OK(result)) {
         const char **const args =
             Arena_AllocArrZ(arena, (size_t)argc + 7, sizeof(char *));

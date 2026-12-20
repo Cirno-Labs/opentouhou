@@ -1,3 +1,39 @@
+diff --git a/src/hardware/keyboard.cpp b/src/hardware/keyboard.cpp
+--- a/src/hardware/keyboard.cpp
++++ b/src/hardware/keyboard.cpp
+@@ -24,6 +24,7 @@
+ #include <assert.h>
+ 
+ #include "dosbox.h"
++#include "host.h"
+ #include "keyboard.h"
+ #include "logging.h"
+ #include "support.h"
+@@ -1411,6 +1412,7 @@
+     case KBD_capslock:                          // CAPS
+         if (pressed) {                          // sends only on keypress, does not resend if held down
+             pc98_caps_toggle();
++            if (Harness_RecordKey(0x71 | (!pc98_caps() ? 0x80 : 0x00))) return;
+             pc98_keyboard_send(0x71 | (!pc98_caps() ? 0x80 : 0x00)); // make code if caps switched on, break if caps switched off
+         }
+         return;
+@@ -1422,6 +1424,7 @@
+     case KBD_kana:                              // KANA
+         if (pressed) {                          // sends only on keypress, does not resend if held down
+             pc98_kana_toggle();
++            if (Harness_RecordKey(0x72 | (!pc98_kana() ? 0x80 : 0x00))) return;
+             pc98_keyboard_send(0x72 | (!pc98_kana() ? 0x80 : 0x00)); // make code if kana switched on, break if caps switched off
+         }
+         return;
+@@ -1434,6 +1437,8 @@
+     default: return;
+     }
+ 
++    if (Harness_RecordKey(ret | (!pressed ? 0x80 : 0x00))) return;
++
+     /* PC-98 keyboards appear to repeat make/break codes when the key is held down */
+     if (pressed && keyb.repeat.key == keytype)
+         pc98_keyboard_send(ret | 0x80);
 diff --git a/src/cpu/core_normal.cpp b/src/cpu/core_normal.cpp
 index e582cc0..b2f87c8 100644
 --- a/src/cpu/core_normal.cpp

@@ -283,11 +283,59 @@ static void M_SetKeys(const uint32_t buttons)
     const uint32_t pressed = buttons & ~m_Dosbox.held;
     for (size_t i = 0; i < port->key_count; i++) {
         const DOSBOX_KEY *const key = &port->keys[i];
-        if ((pressed & key->mask) != 0) {
+        if ((pressed & key->mask) != 0
+            && (key->code < 0x70 || key->code > 0x74)) {
             M_PushKey((uint16_t)(key->code << 8 | key->ascii));
         }
     }
     m_Dosbox.held = buttons;
+}
+
+static uint32_t M_KeyboardButtons(void)
+{
+    const DOSBOX_PORT *const port = m_Dosbox.port;
+    uint8_t bitmap[DOSBOX_KEY_BITMAP_SIZE];
+    m_Dosbox.host->read_keyboard(bitmap);
+    uint32_t buttons = 0;
+    for (uint8_t code = 0; code < DOSBOX_KEY_BITMAP_SIZE * 8; code++) {
+        if ((bitmap[code >> 3] & (1u << (code & 7))) == 0) {
+            continue;
+        }
+        bool mapped = false;
+        for (size_t i = 0; i < port->key_count; i++) {
+            const DOSBOX_KEY *const key = &port->keys[i];
+            if (key->code == code) {
+                buttons |= key->mask;
+                mapped = true;
+            }
+        }
+        if (mapped) {
+            continue;
+        }
+        uint8_t arrow;
+        switch (code) {
+        case 0x43:
+            arrow = 0x3a;
+            break;
+        case 0x4b:
+            arrow = 0x3d;
+            break;
+        case 0x46:
+            arrow = 0x3b;
+            break;
+        case 0x48:
+            arrow = 0x3c;
+            break;
+        default:
+            continue;
+        }
+        for (size_t i = 0; i < port->key_count; i++) {
+            if (port->keys[i].code == arrow) {
+                buttons |= port->keys[i].mask;
+            }
+        }
+    }
+    return buttons;
 }
 
 // Starts a frame: sets its buttons, moves the clock on and, when the frame
@@ -296,7 +344,8 @@ static void M_SetKeys(const uint32_t buttons)
 static bool M_BeginFrame(void)
 {
     const DOSBOX_PORT *const port = m_Dosbox.port;
-    M_SetKeys(Driver_Buttons(m_Dosbox.driver, 0));
+    const uint32_t buttons = m_Dosbox.run.live ? M_KeyboardButtons() : 0;
+    M_SetKeys(Driver_Buttons(m_Dosbox.driver, buttons));
     if (!port->advance(port->port.context)) {
         return false;
     }
@@ -628,6 +677,9 @@ static void M_Start(void)
     m_Dosbox.started = true;
     Dosbox_PinClock();
     m_Dosbox.host->own_vsync();
+    if (m_Dosbox.run.live) {
+        m_Dosbox.host->own_keyboard();
+    }
     m_Dosbox.anchor = m_Dosbox.host->now();
     m_Dosbox.since = 0;
     if (port->seed != nullptr) {
@@ -900,8 +952,17 @@ static RESULT M_CleanWork(void)
 static int M_OnShutdown(void *const context, const int status)
 {
     if (m_Dosbox.driver != nullptr) {
-        LOG_ERROR("the game quit at frame %u", (unsigned)m_Dosbox.frame);
-        m_Dosbox.status = M_Close(false);
+        bool completed = false;
+        if (m_Dosbox.started && status == 0) {
+            const bool ended = Result_Log(
+                Driver_EndFrame(m_Dosbox.driver, nullptr), LOG_LEVEL_ERROR);
+            completed =
+                ended && (m_Dosbox.run.live || Driver_Done(m_Dosbox.driver));
+        }
+        if (!completed) {
+            LOG_ERROR("the game quit at frame %u", (unsigned)m_Dosbox.frame);
+        }
+        m_Dosbox.status = M_Close(completed);
     }
     if (!Result_Log(M_CleanWork(), LOG_LEVEL_ERROR)) {
         m_Dosbox.status = 2;
@@ -927,7 +988,9 @@ static RESULT M_Open(const int argc, char **const argv)
     bool help;
     MUST(Run_Parse(program, argc, argv, &m_Dosbox.arena, &m_Dosbox.run, &help));
     FAIL_IF(help, "the library takes no --help");
-    FAIL_IF(m_Dosbox.run.live, "the dosbox backend takes no --live");
+    if (m_Dosbox.run.live) {
+        m_Dosbox.run.pinned_clock = true;
+    }
     m_Dosbox.work = Path_Join(
         Arena_Allocator(&m_Dosbox.arena), m_Dosbox.run.out_dir, "work");
     MUST(Driver_Open(&port->port, &m_Dosbox.run, "dosbox", &m_Dosbox.driver));

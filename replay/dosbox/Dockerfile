@@ -30,6 +30,7 @@ RUN git clone --depth 1 --branch "$DOSBOX_X_TAG" \
 WORKDIR /src
 RUN ./autogen.sh
 COPY dosbox-x.patch hook.h host.h host.cpp /harness/
+ARG BUILD_JOBS=8
 RUN git apply /harness/dosbox-x.patch \
     && cp /harness/hook.h /harness/host.h include/ \
     && cp /harness/host.cpp src/misc/ \
@@ -37,7 +38,7 @@ RUN git apply /harness/dosbox-x.patch \
     && ./configure --prefix=/opt/dosbox-x --enable-sdl2 --disable-debug \
         --disable-sdlnet --disable-libslirp --disable-libfluidsynth \
         --disable-avcodec --disable-mt32 --disable-printer --disable-opengl \
-    && make -j"$(nproc)" \
+    && make -j"$BUILD_JOBS" \
     && make install
 
 FROM ubuntu:24.04

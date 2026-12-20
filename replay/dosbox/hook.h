@@ -6,7 +6,8 @@
 // Defines the calls between the patched DOSBox-X (dosbox-x.patch and
 // host.cpp) and the backend library that it loads, in C and C++.
 
-#define DOSBOX_HOOK_ABI 4
+#define DOSBOX_HOOK_ABI 5
+#define DOSBOX_KEY_BITMAP_SIZE 16
 
 // Gives the instructions that a guest may run on a pinned clock without
 // halting, far more than any frame of a game takes.
@@ -98,6 +99,10 @@ typedef struct {
     // the next event. Fails the run once the guest runs DOSBOX_PINNED_LIMIT
     // instructions without halting. Not valid within on_timer.
     uint64_t (*pin_clock)(void);
+    // Diverts host keyboard events from the guest into a held-key bitmap.
+    void (*own_keyboard)(void);
+    // Copies DOSBOX_KEY_BITMAP_SIZE bytes, bit N for held scan code N.
+    void (*read_keyboard)(uint8_t *bitmap);
 } DOSBOX_HOST;
 
 // Holds what the library gives the emulator.

@@ -114,6 +114,7 @@ static const DOSBOX_KEY m_Keys[] = {
     { M_shot, 0x29, 'z' },      { M_space, 0x34, ' ' },
     { M_bomb, 0x2a, 'x' },      { M_cancel, 0, 0x1b },
     { M_ok, 0x1c, '\r' },       { M_q, 0x10, 'q' },
+    { M_focus, 0x70, 0 },
 };
 
 static VSYNC_CLOCK m_Clock;

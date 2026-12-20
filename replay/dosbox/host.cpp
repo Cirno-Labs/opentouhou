@@ -54,6 +54,8 @@ static pic_tickindex_t m_HaltUntil = 0;
 static bool m_Quit = false;
 static int m_Status = 0;
 static bool m_InStart = false;
+static bool m_OwnsKeyboard = false;
+static uint8_t m_Keyboard[DOSBOX_KEY_BITMAP_SIZE];
 static pic_tickindex_t m_TimerPeriod = 0;
 typedef struct {
     uint32_t site;
@@ -300,6 +302,17 @@ static uint64_t M_PinClock(void)
     return (uint64_t)m_PinnedTick * 1000;
 }
 
+static void M_OwnKeyboard(void)
+{
+    memset(m_Keyboard, 0, sizeof(m_Keyboard));
+    m_OwnsKeyboard = true;
+}
+
+static void M_ReadKeyboard(uint8_t *bitmap)
+{
+    memcpy(bitmap, m_Keyboard, sizeof(m_Keyboard));
+}
+
 static const DOSBOX_HOST m_Host = {
     DOSBOX_HOOK_ABI,
     M_Read,
@@ -320,7 +333,24 @@ static const DOSBOX_HOST m_Host = {
     M_SetTimer,
     Harness_ReadGraphics,
     M_PinClock,
+    M_OwnKeyboard,
+    M_ReadKeyboard,
 };
+
+bool Harness_RecordKey(uint8_t code)
+{
+    if (!m_OwnsKeyboard) {
+        return false;
+    }
+    const uint8_t key = code & 0x7f;
+    const uint8_t mask = (uint8_t)(1u << (key & 7));
+    if ((code & 0x80) != 0) {
+        m_Keyboard[key >> 3] &= (uint8_t)~mask;
+    } else {
+        m_Keyboard[key >> 3] |= mask;
+    }
+    return true;
+}
 
 // Ends emulation through DOSBox-X's kill switch once quit was called.
 static void M_CheckQuit(void)

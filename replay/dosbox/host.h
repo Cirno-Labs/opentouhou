@@ -35,6 +35,9 @@ void Harness_Decoded(bool busy);
 // a port, so that what the port answers or starts follows that clock.
 void Harness_AccessPort(void);
 
+// Records a PC-98 make/break code and returns whether ownership consumed it.
+bool Harness_RecordKey(uint8_t code);
+
 // Makes a read of a device's port that repeats the previous port access, a
 // read of the same port at the same site with the same value and no halt
 // between, wait as HLT does until the next event: polling waits. A port
