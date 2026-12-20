@@ -197,8 +197,8 @@ The verbs:
   A future `until frame N` goal caps the committed prefix at N; speculative
   lookahead can still explore later frames.
 
-  In th04 Extra, boss phase transitions and active gameplay frames rank
-  before points. Surviving Gengetsu's last timed attack is progress even
+  In th04, boss phase transitions and actual HP lost rank before points.
+  In Extra, surviving Gengetsu's last timed attack is progress even
   while the stage script's frame counter is stopped. A completed clear
   outranks an active fight; a Game Over gets no phase or time progress.
 - `save script` or `save replay` writes the input script from boot or
@@ -418,7 +418,9 @@ audio choices. Generic `save script` does not call that callback.
 TH05 declares no start fields or date/backend-audio overrides;
 unsupported declarations fail rather than being silently lost.
 Its search score ranks stage, completed ending, boss-phase changes,
-active gameplay frames and points; no HP ranking is claimed.
+actual boss HP lost, points and active gameplay frames. The Stage 4 pair
+counts both living bosses until the survivor takes over. Refills,
+phase setup and Continue do not count as damage.
 Mai's laser cycle, Yumeko's stationary attacks and final ring, Shinki's
 wing attacks and final ring, and Extra Alice's final fan rank their
 timeout clock before points. Invulnerable hits and destructible hazards

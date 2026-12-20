@@ -13,7 +13,7 @@
 // Gives the contract that each game's recorder implements: its program, its
 // stages, scenes and expansions, and the hooks that load and run it.
 
-#define RECORDER_SCORE_MAX 5
+#define RECORDER_SCORE_MAX 6
 #define RECORDER_STAGES_MAX 9
 
 typedef struct RECORDER_SESSION RECORDER_SESSION;

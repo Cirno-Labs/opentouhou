@@ -162,6 +162,8 @@ typedef struct {
     uint32_t frame;
     int64_t phase_changes;
     int64_t frames;
+    int64_t damage;
+    int32_t hp;
     bool active;
     bool timed;
 } M_PROGRESS;
@@ -307,11 +309,16 @@ static void M_Observe(void)
         m_Progress.active = false;
         return;
     }
+    const int32_t hp = Boss_GetHp();
     if (m_Progress.active && !continued) {
+        if (phase == m_Progress.phase) {
+            m_Progress.damage += MAX(0, m_Progress.hp - hp);
+        }
         m_Progress.phase_changes += phase != m_Progress.phase;
         m_Progress.frames += (uint32_t)(frame - m_Progress.frame);
     }
     m_Progress.phase = phase;
+    m_Progress.hp = hp;
     m_Progress.phase_frame = Boss_GetPhaseFrame();
     m_Progress.timed = M_IsTimedPhase(m_Progress.stage, phase);
     m_Progress.frame = frame;
@@ -342,14 +349,16 @@ static RECORDER_STATE M_Sample(void)
     if (m_HasPlayed) {
         score.values[0] = m_LastStage + 1;
         score.values[1] = m_Cleared;
-        score.values[3] = m_Points;
+        score.values[4] = m_Points;
         if (!M_HasEnded() || m_Cleared) {
             score.values[2] = m_Progress.phase_changes;
             // These phases can end on their clock, while invulnerable
             // hits and destructible hazards can still award points.
             const bool timed = m_Progress.timed;
-            score.values[3] = timed ? m_Progress.phase_frame : m_Points;
-            score.values[4] = timed ? m_Points : m_Progress.frames;
+            score.values[3] =
+                timed ? m_Progress.phase_frame : m_Progress.damage;
+            score.values[4] = timed ? m_Progress.damage : m_Points;
+            score.values[5] = timed ? m_Points : m_Progress.frames;
         }
     }
     return (RECORDER_STATE) {

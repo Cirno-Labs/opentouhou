@@ -15,17 +15,23 @@
 #include "core/host.h"
 #include "core/host/sdl/fonts.h"
 
+#include <string.h>
+
 // Records a th04 run as th04record, from boot, and saves it as a case
 // script. The expansions walk the menus by keyboard, as a player does.
 
 typedef struct {
     bool active;
+    STAGE stage;
     uint8_t phase;
+    uint8_t continues;
     uint16_t frame;
     int64_t phase_changes;
     int64_t frames;
     int64_t phase_frames;
-} M_EXTRA_PROGRESS;
+    int64_t damage;
+    int32_t hp;
+} M_BOSS_PROGRESS;
 
 static const char *const m_Scenes[SCENE_COUNT] = {
     [SCENE_OPENING] = "opening",
@@ -156,7 +162,7 @@ static int32_t m_Frame;
 static int32_t m_Setbacks;
 static uint8_t m_Misses;
 static bool m_DeathCounted;
-static M_EXTRA_PROGRESS m_ExtraProgress;
+static M_BOSS_PROGRESS m_BossProgress;
 
 static RESULT M_Load(const RECORDER_SESSION *const session)
 {
@@ -170,7 +176,7 @@ static RESULT M_Load(const RECORDER_SESSION *const session)
     m_Setbacks = 0;
     m_Misses = 0;
     m_DeathCounted = false;
-    m_ExtraProgress = (M_EXTRA_PROGRESS) {};
+    memset(&m_BossProgress, 0, sizeof(m_BossProgress));
     m_Initialized = true;
     return g_GameDesc.init();
 }
@@ -181,37 +187,45 @@ static bool M_IsPlaying(void)
         && g_Session->demo == 0;
 }
 
-static void M_UpdateExtraProgress(void)
+static void M_UpdateBossProgress(void)
 {
-    if (!m_InGameplay || *g_ProgramKind != PROGRAM_MAIN
-        || g_Session->stage != STAGE_EXTRA || g_Session->demo != 0
+    if (!m_InGameplay || *g_ProgramKind != PROGRAM_MAIN || g_Session->demo != 0
         || !g_Gameplay->actors_started
         || RecorderGame_GetOpenScene() == SCENE_GAME_OVER) {
-        m_ExtraProgress.active = false;
+        m_BossProgress.active = false;
         return;
     }
     const uint8_t phase = Boss_GetPhase();
     const uint16_t frame = g_Gameplay->frame;
-    if (!m_ExtraProgress.active) {
-        m_ExtraProgress = (M_EXTRA_PROGRESS) {
-            .active = true,
-            .phase = phase,
-            .frame = frame,
-        };
+    const int32_t hp = Boss_GetHp();
+    const uint8_t continues = g_Score->digits[0];
+    if (!m_BossProgress.active || m_BossProgress.stage != g_Session->stage) {
+        memset(&m_BossProgress, 0, sizeof(m_BossProgress));
+        m_BossProgress.active = true;
+        m_BossProgress.stage = g_Session->stage;
+        m_BossProgress.phase = phase;
+        m_BossProgress.frame = frame;
+        m_BossProgress.hp = hp;
+        m_BossProgress.continues = continues;
         return;
     }
     // Mugetsu's final phase gives way to Gengetsu's phase zero. Count the
     // transitions so that this handover still moves the score forward.
-    const uint16_t elapsed = (uint16_t)(frame - m_ExtraProgress.frame);
-    if (phase != m_ExtraProgress.phase) {
-        m_ExtraProgress.phase_changes++;
-        m_ExtraProgress.phase_frames = 0;
-    } else {
-        m_ExtraProgress.phase_frames += elapsed;
+    const uint16_t elapsed = (uint16_t)(frame - m_BossProgress.frame);
+    if (continues == m_BossProgress.continues) {
+        if (phase != m_BossProgress.phase) {
+            m_BossProgress.phase_changes++;
+            m_BossProgress.phase_frames = 0;
+        } else {
+            m_BossProgress.phase_frames += elapsed;
+            m_BossProgress.damage += MAX(0, m_BossProgress.hp - hp);
+        }
+        m_BossProgress.frames += elapsed;
     }
-    m_ExtraProgress.frames += elapsed;
-    m_ExtraProgress.phase = phase;
-    m_ExtraProgress.frame = frame;
+    m_BossProgress.phase = phase;
+    m_BossProgress.frame = frame;
+    m_BossProgress.hp = hp;
+    m_BossProgress.continues = continues;
 }
 
 static void M_ObserveSetbacks(void)
@@ -256,7 +270,7 @@ static bool M_Tick(const void *const input)
         m_InGameplay = true;
     }
     M_ObserveSetbacks();
-    M_UpdateExtraProgress();
+    M_UpdateBossProgress();
     return running;
 }
 
@@ -267,7 +281,7 @@ static int32_t M_GetSetbacks(void)
 
 static RECORDER_SCORE M_GetScore(void)
 {
-    RECORDER_SCORE score = { .count = 3 };
+    RECORDER_SCORE score = { .count = RECORDER_SCORE_MAX };
     if (!m_InGameplay) {
         return score;
     }
@@ -278,24 +292,23 @@ static RECORDER_SCORE M_GetScore(void)
     for (int i = 7; i >= 1; i--) {
         points = points * 10 + digits[i];
     }
-    if (g_Session->stage == STAGE_EXTRA) {
-        score.count = 5;
-        score.values[1] = *g_ProgramKind != PROGRAM_MAIN
-            && g_Session->end_sequence == END_SEQUENCE_EXTRA;
-        score.values[3] = points;
-        if (m_ExtraProgress.active) {
-            score.values[2] = m_ExtraProgress.phase_changes;
-            // Both sisters' final patterns and Gengetsu's timed lead-in
-            // advance by surviving their clock. Invincible hits and item
-            // pickups can award points without bringing that end closer.
-            const bool timed =
-                m_ExtraProgress.phase >= 6 && m_ExtraProgress.phase <= 8;
-            score.values[3] = timed ? m_ExtraProgress.phase_frames : points;
-            score.values[4] = timed ? points : m_ExtraProgress.frames;
-        }
-    } else {
-        score.values[1] = points;
-        score.values[2] = g_Gameplay->std_frames;
+    const bool cleared = *g_ProgramKind == PROGRAM_ENDING
+        && (g_Session->end_sequence == END_SEQUENCE_EXTRA
+            || g_Session->end_sequence == END_SEQUENCE_GOOD
+            || g_Session->end_sequence == END_SEQUENCE_BAD);
+    score.values[1] = cleared;
+    score.values[4] = points;
+    if (m_BossProgress.active || cleared) {
+        score.values[2] = m_BossProgress.phase_changes;
+        // Both sisters' final patterns and Gengetsu's timed lead-in
+        // advance by surviving their clock. Invincible hits and item
+        // pickups can award points without bringing that end closer.
+        const bool timed = m_BossProgress.stage == STAGE_EXTRA
+            && m_BossProgress.phase >= 6 && m_BossProgress.phase <= 8;
+        score.values[3] =
+            timed ? m_BossProgress.phase_frames : m_BossProgress.damage;
+        score.values[4] = timed ? m_BossProgress.damage : points;
+        score.values[5] = timed ? points : m_BossProgress.frames;
     }
     return score;
 }

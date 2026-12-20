@@ -483,6 +483,7 @@ static void M_End(void)
 TEST(activation_entrance_and_byte_damage_preserve_late_flash)
 {
     M_Begin(STAGE_ONE, 1);
+    CHECK_EQ_INT(Boss_GetHp(), 0);
     M_Tick();
     CHECK_EQ_INT(m_Hits, 0);
     CHECK_EQ_INT(Boss_Activate(), BOSS_BACKGROUND_ORANGE);
@@ -490,6 +491,7 @@ TEST(activation_entrance_and_byte_damage_preserve_late_flash)
         M_Tick();
     }
     CHECK_EQ_INT(m_Hp, 3050);
+    CHECK_EQ_INT(Boss_GetHp(), 3050);
     CHECK_EQ_INT(m_MaxHp, 3050);
     CHECK_EQ_INT(g_Boss->bombing_background, BOSS_BACKGROUND_ORANGE);
     CHECK_EQ_INT(m_MaskColor, 0);

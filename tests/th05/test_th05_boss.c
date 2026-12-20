@@ -523,6 +523,7 @@ TEST(sara_fills_hp_then_enters_after_256_and_32_frames)
     M_Begin();
     M_Run(1);
     CHECK_EQ_INT(m_Hp, 4650);
+    CHECK_EQ_INT(Boss_GetHp(), 4650);
     M_Run(223);
     CHECK_EQ_INT(m_Bullets.gather_template.radius, 320 * 16);
     CHECK_EQ_INT(m_Bullets.gather_template.ring_points, 32);
@@ -1142,6 +1143,7 @@ TEST(mai_yuki_fill_4500_each_then_enter_after_128_and_64_frames)
     M_BeginMaiYuki();
     M_Run(1);
     CHECK_EQ_INT(m_Hp, 9000);
+    CHECK_EQ_INT(Boss_GetHp(), 9000);
     CHECK_EQ_INT(m_Bullets.gather_template.radius, 64 * 16);
     M_Run(127);
     CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_ENTRANCE);
@@ -1149,6 +1151,17 @@ TEST(mai_yuki_fill_4500_each_then_enter_after_128_and_64_frames)
     CHECK_EQ_INT(g_Boss->bombing_background, BOSS_BACKGROUND_MAI_YUKI);
     M_Run(64);
     CHECK_EQ_INT(Boss_GetPhase(), 2);
+    Boss_End();
+}
+
+TEST(remaining_hp_counts_damage_to_both_of_the_pair)
+{
+    M_BeginMaiYuki();
+    M_RunMaiYuki(0);
+    CHECK_EQ_INT(Boss_GetHp(), 9000);
+    m_Damage = 100;
+    M_Run(1);
+    CHECK_EQ_INT(Boss_GetHp(), 8800);
     Boss_End();
 }
 
@@ -1278,6 +1291,7 @@ TEST(mai_falls_first_and_yuki_survives_after_her_explosions)
     m_Damage = 0;
     CHECK_EQ_INT(frames, 18);
     CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_EXPLODE_SMALL);
+    CHECK_EQ_INT(Boss_GetHp(), 165);
     M_Run(32);
     CHECK_EQ_INT(Boss_GetPhase(), BOSS_PHASE_EXPLODE_BIG);
     CHECK_EQ_INT(m_Zap, 1);
@@ -1298,6 +1312,7 @@ TEST(mai_falls_first_and_yuki_survives_after_her_explosions)
     M_Run(1);
     CHECK_EQ_INT(g_Boss->survivor, BOSS_SURVIVOR_YUKI);
     CHECK_EQ_INT(m_Hp, 7900);
+    CHECK_EQ_INT(Boss_GetHp(), 7900);
     Boss_End();
 }
 
