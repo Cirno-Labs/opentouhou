@@ -56,14 +56,18 @@ typedef struct {
 
 extern const ASCII_TEXT *const g_AsciiText;
 
-// Adds the update element at priority 1 and draw elements at 0x22 and
-// 0x17. Loads the ASCII font and the capture sprites, then initializes the
-// state.
+// Adds the update element at priority 1 and draw elements at 0x22, 0x17
+// and, for the frame rate, 0x1f. Loads the ASCII font and the capture
+// sprites, then initializes the state.
 RESULT Ascii_Register(void);
 
 // Clears the strings and P1's popups, as the original does (P2's stay),
 // then resets the drawing style and glyphs.
 void Ascii_Reset(void);
+
+// Formats the measured rate, which the text shows at the bottom of the
+// screen while a match plays and the settings show it.
+void Ascii_SetFrameRate(float rate);
 
 void Ascii_SetColor(uint32_t color);
 

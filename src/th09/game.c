@@ -9,6 +9,7 @@
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/host.h"
 #include "core/scene.h"
 #include "stg/chain.h"
 
@@ -76,6 +77,12 @@ bool Game_Tick(const BUTTONS_SAMPLE input[BUTTONS_PLAYER_COUNT])
     }
     if (run == CHAIN_RUN_QUIT) {
         return false;
+    }
+    // The original measures in its draw chain, after the frame's calcs, so
+    // a replay shows the rate its calcs just read.
+    float tick_rate;
+    if (Host_GetTickRate(&tick_rate)) {
+        Ascii_SetFrameRate(tick_rate);
     }
     Chain_RunDraw();
     return true;
