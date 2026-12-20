@@ -27,6 +27,19 @@ TEST(reset_clears_the_shakes)
     CHECK(g_Playfield->shakes[SIDE_P2].y == 0.0f);
 }
 
+TEST(draws_take_the_shake_of_their_side)
+{
+    Playfield_Reset();
+    Playfield_SetShake(SIDE_P2, (VEC2) { 3.0f, -2.0f });
+    const ANM_DRAW p2 = Playfield_GetDraw(SIDE_P2);
+    CHECK(p2.shake.x == 3.0f);
+    CHECK(p2.shake.y == -2.0f);
+    const ANM_DRAW p1 = Playfield_GetDraw(SIDE_P1);
+    CHECK(p1.shake.x == 0.0f);
+    CHECK(p1.shake.y == 0.0f);
+    Playfield_Reset();
+}
+
 TEST(to_screen_offsets_by_the_viewport_of_the_side)
 {
     Playfield_Reset();

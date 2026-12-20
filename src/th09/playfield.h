@@ -40,7 +40,8 @@ void Playfield_Reset(void);
 // Makes side's view the camera.
 void Playfield_SetCamera(SIDE_ID side);
 
-// Sets the offset that the sprites of side's view shake by.
+// Sets the offset that the sprites of side's view shake by, in the draws
+// that Playfield_GetDraw returns from then on.
 void Playfield_SetShake(SIDE_ID side, VEC2 shake);
 
 // Returns whether a box centered at x, y lies at least partly inside the
@@ -54,5 +55,5 @@ VEC3 Playfield_ToScreen(SIDE_ID side, VEC3 pos);
 VEC3 Playfield_FromScreen(SIDE_ID side, VEC3 pos);
 
 // Returns a draw on the view of side clipped to its viewport, blended
-// between ticks.
+// between ticks, that shakes by side's shake as it stands now.
 ANM_DRAW Playfield_GetDraw(SIDE_ID side);

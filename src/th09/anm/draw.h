@@ -28,6 +28,9 @@ typedef struct {
     bool interpolate;
     // Distinguishes repeated draws of one VM within a tick.
     uint32_t part;
+    // Moves each quad by x and y: screen pixels, or world units for a 3D
+    // sprite.
+    VEC2 shake;
 } ANM_DRAW;
 
 // Holds one vertex of a textured triangle strip or fan, in screen pixels.
@@ -72,9 +75,6 @@ void Anm_SetLastCamera(int32_t camera);
 void Anm_SetColorModulation(uint32_t color);
 
 void Anm_ResetColorModulation(void);
-
-// Moves every sprite drawn by x and y screen pixels.
-void Anm_SetShake(float x, float y);
 
 // Draws a sprite rotated about its position, as Anm_DrawUnrotated without z
 // rotation. Skips hidden sprites and those outside the viewport.

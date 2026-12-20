@@ -281,6 +281,8 @@ static CHAIN_STATUS M_DrawSide(void *const arg)
 {
     const GUI_SIDE *const gui = arg;
     const SIDE_ID side = (SIDE_ID)(gui - g_GuiSides);
+    // Stops the side's shake: the sprites drawn after the gauges hold still.
+    Playfield_SetShake(side, (VEC2) {});
     const ANM_DRAW draw = Playfield_GetDraw(side);
     const VEC3 none = {};
     const VEC3 player = g_Players[side].pos;

@@ -63,5 +63,6 @@ ANM_DRAW Playfield_GetDraw(const SIDE_ID side)
     const uint32_t id = (uint32_t)ANM_VIEW_PLAY_AREA + (uint32_t)side;
     draw.view = Anm_GetScreenView(m_Playfield.viewports[side], id);
     draw.interpolate = true;
+    draw.shake = m_Playfield.shakes[side];
     return draw;
 }
