@@ -204,6 +204,28 @@ static int32_t M_DistanceToRestart(
     return distance;
 }
 
+// Restarts in forks after holding cycle's presses for its idle frames,
+// and then for a frame less each, down to 7 frames less, until a restart
+// leads into the stage. Keeps that count in cycle and what the restart
+// drew in result; returns false when none does.
+static bool M_FindRestart(M_CYCLE *const cycle, M_RESTART *const result)
+{
+    const int32_t last = MAX(cycle->idle - 7, 0);
+    for (int32_t f = cycle->idle; f >= last; f--) {
+        M_CYCLE probe = *cycle;
+        probe.idle = f;
+        M_RESTART restart = { .to_seed = -1 };
+        const bool probed = RecorderSteer_Probe(
+            M_ProbeRestart, &probe, &restart, sizeof(restart));
+        if (probed && restart.to_seed >= 0) {
+            cycle->idle = f;
+            *result = restart;
+            return true;
+        }
+    }
+    return false;
+}
+
 // Ranks the live generator after startup: the saved stage seed can be
 // behind it. Keeps an exact landing before considering another restart.
 static M_CYCLE M_FindPrime(
@@ -219,9 +241,7 @@ static M_CYCLE M_FindPrime(
             continue;
         }
         M_RESTART restart = { .to_seed = -1 };
-        if (!RecorderSteer_Probe(
-                M_ProbeRestart, &candidate, &restart, sizeof(restart))
-            || restart.to_seed < 0) {
+        if (!M_FindRestart(&candidate, &restart)) {
             continue;
         }
         if (restart.seed == target) {
@@ -381,6 +401,12 @@ RESULT RecorderSteer_ToSeed(RECORDER_SESSION *const s, const uint16_t target)
             presses = prime.idle >= 0 ? prime.presses : 0;
             idle = prime.idle >= 0 ? prime.idle : 1 + cycle % 7;
         }
+        M_CYCLE commit = { .session = s, .presses = presses, .idle = idle };
+        M_RESTART restart = { .to_seed = -1 };
+        FAIL_IF(
+            !M_FindRestart(&commit, &restart),
+            "no restart of cycle %d led into the stage", cycle);
+        idle = commit.idle;
         printf("cycle %d: hold 0x%x %d frames\n", cycle, presses, idle);
         RecorderSession_StepN(s, presses, idle);
         MUST(hooks->restart(s));

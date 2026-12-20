@@ -370,6 +370,10 @@ static uint16_t M_GetNextSeed(const uint16_t seed)
 
 // Quits from the pause menu, then passes the title's key, Game Start and
 // the three selects with Shoot every 40 frames, as their cursors stay.
+// Fails when the calc of play that follows the quit ends the last life:
+// the original keeps its continue menu open over the title, where the
+// first Shoot answers No and sends it to the result screen, so no run
+// starts.
 static RESULT M_Restart(RECORDER_SESSION *const session)
 {
     RecorderSession_Tap(session, BUTTONS_MASK_menu, 1, 20);
@@ -378,6 +382,7 @@ static RESULT M_Restart(RECORDER_SESSION *const session)
         FAIL_IF(t >= 1200, "the title did not open");
         RecorderSession_Step(session, 0);
     }
+    FAIL_IF(g_Session->run.out_of_lives, "the quit ended the last life");
     RecorderSession_StepN(session, 0, 30);
     for (int32_t i = 0; i < 6; i++) {
         RecorderSession_Tap(session, BUTTONS_MASK_shoot, 2, i < 5 ? 38 : 0);
