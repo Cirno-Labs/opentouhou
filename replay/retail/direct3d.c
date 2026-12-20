@@ -34,6 +34,8 @@ static struct {
     HRESULT(STDMETHODCALLTYPE *real_clear)(
         IDirect3DDevice8 *, DWORD, const D3DRECT *, DWORD, D3DCOLOR, float,
         DWORD);
+    HRESULT(STDMETHODCALLTYPE *real_set_texture)(
+        IDirect3DDevice8 *, DWORD, IDirect3DBaseTexture8 *);
     HRESULT(STDMETHODCALLTYPE *real_draw_primitive)(
         IDirect3DDevice8 *, D3DPRIMITIVETYPE, UINT, UINT);
     HRESULT(STDMETHODCALLTYPE *real_draw_indexed_primitive)(
@@ -61,6 +63,15 @@ static HRESULT STDMETHODCALLTYPE M_Clear(
 {
     return m_Direct3d.draw
         ? m_Direct3d.real_clear(device, count, rects, flags, color, z, stencil)
+        : D3D_OK;
+}
+
+static HRESULT STDMETHODCALLTYPE M_SetTexture(
+    IDirect3DDevice8 *const device, const DWORD stage,
+    IDirect3DBaseTexture8 *const texture)
+{
+    return m_Direct3d.draw //
+        ? m_Direct3d.real_set_texture(device, stage, texture)
         : D3D_OK;
 }
 
@@ -152,6 +163,7 @@ static HRESULT STDMETHODCALLTYPE M_CreateDevice(
     if (vtbl->Present != M_Present && M_Unprotect(vtbl, sizeof(*vtbl), &old)) {
         m_Direct3d.real_present = vtbl->Present;
         m_Direct3d.real_clear = vtbl->Clear;
+        m_Direct3d.real_set_texture = vtbl->SetTexture;
         m_Direct3d.real_draw_primitive = vtbl->DrawPrimitive;
         m_Direct3d.real_draw_indexed_primitive = vtbl->DrawIndexedPrimitive;
         m_Direct3d.real_draw_primitive_up = vtbl->DrawPrimitiveUP;
@@ -159,6 +171,7 @@ static HRESULT STDMETHODCALLTYPE M_CreateDevice(
             vtbl->DrawIndexedPrimitiveUP;
         vtbl->Present = M_Present;
         vtbl->Clear = M_Clear;
+        vtbl->SetTexture = M_SetTexture;
         vtbl->DrawPrimitive = M_DrawPrimitive;
         vtbl->DrawIndexedPrimitive = M_DrawIndexedPrimitive;
         vtbl->DrawPrimitiveUP = M_DrawPrimitiveUP;
