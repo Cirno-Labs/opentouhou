@@ -29,6 +29,7 @@ typedef struct {
     bool shoot;
     bool left;
     bool right;
+    bool focus;
 } M_INPUT;
 
 #define M_BUTTON(field)                                                        \
@@ -40,6 +41,7 @@ static const INPUT_ACTION m_Actions[] = {
     M_BUTTON(shoot),
     M_BUTTON(left),
     M_BUTTON(right),
+    M_BUTTON(focus),
 };
 
 static const INPUT_SCHEMA m_Schema = {
@@ -1032,6 +1034,302 @@ TEST(a_tap_with_a_goal_taps_up_to_it)
     Arena_Free(&arena);
     Mem_Free(ini);
     Mem_Free(dir);
+}
+
+static int32_t M_InputPlan(
+    const RECORDER_GAME *const game, const char *const script,
+    const char *const plan)
+{
+    char *const dir = TestDir_Prepare("input");
+    char *const ini = TestDir_Join(dir, "bot.ini");
+    char *const file = TestDir_Join(dir, "buttons.txt");
+    const char roles[] = "[roles]\nshoot = shoot\n";
+    TestDir_Write(ini, roles, sizeof(roles) - 1);
+    TestDir_Write(file, script, strlen(script));
+    RECORDER_GAME with_ini = *game;
+    with_ini.bot_ini = ini;
+    char *const text = Str_Format("game toy\nenter\n%s\n", plan);
+    char *const path = TestDir_Join(dir, "input.plan");
+    TestDir_Write(path, text, strlen(text));
+    const char *const args[] = {
+        "toyrecord", "--data", dir, "--out", "unused", "--plan", path,
+    };
+    Mem_Free(m_Saved);
+    m_Saved = nullptr;
+    m_SavedFrames = 0;
+    m_Frame = -1;
+    m_Trap = 0;
+    const int32_t code =
+        Recorder_Main(&with_ini, ARRAY_SIZE(args), (char **)args);
+    Mem_Free(path);
+    Mem_Free(text);
+    Mem_Free(file);
+    Mem_Free(ini);
+    Mem_Free(dir);
+    return code;
+}
+
+TEST(input_plays_relative_holds_releases_and_initial_neutral)
+{
+    const char script[] =
+        "frames 6\ninput 1 shoot+left\ninput 3 none\n"
+        "input 4 right\n";
+    CHECK_EQ_INT(
+        M_InputPlan(
+            &m_Game, script,
+            "tap shoot hold 2\ninput buttons.txt\nsave replay"),
+        0);
+    CHECK_EQ_INT(m_SavedFrames, 8);
+    if (m_SavedFrames == 8) {
+        for (int32_t i = 0; i < m_SavedFrames; i++) {
+            CHECK(m_Saved[i].shoot == (i < 2 || i == 3 || i == 4));
+            CHECK(m_Saved[i].left == (i == 3 || i == 4));
+            CHECK(m_Saved[i].right == (i >= 6));
+        }
+    }
+    Mem_Free(m_Saved);
+    m_Saved = nullptr;
+}
+
+TEST(input_maps_schema_names_without_using_harness_masks)
+{
+    const INPUT_ACTION actions[] = {
+        m_Actions[2],
+        m_Actions[0],
+        m_Actions[1],
+        m_Actions[3],
+    };
+    INPUT_SCHEMA schema = m_Schema;
+    schema.actions = actions;
+    const BINDING bindings[] = {
+        { .name = "shoot", .mask = 1u << 17 },
+        { .name = "left", .mask = 1u << 8 },
+    };
+    HARNESS_GAME harness = m_Harness;
+    harness.bindings = bindings;
+    harness.binding_count = ARRAY_SIZE(bindings);
+    RECORDER_GAME game = m_Game;
+    game.harness = &harness;
+    game.input_schema = &schema;
+    CHECK_EQ_INT(
+        M_InputPlan(
+            &game, "frames 2\ninput 0 left+shoot\ninput 1 right\n",
+            "input buttons.txt\nsave replay"),
+        0);
+    CHECK_EQ_INT(m_SavedFrames, 2);
+    if (m_SavedFrames == 2) {
+        CHECK(m_Saved[0].left && m_Saved[0].shoot && !m_Saved[0].right);
+        CHECK(!m_Saved[1].left && !m_Saved[1].shoot && m_Saved[1].right);
+    }
+    Mem_Free(m_Saved);
+    m_Saved = nullptr;
+}
+
+TEST(input_preserves_focus_only_holds_without_adding_shoot)
+{
+    CHECK_EQ_INT(
+        M_InputPlan(
+            &m_Game, "frames 3\ninput 0 focus\ninput 1 none\ninput 2 shoot\n",
+            "input buttons.txt\nsave replay"),
+        0);
+    CHECK_EQ_INT(m_SavedFrames, 3);
+    if (m_SavedFrames == 3) {
+        CHECK(m_Saved[0].focus && !m_Saved[0].shoot);
+        CHECK(!m_Saved[1].focus && !m_Saved[1].shoot);
+        CHECK(!m_Saved[2].focus && m_Saved[2].shoot);
+    }
+    Mem_Free(m_Saved);
+    m_Saved = nullptr;
+}
+
+TEST(input_checks_goals_within_a_hold_and_keeps_later_steps)
+{
+    CHECK_EQ_INT(
+        M_InputPlan(
+            &m_Game, "frames 20\ninput 0 shoot\n",
+            "input buttons.txt until score 3\ntap right hold 2\nsave replay"),
+        0);
+    CHECK_EQ_INT(m_SavedFrames, 5);
+    if (m_SavedFrames == 5) {
+        for (int32_t i = 0; i < m_SavedFrames; i++) {
+            CHECK(m_Saved[i].shoot == (i < 3));
+            CHECK(m_Saved[i].right == (i >= 3));
+        }
+    }
+    Mem_Free(m_Saved);
+    m_Saved = nullptr;
+}
+
+TEST(input_consumes_no_frame_for_an_already_reached_goal)
+{
+    CHECK_EQ_INT(
+        M_InputPlan(
+            &m_Game, "frames 20\ninput 0 shoot\n",
+            "wait 3\ninput buttons.txt until frame 3\nsave replay"),
+        0);
+    CHECK_EQ_INT(m_SavedFrames, 3);
+    for (int32_t i = 0; i < m_SavedFrames; i++) {
+        CHECK(!m_Saved[i].shoot);
+    }
+    Mem_Free(m_Saved);
+    m_Saved = nullptr;
+}
+
+static RECORDER_STATE M_InputStage(void)
+{
+    RECORDER_STATE state = M_Sample();
+    state.playing = true;
+    state.stage = m_Frame >= 3 ? 1 : 0;
+    return state;
+}
+
+TEST(input_stops_on_the_frame_that_enters_the_next_stage)
+{
+    const char *const stages[] = { "1", "2" };
+    RECORDER_GAME game = m_Game;
+    game.sample = M_InputStage;
+    game.stages = stages;
+    game.stage_count = ARRAY_SIZE(stages);
+    CHECK_EQ_INT(
+        M_InputPlan(
+            &game, "frames 20\ninput 0 shoot\n",
+            "input buttons.txt until stage 2\nsave replay"),
+        0);
+    CHECK_EQ_INT(m_SavedFrames, 3);
+    Mem_Free(m_Saved);
+    m_Saved = nullptr;
+}
+
+TEST(input_eof_does_not_add_frames_to_reach_a_goal)
+{
+    CHECK_EQ_INT(
+        M_InputPlan(
+            &m_Game, "frames 3\ninput 0 shoot\n",
+            "input buttons.txt until frame 100\ntap right hold 2\n"
+            "save replay"),
+        0);
+    CHECK_EQ_INT(m_SavedFrames, 5);
+    if (m_SavedFrames == 5) {
+        CHECK(m_Saved[2].shoot);
+        CHECK(m_Saved[3].right && !m_Saved[3].shoot);
+    }
+    Mem_Free(m_Saved);
+    m_Saved = nullptr;
+}
+
+TEST(input_keeps_playing_when_the_score_marks_a_run_ended)
+{
+    CHECK_EQ_INT(
+        M_InputPlan(
+            &m_Game, "frames 4\ninput 0 right\ninput 2 shoot\n",
+            "wait 26\ninput buttons.txt\nsave replay"),
+        0);
+    CHECK_EQ_INT(m_SavedFrames, 30);
+    CHECK(m_Lives < 0);
+    if (m_SavedFrames == 30) {
+        CHECK(m_Saved[26].right && m_Saved[27].right);
+        CHECK(m_Saved[28].shoot && m_Saved[29].shoot);
+    }
+    Mem_Free(m_Saved);
+    m_Saved = nullptr;
+}
+
+static bool M_InputQuit(const void *const input)
+{
+    M_Tick(input);
+    return m_Frame < 4;
+}
+
+TEST(input_reports_a_quitting_game_and_the_session_frame_cap)
+{
+    RECORDER_GAME game = m_Game;
+    game.tick = M_InputQuit;
+    CHECK_EQ_INT(
+        M_InputPlan(
+            &game, "frames 20\ninput 0 shoot\n",
+            "input buttons.txt\nsave replay"),
+        1);
+    CHECK_EQ_INT(m_Frame, 4);
+    CHECK(m_Saved == nullptr);
+    game = m_Game;
+    game.max_frames = 5;
+    CHECK_EQ_INT(
+        M_InputPlan(
+            &game, "frames 4\ninput 0 shoot\n",
+            "wait 3\ninput buttons.txt\nsave replay"),
+        1);
+    CHECK_EQ_INT(m_Frame, 5);
+    CHECK(m_Saved == nullptr);
+}
+
+TEST(input_rejects_metadata_unknown_buttons_and_invalid_lengths)
+{
+    const char *const scripts[] = {
+        "frames 4\nstart lives 2\n",
+        "frames 4\nbackend clock pinned\n",
+        "frames 4\nbackend clock emulated\n",
+        "frames 4\nbackend mods repo/patch\n",
+        "frames 4\npad 0 none\n",
+        "frames 4\nfps 0 none\n",
+        "frames 4\ndate 0 none\n",
+        "frames 4\nclock 0 1 0\n",
+        "frames 4\ninput 0 missing\n",
+        "input 0 shoot\n",
+        "frames 0\n",
+        "frames 216001\n",
+        "frames 4294967295\n",
+        "frames 4\ninput 4 shoot\n",
+        "frames 4\ninput 1 shoot\ninput 0 none\n",
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(scripts); i++) {
+        CHECK_EQ_INT(M_InputPlan(&m_Game, scripts[i], "input buttons.txt"), 1);
+        CHECK_EQ_INT(m_Frame, -1);
+        CHECK(m_Saved == nullptr);
+    }
+}
+
+TEST(input_reads_a_plan_attachment_and_retains_error_context)
+{
+    const char script[] = "frames 2\ninput 0 left\n";
+    RECORDER_PLAN_FILE file = { "buttons.txt", script, sizeof(script) - 1 };
+    const RECORDER_PLAN_FILES files = {
+        .attachments = &file,
+        .attachment_count = 1,
+        .dir = "missing-directory",
+    };
+    ARENA arena;
+    Arena_Create(&arena, "test", 65536);
+    const RECORDER_STEP_KIND *const kinds[] = { &g_RecorderInput };
+    RECORDER_PLAN parsed = {};
+    CHECK(Result_Ignore(RecorderPlan_Parse(
+        "game toy\ninput buttons.txt\n", &m_Game, &files, kinds, 1, &arena,
+        &parsed)));
+    const char bad[] = "frames 2\ninput 0 missing\n";
+    file.data = bad;
+    file.size = sizeof(bad) - 1;
+    RESULT result = RecorderPlan_Parse(
+        "game toy\n\ninput buttons.txt\n", &m_Game, &files, kinds, 1, &arena,
+        &parsed);
+    CHECK(!IS_OK(result));
+    if (!IS_OK(result)) {
+        CHECK(strstr(result.message, "line 3") != nullptr);
+        CHECK(strstr(result.message, "buttons.txt:2") != nullptr);
+    }
+    Result_Ignore(result);
+    const char embedded[] = "frames 2\n\0backend clock pinned\n";
+    file.data = embedded;
+    file.size = sizeof(embedded) - 1;
+    CHECK(!Result_Ignore(RecorderPlan_Parse(
+        "game toy\ninput buttons.txt\n", &m_Game, &files, kinds, 1, &arena,
+        &parsed)));
+    INPUT_SCHEMA schema = m_Schema;
+    schema.count = 33;
+    RECORDER_GAME game = m_Game;
+    game.input_schema = &schema;
+    CHECK(!Result_Ignore(RecorderPlan_Parse(
+        "game toy\ninput buttons.txt\n", &game, &files, kinds, 1, &arena,
+        &parsed)));
+    Arena_Free(&arena);
 }
 
 static bool M_TickPair(const void *const input)
