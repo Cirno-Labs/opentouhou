@@ -2,6 +2,7 @@
 
 #include "th09/anm.h"
 #include "th09/game_time.h"
+#include "th09/player.h"
 #include "th09/playfield.h"
 #include "th09/session.h"
 #include "th09/settings.h"
@@ -110,6 +111,22 @@ static CHAIN_STATUS M_Draw(void *const arg)
     return CHAIN_CONTINUE;
 }
 
+// Returns the alpha of a popup at pos: 0xd0, falling to 0x50 as the
+// side's player comes within 64 pixels and staying there within 32.
+static uint8_t M_PopupAlpha(const SIDE_ID side, const VEC3 pos)
+{
+    const float dx = g_Players[side].pos.x - pos.x;
+    const float dy = g_Players[side].pos.y - pos.y;
+    const int32_t distance_sq = (int32_t)(dx * dx + dy * dy);
+    if (distance_sq > 0x1000) {
+        return 0xd0;
+    }
+    if (distance_sq > 0x400) {
+        return (uint8_t)((distance_sq - 0x400) * 0x80 / 0xc00 + 0x50);
+    }
+    return 0x50;
+}
+
 static void M_DrawPopups(ASCII_TEXT *const text, const SIDE_ID side)
 {
     ANM_DRAW draw = Playfield_GetDraw(side);
@@ -125,11 +142,10 @@ static void M_DrawPopups(ASCII_TEXT *const text, const SIDE_ID side)
         text->digit.pos.x = pos.x;
         text->digit.pos.y = pos.y;
         text->digit.color = popup->color;
-        // player: the alpha falls from 0xd0 to 0x50 while the side's
-        // player is within 64 pixels of the popup.
+        const uint8_t alpha = M_PopupAlpha(side, popup->pos);
         for (int32_t j = popup->digit_count - 1; j >= 0; j--) {
             Anm_SetSprite(&text->digit, popup->digits[j] + M_DIGIT_SPRITE);
-            Anm_SetAlpha(&text->digit, 0xd0);
+            Anm_SetAlpha(&text->digit, alpha);
             ANM_VM vm = text->digit;
             vm.presentation_generation = popup->presentation_generation;
             draw.part = (uint32_t)j;
