@@ -596,6 +596,74 @@ static M_GLYPH *M_GetGlyphs(
     return glyphs;
 }
 
+// A glyph that GDI draws, rasterized, and its top left pixel on the line.
+typedef struct {
+    SDL_Surface *pixels;
+    int32_t left;
+    int32_t top;
+} M_PLACED;
+
+// Rasterizes the count glyphs on GDI's advances to placed, and gives the
+// column after the rightmost pixel or advance in right.
+static RESULT M_PlaceGlyphs(
+    const FONT *const font, const M_GLYPH *const glyphs, const int32_t count,
+    M_PLACED *const placed, int32_t *const right)
+{
+    int32_t pen = 0;
+    for (int32_t i = 0; i < count; i++) {
+        const FONT *const f = glyphs[i].font;
+        const uint32_t index = glyphs[i].index;
+        int32_t advance = 0;
+        MUST(M_Advance(f, index, &advance));
+        SDL_Surface *glyph = nullptr;
+        int32_t glyph_left = 0;
+        int32_t glyph_top = 0;
+        MUST(M_RenderGlyph(f, index, &glyph, &glyph_left, &glyph_top));
+        int32_t top = TTF_GetFontAscent(Font_GetTtf(font)) - glyph_top;
+        if (f != font) {
+            top += Font_GetFallbackDrop(font);
+        }
+        placed[i] = (M_PLACED) { glyph, pen + glyph_left, top };
+        if (glyph != nullptr) {
+            *right = MAX(*right, pen + glyph_left + glyph->w);
+        }
+        pen += advance;
+    }
+    return OK;
+}
+
+// Draws the glyphs of placed onto surface, the brighter pixel where two
+// overlap.
+static void M_DrawPlaced(
+    SDL_Surface *const surface, const M_PLACED *const placed,
+    const int32_t count)
+{
+    for (int32_t i = 0; i < count; i++) {
+        const SDL_Surface *const glyph = placed[i].pixels;
+        if (glyph == nullptr) {
+            continue;
+        }
+        for (int32_t y = 0; y < glyph->h; y++) {
+            const int32_t yy = placed[i].top + y;
+            if (yy < 0 || yy >= surface->h) {
+                continue;
+            }
+            for (int32_t x = 0; x < glyph->w; x++) {
+                const int32_t xx = placed[i].left + x;
+                if (xx < 0 || xx >= surface->w) {
+                    continue;
+                }
+                const uint8_t alpha = ((const uint8_t *)glyph->pixels)
+                    [(size_t)y * glyph->pitch + (size_t)x * 4 + 3];
+                uint8_t *const pixel = (uint8_t *)surface->pixels
+                    + (size_t)yy * surface->pitch + (size_t)xx * 4;
+                pixel[0] = pixel[1] = pixel[2] = 255;
+                pixel[3] = alpha > pixel[3] ? alpha : pixel[3];
+            }
+        }
+    }
+}
+
 RESULT TextRaster_RenderSimple(
     const FONT *const font, const char *const text, const size_t size,
     SDL_Surface **const out)
@@ -604,61 +672,29 @@ RESULT TextRaster_RenderSimple(
     int32_t width = 0;
     int32_t height = 0;
     MUST(TextRaster_MeasureSimple(font, text, size, &width, &height));
-    SDL_Surface *const surface =
-        SDL_CreateSurface(width, height, SDL_PIXELFORMAT_RGBA32);
-    FAIL_IF(
-        surface == nullptr, "Cannot create GDI text pixels: %s",
-        SDL_GetError());
-    int32_t pen = 0;
-    RESULT result = OK;
     int32_t count = 0;
     M_GLYPH *const glyphs = M_GetGlyphs(font, text, size, &count);
-    for (int32_t i = 0; i < count; i++) {
-        const FONT *const f = glyphs[i].font;
-        const uint32_t index = glyphs[i].index;
-        int32_t advance = 0;
-        result = M_Advance(f, index, &advance);
-        if (!IS_OK(result)) {
-            break;
+    M_PLACED *const placed = Mem_AllocArrZ((size_t)count, sizeof(M_PLACED));
+    // GDI draws past the last advance where a glyph's pixels reach beyond
+    // it.
+    int32_t right = width;
+    RESULT result = M_PlaceGlyphs(font, glyphs, count, placed, &right);
+    SDL_Surface *surface = nullptr;
+    if (IS_OK(result)) {
+        surface = SDL_CreateSurface(right, height, SDL_PIXELFORMAT_RGBA32);
+        if (surface == nullptr) {
+            result = FAIL("Cannot create GDI text pixels: %s", SDL_GetError());
         }
-        SDL_Surface *glyph = nullptr;
-        int32_t glyph_left = 0;
-        int32_t glyph_top = 0;
-        result = M_RenderGlyph(f, index, &glyph, &glyph_left, &glyph_top);
-        if (!IS_OK(result)) {
-            break;
-        }
-        if (glyph != nullptr) {
-            const int32_t left = pen + glyph_left;
-            int32_t top = TTF_GetFontAscent(Font_GetTtf(font)) - glyph_top;
-            if (f != font) {
-                top += Font_GetFallbackDrop(font);
-            }
-            for (int32_t y = 0; y < glyph->h; y++) {
-                const int32_t yy = top + y;
-                if (yy < 0 || yy >= height) {
-                    continue;
-                }
-                for (int32_t x = 0; x < glyph->w; x++) {
-                    const int32_t xx = left + x;
-                    if (xx < 0 || xx >= width) {
-                        continue;
-                    }
-                    const uint8_t alpha = ((uint8_t *)glyph->pixels)
-                        [(size_t)y * glyph->pitch + (size_t)x * 4 + 3];
-                    uint8_t *const pixel = (uint8_t *)surface->pixels
-                        + (size_t)yy * surface->pitch + (size_t)xx * 4;
-                    pixel[0] = pixel[1] = pixel[2] = 255;
-                    pixel[3] = alpha > pixel[3] ? alpha : pixel[3];
-                }
-            }
-            SDL_DestroySurface(glyph);
-        }
-        pen += advance;
     }
+    if (IS_OK(result)) {
+        M_DrawPlaced(surface, placed, count);
+    }
+    for (int32_t i = 0; i < count; i++) {
+        SDL_DestroySurface(placed[i].pixels);
+    }
+    Mem_Free(placed);
     Mem_Free(glyphs);
     if (!IS_OK(result)) {
-        SDL_DestroySurface(surface);
         return result;
     }
     *out = surface;
