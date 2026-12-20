@@ -13,6 +13,7 @@
 #include <string.h>
 
 #define M_SHOT_SUFFIX ".png"
+#define M_CHUNK_PIXELS 4
 
 struct STATE_COMPARE {
     STATE_READER *expected;
@@ -23,6 +24,16 @@ struct STATE_COMPARE {
 };
 
 typedef ARRAY(uint32_t) M_FRAMES;
+
+// Holds the 16 channels of the 4 pixels that Compare_Scan tests at once.
+typedef uint8_t M_CHANNELS __attribute__((vector_size(16)));
+
+// Holds the columns of one row that Compare_Scan found differing, as
+// [left, right), empty when right is 0.
+typedef struct {
+    int32_t left;
+    int32_t right;
+} M_ROW_SCAN;
 
 STATE_COMPARE *Compare_OpenState(
     STATE_READER *const expected, const HARNESS_GAME *const game,
@@ -127,12 +138,56 @@ void Compare_CloseState(STATE_COMPARE *const compare, STATE_DIFF *const out)
     Mem_Free(compare);
 }
 
+// Returns whether a channel of the M_CHUNK_PIXELS pixels at a and b
+// differs by more than limit, which holds the tolerance in each channel.
+static bool M_ChunkDiffers(
+    const uint8_t *const a, const uint8_t *const b, const M_CHANNELS limit)
+{
+    M_CHANNELS va = {};
+    M_CHANNELS vb = {};
+    memcpy(&va, a, sizeof(va));
+    memcpy(&vb, b, sizeof(vb));
+    const M_CHANNELS a_above = (M_CHANNELS)(va > vb);
+    const M_CHANNELS delta = ((va - vb) & a_above) | ((vb - va) & ~a_above);
+    const M_CHANNELS over = (M_CHANNELS)(delta > limit);
+    uint64_t halves[2] = {};
+    memcpy(halves, &over, sizeof(halves));
+    return (halves[0] | halves[1]) != 0;
+}
+
+// Adds pixel x of the rows pa and pb to diff and scan when one of its
+// channels differs by more than tolerance.
+static void M_ScanPixel(
+    const uint8_t *const pa, const uint8_t *const pb, const int32_t x,
+    const uint8_t tolerance, SHOT_DIFF *const diff, M_ROW_SCAN *const scan)
+{
+    uint8_t largest = 0;
+    uint32_t sum = 0;
+    for (size_t c = 0; c < 4; c++) {
+        const uint8_t ca = pa[x * 4 + c];
+        const uint8_t cb = pb[x * 4 + c];
+        const uint8_t delta = ca > cb ? ca - cb : cb - ca;
+        largest = delta > largest ? delta : largest;
+        sum += delta;
+    }
+    if (largest <= tolerance) {
+        return;
+    }
+    diff->different_pixels++;
+    diff->total_delta += (int64_t)sum;
+    diff->max_delta = largest > diff->max_delta ? largest : diff->max_delta;
+    scan->left = x < scan->left ? x : scan->left;
+    scan->right = x + 1;
+}
+
 void Compare_Scan(
     const IMAGE *const a, const IMAGE *const b, const uint32_t frame,
     const uint8_t tolerance, SHOT_DIFF *const out, SHOT_BOX *const box)
 {
     SHOT_DIFF diff = { .frame = frame };
     SHOT_BOX bounds = { .left = a->width, .top = a->height };
+    M_CHANNELS limit = {};
+    memset(&limit, tolerance, sizeof(limit));
     for (int32_t y = 0; y < a->height; y++) {
         const size_t row = (size_t)y * (size_t)a->width * 4;
         const uint8_t *const pa = a->pixels + row;
@@ -141,28 +196,26 @@ void Compare_Scan(
         if (memcmp(pa, pb, (size_t)a->width * 4) == 0) {
             continue;
         }
-        for (int32_t x = 0; x < a->width; x++) {
-            uint8_t largest = 0;
-            uint32_t sum = 0;
-            for (size_t c = 0; c < 4; c++) {
-                const uint8_t ca = pa[x * 4 + c];
-                const uint8_t cb = pb[x * 4 + c];
-                const uint8_t delta = ca > cb ? ca - cb : cb - ca;
-                largest = delta > largest ? delta : largest;
-                sum += delta;
-            }
-            if (largest <= tolerance) {
+        M_ROW_SCAN scan = { .left = a->width };
+        int32_t x = 0;
+        for (; x + M_CHUNK_PIXELS <= a->width; x += M_CHUNK_PIXELS) {
+            if (!M_ChunkDiffers(&pa[x * 4], &pb[x * 4], limit)) {
                 continue;
             }
-            diff.different_pixels++;
-            diff.total_delta += (int64_t)sum;
-            diff.max_delta =
-                largest > diff.max_delta ? largest : diff.max_delta;
-            bounds.left = x < bounds.left ? x : bounds.left;
-            bounds.top = y < bounds.top ? y : bounds.top;
-            bounds.right = x + 1 > bounds.right ? x + 1 : bounds.right;
-            bounds.bottom = y + 1 > bounds.bottom ? y + 1 : bounds.bottom;
+            for (int32_t i = x; i < x + M_CHUNK_PIXELS; i++) {
+                M_ScanPixel(pa, pb, i, tolerance, &diff, &scan);
+            }
         }
+        for (; x < a->width; x++) {
+            M_ScanPixel(pa, pb, x, tolerance, &diff, &scan);
+        }
+        if (scan.right == 0) {
+            continue;
+        }
+        bounds.left = scan.left < bounds.left ? scan.left : bounds.left;
+        bounds.top = y < bounds.top ? y : bounds.top;
+        bounds.right = scan.right > bounds.right ? scan.right : bounds.right;
+        bounds.bottom = y + 1;
     }
     *out = diff;
     *box = diff.different_pixels != 0 ? bounds : (SHOT_BOX) {};
