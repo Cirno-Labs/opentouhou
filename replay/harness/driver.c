@@ -913,6 +913,15 @@ static RESULT M_Lockstep(DRIVER *const driver, const IMAGE *const screen)
         driver->ring, screen, skipped_calcs, &driver->lockstep_over);
 }
 
+RESULT Driver_ReserveScreen(DRIVER *const driver, IMAGE *const out)
+{
+    *out = (IMAGE) {};
+    if (driver->ring == nullptr || M_Compares(driver)) {
+        return OK;
+    }
+    return FrameRing_Reserve(driver->ring, out, &driver->lockstep_over);
+}
+
 RESULT Driver_EndFrame(DRIVER *const driver, const IMAGE *const screen)
 {
     if (screen != nullptr

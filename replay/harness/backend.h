@@ -268,6 +268,13 @@ bool Driver_WantsShot(const DRIVER *driver);
 // A fast replay draws only within the game's draw_frames before a shot.
 bool Driver_WantsDraw(const DRIVER *driver);
 
+// Points out at the memory that the current frame's screen goes into
+// when Driver_WantsShot is true: the next slot of the ring in a lockstep
+// run that hands its frames over, which Driver_EndFrame then publishes
+// without a copy. Leaves out empty in any other run, and when the other
+// run has ended, which ends this one.
+RESULT Driver_ReserveScreen(DRIVER *driver, IMAGE *out);
+
 // Ends the current frame after its presentation. screen holds the
 // logical screen when Driver_WantsShot is true, else nullptr. In a fast
 // run, requests a full repaint of the port when the next frame starts the

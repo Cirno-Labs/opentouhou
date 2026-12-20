@@ -78,6 +78,31 @@ TEST(frames_go_round_the_ring_in_order)
     FrameRing_Close(reader, true);
 }
 
+TEST(reserved_slots_go_round_the_ring_in_order)
+{
+    FRAME_RING *writer;
+    FRAME_RING *reader;
+    M_OpenBoth("frame_ring_reserve", &writer, &reader);
+    uint8_t sent = 0;
+    uint8_t taken = 0;
+    for (int32_t round = 0; round < 3; round++) {
+        for (int32_t i = 0; i < 4; i++) {
+            IMAGE slot = {};
+            bool ended = true;
+            CHECK(Result_Ignore(FrameRing_Reserve(writer, &slot, &ended)));
+            CHECK(!ended);
+            CHECK_EQ_INT(slot.width, 2);
+            CHECK_EQ_INT(slot.height, 1);
+            CHECK(M_Publish(writer, &slot, sent++));
+        }
+        for (int32_t i = 0; i < 4; i++) {
+            CHECK_EQ_INT(M_Receive(reader), taken++);
+        }
+    }
+    FrameRing_Close(writer, true);
+    FrameRing_Close(reader, true);
+}
+
 TEST(a_full_ring_fails_once_the_comparer_failed)
 {
     FRAME_RING *writer;
@@ -156,6 +181,11 @@ TEST(a_finished_comparer_ends_the_publisher)
     bool ended = false;
     CHECK(Result_Ignore(FrameRing_Publish(writer, &screen, 0, &ended)));
     CHECK(ended);
+    IMAGE slot = {};
+    ended = false;
+    CHECK(Result_Ignore(FrameRing_Reserve(writer, &slot, &ended)));
+    CHECK(ended);
+    CHECK(slot.pixels == nullptr);
     Image_Free(&screen);
     FrameRing_Close(writer, true);
 }

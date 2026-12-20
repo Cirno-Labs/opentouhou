@@ -44,9 +44,16 @@ RESULT FrameRing_Open(
     const char *path, FRAME_RING_ROLE role, int32_t width, int32_t height,
     FRAME_RING_LIMITS limits, FRAME_RING **out);
 
+// Waits for the slot that the next FrameRing_Publish fills and points out
+// at it, so that the writer can put its frame there and publish it without
+// a copy. Sets *ended, and leaves out empty, when the reader has closed
+// after a completed run.
+RESULT FrameRing_Reserve(FRAME_RING *ring, IMAGE *out, bool *ended);
+
 // Copies screen into the next slot once one is free, with the calcs that
-// the writer skipped since its last frame. Sets *ended, and copies
-// nothing, when the reader has closed after a completed run.
+// the writer skipped since its last frame, or publishes the slot without
+// a copy when screen is the one that FrameRing_Reserve gave. Sets *ended,
+// and copies nothing, when the reader has closed after a completed run.
 RESULT FrameRing_Publish(
     FRAME_RING *ring, const IMAGE *screen, uint32_t skipped_calcs, bool *ended);
 
