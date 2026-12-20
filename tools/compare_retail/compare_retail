@@ -626,6 +626,20 @@ def read_run(run: Path) -> dict[str, RunCase]:
     return cases
 
 
+FRAMES_CACHE: dict[Path, tuple[int, dict[str, list]]] = {}
+
+
+def cached_frames(path: Path | None) -> dict[str, list]:
+    """Returns read_frames(path), read again only once the file changes."""
+    if path is None:
+        return read_frames(None)
+    stamp = path.stat().st_mtime_ns
+    entry = FRAMES_CACHE.get(path)
+    if entry is None or entry[0] != stamp:
+        entry = FRAMES_CACHE[path] = (stamp, read_frames(path))
+    return entry[1]
+
+
 def read_frames(path: Path | None) -> dict[str, list]:
     """Returns the differing frames of a frames.tsv or shots.tsv as
     columns: frame, pixels, largest delta and bounds (None without)."""
@@ -804,7 +818,11 @@ def handler(run: Path) -> type[BaseHTTPRequestHandler]:
                 parts[:2] == ["api", "frames"] and len(parts) == 3 and parts[2] in cases
             ):
                 case = cases[parts[2]]
-                frames = read_frames(case.frames)
+                if kept and not case.pairs:
+                    # Nothing to read: "all cases" opens every case.
+                    self.send(json.dumps(read_frames(None)), "application/json")
+                    return
+                frames = cached_frames(case.frames)
                 if kept:
                     # Only the frames with a pair: all cases at once
                     # would be millions of rows.
