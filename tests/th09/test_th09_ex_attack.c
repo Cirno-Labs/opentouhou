@@ -138,7 +138,7 @@ static void M_Teardown(void)
 // Starts an attack of type as ExAttack_Send would from P1 at pos in P1's
 // play area, or with origin and aim from an enemy there, outside the pool.
 static EX_ATTACK M_StartAimed(
-    const EX_ATTACK_TYPE *const type, const SIDE_ID origin, const VEC3 pos,
+    const EX_ATTACK_TYPE *const type, const SIDE_ID camera, const VEC3 pos,
     const EX_ATTACK_AIM aim)
 {
     EX_ATTACK attack = {
@@ -147,17 +147,17 @@ static EX_ATTACK M_StartAimed(
         .side = SIDE_P1,
         .target_side = SIDE_P2,
         .pos = pos,
-        .origin = origin,
         .aim = aim,
     };
+    Playfield_SetCamera(camera);
     CHECK(type->init(&attack));
     return attack;
 }
 
 static EX_ATTACK M_Start(
-    const EX_ATTACK_TYPE *const type, const SIDE_ID origin, const VEC3 pos)
+    const EX_ATTACK_TYPE *const type, const SIDE_ID camera, const VEC3 pos)
 {
-    return M_StartAimed(type, origin, pos, (EX_ATTACK_AIM) {});
+    return M_StartAimed(type, camera, pos, (EX_ATTACK_AIM) {});
 }
 
 // Runs one frame of attack as the pool does, and returns whether it goes
@@ -271,7 +271,8 @@ TEST(the_view_counts_each_sides_attacks_until_a_reset_ends_them)
     CHECK(last->active);
     CHECK_EQ_INT(last->side, SIDE_P2);
     CHECK_EQ_INT(last->target_side, SIDE_P1);
-    CHECK_EQ_INT(last->origin, SIDE_P2);
+    // Each send leaves its sender's view the camera.
+    CHECK_EQ_INT(g_Playfield->camera, SIDE_P2);
     ExAttack_Reset();
     for (int32_t i = 0; i < EX_ATTACK_COUNT; i++) {
         CHECK(!g_ExAttacks->attacks[i].active);
@@ -296,15 +297,18 @@ TEST(the_types_an_enemy_starts_land_where_it_is_on_their_second_frame)
     M_Setup("from_enemy");
     CHECK(Result_Log(ExAttack_Register(), LOG_LEVEL_ERROR));
     const VEC3 pos = { 32.0f, 100.0f, 0.0f };
-    // Cirno's icicle and Tewi's hop, from an enemy on P2's side.
+    // Cirno's icicle and Tewi's hop, from an enemy on P2's side, whose
+    // update makes P2's view the camera.
+    Playfield_SetCamera(SIDE_P2);
     ExAttack_SendFromEnemy(10, SIDE_P2, pos, (EX_ATTACK_AIM) {});
+    CHECK_EQ_INT(g_Playfield->camera, SIDE_P1);
+    Playfield_SetCamera(SIDE_P2);
     ExAttack_SendFromEnemy(23, SIDE_P2, pos, (EX_ATTACK_AIM) {});
     for (int32_t i = 0; i < 2; i++) {
         const EX_ATTACK *const attack = &g_ExAttacks->attacks[i];
         CHECK(attack->active);
         CHECK_EQ_INT(attack->side, SIDE_P1);
         CHECK_EQ_INT(attack->target_side, SIDE_P2);
-        CHECK_EQ_INT(attack->origin, SIDE_P2);
     }
     Chain_RunCalc();
     CHECK_EQ_INT(g_ExAttacks->drawn_counts[SIDE_SHARED], 2);
@@ -804,10 +808,12 @@ TEST(reisens_aimed_burst_from_an_enemy_lands_where_the_send_aims)
         .landing = { 40.0f, 300.0f, 0.0f },
         .heading = MATH_HALF_PI,
     };
+    Playfield_SetCamera(SIDE_P2);
     ExAttack_SendFromEnemy(22, SIDE_P2, m_From, aim);
     const EX_ATTACK *const attack = &g_ExAttacks->attacks[0];
     CHECK(attack->active);
-    CHECK_EQ_INT(attack->origin, SIDE_P2);
+    // It leaves the target's view the camera.
+    CHECK_EQ_INT(g_Playfield->camera, SIDE_P2);
     CHECK(attack->aim.landing.x == 40.0f && attack->aim.landing.y == 300.0f);
     for (int32_t i = 0; i < 91; i++) {
         Chain_RunCalc();

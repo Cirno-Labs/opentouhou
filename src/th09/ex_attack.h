@@ -50,9 +50,6 @@ struct EX_ATTACK {
     // SIDE_SHARED for the screen.
     SIDE_ID layer;
     VEC3 pos;
-    // The play area that the starting pos is in: the sender's for a
-    // combo, the target's for an enemy, SIDE_SHARED for the screen.
-    SIDE_ID origin;
     EX_ATTACK_AIM aim; // an enemy's send's
     EX_ATTACK *parent; // the attack that sent it, for the types that follow
     float angle; // the sprites that turn by themselves turn to it
@@ -137,8 +134,9 @@ float ExAttack_DrawVelocity(VEC3 *velocity, float speed);
 // Draws flight's two tangents, each up to 192 long at any angle.
 void ExAttack_DrawTangents(EX_ATTACK_FLIGHT *flight);
 
-// Sets flight's start from attack's pos and its end from its landing on
-// the target's play area.
+// Sets flight's start from attack's pos in the camera's play area and its
+// end from its landing on the target's play area. Leaves the sender's view
+// the camera.
 void ExAttack_AimFlight(const EX_ATTACK *attack, EX_ATTACK_FLIGHT *flight);
 
 // Moves attack along flight for frames frames. Past them, lands it at

@@ -61,7 +61,7 @@ static bool M_InitBurst(EX_ATTACK *const attack)
 }
 
 // Type 22, from an enemy: lands where the send aims, to fall at its
-// heading.
+// heading. Leaves the target's view the camera.
 static bool M_InitAimedBurst(EX_ATTACK *const attack)
 {
     M_BURST *const burst = ExAttack_Alloc(attack, 1, sizeof(*burst));
@@ -72,6 +72,7 @@ static bool M_InitAimedBurst(EX_ATTACK *const attack)
     ExAttack_DrawTangents(&burst->flight);
     burst->flight.landing = (VEC3) { aim.landing.x, aim.landing.y, 0.0f };
     ExAttack_AimFlight(attack, &burst->flight);
+    Playfield_SetCamera(attack->target_side);
     burst->radius = 4.0f;
     return true;
 }

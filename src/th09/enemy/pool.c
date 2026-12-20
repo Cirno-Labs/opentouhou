@@ -339,15 +339,16 @@ static bool M_TakeDamage(ENEMY *const enemy, int32_t *const kind)
     return hit;
 }
 
-// Sends the next spirit to the other side, as a spirit that shots killed
-// does: one level up, while the other side has fewer than 25.
+// Sends the next spirit from the camera's play area to the other side, as
+// a spirit that shots killed does: one level up, while the other side has
+// fewer than 25.
 static void M_SendSpirit(const ENEMY *const enemy)
 {
     const SIDE_ID side = enemy->side;
     if (m_Pools[M_Other(side)].spirit_count >= M_SPIRIT_SEND_MAX) {
         return;
     }
-    VEC3 at = Playfield_ToScreen(side, enemy->move.pos);
+    VEC3 at = Playfield_ToScreen(g_Playfield->camera, enemy->move.pos);
     at.z = 0.0f;
     VEC3 target = {};
     target.x = Random_F32SignedInRange(g_Playfield->area.width * 0.5f - 8.0f);
@@ -360,6 +361,7 @@ static void M_SendSpirit(const ENEMY *const enemy)
     };
     EFFECT *const effect =
         EffectPool_Send(EFFECT_SEND_SPIRIT, at, target, &sent);
+    Playfield_SetCamera(side);
     effect->send.load.speed = Random_F32InRange(0.5f) * 0.016666668f;
 }
 

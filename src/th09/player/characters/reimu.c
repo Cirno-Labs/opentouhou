@@ -76,7 +76,8 @@ static bool M_InitDrop(EX_ATTACK *const attack)
 }
 
 // Type 1, from an enemy: lands near where it starts after 90 frames. The
-// original takes the landing's y from the x too.
+// original takes the landing's y from the x too, and places both ends in
+// the camera's play area.
 static bool M_InitNearDrop(EX_ATTACK *const attack)
 {
     M_DROP *const drop = ExAttack_Alloc(attack, 1, sizeof(*drop));
@@ -87,7 +88,11 @@ static bool M_InitNearDrop(EX_ATTACK *const attack)
     ExAttack_DrawTangents(&drop->flight);
     drop->flight.landing.x = Random_F32SignedInRange(64.0f) + attack->pos.x;
     drop->flight.landing.y = Random_F32SignedInRange(64.0f) + attack->pos.x;
-    ExAttack_AimFlight(attack, &drop->flight);
+    const SIDE_ID camera = g_Playfield->camera;
+    drop->flight.start = Playfield_ToScreen(camera, attack->pos);
+    drop->flight.start.z = 0.0f;
+    drop->flight.end = Playfield_ToScreen(camera, drop->flight.landing);
+    drop->flight.end.z = 0.0f;
     return true;
 }
 

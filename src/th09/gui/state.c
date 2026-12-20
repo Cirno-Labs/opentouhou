@@ -399,6 +399,7 @@ void Gui_ShowSong(const int32_t song)
 
 void Gui_ShowEnemyMarker(const SIDE_ID side, const VEC3 pos)
 {
+    Playfield_SetCamera(side);
     ANM_VM *const marker = &m_Gui.enemy_markers[side];
     if (pos.x < -112.0f || pos.x > 112.0f) {
         Anm_SetAlpha(marker, 0);
@@ -517,6 +518,7 @@ static CHAIN_STATUS M_UpdateSide(void *const arg)
     GUI_SIDE *const gui = arg;
     const SIDE_ID side = (SIDE_ID)(gui - m_Sides);
     const PLAYER *const player = &g_Players[side];
+    Playfield_SetCamera(side);
     for (int32_t i = 0; i < GUI_COMBO_SPRITE_COUNT; i++) {
         Anm_Step(&gui->combo[i]);
     }

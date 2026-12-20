@@ -24,14 +24,21 @@ typedef struct {
     VIEWPORT viewports[SIDE_COUNT];
     // The offsets in pixels that each view's sprites shake by.
     VEC2 shakes[SIDE_COUNT];
+    // The view whose play area the sent effects and extra attacks start
+    // in. Each frame starts on SIDE_SHARED; each side's update moves it to
+    // that side, and some sends and attacks move it on.
+    SIDE_ID camera;
 } PLAYFIELD;
 
 extern const PLAYFIELD *const g_Playfield;
 
 // Sets the area to -144, 0, 288 x 448, the player area to -136, 16,
 // 272 x 416 and the viewports to 16, 16 and 336, 16, both 288 x 448.
-// Clears the shakes.
+// Clears the shakes and makes SIDE_SHARED the camera.
 void Playfield_Reset(void);
+
+// Makes side's view the camera.
+void Playfield_SetCamera(SIDE_ID side);
 
 // Sets the offset that the sprites of side's view shake by.
 void Playfield_SetShake(SIDE_ID side, VEC2 shake);
