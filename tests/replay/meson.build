@@ -1,4 +1,20 @@
 
+if host_machine.system() == 'windows'
+  test(
+    'replay/retail/direct3d',
+    executable(
+      'test_retail_direct3d',
+      'test_retail_direct3d.c',
+      'fakes/iat.c',
+      '../../replay/retail/direct3d.c',
+      implicit_include_directories: false,
+      link_with: [test_lib],
+      dependencies: [core_dep, sdl3, cc.find_library('user32')],
+    ),
+    suite: 'unit',
+  )
+endif
+
 test(
   'replay/bot',
   executable(

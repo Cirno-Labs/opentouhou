@@ -165,6 +165,7 @@ LAYERS = {
         "tests/thcrap/",
     ],
     "tests/replay": [
+        "replay/retail/",
         *GAME,
         "replay/harness/",
         "replay/bot/",
