@@ -874,6 +874,7 @@ static CHAIN_STATUS M_Update(void *const arg)
         stage->tint = M_FROZEN_TINT;
         return CHAIN_CONTINUE;
     }
+    Playfield_SetCamera(side);
     if (stage->data.script == nullptr) {
         return CHAIN_CONTINUE;
     }

@@ -8,6 +8,7 @@ static const PLAYFIELD m_Start = {
         [SIDE_P2] = { 336.0f, 16.0f, 288.0f, 448.0f, 0.0f, 1.0f },
         [SIDE_SHARED] = { 0.0f, 0.0f, 640.0f, 480.0f, 0.0f, 1.0f },
     },
+    .camera = SIDE_SHARED,
 };
 
 static PLAYFIELD m_Playfield;
@@ -21,6 +22,11 @@ void Playfield_Reset(void)
 void Playfield_SetShake(const SIDE_ID side, const VEC2 shake)
 {
     m_Playfield.shakes[side] = shake;
+}
+
+void Playfield_SetCamera(const SIDE_ID side)
+{
+    m_Playfield.camera = side;
 }
 
 bool Playfield_IsInArea(

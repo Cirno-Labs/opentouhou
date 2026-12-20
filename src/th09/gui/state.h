@@ -159,6 +159,7 @@ void Gui_ShowSong(int32_t song);
 
 // Places side's marker under its play area at the opponent's enemy at
 // pos, fainter as side's player is nearer; hides it off the play area.
+// Makes side's view the camera.
 void Gui_ShowEnemyMarker(SIDE_ID side, VEC3 pos);
 
 // Starts both sides' sign that the round starts.

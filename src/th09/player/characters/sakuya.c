@@ -182,6 +182,7 @@ static bool M_InitKnives(EX_ATTACK *const attack)
     const VEC3 target = Playfield_ToScreen(attack->target_side, player);
     VEC3 pos = Playfield_ToScreen(attack->side, attack->pos);
     pos.z = 0.0f;
+    Playfield_SetCamera(attack->side);
     attack->pos = pos;
     attack->layer = SIDE_SHARED;
     const float angle = X87_Atan2(target.y - pos.y, target.x - pos.x);
@@ -203,6 +204,7 @@ static bool M_UpdateKnives(EX_ATTACK *const attack)
         return attack->timer.current < 15;
     }
     M_DragTrail(attack, knives);
+    Playfield_SetCamera(target);
     const VEC3 points[3] = {
         Playfield_FromScreen(target, attack->pos),
         Playfield_FromScreen(target, knives->trail[12]),
@@ -228,6 +230,7 @@ static bool M_UpdateKnives(EX_ATTACK *const attack)
 static bool M_InitShadowKnives(EX_ATTACK *const attack)
 {
     M_KNIVES *const knives = ExAttack_Alloc(attack, 5, sizeof(*knives));
+    Playfield_SetCamera(attack->target_side);
     const VEC3 pos = Playfield_FromScreen(attack->target_side, attack->pos);
     attack->pos.x = pos.x;
     attack->pos.y = pos.y;

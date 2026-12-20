@@ -240,12 +240,11 @@ static bool M_AreaTouches(const PLAYER_AREA *const area, const VEC3 pos)
     return !(min_x > pos.x || max_x < pos.x || min_y > pos.y || max_y < pos.y);
 }
 
-// Returns pos in side's play area on the screen, moved by up to scatter
-// each way.
-static VEC3 M_ScatterOnScreen(
-    const SIDE_ID side, const VEC3 pos, const float scatter)
+// Returns pos in the camera's play area on the screen, moved by up to
+// scatter each way.
+static VEC3 M_ScatterOnScreen(const VEC3 pos, const float scatter)
 {
-    VEC3 at = Playfield_ToScreen(side, pos);
+    VEC3 at = Playfield_ToScreen(g_Playfield->camera, pos);
     at.x += Random_F32SignedInRange(scatter);
     at.y += Random_F32SignedInRange(scatter);
     at.z = 0.0f;
@@ -267,7 +266,7 @@ static void M_SendBullet(
     PLAYER *const player, const SIDE_ID side, const VEC3 pos,
     const PLAYER_BULLET_LOOK *const look)
 {
-    VEC3 at = Playfield_ToScreen(side, pos);
+    VEC3 at = Playfield_ToScreen(g_Playfield->camera, pos);
     at.z = 0.0f;
     const EFFECT_SEND send = {
         .from = (SIDE_ID)look->side,
@@ -277,6 +276,7 @@ static void M_SendBullet(
         .sent_count = (int8_t)look->kind,
     };
     EffectPool_Send(EFFECT_SEND_BULLET, at, M_RandomTarget(), &send);
+    Playfield_SetCamera(side);
     Player_AddGauge(side, 0.2f);
     M_PlaySound(side, SOUND_EFFECT_ERASE);
     const int32_t kills = player->combo.kills;
@@ -421,10 +421,11 @@ static void M_SendSpirit(const SIDE_ID side, const VEC3 pos, const int32_t rank)
     if (g_EnemyPools[other].spirit_count >= 25) {
         return;
     }
-    const VEC3 at = M_ScatterOnScreen(side, pos, 32.0f);
+    const VEC3 at = M_ScatterOnScreen(pos, 32.0f);
     const EFFECT_SEND sent = { .from = side, .color = 1 };
     EFFECT *const effect =
         EffectPool_Send(EFFECT_SEND_SPIRIT, at, M_RandomTarget(), &sent);
+    Playfield_SetCamera(side);
     effect->send.load.speed =
         Random_F32InRange(0.5f) * 0.016666668f + (float)rank * 0.0016666667f;
 }
@@ -503,7 +504,7 @@ void Player_AddCombo(
             }
         }
         while (combo->attack_points >= (30 - rank) * 4) {
-            const VEC3 at = M_ScatterOnScreen(side, pos, 32.0f);
+            const VEC3 at = M_ScatterOnScreen(pos, 32.0f);
             const float *const speed =
                 m_AttackSpeeds[g_Session->run.difficulty];
             const EFFECT_SEND bullet = {
@@ -512,6 +513,7 @@ void Player_AddCombo(
                 .speed = (float)rank * speed[0] + speed[1],
             };
             EffectPool_Send(EFFECT_SEND_BULLET, at, M_RandomTarget(), &bullet);
+            Playfield_SetCamera(side);
             combo->attack_points += rank * 4 - 120;
         }
     }
@@ -622,8 +624,9 @@ static void M_SendDropBullets(const PLAYER *const player, const SIDE_ID side)
     const int32_t difficulty = g_Session->run.difficulty;
     const int32_t count = g_Session->rank.value + 10 + difficulty * 2;
     const float *const speed = m_DropSpeeds[difficulty];
+    Playfield_SetCamera(side);
     for (int32_t i = 0; i < count; i++) {
-        const VEC3 at = M_ScatterOnScreen(side, player->pos, 64.0f);
+        const VEC3 at = M_ScatterOnScreen(player->pos, 64.0f);
         const EFFECT_SEND bullet = {
             .from = side,
             .sprite = 3,
@@ -1681,7 +1684,7 @@ static CHAIN_STATUS M_Update(void *const arg)
     if (player->state.value == PLAYER_WAITING) {
         return CHAIN_CONTINUE;
     }
-    // anm: the side's camera.
+    Playfield_SetCamera(side);
     if (player->state.value == PLAYER_DYING) {
         M_UpdateDying(player, side);
     } else if (player->state.value == PLAYER_RESPAWNING) {

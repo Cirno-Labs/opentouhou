@@ -70,6 +70,7 @@ bool Game_Tick(const BUTTONS_SAMPLE input[BUTTONS_PLAYER_COUNT])
     }
     Buttons_Latch(played);
     SceneStrategy_BeginCalc();
+    Playfield_SetCamera(SIDE_SHARED);
     const CHAIN_RUN run = Chain_RunCalc();
     if (run == CHAIN_RUN_RESET) {
         Game_Shutdown();

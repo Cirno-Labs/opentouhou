@@ -946,6 +946,7 @@ static CHAIN_STATUS M_Update(void *const arg)
     if (Session_IsHeld() || g_Session->match.frozen[SIDE_P1]) {
         return CHAIN_CONTINUE;
     }
+    Playfield_SetCamera((SIDE_ID)(pool - m_Pools));
     pool->drawn_count = 0;
     for (int32_t i = 0; i < pool->count + pool->reserved_count; i++) {
         EFFECT *const effect = &pool->effects[i];

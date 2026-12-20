@@ -83,8 +83,8 @@ static void M_Free(EX_ATTACK *const attack)
 }
 
 static void M_Start(
-    const int32_t type, const SIDE_ID side, const SIDE_ID origin,
-    const VEC3 pos, const EX_ATTACK_AIM aim, EX_ATTACK *const parent)
+    const int32_t type, const SIDE_ID side, const VEC3 pos,
+    const EX_ATTACK_AIM aim, EX_ATTACK *const parent)
 {
     int32_t count = 0;
     for (int32_t i = 0; i < EX_ATTACK_COUNT; i++) {
@@ -112,7 +112,6 @@ static void M_Start(
     attack->side = side;
     attack->target_side = side == SIDE_P1 ? SIDE_P2 : SIDE_P1;
     attack->pos = pos;
-    attack->origin = origin;
     attack->aim = aim;
     attack->parent = parent;
     if (!attack->type->init(attack)) {
@@ -123,7 +122,7 @@ static void M_Start(
 
 void ExAttack_Send(const int32_t type, const SIDE_ID side, const VEC3 pos)
 {
-    M_Start(type, side, side, pos, (EX_ATTACK_AIM) {}, nullptr);
+    M_Start(type, side, pos, (EX_ATTACK_AIM) {}, nullptr);
 }
 
 void ExAttack_SendFromEnemy(
@@ -131,13 +130,13 @@ void ExAttack_SendFromEnemy(
     const EX_ATTACK_AIM aim)
 {
     const SIDE_ID from = side == SIDE_P1 ? SIDE_P2 : SIDE_P1;
-    M_Start(type, from, side, pos, aim, nullptr);
+    M_Start(type, from, pos, aim, nullptr);
 }
 
 void ExAttack_SendFollower(
     const int32_t type, EX_ATTACK *const parent, const VEC3 pos)
 {
-    M_Start(type, parent->side, SIDE_SHARED, pos, (EX_ATTACK_AIM) {}, parent);
+    M_Start(type, parent->side, pos, (EX_ATTACK_AIM) {}, parent);
 }
 
 void *ExAttack_Alloc(
@@ -185,8 +184,10 @@ static VEC3 M_ToScreen(const SIDE_ID side, const VEC3 pos)
 void ExAttack_AimFlight(
     const EX_ATTACK *const attack, EX_ATTACK_FLIGHT *const flight)
 {
-    flight->start = M_ToScreen(attack->origin, attack->pos);
+    flight->start = Playfield_ToScreen(g_Playfield->camera, attack->pos);
+    flight->start.z = 0.0f;
     flight->end = M_ToScreen(attack->target_side, flight->landing);
+    Playfield_SetCamera(attack->side);
 }
 
 bool ExAttack_Fly(
