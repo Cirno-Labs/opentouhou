@@ -157,6 +157,25 @@ TEST(clear_and_texture_orientation)
     GfxTexture_Destroy(texture);
 }
 
+TEST(a_screen_read_into_an_image_reuses_its_pixels)
+{
+    REQUIRE_GL();
+    IMAGE image = Image_Create(1, 1, &g_HeapAllocator);
+    Gfx_BeginTick(RED);
+    Gfx_EndTick();
+    CHECK_OK(Gfx_ReadScreenInto(&g_HeapAllocator, &image));
+    CHECK_EQ_INT(image.width, SIZE);
+    CHECK_EQ_INT(image.height, SIZE);
+    M_CheckPixel(&image, 3, 3, RED, 0);
+    const uint8_t *const pixels = image.pixels;
+    Gfx_BeginTick(GREEN);
+    Gfx_EndTick();
+    CHECK_OK(Gfx_ReadScreenInto(&g_HeapAllocator, &image));
+    CHECK(image.pixels == pixels);
+    M_CheckPixel(&image, 3, 3, GREEN, 0);
+    Image_Free(&image);
+}
+
 TEST(blend_modes)
 {
     REQUIRE_GL();

@@ -84,7 +84,9 @@ struct GFX_BACKEND {
     // scaled into output->rect.
     void (*blit_screen)(const GFX_PASS_OUTPUT *output);
     // Reads the target of the open pass of the given kind, or else of the
-    // last one.
+    // last one, into out. Reuses out's pixels when out has the target's
+    // size, else frees them and creates out from allocator. Leaves out
+    // empty on failure.
     RESULT (*read_pixels)(
         GFX_PASS pass, const ALLOCATOR *allocator, IMAGE *out);
     // Sets Gfx_SetScreen16Bit's depth between passes, clearing the screen.

@@ -21,6 +21,12 @@ void Gfx_Shutdown(void);
 RESULT Gfx_ReadScreen(const ALLOCATOR *allocator, IMAGE *out);
 RESULT Gfx_ReadOutput(const ALLOCATOR *allocator, IMAGE *out);
 
+// Reads back the logical screen as Gfx_ReadScreen does into image,
+// keeping its pixels when image already has the screen's size, else
+// freeing them and creating image from allocator. image starts empty or
+// from an earlier read. Leaves image empty on failure.
+RESULT Gfx_ReadScreenInto(const ALLOCATOR *allocator, IMAGE *image);
+
 // Reads back source of the logical screen as drawn so far in this tick,
 // as top-down RGBA. A source outside the screen, or a renderer that is not
 // started, is a failure.

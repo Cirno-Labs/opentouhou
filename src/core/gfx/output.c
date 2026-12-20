@@ -37,6 +37,16 @@ RESULT Gfx_ReadScreen(const ALLOCATOR *const allocator, IMAGE *const out)
     return backend->read_pixels(GFX_PASS_SCREEN, allocator, out);
 }
 
+RESULT Gfx_ReadScreenInto(const ALLOCATOR *const allocator, IMAGE *const image)
+{
+    const GFX_BACKEND *const backend = Gfx_GetBackend();
+    if (backend == nullptr) {
+        Image_Free(image);
+        return FAIL("The renderer is not started");
+    }
+    return backend->read_pixels(GFX_PASS_SCREEN, allocator, image);
+}
+
 RESULT Gfx_ReadOutput(const ALLOCATOR *const allocator, IMAGE *const out)
 {
     *out = (IMAGE) {};

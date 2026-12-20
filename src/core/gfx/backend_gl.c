@@ -1034,7 +1034,11 @@ static RESULT M_ReadPixels(
         !target->drawn && m_Backend.target != target,
         "Nothing is drawn to read back");
     const M_GL *const gl = &m_Backend.gl;
-    *out = Image_Create(target->width, target->height, allocator);
+    if (out->width != target->width || out->height != target->height
+        || out->pixels == nullptr) {
+        Image_Free(out);
+        *out = Image_Create(target->width, target->height, allocator);
+    }
     gl->bind_framebuffer(GL_READ_FRAMEBUFFER, target->framebuffer);
     gl->read_pixels(
         0, 0, target->width, target->height, GL_RGBA, GL_UNSIGNED_BYTE,
