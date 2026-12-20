@@ -2,15 +2,18 @@
 
 #include "tests/test.h"
 
-static BOSS m_Boss;
+#include <string.h>
+
 static bool m_Begun;
 
 uint8_t fake_BossPhase;
 int16_t fake_BossPhaseFrame;
-const BOSS *const g_Boss = &m_Boss;
+BOSS fake_BossState;
+const BOSS *const g_Boss = &fake_BossState;
 
 void Boss_Begin(void)
 {
+    memset(&fake_BossState, 0, sizeof(fake_BossState));
     fake_BossPhase = 0;
     fake_BossPhaseFrame = 0;
     m_Begun = true;
@@ -18,6 +21,7 @@ void Boss_Begin(void)
 
 void Boss_End(void)
 {
+    memset(&fake_BossState, 0, sizeof(fake_BossState));
     fake_BossPhase = 0;
     fake_BossPhaseFrame = 0;
     m_Begun = false;

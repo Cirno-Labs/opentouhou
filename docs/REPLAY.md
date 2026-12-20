@@ -419,6 +419,10 @@ TH05 declares no start fields or date/backend-audio overrides;
 unsupported declarations fail rather than being silently lost.
 Its search score ranks stage, completed ending, boss-phase changes,
 active gameplay frames and points; no HP ranking is claimed.
+Mai's laser cycle, Yumeko's stationary attacks and final ring, Shinki's
+wing attacks and final ring, and Extra Alice's final fan rank their
+timeout clock before points. Invulnerable hits and destructible hazards
+can award points without bringing those attacks closer to their end.
 
 th02 gives `title` up to the shot selection and `shot S` on it
 (`mobility`, `defense` or `attack`), and `start SHOT` from them; th01
