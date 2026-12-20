@@ -165,6 +165,34 @@ def start(
     if in_container(args):
         image = os.environ.get("OPENTOUHOU_DOSBOX_IMAGE", DOSBOX_IMAGE)
         program_dir = path.resolve().parent
+        display_options: list[str] = []
+        if getattr(args, "live", False):
+            display = os.environ.get("DISPLAY", "")
+            if not display.startswith(":") or not display[1:].split(".")[0].isdigit():
+                print("harness: DOSBox --live needs a local DISPLAY", file=sys.stderr)
+                return 2
+            number = display[1:].split(".")[0]
+            socket = Path(f"/tmp/.X11-unix/X{number}")
+            source = Path(os.environ.get("OPENTOUHOU_X11_SOCKET", str(socket)))
+            if not source.is_socket():
+                print(f"harness: missing X display socket {source}", file=sys.stderr)
+                return 2
+            display_options = [
+                "-e",
+                f"DISPLAY={display}",
+                "-e",
+                "SDL_VIDEODRIVER=x11",
+                "-v",
+                f"{source.resolve()}:{socket}:ro",
+            ]
+            authority = os.environ.get("XAUTHORITY")
+            if authority:
+                display_options += [
+                    "-e",
+                    f"XAUTHORITY={authority}",
+                    "-v",
+                    f"{authority}:{authority}:ro",
+                ]
         command = [
             "docker",
             "run",
@@ -177,6 +205,7 @@ def start(
             "-v",
             f"{program_dir}:{program_dir}:ro",
             *mounts(args, out),
+            *display_options,
             image,
         ] + command
     if under_wine(args):
@@ -1094,8 +1123,6 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--window shows a retail run only")
     if getattr(args, "pinned_clock", False) and backend != "dosbox":
         parser.error("--pinned-clock pins a dosbox run only")
-    if backend == "dosbox" and getattr(args, "live", False):
-        parser.error("the dosbox backend takes no --live")
     return args.run(args)
 
 

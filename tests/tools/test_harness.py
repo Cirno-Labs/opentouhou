@@ -190,11 +190,60 @@ class HarnessTest(unittest.TestCase):
         self.assertEqual(command[image + 1 : image + 3], [str(program), "replay"])
         self.assertTrue(out.is_dir())
 
-    def test_dosbox_takes_no_live_capture(self) -> None:
+    def test_dosbox_live_mounts_only_its_display_socket(self) -> None:
+        self.check_live_display_socket(Path("/tmp/.X11-unix/X364"))
+
+    def test_dosbox_live_accepts_a_private_display_socket(self) -> None:
+        self.check_live_display_socket(self.dir / "X364")
+
+    def check_live_display_socket(self, source: Path) -> None:
+        program = self.dir / "th01dosbox"
+        program.touch()
+        out = self.dir / "out"
         argv = ["capture", "th01", str(self.dir / "c.othtc"), "--data"]
         argv += [str(self.dir), "--live", "--backend", "dosbox"]
-        with self.assertRaises(SystemExit):
-            harness.main(argv)
+        argv += ["--program", str(program), "--out", str(out)]
+        with (
+            mock.patch.dict(
+                harness.os.environ,
+                {
+                    "DISPLAY": ":364",
+                    "XAUTHORITY": "",
+                    "OPENTOUHOU_X11_SOCKET": str(source),
+                },
+            ),
+            mock.patch.object(harness.shutil, "which", return_value=None),
+            mock.patch.object(Path, "is_socket", return_value=True),
+            mock.patch.object(harness.subprocess, "run") as run,
+        ):
+
+            def capture(
+                command: list[str], env: dict[str, str] | None = None
+            ) -> subprocess.CompletedProcess[str]:
+                index = command.index(str(program))
+                return write_capture(command[index:], env)
+
+            run.side_effect = capture
+            self.assertEqual(harness.main(argv), 0)
+        command = run.call_args.args[0]
+        self.assertIn("--live", command)
+        self.assertIn("DISPLAY=:364", command)
+        self.assertIn("SDL_VIDEODRIVER=x11", command)
+        self.assertIn(f"{source.resolve()}:/tmp/.X11-unix/X364:ro", command)
+        self.assertNotIn("/tmp/.X11-unix:/tmp/.X11-unix", command)
+
+    def test_dosbox_live_needs_a_local_display(self) -> None:
+        program = self.dir / "th01dosbox"
+        program.touch()
+        argv = ["capture", "th01", str(self.dir / "c.othtc"), "--data", str(self.dir)]
+        argv += ["--live", "--backend", "dosbox", "--program", str(program)]
+        with (
+            mock.patch.dict(harness.os.environ, {"DISPLAY": "remote:0"}),
+            mock.patch.object(harness.shutil, "which", return_value=None),
+            mock.patch.object(harness.subprocess, "run") as run,
+        ):
+            self.assertEqual(harness.main(argv), 2)
+        run.assert_not_called()
 
     def test_window_needs_the_retail_backend(self) -> None:
         argv = ["capture", "th06", str(self.dir / "c.othtc"), "--data"]

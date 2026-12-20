@@ -2,6 +2,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 
+#include "core/archive/formats/zip.h"
 #include "core/base/utils.h"
 #include "core/io/file.h"
 
@@ -53,6 +54,10 @@ static struct {
     uint32_t start;
     uint8_t keys_seen;
     uint8_t keys_last;
+    bool keyboard_owned;
+    uint8_t keyboard[DOSBOX_KEY_BITMAP_SIZE];
+    uint32_t keyboard_reads;
+    const char *case_path;
     // The clock that each frame started at.
     uint64_t starts[16];
     uint32_t start_count;
@@ -162,6 +167,18 @@ static uint64_t M_PinClock(void)
     return m_Fake.now;
 }
 
+static void M_OwnKeyboard(void)
+{
+    m_Fake.keyboard_owned = true;
+}
+
+static void M_ReadKeyboard(uint8_t *const bitmap)
+{
+    CHECK(m_Fake.keyboard_owned);
+    m_Fake.keyboard_reads++;
+    memcpy(bitmap, m_Fake.keyboard, sizeof(m_Fake.keyboard));
+}
+
 static const DOSBOX_HOST m_Host = {
     .abi = DOSBOX_HOOK_ABI,
     .read = M_Read,
@@ -181,9 +198,16 @@ static const DOSBOX_HOST m_Host = {
     .quit = M_Quit,
     .set_timer = M_SetTimer,
     .pin_clock = M_PinClock,
+    .own_keyboard = M_OwnKeyboard,
+    .read_keyboard = M_ReadKeyboard,
 };
 
-static const BINDING m_Bindings[] = { { "shot", 0x1, nullptr, 0 } };
+static const BINDING m_Bindings[] = {
+    { "shot", 0x1, nullptr, 0 },   { "p2_shot", 0x2, nullptr, 0 },
+    { "focus", 0x4, nullptr, 0 },  { "up", 0x8, nullptr, 0 },
+    { "p2_up", 0x10, nullptr, 0 }, { "right", 0x20, nullptr, 0 },
+};
+
 static const COLUMN m_Columns[] = { { "count1", COLUMN_U32 } };
 static const COLUMN m_Starts[] = { { "level", COLUMN_U32 } };
 
@@ -266,7 +290,10 @@ static const DOSBOX_SITE m_Sites[] = {
     { 0, DOSBOX_SITE_CALL, 0, M_SITE_CALL, false, 4 },
 };
 
-static const DOSBOX_KEY m_Keys[] = { { 0x1, 0x29, 'z' } };
+static const DOSBOX_KEY m_Keys[] = {
+    { 0x3, 0x29, 'z' },  { 0x4, 0x70, 0 },  { 0x8, 0x3a, 0 },
+    { 0x10, 0x43, '8' }, { 0x20, 0x3c, 0 },
+};
 
 static const DOSBOX_PORT m_Port = {
     .port = {
@@ -299,10 +326,7 @@ static uint16_t M_Read16(const uint32_t address)
     return value;
 }
 
-// Starts a capture with the selected data and clock, then runs the guest.
-static const DOSBOX_GUEST *M_StartWithDataAt(
-    const char *const name, const char *script, const bool image,
-    const bool pinned, const uint64_t now)
+static void M_ResetFake(const uint64_t now)
 {
     memset(&m_Fake, 0, sizeof(m_Fake));
     m_Fake.now = now;
@@ -315,12 +339,22 @@ static const DOSBOX_GUEST *M_StartWithDataAt(
     m_Fake.memory[M_LOAD + M_SITE_VSYNC] = 0x72;
     m_Fake.memory[M_LOAD + M_SITE_POLL] = 0x75;
     m_Fake.memory[M_LOAD + M_SITE_VBLANK_END] = 0x75;
+}
 
+// Starts a capture with the selected data and clock, then runs the guest.
+static const DOSBOX_GUEST *M_StartWithDataAt(
+    const char *const name, const char *script, const bool image,
+    const bool pinned, const uint64_t now)
+{
+    M_ResetFake(now);
     char *const root = TestDir_Prepare(name);
     char *const script_path = TestDir_Join(root, "inputs.txt");
     char *const case_path = TestDir_Join(root, "case.othtc");
+    m_Fake.case_path = case_path;
     char *const out = TestDir_Join(root, "out");
-    TestDir_Write(script_path, script, strlen(script));
+    if (script != nullptr) {
+        TestDir_Write(script_path, script, strlen(script));
+    }
     char *data = root;
     if (image) {
         data = TestDir_Join(root, "disk.hdi");
@@ -330,8 +364,14 @@ static const DOSBOX_GUEST *M_StartWithDataAt(
         "fakedosbox", "capture", case_path,  "--data",    data,
         "--out",      out,       "--script", script_path, "--pinned-clock",
     };
-    const DOSBOX_GUEST *const guest = Dosbox_Start(
-        &m_Port, &m_Host, (int)ARRAY_SIZE(argv) - (pinned ? 0 : 1), argv);
+    int count = (int)ARRAY_SIZE(argv) - (pinned ? 0 : 1);
+    if (script == nullptr) {
+        argv[7] = "--live";
+        argv[8] = "--pinned-clock";
+        count = pinned ? 9 : 8;
+    }
+    const DOSBOX_GUEST *const guest =
+        Dosbox_Start(&m_Port, &m_Host, count, argv);
     CHECK(guest != nullptr);
     guest->on_start(guest->context);
     guest->on_exec(guest->context, "FAKE.COM", M_PSP);
@@ -422,11 +462,98 @@ TEST(frames_end_at_vsync_waits_on_the_virtual_clock)
     CHECK_EQ_INT(loops, m_Fake.rows);
     CHECK_EQ_INT(m_Fake.keys_seen, 0x02);
     CHECK_EQ_INT(m_Fake.keys_last, 0);
+    CHECK(!m_Fake.keyboard_owned);
+    CHECK_EQ_INT(m_Fake.keyboard_reads, 0);
     CHECK_EQ_INT(M_Read16(0x502), 0x297a);
     CHECK_EQ_INT(M_Read16(0x526), 0x504);
     CHECK_EQ_INT(m_Fake.memory[0x528], 1);
     CHECK_EQ_INT(Dosbox_LastWait(), 0);
     CHECK_EQ_INT(guest->on_shutdown(guest->context, 0), 0);
+}
+
+TEST(live_keys_are_latched_until_the_next_frame)
+{
+    const DOSBOX_GUEST *const guest = M_Start("dosbox_live", nullptr);
+    CHECK(Dosbox_IsClockPinned());
+    CHECK(m_Fake.keyboard_owned);
+    CHECK_EQ_INT(m_Fake.keyboard_reads, 1);
+    M_FrameDelay(guest);
+    m_Fake.keyboard[0x29 >> 3] = 0x02;
+    CHECK_EQ_INT(m_Fake.memory[0x52a + 5], 0);
+    M_FrameDelay(guest);
+    CHECK_EQ_INT(m_Fake.memory[0x52a + 5], 0x02);
+    CHECK_EQ_INT(M_Read16(0x502), 0x297a);
+    CHECK_EQ_INT(m_Fake.memory[0x528], 1);
+    M_FrameDelay(guest);
+    CHECK_EQ_INT(m_Fake.memory[0x528], 1);
+    m_Fake.keyboard[0x29 >> 3] = 0;
+    CHECK_EQ_INT(m_Fake.memory[0x52a + 5], 0x02);
+    M_FrameDelay(guest);
+    CHECK_EQ_INT(m_Fake.memory[0x52a + 5], 0);
+    CHECK_EQ_INT(m_Fake.memory[0x528], 1);
+    CHECK_EQ_INT(guest->on_shutdown(guest->context, 0), 0);
+    READER file;
+    CHECK(Result_Ignore(Reader_OpenFile(&file, m_Fake.case_path)));
+    ARCHIVE *archive;
+    CHECK(Result_Ignore(
+        Archive_Open(&g_ZipFormat, &file, &g_HeapAllocator, &archive)));
+    const ARCHIVE_ENTRY *const entry = Archive_Find(archive, "inputs.txt");
+    CHECK(entry != nullptr);
+    uint8_t *bytes;
+    CHECK(Result_Ignore(Archive_Read(archive, entry, &bytes)));
+    char *const text = Mem_AllocZ(ArchiveEntry_GetSize(entry) + 1);
+    memcpy(text, bytes, ArchiveEntry_GetSize(entry));
+    CHECK(strstr(text, "shot") != nullptr);
+    CHECK(strstr(text, "p2_shot") != nullptr);
+    CHECK(strstr(text, "none") != nullptr);
+    Mem_Free(text);
+    Allocator_Free(&g_HeapAllocator, bytes, ArchiveEntry_GetSize(entry));
+    Archive_Close(archive);
+}
+
+TEST(live_modifiers_and_keypad_keys_keep_the_ports_bindings)
+{
+    const DOSBOX_GUEST *const guest = M_Start("dosbox_live_keypad", nullptr);
+    M_FrameDelay(guest);
+    m_Fake.keyboard[0x70 >> 3] = 1;
+    M_FrameDelay(guest);
+    CHECK_EQ_INT(m_Fake.memory[0x52a + (0x70 >> 3)], 1);
+    CHECK_EQ_INT(m_Fake.memory[0x528], 0);
+    m_Fake.keyboard[0x43 >> 3] |= 1u << (0x43 & 7);
+    m_Fake.keyboard[0x48 >> 3] |= 1u << (0x48 & 7);
+    M_FrameDelay(guest);
+    CHECK((m_Fake.memory[0x52a + (0x43 >> 3)] & (1u << (0x43 & 7))) != 0);
+    CHECK((m_Fake.memory[0x52a + (0x3a >> 3)] & (1u << (0x3a & 7))) == 0);
+    CHECK((m_Fake.memory[0x52a + (0x3c >> 3)] & (1u << (0x3c & 7))) != 0);
+    CHECK_EQ_INT(m_Fake.memory[0x528], 2);
+    CHECK_EQ_INT(guest->on_shutdown(guest->context, 0), 0);
+}
+
+TEST(a_live_games_final_sample_replays_on_clean_exit)
+{
+    const DOSBOX_GUEST *guest = M_Start("dosbox_live_exit", nullptr);
+    for (int i = 0; i < 4; i++) {
+        M_FrameDelay(guest);
+    }
+    const char *const path = m_Fake.case_path;
+    CHECK_EQ_INT(guest->on_shutdown(guest->context, 0), 0);
+    M_ResetFake(0);
+    char *const root = TestDir_Prepare("dosbox_live_exit_replay");
+    char *const out = TestDir_Join(root, "out");
+    char *argv[] = {
+        "fakedosbox", "replay", (char *)path, "--data", root, "--out", out,
+    };
+    guest = Dosbox_Start(&m_Port, &m_Host, (int)ARRAY_SIZE(argv), argv);
+    CHECK(guest != nullptr);
+    guest->on_start(guest->context);
+    guest->on_exec(guest->context, "FAKE.COM", M_PSP);
+    for (int i = 0; i < 4 && !m_Fake.quit; i++) {
+        M_FrameDelay(guest);
+    }
+    CHECK(!m_Fake.quit);
+    CHECK_EQ_INT(guest->on_shutdown(guest->context, 0), 0);
+    Mem_Free(out);
+    Mem_Free(root);
 }
 
 // Runs a capture of script, with --pinned-clock or not, and checks that its

@@ -456,6 +456,14 @@ checks:
 - `replay::live` captures a person's play of the original.
 - `replay::dosbox` checks a PC-98 port against its original on the
   dosbox backend, and `replay::live-dosbox` does it for a person's play.
+  `tools/harness capture th01 menu.othtc --backend dosbox --data DATA
+  --live` records keyboard play on a local X display (`DISPLAY`). The
+  shared backend supports every PC-98 game's bindings, including both
+  players of th03. It pins the emulator clock for reproducible replay
+  and latches and records host keys once per frame;
+  replay supplies the same keys to the Original. Container runs mount
+  only that display's socket and the optional `XAUTHORITY` file.
+  `OPENTOUHOU_X11_SOCKET` selects a private socket outside `/tmp/.X11-unix`.
 - `tools/harness capture-batch` captures a directory of `.rpy` files
   (`--kind rpy`) or input scripts and existing cases (`--kind scripts`)
   on any backend; `replay::make-cases` makes cases the same way on the

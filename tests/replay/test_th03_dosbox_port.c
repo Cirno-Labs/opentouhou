@@ -218,3 +218,17 @@ TEST(frame_clock_samples_follow_the_explicit_clock_policy)
     CHECK_EQ_INT(m_ClockSamples[0], 17000);
     CHECK_EQ_INT(m_ClockSamples[1], 0);
 }
+
+TEST(keyboard_bindings_cover_both_players)
+{
+    Dosbox_Attach(nullptr, 0, nullptr);
+    uint32_t covered = 0;
+    for (size_t i = 0; i < m_Port->key_count; i++) {
+        CHECK(m_Port->keys[i].code < DOSBOX_KEY_BITMAP_SIZE * 8);
+        covered |= m_Port->keys[i].mask;
+    }
+    const HARNESS_GAME *const game = m_Port->port.game;
+    for (size_t i = 0; i < game->binding_count; i++) {
+        CHECK_EQ_INT(game->bindings[i].mask & covered, game->bindings[i].mask);
+    }
+}
