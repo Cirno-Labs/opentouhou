@@ -121,7 +121,8 @@ typedef struct {
     uint16_t (*rng_seed)(void);
     uint16_t (*rng_next)(uint16_t seed);
     // Starts the same run again from the title's menu up to its first
-    // stage, as steering a seed (steer.h) does.
+    // stage, as steering a seed (steer.h) does. Fails where the original
+    // would start no run; steering then restarts a frame earlier.
     RESULT (*restart)(RECORDER_SESSION *session);
     // Optional: loses the run and saves a replay in way, of flip_ways, to
     // flip the generator's parity, then restarts.
