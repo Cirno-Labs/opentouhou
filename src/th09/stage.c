@@ -1061,6 +1061,7 @@ static void M_DrawLayer(STAGE *const stage, const int32_t layer)
     draw.view = view;
     draw.depth_test = GFX_DEPTH_LESS_EQUAL;
     draw.interpolate = true;
+    draw.shake = g_Playfield->shakes[M_Side(stage)];
     for (int32_t i = 0; i < stage->data.instance_count; i++) {
         const STAGE_INSTANCE *const instance = &stage->data.instances[i];
         const STAGE_OBJECT *const object =

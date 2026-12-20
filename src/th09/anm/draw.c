@@ -16,8 +16,6 @@ typedef struct {
     int32_t last_camera; // -1 for none
     bool modulate;
     uint32_t modulate_color;
-    float shake_x;
-    float shake_y;
     GFX_BLEND blend; // the blend set last
 } M_STATE;
 
@@ -124,8 +122,8 @@ static void M_DrawQuad(
     const bool round, const bool mirrored, GFX_MOTION *const motion)
 {
     for (int32_t i = 0; i < 4; i++) {
-        positions[i].x += m_State.shake_x;
-        positions[i].y += m_State.shake_y;
+        positions[i].x += draw->shake.x;
+        positions[i].y += draw->shake.y;
     }
     if (round) {
         const float x0 = X87_Rint(positions[0].x) - 0.5f;
@@ -160,8 +158,8 @@ static void M_DrawQuad(
         positions[i].y += 0.5f;
     }
     if (motion != nullptr) {
-        motion->center.x += m_State.shake_x + 0.5f;
-        motion->center.y += m_State.shake_y + 0.5f;
+        motion->center.x += draw->shake.x + 0.5f;
+        motion->center.y += draw->shake.y + 0.5f;
     }
     const ANM_SPRITE *const sprite = vm->sprite_data;
     const float u0 = mirrored ? sprite->u1 : sprite->u0;
@@ -362,12 +360,6 @@ void Anm_ResetColorModulation(void)
     m_State.modulate_color = COLOR_ARGB(0x80, 0x80, 0x80, 0x80);
 }
 
-void Anm_SetShake(const float x, const float y)
-{
-    m_State.shake_x = x;
-    m_State.shake_y = y;
-}
-
 void Anm_DrawUnrotated(const ANM_VM *const vm, const ANM_DRAW *const draw)
 {
     M_Unrotated(vm, draw, true, false);
@@ -482,8 +474,8 @@ void Anm_Draw3D(ANM_VM *const vm, const ANM_DRAW *const draw)
         return;
     }
     MAT4 world = M_World(vm);
-    world.m[3][0] += m_State.shake_x;
-    world.m[3][1] += m_State.shake_y;
+    world.m[3][0] += draw->shake.x;
+    world.m[3][1] += draw->shake.y;
     const ANM_CAMERA camera =
         vm->stage_camera ? ANM_CAMERA_STAGE : ANM_CAMERA_FIXED;
     if (m_State.last_camera != (int32_t)camera) {

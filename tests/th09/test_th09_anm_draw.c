@@ -31,7 +31,6 @@ static void M_Setup(ANM_VM *const vm)
     Anm_ClearVm(vm);
     Anm_ResetVm(vm);
     Anm_SetSprite(vm, 3);
-    Anm_SetShake(0.0f, 0.0f);
     Anm_ResetColorModulation();
     Anm_SetLastCamera(-1);
     Gfx_BeginTick((GFX_COLOR) {});
@@ -49,9 +48,9 @@ TEST(unrotated_sprites_round_after_the_shake)
     M_Setup(&vm);
     vm.pos = (VEC3) { 100.25f, 50.75f, 0.5f };
     vm.uv_scroll_x = 0.125f;
-    const ANM_DRAW draw = Anm_GetScreenDraw();
+    ANM_DRAW draw = Anm_GetScreenDraw();
     Anm_DrawUnrotated(&vm, &draw);
-    Anm_SetShake(1.5f, 0.0f);
+    draw.shake = (VEC2) { 1.5f, 0.0f };
     Anm_DrawUnrotated(&vm, &draw);
     Anm_DrawNoRound(&vm, &draw);
     Gfx_EndTick();
