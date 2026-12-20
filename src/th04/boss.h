@@ -316,6 +316,10 @@ BOSS_BACKGROUND Boss_Activate(void);
 // Returns the retained phase throughout Begin..End, including pre-boss frames.
 uint8_t Boss_GetPhase(void);
 
+// Returns nonnegative active HP, or zero before activation. Requires
+// Begin..End.
+int32_t Boss_GetHp(void);
+
 // Runs one update or finishes the suspended departure continuation without
 // rerunning the case prefix. Preserves incoming homing/hit/slowdown except
 // where the source writes them. Commit outputs and departure operations

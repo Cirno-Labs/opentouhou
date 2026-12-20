@@ -12,6 +12,7 @@
 #include "th04/shot_pool.h"
 
 #include "core/base/assert.h"
+#include "core/base/utils.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
@@ -496,6 +497,12 @@ uint8_t Boss_GetPhase(void)
 {
     ASSERT(m_Boss.begun);
     return m_Boss.fight.state.phase;
+}
+
+int32_t Boss_GetHp(void)
+{
+    ASSERT(m_Boss.begun);
+    return m_Boss.active ? MAX(0, m_Boss.fight.state.hp) : 0;
 }
 
 RESULT Boss_Update(

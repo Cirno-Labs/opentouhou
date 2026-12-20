@@ -567,6 +567,10 @@ BOSS_BACKGROUND Boss_Activate(void);
 uint8_t Boss_GetPhase(void);
 int16_t Boss_GetPhaseFrame(void);
 
+// Returns nonnegative active HP, summing the living Stage 4 pair before
+// the survivor takes over, or zero before activation. Requires Begin..End.
+int32_t Boss_GetHp(void);
+
 // Runs one frame of the fight, or finishes a suspended departure frame.
 // Preserves incoming homing, hit and slowdown except where the fight
 // writes them. Errors permit only End. The player touches the boss within

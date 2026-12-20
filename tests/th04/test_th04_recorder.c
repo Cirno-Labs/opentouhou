@@ -9,6 +9,8 @@
 
 #include "core/base/memory.h"
 
+#include <string.h>
+
 // The program entry passes its real callbacks to this recorder dependency.
 // No search or game-private function is replaced or called by the test.
 int RecorderProgram_Main(int argc, char **argv);
@@ -74,6 +76,70 @@ TEST(actual_recorder_prefers_damage_to_waiting)
     fake_Gameplay.total_frames += 100;
     CHECK(m_Game.tick(&input));
     CHECK(RecorderScore_Compare(damage, m_Game.sample().score) > 0);
+}
+
+static RECORDER_SCORE M_HealthCandidate(const STAGE stage, const bool hit)
+{
+    memset(&fake_Score, 0, sizeof(fake_Score));
+    M_Start();
+    TestSession_Edit()->stage = stage;
+    const INPUT_SAMPLE input = {};
+    fake_BossPhase = 2;
+    fake_BossHp = 1000;
+    CHECK(m_Game.tick(&input));
+    fake_BossHp = hit ? 900 : 1000;
+    fake_Score.digits[1] = hit ? 1 : 9;
+    fake_Gameplay.frame++;
+    fake_Gameplay.total_frames++;
+    CHECK(m_Game.tick(&input));
+    return m_Game.sample().score;
+}
+
+TEST(actual_recorder_hp_loss_outweighs_invulnerable_points)
+{
+    const RECORDER_SCORE damage = M_HealthCandidate(STAGE_EXTRA, true);
+    const RECORDER_SCORE windfall = M_HealthCandidate(STAGE_EXTRA, false);
+    CHECK(RecorderScore_Compare(damage, windfall) > 0);
+    const RECORDER_SCORE normal_damage = M_HealthCandidate(STAGE_ONE, true);
+    const RECORDER_SCORE normal_windfall = M_HealthCandidate(STAGE_ONE, false);
+    CHECK(RecorderScore_Compare(normal_damage, normal_windfall) > 0);
+}
+
+TEST(actual_recorder_health_refills_resets_and_continues_add_no_damage)
+{
+    memset(&fake_Score, 0, sizeof(fake_Score));
+    M_Start();
+    const INPUT_SAMPLE input = {};
+    fake_BossPhase = 2;
+    fake_BossHp = 1000;
+    CHECK(m_Game.tick(&input));
+    fake_BossHp = 900;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().score.values[3], 100);
+    fake_BossHp = 1300;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().score.values[3], 100);
+    fake_BossPhase = 3;
+    fake_BossHp = 500;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().score.values[3], 100);
+    fake_Score.digits[0]++;
+    fake_BossHp = 100;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().score.values[3], 100);
+    fake_BossHp = 90;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().score.values[3], 110);
+    fake_ProgramKind = PROGRAM_OPENING;
+    CHECK(m_Game.tick(&input));
+    fake_ProgramKind = PROGRAM_MAIN;
+    fake_BossHp = 20;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().score.values[3], 0);
+    TestSession_Edit()->stage = STAGE_ONE;
+    fake_BossHp = 10;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().score.values[3], 0);
 }
 
 TEST(actual_recorder_timed_patterns_prefer_survival_to_score_windfalls)

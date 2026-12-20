@@ -10,6 +10,7 @@
 #include "th05/score.h"
 
 #include "core/base/assert.h"
+#include "core/base/utils.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
@@ -428,6 +429,20 @@ int16_t Boss_GetPhaseFrame(void)
 {
     ASSERT(m_Boss.begun);
     return m_Boss.fight.state.phase_frame;
+}
+
+int32_t Boss_GetHp(void)
+{
+    ASSERT(m_Boss.begun);
+    if (!m_Boss.active) {
+        return 0;
+    }
+    int32_t hp = MAX(0, m_Boss.fight.state.hp);
+    if (m_Boss.opponent == &g_BossMaiYuki
+        && m_Boss.view.survivor == BOSS_SURVIVOR_NONE) {
+        hp += MAX(0, m_Boss.fight.partner.hp);
+    }
+    return hp;
 }
 
 RESULT Boss_Update(
