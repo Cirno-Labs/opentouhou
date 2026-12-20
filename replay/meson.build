@@ -116,6 +116,7 @@ bot_lib = static_library(
   'recorder/steer.c',
   'recorder/steps/enter.c',
   'recorder/steps/file.c',
+  'recorder/steps/input.c',
   'recorder/steps/lose.c',
   'recorder/steps/rpy.c',
   'recorder/steps/save.c',

@@ -142,6 +142,17 @@ The verbs:
   SLOT`, `scene NAME` (the scene on top, named as the game's SCENE
   values in lower case, such as `select` or `gameplay`), `frame N`
   (from boot) and `score N`.
+- `input FILE [until GOAL]` plays a button script once from the current
+  frame. FILE contains `frames N` and `input FRAME BUTTONS` lines;
+  frame zero is the start of this step. Buttons use the same schema
+  names as `tap`; intervals before the first input are neutral. It
+  stops at the goal, checked before each frame, or at EOF. EOF adds no
+  tail and need not meet the goal; a later step can supply the tail.
+  Continue prompts do not stop playback. Start fields, backend options,
+  pad, fps, date and clock lines are rejected. Extracting a segment
+  from a case requires checking its clock schedule first and preparing
+  a relative button-only script. The recorder keeps its own clock;
+  this command never searches or steers a seed.
 - `file SRC as NAME` adds the file SRC to the game's user files as
   NAME, as a case's `files/NAME` reach them, such as a replay for the
   game's replay menu. It reads SRC as the plan is parsed, and comes
