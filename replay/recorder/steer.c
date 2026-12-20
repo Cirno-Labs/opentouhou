@@ -15,6 +15,8 @@
 // Gives the stage frames that a cycle looks ahead, the cycles tried
 // before giving up and the most restart counts kept.
 #define M_LOOKAHEAD 3000
+#define M_COST_LOOKAHEAD 512
+#define M_COST_PROBE_INTERVAL 16
 #define M_CYCLES_MAX 400
 #define M_COSTS_MAX 16
 #define M_SEEDS 65536
@@ -139,8 +141,8 @@ static bool M_Lands(
 }
 
 // Finds the frames of holding presses after which a restart lands on
-// target, now draws away: those whose draws leave a known restart count,
-// each verified in a fork. Returns -1 when none do.
+// target, now draws away. Verifies known costs and learns new costs near
+// the target in forks. Returns -1 when none do.
 static int32_t M_FindLanding(
     RECORDER_SESSION *const s, const uint32_t presses, const int32_t now,
     const uint16_t target, M_COSTS *const costs, M_CYCLE *const prime)
@@ -155,11 +157,26 @@ static int32_t M_FindLanding(
         least_cost = MIN(least_cost, costs->values[i]);
     }
     int32_t most_draws = 0;
+    int32_t next_cost_probe = 0;
+    int32_t previous_draws = -1;
+    M_COSTS discovered = {};
     for (int32_t f = 0; f <= M_LOOKAHEAD && draws[f] >= 0; f++) {
         const int32_t left = now - draws[f];
-        if (M_HasCost(costs, left) && M_Lands(s, presses, f, target, costs)) {
-            return f;
+        const bool near_target =
+            left >= 0 && left <= M_COST_LOOKAHEAD && f >= next_cost_probe;
+        const bool discovered_match =
+            draws[f] != previous_draws && M_HasCost(&discovered, left);
+        if (M_HasCost(costs, left)) {
+            if (M_Lands(s, presses, f, target, costs)) {
+                return f;
+            }
+        } else if (near_target || discovered_match) {
+            next_cost_probe = f + M_COST_PROBE_INTERVAL;
+            if (M_Lands(s, presses, f, target, &discovered)) {
+                return f;
+            }
         }
+        previous_draws = draws[f];
         if (draws[f] > most_draws && left >= least_cost) {
             most_draws = draws[f];
             prime->idle = f;
