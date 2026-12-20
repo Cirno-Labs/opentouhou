@@ -18,9 +18,9 @@ typedef struct {
 } ENGINE_CONFIG_TEXT_LAYOUT;
 
 // Holds the number of spell cards and stages whose text the engine
-// config can replace. th09 numbers no spell card, so its one entry only
-// keeps the array valid; story mode has 9 stages.
-#define ENGINE_CONFIG_SPELL_COUNT 1
+// config can replace. A spell card's number is its sender's character
+// times 10 plus its SPELL_CARD_LEVEL. Story mode has 9 stages.
+#define ENGINE_CONFIG_SPELL_COUNT 160
 #define ENGINE_CONFIG_STAGE_COUNT 9
 
 typedef ENGINE_TEXT(
@@ -43,3 +43,9 @@ void EngineConfig_Load(VFS *files);
 // Releases the engine config and puts the original's strings back in
 // g_Strings. Call last in shutdown.
 void EngineConfig_Free(void);
+
+// Returns the name of the spell card that character sends at level, or
+// original when the config names neither it nor the character's level 0
+// card.
+const char *EngineConfig_GetSpellName(
+    int32_t character, int32_t level, const char *original);
