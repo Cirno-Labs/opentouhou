@@ -166,6 +166,31 @@ static void M_DrawClock(void)
         (int)g_Session->story.round + 1, minutes, seconds);
 }
 
+// The corners of each play area's outline, as a closed strip.
+static const VEC2 m_OutlineCorners[2][5] = {
+    // clang-format off
+    { { 15.0f, 15.0f }, { 15.0f, 464.0f }, { 304.0f, 464.0f },
+      { 304.0f, 15.0f }, { 15.0f, 15.0f } },
+    { { 335.0f, 15.0f }, { 335.0f, 464.0f }, { 624.0f, 464.0f },
+      { 624.0f, 15.0f }, { 335.0f, 15.0f } },
+    // clang-format on
+};
+
+static void M_DrawOutlines(const ANM_DRAW *const draw)
+{
+    for (int32_t i = 0; i < 2; i++) {
+        ANM_FAN_VERTEX vertices[5];
+        for (int32_t j = 0; j < 5; j++) {
+            const VEC2 corner = m_OutlineCorners[i][j];
+            vertices[j] = (ANM_FAN_VERTEX) {
+                { corner.x, corner.y, 0.0f },
+                g_Gui->outlines[i].shown,
+            };
+        }
+        Anm_DrawColoredLineStrip(vertices, 5, draw);
+    }
+}
+
 static CHAIN_STATUS M_Draw(void *const arg)
 {
     const ANM_DRAW draw = Anm_GetScreenDraw();
@@ -174,6 +199,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
     }
     Anm_DrawUnrotated(&g_Gui->enemy_markers[0], &draw);
     Anm_DrawUnrotated(&g_Gui->enemy_markers[1], &draw);
+    M_DrawOutlines(&draw);
     M_DrawMsg(&draw);
     if (g_Gui->round.state != GUI_ROUND_PLAYING) {
         M_DrawRound(&draw);
