@@ -53,6 +53,8 @@ typedef struct {
     uint32_t pad_held;
     bool pad_pending;
     INPUT_BINDING pad_press;
+    // Holds the last screen read back, whose pixels each shot reuses.
+    IMAGE screen;
 } M_NATIVE;
 
 static M_NATIVE *m_Native;
@@ -301,16 +303,12 @@ static RESULT M_Frame(M_NATIVE *const native)
         }
         FAIL_IF(!looping, "the game quit at frame %u", native->frame);
     }
-    IMAGE screen = {};
     const bool shot = Driver_WantsShot(native->driver);
     if (shot) {
-        MUST(Gfx_ReadScreen(&g_HeapAllocator, &screen));
+        MUST(Gfx_ReadScreenInto(&g_HeapAllocator, &native->screen));
     }
     const RESULT result =
-        Driver_EndFrame(native->driver, shot ? &screen : nullptr);
-    if (shot) {
-        Image_Free(&screen);
-    }
+        Driver_EndFrame(native->driver, shot ? &native->screen : nullptr);
     native->frame++;
     return result;
 }
@@ -372,6 +370,7 @@ int Native_Main(
             Result_Ignore(closed);
         }
     }
+    Image_Free(&native.screen);
     m_Native = nullptr;
     Arena_Free(&native.arena);
     if (!Result_Log(result, LOG_LEVEL_ERROR)) {
