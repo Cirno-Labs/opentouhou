@@ -2,6 +2,7 @@
 
 #include "th09/anm.h"
 #include "th09/enemy/pool.h"
+#include "th09/engine_config.h"
 #include "th09/game_time.h"
 #include "th09/gui.h"
 #include "th09/player.h"
@@ -72,6 +73,13 @@ static void M_ShowBanner(SPELL_CARD *const card)
     Anm_SetSprite(&card->banner_name, M_NAME_SPRITE + side);
     card->banner_name.scale_x = 1.0f;
     card->banner_name.scale_y = 1.0f;
+    if (card->config_name != nullptr) {
+        Result_Log(
+            Anm_RenderTextCentered(
+                &card->banner_name, M_NAME_COLOR, 0, "%s", card->config_name),
+            LOG_LEVEL_WARNING);
+        return;
+    }
     char *name = nullptr;
     const size_t size = strlen(card->name);
     RESULT result = Cp932_DecodeText(card->name, size, &name);
@@ -94,6 +102,8 @@ static void M_StartSlot(
     snprintf(
         card->name, sizeof(card->name), "%.*s", SHOT_TYPE_SPELL_NAME_SIZE,
         name);
+    card->config_name = EngineConfig_GetSpellName(
+        g_Session->run.characters[other], (int32_t)level, nullptr);
     slot->level = level;
     slot->name = SPELL_CARD_NAME_WAITING;
     slot->active = true;

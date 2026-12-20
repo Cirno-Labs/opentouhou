@@ -39,3 +39,15 @@ void EngineConfig_Free(void)
 {
     EngineFile_Free(&m_FileSchema, &m_Config);
 }
+
+const char *EngineConfig_GetSpellName(
+    const int32_t character, const int32_t level, const char *const original)
+{
+    // A card that the config does not name takes the level 0 card's name.
+    const char *const base = EngineText_Get(
+        m_Config.text.spell_names, ENGINE_CONFIG_SPELL_COUNT, character * 10,
+        original);
+    return EngineText_Get(
+        m_Config.text.spell_names, ENGINE_CONFIG_SPELL_COUNT,
+        character * 10 + level, base);
+}

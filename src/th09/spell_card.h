@@ -42,8 +42,10 @@ typedef struct {
 
 // A side's boss attacks, and what its own player sent the other side.
 typedef struct {
-    // The name of the last attack started, from the sender's shot type.
+    // The name of the last attack started, from the sender's shot type,
+    // and the engine config's name for it in UTF-8, or nullptr.
     char name[SPELL_CARD_NAME_SIZE];
+    const char *config_name;
     // Counts from each start and each hold; past 30 the side's hold ends,
     // past 192 the attack below the boss.
     TIMER frames;
