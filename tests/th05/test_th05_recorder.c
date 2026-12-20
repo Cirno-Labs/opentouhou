@@ -13,7 +13,36 @@
 // No search or game-private function is replaced or called by the test.
 int RecorderProgram_Main(int argc, char **argv);
 
+typedef struct {
+    STAGE stage;
+    uint8_t phase;
+    BOSS_SURVIVOR survivor;
+} M_PHASE_CASE;
+
 static RECORDER_GAME m_Game;
+
+static const M_PHASE_CASE m_TimedPhases[] = {
+    { STAGE_FOUR, 5, BOSS_SURVIVOR_MAI },
+    { STAGE_FIVE, 4, BOSS_SURVIVOR_NONE },
+    { STAGE_FIVE, 7, BOSS_SURVIVOR_NONE },
+    { STAGE_FIVE, 8, BOSS_SURVIVOR_NONE },
+    { STAGE_FIVE, 10, BOSS_SURVIVOR_NONE },
+    { STAGE_SIX, 6, BOSS_SURVIVOR_NONE },
+    { STAGE_SIX, 7, BOSS_SURVIVOR_NONE },
+    { STAGE_SIX, 9, BOSS_SURVIVOR_NONE },
+    { STAGE_SIX, 10, BOSS_SURVIVOR_NONE },
+    { STAGE_SIX, 12, BOSS_SURVIVOR_NONE },
+    { STAGE_EXTRA, 17, BOSS_SURVIVOR_NONE },
+};
+
+static const M_PHASE_CASE m_UntimedPhases[] = {
+    { STAGE_FOUR, 5, BOSS_SURVIVOR_NONE },
+    { STAGE_FOUR, 5, BOSS_SURVIVOR_YUKI },
+    { STAGE_FOUR, 3, BOSS_SURVIVOR_MAI },
+    { STAGE_FIVE, 5, BOSS_SURVIVOR_NONE },
+    { STAGE_SIX, 3, BOSS_SURVIVOR_NONE },
+    { STAGE_EXTRA, 2, BOSS_SURVIVOR_NONE },
+};
 
 int Recorder_Main(const RECORDER_GAME *const game, const int argc, char **argv)
 {
@@ -90,6 +119,66 @@ TEST(actual_recorder_timed_final_prefers_survival_to_score_windfalls)
     fake_Gameplay.total_frames++;
     CHECK(m_Game.tick(&input));
     CHECK(RecorderScore_Compare(m_Game.sample().score, windfall) > 0);
+}
+
+static void M_CheckPhasePriority(
+    const M_PHASE_CASE *const phase, const bool timed)
+{
+    const INPUT_SAMPLE input = {};
+    fake_ProgramKind = PROGRAM_OPENING;
+    CHECK(m_Game.tick(&input));
+    TestSession_Edit()->stage = phase->stage;
+    fake_BossState.survivor = phase->survivor;
+    fake_BossPhase = phase->phase;
+    fake_BossPhaseFrame = 100;
+    fake_Score.digits[1] = 9;
+    fake_ProgramKind = PROGRAM_MAIN;
+    CHECK(m_Game.tick(&input));
+    const RECORDER_SCORE windfall = m_Game.sample().score;
+    fake_BossPhaseFrame++;
+    fake_Score.digits[1] = 1;
+    fake_Gameplay.total_frames++;
+    CHECK(m_Game.tick(&input));
+    const int comparison =
+        RecorderScore_Compare(m_Game.sample().score, windfall);
+    CHECK(timed ? comparison > 0 : comparison < 0);
+}
+
+TEST(actual_recorder_campaign_timeouts_prefer_survival_to_windfalls)
+{
+    M_Start();
+    for (size_t i = 0; i < sizeof(m_TimedPhases) / sizeof(*m_TimedPhases);
+         i++) {
+        M_CheckPhasePriority(&m_TimedPhases[i], true);
+    }
+}
+
+TEST(actual_recorder_other_campaign_phases_keep_damage_priority)
+{
+    M_Start();
+    for (size_t i = 0; i < sizeof(m_UntimedPhases) / sizeof(*m_UntimedPhases);
+         i++) {
+        M_CheckPhasePriority(&m_UntimedPhases[i], false);
+    }
+}
+
+TEST(actual_recorder_campaign_clear_keeps_clock_after_boss_ends)
+{
+    M_Start();
+    TestSession_Edit()->stage = STAGE_SIX;
+    const INPUT_SAMPLE input = {};
+    fake_BossPhase = 12;
+    fake_BossPhaseFrame = 2999;
+    CHECK(m_Game.tick(&input));
+    const RECORDER_SCORE surviving = m_Game.sample().score;
+    TestSession_Edit()->end_sequence = END_SEQUENCE_BAD;
+    fake_ProgramKind = PROGRAM_ENDING;
+    Boss_End();
+    CHECK(m_Game.tick(&input));
+    const RECORDER_STATE cleared = m_Game.sample();
+    CHECK(cleared.ended);
+    CHECK_EQ_INT(cleared.score.values[3], 2999);
+    CHECK(RecorderScore_Compare(cleared.score, surviving) > 0);
 }
 
 TEST(actual_recorder_clear_keeps_cached_final_clock_after_owner_ends)

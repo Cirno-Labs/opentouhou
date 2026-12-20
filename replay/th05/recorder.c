@@ -163,6 +163,7 @@ typedef struct {
     int64_t phase_changes;
     int64_t frames;
     bool active;
+    bool timed;
 } M_PROGRESS;
 
 static const RECORDER_SESSION *m_Session;
@@ -231,6 +232,23 @@ static int64_t M_ReadPoints(const uint8_t *const digits)
     return points;
 }
 
+static bool M_IsTimedPhase(const STAGE stage, const uint8_t phase)
+{
+    switch (stage) {
+    case STAGE_FOUR:
+        return g_Boss->survivor == BOSS_SURVIVOR_MAI && phase == 5;
+    case STAGE_FIVE:
+        return phase == 4 || phase == 7 || phase == 8 || phase == 10;
+    case STAGE_SIX:
+        return phase == 6 || phase == 7 || phase == 9 || phase == 10
+            || phase == 12;
+    case STAGE_EXTRA:
+        return phase == 17;
+    default:
+        return false;
+    }
+}
+
 static void M_Observe(void)
 {
     const bool main = M_IsMain();
@@ -295,6 +313,7 @@ static void M_Observe(void)
     }
     m_Progress.phase = phase;
     m_Progress.phase_frame = Boss_GetPhaseFrame();
+    m_Progress.timed = M_IsTimedPhase(m_Progress.stage, phase);
     m_Progress.frame = frame;
     m_Progress.active = true;
 }
@@ -326,10 +345,9 @@ static RECORDER_STATE M_Sample(void)
         score.values[3] = m_Points;
         if (!M_HasEnded() || m_Cleared) {
             score.values[2] = m_Progress.phase_changes;
-            // Extra Alice's final fan ends at its continuous 5000-frame
-            // timeout, while score can rise during bomb invulnerability.
-            const bool timed =
-                m_Progress.stage == STAGE_EXTRA && m_Progress.phase == 17;
+            // These phases can end on their clock, while invulnerable
+            // hits and destructible hazards can still award points.
+            const bool timed = m_Progress.timed;
             score.values[3] = timed ? m_Progress.phase_frame : m_Points;
             score.values[4] = timed ? m_Points : m_Progress.frames;
         }
