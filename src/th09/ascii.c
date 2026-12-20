@@ -4,6 +4,7 @@
 #include "th09/game_time.h"
 #include "th09/playfield.h"
 #include "th09/session.h"
+#include "th09/settings.h"
 
 #include "core/base/assert.h"
 #include "core/base/color.h"
@@ -12,12 +13,14 @@
 #include "stg/chain.h"
 
 #include <stdarg.h>
+#include <stdio.h>
 #include <string.h>
 
 #define M_ASCII_SLOT 1
 #define M_CALC_PRIORITY 1
 #define M_DRAW_PRIORITY 0x22
 #define M_DRAW2_PRIORITY 0x17
+#define M_FRAME_RATE_PRIORITY 0x1f
 
 #define M_DIGIT_SPRITE 0x61
 
@@ -27,6 +30,10 @@ const ASCII_TEXT *const g_AsciiText = &m_AsciiText;
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
 static CHAIN_ELEM m_DrawElem2;
+static CHAIN_ELEM m_FrameRateElem;
+
+// The last rate measured, which outlives the text as the original's does.
+static char m_FrameRate[32];
 
 static void M_TickPopups(ASCII_POPUP *const popups)
 {
@@ -140,6 +147,16 @@ static CHAIN_STATUS M_Draw2(void *const arg)
     return CHAIN_CONTINUE;
 }
 
+// Queues the rate in the current style while a match plays.
+static CHAIN_STATUS M_DrawFrameRate(void *const arg)
+{
+    if (g_Settings->show_fps && g_Session->run.playing
+        && m_FrameRate[0] != '\0') {
+        Ascii_AddString((VEC3) { 280.0f, 466.0f, 0.0f }, m_FrameRate);
+    }
+    return CHAIN_CONTINUE;
+}
+
 static RESULT M_Added(void *const arg)
 {
     memset(&m_AsciiText, 0, sizeof(m_AsciiText));
@@ -175,6 +192,11 @@ void Ascii_Reset(void)
     Anm_SetSprite(&text->glyph, 0x20);
     text->digit.pos.z = 0.1f;
     text->glyph_width = 9;
+}
+
+void Ascii_SetFrameRate(const float rate)
+{
+    snprintf(m_FrameRate, sizeof(m_FrameRate), "%.02ffps", (double)rate);
 }
 
 void Ascii_SetColor(const uint32_t color)
@@ -263,5 +285,7 @@ RESULT Ascii_Register(void)
     Chain_InitElem(&m_DrawElem, M_Draw, &m_AsciiText);
     MUST(Chain_AddDraw(&m_DrawElem, M_DRAW_PRIORITY));
     Chain_InitElem(&m_DrawElem2, M_Draw2, &m_AsciiText);
-    return Chain_AddDraw(&m_DrawElem2, M_DRAW2_PRIORITY);
+    MUST(Chain_AddDraw(&m_DrawElem2, M_DRAW2_PRIORITY));
+    Chain_InitElem(&m_FrameRateElem, M_DrawFrameRate, nullptr);
+    return Chain_AddDraw(&m_FrameRateElem, M_FRAME_RATE_PRIORITY);
 }
