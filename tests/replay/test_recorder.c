@@ -252,6 +252,8 @@ typedef enum {
     M_SEED_DEAD_RESTART,
     M_SEED_UNREAD,
     M_SEED_POST_START,
+    M_SEED_VARIABLE_COST,
+    M_SEED_COST_PLATEAU,
 } M_SEED_CONTROL;
 
 static M_SEED_CONTROL m_SeedControl;
@@ -261,13 +263,19 @@ static int32_t m_SeedRestarts;
 static uint16_t m_StageSeed;
 static uint16_t m_CurrentSeed;
 static bool m_SeedDead;
+static bool m_SeedShot;
+static FILE *m_SeedProbeLog;
 
 static uint16_t M_SeedPhase(void)
 {
     if (m_SeedControl == M_SEED_NO_PROGRESS) {
         return 0;
     }
-    return m_SeedControl == M_SEED_POST_START ? 1030 : 40;
+    return m_SeedControl == M_SEED_POST_START
+            || m_SeedControl == M_SEED_VARIABLE_COST
+            || m_SeedControl == M_SEED_COST_PLATEAU
+        ? 1030
+        : 40;
 }
 
 static RESULT M_SeedLoad(const RECORDER_SESSION *const session)
@@ -278,6 +286,8 @@ static RESULT M_SeedLoad(const RECORDER_SESSION *const session)
     m_StageSeed = 0;
     m_CurrentSeed = M_SeedPhase();
     m_SeedDead = false;
+    m_SeedShot = false;
+    m_SeedProbeLog = nullptr;
     return OK;
 }
 
@@ -288,16 +298,28 @@ static void M_SeedUnload(void)
 // The stage draws nothing in its first seven frames. Shooting draws two
 // per later frame, other holds four, until its bounded life runs out.
 // The post-start control draws two, with one extra on the last safe shot.
+// A late-cost control changes the restart's draw count after startup.
 static bool M_SeedTick(const void *const input)
 {
     const M_INPUT *const held = input;
+    m_SeedShot = held->shoot;
     m_SeedFrame++;
     m_SeedLongestHold = MAX(m_SeedLongestHold, m_SeedFrame);
     if (m_SeedControl == M_SEED_UNREAD && m_SeedFrame > 7) {
         _Exit(1);
     }
     if (m_SeedFrame > 7) {
-        if (m_SeedControl == M_SEED_POST_START) {
+        if (m_SeedControl == M_SEED_COST_PLATEAU) {
+            if (held->shoot) {
+                m_CurrentSeed += 6;
+            } else if (m_SeedFrame == 8) {
+                m_CurrentSeed += 516;
+            } else if (m_SeedFrame == 9) {
+                m_CurrentSeed += 24;
+            }
+        } else if (m_SeedControl == M_SEED_VARIABLE_COST) {
+            m_CurrentSeed += held->shoot ? 4 : 6;
+        } else if (m_SeedControl == M_SEED_POST_START) {
             m_CurrentSeed += 2;
             if (held->shoot && m_SeedFrame == 2999) {
                 m_CurrentSeed++;
@@ -306,7 +328,8 @@ static bool M_SeedTick(const void *const input)
             m_CurrentSeed += held->shoot ? 2 : 4;
         }
     }
-    m_SeedDead = m_SeedFrame >= 3000;
+    const int32_t limit = m_SeedControl == M_SEED_VARIABLE_COST ? 120 : 3000;
+    m_SeedDead = m_SeedFrame >= limit;
     return true;
 }
 
@@ -331,6 +354,11 @@ static uint16_t M_SeedNext(const uint16_t seed)
 
 static RESULT M_SeedRestart(RECORDER_SESSION *const session)
 {
+    if (m_SeedProbeLog != nullptr) {
+        FAIL_IF(
+            fputc('x', m_SeedProbeLog) == EOF || fflush(m_SeedProbeLog) != 0,
+            "the probe counter could not be written");
+    }
     if (m_SeedControl == M_SEED_POST_START) {
         FAIL_IF(
             m_SeedRestarts >= 12, "the control stops after twelve restarts");
@@ -342,7 +370,14 @@ static RESULT M_SeedRestart(RECORDER_SESSION *const session)
     }
     m_SeedRestarts++;
     const bool dead = m_SeedControl == M_SEED_DEAD_RESTART && m_SeedFrame > 7;
-    m_StageSeed = m_SeedControl == M_SEED_NO_PROGRESS ? 0 : m_CurrentSeed + 82;
+    int32_t cost = 82;
+    if (m_SeedControl == M_SEED_VARIABLE_COST) {
+        cost = m_SeedFrame > 7 ? 24 : 0;
+    } else if (m_SeedControl == M_SEED_COST_PLATEAU) {
+        cost = m_SeedShot || m_SeedFrame == 8 ? 24 : 0;
+    }
+    m_StageSeed =
+        m_SeedControl == M_SEED_NO_PROGRESS ? 0 : m_CurrentSeed + cost;
     m_CurrentSeed = m_StageSeed + M_SeedPhase();
     m_SeedFrame = 0;
     m_SeedDead = dead;
@@ -422,6 +457,50 @@ TEST(seed_priming_accounts_for_draws_after_the_stage_seed)
     CHECK(m_SeedRestarts <= 10);
     CHECK(!m_SeedDead);
     RecorderSession_Destroy(session);
+    Mem_Free(dir);
+}
+
+TEST(seed_steering_learns_costs_after_initial_restart_samples)
+{
+    if (!SNAPSHOT_AVAILABLE) {
+        TEST_SKIP("seed steering needs fork");
+    }
+    m_SeedControl = M_SEED_VARIABLE_COST;
+    char *dir;
+    RECORDER_SESSION *const session = M_SeedSession(&dir);
+    CHECK(Result_Ignore(RecorderSteer_ToSeed(session, 1594)));
+    CHECK_EQ_INT(m_StageSeed, 1594);
+    CHECK_EQ_INT(m_CurrentSeed, 2624);
+    CHECK_EQ_INT(m_SeedRestarts, 1);
+    CHECK(m_SeedLongestHold < 120);
+    CHECK(!m_SeedDead);
+    RecorderSession_Destroy(session);
+    Mem_Free(dir);
+}
+
+TEST(discovered_restart_costs_keep_plateau_probes_bounded)
+{
+    if (!SNAPSHOT_AVAILABLE) {
+        TEST_SKIP("seed steering needs fork");
+    }
+    m_SeedControl = M_SEED_COST_PLATEAU;
+    char *dir;
+    RECORDER_SESSION *const session = M_SeedSession(&dir);
+    char *const path = TestDir_Join(dir, "probes");
+    m_SeedProbeLog = fopen(path, "ab");
+    CHECK(m_SeedProbeLog != nullptr);
+    if (m_SeedProbeLog != nullptr) {
+        CHECK(Result_Ignore(RecorderSteer_ToSeed(session, 1594)));
+        CHECK_EQ_INT(m_StageSeed, 1594);
+        CHECK_EQ_INT(m_SeedRestarts, 1);
+        CHECK(fseek(m_SeedProbeLog, 0, SEEK_END) == 0);
+        const long probes = ftell(m_SeedProbeLog);
+        CHECK(probes > 0 && probes < 400);
+        fclose(m_SeedProbeLog);
+        m_SeedProbeLog = nullptr;
+    }
+    RecorderSession_Destroy(session);
+    Mem_Free(path);
     Mem_Free(dir);
 }
 
