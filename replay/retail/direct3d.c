@@ -5,6 +5,7 @@
 
 #include "replay/retail/iat.h"
 
+#include <emmintrin.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -262,8 +263,23 @@ static void M_ToRgba(
         }
         return;
     }
-    for (int32_t x = 0; x < width; x++) {
-        uint32_t bgra;
+    // Swaps blue and red and sets alpha in 4 pixels at a time, with the
+    // same masks and shifts as the loop below on each 32-bit lane.
+    const __m128i green = _mm_set1_epi32(0x0000ff00);
+    const __m128i low = _mm_set1_epi32(0x000000ff);
+    const __m128i alpha = _mm_set1_epi32((int32_t)0xff000000u);
+    int32_t x = 0;
+    for (; x + 4 <= width; x += 4) {
+        const __m128i bgra = _mm_loadu_si128((const __m128i *)&row[x * 4]);
+        const __m128i red = _mm_and_si128(_mm_srli_epi32(bgra, 16), low);
+        const __m128i blue = _mm_slli_epi32(_mm_and_si128(bgra, low), 16);
+        const __m128i rgba = _mm_or_si128(
+            _mm_or_si128(_mm_and_si128(bgra, green), red),
+            _mm_or_si128(blue, alpha));
+        _mm_storeu_si128((__m128i *)&out[x * 4], rgba);
+    }
+    for (; x < width; x++) {
+        uint32_t bgra = 0;
         memcpy(&bgra, &row[x * 4], sizeof(bgra));
         const uint32_t rgba = (bgra & 0x0000ff00u)
             | ((bgra & 0x00ff0000u) >> 16) | ((bgra & 0x000000ffu) << 16)
@@ -310,6 +326,13 @@ static RESULT M_ReadSurface(
         desc.Format != D3DFMT_X8R8G8B8 && desc.Format != D3DFMT_A8R8G8B8
             && desc.Format != D3DFMT_R5G6B5,
         "the back buffer has format %d", (int)desc.Format);
+    const int32_t width = (int32_t)desc.Width;
+    const int32_t height = (int32_t)desc.Height;
+    FAIL_IF(
+        out->pixels != nullptr
+            && (out->width != width || out->height != height),
+        "the back buffer is %dx%d, not %dx%d", width, height, out->width,
+        out->height);
     MUST(M_EnsureCopySurface(device, &desc));
     IDirect3DSurface8 *const copy = m_Direct3d.copy_surface;
     RESULT result = OK;
@@ -322,8 +345,9 @@ static RESULT M_ReadSurface(
             copy->lpVtbl->LockRect(copy, &locked, nullptr, D3DLOCK_READONLY))) {
         result = FAIL("cannot lock the back buffer's copy");
     } else {
-        *out = Image_Create(
-            (int32_t)desc.Width, (int32_t)desc.Height, &g_HeapAllocator);
+        if (out->pixels == nullptr) {
+            *out = Image_Create(width, height, &g_HeapAllocator);
+        }
         for (int32_t y = 0; y < out->height; y++) {
             M_ToRgba(
                 desc.Format, (const uint8_t *)locked.pBits + y * locked.Pitch,
