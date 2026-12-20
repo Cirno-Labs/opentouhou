@@ -297,6 +297,28 @@ static bool M_FrameReady(const FRAME_RING *const ring)
     return published != consumed;
 }
 
+RESULT FrameRing_Reserve(
+    FRAME_RING *const ring, IMAGE *const out, bool *const ended)
+{
+    *out = (IMAGE) {};
+    M_HEADER *const header = ring->header;
+    M_WAIT wait = M_WAIT_READY;
+    MUST(M_Wait(ring, M_SlotFree, &header->consumed, &wait));
+    *ended = wait == M_WAIT_ENDED;
+    if (*ended) {
+        return OK;
+    }
+    const uint32_t frame =
+        atomic_load_explicit(&header->published, memory_order_relaxed);
+    const uint32_t slot = frame % M_SLOTS;
+    *out = (IMAGE) {
+        .width = ring->width,
+        .height = ring->height,
+        .pixels = ring->slots + slot * ring->frame_size,
+    };
+    return OK;
+}
+
 RESULT FrameRing_Publish(
     FRAME_RING *const ring, const IMAGE *const screen,
     const uint32_t skipped_calcs, bool *const ended)
@@ -315,9 +337,10 @@ RESULT FrameRing_Publish(
     const uint32_t frame =
         atomic_load_explicit(&header->published, memory_order_relaxed);
     const uint32_t slot = frame % M_SLOTS;
-    memcpy(
-        ring->slots + slot * ring->frame_size, screen->pixels,
-        ring->frame_size);
+    uint8_t *const pixels = ring->slots + slot * ring->frame_size;
+    if (screen->pixels != pixels) {
+        memcpy(pixels, screen->pixels, ring->frame_size);
+    }
     header->skipped_calcs[slot] = skipped_calcs;
     atomic_store_explicit(&header->published, frame + 1, memory_order_release);
     return OK;
