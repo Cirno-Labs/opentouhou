@@ -707,7 +707,7 @@ static GFX_VIEW M_StageView(STAGE *const stage)
     const VIEWPORT *const viewport = &g_Playfield->viewports[side];
     const VEC3 at = Vec3_Add(camera->at, camera->eye);
     return (GFX_VIEW) {
-        .view = Mat4_LookAtLH(M_Eye(stage), at, camera->up),
+        .view = Sse_MatrixLookAtLH(M_Eye(stage), at, camera->up),
         .projection = Mat4_PerspectiveFovLH(
             camera->fov, viewport->width / viewport->height, 30.0f, 1800.0f),
         .viewport = *viewport,
