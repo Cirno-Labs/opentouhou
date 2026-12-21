@@ -773,7 +773,7 @@ static VEC3 M_Project(
     matrix.m[3][0] = pos.x;
     matrix.m[3][1] = pos.y;
     matrix.m[3][2] = pos.z;
-    return Mat4_Project(
+    return Sse_Vec3Project(
         origin, &view->viewport, &view->projection, &view->view, &matrix);
 }
 
