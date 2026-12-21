@@ -132,9 +132,16 @@ static void M_Continue(M_MENU *const menu)
     Scene_Notify(SCENE_EVENT_DONE);
 }
 
-static RESULT M_Begin(const SCENE from)
+static RESULT M_Init(void)
 {
     memset(&m_Menu, 0, sizeof(m_Menu));
+    return OK;
+}
+
+static RESULT M_Begin(const SCENE from)
+{
+    m_Menu.state = M_OPEN;
+    m_Menu.state_frames = 0;
     return OK;
 }
 
@@ -203,6 +210,7 @@ static void M_End(const SCENE to)
 }
 
 const SCENE_STRATEGY g_SceneGameOver = {
+    .init = M_Init,
     .begin = M_Begin,
     .update = M_Update,
     .draw = M_Draw,
