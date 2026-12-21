@@ -80,12 +80,13 @@ TEST(perspective_matches_the_documented_formula)
     const float near_z = 1.0f;
     const float far_z = 100.0f;
     const MAT4 m = Mat4_PerspectiveFovLH(fov_y, aspect, near_z, far_z);
-    const float y_scale = 1.0f / tanf(fov_y / 2.0f);
+    const float y_scale = cosf(fov_y / 2.0f) / sinf(fov_y / 2.0f);
     const float x_scale = y_scale / aspect;
     CHECK(M_Near(m.m[0][0], x_scale));
     CHECK(M_Near(m.m[1][1], y_scale));
     CHECK(M_Near(m.m[2][2], far_z / (far_z - near_z)));
     CHECK(M_Near(m.m[3][2], -near_z * far_z / (far_z - near_z)));
+    CHECK(m.m[3][2] == -(m.m[2][2] * near_z));
     CHECK(m.m[2][3] == 1.0f);
     CHECK(m.m[0][1] == 0.0f && m.m[1][0] == 0.0f);
 }
