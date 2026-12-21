@@ -198,8 +198,10 @@ typedef struct {
     GLint fog;
     GLint fog_range;
     GLint fog_color;
-    GLint pretransformed;
+    GLint transform;
     GLint screen_map;
+    GLint view_projection;
+    GLint depth;
 } M_LOCATIONS;
 
 typedef struct {
@@ -321,8 +323,11 @@ static RESULT M_CreateProgram(void)
     at->fog = gl->get_uniform_location(program, "u_fog");
     at->fog_range = gl->get_uniform_location(program, "u_fog_range");
     at->fog_color = gl->get_uniform_location(program, "u_fog_color");
-    at->pretransformed = gl->get_uniform_location(program, "u_pretransformed");
+    at->transform = gl->get_uniform_location(program, "u_transform");
     at->screen_map = gl->get_uniform_location(program, "u_screen_map");
+    at->view_projection =
+        gl->get_uniform_location(program, "u_view_projection");
+    at->depth = gl->get_uniform_location(program, "u_depth");
     gl->use_program(program);
     gl->uniform_1i(at->texture, 0);
     gl->uniform_1i(at->palette, 1);
@@ -578,21 +583,37 @@ static void M_SetScissor(const GFX_PASS_VIEW *const view)
         (GLsizei)MAX(y1 - y0, 0));
 }
 
-// Maps the positions of a pre-transformed view as DXVK does: the shader
-// takes them to the viewport's NDC with the extent and offset below, and
-// the viewport, moved by half a pixel, places them. Without float
-// viewports, the map goes straight to the target, the half pixel included.
+// Maps the positions of a view as DXVK does. The shader takes those of a
+// pre-transformed view to the viewport's NDC with the extent and offset
+// below, and projects the others with view_projection; the viewport, moved
+// by half a pixel or by the view's offset, places them. Without float
+// viewports, the map goes straight to the target, the offset included.
 static void M_SetViewport(const GFX_PASS_VIEW *const view)
 {
     const M_GL *const gl = &m_Backend.gl;
     const M_LOCATIONS *const at = &m_Backend.locations;
     const M_TARGET *const target = m_Backend.target;
     const GFX_PASS_OUTPUT *const output = &m_Backend.pass_output;
-    gl->uniform_1i(at->pretransformed, view->pretransformed ? 1 : 0);
     if (!view->pretransformed) {
-        gl->viewport(0, 0, target->width, target->height);
+        if (gl->viewport_indexedf == nullptr) {
+            gl->uniform_1i(at->transform, 0);
+            gl->viewport(0, 0, target->width, target->height);
+            return;
+        }
+        gl->uniform_1i(at->transform, 2);
+        gl->uniform_matrix_4fv(
+            at->view_projection, 1, GL_FALSE, &view->view_projection.m[0][0]);
+        gl->uniform_2f(at->depth, view->max_z - view->min_z, view->min_z);
+        const float x = view->scissor_x + view->offset_x;
+        const float y = view->scissor_y + view->offset_y;
+        gl->viewport_indexedf(
+            0, x * output->scale_x + output->offset_x,
+            y * output->scale_y + output->offset_y,
+            view->scissor_width * output->scale_x,
+            view->scissor_height * output->scale_y);
         return;
     }
+    gl->uniform_1i(at->transform, 1);
     if (gl->viewport_indexedf == nullptr) {
         const float to_ndc_x = 2.0f / target->width;
         const float to_ndc_y = 2.0f / target->height;

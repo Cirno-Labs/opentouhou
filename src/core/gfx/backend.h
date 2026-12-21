@@ -26,15 +26,22 @@ typedef struct {
     GFX_FILTER filter;
 } GFX_PASS_OUTPUT;
 
-// Holds a view as a backend draws it. projection includes the viewport, so
-// that view and then projection map a position to logical-screen pixels in
-// x and y, and to depth from 0 to 1 in z. scissor is the viewport in
-// logical-screen pixels.
+// Holds a view as a backend draws it. projection includes the viewport and
+// the offset, so that view and then projection map a position to
+// logical-screen pixels in x and y, and to depth from 0 to 1 in z. scissor
+// is the viewport in logical-screen pixels.
 typedef struct {
     MAT4 view;
     MAT4 projection;
+    // view times the view's own projection, without the viewport, as DXVK
+    // multiplies its world-view-projection matrix.
+    MAT4 view_projection;
     GFX_FOG fog;
     bool pretransformed; // as in GFX_VIEW
+    float offset_x; // as in GFX_VIEW
+    float offset_y; // as in GFX_VIEW
+    float min_z;
+    float max_z;
     float scissor_x;
     float scissor_y;
     float scissor_width;

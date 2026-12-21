@@ -103,6 +103,10 @@ typedef struct {
     // maps them to viewport as DXVK does, with its half-pixel shift; the
     // projection then only gives the depth.
     bool pretransformed;
+    // Moves projected positions by this many logical-screen pixels, as
+    // DXVK's viewport moves them by half a pixel.
+    float offset_x;
+    float offset_y;
     // Stays the same across ticks; 0 is never blended. The nth view of an
     // id in a tick blends with the nth view of that id in the tick before.
     uint32_t id;

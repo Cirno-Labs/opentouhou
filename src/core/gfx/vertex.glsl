@@ -15,13 +15,38 @@ uniform mat4 u_projection;
 uniform vec4 u_output;
 uniform int u_fog;
 uniform vec2 u_fog_range;
-uniform int u_pretransformed;
+// 0 maps positions with u_view and u_projection, 1 takes them as
+// pre-transformed, and 2 projects them with u_view_projection as DXVK
+// does, the viewport placing them.
+uniform int u_transform;
 uniform vec4 u_screen_map;
+uniform mat4 u_view_projection;
+uniform vec2 u_depth;
 
 out vec4 v_color;
 out vec2 v_uv;
 flat out vec4 v_rect;
 out float v_fog;
+
+// Returns p times m with each sum as DXVK's dp4 makes it: the first
+// product unfused, then fused multiply-adds.
+vec4 transform_dp4(vec4 p, mat4 m)
+{
+    vec4 result;
+    for (int i = 0; i < 4; i++) {
+#ifdef GL_ARB_gpu_shader5
+        precise float sum = p.x * m[0][i];
+        sum = fma(p.y, m[1][i], sum);
+        sum = fma(p.z, m[2][i], sum);
+        sum = fma(p.w, m[3][i], sum);
+#else
+        float sum = p.x * m[0][i] + p.y * m[1][i] + p.z * m[2][i]
+            + p.w * m[3][i];
+#endif
+        result[i] = sum;
+    }
+    return result;
+}
 
 void main()
 {
@@ -30,7 +55,19 @@ void main()
     gl_Position = vec4(
         clip.xy * u_output.xy + clip.w * u_output.zw,
         clip.z * 2.0 - clip.w, clip.w);
-    if (u_pretransformed != 0) {
+    if (u_transform == 2) {
+        // Projects and places for fog as DXVK does, through WorldViewProj
+        // and WorldView.
+        vec4 p = vec4(a_position, 1.0);
+        vec4 projected = transform_dp4(p, u_view_projection);
+        view_position = transform_dp4(p, u_view);
+        // u_depth maps depth to the viewport's, from -1 to 1.
+        float depth = projected.z * u_depth.x + projected.w * u_depth.y;
+        gl_Position = vec4(
+            projected.x, -projected.y, depth * 2.0 - projected.w,
+            projected.w);
+    }
+    if (u_transform == 1) {
         // The map's y points up, as Direct3D's NDC; the target's points down.
 #ifdef GL_ARB_gpu_shader5
         precise vec2 ndc = fma(a_position.xy, u_screen_map.xy, u_screen_map.zw);
