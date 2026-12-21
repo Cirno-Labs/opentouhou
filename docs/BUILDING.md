@@ -141,6 +141,14 @@ These tests use generated images and do not need game data. The replay
 comparisons need private cases and original data, so they run apart
 from `just test` (see "Replay tools").
 
+`bench_gfx_present` times one interpolated present of 1500 paired
+quads on the null backend, the blend alone, and on OpenGL, with its
+uploads. Run the release build the same way:
+
+```sh
+SDL_VIDEODRIVER=offscreen build/linux/release/tests/core/bench_gfx_present
+```
+
 ### Cached runs
 
 `just test-changed`, `just test-win-changed` and

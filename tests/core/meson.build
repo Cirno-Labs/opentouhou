@@ -637,6 +637,22 @@ if build_games
     dependencies: [sdl3, avcodec, avutil, swscale, cc_libm],
   )
 
+  # Times one interpolated present on the null backend and on OpenGL. It
+  # runs by hand, outside Docker, as the pixel tests do.
+  benchmark(
+    'core/gfx/present',
+    executable(
+      'bench_gfx_present',
+      'bench_gfx_present.c',
+      implicit_include_directories: false,
+      link_with: [
+        core_gfx_gl_lib, core_gfx_lib, core_image_lib, core_math_lib,
+        core_base_lib,
+      ],
+      dependencies: [sdl3, avcodec, avutil, swscale, cc_libm],
+    ),
+  )
+
   foreach variant : [
     ['core/text', 'test_text', []],
     ['core/text/ms_gothic', 'test_text_ms', ['-DTEST_MS_GOTHIC']],
