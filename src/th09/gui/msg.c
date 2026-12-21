@@ -491,8 +491,10 @@ static void M_PlaySong(const int32_t id)
         Sound_StopMusic();
         return;
     }
-    // stage: a match plays its stage's song in place of the script's.
-    const SOUND_PIECE *const piece = Sound_FindPiece(id);
+    // A match plays its stage's song in place of the script's.
+    const bool match = g_Session->run.mode == SESSION_MODE_MATCH;
+    const int32_t song = match ? g_Session->story.opponent->bgm : id;
+    const SOUND_PIECE *const piece = Sound_FindPiece(song);
     if (piece != nullptr) {
         Sound_PlayMusic(piece->path);
         Gui_ShowSong(piece->gui_index);
