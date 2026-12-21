@@ -152,15 +152,9 @@ static void M_DrawQuad(
         || viewport->y + viewport->height < min_y) {
         return;
     }
-    // The screen view puts pixel centers at half integers; Direct3D 8 put
-    // them at integers.
-    for (int32_t i = 0; i < 4; i++) {
-        positions[i].x += 0.5f;
-        positions[i].y += 0.5f;
-    }
     if (motion != nullptr) {
-        motion->center.x += draw->shake.x + 0.5f;
-        motion->center.y += draw->shake.y + 0.5f;
+        motion->center.x += draw->shake.x;
+        motion->center.y += draw->shake.y;
     }
     const ANM_SPRITE *const sprite = vm->sprite_data;
     const float u0 = mirrored ? sprite->u1 : sprite->u0;
@@ -288,6 +282,7 @@ ANM_DRAW Anm_GetScreenDraw(void)
         .depth_test = GFX_DEPTH_ALWAYS,
         .depth_write = true,
     };
+    draw.view.pretransformed = true;
     draw.view.id = ANM_VIEW_SCREEN;
     return draw;
 }
@@ -304,6 +299,7 @@ GFX_VIEW Anm_GetScreenView(const VIEWPORT viewport, const uint32_t id)
     view.projection.m[3][1] = 2.0f * viewport.y / viewport.height + 1.0f;
     view.projection.m[3][2] = depth != 0.0f ? -viewport.min_z / depth : 0.0f;
     view.viewport = viewport;
+    view.pretransformed = true;
     view.id = id;
     return view;
 }
@@ -322,6 +318,7 @@ void Anm_DrawRect(const GFX_RECT rect, const uint32_t color)
         { { x0, y1, 0.0f }, rgba, {} },
     };
     GFX_VIEW view = GfxView_GetScreen();
+    view.pretransformed = true;
     view.id = ANM_VIEW_SCREEN;
     Gfx_SetView(&view);
     Gfx_DrawQuad(
@@ -524,7 +521,7 @@ void Anm_DrawStrip(
             const ANM_STRIP_VERTEX *const from =
                 &vertices[i + m_StripCorners[c]];
             quad[c] = (GFX_VERTEX) {
-                { from->pos.x + 0.5f, from->pos.y + 0.5f, from->pos.z },
+                from->pos,
                 M_Rgba(from->color),
                 from->uv,
             };
@@ -583,7 +580,7 @@ void Anm_DrawFan(
         for (int32_t c = 0; c < 4; c++) {
             const ANM_STRIP_VERTEX *const from = &vertices[corners[c]];
             quad[c] = (GFX_VERTEX) {
-                { from->pos.x + 0.5f, from->pos.y + 0.5f, from->pos.z },
+                from->pos,
                 M_Rgba(from->color),
                 from->uv,
             };
@@ -608,7 +605,7 @@ void Anm_DrawColoredStrip(
         for (int32_t c = 0; c < 4; c++) {
             const ANM_FAN_VERTEX *const from = &vertices[i + m_StripCorners[c]];
             quad[c] = (GFX_VERTEX) {
-                { from->pos.x + 0.5f, from->pos.y + 0.5f, from->pos.z },
+                from->pos,
                 M_Rgba(from->color),
                 {},
             };
@@ -634,7 +631,7 @@ void Anm_DrawColoredFan(
         for (int32_t c = 0; c < 4; c++) {
             const ANM_FAN_VERTEX *const from = &vertices[corners[c]];
             quad[c] = (GFX_VERTEX) {
-                { from->pos.x + 0.5f, from->pos.y + 0.5f, from->pos.z },
+                from->pos,
                 M_Rgba(from->color),
                 {},
             };
@@ -673,8 +670,8 @@ void Anm_DrawColoredLineStrip(
             const VEC3 pos = ends[c]->pos;
             quad[c] = (GFX_VERTEX) {
                 {
-                    pos.x + nx * sides[c] + 0.5f,
-                    pos.y + ny * sides[c] + 0.5f,
+                    pos.x + nx * sides[c],
+                    pos.y + ny * sides[c],
                     pos.z,
                 },
                 M_Rgba(ends[c]->color),
