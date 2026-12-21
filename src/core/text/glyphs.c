@@ -194,10 +194,10 @@ static RESULT M_Render(
             }
         } else if (op->cmd == TTF_DRAW_COMMAND_COPY) {
             SDL_Surface *glyph;
+            const FONT *font = run->font;
             int32_t offset_x = 0;
             int32_t offset_y = 0;
             if (gdi) {
-                const FONT *font = run->font;
                 const TTF_Font *const glyph_font = op->copy.glyph_font;
                 while (font != nullptr && Font_GetTtf(font) != glyph_font) {
                     font = Font_GetFallback(font);
@@ -230,14 +230,11 @@ static RESULT M_Render(
             if (gdi) {
                 // SDL_ttf lowers a line whose glyphs rise above the base
                 // font's ascent and puts a fallback glyph on the fallback's
-                // own baseline. GDI keeps the base font's baseline for all,
-                // give or take its link's drop, and lets glyphs rise past the
-                // top of the line.
+                // own baseline. GDI places each linked font by its link and
+                // lets glyphs rise past the top of the line.
                 dest.y -= cluster->rise + TTF_GetFontAscent(op->copy.glyph_font)
                     - TTF_GetFontAscent(Font_GetTtf(run->font));
-                if (op->copy.glyph_font != Font_GetTtf(run->font)) {
-                    dest.y += Font_GetFallbackDrop(run->font);
-                }
+                dest.y += Font_GetFallbackDrop(run->font, font);
             }
             const bool drawn = SDL_BlitSurface(
                 glyph, gdi ? nullptr : &op->copy.src, surface, &dest);

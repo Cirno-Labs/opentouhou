@@ -43,12 +43,17 @@ void Font_SetFallback(FONT *font, FONT *fallback);
 // that GDI links by default to a font with no link list of its own.
 void Font_SetDefaultFallback(FONT *font, FONT *fallback);
 
-// Returns the rows by which GDI draws the glyphs of font's fallbacks below
-// font's baseline when the text is placed by the top of its cell: -1, 0 or
-// 1. With a default link, GDI places the linked glyphs on the ascent of
-// Microsoft Sans Serif at font's cell height and then moves them to within
-// one row of font's baseline. 0 for other links.
-int32_t Font_GetFallbackDrop(const FONT *font);
+// Links fallback to font as Font_SetFallback does, but draws its glyphs at
+// fallback's own cell size, as GDI draws a symbol font it falls back to
+// (Segoe UI Symbol under a DEFAULT_CHARSET font).
+void Font_SetCellFallback(FONT *font, FONT *fallback);
+
+// Returns the rows by which GDI draws glyph_font's glyphs below font's
+// baseline when text is placed by the top of its cell. A default link
+// gives -1, 0 or 1; a cell link uses its own cell's baseline. An em link
+// keeps its parent's baseline. Returns 0 for font itself or a font outside
+// its fallback chain.
+int32_t Font_GetFallbackDrop(const FONT *font, const FONT *glyph_font);
 
 // Returns how many rows below the top of font's line GDI's cell ends: GDI
 // puts the baseline at the Windows ascent, which Font_SetSizeRounded
