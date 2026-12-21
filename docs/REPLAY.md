@@ -459,6 +459,11 @@ checks:
 - `replay::check-changed` does the same for the cases whose inputs
   changed since they last passed (see "Cached runs" in
   [BUILDING.md](BUILDING.md)).
+- `tools/harness check GAME CASES --draw` replays them drawing every
+  frame, which needs an OpenGL driver (`SDL_VIDEODRIVER=offscreen`).
+  Each case then prints, and the summary sums, the views that
+  interpolation could not pair because two different views of one tick
+  shared their key, and the largest step of a paired camera.
 - `replay::live` captures a person's play of the original.
 - `replay::dosbox` checks a PC-98 port against its original on the
   dosbox backend, and `replay::live-dosbox` does it for a person's play.
@@ -654,8 +659,9 @@ state.bin        the rows of this run
 report.ini       its frames, rows and screenshots, the first row that
                  differs with each differing column's expected and
                  actual value and the lists that differ at the next
-                 check, and with --against the count of pairs that
-                 differ
+                 check, with --against the count of pairs that
+                 differ, and in a run that drew what view pairing
+                 could not do
 shots/F.png      the screenshot of frame F, F with 6 digits
 xor/, delta/     with --against: images of each pair that differs
 shots.tsv        with --against: one line per pair

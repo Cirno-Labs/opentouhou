@@ -359,6 +359,9 @@ int Native_Main(
     while (IS_OK(result) && !help && !Driver_Done(native.driver)) {
         result = M_Frame(&native);
     }
+    if (native.driver != nullptr && Gfx_IsStarted()) {
+        Driver_SetPairStats(native.driver, Gfx_GetPairStats());
+    }
     M_Stop(&native);
     bool differs = false;
     if (native.driver != nullptr) {

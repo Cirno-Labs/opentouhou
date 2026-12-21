@@ -6,6 +6,7 @@
 #include "core/args.h"
 #include "core/base/arena.h"
 #include "core/base/array.h"
+#include "core/gfx/draw.h"
 #include "core/image.h"
 #include "core/vfs/types.h"
 
@@ -280,6 +281,10 @@ RESULT Driver_ReserveScreen(DRIVER *driver, IMAGE *out);
 // run, requests a full repaint of the port when the next frame starts the
 // draw_frames before a screenshot.
 RESULT Driver_EndFrame(DRIVER *driver, const IMAGE *screen);
+
+// Keeps what view pairing could not do in a run that drew, for
+// report.ini.
+void Driver_SetPairStats(DRIVER *driver, GFX_PAIR_STATS stats);
 
 // Returns whether the run is over. A replay ends after the frames of
 // case.ini. A capture ends after the script's frames or, when it sets

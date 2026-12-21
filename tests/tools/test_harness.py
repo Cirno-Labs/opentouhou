@@ -1,5 +1,6 @@
 """Tests of tools/harness without a game."""
 
+import contextlib
 import importlib.machinery
 import importlib.util
 import io
@@ -316,6 +317,37 @@ class HarnessTest(unittest.TestCase):
         command = run.call_args.args[0]
         self.assertEqual(command[2], "replay")
         self.assertEqual(command[command.index("--backend") + 1], "dosbox")
+
+    def test_a_drawing_check_prints_what_view_pairing_could_not_do(self) -> None:
+        program = self.dir / "th06native"
+        program.touch()
+        cases = self.dir / "cases"
+        cases.mkdir()
+        (cases / "a.othtc").touch()
+        (cases / "b.othtc").touch()
+        argv = ["check", "th06", str(cases), "--data", str(self.dir), "--draw"]
+        argv += ["--program", str(program)]
+        steps = iter(("1.5", "4"))
+
+        def run(command: list[str], **kwargs: object) -> mock.Mock:
+            self.assertNotIn("--headless", command)
+            out = Path(command[command.index("--out") + 1])
+            report = "rows = 3\nunpaired_views = 1\nlargest_camera_step = "
+            (out / "report.ini").write_text(report + next(steps) + "\n")
+            return mock.Mock(returncode=0, stdout="")
+
+        output = io.StringIO()
+        with (
+            mock.patch.object(harness.subprocess, "run", side_effect=run),
+            contextlib.redirect_stdout(output),
+        ):
+            harness.main([*argv, "--jobs", "1"])
+        lines = output.getvalue().splitlines()
+        self.assertIn("unpaired_views = 1  largest_camera_step = 1.5", lines[0])
+        self.assertEqual(
+            lines[-1],
+            "2 cases, 0 failed, 2 unpaired views, largest camera step 4",
+        )
 
     def test_capture_rpy_stages_into_the_games_slot(self) -> None:
         program = self.dir / "th06native"

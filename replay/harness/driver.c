@@ -96,6 +96,9 @@ struct DRIVER {
     STATE_DIFF diff;
     uint32_t different_choices;
     uint32_t different_shots;
+    // Holds what view pairing could not do, when the run drew.
+    bool has_pair_stats;
+    GFX_PAIR_STATS pair_stats;
     // Links a lockstep run to the other run, or is nullptr.
     FRAME_RING *ring;
     // Counts the calcs that a publishing run skipped since its last frame.
@@ -1272,6 +1275,15 @@ static void M_WriteReport(DRIVER *const driver, WRITER *const out)
     }
     M_SetChoices(ini, driver);
     M_SetU64(ini, "report", "different_choices", driver->different_choices);
+    if (driver->has_pair_stats) {
+        const GFX_PAIR_STATS *const stats = &driver->pair_stats;
+        M_SetU64(
+            ini, "report", "unpaired_views", (uint64_t)stats->unpaired_views);
+        char step[32];
+        snprintf(
+            step, sizeof(step), "%.9g", (double)stats->largest_camera_step);
+        Ini_Set(ini, "report", "largest_camera_step", step);
+    }
     if (M_Compares(driver)) {
         M_SetLockstep(ini, driver);
     }
@@ -1355,6 +1367,12 @@ static RESULT M_Finish(
         MUST(M_WriteFile(driver, "frames.tsv", M_WriteLockstepFrames));
     }
     return M_WriteFile(driver, "report.ini", M_WriteReport);
+}
+
+void Driver_SetPairStats(DRIVER *const driver, const GFX_PAIR_STATS stats)
+{
+    driver->has_pair_stats = true;
+    driver->pair_stats = stats;
 }
 
 RESULT Driver_Close(
