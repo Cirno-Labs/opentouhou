@@ -22,6 +22,8 @@ typedef void(__attribute__((thiscall)) * M_ADD_STRING_FN)(
 typedef int(__attribute__((fastcall)) * M_CALLBACK_FN)(void *arg);
 typedef uint16_t(__attribute__((fastcall)) * M_READ_BUTTONS_FN)(int player);
 typedef void(__attribute__((thiscall)) * M_FINISH_FN)(void *app);
+typedef int(__attribute__((thiscall)) * M_PRELOAD_SURFACE_FN)(
+    void *engine, int index, const char *path);
 #pragma GCC diagnostic pop
 
 static const CLOCK_RANGE m_Pacing[] = {
@@ -93,6 +95,22 @@ static bool M_EndedStage(void)
 // Tells whether the match's loading thread reached its end and waits for
 // the next calc to let it finish.
 static volatile LONG m_LoadEnding;
+static volatile LONG m_TitleLoadEnding;
+
+// Lets the title's loader start its fade and finish before a calc, so the
+// first ready calc runs the fade and the menu together.
+static void M_FinishTitleLoad(void)
+{
+    if (InterlockedCompareExchange(&m_TitleLoadEnding, 0, 1) != 1) {
+        return;
+    }
+    const volatile RETAIL_APP *const app = RETAIL_APP_AT;
+    const volatile RETAIL_MAIN_MENU *const menu = RETAIL_MAIN_MENU_PTR;
+    while (app->sub_thread_running != 0 && menu->loading_state != 2) {
+        Sleep(0);
+    }
+    m_TitleLoaded = menu->loading_state == 0;
+}
 
 // Lets the match's loading thread finish before a calc when it reached
 // its end, so that every calc sees it either running or done. It needs
@@ -168,6 +186,7 @@ static int __attribute__((thiscall)) M_RunCalcChain(void *const chain)
     }
     m_MenuIdle = false;
     m_TitleReadyAtCalc = false;
+    M_FinishTitleLoad();
     m_Loaded = m_Loaded || M_IsLoaded();
     if (!m_Loaded) {
         return ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
@@ -229,6 +248,19 @@ static void __attribute__((thiscall)) M_FinishLoadingSprites(void *const app)
     }
 }
 
+// Holds the title's loader before its fade until a calc can finish it.
+static int __attribute__((thiscall)) M_PreloadTitle(
+    void *const engine, const int index, const char *const path)
+{
+    const int result =
+        ((M_PRELOAD_SURFACE_FN)RETAIL_PRELOAD_SURFACE)(engine, index, path);
+    InterlockedExchange(&m_TitleLoadEnding, 1);
+    while (InterlockedCompareExchange(&m_TitleLoadEnding, 1, 1) != 0) {
+        Sleep(0);
+    }
+    return result;
+}
+
 // Pins the calendar outside the original's wall clock, as the native
 // startup hook does, so post-game dates stay reproducible.
 static void __attribute__((fastcall)) M_FormatDate(char *const date)
@@ -267,6 +299,9 @@ static RESULT M_Hook(void *const context)
     MUST(Patch_Call(
         RETAIL_FINISH_LOADING_SPRITES_CALL, RETAIL_FINISH_LOADING_SPRITES,
         (uintptr_t)M_FinishLoadingSprites));
+    MUST(Patch_Call(
+        RETAIL_PRELOAD_TITLE_CALL, RETAIL_PRELOAD_SURFACE,
+        (uintptr_t)M_PreloadTitle));
     MUST(Patch_Call(
         RETAIL_READ_INPUTS_CALL, RETAIL_READ_INPUTS, (uintptr_t)M_ReadInputs));
     return Patch_Call(
