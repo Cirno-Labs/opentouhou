@@ -48,6 +48,15 @@ typedef struct {
     float scissor_height;
 } GFX_PASS_VIEW;
 
+// Holds what the screen pass draws a quad with a world by, as DXVK's
+// fixed-function path: world times view times projection, its
+// WorldViewProj, and the z column of world times view, which gives fog its
+// depth.
+typedef struct {
+    MAT4 world_view_projection;
+    VEC4 world_view_z;
+} GFX_PASS_OBJECT;
+
 // Holds consecutive quads that share a state, a texture and a view.
 // first and count are in vertices, 4 per quad.
 typedef struct {
@@ -126,6 +135,11 @@ uint64_t Gfx_GetQuadId(int32_t index);
 // and one of them.
 int32_t Gfx_GetQuadCount(void);
 GFX_QUAD_DRAW Gfx_GetQuadDraw(int32_t index);
+
+// Returns the pass object of a quad with world in view, multiplied in
+// DXVK's float order: WorldView first, then times the projection, each sum
+// left to right from its first product.
+GFX_PASS_OBJECT GfxObject_Project(const MAT4 *world, const GFX_VIEW *view);
 
 // Returns the pass output that fits a width x height logical screen into
 // output.

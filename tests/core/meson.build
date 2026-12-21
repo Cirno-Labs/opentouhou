@@ -608,6 +608,18 @@ if build_games
   )
 
   test(
+    'core/gfx/object',
+    executable(
+      'test_gfx_object',
+      'test_gfx_object.c',
+      implicit_include_directories: false,
+      link_with: [core_gfx_lib, core_image_lib, core_math_lib, core_base_lib],
+      dependencies: [cc_libm],
+    ),
+    suite: 'unit',
+  )
+
+  test(
     'core/gfx/duplicate_id',
     python,
     args: [

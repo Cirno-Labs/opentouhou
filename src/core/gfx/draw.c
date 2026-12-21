@@ -220,6 +220,23 @@ static bool M_SameState(const GFX_STATE *const a, const GFX_STATE *const b)
         && a->filter == b->filter;
 }
 
+// Returns a times b as DXVK's Matrix4 product makes it: each sum starts
+// from its first product and adds the others in order, unfused.
+static MAT4 M_MultiplyDxvk(const MAT4 *const a, const MAT4 *const b)
+{
+    MAT4 result;
+    for (int32_t i = 0; i < 4; i++) {
+        for (int32_t j = 0; j < 4; j++) {
+            float sum = a->m[i][0] * b->m[0][j];
+            sum += a->m[i][1] * b->m[1][j];
+            sum += a->m[i][2] * b->m[2][j];
+            sum += a->m[i][3] * b->m[3][j];
+            result.m[i][j] = sum;
+        }
+    }
+    return result;
+}
+
 // Returns projection with its projected positions moved by x and y pixels
 // of viewport.
 static MAT4 M_OffsetProjection(
@@ -617,6 +634,22 @@ GFX_QUAD_DRAW Gfx_GetQuadDraw(const int32_t index)
     memcpy(
         draw.vertices, &tick->vertices.items[index * 4], sizeof(draw.vertices));
     return draw;
+}
+
+GFX_PASS_OBJECT GfxObject_Project(
+    const MAT4 *const world, const GFX_VIEW *const view)
+{
+    const MAT4 world_view = M_MultiplyDxvk(world, &view->view);
+    return (GFX_PASS_OBJECT) {
+        .world_view_projection =
+            M_MultiplyDxvk(&world_view, &view->projection),
+        .world_view_z = {
+            world_view.m[0][2],
+            world_view.m[1][2],
+            world_view.m[2][2],
+            world_view.m[3][2],
+        },
+    };
 }
 
 GFX_PASS_OUTPUT GfxOutput_Fit(
