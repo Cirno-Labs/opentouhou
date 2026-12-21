@@ -18,11 +18,13 @@
 #include "th09/stage.h"
 
 #include "core/base/assert.h"
+#include "stg/chain.h"
 #include "stg/random.h"
 
 #include <string.h>
 
 #define M_CALC_PRIORITY 2
+#define M_HOLD_PRIORITY 5
 // The demo fades out on this calc and ends 120 calcs later.
 #define M_DEMO_FADE_FRAME 6000
 #define M_DEMO_FADE_FRAMES 120
@@ -38,6 +40,7 @@ static const int32_t m_PlayerLevels[DIFFICULTY_COUNT] = { 1, 1, 4, 8, 10 };
 
 static GAMEPLAY m_Gameplay;
 static bool m_MatchOver;
+static CHAIN_ELEM m_HoldElem;
 
 const GAMEPLAY *const g_Gameplay = &m_Gameplay;
 
@@ -113,9 +116,18 @@ static bool M_RunDemo(void)
     return false;
 }
 
+// The original's game manager stops the draws from the calc that leaves
+// the match, so the screen keeps the match's last frame until the next
+// scene draws.
+static CHAIN_STATUS M_HoldDraw(void *const arg)
+{
+    return Scene_IsSwitching() ? CHAIN_STOP : CHAIN_CONTINUE;
+}
+
 // Removes the match's modules, in the order that they were added.
 static void M_RemoveModules(void)
 {
+    Chain_Remove(&m_HoldElem);
     for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
         Stage_Remove(side);
         Player_Remove(side);
@@ -227,7 +239,11 @@ static RESULT M_Begin(const SCENE from)
         ScreenEffect_StartLoadingFade(false);
     }
     // game: the loading sprites show over the screen.
-    RESULT result = M_StartStage(loads);
+    Chain_InitElem(&m_HoldElem, M_HoldDraw, nullptr);
+    RESULT result = Chain_AddDraw(&m_HoldElem, M_HOLD_PRIORITY);
+    if (IS_OK(result)) {
+        result = M_StartStage(loads);
+    }
     // The interface loads, then per side, in side order: stage, player,
     // bullets, effects (0x100, 7), enemies, spell card, the side's
     // interface. Then the shared effects (0x320, 1) and the extra attacks.

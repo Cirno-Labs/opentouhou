@@ -198,6 +198,11 @@ SCENE_APPLY_RESULT Scene_Apply(void)
     return SCENE_APPLY_SWITCHED;
 }
 
+bool Scene_IsSwitching(void)
+{
+    return m_Switch != SCENE_NONE;
+}
+
 bool Scene_IsOpen(const SCENE scene)
 {
     for (int32_t i = 0; i < m_Stack.depth; i++) {

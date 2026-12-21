@@ -102,6 +102,9 @@ void Scene_NotifyWith(SCENE_EVENT event, const void *payload, size_t size);
 // last scene has popped.
 SCENE_APPLY_RESULT Scene_Apply(void);
 
+// Returns whether a switch waits for Scene_Apply.
+bool Scene_IsSwitching(void);
+
 // Returns whether scene is on the stack.
 bool Scene_IsOpen(SCENE scene);
 
