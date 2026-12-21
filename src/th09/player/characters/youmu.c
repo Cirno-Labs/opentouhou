@@ -57,14 +57,14 @@ static bool M_UpdateSlash(const SIDE_ID side, PLAYER_BULLET *const bullet)
 
 // Draws the bullet where it is once for each of the first four points of
 // its trail up to its end, shrinking and brightening from a quarter of its
-// color. It keeps the last scale.
+// red, green and alpha; blue stays. It keeps the last scale.
 static void M_DrawAfterimages(const SIDE_ID side, PLAYER_BULLET *const bullet)
 {
     const ANM_DRAW draw = Playfield_GetDraw(side);
     const uint32_t color = bullet->vm.color;
     const int32_t alpha = (int32_t)(color >> 24);
+    const int32_t red = (int32_t)(color >> 16 & 0xff);
     const int32_t green = (int32_t)(color >> 8 & 0xff);
-    const int32_t blue = (int32_t)(color & 0xff);
     for (int32_t i = 0; i < M_DRAWN_POINTS; i++) {
         if (bullet->trail[i].x == M_TRAIL_END) {
             break;
@@ -72,9 +72,9 @@ static void M_DrawAfterimages(const SIDE_ID side, PLAYER_BULLET *const bullet)
         bullet->vm.scale_x = 3.0f - (float)i * 0.33333334f;
         bullet->vm.scale_y = 4.0f - (float)i * 0.33333334f;
         const uint32_t a = (uint32_t)(alpha * i / 4 + 0x3f);
+        const uint32_t r = (uint32_t)(red * i / 4 + 0x3f);
         const uint32_t g = (uint32_t)(green * i / 4 + 0x3f);
-        const uint32_t b = (uint32_t)(blue * i / 4 + 0x3f);
-        bullet->vm.color = a << 24 | (color & 0x00ff0000) | g << 8 | b;
+        bullet->vm.color = a << 24 | r << 16 | g << 8 | (color & 0xff);
         Anm_Draw(&bullet->vm, &draw);
     }
     bullet->vm.color = color;
