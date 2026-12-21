@@ -2,6 +2,7 @@
 
 #include "th09/anm.h"
 #include "th09/buttons.h"
+#include "th09/playfield.h"
 #include "th09/scenes/ending.h"
 #include "th09/scenes/game_over.h"
 #include "th09/scenes/gameplay.h"
@@ -85,9 +86,14 @@ static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 // for.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
-    // Each calc starts unmodulated, as the original's App::OnUpdate makes
-    // it, so a tint kept past its last stage draw ends with that frame.
+    // Each calc starts unmodulated and unshaken, as the original's
+    // App::OnUpdate makes it, so a tint kept past its last stage draw ends
+    // with that frame, and a shake that ends among calcs that share a draw
+    // leaves no offset behind.
     Anm_ResetColorModulation();
+    for (SIDE_ID side = 0; side < SIDE_COUNT; side++) {
+        Playfield_SetShake(side, (VEC2) {});
+    }
     for (SIDE_ID side = 0; side < SIDE_COUNT; side++) {
         Buttons_Update(side);
     }
