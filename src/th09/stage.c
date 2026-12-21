@@ -759,15 +759,16 @@ static VEC3 M_QuadPos(
     };
 }
 
-// Returns pos projected to the screen through view.
-static VEC3 M_Project(const GFX_VIEW *const view, const VEC3 pos)
+// Returns origin, moved to pos, projected to the screen through view.
+static VEC3 M_Project(
+    const GFX_VIEW *const view, const VEC3 origin, const VEC3 pos)
 {
     MAT4 matrix = Mat4_Identity();
     matrix.m[3][0] = pos.x;
     matrix.m[3][1] = pos.y;
     matrix.m[3][2] = pos.z;
     return Mat4_Project(
-        (VEC3) {}, &view->viewport, &view->projection, &view->view, &matrix);
+        origin, &view->viewport, &view->projection, &view->view, &matrix);
 }
 
 // Returns how far into the fog distance lies: below the fog, distance
@@ -941,12 +942,13 @@ static uint32_t M_FadeIntoFog(
 }
 
 // Draws vm at its position projected through the stage camera, sized
-// along the view's x axis and faded by hand into the fog.
+// along the view's x axis and faded by hand into the fog. Projects origin,
+// not the position itself: see M_DrawLine.
 static void M_DrawProjected(
     const STAGE *const stage, ANM_VM *const vm, const STAGE_QUAD *const quad,
-    const GFX_VIEW *const view, const uint32_t part)
+    const GFX_VIEW *const view, const VEC3 origin, const uint32_t part)
 {
-    const VEC3 center = M_Project(view, vm->pos);
+    const VEC3 center = M_Project(view, origin, vm->pos);
     const VEC3 right = Sse_Vec3Normalize(
         (VEC3) { view->view.m[0][0], view->view.m[0][1], view->view.m[0][2] });
     const float width =
@@ -956,7 +958,7 @@ static void M_DrawProjected(
         vm->pos.y + right.y * width * vm->scale_x,
         vm->pos.z + right.z * width * vm->scale_x,
     };
-    const VEC3 edge = M_Project(view, side);
+    const VEC3 edge = M_Project(view, origin, side);
     vm->scale_x = Vec3_Length(Vec3_Sub(edge, center)) / width;
     vm->scale_y = vm->scale_x;
     if (width < 0.0f) {
@@ -985,13 +987,14 @@ static void M_DrawProjected(
 // screen, in the sprite's color faded into the fog.
 static void M_PlaceLineEnd(
     const STAGE *const stage, const ANM_VM *const vm,
-    const GFX_VIEW *const view, const VEC3 pos, const float width,
-    ANM_STRIP_VERTEX *const pair)
+    const GFX_VIEW *const view, const VEC3 origin, const VEC3 pos,
+    const float width, ANM_STRIP_VERTEX *const pair)
 {
     const VEC3 right = Sse_Vec3Normalize(
         (VEC3) { view->view.m[0][0], view->view.m[0][1], view->view.m[0][2] });
-    const VEC3 center = M_Project(view, pos);
-    const VEC3 edge = M_Project(view, Vec3_Add(pos, Vec3_Scale(right, width)));
+    const VEC3 side = Vec3_Add(pos, Vec3_Scale(right, width));
+    const VEC3 center = M_Project(view, origin, pos);
+    const VEC3 edge = M_Project(view, origin, side);
     pair[0].pos = center;
     pair[1].pos.x = Vec3_Length(Vec3_Sub(edge, center)) / 2.0f;
     const float distance = Vec3_Length(Vec3_Sub(pos, M_Eye(stage)));
@@ -1006,11 +1009,13 @@ static void M_PlaceLineEnd(
 }
 
 // Draws a line quad: a strip from its start to its end, its width at
-// each end projected across the screen.
+// each end projected across the screen. Projects origin at each end, and
+// leaves in it the strip's direction on screen, which the original's
+// later projections of the layer then project in place of the origin.
 static void M_DrawLine(
     const STAGE *const stage, const ANM_VM *const vm,
     const STAGE_QUAD *const quad, const STAGE_INSTANCE *const instance,
-    const GFX_VIEW *const view, const uint32_t part)
+    const GFX_VIEW *const view, VEC3 *const origin, const uint32_t part)
 {
     const VEC3 camera = stage->camera.pos;
     const VEC3 start = Vec3_Sub(Vec3_Add(quad->pos, instance->pos), camera);
@@ -1018,19 +1023,23 @@ static void M_DrawLine(
     const float width =
         quad->width != 0.0f ? quad->width : vm->sprite_data->width;
     ANM_STRIP_VERTEX vertices[4] = {};
-    M_PlaceLineEnd(stage, vm, view, start, width, &vertices[0]);
-    M_PlaceLineEnd(stage, vm, view, end, width, &vertices[2]);
+    M_PlaceLineEnd(stage, vm, view, *origin, start, width, &vertices[0]);
+    M_PlaceLineEnd(stage, vm, view, *origin, end, width, &vertices[2]);
     const VEC3 a = vertices[0].pos;
     const VEC3 b = vertices[2].pos;
     const float half_a = vertices[1].pos.x;
     const float half_b = vertices[3].pos.x;
-    VEC3 along = Vec3_Sub(b, a);
-    const float length = X87_Sqrt(along.x * along.x + along.y * along.y);
-    if (length < 0.00001f || a.z < 0.0f || a.z > 1.0f || b.z < 0.0f
-        || b.z > 1.0f) {
+    const VEC3 delta = Vec3_Sub(b, a);
+    *origin = delta;
+    const float length = X87_Sqrt(delta.x * delta.x + delta.y * delta.y);
+    if (length < 0.00001f) {
         return;
     }
-    along = Vec3_Scale(along, 1.0f / length);
+    *origin = Vec3_Scale(delta, 1.0f / length);
+    if (a.z < 0.0f || a.z > 1.0f || b.z < 0.0f || b.z > 1.0f) {
+        return;
+    }
+    const VEC3 along = *origin;
     vertices[0].pos =
         (VEC3) { along.y * half_a + a.x, a.y - along.x * half_a, a.z };
     vertices[1].pos =
@@ -1062,6 +1071,7 @@ static void M_DrawLayer(STAGE *const stage, const int32_t layer)
     draw.depth_test = GFX_DEPTH_LESS_EQUAL;
     draw.interpolate = true;
     draw.shake = g_Playfield->shakes[M_Side(stage)];
+    VEC3 origin = {};
     for (int32_t i = 0; i < stage->data.instance_count; i++) {
         const STAGE_INSTANCE *const instance = &stage->data.instances[i];
         const STAGE_OBJECT *const object =
@@ -1078,7 +1088,8 @@ static void M_DrawLayer(STAGE *const stage, const int32_t layer)
                 continue;
             }
             if (quad->type == STAGE_QUAD_LINE) {
-                M_DrawLine(stage, vm, quad, instance, &view, draw.part);
+                M_DrawLine(
+                    stage, vm, quad, instance, &view, &origin, draw.part);
                 continue;
             }
             if (quad->type != STAGE_QUAD_SPRITE) {
@@ -1092,7 +1103,7 @@ static void M_DrawLayer(STAGE *const stage, const int32_t layer)
                 vm->scale_y = quad->height / vm->sprite_data->height;
             }
             if ((vm->auto_rotate & 0xf) == 2) {
-                M_DrawProjected(stage, vm, quad, &view, draw.part);
+                M_DrawProjected(stage, vm, quad, &view, origin, draw.part);
             } else {
                 Anm_Draw3D(vm, &draw);
             }
