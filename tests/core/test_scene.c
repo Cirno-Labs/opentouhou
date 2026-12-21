@@ -1,7 +1,9 @@
+#include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "tests/test_allocator.h"
 
 #include "core/base/utils.h"
+#include "core/gfx/draw.h"
 #include "core/scene.h"
 
 #include <string.h>
@@ -394,4 +396,54 @@ TEST(init_frees_the_payload_of_a_switch_that_waits)
     Scene_NotifyWith(SCENE_EVENT_START, &payload, sizeof(payload));
     Scene_Init(&m_Flow, &m_Allocator.allocator);
     CHECK_EQ_INT(m_Allocator.live_blocks, 0);
+}
+
+// Draws, in a tick of its own, quad 1 through view 1 with its camera at x.
+static void M_DrawTick(const float x, const SCENE_EVENT event)
+{
+    Gfx_BeginTick((GFX_COLOR) {});
+    if (event != SCENE_EVENT_UNUSED) {
+        Scene_Notify(event);
+        Scene_Apply();
+    }
+    GFX_VIEW view = GfxView_GetScreen();
+    view.id = 1;
+    view.view.m[3][0] = x;
+    Gfx_SetView(&view);
+    const GFX_STATE state = {};
+    const GFX_VERTEX vertices[4] = {
+        { .position = { x, 0.0f, 0.0f } },
+        { .position = { x + 1.0f, 0.0f, 0.0f } },
+        { .position = { x + 1.0f, 1.0f, 0.0f } },
+        { .position = { x, 1.0f, 0.0f } },
+    };
+    Gfx_DrawQuad(&state, nullptr, vertices, 1);
+    Gfx_EndTick();
+}
+
+// Checks that the tick in which event begins a scene blends its quad but
+// not its view, and that the tick after it blends both.
+static void M_CheckCut(const SCENE_EVENT event)
+{
+    M_Play();
+    GfxRecorder_Start();
+    M_DrawTick(0.0f, SCENE_EVENT_UNUSED);
+    M_DrawTick(4.0f, event);
+    CHECK(GfxRecorder_BlendView(0.5f, 0)->view.m[3][0] == 4.0f);
+    CHECK(GfxRecorder_Blend(0.5f, 0)[0].position.x == 2.0f);
+    M_DrawTick(8.0f, SCENE_EVENT_UNUSED);
+    CHECK(GfxRecorder_BlendView(0.5f, 0)->view.m[3][0] == 6.0f);
+    GfxRecorder_Stop();
+}
+
+TEST(a_push_keeps_the_views_from_blending_for_a_tick)
+{
+    M_CheckCut(SCENE_EVENT_PAUSE);
+    CHECK(Scene_IsOpen(SCENE_PAUSE));
+}
+
+TEST(a_switch_keeps_the_views_from_blending_for_a_tick)
+{
+    M_CheckCut(SCENE_EVENT_QUIT);
+    CHECK(Scene_IsOpen(SCENE_MENU));
 }

@@ -344,6 +344,10 @@ void Gfx_SetView(const GFX_VIEW *view)
 {
 }
 
+void Gfx_CutViews(void)
+{
+}
+
 static void M_Reset(void)
 {
     memset(&m_Fixture, 0, sizeof(m_Fixture));
