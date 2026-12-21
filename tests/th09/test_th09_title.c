@@ -108,6 +108,7 @@ TEST(a_locked_extra_entry_refuses_and_stays)
 TEST(after_a_replay_the_title_opens_the_replay_menu)
 {
     MenuSetup_Start("after_replay");
+    Session_SetMode(SESSION_MODE_MATCH);
     Session_SetReplay(true);
     Session_SetCharacter(SIDE_P1, CHARACTER_YUUKA);
     MenuSetup_Run(1);
@@ -120,10 +121,33 @@ TEST(after_a_replay_the_title_opens_the_replay_menu)
 TEST(after_a_demo_the_title_stays)
 {
     MenuSetup_Start("after_demo");
+    Session_SetMode(SESSION_MODE_MATCH);
     Session_SetReplay(true);
     Session_SetDemo(true);
     M_OpenTitle();
     CHECK(!Scene_IsOpen(SCENE_REPLAYS));
+    CHECK(!Scene_IsOpen(SCENE_SELECT));
+    MenuSetup_Stop();
+}
+
+TEST(after_a_match_the_character_select_keeps_both_players_choices)
+{
+    MenuSetup_Start("after_match");
+    Session_SetMode(SESSION_MODE_MATCH);
+    Session_SetMatch(SESSION_MATCH_HUMAN_VS_HUMAN);
+    Session_SetCharacter(SIDE_P1, CHARACTER_REIMU);
+    Session_SetCharacter(SIDE_P2, CHARACTER_MARISA);
+    Session_SetLives(SIDE_P1, 5);
+    Session_SetLives(SIDE_P2, 8);
+    MenuSetup_Run(1);
+    CHECK(Scene_IsOpen(SCENE_SELECT));
+    CHECK_EQ_INT(g_Menu->cursor, 2);
+    MenuSetup_Run(9);
+    CHECK(!Title_IsIdle());
+    CHECK_EQ_INT(g_Session->run.characters[SIDE_P1], CHARACTER_REIMU);
+    CHECK_EQ_INT(g_Session->run.characters[SIDE_P2], CHARACTER_MARISA);
+    CHECK_EQ_INT(g_Session->run.lives[SIDE_P1], 5);
+    CHECK_EQ_INT(g_Session->run.lives[SIDE_P2], 8);
     MenuSetup_Stop();
 }
 

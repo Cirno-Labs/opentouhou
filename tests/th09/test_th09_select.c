@@ -42,6 +42,23 @@ static void M_Next(const BUTTONS_SAMPLE input)
     MenuSetup_Run(M_NEXT_FRAMES);
 }
 
+TEST(a_returned_match_can_change_difficulty_before_choosing_again)
+{
+    MenuSetup_Start("returned_match");
+    Session_SetMode(SESSION_MODE_MATCH);
+    Session_SetMatch(SESSION_MATCH_HUMAN_VS_COM);
+    Settings_SetDifficulty(DIFFICULTY_NORMAL);
+    MenuSetup_Run(10);
+    CHECK(Scene_IsOpen(SCENE_SELECT));
+    MenuSetup_Press(m_Bomb);
+    MenuSetup_Run(M_PUSH_FRAMES);
+    MenuSetup_Press(m_Down);
+    MenuSetup_Press(m_Shoot);
+    CHECK_EQ_INT(g_Settings->difficulty, DIFFICULTY_HARD);
+    CHECK(Scene_IsOpen(SCENE_SELECT));
+    MenuSetup_Stop();
+}
+
 TEST(the_story_starts_with_the_difficulty_and_character_chosen)
 {
     MenuSetup_Start("story");
