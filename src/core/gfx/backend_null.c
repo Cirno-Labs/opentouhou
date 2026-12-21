@@ -53,7 +53,8 @@ static void M_BeginPass(
 
 static void M_Draw(
     const GFX_PASS_VIEW *const views, const GFX_BATCH *const batches,
-    const int32_t batch_count, const GFX_VERTEX *const vertices)
+    const int32_t batch_count, const GFX_VERTEX *const vertices,
+    const GFX_PASS_OBJECTS *const objects)
 {
 }
 

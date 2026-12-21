@@ -159,7 +159,8 @@ static void M_BeginPass(
 
 static void M_Draw(
     const GFX_PASS_VIEW *const views, const GFX_BATCH *const batches,
-    const int32_t batch_count, const GFX_VERTEX *const vertices)
+    const int32_t batch_count, const GFX_VERTEX *const vertices,
+    const GFX_PASS_OBJECTS *const objects)
 {
     for (int32_t i = 0; i < batch_count; i++) {
         const GFX_BATCH *const batch = &batches[i];
@@ -170,10 +171,13 @@ static void M_Draw(
                 Array_Append(&m_WindowViews, views[batch->view]);
                 continue;
             }
+            const GFX_QUAD_DRAW drawn = Gfx_GetQuadDraw(first / 4);
             GFX_RECORDED_QUAD quad = {
                 .state = batch->state,
                 .texture = batch->texture,
                 .view = views[batch->view],
+                .has_world = drawn.has_world,
+                .world = drawn.world,
             };
             memcpy(quad.vertices, &vertices[first], sizeof(quad.vertices));
             Array_Append(&m_Quads, quad);

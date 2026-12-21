@@ -54,6 +54,15 @@ void Gfx_DrawSprite(
     const GFX_STATE *state, GFX_TEXTURE *texture, const GFX_VERTEX vertices[4],
     const GFX_MOTION *motion, uint64_t id);
 
+// Draws a quad as Gfx_DrawQuad does, moved and identified by object. A
+// quad with a world is drawn as Direct3D draws vertices through
+// D3DTS_WORLD: the screen pass projects them by world, view and
+// projection multiplied as DXVK does, and interpolation blends the world
+// element by element.
+void Gfx_DrawObject(
+    const GFX_STATE *state, GFX_TEXTURE *texture, const GFX_VERTEX vertices[4],
+    const GFX_OBJECT *object);
+
 // Finishes the tick's drawing of the logical screen, and pairs each of its
 // quads and views with the same one in the tick before, for Gfx_Present.
 void Gfx_EndTick(void);

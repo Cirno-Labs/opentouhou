@@ -9,6 +9,8 @@ layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec4 a_color;
 layout(location = 2) in vec2 a_uv;
 layout(location = 3) in vec4 a_rect;
+// Numbers the record of a quad with a world in u_objects, 0 for none.
+layout(location = 4) in uint a_object;
 
 uniform mat4 u_view;
 uniform mat4 u_projection;
@@ -22,6 +24,9 @@ uniform int u_transform;
 uniform vec4 u_screen_map;
 uniform mat4 u_view_projection;
 uniform vec2 u_depth;
+// Holds 5 texels per record, 204 records per row: world times view times
+// projection, then the z column of world times view.
+uniform highp sampler2D u_objects;
 
 out vec4 v_color;
 out vec2 v_uv;
@@ -48,6 +53,21 @@ vec4 transform_dp4(vec4 p, mat4 m)
     return result;
 }
 
+// Returns the dot product of p and column as transform_dp4 makes each sum.
+float dp4(vec4 p, vec4 column)
+{
+#ifdef GL_ARB_gpu_shader5
+    precise float sum = p.x * column.x;
+    sum = fma(p.y, column.y, sum);
+    sum = fma(p.z, column.z, sum);
+    sum = fma(p.w, column.w, sum);
+#else
+    float sum = p.x * column.x + p.y * column.y + p.z * column.z
+        + p.w * column.w;
+#endif
+    return sum;
+}
+
 void main()
 {
     vec4 view_position = u_view * vec4(a_position, 1.0);
@@ -59,8 +79,22 @@ void main()
         // Projects and places for fog as DXVK does, through WorldViewProj
         // and WorldView.
         vec4 p = vec4(a_position, 1.0);
-        vec4 projected = transform_dp4(p, u_view_projection);
-        view_position = transform_dp4(p, u_view);
+        vec4 projected;
+        if (a_object != 0u) {
+            // The quad's own WorldViewProj and fog column, as DXVK uses them.
+            int x = int(a_object % 204u) * 5;
+            int y = int(a_object / 204u);
+            mat4 world_view_projection = mat4(
+                texelFetch(u_objects, ivec2(x, y), 0),
+                texelFetch(u_objects, ivec2(x + 1, y), 0),
+                texelFetch(u_objects, ivec2(x + 2, y), 0),
+                texelFetch(u_objects, ivec2(x + 3, y), 0));
+            projected = transform_dp4(p, world_view_projection);
+            view_position.z = dp4(p, texelFetch(u_objects, ivec2(x + 4, y), 0));
+        } else {
+            projected = transform_dp4(p, u_view_projection);
+            view_position = transform_dp4(p, u_view);
+        }
         // u_depth maps depth to the viewport's, from -1 to 1.
         float depth = projected.z * u_depth.x + projected.w * u_depth.y;
         gl_Position = vec4(
