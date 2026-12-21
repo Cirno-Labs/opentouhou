@@ -49,6 +49,9 @@ static STAGE m_Stages[SIDE_SHARED];
 const STAGE *const g_Stages = m_Stages;
 
 static M_ELEMS m_Elems[SIDE_SHARED];
+// The last line quad's start and end colors. Past the far plane a line end
+// keeps the previous one's color. Each stage draw starts at the fog's color.
+static uint32_t m_LineColors[2];
 // The ANM file in ANM_SLOT_STAGE, which the second side finds loaded.
 static const char *m_AnmPath;
 
@@ -984,11 +987,12 @@ static void M_DrawProjected(
 }
 
 // Sets a pair of vertices of a line quad: at pos, half wide across the
-// screen, in the sprite's color faded into the fog.
+// screen, in the sprite's color faded into the fog. Past the far plane
+// the pair keeps the color in kept, made clear.
 static void M_PlaceLineEnd(
     const STAGE *const stage, const ANM_VM *const vm,
     const GFX_VIEW *const view, const VEC3 origin, const VEC3 pos,
-    const float width, ANM_STRIP_VERTEX *const pair)
+    const float width, uint32_t *const kept, ANM_STRIP_VERTEX *const pair)
 {
     const VEC3 right = Sse_Vec3Normalize(
         (VEC3) { view->view.m[0][0], view->view.m[0][1], view->view.m[0][2] });
@@ -1001,9 +1005,10 @@ static void M_PlaceLineEnd(
     uint32_t color = vm->color;
     if (stage->fog.current.near < distance) {
         const float depth = M_FogDepth(stage, distance);
-        const uint32_t clear = vm->color & 0xffffffu;
+        const uint32_t clear = *kept & 0xffffffu;
         color = depth < 1.0f ? M_FadeIntoFog(stage, color, depth) : clear;
     }
+    *kept = color;
     pair[0].color = color;
     pair[1].color = color;
 }
@@ -1023,8 +1028,10 @@ static void M_DrawLine(
     const float width =
         quad->width != 0.0f ? quad->width : vm->sprite_data->width;
     ANM_STRIP_VERTEX vertices[4] = {};
-    M_PlaceLineEnd(stage, vm, view, *origin, start, width, &vertices[0]);
-    M_PlaceLineEnd(stage, vm, view, *origin, end, width, &vertices[2]);
+    M_PlaceLineEnd(
+        stage, vm, view, *origin, start, width, &m_LineColors[0], vertices);
+    M_PlaceLineEnd(
+        stage, vm, view, *origin, end, width, &m_LineColors[1], &vertices[2]);
     const VEC3 a = vertices[0].pos;
     const VEC3 b = vertices[2].pos;
     const float half_a = vertices[1].pos.x;
@@ -1191,6 +1198,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
         .color =
             M_Rgba(modulate ? M_Modulate(color, stage->tint, false) : color),
     };
+    m_LineColors[0] = m_LineColors[1] = stage->fog.current.color;
     if (stage->spell_card.state <= 1) {
         M_DrawLayer(stage, 0);
         M_DrawLayer(stage, 1);
