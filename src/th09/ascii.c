@@ -210,6 +210,11 @@ void Ascii_Reset(void)
     text->glyph_width = 9;
 }
 
+void Ascii_ClearPopups(void)
+{
+    memset(m_AsciiText.popups, 0, sizeof(m_AsciiText.popups));
+}
+
 void Ascii_SetFrameRate(const float rate)
 {
     snprintf(m_FrameRate, sizeof(m_FrameRate), "%.02ffps", (double)rate);

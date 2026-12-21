@@ -1,5 +1,6 @@
 #include "th09/scenes/gameplay.h"
 
+#include "th09/ascii.h"
 #include "th09/bullet_pool.h"
 #include "th09/buttons.h"
 #include "th09/effect_pool.h"
@@ -316,6 +317,7 @@ static void M_End(const SCENE to)
     Session_SetPaused(false);
     Buttons_SetJoined(false);
     Session_SetOutOfLives(false);
+    Ascii_ClearPopups();
     // saves: fill the high score entry from P1's score and character.
     // Remove the modules that the begin loaded, then play the sounds
     // still queued. A match that frees its resources ends its replay.

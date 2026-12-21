@@ -1,10 +1,12 @@
 #include "tests/test.h"
 #include "tests/th09/th09_menu_setup.h"
+#include "th09/ascii.h"
 #include "th09/scene.h"
 #include "th09/scenes/gameplay.h"
 #include "th09/screen_effect.h"
 #include "th09/session.h"
 
+#include "core/base/color.h"
 #include "stg/random.h"
 
 // Starts a story game of Reimu on Normal from the title.
@@ -38,6 +40,8 @@ TEST(the_next_stage_keeps_the_game_and_draws_the_next_opponent)
     M_StartStory("next_stage");
     const int32_t first = g_Session->run.characters[SIDE_P2];
     Session_AddScore(SIDE_P2, 1000);
+    Ascii_AddPopup(SIDE_P1, (VEC3) {}, 42, COLOR_WHITE);
+    Ascii_AddPopup(SIDE_P2, (VEC3) {}, 5530, COLOR_WHITE);
     Scene_Notify(SCENE_EVENT_NEXT_STAGE);
     MenuSetup_Run(1);
     CHECK(Scene_IsOpen(SCENE_GAMEPLAY));
@@ -46,6 +50,8 @@ TEST(the_next_stage_keeps_the_game_and_draws_the_next_opponent)
     CHECK_EQ_INT(g_Session->story.opponent->round, 1);
     CHECK_EQ_INT(g_Session->sides[SIDE_P2].score.value, 0);
     CHECK_EQ_INT(g_Session->rank.value, 2);
+    CHECK(!g_AsciiText->popups[SIDE_P1][0].active);
+    CHECK(!g_AsciiText->popups[SIDE_P2][1].active);
     MenuSetup_Stop();
 }
 
@@ -139,6 +145,10 @@ TEST(pause_holds_the_match_until_resume_finishes)
 TEST(the_pause_quit_key_leaves_the_match)
 {
     M_StartStory("pause_quit");
+    Ascii_AddPopup(SIDE_P1, (VEC3) {}, 42, COLOR_WHITE);
+    Ascii_AddPopup(SIDE_P2, (VEC3) {}, 5530, COLOR_WHITE);
+    CHECK(g_AsciiText->popups[SIDE_P1][0].active);
+    CHECK(g_AsciiText->popups[SIDE_P2][1].active);
     MenuSetup_Press((BUTTONS_SAMPLE) { .menu = true });
     MenuSetup_Run(5);
     MenuSetup_Press((BUTTONS_SAMPLE) { .quit = true });
@@ -147,6 +157,8 @@ TEST(the_pause_quit_key_leaves_the_match)
     CHECK(!Scene_IsOpen(SCENE_PAUSE));
     CHECK(!g_Session->run.paused);
     CHECK(!g_Session->run.playing);
+    CHECK(!g_AsciiText->popups[SIDE_P1][0].active);
+    CHECK(!g_AsciiText->popups[SIDE_P2][1].active);
     MenuSetup_Stop();
 }
 
