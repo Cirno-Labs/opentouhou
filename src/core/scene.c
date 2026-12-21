@@ -2,6 +2,7 @@
 
 #include "core/base/assert.h"
 #include "core/base/log.h"
+#include "core/gfx/draw.h"
 
 #include <string.h>
 
@@ -60,10 +61,12 @@ static void M_Free(void *const copy, const size_t size)
     }
 }
 
-// Begins scene from from with payload in view, then frees payload.
+// Begins scene from from with payload in view, then frees payload. The
+// views of the tick do not blend with those of the scene before.
 static RESULT M_Begin(
     const SCENE scene, const SCENE from, void *const payload, const size_t size)
 {
+    Gfx_CutViews();
     const void *const outer = m_Stack.payload;
     const size_t outer_size = m_Stack.payload_size;
     m_Stack.payload = payload;

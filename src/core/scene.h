@@ -9,6 +9,7 @@
 
 // Runs a game as a stack of scenes. A scene says what happened; the
 // game's edges say where that leads. An event with no edge is ignored.
+// The tick in which a scene begins blends no view with the tick before.
 
 // Completed by each game's scene.h. Scenes count from 1.
 enum SCENE : int32_t;

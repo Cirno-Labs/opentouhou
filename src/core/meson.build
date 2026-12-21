@@ -92,13 +92,6 @@ core_os_lib = static_library(
   dependencies: [sdl3],
 )
 
-# The scene driver of every game. It needs core/base only.
-core_scene_lib = static_library(
-  'core_scene',
-  'scene.c',
-  implicit_include_directories: false,
-)
-
 # The calls through the host that Host_Use selects. It needs core/base only.
 core_host_lib = static_library(
   'core_host',
@@ -259,6 +252,13 @@ core_gfx_lib = static_library(
   'gfx/texture.c',
   implicit_include_directories: false,
   dependencies: [cc_libm],
+)
+
+# The scene driver of every game. It needs core/base and core/gfx.
+core_scene_lib = static_library(
+  'core_scene',
+  'scene.c',
+  implicit_include_directories: false,
 )
 
 gfx_shaders = custom_target(
