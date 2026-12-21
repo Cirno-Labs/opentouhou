@@ -14,6 +14,8 @@
 #include "core/gfx.h"
 #include "stg/replay_files.h"
 
+#include <string.h>
+
 static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
 static const BUTTONS_SAMPLE m_Bomb = { .bomb = true };
 static const BUTTONS_SAMPLE m_Left = { .left = true };
@@ -47,6 +49,66 @@ static void M_Stop(void)
 {
     MenuSetup_Stop();
     ReplayFiles_Clear();
+}
+
+TEST(a_clear_enters_its_score_in_the_first_title_calc)
+{
+    M_Start("score_first_calc", false);
+    const char ending[] = "@z\r\n";
+    MenuSetup_WriteFile("end00.end", ending, sizeof(ending) - 1);
+    MenuSetup_Remount();
+    Scene_Notify(SCENE_EVENT_GAME_CLEAR);
+    MenuSetup_Run(2);
+    CHECK(Scene_IsOpen(SCENE_TITLE));
+    CHECK(Scene_IsOpen(SCENE_SCORE_ENTRY));
+    const HIGH_SCORE *const score =
+        &g_Progress->high_scores[DIFFICULTY_NORMAL][CHARACTER_REIMU].entries[0];
+    CHECK_EQ_INT(score->score, 200000);
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+    bool early_cursor = false;
+    for (int32_t i = 0; i < g_AsciiText->string_count; i++) {
+        const ASCII_STRING *const string = &g_AsciiText->strings[i];
+        if (strcmp(string->text, "_") == 0 && string->pos.x == 394.0f
+            && string->pos.y == 96.0f) {
+            CHECK_EQ_INT(string->color, 0x08fff0ef);
+            early_cursor = true;
+        }
+        CHECK((uint8_t)string->text[0] != 0x80);
+    }
+    CHECK(early_cursor);
+    Ascii_Reset();
+    MenuSetup_Run(8);
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+    bool found = false;
+    bool found_cursor = false;
+    bool found_heading = false;
+    for (int32_t i = 0; i < g_AsciiText->string_count; i++) {
+        const ASCII_STRING *const string = &g_AsciiText->strings[i];
+        if ((uint8_t)string->text[0] == 0x80 && string->text[1] == 0) {
+            uint32_t scale;
+            memcpy(&scale, &string->scale_x, sizeof(scale));
+            // Original's phase 9: the first name-entry draw after loading.
+            CHECK_EQ_INT(scale, 0x3fb66667);
+            found = true;
+        }
+        if (strcmp(string->text, "_") == 0 && string->pos.x == 394.0f
+            && string->pos.y == 96.0f) {
+            CHECK_EQ_INT(string->color, 0x4cfff0ef);
+            found_cursor = true;
+        }
+        if (string->pos.x == 102.0f && string->pos.y == 80.0f) {
+            CHECK_EQ_INT(string->color, 0x4c808080);
+            found_heading = true;
+        }
+    }
+    CHECK(found);
+    CHECK(found_cursor);
+    CHECK(found_heading);
+    M_Stop();
 }
 
 TEST(a_live_story_enters_its_score_then_refuses_a_replay_save)

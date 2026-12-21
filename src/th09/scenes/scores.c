@@ -196,7 +196,7 @@ static void M_DrawTable(
     const uint32_t alpha, const bool lit, const int32_t rank)
 {
     VEC3 pos = { table->x, table->y, 0.0f };
-    Ascii_SetColor(lit ? (alpha << 24) | table->rgb : 0xff808080);
+    Ascii_SetColor((alpha << 24) | (lit ? table->rgb : 0x808080));
     Ascii_AddString(pos, g_Strings[table->title]);
     pos.y += 16.0f;
     for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
