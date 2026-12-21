@@ -175,7 +175,7 @@ TEST(a_continued_story_names_its_score_without_offering_a_replay)
     M_Stop();
 }
 
-TEST(an_extra_score_returns_to_the_extra_entry)
+TEST(an_extra_score_returns_to_the_story_entry)
 {
     M_Start("extra_score_return", false);
     Progress_OpenExtra(CHARACTER_KOMACHI);
@@ -188,10 +188,11 @@ TEST(an_extra_score_returns_to_the_extra_entry)
     MenuSetup_Press(m_Shoot);
     MenuSetup_Run(20);
     CHECK(!Scene_IsOpen(SCENE_SCORE_ENTRY));
-    CHECK_EQ_INT(g_Menu->help, 1);
+    CHECK(Scene_IsOpen(SCENE_TITLE));
+    CHECK_EQ_INT(g_Menu->help, 0);
     MenuSetup_Press(m_Shoot);
     MenuSetup_Run(10);
     CHECK(Scene_IsOpen(SCENE_SELECT));
-    CHECK_EQ_INT(g_Menu->cursor, 1);
+    CHECK_EQ_INT(g_Menu->cursor, 0);
     M_Stop();
 }
