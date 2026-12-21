@@ -224,6 +224,9 @@ TEST(draw_3d_sets_up_the_camera_of_its_flag)
     const float fixed = GfxRecorder_Quad(2)->view.projection.m[0][0];
     CHECK(quad->view.projection.m[0][0] == 2.0f * fixed);
     CHECK(quad->vertices[0].position.x == -128.0f * 0.5f + 0.5f);
+    // The world goes with the quad, apart from the camera's view.
+    CHECK(quad->has_world && quad->world.m[0][0] == 0.5f);
+    CHECK(!GfxRecorder_Quad(1)->has_world);
     CHECK(quad->vertices[0].uv.x == 0.125f);
     CHECK(quad->vertices[1].uv.x == 0.25f + 0.125f);
     CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 512.0f - 1024.0f);

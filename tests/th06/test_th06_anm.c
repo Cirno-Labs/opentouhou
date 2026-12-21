@@ -725,6 +725,8 @@ TEST(draw_variants_copy_geometry_and_preserve_vm_state)
     CHECK(quad->state.color_op == GFX_COLOR_MODULATE);
     CHECK(quad->state.alpha_test && quad->state.repeat);
     CHECK(quad->texture == Anm_GetTexture(0));
+    CHECK(!quad->has_world);
+    CHECK(GfxRecorder_Quad(3)->has_world && GfxRecorder_Quad(4)->has_world);
     CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 84.75f);
     CHECK(GfxRecorder_Quad(3)->vertices[0].position.x == 84.25f);
     CHECK(GfxRecorder_Quad(3)->vertices[0].position.y == -34.75f);

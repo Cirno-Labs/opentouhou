@@ -31,7 +31,8 @@ static bool M_Visible(const ANM_VM *const vm)
 // bottom right), as a sprite when motion is not nullptr.
 static void M_Record(
     const ANM_VM *const vm, const ANM_DRAW *const context,
-    const VEC3 positions[4], const GFX_MOTION *const motion)
+    const VEC3 positions[4], const MAT4 *const world,
+    const GFX_MOTION *const motion)
 {
     const ANM_SPRITE *const sprite = vm->sprite_data;
     const float u0 = sprite->u0 + vm->uv_scroll_x;
@@ -57,13 +58,10 @@ static void M_Record(
     const uint64_t id = context->interpolate && vm->presentation_generation != 0
         ? ((uint64_t)vm->presentation_generation << 32) | context->part
         : 0;
+    const GFX_OBJECT object = { .world = world, .motion = motion, .id = id };
     GFX_TEXTURE *const texture = Anm_GetTexture(sprite->slot);
     Gfx_SetView(&context->view);
-    if (motion != nullptr) {
-        Gfx_DrawSprite(&state, texture, vertices, motion, id);
-    } else {
-        Gfx_DrawQuad(&state, texture, vertices, id);
-    }
+    Gfx_DrawObject(&state, texture, vertices, &object);
 }
 
 static void M_Unrotated(
@@ -95,7 +93,7 @@ static void M_Unrotated(
         { x0, y1, vm->pos.z },
         { x1, y1, vm->pos.z },
     };
-    M_Record(vm, draw, positions, nullptr);
+    M_Record(vm, draw, positions, nullptr, nullptr);
 }
 
 static MAT4 M_Rotation(const int32_t axis, const float angle)
@@ -147,18 +145,16 @@ static void M_World(
         world.m[3][1] -= rounded ? half : fabsf(half);
     }
     world.m[3][2] = vm->pos.z;
-    VEC3 positions[4] = {
+    // The original draws this quad through D3DTS_WORLD.
+    const VEC3 positions[4] = {
         { -128.0f, -128.0f, 0.0f },
         { 128.0f, -128.0f, 0.0f },
         { -128.0f, 128.0f, 0.0f },
         { 128.0f, 128.0f, 0.0f },
     };
-    for (int32_t i = 0; i < 4; i++) {
-        positions[i] = Mat4_TransformCoord(positions[i], &world);
-    }
     ANM_DRAW shifted = *draw;
     shifted.view = GfxView_OffsetPixels(&draw->view, 0.5f, 0.5f);
-    M_Record(vm, &shifted, positions, nullptr);
+    M_Record(vm, &shifted, positions, &world, nullptr);
 }
 
 ANM_DRAW Anm_GetScreenDraw(void)
@@ -265,7 +261,7 @@ void Anm_Draw(const ANM_VM *const vm, const ANM_DRAW *const draw)
         .scale = { vm->scale_x, vm->scale_y },
         .rotation = vm->rotation.z,
     };
-    M_Record(vm, draw, positions, &motion);
+    M_Record(vm, draw, positions, nullptr, &motion);
 }
 
 void Anm_Draw3D(const ANM_VM *const vm, const ANM_DRAW *const draw)

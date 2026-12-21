@@ -84,7 +84,7 @@ static bool M_Visible(const ANM_VM *const vm)
 static void M_Record(
     const ANM_VM *const vm, const ANM_DRAW *const draw,
     const GFX_VIEW *const view, const VEC3 positions[4], const VEC2 uv0,
-    const VEC2 uv1, const GFX_MOTION *const motion)
+    const VEC2 uv1, const MAT4 *const world, const GFX_MOTION *const motion)
 {
     const GFX_COLOR color = M_Color(vm);
     const GFX_VERTEX vertices[4] = {
@@ -105,13 +105,10 @@ static void M_Record(
     const uint64_t id = draw->interpolate && vm->presentation_generation != 0
         ? ((uint64_t)vm->presentation_generation << 32) | draw->part
         : 0;
+    const GFX_OBJECT object = { .world = world, .motion = motion, .id = id };
     GFX_TEXTURE *const texture = Anm_GetTexture(vm->sprite_data->texture);
     Gfx_SetView(view);
-    if (motion != nullptr) {
-        Gfx_DrawSprite(&state, texture, vertices, motion, id);
-    } else {
-        Gfx_DrawQuad(&state, texture, vertices, id);
-    }
+    Gfx_DrawObject(&state, texture, vertices, &object);
 }
 
 static void M_DrawQuad(
@@ -157,7 +154,7 @@ static void M_DrawQuad(
         vm, draw, &draw->view, positions,
         (VEC2) { sprite->u0 + vm->uv_scroll_x, sprite->v0 + vm->uv_scroll_y },
         (VEC2) { sprite->u1 + vm->uv_scroll_x, sprite->v1 + vm->uv_scroll_y },
-        motion);
+        nullptr, motion);
 }
 
 static void M_Unrotated(
@@ -507,10 +504,6 @@ void Anm_Draw3D(ANM_VM *const vm, const ANM_DRAW *const draw)
         m_State.last_camera = (int32_t)camera;
         Anm_SetCamera(camera);
     }
-    VEC3 positions[4];
-    for (int32_t i = 0; i < 4; i++) {
-        positions[i] = Mat4_TransformCoord(m_Quad[i], &world);
-    }
     const VEC2 uv0 = {
         vm->sprite_data->u0 + vm->uv_scroll_x,
         vm->sprite_data->v0 + vm->uv_scroll_y,
@@ -520,7 +513,8 @@ void Anm_Draw3D(ANM_VM *const vm, const ANM_DRAW *const draw)
         vm->size_matrix.m[1][1] + uv0.y,
     };
     const GFX_VIEW view = GfxView_OffsetPixels(M_Camera(), 0.5f, 0.5f);
-    M_Record(vm, draw, &view, positions, uv0, uv1, nullptr);
+    // The original draws this quad through D3DTS_WORLD.
+    M_Record(vm, draw, &view, m_Quad, uv0, uv1, &world, nullptr);
 }
 
 void Anm_DrawStrip(
