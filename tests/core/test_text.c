@@ -1354,9 +1354,10 @@ static int32_t M_FirstInkRow(const IMAGE *const image)
 }
 
 // Returns the first row with ink of "あ" drawn with font as GDI does.
-static int32_t M_KanaTop(const FONT *const font)
+static int32_t M_StyledKanaTop(const FONT *const font, const uint32_t face)
 {
     TEXT_STYLE style = Text_GetDefaultStyle();
+    style.face = face;
     style.gdi_raster = true;
     IMAGE image;
     CHECK(IS_OK(Text_Render(font, "あ", &style, &g_HeapAllocator, &image)));
@@ -1364,6 +1365,92 @@ static int32_t M_KanaTop(const FONT *const font)
     Image_Free(&image);
     CHECK(top >= 0);
     return top;
+}
+
+static int32_t M_KanaTop(const FONT *const font)
+{
+    return M_StyledKanaTop(font, 0);
+}
+
+TEST(cell_fallback_glyphs_keep_their_own_size_and_baseline)
+{
+    M_Init();
+    const int32_t units = M_Units();
+    const int32_t base_ascent = units * 1896 / 2048;
+    const int32_t base_descent = units * 700 / 2048;
+    const int32_t symbol_ascent = units * 2210 / 2048;
+    const int32_t symbol_descent = units * 514 / 2048;
+    FONT *const font = M_LoadWithoutGlyphs(base_ascent, base_descent, 48);
+    FONT *const fallback = M_LoadWithCell(symbol_ascent, symbol_descent, 48);
+    Font_SetCellFallback(font, fallback);
+    const int32_t cells[] = { 24, 32, 48 };
+    const int32_t drops[] = { 1, 3, 4 };
+    const uint32_t faces[] = { 0, TEXT_FACE_UNDERLINE };
+    for (size_t i = 0; i < ARRAY_SIZE(cells); i++) {
+        FONT *const expected =
+            M_LoadWithCell(symbol_ascent, symbol_descent, (float)cells[i]);
+        int32_t base_offset;
+        int32_t expected_offset;
+        CHECK(IS_OK(Font_SetSizeRounded(font, (float)cells[i], &base_offset)));
+        CHECK(IS_OK(
+            Font_SetSizeRounded(expected, (float)cells[i], &expected_offset)));
+        M_CheckFallbackEm(fallback, Font_GetEmSize(expected));
+        CHECK_EQ_INT(Font_GetFallbackDrop(font, font), 0);
+        CHECK_EQ_INT(Font_GetFallbackDrop(font, fallback), drops[i]);
+        for (size_t j = 0; j < ARRAY_SIZE(faces); j++) {
+            CHECK_EQ_INT(
+                M_StyledKanaTop(font, faces[j]) + base_offset,
+                M_StyledKanaTop(expected, faces[j]) + expected_offset);
+        }
+        Font_Close(expected);
+    }
+    Font_SetCellFallback(font, nullptr);
+    CHECK(Font_GetFallback(font) == nullptr);
+    Font_Close(font);
+    M_Shutdown();
+}
+
+TEST(default_glyphs_after_a_cell_fallback_keep_their_old_placement)
+{
+    M_Init();
+    const int32_t units = M_Units();
+    const int32_t ascent = units * 1896 / 2048;
+    const int32_t descent = units * 700 / 2048;
+    FONT *const expected = M_LoadWithoutGlyphs(ascent, descent, 48);
+    FONT *const old_fallback = M_LoadWithEmCell(48);
+    Font_SetDefaultFallback(expected, old_fallback);
+    FONT *const font = M_LoadWithoutGlyphs(ascent, descent, 48);
+    FONT *const symbol =
+        M_LoadWithoutGlyphs(units * 2210 / 2048, units * 514 / 2048, 48);
+    FONT *const fallback = M_LoadWithEmCell(48);
+    Font_SetDefaultFallback(symbol, fallback);
+    Font_SetCellFallback(font, symbol);
+    const int32_t cells[] = { 24, 32, 48 };
+    const uint32_t faces[] = { 0, TEXT_FACE_UNDERLINE };
+    for (size_t i = 0; i < ARRAY_SIZE(cells); i++) {
+        int32_t offset;
+        CHECK(IS_OK(Font_SetSizeRounded(font, (float)cells[i], &offset)));
+        CHECK(IS_OK(Font_SetSizeRounded(expected, (float)cells[i], &offset)));
+        M_CheckFallbackEm(fallback, Font_GetEmSize(old_fallback));
+        CHECK_EQ_INT(
+            Font_GetFallbackDrop(font, fallback),
+            Font_GetFallbackDrop(expected, old_fallback));
+        for (size_t j = 0; j < ARRAY_SIZE(faces); j++) {
+            CHECK_EQ_INT(
+                M_StyledKanaTop(font, faces[j]),
+                M_StyledKanaTop(expected, faces[j]));
+        }
+    }
+    const float unrounded[] = { 24.5f, 31.5f };
+    for (size_t i = 0; i < ARRAY_SIZE(unrounded); i++) {
+        CHECK(IS_OK(Font_SetSize(font, unrounded[i])));
+        CHECK(IS_OK(Font_SetSize(expected, unrounded[i])));
+        M_CheckFallbackEm(fallback, Font_GetEmSize(old_fallback));
+        CHECK_EQ_INT(M_KanaTop(font), M_KanaTop(expected));
+    }
+    Font_Close(font);
+    Font_Close(expected);
+    M_Shutdown();
 }
 
 TEST(fallback_glyphs_sit_on_the_base_baseline)
@@ -1408,10 +1495,11 @@ TEST(default_fallback_glyphs_drop_as_gdi_draws_them)
         const int32_t descent = cases[i].descent;
         FONT *const linked = M_LoadWithoutGlyphs(ascent, descent, 28);
         Font_SetFallback(linked, M_LoadWithCell(ascent, descent, 28));
-        CHECK_EQ_INT(Font_GetFallbackDrop(linked), 0);
+        CHECK_EQ_INT(Font_GetFallbackDrop(linked, Font_GetFallback(linked)), 0);
         FONT *const font = M_LoadWithoutGlyphs(ascent, descent, 28);
         Font_SetDefaultFallback(font, M_LoadWithCell(ascent, descent, 28));
-        CHECK_EQ_INT(Font_GetFallbackDrop(font), cases[i].drop);
+        CHECK_EQ_INT(
+            Font_GetFallbackDrop(font, Font_GetFallback(font)), cases[i].drop);
         CHECK_EQ_INT(M_KanaTop(font), M_KanaTop(linked) + cases[i].drop);
         Font_Close(font);
         Font_Close(linked);

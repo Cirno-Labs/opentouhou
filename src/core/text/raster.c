@@ -620,9 +620,7 @@ static RESULT M_PlaceGlyphs(
         int32_t glyph_top = 0;
         MUST(M_RenderGlyph(f, index, &glyph, &glyph_left, &glyph_top));
         int32_t top = TTF_GetFontAscent(Font_GetTtf(font)) - glyph_top;
-        if (f != font) {
-            top += Font_GetFallbackDrop(font);
-        }
+        top += Font_GetFallbackDrop(font, f);
         placed[i] = (M_PLACED) { glyph, pen + glyph_left, top };
         if (glyph != nullptr) {
             *right = MAX(*right, pen + glyph_left + glyph->w);

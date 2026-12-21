@@ -4,6 +4,7 @@
 
 #define M_GOTHIC "ＭＳ ゴシック"
 #define M_UI_GOTHIC "MS UI Gothic"
+#define M_SYMBOL "Segoe UI Symbol"
 #define M_FREE_GOTHIC "IPAGothic"
 #define M_FREE_UI_GOTHIC "IPAPGothic"
 
@@ -77,7 +78,11 @@ RESULT TextFont_Open(
         && Result_Log(
             FontRegistry_Open(family, pixel_height, out), LOG_LEVEL_WARNING)) {
         FONT *const fallback = M_OpenPair(&m_UiGothic, pixel_height);
-        if (fallback != nullptr) {
+        FONT *symbol = nullptr;
+        if (Result_Ignore(FontRegistry_Open(M_SYMBOL, pixel_height, &symbol))) {
+            Font_SetDefaultFallback(symbol, fallback);
+            Font_SetCellFallback(*out, symbol);
+        } else if (fallback != nullptr) {
             Font_SetDefaultFallback(*out, fallback);
         }
         return OK;

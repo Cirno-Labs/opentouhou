@@ -16,6 +16,12 @@
 #include <math.h>
 #include <string.h>
 
+typedef enum {
+    M_LINK_EM,
+    M_LINK_DEFAULT,
+    M_LINK_CELL,
+} M_LINK_KIND;
+
 struct FONT {
     TTF_Font *font;
     // The em size for each pixel of cell height.
@@ -36,9 +42,9 @@ struct FONT {
     bool native_bold;
     int32_t bold_advance_adjust;
     // The font that gives the code points font lacks, or nullptr, and
-    // whether GDI links it by its default list.
+    // how GDI sizes that link.
     FONT *fallback;
-    bool default_link;
+    M_LINK_KIND link_kind;
 };
 
 // The ascent of Microsoft Sans Serif, which owns GDI's default font links,
@@ -276,29 +282,41 @@ static int32_t M_DefaultLinkEm(const int32_t cell)
 }
 
 // Sizes the fallbacks of font as GDI's font linking sizes the linked
-// fonts: to font's em size em, or for the default list to the em that
-// only font's cell height decides.
+// fonts: to font's em size em, their own cell size, or for the default
+// list to the em that only font's cell height decides.
 static RESULT M_SetLinked(
     FONT *const font, const float em, const float pixel_height,
     const bool rounded)
 {
     const int32_t cell = (int32_t)roundf(pixel_height);
-    float linked = em;
-    if (font->default_link && rounded && cell >= 1) {
-        linked = (float)M_DefaultLinkEm(cell);
-    }
+    const FONT *parent = font;
+    float parent_em = em;
     for (FONT *f = font->fallback; f != nullptr; f = f->fallback) {
+        float linked = parent_em;
+        float cell_em = linked;
+        if (parent->link_kind == M_LINK_CELL) {
+            cell_em = pixel_height * f->cell_scale;
+            linked = rounded ? fmaxf(1.0f, roundf(cell_em)) : cell_em;
+        } else if (parent->link_kind == M_LINK_DEFAULT) {
+            linked = em;
+            if (rounded && cell >= 1) {
+                linked = (float)M_DefaultLinkEm(cell);
+            }
+            cell_em = linked;
+        }
         MUST(M_SetEm(f, linked));
-        f->cell_em = linked;
+        f->cell_em = cell_em;
         f->pixel_height = pixel_height;
         f->rounded = rounded;
+        parent = f;
+        parent_em = linked;
     }
     return OK;
 }
 
-// Sizes font to the cell height pixel_height by its own metrics, and its
-// fallbacks to its em size. With rounded, rounds the em size to whole
-// pixels, as GDI's pixels per em are.
+// Sizes font to pixel_height by its own cell metrics. With rounded,
+// rounds each em size to whole pixels. Each fallback uses the sizing
+// of its own link.
 static RESULT M_SetCell(
     FONT *const font, const float pixel_height, const bool rounded)
 {
@@ -454,9 +472,9 @@ RESULT Font_SetSizeRounded(
 }
 
 static void M_AttachFallback(
-    FONT *const font, FONT *const fallback, const bool default_link)
+    FONT *const font, FONT *const fallback, const M_LINK_KIND kind)
 {
-    font->default_link = default_link && fallback != nullptr;
+    font->link_kind = fallback != nullptr ? kind : M_LINK_EM;
     if (font->fallback != nullptr) {
         TTF_RemoveFallbackFont(font->font, font->fallback->font);
         Font_Close(font->fallback);
@@ -477,17 +495,22 @@ static void M_AttachFallback(
 
 void Font_SetFallback(FONT *const font, FONT *const fallback)
 {
-    M_AttachFallback(font, fallback, false);
+    M_AttachFallback(font, fallback, M_LINK_EM);
 }
 
 void Font_SetDefaultFallback(FONT *const font, FONT *const fallback)
 {
-    M_AttachFallback(font, fallback, true);
+    M_AttachFallback(font, fallback, M_LINK_DEFAULT);
 }
 
-int32_t Font_GetFallbackDrop(const FONT *const font)
+void Font_SetCellFallback(FONT *const font, FONT *const fallback)
 {
-    if (!font->default_link || font->ascent_share <= 0.0f) {
+    M_AttachFallback(font, fallback, M_LINK_CELL);
+}
+
+static int32_t M_DefaultDrop(const FONT *const font)
+{
+    if (font->ascent_share <= 0.0f) {
         return 0;
     }
     const int32_t ascent = M_GetWindowsAscent(font);
@@ -500,6 +523,36 @@ int32_t Font_GetFallbackDrop(const FONT *const font)
         link_ascent = (int32_t)roundf((float)cell * 1888.0f / 2318.0f);
     }
     return (link_ascent > ascent) - (link_ascent < ascent);
+}
+
+static int32_t M_CellAscent(const FONT *const font)
+{
+    if (font->ascent_share > 0.0f) {
+        return M_GetWindowsAscent(font);
+    }
+    return TTF_GetFontAscent(font->font);
+}
+
+int32_t Font_GetFallbackDrop(
+    const FONT *const font, const FONT *const glyph_font)
+{
+    if (glyph_font == font) {
+        return 0;
+    }
+    int32_t drop = 0;
+    for (const FONT *parent = font; parent->fallback != nullptr;
+         parent = parent->fallback) {
+        const FONT *const linked = parent->fallback;
+        if (parent->link_kind == M_LINK_CELL) {
+            drop = M_CellAscent(linked) - M_CellAscent(font);
+        } else if (parent->link_kind == M_LINK_DEFAULT) {
+            drop = M_DefaultDrop(font);
+        }
+        if (linked == glyph_font) {
+            return drop;
+        }
+    }
+    return 0;
 }
 
 int32_t Font_GetCellBottom(const FONT *const font)
