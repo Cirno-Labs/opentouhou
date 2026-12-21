@@ -52,6 +52,9 @@ static M_ELEMS m_Elems[SIDE_SHARED];
 // The last line quad's start and end colors. Past the far plane a line end
 // keeps the previous one's color. Each stage draw starts at the fog's color.
 static uint32_t m_LineColors[2];
+// The layers' depth test, shared by both sides: P2's layers 2 and 3 draw
+// after P1's second draw has turned it off.
+static GFX_DEPTH_TEST m_DepthTest = GFX_DEPTH_ALWAYS;
 // The ANM file in ANM_SLOT_STAGE, which the second side finds loaded.
 static const char *m_AnmPath;
 
@@ -979,7 +982,7 @@ static void M_DrawProjected(
     vm->pos = center;
     if (vm->pos.z >= 0.0f && vm->pos.z <= 1.0f) {
         ANM_DRAW draw = Playfield_GetDraw(M_Side(stage));
-        draw.depth_test = GFX_DEPTH_LESS_EQUAL;
+        draw.depth_test = m_DepthTest;
         draw.part = part;
         Anm_DrawNoRound(vm, &draw);
     }
@@ -1065,7 +1068,7 @@ static void M_DrawLine(
     vertices[2].uv.y = sprite->v1 + vm->uv_scroll_y;
     vertices[3].uv.y = vertices[2].uv.y;
     ANM_DRAW draw = Playfield_GetDraw(M_Side(stage));
-    draw.depth_test = GFX_DEPTH_LESS_EQUAL;
+    draw.depth_test = m_DepthTest;
     draw.part = part;
     Anm_DrawStrip(vm, vertices, 4, &draw);
 }
@@ -1075,7 +1078,7 @@ static void M_DrawLayer(STAGE *const stage, const int32_t layer)
     const GFX_VIEW view = M_UseCamera(stage, ANM_CAMERA_STAGE);
     ANM_DRAW draw = Anm_GetScreenDraw();
     draw.view = view;
-    draw.depth_test = GFX_DEPTH_LESS_EQUAL;
+    draw.depth_test = m_DepthTest;
     draw.interpolate = true;
     draw.shake = g_Playfield->shakes[M_Side(stage)];
     VEC3 origin = {};
@@ -1189,6 +1192,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
             }
         }
     }
+    m_DepthTest = GFX_DEPTH_LESS_EQUAL;
     const uint32_t color = stage->fog.current.color;
     GFX_FOG *const fog = &m_Elems[side].fog;
     *fog = (GFX_FOG) {
@@ -1215,6 +1219,7 @@ static CHAIN_STATUS M_Draw2(void *const arg)
         M_DrawLayer(stage, 2);
         M_DrawLayer(stage, 3);
     }
+    m_DepthTest = GFX_DEPTH_ALWAYS;
     if ((stage->tint >> 24) != 0) {
         Anm_SetColorModulation(stage->tint);
     }
