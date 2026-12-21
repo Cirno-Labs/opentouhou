@@ -9,6 +9,7 @@
 #include "core/base/color.h"
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
+#include "core/gfx.h"
 #include "core/host.h"
 #include "core/io/reader.h"
 #include "core/math/common.h"
@@ -1243,6 +1244,7 @@ static CHAIN_STATUS M_Draw2(void *const arg)
 static RESULT M_Added(void *const arg)
 {
     STAGE *const stage = arg;
+    Gfx_CutViews();
     const int32_t index = g_Session->match.stage;
     FAIL_IF(
         index < 0 || index >= (int32_t)(sizeof(m_Paths) / sizeof(m_Paths[0])),

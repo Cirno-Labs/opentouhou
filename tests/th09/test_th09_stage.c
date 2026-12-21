@@ -245,3 +245,33 @@ TEST(a_spell_card_fades_in_over_60_updates_and_resets)
     CHECK_EQ_INT(g_Stages[SIDE_P1].spell_card.state, 0);
     M_Teardown();
 }
+
+// Draws, in a tick of its own, quad 1 through view 1 with its camera at x,
+// after starting the stage again when restart is set.
+static void M_DrawCamera(const float x, const bool restart)
+{
+    Gfx_BeginTick((GFX_COLOR) {});
+    if (restart) {
+        Stage_Remove(SIDE_P1);
+        CHECK(Result_Log(Stage_Register(SIDE_P1), LOG_LEVEL_ERROR));
+    }
+    GFX_VIEW view = GfxView_GetScreen();
+    view.id = 1;
+    view.view.m[3][0] = x;
+    Gfx_SetView(&view);
+    const GFX_STATE state = {};
+    const GFX_VERTEX vertices[4] = {};
+    Gfx_DrawQuad(&state, nullptr, vertices, 1);
+    Gfx_EndTick();
+}
+
+TEST(a_stage_start_keeps_the_views_from_blending_for_a_tick)
+{
+    M_Setup("restart", &m_End, 1);
+    M_DrawCamera(0.0f, false);
+    M_DrawCamera(4.0f, true);
+    CHECK(GfxRecorder_BlendView(0.5f, 0)->view.m[3][0] == 4.0f);
+    M_DrawCamera(8.0f, false);
+    CHECK(GfxRecorder_BlendView(0.5f, 0)->view.m[3][0] == 6.0f);
+    M_Teardown();
+}
