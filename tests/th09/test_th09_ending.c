@@ -5,10 +5,12 @@
 #include "tests/th09/th09_menu_setup.h"
 #include "th09/anm.h"
 #include "th09/data.h"
+#include "th09/gui/msg.h"
 #include "th09/progress.h"
 #include "th09/saves.h"
 #include "th09/scene.h"
 #include "th09/scenes/ending.h"
+#include "th09/screen_effect.h"
 #include "th09/session.h"
 #include "th09/sound.h"
 
@@ -18,6 +20,7 @@
 #include "core/io/reader.h"
 #include "core/vfs.h"
 #include "stg/chain.h"
+#include "stg/random.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -172,6 +175,89 @@ static void M_Run(const char *const text, const size_t size)
 }
 
 #define M_RUN(text_) M_Run(text_, sizeof(text_) - 1)
+
+// Starts the white fade through the final dialogue's instruction.
+static void M_StartDialogueFade(void)
+{
+    static const uint8_t bytes[] = {
+        0,
+        0,
+        GUI_MSG_OP_FADE_OUT_SCREEN,
+        0,
+        0,
+        0,
+        GUI_MSG_OP_HALT,
+        0,
+        0,
+        0,
+        GUI_MSG_OP_END,
+        0,
+    };
+    const TH09_DATA_MSG_SCRIPT scripts[] = {
+        { .bytes = bytes, .size = sizeof(bytes), .weight = 0x80 },
+    };
+    MenuSetup_WriteMsg("pl00.msg", scripts, 1);
+    MenuSetup_Remount();
+    CHECK(Result_Log(Gui_LoadMsg(), LOG_LEVEL_ERROR));
+    Gui_StartMsg(SIDE_P1, 0);
+    CHECK_EQ_INT(Gui_RunMsg(), GUI_NEXT_NONE);
+    Gui_FreeMsg();
+}
+
+static int32_t M_ScreenFades(const uint32_t color)
+{
+    int32_t count = 0;
+    for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
+        const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(i);
+        const GFX_VERTEX *const vertices = quad->vertices;
+        if (quad->texture == nullptr && vertices[0].position.x == 0.0f
+            && vertices[0].position.y == 0.0f
+            && vertices[2].position.x == 640.0f
+            && vertices[2].position.y == 480.0f
+            && vertices[0].color.red == ((color >> 16) & 0xff)
+            && vertices[0].color.green == ((color >> 8) & 0xff)
+            && vertices[0].color.blue == (color & 0xff)) {
+            count++;
+        }
+    }
+    return count;
+}
+
+TEST(the_ending_finishes_only_the_dialogues_white_fade)
+{
+    M_Setup("dialogue_fade_ending");
+    M_RUN(
+        "@r600\0"
+        "600\0\r\n@z\r\n");
+    M_StartDialogueFade();
+    ScreenEffect_FadeOutScreen(1000, 0x123456);
+    ScreenEffect_Shake(SIDE_P1, 1000, 4, 0);
+    M_BeginEnding();
+    MenuSetup_Run(12);
+    CHECK_EQ_INT(M_ScreenFades(0xffffff), 0);
+    CHECK_EQ_INT(M_ScreenFades(0x123456), 1);
+    const uint16_t seed = g_Random->seed;
+    M_Tick(g_MenuNoInput);
+    CHECK(g_Random->seed != seed);
+    MenuSetup_Stop();
+}
+
+TEST(the_title_finishes_only_the_dialogues_white_fade)
+{
+    M_Setup("dialogue_fade_title");
+    M_StartDialogueFade();
+    ScreenEffect_FadeOutScreen(1000, 0x123456);
+    ScreenEffect_Shake(SIDE_P1, 1000, 4, 0);
+    MenuSetup_Run(12);
+    CHECK_EQ_INT(SceneTest_Bottom(), SCENE_TITLE);
+    // The title's own fade-in remains; the dialogue's fade has ended.
+    CHECK_EQ_INT(M_ScreenFades(0xffffff), 1);
+    CHECK_EQ_INT(M_ScreenFades(0x123456), 1);
+    const uint16_t seed = g_Random->seed;
+    M_Tick(g_MenuNoInput);
+    CHECK(g_Random->seed != seed);
+    MenuSetup_Stop();
+}
 
 TEST(p1s_character_picks_the_ending)
 {

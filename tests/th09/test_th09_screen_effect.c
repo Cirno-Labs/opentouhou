@@ -69,6 +69,62 @@ TEST(a_fade_ends_after_its_duration_and_removes_its_draw_element)
     M_Teardown();
 }
 
+TEST(the_dialogue_fade_holds_white_until_finished)
+{
+    M_Setup();
+    ScreenEffect_StartDialogueFade();
+    for (int32_t i = 0; i <= 320; i++) {
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(M_DrawnAlpha(0), 255);
+    const GFX_COLOR color = GfxRecorder_Quad(0)->vertices[0].color;
+    CHECK_EQ_INT(color.red, 255);
+    CHECK_EQ_INT(color.green, 255);
+    CHECK_EQ_INT(color.blue, 255);
+    ScreenEffect_EndDialogueFade();
+    for (int32_t i = 0; i <= 8; i++) {
+        Chain_RunCalc();
+        CHECK_EQ_INT(M_DrawnAlpha(0), (0x80 - i * 255 / 8) & 0xff);
+        // A second finish does not restart the fade.
+        ScreenEffect_EndDialogueFade();
+    }
+    Chain_RunCalc();
+    CHECK_EQ_INT(M_DrawnAlpha(0), -1);
+    M_Teardown();
+}
+
+TEST(only_the_last_dialogue_fade_is_remembered)
+{
+    M_Setup();
+    ScreenEffect_StartDialogueFade();
+    ScreenEffect_StartDialogueFade();
+    ScreenEffect_EndDialogueFade();
+    for (int32_t i = 0; i < 10; i++) {
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(M_DrawnAlpha(1), -1);
+    CHECK(GfxRecorder_QuadCount() == 1);
+    // The earlier fade keeps running after the last one ended.
+    CHECK_EQ_INT(M_DrawnAlpha(0), 7);
+    M_Teardown();
+}
+
+TEST(deleting_the_dialogue_fade_clears_its_remembered_pointer)
+{
+    M_Setup();
+    ScreenEffect_StartDialogueFade();
+    Chain_Shutdown();
+    Chain_Init();
+    ScreenEffect_EndDialogueFade();
+    ScreenEffect_StartDialogueFade();
+    ScreenEffect_EndDialogueFade();
+    for (int32_t i = 0; i < 10; i++) {
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(M_DrawnAlpha(0), -1);
+    M_Teardown();
+}
+
 TEST(a_fade_runs_at_the_game_speed)
 {
     M_Setup();

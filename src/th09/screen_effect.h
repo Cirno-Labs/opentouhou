@@ -23,6 +23,14 @@ void ScreenEffect_Shake(
 // Fades the whole screen out to color over duration frames.
 void ScreenEffect_FadeOutScreen(int32_t duration, uint32_t color);
 
+// Starts the 300-frame white fade of the final dialogue and remembers it.
+// The ending and the title finish the last fade started this way.
+void ScreenEffect_StartDialogueFade(void);
+
+// Finishes the remembered dialogue fade, as the ending and title do:
+// lightens it from half white over 8 frames, with the loading fade's wrap.
+void ScreenEffect_EndDialogueFade(void);
+
 // Darkens the whole screen, or both play areas, to black over 60 frames,
 // below every other drawing, and holds it until
 // ScreenEffect_EndLoadingFade. Does nothing while a loading fade runs.

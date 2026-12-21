@@ -40,6 +40,7 @@ typedef struct {
 
 static int32_t m_StopFrames;
 static M_EFFECT *m_LoadingFade;
+static M_EFFECT *m_DialogueFade;
 
 static RESULT M_Added(void *const arg)
 {
@@ -54,6 +55,9 @@ static void M_Deleted(void *const arg)
     Chain_Remove(&effect->draw);
     if (m_LoadingFade == effect) {
         m_LoadingFade = nullptr;
+    }
+    if (m_DialogueFade == effect) {
+        m_DialogueFade = nullptr;
     }
     Mem_Free(effect);
 }
@@ -208,6 +212,22 @@ void ScreenEffect_FadeOutScreen(const int32_t duration, const uint32_t color)
     M_Start(
         M_FadeOut, true, M_DRAW_PRIORITY,
         &(M_EFFECT) { .duration = duration, .color = color });
+}
+
+void ScreenEffect_StartDialogueFade(void)
+{
+    m_DialogueFade = M_Start(
+        M_LoadingFade, true, M_DRAW_PRIORITY,
+        &(M_EFFECT) { .duration = 300, .color = 0xffffff });
+}
+
+void ScreenEffect_EndDialogueFade(void)
+{
+    if (m_DialogueFade != nullptr) {
+        m_DialogueFade->finishing = true;
+        Timer_Set(&m_DialogueFade->timer, 0);
+        m_DialogueFade = nullptr;
+    }
 }
 
 void ScreenEffect_StartLoadingFade(const bool play_areas)
