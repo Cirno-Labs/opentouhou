@@ -3,6 +3,7 @@
 case.c
 compare.c
 frame_ring.c
+draw_dump.c
 driver.c
 game.c
 run.c

@@ -35,6 +35,8 @@ static struct {
     // Tells whether the last calc was skipped: the next Present ends no
     // frame.
     bool skipped;
+    // Takes the draws of the frame that the run dumps.
+    FILE *dump;
 } m_Retail;
 
 // Reads the backend program's command line, which it writes to standard
@@ -111,14 +113,40 @@ static int M_Close(const bool completed)
     return differs ? 1 : 0;
 }
 
+// Ends the dump of the draws so far, and starts one for the current frame
+// when the run dumps it.
+static void M_RestartDump(void)
+{
+    Direct3d_DumpDraws(nullptr);
+    if (m_Retail.dump != nullptr) {
+        const bool closed = fclose(m_Retail.dump) == 0;
+        m_Retail.dump = nullptr;
+        M_Check(closed ? OK : FAIL("Cannot write the draws"));
+    }
+    DRIVER *const driver = m_Retail.driver;
+    const char *const path =
+        driver != nullptr ? Driver_DrawDumpPath(driver) : nullptr;
+    if (path == nullptr) {
+        return;
+    }
+    m_Retail.dump = fopen(path, "w");
+    M_Check(m_Retail.dump != nullptr ? OK : FAIL("Cannot write %s", path));
+    Direct3d_DumpDraws(m_Retail.dump);
+}
+
 static void M_Present(IDirect3DDevice8 *const device)
 {
     DRIVER *const driver = m_Retail.driver;
-    if (m_Retail.in_calc || !m_Retail.started || driver == nullptr) {
+    if (m_Retail.in_calc || driver == nullptr) {
+        return;
+    }
+    if (!m_Retail.started) {
+        M_RestartDump();
         return;
     }
     if (m_Retail.skipped) {
         m_Retail.skipped = false;
+        M_RestartDump();
         return;
     }
     IMAGE screen = {};
@@ -134,6 +162,7 @@ static void M_Present(IDirect3DDevice8 *const device)
         Image_Free(&screen);
     }
     M_Check(result);
+    M_RestartDump();
     Clock_Advance();
     if (Driver_Done(driver)) {
         M_Exit(M_Close(true));
@@ -248,6 +277,7 @@ static RESULT M_Attach(const RETAIL_PORT *const port)
         "the program does not import Direct3DCreate8");
     Direct3d_SetDrawing(Driver_WantsDraw(m_Retail.driver));
     Direct3d_SetPresenting(run->live);
+    M_RestartDump();
     if (!run->live) {
         M_DisableAudio(module);
     }

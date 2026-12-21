@@ -14,6 +14,7 @@
 
 typedef struct {
     uint64_t id;
+    int32_t view;
     bool has_motion;
     GFX_MOTION motion;
     // Indexes the same quad in the tick before, M_NONE when it has none.
@@ -314,6 +315,7 @@ static void M_AddQuad(
         &tick->quads,
         ((M_QUAD) {
             .id = id,
+            .view = m_Frontend.view,
             .has_motion = motion != nullptr,
             .motion = motion != nullptr ? *motion : (GFX_MOTION) {},
             .partner = M_NONE,
@@ -600,6 +602,21 @@ bool Gfx_IsStarted(void)
 uint64_t Gfx_GetQuadId(const int32_t index)
 {
     return Array_Get(&M_Current()->quads, index)->id;
+}
+
+int32_t Gfx_GetQuadCount(void)
+{
+    return M_Current()->quads.count;
+}
+
+GFX_QUAD_DRAW Gfx_GetQuadDraw(const int32_t index)
+{
+    const M_TICK *const tick = M_Current();
+    const M_QUAD *const quad = Array_Get(&tick->quads, index);
+    GFX_QUAD_DRAW draw = { .view = tick->views.items[quad->view] };
+    memcpy(
+        draw.vertices, &tick->vertices.items[index * 4], sizeof(draw.vertices));
+    return draw;
 }
 
 GFX_PASS_OUTPUT GfxOutput_Fit(

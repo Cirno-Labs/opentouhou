@@ -34,6 +34,7 @@ typedef struct {
     int32_t tolerance;
     int32_t max_pairs;
     bool stop_at_first;
+    int32_t dump_draws;
 } M_ARGS;
 
 static const ARG_OPTION m_Options[] = {
@@ -117,6 +118,11 @@ static const ARG_OPTION m_Options[] = {
     ARG_FLAG_OF(
         M_ARGS, "--stop-at-first", stop_at_first,
         "a lockstep replay ends at its first pair that differs"),
+    ARG_INT_OF(
+        M_ARGS, "--dump-draws", dump_draws, "<frame>",
+        "write each draw of this frame, which must draw, to draws.txt in "
+        "the output directory",
+        .fallback.integer = -1),
 };
 
 static const ARG_RULE m_Rules[] = {
@@ -245,12 +251,17 @@ RESULT Run_Parse(
         .tolerance = (uint8_t)args.tolerance,
         .max_pairs = (uint32_t)args.max_pairs,
         .stop_at_first = args.stop_at_first,
+        .dump_draws = args.dump_draws >= 0,
+        .dump_frame = args.dump_draws >= 0 ? (uint32_t)args.dump_draws : 0,
     };
     if (args.tolerance < 0 || args.tolerance > 255) {
         return Args_Fail(&schema, "the tolerance is 0 to 255");
     }
     if (args.max_pairs < 0) {
         return Args_Fail(&schema, "the most pairs are 0 or more");
+    }
+    if (args.dump_draws < -1) {
+        return Args_Fail(&schema, "the dumped frame is 0 or more");
     }
     if (strcmp(args.role, "capture") == 0) {
         run.role = RUN_CAPTURE;
