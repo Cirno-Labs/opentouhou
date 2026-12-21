@@ -50,7 +50,8 @@ const STAGE *const g_Stages = m_Stages;
 
 static M_ELEMS m_Elems[SIDE_SHARED];
 // The last line quad's start and end colors. Past the far plane a line end
-// keeps the previous one's color. Each stage draw starts at the fog's color.
+// keeps the previous one's color. Each of a side's two stage draws starts
+// at black, as the original's vertices on the stack held zeros.
 static uint32_t m_LineColors[2];
 // The layers' depth test, shared by both sides: P2's layers 2 and 3 draw
 // after P1's second draw has turned it off.
@@ -1202,7 +1203,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
         .color =
             M_Rgba(modulate ? M_Modulate(color, stage->tint, false) : color),
     };
-    m_LineColors[0] = m_LineColors[1] = stage->fog.current.color;
+    m_LineColors[0] = m_LineColors[1] = 0;
     if (stage->spell_card.state <= 1) {
         M_DrawLayer(stage, 0);
         M_DrawLayer(stage, 1);
@@ -1215,6 +1216,7 @@ static CHAIN_STATUS M_Draw2(void *const arg)
 {
     STAGE *const stage = arg;
     const SIDE_ID side = M_Side(stage);
+    m_LineColors[0] = m_LineColors[1] = 0;
     if (stage->spell_card.state <= 1) {
         M_DrawLayer(stage, 2);
         M_DrawLayer(stage, 3);
