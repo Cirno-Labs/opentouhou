@@ -1,5 +1,10 @@
 # th05 changelog
 
+## Unreleased
+
+- Added `--tick-rate` to run the game slowly, which shows the
+  smoothing between frames on a 60 Hz or 30 Hz screen.
+
 ## 1.0.0 (2026-12-14)
 
 - Added the initial TH05 host with original data checks.

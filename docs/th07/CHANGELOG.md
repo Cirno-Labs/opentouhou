@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `--tick-rate` to run the game slowly, which shows the
+  smoothing between frames on a 60 Hz or 30 Hz screen.
 - Added the loading screen that the original shows for a frame when a
   game starts or restarts, and when it goes back to the title from
   another screen, such as the score screen, the music room or a game.

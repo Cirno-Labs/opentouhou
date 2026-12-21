@@ -70,6 +70,11 @@ void SdlHost_StartClock(void)
     Clock_Init(&m_Clock, HOST_TICK_RATE, MAX_TICKS_PER_FRAME);
 }
 
+void SdlHost_SetTickRate(const int rate)
+{
+    Clock_Init(&m_Clock, rate, MAX_TICKS_PER_FRAME);
+}
+
 int SdlHost_AdvanceClock(void)
 {
     const uint64_t now_ns = SDL_GetTicksNS();

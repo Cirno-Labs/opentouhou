@@ -53,6 +53,11 @@ bool TickRate_Add(
 // the start, which SdlHost_GetStartTime returns.
 void SdlHost_StartClock(void);
 
+// Runs the game at rate ticks per second instead of HOST_TICK_RATE, from
+// now on. A lower rate plays the game slowly, so that the interpolation
+// between ticks shows on any screen.
+void SdlHost_SetTickRate(int rate);
+
 // Returns how many ticks are due now, as Clock_Advance counts them, and
 // adds them to the measurement of the tick rate.
 int SdlHost_AdvanceClock(void);

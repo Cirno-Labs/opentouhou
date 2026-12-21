@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `--tick-rate` to run the game slowly, which shows the
+  smoothing between frames on a 60 Hz or 30 Hz screen.
 - Fixed the English patch's katakana and other Japanese text in an
   English line, which was drawn a little smaller than in the original,
   so the rest of the line was a pixel off.

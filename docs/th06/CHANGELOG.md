@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `--tick-rate` to run the game slowly, which shows the
+  smoothing between frames on a 60 Hz or 30 Hz screen.
 - Changed how the game frees its sound effects when it quits: all at
   once instead of one by one, so it quits a little sooner.
 - Fixed the English patch's katakana and other Japanese text in an

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `--tick-rate` to run the game slowly, which shows the
+  smoothing between frames on a 60 Hz or 30 Hz screen.
 - Fixed quitting from the title menu, which closed the game at once
   instead of stopping the music and fading to black as the original
   does.
