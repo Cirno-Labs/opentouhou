@@ -4,6 +4,7 @@
 #include "th09/buttons.h"
 #include "th09/game_time.h"
 #include "th09/gui/state.h"
+#include "th09/menu.h"
 #include "th09/player.h"
 #include "th09/screen_effect.h"
 #include "th09/session.h"
@@ -494,9 +495,9 @@ static void M_PlaySong(const int32_t id)
     // A match plays its stage's song in place of the script's.
     const bool match = g_Session->run.mode == SESSION_MODE_MATCH;
     const int32_t song = match ? g_Session->story.opponent->bgm : id;
+    Menu_PlayMusic(song);
     const SOUND_PIECE *const piece = Sound_FindPiece(song);
     if (piece != nullptr) {
-        Sound_PlayMusic(piece->path);
         Gui_ShowSong(piece->gui_index);
     }
 }
