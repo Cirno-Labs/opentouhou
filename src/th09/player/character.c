@@ -1765,6 +1765,9 @@ static void M_DrawBullets(
     }
 }
 
+// Draws side's flying shots, the player and its drops. A player out of
+// lives draws only its shots once the round's end shows, and the continue
+// menu hides every player while it holds the match.
 static CHAIN_STATUS M_Draw(void *const arg)
 {
     const M_ELEMS *const elems = arg;
@@ -1775,7 +1778,10 @@ static CHAIN_STATUS M_Draw(void *const arg)
         M_DrawBullets(player, side, PLAYER_BULLET_FLYING);
         const bool end_shows =
             g_Gui->round.state == GUI_ROUND_SCORED || g_Gui->round.frames > 30;
-        if (player->state.lives != 0 || !end_shows) {
+        if (player->state.lives == 0 && end_shows) {
+            return CHAIN_CONTINUE;
+        }
+        if (!g_Session->run.out_of_lives) {
             player->vm.pos = Playfield_ToScreen(side, player->pos);
             player->vm.pos.z = 0.1f;
             Anm_DrawUnrotated(&player->vm, &draw);
