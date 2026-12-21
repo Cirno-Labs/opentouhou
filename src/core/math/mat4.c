@@ -96,14 +96,18 @@ MAT4 Mat4_PerspectiveFovLH(
     const float fov_y, const float aspect, const float near_z,
     const float far_z)
 {
-    const float y_scale = 1.0f / X87_Tan(fov_y / 2.0f);
+    float sine = 0.0f;
+    float cosine = 0.0f;
+    X87_SinCos(fov_y * 0.5f, &sine, &cosine);
+    const float y_scale = cosine / sine;
     const float x_scale = y_scale / aspect;
+    const float z_scale = far_z / (far_z - near_z);
 
     MAT4 m = { 0 };
     m.m[0][0] = x_scale;
     m.m[1][1] = y_scale;
-    m.m[2][2] = far_z / (far_z - near_z);
-    m.m[3][2] = -near_z * far_z / (far_z - near_z);
+    m.m[2][2] = z_scale;
+    m.m[3][2] = -(z_scale * near_z);
     m.m[2][3] = 1.0f;
     return m;
 }

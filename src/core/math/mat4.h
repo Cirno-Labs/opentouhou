@@ -57,6 +57,8 @@ MAT4 Mat4_LookAtLH(VEC3 eye, VEC3 at, VEC3 up);
 // Builds a left-handed perspective projection matrix, as
 // D3DXMatrixPerspectiveFovLH does: fov_y is the vertical field of view in
 // radians, aspect is width / height, and near_z and far_z are the depth
-// clip planes.
+// clip planes. It rounds as D3DX8 does at 24-bit precision: the scale is
+// the cosine over the sine of half fov_y, and the depth offset is near_z
+// times the depth scale, negated.
 MAT4 Mat4_PerspectiveFovLH(
     float fov_y, float aspect, float near_z, float far_z);
