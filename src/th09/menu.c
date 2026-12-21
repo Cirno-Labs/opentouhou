@@ -3,6 +3,8 @@
 #include "th09/anm.h"
 #include "th09/buttons.h"
 #include "th09/progress.h"
+#include "th09/session.h"
+#include "th09/settings.h"
 #include "th09/sound.h"
 #include "th09/strings.h"
 
@@ -207,7 +209,12 @@ void Menu_PlayMusic(const int32_t id)
         return;
     }
     Sound_PlayMusic(piece->path);
-    Progress_MarkBgmHeard(piece->heard);
+    // The music room learns the song, unless the music is off or a
+    // replay or the demo plays it.
+    const bool watched = g_Session->run.in_replay || g_Session->run.in_demo;
+    if (g_Settings->music != SETTINGS_MUSIC_OFF && !watched) {
+        Progress_MarkBgmHeard(piece->heard);
+    }
 }
 
 void Menu_Step(void)
