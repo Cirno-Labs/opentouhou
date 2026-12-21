@@ -289,13 +289,17 @@ static void M_Observe(void)
     const int32_t lost = g_Session->misses - m_Misses;
     m_Setbacks += MAX(0, lost - (m_DeathCounted ? 1 : 0));
     m_DeathCounted |= lost > 0;
-    const bool pending = g_Player->miss_time != 0
-        && (g_Player->miss_time <= 32 || g_Session->bombs == 0);
+    // Unlike TH04, Player_Update drops hits on the last protected tick.
+    const bool hit = g_Gameplay->actors_started && g_Player->hit
+        && g_Player->invincibility == 0 && g_Session->bombs == 0;
+    const bool pending = hit
+        || (g_Player->miss_time != 0
+            && (g_Player->miss_time <= 32 || g_Session->bombs == 0));
     if (pending && !m_DeathCounted) {
         m_Setbacks++;
         m_DeathCounted = true;
     }
-    if (g_Player->miss_time == 0) {
+    if (g_Player->miss_time == 0 && !hit) {
         m_DeathCounted = false;
     }
     m_Misses = g_Session->misses;

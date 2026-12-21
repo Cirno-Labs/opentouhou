@@ -324,6 +324,22 @@ TEST(hit_uses_post_decrement_invincibility_and_deathbomb_keeps_startup_order)
     M_End();
 }
 
+TEST(a_hit_on_expiring_protection_commits_a_miss_without_bombs)
+{
+    M_Begin();
+    for (unsigned frame = 0; frame < 63; frame++) {
+        M_Update(0, false);
+    }
+    CHECK_EQ_INT(g_Player->invincibility, 1);
+    m_Session->bombs = 0;
+    Player_MarkHit();
+    M_Update(0, false);
+    CHECK_EQ_INT(g_Player->miss_time, 39);
+    CHECK_EQ_INT(g_Player->invincibility, 192);
+    CHECK(!g_Player->hit);
+    M_End();
+}
+
 TEST(miss_loss_is_delayed_and_stage_reset_clears_respawn_motion)
 {
     M_Begin();
