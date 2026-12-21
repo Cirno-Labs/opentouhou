@@ -65,6 +65,9 @@ RESULT Ascii_Register(void);
 // then resets the drawing style and glyphs.
 void Ascii_Reset(void);
 
+// Clears both sides' score popups when a match is removed.
+void Ascii_ClearPopups(void);
+
 // Formats the measured rate, which the text shows at the bottom of the
 // screen while a match plays and the settings show it.
 void Ascii_SetFrameRate(float rate);
