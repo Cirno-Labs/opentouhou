@@ -1,8 +1,11 @@
 #include "replay/harness/native.h"
 
+#include "replay/harness/draw_dump.h"
+
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/gfx.h"
+#include "core/gfx/backend.h"
 #include "core/host.h"
 #include "core/host/null.h"
 #include "core/host/sdl.h"
@@ -269,6 +272,27 @@ static RESULT M_Start(M_NATIVE *const native)
     return OK;
 }
 
+// Writes each quad of the tick drawn last to path.
+static RESULT M_DumpDraws(const char *const path)
+{
+    FILE *const file = fopen(path, "w");
+    FAIL_IF(file == nullptr, "Cannot write %s", path);
+    for (int32_t i = 0; i < Gfx_GetQuadCount(); i++) {
+        const GFX_QUAD_DRAW draw = Gfx_GetQuadDraw(i);
+        DrawDump_Draw(
+            file, i, draw.view.pretransformed, nullptr, &draw.view.view.m[0][0],
+            &draw.view.projection.m[0][0]);
+        for (int32_t k = 0; k < 4; k++) {
+            const GFX_VERTEX *const vertex = &draw.vertices[k];
+            DrawDump_Vertex(
+                file, vertex->position.x, vertex->position.y,
+                vertex->position.z, vertex->uv.x, vertex->uv.y);
+        }
+    }
+    FAIL_IF(fclose(file) != 0, "Cannot write %s", path);
+    return OK;
+}
+
 static RESULT M_Frame(M_NATIVE *const native)
 {
     MUST(Driver_StartFrame(native->driver), "frame %u", native->frame);
@@ -302,6 +326,10 @@ static RESULT M_Frame(M_NATIVE *const native)
             Gfx_EndTick();
         }
         FAIL_IF(!looping, "the game quit at frame %u", native->frame);
+    }
+    const char *const dump = Driver_DrawDumpPath(native->driver);
+    if (dump != nullptr && native->drawing) {
+        MUST(M_DumpDraws(dump));
     }
     const bool shot = Driver_WantsShot(native->driver);
     if (shot) {

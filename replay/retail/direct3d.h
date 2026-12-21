@@ -5,6 +5,7 @@
 
 #include <windows.h>
 #include <d3d8.h>
+#include <stdio.h>
 
 // Hooks module's Direct3DCreate8 so that every device it creates calls
 // present before each Present. Returns whether module imports
@@ -15,6 +16,10 @@ bool Direct3d_Install(
 // Makes the devices draw, or drop every draw, clear and presentation until
 // the next call. They draw from Direct3d_Install on.
 void Direct3d_SetDrawing(bool draw);
+
+// Writes each draw of the devices to file, as replay/harness/draw_dump.h
+// does, from 0 on, until the next call; nullptr writes none.
+void Direct3d_DumpDraws(FILE *file);
 
 // Controls whether M_Present forwards to the real Present after reading the
 // back buffer. Enabled by default; offscreen/lockstep runs can disable it.

@@ -542,6 +542,16 @@ instead of a live original: the frames of its `--shots` with
 and `[lockstep]` counts, with `--ring-out`, `--tolerance`,
 `--max-pairs` and `--stop-at-first`.
 
+`--dump-draws FRAME` writes each draw of that frame to `draws.txt` in
+the output directory, on either side, so that a pixel that differs can
+be traced to its draw: per draw whether it is pre-transformed, its
+world, view and projection, and its vertices as position and texture
+coordinates, every float as its bits in hex. The port writes its quads,
+with `world none` where it has none; the original writes each
+`DrawPrimitiveUP` with the transforms set at the time, and its other
+draws without vertices. The frame must draw: give it in `--shots` too,
+or run a full lockstep. The dumps diff by draw index.
+
 A fast replay draws only the frames just before each shot, and also a
 frame whose calc leaves a screen copy pending, such as the pause and
 continue menus taking the paused game: the copy holds that frame's

@@ -129,6 +129,10 @@ typedef struct {
     uint32_t max_pairs;
     // Ends a lockstep replay at its first pair that differs.
     bool stop_at_first;
+    // Writes each draw of frame dump_frame, which must draw, to draws.txt
+    // in out_dir.
+    bool dump_draws;
+    uint32_t dump_frame;
 } RUN;
 
 // Gives a file that a run serves at path among the game's files from
@@ -281,6 +285,10 @@ RESULT Driver_ReserveScreen(DRIVER *driver, IMAGE *out);
 // run, requests a full repaint of the port when the next frame starts the
 // draw_frames before a screenshot.
 RESULT Driver_EndFrame(DRIVER *driver, const IMAGE *screen);
+
+// Returns the path of draws.txt in out_dir when the current frame is the
+// run's dump_frame, else nullptr.
+const char *Driver_DrawDumpPath(DRIVER *driver);
 
 // Keeps what view pairing could not do in a run that drew, for
 // report.ini.

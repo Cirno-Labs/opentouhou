@@ -702,6 +702,26 @@ TEST(a_command_line_gives_every_option)
     Arena_Free(&arena);
 }
 
+TEST(a_run_dumps_the_draws_of_one_frame_on_request)
+{
+    char *args[] = {
+        "test", "replay", "/c.othtc", "--data", "/g", "--out", "/o", nullptr,
+    };
+    char *dump[] = {
+        "test",  "replay", "/c.othtc",     "--data", "/g",
+        "--out", "/o",     "--dump-draws", "0",      nullptr,
+    };
+    ARENA arena;
+    Arena_Create(&arena, "test", M_ARENA_SIZE);
+    RUN run = {};
+    CHECK(M_Parse(args, &arena, &run));
+    CHECK(!run.dump_draws);
+    CHECK(M_Parse(dump, &arena, &run));
+    CHECK(run.dump_draws);
+    CHECK_EQ_INT(run.dump_frame, 0);
+    Arena_Free(&arena);
+}
+
 TEST(fast_capture_requires_a_script)
 {
     char *args[] = {

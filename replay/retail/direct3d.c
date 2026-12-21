@@ -3,6 +3,7 @@
 
 #include "replay/retail/direct3d.h"
 
+#include "replay/harness/draw_dump.h"
 #include "replay/retail/iat.h"
 
 #include <emmintrin.h>
@@ -27,6 +28,14 @@ static struct {
     UINT copy_width;
     UINT copy_height;
     D3DFORMAT copy_format;
+    // Holds the transforms and vertex format the device draws with, and
+    // the file and count of the draws being dumped.
+    D3DMATRIX world;
+    D3DMATRIX view;
+    D3DMATRIX projection;
+    DWORD fvf;
+    FILE *dump;
+    int32_t dumped;
     HRESULT(STDMETHODCALLTYPE *create_device)(
         IDirect3D8 *, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS *,
         IDirect3DDevice8 **);
@@ -37,6 +46,10 @@ static struct {
         DWORD);
     HRESULT(STDMETHODCALLTYPE *real_set_texture)(
         IDirect3DDevice8 *, DWORD, IDirect3DBaseTexture8 *);
+    HRESULT(STDMETHODCALLTYPE *real_set_transform)(
+        IDirect3DDevice8 *, D3DTRANSFORMSTATETYPE, const D3DMATRIX *);
+    HRESULT(STDMETHODCALLTYPE *real_set_vertex_shader)(
+        IDirect3DDevice8 *, DWORD);
     HRESULT(STDMETHODCALLTYPE *real_draw_primitive)(
         IDirect3DDevice8 *, D3DPRIMITIVETYPE, UINT, UINT);
     HRESULT(STDMETHODCALLTYPE *real_draw_indexed_primitive)(
@@ -76,9 +89,94 @@ static HRESULT STDMETHODCALLTYPE M_SetTexture(
         : D3D_OK;
 }
 
+static HRESULT STDMETHODCALLTYPE M_SetTransform(
+    IDirect3DDevice8 *const device, const D3DTRANSFORMSTATETYPE state,
+    const D3DMATRIX *const matrix)
+{
+    if (matrix != nullptr) {
+        if (state == D3DTS_WORLD) {
+            m_Direct3d.world = *matrix;
+        } else if (state == D3DTS_VIEW) {
+            m_Direct3d.view = *matrix;
+        } else if (state == D3DTS_PROJECTION) {
+            m_Direct3d.projection = *matrix;
+        }
+    }
+    return m_Direct3d.real_set_transform(device, state, matrix);
+}
+
+static HRESULT STDMETHODCALLTYPE
+M_SetVertexShader(IDirect3DDevice8 *const device, const DWORD handle)
+{
+    m_Direct3d.fvf = handle;
+    return m_Direct3d.real_set_vertex_shader(device, handle);
+}
+
+// Returns how many vertices count primitives of type take.
+static UINT M_VertexCount(const D3DPRIMITIVETYPE type, const UINT count)
+{
+    switch (type) {
+    case D3DPT_POINTLIST:
+        return count;
+    case D3DPT_LINELIST:
+        return count * 2;
+    case D3DPT_LINESTRIP:
+        return count + 1;
+    case D3DPT_TRIANGLELIST:
+        return count * 3;
+    case D3DPT_TRIANGLESTRIP:
+    case D3DPT_TRIANGLEFAN:
+        return count + 2;
+    default:
+        return 0;
+    }
+}
+
+// Writes a draw with its transforms, and the vertices of data when it is
+// not nullptr: positions and the first texture coordinates of the vertex
+// format.
+static void M_Dump(
+    const D3DPRIMITIVETYPE type, const UINT count, const void *const data,
+    const UINT stride)
+{
+    FILE *const file = m_Direct3d.dump;
+    if (file == nullptr) {
+        return;
+    }
+    const DWORD position = m_Direct3d.fvf & D3DFVF_POSITION_MASK;
+    DrawDump_Draw(
+        file, m_Direct3d.dumped++, position == D3DFVF_XYZRHW,
+        &m_Direct3d.world._11, &m_Direct3d.view._11,
+        &m_Direct3d.projection._11);
+    if (data == nullptr) {
+        return;
+    }
+    size_t uv_offset = position == D3DFVF_XYZRHW ? 16 : 12;
+    if ((m_Direct3d.fvf & D3DFVF_DIFFUSE) != 0) {
+        uv_offset += 4;
+    }
+    if ((m_Direct3d.fvf & D3DFVF_SPECULAR) != 0) {
+        uv_offset += 4;
+    }
+    const bool textured = (m_Direct3d.fvf & D3DFVF_TEXCOUNT_MASK) != 0;
+    const UINT vertices = M_VertexCount(type, count);
+    for (UINT i = 0; i < vertices; i++) {
+        const uint8_t *const vertex =
+            (const uint8_t *)data + (size_t)i * stride;
+        float xyz[3] = {};
+        float uv[2] = {};
+        memcpy(xyz, vertex, sizeof(xyz));
+        if (textured) {
+            memcpy(uv, vertex + uv_offset, sizeof(uv));
+        }
+        DrawDump_Vertex(file, xyz[0], xyz[1], xyz[2], uv[0], uv[1]);
+    }
+}
+
 static HRESULT STDMETHODCALLTYPE M_DrawPrimitive(
     IDirect3DDevice8 *device, D3DPRIMITIVETYPE type, UINT start, UINT count)
 {
+    M_Dump(type, count, nullptr, 0);
     return m_Direct3d.draw
         ? m_Direct3d.real_draw_primitive(device, type, start, count)
         : D3D_OK;
@@ -88,6 +186,7 @@ static HRESULT STDMETHODCALLTYPE M_DrawIndexedPrimitive(
     IDirect3DDevice8 *device, D3DPRIMITIVETYPE type, UINT min_index,
     UINT vertices, UINT start, UINT count)
 {
+    M_Dump(type, count, nullptr, 0);
     return m_Direct3d.draw
         ? m_Direct3d.real_draw_indexed_primitive(
               device, type, min_index, vertices, start, count)
@@ -98,6 +197,7 @@ static HRESULT STDMETHODCALLTYPE M_DrawPrimitiveUP(
     IDirect3DDevice8 *device, D3DPRIMITIVETYPE type, UINT count,
     const void *data, UINT stride)
 {
+    M_Dump(type, count, data, stride);
     return m_Direct3d.draw
         ? m_Direct3d.real_draw_primitive_up(device, type, count, data, stride)
         : D3D_OK;
@@ -108,6 +208,7 @@ static HRESULT STDMETHODCALLTYPE M_DrawIndexedPrimitiveUP(
     UINT vertices, UINT count, const void *indices, D3DFORMAT format,
     const void *data, UINT stride)
 {
+    M_Dump(type, count, nullptr, 0);
     return m_Direct3d.draw //
         ? m_Direct3d.real_draw_indexed_primitive_up(
               device, type, min_index, vertices, count, indices, format, data,
@@ -158,6 +259,15 @@ static HRESULT STDMETHODCALLTYPE M_CreateDevice(
     if (!m_Direct3d.present_to_screen) {
         M_KeepWindowActive(window);
     }
+    const D3DMATRIX identity = {
+        ._11 = 1.0f,
+        ._22 = 1.0f,
+        ._33 = 1.0f,
+        ._44 = 1.0f,
+    };
+    m_Direct3d.world = identity;
+    m_Direct3d.view = identity;
+    m_Direct3d.projection = identity;
     IDirect3DDevice8Vtbl *const vtbl =
         (IDirect3DDevice8Vtbl *)(*device)->lpVtbl;
     DWORD old;
@@ -165,6 +275,8 @@ static HRESULT STDMETHODCALLTYPE M_CreateDevice(
         m_Direct3d.real_present = vtbl->Present;
         m_Direct3d.real_clear = vtbl->Clear;
         m_Direct3d.real_set_texture = vtbl->SetTexture;
+        m_Direct3d.real_set_transform = vtbl->SetTransform;
+        m_Direct3d.real_set_vertex_shader = vtbl->SetVertexShader;
         m_Direct3d.real_draw_primitive = vtbl->DrawPrimitive;
         m_Direct3d.real_draw_indexed_primitive = vtbl->DrawIndexedPrimitive;
         m_Direct3d.real_draw_primitive_up = vtbl->DrawPrimitiveUP;
@@ -173,6 +285,8 @@ static HRESULT STDMETHODCALLTYPE M_CreateDevice(
         vtbl->Present = M_Present;
         vtbl->Clear = M_Clear;
         vtbl->SetTexture = M_SetTexture;
+        vtbl->SetTransform = M_SetTransform;
+        vtbl->SetVertexShader = M_SetVertexShader;
         vtbl->DrawPrimitive = M_DrawPrimitive;
         vtbl->DrawIndexedPrimitive = M_DrawIndexedPrimitive;
         vtbl->DrawPrimitiveUP = M_DrawPrimitiveUP;
@@ -202,6 +316,12 @@ static IDirect3D8 *WINAPI M_Direct3DCreate8(const UINT sdk_version)
 void Direct3d_SetDrawing(const bool draw)
 {
     m_Direct3d.draw = draw;
+}
+
+void Direct3d_DumpDraws(FILE *const file)
+{
+    m_Direct3d.dump = file;
+    m_Direct3d.dumped = 0;
 }
 
 void Direct3d_SetPresenting(const bool present)

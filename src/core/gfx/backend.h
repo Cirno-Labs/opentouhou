@@ -58,6 +58,12 @@ typedef struct {
     int32_t count;
 } GFX_BATCH;
 
+// Holds a quad as it was drawn: its vertices and the view it was drawn in.
+typedef struct {
+    GFX_VERTEX vertices[4];
+    GFX_VIEW view;
+} GFX_QUAD_DRAW;
+
 struct GFX_BACKEND {
     RESULT (*init)(SDL_Window *window, int32_t width, int32_t height);
     void (*shutdown)(void);
@@ -115,6 +121,11 @@ void *GfxTexture_GetHandle(const GFX_TEXTURE *texture);
 // Returns the id of quad index of the tick drawn last, or of the tick being
 // drawn.
 uint64_t Gfx_GetQuadId(int32_t index);
+
+// Return the quads of the tick drawn last, or of the tick being drawn,
+// and one of them.
+int32_t Gfx_GetQuadCount(void);
+GFX_QUAD_DRAW Gfx_GetQuadDraw(int32_t index);
 
 // Returns the pass output that fits a width x height logical screen into
 // output.

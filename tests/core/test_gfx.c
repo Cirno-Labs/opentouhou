@@ -457,6 +457,26 @@ TEST(matched_quads_blend_their_positions)
     M_Stop();
 }
 
+TEST(a_drawn_quad_reads_back_with_its_view)
+{
+    M_Start();
+    Gfx_BeginTick((GFX_COLOR) {});
+    M_Draw4(&m_Alpha, nullptr, 0.0f, 7);
+    GFX_VIEW view = GfxView_GetScreen();
+    view.id = 3;
+    Gfx_SetView(&view);
+    M_Draw4(&m_Alpha, nullptr, 8.0f, 9);
+    Gfx_EndTick();
+    CHECK_EQ_INT(Gfx_GetQuadCount(), 2);
+    const GFX_QUAD_DRAW first = Gfx_GetQuadDraw(0);
+    const GFX_QUAD_DRAW second = Gfx_GetQuadDraw(1);
+    CHECK_EQ_INT(first.view.id, 0);
+    CHECK_EQ_INT(second.view.id, 3);
+    M_CheckNear(second.vertices[0].position.x, 8.0f);
+    M_CheckNear(second.vertices[2].position.x, 12.0f);
+    M_Stop();
+}
+
 TEST(unmatched_and_zero_ids_keep_their_positions)
 {
     M_Start();

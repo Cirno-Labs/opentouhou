@@ -1369,6 +1369,15 @@ static RESULT M_Finish(
     return M_WriteFile(driver, "report.ini", M_WriteReport);
 }
 
+const char *Driver_DrawDumpPath(DRIVER *const driver)
+{
+    const RUN *const run = driver->run;
+    if (!run->dump_draws || driver->frame != run->dump_frame) {
+        return nullptr;
+    }
+    return M_Join(&driver->arena, run->out_dir, "draws.txt");
+}
+
 void Driver_SetPairStats(DRIVER *const driver, const GFX_PAIR_STATS stats)
 {
     driver->has_pair_stats = true;
