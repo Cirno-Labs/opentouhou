@@ -700,3 +700,35 @@ TEST(projected_sprites_fade_into_the_fog_by_hand)
     GfxRecorder_Stop();
     M_Teardown();
 }
+
+// Draws, in a tick of its own, quad 1 through view 1 with its camera at x,
+// after starting the stage again when restart is set.
+static void M_DrawCamera(const float x, const bool restart)
+{
+    Gfx_BeginTick((GFX_COLOR) {});
+    if (restart) {
+        Stage_Remove();
+        CHECK(Result_Log(Stage_Register(), LOG_LEVEL_ERROR));
+    }
+    GFX_VIEW view = GfxView_GetScreen();
+    view.id = 1;
+    view.view.m[3][0] = x;
+    Gfx_SetView(&view);
+    const GFX_STATE state = {};
+    const GFX_VERTEX vertices[4] = {};
+    Gfx_DrawQuad(&state, nullptr, vertices, 1);
+    Gfx_EndTick();
+}
+
+TEST(a_stage_start_keeps_the_views_from_blending_for_a_tick)
+{
+    CHECK(Result_Log(M_Setup("restart", m_Keyframes, 3, 0), LOG_LEVEL_ERROR));
+    GfxRecorder_Start();
+    M_DrawCamera(0.0f, false);
+    M_DrawCamera(4.0f, true);
+    CHECK(GfxRecorder_BlendView(0.5f, 0)->view.m[3][0] == 4.0f);
+    M_DrawCamera(8.0f, false);
+    CHECK(GfxRecorder_BlendView(0.5f, 0)->view.m[3][0] == 6.0f);
+    GfxRecorder_Stop();
+    M_Teardown();
+}
