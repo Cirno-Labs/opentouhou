@@ -305,3 +305,63 @@ TEST(actual_recorder_counts_pending_misses_once_and_baselines_new_runs)
     CHECK(m_Game.tick(&input));
     CHECK_EQ_INT(m_Game.sample().setbacks, base + 2);
 }
+
+TEST(actual_recorder_counts_a_latched_fatal_hit_once)
+{
+    M_Start();
+    const INPUT_SAMPLE input = {};
+    const int32_t base = m_Game.sample().setbacks;
+    fake_PlayerState.hit = true;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().setbacks, base + 1);
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().setbacks, base + 1);
+    fake_PlayerState.hit = false;
+    fake_PlayerState.invincibility = 192;
+    fake_PlayerState.miss_time = 39;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().setbacks, base + 1);
+    TestSession_Edit()->misses++;
+    fake_PlayerState.miss_time = 32;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().setbacks, base + 1);
+    fake_PlayerState.miss_time = 0;
+    CHECK(m_Game.tick(&input));
+    fake_PlayerState.hit = true;
+    fake_PlayerState.invincibility = 0;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().setbacks, base + 2);
+}
+
+TEST(actual_recorder_preserves_the_last_protected_tick)
+{
+    M_Start();
+    const INPUT_SAMPLE input = {};
+    const int32_t base = m_Game.sample().setbacks;
+    fake_PlayerState.hit = true;
+    fake_PlayerState.invincibility = 1;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().setbacks, base);
+    fake_PlayerState.invincibility = 0;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().setbacks, base + 1);
+}
+
+TEST(actual_recorder_keeps_recoverable_or_inactive_hits_alive)
+{
+    M_Start();
+    const INPUT_SAMPLE input = {};
+    const int32_t base = m_Game.sample().setbacks;
+    fake_PlayerState.hit = true;
+    TestSession_Edit()->bombs = 1;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().setbacks, base);
+    TestSession_Edit()->bombs = 0;
+    fake_Gameplay.actors_started = false;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().setbacks, base);
+    fake_Gameplay.actors_started = true;
+    fake_PlayerState.hit = false;
+    CHECK(m_Game.tick(&input));
+    CHECK_EQ_INT(m_Game.sample().setbacks, base);
+}
