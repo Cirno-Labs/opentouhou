@@ -9,6 +9,7 @@
 #include "core/base/color.h"
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
+#include "core/gfx.h"
 #include "core/host.h"
 #include "core/io/reader.h"
 #include "core/math/x87.h"
@@ -593,6 +594,7 @@ static CHAIN_STATUS M_Draw2(void *const arg)
 
 static RESULT M_Added(void *const arg)
 {
+    Gfx_CutViews();
     const int32_t stage = g_Session->run.stage;
     FAIL_IF(stage < 0 || stage > STAGE_EXTRA, "no stage %d", stage);
     Timer_Set(&m_Stage.script.time, 0);
