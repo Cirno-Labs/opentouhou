@@ -1,12 +1,20 @@
+#include "tests/gfx_recorder.h"
 #include "tests/test.h"
+#include "tests/th09/th09_anm_builder.h"
 #include "tests/th09/th09_menu_setup.h"
+#include "th09/anm.h"
 #include "th09/ascii.h"
+#include "th09/playfield.h"
 #include "th09/scene.h"
+#include "th09/scenes/game_over.h"
 #include "th09/scenes/gameplay.h"
 #include "th09/screen_effect.h"
 #include "th09/session.h"
 
 #include "core/base/color.h"
+#include "core/base/log.h"
+#include "core/base/memory.h"
+#include "core/gfx.h"
 #include "stg/random.h"
 
 // Starts a story game of Reimu on Normal from the title.
@@ -159,6 +167,57 @@ TEST(the_pause_quit_key_leaves_the_match)
     CHECK(!g_Session->run.playing);
     CHECK(!g_AsciiText->popups[SIDE_P1][0].active);
     CHECK(!g_AsciiText->popups[SIDE_P2][1].active);
+    MenuSetup_Stop();
+}
+
+// Supplies the continue scripts that the scene-only setup does not load.
+static void M_LoadContinueSprites(void)
+{
+    static ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 16, 16, "@");
+    AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 16.0f, 16.0f);
+    for (int32_t id = 0; id <= 0x13; id++) {
+        const int32_t script = AnmBuilder_BeginScript(anm, id);
+        const uint32_t sprite = 0;
+        AnmBuilder_Instr(anm, script, 3, 0, 0, &sprite, 1);
+        AnmBuilder_Instr(anm, script, 20, 0, 0, nullptr, 0);
+        AnmBuilder_End(anm, script);
+    }
+    size_t size;
+    uint8_t *const bytes = AnmBuilder_Build(&builder, &size);
+    MenuSetup_WriteFile("ascii.anm", bytes, size);
+    Mem_Free(bytes);
+    MenuSetup_Remount();
+    CHECK(
+        Result_Log(Anm_Load(ANM_SLOT_ASCII, "ascii.anm", 0), LOG_LEVEL_ERROR));
+}
+
+static void M_CheckContinueDraw(const int32_t quads)
+{
+    Gfx_BeginTick((GFX_COLOR) {});
+    g_SceneGameOver.draw();
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), quads);
+}
+
+TEST(extra_retry_keeps_the_menu_sprites_until_its_next_calc)
+{
+    MenuSetup_Start("extra_retry_sprites");
+    Playfield_Reset();
+    M_LoadContinueSprites();
+    MenuSetup_Run(1);
+    Session_SetMode(SESSION_MODE_EXTRA);
+    CHECK(Result_Log(g_SceneGameOver.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
+    M_CheckContinueDraw(0);
+    g_SceneGameOver.update();
+    M_CheckContinueDraw(3);
+    g_SceneGameOver.end(SCENE_GAMEPLAY);
+    CHECK(Result_Log(g_SceneGameOver.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
+    M_CheckContinueDraw(3);
+    g_SceneGameOver.update();
+    M_CheckContinueDraw(3);
+    g_SceneGameOver.end(SCENE_TITLE);
     MenuSetup_Stop();
 }
 
