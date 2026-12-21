@@ -59,7 +59,9 @@ static CHAIN_STATUS M_Update(void *const arg)
         return CHAIN_CONTINUE;
     }
     for (SIDE_ID side = SIDE_P1; side <= SIDE_P2; side++) {
-        M_TickPopups(text->popups[side]);
+        if (!g_Session->match.frozen[side]) {
+            M_TickPopups(text->popups[side]);
+        }
     }
     return CHAIN_CONTINUE;
 }
