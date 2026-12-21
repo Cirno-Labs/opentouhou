@@ -264,8 +264,6 @@ static void M_DrawWipe(
         for (int32_t j = 0; j < 3; j++) {
             VEC3 pos = Playfield_ToScreen(
                 side, (VEC3) { triangles[i][j].x, triangles[i][j].y, 0.0f });
-            pos.x += 0.5f;
-            pos.y += 0.5f;
             quad[j] = (GFX_VERTEX) {
                 .position = pos,
                 .color = { .alpha = 255 },

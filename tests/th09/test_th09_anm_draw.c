@@ -57,14 +57,14 @@ TEST(unrotated_sprites_round_after_the_shake)
     Gfx_EndTick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 3);
     const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(0);
-    CHECK(quad->vertices[0].position.x == 68.0f);
-    CHECK(quad->vertices[0].position.y == 43.0f);
-    CHECK(quad->vertices[2].position.x == 132.0f);
-    CHECK(quad->vertices[2].position.y == 59.0f);
+    CHECK(quad->vertices[0].position.x == 67.5f);
+    CHECK(quad->vertices[0].position.y == 42.5f);
+    CHECK(quad->vertices[2].position.x == 131.5f);
+    CHECK(quad->vertices[2].position.y == 58.5f);
     CHECK(quad->vertices[0].uv.x == 0.25f);
     CHECK(quad->vertices[2].uv.x == 0.5f);
-    CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 70.0f);
-    CHECK(GfxRecorder_Quad(2)->vertices[0].position.x == 70.25f);
+    CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 69.5f);
+    CHECK(GfxRecorder_Quad(2)->vertices[0].position.x == 69.75f);
     M_Teardown();
 }
 
@@ -144,8 +144,8 @@ TEST(rotated_sprites_turn_the_other_way_from_th06)
     X87_SinCos(0.5f, &s, &c);
     Gfx_EndTick();
     const GFX_VERTEX *const top_right = &GfxRecorder_Quad(0)->vertices[1];
-    CHECK(top_right->position.x == 32.0f * c - -8.0f * s + 100.0f + 0.5f);
-    CHECK(top_right->position.y == 32.0f * s + -8.0f * c + 100.0f + 0.5f);
+    CHECK(top_right->position.x == 32.0f * c - -8.0f * s + 100.0f);
+    CHECK(top_right->position.y == 32.0f * s + -8.0f * c + 100.0f);
     M_Teardown();
 }
 
@@ -172,8 +172,8 @@ TEST(projected_sprites_scale_by_the_right_vector_and_reject_depth)
     Gfx_EndTick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     const GFX_VERTEX *const top_left = &GfxRecorder_Quad(0)->vertices[0];
-    CHECK(top_left->position.x == 128.5f);
-    CHECK(top_left->position.y == 56.5f);
+    CHECK(top_left->position.x == 128.0f);
+    CHECK(top_left->position.y == 56.0f);
     // D3DX8's SSE division leaves the depth a step below 0.25 on Intel.
     MAT4 world = Mat4_Identity();
     world.m[3][2] = 0.25f;
@@ -221,8 +221,7 @@ TEST(draw_3d_sets_up_the_camera_of_its_flag)
     CHECK(quad->vertices[0].position.x == -128.0f * 0.5f + 0.5f);
     CHECK(quad->vertices[0].uv.x == 0.125f);
     CHECK(quad->vertices[1].uv.x == 0.25f + 0.125f);
-    CHECK(
-        GfxRecorder_Quad(1)->vertices[0].position.x == 512.0f - 1024.0f + 0.5f);
+    CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 512.0f - 1024.0f);
     CHECK(GfxRecorder_Quad(3)->view.projection.m[0][0] == 2.0f * fixed);
     M_Teardown();
 }
@@ -248,8 +247,9 @@ TEST(strips_draw_a_quad_per_vertex_pair)
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
     const GFX_RECORDED_QUAD *const second = GfxRecorder_Quad(1);
     CHECK(second->state.blend == GFX_BLEND_ADD);
-    CHECK(second->vertices[0].position.x == 10.5f);
-    CHECK(second->vertices[0].position.y == 0.5f);
+    CHECK(second->view.pretransformed);
+    CHECK(second->vertices[0].position.x == 10.0f);
+    CHECK(second->vertices[0].position.y == 0.0f);
     CHECK(second->vertices[1].uv.x == 3.0f);
     CHECK(second->vertices[2].uv.x == 5.0f);
     CHECK(second->vertices[3].uv.x == 4.0f);
@@ -311,8 +311,8 @@ TEST(draw_sprite_draws_as_the_draw_mode_says)
     Anm_DrawSprite(&vm, &draw);
     Gfx_EndTick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
-    CHECK(GfxRecorder_Quad(0)->vertices[0].position.x == 68.0f);
-    CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 68.75f);
+    CHECK(GfxRecorder_Quad(0)->vertices[0].position.x == 67.5f);
+    CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 68.25f);
     M_Teardown();
 }
 
@@ -325,7 +325,7 @@ TEST(sprites_take_the_size_of_the_vm)
     vm.sprite_width = 32.0f;
     Anm_DrawNoRound(&vm, &draw);
     Gfx_EndTick();
-    CHECK(GfxRecorder_Quad(0)->vertices[0].position.x == 84.5f);
+    CHECK(GfxRecorder_Quad(0)->vertices[0].position.x == 84.0f);
     M_Teardown();
 }
 
@@ -348,9 +348,9 @@ TEST(a_colored_fan_draws_untextured_triangle_pairs)
     const GFX_RECORDED_QUAD *const last = GfxRecorder_Quad(1);
     CHECK(last->texture == nullptr);
     CHECK_EQ_INT(last->state.blend, GFX_BLEND_ADD);
-    CHECK(last->vertices[0].position.x == 3.5f);
-    CHECK(last->vertices[1].position.x == 0.5f);
-    CHECK(last->vertices[3].position.x == 4.5f);
+    CHECK(last->vertices[0].position.x == 3.0f);
+    CHECK(last->vertices[1].position.x == 0.0f);
+    CHECK(last->vertices[3].position.x == 4.0f);
     CHECK_EQ_INT(last->vertices[2].color.blue, 4);
     M_Teardown();
 }
@@ -372,10 +372,10 @@ TEST(a_line_strip_draws_a_pixel_wide_quad_per_line)
     const GFX_RECORDED_QUAD *const line = GfxRecorder_Quad(0);
     CHECK(line->texture == nullptr);
     CHECK_EQ_INT(line->state.blend, GFX_BLEND_ALPHA);
-    CHECK(line->vertices[0].position.x == 10.5f);
-    CHECK(line->vertices[0].position.y == 11.0f);
-    CHECK(line->vertices[2].position.x == 20.5f);
-    CHECK(line->vertices[2].position.y == 10.0f);
+    CHECK(line->vertices[0].position.x == 10.0f);
+    CHECK(line->vertices[0].position.y == 10.5f);
+    CHECK(line->vertices[2].position.x == 20.0f);
+    CHECK(line->vertices[2].position.y == 9.5f);
     M_Teardown();
 }
 
@@ -477,7 +477,7 @@ TEST(a_colored_strip_draws_untextured_quads_per_vertex_pair)
     const GFX_RECORDED_QUAD *const second = GfxRecorder_Quad(1);
     CHECK(second->texture == nullptr);
     CHECK(!second->state.depth_write);
-    CHECK(second->vertices[0].position.x == 10.5f);
+    CHECK(second->vertices[0].position.x == 10.0f);
     CHECK_EQ_INT(second->vertices[1].color.blue, 3);
     CHECK_EQ_INT(second->vertices[2].color.blue, 5);
     CHECK_EQ_INT(second->vertices[3].color.blue, 4);

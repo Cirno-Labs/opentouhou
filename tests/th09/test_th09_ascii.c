@@ -158,13 +158,13 @@ TEST(strings_advance_by_glyph_width_and_scale)
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 5);
     CHECK_EQ_INT(M_Sprite(0), 'A' - 0x20);
-    CHECK(M_X(0) == 100.0f && M_Y(0) == 50.0f);
-    CHECK(M_X(1) == 122.0f);
-    CHECK(M_X(2) == 166.0f);
-    CHECK(M_X(3) == 100.0f && M_Y(3) == 57.0f);
+    CHECK(M_X(0) == 99.5f && M_Y(0) == 49.5f);
+    CHECK(M_X(1) == 121.5f);
+    CHECK(M_X(2) == 165.5f);
+    CHECK(M_X(3) == 99.5f && M_Y(3) == 56.5f);
     CHECK(M_Width(0) == 16.0f);
     CHECK_EQ_INT(M_Color(0), COLOR_ARGB(0x80, 0x10, 0x20, 0x30));
-    CHECK(M_X(4) == 10.0f && M_Y(4) == 20.0f);
+    CHECK(M_X(4) == 9.5f && M_Y(4) == 19.5f);
     CHECK_EQ_INT(g_AsciiText->string_count, 0);
     M_Teardown();
 }

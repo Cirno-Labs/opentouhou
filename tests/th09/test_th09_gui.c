@@ -30,7 +30,7 @@ static const uint8_t m_Enter[] = {
     M_INSTR(0, GUI_MSG_OP_END, 0),
 };
 
-// Lists each triangle in play-area coordinates, without the half-pixel offset.
+// Lists each triangle in play-area coordinates.
 static const VEC2 m_WipeClosed[4][3] = {
     { { -144, 0 }, { 144, 0 }, { -144, 448 } },
     { { -144, 448 }, { 144, 448 }, { 144, 0 } },
@@ -268,9 +268,9 @@ static void M_CheckWipe(const VEC2 triangles[4][3], const bool opening)
                     expected.y = 448.0f - expected.y;
                 }
             }
-            const float screen_x = side == SIDE_P1 ? 160.5f : 480.5f;
+            const float screen_x = side == SIDE_P1 ? 160.0f : 480.0f;
             CHECK(quad->vertices[j].position.x == expected.x + screen_x);
-            CHECK(quad->vertices[j].position.y == expected.y + 16.5f);
+            CHECK(quad->vertices[j].position.y == expected.y + 16.0f);
             CHECK(quad->vertices[j].position.z == 0.0f);
             CHECK_EQ_INT(quad->vertices[j].color.alpha, 255);
             CHECK_EQ_INT(quad->vertices[j].color.red, 0);
