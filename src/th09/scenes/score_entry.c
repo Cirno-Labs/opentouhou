@@ -24,6 +24,7 @@
 #define M_NAME_SPACE 0x5e
 #define M_NAME_UNUSED 0x5d
 #define M_MATCH_SPRITES 3
+#define M_SCORE_FADE_FRAMES 30
 
 typedef enum {
     M_SCORE_ENTER,
@@ -390,7 +391,7 @@ static CHAIN_STATUS M_DrawMatch(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-static CHAIN_STATUS M_Update(void)
+static RESULT M_Step(void)
 {
     RESULT result = OK;
     switch (m_Entry.state) {
@@ -432,12 +433,16 @@ static CHAIN_STATUS M_Update(void)
         M_UpdateMatch();
         break;
     }
-    if (!IS_OK(result)) {
-        return M_Fail(result);
-    }
+    MUST(result);
     m_Entry.frames++;
     m_Entry.lockout++;
-    return CHAIN_CONTINUE;
+    return OK;
+}
+
+static CHAIN_STATUS M_Update(void)
+{
+    const RESULT result = M_Step();
+    return IS_OK(result) ? CHAIN_CONTINUE : M_Fail(result);
 }
 
 static void M_DrawAlphabet(const float x, const float y)
@@ -482,10 +487,13 @@ static void M_Draw(void)
         Scores_DrawTables(
             m_Entry.character, m_Entry.lockout, m_Entry.difficulty,
             m_Entry.rank);
-        if (m_Entry.state == M_SCORE_NAME
-            && m_Entry.rank < HIGH_SCORE_LIST_SIZE) {
+        if (m_Entry.rank < HIGH_SCORE_LIST_SIZE) {
             const float x = m_Entry.difficulty % 2 == 0 ? 102.0f : 358.0f;
             const float y = 80.0f + (float)(m_Entry.difficulty / 2) * 112.0f;
+            const uint32_t alpha = m_Entry.lockout < M_SCORE_FADE_FRAMES
+                ? (uint32_t)(m_Entry.lockout * 255 / M_SCORE_FADE_FRAMES)
+                : 255;
+            Ascii_SetColor((alpha << 24) | 0xfff0ef);
             Ascii_AddString(
                 (VEC3) {
                     x + (float)(m_Entry.name_cursor + 4) * 9.0f,
@@ -493,7 +501,9 @@ static void M_Draw(void)
                     0.0f,
                 },
                 "_");
-            M_DrawAlphabet(348.0f, 336.0f);
+            if (m_Entry.state == M_SCORE_NAME) {
+                M_DrawAlphabet(348.0f, 336.0f);
+            }
         }
     } else if (m_Entry.state == M_SAVE_SLOTS) {
         VEC3 pos = { 32.0f, 90.0f, 0.0f };
@@ -543,7 +553,9 @@ static RESULT M_Begin(const SCENE from)
         Chain_InitElem(&m_MatchDraw, M_DrawMatch, nullptr);
         return Chain_AddDraw(&m_MatchDraw, 0x22);
     }
-    return OK;
+    // The title opens this scene in its calc at priority 4. Its own
+    // element, at priority 1, starts running from the next calc.
+    return M_Step();
 }
 
 static void M_End(const SCENE to)
