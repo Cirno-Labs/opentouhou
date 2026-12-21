@@ -180,7 +180,8 @@ static bool M_SameView(const GFX_VIEW *const a, const GFX_VIEW *const b)
         && a->fog.enabled == b->fog.enabled && a->fog.mode == b->fog.mode
         && a->fog.begin == b->fog.begin && a->fog.end == b->fog.end
         && M_SameColor(a->fog.color, b->fog.color)
-        && a->pretransformed == b->pretransformed;
+        && a->pretransformed == b->pretransformed && a->offset_x == b->offset_x
+        && a->offset_y == b->offset_y;
 }
 
 static bool M_SameState(const GFX_STATE *const a, const GFX_STATE *const b)
@@ -191,11 +192,30 @@ static bool M_SameState(const GFX_STATE *const a, const GFX_STATE *const b)
         && a->filter == b->filter;
 }
 
+// Returns projection with its projected positions moved by x and y pixels
+// of viewport.
+static MAT4 M_OffsetProjection(
+    const MAT4 *const projection, const VIEWPORT *const viewport, const float x,
+    const float y)
+{
+    MAT4 shifted = *projection;
+    const float dx = viewport->width > 0.0f ? x * 2.0f / viewport->width : 0.0f;
+    const float dy =
+        viewport->height > 0.0f ? -y * 2.0f / viewport->height : 0.0f;
+    for (int32_t row = 0; row < 4; row++) {
+        shifted.m[row][0] += dx * projection->m[row][3];
+        shifted.m[row][1] += dy * projection->m[row][3];
+    }
+    return shifted;
+}
+
 // Folds the viewport of view into its projection, so that the projection
 // maps to logical-screen pixels and depth from 0 to 1.
 static GFX_PASS_VIEW M_PassView(const GFX_VIEW *const view)
 {
     const VIEWPORT *const viewport = &view->viewport;
+    const MAT4 projection = M_OffsetProjection(
+        &view->projection, viewport, view->offset_x, view->offset_y);
     MAT4 remap = {};
     remap.m[0][0] = viewport->width / 2.0f;
     remap.m[1][1] = -viewport->height / 2.0f;
@@ -206,9 +226,14 @@ static GFX_PASS_VIEW M_PassView(const GFX_VIEW *const view)
     remap.m[3][3] = 1.0f;
     return (GFX_PASS_VIEW) {
         .view = view->view,
-        .projection = Mat4_Multiply(&view->projection, &remap),
+        .projection = Mat4_Multiply(&projection, &remap),
+        .view_projection = Mat4_Multiply(&view->view, &view->projection),
         .fog = view->fog,
         .pretransformed = view->pretransformed,
+        .offset_x = view->offset_x,
+        .offset_y = view->offset_y,
+        .min_z = viewport->min_z,
+        .max_z = viewport->max_z,
         .scissor_x = viewport->x,
         .scissor_y = viewport->y,
         .scissor_width = viewport->width,
@@ -491,14 +516,8 @@ GFX_VIEW GfxView_OffsetPixels(
     const GFX_VIEW *const view, const float x, const float y)
 {
     GFX_VIEW shifted = *view;
-    const float dx =
-        view->viewport.width > 0.0f ? x * 2.0f / view->viewport.width : 0.0f;
-    const float dy =
-        view->viewport.height > 0.0f ? -y * 2.0f / view->viewport.height : 0.0f;
-    for (int32_t row = 0; row < 4; row++) {
-        shifted.projection.m[row][0] += dx * view->projection.m[row][3];
-        shifted.projection.m[row][1] += dy * view->projection.m[row][3];
-    }
+    shifted.offset_x += x;
+    shifted.offset_y += y;
     return shifted;
 }
 

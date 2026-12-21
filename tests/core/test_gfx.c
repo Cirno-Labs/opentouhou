@@ -722,7 +722,7 @@ TEST(a_failed_screen_read_fails_the_screen_rect)
     M_Stop();
 }
 
-TEST(a_projection_pixel_offset_keeps_the_viewport_and_depth)
+TEST(a_pixel_offset_keeps_the_projection_and_viewport)
 {
     const GFX_VIEW view = {
         .id = 17,
@@ -730,23 +730,15 @@ TEST(a_projection_pixel_offset_keeps_the_viewport_and_depth)
         .projection = Mat4_PerspectiveFovLH(0.5f, 0.75f, 30.0f, 1800.0f),
         .viewport = { 32, 16, 384, 448, 0, 1 },
     };
-    const GFX_VIEW shifted = GfxView_OffsetPixels(&view, 0.5f, 0.5f);
-    const MAT4 world = Mat4_Identity();
-    const VEC3 points[] = { { 3, 4, 100 }, { 3, 4, 500 } };
-    for (size_t i = 0; i < 2; i++) {
-        const VEC3 before = Mat4_Project(
-            points[i], &view.viewport, &view.projection, &view.view, &world);
-        const VEC3 after = Mat4_Project(
-            points[i], &shifted.viewport, &shifted.projection, &shifted.view,
-            &world);
-        CHECK(fabsf(after.x - before.x - 0.5f) < 0.0001f);
-        CHECK(fabsf(after.y - before.y - 0.5f) < 0.0001f);
-        CHECK(after.z == before.z);
-    }
-    CHECK_EQ_INT(shifted.id, view.id);
+    const GFX_VIEW once = GfxView_OffsetPixels(&view, 0.5f, 0.25f);
+    const GFX_VIEW twice = GfxView_OffsetPixels(&once, 0.5f, 0.25f);
+    CHECK(twice.offset_x == 1.0f);
+    CHECK(twice.offset_y == 0.5f);
+    CHECK_EQ_INT(twice.id, view.id);
     CHECK(
-        memcmp(&shifted.viewport, &view.viewport, sizeof(view.viewport)) == 0);
-    CHECK(view.projection.m[2][0] == 0.0f);
+        memcmp(&twice.projection, &view.projection, sizeof(view.projection))
+        == 0);
+    CHECK(memcmp(&twice.viewport, &view.viewport, sizeof(view.viewport)) == 0);
 }
 
 TEST(indexed_textures_support_the_null_backend)
