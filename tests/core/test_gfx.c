@@ -614,7 +614,7 @@ TEST(the_output_letterboxes_and_scales_by_whole_multiples)
     CHECK_EQ_INT(fit.rect.y, 12);
 }
 
-TEST(a_repeated_view_id_blends_with_the_same_repetition)
+TEST(a_repeated_view_id_pairs_by_viewport)
 {
     M_Start();
     GFX_VIEW first = GfxView_GetScreen();
@@ -628,17 +628,125 @@ TEST(a_repeated_view_id_blends_with_the_same_repetition)
     Gfx_SetView(&second);
     M_Draw4(&m_Alpha, nullptr, 0.0f, 0);
     Gfx_EndTick();
-    first.viewport.x = 2.0f;
-    second.viewport.x = 20.0f;
+    first.view.m[3][0] = 2.0f;
+    second.view.m[3][0] = 20.0f;
     Gfx_BeginTick((GFX_COLOR) {});
-    Gfx_SetView(&first);
-    M_Draw4(&m_Alpha, nullptr, 0.0f, 0);
     Gfx_SetView(&second);
+    M_Draw4(&m_Alpha, nullptr, 0.0f, 0);
+    Gfx_SetView(&first);
     M_Draw4(&m_Alpha, nullptr, 0.0f, 0);
     Gfx_EndTick();
     M_Present(0.5f);
-    M_CheckNear(m_Recording.views[1].scissor_x, 1.0f);
-    M_CheckNear(m_Recording.views[2].scissor_x, 15.0f);
+    M_CheckNear(m_Recording.views[1].view.m[3][0], 10.0f);
+    M_CheckNear(m_Recording.views[2].view.m[3][0], 1.0f);
+    M_Stop();
+}
+
+// Draws a quad through a view of id 7 at camera x, moved by half a pixel
+// when shifted.
+static void M_DrawThrough(const float x, const bool shifted)
+{
+    GFX_VIEW view = GfxView_GetScreen();
+    view.id = 7;
+    view.view.m[3][0] = x;
+    if (shifted) {
+        view = GfxView_OffsetPixels(&view, 0.5f, 0.5f);
+    }
+    Gfx_SetView(&view);
+    M_Draw4(&m_Alpha, nullptr, 0.0f, 0);
+}
+
+TEST(a_view_pairs_when_a_draw_between_two_views_comes_and_goes)
+{
+    M_Start();
+    Gfx_ResetPairStats();
+    Gfx_BeginTick((GFX_COLOR) {});
+    M_DrawThrough(0.0f, true);
+    M_DrawThrough(0.0f, false);
+    Gfx_EndTick();
+    Gfx_BeginTick((GFX_COLOR) {});
+    M_DrawThrough(4.0f, true);
+    M_DrawThrough(4.0f, false);
+    M_DrawThrough(4.0f, true);
+    Gfx_EndTick();
+    M_Present(0.5f);
+    M_CheckNear(m_Recording.views[1].view.m[3][0], 2.0f);
+    M_CheckNear(m_Recording.views[2].view.m[3][0], 2.0f);
+    M_CheckNear(m_Recording.views[3].view.m[3][0], 2.0f);
+    CHECK(m_Recording.views[1].offset_x == 0.5f);
+    CHECK(m_Recording.views[2].offset_x == 0.0f);
+    Gfx_BeginTick((GFX_COLOR) {});
+    M_DrawThrough(8.0f, true);
+    M_DrawThrough(8.0f, false);
+    Gfx_EndTick();
+    M_Present(0.5f);
+    M_CheckNear(m_Recording.views[1].view.m[3][0], 6.0f);
+    M_CheckNear(m_Recording.views[2].view.m[3][0], 6.0f);
+    CHECK_EQ_INT(Gfx_GetPairStats().unpaired_views, 0);
+    M_Stop();
+}
+
+TEST(views_that_share_a_key_and_differ_do_not_blend_and_count)
+{
+    M_Start();
+    Gfx_ResetPairStats();
+    Gfx_BeginTick((GFX_COLOR) {});
+    M_DrawThrough(0.0f, false);
+    Gfx_EndTick();
+    Gfx_BeginTick((GFX_COLOR) {});
+    M_DrawThrough(4.0f, false);
+    M_DrawThrough(8.0f, false);
+    M_DrawThrough(4.0f, false);
+    Gfx_EndTick();
+    M_Present(0.5f);
+    M_CheckNear(m_Recording.views[1].view.m[3][0], 4.0f);
+    M_CheckNear(m_Recording.views[2].view.m[3][0], 8.0f);
+    M_CheckNear(m_Recording.views[3].view.m[3][0], 4.0f);
+    CHECK_EQ_INT(Gfx_GetPairStats().unpaired_views, 3);
+    M_Stop();
+}
+
+TEST(cut_views_do_not_blend_and_quads_still_do)
+{
+    M_Start();
+    GFX_VIEW view = GfxView_GetScreen();
+    view.id = 2;
+    Gfx_BeginTick((GFX_COLOR) {});
+    Gfx_SetView(&view);
+    M_Draw4(&m_Alpha, nullptr, 0.0f, 9);
+    Gfx_EndTick();
+    view.view.m[3][0] = 4.0f;
+    Gfx_BeginTick((GFX_COLOR) {});
+    Gfx_CutViews();
+    Gfx_SetView(&view);
+    M_Draw4(&m_Alpha, nullptr, 4.0f, 9);
+    Gfx_EndTick();
+    M_Present(0.5f);
+    M_CheckNear(m_Recording.views[1].view.m[3][0], 4.0f);
+    M_CheckNear(m_Recording.vertices[0].position.x, 2.0f);
+    view.view.m[3][0] = 8.0f;
+    Gfx_BeginTick((GFX_COLOR) {});
+    Gfx_SetView(&view);
+    M_Draw4(&m_Alpha, nullptr, 4.0f, 9);
+    Gfx_EndTick();
+    M_Present(0.5f);
+    M_CheckNear(m_Recording.views[1].view.m[3][0], 6.0f);
+    M_Stop();
+}
+
+TEST(the_largest_camera_step_is_kept_until_a_reset)
+{
+    M_Start();
+    Gfx_ResetPairStats();
+    const float eyes[] = { 0.0f, 3.0f, 1.0f };
+    for (size_t i = 0; i < ARRAY_SIZE(eyes); i++) {
+        Gfx_BeginTick((GFX_COLOR) {});
+        M_DrawThrough(-eyes[i], false);
+        Gfx_EndTick();
+    }
+    M_CheckNear(Gfx_GetPairStats().largest_camera_step, 3.0f);
+    Gfx_ResetPairStats();
+    CHECK(Gfx_GetPairStats().largest_camera_step == 0.0f);
     M_Stop();
 }
 

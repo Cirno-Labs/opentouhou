@@ -10,18 +10,40 @@
 #include <math.h>
 #include <string.h>
 
+#define M_NONE (-1)
+
 typedef struct {
     uint64_t id;
     bool has_motion;
     GFX_MOTION motion;
+    // Indexes the same quad in the tick before, M_NONE when it has none.
+    int32_t partner;
 } M_QUAD;
 
-// Identifies a view within a tick: its id, and how many views with that
-// id came before it in the tick.
+// Identifies a camera across ticks: its id and where it draws. Has no
+// padding, because the map hashes it byte by byte.
 typedef struct {
     uint32_t id;
-    uint32_t occurrence;
+    VIEWPORT viewport;
+    float offset_x;
+    float offset_y;
+    uint32_t pretransformed;
 } M_VIEW_KEY;
+
+static_assert(sizeof(M_VIEW_KEY) == 10 * sizeof(uint32_t));
+
+// Gives the first view of a tick with a key, and whether another view with
+// that key differs from it, which keeps every view with the key unpaired.
+typedef struct {
+    int32_t view;
+    bool shared;
+} M_KEY_VIEWS;
+
+// Counts the keys of one view id in a tick and gives a view of the last.
+typedef struct {
+    int32_t count;
+    int32_t view;
+} M_ID_VIEWS;
 
 // A clear command, positioned among the tick's batches by at_batch: it
 // happens after the first at_batch batches of the tick have drawn.
@@ -39,9 +61,9 @@ typedef ARRAY(M_CLEAR) M_CLEAR_ARRAY;
 typedef ARRAY(GFX_VIEW) M_VIEW_ARRAY;
 typedef ARRAY(GFX_PASS_VIEW) M_PASS_VIEW_ARRAY;
 typedef HASH_MAP(uint64_t, int32_t) M_QUAD_INDEX;
-typedef ARRAY(M_VIEW_KEY) M_VIEW_KEY_ARRAY;
-typedef HASH_MAP(M_VIEW_KEY, int32_t) M_VIEW_INDEX;
-typedef HASH_MAP(uint32_t, uint32_t) M_VIEW_COUNTS;
+typedef HASH_MAP(M_VIEW_KEY, M_KEY_VIEWS) M_VIEW_INDEX;
+typedef HASH_MAP(uint32_t, M_ID_VIEWS) M_VIEW_ID_INDEX;
+typedef ARRAY(int32_t) M_PARTNER_ARRAY;
 
 typedef struct {
     M_VERTEX_ARRAY vertices;
@@ -49,13 +71,15 @@ typedef struct {
     M_BATCH_ARRAY batches;
     M_CLEAR_ARRAY clears;
     M_VIEW_ARRAY views;
-    M_VIEW_KEY_ARRAY view_keys;
     M_QUAD_INDEX quad_ids;
-    M_VIEW_INDEX view_ids;
-    M_VIEW_COUNTS view_counts;
+    M_VIEW_INDEX view_keys;
+    M_VIEW_ID_INDEX view_ids;
+    // Indexes the same view in the tick before, M_NONE when it has none.
+    M_PARTNER_ARRAY view_partners;
     GFX_COLOR clear;
     bool preserve;
     bool drawn;
+    bool cut;
 } M_TICK;
 
 // A texture freed while the last tick may still draw it.
@@ -84,6 +108,7 @@ typedef struct {
 } M_FRONTEND;
 
 static M_FRONTEND m_Frontend;
+static GFX_PAIR_STATS m_PairStats;
 // Holds the depth asked for, which outlives a restart.
 static bool m_Screen16Bit;
 
@@ -104,11 +129,12 @@ static void M_InitTick(M_TICK *const tick)
     Array_Create(&tick->batches, &g_HeapAllocator);
     Array_Create(&tick->clears, &g_HeapAllocator);
     Array_Create(&tick->views, &g_HeapAllocator);
-    Array_Create(&tick->view_keys, &g_HeapAllocator);
     HashMap_Create(&tick->quad_ids, &g_HeapAllocator);
+    HashMap_Create(&tick->view_keys, &g_HeapAllocator);
     HashMap_Create(&tick->view_ids, &g_HeapAllocator);
-    HashMap_Create(&tick->view_counts, &g_HeapAllocator);
+    Array_Create(&tick->view_partners, &g_HeapAllocator);
     tick->drawn = false;
+    tick->cut = false;
 }
 
 static void M_ClearTick(M_TICK *const tick)
@@ -118,11 +144,12 @@ static void M_ClearTick(M_TICK *const tick)
     Array_Clear(&tick->batches);
     Array_Clear(&tick->clears);
     Array_Clear(&tick->views);
-    Array_Clear(&tick->view_keys);
     HashMap_Clear(&tick->quad_ids);
+    HashMap_Clear(&tick->view_keys);
     HashMap_Clear(&tick->view_ids);
-    HashMap_Clear(&tick->view_counts);
+    Array_Clear(&tick->view_partners);
     tick->drawn = false;
+    tick->cut = false;
 }
 
 static void M_FreeTick(M_TICK *const tick)
@@ -132,10 +159,10 @@ static void M_FreeTick(M_TICK *const tick)
     Array_Free(&tick->batches);
     Array_Free(&tick->clears);
     Array_Free(&tick->views);
-    Array_Free(&tick->view_keys);
     HashMap_Free(&tick->quad_ids);
+    HashMap_Free(&tick->view_keys);
     HashMap_Free(&tick->view_ids);
-    HashMap_Free(&tick->view_counts);
+    Array_Free(&tick->view_partners);
 }
 
 static void M_ReleaseRetired(void)
@@ -264,13 +291,6 @@ static void M_AddView(M_TICK *const tick, const GFX_VIEW *const view)
 {
     m_Frontend.view = tick->views.count;
     Array_Append(&tick->views, *view);
-    M_VIEW_KEY key = { .id = view->id };
-    if (view->id != 0) {
-        uint32_t *const count = HashMap_GetOrPut(&tick->view_counts, view->id);
-        key.occurrence = (*count)++;
-        HashMap_Put(&tick->view_ids, key, m_Frontend.view);
-    }
-    Array_Append(&tick->view_keys, key);
 }
 
 static void M_AddQuad(
@@ -296,6 +316,7 @@ static void M_AddQuad(
             .id = id,
             .has_motion = motion != nullptr,
             .motion = motion != nullptr ? *motion : (GFX_MOTION) {},
+            .partner = M_NONE,
         }));
     Array_AppendSlice(&tick->vertices, vertices, 4);
     GFX_BATCH *const last = tick->batches.count > m_Frontend.flushed
@@ -315,6 +336,131 @@ static void M_AddQuad(
             .first = first,
             .count = 4,
         }));
+}
+
+static M_VIEW_KEY M_KeyOf(const GFX_VIEW *const view)
+{
+    return (M_VIEW_KEY) {
+        .id = view->id,
+        .viewport = view->viewport,
+        .offset_x = view->offset_x,
+        .offset_y = view->offset_y,
+        .pretransformed = view->pretransformed ? 1 : 0,
+    };
+}
+
+// Indexes the views of tick by key and by id, and counts the views whose
+// key another view of the tick shares with different content.
+static void M_IndexViews(M_TICK *const tick)
+{
+    for (int32_t i = 0; i < tick->views.count; i++) {
+        const GFX_VIEW *const view = &tick->views.items[i];
+        if (view->id == 0) {
+            continue;
+        }
+        bool found = false;
+        M_KEY_VIEWS *const views =
+            HashMap_GetOrPut(&tick->view_keys, M_KeyOf(view), &found);
+        if (!found) {
+            views->view = i;
+            M_ID_VIEWS *const ids = HashMap_GetOrPut(&tick->view_ids, view->id);
+            ids->count++;
+            ids->view = i;
+        } else if (!M_SameView(&tick->views.items[views->view], view)) {
+            views->shared = true;
+        }
+    }
+    for (int32_t i = 0; i < tick->views.count; i++) {
+        const GFX_VIEW *const view = &tick->views.items[i];
+        if (view->id == 0) {
+            continue;
+        }
+        const M_KEY_VIEWS *const views =
+            HashMap_Get(&tick->view_keys, M_KeyOf(view));
+        if (views->shared) {
+            m_PairStats.unpaired_views++;
+        }
+    }
+}
+
+// Returns the view of previous that view pairs with, or M_NONE: the view
+// with its key, else the only key of its id when the id has one key in
+// both ticks.
+static int32_t M_FindViewPartner(
+    const M_TICK *const current, const M_TICK *const previous,
+    const GFX_VIEW *const view)
+{
+    const M_VIEW_KEY key = M_KeyOf(view);
+    if (HashMap_Get(&current->view_keys, key)->shared) {
+        return M_NONE;
+    }
+    const M_KEY_VIEWS *views = HashMap_Get(&previous->view_keys, key);
+    if (views == nullptr) {
+        const M_ID_VIEWS *const ids = HashMap_Get(&current->view_ids, view->id);
+        const M_ID_VIEWS *const old =
+            HashMap_Get(&previous->view_ids, view->id);
+        if (old == nullptr || old->count != 1 || ids->count != 1) {
+            return M_NONE;
+        }
+        const M_VIEW_KEY old_key = M_KeyOf(&previous->views.items[old->view]);
+        views = HashMap_Get(&previous->view_keys, old_key);
+    }
+    return views->shared ? M_NONE : views->view;
+}
+
+// Returns where the eye of a camera's view matrix is: the inverse of its
+// rotation applied to minus its translation.
+static VEC3 M_Eye(const MAT4 *const view)
+{
+    float eye[3] = {};
+    for (int32_t row = 0; row < 3; row++) {
+        for (int32_t col = 0; col < 3; col++) {
+            eye[row] -= view->m[3][col] * view->m[row][col];
+        }
+    }
+    return (VEC3) { eye[0], eye[1], eye[2] };
+}
+
+static void M_MeasureCameraStep(
+    const GFX_VIEW *const previous, const GFX_VIEW *const current)
+{
+    const VEC3 from = M_Eye(&previous->view);
+    const VEC3 to = M_Eye(&current->view);
+    const float dx = to.x - from.x;
+    const float dy = to.y - from.y;
+    const float dz = to.z - from.z;
+    const float step = sqrtf(dx * dx + dy * dy + dz * dz);
+    if (step > m_PairStats.largest_camera_step) {
+        m_PairStats.largest_camera_step = step;
+    }
+}
+
+// Pairs each view and quad of current with the same one in previous, or
+// with none.
+static void M_Pair(M_TICK *const current, const M_TICK *const previous)
+{
+    M_IndexViews(current);
+    const bool views_pair = previous->drawn && !current->cut;
+    for (int32_t i = 0; i < current->views.count; i++) {
+        const GFX_VIEW *const view = &current->views.items[i];
+        const int32_t partner = views_pair && view->id != 0
+            ? M_FindViewPartner(current, previous, view)
+            : M_NONE;
+        Array_Append(&current->view_partners, partner);
+        if (partner != M_NONE) {
+            M_MeasureCameraStep(&previous->views.items[partner], view);
+        }
+    }
+    if (!previous->drawn) {
+        return;
+    }
+    for (int32_t i = 0; i < current->quads.count; i++) {
+        M_QUAD *const quad = &current->quads.items[i];
+        const int32_t *const match = quad->id != 0
+            ? HashMap_Get(&previous->quad_ids, quad->id)
+            : nullptr;
+        quad->partner = match != nullptr ? *match : M_NONE;
+    }
 }
 
 static float M_Lerp(const float a, const float b, const float t)
@@ -366,11 +512,9 @@ static void M_BlendViews(const float t)
     Array_Clear(&m_Frontend.pass_views);
     for (int32_t i = 0; i < current->views.count; i++) {
         const GFX_VIEW *const view = &current->views.items[i];
-        const int32_t *const match = view->id != 0 && previous->drawn
-            ? HashMap_Get(&previous->view_ids, current->view_keys.items[i])
-            : nullptr;
-        const GFX_VIEW blended = match != nullptr
-            ? M_BlendView(&previous->views.items[*match], view, t)
+        const int32_t partner = current->view_partners.items[i];
+        const GFX_VIEW blended = partner != M_NONE
+            ? M_BlendView(&previous->views.items[partner], view, t)
             : *view;
         Array_Append(&m_Frontend.pass_views, M_PassView(&blended));
     }
@@ -425,24 +569,19 @@ static void M_BlendVertices(const float t)
     Array_Clear(&m_Frontend.blended);
     Array_AppendSlice(
         &m_Frontend.blended, current->vertices.items, current->vertices.count);
-    if (!previous->drawn) {
-        return;
-    }
     for (int32_t i = 0; i < current->quads.count; i++) {
         const M_QUAD *const quad = &current->quads.items[i];
-        const int32_t *const match = quad->id != 0
-            ? HashMap_Get(&previous->quad_ids, quad->id)
-            : nullptr;
-        if (match == nullptr) {
+        if (quad->partner == M_NONE) {
             continue;
         }
-        const M_QUAD *const old = &previous->quads.items[*match];
+        const M_QUAD *const old = &previous->quads.items[quad->partner];
         GFX_VERTEX *const vertices = &m_Frontend.blended.items[i * 4];
         if (quad->has_motion && old->has_motion) {
             M_BlendSprite(vertices, &old->motion, &quad->motion, t);
             continue;
         }
-        const GFX_VERTEX *const from = &previous->vertices.items[*match * 4];
+        const GFX_VERTEX *const from =
+            &previous->vertices.items[quad->partner * 4];
         for (int32_t k = 0; k < 4; k++) {
             vertices[k].position = (VEC3) {
                 M_Lerp(from[k].position.x, vertices[k].position.x, t),
@@ -633,7 +772,25 @@ void Gfx_EndTick(void)
     Gfx_Flush();
     m_Frontend.backend->end_pass();
     m_Frontend.in_tick = false;
+    M_Pair(M_Current(), M_Previous());
     M_Current()->drawn = true;
+}
+
+void Gfx_CutViews(void)
+{
+    if (m_Frontend.in_tick) {
+        M_Current()->cut = true;
+    }
+}
+
+GFX_PAIR_STATS Gfx_GetPairStats(void)
+{
+    return m_PairStats;
+}
+
+void Gfx_ResetPairStats(void)
+{
+    memset(&m_PairStats, 0, sizeof(m_PairStats));
 }
 
 RESULT Gfx_Present(

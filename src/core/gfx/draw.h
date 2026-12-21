@@ -3,10 +3,20 @@
 #include "core/base/result.h"
 #include "core/gfx/types.h"
 
+// Records the quads of each tick, draws them on the logical screen and
+// presents them in the window, blended between ticks.
+
+// What pairing could not do in the run so far.
+typedef struct {
+    // Views whose key two different views of one tick shared.
+    int32_t unpaired_views;
+    // The largest step of a paired camera's eye between two ticks.
+    float largest_camera_step;
+} GFX_PAIR_STATS;
+
 // Returns the view of the logical screen in its own pixels: x right,
 // y down, z from 0 to 1, pixel centers at half integers. Without
 // Gfx_Init, returns identity matrices and an empty viewport.
-
 GFX_VIEW GfxView_GetScreen(void);
 
 // Returns view with its projected positions moved by x and y
@@ -44,8 +54,16 @@ void Gfx_DrawSprite(
     const GFX_STATE *state, GFX_TEXTURE *texture, const GFX_VERTEX vertices[4],
     const GFX_MOTION *motion, uint64_t id);
 
-// Finishes the tick's drawing of the logical screen.
+// Finishes the tick's drawing of the logical screen, and pairs each of its
+// quads and views with the same one in the tick before, for Gfx_Present.
 void Gfx_EndTick(void);
+
+// Keeps every view of the tick being drawn from pairing with the tick
+// before: a scene change or a stage start, where the camera must not blend.
+void Gfx_CutViews(void);
+
+GFX_PAIR_STATS Gfx_GetPairStats(void);
+void Gfx_ResetPairStats(void);
 
 // Clears the viewport of the current view mid-tick, in draw order: the
 // color to color with GFX_CLEAR_COLOR, the depth to 1 with GFX_CLEAR_DEPTH.

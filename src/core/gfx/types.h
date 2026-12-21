@@ -107,8 +107,11 @@ typedef struct {
     // DXVK's viewport moves them by half a pixel.
     float offset_x;
     float offset_y;
-    // Stays the same across ticks; 0 is never blended. The nth view of an
-    // id in a tick blends with the nth view of that id in the tick before.
+    // Stays the same across ticks; 0 is never blended. A view blends with
+    // the view of the tick before that has its id, viewport, offset and
+    // pretransformed, or, when its id has one such key in both ticks, with
+    // the view of that id. Two views of one tick that share all of these
+    // but differ in the rest blend with none.
     uint32_t id;
 } GFX_VIEW;
 
