@@ -84,6 +84,7 @@ typedef struct {
     // again as the title menu shows.
     bool to_replays;
     bool to_score_entry;
+    bool to_match_select;
     bool added;
 } M_TITLE;
 
@@ -207,8 +208,13 @@ static CHAIN_STATUS M_EnterTitle(M_TITLE *const title)
             Menu_GetSprite(M_FIRST_ENTRY + M_ENTRY_EXTRA_START)->color =
                 M_LOCKED_COLOR;
         }
-        // session: after a match the original goes back to the match
-        // select.
+        if (title->to_match_select) {
+            title->to_match_select = false;
+            title->cursor = M_ENTRY_MATCH;
+            M_Push(title, M_STATE_SELECT, SCENE_EVENT_RESELECT_MATCH);
+            Menu_Interrupt(5);
+            return CHAIN_CONTINUE;
+        }
         Menu_ShowChoice(M_FIRST_ENTRY, M_ENTRIES, title->cursor);
         if (title->to_replays) {
             title->to_replays = false;
@@ -437,6 +443,8 @@ static RESULT M_Begin(const SCENE from)
     }
     title->to_score_entry = g_SceneStack->event == SCENE_EVENT_SCORE_ENTRY;
     title->to_replays = g_Session->run.in_replay && !g_Session->run.in_demo;
+    title->to_match_select = !title->to_score_entry && !g_Session->run.in_replay
+        && !g_Session->run.in_demo && g_Session->run.mode == SESSION_MODE_MATCH;
     if (!g_Session->run.in_replay && !g_Session->run.in_demo
         && g_Session->run.mode == SESSION_MODE_EXTRA) {
         title->cursor = M_ENTRY_EXTRA_START;

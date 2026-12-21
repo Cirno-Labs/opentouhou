@@ -35,6 +35,8 @@ enum SCENE : int32_t {
 // Names what a scene tells the driver.
 enum SCENE_EVENT : int32_t {
     SCENE_EVENT_OPEN_SELECT,
+    // Reopens the characters of the match that just ended.
+    SCENE_EVENT_RESELECT_MATCH,
     SCENE_EVENT_OPEN_OPTIONS,
     SCENE_EVENT_OPEN_SCORES,
     SCENE_EVENT_OPEN_REPLAYS,

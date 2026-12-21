@@ -35,6 +35,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_TITLE] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_OPEN_SELECT, .push = SCENE_SELECT },
+        { .on = SCENE_EVENT_RESELECT_MATCH, .push = SCENE_SELECT },
         { .on = SCENE_EVENT_START, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_OPEN_OPTIONS, .push = SCENE_OPTIONS },
         { .on = SCENE_EVENT_OPEN_SCORES, .push = SCENE_SCORES },

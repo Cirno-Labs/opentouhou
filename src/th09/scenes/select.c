@@ -86,6 +86,7 @@ typedef struct {
     // lets them change.
     int32_t lives[2];
     bool lives_open;
+    bool reselect_match;
     // The stage select's open entries, then -1s.
     int8_t stages[M_CHARACTER_COUNT];
 } M_SELECT;
@@ -477,8 +478,13 @@ static CHAIN_STATUS M_UpdateMatch(M_SELECT *const select)
             }
             Menu_Interrupt(11);
             Menu_StepSprites();
-            // session: after a match the original goes on to its
-            // difficulty select here.
+            if (select->reselect_match) {
+                M_SetState(select, M_STATE_MATCH_DIFFICULTY);
+                M_UpdateDifficulty(select);
+                const int32_t match = g_Session->run.match;
+                Menu_GetSprite(M_MATCH_ENTRIES + match)->pending_interrupt = 9;
+                return CHAIN_CONTINUE;
+            }
             select->cursor = g_Session->run.match;
             Menu_ShowChoice(M_MATCH_ENTRIES, 5, select->cursor);
             select->state_frames = 0;
@@ -576,8 +582,15 @@ static CHAIN_STATUS M_UpdateDifficulty(M_SELECT *const select)
             if (select->state == M_STATE_MATCH_DIFFICULTY) {
                 const int32_t match = g_Session->run.match;
                 Menu_GetSprite(M_MATCH_ENTRIES + match)->pending_interrupt = 9;
-                // session: after a match the original goes on to the
-                // character select here.
+                if (select->reselect_match) {
+                    select->reselect_match = false;
+                    M_SetState(select, M_STATE_VERSUS);
+                    M_UpdateVersus(select);
+                    const int32_t entry =
+                        M_DIFFICULTY_ENTRIES + g_Settings->difficulty;
+                    Menu_GetSprite(entry)->pending_interrupt = 10;
+                    return CHAIN_CONTINUE;
+                }
             }
             select->cursor = g_Settings->difficulty;
             if (extra) {
@@ -1082,6 +1095,7 @@ static void M_Draw(void)
 static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Select, 0, sizeof(m_Select));
+    m_Select.reselect_match = g_SceneStack->event == SCENE_EVENT_RESELECT_MATCH;
     switch (g_Menu->cursor) {
     case 1:
         M_SetState(&m_Select, M_STATE_EXTRA_DIFFICULTY);
