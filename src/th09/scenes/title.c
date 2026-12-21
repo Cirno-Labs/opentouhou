@@ -376,10 +376,6 @@ static CHAIN_STATUS M_UpdatePushed(M_TITLE *const title)
         return CHAIN_REMOVE;
     }
     title->cursor = g_Menu->cursor;
-    if (title->state == M_STATE_SCORE_ENTRY
-        && g_Session->run.mode == SESSION_MODE_EXTRA) {
-        title->cursor = M_ENTRY_EXTRA_START;
-    }
     M_SetState(title, m_ReturnStates[g_Menu->return_to]);
     // The original's options run the title menu in the calc they leave.
     if (g_Menu->return_to == MENU_RETURN_MENU_NOW) {
