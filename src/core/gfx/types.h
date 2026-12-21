@@ -125,6 +125,22 @@ typedef struct {
     float rotation;
 } GFX_MOTION;
 
+// Says what moves a quad between ticks, apart from its view. The pointers
+// may be to locals: the renderer copies what they point at.
+typedef struct {
+    // Takes the quad's vertices from their own space to the view's, as
+    // D3DTS_WORLD does, or nullptr when they are in the view's space.
+    const MAT4 *world;
+    // Blends a 2D sprite's center, scale and rotation, as Gfx_DrawSprite
+    // does, or nullptr. Not used with a world.
+    const GFX_MOTION *motion;
+    // Gives the scroll that the vertices' texture coordinates include, or
+    // nullptr. Interpolation does not blend it yet.
+    const VEC2 *uv_scroll;
+    // Identifies the quad across ticks, as Gfx_DrawQuad's id does.
+    uint64_t id;
+} GFX_OBJECT;
+
 typedef struct {
     int32_t width;
     int32_t height; // window pixels

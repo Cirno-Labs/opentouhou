@@ -280,8 +280,9 @@ static RESULT M_DumpDraws(const char *const path)
     for (int32_t i = 0; i < Gfx_GetQuadCount(); i++) {
         const GFX_QUAD_DRAW draw = Gfx_GetQuadDraw(i);
         DrawDump_Draw(
-            file, i, draw.view.pretransformed, nullptr, &draw.view.view.m[0][0],
-            &draw.view.projection.m[0][0]);
+            file, i, draw.view.pretransformed,
+            draw.has_world ? &draw.world.m[0][0] : nullptr,
+            &draw.view.view.m[0][0], &draw.view.projection.m[0][0]);
         for (int32_t k = 0; k < 4; k++) {
             const GFX_VERTEX *const vertex = &draw.vertices[k];
             DrawDump_Vertex(

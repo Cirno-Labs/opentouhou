@@ -5,11 +5,15 @@
 // Starts core/gfx with a backend that records what it draws, so that tests
 // can check the quads of a tick and how they blend between ticks.
 
+// Holds a quad of the screen: its vertices in its view's space, and its
+// world, the identity when has_world is false.
 typedef struct {
     GFX_VERTEX vertices[4];
     GFX_STATE state;
     GFX_TEXTURE *texture;
     GFX_PASS_VIEW view;
+    bool has_world;
+    MAT4 world;
 } GFX_RECORDED_QUAD;
 
 // Starts core/gfx on a 640 x 480 logical screen with the recording backend.

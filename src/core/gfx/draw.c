@@ -3,6 +3,7 @@
 #include "core/base/array.h"
 #include "core/base/assert.h"
 #include "core/base/hash_map.h"
+#include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/gfx/backend.h"
 #include "core/math/common.h"
@@ -15,11 +16,21 @@
 typedef struct {
     uint64_t id;
     int32_t view;
+    // Indexes the quad's world in the tick's objects, M_NONE without one.
+    int32_t object;
     bool has_motion;
     GFX_MOTION motion;
+    bool has_uv_scroll;
+    VEC2 uv_scroll;
     // Indexes the same quad in the tick before, M_NONE when it has none.
     int32_t partner;
 } M_QUAD;
+
+// Holds a quad's world and its vertex positions in the world's space.
+typedef struct {
+    MAT4 world;
+    VEC3 local[4];
+} M_OBJECT;
 
 // Identifies a camera across ticks: its id and where it draws. Has no
 // padding, because the map hashes it byte by byte.
@@ -65,6 +76,9 @@ typedef HASH_MAP(uint64_t, int32_t) M_QUAD_INDEX;
 typedef HASH_MAP(M_VIEW_KEY, M_KEY_VIEWS) M_VIEW_INDEX;
 typedef HASH_MAP(uint32_t, M_ID_VIEWS) M_VIEW_ID_INDEX;
 typedef ARRAY(int32_t) M_PARTNER_ARRAY;
+typedef ARRAY(M_OBJECT) M_OBJECT_ARRAY;
+typedef ARRAY(uint32_t) M_NUMBER_ARRAY;
+typedef ARRAY(GFX_PASS_OBJECT) M_RECORD_ARRAY;
 
 typedef struct {
     M_VERTEX_ARRAY vertices;
@@ -77,6 +91,11 @@ typedef struct {
     M_VIEW_ID_INDEX view_ids;
     // Indexes the same view in the tick before, M_NONE when it has none.
     M_PARTNER_ARRAY view_partners;
+    M_OBJECT_ARRAY objects;
+    // Gives each vertex its quad's record number for the backend, and the
+    // records from number 1 on.
+    M_NUMBER_ARRAY numbers;
+    M_RECORD_ARRAY records;
     GFX_COLOR clear;
     bool preserve;
     bool drawn;
@@ -106,6 +125,8 @@ typedef struct {
     M_PASS_VIEW_ARRAY pass_views;
     M_VERTEX_ARRAY blended;
     bool screen_16bit; // the depth the backend holds
+    bool takes_objects; // as the backend's takes_objects
+    bool warned_records;
 } M_FRONTEND;
 
 static M_FRONTEND m_Frontend;
@@ -134,6 +155,10 @@ static void M_InitTick(M_TICK *const tick)
     HashMap_Create(&tick->view_keys, &g_HeapAllocator);
     HashMap_Create(&tick->view_ids, &g_HeapAllocator);
     Array_Create(&tick->view_partners, &g_HeapAllocator);
+    Array_Create(&tick->objects, &g_HeapAllocator);
+    Array_Create(&tick->numbers, &g_HeapAllocator);
+    Array_Create(&tick->records, &g_HeapAllocator);
+    Array_Append(&tick->records, (GFX_PASS_OBJECT) {});
     tick->drawn = false;
     tick->cut = false;
 }
@@ -149,6 +174,10 @@ static void M_ClearTick(M_TICK *const tick)
     HashMap_Clear(&tick->view_keys);
     HashMap_Clear(&tick->view_ids);
     Array_Clear(&tick->view_partners);
+    Array_Clear(&tick->objects);
+    Array_Clear(&tick->numbers);
+    Array_Clear(&tick->records);
+    Array_Append(&tick->records, (GFX_PASS_OBJECT) {});
     tick->drawn = false;
     tick->cut = false;
 }
@@ -164,6 +193,9 @@ static void M_FreeTick(M_TICK *const tick)
     HashMap_Free(&tick->view_keys);
     HashMap_Free(&tick->view_ids);
     Array_Free(&tick->view_partners);
+    Array_Free(&tick->objects);
+    Array_Free(&tick->numbers);
+    Array_Free(&tick->records);
 }
 
 static void M_ReleaseRetired(void)
@@ -311,16 +343,38 @@ static void M_AddView(M_TICK *const tick, const GFX_VIEW *const view)
     Array_Append(&tick->views, *view);
 }
 
+// Returns the number of a new record of the current tick for a quad with
+// world in the current view, or 0 when the backend draws it with the world
+// applied.
+static uint32_t M_AddRecord(M_TICK *const tick, const MAT4 *const world)
+{
+    const GFX_VIEW *const view = &tick->views.items[m_Frontend.view];
+    if (!m_Frontend.takes_objects || view->pretransformed) {
+        return 0;
+    }
+    if (tick->records.count >= GFX_PASS_OBJECT_LIMIT) {
+        if (!m_Frontend.warned_records) {
+            m_Frontend.warned_records = true;
+            LOG_WARNING(
+                "A tick holds more than %d quads with a world",
+                GFX_PASS_OBJECT_LIMIT - 1);
+        }
+        return 0;
+    }
+    Array_Append(&tick->records, GfxObject_Project(world, view));
+    return (uint32_t)(tick->records.count - 1);
+}
+
 static void M_AddQuad(
     const GFX_STATE *const state, GFX_TEXTURE *const texture,
-    const GFX_VERTEX vertices[4], const GFX_MOTION *const motion,
-    const uint64_t id)
+    const GFX_VERTEX vertices[4], const GFX_OBJECT *const object)
 {
     if (!m_Frontend.in_tick) {
         return;
     }
     M_TICK *const tick = M_Current();
     const int32_t first = tick->vertices.count;
+    const uint64_t id = object->id;
     if (id != 0) {
         bool duplicate;
         *HashMap_GetOrPut(&tick->quad_ids, id, &duplicate) = tick->quads.count;
@@ -328,16 +382,41 @@ static void M_AddQuad(
         ASSERT(!duplicate);
 #endif
     }
+    const GFX_MOTION *const motion = object->motion;
+    const VEC2 *const uv_scroll = object->uv_scroll;
     Array_Append(
         &tick->quads,
         ((M_QUAD) {
             .id = id,
             .view = m_Frontend.view,
+            .object = object->world != nullptr ? tick->objects.count : M_NONE,
             .has_motion = motion != nullptr,
             .motion = motion != nullptr ? *motion : (GFX_MOTION) {},
+            .has_uv_scroll = uv_scroll != nullptr,
+            .uv_scroll = uv_scroll != nullptr ? *uv_scroll : (VEC2) {},
             .partner = M_NONE,
         }));
-    Array_AppendSlice(&tick->vertices, vertices, 4);
+    GFX_VERTEX drawn[4];
+    memcpy(drawn, vertices, sizeof(drawn));
+    uint32_t number = 0;
+    if (object->world != nullptr) {
+        M_OBJECT added = { .world = *object->world };
+        for (int32_t i = 0; i < 4; i++) {
+            added.local[i] = vertices[i].position;
+        }
+        Array_Append(&tick->objects, added);
+        number = M_AddRecord(tick, object->world);
+    }
+    if (object->world != nullptr && number == 0) {
+        for (int32_t i = 0; i < 4; i++) {
+            drawn[i].position =
+                Mat4_TransformCoord(vertices[i].position, object->world);
+        }
+    }
+    Array_AppendSlice(&tick->vertices, drawn, 4);
+    for (int32_t i = 0; i < 4; i++) {
+        Array_Append(&tick->numbers, number);
+    }
     GFX_BATCH *const last = tick->batches.count > m_Frontend.flushed
         ? &tick->batches.items[tick->batches.count - 1]
         : nullptr;
@@ -581,6 +660,41 @@ static void M_BlendSprite(
     }
 }
 
+// Sets positions to those of quad index of tick in its view's space.
+static void M_ViewPositions(
+    const M_TICK *const tick, const int32_t index, VEC3 positions[4])
+{
+    const M_QUAD *const quad = &tick->quads.items[index];
+    if (quad->object == M_NONE) {
+        for (int32_t i = 0; i < 4; i++) {
+            positions[i] = tick->vertices.items[index * 4 + i].position;
+        }
+        return;
+    }
+    const M_OBJECT *const object = &tick->objects.items[quad->object];
+    for (int32_t i = 0; i < 4; i++) {
+        positions[i] = Mat4_TransformCoord(object->local[i], &object->world);
+    }
+}
+
+// Moves the vertices of a quad with a world to the blend of the worlds of
+// previous and current, element by element.
+static void M_BlendWorld(
+    GFX_VERTEX vertices[4], const M_OBJECT *const previous,
+    const M_OBJECT *const current, const float t)
+{
+    MAT4 world;
+    for (int32_t row = 0; row < 4; row++) {
+        for (int32_t col = 0; col < 4; col++) {
+            world.m[row][col] = M_Lerp(
+                previous->world.m[row][col], current->world.m[row][col], t);
+        }
+    }
+    for (int32_t i = 0; i < 4; i++) {
+        vertices[i].position = Mat4_TransformCoord(current->local[i], &world);
+    }
+}
+
 static void M_BlendVertices(const float t)
 {
     const M_TICK *const current = M_Current();
@@ -590,22 +704,33 @@ static void M_BlendVertices(const float t)
         &m_Frontend.blended, current->vertices.items, current->vertices.count);
     for (int32_t i = 0; i < current->quads.count; i++) {
         const M_QUAD *const quad = &current->quads.items[i];
+        GFX_VERTEX *const vertices = &m_Frontend.blended.items[i * 4];
+        VEC3 to[4];
+        M_ViewPositions(current, i, to);
+        for (int32_t k = 0; k < 4; k++) {
+            vertices[k].position = to[k];
+        }
         if (quad->partner == M_NONE) {
             continue;
         }
         const M_QUAD *const old = &previous->quads.items[quad->partner];
-        GFX_VERTEX *const vertices = &m_Frontend.blended.items[i * 4];
+        if (quad->object != M_NONE && old->object != M_NONE) {
+            M_BlendWorld(
+                vertices, &previous->objects.items[old->object],
+                &current->objects.items[quad->object], t);
+            continue;
+        }
         if (quad->has_motion && old->has_motion) {
             M_BlendSprite(vertices, &old->motion, &quad->motion, t);
             continue;
         }
-        const GFX_VERTEX *const from =
-            &previous->vertices.items[quad->partner * 4];
+        VEC3 from[4];
+        M_ViewPositions(previous, quad->partner, from);
         for (int32_t k = 0; k < 4; k++) {
             vertices[k].position = (VEC3) {
-                M_Lerp(from[k].position.x, vertices[k].position.x, t),
-                M_Lerp(from[k].position.y, vertices[k].position.y, t),
-                M_Lerp(from[k].position.z, vertices[k].position.z, t),
+                M_Lerp(from[k].x, to[k].x, t),
+                M_Lerp(from[k].y, to[k].y, t),
+                M_Lerp(from[k].z, to[k].z, t),
             };
         }
     }
@@ -630,9 +755,20 @@ GFX_QUAD_DRAW Gfx_GetQuadDraw(const int32_t index)
 {
     const M_TICK *const tick = M_Current();
     const M_QUAD *const quad = Array_Get(&tick->quads, index);
-    GFX_QUAD_DRAW draw = { .view = tick->views.items[quad->view] };
+    GFX_QUAD_DRAW draw = {
+        .view = tick->views.items[quad->view],
+        .world = Mat4_Identity(),
+    };
     memcpy(
         draw.vertices, &tick->vertices.items[index * 4], sizeof(draw.vertices));
+    if (quad->object != M_NONE) {
+        const M_OBJECT *const object = &tick->objects.items[quad->object];
+        draw.has_world = true;
+        draw.world = object->world;
+        for (int32_t i = 0; i < 4; i++) {
+            draw.vertices[i].position = object->local[i];
+        }
+    }
     return draw;
 }
 
@@ -779,11 +915,19 @@ void Gfx_SetView(const GFX_VIEW *const view)
     M_AddView(tick, view);
 }
 
+void Gfx_DrawObject(
+    const GFX_STATE *const state, GFX_TEXTURE *const texture,
+    const GFX_VERTEX vertices[4], const GFX_OBJECT *const object)
+{
+    M_AddQuad(state, texture, vertices, object);
+}
+
 void Gfx_DrawQuad(
     const GFX_STATE *const state, GFX_TEXTURE *const texture,
     const GFX_VERTEX vertices[4], const uint64_t id)
 {
-    M_AddQuad(state, texture, vertices, nullptr, id);
+    const GFX_OBJECT object = { .id = id };
+    Gfx_DrawObject(state, texture, vertices, &object);
 }
 
 void Gfx_DrawSprite(
@@ -791,7 +935,8 @@ void Gfx_DrawSprite(
     const GFX_VERTEX vertices[4], const GFX_MOTION *const motion,
     const uint64_t id)
 {
-    M_AddQuad(state, texture, vertices, motion, id);
+    const GFX_OBJECT object = { .motion = motion, .id = id };
+    Gfx_DrawObject(state, texture, vertices, &object);
 }
 
 void Gfx_Clear(const uint32_t flags, const GFX_COLOR color)
@@ -876,7 +1021,7 @@ RESULT Gfx_Present(
         if (clear->at_batch > drawn) {
             m_Frontend.backend->draw(
                 m_Frontend.pass_views.items, current->batches.items + drawn,
-                clear->at_batch - drawn, m_Frontend.blended.items);
+                clear->at_batch - drawn, m_Frontend.blended.items, nullptr);
         }
         m_Frontend.backend->clear(
             clear->flags, clear->color,
@@ -886,7 +1031,7 @@ RESULT Gfx_Present(
     if (current->batches.count > drawn) {
         m_Frontend.backend->draw(
             m_Frontend.pass_views.items, current->batches.items + drawn,
-            current->batches.count - drawn, m_Frontend.blended.items);
+            current->batches.count - drawn, m_Frontend.blended.items, nullptr);
     }
     m_Frontend.backend->end_pass();
     return OK;
@@ -899,9 +1044,15 @@ void Gfx_Flush(void)
         return;
     }
     M_BuildPassViews(&tick->views);
+    const GFX_PASS_OBJECTS objects = {
+        .numbers = tick->numbers.items,
+        .records = tick->records.items,
+        .count = tick->records.count,
+    };
     m_Frontend.backend->draw(
         m_Frontend.pass_views.items, tick->batches.items + m_Frontend.flushed,
-        tick->batches.count - m_Frontend.flushed, tick->vertices.items);
+        tick->batches.count - m_Frontend.flushed, tick->vertices.items,
+        m_Frontend.takes_objects ? &objects : nullptr);
     m_Frontend.flushed = tick->batches.count;
 }
 
@@ -913,6 +1064,8 @@ void Gfx_StartDraw(
     m_Frontend.started = true;
     m_Frontend.width = width;
     m_Frontend.height = height;
+    m_Frontend.takes_objects =
+        backend->takes_objects != nullptr && backend->takes_objects();
     M_InitTick(&m_Frontend.ticks[0]);
     M_InitTick(&m_Frontend.ticks[1]);
     Array_Create(&m_Frontend.pass_views, &g_HeapAllocator);

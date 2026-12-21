@@ -16,6 +16,15 @@
 #define M_SAMPLER_LINEAR_MIN 2
 #define M_SAMPLER_LINEAR_MAG 4
 #define M_SAMPLER_COUNT 8
+// Lays out the object table: 5 RGBA32F texels per record, 204 records and
+// 4 texels of padding per row, as vertex.glsl reads it.
+#define M_TABLE_WIDTH 1024
+#define M_RECORD_TEXELS 5
+#define M_RECORDS_PER_ROW 204
+#define M_TABLE_UNIT 2
+
+static_assert(sizeof(GFX_PASS_OBJECT) == M_RECORD_TEXELS * 4 * sizeof(float));
+static_assert(GFX_PASS_OBJECT_LIMIT % M_RECORDS_PER_ROW == 0);
 
 // Lists the OpenGL functions the backend loads, by their name after "gl",
 // the field that holds them, their return type, then their parameters.
@@ -158,6 +167,15 @@
         GLint size, GLenum type, GLboolean normalized, GLsizei stride,         \
         const void *offset)                                                    \
     FUNCTION(                                                                  \
+        VertexAttribIPointer, vertex_attrib_ipointer, void, GLuint index,      \
+        GLint size, GLenum type, GLsizei stride, const void *offset)           \
+    FUNCTION(                                                                  \
+        VertexAttribI4ui, vertex_attrib_i4ui, void, GLuint index, GLuint x,    \
+        GLuint y, GLuint z, GLuint w)                                          \
+    FUNCTION(                                                                  \
+        DisableVertexAttribArray, disable_vertex_attrib_array, void,           \
+        GLuint index)                                                          \
+    FUNCTION(                                                                  \
         DrawElements, draw_elements, void, GLenum mode, GLsizei count,         \
         GLenum type, const void *offset)                                       \
     FUNCTION(                                                                  \
@@ -202,6 +220,7 @@ typedef struct {
     GLint screen_map;
     GLint view_projection;
     GLint depth;
+    GLint objects;
 } M_LOCATIONS;
 
 typedef struct {
@@ -212,6 +231,12 @@ typedef struct {
     GLuint vertex_buffer;
     GLuint index_buffer;
     GLuint rect_buffer;
+    GLuint number_buffer;
+    // Holds the records of the screen pass's quads with a world, rows rows
+    // high, of which the first uploaded records are current.
+    GLuint table;
+    int32_t table_rows;
+    int32_t uploaded;
     int32_t index_quads;
     int32_t rect_quads;
     GLuint samplers[M_SAMPLER_COUNT];
@@ -328,9 +353,11 @@ static RESULT M_CreateProgram(void)
     at->view_projection =
         gl->get_uniform_location(program, "u_view_projection");
     at->depth = gl->get_uniform_location(program, "u_depth");
+    at->objects = gl->get_uniform_location(program, "u_objects");
     gl->use_program(program);
     gl->uniform_1i(at->texture, 0);
     gl->uniform_1i(at->palette, 1);
+    gl->uniform_1i(at->objects, M_TABLE_UNIT);
     return OK;
 }
 
@@ -746,6 +773,22 @@ static RESULT M_Init(
     gl->enable_vertex_attrib_array(3);
     gl->vertex_attrib_pointer(
         3, 4, GL_FLOAT, GL_FALSE, sizeof(*m_Backend.rects), nullptr);
+    gl->gen_buffers(1, &m_Backend.number_buffer);
+    gl->bind_buffer(GL_ARRAY_BUFFER, m_Backend.number_buffer);
+    gl->vertex_attrib_ipointer(
+        4, 1, GL_UNSIGNED_INT, sizeof(uint32_t), nullptr);
+    gl->vertex_attrib_i4ui(4, 0, 0, 0, 0);
+    gl->gen_textures(1, &m_Backend.table);
+    gl->active_texture(GL_TEXTURE0 + M_TABLE_UNIT);
+    gl->bind_texture(GL_TEXTURE_2D, m_Backend.table);
+    gl->tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    gl->tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    gl->tex_parameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+    gl->tex_image_2d(
+        GL_TEXTURE_2D, 0, GL_RGBA32F, M_TABLE_WIDTH, 1, 0, GL_RGBA, GL_FLOAT,
+        nullptr);
+    gl->active_texture(GL_TEXTURE0);
+    m_Backend.table_rows = 1;
     gl->bind_buffer(GL_ELEMENT_ARRAY_BUFFER, m_Backend.index_buffer);
     M_EnsureIndices(1024);
     gl->gen_samplers(M_SAMPLER_COUNT, m_Backend.samplers);
@@ -778,6 +821,8 @@ static void M_Shutdown(void)
     gl->delete_buffers(1, &m_Backend.vertex_buffer);
     gl->delete_buffers(1, &m_Backend.index_buffer);
     gl->delete_buffers(1, &m_Backend.rect_buffer);
+    gl->delete_buffers(1, &m_Backend.number_buffer);
+    gl->delete_textures(1, &m_Backend.table);
     gl->delete_vertex_arrays(1, &m_Backend.vertex_array);
     gl->delete_program(m_Backend.program);
     Mem_Free(m_Backend.indices);
@@ -897,6 +942,10 @@ static void M_BeginPass(
     m_Backend.target = target;
     m_Backend.pass = pass;
     m_Backend.pass_output = *output;
+    if (pass == GFX_PASS_SCREEN) {
+        // The shader never reads record 0.
+        m_Backend.uploaded = 1;
+    }
     if (pass == GFX_PASS_SCREEN && preserve && target->drawn) {
         M_TARGET *const history = &m_Backend.history;
         if (history->framebuffer == 0
@@ -938,9 +987,61 @@ static void M_BeginPass(
         2.0f * output->offset_y / target->height - 1.0f);
 }
 
+// Uploads the rows of the object table that hold records not uploaded yet,
+// growing it first to hold every record of the tick.
+static void M_UploadRecords(const GFX_PASS_OBJECTS *const objects)
+{
+    if (objects->count <= m_Backend.uploaded) {
+        return;
+    }
+    const M_GL *const gl = &m_Backend.gl;
+    const int32_t rows =
+        (objects->count + M_RECORDS_PER_ROW - 1) / M_RECORDS_PER_ROW;
+    int32_t row = m_Backend.uploaded / M_RECORDS_PER_ROW;
+    gl->active_texture(GL_TEXTURE0 + M_TABLE_UNIT);
+    if (rows > m_Backend.table_rows) {
+        while (m_Backend.table_rows < rows) {
+            m_Backend.table_rows *= 2;
+        }
+        gl->tex_image_2d(
+            GL_TEXTURE_2D, 0, GL_RGBA32F, M_TABLE_WIDTH, m_Backend.table_rows,
+            0, GL_RGBA, GL_FLOAT, nullptr);
+        row = 0;
+    }
+    for (; row < rows; row++) {
+        const int32_t first = row * M_RECORDS_PER_ROW;
+        const int32_t count = MIN(M_RECORDS_PER_ROW, objects->count - first);
+        gl->tex_sub_image_2d(
+            GL_TEXTURE_2D, 0, 0, row, count * M_RECORD_TEXELS, 1, GL_RGBA,
+            GL_FLOAT, &objects->records[first]);
+    }
+    gl->active_texture(GL_TEXTURE0);
+    m_Backend.uploaded = objects->count;
+}
+
+// Gives the vertices from first on, count of them, their record numbers,
+// or 0 when objects is nullptr.
+static void M_SetNumbers(
+    const GFX_PASS_OBJECTS *const objects, const int32_t first,
+    const int32_t count)
+{
+    const M_GL *const gl = &m_Backend.gl;
+    if (objects == nullptr) {
+        gl->disable_vertex_attrib_array(4);
+        return;
+    }
+    M_UploadRecords(objects);
+    gl->bind_buffer(GL_ARRAY_BUFFER, m_Backend.number_buffer);
+    gl->buffer_data(
+        GL_ARRAY_BUFFER, (GLsizeiptr)count * (GLsizeiptr)sizeof(uint32_t),
+        objects->numbers + first, GL_STREAM_DRAW);
+    gl->enable_vertex_attrib_array(4);
+}
+
 static void M_Draw(
     const GFX_PASS_VIEW *const views, const GFX_BATCH *const batches,
-    const int32_t batch_count, const GFX_VERTEX *const vertices)
+    const int32_t batch_count, const GFX_VERTEX *const vertices,
+    const GFX_PASS_OBJECTS *const objects)
 {
     if (m_Backend.target == nullptr || batch_count <= 0) {
         return;
@@ -970,6 +1071,7 @@ static void M_Draw(
         GL_ARRAY_BUFFER,
         (GLsizeiptr)count * (GLsizeiptr)sizeof(*m_Backend.rects),
         m_Backend.rects, GL_STREAM_DRAW);
+    M_SetNumbers(objects, first, count);
     gl->bind_buffer(GL_ELEMENT_ARRAY_BUFFER, m_Backend.index_buffer);
     int32_t view = -1;
     for (int32_t i = 0; i < batch_count; i++) {
@@ -1075,6 +1177,11 @@ static RESULT M_ReadPixels(
     return OK;
 }
 
+static bool M_TakesObjects(void)
+{
+    return m_Backend.gl.viewport_indexedf != nullptr;
+}
+
 static RESULT M_SetScreen16Bit(const bool on)
 {
     const int32_t width = m_Backend.screen.width;
@@ -1101,6 +1208,7 @@ static const GFX_BACKEND m_GlBackend = {
     .blit_screen = M_BlitScreen,
     .read_pixels = M_ReadPixels,
     .set_screen_16bit = M_SetScreen16Bit,
+    .takes_objects = M_TakesObjects,
 };
 
 RESULT Gfx_Init(

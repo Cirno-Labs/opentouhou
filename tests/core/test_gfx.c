@@ -47,6 +47,12 @@ typedef struct {
     // are their x and y.
     bool readable;
     bool screen_16bit;
+    // Makes the backend take objects, and holds those of the last draw.
+    bool takes_objects;
+    bool has_objects;
+    uint32_t numbers[MAX_VERTICES];
+    GFX_PASS_OBJECT records[MAX_VERTICES / 4 + 1];
+    int32_t record_count;
 } RECORDING;
 
 static RECORDING m_Recording;
@@ -100,7 +106,8 @@ static void M_BeginPass(
 
 static void M_Draw(
     const GFX_PASS_VIEW *const views, const GFX_BATCH *const batches,
-    const int32_t batch_count, const GFX_VERTEX *const vertices)
+    const int32_t batch_count, const GFX_VERTEX *const vertices,
+    const GFX_PASS_OBJECTS *const objects)
 {
     M_Record(EVENT_DRAW, batch_count);
     const GFX_BATCH *const last = &batches[batch_count - 1];
@@ -118,6 +125,16 @@ static void M_Draw(
     }
     memcpy(
         m_Recording.views, views, sizeof(GFX_PASS_VIEW) * (size_t)view_count);
+    m_Recording.has_objects = objects != nullptr;
+    if (objects != nullptr) {
+        memcpy(
+            m_Recording.numbers, objects->numbers,
+            sizeof(uint32_t) * (size_t)m_Recording.vertex_count);
+        m_Recording.record_count = objects->count;
+        memcpy(
+            m_Recording.records, objects->records,
+            sizeof(GFX_PASS_OBJECT) * (size_t)objects->count);
+    }
 }
 
 static void M_Clear(
@@ -165,6 +182,11 @@ static RESULT M_ReadPixels(
     return OK;
 }
 
+static bool M_TakesObjects(void)
+{
+    return m_Recording.takes_objects;
+}
+
 static const GFX_BACKEND m_RecordingBackend = {
     .init = M_Init,
     .shutdown = M_Shutdown,
@@ -178,18 +200,25 @@ static const GFX_BACKEND m_RecordingBackend = {
     .blit_screen = M_BlitScreen,
     .read_pixels = M_ReadPixels,
     .set_screen_16bit = M_SetScreen16Bit,
+    .takes_objects = M_TakesObjects,
 };
 
 static const GFX_STATE m_Alpha = { .blend = GFX_BLEND_ALPHA };
 static const GFX_STATE m_Add = { .blend = GFX_BLEND_ADD };
 static const GFX_OUTPUT m_Output = { .width = WIDTH, .height = HEIGHT };
 
-static void M_Start(void)
+static void M_StartBackend(const bool takes_objects)
 {
     memset(&m_Recording, 0, sizeof(m_Recording));
+    m_Recording.takes_objects = takes_objects;
     CHECK(Result_Log(
         Gfx_InitBackend(&m_RecordingBackend, nullptr, WIDTH, HEIGHT),
         LOG_LEVEL_ERROR));
+}
+
+static void M_Start(void)
+{
+    M_StartBackend(false);
 }
 
 static void M_Stop(void)
@@ -474,6 +503,117 @@ TEST(a_drawn_quad_reads_back_with_its_view)
     CHECK_EQ_INT(second.view.id, 3);
     M_CheckNear(second.vertices[0].position.x, 8.0f);
     M_CheckNear(second.vertices[2].position.x, 12.0f);
+    M_Stop();
+}
+
+// Returns a world that turns a quarter turn about z and scales by 1.5,
+// then moves by x and y.
+static MAT4 M_World(const float x, const float y)
+{
+    MAT4 world = Mat4_Identity();
+    world.m[0][0] = 0.0f;
+    world.m[0][1] = 1.5f;
+    world.m[1][0] = -1.5f;
+    world.m[1][1] = 0.0f;
+    world.m[3][0] = x;
+    world.m[3][1] = y;
+    return world;
+}
+
+static void M_CheckSameFloat(const float actual, const float expected)
+{
+    if (memcmp(&actual, &expected, sizeof(float)) != 0) {
+        TEST_FAIL("expected %a, got %a", expected, actual);
+    }
+}
+
+static GFX_VIEW M_CameraView(void)
+{
+    GFX_VIEW view = GfxView_GetScreen();
+    view.id = 2;
+    view.view = Mat4_LookAtLH(
+        (VEC3) { 1.0f, 2.0f, -30.0f }, (VEC3) { 0.0f, 0.0f, 0.0f },
+        (VEC3) { 0.0f, 1.0f, 0.0f });
+    view.projection = Mat4_PerspectiveFovLH(0.5f, 4.0f / 3.0f, 1.0f, 100.0f);
+    return view;
+}
+
+TEST(a_quad_with_a_world_comes_with_it_applied_to_a_plain_backend)
+{
+    M_Start();
+    Gfx_BeginTick((GFX_COLOR) {});
+    const GFX_VIEW view = M_CameraView();
+    Gfx_SetView(&view);
+    GFX_VERTEX vertices[4];
+    M_Quad(vertices, -2.0f, -2.0f, 4.0f);
+    const MAT4 world = M_World(3.0f, 5.0f);
+    const GFX_OBJECT object = { .world = &world, .id = 7 };
+    Gfx_DrawObject(&m_Alpha, nullptr, vertices, &object);
+    Gfx_EndTick();
+    CHECK(!m_Recording.has_objects);
+    for (int32_t i = 0; i < 4; i++) {
+        const VEC3 expected = Mat4_TransformCoord(vertices[i].position, &world);
+        M_CheckSameFloat(m_Recording.vertices[i].position.x, expected.x);
+        M_CheckSameFloat(m_Recording.vertices[i].position.y, expected.y);
+        M_CheckSameFloat(m_Recording.vertices[i].position.z, expected.z);
+    }
+    const GFX_QUAD_DRAW drawn = Gfx_GetQuadDraw(0);
+    CHECK(drawn.has_world);
+    M_CheckSameFloat(drawn.world.m[3][1], 5.0f);
+    M_CheckSameFloat(drawn.vertices[2].position.x, 2.0f);
+    M_Stop();
+}
+
+TEST(a_backend_that_takes_objects_gets_local_vertices_and_records)
+{
+    M_StartBackend(true);
+    Gfx_BeginTick((GFX_COLOR) {});
+    const GFX_VIEW view = M_CameraView();
+    Gfx_SetView(&view);
+    M_Draw4(&m_Alpha, nullptr, 0.0f, 3);
+    GFX_VERTEX vertices[4];
+    M_Quad(vertices, -2.0f, -2.0f, 4.0f);
+    const MAT4 world = M_World(3.0f, 5.0f);
+    const GFX_OBJECT object = { .world = &world, .id = 7 };
+    Gfx_DrawObject(&m_Alpha, nullptr, vertices, &object);
+    Gfx_EndTick();
+    CHECK(m_Recording.has_objects);
+    CHECK_EQ_INT(m_Recording.record_count, 2);
+    for (int32_t i = 0; i < 4; i++) {
+        CHECK_EQ_INT(m_Recording.numbers[i], 0);
+        CHECK_EQ_INT(m_Recording.numbers[4 + i], 1);
+        M_CheckSameFloat(
+            m_Recording.vertices[4 + i].position.x, vertices[i].position.x);
+    }
+    const GFX_PASS_OBJECT expected = GfxObject_Project(&world, &view);
+    CHECK(memcmp(&m_Recording.records[1], &expected, sizeof(expected)) == 0);
+    M_Present(1.0f);
+    CHECK(!m_Recording.has_objects);
+    const VEC3 corner = Mat4_TransformCoord(vertices[2].position, &world);
+    M_CheckSameFloat(m_Recording.vertices[6].position.x, corner.x);
+    M_CheckSameFloat(m_Recording.vertices[6].position.y, corner.y);
+    M_Stop();
+}
+
+TEST(worlds_blend_element_by_element)
+{
+    M_StartBackend(true);
+    GFX_VERTEX vertices[4];
+    M_Quad(vertices, -2.0f, -2.0f, 4.0f);
+    for (int32_t tick = 0; tick < 2; tick++) {
+        Gfx_BeginTick((GFX_COLOR) {});
+        const MAT4 world = M_World(tick * 8.0f, 0.0f);
+        const GFX_OBJECT object = { .world = &world, .id = 7 };
+        Gfx_DrawObject(&m_Alpha, nullptr, vertices, &object);
+        Gfx_EndTick();
+    }
+    M_Present(0.25f);
+    const MAT4 world = M_World(2.0f, 0.0f);
+    for (int32_t i = 0; i < 4; i++) {
+        const VEC3 expected = Mat4_TransformCoord(vertices[i].position, &world);
+        M_CheckNear(m_Recording.vertices[i].position.x, expected.x);
+        M_CheckNear(m_Recording.vertices[i].position.y, expected.y);
+    }
     M_Stop();
 }
 

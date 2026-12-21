@@ -57,6 +57,19 @@ typedef struct {
     VEC4 world_view_z;
 } GFX_PASS_OBJECT;
 
+// Holds the objects of the screen pass's quads: for each vertex, the number
+// of its quad's record, 0 for none, and the records of the tick so far,
+// from number 1. Record 0 is unused.
+typedef struct {
+    const uint32_t *numbers;
+    const GFX_PASS_OBJECT *records;
+    int32_t count;
+} GFX_PASS_OBJECTS;
+
+// Bounds the records of one tick, record 0 included: a quad with a world
+// past it is drawn with its world applied on the CPU.
+#define GFX_PASS_OBJECT_LIMIT (204 * 2048)
+
 // Holds consecutive quads that share a state, a texture and a view.
 // first and count are in vertices, 4 per quad.
 typedef struct {
@@ -67,10 +80,13 @@ typedef struct {
     int32_t count;
 } GFX_BATCH;
 
-// Holds a quad as it was drawn: its vertices and the view it was drawn in.
+// Holds a quad as it was drawn: its vertices, the view it was drawn in,
+// and its world, the identity when has_world is false.
 typedef struct {
     GFX_VERTEX vertices[4];
     GFX_VIEW view;
+    bool has_world;
+    MAT4 world;
 } GFX_QUAD_DRAW;
 
 struct GFX_BACKEND {
@@ -93,10 +109,12 @@ struct GFX_BACKEND {
         GFX_PASS pass, GFX_COLOR clear, const GFX_PASS_OUTPUT *output,
         bool preserve);
     // Draws batches, whose vertices are in vertices and whose views are in
-    // views.
+    // views. objects is nullptr in the window pass, and in a screen pass of
+    // a backend that does not take objects.
     void (*draw)(
         const GFX_PASS_VIEW *views, const GFX_BATCH *batches,
-        int32_t batch_count, const GFX_VERTEX *vertices);
+        int32_t batch_count, const GFX_VERTEX *vertices,
+        const GFX_PASS_OBJECTS *objects);
     // Clears the view's viewport, its scissor rect: the color with
     // GFX_CLEAR_COLOR, the depth to 1 with GFX_CLEAR_DEPTH.
     void (*clear)(uint32_t flags, GFX_COLOR color, const GFX_PASS_VIEW *view);
@@ -114,6 +132,10 @@ struct GFX_BACKEND {
     // Sets Gfx_SetScreen16Bit's depth between passes, clearing the screen.
     // nullptr accepts it.
     RESULT (*set_screen_16bit)(bool on);
+    // Returns whether the screen pass projects quads with a world through
+    // their records, as their vertices then stay in the world's space.
+    // nullptr takes none: their vertices come with the world applied.
+    bool (*takes_objects)(void);
 };
 
 extern const GFX_BACKEND g_GfxBackendNull;

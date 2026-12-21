@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-import json
+"""Embeds GLSL sources as NUL-terminated char arrays, which have no length
+limit, unlike string literals."""
+
 import sys
 from pathlib import Path
 
@@ -9,11 +11,14 @@ def main() -> None:
     declarations: list[str] = []
     for source in sys.argv[2:]:
         path = Path(source)
-        literal = "\n".join(
-            json.dumps(line + "\n") for line in path.read_text().splitlines()
-        )
+        data = path.read_text().encode() + b"\0"
+        rows = [
+            "    " + ", ".join(str(byte) for byte in data[i : i + 16]) + ","
+            for i in range(0, len(data), 16)
+        ]
+        body = "\n".join(rows)
         declarations.append(
-            f"static const char m_{path.stem.title()}Shader[] =\n{literal};\n"
+            f"static const char m_{path.stem.title()}Shader[] = {{\n{body}\n}};\n"
         )
     output.write_text("\n".join(declarations))
 
