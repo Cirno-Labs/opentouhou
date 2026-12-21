@@ -56,7 +56,10 @@ th09_tests = {
       'sources': th09_anm,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    'th09/network': {'deps': [sdl3, core_net_dep]},
+    'th09/network': {
+      'sources': ['../net_backend_fake.c'],
+      'deps': [sdl3, core_net_dep],
+    },
     'th09/playfield': {'deps': [test_deps]},
     'th09/progress': {},
     'th09/replay': {},

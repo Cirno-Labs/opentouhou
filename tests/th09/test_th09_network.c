@@ -542,6 +542,17 @@ TEST(a_host_waits_for_its_guest_without_timing_out)
     M_Leave();
 }
 
+TEST(silence_expires_on_the_six_hundredth_poll)
+{
+    CHECK_EQ_INT(NETWORK_TIMEOUT, 600);
+    M_Join();
+    M_Poll(NETWORK_TIMEOUT - 1);
+    CHECK(!Network_HasFailed());
+    Network_Poll();
+    CHECK(Network_HasFailed());
+    M_Leave();
+}
+
 // Joins and plays frame 0, whose check this side sends, and answers it
 // with the check of a game state that differs as change makes it.
 static void M_DesyncBy(void (*const change)(int32_t delta))
