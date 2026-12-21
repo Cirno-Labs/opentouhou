@@ -1,5 +1,10 @@
 # th04 changelog
 
+## Unreleased
+
+- Added `--tick-rate` to run the game slowly, which shows the
+  smoothing between frames on a 60 Hz or 30 Hz screen.
+
 ## 1.1.0 (2026-12-14)
 
 - Fixed `--help` beside a mistyped option, which reported the mistake

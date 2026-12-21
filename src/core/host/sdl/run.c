@@ -39,6 +39,7 @@ static_assert((int)SDL_HOST_FAILURE == (int)SDL_APP_FAILURE);
 
 typedef struct {
     FOLDERS_INPUT folders;
+    int32_t tick_rate;
     bool version;
 } M_ARGS;
 
@@ -53,6 +54,11 @@ static const ARG_OPTION m_Options[] = {
     ARG_STRING_OF(
         M_ARGS, "--user-dir", folders.user_dir, "<dir>",
         "keep settings, scores and replays in <dir>"),
+    ARG_INT_OF(
+        M_ARGS, "--tick-rate", tick_rate, "<n>",
+        "run <n> game ticks per second, 1 to 60; below 60 the game plays "
+        "slowly while the screen keeps its own rate",
+        ARG_FALLBACK_INT(HOST_TICK_RATE)),
     ARG_FLAG_OF(
         M_ARGS, "--version", version, "print the version and quit",
         ARG_STANDALONE),
@@ -140,6 +146,12 @@ static RESULT M_Init(const int argc, char *const argv[], bool *const done)
     }
     if (*done) {
         return OK;
+    }
+    FAIL_IF(
+        args.tick_rate < 1 || args.tick_rate > HOST_TICK_RATE,
+        "--tick-rate must be 1 to %d", HOST_TICK_RATE);
+    if (args.tick_rate != HOST_TICK_RATE) {
+        SdlHost_SetTickRate(args.tick_rate);
     }
     const RESULT found_folders = SdlHost_FindFolders(&args.folders, m_Desc->id);
     const bool found = Result_Log(found_folders, LOG_LEVEL_ERROR);
