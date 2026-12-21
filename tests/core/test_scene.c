@@ -172,10 +172,13 @@ TEST(the_first_apply_begins_the_first_scene)
 TEST(a_switch_waits_for_the_apply)
 {
     M_Setup();
+    CHECK(!Scene_IsSwitching());
     Scene_Notify(SCENE_EVENT_START);
     CHECK_EQ_STR(m_Log, "");
     CHECK(Scene_IsOpen(SCENE_MENU));
+    CHECK(Scene_IsSwitching());
     CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    CHECK(!Scene_IsSwitching());
     CHECK_EQ_STR(m_Log, "-M+P");
     CHECK_EQ_INT(m_Next, SCENE_PLAY);
     CHECK_EQ_INT(m_From, SCENE_MENU);
