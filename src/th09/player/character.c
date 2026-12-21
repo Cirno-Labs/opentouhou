@@ -3,6 +3,7 @@
 #include "th09/anm.h"
 #include "th09/ascii.h"
 #include "th09/buttons.h"
+#include "th09/effect_pool.h"
 #include "th09/enemy/pool.h"
 #include "th09/game_time.h"
 #include "th09/gui.h"
@@ -29,6 +30,8 @@
 #define M_DRAW2_PRIORITY 0xe
 #define M_SPARE PLAYER_AREA_COUNT
 #define M_ENTRY_FRAMES 30
+// The etama.anm script of the drop of kind 0; the others follow.
+#define M_DROP_SCRIPT (EFFECT_FIRST_SCRIPT + 0x46)
 #define M_DEATH_FRAMES 60
 #define M_FOCUS_EFFECT 7
 #define M_RESERVED_FOCUS 0
@@ -578,7 +581,7 @@ void Player_AddDrop(const SIDE_ID side, const int32_t kind, const VEC3 pos)
         drop->pos = pos;
         drop->velocity = (VEC3) { 0.0f, -1.5f, 0.0f };
         drop->shown = true;
-        // bullet_pool: start etama.anm's script 0x46 + kind at the origin.
+        Anm_StartScriptAtOrigin(&drop->vm, M_DROP_SCRIPT + kind);
         return;
     }
 }
