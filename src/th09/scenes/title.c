@@ -451,6 +451,7 @@ static RESULT M_Begin(const SCENE from)
         ANM_SLOT_RESULT_TEXT, "resulttext.anm", MENU_FIRST_RESULT_TEXT_SPRITE));
     Menu_StartHelp();
     ScreenEffect_FadeIn(70, 0xffffff);
+    ScreenEffect_EndDialogueFade();
     title->added = true;
     return OK;
 }

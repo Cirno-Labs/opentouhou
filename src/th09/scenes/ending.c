@@ -5,6 +5,7 @@
 #include "th09/menu.h"
 #include "th09/progress.h"
 #include "th09/scene.h"
+#include "th09/screen_effect.h"
 #include "th09/session.h"
 #include "th09/sound.h"
 
@@ -638,8 +639,7 @@ static RESULT M_Begin(const SCENE from)
     const int32_t character = g_Session->run.characters[SIDE_P1];
     ASSERT(character >= 0 && character < ENDING_COUNT);
     MUST(M_Load(ending, g_EndingPaths[character]));
-    // screen_effect: ends the white fade-out of the last dialogue, which
-    // the original keeps in g_Unknown4a7c80.
+    ScreenEffect_EndDialogueFade();
     return OK;
 }
 

@@ -628,7 +628,7 @@ static M_RUN M_RunInstrs(GUI_NEXT *const next)
             Sound_FadeOutMusic(4.0f);
             break;
         case GUI_MSG_OP_FADE_OUT_SCREEN:
-            ScreenEffect_FadeOutScreen(300, 0x00ffffff);
+            ScreenEffect_StartDialogueFade();
             break;
         case GUI_MSG_OP_NEXT_SCENE:
             *next = M_NextScene();
