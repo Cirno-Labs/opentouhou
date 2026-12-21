@@ -70,7 +70,7 @@ RESULT Gfx_ReadScreenRect(
             || source.height > height - source.y,
         "The rectangle is outside the screen");
     Gfx_Flush();
-    IMAGE screen;
+    IMAGE screen = {};
     MUST(backend->read_pixels(GFX_PASS_SCREEN, &g_HeapAllocator, &screen));
     if (screen.width != width || screen.height != height) {
         Image_Free(&screen);
