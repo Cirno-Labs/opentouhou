@@ -28,17 +28,72 @@ static float M_Bits(const int32_t value)
     return f;
 }
 
-// Writes world01.std, stage 0's, with no objects and the instructions
-// given, and world01.anm with one script.
-static void M_WriteWorld(const STAGE_INSTR *const script, const int32_t count)
+static void M_PutI16(uint8_t *const at, const int16_t value)
 {
-    static uint8_t bytes[M_HEADER_SIZE + 16 + 20 * M_MAX_INSTRS];
+    memcpy(at, &value, 2);
+}
+
+static void M_PutVec3(uint8_t *const at, const VEC3 value)
+{
+    memcpy(at, &value, 12);
+}
+
+// A quad of the test object: a sprite pos, width wide, or a line from
+// pos to end. Script 0 shows sprite 0; script 1 also projects it by hand.
+typedef struct {
+    STAGE_QUAD_TYPE type;
+    int16_t script;
+    VEC3 pos;
+    VEC3 end;
+    float width;
+} M_QUAD;
+
+// Writes at object an object on layer 0 of the quads given and returns
+// its size.
+static int32_t M_WriteObject(
+    uint8_t *const object, const M_QUAD *const quads, const int32_t count)
+{
+    uint8_t *at = object + 0x1c;
+    for (int32_t i = 0; i < count; i++) {
+        const M_QUAD *const quad = &quads[i];
+        const bool line = quad->type == STAGE_QUAD_LINE;
+        M_PutI16(at, (int16_t)quad->type);
+        M_PutI16(at + 2, line ? 36 : 28);
+        M_PutI16(at + 4, quad->script);
+        M_PutVec3(at + 8, quad->pos);
+        if (line) {
+            M_PutVec3(at + 20, quad->end);
+        }
+        memcpy(at + (line ? 32 : 20), &quad->width, 4);
+        at += line ? 36 : 28;
+    }
+    M_PutI16(at, -1);
+    M_PutI16(at + 2, 4);
+    return (int32_t)(at + 4 - object);
+}
+
+// Writes world01.std, stage 0's, with the instructions given and, with
+// quads, one object of them placed at the origin. Writes world01.anm
+// with the two scripts that M_QUAD names.
+static void M_WriteWorld(
+    const STAGE_INSTR *const script, const int32_t count,
+    const M_QUAD *const quads, const int32_t quad_count)
+{
+    static uint8_t bytes[M_HEADER_SIZE + 0x100 + 20 * M_MAX_INSTRS];
     memset(bytes, 0, sizeof(bytes));
-    const int32_t instances = M_HEADER_SIZE;
-    const int32_t instrs = M_HEADER_SIZE + 16;
+    int32_t instances = M_HEADER_SIZE;
+    if (quad_count > 0) {
+        const int32_t object = M_HEADER_SIZE + 4;
+        M_PutI16(bytes, 1);
+        memcpy(&bytes[M_HEADER_SIZE], &object, 4);
+        instances = object + M_WriteObject(&bytes[object], quads, quad_count);
+        memset(&bytes[instances + 16], 0xff, 2);
+    } else {
+        memset(&bytes[instances], 0xff, 2);
+    }
+    const int32_t instrs = instances + (quad_count > 0 ? 32 : 16);
     memcpy(&bytes[4], &instances, 4);
     memcpy(&bytes[8], &instrs, 4);
-    memset(&bytes[instances], 0xff, 2);
     for (int32_t i = 0; i < count; i++) {
         uint8_t *const at = &bytes[instrs + 20 * i];
         memcpy(at, &script[i].frame, 4);
@@ -51,27 +106,45 @@ static void M_WriteWorld(const STAGE_INSTR *const script, const int32_t count)
     AnmBuilder_Init(&builder);
     ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 16, 16, "@");
     AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 16.0f, 16.0f);
-    AnmBuilder_End(anm, AnmBuilder_BeginScript(anm, 0));
+    for (int32_t i = 0; i < 2; i++) {
+        const int32_t anm_script = AnmBuilder_BeginScript(anm, i);
+        AnmBuilder_Instr(anm, anm_script, 3, 0, 0, (uint32_t[]) { 0 }, 1);
+        if (i == 1) {
+            const uint32_t mode[] = { 2 };
+            AnmBuilder_Instr(anm, anm_script, 25, 0, 0, mode, 1);
+        }
+        // Stops shown: the end would hide the sprite.
+        AnmBuilder_Instr(anm, anm_script, 20, 0, 0, nullptr, 0);
+        AnmBuilder_End(anm, anm_script);
+    }
     AnmBuilder_WriteFile(&builder, m_Directory, "world01.anm");
 }
 
-// Registers both sides on a script of count instructions.
-static void M_Setup(
+// Registers both sides on a script of count instructions, with an object
+// of the quads given, or none.
+static void M_SetupWith(
     const char *const case_name, const STAGE_INSTR *const script,
-    const int32_t count)
+    const int32_t count, const M_QUAD *const quads, const int32_t quad_count)
 {
     Playfield_Reset();
     GfxRecorder_Start();
     GameTime_Resume();
     Session_Reset();
     m_Directory = TestDir_Prepare(case_name);
-    M_WriteWorld(script, count);
+    M_WriteWorld(script, count, quads, quad_count);
     Th09Data_OpenFiles(m_Directory);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
         CHECK(Result_Log(Stage_Register(side), LOG_LEVEL_ERROR));
     }
+}
+
+static void M_Setup(
+    const char *const case_name, const STAGE_INSTR *const script,
+    const int32_t count)
+{
+    M_SetupWith(case_name, script, count, nullptr, 0);
 }
 
 static void M_Teardown(void)
@@ -292,5 +365,54 @@ TEST(a_stage_start_keeps_the_views_from_blending_for_a_tick)
     CHECK(GfxRecorder_BlendView(0.5f, 0)->view.m[3][0] == 4.0f);
     M_DrawCamera(8.0f, false);
     CHECK(GfxRecorder_BlendView(0.5f, 0)->view.m[3][0] == 6.0f);
+    M_Teardown();
+}
+
+static void M_Draw(void)
+{
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+}
+
+TEST(a_line_quad_end_past_the_fog_keeps_the_colors_of_the_stack)
+{
+    // The start lies 200 from the eye, the end 204: only the start lies
+    // within the fog.
+    const STAGE_INSTR script[] = {
+        { 0, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
+        { 0, STAGE_OP_EYE, { 0.0f, 0.0f, -200.0f } },
+        { 0, STAGE_OP_AT, { 0.0f, 0.0f, 1.0f } },
+        { 0, STAGE_OP_UP, { 0.0f, 1.0f, 0.0f } },
+        { 0, STAGE_OP_FOV, { 1.0f, 0.0f, 0.0f } },
+        { 0, STAGE_OP_FOG, { M_Bits((int32_t)0xff808080), 100.0f, 202.0f } },
+        { -1, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
+    };
+    const M_QUAD line = {
+        .type = STAGE_QUAD_LINE,
+        .end = { 0.0f, 40.0f, 0.0f },
+        .width = 20.0f,
+    };
+    M_SetupWith("line_fog", script, 7, &line, 1);
+    // The camera's direction follows on the tick after the script's.
+    M_Run(2);
+    M_Draw();
+    // One line quad per side.
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
+    // The end's vertices keep the colors that the original's stack holds
+    // at the first draw, cleared: 0xf81203 at the strip's third vertex,
+    // 0x800000 at its fourth. The quad holds them in corners 3 and 2.
+    const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(0);
+    CHECK(quad->vertices[0].color.alpha != 0);
+    const GFX_COLOR third = quad->vertices[3].color;
+    const GFX_COLOR fourth = quad->vertices[2].color;
+    CHECK_EQ_INT(third.red, 0xf8);
+    CHECK_EQ_INT(third.green, 0x12);
+    CHECK_EQ_INT(third.blue, 0x03);
+    CHECK_EQ_INT(third.alpha, 0);
+    CHECK_EQ_INT(fourth.red, 0x80);
+    CHECK_EQ_INT(fourth.green, 0);
+    CHECK_EQ_INT(fourth.blue, 0);
+    CHECK_EQ_INT(fourth.alpha, 0);
     M_Teardown();
 }

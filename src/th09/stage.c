@@ -50,10 +50,15 @@ static STAGE m_Stages[SIDE_SHARED];
 const STAGE *const g_Stages = m_Stages;
 
 static M_ELEMS m_Elems[SIDE_SHARED];
-// The last line quad's start and end colors. Past the far plane a line end
-// keeps the previous one's color. Each of a side's two stage draws starts
-// at black, as the original's vertices on the stack held zeros.
-static uint32_t m_LineColors[2];
+// The colors that the last line quad gave its 4 vertices. The original
+// builds each line quad in the same vertices on its stack, and a pair past
+// the fog's far plane only clears its alpha, keeping the colors before.
+static uint32_t m_LineColors[4];
+// What the original's line vertices hold when a side's first stage draw
+// starts: left on its stack by an earlier call. Its second starts with
+// zeros.
+static const uint32_t m_FirstLineColors[4] = { 0x10, 0x1, 0xf81203, 0x800000 };
+
 // The layers' depth test, shared by both sides: P2's layers 2 and 3 draw
 // after P1's second draw has turned it off.
 static GFX_DEPTH_TEST m_DepthTest = GFX_DEPTH_ALWAYS;
@@ -993,7 +998,7 @@ static void M_DrawProjected(
 
 // Sets a pair of vertices of a line quad: at pos, half wide across the
 // screen, in the sprite's color faded into the fog. Past the far plane
-// the pair keeps the color in kept, made clear.
+// the pair keeps the colors in kept, made clear.
 static void M_PlaceLineEnd(
     const STAGE *const stage, const ANM_VM *const vm,
     const GFX_VIEW *const view, const VEC3 origin, const VEC3 pos,
@@ -1007,15 +1012,18 @@ static void M_PlaceLineEnd(
     pair[0].pos = center;
     pair[1].pos.x = Vec3_Length(Vec3_Sub(edge, center)) / 2.0f;
     const float distance = Vec3_Length(Vec3_Sub(pos, M_Eye(stage)));
-    uint32_t color = vm->color;
-    if (stage->fog.current.near < distance) {
-        const float depth = M_FogDepth(stage, distance);
-        const uint32_t clear = *kept & 0xffffffu;
-        color = depth < 1.0f ? M_FadeIntoFog(stage, color, depth) : clear;
+    const bool fogged = stage->fog.current.near < distance;
+    const float depth = fogged ? M_FogDepth(stage, distance) : 0.0f;
+    if (fogged && depth >= 1.0f) {
+        kept[0] &= 0xffffffu;
+        kept[1] &= 0xffffffu;
+    } else {
+        const uint32_t color = vm->color;
+        kept[0] = fogged ? M_FadeIntoFog(stage, color, depth) : color;
+        kept[1] = kept[0];
     }
-    *kept = color;
-    pair[0].color = color;
-    pair[1].color = color;
+    pair[0].color = kept[0];
+    pair[1].color = kept[1];
 }
 
 // Draws a line quad: a strip from its start to its end, its width at
@@ -1036,7 +1044,7 @@ static void M_DrawLine(
     M_PlaceLineEnd(
         stage, vm, view, *origin, start, width, &m_LineColors[0], vertices);
     M_PlaceLineEnd(
-        stage, vm, view, *origin, end, width, &m_LineColors[1], &vertices[2]);
+        stage, vm, view, *origin, end, width, &m_LineColors[2], &vertices[2]);
     const VEC3 a = vertices[0].pos;
     const VEC3 b = vertices[2].pos;
     const float half_a = vertices[1].pos.x;
@@ -1204,7 +1212,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
         .color =
             M_Rgba(modulate ? M_Modulate(color, stage->tint, false) : color),
     };
-    m_LineColors[0] = m_LineColors[1] = 0;
+    memcpy(m_LineColors, m_FirstLineColors, sizeof(m_LineColors));
     if (stage->spell_card.state <= 1) {
         M_DrawLayer(stage, 0);
         M_DrawLayer(stage, 1);
@@ -1217,7 +1225,7 @@ static CHAIN_STATUS M_Draw2(void *const arg)
 {
     STAGE *const stage = arg;
     const SIDE_ID side = M_Side(stage);
-    m_LineColors[0] = m_LineColors[1] = 0;
+    memset(m_LineColors, 0, sizeof(m_LineColors));
     if (stage->spell_card.state <= 1) {
         M_DrawLayer(stage, 2);
         M_DrawLayer(stage, 3);
