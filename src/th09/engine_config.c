@@ -10,6 +10,7 @@ static const CONFIG_OPTION m_Options[] = {
     CONFIG_BOOL(
         ENGINE_CONFIG, "text_layout", "measure_at_sprite_scale",
         text_layout.measure_at_sprite_scale, true),
+    NOTE_CONFIG_OPTIONS(ENGINE_CONFIG, notes),
 };
 
 static const CONFIG_SCHEMA m_Schema =

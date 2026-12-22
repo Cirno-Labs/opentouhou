@@ -13,6 +13,7 @@
 #include "core/host.h"
 #include "core/scene.h"
 #include "stg/chain.h"
+#include "stg/note.h"
 
 #include <string.h>
 
@@ -88,6 +89,7 @@ bool Game_Tick(const BUTTONS_SAMPLE input[BUTTONS_PLAYER_COUNT])
         Ascii_SetFrameRate(tick_rate);
     }
     Chain_RunDraw();
+    Note_Draw();
     return true;
 }
 

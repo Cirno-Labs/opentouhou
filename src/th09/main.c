@@ -22,6 +22,7 @@
 #include "core/host.h"
 #include "core/host/sdl.h"
 #include "core/vfs.h"
+#include "stg/note.h"
 #include "stg/random.h"
 #include "stg/replay_files.h"
 
@@ -58,6 +59,7 @@ static RESULT M_Init(void)
     EngineConfig_Load(Host_GetFiles());
     MUST(Data_Mount());
     MUST(Anm_InitText(g_EngineConfig->text.font));
+    Note_Init(&g_EngineConfig->notes, g_EngineConfig->text.font);
     Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
     Saves_Load();
     M_KeepDemos();
@@ -109,6 +111,7 @@ static void M_Shutdown(void)
     Result_Log(Saves_Write(), LOG_LEVEL_WARNING);
     Saves_Free();
     Sound_Shutdown();
+    Note_Shutdown();
     Anm_ShutdownText();
     EngineConfig_Free();
 }
