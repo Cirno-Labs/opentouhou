@@ -6,6 +6,15 @@
 
 static uint16_t m_SeenWord;
 
+static char m_Log[4];
+static int32_t m_LogLength;
+
+static CHAIN_STATUS M_Log(void *const arg)
+{
+    m_Log[m_LogLength++] = *(const char *)arg;
+    return CHAIN_CONTINUE;
+}
+
 static CHAIN_STATUS M_See(void *const arg)
 {
     m_SeenWord = g_Buttons->word;
@@ -21,5 +30,23 @@ TEST(tick_reads_the_buttons_before_the_other_calcs)
     const BUTTONS_SAMPLE input = { .shoot = true, .left = true };
     CHECK(Game_Tick(&input));
     CHECK_EQ_INT(m_SeenWord, BUTTONS_MASK_shoot | BUTTONS_MASK_left);
+    Game_Shutdown();
+}
+
+TEST(an_element_runs_ahead_of_those_at_its_priority)
+{
+    CHECK(Result_Ignore(Game_Init()));
+    m_LogLength = 0;
+    CHAIN_ELEM first;
+    CHAIN_ELEM second;
+    Chain_InitElem(&first, M_Log, "1");
+    Chain_InitElem(&second, M_Log, "2");
+    CHECK(Result_Ignore(Chain_AddCalc(&first, 1)));
+    CHECK(Result_Ignore(Chain_AddCalc(&second, 1)));
+    const BUTTONS_SAMPLE input = {};
+    CHECK(Game_Tick(&input));
+    CHECK_EQ_INT(m_LogLength, 2);
+    CHECK_EQ_INT(m_Log[0], '2');
+    CHECK_EQ_INT(m_Log[1], '1');
     Game_Shutdown();
 }

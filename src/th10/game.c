@@ -5,6 +5,14 @@
 #include "core/base/log.h"
 #include "stg/chain.h"
 
+// Orders the chains as th10's task lists do: an element goes ahead of
+// those at its priority, and its added runs before it is linked in.
+static const CHAIN_ORDER m_ChainOrder = {
+    .add_ahead = true,
+    .added_first = true,
+    .next_first = true,
+};
+
 static CHAIN_ELEM m_Elem;
 
 static CHAIN_STATUS M_Calc(void *const arg)
@@ -16,6 +24,7 @@ static CHAIN_STATUS M_Calc(void *const arg)
 RESULT Game_Init(void)
 {
     Chain_Init();
+    Chain_SetOrder(&m_ChainOrder);
     GameTime_Resume();
     Chain_InitElem(&m_Elem, M_Calc, nullptr);
     return Chain_AddCalc(&m_Elem, 0);

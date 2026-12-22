@@ -3,37 +3,47 @@
 #include "core/base/assert.h"
 #include "core/base/hook.h"
 
+#include <string.h>
+
 static struct {
     CHAIN_ELEM calc;
     CHAIN_ELEM draw;
     // While a run removes an element: the element it goes on to, which
     // Chain_Remove clears when a deleted callback removes it too.
     CHAIN_ELEM **next;
+    CHAIN_ORDER order;
 } m_Chain;
+
+static RESULT M_CallAdded(CHAIN_ELEM *const elem)
+{
+    RESULT (*const added)(void *) = elem->added;
+    elem->added = nullptr;
+    return added != nullptr ? added(elem->arg) : OK;
+}
 
 static RESULT M_Add(
     CHAIN_ELEM *const head, CHAIN_ELEM *const elem, const int16_t priority)
 {
     ASSERT(priority >= 0);
     elem->priority = priority;
+    const bool ahead = m_Chain.order.add_ahead;
+    RESULT result = m_Chain.order.added_first ? M_CallAdded(elem) : OK;
     CHAIN_ELEM *cur = head;
-    while (cur->next != nullptr && cur->priority <= priority) {
+    while (cur->next != nullptr
+           && (cur->next->priority < priority
+               || (!ahead && cur->next->priority == priority))) {
         cur = cur->next;
     }
-    if (cur->priority > priority) {
-        elem->next = cur;
-        elem->prev = cur->prev;
-        elem->prev->next = elem;
-        cur->prev = elem;
-    } else {
-        elem->next = nullptr;
-        elem->prev = cur;
-        cur->next = elem;
+    elem->prev = cur;
+    elem->next = cur->next;
+    if (cur->next != nullptr) {
+        cur->next->prev = elem;
     }
-
-    RESULT (*const added)(void *) = elem->added;
-    elem->added = nullptr;
-    return added != nullptr ? added(elem->arg) : OK;
+    cur->next = elem;
+    if (!m_Chain.order.added_first) {
+        result = M_CallAdded(elem);
+    }
+    return result;
 }
 
 // Returns the status that ended the run, or CHAIN_CONTINUE at the end of
@@ -48,6 +58,7 @@ static CHAIN_STATUS M_Run(
             elem = elem->next;
             continue;
         }
+        CHAIN_ELEM *next = m_Chain.order.next_first ? elem->next : nullptr;
         CHAIN_STATUS status;
         do {
             status = elem->callback(elem->arg);
@@ -57,14 +68,16 @@ static CHAIN_STATUS M_Run(
             return status;
         }
         (*count)++;
-        // The original also reads the next element before the removal.
-        // When a deleted callback removes and frees that element too, as
-        // ending a recorded game frees the replay, the original reads the
-        // freed element, whose callback and links the removal cleared, and
-        // the run ends there. This run ends there without the read. A
-        // callback that removes elements itself does so before next is
+        // In the default order, the original also reads the next element
+        // before the removal. When a deleted callback removes and frees that
+        // element too, as ending a recorded game frees the replay, the original
+        // reads the freed element, whose callback and links the removal
+        // cleared, and the run ends there. This run ends there without the
+        // read. A callback that removes elements itself does so before next is
         // read, and runs never nest: only the frame loops start them.
-        CHAIN_ELEM *next = elem->next;
+        if (!m_Chain.order.next_first) {
+            next = elem->next;
+        }
         if (status == CHAIN_REMOVE) {
             ASSERT(m_Chain.next == nullptr);
             m_Chain.next = &next;
@@ -80,6 +93,12 @@ void Chain_Init(void)
 {
     Chain_InitElem(&m_Chain.calc, nullptr, nullptr);
     Chain_InitElem(&m_Chain.draw, nullptr, nullptr);
+    memset(&m_Chain.order, 0, sizeof(m_Chain.order));
+}
+
+void Chain_SetOrder(const CHAIN_ORDER *const order)
+{
+    m_Chain.order = *order;
 }
 
 void Chain_InitElem(

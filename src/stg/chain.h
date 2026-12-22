@@ -42,11 +42,28 @@ typedef struct CHAIN_ELEM {
 #define CHAIN_EVENT_CALC_END "chain/calc_end"
 
 // The game has one update chain and one draw chain. Each lists elements
-// by priority, lower first; an element added at an existing priority runs
-// after the elements already there.
+// by priority, lower first; by default, an element added at an existing
+// priority runs after the elements already there.
 
-// Empties both chains.
+// Picks how the chains order their elements. The zero value is the
+// default order.
+typedef struct {
+    // Adds an element ahead of the elements already at its priority.
+    bool add_ahead;
+    // Calls added before the element is linked in.
+    bool added_first;
+    // Reads the element that follows the running one before its callback
+    // runs: an element that the callback adds right after the running one
+    // waits for the next run, and the run goes on past a running element
+    // that removes itself.
+    bool next_first;
+} CHAIN_ORDER;
+
+// Empties both chains and restores the default order.
 void Chain_Init(void);
+
+// Sets the order of both chains until the next Chain_Init.
+void Chain_SetOrder(const CHAIN_ORDER *order);
 
 // Sets callback and arg and clears everything else.
 void Chain_InitElem(
