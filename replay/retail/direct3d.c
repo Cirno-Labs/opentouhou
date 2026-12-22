@@ -132,12 +132,33 @@ static UINT M_VertexCount(const D3DPRIMITIVETYPE type, const UINT count)
     }
 }
 
-// Writes a draw with its transforms, and the vertices of data when it is
-// not nullptr: positions and the first texture coordinates of the vertex
-// format.
+// Writes the texture factor and the first texture stage's color and
+// alpha operations, which show the color of a draw whose vertices have
+// none.
+static void M_DumpStage(FILE *const file, IDirect3DDevice8 *const device)
+{
+    IDirect3DDevice8Vtbl *const vtbl = device->lpVtbl;
+    DWORD factor = 0;
+    DWORD color[3] = {};
+    DWORD alpha[3] = {};
+    vtbl->GetRenderState(device, D3DRS_TEXTUREFACTOR, &factor);
+    vtbl->GetTextureStageState(device, 0, D3DTSS_COLOROP, &color[0]);
+    vtbl->GetTextureStageState(device, 0, D3DTSS_COLORARG1, &color[1]);
+    vtbl->GetTextureStageState(device, 0, D3DTSS_COLORARG2, &color[2]);
+    vtbl->GetTextureStageState(device, 0, D3DTSS_ALPHAOP, &alpha[0]);
+    vtbl->GetTextureStageState(device, 0, D3DTSS_ALPHAARG1, &alpha[1]);
+    vtbl->GetTextureStageState(device, 0, D3DTSS_ALPHAARG2, &alpha[2]);
+    DrawDump_Stage(
+        file, factor, color[0], color[1], color[2], alpha[0], alpha[1],
+        alpha[2]);
+}
+
+// Writes a draw with its transforms and texture stage, and the vertices
+// of data when it is not nullptr: positions and the first texture
+// coordinates of the vertex format.
 static void M_Dump(
-    const D3DPRIMITIVETYPE type, const UINT count, const void *const data,
-    const UINT stride)
+    IDirect3DDevice8 *const device, const D3DPRIMITIVETYPE type,
+    const UINT count, const void *const data, const UINT stride)
 {
     FILE *const file = m_Direct3d.dump;
     if (file == nullptr) {
@@ -148,6 +169,7 @@ static void M_Dump(
         file, m_Direct3d.dumped++, position == D3DFVF_XYZRHW,
         &m_Direct3d.world._11, &m_Direct3d.view._11,
         &m_Direct3d.projection._11);
+    M_DumpStage(file, device);
     if (data == nullptr) {
         return;
     }
@@ -182,7 +204,7 @@ static void M_Dump(
 static HRESULT STDMETHODCALLTYPE M_DrawPrimitive(
     IDirect3DDevice8 *device, D3DPRIMITIVETYPE type, UINT start, UINT count)
 {
-    M_Dump(type, count, nullptr, 0);
+    M_Dump(device, type, count, nullptr, 0);
     return m_Direct3d.draw
         ? m_Direct3d.real_draw_primitive(device, type, start, count)
         : D3D_OK;
@@ -192,7 +214,7 @@ static HRESULT STDMETHODCALLTYPE M_DrawIndexedPrimitive(
     IDirect3DDevice8 *device, D3DPRIMITIVETYPE type, UINT min_index,
     UINT vertices, UINT start, UINT count)
 {
-    M_Dump(type, count, nullptr, 0);
+    M_Dump(device, type, count, nullptr, 0);
     return m_Direct3d.draw
         ? m_Direct3d.real_draw_indexed_primitive(
               device, type, min_index, vertices, start, count)
@@ -203,7 +225,7 @@ static HRESULT STDMETHODCALLTYPE M_DrawPrimitiveUP(
     IDirect3DDevice8 *device, D3DPRIMITIVETYPE type, UINT count,
     const void *data, UINT stride)
 {
-    M_Dump(type, count, data, stride);
+    M_Dump(device, type, count, data, stride);
     return m_Direct3d.draw
         ? m_Direct3d.real_draw_primitive_up(device, type, count, data, stride)
         : D3D_OK;
@@ -214,7 +236,7 @@ static HRESULT STDMETHODCALLTYPE M_DrawIndexedPrimitiveUP(
     UINT vertices, UINT count, const void *indices, D3DFORMAT format,
     const void *data, UINT stride)
 {
-    M_Dump(type, count, nullptr, 0);
+    M_Dump(device, type, count, nullptr, 0);
     return m_Direct3d.draw //
         ? m_Direct3d.real_draw_indexed_primitive_up(
               device, type, min_index, vertices, count, indices, format, data,

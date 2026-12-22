@@ -552,7 +552,11 @@ coordinates, every float as its bits in hex, then the diffuse color as
 ARGB in hex (`ffffffff` for a vertex without one). The port writes its quads,
 with `world none` where it has none; the original writes each
 `DrawPrimitiveUP` with the transforms set at the time, and its other
-draws without vertices. The frame must draw: give it in `--shots` too,
+draws without vertices. The original also writes a `stage` line per
+draw: the texture factor as ARGB, then the operation and two arguments
+of the first texture stage's color and alpha as the `D3DTOP_*` and
+`D3DTA_*` values in hex, which give the color of a draw whose vertices
+have none. The frame must draw: give it in `--shots` too,
 or run a full lockstep. The dumps diff by draw index. `harness replay`
 and `compare_retail run` take it too, and the latter's flat folders keep
 each side's dump as `CASE.draws.SIDE.txt`.
