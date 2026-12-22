@@ -13,3 +13,5 @@
 - Fixed the smoothing between frames at high refresh rates, where the
   camera of a new screen or stage could slide in from the one before,
   or one part of the screen could slide toward another.
+- Fixed 3D sprites and stage objects that turn, which shrank between
+  frames in the smoothing at high refresh rates.
