@@ -20,3 +20,6 @@
 - Fixed scrolling textures, such as those of the stage backgrounds,
   which scrolled in steps of a frame of the game while the rest moved
   smoothly at high refresh rates.
+- Fixed the enemy markers below the play areas and the dialogue
+  portraits, which moved in steps at high frame rates instead of
+  smoothly.

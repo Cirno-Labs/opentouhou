@@ -197,10 +197,13 @@ static CHAIN_STATUS M_Draw(void *const arg)
     for (int32_t i = 0; i < GUI_FRAME_SPRITE_COUNT; i++) {
         Anm_DrawUnrotated(&g_Gui->frame[i], &draw);
     }
-    Anm_DrawUnrotated(&g_Gui->enemy_markers[0], &draw);
-    Anm_DrawUnrotated(&g_Gui->enemy_markers[1], &draw);
+    // The markers follow the bosses and the portraits slide: both blend.
+    ANM_DRAW moving = draw;
+    moving.interpolate = true;
+    Anm_DrawUnrotated(&g_Gui->enemy_markers[0], &moving);
+    Anm_DrawUnrotated(&g_Gui->enemy_markers[1], &moving);
     M_DrawOutlines(&draw);
-    M_DrawMsg(&draw);
+    M_DrawMsg(&moving);
     if (g_Gui->round.state != GUI_ROUND_PLAYING) {
         M_DrawRound(&draw);
     }

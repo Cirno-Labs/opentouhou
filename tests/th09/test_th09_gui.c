@@ -3,6 +3,7 @@
 #include "tests/test.h"
 #include "tests/th09/th09_data.h"
 #include "tests/th09/th09_menu_setup.h"
+#include "th09/anm.h"
 #include "th09/buttons.h"
 #include "th09/gui.h"
 #include "th09/player.h"
@@ -291,6 +292,48 @@ static void M_RunSideHud(const int32_t frames)
             CHECK_EQ_INT(calc->callback(calc->arg), CHAIN_CONTINUE);
         }
     }
+}
+
+// Moves P1's enemy marker to x, draws a tick of the shared interface and
+// returns the index of the marker's quad.
+static int32_t M_DrawMarker(const float x)
+{
+    Gui_ShowEnemyMarker(SIDE_P1, (VEC3) { x, 100.0f, 0.0f });
+    Gfx_BeginTick((GFX_COLOR) {});
+    const CHAIN_ELEM *const draw = M_Find(ChainProbe_GetDraw(), 0x1c);
+    CHECK_EQ_INT(draw->callback(draw->arg), CHAIN_CONTINUE);
+    Gfx_EndTick();
+    const ANM_VM *const marker = &g_Gui->enemy_markers[SIDE_P1];
+    const uint64_t id = (uint64_t)marker->presentation_generation << 32;
+    int32_t index = -1;
+    for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
+        if (GfxRecorder_QuadId(i) == id) {
+            index = i;
+        }
+    }
+    CHECK(index >= 0);
+    return index;
+}
+
+TEST(the_enemy_marker_blends_between_ticks)
+{
+    M_Setup("marker_blend", nullptr, 0, 0);
+    // The markers run script 0, which the game's ascii.anm holds.
+    Gui_Remove();
+    Gui_RemoveDraw();
+    CHECK(Result_Log(Anm_Load(ANM_SLOT_ASCII, "text.anm", 0), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Gui_Register(M_Calc), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Gui_RegisterDraw(), LOG_LEVEL_ERROR));
+    Playfield_Reset();
+    // The script shows the markers' sprite on the first frame.
+    M_Run(1);
+    int32_t index = M_DrawMarker(-50.0f);
+    const float old = GfxRecorder_Quad(index)->vertices[0].position.x;
+    index = M_DrawMarker(-30.0f);
+    const float now = GfxRecorder_Quad(index)->vertices[0].position.x;
+    CHECK(now == old + 20.0f);
+    CHECK(GfxRecorder_Blend(0.5f, index)[0].position.x == old + 10.0f);
+    M_Teardown();
 }
 
 TEST(round_wipes_cover_each_play_area_then_open_in_reverse)
