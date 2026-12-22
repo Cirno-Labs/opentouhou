@@ -20,7 +20,8 @@ void MenuSetup_Stop(void);
 // Runs one tick with input, which must keep the game running.
 void MenuSetup_Tick(BUTTONS_SAMPLE input);
 
-// Runs one tick with input and returns whether the game runs on.
+// Runs one tick with input, then the replay scan that it asked for, as
+// th10/main.c does, and returns whether the game runs on.
 bool MenuSetup_TickRunning(BUTTONS_SAMPLE input);
 
 // Runs ticks ticks without input.
