@@ -259,6 +259,57 @@ float Sse_Rcp(const float x)
 #endif
 }
 
+void Sse_SinCos(const float angle, float *const sine, float *const cosine)
+{
+    static const float pi_2[4] = {
+        0x1.92p+0f,
+        0x1.fb4p-12f,
+        0x1.444p-24f,
+        0x1.68c234p-39f,
+    };
+    static const float sin_poly[4] = {
+        -0x1.9943ep-13f,
+        0x1.11073ap-7f,
+        -0x1.555546p-3f,
+        1.0f,
+    };
+    static const float cos_poly[4] = {
+        0x1.99eb9cp-16f,
+        -0x1.6c0c34p-10f,
+        0x1.55554ap-5f,
+        -0.5f,
+    };
+    const uint32_t sign = M_Bits(angle) & 0x80000000u;
+    const float x = M_Float(M_Bits(angle) & 0x7fffffffu);
+    // Adding 2^23 leaves the rounded quadrant in the low bits.
+    const float shifted = x * 0x1.45f306p-1f + 0x1p23f;
+    const uint32_t quadrant = M_Bits(shifted) & 0x7fffffu;
+    const float n = shifted - 0x1p23f;
+    // The sine's lane subtracts the parts in order, the cosine's from the
+    // second on.
+    float r[2] = { x, x };
+    for (int32_t lane = 0; lane < 2; lane++) {
+        for (int32_t i = 0; i < 4; i++) {
+            r[lane] -= pi_2[(lane + i) % 4] * n;
+        }
+    }
+    const float z[2] = { r[0] * r[0], r[1] * r[1] };
+    float s = sin_poly[0];
+    float c = cos_poly[0];
+    for (int32_t i = 1; i < 4; i++) {
+        s = s * z[0] + sin_poly[i];
+        c = c * z[1] + cos_poly[i];
+    }
+    // The cosine's lane ends on the sine lane's square.
+    s = s * r[0] + 0.0f;
+    c = c * z[0] + 1.0f;
+    const uint32_t odd = quadrant & 1;
+    const uint32_t sin_sign = (((quadrant - odd) & 2) << 30) ^ sign;
+    const uint32_t cos_sign = ((quadrant + odd) & 2) << 30;
+    *sine = M_Float(M_Bits(odd != 0 ? c : s) ^ sin_sign);
+    *cosine = M_Float(M_Bits(odd != 0 ? s : c) ^ cos_sign);
+}
+
 MAT4 Sse_MatrixLookAtLH(const VEC3 eye, const VEC3 at, const VEC3 up)
 {
     const VEC3 z_axis = Sse_Vec3Normalize(Vec3_Sub(at, eye));

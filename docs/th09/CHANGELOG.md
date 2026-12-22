@@ -27,3 +27,6 @@
   which moved in steps at high frame rates instead of smoothly.
 - Fixed the match result drawn across both play areas, which moved in
   steps at high frame rates instead of smoothly.
+- Fixed 3D sprites tilted about the x or y axis, such as the stage's
+  stairs, whose matrix could be a bit off the original's, which moved
+  some edges by a pixel.

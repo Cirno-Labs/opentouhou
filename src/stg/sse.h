@@ -22,6 +22,12 @@ VEC3 Sse_Vec3Normalize(VEC3 v);
 // Sse_Vec3TransformCoord brings to within an ulp or so of Intel's.
 float Sse_Rcp(float x);
 
+// Returns sin(angle) and cos(angle) as D3DXMatrixRotationX and
+// D3DXMatrixRotationY compute them on SSE2: angle reduced by pi/2 in four
+// parts, then polynomials in float. Either can be an ulp off the rounded
+// value. D3DXMatrixRotationZ uses fsincos (X87_SinCos) instead.
+void Sse_SinCos(float angle, float *sine, float *cosine);
+
 // Returns a * b as D3DXMatrixMultiply does on SSE: each element sums its
 // four products from the first on, so that a sum of negative zeros stays
 // negative.

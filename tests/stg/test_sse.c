@@ -182,6 +182,30 @@ TEST(rcp_matches_intel_rcpss)
     CHECK_EQ_INT(M_Bits(Sse_Rcp(2.0f)), 0x3efff000);
 }
 
+TEST(sin_cos_runs_the_sse2_polynomials)
+{
+    // The angle, sine and cosine as bits, as the original computes them.
+    // At pi/4, -2.5 and 10 one of them is an ulp off the rounded value.
+    static const uint32_t cases[][3] = {
+        { 0xbf490fdbu, 0xbf3504f3u, 0x3f3504f2u },
+        { 0x3f490fdbu, 0x3f3504f3u, 0x3f3504f2u },
+        { 0x3fc90fdbu, 0x3f800000u, 0xb33bbd2eu },
+        { 0x3f800000u, 0x3f576aa4u, 0x3f0a5140u },
+        { 0xc0200000u, 0xbf193579u, 0xbf4d17bfu },
+        { 0x40490fdbu, 0xb3bbbd2eu, 0xbf800000u },
+        { 0x3dcccccdu, 0x3dcc7577u, 0x3f7eb898u },
+        { 0x41200000u, 0xbf0b44f7u, 0xbf56cd64u },
+        { 0xc0c90fdbu, 0xb43bbd2eu, 0x3f800000u },
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        float sine = 0.0f;
+        float cosine = 0.0f;
+        Sse_SinCos(M_Float(cases[i][0]), &sine, &cosine);
+        CHECK_EQ_INT(M_Bits(sine), cases[i][1]);
+        CHECK_EQ_INT(M_Bits(cosine), cases[i][2]);
+    }
+}
+
 TEST(matrix_multiply_starts_each_sum_at_the_first_product)
 {
     MAT4 a = {};
