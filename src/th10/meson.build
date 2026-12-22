@@ -16,8 +16,10 @@ th10_lib = static_library(
   'loading.c',
   'menu.c',
   'render.c',
+  'scene.c',
   'scenes/title.c',
   'screen_effect.c',
+  'session.c',
   'settings.c',
   'sound.c',
   'strings.c',
@@ -27,10 +29,12 @@ th10_lib = static_library(
     stg_angle_lib,
     stg_chain_lib,
     stg_random_lib,
+    stg_scene_strategy_lib,
     stg_sse_lib,
     stg_text_font_lib,
     stg_tha1_lib,
     stg_wave_lib,
+    core_scene_lib,
   ],
 )
 

@@ -1,0 +1,146 @@
+#include "tests/th10/th10_menu_setup.h"
+
+#include "tests/gfx_recorder.h"
+#include "tests/host_fake.h"
+#include "tests/test.h"
+#include "tests/test_dir.h"
+#include "tests/th10/th10_anm_builder.h"
+#include "tests/th10/th10_data.h"
+#include "th10/anm.h"
+#include "th10/game.h"
+#include "th10/settings.h"
+
+#include "core/base/memory.h"
+#include "core/base/utils.h"
+
+// Bounds the ticks from the boot to the title's opening: the loading
+// screen draws 300 frames first.
+#define M_BOOT_TICKS 400
+// Bounds the ticks that a screen takes to open.
+#define M_OPEN_TICKS 60
+
+const BUTTONS_SAMPLE g_MenuNoInput = {};
+
+static const TH10_DATA_FILE m_Version = { "th10_0100a.ver", "0100a" };
+
+static const char *const m_Files[] = {
+    "sig.anm",   "ascii.anm",  "text.anm",  "capture.anm",
+    "front.anm", "bullet.anm", "title.anm", "title_v.anm",
+};
+
+static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
+static const BUTTONS_SAMPLE m_Down = { .down = true };
+
+static char *m_Directory;
+
+// Writes each ANM file with the first scripts that the builder holds, each
+// showing sprite 0 and stopping. A sprite of a later script is removed as
+// it spawns, which the menus' timers do not wait on.
+static void M_WriteFiles(void)
+{
+    ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 64, 64, "@");
+    AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 32.0f, 32.0f);
+    const uint32_t args[1] = { 0 };
+    for (int32_t id = 0; id < ANM_BUILDER_MAX_SCRIPTS; id++) {
+        const int32_t script = AnmBuilder_BeginScript(anm, id);
+        AnmBuilder_Instr(anm, script, 3, 0, 0, args, 1);
+        AnmBuilder_Instr(anm, script, 63, 0, 0, args, 0);
+        AnmBuilder_End(anm, script);
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(m_Files); i++) {
+        AnmBuilder_WriteFile(&builder, m_Directory, m_Files[i]);
+    }
+}
+
+// Runs until the screen takes input: its phase 2, past the opening calcs.
+static void M_RunToInput(const MENU_SCREEN screen)
+{
+    int32_t ticks = 0;
+    while ((g_Menu->screen != screen || g_Menu->phase != 2)
+           && ticks < M_OPEN_TICKS) {
+        MenuSetup_Tick(g_MenuNoInput);
+        ticks++;
+    }
+    CHECK_EQ_INT(g_Menu->screen, screen);
+    CHECK_EQ_INT(g_Menu->phase, 2);
+}
+
+void MenuSetup_Start(const char *const case_name)
+{
+    m_Directory = TestDir_Prepare(case_name);
+    Th10Data_WriteArchive(m_Directory, &m_Version, 1);
+    M_WriteFiles();
+    GfxRecorder_Start();
+    FakeHost_Reset();
+    Settings_Reset();
+    CHECK(Result_Log(Th10Data_Mount(m_Directory), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Game_Init(), LOG_LEVEL_ERROR));
+    int32_t ticks = 0;
+    while (g_Menu->screen != MENU_SCREEN_OPENING && ticks < M_BOOT_TICKS) {
+        MenuSetup_Tick(g_MenuNoInput);
+        ticks++;
+    }
+    M_RunToInput(MENU_SCREEN_OPENING);
+}
+
+void MenuSetup_Stop(void)
+{
+    Game_Shutdown();
+    Anm_ShutdownText();
+    Th10Data_Unmount();
+    GfxRecorder_Stop();
+    Mem_Free(m_Directory);
+}
+
+void MenuSetup_Tick(const BUTTONS_SAMPLE input)
+{
+    CHECK(MenuSetup_TickRunning(input));
+}
+
+bool MenuSetup_TickRunning(const BUTTONS_SAMPLE input)
+{
+    return Game_Tick(&input);
+}
+
+void MenuSetup_Run(const int32_t ticks)
+{
+    for (int32_t i = 0; i < ticks; i++) {
+        MenuSetup_Tick(g_MenuNoInput);
+    }
+}
+
+void MenuSetup_Press(const BUTTONS_SAMPLE input)
+{
+    MenuSetup_Tick(input);
+    MenuSetup_Tick(g_MenuNoInput);
+}
+
+void MenuSetup_PressTo(const BUTTONS_SAMPLE input, const MENU_SCREEN screen)
+{
+    MenuSetup_Tick(input);
+    M_RunToInput(screen);
+}
+
+void MenuSetup_OpenMenu(void)
+{
+    MenuSetup_PressTo(m_Shoot, MENU_SCREEN_MAIN);
+}
+
+void MenuSetup_Choose(const int32_t entry)
+{
+    while (g_Menu->cursor.selection != entry) {
+        const int32_t before = g_Menu->cursor.selection;
+        MenuSetup_Press(m_Down);
+        CHECK(g_Menu->cursor.selection != before);
+    }
+    MenuSetup_Tick(m_Shoot);
+    int32_t ticks = 0;
+    while (g_Menu->screen == MENU_SCREEN_MAIN && ticks < M_OPEN_TICKS) {
+        MenuSetup_Tick(g_MenuNoInput);
+        ticks++;
+    }
+    M_RunToInput(g_Menu->screen);
+}

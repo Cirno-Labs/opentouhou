@@ -1,0 +1,89 @@
+#include "th10/scene.h"
+
+#include "th10/loading.h"
+#include "th10/menu.h"
+#include "th10/scenes/title.h"
+
+#include "core/base/log.h"
+#include "core/base/memory.h"
+#include "stg/chain.h"
+
+#define M_CALC_PRIORITY 1
+
+static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
+    [SCENE_TITLE] = &g_SceneTitle,
+};
+
+static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
+    [SCENE_TITLE] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_START, .switch_to = SCENE_GAMEPLAY },
+        { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT },
+        { .on = SCENE_EVENT_RESET, .switch_to = SCENE_RESET }),
+};
+
+// Names the modes of the main element: the boot, the loading screen, then
+// the scenes.
+typedef enum {
+    M_MODE_BOOT,
+    M_MODE_LOADING,
+    M_MODE_SCENES,
+} M_MODE;
+
+static M_MODE m_Mode;
+static CHAIN_ELEM m_Elem;
+
+// Reports failure for a scene that is not ported yet, which leaves the game
+// in no scene and quits.
+static RESULT M_BeginScene(const SCENE scene, const SCENE from)
+{
+    FAIL_IF(m_Scenes[scene] == nullptr, "scene %d is not ported", scene);
+    return SceneStrategy_Begin(m_Scenes[scene], from);
+}
+
+static CHAIN_STATUS M_Calc(void *const arg)
+{
+    switch (m_Mode) {
+    case M_MODE_BOOT:
+        if (!Result_Log(Loading_Register(), LOG_LEVEL_ERROR)) {
+            return CHAIN_QUIT;
+        }
+        m_Mode = M_MODE_LOADING;
+        return CHAIN_CONTINUE;
+    case M_MODE_LOADING:
+        if (!Loading_IsDone()) {
+            return CHAIN_CONTINUE;
+        }
+        m_Mode = M_MODE_SCENES;
+        break;
+    case M_MODE_SCENES:
+        break;
+    }
+    Menu_BeginCalc();
+    switch (Scene_Apply()) {
+    case SCENE_APPLY_NOTHING:
+    case SCENE_APPLY_SWITCHED:
+        return CHAIN_CONTINUE;
+    case SCENE_APPLY_QUIT:
+        return CHAIN_QUIT;
+    case SCENE_APPLY_RESET:
+        return CHAIN_RESET;
+    }
+    return CHAIN_CONTINUE;
+}
+
+const SCENE_FLOW g_SceneFlow = {
+    .edges = m_Edges,
+    .scene_count = SCENE_COUNT,
+    .first = SCENE_TITLE,
+    .begin_scene = M_BeginScene,
+    .end_scene = SceneStrategy_End,
+};
+
+RESULT Scene_Register(void)
+{
+    MUST(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT));
+    Scene_Init(&g_SceneFlow, &g_HeapAllocator);
+    m_Mode = M_MODE_BOOT;
+    Chain_InitElem(&m_Elem, M_Calc, nullptr);
+    return Chain_AddCalc(&m_Elem, M_CALC_PRIORITY);
+}
