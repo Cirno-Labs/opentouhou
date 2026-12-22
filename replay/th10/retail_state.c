@@ -20,6 +20,9 @@ void Th10Retail_Sample(void *const context, uint32_t *const row)
     row[TH10_COLUMN_character] = (uint32_t)RETAIL_GLOBALS_AT->character;
     row[TH10_COLUMN_shot_type] = (uint32_t)RETAIL_GLOBALS_AT->shot_type;
     row[TH10_COLUMN_difficulty] = (uint32_t)RETAIL_GLOBALS_AT->difficulty;
+    row[TH10_COLUMN_hints] = *RETAIL_HINTS_AT;
+    row[TH10_COLUMN_bgm_volume] = (uint32_t)*RETAIL_BGM_VOLUME_AT;
+    row[TH10_COLUMN_se_volume] = (uint32_t)*RETAIL_SE_VOLUME_AT;
     row[TH10_COLUMN_game_speed] = State_F32(*RETAIL_GAME_SPEED_AT);
     row[TH10_COLUMN_rng_seed] = RETAIL_REPLAY_RNG_AT->seed;
     row[TH10_COLUMN_rng_generated] = RETAIL_REPLAY_RNG_AT->generated;

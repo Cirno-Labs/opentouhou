@@ -64,6 +64,12 @@ static_assert(sizeof(RETAIL_RNG) == 0x08);
 // g_GameSpeed, what timers and movement advance by per calc.
 #define RETAIL_GAME_SPEED_AT ((const float *)0x00476f78)
 
+// The option menu's settings in the configuration: the music and sound
+// effect volumes, signed, and the hint mode.
+#define RETAIL_BGM_VOLUME_AT ((const int8_t *)0x00491d68)
+#define RETAIL_SE_VOLUME_AT ((const int8_t *)0x00491d69)
+#define RETAIL_HINTS_AT ((const uint8_t *)0x00491d6a)
+
 // A task of the calc chain.
 typedef struct {
     int32_t priority;
