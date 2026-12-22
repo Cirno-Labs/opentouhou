@@ -4,12 +4,14 @@
 #include "tests/th09/th09_data.h"
 #include "tests/th09/th09_menu_setup.h"
 #include "th09/anm.h"
+#include "th09/ascii.h"
 #include "th09/buttons.h"
 #include "th09/gui.h"
 #include "th09/player.h"
 #include "th09/playfield.h"
 #include "th09/session.h"
 
+#include "core/base/color.h"
 #include "stg/chain.h"
 
 #include <string.h>
@@ -372,6 +374,19 @@ TEST(round_wipes_cover_each_play_area_then_open_in_reverse)
     M_RunSideHud(15);
     CHECK_EQ_INT(g_GuiSides[SIDE_P1].wipe, GUI_WIPE_NONE);
     M_CheckWipe(nullptr, true);
+    M_Teardown();
+}
+
+TEST(a_round_reset_restarts_the_popup_slots)
+{
+    M_Setup("round_popups", nullptr, 0, 0);
+    Ascii_AddPopup(SIDE_P1, (VEC3) {}, 10, COLOR_WHITE);
+    Ascii_AddPopup(SIDE_P2, (VEC3) {}, 10, COLOR_WHITE);
+    CHECK_EQ_INT(g_AsciiText->next_popup, 2);
+    Gui_ResetRound();
+    CHECK_EQ_INT(g_AsciiText->next_popup, 0);
+    CHECK(!g_AsciiText->popups[SIDE_P1][0].active);
+    CHECK(g_AsciiText->popups[SIDE_P2][1].active);
     M_Teardown();
 }
 
