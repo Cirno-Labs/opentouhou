@@ -211,6 +211,8 @@ typedef struct {
     GLint palette;
     GLint indexed;
     GLint textured;
+    GLint premultiplied;
+    GLint repeat;
     GLint color_add;
     GLint alpha_test;
     GLint factor_color;
@@ -344,6 +346,8 @@ static RESULT M_CreateProgram(void)
     at->palette = gl->get_uniform_location(program, "u_palette");
     at->indexed = gl->get_uniform_location(program, "u_indexed");
     at->textured = gl->get_uniform_location(program, "u_textured");
+    at->premultiplied = gl->get_uniform_location(program, "u_premultiplied");
+    at->repeat = gl->get_uniform_location(program, "u_repeat");
     at->color_add = gl->get_uniform_location(program, "u_color_add");
     at->alpha_test = gl->get_uniform_location(program, "u_alpha_test");
     at->factor_color = gl->get_uniform_location(program, "u_factor_color");
@@ -736,6 +740,10 @@ static void M_SetState(const GFX_STATE *const state, GFX_TEXTURE *const texture)
         | (linear || smooth ? M_SAMPLER_LINEAR_MIN : 0)
         | (linear_mag ? M_SAMPLER_LINEAR_MAG : 0);
     gl->bind_sampler(0, m_Backend.samplers[sampler]);
+    // Smooth scaling filters the window pass by alpha, so that the color of
+    // a transparent texel never shows at the edge of what is drawn.
+    gl->uniform_1i(at->premultiplied, smooth ? 1 : 0);
+    gl->uniform_1i(at->repeat, state->repeat ? 1 : 0);
 }
 
 static RESULT M_Init(
