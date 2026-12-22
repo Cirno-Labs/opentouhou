@@ -22,6 +22,8 @@ typedef struct {
     GFX_MOTION motion;
     bool has_uv_scroll;
     VEC2 uv_scroll;
+    // Whether the quad's texture coordinates wrap, as its state's repeat.
+    bool repeat;
     // Indexes the same quad in the tick before, M_NONE when it has none.
     int32_t partner;
 } M_QUAD;
@@ -418,6 +420,7 @@ static void M_AddQuad(
             .motion = motion != nullptr ? *motion : (GFX_MOTION) {},
             .has_uv_scroll = uv_scroll != nullptr,
             .uv_scroll = uv_scroll != nullptr ? *uv_scroll : (VEC2) {},
+            .repeat = state->repeat,
             .partner = M_NONE,
         }));
     GFX_VERTEX drawn[4];
@@ -929,6 +932,31 @@ static void M_BlendWorld(
     }
 }
 
+// Returns the step of a scroll from from to to; across a wrap, the
+// nearest whole repeat.
+static float M_ScrollStep(const float from, const float to, const bool repeat)
+{
+    const float step = to - from;
+    return repeat ? step - roundf(step) : step;
+}
+
+// Moves the texture coordinates of quad back along its scroll from
+// previous, by the part of the tick that t has not reached.
+static void M_BlendScroll(
+    GFX_VERTEX vertices[4], const VEC2 *const previous,
+    const M_QUAD *const quad, const float t)
+{
+    const float back = 1.0f - t;
+    const float du =
+        back * M_ScrollStep(previous->x, quad->uv_scroll.x, quad->repeat);
+    const float dv =
+        back * M_ScrollStep(previous->y, quad->uv_scroll.y, quad->repeat);
+    for (int32_t k = 0; k < 4; k++) {
+        vertices[k].uv.x -= du;
+        vertices[k].uv.y -= dv;
+    }
+}
+
 static void M_BlendVertices(const float t)
 {
     const M_TICK *const current = M_Current();
@@ -956,6 +984,11 @@ static void M_BlendVertices(const float t)
             if (memcmp(&was, &now, sizeof(now)) != 0) {
                 vertices[k].color = M_BlendColor(was, now, t);
             }
+        }
+        if (quad->has_uv_scroll && old->has_uv_scroll
+            && (quad->uv_scroll.x != old->uv_scroll.x
+                || quad->uv_scroll.y != old->uv_scroll.y)) {
+            M_BlendScroll(vertices, &old->uv_scroll, quad, t);
         }
         if (quad->object != M_NONE && old->object != M_NONE) {
             M_BlendWorld(
