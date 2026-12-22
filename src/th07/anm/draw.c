@@ -90,7 +90,13 @@ static void M_Record(
     const uint64_t id = draw->interpolate && vm->presentation_generation != 0
         ? ((uint64_t)vm->presentation_generation << 32) | draw->part
         : 0;
-    const GFX_OBJECT object = { .world = world, .motion = motion, .id = id };
+    const VEC2 uv_scroll = { vm->uv_scroll_x, vm->uv_scroll_y };
+    const GFX_OBJECT object = {
+        .world = world,
+        .motion = motion,
+        .uv_scroll = &uv_scroll,
+        .id = id,
+    };
     GFX_TEXTURE *const texture = Anm_GetTexture(vm->sprite_data->slot);
     Gfx_SetView(view);
     Gfx_DrawObject(&state, texture, vertices, &object);
