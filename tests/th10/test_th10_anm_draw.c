@@ -205,3 +205,23 @@ TEST(layers_draw_their_vms_after_the_callback)
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     M_Teardown();
 }
+
+TEST(a_rect_fills_the_screen_view_alpha_blended)
+{
+    M_Setup("rect");
+    Anm_DrawRect((GFX_RECT) { 32, 16, 384, 448 }, 0x80123456);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
+    const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(0);
+    CHECK(quad->vertices[0].position.x == 32.0f);
+    CHECK(quad->vertices[0].position.y == 16.0f);
+    CHECK(quad->vertices[2].position.x == 416.0f);
+    CHECK(quad->vertices[2].position.y == 464.0f);
+    CHECK_EQ_INT(quad->vertices[0].color.red, 0x12);
+    CHECK_EQ_INT(quad->vertices[0].color.green, 0x34);
+    CHECK_EQ_INT(quad->vertices[0].color.blue, 0x56);
+    CHECK_EQ_INT(quad->vertices[3].color.alpha, 0x80);
+    CHECK(quad->texture == nullptr);
+    CHECK(quad->state.blend == GFX_BLEND_ALPHA);
+    M_Teardown();
+}

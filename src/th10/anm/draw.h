@@ -39,6 +39,10 @@ ANM_DRAW Anm_GetScreenDraw(void);
 // pixels.
 GFX_VIEW Anm_GetScreenView(VIEWPORT viewport, uint32_t id);
 
+// Fills rect with color (0xAARRGGBB), alpha blended, without depth, on the
+// screen view.
+void Anm_DrawRect(GFX_RECT rect, uint32_t color);
+
 // Makes camera the one that the projected draw modes go through, whose
 // origin moves the others. Keeps a copy.
 void Anm_SetCamera(const ANM_CAMERA *camera);

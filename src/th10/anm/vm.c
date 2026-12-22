@@ -144,6 +144,11 @@ void Anm_EffectRandomSeed(const uint16_t seed)
     RandomState_Seed(&m_EffectRandom, seed);
 }
 
+uint16_t Anm_EffectRandomU16(void)
+{
+    return RandomState_U16(&m_EffectRandom);
+}
+
 uint32_t Anm_EffectRandomU32InRange(const uint32_t range)
 {
     return RandomState_U32InRange(&m_EffectRandom, range);

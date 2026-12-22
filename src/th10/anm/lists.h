@@ -43,6 +43,10 @@ ANM_VM *Anm_Find(ANM_ID id);
 // a child itself, and sets *id to 0.
 void Anm_Remove(ANM_ID *id);
 
+// Marks every VM of both lists that runs a script of the file in slot for
+// removal.
+void Anm_RemoveFile(int32_t slot);
+
 // Steps every VM of the primary list, removes those marked for removal or
 // whose script ended, and lists the others in their layers.
 void Anm_UpdatePrimary(void);
