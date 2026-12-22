@@ -244,6 +244,7 @@ static void M_OpenEntry(void)
         Menu_Release(M_LOGO_SCRIPT);
         Menu_SetScreen(MENU_SCREEN_REPLAYS);
         Menu_Push();
+        Scene_Notify(SCENE_EVENT_OPEN_REPLAYS);
         break;
     case M_ENTRY_PLAYER_DATA:
         Menu_Release(M_LOGO_SCRIPT);
