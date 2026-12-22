@@ -21,6 +21,9 @@ void Th10Data_WriteArchive(
 void Th10Data_WriteFile(
     const char *directory, const char *name, const void *data, size_t size);
 
+// Makes directory both files of the null host, without th10.dat.
+void Th10Data_OpenFiles(const char *directory);
+
 // Makes directory both files of the null host and mounts th10.dat into
 // Host_GetFiles with Data_Mount, whose result it returns.
 RESULT Th10Data_Mount(const char *directory);
