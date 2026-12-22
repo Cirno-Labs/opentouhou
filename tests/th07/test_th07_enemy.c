@@ -737,9 +737,9 @@ TEST(a_strip_runs_through_the_boxes_up_to_the_first_gone_one)
     // The head and three quads through the four boxes.
     CHECK_EQ_INT(M_DrawFrame(), 4);
     const GFX_RECORDED_QUAD *const first = GfxRecorder_Quad(1);
-    CHECK(first->vertices[0].position.y == 100.0f + 16.0f + 16.0f + 0.5f);
-    CHECK(first->vertices[1].position.y == 100.0f + 16.0f - 16.0f + 0.5f);
-    CHECK(GfxRecorder_Quad(3)->vertices[2].position.x == 100.0f + 32.0f + 0.5f);
+    CHECK(first->vertices[0].position.y == 100.0f + 16.0f + 16.0f);
+    CHECK(first->vertices[1].position.y == 100.0f + 16.0f - 16.0f);
+    CHECK(GfxRecorder_Quad(3)->vertices[2].position.x == 100.0f + 32.0f);
     enemy->trail.boxes[1].pos.x = -999.0f;
     // The update shifts the gone box to 2; the strip stops there.
     CHECK_EQ_INT(M_DrawFrame(), 2);
@@ -1077,8 +1077,8 @@ TEST(narrow_strips_drop_the_boxes_whose_angles_match_their_neighbors)
     // Boxes 1 and 2 match; the last box is never dropped.
     CHECK_EQ_INT(M_DrawStripOf4(enemy, ENEMY_TRAIL_NARROW), 2);
     const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(1);
-    CHECK(quad->vertices[2].position.y == 100.0f + 16.0f - 4.0f + 0.5f);
-    CHECK(quad->vertices[3].position.y == 100.0f + 16.0f + 4.0f + 0.5f);
+    CHECK(quad->vertices[2].position.y == 100.0f + 16.0f - 4.0f);
+    CHECK(quad->vertices[3].position.y == 100.0f + 16.0f + 4.0f);
     // The texture steps as if no box dropped.
     float u = 0.5f;
     for (int32_t i = 0; i < 3; i++) {
@@ -1112,8 +1112,8 @@ TEST(strips_sit_at_the_fixed_play_area_corner)
     fake_Playfield.area.y = 20.0f;
     CHECK_EQ_INT(M_DrawStripOf4(enemy, 0), 4);
     const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(1);
-    CHECK(quad->vertices[0].position.x == 100.0f + 32.0f + 0.5f);
-    CHECK(quad->vertices[0].position.y == 100.0f + 16.0f + 16.0f + 0.5f);
+    CHECK(quad->vertices[0].position.x == 100.0f + 32.0f);
+    CHECK(quad->vertices[0].position.y == 100.0f + 16.0f + 16.0f);
     M_TearDown();
 }
 

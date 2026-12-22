@@ -249,8 +249,10 @@ TEST(strips_draw_a_quad_per_vertex_pair)
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
     const GFX_RECORDED_QUAD *const second = GfxRecorder_Quad(1);
     CHECK(second->state.blend == GFX_BLEND_ADD);
-    CHECK(second->vertices[0].position.x == 10.5f);
-    CHECK(second->vertices[0].position.y == 0.5f);
+    // Pre-transformed, at the given pixels.
+    CHECK(second->view.pretransformed);
+    CHECK(second->vertices[0].position.x == 10.0f);
+    CHECK(second->vertices[0].position.y == 0.0f);
     CHECK(second->vertices[1].uv.x == 3.0f);
     CHECK(second->vertices[2].uv.x == 5.0f);
     CHECK(second->vertices[3].uv.x == 4.0f);
