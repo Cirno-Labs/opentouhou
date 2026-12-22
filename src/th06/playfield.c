@@ -1,5 +1,6 @@
 #include "th06/playfield.h"
 
+#include "core/gfx/draw.h"
 #include "core/math/common.h"
 #include "core/math/x87.h"
 
@@ -64,6 +65,11 @@ void Playfield_Update(void)
         .max_z = 1.0f,
     };
     M_SetCamera(&m_Playfield.camera.offset);
+    // The original clears the depth only here, inside the viewport.
+    GFX_VIEW view = GfxView_GetScreen();
+    view.viewport = m_Playfield.viewport;
+    Gfx_SetView(&view);
+    Gfx_Clear(GFX_CLEAR_DEPTH, (GFX_COLOR) {});
 }
 
 void Playfield_SetViewport(const bool whole_screen)

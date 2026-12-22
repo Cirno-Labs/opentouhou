@@ -1,6 +1,8 @@
+#include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "th06/playfield.h"
 
+#include "core/gfx/draw.h"
 #include "core/math/common.h"
 #include "core/math/x87.h"
 
@@ -34,6 +36,24 @@ TEST(screen_sprites_keep_their_pixels_and_use_viewport_depth)
         (VEC3) { 224, 96, 0.49f }, &background.viewport, &background.projection,
         &background.view, &world);
     CHECK(fabsf(back.z - 0.745f) < 0.000001f);
+}
+
+TEST(update_clears_the_depth_inside_the_viewport_only)
+{
+    GfxRecorder_Start();
+    Gfx_BeginTick((GFX_COLOR) {});
+    Playfield_Reset();
+    Playfield_SetArea((PLAY_RECT) { 46.0f, 30.0f, 369.0f, 433.0f });
+    Playfield_Update();
+    CHECK(GfxRecorder_ClearCount() == 1);
+    const GFX_RECORDED_CLEAR *const clear = GfxRecorder_LastClear();
+    CHECK(clear->flags == GFX_CLEAR_DEPTH);
+    CHECK(clear->view.scissor_x == 46.0f);
+    CHECK(clear->view.scissor_y == 30.0f);
+    CHECK(clear->view.scissor_width == 369.0f);
+    CHECK(clear->view.scissor_height == 433.0f);
+    Gfx_EndTick();
+    GfxRecorder_Stop();
 }
 
 TEST(reset_places_the_area_and_the_player_area)

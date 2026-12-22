@@ -931,7 +931,7 @@ static void M_FreeTexture(void *const handle)
 
 static void M_BeginPass(
     const GFX_PASS pass, const GFX_COLOR clear,
-    const GFX_PASS_OUTPUT *const output, const bool preserve)
+    const GFX_PASS_OUTPUT *const output, const GFX_KEEP keep)
 {
     const M_GL *const gl = &m_Backend.gl;
     if (pass == GFX_PASS_WINDOW
@@ -949,7 +949,7 @@ static void M_BeginPass(
         // The shader never reads record 0.
         m_Backend.uploaded = 1;
     }
-    if (pass == GFX_PASS_SCREEN && preserve && target->drawn) {
+    if (pass == GFX_PASS_SCREEN && keep != GFX_KEEP_NOTHING && target->drawn) {
         M_TARGET *const history = &m_Backend.history;
         if (history->framebuffer == 0
             && !Result_Log(
@@ -964,11 +964,12 @@ static void M_BeginPass(
         gl->bind_framebuffer(GL_DRAW_FRAMEBUFFER, history->framebuffer);
         gl->blit_framebuffer(
             0, 0, target->width, target->height, 0, 0, target->width,
-            target->height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+            target->height, GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT,
+            GL_NEAREST);
         history->drawn = true;
     }
     M_ClearTarget(target, output->rect, output->border, clear);
-    if (preserve && m_Backend.history.drawn) {
+    if (keep != GFX_KEEP_NOTHING && m_Backend.history.drawn) {
         const M_TARGET *const history = &m_Backend.history;
         const GFX_RECT rect = output->rect;
         gl->bind_framebuffer(GL_READ_FRAMEBUFFER, history->framebuffer);
@@ -977,6 +978,13 @@ static void M_BeginPass(
             0, 0, history->width, history->height, rect.x, rect.y,
             rect.x + rect.width, rect.y + rect.height, GL_COLOR_BUFFER_BIT,
             output->filter == GFX_FILTER_LINEAR ? GL_LINEAR : GL_NEAREST);
+        if (keep == GFX_KEEP_COLOR_AND_DEPTH) {
+            // Depth copies only from the nearest sample.
+            gl->blit_framebuffer(
+                0, 0, history->width, history->height, rect.x, rect.y,
+                rect.x + rect.width, rect.y + rect.height, GL_DEPTH_BUFFER_BIT,
+                GL_NEAREST);
+        }
         gl->bind_framebuffer(GL_FRAMEBUFFER, target->framebuffer);
     }
     gl->color_mask(GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE);

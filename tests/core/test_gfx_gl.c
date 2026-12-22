@@ -360,7 +360,7 @@ TEST(persistent_screens_keep_color_and_clear_depth_in_both_presentations)
     };
     M_Rect(&state, nullptr, 0, 0, SIZE, SIZE, 0.1f, RED, 1.0f);
     Gfx_EndTick();
-    Gfx_SetPersistentScreen(true);
+    Gfx_SetPersistentScreen(GFX_KEEP_COLOR);
     Gfx_BeginTick(BLUE);
     M_Rect(&state, nullptr, 0, 0, 4, SIZE, 0.7f, GREEN, 1.0f);
     IMAGE screen = M_Screen();
@@ -373,7 +373,34 @@ TEST(persistent_screens_keep_color_and_clear_depth_in_both_presentations)
         M_CheckPixel(&output, 12, 2, RED, 0);
         Image_Free(&output);
     }
-    Gfx_SetPersistentScreen(false);
+    Gfx_SetPersistentScreen(GFX_KEEP_NOTHING);
+}
+
+TEST(persistent_screens_can_keep_depth_in_both_presentations)
+{
+    REQUIRE_GL();
+    Gfx_BeginTick(BLACK);
+    const GFX_STATE state = {
+        .depth_test = GFX_DEPTH_LESS_EQUAL,
+        .depth_write = true,
+    };
+    M_Rect(&state, nullptr, 0, 0, SIZE, SIZE, 0.1f, RED, 1.0f);
+    Gfx_EndTick();
+    Gfx_SetPersistentScreen(GFX_KEEP_COLOR_AND_DEPTH);
+    Gfx_BeginTick(BLUE);
+    M_Rect(&state, nullptr, 0, 0, 4, SIZE, 0.7f, GREEN, 1.0f);
+    M_Rect(&state, nullptr, 4, 0, SIZE, SIZE, 0.05f, WHITE, 1.0f);
+    IMAGE screen = M_Screen();
+    M_CheckPixel(&screen, 1, 1, RED, 0);
+    M_CheckPixel(&screen, 6, 1, WHITE, 0);
+    Image_Free(&screen);
+    for (int32_t interpolate = 0; interpolate <= 1; interpolate++) {
+        IMAGE output = M_Output(interpolate != 0, 16);
+        M_CheckPixel(&output, 2, 2, RED, 0);
+        M_CheckPixel(&output, 12, 2, WHITE, 0);
+        Image_Free(&output);
+    }
+    Gfx_SetPersistentScreen(GFX_KEEP_NOTHING);
 }
 
 TEST(repeat_wraps_and_clamp_stretches_the_edge)

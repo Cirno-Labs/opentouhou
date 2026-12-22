@@ -37,6 +37,14 @@ typedef enum {
 
 typedef enum { GFX_CLEAR_COLOR = 1 << 0, GFX_CLEAR_DEPTH = 1 << 1 } GFX_CLEAR;
 
+// What a tick keeps of the screen before it: nothing, its color, or its
+// color and depth, as a Direct3D back buffer that is never cleared.
+typedef enum {
+    GFX_KEEP_NOTHING,
+    GFX_KEEP_COLOR,
+    GFX_KEEP_COLOR_AND_DEPTH,
+} GFX_KEEP;
+
 // Combines the texture color with the vertex color; alpha always
 // multiplies. Without a texture, the vertex color is drawn as it is.
 typedef enum {

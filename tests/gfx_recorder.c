@@ -29,6 +29,8 @@ static int32_t m_Copies;
 static IMAGE m_Screen;
 static int32_t m_Reads;
 static bool m_ScreenPreserved;
+static int32_t m_ClearCount;
+static GFX_RECORDED_CLEAR m_LastClear;
 static uintptr_t m_NextHandle;
 
 static RESULT M_Init(
@@ -145,12 +147,13 @@ static void M_FreeTexture(void *const handle)
 
 static void M_BeginPass(
     const GFX_PASS pass, const GFX_COLOR clear,
-    const GFX_PASS_OUTPUT *const output, const bool preserve)
+    const GFX_PASS_OUTPUT *const output, const GFX_KEEP keep)
 {
     m_Pass = pass;
     if (pass == GFX_PASS_SCREEN) {
         Array_Clear(&m_Quads);
-        m_ScreenPreserved = preserve;
+        m_ScreenPreserved = keep != GFX_KEEP_NOTHING;
+        m_ClearCount = 0;
     } else {
         Array_Clear(&m_Window);
         Array_Clear(&m_WindowViews);
@@ -189,6 +192,12 @@ static void M_Clear(
     const uint32_t flags, const GFX_COLOR color,
     const GFX_PASS_VIEW *const view)
 {
+    if (m_Pass != GFX_PASS_SCREEN) {
+        return;
+    }
+    m_ClearCount++;
+    m_LastClear.flags = flags;
+    m_LastClear.view = *view;
 }
 
 static void M_EndPass(void)
@@ -237,6 +246,7 @@ void GfxRecorder_Start(void)
     m_Copies = 0;
     m_Reads = 0;
     m_ScreenPreserved = false;
+    m_ClearCount = 0;
     if (!Result_Log(
             Gfx_InitBackend(&m_Backend, nullptr, 640, 480), LOG_LEVEL_ERROR)) {
         LOG_FATAL("Cannot start the graphics recorder");
@@ -311,6 +321,16 @@ void GfxRecorder_SetScreen(const IMAGE *const image)
 int32_t GfxRecorder_ReadCount(void)
 {
     return m_Reads;
+}
+
+int32_t GfxRecorder_ClearCount(void)
+{
+    return m_ClearCount;
+}
+
+const GFX_RECORDED_CLEAR *GfxRecorder_LastClear(void)
+{
+    return m_ClearCount > 0 ? &m_LastClear : nullptr;
 }
 
 bool GfxRecorder_ScreenPreserved(void)

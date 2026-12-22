@@ -73,6 +73,9 @@
   in steps at high frame rates instead of smoothly.
 - Fixed faint noise in the colors of sprites, which took their color
   a hair differently from the original.
+- Fixed item score numbers drawn over the top edge of the play area
+  while the screen shakes, where the original hides them behind what
+  was drawn there the frame before.
 
 ## 1.1.0 (2026-12-14)
 
