@@ -249,6 +249,9 @@ SDL_HOST_STATUS SdlHost_Iterate(void)
     if (hotkeys.screenshot) {
         m_ScreenshotPending = true;
     }
+    if (hotkeys.scaling) {
+        SdlHost_ToggleSmoothScaling();
+    }
     for (int i = 0; i < ticks; i++) {
         Gfx_BeginTick((GFX_COLOR) { 0, 0, 0, 255 });
         const bool running = m_Desc->tick(SdlHost_GetTickInput());

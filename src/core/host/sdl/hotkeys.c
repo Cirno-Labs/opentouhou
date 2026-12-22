@@ -5,6 +5,7 @@ static const INPUT_ACTION m_Actions[] = {
         SDL_HOST_HOTKEYS, screenshot, "print_screen, f12", nullptr, nullptr),
     INPUT_BUTTON(
         SDL_HOST_HOTKEYS, fullscreen, "f11, alt+return", nullptr, nullptr),
+    INPUT_BUTTON(SDL_HOST_HOTKEYS, scaling, "f3", nullptr, nullptr),
 };
 
 const INPUT_SCHEMA g_SdlHostHotkeysSchema = {

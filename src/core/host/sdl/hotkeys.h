@@ -8,6 +8,7 @@
 typedef struct {
     bool screenshot;
     bool fullscreen;
+    bool scaling;
 } SDL_HOST_HOTKEYS;
 
 extern const INPUT_SCHEMA g_SdlHostHotkeysSchema;

@@ -103,7 +103,7 @@ mode, the keys, the settings and othpatch.
 - SDL3 in place of DirectX and the PC-98 hardware
 - Game logic at the original's frame rate
 - Smooth motion on fast displays, which can be turned off
-- Sharp, smooth or integer scaling
+- Sharp, smooth or integer scaling, switched with F3
 - Window or fullscreen, switched with F11 or Alt+Enter
 - Rebindable keyboard, gamepad and joystick controls
 - Screenshots in PNG or JPEG

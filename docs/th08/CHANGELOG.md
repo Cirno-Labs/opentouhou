@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added F3 to switch between sharp and smooth scaling.
 - Added `--tick-rate` to run the game slowly, to see the smoothing.
 - Changed the replay menu's undefined slowdown to read `-nan%`, where
   the original shows a garbled `-1.#IO%`.

@@ -102,6 +102,14 @@ const SDL_HOST_SETTINGS *SdlHost_GetSettings(void)
     return &m_Settings;
 }
 
+void SdlHost_ToggleSmoothScaling(void)
+{
+    const bool smooth = m_Settings.scaling == SDL_HOST_SCALING_SMOOTH;
+    m_Settings.scaling =
+        smooth ? SDL_HOST_SCALING_SHARP : SDL_HOST_SCALING_SMOOTH;
+    SdlHost_RequestSaveSettings();
+}
+
 // Reads config.ini again so that an edit made while the game ran, such as
 // by another program, stays.
 static void M_SaveSettings(void)
