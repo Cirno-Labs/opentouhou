@@ -258,6 +258,7 @@ static void M_OpenEntry(void)
     case M_ENTRY_OPTIONS:
         Menu_SetScreen(MENU_SCREEN_OPTIONS);
         Menu_Push();
+        Scene_Notify(SCENE_EVENT_OPEN_OPTIONS);
         break;
     case M_ENTRY_QUIT:
     case M_ENTRY_COUNT:

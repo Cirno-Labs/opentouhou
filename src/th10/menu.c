@@ -96,6 +96,21 @@ void Menu_Release(const int32_t script)
     m_Menu.sprites[script] = 0;
 }
 
+ANM_VM *Menu_FindChild(const int32_t script, const int32_t child)
+{
+    ANM_VM *vm = Anm_Find(m_Menu.sprites[script]);
+    const ANM_FILE *const file = Anm_GetFile(MENU_ANM_SLOT);
+    if (file == nullptr || child < 0 || child >= file->script_count) {
+        return nullptr;
+    }
+    for (; vm != nullptr; vm = vm->next_child) {
+        if (vm->script == &file->scripts[child]) {
+            return vm;
+        }
+    }
+    return nullptr;
+}
+
 void Menu_SetCount(const int32_t count)
 {
     m_Menu.cursor.count = count;

@@ -105,6 +105,10 @@ void Menu_InterruptNow(int32_t script, int16_t interrupt);
 // Ends the sprite of script with interrupt 1 and forgets it.
 void Menu_Release(int32_t script);
 
+// Returns the VM that runs title.anm's script child among the sprite of
+// script and its children, or nullptr.
+ANM_VM *Menu_FindChild(int32_t script, int32_t child);
+
 // Sets the count of entries.
 void Menu_SetCount(int32_t count);
 
