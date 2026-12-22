@@ -631,6 +631,23 @@ TEST(stage_layers_draw_through_the_stage_camera_in_fog)
     M_Teardown();
 }
 
+TEST(stage_layers_draw_through_the_fixed_camera_with_sse_axes)
+{
+    CHECK(Result_Log(M_Setup("draw", m_Camera, 4), LOG_LEVEL_ERROR));
+    g_Stage->data.sprites[0].stage_camera = false;
+    M_Run(1);
+    GfxRecorder_Start();
+    M_Draw();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
+    const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(0);
+    // D3DX8's SSE LookAt normalizes the unit x axis to 1 - 2^-24.
+    CHECK(quad->view.view.m[0][0] == 0x1.fffffep-1f);
+    CHECK(quad->view.view.m[1][1] == -0x1.fffffep-1f);
+    CHECK(quad->view.view.m[2][2] == -1.0f);
+    GfxRecorder_Stop();
+    M_Teardown();
+}
+
 TEST(a_line_quad_draws_a_strip_between_its_ends)
 {
     const M_OPTIONS options = { .stage = STAGE_1, .line = true };

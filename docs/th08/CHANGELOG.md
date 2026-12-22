@@ -50,6 +50,9 @@
 - Fixed the far bamboo of stage 4 and other line-shaped scenery
   fading into the fog, whose far ends were a shade darker than in the
   original.
+- Fixed the size and place of sprites set in the 3D scene outside the
+  stage camera, such as some bullets and spell card effects, which
+  could be a pixel off the original's.
 
 ## 1.0.0 (2026-12-18)
 
