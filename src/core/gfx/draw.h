@@ -49,7 +49,8 @@ void Gfx_SetView(const GFX_VIEW *view);
 // id identifies the quad across ticks and must be
 // unique within one tick; 0 draws it without blending. A duplicate id is
 // fatal in debug builds; in release builds one of the quads blends against
-// the wrong one for a frame. Interpolation blends vertex positions.
+// the wrong one for a frame. Interpolation blends vertex positions and
+// colors.
 void Gfx_DrawQuad(
     const GFX_STATE *state, GFX_TEXTURE *texture, const GFX_VERTEX vertices[4],
     uint64_t id);
@@ -99,11 +100,11 @@ bool Gfx_IsStarted(void);
 
 // Shows the last tick in the window, letterboxed, at its aspect ratio.
 // With interpolate off, scales the tick's logical-screen image. With it
-// on, draws the last tick again at window resolution, with positions
-// blended toward the previous tick by t (0 to 1), so motion is finer than
-// one logical pixel. It uses the textures as they stand after the tick: a
-// texture change made between draws inside one tick can show up to one
-// tick early.
+// on, draws the last tick again at window resolution, with positions and
+// the colors of paired quads blended toward the previous tick by t (0 to
+// 1), so motion is finer than one logical pixel. It uses the textures as they
+// stand after the tick: a texture change made between draws inside one tick can
+// show up to one tick early.
 RESULT Gfx_Present(bool interpolate, float t, const GFX_OUTPUT *output);
 
 // Starts drawing on backend for Gfx_InitBackend, with a logical screen of
