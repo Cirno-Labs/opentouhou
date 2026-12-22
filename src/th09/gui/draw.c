@@ -131,7 +131,10 @@ static void M_DrawRound(const ANM_DRAW *const draw)
     const ANM_VM *const sprites = g_Gui->round.sprites;
     const VEC3 origin = {};
     const bool scored = g_Gui->round.state == GUI_ROUND_SCORED;
-    Anm_DrawUnrotated(&sprites[0], draw);
+    // The side sprites blend in their play areas' draws; this one too.
+    ANM_DRAW shared = *draw;
+    shared.interpolate = true;
+    Anm_DrawUnrotated(&sprites[0], &shared);
     for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
         const ANM_DRAW side_draw = Playfield_GetDraw(side);
         M_DrawPlaced(&sprites[1 + side], side, origin, &side_draw, false);

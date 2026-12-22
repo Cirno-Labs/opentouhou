@@ -399,3 +399,41 @@ TEST(the_match_won_starts_the_winners_dialogue)
     CHECK_EQ_INT(g_Gui->round.bonus.total, g_Gui->round.bonus.lives);
     M_Teardown();
 }
+
+// Moves the match result's shared sprite to x, draws a tick of the shared
+// interface and returns the index of the sprite's quad.
+static int32_t M_DrawResult(const float x)
+{
+    ANM_VM *const result = (ANM_VM *)&g_Gui->round.sprites[0];
+    result->pos.x = x;
+    Gfx_BeginTick((GFX_COLOR) {});
+    const CHAIN_ELEM *const draw = M_Find(ChainProbe_GetDraw(), 0x1c);
+    CHECK_EQ_INT(draw->callback(draw->arg), CHAIN_CONTINUE);
+    Gfx_EndTick();
+    const uint64_t id = (uint64_t)result->presentation_generation << 32;
+    int32_t index = -1;
+    for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
+        if (GfxRecorder_QuadId(i) == id) {
+            CHECK(index < 0);
+            index = i;
+        }
+    }
+    CHECK(index >= 0);
+    return index;
+}
+
+TEST(the_match_result_blends_between_ticks)
+{
+    M_Setup("result_blend", nullptr, 0, 0);
+    M_Run(1);
+    Gui_CountRoundWin(SIDE_P1);
+    Gui_CountRoundWin(SIDE_P1);
+    M_Run(1);
+    int32_t index = M_DrawResult(100.0f);
+    const float old = GfxRecorder_Quad(index)->vertices[0].position.x;
+    index = M_DrawResult(120.0f);
+    const float now = GfxRecorder_Quad(index)->vertices[0].position.x;
+    CHECK(now == old + 20.0f);
+    CHECK(GfxRecorder_Blend(0.5f, index)[0].position.x == old + 10.0f);
+    M_Teardown();
+}

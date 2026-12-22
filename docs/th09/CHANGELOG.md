@@ -25,3 +25,5 @@
   smoothly.
 - Fixed the extra attacks flying from one play area to the other,
   which moved in steps at high frame rates instead of smoothly.
+- Fixed the match result drawn across both play areas, which moved in
+  steps at high frame rates instead of smoothly.
