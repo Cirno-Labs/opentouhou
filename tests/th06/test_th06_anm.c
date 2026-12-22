@@ -714,6 +714,7 @@ TEST(draw_variants_copy_geometry_and_preserve_vm_state)
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 5);
     for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
         CHECK(GfxRecorder_Quad(i)->state.color_op == GFX_COLOR_MODULATE);
+        CHECK(GfxRecorder_Quad(i)->state.factor_color);
     }
     const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(0);
     CHECK(quad->vertices[0].position.x == 84.0f);

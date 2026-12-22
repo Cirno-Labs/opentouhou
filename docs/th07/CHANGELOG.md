@@ -76,6 +76,8 @@
 - Fixed the boss's health bar, the dialogue box as it opens and the
   power gauge, which grew in steps at high frame rates instead of
   smoothly.
+- Fixed faint noise in the colors of the stage backgrounds, which
+  took their color a hair differently from the original.
 
 ## 1.1.0 (2026-12-14)
 

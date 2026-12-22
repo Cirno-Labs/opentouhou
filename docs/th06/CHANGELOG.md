@@ -64,6 +64,8 @@
   which moved in steps at high frame rates instead of smoothly.
 - Fixed the dialogue box as it opens and the power gauge, which grew
   in steps at high frame rates instead of smoothly.
+- Fixed faint noise in the colors of sprites, which took their color
+  a hair differently from the original.
 
 ## 1.1.0 (2026-12-14)
 

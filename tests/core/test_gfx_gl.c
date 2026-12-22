@@ -690,6 +690,25 @@ TEST(alpha_test_rounds_alpha_to_a_byte_before_the_comparison)
     GfxTexture_Destroy(texture);
 }
 
+TEST(a_factor_color_modulates_the_texture_as_a_vertex_color)
+{
+    REQUIRE_GL();
+    const GFX_COLOR texel = { 128, 255, 0, 255 };
+    GFX_TEXTURE *const texture = M_Texture(1, 1, &texel);
+    const GFX_COLOR factor = { 224, 224, 255, 128 };
+    Gfx_BeginTick(BLACK);
+    const GFX_STATE state = {
+        .blend = GFX_BLEND_ALPHA,
+        .factor_color = true,
+    };
+    M_Rect(&state, texture, 0, 0, SIZE, SIZE, 0.5f, factor, 1.0f);
+    IMAGE image = M_Screen();
+    M_CheckPixel(&image, 1, 1, (GFX_COLOR) { 56, 112, 0, 255 }, 1);
+    M_CheckPixel(&image, 6, 6, (GFX_COLOR) { 56, 112, 0, 255 }, 1);
+    Image_Free(&image);
+    GfxTexture_Destroy(texture);
+}
+
 TEST(quads_interpolate_across_the_strip_diagonal)
 {
     REQUIRE_GL();

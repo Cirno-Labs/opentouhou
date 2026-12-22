@@ -52,6 +52,8 @@ static void M_Record(
         .depth_test = context->depth_test,
         .depth_write = context->depth_write && !vm->z_write_off,
         .alpha_test = true,
+        // The original colors its sprites with D3DTA_TFACTOR.
+        .factor_color = true,
         .repeat = true,
         .filter = GFX_FILTER_LINEAR,
     };

@@ -274,8 +274,8 @@ static bool M_SameState(const GFX_STATE *const a, const GFX_STATE *const b)
 {
     return a->blend == b->blend && a->color_op == b->color_op
         && a->depth_test == b->depth_test && a->depth_write == b->depth_write
-        && a->alpha_test == b->alpha_test && a->repeat == b->repeat
-        && a->filter == b->filter;
+        && a->alpha_test == b->alpha_test && a->factor_color == b->factor_color
+        && a->repeat == b->repeat && a->filter == b->filter;
 }
 
 // Returns a times b as DXVK's Matrix4 product makes it: each sum starts
