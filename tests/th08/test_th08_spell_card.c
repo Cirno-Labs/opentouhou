@@ -384,6 +384,49 @@ TEST(the_bomb_banner_blends_between_ticks)
     M_TearDown();
 }
 
+// Moves the score bar to x, draws a tick and returns the index of the
+// quad of the bonus's last digit.
+static int32_t M_DrawLastDigit(const float x)
+{
+    SPELL_CARD *const sc = (SPELL_CARD *)g_SpellCard;
+    sc->spell_banner.score_bar.pos = (VEC3) { x, 100.0f, 0.0f };
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+    const ANM_VM *const digit = &sc->spell_banner.score_digit;
+    const uint64_t first = (uint64_t)digit->presentation_generation << 32;
+    int32_t index = -1;
+    for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
+        const uint64_t id = GfxRecorder_QuadId(i);
+        if (id >> 32 == first >> 32) {
+            // The bonus has 8 places, then 3 for each count.
+            CHECK(id - first < 14);
+            if (id - first == 7) {
+                index = i;
+            }
+        }
+    }
+    CHECK(index >= 0);
+    return index;
+}
+
+TEST(the_score_digits_blend_between_ticks)
+{
+    M_SetUp("score_blend");
+    // The banners draw in the play area's viewport, which culls.
+    Playfield_Reset();
+    Playfield_Update();
+    M_Start();
+    M_Frames(1);
+    int32_t index = M_DrawLastDigit(200.0f);
+    const float old = GfxRecorder_Quad(index)->vertices[0].position.x;
+    index = M_DrawLastDigit(220.0f);
+    const float now = GfxRecorder_Quad(index)->vertices[0].position.x;
+    CHECK(now == old + 20.0f);
+    CHECK(GfxRecorder_Blend(0.5f, index)[0].position.x == old + 10.0f);
+    M_TearDown();
+}
+
 TEST(swapped_boss_faces_show_the_last_boss_until_added_again)
 {
     M_SetUp("swap");
