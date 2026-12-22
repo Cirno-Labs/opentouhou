@@ -689,7 +689,7 @@ static GFX_VIEW M_FixedView(const SIDE_ID side)
     const VEC3 at = { mid_x, half_height, 0.0f };
     const VEC3 eye = { mid_x, half_height, distance };
     return (GFX_VIEW) {
-        .view = Mat4_LookAtLH(eye, at, up),
+        .view = Sse_MatrixLookAtLH(eye, at, up),
         .projection =
             Mat4_PerspectiveFovLH(M_FIXED_FOV, aspect, 1.0f, 10000.0f),
         .viewport = *viewport,
