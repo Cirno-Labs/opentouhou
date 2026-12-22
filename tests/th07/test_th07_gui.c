@@ -902,8 +902,8 @@ TEST(the_draw_runs_from_the_score_to_the_popups)
     int32_t frame = -1;
     for (int32_t i = 0; i < GfxRecorder_QuadCount() && frame < 0; i++) {
         const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(i);
-        if (quad->texture == front && quad->vertices[0].position.x == -8.0f
-            && quad->vertices[0].position.y == -8.0f) {
+        if (quad->texture == front && quad->vertices[0].position.x == -8.5f
+            && quad->vertices[0].position.y == -8.5f) {
             frame = i;
         }
     }

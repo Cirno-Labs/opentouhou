@@ -240,8 +240,8 @@ TEST(a_shake_moves_every_sprite_as_the_rng_picks)
             const RANDOM_STATE drawn = *g_Random;
             const VEC3 corner = M_SpriteCorner();
             Random_RestoreSeed(drawn.seed);
-            CHECK(corner.x == x + 0.5f);
-            CHECK(corner.y == y + 0.5f);
+            CHECK(corner.x == x);
+            CHECK(corner.y == y);
         }
         CHECK(g_Random->seed == expected.seed);
         Chain_RunCalc();

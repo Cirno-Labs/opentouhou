@@ -139,19 +139,15 @@ static void M_DrawQuad(
         || viewport->y + viewport->height < min_y) {
         return;
     }
-    // The screen view puts pixel centers at half integers; Direct3D 8 put
-    // them at integers.
-    for (int32_t i = 0; i < 4; i++) {
-        positions[i].x += 0.5f;
-        positions[i].y += 0.5f;
-    }
     if (motion != nullptr) {
-        motion->center.x += m_State.shake_x + 0.5f;
-        motion->center.y += m_State.shake_y + 0.5f;
+        motion->center.x += m_State.shake_x;
+        motion->center.y += m_State.shake_y;
     }
+    GFX_VIEW view = draw->view;
+    view.pretransformed = true;
     const ANM_SPRITE *const sprite = vm->sprite_data;
     M_Record(
-        vm, draw, &draw->view, positions,
+        vm, draw, &view, positions,
         (VEC2) { sprite->u0 + vm->uv_scroll_x, sprite->v0 + vm->uv_scroll_y },
         (VEC2) { sprite->u1 + vm->uv_scroll_x, sprite->v1 + vm->uv_scroll_y },
         nullptr, motion);

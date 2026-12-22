@@ -163,14 +163,16 @@ static int32_t M_Sprite(const int32_t quad)
     return (int32_t)(GfxRecorder_Quad(quad)->vertices[0].uv.x * 1024.0f);
 }
 
+// Returns the pixel quad's corner was placed at; its pre-transformed
+// vertex lies half a pixel before it.
 static float M_X(const int32_t quad)
 {
-    return GfxRecorder_Quad(quad)->vertices[0].position.x;
+    return GfxRecorder_Quad(quad)->vertices[0].position.x + 0.5f;
 }
 
 static float M_Y(const int32_t quad)
 {
-    return GfxRecorder_Quad(quad)->vertices[0].position.y;
+    return GfxRecorder_Quad(quad)->vertices[0].position.y + 0.5f;
 }
 
 static uint32_t M_Color(const int32_t quad)
@@ -429,7 +431,7 @@ TEST(summary_pulses_during_the_border_with_the_bomb_icon)
     CHECK_EQ_INT(M_Sprite(3), 0x86);
     CHECK(M_X(3) == 149.0f && M_Y(3) == 194.0f);
     CHECK(M_X(4) == 159.0f);
-    CHECK(GfxRecorder_Quad(3)->vertices[1].position.x == 161.0f);
+    CHECK(GfxRecorder_Quad(3)->vertices[1].position.x == 160.5f);
     CHECK_EQ_INT(M_Color(3), COLOR_ARGB(0xc0, 0xff, 0x87, 0x87));
     CHECK_EQ_INT(M_Sprite(count - 1), 0x105);
     CHECK(M_X(count - 1) == 120.0f && M_Y(count - 1) == 204.0f);

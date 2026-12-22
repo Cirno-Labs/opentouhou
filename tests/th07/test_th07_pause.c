@@ -434,8 +434,8 @@ TEST(pause_capture_copies_the_play_area_scaled_to_the_sprite)
     CHECK_EQ_INT(M_Draw(), 9);
     const GFX_VERTEX *const corners = GfxRecorder_Quad(0)->vertices;
     // The 400 x 500 background centers on the play area's corner.
-    CHECK(corners[0].position.x == 32.0f - 200.0f);
-    CHECK(corners[0].position.y == 16.0f - 250.0f);
+    CHECK(corners[0].position.x == 32.0f - 200.0f - 0.5f);
+    CHECK(corners[0].position.y == 16.0f - 250.0f - 0.5f);
     M_Teardown();
 }
 

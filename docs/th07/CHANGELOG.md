@@ -11,6 +11,10 @@
   once instead of one by one, so it quits a little sooner.
 - Fixed the replay menu's date of a replay whose date fills all six
   bytes, which dropped the last character the original shows.
+- Fixed faint noise in the stage backgrounds, such as stage 4's
+  turning swirl, and in other sprites, which were placed on the screen
+  another way than in the original and so sampled their textures a
+  hair differently.
 - Fixed the English patch's katakana and other Japanese text in an
   English line, which was drawn a little smaller than in the original,
   so the rest of the line was a pixel off.
