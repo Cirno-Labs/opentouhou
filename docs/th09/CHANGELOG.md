@@ -15,3 +15,5 @@
   or one part of the screen could slide toward another.
 - Fixed 3D sprites and stage objects that turn, which shrank between
   frames in the smoothing at high refresh rates.
+- Fixed fading sprites, which faded in steps of a frame of the game
+  while they moved smoothly at high refresh rates.
