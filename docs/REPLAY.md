@@ -548,7 +548,8 @@ and `[lockstep]` counts, with `--ring-out`, `--tolerance`,
 the output directory, on either side, so that a pixel that differs can
 be traced to its draw: per draw whether it is pre-transformed, its
 world, view and projection, and its vertices as position and texture
-coordinates, every float as its bits in hex. The port writes its quads,
+coordinates, every float as its bits in hex, then the diffuse color as
+ARGB in hex (`ffffffff` for a vertex without one). The port writes its quads,
 with `world none` where it has none; the original writes each
 `DrawPrimitiveUP` with the transforms set at the time, and its other
 draws without vertices. The frame must draw: give it in `--shots` too,

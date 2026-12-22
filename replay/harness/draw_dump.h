@@ -13,5 +13,6 @@ void DrawDump_Draw(
     FILE *file, int32_t index, bool pretransformed, const float *world,
     const float *view, const float *projection);
 
-// Writes a vertex of the draw last started.
-void DrawDump_Vertex(FILE *file, float x, float y, float z, float u, float v);
+// Writes a vertex of the draw last started, its diffuse color as ARGB.
+void DrawDump_Vertex(
+    FILE *file, float x, float y, float z, float u, float v, uint32_t color);

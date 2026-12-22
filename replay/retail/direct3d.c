@@ -152,7 +152,9 @@ static void M_Dump(
         return;
     }
     size_t uv_offset = position == D3DFVF_XYZRHW ? 16 : 12;
-    if ((m_Direct3d.fvf & D3DFVF_DIFFUSE) != 0) {
+    const bool diffuse = (m_Direct3d.fvf & D3DFVF_DIFFUSE) != 0;
+    const size_t color_offset = uv_offset;
+    if (diffuse) {
         uv_offset += 4;
     }
     if ((m_Direct3d.fvf & D3DFVF_SPECULAR) != 0) {
@@ -165,11 +167,15 @@ static void M_Dump(
             (const uint8_t *)data + (size_t)i * stride;
         float xyz[3] = {};
         float uv[2] = {};
+        uint32_t color = 0xffffffffu;
         memcpy(xyz, vertex, sizeof(xyz));
+        if (diffuse) {
+            memcpy(&color, vertex + color_offset, sizeof(color));
+        }
         if (textured) {
             memcpy(uv, vertex + uv_offset, sizeof(uv));
         }
-        DrawDump_Vertex(file, xyz[0], xyz[1], xyz[2], uv[0], uv[1]);
+        DrawDump_Vertex(file, xyz[0], xyz[1], xyz[2], uv[0], uv[1], color);
     }
 }
 
