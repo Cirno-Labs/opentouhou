@@ -105,7 +105,9 @@ void MenuSetup_Tick(const BUTTONS_SAMPLE input)
 
 bool MenuSetup_TickRunning(const BUTTONS_SAMPLE input)
 {
-    return Game_Tick(&input);
+    const bool running = Game_Tick(&input);
+    Saves_ScanReplays();
+    return running;
 }
 
 void MenuSetup_Run(const int32_t ticks)

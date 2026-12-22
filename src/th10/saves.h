@@ -1,5 +1,6 @@
 #pragma once
 
+#include "th10/replay.h"
 #include "th10/session.h"
 
 #include "core/base/result.h"
@@ -9,9 +10,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Keeps scoreth10.dat in memory, so a tick never opens a file, and reads
-// and writes its format. The file is read and written through
-// Host_GetUserFiles, after the tick that saved it.
+// Keeps scoreth10.dat and the numbered replays in memory, so a tick never
+// opens a file, and reads and writes scoreth10.dat's format. Files go
+// through Host_GetUserFiles, after the tick that saved or asked for them.
 
 // Counts the records of scoreth10.dat: one per shot, character *
 // SHOT_TYPE_COUNT + shot type, then one for every shot together.
@@ -86,6 +87,21 @@ typedef struct {
     uint8_t reserved_446[2];
 } SCORE_SETTINGS;
 
+// Counts the numbered replays the replay menu shows, replay/th10_01.rpy to
+// replay/th10_25.rpy.
+#define SAVED_REPLAY_SLOT_COUNT 25
+#define SAVED_REPLAY_PATH_SIZE 0x200
+
+// Holds a numbered replay as the replay menu shows it. valid is false for
+// a missing or invalid file.
+typedef struct {
+    bool valid;
+    // Holds the replay's path in Host_GetUserFiles, which the replay path
+    // of SCENE_EVENT_START_ARGS takes.
+    char path[SAVED_REPLAY_PATH_SIZE];
+    REPLAY_SUMMARY summary;
+} SAVED_REPLAY;
+
 // Holds what scoreth10.dat holds.
 typedef struct {
     // Holds the flags of the file header, which a save keeps.
@@ -94,7 +110,10 @@ typedef struct {
     SCORE_SETTINGS settings;
 } SCORE_FILE;
 
-// Reads scoreth10.dat into memory. A missing file counts as empty.
+// Reads scoreth10.dat and the numbered replays into memory. A missing
+// file counts as empty, as does an invalid replay. The original also reads
+// up to 25 files that match replay/th10_ud????.rpy, which its menu never
+// shows; they are not read.
 void Saves_Load(void);
 
 // Writes the files that the simulation saved since the last call. Reports
@@ -104,6 +123,17 @@ RESULT Saves_Write(void);
 
 // Releases the files in memory and drops the saves not written.
 void Saves_Free(void);
+
+// Asks for a scan of the numbered replays after the tick; the replay menu
+// asks as it opens, as the original reads them then, and th10/main.c runs
+// the scan after that tick.
+void Saves_RequestReplayScan(void);
+
+// Reads the numbered replays again when a tick asked for it.
+void Saves_ScanReplays(void);
+
+// Returns numbered replay slot slot, from 0.
+const SAVED_REPLAY *Saves_GetSlot(int32_t slot);
 
 // Fills records and settings with the defaults of a new file
 // (Saves_ResetScoreFile) and draws the random words of settings from the

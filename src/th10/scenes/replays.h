@@ -6,7 +6,9 @@
 // slots and the stages of the replay picked.
 
 // Runs the menu at calc priority 6 and draws its rows at draw priority 3.
-// Up and down move the cursor over the slots, and cancel returns to the
-// title menu. The port reads no replay file yet, so every slot shows empty
-// and confirm does nothing, as the original does on an empty slot.
+// Up and down move the cursor over the slots, which open on the slot
+// launched last, and cancel returns to the title menu. Confirm on a slot
+// with a replay shows its stages, the ones it lacks skipped; cancel returns
+// to the slots. Confirm on a stage shows the loading text and, 32 calcs
+// later, starts the replay from that stage.
 extern const SCENE_STRATEGY g_SceneReplays;

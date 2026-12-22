@@ -2,6 +2,7 @@
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/base/string.h"
 #include "core/host.h"
 #include "core/vfs.h"
 #include "stg/crypt.h"
@@ -11,6 +12,7 @@
 #include <string.h>
 
 #define M_SCORE_PATH "scoreth10.dat"
+#define M_REPLAY_DIR "replay"
 #define M_FILE_MAGIC 0x30314854 // "TH10"
 #define M_FILE_VERSION 3
 #define M_FILE_HEADER_SIZE 0x18
@@ -32,6 +34,8 @@ typedef struct {
     // Holds the records as Saves_LoadScoreRecords read them or
     // Saves_PutScoreRecords wrote them, under the flags of the file.
     SCORE_FILE score;
+    SAVED_REPLAY replays[SAVED_REPLAY_SLOT_COUNT];
+    bool scan_requested;
 } M_SAVES;
 
 static const CRYPT_KEY m_Key = { 0xac, 0x35, 0x10, 0 };
@@ -342,15 +346,6 @@ void Saves_WriteScoreFile(WRITER *const writer, const SCORE_FILE *const file)
     Allocator_Free(&g_HeapAllocator, sealed, packed_size);
 }
 
-static void M_FreeScoreFile(void)
-{
-    if (m_Saves.data != nullptr) {
-        Allocator_Free(&g_HeapAllocator, m_Saves.data, m_Saves.size);
-    }
-    m_Saves.data = nullptr;
-    m_Saves.size = 0;
-}
-
 static void M_ResetRecord(SCORE_RECORD *const record)
 {
     for (int32_t d = 0; d < DIFFICULTY_COUNT; d++) {
@@ -389,9 +384,52 @@ int32_t Saves_CountSpellCards(const int32_t difficulty)
     return count;
 }
 
-void Saves_Load(void)
+static void M_ReadReplay(
+    const char *const path, READER *const reader, SAVED_REPLAY *const out)
 {
-    Saves_Free();
+    REPLAY_FILE *file = nullptr;
+    if (!Result_Ignore(Replay_Load(reader, &file))) {
+        return;
+    }
+    if (strlen(path) < sizeof(out->path)) {
+        out->valid = true;
+        memcpy(out->path, path, strlen(path) + 1);
+        Replay_Summarize(file, &out->summary);
+    }
+    Replay_Free(file);
+}
+
+static void M_ScanReplays(void)
+{
+    VFS *const files = Host_GetUserFiles();
+    for (int32_t i = 0; i < SAVED_REPLAY_SLOT_COUNT; i++) {
+        SAVED_REPLAY *const replay = &m_Saves.replays[i];
+        memset(replay, 0, sizeof(*replay));
+        char *const path = Str_Format(M_REPLAY_DIR "/th10_%.2d.rpy", i + 1);
+        READER reader;
+        if (Vfs_Exists(files, path)
+            && Result_Log(
+                Vfs_Open(files, path, VFS_IN_MEMORY, &reader),
+                LOG_LEVEL_WARNING)) {
+            M_ReadReplay(path, &reader, replay);
+            Reader_Close(&reader);
+        }
+        Mem_Free(path);
+    }
+}
+
+static void M_FreeScoreFile(void)
+{
+    if (m_Saves.data != nullptr) {
+        Allocator_Free(&g_HeapAllocator, m_Saves.data, m_Saves.size);
+    }
+    m_Saves.data = nullptr;
+    m_Saves.size = 0;
+    m_Saves.pending = false;
+}
+
+static void M_LoadScoreFile(void)
+{
     Saves_ResetScoreFile(&m_Saves.score);
     VFS *const files = Host_GetUserFiles();
     READER reader;
@@ -412,6 +450,13 @@ void Saves_Load(void)
     Reader_Close(&reader);
 }
 
+void Saves_Load(void)
+{
+    Saves_Free();
+    M_LoadScoreFile();
+    M_ScanReplays();
+}
+
 RESULT Saves_Write(void)
 {
     if (!m_Saves.pending) {
@@ -426,6 +471,24 @@ void Saves_Free(void)
 {
     M_FreeScoreFile();
     memset(&m_Saves, 0, sizeof(m_Saves));
+}
+
+void Saves_RequestReplayScan(void)
+{
+    m_Saves.scan_requested = true;
+}
+
+void Saves_ScanReplays(void)
+{
+    if (m_Saves.scan_requested) {
+        m_Saves.scan_requested = false;
+        M_ScanReplays();
+    }
+}
+
+const SAVED_REPLAY *Saves_GetSlot(const int32_t slot)
+{
+    return &m_Saves.replays[slot];
 }
 
 void Saves_LoadScoreRecords(
