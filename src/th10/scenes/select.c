@@ -78,27 +78,10 @@ static const int32_t m_OtherShotTypes[SHOT_TYPE_COUNT][2] = {
 
 static M_SELECT m_Select;
 
-// Returns the VM that runs script of title.anm among the sprite of parent
-// and its children, or nullptr.
-static ANM_VM *M_FindChild(const int32_t parent, const int32_t script)
-{
-    ANM_VM *vm = Anm_Find(g_Menu->sprites[parent]);
-    const ANM_FILE *const file = Anm_GetFile(MENU_ANM_SLOT);
-    if (file == nullptr || script < 0 || script >= file->script_count) {
-        return nullptr;
-    }
-    for (; vm != nullptr; vm = vm->next_child) {
-        if (vm->script == &file->scripts[script]) {
-            return vm;
-        }
-    }
-    return nullptr;
-}
-
 static void M_InterruptChild(
     const int32_t parent, const int32_t script, const int16_t interrupt)
 {
-    ANM_VM *const vm = M_FindChild(parent, script);
+    ANM_VM *const vm = Menu_FindChild(parent, script);
     if (vm != nullptr) {
         Anm_Interrupt(vm->id, interrupt);
     }
@@ -107,7 +90,7 @@ static void M_InterruptChild(
 // Hides a clear mark, with its children unless it is a child itself.
 static void M_HideChild(const int32_t parent, const int32_t script)
 {
-    ANM_VM *const vm = M_FindChild(parent, script);
+    ANM_VM *const vm = Menu_FindChild(parent, script);
     if (vm == nullptr) {
         return;
     }
