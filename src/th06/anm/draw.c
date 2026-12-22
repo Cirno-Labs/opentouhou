@@ -72,6 +72,15 @@ static void M_Record(
     Gfx_DrawObject(&state, texture, vertices, &object);
 }
 
+// Returns draw taking positions as the original's pre-transformed
+// vertices, which it gives in screen pixels with centers at integers.
+static ANM_DRAW M_Pretransformed(const ANM_DRAW *const draw)
+{
+    ANM_DRAW screen = *draw;
+    screen.view.pretransformed = true;
+    return screen;
+}
+
 static void M_Unrotated(
     const ANM_VM *const vm, const ANM_DRAW *const draw, const bool round)
 {
@@ -85,15 +94,10 @@ static void M_Unrotated(
     float y0 = (vm->anchor & 2) == 0 ? vm->pos.y - h : vm->pos.y;
     float y1 = (vm->anchor & 2) == 0 ? h + vm->pos.y : h + vm->pos.y + h;
     if (round) {
-        x0 = X87_Rint(x0);
-        x1 = X87_Rint(x1);
-        y0 = X87_Rint(y0);
-        y1 = X87_Rint(y1);
-    } else {
-        x0 += 0.5f;
-        x1 += 0.5f;
-        y0 += 0.5f;
-        y1 += 0.5f;
+        x0 = X87_Rint(x0) - 0.5f;
+        x1 = X87_Rint(x1) - 0.5f;
+        y0 = X87_Rint(y0) - 0.5f;
+        y1 = X87_Rint(y1) - 0.5f;
     }
     const VEC3 positions[4] = {
         { x0, y0, vm->pos.z },
@@ -101,7 +105,8 @@ static void M_Unrotated(
         { x0, y1, vm->pos.z },
         { x1, y1, vm->pos.z },
     };
-    M_Record(vm, draw, positions, nullptr, nullptr);
+    const ANM_DRAW screen = M_Pretransformed(draw);
+    M_Record(vm, &screen, positions, nullptr, nullptr);
 }
 
 static MAT4 M_Rotation(const int32_t axis, const float angle)
@@ -245,8 +250,8 @@ void Anm_Draw(const ANM_VM *const vm, const ANM_DRAW *const draw)
     const float x[4] = { -w - 0.5f, w - 0.5f, -w - 0.5f, w - 0.5f };
     const float y[4] = { -h - 0.5f, -h - 0.5f, h - 0.5f, h - 0.5f };
     const VEC2 pivot = {
-        cx + ((vm->anchor & 1) != 0 ? w : 0.0f) + 0.5f,
-        cy + ((vm->anchor & 2) != 0 ? h : 0.0f) + 0.5f,
+        cx + ((vm->anchor & 1) != 0 ? w : 0.0f),
+        cy + ((vm->anchor & 2) != 0 ? h : 0.0f),
     };
     VEC3 positions[4];
     for (int32_t i = 0; i < 4; i++) {
@@ -261,15 +266,14 @@ void Anm_Draw(const ANM_VM *const vm, const ANM_DRAW *const draw)
         if ((vm->anchor & 2) != 0) {
             positions[i].y += h;
         }
-        positions[i].x += 0.5f;
-        positions[i].y += 0.5f;
     }
     const GFX_MOTION motion = {
         .center = pivot,
         .scale = { vm->scale_x, vm->scale_y },
         .rotation = vm->rotation.z,
     };
-    M_Record(vm, draw, positions, nullptr, &motion);
+    const ANM_DRAW screen = M_Pretransformed(draw);
+    M_Record(vm, &screen, positions, nullptr, &motion);
 }
 
 void Anm_Draw3D(const ANM_VM *const vm, const ANM_DRAW *const draw)

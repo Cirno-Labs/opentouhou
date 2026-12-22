@@ -1207,12 +1207,14 @@ TEST(the_spell_card_name_ends_at_the_right_of_its_row)
     const float half = 14.0f * (width / 14.0f) / 2.0f;
     const GFX_RECORDED_QUAD *const bar_quad = M_DrawnQuad(101);
     CHECK(bar_quad != nullptr);
-    CHECK(bar_quad->vertices[0].position.x == X87_Rint(bar_x - half));
-    CHECK(bar_quad->vertices[1].position.x == X87_Rint(half + bar_x));
+    CHECK(bar_quad->vertices[0].position.x == X87_Rint(bar_x - half) - 0.5f);
+    CHECK(bar_quad->vertices[1].position.x == X87_Rint(half + bar_x) - 0.5f);
     const GFX_RECORDED_QUAD *const name_quad = M_DrawnQuad(100);
     CHECK(name_quad != nullptr);
-    CHECK(name_quad->vertices[0].position.x == X87_Rint(256.5f - 128.0f));
-    CHECK(name_quad->vertices[1].position.x == X87_Rint(128.0f + 256.5f));
+    CHECK(
+        name_quad->vertices[0].position.x == X87_Rint(256.5f - 128.0f) - 0.5f);
+    CHECK(
+        name_quad->vertices[1].position.x == X87_Rint(128.0f + 256.5f) - 0.5f);
     CHECK(name_quad->vertices[1].uv.x == 1.0f);
     GfxRecorder_Stop();
     Anm_ShutdownText();
@@ -1233,21 +1235,21 @@ TEST(banner_crop_crops_the_names_and_puts_them_a_texture_width_away)
     M_DrawTick();
     const GFX_RECORDED_QUAD *quad = M_DrawnQuad(100);
     CHECK(quad != nullptr);
-    CHECK(quad->vertices[0].position.x == 284.0f);
-    CHECK(quad->vertices[1].position.x == -128.0f + 512.0f);
+    CHECK(quad->vertices[0].position.x == 283.5f);
+    CHECK(quad->vertices[1].position.x == -128.0f + 512.0f - 0.5f);
     CHECK(quad->vertices[1].uv.x == 100.0f / 512.0f);
     quad = M_DrawnQuad(101);
     CHECK(quad != nullptr);
-    CHECK(quad->vertices[0].position.x == 268.0f);
-    CHECK(quad->vertices[1].position.x == 384.0f);
+    CHECK(quad->vertices[0].position.x == 267.5f);
+    CHECK(quad->vertices[1].position.x == 383.5f);
     quad = M_DrawnQuad(102);
     CHECK(quad != nullptr);
-    CHECK(quad->vertices[0].position.x == 576.0f - 512.0f);
-    CHECK(quad->vertices[1].position.x == 164.0f);
+    CHECK(quad->vertices[0].position.x == 576.0f - 512.0f - 0.5f);
+    CHECK(quad->vertices[1].position.x == 163.5f);
     quad = M_DrawnQuad(103);
     CHECK(quad != nullptr);
-    CHECK(quad->vertices[0].position.x == 48.0f);
-    CHECK(quad->vertices[1].position.x == 164.0f);
+    CHECK(quad->vertices[0].position.x == 47.5f);
+    CHECK(quad->vertices[1].position.x == 163.5f);
     CHECK(g_Gui->banners.spell_name.pos.x == -128.0f);
     CHECK(g_Gui->banners.bomb_name.pos.x == 576.0f);
     GfxRecorder_Stop();

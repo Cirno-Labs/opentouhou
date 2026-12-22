@@ -6,6 +6,9 @@
   smoothing between frames on a 60 Hz or 30 Hz screen.
 - Changed how the game frees its sound effects when it quits: all at
   once instead of one by one, so it quits a little sooner.
+- Fixed faint noise in the spell card backgrounds and other rotated
+  sprites, which were placed on the screen another way than in the
+  original and so sampled their textures a hair differently.
 - Fixed the English patch's katakana and other Japanese text in an
   English line, which was drawn a little smaller than in the original,
   so the rest of the line was a pixel off.

@@ -717,9 +717,10 @@ TEST(draw_variants_copy_geometry_and_preserve_vm_state)
         CHECK(GfxRecorder_Quad(i)->state.factor_color);
     }
     const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(0);
-    CHECK(quad->vertices[0].position.x == 84.0f);
-    CHECK(quad->vertices[0].position.y == 43.0f);
-    CHECK(quad->vertices[1].position.x == 116.0f);
+    CHECK(quad->view.pretransformed);
+    CHECK(quad->vertices[0].position.x == 83.5f);
+    CHECK(quad->vertices[0].position.y == 42.5f);
+    CHECK(quad->vertices[1].position.x == 115.5f);
     CHECK(quad->vertices[0].uv.x == 0.375f);
     CHECK_EQ_INT(quad->vertices[0].color.alpha, 0x80);
     CHECK(quad->state.blend == GFX_BLEND_ADD);
@@ -728,7 +729,9 @@ TEST(draw_variants_copy_geometry_and_preserve_vm_state)
     CHECK(quad->texture == Anm_GetTexture(0));
     CHECK(!quad->has_world);
     CHECK(GfxRecorder_Quad(3)->has_world && GfxRecorder_Quad(4)->has_world);
-    CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 84.75f);
+    CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 84.25f);
+    CHECK(GfxRecorder_Quad(2)->view.pretransformed);
+    CHECK(!GfxRecorder_Quad(3)->view.pretransformed);
     CHECK(GfxRecorder_Quad(3)->vertices[0].position.x == 84.25f);
     CHECK(GfxRecorder_Quad(3)->vertices[0].position.y == -34.75f);
     CHECK(GfxRecorder_Quad(4)->vertices[0].position.x == 83.5f);
