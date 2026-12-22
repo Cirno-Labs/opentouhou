@@ -840,6 +840,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
     ANM_DRAW draw = Anm_GetScreenDraw();
     draw.view = Anm_GetScreenView(g_Playfield->viewport, ANM_VIEW_PLAY_AREA);
     draw.depth_test = GFX_DEPTH_ALWAYS;
+    draw.interpolate = true;
     if (bomb->portrait.shown) {
         Anm_DrawUnrotated(&bomb->portrait, &draw);
         Anm_DrawUnrotated(&bomb->glow, &draw);
@@ -867,6 +868,8 @@ static CHAIN_STATUS M_Draw(void *const arg)
         Anm_Draw(&spell->last_word_names[1], &draw);
         Anm_DrawUnrotated(&spell->score_bar, &draw);
         if (!sc->name_only) {
+            // The digits share one VM, so they cannot pair.
+            draw.interpolate = false;
             M_DrawScore(sc, &draw);
         }
         Anm_ResetColorModulation();

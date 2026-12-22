@@ -8,6 +8,7 @@
 #include "th08/anm.h"
 #include "th08/ascii.h"
 #include "th08/game_time.h"
+#include "th08/playfield.h"
 #include "th08/progress.h"
 #include "th08/session.h"
 #include "th08/sound.h"
@@ -15,6 +16,7 @@
 
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/gfx/draw.h"
 #include "stg/chain.h"
 #include "stg/note.h"
 
@@ -344,6 +346,41 @@ TEST(a_bomb_shows_and_ends_its_banner)
     SpellCard_EndBombName();
     CHECK_EQ_INT(bomb->name.pending_interrupt, 1);
     CHECK_EQ_INT(bomb->bar.pending_interrupt, 2);
+    M_TearDown();
+}
+
+// Draws one tick of the banners and returns how many quads it drew.
+static int32_t M_DrawTick(uint64_t ids[16])
+{
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+    const int32_t count = GfxRecorder_QuadCount();
+    CHECK(count <= 16);
+    for (int32_t i = 0; i < count; i++) {
+        ids[i] = GfxRecorder_QuadId(i);
+    }
+    return count;
+}
+
+TEST(the_bomb_banner_blends_between_ticks)
+{
+    M_SetUp("bomb_blend");
+    // The banners draw in the playfield's viewport, which culls: open it
+    // to the whole screen, where the bomb banner slides in.
+    Playfield_Reset();
+    Playfield_SetViewport(true);
+    SpellCard_ShowBombName(1, "Bomb", 2);
+    M_Frames(1);
+    uint64_t old[16] = {};
+    const int32_t count = M_DrawTick(old);
+    CHECK(count > 0);
+    uint64_t now[16] = {};
+    CHECK_EQ_INT(M_DrawTick(now), count);
+    for (int32_t i = 0; i < count; i++) {
+        CHECK(now[i] != 0);
+        CHECK(now[i] == old[i]);
+    }
     M_TearDown();
 }
 
