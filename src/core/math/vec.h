@@ -30,9 +30,9 @@ float Vec3_Dot(VEC3 a, VEC3 b);
 // Returns sqrt(Vec3_Dot(v, v)), as D3DXVec3Length does.
 float Vec3_Length(VEC3 v);
 
-// Returns v scaled by 1 / Vec3_Length(v). The result is unspecified for a
-// zero vector, as D3DXVec3Normalize's is. The DLL's CPU-specific paths,
-// such as an SSE reciprocal square root, are not reproduced.
+// Returns v scaled by 1 / Vec3_Length(v), as D3DX8's x87 code does: v
+// itself when its squared length is within 1e-5 of 1, and zero when that
+// is 1e-10 or less. The SSE paths are stg/sse's.
 VEC3 Vec3_Normalize(VEC3 v);
 
 // Returns the cross product a x b, as D3DXVec3Cross does.

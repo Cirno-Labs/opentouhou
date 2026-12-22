@@ -39,6 +39,24 @@ TEST(normalize_gives_unit_length)
     CHECK(M_Near(Vec3_Length(n), 1.0f));
 }
 
+TEST(normalize_keeps_a_near_unit_vector)
+{
+    // 0.99999994^2 is 1 - 2^-23: within 1e-5 of 1, so D3DX8 copies it.
+    const VEC3 v = { 0x1.fffffep-1f, 0.0f, 0.0f };
+    const VEC3 n = Vec3_Normalize(v);
+    CHECK(n.x == 0x1.fffffep-1f);
+    const VEC3 u = { 0.6f, 0.8f, 0.001f };
+    CHECK(Vec3_Normalize(u).x == 0.6f);
+    CHECK(Vec3_Normalize(u).z == 0.001f);
+}
+
+TEST(normalize_zeroes_a_tiny_vector)
+{
+    const VEC3 n = Vec3_Normalize((VEC3) { 1e-6f, 0.0f, 0.0f });
+    CHECK(n.x == 0.0f && n.y == 0.0f && n.z == 0.0f);
+    CHECK(Vec3_Normalize((VEC3) { 1e-4f, 0.0f, 0.0f }).x == 1.0f);
+}
+
 TEST(cross_follows_the_right_hand_rule)
 {
     const VEC3 c =

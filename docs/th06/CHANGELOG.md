@@ -78,6 +78,8 @@
   was drawn there the frame before.
 - Fixed the size and place of sprites set in the 3D scene, which
   could be a pixel off the original's.
+- Fixed the place of some effects that circle around a point in 3D,
+  which could be a pixel off the original's.
 
 ## 1.1.0 (2026-12-14)
 
