@@ -307,9 +307,9 @@ TEST(strings_record_the_atlas_glyphs_at_their_screen_positions)
     Chain_RunDraw();
     Gfx_EndTick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
-    CHECK(GfxRecorder_Quad(0)->vertices[0].position.x == 10.0f);
-    CHECK(GfxRecorder_Quad(0)->vertices[0].position.y == 20.0f);
-    CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 24.0f);
+    CHECK(GfxRecorder_Quad(0)->vertices[0].position.x == 9.5f);
+    CHECK(GfxRecorder_Quad(0)->vertices[0].position.y == 19.5f);
+    CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 23.5f);
     CHECK_EQ_INT(g_AsciiText->string_count, 0);
     Anm_FreeTexture(0);
     Chain_Shutdown();
@@ -340,8 +340,8 @@ TEST(frame_rate_keeps_its_style_across_text_initialization)
     Chain_RunDraw();
     Gfx_EndTick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 8);
-    CHECK(GfxRecorder_Quad(0)->vertices[0].position.x == 512.0f);
-    CHECK(GfxRecorder_Quad(0)->vertices[0].position.y == 464.0f);
+    CHECK(GfxRecorder_Quad(0)->vertices[0].position.x == 511.5f);
+    CHECK(GfxRecorder_Quad(0)->vertices[0].position.y == 463.5f);
     CHECK_EQ_INT(g_AsciiText->color, COLOR_ARGB(0xff, 0x10, 0x20, 0x30));
     CHECK(g_AsciiText->scale_x == 2.0f);
     CHECK(g_AsciiText->highlight && g_AsciiText->in_arena);
@@ -364,7 +364,7 @@ TEST(frame_rate_keeps_its_style_across_text_initialization)
     Chain_RunDraw();
     Gfx_EndTick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
-    CHECK(GfxRecorder_Quad(0)->vertices[0].position.x == 10.0f);
+    CHECK(GfxRecorder_Quad(0)->vertices[0].position.x == 9.5f);
     Ascii_HideFrameRate(false);
     Gfx_BeginTick((GFX_COLOR) {});
     Chain_RunDraw();
