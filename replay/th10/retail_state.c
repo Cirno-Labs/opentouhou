@@ -6,6 +6,20 @@
 void Th10Retail_Sample(void *const context, uint32_t *const row)
 {
     row[TH10_COLUMN_buttons] = RETAIL_MENU_INPUT_AT->held;
+    row[TH10_COLUMN_scene] = (uint32_t)*RETAIL_MODE_AT;
+    row[TH10_COLUMN_screen] = 0;
+    row[TH10_COLUMN_phase] = 0;
+    row[TH10_COLUMN_cursor] = 0;
+    const RETAIL_TITLE *const title =
+        *RETAIL_MODE_AT == RETAIL_MODE_TITLE ? RETAIL_TITLE_PTR : nullptr;
+    if (title != nullptr) {
+        row[TH10_COLUMN_screen] = (uint32_t)title->screen;
+        row[TH10_COLUMN_phase] = (uint32_t)title->phase;
+        row[TH10_COLUMN_cursor] = (uint32_t)title->selection;
+    }
+    row[TH10_COLUMN_character] = (uint32_t)RETAIL_GLOBALS_AT->character;
+    row[TH10_COLUMN_shot_type] = (uint32_t)RETAIL_GLOBALS_AT->shot_type;
+    row[TH10_COLUMN_difficulty] = (uint32_t)RETAIL_GLOBALS_AT->difficulty;
     row[TH10_COLUMN_game_speed] = State_F32(*RETAIL_GAME_SPEED_AT);
     row[TH10_COLUMN_rng_seed] = RETAIL_REPLAY_RNG_AT->seed;
     row[TH10_COLUMN_rng_generated] = RETAIL_REPLAY_RNG_AT->generated;

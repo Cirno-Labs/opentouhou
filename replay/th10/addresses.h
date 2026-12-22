@@ -25,7 +25,9 @@
 #define RETAIL_GET_TIME_SIZE 158
 
 // The main task's modes, current_mode at 0x491fb4.
+#define RETAIL_MODE_QUIT 3
 #define RETAIL_MODE_TITLE 4
+#define RETAIL_MODE_GAME 7
 #define RETAIL_MODE_AT ((const int32_t *)0x00491fb4)
 
 // A binding set of g_Input at 0x474e30: the menus' is the first.
@@ -71,10 +73,29 @@ typedef struct {
 static_assert(offsetof(RETAIL_TASK, flags) == 0x04);
 #define RETAIL_TASK_ACTIVE 0x2
 
-// The title screen, at *0x47784c.
+// The title screen, at *0x47784c: the screen (a MENU_SCREEN), its phase
+// and the menu cursor's selection.
 typedef struct {
     uint8_t pad_00[0x0c];
     RETAIL_TASK *update_task;
+    uint8_t pad_10[0x0c];
+    int32_t screen;
+    int32_t phase;
+    int32_t selection;
 } RETAIL_TITLE;
 static_assert(offsetof(RETAIL_TITLE, update_task) == 0x0c);
+static_assert(offsetof(RETAIL_TITLE, screen) == 0x1c);
+static_assert(offsetof(RETAIL_TITLE, selection) == 0x24);
 #define RETAIL_TITLE_PTR (*(RETAIL_TITLE *const *)RETAIL_TITLE_PTR_ADDRESS)
+
+// The run's choices in the game's globals at 0x474c44.
+typedef struct {
+    uint8_t pad_00[0x24];
+    int32_t character;
+    int32_t shot_type;
+    uint8_t pad_2c[0x04];
+    int32_t difficulty;
+} RETAIL_GLOBALS;
+static_assert(offsetof(RETAIL_GLOBALS, character) == 0x24);
+static_assert(offsetof(RETAIL_GLOBALS, difficulty) == 0x30);
+#define RETAIL_GLOBALS_AT ((const RETAIL_GLOBALS *)0x00474c44)
