@@ -114,9 +114,23 @@ th09_main_lib = static_library(
   ],
 )
 
+th09_sources = [files('entry.c')]
+if host_machine.system() == 'windows'
+  th09_sources += import('windows').compile_resources(
+    'th09.rc',
+    args: ['--include-dir', meson.current_build_dir(),
+           '--include-dir', meson.project_source_root() / 'tools/packaging/th09'],
+    depends: th09_version,
+    depend_files: files('../../tools/packaging/th09/icon.ico'),
+  )
+endif
+
 games += {
   'th09': {
-    'sources': [files('entry.c')],
+    'sources': th09_sources,
+    'title': '東方花映塚',
+    'title_en': 'Touhou 09',
+    'subtitle_en': 'Phantasmagoria of Flower View',
     'fonts': [
       'fonts/ipag.ttf',
       'fonts/ipagp.ttf',
