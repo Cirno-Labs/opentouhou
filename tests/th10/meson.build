@@ -42,6 +42,13 @@ th10_tests = {
     },
     'th10/frame_timer': {},
     'th10/game': {'deps': [test_deps]},
+    'th10/render': {
+      'sources': th10_data + [
+        'th10_anm_builder.c',
+        '../gfx_recorder.c',
+      ],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th10/settings': {},
     'th10/sound': {
       'sources': th10_data + ['../audio_backend_fake.c'],
