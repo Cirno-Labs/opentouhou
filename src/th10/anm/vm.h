@@ -202,6 +202,7 @@ struct ANM_VM {
     // Draws from the game's generator instead of the effect generator.
     bool game_random;
     bool point_filter; // samples the nearest texel instead of four
+    bool plain_text; // text.h draws text without its shadow
     // Where the last interrupt was taken, for opcode 81 to return to.
     FRAME_TIMER interrupt_return_time;
     int32_t interrupt_return_pc;
