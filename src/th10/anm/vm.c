@@ -1430,3 +1430,12 @@ bool Anm_Step(ANM_VM *const vm)
     m_ForcedSpeed = saved_speed;
     return false;
 }
+
+void Anm_EasePos(
+    ANM_VM *const vm, const int32_t end_time, const ANM_EASE mode,
+    const VEC3 goal)
+{
+    const float start[3] = { vm->pos.x, vm->pos.y, vm->pos.z };
+    const float to[3] = { goal.x, goal.y, goal.z };
+    M_StartFloat(&vm->pos_interp, end_time, (int32_t)mode, start, to, 3);
+}
