@@ -57,14 +57,15 @@ TEST(unrotated_sprites_round_after_the_shake)
     Gfx_EndTick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 3);
     const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(0);
-    CHECK(quad->vertices[0].position.x == 68.0f);
-    CHECK(quad->vertices[0].position.y == 43.0f);
-    CHECK(quad->vertices[2].position.x == 132.0f);
-    CHECK(quad->vertices[2].position.y == 59.0f);
+    CHECK(quad->view.pretransformed);
+    CHECK(quad->vertices[0].position.x == 67.5f);
+    CHECK(quad->vertices[0].position.y == 42.5f);
+    CHECK(quad->vertices[2].position.x == 131.5f);
+    CHECK(quad->vertices[2].position.y == 58.5f);
     CHECK(quad->vertices[0].uv.x == 0.25f);
     CHECK(quad->vertices[2].uv.x == 0.5f);
-    CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 70.0f);
-    CHECK(GfxRecorder_Quad(2)->vertices[0].position.x == 70.25f);
+    CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 69.5f);
+    CHECK(GfxRecorder_Quad(2)->vertices[0].position.x == 69.75f);
     M_Teardown();
 }
 
@@ -144,8 +145,8 @@ TEST(rotated_sprites_turn_the_other_way_from_th06)
     X87_SinCos(0.5f, &s, &c);
     Gfx_EndTick();
     const GFX_VERTEX *const top_right = &GfxRecorder_Quad(0)->vertices[1];
-    CHECK(top_right->position.x == 32.0f * c - -8.0f * s + 100.0f + 0.5f);
-    CHECK(top_right->position.y == 32.0f * s + -8.0f * c + 100.0f + 0.5f);
+    CHECK(top_right->position.x == 32.0f * c - -8.0f * s + 100.0f);
+    CHECK(top_right->position.y == 32.0f * s + -8.0f * c + 100.0f);
     M_Teardown();
 }
 
@@ -172,8 +173,8 @@ TEST(projected_sprites_scale_by_the_right_vector_and_reject_depth)
     Gfx_EndTick();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     const GFX_VERTEX *const top_left = &GfxRecorder_Quad(0)->vertices[0];
-    CHECK(top_left->position.x == 128.5f);
-    CHECK(top_left->position.y == 56.5f);
+    CHECK(top_left->position.x == 128.0f);
+    CHECK(top_left->position.y == 56.0f);
     CHECK(top_left->position.z == 0.25f);
     M_Teardown();
 }
@@ -222,8 +223,7 @@ TEST(draw_3d_sets_up_the_camera_of_its_flag)
     CHECK(!GfxRecorder_Quad(1)->state.factor_color);
     CHECK(quad->vertices[0].uv.x == 0.125f);
     CHECK(quad->vertices[1].uv.x == 0.25f + 0.125f);
-    CHECK(
-        GfxRecorder_Quad(1)->vertices[0].position.x == 512.0f - 1024.0f + 0.5f);
+    CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 512.0f - 1024.0f);
     CHECK(GfxRecorder_Quad(3)->view.projection.m[0][0] == 2.0f * fixed);
     M_Teardown();
 }
