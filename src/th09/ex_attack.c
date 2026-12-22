@@ -350,7 +350,9 @@ static CHAIN_STATUS M_Draw([[maybe_unused]] void *const arg)
 
 static CHAIN_STATUS M_DrawScreen([[maybe_unused]] void *const arg)
 {
-    const ANM_DRAW draw = Anm_GetScreenDraw();
+    // The attacks fly across the screen: they blend, as on the sides.
+    ANM_DRAW draw = Anm_GetScreenDraw();
+    draw.interpolate = true;
     M_DrawLayer(SIDE_SHARED, &draw);
     return CHAIN_CONTINUE;
 }

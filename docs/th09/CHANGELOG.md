@@ -23,3 +23,5 @@
 - Fixed the enemy markers below the play areas and the dialogue
   portraits, which moved in steps at high frame rates instead of
   smoothly.
+- Fixed the extra attacks flying from one play area to the other,
+  which moved in steps at high frame rates instead of smoothly.

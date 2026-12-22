@@ -292,6 +292,49 @@ TEST(the_view_counts_each_sides_attacks_until_a_reset_ends_them)
     M_Teardown();
 }
 
+// Runs frames of the pool, draws a tick and returns the index of the
+// quad of attack's sprite.
+static int32_t M_DrawTick(const EX_ATTACK *const attack, const int32_t frames)
+{
+    for (int32_t i = 0; i < frames; i++) {
+        Chain_RunCalc();
+    }
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+    const uint64_t id = (uint64_t)attack->vms[0].presentation_generation << 32;
+    int32_t index = -1;
+    for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
+        if (GfxRecorder_QuadId(i) == id) {
+            CHECK(index < 0);
+            index = i;
+        }
+    }
+    CHECK(index >= 0);
+    return index;
+}
+
+TEST(an_attack_flying_across_the_screen_blends_between_ticks)
+{
+    M_Setup("flight_blend");
+    CHECK(Result_Log(ExAttack_Register(), LOG_LEVEL_ERROR));
+    ExAttack_Send(0, SIDE_P1, m_From);
+    const EX_ATTACK *const attack = &g_ExAttacks->attacks[0];
+    int32_t index = M_DrawTick(attack, 10);
+    CHECK_EQ_INT(attack->layer, SIDE_SHARED);
+    const VEC3 old = GfxRecorder_Quad(index)->vertices[0].position;
+    // Moves a few pixels: the sprite snaps to whole ones.
+    index = M_DrawTick(attack, 10);
+    CHECK_EQ_INT(attack->layer, SIDE_SHARED);
+    const VEC3 now = GfxRecorder_Quad(index)->vertices[0].position;
+    CHECK(fabsf(now.x - old.x) + fabsf(now.y - old.y) >= 2.0f);
+    const VEC3 half = GfxRecorder_Blend(0.5f, index)[0].position;
+    CHECK(M_Near(half.x, (old.x + now.x) * 0.5f));
+    CHECK(M_Near(half.y, (old.y + now.y) * 0.5f));
+    ExAttack_Remove();
+    M_Teardown();
+}
+
 TEST(the_types_an_enemy_starts_land_where_it_is_on_their_second_frame)
 {
     M_Setup("from_enemy");
