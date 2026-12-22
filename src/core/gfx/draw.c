@@ -123,7 +123,7 @@ typedef struct {
     M_NUMBER_ARRAY numbers;
     M_RECORD_ARRAY records;
     GFX_COLOR clear;
-    bool preserve;
+    GFX_KEEP keep;
     bool drawn;
     bool cut;
 } M_TICK;
@@ -139,7 +139,7 @@ typedef ARRAY(M_RETIRED) M_RETIRED_ARRAY;
 typedef struct {
     const GFX_BACKEND *backend;
     bool started;
-    bool preserve;
+    GFX_KEEP keep;
     int32_t width;
     int32_t height;
     M_TICK ticks[2];
@@ -1160,19 +1160,18 @@ void Gfx_BeginTick(const GFX_COLOR clear)
     M_TICK *const tick = M_Current();
     M_ClearTick(tick);
     tick->clear = clear;
-    tick->preserve = m_Frontend.preserve;
+    tick->keep = m_Frontend.keep;
     m_Frontend.in_tick = true;
     m_Frontend.flushed = 0;
     const GFX_VIEW screen = GfxView_GetScreen();
     M_AddView(tick, &screen);
     const GFX_PASS_OUTPUT output = M_ScreenOutput();
-    m_Frontend.backend->begin_pass(
-        GFX_PASS_SCREEN, clear, &output, tick->preserve);
+    m_Frontend.backend->begin_pass(GFX_PASS_SCREEN, clear, &output, tick->keep);
 }
 
-void Gfx_SetPersistentScreen(const bool enabled)
+void Gfx_SetPersistentScreen(const GFX_KEEP keep)
 {
-    m_Frontend.preserve = enabled;
+    m_Frontend.keep = keep;
 }
 
 void Gfx_SetView(const GFX_VIEW *const view)
@@ -1279,7 +1278,7 @@ RESULT Gfx_Present(
     const M_TICK *const current = M_Current();
     if (!current->drawn) {
         m_Frontend.backend->begin_pass(
-            GFX_PASS_WINDOW, output->border, &fit, current->preserve);
+            GFX_PASS_WINDOW, output->border, &fit, current->keep);
         m_Frontend.backend->end_pass();
         return OK;
     }
@@ -1290,7 +1289,7 @@ RESULT Gfx_Present(
     M_BlendViews(t);
     M_BlendVertices(t);
     m_Frontend.backend->begin_pass(
-        GFX_PASS_WINDOW, current->clear, &fit, current->preserve);
+        GFX_PASS_WINDOW, current->clear, &fit, current->keep);
     int32_t drawn = 0;
     for (int32_t i = 0; i < current->clears.count; i++) {
         const M_CLEAR *const clear = &current->clears.items[i];

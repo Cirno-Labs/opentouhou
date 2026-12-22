@@ -20,7 +20,7 @@
 
 RESULT Game_Init(void)
 {
-    Gfx_SetPersistentScreen(true);
+    Gfx_SetPersistentScreen(GFX_KEEP_COLOR);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     GameTime_Resume();

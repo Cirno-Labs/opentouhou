@@ -35,10 +35,10 @@ GFX_VIEW GfxView_OffsetPixels(const GFX_VIEW *view, float x, float y);
 // calls Gfx_BeginTick and Gfx_EndTick around each tick of the game.
 void Gfx_BeginTick(GFX_COLOR clear);
 
-// Keeps the previous screen's color behind each new tick, including its
-// interpolated presentations. Depth still starts at 1. Off by default;
-// set before Gfx_BeginTick.
-void Gfx_SetPersistentScreen(bool enabled);
+// Keeps what keep names of the previous screen behind each new tick,
+// including its interpolated presentations; depth not kept starts at 1.
+// GFX_KEEP_NOTHING by default; set before Gfx_BeginTick.
+void Gfx_SetPersistentScreen(GFX_KEEP keep);
 
 // Sets the view of the quads that follow. The first view of a tick is
 // GfxView_GetScreen().

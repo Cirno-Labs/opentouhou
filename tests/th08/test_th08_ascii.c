@@ -599,7 +599,7 @@ TEST(a_tick_keeps_the_screen_of_the_tick_before)
     Gfx_BeginTick((GFX_COLOR) {});
     CHECK(GfxRecorder_ScreenPreserved());
     Gfx_EndTick();
-    Gfx_SetPersistentScreen(false);
+    Gfx_SetPersistentScreen(GFX_KEEP_NOTHING);
     Game_Shutdown();
     Th08Data_Unmount();
     GfxRecorder_Stop();

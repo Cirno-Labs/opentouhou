@@ -18,7 +18,7 @@
 RESULT Game_Init(void)
 {
     GameTime_Resume();
-    Gfx_SetPersistentScreen(true);
+    Gfx_SetPersistentScreen(GFX_KEEP_COLOR_AND_DEPTH);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     Buttons_ReadSharedFocus();

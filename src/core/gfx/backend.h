@@ -103,11 +103,11 @@ struct GFX_BACKEND {
     void (*upload_texture)(void *handle, GFX_RECT rect, const IMAGE *image);
     void (*free_texture)(void *handle);
     // Starts drawing into the target of pass. Clears the border to
-    // output->border and output->rect to clear, with depth 1. With preserve,
-    // keeps the previous screen's color as the background instead.
+    // output->border and output->rect to clear, with depth 1. keep keeps
+    // the previous screen's color, and with it its depth, instead.
     void (*begin_pass)(
         GFX_PASS pass, GFX_COLOR clear, const GFX_PASS_OUTPUT *output,
-        bool preserve);
+        GFX_KEEP keep);
     // Draws batches, whose vertices are in vertices and whose views are in
     // views. objects is nullptr in the window pass, and in a screen pass of
     // a backend that does not take objects.

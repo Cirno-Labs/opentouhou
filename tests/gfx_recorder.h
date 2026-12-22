@@ -16,6 +16,12 @@ typedef struct {
     MAT4 world;
 } GFX_RECORDED_QUAD;
 
+// Holds a clear of the screen: its GFX_CLEAR flags and its view.
+typedef struct {
+    uint32_t flags;
+    GFX_PASS_VIEW view;
+} GFX_RECORDED_CLEAR;
+
 // Starts core/gfx on a 640 x 480 logical screen with the recording backend.
 void GfxRecorder_Start(void);
 void GfxRecorder_Stop(void);
@@ -45,6 +51,11 @@ void GfxRecorder_SetScreen(const IMAGE *image);
 
 // Returns how many times the screen was read back since GfxRecorder_Start.
 int32_t GfxRecorder_ReadCount(void);
+
+// Return the clears of the screen since the last Gfx_BeginTick, and the
+// last of them, nullptr when there is none.
+int32_t GfxRecorder_ClearCount(void);
+const GFX_RECORDED_CLEAR *GfxRecorder_LastClear(void);
 
 // Returns whether the last screen pass kept the screen of the tick before
 // instead of clearing it.
