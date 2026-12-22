@@ -28,7 +28,7 @@ typedef struct SCENE_STRATEGY {
     void (*begin_calc)(void);
     void (*draw)(void);
     // next: the scene that replaces this one, 0 when this one closes or
-    // removes itself
+    // removes itself; nullptr when there is nothing to tear down
     void (*end)(SCENE next);
     int16_t calc_priority;
     int16_t draw_priority;
