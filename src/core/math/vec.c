@@ -30,7 +30,15 @@ float Vec3_Length(const VEC3 v)
 
 VEC3 Vec3_Normalize(const VEC3 v)
 {
-    return Vec3_Scale(v, 1.0f / Vec3_Length(v));
+    const float squared = Vec3_Dot(v, v);
+    const float near_one = squared - 1.0f;
+    if (near_one >= -1e-5f && near_one <= 1e-5f) {
+        return v;
+    }
+    if (squared <= 1e-10f) {
+        return (VEC3) {};
+    }
+    return Vec3_Scale(v, 1.0f / X87_Sqrt(squared));
 }
 
 VEC3 Vec3_Cross(const VEC3 a, const VEC3 b)
