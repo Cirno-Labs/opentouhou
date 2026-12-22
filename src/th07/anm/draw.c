@@ -470,7 +470,10 @@ void Anm_DrawStrip(
         .filter = GFX_FILTER_LINEAR,
     };
     GFX_TEXTURE *const texture = Anm_GetTexture(vm->sprite_data->slot);
-    Gfx_SetView(&draw->view);
+    // The original gives strips as pre-transformed vertices.
+    GFX_VIEW view = draw->view;
+    view.pretransformed = true;
+    Gfx_SetView(&view);
     // Each quad is two triangles of the strip, in perimeter order.
     for (int32_t i = 0; i + 4 <= count; i += 2) {
         GFX_VERTEX quad[4];
@@ -478,7 +481,7 @@ void Anm_DrawStrip(
             const ANM_STRIP_VERTEX *const from =
                 &vertices[i + m_StripCorners[c]];
             quad[c] = (GFX_VERTEX) {
-                { from->pos.x + 0.5f, from->pos.y + 0.5f, from->pos.z },
+                from->pos,
                 {
                     (uint8_t)(from->color >> 16),
                     (uint8_t)(from->color >> 8),
