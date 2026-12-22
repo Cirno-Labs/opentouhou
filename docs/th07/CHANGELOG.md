@@ -20,8 +20,10 @@
   - the power gauge;
   - the spell card bonus and counts;
   - 3D sprites that turn, which also shrank between frames.
-- Fixed thin colored lines at the edges of sprites with smooth scaling,
-  such as under the logo.
+- Fixed thin lines at the edges of sprites in a window larger than
+  640x480:
+  - colored lines with smooth scaling, such as under the logo;
+  - lines between the tiles of the stage backgrounds.
 - Fixed the smoothing at high refresh rates sliding the camera in from
   the previous screen.
 - Fixed text that differed slightly from the original's:

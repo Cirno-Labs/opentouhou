@@ -531,8 +531,8 @@ static void M_EnsureIndices(const int32_t quads)
 }
 
 // Sets out to the span of four texture coordinates on one axis of a
-// texture size texels long, half a texel in from its edges, and returns
-// false when the span tiles.
+// texture size texels long, from the center of the first texel it covers
+// to the center of the last, and returns false when the span tiles.
 static bool M_SpanTexels(
     const float coordinates[4], const int32_t size, float *const out_low,
     float *const out_high)
@@ -548,10 +548,17 @@ static bool M_SpanTexels(
     if (floorf(low) < ceilf(high) - 1.0f) {
         return false;
     }
-    const float inset = 0.5f / (float)size;
+    // A span that starts half a texel in, as the originals' sprites often
+    // do, keeps its first and last texels whole. The slack keeps an edge
+    // that rounding moved off a texel boundary from taking the texel past
+    // it.
+    const float texels = (float)size;
+    const float slack = 1.0f / 1024.0f;
+    const float first = (floorf(low * texels + slack) + 0.5f) / texels;
+    const float last = (ceilf(high * texels - slack) - 0.5f) / texels;
     const float middle = (low + high) * 0.5f;
-    *out_low = MIN(low + inset, middle);
-    *out_high = MAX(high - inset, middle);
+    *out_low = MIN(first, middle);
+    *out_high = MAX(last, middle);
     return true;
 }
 
