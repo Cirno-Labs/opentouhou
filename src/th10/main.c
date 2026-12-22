@@ -1,9 +1,11 @@
 #include "th10/main.h"
 
+#include "th10/anm.h"
 #include "th10/buttons.h"
 #include "th10/data.h"
 #include "th10/game.h"
 #include "th10/settings.h"
+#include "th10/sound.h"
 #include "th10/version.h"
 
 #include "core/base/hook.h"
@@ -17,6 +19,7 @@ static bool m_GameInitialized;
 static RESULT M_Init(void)
 {
     MUST(Data_Mount());
+    MUST(Anm_InitText(nullptr));
     m_GameInitialized = true;
     MUST(Game_Init());
     // Seeds the gameplay RNG from the clock once, outside the ticks, as the
@@ -33,7 +36,9 @@ static RESULT M_Init(void)
 
 static bool M_Tick(const void *const input)
 {
-    return Game_Tick(input);
+    const bool running = Game_Tick(input);
+    Sound_Update();
+    return running;
 }
 
 static void M_Shutdown(void)
@@ -42,6 +47,8 @@ static void M_Shutdown(void)
         Game_Shutdown();
         m_GameInitialized = false;
     }
+    Sound_Shutdown();
+    Anm_ShutdownText();
 }
 
 const GAME_DESC g_GameDesc = {

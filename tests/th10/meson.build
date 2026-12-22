@@ -48,7 +48,19 @@ th10_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th10/frame_timer': {},
-    'th10/game': {'deps': [test_deps]},
+    # Also boots the retail data in $TH10_DATA to the title, with that
+    # test skipped without it.
+    'th10/game': {
+      'sources': ['../gfx_recorder.c'],
+      'deps': [test_deps],
+    },
+    'th10/loading': {
+      'sources': th10_data + [
+        'th10_anm_builder.c',
+        '../gfx_recorder.c',
+      ],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th10/render': {
       'sources': th10_data + [
         'th10_anm_builder.c',
