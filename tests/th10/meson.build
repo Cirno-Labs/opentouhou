@@ -7,8 +7,13 @@ th10_data = [
   'th10_data.c',
   '../tha1_builder.c',
 ]
+th10_menu = th10_data + [
+  'th10_anm_builder.c',
+  'th10_menu_setup.c',
+  '../gfx_recorder.c',
+]
 th10_test_libs = [
-  th10_lib, stg_angle_lib, stg_random_lib, stg_sse_lib, stg_chain_lib, stg_tha1_lib, stg_crypt_lib, stg_lzss_lib, core_json_lib, core_vfs_lib,
+  th10_lib, stg_scene_strategy_lib, stg_angle_lib, stg_random_lib, stg_sse_lib, stg_chain_lib, stg_tha1_lib, stg_crypt_lib, stg_lzss_lib, core_json_lib, core_vfs_lib,
   core_archive_lib, core_config_lib, core_ini_lib, core_io_lib, core_math_lib, core_base_lib,
   core_gfx_lib, core_image_lib, stg_text_font_lib, test_fonts_lib,
   stg_wave_lib, core_audio_lib,
@@ -68,6 +73,12 @@ th10_tests = {
         '../gfx_recorder.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
+    'th10/scenes/title': {
+      'part': 'th10_title',
+      'sources': th10_menu,
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     },
     'th10/screen_effect': {'sources': ['../gfx_recorder.c']},
     'th10/settings': {},

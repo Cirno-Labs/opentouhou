@@ -1,20 +1,28 @@
 #pragma once
 
-// Runs the title screen: so far its entry, which clears the loading
-// screen's sprites and starts the title's music and sprites. The menus
-// come with the front-end.
+#include "th10/scene.h"
 
-#include "core/base/result.h"
+// Runs the title: the opening, the title menu and the demo that starts
+// after 900 calcs without input. The menus that the title menu opens are
+// pushed over it and share its state (th10/menu.h).
 
 // Raised at the start of the calc in which the title first runs, before
 // the calc chain; data is nullptr.
 #define TITLE_EVENT_START "title/start"
 
-// Loads title.anm and title_v.anm and adds the calc element (priority 6),
-// which waits for Title_Poll.
-RESULT Title_Create(void);
+// Counts the demo replays, which the title plays in turn.
+#define TITLE_DEMO_COUNT 4
 
-// Starts the title, at the start of a calc, once the loading screen has
-// drawn its 300 frames: removes sig.anm's sprite, frees the file and lets the
-// calc element run. Does nothing before Title_Create or after the start.
+// Runs the title at calc priority 6. It loads title.anm and title_v.anm as
+// it begins. The first title waits for Title_Poll; a later one runs at
+// once and opens the title menu.
+extern const SCENE_STRATEGY g_SceneTitle;
+
+// Starts the first title, at the start of a calc, once the loading screen
+// has drawn its 300 frames: removes sig.anm's sprite, frees the file and
+// lets the title run. Does nothing before the title begins or after it
+// starts.
 void Title_Poll(void);
+
+// Returns the path of demo replay index, from 0 below TITLE_DEMO_COUNT.
+const char *Title_GetDemoPath(int32_t index);

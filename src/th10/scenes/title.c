@@ -2,97 +2,426 @@
 
 #include "th10/anm.h"
 #include "th10/ascii.h"
+#include "th10/buttons.h"
 #include "th10/loading.h"
+#include "th10/menu.h"
+#include "th10/session.h"
 #include "th10/sound.h"
 
 #include "core/base/hook.h"
 #include "core/base/utils.h"
-#include "stg/chain.h"
 
 #include <string.h>
 
 #define M_CALC_PRIORITY 6
-#define M_SLOT 0x19
-#define M_V_SLOT 0x1a
+#define M_MUSIC "bgm/th10_02.wav"
 #define M_SIG_SLOT 1
 #define M_LOADING_FRAMES 300
 #define M_LAYER 15
+
+// title.anm's scripts: the title menu's entries, the logo, the prompt
+// and the frame of the menus.
+#define M_MENU_SCRIPT 0
 #define M_LOGO_SCRIPT 88
 #define M_PROMPT_SCRIPT 90
+#define M_FRAME_SCRIPT 91
+#define M_LEFT_SCRIPT 0x5a
+#define M_RIGHT_SCRIPT 0x5b
 #define M_V_SCRIPT 0
+
+// The interrupts of the title menu's sprite: the entry at the cursor shows
+// with M_ENTRY_SHOWN plus its index, the one entered with M_ENTRY_OPENED
+// plus its index.
+#define M_ENTRY_OPENED 0x11
+#define M_ENTRY_SHOWN 7
+#define M_CHOSEN 6
+#define M_FADE 7
+#define M_RESTART 3
+
+#define M_IDLE_DEMO_CALCS 900
+#define M_IDLE_BUTTONS                                                         \
+    (BUTTONS_MASK_shoot | BUTTONS_MASK_bomb | BUTTONS_MASK_menu                \
+     | BUTTONS_MASK_quit | BUTTONS_MASK_unlock_end | BUTTONS_MASK_confirm)
+
+#define M_SE_START 32
+#define M_SE_OK 10
+#define M_SE_CANCEL 11
+#define M_SE_MOVE 12
 
 // The ANM files whose sprites the title clears as it enters.
 static const int32_t m_ClearedSlots[] = { 6, 7, 2, 3, 0 };
 
+static const char *const m_DemoPaths[TITLE_DEMO_COUNT] = {
+    "demo/demo1.rpy",
+    "demo/demo2.rpy",
+    "demo/demo3.rpy",
+    "demo/demo0.rpy",
+};
+
+// Names the title menu's entries.
 typedef enum {
-    M_MODE_ENTER,
-    M_MODE_OPENING,
-} M_MODE;
+    M_ENTRY_START,
+    M_ENTRY_EXTRA,
+    M_ENTRY_PRACTICE,
+    M_ENTRY_REPLAY,
+    M_ENTRY_PLAYER_DATA,
+    M_ENTRY_MUSIC_ROOM,
+    M_ENTRY_OPTIONS,
+    M_ENTRY_QUIT,
+    M_ENTRY_COUNT,
+} M_ENTRY;
+
+// Names the phases of the opening and the title menu.
+typedef enum {
+    M_PHASE_ENTER = 0,
+    M_PHASE_OPEN = 1,
+    M_PHASE_ACTIVE = 2,
+    M_PHASE_LEAVE = 4,
+} M_PHASE;
+
+// Names the screen that a title opens with.
+typedef enum {
+    M_OPEN_OPENING,
+    M_OPEN_MENU,
+} M_OPEN;
 
 typedef struct {
-    bool created;
-    bool started; // the calc element runs
-    M_MODE mode;
-    ANM_ID logo;
-    ANM_ID prompt;
-    ANM_ID background;
+    bool begun;
+    bool started; // the update runs
+    ANM_ID background; // title_v.anm's sprite
 } M_TITLE;
 
+// Holds what lasts from one title to the next, as the original keeps it in
+// the game's globals.
+typedef struct {
+    M_OPEN open;
+    int32_t idle_calcs;
+    int32_t next_demo;
+    bool demo; // a demo plays, and the title comes back from it
+    int32_t demo_difficulty; // the difficulty before the demo's
+} M_IDLE;
+
 static M_TITLE m_Title;
-static CHAIN_ELEM m_CalcElem;
+static M_IDLE m_Idle;
 
-// Starts the opening's sprites, unless they run already.
-static void M_EnterOpening(M_TITLE *const title)
+// Opens Extra once any difficulty is cleared. The port keeps no clears
+// yet.
+static bool M_HasAnyClear(void)
 {
-    if (Anm_Find(title->logo) == nullptr) {
-        title->logo =
-            Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, M_SLOT, M_LOGO_SCRIPT, M_LAYER);
-        title->prompt =
-            Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, M_SLOT, M_PROMPT_SCRIPT, M_LAYER);
-        title->background =
-            Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, M_V_SLOT, M_V_SCRIPT, M_LAYER);
-    }
-    title->mode = M_MODE_OPENING;
+    return false;
 }
 
-static CHAIN_STATUS M_Calc(void *const arg)
+// Counts the calcs without input at the opening and the title menu and
+// starts a demo after M_IDLE_DEMO_CALCS of them.
+static void M_CountIdle(void)
 {
-    M_TITLE *const title = arg;
-    if (!title->started) {
-        return CHAIN_CONTINUE;
+    if (g_Menu->screen != MENU_SCREEN_OPENING
+        && g_Menu->screen != MENU_SCREEN_MAIN) {
+        return;
     }
-    if (title->mode == M_MODE_ENTER) {
-        for (size_t i = 0; i < ARRAY_SIZE(m_ClearedSlots); i++) {
-            Anm_RemoveFile(m_ClearedSlots[i]);
+    m_Idle.idle_calcs++;
+    if ((g_Buttons->word & M_IDLE_BUTTONS) != 0) {
+        m_Idle.idle_calcs = 0;
+        return;
+    }
+    if (m_Idle.idle_calcs < M_IDLE_DEMO_CALCS) {
+        return;
+    }
+    SCENE_EVENT_START_ARGS args = {};
+    args.kind = SCENE_EVENT_START_DEMO;
+    strcpy(args.replay_path, m_DemoPaths[m_Idle.next_demo]);
+    m_Idle.next_demo = (m_Idle.next_demo + 1) % TITLE_DEMO_COUNT;
+    m_Idle.idle_calcs = 0;
+    m_Idle.demo = true;
+    m_Idle.demo_difficulty = g_Session->run.difficulty;
+    m_Idle.open =
+        g_Menu->screen == MENU_SCREEN_OPENING ? M_OPEN_OPENING : M_OPEN_MENU;
+    Scene_NotifyWith(SCENE_EVENT_START, &args, sizeof(args));
+}
+
+static void M_UpdateOpening(void)
+{
+    switch (g_Menu->phase) {
+    case M_PHASE_ENTER:
+        if (!Menu_IsShown(M_LOGO_SCRIPT)) {
+            Menu_Spawn(M_LOGO_SCRIPT);
+            Menu_Spawn(M_PROMPT_SCRIPT);
+            m_Title.background = Anm_Spawn(
+                ANM_SPAWN_PRIMARY_BACK, MENU_V_ANM_SLOT, M_V_SCRIPT, M_LAYER);
         }
-        Ascii_StopLoadingSprite();
-        Sound_PlayMusic("bgm/th10_02.wav");
-        M_EnterOpening(title);
+        Menu_SetPhase(M_PHASE_OPEN);
+        Menu_Select(0);
+        [[fallthrough]];
+    case M_PHASE_OPEN:
+        if (g_Menu->timer.current > 10) {
+            Menu_SetPhase(M_PHASE_ACTIVE);
+        }
+        break;
+    case M_PHASE_ACTIVE:
+        if (Buttons_IsPressed(M_IDLE_BUTTONS)) {
+            Menu_Interrupt(M_PROMPT_SCRIPT, M_CHOSEN);
+            Menu_SetPhase(M_PHASE_LEAVE);
+            Sound_PlayEffect(M_SE_START);
+            Anm_Interrupt(m_Title.background, 1);
+        }
+        break;
+    case M_PHASE_LEAVE:
+        if (g_Menu->timer.current >= 30) {
+            Menu_SetScreen(MENU_SCREEN_MAIN);
+        }
+        break;
     }
-    return CHAIN_CONTINUE;
 }
 
-RESULT Title_Create(void)
+// Shows the entry at the cursor on the title menu's sprite.
+static void M_ShowEntry(void)
 {
-    M_TITLE *const title = &m_Title;
-    memset(title, 0, sizeof(*title));
-    Chain_InitElem(&m_CalcElem, M_Calc, title);
-    MUST(Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY));
-    MUST(Anm_LoadCached(M_SLOT, "title.anm"));
-    MUST(Anm_LoadCached(M_V_SLOT, "title_v.anm"));
-    title->created = true;
+    Menu_InterruptNow(M_MENU_SCRIPT, M_RESTART);
+    Menu_Interrupt(
+        M_MENU_SCRIPT, (int16_t)(g_Menu->cursor.selection + M_ENTRY_SHOWN));
+}
+
+static void M_ChooseEntry(void)
+{
+    Menu_Interrupt(M_MENU_SCRIPT, M_CHOSEN);
+    switch ((M_ENTRY)g_Menu->cursor.selection) {
+    case M_ENTRY_START:
+    case M_ENTRY_EXTRA:
+    case M_ENTRY_PRACTICE:
+    case M_ENTRY_REPLAY:
+    case M_ENTRY_PLAYER_DATA:
+        Sound_PlayEffect(M_SE_OK);
+        Menu_Interrupt(M_LEFT_SCRIPT, M_FADE);
+        Menu_Interrupt(M_RIGHT_SCRIPT, M_FADE);
+        break;
+    case M_ENTRY_MUSIC_ROOM:
+        Sound_PlayEffect(M_SE_OK);
+        Menu_Interrupt(M_LEFT_SCRIPT, M_FADE);
+        Menu_Interrupt(M_RIGHT_SCRIPT, M_FADE);
+        Sound_PlayEffect(M_SE_OK);
+        break;
+    case M_ENTRY_OPTIONS:
+        Sound_PlayEffect(M_SE_OK);
+        Menu_InterruptNow(M_LEFT_SCRIPT, M_RESTART);
+        Menu_InterruptNow(M_RIGHT_SCRIPT, M_RESTART);
+        break;
+    case M_ENTRY_QUIT:
+    case M_ENTRY_COUNT:
+        Sound_PlayEffect(M_SE_CANCEL);
+        break;
+    }
+    Menu_SetPhase(M_PHASE_LEAVE);
+}
+
+// Opens the difficulty select, from Normal when the last run was Extra.
+static void M_OpenDifficulty(const bool practice)
+{
+    Session_SetPractice(practice);
+    Menu_Release(M_LOGO_SCRIPT);
+    Menu_SetScreen(MENU_SCREEN_DIFFICULTY);
+    Menu_Push();
+    if (g_Session->run.difficulty >= DIFFICULTY_EXTRA) {
+        Session_SetDifficulty(DIFFICULTY_NORMAL);
+    }
+    Menu_Select(g_Session->run.difficulty);
+}
+
+static void M_OpenEntry(void)
+{
+    switch ((M_ENTRY)g_Menu->cursor.selection) {
+    case M_ENTRY_START:
+        M_OpenDifficulty(false);
+        break;
+    case M_ENTRY_EXTRA:
+        Session_SetPractice(false);
+        Menu_Release(M_LOGO_SCRIPT);
+        Menu_SetScreen(MENU_SCREEN_DIFFICULTY);
+        Menu_Push();
+        Menu_SaveDifficulty(g_Session->run.difficulty);
+        Session_SetDifficulty(DIFFICULTY_EXTRA);
+        Menu_Select(0);
+        break;
+    case M_ENTRY_PRACTICE:
+        M_OpenDifficulty(true);
+        break;
+    case M_ENTRY_REPLAY:
+        Menu_Release(M_LOGO_SCRIPT);
+        Menu_SetScreen(MENU_SCREEN_REPLAYS);
+        Menu_Push();
+        break;
+    case M_ENTRY_PLAYER_DATA:
+        Menu_Release(M_LOGO_SCRIPT);
+        Menu_SetScreen(MENU_SCREEN_SPELL_RECORD);
+        Menu_Push();
+        break;
+    case M_ENTRY_MUSIC_ROOM:
+        Menu_Release(M_LOGO_SCRIPT);
+        Menu_SetScreen(MENU_SCREEN_MUSIC_ROOM);
+        Menu_Push();
+        break;
+    case M_ENTRY_OPTIONS:
+        Menu_SetScreen(MENU_SCREEN_OPTIONS);
+        Menu_Push();
+        break;
+    case M_ENTRY_QUIT:
+    case M_ENTRY_COUNT:
+        Menu_SetScreen(MENU_SCREEN_LEAVE);
+        break;
+    }
+}
+
+static void M_UpdateMenu(void)
+{
+    switch (g_Menu->phase) {
+    case M_PHASE_ENTER:
+        Menu_SetCount(M_ENTRY_COUNT);
+        if (!M_HasAnyClear()) {
+            Menu_Disable(M_ENTRY_EXTRA);
+        }
+        if (g_Session->run.practice) {
+            Menu_Select(M_ENTRY_PRACTICE);
+            Session_SetPractice(false);
+        }
+        if (!Menu_IsShown(M_LOGO_SCRIPT)) {
+            Menu_Spawn(M_LOGO_SCRIPT);
+        }
+        Menu_Spawn(M_MENU_SCRIPT);
+        Menu_SetPhase(M_PHASE_OPEN);
+        [[fallthrough]];
+    case M_PHASE_OPEN:
+        if (g_Menu->timer.current > 10) {
+            Menu_SetPhase(M_PHASE_ACTIVE);
+            Menu_InterruptNow(M_MENU_SCRIPT, M_RESTART);
+            Menu_Interrupt(
+                M_MENU_SCRIPT,
+                (int16_t)(g_Menu->cursor.selection + M_ENTRY_OPENED));
+        }
+        break;
+    case M_PHASE_ACTIVE:
+        if (Menu_MoveCursor()) {
+            Sound_PlayEffect(M_SE_MOVE);
+            M_ShowEntry();
+        }
+        if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
+            if (g_Menu->cursor.selection == M_ENTRY_QUIT) {
+                Sound_PlayEffect(M_SE_CANCEL);
+                Menu_SetPhase(M_PHASE_LEAVE);
+                break;
+            }
+            Sound_PlayEffect(M_SE_CANCEL);
+            Menu_Select(M_ENTRY_QUIT);
+            M_ShowEntry();
+        }
+        if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
+            M_ChooseEntry();
+        }
+        break;
+    case M_PHASE_LEAVE:
+        if (g_Menu->timer.current >= 20) {
+            M_OpenEntry();
+        }
+        break;
+    }
+}
+
+// Clears the loading screen's sprites, starts the title music unless a
+// demo ended, and opens the opening or the title menu.
+static void M_Enter(void)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(m_ClearedSlots); i++) {
+        Anm_RemoveFile(m_ClearedSlots[i]);
+    }
+    Ascii_StopLoadingSprite();
+    if (m_Idle.demo) {
+        Session_SetDifficulty(m_Idle.demo_difficulty);
+    } else {
+        Sound_PlayMusic(M_MUSIC);
+    }
+    m_Idle.demo = false;
+    if (m_Idle.open == M_OPEN_OPENING) {
+        Menu_SetScreen(MENU_SCREEN_OPENING);
+        m_Idle.open = M_OPEN_MENU;
+        M_UpdateOpening();
+        return;
+    }
+    if (g_Session->run.difficulty == DIFFICULTY_EXTRA) {
+        Menu_Select(M_ENTRY_EXTRA);
+    }
+    Menu_SetScreen(MENU_SCREEN_MAIN);
+    Menu_Spawn(M_FRAME_SCRIPT);
+    M_UpdateMenu();
+}
+
+static RESULT M_Init(void)
+{
+    memset(&m_Title, 0, sizeof(m_Title));
+    memset(&m_Idle, 0, sizeof(m_Idle));
     return OK;
 }
 
+static RESULT M_Begin(const SCENE from)
+{
+    memset(&m_Title, 0, sizeof(m_Title));
+    Menu_Clear();
+    MUST(Anm_LoadCached(MENU_ANM_SLOT, "title.anm"));
+    MUST(Anm_LoadCached(MENU_V_ANM_SLOT, "title_v.anm"));
+    m_Title.begun = true;
+    m_Title.started = from != SCENE_NONE;
+    return OK;
+}
+
+static CHAIN_STATUS M_Update(void)
+{
+    if (!m_Title.started || g_Menu->ran) {
+        return CHAIN_CONTINUE;
+    }
+    M_CountIdle();
+    switch (g_Menu->screen) {
+    case MENU_SCREEN_ENTER:
+        M_Enter();
+        break;
+    case MENU_SCREEN_OPENING:
+        M_UpdateOpening();
+        break;
+    case MENU_SCREEN_MAIN:
+        M_UpdateMenu();
+        break;
+    case MENU_SCREEN_LEAVE:
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
+        break;
+    default:
+        break;
+    }
+    Menu_EndScreen();
+    return CHAIN_CONTINUE;
+}
+
+static void M_End(const SCENE next)
+{
+    m_Title.begun = false;
+}
+
+const SCENE_STRATEGY g_SceneTitle = {
+    .init = M_Init,
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
+    .calc_priority = M_CALC_PRIORITY,
+};
+
 void Title_Poll(void)
 {
-    M_TITLE *const title = &m_Title;
-    if (!title->created || title->started
+    if (!m_Title.begun || m_Title.started
         || Loading_GetFrames() < M_LOADING_FRAMES) {
         return;
     }
     // Also marks the loading screen's sprite of sig.anm for removal.
     Anm_Free(M_SIG_SLOT);
-    title->started = true;
+    m_Title.started = true;
     Hook_Call(TITLE_EVENT_START, nullptr);
+}
+
+const char *Title_GetDemoPath(const int32_t index)
+{
+    return m_DemoPaths[index];
 }
