@@ -194,6 +194,11 @@ RESULT Gui_RegisterDraw(void)
     return OK;
 }
 
+void Gui_RedrawHud(void)
+{
+    M_Event('h');
+}
+
 void Stage_Remove(void)
 {
     M_Event('s');
@@ -570,6 +575,7 @@ TEST(pause_stops_later_calc)
     Playfield_SetArea((PLAY_RECT) { 44.0f, 16.0f, 384.0f, 448.0f });
     Chain_RunCalc();
     CHECK(Scene_IsOpen(SCENE_PAUSE));
+    CHECK(strchr(m_Events, 'h') != nullptr);
     CHECK_EQ_INT(m_AfterCalls, 0);
     CHECK_EQ_INT(g_Session->run.stage_frames, 0);
     CHECK(!g_Session->run.playing);

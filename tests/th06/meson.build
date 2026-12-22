@@ -109,6 +109,7 @@ th06_tests = {
         'fakes/effect_pool.c',
         'fakes/enemy.c',
         'fakes/gui.c',
+        'fakes/gui_draw.c',
         'fakes/item_pool.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],

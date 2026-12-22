@@ -509,6 +509,10 @@ static RESULT M_Load(void)
     }
     Gui_LoadTextImages();
     M_StartBanners();
+    for (int32_t i = 0; i < GUI_HUD_VALUE_COUNT; i++) {
+        Gui_RedrawHudValue((GUI_HUD_VALUE)i);
+    }
+    Gui_RedrawHud();
     return OK;
 }
 
@@ -552,6 +556,7 @@ void Gui_Remove(void)
 
 void Gui_StartMsg(const int32_t index)
 {
+    Gui_RedrawHud();
     if (index < 0 || index >= m_Msg.count) {
         return;
     }
@@ -635,6 +640,7 @@ void Gui_ShowBombName(const int32_t sprite, const char *const name)
         Anm_RenderText(&m_Gui.banners.bomb_name, 0xf0f0ff, 0, "%s", name),
         LOG_LEVEL_WARNING);
     m_Gui.banners.bomb_width = M_BannerWidth(&m_Gui.banners.bomb_name, name);
+    Gui_RedrawHud();
     Sound_PlayEffect(SOUND_EFFECT_CARD);
 }
 

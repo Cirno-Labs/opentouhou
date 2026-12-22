@@ -204,6 +204,7 @@ static CHAIN_STATUS M_Update(void)
         && !g_Session->run.in_demo && g_Buttons->pressed.menu) {
         Scene_Notify(SCENE_EVENT_PAUSE);
         Playfield_ResetArea();
+        Gui_RedrawHud();
     }
     Session_SetPlaying(
         !g_Session->run.out_of_lives && !Scene_IsOpen(SCENE_PAUSE));

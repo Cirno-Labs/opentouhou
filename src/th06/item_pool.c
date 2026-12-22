@@ -195,6 +195,7 @@ static bool M_Collect(const ITEM *const item)
             Ascii_AddPopup(item->pos, -1, COLOR_ARGB(0xff, 0x80, 0xc0, 0xff));
         }
         Session_SetPower(M_FULL_POWER);
+        Gui_RedrawHudValue(GUI_HUD_POWER);
         Session_AddScore(1000);
         Ascii_AddPopup(item->pos, 1000, COLOR_WHITE);
         break;

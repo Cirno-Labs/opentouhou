@@ -3,6 +3,7 @@
 #include "th06/anm.h"
 #include "th06/ascii.h"
 #include "th06/buttons.h"
+#include "th06/gui.h"
 #include "th06/playfield.h"
 #include "th06/session.h"
 
@@ -140,6 +141,9 @@ static void M_Continue(void)
 {
     Session_SetOutOfLives(false);
     Session_Continue();
+    for (int32_t i = 0; i < GUI_HUD_VALUE_COUNT; i++) {
+        Gui_RedrawHudValue((GUI_HUD_VALUE)i);
+    }
     Scene_Notify(SCENE_EVENT_DONE);
 }
 

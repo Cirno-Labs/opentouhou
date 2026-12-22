@@ -51,7 +51,8 @@ static const uint32_t m_TimerColors[] = {
 };
 
 static const int32_t m_HudLabels[] = { 5, 0, 1, 3, 4, 2 };
-static const float m_ValueBackgrounds[] = { 58, 82, 122, 146, 186, 206, 226 };
+// The rows of the GUI_HUD_VALUE values.
+static const float m_ValueRows[] = { 122, 146, 186, 206, 226 };
 
 static GFX_COLOR M_DrawColor(const uint32_t color)
 {
@@ -262,6 +263,92 @@ static void M_HudSprite(const int32_t index, const float x, const float y)
     Anm_DrawUnrotated(vm, &draw);
 }
 
+// Starts a redraw of each value that changed since it was last drawn.
+// An extend redraws the lives even when they stay at 8.
+static void M_MarkChangedValues(void)
+{
+    const int32_t values[GUI_HUD_VALUE_COUNT] = {
+        [GUI_HUD_LIVES] = g_Session->player.lives,
+        [GUI_HUD_BOMBS] = g_Session->player.bombs,
+        [GUI_HUD_POWER] = g_Session->player.power,
+        [GUI_HUD_GRAZE] = g_Session->player.graze,
+        [GUI_HUD_POINTS] = g_Session->player.point_items,
+    };
+    for (int32_t i = 0; i < GUI_HUD_VALUE_COUNT; i++) {
+        if (values[i] != m_Draw.values_drawn[i]) {
+            Gui_RedrawHudValue((GUI_HUD_VALUE)i);
+        }
+        m_Draw.values_drawn[i] = values[i];
+    }
+    const int8_t extend = g_Session->score.next_extend;
+    if (extend > m_Draw.extend_drawn) {
+        Gui_RedrawHudValue(GUI_HUD_LIVES);
+    }
+    m_Draw.extend_drawn = extend;
+}
+
+static void M_DrawHudFrame(void)
+{
+    ANM_VM *const sprites = m_Draw.sprites;
+    const ANM_DRAW draw = M_ScreenDraw(ANM_VIEW_HUD);
+    for (float y = 0.0f; y < 464.0f; y += 32.0f) {
+        M_HudSprite(M_FRAME_SIDE, 0.0f, y);
+    }
+    for (float x = 416.0f; x < 624.0f; x += 32.0f) {
+        for (float y = 0.0f; y < 464.0f; y += 32.0f) {
+            M_HudSprite(M_FRAME_SIDE, x, y);
+        }
+    }
+    for (float x = 32.0f; x < 416.0f; x += 32.0f) {
+        M_HudSprite(M_FRAME_TOP, x, 0.0f);
+    }
+    for (float x = 32.0f; x < 416.0f; x += 32.0f) {
+        M_HudSprite(M_FRAME_BOTTOM, x, 464.0f);
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(m_HudLabels); i++) {
+        Anm_Draw(&sprites[m_HudLabels[i]], &draw);
+    }
+    for (int32_t i = 9; i <= 15; i++) {
+        Anm_DrawUnrotated(&sprites[i], &draw);
+    }
+}
+
+// Draws the lives, bombs and power that are due a redraw.
+static void M_DrawHudValues(void)
+{
+    ANM_VM *const sprites = m_Draw.sprites;
+    const ANM_DRAW draw = M_ScreenDraw(ANM_VIEW_HUD);
+    const int32_t *const frames = m_Draw.value_frames;
+    const int32_t lives =
+        frames[GUI_HUD_LIVES] > 0 ? g_Session->player.lives : 0;
+    const int32_t bombs =
+        frames[GUI_HUD_BOMBS] > 0 ? g_Session->player.bombs : 0;
+    for (int32_t i = 0; i < lives; i++) {
+        M_HudSprite(0x10, 496.0f + (float)i * 16.0f, 122.0f);
+    }
+    for (int32_t i = 0; i < bombs; i++) {
+        M_HudSprite(0x11, 496.0f + (float)i * 16.0f, 146.0f);
+    }
+    if (frames[GUI_HUD_POWER] == 0) {
+        return;
+    }
+    if (g_Session->player.power > 0) {
+        M_Gradient(
+            496, 186, (float)g_Session->player.power + 496.0f, 202, 0.1f,
+            COLOR_ARGB(0xe0, 0xe0, 0xe0, 0xff),
+            COLOR_ARGB(0x80, 0xe0, 0xe0, 0xff),
+            COLOR_ARGB(0xe0, 0xe0, 0xe0, 0xff),
+            COLOR_ARGB(0x80, 0xe0, 0xe0, 0xff), M_POWER_ID);
+        if (g_Session->player.power >= M_MAX_POWER) {
+            sprites[M_FULL_POWER_SPRITE].pos = (VEC3) { 496, 186, 0 };
+            Anm_DrawUnrotated(&sprites[M_FULL_POWER_SPRITE], &draw);
+        }
+    }
+    if (g_Session->player.power < M_MAX_POWER) {
+        Ascii_AddFormat((VEC3) { 496, 186, 0 }, "%d", g_Session->player.power);
+    }
+}
+
 static void M_DrawHud(void)
 {
     ANM_VM *const sprites = m_Draw.sprites;
@@ -297,58 +384,41 @@ static void M_DrawHud(void)
         m_Draw.boss_seconds_drawn = g_Gui->boss.seconds;
     }
     Playfield_SetViewport(true);
-    draw = M_ScreenDraw(ANM_VIEW_HUD);
-    for (float y = 0.0f; y < 464.0f; y += 32.0f) {
-        M_HudSprite(M_FRAME_SIDE, 0.0f, y);
-    }
-    for (float x = 416.0f; x < 624.0f; x += 32.0f) {
-        for (float y = 0.0f; y < 464.0f; y += 32.0f) {
-            M_HudSprite(M_FRAME_SIDE, x, y);
+    M_MarkChangedValues();
+    // The frame also draws while its script runs.
+    const ANM_VM *const frame = &sprites[M_FRAME_SIDE];
+    const bool scripted = frame->script != nullptr && frame->pc >= 0;
+    if (scripted || m_Draw.frame_frames > 0) {
+        M_DrawHudFrame();
+        for (int32_t i = 0; i < GUI_HUD_VALUE_COUNT; i++) {
+            Gui_RedrawHudValue((GUI_HUD_VALUE)i);
         }
     }
-    for (float x = 32.0f; x < 416.0f; x += 32.0f) {
-        M_HudSprite(M_FRAME_TOP, x, 0.0f);
-    }
-    for (float x = 32.0f; x < 416.0f; x += 32.0f) {
-        M_HudSprite(M_FRAME_BOTTOM, x, 464.0f);
-    }
-    for (size_t i = 0; i < ARRAY_SIZE(m_HudLabels); i++) {
-        Anm_Draw(&sprites[m_HudLabels[i]], &draw);
-    }
-    for (int32_t i = 9; i <= 15; i++) {
-        Anm_DrawUnrotated(&sprites[i], &draw);
-    }
-    for (size_t i = 0; i < ARRAY_SIZE(m_ValueBackgrounds); i++) {
-        M_HudSprite(M_VALUE_BACKGROUND, 496, m_ValueBackgrounds[i]);
+    M_HudSprite(M_VALUE_BACKGROUND, 496, 58);
+    M_HudSprite(M_VALUE_BACKGROUND, 496, 82);
+    for (int32_t i = 0; i < GUI_HUD_VALUE_COUNT; i++) {
+        if (m_Draw.value_frames[i] > 0) {
+            M_HudSprite(M_VALUE_BACKGROUND, 496, m_ValueRows[i]);
+        }
     }
     M_HudSprite(M_VALUE_BACKGROUND, 488, 464);
     M_HudSprite(M_VALUE_BACKGROUND, 0, 464);
-    for (int32_t i = 0; i < g_Session->player.lives; i++) {
-        M_HudSprite(0x10, 496.0f + (float)i * 16.0f, 122.0f);
-    }
-    for (int32_t i = 0; i < g_Session->player.bombs; i++) {
-        M_HudSprite(0x11, 496.0f + (float)i * 16.0f, 146.0f);
-    }
-    if (g_Session->player.power > 0) {
-        M_Gradient(
-            496, 186, (float)g_Session->player.power + 496.0f, 202, 0.1f,
-            COLOR_ARGB(0xe0, 0xe0, 0xe0, 0xff),
-            COLOR_ARGB(0x80, 0xe0, 0xe0, 0xff),
-            COLOR_ARGB(0xe0, 0xe0, 0xe0, 0xff),
-            COLOR_ARGB(0x80, 0xe0, 0xe0, 0xff), M_POWER_ID);
-        if (g_Session->player.power >= M_MAX_POWER) {
-            sprites[M_FULL_POWER_SPRITE].pos = (VEC3) { 496, 186, 0 };
-            Anm_DrawUnrotated(&sprites[M_FULL_POWER_SPRITE], &draw);
-        }
-    }
-    if (g_Session->player.power < M_MAX_POWER) {
-        Ascii_AddFormat((VEC3) { 496, 186, 0 }, "%d", g_Session->player.power);
-    }
+    M_DrawHudValues();
     Ascii_AddFormat((VEC3) { 496, 82, 0 }, "%.9u", g_Session->score.shown);
     Ascii_AddFormat((VEC3) { 496, 58, 0 }, "%.9u", g_Session->score.high);
-    Ascii_AddFormat((VEC3) { 496, 206, 0 }, "%d", g_Session->player.graze);
-    Ascii_AddFormat(
-        (VEC3) { 496, 226, 0 }, "%d", g_Session->player.point_items);
+    if (m_Draw.value_frames[GUI_HUD_GRAZE] > 0) {
+        const VEC3 pos = { 496, 206, 0 };
+        Ascii_AddFormat(pos, "%d", g_Session->player.graze);
+    }
+    if (m_Draw.value_frames[GUI_HUD_POINTS] > 0) {
+        const VEC3 pos = { 496, 226, 0 };
+        Ascii_AddFormat(pos, "%d", g_Session->player.point_items);
+    }
+    for (int32_t i = 0; i < GUI_HUD_VALUE_COUNT; i++) {
+        if (m_Draw.value_frames[i] > 0) {
+            m_Draw.value_frames[i]--;
+        }
+    }
 }
 
 static void M_DrawPopups(void)
@@ -404,6 +474,9 @@ static CHAIN_STATUS M_Draw(void *const arg)
     M_DrawBanners();
     M_DrawHud();
     M_DrawPopups();
+    if (m_Draw.frame_frames > 0) {
+        m_Draw.frame_frames--;
+    }
     return CHAIN_CONTINUE;
 }
 
@@ -482,6 +555,16 @@ void Gui_StartHud(void)
     for (int32_t i = 0; i < GUI_SPRITE_COUNT; i++) {
         Anm_StartScript(&m_Draw.sprites[i], i + M_FRONT_SCRIPT);
     }
+}
+
+void Gui_RedrawHud(void)
+{
+    m_Draw.frame_frames = 3;
+}
+
+void Gui_RedrawHudValue(const GUI_HUD_VALUE value)
+{
+    m_Draw.value_frames[value] = 2;
 }
 
 void Gui_StartStageBars(void)
