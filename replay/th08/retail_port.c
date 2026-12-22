@@ -204,6 +204,21 @@ static void M_WaitForLoader(void)
 // for the next calc to let it finish.
 static volatile LONG m_TitleLoadEnding;
 
+// Holds the calcs once start-up ran its own until the title's loading
+// thread reaches its fade in. A calc more steps the loading sprites past
+// the native port's, as many as the thread's timing lets in.
+static void M_AwaitTitleLoad(void)
+{
+    const volatile RETAIL_APP *const app = RETAIL_APP_AT;
+    const DWORD start = GetTickCount();
+    while (InterlockedCompareExchange(&m_TitleLoadEnding, 1, 1) == 0
+           && app->cur_scene == RETAIL_SCENE_TITLE
+           && app->loading_thread_state == 0 && app->sub_thread_running != 0
+           && GetTickCount() - start < M_LOAD_CALCS_TIMEOUT) {
+        Sleep(0);
+    }
+}
+
 // Lets the title's loading thread start the fade in and finish before a
 // calc when it reached its end, so that the fade first steps in the first
 // calc that sees the title loaded, as the native port's does.
@@ -211,6 +226,9 @@ static void M_FinishTitleLoad(void)
 {
     if (!m_Loaded && m_StartupCalcs < M_STARTUP_LOAD_CALCS) {
         return;
+    }
+    if (!m_Loaded) {
+        M_AwaitTitleLoad();
     }
     if (InterlockedCompareExchange(&m_TitleLoadEnding, 0, 1) != 1) {
         return;
