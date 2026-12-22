@@ -738,6 +738,23 @@ static float M_Lerp(const float a, const float b, const float t)
     return a + (b - a) * t;
 }
 
+// Rounds half up, as lroundf does for these values, without its call.
+static uint8_t M_BlendChannel(const uint8_t a, const uint8_t b, const float t)
+{
+    return (uint8_t)(M_Lerp(a, b, t) + 0.5f);
+}
+
+static GFX_COLOR M_BlendColor(
+    const GFX_COLOR previous, const GFX_COLOR current, const float t)
+{
+    return (GFX_COLOR) {
+        M_BlendChannel(previous.red, current.red, t),
+        M_BlendChannel(previous.green, current.green, t),
+        M_BlendChannel(previous.blue, current.blue, t),
+        M_BlendChannel(previous.alpha, current.alpha, t),
+    };
+}
+
 static GFX_VIEW M_BlendView(
     const GFX_VIEW *const previous, const GFX_VIEW *const current,
     const float t)
@@ -762,16 +779,7 @@ static GFX_VIEW M_BlendView(
     };
     view.fog.begin = M_Lerp(previous->fog.begin, current->fog.begin, t);
     view.fog.end = M_Lerp(previous->fog.end, current->fog.end, t);
-    view.fog.color = (GFX_COLOR) {
-        (uint8_t)lroundf(
-            M_Lerp(previous->fog.color.red, current->fog.color.red, t)),
-        (uint8_t)lroundf(
-            M_Lerp(previous->fog.color.green, current->fog.color.green, t)),
-        (uint8_t)lroundf(
-            M_Lerp(previous->fog.color.blue, current->fog.color.blue, t)),
-        (uint8_t)lroundf(
-            M_Lerp(previous->fog.color.alpha, current->fog.color.alpha, t)),
-    };
+    view.fog.color = M_BlendColor(previous->fog.color, current->fog.color, t);
     return view;
 }
 
@@ -940,6 +948,15 @@ static void M_BlendVertices(const float t)
             continue;
         }
         const M_QUAD *const old = &previous->quads.items[quad->partner];
+        const GFX_VERTEX *const before =
+            &previous->vertices.items[quad->partner * 4];
+        for (int32_t k = 0; k < 4; k++) {
+            const GFX_COLOR was = before[k].color;
+            const GFX_COLOR now = vertices[k].color;
+            if (memcmp(&was, &now, sizeof(now)) != 0) {
+                vertices[k].color = M_BlendColor(was, now, t);
+            }
+        }
         if (quad->object != M_NONE && old->object != M_NONE) {
             M_BlendWorld(
                 vertices, &previous->objects.items[old->object],

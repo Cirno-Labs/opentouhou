@@ -463,7 +463,7 @@ TEST(present_without_interpolation_blits_the_screen)
     M_Stop();
 }
 
-TEST(matched_quads_blend_their_positions)
+TEST(matched_quads_blend_their_positions_and_colors)
 {
     M_Start();
     Gfx_BeginTick((GFX_COLOR) {});
@@ -480,9 +480,31 @@ TEST(matched_quads_blend_their_positions)
     M_CheckNear(m_Recording.vertices[0].position.y, 1.0f);
     M_CheckNear(m_Recording.vertices[2].position.x, 6.0f);
     M_CheckNear(m_Recording.vertices[2].position.y, 5.0f);
-    CHECK_EQ_INT(m_Recording.vertices[0].color.alpha, 4);
+    CHECK_EQ_INT(m_Recording.vertices[0].color.red, 192);
+    CHECK_EQ_INT(m_Recording.vertices[0].color.alpha, 192);
+    CHECK_EQ_INT(m_Recording.vertices[1].color.alpha, 255);
     M_Present(1.0f);
     M_CheckNear(m_Recording.vertices[0].position.x, 8.0f);
+    CHECK_EQ_INT(m_Recording.vertices[0].color.red, 1);
+    CHECK_EQ_INT(m_Recording.vertices[0].color.alpha, 4);
+    M_Stop();
+}
+
+TEST(an_unpaired_quad_keeps_its_color)
+{
+    M_Start();
+    Gfx_BeginTick((GFX_COLOR) {});
+    M_Draw4(&m_Alpha, nullptr, 0.0f, 7);
+    Gfx_EndTick();
+    Gfx_BeginTick((GFX_COLOR) {});
+    GFX_VERTEX vertices[4];
+    M_Quad(vertices, 0.0f, 0.0f, 4.0f);
+    vertices[0].color = (GFX_COLOR) { 1, 2, 3, 4 };
+    Gfx_DrawQuad(&m_Alpha, nullptr, vertices, 8);
+    Gfx_EndTick();
+    M_Present(0.25f);
+    CHECK_EQ_INT(m_Recording.vertices[0].color.red, 1);
+    CHECK_EQ_INT(m_Recording.vertices[0].color.alpha, 4);
     M_Stop();
 }
 
