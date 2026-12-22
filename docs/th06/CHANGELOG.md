@@ -1,6 +1,6 @@
 # th06 changelog
 
-## Unreleased
+## 1.2.0 (2026-12-22)
 
 - Added F3 to switch between sharp, smooth and integer scaling.
 - Added F4 to turn the smoothing between frames on or off.
