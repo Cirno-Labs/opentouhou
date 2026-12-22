@@ -34,6 +34,13 @@ th10_tests = {
       'sources': ['../gfx_recorder.c'],
       'env': ['TEST_FONT_DIR'],
     },
+    'th10/ascii': {
+      'sources': th10_data + [
+        'th10_anm_builder.c',
+        '../gfx_recorder.c',
+      ],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th10/buttons': {'deps': [test_deps]},
     'th10/data': {
       'sources': th10_data,
