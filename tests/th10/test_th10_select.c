@@ -1,0 +1,69 @@
+#include "tests/test.h"
+#include "tests/th10/th10_menu_setup.h"
+#include "th10/menu.h"
+#include "th10/session.h"
+
+#define M_ENTRY_START 0
+#define M_ENTRY_PRACTICE 2
+
+static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
+static const BUTTONS_SAMPLE m_Bomb = { .bomb = true };
+static const BUTTONS_SAMPLE m_Down = { .down = true };
+static const BUTTONS_SAMPLE m_Right = { .right = true };
+
+static void M_OpenDifficulty(const char *const case_name)
+{
+    MenuSetup_Start(case_name);
+    MenuSetup_OpenMenu();
+    MenuSetup_Choose(M_ENTRY_START);
+    CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_DIFFICULTY);
+}
+
+TEST(the_difficulty_select_opens_on_normal_and_cancels_with_its_cursor)
+{
+    M_OpenDifficulty("difficulty_cancel");
+    CHECK_EQ_INT(g_Menu->cursor.selection, DIFFICULTY_NORMAL);
+    MenuSetup_Press(m_Down);
+    CHECK_EQ_INT(g_Menu->cursor.selection, DIFFICULTY_HARD);
+    MenuSetup_PressTo(m_Bomb, MENU_SCREEN_MAIN);
+    CHECK_EQ_INT(g_Session->run.difficulty, DIFFICULTY_HARD);
+    CHECK_EQ_INT(g_Menu->cursor.selection, M_ENTRY_START);
+    MenuSetup_Stop();
+}
+
+TEST(the_selects_choose_the_difficulty_character_and_shot_type)
+{
+    M_OpenDifficulty("chain");
+    MenuSetup_Press(m_Down);
+    MenuSetup_PressTo(m_Shoot, MENU_SCREEN_CHARACTER);
+    CHECK_EQ_INT(g_Session->run.difficulty, DIFFICULTY_HARD);
+    CHECK_EQ_INT(g_Menu->cursor.selection, CHARACTER_REIMU);
+    MenuSetup_Press(m_Right);
+    CHECK_EQ_INT(g_Menu->cursor.selection, CHARACTER_MARISA);
+    MenuSetup_PressTo(m_Shoot, MENU_SCREEN_SHOT_TYPE);
+    CHECK_EQ_INT(g_Session->run.character, CHARACTER_MARISA);
+    CHECK_EQ_INT(g_Menu->cursor.selection, 0);
+    MenuSetup_Press(m_Down);
+    CHECK_EQ_INT(g_Menu->cursor.selection, 1);
+    MenuSetup_PressTo(m_Bomb, MENU_SCREEN_CHARACTER);
+    CHECK_EQ_INT(g_Menu->cursor.selection, CHARACTER_MARISA);
+    MenuSetup_PressTo(m_Bomb, MENU_SCREEN_DIFFICULTY);
+    CHECK_EQ_INT(g_Menu->cursor.selection, DIFFICULTY_HARD);
+    MenuSetup_Stop();
+}
+
+TEST(start_opens_the_difficulty_select_and_practice_marks_the_run)
+{
+    MenuSetup_Start("start");
+    MenuSetup_OpenMenu();
+    MenuSetup_Choose(M_ENTRY_START);
+    CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_DIFFICULTY);
+    CHECK(!g_Session->run.practice);
+    MenuSetup_Stop();
+    MenuSetup_Start("practice");
+    MenuSetup_OpenMenu();
+    MenuSetup_Choose(M_ENTRY_PRACTICE);
+    CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_DIFFICULTY);
+    CHECK(g_Session->run.practice);
+    MenuSetup_Stop();
+}

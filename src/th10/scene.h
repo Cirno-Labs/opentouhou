@@ -12,12 +12,15 @@
 // Names a scene. The menus open over the title; gameplay replaces it.
 enum SCENE : int32_t {
     SCENE_TITLE = 1,
+    SCENE_SELECT,
     SCENE_GAMEPLAY,
     SCENE_COUNT,
 };
 
 // Names what a scene tells the driver.
 enum SCENE_EVENT : int32_t {
+    SCENE_EVENT_OPEN_SELECT,
+    SCENE_EVENT_DONE, // the scene is finished
     SCENE_EVENT_START, // carries a SCENE_EVENT_START_ARGS
     SCENE_EVENT_SHUTDOWN, // the program ends
     SCENE_EVENT_RESET,
@@ -31,8 +34,12 @@ typedef enum : int32_t {
 } SCENE_EVENT_START_KIND;
 
 // Says how gameplay starts a run; the payload of SCENE_EVENT_START.
+// Numbers Extra after the six stages of the main game.
+#define SCENE_STAGE_EXTRA 7
+
 typedef struct {
     SCENE_EVENT_START_KIND kind;
+    int32_t stage; // the first stage, from 1 to 6 or SCENE_STAGE_EXTRA
     // The replay a replay or a demo plays.
     char replay_path[0x200];
 } SCENE_EVENT_START_ARGS;

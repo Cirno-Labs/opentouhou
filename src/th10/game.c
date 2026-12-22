@@ -2,6 +2,7 @@
 
 #include "th10/anm.h"
 #include "th10/game_time.h"
+#include "th10/progress.h"
 #include "th10/render.h"
 #include "th10/scene.h"
 #include "th10/scenes/title.h"
@@ -37,6 +38,7 @@ RESULT Game_Init(void)
     GameTime_Resume();
     Render_Reset();
     Session_Reset();
+    Progress_Reset();
     Chain_InitElem(&m_ButtonsElem, M_Buttons, nullptr);
     MUST(Chain_AddCalc(&m_ButtonsElem, M_BUTTONS_PRIORITY));
     MUST(Scene_Register());
