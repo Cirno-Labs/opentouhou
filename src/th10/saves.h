@@ -159,6 +159,9 @@ void Saves_ResetScoreFile(SCORE_FILE *file);
 // Returns the number of spell cards of difficulty.
 int32_t Saves_CountSpellCards(int32_t difficulty);
 
+// Returns the difficulty of spell card card, from 0.
+int32_t Saves_GetSpellCardDifficulty(int32_t card);
+
 // Reads a score file into file: removes the cipher of stg/crypt, unpacks
 // the records with LZSS and copies each record whose version, checksum and
 // size are right over the one of file. Reports failure, and sets the
