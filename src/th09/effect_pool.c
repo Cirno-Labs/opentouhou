@@ -249,8 +249,9 @@ static bool M_FollowCurve(EFFECT *const effect)
     const VEC3 end = effect->send.end;
     const VEC3 out = effect->send.start_tangent;
     const VEC3 in = effect->send.end_tangent;
-    effect->pos.x = f00 * start.x + f10 * out.x + f01 * end.x + f11 * in.x;
-    effect->pos.y = f00 * start.y + f10 * out.y + f01 * end.y + f11 * in.y;
+    // The original adds the terms last to first.
+    effect->pos.x = f11 * in.x + f01 * end.x + f10 * out.x + f00 * start.x;
+    effect->pos.y = f11 * in.y + f01 * end.y + f10 * out.y + f00 * start.y;
     return true;
 }
 
