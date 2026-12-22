@@ -1,6 +1,7 @@
 #include "th09/gui/state.h"
 
 #include "th09/anm.h"
+#include "th09/ascii.h"
 #include "th09/bullet_pool.h"
 #include "th09/effect_pool.h"
 #include "th09/enemy.h"
@@ -187,7 +188,8 @@ static void M_ResetSide(const SIDE_ID side)
 void Gui_ResetRound(void)
 {
     Session_ResetRound();
-    // ascii: the pause and continue menus start over.
+    // The popup slots start over at 0 for both sides.
+    Ascii_Reset();
     M_ResetRound();
     ExAttack_Reset();
     for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
