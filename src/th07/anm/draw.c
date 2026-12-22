@@ -84,6 +84,9 @@ static void M_Record(
         .depth_test = draw->depth_test,
         .depth_write = draw->depth_write && !vm->z_write_off,
         .alpha_test = true,
+        // The original colors its quads drawn through D3DTS_WORLD with
+        // D3DTA_TFACTOR.
+        .factor_color = world != nullptr,
         .repeat = true,
         .filter = GFX_FILTER_LINEAR,
     };

@@ -68,6 +68,10 @@ typedef struct {
     GFX_DEPTH_TEST depth_test;
     bool depth_write;
     bool alpha_test; // discards alpha that rounds to a byte below 4
+    // Takes one color for the whole quad, as Direct3D's D3DTA_TFACTOR,
+    // each byte times the float nearest 1/255 as DXVK unpacks it, not
+    // divided by 255. The quad's vertices share that color.
+    bool factor_color;
     bool repeat; // texture coordinates wrap instead of clamping
     GFX_FILTER filter;
 } GFX_STATE;

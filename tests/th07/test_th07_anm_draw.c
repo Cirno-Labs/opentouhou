@@ -217,6 +217,9 @@ TEST(draw_3d_sets_up_the_camera_of_its_flag)
     // The world goes with the quad, apart from the camera's view.
     CHECK(quad->has_world && quad->world.m[0][0] == 0.5f);
     CHECK(!GfxRecorder_Quad(1)->has_world);
+    // Only the quads with a world take the color as a texture factor.
+    CHECK(quad->state.factor_color);
+    CHECK(!GfxRecorder_Quad(1)->state.factor_color);
     CHECK(quad->vertices[0].uv.x == 0.125f);
     CHECK(quad->vertices[1].uv.x == 0.25f + 0.125f);
     CHECK(

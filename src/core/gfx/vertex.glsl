@@ -31,6 +31,7 @@ uniform highp sampler2D u_objects;
 out vec4 v_color;
 out vec2 v_uv;
 flat out vec4 v_rect;
+flat out vec4 v_factor;
 out float v_fog;
 
 // Returns p times m with each sum as DXVK's dp4 makes it: the first
@@ -113,6 +114,7 @@ void main()
     v_color = a_color;
     v_uv = a_uv;
     v_rect = a_rect;
+    v_factor = floor(a_color * 255.0 + 0.5) * (1.0 / 255.0);
     // u_fog is 0 without fog, 1 per vertex and 2 per pixel. Per vertex
     // clamps the factor before it is interpolated; the fragment shader
     // clamps it in both.
