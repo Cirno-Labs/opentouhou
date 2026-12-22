@@ -12,6 +12,7 @@ th10_lib = static_library(
   'game.c',
   'game_time.c',
   'render.c',
+  'screen_effect.c',
   'settings.c',
   'sound.c',
   'strings.c',

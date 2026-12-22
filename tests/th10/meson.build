@@ -49,6 +49,7 @@ th10_tests = {
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th10/screen_effect': {'sources': ['../gfx_recorder.c']},
     'th10/settings': {},
     'th10/sound': {
       'sources': th10_data + ['../audio_backend_fake.c'],
