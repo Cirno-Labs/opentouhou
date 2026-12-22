@@ -47,6 +47,12 @@
   and ky, which the original joins into one narrower letter.
 - Fixed the italic words of the English patch's text, which leaned
   less than in the original and left a wider space after them.
+- Fixed the 3D stage backgrounds and sprites, which were projected
+  onto the screen with slightly different rounding from the original,
+  so their edges could sit a pixel off.
+- Fixed the smoothing between frames at high refresh rates, where the
+  camera of a new screen or stage could slide in from the one before,
+  or one part of the screen could slide toward another.
 
 ## 1.1.0 (2026-12-14)
 

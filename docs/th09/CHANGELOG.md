@@ -5,3 +5,11 @@
 - Added the initial th09 host.
 - Added `--tick-rate` to run the game slowly, which shows the
   smoothing between frames on a 60 Hz or 30 Hz screen.
+- Fixed the 3D stage backgrounds and sprites, which were projected
+  onto the screen with slightly different rounding from the original,
+  so their edges could sit a pixel off.
+- Fixed the sprites drawn flat on the screen, such as the HUD and the
+  text, which could sit half a pixel off from the original.
+- Fixed the smoothing between frames at high refresh rates, where the
+  camera of a new screen or stage could slide in from the one before,
+  or one part of the screen could slide toward another.
