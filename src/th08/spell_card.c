@@ -761,37 +761,50 @@ static CHAIN_STATUS M_Update(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Draws digit with its sprite of ascii.anm.
+// Draws digit with its sprite of ascii.anm and place as its part: the
+// digits share one VM, and each place blends with itself between ticks.
 static void M_DrawDigit(
-    ANM_VM *const vm, const int32_t digit, const ANM_DRAW *const draw)
+    ANM_VM *const vm, const int32_t digit, const uint32_t place,
+    const ANM_DRAW *const draw)
 {
+    // Keeps the presentation that a new sprite renews, so places pair.
+    const uint32_t generation = vm->presentation_generation;
     Anm_SetSprite(vm, M_DIGIT_SPRITE + digit);
-    Anm_DrawUnrotated(vm, draw);
+    vm->presentation_generation = generation;
+    ANM_DRAW placed = *draw;
+    placed.part = place;
+    Anm_DrawUnrotated(vm, &placed);
 }
 
 // Draws count, up to 999, without leading zeros, from vm's position on,
-// leaving the place of each zero not drawn. started carries over whether a
-// digit was drawn.
+// leaving the place of each zero not drawn, in places place to place + 2.
+// started carries over whether a digit was drawn.
 static void M_DrawCount(
-    ANM_VM *const vm, int32_t count, bool *const started,
+    ANM_VM *const vm, int32_t count, bool *const started, const uint32_t place,
     const ANM_DRAW *const draw)
 {
     if (count > 999) {
         count = 999;
     }
     if (count / 100 != 0) {
-        M_DrawDigit(vm, count / 100, draw);
+        M_DrawDigit(vm, count / 100, place, draw);
         count %= 100;
         *started = true;
     }
     vm->pos.x += 7.0f;
     if (count / 10 != 0 || *started) {
-        M_DrawDigit(vm, count / 10, draw);
+        M_DrawDigit(vm, count / 10, place + 1, draw);
         count %= 10;
     }
     vm->pos.x += 7.0f;
-    M_DrawDigit(vm, count % 10, draw);
+    M_DrawDigit(vm, count % 10, place + 2, draw);
 }
+
+// The parts of the score's places: the bonus has 8, each count 3.
+enum {
+    M_CAPTURES_PLACE = 8,
+    M_ATTEMPTS_PLACE = M_CAPTURES_PLACE + 3,
+};
 
 // Draws the bonus, then the captures and attempts of the session's shot,
 // on the score bar.
@@ -811,7 +824,7 @@ static void M_DrawScore(const SPELL_CARD *const sc, const ANM_DRAW *const draw)
             started = true;
         }
         if (started || divisor == 1) {
-            M_DrawDigit(&digit, n, draw);
+            M_DrawDigit(&digit, n, (uint32_t)i, draw);
         }
         digit.pos.x += 7.0f;
         bonus %= divisor;
@@ -825,11 +838,11 @@ static void M_DrawScore(const SPELL_CARD *const sc, const ANM_DRAW *const draw)
     started = false;
     const uint32_t captures =
         practice ? history->practice_captures[shot] : history->captures[shot];
-    M_DrawCount(&digit, (int32_t)captures, &started, draw);
+    M_DrawCount(&digit, (int32_t)captures, &started, M_CAPTURES_PLACE, draw);
     digit.pos.x += 13.0f;
     const uint32_t attempts =
         practice ? history->practice_attempts[shot] : history->attempts[shot];
-    M_DrawCount(&digit, (int32_t)attempts, &started, draw);
+    M_DrawCount(&digit, (int32_t)attempts, &started, M_ATTEMPTS_PLACE, draw);
 }
 
 static CHAIN_STATUS M_Draw(void *const arg)
@@ -868,8 +881,6 @@ static CHAIN_STATUS M_Draw(void *const arg)
         Anm_Draw(&spell->last_word_names[1], &draw);
         Anm_DrawUnrotated(&spell->score_bar, &draw);
         if (!sc->name_only) {
-            // The digits share one VM, so they cannot pair.
-            draw.interpolate = false;
             M_DrawScore(sc, &draw);
         }
         Anm_ResetColorModulation();
