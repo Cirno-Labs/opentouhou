@@ -6,8 +6,8 @@
 #include "core/base/memory.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
+#include "stg/archive/pbg4.h"
 #include "stg/lzss.h"
-#include "stg/pbg4.h"
 
 #include <string.h>
 

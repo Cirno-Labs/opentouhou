@@ -1,11 +1,11 @@
-#include "stg/pbgz.h"
+#include "stg/archive/pbgz.h"
 
 #include "core/archive/format.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
+#include "stg/archive/pbg4.h"
 #include "stg/crypt.h"
 #include "stg/lzss.h"
-#include "stg/pbg4.h"
 
 #include <string.h>
 

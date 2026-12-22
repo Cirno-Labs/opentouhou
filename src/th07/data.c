@@ -6,7 +6,7 @@
 #include "core/base/utils.h"
 #include "core/host.h"
 #include "core/vfs.h"
-#include "stg/pbg4.h"
+#include "stg/archive/pbg4.h"
 
 #include <string.h>
 

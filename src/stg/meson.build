@@ -32,21 +32,21 @@ stg_msg_lib = static_library(
 
 stg_pbg3_lib = static_library(
   'stg_pbg3',
-  'pbg3.c',
+  'archive/pbg3.c',
   implicit_include_directories: false,
   link_with: [core_archive_lib, stg_lzss_lib],
 )
 
 stg_pbg4_lib = static_library(
   'stg_pbg4',
-  'pbg4.c',
+  'archive/pbg4.c',
   implicit_include_directories: false,
   link_with: [core_archive_lib, stg_lzss_lib],
 )
 
 stg_pbgz_lib = static_library(
   'stg_pbgz',
-  'pbgz.c',
+  'archive/pbgz.c',
   implicit_include_directories: false,
   link_with: [core_archive_lib, stg_crypt_lib, stg_lzss_lib, stg_pbg4_lib],
 )

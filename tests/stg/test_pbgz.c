@@ -5,8 +5,8 @@
 #include "core/archive.h"
 #include "core/base/memory.h"
 #include "core/io/reader.h"
+#include "stg/archive/pbgz.h"
 #include "stg/crypt.h"
-#include "stg/pbgz.h"
 
 #include <string.h>
 
