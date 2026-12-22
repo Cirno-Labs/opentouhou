@@ -38,6 +38,11 @@ void X87_SinCosScale(float angle, float radius, float *x, float *y);
 // again.
 void X87_SinCosScale2(float angle, float a, float b, float *x, float *y);
 
+// Returns dividend / sin(x), reproducing an fdiv by a CRT sinf result still
+// on the x87 stack: the sine stays at extended precision and only the
+// quotient is rounded to float.
+float X87_DivSin(float dividend, float x);
+
 // Returns x rounded to the nearest integer, reproducing frndint in the
 // default round-to-nearest-even mode. Ties round to the even integer:
 // X87_Rint(0.5) is 0, X87_Rint(1.5) is 2, X87_Rint(2.5) is 2.

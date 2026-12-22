@@ -95,6 +95,13 @@ TEST(sincosscale2_rounds_the_first_product_before_the_second)
     CHECK(x == 0x1.06e50ep+5f);
 }
 
+TEST(divsin_rounds_only_the_quotient)
+{
+    CHECK(X87_DivSin(2.0f, 0x1.921fb6p+0f) == 2.0f);
+    // 6 / sin(pi/4) rounding sin to float first gives 0x1.0f876ep+3.
+    CHECK(X87_DivSin(6.0f, 0x1.921fb6p-1f) == 0x1.0f876cp+3f);
+}
+
 TEST(atan2_matches_quadrants)
 {
     CHECK(X87_Atan2(0.0f, 1.0f) == 0.0f);

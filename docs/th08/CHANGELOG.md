@@ -53,6 +53,8 @@
 - Fixed the size and place of sprites set in the 3D scene outside the
   stage camera, such as some bullets and spell card effects, which
   could be a pixel off the original's.
+- Fixed ring effects, whose edges sat a fraction of a pixel off the
+  original's.
 
 ## 1.0.0 (2026-12-18)
 

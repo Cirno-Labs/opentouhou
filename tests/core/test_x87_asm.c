@@ -147,6 +147,24 @@ static void M_RealSinCosScale(
     M_SetControlWord(saved);
 }
 
+static float M_RealDivSin(const float dividend, const float x)
+{
+    const uint16_t saved = M_GetControlWord();
+    const uint16_t cw = PC24_CW;
+    M_SetControlWord(cw);
+    float result;
+    // fsin leaves the sine at extended precision; only the fdiv rounds.
+    __asm__ volatile(
+        "flds %2\n\t" // st(0) = x
+        "fsin\n\t" // st(0) = sin(x)
+        "fdivrs %1\n\t" // st(0) = dividend / sin(x)
+        "fstps %0"
+        : "=m"(result)
+        : "m"(dividend), "m"(x));
+    M_SetControlWord(saved);
+    return result;
+}
+
 static void M_RealSinCosScale2(
     const float angle, const float a, const float b, float *const x,
     float *const y)
@@ -264,6 +282,7 @@ TEST(trig_functions_match_the_real_x87_over_game_ranges)
     SWEEP_RESULT sincos_r = { "SinCos", 0, 0 };
     SWEEP_RESULT scale_r = { "SinCosScale", 0, 0 };
     SWEEP_RESULT scale2_r = { "SinCosScale2", 0, 0 };
+    SWEEP_RESULT div_r = { "DivSin", 0, 0 };
 
     for (int64_t i = 0; i < count; i++) {
         const double t = -range + 2.0 * range * (double)i / (double)(count - 1);
@@ -320,6 +339,11 @@ TEST(trig_functions_match_the_real_x87_over_game_ranges)
         if (!M_SameBits(ex, ax) || !M_SameBits(ey, ay)) {
             scale2_r.mismatches++;
         }
+
+        div_r.total++;
+        if (!M_SameBits(X87_DivSin(y, x), M_RealDivSin(y, x))) {
+            div_r.mismatches++;
+        }
     }
 
     M_Report(&sin_r);
@@ -329,6 +353,7 @@ TEST(trig_functions_match_the_real_x87_over_game_ranges)
     M_Report(&sincos_r);
     M_Report(&scale_r);
     M_Report(&scale2_r);
+    M_Report(&div_r);
 
     // The vendored libm and the x87's own argument reduction can land on
     // different sides of a half-ulp boundary; this is near 0, not exactly
@@ -340,6 +365,7 @@ TEST(trig_functions_match_the_real_x87_over_game_ranges)
     CHECK(sincos_r.mismatches <= sincos_r.total / 100);
     CHECK(scale_r.mismatches <= scale_r.total / 100);
     CHECK(scale2_r.mismatches <= scale2_r.total / 100);
+    CHECK(div_r.mismatches <= div_r.total / 100);
 }
 
 TEST(rint_ftol_and_sqrt_match_the_real_x87_exactly)

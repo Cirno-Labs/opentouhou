@@ -868,7 +868,7 @@ void EffectPool_DrawRing(const EFFECT *const effect)
     const int32_t count = segments * 2 + 2;
     M_FillRingStrip(&effect->vm, vertices, count);
     const float delta = MATH_TWO_PI / (float)segments;
-    const float half = effect->ring.width / X87_Sin((MATH_PI - delta) / 2.0f);
+    const float half = X87_DivSin(effect->ring.width, (MATH_PI - delta) / 2.0f);
     const float inner = effect->radius - half;
     const float outer = effect->radius + half;
     const float radius_y = effect->ring.radius_y;
@@ -898,7 +898,9 @@ void EffectPool_DrawRing(const EFFECT *const effect)
             if (wave >= MATH_PI) {
                 wave -= MATH_TWO_PI;
             }
-            const float wobble = X87_Cos(wave) * radius_y;
+            float wobble = 0.0f;
+            float unused = 0.0f;
+            X87_SinCosScale(wave, radius_y, &wobble, &unused);
             M_PlaceRingPair(
                 effect, pair, angle, outer + wobble, inner + wobble, nullptr,
                 nullptr);
