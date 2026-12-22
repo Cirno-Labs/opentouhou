@@ -51,7 +51,9 @@ static void M_Deleted(void *const arg)
 {
     M_RUNNING *const running = arg;
     running->running = false;
-    running->strategy->end(running->next);
+    if (running->strategy->end != nullptr) {
+        running->strategy->end(running->next);
+    }
     Chain_Remove(&running->draw);
 }
 
