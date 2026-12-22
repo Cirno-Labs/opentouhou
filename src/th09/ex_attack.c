@@ -203,8 +203,9 @@ bool ExAttack_Fly(
     const VEC3 p1 = flight->end;
     const VEC3 m0 = flight->start_tangent;
     const VEC3 m1 = flight->end_tangent;
-    attack->pos.x = f00 * p0.x + f01 * p1.x + f10 * m0.x + f11 * m1.x;
-    attack->pos.y = f00 * p0.y + f01 * p1.y + f10 * m0.y + f11 * m1.y;
+    // The original adds the terms in a different order for each axis.
+    attack->pos.x = f00 * p0.x + f01 * p1.x + f11 * m1.x + f10 * m0.x;
+    attack->pos.y = f11 * m1.y + f01 * p1.y + f10 * m0.y + f00 * p0.y;
     if ((float)attack->timer.current <= frames) {
         return false;
     }
