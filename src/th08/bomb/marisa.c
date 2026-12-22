@@ -7,9 +7,8 @@
 #include "th08/sound.h"
 
 #include "core/math/common.h"
+#include "core/math/x87.h"
 #include "stg/timer.h"
-
-#include <math.h>
 
 #define M_BEAM_SPRITE_COUNT 5
 #define M_BOMB_SCRIPT (PLAYER_FIRST_SCRIPT + 0x1e) // the first of five
@@ -79,10 +78,12 @@ static void M_DrawBeam(BOMB *const bomb, const ANM_DRAW *const draw)
         if (angle < -MATH_PI) {
             angle += MATH_TWO_PI;
         }
-        const float reach = vm->sprite_data->width * vm->scale_x / 2.0f;
+        float x = 0.0f;
+        float y = 0.0f;
+        X87_SinCosScale2(angle, vm->sprite_data->width, vm->scale_x, &x, &y);
         vm->pos = bomb->player_pos;
-        vm->pos.x += cosf(angle) * reach;
-        vm->pos.y += sinf(angle) * reach;
+        vm->pos.x += x / 2.0f;
+        vm->pos.y += y / 2.0f;
         Bomb_Turn(vm, angle);
         vm->pos.x += g_Playfield->area.x;
         vm->pos.y += g_Playfield->area.y;

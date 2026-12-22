@@ -5,6 +5,7 @@
 #include "th08/effect_pool.h"
 #include "th08/enemy/pool.h"
 #include "th08/game_time.h"
+#include "th08/playfield.h"
 #include "th08/session.h"
 #include "th08/sound.h"
 #include "th08/strings.h"
@@ -320,6 +321,28 @@ TEST(marisas_beam_slows_her_and_strikes_three_frames_in_four)
     M_Frames(296, m_NoTarget);
     CHECK(!g_Bomb->running);
     CHECK(Bomb_Update(m_Player, m_NoTarget).speed_scale == 1.0f);
+    M_TearDown();
+}
+
+TEST(marisas_beam_places_its_sprites_with_x87_rounding)
+{
+    M_SetUp(SHOT_TYPE_MAGIC_TEAM);
+    Bomb_Start(false, false, m_Player, m_NoTarget);
+    M_Frames(1, m_NoTarget);
+    static const ANM_SPRITE sprite = { .width = 384.0f };
+    // The test stands in for the bomb's script, which sets the sprites.
+    ANM_VM *const vms = (ANM_VM *)g_Bomb->parts[0].vms;
+    for (int32_t i = 0; i < 5; i++) {
+        vms[i].sprite_data = &sprite;
+        vms[i].scale_x = 1.0f;
+    }
+    const ANM_VM *const vm = &vms[3];
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    Bomb_Draw(m_Player, &draw);
+    // sin(angle) * 384 from the unrounded sine; rounding the sine to float
+    // first gives -0x1.779bd4p+8.
+    const float y = m_Player.y + -0x1.779bd2p+8f / 2.0f;
+    CHECK(vm->pos.y == g_Playfield->area.y + y);
     M_TearDown();
 }
 
