@@ -13,7 +13,12 @@ VEC3 Mat4_TransformCoord(const VEC3 v, const MAT4 *const m)
         v.x * m->m[0][2] + v.y * m->m[1][2] + v.z * m->m[2][2] + m->m[3][2];
     const float w =
         v.x * m->m[0][3] + v.y * m->m[1][3] + v.z * m->m[2][3] + m->m[3][3];
-    return (VEC3) { x / w, y / w, z / w };
+    const float near_one = w - 1.0f;
+    if (near_one >= -1e-5f && near_one <= 1e-5f) {
+        return (VEC3) { x, y, z };
+    }
+    const float inverse = 1.0f / w;
+    return (VEC3) { x * inverse, y * inverse, z * inverse };
 }
 
 VEC3 Mat4_Project(
@@ -45,11 +50,11 @@ MAT4 Mat4_Multiply(const MAT4 *const a, const MAT4 *const b)
     MAT4 result;
     for (int32_t i = 0; i < 4; i++) {
         for (int32_t j = 0; j < 4; j++) {
-            float sum = 0.0f;
-            for (int32_t k = 0; k < 4; k++) {
-                sum += a->m[i][k] * b->m[k][j];
-            }
-            result.m[i][j] = sum;
+            const float p0 = a->m[i][0] * b->m[0][j];
+            const float p1 = a->m[i][1] * b->m[1][j];
+            const float p2 = a->m[i][2] * b->m[2][j];
+            const float p3 = a->m[i][3] * b->m[3][j];
+            result.m[i][j] = (p0 + p2) + (p1 + p3);
         }
     }
     return result;

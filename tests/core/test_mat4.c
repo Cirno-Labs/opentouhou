@@ -41,6 +41,39 @@ TEST(multiply_composes_left_to_right)
     CHECK(r.x == 1.0f && r.y == 2.0f && r.z == 0.0f);
 }
 
+TEST(multiply_sums_products_in_pairs)
+{
+    // D3DX8's x87 multiply adds the first and third products, then the
+    // second and fourth: 1 + -1 first keeps the tiny second product.
+    MAT4 a = { 0 };
+    a.m[0][0] = 1.0f;
+    a.m[0][1] = 0x1p-24f;
+    a.m[0][2] = -1.0f;
+    MAT4 b = { 0 };
+    b.m[0][0] = 1.0f;
+    b.m[1][0] = 1.0f;
+    b.m[2][0] = 1.0f;
+    const MAT4 ab = Mat4_Multiply(&a, &b);
+    CHECK(ab.m[0][0] == 0x1p-24f);
+}
+
+TEST(transform_coord_multiplies_by_the_inverse_w)
+{
+    MAT4 m = Mat4_Identity();
+    m.m[3][3] = 3.0f;
+    const VEC3 r = Mat4_TransformCoord((VEC3) { 5.0f, 0.0f, 0.0f }, &m);
+    // 5 * (1 / 3), where 5 / 3 would give 0x1.aaaaaap+0.
+    CHECK(r.x == 0x1.aaaaacp+0f);
+}
+
+TEST(transform_coord_keeps_a_w_near_one)
+{
+    MAT4 m = Mat4_Identity();
+    m.m[3][3] = 1.0f + 0x1p-20f;
+    const VEC3 r = Mat4_TransformCoord((VEC3) { 5.0f, 0.0f, 0.0f }, &m);
+    CHECK(r.x == 5.0f);
+}
+
 TEST(lookat_places_the_camera_at_the_origin)
 {
     const VEC3 eye = { 0.0f, 0.0f, -5.0f };
