@@ -53,10 +53,10 @@ static const VEC2 m_WipeOpen[4][3] = {
     { { 144, 448 }, { 144, 0 }, { 144, 0 } },
 };
 
-// Starts a match of Reimu against Reimu on Reimu's stage with the
-// interface and both players. A script of size, when set, replaces the
-// scripts below last of Reimu's match file, which both sides read.
-static void M_Setup(
+// Starts a match of Reimu against Reimu on Reimu's stage. A script of
+// size, when set, replaces the scripts below last of Reimu's match file,
+// which both sides read.
+static void M_Start(
     const char *const case_name, const uint8_t *const script, const size_t size,
     const int32_t last)
 {
@@ -78,6 +78,11 @@ static void M_Setup(
     Session_SetStageChoice(CHARACTER_REIMU);
     Session_StartStage(true);
     Session_PickOpponent();
+}
+
+// Registers the interface and both players.
+static void M_Register(void)
+{
     CHECK(Result_Log(Gui_Register(M_Calc), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Gui_RegisterDraw(), LOG_LEVEL_ERROR));
     for (SIDE_ID side = SIDE_P1; side < SIDE_SHARED; side++) {
@@ -105,6 +110,15 @@ static void M_Run(const int32_t ticks)
     for (int32_t i = 0; i < ticks; i++) {
         Chain_RunCalc();
     }
+}
+
+// Starts the match of M_Start with the interface and both players.
+static void M_Setup(
+    const char *const case_name, const uint8_t *const script, const size_t size,
+    const int32_t last)
+{
+    M_Start(case_name, script, size, last);
+    M_Register();
 }
 
 // Returns the element at priority in chain, or nullptr.
@@ -317,13 +331,10 @@ static int32_t M_DrawMarker(const float x)
 
 TEST(the_enemy_marker_blends_between_ticks)
 {
-    M_Setup("marker_blend", nullptr, 0, 0);
+    M_Start("marker_blend", nullptr, 0, 0);
     // The markers run script 0, which the game's ascii.anm holds.
-    Gui_Remove();
-    Gui_RemoveDraw();
     CHECK(Result_Log(Anm_Load(ANM_SLOT_ASCII, "text.anm", 0), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Gui_Register(M_Calc), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Gui_RegisterDraw(), LOG_LEVEL_ERROR));
+    M_Register();
     Playfield_Reset();
     // The script shows the markers' sprite on the first frame.
     M_Run(1);
