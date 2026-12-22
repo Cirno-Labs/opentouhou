@@ -20,6 +20,8 @@
   - the power gauge;
   - the spell card bonus and counts;
   - 3D sprites that turn, which also shrank between frames.
+- Fixed thin colored lines at the edges of sprites with smooth scaling,
+  such as under the logo.
 - Fixed the smoothing at high refresh rates sliding the camera in from
   the previous screen.
 - Fixed text that differed slightly from the original's:
