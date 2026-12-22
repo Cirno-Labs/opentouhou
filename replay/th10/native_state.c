@@ -7,6 +7,7 @@
 #include "th10/menu.h"
 #include "th10/scene.h"
 #include "th10/session.h"
+#include "th10/settings.h"
 
 #include "stg/random.h"
 
@@ -34,6 +35,9 @@ void Th10Native_Sample(void *const context, uint32_t *const row)
     row[TH10_COLUMN_character] = (uint32_t)g_Session->run.character;
     row[TH10_COLUMN_shot_type] = (uint32_t)g_Session->run.shot_type;
     row[TH10_COLUMN_difficulty] = (uint32_t)g_Session->run.difficulty;
+    row[TH10_COLUMN_hints] = (uint32_t)g_Settings->hints;
+    row[TH10_COLUMN_bgm_volume] = (uint32_t)g_Settings->bgm_volume;
+    row[TH10_COLUMN_se_volume] = (uint32_t)g_Settings->se_volume;
     row[TH10_COLUMN_game_speed] = State_F32(GameTime_GetSpeed());
     row[TH10_COLUMN_rng_seed] = g_Random->seed;
     row[TH10_COLUMN_rng_generated] = (uint32_t)g_Random->generated;
