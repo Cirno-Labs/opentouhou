@@ -89,7 +89,7 @@ typedef enum {
     M_OP_SCROLL_SPEED_U = 70,
     M_OP_SCROLL_SPEED_V = 71,
     M_OP_VISIBLE = 72,
-    M_OP_Z_WRITE_OFF = 73,
+    M_OP_FLAG_11 = 73,
     M_OP_FOLLOW_SCROLL = 74,
     M_OP_WAIT = 75,
     M_OP_COLOR2 = 76,
@@ -98,14 +98,14 @@ typedef enum {
     M_OP_EASE_ALPHA2 = 79,
     M_OP_USE_COLOR2 = 80,
     M_OP_RETURN = 81,
-    M_OP_FLAG_82 = 82,
+    M_OP_FLAG_27 = 82,
     M_OP_BAKE_OFFSET = 83,
     M_OP_STRIP = 84,
-    M_OP_FLAG_85 = 85,
+    M_OP_FLAG_28 = 85,
     M_OP_FULL_SPEED = 86,
     M_OP_GAME_RANDOM = 87,
     M_OP_SPAWN_PRIMARY_BACK = 88,
-    M_OP_LINEAR_FILTER = 89,
+    M_OP_POINT_FILTER = 89,
     M_OP_SPAWN_SECONDARY_BACK = 90,
     M_OP_SPAWN_PRIMARY_FRONT = 91,
     M_OP_SPAWN_SECONDARY_FRONT = 92,
@@ -865,14 +865,14 @@ static M_FLOW M_Run(ANM_VM *const vm, ANM_INSTR *const instr, const float speed)
     case M_OP_SCROLL_SPEED_V:
         vm->uv_scroll_speed_y = M_Float(vm, instr, 0);
         break;
-    case M_OP_Z_WRITE_OFF:
-        vm->z_write_off = (instr->args[0].i & 1) != 0;
+    case M_OP_FLAG_11:
+        vm->flag_11 = (instr->args[0].i & 1) != 0;
         break;
     case M_OP_FOLLOW_SCROLL:
         vm->follow_scroll = (instr->args[0].i & 1) != 0;
         break;
-    case M_OP_LINEAR_FILTER:
-        vm->linear_filter = (instr->args[0].i & 1) != 0;
+    case M_OP_POINT_FILTER:
+        vm->point_filter = (instr->args[0].i & 1) != 0;
         break;
     case M_OP_EASE_POS: {
         const float start[3] = {
@@ -1133,8 +1133,8 @@ static M_FLOW M_Run(ANM_VM *const vm, ANM_INSTR *const instr, const float speed)
         *M_FloatDest(vm, instr) = Angle_AddNormalize(angle, 0.0f);
         break;
     }
-    case M_OP_FLAG_85:
-        vm->op85_flag = (instr->args[0].i & 1) != 0;
+    case M_OP_FLAG_28:
+        vm->flag_28 = (instr->args[0].i & 1) != 0;
         break;
     case M_OP_LAYER:
         vm->layer = instr->args[0].i & 0xff;
@@ -1142,8 +1142,8 @@ static M_FLOW M_Run(ANM_VM *const vm, ANM_INSTR *const instr, const float speed)
     case M_OP_USE_COLOR2:
         vm->use_color2 = (instr->args[0].i & 1) != 0;
         break;
-    case M_OP_FLAG_82:
-        vm->op82_flag = (instr->args[0].i & 1) != 0;
+    case M_OP_FLAG_27:
+        vm->flag_27 = (instr->args[0].i & 1) != 0;
         break;
     case M_OP_GAME_RANDOM:
         vm->game_random = (instr->args[0].i & 1) != 0;

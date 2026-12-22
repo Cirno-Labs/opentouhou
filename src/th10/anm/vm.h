@@ -64,17 +64,18 @@ typedef enum {
     ANM_BLEND_REPLACE,
 } ANM_BLEND;
 
-// Picks the draw of a VM (draw.h).
+// Picks the draw of a VM (draw.h). The projected modes go through the
+// camera that Anm_SetCamera set.
 typedef enum {
-    ANM_DRAW_MODE_UNROTATED = 0,
-    ANM_DRAW_MODE_ROTATED = 1,
+    ANM_DRAW_MODE_UNROTATED = 0, // with rounded edges
+    ANM_DRAW_MODE_ROTATED = 1, // as UNROTATED_NO_ROUND without z rotation
     ANM_DRAW_MODE_UNROTATED_NO_ROUND = 2,
-    ANM_DRAW_MODE_ROTATED_NO_ROUND = 3,
-    ANM_DRAW_MODE_PROJECTED = 4,
-    ANM_DRAW_MODE_BILLBOARD = 5,
-    ANM_DRAW_MODE_BILLBOARD_UPRIGHT = 6,
-    ANM_DRAW_MODE_FADED = 7,
-    ANM_DRAW_MODE_PROJECTED_UNROTATED = 8,
+    ANM_DRAW_MODE_ROTATED_ALT = 3, // drawn as ROTATED
+    ANM_DRAW_MODE_PROJECTED = 4, // the projected position, sized and turned
+    ANM_DRAW_MODE_PROJECTED_3D = 5, // the quad projected in 3D
+    ANM_DRAW_MODE_PROJECTED_FADED = 6, // PROJECTED, faded by distance
+    ANM_DRAW_MODE_PROJECTED_3D_FADED = 7, // PROJECTED_3D, faded per corner
+    ANM_DRAW_MODE_WORLD = 8, // the quad drawn through the camera
     ANM_DRAW_MODE_STRIP = 9,
     ANM_DRAW_MODE_RING = 10,
 } ANM_DRAW_MODE;
@@ -160,7 +161,7 @@ struct ANM_VM {
     bool move_origin; // opcodes 48 and 56 move origin instead of pos
     bool flip_x;
     bool flip_y;
-    bool z_write_off;
+    bool flag_11; // set by opcode 73; nothing reads it
     bool stopped; // waiting for an interrupt
     bool follow_scroll; // adds the stage scroll to offset every frame
     bool use_color2;
@@ -169,12 +170,13 @@ struct ANM_VM {
     uint8_t anchor_y;
     uint8_t draw_mode; // ANM_DRAW_MODE
     bool removing; // removed by the manager at its next update
-    bool op82_flag; // set by opcode 82 for the draw
-    bool op85_flag; // set by opcode 85 for the draw
+    // Set by opcodes 82 and 85; nothing reads them.
+    bool flag_27;
+    bool flag_28;
     bool full_speed; // runs at full speed while the game is slowed
     // Draws from the game's generator instead of the effect generator.
     bool game_random;
-    bool linear_filter;
+    bool point_filter; // samples the nearest texel instead of four
     // Where the last interrupt was taken, for opcode 81 to return to.
     FRAME_TIMER interrupt_return_time;
     int32_t interrupt_return_pc;
