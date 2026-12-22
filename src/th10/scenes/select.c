@@ -7,8 +7,12 @@
 #include "th10/progress.h"
 #include "th10/session.h"
 #include "th10/sound.h"
+#include "th10/strings.h"
+
+#include "core/base/color.h"
 
 #define M_CALC_PRIORITY 6
+#define M_DRAW_PRIORITY 3
 #define M_LAYER 15
 
 // title.anm's scripts: the frame, the help lines, the difficulties of the
@@ -51,6 +55,16 @@
 
 #define M_LAUNCH_CALCS 40
 #define M_LOADING_CALC 10
+
+#define M_PRACTICE_ROWS_CALCS 10
+#define M_PRACTICE_REIMU_X 168.0f
+#define M_PRACTICE_MARISA_X 296.0f
+#define M_PRACTICE_Y 216.0f
+#define M_PRACTICE_ROW_HEIGHT 18.0f
+#define M_COLOR_PICKED COLOR_ARGB(0xff, 0xff, 0xff, 0x00)
+#define M_COLOR_BLINK COLOR_ARGB(0xff, 0x00, 0x00, 0x00)
+#define M_COLOR_LOCKED COLOR_ARGB(0xff, 0xdf, 0xdf, 0xdf)
+#define M_COLOR_ROW COLOR_ARGB(0xff, 0x80, 0x80, 0x80)
 
 // Names the phases of each select.
 typedef enum {
@@ -463,8 +477,59 @@ static CHAIN_STATUS M_Update(void)
     return CHAIN_CONTINUE;
 }
 
+static uint32_t M_PracticeColor(const int32_t stage, const bool open)
+{
+    if (stage != g_Menu->cursor.selection) {
+        return M_COLOR_ROW;
+    }
+    if (!open) {
+        return M_COLOR_LOCKED;
+    }
+    const bool blink =
+        g_Menu->phase == M_PHASE_CONFIRM && g_Menu->timer.current % 4 >= 2;
+    return blink ? M_COLOR_BLINK : M_COLOR_PICKED;
+}
+
+// Queues the six practice stages beside the character's portrait, each
+// with its best practice score once it is open, from the 10th calc in
+// which the cursor moves; the stage at the cursor blinks after the confirm.
+static void M_Draw(void)
+{
+    if (g_Menu->screen != MENU_SCREEN_PRACTICE_STAGE
+        || (g_Menu->phase != M_PHASE_ACTIVE && g_Menu->phase != M_PHASE_CONFIRM)
+        || (g_Menu->phase == M_PHASE_ACTIVE
+            && g_Menu->timer.current < M_PRACTICE_ROWS_CALCS)) {
+        return;
+    }
+    const SCORE_RECORD *const record =
+        Progress_GetRecord(g_Session->run.character, g_Session->run.shot_type);
+    const PRACTICE_SCORE *const scores =
+        record->practice[g_Session->run.difficulty];
+    VEC3 pos = { M_PRACTICE_REIMU_X, M_PRACTICE_Y, 0.0f };
+    if (g_Session->run.character != 0) {
+        pos.x = M_PRACTICE_MARISA_X;
+    }
+    Ascii_SetShadow(true);
+    for (int32_t stage = 0; stage < PRACTICE_STAGE_COUNT; stage++) {
+        const char *const name = g_Strings[STRING_STAGE_1 + stage];
+        Ascii_SetColor(M_PracticeColor(stage, scores[stage].open));
+        if (scores[stage].open) {
+            Ascii_AddFormat(
+                pos, g_Strings[STRING_PRACTICE_SCORE], name,
+                scores[stage].score);
+        } else {
+            Ascii_AddFormat(pos, g_Strings[STRING_PRACTICE_SCORE_EMPTY], name);
+        }
+        pos.y += M_PRACTICE_ROW_HEIGHT;
+    }
+    Ascii_SetColor(COLOR_WHITE);
+    Ascii_SetShadow(false);
+}
+
 const SCENE_STRATEGY g_SceneSelect = {
     .begin = M_Begin,
     .update = M_Update,
+    .draw = M_Draw,
     .calc_priority = M_CALC_PRIORITY,
+    .draw_priority = M_DRAW_PRIORITY,
 };
