@@ -463,7 +463,9 @@ checks:
   frame, which needs an OpenGL driver (`SDL_VIDEODRIVER=offscreen`).
   Each case then prints, and the summary sums, the views that
   interpolation could not pair because two different views of one tick
-  shared their key, and the largest step of a paired camera.
+  shared their key, the largest step of a paired camera, and the paired
+  quads with a world, with those that blend element by element instead
+  of turning, by cause: a zero scale, a shear and a mirror flip.
 - `replay::live` captures a person's play of the original.
 - `replay::dosbox` checks a PC-98 port against its original on the
   dosbox backend, and `replay::live-dosbox` does it for a person's play.

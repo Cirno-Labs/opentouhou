@@ -62,9 +62,24 @@ WINE_ENV = {
     "LC_ALL": "ja_JP.UTF-8",
 }
 
-# The keys of report.ini that say what view pairing could not do in a run
-# that drew.
-PAIR_KEYS = ("unpaired_views = ", "largest_camera_step = ")
+# The keys of report.ini that say what pairing could not do in a run that
+# drew.
+PAIR_KEYS = (
+    "unpaired_views = ",
+    "largest_camera_step = ",
+    "paired_worlds = ",
+    "zero_scale_worlds = ",
+    "sheared_worlds = ",
+    "flipped_worlds = ",
+)
+# The counts among them that the summary adds up.
+PAIR_COUNTS = (
+    "unpaired_views",
+    "paired_worlds",
+    "zero_scale_worlds",
+    "sheared_worlds",
+    "flipped_worlds",
+)
 PAIR_VALUE_RE = {key.split(" ")[0]: re.compile(rf"\b{key}(\S+)") for key in PAIR_KEYS}
 
 
@@ -622,12 +637,11 @@ def check_cases(args: argparse.Namespace) -> int:
         results = list(pool.map(run_one, cases))
     failed = 0
     cached = 0
-    unpaired = 0
+    counts = dict.fromkeys(PAIR_COUNTS, 0)
     largest_step = 0.0
     for name, status, detail in results:
-        unpaired += sum(
-            int(value) for value in PAIR_VALUE_RE["unpaired_views"].findall(detail)
-        )
+        for key in counts:
+            counts[key] += sum(int(v) for v in PAIR_VALUE_RE[key].findall(detail))
         largest_step = max(
             [largest_step]
             + [float(v) for v in PAIR_VALUE_RE["largest_camera_step"].findall(detail)]
@@ -646,7 +660,12 @@ def check_cases(args: argparse.Namespace) -> int:
     if args.cached:
         summary += f", {cached} cached"
     if args.draw:
-        summary += f", {unpaired} unpaired views, largest camera step {largest_step:g}"
+        summary += f", {counts['unpaired_views']} unpaired views"
+        summary += f", largest camera step {largest_step:g}"
+        summary += f", {counts['paired_worlds']} paired worlds"
+        summary += f" ({counts['zero_scale_worlds']} zero scale"
+        summary += f", {counts['sheared_worlds']} sheared"
+        summary += f", {counts['flipped_worlds']} flipped)"
     print(summary)
     return 0 if (failed == 0 or args.keep_going) else 1
 
