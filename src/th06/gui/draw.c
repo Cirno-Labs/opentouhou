@@ -71,10 +71,17 @@ static ANM_DRAW M_ScreenDraw(const ANM_VIEW view)
     return draw;
 }
 
+// Ids of the gradient quads, so that they blend between ticks. ANM
+// sprites take ids from 1 << 32 up.
+enum {
+    M_BOX_ID = 1,
+    M_POWER_ID,
+};
+
 static void M_Gradient(
     const float x0, const float y0, const float x1, const float y1,
     const float depth, const uint32_t left_top, const uint32_t right_top,
-    const uint32_t left_bottom, const uint32_t right_bottom)
+    const uint32_t left_bottom, const uint32_t right_bottom, const uint64_t id)
 {
     const GFX_VERTEX vertices[4] = {
         { { x0, y0, depth }, M_DrawColor(left_top), {} },
@@ -88,7 +95,7 @@ static void M_Gradient(
     Gfx_SetView(&view);
     Gfx_DrawQuad(
         &(GFX_STATE) { .blend = GFX_BLEND_ALPHA, .alpha_test = true }, nullptr,
-        vertices, 0);
+        vertices, id);
 }
 
 // Returns the width of a dialogue line: the width of the sprite that the
@@ -132,7 +139,8 @@ static void M_DrawMsg(void)
     M_Gradient(
         center - 16.0f, 384.0f, center + width + 16.0f, 384.0f + height, 0.0f,
         COLOR_ARGB(0xd0, 0x00, 0x00, 0x00), COLOR_ARGB(0xd0, 0x00, 0x00, 0x00),
-        COLOR_ARGB(0x90, 0x00, 0x00, 0x00), COLOR_ARGB(0x90, 0x00, 0x00, 0x00));
+        COLOR_ARGB(0x90, 0x00, 0x00, 0x00), COLOR_ARGB(0x90, 0x00, 0x00, 0x00),
+        M_BOX_ID);
     for (int32_t i = 0; i < MSG_LINE_COUNT; i++) {
         Anm_DrawUnrotated(&g_Gui->msg.lines[i], &draw);
     }
@@ -327,7 +335,7 @@ static void M_DrawHud(void)
             COLOR_ARGB(0xe0, 0xe0, 0xe0, 0xff),
             COLOR_ARGB(0x80, 0xe0, 0xe0, 0xff),
             COLOR_ARGB(0xe0, 0xe0, 0xe0, 0xff),
-            COLOR_ARGB(0x80, 0xe0, 0xe0, 0xff));
+            COLOR_ARGB(0x80, 0xe0, 0xe0, 0xff), M_POWER_ID);
         if (g_Session->player.power >= M_MAX_POWER) {
             sprites[M_FULL_POWER_SPRITE].pos = (VEC3) { 496, 186, 0 };
             Anm_DrawUnrotated(&sprites[M_FULL_POWER_SPRITE], &draw);

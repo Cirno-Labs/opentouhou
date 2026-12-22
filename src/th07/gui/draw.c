@@ -69,11 +69,21 @@ static ANM_DRAW M_ScreenDraw(const ANM_VIEW view)
     return draw;
 }
 
+// Ids of the gradient quads, so that they blend between ticks. ANM
+// sprites take ids from 1 << 32 up.
+enum {
+    M_BOX_ID = 1,
+    M_POWER_ID,
+    M_BOSS_BAR_ID,
+    M_BOSS_SECTION_ID,
+    M_BOSS_LIFE_ID = M_BOSS_SECTION_ID + GUI_BOSS_SECTION_COUNT,
+};
+
 // Fills a rectangle of screen pixels with colors at its corners.
 static void M_Gradient(
     const float x0, const float y0, const float x1, const float y1,
     const float depth, const uint32_t left_top, const uint32_t right_top,
-    const uint32_t left_bottom, const uint32_t right_bottom)
+    const uint32_t left_bottom, const uint32_t right_bottom, const uint64_t id)
 {
     const GFX_VERTEX vertices[4] = {
         { { x0, y0, depth }, M_DrawColor(left_top), {} },
@@ -87,15 +97,15 @@ static void M_Gradient(
     Gfx_SetView(&view);
     Gfx_DrawQuad(
         &(GFX_STATE) { .blend = GFX_BLEND_ALPHA, .alpha_test = true }, nullptr,
-        vertices, 0);
+        vertices, id);
 }
 
 // Draws a bar that is light at its top and dark at its bottom.
 static void M_Bar(
     const float x0, const float y0, const float x1, const float y1,
-    const uint32_t light, const uint32_t dark)
+    const uint32_t light, const uint32_t dark, const uint64_t id)
 {
-    M_Gradient(x0, y0, x1, y1, 0.0f, light, light, dark, dark);
+    M_Gradient(x0, y0, x1, y1, 0.0f, light, light, dark, dark, id);
 }
 
 // Draws vm moved by its pos_offset.
@@ -125,7 +135,8 @@ static void M_DrawMsg(void)
     M_Gradient(
         x + 16.0f, 384.0f, x + 384.0f - 16.0f, 384.0f + height, 0.0f,
         COLOR_ARGB(0xd0, 0x00, 0x00, 0x00), COLOR_ARGB(0xd0, 0x00, 0x00, 0x00),
-        COLOR_ARGB(0x90, 0x00, 0x00, 0x00), COLOR_ARGB(0x90, 0x00, 0x00, 0x00));
+        COLOR_ARGB(0x90, 0x00, 0x00, 0x00), COLOR_ARGB(0x90, 0x00, 0x00, 0x00),
+        M_BOX_ID);
     for (int32_t i = 0; i < MSG_LINE_COUNT; i++) {
         Anm_DrawUnrotated(&g_Gui->msg.lines[i], &draw);
     }
@@ -199,7 +210,7 @@ static void M_DrawBossBar(const ANM_DRAW *const draw)
     const float shown = m_Draw.boss_health_shown;
     M_Bar(
         64.0f, 19.0f, shown * 320.0f + 64.0f, 23.0f, alpha | 0xffffffu,
-        alpha | 0x202060u);
+        alpha | 0x202060u, M_BOSS_BAR_ID);
     for (int32_t i = 0; i < GUI_BOSS_SECTION_COUNT; i++) {
         const float start = g_Gui->boss.sections[i].start;
         const float end = g_Gui->boss.sections[i].end;
@@ -213,7 +224,8 @@ static void M_DrawBossBar(const ANM_DRAW *const draw)
         M_Bar(
             end * 320.0f + 64.0f, 19.0f, top * 320.0f + 64.0f, 23.0f,
             alpha | ((uint32_t)color & 0xffffffu),
-            alpha | ((uint32_t)(color >> 2) & 0x3f3f3fu));
+            alpha | ((uint32_t)(color >> 2) & 0x3f3f3fu),
+            M_BOSS_SECTION_ID + (uint64_t)i);
     }
     Anm_DrawUnrotated(&m_Draw.sprites[GUI_HUD_BOSS_BAR], draw);
     const int32_t lives = g_Gui->boss.lives;
@@ -222,7 +234,8 @@ static void M_DrawBossBar(const ANM_DRAW *const draw)
         M_Bar(
             (float)i * 26.0f / (float)lives + 35.0f, 19.0f,
             (float)(i + 1) * 26.0f / (float)lives + 35.0f - shrink, 23.0f,
-            alpha | (uint32_t)(0xffffff - i * 0xff / 9), alpha | 0x202020u);
+            alpha | (uint32_t)(0xffffff - i * 0xff / 9), alpha | 0x202020u,
+            M_BOSS_LIFE_ID + (uint64_t)i);
     }
     const int32_t seconds = g_Gui->boss.seconds;
     const int32_t level = seconds >= 20 //
@@ -385,7 +398,7 @@ static void M_DrawHud(void)
             COLOR_ARGB(0xe0, 0xe0, 0xe0, 0xff),
             COLOR_ARGB(0x80, 0xe0, 0xe0, 0xff),
             COLOR_ARGB(0xe0, 0xe0, 0xe0, 0xff),
-            COLOR_ARGB(0x80, 0xe0, 0xe0, 0xff));
+            COLOR_ARGB(0x80, 0xe0, 0xe0, 0xff), M_POWER_ID);
     }
     if (power < M_MAX_POWER) {
         Ascii_AddFormat((VEC3) { 496.0f, 144.0f, 0.0f }, "%d", power);

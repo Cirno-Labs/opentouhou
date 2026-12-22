@@ -259,6 +259,32 @@ TEST(the_boss_bar_fades_in_while_it_appears)
     M_TearDown();
 }
 
+// Draws a tick and returns the right edge of the boss health bar, whose
+// quad index goes to index.
+static float M_DrawBossHealth(int32_t *const index)
+{
+    M_Draw();
+    *index = M_FindFill(64.0f, 19.0f);
+    CHECK(*index >= 0);
+    return GfxRecorder_Quad(*index)->vertices[1].position.x;
+}
+
+TEST(the_boss_health_bar_blends_as_it_fills)
+{
+    M_SetUp("bar_blend", 1);
+    M_ShowBossBar(0.5f);
+    GuiSetup_Run(5);
+    int32_t index = -1;
+    const float old = M_DrawBossHealth(&index);
+    GuiSetup_Run(1);
+    const float now = M_DrawBossHealth(&index);
+    CHECK(now > old);
+    const float half = GfxRecorder_Blend(0.5f, index)[1].position.x;
+    const float expected = old + (now - old) * 0.5f;
+    CHECK(half - expected < 0.001f && expected - half < 0.001f);
+    M_TearDown();
+}
+
 TEST(a_shown_boss_bar_hides_on_the_frame_it_starts_to_leave)
 {
     M_SetUp("bar_hides", STAGE_1);
