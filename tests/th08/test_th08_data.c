@@ -20,7 +20,7 @@
 #include "core/host/null.h"
 #include "core/io/reader.h"
 #include "core/vfs.h"
-#include "stg/pbgz.h"
+#include "stg/archive/pbgz.h"
 
 #include <stdio.h>
 #include <stdlib.h>

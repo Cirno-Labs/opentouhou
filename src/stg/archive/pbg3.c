@@ -1,4 +1,4 @@
-#include "stg/pbg3.h"
+#include "stg/archive/pbg3.h"
 
 #include "core/archive/format.h"
 #include "core/base/array.h"
