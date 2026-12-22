@@ -792,9 +792,9 @@ static float M_FogDepth(const STAGE *const stage, const float distance)
 
 static float M_ShakeAngle(const STAGE *const stage, const int32_t period)
 {
-    return Timer_GetFloat(&stage->camera.shake.time) * MATH_PI * 2.0f
-        / (float)period
-        - MATH_PI;
+    // The original multiplies by one folded constant, 2 pi / period.
+    const float step = MATH_TWO_PI / (float)period;
+    return Timer_GetFloat(&stage->camera.shake.time) * step - MATH_PI;
 }
 
 // Returns sin(angle) * scale, rounded once as the original's fmul does.
