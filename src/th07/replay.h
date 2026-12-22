@@ -73,7 +73,9 @@ typedef struct {
 typedef struct {
     uint8_t shot; // character * 2 + shot type
     uint8_t difficulty; // 4 is Extra, 5 Phantasm
-    char date[6]; // MM/DD
+    // Hold the file's six bytes, MM/DD, and a terminator that the sixth
+    // byte may not be.
+    char date[7];
     char name[37]; // UTF-8, decoded from twelve CP932 bytes
     uint32_t score; // in units of ten points
     float slowdown; // percent
@@ -98,7 +100,9 @@ typedef struct {
 typedef struct {
     uint8_t shot; // character * 2 + shot type
     uint8_t difficulty;
-    char date[6]; // MM/DD
+    // Hold the date as the menu prints it: the original's %s runs on
+    // into the name when the date's six bytes hold no terminator.
+    char date[6 + 37];
     char name[37]; // UTF-8
     uint32_t score; // in units of ten points
     float slowdown;

@@ -701,7 +701,7 @@ TEST(write_then_read_round_trips_every_field)
         .exe_size = 650752,
         .exe_checksum = 0x1234abcd,
     };
-    memcpy(file.date, "11/15", 6);
+    memcpy(file.date, "11/15/", 6);
     memcpy(file.name, "魂魄妖夢", strlen("魂魄妖夢") + 1);
     for (int32_t i = 0; i < 0x38; i++) {
         file.config[i] = (uint8_t)(i * 3 + 1);
@@ -807,4 +807,18 @@ TEST(summary_holds_what_the_replay_menu_shows)
     CHECK_EQ_INT(summary.stage_scores[2], 100);
     CHECK_EQ_INT(summary.stage_scores[7], 700);
     CHECK_EQ_INT(summary.stage_scores[3], 0);
+}
+
+TEST(summary_runs_an_unterminated_date_into_the_name)
+{
+    for (int32_t named = 0; named <= 1; named++) {
+        REPLAY_FILE file = {};
+        memcpy(file.date, "01/01/", 6);
+        if (named) {
+            memcpy(file.name, "NAME", 5);
+        }
+        REPLAY_SUMMARY summary;
+        Replay_Summarize(&file, &summary);
+        CHECK_EQ_STR(summary.date, named ? "01/01/NAME" : "01/01/");
+    }
 }

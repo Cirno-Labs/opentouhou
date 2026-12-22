@@ -30,6 +30,7 @@
 #define M_HEADER_SIZE 0xe8
 #define M_STAGE_HEADER_SIZE 0x2c
 #define M_FRAME_SIZE 4
+#define M_DATE_SIZE 6
 #define M_VERSION 0x1100
 #define M_VERSION_BYTE 0x62
 #define M_SUB_VERSION 0x100
@@ -243,8 +244,8 @@ static RESULT M_Read(
     FAIL_IF(
         file->difficulty > DIFFICULTY_PHANTASM, "invalid replay difficulty %u",
         file->difficulty);
-    Reader_ReadBytes(reader, file->date, sizeof(file->date));
-    file->date[sizeof(file->date) - 1] = '\0';
+    Reader_ReadBytes(reader, file->date, M_DATE_SIZE);
+    file->date[M_DATE_SIZE] = '\0';
     for (size_t i = 0; file->date[i] != '\0'; i++) {
         FAIL_IF((uint8_t)file->date[i] > 0x7f, "replay date is not ASCII");
     }
@@ -399,7 +400,7 @@ static RESULT M_Write(WRITER *const writer, const REPLAY_FILE *const file)
     Writer_WriteU8(writer, M_VERSION_BYTE);
     Writer_WriteU8(writer, file->shot);
     Writer_WriteU8(writer, file->difficulty);
-    Writer_WriteBytes(writer, file->date, sizeof(file->date));
+    Writer_WriteBytes(writer, file->date, M_DATE_SIZE);
     Writer_WriteBytes(writer, name_bytes, sizeof(name_bytes));
     Writer_WriteU16(writer, M_SUB_VERSION);
     Writer_WriteU32(writer, file->score);
@@ -968,7 +969,10 @@ void Replay_Summarize(const REPLAY_FILE *const file, REPLAY_SUMMARY *const out)
         .score = file->score,
         .slowdown = file->slowdown,
     };
-    memcpy(out->date, file->date, sizeof(out->date));
+    const bool run_on = file->date[M_DATE_SIZE - 1] != '\0';
+    snprintf(
+        out->date, sizeof(out->date), "%s%s", file->date,
+        run_on ? file->name : "");
     memcpy(out->name, file->name, sizeof(out->name));
     for (int32_t i = 1; i <= 7; i++) {
         if (file->stages[i] != nullptr) {
@@ -1140,7 +1144,8 @@ RESULT Replay_Save(WRITER *const writer, const REPLAY_SAVE_INFO *const info)
         Replay_EndStage();
         file->slowdown = info->slowdown;
         snprintf(file->name, sizeof(file->name), "%s", info->name);
-        memcpy(file->date, info->date, sizeof(file->date));
+        memcpy(file->date, info->date, M_DATE_SIZE);
+        file->date[M_DATE_SIZE] = '\0';
         result = M_WriteFile(file, writer);
     }
     Chain_Remove(&replay->calc);
