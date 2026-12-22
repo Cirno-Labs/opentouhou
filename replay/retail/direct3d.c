@@ -5,6 +5,7 @@
 
 #include "replay/harness/draw_dump.h"
 #include "replay/retail/iat.h"
+#include "replay/retail/window.h"
 
 #include <emmintrin.h>
 #include <stdio.h>
@@ -22,7 +23,6 @@ static struct {
     void (*present)(IDirect3DDevice8 *device);
     bool draw;
     bool present_to_screen;
-    WNDPROC real_wndproc;
     IDirect3DDevice8 *copy_device;
     IDirect3DSurface8 *copy_surface;
     UINT copy_width;
@@ -249,31 +249,6 @@ static bool M_Unprotect(void *const vtbl, const SIZE_T size, DWORD *const old)
     return VirtualProtect(vtbl, size, PAGE_READWRITE, old);
 }
 
-static LRESULT CALLBACK M_KeepActiveWndProc(
-    const HWND hwnd, const UINT msg, const WPARAM wparam, const LPARAM lparam)
-{
-    if ((msg == WM_ACTIVATEAPP && wparam == 0)
-        || (msg == WM_ACTIVATE && LOWORD(wparam) == WA_INACTIVE)
-        || msg == WM_KILLFOCUS) {
-        return 0;
-    }
-    return CallWindowProcA(m_Direct3d.real_wndproc, hwnd, msg, wparam, lparam);
-}
-
-static void M_KeepWindowActive(const HWND window)
-{
-    if (window == nullptr || m_Direct3d.real_wndproc != nullptr) {
-        return;
-    }
-    WNDPROC prev = (WNDPROC)(uintptr_t)SetWindowLongPtrA(
-        window, GWLP_WNDPROC, (LONG_PTR)(uintptr_t)M_KeepActiveWndProc);
-    if (prev != nullptr && prev != M_KeepActiveWndProc) {
-        m_Direct3d.real_wndproc = prev;
-        CallWindowProcA(prev, window, WM_ACTIVATEAPP, TRUE, 0);
-        CallWindowProcA(prev, window, WM_ACTIVATE, WA_ACTIVE, 0);
-    }
-}
-
 static HRESULT STDMETHODCALLTYPE M_CreateDevice(
     IDirect3D8 *const d3d, const UINT adapter, const D3DDEVTYPE type,
     const HWND window, const DWORD flags, D3DPRESENT_PARAMETERS *const params,
@@ -285,7 +260,7 @@ static HRESULT STDMETHODCALLTYPE M_CreateDevice(
         return result;
     }
     if (!m_Direct3d.present_to_screen) {
-        M_KeepWindowActive(window);
+        Window_KeepActive(window);
     }
     const D3DMATRIX identity = {
         ._11 = 1.0f,

@@ -92,10 +92,12 @@ harness_lib = static_library(
 retail_sources = files(
   'clock.c',
   'direct3d.c',
+  'direct3d9.c',
   'iat.c',
   'overlay.c',
   'patch.c',
   'retail.c',
+  'window.c',
 )
 launch_sources = files('launch.c')
 

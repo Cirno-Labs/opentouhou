@@ -1,6 +1,7 @@
 #include "replay/retail/retail.h"
 
 #include "replay/retail/direct3d.h"
+#include "replay/retail/direct3d9.h"
 #include "replay/retail/iat.h"
 #include "replay/retail/overlay.h"
 
@@ -15,12 +16,12 @@
 
 // GAMEretail.dll lays work/ over game_dir, serves the staged files and
 // the port's from memory above game_dir, puts the clock imports on the
-// frame clock and hooks Direct3D 8: each Present after the first calc
-// that no calc encloses and no skipped calc just precedes ends a frame,
-// with the screenshot read back from the back buffer, and the devices
-// drop the draws of each frame that Driver_WantsDraw rejects. A live
-// capture also waits for real time at each frame. The process exits with
-// the driver's status once Driver_Done.
+// frame clock and hooks Direct3D 8 or 9: each Present after the first
+// calc that no calc encloses and no skipped calc just precedes ends a
+// frame, with the screenshot read back from Direct3D 8's back buffer, and
+// the devices drop the draws of each frame that Driver_WantsDraw rejects.
+// A live capture also waits for real time at each frame. The process
+// exits with the driver's status once Driver_Done.
 
 // Holds the run; the hooked program calls in without context.
 static struct {
@@ -134,6 +135,15 @@ static void M_RestartDump(void)
     Direct3d_DumpDraws(m_Retail.dump);
 }
 
+// Draws or drops the draws of the devices of either Direct3D.
+static void M_SetDrawing(const bool draw)
+{
+    Direct3d_SetDrawing(draw);
+    Direct3d9_SetDrawing(draw);
+}
+
+// Ends a frame at a Present of device, or of a Direct3D 9 device when it
+// is nullptr.
 static void M_Present(IDirect3DDevice8 *const device)
 {
     DRIVER *const driver = m_Retail.driver;
@@ -155,7 +165,10 @@ static void M_Present(IDirect3DDevice8 *const device)
     if (shot) {
         M_Check(Driver_ReserveScreen(driver, &screen));
         owned = screen.pixels == nullptr;
-        M_Check(Direct3d_ReadBackBuffer(device, &screen));
+        M_Check(
+            device != nullptr
+                ? Direct3d_ReadBackBuffer(device, &screen)
+                : FAIL("Direct3D 9 programs take no screenshots"));
     }
     const RESULT result = Driver_EndFrame(driver, shot ? &screen : nullptr);
     if (owned) {
@@ -167,7 +180,12 @@ static void M_Present(IDirect3DDevice8 *const device)
     if (Driver_Done(driver)) {
         M_Exit(M_Close(true));
     }
-    Direct3d_SetDrawing(Driver_WantsDraw(driver));
+    M_SetDrawing(Driver_WantsDraw(driver));
+}
+
+static void M_PresentDirect3d9(void)
+{
+    M_Present(nullptr);
 }
 
 // Matches Wine's disabled audio drivers for non-live runs: prevents
@@ -273,10 +291,12 @@ static RESULT M_Attach(const RETAIL_PORT *const port)
         Clock_Share(thcrap);
     }
     FAIL_IF(
-        !Direct3d_Install(module, M_Present),
-        "the program does not import Direct3DCreate8");
-    Direct3d_SetDrawing(Driver_WantsDraw(m_Retail.driver));
+        !Direct3d_Install(module, M_Present)
+            && !Direct3d9_Install(module, M_PresentDirect3d9),
+        "the program imports neither Direct3DCreate8 nor Direct3DCreate9");
+    M_SetDrawing(Driver_WantsDraw(m_Retail.driver));
     Direct3d_SetPresenting(run->live);
+    Direct3d9_SetPresenting(run->live);
     M_RestartDump();
     if (!run->live) {
         M_DisableAudio(module);
