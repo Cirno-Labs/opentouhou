@@ -46,8 +46,8 @@ MAT4 Mat4_Identity(void);
 MAT4 Mat4_Multiply(const MAT4 *a, const MAT4 *b);
 
 // Builds the rotation matrix of the unit quaternion q (x, y, z the
-// vector part, w the scalar), as D3DXMatrixRotationQuaternion does. The
-// operation order is a guess.
+// vector part, w the scalar), in D3DXMatrixRotationQuaternion's
+// operation order.
 MAT4 Mat4_RotationQuaternion(VEC4 q);
 
 // Builds a left-handed view matrix looking from eye toward at, with up

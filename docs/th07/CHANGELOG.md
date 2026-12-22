@@ -86,6 +86,8 @@
   took their color a hair differently from the original.
 - Fixed the spell card bonus and counts on the spell card's bar,
   which moved in steps at high frame rates instead of smoothly.
+- Fixed the circles of shapes that orbit some enemies, which turned a
+  fraction of a pixel off the original.
 
 ## 1.1.0 (2026-12-14)
 
