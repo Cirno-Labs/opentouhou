@@ -68,6 +68,9 @@
   frames in the smoothing at high refresh rates.
 - Fixed fading sprites, which faded in steps of a frame of the game
   while they moved smoothly at high refresh rates.
+- Fixed scrolling textures, such as those of the stage backgrounds,
+  which scrolled in steps of a frame of the game while the rest moved
+  smoothly at high refresh rates.
 
 ## 1.1.0 (2026-12-14)
 
