@@ -102,7 +102,7 @@ mode, the keys, the settings and othpatch.
 - A web version that plays in the browser, requiring no download
 - SDL3 in place of DirectX and the PC-98 hardware
 - Game logic at the original's frame rate
-- Smooth motion on fast displays, which can be turned off
+- Smooth motion on fast displays, turned on or off with F4
 - Sharp, smooth or integer scaling, switched with F3
 - Window or fullscreen, switched with F11 or Alt+Enter
 - Rebindable keyboard, gamepad and joystick controls

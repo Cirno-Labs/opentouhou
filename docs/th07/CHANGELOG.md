@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Added F3 to switch between sharp and smooth scaling.
+- Added F3 to switch between sharp, smooth and integer scaling.
+- Added F4 to turn the smoothing between frames on or off.
 - Added `--tick-rate` to run the game slowly, to see the smoothing.
 - Added the one-frame loading screen when a game starts or restarts,
   and when going back to the title.

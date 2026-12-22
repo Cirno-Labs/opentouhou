@@ -102,11 +102,16 @@ const SDL_HOST_SETTINGS *SdlHost_GetSettings(void)
     return &m_Settings;
 }
 
-void SdlHost_ToggleSmoothScaling(void)
+void SdlHost_CycleScaling(void)
 {
-    const bool smooth = m_Settings.scaling == SDL_HOST_SCALING_SMOOTH;
-    m_Settings.scaling =
-        smooth ? SDL_HOST_SCALING_SHARP : SDL_HOST_SCALING_SMOOTH;
+    const bool last = m_Settings.scaling == SDL_HOST_SCALING_INTEGER;
+    m_Settings.scaling = last ? SDL_HOST_SCALING_SHARP : m_Settings.scaling + 1;
+    SdlHost_RequestSaveSettings();
+}
+
+void SdlHost_ToggleInterpolation(void)
+{
+    m_Settings.interpolation = !m_Settings.interpolation;
     SdlHost_RequestSaveSettings();
 }
 

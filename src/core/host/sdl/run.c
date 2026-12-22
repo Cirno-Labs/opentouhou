@@ -250,7 +250,10 @@ SDL_HOST_STATUS SdlHost_Iterate(void)
         m_ScreenshotPending = true;
     }
     if (hotkeys.scaling) {
-        SdlHost_ToggleSmoothScaling();
+        SdlHost_CycleScaling();
+    }
+    if (hotkeys.interpolation) {
+        SdlHost_ToggleInterpolation();
     }
     for (int i = 0; i < ticks; i++) {
         Gfx_BeginTick((GFX_COLOR) { 0, 0, 0, 255 });
