@@ -360,7 +360,11 @@ For commit messages, documentation and pull requests:
 ## Changelogs
 
 - A changelog entry says what a player notices, in one sentence that
-  starts with `Added`, `Changed`, `Fixed` or `Removed`.
+  starts with `Added`, `Changed`, `Improved`, `Fixed` or `Removed`.
+  `Improved` is for something that worked and now works better than in
+  the original, such as smoother motion.
+- Fixes or changes that share a cause go under one entry that ends with
+  a colon, as a list of child entries indented by two spaces.
 - Never list a fix of a change that no release has shipped. Correct
   the entry of that change instead.
 - A port's first release matches the original, so a feature that the

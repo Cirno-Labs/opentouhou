@@ -11,6 +11,13 @@ from shared.announcement import MESSAGE_LIMIT, MORE, entries, message
 
 
 class AnnouncementTest(unittest.TestCase):
+    def test_child_entries_keep_their_lines(self) -> None:
+        changes = "- Fixed two things:\n  - one,\n    wrapped;\n  - two.\n- Removed it."
+        self.assertEqual(
+            entries(changes),
+            ["- Fixed two things:", "  - one, wrapped;", "  - two.", "- Removed it."],
+        )
+
     def test_wrapped_entries_join_into_one_line(self) -> None:
         changes = "- Added a thing\n  over two lines.\n- Fixed another."
         self.assertEqual(
