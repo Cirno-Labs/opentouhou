@@ -5,10 +5,14 @@
 #include "th10/buttons.h"
 #include "th10/menu.h"
 #include "th10/progress.h"
+#include "th10/saves.h"
 #include "th10/sound.h"
 #include "th10/strings.h"
 
 #include "core/base/color.h"
+#include "core/base/cp932.h"
+#include "core/base/log.h"
+#include "core/base/memory.h"
 
 #include <string.h>
 #include <time.h>
@@ -44,6 +48,11 @@
 #define M_OPEN_CALCS 6
 #define M_LEAVE_CALCS 6
 #define M_CARDS_PER_PAGE 10
+#define M_CARD_NAME_WIDTH 42
+#define M_COLOR_CAPTURED 0xffff80
+#define M_COLOR_MET 0xefefef
+#define M_COLOR_UNMET 0x808080
+#define M_COLOR_BLANK 0xffffff
 
 #define M_ROW_X 48.0f
 #define M_ROW_Y 160.0f
@@ -143,6 +152,87 @@ static void M_Open(void)
     }
 }
 
+// Returns the name of card as a page lists it, padded with spaces to
+// M_CARD_NAME_WIDTH CP932 bytes. Mem_Free releases it.
+static char *M_CardName(const SPELL_CARD_HISTORY *const card)
+{
+    char bytes[SPELL_CARD_NAME_BYTES + M_CARD_NAME_WIDTH] = {};
+    const void *const end = memchr(card->name, 0, sizeof(card->name));
+    const size_t length = end != nullptr
+        ? (size_t)((const uint8_t *)end - card->name)
+        : sizeof(card->name);
+    memcpy(bytes, card->name, length);
+    size_t padded = length;
+    while (padded < M_CARD_NAME_WIDTH) {
+        bytes[padded++] = ' ';
+    }
+    char *name = nullptr;
+    if (!Result_Ignore(Cp932_DecodeText(bytes, padded, &name))) {
+        return nullptr;
+    }
+    return name;
+}
+
+static RESULT M_RenderCard(ANM_VM *const vm, const int32_t card)
+{
+    const int32_t shot = g_Menu->cursor.selection;
+    const SCORE_RECORD *const record =
+        Progress_GetRecord(shot / SHOT_TYPE_COUNT, shot % SHOT_TYPE_COUNT);
+    const SPELL_CARD_HISTORY *const history = &record->spell_cards[card];
+    const SPELL_CARD_HISTORY *const met =
+        &g_Progress->records[SCORE_ALL_SHOTS].spell_cards[card];
+    if (met->attempts == 0) {
+        return Anm_RenderTextCentered(
+            vm, M_COLOR_UNMET, g_Strings[STRING_RESULT_SPELL_UNKNOWN], card + 1,
+            history->captures, history->attempts);
+    }
+    char *const name = M_CardName(met);
+    const uint32_t color =
+        history->captures != 0 ? M_COLOR_CAPTURED : M_COLOR_MET;
+    const RESULT result = Anm_RenderTextCentered(
+        vm, color, g_Strings[STRING_RESULT_SPELL], card + 1,
+        name != nullptr ? name : "", history->captures, history->attempts);
+    Mem_Free(name);
+    return result;
+}
+
+// Draws the spell cards of the page and difficulty into the page's lines,
+// the name of a card met on any shot, the captures and attempts of the
+// shot picked, and blanks the lines past the last card.
+static void M_ListCards(void)
+{
+    const int32_t difficulty = m_Scores.difficulty.selection;
+    int32_t card = 0;
+    const int32_t skip = (m_Scores.page.selection - 1) * M_CARDS_PER_PAGE;
+    for (int32_t skipped = 0; skipped < skip; card++) {
+        if (Saves_GetSpellCardDifficulty(card) == difficulty) {
+            skipped++;
+        }
+    }
+    for (int32_t line = 0; line < M_CARDS_PER_PAGE; line++) {
+        while (card < SPELL_CARD_COUNT
+               && Saves_GetSpellCardDifficulty(card) != difficulty) {
+            card++;
+        }
+        ANM_VM *const vm = Anm_Find(m_Scores.lines[line]);
+        if (vm == nullptr) {
+            m_Scores.lines[line] = 0;
+        }
+        RESULT result = OK;
+        if (card >= SPELL_CARD_COUNT) {
+            if (vm != nullptr) {
+                result = Anm_RenderTextCentered(vm, M_COLOR_BLANK, " ");
+            }
+        } else {
+            if (vm != nullptr) {
+                result = M_RenderCard(vm, card);
+            }
+            card++;
+        }
+        Result_Log(result, LOG_LEVEL_WARNING);
+    }
+}
+
 static void M_PickDifficulty(void)
 {
     const int32_t previous = m_Scores.difficulty.selection;
@@ -162,6 +252,7 @@ static void M_PickDifficulty(void)
     Menu_Spawn(M_DIFFICULTY_SCRIPT + m_Scores.difficulty.selection);
     if (m_Scores.page.selection > 0) {
         M_Select(&m_Scores.page, 1);
+        M_ListCards();
     }
     m_Scores.page.count = M_CountPages(m_Scores.difficulty.selection);
 }
@@ -188,6 +279,9 @@ static void M_PickShot(void)
     }
     Menu_Release(M_SHOT_SCRIPT + previous);
     Menu_Spawn(M_SHOT_SCRIPT + shot);
+    if (m_Scores.page.selection > 0) {
+        M_ListCards();
+    }
 }
 
 static void M_TurnPage(void)
@@ -205,6 +299,8 @@ static void M_TurnPage(void)
             Anm_Interrupt(m_Scores.lines[line], 1);
             m_Scores.lines[line] = 0;
         }
+    } else {
+        M_ListCards();
     }
     Sound_PlayEffect(M_SE_CONFIRM);
 }

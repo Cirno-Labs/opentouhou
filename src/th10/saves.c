@@ -384,6 +384,11 @@ int32_t Saves_CountSpellCards(const int32_t difficulty)
     return count;
 }
 
+int32_t Saves_GetSpellCardDifficulty(const int32_t card)
+{
+    return m_SpellDifficulty[card];
+}
+
 static void M_ReadReplay(
     const char *const path, READER *const reader, SAVED_REPLAY *const out)
 {
