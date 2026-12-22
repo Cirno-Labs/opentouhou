@@ -165,6 +165,18 @@ static void M_MarisaAFocused(BOMB *const bomb)
 // Turns three lasers around the player, one way when the bomb started left
 // of the center and the other way otherwise, faster as the bomb runs, and
 // slows the player. Each laser carries six boxes along its sprite.
+// Places vm half its sprite's height along angle from origin. The CRT's
+// cosf and sinf leave their result unrounded for the first multiply.
+static void M_PlaceAlong(ANM_VM *const vm, const VEC3 origin, const float angle)
+{
+    float x = 0.0f;
+    float y = 0.0f;
+    X87_SinCosScale2(angle, vm->sprite_data->height, vm->scale_y, &x, &y);
+    vm->pos = origin;
+    vm->pos.x += x / 2.0f;
+    vm->pos.y += y / 2.0f;
+}
+
 static void M_MarisaB(BOMB *const bomb)
 {
     if (Bomb_EndIfOver(bomb)) {
@@ -198,16 +210,15 @@ static void M_MarisaB(BOMB *const bomb)
                 : Timer_GetFloat(timer) * -MATH_PI / 30.0f / duration;
             laser->laser_angle = Angle_AddNormalize(laser->laser_angle, turn);
             const float angle = laser->laser_angle;
-            vm->pos = bomb->player_pos;
-            vm->pos.x +=
-                X87_Cos(angle) * vm->sprite_data->height * vm->scale_y / 2.0f;
-            vm->pos.y +=
-                X87_Sin(angle) * vm->sprite_data->height * vm->scale_y / 2.0f;
+            M_PlaceAlong(vm, bomb->player_pos, angle);
             float len = 32.0f;
             for (int32_t k = 0; k < M_LASER_BOXES; k++, box++) {
+                float x = 0.0f;
+                float y = 0.0f;
+                X87_SinCosScale(angle, len, &x, &y);
                 box->pos = bomb->player_pos;
-                box->pos.x += X87_Cos(angle) * len;
-                box->pos.y += X87_Sin(angle) * len;
+                box->pos.x += x;
+                box->pos.y += y;
                 box->size.x = 128.0f;
                 box->size.y = 128.0f;
                 box->damage = 10;
@@ -331,9 +342,7 @@ static void M_DrawMarisaAFocused(BOMB *const bomb, const ANM_DRAW *const draw)
 // along it.
 static void M_PlaceBeam(BOMB *const bomb, ANM_VM *const vm, const float angle)
 {
-    vm->pos = bomb->player_pos;
-    vm->pos.x += X87_Cos(angle) * vm->sprite_data->height * vm->scale_y / 2.0f;
-    vm->pos.y += X87_Sin(angle) * vm->sprite_data->height * vm->scale_y / 2.0f;
+    M_PlaceAlong(vm, bomb->player_pos, angle);
     Bomb_Turn(vm, Angle_AddNormalize(angle, MATH_HALF_PI));
     Bomb_Place(vm, vm->pos);
 }

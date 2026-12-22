@@ -952,17 +952,17 @@ TEST(each_laser_carries_six_boxes_along_its_sprite)
     for (int32_t i = 0; i < 3; i++) {
         const BOMB_PART *const laser = &g_Bomb->parts[i];
         const float angle = laser->laser_angle;
-        const float c = X87_Cos(angle);
-        const float s = X87_Sin(angle);
-        CHECK(
-            laser->vms[0].pos.x == M_START_X + c * M_SPRITE_SIZE * 1.0f / 2.0f);
-        CHECK(
-            laser->vms[0].pos.y == M_START_Y + s * M_SPRITE_SIZE * 1.0f / 2.0f);
+        float x = 0.0f;
+        float y = 0.0f;
+        X87_SinCosScale2(angle, M_SPRITE_SIZE, 1.0f, &x, &y);
+        CHECK(laser->vms[0].pos.x == M_START_X + x / 2.0f);
+        CHECK(laser->vms[0].pos.y == M_START_Y + y / 2.0f);
         float len = 32.0f;
         for (int32_t k = 0; k < 6; k++) {
             const BOMB_DAMAGE_BOX *const box = &g_Bomb->damage_boxes[i * 6 + k];
-            CHECK(box->pos.x == M_START_X + c * len);
-            CHECK(box->pos.y == M_START_Y + s * len);
+            X87_SinCosScale(angle, len, &x, &y);
+            CHECK(box->pos.x == M_START_X + x);
+            CHECK(box->pos.y == M_START_Y + y);
             CHECK(box->size.x == 128.0f && box->size.y == 128.0f);
             CHECK_EQ_INT(box->damage, 10);
             CHECK(M_FindCircle(box->pos.x, box->pos.y, 64.0f) != nullptr);
@@ -1486,6 +1486,26 @@ static void M_Draw(void)
     draw.interpolate = true;
     Bomb_Draw(m_Pos, &draw);
     Gfx_EndTick();
+}
+
+TEST(the_lasers_are_placed_with_x87_rounding)
+{
+    M_SetUp("marisa_b_rounding", M_MARISA_B);
+    M_StartBomb(false);
+    M_Frame();
+    static const ANM_SPRITE sprite = { .height = 384.0f };
+    // The test stands in for the bomb's script, which sets the sprite.
+    BOMB_PART *const laser = (BOMB_PART *)&g_Bomb->parts[0];
+    ANM_VM *const vm = &laser->vms[0];
+    vm->sprite_data = &sprite;
+    vm->scale_y = 1.0f;
+    laser->laser_angle = 1.0f;
+    M_Draw();
+    // cos(1) * 384 from the unrounded cosine; rounding the cosine to float
+    // first gives 0x1.9ef3cp+7.
+    const float x = g_Bomb->player_pos.x + 0x1.9ef3c2p+7f / 2.0f;
+    CHECK(vm->pos.x == g_Playfield->area.x + x);
+    M_TearDown();
 }
 
 TEST(the_draw_tints_the_stage_over_the_first_and_last_60_frames)
