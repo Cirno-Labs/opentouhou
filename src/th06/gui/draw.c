@@ -258,6 +258,8 @@ static void M_DrawHud(void)
 {
     ANM_VM *const sprites = m_Draw.sprites;
     ANM_DRAW draw = M_ScreenDraw(ANM_VIEW_PLAY_AREA);
+    // The enemy label slides in and the health bar shrinks: both blend.
+    draw.interpolate = true;
     if (g_Gui->msg.script < 0
         && (int32_t)g_Gui->boss.present + (int32_t)m_Draw.boss_bar > 0) {
         Anm_DrawUnrotated(&sprites[GUI_HUD_BOSS_BAR], &draw);

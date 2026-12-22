@@ -1107,6 +1107,65 @@ static void M_DrawTick(void)
     Gfx_EndTick();
 }
 
+// Writes front.anm with only the boss bar's appear script, which shows
+// the label at x 300 and moves it to 280 on the next frame.
+static void M_WriteSlidingLabel(void)
+{
+    ANM_BUILDER builder;
+    AnmBuilder_Init(&builder, 64, 64);
+    AnmBuilder_AddSprite(&builder, 0, 0.0f, 0.0f, 16.0f, 16.0f);
+    const uint32_t sprite = 0;
+    const float xs[] = { 300.0f, 280.0f };
+    const int32_t script = AnmBuilder_BeginScript(&builder, 0x13);
+    AnmBuilder_Instr(&builder, script, 0, 1, &sprite, 1);
+    for (int16_t i = 0; i < 2; i++) {
+        const float y = 16.0f;
+        uint32_t pos[3] = {};
+        memcpy(&pos[0], &xs[i], 4);
+        memcpy(&pos[1], &y, 4);
+        AnmBuilder_Instr(&builder, script, i, 17, pos, 3);
+    }
+    AnmBuilder_Instr(&builder, script, 1000, 15, nullptr, 0);
+    uint8_t bytes[ANM_BUILDER_MAX_SIZE];
+    const size_t size = AnmBuilder_Build(&builder, bytes);
+    Th06Data_WriteFile(m_Directory, "data/front.anm", bytes, size);
+}
+
+// Draws one tick and returns the left edge of the boss bar's label.
+static float M_DrawLabel(int32_t *const index)
+{
+    M_DrawTick();
+    const ANM_VM *const label = &g_GuiDraw->sprites[GUI_HUD_BOSS_BAR];
+    const uint64_t id = (uint64_t)label->presentation_generation << 32;
+    *index = -1;
+    for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
+        if (GfxRecorder_QuadId(i) == id) {
+            *index = i;
+        }
+    }
+    CHECK(*index >= 0);
+    return GfxRecorder_Quad(*index)->vertices[0].position.x;
+}
+
+TEST(the_enemy_label_blends_between_ticks)
+{
+    M_WriteData("label_blend");
+    M_WriteSlidingLabel();
+    CHECK(Result_Log(M_RegisterStage(1, nullptr), LOG_LEVEL_ERROR));
+    CHECK(IS_OK(Anm_CreateTexture(0xd, 64, 64, ANM_TEXTURE_RGBA8)));
+    Gui_ShowBoss();
+    GfxRecorder_Start();
+    M_Run(1);
+    int32_t index = -1;
+    const float old = M_DrawLabel(&index);
+    M_Run(1);
+    const float now = M_DrawLabel(&index);
+    CHECK(now == old - 20.0f);
+    CHECK(GfxRecorder_Blend(0.5f, index)[0].position.x == old - 10.0f);
+    GfxRecorder_Stop();
+    M_Teardown();
+}
+
 static void M_LoadBannerBars(void)
 {
     M_LoadSpriteAnm(101, "data/spell_bar.anm", 0x618, 64, 64);
