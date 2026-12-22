@@ -1,0 +1,67 @@
+#include "replay/harness/native.h"
+#include "replay/th10/harness.h"
+#include "replay/th10/native_state.h"
+#include "th10/game.h"
+#include "th10/main.h"
+#include "th10/settings.h"
+
+#include "core/base/hook.h"
+#include "core/base/log.h"
+#include "core/base/utils.h"
+#include "stg/chain.h"
+
+// Runs th10 on the native backend as th10native.
+
+// Rests from the first calc on: the port has no title screen yet.
+static bool M_Idle(void *const context)
+{
+    return true;
+}
+
+// Turns off music and sound, as the th10.cfg that retail_port.c stages
+// does.
+static void M_Start(void *const arg, void *const data)
+{
+    START_STATE *const start = data;
+    start->rng_seed = 0;
+    start->settings.music = SETTINGS_MUSIC_OFF;
+    start->settings.sound = false;
+}
+
+static void M_CalcEnd(void *const arg, void *const data)
+{
+    DRIVER *const *const driver = arg;
+    Driver_EndCalc(*driver);
+}
+
+static void M_Hook(void *const context, DRIVER *const driver)
+{
+    DRIVER **const hooked = context;
+    *hooked = driver;
+}
+
+int main(int argc, char **argv)
+{
+    DRIVER *driver = nullptr;
+    const NATIVE_PORT port = {
+        .port = {
+            .game = &g_Th10Harness,
+            .context = &driver,
+            .sample = Th10Native_Sample,
+            .idle = M_Idle,
+        },
+        .game = &g_GameDesc,
+        .hook = M_Hook,
+    };
+    const HOOK_SUBSCRIPTION hooks[] = {
+        { GAME_EVENT_START, M_Start, nullptr },
+        { CHAIN_EVENT_CALC_END, M_CalcEnd, &driver },
+    };
+    if (!Result_Log(
+            Hook_SubscribeAll(hooks, ARRAY_SIZE(hooks)), LOG_LEVEL_ERROR)) {
+        return 2;
+    }
+    const int result = Native_Main(&port, argc, argv);
+    Hook_Clear();
+    return result;
+}

@@ -1,0 +1,80 @@
+#pragma once
+
+#include <stddef.h>
+#include <stdint.h>
+
+// Describes retail 1.00a. It has no relocations, so addresses are absolute.
+
+// Patch sites, each followed by the value it holds.
+// GameFrameAdvance's call of RunCalcChain, a stdcall of (chain).
+#define RETAIL_RUN_CALC_CHAIN_CALL 0x0043942f
+#define RETAIL_RUN_CALC_CHAIN 0x00449c00
+// Supervisor::OnUpdate's call of ReadInput, a fastcall of (binding set)
+// that reads the keyboard and pads into a binding set and returns its
+// word.
+#define RETAIL_READ_INPUT_CALL 0x0041ffad
+#define RETAIL_READ_INPUT 0x0044a5f0
+// Title::LoadThread's read of g_Title before it enables the title's
+// update task, its last step.
+#define RETAIL_TITLE_READY_SITE 0x0042ca89
+#define RETAIL_TITLE_PTR_ADDRESS 0x0047784c
+
+// Functions, each followed by its size.
+// FrameTimer::GetDelta, which GameFrameAdvance reads the clock through.
+#define RETAIL_GET_TIME 0x00439540
+#define RETAIL_GET_TIME_SIZE 158
+
+// The main task's modes, current_mode at 0x491fb4.
+#define RETAIL_MODE_TITLE 4
+#define RETAIL_MODE_AT ((const int32_t *)0x00491fb4)
+
+// A binding set of g_Input at 0x474e30: the menus' is the first.
+typedef struct {
+    uint16_t held;
+    uint16_t previous;
+    // Holds the buttons whose hold repeats this calc.
+    uint16_t repeated;
+    uint16_t pressed;
+    uint16_t released;
+    // Counts the calcs that each bit of held has been held.
+    uint16_t held_frames[16];
+    uint8_t pad_002a[0x40];
+} RETAIL_INPUT;
+static_assert(offsetof(RETAIL_INPUT, held_frames) == 0x0a);
+static_assert(sizeof(RETAIL_INPUT) == 0x6a);
+#define RETAIL_MENU_INPUT_AT ((RETAIL_INPUT *)0x00474e30)
+
+// The calcs a button is held before it repeats, and between repeats.
+#define RETAIL_REPEAT_START 26
+#define RETAIL_REPEAT_PERIOD 8
+
+// An RNG: g_ReplayRng at 0x4918a8 and g_EffectRng at 0x4918b0, both
+// seeded from the clock as the supervisor starts.
+typedef struct {
+    uint16_t seed;
+    uint16_t pad_02;
+    uint32_t generated;
+} RETAIL_RNG;
+static_assert(sizeof(RETAIL_RNG) == 0x08);
+#define RETAIL_REPLAY_RNG_AT ((RETAIL_RNG *)0x004918a8)
+#define RETAIL_EFFECT_RNG_AT ((RETAIL_RNG *)0x004918b0)
+
+// g_GameSpeed, what timers and movement advance by per calc.
+#define RETAIL_GAME_SPEED_AT ((const float *)0x00476f78)
+
+// A task of the calc chain.
+typedef struct {
+    int32_t priority;
+    // Bit RETAIL_TASK_ACTIVE lets the chain run the task.
+    uint32_t flags;
+} RETAIL_TASK;
+static_assert(offsetof(RETAIL_TASK, flags) == 0x04);
+#define RETAIL_TASK_ACTIVE 0x2
+
+// The title screen, at *0x47784c.
+typedef struct {
+    uint8_t pad_00[0x0c];
+    RETAIL_TASK *update_task;
+} RETAIL_TITLE;
+static_assert(offsetof(RETAIL_TITLE, update_task) == 0x0c);
+#define RETAIL_TITLE_PTR (*(RETAIL_TITLE *const *)RETAIL_TITLE_PTR_ADDRESS)
