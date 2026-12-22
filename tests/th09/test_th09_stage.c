@@ -12,12 +12,16 @@
 
 #include "core/base/color.h"
 #include "core/base/memory.h"
+#include "core/math/mat4.h"
+#include "core/math/vec.h"
 #include "stg/chain.h"
+#include "stg/sse.h"
 
 #include <string.h>
 
 #define M_HEADER_SIZE 0x490
 #define M_MAX_INSTRS 16
+#define M_SPRITE_POS ((VEC3) { 5.0f, 3.0f, 0.0f })
 
 static char *m_Directory;
 
@@ -414,5 +418,86 @@ TEST(a_line_quad_end_past_the_fog_keeps_the_colors_of_the_stack)
     CHECK_EQ_INT(fourth.green, 0);
     CHECK_EQ_INT(fourth.blue, 0);
     CHECK_EQ_INT(fourth.alpha, 0);
+    M_Teardown();
+}
+
+// Returns the scale that a projected sprite at M_SPRITE_POS, width wide,
+// takes in the stage camera's view and projection: the length on screen
+// of the step to side, over width.
+static float M_ProjectedScale(
+    const MAT4 *const view, const MAT4 *const projection, const VEC3 side,
+    const float width)
+{
+    const VIEWPORT *const viewport = &g_Playfield->viewports[SIDE_P1];
+    MAT4 world = Mat4_Identity();
+    world.m[3][0] = M_SPRITE_POS.x;
+    world.m[3][1] = M_SPRITE_POS.y;
+    world.m[3][2] = M_SPRITE_POS.z;
+    const VEC3 center =
+        Sse_Vec3Project((VEC3) {}, viewport, projection, view, &world);
+    world.m[3][0] = side.x;
+    world.m[3][1] = side.y;
+    world.m[3][2] = side.z;
+    const VEC3 edge =
+        Sse_Vec3Project((VEC3) {}, viewport, projection, view, &world);
+    return Vec3_Length(Vec3_Sub(edge, center)) / width;
+}
+
+TEST(a_projected_sprite_scales_its_width_before_the_axis)
+{
+    // The up vector tilts the view, so that no axis of it is exact.
+    const VEC3 eye = { 0.0f, 0.0f, -200.0f };
+    const VEC3 at = { 0.0f, 0.0f, 1.0f };
+    const VEC3 up = { 0.6f, 0.8f, 0.0f };
+    const STAGE_INSTR script[] = {
+        { 0, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
+        { 0, STAGE_OP_EYE, eye },
+        { 0, STAGE_OP_AT, at },
+        { 0, STAGE_OP_UP, up },
+        { 0, STAGE_OP_FOV, { 1.0f, 0.0f, 0.0f } },
+        { -1, STAGE_OP_KEYFRAME, { 0.0f, 0.0f, 0.0f } },
+    };
+    // Widths of which some tell the two orders apart.
+    const float widths[] = { 37.3f, 61.7f, 123.4f, 300.0f, 517.9f };
+    M_QUAD quads[5] = {};
+    for (int32_t i = 0; i < 5; i++) {
+        quads[i] = (M_QUAD) {
+            .type = STAGE_QUAD_SPRITE,
+            .script = 1,
+            .pos = M_SPRITE_POS,
+            .width = widths[i],
+        };
+    }
+    M_SetupWith("projected", script, 6, quads, 5);
+    // The camera's direction follows on the tick after the script's.
+    M_Run(2);
+    M_Draw();
+    // The stage camera, as the stage builds it.
+    const MAT4 view = Sse_MatrixLookAtLH(eye, Vec3_Add(at, eye), up);
+    const VIEWPORT *const viewport = &g_Playfield->viewports[SIDE_P1];
+    const float aspect = viewport->width / viewport->height;
+    const MAT4 projection = Mat4_PerspectiveFovLH(1.0f, aspect, 30.0f, 1800.0f);
+    const VEC3 right =
+        Sse_Vec3Normalize((VEC3) { view.m[0][0], view.m[0][1], view.m[0][2] });
+    const VEC3 pos = M_SPRITE_POS;
+    int32_t apart = 0;
+    for (int32_t i = 0; i < 5; i++) {
+        const float width = widths[i];
+        const float scale = width / 16.0f;
+        const float scaled = width * scale;
+        const VEC3 side = Vec3_Add(pos, Vec3_Scale(right, scaled));
+        const VEC3 other = {
+            pos.x + right.x * width * scale,
+            pos.y + right.y * width * scale,
+            pos.z + right.z * width * scale,
+        };
+        const float expected =
+            M_ProjectedScale(&view, &projection, side, width);
+        CHECK(g_Stages[SIDE_P1].data.sprites[i].scale_x == expected);
+        if (expected != M_ProjectedScale(&view, &projection, other, width)) {
+            apart++;
+        }
+    }
+    CHECK(apart > 0);
     M_Teardown();
 }
