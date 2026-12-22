@@ -783,6 +783,8 @@ def replay(args: argparse.Namespace) -> int:
         argv += ["--calcs", program_path(args, args.calcs)]
     if args.stored is not None:
         argv += ["--stored", program_path(args, args.stored)]
+    if args.dump_draws is not None:
+        argv += ["--dump-draws", str(args.dump_draws)]
     argv += ring_argv(args)
     return start(args, game, argv, args.out)
 
@@ -1127,6 +1129,13 @@ def main(argv: list[str] | None = None) -> int:
         "--stop-at-first",
         action="store_true",
         help="a lockstep replay ends at its first pair that differs",
+    )
+    replay_parser.add_argument(
+        "--dump-draws",
+        type=int,
+        metavar="FRAME",
+        help="write each draw of this frame, which must draw, to draws.txt "
+        "in the output directory",
     )
     replay_parser.set_defaults(run=replay)
 

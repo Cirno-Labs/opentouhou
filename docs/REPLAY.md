@@ -552,7 +552,9 @@ coordinates, every float as its bits in hex. The port writes its quads,
 with `world none` where it has none; the original writes each
 `DrawPrimitiveUP` with the transforms set at the time, and its other
 draws without vertices. The frame must draw: give it in `--shots` too,
-or run a full lockstep. The dumps diff by draw index.
+or run a full lockstep. The dumps diff by draw index. `harness replay`
+and `compare_retail run` take it too, and the latter's flat folders keep
+each side's dump as `CASE.draws.SIDE.txt`.
 
 A fast replay draws only the frames just before each shot, and also a
 frame whose calc leaves a screen copy pending, such as the pause and

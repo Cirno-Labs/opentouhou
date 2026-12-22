@@ -302,6 +302,29 @@ class HarnessTest(unittest.TestCase):
         self.assertTrue(archives[1].endswith("lang_en\\"))
         self.assertIn("--thcrap-config", commands[0])
 
+    def test_a_replay_passes_its_draw_dump_frame_to_the_program(self) -> None:
+        commands = []
+
+        def run(command, env=None):
+            commands.append(command)
+            return mock.Mock(returncode=0)
+
+        program = self.dir / "th06.exe"
+        program.write_bytes(b"")
+        manifest = {"case": {"game": "th06"}}
+        argv = ["replay", str(self.dir / "c.othtc"), "--data", str(self.dir)]
+        argv += ["--out", str(self.dir / "out"), "--program", str(program)]
+        argv += ["--dump-draws", "1616"]
+        with (
+            mock.patch.object(harness, "read_manifest", return_value=manifest),
+            mock.patch.object(harness, "under_wine", return_value=False),
+            mock.patch.object(harness.subprocess, "run", run),
+        ):
+            self.assertEqual(harness.main(argv), 0)
+        command = commands[0]
+        index = command.index("--dump-draws")
+        self.assertEqual(command[index + 1], "1616")
+
     def test_a_check_replays_each_case_on_its_backend(self) -> None:
         program = self.dir / "th04dosbox"
         program.touch()

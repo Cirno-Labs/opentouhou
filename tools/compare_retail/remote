@@ -279,6 +279,7 @@ def pull_report(host: str, distro: str, flat: str, out: Path) -> None:
             name = re.sub(r"([][*?\\])", r"\\\1", name)
             digits = "[0-9]" * 6
             tmp.write(f"/{name}.report.ini\n/{name}.frames.txt\n")
+            tmp.write(f"/{name}.draws.*.txt\n")
             tmp.write(f"/{name}_{digits}_*.png\n")
         include = Path(tmp.name)
     try:
@@ -313,6 +314,13 @@ def main(argv: list[str] | None = None) -> int:
         metavar="SPEC",
         help="compare only these frames, as compare_retail run --frames takes "
         "them; capture-retail: the frames to store (default every:600)",
+    )
+    p.add_argument(
+        "--dump-draws",
+        type=int,
+        metavar="FRAME",
+        help="compare and compare-stored: each side writes the draws of "
+        "this frame to NAME.draws.SIDE.txt",
     )
     p.add_argument(
         "--force",
@@ -504,6 +512,8 @@ def main(argv: list[str] | None = None) -> int:
                 label = f"Comparing {len(args.cases)} case(s) with the original"
             if frames is not None:
                 win_cmd += f' --frames "{frames}"'
+            if args.dump_draws is not None:
+                win_cmd += f" --dump-draws {args.dump_draws}"
 
     print(f"{label} (jobs={args.jobs}, run={run_id}) ...", flush=True)
     t0 = time.monotonic()
