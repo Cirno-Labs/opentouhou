@@ -101,6 +101,13 @@ th09_harness_lib = static_library(
   implicit_include_directories: false,
   dependencies: [sdl3],
 )
+th10_harness_lib = static_library(
+  'th10_harness',
+  'th10/harness.c',
+  'th10/native_state.c',
+  implicit_include_directories: false,
+  dependencies: [sdl3],
+)
 
 # The recorder of new replay files: the bot, the plan runner, its steps and
 # the host that it runs the games on.
