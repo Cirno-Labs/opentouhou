@@ -1,5 +1,6 @@
 #include "th10/anm/file.h"
 
+#include "th10/anm/lists.h"
 #include "th10/anm/texture.h"
 
 #include "core/base/assert.h"
@@ -259,11 +260,20 @@ RESULT Anm_Load(const int32_t slot, const char *const path)
     return Result_Prefix(result, "%s", path);
 }
 
+RESULT Anm_LoadCached(const int32_t slot, const char *const path)
+{
+    if (Anm_GetFile(slot) != nullptr) {
+        return OK;
+    }
+    return Anm_Load(slot, path);
+}
+
 void Anm_Free(const int32_t slot)
 {
     if (slot < 0 || slot >= ANM_FILE_COUNT || !m_Files[slot].loaded) {
         return;
     }
+    Anm_RemoveFile(slot);
     ANM_FILE *const file = &m_Files[slot];
     for (int32_t i = 0; i < file->script_count; i++) {
         Mem_Free(file->scripts[i].instrs);

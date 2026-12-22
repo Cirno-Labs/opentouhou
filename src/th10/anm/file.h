@@ -66,7 +66,12 @@ typedef struct {
 // leaves slot empty.
 RESULT Anm_Load(int32_t slot, const char *path);
 
-// Releases the file in slot, its textures, sprites and scripts.
+// Like Anm_Load, unless slot holds a file already: then keeps that file.
+RESULT Anm_LoadCached(int32_t slot, const char *path);
+
+// Marks the VMs that run the file in slot for removal, as Anm_RemoveFile,
+// and releases the file, its textures, sprites and scripts. The marked VMs
+// are not drawn, and the next update of their list removes them.
 void Anm_Free(int32_t slot);
 
 // Returns the file in slot, or nullptr when slot is out of range or empty.

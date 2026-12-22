@@ -156,6 +156,20 @@ void Anm_Remove(ANM_ID *const id)
     }
 }
 
+void Anm_RemoveFile(const int32_t slot)
+{
+    for (ANM_VM *vm = m_State->primary_head; vm != nullptr; vm = vm->next) {
+        if (vm->file == slot) {
+            vm->removing = true;
+        }
+    }
+    for (ANM_VM *vm = m_State->secondary_head; vm != nullptr; vm = vm->next) {
+        if (vm->file == slot) {
+            vm->removing = true;
+        }
+    }
+}
+
 static void M_Unlink(ANM_VM *const vm)
 {
     if (vm == m_State->primary_tail) {

@@ -1,4 +1,5 @@
 #include "tests/gfx_recorder.h"
+#include "tests/random_reference.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th10/th10_anm_builder.h"
@@ -348,6 +349,77 @@ TEST(the_lists_step_their_vms_into_layers_and_remove_ended_ones)
     Anm_UpdatePrimary();
     CHECK(Anm_Find(child_id) == nullptr);
     CHECK(Anm_GetLayer(5) == nullptr);
+    M_End();
+}
+
+TEST(a_16_bit_effect_draw_steps_the_effect_generator_once)
+{
+    Anm_EffectRandomSeed(7);
+    RANDOM_STATE expected = *g_EffectRandom;
+    const int32_t game = g_Random->generated;
+    CHECK_EQ_INT(Anm_EffectRandomU16(), RandomReference_U16(&expected));
+    CHECK_EQ_INT(g_EffectRandom->seed, expected.seed);
+    CHECK_EQ_INT(g_EffectRandom->generated, 1);
+    CHECK_EQ_INT(g_Random->generated, game);
+}
+
+TEST(a_cached_load_keeps_the_file_in_its_slot)
+{
+    M_Begin();
+    CHECK(Result_Log(M_Load("cached"), LOG_LEVEL_ERROR));
+    const ANM_FILE *const file = Anm_GetFile(M_SLOT);
+    CHECK(Result_Log(Anm_LoadCached(M_SLOT, "missing.anm"), LOG_LEVEL_ERROR));
+    CHECK(Anm_GetFile(M_SLOT) == file);
+    CHECK_EQ_INT(Anm_GetFile(M_SLOT)->sprite_count, 2);
+    CHECK(
+        !Result_Log(Anm_LoadCached(M_SLOT + 1, "missing.anm"), LOG_LEVEL_INFO));
+    CHECK(Anm_GetFile(M_SLOT + 1) == nullptr);
+    M_End();
+}
+
+TEST(removing_or_freeing_a_file_removes_the_vms_that_run_it)
+{
+    M_Begin();
+    const int32_t s = AnmBuilder_BeginScript(m_Anm, 0);
+    M_Instr(s, 3, 0, 0, 0, 0, 0, 0, 0);
+    M_Instr(s, 1, 100, 0, 0, 0, 0, 0, 0);
+    AnmBuilder_End(m_Anm, s);
+    CHECK(Result_Log(M_Load("remove_file"), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Anm_Load(M_SLOT + 1, "test.anm"), LOG_LEVEL_ERROR));
+    const ANM_ID kept = Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, M_SLOT + 1, 0, 4);
+    const ANM_ID removed = Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, M_SLOT, 0, 4);
+    const ANM_ID ui = Anm_Spawn(ANM_SPAWN_SECONDARY_BACK, M_SLOT, 0, 0);
+    Anm_UpdatePrimary();
+    Anm_UpdateSecondary();
+    Anm_RemoveFile(M_SLOT);
+    CHECK(Anm_Find(removed)->removing && Anm_Find(ui)->removing);
+    CHECK(!Anm_Find(kept)->removing);
+    Anm_UpdatePrimary();
+    Anm_UpdateSecondary();
+    CHECK(Anm_Find(removed) == nullptr && Anm_Find(ui) == nullptr);
+    CHECK(Anm_GetLayer(4) == Anm_Find(kept));
+    CHECK(Anm_GetFile(M_SLOT) != nullptr);
+    // A freed file's VMs are neither drawn nor stepped again.
+    const ANM_ID freed = Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, M_SLOT, 0, 4);
+    Anm_Find(kept)->pos = (VEC3) { 100.0f, 100.0f, 0.0f };
+    Anm_Find(freed)->pos = (VEC3) { 200.0f, 100.0f, 0.0f };
+    Anm_UpdatePrimary();
+    Anm_Free(M_SLOT);
+    CHECK(Anm_GetFile(M_SLOT) == nullptr);
+    const ANM_CAMERA camera = {
+        .view = Anm_GetScreenView((VIEWPORT) { 0, 0, 640, 480, 0.0f, 1.0f }, 1),
+    };
+    Anm_SetCamera(&camera);
+    Anm_ResetColorModulation();
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    Gfx_BeginTick((GFX_COLOR) {});
+    Anm_DrawLayer(4, &draw);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
+    CHECK(GfxRecorder_Quad(0)->vertices[0].position.x < 150.0f);
+    Anm_UpdatePrimary();
+    CHECK(Anm_Find(freed) == nullptr);
+    CHECK(Anm_GetLayer(4) == Anm_Find(kept));
     M_End();
 }
 
