@@ -51,6 +51,11 @@ void X87_SinCosScale2(
     *y = scaled_y * b;
 }
 
+float X87_DivSin(const float dividend, const float x)
+{
+    return (float)((double)dividend / otm_Sin((double)x));
+}
+
 float X87_Rint(const float x)
 {
     if (!isfinite(x) || fabsf(x) >= 8388608.0f) { // 2**23: already integral

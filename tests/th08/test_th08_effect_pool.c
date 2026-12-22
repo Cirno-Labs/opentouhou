@@ -745,6 +745,31 @@ TEST(a_ring_at_its_sprite_is_left_to_its_owner_to_draw)
     M_Teardown();
 }
 
+TEST(a_ring_divides_its_width_by_an_unrounded_sine)
+{
+    M_Setup("ring_width", STAGE_1);
+    Anm_SetScriptEntry(M_Script(77), &m_Ring);
+    EFFECT *const effect =
+        EffectPool_SpawnReserved(EFFECT_RING_AT_SPRITE, m_Origin, 0, 0);
+    effect->vm.color = COLOR_WHITE;
+    Chain_RunCalc();
+    effect->ring.segments = 4;
+    effect->ring.width = 6.0f;
+    effect->ring.radius_y = 0.0f;
+    effect->ring.waves = 0.0f;
+    effect->radius = 0.0f;
+    effect->angle = 0.0f;
+    Gfx_BeginTick((GFX_COLOR) {});
+    EffectPool_DrawRing(effect);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 4);
+    // 6 / sin(pi/4), with the sine left unrounded as the x87 leaves it.
+    const float half = 0x1.0f876cp+3f;
+    const float x = g_Playfield->area.x + (half + effect->origin.x);
+    CHECK(GfxRecorder_Quad(0)->vertices[0].position.x == x);
+    M_Teardown();
+}
+
 TEST(near_rings_draw_with_the_bullets)
 {
     M_Setup("ring_near", STAGE_1);
