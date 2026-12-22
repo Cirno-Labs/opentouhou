@@ -2,59 +2,35 @@
 
 ## Unreleased
 
-- Added `--tick-rate` to run the game slowly, which shows the
-  smoothing between frames on a 60 Hz or 30 Hz screen.
-- Changed the replay menu's undefined slowdown value to read `-nan%`
-  on every platform, where the original shows a garbled `-1.#IO%`.
-- Fixed the English patch's katakana and other Japanese text in an
-  English line, which was drawn a little smaller than in the original,
-  so the rest of the line was a pixel off.
-- Fixed English text, which was drawn half a pixel higher than in the
-  original.
+- Added `--tick-rate` to run the game slowly, to see the smoothing.
+- Changed the replay menu's undefined slowdown to read `-nan%`, where
+  the original shows a garbled `-1.#IO%`.
+- Improved the smoothing at high refresh rates of:
+  - fading sprites;
+  - scrolling textures, such as the stage backgrounds;
+  - the enemies' trails and some effects;
+  - the spell card and bomb banners;
+  - the boss's health bar;
+  - the dialogue box as it opens;
+  - the power gauge;
+  - the spell card bonus and counts;
+  - the spell practice menu's gauges;
+  - 3D sprites that turn, which also shrank between frames.
+- Fixed the smoothing at high refresh rates sliding the camera in from
+  the previous screen.
+- Fixed the English patch:
+  - English text half a pixel too high;
+  - small Japanese text in English lines.
+- Fixed drawing that differed slightly from the original's:
+  - 3D backgrounds and sprites a pixel off;
+  - tilted 3D sprites a pixel off;
+  - stage 4's far bamboo too dark in the fog;
+  - Marisa's bomb beam a fraction of a pixel off;
+  - ring effects a fraction of a pixel off;
+  - shapes orbiting enemies a fraction of a pixel off;
+  - faint noise in stage background colors;
+  - "Now Loading" after a title info screen fading out late.
 - Fixed stale HUD values in sparse native replay screenshots.
-- Fixed the 3D stage backgrounds and sprites, which were projected
-  onto the screen with slightly different rounding from the original,
-  so their edges could sit a pixel off.
-- Fixed the smoothing between frames at high refresh rates, where the
-  camera of a new screen or stage could slide in from the one before,
-  or one part of the screen could slide toward another.
-- Fixed 3D sprites and stage objects that turn, which shrank between
-  frames in the smoothing at high refresh rates.
-- Fixed fading sprites, which faded in steps of a frame of the game
-  while they moved smoothly at high refresh rates.
-- Fixed scrolling textures, such as those of the stage backgrounds,
-  which scrolled in steps of a frame of the game while the rest moved
-  smoothly at high refresh rates.
-- Fixed the spell card and bomb banners, whose portraits, names and
-  bars moved in steps at high frame rates instead of smoothly.
-- Fixed the boss's health bar, the dialogue box as it opens and the
-  power gauge, which grew in steps at high frame rates instead of
-  smoothly.
-- Fixed faint noise in the colors of the stage backgrounds, which
-  took their color a hair differently from the original.
-- Fixed the spell card bonus and counts on the spell card's bar,
-  which moved in steps at high frame rates instead of smoothly.
-- Fixed the replay menu's undefined slowdown value, which showed a
-  shorter label than in the original.
-- Fixed 3D sprites tilted about the x or y axis, whose matrix could be
-  a bit off the original's, which could move an edge by a pixel.
-- Fixed Marisa's bomb beam, whose sprites sat a fraction of a pixel
-  off the original's.
-- Fixed the circles of shapes that orbit some enemies, which turned a
-  fraction of a pixel off the original.
-- Fixed the spell card gauges in the spell practice menu, and the
-  scroll of the enemies' trails and some effects, which stepped once a
-  frame of the game while the rest moved smoothly at high refresh rates.
-- Fixed the "Now Loading" text after an info screen of the title, which
-  faded out a step late and on a different frame of its animation.
-- Fixed the far bamboo of stage 4 and other line-shaped scenery
-  fading into the fog, whose far ends were a shade darker than in the
-  original.
-- Fixed the size and place of sprites set in the 3D scene outside the
-  stage camera, such as some bullets and spell card effects, which
-  could be a pixel off the original's.
-- Fixed ring effects, whose edges sat a fraction of a pixel off the
-  original's.
 
 ## 1.0.0 (2026-12-18)
 
