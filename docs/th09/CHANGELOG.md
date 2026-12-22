@@ -1,6 +1,6 @@
 # th09 changelog
 
-## Unreleased
+## 1.0.0 (2026-12-22)
 
 - Added th09, compatible with original-format replays.
 - Added native packages for Windows, Linux and macOS.
