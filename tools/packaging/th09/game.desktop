@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Touhou 9: Phantasmagoria of Flower View
+Name[ja]=東方花映塚 ~ Phantasmagoria of Flower View
+Comment=Runs the original game's data on opentouhou
+Exec=oth09
+Icon=th09
+Categories=Game;ArcadeGame;
+Terminal=false
