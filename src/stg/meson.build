@@ -51,6 +51,13 @@ stg_pbgz_lib = static_library(
   link_with: [core_archive_lib, stg_crypt_lib, stg_lzss_lib, stg_pbg4_lib],
 )
 
+stg_tha1_lib = static_library(
+  'stg_tha1',
+  'archive/tha1.c',
+  implicit_include_directories: false,
+  link_with: [core_archive_lib, stg_crypt_lib, stg_lzss_lib],
+)
+
 stg_random_lib = static_library(
   'stg_random',
   'random.c',
