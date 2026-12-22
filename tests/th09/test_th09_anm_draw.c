@@ -264,6 +264,111 @@ TEST(strips_draw_a_quad_per_vertex_pair)
     M_Teardown();
 }
 
+// Draws a strip of two quads at x, its texture scrolled by scroll.
+static void M_DrawScrolledStrip(
+    ANM_VM *const vm, const ANM_DRAW *const draw, const float x,
+    const float scroll)
+{
+    vm->uv_scroll_x = scroll;
+    ANM_STRIP_VERTEX vertices[6];
+    for (int32_t i = 0; i < 6; i++) {
+        const float column = (float)(i / 2);
+        const float row = (float)(i % 2);
+        vertices[i] = (ANM_STRIP_VERTEX) {
+            { x + 10.0f * column, 20.0f * row, 0.5f },
+            0xff000000u,
+            { 0.25f * column + scroll, row },
+        };
+    }
+    Anm_DrawStrip(vm, vertices, 6, draw);
+}
+
+TEST(strips_blend_their_place_and_scroll_between_ticks)
+{
+    ANM_VM vm;
+    M_Setup(&vm);
+    ANM_DRAW draw = Anm_GetScreenDraw();
+    draw.interpolate = true;
+    draw.part = 1;
+    M_DrawScrolledStrip(&vm, &draw, 0.0f, 0.0f);
+    Gfx_EndTick();
+    Gfx_BeginTick((GFX_COLOR) {});
+    M_DrawScrolledStrip(&vm, &draw, 8.0f, 0.125f);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
+    CHECK(GfxRecorder_QuadId(1) == GfxRecorder_QuadId(0) + 1);
+    const GFX_VERTEX *const halfway = GfxRecorder_Blend(0.5f, 1);
+    CHECK(halfway[0].position.x == 14.0f);
+    CHECK(halfway[0].uv.x == 0.3125f);
+    M_Teardown();
+}
+
+// Draws a fan of two quads at x.
+static void M_DrawFanAt(
+    const ANM_VM *const vm, const ANM_DRAW *const draw, const float x)
+{
+    ANM_STRIP_VERTEX vertices[5];
+    for (int32_t i = 0; i < 5; i++) {
+        vertices[i] = (ANM_STRIP_VERTEX) {
+            { x + (float)i, 2.0f * (float)i, 0.0f },
+            0xff000000u,
+            { 0.0f, 0.0f },
+        };
+    }
+    Anm_DrawFan(vm, vertices, 5, draw);
+}
+
+TEST(fans_blend_between_ticks)
+{
+    ANM_VM vm;
+    M_Setup(&vm);
+    ANM_DRAW draw = Anm_GetScreenDraw();
+    draw.interpolate = true;
+    draw.part = 1;
+    M_DrawFanAt(&vm, &draw, 0.0f);
+    Gfx_EndTick();
+    Gfx_BeginTick((GFX_COLOR) {});
+    M_DrawFanAt(&vm, &draw, 8.0f);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
+    CHECK(GfxRecorder_QuadId(0) != 0);
+    CHECK(GfxRecorder_QuadId(1) == GfxRecorder_QuadId(0) + 1);
+    // Quad 1 starts at the fan's fourth vertex.
+    CHECK(GfxRecorder_Blend(0.5f, 1)[0].position.x == 7.0f);
+    M_Teardown();
+}
+
+TEST(colored_fans_strips_and_lines_take_a_part_per_quad)
+{
+    ANM_VM vm;
+    M_Setup(&vm);
+    ANM_DRAW draw = Anm_GetScreenDraw();
+    draw.interpolate = true;
+    ANM_FAN_VERTEX vertices[5];
+    for (int32_t i = 0; i < 5; i++) {
+        vertices[i] = (ANM_FAN_VERTEX) {
+            { (float)i, 3.0f * (float)(i % 2), 0.0f },
+            0x80ffffffu,
+        };
+    }
+    Anm_DrawColoredFan(&vm, vertices, 5, &draw);
+    draw.part = 4;
+    Anm_DrawColoredStrip(&vm, vertices, 4, &draw);
+    draw.part = 8;
+    Anm_DrawColoredLineStrip(&vm, vertices, 3, &draw);
+    Anm_DrawColoredLineStrip(nullptr, vertices, 2, &draw);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 6);
+    const uint64_t first = GfxRecorder_QuadId(0);
+    CHECK(first != 0);
+    const uint64_t parts[5] = { 0, 1, 4, 8, 9 };
+    for (int32_t i = 0; i < 5; i++) {
+        CHECK(GfxRecorder_QuadId(i) == first + parts[i]);
+    }
+    CHECK(GfxRecorder_QuadId(5) == 0);
+    M_Teardown();
+}
+
 TEST(strips_of_hidden_or_transparent_sprites_are_skipped)
 {
     ANM_VM vm;
@@ -371,7 +476,7 @@ TEST(a_line_strip_draws_a_pixel_wide_quad_per_line)
         { { 20.0f, 10.0f, 0.0f }, 0x80ffffffu },
         { { 20.0f, 10.0f, 0.0f }, 0x80ffffffu },
     };
-    Anm_DrawColoredLineStrip(vertices, 3, &draw);
+    Anm_DrawColoredLineStrip(nullptr, vertices, 3, &draw);
     Gfx_EndTick();
     // The second line has no length and draws nothing.
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);

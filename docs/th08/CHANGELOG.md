@@ -42,6 +42,9 @@
   off the original's.
 - Fixed the circles of shapes that orbit some enemies, which turned a
   fraction of a pixel off the original.
+- Fixed the spell card gauges in the spell practice menu, and the
+  scroll of the enemies' trails and some effects, which stepped once a
+  frame of the game while the rest moved smoothly at high refresh rates.
 
 ## 1.0.0 (2026-12-18)
 

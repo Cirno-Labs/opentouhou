@@ -23,6 +23,8 @@
 #define M_SHARED_DRAW_PRIORITY 0x1e
 #define M_BASE_PRIORITY 0x13
 #define M_PLAY_AREA_Z 0.08f
+// Parts between one effect's fans and strips, of at most 32 quads each.
+#define M_PART_STRIDE 0x20
 #define M_SIDE_SLOTS (EFFECT_SIDE_COUNT + EFFECT_SIDE_RESERVED_COUNT + 1)
 #define M_SHARED_SLOTS (EFFECT_SHARED_COUNT + EFFECT_SHARED_RESERVED_COUNT + 1)
 
@@ -713,6 +715,7 @@ static void M_DrawFocusPetals(EFFECT *const effect, const ANM_DRAW *const draw)
         effect->side, vertices, effect->pos, effect->radius, -MATH_PI, step,
         count);
     Anm_DrawColoredFan(&effect->vm, vertices, count + 1, draw);
+    ANM_DRAW petal_draw = *draw;
     const int32_t petal_count = count / 2;
     const float petal_step = MATH_TWO_PI / (float)(petal_count - 1);
     for (int32_t i = 0; i < M_PETAL_COUNT; i++) {
@@ -726,7 +729,8 @@ static void M_DrawFocusPetals(EFFECT *const effect, const ANM_DRAW *const draw)
         M_FillCircleFan(
             effect->side, vertices, center, M_PETAL_RADIUS, angle, petal_step,
             petal_count);
-        Anm_DrawColoredFan(&effect->vm, vertices, petal_count + 1, draw);
+        petal_draw.part = draw->part + (uint32_t)(i + 1) * M_PART_STRIDE;
+        Anm_DrawColoredFan(&effect->vm, vertices, petal_count + 1, &petal_draw);
     }
 }
 
@@ -796,7 +800,9 @@ static void M_DrawFocusBand(EFFECT *const effect, const ANM_DRAW *const draw)
     Anm_DrawColoredStrip(&effect->vm, vertices, 6, draw);
     if (effect->type == 37) {
         M_FillBand(effect, vertices, true);
-        Anm_DrawColoredStrip(&effect->vm, vertices, 6, draw);
+        ANM_DRAW second = *draw;
+        second.part += M_PART_STRIDE;
+        Anm_DrawColoredStrip(&effect->vm, vertices, 6, &second);
     }
 }
 
@@ -846,6 +852,7 @@ static void M_DrawImpact(EFFECT *const effect, const ANM_DRAW *const draw)
         angle += step;
     }
     Anm_DrawColoredFan(&effect->vm, vertices, 0x21, draw);
+    ANM_DRAW ring_draw = *draw;
     for (int32_t i = 0; i < 4; i++) {
         for (int32_t j = 0; j < 0x20; j++) {
             if (angle >= MATH_PI) {
@@ -857,7 +864,8 @@ static void M_DrawImpact(EFFECT *const effect, const ANM_DRAW *const draw)
                 M_RimVertex(effect->side, effect->pos, angle, out, white);
             angle += step;
         }
-        Anm_DrawColoredLineStrip(vertices, 0x20, draw);
+        ring_draw.part = draw->part + (uint32_t)(i + 1) * M_PART_STRIDE;
+        Anm_DrawColoredLineStrip(&effect->vm, vertices, 0x20, &ring_draw);
         if (!effect->impact.fading) {
             break;
         }

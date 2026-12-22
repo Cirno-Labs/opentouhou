@@ -286,7 +286,10 @@ void ExAttack_DrawDisc(
         };
     }
     vertices[EX_ATTACK_DISC_POINTS] = vertices[1];
-    Anm_DrawFan(vm, vertices, EX_ATTACK_DISC_POINTS + 1, draw);
+    // Blends as parts of vm after its own sprite.
+    ANM_DRAW fan_draw = *draw;
+    fan_draw.part = draw->part + 1;
+    Anm_DrawFan(vm, vertices, EX_ATTACK_DISC_POINTS + 1, &fan_draw);
 }
 
 static CHAIN_STATUS M_Update([[maybe_unused]] void *const arg)

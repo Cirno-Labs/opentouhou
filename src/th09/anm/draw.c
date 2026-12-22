@@ -83,6 +83,17 @@ static bool M_Visible(const ANM_VM *const vm)
         && Anm_GetTexture(vm->sprite_data->texture) != nullptr;
 }
 
+// Returns the id of quad n of a draw of vm, or 0 when it does not blend.
+static uint64_t M_Id(
+    const ANM_VM *const vm, const ANM_DRAW *const draw, const uint32_t n)
+{
+    if (vm == nullptr || !draw->interpolate
+        || vm->presentation_generation == 0) {
+        return 0;
+    }
+    return ((uint64_t)vm->presentation_generation << 32) | (draw->part + n);
+}
+
 // positions are in strip order: top left, top right, bottom left, bottom
 // right.
 static void M_Record(
@@ -109,15 +120,12 @@ static void M_Record(
         .repeat = true,
         .filter = GFX_FILTER_LINEAR,
     };
-    const uint64_t id = draw->interpolate && vm->presentation_generation != 0
-        ? ((uint64_t)vm->presentation_generation << 32) | draw->part
-        : 0;
     const VEC2 uv_scroll = { vm->uv_scroll_x, vm->uv_scroll_y };
     const GFX_OBJECT object = {
         .world = world,
         .motion = motion,
         .uv_scroll = &uv_scroll,
-        .id = id,
+        .id = M_Id(vm, draw, 0),
     };
     GFX_TEXTURE *const texture = Anm_GetTexture(vm->sprite_data->texture);
     Gfx_SetView(view);
@@ -522,6 +530,8 @@ void Anm_DrawStrip(
         .filter = GFX_FILTER_LINEAR,
     };
     GFX_TEXTURE *const texture = Anm_GetTexture(vm->sprite_data->texture);
+    // The callers' texture coordinates include vm's scroll.
+    const VEC2 uv_scroll = { vm->uv_scroll_x, vm->uv_scroll_y };
     Gfx_SetView(&draw->view);
     // Each quad is two triangles of the strip, in perimeter order.
     for (int32_t i = 0; i + 4 <= count; i += 2) {
@@ -535,12 +545,11 @@ void Anm_DrawStrip(
                 from->uv,
             };
         }
-        const uint64_t id =
-            draw->interpolate && vm->presentation_generation != 0
-            ? ((uint64_t)vm->presentation_generation << 32)
-                | (draw->part + (uint32_t)i / 2)
-            : 0;
-        Gfx_DrawQuad(&state, texture, quad, id);
+        const GFX_OBJECT object = {
+            .uv_scroll = &uv_scroll,
+            .id = M_Id(vm, draw, (uint32_t)i / 2),
+        };
+        Gfx_DrawObject(&state, texture, quad, &object);
     }
 }
 
@@ -594,7 +603,7 @@ void Anm_DrawFan(
                 from->uv,
             };
         }
-        Gfx_DrawQuad(&state, texture, quad, 0);
+        Gfx_DrawQuad(&state, texture, quad, M_Id(vm, draw, (uint32_t)n));
     }
 }
 
@@ -619,7 +628,7 @@ void Anm_DrawColoredStrip(
                 {},
             };
         }
-        Gfx_DrawQuad(&state, nullptr, quad, 0);
+        Gfx_DrawQuad(&state, nullptr, quad, M_Id(vm, draw, (uint32_t)i / 2));
     }
 }
 
@@ -645,13 +654,13 @@ void Anm_DrawColoredFan(
                 {},
             };
         }
-        Gfx_DrawQuad(&state, nullptr, quad, 0);
+        Gfx_DrawQuad(&state, nullptr, quad, M_Id(vm, draw, (uint32_t)n));
     }
 }
 
 void Anm_DrawColoredLineStrip(
-    const ANM_FAN_VERTEX *const vertices, const int32_t count,
-    const ANM_DRAW *const draw)
+    const ANM_VM *const vm, const ANM_FAN_VERTEX *const vertices,
+    const int32_t count, const ANM_DRAW *const draw)
 {
     m_State.blend = GFX_BLEND_ALPHA;
     const GFX_STATE state = {
@@ -687,7 +696,7 @@ void Anm_DrawColoredLineStrip(
                 {},
             };
         }
-        Gfx_DrawQuad(&state, nullptr, quad, 0);
+        Gfx_DrawQuad(&state, nullptr, quad, M_Id(vm, draw, (uint32_t)i));
     }
 }
 

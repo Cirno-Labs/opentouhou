@@ -32,3 +32,7 @@
   some edges by a pixel.
 - Fixed the stage camera's sway, which on some frames sat a little off
   the original's, so the whole 3D background shifted by a shade.
+- Fixed the discs and bursts of the charged attacks, the focus and
+  impact effects, and the scroll of the enemies' trails, which stepped
+  once a frame of the game while the rest moved smoothly at high
+  refresh rates.
