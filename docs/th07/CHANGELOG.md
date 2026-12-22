@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added F3 to switch between sharp and smooth scaling.
 - Added `--tick-rate` to run the game slowly, to see the smoothing.
 - Added the one-frame loading screen when a game starts or restarts,
   and when going back to the title.

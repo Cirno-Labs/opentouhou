@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added F3 to switch between sharp and smooth scaling.
 - Added `--tick-rate` to run the game slowly, to see the smoothing.
 - Changed the sound effects to free all at once on quit, which is
   faster.

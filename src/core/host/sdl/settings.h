@@ -44,6 +44,10 @@ RESULT SdlHost_RecordLoadedSettings(void);
 // Returns the host's settings.
 const SDL_HOST_SETTINGS *SdlHost_GetSettings(void);
 
+// Switches the scaling between sharp and smooth, from integer to smooth,
+// and asks to save it, as the scaling hotkey does.
+void SdlHost_ToggleSmoothScaling(void);
+
 // Asks to save current game settings, host settings and input bindings to
 // config.ini after the tick. Merges edits made on disk while the game ran.
 // Multiple requests in one tick save once. Reports errors through the log.
