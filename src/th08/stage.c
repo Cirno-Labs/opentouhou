@@ -1144,15 +1144,18 @@ static void M_PlaceLineEnd(
     pair[0].pos = center;
     pair[1].pos.x = Vec3_Length(Vec3_Sub(edge, center)) / 2.0f;
     const float distance = Vec3_Length(Vec3_Sub(pos, M_Eye()));
-    uint32_t color = vm->color;
-    if (m_Stage.fog.current.near < distance) {
-        const float depth = M_FogDepth(distance);
-        const uint32_t kept = m_Stage.fog.line_colors[end] & 0xffffffu;
-        color = depth < 1.0f ? M_FadeIntoFog(color, depth) : kept;
+    uint32_t *const kept = &m_Stage.fog.line_colors[end * 2];
+    const bool fogged = m_Stage.fog.current.near < distance;
+    const float depth = fogged ? M_FogDepth(distance) : 0.0f;
+    if (fogged && depth >= 1.0f) {
+        kept[0] &= 0xffffffu;
+        kept[1] &= 0xffffffu;
+    } else {
+        kept[0] = fogged ? M_FadeIntoFog(vm->color, depth) : vm->color;
+        kept[1] = kept[0];
     }
-    m_Stage.fog.line_colors[end] = color;
-    pair[0].color = color;
-    pair[1].color = color;
+    pair[0].color = kept[0];
+    pair[1].color = kept[1];
 }
 
 // Draws a line quad: a strip from its start to its end, its width at
@@ -1204,12 +1207,15 @@ static void M_DrawLine(
     Anm_DrawStrip(vm, vertices, 4, &draw);
 }
 
-// Clears the colors that line quads keep past the fog. The original's
-// vertices start out as zeros on the stack of each of its two draws.
-static void M_ClearLineColors(void)
+// The colors that the original's line vertices hold when its first draw
+// starts: left on its stack by an earlier call. The last is a pointer
+// that varies, taken as 0. Its second draw starts with zeros.
+static const uint32_t m_FirstLineColors[4] = { 0x180, 0x10, 0x1, 0x0 };
+
+// Sets the colors that line quads keep past the fog.
+static void M_ResetLineColors(const uint32_t colors[4])
 {
-    m_Stage.fog.line_colors[0] = 0;
-    m_Stage.fog.line_colors[1] = 0;
+    memcpy(m_Stage.fog.line_colors, colors, sizeof(m_Stage.fog.line_colors));
 }
 
 static void M_DrawLayer(const int32_t layer)
@@ -1334,7 +1340,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
     m_Fog.end = m_Stage.fog.current.far;
     m_Fog.color = M_Rgba(modulate ? M_ModulateFog(color, tint) : color);
     if (M_LayersShown()) {
-        M_ClearLineColors();
+        M_ResetLineColors(m_FirstLineColors);
         M_DrawLayer(0);
         M_DrawLayer(1);
     }
@@ -1344,7 +1350,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
 static CHAIN_STATUS M_Draw2(void *const arg)
 {
     if (M_LayersShown()) {
-        M_ClearLineColors();
+        M_ResetLineColors((const uint32_t[4]) {});
         M_DrawLayer(2);
         M_DrawLayer(3);
         EffectPool_DrawPetals();

@@ -218,12 +218,11 @@ typedef struct {
         STAGE_FOG to;
         int32_t frames;
         TIMER time;
-        // Hold the colors that the last line quad gave the pairs of
-        // vertices at its start and end. The original builds each line
-        // quad in the same vertices, and a pair past the fog's far plane
-        // only clears its alpha, keeping the colors of the one before, or
-        // black for the first of each draw.
-        uint32_t line_colors[2];
+        // Hold the colors that the last line quad gave its 4 vertices.
+        // The original builds each line quad in the same vertices, and a
+        // pair past the fog's far plane only clears its alpha, keeping
+        // the colors of the one before.
+        uint32_t line_colors[4];
     } fog;
 
     struct {

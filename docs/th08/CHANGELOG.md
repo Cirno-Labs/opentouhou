@@ -47,6 +47,9 @@
   frame of the game while the rest moved smoothly at high refresh rates.
 - Fixed the "Now Loading" text after an info screen of the title, which
   faded out a step late and on a different frame of its animation.
+- Fixed the far bamboo of stage 4 and other line-shaped scenery
+  fading into the fog, whose far ends were a shade darker than in the
+  original.
 
 ## 1.0.0 (2026-12-18)
 

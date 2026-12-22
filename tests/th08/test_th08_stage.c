@@ -654,7 +654,7 @@ TEST(a_line_quad_draws_a_strip_between_its_ends)
     M_Teardown();
 }
 
-TEST(a_line_quad_end_past_the_fog_starts_each_draw_black)
+TEST(a_line_quad_end_past_the_fog_keeps_the_colors_of_the_stack)
 {
     // The start lies 200 from the eye, the end 204: both within the fog
     // of frame 0, only the start within the fog of frame 1.
@@ -680,11 +680,21 @@ TEST(a_line_quad_end_past_the_fog_starts_each_draw_black)
     GfxRecorder_Start();
     M_Draw();
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
+    // The end's vertices keep the colors that the original's stack holds
+    // at the first draw, cleared: 0x000001 at the strip's third vertex,
+    // 0 at its fourth. The quad holds them in corners 3 and 2.
     const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(1);
     CHECK(quad->vertices[0].color.alpha != 0);
-    CHECK_EQ_INT(quad->vertices[2].color.red, 0);
-    CHECK_EQ_INT(quad->vertices[2].color.green, 0);
-    CHECK_EQ_INT(quad->vertices[2].color.alpha, 0);
+    const GFX_COLOR third = quad->vertices[3].color;
+    const GFX_COLOR fourth = quad->vertices[2].color;
+    CHECK_EQ_INT(third.red, 0);
+    CHECK_EQ_INT(third.green, 0);
+    CHECK_EQ_INT(third.blue, 1);
+    CHECK_EQ_INT(third.alpha, 0);
+    CHECK_EQ_INT(fourth.red, 0);
+    CHECK_EQ_INT(fourth.green, 0);
+    CHECK_EQ_INT(fourth.blue, 0);
+    CHECK_EQ_INT(fourth.alpha, 0);
     GfxRecorder_Stop();
     M_Teardown();
 }
