@@ -5,6 +5,7 @@
 #include "th10/buttons.h"
 #include "th10/loading.h"
 #include "th10/menu.h"
+#include "th10/progress.h"
 #include "th10/session.h"
 #include "th10/sound.h"
 
@@ -103,13 +104,6 @@ typedef struct {
 
 static M_TITLE m_Title;
 static M_IDLE m_Idle;
-
-// Opens Extra once any difficulty is cleared. The port keeps no clears
-// yet.
-static bool M_HasAnyClear(void)
-{
-    return false;
-}
 
 // Counts the calcs without input at the opening and the title menu and
 // starts a demo after M_IDLE_DEMO_CALCS of them.
@@ -224,6 +218,7 @@ static void M_OpenDifficulty(const bool practice)
         Session_SetDifficulty(DIFFICULTY_NORMAL);
     }
     Menu_Select(g_Session->run.difficulty);
+    Scene_Notify(SCENE_EVENT_OPEN_SELECT);
 }
 
 static void M_OpenEntry(void)
@@ -240,6 +235,7 @@ static void M_OpenEntry(void)
         Menu_SaveDifficulty(g_Session->run.difficulty);
         Session_SetDifficulty(DIFFICULTY_EXTRA);
         Menu_Select(0);
+        Scene_Notify(SCENE_EVENT_OPEN_SELECT);
         break;
     case M_ENTRY_PRACTICE:
         M_OpenDifficulty(true);
@@ -275,7 +271,7 @@ static void M_UpdateMenu(void)
     switch (g_Menu->phase) {
     case M_PHASE_ENTER:
         Menu_SetCount(M_ENTRY_COUNT);
-        if (!M_HasAnyClear()) {
+        if (!Progress_HasAnyClear()) {
             Menu_Disable(M_ENTRY_EXTRA);
         }
         if (g_Session->run.practice) {
