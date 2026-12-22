@@ -1,12 +1,15 @@
 // Times one interpolated Gfx_Present of a tick of 1500 quads that all pair
-// with the tick before, a third of them sprites with a motion: on the null
-// backend, the blend alone, and on OpenGL, the blend and its uploads.
+// with the tick before, a third of them sprites with a motion and a third
+// with a turning world: on the null backend, the blend alone, and on
+// OpenGL, the blend and its uploads.
 
 #include "core/base/log.h"
 #include "core/gfx.h"
 #include "core/gfx/backend.h"
+#include "core/math/mat4.h"
 
 #include <SDL3/SDL.h>
+#include <math.h>
 #include <stdio.h>
 
 #define M_QUADS 1500
@@ -34,8 +37,28 @@ static void M_DrawTick(const float x)
             { { left, top + 12.0f, 0.5f }, white, { 0.0f, 1.0f } },
         };
         const uint64_t id = (uint64_t)i + 1;
-        if (i % 3 != 0) {
+        if (i % 3 == 1) {
             Gfx_DrawQuad(&state, nullptr, vertices, id);
+            continue;
+        }
+        if (i % 3 == 2) {
+            // Turns the quad about its center, through its world.
+            const float angle = x * 0.25f;
+            MAT4 world = Mat4_Identity();
+            world.m[0][0] = cosf(angle);
+            world.m[0][1] = sinf(angle);
+            world.m[1][0] = -sinf(angle);
+            world.m[1][1] = cosf(angle);
+            world.m[3][0] = left + 8.0f;
+            world.m[3][1] = top + 6.0f;
+            GFX_VERTEX local[4];
+            for (int32_t k = 0; k < 4; k++) {
+                local[k] = vertices[k];
+                local[k].position.x -= left + 8.0f;
+                local[k].position.y -= top + 6.0f;
+            }
+            const GFX_OBJECT object = { .world = &world, .id = id };
+            Gfx_DrawObject(&state, nullptr, local, &object);
             continue;
         }
         const GFX_MOTION motion = {

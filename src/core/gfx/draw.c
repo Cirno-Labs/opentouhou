@@ -26,10 +26,34 @@ typedef struct {
     int32_t partner;
 } M_QUAD;
 
-// Holds a quad's world and its vertex positions in the world's space.
+// Says whether a world splits into scale, rotation and translation, or why
+// not.
+typedef enum {
+    M_SPLIT_OK,
+    M_SPLIT_ZERO_SCALE,
+    M_SPLIT_SHEAR,
+} M_SPLIT;
+
+// A world split as scale, then rotation, then translation. A mirror is a
+// negative y scale.
+typedef struct {
+    VEC3 scale;
+    // A unit quaternion: x, y, z the vector part, w the scalar.
+    VEC4 rotation;
+    VEC3 translation;
+} M_POSE;
+
+// Holds a quad's world, its vertex positions in the world's space, and how
+// the world blends with its partner's.
 typedef struct {
     MAT4 world;
     VEC3 local[4];
+    M_SPLIT split;
+    M_POSE pose;
+    // Whether the world turns from its partner's instead of blending
+    // element by element, and the partner's rotation on the shorter side.
+    bool turns;
+    VEC4 turned_from;
 } M_OBJECT;
 
 // Identifies a camera across ticks: its id and where it draws. Has no
@@ -400,7 +424,7 @@ static void M_AddQuad(
     memcpy(drawn, vertices, sizeof(drawn));
     uint32_t number = 0;
     if (object->world != nullptr) {
-        M_OBJECT added = { .world = *object->world };
+        M_OBJECT added = { .world = *object->world, .split = M_SPLIT_OK };
         for (int32_t i = 0; i < 4; i++) {
             added.local[i] = vertices[i].position;
         }
@@ -533,6 +557,141 @@ static void M_MeasureCameraStep(
     }
 }
 
+// Returns the unit quaternion of rotation matrix rows, the inverse of
+// Mat4_RotationQuaternion.
+static VEC4 M_Quaternion(const float rows[3][3])
+{
+    const float trace = rows[0][0] + rows[1][1] + rows[2][2];
+    VEC4 q = {};
+    if (trace > 0.0f) {
+        const float s = sqrtf(trace + 1.0f) * 2.0f;
+        q = (VEC4) {
+            (rows[1][2] - rows[2][1]) / s,
+            (rows[2][0] - rows[0][2]) / s,
+            (rows[0][1] - rows[1][0]) / s,
+            0.25f * s,
+        };
+    } else if (rows[0][0] > rows[1][1] && rows[0][0] > rows[2][2]) {
+        const float s =
+            sqrtf(1.0f + rows[0][0] - rows[1][1] - rows[2][2]) * 2.0f;
+        q = (VEC4) {
+            0.25f * s,
+            (rows[0][1] + rows[1][0]) / s,
+            (rows[2][0] + rows[0][2]) / s,
+            (rows[1][2] - rows[2][1]) / s,
+        };
+    } else if (rows[1][1] > rows[2][2]) {
+        const float s =
+            sqrtf(1.0f + rows[1][1] - rows[0][0] - rows[2][2]) * 2.0f;
+        q = (VEC4) {
+            (rows[0][1] + rows[1][0]) / s,
+            0.25f * s,
+            (rows[1][2] + rows[2][1]) / s,
+            (rows[2][0] - rows[0][2]) / s,
+        };
+    } else {
+        const float s =
+            sqrtf(1.0f + rows[2][2] - rows[0][0] - rows[1][1]) * 2.0f;
+        q = (VEC4) {
+            (rows[2][0] + rows[0][2]) / s,
+            (rows[1][2] + rows[2][1]) / s,
+            0.25f * s,
+            (rows[0][1] - rows[1][0]) / s,
+        };
+    }
+    const float length = sqrtf(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+    return (VEC4) { q.x / length, q.y / length, q.z / length, q.w / length };
+}
+
+static float M_RowDot(const float a[3], const float b[3])
+{
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+// Splits world into pose, as the games build it: the rows of its upper
+// 3x3 are the rotation's rows times the scale, a mirror goes into the y
+// scale, and the last row is the translation.
+static M_SPLIT M_SplitWorld(const MAT4 *const world, M_POSE *const pose)
+{
+    // The longest a row of a vanished axis, and the largest cosine between
+    // two rows that still counts as a right angle.
+    const float zero_length = 1e-6f;
+    const float skew = 1e-3f;
+    if (world->m[0][3] != 0.0f || world->m[1][3] != 0.0f
+        || world->m[2][3] != 0.0f || world->m[3][3] != 1.0f) {
+        return M_SPLIT_SHEAR;
+    }
+    float rows[3][3] = {};
+    float scale[3] = {};
+    for (int32_t row = 0; row < 3; row++) {
+        const float *const m = world->m[row];
+        const float length = sqrtf(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]);
+        if (!(length > zero_length)) {
+            return M_SPLIT_ZERO_SCALE;
+        }
+        scale[row] = length;
+        for (int32_t col = 0; col < 3; col++) {
+            rows[row][col] = m[col] / length;
+        }
+    }
+    if (fabsf(M_RowDot(rows[0], rows[1])) > skew
+        || fabsf(M_RowDot(rows[0], rows[2])) > skew
+        || fabsf(M_RowDot(rows[1], rows[2])) > skew) {
+        return M_SPLIT_SHEAR;
+    }
+    const float cross[3] = {
+        rows[1][1] * rows[2][2] - rows[1][2] * rows[2][1],
+        rows[1][2] * rows[2][0] - rows[1][0] * rows[2][2],
+        rows[1][0] * rows[2][1] - rows[1][1] * rows[2][0],
+    };
+    if (M_RowDot(rows[0], cross) < 0.0f) {
+        scale[1] = -scale[1];
+        for (int32_t col = 0; col < 3; col++) {
+            rows[1][col] = -rows[1][col];
+        }
+    }
+    *pose = (M_POSE) {
+        .scale = { scale[0], scale[1], scale[2] },
+        .rotation = M_Quaternion(rows),
+        .translation = { world->m[3][0], world->m[3][1], world->m[3][2] },
+    };
+    return M_SPLIT_OK;
+}
+
+static float M_QuaternionDot(const VEC4 a, const VEC4 b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+}
+
+// Decides how the world of current blends with that of its partner
+// previous, and counts the pair by how.
+static void M_PairWorld(M_OBJECT *const current, const M_OBJECT *const previous)
+{
+    m_PairStats.paired_worlds++;
+    const M_SPLIT split =
+        current->split != M_SPLIT_OK ? current->split : previous->split;
+    if (split == M_SPLIT_ZERO_SCALE) {
+        m_PairStats.zero_scale_worlds++;
+        return;
+    }
+    if (split == M_SPLIT_SHEAR) {
+        m_PairStats.sheared_worlds++;
+        return;
+    }
+    if ((current->pose.scale.y < 0.0f) != (previous->pose.scale.y < 0.0f)) {
+        m_PairStats.flipped_worlds++;
+        return;
+    }
+    // Fixes the direction for every frame of the interval: at exactly half
+    // a turn the dot is zero and both frames keep the same sign.
+    VEC4 from = previous->pose.rotation;
+    if (M_QuaternionDot(from, current->pose.rotation) < 0.0f) {
+        from = (VEC4) { -from.x, -from.y, -from.z, -from.w };
+    }
+    current->turns = true;
+    current->turned_from = from;
+}
+
 // Pairs each view and quad of current with the same one in previous, or
 // with none.
 static void M_Pair(M_TICK *const current, const M_TICK *const previous)
@@ -549,6 +708,10 @@ static void M_Pair(M_TICK *const current, const M_TICK *const previous)
             M_MeasureCameraStep(&previous->views.items[partner], view);
         }
     }
+    for (int32_t i = 0; i < current->objects.count; i++) {
+        M_OBJECT *const object = &current->objects.items[i];
+        object->split = M_SplitWorld(&object->world, &object->pose);
+    }
     if (!previous->drawn) {
         return;
     }
@@ -558,6 +721,15 @@ static void M_Pair(M_TICK *const current, const M_TICK *const previous)
             ? HashMap_Get(&previous->quad_ids, quad->id)
             : nullptr;
         quad->partner = match != nullptr ? *match : M_NONE;
+        if (quad->partner == M_NONE || quad->object == M_NONE) {
+            continue;
+        }
+        const M_QUAD *const old = &previous->quads.items[quad->partner];
+        if (old->object != M_NONE) {
+            M_PairWorld(
+                &current->objects.items[quad->object],
+                &previous->objects.items[old->object]);
+        }
     }
 }
 
@@ -677,19 +849,73 @@ static void M_ViewPositions(
     }
 }
 
+// Returns the rotation t of the way from from to to along the arc between
+// them, both unit quaternions with a dot of 0 or more.
+static VEC4 M_Slerp(const VEC4 from, const VEC4 to, const float t)
+{
+    const float dot = M_QuaternionDot(from, to);
+    float a = 1.0f - t;
+    float b = t;
+    // Nearly parallel: the line between them is the arc.
+    if (dot < 0.9995f) {
+        const float angle = acosf(dot);
+        const float sine = sinf(angle);
+        a = sinf((1.0f - t) * angle) / sine;
+        b = sinf(t * angle) / sine;
+    }
+    const VEC4 q = {
+        a * from.x + b * to.x,
+        a * from.y + b * to.y,
+        a * from.z + b * to.z,
+        a * from.w + b * to.w,
+    };
+    const float length = sqrtf(M_QuaternionDot(q, q));
+    return (VEC4) { q.x / length, q.y / length, q.z / length, q.w / length };
+}
+
+// Returns the world between those of previous and current: the poses
+// blended when current turns, else the elements.
+static MAT4 M_BlendedWorld(
+    const M_OBJECT *const previous, const M_OBJECT *const current,
+    const float t)
+{
+    MAT4 world = Mat4_Identity();
+    if (!current->turns) {
+        for (int32_t row = 0; row < 4; row++) {
+            for (int32_t col = 0; col < 4; col++) {
+                world.m[row][col] = M_Lerp(
+                    previous->world.m[row][col], current->world.m[row][col], t);
+            }
+        }
+        return world;
+    }
+    const M_POSE *const from = &previous->pose;
+    const M_POSE *const to = &current->pose;
+    world =
+        Mat4_RotationQuaternion(M_Slerp(current->turned_from, to->rotation, t));
+    const float scale[3] = {
+        M_Lerp(from->scale.x, to->scale.x, t),
+        M_Lerp(from->scale.y, to->scale.y, t),
+        M_Lerp(from->scale.z, to->scale.z, t),
+    };
+    for (int32_t row = 0; row < 3; row++) {
+        for (int32_t col = 0; col < 3; col++) {
+            world.m[row][col] *= scale[row];
+        }
+    }
+    world.m[3][0] = M_Lerp(from->translation.x, to->translation.x, t);
+    world.m[3][1] = M_Lerp(from->translation.y, to->translation.y, t);
+    world.m[3][2] = M_Lerp(from->translation.z, to->translation.z, t);
+    return world;
+}
+
 // Moves the vertices of a quad with a world to the blend of the worlds of
-// previous and current, element by element.
+// previous and current.
 static void M_BlendWorld(
     GFX_VERTEX vertices[4], const M_OBJECT *const previous,
     const M_OBJECT *const current, const float t)
 {
-    MAT4 world;
-    for (int32_t row = 0; row < 4; row++) {
-        for (int32_t col = 0; col < 4; col++) {
-            world.m[row][col] = M_Lerp(
-                previous->world.m[row][col], current->world.m[row][col], t);
-        }
-    }
+    const MAT4 world = M_BlendedWorld(previous, current, t);
     for (int32_t i = 0; i < 4; i++) {
         vertices[i].position = Mat4_TransformCoord(current->local[i], &world);
     }

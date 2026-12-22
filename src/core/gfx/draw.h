@@ -12,6 +12,14 @@ typedef struct {
     int32_t unpaired_views;
     // The largest step of a paired camera's eye between two ticks.
     float largest_camera_step;
+    // Paired quads with a world in both ticks, once per tick.
+    int32_t paired_worlds;
+    // Those of them that blend element by element instead of turning,
+    // by cause: a row of zero length, rows that are not orthogonal or a
+    // world that is not affine, and determinants of opposite signs.
+    int32_t zero_scale_worlds;
+    int32_t sheared_worlds;
+    int32_t flipped_worlds;
 } GFX_PAIR_STATS;
 
 // Returns the view of the logical screen in its own pixels: x right,
@@ -57,8 +65,11 @@ void Gfx_DrawSprite(
 // Draws a quad as Gfx_DrawQuad does, moved and identified by object. A
 // quad with a world is drawn as Direct3D draws vertices through
 // D3DTS_WORLD: the screen pass projects them by world, view and
-// projection multiplied as DXVK does, and interpolation blends the world
-// element by element.
+// projection multiplied as DXVK does. Interpolation splits each world into
+// scale, rotation and translation, read as Direct3D composes them (scale,
+// then rotation, then translation, a mirror in the y scale): translation
+// and scale blend linearly, rotation along the shorter arc. A world that
+// does not split so, or whose mirror changes, blends element by element.
 void Gfx_DrawObject(
     const GFX_STATE *state, GFX_TEXTURE *texture, const GFX_VERTEX vertices[4],
     const GFX_OBJECT *object);

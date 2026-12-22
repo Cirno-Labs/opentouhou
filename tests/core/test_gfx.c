@@ -595,7 +595,7 @@ TEST(a_backend_that_takes_objects_gets_local_vertices_and_records)
     M_Stop();
 }
 
-TEST(worlds_blend_element_by_element)
+TEST(a_world_that_only_moves_blends_its_translation)
 {
     M_StartBackend(true);
     GFX_VERTEX vertices[4];
@@ -614,6 +614,151 @@ TEST(worlds_blend_element_by_element)
         M_CheckNear(m_Recording.vertices[i].position.x, expected.x);
         M_CheckNear(m_Recording.vertices[i].position.y, expected.y);
     }
+    M_Stop();
+}
+
+// Draws the corners of a unit square through first in one tick and
+// second in the next, both with one id, and counts the pairing from zero.
+static void M_DrawWorlds(const MAT4 *const first, const MAT4 *const second)
+{
+    GFX_VERTEX vertices[4];
+    M_Quad(vertices, 0.0f, 0.0f, 1.0f);
+    Gfx_ResetPairStats();
+    const MAT4 *const worlds[2] = { first, second };
+    for (int32_t tick = 0; tick < 2; tick++) {
+        Gfx_BeginTick((GFX_COLOR) {});
+        const GFX_OBJECT object = { .world = worlds[tick], .id = 7 };
+        Gfx_DrawObject(&m_Alpha, nullptr, vertices, &object);
+        Gfx_EndTick();
+    }
+}
+
+// Checks that the presented quad is the unit square through world.
+static void M_CheckWorld(const MAT4 *const world)
+{
+    GFX_VERTEX vertices[4];
+    M_Quad(vertices, 0.0f, 0.0f, 1.0f);
+    for (int32_t i = 0; i < 4; i++) {
+        const VEC3 expected = Mat4_TransformCoord(vertices[i].position, world);
+        M_CheckNear(m_Recording.vertices[i].position.x, expected.x);
+        M_CheckNear(m_Recording.vertices[i].position.y, expected.y);
+        M_CheckNear(m_Recording.vertices[i].position.z, expected.z);
+    }
+}
+
+// Returns a world that scales by scale, turns by angle about x, then moves
+// by y.
+static MAT4 M_TurnX(const float scale, const float angle, const float y)
+{
+    MAT4 world = Mat4_Identity();
+    world.m[0][0] = scale;
+    world.m[1][1] = scale * cosf(angle);
+    world.m[1][2] = scale * sinf(angle);
+    world.m[2][1] = -scale * sinf(angle);
+    world.m[2][2] = scale * cosf(angle);
+    world.m[3][1] = y;
+    return world;
+}
+
+// Returns a world that scales by x and y and moves by left.
+static MAT4 M_Scale(const float x, const float y, const float left)
+{
+    MAT4 world = Mat4_Identity();
+    world.m[0][0] = x;
+    world.m[1][1] = y;
+    world.m[3][0] = left;
+    return world;
+}
+
+TEST(a_quarter_turn_about_x_keeps_its_scale_halfway)
+{
+    M_Start();
+    const MAT4 first = M_TurnX(2.0f, 0.0f, 0.0f);
+    const MAT4 second = M_TurnX(2.0f, MATH_HALF_PI, 6.0f);
+    M_DrawWorlds(&first, &second);
+    M_Present(0.5f);
+    const MAT4 halfway = M_TurnX(2.0f, MATH_QUARTER_PI, 3.0f);
+    M_CheckWorld(&halfway);
+    const GFX_PAIR_STATS stats = Gfx_GetPairStats();
+    CHECK_EQ_INT(stats.paired_worlds, 1);
+    CHECK_EQ_INT(
+        stats.zero_scale_worlds + stats.sheared_worlds + stats.flipped_worlds,
+        0);
+    M_Stop();
+}
+
+TEST(a_half_turn_about_z_turns_one_way_through_the_interval)
+{
+    M_Start();
+    const MAT4 first = Mat4_Identity();
+    const MAT4 second = M_Scale(-1.0f, -1.0f, 0.0f);
+    M_DrawWorlds(&first, &second);
+    // Corner 1 of the square starts at (1, 0).
+    M_Present(0.25f);
+    const float early = atan2f(
+        m_Recording.vertices[1].position.y, m_Recording.vertices[1].position.x);
+    M_Present(0.75f);
+    const float late = atan2f(
+        m_Recording.vertices[1].position.y, m_Recording.vertices[1].position.x);
+    M_CheckNear(fabsf(early), MATH_QUARTER_PI);
+    M_CheckNear(fabsf(late), 3.0f * MATH_QUARTER_PI);
+    CHECK((early > 0.0f) == (late > 0.0f));
+    M_Stop();
+}
+
+TEST(a_world_mirrored_in_x_on_both_ticks_does_not_spin)
+{
+    M_Start();
+    const MAT4 first = M_Scale(-1.0f, 1.0f, 0.0f);
+    const MAT4 second = M_Scale(-1.0f, 1.0f, 8.0f);
+    M_DrawWorlds(&first, &second);
+    M_Present(0.5f);
+    const MAT4 halfway = M_Scale(-1.0f, 1.0f, 4.0f);
+    M_CheckWorld(&halfway);
+    CHECK_EQ_INT(Gfx_GetPairStats().flipped_worlds, 0);
+    M_Stop();
+}
+
+TEST(a_flip_through_zero_scale_blends_element_by_element)
+{
+    M_Start();
+    const MAT4 first = M_Scale(1.0f, 1.0f, 0.0f);
+    const MAT4 second = M_Scale(-1.0f, 1.0f, 0.0f);
+    M_DrawWorlds(&first, &second);
+    M_Present(0.25f);
+    const MAT4 between = M_Scale(0.5f, 1.0f, 0.0f);
+    M_CheckWorld(&between);
+    CHECK_EQ_INT(Gfx_GetPairStats().flipped_worlds, 1);
+    M_Stop();
+}
+
+TEST(a_zero_scale_blends_element_by_element)
+{
+    M_Start();
+    const MAT4 first = M_Scale(0.0f, 0.0f, 0.0f);
+    const MAT4 second = M_TurnX(2.0f, MATH_HALF_PI, 4.0f);
+    M_DrawWorlds(&first, &second);
+    M_Present(0.5f);
+    // Element by element, the halves of z's 1 and of the turn's.
+    MAT4 halfway = M_TurnX(1.0f, MATH_HALF_PI, 2.0f);
+    halfway.m[2][2] = 0.5f + 0.5f * second.m[2][2];
+    M_CheckWorld(&halfway);
+    CHECK_EQ_INT(Gfx_GetPairStats().zero_scale_worlds, 1);
+    M_Stop();
+}
+
+TEST(a_sheared_world_blends_element_by_element)
+{
+    M_Start();
+    const MAT4 first = M_Scale(1.0f, 1.0f, 0.0f);
+    MAT4 second = M_Scale(1.0f, 1.0f, 0.0f);
+    second.m[1][0] = 1.0f;
+    M_DrawWorlds(&first, &second);
+    M_Present(0.5f);
+    MAT4 halfway = M_Scale(1.0f, 1.0f, 0.0f);
+    halfway.m[1][0] = 0.5f;
+    M_CheckWorld(&halfway);
+    CHECK_EQ_INT(Gfx_GetPairStats().sheared_worlds, 1);
     M_Stop();
 }
 
