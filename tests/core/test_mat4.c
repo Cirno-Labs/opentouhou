@@ -4,6 +4,15 @@
 #include "core/math/mat4.h"
 
 #include <math.h>
+#include <stdint.h>
+#include <string.h>
+
+static uint32_t M_Bits(const float x)
+{
+    uint32_t bits = 0;
+    memcpy(&bits, &x, sizeof(bits));
+    return bits;
+}
 
 static bool M_Near(const float a, const float b)
 {
@@ -71,6 +80,17 @@ TEST(the_identity_quaternion_gives_the_identity)
             CHECK(m.m[i][j] == identity.m[i][j]);
         }
     }
+}
+
+TEST(a_quaternion_subtracts_each_diagonal_square_in_turn)
+{
+    // D3DX8 takes 1 - 2yy - 2zz as two roundings, where 1 - 2(yy + zz)
+    // would end two ulps higher for m00 and one lower for m11.
+    const VEC4 q = { 0.1f, 0.6f, 0.2f, 0.7681146f };
+    const MAT4 m = Mat4_RotationQuaternion(q);
+    CHECK_EQ_INT(M_Bits(m.m[0][0]), 0x3e4cccca);
+    CHECK_EQ_INT(M_Bits(m.m[1][1]), 0x3f666667);
+    CHECK_EQ_INT(M_Bits(m.m[2][2]), 0x3e851eb8);
 }
 
 TEST(perspective_matches_the_documented_formula)

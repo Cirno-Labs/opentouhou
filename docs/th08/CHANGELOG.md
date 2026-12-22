@@ -40,6 +40,8 @@
   a bit off the original's, which could move an edge by a pixel.
 - Fixed Marisa's bomb beam, whose sprites sat a fraction of a pixel
   off the original's.
+- Fixed the circles of shapes that orbit some enemies, which turned a
+  fraction of a pixel off the original.
 
 ## 1.0.0 (2026-12-18)
 

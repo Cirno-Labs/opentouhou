@@ -57,16 +57,30 @@ MAT4 Mat4_Multiply(const MAT4 *const a, const MAT4 *const b)
 
 MAT4 Mat4_RotationQuaternion(const VEC4 q)
 {
+    // D3DX8 doubles x, y and z first, then takes each diagonal entry from
+    // one as two subtractions.
+    const float x2 = q.x * 2.0f;
+    const float y2 = q.y * 2.0f;
+    const float z2 = q.z * 2.0f;
+    const float xx = x2 * q.x;
+    const float xy = y2 * q.x;
+    const float xz = z2 * q.x;
+    const float yy = y2 * q.y;
+    const float yz = z2 * q.y;
+    const float zz = z2 * q.z;
+    const float wx = x2 * q.w;
+    const float wy = y2 * q.w;
+    const float wz = z2 * q.w;
     MAT4 m = Mat4_Identity();
-    m.m[0][0] = 1.0f - 2.0f * (q.y * q.y + q.z * q.z);
-    m.m[0][1] = 2.0f * (q.x * q.y + q.z * q.w);
-    m.m[0][2] = 2.0f * (q.x * q.z - q.y * q.w);
-    m.m[1][0] = 2.0f * (q.x * q.y - q.z * q.w);
-    m.m[1][1] = 1.0f - 2.0f * (q.x * q.x + q.z * q.z);
-    m.m[1][2] = 2.0f * (q.y * q.z + q.x * q.w);
-    m.m[2][0] = 2.0f * (q.x * q.z + q.y * q.w);
-    m.m[2][1] = 2.0f * (q.y * q.z - q.x * q.w);
-    m.m[2][2] = 1.0f - 2.0f * (q.x * q.x + q.y * q.y);
+    m.m[0][0] = 1.0f - yy - zz;
+    m.m[0][1] = xy + wz;
+    m.m[0][2] = xz - wy;
+    m.m[1][0] = xy - wz;
+    m.m[1][1] = 1.0f - xx - zz;
+    m.m[1][2] = yz + wx;
+    m.m[2][0] = xz + wy;
+    m.m[2][1] = yz - wx;
+    m.m[2][2] = 1.0f - xx - yy;
     return m;
 }
 
