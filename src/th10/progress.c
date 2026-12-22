@@ -27,3 +27,10 @@ bool Progress_HasAnyClear(void)
     }
     return false;
 }
+
+void Progress_MarkBgmHeard(const int32_t bgm)
+{
+    if (bgm >= 0 && bgm < SCORE_BGM_COUNT) {
+        m_Progress.settings.bgm_heard[bgm] = true;
+    }
+}
