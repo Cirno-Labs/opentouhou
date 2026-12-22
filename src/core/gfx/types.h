@@ -135,7 +135,9 @@ typedef struct {
     // does, or nullptr. Not used with a world.
     const GFX_MOTION *motion;
     // Gives the scroll that the vertices' texture coordinates include, or
-    // nullptr. Interpolation does not blend it yet.
+    // nullptr. Interpolation blends only this part of them, when both ticks
+    // give one: with the state's repeat, across a wrap by the nearest whole
+    // repeat. Any other change of the coordinates snaps.
     const VEC2 *uv_scroll;
     // Identifies the quad across ticks, as Gfx_DrawQuad's id does.
     uint64_t id;

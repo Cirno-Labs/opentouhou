@@ -784,6 +784,64 @@ TEST(a_sheared_world_blends_element_by_element)
     M_Stop();
 }
 
+// Draws a tick of one quad showing the frame of a quarter of the texture
+// that starts at u, moved by scroll, which it passes when has_scroll.
+static void M_DrawScrolled(
+    const float u, const float scroll, const bool has_scroll)
+{
+    const GFX_STATE state = { .blend = GFX_BLEND_ALPHA, .repeat = true };
+    GFX_VERTEX vertices[4];
+    M_Quad(vertices, 0.0f, 0.0f, 4.0f);
+    for (int32_t i = 0; i < 4; i++) {
+        vertices[i].uv.x = u + vertices[i].uv.x * 0.25f + scroll;
+    }
+    const VEC2 uv_scroll = { scroll, 0.0f };
+    const GFX_OBJECT object = {
+        .uv_scroll = has_scroll ? &uv_scroll : nullptr,
+        .id = 7,
+    };
+    Gfx_BeginTick((GFX_COLOR) {});
+    Gfx_DrawObject(&state, nullptr, vertices, &object);
+    Gfx_EndTick();
+}
+
+TEST(a_frame_change_without_a_scroll_snaps)
+{
+    M_Start();
+    M_DrawScrolled(0.0f, 0.0f, true);
+    M_DrawScrolled(0.25f, 0.0f, true);
+    M_Present(0.5f);
+    M_CheckNear(m_Recording.vertices[0].uv.x, 0.25f);
+    M_CheckNear(m_Recording.vertices[1].uv.x, 0.5f);
+    M_DrawScrolled(0.5f, 0.0f, false);
+    M_Present(0.5f);
+    M_CheckNear(m_Recording.vertices[0].uv.x, 0.5f);
+    M_Stop();
+}
+
+TEST(a_scroll_across_the_wrap_moves_forward)
+{
+    M_Start();
+    M_DrawScrolled(0.0f, 0.98f, true);
+    M_DrawScrolled(0.0f, 0.02f, true);
+    M_Present(0.25f);
+    M_CheckNear(m_Recording.vertices[0].uv.x, -0.01f);
+    M_Present(0.75f);
+    M_CheckNear(m_Recording.vertices[0].uv.x, 0.01f);
+    M_Stop();
+}
+
+TEST(a_frame_change_during_a_scroll_snaps_and_keeps_scrolling)
+{
+    M_Start();
+    M_DrawScrolled(0.0f, 0.1f, true);
+    M_DrawScrolled(0.25f, 0.2f, true);
+    M_Present(0.5f);
+    M_CheckNear(m_Recording.vertices[0].uv.x, 0.4f);
+    M_CheckNear(m_Recording.vertices[1].uv.x, 0.65f);
+    M_Stop();
+}
+
 TEST(unmatched_and_zero_ids_keep_their_positions)
 {
     M_Start();
