@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Builds PBGZ archives (stg/pbgz.h) for tests, with stg/crypt's
+// Builds PBGZ archives (stg/archive/pbgz.h) for tests, with stg/crypt's
 // Crypt_Encrypt and stg/lzss's encoder.
 
 typedef struct {

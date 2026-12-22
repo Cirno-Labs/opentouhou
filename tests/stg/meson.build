@@ -147,7 +147,7 @@ test(
 )
 
 test(
-  'stg/pbg3',
+  'stg/archive/pbg3',
   executable(
     'test_pbg3',
     'test_pbg3.c',
@@ -162,7 +162,7 @@ test(
 )
 
 test(
-  'stg/pbg4',
+  'stg/archive/pbg4',
   executable(
     'test_pbg4',
     'test_pbg4.c',
@@ -188,7 +188,7 @@ test(
 )
 
 test(
-  'stg/pbgz',
+  'stg/archive/pbgz',
   executable(
     'test_pbgz',
     'test_pbgz.c',

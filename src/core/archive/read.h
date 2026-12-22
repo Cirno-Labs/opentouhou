@@ -7,7 +7,7 @@
 #include "core/vfs/types.h"
 
 // Reads archives through one interface: core/archive/formats/zip.h,
-// stg/pbg3.h and each other format provide an ARCHIVE_FORMAT, and every
+// stg/archive/pbg3.h and each other format provide an ARCHIVE_FORMAT, and every
 // archive behaves the same whatever its format.
 
 typedef struct ARCHIVE_FORMAT ARCHIVE_FORMAT;
