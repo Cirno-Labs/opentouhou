@@ -18,6 +18,7 @@ th10_lib = static_library(
   'progress.c',
   'render.c',
   'scene.c',
+  'scenes/music_room.c',
   'scenes/options.c',
   'scenes/select.c',
   'scenes/title.c',

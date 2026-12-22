@@ -14,6 +14,7 @@ enum SCENE : int32_t {
     SCENE_TITLE = 1,
     SCENE_SELECT,
     SCENE_OPTIONS,
+    SCENE_MUSIC_ROOM,
     SCENE_GAMEPLAY,
     SCENE_COUNT,
 };
@@ -22,6 +23,7 @@ enum SCENE : int32_t {
 enum SCENE_EVENT : int32_t {
     SCENE_EVENT_OPEN_SELECT,
     SCENE_EVENT_OPEN_OPTIONS,
+    SCENE_EVENT_OPEN_MUSIC_ROOM,
     SCENE_EVENT_DONE, // the scene is finished
     SCENE_EVENT_START, // carries a SCENE_EVENT_START_ARGS
     SCENE_EVENT_SHUTDOWN, // the program ends

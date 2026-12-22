@@ -254,6 +254,7 @@ static void M_OpenEntry(void)
         Menu_Release(M_LOGO_SCRIPT);
         Menu_SetScreen(MENU_SCREEN_MUSIC_ROOM);
         Menu_Push();
+        Scene_Notify(SCENE_EVENT_OPEN_MUSIC_ROOM);
         break;
     case M_ENTRY_OPTIONS:
         Menu_SetScreen(MENU_SCREEN_OPTIONS);
@@ -333,6 +334,7 @@ static void M_Enter(void)
         Session_SetDifficulty(m_Idle.demo_difficulty);
     } else {
         Sound_PlayMusic(M_MUSIC);
+        Progress_MarkBgmHeard(0);
     }
     m_Idle.demo = false;
     if (m_Idle.open == M_OPEN_OPENING) {

@@ -2,6 +2,7 @@
 
 #include "th10/loading.h"
 #include "th10/menu.h"
+#include "th10/scenes/music_room.h"
 #include "th10/scenes/options.h"
 #include "th10/scenes/select.h"
 #include "th10/scenes/title.h"
@@ -16,17 +17,21 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_TITLE] = &g_SceneTitle,
     [SCENE_SELECT] = &g_SceneSelect,
     [SCENE_OPTIONS] = &g_SceneOptions,
+    [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_TITLE] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_OPEN_SELECT, .push = SCENE_SELECT },
         { .on = SCENE_EVENT_OPEN_OPTIONS, .push = SCENE_OPTIONS },
+        { .on = SCENE_EVENT_OPEN_MUSIC_ROOM, .push = SCENE_MUSIC_ROOM },
         { .on = SCENE_EVENT_START, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT },
         { .on = SCENE_EVENT_RESET, .switch_to = SCENE_RESET }),
     [SCENE_SELECT] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_OPTIONS] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_MUSIC_ROOM] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
 };
 
 // Names the modes of the main element: the boot, the loading screen, then

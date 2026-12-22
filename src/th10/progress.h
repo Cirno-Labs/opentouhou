@@ -22,3 +22,6 @@ const SCORE_RECORD *Progress_GetRecord(int32_t character, int32_t shot_type);
 
 // Returns whether any shot cleared the game, which opens Extra.
 bool Progress_HasAnyClear(void);
+
+// Records that track bgm played. Ignores a number past SCORE_BGM_COUNT.
+void Progress_MarkBgmHeard(int32_t bgm);
