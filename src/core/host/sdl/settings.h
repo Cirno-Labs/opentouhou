@@ -44,9 +44,13 @@ RESULT SdlHost_RecordLoadedSettings(void);
 // Returns the host's settings.
 const SDL_HOST_SETTINGS *SdlHost_GetSettings(void);
 
-// Switches the scaling between sharp and smooth, from integer to smooth,
+// Steps the scaling from sharp to smooth to integer and back to sharp,
 // and asks to save it, as the scaling hotkey does.
-void SdlHost_ToggleSmoothScaling(void);
+void SdlHost_CycleScaling(void);
+
+// Turns interpolation on or off and asks to save it, as the interpolation
+// hotkey does.
+void SdlHost_ToggleInterpolation(void);
 
 // Asks to save current game settings, host settings and input bindings to
 // config.ini after the tick. Merges edits made on disk while the game ran.

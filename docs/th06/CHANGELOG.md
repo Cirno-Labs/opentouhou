@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Added F3 to switch between sharp and smooth scaling.
+- Added F3 to switch between sharp, smooth and integer scaling.
+- Added F4 to turn the smoothing between frames on or off.
 - Added `--tick-rate` to run the game slowly, to see the smoothing.
 - Changed the sound effects to free all at once on quit, which is
   faster.

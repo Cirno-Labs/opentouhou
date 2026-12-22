@@ -138,7 +138,8 @@ Keys
 - Shift: move slowly while held.
 - Escape: pause or open the menu.
 - Ctrl: skip dialogue while held.
-- F3: switch between sharp and smooth scaling.
+- F3: switch between sharp, smooth and integer scaling.
+- F4: turn the smoothing between frames on or off.
 - F11 or Alt+Enter: switch between window and full screen.
 - F12 or Print Screen: save a screenshot.
 
@@ -168,12 +169,11 @@ and key settings, and the options of the game.
   default. F11 and Alt+Enter change it.
 - [video] interpolation: smooths motion between the 60 Hz steps of the
   game on faster displays. It is on by default. Set it to false to show
-  each step as the game drew it.
+  each step as the game drew it. F4 turns it on or off.
 - [video] scaling: sharp, smooth or integer. sharp (the default) shows
   square pixels as large as the window allows, smooth scales with soft
   edges, and integer shows square pixels at a whole multiple of 640x480,
-  with a black border around them. F3 switches between sharp and
-  smooth.
+  with a black border around them. F3 steps through the three.
 - [fixes] replay_desync: plays original replays as they were recorded.
   The original's playback can lower the score carried into a stage by
   up to 655,350 points, and in replays recorded with VsyncPatch a shot
