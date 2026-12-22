@@ -11,6 +11,8 @@
 #include "core/base/memory.h"
 #include "core/host/null.h"
 #include "core/io/reader.h"
+#include "core/math/common.h"
+#include "core/math/x87.h"
 #include "stg/random.h"
 
 #include <stdio.h>
@@ -246,6 +248,73 @@ TEST(random_draws_take_the_effect_generator_unless_spawned)
     CHECK(Anm_Find(id)->game_random);
     CHECK_EQ_INT(g_EffectRandom->generated, 2);
     CHECK_EQ_INT(g_Random->generated, game + 2);
+    M_End();
+}
+
+TEST(a_ring_draws_from_the_game_generator_and_drifts)
+{
+    M_Begin();
+    const int32_t s = AnmBuilder_BeginScript(m_Anm, 0);
+    M_Instr(s, 48, 0, 0, M_F(100.0f), M_F(50.0f), 0, 0, 0);
+    M_Instr(s, 67, 0, 0, ANM_DRAW_MODE_RING, 0, 0, 0, 0);
+    M_Instr(s, 2, 0, 0, 0, 0, 0, 0, 0);
+    AnmBuilder_End(m_Anm, s);
+    CHECK(Result_Log(M_Load("ring"), LOG_LEVEL_ERROR));
+    RANDOM_STATE expected = *g_Random;
+    ANM_VM vm = {};
+    Anm_StartScript(&vm, M_SLOT, 0);
+    // 3 floats of 2 steps, then 2 floats of 2 steps per spoke.
+    CHECK_EQ_INT(g_Random->generated, expected.generated + 130);
+    CHECK_EQ_INT(g_EffectRandom->generated, 0);
+    for (int32_t i = 0; i < 3; i++) {
+        RandomState_F32Signed(&expected);
+    }
+    RandomState_U16(&expected);
+    const uint32_t word = RandomState_U16(&expected);
+    const float roll = (float)((word << 16) | word);
+    const float radius = (roll * (1.0f / 2147483648.0f) - 1.0f) * 8.0f + 80.0f;
+    const ANM_RING *const ring = vm.ring;
+    CHECK(ring != nullptr);
+    CHECK(ring->radii[0] == radius);
+    float x = 0.0f;
+    float y = 0.0f;
+    X87_SinCosScale(-MATH_PI, radius, &x, &y);
+    CHECK(ring->vertices[1].pos.x == x + 100.0f);
+    CHECK(ring->vertices[0].pos.y == 50.0f);
+    vm.on_tick(&vm);
+    CHECK(ring->radii[0] == radius + ring->drifts[0]);
+    CHECK(ring->vertices[ANM_RING_SPOKES + 1].pos.x == ring->vertices[1].pos.x);
+    CHECK_EQ_INT(ring->vertices[1].color >> 24, 0);
+    CHECK_EQ_INT(ring->vertices[0].color, vm.color);
+    Mem_Free(vm.ring);
+    M_End();
+}
+
+TEST(the_stage_view_feeds_variables_and_the_scroll)
+{
+    M_Begin();
+    const int32_t s = AnmBuilder_BeginScript(m_Anm, 0);
+    M_Instr(s, 7, 0, 3, M_F(10004.0f), M_F(10017.0f), 0, 0, 0);
+    M_Instr(s, 7, 0, 3, M_F(10005.0f), M_F(10021.0f), 0, 0, 0);
+    M_Instr(s, 74, 0, 0, 1, 0, 0, 0, 0);
+    M_Instr(s, 0, 10, 0, 0, 0, 0, 0, 0);
+    AnmBuilder_End(m_Anm, s);
+    CHECK(Result_Log(M_Load("stage_view"), LOG_LEVEL_ERROR));
+    const ANM_STAGE_VIEW view = {
+        .position = { 1.0f, 2.0f, 3.0f },
+        .direction = { 0.0f, 0.0f, 1.0f },
+        .scroll_step = { 0.5f, 0.0f, 0.0f },
+    };
+    Anm_SetStageView(&view);
+    ANM_VM vm = {};
+    Anm_StartScript(&vm, M_SLOT, 0);
+    CHECK(vm.float_vars[0] == 2.0f);
+    CHECK(vm.float_vars[1] == 1.0f);
+    CHECK(vm.follow_scroll);
+    const float before = vm.offset.x;
+    Anm_Step(&vm);
+    CHECK(vm.offset.x == before + 0.5f);
+    Anm_SetStageView(&(ANM_STAGE_VIEW) {});
     M_End();
 }
 

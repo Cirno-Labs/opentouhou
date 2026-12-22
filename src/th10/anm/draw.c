@@ -423,7 +423,7 @@ static void M_DrawProjectedFaded(
         return;
     }
     const uint32_t color = M_Modulate(M_RawColor(vm));
-    const VEC3 delta = Vec3_Sub(M_Position(vm), m_State.camera.position);
+    const VEC3 delta = Vec3_Sub(M_Position(vm), Anm_GetStageView()->position);
     const float fade = M_Fade(Vec3_Length(delta));
     if (fade >= 1.0f) {
         return;
@@ -447,7 +447,7 @@ static void M_DrawProjected3DFaded(ANM_VM *const vm, const ANM_DRAW *const draw)
     GFX_COLOR colors[4];
     for (int32_t i = 0; i < 4; i++) {
         const VEC3 corner = Mat4_TransformCoord(m_Quad[i], &world);
-        const VEC3 delta = Vec3_Sub(corner, m_State.camera.position);
+        const VEC3 delta = Vec3_Sub(corner, Anm_GetStageView()->position);
         const float fade = M_Fade(Vec3_Length(delta));
         uint32_t faded = color;
         if (fade >= 1.0f) {
@@ -540,6 +540,46 @@ static void M_DrawStrip(const ANM_VM *const vm, const ANM_DRAW *const draw)
     }
 }
 
+// Draws vm's ring as a triangle fan around its first vertex.
+static void M_DrawRing(const ANM_VM *const vm, const ANM_DRAW *const draw)
+{
+    const ANM_SPRITE *const sprite = vm->sprite_data;
+    if (vm->ring == nullptr || sprite == nullptr || sprite->texture < 0) {
+        return;
+    }
+    GFX_TEXTURE *const texture = Anm_GetTexture(sprite->texture);
+    if (texture == nullptr) {
+        return;
+    }
+    const GFX_STATE state = {
+        .blend = M_Blend(vm),
+        .color_op = GFX_COLOR_MODULATE,
+        .depth_test = draw->depth_test,
+        .alpha_test = true,
+        .repeat = true,
+        .filter = M_Filter(vm),
+    };
+    const ANM_VERTEX *const vertices = vm->ring->vertices;
+    const int32_t count = ANM_RING_SPOKES + 2;
+    Gfx_SetView(&draw->view);
+    // Each quad is two triangles of the fan, split along the diagonal
+    // from the center, so the fan keeps its shape where it is not convex.
+    for (int32_t i = 1; i + 1 < count; i += 2) {
+        const int32_t last = i + 2 < count ? i + 2 : i + 1;
+        const int32_t corners[4] = { i, 0, last, i + 1 };
+        GFX_VERTEX quad[4];
+        for (int32_t c = 0; c < 4; c++) {
+            const ANM_VERTEX *const from = &vertices[corners[c]];
+            quad[c] = (GFX_VERTEX) {
+                from->pos,
+                M_Unpack(from->color),
+                { from->u, from->v },
+            };
+        }
+        Gfx_DrawQuad(&state, texture, quad, M_Id(vm, draw, (uint32_t)i / 2));
+    }
+}
+
 ANM_DRAW Anm_GetScreenDraw(void)
 {
     ANM_DRAW draw = {
@@ -596,6 +636,10 @@ void Anm_ResetColorModulation(void)
 
 void Anm_DrawSprite(ANM_VM *const vm, const ANM_DRAW *const draw)
 {
+    if (vm->draw_mode == ANM_DRAW_MODE_RING) {
+        M_DrawRing(vm, draw);
+        return;
+    }
     if (!M_Visible(vm)) {
         return;
     }

@@ -193,6 +193,8 @@ static void M_RemoveVm(ANM_VM *const vm)
     M_Unlink(vm);
     Mem_Free(vm->strip);
     vm->strip = nullptr;
+    Mem_Free(vm->ring);
+    vm->ring = nullptr;
     if (M_InPool(vm)) {
         m_State->pool_used[vm - m_State->pool] = false;
         Anm_InitVm(vm);
