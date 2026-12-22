@@ -43,6 +43,14 @@ ANM_VM *Anm_Find(ANM_ID id);
 // a child itself, and sets *id to 0.
 void Anm_Remove(ANM_ID *id);
 
+// Sends interrupt to the VM that id names, and to its children unless it
+// is a child itself. Does nothing when id names no VM.
+void Anm_Interrupt(ANM_ID id, int16_t interrupt);
+
+// Like Anm_Interrupt, and steps each VM it sends interrupt to at once, so
+// that the interrupt shows this frame.
+void Anm_InterruptNow(ANM_ID id, int16_t interrupt);
+
 // Marks every VM of both lists that runs a script of the file in slot for
 // removal.
 void Anm_RemoveFile(int32_t slot);

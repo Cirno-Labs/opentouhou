@@ -377,6 +377,35 @@ TEST(a_cached_load_keeps_the_file_in_its_slot)
     M_End();
 }
 
+TEST(an_interrupt_reaches_a_vm_and_its_children)
+{
+    M_Begin();
+    const int32_t s = AnmBuilder_BeginScript(m_Anm, 0);
+    M_Instr(s, M_STOP, 0, 0, 0, 0, 0, 0, 0);
+    M_Instr(s, M_LABEL, 0, 0, 4, 0, 0, 0, 0);
+    M_Instr(s, 6, 0, 1, 10000, 7, 0, 0, 0);
+    M_Instr(s, M_STOP, 0, 0, 0, 0, 0, 0, 0);
+    AnmBuilder_End(m_Anm, s);
+    CHECK(Result_Log(M_Load("interrupt_tree"), LOG_LEVEL_ERROR));
+    const ANM_ID parent = Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, M_SLOT, 0, 4);
+    const ANM_ID child =
+        Anm_SpawnChild(Anm_Find(parent), ANM_SPAWN_PRIMARY_BACK, 0);
+    Anm_Interrupt(parent, 4);
+    CHECK_EQ_INT(Anm_Find(parent)->pending_interrupt, 4);
+    CHECK_EQ_INT(Anm_Find(child)->pending_interrupt, 4);
+    CHECK_EQ_INT(Anm_Find(parent)->int_vars[0], 0);
+    // A child passes it to no one, and stepping shows it at once.
+    Anm_Find(parent)->pending_interrupt = 0;
+    Anm_Find(child)->pending_interrupt = 0;
+    Anm_InterruptNow(child, 4);
+    CHECK_EQ_INT(Anm_Find(parent)->pending_interrupt, 0);
+    CHECK_EQ_INT(Anm_Find(child)->int_vars[0], 7);
+    Anm_InterruptNow(parent, 4);
+    CHECK_EQ_INT(Anm_Find(parent)->int_vars[0], 7);
+    Anm_Interrupt(0, 4);
+    M_End();
+}
+
 TEST(removing_or_freeing_a_file_removes_the_vms_that_run_it)
 {
     M_Begin();

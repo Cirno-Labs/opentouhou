@@ -156,6 +156,41 @@ void Anm_Remove(ANM_ID *const id)
     }
 }
 
+// Sends interrupt to the VM that id names and its children, as
+// Anm_Interrupt, stepping each when step is set.
+static void M_Interrupt(
+    const ANM_ID id, const int16_t interrupt, const bool step)
+{
+    ANM_VM *const vm = Anm_Find(id);
+    if (vm == nullptr) {
+        return;
+    }
+    vm->pending_interrupt = interrupt;
+    if (step) {
+        Anm_Step(vm);
+    }
+    if (vm->prev_child != nullptr) {
+        return;
+    }
+    for (ANM_VM *child = vm->next_child; child != nullptr;
+         child = child->next_child) {
+        child->pending_interrupt = interrupt;
+        if (step) {
+            Anm_Step(child);
+        }
+    }
+}
+
+void Anm_Interrupt(const ANM_ID id, const int16_t interrupt)
+{
+    M_Interrupt(id, interrupt, false);
+}
+
+void Anm_InterruptNow(const ANM_ID id, const int16_t interrupt)
+{
+    M_Interrupt(id, interrupt, true);
+}
+
 void Anm_RemoveFile(const int32_t slot)
 {
     for (ANM_VM *vm = m_State->primary_head; vm != nullptr; vm = vm->next) {
