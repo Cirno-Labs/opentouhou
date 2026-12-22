@@ -1,0 +1,55 @@
+#pragma once
+
+#include "th10/anm/vm.h"
+
+#include "core/base/memory.h"
+
+#include <stdint.h>
+
+#define ANM_POOL_SIZE 0x1000
+// The primary list draws in ANM_LAYER_COUNT layers; the secondary list draws
+// as one more, ANM_LAYER_SECONDARY.
+#define ANM_LAYER_COUNT 19
+#define ANM_LAYER_SECONDARY ANM_LAYER_COUNT
+
+// Picks a list and an end of it for Anm_Spawn. The secondary list is
+// updated and drawn apart from the primary one.
+typedef enum {
+    ANM_SPAWN_PRIMARY_BACK,
+    ANM_SPAWN_PRIMARY_FRONT,
+    ANM_SPAWN_SECONDARY_BACK,
+    ANM_SPAWN_SECONDARY_FRONT,
+} ANM_SPAWN;
+
+// Sets up the VM pool, allocated from allocator.
+void Anm_Init(const ALLOCATOR *allocator);
+
+// Releases every VM, file and texture.
+void Anm_Shutdown(void);
+
+// Takes a VM from the pool, starts script of the file in slot on it at the
+// origin, drawn in layer, and puts it on the list that spawn names.
+// Returns its id.
+ANM_ID Anm_Spawn(ANM_SPAWN spawn, int32_t slot, int32_t script, int32_t layer);
+
+// Like Anm_Spawn with vm's file and layer, and makes the new VM a child of
+// vm that starts at its position and offset.
+ANM_ID Anm_SpawnChild(ANM_VM *vm, ANM_SPAWN spawn, int32_t script);
+
+// Returns the VM of a list that id names, or nullptr for none.
+ANM_VM *Anm_Find(ANM_ID id);
+
+// Marks the VM that *id names for removal, with its children unless it is
+// a child itself, and sets *id to 0.
+void Anm_Remove(ANM_ID *id);
+
+// Steps every VM of the primary list, removes those marked for removal or
+// whose script ended, and lists the others in their layers.
+void Anm_UpdatePrimary(void);
+
+// The same for the secondary list, which lists its VMs in
+// ANM_LAYER_SECONDARY.
+void Anm_UpdateSecondary(void);
+
+// Returns the first VM of layer as the last update listed it, or nullptr.
+ANM_VM *Anm_GetLayer(int32_t layer);

@@ -1,7 +1,12 @@
 th10_lib = static_library(
   'th10_lib',
+  'anm/file.c',
+  'anm/lists.c',
+  'anm/texture.c',
+  'anm/vm.c',
   'buttons.c',
   'data.c',
+  'frame_timer.c',
   'game.c',
   'game_time.c',
   'settings.c',
@@ -9,7 +14,9 @@ th10_lib = static_library(
   implicit_include_directories: false,
   dependencies: [core_dep],
   link_with: [
+    stg_angle_lib,
     stg_chain_lib,
+    stg_random_lib,
     stg_tha1_lib,
   ],
 )
