@@ -634,6 +634,46 @@ TEST(the_spell_score_draws_its_digits_by_sprite_data)
     M_TearDown();
 }
 
+// Moves the spell score bar to x, draws a tick and returns the index of
+// the quad of the bonus's last digit.
+static int32_t M_DrawLastDigit(const float x)
+{
+    ANM_VM *const bar = (ANM_VM *)&g_GuiDraw->spell_score_bar;
+    bar->pos.x = x;
+    M_Draw();
+    const ANM_VM *const digit = &g_GuiDraw->spell_score_digit;
+    const uint64_t first = (uint64_t)digit->presentation_generation << 32;
+    int32_t index = -1;
+    for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
+        const uint64_t id = GfxRecorder_QuadId(i);
+        if (id >> 32 == first >> 32) {
+            // The bonus has 8 places, then 2 each for the counts.
+            CHECK(id - first < 12);
+            if (id - first == 7) {
+                index = i;
+            }
+        }
+    }
+    CHECK(index >= 0);
+    return index;
+}
+
+TEST(the_spell_score_digits_blend_between_ticks)
+{
+    M_SetUp("spell_score_blend", 1);
+    Gui_ShowSpellCardName(-1, "Moon Sign");
+    GuiSetup_Run(1);
+    fake_Enemies.spell_card.capturable = true;
+    fake_Enemies.spell_card.bonus = 1234000;
+    int32_t index = M_DrawLastDigit(200.0f);
+    const float old = GfxRecorder_Quad(index)->vertices[0].position.x;
+    index = M_DrawLastDigit(220.0f);
+    const float now = GfxRecorder_Quad(index)->vertices[0].position.x;
+    CHECK(now == old + 20.0f);
+    CHECK(GfxRecorder_Blend(0.5f, index)[0].position.x == old + 10.0f);
+    M_TearDown();
+}
+
 TEST(a_notice_shows_for_180_frames)
 {
     M_SetUp("notice_frames", 1);

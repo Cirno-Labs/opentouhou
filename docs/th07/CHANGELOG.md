@@ -82,6 +82,8 @@
   smoothly.
 - Fixed faint noise in the colors of the stage backgrounds, which
   took their color a hair differently from the original.
+- Fixed the spell card bonus and counts on the spell card's bar,
+  which moved in steps at high frame rates instead of smoothly.
 
 ## 1.1.0 (2026-12-14)
 
