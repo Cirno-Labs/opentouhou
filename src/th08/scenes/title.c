@@ -953,7 +953,7 @@ static void M_DrawReplays(const M_TITLE *const title)
         Ascii_SetColor(COLOR_WHITE);
         Ascii_SetHighlight(false);
         if (isnan(summary->slowdown) && signbit(summary->slowdown)) {
-            Ascii_AddString(g_Menu->sprites[0x4e].pos, "       -nan(ind)%");
+            Ascii_AddString(g_Menu->sprites[0x4e].pos, "       -nan%");
         } else {
             Ascii_AddFormat(
                 g_Menu->sprites[0x4e].pos, g_Strings[STRING_MENU_SLOWDOWN],

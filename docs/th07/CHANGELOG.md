@@ -9,6 +9,8 @@
   another screen, such as the score screen, the music room or a game.
 - Changed how the game frees its sound effects when it quits: all at
   once instead of one by one, so it quits a little sooner.
+- Changed the replay menu's undefined slowdown value to read `-nan%`
+  on every platform, where the original shows a garbled `-1.#IO%`.
 - Fixed the replay menu's date of a replay whose date fills all six
   bytes, which dropped the last character the original shows.
 - Fixed faint noise in the stage backgrounds, such as stage 4's
@@ -18,8 +20,6 @@
 - Fixed the English patch's katakana and other Japanese text in an
   English line, which was drawn a little smaller than in the original,
   so the rest of the line was a pixel off.
-- Fixed the replay menu's undefined slowdown value, which showed a
-  shorter label than in the original.
 - Fixed a stage tint, such as a bomb's, that could stay on for one more
   frame after it ended.
 - Fixed the key configuration, where a joystick button did not swap with
