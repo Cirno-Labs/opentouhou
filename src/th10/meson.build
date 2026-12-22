@@ -5,6 +5,7 @@ th10_lib = static_library(
   'game.c',
   'game_time.c',
   'settings.c',
+  'strings.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
   link_with: [
