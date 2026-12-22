@@ -9,6 +9,8 @@
   another screen, such as the score screen, the music room or a game.
 - Changed how the game frees its sound effects when it quits: all at
   once instead of one by one, so it quits a little sooner.
+- Fixed the replay menu's date of a replay whose date fills all six
+  bytes, which dropped the last character the original shows.
 - Fixed the English patch's katakana and other Japanese text in an
   English line, which was drawn a little smaller than in the original,
   so the rest of the line was a pixel off.
