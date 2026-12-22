@@ -61,6 +61,7 @@ th10_tests = {
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th10/menu': {'deps': [test_deps]},
     'th10/render': {
       'sources': th10_data + [
         'th10_anm_builder.c',
