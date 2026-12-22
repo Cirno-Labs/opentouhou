@@ -319,6 +319,49 @@ class CompareRetailTest(unittest.TestCase):
         self.assertNotIn("--fast", retail)
         self.assertNotIn("--fast", native)
 
+    def test_run_with_dump_draws_brings_both_sides_draws_to_the_flat_folder(
+        self,
+    ) -> None:
+        self.make_case("short", 120)
+        commands = []
+
+        def popen(command, **kwargs):
+            commands.append(command)
+            out = Path(command[command.index("--out") + 1])
+            out.mkdir(parents=True, exist_ok=True)
+            (out / "draws.txt").write_text(f"{out.name}\n")
+            if out.name == "native":
+                (out / "report.ini").write_text(
+                    "[lockstep]\nframes = 2\ndifferent_frames = 0\n"
+                )
+            proc = mock.Mock()
+            proc.wait.return_value = 0
+            return proc
+
+        flat = self.dir / "flat"
+        with mock.patch.object(MODULE.subprocess, "Popen", popen):
+            status, _ = main(
+                "run",
+                self.grid,
+                self.dir / "cases",
+                "--backend",
+                "dosbox",
+                "--data",
+                self.dir,
+                "--dump-draws",
+                "60",
+                "--flat",
+                flat,
+            )
+        self.assertEqual(status, 0)
+        for command in commands:
+            self.assertEqual(command[command.index("--dump-draws") + 1], "60")
+        for side in ("retail", "native"):
+            draws = flat / "grid" / f"short.draws.{side}.txt"
+            self.assertEqual(draws.read_text(), f"{side}\n")
+        copy = MODULE.read_run(flat / "grid")
+        self.assertEqual(sorted(copy["short"].draws), ["native", "retail"])
+
     def test_run_with_flat_also_writes_the_flat_folder(self) -> None:
         self.make_case("short", 120)
 

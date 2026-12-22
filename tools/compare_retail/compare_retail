@@ -24,11 +24,12 @@ skips it.
 
 export copies runs into flat folders, one per run, that need no tools to
 read, and run --flat does so as it ends: summary.txt with a row per case,
-and per case CASE.report.ini, CASE.frames.txt (every differing frame)
-and the kept pairs as
-CASE_FFFFFF_original.png, _port.png and _delta.png. A file whose bytes
-did not change keeps its mtime, so rsync skips it. summary writes a
-flat folder's summary.txt again, after its cases changed.
+and per case CASE.report.ini, CASE.frames.txt (every differing frame),
+the kept pairs as CASE_FFFFFF_original.png, _port.png and _delta.png,
+and the draws of run --dump-draws as CASE.draws.retail.txt and
+.native.txt. A file whose bytes did not change keeps its mtime, so
+rsync skips it. summary writes a flat folder's summary.txt again, after
+its cases changed.
 
 view shows a run, as run or export wrote it, in a browser: its cases,
 every differing frame worst first, and the kept pairs side by side with
@@ -158,6 +159,8 @@ def lockstep_argv(
         argv += ["--patches", str(args.patches)]
     if args.shots is not None:
         argv += ["--shots", args.shots]
+    if args.dump_draws is not None:
+        argv += ["--dump-draws", str(args.dump_draws)]
     if side == "retail":
         argv += ["--backend", args.backend]
         if args.backend == "retail" and args.thcrap is not None:
@@ -475,6 +478,8 @@ def stored_case(
         argv += ["--patches", str(args.patches)]
     if args.native_program is not None:
         argv += ["--program", str(args.native_program)]
+    if args.dump_draws is not None:
+        argv += ["--dump-draws", str(args.dump_draws)]
     logs = {"native": args.grid / f"{name}.native.log"}
     started = time.monotonic()
     status = run_process(argv, logs["native"], os.environ.copy(), args.timeout)
@@ -585,6 +590,8 @@ class RunCase:
     complete: bool
     # The images of each kept pair, by frame and side.
     pairs: dict[int, dict[str, Path]] = field(default_factory=dict)
+    # The draws.txt of each side that dumped its draws, by side.
+    draws: dict[str, Path] = field(default_factory=dict)
 
 
 def read_run(run: Path) -> dict[str, RunCase]:
@@ -607,7 +614,9 @@ def read_run(run: Path) -> dict[str, RunCase]:
             }
             pairs[int(delta.stem)] = {s: p for s, p in sides.items() if p.is_file()}
         found = frames if frames.is_file() else None
-        cases[native.parent.name] = RunCase(report, found, complete, pairs)
+        draws = {side: native.parent / side / "draws.txt" for side in SIDES}
+        draws = {side: path for side, path in draws.items() if path.is_file()}
+        cases[native.parent.name] = RunCase(report, found, complete, pairs, draws)
     if cases:
         return cases
     for report in sorted(run.glob("*.report.ini")):
@@ -623,6 +632,11 @@ def read_run(run: Path) -> dict[str, RunCase]:
         m = FLAT_PAIR.fullmatch(image.name)
         if m and m[1] in cases:
             cases[m[1]].pairs.setdefault(int(m[2]), {})[m[3]] = image
+    for name, case in cases.items():
+        for side in SIDES:
+            draws = run / f"{name}.draws.{side}.txt"
+            if draws.is_file():
+                case.draws[side] = draws
     return cases
 
 
@@ -745,11 +759,14 @@ def export_run(run: Path, out: Path) -> int:
         for frame, sides in case.pairs.items():
             for side, image in sides.items():
                 files[f"{name}_{frame:06d}_{side}.png"] = image
+        for side, draws in case.draws.items():
+            files[f"{name}.draws.{side}.txt"] = draws
         # A case run again replaces its own files, and only those, so a
         # folder can take fixed cases one at a time.
         for old in out.glob(f"{name}[._]*"):
             pair = FLAT_PAIR.fullmatch(old.name)
-            texts = (f"{name}.report.ini", f"{name}.frames.txt")
+            texts = [f"{name}.report.ini", f"{name}.frames.txt"]
+            texts += [f"{name}.draws.{side}.txt" for side in SIDES]
             mine = (pair and pair[1] == name) or old.name in texts
             if mine and old.name not in files:
                 old.unlink()
@@ -904,6 +921,13 @@ def main(argv: list[str] | None = None) -> int:
         metavar="STORE",
         help="play only the port and compare it with the frames that capture "
         "stored in STORE",
+    )
+    run_parser.add_argument(
+        "--dump-draws",
+        type=int,
+        metavar="FRAME",
+        help="each side writes the draws of this frame, which must be "
+        "compared, to its draws.txt",
     )
     run_parser.add_argument(
         "--flat", type=Path, help="also copy the run into OUT/RUN, flat"
