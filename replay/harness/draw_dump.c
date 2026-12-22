@@ -36,6 +36,19 @@ void DrawDump_Draw(
     M_Matrix(file, "projection", projection);
 }
 
+void DrawDump_Stage(
+    FILE *const file, const uint32_t factor, const uint32_t color_op,
+    const uint32_t color_arg1, const uint32_t color_arg2,
+    const uint32_t alpha_op, const uint32_t alpha_arg1,
+    const uint32_t alpha_arg2)
+{
+    fprintf(
+        file, "stage factor %08x color %x %x %x alpha %x %x %x\n",
+        (unsigned)factor, (unsigned)color_op, (unsigned)color_arg1,
+        (unsigned)color_arg2, (unsigned)alpha_op, (unsigned)alpha_arg1,
+        (unsigned)alpha_arg2);
+}
+
 void DrawDump_Vertex(
     FILE *const file, const float x, const float y, const float z,
     const float u, const float v, const uint32_t color)
