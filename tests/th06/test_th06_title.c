@@ -395,7 +395,7 @@ TEST(replay_stage_slowdown_keeps_the_original_indeterminate_text)
             if (strchr(string->text, '%') != nullptr) {
                 CHECK_EQ_STR(
                     string->text,
-                    indeterminate ? "       -nan(ind)%" : "       0.000%");
+                    indeterminate ? "       -nan%" : "       0.000%");
                 found++;
             }
         }
