@@ -6,9 +6,17 @@
 
 // buttons is the word of the menus' input, as the calc reads it. rng is
 // the gameplay RNG and effect_rng the effects' and ANM's, each its seed and
-// the count of values it generated.
+// the count of values it generated. scene is the original's main mode,
+// screen, phase and cursor the title's (th10/menu.h), 0 without a title.
 #define TH10_CALC_FIELDS(X)                                                    \
     X(buttons, U32)                                                            \
+    X(scene, I32)                                                              \
+    X(screen, I32)                                                             \
+    X(phase, I32)                                                              \
+    X(cursor, I32)                                                             \
+    X(character, I32)                                                          \
+    X(shot_type, I32)                                                          \
+    X(difficulty, I32)                                                         \
     X(game_speed, F32)                                                         \
     X(rng_seed, U32)                                                           \
     X(rng_generated, U32)                                                      \
