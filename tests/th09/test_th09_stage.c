@@ -255,6 +255,25 @@ TEST(a_jump_ends_the_update_run_of_the_script)
     M_Teardown();
 }
 
+TEST(the_circle_shake_tilts_from_the_sine_rounded_to_a_float)
+{
+    const STAGE_INSTR script[] = {
+        {
+            .frame = 0,
+            .opcode = STAGE_OP_SHAKE,
+            .args = { M_Bits(STAGE_SHAKE_CIRCLE), 0.0f, 0.0f },
+        },
+        m_End,
+    };
+    M_Setup("circle tilt", script, 2);
+    M_Run(370);
+    // At frame 369, rounding the product of the unrounded sine gives
+    // 0x3db967a0.
+    const STAGE_CAMERA *const camera = &g_Stages[SIDE_P2].camera.current;
+    CHECK(camera->up.x == M_Bits(0x3db9679f));
+    M_Teardown();
+}
+
 TEST(the_circle_shake_moves_the_eye_around)
 {
     const STAGE_INSTR script[] = {

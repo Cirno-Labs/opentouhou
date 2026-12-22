@@ -846,7 +846,8 @@ static void M_Shake(STAGE *const stage)
         const float angle = M_ShakeAngle(stage, period);
         camera->offset.x = M_ScaledSin(angle, 30.0f);
         camera->offset.z = M_ScaledCos(angle, 30.0f);
-        camera->up.x = -M_ScaledSin(angle, 0.1f);
+        // The original tilts from the sine it stored as a float.
+        camera->up.x = X87_Sin(angle) * -0.1f;
         break;
     }
     default:
