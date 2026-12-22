@@ -45,6 +45,8 @@
 - Fixed the spell card gauges in the spell practice menu, and the
   scroll of the enemies' trails and some effects, which stepped once a
   frame of the game while the rest moved smoothly at high refresh rates.
+- Fixed the "Now Loading" text after an info screen of the title, which
+  faded out a step late and on a different frame of its animation.
 
 ## 1.0.0 (2026-12-18)
 

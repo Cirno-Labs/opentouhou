@@ -16,6 +16,9 @@ typedef struct {
     bool running[M_SPRITE_COUNT];
     bool shown; // started and not stopped yet
     bool stopping; // Loading_Stop came; the next Loading_Step sends it
+    // A load's calcs ran but the one that sees the scene loaded, which
+    // waits for the stop that ends the load.
+    bool load_ending;
 } M_LOADING;
 
 static M_LOADING m_Loading;
@@ -73,18 +76,9 @@ void Loading_Start(const VEC3 pos)
     loading->stopping = false;
 }
 
-void Loading_Stop(void)
+// Steps the sprites as a calc, sending them a stop that came.
+static void M_StepCalc(M_LOADING *const loading)
 {
-    M_LOADING *const loading = &m_Loading;
-    if (loading->shown) {
-        loading->shown = false;
-        loading->stopping = true;
-    }
-}
-
-void Loading_Step(void)
-{
-    M_LOADING *const loading = &m_Loading;
     if (loading->stopping) {
         for (int32_t i = 0; i < M_SPRITE_COUNT; i++) {
             loading->sprites[i].pending_interrupt = 1;
@@ -94,13 +88,43 @@ void Loading_Step(void)
     M_StepSprites(loading);
 }
 
+// Runs the calc that sees a load's scene loaded, if it waits.
+static void M_EndLoad(M_LOADING *const loading)
+{
+    if (loading->load_ending) {
+        loading->load_ending = false;
+        M_StepCalc(loading);
+    }
+}
+
+void Loading_Stop(void)
+{
+    M_LOADING *const loading = &m_Loading;
+    if (loading->shown) {
+        loading->shown = false;
+        loading->stopping = true;
+        M_EndLoad(loading);
+    }
+}
+
+void Loading_Step(void)
+{
+    M_LOADING *const loading = &m_Loading;
+    M_EndLoad(loading);
+    M_StepCalc(loading);
+}
+
 void Loading_RunLoadCalcs(const int32_t calcs)
 {
+    M_LOADING *const loading = &m_Loading;
     for (int32_t calc = 1; calc < calcs; calc++) {
-        M_StepSprites(&m_Loading);
+        M_StepSprites(loading);
     }
     if (calcs > 0) {
-        Loading_Step();
+        loading->load_ending = true;
+        if (loading->stopping || !loading->shown) {
+            M_EndLoad(loading);
+        }
     }
 }
 

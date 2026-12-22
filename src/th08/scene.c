@@ -111,7 +111,11 @@ static CHAIN_STATUS M_Calc(void *const arg)
     // and a tint kept past its last stage draw ends with that frame.
     Anm_SetShake(0.0f, 0.0f);
     Anm_ResetColorModulation();
-    Loading_Step();
+    // The original shows the title's info screens inside one calc, which
+    // steps the loading sprites no further.
+    if (!Title_IsSplashing()) {
+        Loading_Step();
+    }
     if (!g_Gameplay->calc_dropped) {
         Buttons_Update();
     } else {
