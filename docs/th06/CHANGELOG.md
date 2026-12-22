@@ -2,84 +2,43 @@
 
 ## Unreleased
 
-- Added `--tick-rate` to run the game slowly, which shows the
-  smoothing between frames on a 60 Hz or 30 Hz screen.
-- Changed how the game frees its sound effects when it quits: all at
-  once instead of one by one, so it quits a little sooner.
-- Changed the replay menu's undefined slowdown value to read `-nan%`
-  on every platform, where the original shows a garbled `-1.#IO%`.
-- Fixed faint noise in the spell card backgrounds and other rotated
-  sprites, which were placed on the screen another way than in the
-  original and so sampled their textures a hair differently.
-- Fixed the values at the right of the screen, such as the score and
-  the power bar, which were a shade off the original's: like the
-  original, the game now draws them over what the screen showed
-  before, and most of them only when they change.
-- Fixed the English patch's katakana and other Japanese text in an
-  English line, which was drawn a little smaller than in the original,
-  so the rest of the line was a pixel off.
-- Fixed a one-frame blank screen when leaving the music room.
-- Fixed the key configuration, where a joystick button did not swap with
-  a row that showed the same number.
-- Fixed the soft edges of the game's text, such as spell card names,
-  which were blurrier than in the original.
-- Fixed the strokes of the game's bold text, such as spell card names,
-  whose horizontal lines were thinner and dimmer than in the original.
-- Fixed the soft edges of the game's text, such as spell card names,
-  whose blend with the shadow behind was a shade lighter than in the
-  original.
-- Fixed the soft edges of the game's text, such as spell card names,
-  where a few pixels of each letter were a shade off the original's.
-- Fixed the width of the English patch's text, such as spell card
-  names, which was a few pixels wider than in the original.
-- Fixed the soft edges of some sprites, which differed slightly from
-  the original's.
-- Fixed the number of the menu button of a gamepad in the key
-  configuration, which showed 07 instead of the original's 04.
-- Fixed the edges of the play area while a bomb shakes the screen,
-  which the bomb's shade darkened, unlike the original.
-- Fixed the columns of yellow lights in stage 3's background, which
-  the original hides behind the ground.
-- Fixed the width of the English patch's lines that hold a symbol, such
-  as an arrow, which were a few pixels wider than in the original.
-- Fixed the loading of a damaged sprite file, which took gigabytes of
-  memory before it failed: it now fails at once.
-- Fixed a few pixels of the game's text, such as spell card names, and
-  of shrunk screen captures, whose color was a shade off from the
-  original.
-- Fixed the lowest row of letters that reach below the line, such as
-  the tail of y in spell card names and music room comments, which
-  was dimmer than in the original.
-- Fixed the letter pairs of the English patch's endings, such as fi
-  and ky, which the original joins into one narrower letter.
-- Fixed the italic words of the English patch's text, which leaned
-  less than in the original and left a wider space after them.
-- Fixed the 3D stage backgrounds and sprites, which were projected
-  onto the screen with slightly different rounding from the original,
-  so their edges could sit a pixel off.
-- Fixed the smoothing between frames at high refresh rates, where the
-  camera of a new screen or stage could slide in from the one before,
-  or one part of the screen could slide toward another.
-- Fixed 3D sprites and stage objects that turn, which shrank between
-  frames in the smoothing at high refresh rates.
-- Fixed fading sprites, which faded in steps of a frame of the game
-  while they moved smoothly at high refresh rates.
-- Fixed scrolling textures, such as those of the stage backgrounds,
-  which scrolled in steps of a frame of the game while the rest moved
-  smoothly at high refresh rates.
-- Fixed the boss's "Enemy" label and health bar above the play area,
-  which moved in steps at high frame rates instead of smoothly.
-- Fixed the dialogue box as it opens and the power gauge, which grew
-  in steps at high frame rates instead of smoothly.
-- Fixed faint noise in the colors of sprites, which took their color
-  a hair differently from the original.
-- Fixed item score numbers drawn over the top edge of the play area
-  while the screen shakes, where the original hides them behind what
-  was drawn there the frame before.
-- Fixed the size and place of sprites set in the 3D scene, which
-  could be a pixel off the original's.
-- Fixed the place of some effects that circle around a point in 3D,
-  which could be a pixel off the original's.
+- Added `--tick-rate` to run the game slowly, to see the smoothing.
+- Changed the sound effects to free all at once on quit, which is
+  faster.
+- Changed the replay menu's undefined slowdown to read `-nan%`, where
+  the original shows a garbled `-1.#IO%`.
+- Improved the smoothing at high refresh rates of:
+  - fading sprites;
+  - scrolling textures, such as the stage backgrounds;
+  - the boss's "Enemy" label and health bar;
+  - the dialogue box as it opens;
+  - the power gauge;
+  - 3D sprites that turn, which also shrank between frames.
+- Fixed the smoothing at high refresh rates sliding the camera in from
+  the previous screen.
+- Fixed text that differed slightly from the original's:
+  - soft letter edges, such as in spell card names;
+  - thin and dim strokes of bold text;
+  - dim bottom row of letters such as y;
+  - English lines a few pixels too wide;
+  - small Japanese text in English lines;
+  - English letter pairs such as fi, which the original joins;
+  - English italics leaning too little.
+- Fixed drawing that differed slightly from the original's:
+  - the score, power and other values at the right;
+  - faint noise in rotated sprites such as spell card backgrounds;
+  - faint noise in sprite colors and edges;
+  - 3D backgrounds and sprites a pixel off;
+  - effects circling in 3D a pixel off;
+  - stage 3's columns of yellow lights, hidden in the original;
+  - the play area's edges darkened by a bomb's screen shake;
+  - item scores over the play area's top edge during a shake;
+  - colors of shrunk screen captures.
+- Fixed the menus:
+  - a one-frame blank screen when leaving the music room;
+  - key configuration rows with the same number not swapping;
+  - the key configuration's menu button showing 07, not 04.
+- Fixed a damaged sprite file taking gigabytes of memory to fail.
 
 ## 1.1.0 (2026-12-14)
 
