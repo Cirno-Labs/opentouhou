@@ -332,6 +332,7 @@ static void M_DropItems(PLAYER_RESULT *const result)
         Session_SetPower(0);
         Session_EndExtends();
     }
+    Gui_RedrawHudValue(GUI_HUD_POWER);
     Session_SubRank(1600);
 }
 

@@ -3,6 +3,7 @@
 #include "th06/ascii.h"
 #include "th06/buttons.h"
 #include "th06/game_time.h"
+#include "th06/gui.h"
 #include "th06/playfield.h"
 #include "th06/scenes/game_over.h"
 #include "th06/session.h"
@@ -28,6 +29,7 @@ static int32_t m_StartCount;
 static ANM_VM *m_StartVms[8];
 static int32_t m_StartScripts[8];
 static int32_t m_SetSprite;
+static uint32_t m_RedrawnValues; // a bit per GUI_HUD_VALUE
 
 static void M_Reset(void)
 {
@@ -37,6 +39,7 @@ static void M_Reset(void)
     Session_Reset();
     Buttons_Clear();
     m_Requested = M_NO_EVENT;
+    m_RedrawnValues = 0;
     m_PopCount = 0;
     m_ShownAtRequest = 0;
     m_ContinueAtRequest = false;
@@ -84,6 +87,11 @@ bool Anm_Step(ANM_VM *const vm)
 {
     m_Steps[m_StepCount++ % 16] = vm;
     return false;
+}
+
+void Gui_RedrawHudValue(const GUI_HUD_VALUE value)
+{
+    m_RedrawnValues |= 1u << value;
 }
 
 void Anm_SetSprite(ANM_VM *const vm, const int32_t sprite)
@@ -258,6 +266,7 @@ TEST(continuing_restores_start_resources_and_preserves_totals_and_rank)
     CHECK_EQ_INT(g_Session->player.graze_total, 1234);
     CHECK_EQ_INT(g_Session->player.point_items_total, 999);
     CHECK_EQ_INT(g_Session->rank.value, 18);
+    CHECK_EQ_INT(m_RedrawnValues, (1u << GUI_HUD_VALUE_COUNT) - 1);
     CHECK_EQ_INT(m_Requested, M_NO_EVENT);
 }
 

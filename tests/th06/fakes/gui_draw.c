@@ -9,3 +9,11 @@ RESULT Gui_RegisterDraw(void)
 void Gui_RemoveDraw(void)
 {
 }
+
+void Gui_RedrawHud(void)
+{
+}
+
+void Gui_RedrawHudValue(const GUI_HUD_VALUE value)
+{
+}

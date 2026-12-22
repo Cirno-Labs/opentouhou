@@ -1927,3 +1927,57 @@ TEST(center_spell_bonus_label_centers_the_translated_spell_bonus_label)
     GfxRecorder_Stop();
     M_Teardown();
 }
+
+// Draws one tick and returns whether it drew the power bar.
+static bool M_DrawsPowerBar(void)
+{
+    M_DrawTick();
+    for (int32_t i = 0; i < GfxRecorder_QuadCount(); i++) {
+        const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(i);
+        if (quad->texture == nullptr && quad->vertices[0].position.x == 496.0f
+            && quad->vertices[0].position.y == 186.0f) {
+            return true;
+        }
+    }
+    return false;
+}
+
+TEST(the_power_bar_draws_in_the_frame_it_changes_and_the_next)
+{
+    GfxRecorder_Start();
+    M_Setup("hud_power");
+    Session_SetPower(10);
+    for (int32_t i = 0; i < 4; i++) {
+        CHECK(M_DrawsPowerBar());
+    }
+    CHECK(!M_DrawsPowerBar());
+    Session_SetPower(20);
+    CHECK(M_DrawsPowerBar());
+    CHECK(M_DrawsPowerBar());
+    CHECK(!M_DrawsPowerBar());
+    Gui_RedrawHudValue(GUI_HUD_POWER);
+    CHECK(M_DrawsPowerBar());
+    CHECK(M_DrawsPowerBar());
+    CHECK(!M_DrawsPowerBar());
+    GfxRecorder_Stop();
+    M_Teardown();
+}
+
+// The frame draws for 3 frames, and the values it marks for one more.
+TEST(a_hud_redraw_draws_every_value_for_4_frames)
+{
+    GfxRecorder_Start();
+    M_Setup("hud_redraw");
+    Session_SetPower(10);
+    for (int32_t i = 0; i < 4; i++) {
+        CHECK(M_DrawsPowerBar());
+    }
+    CHECK(!M_DrawsPowerBar());
+    Gui_RedrawHud();
+    for (int32_t i = 0; i < 4; i++) {
+        CHECK(M_DrawsPowerBar());
+    }
+    CHECK(!M_DrawsPowerBar());
+    GfxRecorder_Stop();
+    M_Teardown();
+}

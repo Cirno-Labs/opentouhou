@@ -9,6 +9,10 @@
 - Fixed faint noise in the spell card backgrounds and other rotated
   sprites, which were placed on the screen another way than in the
   original and so sampled their textures a hair differently.
+- Fixed the values at the right of the screen, such as the score and
+  the power bar, which were a shade off the original's: like the
+  original, the game now draws them over what the screen showed
+  before, and most of them only when they change.
 - Fixed the English patch's katakana and other Japanese text in an
   English line, which was drawn a little smaller than in the original,
   so the rest of the line was a pixel off.
