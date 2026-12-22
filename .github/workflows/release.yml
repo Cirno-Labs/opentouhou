@@ -240,7 +240,15 @@ jobs:
       - games_win_test
       - games_mac
       - games_web
-    if: ${{ !failure() && !cancelled() && needs.plan.outputs.games != '' }}
+    # A cancelled build counts as neither failed nor cancelled here, so each
+    # platform must have succeeded.
+    if: >-
+      ${{ !cancelled() && needs.plan.outputs.games != ''
+      && needs.games_linux.result == 'success'
+      && needs.games_win.result == 'success'
+      && needs.games_win_test.result == 'success'
+      && needs.games_mac.result == 'success'
+      && needs.games_web.result == 'success' }}
     runs-on: ubuntu-latest
     environment: release
     permissions:
