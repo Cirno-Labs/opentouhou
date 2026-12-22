@@ -41,6 +41,8 @@
   it now fades between corners as in the original.
 - Fixed the soft edges of some sprites, which differed slightly from
   the original's.
+- Fixed Marisa B's bomb lasers, whose sprites and damage boxes sat a
+  fraction of a pixel off the original's.
 - Fixed the size, spacing and height of the "？？？？？" of unseen
   spell cards in the score screen's spell card list in English, which
   differed from the original's.
