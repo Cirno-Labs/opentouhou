@@ -62,6 +62,8 @@
   smoothly at high refresh rates.
 - Fixed the boss's "Enemy" label and health bar above the play area,
   which moved in steps at high frame rates instead of smoothly.
+- Fixed the dialogue box as it opens and the power gauge, which grew
+  in steps at high frame rates instead of smoothly.
 
 ## 1.1.0 (2026-12-14)
 

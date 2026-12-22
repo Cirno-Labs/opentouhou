@@ -27,6 +27,9 @@
   smoothly at high refresh rates.
 - Fixed the spell card and bomb banners, whose portraits, names and
   bars moved in steps at high frame rates instead of smoothly.
+- Fixed the boss's health bar, the dialogue box as it opens and the
+  power gauge, which grew in steps at high frame rates instead of
+  smoothly.
 
 ## 1.0.0 (2026-12-18)
 
