@@ -966,11 +966,9 @@ static void M_DrawProjected(
         (VEC3) { view->view.m[0][0], view->view.m[0][1], view->view.m[0][2] });
     const float width =
         quad->width != 0.0f ? quad->width : vm->sprite_data->width;
-    const VEC3 side = {
-        vm->pos.x + right.x * width * vm->scale_x,
-        vm->pos.y + right.y * width * vm->scale_x,
-        vm->pos.z + right.z * width * vm->scale_x,
-    };
+    // The original scales the width first, then the axis by it.
+    const float scaled = width * vm->scale_x;
+    const VEC3 side = Vec3_Add(vm->pos, Vec3_Scale(right, scaled));
     const VEC3 edge = M_Project(view, origin, side);
     vm->scale_x = Vec3_Length(Vec3_Sub(edge, center)) / width;
     vm->scale_y = vm->scale_x;
