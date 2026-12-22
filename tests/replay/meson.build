@@ -7,6 +7,7 @@ if host_machine.system() == 'windows'
       'test_retail_direct3d.c',
       'fakes/iat.c',
       '../../replay/retail/direct3d.c',
+      '../../replay/retail/window.c',
       '../../replay/harness/draw_dump.c',
       implicit_include_directories: false,
       link_with: [test_lib],
