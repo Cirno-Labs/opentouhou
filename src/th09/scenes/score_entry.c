@@ -344,6 +344,16 @@ static void M_UpdateOverwrite(void)
 
 static void M_UpdateMatch(void)
 {
+    // Marks the cursor's item before reading the buttons, so a move shows
+    // on the next frame.
+    if (m_Entry.state == M_MATCH_MENU) {
+        for (int32_t i = 0; i < M_MATCH_SPRITES; i++) {
+            ANM_VM *const vm = &m_Entry.match_sprites[i];
+            const bool chosen = i == m_Entry.cursor;
+            vm->color = chosen ? COLOR_WHITE : 0xff505050;
+            vm->pos_offset = chosen ? (VEC3) { -4.0f, -4.0f, 0.0f } : (VEC3) {};
+        }
+    }
     if (m_Entry.state == M_MATCH_MENU && m_Entry.frames >= 4) {
         if (Buttons_IsPressed(SIDE_SHARED, BUTTONS_MASK_up)) {
             m_Entry.cursor = (m_Entry.cursor + 2) % 3;
@@ -374,11 +384,7 @@ static void M_UpdateMatch(void)
         return;
     }
     for (int32_t i = 0; i < M_MATCH_SPRITES; i++) {
-        ANM_VM *const vm = &m_Entry.match_sprites[i];
-        vm->color = i == m_Entry.cursor ? COLOR_WHITE : 0xff505050;
-        vm->pos_offset =
-            i == m_Entry.cursor ? (VEC3) { -4.0f, -4.0f, 0.0f } : (VEC3) {};
-        Anm_Step(vm);
+        Anm_Step(&m_Entry.match_sprites[i]);
     }
 }
 
