@@ -177,6 +177,10 @@ th08_tests = {
       'sources': th08_data,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th08/loading': {
+      'sources': th08_data,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th08/anm/draw': {
       'sources': ['../gfx_recorder.c'],
       'env': ['TEST_FONT_DIR'],
