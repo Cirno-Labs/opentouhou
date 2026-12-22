@@ -197,6 +197,25 @@ TEST(the_circle_shake_moves_the_eye_around)
     M_Teardown();
 }
 
+TEST(the_sway_steps_its_angle_by_one_folded_constant)
+{
+    const STAGE_INSTR script[] = {
+        {
+            .frame = 0,
+            .opcode = STAGE_OP_SHAKE,
+            .args = { M_Bits(STAGE_SHAKE_SWAY), 0.0f, 0.0f },
+        },
+        m_End,
+    };
+    M_Setup("sway", script, 2);
+    M_Run(22);
+    // At frame 21, t * pi * 2 / 480 - pi rounds an ulp off the original's
+    // angle, which moved the eye by 10 ulps.
+    const STAGE_CAMERA *const camera = &g_Stages[SIDE_P2].camera.current;
+    CHECK(camera->offset.x == M_Bits((int32_t)0xc12db8c5));
+    M_Teardown();
+}
+
 TEST(a_frozen_side_holds_and_a_lost_round_holds_both)
 {
     const STAGE_INSTR script[] = {

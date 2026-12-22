@@ -30,3 +30,5 @@
 - Fixed 3D sprites tilted about the x or y axis, such as the stage's
   stairs, whose matrix could be a bit off the original's, which moved
   some edges by a pixel.
+- Fixed the stage camera's sway, which on some frames sat a little off
+  the original's, so the whole 3D background shifted by a shade.
