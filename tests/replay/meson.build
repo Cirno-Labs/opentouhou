@@ -17,6 +17,20 @@ if host_machine.system() == 'windows'
 endif
 
 test(
+  'replay/harness/draw_dump',
+  executable(
+    'test_draw_dump',
+    'test_draw_dump.c',
+    '../../replay/harness/draw_dump.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, core_io_lib, core_base_lib],
+    dependencies: [sdl3],
+  ),
+  suite: 'unit',
+  env: { 'TEST_DIR': tests_tmp / 'draw_dump' },
+)
+
+test(
   'replay/bot',
   executable(
     'test_bot',

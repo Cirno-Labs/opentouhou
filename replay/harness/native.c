@@ -285,9 +285,12 @@ static RESULT M_DumpDraws(const char *const path)
             &draw.view.view.m[0][0], &draw.view.projection.m[0][0]);
         for (int32_t k = 0; k < 4; k++) {
             const GFX_VERTEX *const vertex = &draw.vertices[k];
+            const GFX_COLOR c = vertex->color;
+            const uint32_t color = (uint32_t)c.alpha << 24
+                | (uint32_t)c.red << 16 | (uint32_t)c.green << 8 | c.blue;
             DrawDump_Vertex(
                 file, vertex->position.x, vertex->position.y,
-                vertex->position.z, vertex->uv.x, vertex->uv.y);
+                vertex->position.z, vertex->uv.x, vertex->uv.y, color);
         }
     }
     FAIL_IF(fclose(file) != 0, "Cannot write %s", path);

@@ -38,7 +38,7 @@ void DrawDump_Draw(
 
 void DrawDump_Vertex(
     FILE *const file, const float x, const float y, const float z,
-    const float u, const float v)
+    const float u, const float v, const uint32_t color)
 {
     fputs("vertex", file);
     M_Float(file, x);
@@ -46,5 +46,5 @@ void DrawDump_Vertex(
     M_Float(file, z);
     M_Float(file, u);
     M_Float(file, v);
-    fputc('\n', file);
+    fprintf(file, " %08x\n", (unsigned)color);
 }
