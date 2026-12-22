@@ -220,9 +220,14 @@ static void M_Rotated(
 static MAT4 M_Rotation(const int32_t axis, const float angle)
 {
     MAT4 rotation = Mat4_Identity();
-    float sine;
-    float cosine;
-    X87_SinCos(angle, &sine, &cosine);
+    float sine = 0.0f;
+    float cosine = 0.0f;
+    // D3DX8 rotates about x and y with SSE code, about z with fsincos.
+    if (axis == 2) {
+        X87_SinCos(angle, &sine, &cosine);
+    } else {
+        Sse_SinCos(angle, &sine, &cosine);
+    }
     const int32_t a = (axis + 1) % 3;
     const int32_t b = (axis + 2) % 3;
     rotation.m[a][a] = cosine;
