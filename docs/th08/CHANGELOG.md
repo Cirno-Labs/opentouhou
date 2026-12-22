@@ -12,6 +12,12 @@
 - Fixed stale HUD values in sparse native replay screenshots.
 - Fixed the replay menu's undefined slowdown value, which showed a
   shorter label than in the original.
+- Fixed the 3D stage backgrounds and sprites, which were projected
+  onto the screen with slightly different rounding from the original,
+  so their edges could sit a pixel off.
+- Fixed the smoothing between frames at high refresh rates, where the
+  camera of a new screen or stage could slide in from the one before,
+  or one part of the screen could slide toward another.
 
 ## 1.0.0 (2026-12-18)
 
