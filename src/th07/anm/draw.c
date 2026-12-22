@@ -64,6 +64,17 @@ static bool M_Visible(const ANM_VM *const vm)
         && Anm_GetTexture(vm->sprite_data->slot) != nullptr;
 }
 
+// Returns the id of quad n of a draw of vm, or 0 when it does not blend.
+static uint64_t M_Id(
+    const ANM_VM *const vm, const ANM_DRAW *const draw, const uint32_t n)
+{
+    if (vm == nullptr || !draw->interpolate
+        || vm->presentation_generation == 0) {
+        return 0;
+    }
+    return ((uint64_t)vm->presentation_generation << 32) | (draw->part + n);
+}
+
 // positions are in strip order: top left, top right, bottom left, bottom
 // right.
 static void M_Record(
@@ -90,15 +101,12 @@ static void M_Record(
         .repeat = true,
         .filter = GFX_FILTER_LINEAR,
     };
-    const uint64_t id = draw->interpolate && vm->presentation_generation != 0
-        ? ((uint64_t)vm->presentation_generation << 32) | draw->part
-        : 0;
     const VEC2 uv_scroll = { vm->uv_scroll_x, vm->uv_scroll_y };
     const GFX_OBJECT object = {
         .world = world,
         .motion = motion,
         .uv_scroll = &uv_scroll,
-        .id = id,
+        .id = M_Id(vm, draw, 0),
     };
     GFX_TEXTURE *const texture = Anm_GetTexture(vm->sprite_data->slot);
     Gfx_SetView(view);
@@ -470,6 +478,8 @@ void Anm_DrawStrip(
         .filter = GFX_FILTER_LINEAR,
     };
     GFX_TEXTURE *const texture = Anm_GetTexture(vm->sprite_data->slot);
+    // The callers' texture coordinates include vm's scroll.
+    const VEC2 uv_scroll = { vm->uv_scroll_x, vm->uv_scroll_y };
     // The original gives strips as pre-transformed vertices.
     GFX_VIEW view = draw->view;
     view.pretransformed = true;
@@ -491,11 +501,10 @@ void Anm_DrawStrip(
                 from->uv,
             };
         }
-        const uint64_t id =
-            draw->interpolate && vm->presentation_generation != 0
-            ? ((uint64_t)vm->presentation_generation << 32)
-                | (draw->part + (uint32_t)i / 2)
-            : 0;
-        Gfx_DrawQuad(&state, texture, quad, id);
+        const GFX_OBJECT object = {
+            .uv_scroll = &uv_scroll,
+            .id = M_Id(vm, draw, (uint32_t)i / 2),
+        };
+        Gfx_DrawObject(&state, texture, quad, &object);
     }
 }

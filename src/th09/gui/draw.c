@@ -190,7 +190,7 @@ static void M_DrawOutlines(const ANM_DRAW *const draw)
                 g_Gui->outlines[i].shown,
             };
         }
-        Anm_DrawColoredLineStrip(vertices, 5, draw);
+        Anm_DrawColoredLineStrip(nullptr, vertices, 5, draw);
     }
 }
 

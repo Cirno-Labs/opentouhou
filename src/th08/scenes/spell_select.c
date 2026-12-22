@@ -777,10 +777,10 @@ static CHAIN_STATUS M_Update(void)
     return M_Count(select);
 }
 
-// Draws a gauge: a fan of diameter around center, filled by arc from 0 to
+// Draws gauge n: a fan of diameter around center, filled by arc from 0 to
 // 1 clockwise from the top.
 static void M_DrawFan(
-    const VEC3 center, const uint32_t color, const float arc,
+    const int32_t n, const VEC3 center, const uint32_t color, const float arc,
     const float diameter)
 {
     ANM_FAN_VERTEX vertices[M_FAN_VERTEX_COUNT];
@@ -796,7 +796,9 @@ static void M_DrawFan(
         vertices[i] = (ANM_FAN_VERTEX) { pos, color };
         angle = Angle_AddNormalize(angle, 0.1013417f * arc);
     }
-    const ANM_DRAW draw = M_ScreenDraw();
+    ANM_DRAW draw = M_ScreenDraw();
+    // Each gauge's quads take their own parts of the shared VM.
+    draw.part = (uint32_t)n * M_FAN_VERTEX_COUNT;
     Anm_DrawColoredFan(&m_SpellSelect.fan, vertices, M_FAN_VERTEX_COUNT, &draw);
 }
 
@@ -827,9 +829,10 @@ static void M_DrawGauges(
         M_ShowRate(select, first + 1, (float)game / (float)M_GAME_CARD_COUNT);
     VEC3 pos = center;
     pos.z = 0.02f;
-    M_DrawFan(pos, (color & 0x00ffffff) | 0x60000000, rate, diameter);
+    M_DrawFan(first, pos, (color & 0x00ffffff) | 0x60000000, rate, diameter);
     pos.z = 0.01f;
-    M_DrawFan(pos, (color & 0x00ffffff) | 0x80000000, game_rate, diameter / 2);
+    const uint32_t inner = (color & 0x00ffffff) | 0x80000000;
+    M_DrawFan(first + 1, pos, inner, game_rate, diameter / 2);
     VEC3 text = percent;
     Ascii_DrawPercent(text, (int32_t)(rate * 10000.0f), COLOR_WHITE);
     text.y += step;

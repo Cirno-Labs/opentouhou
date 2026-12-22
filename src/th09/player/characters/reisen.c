@@ -184,7 +184,10 @@ static void M_DrawBurst(EX_ATTACK *const attack, const ANM_DRAW *const draw)
         angle += step;
     }
     attack->vms[0].color = COLOR_WHITE;
-    Anm_DrawColoredFan(&attack->vms[0], vertices, 0x21, draw);
+    // The disc and rings blend as parts of vms[0], after its own sprite.
+    ANM_DRAW part_draw = *draw;
+    part_draw.part = draw->part + 1;
+    Anm_DrawColoredFan(&attack->vms[0], vertices, 0x21, &part_draw);
     for (int32_t i = 0; i < 4; i++) {
         for (int32_t j = 0; j < 0x20; j++) {
             if (angle >= MATH_PI) {
@@ -195,7 +198,8 @@ static void M_DrawBurst(EX_ATTACK *const attack, const ANM_DRAW *const draw)
             vertices[j] = M_RimVertex(attack, angle, out, white);
             angle += step;
         }
-        Anm_DrawColoredLineStrip(vertices, 0x20, draw);
+        part_draw.part = draw->part + (uint32_t)(i + 1) * 0x20;
+        Anm_DrawColoredLineStrip(&attack->vms[0], vertices, 0x20, &part_draw);
         angle += 0.05067085f;
     }
 }

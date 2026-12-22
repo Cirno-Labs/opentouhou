@@ -93,6 +93,8 @@
   so sampled their textures a hair differently.
 - Fixed the size and place of sprites set in the 3D scene, which
   could be a pixel off the original's.
+- Fixed the scroll of the enemies' trails, which stepped once a frame
+  of the game while the rest moved smoothly at high refresh rates.
 
 ## 1.1.0 (2026-12-14)
 

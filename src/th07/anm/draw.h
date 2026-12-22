@@ -26,7 +26,8 @@ typedef struct {
     bool depth_write;
     // Blends between ticks, matched by presentation generation and part.
     bool interpolate;
-    // Distinguishes repeated draws of one VM within a tick.
+    // Distinguishes repeated draws of one VM within a tick. Quad n of a
+    // strip or fan takes part + n.
     uint32_t part;
 } ANM_DRAW;
 
@@ -91,7 +92,8 @@ void Anm_DrawProjected3D(ANM_VM *vm, const ANM_DRAW *draw);
 void Anm_Draw3D(ANM_VM *vm, const ANM_DRAW *draw);
 
 // Draws count vertices as a triangle strip with the texture and blending
-// of vm, positions in screen pixels; skips a hidden or transparent vm.
+// of vm, positions in screen pixels, texture coordinates including vm's
+// scroll; skips a hidden or transparent vm.
 void Anm_DrawStrip(
     const ANM_VM *vm, const ANM_STRIP_VERTEX *vertices, int32_t count,
     const ANM_DRAW *draw);
