@@ -4,6 +4,7 @@
 
 #include "core/vfs/types.h"
 #include "stg/engine_text.h"
+#include "stg/note.h"
 
 // Holds the engine config, which the engine config file among the game's
 // files sets (core/engine_file.h): layout options, and the text that
@@ -31,6 +32,7 @@ typedef ENGINE_TEXT(
 typedef struct {
     ENGINE_CONFIG_TEXT_LAYOUT text_layout;
     ENGINE_CONFIG_TEXT text;
+    NOTE_CONFIG notes; // "notes"
 } ENGINE_CONFIG;
 
 extern const ENGINE_CONFIG *const g_EngineConfig;
