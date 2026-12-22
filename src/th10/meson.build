@@ -1,6 +1,7 @@
 th10_lib = static_library(
   'th10_lib',
   'buttons.c',
+  'data.c',
   'game.c',
   'game_time.c',
   'settings.c',
@@ -8,6 +9,7 @@ th10_lib = static_library(
   dependencies: [core_dep],
   link_with: [
     stg_chain_lib,
+    stg_tha1_lib,
   ],
 )
 
