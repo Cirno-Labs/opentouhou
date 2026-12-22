@@ -150,17 +150,22 @@ static void M_DrawMsg(void)
     }
 }
 
+// Draws digit with place as its part: the digits share one VM, and
+// each place blends with itself between ticks.
 static void M_DrawDigit(
-    ANM_VM *const vm, const int32_t digit, const ANM_DRAW *const draw)
+    ANM_VM *const vm, const int32_t digit, const uint32_t place,
+    const ANM_DRAW *const draw)
 {
     vm->sprite_data = Anm_GetSpriteEntry(M_SCORE_DIGIT_SPRITE + digit);
-    Anm_DrawUnrotated(vm, draw);
+    ANM_DRAW placed = *draw;
+    placed.part = place;
+    Anm_DrawUnrotated(vm, &placed);
 }
 
 // Draws count, up to 99, after a gap of gap pixels: its tens unless 0,
-// then its units.
+// then its units, in places place and place + 1.
 static void M_DrawCount(
-    ANM_VM *const vm, const float gap, int32_t count,
+    ANM_VM *const vm, const float gap, int32_t count, const uint32_t place,
     const ANM_DRAW *const draw)
 {
     if (count > 99) {
@@ -168,10 +173,10 @@ static void M_DrawCount(
     }
     vm->pos.x += gap;
     if (count / 10 != 0) {
-        M_DrawDigit(vm, count / 10, draw);
+        M_DrawDigit(vm, count / 10, place, draw);
     }
     vm->pos.x += 7.0f;
-    M_DrawDigit(vm, count % 10, draw);
+    M_DrawDigit(vm, count % 10, place + 1, draw);
 }
 
 // Draws the bonus of the running spell card, then its captures and its
@@ -187,21 +192,24 @@ static void M_DrawSpellScore(const ANM_DRAW *const draw)
     digit->pos = m_Draw.spell_score_bar.pos;
     digit->pos.x -= 40.0f;
     bool shown = false;
+    uint32_t place = 0;
     for (int32_t divisor = 10000000; divisor > 0; divisor /= 10) {
         const int32_t value = score / divisor;
         if (value != 0) {
             shown = true;
         }
         if (shown || divisor == 1) {
-            M_DrawDigit(digit, value, draw);
+            M_DrawDigit(digit, value, place, draw);
         }
         digit->pos.x += 7.0f;
         score %= divisor;
+        place++;
     }
     const SPELL_CARD_HISTORY *const card =
         &g_Progress->spell_cards[g_EnemyPool->spell_card.index];
-    M_DrawCount(digit, 36.0f, card->captures[g_Session->run.shot_index], draw);
-    M_DrawCount(digit, 14.0f, card->attempts[g_Session->run.shot_index], draw);
+    const uint8_t shot = g_Session->run.shot_index;
+    M_DrawCount(digit, 36.0f, card->captures[shot], place, draw);
+    M_DrawCount(digit, 14.0f, card->attempts[shot], place + 2, draw);
 }
 
 static void M_DrawBossBar(const ANM_DRAW *const draw)
@@ -285,9 +293,7 @@ static void M_DrawBanners(void)
         Anm_DrawUnrotated(&m_Draw.spell_bar, &draw);
         Anm_Draw(&g_Gui->banners.spell_name, &draw);
         Anm_DrawUnrotated(&m_Draw.spell_score_bar, &draw);
-        draw.interpolate = false;
         M_DrawSpellScore(&draw);
-        draw.interpolate = true;
     }
     if (g_Gui->loading.icon.sprite >= 0) {
         Anm_DrawUnrotated(&g_Gui->loading.icon, &draw);
