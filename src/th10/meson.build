@@ -3,6 +3,7 @@ th10_lib = static_library(
   'anm/draw.c',
   'anm/file.c',
   'anm/lists.c',
+  'anm/text.c',
   'anm/texture.c',
   'anm/vm.c',
   'buttons.c',
@@ -19,6 +20,7 @@ th10_lib = static_library(
     stg_chain_lib,
     stg_random_lib,
     stg_sse_lib,
+    stg_text_font_lib,
     stg_tha1_lib,
   ],
 )
