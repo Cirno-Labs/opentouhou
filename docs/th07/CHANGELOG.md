@@ -91,6 +91,8 @@
 - Fixed faint noise along the trails that some enemies leave behind,
   which were placed on the screen another way than in the original and
   so sampled their textures a hair differently.
+- Fixed the size and place of sprites set in the 3D scene, which
+  could be a pixel off the original's.
 
 ## 1.1.0 (2026-12-14)
 

@@ -25,7 +25,8 @@ typedef struct {
 } VIEWPORT;
 
 // Transforms v as a point (w = 1) by m and divides by the transformed w,
-// as D3DXVec3TransformCoord does.
+// as D3DXVec3TransformCoord does on x87: each coordinate sums its terms in
+// order, then is multiplied by 1 / w, unless w is within 1e-5 of 1.
 VEC3 Mat4_TransformCoord(VEC3 v, const MAT4 *m);
 
 // Transforms v by world, then view, then projection (D3DXMatrixMultiply
@@ -42,7 +43,9 @@ VEC3 Mat4_Project(
 MAT4 Mat4_Identity(void);
 
 // Returns a * b, so that a point transforms the same through the result
-// as through a and then b: v * Mat4_Multiply(a, b) == (v * a) * b.
+// as through a and then b: v * Mat4_Multiply(a, b) == (v * a) * b. Each
+// element sums its four products as D3DXMatrixMultiply does on x87: the
+// first and third, the second and fourth, then the two sums.
 MAT4 Mat4_Multiply(const MAT4 *a, const MAT4 *b);
 
 // Builds the rotation matrix of the unit quaternion q (x, y, z the

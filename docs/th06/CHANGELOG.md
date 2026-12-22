@@ -76,6 +76,8 @@
 - Fixed item score numbers drawn over the top edge of the play area
   while the screen shakes, where the original hides them behind what
   was drawn there the frame before.
+- Fixed the size and place of sprites set in the 3D scene, which
+  could be a pixel off the original's.
 
 ## 1.1.0 (2026-12-14)
 
