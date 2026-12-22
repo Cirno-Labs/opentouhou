@@ -2,8 +2,21 @@
 
 ## Unreleased
 
-- Added the initial th09 host.
+- Added th09, compatible with original-format replays.
+- Added native packages for Windows, Linux and macOS.
+- Added network matches over UDP between two copies of oth09, in place
+  of the original's DirectPlay.
+- Added English and other languages through othpatch.
+- Added smooth motion between ticks on fast displays.
+- Added `[video] scaling` in config.ini: sharp, smooth or integer
+  scaling of the screen to the window.
 - Added F3 to switch between sharp, smooth and integer scaling.
 - Added F4 to turn the smoothing between frames on or off.
-- Added `--tick-rate` to run the game slowly, which shows the
-  smoothing between frames on a 60 Hz or 30 Hz screen.
+- Added F11 and Alt+Enter to switch between window and fullscreen.
+- Added rebindable keys, gamepad and joystick buttons for both players.
+- Added portable mode with a `portable.txt` beside the game.
+- Added `--user-dir` to keep your files in another folder.
+- Added `--tick-rate` to run the game slowly, to see the smoothing.
+- Added a message box when the game cannot start or stops on an error.
+- Added a log of the last start in `oth09.log` in the user folder.
+- Added support for paths longer than 260 characters on Windows.
