@@ -1,6 +1,7 @@
 #include "th10/main.h"
 
 #include "th10/buttons.h"
+#include "th10/data.h"
 #include "th10/game.h"
 #include "th10/settings.h"
 #include "th10/version.h"
@@ -15,6 +16,7 @@ static bool m_GameInitialized;
 
 static RESULT M_Init(void)
 {
+    MUST(Data_Mount());
     m_GameInitialized = true;
     MUST(Game_Init());
     // Seeds the gameplay RNG from the clock once, outside the ticks, as the
@@ -51,6 +53,8 @@ const GAME_DESC g_GameDesc = {
     .input_schema = &g_InputSchema,
     .load_settings = Settings_Load,
     .save_settings = Settings_Save,
+    .data_files = g_DataArchives,
+    .data_file_count = DATA_ARCHIVE_COUNT,
     .init = M_Init,
     .tick = M_Tick,
     .shutdown = M_Shutdown,
