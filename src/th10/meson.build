@@ -8,6 +8,7 @@ th10_lib = static_library(
   'anm/vm.c',
   'buttons.c',
   'data.c',
+  'effect_pool.c',
   'frame_timer.c',
   'game.c',
   'game_time.c',
