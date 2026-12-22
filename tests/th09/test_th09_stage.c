@@ -361,6 +361,31 @@ TEST(a_spell_card_fades_in_over_60_updates_and_resets)
     M_Teardown();
 }
 
+TEST(the_fixed_camera_has_sse_axes)
+{
+    M_Setup("fixed", &m_End, 1);
+    M_Run(1);
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    const int32_t before = GfxRecorder_QuadCount();
+    ANM_VM vm;
+    Anm_ClearVm(&vm);
+    Anm_ResetVm(&vm);
+    Anm_SetSprite(&vm, 0x400);
+    vm.pos = (VEC3) { 64.0f, 64.0f, 0.0f };
+    Anm_SetLastCamera(-1);
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    Anm_Draw3D(&vm, &draw);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), before + 1);
+    const MAT4 *const view = &GfxRecorder_Quad(before)->view.view;
+    // D3DX8's SSE LookAt normalizes the unit x axis to 1 - 2^-24.
+    CHECK(view->m[0][0] == 0x1.fffffep-1f);
+    CHECK(view->m[1][1] == -0x1.fffffep-1f);
+    CHECK(view->m[2][2] == -1.0f);
+    M_Teardown();
+}
+
 // Draws, in a tick of its own, quad 1 through view 1 with its camera at x,
 // after starting the stage again when restart is set.
 static void M_DrawCamera(const float x, const bool restart)
