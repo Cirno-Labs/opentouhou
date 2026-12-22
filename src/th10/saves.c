@@ -378,6 +378,17 @@ void Saves_ResetScoreFile(SCORE_FILE *const file)
     memcpy(settings->last_name, m_BlankName, sizeof(settings->last_name));
 }
 
+int32_t Saves_CountSpellCards(const int32_t difficulty)
+{
+    int32_t count = 0;
+    for (int32_t i = 0; i < SPELL_CARD_COUNT; i++) {
+        if (m_SpellDifficulty[i] == difficulty) {
+            count++;
+        }
+    }
+    return count;
+}
+
 void Saves_Load(void)
 {
     Saves_Free();

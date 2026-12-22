@@ -5,6 +5,7 @@
 #include "th10/scenes/music_room.h"
 #include "th10/scenes/options.h"
 #include "th10/scenes/replays.h"
+#include "th10/scenes/scores.h"
 #include "th10/scenes/select.h"
 #include "th10/scenes/title.h"
 
@@ -17,7 +18,7 @@
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_TITLE] = &g_SceneTitle,     [SCENE_SELECT] = &g_SceneSelect,
     [SCENE_OPTIONS] = &g_SceneOptions, [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
-    [SCENE_REPLAYS] = &g_SceneReplays,
+    [SCENE_REPLAYS] = &g_SceneReplays, [SCENE_SCORES] = &g_SceneScores,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
@@ -26,6 +27,7 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_OPEN_OPTIONS, .push = SCENE_OPTIONS },
         { .on = SCENE_EVENT_OPEN_MUSIC_ROOM, .push = SCENE_MUSIC_ROOM },
         { .on = SCENE_EVENT_OPEN_REPLAYS, .push = SCENE_REPLAYS },
+        { .on = SCENE_EVENT_OPEN_SCORES, .push = SCENE_SCORES },
         { .on = SCENE_EVENT_START, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT },
         { .on = SCENE_EVENT_RESET, .switch_to = SCENE_RESET }),
@@ -34,6 +36,7 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_MUSIC_ROOM] =
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_REPLAYS] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_SCORES] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
 };
 
 // Names the modes of the main element: the boot, the loading screen, then
