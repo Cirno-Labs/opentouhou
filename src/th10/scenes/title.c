@@ -250,6 +250,7 @@ static void M_OpenEntry(void)
         Menu_Release(M_LOGO_SCRIPT);
         Menu_SetScreen(MENU_SCREEN_SPELL_RECORD);
         Menu_Push();
+        Scene_Notify(SCENE_EVENT_OPEN_SCORES);
         break;
     case M_ENTRY_MUSIC_ROOM:
         Menu_Release(M_LOGO_SCRIPT);

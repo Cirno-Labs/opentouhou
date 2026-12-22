@@ -22,6 +22,7 @@ th10_lib = static_library(
   'scenes/music_room.c',
   'scenes/options.c',
   'scenes/replays.c',
+  'scenes/scores.c',
   'scenes/select.c',
   'scenes/title.c',
   'screen_effect.c',

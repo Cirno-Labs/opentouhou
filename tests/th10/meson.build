@@ -82,6 +82,12 @@ th10_tests = {
       'deps': [sdl3, test_deps],
       'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     },
+    'th10/scenes/scores': {
+      'part': 'th10_scores',
+      'sources': th10_menu,
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
+    },
     'th10/scenes/select': {
       'part': 'th10_select',
       'sources': th10_menu,
