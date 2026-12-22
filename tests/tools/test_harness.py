@@ -333,7 +333,9 @@ class HarnessTest(unittest.TestCase):
             self.assertNotIn("--headless", command)
             out = Path(command[command.index("--out") + 1])
             report = "rows = 3\nunpaired_views = 1\nlargest_camera_step = "
-            (out / "report.ini").write_text(report + next(steps) + "\n")
+            worlds = "paired_worlds = 10\nzero_scale_worlds = 1\n"
+            worlds += "sheared_worlds = 2\nflipped_worlds = 3\n"
+            (out / "report.ini").write_text(report + next(steps) + "\n" + worlds)
             return mock.Mock(returncode=0, stdout="")
 
         output = io.StringIO()
@@ -346,7 +348,8 @@ class HarnessTest(unittest.TestCase):
         self.assertIn("unpaired_views = 1  largest_camera_step = 1.5", lines[0])
         self.assertEqual(
             lines[-1],
-            "2 cases, 0 failed, 2 unpaired views, largest camera step 4",
+            "2 cases, 0 failed, 2 unpaired views, largest camera step 4,"
+            " 20 paired worlds (2 zero scale, 4 sheared, 6 flipped)",
         )
 
     def test_capture_rpy_stages_into_the_games_slot(self) -> None:

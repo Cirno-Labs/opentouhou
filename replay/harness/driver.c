@@ -1283,6 +1283,15 @@ static void M_WriteReport(DRIVER *const driver, WRITER *const out)
         snprintf(
             step, sizeof(step), "%.9g", (double)stats->largest_camera_step);
         Ini_Set(ini, "report", "largest_camera_step", step);
+        M_SetU64(
+            ini, "report", "paired_worlds", (uint64_t)stats->paired_worlds);
+        M_SetU64(
+            ini, "report", "zero_scale_worlds",
+            (uint64_t)stats->zero_scale_worlds);
+        M_SetU64(
+            ini, "report", "sheared_worlds", (uint64_t)stats->sheared_worlds);
+        M_SetU64(
+            ini, "report", "flipped_worlds", (uint64_t)stats->flipped_worlds);
     }
     if (M_Compares(driver)) {
         M_SetLockstep(ini, driver);
