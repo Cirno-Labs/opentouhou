@@ -4,8 +4,11 @@
 
 #include "core/base/color.h"
 #include "core/base/memory.h"
+#include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/sse.h"
+
+#include <string.h>
 
 // Sets vm up on a 64 x 16 sprite of a 256 x 64 texture.
 static void M_Setup(ANM_VM *const vm)
@@ -234,6 +237,36 @@ TEST(draw_3d_sets_up_the_camera_of_its_flag)
     CHECK(quad->vertices[1].uv.x == 0.25f + 0.125f);
     CHECK(GfxRecorder_Quad(1)->vertices[0].position.x == 512.0f - 1024.0f);
     CHECK(GfxRecorder_Quad(3)->view.projection.m[0][0] == 2.0f * fixed);
+    M_Teardown();
+}
+
+TEST(sprites_tilted_about_x_take_the_sse_sine_and_cosine)
+{
+    ANM_VM vm;
+    M_Setup(&vm);
+    GFX_VIEW camera = {
+        .view = Mat4_Identity(),
+        .projection = Mat4_Identity(),
+        .viewport = { 0, 0, 512, 480, 0, 1 },
+    };
+    camera.id = ANM_VIEW_CAMERA;
+    Anm_SetCameras(&camera, &camera, (VEC3) {});
+    Anm_SetCamera(ANM_CAMERA_FIXED);
+    const ANM_DRAW draw = Anm_GetScreenDraw();
+    // pi/4, whose cosine D3DX8 rounds an ulp below fsincos's.
+    vm.rotation.x = MATH_QUARTER_PI;
+    vm.rotation_changed = true;
+    Anm_Draw3D(&vm, &draw);
+    Gfx_EndTick();
+    // The row scales by the sprite's height over 256, 1/16.
+    const float row_sine = vm.draw_matrix.m[1][2] * 16.0f;
+    const float row_cosine = vm.draw_matrix.m[1][1] * 16.0f;
+    uint32_t sine = 0;
+    uint32_t cosine = 0;
+    memcpy(&sine, &row_sine, sizeof(sine));
+    memcpy(&cosine, &row_cosine, sizeof(cosine));
+    CHECK_EQ_INT(sine, 0x3f3504f3u);
+    CHECK_EQ_INT(cosine, 0x3f3504f2u);
     M_Teardown();
 }
 

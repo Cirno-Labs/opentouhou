@@ -34,6 +34,10 @@
   took their color a hair differently from the original.
 - Fixed the spell card bonus and counts on the spell card's bar,
   which moved in steps at high frame rates instead of smoothly.
+- Fixed the replay menu's undefined slowdown value, which showed a
+  shorter label than in the original.
+- Fixed 3D sprites tilted about the x or y axis, whose matrix could be
+  a bit off the original's, which could move an edge by a pixel.
 
 ## 1.0.0 (2026-12-18)
 
