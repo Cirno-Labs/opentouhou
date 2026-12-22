@@ -155,9 +155,10 @@ TEST(projected_sprites_fade_with_distance)
     M_Setup("fade");
     ANM_CAMERA camera = {
         .view = GfxView_GetScreen(),
-        .position = { 0.0f, 0.0f, -149.5f },
         .right = { 1.0f, 0.0f, 0.0f },
     };
+    const ANM_STAGE_VIEW stage = { .position = { 0.0f, 0.0f, -149.5f } };
+    Anm_SetStageView(&stage);
     camera.view.view = Mat4_Identity();
     camera.view.projection = Mat4_Identity();
     camera.view.viewport = (VIEWPORT) { 0, 0, 640, 480, 0.0f, 1.0f };

@@ -125,18 +125,18 @@ typedef enum {
     M_VAR_POS_Z = 10015,
     M_VAR_CAMERA_X = 10016,
     M_VAR_CAMERA_Z = 10018,
-    M_VAR_TIME_A = 10019,
-    M_VAR_TIME_C = 10021,
+    M_VAR_DIRECTION_X = 10019,
+    M_VAR_DIRECTION_Z = 10021,
 } M_VAR;
 
 static uint32_t m_PresentationGeneration;
 static RANDOM_STATE m_EffectRandom;
 // Holds 1 while a full_speed VM steps, and the VMs it starts with it.
 static float m_ForcedSpeed;
-// The three floats each of variables 10016 and 10019 name.
-static VEC3 m_Camera;
-static VEC3 m_Times;
-static VEC3 m_ScrollStep;
+static ANM_STAGE_VIEW m_StageView;
+
+// The angle between two spokes of a ring, 2 pi / 31.
+#define M_RING_STEP 0.20268340408802032f
 
 const RANDOM_STATE *const g_EffectRandom = &m_EffectRandom;
 void Anm_EffectRandomSeed(const uint16_t seed)
@@ -159,6 +159,16 @@ float Anm_EffectRandomF32Signed(void)
     return RandomState_F32Signed(&m_EffectRandom);
 }
 
+void Anm_SetStageView(const ANM_STAGE_VIEW *const view)
+{
+    m_StageView = *view;
+}
+
+const ANM_STAGE_VIEW *Anm_GetStageView(void)
+{
+    return &m_StageView;
+}
+
 void Anm_RenewPresentation(ANM_VM *const vm)
 {
     ASSERT(m_PresentationGeneration != UINT32_MAX);
@@ -166,10 +176,11 @@ void Anm_RenewPresentation(ANM_VM *const vm)
 }
 
 // Zeroes all of vm, as the original does for a missing script. The strip
-// is the port's allocation, so it is freed first.
+// and the ring are the port's allocations, so they are freed first.
 static void M_Clear(ANM_VM *const vm)
 {
     Mem_Free(vm->strip);
+    Mem_Free(vm->ring);
     memset(vm, 0, sizeof(*vm));
     vm->file = -1;
     vm->sprite = -1;
@@ -289,10 +300,10 @@ static float M_FloatValue(const ANM_VM *const vm, const float value)
         return (&vm->pos.x)[n - M_VAR_POS_X];
     }
     if (n >= M_VAR_CAMERA_X && n <= M_VAR_CAMERA_Z) {
-        return (&m_Camera.x)[n - M_VAR_CAMERA_X];
+        return (&m_StageView.position.x)[n - M_VAR_CAMERA_X];
     }
-    if (n >= M_VAR_TIME_A && n <= M_VAR_TIME_C) {
-        return (&m_Times.x)[n - M_VAR_TIME_A];
+    if (n >= M_VAR_DIRECTION_X && n <= M_VAR_DIRECTION_Z) {
+        return (&m_StageView.direction.x)[n - M_VAR_DIRECTION_X];
     }
     switch (n) {
     case M_VAR_RAND_ANGLE:
@@ -713,6 +724,98 @@ typedef enum {
     M_ENDED, // ends the script
 } M_FLOW;
 
+// Returns a float from -1 up to 1 from the game's generator, made the way
+// the ring makes it: two steps, and the second's word as both halves.
+static float M_RingF32Signed(void)
+{
+    Random_U16();
+    const uint32_t word = Random_U16();
+    const uint32_t value = (word << 16) | word;
+    return (float)value * (1.0f / 2147483648.0f) - 1.0f;
+}
+
+// Moves the spokes of vm's ring by their drifts and scrolls its texture.
+static void M_AdvanceRing(ANM_VM *const vm)
+{
+    ANM_RING *const ring = vm->ring;
+    if (ring == nullptr) {
+        return;
+    }
+    const VEC3 at = Vec3_Add(vm->pos, vm->offset);
+    ANM_VERTEX *const vertices = ring->vertices;
+    vertices[0].pos = at;
+    float angle = -MATH_PI;
+    for (int32_t i = 0; i <= ANM_RING_SPOKES; i++) {
+        ANM_VERTEX *const vertex = &vertices[i];
+        vertex->u += ring->uv_speed;
+        if (vertex->u < 0.0f) {
+            for (int32_t j = 0; j < ANM_RING_SPOKES + 2; j++) {
+                vertices[j].u += 1.0f;
+            }
+        }
+        vertex->v += ring->uv_speed;
+        if (vertex->v < 0.0f) {
+            for (int32_t j = 0; j < ANM_RING_SPOKES + 2; j++) {
+                vertices[j].v += 1.0f;
+            }
+        }
+        if (i == 0) {
+            vertex->color = vm->color;
+            continue;
+        }
+        vertex->color = vm->color & 0x00ffffffu;
+        ring->radii[i - 1] += ring->drifts[i - 1];
+        X87_SinCosScale(
+            angle, ring->radii[i - 1], &vertex->pos.x, &vertex->pos.y);
+        // z keeps its last value, so it gains at.z every frame.
+        vertex->pos = Vec3_Add(vertex->pos, at);
+        angle += M_RING_STEP;
+    }
+    vertices[ANM_RING_SPOKES + 1] = vertices[1];
+}
+
+// Builds vm's ring: 3 draws from the game's generator, then 2 per spoke.
+static void M_InitRing(ANM_VM *const vm)
+{
+    Mem_Free(vm->ring);
+    ANM_RING *const ring = Mem_Alloc(sizeof(*ring));
+    *ring = (ANM_RING) {};
+    vm->ring = ring;
+    vm->on_tick = M_AdvanceRing;
+    ring->uv_speed = Random_F32Signed() * (1.0f / 120.0f);
+    ring->unused_speed = Random_F32Signed() * (1.0f / 120.0f);
+    const VEC3 at = Vec3_Add(vm->pos, vm->offset);
+    ANM_VERTEX *vertex = ring->vertices;
+    *vertex = (ANM_VERTEX) { .pos = at, .w = 1.0f, .u = 0.5f, .v = 0.5f };
+    vertex++;
+    const float max_drift = 1.0f / 15.0f;
+    float drift = Random_F32Signed() * max_drift;
+    float angle = -MATH_PI;
+    for (int32_t i = 0; i < ANM_RING_SPOKES; i++, vertex++) {
+        if (angle >= MATH_PI) {
+            angle -= MATH_TWO_PI;
+        }
+        float u = 0.0f;
+        float v = 0.0f;
+        X87_SinCosScale(angle, 0.5f, &u, &v);
+        vertex->w = 1.0f;
+        vertex->u = u + 0.5f;
+        vertex->v = v + 0.5f;
+        ring->radii[i] = M_RingF32Signed() * 8.0f + 80.0f;
+        ring->drifts[i] = drift;
+        drift += M_RingF32Signed() * (1.0f / 30.0f);
+        if (drift < -max_drift) {
+            drift = -max_drift;
+        } else if (drift > max_drift) {
+            drift = max_drift;
+        }
+        X87_SinCosScale(angle, ring->radii[i], &vertex->pos.x, &vertex->pos.y);
+        vertex->pos.z = 0.0f;
+        vertex->pos = Vec3_Add(vertex->pos, at);
+        angle += M_RING_STEP;
+    }
+}
+
 static M_FLOW M_Run(ANM_VM *const vm, ANM_INSTR *const instr, const float speed)
 {
     switch (instr->opcode) {
@@ -949,6 +1052,9 @@ static M_FLOW M_Run(ANM_VM *const vm, ANM_INSTR *const instr, const float speed)
     }
     case M_OP_DRAW_MODE:
         vm->draw_mode = (uint8_t)(instr->args[0].i & 0xf);
+        if (vm->draw_mode == ANM_DRAW_MODE_RING) {
+            M_InitRing(vm);
+        }
         break;
     case M_OP_BAKE_OFFSET:
         vm->pos = vm->offset;
@@ -1235,9 +1341,9 @@ static void M_Animate(ANM_VM *const vm, const float speed)
     vm->uv_scroll_y =
         M_ScrollWrap(vm->uv_scroll_y + speed * vm->uv_scroll_speed_y);
     if (vm->follow_scroll) {
-        vm->offset.x += m_ScrollStep.x;
-        vm->offset.y += m_ScrollStep.y;
-        vm->offset.z += m_ScrollStep.z;
+        vm->offset.x += m_StageView.scroll_step.x;
+        vm->offset.y += m_StageView.scroll_step.y;
+        vm->offset.z += m_StageView.scroll_step.z;
     }
     if (vm->pos_interp.end_time != 0) {
         VEC3 *const pos = vm->move_origin ? &vm->origin : &vm->pos;

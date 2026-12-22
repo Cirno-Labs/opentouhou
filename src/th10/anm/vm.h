@@ -100,6 +100,30 @@ typedef struct {
     float v;
 } ANM_VERTEX;
 
+#define ANM_RING_SPOKES 31
+
+// Holds the particles of ANM_DRAW_MODE_RING: a fan around the VM's
+// position whose spokes drift in and out.
+typedef struct {
+    // The center, the spokes, and the first spoke again to close the fan;
+    // positions in screen pixels.
+    ANM_VERTEX vertices[ANM_RING_SPOKES + 2];
+    float radii[ANM_RING_SPOKES];
+    float drifts[ANM_RING_SPOKES]; // added to the radii every frame
+    float uv_speed; // added to every u and v every frame
+    float unused_speed;
+} ANM_RING;
+
+// The stage camera as the stage published it last: variables 10016-10018
+// read its position and 10019-10021 its direction, VMs that follow the
+// scroll move by its scroll step every frame, and the faded draws measure
+// from its position.
+typedef struct {
+    VEC3 position;
+    VEC3 direction; // normalized
+    VEC3 scroll_step;
+} ANM_STAGE_VIEW;
+
 typedef struct ANM_VM ANM_VM;
 
 typedef void (*ANM_VM_CALLBACK)(ANM_VM *vm);
@@ -153,6 +177,7 @@ struct ANM_VM {
     VEC3 offset; // added to pos; opcode 83 moves it into pos
     VEC3 origin; // a child's parent position, set on spawning
     ANM_VERTEX *strip; // the vertices of ANM_DRAW_MODE_STRIP, owned
+    ANM_RING *ring; // the particles of ANM_DRAW_MODE_RING, owned
     bool visible;
     bool shown; // drawn only with visible set too
     bool rotation_changed;
@@ -210,6 +235,9 @@ float Anm_EffectRandomF32(void);
 
 // Returns a float from -1 up to 1 from the effect generator.
 float Anm_EffectRandomF32Signed(void);
+
+void Anm_SetStageView(const ANM_STAGE_VIEW *view);
+const ANM_STAGE_VIEW *Anm_GetStageView(void);
 
 // Renews the presentation identity after copying a VM or teleporting it.
 // Does not change animation state or consume random values.

@@ -26,7 +26,6 @@ typedef struct {
 // screen and the play area, as the game set it up last.
 typedef struct {
     GFX_VIEW view; // view, projection and the stage's viewport
-    VEC3 position; // where the distance fade measures from
     VEC3 right; // its length, projected, sizes projected sprites
     // Moves every sprite drawn without the camera's matrices, in screen
     // pixels.
@@ -45,7 +44,8 @@ GFX_VIEW Anm_GetScreenView(VIEWPORT viewport, uint32_t id);
 void Anm_SetCamera(const ANM_CAMERA *camera);
 
 // Fades the faded draw modes from no fade at near to color (0xAARRGGBB, its
-// alpha unused) at far, by the distance from the camera's position.
+// alpha unused) at far, by the distance from the stage view's position
+// (vm.h).
 void Anm_SetDistanceFade(float near, float far, uint32_t color);
 
 // Scales each channel of the colors sprites are drawn in by the channel
@@ -56,9 +56,9 @@ void Anm_ResetColorModulation(void);
 
 // Draws vm with the draw that its draw_mode picks. Skips a hidden or
 // transparent vm and, but for the strip and the world quad, one outside
-// draw's viewport. The ring draws through its on_draw callback, so its mode
-// draws nothing here. Refreshes vm's draw matrix after a scale or rotation
-// change, so vm is not const.
+// draw's viewport. Draws a ring even when hidden, without depth writes, as
+// the original draws it from its draw callback. Refreshes vm's draw matrix
+// after a scale or rotation change, so vm is not const.
 void Anm_DrawSprite(ANM_VM *vm, const ANM_DRAW *draw);
 
 // Runs each on_draw callback, then Anm_DrawSprite, for every VM of layer
