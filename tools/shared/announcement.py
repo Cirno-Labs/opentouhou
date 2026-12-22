@@ -20,7 +20,8 @@ MORE = "…and more on the site."
 def entries(changes: str) -> list[str]:
     """Return the entries of a changelog section, each on one line.
 
-    A summary paragraph before the list counts as one entry.
+    A summary paragraph before the list counts as one entry. A child
+    entry keeps its own line and its indent.
     """
     found: list[str] = []
     for line in changes.splitlines():
@@ -28,7 +29,9 @@ def entries(changes: str) -> list[str]:
             if found and found[-1]:
                 found.append("")
             continue
-        if line.startswith("- ") or not found or not found[-1]:
+        if line.startswith("  - "):
+            found.append(line.rstrip())
+        elif line.startswith("- ") or not found or not found[-1]:
             found.append(line.strip())
         else:
             found[-1] += " " + line.strip()

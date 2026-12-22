@@ -129,8 +129,32 @@ class FormatTest(unittest.TestCase):
     def test_entry_without_a_verb_fails(self) -> None:
         text = GOOD.replace("- Added one.", "- Adds one.")
         self.assertIn(
-            "must start with Added, Changed, Fixed or Removed", self.errors(text)[0]
+            "must start with Added, Changed, Improved, Fixed or Removed",
+            self.errors(text)[0],
         )
+
+    def test_improved_goes_between_changed_and_fixed(self) -> None:
+        text = GOOD.replace("- Changed three.", "- Changed three.\n- Improved it.")
+        self.assertEqual(self.errors(text), [])
+        text = GOOD.replace("- Added two.", "- Improved it.\n- Added two.")
+        self.assertIn("out of order", self.errors(text)[0])
+
+    def test_child_entries_pass(self) -> None:
+        text = GOOD.replace(
+            "- Changed three.",
+            "- Changed three things:\n  - one,\n    wrapped;\n  - two.",
+        )
+        self.assertEqual(self.errors(text), [])
+
+    def test_child_entry_needs_a_colon_before_it(self) -> None:
+        text = GOOD.replace("- Changed three.", "- Changed three.\n  - one.")
+        self.assertIn("ends with a colon", self.errors(text)[0])
+
+    def test_child_entry_wraps_by_four_spaces(self) -> None:
+        text = GOOD.replace(
+            "- Changed three.", "- Changed three things:\n  - one,\n  wrapped."
+        )
+        self.assertIn("child entry by four", self.errors(text)[0])
 
     def test_entries_out_of_order_fail(self) -> None:
         text = GOOD.replace(

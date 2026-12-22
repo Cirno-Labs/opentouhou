@@ -16,13 +16,18 @@ A changelog has this format:
     - Added ...
       a wrapped line, indented by two spaces.
     - Changed ...
+    - Fixed several things that share a cause:
+      - one of them, as a child entry indented by two spaces,
+        wrapped at four;
+      - another.
 
 The first line names the program, and no text follows it before the
 first section. "## Unreleased" comes first and is present only when it
 has entries. The released versions follow, newest first, each with the
 date of its release. A section holds an optional summary paragraph,
 then a list of entries. Each entry starts with one of VERBS, and the
-entries are grouped in the order of VERBS.
+entries are grouped in the order of VERBS. An entry that ends with a
+colon may hold a list of child entries, which need no verb.
 """
 
 import dataclasses
@@ -32,7 +37,7 @@ from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parents[2]
 UNRELEASED = "Unreleased"
-VERBS = ["Added", "Changed", "Fixed", "Removed"]
+VERBS = ["Added", "Changed", "Improved", "Fixed", "Removed"]
 HEADING = re.compile(r"## (\d+\.\d+\.\d+) \((\d{4}-\d{2}-\d{2})\)")
 
 
@@ -137,8 +142,23 @@ def check_body(item: Section) -> list[str]:
     if not lines:
         return errors + [f"{item.heading}: the section has no entries"]
     order = -1
+    # The text of the last entry, wrapped lines joined, and whether the
+    # last line belongs to one of its child entries.
+    entry = ""
+    in_child = False
     for line in lines:
-        if line.startswith("- "):
+        if line.startswith("  - "):
+            if not entry.endswith(":"):
+                errors.append(
+                    f"{item.heading}: the child entry '{line.strip()}' must"
+                    " follow an entry that ends with a colon"
+                )
+            in_child = True
+        elif in_child and line.startswith("    ") and not line.startswith("     "):
+            pass
+        elif line.startswith("- "):
+            in_child = False
+            entry = line
             verb = line[2:].split(" ", 1)[0]
             if verb not in VERBS:
                 errors.append(
@@ -154,11 +174,14 @@ def check_body(item: Section) -> list[str]:
             order = max(order, VERBS.index(verb))
         elif not line.strip():
             errors.append(f"{item.heading}: the list of entries has a blank line")
-        elif not line.startswith("  ") or line.startswith("   "):
+        elif in_child or not line.startswith("  ") or line.startswith("   "):
             errors.append(
-                f"{item.heading}: the line '{line}' must start with '- ' or,"
-                " as a wrapped line of an entry, with two spaces"
+                f"{item.heading}: the line '{line}' must start with '- ' or"
+                " '  - ', or wrap an entry by two spaces or a child entry by"
+                " four"
             )
+        else:
+            entry += " " + line.strip()
     return errors
 
 
