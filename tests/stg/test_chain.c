@@ -43,6 +43,14 @@ typedef struct {
     int calc_ends;
 } FIXTURE;
 
+static const CHAIN_ORDER m_DefaultOrder = {};
+static const CHAIN_ORDER m_AddAhead = { .add_ahead = true };
+static const CHAIN_ORDER m_AddedFirst = { .added_first = true };
+static const CHAIN_ORDER m_NextFirst = { .next_first = true };
+
+// Points at the order that M_Build sets.
+static const CHAIN_ORDER *m_Order = &m_DefaultOrder;
+
 static void M_Log(LOG *const log, const char tag)
 {
     log->text[log->length++] = tag;
@@ -94,6 +102,7 @@ static void M_Build(
 {
     *fixture = (FIXTURE) {};
     Chain_Init();
+    Chain_SetOrder(m_Order);
     Hook_Clear();
     CHECK(Result_Ignore(
         Hook_Subscribe(CHAIN_EVENT_CALC_END, M_CalcEnd, fixture)));
@@ -399,4 +408,71 @@ TEST(release_removes_the_update_chain_first_in_order)
     CHECK_EQ_STR(fixture.log.text, "123");
     CHECK(ChainProbe_GetCalc()->next == nullptr);
     CHECK(ChainProbe_GetDraw()->next == nullptr);
+}
+
+TEST(add_ahead_puts_equal_priorities_newest_first)
+{
+    m_Order = &m_AddAhead;
+    FIXTURE fixture;
+    BUILD(
+        &fixture, false, { 'c', CHAIN_CONTINUE, 9 }, { 'a', CHAIN_CONTINUE, 0 },
+        { 'b', CHAIN_CONTINUE, 5 }, { 'B', CHAIN_CONTINUE, 5 });
+    m_Order = &m_DefaultOrder;
+    CHECK(Chain_RunCalc() == CHAIN_RUN_CONTINUE);
+    CHECK_EQ_STR(fixture.log.text, "aBbc");
+}
+
+// An add from added at the element's own priority runs before the element,
+// as added_first inserts it first.
+TEST(added_first_calls_added_before_linking)
+{
+    m_Order = &m_AddedFirst;
+    FIXTURE fixture;
+    const char *const text = M_RunAddedAdds(&fixture, Chain_AddCalc, 4);
+    m_Order = &m_DefaultOrder;
+    CHECK_EQ_STR(text, "xcpC");
+}
+
+TEST(next_first_ends_the_run_at_a_removed_next_element)
+{
+    m_Order = &m_NextFirst;
+    FIXTURE fixture;
+    BUILD(
+        &fixture, false, { '1', CHAIN_CONTINUE, 0 }, { '2', CHAIN_CONTINUE, 1 },
+        { '3', CHAIN_CONTINUE, 2 });
+    m_Order = &m_DefaultOrder;
+    fixture.args[0].remove = &fixture.elems[1];
+    CHECK(Chain_RunCalc() == CHAIN_RUN_CONTINUE);
+    CHECK_EQ_STR(fixture.log.text, "1");
+}
+
+TEST(next_first_goes_on_past_an_element_that_removes_itself)
+{
+    m_Order = &m_NextFirst;
+    FIXTURE fixture;
+    BUILD(
+        &fixture, false, { '1', CHAIN_CONTINUE, 0 },
+        { '2', CHAIN_CONTINUE, 1 });
+    m_Order = &m_DefaultOrder;
+    fixture.args[0].remove = &fixture.elems[0];
+    CHECK(Chain_RunCalc() == CHAIN_RUN_CONTINUE);
+    CHECK_EQ_STR(fixture.log.text, "12");
+}
+
+TEST(init_restores_the_default_order)
+{
+    FIXTURE fixture = {};
+    Chain_SetOrder(&m_AddAhead);
+    Chain_Init();
+    for (int i = 0; i < 2; i++) {
+        fixture.args[i] = (ELEM) {
+            .log = &fixture.log,
+            .tag = (char)('1' + i),
+            .final = CHAIN_CONTINUE,
+        };
+        Chain_InitElem(&fixture.elems[i], M_Callback, &fixture.args[i]);
+        CHECK(Result_Ignore(Chain_AddCalc(&fixture.elems[i], 5)));
+    }
+    CHECK(Chain_RunCalc() == CHAIN_RUN_CONTINUE);
+    CHECK_EQ_STR(fixture.log.text, "12");
 }
