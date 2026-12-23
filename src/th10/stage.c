@@ -797,7 +797,8 @@ static bool M_InView(
 }
 
 // Draws the quads of the objects on layer that are in view, placing and
-// sizing the projected ones.
+// sizing the projected ones. A quad's place goes into its sprite's offset,
+// so that the script's own position, such as a sway, moves it from there.
 static void M_DrawLayer(STAGE *const stage, const int32_t layer, ANM_DRAW draw)
 {
     for (int32_t i = 0; i < stage->data.instance_count; i++) {
@@ -815,7 +816,7 @@ static void M_DrawLayer(STAGE *const stage, const int32_t layer, ANM_DRAW draw)
             }
             if (vm->draw_mode >= ANM_DRAW_MODE_PROJECTED
                 && vm->sprite_data != nullptr) {
-                vm->pos = Vec3_Add(quad->pos, instance->pos);
+                vm->offset = Vec3_Add(quad->pos, instance->pos);
                 if (quad->width != 0.0f) {
                     vm->scale_x = quad->width / vm->sprite_data->width;
                     vm->scale_changed = true;
