@@ -74,7 +74,8 @@ void Ascii_Activate(void);
 // the loading screen's sprite, unless that one runs already.
 void Ascii_StartLoadingSprite(int32_t script, VEC3 pos);
 
-// Removes the loading screen's sprite.
+// Sends interrupt 1 to the loading screen's sprite and its children, which
+// fade it out and delete it, and forgets its id (0x00409e50).
 void Ascii_StopLoadingSprite(void);
 
 void Ascii_SetColor(uint32_t color);
