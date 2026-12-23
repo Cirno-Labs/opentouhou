@@ -160,6 +160,9 @@ typedef struct {
 
     float draw_distance; // squared: the objects farther from the eye hide
     int32_t frames; // the updates since the stage started
+    // Hides the backdrops and the objects while a spell card's background
+    // covers the play area.
+    bool objects_hidden;
 } STAGE;
 
 extern const STAGE *const g_Stage;
@@ -179,3 +182,7 @@ RESULT Stage_Register(void);
 
 // Removes the elements and releases the stage's files.
 void Stage_Remove(void);
+
+// Hides the backdrops and the objects while hidden is set; the ANM layers
+// still draw.
+void Stage_HideObjects(bool hidden);

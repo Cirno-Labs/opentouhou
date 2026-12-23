@@ -19,6 +19,7 @@
 #include "th10/screen_effect.h"
 #include "th10/session.h"
 #include "th10/sound.h"
+#include "th10/spell_card.h"
 #include "th10/stage.h"
 
 #include "core/base/assert.h"
@@ -71,9 +72,9 @@ static void M_NewGame(void)
 
 // Loads the stage in its loading order: the game's counters, the replay's
 // recording or playback, the background, the effects, the bomb, the player,
-// the bullets, the items, the lasers, the enemies, the interface and its
-// popups, the hints and the demo sign, then stops the title's music outside
-// demos.
+// the bullets, the items, the lasers, the enemies, the spell card, the
+// interface and its popups, the hints and the demo sign, then stops the
+// title's music outside demos.
 static RESULT M_StartStage(void)
 {
     GameTime_Resume();
@@ -93,6 +94,7 @@ static RESULT M_StartStage(void)
     MUST(ItemPool_Register(), "items");
     MUST(LaserPool_Register(), "lasers");
     MUST(EnemyPool_Register(g_Session->run.stage), "enemies");
+    MUST(SpellCard_Register(), "spell card");
     MUST(Gui_Register(), "interface");
     MUST(Gui_RegisterDraw(), "interface");
     MUST(Gui_RegisterPopups(), "score popups");
@@ -197,6 +199,7 @@ static void M_Remove(void)
     Gui_RemovePopups();
     Gui_RemoveDraw();
     Gui_Remove();
+    SpellCard_Remove();
     EnemyPool_Remove();
     LaserPool_Remove();
     ItemPool_Remove();

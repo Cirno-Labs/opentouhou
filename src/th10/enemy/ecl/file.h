@@ -133,12 +133,19 @@
     X(SCREEN_EFFECT,          0x151, ShakeScreen,         -1)         \
     X(WAIT_BOSS_CLEAR,        0x154, WaitBossClear,       -1)         \
     X(SET_TIME_CALLBACK,      0x155, SetTimeCallback,     1)          \
+    X(SPELL_START,            0x156, StartSpell,          -1)         \
+    X(SPELL_END,              0x157, EndSpell,            -1)         \
     X(SET_SCORE_MODE,         0x158, SetScoreMode,        -1)         \
     X(SET_SHOOT_RANGE,        0x15a, SetShotRange,        -1)         \
     X(SET_BOSS_SECTION,       0x15b, SetBossSection,      -1)         \
+    X(SPELL_START_ALT,        0x15c, StartSpell,          -1)         \
     X(SELECT_BY_DIFFICULTY_INT,0x163, SelectByDifficulty, -1)         \
     X(SELECT_BY_DIFFICULTY_FLOAT,0x164,SelectByDifficulty, -1)        \
+    X(SPELL_START_DIFFICULTY, 0x165, StartSpell,          -1)         \
+    X(SPELL_START_DIFFICULTY_1,0x166, StartSpell,         -1)         \
+    X(SPELL_START_DIFFICULTY_2,0x167, StartSpell,         -1)         \
     X(SET_BOSS_LIVES,         0x168, SetBossLives,        -1)         \
+    X(MARK_SPELL,             0x16a, FreezeSpellBonus,    -1)         \
     X(RESET_SHOOTER,          0x190, ResetShooter,        -1)         \
     X(FIRE,                   0x191, Fire,                -1)         \
     X(SET_SHOT_TYPE,          0x192, SetShotType,         -1)         \
@@ -187,21 +194,14 @@
     X(MOVE_ORBIT_TIME_REL,       0x123, -1)                           \
     X(STAGE_CLEAR_BONUS,         0x152, -1)                           \
     X(WAIT_DIALOGUE,             0x153, -1)                           \
-    X(SPELL_START,               0x156, -1)                           \
-    X(SPELL_END,                 0x157, -1)                           \
     X(KILL_ALL_ENEMIES,          0x159, -1)                           \
-    X(SPELL_START_ALT,           0x15c, -1)                           \
     X(SELECT_BY_RANK_FLOAT_3,    0x15d, -1)                           \
     X(SELECT_BY_RANK_FLOAT_5,    0x15e, -1)                           \
     X(LERP_BY_RANK_FLOAT,        0x15f, -1)                           \
     X(SELECT_BY_RANK_INT_3,      0x160, -1)                           \
     X(SELECT_BY_RANK_INT_5,      0x161, -1)                           \
     X(LERP_BY_RANK_INT,          0x162, -1)                           \
-    X(SPELL_START_DIFFICULTY,    0x165, -1)                           \
-    X(SPELL_START_DIFFICULTY_1,  0x166, -1)                           \
-    X(SPELL_START_DIFFICULTY_2,  0x167, -1)                           \
     X(SET_CONTACT_TIMER,         0x169, -1)                           \
-    X(MARK_SPELL,                0x16a, -1)                           \
     X(STOP_SPELL_ANIMATION,      0x16b, -1)                           \
     X(SET_FLAG_19,               0x16c, -1)                           \
     X(MARK_LASERS,               0x16d, -1)                           \

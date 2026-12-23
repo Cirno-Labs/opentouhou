@@ -2,16 +2,31 @@
 
 #include "th10/session.h"
 
+#include "core/base/assert.h"
+
 #include <string.h>
 
 // The counts at which a record's plays and played calcs stop.
 #define M_PLAY_COUNT_MAX 99999
 #define M_PLAY_FRAMES_MAX 215999999
+#define M_SPELL_COUNT_MAX 99999
 
 static PROGRESS m_Progress;
 static bool m_Loaded;
 
 const PROGRESS *const g_Progress = &m_Progress;
+
+// Returns the history of spell card card in the record of character and
+// shot type, or with all set in the record of all shots.
+static SPELL_CARD_HISTORY *M_GetSpellCard(
+    const int32_t character, const int32_t shot_type, const int32_t card,
+    const bool all)
+{
+    ASSERT(card >= 0 && card < SPELL_CARD_COUNT);
+    const int32_t slot =
+        all ? SCORE_ALL_SHOTS : character * SHOT_TYPE_COUNT + shot_type;
+    return &m_Progress.records[slot].spell_cards[card];
+}
 
 void Progress_Reset(void)
 {
@@ -145,5 +160,35 @@ void Progress_MarkBgmHeard(const int32_t bgm)
 {
     if (bgm >= 0 && bgm < SCORE_BGM_COUNT) {
         m_Progress.settings.bgm_heard[bgm] = true;
+    }
+}
+
+void Progress_CountSpellAttempt(
+    const int32_t character, const int32_t shot_type, const int32_t card,
+    const char *const name)
+{
+    for (int32_t i = 0; i < 2; i++) {
+        SPELL_CARD_HISTORY *const history =
+            M_GetSpellCard(character, shot_type, card, i != 0);
+        const char *const end = memchr(name, 0, sizeof(history->name) - 1);
+        const size_t length =
+            end != nullptr ? (size_t)(end - name) : sizeof(history->name) - 1;
+        memcpy(history->name, name, length);
+        history->name[length] = 0;
+        if (history->attempts < M_SPELL_COUNT_MAX) {
+            history->attempts++;
+        }
+    }
+}
+
+void Progress_CountSpellCapture(
+    const int32_t character, const int32_t shot_type, const int32_t card)
+{
+    for (int32_t i = 0; i < 2; i++) {
+        SPELL_CARD_HISTORY *const history =
+            M_GetSpellCard(character, shot_type, card, i != 0);
+        if (history->captures < M_SPELL_COUNT_MAX) {
+            history->captures++;
+        }
     }
 }

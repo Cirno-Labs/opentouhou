@@ -798,8 +798,9 @@ static ANM_DRAW M_Select(void)
     return draw;
 }
 
-// Clears the depth and the play area to the fog's color, then draws the
-// backdrops flat and object layers 0 to 7 through the camera.
+// Clears the depth and the play area to the fog's color, then, unless the
+// objects are hidden, draws the backdrops flat and object layers 0 to 7
+// through the camera.
 static CHAIN_STATUS M_DrawBack(void *const arg)
 {
     ANM_DRAW draw = M_Select();
@@ -808,6 +809,10 @@ static CHAIN_STATUS M_DrawBack(void *const arg)
     Gfx_Clear(GFX_CLEAR_DEPTH, (GFX_COLOR) {});
     Gfx_SetView(&draw.view);
     Gfx_Clear(GFX_CLEAR_COLOR, M_Rgb(m_Stage.fog.color));
+    if (m_Stage.objects_hidden) {
+        Anm_ResetColorModulation();
+        return CHAIN_CONTINUE;
+    }
     if (m_Stage.backdrops[0].sprite_data != nullptr) {
         Render_SetFog(false);
         draw.depth_test = GFX_DEPTH_LESS_EQUAL;
@@ -830,7 +835,7 @@ static CHAIN_STATUS M_DrawBack(void *const arg)
 }
 
 // Draws ANM layer 17 in fog over everything, layer 18 without fog, then
-// object layers 8 to 11.
+// object layers 8 to 11 unless the objects are hidden.
 static CHAIN_STATUS M_DrawFront(void *const arg)
 {
     ANM_DRAW draw = M_Select();
@@ -841,9 +846,11 @@ static CHAIN_STATUS M_DrawFront(void *const arg)
     Render_SetFog(false);
     draw.depth_test = GFX_DEPTH_LESS_EQUAL;
     Anm_DrawLayer(M_BACK_LAYER, &draw);
-    Render_SetFog(true);
-    for (int32_t layer = M_FAR_LAYERS; layer < STAGE_LAYER_COUNT; layer++) {
-        M_DrawLayer(layer, draw);
+    if (!m_Stage.objects_hidden) {
+        Render_SetFog(true);
+        for (int32_t layer = M_FAR_LAYERS; layer < STAGE_LAYER_COUNT; layer++) {
+            M_DrawLayer(layer, draw);
+        }
     }
     Render_SetFog(false);
     Anm_ResetColorModulation();
@@ -869,4 +876,9 @@ void Stage_Remove(void)
     Chain_Remove(&m_DrawBackElem);
     Chain_Remove(&m_DrawFrontElem);
     M_Release();
+}
+
+void Stage_HideObjects(const bool hidden)
+{
+    m_Stage.objects_hidden = hidden;
 }

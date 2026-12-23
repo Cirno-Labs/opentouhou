@@ -25,6 +25,7 @@ typedef enum {
 } GUI_MSG_SIDE;
 
 #define GUI_BOSS_SECTION_COUNT 4
+#define GUI_BONUS_DIGITS 8
 
 // Holds a mark on the boss's life gauge, at ratio of its full life.
 typedef struct {
@@ -67,6 +68,13 @@ typedef struct {
     int32_t boss_lives;
     GUI_BOSS_SECTION boss_sections[GUI_BOSS_SECTION_COUNT];
     int32_t boss_seconds;
+    // The spell card's bonus caption with its digits from the highest, or
+    // the caption of a failed card.
+    ANM_ID caption;
+    ANM_ID bonus_digits[GUI_BONUS_DIGITS];
+    // Counts the dialogues that started, which pick the boss's name and
+    // the Extra stage's spell backgrounds; no dialogue runs yet.
+    int32_t stage_progress;
 } GUI;
 
 // Holds what the dialogue script asks of the stage in the current frame.
@@ -120,3 +128,11 @@ void Gui_ShowBossSection(int32_t index, float ratio, int32_t color);
 
 // Shows seconds left on the boss's timer.
 void Gui_ShowBossSeconds(int32_t seconds);
+
+// Shows the spell card bonus caption with bonus in eight digits, the
+// leading zeros hidden, in place of the last caption.
+void Gui_ShowSpellCardBonus(int32_t bonus);
+
+// Shows the caption of a failed spell card in place of the last caption.
+// Takes no last_spell flag: the game has no last spells.
+void Gui_ShowSpellFailedPopup(void);

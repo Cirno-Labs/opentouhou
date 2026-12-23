@@ -44,6 +44,16 @@ void Progress_CountPlay(int32_t character, int32_t shot_type);
 // Counts a calc played with character and shot type in its record.
 void Progress_CountPlayFrame(int32_t character, int32_t shot_type);
 
+// Counts an attempt at spell card card in the record of character and shot
+// type and in the record of all shots, up to 99999, and stores name, the
+// card's Shift-JIS name, in both.
+void Progress_CountSpellAttempt(
+    int32_t character, int32_t shot_type, int32_t card, const char *name);
+
+// Counts a capture of spell card card the same way.
+void Progress_CountSpellCapture(
+    int32_t character, int32_t shot_type, int32_t card);
+
 // Returns whether any shot cleared the game, which opens Extra.
 bool Progress_HasAnyClear(void);
 
