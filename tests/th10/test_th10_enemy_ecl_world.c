@@ -617,3 +617,27 @@ TEST(wait_msg_goes_on_while_no_dialogue_runs)
     CHECK_EQ_INT(g_Session->score_mode, 3);
     M_Teardown();
 }
+
+TEST(start_msg_cancels_every_bullet)
+{
+    const TH10_ECL_INSTR main[] = {
+        M_At(1, M_Int3(ECL_OP_START_MSG, 0, 0, 0)),
+        m_Wait,
+        m_Delete,
+    };
+    Session_Reset();
+    M_Spawn("th10/enemy/ecl/world/start_msg", main, 3);
+    BULLET_SHOOTER shooter;
+    BulletPool_ResetShooter(&shooter);
+    shooter.flags = 0;
+    shooter.aim = BULLET_AIM_FAN;
+    shooter.columns = 1;
+    shooter.pos = (VEC3) { 50.0f, 200.0f, 0.0f };
+    BulletPool_FirePattern(&shooter);
+    CHECK(g_BulletPool->bullets[0].state != BULLET_CANCELLED);
+    // The bullet is far from the clear rectangle, which is empty.
+    Chain_RunCalc();
+    Chain_RunCalc();
+    CHECK_EQ_INT(g_BulletPool->bullets[0].state, BULLET_CANCELLED);
+    M_Teardown();
+}
