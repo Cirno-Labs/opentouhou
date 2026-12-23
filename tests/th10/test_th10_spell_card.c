@@ -1,0 +1,222 @@
+#include "tests/test.h"
+#include "tests/test_dir.h"
+#include "tests/th10/fakes/fake.h"
+#include "tests/th10/th10_data.h"
+#include "tests/th10/th10_ecl_builder.h"
+#include "th10/anm.h"
+#include "th10/enemy/ecl/file.h"
+#include "th10/enemy/ecl/vm.h"
+#include "th10/enemy/pool.h"
+#include "th10/game_time.h"
+#include "th10/progress.h"
+#include "th10/session.h"
+#include "th10/sound.h"
+#include "th10/spell_card.h"
+#include "th10/stage.h"
+
+#include "core/base/memory.h"
+#include "stg/chain.h"
+
+#include <string.h>
+
+#define M_NAME "Test Sign"
+#define M_NAME_AT 4 // the word after the operands
+#define M_FRAMES 3600
+// The bonus of stage 1 at the faith that a game starts with.
+#define M_BONUS ((1 * 3 + 10) * SESSION_FAITH_MIN * 10)
+
+static const TH10_DATA_FILE m_Version = { "th10_0100a.ver", "0100a" };
+static uint8_t m_Bytes[4096] = {};
+static char *m_Directory = nullptr;
+
+// Registers the enemies and the spell card on stage 1 of a new game, and
+// spawns boss 0 with life, which waits.
+static ENEMY *M_Setup(const char *const case_name, const int32_t life)
+{
+    static const TH10_ECL_INSTR main[] = {
+        {
+            .opcode = ECL_OP_WAIT,
+            .arg_count = 1,
+            .word_count = 1,
+            .words = { { 10000 } },
+        },
+    };
+    static const TH10_ECL_SUB subs[] = { { "main", main, 1 } };
+    m_Directory = TestDir_Prepare(case_name);
+    Th10Data_WriteArchive(m_Directory, &m_Version, 1);
+    Th10Data_WriteFile(
+        m_Directory, "stage01.ecl", m_Bytes,
+        Th10Ecl_Build(m_Bytes, sizeof(m_Bytes), nullptr, 0, subs, 1));
+    CHECK(Result_Log(Th10Data_Mount(m_Directory), LOG_LEVEL_ERROR));
+    memset(&fake_Player, 0, sizeof(fake_Player));
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
+    fake_PlayerState.state = PLAYER_ALIVE;
+    fake_PlayerState.pos.y = 400.0f;
+    memset(&fake_Item, 0, sizeof(fake_Item));
+    Session_Reset();
+    Session_SetStage(STAGE_1);
+    Session_StartGame(0, 0);
+    Progress_Reset();
+    Sound_Reset();
+    GameTime_Resume();
+    Anm_Init(&g_HeapAllocator);
+    Chain_Init();
+    CHECK(Result_Log(EnemyPool_Register(1), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(SpellCard_Register(), LOG_LEVEL_ERROR));
+    const ENEMY_SPAWN spawn = { .pos = { 0.0f, 100.0f, 0.0f }, .life = life };
+    ENEMY *const boss = EnemyPool_Spawn(&spawn, EnemyEcl_FindSub("main"));
+    boss->flags |= ENEMY_FLAG_BOSS;
+    boss->death_script = -1;
+    EnemyPool_AssignBoss(0, boss);
+    return boss;
+}
+
+static void M_Teardown(void)
+{
+    SpellCard_Remove();
+    EnemyPool_Remove();
+    Chain_Shutdown();
+    Anm_Shutdown();
+    Th10Data_Unmount();
+    Mem_Free(m_Directory);
+}
+
+// Runs the opcode SPELL_START_DIFFICULTY of card for boss, with M_NAME
+// encrypted as the scripts hold it.
+static void M_StartSpell(ENEMY *const boss, const int32_t card)
+{
+    ECL_ARG args[TH10_ECL_WORD_COUNT] = {};
+    const int32_t length = (int32_t)sizeof(M_NAME);
+    args[0].i = card;
+    args[1].i = M_FRAMES;
+    args[3].i = length;
+    uint8_t *const text = (uint8_t *)&args[M_NAME_AT];
+    uint8_t key = 0x77;
+    uint8_t step = 7;
+    for (int32_t i = 0; i < length; i++) {
+        text[i] = (uint8_t)(M_NAME[i] ^ key);
+        key = (uint8_t)(key + step);
+        step = (uint8_t)(step + 0x10);
+    }
+    ECL_INSTR instr = {
+        .opcode = ECL_OP_SPELL_START_DIFFICULTY,
+        .arg_count = 4,
+        .args = args,
+        .word_count = M_NAME_AT + (length + 3) / 4,
+    };
+    EnemyEcl_StartSpell(boss, &boss->script.root, &instr);
+}
+
+static void M_Run(const int32_t frames)
+{
+    for (int32_t i = 0; i < frames; i++) {
+        Chain_RunCalc();
+    }
+}
+
+static const SPELL_CARD_HISTORY *M_History(const int32_t card, const bool all)
+{
+    const SCORE_RECORD *const record =
+        all ? &g_Progress->records[SCORE_ALL_SHOTS] : Progress_GetRecord(0, 0);
+    return &record->spell_cards[card];
+}
+
+TEST(a_card_counts_its_attempt_and_sets_its_bonus_from_faith)
+{
+    ENEMY *const boss = M_Setup("th10/spell_card/start", 1000);
+    M_StartSpell(boss, 4);
+    const int32_t card = 4 + g_Session->run.difficulty;
+    CHECK(g_SpellCard->active && g_SpellCard->capture);
+    CHECK_EQ_INT(g_SpellCard->card, card);
+    CHECK_EQ_STR(g_SpellCard->name, M_NAME);
+    CHECK_EQ_INT(g_SpellCard->bonus, M_BONUS);
+    CHECK_EQ_INT(g_SpellCard->start_bonus, M_BONUS);
+    CHECK_EQ_INT(M_History(card, false)->attempts, 1);
+    CHECK_EQ_INT(M_History(card, true)->attempts, 1);
+    CHECK_EQ_STR((const char *)M_History(card, true)->name, M_NAME);
+    M_Teardown();
+}
+
+TEST(the_bonus_falls_from_the_fifth_second_and_the_stage_hides)
+{
+    ENEMY *const boss = M_Setup("th10/spell_card/fall", 1000);
+    M_StartSpell(boss, 0);
+    M_Run(60);
+    CHECK(!g_Stage->objects_hidden);
+    M_Run(1);
+    CHECK(g_Stage->objects_hidden);
+    M_Run(300 - 61);
+    CHECK_EQ_INT(g_SpellCard->bonus, M_BONUS);
+    M_Run(1);
+    int32_t bonus = M_BONUS - (M_BONUS - M_BONUS / 10) / (M_FRAMES - 300);
+    bonus -= bonus % 10;
+    CHECK_EQ_INT(g_SpellCard->bonus, bonus);
+    SpellCard_FreezeBonus(true);
+    M_Run(10);
+    CHECK_EQ_INT(g_SpellCard->bonus, bonus);
+    M_Teardown();
+}
+
+TEST(a_capture_pays_a_tenth_of_the_bonus_and_counts)
+{
+    ENEMY *const boss = M_Setup("th10/spell_card/capture", 1000);
+    M_StartSpell(boss, 0);
+    M_Run(61);
+    SpellCard_End();
+    CHECK(!g_SpellCard->active);
+    CHECK(!g_Stage->objects_hidden);
+    CHECK_EQ_INT(g_Session->score.value, M_BONUS / 10);
+    const int32_t card = g_Session->run.difficulty;
+    CHECK_EQ_INT(M_History(card, false)->captures, 1);
+    CHECK_EQ_INT(M_History(card, true)->captures, 1);
+    M_Teardown();
+}
+
+TEST(a_hit_from_the_second_second_loses_the_capture)
+{
+    ENEMY *const boss = M_Setup("th10/spell_card/hit", 1000);
+    M_StartSpell(boss, 0);
+    M_Run(59);
+    SpellCard_LoseCapture();
+    CHECK(g_SpellCard->capture);
+    M_Run(1);
+    SpellCard_LoseCapture();
+    CHECK(!g_SpellCard->capture);
+    CHECK_EQ_INT(g_SpellCard->bonus, 0);
+    SpellCard_End();
+    CHECK_EQ_INT(g_Session->score.value, 0);
+    CHECK_EQ_INT(M_History(g_SpellCard->card, false)->captures, 0);
+    M_Teardown();
+}
+
+TEST(a_frozen_bonus_survives_a_time_out)
+{
+    ENEMY *const boss = M_Setup("th10/spell_card/time_out", 1000);
+    M_StartSpell(boss, 0);
+    M_Run(60);
+    SpellCard_FreezeBonus(true);
+    SpellCard_TimeOut();
+    CHECK(g_SpellCard->capture);
+    M_StartSpell(boss, 0);
+    M_Run(60);
+    SpellCard_TimeOut();
+    CHECK(!g_SpellCard->capture);
+    M_Teardown();
+}
+
+TEST(a_boss_takes_a_fifth_of_the_damage_during_a_card)
+{
+    ENEMY *const boss = M_Setup("th10/spell_card/damage", 1000);
+    boss->invulnerable_timer.current = 0;
+    Chain_RunCalc();
+    fake_Player.damage = 12;
+    Chain_RunCalc();
+    CHECK_EQ_INT(boss->life, 988);
+    M_StartSpell(boss, 0);
+    Chain_RunCalc();
+    CHECK_EQ_INT(boss->life, 986);
+    fake_Player.damage = 3;
+    Chain_RunCalc();
+    CHECK_EQ_INT(boss->life, 985);
+    M_Teardown();
+}

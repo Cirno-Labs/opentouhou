@@ -12,6 +12,7 @@
 #include "th10/render.h"
 #include "th10/session.h"
 #include "th10/sound.h"
+#include "th10/spell_card.h"
 
 #include "core/base/color.h"
 #include "core/base/log.h"
@@ -160,7 +161,8 @@ static bool M_CanBeHit(const PLAYER *const player)
             || player->state == PLAYER_ALIVE);
 }
 
-// Starts the window to bomb after a hit, with its effects and sound.
+// Starts the window to bomb after a hit, with its effects and sound, and
+// loses the spell card's capture.
 static void M_Hit(PLAYER *const player)
 {
     player->state = PLAYER_HIT;
@@ -173,9 +175,11 @@ static void M_Hit(PLAYER *const player)
     Sound_PlayEffect(M_HIT_SOUND);
     FrameTimer_Set(&player->invulnerable_timer, M_HIT_INVULNERABLE);
     Anm_StartScript(&player->vm, PLAYER_ANM_SLOT, 0);
+    SpellCard_LoseCapture();
 }
 
-// Takes a life, ends the options and starts dying.
+// Takes a life, ends the options, loses the spell card's capture and
+// starts dying.
 static void M_Die(PLAYER *const player)
 {
     Session_LoseLife();
@@ -190,6 +194,7 @@ static void M_Die(PLAYER *const player)
         Anm_Interrupt(option->full_power_vm, 1);
     }
     player->option_count = 0;
+    SpellCard_LoseCapture();
     Session_AddRank(M_DEATH_RANK);
 }
 

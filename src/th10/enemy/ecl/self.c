@@ -4,6 +4,7 @@
 #include "th10/gui.h"
 #include "th10/item_pool.h"
 #include "th10/session.h"
+#include "th10/spell_card.h"
 
 #include "core/base/assert.h"
 
@@ -12,6 +13,12 @@
 // The difficulties that pick an operand of the SELECT_BY_DIFFICULTY
 // opcodes; Extra takes Lunatic's.
 #define M_DIFFICULTY_OPERANDS 4
+// Place the name of the SPELL_START opcodes, in bytes from the first
+// operand, and give the key it is XORed with.
+#define M_SPELL_NAME_AT 16
+#define M_SPELL_NAME_KEY 0x77
+#define M_SPELL_NAME_STEP 7
+#define M_SPELL_NAME_STEP_STEP 0x10
 
 // Returns the operand that the difficulty picks, from operand 1.
 static int32_t M_DifficultyOperand(void)
@@ -74,6 +81,53 @@ ECL_STEP EnemyEcl_SetBossSection(
     const float life = EnemyEcl_GetFloatArg(enemy, instr, 1);
     const int32_t color = EnemyEcl_GetIntArg(enemy, instr, 2);
     Gui_ShowBossSection(index, life / (float)enemy->max_life, color);
+    return ECL_STEP_NEXT;
+}
+
+// Starts spell card operand 0, for the difficulty with the
+// SPELL_START_DIFFICULTY opcodes, with a time limit of operand 1. The name
+// follows the four operands, operand 3 bytes of it, each XORed with a key
+// that starts at 0x77 and climbs by a step that starts at 7 and climbs by
+// 16.
+ECL_STEP EnemyEcl_StartSpell(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    char name[SPELL_CARD_NAME_SIZE] = {};
+    const int32_t length = instr->args[3].i;
+    ASSERT(length >= 0 && length < SPELL_CARD_NAME_SIZE);
+    ASSERT(instr->word_count * 4 >= M_SPELL_NAME_AT + length);
+    const uint8_t *const text = (const uint8_t *)instr->args + M_SPELL_NAME_AT;
+    uint8_t key = M_SPELL_NAME_KEY;
+    uint8_t step = M_SPELL_NAME_STEP;
+    for (int32_t i = 0; i < length; i++) {
+        name[i] = (char)(text[i] ^ key);
+        key = (uint8_t)(key + step);
+        step = (uint8_t)(step + M_SPELL_NAME_STEP_STEP);
+    }
+    int32_t card = EnemyEcl_GetIntArg(enemy, instr, 0);
+    const int32_t difficulty = g_Session->run.difficulty;
+    if (instr->opcode == ECL_OP_SPELL_START_DIFFICULTY) {
+        card += difficulty;
+    } else if (instr->opcode == ECL_OP_SPELL_START_DIFFICULTY_1) {
+        card += difficulty - 1;
+    } else if (instr->opcode == ECL_OP_SPELL_START_DIFFICULTY_2) {
+        card += difficulty - 2;
+    }
+    SpellCard_Start(card, name, EnemyEcl_GetIntArg(enemy, instr, 1));
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP EnemyEcl_EndSpell(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    SpellCard_End();
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP EnemyEcl_FreezeSpellBonus(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    SpellCard_FreezeBonus(true);
     return ECL_STEP_NEXT;
 }
 

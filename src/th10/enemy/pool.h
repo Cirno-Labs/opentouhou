@@ -124,6 +124,9 @@ typedef struct ENEMY {
     int32_t flash_frames; // the frames until a hit sounds again
     uint32_t flags; // ENEMY_FLAG
     int32_t boss_index; // the boss slot it holds while ENEMY_FLAG_BOSS
+    // The life left above the first bound interrupt's, as the last check
+    // of the interrupts found it.
+    int32_t life_to_interrupt;
     // Only the first bound one checks the life, and the first bound one
     // with a time the timer.
     ENEMY_INTERRUPT interrupts[ENEMY_INTERRUPT_COUNT];

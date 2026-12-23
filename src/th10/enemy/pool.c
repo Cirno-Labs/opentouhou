@@ -8,6 +8,7 @@
 #include "th10/player.h"
 #include "th10/session.h"
 #include "th10/sound.h"
+#include "th10/spell_card.h"
 
 #include "core/base/assert.h"
 #include "core/base/memory.h"
@@ -34,6 +35,12 @@
 #define M_HIT_SOUND_FRAMES 4
 // Divides the damage of shots while the player is dying or respawning.
 #define M_WEAK_SHOT_DIVISOR 5
+// Divides the damage that a boss takes during a spell card, to at least 1.
+#define M_SPELL_CARD_DIVISOR 5
+// Sound a boss's hit while the life above its next interrupt is below
+// these, out of a spell card and in one.
+#define M_BOSS_HIT_LIFE 900
+#define M_SPELL_CARD_HIT_LIFE 300
 #define M_SECONDS_MAX 99 // that the boss's timer shows
 #define M_TIME_OUT_FAITH 3000 // taken when an interrupt runs on the timer
 // Moves a position in the play area to screen pixels.
@@ -279,6 +286,7 @@ static int32_t M_DueInterrupt(ENEMY *const enemy)
         if (interrupt->life < 0) {
             continue;
         }
+        enemy->life_to_interrupt = enemy->life - interrupt->life;
         if (enemy->life > interrupt->life) {
             break;
         }
@@ -303,6 +311,7 @@ static int32_t M_DueInterrupt(ENEMY *const enemy)
         FrameTimer_Reset(&enemy->timer);
         enemy->flags |= ENEMY_FLAG_TIMED_OUT;
         Session_CutFaith(M_TIME_OUT_FAITH);
+        SpellCard_TimeOut();
         return interrupt->time_sub;
     }
     return -1;
@@ -335,6 +344,12 @@ static bool M_TakeShots(ENEMY *const enemy)
     if (damage == 0) {
         return true;
     }
+    if (g_SpellCard->active && (enemy->flags & ENEMY_FLAG_BOSS)) {
+        damage /= M_SPELL_CARD_DIVISOR;
+        if (damage <= 0) {
+            damage = 1;
+        }
+    }
     if (!(enemy->flags & ENEMY_FLAG_NO_DAMAGE)
         && enemy->invulnerable_timer.current <= 0) {
         enemy->life -= damage;
@@ -361,6 +376,21 @@ static void M_OfferTarget(ENEMY *const enemy)
     }
 }
 
+// Returns whether a hit on enemy sounds that its next interrupt is near:
+// a boss below M_BOSS_HIT_LIFE above it, or M_SPELL_CARD_HIT_LIFE in a
+// spell card whose bonus is not frozen.
+static bool M_IsNearInterrupt(const ENEMY *const enemy)
+{
+    if (!(enemy->flags & ENEMY_FLAG_BOSS)) {
+        return false;
+    }
+    if (!g_SpellCard->active) {
+        return enemy->life_to_interrupt < M_BOSS_HIT_LIFE;
+    }
+    return !g_SpellCard->bonus_frozen
+        && enemy->life_to_interrupt < M_SPELL_CARD_HIT_LIFE;
+}
+
 // Sounds a hit, at most once every M_HIT_SOUND_FRAMES frames.
 static void M_SoundHit(ENEMY *const enemy)
 {
@@ -370,7 +400,9 @@ static void M_SoundHit(ENEMY *const enemy)
     }
     if (enemy->flags & ENEMY_FLAG_HIT) {
         enemy->flash_frames = M_HIT_SOUND_FRAMES;
-        Sound_PlayEffectAt(M_HIT_SOUND, enemy->final.pos.x);
+        const int32_t sound =
+            M_IsNearInterrupt(enemy) ? SOUND_EFFECT_DAMAGE_1 : M_HIT_SOUND;
+        Sound_PlayEffectAt(sound, enemy->final.pos.x);
     }
 }
 

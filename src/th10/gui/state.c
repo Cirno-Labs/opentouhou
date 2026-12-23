@@ -36,6 +36,10 @@
 #define M_DIM_INTERRUPT 7
 #define M_FAST_FADE_SECONDS 2.0f
 #define M_SLOW_FADE_SECONDS 8.0f
+#define M_BONUS_SCRIPT 71
+#define M_FAILED_SCRIPT 72
+#define M_BONUS_DIGIT_SCRIPT 39
+#define M_DIGIT_SPRITE 8
 
 // Hold the scores, in units of ten, that give the next extend, outside and
 // in the Extra stage. The last of each is out of reach.
@@ -564,4 +568,39 @@ void Gui_ShowBossSection(
 void Gui_ShowBossSeconds(const int32_t seconds)
 {
     m_Gui.boss_seconds = seconds;
+}
+
+void Gui_ShowSpellCardBonus(const int32_t bonus)
+{
+    Anm_Remove(&m_Gui.caption);
+    m_Gui.caption =
+        Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, M_BONUS_SCRIPT, M_LAYER);
+    bool leading = false;
+    int32_t remaining = bonus;
+    int32_t divisor = 10000000;
+    for (int32_t i = 0; i < GUI_BONUS_DIGITS; i++) {
+        ANM_ID *const id = &m_Gui.bonus_digits[i];
+        Anm_Remove(id);
+        *id = Anm_Spawn(
+            ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, M_BONUS_DIGIT_SCRIPT + i,
+            M_LAYER);
+        const int32_t digit = remaining / divisor;
+        remaining %= divisor;
+        divisor /= 10;
+        if (digit != 0) {
+            leading = true;
+        }
+        ANM_VM *const vm = Anm_Find(*id);
+        if (vm != nullptr) {
+            Anm_SetSprite(vm, M_DIGIT_SPRITE + digit);
+            vm->shown = leading;
+        }
+    }
+}
+
+void Gui_ShowSpellFailedPopup(void)
+{
+    Anm_Remove(&m_Gui.caption);
+    m_Gui.caption =
+        Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, M_FAILED_SCRIPT, M_LAYER);
 }

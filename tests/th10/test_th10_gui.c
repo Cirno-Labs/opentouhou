@@ -381,3 +381,19 @@ TEST(the_skip_button_hurries_a_skippable_script)
     CHECK(M_UpdateMsg(skip).msg_ended);
     M_Teardown();
 }
+
+TEST(the_spell_card_bonus_hides_its_leading_zeros)
+{
+    M_Setup("gui_spell_bonus", 0);
+    M_Register();
+    Gui_ShowSpellCardBonus(1234560);
+    CHECK(g_Gui->caption != 0);
+    const ANM_VM *const first = Anm_Find(g_Gui->bonus_digits[0]);
+    const ANM_VM *const second = Anm_Find(g_Gui->bonus_digits[1]);
+    CHECK(first != nullptr && !first->shown);
+    CHECK(second != nullptr && second->shown);
+    CHECK_EQ_INT(second->sprite, M_DIGIT + 1);
+    Gui_ShowSpellFailedPopup();
+    CHECK(g_Gui->caption != 0);
+    M_Teardown();
+}
