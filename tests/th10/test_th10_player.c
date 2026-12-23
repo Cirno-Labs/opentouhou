@@ -514,6 +514,27 @@ TEST(a_respawn_clears_a_growing_circle_for_30_frames_then_all)
     M_Teardown();
 }
 
+TEST(the_first_30_frames_alive_clear_all_bullets)
+{
+    M_Setup("alive_clear", 0);
+    CHECK(Result_Log(BulletPool_Register(), LOG_LEVEL_ERROR));
+    while (g_Player->state != PLAYER_ALIVE) {
+        M_Run((BUTTONS_SAMPLE) {}, 1);
+    }
+    M_Run((BUTTONS_SAMPLE) {}, 20);
+    const int32_t early = M_FireFromDeath(100.0f, false);
+    const int32_t countdown = M_FireFromDeath(120.0f, true);
+    M_Run((BUTTONS_SAMPLE) {}, 1);
+    CHECK_EQ_INT(M_BulletState(early), BULLET_CANCELLED);
+    CHECK_EQ_INT(M_BulletState(countdown), BULLET_FLYING);
+    M_Run((BUTTONS_SAMPLE) {}, 10);
+    const int32_t late = M_FireFromDeath(140.0f, false);
+    M_Run((BUTTONS_SAMPLE) {}, 1);
+    CHECK_EQ_INT(M_BulletState(late), BULLET_FLYING);
+    BulletPool_Remove();
+    M_Teardown();
+}
+
 TEST(a_next_stage_keeps_the_place_of_the_player)
 {
     M_Setup("next_stage", 0);

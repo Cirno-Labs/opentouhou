@@ -48,6 +48,9 @@
 #define M_RESPAWN_CLEAR_FRAMES 30
 #define M_RESPAWN_CLEAR_RADIUS 64.0
 #define M_RESPAWN_CLEAR_GROWTH 17.066668f
+// The first 30 frames alive, after a respawn or a stage start, clear
+// every bullet but those whose countdown runs.
+#define M_ALIVE_CLEAR_FRAMES 30
 #define M_HIT_FRAMES 8
 #define M_DYING_FRAMES 30
 #define M_DEATH_POWER_FRAME 3
@@ -439,6 +442,10 @@ static void M_UpdateState(PLAYER *const player)
         if (!Gui_IsMsgRunning() && M_TryBomb(player)) {
             FrameTimer_Set(&player->invulnerable_timer, M_BOMB_INVULNERABLE);
             Session_LoseFaith(M_BOMB_FAITH);
+        }
+        if (player->state_timer.current < M_ALIVE_CLEAR_FRAMES) {
+            BulletPool_ClearAllButCountdown();
+            LaserPool_CancelAll();
         }
         M_Move(player);
         break;
