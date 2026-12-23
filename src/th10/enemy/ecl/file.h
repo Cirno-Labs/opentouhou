@@ -111,7 +111,25 @@
     X(CLEAR_BOUNDS,           0x145, SetBounds,           -1)         \
     X(SET_LIFE,               0x14b, SetLife,             -1)         \
     X(SET_BOSS,               0x14c, SetBoss,             -1)         \
-    X(SET_INVULNERABLE_TIMER, 0x14f, SetInvulnerableTimer,-1)
+    X(SET_INVULNERABLE_TIMER, 0x14f, SetInvulnerableTimer,-1)         \
+    X(SET_SHOOT_RANGE,        0x15a, SetShotRange,        -1)         \
+    X(RESET_SHOOTER,          0x190, ResetShooter,        -1)         \
+    X(FIRE,                   0x191, Fire,                -1)         \
+    X(SET_SHOT_TYPE,          0x192, SetShotType,         -1)         \
+    X(SET_SHOT_OFFSET,        0x193, SetShotOffset,       -1)         \
+    X(SET_SHOT_ANGLE,         0x194, SetShotPair,         -1)         \
+    X(SET_SHOT_SPEED,         0x195, SetShotPair,         -1)         \
+    X(SET_SHOT_COUNT,         0x196, SetShotCount,        -1)         \
+    X(SET_SHOT_AIM,           0x197, SetShotAim,          -1)         \
+    X(SET_SHOT_SOUND,         0x198, SetShotSound,        -1)         \
+    X(SET_SHOT_EX,            0x199, SetShotEx,           -1)         \
+    X(BULLETS_TO_ITEMS,       0x19a, ClearAll,            -1)         \
+    X(COPY_SHOOTER,           0x19b, CopyShooter,         -1)         \
+    X(CLEAR_RADIUS_TO_ITEMS,  0x1a4, ClearRadius,         -1)         \
+    X(CLEAR_RADIUS,           0x1a5, ClearRadius,         -1)         \
+    X(ANGLE_TO_PLAYER,        0x1ae, AngleToPlayer,       -1)         \
+    X(SET_SHOT_SPEED_DIFFICULTY,0x1b3, SetShotSpeedByDifficulty,-1)   \
+    X(SET_SHOT_COUNT_DIFFICULTY,0x1b4, SetShotCountByDifficulty,-1)
 // clang-format on
 
 // Lists the enemy's opcodes, 0x100 and up, that the port does not run
@@ -157,7 +175,6 @@
     X(SPELL_END,                 0x157, -1)                           \
     X(SET_SCORE_MODE,            0x158, -1)                           \
     X(KILL_ALL_ENEMIES,          0x159, -1)                           \
-    X(SET_SHOOT_RANGE,           0x15a, -1)                           \
     X(SET_LIFE_MARKER,           0x15b, -1)                           \
     X(SPELL_START_ALT,           0x15c, -1)                           \
     X(SELECT_BY_RANK_FLOAT_3,    0x15d, -1)                           \
@@ -180,18 +197,6 @@
     X(SET_COVERED_SCRIPT,        0x16e, -1)                           \
     X(SET_GAME_SPEED,            0x16f, -1)                           \
     X(WAIT_BY_DIFFICULTY,        0x170, -1)                           \
-    X(RESET_SHOOTER,             0x190, -1)                           \
-    X(FIRE,                      0x191, -1)                           \
-    X(SET_SHOT_TYPE,             0x192, -1)                           \
-    X(SET_SHOT_OFFSET,           0x193, -1)                           \
-    X(SET_SHOT_ANGLE,            0x194, -1)                           \
-    X(SET_SHOT_SPEED,            0x195, -1)                           \
-    X(SET_SHOT_COUNT,            0x196, -1)                           \
-    X(SET_SHOT_AIM,              0x197, -1)                           \
-    X(SET_SHOT_SOUND,            0x198, -1)                           \
-    X(SET_SHOT_EX,               0x199, -1)                           \
-    X(BULLETS_TO_ITEMS,          0x19a, -1)                           \
-    X(COPY_SHOOTER,              0x19b, -1)                           \
     X(LASER_LINE,                0x19c, -1)                           \
     X(LASER_BEAM,                0x19d, -1)                           \
     X(SET_LASER_POS,             0x19e, -1)                           \
@@ -200,8 +205,6 @@
     X(SET_LASER_44,              0x1a1, -1)                           \
     X(SET_LASER_3C,              0x1a2, -1)                           \
     X(SET_LASER_440,             0x1a3, -1)                           \
-    X(CLEAR_RADIUS_TO_ITEMS,     0x1a4, -1)                           \
-    X(CLEAR_RADIUS,              0x1a5, -1)                           \
     X(SET_SHOT_SPEED_RANK_3,     0x1a6, -1)                           \
     X(SET_SHOT_SPEED_RANK_5,     0x1a7, -1)                           \
     X(SET_SHOT_SPEED_RANK_LERP,  0x1a8, -1)                           \
@@ -210,13 +213,10 @@
     X(SET_SHOT_COUNT_RANK_LERP,  0x1ab, -1)                           \
     X(LASER_LINE_UNFLAGGED,      0x1ac, -1)                           \
     X(LASER_BEAM_UNFLAGGED,      0x1ad, -1)                           \
-    X(ANGLE_TO_PLAYER,           0x1ae, -1)                           \
     X(LASER_LINE_EX,             0x1af, -1)                           \
     X(LASER_BEAM_EX,             0x1b0, -1)                           \
     X(LASER_LINE_EX_UNFLAGGED,   0x1b1, -1)                           \
-    X(LASER_BEAM_EX_UNFLAGGED,   0x1b2, -1)                           \
-    X(SET_SHOT_SPEED_DIFFICULTY, 0x1b3, -1)                           \
-    X(SET_SHOT_COUNT_DIFFICULTY, 0x1b4, -1)
+    X(LASER_BEAM_EX_UNFLAGGED,   0x1b2, -1)
 // clang-format on
 
 // Selects what an instruction does.

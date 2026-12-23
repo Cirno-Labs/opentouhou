@@ -1,6 +1,7 @@
 #pragma once
 
 #include "th10/anm.h"
+#include "th10/bullet_pool.h"
 #include "th10/enemy/ecl/vm.h"
 #include "th10/frame_timer.h"
 
@@ -17,6 +18,7 @@
 #define ENEMY_VAR_COUNT 4
 #define ENEMY_BOSS_COUNT 8
 #define ENEMY_DROP_COUNT 13
+#define ENEMY_SHOOTER_COUNT 8
 
 // Names the bits of ENEMY's flags, which the scripts set and clear as a
 // word.
@@ -89,6 +91,12 @@ typedef struct ENEMY {
     int32_t item; // the item it drops, -1 for none
     uint32_t flags; // ENEMY_FLAG
     int32_t boss_index; // the boss slot it holds while ENEMY_FLAG_BOSS
+    // The patterns its scripts set up and fire, each from final.pos plus
+    // its offset.
+    BULLET_SHOOTER shooters[ENEMY_SHOOTER_COUNT];
+    VEC2 shot_offsets[ENEMY_SHOOTER_COUNT];
+    // Fires only at a player this far away or further, squared; 0 for any.
+    float shot_range_squared;
 } ENEMY;
 
 // Holds what a spawn gives the new enemy.
