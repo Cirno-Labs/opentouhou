@@ -17,6 +17,7 @@
 #include "core/base/memory.h"
 #include "core/gfx.h"
 #include "core/math/common.h"
+#include "core/math/x87.h"
 #include "stg/chain.h"
 
 #include <string.h>
@@ -281,6 +282,22 @@ TEST(cancel_items_wait_by_their_slot_then_launch)
     M_Run((BUTTONS_SAMPLE) {}, 1);
     CHECK_EQ_INT(g_ItemPool->cancel_items[0].state, ITEM_LAUNCHED);
     CHECK_EQ_INT(g_ItemPool->cancel_items[3].state, ITEM_WAITING);
+    M_Teardown();
+}
+
+TEST(an_item_s_velocity_rounds_as_the_x87_does)
+{
+    M_Setup("x87_velocity", 0);
+    const float angle = 0.7f;
+    ItemPool_Spawn(
+        (VEC3) { 0.0f, 100.0f, 0.0f }, ITEM_POINT, 0xffffffff, angle, 2.2f);
+    const ITEM *const item = M_FindType(ITEM_POINT);
+    CHECK(item != nullptr);
+    float x;
+    float y;
+    X87_SinCosScale(angle, 2.2f, &x, &y);
+    CHECK(memcmp(&item->velocity.x, &x, sizeof(x)) == 0);
+    CHECK(memcmp(&item->velocity.y, &y, sizeof(y)) == 0);
     M_Teardown();
 }
 
