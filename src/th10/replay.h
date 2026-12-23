@@ -2,13 +2,19 @@
 
 #include "core/base/result.h"
 #include "core/io/reader.h"
+#include "core/io/writer.h"
 
 #include <stddef.h>
 #include <stdint.h>
 
-// Reads original-format replays ("t10r" version 5): a plain header, then a
-// body packed with LZSS and encrypted twice, which holds a summary of the
-// run and each stage's record and inputs, then a "USER" text section.
+// Reads, writes and records original-format replays ("t10r" version 5): a
+// plain header, a body packed with LZSS and encrypted twice (the run's
+// summary, each stage's record and inputs), then "USER" text sections.
+
+typedef enum {
+    REPLAY_RECORD = 0,
+    REPLAY_PLAY = 1,
+} REPLAY_MODE;
 
 // Counts the stage numbers a replay indexes its stages by: 1 to 6 and
 // Extra, 7, with 0 unused.
@@ -29,10 +35,11 @@ typedef struct {
     int32_t input_count;
 } REPLAY_STAGE;
 
-// Holds a replay file as read.
+// Holds a replay file as read, or as Replay_Save writes it.
 typedef struct {
     // Holds the bytes of the plain header between the version and the
-    // sizes, as read.
+    // sizes, as read: the end of the packed data, recounted on write, and
+    // the input capacity that the original stores, 0x100.
     uint8_t header[0x16];
     char name[25]; // UTF-8, decoded from up to eight CP932 bytes
     uint32_t date; // seconds since 1970
@@ -72,6 +79,16 @@ typedef struct {
     int32_t stage_continues[REPLAY_STAGE_SLOTS];
 } REPLAY_SUMMARY;
 
+// Holds what the game over's save row stores in a replay that it writes.
+typedef struct {
+    const char *name; // UTF-8, at most eight CP932 bytes
+    uint32_t date; // seconds since 1970
+    // Holds whether the run cleared the game or Extra, which the original
+    // stores as stage 8.
+    bool cleared;
+    float slowdown; // percent
+} REPLAY_SAVE_INFO;
+
 // Reads, decrypts and unpacks an original-format replay. Allocates *out
 // on success; leaves it nullptr on failure. Reports failure for another
 // magic or version, as the original does, and for sizes or stage records
@@ -84,3 +101,34 @@ void Replay_Free(REPLAY_FILE *file);
 
 // Fills out from file.
 void Replay_Summarize(const REPLAY_FILE *file, REPLAY_SUMMARY *out);
+
+// Writes file as an original-format replay: packs its body with
+// Lzss_Encode, encrypts it with both passes, writes the plain header with
+// the new sizes, then the two "USER" sections that the original writes:
+// the run's info as text, made from the summary, and the comment notice.
+// Reads only the header and the body. Reports failure for a body shorter
+// than the summary or a name that is not CP932 text.
+RESULT Replay_Write(WRITER *writer, const REPLAY_FILE *file);
+
+// Starts recording, or keeps the state of a new stage of the active
+// recording: the stage number and the gameplay RNG's seed, whose count of
+// generated values restarts. The input records start with
+// Replay_StartStage. Fails for playback, which is not ported yet.
+RESULT Replay_Register(REPLAY_MODE mode, const char *path);
+
+// Keeps the game's counters in the stage being recorded, as the stage's
+// first calc starts, and records from that calc on: at priority 11, each
+// calc's buttons, those that went down and those that came up, without
+// the menu button and those above skip; every 30 calcs, the frame rate.
+// Does nothing without a recording.
+void Replay_StartStage(void);
+
+// Writes the recording to writer with info, the session's score and, in
+// each stage, its inputs. As the original does, each save adds the
+// stages' input counts to those that the stage records already hold, so
+// a second save of one recording reads past its inputs. Writes nothing
+// without a recording. Leaves writer open and the recording running.
+RESULT Replay_Save(WRITER *writer, const REPLAY_SAVE_INFO *info);
+
+// Ends the recording without saving it.
+void Replay_Discard(void);

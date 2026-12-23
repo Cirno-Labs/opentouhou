@@ -1,25 +1,56 @@
 #include "th10/replay.h"
 
+#include "th10/buttons.h"
+#include "th10/session.h"
+#include "th10/settings.h"
+#include "th10/strings.h"
+
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
+#include "stg/chain.h"
 #include "stg/crypt.h"
 #include "stg/lzss.h"
+#include "stg/random.h"
 
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
 #define M_MAGIC 0x72303174 // "t10r"
 #define M_VERSION 5
 #define M_HEADER_SIZE 0x24
 #define M_SUMMARY_SIZE 0x64
 #define M_NAME_BYTES 0xc
+#define M_NAME_SIZE 8 // the CP932 bytes that the save stores
 #define M_STAGE_INDEX_LIMIT 8
 #define M_STAGE_INDEX_CAP 6
 #define M_LAST_MAIN_STAGE 6
+#define M_CLEARED_STAGE 8
+#define M_INPUT_CAPACITY 0x100
+#define M_USER_MAGIC 0x52455355 // "USER"
+#define M_USER_HEADER_SIZE 0xc
+#define M_USER_INFO 0
+#define M_USER_COMMENT 1
+
+// Hold the offsets of the plain header's fields in REPLAY_FILE.header,
+// which starts after the version.
+#define M_HEADER_PACKED_END 0x6
+#define M_HEADER_CAPACITY 0xa
+
+// Hold the calc priority of recording, the calcs between frame rate
+// samples and the rate that each sample stores.
+#define M_RECORD_PRIORITY 11
+#define M_FPS_FRAMES 30
+#define M_RECORD_FPS 60
+// Holds the buttons that recording keeps: all but menu and those above
+// skip.
+#define M_RECORDED_BUTTONS 0x1f7
 
 // Hold the offsets of the summary's fields.
 #define M_SUMMARY_DATE 0xc
+#define M_SUMMARY_CONFIG 0x14
+#define M_CONFIG_SIZE 0x34
 #define M_SUMMARY_SCORE 0x10
 #define M_SUMMARY_SLOWDOWN 0x48
 #define M_SUMMARY_STAGE_COUNT 0x4c
@@ -34,6 +65,11 @@
 #define M_STAGE_INPUT_COUNT 0x4
 #define M_STAGE_DATA_SIZE 0x8
 #define M_STAGE_SCORE 0xc
+#define M_STAGE_POWER 0x10
+#define M_STAGE_FAITH 0x14
+#define M_STAGE_FAITH_GAUGE 0x18
+#define M_STAGE_LIVES 0x1c
+#define M_STAGE_RANK 0x20
 #define M_STAGE_CONTINUES 0x1b4
 
 // The body's two cipher passes, undone in this order.
@@ -208,5 +244,447 @@ void Replay_Summarize(const REPLAY_FILE *const file, REPLAY_SUMMARY *const out)
             out->stage_scores[i] = file->score;
             out->stage_continues[i] = file->continues;
         }
+    }
+}
+
+static void M_PutI32(uint8_t *const data, const size_t at, const int32_t value)
+{
+    memcpy(data + at, &value, sizeof(value));
+}
+
+// Finds the first and last stage numbers of the stage records in the body
+// of file, as the original's save counts them from the stages it holds. A
+// first stage of 0 stays unset, as in the original.
+static void M_FindStageRange(
+    const REPLAY_FILE *const file, int32_t *const first, int32_t *const last)
+{
+    *first = 0;
+    *last = 0;
+    const int32_t count = M_I32At(file->body, M_SUMMARY_STAGE_COUNT);
+    size_t at = M_SUMMARY_SIZE;
+    for (int32_t i = 0; i < count; i++) {
+        if (file->body_size - at < REPLAY_STAGE_RECORD_SIZE) {
+            return;
+        }
+        int16_t number = 0;
+        memcpy(&number, file->body + at, sizeof(number));
+        if (*first == 0) {
+            *first = number;
+        }
+        *last = number;
+        const int32_t data_size = M_I32At(file->body, at + M_STAGE_DATA_SIZE);
+        const size_t data_at = at + REPLAY_STAGE_RECORD_SIZE;
+        if (data_size < 0 || (size_t)data_size > file->body_size - data_at) {
+            return;
+        }
+        at = data_at + (size_t)data_size;
+    }
+}
+
+// Appends the stage line of the run's info: the stages held, or the clear.
+static void M_PrintStages(
+    WRITER *const text, const REPLAY_FILE *const file, const int32_t first,
+    const int32_t last)
+{
+    char line[64];
+    const bool cleared =
+        M_I32At(file->body, M_SUMMARY_LAST_STAGE) >= M_CLEARED_STAGE;
+    if (cleared && first == STAGE_EXTRA) {
+        snprintf(line, sizeof(line), "Extra Stage Clear\r\n");
+    } else if (cleared) {
+        snprintf(line, sizeof(line), "Stage All Clear\r\n");
+    } else if (first == last && first == STAGE_EXTRA) {
+        snprintf(line, sizeof(line), "Extra Stage\r\n");
+    } else if (first == last) {
+        snprintf(line, sizeof(line), "Stage %d\r\n", first);
+    } else {
+        snprintf(line, sizeof(line), "Stage %d ～ %d\r\n", first, last);
+    }
+    Writer_WriteBytes(text, line, strlen(line));
+}
+
+// Writes the run's info, the text of the first "USER" section, in UTF-8.
+static RESULT M_PrintInfo(WRITER *const text, const REPLAY_FILE *const file)
+{
+    const uint8_t *const body = file->body;
+    const int32_t character = M_I32At(body, M_SUMMARY_CHARACTER);
+    const int32_t shot_type = M_I32At(body, M_SUMMARY_SHOT_TYPE);
+    const int32_t difficulty = M_I32At(body, M_SUMMARY_DIFFICULTY);
+    FAIL_IF(
+        character < 0 || character >= CHARACTER_COUNT || shot_type < 0
+            || shot_type >= SHOT_TYPE_COUNT,
+        "replay shot type %d of character %d is out of range", shot_type,
+        character);
+    FAIL_IF(
+        difficulty < 0 || difficulty >= DIFFICULTY_COUNT,
+        "replay difficulty %d is out of range", difficulty);
+    const uint8_t *const end = memchr(body, 0, M_NAME_BYTES);
+    const size_t length = end != nullptr ? (size_t)(end - body) : M_NAME_BYTES;
+    char *name = nullptr;
+    MUST(Cp932_Decode((const char *)body, length, &name), "replay name");
+    const time_t date = (uint32_t)M_I32At(body, M_SUMMARY_DATE);
+    const struct tm *const local = localtime(&date);
+    float slowdown = 0.0f;
+    memcpy(&slowdown, body + M_SUMMARY_SLOWDOWN, sizeof(slowdown));
+    char line[256];
+    snprintf(
+        line, sizeof(line),
+        "東方風神録 リプレイファイル情報\r\n"
+        "Version 1.00a\r\n"
+        "Name %s\r\n"
+        "Date %.2d/%.2d/%.2d %.2d:%.2d\r\n"
+        "Chara %s\r\n"
+        "Rank %s\r\n",
+        name, local != nullptr ? local->tm_year % 100 : 0,
+        local != nullptr ? local->tm_mon + 1 : 0,
+        local != nullptr ? local->tm_mday : 0,
+        local != nullptr ? local->tm_hour : 0,
+        local != nullptr ? local->tm_min : 0,
+        g_Strings
+            [STRING_SHOT_TYPE_REIMU_A + character * SHOT_TYPE_COUNT
+             + shot_type],
+        g_Strings[STRING_DIFFICULTY_EASY + difficulty]);
+    Mem_Free(name);
+    Writer_WriteBytes(text, line, strlen(line));
+    int32_t first = 0;
+    int32_t last = 0;
+    M_FindStageRange(file, &first, &last);
+    M_PrintStages(text, file, first, last);
+    snprintf(
+        line, sizeof(line), "Score %d\r\nSlow Rate %2.2f\r\n",
+        M_I32At(body, M_SUMMARY_SCORE), (double)slowdown);
+    Writer_WriteBytes(text, line, strlen(line));
+    return OK;
+}
+
+// Writes a "USER" section of kind holding the CP932 form of utf8 and a
+// NUL, padded with zeros to whole words.
+static RESULT M_WriteUser(
+    WRITER *const writer, const uint8_t kind, const char *const utf8,
+    const size_t size)
+{
+    char *text = nullptr;
+    MUST(Cp932_Encode(utf8, size, &text), "replay user section");
+    const size_t length = strlen(text);
+    const size_t used = M_USER_HEADER_SIZE + length + 1;
+    const size_t padded = (used + 3) & ~(size_t)3;
+    Writer_WriteU32(writer, M_USER_MAGIC);
+    Writer_WriteU32(writer, (uint32_t)padded);
+    Writer_WriteU8(writer, kind);
+    Writer_WriteBytes(writer, (const uint8_t[3]) {}, 3);
+    Writer_WriteBytes(writer, text, length);
+    for (size_t i = used - 1; i < padded; i++) {
+        Writer_WriteU8(writer, 0);
+    }
+    Mem_Free(text);
+    return OK;
+}
+
+static RESULT M_WriteUsers(WRITER *const writer, const REPLAY_FILE *const file)
+{
+    WRITER text;
+    Writer_OpenBuffer(&text, &g_HeapAllocator, "replay info");
+    RESULT result = M_PrintInfo(&text, file);
+    size_t size = 0;
+    const size_t length = Writer_Tell(&text);
+    char *const info = (char *)Writer_TakeBuffer(&text, &size);
+    Result_Ignore(Writer_Close(&text));
+    if (IS_OK(result)) {
+        result = M_WriteUser(writer, M_USER_INFO, info, length);
+    }
+    Allocator_Free(&g_HeapAllocator, info, size);
+    MUST(result);
+    const char *const comment = "コメントを書けます";
+    return M_WriteUser(writer, M_USER_COMMENT, comment, strlen(comment));
+}
+
+RESULT Replay_Write(WRITER *const writer, const REPLAY_FILE *const file)
+{
+    FAIL_IF(
+        file->body_size < M_SUMMARY_SIZE || file->body_size > INT32_MAX,
+        "replay body has %zu bytes", file->body_size);
+    WRITER packer;
+    Writer_OpenBuffer(&packer, &g_HeapAllocator, "replay body");
+    Lzss_Encode(file->body, file->body_size, &packer);
+    size_t capacity = 0;
+    const size_t packed_size = Writer_Tell(&packer);
+    uint8_t *const packed = Writer_TakeBuffer(&packer, &capacity);
+    Result_Ignore(Writer_Close(&packer));
+    uint8_t *const sealed = Allocator_Alloc(&g_HeapAllocator, capacity);
+    uint8_t *data = packed;
+    uint8_t *out = sealed;
+    for (size_t i = ARRAY_SIZE(m_Keys); i-- > 0;) {
+        CRYPT_KEY key = m_Keys[i];
+        key.limit = (int32_t)packed_size;
+        Crypt_Encrypt(data, packed_size, &key, out);
+        uint8_t *const swap = data;
+        data = out;
+        out = swap;
+    }
+    uint8_t header[sizeof(file->header)];
+    memcpy(header, file->header, sizeof(header));
+    M_PutI32(
+        header, M_HEADER_PACKED_END, (int32_t)(packed_size + M_HEADER_SIZE));
+    Writer_WriteU32(writer, M_MAGIC);
+    Writer_WriteU16(writer, M_VERSION);
+    Writer_WriteBytes(writer, header, sizeof(header));
+    Writer_WriteU32(writer, (uint32_t)packed_size);
+    Writer_WriteU32(writer, (uint32_t)file->body_size);
+    Writer_WriteBytes(writer, data, packed_size);
+    Allocator_Free(&g_HeapAllocator, packed, capacity);
+    Allocator_Free(&g_HeapAllocator, sealed, capacity);
+    MUST(M_WriteUsers(writer, file));
+    return Writer_Result(writer);
+}
+
+// Holds a stage being recorded: its record, then its input records and
+// frame rate samples, which the original keeps in pages and writes in
+// this order.
+typedef struct {
+    uint8_t record[REPLAY_STAGE_RECORD_SIZE];
+    uint8_t *inputs;
+    int32_t input_count;
+    int32_t input_capacity;
+    uint8_t *fps;
+    int32_t fps_count;
+    int32_t fps_capacity;
+} M_STAGE;
+
+typedef struct {
+    M_STAGE *stages[REPLAY_STAGE_SLOTS];
+    uint8_t summary[M_SUMMARY_SIZE];
+    int32_t slot; // the stage being recorded
+    int32_t frame; // the calcs recorded in the stage
+    bool recording; // from the stage's first calc on
+    CHAIN_ELEM calc;
+} M_RECORDING;
+
+static M_RECORDING *m_Recording;
+
+// Holds the original's default pad buttons of shoot, bomb, focus, menu,
+// the four directions and skip.
+static const int16_t m_PadButtons[] = { 0, 1, 2, 3, -1, -1, -1, -1, 4 };
+
+static void *M_Grow(
+    void *const items, int32_t *const capacity, const int32_t count,
+    const size_t size)
+{
+    if (*capacity >= count) {
+        return items;
+    }
+    *capacity = count <= INT32_MAX / 2 ? count * 2 : count;
+    return Mem_ReallocArr(items, (size_t)*capacity, size);
+}
+
+// Writes the original's configuration block, which the summary mirrors,
+// from the settings. The port has no window or frame skip setting: it
+// stores a window and no skip.
+static void M_BuildConfig(uint8_t *const out)
+{
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, "replay config");
+    Writer_WriteU32(&writer, 0x100003); // version
+    for (size_t i = 0; i < ARRAY_SIZE(m_PadButtons); i++) {
+        Writer_WriteI16(&writer, m_PadButtons[i]);
+    }
+    Writer_WriteU16(&writer, 600); // pad threshold x
+    Writer_WriteU16(&writer, 600); // pad threshold y
+    Writer_WriteU8(&writer, (uint8_t)g_Settings->color);
+    Writer_WriteU8(&writer, (uint8_t)g_Settings->music);
+    Writer_WriteU8(&writer, g_Settings->sound ? 1 : 0);
+    Writer_WriteU8(&writer, 1); // windowed
+    Writer_WriteU8(&writer, 0); // frame skip
+    Writer_WriteU8(&writer, 2); // unknown, the default
+    Writer_WriteU8(&writer, (uint8_t)g_Settings->bgm_volume);
+    Writer_WriteU8(&writer, (uint8_t)g_Settings->se_volume);
+    Writer_WriteU8(&writer, (uint8_t)g_Settings->hints);
+    for (int32_t i = 0; i < 13; i++) {
+        Writer_WriteU8(&writer, 0);
+    }
+    Writer_WriteU32(&writer, 0x100); // flags
+    size_t size = 0;
+    uint8_t *const data = Writer_TakeBuffer(&writer, &size);
+    Result_Ignore(Writer_Close(&writer));
+    memcpy(out, data, M_CONFIG_SIZE);
+    Allocator_Free(&g_HeapAllocator, data, size);
+}
+
+static void M_FreeStage(M_STAGE *const stage)
+{
+    if (stage == nullptr) {
+        return;
+    }
+    Mem_Free(stage->inputs);
+    Mem_Free(stage->fps);
+    Mem_Free(stage);
+}
+
+static void M_Deleted(void *const arg)
+{
+    M_RECORDING *const recording = arg;
+    for (int32_t i = 0; i < REPLAY_STAGE_SLOTS; i++) {
+        M_FreeStage(recording->stages[i]);
+    }
+    Mem_Free(recording);
+    m_Recording = nullptr;
+}
+
+static CHAIN_STATUS M_Record(void *const arg)
+{
+    M_RECORDING *const recording = arg;
+    if (!recording->recording) {
+        return CHAIN_CONTINUE;
+    }
+    M_STAGE *const stage = recording->stages[recording->slot];
+    if (recording->frame % M_FPS_FRAMES == 0) {
+        stage->fps =
+            M_Grow(stage->fps, &stage->fps_capacity, stage->fps_count + 1, 1);
+        stage->fps[stage->fps_count++] = M_RECORD_FPS;
+    }
+    stage->inputs = M_Grow(
+        stage->inputs, &stage->input_capacity, stage->input_count + 1,
+        REPLAY_INPUT_SIZE);
+    const uint16_t input[] = {
+        g_Buttons->word & M_RECORDED_BUTTONS,
+        g_Buttons->pressed & M_RECORDED_BUTTONS,
+        g_Buttons->released & M_RECORDED_BUTTONS,
+    };
+    memcpy(
+        stage->inputs + (size_t)stage->input_count * REPLAY_INPUT_SIZE, input,
+        REPLAY_INPUT_SIZE);
+    stage->input_count++;
+    recording->frame++;
+    return CHAIN_CONTINUE;
+}
+
+// Starts the recording: the run's choices and the configuration in the
+// summary.
+static RESULT M_StartRecording(void)
+{
+    M_RECORDING *const recording = Mem_AllocZ(sizeof(M_RECORDING));
+    uint8_t *const summary = recording->summary;
+    M_BuildConfig(summary + M_SUMMARY_CONFIG);
+    M_PutI32(summary, M_SUMMARY_CHARACTER, g_Session->run.character);
+    M_PutI32(summary, M_SUMMARY_SHOT_TYPE, g_Session->run.shot_type);
+    M_PutI32(summary, M_SUMMARY_DIFFICULTY, g_Session->run.difficulty);
+    M_PutI32(summary, M_SUMMARY_CONTINUES, g_Session->player.continues);
+    Chain_InitElem(&recording->calc, M_Record, recording);
+    recording->calc.deleted = M_Deleted;
+    m_Recording = recording;
+    return Chain_AddCalc(&recording->calc, M_RECORD_PRIORITY);
+}
+
+RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
+{
+    FAIL_IF(mode != REPLAY_RECORD, "replays are not played yet");
+    const int32_t slot = g_Session->run.stage;
+    FAIL_IF(slot < 0 || slot >= REPLAY_STAGE_SLOTS, "no replay stage %d", slot);
+    if (m_Recording == nullptr) {
+        MUST(M_StartRecording());
+    }
+    M_RECORDING *const recording = m_Recording;
+    M_FreeStage(recording->stages[slot]);
+    M_STAGE *const stage = Mem_AllocZ(sizeof(M_STAGE));
+    recording->stages[slot] = stage;
+    recording->slot = slot;
+    recording->recording = false;
+    const int16_t number = (int16_t)slot;
+    memcpy(stage->record, &number, sizeof(number));
+    memcpy(stage->record + M_STAGE_RNG_SEED, &g_Random->seed, sizeof(uint16_t));
+    Random_ResetGenerated();
+    return OK;
+}
+
+void Replay_StartStage(void)
+{
+    M_RECORDING *const recording = m_Recording;
+    if (recording == nullptr) {
+        return;
+    }
+    M_STAGE *const stage = recording->stages[recording->slot];
+    stage->input_count = 0;
+    stage->fps_count = 0;
+    uint8_t *const record = stage->record;
+    M_PutI32(record, M_STAGE_SCORE, g_Session->score.value);
+    memcpy(record + M_STAGE_POWER, &g_Session->player.power, sizeof(int16_t));
+    M_PutI32(record, M_STAGE_FAITH, g_Session->faith.value);
+    M_PutI32(record, M_STAGE_FAITH_GAUGE, g_Session->faith.gauge.current);
+    M_PutI32(record, M_STAGE_LIVES, g_Session->player.lives);
+    M_PutI32(record, M_STAGE_RANK, g_Session->rank);
+    M_PutI32(record, M_STAGE_CONTINUES, g_Session->player.continues);
+    recording->frame = 0;
+    recording->recording = true;
+}
+
+// Writes the summary's name: its CP932 bytes, padded with spaces to eight.
+static RESULT M_PutName(uint8_t *const summary, const char *const name)
+{
+    char *bytes = nullptr;
+    MUST(Cp932_Encode(name, strlen(name), &bytes), "replay name");
+    const size_t length = strlen(bytes);
+    if (length > M_NAME_SIZE) {
+        Mem_Free(bytes);
+        return FAIL("replay name exceeds eight CP932 bytes");
+    }
+    memset(summary, ' ', M_NAME_SIZE);
+    memcpy(summary, bytes, length);
+    Mem_Free(bytes);
+    return OK;
+}
+
+RESULT Replay_Save(WRITER *const writer, const REPLAY_SAVE_INFO *const info)
+{
+    M_RECORDING *const recording = m_Recording;
+    if (recording == nullptr) {
+        return OK;
+    }
+    uint8_t *const summary = recording->summary;
+    MUST(M_PutName(summary, info->name));
+    M_PutI32(summary, M_SUMMARY_DATE, (int32_t)info->date);
+    M_PutI32(
+        summary, M_SUMMARY_LAST_STAGE,
+        info->cleared ? M_CLEARED_STAGE : g_Session->run.stage);
+    WRITER body;
+    Writer_OpenBuffer(&body, &g_HeapAllocator, "replay body");
+    int32_t count = 0;
+    for (int32_t i = 0; i < REPLAY_STAGE_SLOTS; i++) {
+        count += recording->stages[i] != nullptr;
+    }
+    M_PutI32(summary, M_SUMMARY_STAGE_COUNT, count);
+    M_PutI32(summary, M_SUMMARY_SCORE, g_Session->score.value);
+    memcpy(summary + M_SUMMARY_SLOWDOWN, &info->slowdown, sizeof(float));
+    Writer_WriteBytes(&body, summary, M_SUMMARY_SIZE);
+    for (int32_t i = 0; i < REPLAY_STAGE_SLOTS; i++) {
+        M_STAGE *const stage = recording->stages[i];
+        if (stage == nullptr) {
+            continue;
+        }
+        const size_t inputs_size =
+            (size_t)stage->input_count * REPLAY_INPUT_SIZE;
+        const int32_t input_count =
+            M_I32At(stage->record, M_STAGE_INPUT_COUNT) + stage->input_count;
+        M_PutI32(stage->record, M_STAGE_INPUT_COUNT, input_count);
+        M_PutI32(
+            stage->record, M_STAGE_DATA_SIZE,
+            (int32_t)inputs_size + stage->fps_count);
+        Writer_WriteBytes(&body, stage->record, REPLAY_STAGE_RECORD_SIZE);
+        Writer_WriteBytes(&body, stage->inputs, inputs_size);
+        Writer_WriteBytes(&body, stage->fps, (size_t)stage->fps_count);
+    }
+    REPLAY_FILE file = {};
+    M_PutI32(file.header, M_HEADER_CAPACITY, M_INPUT_CAPACITY);
+    file.body_size = Writer_Tell(&body);
+    size_t capacity = 0;
+    file.body = Writer_TakeBuffer(&body, &capacity);
+    Result_Ignore(Writer_Close(&body));
+    const RESULT result = Replay_Write(writer, &file);
+    Allocator_Free(&g_HeapAllocator, file.body, capacity);
+    return result;
+}
+
+void Replay_Discard(void)
+{
+    if (m_Recording != nullptr) {
+        Chain_Remove(&m_Recording->calc);
     }
 }
