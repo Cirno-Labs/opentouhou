@@ -900,13 +900,20 @@ void LaserPool_FreeAll(void)
     }
 }
 
+// Returns whether laser is neither removed nor cancelled, which the
+// original's cancels and cuts of every laser skip.
+static bool M_IsLive(const LASER *const laser)
+{
+    return laser->state != LASER_REMOVED && laser->cancelled == 0;
+}
+
 static void M_CancelAll(const bool items)
 {
     LASER *next = m_Pool.first;
     while (next != nullptr) {
         LASER *const laser = next;
         next = laser->next;
-        if (laser->state != LASER_REMOVED) {
+        if (M_IsLive(laser)) {
             M_Cancel(laser, items);
         }
     }
@@ -929,10 +936,9 @@ static int32_t M_Cut(const M_CUT *const cut, const bool items)
     while (next != nullptr) {
         LASER *const laser = next;
         next = laser->next;
-        if (laser->state == LASER_REMOVED) {
-            continue;
+        if (M_IsLive(laser)) {
+            hits += M_CutLaser(laser, cut, items);
         }
-        hits += M_CutLaser(laser, cut, items);
     }
     return hits;
 }

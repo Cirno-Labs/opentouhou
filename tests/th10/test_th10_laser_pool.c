@@ -232,6 +232,22 @@ TEST(a_cut_circle_cuts_only_the_pieces_it_covers)
     M_Teardown();
 }
 
+TEST(cancelled_lasers_are_neither_cut_nor_cancelled_again)
+{
+    M_Register("th10/laser_pool/cancelled_skipped");
+    const LASER_SPAWN beam = M_Beam();
+    const int32_t id = LaserPool_Spawn(&beam);
+    LaserPool_CancelAllToItems();
+    CHECK_EQ_INT(fake_Item.spawn_count, 8);
+    CHECK_EQ_INT(
+        LaserPool_CutCircleToItems((VEC3) { 0.0f, 154.0f, 0.0f }, 5.0f), 0);
+    LaserPool_CancelAllToItems();
+    CHECK_EQ_INT(fake_Item.spawn_count, 8);
+    CHECK_EQ_INT(LaserPool_Find(id)->cancelled, 1);
+    CHECK_EQ_INT(g_LaserPool->count, 1);
+    M_Teardown();
+}
+
 TEST(a_cut_line_laser_keeps_its_first_piece_and_spawns_the_rest)
 {
     M_Register("th10/laser_pool/cut_line");

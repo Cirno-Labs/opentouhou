@@ -158,19 +158,21 @@ int32_t LaserPool_CancelToItems(int32_t id);
 // is removed or cancelled already.
 void LaserPool_FreeAll(void);
 
-// Cancels every laser that is not removed, as LaserPool_Cancel does.
+// Cancels every laser that is not removed or cancelled already, as
+// LaserPool_Cancel does.
 void LaserPool_CancelAll(void);
 
 // Cancels every laser as LaserPool_CancelAll does, into items as
 // LaserPool_CancelToItems does.
 void LaserPool_CancelAllToItems(void);
 
-// Cuts the lasers where a rectangle at center of size covers them. Each
-// laser is cut in pieces of 12 from 6 along it; each cut piece lays a
-// cancel sprite. A line laser keeps its first piece left whole, at least
-// 18 long, and the rest spawn as line lasers of their own; a beam keeps
-// its first whole piece unless its first is cut, and the rest fly off as
-// line lasers at speed 8. Returns how many pieces were cut.
+// Cuts the lasers that are not removed or cancelled already where a
+// rectangle at center of size covers them. Each laser is cut in pieces of
+// 12 from 6 along it; each cut piece lays a cancel sprite. A line laser
+// keeps its first piece left whole, at least 18 long, and the rest spawn
+// as line lasers of their own; a beam keeps its first whole piece unless
+// its first is cut, and the rest fly off as line lasers at speed 8.
+// Returns how many pieces were cut.
 int32_t LaserPool_CutRect(VEC3 center, VEC3 size);
 
 // Cuts the lasers as LaserPool_CutRect does, and drops an ITEM_CANCEL at
