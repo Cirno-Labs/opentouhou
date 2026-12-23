@@ -13,6 +13,7 @@ typedef struct {
     FRAME_TIMER timer;
     // Holds how the run started, which a retry starts again.
     SCENE_EVENT_START_ARGS start;
+    char replay_path[0x200]; // the replay being played
 } GAMEPLAY;
 
 extern const GAMEPLAY *const g_Gameplay;
@@ -20,9 +21,12 @@ extern const GAMEPLAY *const g_Gameplay;
 // Runs the stage at calc priority 10. From its 30th calc on, outside
 // demos, the menu button opens the pause, which freezes the stage. Its begin
 // loads the stage in sequence, as the original's loading thread does: a new
-// game's counters, the background, the effects, the player, the interface and
-// the hints, then the music. Replays and demos are not played yet: their begin
-// fails, which leaves the game.
+// game's counters, the replay's recording or playback, the background, the
+// effects, the player, the interface and the hints, then the music. A
+// replay's playback ends once the stage played all its inputs, which hands
+// back to the title; the stage clear and the game over, which end it in the
+// original, are not ported yet. Demos are not played yet: their begin fails,
+// which leaves the game.
 extern const SCENE_STRATEGY g_SceneGameplay;
 
 // Clears what the scene keeps, once as the program starts.

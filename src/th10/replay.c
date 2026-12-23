@@ -1,10 +1,13 @@
 #include "th10/replay.h"
 
+#include "th10/ascii.h"
 #include "th10/buttons.h"
+#include "th10/frame_timer.h"
 #include "th10/session.h"
 #include "th10/settings.h"
 #include "th10/strings.h"
 
+#include "core/base/color.h"
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
@@ -12,6 +15,7 @@
 #include "stg/crypt.h"
 #include "stg/lzss.h"
 #include "stg/random.h"
+#include "stg/replay_files.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -43,9 +47,17 @@
 #define M_RECORD_PRIORITY 11
 #define M_FPS_FRAMES 30
 #define M_RECORD_FPS 60
-// Holds the buttons that recording keeps: all but menu and those above
-// skip.
-#define M_RECORDED_BUTTONS 0x1f7
+
+// Hold the calc priorities of playback and of its fast-forward, the calcs
+// that a frame runs while skip is held, and the draw priority of the
+// recorded frame rate, where it shows and the rates below which it turns
+// red and pale.
+#define M_PLAY_PRIORITY 11
+#define M_SKIP_PRIORITY 27
+#define M_SKIP_CALCS 4
+#define M_FPS_DRAW_PRIORITY 5
+#define M_FPS_LOW 30
+#define M_FPS_FAIR 50
 
 // Hold the offsets of the summary's fields.
 #define M_SUMMARY_DATE 0xc
@@ -143,6 +155,9 @@ static RESULT M_ReadStages(REPLAY_FILE *const file)
         stage->record = body + at;
         stage->inputs = body + data_at;
         stage->input_count = input_count;
+        const size_t inputs_size = (size_t)input_count * REPLAY_INPUT_SIZE;
+        stage->fps = stage->inputs + inputs_size;
+        stage->fps_count = data_size - (int32_t)inputs_size;
         at = data_at + (size_t)data_size;
     }
     return OK;
@@ -532,6 +547,7 @@ static void M_Deleted(void *const arg)
 static CHAIN_STATUS M_Record(void *const arg)
 {
     M_RECORDING *const recording = arg;
+    Buttons_TakeLive();
     if (!recording->recording) {
         return CHAIN_CONTINUE;
     }
@@ -545,9 +561,9 @@ static CHAIN_STATUS M_Record(void *const arg)
         stage->inputs, &stage->input_capacity, stage->input_count + 1,
         REPLAY_INPUT_SIZE);
     const uint16_t input[] = {
-        g_Buttons->word & M_RECORDED_BUTTONS,
-        g_Buttons->pressed & M_RECORDED_BUTTONS,
-        g_Buttons->released & M_RECORDED_BUTTONS,
+        g_PlayButtons->word,
+        g_PlayButtons->pressed,
+        g_PlayButtons->released,
     };
     memcpy(
         stage->inputs + (size_t)stage->input_count * REPLAY_INPUT_SIZE, input,
@@ -574,14 +590,11 @@ static RESULT M_StartRecording(void)
     return Chain_AddCalc(&recording->calc, M_RECORD_PRIORITY);
 }
 
-RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
+// Keeps the state of a new stage in the recording.
+static RESULT M_RecordStage(void)
 {
-    FAIL_IF(mode != REPLAY_RECORD, "replays are not played yet");
     const int32_t slot = g_Session->run.stage;
     FAIL_IF(slot < 0 || slot >= REPLAY_STAGE_SLOTS, "no replay stage %d", slot);
-    if (m_Recording == nullptr) {
-        MUST(M_StartRecording());
-    }
     M_RECORDING *const recording = m_Recording;
     M_FreeStage(recording->stages[slot]);
     M_STAGE *const stage = Mem_AllocZ(sizeof(M_STAGE));
@@ -595,12 +608,9 @@ RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
     return OK;
 }
 
-void Replay_StartStage(void)
+// Starts the stage's inputs in the recording.
+static void M_StartRecordedStage(M_RECORDING *const recording)
 {
-    M_RECORDING *const recording = m_Recording;
-    if (recording == nullptr) {
-        return;
-    }
     M_STAGE *const stage = recording->stages[recording->slot];
     stage->input_count = 0;
     stage->fps_count = 0;
@@ -614,6 +624,178 @@ void Replay_StartStage(void)
     M_PutI32(record, M_STAGE_CONTINUES, g_Session->player.continues);
     recording->frame = 0;
     recording->recording = true;
+}
+
+// Holds a replay being played: its file and the stage being played, from
+// the stage's first calc on.
+typedef struct {
+    REPLAY_FILE *file;
+    int32_t slot; // the stage being played, or -1
+    int32_t frame; // the calcs since the registration or the stage start
+    int32_t cursor; // the next input record of the stage
+    int32_t fps_cursor; // the frame rate sample shown
+    uint8_t fps; // the recorded frame rate shown
+    CHAIN_ELEM calc;
+    CHAIN_ELEM skip;
+    CHAIN_ELEM draw;
+} M_PLAYBACK;
+
+static M_PLAYBACK *m_Playback;
+
+static const VEC3 m_FpsPos = { 383.0f, 450.0f, 0.0f };
+
+static CHAIN_STATUS M_Play(void *const arg)
+{
+    M_PLAYBACK *const playback = arg;
+    const REPLAY_STAGE *const stage =
+        playback->slot >= 0 ? &playback->file->stages[playback->slot] : nullptr;
+    if (stage != nullptr && playback->cursor < stage->input_count) {
+        uint16_t input[3];
+        memcpy(
+            input, stage->inputs + (size_t)playback->cursor * REPLAY_INPUT_SIZE,
+            REPLAY_INPUT_SIZE);
+        Buttons_Play(input[0], input[1], input[2]);
+        playback->cursor++;
+        // The original reads on past the samples; the rate stays here.
+        if (playback->fps_cursor < stage->fps_count) {
+            playback->fps = stage->fps[playback->fps_cursor];
+        }
+        if (playback->frame % M_FPS_FRAMES == 0) {
+            playback->fps_cursor++;
+        }
+    } else {
+        Buttons_Play(0, 0, 0);
+    }
+    playback->frame++;
+    return CHAIN_CONTINUE;
+}
+
+// Runs the chain again from its start on 3 calcs of 4 while skip is held.
+static CHAIN_STATUS M_Skip(void *const arg)
+{
+    const M_PLAYBACK *const playback = arg;
+    if ((g_Buttons->word & BUTTONS_MASK_skip) != 0
+        && playback->frame % M_SKIP_CALCS != 0) {
+        return CHAIN_RESTART;
+    }
+    return CHAIN_CONTINUE;
+}
+
+// Queues the recorded frame rate, colored by how low it is.
+static CHAIN_STATUS M_DrawFps(void *const arg)
+{
+    const M_PLAYBACK *const playback = arg;
+    if (playback->fps < M_FPS_LOW) {
+        Ascii_SetColor(COLOR_ARGB(0xff, 0x50, 0x50, 0xff));
+    } else if (playback->fps < M_FPS_FAIR) {
+        Ascii_SetColor(COLOR_ARGB(0xff, 0xa0, 0xa0, 0xff));
+    }
+    Ascii_AddFormat(m_FpsPos, "%3d", playback->fps);
+    Ascii_SetColor(COLOR_WHITE);
+    return CHAIN_CONTINUE;
+}
+
+static void M_PlaybackDeleted(void *const arg)
+{
+    M_PLAYBACK *const playback = arg;
+    Chain_Remove(&playback->skip);
+    Chain_Remove(&playback->draw);
+    Replay_Free(playback->file);
+    Mem_Free(playback);
+    m_Playback = nullptr;
+}
+
+// Reads the replay kept for path and starts playing it.
+static RESULT M_StartPlayback(const char *const path)
+{
+    FAIL_IF(path == nullptr, "replay path is missing");
+    size_t size = 0;
+    const uint8_t *const data = ReplayFiles_Find(path, &size);
+    FAIL_IF(data == nullptr, "no replay is kept for %s", path);
+    READER reader;
+    Reader_OpenBuffer(&reader, data, size, nullptr);
+    REPLAY_FILE *file = nullptr;
+    const RESULT result = Replay_Load(&reader, &file);
+    Reader_Close(&reader);
+    MUST(result, "%s", path);
+    M_PLAYBACK *const playback = Mem_AllocZ(sizeof(M_PLAYBACK));
+    playback->file = file;
+    playback->slot = -1;
+    Chain_InitElem(&playback->calc, M_Play, playback);
+    playback->calc.deleted = M_PlaybackDeleted;
+    Chain_InitElem(&playback->skip, M_Skip, playback);
+    Chain_InitElem(&playback->draw, M_DrawFps, playback);
+    m_Playback = playback;
+    MUST(Chain_AddCalc(&playback->calc, M_PLAY_PRIORITY));
+    MUST(Chain_AddCalc(&playback->skip, M_SKIP_PRIORITY));
+    return Chain_AddDraw(&playback->draw, M_FPS_DRAW_PRIORITY);
+}
+
+// Puts the state of the session's stage in the replay into the game.
+static RESULT M_PlayStage(M_PLAYBACK *const playback)
+{
+    playback->slot = -1;
+    const int32_t number = g_Session->run.stage;
+    FAIL_IF(
+        number < 0 || number >= REPLAY_STAGE_SLOTS, "no replay stage %d",
+        number);
+    const REPLAY_FILE *const file = playback->file;
+    const REPLAY_STAGE *const stage = &file->stages[number];
+    FAIL_IF(stage->record == nullptr, "replay has no stage %d", number);
+    const uint8_t *const record = stage->record;
+    SESSION session = *g_Session;
+    session.run.character = file->character;
+    session.run.shot_type = file->shot_type;
+    session.run.difficulty = file->difficulty;
+    session.score.value = stage->score;
+    memcpy(&session.player.power, record + M_STAGE_POWER, sizeof(int16_t));
+    session.faith.value = M_I32At(record, M_STAGE_FAITH);
+    FrameTimer_Set(&session.faith.gauge, M_I32At(record, M_STAGE_FAITH_GAUGE));
+    session.player.lives = M_I32At(record, M_STAGE_LIVES);
+    session.rank = M_I32At(record, M_STAGE_RANK);
+    session.player.continues = stage->continues;
+    Session_Restore(&session);
+    Random_Seed(stage->rng_seed);
+    return OK;
+}
+
+RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
+{
+    FAIL_IF(
+        mode != REPLAY_RECORD && mode != REPLAY_PLAY, "unknown replay mode %d",
+        mode);
+    if (m_Recording == nullptr && m_Playback == nullptr) {
+        Buttons_ClearPlay();
+        MUST(mode == REPLAY_PLAY ? M_StartPlayback(path) : M_StartRecording());
+    }
+    if (m_Playback != nullptr) {
+        return M_PlayStage(m_Playback);
+    }
+    return M_RecordStage();
+}
+
+void Replay_StartStage(void)
+{
+    if (m_Recording != nullptr) {
+        M_StartRecordedStage(m_Recording);
+        return;
+    }
+    M_PLAYBACK *const playback = m_Playback;
+    if (playback == nullptr) {
+        return;
+    }
+    playback->slot = g_Session->run.stage;
+    playback->frame = 0;
+    playback->cursor = 0;
+    playback->fps_cursor = 0;
+}
+
+bool Replay_HasPlayedStage(void)
+{
+    const M_PLAYBACK *const playback = m_Playback;
+    return playback != nullptr && playback->slot >= 0
+        && playback->cursor
+        >= playback->file->stages[playback->slot].input_count;
 }
 
 // Writes the summary's name: its CP932 bytes, padded with spaces to eight.
@@ -686,5 +868,8 @@ void Replay_Discard(void)
 {
     if (m_Recording != nullptr) {
         Chain_Remove(&m_Recording->calc);
+    }
+    if (m_Playback != nullptr) {
+        Chain_Remove(&m_Playback->calc);
     }
 }

@@ -221,6 +221,13 @@ static void M_OpenDifficulty(const bool practice)
     Scene_Notify(SCENE_EVENT_OPEN_SELECT);
 }
 
+static void M_OpenReplays(void)
+{
+    Menu_SetScreen(MENU_SCREEN_REPLAYS);
+    Menu_Push();
+    Scene_Notify(SCENE_EVENT_OPEN_REPLAYS);
+}
+
 static void M_OpenEntry(void)
 {
     switch ((M_ENTRY)g_Menu->cursor.selection) {
@@ -242,9 +249,7 @@ static void M_OpenEntry(void)
         break;
     case M_ENTRY_REPLAY:
         Menu_Release(M_LOGO_SCRIPT);
-        Menu_SetScreen(MENU_SCREEN_REPLAYS);
-        Menu_Push();
-        Scene_Notify(SCENE_EVENT_OPEN_REPLAYS);
+        M_OpenReplays();
         break;
     case M_ENTRY_PLAYER_DATA:
         Menu_Release(M_LOGO_SCRIPT);
@@ -325,7 +330,8 @@ static void M_UpdateMenu(void)
 }
 
 // Clears the loading screen's sprites, starts the title music unless a
-// demo ended, and opens the opening or the title menu.
+// demo ended, and opens the opening, the replay browser once a replay
+// ended, or the title menu.
 static void M_Enter(void)
 {
     for (size_t i = 0; i < ARRAY_SIZE(m_ClearedSlots); i++) {
@@ -343,6 +349,14 @@ static void M_Enter(void)
         Menu_SetScreen(MENU_SCREEN_OPENING);
         m_Idle.open = M_OPEN_MENU;
         M_UpdateOpening();
+        return;
+    }
+    if (g_Session->run.in_replay) {
+        Session_SetReplay(false);
+        Menu_SetCount(M_ENTRY_COUNT);
+        Menu_Select(M_ENTRY_REPLAY);
+        Menu_Spawn(M_FRAME_SCRIPT);
+        M_OpenReplays();
         return;
     }
     if (g_Session->run.difficulty == DIFFICULTY_EXTRA) {

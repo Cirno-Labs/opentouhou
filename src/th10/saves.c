@@ -8,6 +8,7 @@
 #include "stg/crypt.h"
 #include "stg/lzss.h"
 #include "stg/random.h"
+#include "stg/replay_files.h"
 
 #include <string.h>
 
@@ -393,36 +394,57 @@ int32_t Saves_GetSpellCardDifficulty(const int32_t card)
     return m_SpellDifficulty[card];
 }
 
+// Fills out from the replay in data, and keeps data for playback.
 static void M_ReadReplay(
-    const char *const path, READER *const reader, SAVED_REPLAY *const out)
+    const char *const path, const uint8_t *const data, const size_t size,
+    SAVED_REPLAY *const out)
 {
+    READER reader;
+    Reader_OpenBuffer(&reader, data, size, nullptr);
     REPLAY_FILE *file = nullptr;
-    if (!Result_Ignore(Replay_Load(reader, &file))) {
+    const bool loaded = Result_Ignore(Replay_Load(&reader, &file));
+    Reader_Close(&reader);
+    if (!loaded) {
         return;
     }
     if (strlen(path) < sizeof(out->path)) {
         out->valid = true;
         memcpy(out->path, path, strlen(path) + 1);
         Replay_Summarize(file, &out->summary);
+        ReplayFiles_Add(path, Mem_Dup(data, size), size);
     }
     Replay_Free(file);
 }
 
-static void M_ScanReplays(void)
+// Reads the replay at path in the user's files into out.
+static void M_ReadReplayFile(const char *const path, SAVED_REPLAY *const out)
 {
     VFS *const files = Host_GetUserFiles();
+    READER reader;
+    if (!Vfs_Exists(files, path)
+        || !Result_Log(
+            Vfs_Open(files, path, VFS_IN_MEMORY, &reader), LOG_LEVEL_WARNING)) {
+        return;
+    }
+    const size_t size = Reader_Remaining(&reader);
+    uint8_t *const data = Reader_ReadAlloc(&reader, size, &g_HeapAllocator);
+    if (Result_Log(Reader_Result(&reader), LOG_LEVEL_WARNING)) {
+        M_ReadReplay(path, data, size, out);
+    }
+    if (data != nullptr) {
+        Allocator_Free(&g_HeapAllocator, data, size);
+    }
+    Reader_Close(&reader);
+}
+
+static void M_ScanReplays(void)
+{
     for (int32_t i = 0; i < SAVED_REPLAY_SLOT_COUNT; i++) {
         SAVED_REPLAY *const replay = &m_Saves.replays[i];
         memset(replay, 0, sizeof(*replay));
         char *const path = Str_Format(M_REPLAY_DIR "/th10_%.2d.rpy", i + 1);
-        READER reader;
-        if (Vfs_Exists(files, path)
-            && Result_Log(
-                Vfs_Open(files, path, VFS_IN_MEMORY, &reader),
-                LOG_LEVEL_WARNING)) {
-            M_ReadReplay(path, &reader, replay);
-            Reader_Close(&reader);
-        }
+        ReplayFiles_Remove(path);
+        M_ReadReplayFile(path, replay);
         Mem_Free(path);
     }
 }

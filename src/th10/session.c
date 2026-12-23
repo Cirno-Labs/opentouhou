@@ -73,6 +73,11 @@ void Session_Reset(void)
     m_Session.run.stage = STAGE_1;
 }
 
+void Session_Restore(const SESSION *const state)
+{
+    m_Session = *state;
+}
+
 void Session_SetCharacter(const int32_t character)
 {
     m_Session.run.character = character;

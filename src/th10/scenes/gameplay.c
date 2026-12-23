@@ -50,15 +50,19 @@ static void M_NewGame(void)
     }
 }
 
-// Loads the stage in its loading order: the game's counters, the replay
-// recording, the background, the effects, the bomb, the player, the items,
-// the interface and its popups, then stops the title's music.
+// Loads the stage in its loading order: the game's counters, the replay's
+// recording or playback, the background, the effects, the bomb, the player,
+// the items, the interface and its popups, then stops the title's music.
 static RESULT M_StartStage(void)
 {
     GameTime_Resume();
     M_NewGame();
     Session_StartStage();
-    MUST(Replay_Register(REPLAY_RECORD, nullptr), "replay");
+    if (g_Session->run.in_replay) {
+        MUST(Replay_Register(REPLAY_PLAY, m_Gameplay.replay_path), "replay");
+    } else {
+        MUST(Replay_Register(REPLAY_RECORD, nullptr), "replay");
+    }
     MUST(Stage_Load(g_Session->run.stage), "stage background");
     MUST(Stage_Register(), "stage background");
     MUST(EffectPool_Register(), "effects");
@@ -76,8 +80,8 @@ static RESULT M_StartStage(void)
     return OK;
 }
 
-// Runs the stage's first calc: starts recording the stage's inputs and
-// the stage's song.
+// Runs the stage's first calc: starts the stage's inputs and the stage's
+// song.
 static void M_StartFirstCalc(void)
 {
     Replay_StartStage();
@@ -102,6 +106,10 @@ static CHAIN_STATUS M_Update(void)
     if (m_Gameplay.timer.current == 0) {
         M_StartFirstCalc();
     }
+    if (g_Session->run.in_replay && Replay_HasPlayedStage()) {
+        Scene_Notify(SCENE_EVENT_DONE);
+        return CHAIN_CONTINUE;
+    }
     if (!g_Session->run.in_replay) {
         Progress_CountPlayFrame(
             g_Session->run.character, g_Session->run.shot_type);
@@ -115,15 +123,17 @@ static CHAIN_STATUS M_Update(void)
 }
 
 // Writes the session up for the run that start describes. Fails for a
-// replay or a demo, which are not played yet.
+// demo, which is not played yet.
 static RESULT M_Start(const SCENE_EVENT_START_ARGS *const start)
 {
-    FAIL_IF(
-        start->kind != SCENE_EVENT_START_GAME,
-        "replays and demos are not played yet");
-    Session_SetReplay(false);
+    FAIL_IF(start->kind == SCENE_EVENT_START_DEMO, "demos are not played yet");
+    const bool replay = start->kind == SCENE_EVENT_START_REPLAY;
+    Session_SetReplay(replay);
     Session_SetDemo(false);
     Session_SetStage(start->stage);
+    const size_t size = strlen(start->replay_path) + 1;
+    ASSERT(size <= sizeof(m_Gameplay.replay_path));
+    memcpy(m_Gameplay.replay_path, start->replay_path, size);
     return OK;
 }
 

@@ -74,6 +74,9 @@ typedef enum {
 #undef M_BUTTON_MASK
 #undef M_STICK_MASK
         BUTTONS_MASK_ok = BUTTONS_MASK_shoot | BUTTONS_MASK_confirm,
+    // Holds the buttons that gameplay acts on and replays record: all but
+    // menu and those above skip.
+    BUTTONS_MASK_play = 0x1f7,
     BUTTONS_MASK_cancel = BUTTONS_MASK_bomb | BUTTONS_MASK_menu,
     BUTTONS_MASK_any = 0xffff,
 } BUTTONS_MASK;
@@ -97,6 +100,10 @@ typedef struct {
 
 extern const BUTTONS *const g_Buttons;
 
+// Holds the buttons that gameplay acts on, which the replay sets each calc
+// from the live buttons or from the recording.
+extern const BUTTONS *const g_PlayButtons;
+
 // Stores the sample the host read for this tick, from Game_Tick. The
 // scene's calc later turns it into buttons with Buttons_Update.
 void Buttons_Latch(const BUTTONS_SAMPLE *input);
@@ -112,6 +119,18 @@ uint16_t Buttons_GetKeyPress(void);
 // Reads the latched sample into the word, then steps the held counts,
 // repeats, and pressed and released buttons.
 void Buttons_Update(void);
+
+// Takes the live buttons of BUTTONS_MASK_play as the play buttons, and
+// steps them as Buttons_Update steps the live ones, as recording does.
+void Buttons_TakeLive(void);
+
+// Sets the play buttons to a recorded calc's, the previous word to the
+// last play word, as playback does; leaves the held counts and repeats.
+// Takes the pressed and released words too, as th10 replays store both.
+void Buttons_Play(uint16_t word, uint16_t pressed, uint16_t released);
+
+// Zeroes the play buttons, as a replay starts.
+void Buttons_ClearPlay(void);
 
 // Returns whether a button of mask went down this calc.
 bool Buttons_IsPressed(uint16_t mask);

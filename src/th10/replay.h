@@ -33,6 +33,10 @@ typedef struct {
     const uint8_t *record; // REPLAY_STAGE_RECORD_SIZE bytes, as read
     const uint8_t *inputs; // input_count records of REPLAY_INPUT_SIZE
     int32_t input_count;
+    // Hold the frame rate samples after the inputs: the rate of every 30th
+    // calc, from the first.
+    const uint8_t *fps;
+    int32_t fps_count;
 } REPLAY_STAGE;
 
 // Holds a replay file as read, or as Replay_Save writes it.
@@ -110,18 +114,28 @@ void Replay_Summarize(const REPLAY_FILE *file, REPLAY_SUMMARY *out);
 // than the summary or a name that is not CP932 text.
 RESULT Replay_Write(WRITER *writer, const REPLAY_FILE *file);
 
-// Starts recording, or keeps the state of a new stage of the active
-// recording: the stage number and the gameplay RNG's seed, whose count of
-// generated values restarts. The input records start with
-// Replay_StartStage. Fails for playback, which is not ported yet.
+// Starts recording or playback, or sets up the next stage of the active
+// session. Clears the play buttons. Recording keeps the state of the new
+// stage: the stage number and the gameplay RNG's seed, whose count of
+// generated values restarts. Playback reads path, kept by ReplayFiles, on
+// the first registration, and fails without it or without the stage; it
+// puts the stage's state into the game: the replay's character, shot type
+// and difficulty, the RNG's seed with a new count, and the stage's score,
+// power, faith and its gauge, lives, rank and continues.
 RESULT Replay_Register(REPLAY_MODE mode, const char *path);
 
-// Keeps the game's counters in the stage being recorded, as the stage's
-// first calc starts, and records from that calc on: at priority 11, each
-// calc's buttons, those that went down and those that came up, without
-// the menu button and those above skip; every 30 calcs, the frame rate.
-// Does nothing without a recording.
+// Starts the stage's inputs, as its first calc starts. Recording keeps the
+// game's counters in the stage and records from that calc on: at priority
+// 11, each calc's play buttons, which it takes from the live ones, and
+// every 30 calcs the frame rate. Playback sets the play buttons at
+// priority 11 to each recorded calc's, then to none once they run out,
+// and shows the recorded frame rate; while skip is held it runs 4 calcs a
+// frame. Does nothing without a session.
 void Replay_StartStage(void);
+
+// Returns whether playback played every input of its stage; false without
+// playback.
+bool Replay_HasPlayedStage(void);
 
 // Writes the recording to writer with info, the session's score and, in
 // each stage, its inputs. As the original does, each save adds the
@@ -130,5 +144,5 @@ void Replay_StartStage(void);
 // without a recording. Leaves writer open and the recording running.
 RESULT Replay_Save(WRITER *writer, const REPLAY_SAVE_INFO *info);
 
-// Ends the recording without saving it.
+// Ends the recording, without saving it, or the playback.
 void Replay_Discard(void);

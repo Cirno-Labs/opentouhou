@@ -15,7 +15,8 @@
 
 // Runs the title at calc priority 6. It loads title.anm and title_v.anm as
 // it begins. The first title waits for Title_Poll; a later one runs at
-// once and opens the title menu.
+// once and opens the title menu, or the replay menu over it once a replay
+// ended.
 extern const SCENE_STRATEGY g_SceneTitle;
 
 // Starts the first title, at the start of a calc, once the loading screen
