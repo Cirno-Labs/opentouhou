@@ -417,6 +417,40 @@ static void M_RunFrames(const int32_t frames)
     }
 }
 
+// Returns whether quad 0 presents through the view of the last tick when
+// blended halfway toward the tick before.
+static bool M_ViewUnblended(void)
+{
+    const MAT4 halfway = GfxRecorder_BlendView(0.5f, 0)->view;
+    const MAT4 last = GfxRecorder_BlendView(1.0f, 0)->view;
+    return memcmp(&halfway, &last, sizeof(halfway)) == 0;
+}
+
+TEST(a_position_jump_keeps_the_views_from_blending_for_a_tick)
+{
+    // clang-format off
+    const M_INSTR script[] = {
+        { 0, STAGE_OP_DIR, 3, { { .f = 0.0f }, { .f = 0.0f }, { .f = 1.0f } } },
+        { 1, STAGE_OP_DIR, 3, { { .f = 0.0f }, { .f = 0.1f }, { .f = 1.0f } } },
+        { 2, STAGE_OP_POS, 3, { { .f = 0.0f }, { .f = 0.0f }, { .f = -500.0f } } },
+        { 2, STAGE_OP_STOP, 0, {} },
+    };
+    // clang-format on
+    M_Setup("jump", script, 4);
+    ANM_VM *const vm = (ANM_VM *)&g_Stage->data.sprites[0];
+    vm->draw_mode = ANM_DRAW_MODE_WORLD;
+    M_RunFrames(1);
+    // A turn blends.
+    M_RunFrames(1);
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
+    CHECK(!M_ViewUnblended());
+    // A jump does not.
+    M_RunFrames(1);
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
+    CHECK(M_ViewUnblended());
+    M_Teardown();
+}
+
 TEST(a_fade_holds_the_next_stage_for_60_frames)
 {
     M_SetupFade("fade_start");
