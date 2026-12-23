@@ -52,10 +52,11 @@ static ENEMY *M_Spawn(
             .word_count = 1,
             .words = { { 1000 } },
         },
+        { .opcode = ECL_OP_DELETE },
     };
     const TH10_ECL_SUB subs[] = {
         { "main", main, count },
-        { "next", next, 1 },
+        { "next", next, 2 },
     };
     Th10Data_WriteFile(
         m_Directory, "stage01.ecl", m_Bytes,
@@ -100,6 +101,9 @@ static const TH10_ECL_INSTR m_Wait = {
     .words = { { 1000 } },
 };
 
+// Ends a sub after m_Wait, so the VM never runs past its last instruction.
+static const TH10_ECL_INSTR m_Delete = { .opcode = ECL_OP_DELETE };
+
 static TH10_ECL_INSTR M_At(const int32_t time, TH10_ECL_INSTR instr)
 {
     instr.time = time;
@@ -111,8 +115,9 @@ TEST(effect_at_starts_offset_to_the_enemy)
     const TH10_ECL_INSTR main[] = {
         M_Int3(ECL_OP_EFFECT_AT, 0, 0, 0),
         m_Wait,
+        m_Delete,
     };
-    M_Spawn("th10/enemy/ecl/world/effect_at", main, 2);
+    M_Spawn("th10/enemy/ecl/world/effect_at", main, 3);
     Anm_UpdatePrimary();
     const ANM_VM *const effect = Anm_GetLayer(6);
     CHECK(effect != nullptr);
@@ -129,9 +134,10 @@ TEST(intangible_hides_the_sprites_until_cleared)
         M_Int3(ECL_OP_SET_SPRITE, 1, 0, 0),
         M_At(2, M_Int3(ECL_OP_CLEAR_FLAGS, ENEMY_FLAG_INTANGIBLE, 0, 0)),
         m_Wait,
+        m_Delete,
     };
     const ENEMY *const enemy =
-        M_Spawn("th10/enemy/ecl/world/intangible", main, 6);
+        M_Spawn("th10/enemy/ecl/world/intangible", main, 7);
     CHECK(enemy->flags & ENEMY_FLAG_INTANGIBLE);
     CHECK(!Anm_Find(enemy->sprites[0])->shown);
     CHECK(!Anm_Find(enemy->sprites[1])->shown);
@@ -161,16 +167,21 @@ TEST(select_by_difficulty_picks_the_operand_of_the_difficulty)
     for (int32_t i = 1; i < 5; i++) {
         select_float.words[i].f = (float)i * 0.5f;
     }
-    const TH10_ECL_INSTR main[] = { select_int, select_float, m_Wait };
+    const TH10_ECL_INSTR main[] = {
+        select_int,
+        select_float,
+        m_Wait,
+        m_Delete,
+    };
     Session_Reset();
     Session_SetDifficulty(DIFFICULTY_EXTRA);
     const ENEMY *const enemy =
-        M_Spawn("th10/enemy/ecl/world/difficulty", main, 3);
+        M_Spawn("th10/enemy/ecl/world/difficulty", main, 4);
     CHECK_EQ_INT(enemy->int_vars[0], 40);
     CHECK(enemy->float_vars[2] == 2.0f);
     M_Teardown();
     Session_SetDifficulty(DIFFICULTY_HARD);
-    M_Spawn("th10/enemy/ecl/world/difficulty_hard", main, 3);
+    M_Spawn("th10/enemy/ecl/world/difficulty_hard", main, 4);
     CHECK_EQ_INT(g_EnemyPool->first->int_vars[0], 30);
     CHECK(g_EnemyPool->first->float_vars[2] == 1.5f);
     Session_Reset();
@@ -183,8 +194,9 @@ TEST(play_sound_queues_the_sound_panned_to_the_enemy)
     const TH10_ECL_INSTR main[] = {
         M_Int3(ECL_OP_PLAY_SOUND, 7, 0, 0),
         m_Wait,
+        m_Delete,
     };
-    M_Spawn("th10/enemy/ecl/world/sound", main, 2);
+    M_Spawn("th10/enemy/ecl/world/sound", main, 3);
     CHECK_EQ_INT(g_SoundEvents->queue[0], 7);
     CHECK_EQ_INT(g_SoundEvents->pan_counts[0], 1);
     Sound_Reset();
@@ -197,8 +209,9 @@ TEST(screen_effect_shakes_the_screen)
     const TH10_ECL_INSTR main[] = {
         M_Int3(ECL_OP_SCREEN_EFFECT, 30, 8, 8),
         m_Wait,
+        m_Delete,
     };
-    M_Spawn("th10/enemy/ecl/world/shake", main, 2);
+    M_Spawn("th10/enemy/ecl/world/shake", main, 3);
     bool shook = false;
     for (int32_t i = 0; i < 10; i++) {
         Chain_RunCalc();
@@ -220,8 +233,9 @@ TEST(boss_opcodes_mark_the_gauge_and_show_the_lives)
         M_Int3(ECL_OP_SET_BOSS_LIVES, 2, 0, 0),
         M_At(1, M_Int3(ECL_OP_SET_LIFE, 60, 0, 0)),
         m_Wait,
+        m_Delete,
     };
-    M_Spawn("th10/enemy/ecl/world/boss_gauge", main, 5);
+    M_Spawn("th10/enemy/ecl/world/boss_gauge", main, 6);
     CHECK(g_Gui->boss_sections[1].ratio == 0.25f);
     CHECK_EQ_INT(g_Gui->boss_sections[1].color, 5);
     CHECK_EQ_INT(g_Gui->boss_lives, 2);
@@ -242,9 +256,11 @@ TEST(interrupt_opcodes_bind_the_subs_and_reset_the_timer)
     callback.word_count = 1 + Th10Ecl_PutName(&callback.words[1], "next");
     const TH10_ECL_INSTR life = M_Int3(ECL_OP_SET_LIFE, 100, 0, 0);
     const TH10_ECL_INSTR reset = M_At(3, M_Int3(ECL_OP_RESET_TIMER, 0, 0, 0));
-    const TH10_ECL_INSTR main[] = { life, bind, callback, reset, m_Wait };
+    const TH10_ECL_INSTR main[] = {
+        life, bind, callback, reset, m_Wait, m_Delete,
+    };
     const ENEMY *const enemy =
-        M_Spawn("th10/enemy/ecl/world/interrupt", main, 5);
+        M_Spawn("th10/enemy/ecl/world/interrupt", main, 6);
     const ENEMY_INTERRUPT *const interrupt = &enemy->interrupts[2];
     CHECK_EQ_INT(interrupt->life, 40);
     CHECK_EQ_INT(interrupt->time, 600);
@@ -264,10 +280,11 @@ TEST(wait_boss_clear_waits_while_boss_0_is_set)
         M_Int3(ECL_OP_WAIT_BOSS_CLEAR, 0, 0, 0),
         M_Int3(ECL_OP_SET_SCORE_MODE, 3, 0, 0),
         m_Wait,
+        m_Delete,
     };
     Session_Reset();
     const ENEMY *const enemy =
-        M_Spawn("th10/enemy/ecl/world/wait_boss", main, 4);
+        M_Spawn("th10/enemy/ecl/world/wait_boss", main, 5);
     Chain_RunCalc();
     const int32_t wait = EnemyEcl_GetSub(EnemyEcl_FindSub("main"))->first + 1;
     CHECK_EQ_INT(enemy->script.root.pc, wait);

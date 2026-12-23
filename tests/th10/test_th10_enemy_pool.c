@@ -279,8 +279,9 @@ static ENEMY *M_SpawnTarget(
             .word_count = 1,
             .words = { { 1000 } },
         },
+        { .opcode = ECL_OP_DELETE },
     };
-    static const TH10_ECL_SUB subs[] = { { "main", main, 1 } };
+    static const TH10_ECL_SUB subs[] = { { "main", main, 2 } };
     M_Register(case_name, subs, 1);
     const ENEMY_SPAWN spawn = {
         .pos = { 0.0f, 100.0f, 0.0f },
@@ -383,8 +384,9 @@ TEST(drop_opcodes_scatter_the_counted_items_around_it)
             .word_count = 1,
             .words = { { 1000 } },
         },
+        { .opcode = ECL_OP_DELETE },
     };
-    const TH10_ECL_SUB subs[] = { { "main", main, 4 } };
+    const TH10_ECL_SUB subs[] = { { "main", main, 5 } };
     M_Register("th10/enemy/pool/drops", subs, 1);
     const ENEMY_SPAWN spawn = { .pos = { 0.0f, 100.0f, 0.0f } };
     const ENEMY *const enemy =
@@ -436,6 +438,7 @@ static const TH10_ECL_INSTR m_LongWait[] = {
         .word_count = 1,
         .words = { { 1000 } },
     },
+    { .opcode = ECL_OP_DELETE },
 };
 
 // Spawns an enemy of life whose main binds interrupt 0 at life 50 and
@@ -443,12 +446,13 @@ static const TH10_ECL_INSTR m_LongWait[] = {
 static ENEMY *M_SpawnInterrupted(
     const char *const case_name, const int32_t life, const int32_t time)
 {
-    static TH10_ECL_INSTR main[2];
+    static TH10_ECL_INSTR main[3];
     main[0] = M_SetInterrupt(0, 50, time, "next");
     main[1] = m_LongWait[0];
+    main[2] = m_LongWait[1];
     const TH10_ECL_SUB subs[] = {
-        { "main", main, 2 },
-        { "next", m_LongWait, 1 },
+        { "main", main, 3 },
+        { "next", m_LongWait, 2 },
     };
     M_Register(case_name, subs, 2);
     const ENEMY_SPAWN spawn = { .pos = { 0.0f, 100.0f, 0.0f }, .life = life };

@@ -29,8 +29,8 @@ static const TH10_ECL_INSTR m_Wait = {
     .words = { { 1000 } },
 };
 
-// Registers the enemy pool with an ECL file whose main runs instrs and
-// waits, spawns an enemy at pos running main, and runs the update that
+// Registers the enemy pool with an ECL file whose main runs instrs,
+// waits and ends, spawns an enemy at pos running main, and runs the update that
 // skips it.
 static ENEMY *M_Spawn(
     const char *const case_name, const TH10_ECL_INSTR *const instrs,
@@ -39,7 +39,8 @@ static ENEMY *M_Spawn(
     TH10_ECL_INSTR main[8] = {};
     memcpy(main, instrs, (size_t)count * sizeof(*instrs));
     main[count] = m_Wait;
-    const TH10_ECL_SUB subs[] = { { "main", main, count + 1 } };
+    main[count + 1] = (TH10_ECL_INSTR) { .opcode = ECL_OP_DELETE };
+    const TH10_ECL_SUB subs[] = { { "main", main, count + 2 } };
     m_Directory = TestDir_Prepare(case_name);
     Th10Data_WriteArchive(m_Directory, &m_Version, 1);
     Th10Data_WriteFile(

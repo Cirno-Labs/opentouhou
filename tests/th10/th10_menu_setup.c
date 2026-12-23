@@ -73,7 +73,7 @@ static void M_WriteStage(void)
     Th10Data_WriteFile(m_Directory, "stage02.std", std, sizeof(std));
 }
 
-// Writes stage01.ecl and stage02.ecl: a main that waits.
+// Writes stage01.ecl and stage02.ecl: a main that waits and ends.
 static void M_WriteEnemies(void)
 {
     static const TH10_ECL_INSTR main[] = {
@@ -83,8 +83,9 @@ static void M_WriteEnemies(void)
             .word_count = 1,
             .words = { { 100000 } },
         },
+        { .opcode = ECL_OP_DELETE },
     };
-    static const TH10_ECL_SUB subs[] = { { "main", main, 1 } };
+    static const TH10_ECL_SUB subs[] = { { "main", main, 2 } };
     uint8_t ecl[256] = {};
     const size_t size = Th10Ecl_Build(ecl, sizeof(ecl), nullptr, 0, subs, 1);
     Th10Data_WriteFile(m_Directory, "stage01.ecl", ecl, size);
