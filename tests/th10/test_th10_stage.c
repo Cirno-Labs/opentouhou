@@ -387,7 +387,7 @@ TEST(a_quad_sits_at_its_place_plus_the_script_position)
     Gfx_EndTick();
     // The original writes the place into the offset and keeps the
     // script's position, which moves the quad from there.
-    CHECK(vm->offset.x == 10.0f && vm->offset.z == 30.0f);
+    CHECK(vm->pos_offset.x == 10.0f && vm->pos_offset.z == 30.0f);
     CHECK(vm->pos.x == 5.0f && vm->pos.z == 7.0f);
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     CHECK(GfxRecorder_Quad(0)->has_world);

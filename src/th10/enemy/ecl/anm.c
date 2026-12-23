@@ -107,9 +107,9 @@ ECL_STEP EnemyEcl_Effect(
     if (instr->opcode == ECL_OP_EFFECT || effect == nullptr) {
         return ECL_STEP_NEXT;
     }
-    effect->offset = enemy->final.pos;
+    effect->pos_offset = enemy->final.pos;
     if (!(enemy->flags & ENEMY_FLAG_UNSCROLLED)) {
-        effect->offset = Playfield_ToScreen(effect->offset);
+        effect->pos_offset = Playfield_ToScreen(effect->pos_offset);
     }
     if (instr->opcode == ECL_OP_EFFECT_ROTATED) {
         effect->rotation.z = EnemyEcl_GetFloatArg(enemy, instr, 2);

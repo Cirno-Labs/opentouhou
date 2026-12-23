@@ -324,7 +324,7 @@ TEST(a_vm_spawned_at_a_position_eases_on_top_of_it)
     ANM_VM *const vm = Anm_Find(id);
     // The place goes into the offset, as the original's spawn writes it,
     // and the first step eases the position a tenth of the way from 0.
-    CHECK(vm->offset.x == 40.0f && vm->offset.y == 10.0f);
+    CHECK(vm->pos_offset.x == 40.0f && vm->pos_offset.y == 10.0f);
     CHECK(vm->pos.x > 9.0f && vm->pos.x <= 10.0f);
     CHECK(vm->pos.y > 4.5f && vm->pos.y <= 5.0f);
     M_End();
@@ -390,9 +390,9 @@ TEST(the_stage_view_feeds_variables_and_the_scroll)
     CHECK(vm.float_vars[0] == 2.0f);
     CHECK(vm.float_vars[1] == 1.0f);
     CHECK(vm.follow_scroll);
-    const float before = vm.offset.x;
+    const float before = vm.pos_offset.x;
     Anm_Step(&vm);
-    CHECK(vm.offset.x == before + 0.5f);
+    CHECK(vm.pos_offset.x == before + 0.5f);
     Anm_SetStageView(&(ANM_STAGE_VIEW) {});
     M_End();
 }

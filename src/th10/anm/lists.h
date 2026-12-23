@@ -39,7 +39,7 @@ ANM_ID Anm_SpawnAt(
     ANM_SPAWN spawn, int32_t slot, int32_t script, int32_t layer, VEC3 pos);
 
 // Like Anm_Spawn with vm's file and layer, and makes the new VM a child of
-// vm that starts at its position and offset.
+// vm that starts at its position and pos_offset.
 ANM_ID Anm_SpawnChild(ANM_VM *vm, ANM_SPAWN spawn, int32_t script);
 
 // Returns the VM of a list that id names, or nullptr for none.

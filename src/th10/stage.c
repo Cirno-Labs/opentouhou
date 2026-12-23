@@ -410,7 +410,7 @@ RESULT Stage_Load(const int32_t number)
 static void M_StartSprite(
     STAGE *const stage, ANM_VM *const vm, const int32_t script)
 {
-    vm->offset = (VEC3) {};
+    vm->pos_offset = (VEC3) {};
     Anm_StartScript(vm, stage->data.slot, script);
 }
 
@@ -816,7 +816,7 @@ static void M_DrawLayer(STAGE *const stage, const int32_t layer, ANM_DRAW draw)
             }
             if (vm->draw_mode >= ANM_DRAW_MODE_PROJECTED
                 && vm->sprite_data != nullptr) {
-                vm->offset = Vec3_Add(quad->pos, instance->pos);
+                vm->pos_offset = Vec3_Add(quad->pos, instance->pos);
                 if (quad->width != 0.0f) {
                     vm->scale_x = quad->width / vm->sprite_data->width;
                     vm->scale_changed = true;

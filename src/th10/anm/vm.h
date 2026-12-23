@@ -174,8 +174,8 @@ struct ANM_VM {
     int32_t int_vars[ANM_INT_VAR_COUNT];
     float float_vars[ANM_FLOAT_VAR_COUNT];
     VEC3 pos;
-    VEC3 offset; // where spawns and moves from outside the script place
-                 // it; added to pos; opcode 83 moves it into pos
+    VEC3 pos_offset; // where spawns and moves from outside the script place
+                     // it; added to pos; opcode 83 moves it into pos
     VEC3 origin; // a child's parent position, set on spawning
     ANM_VERTEX *strip; // the vertices of ANM_DRAW_MODE_STRIP, owned
     ANM_RING *ring; // the particles of ANM_DRAW_MODE_RING, owned
@@ -189,7 +189,7 @@ struct ANM_VM {
     bool flip_y;
     bool flag_11; // set by opcode 73; nothing reads it
     bool stopped; // waiting for an interrupt
-    bool follow_scroll; // adds the stage scroll to offset every frame
+    bool follow_scroll; // adds the stage scroll to pos_offset every frame
     bool use_color2;
     bool paused; // Anm_Step does nothing while set
     uint8_t anchor_x; // ANM_ANCHOR
@@ -252,7 +252,7 @@ const ANM_STAGE_VIEW *Anm_GetStageView(void);
 // Does not change animation state or consume random values.
 void Anm_RenewPresentation(ANM_VM *vm);
 
-// Sets vm up as new, keeping its offset and layer: white, unscaled, shown
+// Sets vm up as new, keeping its pos_offset and layer: white, unscaled, shown
 // and visible, drawing from the game's generator, with no script.
 void Anm_InitVm(ANM_VM *vm);
 
