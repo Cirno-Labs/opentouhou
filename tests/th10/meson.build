@@ -243,6 +243,7 @@ th10_tests = {
         'th10_ecl_builder.c',
         'fakes/item_pool.c',
         'fakes/player.c',
+        'fakes/stage.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
