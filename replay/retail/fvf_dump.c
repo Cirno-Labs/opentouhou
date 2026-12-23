@@ -86,6 +86,15 @@ void FvfDump_Draw(
         if (textured) {
             memcpy(uv, vertex + uv_offset, sizeof(uv));
         }
+        if (textured && !pretransformed && state->texture != nullptr) {
+            // Two coordinates take the third row as their translation;
+            // the screen shows pretransformed vertices untransformed.
+            const float *const m = state->texture;
+            const float u = uv[0];
+            const float v = uv[1];
+            uv[0] = u * m[0] + v * m[4] + m[8];
+            uv[1] = u * m[1] + v * m[5] + m[9];
+        }
         DrawDump_Vertex(file, xyz[0], xyz[1], xyz[2], uv[0], uv[1], color);
     }
 }

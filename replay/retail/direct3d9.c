@@ -72,9 +72,9 @@ static HRESULT STDMETHODCALLTYPE M_Clear(
 
 // Reads the vertex format, the transforms, the texture factor and the first
 // texture stage's color and alpha operations into state, its matrices into
-// matrices.
+// matrices: world, view, projection and the first stage's texture.
 static void M_ReadState(
-    IDirect3DDevice9 *const device, D3DMATRIX matrices[3],
+    IDirect3DDevice9 *const device, D3DMATRIX matrices[4],
     FVF_DUMP_STATE *const state)
 {
     IDirect3DDevice9Vtbl *const vtbl = device->lpVtbl;
@@ -82,10 +82,14 @@ static void M_ReadState(
     DWORD factor = 0;
     DWORD color[3] = {};
     DWORD alpha[3] = {};
+    DWORD texture_flags = D3DTTFF_DISABLE;
     vtbl->GetFVF(device, &fvf);
     vtbl->GetTransform(device, D3DTS_WORLD, &matrices[0]);
     vtbl->GetTransform(device, D3DTS_VIEW, &matrices[1]);
     vtbl->GetTransform(device, D3DTS_PROJECTION, &matrices[2]);
+    vtbl->GetTransform(device, D3DTS_TEXTURE0, &matrices[3]);
+    vtbl->GetTextureStageState(
+        device, 0, D3DTSS_TEXTURETRANSFORMFLAGS, &texture_flags);
     vtbl->GetRenderState(device, D3DRS_TEXTUREFACTOR, &factor);
     vtbl->GetTextureStageState(device, 0, D3DTSS_COLOROP, &color[0]);
     vtbl->GetTextureStageState(device, 0, D3DTSS_COLORARG1, &color[1]);
@@ -97,6 +101,8 @@ static void M_ReadState(
     state->world = &matrices[0]._11;
     state->view = &matrices[1]._11;
     state->projection = &matrices[2]._11;
+    state->texture =
+        texture_flags == D3DTTFF_COUNT2 ? &matrices[3]._11 : nullptr;
     state->factor = factor;
     for (int32_t i = 0; i < 3; i++) {
         state->color[i] = color[i];
@@ -114,7 +120,7 @@ static void M_Dump(
     if (file == nullptr) {
         return;
     }
-    D3DMATRIX matrices[3] = {};
+    D3DMATRIX matrices[4] = {};
     FVF_DUMP_STATE state = {};
     M_ReadState(device, matrices, &state);
     FvfDump_Draw(file, m_Direct3d9.dumped++, &state, type, count, data, stride);
