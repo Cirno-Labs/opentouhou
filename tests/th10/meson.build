@@ -52,6 +52,12 @@ th10_tests = {
       'deps': [sdl3],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    # Builds its ECL files, and also loads the retail ones in $TH10_DATA,
+    # with that test skipped without it.
+    'th10/enemy/ecl/file': {
+      'sources': th10_data + ['th10_ecl_builder.c'],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th10/frame_timer': {},
     # Also boots the retail data in $TH10_DATA to the title, with that
     # test skipped without it.
