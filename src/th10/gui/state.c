@@ -400,7 +400,8 @@ static void M_AddGameClearBonus(void)
 // to the title. Stage 6 and Extra give their bonus; a replay then ends
 // there too. Outside replays they count the clear: stage 6 goes on to the
 // ending, and Extra to the score entry. Any other stage shows the stage
-// clear caption and goes on to the next stage.
+// clear caption and moves the run on to the next stage at once, which
+// gameplay starts at its next calc.
 static void M_ClearStage(void)
 {
     GUI *const gui = &m_Gui;
@@ -427,6 +428,7 @@ static void M_ClearStage(void)
     Anm_Remove(&gui->stage_clear.caption);
     gui->stage_clear.caption = M_Spawn(GUI_SLOT, M_STAGE_CLEAR_SCRIPT);
     Scene_Notify(SCENE_EVENT_NEXT_STAGE);
+    Session_AdvanceStage();
 }
 
 // Runs instr. Returns whether the script goes on to the next instruction

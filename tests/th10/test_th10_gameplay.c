@@ -250,6 +250,8 @@ TEST(a_next_stage_starts_on_its_30th_calc_as_the_stage_before_fades)
 {
     M_StartEasy("next_stage");
     MenuSetup_Run(2);
+    // The stage clear moves the run on before it notifies.
+    Session_AdvanceStage();
     Scene_Notify(SCENE_EVENT_NEXT_STAGE);
     for (int32_t i = 0; i < M_LAUNCH_TICKS && !g_Gameplay->switching; i++) {
         MenuSetup_Run(1);
