@@ -4,8 +4,14 @@
 #include "core/config.h"
 #include "core/engine_file.h"
 
-// Holds no options: the config holds only text.
-static const CONFIG_SCHEMA m_Schema = { .size = sizeof(ENGINE_CONFIG) };
+static const CONFIG_OPTION m_Options[] = {
+    CONFIG_BOOL(
+        ENGINE_CONFIG, "gui_layout", "enemy_lines_left",
+        gui_layout.enemy_lines_left, false),
+};
+
+static const CONFIG_SCHEMA m_Schema =
+    CONFIG_SCHEMA_OF(ENGINE_CONFIG, m_Options);
 
 static const ENGINE_FILE_TEXT m_Texts[] = {
     ENGINE_TEXT_FILE_TEXTS(

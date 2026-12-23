@@ -34,6 +34,14 @@ static const char *const m_InterfaceAnms[] = {
     "front.anm", "text.anm", "title", "ascii.anm", "sig.anm", "st0",
 };
 
+// Holds the engine config that nmlgc/base_tsa's executable patches imply.
+static const char m_BaseTsaConfig[] = //
+    "{"
+    "  gui_layout: {"
+    "    enemy_lines_left: true,"
+    "  },"
+    "}";
+
 // Returns whether opcode ends a script.
 static bool M_IsFinalOp(const uint8_t opcode)
 {
@@ -116,6 +124,7 @@ const THCRAP_GAME g_ThcrapGameTh10 = {
     .interface_anm_count = ARRAY_SIZE(m_InterfaceAnms),
     .strings = m_Strings,
     .string_count = ARRAY_SIZE(m_Strings),
+    .base_tsa_config = m_BaseTsaConfig,
     .msg_suffix = ".msg",
     .write_dialogue = M_WriteDialogue,
     .ending_prefix = "e",
