@@ -18,6 +18,7 @@ enum SCENE : int32_t {
     SCENE_REPLAYS,
     SCENE_SCORES,
     SCENE_GAMEPLAY,
+    SCENE_PAUSE, // over gameplay
     SCENE_COUNT,
 };
 
@@ -32,6 +33,11 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_START, // carries a SCENE_EVENT_START_ARGS
     SCENE_EVENT_SHUTDOWN, // the program ends
     SCENE_EVENT_RESET,
+    SCENE_EVENT_PAUSE,
+    SCENE_EVENT_RESUME_GAME,
+    SCENE_EVENT_ABORT_GAME, // back to the title
+    // Plays the run again; carries a SCENE_EVENT_START_ARGS.
+    SCENE_EVENT_RETRY,
 };
 
 // Names how a run is played.
