@@ -5,6 +5,7 @@
 #include "th10/effect_pool.h"
 #include "th10/frame_timer.h"
 #include "th10/game_time.h"
+#include "th10/gui.h"
 #include "th10/player.h"
 #include "th10/playfield.h"
 #include "th10/render.h"
@@ -41,6 +42,12 @@
 #define M_MARKER_FADE 32.0f
 #define M_SOUND_COLLECT 20
 #define M_SOUND_POWER_UP 29
+// The colours of the popups that collected items show.
+#define M_POPUP_WHITE 0xffffffffu
+#define M_POPUP_YELLOW 0xffffff00u
+#define M_POPUP_PALE_YELLOW 0xffffff40u // a dash for a new power level
+#define M_POPUP_RED 0xffff4040u // half the power, without a new level
+#define M_POPUP_GREEN 0xff00ff00u
 #define M_SOUND_LIFE 44
 #define M_DEATH_ITEM_COUNT 7
 #define M_DEATH_ITEM_REACH 224.0f // above the position, where the fan aims
@@ -307,9 +314,11 @@ static bool M_AddPower(
     const ITEM *const item, const int32_t amount, const int32_t rank)
 {
     if (!Session_AddPower(amount)) {
+        Gui_ShowPopup(g_Session->player.power / 2, item->pos, M_POPUP_RED);
         return false;
     }
     Player_RefreshPower();
+    Gui_ShowPopup(-1, item->pos, M_POPUP_PALE_YELLOW);
     Sound_PlayEffectAt(M_SOUND_POWER_UP, item->pos.x);
     Session_AddRank(rank);
     return g_Session->player.power >= SESSION_POWER_MAX;
@@ -347,26 +356,37 @@ static bool M_Collect(const ITEM *const item)
         break;
     case ITEM_POINT: {
         const int32_t value = M_PointValue(&rank);
+        const uint32_t color = g_Player->pos.y < M_FULL_VALUE_LINE
+            ? M_POPUP_YELLOW
+            : M_POPUP_WHITE;
+        Gui_ShowPopup(value, item->pos, color);
         Session_AddRank(rank);
         Session_AddPoints(value);
         Session_HoldFaith(100, speed);
         break;
     }
-    case ITEM_FULL_POWER_POINT:
+    case ITEM_FULL_POWER_POINT: {
+        const int32_t value = g_Session->faith.value * 10;
+        Gui_ShowPopup(value, item->pos, M_POPUP_YELLOW);
         Session_AddRank(rank);
-        Session_AddPoints(g_Session->faith.value * 10);
+        Session_AddPoints(value);
         Session_HoldFaith(100, speed);
         break;
-    case ITEM_FAITH:
-        Session_AddFaith(M_FaithValue());
+    }
+    case ITEM_FAITH: {
+        const int32_t value = M_FaithValue();
+        Gui_ShowPopup(value, item->pos, M_POPUP_GREEN);
+        Session_AddFaith(value);
         Session_HoldFaith(120, speed);
         break;
+    }
     case ITEM_CANCEL:
         Session_AddFaith(10);
         Session_HoldFaith(3, speed);
         Session_AddPoints(10);
         break;
     case ITEM_SMALL_FAITH:
+        Gui_ShowPopup(100, item->pos, M_POPUP_GREEN);
         Session_AddFaith(100);
         Session_HoldFaith(60, speed);
         break;

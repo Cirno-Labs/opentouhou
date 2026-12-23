@@ -5,6 +5,7 @@
 #include "th10/anm.h"
 #include "th10/buttons.h"
 #include "th10/game_time.h"
+#include "th10/gui.h"
 #include "th10/item_pool.h"
 #include "th10/player.h"
 #include "th10/session.h"
@@ -134,11 +135,18 @@ TEST(a_point_item_scores_ten_times_the_faith_above_y_144)
     M_GoAboveTheLine();
     Session_SetFaith(60000);
     const int32_t rank = g_Session->rank;
+    const int32_t next = g_GuiPopups->next;
     M_Spawn(ITEM_POINT, g_Player->pos);
     M_Run((BUTTONS_SAMPLE) {}, 1);
     CHECK(M_FindType(ITEM_POINT) == nullptr);
     CHECK_EQ_INT(g_Session->score.value, 6000);
     CHECK_EQ_INT(g_Session->rank, rank + 8);
+    // It shows the 60000 points it adds, in yellow, where it was taken.
+    const GUI_POPUP *const popup = &g_GuiPopups->popups[next];
+    CHECK(popup->active);
+    CHECK_EQ_INT(popup->length, 5);
+    CHECK_EQ_INT(popup->glyphs[4], 6);
+    CHECK_EQ_INT((int32_t)popup->color, (int32_t)0xffffff00u);
     M_Teardown();
 }
 
