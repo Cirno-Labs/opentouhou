@@ -163,7 +163,7 @@ static void M_SpawnHitEffect(const int32_t script, const VEC3 screen)
         Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, EFFECT_POOL_SLOT, script, 0);
     ANM_VM *const vm = Anm_Find(id);
     if (vm != nullptr) {
-        vm->pos_offset = screen;
+        Anm_PlaceAt(vm, screen);
     }
 }
 

@@ -35,6 +35,7 @@
 #define M_BOMB_SCRIPT 0x190
 #define M_MARKER_SCRIPT 0x160
 #define M_MARKER_RING_SCRIPT 0x161
+#define M_HIT_SCRIPT 0x162
 #define M_SPAWN_CHILD 88
 
 // Describes one shot of a test shot type, with its callback numbers.
@@ -306,7 +307,7 @@ static void M_WriteAnm(const char *const name)
 
 // Writes bullet.anm, its scripts spread over the builder's entries, with
 // Reimu's bomb as its last script, which never ends. The focus marker
-// spawns its ring as a child.
+// and the hit's ring each spawn a child.
 static void M_WriteBulletAnm(void)
 {
     ANM_BUILDER builder;
@@ -319,7 +320,7 @@ static void M_WriteBulletAnm(void)
             anm = AnmBuilder_Add(&builder, 256, 256, "@");
         }
         const int32_t script = AnmBuilder_BeginScript(anm, i);
-        if (i == M_MARKER_SCRIPT) {
+        if (i == M_MARKER_SCRIPT || i == M_HIT_SCRIPT) {
             AnmBuilder_Instr(anm, script, M_SPAWN_CHILD, 0, 0, ring, 1);
         }
         AnmBuilder_Instr(anm, script, 2, 0, 0, none, 0);
@@ -594,6 +595,30 @@ TEST(no_bomb_starts_under_a_whole_power)
     M_Run((BUTTONS_SAMPLE) { .bomb = true }, 1);
     CHECK(!g_Bomb->running);
     CHECK_EQ_INT(g_Session->player.power, 19);
+    M_Teardown();
+}
+
+TEST(a_hit_places_its_ring_its_child_and_its_sparks_at_the_player)
+{
+    M_Setup("hit_effects", 0);
+    M_Run((BUTTONS_SAMPLE) {}, 121);
+    const VEC3 size = { 4.0f, 4.0f, 0.0f };
+    CHECK_EQ_INT(Player_CheckHit(g_Player->pos, size), PLAYER_CONTACT_HIT);
+    const VEC3 screen = Playfield_ToScreen(g_Player->pos);
+    int32_t placed = 0;
+    for (ANM_ID id = 1; id < 0x400; id++) {
+        const ANM_VM *const vm = Anm_Find(id);
+        if (vm == nullptr || vm->file != EFFECT_POOL_SLOT
+            || vm->script_index < M_MARKER_RING_SCRIPT
+            || vm->script_index > M_HIT_SCRIPT + 1) {
+            continue;
+        }
+        CHECK(vm->pos_offset.x == screen.x);
+        CHECK(vm->pos_offset.y == screen.y);
+        placed++;
+    }
+    // The ring, its child and the 32 sparks.
+    CHECK_EQ_INT(placed, 34);
     M_Teardown();
 }
 
