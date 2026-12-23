@@ -1,0 +1,225 @@
+#include "th10/gui/draw.h"
+
+#include "th10/gui/state.h"
+#include "th10/player.h"
+#include "th10/render.h"
+#include "th10/session.h"
+
+#include "core/gfx.h"
+#include "stg/chain.h"
+
+#include <string.h>
+
+#define M_DRAW_PRIORITY 0x2b
+#define M_HIGH_SCRIPT 10
+#define M_SCORE_SCRIPT 20
+#define M_LIVES_SCRIPT 30
+#define M_POWER_SCRIPT 47
+#define M_FAITH_SCRIPT 51
+// Numbers the sprites of digit 0 in front.anm: of the score, continues and
+// power, and of faith.
+#define M_DIGIT_SPRITE 8
+#define M_FAITH_DIGIT_SPRITE 0x1e
+#define M_NINTH_DIGIT_INTERRUPT 4
+#define M_FAITH_SHOWN_INTERRUPT 2
+#define M_FAITH_DIMMED_INTERRUPT 3
+#define M_POWER_PER_UNIT 20 // a whole power, 1.00 on screen
+// Sets the width of the faith gauge per calc left on it.
+#define M_FAITH_GAUGE_SCALE 0.2923077f
+
+static GUI_DRAW m_Draw;
+static CHAIN_ELEM m_DrawElem;
+
+const GUI_DRAW *const g_GuiDraw = &m_Draw;
+
+static void M_SetDigit(ANM_VM *const vm, const int32_t digit)
+{
+    Anm_SetSprite(vm, M_DIGIT_SPRITE + digit);
+}
+
+static void M_ShowLives(void)
+{
+    for (int32_t i = 0; i < GUI_LIFE_ICONS; i++) {
+        m_Draw.lives[i].shown = i < g_Session->player.lives;
+    }
+}
+
+static void M_ShowPower(void)
+{
+    const int32_t power = g_Session->player.power;
+    const int32_t whole = power / M_POWER_PER_UNIT;
+    const int32_t hundredths =
+        power % M_POWER_PER_UNIT * 100 / M_POWER_PER_UNIT;
+    M_SetDigit(&m_Draw.power[0], whole);
+    M_SetDigit(&m_Draw.power[2], hundredths / 10);
+    M_SetDigit(&m_Draw.power[3], hundredths % 10);
+}
+
+// Dims the faith row while the player stands under it, and shows it again
+// once the player leaves a wider box.
+static void M_DimFaith(void)
+{
+    const VEC3 pos = g_Player->pos;
+    int16_t interrupt = 0;
+    if (!m_Draw.faith.dimmed && pos.y > 416.0f && pos.x < -128.0f) {
+        interrupt = M_FAITH_DIMMED_INTERRUPT;
+        m_Draw.faith.dimmed = true;
+    } else if (m_Draw.faith.dimmed && (pos.y < 400.0f || pos.x > -112.0f)) {
+        interrupt = M_FAITH_SHOWN_INTERRUPT;
+        m_Draw.faith.dimmed = false;
+    }
+    if (interrupt == 0) {
+        return;
+    }
+    m_Draw.faith.label.pending_interrupt = interrupt;
+    for (int32_t i = 0; i < GUI_FAITH_DIGITS; i++) {
+        m_Draw.faith.digits[i].pending_interrupt = interrupt;
+    }
+    m_Draw.faith.trailer.pending_interrupt = interrupt;
+}
+
+static void M_StepFaith(void)
+{
+    M_DimFaith();
+    Anm_Step(&m_Draw.faith.label);
+    int32_t value = g_Session->faith.value;
+    int32_t divisor = 10000;
+    for (int32_t i = 0; i < GUI_FAITH_DIGITS; i++) {
+        const int32_t digit = value / divisor;
+        value %= divisor;
+        divisor /= 10;
+        Anm_SetSprite(&m_Draw.faith.digits[i], M_FAITH_DIGIT_SPRITE + digit);
+        Anm_Step(&m_Draw.faith.digits[i]);
+    }
+    Anm_Step(&m_Draw.faith.trailer);
+}
+
+// Shows value in row's digits, from the ones up; the digits past the
+// highest show 0.
+static void M_ShowRow(GUI_SCORE_ROW *const row, int32_t value)
+{
+    for (int32_t i = 0; i < GUI_SCORE_DIGITS; i++) {
+        M_SetDigit(&row->digits[i], value % 10);
+        value /= 10;
+    }
+}
+
+static void M_StepScore(const int32_t score)
+{
+    M_ShowRow(&m_Draw.high, g_Session->score.high);
+    M_ShowRow(&m_Draw.score, score);
+    for (int32_t i = 0; i < GUI_SCORE_DIGITS; i++) {
+        Anm_Step(&m_Draw.high.digits[i]);
+        Anm_Step(&m_Draw.score.digits[i]);
+    }
+    M_SetDigit(&m_Draw.high.continues, g_Session->score.high_continues);
+    M_SetDigit(&m_Draw.score.continues, g_Session->player.continues);
+    Anm_Step(&m_Draw.high.continues);
+    Anm_Step(&m_Draw.score.continues);
+}
+
+static void M_Draw(ANM_VM *const vm)
+{
+    Anm_DrawSprite(vm, Render_GetDraw());
+}
+
+// Draws the faith gauge as a white bar over its black shadow, in the
+// alpha of the faith row.
+static void M_DrawFaithGauge(void)
+{
+    const int32_t calcs = g_Session->faith.gauge.current;
+    if (calcs == 0) {
+        return;
+    }
+    const uint32_t alpha = m_Draw.faith.label.color & 0xff000000u;
+    const float right = (float)calcs * M_FAITH_GAUGE_SCALE + 51.0f;
+    const GFX_RECT shadow = { 51, 461, (int32_t)right - 51, 2 };
+    Anm_DrawRect(shadow, alpha);
+    const GFX_RECT bar = { 50, 460, (int32_t)(right - 1.0f) - 50, 2 };
+    Anm_DrawRect(bar, alpha | 0xffffffu);
+}
+
+static CHAIN_STATUS M_DrawGui(void *const arg)
+{
+    M_Draw(&m_Draw.high.continues);
+    M_Draw(&m_Draw.score.continues);
+    for (int32_t i = 0; i < GUI_SCORE_DIGITS; i++) {
+        M_Draw(&m_Draw.high.digits[i]);
+        M_Draw(&m_Draw.score.digits[i]);
+    }
+    for (int32_t i = 0; i < GUI_LIFE_ICONS; i++) {
+        M_Draw(&m_Draw.lives[i]);
+    }
+    for (int32_t i = 0; i < GUI_POWER_SPRITES; i++) {
+        M_Draw(&m_Draw.power[i]);
+    }
+    M_Draw(&m_Draw.faith.label);
+    for (int32_t i = 0; i < GUI_FAITH_DIGITS; i++) {
+        M_Draw(&m_Draw.faith.digits[i]);
+    }
+    M_Draw(&m_Draw.faith.trailer);
+    M_DrawFaithGauge();
+    return CHAIN_CONTINUE;
+}
+
+static void M_StartRow(GUI_SCORE_ROW *const row, const int32_t script)
+{
+    Anm_StartScript(&row->continues, GUI_SLOT, script);
+    for (int32_t i = 0; i < GUI_SCORE_DIGITS; i++) {
+        Anm_StartScript(&row->digits[i], GUI_SLOT, script + 1 + i);
+    }
+}
+
+RESULT Gui_RegisterDraw(void)
+{
+    Chain_InitElem(&m_DrawElem, M_DrawGui, nullptr);
+    return Chain_AddDraw(&m_DrawElem, M_DRAW_PRIORITY);
+}
+
+void Gui_RemoveDraw(void)
+{
+    Chain_Remove(&m_DrawElem);
+}
+
+void Gui_StartPanel(void)
+{
+    memset(&m_Draw, 0, sizeof(m_Draw));
+    M_StartRow(&m_Draw.high, M_HIGH_SCRIPT);
+    M_StartRow(&m_Draw.score, M_SCORE_SCRIPT);
+    for (int32_t i = 0; i < GUI_LIFE_ICONS; i++) {
+        Anm_StartScript(&m_Draw.lives[i], GUI_SLOT, M_LIVES_SCRIPT + i);
+    }
+    for (int32_t i = 0; i < GUI_POWER_SPRITES; i++) {
+        Anm_StartScript(&m_Draw.power[i], GUI_SLOT, M_POWER_SCRIPT + i);
+    }
+    Anm_StartScript(&m_Draw.faith.label, GUI_SLOT, M_FAITH_SCRIPT);
+    for (int32_t i = 0; i < GUI_FAITH_DIGITS; i++) {
+        const int32_t script = M_FAITH_SCRIPT + 1 + i;
+        Anm_StartScript(&m_Draw.faith.digits[i], GUI_SLOT, script);
+    }
+    const int32_t trailer = M_FAITH_SCRIPT + 1 + GUI_FAITH_DIGITS;
+    Anm_StartScript(&m_Draw.faith.trailer, GUI_SLOT, trailer);
+    M_ShowLives();
+    M_ShowPower();
+}
+
+void Gui_StepPanel(const int32_t score)
+{
+    M_ShowLives();
+    M_ShowPower();
+    for (int32_t i = 0; i < GUI_LIFE_ICONS; i++) {
+        Anm_Step(&m_Draw.lives[i]);
+    }
+    for (int32_t i = 0; i < GUI_POWER_SPRITES; i++) {
+        Anm_Step(&m_Draw.power[i]);
+    }
+    M_StepFaith();
+    M_StepScore(score);
+}
+
+void Gui_ShowNinthDigit(const bool high)
+{
+    GUI_SCORE_ROW *const row = high ? &m_Draw.high : &m_Draw.score;
+    row->digits[GUI_SCORE_DIGITS - 1].pending_interrupt =
+        M_NINTH_DIGIT_INTERRUPT;
+}
