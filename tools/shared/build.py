@@ -83,7 +83,9 @@ def compile_programs(
     A new directory is set up. An existing one is reconfigured when its
     options differ: one that builds other programs, such as the whole
     tree, which needs libraries that the build may lack, or one with
-    another releases_url.
+    another releases_url. Otherwise, when only names targets, its build
+    files are regenerated first, so that targets added since its last
+    configure are known.
     """
     values = option_values(programs, repo_dir) | (options or {})
     if not (root / "build.ninja").exists():
@@ -97,6 +99,11 @@ def compile_programs(
         changed = changed_options(root, values)
         if changed:
             subprocess.check_call(["meson", "configure", str(root), *changed], env=env)
+        elif only:
+            # meson compile looks named targets up in the introspection
+            # data of the last configure, so a target added since then is
+            # not found: regenerate the build files first.
+            subprocess.check_call(["ninja", "-C", str(root), "build.ninja"], env=env)
     subprocess.check_call(["meson", "compile", "-C", str(root), *(only or [])], env=env)
 
 
