@@ -16,6 +16,8 @@
 #pragma GCC diagnostic ignored "-Wattributes"
 typedef int(__attribute__((stdcall)) * M_RUN_CALC_CHAIN_FN)(void *chain);
 typedef uint16_t(__attribute__((fastcall)) * M_READ_INPUT_FN)(uint32_t set);
+typedef int(__attribute__((stdcall)) * M_UPDATE_SOUND_FN)(
+    RETAIL_SOUND_MANAGER *sound);
 #pragma GCC diagnostic pop
 
 static const CLOCK_RANGE m_Pacing[] = {
@@ -215,6 +217,23 @@ static int __attribute__((stdcall)) M_RunCalcChain(void *const chain)
     return result;
 }
 
+// Drops the sound manager's queued commands while it has no DirectSound
+// device, as runs play no sound and it takes none then, so that the
+// game's loading thread does not wait for them forever.
+static int __attribute__((stdcall)) M_UpdateSound(
+    RETAIL_SOUND_MANAGER *const sound)
+{
+    if (sound->direct_sound != nullptr) {
+        return ((M_UPDATE_SOUND_FN)RETAIL_SOUND_UPDATE)(sound);
+    }
+    // The loading thread polls the queue for its command to be taken, so
+    // the writes must reach memory rather than stay in a register.
+    for (int32_t i = 0; i < RETAIL_SOUND_COMMANDS; i++) {
+        ((volatile RETAIL_SOUND_COMMAND *)&sound->commands[i])->kind = 0;
+    }
+    return 0;
+}
+
 // Takes the place of the game's loading thread's last step for
 // M_ActivateGame. The thread passes the game in EAX, which is not needed.
 static void M_MarkGameReady(void)
@@ -276,6 +295,9 @@ static RESULT M_Hook(void *const context)
     MUST(Patch_Call(
         RETAIL_RUN_CALC_CHAIN_CALL, RETAIL_RUN_CALC_CHAIN,
         (uintptr_t)M_RunCalcChain));
+    MUST(Patch_Call(
+        RETAIL_SOUND_UPDATE_CALL, RETAIL_SOUND_UPDATE,
+        (uintptr_t)M_UpdateSound));
     MUST(Patch_Call(
         RETAIL_ADD_FPS_CALL, RETAIL_ADD_FORMATTED_MARKED, (uintptr_t)M_AddFps));
     MUST(Patch_Call(
