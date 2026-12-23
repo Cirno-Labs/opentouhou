@@ -37,6 +37,7 @@
 #define M_HIT_SOUND 0x13
 #define M_RESET_ANM_SLOTS 4 // of the listed files, as the original retires
 #define M_HIT_SOUND_FRAMES 4
+#define M_HIT_FLASH_COLOR 0xff0000ffu // sprite 0's color2 on a hit
 // Divides the damage of shots while the player is dying or respawning.
 #define M_WEAK_SHOT_DIVISOR 5
 // Divides the damage that a boss takes during a spell card, to at least 1.
@@ -193,6 +194,7 @@ static void M_Face(ENEMY *const enemy)
     const int32_t step = M_TurnStep(enemy->facing, facing);
     enemy->facing = facing;
     ANM_VM *const vm = Anm_Find(enemy->sprites[0]);
+    // The original (0x0040dc80) forgets a sprite 0 that is gone here too.
     if (vm != nullptr) {
         Anm_ChangeScript(vm, vm->file, enemy->facing_script + step);
     }
@@ -408,14 +410,27 @@ static bool M_IsNearInterrupt(const ENEMY *const enemy)
         && enemy->life_to_interrupt < M_SPELL_CARD_HIT_LIFE;
 }
 
-// Sounds a hit, at most once every M_HIT_SOUND_FRAMES frames.
-static void M_SoundHit(ENEMY *const enemy)
+// Sounds a hit and flashes sprite 0 in M_HIT_FLASH_COLOR for a frame, at
+// most once every M_HIT_SOUND_FRAMES frames.
+static void M_FlashHit(ENEMY *const enemy)
 {
+    ANM_VM *const vm = Anm_Find(enemy->sprites[0]);
+    // The original (0x0040dc80) forgets a sprite 0 that is gone here too.
+    if (vm == nullptr) {
+        enemy->sprites[0] = 0;
+    }
     if (enemy->flash_frames != 0) {
+        if (vm != nullptr) {
+            vm->use_color2 = false;
+        }
         enemy->flash_frames--;
         return;
     }
     if (enemy->flags & ENEMY_FLAG_HIT) {
+        if (vm != nullptr) {
+            vm->color2 = M_HIT_FLASH_COLOR;
+            vm->use_color2 = true;
+        }
         enemy->flash_frames = M_HIT_SOUND_FRAMES;
         const int32_t sound =
             M_IsNearInterrupt(enemy) ? SOUND_EFFECT_DAMAGE_1 : M_HIT_SOUND;
@@ -441,6 +456,7 @@ static void M_Cover(ENEMY *const enemy)
     }
     enemy->facing_script = script;
     ANM_VM *const vm = Anm_Find(enemy->sprites[0]);
+    // The original (0x0040dc80) forgets a sprite 0 that is gone here too.
     if (vm != nullptr) {
         Anm_ChangeScript(vm, vm->file, script);
     }
@@ -513,7 +529,7 @@ static bool M_Tick(ENEMY *const enemy)
     M_MoveSprites(enemy);
     enemy->target.pos = enemy->final.pos;
     M_OfferTarget(enemy);
-    M_SoundHit(enemy);
+    M_FlashHit(enemy);
     if (enemy->invulnerable_timer.current > 0) {
         FrameTimer_Advance(&enemy->invulnerable_timer, -1.0f, speed);
     }

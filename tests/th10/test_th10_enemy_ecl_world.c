@@ -1,6 +1,7 @@
 #include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th10/fakes/fake.h"
 #include "tests/th10/th10_anm_builder.h"
 #include "tests/th10/th10_data.h"
 #include "tests/th10/th10_ecl_builder.h"
@@ -163,6 +164,32 @@ TEST(sprites_follow_the_enemy_in_screen_pixels_unless_unscrolled)
     CHECK(
         unscrolled_vm->pos_offset.x == 0.0f
         && unscrolled_vm->pos_offset.y == 100.0f);
+    M_Teardown();
+}
+
+TEST(a_hit_flashes_sprite_0_blue_for_a_frame)
+{
+    const TH10_ECL_INSTR main[] = {
+        M_Int3(ECL_OP_SELECT_ANM, 0, 0, 0),
+        M_Int3(ECL_OP_SET_SPRITE, 0, 0, 0),
+        m_Wait,
+        m_Delete,
+    };
+    const ENEMY_SPAWN spawn = { .pos = { 0.0f, 100.0f, 0.0f }, .life = 100 };
+    const ENEMY *const enemy =
+        M_SpawnWith("th10/enemy/ecl/world/hit_flash", main, 4, &spawn);
+    Chain_RunCalc();
+    const ANM_VM *const vm = Anm_Find(enemy->sprites[0]);
+    CHECK(!vm->use_color2);
+    fake_PlayerState.state = PLAYER_ALIVE;
+    fake_Player.damage = 1;
+    Chain_RunCalc();
+    CHECK(vm->use_color2);
+    CHECK_EQ_INT((int32_t)vm->color2, (int32_t)0xff0000ffu);
+    Chain_RunCalc();
+    CHECK(!vm->use_color2);
+    fake_Player.damage = 0;
+    fake_PlayerState.state = PLAYER_RESPAWNING;
     M_Teardown();
 }
 

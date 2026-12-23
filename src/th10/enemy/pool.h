@@ -138,7 +138,7 @@ typedef struct ENEMY {
     int32_t death_sound;
     int32_t death_file;
     int32_t death_script;
-    int32_t flash_frames; // the frames until a hit sounds again
+    int32_t flash_frames; // the frames until a hit flashes and sounds again
     uint32_t flags; // ENEMY_FLAG
     int32_t boss_index; // the boss slot it holds while ENEMY_FLAG_BOSS
     // The life left above the first bound interrupt's, as the last check
