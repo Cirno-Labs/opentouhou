@@ -11,6 +11,7 @@
 #include "th10/saves.h"
 #include "th10/settings.h"
 
+#include "core/base/assert.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
 
@@ -28,15 +29,27 @@ const BUTTONS_SAMPLE g_MenuNoInput = {};
 static const TH10_DATA_FILE m_Version = { "th10_0100a.ver", "0100a" };
 
 static const char *const m_Files[] = {
-    "sig.anm",   "ascii.anm",  "text.anm",     "capture.anm",
-    "front.anm", "bullet.anm", "title.anm",    "title_v.anm",
-    "stage.anm", "pl00.anm",   "st01logo.anm",
+    "sig.anm",      "ascii.anm", "text.anm",    "capture.anm", "front.anm",
+    "bullet.anm",   "title.anm", "title_v.anm", "stage.anm",   "pl00.anm",
+    "st01logo.anm", "e00.anm",   "e06.anm",     "staff.anm",
 };
 
 static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
 static const BUTTONS_SAMPLE m_Down = { .down = true };
 
 static char *m_Directory;
+
+// The files that MenuSetup_AddFile queued for the next start.
+#define M_EXTRA_FILES 4
+
+typedef struct {
+    const char *name;
+    void *data;
+    size_t size;
+} M_FILE;
+
+static M_FILE m_Extra[M_EXTRA_FILES];
+static int32_t m_ExtraCount;
 
 // Writes stage01.std: no objects and no instances, naming stage.anm, with
 // a script that stops at once.
@@ -94,6 +107,12 @@ static void M_WriteFiles(void)
     }
     M_WriteStage();
     M_WriteShotType();
+    for (int32_t i = 0; i < m_ExtraCount; i++) {
+        const M_FILE *const file = &m_Extra[i];
+        Th10Data_WriteFile(m_Directory, file->name, file->data, file->size);
+        Mem_Free(file->data);
+    }
+    m_ExtraCount = 0;
 }
 
 // Runs until the screen takes input: its phase 2, past the opening calcs.
@@ -127,6 +146,17 @@ void MenuSetup_Start(const char *const case_name)
         ticks++;
     }
     M_RunToInput(MENU_SCREEN_OPENING);
+}
+
+void MenuSetup_AddFile(
+    const char *const name, const void *const data, const size_t size)
+{
+    ASSERT(m_ExtraCount < M_EXTRA_FILES);
+    m_Extra[m_ExtraCount++] = (M_FILE) {
+        .name = name,
+        .data = Mem_Dup(data, size),
+        .size = size,
+    };
 }
 
 void MenuSetup_Stop(void)
