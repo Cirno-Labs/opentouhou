@@ -250,6 +250,10 @@ TEST(a_cut_line_laser_keeps_its_first_piece_and_spawns_the_rest)
     CHECK(M_Near(piece->pos.y, 172.0f));
     CHECK(M_Near(piece->length, 48.0f));
     CHECK(piece->speed == 4.0f);
+    // It grows no further back to its 120, and flies instead.
+    CHECK(M_Near(laser->max_length, 48.0f));
+    Chain_RunCalc();
+    CHECK(M_Near(laser->length, 48.0f));
     M_Teardown();
 }
 
