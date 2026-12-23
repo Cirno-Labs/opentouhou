@@ -1,6 +1,7 @@
 #include "th10/enemy/ecl/vars.h"
 #include "th10/enemy/ecl/vm.h"
 #include "th10/enemy/pool.h"
+#include "th10/game_time.h"
 #include "th10/screen_effect.h"
 #include "th10/session.h"
 #include "th10/sound.h"
@@ -37,5 +38,13 @@ ECL_STEP EnemyEcl_SetScoreMode(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
     Session_SetScoreMode(EnemyEcl_GetIntArg(enemy, instr, 0));
+    return ECL_STEP_NEXT;
+}
+
+// Runs the game at speed operand 0.
+ECL_STEP EnemyEcl_SetGameSpeed(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    GameTime_SlowDown(EnemyEcl_GetFloatArg(enemy, instr, 0));
     return ECL_STEP_NEXT;
 }

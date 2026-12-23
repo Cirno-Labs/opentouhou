@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/th10/th10_menu_setup.h"
+#include "th10/game_time.h"
 #include "th10/menu.h"
 #include "th10/scene.h"
 #include "th10/scenes/gameplay.h"
@@ -21,8 +22,8 @@ static const BUTTONS_SAMPLE m_Down = { .down = true };
 static const BUTTONS_SAMPLE m_Menu = { .menu = true };
 
 // Starts Reimu A on Easy from the title, runs the stage for 40 calcs and
-// opens the pause menu.
-static void M_StartPaused(const char *const case_name)
+// opens the pause menu with the game at speed.
+static void M_StartPausedAt(const char *const case_name, const float speed)
 {
     MenuSetup_Start(case_name);
     MenuSetup_OpenMenu();
@@ -37,9 +38,15 @@ static void M_StartPaused(const char *const case_name)
     }
     CHECK(Scene_IsOpen(SCENE_GAMEPLAY));
     MenuSetup_Run(40);
+    GameTime_SlowDown(speed);
     MenuSetup_Press(m_Menu);
     CHECK(Scene_IsOpen(SCENE_PAUSE));
     MenuSetup_Run(M_OPEN_TICKS);
+}
+
+static void M_StartPaused(const char *const case_name)
+{
+    M_StartPausedAt(case_name, 1.0f);
 }
 
 TEST(the_pause_freezes_the_stage_until_the_menu_button)
@@ -53,6 +60,17 @@ TEST(the_pause_freezes_the_stage_until_the_menu_button)
     CHECK(!Scene_IsOpen(SCENE_PAUSE));
     MenuSetup_Run(1);
     CHECK(g_Gameplay->timer.current > calcs);
+    MenuSetup_Stop();
+}
+
+TEST(the_pause_runs_at_full_speed_and_resumes_at_the_game_speed)
+{
+    M_StartPausedAt("pause_speed", 0.5f);
+    CHECK(GameTime_GetSpeed() == 1.0f);
+    MenuSetup_Press(m_Menu);
+    MenuSetup_Run(M_CLOSE_TICKS);
+    CHECK(!Scene_IsOpen(SCENE_PAUSE));
+    CHECK(GameTime_GetSpeed() == 0.5f);
     MenuSetup_Stop();
 }
 

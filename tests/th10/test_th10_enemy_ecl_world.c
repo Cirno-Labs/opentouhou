@@ -347,3 +347,16 @@ TEST(covered_script_holds_the_scripts_to_swap)
     CHECK_EQ_INT(enemy->covered_script, 4);
     M_Teardown();
 }
+
+TEST(set_game_speed_slows_the_game)
+{
+    TH10_ECL_INSTR speed = M_Int3(ECL_OP_SET_GAME_SPEED, 0, 0, 0);
+    speed.arg_count = 1;
+    speed.word_count = 1;
+    speed.words[0].f = 0.25f;
+    const TH10_ECL_INSTR main[] = { speed, m_Wait };
+    M_Spawn("th10/enemy/ecl/world/game_speed", main, 2);
+    CHECK(GameTime_GetSpeed() == 0.25f);
+    GameTime_Resume();
+    M_Teardown();
+}
