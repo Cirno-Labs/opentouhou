@@ -2,6 +2,7 @@
 
 #include "th10/effect_pool.h"
 #include "th10/game_time.h"
+#include "th10/gui.h"
 #include "th10/player.h"
 #include "th10/progress.h"
 #include "th10/scene.h"
@@ -43,7 +44,8 @@ static void M_NewGame(void)
 }
 
 // Loads the stage in its loading order: the game's counters, the
-// background, the effects, the player, then stops the title's music.
+// background, the effects, the player, the interface and its popups, then
+// stops the title's music.
 static RESULT M_StartStage(void)
 {
     GameTime_Resume();
@@ -53,6 +55,9 @@ static RESULT M_StartStage(void)
     MUST(Stage_Register(), "stage background");
     MUST(EffectPool_Register(), "effects");
     MUST(Player_Register(), "player");
+    MUST(Gui_Register(), "interface");
+    MUST(Gui_RegisterDraw(), "interface");
+    MUST(Gui_RegisterPopups(), "score popups");
     if (!g_Session->run.in_demo) {
         Sound_StopMusic();
     }
@@ -101,6 +106,15 @@ static RESULT M_Start(const SCENE_EVENT_START_ARGS *const start)
     return OK;
 }
 
+static void M_Remove(void)
+{
+    Gui_RemovePopups();
+    Gui_RemoveDraw();
+    Gui_Remove();
+    Player_Remove();
+    Stage_Remove();
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     ASSERT(g_SceneStack->payload != nullptr);
@@ -108,16 +122,14 @@ static RESULT M_Begin(const SCENE from)
     MUST(M_Start(g_SceneStack->payload));
     const RESULT started = M_StartStage();
     if (!IS_OK(started)) {
-        Player_Remove();
-        Stage_Remove();
+        M_Remove();
     }
     return started;
 }
 
 static void M_End(const SCENE to)
 {
-    Player_Remove();
-    Stage_Remove();
+    M_Remove();
     Sound_StopMusic();
 }
 
