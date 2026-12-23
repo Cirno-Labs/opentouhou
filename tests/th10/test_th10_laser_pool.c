@@ -317,3 +317,117 @@ TEST(a_beam_tests_the_player_while_it_grows_and_holds)
     CHECK(M_Near(fake_Player.laser.length, 80.0f));
     M_Teardown();
 }
+
+static void M_Update(const int32_t frames)
+{
+    for (int32_t i = 0; i < frames; i++) {
+        Chain_RunCalc();
+    }
+}
+
+TEST(accelerate_adds_to_the_speed_and_turns_along_the_velocity)
+{
+    M_Register("th10/laser_pool/accelerate");
+    LASER_SPAWN spawn = M_Line();
+    spawn.commands[0] = (BULLET_COMMAND) {
+        .args = { 1.0f, 0.0f },
+        .frames = 2,
+        .flag = BULLET_FLAG_ACCELERATE,
+    };
+    LASER *const laser = LaserPool_Find(LaserPool_Spawn(&spawn));
+    M_Update(2);
+    CHECK_EQ_INT((int32_t)laser->running, BULLET_FLAG_ACCELERATE);
+    CHECK(laser->speed == 6.0f);
+    CHECK(M_Near(laser->velocity.x, 2.0f));
+    CHECK(M_Near(laser->velocity.y, 4.0f));
+    CHECK(M_Near(laser->angle, atan2f(4.0f, 2.0f)));
+    M_Update(1);
+    CHECK_EQ_INT((int32_t)laser->running, 0);
+    CHECK(laser->speed == 6.0f);
+    M_Teardown();
+}
+
+TEST(turn_slows_the_laser_then_turns_it_at_the_new_speed)
+{
+    M_Register("th10/laser_pool/turn");
+    LASER_SPAWN spawn = M_Line();
+    spawn.commands[0] = (BULLET_COMMAND) {
+        .args = { 0.5f, 2.0f },
+        .frames = 2,
+        .count = 1,
+        .flag = BULLET_FLAG_TURN,
+    };
+    LASER *const laser = LaserPool_Find(LaserPool_Spawn(&spawn));
+    M_Update(2);
+    CHECK(M_Near(laser->velocity.y, 2.0f));
+    M_Update(1);
+    CHECK_EQ_INT((int32_t)laser->running, 0);
+    CHECK(M_Near(laser->angle, MATH_PI / 2.0f + 0.5f));
+    CHECK(laser->speed == 2.0f);
+    M_Teardown();
+}
+
+TEST(a_wait_holds_the_next_command_which_can_set_the_id)
+{
+    M_Register("th10/laser_pool/wait");
+    LASER_SPAWN spawn = M_Line();
+    spawn.commands[0] = (BULLET_COMMAND) {
+        .frames = 2,
+        .flag = BULLET_FLAG_WAIT,
+    };
+    spawn.commands[1] = (BULLET_COMMAND) {
+        .frames = 77,
+        .flag = BULLET_FLAG_SET_TURNS,
+    };
+    const int32_t id = LaserPool_Spawn(&spawn);
+    M_Update(3);
+    CHECK(LaserPool_Find(id) != nullptr);
+    M_Update(1);
+    CHECK(LaserPool_Find(id) == nullptr);
+    CHECK(LaserPool_Find(77) != nullptr);
+    M_Update(1);
+    CHECK_EQ_INT(LaserPool_Find(77)->next_command, 2);
+    M_Teardown();
+}
+
+TEST(a_bounce_spawns_the_laser_again_off_the_edge_its_head_reaches)
+{
+    M_Register("th10/laser_pool/bounce");
+    LASER_SPAWN spawn = M_Line();
+    spawn.pos.y = 440.0f;
+    spawn.max_length = 20.0f;
+    spawn.commands[0] = (BULLET_COMMAND) {
+        .args = { -1.0f, 0.0f },
+        .frames = 1,
+        .flag = BULLET_FLAG_BOUNCE_ALL,
+    };
+    LASER *const laser = LaserPool_Find(LaserPool_Spawn(&spawn));
+    M_Update(2);
+    CHECK_EQ_INT(g_LaserPool->count, 1);
+    M_Update(1);
+    CHECK_EQ_INT(g_LaserPool->count, 2);
+    CHECK_EQ_INT((int32_t)laser->running, 0);
+    const LASER *const bounce = g_LaserPool->last;
+    CHECK(M_Near(bounce->pos.y, 448.0f));
+    CHECK(M_Near(bounce->angle, -MATH_PI / 2.0f));
+    CHECK(bounce->speed == 4.0f);
+    // The bounce took the command's count, and does not bounce again.
+    CHECK_EQ_INT(bounce->spawn.commands[0].frames, 0);
+    M_Update(1);
+    CHECK_EQ_INT((int32_t)bounce->running, 0);
+    M_Teardown();
+}
+
+TEST(free_all_frees_the_lasers_at_the_next_update_without_cancels)
+{
+    M_Register("th10/laser_pool/free_all");
+    const LASER_SPAWN beam = M_Beam();
+    LASER *const laser = LaserPool_Find(LaserPool_Spawn(&beam));
+    LaserPool_Spawn(&beam);
+    LaserPool_FreeAll();
+    CHECK_EQ_INT(laser->cancelled, 1);
+    CHECK_EQ_INT(fake_Item.spawn_count, 0);
+    Chain_RunCalc();
+    CHECK_EQ_INT(g_LaserPool->count, 0);
+    M_Teardown();
+}

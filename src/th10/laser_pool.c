@@ -14,6 +14,7 @@
 #include "stg/angle.h"
 #include "stg/chain.h"
 
+#include <math.h>
 #include <string.h>
 
 #define M_CALC_PRIORITY 19
@@ -39,6 +40,12 @@
 // Moves a laser from play area to screen pixels as it is drawn.
 #define M_SCREEN_X 224.0f
 #define M_SCREEN_Y 16.0f
+#define M_OWN_ANGLE -990.0f
+#define M_PLAYER_ANGLE 990.0f
+#define M_OWN_SPEED -999.0f
+#define M_COMMAND_SOUND 24
+#define M_BOUNCES                                                              \
+    (BULLET_FLAG_BOUNCE_ALL | BULLET_FLAG_BOUNCE | BULLET_FLAG_BOUNCE_SIDES)
 
 // The bullet.anm scripts of each type, the first of its colors, as
 // bullet_pool's.
@@ -361,9 +368,223 @@ static void M_StepSprites(LASER *const laser)
     }
 }
 
+static float M_AngleTo(const VEC3 from, const VEC3 to)
+{
+    const float dx = to.x - from.x;
+    const float dy = to.y - from.y;
+    if (dy == 0.0f && dx == 0.0f) {
+        return MATH_PI / 2.0f;
+    }
+    return X87_Atan2(dy, dx);
+}
+
+// Plays the commands' sound as a behavior after the first command starts.
+static void M_PlayStartSound(const int32_t index)
+{
+    if (index != 0) {
+        Sound_PlayEffect(M_COMMAND_SOUND);
+    }
+}
+
+// Starts the commands of a line laser from next_command, as far as they
+// go.
+static void M_RunCommands(LASER *const laser)
+{
+    while (laser->next_command < BULLET_COMMAND_COUNT) {
+        const int32_t index = laser->next_command;
+        BULLET_COMMAND *const command = &laser->spawn.commands[index];
+        const uint32_t flag = command->flag;
+        if (flag == 0) {
+            return;
+        }
+        if (!command->concurrent && laser->running != 0) {
+            return;
+        }
+        switch (flag) {
+        case BULLET_FLAG_NOP:
+            laser->next_command = index + 1;
+            continue;
+        case BULLET_FLAG_START_FAST:
+            laser->running |= flag;
+            break;
+        case BULLET_FLAG_ACCELERATE: {
+            laser->running |= flag;
+            laser->accelerate.speed = command->args[0];
+            float angle = command->args[1];
+            if (angle <= M_OWN_ANGLE) {
+                angle = laser->angle;
+            } else if (angle >= M_PLAYER_ANGLE) {
+                angle = M_AngleTo(laser->pos, g_Player->pos);
+            }
+            laser->accelerate.angle = angle;
+            FrameTimer_Set(&laser->accelerate.timer, 0);
+            laser->accelerate.frames = command->frames;
+            laser->accelerate.accel = M_Polar(angle, command->args[0]);
+            M_PlayStartSound(index);
+            break;
+        }
+        case BULLET_FLAG_CURVE:
+            laser->running |= flag;
+            M_PlayStartSound(index);
+            break;
+        case BULLET_FLAG_TURN:
+        case BULLET_FLAG_TURN_AT_PLAYER:
+        case BULLET_FLAG_TURN_TO:
+            laser->running |= flag;
+            laser->turn.angle = command->args[0];
+            laser->turn.speed = command->args[1] > M_OWN_SPEED
+                ? command->args[1]
+                : laser->speed;
+            FrameTimer_Set(&laser->turn.timer, 0);
+            laser->turn.frames = command->frames;
+            laser->turn.max = command->count;
+            laser->turn.count = 0;
+            break;
+        case BULLET_FLAG_CHANGE_TYPE: {
+            const int32_t script =
+                m_FirstScript[command->frames] + command->count;
+            Anm_StartScript(&laser->sprite, BULLET_ANM_SLOT, script);
+            break;
+        }
+        case BULLET_FLAG_WAIT:
+            laser->running |= flag;
+            FrameTimer_Set(&laser->wait_timer, command->frames);
+            break;
+        case BULLET_FLAG_PLAY_SOUND:
+            Sound_PlayEffectAt(command->frames, laser->pos.x);
+            break;
+        case BULLET_FLAG_CANCEL: // a laser's sets its state
+            laser->state = LASER_WAITING;
+            break;
+        case BULLET_FLAG_WRAP_X:
+        case BULLET_FLAG_WRAP_Y:
+            laser->running |= flag;
+            break;
+        case BULLET_FLAG_SET_TURNS: // a laser's sets its id
+            laser->id = command->frames;
+            laser->next_command = index + 1;
+            continue;
+        case BULLET_FLAG_JUMP:
+            laser->next_command = command->frames;
+            continue;
+        case BULLET_FLAG_BOUNCE_ALL:
+        case BULLET_FLAG_BOUNCE:
+        case BULLET_FLAG_BOUNCE_SIDES:
+            if (command->frames > 0) {
+                laser->running |= flag;
+                laser->bounce_speed =
+                    command->args[0] >= 0.0f ? command->args[0] : laser->speed;
+                command->frames--;
+            }
+            break;
+        case BULLET_FLAG_HOME:
+            laser->running |= flag;
+            break;
+        default:
+            break;
+        }
+        laser->next_command = index + 1;
+    }
+}
+
+static void M_StepAccelerate(LASER *const laser, const float speed)
+{
+    if (laser->accelerate.timer.current >= laser->accelerate.frames) {
+        laser->running &= ~(uint32_t)BULLET_FLAG_ACCELERATE;
+    } else {
+        laser->speed += speed * laser->accelerate.speed;
+        laser->velocity = Vec3_Add(
+            laser->velocity, Vec3_Scale(laser->accelerate.accel, speed));
+        if (fabsf(laser->velocity.x) > 0.0001f
+            || fabsf(laser->velocity.y) > 0.0001f) {
+            laser->angle = X87_Atan2(laser->velocity.y, laser->velocity.x);
+        }
+    }
+    FrameTimer_Tick(&laser->accelerate.timer, speed);
+}
+
+static void M_StepTurn(LASER *const laser, const float speed)
+{
+    FRAME_TIMER *const timer = &laser->turn.timer;
+    float magnitude;
+    if (timer->current >= laser->turn.frames) {
+        Sound_PlayEffect(M_COMMAND_SOUND);
+        if (++laser->turn.count >= laser->turn.max) {
+            laser->running &= ~(uint32_t)BULLET_FLAG_TURN;
+        }
+        laser->angle = laser->turn.angle + laser->angle;
+        laser->speed = laser->turn.speed;
+        magnitude = laser->speed;
+        FrameTimer_Set(timer, 0);
+    } else {
+        magnitude = laser->speed
+            - laser->speed * timer->elapsed / (float)laser->turn.frames;
+    }
+    laser->velocity = M_Polar(laser->angle, magnitude);
+    FrameTimer_Tick(timer, speed);
+}
+
+// Spawns the bounce of laser from head along angle.
+static void M_SpawnBounce(
+    LASER *const laser, const VEC3 head, const float angle)
+{
+    laser->spawn.pos = head;
+    laser->spawn.angle = angle;
+    laser->spawn.speed = laser->bounce_speed;
+    LaserPool_Spawn(&laser->spawn);
+}
+
+static void M_StepBounce(LASER *const laser)
+{
+    const VEC3 head =
+        Vec3_Add(M_Polar(laser->angle, laser->length), laser->pos);
+    if (head.x > M_PLAY_LEFT && head.x < M_PLAY_RIGHT && head.y > M_PLAY_TOP
+        && head.y < M_PLAY_BOTTOM) {
+        return;
+    }
+    bool bounced = false;
+    Sound_PlayEffect(M_COMMAND_SOUND);
+    if (head.x < M_PLAY_LEFT || head.x >= M_PLAY_RIGHT) {
+        const float angle = Angle_AddNormalize(-laser->angle - MATH_PI, 0.0f);
+        M_SpawnBounce(laser, head, angle);
+        bounced = true;
+    }
+    const bool bottom = laser->running & BULLET_FLAG_BOUNCE_ALL;
+    if (!(laser->running & BULLET_FLAG_BOUNCE_SIDES)
+        && (head.y < M_PLAY_TOP || (head.y >= M_PLAY_BOTTOM && bottom))) {
+        M_SpawnBounce(laser, head, -laser->angle);
+    } else if (!bounced) {
+        return;
+    }
+    laser->running &= ~(uint32_t)M_BOUNCES;
+}
+
+// Runs the behaviors of a line laser.
+static void M_StepBehaviors(LASER *const laser, const float speed)
+{
+    if (laser->running & BULLET_FLAG_ACCELERATE) {
+        M_StepAccelerate(laser, speed);
+    }
+    if (laser->running & BULLET_FLAG_TURN) {
+        M_StepTurn(laser, speed);
+    }
+    if (laser->running & M_BOUNCES) {
+        M_StepBounce(laser);
+    }
+    if (laser->running & BULLET_FLAG_WAIT) {
+        if (laser->wait_timer.current <= 0) {
+            laser->running ^= BULLET_FLAG_WAIT;
+        } else {
+            FrameTimer_Advance(&laser->wait_timer, -1.0f, speed);
+        }
+    }
+}
+
 // Runs a frame of a line laser. Returns false once it is to be freed.
 static bool M_TickLine(LASER *const laser, const float speed)
 {
+    M_RunCommands(laser);
+    M_StepBehaviors(laser, speed);
     if (laser->length < laser->max_length) {
         laser->length += speed * laser->speed;
         if (laser->length > laser->max_length) {
@@ -657,6 +878,15 @@ int32_t LaserPool_Cancel(const int32_t id)
 int32_t LaserPool_CancelToItems(const int32_t id)
 {
     return M_CancelId(id, true);
+}
+
+void LaserPool_FreeAll(void)
+{
+    for (LASER *laser = m_Pool.first; laser != nullptr; laser = laser->next) {
+        if (laser->state != LASER_REMOVED && laser->cancelled == 0) {
+            laser->cancelled = 1;
+        }
+    }
 }
 
 static void M_CancelAll(const bool items)

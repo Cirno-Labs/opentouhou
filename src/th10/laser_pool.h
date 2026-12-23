@@ -1,6 +1,7 @@
 #pragma once
 
 #include "th10/anm.h"
+#include "th10/bullet_pool.h"
 #include "th10/frame_timer.h"
 
 #include "core/base/result.h"
@@ -8,9 +9,9 @@
 
 #include <stdint.h>
 
-// Runs the enemy lasers: line lasers, which grow and then fly, and beams,
-// which grow wide, hold and narrow. Tests them against the player, and
-// cancels them into cancel sprites and items.
+// Runs the enemy lasers: line lasers, which grow, fly and run commands,
+// and beams, which grow wide, hold and narrow. Tests them against the
+// player, and cancels them into cancel sprites and items.
 
 #define LASER_COUNT 256
 
@@ -53,6 +54,18 @@ typedef struct {
     int16_t type; // the bullet type of the sprite
     int16_t color;
     bool additive; // draws the beam with additive blending
+    // A line laser's commands, which it changes as it runs them. It
+    // starts them as a bullet does (see BULLET_FLAG), at the start of each
+    // update, and runs only ACCELERATE, TURN, the bounces and WAIT, in that
+    // order. ACCELERATE also turns it along its velocity, and TURN takes
+    // args[0] as it is. A bounce, while `frames` is above 0, which each
+    // start counts down, spawns this spawn again from the head once the
+    // head leaves the play area, turned off the edge, at speed args[0] or
+    // its own when that is below 0. CANCEL sets the state to
+    // LASER_WAITING and SET_TURNS sets the id. The other flags that start
+    // a behavior stay set and run nothing, holding back the commands that
+    // are not concurrent. Its behaviors and turns play sound 24.
+    BULLET_COMMAND commands[BULLET_COMMAND_COUNT];
 } LASER_SPAWN;
 
 // Holds a laser. Each frame, a line laser over 16 long and 3 wide, and a
@@ -93,8 +106,15 @@ typedef struct LASER {
     int16_t color;
     // Counts the updates since it was cancelled; it is freed at 2.
     uint8_t cancelled;
-    // What a line laser was spawned with, which the pieces of a cut take.
+    // What a line laser was spawned with, which the pieces of a cut and
+    // the bounces take, and the commands it runs.
     LASER_SPAWN spawn;
+    int32_t next_command;
+    uint32_t running; // the BULLET_FLAG of the behaviors that run
+    BULLET_ACCELERATE accelerate;
+    BULLET_TURN turn;
+    float bounce_speed;
+    FRAME_TIMER wait_timer;
     ANM_VM sprite;
     ANM_VM flare; // the glow at its start
 } LASER;
@@ -129,6 +149,10 @@ int32_t LaserPool_Cancel(int32_t id);
 // Cancels the laser of id as LaserPool_Cancel does, and drops an
 // ITEM_CANCEL at each cancel sprite in the play area.
 int32_t LaserPool_CancelToItems(int32_t id);
+
+// Frees every laser at the next update with no cancel sprites, unless it
+// is removed or cancelled already.
+void LaserPool_FreeAll(void);
 
 // Cancels every laser that is not removed, as LaserPool_Cancel does.
 void LaserPool_CancelAll(void);
