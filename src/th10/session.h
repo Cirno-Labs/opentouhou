@@ -152,6 +152,10 @@ void Session_StartStage(void);
 // Sets faith to points, in points, and empties the gauge.
 void Session_SetFaith(int32_t points);
 
+// Sets the faith drain to 1, as each enemy open to the player's shots
+// does every calc; the next drain raises it back to its minimum.
+void Session_SlowFaithDrain(void);
+
 // Runs the faith gauge down by one calc at speed, or once it is empty
 // drains faith.
 void Session_DecayFaith(float speed);

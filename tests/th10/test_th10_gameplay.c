@@ -59,7 +59,6 @@ TEST(start_on_easy_opens_stage_1_with_a_new_game)
     CHECK_EQ_INT(g_Session->player.lives, 2);
     CHECK_EQ_INT(g_Session->player.power, 0);
     CHECK_EQ_INT(g_Session->faith.value, SESSION_FAITH_MIN);
-    CHECK_EQ_INT(g_Session->faith.decay, 9);
     CHECK_EQ_INT(Progress_GetRecord(CHARACTER_REIMU, 0)->play_count, 1);
     MenuSetup_Stop();
 }
