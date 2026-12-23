@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/th10/th10_anm_builder.h"
 #include "tests/th10/th10_menu_setup.h"
 #include "th10/anm.h"
 #include "th10/ascii.h"
@@ -246,8 +247,31 @@ TEST(the_stage_runs_its_main_subroutine_on_its_first_calc)
     MenuSetup_Stop();
 }
 
+// Queues ascii.anm with the loading sprite, script 6, running for 100
+// frames. Its other scripts show sprite 0 and stop.
+static void M_AddLongLoadingSprite(void)
+{
+    ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 64, 64, "@");
+    AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 32.0f, 32.0f);
+    const uint32_t args[1] = { 0 };
+    for (int32_t id = 0; id < ANM_BUILDER_MAX_SCRIPTS; id++) {
+        const int32_t script = AnmBuilder_BeginScript(anm, id);
+        const int16_t end = id == 6 ? 100 : 0;
+        AnmBuilder_Instr(anm, script, 3, 0, 0, args, 1);
+        AnmBuilder_Instr(anm, script, 63, end, 0, args, 0);
+        AnmBuilder_End(anm, script);
+    }
+    size_t size;
+    uint8_t *const bytes = AnmBuilder_Build(&builder, &size);
+    MenuSetup_AddFile("ascii.anm", bytes, size);
+    Allocator_Free(&g_HeapAllocator, bytes, size);
+}
+
 TEST(a_next_stage_starts_on_its_30th_calc_as_the_stage_before_fades)
 {
+    M_AddLongLoadingSprite();
     M_StartEasy("next_stage");
     MenuSetup_Run(2);
     // The stage clear moves the run on before it notifies.
@@ -258,6 +282,11 @@ TEST(a_next_stage_starts_on_its_30th_calc_as_the_stage_before_fades)
     }
     CHECK(g_Gameplay->switching);
     CHECK_EQ_INT(g_Session->run.stage, STAGE_2);
+    const ANM_ID sprite = g_AsciiText->loading_sprite;
+    CHECK(sprite != 0);
+    // The sprite has run its first frame, the calc that ends the stage and
+    // the next stage's first calc.
+    CHECK_EQ_INT(Anm_Find(sprite)->time.current, 3);
     MenuSetup_Run(30 - g_Gameplay->timer.current);
     // Calcs 0 to 29 run no main enemy, and the stage before fades out.
     CHECK(g_Gameplay->switching);
@@ -270,5 +299,7 @@ TEST(a_next_stage_starts_on_its_30th_calc_as_the_stage_before_fades)
     CHECK_EQ_INT(g_Gameplay->timer.current, 1);
     CHECK_EQ_INT(g_EnemyPool->count, 1);
     CHECK(Anm_GetFile(5) == nullptr);
+    // The loading sprite shows until the switch.
+    CHECK(Anm_Find(sprite) == nullptr);
     MenuSetup_Stop();
 }
