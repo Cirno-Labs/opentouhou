@@ -30,6 +30,7 @@ th10_lib = static_library(
   'session.c',
   'settings.c',
   'sound.c',
+  'stage.c',
   'strings.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
