@@ -1,17 +1,22 @@
 #include "tests/test.h"
+#include "th10/buttons.h"
 #include "th10/replay.h"
+#include "th10/session.h"
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/io/file.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
+#include "stg/chain.h"
 #include "stg/crypt.h"
 #include "stg/lzss.h"
+#include "stg/random.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #define M_SUMMARY_SIZE 0x64
 #define M_BODY_CAPACITY 0x1000
@@ -211,6 +216,272 @@ TEST(a_stage_number_out_of_range_fails)
 
 // Loads every .rpy file of the folder that $TH10_REPLAYS names, replays
 // that the original saved, and skips without it.
+// Holds the CP932 bytes of the title of the run's info and of the comment
+// notice, as the original's executable holds them.
+#define M_INFO_TITLE                                                           \
+    "\x93\x8c\x95\xfb\x95\x97\x90_\x98^ \x83\x8a\x83v\x83\x8c\x83"             \
+    "C\x83t\x83@\x83"                                                          \
+    "C\x83\x8b\x8f\xee\x95\xf1\r\n"
+#define M_COMMENT                                                              \
+    "\x83R\x83\x81\x83\x93\x83g\x82\xf0\x8f\x91\x82\xaf\x82\xdc\x82\xb7"
+
+static uint32_t M_U32At(const uint8_t *const data, const size_t at)
+{
+    uint32_t value = 0;
+    memcpy(&value, data + at, sizeof(value));
+    return value;
+}
+
+// Writes file with Replay_Write into a new buffer.
+static uint8_t *M_Write(const REPLAY_FILE *const file, size_t *const size)
+{
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    CHECK(Result_Log(Replay_Write(&writer, file), LOG_LEVEL_ERROR));
+    *size = Writer_Tell(&writer);
+    size_t capacity = 0;
+    uint8_t *const data = Writer_TakeBuffer(&writer, &capacity);
+    CHECK(Result_Ignore(Writer_Close(&writer)));
+    return data;
+}
+
+// Checks the "USER" section at *at: its kind and its text, then moves *at
+// past it.
+static void M_CheckUser(
+    const uint8_t *const data, size_t *const at, const uint8_t kind,
+    const char *const text)
+{
+    const size_t length = strlen(text);
+    const size_t padded = (0xc + length + 1 + 3) & ~(size_t)3;
+    CHECK(memcmp(data + *at, "USER", 4) == 0);
+    CHECK_EQ_INT(M_U32At(data, *at + 4), padded);
+    CHECK_EQ_INT(data[*at + 8], kind);
+    CHECK(memcmp(data + *at + 0xc, text, length) == 0);
+    for (size_t i = 0xc + length; i < padded; i++) {
+        CHECK_EQ_INT(data[*at + i], 0);
+    }
+    *at += padded;
+}
+
+// Returns the date line of the run's info for date.
+static void M_DateLine(char *const out, const size_t size, const time_t date)
+{
+    const struct tm *const local = localtime(&date);
+    snprintf(
+        out, size, "Date %.2d/%.2d/%.2d %.2d:%.2d\r\n", local->tm_year % 100,
+        local->tm_mon + 1, local->tm_mday, local->tm_hour, local->tm_min);
+}
+
+TEST(a_written_replay_reads_back_byte_for_byte)
+{
+    M_StartBody("ABC     ", 2);
+    M_AddStage(1, 100, 10, 2);
+    M_AddStage(2, 200, 5, 1);
+    size_t built_size = 0;
+    uint8_t *const built = M_Build(0x72303174, 5, &built_size);
+    REPLAY_FILE *file = nullptr;
+    CHECK(Result_Log(M_Load(0x72303174, 5, &file), LOG_LEVEL_ERROR));
+    size_t size = 0;
+    uint8_t *const data = M_Write(file, &size);
+
+    const uint32_t packed_size = M_U32At(data, 0x1c);
+    CHECK_EQ_INT(M_U32At(data, 0), 0x72303174);
+    CHECK_EQ_INT(data[4] | data[5] << 8, 5);
+    CHECK_EQ_INT(M_U32At(data, 0xc), packed_size + 0x24);
+    CHECK(memcmp(data + 0x10, built + 0x10, 0xc) == 0);
+    CHECK_EQ_INT(M_U32At(data, 0x20), m_Body.size);
+    CHECK_EQ_INT(packed_size, M_U32At(built, 0x1c));
+    CHECK(memcmp(data + 0x24, built + 0x24, packed_size) == 0);
+
+    char date[64];
+    M_DateLine(date, sizeof(date), 1187389820);
+    char info[512];
+    snprintf(
+        info, sizeof(info),
+        M_INFO_TITLE
+        "Version 1.00a\r\nName ABC     \r\n%sChara MarisaC\r\n"
+        "Rank Lunatic\r\nStage All Clear\r\nScore 19946026\r\n"
+        "Slow Rate 1.50\r\n",
+        date);
+    size_t at = 0x24 + packed_size;
+    M_CheckUser(data, &at, 0, info);
+    M_CheckUser(data, &at, 1, M_COMMENT);
+    CHECK_EQ_INT(at, size);
+
+    READER reader;
+    Reader_OpenBuffer(&reader, data, size, nullptr);
+    REPLAY_FILE *again = nullptr;
+    CHECK(Result_Log(Replay_Load(&reader, &again), LOG_LEVEL_ERROR));
+    Reader_Close(&reader);
+    CHECK_EQ_INT(again->body_size, m_Body.size);
+    CHECK(memcmp(again->body, m_Body.body, m_Body.size) == 0);
+    CHECK_EQ_INT(again->stages[2].input_count, 5);
+    Replay_Free(again);
+    Allocator_Free(&g_HeapAllocator, data, size);
+    Allocator_Free(&g_HeapAllocator, built, built_size);
+    Replay_Free(file);
+}
+
+TEST(the_info_names_the_stages_held_or_the_extra_stage)
+{
+    const struct {
+        int16_t first;
+        int16_t last;
+        int32_t last_stage;
+        const char *line;
+    } cases[] = {
+        { 2, 4, 4, "Stage 2 \x81` 4\r\n" },
+        { 3, 3, 3, "Stage 3\r\n" },
+        { 7, 7, 7, "Extra Stage\r\n" },
+        { 7, 7, 8, "Extra Stage Clear\r\n" },
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        M_StartBody("NAME", cases[i].first == cases[i].last ? 1 : 2);
+        M_PutI32(m_Body.body + 0x5c, cases[i].last_stage);
+        M_AddStage(cases[i].first, 1, 1, 0);
+        if (cases[i].first != cases[i].last) {
+            M_AddStage(cases[i].last, 2, 1, 0);
+        }
+        REPLAY_FILE *file = nullptr;
+        CHECK(Result_Log(M_Load(0x72303174, 5, &file), LOG_LEVEL_ERROR));
+        size_t size = 0;
+        uint8_t *const data = M_Write(file, &size);
+        const uint32_t packed_size = M_U32At(data, 0x1c);
+        const char *const text = (const char *)data + 0x24 + packed_size + 0xc;
+        const char *const rank = strstr(text, "Rank ");
+        CHECK(rank != nullptr);
+        const char *const line = strchr(rank, '\n') + 1;
+        const char *const score = strstr(line, "Score");
+        CHECK(score != nullptr);
+        CHECK_EQ_INT(score - line, strlen(cases[i].line));
+        CHECK(memcmp(line, cases[i].line, strlen(cases[i].line)) == 0);
+        Allocator_Free(&g_HeapAllocator, data, size);
+        Replay_Free(file);
+    }
+}
+
+// Runs a calc of the chain with the buttons of word held.
+static void M_RunCalc(const uint16_t word)
+{
+    const BUTTONS_SAMPLE sample = Buttons_DecodeWord(word);
+    Buttons_Latch(&sample);
+    Buttons_Update();
+    CHECK(Chain_RunCalc() == CHAIN_RUN_CONTINUE);
+}
+
+// Saves the recording with Replay_Save into a new buffer.
+static uint8_t *M_Save(const REPLAY_SAVE_INFO *const info, size_t *const size)
+{
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    CHECK(Result_Log(Replay_Save(&writer, info), LOG_LEVEL_ERROR));
+    *size = Writer_Tell(&writer);
+    size_t capacity = 0;
+    uint8_t *const data = Writer_TakeBuffer(&writer, &capacity);
+    CHECK(Result_Ignore(Writer_Close(&writer)));
+    return data;
+}
+
+static RESULT M_LoadBuffer(
+    const uint8_t *const data, const size_t size, REPLAY_FILE **const out)
+{
+    READER reader;
+    Reader_OpenBuffer(&reader, data, size, nullptr);
+    const RESULT result = Replay_Load(&reader, out);
+    Reader_Close(&reader);
+    return result;
+}
+
+TEST(a_recorded_stage_saves_its_start_and_inputs)
+{
+    Chain_Init();
+    Session_Reset();
+    Session_SetCharacter(CHARACTER_MARISA);
+    Session_SetShotType(1);
+    Session_SetDifficulty(DIFFICULTY_HARD);
+    Session_StartGame(0, 0);
+    Random_Seed(0x4321);
+    Random_U16();
+    const uint16_t seed = g_Random->seed;
+    CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(g_Random->generated, 0);
+    Random_U16();
+    M_RunCalc(BUTTONS_MASK_shoot);
+    Replay_StartStage();
+    const uint16_t held = BUTTONS_MASK_shoot | BUTTONS_MASK_menu
+        | BUTTONS_MASK_up | BUTTONS_MASK_quit;
+    M_RunCalc(held);
+    for (int32_t i = 1; i < 31; i++) {
+        M_RunCalc(BUTTONS_MASK_focus);
+    }
+    const REPLAY_SAVE_INFO info = {
+        .name = "ABC",
+        .date = 1187389820,
+        .slowdown = 0.25f,
+    };
+    size_t size = 0;
+    uint8_t *const data = M_Save(&info, &size);
+    REPLAY_FILE *file = nullptr;
+    CHECK(Result_Log(M_LoadBuffer(data, size, &file), LOG_LEVEL_ERROR));
+    CHECK_EQ_STR(file->name, "ABC     ");
+    CHECK_EQ_INT(file->date, 1187389820);
+    CHECK_EQ_INT(file->character, CHARACTER_MARISA);
+    CHECK_EQ_INT(file->shot_type, 1);
+    CHECK_EQ_INT(file->difficulty, DIFFICULTY_HARD);
+    CHECK_EQ_INT(file->last_stage, STAGE_1);
+    CHECK(file->slowdown == 0.25f);
+    CHECK_EQ_INT(M_U32At(file->body, 0x4c), 1);
+    CHECK_EQ_INT(M_U32At(file->body, 0x14), 0x100003);
+    const REPLAY_STAGE *const stage = &file->stages[STAGE_1];
+    CHECK(stage->record != nullptr);
+    CHECK_EQ_INT(stage->rng_seed, seed);
+    CHECK_EQ_INT(stage->input_count, 31);
+    CHECK_EQ_INT(M_U32At(stage->record, 8), 31 * REPLAY_INPUT_SIZE + 2);
+    CHECK_EQ_INT(M_U32At(stage->record, 0x14), SESSION_FAITH_MIN);
+    CHECK_EQ_INT(M_U32At(stage->record, 0x1c), g_Session->player.lives);
+    const uint16_t first[3] = {
+        BUTTONS_MASK_shoot | BUTTONS_MASK_up,
+        BUTTONS_MASK_up,
+        0,
+    };
+    CHECK(memcmp(stage->inputs, first, sizeof(first)) == 0);
+    const uint16_t second[3] = {
+        BUTTONS_MASK_focus,
+        BUTTONS_MASK_focus,
+        BUTTONS_MASK_shoot | BUTTONS_MASK_up,
+    };
+    CHECK(
+        memcmp(stage->inputs + REPLAY_INPUT_SIZE, second, sizeof(second)) == 0);
+    const uint8_t *const fps = stage->inputs + 31 * REPLAY_INPUT_SIZE;
+    CHECK_EQ_INT(fps[0], 60);
+    CHECK_EQ_INT(fps[1], 60);
+    Replay_Free(file);
+    Allocator_Free(&g_HeapAllocator, data, size);
+
+    // A second save counts the inputs again, as the original's does.
+    uint8_t *const twice = M_Save(&info, &size);
+    file = nullptr;
+    CHECK(!Result_Ignore(M_LoadBuffer(twice, size, &file)));
+    CHECK(file == nullptr);
+    Allocator_Free(&g_HeapAllocator, twice, size);
+    Replay_Discard();
+    Chain_Shutdown();
+}
+
+TEST(a_long_name_fails_to_save)
+{
+    Chain_Init();
+    Session_Reset();
+    CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
+    const REPLAY_SAVE_INFO info = { .name = "ABCDEFGHI" };
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    CHECK(!Result_Ignore(Replay_Save(&writer, &info)));
+    CHECK(Result_Ignore(Writer_Close(&writer)));
+    Replay_Discard();
+    Chain_Shutdown();
+}
+
 TEST(the_replays_of_the_original_load_and_summarize)
 {
     const char *const dir = getenv("TH10_REPLAYS");

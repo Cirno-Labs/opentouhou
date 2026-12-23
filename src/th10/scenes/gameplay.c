@@ -8,6 +8,7 @@
 #include "th10/item_pool.h"
 #include "th10/player.h"
 #include "th10/progress.h"
+#include "th10/replay.h"
 #include "th10/scene.h"
 #include "th10/session.h"
 #include "th10/sound.h"
@@ -48,14 +49,15 @@ static void M_NewGame(void)
     }
 }
 
-// Loads the stage in its loading order: the game's counters, the
-// background, the effects, the player, the items, the interface and its popups,
-// then stops the title's music.
+// Loads the stage in its loading order: the game's counters, the replay
+// recording, the background, the effects, the player, the items, the
+// interface and its popups, then stops the title's music.
 static RESULT M_StartStage(void)
 {
     GameTime_Resume();
     M_NewGame();
     Session_StartStage();
+    MUST(Replay_Register(REPLAY_RECORD, nullptr), "replay");
     MUST(Stage_Load(g_Session->run.stage), "stage background");
     MUST(Stage_Register(), "stage background");
     MUST(EffectPool_Register(), "effects");
@@ -72,9 +74,11 @@ static RESULT M_StartStage(void)
     return OK;
 }
 
-// Runs the stage's first calc: starts the stage's song.
+// Runs the stage's first calc: starts recording the stage's inputs and
+// the stage's song.
 static void M_StartFirstCalc(void)
 {
+    Replay_StartStage();
     if (g_Session->run.in_demo) {
         return;
     }
@@ -130,6 +134,7 @@ static void M_Remove(void)
     ItemPool_Remove();
     Player_Remove();
     Stage_Remove();
+    Replay_Discard();
 }
 
 static RESULT M_Begin(const SCENE from)
