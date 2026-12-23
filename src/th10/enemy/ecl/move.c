@@ -7,6 +7,7 @@
 #include "core/base/assert.h"
 #include "core/math/common.h"
 #include "stg/angle.h"
+#include "stg/random.h"
 
 #include <math.h>
 
@@ -213,15 +214,14 @@ ECL_STEP EnemyEcl_MoveRandom(
     const VEC2 size = enemy->limit_size;
     float angle = 0.0f;
     if (center.x - size.x * 0.25f > pos.x) {
-        angle = Anm_EffectRandomF32Signed() * MATH_PI_RATIO(1, 3);
+        angle = Random_F32Signed() * MATH_PI_RATIO(1, 3);
     } else if (size.x * 0.25f + center.x < pos.x) {
-        angle = M_Normalize(
-            Anm_EffectRandomF32Signed() * MATH_PI * 0.33333334f + MATH_PI);
-    } else if (pos.x < g_Player->pos.x) {
-        angle = Anm_EffectRandomF32Signed() * MATH_HALF_PI;
-    } else {
         angle =
-            M_Normalize(Anm_EffectRandomF32Signed() * MATH_PI * 0.5f + MATH_PI);
+            M_Normalize(Random_F32Signed() * MATH_PI * 0.33333334f + MATH_PI);
+    } else if (pos.x < g_Player->pos.x) {
+        angle = Random_F32Signed() * MATH_HALF_PI;
+    } else {
+        angle = M_Normalize(Random_F32Signed() * MATH_PI * 0.5f + MATH_PI);
     }
     if (center.y - size.y * 0.25f > pos.y) {
         angle = fabsf(angle);

@@ -251,7 +251,7 @@ TEST(alpha_eases_to_its_goal_and_stops)
     M_End();
 }
 
-TEST(random_draws_take_the_effect_generator_unless_spawned)
+TEST(random_draws_take_the_effect_generator_also_when_spawned)
 {
     M_Begin();
     const int32_t s = AnmBuilder_BeginScript(m_Anm, 0);
@@ -265,9 +265,9 @@ TEST(random_draws_take_the_effect_generator_unless_spawned)
     CHECK_EQ_INT(g_EffectRandom->generated, 2);
     CHECK_EQ_INT(g_Random->generated, game);
     const ANM_ID id = Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, M_SLOT, 0, 3);
-    CHECK(Anm_Find(id)->game_random);
-    CHECK_EQ_INT(g_EffectRandom->generated, 2);
-    CHECK_EQ_INT(g_Random->generated, game + 2);
+    CHECK(!Anm_Find(id)->game_random);
+    CHECK_EQ_INT(g_EffectRandom->generated, 4);
+    CHECK_EQ_INT(g_Random->generated, game);
     M_End();
 }
 

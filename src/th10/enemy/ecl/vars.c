@@ -8,6 +8,7 @@
 #include "core/base/assert.h"
 #include "core/math/common.h"
 #include "core/math/x87.h"
+#include "stg/random.h"
 
 #include <string.h>
 
@@ -60,11 +61,11 @@ static int32_t M_ReadInt(ENEMY *const enemy, const int32_t var)
 {
     switch (var) {
     case ECL_VAR_RANDOM_U32:
-        return (int32_t)Anm_EffectRandomU32();
+        return (int32_t)Random_U32();
     case ECL_VAR_RANDOM_UNIT:
-        return X87_Ftol(Anm_EffectRandomF32());
+        return X87_Ftol(Random_F32());
     case ECL_VAR_RANDOM_SIGNED:
-        return X87_Ftol(Anm_EffectRandomF32Signed());
+        return X87_Ftol(Random_F32Signed());
     case ECL_VAR_TIME:
         return enemy->timer.current;
     case ECL_VAR_TIMED_OUT:
@@ -174,13 +175,13 @@ static float M_ReadFloat(ENEMY *const enemy, const int32_t var)
 {
     switch (var) {
     case ECL_VAR_RANDOM_U32:
-        return (float)Anm_EffectRandomU32();
+        return (float)Random_U32();
     case ECL_VAR_RANDOM_UNIT:
-        return Anm_EffectRandomF32();
+        return Random_F32();
     case ECL_VAR_RANDOM_SIGNED:
-        return Anm_EffectRandomF32Signed();
+        return Random_F32Signed();
     case ECL_VAR_RANDOM_ANGLE:
-        return Anm_EffectRandomF32Signed() * MATH_PI;
+        return Random_F32Signed() * MATH_PI;
     case ECL_VAR_TIME:
         return enemy->timer.elapsed;
     case ECL_VAR_TIMED_OUT:

@@ -101,7 +101,7 @@ ANM_ID Anm_SpawnAt(
 {
     ANM_VM *const vm = M_Allocate();
     vm->layer = layer;
-    vm->game_random = true;
+    vm->game_random = false; // the original's flag 0x40000000
     vm->pos = pos;
     vm->origin = (VEC3) {};
     vm->script_index = (int16_t)script;

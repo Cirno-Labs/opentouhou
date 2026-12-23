@@ -14,6 +14,7 @@
 
 #include "core/base/memory.h"
 #include "core/math/common.h"
+#include "stg/random.h"
 
 #include <math.h>
 #include <string.h>
@@ -410,6 +411,8 @@ TEST(reads_the_random_variables_in_their_ranges)
     const TH10_ECL_SUB subs[] = { { "main", main, 10 } };
     M_Run("random_vars", subs, 1, 1);
     m_Enemy.int_vars[0] = 99;
+    const int32_t game = g_Random->generated;
+    const int32_t effect = g_EffectRandom->generated;
     for (int32_t i = 0; i < 64; i++) {
         m_Enemy.script.root.pc = 0;
         m_Enemy.script.root.time = 0.0f;
@@ -421,6 +424,9 @@ TEST(reads_the_random_variables_in_their_ranges)
             && m_Enemy.float_vars[2] <= MATH_PI);
         CHECK_EQ_INT(m_Enemy.int_vars[0], 0);
     }
+    // They draw from the game's generator, two steps each.
+    CHECK_EQ_INT(g_Random->generated, game + 64 * 6);
+    CHECK_EQ_INT(g_EffectRandom->generated, effect);
     M_Teardown();
 }
 

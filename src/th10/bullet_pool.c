@@ -11,6 +11,7 @@
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
+#include "stg/random.h"
 
 #include <math.h>
 #include <string.h>
@@ -742,19 +743,19 @@ static float M_CellAngle(
         angle += shooter->angle1;
         break;
     case BULLET_AIM_RANDOM_ANGLE:
-        angle = Anm_EffectRandomF32() * (shooter->angle1 - shooter->angle2)
+        angle = Random_F32() * (shooter->angle1 - shooter->angle2)
             + shooter->angle2;
         break;
     case BULLET_AIM_RING_RANDOM_SPEED:
-        *speed = Anm_EffectRandomF32() * (shooter->speed1 - shooter->speed2)
+        *speed = Random_F32() * (shooter->speed1 - shooter->speed2)
             + shooter->speed2;
         angle = (float)column * MATH_TWO_PI / columns + row * shooter->angle2
             + shooter->angle1;
         break;
     case BULLET_AIM_RANDOM:
-        angle = Anm_EffectRandomF32() * (shooter->angle1 - shooter->angle2)
+        angle = Random_F32() * (shooter->angle1 - shooter->angle2)
             + shooter->angle2;
-        *speed = Anm_EffectRandomF32() * (shooter->speed1 - shooter->speed2)
+        *speed = Random_F32() * (shooter->speed1 - shooter->speed2)
             + shooter->speed2;
         break;
     }
