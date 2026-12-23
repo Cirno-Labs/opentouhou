@@ -134,3 +134,46 @@ TEST(the_rank_and_the_score_stop_at_their_limits)
     Session_SetPower(64);
     CHECK_EQ_INT(g_Session->player.power, 64);
 }
+
+TEST(power_stops_at_full_and_reports_each_new_level)
+{
+    Session_Reset();
+    Session_StartGame(0, 0);
+    Session_SetPower(18);
+    CHECK(!Session_AddPower(1));
+    CHECK(Session_AddPower(1));
+    CHECK_EQ_INT(g_Session->player.power, 20);
+    Session_SetPower(95);
+    CHECK(Session_AddPower(20));
+    CHECK_EQ_INT(g_Session->player.power, SESSION_POWER_MAX);
+    CHECK(!Session_AddPower(1));
+    CHECK_EQ_INT(g_Session->player.power, SESSION_POWER_MAX);
+}
+
+TEST(faith_gains_a_tenth_of_its_points_and_holds_up_to_130_calcs)
+{
+    Session_Reset();
+    Session_StartGame(0, 0);
+    Session_AddFaith(10000);
+    CHECK_EQ_INT(g_Session->faith.value, SESSION_FAITH_MIN + 1000);
+    Session_AddFaith(10000000);
+    CHECK_EQ_INT(g_Session->faith.value, 99999);
+    Session_HoldFaith(100, 1.0f);
+    CHECK_EQ_INT(g_Session->faith.gauge.current, 100);
+    Session_HoldFaith(100, 1.0f);
+    CHECK_EQ_INT(g_Session->faith.gauge.current, 130);
+}
+
+TEST(lives_stop_at_9)
+{
+    Session_Reset();
+    Session_StartGame(0, 0);
+    CHECK(Session_AddLives(1));
+    CHECK_EQ_INT(g_Session->player.lives, 3);
+    for (int32_t i = 0; i < 6; i++) {
+        Session_AddLives(1);
+    }
+    CHECK_EQ_INT(g_Session->player.lives, 9);
+    CHECK(!Session_AddLives(1));
+    CHECK_EQ_INT(g_Session->player.lives, 9);
+}

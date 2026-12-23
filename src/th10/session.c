@@ -13,6 +13,10 @@
 #define M_CONTINUES_MAX 9
 #define M_SCORE_LIMIT 1000000000
 #define M_RANK_LIMIT 1024
+#define M_FAITH_MAX 99999
+#define M_FAITH_HOLD_MAX 130
+#define M_LIVES_MAX 9
+#define M_POWER_PER_LEVEL 20
 
 static SESSION m_Session;
 const SESSION *const g_Session = &m_Session;
@@ -174,6 +178,51 @@ void Session_DecayFaith(const float speed)
 void Session_SetPower(const int32_t power)
 {
     m_Session.player.power = (int16_t)power;
+}
+
+bool Session_AddPower(const int32_t amount)
+{
+    if (m_Session.player.power >= SESSION_POWER_MAX) {
+        return false;
+    }
+    int32_t power = m_Session.player.power + amount;
+    if (power > SESSION_POWER_MAX) {
+        power = SESSION_POWER_MAX;
+    }
+    m_Session.player.power = (int16_t)power;
+    // The original takes amount from the new power, not the old power.
+    return (power - (int16_t)amount) / M_POWER_PER_LEVEL
+        != power / M_POWER_PER_LEVEL;
+}
+
+void Session_AddFaith(const int32_t points)
+{
+    m_Session.faith.value += points / 10;
+    if (m_Session.faith.value > M_FAITH_MAX) {
+        m_Session.faith.value = M_FAITH_MAX;
+    }
+}
+
+void Session_HoldFaith(const int32_t frames, const float speed)
+{
+    FRAME_TIMER *const gauge = &m_Session.faith.gauge;
+    if (gauge->current >= M_FAITH_HOLD_MAX) {
+        return;
+    }
+    FrameTimer_Advance(gauge, (float)frames, speed);
+    if (gauge->current > M_FAITH_HOLD_MAX) {
+        FrameTimer_Set(gauge, M_FAITH_HOLD_MAX);
+    }
+}
+
+bool Session_AddLives(const int32_t count)
+{
+    m_Session.player.lives += count;
+    if (m_Session.player.lives > M_LIVES_MAX) {
+        m_Session.player.lives = M_LIVES_MAX;
+        return false;
+    }
+    return true;
 }
 
 void Session_AddScore(const int32_t points)
