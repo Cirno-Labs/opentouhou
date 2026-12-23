@@ -16,8 +16,8 @@
 #define M_DIGIT 8
 #define M_FAITH_DIGIT 0x1e
 
-// Counts the scripts of front.anm, which reach the practice caption.
-#define M_SCRIPT_COUNT 114
+// Counts the scripts of front.anm, which reach the bosses' names.
+#define M_SCRIPT_COUNT 0x8e
 
 static char *m_Directory;
 static ANM_BUILDER m_Builder;
@@ -379,6 +379,98 @@ TEST(the_skip_button_hurries_a_skippable_script)
     CHECK(!M_UpdateMsg(skip).msg_ended);
     CHECK(g_Gui->msg.skippable);
     CHECK(M_UpdateMsg(skip).msg_ended);
+    M_Teardown();
+}
+
+static void M_ShowBoss(const float health, const int32_t life_to_interrupt)
+{
+    Gui_ShowBoss();
+    Gui_ShowBossHealth(health);
+    Gui_ShowBossMarker(0.0f, life_to_interrupt, false);
+}
+
+TEST(the_boss_gauge_climbs_by_a_40th_to_the_health)
+{
+    M_Setup("gui_boss_gauge", 0);
+    M_Register();
+    M_ShowBoss(0.5f, 1000);
+    M_Run(1);
+    CHECK(g_Gui->boss.gauge == 0.025f);
+    M_Run(20);
+    CHECK(g_Gui->boss.gauge == 0.5f);
+    M_ShowBoss(0.25f, 1000);
+    M_Run(1);
+    CHECK(g_Gui->boss.gauge == 0.25f);
+    M_Teardown();
+}
+
+TEST(the_boss_shows_its_name_and_a_star_for_each_life)
+{
+    M_Setup("gui_boss_name", 0);
+    M_Register();
+    Gui_ShowBossName();
+    Gui_ShowBossLives(3);
+    M_ShowBoss(1.0f, 1000);
+    M_Run(1);
+    CHECK(g_Gui->boss.name != 0);
+    CHECK(g_Gui->boss.stars[2] != 0);
+    CHECK(g_Gui->boss.stars[3] == 0);
+    Gui_ShowBossLives(1);
+    M_Run(1);
+    CHECK(g_Gui->boss.stars[0] != 0);
+    CHECK(g_Gui->boss.stars[1] == 0);
+    M_Teardown();
+}
+
+TEST(hiding_the_boss_lets_its_name_go_and_empties_the_gauge)
+{
+    M_Setup("gui_boss_hide", 0);
+    M_Register();
+    Gui_ShowBossName();
+    Gui_ShowBossSection(0, 0.5f, 0);
+    M_ShowBoss(1.0f, 1000);
+    M_Run(2);
+    Gui_HideBoss();
+    M_Run(1);
+    CHECK(g_Gui->boss.name == 0);
+    CHECK(g_Gui->boss.gauge == 0.0f);
+    CHECK(g_Gui->boss.sections[0].ratio == 0.0f);
+    M_Teardown();
+}
+
+TEST(the_timer_shows_the_seconds_and_turns_at_ten)
+{
+    M_Setup("gui_boss_timer", 0);
+    M_Register();
+    M_ShowBoss(1.0f, 1000);
+    Gui_ShowBossSeconds(12);
+    M_Run(1);
+    CHECK_EQ_INT(g_GuiDraw->timer[0].sprite, M_DIGIT + 1);
+    CHECK_EQ_INT(g_GuiDraw->timer[1].sprite, M_DIGIT + 2);
+    CHECK_EQ_INT(g_GuiDraw->timer[0].pending_interrupt, 7);
+    M_Run(1);
+    Gui_ShowBossSeconds(10);
+    M_Run(1);
+    CHECK_EQ_INT(g_GuiDraw->timer[1].sprite, M_DIGIT);
+    CHECK_EQ_INT(g_GuiDraw->timer[0].pending_interrupt, 8);
+    M_Teardown();
+}
+
+TEST(the_marker_blinks_faster_and_fades_over_the_player)
+{
+    M_Setup("gui_boss_marker", 0);
+    M_Register();
+    M_ShowBoss(1.0f, 600);
+    M_Run(1);
+    CHECK_EQ_INT(g_Gui->boss.marker.pace, 1);
+    CHECK(g_GuiDraw->marker.pos.x == 224.0f);
+    CHECK_EQ_INT(g_GuiDraw->marker.color >> 24, 0x40);
+    M_ShowBoss(1.0f, 100);
+    M_Run(2);
+    CHECK_EQ_INT(g_Gui->boss.marker.pace, 3);
+    M_ShowBoss(1.0f, 300);
+    M_Run(1);
+    CHECK_EQ_INT(g_Gui->boss.marker.pace, 0);
     M_Teardown();
 }
 
