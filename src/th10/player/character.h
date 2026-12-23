@@ -146,6 +146,10 @@ PLAYER_CONTACT Player_CheckHit(VEC3 pos, VEC3 size);
 // Returns Player_CalcShotDamage for the player.
 int32_t Player_CalcDamage(VEC3 pos, VEC3 size);
 
+// Gives the player the options of the session's power, after an item
+// changed it.
+void Player_RefreshPower(void);
+
 // Sets the target that the homing shots take as they fire, or clears it.
 void Player_SetHomingTarget(const PLAYER_TARGET *target);
 

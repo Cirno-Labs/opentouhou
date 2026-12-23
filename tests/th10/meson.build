@@ -78,6 +78,10 @@ th10_tests = {
       'deps': [test_deps],
     },
     'th10/hint': {},
+    'th10/item_pool': {
+      'sources': th10_data + ['th10_anm_builder.c'],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th10/loading': {
       'sources': th10_data + [
         'th10_anm_builder.c',

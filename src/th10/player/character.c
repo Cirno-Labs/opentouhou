@@ -571,6 +571,11 @@ int32_t Player_CalcDamage(const VEC3 pos, const VEC3 size)
     return Player_CalcShotDamage(&m_Player, pos, size);
 }
 
+void Player_RefreshPower(void)
+{
+    Player_RefreshOptions(&m_Player);
+}
+
 void Player_SetHomingTarget(const PLAYER_TARGET *const target)
 {
     m_Player.homing_target = target;
