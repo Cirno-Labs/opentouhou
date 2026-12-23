@@ -10,9 +10,14 @@ static const INPUT_ACTION m_Actions[] = {
     INPUT_BUTTON(BUTTONS_SAMPLE, field_, keyboard_, gamepad_, joystick_),
 #define M_STICK(field_, gamepad_, joystick_)                                   \
     INPUT_STICK(BUTTONS_SAMPLE, field_, gamepad_, joystick_),
+#define M_DIGIT(field_, bit_, digit_)                                          \
+    INPUT_BUTTON(BUTTONS_SAMPLE, field_, #digit_, nullptr, nullptr),
     BUTTONS_ACTIONS(M_BUTTON, M_STICK)
+    // The digit keys, after the actions.
+    BUTTONS_DIGITS(M_DIGIT)
 #undef M_BUTTON
 #undef M_STICK
+#undef M_DIGIT
 };
 
 const INPUT_SCHEMA g_InputSchema =
@@ -22,6 +27,17 @@ static BUTTONS m_Buttons;
 const BUTTONS *const g_Buttons = &m_Buttons;
 
 static BUTTONS_SAMPLE m_Input;
+
+int32_t Buttons_GetDigit(void)
+{
+#define M_DIGIT(field_, bit_, digit_)                                          \
+    if (m_Input.field_) {                                                      \
+        return digit_;                                                         \
+    }
+    BUTTONS_DIGITS(M_DIGIT)
+#undef M_DIGIT
+    return 0;
+}
 
 uint16_t Buttons_EncodeWord(const BUTTONS_SAMPLE *const input)
 {

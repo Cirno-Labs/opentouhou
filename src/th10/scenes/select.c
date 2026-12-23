@@ -429,6 +429,7 @@ static void M_UpdatePracticeStage(void)
                 Sound_PlayEffect(M_SE_OK);
             }
             m_Select.practice_stage = stage;
+            Session_SetPracticeLives(Buttons_GetDigit());
         }
         break;
     }

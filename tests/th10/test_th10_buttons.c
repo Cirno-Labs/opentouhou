@@ -60,12 +60,19 @@ TEST(word_has_each_button_at_its_bit)
 TEST(schema_keeps_the_action_order_for_one_player)
 {
     CHECK_EQ_INT(g_InputSchema.players, 1);
-    CHECK_EQ_INT(g_InputSchema.count, 16);
+    CHECK_EQ_INT(g_InputSchema.count, 25);
     CHECK_EQ_INT(BUTTONS_ACTION_shoot, 0);
     CHECK_EQ_INT(BUTTONS_ACTION_retry, 14);
     CHECK_EQ_INT(BUTTONS_ACTION_move, 15);
     CHECK_EQ_STR(g_InputSchema.actions[0].name, "shoot");
     CHECK_EQ_STR(g_InputSchema.actions[15].name, "move");
+    CHECK_EQ_STR(g_InputSchema.actions[16].name, "digit_1");
+    CHECK_EQ_STR(
+        g_InputSchema.actions[16].defaults[INPUT_DEVICE_KEYBOARD], "1");
+    CHECK_EQ_STR(g_InputSchema.actions[24].name, "digit_9");
+    CHECK_EQ_STR(
+        g_InputSchema.actions[24].defaults[INPUT_DEVICE_KEYBOARD], "9");
+    CHECK(g_InputSchema.actions[24].defaults[INPUT_DEVICE_GAMEPAD] == nullptr);
     CHECK_EQ_STR(
         g_InputSchema.actions[3].defaults[INPUT_DEVICE_JOYSTICK],
         "joy_button_3");
@@ -138,4 +145,16 @@ TEST(release_resets_the_held_count)
     CHECK_EQ_INT(g_Buttons->held_frames[6], 10);
     M_Update((BUTTONS_SAMPLE) {});
     CHECK_EQ_INT(g_Buttons->held_frames[6], 0);
+}
+
+TEST(get_digit_gives_the_lowest_digit_held)
+{
+    Buttons_Latch(&(BUTTONS_SAMPLE) {});
+    CHECK_EQ_INT(Buttons_GetDigit(), 0);
+    Buttons_Latch(&(BUTTONS_SAMPLE) { .digit_9 = true });
+    CHECK_EQ_INT(Buttons_GetDigit(), 9);
+    Buttons_Latch(&(BUTTONS_SAMPLE) { .digit_4 = true, .digit_6 = true });
+    CHECK_EQ_INT(Buttons_GetDigit(), 4);
+    CHECK_EQ_INT(Buttons_EncodeWord(&(BUTTONS_SAMPLE) { .digit_1 = true }), 0);
+    Buttons_Latch(&(BUTTONS_SAMPLE) {});
 }

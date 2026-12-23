@@ -30,12 +30,30 @@
     STICK(move,                                                         "left_stick",                   "joy_axis_0, joy_axis_1")
 // clang-format on
 
+// Lists the digit keys that the practice select reads from the keyboard as
+// they are, outside the button word: each with its bit in the replay
+// harness's script word and its key. They follow the actions in the input
+// schema.
+// clang-format off
+#define BUTTONS_DIGITS(DIGIT)    \
+    DIGIT(digit_1, 0x10000,   1) \
+    DIGIT(digit_2, 0x20000,   2) \
+    DIGIT(digit_3, 0x40000,   3) \
+    DIGIT(digit_4, 0x80000,   4) \
+    DIGIT(digit_5, 0x100000,  5) \
+    DIGIT(digit_6, 0x200000,  6) \
+    DIGIT(digit_7, 0x400000,  7) \
+    DIGIT(digit_8, 0x800000,  8) \
+    DIGIT(digit_9, 0x1000000, 9)
+// clang-format on
+
 typedef struct {
 #define M_BUTTON_FIELD(field_, ...) bool field_;
 #define M_STICK_FIELD(field_, ...)                                             \
     float field_##_x;                                                          \
     float field_##_y;
     BUTTONS_ACTIONS(M_BUTTON_FIELD, M_STICK_FIELD)
+    BUTTONS_DIGITS(M_BUTTON_FIELD)
 #undef M_BUTTON_FIELD
 #undef M_STICK_FIELD
 } BUTTONS_SAMPLE;
@@ -93,6 +111,10 @@ bool Buttons_IsPressed(uint16_t mask);
 // Returns whether a button of mask went down this calc, or its hold
 // repeats.
 bool Buttons_IsRepeated(uint16_t mask);
+
+// Returns the lowest digit key, 1 to 9, that the latched sample holds, or 0
+// when it holds none.
+int32_t Buttons_GetDigit(void);
 
 // Converts to and from the button word that replays store.
 uint16_t Buttons_EncodeWord(const BUTTONS_SAMPLE *input);

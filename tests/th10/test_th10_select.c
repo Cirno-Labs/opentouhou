@@ -67,3 +67,29 @@ TEST(start_opens_the_difficulty_select_and_practice_marks_the_run)
     CHECK(g_Session->run.practice);
     MenuSetup_Stop();
 }
+
+static void M_OpenPracticeStage(const char *const case_name)
+{
+    MenuSetup_Start(case_name);
+    MenuSetup_OpenMenu();
+    MenuSetup_Choose(M_ENTRY_PRACTICE);
+    MenuSetup_PressTo(m_Shoot, MENU_SCREEN_CHARACTER);
+    MenuSetup_PressTo(m_Shoot, MENU_SCREEN_SHOT_TYPE);
+    MenuSetup_PressTo(m_Shoot, MENU_SCREEN_PRACTICE_STAGE);
+}
+
+// The digits go to the run even on a locked stage, as the original's do.
+TEST(a_digit_held_at_the_practice_confirm_sets_the_lives)
+{
+    M_OpenPracticeStage("practice_lives");
+    MenuSetup_Press((BUTTONS_SAMPLE) { .shoot = true, .digit_3 = true });
+    CHECK_EQ_INT(g_Session->run.practice_lives, 3);
+    MenuSetup_Press(
+        (BUTTONS_SAMPLE) { .shoot = true, .digit_7 = true, .digit_2 = true });
+    CHECK_EQ_INT(g_Session->run.practice_lives, 2);
+    MenuSetup_Press((BUTTONS_SAMPLE) { .digit_9 = true });
+    CHECK_EQ_INT(g_Session->run.practice_lives, 2);
+    MenuSetup_Press(m_Shoot);
+    CHECK_EQ_INT(g_Session->run.practice_lives, 0);
+    MenuSetup_Stop();
+}
