@@ -2,13 +2,30 @@
 #include "tests/th10/th10_menu_setup.h"
 #include "th10/menu.h"
 #include "th10/progress.h"
+#include "th10/replay.h"
 #include "th10/scene.h"
 #include "th10/scenes/gameplay.h"
+#include "th10/scenes/title.h"
 #include "th10/session.h"
+
+#include "core/base/log.h"
+#include "core/base/memory.h"
+#include "core/io/writer.h"
+#include "stg/replay_files.h"
+
+#include <string.h>
 
 #define M_ENTRY_START 0
 // The calcs that the select takes from the last press to the stage.
 #define M_LAUNCH_TICKS 120
+// The calcs without input after which the title starts a demo, and those
+// that a demo takes to begin and to hand back to the title menu.
+#define M_IDLE_DEMO_CALCS 900
+#define M_DEMO_START_TICKS 120
+#define M_DEMO_RETURN_TICKS 600
+#define M_DEMO_INPUTS 50
+#define M_SUMMARY_SIZE 0x64
+#define M_STAGE_RECORD_SIZE 0x1c4
 
 static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
 static const BUTTONS_SAMPLE m_Up = { .up = true };
@@ -53,4 +70,118 @@ TEST(the_stage_counts_its_calcs_and_the_shot_records_them)
     CHECK_EQ_INT(
         Progress_GetRecord(CHARACTER_REIMU, 0)->play_frames, played + 10);
     MenuSetup_Stop();
+}
+
+static void M_PutI32(uint8_t *const at, const int32_t value)
+{
+    memcpy(at, &value, sizeof(value));
+}
+
+// Keeps a demo of stage 2 for Marisa B on Hard, of M_DEMO_INPUTS inputs
+// that hold shoot, as the title's first demo.
+static void M_KeepDemo(void)
+{
+    const int32_t fps_count = (M_DEMO_INPUTS + 29) / 30;
+    const size_t inputs_size = (size_t)M_DEMO_INPUTS * REPLAY_INPUT_SIZE;
+    const size_t size =
+        M_SUMMARY_SIZE + M_STAGE_RECORD_SIZE + inputs_size + fps_count;
+    uint8_t *const body = Mem_AllocZ(size);
+    memcpy(body, "DEMO    ", 8);
+    M_PutI32(body + 0x4c, 1);
+    M_PutI32(body + 0x50, CHARACTER_REIMU);
+    M_PutI32(body + 0x54, 0);
+    M_PutI32(body + 0x58, DIFFICULTY_HARD);
+    M_PutI32(body + 0x5c, STAGE_2);
+    uint8_t *const record = body + M_SUMMARY_SIZE;
+    const int16_t number = STAGE_2;
+    memcpy(record, &number, sizeof(number));
+    M_PutI32(record + 0x4, M_DEMO_INPUTS);
+    M_PutI32(record + 0x8, (int32_t)inputs_size + fps_count);
+    uint8_t *const inputs = record + M_STAGE_RECORD_SIZE;
+    for (int32_t i = 0; i < M_DEMO_INPUTS; i++) {
+        const uint16_t input[3] = { BUTTONS_MASK_shoot, 0, 0 };
+        memcpy(inputs + (size_t)i * REPLAY_INPUT_SIZE, input, sizeof(input));
+    }
+    memset(inputs + inputs_size, 60, (size_t)fps_count);
+    REPLAY_FILE file = {};
+    file.body = body;
+    file.body_size = size;
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    CHECK(Result_Log(Replay_Write(&writer, &file), LOG_LEVEL_ERROR));
+    const size_t written = Writer_Tell(&writer);
+    size_t capacity = 0;
+    uint8_t *const data = Writer_TakeBuffer(&writer, &capacity);
+    CHECK(Result_Ignore(Writer_Close(&writer)));
+    ReplayFiles_Add(Title_GetDemoPath(0), Mem_Dup(data, written), written);
+    Allocator_Free(&g_HeapAllocator, data, capacity);
+    Mem_Free(body);
+}
+
+// Opens the title menu with the demo kept and idles until it plays.
+static void M_StartDemo(const char *const case_name)
+{
+    MenuSetup_Start(case_name);
+    M_KeepDemo();
+    MenuSetup_OpenMenu();
+    const int32_t limit = M_IDLE_DEMO_CALCS + M_DEMO_START_TICKS;
+    int32_t ticks = 0;
+    while (!Scene_IsOpen(SCENE_GAMEPLAY) && ticks < limit) {
+        MenuSetup_Run(1);
+        ticks++;
+    }
+    CHECK(Scene_IsOpen(SCENE_GAMEPLAY));
+    CHECK(ticks > M_IDLE_DEMO_CALCS / 2);
+}
+
+// Runs until the title menu takes input again, and checks that the title
+// restored the run that the demo replaced.
+static void M_ReturnFromDemo(void)
+{
+    int32_t ticks = 0;
+    while (g_Menu->screen != MENU_SCREEN_MAIN && ticks < M_DEMO_RETURN_TICKS) {
+        MenuSetup_Run(1);
+        ticks++;
+    }
+    CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_MAIN);
+    CHECK_EQ_INT(g_Session->run.difficulty, DIFFICULTY_NORMAL);
+    CHECK(!g_Session->run.in_replay);
+    CHECK(!g_Session->run.in_demo);
+    MenuSetup_Stop();
+    ReplayFiles_Clear();
+}
+
+TEST(an_idle_title_plays_its_demo_until_the_inputs_run_out)
+{
+    M_StartDemo("demo_played");
+    CHECK(g_Session->run.in_demo);
+    CHECK(g_Session->run.in_replay);
+    CHECK_EQ_INT(g_Session->run.stage, STAGE_2);
+    CHECK_EQ_INT(g_Session->run.character, CHARACTER_REIMU);
+    CHECK_EQ_INT(g_Session->run.shot_type, 0);
+    CHECK_EQ_INT(g_Session->run.difficulty, DIFFICULTY_HARD);
+    MenuSetup_Run(1);
+    CHECK_EQ_INT(g_PlayButtons->word, BUTTONS_MASK_shoot);
+    int32_t ticks = 0;
+    while (Scene_IsOpen(SCENE_GAMEPLAY) && ticks < M_DEMO_INPUTS + 10) {
+        MenuSetup_Run(1);
+        ticks++;
+    }
+    CHECK(!Scene_IsOpen(SCENE_GAMEPLAY));
+    CHECK(ticks > M_DEMO_INPUTS / 2);
+    CHECK_EQ_INT(Progress_GetRecord(CHARACTER_REIMU, 0)->play_count, 0);
+    M_ReturnFromDemo();
+}
+
+TEST(a_live_button_ends_the_demo)
+{
+    M_StartDemo("demo_left");
+    MenuSetup_Run(5);
+    MenuSetup_Press(m_Up);
+    MenuSetup_Run(1);
+    CHECK(Scene_IsOpen(SCENE_GAMEPLAY));
+    MenuSetup_Tick(m_Shoot);
+    MenuSetup_Run(2);
+    CHECK(!Scene_IsOpen(SCENE_GAMEPLAY));
+    M_ReturnFromDemo();
 }

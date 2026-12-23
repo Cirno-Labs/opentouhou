@@ -1,5 +1,6 @@
 #include "th10/scenes/gameplay.h"
 
+#include "th10/anm.h"
 #include "th10/bomb.h"
 #include "th10/buttons.h"
 #include "th10/effect_pool.h"
@@ -11,6 +12,7 @@
 #include "th10/progress.h"
 #include "th10/replay.h"
 #include "th10/scene.h"
+#include "th10/screen_effect.h"
 #include "th10/session.h"
 #include "th10/sound.h"
 #include "th10/stage.h"
@@ -27,7 +29,19 @@
 // The calc from which the pause opens.
 #define M_PAUSE_FRAME 30
 
+// front.anm's demo sign, which the interface shows over a demo.
+#define M_DEMO_SIGN_SCRIPT 113
+#define M_DEMO_SIGN_LAYER 15
+
+// The calc at which a demo fades out to black, over M_DEMO_FADE_CALCS
+// calcs at draw priority M_DEMO_FADE_PRIORITY, and the calc that ends it.
+#define M_DEMO_FADE_CALC 2940
+#define M_DEMO_FADE_CALCS 60
+#define M_DEMO_FADE_PRIORITY 43
+#define M_DEMO_END_CALC 3000
+
 static GAMEPLAY m_Gameplay;
+static ANM_ID m_DemoSign;
 
 const GAMEPLAY *const g_Gameplay = &m_Gameplay;
 
@@ -52,7 +66,8 @@ static void M_NewGame(void)
 
 // Loads the stage in its loading order: the game's counters, the replay's
 // recording or playback, the background, the effects, the bomb, the player,
-// the items, the interface and its popups, then stops the title's music.
+// the items, the interface and its popups, the hints and the demo sign, then
+// stops the title's music outside demos.
 static RESULT M_StartStage(void)
 {
     GameTime_Resume();
@@ -73,7 +88,11 @@ static RESULT M_StartStage(void)
     MUST(Gui_RegisterDraw(), "interface");
     MUST(Gui_RegisterPopups(), "score popups");
     MUST(Hint_Register(), "hints");
-    if (!g_Session->run.in_demo) {
+    if (g_Session->run.in_demo) {
+        m_DemoSign = Anm_Spawn(
+            ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, M_DEMO_SIGN_SCRIPT,
+            M_DEMO_SIGN_LAYER);
+    } else {
         Sound_StopMusic();
     }
     FrameTimer_Reset(&m_Gameplay.timer);
@@ -93,6 +112,20 @@ static void M_StartFirstCalc(void)
     Progress_MarkBgmHeard(route->bgm[0]);
 }
 
+// Ends a demo on a live wake button and at M_DEMO_END_CALC, after its
+// fade out.
+static void M_RunDemo(void)
+{
+    if ((g_Buttons->word & BUTTONS_MASK_wake) != 0) {
+        Scene_Notify(SCENE_EVENT_DONE);
+    }
+    if (m_Gameplay.timer.current == M_DEMO_FADE_CALC) {
+        ScreenEffect_FadeOut(M_DEMO_FADE_PRIORITY, M_DEMO_FADE_CALCS, 0);
+    } else if (m_Gameplay.timer.current == M_DEMO_END_CALC) {
+        Scene_Notify(SCENE_EVENT_DONE);
+    }
+}
+
 static CHAIN_STATUS M_Update(void)
 {
     if (!Scene_IsOpen(SCENE_PAUSE) && !g_Session->run.in_demo
@@ -105,6 +138,9 @@ static CHAIN_STATUS M_Update(void)
     }
     if (m_Gameplay.timer.current == 0) {
         M_StartFirstCalc();
+    }
+    if (g_Session->run.in_demo) {
+        M_RunDemo();
     }
     if (g_Session->run.in_replay && Replay_HasPlayedStage()) {
         Scene_Notify(SCENE_EVENT_DONE);
@@ -122,21 +158,19 @@ static CHAIN_STATUS M_Update(void)
     return CHAIN_CONTINUE;
 }
 
-// Writes the session up for the run that start describes. Fails for a
-// demo, which is not played yet.
-static RESULT M_Start(const SCENE_EVENT_START_ARGS *const start)
+// Writes the session up for the run that start describes: a demo plays
+// its replay too.
+static void M_Start(const SCENE_EVENT_START_ARGS *const start)
 {
-    FAIL_IF(start->kind == SCENE_EVENT_START_DEMO, "demos are not played yet");
-    const bool replay = start->kind == SCENE_EVENT_START_REPLAY;
-    Session_SetReplay(replay);
-    Session_SetDemo(false);
+    Session_SetReplay(start->kind != SCENE_EVENT_START_GAME);
+    Session_SetDemo(start->kind == SCENE_EVENT_START_DEMO);
     Session_SetStage(start->stage);
     const size_t size = strlen(start->replay_path) + 1;
     ASSERT(size <= sizeof(m_Gameplay.replay_path));
     memcpy(m_Gameplay.replay_path, start->replay_path, size);
-    return OK;
 }
 
+// Removes what the stage loaded.
 static void M_Remove(void)
 {
     Hint_Remove();
@@ -148,6 +182,7 @@ static void M_Remove(void)
     Bomb_Remove();
     Stage_Remove();
     Replay_Discard();
+    Anm_Remove(&m_DemoSign);
 }
 
 static RESULT M_Begin(const SCENE from)
@@ -155,7 +190,7 @@ static RESULT M_Begin(const SCENE from)
     ASSERT(g_SceneStack->payload != nullptr);
     ASSERT(g_SceneStack->payload_size == sizeof(SCENE_EVENT_START_ARGS));
     m_Gameplay.start = *(const SCENE_EVENT_START_ARGS *)g_SceneStack->payload;
-    MUST(M_Start(&m_Gameplay.start));
+    M_Start(&m_Gameplay.start);
     const RESULT started = M_StartStage();
     if (!IS_OK(started)) {
         M_Remove();
@@ -163,15 +198,20 @@ static RESULT M_Begin(const SCENE from)
     return started;
 }
 
+// Stops the music, but for a demo's: the title's music plays on, as the
+// title does not restart it.
 static void M_End(const SCENE to)
 {
     M_Remove();
-    Sound_StopMusic();
+    if (!g_Session->run.in_demo) {
+        Sound_StopMusic();
+    }
 }
 
 void Gameplay_Reset(void)
 {
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
+    m_DemoSign = 0;
 }
 
 const SCENE_STRATEGY g_SceneGameplay = {
