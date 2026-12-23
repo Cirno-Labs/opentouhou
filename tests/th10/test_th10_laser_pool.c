@@ -166,6 +166,21 @@ TEST(ids_count_up_and_the_pool_holds_256)
     M_Teardown();
 }
 
+TEST(a_reset_frees_every_laser_and_keeps_the_ids_going)
+{
+    M_Register("th10/laser_pool/reset");
+    const LASER_SPAWN spawn = M_Beam();
+    LaserPool_Spawn(&spawn);
+    LaserPool_Spawn(&spawn);
+    LaserPool_Reset();
+    CHECK_EQ_INT(g_LaserPool->count, 0);
+    CHECK(g_LaserPool->first == nullptr);
+    CHECK(g_LaserPool->last == nullptr);
+    CHECK(LaserPool_Find(1) == nullptr);
+    CHECK_EQ_INT(LaserPool_Spawn(&spawn), 3);
+    M_Teardown();
+}
+
 TEST(cancel_takes_the_id_and_drops_items_only_to_items)
 {
     M_Register("th10/laser_pool/cancel");

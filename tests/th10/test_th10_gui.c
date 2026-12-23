@@ -382,7 +382,8 @@ TEST(a_next_stage_keeps_the_stage_clear_caption)
     CHECK(caption != 0);
     Gui_EndStage();
     Session_SetStageCleared(true);
-    CHECK(Result_Log(Gui_StartStage(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Gui_LoadStage(), LOG_LEVEL_ERROR));
+    Gui_StartStage();
     CHECK(g_Gui->stage_clear.caption == caption);
     CHECK(Anm_Find(caption) != nullptr);
     CHECK_EQ_INT(g_Gui->timer.current, 0);

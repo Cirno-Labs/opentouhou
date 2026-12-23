@@ -739,11 +739,16 @@ static CHAIN_STATUS M_Draw(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-static void M_Deleted(void *const arg)
+static void M_FreeAll(void)
 {
     while (m_Pool.first != nullptr) {
         M_Unlink(m_Pool.first);
     }
+}
+
+static void M_Deleted(void *const arg)
+{
+    M_FreeAll();
     memset(&m_Pool, 0, sizeof(m_Pool));
 }
 
@@ -762,6 +767,11 @@ void LaserPool_Remove(void)
 {
     Chain_Remove(&m_CalcElem);
     Chain_Remove(&m_DrawElem);
+}
+
+void LaserPool_Reset(void)
+{
+    M_FreeAll();
 }
 
 int32_t LaserPool_Spawn(const LASER_SPAWN *const spawn)

@@ -34,6 +34,8 @@
 #define M_FAITH_DECAY_FRAME 90
 // The calc from which the pause opens.
 #define M_PAUSE_FRAME 30
+// The calc of a next stage on which the stage before it gives way.
+#define M_SWITCH_FRAME 30
 
 // front.anm's demo sign, which the interface shows over a demo.
 #define M_DEMO_SIGN_SCRIPT 113
@@ -75,9 +77,9 @@ static void M_NewGame(void)
 // recording or playback, the background, the effects, the bomb, the player,
 // the bullets, the items, the lasers, the enemies, the spell card, the
 // interface and its popups, the hints and the demo sign, then stops the
-// title's music outside demos. A next stage keeps the player, the
-// interface, its popups and the hints of the stage before, and starts them
-// on the stage.
+// title's music outside demos. A next stage keeps the player, the items,
+// the lasers, the interface, its popups and the hints of the stage before,
+// and loads the interface's files of the stage.
 static RESULT M_StartStage(void)
 {
     GameTime_Resume();
@@ -97,18 +99,18 @@ static RESULT M_StartStage(void)
     MUST(Stage_Register(), "stage background");
     MUST(EffectPool_Register(), "effects");
     MUST(Bomb_Register(), "bomb");
-    if (cleared) {
-        Player_StartStage();
-    } else {
+    if (!cleared) {
         MUST(Player_Register(), "player");
     }
     MUST(BulletPool_Register(), "bullets");
-    MUST(ItemPool_Register(), "items");
-    MUST(LaserPool_Register(), "lasers");
+    if (!cleared) {
+        MUST(ItemPool_Register(), "items");
+        MUST(LaserPool_Register(), "lasers");
+    }
     MUST(EnemyPool_Register(g_Session->run.stage), "enemies");
     MUST(SpellCard_Register(), "spell card");
     if (cleared) {
-        MUST(Gui_StartStage(), "interface");
+        MUST(Gui_LoadStage(), "interface");
         Gui_ShowBossName();
     } else {
         MUST(Gui_Register(), "interface");
@@ -125,21 +127,22 @@ static RESULT M_StartStage(void)
         Sound_StopMusic();
     }
     FrameTimer_Reset(&m_Gameplay.timer);
+    m_Gameplay.switching = cleared;
     return OK;
 }
 
-// Runs the stage's first calc: counts the hints' frames from 0, starts the
-// stage's inputs, spawns the enemy that runs the stage's main subroutine at
-// the origin, and starts the stage's song.
-static void M_StartFirstCalc(void)
+// Counts the hints' frames from 0, starts the stage's inputs and spawns the
+// enemy that runs the stage's main subroutine at the origin.
+static void M_SpawnMain(void)
 {
     Hint_ResetFrames();
     Replay_StartStage();
     const ENEMY_SPAWN spawn = {};
     EnemyPool_Spawn(&spawn, EnemyEcl_FindSub(M_MAIN_SUB));
-    if (g_Session->run.in_demo) {
-        return;
-    }
+}
+
+static void M_PlayMusic(void)
+{
     const SESSION_STAGE_ROUTE *const route = Session_GetRoute();
     Sound_PlayMusic(route->music_paths[0]);
     Progress_MarkBgmHeard(route->bgm[0]);
@@ -159,6 +162,40 @@ static void M_RunDemo(void)
     }
 }
 
+// Runs the stage's first calc: spawns the enemy that runs the stage's main
+// subroutine at the origin, and starts the stage's song. A next stage
+// instead starts the fade from the background before it and ends the
+// spell card's caption, and the stage before it plays on until
+// M_SWITCH_FRAME.
+static void M_StartFirstCalc(void)
+{
+    if (m_Gameplay.switching) {
+        Stage_BeginFade();
+        Gui_EndCaption();
+        return;
+    }
+    M_SpawnMain();
+    if (!g_Session->run.in_demo) {
+        M_PlayMusic();
+    }
+}
+
+// Starts a next stage at M_SWITCH_FRAME, as the first calc starts any
+// other: sets the player up for the stage, clears the items and the lasers
+// of the stage before, spawns the main enemy, shows the stage's captions,
+// starts the song and counts the calcs from 0 again.
+static void M_EndSwitch(void)
+{
+    m_Gameplay.switching = false;
+    Player_StartStage();
+    ItemPool_Reset();
+    LaserPool_Reset();
+    M_SpawnMain();
+    Gui_StartStage();
+    M_PlayMusic();
+    FrameTimer_Set(&m_Gameplay.timer, 0);
+}
+
 static CHAIN_STATUS M_Update(void)
 {
     if (g_Player->out_of_lives) {
@@ -170,16 +207,20 @@ static CHAIN_STATUS M_Update(void)
         return CHAIN_STOP;
     }
     if (!Scene_IsOpen(SCENE_PAUSE) && !g_Session->run.in_demo
-        && m_Gameplay.timer.current >= M_PAUSE_FRAME
+        && !m_Gameplay.switching && m_Gameplay.timer.current >= M_PAUSE_FRAME
         && Buttons_IsPressed(BUTTONS_MASK_menu)) {
         Scene_Notify(SCENE_EVENT_PAUSE);
     }
     if (Scene_IsOpen(SCENE_PAUSE)) {
         return CHAIN_STOP;
     }
-    if (m_Gameplay.timer.current == 0) {
+    const int32_t frame = m_Gameplay.timer.current;
+    if (frame == 0) {
         M_StartFirstCalc();
+    } else if (m_Gameplay.switching && frame == M_SWITCH_FRAME) {
+        M_EndSwitch();
     }
+    Stage_FreeFaded();
     if (g_Session->run.in_demo) {
         M_RunDemo();
     }
@@ -214,7 +255,9 @@ static void M_Start(const SCENE_EVENT_START_ARGS *const start)
 
 // Removes the stage's modules. A cleared stage keeps those that the next
 // stage goes on with: the replay, whose recording or playback goes on into
-// it, the player, the interface, its popups and the hints.
+// it, the player, the items, which it clears, the lasers, the interface,
+// its popups and the hints, and its background, which fades out as the
+// next stage starts.
 static void M_EndStage(void)
 {
     const bool cleared = g_Session->run.stage_cleared;
@@ -228,14 +271,18 @@ static void M_EndStage(void)
     }
     SpellCard_Remove();
     EnemyPool_Remove();
-    LaserPool_Remove();
-    ItemPool_Remove();
+    if (cleared) {
+        ItemPool_Reset();
+    } else {
+        LaserPool_Remove();
+        ItemPool_Remove();
+    }
     BulletPool_Remove();
     if (!cleared) {
         Player_Remove();
+        Stage_Remove();
     }
     Bomb_Remove();
-    Stage_Remove();
     if (!cleared) {
         Replay_Discard();
     }

@@ -110,8 +110,9 @@ static void M_WriteShotType(void)
 
 // Writes each ANM file with the first scripts that the builder holds, each
 // showing sprite 0 and stopping. A sprite of a later script is removed as
-// it spawns, which the menus' timers do not wait on. Also writes the stage,
-// the shot type and Reimu's stage 1 dialogue file, without scripts.
+// it spawns, which the menus' timers do not wait on. Also writes stages 1
+// and 2, the shot type and Reimu's dialogue files of both, without
+// scripts.
 static void M_WriteFiles(void)
 {
     ANM_BUILDER builder;

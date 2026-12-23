@@ -135,12 +135,19 @@ GUI_RESULT Gui_Update(void);
 // and its dialogue file. The rest stays for the next stage.
 void Gui_EndStage(void);
 
-// Starts the interface on a next stage after Gui_EndStage: loads the
-// logo ANM and the dialogue file of g_Session's stage, counts the stage's
-// frames from 0 and spawns the stage's captions as Gui_Register does, but
-// for the frame around the play area, which stays. The score, the panel
-// and the stage clear caption go on. Fails as Gui_Register does.
-RESULT Gui_StartStage(void);
+// Loads the interface of a next stage after Gui_EndStage: the logo ANM and
+// the dialogue file of g_Session's stage, and counts the stage's frames
+// from 0. The score, the panel and the stage clear caption go on. Fails as
+// Gui_Register does.
+RESULT Gui_LoadStage(void);
+
+// Spawns the captions of a next stage after Gui_LoadStage, as Gui_Register
+// does, but for the frame around the play area, which stays.
+void Gui_StartStage(void);
+
+// Sends the spell card's caption, and its children, interrupt 1, which
+// ends it, as a next stage starts.
+void Gui_EndCaption(void);
 
 // Removes the update element and frees the dialogue file.
 void Gui_Remove(void);

@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/th10/th10_menu_setup.h"
+#include "th10/anm.h"
 #include "th10/enemy/pool.h"
 #include "th10/menu.h"
 #include "th10/progress.h"
@@ -8,6 +9,7 @@
 #include "th10/scenes/gameplay.h"
 #include "th10/scenes/title.h"
 #include "th10/session.h"
+#include "th10/stage.h"
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
@@ -193,5 +195,30 @@ TEST(the_stage_runs_its_main_subroutine_on_its_first_calc)
     MenuSetup_Run(2);
     CHECK_EQ_INT(g_EnemyPool->count, 1);
     CHECK_EQ_INT(g_EnemyPool->spawned, 1);
+    MenuSetup_Stop();
+}
+
+TEST(a_next_stage_starts_on_its_30th_calc_as_the_stage_before_fades)
+{
+    M_StartEasy("next_stage");
+    MenuSetup_Run(2);
+    Scene_Notify(SCENE_EVENT_NEXT_STAGE);
+    for (int32_t i = 0; i < M_LAUNCH_TICKS && !g_Gameplay->switching; i++) {
+        MenuSetup_Run(1);
+    }
+    CHECK(g_Gameplay->switching);
+    CHECK_EQ_INT(g_Session->run.stage, STAGE_2);
+    MenuSetup_Run(30 - g_Gameplay->timer.current);
+    // Calcs 0 to 29 run no main enemy, and the stage before fades out.
+    CHECK(g_Gameplay->switching);
+    CHECK_EQ_INT(g_Gameplay->timer.current, 30);
+    CHECK_EQ_INT(g_EnemyPool->count, 0);
+    CHECK_EQ_INT(g_Stage->fade.state, STAGE_FADE_IN);
+    CHECK(Anm_GetFile(5) != nullptr);
+    MenuSetup_Run(1);
+    CHECK(!g_Gameplay->switching);
+    CHECK_EQ_INT(g_Gameplay->timer.current, 1);
+    CHECK_EQ_INT(g_EnemyPool->count, 1);
+    CHECK(Anm_GetFile(5) == nullptr);
     MenuSetup_Stop();
 }
