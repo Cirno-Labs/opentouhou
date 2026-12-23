@@ -73,6 +73,16 @@ size_t Th10Ecl_Build(
     const char *const *const includes, const int32_t include_count,
     const TH10_ECL_SUB *const subs, const int32_t sub_count)
 {
+    return Th10Ecl_BuildListing(
+        bytes, capacity, nullptr, 0, includes, include_count, subs, sub_count);
+}
+
+size_t Th10Ecl_BuildListing(
+    uint8_t *const bytes, const size_t capacity, const char *const *const anms,
+    const int32_t anm_count, const char *const *const includes,
+    const int32_t include_count, const TH10_ECL_SUB *const subs,
+    const int32_t sub_count)
+{
     M_OUT out = { .bytes = bytes, .capacity = capacity };
     M_PutI32(&out, 0x54504353);
     M_PutI32(&out, 0); // version and chunk size, filled below
@@ -82,9 +92,13 @@ size_t Th10Ecl_Build(
     for (int32_t i = 0; i < 4; i++) {
         M_PutI32(&out, 0);
     }
-    if (include_count > 0) {
+    if (anm_count > 0 || include_count > 0) {
         M_PutI32(&out, 0x4D494E41);
-        M_PutI32(&out, 0);
+        M_PutI32(&out, anm_count);
+        for (int32_t i = 0; i < anm_count; i++) {
+            M_PutText(&out, anms[i]);
+        }
+        M_Align(&out);
         M_PutI32(&out, 0x494C4345);
         M_PutI32(&out, include_count);
         for (int32_t i = 0; i < include_count; i++) {

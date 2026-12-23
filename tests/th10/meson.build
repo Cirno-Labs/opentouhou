@@ -70,7 +70,10 @@ th10_tests = {
     # Builds its ECL files, and also loads the retail ones in $TH10_DATA,
     # with that test skipped without it.
     'th10/enemy/ecl/file': {
-      'sources': th10_data + ['th10_ecl_builder.c'],
+      'sources': th10_data + [
+        'th10_anm_builder.c',
+        'th10_ecl_builder.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th10/enemy/ecl/move': {

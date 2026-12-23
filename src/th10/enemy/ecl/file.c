@@ -124,7 +124,10 @@ static RESULT M_LoadChunks(const M_FILE *const file, const int32_t end)
         const int32_t slot = ECL_ANM_SLOT_FIRST_LISTED + i;
         MUST(Anm_LoadCached(slot, M_Text(file, at)), "%s", M_Text(file, at));
         m_AnmSlots[i + 1] = slot;
-        m_AnmCount = i + 1;
+        // An included file may list fewer files: the count keeps them all.
+        if (m_AnmCount < i + 1) {
+            m_AnmCount = i + 1;
+        }
         at += (int32_t)strlen(M_Text(file, at)) + 1;
     }
     at = (at + 3) & ~3;

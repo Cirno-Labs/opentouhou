@@ -34,6 +34,13 @@ size_t Th10Ecl_Build(
     uint8_t *out, size_t capacity, const char *const *includes,
     int32_t include_count, const TH10_ECL_SUB *subs, int32_t sub_count);
 
+// Like Th10Ecl_Build, with the ANM files anms in the ANIM chunk, which it
+// writes when either list holds files.
+size_t Th10Ecl_BuildListing(
+    uint8_t *out, size_t capacity, const char *const *anms, int32_t anm_count,
+    const char *const *includes, int32_t include_count,
+    const TH10_ECL_SUB *subs, int32_t sub_count);
+
 // Writes name as a length word and its NUL-padded bytes at words. Returns
 // the number of words written.
 int32_t Th10Ecl_PutName(ECL_ARG *words, const char *name);
