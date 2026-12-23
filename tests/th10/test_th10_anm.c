@@ -551,6 +551,28 @@ TEST(an_interrupt_reaches_a_vm_and_its_children)
     M_End();
 }
 
+TEST(placing_a_vm_moves_its_children_but_placing_a_child_moves_it_alone)
+{
+    M_Begin();
+    const int32_t s = AnmBuilder_BeginScript(m_Anm, 0);
+    M_Instr(s, M_STOP, 0, 0, 0, 0, 0, 0, 0);
+    AnmBuilder_End(m_Anm, s);
+    CHECK(Result_Log(M_Load("place_at"), LOG_LEVEL_ERROR));
+    const ANM_ID parent = Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, M_SLOT, 0, 4);
+    const ANM_ID child =
+        Anm_SpawnChild(Anm_Find(parent), ANM_SPAWN_PRIMARY_BACK, 0);
+    const VEC3 pos = { 10.0f, 20.0f, 0.0f };
+    Anm_PlaceAt(Anm_Find(parent), pos);
+    CHECK(Anm_Find(parent)->pos_offset.x == 10.0f);
+    CHECK(Anm_Find(child)->pos_offset.y == 20.0f);
+    CHECK(Anm_Find(parent)->pos.x == 0.0f);
+    const VEC3 other = { 30.0f, 40.0f, 0.0f };
+    Anm_PlaceAt(Anm_Find(child), other);
+    CHECK(Anm_Find(child)->pos_offset.x == 30.0f);
+    CHECK(Anm_Find(parent)->pos_offset.x == 10.0f);
+    M_End();
+}
+
 TEST(removing_or_freeing_a_file_removes_the_vms_that_run_it)
 {
     M_Begin();

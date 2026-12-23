@@ -358,7 +358,7 @@ static void M_Move(PLAYER *const player)
     if (marker == nullptr) {
         player->focus_vm = 0;
     } else {
-        marker->pos = Playfield_ToScreen(player->pos);
+        Anm_PlaceAt(marker, Playfield_ToScreen(player->pos));
     }
     if (!player->focused && (step.x != 0 || step.y != 0)) {
         M_ShiftHistory(player);
