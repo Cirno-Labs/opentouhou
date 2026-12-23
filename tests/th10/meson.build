@@ -116,6 +116,15 @@ th10_tests = {
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    # Builds its data files, and also runs the retail stages in $TH10_DATA,
+    # with that test skipped without it.
+    'th10/stage': {
+      'sources': th10_data + [
+        'th10_anm_builder.c',
+        '../gfx_recorder.c',
+      ],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
 }
 
 foreach name, t : th10_tests
