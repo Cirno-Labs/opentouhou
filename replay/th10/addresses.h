@@ -35,6 +35,11 @@
 // enables the game's update and draw tasks; the pair arrives in EAX.
 #define RETAIL_GAME_READY_CALL 0x00417c53
 #define RETAIL_RETIRE_CALLBACKS 0x00409e20
+// GameFrameAdvance's call of SoundManager::Update, a stdcall of (manager),
+// which takes the manager's queued commands only while it has a
+// DirectSound device.
+#define RETAIL_SOUND_UPDATE_CALL 0x0043943b
+#define RETAIL_SOUND_UPDATE 0x0043ddf0
 
 // Functions, each followed by its size.
 // FrameTimer::GetDelta, which GameFrameAdvance reads the clock through.
@@ -169,3 +174,21 @@ static_assert(offsetof(RETAIL_GAME, timer) == 0x10);
 static_assert(offsetof(RETAIL_GAME, flags) == 0x58);
 #define RETAIL_GAME_LOADING 0x4
 #define RETAIL_GAME_PTR (*(RETAIL_GAME *const volatile *)0x00477810)
+
+// The sound manager, at 0x492590: its DirectSound device and its queue of
+// music commands, a slot of which is free while its kind is 0. The game's
+// loading thread waits for the first slot to be taken.
+#define RETAIL_SOUND_COMMANDS 31
+typedef struct {
+    int32_t kind;
+    uint8_t pad_04[0x108];
+} RETAIL_SOUND_COMMAND;
+static_assert(sizeof(RETAIL_SOUND_COMMAND) == 0x10c);
+typedef struct {
+    uint8_t pad_0000[0x610];
+    void *direct_sound;
+    uint8_t pad_0614[0x1974];
+    RETAIL_SOUND_COMMAND commands[RETAIL_SOUND_COMMANDS];
+} RETAIL_SOUND_MANAGER;
+static_assert(offsetof(RETAIL_SOUND_MANAGER, direct_sound) == 0x610);
+static_assert(offsetof(RETAIL_SOUND_MANAGER, commands) == 0x1f88);
