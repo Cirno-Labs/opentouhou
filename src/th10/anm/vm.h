@@ -256,7 +256,9 @@ void Anm_RenewPresentation(ANM_VM *vm);
 // and visible, drawing from the game's generator, with no script.
 void Anm_InitVm(ANM_VM *vm);
 
-// Like Anm_StartScript, without the reset: vm keeps its other state.
+// Like Anm_StartScript, with a smaller reset: vm turns white, stops its
+// interpolations, takes back a horizontal flip into its scale and clears its
+// flags but shown; it keeps its other state.
 void Anm_ChangeScript(ANM_VM *vm, int32_t slot, int32_t script);
 
 // Resets vm with Anm_InitVm and starts script of the file in slot on it,

@@ -198,6 +198,33 @@ static void M_Clear(ANM_VM *const vm)
     Anm_RenewPresentation(vm);
 }
 
+// The reset that both the original's VM reset (0x00401de0) and its script
+// change (0x0043e8b0) do: white, no interpolation running, and its low flag
+// word set to visible, shown and rotation_changed alone.
+static void M_ResetLook(ANM_VM *const vm)
+{
+    vm->color = COLOR_WHITE;
+    vm->pos_interp.end_time = 0;
+    vm->color_interp.end_time = 0;
+    vm->alpha_interp.end_time = 0;
+    vm->rotation_interp.end_time = 0;
+    vm->scale_interp.end_time = 0;
+    vm->color2_interp.end_time = 0;
+    vm->alpha2_interp.end_time = 0;
+    vm->visible = true;
+    vm->shown = true;
+    vm->rotation_changed = true;
+    vm->scale_changed = false;
+    vm->blend_mode = ANM_BLEND_ALPHA;
+    vm->move_origin = false;
+    vm->flip_x = false;
+    vm->flip_y = false;
+    vm->flag_11 = false;
+    vm->stopped = false;
+    vm->follow_scroll = false;
+    vm->use_color2 = false;
+}
+
 void Anm_InitVm(ANM_VM *const vm)
 {
     const VEC3 pos_offset = vm->pos_offset;
@@ -205,13 +232,10 @@ void Anm_InitVm(ANM_VM *const vm)
     M_Clear(vm);
     vm->pos_offset = pos_offset;
     vm->layer = layer;
-    vm->color = COLOR_WHITE;
+    M_ResetLook(vm);
     vm->scale_x = 1.0f;
     vm->scale_y = 1.0f;
     vm->matrix = Mat4_Identity();
-    vm->visible = true;
-    vm->shown = true;
-    vm->rotation_changed = true;
     vm->time.previous = -999999;
     // The original's reset (0x00401de0) clears its flag 0x40000000 too.
     vm->game_random = true;
@@ -227,12 +251,16 @@ void Anm_ChangeScript(
     }
     vm->script_index = (int16_t)script;
     vm->file = slot;
-    vm->flip_x = false;
-    vm->flip_y = false;
+    // The original takes a horizontal flip, not a vertical one, back out of
+    // the scale before the reset, and starts the script hidden.
+    if (vm->flip_x) {
+        vm->scale_x = -vm->scale_x;
+    }
+    M_ResetLook(vm);
+    vm->visible = false;
     vm->script = &file->scripts[script];
     vm->pc = 0;
     FrameTimer_Reset(&vm->time);
-    vm->visible = false;
     Anm_Step(vm);
 }
 
