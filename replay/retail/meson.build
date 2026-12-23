@@ -93,6 +93,7 @@ retail_sources = files(
   'clock.c',
   'direct3d8.c',
   'direct3d9.c',
+  'fvf_dump.c',
   'iat.c',
   'overlay.c',
   'patch.c',
