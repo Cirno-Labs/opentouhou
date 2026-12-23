@@ -259,6 +259,10 @@ void BulletPool_FirePattern(const BULLET_SHOOTER *shooter);
 // cancel script and fades, outside it is freed.
 void BulletPool_ClearAll(void);
 
+// Cancels the bullets as BulletPool_ClearAll does but for those whose
+// countdown runs.
+void BulletPool_ClearAllButCountdown(void);
+
 // Cancels the flying or spawning bullets that touch a circle at pos of
 // radius, as BulletPool_ClearAll does.
 void BulletPool_ClearCircle(VEC3 pos, float radius);

@@ -2,6 +2,7 @@
 
 #include "th10/anm.h"
 #include "th10/bomb.h"
+#include "th10/bullet_pool.h"
 #include "th10/buttons.h"
 #include "th10/effect_pool.h"
 #include "th10/enemy/pool.h"
@@ -10,6 +11,7 @@
 #include "th10/gui.h"
 #include "th10/hint.h"
 #include "th10/item_pool.h"
+#include "th10/laser_pool.h"
 #include "th10/player/shot_type.h"
 #include "th10/player/shots.h"
 #include "th10/playfield.h"
@@ -41,6 +43,11 @@
 #define M_RESPAWN_Y 48000
 #define M_RESPAWN_RISE 8000 // over the 60 frames of the respawn
 #define M_RESPAWN_FRAMES 60
+// The respawn clears a circle growing from 64 by a 60th of 1024 a frame
+// for 30 frames, a quarter of it even of countdown bullets, then all.
+#define M_RESPAWN_CLEAR_FRAMES 30
+#define M_RESPAWN_CLEAR_RADIUS 64.0
+#define M_RESPAWN_CLEAR_GROWTH 17.066668f
 #define M_HIT_FRAMES 8
 #define M_DYING_FRAMES 30
 #define M_DEATH_POWER_FRAME 3
@@ -378,6 +385,16 @@ static void M_UpdateRespawning(PLAYER *const player)
     }
     M_ShiftHistory(player);
     player->history[0] = player->fixed_pos;
+    if (frame >= M_RESPAWN_CLEAR_FRAMES) {
+        BulletPool_ClearAllButCountdown();
+        LaserPool_CancelAll();
+        return;
+    }
+    const double growth = (double)frame * M_RESPAWN_CLEAR_GROWTH;
+    const float radius = (float)(growth + M_RESPAWN_CLEAR_RADIUS);
+    BulletPool_ClearCircleButCountdown(player->death_pos, radius, false);
+    BulletPool_ClearCircle(player->death_pos, radius * 0.25f);
+    LaserPool_CutCircle(player->death_pos, radius);
 }
 
 static void M_UpdateDying(PLAYER *const player)

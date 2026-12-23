@@ -848,6 +848,15 @@ void BulletPool_ClearAll(void)
     }
 }
 
+void BulletPool_ClearAllButCountdown(void)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        if (m_Pool.bullets[i].countdown == 0) {
+            M_Cancel(&m_Pool.bullets[i]);
+        }
+    }
+}
+
 // Cancels the bullets that touch a circle at pos of radius, dropping an
 // item for each in the play area with to_items.
 static void M_ClearCircle(
