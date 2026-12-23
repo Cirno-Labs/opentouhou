@@ -48,7 +48,7 @@ src/stg/       what the shooting games share beyond core
 src/pc98/      PC-98 audio chips, music formats, driver playback and
                the scene stack
 src/thXX/      one directory per game
-src/thcrap/    the thcrap adapter: patches as mods of th06-th09
+src/thcrap/    the thcrap adapter: patches as mods of th06-th10
 src/othpatch/  the patch downloader and updater, a program on core
 ```
 
