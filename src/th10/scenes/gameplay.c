@@ -2,12 +2,16 @@
 
 #include "th10/anm.h"
 #include "th10/bomb.h"
+#include "th10/bullet_pool.h"
 #include "th10/buttons.h"
 #include "th10/effect_pool.h"
+#include "th10/enemy/ecl/file.h"
+#include "th10/enemy/pool.h"
 #include "th10/game_time.h"
 #include "th10/gui.h"
 #include "th10/hint.h"
 #include "th10/item_pool.h"
+#include "th10/laser_pool.h"
 #include "th10/player.h"
 #include "th10/progress.h"
 #include "th10/replay.h"
@@ -23,6 +27,7 @@
 #include <string.h>
 
 #define M_CALC_PRIORITY 10
+#define M_MAIN_SUB "main"
 
 // The calc from which faith drains, outside bosses.
 #define M_FAITH_DECAY_FRAME 90
@@ -66,8 +71,9 @@ static void M_NewGame(void)
 
 // Loads the stage in its loading order: the game's counters, the replay's
 // recording or playback, the background, the effects, the bomb, the player,
-// the items, the interface and its popups, the hints and the demo sign, then
-// stops the title's music outside demos.
+// the bullets, the items, the lasers, the enemies, the interface and its
+// popups, the hints and the demo sign, then stops the title's music outside
+// demos.
 static RESULT M_StartStage(void)
 {
     GameTime_Resume();
@@ -83,7 +89,10 @@ static RESULT M_StartStage(void)
     MUST(EffectPool_Register(), "effects");
     MUST(Bomb_Register(), "bomb");
     MUST(Player_Register(), "player");
+    MUST(BulletPool_Register(), "bullets");
     MUST(ItemPool_Register(), "items");
+    MUST(LaserPool_Register(), "lasers");
+    MUST(EnemyPool_Register(g_Session->run.stage), "enemies");
     MUST(Gui_Register(), "interface");
     MUST(Gui_RegisterDraw(), "interface");
     MUST(Gui_RegisterPopups(), "score popups");
@@ -99,11 +108,14 @@ static RESULT M_StartStage(void)
     return OK;
 }
 
-// Runs the stage's first calc: starts the stage's inputs and the stage's
+// Runs the stage's first calc: starts the stage's inputs, spawns the enemy
+// that runs the stage's main subroutine at the origin, and starts the stage's
 // song.
 static void M_StartFirstCalc(void)
 {
     Replay_StartStage();
+    const ENEMY_SPAWN spawn = {};
+    EnemyPool_Spawn(&spawn, EnemyEcl_FindSub(M_MAIN_SUB));
     if (g_Session->run.in_demo) {
         return;
     }
@@ -185,7 +197,10 @@ static void M_Remove(void)
     Gui_RemovePopups();
     Gui_RemoveDraw();
     Gui_Remove();
+    EnemyPool_Remove();
+    LaserPool_Remove();
     ItemPool_Remove();
+    BulletPool_Remove();
     Player_Remove();
     Bomb_Remove();
     Stage_Remove();

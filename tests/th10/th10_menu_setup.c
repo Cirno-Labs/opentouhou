@@ -6,6 +6,7 @@
 #include "tests/test_dir.h"
 #include "tests/th10/th10_anm_builder.h"
 #include "tests/th10/th10_data.h"
+#include "tests/th10/th10_ecl_builder.h"
 #include "th10/anm.h"
 #include "th10/game.h"
 #include "th10/saves.h"
@@ -72,6 +73,24 @@ static void M_WriteStage(void)
     Th10Data_WriteFile(m_Directory, "stage02.std", std, sizeof(std));
 }
 
+// Writes stage01.ecl and stage02.ecl: a main that waits.
+static void M_WriteEnemies(void)
+{
+    static const TH10_ECL_INSTR main[] = {
+        {
+            .opcode = ECL_OP_WAIT,
+            .arg_count = 1,
+            .word_count = 1,
+            .words = { { 100000 } },
+        },
+    };
+    static const TH10_ECL_SUB subs[] = { { "main", main, 1 } };
+    uint8_t ecl[256] = {};
+    const size_t size = Th10Ecl_Build(ecl, sizeof(ecl), nullptr, 0, subs, 1);
+    Th10Data_WriteFile(m_Directory, "stage01.ecl", ecl, size);
+    Th10Data_WriteFile(m_Directory, "stage02.ecl", ecl, size);
+}
+
 // Writes pl00a.sht: Reimu A's speeds and ten lists without shots.
 static void M_WriteShotType(void)
 {
@@ -109,6 +128,7 @@ static void M_WriteFiles(void)
         AnmBuilder_WriteFile(&builder, m_Directory, m_Files[i]);
     }
     M_WriteStage();
+    M_WriteEnemies();
     M_WriteShotType();
     const uint8_t no_dialogue[4] = {};
     Th10Data_WriteFile(m_Directory, "st01_00.msg", no_dialogue, 4);

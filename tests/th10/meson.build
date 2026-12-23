@@ -9,6 +9,7 @@ th10_data = [
 ]
 th10_menu = th10_data + [
   'th10_anm_builder.c',
+  'th10_ecl_builder.c',
   'th10_menu_setup.c',
   '../gfx_recorder.c',
 ]
