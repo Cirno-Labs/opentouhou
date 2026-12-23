@@ -109,8 +109,8 @@ struct PLAYER {
 
     PLAYER_DAMAGE_SOURCE damage_sources[PLAYER_DAMAGE_SOURCE_COUNT];
     PLAYER_POINT history[PLAYER_HISTORY_COUNT];
-    // Set once a death left no life: the player stays dying, as the
-    // continue menu is not ported.
+    // Set once a death left no life: the player stays dying, and gameplay
+    // opens the game over.
     bool out_of_lives;
 
     SHOT_TYPE shot_type; // of the run's character and shot type

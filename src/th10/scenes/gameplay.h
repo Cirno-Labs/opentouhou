@@ -19,7 +19,8 @@ typedef struct {
 extern const GAMEPLAY *const g_Gameplay;
 
 // Runs the stage at calc priority 10. From its 30th calc on, outside
-// demos, the menu button opens the pause, which freezes the stage. Its begin
+// demos, the menu button opens the pause, which freezes the stage. A player
+// out of lives freezes it too and opens the game over. Its begin
 // loads the stage in sequence, as the original's loading thread does: a new
 // game's counters, the replay's recording or playback, the background, the
 // effects, the player, the interface and the hints, then the music. A

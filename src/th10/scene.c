@@ -3,6 +3,7 @@
 #include "th10/loading.h"
 #include "th10/menu.h"
 #include "th10/scenes/ending.h"
+#include "th10/scenes/game_over.h"
 #include "th10/scenes/gameplay.h"
 #include "th10/scenes/music_room.h"
 #include "th10/scenes/options.h"
@@ -19,11 +20,17 @@
 #define M_CALC_PRIORITY 1
 
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
-    [SCENE_TITLE] = &g_SceneTitle,       [SCENE_SELECT] = &g_SceneSelect,
-    [SCENE_OPTIONS] = &g_SceneOptions,   [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
-    [SCENE_REPLAYS] = &g_SceneReplays,   [SCENE_SCORES] = &g_SceneScores,
-    [SCENE_GAMEPLAY] = &g_SceneGameplay, [SCENE_PAUSE] = &g_ScenePause,
+    [SCENE_TITLE] = &g_SceneTitle,
+    [SCENE_SELECT] = &g_SceneSelect,
+    [SCENE_OPTIONS] = &g_SceneOptions,
+    [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom,
+    [SCENE_REPLAYS] = &g_SceneReplays,
+    [SCENE_SCORES] = &g_SceneScores,
+    [SCENE_GAMEPLAY] = &g_SceneGameplay,
+    [SCENE_PAUSE] = &g_ScenePause,
     [SCENE_ENDING] = &g_SceneEnding,
+    [SCENE_GAME_OVER] = &g_SceneGameOver,
+    [SCENE_SCORE_ENTRY] = &g_SceneScoreEntry,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
@@ -44,6 +51,7 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_SCORES] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_GAMEPLAY] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_PAUSE, .push = SCENE_PAUSE },
+        { .on = SCENE_EVENT_OUT_OF_LIVES, .push = SCENE_GAME_OVER },
         { .on = SCENE_EVENT_RETRY, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_ABORT_GAME, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_GAME_CLEAR, .switch_to = SCENE_ENDING },
@@ -53,6 +61,10 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_ENDING] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE }),
+    [SCENE_GAME_OVER] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_ENTER_SCORE, .push = SCENE_SCORE_ENTRY }),
+    [SCENE_SCORE_ENTRY] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
 };
 
 // Names the modes of the main element: the boot, the loading screen, then

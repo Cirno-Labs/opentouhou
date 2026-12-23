@@ -20,6 +20,8 @@ enum SCENE : int32_t {
     SCENE_GAMEPLAY,
     SCENE_PAUSE, // over gameplay
     SCENE_ENDING, // replaces gameplay
+    SCENE_GAME_OVER, // over gameplay
+    SCENE_SCORE_ENTRY, // over the game over
     SCENE_COUNT,
 };
 
@@ -35,12 +37,14 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_SHUTDOWN, // the program ends
     SCENE_EVENT_RESET,
     SCENE_EVENT_PAUSE,
+    SCENE_EVENT_OUT_OF_LIVES,
     SCENE_EVENT_RESUME_GAME,
     SCENE_EVENT_ABORT_GAME, // back to the title
     // Plays the run again; carries a SCENE_EVENT_START_ARGS.
     SCENE_EVENT_RETRY,
     SCENE_EVENT_GAME_CLEAR, // the last stage is cleared: the ending plays
-    // The ending is over; the run's score is to be entered.
+    // The run's score is to be entered: after the ending, or from the game
+    // over.
     SCENE_EVENT_ENTER_SCORE,
 };
 
