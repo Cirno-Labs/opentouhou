@@ -779,6 +779,32 @@ TEST(no_power_fires_one_shot_every_third_frame)
     M_Teardown();
 }
 
+// A shot leaves the play area by its sprite's width across and its
+// height down, as 0x00428280 measures it.
+TEST(a_shot_leaves_by_its_width_across_and_height_down)
+{
+    M_Setup("shot_margins", 0);
+    M_Run((BUTTONS_SAMPLE) {}, 61);
+    M_Run((BUTTONS_SAMPLE) { .shoot = true }, 1);
+    static PLAYER player;
+    player = *g_Player;
+    PLAYER_BULLET *const bullet = &player.bullets[0];
+    CHECK_EQ_INT(bullet->state, PLAYER_BULLET_FLYING);
+    ANM_VM *const vm = Anm_Find(bullet->vm);
+    CHECK(vm != nullptr);
+    vm->sprite_width = 64.0f;
+    vm->sprite_height = 16.0f;
+    bullet->speed = 0.0f;
+    FrameTimer_Set(&bullet->timer, 10);
+    bullet->pos = (VEC3) { 232.0f, 200.0f, 0.0f };
+    Player_UpdateShots(&player);
+    CHECK_EQ_INT(bullet->state, PLAYER_BULLET_FLYING);
+    bullet->pos = (VEC3) { 0.0f, -20.0f, 0.0f };
+    Player_UpdateShots(&player);
+    CHECK_EQ_INT(bullet->state, PLAYER_BULLET_FREE);
+    M_Teardown();
+}
+
 // A replay plays the recorded buttons over the live ones, which the
 // player does not read.
 TEST(the_player_fires_on_the_play_buttons_and_not_the_live_ones)
