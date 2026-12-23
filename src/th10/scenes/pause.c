@@ -2,6 +2,7 @@
 
 #include "th10/anm.h"
 #include "th10/buttons.h"
+#include "th10/gui.h"
 #include "th10/scenes/gameplay.h"
 #include "th10/session.h"
 #include "th10/sound.h"
@@ -11,7 +12,6 @@
 #include <string.h>
 
 #define M_CALC_PRIORITY 1
-#define M_FRONT_SLOT 6 // front.anm, which th10/loading loads
 #define M_LAYER 15 // of the menu's sprites
 #define M_BACKGROUND_SCRIPT 121 // the menu's background in front.anm
 #define M_QUIT_CHILD 116 // the background's child that confirms a return
@@ -67,7 +67,7 @@ static void M_SetPhase(const M_PHASE phase)
 
 static void M_InterruptChild(const int32_t child, const int16_t interrupt)
 {
-    const ANM_FILE *const file = Anm_GetFile(M_FRONT_SLOT);
+    const ANM_FILE *const file = Anm_GetFile(GUI_SLOT);
     ANM_VM *vm = Anm_Find(m_Pause.background);
     if (file == nullptr || child >= file->script_count) {
         return;
@@ -221,7 +221,7 @@ static RESULT M_Begin(const SCENE from)
     memset(&m_Pause, 0, sizeof(m_Pause));
     m_Pause.entry_count = g_Session->run.in_replay ? 2 : 3;
     m_Pause.background = Anm_Spawn(
-        ANM_SPAWN_SECONDARY_BACK, M_FRONT_SLOT, M_BACKGROUND_SCRIPT, M_LAYER);
+        ANM_SPAWN_SECONDARY_BACK, GUI_SLOT, M_BACKGROUND_SCRIPT, M_LAYER);
     Anm_Interrupt(m_Pause.background, 3);
     Sound_PauseMusic();
     Sound_PlayEffect(SOUND_EFFECT_PAUSE);
