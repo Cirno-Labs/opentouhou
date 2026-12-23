@@ -11,6 +11,7 @@
 #include "th10/enemy/ecl/vars.h"
 #include "th10/enemy/pool.h"
 #include "th10/game_time.h"
+#include "th10/gui.h"
 #include "th10/render.h"
 #include "th10/session.h"
 #include "th10/sound.h"
@@ -26,8 +27,8 @@ static uint8_t m_Bytes[4096] = {};
 static char *m_Directory;
 
 // Registers the bullet and enemy pools with a bullet.anm whose script 0
-// stops on an 8 by 8 sprite, and an ECL file of subs, and spawns an enemy
-// at (0, 100) running main.
+// stops on an 8 by 8 sprite, and an ECL file of main and a sub "next" that
+// waits, and spawns an enemy at (0, 100) running main.
 static ENEMY *M_Spawn(
     const char *const case_name, const TH10_ECL_INSTR *const main,
     const int32_t count)
@@ -44,10 +45,21 @@ static ENEMY *M_Spawn(
     m_Directory = TestDir_Prepare(case_name);
     Th10Data_WriteArchive(m_Directory, &m_Version, 1);
     AnmBuilder_WriteFile(&builder, m_Directory, "bullet.anm");
-    const TH10_ECL_SUB subs[] = { { "main", main, count } };
+    static const TH10_ECL_INSTR next[] = {
+        {
+            .opcode = ECL_OP_WAIT,
+            .arg_count = 1,
+            .word_count = 1,
+            .words = { { 1000 } },
+        },
+    };
+    const TH10_ECL_SUB subs[] = {
+        { "main", main, count },
+        { "next", next, 1 },
+    };
     Th10Data_WriteFile(
         m_Directory, "stage01.ecl", m_Bytes,
-        Th10Ecl_Build(m_Bytes, sizeof(m_Bytes), nullptr, 0, subs, 1));
+        Th10Ecl_Build(m_Bytes, sizeof(m_Bytes), nullptr, 0, subs, 2));
     GfxRecorder_Start();
     CHECK(Result_Log(Th10Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GameTime_Resume();
@@ -195,5 +207,73 @@ TEST(screen_effect_shakes_the_screen)
     }
     CHECK(shook);
     Render_SetShake((VEC2) {});
+    M_Teardown();
+}
+
+TEST(boss_opcodes_mark_the_gauge_and_show_the_lives)
+{
+    TH10_ECL_INSTR section = M_Int3(ECL_OP_SET_BOSS_SECTION, 1, 0, 5);
+    section.words[1].f = 30.0f;
+    const TH10_ECL_INSTR main[] = {
+        M_Int3(ECL_OP_SET_LIFE, 120, 0, 0),
+        section,
+        M_Int3(ECL_OP_SET_BOSS_LIVES, 2, 0, 0),
+        M_At(1, M_Int3(ECL_OP_SET_LIFE, 60, 0, 0)),
+        m_Wait,
+    };
+    M_Spawn("th10/enemy/ecl/world/boss_gauge", main, 5);
+    CHECK(g_Gui->boss_sections[1].ratio == 0.25f);
+    CHECK_EQ_INT(g_Gui->boss_sections[1].color, 5);
+    CHECK_EQ_INT(g_Gui->boss_lives, 2);
+    Chain_RunCalc();
+    Chain_RunCalc();
+    CHECK(g_Gui->boss_sections[1].ratio == 0.0f);
+    CHECK_EQ_INT(g_Gui->boss_sections[1].color, 0);
+    M_Teardown();
+}
+
+TEST(interrupt_opcodes_bind_the_subs_and_reset_the_timer)
+{
+    TH10_ECL_INSTR bind = M_Int3(ECL_OP_SET_INTERRUPT, 2, 40, 600);
+    bind.arg_count = 4;
+    bind.word_count = 3 + Th10Ecl_PutName(&bind.words[3], "main");
+    TH10_ECL_INSTR callback = M_Int3(ECL_OP_SET_TIME_CALLBACK, 2, 0, 0);
+    callback.arg_count = 2;
+    callback.word_count = 1 + Th10Ecl_PutName(&callback.words[1], "next");
+    const TH10_ECL_INSTR life = M_Int3(ECL_OP_SET_LIFE, 100, 0, 0);
+    const TH10_ECL_INSTR reset = M_At(3, M_Int3(ECL_OP_RESET_TIMER, 0, 0, 0));
+    const TH10_ECL_INSTR main[] = { life, bind, callback, reset, m_Wait };
+    const ENEMY *const enemy =
+        M_Spawn("th10/enemy/ecl/world/interrupt", main, 5);
+    const ENEMY_INTERRUPT *const interrupt = &enemy->interrupts[2];
+    CHECK_EQ_INT(interrupt->life, 40);
+    CHECK_EQ_INT(interrupt->time, 600);
+    CHECK_EQ_INT(interrupt->life_sub, EnemyEcl_FindSub("main"));
+    CHECK_EQ_INT(interrupt->time_sub, EnemyEcl_FindSub("next"));
+    for (int32_t i = 0; i < 4; i++) {
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(enemy->timer.current, 1);
+    M_Teardown();
+}
+
+TEST(wait_boss_clear_waits_while_boss_0_is_set)
+{
+    const TH10_ECL_INSTR main[] = {
+        M_Int3(ECL_OP_SET_BOSS, 0, 0, 0),
+        M_Int3(ECL_OP_WAIT_BOSS_CLEAR, 0, 0, 0),
+        M_Int3(ECL_OP_SET_SCORE_MODE, 3, 0, 0),
+        m_Wait,
+    };
+    Session_Reset();
+    const ENEMY *const enemy =
+        M_Spawn("th10/enemy/ecl/world/wait_boss", main, 4);
+    Chain_RunCalc();
+    const int32_t wait = EnemyEcl_GetSub(EnemyEcl_FindSub("main"))->first + 1;
+    CHECK_EQ_INT(enemy->script.root.pc, wait);
+    CHECK_EQ_INT(g_Session->score_mode, 0);
+    EnemyPool_AssignBoss(0, nullptr);
+    Chain_RunCalc();
+    CHECK_EQ_INT(g_Session->score_mode, 3);
     M_Teardown();
 }

@@ -126,12 +126,19 @@
     X(SET_MAIN_DROP,          0x14a, SetMainDrop,         -1)         \
     X(SET_LIFE,               0x14b, SetLife,             -1)         \
     X(SET_BOSS,               0x14c, SetBoss,             -1)         \
+    X(RESET_TIMER,            0x14d, ResetTimer,          -1)         \
+    X(SET_INTERRUPT,          0x14e, SetInterrupt,        3)          \
     X(SET_INVULNERABLE_TIMER, 0x14f, SetInvulnerableTimer,-1)         \
     X(PLAY_SOUND,             0x150, PlaySound,           -1)         \
     X(SCREEN_EFFECT,          0x151, ShakeScreen,         -1)         \
+    X(WAIT_BOSS_CLEAR,        0x154, WaitBossClear,       -1)         \
+    X(SET_TIME_CALLBACK,      0x155, SetTimeCallback,     1)          \
+    X(SET_SCORE_MODE,         0x158, SetScoreMode,        -1)         \
     X(SET_SHOOT_RANGE,        0x15a, SetShotRange,        -1)         \
+    X(SET_BOSS_SECTION,       0x15b, SetBossSection,      -1)         \
     X(SELECT_BY_DIFFICULTY_INT,0x163, SelectByDifficulty, -1)         \
     X(SELECT_BY_DIFFICULTY_FLOAT,0x164,SelectByDifficulty, -1)        \
+    X(SET_BOSS_LIVES,         0x168, SetBossLives,        -1)         \
     X(RESET_SHOOTER,          0x190, ResetShooter,        -1)         \
     X(FIRE,                   0x191, Fire,                -1)         \
     X(SET_SHOT_TYPE,          0x192, SetShotType,         -1)         \
@@ -178,17 +185,11 @@
     X(MOVE_ORBIT_TIME_ABS,       0x121, -1)                           \
     X(MOVE_ORBIT_REL,            0x122, -1)                           \
     X(MOVE_ORBIT_TIME_REL,       0x123, -1)                           \
-    X(RESET_TIMER,               0x14d, -1)                           \
-    X(BIND_INTERRUPT,            0x14e, 3)                            \
     X(STAGE_CLEAR_BONUS,         0x152, -1)                           \
     X(WAIT_DIALOGUE,             0x153, -1)                           \
-    X(WAIT_BOSS_CLEAR,           0x154, -1)                           \
-    X(SET_INTERRUPT_CURSOR,      0x155, 1)                            \
     X(SPELL_START,               0x156, -1)                           \
     X(SPELL_END,                 0x157, -1)                           \
-    X(SET_SCORE_MODE,            0x158, -1)                           \
     X(KILL_ALL_ENEMIES,          0x159, -1)                           \
-    X(SET_LIFE_MARKER,           0x15b, -1)                           \
     X(SPELL_START_ALT,           0x15c, -1)                           \
     X(SELECT_BY_RANK_FLOAT_3,    0x15d, -1)                           \
     X(SELECT_BY_RANK_FLOAT_5,    0x15e, -1)                           \
@@ -199,7 +200,6 @@
     X(SPELL_START_DIFFICULTY,    0x165, -1)                           \
     X(SPELL_START_DIFFICULTY_1,  0x166, -1)                           \
     X(SPELL_START_DIFFICULTY_2,  0x167, -1)                           \
-    X(SET_GUI_STATE,             0x168, -1)                           \
     X(SET_CONTACT_TIMER,         0x169, -1)                           \
     X(MARK_SPELL,                0x16a, -1)                           \
     X(STOP_SPELL_ANIMATION,      0x16b, -1)                           \

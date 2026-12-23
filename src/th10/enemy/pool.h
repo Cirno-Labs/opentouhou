@@ -20,6 +20,7 @@
 #define ENEMY_BOSS_COUNT 8
 #define ENEMY_DROP_COUNT 12 // the item types that drop, by ITEM_TYPE
 #define ENEMY_SHOOTER_COUNT 8
+#define ENEMY_INTERRUPT_COUNT 8
 
 // Names the bits of ENEMY's flags, which the scripts set and clear as a
 // word.
@@ -63,6 +64,16 @@ typedef struct {
     int32_t counts[ENEMY_DROP_COUNT];
     VEC2 spread;
 } ENEMY_DROPS;
+
+// Holds an interrupt of a boss's script: once the life falls to life, or
+// once the timer reaches time, the script starts over at life_sub or
+// time_sub with the life set to life.
+typedef struct {
+    int32_t life; // -1 once it ran, or for none
+    int32_t time; // in frames, 0 or below for none
+    int32_t life_sub;
+    int32_t time_sub;
+} ENEMY_INTERRUPT;
 
 typedef struct ENEMY {
     struct ENEMY *next; // in spawn order
@@ -113,6 +124,9 @@ typedef struct ENEMY {
     int32_t flash_frames; // the frames until a hit sounds again
     uint32_t flags; // ENEMY_FLAG
     int32_t boss_index; // the boss slot it holds while ENEMY_FLAG_BOSS
+    // Only the first bound one checks the life, and the first bound one
+    // with a time the timer.
+    ENEMY_INTERRUPT interrupts[ENEMY_INTERRUPT_COUNT];
     // The patterns its scripts set up and fire, each from final.pos plus
     // its offset.
     BULLET_SHOOTER shooters[ENEMY_SHOOTER_COUNT];
