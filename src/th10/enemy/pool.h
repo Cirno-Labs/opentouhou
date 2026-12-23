@@ -31,12 +31,14 @@ typedef enum {
     ENEMY_FLAG_NO_DAMAGE = 0x8,
     ENEMY_FLAG_INTANGIBLE = 0x10,
     ENEMY_FLAG_INVINCIBLE = 0x40,
+    ENEMY_FLAG_SWEPT = 0x80, // EnemyPool_KillAll takes it all the same
     ENEMY_FLAG_SEEN = 0x100, // has been in the play area
     ENEMY_FLAG_LIMITED = 0x200, // kept within limit
     ENEMY_FLAG_TICKED = 0x400, // has run this frame
     ENEMY_FLAG_MIRRORED = 0x800,
     ENEMY_FLAG_FACES = 0x1000, // turns its main sprite to its movement
     ENEMY_FLAG_HIT = 0x2000,
+    ENEMY_FLAG_SPARED = 0x4000, // EnemyPool_KillAll leaves it
     ENEMY_FLAG_BOSS = 0x8000,
     ENEMY_FLAG_TIMED_OUT = 0x10000, // the last spell ended on its timer
     ENEMY_FLAG_REMOVED = 0x20000, // leaves the list at its next update
@@ -188,6 +190,12 @@ ENEMY *EnemyPool_Spawn(const ENEMY_SPAWN *spawn, int32_t sub);
 // Makes enemy, or nullptr for none, the boss at index. Boss 0 shows on the
 // interface.
 void EnemyPool_AssignBoss(int32_t index, ENEMY *enemy);
+
+// Kills every enemy with its death effect, but no sound or drops: each
+// leaves the list at its next update. Intangible, invincible and spared
+// enemies and bosses live on unless swept. Then counts a frame of the
+// pool's, as an update does.
+void EnemyPool_KillAll(void);
 
 // Shows or hides sprite slot of enemy, and the children of its VM unless
 // that VM is a child itself.

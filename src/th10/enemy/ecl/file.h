@@ -140,6 +140,7 @@
     X(SPELL_START,            0x156, StartSpell,          -1)         \
     X(SPELL_END,              0x157, EndSpell,            -1)         \
     X(SET_SCORE_MODE,         0x158, SetScoreMode,        -1)         \
+    X(KILL_ALL_ENEMIES,       0x159, ClearEnemies,        -1)         \
     X(SET_SHOOT_RANGE,        0x15a, SetShotRange,        -1)         \
     X(SET_BOSS_SECTION,       0x15b, SetBossSection,      -1)         \
     X(SPELL_START_ALT,        0x15c, StartSpell,          -1)         \
@@ -196,7 +197,6 @@
     X(EFFECT_ROTATED,            0x111, -1)                           \
     X(STAGE_CLEAR_BONUS,         0x152, -1)                           \
     X(WAIT_DIALOGUE,             0x153, -1)                           \
-    X(KILL_ALL_ENEMIES,          0x159, -1)                           \
     X(SELECT_BY_RANK_FLOAT_3,    0x15d, -1)                           \
     X(SELECT_BY_RANK_FLOAT_5,    0x15e, -1)                           \
     X(LERP_BY_RANK_FLOAT,        0x15f, -1)                           \

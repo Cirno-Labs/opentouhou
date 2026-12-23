@@ -48,3 +48,11 @@ ECL_STEP EnemyEcl_SetGameSpeed(
     GameTime_SlowDown(EnemyEcl_GetFloatArg(enemy, instr, 0));
     return ECL_STEP_NEXT;
 }
+
+// Kills the enemies (EnemyPool_KillAll).
+ECL_STEP EnemyEcl_ClearEnemies(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    EnemyPool_KillAll();
+    return ECL_STEP_NEXT;
+}
