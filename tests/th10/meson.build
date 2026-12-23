@@ -128,6 +128,14 @@ th10_tests = {
     'th10/progress': {},
     'th10/replay': {},
     'th10/saves': {},
+    # Builds its scripts, and also loads the retail ones in $TH10_DATA,
+    # with that test skipped without it.
+    'th10/scenes/ending': {
+      'part': 'th10_ending',
+      'sources': th10_menu,
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
+    },
     'th10/scenes/gameplay': {
       'part': 'th10_gameplay',
       'sources': th10_menu,

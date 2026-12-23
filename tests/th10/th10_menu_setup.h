@@ -3,6 +3,7 @@
 #include "th10/buttons.h"
 #include "th10/menu.h"
 
+#include <stddef.h>
 #include <stdint.h>
 
 // Runs th10's boot, its loading screen and the title, with the scenes
@@ -16,6 +17,10 @@ extern const BUTTONS_SAMPLE g_MenuNoInput;
 void MenuSetup_Start(const char *case_name);
 
 void MenuSetup_Stop(void);
+
+// Writes a copy of size bytes of data as the loose file name at the next
+// MenuSetup_Start; name must outlive it.
+void MenuSetup_AddFile(const char *name, const void *data, size_t size);
 
 // Runs one tick with input, which must keep the game running.
 void MenuSetup_Tick(BUTTONS_SAMPLE input);
