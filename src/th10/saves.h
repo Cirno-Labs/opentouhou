@@ -74,14 +74,16 @@ typedef struct {
     SPELL_CARD_HISTORY spell_cards[SPELL_CARD_COUNT];
 } SCORE_RECORD;
 
-// Holds the "ST" record: the name entered last, the shots that cleared
-// the game, which opens Extra to them, and the tracks heard, numbered as
-// in musiccmt.txt.
+// Holds the "ST" record: the name entered last, the endings each shot saw
+// (cleared: the good one, which opens Extra to it), whether any good ending
+// was seen, and the tracks heard, numbered as in musiccmt.txt.
 typedef struct {
     uint8_t last_name[HIGH_SCORE_NAME_BYTES];
-    uint8_t reserved_15[7];
+    uint8_t reserved_15;
+    bool bad_endings[CHARACTER_COUNT][SHOT_TYPE_COUNT];
     bool cleared[CHARACTER_COUNT][SHOT_TYPE_COUNT];
-    uint8_t reserved_22[4];
+    bool any_cleared;
+    uint8_t reserved_23[3];
     bool bgm_heard[SCORE_BGM_COUNT];
     uint16_t random[SCORE_RANDOM_COUNT];
     uint8_t reserved_446[2];

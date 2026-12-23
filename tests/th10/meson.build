@@ -125,6 +125,7 @@ th10_tests = {
       'sources': th10_data + ['th10_anm_builder.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th10/progress': {},
     'th10/replay': {},
     'th10/saves': {},
     'th10/scenes/gameplay': {

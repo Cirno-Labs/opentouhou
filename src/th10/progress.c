@@ -57,9 +57,10 @@ void Progress_CountPlayFrame(const int32_t character, const int32_t shot_type)
 void Progress_OpenAllPractice(void)
 {
     SCORE_SETTINGS *const settings = &m_Progress.settings;
-    memset(settings->reserved_15 + 1, 1, sizeof(settings->reserved_15) - 1);
+    memset(settings->bad_endings, true, sizeof(settings->bad_endings));
     memset(settings->cleared, true, sizeof(settings->cleared));
-    memset(settings->reserved_22, 1, sizeof(settings->reserved_22));
+    settings->any_cleared = true;
+    memset(settings->reserved_23, 1, sizeof(settings->reserved_23));
     for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
         SCORE_RECORD *const record = &m_Progress.records[shot];
         for (int32_t d = 0; d < DIFFICULTY_EXTRA; d++) {
@@ -80,6 +81,25 @@ bool Progress_HasAnyClear(void)
         }
     }
     return false;
+}
+
+bool Progress_MarkEnding(
+    const int32_t character, const int32_t shot_type, const bool good)
+{
+    SCORE_SETTINGS *const settings = &m_Progress.settings;
+    bool *seen = &settings->bad_endings[character][shot_type];
+    if (good) {
+        seen = &settings->cleared[character][shot_type];
+        settings->any_cleared = true;
+    }
+    const bool before = *seen;
+    *seen = true;
+    return before;
+}
+
+bool Progress_HasSeenGoodEnding(void)
+{
+    return m_Progress.settings.any_cleared;
 }
 
 void Progress_MarkBgmHeard(const int32_t bgm)

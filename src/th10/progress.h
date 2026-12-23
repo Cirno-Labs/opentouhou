@@ -42,5 +42,14 @@ bool Progress_HasAnyClear(void);
 // the spell record's key sequence does.
 void Progress_OpenAllPractice(void);
 
+// Marks the ending of character and shot type seen, the good one when
+// good, which also marks a good ending seen. Returns whether the shot had
+// seen that ending before.
+bool Progress_MarkEnding(int32_t character, int32_t shot_type, bool good);
+
+// Returns whether any shot saw its good ending, which lets the skip
+// button speed up the staff roll.
+bool Progress_HasSeenGoodEnding(void);
+
 // Records that track bgm played. Ignores a number past SCORE_BGM_COUNT.
 void Progress_MarkBgmHeard(int32_t bgm);
