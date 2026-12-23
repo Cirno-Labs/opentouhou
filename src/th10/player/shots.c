@@ -80,15 +80,7 @@ static void M_PlaceVm(const ANM_ID id, const VEC3 pos)
     if (vm == nullptr) {
         return;
     }
-    const VEC3 screen = Playfield_ToScreen(pos);
-    vm->pos_offset = screen;
-    if (vm->prev_child != nullptr) {
-        return;
-    }
-    for (ANM_VM *child = vm->next_child; child != nullptr;
-         child = child->next_child) {
-        child->pos_offset = screen;
-    }
+    Anm_PlaceAt(vm, Playfield_ToScreen(pos));
 }
 
 static ANM_ID M_Spawn(const ANM_SPAWN spawn, const int32_t script)

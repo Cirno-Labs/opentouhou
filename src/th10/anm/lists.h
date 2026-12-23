@@ -45,6 +45,10 @@ ANM_ID Anm_SpawnChild(ANM_VM *vm, ANM_SPAWN spawn, int32_t script);
 // Returns the VM of a list that id names, or nullptr for none.
 ANM_VM *Anm_Find(ANM_ID id);
 
+// Moves vm to pos by its pos_offset, and its children too unless it is a
+// child itself, as the original's moves from outside a script do.
+void Anm_PlaceAt(ANM_VM *vm, VEC3 pos);
+
 // Marks the VM that *id names for removal, with its children unless it is
 // a child itself, and sets *id to 0.
 void Anm_Remove(ANM_ID *id);

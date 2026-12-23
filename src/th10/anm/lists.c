@@ -159,6 +159,18 @@ ANM_VM *Anm_Find(const ANM_ID id)
     return nullptr;
 }
 
+void Anm_PlaceAt(ANM_VM *const vm, const VEC3 pos)
+{
+    vm->pos_offset = pos;
+    if (vm->prev_child != nullptr) {
+        return;
+    }
+    for (ANM_VM *child = vm->next_child; child != nullptr;
+         child = child->next_child) {
+        child->pos_offset = pos;
+    }
+}
+
 void Anm_Remove(ANM_ID *const id)
 {
     ANM_VM *const vm = Anm_Find(*id);
