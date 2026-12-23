@@ -5,6 +5,7 @@
 #include "th10/effect_pool.h"
 #include "th10/frame_timer.h"
 #include "th10/game_time.h"
+#include "th10/item_pool.h"
 #include "th10/player/shot_type.h"
 #include "th10/player/shots.h"
 #include "th10/render.h"
@@ -349,6 +350,7 @@ static void M_UpdateDying(PLAYER *const player)
     if (frame == M_DEATH_POWER_FRAME) {
         const int32_t power = g_Session->player.power - M_DEATH_POWER;
         Session_SetPower(power < 0 ? 0 : power);
+        ItemPool_DropDeathItems(player->pos);
         Player_RefreshOptions(player);
     }
     if (frame < M_DYING_FRAMES) {

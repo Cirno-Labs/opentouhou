@@ -43,6 +43,12 @@
 #define M_SOUND_COLLECT 20
 #define M_SOUND_POWER_UP 29
 #define M_SOUND_LIFE 44
+#define M_DEATH_ITEM_COUNT 7
+#define M_DEATH_ITEM_REACH 224.0f // above the position, where the fan aims
+#define M_DEATH_ITEM_SPREAD MATH_PI_RATIO(1, 28)
+#define M_DEATH_ITEM_START MATH_PI_RATIO(1, 8)
+#define M_DEATH_ITEM_SPEED 3.0f
+#define M_DEATH_ITEM_COLOR 0xffffff
 
 static ITEM_POOL m_Pool;
 const ITEM_POOL *const g_ItemPool = &m_Pool;
@@ -164,6 +170,18 @@ void ItemPool_Spawn(
     }
     Anm_StartScript(&item->vm, EFFECT_POOL_SLOT, script);
     item->vm.color = color;
+}
+
+void ItemPool_DropDeathItems(const VEC3 pos)
+{
+    const float angle = (float)atan2(-M_DEATH_ITEM_REACH, -pos.x);
+    for (int32_t i = 0; i < M_DEATH_ITEM_COUNT; i++) {
+        const float direction =
+            ((float)i * M_DEATH_ITEM_SPREAD + angle) - M_DEATH_ITEM_START;
+        const ITEM_TYPE type = i % 2 == 1 ? ITEM_BIG_POWER : ITEM_POWER;
+        ItemPool_Spawn(
+            pos, type, M_DEATH_ITEM_COLOR, direction, M_DEATH_ITEM_SPEED);
+    }
 }
 
 // Turns the power items into ITEM_SMALL_FAITH, thrown up where they were.
