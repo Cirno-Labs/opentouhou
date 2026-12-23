@@ -1,6 +1,7 @@
 #include "th10/player/shots.h"
 
 #include "th10/anm.h"
+#include "th10/bomb.h"
 #include "th10/buttons.h"
 #include "th10/frame_timer.h"
 #include "th10/game_time.h"
@@ -632,6 +633,7 @@ int32_t Player_CalcShotDamage(
             total += M_CalcBulletDamage(player, bullet, pos, min, max);
         }
     }
+    total += Bomb_CalcDamage(pos);
     for (int32_t i = 0; i < PLAYER_DAMAGE_SOURCE_COUNT; i++) {
         total += M_CalcSourceDamage(&player->damage_sources[i], pos);
     }

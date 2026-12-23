@@ -1,6 +1,7 @@
 #include "th10/player/character.h"
 
 #include "th10/anm.h"
+#include "th10/bomb.h"
 #include "th10/buttons.h"
 #include "th10/effect_pool.h"
 #include "th10/frame_timer.h"
@@ -40,6 +41,10 @@
 #define M_DEATH_POWER_FRAME 3
 #define M_DEATH_POWER 64
 #define M_POWER_PER_BOMB 20
+#define M_BOMB_INVULNERABLE 270
+#define M_DEATH_BOMB_INVULNERABLE 200
+#define M_DEATH_BOMB_STATE_FRAME 60
+#define M_BOMB_FAITH 3000
 #define M_FOCUS_FRAMES 4
 #define M_OPTION_EASE 30
 #define M_RANK_FRAMES 60
@@ -178,25 +183,18 @@ static void M_Die(PLAYER *const player)
     Session_AddRank(M_DEATH_RANK);
 }
 
-// Fails while bombs are not ported, when a bomb would start: with 1.00 of
-// power or more and the bomb button held.
-static RESULT M_Bomb(void)
+// Starts a bomb with 1.00 of power or more and the bomb button held, unless
+// one runs, and pays 1.00 of power for it. Returns whether it started.
+static bool M_TryBomb(PLAYER *const player)
 {
-    const bool wanted = (g_Buttons->word & BUTTONS_MASK_bomb) != 0
-        && g_Session->player.power / M_POWER_PER_BOMB != 0;
-    FAIL_IF(wanted, "bombs are not ported yet");
-    return OK;
-}
-
-// Reports the failure of M_Bomb as the bomb button goes down.
-static void M_TryBomb(void)
-{
-    const RESULT result = M_Bomb();
-    if ((g_Buttons->pressed & BUTTONS_MASK_bomb) != 0) {
-        Result_Log(result, LOG_LEVEL_WARNING);
-    } else {
-        Result_Ignore(result);
+    if (g_Bomb->running || g_Session->player.power / M_POWER_PER_BOMB == 0
+        || (g_Buttons->word & BUTTONS_MASK_bomb) == 0) {
+        return false;
     }
+    Bomb_Start(player->pos);
+    Session_SetPower(g_Session->player.power - M_POWER_PER_BOMB);
+    Player_RefreshOptions(player);
+    return true;
 }
 
 static int32_t M_ReadDirection(const uint16_t word)
@@ -383,16 +381,20 @@ static void M_UpdateState(PLAYER *const player)
         FrameTimer_Set(&player->state_timer, 0);
         [[fallthrough]];
     case PLAYER_ALIVE:
-        if (M_IsPlaying()) {
-            M_TryBomb();
+        if (M_IsPlaying() && M_TryBomb(player)) {
+            FrameTimer_Set(&player->invulnerable_timer, M_BOMB_INVULNERABLE);
+            Session_LoseFaith(M_BOMB_FAITH);
         }
         M_Move(player);
         break;
     case PLAYER_HIT:
         if (player->state_timer.current >= M_HIT_FRAMES) {
             M_Die(player);
-        } else {
-            M_TryBomb();
+        } else if (M_TryBomb(player)) {
+            FrameTimer_Set(&player->state_timer, M_DEATH_BOMB_STATE_FRAME);
+            FrameTimer_Set(
+                &player->invulnerable_timer, M_DEATH_BOMB_INVULNERABLE);
+            player->state = PLAYER_ALIVE;
         }
         break;
     case PLAYER_DYING:
