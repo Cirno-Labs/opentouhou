@@ -11,6 +11,8 @@
 #define M_START_LIVES 2
 #define M_PRACTICE_LIVES 9
 #define M_CONTINUES_MAX 9
+#define M_SCORE_LIMIT 1000000000
+#define M_RANK_LIMIT 1024
 
 static SESSION m_Session;
 const SESSION *const g_Session = &m_Session;
@@ -159,5 +161,40 @@ void Session_DecayFaith(const float speed)
     }
     if (m_Session.faith.value < SESSION_FAITH_MIN) {
         m_Session.faith.value = SESSION_FAITH_MIN;
+    }
+}
+
+void Session_SetPower(const int32_t power)
+{
+    m_Session.player.power = (int16_t)power;
+}
+
+void Session_AddScore(const int32_t points)
+{
+    m_Session.score.value += points;
+    if (m_Session.score.value >= M_SCORE_LIMIT) {
+        m_Session.score.value = M_SCORE_LIMIT - 1;
+    }
+}
+
+void Session_LoseLife(void)
+{
+    m_Session.player.lives--;
+    // Multiplies the third by 10 and divides it again, wrapping as a 32-bit
+    // product.
+    const int32_t third = (m_Session.faith.value - SESSION_FAITH_MIN) / -3;
+    m_Session.faith.value += (int32_t)((uint32_t)third * 10u) / 10;
+    if (m_Session.faith.value < SESSION_FAITH_MIN) {
+        m_Session.faith.value = SESSION_FAITH_MIN;
+    }
+}
+
+void Session_AddRank(const int32_t delta)
+{
+    m_Session.rank += delta;
+    if (m_Session.rank > M_RANK_LIMIT) {
+        m_Session.rank = M_RANK_LIMIT;
+    } else if (m_Session.rank < -M_RANK_LIMIT) {
+        m_Session.rank = -M_RANK_LIMIT;
     }
 }

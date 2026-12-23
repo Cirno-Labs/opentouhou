@@ -131,3 +131,16 @@ void Session_SetFaith(int32_t points);
 // Runs the faith gauge down by one calc at speed, or once it is empty
 // drains faith.
 void Session_DecayFaith(float speed);
+
+// Sets the power, from 0 to SESSION_POWER_MAX.
+void Session_SetPower(int32_t power);
+
+// Adds points, in units of ten, to the score, which stops at 999999999.
+void Session_AddScore(int32_t points);
+
+// Takes a life on a death, and a third of the faith above
+// SESSION_FAITH_MIN.
+void Session_LoseLife(void);
+
+// Adds delta to the rank, kept from -1024 to 1024.
+void Session_AddRank(int32_t delta);
