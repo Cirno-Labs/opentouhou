@@ -105,6 +105,9 @@ extern const SESSION *const g_Session;
 // Clears the run: Reimu A, Normal, stage 1, no practice.
 void Session_Reset(void);
 
+// Replaces the session with state, as a replay stage starts it.
+void Session_Restore(const SESSION *state);
+
 void Session_SetCharacter(int32_t character);
 void Session_SetShotType(int32_t shot_type);
 void Session_SetDifficulty(int32_t difficulty);

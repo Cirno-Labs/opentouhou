@@ -31,7 +31,7 @@ static const TH10_DATA_FILE m_Version = { "th10_0100a.ver", "0100a" };
 static const char *const m_Files[] = {
     "sig.anm",      "ascii.anm", "text.anm",    "capture.anm", "front.anm",
     "bullet.anm",   "title.anm", "title_v.anm", "stage.anm",   "pl00.anm",
-    "st01logo.anm", "e00.anm",   "e06.anm",     "staff.anm",
+    "st01logo.anm", "e00.anm",   "e06.anm",     "staff.anm",   "st02logo.anm",
 };
 
 static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
@@ -51,8 +51,9 @@ typedef struct {
 static M_FILE m_Extra[M_EXTRA_FILES];
 static int32_t m_ExtraCount;
 
-// Writes stage01.std: no objects and no instances, naming stage.anm, with
-// a script that stops at once.
+// Writes stage01.std and stage02.std, which replays may start on: no
+// objects and no instances, naming stage.anm, with a script that stops at
+// once.
 static void M_WriteStage(void)
 {
     uint8_t std[0xb0] = {};
@@ -68,6 +69,7 @@ static void M_WriteStage(void)
     const int32_t last = -1;
     memcpy(&std[script + 8], &last, sizeof(last));
     Th10Data_WriteFile(m_Directory, "stage01.std", std, sizeof(std));
+    Th10Data_WriteFile(m_Directory, "stage02.std", std, sizeof(std));
 }
 
 // Writes pl00a.sht: Reimu A's speeds and ten lists without shots.
@@ -110,6 +112,7 @@ static void M_WriteFiles(void)
     M_WriteShotType();
     const uint8_t no_dialogue[4] = {};
     Th10Data_WriteFile(m_Directory, "st01_00.msg", no_dialogue, 4);
+    Th10Data_WriteFile(m_Directory, "st02_00.msg", no_dialogue, 4);
     for (int32_t i = 0; i < m_ExtraCount; i++) {
         const M_FILE *const file = &m_Extra[i];
         Th10Data_WriteFile(m_Directory, file->name, file->data, file->size);

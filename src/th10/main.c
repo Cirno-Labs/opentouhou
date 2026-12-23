@@ -13,6 +13,7 @@
 #include "core/base/log.h"
 #include "core/host/sdl.h"
 #include "stg/random.h"
+#include "stg/replay_files.h"
 
 #include <time.h>
 
@@ -54,6 +55,7 @@ static void M_Shutdown(void)
     }
     Result_Log(Saves_Write(), LOG_LEVEL_WARNING);
     Saves_Free();
+    ReplayFiles_Clear();
     Sound_Shutdown();
     Anm_ShutdownText();
 }

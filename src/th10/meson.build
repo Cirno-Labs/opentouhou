@@ -65,6 +65,7 @@ th10_lib = static_library(
     stg_crypt_lib,
     stg_lzss_lib,
     stg_random_lib,
+    stg_replay_files_lib,
     stg_scene_strategy_lib,
     stg_sse_lib,
     stg_text_font_lib,

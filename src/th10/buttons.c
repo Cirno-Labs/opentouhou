@@ -2,6 +2,8 @@
 
 #include "core/base/utils.h"
 
+#include <string.h>
+
 #define M_REPEAT_START 26
 #define M_REPEAT_PERIOD 8
 
@@ -25,6 +27,9 @@ const INPUT_SCHEMA g_InputSchema =
 
 static BUTTONS m_Buttons;
 const BUTTONS *const g_Buttons = &m_Buttons;
+
+static BUTTONS m_PlayButtons;
+const BUTTONS *const g_PlayButtons = &m_PlayButtons;
 
 static BUTTONS_SAMPLE m_Input;
 static uint16_t m_KeyPress;
@@ -83,26 +88,52 @@ uint16_t Buttons_GetKeyPress(void)
     return m_KeyPress;
 }
 
-void Buttons_Update(void)
+// Moves word into buttons as the previous word's successor, then steps
+// the held counts, repeats, and pressed and released buttons.
+static void M_Step(BUTTONS *const buttons, const uint16_t word)
 {
-    m_Buttons.previous_word = m_Buttons.word;
-    m_Buttons.word = Buttons_EncodeWord(&m_Input);
-    m_Buttons.repeated = 0;
-    for (int32_t i = 0; i < (int32_t)ARRAY_SIZE(m_Buttons.held_frames); i++) {
-        uint16_t *const held = &m_Buttons.held_frames[i];
-        if ((m_Buttons.word & (1u << i)) == 0) {
+    buttons->previous_word = buttons->word;
+    buttons->word = word;
+    buttons->repeated = 0;
+    for (int32_t i = 0; i < (int32_t)ARRAY_SIZE(buttons->held_frames); i++) {
+        uint16_t *const held = &buttons->held_frames[i];
+        if ((buttons->word & (1u << i)) == 0) {
             *held = 0;
             continue;
         }
         (*held)++;
         if (*held >= M_REPEAT_START) {
-            m_Buttons.repeated |= (uint16_t)(1u << i);
+            buttons->repeated |= (uint16_t)(1u << i);
             *held -= M_REPEAT_PERIOD;
         }
     }
-    const uint16_t changed = m_Buttons.word ^ m_Buttons.previous_word;
-    m_Buttons.pressed = changed & m_Buttons.word;
-    m_Buttons.released = changed & (uint16_t)~m_Buttons.word;
+    const uint16_t changed = buttons->word ^ buttons->previous_word;
+    buttons->pressed = changed & buttons->word;
+    buttons->released = changed & (uint16_t)~buttons->word;
+}
+
+void Buttons_Update(void)
+{
+    M_Step(&m_Buttons, Buttons_EncodeWord(&m_Input));
+}
+
+void Buttons_TakeLive(void)
+{
+    M_Step(&m_PlayButtons, m_Buttons.word & BUTTONS_MASK_play);
+}
+
+void Buttons_Play(
+    const uint16_t word, const uint16_t pressed, const uint16_t released)
+{
+    m_PlayButtons.previous_word = m_PlayButtons.word;
+    m_PlayButtons.word = word;
+    m_PlayButtons.pressed = pressed;
+    m_PlayButtons.released = released;
+}
+
+void Buttons_ClearPlay(void)
+{
+    memset(&m_PlayButtons, 0, sizeof(m_PlayButtons));
 }
 
 bool Buttons_IsPressed(const uint16_t mask)

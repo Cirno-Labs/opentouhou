@@ -1,10 +1,12 @@
 #include "tests/test.h"
 #include "th10/buttons.h"
+#include "th10/frame_timer.h"
 #include "th10/replay.h"
 #include "th10/session.h"
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/base/utils.h"
 #include "core/io/file.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
@@ -12,6 +14,7 @@
 #include "stg/crypt.h"
 #include "stg/lzss.h"
 #include "stg/random.h"
+#include "stg/replay_files.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -524,4 +527,143 @@ TEST(the_replays_of_the_original_load_and_summarize)
     File_FreeList(&list);
     CHECK(count > 0);
     printf("%d replays\n", count);
+}
+
+// Holds the play buttons of a calc.
+typedef struct {
+    uint16_t word;
+    uint16_t pressed;
+    uint16_t released;
+} M_PLAYED;
+
+#define M_ROUND_TRIP_CALCS 70
+#define M_ROUND_TRIP_PATH "replay/th10_01.rpy"
+
+// Returns the live buttons of calc i of the round trip's recording.
+static uint16_t M_RoundTripWord(const int32_t i)
+{
+    const uint16_t words[] = {
+        BUTTONS_MASK_shoot,
+        BUTTONS_MASK_shoot | BUTTONS_MASK_left,
+        BUTTONS_MASK_focus | BUTTONS_MASK_up | BUTTONS_MASK_menu,
+        0,
+        BUTTONS_MASK_bomb | BUTTONS_MASK_skip,
+    };
+    return words[(i * 7 / 3) % (int32_t)ARRAY_SIZE(words)];
+}
+
+TEST(a_saved_recording_plays_back_its_start_and_inputs)
+{
+    Chain_Init();
+    Session_Reset();
+    Session_SetCharacter(CHARACTER_MARISA);
+    Session_SetShotType(2);
+    Session_SetDifficulty(DIFFICULTY_LUNATIC);
+    Session_SetStage(STAGE_3);
+    Session_StartGame(0, 0);
+    Random_Seed(0x1234);
+    const uint16_t seed = g_Random->seed;
+    CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
+    SESSION start = *g_Session;
+    start.score.value = 123456;
+    start.player.power = 87;
+    start.player.lives = 4;
+    start.player.continues = 2;
+    start.faith.value = 76540;
+    FrameTimer_Set(&start.faith.gauge, 333);
+    start.rank = 17;
+    Session_Restore(&start);
+    Replay_StartStage();
+    M_PLAYED recorded[M_ROUND_TRIP_CALCS];
+    for (int32_t i = 0; i < M_ROUND_TRIP_CALCS; i++) {
+        M_RunCalc(M_RoundTripWord(i));
+        recorded[i] = (M_PLAYED) {
+            g_PlayButtons->word,
+            g_PlayButtons->pressed,
+            g_PlayButtons->released,
+        };
+        CHECK_EQ_INT(recorded[i].word, g_Buttons->word & BUTTONS_MASK_play);
+    }
+    const REPLAY_SAVE_INFO info = { .name = "ROUND", .date = 1187389820 };
+    size_t size = 0;
+    uint8_t *const data = M_Save(&info, &size);
+    Replay_Discard();
+    ReplayFiles_Add(M_ROUND_TRIP_PATH, Mem_Dup(data, size), size);
+    Allocator_Free(&g_HeapAllocator, data, size);
+
+    Session_Reset();
+    Session_SetStage(STAGE_3);
+    Session_StartGame(0, 0);
+    Random_Seed(0x9999);
+    CHECK(!Result_Ignore(Replay_Register(REPLAY_PLAY, "replay/th10_02.rpy")));
+    Replay_Discard();
+    CHECK(Result_Log(
+        Replay_Register(REPLAY_PLAY, M_ROUND_TRIP_PATH), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(g_Session->run.character, CHARACTER_MARISA);
+    CHECK_EQ_INT(g_Session->run.shot_type, 2);
+    CHECK_EQ_INT(g_Session->run.difficulty, DIFFICULTY_LUNATIC);
+    CHECK_EQ_INT(g_Session->score.value, 123456);
+    CHECK_EQ_INT(g_Session->player.power, 87);
+    CHECK_EQ_INT(g_Session->player.lives, 4);
+    CHECK_EQ_INT(g_Session->player.continues, 2);
+    CHECK_EQ_INT(g_Session->faith.value, 76540);
+    CHECK_EQ_INT(g_Session->faith.gauge.current, 333);
+    CHECK_EQ_INT(g_Session->rank, 17);
+    CHECK_EQ_INT(g_Random->seed, seed);
+    CHECK_EQ_INT(g_Random->generated, 0);
+    CHECK(!Replay_HasPlayedStage());
+    Replay_StartStage();
+    for (int32_t i = 0; i < M_ROUND_TRIP_CALCS; i++) {
+        CHECK(!Replay_HasPlayedStage());
+        M_RunCalc(BUTTONS_MASK_right);
+        CHECK_EQ_INT(g_PlayButtons->word, recorded[i].word);
+        CHECK_EQ_INT(g_PlayButtons->pressed, recorded[i].pressed);
+        CHECK_EQ_INT(g_PlayButtons->released, recorded[i].released);
+    }
+    CHECK(Replay_HasPlayedStage());
+    M_RunCalc(BUTTONS_MASK_right);
+    CHECK_EQ_INT(g_PlayButtons->word, 0);
+    CHECK_EQ_INT(g_PlayButtons->pressed, 0);
+
+    // Another stage of the session fails: the replay holds only stage 3.
+    Session_SetStage(STAGE_4);
+    CHECK(!Result_Ignore(Replay_Register(REPLAY_PLAY, M_ROUND_TRIP_PATH)));
+    CHECK(!Replay_HasPlayedStage());
+    Replay_Discard();
+    ReplayFiles_Clear();
+    Chain_Shutdown();
+}
+
+TEST(skip_held_runs_four_calcs_a_frame_of_playback)
+{
+    Chain_Init();
+    Session_Reset();
+    CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
+    Replay_StartStage();
+    for (int32_t i = 0; i < 40; i++) {
+        M_RunCalc(BUTTONS_MASK_shoot);
+    }
+    const REPLAY_SAVE_INFO info = { .name = "SKIP" };
+    size_t size = 0;
+    uint8_t *const data = M_Save(&info, &size);
+    Replay_Discard();
+    ReplayFiles_Add(M_ROUND_TRIP_PATH, Mem_Dup(data, size), size);
+    Allocator_Free(&g_HeapAllocator, data, size);
+    CHECK(Result_Log(
+        Replay_Register(REPLAY_PLAY, M_ROUND_TRIP_PATH), LOG_LEVEL_ERROR));
+    Replay_StartStage();
+    M_RunCalc(0);
+    M_RunCalc(BUTTONS_MASK_skip);
+    M_RunCalc(BUTTONS_MASK_skip);
+    CHECK(!Replay_HasPlayedStage());
+    // A calc without skip plays 1 input and 2 with it play 7: 32 are left.
+    for (int32_t i = 0; i < 31; i++) {
+        M_RunCalc(0);
+        CHECK(!Replay_HasPlayedStage());
+    }
+    M_RunCalc(0);
+    CHECK(Replay_HasPlayedStage());
+    Replay_Discard();
+    ReplayFiles_Clear();
+    Chain_Shutdown();
 }
