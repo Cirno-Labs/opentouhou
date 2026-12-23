@@ -7,6 +7,7 @@ if host_machine.system() == 'windows'
       'test_retail_direct3d8.c',
       'fakes/iat.c',
       '../../replay/retail/direct3d8.c',
+      '../../replay/retail/fvf_dump.c',
       '../../replay/retail/pixels.c',
       '../../replay/retail/window.c',
       '../../replay/harness/draw_dump.c',

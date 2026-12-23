@@ -3,13 +3,12 @@
 
 #include "replay/retail/direct3d8.h"
 
-#include "replay/harness/draw_dump.h"
+#include "replay/retail/fvf_dump.h"
 #include "replay/retail/iat.h"
 #include "replay/retail/pixels.h"
 #include "replay/retail/window.h"
 
 #include <stdio.h>
-#include <string.h>
 
 static_assert((int)PIXELS_A8R8G8B8 == D3DFMT_A8R8G8B8);
 static_assert((int)PIXELS_X8R8G8B8 == D3DFMT_X8R8G8B8);
@@ -116,30 +115,10 @@ M_SetVertexShader(IDirect3DDevice8 *const device, const DWORD handle)
     return m_Direct3d.real_set_vertex_shader(device, handle);
 }
 
-// Returns how many vertices count primitives of type take.
-static UINT M_VertexCount(const D3DPRIMITIVETYPE type, const UINT count)
-{
-    switch (type) {
-    case D3DPT_POINTLIST:
-        return count;
-    case D3DPT_LINELIST:
-        return count * 2;
-    case D3DPT_LINESTRIP:
-        return count + 1;
-    case D3DPT_TRIANGLELIST:
-        return count * 3;
-    case D3DPT_TRIANGLESTRIP:
-    case D3DPT_TRIANGLEFAN:
-        return count + 2;
-    default:
-        return 0;
-    }
-}
-
-// Writes the texture factor and the first texture stage's color and
-// alpha operations, which show the color of a draw whose vertices have
-// none.
-static void M_DumpStage(FILE *const file, IDirect3DDevice8 *const device)
+// Reads the texture factor and the first texture stage's color and alpha
+// operations into state.
+static void M_ReadStage(
+    IDirect3DDevice8 *const device, FVF_DUMP_STATE *const state)
 {
     IDirect3DDevice8Vtbl *const vtbl = device->lpVtbl;
     DWORD factor = 0;
@@ -152,14 +131,15 @@ static void M_DumpStage(FILE *const file, IDirect3DDevice8 *const device)
     vtbl->GetTextureStageState(device, 0, D3DTSS_ALPHAOP, &alpha[0]);
     vtbl->GetTextureStageState(device, 0, D3DTSS_ALPHAARG1, &alpha[1]);
     vtbl->GetTextureStageState(device, 0, D3DTSS_ALPHAARG2, &alpha[2]);
-    DrawDump_Stage(
-        file, factor, color[0], color[1], color[2], alpha[0], alpha[1],
-        alpha[2]);
+    state->factor = factor;
+    for (int32_t i = 0; i < 3; i++) {
+        state->color[i] = color[i];
+        state->alpha[i] = alpha[i];
+    }
 }
 
-// Writes a draw with its transforms and texture stage, and the vertices
-// of data when it is not nullptr: positions and the first texture
-// coordinates of the vertex format.
+// Writes a draw with the transforms and vertex format last set and the
+// device's texture stage, and the vertices of data when it is not nullptr.
 static void M_Dump(
     IDirect3DDevice8 *const device, const D3DPRIMITIVETYPE type,
     const UINT count, const void *const data, const UINT stride)
@@ -168,41 +148,13 @@ static void M_Dump(
     if (file == nullptr) {
         return;
     }
-    const DWORD position = m_Direct3d.fvf & D3DFVF_POSITION_MASK;
-    DrawDump_Draw(
-        file, m_Direct3d.dumped++, position == D3DFVF_XYZRHW,
-        &m_Direct3d.world._11, &m_Direct3d.view._11,
-        &m_Direct3d.projection._11);
-    M_DumpStage(file, device);
-    if (data == nullptr) {
-        return;
-    }
-    size_t uv_offset = position == D3DFVF_XYZRHW ? 16 : 12;
-    const bool diffuse = (m_Direct3d.fvf & D3DFVF_DIFFUSE) != 0;
-    const size_t color_offset = uv_offset;
-    if (diffuse) {
-        uv_offset += 4;
-    }
-    if ((m_Direct3d.fvf & D3DFVF_SPECULAR) != 0) {
-        uv_offset += 4;
-    }
-    const bool textured = (m_Direct3d.fvf & D3DFVF_TEXCOUNT_MASK) != 0;
-    const UINT vertices = M_VertexCount(type, count);
-    for (UINT i = 0; i < vertices; i++) {
-        const uint8_t *const vertex =
-            (const uint8_t *)data + (size_t)i * stride;
-        float xyz[3] = {};
-        float uv[2] = {};
-        uint32_t color = 0xffffffffu;
-        memcpy(xyz, vertex, sizeof(xyz));
-        if (diffuse) {
-            memcpy(&color, vertex + color_offset, sizeof(color));
-        }
-        if (textured) {
-            memcpy(uv, vertex + uv_offset, sizeof(uv));
-        }
-        DrawDump_Vertex(file, xyz[0], xyz[1], xyz[2], uv[0], uv[1], color);
-    }
+    FVF_DUMP_STATE state = {};
+    state.fvf = m_Direct3d.fvf;
+    state.world = &m_Direct3d.world._11;
+    state.view = &m_Direct3d.view._11;
+    state.projection = &m_Direct3d.projection._11;
+    M_ReadStage(device, &state);
+    FvfDump_Draw(file, m_Direct3d.dumped++, &state, type, count, data, stride);
 }
 
 static HRESULT STDMETHODCALLTYPE M_DrawPrimitive(
