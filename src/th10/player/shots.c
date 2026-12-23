@@ -27,6 +27,8 @@
 #define M_SCREEN_Y 16.0f
 #define M_FREE_FRAME 10
 #define M_MIN_OPTION_EASE 30
+// Counts the history entries between two trailing options.
+#define M_TRAIL_LENGTH 8
 
 // Gives the first option row of each option count, into the shot type's
 // rows.
@@ -384,24 +386,92 @@ static PLAYER_POINT M_ScaleRow(const SHOT_OPTION_PLACE *const place)
     };
 }
 
-static void M_StartOption(
-    PLAYER *const player, PLAYER_OPTION *const option, const int32_t count)
+static bool M_IsShotType(const CHARACTER character, const int32_t shot_type)
 {
-    const int32_t row = m_FirstOptionRow[count] + option->index;
+    return g_Session->run.character == character
+        && g_Session->run.shot_type == shot_type;
+}
+
+static PLAYER_POINT M_AddPoints(const PLAYER_POINT a, const PLAYER_POINT b)
+{
+    return (PLAYER_POINT) { a.x + b.x, a.y + b.y };
+}
+
+// Places option at its offset for the focus, from the row of its count.
+static void M_PlaceOption(
+    PLAYER *const player, PLAYER_OPTION *const option, const int32_t row)
+{
     option->offset = M_ScaleRow(&player->shot_type.options[row]);
     option->offset_focused =
         M_ScaleRow(&player->shot_type.options_focused[row]);
     const PLAYER_POINT *const offset =
         player->focused ? &option->offset_focused : &option->offset;
-    const PLAYER_POINT pos = {
-        player->fixed_pos.x + offset->x,
-        player->fixed_pos.y + offset->y,
-    };
-    option->pos = pos;
-    option->target = pos;
+    option->pos = M_AddPoints(player->fixed_pos, *offset);
+    option->target = option->pos;
+}
+
+// Places option on the position history, for Player_TrailOption. While
+// focused, it keeps the offset it trails at, and a new option takes the
+// focused row's (the first) or the one of the option before it.
+static void M_PlaceTrailOption(
+    PLAYER *const player, PLAYER_OPTION *const option, const int32_t row)
+{
+    const SHOT_TYPE *const shot_type = &player->shot_type;
+    if (!player->focused) {
+        option->offset = M_ScaleRow(&shot_type->options[row]);
+    }
+    option->offset_focused = M_ScaleRow(&shot_type->options_focused[row]);
+    const int32_t first = option->index * M_TRAIL_LENGTH;
+    option->target = player->history[first + M_TRAIL_LENGTH];
+    if (player->focused && !option->active) {
+        option->offset = option->index == 0
+            ? M_ScaleRow(&shot_type->options_focused[row])
+            : player->options[option->index - 1].offset;
+    }
+    option->update = Player_TrailOption;
+    option->pos = player->history[first];
+}
+
+static void M_StartOption(
+    PLAYER *const player, PLAYER_OPTION *const option, const int32_t count)
+{
+    const int32_t row = m_FirstOptionRow[count] + option->index;
+    if (M_IsShotType(CHARACTER_MARISA, 0)) {
+        M_PlaceTrailOption(player, option, row);
+    } else {
+        M_PlaceOption(player, option, row);
+    }
     option->vm = M_Spawn(
         ANM_SPAWN_PRIMARY_BACK, M_OPTION_SCRIPT + g_Session->run.shot_type);
     option->active = true;
+}
+
+void Player_TrailOption(PLAYER *const player, PLAYER_OPTION *const option)
+{
+    PLAYER_POINT *const history = player->history;
+    const int32_t first = option->index * M_TRAIL_LENGTH;
+    const int32_t last = first + M_TRAIL_LENGTH;
+    option->target = history[last];
+    if (!player->focused) {
+        option->offset = (PLAYER_POINT) {
+            option->target.x - player->fixed_pos.x,
+            option->target.y - player->fixed_pos.y,
+        };
+    } else {
+        history[last] = M_AddPoints(player->fixed_pos, option->offset);
+        float fraction = 1.0f / M_TRAIL_LENGTH;
+        for (int32_t point = first + 1; point < last; point++) {
+            const PLAYER_POINT from = history[first];
+            const PLAYER_POINT to = history[last];
+            history[point] = (PLAYER_POINT) {
+                (int32_t)((double)(to.x - from.x) * fraction + from.x),
+                (int32_t)((double)(to.y - from.y) * fraction + from.y),
+            };
+            fraction += 1.0f / M_TRAIL_LENGTH;
+        }
+    }
+    option->target = M_AddPoints(player->fixed_pos, option->offset);
+    option->was_focused = player->focused;
 }
 
 void Player_RefreshOptions(PLAYER *const player)
@@ -445,8 +515,10 @@ void Player_MoveOptions(PLAYER *const player)
         }
         const PLAYER_POINT *const offset =
             player->focused ? &option->offset_focused : &option->offset;
-        option->target.x = player->fixed_pos.x + offset->x;
-        option->target.y = player->fixed_pos.y + offset->y;
+        option->target = M_AddPoints(player->fixed_pos, *offset);
+        if (option->update != nullptr) {
+            option->update(player, option);
+        }
         if (option->jump) {
             option->jump = false;
             option->pos = option->target;
