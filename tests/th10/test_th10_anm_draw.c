@@ -225,3 +225,18 @@ TEST(a_rect_fills_the_screen_view_alpha_blended)
     CHECK(quad->state.blend == GFX_BLEND_ALPHA);
     M_Teardown();
 }
+
+TEST(a_box_keeps_its_edges_between_pixels)
+{
+    M_Setup("box");
+    Anm_DrawBox((VEC2) { 41.0f, 23.0f }, (VEC2) { 143.6f, 25.0f }, 0xff000000);
+    Gfx_EndTick();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
+    const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(0);
+    CHECK(quad->vertices[0].position.x == 41.0f);
+    CHECK(quad->vertices[0].position.y == 23.0f);
+    CHECK(quad->vertices[2].position.x == 143.6f);
+    CHECK(quad->vertices[2].position.y == 25.0f);
+    CHECK_EQ_INT(quad->vertices[0].color.alpha, 0xff);
+    M_Teardown();
+}
