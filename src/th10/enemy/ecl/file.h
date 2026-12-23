@@ -158,6 +158,7 @@
     X(MARK_SPELL,             0x16a, FreezeSpellBonus,    -1)         \
     X(STOP_SPELL_RING,        0x16b, StopSpellRing,       -1)         \
     X(SET_UNTARGETED,         0x16c, SetUntargeted,       -1)         \
+    X(FREE_LASERS,            0x16d, FreeLasers,          -1)         \
     X(SET_COVERED_SCRIPT,     0x16e, SetCoveredScript,    -1)         \
     X(SET_GAME_SPEED,         0x16f, SetGameSpeed,        -1)         \
     X(WAIT_BY_DIFFICULTY,     0x170, WaitByDifficulty,    -1)         \
@@ -187,6 +188,8 @@
     X(LASER_LINE_UNFLAGGED,   0x1ac, LaserLine,           -1)         \
     X(LASER_BEAM_UNFLAGGED,   0x1ad, LaserBeam,           -1)         \
     X(ANGLE_TO_PLAYER,        0x1ae, AngleToPlayer,       -1)         \
+    X(LASER_LINE_EX,          0x1af, LaserLine,           -1)         \
+    X(LASER_LINE_EX_UNFLAGGED,0x1b1, LaserLine,           -1)         \
     X(SET_SHOT_SPEED_DIFFICULTY,0x1b3, SetShotSpeedByDifficulty,-1)   \
     X(SET_SHOT_COUNT_DIFFICULTY,0x1b4, SetShotCountByDifficulty,-1)
 // clang-format on
@@ -207,15 +210,12 @@
     X(SELECT_BY_RANK_INT_3,      0x160, -1)                           \
     X(SELECT_BY_RANK_INT_5,      0x161, -1)                           \
     X(LERP_BY_RANK_INT,          0x162, -1)                           \
-    X(MARK_LASERS,               0x16d, -1)                           \
     X(SET_SHOT_SPEED_RANK_3,     0x1a6, -1)                           \
     X(SET_SHOT_SPEED_RANK_5,     0x1a7, -1)                           \
     X(SET_SHOT_SPEED_RANK_LERP,  0x1a8, -1)                           \
     X(SET_SHOT_COUNT_RANK_5,     0x1aa, -1)                           \
     X(SET_SHOT_COUNT_RANK_LERP,  0x1ab, -1)                           \
-    X(LASER_LINE_EX,             0x1af, -1)                           \
     X(LASER_BEAM_EX,             0x1b0, -1)                           \
-    X(LASER_LINE_EX_UNFLAGGED,   0x1b1, -1)                           \
     X(LASER_BEAM_EX_UNFLAGGED,   0x1b2, -1)
 // clang-format on
 

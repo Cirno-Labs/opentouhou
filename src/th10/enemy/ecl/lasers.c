@@ -3,6 +3,8 @@
 #include "th10/enemy/pool.h"
 #include "th10/laser_pool.h"
 
+#include <string.h>
+
 // Returns where shooter 0 of enemy fires from.
 static VEC3 M_ShotPos(const ENEMY *const enemy)
 {
@@ -14,11 +16,13 @@ static VEC3 M_ShotPos(const ENEMY *const enemy)
 
 // Spawns a line laser from shooter 0: the type and color, operands 0 and
 // 1, then the angle, speed, length, maximum length, distance and width,
-// 2 to 7. LASER_LINE draws it with additive blending.
+// 2 to 7. The _EX opcodes give it the commands of shooter 0. LASER_LINE
+// and LASER_LINE_EX draw it with additive blending.
 ECL_STEP EnemyEcl_LaserLine(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
-    const LASER_SPAWN spawn = {
+    const ECL_OP op = instr->opcode;
+    LASER_SPAWN spawn = {
         .kind = LASER_LINE,
         .pos = M_ShotPos(enemy),
         .type = (int16_t)EnemyEcl_GetIntArg(enemy, instr, 0),
@@ -29,8 +33,12 @@ ECL_STEP EnemyEcl_LaserLine(
         .max_length = EnemyEcl_GetFloatArg(enemy, instr, 5),
         .distance = EnemyEcl_GetFloatArg(enemy, instr, 6),
         .width = EnemyEcl_GetFloatArg(enemy, instr, 7),
-        .additive = instr->opcode == ECL_OP_LASER_LINE,
+        .additive = op == ECL_OP_LASER_LINE || op == ECL_OP_LASER_LINE_EX,
     };
+    if (op == ECL_OP_LASER_LINE_EX || op == ECL_OP_LASER_LINE_EX_UNFLAGGED) {
+        const BULLET_SHOOTER *const shooter = &enemy->shooters[0];
+        memcpy(spawn.commands, shooter->commands, sizeof(spawn.commands));
+    }
     LaserPool_Spawn(&spawn);
     return ECL_STEP_NEXT;
 }
@@ -107,5 +115,13 @@ ECL_STEP EnemyEcl_SetLaserValue(
         laser->turn_speed = value;
         break;
     }
+    return ECL_STEP_NEXT;
+}
+
+// Frees every laser at the next update, with no cancel sprites.
+ECL_STEP EnemyEcl_FreeLasers(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    LaserPool_FreeAll();
     return ECL_STEP_NEXT;
 }
