@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/th10/th10_menu_setup.h"
+#include "th10/enemy/pool.h"
 #include "th10/menu.h"
 #include "th10/progress.h"
 #include "th10/replay.h"
@@ -184,4 +185,13 @@ TEST(a_live_button_ends_the_demo)
     MenuSetup_Run(2);
     CHECK(!Scene_IsOpen(SCENE_GAMEPLAY));
     M_ReturnFromDemo();
+}
+
+TEST(the_stage_runs_its_main_subroutine_on_its_first_calc)
+{
+    M_StartEasy("main");
+    MenuSetup_Run(2);
+    CHECK_EQ_INT(g_EnemyPool->count, 1);
+    CHECK_EQ_INT(g_EnemyPool->spawned, 1);
+    MenuSetup_Stop();
 }
