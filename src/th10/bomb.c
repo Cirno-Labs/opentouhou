@@ -59,7 +59,7 @@ static bool M_Update(BOMB *const bomb)
         return false;
     }
     bomb->pos.y -= bomb->strategy->rise;
-    vm->pos = Playfield_ToScreen(bomb->pos);
+    Anm_PlaceAt(vm, Playfield_ToScreen(bomb->pos));
     bomb->radius = vm->scale_y;
     return true;
 }

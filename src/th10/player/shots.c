@@ -205,13 +205,13 @@ static void M_UpdateBullet(PLAYER *const player, PLAYER_BULLET *const bullet)
         return;
     }
     const VEC3 screen = Playfield_ToScreen(bullet->pos);
-    vm->pos = screen;
+    vm->pos_offset = screen;
     if (bullet->laser_vm != 0) {
         ANM_VM *const laser_vm = Anm_Find(bullet->laser_vm);
         if (laser_vm == nullptr) {
             bullet->laser_vm = 0;
         } else {
-            laser_vm->pos = screen;
+            laser_vm->pos_offset = screen;
         }
     }
     M_TurnVm(vm, bullet->angle);
