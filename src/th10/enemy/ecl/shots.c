@@ -2,6 +2,7 @@
 #include "th10/enemy/ecl/vars.h"
 #include "th10/enemy/ecl/vm.h"
 #include "th10/enemy/pool.h"
+#include "th10/laser_pool.h"
 #include "th10/player.h"
 #include "th10/session.h"
 
@@ -160,11 +161,13 @@ ECL_STEP EnemyEcl_SetShotEx(
     return ECL_STEP_NEXT;
 }
 
-// Frees the bullets in the clear rectangle and turns them into items.
+// Frees the bullets in the clear rectangle and cancels every laser, both
+// into items.
 ECL_STEP EnemyEcl_ClearAll(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
     BulletPool_ClearRectToItems();
+    LaserPool_CancelAllToItems();
     return ECL_STEP_NEXT;
 }
 
@@ -179,16 +182,18 @@ ECL_STEP EnemyEcl_CopyShooter(
     return ECL_STEP_NEXT;
 }
 
-// Cancels the bullets within operand 0 of the enemy, each into an item
-// with CLEAR_RADIUS_TO_ITEMS.
+// Cancels the bullets and lasers within operand 0 of the enemy, into
+// items with CLEAR_RADIUS_TO_ITEMS.
 ECL_STEP EnemyEcl_ClearRadius(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
     const float radius = EnemyEcl_GetFloatArg(enemy, instr, 0);
     if (instr->opcode == ECL_OP_CLEAR_RADIUS_TO_ITEMS) {
         BulletPool_ClearCircleToItems(enemy->final.pos, radius);
+        LaserPool_ClearCircleToItems(enemy->final.pos, radius);
     } else {
         BulletPool_ClearCircle(enemy->final.pos, radius);
+        LaserPool_ClearCircle(enemy->final.pos, radius);
     }
     return ECL_STEP_NEXT;
 }

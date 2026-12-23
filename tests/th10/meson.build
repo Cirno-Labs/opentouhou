@@ -101,6 +101,14 @@ th10_tests = {
       'sources': th10_data + ['th10_anm_builder.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th10/laser_pool': {
+      'sources': th10_data + [
+        'th10_anm_builder.c',
+        '../gfx_recorder.c',
+        'fakes/item_pool.c',
+      ],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th10/loading': {
       'sources': th10_data + [
         'th10_anm_builder.c',

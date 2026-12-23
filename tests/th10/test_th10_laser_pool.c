@@ -1,0 +1,200 @@
+#include "tests/gfx_recorder.h"
+#include "tests/test.h"
+#include "tests/test_dir.h"
+#include "tests/th10/fakes/fake.h"
+#include "tests/th10/th10_anm_builder.h"
+#include "tests/th10/th10_data.h"
+#include "th10/anm.h"
+#include "th10/data.h"
+#include "th10/game_time.h"
+#include "th10/laser_pool.h"
+
+#include "core/base/memory.h"
+#include "core/math/common.h"
+#include "stg/chain.h"
+
+#include <math.h>
+#include <string.h>
+
+#define M_SPRITE 3
+#define M_STOP 63
+
+static const TH10_DATA_FILE m_Version = { "th10_0100a.ver", "0100a" };
+static char *m_Directory;
+
+// Registers the pool with a bullet.anm whose script 0, type 0 in color 0,
+// stops on an 8 by 16 sprite.
+static void M_Register(const char *const case_name)
+{
+    static ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 64, 64, "@");
+    AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 8.0f, 16.0f);
+    const int32_t script = AnmBuilder_BeginScript(anm, 0);
+    const uint32_t sprite = 0;
+    AnmBuilder_Instr(anm, script, M_SPRITE, 0, 0, &sprite, 1);
+    AnmBuilder_Instr(anm, script, M_STOP, 0, 0, nullptr, 0);
+    AnmBuilder_End(anm, script);
+    m_Directory = TestDir_Prepare(case_name);
+    Th10Data_WriteArchive(m_Directory, &m_Version, 1);
+    AnmBuilder_WriteFile(&builder, m_Directory, "bullet.anm");
+    GfxRecorder_Start();
+    CHECK(Result_Log(Th10Data_Mount(m_Directory), LOG_LEVEL_ERROR));
+    GameTime_Resume();
+    Anm_Init(&g_HeapAllocator);
+    Chain_Init();
+    CHECK(Result_Log(LaserPool_Register(), LOG_LEVEL_ERROR));
+    memset(&fake_Item, 0, sizeof(fake_Item));
+}
+
+static void M_Teardown(void)
+{
+    LaserPool_Remove();
+    Chain_Shutdown();
+    Anm_Shutdown();
+    Th10Data_Unmount();
+    GfxRecorder_Stop();
+    Mem_Free(m_Directory);
+}
+
+static bool M_Near(const float a, const float b)
+{
+    return fabsf(a - b) < 0.001f;
+}
+
+static LASER_SPAWN M_Line(void)
+{
+    return (LASER_SPAWN) {
+        .kind = LASER_LINE,
+        .pos = { 0.0f, 100.0f, 0.0f },
+        .angle = MATH_PI / 2.0f,
+        .speed = 4.0f,
+        .max_length = 8.0f,
+        .width = 10.0f,
+    };
+}
+
+static LASER_SPAWN M_Beam(void)
+{
+    return (LASER_SPAWN) {
+        .kind = LASER_BEAM,
+        .pos = { 0.0f, 100.0f, 0.0f },
+        .angle = MATH_PI / 2.0f,
+        .length = 100.0f,
+        .max_length = 100.0f,
+        .width = 20.0f,
+        .wait_frames = 2,
+        .grow_frames = 4,
+        .hold_frames = 3,
+        .shrink_frames = 2,
+    };
+}
+
+TEST(a_line_laser_grows_then_flies_until_its_distance)
+{
+    M_Register("th10/laser_pool/line");
+    LASER_SPAWN spawn = M_Line();
+    spawn.distance = 20.0f;
+    const int32_t id = LaserPool_Spawn(&spawn);
+    LASER *const laser = LaserPool_Find(id);
+    CHECK(laser != nullptr);
+    CHECK(laser->traveled == 0.0f);
+    Chain_RunCalc();
+    CHECK(M_Near(laser->length, 4.0f));
+    Chain_RunCalc();
+    CHECK(M_Near(laser->length, 8.0f));
+    Chain_RunCalc();
+    CHECK(M_Near(laser->pos.y, 104.0f));
+    CHECK(M_Near(laser->traveled, 4.0f));
+    // The flight shortens it once the distance runs out.
+    for (int32_t i = 0; i < 2; i++) {
+        Chain_RunCalc();
+    }
+    CHECK(M_Near(laser->traveled, 12.0f));
+    CHECK(M_Near(laser->length, 8.0f));
+    Chain_RunCalc();
+    CHECK(M_Near(laser->length, 4.0f));
+    Chain_RunCalc();
+    CHECK(LaserPool_Find(id) == nullptr);
+    CHECK_EQ_INT(g_LaserPool->count, 0);
+    M_Teardown();
+}
+
+TEST(a_beam_waits_grows_holds_and_shrinks)
+{
+    M_Register("th10/laser_pool/beam");
+    const LASER_SPAWN spawn = M_Beam();
+    LASER *const laser = LaserPool_Find(LaserPool_Spawn(&spawn));
+    CHECK_EQ_INT(laser->state, LASER_WAITING);
+    CHECK(laser->width == 2.0f);
+    for (int32_t i = 0; i < 3; i++) {
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(laser->state, LASER_GROWING);
+    Chain_RunCalc();
+    Chain_RunCalc();
+    CHECK(M_Near(laser->width, 10.0f));
+    for (int32_t i = 0; i < 3; i++) {
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(laser->state, LASER_ON);
+    CHECK(laser->width == 20.0f);
+    Chain_RunCalc();
+    Chain_RunCalc();
+    CHECK_EQ_INT(laser->state, LASER_SHRINKING);
+    Chain_RunCalc();
+    Chain_RunCalc();
+    CHECK_EQ_INT(g_LaserPool->count, 0);
+    M_Teardown();
+}
+
+TEST(ids_count_up_and_the_pool_holds_256)
+{
+    M_Register("th10/laser_pool/ids");
+    const LASER_SPAWN spawn = M_Beam();
+    CHECK_EQ_INT(LaserPool_Spawn(&spawn), 1);
+    CHECK_EQ_INT(LaserPool_Spawn(&spawn), 2);
+    for (int32_t i = 2; i < LASER_COUNT; i++) {
+        LaserPool_Spawn(&spawn);
+    }
+    CHECK_EQ_INT(LaserPool_Spawn(&spawn), 0);
+    CHECK(LaserPool_Find(LASER_COUNT)->kind == LASER_BEAM);
+    M_Teardown();
+}
+
+TEST(cancel_takes_the_id_and_drops_items_only_to_items)
+{
+    M_Register("th10/laser_pool/cancel");
+    const LASER_SPAWN beam = M_Beam();
+    const int32_t id = LaserPool_Spawn(&beam);
+    CHECK_EQ_INT(LaserPool_Cancel(id + 1), 0);
+    CHECK_EQ_INT(LaserPool_Cancel(id), 8);
+    CHECK_EQ_INT(fake_Item.spawn_count, 0);
+    CHECK_EQ_INT(LaserPool_CancelToItems(id), 8);
+    CHECK_EQ_INT(fake_Item.spawn_count, 8);
+    CHECK_EQ_INT(LaserPool_Find(id)->cancelled, 1);
+    M_Teardown();
+}
+
+TEST(clear_circle_cancels_what_it_touches_along_its_length)
+{
+    M_Register("th10/laser_pool/clear");
+    const LASER_SPAWN beam = M_Beam();
+    LASER *const laser = LaserPool_Find(LaserPool_Spawn(&beam));
+    LASER_SPAWN other = M_Beam();
+    other.pos.x = 100.0f;
+    LASER *const kept = LaserPool_Find(LaserPool_Spawn(&other));
+    // Beyond the end of the first, and wide of the second.
+    CHECK_EQ_INT(
+        LaserPool_ClearCircleToItems((VEC3) { 0.0f, 210.0f, 0.0f }, 5.0f), 0);
+    // A sprite every 12 from 6 on, while 6 short of its 100.
+    const int32_t laid =
+        LaserPool_ClearCircleToItems((VEC3) { 3.0f, 150.0f, 0.0f }, 5.0f);
+    CHECK_EQ_INT(laid, 8);
+    CHECK_EQ_INT(fake_Item.spawn_count, 8);
+    CHECK_EQ_INT(laser->cancelled, 1);
+    CHECK_EQ_INT(kept->cancelled, 0);
+    Chain_RunCalc();
+    CHECK_EQ_INT(g_LaserPool->count, 1);
+    M_Teardown();
+}

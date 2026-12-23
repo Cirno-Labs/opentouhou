@@ -11,6 +11,7 @@
 #include "th10/enemy/ecl/vars.h"
 #include "th10/enemy/pool.h"
 #include "th10/game_time.h"
+#include "th10/laser_pool.h"
 #include "th10/session.h"
 
 #include "core/base/memory.h"
@@ -55,6 +56,7 @@ static ENEMY *M_Spawn(
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     CHECK(Result_Log(BulletPool_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(LaserPool_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(EnemyPool_Register(1), LOG_LEVEL_ERROR));
     const ENEMY_SPAWN spawn = { .pos = { 0.0f, 100.0f, 0.0f } };
     return EnemyPool_Spawn(&spawn, EnemyEcl_FindSub("main"));
@@ -63,6 +65,7 @@ static ENEMY *M_Spawn(
 static void M_Teardown(void)
 {
     EnemyPool_Remove();
+    LaserPool_Remove();
     BulletPool_Remove();
     Chain_Shutdown();
     Anm_Shutdown();
@@ -227,5 +230,63 @@ TEST(angle_to_player_stores_the_angle_in_a_variable)
     const TH10_ECL_INSTR main[] = { angle, m_Wait, m_Delete };
     ENEMY *const enemy = M_Spawn("th10/enemy/ecl/shots/angle", main, 3);
     CHECK(fabsf(enemy->float_vars[1] - MATH_PI / 2.0f) < 0.0001f);
+    M_Teardown();
+}
+
+TEST(beam_stores_its_id_for_the_laser_setters)
+{
+    TH10_ECL_INSTR beam = M_Int3(ECL_OP_LASER_BEAM, ECL_VAR_I0, 0, 0);
+    beam.param_mask = 1;
+    beam.arg_count = 12;
+    beam.word_count = 12;
+    beam.words[3].f = 1.0f;
+    beam.words[4].f = 50.0f;
+    beam.words[5].f = 50.0f;
+    for (int32_t i = 6; i < 10; i++) {
+        beam.words[i].i = 10;
+    }
+    beam.words[10].f = 16.0f;
+    TH10_ECL_INSTR width =
+        M_IntFloat2(ECL_OP_SET_LASER_44, ECL_VAR_I0, 6.0f, 0);
+    width.param_mask = 1;
+    width.arg_count = 2;
+    width.word_count = 2;
+    TH10_ECL_INSTR pos =
+        M_IntFloat2(ECL_OP_SET_LASER_POS, ECL_VAR_I0, 5.0f, 7.0f);
+    pos.param_mask = 1;
+    const TH10_ECL_INSTR main[] = { beam, width, pos, m_Wait, m_Delete };
+    ENEMY *const enemy = M_Spawn("th10/enemy/ecl/shots/beam", main, 5);
+    CHECK_EQ_INT(enemy->int_vars[0], 1);
+    const LASER *const laser = LaserPool_Find(1);
+    CHECK(laser != nullptr);
+    CHECK_EQ_INT(laser->kind, LASER_BEAM);
+    CHECK(laser->angle == 1.0f);
+    CHECK(laser->target_width == 16.0f);
+    CHECK(laser->width == 6.0f);
+    CHECK(laser->pos.x == 5.0f && laser->pos.y == 7.0f);
+    M_Teardown();
+}
+
+TEST(line_lasers_fire_from_shooter_0)
+{
+    TH10_ECL_INSTR line = M_Int3(ECL_OP_LASER_LINE, 0, 0, 0);
+    line.arg_count = 8;
+    line.word_count = 8;
+    line.words[3].f = 2.0f;
+    line.words[5].f = 64.0f;
+    line.words[7].f = 8.0f;
+    const TH10_ECL_INSTR main[] = {
+        M_IntFloat2(ECL_OP_SET_SHOT_OFFSET, 0, 4.0f, 0.0f),
+        line,
+        m_Wait,
+        m_Delete,
+    };
+    M_Spawn("th10/enemy/ecl/shots/line", main, 4);
+    const LASER *const laser = g_LaserPool->first;
+    CHECK(laser != nullptr);
+    CHECK_EQ_INT(laser->kind, LASER_LINE);
+    CHECK(laser->pos.x == 4.0f && laser->pos.y == 100.0f);
+    CHECK(laser->max_length == 64.0f);
+    CHECK(laser->width == 8.0f);
     M_Teardown();
 }
