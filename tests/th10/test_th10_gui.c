@@ -126,9 +126,12 @@ static void M_Teardown(void)
     Mem_Free(m_Directory);
 }
 
+// Runs frames calcs, each after the score's update, as the gameplay runs
+// it before the interface.
 static void M_Run(const int32_t frames)
 {
     for (int32_t i = 0; i < frames; i++) {
+        Gui_UpdateScore();
         Chain_RunCalc();
     }
 }
@@ -188,6 +191,22 @@ TEST(the_score_shown_climbs_by_a_32nd_of_the_difference)
     CHECK_EQ_INT(g_Gui->displayed_score, 3200);
     CHECK_EQ_INT(g_Gui->score_velocity, 0);
     M_CheckRow(&g_GuiDraw->score, 3200);
+    M_Teardown();
+}
+
+TEST(the_score_climbs_in_its_update_and_the_calc_shows_it)
+{
+    M_Setup("gui_score_update", 0);
+    M_Register();
+    Session_AddScore(3200);
+    Chain_RunCalc();
+    CHECK_EQ_INT(g_Gui->displayed_score, 0);
+    M_CheckRow(&g_GuiDraw->score, 0);
+    Gui_UpdateScore();
+    CHECK_EQ_INT(g_Gui->displayed_score, 100);
+    M_CheckRow(&g_GuiDraw->score, 0);
+    Chain_RunCalc();
+    M_CheckRow(&g_GuiDraw->score, 100);
     M_Teardown();
 }
 

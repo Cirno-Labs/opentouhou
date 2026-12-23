@@ -241,6 +241,7 @@ static CHAIN_STATUS M_Update(void)
         Progress_CountPlayFrame(
             g_Session->run.character, g_Session->run.shot_type);
     }
+    Gui_UpdateScore();
     const float speed = GameTime_GetSpeed();
     // The faith holds while a boss is up or a dialogue runs (0x00418190).
     if (g_EnemyPool->bosses[0] == nullptr && !Gui_IsMsgRunning()
