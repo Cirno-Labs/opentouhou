@@ -286,6 +286,22 @@ TEST(clear_all_cancels_every_bullet_without_items)
     M_Teardown();
 }
 
+TEST(a_respawn_s_clear_spares_the_bullets_whose_countdown_runs)
+{
+    M_Register("th10/bullet_pool/clear_all_countdown");
+    BULLET_SHOOTER shooter = M_Shooter(BULLET_AIM_FAN, 1);
+    BulletPool_FirePattern(&shooter);
+    shooter.commands[0] = (BULLET_COMMAND) {
+        .flag = BULLET_FLAG_COUNTDOWN,
+        .frames = 5,
+    };
+    BulletPool_FirePattern(&shooter);
+    BulletPool_ClearAllButCountdown();
+    CHECK_EQ_INT(g_BulletPool->bullets[0].state, BULLET_CANCELLED);
+    CHECK_EQ_INT(g_BulletPool->bullets[1].state, BULLET_FLYING);
+    M_Teardown();
+}
+
 TEST(clear_circle_cancels_what_it_touches_without_items)
 {
     M_Register("th10/bullet_pool/clear_circle_plain");

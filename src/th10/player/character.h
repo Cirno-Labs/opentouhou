@@ -21,7 +21,9 @@
 #define PLAYER_HISTORY_COUNT 33
 
 typedef enum {
-    PLAYER_RESPAWNING = 0, // flies in from the bottom for 60 frames
+    // Flies in from the bottom for 60 frames, clearing the bullets and
+    // lasers around where it died, then all of them.
+    PLAYER_RESPAWNING = 0,
     PLAYER_ALIVE = 1,
     PLAYER_DYING = 2, // respawns after 30 frames
     // Holds 8 frames after a hit, in which a bomb would save the player.

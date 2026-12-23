@@ -5,6 +5,7 @@
 #include "tests/th10/th10_ecl_builder.h"
 #include "th10/anm.h"
 #include "th10/bomb.h"
+#include "th10/bullet_pool.h"
 #include "th10/buttons.h"
 #include "th10/data.h"
 #include "th10/effect_pool.h"
@@ -307,7 +308,8 @@ static void M_WriteAnm(const char *const name)
 
 // Writes bullet.anm, its scripts spread over the builder's entries, with
 // Reimu's bomb as its last script, which never ends. The focus marker
-// and the hit's ring each spawn a child.
+// and the hit's ring each spawn a child. Script 0, the bullets', stops on
+// an 8 by 8 sprite.
 static void M_WriteBulletAnm(void)
 {
     ANM_BUILDER builder;
@@ -323,7 +325,13 @@ static void M_WriteBulletAnm(void)
         if (i == M_MARKER_SCRIPT || i == M_HIT_SCRIPT) {
             AnmBuilder_Instr(anm, script, M_SPAWN_CHILD, 0, 0, ring, 1);
         }
-        AnmBuilder_Instr(anm, script, 2, 0, 0, none, 0);
+        if (i == 0) {
+            AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 8.0f, 8.0f);
+            AnmBuilder_Instr(anm, script, 3, 0, 0, none, 1);
+            AnmBuilder_Instr(anm, script, 63, 0, 0, none, 0);
+        } else {
+            AnmBuilder_Instr(anm, script, 2, 0, 0, none, 0);
+        }
         AnmBuilder_End(anm, script);
     }
     AnmBuilder_WriteFile(&builder, m_Directory, "bullet.anm");
@@ -434,6 +442,75 @@ TEST(the_player_flies_in_then_stops_at_the_right_edge)
     M_Run((BUTTONS_SAMPLE) { .right = true }, 60);
     CHECK_EQ_INT(g_Player->fixed_pos.x, 18400);
     CHECK(g_Player->pos.x == 184.0f);
+    M_Teardown();
+}
+
+// Fires a bullet distance away from where the player died, towards the
+// middle of the play area, whose countdown runs with countdown, and
+// returns its index.
+static int32_t M_FireFromDeath(const float distance, const bool countdown)
+{
+    static bool was_free[BULLET_COUNT];
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        was_free[i] = g_BulletPool->bullets[i].state == BULLET_FREE;
+    }
+    const VEC3 death = g_Player->death_pos;
+    const float y = death.y < 224.0f ? distance : -distance;
+    BULLET_SHOOTER shooter;
+    BulletPool_ResetShooter(&shooter);
+    shooter.flags = 0;
+    shooter.aim = BULLET_AIM_FAN;
+    shooter.columns = 1;
+    shooter.pos = (VEC3) { death.x, death.y + y, 0.0f };
+    if (countdown) {
+        shooter.commands[0] = (BULLET_COMMAND) {
+            .flag = BULLET_FLAG_COUNTDOWN,
+            .frames = 1000,
+        };
+    }
+    BulletPool_FirePattern(&shooter);
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        if (was_free[i] && g_BulletPool->bullets[i].state != BULLET_FREE) {
+            return i;
+        }
+    }
+    TEST_FAIL("no bullet fired");
+    return 0;
+}
+
+static BULLET_STATE M_BulletState(const int32_t i)
+{
+    return g_BulletPool->bullets[i].state;
+}
+
+// The circle grows from 64 by 17.07 a frame: 234.67 at frame 10, 303 at
+// 14; within a quarter of it even countdown bullets go.
+TEST(a_respawn_clears_a_growing_circle_for_30_frames_then_all)
+{
+    M_Setup("respawn_clear", 0);
+    CHECK(Result_Log(BulletPool_Register(), LOG_LEVEL_ERROR));
+    M_Run((BUTTONS_SAMPLE) {}, 10);
+    const int32_t inside = M_FireFromDeath(150.0f, false);
+    const int32_t outside = M_FireFromDeath(300.0f, false);
+    const int32_t countdown = M_FireFromDeath(200.0f, true);
+    const int32_t quarter = M_FireFromDeath(20.0f, true);
+    M_Run((BUTTONS_SAMPLE) {}, 1);
+    CHECK_EQ_INT(M_BulletState(inside), BULLET_CANCELLED);
+    CHECK_EQ_INT(M_BulletState(outside), BULLET_FLYING);
+    CHECK_EQ_INT(M_BulletState(countdown), BULLET_FLYING);
+    CHECK_EQ_INT(M_BulletState(quarter), BULLET_CANCELLED);
+    M_Run((BUTTONS_SAMPLE) {}, 19);
+    CHECK_EQ_INT(g_Player->state, PLAYER_RESPAWNING);
+    CHECK_EQ_INT(M_BulletState(outside), BULLET_CANCELLED);
+    CHECK_EQ_INT(M_BulletState(countdown), BULLET_FLYING);
+    // From frame 30 every bullet goes but those whose countdown runs.
+    const int32_t near = M_FireFromDeath(20.0f, true);
+    const int32_t far = M_FireFromDeath(400.0f, false);
+    M_Run((BUTTONS_SAMPLE) {}, 1);
+    CHECK_EQ_INT(M_BulletState(near), BULLET_FLYING);
+    CHECK_EQ_INT(M_BulletState(far), BULLET_CANCELLED);
+    CHECK_EQ_INT(M_BulletState(countdown), BULLET_FLYING);
+    BulletPool_Remove();
     M_Teardown();
 }
 
