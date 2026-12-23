@@ -5,6 +5,10 @@
 
 #include "core/gfx.h"
 
+// Drops pixels whose alpha is below this many 255ths, as the original's
+// alpha test does.
+#define ANM_ALPHA_REF 4
+
 // Identifies th09's views, so that each blends with itself between ticks.
 // A view of one side is the first view of its kind plus the SIDE_ID.
 typedef enum {

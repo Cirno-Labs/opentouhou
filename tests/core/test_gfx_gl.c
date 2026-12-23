@@ -229,7 +229,7 @@ TEST(alpha_test_discards_alpha_below_four_with_its_depth)
     const GFX_STATE tested = {
         .depth_test = GFX_DEPTH_LESS_EQUAL,
         .depth_write = true,
-        .alpha_test = true,
+        .alpha_ref = 4,
     };
     M_Rect(&tested, texture, 0, 0, SIZE, SIZE, 0.2f, WHITE, 1.0f);
     const GFX_STATE behind = {
@@ -241,6 +241,33 @@ TEST(alpha_test_discards_alpha_below_four_with_its_depth)
     M_CheckPixel(&image, 1, 1, RED, 0);
     M_CheckPixel(&image, 2, 1, RED, 0);
     M_CheckPixel(&image, 4, 1, RED, 0);
+    M_CheckPixel(&image, 6, 1, WHITE, 0);
+    Image_Free(&image);
+    GfxTexture_Destroy(texture);
+}
+
+TEST(alpha_ref_one_keeps_every_alpha_but_zero)
+{
+    REQUIRE_GL();
+    const GFX_COLOR texels[2] = {
+        { 255, 255, 255, 0 },
+        { 255, 255, 255, 1 },
+    };
+    GFX_TEXTURE *const texture = M_Texture(2, 1, texels);
+    Gfx_BeginTick(BLACK);
+    const GFX_STATE tested = {
+        .depth_test = GFX_DEPTH_LESS_EQUAL,
+        .depth_write = true,
+        .alpha_ref = 1,
+    };
+    M_Rect(&tested, texture, 0, 0, SIZE, SIZE, 0.2f, WHITE, 1.0f);
+    const GFX_STATE behind = {
+        .depth_test = GFX_DEPTH_LESS_EQUAL,
+        .depth_write = true,
+    };
+    M_Rect(&behind, nullptr, 0, 0, SIZE, SIZE, 0.6f, RED, 1.0f);
+    IMAGE image = M_Screen();
+    M_CheckPixel(&image, 1, 1, RED, 0);
     M_CheckPixel(&image, 6, 1, WHITE, 0);
     Image_Free(&image);
     GfxTexture_Destroy(texture);
@@ -700,7 +727,7 @@ TEST(alpha_test_rounds_alpha_to_a_byte_before_the_comparison)
     const GFX_STATE tested = {
         .depth_test = GFX_DEPTH_LESS_EQUAL,
         .depth_write = true,
-        .alpha_test = true,
+        .alpha_ref = 4,
     };
     M_Rect(
         &tested, texture, 0, 0, SIZE, SIZE, 0.2f,
@@ -814,7 +841,7 @@ TEST(indexed_textures_use_palette_alpha_and_nearest_sampling)
     GfxTexture_UploadPalette(texture, 0, 2, palette);
     const GFX_STATE state = {
         .filter = GFX_FILTER_LINEAR,
-        .alpha_test = true,
+        .alpha_ref = 4,
     };
     Gfx_BeginTick(BLUE);
     M_Fill(&state, texture, WHITE);

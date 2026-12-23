@@ -1022,7 +1022,7 @@ TEST(draw_rect_discards_alpha_below_the_reference)
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(0);
     CHECK(quad->state.blend == GFX_BLEND_ALPHA);
-    CHECK(quad->state.alpha_test);
+    CHECK_EQ_INT(quad->state.alpha_ref, 4);
     CHECK_EQ_INT(quad->vertices[0].color.alpha, 3);
     GfxRecorder_Stop();
 }

@@ -214,7 +214,7 @@ typedef struct {
     GLint premultiplied;
     GLint repeat;
     GLint color_add;
-    GLint alpha_test;
+    GLint alpha_ref;
     GLint factor_color;
     GLint fog;
     GLint fog_range;
@@ -349,7 +349,7 @@ static RESULT M_CreateProgram(void)
     at->premultiplied = gl->get_uniform_location(program, "u_premultiplied");
     at->repeat = gl->get_uniform_location(program, "u_repeat");
     at->color_add = gl->get_uniform_location(program, "u_color_add");
-    at->alpha_test = gl->get_uniform_location(program, "u_alpha_test");
+    at->alpha_ref = gl->get_uniform_location(program, "u_alpha_ref");
     at->factor_color = gl->get_uniform_location(program, "u_factor_color");
     at->fog = gl->get_uniform_location(program, "u_fog");
     at->fog_range = gl->get_uniform_location(program, "u_fog_range");
@@ -722,7 +722,7 @@ static void M_SetState(const GFX_STATE *const state, GFX_TEXTURE *const texture)
     }
     gl->depth_mask(state->depth_write ? GL_TRUE : GL_FALSE);
     gl->uniform_1i(at->color_add, state->color_op == GFX_COLOR_ADD ? 1 : 0);
-    gl->uniform_1i(at->alpha_test, state->alpha_test ? 1 : 0);
+    gl->uniform_1i(at->alpha_ref, state->alpha_ref);
     gl->uniform_1i(at->factor_color, state->factor_color ? 1 : 0);
     const M_TEXTURE *const handle =
         texture != nullptr ? GfxTexture_GetHandle(texture) : nullptr;

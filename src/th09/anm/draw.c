@@ -113,7 +113,7 @@ static void M_Record(
         .color_op = GFX_COLOR_MODULATE,
         .depth_test = draw->depth_test,
         .depth_write = draw->depth_write && !vm->z_write_off,
-        .alpha_test = true,
+        .alpha_ref = ANM_ALPHA_REF,
         // The original colors its quads drawn through D3DTS_WORLD with
         // D3DTA_TFACTOR.
         .factor_color = world != nullptr,
@@ -342,8 +342,8 @@ void Anm_DrawRect(const GFX_RECT rect, const uint32_t color)
     view.id = ANM_VIEW_SCREEN;
     Gfx_SetView(&view);
     Gfx_DrawQuad(
-        &(GFX_STATE) { .blend = GFX_BLEND_ALPHA, .alpha_test = true }, nullptr,
-        vertices, 0);
+        &(GFX_STATE) { .blend = GFX_BLEND_ALPHA, .alpha_ref = ANM_ALPHA_REF },
+        nullptr, vertices, 0);
 }
 
 void Anm_SetCameras(
@@ -525,7 +525,7 @@ void Anm_DrawStrip(
         .color_op = GFX_COLOR_MODULATE,
         .depth_test = draw->depth_test,
         .depth_write = draw->depth_write && !vm->z_write_off,
-        .alpha_test = true,
+        .alpha_ref = ANM_ALPHA_REF,
         .repeat = true,
         .filter = GFX_FILTER_LINEAR,
     };
@@ -586,7 +586,7 @@ void Anm_DrawFan(
         .blend = M_Blend(vm),
         .color_op = GFX_COLOR_MODULATE,
         .depth_test = draw->depth_test,
-        .alpha_test = true,
+        .alpha_ref = ANM_ALPHA_REF,
         .repeat = true,
         .filter = GFX_FILTER_LINEAR,
     };
@@ -614,7 +614,7 @@ void Anm_DrawColoredStrip(
     const GFX_STATE state = {
         .blend = M_Blend(vm),
         .depth_test = draw->depth_test,
-        .alpha_test = true,
+        .alpha_ref = ANM_ALPHA_REF,
     };
     Gfx_SetView(&draw->view);
     // Each quad is two triangles of the strip, in perimeter order.
@@ -639,7 +639,7 @@ void Anm_DrawColoredFan(
     const GFX_STATE state = {
         .blend = M_Blend(vm),
         .depth_test = draw->depth_test,
-        .alpha_test = true,
+        .alpha_ref = ANM_ALPHA_REF,
     };
     Gfx_SetView(&draw->view);
     for (int32_t n = 0; n < M_FanQuadCount(count); n++) {
@@ -666,7 +666,7 @@ void Anm_DrawColoredLineStrip(
     const GFX_STATE state = {
         .blend = GFX_BLEND_ALPHA,
         .depth_test = draw->depth_test,
-        .alpha_test = true,
+        .alpha_ref = ANM_ALPHA_REF,
     };
     Gfx_SetView(&draw->view);
     for (int32_t i = 0; i + 1 < count; i++) {

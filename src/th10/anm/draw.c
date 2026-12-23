@@ -132,7 +132,7 @@ static void M_Record(
         .color_op = GFX_COLOR_MODULATE,
         .depth_test = draw->depth_test,
         .depth_write = draw->depth_write,
-        .alpha_test = true,
+        .alpha_ref = ANM_ALPHA_REF,
         // The original colors its quads drawn through D3DTS_WORLD with
         // D3DTA_TFACTOR.
         .factor_color = world != nullptr,
@@ -513,7 +513,7 @@ static void M_DrawStrip(const ANM_VM *const vm, const ANM_DRAW *const draw)
         .color_op = GFX_COLOR_MODULATE,
         .depth_test = draw->depth_test,
         .depth_write = draw->depth_write,
-        .alpha_test = true,
+        .alpha_ref = ANM_ALPHA_REF,
         .repeat = true,
         .filter = M_Filter(vm),
     };
@@ -555,7 +555,7 @@ static void M_DrawRing(const ANM_VM *const vm, const ANM_DRAW *const draw)
         .blend = M_Blend(vm),
         .color_op = GFX_COLOR_MODULATE,
         .depth_test = draw->depth_test,
-        .alpha_test = true,
+        .alpha_ref = ANM_ALPHA_REF,
         .repeat = true,
         .filter = M_Filter(vm),
     };
@@ -632,8 +632,8 @@ void Anm_DrawRect(const GFX_RECT rect, const uint32_t color)
     view.id = ANM_VIEW_SCREEN;
     Gfx_SetView(&view);
     Gfx_DrawQuad(
-        &(GFX_STATE) { .blend = GFX_BLEND_ALPHA, .alpha_test = true }, nullptr,
-        vertices, 0);
+        &(GFX_STATE) { .blend = GFX_BLEND_ALPHA, .alpha_ref = ANM_ALPHA_REF },
+        nullptr, vertices, 0);
 }
 
 void Anm_SetCamera(const ANM_CAMERA *const camera)
