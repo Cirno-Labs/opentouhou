@@ -190,12 +190,27 @@ static void M_Face(ENEMY *const enemy)
     }
 }
 
+// Puts the following sprites, and the children of those that are no
+// child, at the enemy, in screen pixels unless it is unscrolled.
 static void M_MoveSprites(ENEMY *const enemy)
 {
+    VEC3 pos = enemy->final.pos;
+    if (!(enemy->flags & ENEMY_FLAG_UNSCROLLED)) {
+        pos.x = enemy->final.pos.x + M_SCREEN_X;
+        pos.y = enemy->final.pos.y + M_SCREEN_Y;
+    }
     for (int32_t i = 0; i < ENEMY_FOLLOWING_SPRITE_COUNT; i++) {
         ANM_VM *const vm = Anm_Find(enemy->sprites[i]);
-        if (vm != nullptr) {
-            vm->pos = enemy->final.pos;
+        if (vm == nullptr) {
+            continue;
+        }
+        vm->pos = pos;
+        if (vm->prev_child != nullptr) {
+            continue;
+        }
+        for (ANM_VM *child = vm->next_child; child != nullptr;
+             child = child->next_child) {
+            child->pos = pos;
         }
     }
 }
