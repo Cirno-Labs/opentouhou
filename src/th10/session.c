@@ -114,6 +114,7 @@ void Session_StartGame(const int32_t high_score, const int32_t high_continues)
     m_Session.score.high = high_score;
     m_Session.score.high_continues = high_continues;
     m_Session.player.continues = 0;
+    m_Session.player.extends = 0;
     m_Session.score.value = 0;
     Session_SetFaith(SESSION_FAITH_MIN * 10);
     if (!m_Session.run.practice) {
@@ -133,6 +134,12 @@ void Session_KeepHighScore(void)
     if (m_Session.score.value > m_Session.score.high) {
         m_Session.score.high = m_Session.score.value;
     }
+}
+
+void Session_RaiseHighScore(const int32_t score)
+{
+    m_Session.score.high = score;
+    m_Session.score.high_continues = m_Session.player.continues;
 }
 
 void Session_StartStage(void)
@@ -175,6 +182,15 @@ void Session_AddScore(const int32_t points)
     if (m_Session.score.value >= M_SCORE_LIMIT) {
         m_Session.score.value = M_SCORE_LIMIT - 1;
     }
+}
+
+void Session_Extend(void)
+{
+    m_Session.player.lives++;
+    if (m_Session.player.lives > SESSION_LIVES_MAX) {
+        m_Session.player.lives = SESSION_LIVES_MAX;
+    }
+    m_Session.player.extends++;
 }
 
 void Session_LoseLife(void)
