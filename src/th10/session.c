@@ -225,6 +225,14 @@ void Session_AddFaith(const int32_t points)
     }
 }
 
+void Session_CutFaith(const int32_t amount)
+{
+    m_Session.faith.value -= amount;
+    if (m_Session.faith.value < SESSION_FAITH_MIN) {
+        m_Session.faith.value = SESSION_FAITH_MIN;
+    }
+}
+
 void Session_HoldFaith(const int32_t frames, const float speed)
 {
     FRAME_TIMER *const gauge = &m_Session.faith.gauge;
@@ -235,6 +243,11 @@ void Session_HoldFaith(const int32_t frames, const float speed)
     if (gauge->current > M_FAITH_HOLD_MAX) {
         FrameTimer_Set(gauge, M_FAITH_HOLD_MAX);
     }
+}
+
+void Session_SetScoreMode(const int32_t mode)
+{
+    m_Session.score_mode = mode;
 }
 
 bool Session_AddLives(const int32_t count)
