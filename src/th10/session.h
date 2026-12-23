@@ -43,6 +43,9 @@ typedef enum : int32_t {
 // Holds the power at which the power gauge is full, 5.00 on screen.
 #define SESSION_POWER_MAX 100
 
+// Holds the most lives that the panel shows and an extend gives.
+#define SESSION_LIVES_MAX 9
+
 // Holds the faith that a game starts with and that faith drains down to,
 // in units of ten.
 #define SESSION_FAITH_MIN 5000
@@ -73,6 +76,7 @@ typedef struct {
         int32_t lives;
         int16_t power; // up to SESSION_POWER_MAX
         int32_t continues; // up to 9
+        int32_t extends; // the extends that the score gave
     } player;
     // Raises the point items' value. While the gauge has calcs on it,
     // faith holds; once it ran out, each calc drains decay from faith,
@@ -114,13 +118,16 @@ const SESSION_STAGE_ROUTE *Session_GetRoute(void);
 
 // Starts the counters of a new game, as its first stage loads: high holds
 // high_score of high_continues, the score is 0, faith SESSION_FAITH_MIN
-// with an empty gauge, 2 lives (a practice's own), no continues, no rank,
-// and no power on stage 1 but 4.00 on a later one.
+// with an empty gauge, 2 lives (a practice's own), no continues or extends, no
+// rank, and no power on stage 1 but 4.00 on a later one.
 void Session_StartGame(int32_t high_score, int32_t high_continues);
 
 // Keeps the score as the high score when it is higher, as a stage after
 // the first loads.
 void Session_KeepHighScore(void);
+
+// Makes score, in units of ten, the high score, with the run's continues.
+void Session_RaiseHighScore(int32_t score);
 
 // Sets the faith drain that every stage starts with.
 void Session_StartStage(void);
@@ -137,6 +144,9 @@ void Session_SetPower(int32_t power);
 
 // Adds points, in units of ten, to the score, which stops at 999999999.
 void Session_AddScore(int32_t points);
+
+// Adds a life, up to SESSION_LIVES_MAX, and counts an extend.
+void Session_Extend(void);
 
 // Takes a life on a death, and a third of the faith above
 // SESSION_FAITH_MIN.

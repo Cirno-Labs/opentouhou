@@ -85,6 +85,29 @@ TEST(a_higher_score_becomes_the_high_score)
     CHECK_EQ_INT(g_Session->score.high, 100);
 }
 
+TEST(a_raised_high_score_takes_the_runs_continues)
+{
+    Session_Reset();
+    Session_StartGame(100, 3);
+    Session_RaiseHighScore(250);
+    CHECK_EQ_INT(g_Session->score.high, 250);
+    CHECK_EQ_INT(g_Session->score.high_continues, 0);
+}
+
+TEST(an_extend_adds_a_life_up_to_nine_and_counts_itself)
+{
+    Session_Reset();
+    Session_StartGame(0, 0);
+    Session_Extend();
+    CHECK_EQ_INT(g_Session->player.lives, 3);
+    CHECK_EQ_INT(g_Session->player.extends, 1);
+    for (int32_t i = 0; i < SESSION_LIVES_MAX; i++) {
+        Session_Extend();
+    }
+    CHECK_EQ_INT(g_Session->player.lives, SESSION_LIVES_MAX);
+    CHECK_EQ_INT(g_Session->player.extends, 1 + SESSION_LIVES_MAX);
+}
+
 TEST(a_death_takes_a_life_and_a_third_of_the_faith_above_the_floor)
 {
     Session_Reset();
