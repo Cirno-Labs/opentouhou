@@ -91,8 +91,9 @@ ECL_STEP EnemyEcl_SetSpriteAlt(
 }
 
 // Starts script operand 1 of file operand 0 as an effect apart from the
-// enemy, which with opcode EFFECT_AT starts offset to the enemy's
-// position.
+// enemy, in front of the other VMs or, with opcode EFFECT_BACK_AT, behind
+// them. Except with opcode EFFECT, it starts offset to the enemy's
+// position, and with EFFECT_ROTATED turned by operand 2.
 ECL_STEP EnemyEcl_Effect(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -100,16 +101,22 @@ ECL_STEP EnemyEcl_Effect(
         EnemyEcl_GetAnmSlot(EnemyEcl_GetIntArg(enemy, instr, 0));
     ASSERT(file >= 0);
     const int32_t script = EnemyEcl_GetIntArg(enemy, instr, 1);
-    const ANM_ID id =
-        Anm_Spawn(ANM_SPAWN_PRIMARY_FRONT, file, script, M_EFFECT_LAYER);
+    const ANM_SPAWN list = instr->opcode == ECL_OP_EFFECT_BACK_AT
+        ? ANM_SPAWN_PRIMARY_BACK
+        : ANM_SPAWN_PRIMARY_FRONT;
+    const ANM_ID id = Anm_Spawn(list, file, script, M_EFFECT_LAYER);
     ANM_VM *const effect = Anm_Find(id);
-    if (instr->opcode != ECL_OP_EFFECT_AT || effect == nullptr) {
+    if (instr->opcode == ECL_OP_EFFECT || effect == nullptr) {
         return ECL_STEP_NEXT;
     }
     effect->offset = enemy->final.pos;
     if (!(enemy->flags & ENEMY_FLAG_UNSCROLLED)) {
         effect->offset.x += M_SCREEN_X;
         effect->offset.y += M_SCREEN_Y;
+    }
+    if (instr->opcode == ECL_OP_EFFECT_ROTATED) {
+        effect->rotation.z = EnemyEcl_GetFloatArg(enemy, instr, 2);
+        effect->rotation_changed = true;
     }
     return ECL_STEP_NEXT;
 }

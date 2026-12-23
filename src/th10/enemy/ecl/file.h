@@ -99,6 +99,8 @@
     X(SET_SPRITE_ALT,         0x10d, SetSpriteAlt,        -1)         \
     X(SPAWN_3D,               0x10e, Spawn,               0)          \
     X(SPAWN_3D_NO_BOSS,       0x10f, Spawn,               0)          \
+    X(EFFECT_BACK_AT,         0x110, Effect,              -1)         \
+    X(EFFECT_ROTATED,         0x111, Effect,              -1)         \
     X(MOVE_POS_ABS,           0x118, MovePos,             -1)         \
     X(MOVE_POS_TIME_ABS,      0x119, MovePosTime,         -1)         \
     X(MOVE_POS_REL,           0x11a, MovePos,             -1)         \
@@ -194,8 +196,6 @@
 // is set.
 // clang-format off
 #define ECL_PENDING_OPS(X)                                            \
-    X(EFFECT_BACK_AT,            0x110, -1)                           \
-    X(EFFECT_ROTATED,            0x111, -1)                           \
     X(STAGE_CLEAR_BONUS,         0x152, -1)                           \
     X(WAIT_DIALOGUE,             0x153, -1)                           \
     X(SELECT_BY_RANK_FLOAT_3,    0x15d, -1)                           \
