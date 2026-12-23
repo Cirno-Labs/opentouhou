@@ -192,7 +192,7 @@ jobs:
 
   # The artifacts of a successful run are deleted when hosting is off, when
   # its builds are hosted, and when its pull request is no longer open,
-  # such as one that auto-merge merged before its macOS build ended. Other
+  # such as one that auto-merge merged before its last build ended. Other
   # artifacts stay for their day: a failed run keeps them for "Re-run
   # failed jobs", and a maintainer can fetch the builds of a pull request
   # that is not hosted.

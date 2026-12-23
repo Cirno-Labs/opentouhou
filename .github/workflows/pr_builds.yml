@@ -111,16 +111,3 @@ jobs:
     uses: ./.github/workflows/job_test_win.yml
     with:
       target: ${{ matrix.target }}
-
-  # macOS runners are scarce, so macOS builds and tests the release target
-  # only, as the snapshot and the releases do.
-  build_mac:
-    name: macOS
-    strategy:
-      fail-fast: false
-      matrix:
-        target:
-          - release
-    uses: ./.github/workflows/job_build_macos.yml
-    with:
-      target: ${{ matrix.target }}
