@@ -27,11 +27,20 @@
 #define M_CHECKSUM_START 8
 #define M_DEFAULT_TOP_SCORE 1000000
 #define M_DEFAULT_SCORE_STEP 100000
+#define M_PENDING_COUNT 2
 
 typedef struct {
+    char *path; // in Host_GetUserFiles
     uint8_t *data;
     size_t size;
-    bool pending;
+} M_PENDING;
+
+typedef struct {
+    // Holds scoreth10.dat as the simulation last saved it, or as it was
+    // read.
+    uint8_t *data;
+    size_t size;
+    M_PENDING pending[M_PENDING_COUNT];
     // Holds the records as Saves_LoadScoreRecords read them or
     // Saves_PutScoreRecords wrote them, under the flags of the file.
     SCORE_FILE score;
@@ -443,7 +452,7 @@ static void M_ScanReplays(void)
     for (int32_t i = 0; i < SAVED_REPLAY_SLOT_COUNT; i++) {
         SAVED_REPLAY *const replay = &m_Saves.replays[i];
         memset(replay, 0, sizeof(*replay));
-        char *const path = Str_Format(M_REPLAY_DIR "/th10_%.2d.rpy", i + 1);
+        char *const path = Saves_GetSlotPath(i);
         ReplayFiles_Remove(path);
         M_ReadReplayFile(path, replay);
         Mem_Free(path);
@@ -457,7 +466,42 @@ static void M_FreeScoreFile(void)
     }
     m_Saves.data = nullptr;
     m_Saves.size = 0;
-    m_Saves.pending = false;
+}
+
+static void M_FreePending(M_PENDING *const pending)
+{
+    Mem_Free(pending->path);
+    if (pending->data != nullptr) {
+        Allocator_Free(&g_HeapAllocator, pending->data, pending->size);
+    }
+    memset(pending, 0, sizeof(*pending));
+}
+
+// Queues the write of data to path, in Host_GetUserFiles, in place of a
+// write to the same path still queued. Takes path and data.
+static void M_Queue(char *const path, uint8_t *const data, const size_t size)
+{
+    M_PENDING *target = nullptr;
+    for (int32_t i = 0; i < M_PENDING_COUNT; i++) {
+        M_PENDING *const pending = &m_Saves.pending[i];
+        if (pending->path != nullptr && strcmp(pending->path, path) == 0) {
+            target = pending;
+            break;
+        }
+        if (pending->path == nullptr && target == nullptr) {
+            target = pending;
+        }
+    }
+    if (target == nullptr) {
+        LOG_WARNING("Dropped the save of %s", path);
+        Mem_Free(path);
+        Allocator_Free(&g_HeapAllocator, data, size);
+        return;
+    }
+    M_FreePending(target);
+    target->path = path;
+    target->data = data;
+    target->size = size;
 }
 
 static void M_LoadScoreFile(void)
@@ -491,17 +535,30 @@ void Saves_Load(void)
 
 RESULT Saves_Write(void)
 {
-    if (!m_Saves.pending) {
-        return OK;
+    RESULT first = OK;
+    for (int32_t i = 0; i < M_PENDING_COUNT; i++) {
+        M_PENDING *const pending = &m_Saves.pending[i];
+        if (pending->path == nullptr) {
+            continue;
+        }
+        const RESULT result = Vfs_Write(
+            Host_GetUserFiles(), pending->path, pending->data, pending->size);
+        if (IS_OK(first)) {
+            first = result;
+        } else {
+            Result_Log(result, LOG_LEVEL_WARNING);
+        }
+        M_FreePending(pending);
     }
-    m_Saves.pending = false;
-    return Vfs_Write(
-        Host_GetUserFiles(), M_SCORE_PATH, m_Saves.data, m_Saves.size);
+    return first;
 }
 
 void Saves_Free(void)
 {
     M_FreeScoreFile();
+    for (int32_t i = 0; i < M_PENDING_COUNT; i++) {
+        M_FreePending(&m_Saves.pending[i]);
+    }
     memset(&m_Saves, 0, sizeof(m_Saves));
 }
 
@@ -531,6 +588,50 @@ uint32_t Saves_GetDate(void)
 const SAVED_REPLAY *Saves_GetSlot(const int32_t slot)
 {
     return &m_Saves.replays[slot];
+}
+
+char *Saves_GetSlotPath(const int32_t slot)
+{
+    return Str_Format(M_REPLAY_DIR "/th10_%.2d.rpy", slot + 1);
+}
+
+// Returns whether path names a file of the replay directory.
+static bool M_IsInReplayDir(const char *const path)
+{
+    return strncmp(path, M_REPLAY_DIR "/", strlen(M_REPLAY_DIR) + 1) == 0;
+}
+
+// Returns the numbered slot at path, or -1.
+static int32_t M_FindSlot(const char *const path)
+{
+    for (int32_t i = 0; i < SAVED_REPLAY_SLOT_COUNT; i++) {
+        char *const slot_path = Saves_GetSlotPath(i);
+        const bool found = strcmp(slot_path, path) == 0;
+        Mem_Free(slot_path);
+        if (found) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void Saves_PutReplayFile(
+    const char *const path, uint8_t *const data, const size_t size)
+{
+    const int32_t slot = M_FindSlot(path);
+    ReplayFiles_Remove(path);
+    if (slot >= 0) {
+        SAVED_REPLAY *const replay = &m_Saves.replays[slot];
+        memset(replay, 0, sizeof(*replay));
+        M_ReadReplay(path, data, size, replay);
+    } else {
+        ReplayFiles_Add(path, Mem_Dup(data, size), size);
+    }
+    if (M_IsInReplayDir(path)) {
+        M_Queue(Str_Dup(path), data, size);
+    } else {
+        Allocator_Free(&g_HeapAllocator, data, size);
+    }
 }
 
 void Saves_LoadScoreRecords(
@@ -567,5 +668,5 @@ void Saves_PutScoreRecords(
     M_FreeScoreFile();
     m_Saves.data = data;
     m_Saves.size = size;
-    m_Saves.pending = true;
+    M_Queue(Str_Dup(M_SCORE_PATH), Mem_Dup(data, size), size);
 }
