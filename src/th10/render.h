@@ -28,6 +28,11 @@ typedef struct {
     VIEWPORT viewport;
     // Moves every sprite drawn without the camera's matrices, in pixels.
     VEC2 origin;
+    // The fog of the quads drawn through the camera while Render_SetFog
+    // enables it: view depths and a color (0xAARRGGBB, its alpha unused).
+    float fog_near;
+    float fog_far;
+    uint32_t fog_color;
 } RENDER_CAMERA;
 
 // Sets both cameras to their start-up values and the clear color to black.
@@ -39,6 +44,14 @@ RENDER_CAMERA *Render_GetCamera(RENDER_STAGE stage);
 // Makes stage the one that ANM draws through, with its camera's matrices
 // and viewport.
 void Render_Select(RENDER_STAGE stage);
+
+// Switches the fog of the quads drawn through the camera, as the device's
+// fog switch, and selects the stage selected last again to apply it.
+void Render_SetFog(bool enabled);
+
+// Returns the view of the stage selected last that quads drawn in 3D go
+// through: its camera's matrices and its viewport.
+const GFX_VIEW *Render_GetWorldView(void);
 
 // Returns the draw of the stage selected last, for sprites in screen
 // pixels.
