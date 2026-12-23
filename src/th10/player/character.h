@@ -101,7 +101,8 @@ struct PLAYER {
 
     PLAYER_OPTION options[PLAYER_OPTION_COUNT];
     int32_t option_count;
-    // Holds 30, the percentage of the way the options ease each frame.
+    // Holds the percentage of the way the options ease each frame: 30, or
+    // for Marisa C 0 while focused, then one more each frame up to 30.
     int32_t option_ease;
     // Is the target of the homing shots as they fire, which the enemy
     // update sets.
