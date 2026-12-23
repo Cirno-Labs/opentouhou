@@ -7,11 +7,24 @@ if host_machine.system() == 'windows'
       'test_retail_direct3d.c',
       'fakes/iat.c',
       '../../replay/retail/direct3d.c',
+      '../../replay/retail/pixels.c',
       '../../replay/retail/window.c',
       '../../replay/harness/draw_dump.c',
       implicit_include_directories: false,
       link_with: [test_lib],
       dependencies: [core_dep, sdl3, cc.find_library('user32')],
+    ),
+    suite: 'unit',
+  )
+  test(
+    'replay/retail/pixels',
+    executable(
+      'test_retail_pixels',
+      'test_retail_pixels.c',
+      '../../replay/retail/pixels.c',
+      implicit_include_directories: false,
+      link_with: [test_lib],
+      dependencies: [core_dep],
     ),
     suite: 'unit',
   )
