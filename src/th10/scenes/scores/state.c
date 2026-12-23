@@ -6,6 +6,7 @@
 #include "th10/engine_config.h"
 #include "th10/menu.h"
 #include "th10/progress.h"
+#include "th10/replay.h"
 #include "th10/saves.h"
 #include "th10/scenes/scores/draw.h"
 #include "th10/session.h"
@@ -17,6 +18,7 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/base/utils.h"
+#include "core/io/writer.h"
 
 #include <string.h>
 
@@ -49,6 +51,7 @@
 #define M_SE_CANCEL 11
 #define M_SE_MOVE 12
 #define M_SE_UNLOCK_ALL 44
+#define M_SE_REPLAY_SAVED 44
 
 // The shot whose Extra page reads the unlock sequence, the calcs that it
 // waits for its next key, and the buttons that restart it.
@@ -65,7 +68,9 @@
 
 #define M_ENTRY_CALC_PRIORITY 1
 #define M_ENTRY_DRAW_PRIORITY 46
-#define M_NAME_WAIT_CALCS 10
+// Counts the calcs that the score entry and each step of the replay save
+// wait before they take input.
+#define M_ENTRY_WAIT_CALCS 10
 
 // title.anm's scripts that the screen shows while it is open, and hides
 // when it closes, besides the shot and difficulty names.
@@ -623,7 +628,7 @@ static CHAIN_STATUS M_UpdateEntry(void)
         M_CloseEntry();
         return CHAIN_CONTINUE;
     }
-    if (board->frames < M_NAME_WAIT_CALCS) {
+    if (board->frames < M_ENTRY_WAIT_CALCS) {
         board->frames++;
         return CHAIN_CONTINUE;
     }
@@ -647,6 +652,143 @@ const SCENE_STRATEGY g_SceneScoreEntry = {
     .update = M_UpdateEntry,
     .draw = Scores_DrawEntry,
     .end = M_EndEntry,
+    .calc_priority = M_ENTRY_CALC_PRIORITY,
+    .draw_priority = M_ENTRY_DRAW_PRIORITY,
+};
+
+static RESULT M_BeginReplaySave(const SCENE from)
+{
+    SCORES_BOARD *const board = &m_Board;
+    memset(board, 0, sizeof(*board));
+    memcpy(
+        board->last_name.name, g_Progress->settings.last_name,
+        sizeof(board->last_name.name));
+    board->slot.count = SAVED_REPLAY_SLOT_COUNT;
+    board->save_step = SCORES_SAVE_SLOTS;
+    Saves_RequestReplayScan();
+    return OK;
+}
+
+static void M_OpenSlots(void)
+{
+    m_Board.save_step = SCORES_SAVE_SLOTS;
+    m_Board.frames = 0;
+}
+
+// Saves the run's replay into the slot under the cursor, under the name
+// typed.
+static void M_SaveReplay(void)
+{
+    const SCORES_BOARD *const board = &m_Board;
+    char *name = nullptr;
+    if (!Result_Log(
+            Cp932_Decode((const char *)board->name, SCORES_NAME_LENGTH, &name),
+            LOG_LEVEL_WARNING)) {
+        name = Str_Dup("");
+    }
+    const REPLAY_SAVE_INFO info = { .name = name, .date = Saves_GetDate() };
+    char *const path = Saves_GetSlotPath(board->slot.selection);
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, path);
+    const bool saved =
+        Result_Log(Replay_Save(&writer, &info), LOG_LEVEL_WARNING);
+    size_t size = 0;
+    uint8_t *const data = Writer_TakeBuffer(&writer, &size);
+    Result_Ignore(Writer_Close(&writer));
+    if (saved && size != 0) {
+        Saves_PutReplayFile(path, data, size);
+    } else if (data != nullptr) {
+        Allocator_Free(&g_HeapAllocator, data, size);
+    }
+    Mem_Free(path);
+    Mem_Free(name);
+}
+
+static void M_UpdateSlots(void)
+{
+    SCORES_BOARD *const board = &m_Board;
+    const int32_t previous = board->slot.selection;
+    if (Buttons_IsRepeated(BUTTONS_MASK_up)) {
+        M_Advance(&board->slot, -1);
+    }
+    if (Buttons_IsRepeated(BUTTONS_MASK_down)) {
+        M_Advance(&board->slot, 1);
+    }
+    if (board->slot.selection != previous) {
+        Sound_PlayEffect(SOUND_EFFECT_SELECT);
+    }
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
+        board->cell = 0;
+        M_BeginName();
+        board->save_step = SCORES_SAVE_NAME;
+        board->frames = 0;
+        Sound_PlayEffect(SOUND_EFFECT_OK);
+        return;
+    }
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
+        Scene_Notify(SCENE_EVENT_DONE);
+    }
+}
+
+static void M_UpdateReplayName(void)
+{
+    SCORES_BOARD *const board = &m_Board;
+    const int32_t cell = M_MoveCell(board->cell);
+    if (cell != board->cell) {
+        board->cell = cell;
+        Sound_PlayEffect(SOUND_EFFECT_SELECT);
+    }
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
+        if (board->cell == SCORES_END_CELL) {
+            Sound_PlayEffect(M_SE_REPLAY_SAVED);
+            M_SaveReplay();
+            memcpy(
+                board->last_name.name, board->name,
+                sizeof(board->last_name.name));
+            Progress_SetLastName(&board->last_name);
+            M_OpenSlots();
+            return;
+        }
+        if (board->cell == SCORES_BACK_CELL) {
+            if (board->length != 0) {
+                M_EraseName();
+                Sound_PlayEffect(SOUND_EFFECT_CANCEL);
+            }
+            return;
+        }
+        M_TypeName((uint8_t)g_ScoresNameGrid[board->cell]);
+        Sound_PlayEffect(SOUND_EFFECT_OK);
+    }
+    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
+        if (board->length == 0) {
+            M_OpenSlots();
+        } else {
+            M_EraseName();
+        }
+    }
+}
+
+static CHAIN_STATUS M_UpdateReplaySave(void)
+{
+    SCORES_BOARD *const board = &m_Board;
+    if (board->frames < M_ENTRY_WAIT_CALCS) {
+        board->frames++;
+        return CHAIN_CONTINUE;
+    }
+    if (board->save_step == SCORES_SAVE_SLOTS) {
+        M_UpdateSlots();
+    } else {
+        M_UpdateReplayName();
+    }
+    return CHAIN_CONTINUE;
+}
+
+const SCENE_STRATEGY g_SceneReplaySave = {
+    .begin = M_BeginReplaySave,
+    .update = M_UpdateReplaySave,
+    .draw = Scores_DrawReplaySave,
     .calc_priority = M_ENTRY_CALC_PRIORITY,
     .draw_priority = M_ENTRY_DRAW_PRIORITY,
 };

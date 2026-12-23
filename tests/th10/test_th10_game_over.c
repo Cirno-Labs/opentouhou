@@ -3,10 +3,15 @@
 #include "th10/menu.h"
 #include "th10/player.h"
 #include "th10/progress.h"
+#include "th10/saves.h"
 #include "th10/scene.h"
 #include "th10/scenes/gameplay.h"
 #include "th10/scenes/scores.h"
 #include "th10/session.h"
+
+#include "core/base/log.h"
+#include "core/host.h"
+#include "core/vfs.h"
 
 #include <string.h>
 
@@ -21,7 +26,9 @@
 #define M_WAIT_TICKS 13
 
 static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
+static const BUTTONS_SAMPLE m_Bomb = { .bomb = true };
 static const BUTTONS_SAMPLE m_Up = { .up = true };
+static const BUTTONS_SAMPLE m_Down = { .down = true };
 static const BUTTONS_SAMPLE m_Left = { .left = true };
 
 // Starts Reimu A on Easy from the title, takes all lives but the last,
@@ -101,12 +108,68 @@ TEST(a_ranking_score_takes_a_name_then_continues)
     MenuSetup_Stop();
 }
 
-TEST(save_replay_is_not_ported_and_keeps_the_menu)
+// Opens the replay save from the game over's save row and runs until its
+// slot list takes input.
+static void M_OpenReplaySave(const char *const case_name)
 {
-    M_StartGameOver("game_over_replay", 0);
+    M_StartGameOver(case_name, 0);
     MenuSetup_Press(m_Up);
     MenuSetup_Press(m_Shoot);
+    CHECK(Scene_IsOpen(SCENE_REPLAY_SAVE));
     MenuSetup_Run(M_WAIT_TICKS);
+    CHECK_EQ_INT(g_ScoresBoard->save_step, SCORES_SAVE_SLOTS);
+}
+
+TEST(cancel_on_the_slot_list_returns_to_the_save_row)
+{
+    M_OpenReplaySave("replay_save_cancel");
+    MenuSetup_Press(m_Bomb);
+    CHECK(!Scene_IsOpen(SCENE_REPLAY_SAVE));
     CHECK(Scene_IsOpen(SCENE_GAME_OVER));
+    MenuSetup_Press(m_Shoot);
+    CHECK(Scene_IsOpen(SCENE_REPLAY_SAVE));
+    MenuSetup_Stop();
+}
+
+TEST(a_named_replay_is_saved_into_its_slot)
+{
+    M_OpenReplaySave("replay_save_name");
+    MenuSetup_Press(m_Down);
+    MenuSetup_Press(m_Shoot);
+    CHECK_EQ_INT(g_ScoresBoard->save_step, SCORES_SAVE_NAME);
+    CHECK_EQ_INT(g_ScoresBoard->slot.selection, 1);
+    MenuSetup_Run(M_WAIT_TICKS);
+    MenuSetup_Press(m_Shoot);
+    CHECK(memcmp(g_ScoresBoard->name, "A       ", 9) == 0);
+    // Up from the first cell wraps to the last row, and left from its
+    // first cell to end.
+    MenuSetup_Press(m_Up);
+    MenuSetup_Press(m_Left);
+    CHECK_EQ_INT(g_ScoresBoard->cell, SCORES_END_CELL);
+    MenuSetup_Press(m_Shoot);
+    CHECK_EQ_INT(g_ScoresBoard->save_step, SCORES_SAVE_SLOTS);
+    const SAVED_REPLAY *const slot = Saves_GetSlot(1);
+    CHECK(slot->valid);
+    CHECK(strncmp(slot->summary.name, "A", 1) == 0);
+    CHECK_EQ_INT(slot->summary.character, CHARACTER_REIMU);
+    CHECK(memcmp(g_Progress->settings.last_name, "A       ", 9) == 0);
+    CHECK(Result_Log(Saves_Write(), LOG_LEVEL_ERROR));
+    CHECK(Vfs_Exists(Host_GetUserFiles(), "replay/th10_02.rpy"));
+    MenuSetup_Stop();
+}
+
+TEST(cancel_erases_the_name_then_returns_to_the_slot_list)
+{
+    M_OpenReplaySave("replay_save_erase");
+    MenuSetup_Press(m_Shoot);
+    MenuSetup_Run(M_WAIT_TICKS);
+    MenuSetup_Press(m_Shoot);
+    CHECK_EQ_INT(g_ScoresBoard->length, 1);
+    MenuSetup_Press(m_Bomb);
+    CHECK_EQ_INT(g_ScoresBoard->length, 0);
+    CHECK_EQ_INT(g_ScoresBoard->save_step, SCORES_SAVE_NAME);
+    MenuSetup_Press(m_Bomb);
+    CHECK_EQ_INT(g_ScoresBoard->save_step, SCORES_SAVE_SLOTS);
+    CHECK(!Saves_GetSlot(0)->valid);
     MenuSetup_Stop();
 }

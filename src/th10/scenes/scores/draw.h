@@ -1,7 +1,8 @@
 #pragma once
 
-// Draws the text of the player data screen and of the score entry: the
-// high scores, the play counts, the run's list and the name grid.
+// Draws the text of the player data screen, the score entry and the replay
+// save: the high scores, the play counts, the run's list, the replay slots
+// and the name grid.
 
 // Draws the high scores of the board of th10/scenes/scores/state.h on the
 // first page and the play counts on every page, as the player data
@@ -12,3 +13,9 @@ void Scores_Draw(void);
 // entry and the grid below the play area's middle, as the score entry's
 // draw priority runs.
 void Scores_DrawEntry(void);
+
+// Draws the replay slots with the cursor's row highlighted, or, while the
+// name is typed, the slot's row with the run's date, shot, difficulty and
+// stage, sliding to the play area's middle over ten calcs, with the name
+// and the grid, as the replay save's draw priority runs.
+void Scores_DrawReplaySave(void);

@@ -3,10 +3,13 @@
 #include "th10/ascii.h"
 #include "th10/menu.h"
 #include "th10/progress.h"
+#include "th10/saves.h"
 #include "th10/scenes/scores/state.h"
+#include "th10/session.h"
 #include "th10/strings.h"
 
 #include "core/base/color.h"
+#include "core/base/utils.h"
 
 #include <time.h>
 
@@ -33,6 +36,12 @@
 #define M_GLYPH_WIDTH 9.0f
 #define M_HIGHLIGHT COLOR_ARGB(0xff, 0xff, 0xff, 0x00)
 #define M_DIM COLOR_ARGB(0xff, 0x80, 0x80, 0x80)
+#define M_SLOTS_X 48.0f
+#define M_SLOTS_Y 64.0f
+#define M_SLOT_HEIGHT 15.0f
+#define M_SAVE_NAME_X 102.0f
+#define M_SAVE_NAME_Y 224.0f
+#define M_SLIDE_CALCS 10
 // Name the glyphs of the font that show space, back and end.
 #define M_SPACE_GLYPH 0x81
 #define M_BACK_GLYPH 0x7f
@@ -165,6 +174,86 @@ void Scores_DrawEntry(void)
                 score->continues);
         }
         pos.y += M_ROW_HEIGHT;
+    }
+    Ascii_SetColor(COLOR_WHITE);
+    Ascii_SetInPlayArea(false);
+}
+
+static const char *M_GetShotName(const int32_t character, const int32_t type)
+{
+    const int32_t last = STRING_SHOT_TYPE_MARISA_C - STRING_SHOT_TYPE_REIMU_A;
+    const int32_t shot = CLAMP(character * SHOT_TYPE_COUNT + type, 0, last);
+    return g_Strings[STRING_SHOT_TYPE_REIMU_A + shot];
+}
+
+static const char *M_GetDifficultyInitial(const int32_t difficulty)
+{
+    const int32_t last =
+        STRING_DIFFICULTY_INITIAL_EXTRA - STRING_DIFFICULTY_INITIAL_EASY;
+    return g_Strings
+        [STRING_DIFFICULTY_INITIAL_EASY + CLAMP(difficulty, 0, last)];
+}
+
+static const char *M_GetShortStageName(const int32_t stage)
+{
+    const int32_t last = STRING_STAGE_SHORT_EXTRA_ALL - STRING_STAGE_SHORT_TEST;
+    return g_Strings[STRING_STAGE_SHORT_TEST + CLAMP(stage, 0, last)];
+}
+
+static void M_DrawSlots(void)
+{
+    const SCORES_BOARD *const board = g_ScoresBoard;
+    VEC3 pos = { M_SLOTS_X, M_SLOTS_Y, 0.0f };
+    for (int32_t slot = 0; slot < SAVED_REPLAY_SLOT_COUNT; slot++) {
+        Ascii_SetColor(slot == board->slot.selection ? M_HIGHLIGHT : M_DIM);
+        const SAVED_REPLAY *const replay = Saves_GetSlot(slot);
+        if (replay->valid) {
+            const REPLAY_SUMMARY *const summary = &replay->summary;
+            const time_t date = summary->date;
+            const struct tm *const local = localtime(&date);
+            Ascii_AddFormat(
+                pos, g_Strings[STRING_REPLAY_SAVE_SLOT], slot + 1,
+                summary->name, local->tm_year % 100, local->tm_mon + 1,
+                local->tm_mday,
+                M_GetShotName(summary->character, summary->shot_type),
+                M_GetDifficultyInitial(summary->difficulty),
+                M_GetShortStageName(summary->last_stage));
+        } else {
+            Ascii_AddFormat(pos, g_Strings[STRING_REPLAY_SAVE_EMPTY], slot + 1);
+        }
+        pos.y += M_SLOT_HEIGHT;
+    }
+}
+
+// Queues the name and the grid, and the row of the run that the replay
+// holds, in the slot's place, which slides to the play area's middle.
+static void M_DrawSaveName(void)
+{
+    const SCORES_BOARD *const board = g_ScoresBoard;
+    const int32_t slot = board->slot.selection;
+    float y = M_SAVE_NAME_Y;
+    if (board->frames < M_SLIDE_CALCS) {
+        const float settled = M_SLOTS_Y + (float)slot * M_SLOT_HEIGHT;
+        y = settled + (M_SAVE_NAME_Y - settled) * (float)board->frames * 0.1f;
+    }
+    M_DrawName((VEC3) { M_SAVE_NAME_X, y, 0.0f });
+    const time_t date = Saves_GetDate();
+    const struct tm *const local = localtime(&date);
+    Ascii_AddFormat(
+        (VEC3) { M_SLOTS_X, y, 0.0f }, g_Strings[STRING_REPLAY_SAVE_CURSOR],
+        slot + 1, local->tm_year % 100, local->tm_mon + 1, local->tm_mday,
+        M_GetShotName(g_Session->run.character, g_Session->run.shot_type),
+        M_GetDifficultyInitial(g_Session->run.difficulty),
+        M_GetShortStageName(g_Session->run.stage));
+}
+
+void Scores_DrawReplaySave(void)
+{
+    Ascii_SetInPlayArea(true);
+    if (g_ScoresBoard->save_step == SCORES_SAVE_SLOTS) {
+        M_DrawSlots();
+    } else {
+        M_DrawSaveName();
     }
     Ascii_SetColor(COLOR_WHITE);
     Ascii_SetInPlayArea(false);

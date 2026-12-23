@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 // Runs the calcs of the player data screen, pushed over the title, and of
-// the score entry, pushed over the game over.
+// the score entry and the replay save, pushed over the game over.
 
 #define SCORES_CARDS_PER_PAGE 10
 #define SCORES_NAME_LENGTH 8
@@ -25,13 +25,19 @@ typedef enum {
     SCORES_PHASE_LEAVE = 3,
 } SCORES_PHASE;
 
+// Names the steps of the replay save.
+typedef enum {
+    SCORES_SAVE_SLOTS, // the cursor picks one of the numbered slots
+    SCORES_SAVE_NAME, // the name of the replay is typed on the grid
+} SCORES_SAVE_STEP;
+
 // Holds a cursor that wraps around count entries.
 typedef struct {
     int32_t selection;
     int32_t count;
 } SCORES_WRAP;
 
-// Holds the board of both scenes.
+// Holds the board of the three scenes.
 typedef struct {
     // The player data screen's difficulty and page: page 0 holds the high
     // scores, each other ten spell cards.
@@ -39,9 +45,10 @@ typedef struct {
     SCORES_WRAP page;
     ANM_ID ascii_frame;
     ANM_ID lines[SCORES_CARDS_PER_PAGE];
-    // The score entry: a copy of every high score list, with the run's
-    // score entered, and the name typed for it.
-    int32_t frames; // since the entry began, up to its wait
+    // The score entry and the replay save: a copy of every high score
+    // list, with the run's score entered, and the name typed for the score
+    // or for the replay.
+    int32_t frames; // since the entry or the step began, up to its wait
     int32_t entry; // the run's entry in run_list, or -1
     uint8_t name[HIGH_SCORE_NAME_BYTES]; // padded with spaces
     int32_t length; // of the name without the padding
@@ -49,6 +56,8 @@ typedef struct {
     HIGH_SCORE_LIST lists[DIFFICULTY_COUNT][SCORE_SHOT_SLOT_COUNT];
     HIGH_SCORE *run_list; // the list of the run's shot and difficulty
     LAST_NAME last_name;
+    SCORES_SAVE_STEP save_step;
+    SCORES_WRAP slot; // the numbered replay slot under the cursor
 } SCORES_BOARD;
 
 extern const SCORES_BOARD *const g_ScoresBoard;
@@ -76,3 +85,14 @@ extern const SCENE_STRATEGY g_SceneScores;
 // notifies SCENE_EVENT_RESUME_GAME over the game over, or SCENE_EVENT_DONE
 // when it replaced the ending.
 extern const SCENE_STRATEGY g_SceneScoreEntry;
+
+// Runs the replay save at calc priority 1 and draw priority 46. Lists the
+// numbered replay slots of th10/saves; from the 11th calc of the list, up
+// and down move the cursor, ok opens the name and cancel closes the list.
+// The name starts from the last name of th10/progress and takes up to
+// eight characters on the grid from the 11th calc on. Back and cancel
+// remove the last character; cancel on an empty name returns to the list.
+// End saves the run's replay into the slot, as the name typed and the date
+// of th10/saves, makes the name the last name and returns to the list.
+// The slowdown, which is not measured, is 0.
+extern const SCENE_STRATEGY g_SceneReplaySave;

@@ -86,6 +86,10 @@ void Progress_SaveHighScoreLists(
     const HIGH_SCORE_LIST lists[DIFFICULTY_COUNT][SCORE_SHOT_SLOT_COUNT],
     const LAST_NAME *last_name);
 
+// Sets the last name typed to last_name, which the next Progress_Save
+// writes.
+void Progress_SetLastName(const LAST_NAME *last_name);
+
 // Keeps the run's score as the best of its practice stage when it is
 // higher.
 void Progress_KeepPracticeScore(void);

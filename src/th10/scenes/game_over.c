@@ -10,8 +10,6 @@
 #include "th10/session.h"
 #include "th10/sound.h"
 
-#include "core/base/log.h"
-
 #include <string.h>
 
 #define M_CALC_PRIORITY 1
@@ -44,6 +42,7 @@ typedef enum {
     M_SCORING, // before the score entry opens
     M_ENTERING, // while the score entry is open
     M_CHOOSING,
+    M_SAVING, // while the replay save is open
     M_LEAVING,
 } M_PHASE;
 
@@ -130,6 +129,15 @@ static void M_UpdateEntering(void)
     M_ShowRows(g_ScoresBoard->entry >= 0 ? M_CONTINUE : M_TITLE);
 }
 
+static void M_SaveReplay(void)
+{
+    M_InterruptChild(M_FIRST_ROW_CHILD + M_SAVE_REPLAY, M_CHOSEN_INTERRUPT);
+    Sound_PlayEffect(SOUND_EFFECT_OK);
+    M_ShowBackground(false);
+    M_SetPhase(M_SAVING);
+    Scene_Notify(SCENE_EVENT_OPEN_REPLAY_SAVE);
+}
+
 static void M_UpdateChoosing(void)
 {
     const int32_t previous = m_GameOver.row;
@@ -147,8 +155,7 @@ static void M_UpdateChoosing(void)
     }
     if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         if (m_GameOver.row == M_SAVE_REPLAY) {
-            LOG_ERROR("saving a replay is not ported");
-            Sound_PlayEffect(SOUND_EFFECT_CANCEL);
+            M_SaveReplay();
             return;
         }
         M_InterruptChild(
@@ -168,6 +175,20 @@ static void M_UpdateChoosing(void)
                 (int16_t)(M_FIRST_ROW_INTERRUPT + M_TITLE));
         }
     }
+}
+
+// Shows the rows again once the replay save has closed, with the cursor
+// still on save replay. They take input from the next calc on.
+static void M_UpdateSaving(void)
+{
+    if (Scene_IsOpen(SCENE_REPLAY_SAVE)) {
+        return;
+    }
+    M_ShowBackground(true);
+    Anm_Interrupt(
+        m_GameOver.background,
+        (int16_t)(M_FIRST_ROW_INTERRUPT + M_SAVE_REPLAY));
+    M_SetPhase(M_CHOOSING);
 }
 
 // Plays the stage again. A continue after the run's first stage counts.
@@ -229,6 +250,9 @@ static CHAIN_STATUS M_Update(void)
         break;
     case M_CHOOSING:
         M_UpdateChoosing();
+        break;
+    case M_SAVING:
+        M_UpdateSaving();
         break;
     case M_LEAVING:
         if (m_GameOver.frames >= M_LEAVE_FRAMES) {
