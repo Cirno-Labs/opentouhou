@@ -315,15 +315,17 @@ static void M_WriteBulletAnm(void)
 }
 
 // Starts the player as the test shot type of character and shot_type.
+// Starts a run of character and shot_type at power, its shot type built by
+// M_BuildSht with extra.
 static void M_SetupShotType(
     const char *const case_name, const CHARACTER character,
-    const int32_t shot_type, const int32_t power)
+    const int32_t shot_type, const int32_t power, const M_SHOT *const extra)
 {
     static const TH10_DATA_FILE version = { "th10_0100a.ver", "0100a" };
     m_Directory = TestDir_Prepare(case_name);
     Th10Data_WriteArchive(m_Directory, &version, 1);
     M_SHT sht;
-    M_BuildSht(&sht, nullptr);
+    M_BuildSht(&sht, extra);
     char name[16];
     snprintf(name, sizeof(name), "pl%02d%c.sht", character, 'a' + shot_type);
     Th10Data_WriteFile(m_Directory, name, sht.bytes, sht.size);
@@ -346,7 +348,7 @@ static void M_SetupShotType(
 
 static void M_Setup(const char *const case_name, const int32_t power)
 {
-    M_SetupShotType(case_name, CHARACTER_REIMU, 0, power);
+    M_SetupShotType(case_name, CHARACTER_REIMU, 0, power, nullptr);
 }
 
 static void M_Teardown(void)
@@ -554,7 +556,7 @@ TEST(no_power_fires_one_shot_every_third_frame)
 
 TEST(marisa_a_options_trail_the_player)
 {
-    M_SetupShotType("marisa_a", CHARACTER_MARISA, 0, 40);
+    M_SetupShotType("marisa_a", CHARACTER_MARISA, 0, 40, nullptr);
     CHECK(g_Player->options[1].update == Player_TrailOption);
     M_Run((BUTTONS_SAMPLE) {}, 61);
     // The second option sits 16 moves back in the history, which only
@@ -568,9 +570,37 @@ TEST(marisa_a_options_trail_the_player)
     M_Teardown();
 }
 
+static int32_t M_CountLasers(void)
+{
+    int32_t count = 0;
+    for (int32_t i = 0; i < PLAYER_BULLET_COUNT; i++) {
+        const PLAYER_BULLET *const bullet = &g_Player->bullets[i];
+        count += bullet->state == PLAYER_BULLET_FLYING
+            && bullet->shot->kind == SHOT_KIND_LASER;
+    }
+    return count;
+}
+
+TEST(marisa_b_lasers_stay_out_while_firing)
+{
+    const M_SHOT laser = { 15, 0, 4, 1, SHOT_KIND_LASER, 0, 2 };
+    M_SetupShotType("marisa_b", CHARACTER_MARISA, 1, 20, &laser);
+    M_Run((BUTTONS_SAMPLE) {}, 61);
+    M_Run((BUTTONS_SAMPLE) { .shoot = true }, 1);
+    CHECK_EQ_INT(M_CountLasers(), 1);
+    CHECK(g_Player->laser_active[1]);
+    // The next fire cycles find the laser out and fire no other.
+    M_Run((BUTTONS_SAMPLE) { .shoot = true }, 40);
+    CHECK_EQ_INT(M_CountLasers(), 1);
+    M_Run((BUTTONS_SAMPLE) {}, 20);
+    CHECK_EQ_INT(M_CountLasers(), 0);
+    CHECK(!g_Player->laser_active[1]);
+    M_Teardown();
+}
+
 TEST(marisa_c_options_stay_while_focused)
 {
-    M_SetupShotType("marisa_c", CHARACTER_MARISA, 2, 20);
+    M_SetupShotType("marisa_c", CHARACTER_MARISA, 2, 20, nullptr);
     CHECK(g_Player->options[0].update == Player_HoldOptionOnFocus);
     M_Run((BUTTONS_SAMPLE) {}, 61);
     const PLAYER_POINT held = g_Player->options[0].pos;
