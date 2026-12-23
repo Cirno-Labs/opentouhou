@@ -1,16 +1,21 @@
+#include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th10/th10_anm_builder.h"
 #include "tests/th10/th10_data.h"
 #include "th10/anm.h"
 #include "th10/buttons.h"
+#include "th10/effect_pool.h"
 #include "th10/game_time.h"
 #include "th10/gui.h"
 #include "th10/item_pool.h"
 #include "th10/player.h"
+#include "th10/render.h"
 #include "th10/session.h"
 
+#include "core/base/color.h"
 #include "core/base/memory.h"
+#include "core/gfx.h"
 #include "core/math/common.h"
 #include "stg/chain.h"
 
@@ -19,6 +24,9 @@
 #define M_LISTS_OFFSET 0x110
 #define M_FIRST_SHOT 0x160
 #define M_SHOT_SIZE 0x34
+#define M_ITEM_SPRITE 343
+#define M_ITEM_SCRIPT 374
+#define M_LAST_SCRIPT 393
 
 static char *m_Directory;
 
@@ -49,6 +57,30 @@ static void M_WriteAnm(void)
     AnmBuilder_WriteFile(&builder, m_Directory, "pl00.anm");
 }
 
+// Writes bullet.anm with a sprite and a script for each number up to the
+// items' flash, both spread over the builder's entries, which number on
+// from each other. Each item's script shows its sprite.
+static void M_WriteBulletAnm(void)
+{
+    ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    ANM_BUILDER_ANM *anm = nullptr;
+    for (int32_t i = 0; i <= M_LAST_SCRIPT; i++) {
+        if (i % ANM_BUILDER_MAX_SCRIPTS == 0) {
+            anm = AnmBuilder_Add(&builder, 256, 256, "@");
+        }
+        AnmBuilder_AddSprite(anm, i, 0.0f, 0.0f, 16.0f, 16.0f);
+        const int32_t script = AnmBuilder_BeginScript(anm, i);
+        const uint32_t sprite[1] = { M_ITEM_SPRITE + i - M_ITEM_SCRIPT };
+        if (i >= M_ITEM_SCRIPT && i < M_ITEM_SCRIPT + ITEM_SMALL_FAITH) {
+            AnmBuilder_Instr(anm, script, 3, 0, 0, sprite, 1);
+        }
+        AnmBuilder_Instr(anm, script, 63, 0, 0, sprite, 0);
+        AnmBuilder_End(anm, script);
+    }
+    AnmBuilder_WriteFile(&builder, m_Directory, "bullet.anm");
+}
+
 static void M_Run(const BUTTONS_SAMPLE input, const int32_t frames)
 {
     for (int32_t i = 0; i < frames; i++) {
@@ -68,6 +100,7 @@ static void M_Setup(const char *const case_name, const int32_t power)
     Th10Data_WriteArchive(m_Directory, &version, 1);
     M_WriteSht();
     M_WriteAnm();
+    M_WriteBulletAnm();
     CHECK(Result_Log(Th10Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GameTime_Resume();
     Chain_Init();
@@ -126,6 +159,26 @@ TEST(an_item_falls_below_the_line_and_flies_to_the_player_above_it)
     CHECK_EQ_INT(item->state, ITEM_FALLING);
     M_GoAboveTheLine();
     CHECK_EQ_INT(item->state, ITEM_SEEKING);
+    M_Teardown();
+}
+
+TEST(an_item_below_the_line_draws_opaque_whatever_its_sprite)
+{
+    M_Setup("item_alpha", 0);
+    GfxRecorder_Start();
+    Render_Reset();
+    CHECK(Result_Log(EffectPool_Register(), LOG_LEVEL_ERROR));
+    const VEC3 pos = { 150.0f, 100.0f, 0.0f };
+    ItemPool_Spawn(pos, ITEM_POINT, 0x10ffffffu, -MATH_HALF_PI, 0.0f);
+    M_Run((BUTTONS_SAMPLE) {}, 1);
+    const ITEM *const item = M_FindType(ITEM_POINT);
+    CHECK(item != nullptr);
+    CHECK_EQ_INT(item->vm.sprite, M_ITEM_SPRITE + ITEM_POINT);
+    Gfx_BeginTick((GFX_COLOR) {});
+    ItemPool_Draw();
+    Gfx_EndTick();
+    CHECK_EQ_INT(item->vm.color >> 24, 0xff);
+    GfxRecorder_Stop();
     M_Teardown();
 }
 

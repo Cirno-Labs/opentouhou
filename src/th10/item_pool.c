@@ -467,9 +467,11 @@ static void M_DrawItem(ITEM *const item)
 {
     ANM_VM *const vm = &item->vm;
     vm->pos = Playfield_ToScreen(item->pos);
+    // The original (0x0041b8e0) tests for the sprite after the one it sets,
+    // so it sets the sprite, and below the line the full alpha, every frame.
     if (vm->pos.y >= M_MARKER_LINE) {
         const int32_t sprite = M_FIRST_SPRITE + item->sprite_type;
-        if (vm->sprite != sprite) {
+        if (vm->sprite != sprite + 1) {
             Anm_SetSprite(vm, sprite);
             vm->color |= 0xff000000u;
         }
@@ -483,7 +485,7 @@ static void M_DrawItem(ITEM *const item)
             : 0xff;
         vm->color = (vm->color & 0x00ffffffu) | alpha << 24;
         const int32_t sprite = M_FIRST_MARKER + item->sprite_type;
-        if (vm->sprite != sprite) {
+        if (vm->sprite != sprite + 1) {
             Anm_SetSprite(vm, sprite);
         }
     }
