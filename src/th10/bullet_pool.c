@@ -851,11 +851,13 @@ void BulletPool_ClearAll(void)
 // Cancels the bullets that touch a circle at pos of radius, dropping an
 // item for each in the play area with to_items.
 static void M_ClearCircle(
-    const VEC3 pos, const float radius, const bool to_items)
+    const VEC3 pos, const float radius, const bool to_items,
+    const bool spare_countdown)
 {
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet = &m_Pool.bullets[i];
-        if (!M_IsCancellable(bullet)) {
+        if (!M_IsCancellable(bullet)
+            || (spare_countdown && bullet->countdown != 0)) {
             continue;
         }
         const float dx = bullet->pos.x - pos.x;
@@ -873,12 +875,18 @@ static void M_ClearCircle(
 
 void BulletPool_ClearCircle(const VEC3 pos, const float radius)
 {
-    M_ClearCircle(pos, radius, false);
+    M_ClearCircle(pos, radius, false, false);
 }
 
 void BulletPool_ClearCircleToItems(const VEC3 pos, const float radius)
 {
-    M_ClearCircle(pos, radius, true);
+    M_ClearCircle(pos, radius, true, false);
+}
+
+void BulletPool_ClearCircleButCountdown(
+    const VEC3 pos, const float radius, const bool items)
+{
+    M_ClearCircle(pos, radius, items, true);
 }
 
 void BulletPool_SetClearRect(const VEC3 center, const VEC3 size)

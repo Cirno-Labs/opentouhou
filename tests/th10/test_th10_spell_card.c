@@ -4,7 +4,9 @@
 #include "tests/th10/th10_data.h"
 #include "tests/th10/th10_ecl_builder.h"
 #include "th10/anm.h"
+#include "th10/bomb.h"
 #include "th10/bullet_pool.h"
+#include "th10/effect_pool.h"
 #include "th10/enemy/ecl/file.h"
 #include "th10/enemy/ecl/vm.h"
 #include "th10/enemy/pool.h"
@@ -250,6 +252,26 @@ TEST(a_hit_from_the_second_second_loses_the_capture)
     SpellCard_End();
     CHECK_EQ_INT(g_Session->score.value, 0);
     CHECK_EQ_INT(M_History(g_SpellCard->card, false)->captures, 0);
+    M_Teardown();
+}
+
+TEST(a_bomb_from_the_second_second_deals_more_in_and_out_of_its_radius)
+{
+    ENEMY *const boss = M_Setup("th10/spell_card/bomb", 1000);
+    CHECK(Result_Log(EffectPool_Register(), LOG_LEVEL_ERROR));
+    const VEC3 near = { 10.0f, 0.0f, 0.0f };
+    const VEC3 far = { 100.0f, 0.0f, 0.0f };
+    M_StartSpell(boss, 0);
+    M_Run(59);
+    CHECK(Bomb_Start((VEC3) {}).started);
+    CHECK_EQ_INT(Bomb_CalcDamage(near), 3);
+    CHECK_EQ_INT(Bomb_CalcDamage(far), 0);
+    Bomb_Reset();
+    M_Run(1);
+    CHECK(Bomb_Start((VEC3) {}).started);
+    CHECK_EQ_INT(Bomb_CalcDamage(near), 38);
+    CHECK_EQ_INT(Bomb_CalcDamage(far), 26);
+    Bomb_Reset();
     M_Teardown();
 }
 

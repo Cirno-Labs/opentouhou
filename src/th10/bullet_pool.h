@@ -267,6 +267,10 @@ void BulletPool_ClearCircle(VEC3 pos, float radius);
 // ITEM_CANCEL for each that is in the play area.
 void BulletPool_ClearCircleToItems(VEC3 pos, float radius);
 
+// Cancels the bullets as BulletPool_ClearCircle does, or into items as
+// BulletPool_ClearCircleToItems does, but for those whose countdown runs.
+void BulletPool_ClearCircleButCountdown(VEC3 pos, float radius, bool items);
+
 // Sets the rectangle of BulletPool_ClearRect and
 // BulletPool_ClearRectToItems.
 void BulletPool_SetClearRect(VEC3 center, VEC3 size);
