@@ -30,7 +30,7 @@
 #define M_MIN_OPTION_EASE 30
 // Counts the history entries between two trailing options.
 #define M_TRAIL_LENGTH 8
-// Name the interrupts of a held option's VM as it holds and lets go.
+// The interrupts that a held option's VM takes as it holds and lets go.
 #define M_HOLD_INTERRUPT 3
 #define M_RELEASE_INTERRUPT 6
 
