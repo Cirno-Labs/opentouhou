@@ -68,7 +68,9 @@ typedef struct {
         bool second_line_next; // GUI_MSG_OP_TEXT writes the second line next
         GUI_MSG_SIDE speaker; // whose color and place the lines take
         // Holds the script after the last one started, or 0 once one
-        // ended; the boss bar reads it.
+        // ended or a stage loaded, as the original's 0x00474c84: the boss
+        // bar picks its name from it, the Extra stage its spell
+        // backgrounds.
         int32_t progress;
         ANM_ID portraits[GUI_MSG_SIDE_COUNT];
         ANM_ID text_box;
@@ -90,7 +92,6 @@ typedef struct {
         GUI_BOSS_SECTION sections[GUI_BOSS_SECTION_COUNT];
         int32_t seconds; // Gui_ShowBossSeconds, up to 99; -1 until a timer runs
         int32_t shown_seconds; // Gui_Update: on the timer, -1 for none
-        int32_t name_script; // Gui_ShowBossName: in front.anm, 0 for none
         ANM_ID name; // Gui_Update
         ANM_ID stars[GUI_BOSS_LIVES_MAX]; // Gui_Update: one per life
         bool dimmed; // Gui_Update: the player stands under the name
@@ -100,9 +101,6 @@ typedef struct {
     // the caption of a failed card.
     ANM_ID caption;
     ANM_ID bonus_digits[GUI_BONUS_DIGITS];
-    // Counts the dialogues that started, which pick the boss's name and
-    // the Extra stage's spell backgrounds; no dialogue runs yet.
-    int32_t stage_progress;
 } GUI;
 
 // Holds what the dialogue script asks of the stage in the current frame.
@@ -194,10 +192,6 @@ void Gui_HideBoss(void);
 
 // Shows the life of boss 0, as a fraction of its full life.
 void Gui_ShowBossHealth(float health);
-
-// Picks the name of the stage's boss, or of its midboss until the stage
-// has progressed to the boss, which Gui_Update shows while a boss is shown.
-void Gui_ShowBossName(void);
 
 // Shows the marker under boss 0 at x in the play area. It blinks faster as
 // life_to_interrupt, the life left above the next interrupt's, falls, on

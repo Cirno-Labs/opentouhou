@@ -141,7 +141,7 @@ static const M_STAGE_SCRIPTS *M_GetStageScripts(void)
     if (stage < STAGE_1 || stage > STAGE_EXTRA) {
         return nullptr;
     }
-    if (stage == STAGE_EXTRA && g_Gui->stage_progress < M_EXTRA_PROGRESS) {
+    if (stage == STAGE_EXTRA && g_Gui->msg.progress < M_EXTRA_PROGRESS) {
         return &m_ExtraFirstScripts;
     }
     return &m_StageScripts[stage];
