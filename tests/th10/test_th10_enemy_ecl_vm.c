@@ -313,6 +313,23 @@ TEST(runs_children_from_the_next_frame_until_killed)
     M_Teardown();
 }
 
+TEST(a_kill_of_child_0_leaves_the_root_running)
+{
+    const TH10_ECL_INSTR main[] = {
+        M_Int(ECL_OP_KILL_CHILD, 0),
+        M_Int(ECL_OP_PUSH_INT, 5),
+        M_Var(ECL_OP_POP_INT, ECL_VAR_I0),
+        M_Int(ECL_OP_WAIT, 1000),
+        M_Op(ECL_OP_DELETE),
+    };
+    const TH10_ECL_SUB subs[] = { { "main", main, 5 } };
+    M_Run("kill_child_0", subs, 1, 1);
+    CHECK_EQ_INT(m_Enemy.script.root.id, -1);
+    CHECK_EQ_INT(EnemyEcl_RunEnemy(&m_Enemy), ECL_RUN_CONTINUE);
+    CHECK_EQ_INT(m_Enemy.int_vars[0], 5);
+    M_Teardown();
+}
+
 TEST(runs_the_vector_opcodes)
 {
     TH10_ECL_INSTR length = {
