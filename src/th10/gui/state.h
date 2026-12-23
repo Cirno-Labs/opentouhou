@@ -130,8 +130,9 @@ GUI_RESULT Gui_Update(void);
 // Removes the update element and frees the dialogue file.
 void Gui_Remove(void);
 
-// Starts script index of the dialogue file, with its two text lines. A
-// negative index or one past the file fails.
+// Starts script index of the dialogue file, with its two text lines, and
+// makes index + 1 the hints' base until the script ends. A negative index
+// or one past the file fails.
 RESULT Gui_StartMsg(int32_t index);
 
 // Returns whether a dialogue script runs.

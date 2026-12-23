@@ -5,6 +5,7 @@
 #include "th10/engine_config.h"
 #include "th10/game_time.h"
 #include "th10/gui/draw.h"
+#include "th10/hint.h"
 #include "th10/player.h"
 #include "th10/progress.h"
 #include "th10/session.h"
@@ -353,6 +354,7 @@ static bool M_Wait(const GUI_MSG_INSTR *const instr)
 static void M_EndMsg(void)
 {
     m_Gui.msg.progress = 0;
+    Hint_SetBase(0);
     m_Gui.msg.script = nullptr;
     Anm_Remove(&m_Gui.msg.portraits[GUI_MSG_SIDE_PLAYER]);
     Anm_Remove(&m_Gui.msg.portraits[GUI_MSG_SIDE_BOSS]);
@@ -477,6 +479,7 @@ RESULT Gui_StartMsg(const int32_t index)
     m_Gui.msg.second_line_next = false;
     m_Gui.msg.speaker = GUI_MSG_SIDE_PLAYER;
     m_Gui.msg.progress = index + 1;
+    Hint_SetBase(m_Gui.msg.progress);
     m_Gui.msg.portraits[GUI_MSG_SIDE_PLAYER] = 0;
     m_Gui.msg.portraits[GUI_MSG_SIDE_BOSS] = 0;
     m_Gui.msg.text_box = 0;

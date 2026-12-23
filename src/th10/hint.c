@@ -30,6 +30,13 @@
 #define M_SCREEN_Y 16.0f
 #define M_DEFAULT_TIME 300
 #define M_TEXT_COLOR COLOR_ARGB(0x00, 0xff, 0xff, 0xff)
+// Describe the tip that a death adds: it comes M_CAUTION_LEAD frames
+// before the death's frame.
+#define M_CAUTION_TEXT "Caution!"
+#define M_CAUTION_LEAD 60
+#define M_CAUTION_TIME 90
+#define M_CAUTION_COLOR COLOR_ARGB(0xff, 0xff, 0x80, 0x80)
+#define M_CAUTION_REMAIN 30
 
 typedef struct {
     HINT_TIP *tips;
@@ -43,6 +50,8 @@ typedef struct {
     float text_width[HINT_TEXT_COUNT];
     int32_t next_text; // the oldest
     int32_t base;
+    int32_t stage_frames;
+    int32_t base_frames; // since the base changed
 } M_HINT;
 
 static M_HINT m_Hint;
@@ -204,6 +213,8 @@ static void M_ReadTip(M_PARSER *const parser, HINT_TIP *const tip)
         } else if (M_IsKey(parser, "Align")) {
             tip->align = (HINT_ALIGN)M_FindName(
                 value, m_AlignNames, ARRAY_SIZE(m_AlignNames));
+        } else if (M_IsKey(parser, "Remain")) {
+            tip->remain = (int32_t)atol(value);
         } else if (M_IsKey(parser, "Scale")) {
             tip->scale = fmaxf(-4.0f, fminf((float)atof(value), 4.0f));
         } else if (M_IsKey(parser, "Color")) {
@@ -261,6 +272,7 @@ static void M_Parse(M_PARSER *const parser)
                 .time = M_DEFAULT_TIME,
                 .scale = 1.0f,
                 .color = COLOR_WHITE,
+                .remain = -1,
             };
             M_ReadTip(parser, &tip);
             tip.width = (float)strlen(tip.text) * tip.scale * 7.5f;
@@ -292,7 +304,51 @@ const HINT_TIP *Hint_GetTips(const int32_t stage, int32_t *const count)
 
 void Hint_SetBase(const int32_t base)
 {
+    if (base != m_Hint.base) {
+        m_Hint.base_frames = 0;
+    }
     m_Hint.base = base;
+}
+
+void Hint_CountFrame(void)
+{
+    m_Hint.stage_frames++;
+    m_Hint.base_frames++;
+}
+
+void Hint_ResetFrames(void)
+{
+    m_Hint.stage_frames = 0;
+    m_Hint.base_frames = 0;
+}
+
+void Hint_AddCaution(const VEC3 pos)
+{
+    const int32_t stage = g_Session->run.stage;
+    if (stage <= 0 || stage >= HINT_STAGE_COUNT) {
+        return;
+    }
+    M_STAGE *const list = &m_Hint.stages[stage];
+    for (int32_t i = 0; i < list->count; i++) {
+        if (list->tips[i].remain > 0) {
+            list->tips[i].remain--;
+        }
+    }
+    const int32_t frames =
+        m_Hint.base == 0 ? m_Hint.stage_frames : m_Hint.base_frames;
+    HINT_TIP tip = {
+        .pos = pos,
+        .text = M_CAUTION_TEXT,
+        .delay = MAX(frames - M_CAUTION_LEAD, 1),
+        .align = HINT_ALIGN_CENTER,
+        .base = m_Hint.base,
+        .time = M_CAUTION_TIME,
+        .scale = 1.0f,
+        .color = M_CAUTION_COLOR,
+        .remain = M_CAUTION_REMAIN,
+        // No width, as in the original: the text never fades.
+    };
+    M_AddTip(stage, &tip);
 }
 
 static void M_StartScale(ANM_VM *const vm, const float scale)

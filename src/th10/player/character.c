@@ -6,6 +6,7 @@
 #include "th10/effect_pool.h"
 #include "th10/frame_timer.h"
 #include "th10/game_time.h"
+#include "th10/hint.h"
 #include "th10/item_pool.h"
 #include "th10/player/shot_type.h"
 #include "th10/player/shots.h"
@@ -189,8 +190,8 @@ static void M_Hit(PLAYER *const player)
     SpellCard_LoseCapture();
 }
 
-// Takes a life, ends the options, loses the spell card's capture and
-// starts dying.
+// Takes a life, ends the options, loses the spell card's capture, starts
+// dying and, outside replays, adds a caution tip where the player died.
 static void M_Die(PLAYER *const player)
 {
     Session_LoseLife();
@@ -206,6 +207,9 @@ static void M_Die(PLAYER *const player)
     }
     player->option_count = 0;
     SpellCard_LoseCapture();
+    if (!g_Session->run.in_replay) {
+        Hint_AddCaution(player->pos);
+    }
     Session_AddRank(M_DEATH_RANK);
 }
 

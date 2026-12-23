@@ -111,11 +111,12 @@ static RESULT M_StartStage(void)
     return OK;
 }
 
-// Runs the stage's first calc: starts the stage's inputs, spawns the enemy
-// that runs the stage's main subroutine at the origin, and starts the stage's
-// song.
+// Runs the stage's first calc: counts the hints' frames from 0, starts the
+// stage's inputs, spawns the enemy that runs the stage's main subroutine at
+// the origin, and starts the stage's song.
 static void M_StartFirstCalc(void)
 {
+    Hint_ResetFrames();
     Replay_StartStage();
     const ENEMY_SPAWN spawn = {};
     EnemyPool_Spawn(&spawn, EnemyEcl_FindSub(M_MAIN_SUB));
@@ -177,6 +178,7 @@ static CHAIN_STATUS M_Update(void)
     if (m_Gameplay.timer.current >= M_FAITH_DECAY_FRAME) {
         Session_DecayFaith(speed);
     }
+    Hint_CountFrame();
     FrameTimer_Tick(&m_Gameplay.timer, speed);
     return CHAIN_CONTINUE;
 }
