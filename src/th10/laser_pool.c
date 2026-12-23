@@ -22,6 +22,8 @@
 #define M_CANCEL_SCRIPT 17 // plus twice the color
 #define M_CANCEL_STEP 12.0f
 #define M_CANCEL_ITEM_SPEED 0.6f
+#define M_CUT_MIN_LENGTH 18.0f
+#define M_CUT_PIECE_COUNT 256
 #define M_PLAY_LEFT -192.0f
 #define M_PLAY_RIGHT 192.0f
 #define M_PLAY_TOP 0.0f
@@ -300,6 +302,7 @@ int32_t LaserPool_Spawn(const LASER_SPAWN *const spawn)
     }
     m_Pool.last = laser;
     m_Pool.count++;
+    laser->spawn = *spawn;
     laser->kind = spawn->kind;
     laser->type = spawn->type;
     laser->color = spawn->color;
@@ -466,4 +469,261 @@ int32_t LaserPool_ClearCircle(const VEC3 center, const float radius)
 int32_t LaserPool_ClearCircleToItems(const VEC3 center, const float radius)
 {
     return M_ClearCircle(center, radius, true);
+}
+
+// Holds the area of a cut: a rectangle from low to high, or a circle at
+// center of radius_squared.
+typedef struct {
+    bool circle;
+    VEC3 low;
+    VEC3 high;
+    VEC3 center;
+    float radius_squared;
+} M_CUT;
+
+static bool M_CutCovers(const M_CUT *const cut, const VEC3 point)
+{
+    if (cut->circle) {
+        const float dy = cut->center.y - point.y;
+        const float dx = cut->center.x - point.x;
+        return !(dx * dx + dy * dy > cut->radius_squared);
+    }
+    return !(point.x < cut->low.x) && !(point.x > cut->high.x)
+        && !(point.y < cut->low.y) && !(point.y > cut->high.y);
+}
+
+// Returns whether a piece starts at done of a laser length long; a line
+// laser's last piece may end at its end.
+static bool M_HasPiece(const bool line, const float done, const float length)
+{
+    if (line) {
+        return done + M_CANCEL_STEP / 2.0f <= length;
+    }
+    return done + M_CANCEL_STEP / 2.0f < length;
+}
+
+// Marks in cut_pieces the pieces of laser that cut covers, laying their
+// cancel sprites and items. Sets *count to the pieces tested and *step to
+// the step from one to the next, and returns how many were cut.
+static int32_t M_MarkPieces(
+    const LASER *const laser, const M_CUT *const cut, const bool items,
+    bool cut_pieces[M_CUT_PIECE_COUNT], int32_t *const count, VEC3 *const step)
+{
+    const VEC3 half = M_Polar(laser->angle, M_CANCEL_STEP / 2.0f);
+    VEC3 point = Vec3_Add(half, laser->pos);
+    point.z = 0.0f;
+    *step = Vec3_Scale(half, 2.0f);
+    const int32_t script = laser->color * 2 + M_CANCEL_SCRIPT;
+    const bool line = laser->kind == LASER_LINE;
+    int32_t hits = 0;
+    *count = 0;
+    float done = M_CANCEL_STEP / 2.0f;
+    const float length = laser->length;
+    while (*count < M_CUT_PIECE_COUNT && M_HasPiece(line, done, length)) {
+        if (M_CutCovers(cut, point)) {
+            cut_pieces[*count] = true;
+            hits++;
+            if (items && !M_IsOutside(point, 32.0f, 32.0f)) {
+                ItemPool_Spawn(
+                    point, ITEM_CANCEL, 0xffffffff, -MATH_HALF_PI,
+                    M_CANCEL_ITEM_SPEED);
+            }
+            const ANM_ID id =
+                Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, BULLET_ANM_SLOT, script, 0);
+            ANM_VM *const vm = Anm_Find(id);
+            if (vm != nullptr) {
+                vm->pos = Vec3_Add(point, m_ScreenOffset);
+            }
+        }
+        point = Vec3_Add(point, *step);
+        done += M_CANCEL_STEP;
+        ++*count;
+    }
+    return hits;
+}
+
+// Returns the end of the run of pieces from *cursor whose cut is cut,
+// and moves *cursor there.
+static int32_t M_SkipRun(
+    const bool cut_pieces[M_CUT_PIECE_COUNT], const int32_t count,
+    int32_t *const cursor, const bool cut)
+{
+    int32_t run = 0;
+    while (*cursor < count && cut_pieces[*cursor] == cut) {
+        ++*cursor;
+        run++;
+    }
+    return run;
+}
+
+// Spawns the uncut runs from cursor on as line lasers: from spawn, or
+// with spawn nullptr as a beam's pieces at speed 8 that fly as far as the
+// beam would have reached.
+static void M_SpawnPieces(
+    const LASER *const laser, const LASER_SPAWN *const spawn,
+    const bool cut_pieces[M_CUT_PIECE_COUNT], const int32_t count,
+    int32_t cursor, const VEC3 origin, const VEC3 step)
+{
+    while (cursor < count) {
+        M_SkipRun(cut_pieces, count, &cursor, true);
+        if (cursor >= count) {
+            break;
+        }
+        const int32_t start = cursor;
+        const float run =
+            (float)M_SkipRun(cut_pieces, count, &cursor, false) * M_CANCEL_STEP;
+        LASER_SPAWN piece = {};
+        if (spawn != nullptr) {
+            if (!(run > M_CUT_MIN_LENGTH)) {
+                continue;
+            }
+            piece = *spawn;
+        } else {
+            piece.kind = LASER_LINE;
+            piece.speed = 8.0f;
+            piece.angle = laser->angle;
+            piece.width = laser->width;
+            piece.type = laser->type;
+            piece.color = laser->color;
+            piece.distance = laser->max_length - (float)start * M_CANCEL_STEP;
+        }
+        piece.max_length = run;
+        piece.length = run;
+        piece.pos = Vec3_Add(origin, Vec3_Scale(step, (float)start));
+        LaserPool_Spawn(&piece);
+    }
+}
+
+// Cuts a line laser: it keeps its first whole run and spawns the others.
+static int32_t M_CutLine(
+    LASER *const laser, const M_CUT *const cut, const bool items)
+{
+    bool cut_pieces[M_CUT_PIECE_COUNT] = {};
+    int32_t count = 0;
+    VEC3 step = {};
+    const VEC3 origin = laser->pos;
+    const int32_t hits =
+        M_MarkPieces(laser, cut, items, cut_pieces, &count, &step);
+    if (hits == 0) {
+        return 0;
+    }
+    if (hits >= count) {
+        laser->cancelled = 1;
+        return hits;
+    }
+    int32_t cursor = 0;
+    M_SkipRun(cut_pieces, count, &cursor, true);
+    if (cursor != 0) {
+        laser->pos = Vec3_Add(laser->pos, Vec3_Scale(step, (float)cursor));
+        const float removed = (float)cursor * M_CANCEL_STEP;
+        laser->length -= removed;
+        if (!(laser->length > M_CUT_MIN_LENGTH)) {
+            laser->cancelled = 1;
+            return hits;
+        }
+        laser->spawn.length = laser->length;
+        laser->traveled = removed;
+    }
+    const int32_t first = M_SkipRun(cut_pieces, count, &cursor, false);
+    if (cursor >= count) {
+        return hits;
+    }
+    const float first_length = (float)first * M_CANCEL_STEP;
+    laser->spawn.length -= laser->length - first_length;
+    laser->length = first_length;
+    if (first_length < M_CUT_MIN_LENGTH) {
+        laser->cancelled = 1;
+    }
+    M_SpawnPieces(
+        laser, &laser->spawn, cut_pieces, count, cursor, origin, step);
+    return hits;
+}
+
+// Cuts a beam: it keeps its first run unless that is cut, and the others
+// fly off as line lasers.
+static int32_t M_CutBeam(
+    LASER *const laser, const M_CUT *const cut, const bool items)
+{
+    bool cut_pieces[M_CUT_PIECE_COUNT] = {};
+    int32_t count = 0;
+    VEC3 step = {};
+    const VEC3 origin = laser->pos;
+    const int32_t hits =
+        M_MarkPieces(laser, cut, items, cut_pieces, &count, &step);
+    if (hits == 0) {
+        return 0;
+    }
+    int32_t cursor = 0;
+    M_SkipRun(cut_pieces, count, &cursor, true);
+    if (cursor != 0) {
+        laser->length = 0.0f;
+    } else {
+        const int32_t first = M_SkipRun(cut_pieces, count, &cursor, false);
+        if (cursor >= count) {
+            return hits;
+        }
+        laser->length = (float)first * M_CANCEL_STEP;
+    }
+    M_SpawnPieces(laser, nullptr, cut_pieces, count, cursor, origin, step);
+    return hits;
+}
+
+static int32_t M_Cut(const M_CUT *const cut, const bool items)
+{
+    int32_t hits = 0;
+    LASER *next = m_Pool.first;
+    while (next != nullptr) {
+        LASER *const laser = next;
+        next = laser->next;
+        if (laser->state == LASER_REMOVED) {
+            continue;
+        }
+        if (laser->kind == LASER_LINE) {
+            hits += M_CutLine(laser, cut, items);
+        } else {
+            hits += M_CutBeam(laser, cut, items);
+        }
+    }
+    return hits;
+}
+
+static int32_t M_CutRect(const VEC3 center, const VEC3 size, const bool items)
+{
+    const VEC3 half = Vec3_Scale(size, 0.5f);
+    const M_CUT cut = {
+        .low = Vec3_Sub(center, half),
+        .high = Vec3_Add(half, center),
+    };
+    return M_Cut(&cut, items);
+}
+
+static int32_t M_CutCircle(
+    const VEC3 center, const float radius, const bool items)
+{
+    const M_CUT cut = {
+        .circle = true,
+        .center = center,
+        .radius_squared = radius * radius,
+    };
+    return M_Cut(&cut, items);
+}
+
+int32_t LaserPool_CutRect(const VEC3 center, const VEC3 size)
+{
+    return M_CutRect(center, size, false);
+}
+
+int32_t LaserPool_CutRectToItems(const VEC3 center, const VEC3 size)
+{
+    return M_CutRect(center, size, true);
+}
+
+int32_t LaserPool_CutCircle(const VEC3 center, const float radius)
+{
+    return M_CutCircle(center, radius, false);
+}
+
+int32_t LaserPool_CutCircleToItems(const VEC3 center, const float radius)
+{
+    return M_CutCircle(center, radius, true);
 }

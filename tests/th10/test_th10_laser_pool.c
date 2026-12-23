@@ -198,3 +198,42 @@ TEST(clear_circle_cancels_what_it_touches_along_its_length)
     CHECK_EQ_INT(g_LaserPool->count, 1);
     M_Teardown();
 }
+
+TEST(a_cut_line_laser_keeps_its_first_piece_and_spawns_the_rest)
+{
+    M_Register("th10/laser_pool/cut_line");
+    LASER_SPAWN spawn = M_Line();
+    spawn.length = 120.0f;
+    spawn.max_length = 120.0f;
+    LASER *const laser = LaserPool_Find(LaserPool_Spawn(&spawn));
+    // Pieces 4 and 5, at 54 and 66 along it, from y 154 to 166.
+    const int32_t hits = LaserPool_CutRectToItems(
+        (VEC3) { 0.0f, 160.0f, 0.0f }, (VEC3) { 20.0f, 20.0f, 0.0f });
+    CHECK_EQ_INT(hits, 2);
+    CHECK_EQ_INT(fake_Item.spawn_count, 2);
+    CHECK(M_Near(laser->length, 48.0f));
+    CHECK_EQ_INT(g_LaserPool->count, 2);
+    const LASER *const piece = g_LaserPool->last;
+    CHECK(M_Near(piece->pos.y, 172.0f));
+    CHECK(M_Near(piece->length, 48.0f));
+    CHECK(piece->speed == 4.0f);
+    M_Teardown();
+}
+
+TEST(a_beam_cut_at_its_start_drops_to_nothing_and_sheds_the_rest)
+{
+    M_Register("th10/laser_pool/cut_beam");
+    const LASER_SPAWN beam = M_Beam();
+    LASER *const laser = LaserPool_Find(LaserPool_Spawn(&beam));
+    const int32_t hits =
+        LaserPool_CutCircle((VEC3) { 0.0f, 100.0f, 0.0f }, 10.0f);
+    CHECK_EQ_INT(hits, 1);
+    CHECK(laser->length == 0.0f);
+    const LASER *const piece = g_LaserPool->last;
+    CHECK_EQ_INT(piece->kind, LASER_LINE);
+    CHECK(piece->speed == 8.0f);
+    CHECK(M_Near(piece->pos.y, 112.0f));
+    CHECK(M_Near(piece->length, 84.0f));
+    CHECK(M_Near(piece->distance, 88.0f));
+    M_Teardown();
+}
