@@ -92,6 +92,25 @@ static bool M_Near(const float value, const float expected)
     return fabsf(value - expected) < 0.001f;
 }
 
+// Builds an orbit opcode with angle, turn, radius and radius step, after
+// the time and mode operands when timed.
+static TH10_ECL_INSTR M_Orbit(
+    const int16_t opcode, const bool timed, const float angle, const float turn,
+    const float radius, const float radius_step)
+{
+    TH10_ECL_INSTR instr = { .opcode = opcode };
+    if (timed) {
+        instr.words[instr.word_count++].i = 4;
+        instr.words[instr.word_count++].i = ANM_EASE_LINEAR;
+    }
+    instr.words[instr.word_count++].f = angle;
+    instr.words[instr.word_count++].f = turn;
+    instr.words[instr.word_count++].f = radius;
+    instr.words[instr.word_count++].f = radius_step;
+    instr.arg_count = (uint8_t)instr.word_count;
+    return instr;
+}
+
 TEST(move_pos_time_eases_to_the_set_coordinates)
 {
     const TH10_ECL_INSTR main[] = {
@@ -174,5 +193,54 @@ TEST(move_random_slows_down_away_from_the_edges)
     CHECK(M_Near(enemy->abs.angle, angle));
     M_Run(9);
     CHECK(enemy->abs.speed == 0.0f);
+    M_Teardown();
+}
+
+TEST(move_circle_orbits_where_it_started)
+{
+    TH10_ECL_INSTR step =
+        M_Orbit(ECL_OP_MOVE_ORBIT_ABS, false, M_UNSET, M_UNSET, M_UNSET, 4.0f);
+    step.time = 1;
+    const TH10_ECL_INSTR main[] = {
+        M_Orbit(ECL_OP_MOVE_ORBIT_ABS, false, 0.0f, MATH_PI, 10.0f, 2.0f),
+        step,
+    };
+    const ENEMY *const enemy = M_Spawn(
+        "th10/enemy/ecl/move/circle", main, 2, (VEC3) { 0.0f, 100.0f, 0.0f },
+        false);
+    CHECK(enemy->abs.orbit);
+    M_Run(1);
+    CHECK(M_Near(enemy->abs.radius, 12.0f));
+    CHECK(M_Near(enemy->final.pos.x, -12.0f));
+    CHECK(M_Near(enemy->final.pos.y, 100.0f));
+    // The second opcode keeps the centre, the angle and the turn.
+    M_Run(1);
+    CHECK(M_Near(enemy->abs.radius, 16.0f));
+    CHECK(M_Near(enemy->final.pos.x, 16.0f));
+    CHECK(M_Near(enemy->final.pos.y, 100.0f));
+    M_Teardown();
+}
+
+TEST(move_circle_time_eases_the_radius_around_where_it_is)
+{
+    const TH10_ECL_INSTR main[] = {
+        M_Orbit(
+            ECL_OP_MOVE_ORBIT_TIME_REL, true, M_UNSET, M_UNSET, 8.0f, M_UNSET),
+    };
+    const ENEMY *const enemy = M_Spawn(
+        "th10/enemy/ecl/move/circle_time", main, 1,
+        (VEC3) { 0.0f, 100.0f, 0.0f }, false);
+    CHECK(enemy->rel.orbit);
+    CHECK(!enemy->abs.orbit);
+    M_Run(1);
+    CHECK(M_Near(enemy->rel.radius, 2.0f));
+    CHECK(M_Near(enemy->final.pos.x, 2.0f));
+    M_Run(3);
+    CHECK(M_Near(enemy->final.pos.x, 8.0f));
+    CHECK_EQ_INT(enemy->rel_orbit.end_time, 0);
+    CHECK_EQ_INT(enemy->rel_heading.end_time, 0);
+    M_Run(1);
+    CHECK(M_Near(enemy->final.pos.x, 8.0f));
+    CHECK(M_Near(enemy->final.pos.y, 100.0f));
     M_Teardown();
 }

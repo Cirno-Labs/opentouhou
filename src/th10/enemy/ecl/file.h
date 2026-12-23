@@ -105,6 +105,10 @@
     X(MOVE_VEL_TIME_ABS,      0x11d, MoveVelTime,         -1)         \
     X(MOVE_VEL_REL,           0x11e, MoveVel,             -1)         \
     X(MOVE_VEL_TIME_REL,      0x11f, MoveVelTime,         -1)         \
+    X(MOVE_ORBIT_ABS,         0x120, MoveCircle,          -1)         \
+    X(MOVE_ORBIT_TIME_ABS,    0x121, MoveCircleTime,      -1)         \
+    X(MOVE_ORBIT_REL,         0x122, MoveCircle,          -1)         \
+    X(MOVE_ORBIT_TIME_REL,    0x123, MoveCircleTime,      -1)         \
     X(MOVE_RANDOM_ABS,        0x124, MoveRandom,          -1)         \
     X(MOVE_RANDOM_REL,        0x125, MoveRandom,          -1)         \
     X(MOVE_TO_BOSS_ABS,       0x126, MoveToBoss,          -1)         \
@@ -190,10 +194,6 @@
     X(SPAWN_3D_NO_BOSS,          0x10f, 0)                            \
     X(EFFECT_BACK_AT,            0x110, -1)                           \
     X(EFFECT_ROTATED,            0x111, -1)                           \
-    X(MOVE_ORBIT_ABS,            0x120, -1)                           \
-    X(MOVE_ORBIT_TIME_ABS,       0x121, -1)                           \
-    X(MOVE_ORBIT_REL,            0x122, -1)                           \
-    X(MOVE_ORBIT_TIME_REL,       0x123, -1)                           \
     X(STAGE_CLEAR_BONUS,         0x152, -1)                           \
     X(WAIT_DIALOGUE,             0x153, -1)                           \
     X(KILL_ALL_ENEMIES,          0x159, -1)                           \
