@@ -1,6 +1,7 @@
 #include "th10/enemy/ecl/vars.h"
 #include "th10/enemy/ecl/vm.h"
 #include "th10/enemy/pool.h"
+#include "th10/gui.h"
 #include "th10/item_pool.h"
 #include "th10/session.h"
 
@@ -52,12 +53,35 @@ ECL_STEP EnemyEcl_SetBounds(
     return ECL_STEP_NEXT;
 }
 
-// Sets the life and the full life.
+// Sets the life and the full life, and clears the marks of the boss's life
+// gauge.
 ECL_STEP EnemyEcl_SetLife(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
     enemy->life = EnemyEcl_GetIntArg(enemy, instr, 0);
     enemy->max_life = enemy->life;
+    Gui_ClearBossSections();
+    return ECL_STEP_NEXT;
+}
+
+// Marks the boss's life gauge, mark operand 0, at life operand 1 of the
+// full life, in color operand 2.
+ECL_STEP EnemyEcl_SetBossSection(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    const int32_t index = EnemyEcl_GetIntArg(enemy, instr, 0);
+    ASSERT(index >= 0 && index < GUI_BOSS_SECTION_COUNT);
+    const float life = EnemyEcl_GetFloatArg(enemy, instr, 1);
+    const int32_t color = EnemyEcl_GetIntArg(enemy, instr, 2);
+    Gui_ShowBossSection(index, life / (float)enemy->max_life, color);
+    return ECL_STEP_NEXT;
+}
+
+// Shows operand 0 as the boss's lives.
+ECL_STEP EnemyEcl_SetBossLives(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    Gui_ShowBossLives(EnemyEcl_GetIntArg(enemy, instr, 0));
     return ECL_STEP_NEXT;
 }
 
@@ -77,6 +101,43 @@ ECL_STEP EnemyEcl_SetBoss(
     enemy->flags |= ENEMY_FLAG_BOSS;
     EnemyPool_AssignBoss(index, enemy);
     enemy->boss_index = index;
+    return ECL_STEP_NEXT;
+}
+
+// Restarts the timer that the interrupts count on.
+ECL_STEP EnemyEcl_ResetTimer(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    FrameTimer_Set(&enemy->timer, 0);
+    return ECL_STEP_NEXT;
+}
+
+// Binds interrupt operand 0 at life operand 1 and time operand 2 to the
+// subroutine the instruction names, for both; a negative life unbinds it
+// and keeps the rest.
+ECL_STEP EnemyEcl_SetInterrupt(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    const int32_t index = EnemyEcl_GetIntArg(enemy, instr, 0);
+    ASSERT(index >= 0 && index < ENEMY_INTERRUPT_COUNT);
+    ENEMY_INTERRUPT *const interrupt = &enemy->interrupts[index];
+    interrupt->life = EnemyEcl_GetIntArg(enemy, instr, 1);
+    if (interrupt->life >= 0) {
+        interrupt->time = EnemyEcl_GetIntArg(enemy, instr, 2);
+        interrupt->life_sub = instr->target;
+        interrupt->time_sub = instr->target;
+    }
+    return ECL_STEP_NEXT;
+}
+
+// Makes interrupt operand 0 run the subroutine the instruction names when
+// it comes due on the timer.
+ECL_STEP EnemyEcl_SetTimeCallback(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    const int32_t index = EnemyEcl_GetIntArg(enemy, instr, 0);
+    ASSERT(index >= 0 && index < ENEMY_INTERRUPT_COUNT);
+    enemy->interrupts[index].time_sub = instr->target;
     return ECL_STEP_NEXT;
 }
 

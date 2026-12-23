@@ -8,6 +8,7 @@
 #include "th10/enemy/ecl/file.h"
 #include "th10/enemy/ecl/vm.h"
 #include "th10/enemy/pool.h"
+#include "th10/gui.h"
 #include "th10/session.h"
 #include "th10/sound.h"
 
@@ -412,5 +413,89 @@ TEST(a_boss_drops_the_boss_power_items)
     };
     EnemyEcl_SetMainDrop(enemy, &enemy->script.root, &instr);
     CHECK_EQ_INT(enemy->drops.main, ITEM_BOSS_POWER);
+    M_Teardown();
+}
+
+// Builds SET_INTERRUPT of interrupt index at life and time, to sub.
+static TH10_ECL_INSTR M_SetInterrupt(
+    const int32_t index, const int32_t life, const int32_t time,
+    const char *const sub)
+{
+    TH10_ECL_INSTR instr = { .opcode = ECL_OP_SET_INTERRUPT, .arg_count = 4 };
+    instr.words[0].i = index;
+    instr.words[1].i = life;
+    instr.words[2].i = time;
+    instr.word_count = 3 + Th10Ecl_PutName(&instr.words[3], sub);
+    return instr;
+}
+
+static const TH10_ECL_INSTR m_LongWait[] = {
+    {
+        .opcode = ECL_OP_WAIT,
+        .arg_count = 1,
+        .word_count = 1,
+        .words = { { 1000 } },
+    },
+};
+
+// Spawns an enemy of life whose main binds interrupt 0 at life 50 and
+// time, to sub "next", and runs the update that skips it.
+static ENEMY *M_SpawnInterrupted(
+    const char *const case_name, const int32_t life, const int32_t time)
+{
+    static TH10_ECL_INSTR main[2];
+    main[0] = M_SetInterrupt(0, 50, time, "next");
+    main[1] = m_LongWait[0];
+    const TH10_ECL_SUB subs[] = {
+        { "main", main, 2 },
+        { "next", m_LongWait, 1 },
+    };
+    M_Register(case_name, subs, 2);
+    const ENEMY_SPAWN spawn = { .pos = { 0.0f, 100.0f, 0.0f }, .life = life };
+    ENEMY *const enemy = EnemyPool_Spawn(&spawn, EnemyEcl_FindSub("main"));
+    Chain_RunCalc();
+    return enemy;
+}
+
+static int32_t M_First(const char *const sub)
+{
+    return EnemyEcl_GetSub(EnemyEcl_FindSub(sub))->first;
+}
+
+TEST(an_interrupt_restarts_the_script_once_the_life_falls_to_it)
+{
+    ENEMY *const enemy =
+        M_SpawnInterrupted("th10/enemy/pool/interrupt_life", 100, 0);
+    fake_Player.damage = 60;
+    Chain_RunCalc();
+    CHECK_EQ_INT(enemy->life, 100);
+    Chain_RunCalc();
+    CHECK_EQ_INT(enemy->life, 50);
+    // The new subroutine has run its wait already.
+    CHECK_EQ_INT(enemy->script.root.pc, M_First("next") + 1);
+    CHECK_EQ_INT(enemy->interrupts[0].life, -1);
+    CHECK(!(enemy->flags & ENEMY_FLAG_TIMED_OUT));
+    CHECK_EQ_INT(g_EnemyPool->count, 1);
+    M_Teardown();
+}
+
+TEST(an_interrupt_on_the_timer_shows_the_seconds_and_takes_faith)
+{
+    ENEMY *const enemy =
+        M_SpawnInterrupted("th10/enemy/pool/interrupt_time", 100, 90);
+    Session_SetFaith(90000);
+    Chain_RunCalc();
+    CHECK_EQ_INT(g_Gui->boss_seconds, 2);
+    for (int32_t i = 0; i < 88; i++) {
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(enemy->script.root.pc, M_First("main") + 2);
+    CHECK_EQ_INT(g_Gui->boss_seconds, 1);
+    Chain_RunCalc();
+    CHECK_EQ_INT(enemy->script.root.pc, M_First("next"));
+    CHECK_EQ_INT(enemy->life, 50);
+    CHECK(enemy->flags & ENEMY_FLAG_TIMED_OUT);
+    CHECK_EQ_INT(g_Session->faith.value, 6000);
+    CHECK_EQ_INT(g_Gui->boss_seconds, 0);
     M_Teardown();
 }

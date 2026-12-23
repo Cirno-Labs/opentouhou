@@ -3,6 +3,7 @@
 #include "th10/anm.h"
 #include "th10/enemy/ecl/file.h"
 #include "th10/game_time.h"
+#include "th10/gui.h"
 #include "th10/item_pool.h"
 #include "th10/player.h"
 #include "th10/session.h"
@@ -33,6 +34,8 @@
 #define M_HIT_SOUND_FRAMES 4
 // Divides the damage of shots while the player is dying or respawning.
 #define M_WEAK_SHOT_DIVISOR 5
+#define M_SECONDS_MAX 99 // that the boss's timer shows
+#define M_TIME_OUT_FAITH 3000 // taken when an interrupt runs on the timer
 // Moves a position in the play area to screen pixels.
 #define M_SCREEN_X 224.0f
 #define M_SCREEN_Y 16.0f
@@ -263,8 +266,64 @@ static void M_Die(ENEMY *const enemy)
     Session_HoldFaith(M_DEATH_FAITH_HOLD, GameTime_GetSpeed());
 }
 
-// Takes the damage of the player's shots on the hitbox. Returns false when
-// the enemy dies of it.
+// Returns the subroutine of the interrupt that is due, or -1 for none: the
+// first bound one once the life has fallen to its life, or else the first
+// bound one with a time once the timer has reached it, which shows the
+// seconds left until then. A due interrupt sets the life to its own and
+// restarts the timer; one due on the timer takes faith and marks the enemy
+// timed out.
+static int32_t M_DueInterrupt(ENEMY *const enemy)
+{
+    for (int32_t i = 0; i < ENEMY_INTERRUPT_COUNT; i++) {
+        ENEMY_INTERRUPT *const interrupt = &enemy->interrupts[i];
+        if (interrupt->life < 0) {
+            continue;
+        }
+        if (enemy->life > interrupt->life) {
+            break;
+        }
+        enemy->life = interrupt->life;
+        interrupt->life = -1;
+        FrameTimer_Reset(&enemy->timer);
+        enemy->flags &= ~(uint32_t)ENEMY_FLAG_TIMED_OUT;
+        return interrupt->life_sub;
+    }
+    for (int32_t i = 0; i < ENEMY_INTERRUPT_COUNT; i++) {
+        ENEMY_INTERRUPT *const interrupt = &enemy->interrupts[i];
+        if (interrupt->life < 0 || interrupt->time <= 0) {
+            continue;
+        }
+        const int32_t frames_left = interrupt->time - enemy->timer.current;
+        Gui_ShowBossSeconds(MIN((frames_left + 59) / 60, M_SECONDS_MAX));
+        if (enemy->timer.current < interrupt->time) {
+            return -1;
+        }
+        enemy->life = interrupt->life;
+        interrupt->life = -1;
+        FrameTimer_Reset(&enemy->timer);
+        enemy->flags |= ENEMY_FLAG_TIMED_OUT;
+        Session_CutFaith(M_TIME_OUT_FAITH);
+        return interrupt->time_sub;
+    }
+    return -1;
+}
+
+// Starts the script of enemy over at the subroutine of the interrupt that
+// is due, if any, without its children. Returns whether one was due.
+static bool M_Interrupt(ENEMY *const enemy)
+{
+    const int32_t sub = M_DueInterrupt(enemy);
+    if (sub < 0) {
+        return false;
+    }
+    EnemyEcl_FreeChildren(&enemy->script);
+    EnemyEcl_Start(&enemy->script, sub, enemy->script.root.rank);
+    return true;
+}
+
+// Takes the damage of the player's shots on the hitbox; an interrupt that
+// the damage makes due runs at once. Returns false when the enemy dies of
+// it or its script ends.
 static bool M_TakeShots(ENEMY *const enemy)
 {
     const VEC3 size = { enemy->hit_size.x, enemy->hit_size.y, 0.0f };
@@ -279,6 +338,9 @@ static bool M_TakeShots(ENEMY *const enemy)
     if (!(enemy->flags & ENEMY_FLAG_NO_DAMAGE)
         && enemy->invulnerable_timer.current <= 0) {
         enemy->life -= damage;
+    }
+    if (M_Interrupt(enemy) && EnemyEcl_RunEnemy(enemy) == ECL_RUN_DELETE) {
+        return false;
     }
     if (enemy->life <= 0 && !(enemy->flags & ENEMY_FLAG_INVINCIBLE)) {
         Session_AddScore(enemy->score);
@@ -350,6 +412,7 @@ static bool M_Tick(ENEMY *const enemy)
     if (!(enemy->flags & intangible) && !M_TakeShots(enemy)) {
         return false;
     }
+    M_Interrupt(enemy);
     const uint32_t untouchable = ENEMY_FLAG_NO_CONTACT | ENEMY_FLAG_INTANGIBLE;
     if (!(enemy->flags & untouchable)) {
         const VEC3 size = {
@@ -494,6 +557,10 @@ ENEMY *EnemyPool_Spawn(const ENEMY_SPAWN *const spawn, const int32_t sub)
     }
     memcpy(enemy->int_vars, spawn->int_vars, sizeof(enemy->int_vars));
     memcpy(enemy->float_vars, spawn->float_vars, sizeof(enemy->float_vars));
+    for (int32_t i = 0; i < ENEMY_INTERRUPT_COUNT; i++) {
+        enemy->interrupts[i].life = -1;
+        enemy->interrupts[i].time = -1;
+    }
     FrameTimer_Reset(&enemy->timer);
     FrameTimer_Reset(&enemy->invulnerable_timer);
     FrameTimer_Set(&enemy->invulnerable_timer, M_INVULNERABLE_FRAMES);

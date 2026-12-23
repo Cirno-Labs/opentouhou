@@ -2,6 +2,7 @@
 #include "th10/enemy/ecl/vm.h"
 #include "th10/enemy/pool.h"
 #include "th10/screen_effect.h"
+#include "th10/session.h"
 #include "th10/sound.h"
 
 // Plays sound effect operand 0, panned to the enemy's position.
@@ -21,5 +22,20 @@ ECL_STEP EnemyEcl_ShakeScreen(
     const int32_t from = EnemyEcl_GetIntArg(enemy, instr, 1);
     const int32_t to = EnemyEcl_GetIntArg(enemy, instr, 2);
     ScreenEffect_Shake(duration, from, to);
+    return ECL_STEP_NEXT;
+}
+
+// Waits while boss 0 is set.
+ECL_STEP EnemyEcl_WaitBossClear(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    return g_EnemyPool->bosses[0] != nullptr ? ECL_STEP_WAIT : ECL_STEP_NEXT;
+}
+
+// Sets the score mode to operand 0.
+ECL_STEP EnemyEcl_SetScoreMode(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    Session_SetScoreMode(EnemyEcl_GetIntArg(enemy, instr, 0));
     return ECL_STEP_NEXT;
 }
