@@ -1,10 +1,12 @@
 #include "th10/gui/draw.h"
 
+#include "th10/ascii.h"
 #include "th10/gui/state.h"
 #include "th10/player.h"
 #include "th10/render.h"
 #include "th10/session.h"
 
+#include "core/base/color.h"
 #include "core/gfx.h"
 #include "stg/chain.h"
 
@@ -16,6 +18,8 @@
 #define M_LIVES_SCRIPT 30
 #define M_POWER_SCRIPT 47
 #define M_FAITH_SCRIPT 51
+#define M_TIMER_SCRIPT 80
+#define M_MARKER_SCRIPT 0 // of ascii.anm
 // Numbers the sprites of digit 0 in front.anm: of the score, continues and
 // power, and of faith.
 #define M_DIGIT_SPRITE 8
@@ -26,6 +30,9 @@
 #define M_POWER_PER_UNIT 20 // a whole power, 1.00 on screen
 // Sets the width of the faith gauge per calc left on it.
 #define M_FAITH_GAUGE_SCALE 0.2923077f
+#define M_BOSS_GAUGE_WIDTH 342.0f
+#define M_MARKER_SCREEN_X 224.0f
+#define M_MARKER_Y 480.0f
 
 static GUI_DRAW m_Draw;
 static CHAIN_ELEM m_DrawElem;
@@ -139,6 +146,48 @@ static void M_DrawFaithGauge(void)
     Anm_DrawRect(bar, alpha | 0xffffffu);
 }
 
+// Draws the boss's life gauge as a white bar over its black shadow, and
+// each mark over it up to the gauge, in the mark's color.
+static void M_DrawBossGauge(void)
+{
+    const float gauge = g_Gui->boss.gauge;
+    if (gauge <= 0.0f) {
+        return;
+    }
+    const float right = gauge * M_BOSS_GAUGE_WIDTH + 41.0f;
+    const GFX_RECT shadow = { 41, 23, (int32_t)right - 41, 2 };
+    Anm_DrawRect(shadow, COLOR_ARGB(0xff, 0, 0, 0));
+    const GFX_RECT bar = { 40, 22, (int32_t)(right - 1.0f) - 40, 2 };
+    Anm_DrawRect(bar, COLOR_WHITE);
+    for (int32_t i = 0; i < GUI_BOSS_SECTION_COUNT; i++) {
+        const GUI_BOSS_SECTION *const section = &g_Gui->boss.sections[i];
+        if (section->ratio == 0.0f) {
+            continue;
+        }
+        const float ratio = section->ratio < gauge ? section->ratio : gauge;
+        const float end = ratio * M_BOSS_GAUGE_WIDTH + 40.0f;
+        const GFX_RECT mark = { 40, 22, (int32_t)end - 40, 2 };
+        Anm_DrawRect(mark, (uint32_t)section->color);
+    }
+}
+
+// Draws the marker under boss 0 while it is marked, and its timer while
+// one runs.
+static void M_DrawBoss(void)
+{
+    if (!g_Gui->boss.present) {
+        return;
+    }
+    if (g_Gui->boss.marker.shown) {
+        M_Draw(&m_Draw.marker);
+    }
+    if (g_Gui->boss.seconds >= 0) {
+        for (int32_t i = 0; i < GUI_TIMER_DIGITS; i++) {
+            M_Draw(&m_Draw.timer[i]);
+        }
+    }
+}
+
 static CHAIN_STATUS M_DrawGui(void *const arg)
 {
     M_Draw(&m_Draw.high.continues);
@@ -159,6 +208,8 @@ static CHAIN_STATUS M_DrawGui(void *const arg)
     }
     M_Draw(&m_Draw.faith.trailer);
     M_DrawFaithGauge();
+    M_DrawBossGauge();
+    M_DrawBoss();
     return CHAIN_CONTINUE;
 }
 
@@ -199,6 +250,10 @@ void Gui_StartPanel(void)
     }
     const int32_t trailer = M_FAITH_SCRIPT + 1 + GUI_FAITH_DIGITS;
     Anm_StartScript(&m_Draw.faith.trailer, GUI_SLOT, trailer);
+    for (int32_t i = 0; i < GUI_TIMER_DIGITS; i++) {
+        Anm_StartScript(&m_Draw.timer[i], GUI_SLOT, M_TIMER_SCRIPT + i);
+    }
+    Anm_StartScript(&m_Draw.marker, ASCII_SLOT, M_MARKER_SCRIPT);
     M_ShowLives();
     M_ShowPower();
 }
@@ -213,6 +268,9 @@ void Gui_StepPanel(const int32_t score)
     for (int32_t i = 0; i < GUI_POWER_SPRITES; i++) {
         Anm_Step(&m_Draw.power[i]);
     }
+    for (int32_t i = 0; i < GUI_TIMER_DIGITS; i++) {
+        Anm_Step(&m_Draw.timer[i]);
+    }
     M_StepFaith();
     M_StepScore(score);
 }
@@ -222,4 +280,27 @@ void Gui_ShowNinthDigit(const bool high)
     GUI_SCORE_ROW *const row = high ? &m_Draw.high : &m_Draw.score;
     row->digits[GUI_SCORE_DIGITS - 1].pending_interrupt =
         M_NINTH_DIGIT_INTERRUPT;
+}
+
+void Gui_ShowTimer(const int32_t seconds, const int16_t interrupt)
+{
+    if (interrupt != 0) {
+        for (int32_t i = 0; i < GUI_TIMER_DIGITS; i++) {
+            m_Draw.timer[i].pending_interrupt = interrupt;
+        }
+    }
+    M_SetDigit(&m_Draw.timer[0], seconds / 10);
+    M_SetDigit(&m_Draw.timer[1], seconds % 10);
+}
+
+void Gui_StepMarker(const int16_t interrupt, const float x, const uint8_t alpha)
+{
+    if (interrupt != 0) {
+        m_Draw.marker.pending_interrupt = interrupt;
+    }
+    Anm_Step(&m_Draw.marker);
+    m_Draw.marker.pos.x = x + M_MARKER_SCREEN_X;
+    m_Draw.marker.pos.y = M_MARKER_Y;
+    m_Draw.marker.color =
+        (m_Draw.marker.color & 0x00ffffffu) | ((uint32_t)alpha << 24);
 }

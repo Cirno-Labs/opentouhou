@@ -8,10 +8,12 @@
 #include "th10/progress.h"
 #include "th10/session.h"
 #include "th10/sound.h"
+#include "th10/stage.h"
 
 #include "core/base/assert.h"
 #include "stg/chain.h"
 
+#include <math.h>
 #include <string.h>
 
 #define M_CALC_PRIORITY 0x18
@@ -36,10 +38,28 @@
 #define M_DIM_INTERRUPT 7
 #define M_FAST_FADE_SECONDS 2.0f
 #define M_SLOW_FADE_SECONDS 8.0f
+
+#define M_GAUGE_STEP 0.025f
+#define M_BOSS_LIVES_SCRIPT 0x5b
 #define M_BONUS_SCRIPT 71
 #define M_FAILED_SCRIPT 72
 #define M_BONUS_DIGIT_SCRIPT 39
 #define M_DIGIT_SPRITE 8
+// The progress from which a stage's boss shows its own name in place of
+// the midboss's.
+#define M_BOSS_PROGRESS 0x18
+#define M_DEFAULT_NAME_SCRIPT 0x85
+// The interrupts of the name, the stars and the timer.
+#define M_LEAVE_INTERRUPT 1
+#define M_SHOWN_INTERRUPT 2
+#define M_DIMMED_INTERRUPT 3
+#define M_TIMER_INTERRUPT 7
+#define M_TIMER_10_INTERRUPT 8
+#define M_TIMER_5_INTERRUPT 9
+#define M_MARKER_INTERRUPT 7 // and up, as the marker blinks faster
+#define M_MARKER_RANGE 64.0
+#define M_MARKER_FADE (-2.984375f)
+#define M_MARKER_EDGE 192.0f
 
 // Hold the scores, in units of ten, that give the next extend, outside and
 // in the Extra stage. The last of each is out of reach.
@@ -93,6 +113,23 @@ static const VEC3 m_LinePositions[GUI_MSG_SIDE_COUNT] = {
 static const uint32_t m_LineColors[GUI_MSG_SIDE_COUNT] = {
     0xfff8f08fu,
     0xff8088ffu,
+};
+
+// Hold the scripts of the bosses' names in front.anm: the midboss's and
+// the boss's of each stage, 0 for no name.
+static const int32_t m_BossNameScripts[STAGE_COUNT][2] = {
+    [STAGE_1] = { 0x85, 0x86 },     [STAGE_2] = { 0, 0x87 },
+    [STAGE_3] = { 0, 0x88 },        [STAGE_4] = { 0x89, 0x8a },
+    [STAGE_5] = { 0x8b, 0x8b },     [STAGE_6] = { 0x8c, 0x8c },
+    [STAGE_EXTRA] = { 0x8c, 0x8d },
+};
+
+// Hold the lives left above the next interrupt below which the marker
+// blinks faster, out of a spell card and in one, at each pace; past the
+// last it blinks slowly again once the life climbs above it.
+static const int32_t m_MarkerLives[2][3] = {
+    { 700, 400, 200 },
+    { 2000, 1000, 400 },
 };
 
 static GUI m_Gui;
@@ -473,6 +510,153 @@ static void M_RunMsg(GUI_RESULT *const result)
     FrameTimer_Tick(&m_Gui.msg.timer, GameTime_GetSpeed());
 }
 
+static void M_InterruptBossName(const int16_t interrupt)
+{
+    for (int32_t i = 0; i < m_Gui.boss.lives && i < GUI_BOSS_LIVES_MAX; i++) {
+        Anm_Interrupt(m_Gui.boss.stars[i], interrupt);
+    }
+    Anm_Interrupt(m_Gui.boss.name, interrupt);
+}
+
+// Fades the name and the stars while the player stands under them, and
+// shows them again once the player leaves a wider box.
+static void M_DimBossName(void)
+{
+    const VEC3 pos = g_Player->pos;
+    if (m_Gui.boss.dimmed) {
+        if (pos.y >= 80.0f || pos.x > 0.0f) {
+            M_InterruptBossName(M_SHOWN_INTERRUPT);
+            m_Gui.boss.dimmed = false;
+        }
+    } else if (pos.y <= 64.0f && pos.x < -64.0f) {
+        M_InterruptBossName(M_DIMMED_INTERRUPT);
+        m_Gui.boss.dimmed = true;
+    }
+}
+
+static int32_t M_BossNameScript(void)
+{
+    const int32_t stage = g_Session->run.stage;
+    if (stage < STAGE_1 || stage > STAGE_EXTRA) {
+        return M_DEFAULT_NAME_SCRIPT;
+    }
+    const bool boss = m_Gui.stage_progress >= M_BOSS_PROGRESS;
+    return m_BossNameScripts[stage][boss ? 1 : 0];
+}
+
+// Fills the gauge towards the boss's health, fades its name, and shows its
+// name and a star for each of its lives.
+static void M_ShowBossBar(void)
+{
+    const float health = m_Gui.boss.health;
+    if (health > m_Gui.boss.gauge) {
+        m_Gui.boss.gauge += M_GAUGE_STEP;
+    }
+    if (m_Gui.boss.gauge > health) {
+        m_Gui.boss.gauge = health;
+    }
+    M_DimBossName();
+    const int32_t name = m_Gui.boss.name_script;
+    if (m_Gui.boss.name == 0 && name != 0) {
+        m_Gui.boss.name =
+            Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, name, M_LAYER);
+    }
+    for (int32_t i = 0; i < GUI_BOSS_LIVES_MAX; i++) {
+        ANM_ID *const star = &m_Gui.boss.stars[i];
+        if (i < m_Gui.boss.lives) {
+            if (*star == 0) {
+                *star = Anm_Spawn(
+                    ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, M_BOSS_LIVES_SCRIPT + i,
+                    M_LAYER);
+            }
+        } else if (*star != 0) {
+            Anm_Interrupt(*star, M_LEAVE_INTERRUPT);
+            *star = 0;
+        }
+    }
+}
+
+// Lets the name leave and empties the gauge and its marks.
+static void M_HideBoss(void)
+{
+    if (m_Gui.boss.name != 0) {
+        Anm_Interrupt(m_Gui.boss.name, M_LEAVE_INTERRUPT);
+        m_Gui.boss.name = 0;
+    }
+    m_Gui.boss.gauge = 0.0f;
+    for (int32_t i = 0; i < GUI_BOSS_SECTION_COUNT; i++) {
+        m_Gui.boss.sections[i].ratio = 0.0f;
+    }
+}
+
+// Shows the seconds left on the timer as they change. The digits change
+// color at 10 seconds and 5 seconds, with a sound each second, and back
+// when the seconds climb.
+static void M_RunTimer(void)
+{
+    const int32_t seconds = m_Gui.boss.seconds;
+    if (seconds < 0) {
+        return;
+    }
+    const int32_t shown = m_Gui.boss.shown_seconds;
+    int16_t interrupt = 0;
+    if (seconds < shown) {
+        if (seconds <= 5) {
+            interrupt = M_TIMER_5_INTERRUPT;
+            Sound_PlayEffect(SOUND_EFFECT_TIMEOUT_2);
+        } else if (seconds <= 10) {
+            interrupt = M_TIMER_10_INTERRUPT;
+            Sound_PlayEffect(SOUND_EFFECT_TIMEOUT);
+        }
+    } else if (seconds > shown) {
+        interrupt = M_TIMER_INTERRUPT;
+    }
+    if (seconds != shown) {
+        Gui_ShowTimer(seconds, interrupt);
+    }
+    m_Gui.boss.shown_seconds = seconds;
+}
+
+// Steps the marker under the boss. It blinks faster as the life above the
+// next interrupt falls, and fades while the player is under it.
+static void M_RunMarker(void)
+{
+    GUI_BOSS_MARKER *const marker = &m_Gui.boss.marker;
+    if (!marker->shown) {
+        return;
+    }
+    const int32_t *const lives = m_MarkerLives[marker->spell_card ? 1 : 0];
+    const int32_t pace = marker->pace;
+    int16_t interrupt = 0;
+    if (pace < 3 && marker->life_to_interrupt < lives[pace]) {
+        interrupt = (int16_t)(M_MARKER_INTERRUPT + pace);
+        marker->pace = pace + 1;
+    } else if (pace == 3 && marker->life_to_interrupt > lives[2]) {
+        interrupt = M_MARKER_INTERRUPT + 3;
+        marker->pace = 0;
+    }
+    const float offset = fabsf(marker->x - g_Player->pos.x);
+    uint8_t alpha = 0xff;
+    if (offset < M_MARKER_RANGE) {
+        alpha = (uint8_t)(0x40 - (int32_t)(offset * M_MARKER_FADE));
+    }
+    if (marker->x < -M_MARKER_EDGE || marker->x > M_MARKER_EDGE) {
+        alpha = 0;
+    }
+    Gui_StepMarker(interrupt, marker->x, alpha);
+}
+
+static void M_RunBoss(void)
+{
+    if (m_Gui.boss.present) {
+        M_ShowBossBar();
+        M_RunTimer();
+        M_RunMarker();
+    } else {
+        M_HideBoss();
+    }
+}
+
 static CHAIN_STATUS M_Update(void *const arg)
 {
     (void)Gui_Update();
@@ -512,6 +696,8 @@ RESULT Gui_Register(void)
     MUST(GuiMsg_Load(g_Session->run.stage, g_Session->run.character, &m_Msg));
     memset(&m_Gui, 0, sizeof(m_Gui));
     m_Gui.displayed_score = g_Session->score.value;
+    m_Gui.boss.seconds = -1;
+    m_Gui.boss.shown_seconds = -1;
     FrameTimer_Reset(&m_Gui.timer);
     Gui_StartPanel();
     M_SpawnCaptions();
@@ -525,6 +711,7 @@ GUI_RESULT Gui_Update(void)
     M_ClimbScore();
     M_KeepHighScore();
     Gui_StepPanel(m_Gui.displayed_score);
+    M_RunBoss();
     M_Extend();
     M_RunMsg(&result);
     FrameTimer_Tick(&m_Gui.timer, GameTime_GetSpeed());
@@ -545,13 +732,13 @@ void Gui_ShowFullPowerBanner(void)
 
 void Gui_ShowBossLives(const int32_t lives)
 {
-    m_Gui.boss_lives = lives;
+    m_Gui.boss.lives = lives;
 }
 
 void Gui_ClearBossSections(void)
 {
     for (int32_t i = 0; i < GUI_BOSS_SECTION_COUNT; i++) {
-        m_Gui.boss_sections[i] = (GUI_BOSS_SECTION) {};
+        m_Gui.boss.sections[i] = (GUI_BOSS_SECTION) {};
     }
 }
 
@@ -559,7 +746,7 @@ void Gui_ShowBossSection(
     const int32_t index, const float ratio, const int32_t color)
 {
     ASSERT(index >= 0 && index < GUI_BOSS_SECTION_COUNT);
-    m_Gui.boss_sections[index] = (GUI_BOSS_SECTION) {
+    m_Gui.boss.sections[index] = (GUI_BOSS_SECTION) {
         .ratio = ratio,
         .color = color,
     };
@@ -567,7 +754,42 @@ void Gui_ShowBossSection(
 
 void Gui_ShowBossSeconds(const int32_t seconds)
 {
-    m_Gui.boss_seconds = seconds;
+    m_Gui.boss.seconds = seconds;
+}
+
+void Gui_ShowBoss(void)
+{
+    m_Gui.boss.present = true;
+    m_Gui.boss.health = 1.0f;
+}
+
+void Gui_HideBoss(void)
+{
+    m_Gui.boss.present = false;
+}
+
+void Gui_ShowBossHealth(const float health)
+{
+    m_Gui.boss.health = health;
+}
+
+void Gui_ShowBossName(void)
+{
+    m_Gui.boss.name_script = M_BossNameScript();
+}
+
+void Gui_ShowBossMarker(
+    const float x, const int32_t life_to_interrupt, const bool spell_card)
+{
+    m_Gui.boss.marker.shown = true;
+    m_Gui.boss.marker.x = x;
+    m_Gui.boss.marker.life_to_interrupt = life_to_interrupt;
+    m_Gui.boss.marker.spell_card = spell_card;
+}
+
+void Gui_HideBossMarker(void)
+{
+    m_Gui.boss.marker.shown = false;
 }
 
 void Gui_ShowSpellCardBonus(const int32_t bonus)

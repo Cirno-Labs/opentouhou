@@ -25,6 +25,7 @@ typedef enum {
 } GUI_MSG_SIDE;
 
 #define GUI_BOSS_SECTION_COUNT 4
+#define GUI_BOSS_LIVES_MAX 10 // the stars beside the boss's name
 #define GUI_BONUS_DIGITS 8
 
 // Holds a mark on the boss's life gauge, at ratio of its full life.
@@ -32,6 +33,17 @@ typedef struct {
     float ratio;
     int32_t color;
 } GUI_BOSS_SECTION;
+
+// Holds the marker under boss 0.
+typedef struct {
+    bool shown;
+    float x; // in the play area
+    // Holds the life left above the next interrupt's. The marker blinks
+    // faster as it falls.
+    int32_t life_to_interrupt;
+    bool spell_card; // a spell card is active
+    int32_t pace; // counts up as the marker blinks faster, from 0 to 3
+} GUI_BOSS_MARKER;
 
 typedef struct {
     // Follows g_Session->score.value: climbs by at least a 32nd of the
@@ -63,11 +75,23 @@ typedef struct {
         ANM_ID lines[2];
         ANM_ID boss_title;
     } msg;
-    // What the boss's scripts show: its lives, the marks on its life gauge
-    // and the seconds left on its timer, up to 99.
-    int32_t boss_lives;
-    GUI_BOSS_SECTION boss_sections[GUI_BOSS_SECTION_COUNT];
-    int32_t boss_seconds;
+    // Holds boss 0 as the enemies and their scripts show it, and what
+    // Gui_Update makes of it.
+    struct {
+        bool present; // Gui_ShowBoss sets, Gui_HideBoss clears
+        float health; // Gui_ShowBossHealth: a fraction of the full life
+        float gauge; // Gui_Update: climbs to health by a 40th a frame
+        int32_t lives; // Gui_ShowBossLives
+        // Gui_ShowBossSection; Gui_Update clears them while no boss shows.
+        GUI_BOSS_SECTION sections[GUI_BOSS_SECTION_COUNT];
+        int32_t seconds; // Gui_ShowBossSeconds, up to 99; -1 until a timer runs
+        int32_t shown_seconds; // Gui_Update: on the timer, -1 for none
+        int32_t name_script; // Gui_ShowBossName: in front.anm, 0 for none
+        ANM_ID name; // Gui_Update
+        ANM_ID stars[GUI_BOSS_LIVES_MAX]; // Gui_Update: one per life
+        bool dimmed; // Gui_Update: the player stands under the name
+        GUI_BOSS_MARKER marker; // Gui_ShowBossMarker, Gui_HideBossMarker
+    } boss;
     // The spell card's bonus caption with its digits from the highest, or
     // the caption of a failed card.
     ANM_ID caption;
@@ -128,6 +152,30 @@ void Gui_ShowBossSection(int32_t index, float ratio, int32_t color);
 
 // Shows seconds left on the boss's timer.
 void Gui_ShowBossSeconds(int32_t seconds);
+
+// Shows the boss's name, gauge and timer for a new boss 0 at full health.
+// Gui_Update then fills the gauge, shows the name and the stars of its
+// lives, runs its timer and moves its marker.
+void Gui_ShowBoss(void);
+
+// Shows no boss 0: Gui_Update lets the name go and empties the gauge and
+// its marks.
+void Gui_HideBoss(void);
+
+// Shows the life of boss 0, as a fraction of its full life.
+void Gui_ShowBossHealth(float health);
+
+// Picks the name of the stage's boss, or of its midboss until the stage
+// has progressed to the boss, which Gui_Update shows while a boss is shown.
+void Gui_ShowBossName(void);
+
+// Shows the marker under boss 0 at x in the play area. It blinks faster as
+// life_to_interrupt, the life left above the next interrupt's, falls, on
+// the thresholds of a spell card while spell_card is set.
+void Gui_ShowBossMarker(float x, int32_t life_to_interrupt, bool spell_card);
+
+// Hides the marker under boss 0.
+void Gui_HideBossMarker(void);
 
 // Shows the spell card bonus caption with bonus in eight digits, the
 // leading zeros hidden, in place of the last caption.

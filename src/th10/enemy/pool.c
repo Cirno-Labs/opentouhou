@@ -468,6 +468,21 @@ static bool M_Tick(ENEMY *const enemy)
     return true;
 }
 
+// Puts enemy in boss slot index, or empties the slot for nullptr. Boss 0
+// shows on the interface.
+static void M_AssignBoss(const int32_t index, ENEMY *const enemy)
+{
+    m_Pool.bosses[index] = enemy;
+    if (index != 0) {
+        return;
+    }
+    if (enemy != nullptr) {
+        Gui_ShowBoss();
+    } else {
+        Gui_HideBoss();
+    }
+}
+
 static void M_Free(ENEMY *const enemy)
 {
     for (int32_t i = 0; i < ENEMY_SPRITE_COUNT; i++) {
@@ -475,7 +490,7 @@ static void M_Free(ENEMY *const enemy)
     }
     for (int32_t i = 0; i < ENEMY_BOSS_COUNT; i++) {
         if (m_Pool.bosses[i] == enemy) {
-            m_Pool.bosses[i] = nullptr;
+            M_AssignBoss(i, nullptr);
         }
     }
     EnemyEcl_FreeChildren(&enemy->script);
@@ -496,6 +511,24 @@ static void M_Unlink(ENEMY *const enemy, ENEMY *const before)
     m_Pool.count--;
 }
 
+// Shows the life of boss 0 on the interface, and its marker while it can
+// be hit.
+static void M_UpdateBoss(void)
+{
+    const ENEMY *const boss = m_Pool.bosses[0];
+    if (boss == nullptr) {
+        return;
+    }
+    Gui_ShowBossHealth((float)boss->life / (float)boss->max_life);
+    const uint32_t unmarked = ENEMY_FLAG_NO_HIT | ENEMY_FLAG_INTANGIBLE;
+    if (boss->flags & unmarked) {
+        Gui_HideBossMarker();
+    } else {
+        Gui_ShowBossMarker(
+            boss->final.pos.x, boss->life_to_interrupt, g_SpellCard->active);
+    }
+}
+
 static CHAIN_STATUS M_Update(void *const arg)
 {
     ENEMY *before = nullptr;
@@ -511,6 +544,7 @@ static CHAIN_STATUS M_Update(void *const arg)
         enemy = next;
     }
     FrameTimer_Tick(&m_Pool.frames, GameTime_GetSpeed());
+    M_UpdateBoss();
     return CHAIN_CONTINUE;
 }
 
@@ -569,7 +603,7 @@ void EnemyPool_Remove(void)
 void EnemyPool_AssignBoss(const int32_t index, ENEMY *const enemy)
 {
     ASSERT(index >= 0 && index < ENEMY_BOSS_COUNT);
-    m_Pool.bosses[index] = enemy;
+    M_AssignBoss(index, enemy);
 }
 
 ENEMY *EnemyPool_Spawn(const ENEMY_SPAWN *const spawn, const int32_t sub)

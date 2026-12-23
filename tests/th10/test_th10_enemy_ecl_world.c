@@ -236,13 +236,13 @@ TEST(boss_opcodes_mark_the_gauge_and_show_the_lives)
         m_Delete,
     };
     M_Spawn("th10/enemy/ecl/world/boss_gauge", main, 6);
-    CHECK(g_Gui->boss_sections[1].ratio == 0.25f);
-    CHECK_EQ_INT(g_Gui->boss_sections[1].color, 5);
-    CHECK_EQ_INT(g_Gui->boss_lives, 2);
+    CHECK(g_Gui->boss.sections[1].ratio == 0.25f);
+    CHECK_EQ_INT(g_Gui->boss.sections[1].color, 5);
+    CHECK_EQ_INT(g_Gui->boss.lives, 2);
     Chain_RunCalc();
     Chain_RunCalc();
-    CHECK(g_Gui->boss_sections[1].ratio == 0.0f);
-    CHECK_EQ_INT(g_Gui->boss_sections[1].color, 0);
+    CHECK(g_Gui->boss.sections[1].ratio == 0.0f);
+    CHECK_EQ_INT(g_Gui->boss.sections[1].color, 0);
     M_Teardown();
 }
 

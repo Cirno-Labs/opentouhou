@@ -489,17 +489,17 @@ TEST(an_interrupt_on_the_timer_shows_the_seconds_and_takes_faith)
         M_SpawnInterrupted("th10/enemy/pool/interrupt_time", 100, 90);
     Session_SetFaith(90000);
     Chain_RunCalc();
-    CHECK_EQ_INT(g_Gui->boss_seconds, 2);
+    CHECK_EQ_INT(g_Gui->boss.seconds, 2);
     for (int32_t i = 0; i < 88; i++) {
         Chain_RunCalc();
     }
     CHECK_EQ_INT(enemy->script.root.pc, M_First("main") + 2);
-    CHECK_EQ_INT(g_Gui->boss_seconds, 1);
+    CHECK_EQ_INT(g_Gui->boss.seconds, 1);
     Chain_RunCalc();
     CHECK_EQ_INT(enemy->script.root.pc, M_First("next"));
     CHECK_EQ_INT(enemy->life, 50);
     CHECK(enemy->flags & ENEMY_FLAG_TIMED_OUT);
     CHECK_EQ_INT(g_Session->faith.value, 6000);
-    CHECK_EQ_INT(g_Gui->boss_seconds, 0);
+    CHECK_EQ_INT(g_Gui->boss.seconds, 0);
     M_Teardown();
 }

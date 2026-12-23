@@ -10,6 +10,7 @@
 #define GUI_LIFE_ICONS 9
 #define GUI_POWER_SPRITES 4
 #define GUI_FAITH_DIGITS 5
+#define GUI_TIMER_DIGITS 2
 
 // Holds a row of the score or the high score: the continues before the
 // digits, whose first is the ones.
@@ -33,25 +34,36 @@ typedef struct {
         // fades.
         bool dimmed;
     } faith;
+    ANM_VM timer[GUI_TIMER_DIGITS]; // the boss's seconds, the tens first
+    ANM_VM marker; // under the boss, from ascii.anm
 } GUI_DRAW;
 
 extern const GUI_DRAW *const g_GuiDraw;
 
 // Adds the draw element of the interface (priority 43), which draws the
-// side panel and the faith gauge under it.
+// side panel, the faith gauge under it, and for boss 0 its life gauge with
+// its marks, its marker and its timer.
 RESULT Gui_RegisterDraw(void);
 
 // Removes the draw element.
 void Gui_RemoveDraw(void);
 
-// Starts the script of every panel sprite, and shows the lives and power
-// of g_Session.
+// Starts the script of every panel sprite, of the timer and of the
+// marker, and shows the lives and power of g_Session.
 void Gui_StartPanel(void);
 
-// Steps the panel sprites a frame. Shows g_Session's lives, power, faith,
-// high score and continues, and score as the score; dims the faith row
-// while the player stands under it.
+// Steps the panel sprites and the timer a frame. Shows g_Session's lives,
+// power, faith, high score and continues, and score as the score; dims the
+// faith row while the player stands under it.
 void Gui_StepPanel(int32_t score);
 
 // Shows the ninth digit of the score row, or of the high score row.
 void Gui_ShowNinthDigit(bool high);
+
+// Sends interrupt to the timer digits unless it is 0, and shows seconds on
+// them.
+void Gui_ShowTimer(int32_t seconds, int16_t interrupt);
+
+// Sends interrupt to the marker unless it is 0, steps it a frame, and puts
+// it at the bottom of the play area under x with alpha.
+void Gui_StepMarker(int16_t interrupt, float x, uint8_t alpha);
