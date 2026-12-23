@@ -1,5 +1,6 @@
 #include "th10/scenes/gameplay.h"
 
+#include "th10/bomb.h"
 #include "th10/buttons.h"
 #include "th10/effect_pool.h"
 #include "th10/game_time.h"
@@ -50,8 +51,8 @@ static void M_NewGame(void)
 }
 
 // Loads the stage in its loading order: the game's counters, the replay
-// recording, the background, the effects, the player, the items, the
-// interface and its popups, then stops the title's music.
+// recording, the background, the effects, the bomb, the player, the items,
+// the interface and its popups, then stops the title's music.
 static RESULT M_StartStage(void)
 {
     GameTime_Resume();
@@ -61,6 +62,7 @@ static RESULT M_StartStage(void)
     MUST(Stage_Load(g_Session->run.stage), "stage background");
     MUST(Stage_Register(), "stage background");
     MUST(EffectPool_Register(), "effects");
+    MUST(Bomb_Register(), "bomb");
     MUST(Player_Register(), "player");
     MUST(ItemPool_Register(), "items");
     MUST(Gui_Register(), "interface");
@@ -133,6 +135,7 @@ static void M_Remove(void)
     Gui_Remove();
     ItemPool_Remove();
     Player_Remove();
+    Bomb_Remove();
     Stage_Remove();
     Replay_Discard();
 }

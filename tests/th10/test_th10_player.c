@@ -3,8 +3,10 @@
 #include "tests/th10/th10_anm_builder.h"
 #include "tests/th10/th10_data.h"
 #include "th10/anm.h"
+#include "th10/bomb.h"
 #include "th10/buttons.h"
 #include "th10/data.h"
+#include "th10/effect_pool.h"
 #include "th10/game_time.h"
 #include "th10/player.h"
 #include "th10/session.h"
@@ -24,6 +26,7 @@
 #define M_FIRST_SHOT 0x160
 #define M_SHOT_SIZE 0x34
 #define M_SCRIPT_COUNT 0x17
+#define M_BOMB_SCRIPT 0x190
 
 // Describes one shot of a test shot type, with its callback numbers.
 typedef struct {
@@ -292,6 +295,25 @@ static void M_WriteAnm(const char *const name)
     AnmBuilder_WriteFile(&builder, m_Directory, name);
 }
 
+// Writes bullet.anm, its scripts spread over the builder's entries, with
+// Reimu's bomb as its last script, which never ends.
+static void M_WriteBulletAnm(void)
+{
+    ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    ANM_BUILDER_ANM *anm = nullptr;
+    const uint32_t none[1] = { 0 };
+    for (int32_t i = 0; i <= M_BOMB_SCRIPT; i++) {
+        if (i % ANM_BUILDER_MAX_SCRIPTS == 0) {
+            anm = AnmBuilder_Add(&builder, 256, 256, "@");
+        }
+        const int32_t script = AnmBuilder_BeginScript(anm, i);
+        AnmBuilder_Instr(anm, script, 2, 0, 0, none, 0);
+        AnmBuilder_End(anm, script);
+    }
+    AnmBuilder_WriteFile(&builder, m_Directory, "bullet.anm");
+}
+
 // Starts the player as the test shot type of character and shot_type.
 static void M_SetupShotType(
     const char *const case_name, const CHARACTER character,
@@ -307,6 +329,7 @@ static void M_SetupShotType(
     Th10Data_WriteFile(m_Directory, name, sht.bytes, sht.size);
     snprintf(name, sizeof(name), "pl%02d.anm", character);
     M_WriteAnm(name);
+    M_WriteBulletAnm();
     CHECK(Result_Log(Th10Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GameTime_Resume();
     Chain_Init();
@@ -316,6 +339,8 @@ static void M_SetupShotType(
     Session_SetShotType(shot_type);
     Session_StartGame(0, 0);
     Session_SetPower(power);
+    CHECK(Result_Log(EffectPool_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Bomb_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
 }
 
@@ -327,6 +352,7 @@ static void M_Setup(const char *const case_name, const int32_t power)
 static void M_Teardown(void)
 {
     Player_Remove();
+    Bomb_Remove();
     Chain_Shutdown();
     Anm_Shutdown();
     Th10Data_Unmount();
@@ -413,6 +439,57 @@ TEST(a_hit_leaves_8_frames_before_the_death)
     CHECK_EQ_INT(g_Player->state, PLAYER_RESPAWNING);
     CHECK_EQ_INT(g_Player->fixed_pos.y, 48000);
     CHECK_EQ_INT(g_Player->invulnerable_timer.current, 279);
+    M_Teardown();
+}
+
+TEST(a_bomb_costs_a_power_and_faith_and_shields_270_frames)
+{
+    M_Setup("bomb", 40);
+    Session_SetFaith(80000);
+    M_Run((BUTTONS_SAMPLE) {}, 61);
+    const int32_t rank = g_Session->rank;
+    M_Run((BUTTONS_SAMPLE) { .bomb = true }, 1);
+    CHECK(g_Bomb->running);
+    CHECK_EQ_INT(g_Session->player.power, 20);
+    CHECK_EQ_INT(g_Player->option_count, 1);
+    CHECK_EQ_INT(g_Session->faith.value, 7700);
+    CHECK_EQ_INT(g_Session->rank, rank - 128);
+    CHECK_EQ_INT(g_Player->invulnerable_timer.current, 269);
+    // The sprite of the bomb never ends here, so it runs on.
+    M_Run((BUTTONS_SAMPLE) { .bomb = true }, 10);
+    CHECK_EQ_INT(g_Session->player.power, 20);
+    CHECK_EQ_INT(g_Player->invulnerable_timer.current, 259);
+    M_Teardown();
+}
+
+TEST(no_bomb_starts_under_a_whole_power)
+{
+    M_Setup("no_bomb", 19);
+    M_Run((BUTTONS_SAMPLE) {}, 61);
+    M_Run((BUTTONS_SAMPLE) { .bomb = true }, 1);
+    CHECK(!g_Bomb->running);
+    CHECK_EQ_INT(g_Session->player.power, 19);
+    M_Teardown();
+}
+
+TEST(a_bomb_in_the_window_after_a_hit_saves_the_player)
+{
+    M_Setup("death_bomb", 40);
+    Session_SetFaith(80000);
+    M_Run((BUTTONS_SAMPLE) {}, 61);
+    M_Run((BUTTONS_SAMPLE) {}, 120);
+    const VEC3 size = { 4.0f, 4.0f, 0.0f };
+    CHECK_EQ_INT(Player_CheckHit(g_Player->pos, size), PLAYER_CONTACT_HIT);
+    CHECK_EQ_INT(g_Player->state, PLAYER_HIT);
+    M_Run((BUTTONS_SAMPLE) {}, 7);
+    M_Run((BUTTONS_SAMPLE) { .bomb = true }, 1);
+    CHECK_EQ_INT(g_Player->state, PLAYER_ALIVE);
+    CHECK(g_Bomb->running);
+    CHECK_EQ_INT(g_Session->player.lives, 2);
+    CHECK_EQ_INT(g_Session->player.power, 20);
+    CHECK_EQ_INT(g_Session->faith.value, 8000);
+    CHECK_EQ_INT(g_Player->state_timer.current, 61);
+    CHECK_EQ_INT(g_Player->invulnerable_timer.current, 199);
     M_Teardown();
 }
 

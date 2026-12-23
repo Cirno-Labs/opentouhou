@@ -128,12 +128,11 @@ void Player_UpdateFiring(PLAYER *player);
 // that are gone, and every laser once the fire cycle stops.
 void Player_UpdateShots(PLAYER *player);
 
-// Returns the damage that the bullets and the damage sources of player deal
-// to the box of size centered on pos, an enemy, and 0 before the state
-// timer has ticked this frame. A bullet that touches the box below the top
-// of the play area deals its damage and starts its hit script, slowed to
-// an eighth, except a laser, which deals it every fourth frame and flies
-// on; a splash bullet also starts a damage source of a third of its
-// damage. Adds (damage / 10 + 10) / 10 to the score. Bombs deal nothing,
-// as they are not ported.
+// Returns the damage that the bullets, the bomb and the damage sources of
+// player deal to the box of size centered on pos, an enemy, and 0 before
+// the state timer has ticked this frame. A bullet that touches the box
+// below the top of the play area deals its damage and starts its hit
+// script, slowed to an eighth, except a laser, which deals it every fourth
+// frame and flies on; a splash bullet also starts a damage source of a
+// third of its damage. Adds (damage / 10 + 10) / 10 to the score.
 int32_t Player_CalcShotDamage(PLAYER *player, VEC3 pos, VEC3 size);
