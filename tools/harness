@@ -55,9 +55,15 @@ BACKENDS = ("native", "retail", "dosbox")
 DOSBOX_IMAGE = "opentouhou-dosbox-x"
 # Wine runs a game without audio drivers, since a run plays no sound and a
 # driver without a device can stall DirectSound, and in a Japanese locale,
-# which the file names of the games need.
+# which the file names of the games need. Mesa's software renderer and
+# wined3d's command stream thread use the game's 32-bit address space: a
+# thread for each core and the thread's buffers leave a game too little
+# memory for its textures, so the run uses 4 threads and no command stream
+# thread.
 WINE_ENV = {
     "WINEDLLOVERRIDES": "winealsa.drv,winepulse.drv,wineoss.drv,winecoreaudio.drv=",
+    "WINE_D3D_CONFIG": "csmt=0x0",
+    "LP_NUM_THREADS": "4",
     "LANG": "ja_JP.UTF-8",
     "LC_ALL": "ja_JP.UTF-8",
 }
