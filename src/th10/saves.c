@@ -112,9 +112,11 @@ static void M_ReadFlags(READER *const reader, bool *const flags, size_t count)
 static void M_ReadSettings(READER *const reader, SCORE_SETTINGS *const out)
 {
     Reader_ReadBytes(reader, out->last_name, sizeof(out->last_name));
-    Reader_ReadBytes(reader, out->reserved_15, sizeof(out->reserved_15));
+    out->reserved_15 = Reader_ReadU8(reader);
+    M_ReadFlags(reader, &out->bad_endings[0][0], sizeof(out->bad_endings));
     M_ReadFlags(reader, &out->cleared[0][0], sizeof(out->cleared));
-    Reader_ReadBytes(reader, out->reserved_22, sizeof(out->reserved_22));
+    M_ReadFlags(reader, &out->any_cleared, 1);
+    Reader_ReadBytes(reader, out->reserved_23, sizeof(out->reserved_23));
     M_ReadFlags(reader, out->bgm_heard, SCORE_BGM_COUNT);
     for (int32_t i = 0; i < SCORE_RANDOM_COUNT; i++) {
         out->random[i] = Reader_ReadU16(reader);
@@ -277,9 +279,11 @@ static void M_WriteFlags(
 static void M_WriteSettings(WRITER *const writer, const SCORE_SETTINGS *in)
 {
     Writer_WriteBytes(writer, in->last_name, sizeof(in->last_name));
-    Writer_WriteBytes(writer, in->reserved_15, sizeof(in->reserved_15));
+    Writer_WriteU8(writer, in->reserved_15);
+    M_WriteFlags(writer, &in->bad_endings[0][0], sizeof(in->bad_endings));
     M_WriteFlags(writer, &in->cleared[0][0], sizeof(in->cleared));
-    Writer_WriteBytes(writer, in->reserved_22, sizeof(in->reserved_22));
+    M_WriteFlags(writer, &in->any_cleared, 1);
+    Writer_WriteBytes(writer, in->reserved_23, sizeof(in->reserved_23));
     M_WriteFlags(writer, in->bgm_heard, SCORE_BGM_COUNT);
     for (int32_t i = 0; i < SCORE_RANDOM_COUNT; i++) {
         Writer_WriteU16(writer, in->random[i]);

@@ -55,7 +55,9 @@ TEST(every_record_round_trips_through_the_file)
     record->practice[DIFFICULTY_LUNATIC][5].score = 89;
     record->spell_cards[7].captures = 3;
     record->spell_cards[7].attempts = 9;
+    m_File.settings.bad_endings[0][1] = true;
     m_File.settings.cleared[1][2] = true;
+    m_File.settings.any_cleared = true;
     m_File.settings.bgm_heard[17] = true;
     m_File.settings.random[511] = 0xbeef;
 
