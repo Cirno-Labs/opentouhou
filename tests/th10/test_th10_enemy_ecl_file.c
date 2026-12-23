@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th10/th10_anm_builder.h"
 #include "tests/th10/th10_data.h"
 #include "tests/th10/th10_ecl_builder.h"
 #include "th10/anm.h"
@@ -90,6 +91,40 @@ TEST(loads_subs_of_included_files_sorted_by_name)
     CHECK_EQ_INT(EnemyEcl_GetInstr(found->first)->rank_mask, 0xFF);
     CHECK_EQ_INT(EnemyEcl_GetAnmSlot(0), ECL_ANM_SLOT_BULLET);
     CHECK_EQ_INT(EnemyEcl_GetAnmSlot(1), -1);
+    M_Teardown();
+}
+
+TEST(frees_every_listed_anm_when_an_include_lists_fewer)
+{
+    M_Mount("anm_count");
+    ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 64, 64, "@");
+    AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 32.0f, 32.0f);
+    AnmBuilder_WriteFile(&builder, m_Directory, "first.anm");
+    AnmBuilder_WriteFile(&builder, m_Directory, "second.anm");
+    const TH10_ECL_INSTR body[] = { { .opcode = ECL_OP_RETURN } };
+    const TH10_ECL_SUB included[] = { { "inc", body, 1 } };
+    const char *const included_anms[] = { "first.anm" };
+    M_Write(
+        "inc.ecl",
+        Th10Ecl_BuildListing(
+            m_Bytes, sizeof(m_Bytes), included_anms, 1, nullptr, 0, included,
+            1));
+    const char *const anms[] = { "first.anm", "second.anm" };
+    const char *const includes[] = { "inc.ecl" };
+    const TH10_ECL_SUB subs[] = { { "main", body, 1 } };
+    M_Write(
+        "stage01.ecl",
+        Th10Ecl_BuildListing(
+            m_Bytes, sizeof(m_Bytes), anms, 2, includes, 1, subs, 1));
+    CHECK(Result_Log(M_Load(), LOG_LEVEL_ERROR));
+    const int32_t second = EnemyEcl_GetAnmSlot(2);
+    CHECK_EQ_INT(second, ECL_ANM_SLOT_FIRST_LISTED + 1);
+    CHECK(Anm_GetFile(second) != nullptr);
+    EnemyEcl_Free();
+    // The next stage loads its own file into the slot.
+    CHECK(Anm_GetFile(second) == nullptr);
     M_Teardown();
 }
 
