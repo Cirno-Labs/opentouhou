@@ -1,6 +1,7 @@
 #include "th10/scenes/gameplay.h"
 
 #include "th10/anm.h"
+#include "th10/ascii.h"
 #include "th10/bomb.h"
 #include "th10/bullet_pool.h"
 #include "th10/buttons.h"
@@ -163,7 +164,8 @@ static void M_RunDemo(void)
 }
 
 // Runs the stage's first calc: spawns the enemy that runs the stage's main
-// subroutine at the origin, and starts the stage's song. A next stage
+// subroutine at the origin, starts the stage's song and removes the
+// loading sprite. A next stage
 // instead starts the fade from the background before it and ends the
 // spell card's caption, and the stage before it plays on until
 // M_SWITCH_FRAME.
@@ -178,12 +180,14 @@ static void M_StartFirstCalc(void)
     if (!g_Session->run.in_demo) {
         M_PlayMusic();
     }
+    Ascii_StopLoadingSprite();
 }
 
 // Starts a next stage at M_SWITCH_FRAME, as the first calc starts any
 // other: sets the player up for the stage, clears the enemies, and the
 // items and the lasers of the stage before, spawns the main enemy, shows
-// the stage's captions, starts the song and counts the calcs from 0 again.
+// the stage's captions, starts the song, removes the loading sprite and
+// counts the calcs from 0 again.
 static void M_EndSwitch(void)
 {
     m_Gameplay.switching = false;
@@ -194,6 +198,7 @@ static void M_EndSwitch(void)
     M_SpawnMain();
     Gui_StartStage();
     M_PlayMusic();
+    Ascii_StopLoadingSprite();
     FrameTimer_Set(&m_Gameplay.timer, 0);
 }
 
