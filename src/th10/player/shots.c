@@ -29,6 +29,9 @@
 #define M_MIN_OPTION_EASE 30
 // Counts the history entries between two trailing options.
 #define M_TRAIL_LENGTH 8
+// Name the interrupts of a held option's VM as it holds and lets go.
+#define M_HOLD_INTERRUPT 3
+#define M_RELEASE_INTERRUPT 6
 
 // Gives the first option row of each option count, into the shot type's
 // rows.
@@ -432,17 +435,37 @@ static void M_PlaceTrailOption(
     option->pos = player->history[first];
 }
 
+// Places option at its unfocused offset, for Player_HoldOptionOnFocus. An
+// option that is out while focused keeps its place.
+static void M_PlaceHeldOption(
+    PLAYER *const player, PLAYER_OPTION *const option, const int32_t row)
+{
+    option->offset = M_ScaleRow(&player->shot_type.options[row]);
+    if (!player->focused || !option->active) {
+        option->target = M_AddPoints(player->fixed_pos, option->offset);
+        option->offset_focused = option->target;
+    }
+    option->pos = player->fixed_pos;
+    option->update = Player_HoldOptionOnFocus;
+}
+
 static void M_StartOption(
     PLAYER *const player, PLAYER_OPTION *const option, const int32_t count)
 {
     const int32_t row = m_FirstOptionRow[count] + option->index;
+    const bool held = M_IsShotType(CHARACTER_MARISA, 2);
     if (M_IsShotType(CHARACTER_MARISA, 0)) {
         M_PlaceTrailOption(player, option, row);
+    } else if (held) {
+        M_PlaceHeldOption(player, option, row);
     } else {
         M_PlaceOption(player, option, row);
     }
     option->vm = M_Spawn(
         ANM_SPAWN_PRIMARY_BACK, M_OPTION_SCRIPT + g_Session->run.shot_type);
+    if (held && player->focused) {
+        Anm_Interrupt(option->vm, M_HOLD_INTERRUPT);
+    }
     option->active = true;
 }
 
@@ -471,6 +494,22 @@ void Player_TrailOption(PLAYER *const player, PLAYER_OPTION *const option)
         }
     }
     option->target = M_AddPoints(player->fixed_pos, option->offset);
+    option->was_focused = player->focused;
+}
+
+void Player_HoldOptionOnFocus(PLAYER *const player, PLAYER_OPTION *const option)
+{
+    if (!player->focused) {
+        if (option->was_focused) {
+            Anm_Interrupt(option->vm, M_RELEASE_INTERRUPT);
+        }
+        option->offset_focused = option->pos;
+    } else {
+        if (!option->was_focused) {
+            Anm_Interrupt(option->vm, M_HOLD_INTERRUPT);
+        }
+        option->target = option->offset_focused;
+    }
     option->was_focused = player->focused;
 }
 

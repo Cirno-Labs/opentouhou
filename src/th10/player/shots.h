@@ -67,6 +67,8 @@ struct PLAYER_OPTION {
     PLAYER_POINT target;
     PLAYER_POINT pos;
     PLAYER_POINT offset;
+    // Holds the offset while focused, or for Player_HoldOptionOnFocus the
+    // place where the option stays.
     PLAYER_POINT offset_focused;
     ANM_ID vm;
     ANM_ID full_power_vm; // the glow of full power, else 0
@@ -97,10 +99,15 @@ void Player_PinLaserToOption(PLAYER *player, PLAYER_BULLET *bullet);
 // it as a straight line from the option before it.
 void Player_TrailOption(PLAYER *player, PLAYER_OPTION *option);
 
+// Keeps option where it was as the player focuses, until the focus ends,
+// and sends its VM interrupt 3 as the focus starts and 6 as it ends.
+void Player_HoldOptionOnFocus(PLAYER *player, PLAYER_OPTION *option);
+
 // Gives the player one option per 1.00 of power, at most four, placed by
 // the shot type's rows for that count, and starts their glow at full
 // power. Ends the glow below full power and the options past the count.
-// Marisa A's options start on the position history and trail it.
+// Marisa A's options start on the position history and trail it; Marisa
+// C's keep their place while focused, also as they start.
 void Player_RefreshOptions(PLAYER *player);
 
 // Moves the active options towards the player's position plus their
