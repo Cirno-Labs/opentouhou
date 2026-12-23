@@ -725,7 +725,8 @@ TEST(draw_variants_copy_geometry_and_preserve_vm_state)
     CHECK_EQ_INT(quad->vertices[0].color.alpha, 0x80);
     CHECK(quad->state.blend == GFX_BLEND_ADD);
     CHECK(quad->state.color_op == GFX_COLOR_MODULATE);
-    CHECK(quad->state.alpha_test && quad->state.repeat);
+    CHECK_EQ_INT(quad->state.alpha_ref, 4);
+    CHECK(quad->state.repeat);
     CHECK(quad->texture == Anm_GetTexture(0));
     CHECK(!quad->has_world);
     CHECK(GfxRecorder_Quad(3)->has_world && GfxRecorder_Quad(4)->has_world);
@@ -1382,7 +1383,7 @@ TEST(draw_rect_discards_alpha_below_the_reference)
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     const GFX_RECORDED_QUAD *const quad = GfxRecorder_Quad(0);
     CHECK(quad->state.blend == GFX_BLEND_ALPHA);
-    CHECK(quad->state.alpha_test);
+    CHECK_EQ_INT(quad->state.alpha_ref, 4);
     CHECK_EQ_INT(quad->vertices[0].color.alpha, 3);
     GfxRecorder_Stop();
 }

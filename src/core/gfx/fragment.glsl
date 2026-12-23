@@ -20,7 +20,7 @@ uniform int u_premultiplied;
 // 1 wraps the texture, as the repeating sampler does.
 uniform int u_repeat;
 uniform int u_color_add;
-uniform int u_alpha_test;
+uniform int u_alpha_ref;
 uniform int u_factor_color;
 uniform int u_fog;
 uniform vec3 u_fog_color;
@@ -74,7 +74,7 @@ void main()
         color.a = texel.a * base.a;
     }
     // Compares alpha as a byte, rounded, as Direct3D does.
-    if (u_alpha_test != 0 && floor(color.a * 255.0 + 0.5) < 4.0) {
+    if (floor(color.a * 255.0 + 0.5) < float(u_alpha_ref)) {
         discard;
     }
     if (u_fog != 0) {
