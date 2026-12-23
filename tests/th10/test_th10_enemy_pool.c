@@ -380,6 +380,20 @@ TEST(offers_itself_to_the_homing_shots_until_it_leaves)
     M_Teardown();
 }
 
+TEST(an_enemy_open_to_shots_slows_the_faith_drain_to_one)
+{
+    ENEMY *const enemy = M_SpawnTarget("th10/enemy/pool/faith_drain", 10, 0);
+    CHECK_EQ_INT(g_Session->faith.decay, 1);
+    Session_StartStage();
+    enemy->flags |= ENEMY_FLAG_NO_HIT;
+    Chain_RunCalc();
+    CHECK_EQ_INT(g_Session->faith.decay, 9);
+    enemy->flags &= ~(uint32_t)ENEMY_FLAG_NO_HIT;
+    Chain_RunCalc();
+    CHECK_EQ_INT(g_Session->faith.decay, 1);
+    M_Teardown();
+}
+
 TEST(drop_opcodes_scatter_the_counted_items_around_it)
 {
     TH10_ECL_INSTR add = {

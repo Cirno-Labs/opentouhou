@@ -494,8 +494,11 @@ static bool M_Tick(ENEMY *const enemy)
     }
     enemy->flags &= ~(uint32_t)ENEMY_FLAG_HIT;
     const uint32_t intangible = ENEMY_FLAG_NO_HIT | ENEMY_FLAG_INTANGIBLE;
-    if (!(enemy->flags & intangible) && !M_TakeShots(enemy)) {
-        return false;
+    if (!(enemy->flags & intangible)) {
+        if (!M_TakeShots(enemy)) {
+            return false;
+        }
+        Session_SlowFaithDrain();
     }
     M_Interrupt(enemy);
     const uint32_t untouchable = ENEMY_FLAG_NO_CONTACT | ENEMY_FLAG_INTANGIBLE;

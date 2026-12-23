@@ -4,6 +4,8 @@
 
 // The calcs that faith drains by at least, once it drains.
 #define M_FAITH_DECAY_MIN 18
+// The drain while an enemy is open to the player's shots.
+#define M_FAITH_DECAY_SLOW 1
 // The drain that each stage starts with.
 #define M_FAITH_DECAY_START 9
 // The power that a game starting past stage 1 has: 4.00.
@@ -182,6 +184,11 @@ void Session_SetFaith(const int32_t points)
 {
     m_Session.faith.value = points / 10;
     FrameTimer_Reset(&m_Session.faith.gauge);
+}
+
+void Session_SlowFaithDrain(void)
+{
+    m_Session.faith.decay = M_FAITH_DECAY_SLOW;
 }
 
 void Session_DecayFaith(const float speed)
