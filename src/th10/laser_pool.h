@@ -9,8 +9,8 @@
 #include <stdint.h>
 
 // Runs the enemy lasers: line lasers, which grow and then fly, and beams,
-// which grow wide, hold and narrow, and cancels them into cancel sprites
-// and items. The test of a laser against the player is not ported.
+// which grow wide, hold and narrow. Tests them against the player, and
+// cancels them into cancel sprites and items.
 
 #define LASER_COUNT 256
 
@@ -55,6 +55,12 @@ typedef struct {
     bool additive; // draws the beam with additive blending
 } LASER_SPAWN;
 
+// Holds a laser. Each frame, a line laser over 16 long and 3 wide, and a
+// beam over 16 long that grows or is on, test the player against the band
+// from a tenth of their length, 0.8 of it long, and narrower than they
+// are drawn. A hit cuts the laser in a 32 by 32 box at the player; a graze
+// shows a spark at the player and plays the graze sound on the frames
+// where timer is a multiple of 5.
 typedef struct LASER {
     struct LASER *next; // in spawn order
     struct LASER *prev;
