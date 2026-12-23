@@ -1,0 +1,88 @@
+#pragma once
+
+#include "th10/anm.h"
+#include "th10/enemy/ecl/vm.h"
+#include "th10/frame_timer.h"
+
+#include "core/math/vec.h"
+
+#include <stdint.h>
+
+// Runs the enemies: spawns them from the subroutines of the stage's ECL
+// files (ecl/file.h), moves them, runs their scripts (ecl/vm.h) and
+// removes them.
+
+#define ENEMY_SPRITE_COUNT 10
+#define ENEMY_FOLLOWING_SPRITE_COUNT 8 // the sprites that follow the enemy
+#define ENEMY_VAR_COUNT 4
+#define ENEMY_BOSS_COUNT 8
+#define ENEMY_DROP_COUNT 13
+
+// Names the bits of ENEMY's flags, which the scripts set and clear as a
+// word.
+typedef enum {
+    ENEMY_FLAG_NO_HIT = 0x1,
+    ENEMY_FLAG_NO_CONTACT = 0x2,
+    ENEMY_FLAG_KEEP_OFFSCREEN = 0x4,
+    ENEMY_FLAG_NO_DAMAGE = 0x8,
+    ENEMY_FLAG_INTANGIBLE = 0x10,
+    ENEMY_FLAG_INVINCIBLE = 0x40,
+    ENEMY_FLAG_SEEN = 0x100, // has been in the play area
+    ENEMY_FLAG_LIMITED = 0x200, // kept within limit
+    ENEMY_FLAG_TICKED = 0x400, // has run this frame
+    ENEMY_FLAG_MIRRORED = 0x800,
+    ENEMY_FLAG_FACES = 0x1000, // turns its main sprite to its movement
+    ENEMY_FLAG_HIT = 0x2000,
+    ENEMY_FLAG_BOSS = 0x8000,
+    ENEMY_FLAG_TIMED_OUT = 0x10000, // the last spell ended on its timer
+    ENEMY_FLAG_REMOVED = 0x20000, // leaves the list at its next update
+    ENEMY_FLAG_UNSCROLLED = 0x40000,
+    ENEMY_FLAG_UNTARGETED = 0x80000,
+} ENEMY_FLAG;
+
+// Holds one of the motions that add up to where an enemy is: a velocity
+// that speed and angle set, or an orbit at radius around a centre, with
+// speed then the angle's turn per frame.
+typedef struct {
+    VEC3 pos;
+    VEC3 velocity; // the orbit's centre while orbit is set
+    float speed;
+    float angle;
+    float radius;
+    float radius_step;
+    bool orbit;
+} ENEMY_MOTION;
+
+typedef struct ENEMY {
+    struct ENEMY *next; // in spawn order
+    ECL_SCRIPT script;
+
+    // final is where the enemy is drawn and hit: abs plus rel, which the
+    // scripts move; prev is final of the last frame.
+    ENEMY_MOTION prev;
+    ENEMY_MOTION final;
+    ENEMY_MOTION abs;
+    ENEMY_MOTION rel;
+
+    ANM_ID sprites[ENEMY_SPRITE_COUNT];
+    int32_t anm_file; // the file of ecl/file.h that sprites start from
+    int32_t main_file; // sprite 0's file and script
+    int32_t main_script;
+    int32_t facing_script; // the first of sprite 0's turning scripts
+    int32_t facing; // -1 left, 0 still, 1 right
+    VEC2 visible_size; // sprite 0's, for leaving the play area
+
+    // The I and F variables (ecl/vars.h), copied from the spawner.
+    int32_t int_vars[ENEMY_VAR_COUNT];
+    float float_vars[ENEMY_VAR_COUNT];
+
+    FRAME_TIMER timer; // counts the enemy's frames
+    FRAME_TIMER invulnerable_timer; // takes no damage while above 0
+    VEC2 limit_center;
+    VEC2 limit_size;
+
+    int32_t life;
+    int32_t score;
+    int32_t item; // the item it drops, -1 for none
+    uint32_t flags; // ENEMY_FLAG
+} ENEMY;

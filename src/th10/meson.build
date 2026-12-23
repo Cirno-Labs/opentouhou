@@ -11,6 +11,8 @@ th10_lib = static_library(
   'data.c',
   'effect_pool.c',
   'enemy/ecl/file.c',
+  'enemy/ecl/vars.c',
+  'enemy/ecl/vm.c',
   'frame_timer.c',
   'game.c',
   'game_time.c',
