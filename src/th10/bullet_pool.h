@@ -131,6 +131,25 @@ typedef enum {
     BULLET_CANCELLED = 3, // freed when the sprite's script ends
 } BULLET_STATE;
 
+// Holds a running BULLET_FLAG_ACCELERATE, of a bullet or a line laser.
+typedef struct {
+    FRAME_TIMER timer;
+    float speed;
+    float angle;
+    VEC3 accel; // added to the velocity each frame
+    int32_t frames;
+} BULLET_ACCELERATE;
+
+// Holds a running BULLET_FLAG_TURN*, of a bullet or a line laser.
+typedef struct {
+    FRAME_TIMER timer;
+    float speed;
+    float angle;
+    int32_t frames;
+    int32_t max;
+    int32_t count; // the turns done
+} BULLET_TURN;
+
 typedef struct BULLET {
     ANM_VM sprite;
     VEC3 pos;
@@ -160,27 +179,14 @@ typedef struct BULLET {
     struct {
         FRAME_TIMER timer;
     } start_fast;
-    struct {
-        FRAME_TIMER timer;
-        float speed;
-        float angle;
-        VEC3 accel;
-        int32_t frames;
-    } accelerate;
+    BULLET_ACCELERATE accelerate;
     struct {
         FRAME_TIMER timer;
         float speed;
         float angle;
         int32_t frames;
     } curve;
-    struct {
-        FRAME_TIMER timer;
-        float speed;
-        float angle;
-        int32_t frames;
-        int32_t max;
-        int32_t count;
-    } turn;
+    BULLET_TURN turn;
     struct {
         float speed;
         int32_t count;
