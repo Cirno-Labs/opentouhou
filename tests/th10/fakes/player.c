@@ -1,6 +1,6 @@
 // Implements th10/player/character.h: shows fake_PlayerState as g_Player;
-// there is no player to move, and the hit tests and the damage answer from
-// fake_Player.
+// there is no player to move, and the hit tests, the damage and the angle
+// answer from fake_Player.
 #include "th10/player.h"
 
 #include "tests/th10/fakes/fake.h"
@@ -47,6 +47,15 @@ PLAYER_CONTACT Player_CheckLaserHit(
 int32_t Player_CalcDamage(const VEC3 pos, const VEC3 size)
 {
     return fake_Player.damage;
+}
+
+float Player_GetAngleFrom(const VEC3 pos)
+{
+    if (fake_Player.angle_tests < FAKE_PLAYER_ANGLE_TESTS) {
+        fake_Player.angle_from[fake_Player.angle_tests] = pos;
+    }
+    fake_Player.angle_tests++;
+    return fake_Player.angle;
 }
 
 void Player_RefreshPower(void)

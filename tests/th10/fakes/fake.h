@@ -12,6 +12,8 @@
 
 #include <stdint.h>
 
+#define FAKE_PLAYER_ANGLE_TESTS 4
+
 typedef struct {
     // What Player_CheckHit and Player_CheckLaserHit return.
     PLAYER_CONTACT contact;
@@ -26,6 +28,10 @@ typedef struct {
     } laser;
     VEC3 last_hit_size;
     int32_t damage; // what Player_CalcDamage returns
+    float angle; // what Player_GetAngleFrom returns
+    // The positions of the first Player_GetAngleFrom calls.
+    int32_t angle_tests;
+    VEC3 angle_from[FAKE_PLAYER_ANGLE_TESTS];
 } FAKE_PLAYER;
 
 typedef struct {

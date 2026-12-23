@@ -46,13 +46,13 @@ typedef enum {
     ECL_VAR_PLAYER_Y_2 = -9964,
     ECL_VAR_BOSS_X = -9963, // of boss 0, which must be set
     ECL_VAR_BOSS_Y = -9962,
-    ECL_VAR_SPRITE_VALUE = -9961, // of the enemy's sprite 0
+    ECL_VAR_SPRITE_VALUE = -9961, // sprite 0's script; 0 for a float
     ECL_VAR_RANK = -9960,
     ECL_VAR_DIFFICULTY = -9959,
     ECL_VAR_MOVE_ANGLE = -9958, // of the last frame's movement
     ECL_VAR_ONE = -9957,
-    ECL_VAR_PLAYER_ANGLE_ABS = -9956, // as -9989
-    ECL_VAR_PLAYER_ANGLE_REL = -9955, // as -9989
+    ECL_VAR_PLAYER_ANGLE_ABS = -9956, // as -9989, from the abs position
+    ECL_VAR_PLAYER_ANGLE_REL = -9955, // as -9989, from the rel position
     ECL_VAR_LIFE = -9954,
     ECL_VAR_EASY = -9953, // 1 on that difficulty, else 0
     ECL_VAR_NORMAL = -9952,

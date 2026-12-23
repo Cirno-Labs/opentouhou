@@ -101,7 +101,10 @@ th10_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th10/enemy/ecl/vm': {
-      'sources': th10_data + ['th10_ecl_builder.c'],
+      'sources': th10_data + [
+        'th10_ecl_builder.c',
+        'fakes/player.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th10/enemy/pool': {
