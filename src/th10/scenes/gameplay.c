@@ -2,6 +2,7 @@
 
 #include "th10/effect_pool.h"
 #include "th10/game_time.h"
+#include "th10/player.h"
 #include "th10/progress.h"
 #include "th10/scene.h"
 #include "th10/session.h"
@@ -41,9 +42,8 @@ static void M_NewGame(void)
     }
 }
 
-// Loads the stage in the order of the original's loading thread: the
-// game's counters, the background, the effects, then stops the title's
-// music. The modules between those in the original are not ported yet.
+// Loads the stage in its loading order: the game's counters, the
+// background, the effects, the player, then stops the title's music.
 static RESULT M_StartStage(void)
 {
     GameTime_Resume();
@@ -52,6 +52,7 @@ static RESULT M_StartStage(void)
     MUST(Stage_Load(g_Session->run.stage), "stage background");
     MUST(Stage_Register(), "stage background");
     MUST(EffectPool_Register(), "effects");
+    MUST(Player_Register(), "player");
     if (!g_Session->run.in_demo) {
         Sound_StopMusic();
     }
@@ -107,6 +108,7 @@ static RESULT M_Begin(const SCENE from)
     MUST(M_Start(g_SceneStack->payload));
     const RESULT started = M_StartStage();
     if (!IS_OK(started)) {
+        Player_Remove();
         Stage_Remove();
     }
     return started;
@@ -114,6 +116,7 @@ static RESULT M_Begin(const SCENE from)
 
 static void M_End(const SCENE to)
 {
+    Player_Remove();
     Stage_Remove();
     Sound_StopMusic();
 }
