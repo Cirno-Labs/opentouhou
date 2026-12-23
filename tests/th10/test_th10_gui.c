@@ -193,3 +193,58 @@ TEST(a_practice_gives_no_extends)
     CHECK_EQ_INT(g_Session->player.extends, 0);
     M_Teardown();
 }
+
+TEST(a_popup_holds_its_digits_from_the_ones_up)
+{
+    M_Setup("gui_popup_digits", 0);
+    CHECK(Result_Log(Gui_RegisterPopups(), LOG_LEVEL_ERROR));
+    const VEC3 pos = { 10.0f, 20.0f, 0.0f };
+    Gui_ShowPopup(1230, pos, 0xff00ff00u);
+    Gui_ShowPopup(0, pos, 0xffffffffu);
+    Gui_ShowPopup(-5, pos, 0xffffffffu);
+    const GUI_POPUP *const popups = g_GuiPopups->popups;
+    CHECK(popups[0].active);
+    CHECK_EQ_INT(popups[0].length, 4);
+    CHECK_EQ_INT(popups[0].glyphs[0], 0);
+    CHECK_EQ_INT(popups[0].glyphs[1], 3);
+    CHECK_EQ_INT(popups[0].glyphs[3], 1);
+    CHECK_EQ_INT(popups[1].length, 1);
+    CHECK_EQ_INT(popups[1].glyphs[0], 0);
+    CHECK_EQ_INT(popups[2].length, 1);
+    CHECK_EQ_INT(popups[2].glyphs[0], 10);
+    CHECK_EQ_INT(g_GuiPopups->next, 3);
+    Gui_RemovePopups();
+    M_Teardown();
+}
+
+TEST(a_popup_rises_for_60_frames_and_ends)
+{
+    M_Setup("gui_popup_rise", 0);
+    CHECK(Result_Log(Gui_RegisterPopups(), LOG_LEVEL_ERROR));
+    const VEC3 pos = { 10.0f, 20.0f, 0.0f };
+    Gui_ShowPopup(100, pos, 0xffffffffu);
+    M_Run(60);
+    const GUI_POPUP *const popup = &g_GuiPopups->popups[0];
+    CHECK(popup->active);
+    CHECK(popup->pos.y == -10.0f);
+    M_Run(1);
+    CHECK(!popup->active);
+    Gui_RemovePopups();
+    M_Teardown();
+}
+
+TEST(the_popups_wrap_before_the_last_three)
+{
+    M_Setup("gui_popup_wrap", 0);
+    CHECK(Result_Log(Gui_RegisterPopups(), LOG_LEVEL_ERROR));
+    const VEC3 pos = {};
+    for (int32_t i = 0; i < 0x2d0; i++) {
+        Gui_ShowPopup(1, pos, 0xffffffffu);
+    }
+    CHECK(!g_GuiPopups->popups[0x2d0].active);
+    Gui_ShowPopup(7, pos, 0xffffffffu);
+    CHECK_EQ_INT(g_GuiPopups->popups[0].glyphs[0], 7);
+    CHECK_EQ_INT(g_GuiPopups->next, 1);
+    Gui_RemovePopups();
+    M_Teardown();
+}
