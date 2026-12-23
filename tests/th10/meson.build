@@ -168,7 +168,7 @@ th10_tests = {
     },
     'th10/progress': {},
     'th10/replay': {},
-    'th10/saves': {},
+    'th10/saves': {'env': ['TEST_DIR']},
     # Builds its scripts, and also loads the retail ones in $TH10_DATA,
     # with that test skipped without it.
     'th10/scenes/ending': {

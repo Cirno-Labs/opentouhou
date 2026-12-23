@@ -119,8 +119,8 @@ typedef struct {
 void Saves_Load(void);
 
 // Writes the files that the simulation saved since the last call. Reports
-// the failure. A file that fails to write is dropped, so a later call
-// never writes it.
+// the first failure. A file that fails to write is dropped, so a later
+// call never writes it.
 RESULT Saves_Write(void);
 
 // Releases the files in memory and drops the saves not written.
@@ -136,6 +136,17 @@ void Saves_ScanReplays(void);
 
 // Returns numbered replay slot slot, from 0.
 const SAVED_REPLAY *Saves_GetSlot(int32_t slot);
+
+// Returns the path of numbered replay slot slot, from 0, as the replay path
+// of SCENE_EVENT_START_ARGS takes it. Mem_Free releases it.
+char *Saves_GetSlotPath(int32_t slot);
+
+// Replaces the replay at path, as the replay path of SCENE_EVENT_START_ARGS
+// names it, with the size bytes of data, and takes data, a block from
+// g_HeapAllocator. Playback and the replay menu read the new bytes at
+// once, also in a numbered slot that was empty. Only a path in replay/ is
+// written to Host_GetUserFiles.
+void Saves_PutReplayFile(const char *path, uint8_t *data, size_t size);
 
 // Sets the date, in seconds since 1970, that new high scores record. The
 // program sets it once as it starts; Saves_Free clears it.
