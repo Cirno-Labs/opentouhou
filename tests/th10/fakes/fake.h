@@ -13,8 +13,17 @@
 #include <stdint.h>
 
 typedef struct {
-    PLAYER_CONTACT contact; // what Player_CheckHit returns
+    // What Player_CheckHit and Player_CheckLaserHit return.
+    PLAYER_CONTACT contact;
     int32_t hit_tests;
+    int32_t laser_tests;
+    // The arguments of the last Player_CheckLaserHit.
+    struct {
+        VEC3 origin;
+        float angle;
+        float width;
+        float length;
+    } laser;
 } FAKE_PLAYER;
 
 typedef struct {

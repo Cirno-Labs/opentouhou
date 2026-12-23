@@ -15,6 +15,7 @@
 
 #include "core/base/color.h"
 #include "core/base/log.h"
+#include "core/math/x87.h"
 #include "stg/chain.h"
 
 #include <math.h>
@@ -148,6 +149,15 @@ static void M_SpawnHitEffect(const int32_t script, const VEC3 screen)
     if (vm != nullptr) {
         vm->pos = screen;
     }
+}
+
+// Returns whether a touch of the hitbox can hit the player: outside a
+// dialogue, while respawning or alive.
+static bool M_CanBeHit(const PLAYER *const player)
+{
+    return M_IsPlaying()
+        && (player->state == PLAYER_RESPAWNING
+            || player->state == PLAYER_ALIVE);
 }
 
 // Starts the window to bomb after a hit, with its effects and sound.
@@ -559,15 +569,43 @@ PLAYER_CONTACT Player_CheckHit(const VEC3 pos, const VEC3 size)
             || hitbox->max.y < pos.y - M_GRAZE_REACH;
         return far ? PLAYER_CONTACT_NONE : PLAYER_CONTACT_GRAZE;
     }
-    if (!M_IsPlaying()
-        || (player->state != PLAYER_RESPAWNING
-            && player->state != PLAYER_ALIVE)) {
+    if (!M_CanBeHit(player)) {
         return PLAYER_CONTACT_NONE;
     }
     if (player->invulnerable_timer.current <= 0) {
         M_Hit(player);
     }
     return PLAYER_CONTACT_HIT;
+}
+
+PLAYER_CONTACT Player_CheckLaserHit(
+    const VEC3 origin, const float angle, const float width, const float length)
+{
+    PLAYER *const player = &m_Player;
+    const VEC3 offset = Vec3_Sub(player->pos, origin);
+    float cos_x = 0.0f;
+    float sin_x = 0.0f;
+    float cos_y = 0.0f;
+    float sin_y = 0.0f;
+    // Rounds each product once, as fsin and fcos feed the fmuls at full
+    // precision in the original (0x004267F0).
+    X87_SinCosScale(-angle, offset.x, &cos_x, &sin_x);
+    X87_SinCosScale(-angle, offset.y, &cos_y, &sin_y);
+    const VEC3 turned = { cos_x - sin_y, sin_x + cos_y, offset.z };
+    const VEC3 low = Vec3_Sub(turned, player->box.hitbox_size);
+    const VEC3 high = Vec3_Add(turned, player->box.hitbox_size);
+    const bool along = !(low.x > length) && !(high.x < 0.0f);
+    if (along && !(width * 0.5f < low.y) && !(width * -0.5f > high.y)) {
+        if (!M_CanBeHit(player) || player->invulnerable_timer.current > 0) {
+            return PLAYER_CONTACT_NONE;
+        }
+        M_Hit(player);
+        return PLAYER_CONTACT_HIT;
+    }
+    if (along && !(width * 1.5f < low.y) && !(width * -1.5f > low.y)) {
+        return PLAYER_CONTACT_GRAZE;
+    }
+    return PLAYER_CONTACT_NONE;
 }
 
 int32_t Player_CalcDamage(const VEC3 pos, const VEC3 size)
