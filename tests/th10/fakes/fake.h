@@ -1,0 +1,28 @@
+#pragma once
+
+// The state of the th10 module fakes (fakes/<module>.c). Each fake
+// implements its module's whole header, records its calls here and reads
+// its answers from here; a test clears the structs of the fakes it links
+// before use.
+
+#include "th10/item_pool.h"
+#include "th10/player.h"
+
+#include "core/math/vec.h"
+
+#include <stdint.h>
+
+typedef struct {
+    PLAYER_CONTACT contact; // what Player_CheckHit returns
+    int32_t hit_tests;
+} FAKE_PLAYER;
+
+typedef struct {
+    int32_t spawn_count;
+    VEC3 last_pos;
+    ITEM_TYPE last_type;
+} FAKE_ITEM;
+
+extern PLAYER fake_PlayerState;
+extern FAKE_PLAYER fake_Player;
+extern FAKE_ITEM fake_Item;
