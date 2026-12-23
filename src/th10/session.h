@@ -1,9 +1,12 @@
 #pragma once
 
+#include "th10/frame_timer.h"
+
 #include <stdint.h>
 
-// Holds the choices of the run to be played, which the title's menus make,
-// read through g_Session and changed only through the verbs below.
+// Holds the choices and counters of the run (score, lives, power that pays
+// for bombs, faith that drains once its gauge runs out, continues, rank)
+// and its stages' files, read through g_Session.
 
 // Names the playable characters.
 typedef enum : int32_t {
@@ -25,21 +28,106 @@ typedef enum : int32_t {
     DIFFICULTY_COUNT = 5,
 } DIFFICULTY;
 
+// Names the stages, as run.stage holds them. Stage 0 is the original's
+// default route, which no menu starts.
+typedef enum : int32_t {
+    STAGE_1 = 1,
+    STAGE_2 = 2,
+    STAGE_3 = 3,
+    STAGE_4 = 4,
+    STAGE_5 = 5,
+    STAGE_6 = 6,
+    STAGE_EXTRA = 7,
+} STAGE_NUMBER;
+
+// Holds the power at which the power gauge is full, 5.00 on screen.
+#define SESSION_POWER_MAX 100
+
+// Holds the faith that a game starts with and that faith drains down to,
+// in units of ten.
+#define SESSION_FAITH_MIN 5000
+
+// Names the files and songs of one stage, as the original's stage route
+// records.
 typedef struct {
+    const char *background_path; // .std
+    const char *enemy_anm_path;
+    const char *ecl_path;
+    const char *music_paths[2]; // the stage's song and the boss's
+    const char *msg_paths[CHARACTER_COUNT]; // the dialogue of each character
+    const char *logo_anm_path;
+    // The music room's pieces of the two songs, which playing them marks as
+    // heard.
+    int32_t bgm[2];
+} SESSION_STAGE_ROUTE;
+
+// The original keeps these as plain integers, with no checksums.
+typedef struct {
+    // Counts in units of ten points.
+    struct {
+        int32_t value;
+        int32_t high; // the best of the list the run would enter
+        int32_t high_continues; // the continues of that best entry
+    } score;
+    struct {
+        int32_t lives;
+        int16_t power; // up to SESSION_POWER_MAX
+        int32_t continues; // up to 9
+    } player;
+    // Raises the point items' value. While the gauge has calcs on it,
+    // faith holds; once it ran out, each calc drains decay from faith,
+    // down to SESSION_FAITH_MIN.
+    struct {
+        int32_t value; // in units of ten
+        int32_t decay;
+        FRAME_TIMER gauge;
+    } faith;
+    int32_t rank;
     struct {
         int32_t character; // a CHARACTER
         int32_t shot_type; // from 0 below SHOT_TYPE_COUNT
         int32_t difficulty; // a DIFFICULTY
+        int32_t stage; // a STAGE_NUMBER
         bool practice; // a stage practice
+        bool in_replay;
+        bool in_demo;
+        // The lives a practice starts with, less one; 0 gives 9.
+        int32_t practice_lives;
     } run;
 } SESSION;
 
 extern const SESSION *const g_Session;
 
-// Clears the choices: Reimu A, Normal, no practice.
+// Clears the run: Reimu A, Normal, stage 1, no practice.
 void Session_Reset(void);
 
 void Session_SetCharacter(int32_t character);
 void Session_SetShotType(int32_t shot_type);
 void Session_SetDifficulty(int32_t difficulty);
 void Session_SetPractice(bool practice);
+void Session_SetStage(int32_t stage);
+void Session_SetReplay(bool in_replay);
+void Session_SetDemo(bool in_demo);
+
+// Returns the files and songs of run.stage.
+const SESSION_STAGE_ROUTE *Session_GetRoute(void);
+
+// Starts the counters of a new game, as its first stage loads: high holds
+// high_score of high_continues, the score is 0, faith SESSION_FAITH_MIN
+// with an empty gauge, 2 lives (a practice's own), no continues, no rank,
+// and no power on stage 1 but 4.00 on a later one.
+void Session_StartGame(int32_t high_score, int32_t high_continues);
+
+// Keeps the score as the high score when it is higher, as a stage after
+// the first loads.
+void Session_KeepHighScore(void);
+
+// Sets the faith drain that every stage starts with.
+void Session_StartStage(void);
+
+// Sets faith to points, in points, and empties the gauge.
+void Session_SetFaith(int32_t points);
+
+// Runs the faith gauge down by one calc at speed, or once it is empty
+// drains faith.
+void Session_DecayFaith(float speed);

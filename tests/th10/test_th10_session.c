@@ -1,0 +1,86 @@
+#include "tests/test.h"
+#include "th10/session.h"
+
+#include <string.h>
+
+TEST(a_new_game_starts_with_two_lives_and_full_faith)
+{
+    Session_Reset();
+    Session_StartGame(12345, 3);
+    CHECK_EQ_INT(g_Session->score.value, 0);
+    CHECK_EQ_INT(g_Session->score.high, 12345);
+    CHECK_EQ_INT(g_Session->score.high_continues, 3);
+    CHECK_EQ_INT(g_Session->player.lives, 2);
+    CHECK_EQ_INT(g_Session->player.power, 0);
+    CHECK_EQ_INT(g_Session->player.continues, 0);
+    CHECK_EQ_INT(g_Session->faith.value, SESSION_FAITH_MIN);
+    CHECK_EQ_INT(g_Session->faith.gauge.current, 0);
+    CHECK_EQ_INT(g_Session->faith.gauge.previous, -1);
+}
+
+TEST(a_game_past_stage_1_starts_with_4_power)
+{
+    Session_Reset();
+    Session_SetStage(STAGE_3);
+    Session_StartGame(0, 0);
+    CHECK_EQ_INT(g_Session->player.power, 80);
+}
+
+TEST(a_practice_starts_with_nine_lives)
+{
+    Session_Reset();
+    Session_SetPractice(true);
+    Session_StartGame(0, 0);
+    CHECK_EQ_INT(g_Session->player.lives, 9);
+}
+
+TEST(a_full_faith_does_not_drain)
+{
+    Session_Reset();
+    Session_StartGame(0, 0);
+    Session_StartStage();
+    Session_DecayFaith(1.0f);
+    CHECK_EQ_INT(g_Session->faith.value, SESSION_FAITH_MIN);
+    CHECK_EQ_INT(g_Session->faith.decay, 9);
+}
+
+TEST(faith_drains_once_the_gauge_ran_out)
+{
+    Session_Reset();
+    Session_StartGame(0, 0);
+    Session_StartStage();
+    Session_SetFaith(60000);
+    CHECK_EQ_INT(g_Session->faith.value, 6000);
+    Session_DecayFaith(1.0f);
+    CHECK_EQ_INT(g_Session->faith.value, 5991);
+    CHECK_EQ_INT(g_Session->faith.decay, 18);
+    Session_DecayFaith(1.0f);
+    CHECK_EQ_INT(g_Session->faith.value, 5973);
+}
+
+TEST(faith_drains_no_lower_than_its_floor)
+{
+    Session_Reset();
+    Session_StartStage();
+    Session_SetFaith(50050);
+    Session_DecayFaith(1.0f);
+    CHECK_EQ_INT(g_Session->faith.value, SESSION_FAITH_MIN);
+}
+
+TEST(each_stage_has_its_files)
+{
+    Session_Reset();
+    CHECK(strcmp(Session_GetRoute()->background_path, "stage01.std") == 0);
+    CHECK_EQ_INT(Session_GetRoute()->bgm[0], 1);
+    Session_SetStage(STAGE_EXTRA);
+    CHECK(strcmp(Session_GetRoute()->ecl_path, "stage07.ecl") == 0);
+    CHECK(strcmp(Session_GetRoute()->music_paths[1], "bgm/th10_16.wav") == 0);
+}
+
+TEST(a_higher_score_becomes_the_high_score)
+{
+    Session_Reset();
+    Session_StartGame(100, 0);
+    Session_KeepHighScore();
+    CHECK_EQ_INT(g_Session->score.high, 100);
+}
