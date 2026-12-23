@@ -181,7 +181,7 @@ static void M_DrawBoss(void)
     if (g_Gui->boss.marker.shown) {
         M_Draw(&m_Draw.marker);
     }
-    if (g_Gui->boss.seconds >= 0) {
+    if (g_Gui->boss.seconds >= 0 && !Gui_IsMsgRunning()) {
         for (int32_t i = 0; i < GUI_TIMER_DIGITS; i++) {
             M_Draw(&m_Draw.timer[i]);
         }
