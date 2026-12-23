@@ -322,3 +322,28 @@ TEST(wait_boss_clear_waits_while_boss_0_is_set)
     CHECK_EQ_INT(g_Session->score_mode, 3);
     M_Teardown();
 }
+
+TEST(covered_script_holds_the_scripts_to_swap)
+{
+    const TH10_ECL_INSTR main[] = {
+        M_At(1, M_Int3(ECL_OP_SET_COVERED_SCRIPT, 3, 9, 0)),
+        M_At(6, M_Int3(ECL_OP_SET_COVERED_SCRIPT, 2, 4, 0)),
+        m_Wait,
+    };
+    ENEMY *const enemy = M_Spawn("th10/enemy/ecl/world/covered", main, 3);
+    enemy->facing_script = 7;
+    enemy->flags |= ENEMY_FLAG_COVERED;
+    for (int32_t i = 0; i < 3; i++) {
+        Chain_RunCalc();
+    }
+    CHECK(enemy->flags & ENEMY_FLAG_COVERABLE);
+    CHECK(!(enemy->flags & ENEMY_FLAG_COVERED));
+    CHECK_EQ_INT(enemy->covered_script, 9);
+    CHECK_EQ_INT(enemy->uncovered_script, 7);
+    for (int32_t i = 0; i < 5; i++) {
+        Chain_RunCalc();
+    }
+    CHECK(!(enemy->flags & ENEMY_FLAG_COVERABLE));
+    CHECK_EQ_INT(enemy->covered_script, 4);
+    M_Teardown();
+}

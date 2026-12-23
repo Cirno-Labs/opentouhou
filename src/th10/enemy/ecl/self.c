@@ -203,6 +203,22 @@ ECL_STEP EnemyEcl_SetInvulnerableTimer(
     return ECL_STEP_NEXT;
 }
 
+// Sets ENEMY_FLAG_COVERABLE from bit 0 of operand 0, the covered script
+// from operand 1 and the script to swap back to from the main one, and
+// clears ENEMY_FLAG_COVERED.
+ECL_STEP EnemyEcl_SetCoveredScript(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    const uint32_t flags = ENEMY_FLAG_COVERABLE | ENEMY_FLAG_COVERED;
+    enemy->flags &= ~flags;
+    if (EnemyEcl_GetIntArg(enemy, instr, 0) & 1) {
+        enemy->flags |= ENEMY_FLAG_COVERABLE;
+    }
+    enemy->covered_script = EnemyEcl_GetIntArg(enemy, instr, 1);
+    enemy->uncovered_script = enemy->facing_script;
+    return ECL_STEP_NEXT;
+}
+
 // Sets the flags of operand 0, or with opcode CLEAR_FLAGS clears them.
 // The sprites hide while the enemy is intangible and show again after.
 ECL_STEP EnemyEcl_SetFlags(
