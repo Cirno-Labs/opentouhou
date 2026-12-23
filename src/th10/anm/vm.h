@@ -298,6 +298,11 @@ float Anm_Ease(int32_t mode, float elapsed, float end);
 // loaded or has no such sprite.
 void Anm_SetSprite(ANM_VM *vm, int32_t sprite);
 
+// Shows sprite of the file in slot on vm, which takes that file
+// (0x0043e5a0). Changes nothing when the file is not loaded or has no such
+// sprite.
+void Anm_SetSpriteFrom(ANM_VM *vm, int32_t slot, int32_t sprite);
+
 // Runs vm's script for one frame at GameTime_GetSpeed, unless paused is
 // set. Returns true once the script has ended.
 bool Anm_Step(ANM_VM *vm);
