@@ -143,6 +143,20 @@ void Session_DecayFaith(float speed);
 // Sets the power, from 0 to SESSION_POWER_MAX.
 void Session_SetPower(int32_t power);
 
+// Adds amount to the power, up to SESSION_POWER_MAX, unless it is full
+// already. Returns whether the power crossed into another 1.00.
+bool Session_AddPower(int32_t amount);
+
+// Adds points / 10 to faith, up to 99999.
+void Session_AddFaith(int32_t points);
+
+// Holds faith for frames more calcs of the gauge at speed, up to 130 in
+// all.
+void Session_HoldFaith(int32_t frames, float speed);
+
+// Adds count lives, up to 9. Returns false when that cut them.
+bool Session_AddLives(int32_t count);
+
 // Adds points, in units of ten, to the score, which stops at 999999999.
 void Session_AddScore(int32_t points);
 
