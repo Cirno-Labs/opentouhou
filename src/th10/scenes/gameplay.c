@@ -5,6 +5,7 @@
 #include "th10/game_time.h"
 #include "th10/gui.h"
 #include "th10/hint.h"
+#include "th10/item_pool.h"
 #include "th10/player.h"
 #include "th10/progress.h"
 #include "th10/scene.h"
@@ -48,8 +49,8 @@ static void M_NewGame(void)
 }
 
 // Loads the stage in its loading order: the game's counters, the
-// background, the effects, the player, the interface and its popups, then
-// stops the title's music.
+// background, the effects, the player, the items, the interface and its popups,
+// then stops the title's music.
 static RESULT M_StartStage(void)
 {
     GameTime_Resume();
@@ -59,6 +60,7 @@ static RESULT M_StartStage(void)
     MUST(Stage_Register(), "stage background");
     MUST(EffectPool_Register(), "effects");
     MUST(Player_Register(), "player");
+    MUST(ItemPool_Register(), "items");
     MUST(Gui_Register(), "interface");
     MUST(Gui_RegisterDraw(), "interface");
     MUST(Gui_RegisterPopups(), "score popups");
@@ -125,6 +127,7 @@ static void M_Remove(void)
     Gui_RemovePopups();
     Gui_RemoveDraw();
     Gui_Remove();
+    ItemPool_Remove();
     Player_Remove();
     Stage_Remove();
 }
