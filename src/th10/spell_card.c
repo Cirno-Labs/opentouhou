@@ -442,3 +442,8 @@ void SpellCard_FreezeBonus(const bool frozen)
 {
     m_Card.bonus_frozen = frozen;
 }
+
+void SpellCard_StopRing(void)
+{
+    Anm_Remove(&m_Card.ring);
+}

@@ -156,6 +156,7 @@
     X(SET_BOSS_LIVES,         0x168, SetBossLives,        -1)         \
     X(SET_CONTACT_TIMER,      0x169, SetContactTimer,     -1)         \
     X(MARK_SPELL,             0x16a, FreezeSpellBonus,    -1)         \
+    X(STOP_SPELL_RING,        0x16b, StopSpellRing,       -1)         \
     X(SET_UNTARGETED,         0x16c, SetUntargeted,       -1)         \
     X(SET_COVERED_SCRIPT,     0x16e, SetCoveredScript,    -1)         \
     X(SET_GAME_SPEED,         0x16f, SetGameSpeed,        -1)         \
@@ -206,7 +207,6 @@
     X(SELECT_BY_RANK_INT_3,      0x160, -1)                           \
     X(SELECT_BY_RANK_INT_5,      0x161, -1)                           \
     X(LERP_BY_RANK_INT,          0x162, -1)                           \
-    X(STOP_SPELL_ANIMATION,      0x16b, -1)                           \
     X(MARK_LASERS,               0x16d, -1)                           \
     X(SET_SHOT_SPEED_RANK_3,     0x1a6, -1)                           \
     X(SET_SHOT_SPEED_RANK_5,     0x1a7, -1)                           \

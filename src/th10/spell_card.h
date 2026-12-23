@@ -80,3 +80,6 @@ void SpellCard_TimeOut(void);
 
 // Holds the bonus, and keeps it through a time-out, while frozen is set.
 void SpellCard_FreezeBonus(bool frozen);
+
+// Lets the ring around boss 0 go before the card ends.
+void SpellCard_StopRing(void);
