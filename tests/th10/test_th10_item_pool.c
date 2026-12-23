@@ -284,6 +284,23 @@ TEST(cancel_items_wait_by_their_slot_then_launch)
     M_Teardown();
 }
 
+TEST(a_reset_keeps_the_next_cancel_slot)
+{
+    M_Setup("cancel_reset", 0);
+    ItemPool_Spawn(
+        (VEC3) { 0.0f, 100.0f, 0.0f }, ITEM_CANCEL, 0xffffffff, -MATH_HALF_PI,
+        1.0f);
+    ItemPool_Reset();
+    CHECK_EQ_INT(g_ItemPool->cancel_items[0].state, ITEM_FREE);
+    CHECK_EQ_INT(g_ItemPool->next_cancel, 1);
+    ItemPool_Spawn(
+        (VEC3) { 0.0f, 100.0f, 0.0f }, ITEM_CANCEL, 0xffffffff, -MATH_HALF_PI,
+        1.0f);
+    CHECK_EQ_INT(g_ItemPool->cancel_items[1].state, ITEM_WAITING);
+    CHECK_EQ_INT(g_ItemPool->cancel_items[1].delay, 1);
+    M_Teardown();
+}
+
 TEST(a_death_fans_out_seven_power_items_three_of_them_big)
 {
     M_Setup("death_fan", 80);

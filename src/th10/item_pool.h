@@ -75,11 +75,12 @@ typedef struct {
 
 extern const ITEM_POOL *const g_ItemPool;
 
-// Removes every item.
+// Removes every item. The next cancel item takes the slot after the last
+// one still, as in the stage before.
 void ItemPool_Reset(void);
 
-// Clears the items and adds the update element (calc priority 21) and the
-// draw element (draw priority 25).
+// Clears the pool, the next cancel slot included, and adds the update element
+// (calc priority 21) and the draw element (draw priority 25).
 RESULT ItemPool_Register(void);
 
 // Removes both elements.
