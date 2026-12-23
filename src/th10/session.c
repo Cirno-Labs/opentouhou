@@ -110,7 +110,12 @@ void Session_SetDemo(const bool in_demo)
 
 const SESSION_STAGE_ROUTE *Session_GetRoute(void)
 {
-    return &m_Routes[m_Session.run.stage];
+    return Session_GetStageRoute(m_Session.run.stage);
+}
+
+const SESSION_STAGE_ROUTE *Session_GetStageRoute(const int32_t stage)
+{
+    return &m_Routes[stage];
 }
 
 void Session_StartGame(const int32_t high_score, const int32_t high_continues)
