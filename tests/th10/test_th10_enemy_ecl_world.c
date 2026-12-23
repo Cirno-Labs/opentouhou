@@ -1,0 +1,199 @@
+#include "tests/gfx_recorder.h"
+#include "tests/test.h"
+#include "tests/test_dir.h"
+#include "tests/th10/th10_anm_builder.h"
+#include "tests/th10/th10_data.h"
+#include "tests/th10/th10_ecl_builder.h"
+#include "th10/anm.h"
+#include "th10/bullet_pool.h"
+#include "th10/data.h"
+#include "th10/enemy/ecl/file.h"
+#include "th10/enemy/ecl/vars.h"
+#include "th10/enemy/pool.h"
+#include "th10/game_time.h"
+#include "th10/render.h"
+#include "th10/session.h"
+#include "th10/sound.h"
+
+#include "core/base/memory.h"
+#include "stg/chain.h"
+
+#define M_SPRITE 3
+#define M_STOP 63
+
+static const TH10_DATA_FILE m_Version = { "th10_0100a.ver", "0100a" };
+static uint8_t m_Bytes[4096] = {};
+static char *m_Directory;
+
+// Registers the bullet and enemy pools with a bullet.anm whose script 0
+// stops on an 8 by 8 sprite, and an ECL file of subs, and spawns an enemy
+// at (0, 100) running main.
+static ENEMY *M_Spawn(
+    const char *const case_name, const TH10_ECL_INSTR *const main,
+    const int32_t count)
+{
+    static ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 64, 64, "@");
+    AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 8.0f, 8.0f);
+    const int32_t script = AnmBuilder_BeginScript(anm, 0);
+    const uint32_t sprite = 0;
+    AnmBuilder_Instr(anm, script, M_SPRITE, 0, 0, &sprite, 1);
+    AnmBuilder_Instr(anm, script, M_STOP, 0, 0, nullptr, 0);
+    AnmBuilder_End(anm, script);
+    m_Directory = TestDir_Prepare(case_name);
+    Th10Data_WriteArchive(m_Directory, &m_Version, 1);
+    AnmBuilder_WriteFile(&builder, m_Directory, "bullet.anm");
+    const TH10_ECL_SUB subs[] = { { "main", main, count } };
+    Th10Data_WriteFile(
+        m_Directory, "stage01.ecl", m_Bytes,
+        Th10Ecl_Build(m_Bytes, sizeof(m_Bytes), nullptr, 0, subs, 1));
+    GfxRecorder_Start();
+    CHECK(Result_Log(Th10Data_Mount(m_Directory), LOG_LEVEL_ERROR));
+    GameTime_Resume();
+    Anm_Init(&g_HeapAllocator);
+    Chain_Init();
+    CHECK(Result_Log(BulletPool_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(EnemyPool_Register(1), LOG_LEVEL_ERROR));
+    const ENEMY_SPAWN spawn = { .pos = { 0.0f, 100.0f, 0.0f } };
+    return EnemyPool_Spawn(&spawn, EnemyEcl_FindSub("main"));
+}
+
+static void M_Teardown(void)
+{
+    EnemyPool_Remove();
+    BulletPool_Remove();
+    Chain_Shutdown();
+    Anm_Shutdown();
+    Th10Data_Unmount();
+    GfxRecorder_Stop();
+    Mem_Free(m_Directory);
+}
+
+static TH10_ECL_INSTR M_Int3(
+    const int16_t opcode, const int32_t a, const int32_t b, const int32_t c)
+{
+    return (TH10_ECL_INSTR) {
+        .opcode = opcode,
+        .arg_count = 3,
+        .word_count = 3,
+        .words = { { a }, { b }, { c } },
+    };
+}
+
+static const TH10_ECL_INSTR m_Wait = {
+    .opcode = ECL_OP_WAIT,
+    .arg_count = 1,
+    .word_count = 1,
+    .words = { { 1000 } },
+};
+
+static TH10_ECL_INSTR M_At(const int32_t time, TH10_ECL_INSTR instr)
+{
+    instr.time = time;
+    return instr;
+}
+
+TEST(effect_at_starts_offset_to_the_enemy)
+{
+    const TH10_ECL_INSTR main[] = {
+        M_Int3(ECL_OP_EFFECT_AT, 0, 0, 0),
+        m_Wait,
+    };
+    M_Spawn("th10/enemy/ecl/world/effect_at", main, 2);
+    Anm_UpdatePrimary();
+    const ANM_VM *const effect = Anm_GetLayer(6);
+    CHECK(effect != nullptr);
+    CHECK(effect->offset.x == 224.0f && effect->offset.y == 116.0f);
+    M_Teardown();
+}
+
+TEST(intangible_hides_the_sprites_until_cleared)
+{
+    const TH10_ECL_INSTR main[] = {
+        M_Int3(ECL_OP_SELECT_ANM, 0, 0, 0),
+        M_Int3(ECL_OP_SET_SPRITE, 0, 0, 0),
+        M_Int3(ECL_OP_SET_FLAGS, ENEMY_FLAG_INTANGIBLE, 0, 0),
+        M_Int3(ECL_OP_SET_SPRITE, 1, 0, 0),
+        M_At(2, M_Int3(ECL_OP_CLEAR_FLAGS, ENEMY_FLAG_INTANGIBLE, 0, 0)),
+        m_Wait,
+    };
+    const ENEMY *const enemy =
+        M_Spawn("th10/enemy/ecl/world/intangible", main, 6);
+    CHECK(enemy->flags & ENEMY_FLAG_INTANGIBLE);
+    CHECK(!Anm_Find(enemy->sprites[0])->shown);
+    CHECK(!Anm_Find(enemy->sprites[1])->shown);
+    Chain_RunCalc();
+    Chain_RunCalc();
+    Chain_RunCalc();
+    CHECK(!(enemy->flags & ENEMY_FLAG_INTANGIBLE));
+    CHECK(Anm_Find(enemy->sprites[0])->shown);
+    CHECK(Anm_Find(enemy->sprites[1])->shown);
+    M_Teardown();
+}
+
+TEST(select_by_difficulty_picks_the_operand_of_the_difficulty)
+{
+    TH10_ECL_INSTR select_int =
+        M_Int3(ECL_OP_SELECT_BY_DIFFICULTY_INT, 0, 0, 0);
+    select_int.param_mask = 1;
+    select_int.arg_count = 5;
+    select_int.word_count = 5;
+    select_int.words[0].i = ECL_VAR_I0;
+    for (int32_t i = 1; i < 5; i++) {
+        select_int.words[i].i = i * 10;
+    }
+    TH10_ECL_INSTR select_float = select_int;
+    select_float.opcode = ECL_OP_SELECT_BY_DIFFICULTY_FLOAT;
+    select_float.words[0].f = (float)ECL_VAR_F2;
+    for (int32_t i = 1; i < 5; i++) {
+        select_float.words[i].f = (float)i * 0.5f;
+    }
+    const TH10_ECL_INSTR main[] = { select_int, select_float, m_Wait };
+    Session_Reset();
+    Session_SetDifficulty(DIFFICULTY_EXTRA);
+    const ENEMY *const enemy =
+        M_Spawn("th10/enemy/ecl/world/difficulty", main, 3);
+    CHECK_EQ_INT(enemy->int_vars[0], 40);
+    CHECK(enemy->float_vars[2] == 2.0f);
+    M_Teardown();
+    Session_SetDifficulty(DIFFICULTY_HARD);
+    M_Spawn("th10/enemy/ecl/world/difficulty_hard", main, 3);
+    CHECK_EQ_INT(g_EnemyPool->first->int_vars[0], 30);
+    CHECK(g_EnemyPool->first->float_vars[2] == 1.5f);
+    Session_Reset();
+    M_Teardown();
+}
+
+TEST(play_sound_queues_the_sound_panned_to_the_enemy)
+{
+    Sound_Reset();
+    const TH10_ECL_INSTR main[] = {
+        M_Int3(ECL_OP_PLAY_SOUND, 7, 0, 0),
+        m_Wait,
+    };
+    M_Spawn("th10/enemy/ecl/world/sound", main, 2);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], 7);
+    CHECK_EQ_INT(g_SoundEvents->pan_counts[0], 1);
+    Sound_Reset();
+    M_Teardown();
+}
+
+TEST(screen_effect_shakes_the_screen)
+{
+    Render_SetShake((VEC2) {});
+    const TH10_ECL_INSTR main[] = {
+        M_Int3(ECL_OP_SCREEN_EFFECT, 30, 8, 8),
+        m_Wait,
+    };
+    M_Spawn("th10/enemy/ecl/world/shake", main, 2);
+    bool shook = false;
+    for (int32_t i = 0; i < 10; i++) {
+        Chain_RunCalc();
+        const VEC2 shake = Render_GetShake();
+        shook = shook || shake.x != 0.0f || shake.y != 0.0f;
+    }
+    CHECK(shook);
+    Render_SetShake((VEC2) {});
+    M_Teardown();
+}

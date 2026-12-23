@@ -290,3 +290,26 @@ TEST(line_lasers_fire_from_shooter_0)
     CHECK(laser->width == 8.0f);
     M_Teardown();
 }
+
+TEST(shot_count_by_rank_3_picks_the_counts_of_the_rank)
+{
+    TH10_ECL_INSTR count = M_Int3(ECL_OP_SET_SHOT_COUNT_RANK_3, 0, 0, 0);
+    count.arg_count = 7;
+    count.word_count = 7;
+    for (int32_t i = 1; i < 7; i++) {
+        count.words[i].i = i;
+    }
+    const TH10_ECL_INSTR main[] = { count, m_Wait };
+    Session_Reset();
+    Session_AddRank(512);
+    ENEMY *enemy = M_Spawn("th10/enemy/ecl/shots/rank_high", main, 2);
+    CHECK_EQ_INT(enemy->shooters[0].columns, 5);
+    CHECK_EQ_INT(enemy->shooters[0].rows, 6);
+    M_Teardown();
+    Session_AddRank(-1025);
+    enemy = M_Spawn("th10/enemy/ecl/shots/rank_low", main, 2);
+    CHECK_EQ_INT(enemy->shooters[0].columns, 1);
+    CHECK_EQ_INT(enemy->shooters[0].rows, 2);
+    M_Teardown();
+    Session_Reset();
+}

@@ -90,6 +90,8 @@
     X(SPAWN_MIRRORED,         0x104, Spawn,               0)          \
     X(SPAWN_ABS_MIRRORED,     0x105, Spawn,               0)          \
     X(SET_MAIN_SPRITE,        0x106, SetMainSprite,       -1)         \
+    X(EFFECT_AT,              0x107, Effect,              -1)         \
+    X(EFFECT,                 0x108, Effect,              -1)         \
     X(SPAWN_NO_BOSS,          0x109, Spawn,               0)          \
     X(SPAWN_ABS_NO_BOSS,      0x10a, Spawn,               0)          \
     X(SPAWN_MIRRORED_NO_BOSS, 0x10b, Spawn,               0)          \
@@ -113,12 +115,18 @@
     X(MOVE_ORIGIN_REL,        0x12b, MoveOrigin,          -1)         \
     X(SET_HITBOX,             0x140, SetHitbox,           -1)         \
     X(SET_CONTACT_BOX,        0x141, SetHitbox,           -1)         \
+    X(SET_FLAGS,              0x142, SetFlags,            -1)         \
+    X(CLEAR_FLAGS,            0x143, SetFlags,            -1)         \
     X(SET_BOUNDS,             0x144, SetBounds,           -1)         \
     X(CLEAR_BOUNDS,           0x145, SetBounds,           -1)         \
     X(SET_LIFE,               0x14b, SetLife,             -1)         \
     X(SET_BOSS,               0x14c, SetBoss,             -1)         \
     X(SET_INVULNERABLE_TIMER, 0x14f, SetInvulnerableTimer,-1)         \
+    X(PLAY_SOUND,             0x150, PlaySound,           -1)         \
+    X(SCREEN_EFFECT,          0x151, ShakeScreen,         -1)         \
     X(SET_SHOOT_RANGE,        0x15a, SetShotRange,        -1)         \
+    X(SELECT_BY_DIFFICULTY_INT,0x163, SelectByDifficulty, -1)         \
+    X(SELECT_BY_DIFFICULTY_FLOAT,0x164,SelectByDifficulty, -1)        \
     X(RESET_SHOOTER,          0x190, ResetShooter,        -1)         \
     X(FIRE,                   0x191, Fire,                -1)         \
     X(SET_SHOT_TYPE,          0x192, SetShotType,         -1)         \
@@ -141,6 +149,7 @@
     X(SET_LASER_440,          0x1a3, SetLaserValue,       -1)         \
     X(CLEAR_RADIUS_TO_ITEMS,  0x1a4, ClearRadius,         -1)         \
     X(CLEAR_RADIUS,           0x1a5, ClearRadius,         -1)         \
+    X(SET_SHOT_COUNT_RANK_3,  0x1a9, SetShotCountByRank3, -1)         \
     X(LASER_LINE_UNFLAGGED,   0x1ac, LaserLine,           -1)         \
     X(LASER_BEAM_UNFLAGGED,   0x1ad, LaserBeam,           -1)         \
     X(ANGLE_TO_PLAYER,        0x1ae, AngleToPlayer,       -1)         \
@@ -156,8 +165,6 @@
 // is set.
 // clang-format off
 #define ECL_PENDING_OPS(X)                                            \
-    X(EFFECT_AT,                 0x107, -1)                           \
-    X(EFFECT,                    0x108, -1)                           \
     X(SPAWN_3D,                  0x10e, 0)                            \
     X(SPAWN_3D_NO_BOSS,          0x10f, 0)                            \
     X(EFFECT_BACK_AT,            0x110, -1)                           \
@@ -166,8 +173,6 @@
     X(MOVE_ORBIT_TIME_ABS,       0x121, -1)                           \
     X(MOVE_ORBIT_REL,            0x122, -1)                           \
     X(MOVE_ORBIT_TIME_REL,       0x123, -1)                           \
-    X(SET_FLAGS,                 0x142, -1)                           \
-    X(CLEAR_FLAGS,               0x143, -1)                           \
     X(CLEAR_EXTRA_DROPS,         0x146, -1)                           \
     X(ADD_EXTRA_DROP,            0x147, -1)                           \
     X(SET_DROP_SPREAD,           0x148, -1)                           \
@@ -175,8 +180,6 @@
     X(SET_MAIN_DROP,             0x14a, -1)                           \
     X(RESET_TIMER,               0x14d, -1)                           \
     X(BIND_INTERRUPT,            0x14e, 3)                            \
-    X(PLAY_SOUND,                0x150, -1)                           \
-    X(SCREEN_EFFECT,             0x151, -1)                           \
     X(STAGE_CLEAR_BONUS,         0x152, -1)                           \
     X(WAIT_DIALOGUE,             0x153, -1)                           \
     X(WAIT_BOSS_CLEAR,           0x154, -1)                           \
@@ -193,8 +196,6 @@
     X(SELECT_BY_RANK_INT_3,      0x160, -1)                           \
     X(SELECT_BY_RANK_INT_5,      0x161, -1)                           \
     X(LERP_BY_RANK_INT,          0x162, -1)                           \
-    X(SELECT_BY_DIFFICULTY_INT,  0x163, -1)                           \
-    X(SELECT_BY_DIFFICULTY_FLOAT,0x164, -1)                           \
     X(SPELL_START_DIFFICULTY,    0x165, -1)                           \
     X(SPELL_START_DIFFICULTY_1,  0x166, -1)                           \
     X(SPELL_START_DIFFICULTY_2,  0x167, -1)                           \
@@ -210,7 +211,6 @@
     X(SET_SHOT_SPEED_RANK_3,     0x1a6, -1)                           \
     X(SET_SHOT_SPEED_RANK_5,     0x1a7, -1)                           \
     X(SET_SHOT_SPEED_RANK_LERP,  0x1a8, -1)                           \
-    X(SET_SHOT_COUNT_RANK_3,     0x1a9, -1)                           \
     X(SET_SHOT_COUNT_RANK_5,     0x1aa, -1)                           \
     X(SET_SHOT_COUNT_RANK_LERP,  0x1ab, -1)                           \
     X(LASER_LINE_EX,             0x1af, -1)                           \
