@@ -42,6 +42,10 @@ typedef enum {
     ENEMY_FLAG_REMOVED = 0x20000, // leaves the list at its next update
     ENEMY_FLAG_UNSCROLLED = 0x40000,
     ENEMY_FLAG_UNTARGETED = 0x80000,
+    // Takes covered_script and no hits while a bomb is active (see
+    // covered_script).
+    ENEMY_FLAG_COVERABLE = 0x100000,
+    ENEMY_FLAG_COVERED = 0x200000, // has covered_script on
 } ENEMY_FLAG;
 
 // Holds one of the motions that add up to where an enemy is: a velocity
@@ -99,6 +103,10 @@ typedef struct ENEMY {
     int32_t main_script;
     int32_t facing_script; // the first of sprite 0's turning scripts
     int32_t facing; // -1 left, 0 still, 1 right
+    // The scripts that sprite 0 swaps to and back while ENEMY_FLAG_COVERABLE
+    // is set, while a bomb is active; the swap is not ported yet.
+    int32_t covered_script;
+    int32_t uncovered_script;
     VEC2 visible_size; // sprite 0's, for leaving the play area
     VEC2 hit_size; // against the player's shots
     VEC2 contact_size; // against the player
