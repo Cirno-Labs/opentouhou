@@ -88,20 +88,15 @@ static void M_Register(ANM_VM *const vm, const ANM_SPAWN spawn)
     vm->id = M_NextId();
 }
 
-ANM_ID Anm_Spawn(
+// Starts script of the file in slot on a new VM at pos, drawing from the
+// game's generator when game_random is set. Returns its id.
+static ANM_ID M_Spawn(
     const ANM_SPAWN spawn, const int32_t slot, const int32_t script,
-    const int32_t layer)
-{
-    return Anm_SpawnAt(spawn, slot, script, layer, (VEC3) {});
-}
-
-ANM_ID Anm_SpawnAt(
-    const ANM_SPAWN spawn, const int32_t slot, const int32_t script,
-    const int32_t layer, const VEC3 pos)
+    const int32_t layer, const VEC3 pos, const bool game_random)
 {
     ANM_VM *const vm = M_Allocate();
     vm->layer = layer;
-    vm->game_random = false; // the original's flag 0x40000000
+    vm->game_random = game_random;
     vm->pos = pos;
     vm->origin = (VEC3) {};
     vm->script_index = (int16_t)script;
@@ -111,6 +106,21 @@ ANM_ID Anm_SpawnAt(
     Anm_ChangeScript(vm, slot, script);
     M_Register(vm, spawn);
     return vm->id;
+}
+
+ANM_ID Anm_Spawn(
+    const ANM_SPAWN spawn, const int32_t slot, const int32_t script,
+    const int32_t layer)
+{
+    return M_Spawn(spawn, slot, script, layer, (VEC3) {}, false);
+}
+
+ANM_ID Anm_SpawnAt(
+    const ANM_SPAWN spawn, const int32_t slot, const int32_t script,
+    const int32_t layer, const VEC3 pos)
+{
+    // The original loads these through a reset that clears the effect flag.
+    return M_Spawn(spawn, slot, script, layer, pos, true);
 }
 
 ANM_ID Anm_SpawnChild(

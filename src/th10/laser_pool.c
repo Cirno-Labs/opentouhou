@@ -110,12 +110,9 @@ static void M_Unlink(LASER *const laser)
 // Spawns script of bullet.anm at pos in the play area.
 static void M_SpawnEffect(const int32_t script, const VEC3 pos)
 {
-    const ANM_ID id =
-        Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, BULLET_ANM_SLOT, script, 0);
-    ANM_VM *const vm = Anm_Find(id);
-    if (vm != nullptr) {
-        vm->pos = Playfield_ToScreen(pos);
-    }
+    Anm_SpawnAt(
+        ANM_SPAWN_PRIMARY_BACK, BULLET_ANM_SLOT, script, 0,
+        Playfield_ToScreen(pos));
 }
 
 // Holds the area of a cut: a rectangle from low to high, or a circle at
