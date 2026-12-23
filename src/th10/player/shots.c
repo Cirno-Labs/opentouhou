@@ -148,8 +148,8 @@ static void M_FireShots(PLAYER *const player, const int32_t frame)
 
 static bool M_IsOutside(const VEC3 pos, const ANM_VM *const vm)
 {
-    const float margin_x = vm->sprite_height * vm->scale_x;
-    const float margin_y = vm->sprite_width * vm->scale_y;
+    const float margin_x = vm->sprite_width * vm->scale_x;
+    const float margin_y = vm->sprite_height * vm->scale_y;
     return pos.x + margin_x <= -M_PLAY_AREA_HALF_WIDTH
         || pos.x - margin_x >= M_PLAY_AREA_HALF_WIDTH
         || pos.y + margin_y <= 0.0f || pos.y - margin_y >= M_PLAY_AREA_HEIGHT;
