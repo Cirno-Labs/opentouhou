@@ -6,6 +6,7 @@
 #include "th10/gui.h"
 #include "th10/item_pool.h"
 #include "th10/player.h"
+#include "th10/playfield.h"
 #include "th10/session.h"
 #include "th10/sound.h"
 #include "th10/spell_card.h"
@@ -45,9 +46,6 @@
 #define M_SPELL_CARD_HIT_LIFE 300
 #define M_SECONDS_MAX 99 // that the boss's timer shows
 #define M_TIME_OUT_FAITH 3000 // taken when an interrupt runs on the timer
-// Moves a position in the play area to screen pixels.
-#define M_SCREEN_X 224.0f
-#define M_SCREEN_Y 16.0f
 // The death effect of an enemy that is no fairy, a bullet.anm script.
 #define M_DEATH_SCRIPT 0x167
 #define M_FAIRY_FILE 1 // the ecl/file.h file of the fairies' sprites
@@ -205,8 +203,7 @@ static void M_MoveSprites(ENEMY *const enemy)
 {
     VEC3 pos = enemy->final.pos;
     if (!(enemy->flags & ENEMY_FLAG_UNSCROLLED)) {
-        pos.x = enemy->final.pos.x + M_SCREEN_X;
-        pos.y = enemy->final.pos.y + M_SCREEN_Y;
+        pos = Playfield_ToScreen(pos);
     }
     for (int32_t i = 0; i < ENEMY_FOLLOWING_SPRITE_COUNT; i++) {
         ANM_VM *const vm = Anm_Find(enemy->sprites[i]);
@@ -232,9 +229,7 @@ static void M_SpawnEffect(
     const ANM_ID id = Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, slot, script, 0);
     ANM_VM *const vm = Anm_Find(id);
     if (vm != nullptr) {
-        vm->pos.x = pos.x + M_SCREEN_X;
-        vm->pos.y = pos.y + M_SCREEN_Y;
-        vm->pos.z = pos.z;
+        vm->pos = Playfield_ToScreen(pos);
     }
 }
 

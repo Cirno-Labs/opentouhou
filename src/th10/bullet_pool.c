@@ -4,6 +4,7 @@
 #include "th10/game_time.h"
 #include "th10/item_pool.h"
 #include "th10/player.h"
+#include "th10/playfield.h"
 #include "th10/render.h"
 #include "th10/sound.h"
 
@@ -40,9 +41,6 @@
 #define M_PLAY_HEIGHT 448.0f
 // The play area test's top edge, above the area's own.
 #define M_LEAVE_TOP -64.0f
-// Moves a bullet from play area to screen pixels as it is drawn.
-#define M_SCREEN_X 224.0f
-#define M_SCREEN_Y 16.0f
 
 // The bullet.anm scripts of each type, the first of its colors.
 static const int32_t m_FirstScript[BULLET_TYPE_COUNT] = {
@@ -123,9 +121,7 @@ static void M_SpawnEffect(const int32_t script, const VEC3 pos)
         Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, BULLET_ANM_SLOT, script, 0);
     ANM_VM *const vm = Anm_Find(id);
     if (vm != nullptr) {
-        vm->pos.x = pos.x + M_SCREEN_X;
-        vm->pos.y = pos.y + M_SCREEN_Y;
-        vm->pos.z = pos.z;
+        vm->pos = Playfield_ToScreen(pos);
     }
 }
 
@@ -636,9 +632,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
             BULLET *const bullet = next;
             next = bullet->next_drawn;
             ANM_VM *const vm = &bullet->sprite;
-            vm->pos.x = bullet->pos.x + M_SCREEN_X;
-            vm->pos.y = bullet->pos.y + M_SCREEN_Y;
-            vm->pos.z = bullet->pos.z;
+            vm->pos = Playfield_ToScreen(bullet->pos);
             if (vm->flag_27) {
                 vm->rotation.z =
                     Angle_AddNormalize(bullet->angle, MATH_PI / 2.0f);

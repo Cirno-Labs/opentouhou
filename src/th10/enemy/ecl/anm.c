@@ -3,14 +3,12 @@
 #include "th10/enemy/ecl/vars.h"
 #include "th10/enemy/ecl/vm.h"
 #include "th10/enemy/pool.h"
+#include "th10/playfield.h"
 
 #include "core/base/assert.h"
 
 #define M_SPRITE_LAYER 5
 #define M_EFFECT_LAYER 6
-// Moves a position in the play area to screen pixels.
-#define M_SCREEN_X 224.0f
-#define M_SCREEN_Y 16.0f
 #define M_ALT_SCRIPT 5 // after the first turning script
 
 // Starts script of the enemy's file as its sprite slot; sprite 0 sets
@@ -111,8 +109,7 @@ ECL_STEP EnemyEcl_Effect(
     }
     effect->offset = enemy->final.pos;
     if (!(enemy->flags & ENEMY_FLAG_UNSCROLLED)) {
-        effect->offset.x += M_SCREEN_X;
-        effect->offset.y += M_SCREEN_Y;
+        effect->offset = Playfield_ToScreen(effect->offset);
     }
     if (instr->opcode == ECL_OP_EFFECT_ROTATED) {
         effect->rotation.z = EnemyEcl_GetFloatArg(enemy, instr, 2);

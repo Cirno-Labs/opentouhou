@@ -6,6 +6,7 @@
 #include "th10/frame_timer.h"
 #include "th10/game_time.h"
 #include "th10/player/character.h"
+#include "th10/playfield.h"
 #include "th10/session.h"
 #include "th10/sound.h"
 
@@ -24,8 +25,6 @@
 #define M_PLAY_AREA_HALF_WIDTH 192.0f
 #define M_PLAY_AREA_HEIGHT 448.0f
 #define M_TARGET_REACH 224.0f
-#define M_SCREEN_X 224.0f
-#define M_SCREEN_Y 16.0f
 #define M_FREE_FRAME 10
 #define M_MIN_OPTION_EASE 30
 // Counts the history entries between two trailing options.
@@ -81,7 +80,7 @@ static void M_PlaceVm(const ANM_ID id, const VEC3 pos)
     if (vm == nullptr) {
         return;
     }
-    const VEC3 screen = { pos.x + M_SCREEN_X, pos.y + M_SCREEN_Y, pos.z };
+    const VEC3 screen = Playfield_ToScreen(pos);
     vm->pos = screen;
     if (vm->prev_child != nullptr) {
         return;
@@ -213,11 +212,7 @@ static void M_UpdateBullet(PLAYER *const player, PLAYER_BULLET *const bullet)
         bullet->state = PLAYER_BULLET_FREE;
         return;
     }
-    const VEC3 screen = {
-        bullet->pos.x + M_SCREEN_X,
-        bullet->pos.y + M_SCREEN_Y,
-        bullet->pos.z,
-    };
+    const VEC3 screen = Playfield_ToScreen(bullet->pos);
     vm->pos = screen;
     if (bullet->laser_vm != 0) {
         ANM_VM *const laser_vm = Anm_Find(bullet->laser_vm);

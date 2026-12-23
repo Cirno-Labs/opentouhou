@@ -5,6 +5,7 @@
 #include "th10/enemy/pool.h"
 #include "th10/frame_timer.h"
 #include "th10/game_time.h"
+#include "th10/playfield.h"
 #include "th10/session.h"
 #include "th10/sound.h"
 
@@ -13,8 +14,6 @@
 #include <string.h>
 
 #define M_CALC_PRIORITY 17
-#define M_SCREEN_X 224.0f
-#define M_SCREEN_Y 16.0f
 #define M_START_RADIUS 32.0f
 #define M_SOUND 38
 #define M_RANK (-128)
@@ -30,11 +29,6 @@ static const BOMB_STRATEGY *const m_Strategies[CHARACTER_COUNT] = {
     [CHARACTER_REIMU] = &g_BombReimu,
     [CHARACTER_MARISA] = &g_BombMarisa,
 };
-
-static VEC3 M_ToScreen(const VEC3 pos)
-{
-    return (VEC3) { pos.x + M_SCREEN_X, pos.y + M_SCREEN_Y, pos.z };
-}
 
 const BOMB_STRATEGY g_BombReimu = {
     .script = 0x190,
@@ -52,7 +46,7 @@ static void M_Start(BOMB *const bomb)
 {
     bomb->vm = Anm_SpawnAt(
         ANM_SPAWN_PRIMARY_BACK, EFFECT_POOL_SLOT, bomb->strategy->script, 0,
-        M_ToScreen(bomb->pos));
+        Playfield_ToScreen(bomb->pos));
     Sound_PlayEffectAt(M_SOUND, bomb->pos.x);
 }
 
@@ -65,7 +59,7 @@ static bool M_Update(BOMB *const bomb)
         return false;
     }
     bomb->pos.y -= bomb->strategy->rise;
-    vm->pos = M_ToScreen(bomb->pos);
+    vm->pos = Playfield_ToScreen(bomb->pos);
     bomb->radius = vm->scale_y;
     return true;
 }

@@ -6,6 +6,7 @@
 #include "th10/frame_timer.h"
 #include "th10/game_time.h"
 #include "th10/player.h"
+#include "th10/playfield.h"
 #include "th10/render.h"
 #include "th10/session.h"
 #include "th10/sound.h"
@@ -35,8 +36,6 @@
 #define M_MAX_SEEK_SPEED 12.0f
 #define M_SEEK_SPEEDUP 0.2f
 #define M_CONVERT_SPEED 2.2f
-#define M_SCREEN_X 224.0f
-#define M_SCREEN_Y 16.0f
 #define M_MARKER_LINE 8.0f
 #define M_MARKER_Y 24.0f
 #define M_MARKER_FADE 32.0f
@@ -55,11 +54,6 @@ const ITEM_POOL *const g_ItemPool = &m_Pool;
 
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
-
-static VEC3 M_ToScreen(const VEC3 pos)
-{
-    return (VEC3) { pos.x + M_SCREEN_X, pos.y + M_SCREEN_Y, pos.z };
-}
 
 static void M_SetPolar(ITEM *const item, const float angle, const float speed)
 {
@@ -81,7 +75,7 @@ static void M_Flash(const int32_t script, const VEC3 pos)
         Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, EFFECT_POOL_SLOT, script, 0);
     ANM_VM *const vm = Anm_Find(id);
     if (vm != nullptr) {
-        vm->pos = M_ToScreen(pos);
+        vm->pos = Playfield_ToScreen(pos);
     }
 }
 
@@ -455,7 +449,7 @@ void ItemPool_Update(void)
 static void M_DrawItem(ITEM *const item)
 {
     ANM_VM *const vm = &item->vm;
-    vm->pos = M_ToScreen(item->pos);
+    vm->pos = Playfield_ToScreen(item->pos);
     if (vm->pos.y >= M_MARKER_LINE) {
         const int32_t sprite = M_FIRST_SPRITE + item->sprite_type;
         if (vm->sprite != sprite) {

@@ -4,6 +4,7 @@
 #include "th10/ascii.h"
 #include "th10/game_time.h"
 #include "th10/player.h"
+#include "th10/playfield.h"
 #include "th10/render.h"
 
 #include "stg/chain.h"
@@ -84,8 +85,8 @@ static void M_DrawPopup(const GUI_POPUP *const popup)
         advance = M_ADVANCE / popup->timer.elapsed;
     }
     const float width = (float)popup->length * advance * 0.5f;
-    m_Glyph.pos.x = popup->pos.x - width + 224.0f;
-    m_Glyph.pos.y = popup->pos.y + 16.0f;
+    const VEC3 pos = { popup->pos.x - width, popup->pos.y, m_Glyph.pos.z };
+    m_Glyph.pos = Playfield_ToScreen(pos);
     const uint32_t alpha = M_GetAlpha(popup->pos) << 24;
     m_Glyph.color = (popup->color & 0xffffffu) | alpha;
     for (int32_t i = popup->length - 1; i >= 0; i--) {

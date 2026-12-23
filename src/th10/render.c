@@ -1,6 +1,7 @@
 #include "th10/render.h"
 
 #include "th10/anm.h"
+#include "th10/playfield.h"
 
 #include "core/base/color.h"
 #include "core/base/utils.h"
@@ -83,8 +84,7 @@ void Render_Reset(void)
     };
     RENDER_CAMERA *const play_area = &m_State.cameras[RENDER_STAGE_PLAY_AREA];
     *play_area = base;
-    play_area->viewport =
-        (VIEWPORT) { 32.0f, 16.0f, 384.0f, 448.0f, 0.0f, 1.0f };
+    play_area->viewport = g_Playfield->viewport;
     RENDER_CAMERA *const screen = &m_State.cameras[RENDER_STAGE_SCREEN];
     *screen = base;
     screen->viewport = (VIEWPORT) { 0.0f, 0.0f, 640.0f, 480.0f, 0.0f, 1.0f };
