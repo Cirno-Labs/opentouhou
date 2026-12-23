@@ -438,8 +438,13 @@ static CHAIN_STATUS M_Update(void)
     return CHAIN_CONTINUE;
 }
 
+// Frees title.anm and title_v.anm, as the original's title does when it
+// ends, which also marks the menus' sprites for removal: they run no more
+// calcs, and draw no more effect values, in the scene that comes next.
 static void M_End(const SCENE next)
 {
+    Anm_Free(MENU_ANM_SLOT);
+    Anm_Free(MENU_V_ANM_SLOT);
     m_Title.begun = false;
 }
 

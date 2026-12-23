@@ -1,11 +1,16 @@
 #include "tests/test.h"
 #include "tests/th10/th10_menu_setup.h"
+#include "th10/anm.h"
 #include "th10/menu.h"
+#include "th10/scenes/title.h"
 
 // Names the title menu's entries as the cursor counts them.
 #define M_ENTRY_START 0
 #define M_ENTRY_PRACTICE 2
 #define M_ENTRY_QUIT 7
+
+// The logo, title.anm's script that the opening spawns.
+#define M_LOGO_SCRIPT 88
 
 static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
 static const BUTTONS_SAMPLE m_Bomb = { .bomb = true };
@@ -54,5 +59,20 @@ TEST(cancel_moves_to_quit_and_quit_ends_the_game)
         running = MenuSetup_TickRunning(g_MenuNoInput);
     }
     CHECK(!running);
+    MenuSetup_Stop();
+}
+
+TEST(the_title_frees_its_anm_files_and_their_sprites_as_it_ends)
+{
+    MenuSetup_Start("end");
+    MenuSetup_OpenMenu();
+    ANM_VM *const menu = Anm_Find(g_Menu->sprites[M_LOGO_SCRIPT]);
+    CHECK(menu != nullptr);
+    CHECK(Anm_GetFile(MENU_ANM_SLOT) != nullptr);
+    CHECK(Anm_GetFile(MENU_V_ANM_SLOT) != nullptr);
+    g_SceneTitle.end(SCENE_GAMEPLAY);
+    CHECK(Anm_GetFile(MENU_ANM_SLOT) == nullptr);
+    CHECK(Anm_GetFile(MENU_V_ANM_SLOT) == nullptr);
+    CHECK(menu->removing);
     MenuSetup_Stop();
 }
