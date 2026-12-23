@@ -221,3 +221,26 @@ TEST(cancel_items_wait_by_their_slot_then_launch)
     CHECK_EQ_INT(g_ItemPool->cancel_items[3].state, ITEM_WAITING);
     M_Teardown();
 }
+
+TEST(a_death_fans_out_seven_power_items_three_of_them_big)
+{
+    M_Setup("death_fan", 80);
+    // Waits out the invulnerability of the respawn.
+    M_Run((BUTTONS_SAMPLE) {}, 60);
+    const VEC3 size = { 4.0f, 4.0f, 0.0f };
+    CHECK_EQ_INT(Player_CheckHit(g_Player->pos, size), PLAYER_CONTACT_HIT);
+    M_Run((BUTTONS_SAMPLE) {}, 13);
+    CHECK_EQ_INT(g_Session->player.power, 16);
+    int32_t power = 0;
+    int32_t big_power = 0;
+    for (int32_t i = 0; i < ITEM_COUNT; i++) {
+        const ITEM *const item = &g_ItemPool->items[i];
+        power += item->state != ITEM_FREE && item->type == ITEM_POWER;
+        big_power += item->state != ITEM_FREE && item->type == ITEM_BIG_POWER;
+    }
+    CHECK_EQ_INT(power, 4);
+    CHECK_EQ_INT(big_power, 3);
+    // The fan aims up from the middle of the bottom.
+    CHECK(g_ItemPool->items[3].velocity.y < -2.8f);
+    M_Teardown();
+}

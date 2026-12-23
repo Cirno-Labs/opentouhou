@@ -95,6 +95,10 @@ void ItemPool_Remove(void);
 void ItemPool_Spawn(
     VEC3 pos, ITEM_TYPE type, uint32_t color, float angle, float speed);
 
+// Drops the items of a death at pos: seven power items fan out towards the
+// top of the play area, the second, fourth and sixth big.
+void ItemPool_DropDeathItems(VEC3 pos);
+
 // Moves the items and collects those in the player's collect box. A
 // falling item flies to the player while it is above the collect line
 // (y 128) and can be hit, one in its attract box flies to it at a third of

@@ -10,9 +10,9 @@
 
 #include <stdint.h>
 
-// Runs the player: its movement in hundredths of a pixel, focus, death and
-// the window to bomb after a hit, respawn, invulnerability and the circles
-// that damage enemies. Bombs and the items of a death are not ported.
+// Runs the player: its movement in hundredths of a pixel, focus, death,
+// its items and the window to bomb after a hit, respawn, invulnerability
+// and the circles that damage enemies. Bombs are not ported.
 
 // Holds the character's ANM file: pl00.anm for Reimu, pl01.anm for Marisa.
 #define PLAYER_ANM_SLOT 8
