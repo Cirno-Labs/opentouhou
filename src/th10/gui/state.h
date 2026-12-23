@@ -24,6 +24,14 @@ typedef enum {
     GUI_MSG_SIDE_COUNT = 2,
 } GUI_MSG_SIDE;
 
+#define GUI_BOSS_SECTION_COUNT 4
+
+// Holds a mark on the boss's life gauge, at ratio of its full life.
+typedef struct {
+    float ratio;
+    int32_t color;
+} GUI_BOSS_SECTION;
+
 typedef struct {
     // Follows g_Session->score.value: climbs by at least a 32nd of the
     // difference a frame, at most 580958, in units of ten points.
@@ -54,6 +62,11 @@ typedef struct {
         ANM_ID lines[2];
         ANM_ID boss_title;
     } msg;
+    // What the boss's scripts show: its lives, the marks on its life gauge
+    // and the seconds left on its timer, up to 99.
+    int32_t boss_lives;
+    GUI_BOSS_SECTION boss_sections[GUI_BOSS_SECTION_COUNT];
+    int32_t boss_seconds;
 } GUI;
 
 // Holds what the dialogue script asks of the stage in the current frame.
@@ -94,3 +107,16 @@ bool Gui_IsMsgRunning(void);
 
 // Shows the full power banner in place of the last banner.
 void Gui_ShowFullPowerBanner(void);
+
+// Shows lives of the boss.
+void Gui_ShowBossLives(int32_t lives);
+
+// Removes every mark of the boss's life gauge.
+void Gui_ClearBossSections(void);
+
+// Shows mark index of the boss's life gauge at ratio of its full life, in
+// color.
+void Gui_ShowBossSection(int32_t index, float ratio, int32_t color);
+
+// Shows seconds left on the boss's timer.
+void Gui_ShowBossSeconds(int32_t seconds);
