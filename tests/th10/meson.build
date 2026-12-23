@@ -92,7 +92,10 @@ th10_tests = {
     },
     'th10/frame_timer': {},
     'th10/gui': {
-      'sources': th10_data + ['th10_anm_builder.c'],
+      'sources': th10_data + [
+        'th10_anm_builder.c',
+        'th10_msg_builder.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     # Builds its dialogue files, and also reads the retail ones in
