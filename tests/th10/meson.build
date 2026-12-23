@@ -83,6 +83,12 @@ th10_tests = {
     'th10/menu': {'deps': [test_deps]},
     # Also loads the replays in the folder that $TH10_REPLAYS names, with
     # that test skipped without it.
+    # Builds its shot types, and also loads the retail ones in $TH10_DATA,
+    # with that test skipped without it.
+    'th10/player': {
+      'sources': th10_data + ['th10_anm_builder.c'],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th10/replay': {},
     'th10/saves': {},
     'th10/scenes/gameplay': {

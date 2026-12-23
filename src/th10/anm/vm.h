@@ -195,9 +195,10 @@ struct ANM_VM {
     uint8_t anchor_y;
     uint8_t draw_mode; // ANM_DRAW_MODE
     bool removing; // removed by the manager at its next update
-    // Set by opcodes 82 and 85; nothing reads them.
+    // Set by opcode 82: the player's bullets turn the sprite to their
+    // heading.
     bool flag_27;
-    bool flag_28;
+    bool flag_28; // set by opcode 85; nothing reads it
     bool full_speed; // runs at full speed while the game is slowed
     // Draws from the game's generator instead of the effect generator.
     bool game_random;

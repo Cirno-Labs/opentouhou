@@ -1,0 +1,411 @@
+#include "tests/test.h"
+#include "tests/test_dir.h"
+#include "tests/th10/th10_anm_builder.h"
+#include "tests/th10/th10_data.h"
+#include "th10/anm.h"
+#include "th10/buttons.h"
+#include "th10/data.h"
+#include "th10/game_time.h"
+#include "th10/player.h"
+#include "th10/session.h"
+
+#include "core/base/memory.h"
+#include "core/host/null.h"
+#include "core/io/reader.h"
+#include "core/math/common.h"
+#include "stg/chain.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define M_LISTS_OFFSET 0x110
+#define M_FIRST_SHOT 0x160
+#define M_SHOT_SIZE 0x34
+#define M_SCRIPT_COUNT 0x17
+
+// Describes one shot of a test shot type, with its callback numbers.
+typedef struct {
+    int8_t period;
+    int8_t phase;
+    int16_t damage;
+    int8_t option;
+    uint8_t kind;
+    uint32_t on_fire;
+    uint32_t on_update;
+} M_SHOT;
+
+typedef struct {
+    uint8_t bytes[0x1000];
+    size_t size;
+} M_SHT;
+
+static char *m_Directory;
+
+static void M_Put(M_SHT *const sht, const size_t at, const void *data, size_t n)
+{
+    memcpy(&sht->bytes[at], data, n);
+    if (at + n > sht->size) {
+        sht->size = at + n;
+    }
+}
+
+static void M_PutF32(M_SHT *const sht, const size_t at, const float value)
+{
+    M_Put(sht, at, &value, sizeof(value));
+}
+
+static size_t M_PutShot(M_SHT *const sht, size_t at, const M_SHOT *const shot)
+{
+    M_Put(sht, at, &shot->period, 1);
+    M_Put(sht, at + 1, &shot->phase, 1);
+    M_Put(sht, at + 2, &shot->damage, 2);
+    M_PutF32(sht, at + 0x10, 16.0f);
+    M_PutF32(sht, at + 0x14, -MATH_HALF_PI);
+    M_PutF32(sht, at + 0x18, 12.0f);
+    M_Put(sht, at + 0x1c, &shot->option, 1);
+    M_Put(sht, at + 0x1d, &shot->kind, 1);
+    const int16_t scripts[3] = { 0, 1, -1 };
+    M_Put(sht, at + 0x1e, scripts, sizeof(scripts));
+    M_Put(sht, at + 0x24, &shot->on_fire, 4);
+    M_Put(sht, at + 0x28, &shot->on_update, 4);
+    const uint32_t none[2] = { 0, 0 };
+    M_Put(sht, at + 0x2c, none, sizeof(none));
+    return at + M_SHOT_SIZE;
+}
+
+// Builds a shot type of 10 lists. Level n fires a shot of damage 10 + n
+// from the player, every third frame, and a homing shot from each of its n
+// options every fifth frame; the focused lists deal 20 + n. Each list
+// ends with extra, unless its period is 0.
+static void M_BuildSht(M_SHT *const sht, const M_SHOT *const extra)
+{
+    memset(sht, 0, sizeof(*sht));
+    const uint16_t header[2] = { 3, 10 };
+    M_Put(sht, 0, header, sizeof(header));
+    M_PutF32(sht, 0x10, 4.5f);
+    M_PutF32(sht, 0x14, 2.0f);
+    for (int32_t row = 0; row < 20; row++) {
+        M_PutF32(sht, 0x20 + (size_t)row * 12, (float)(row * 2));
+        M_PutF32(sht, 0x24 + (size_t)row * 12, (float)-row);
+    }
+    size_t at = M_FIRST_SHOT;
+    for (int32_t list = 0; list < 10; list++) {
+        const uint32_t offset = (uint32_t)at;
+        M_Put(sht, M_LISTS_OFFSET + (size_t)list * 8, &offset, 4);
+        const int32_t level = list % SHOT_LEVEL_COUNT;
+        const int16_t base = list < SHOT_LEVEL_COUNT ? 10 : 20;
+        const M_SHOT main = { 3, 0, (int16_t)(base + level), 0, 0, 0, 0 };
+        at = M_PutShot(sht, at, &main);
+        for (int8_t option = 1; option <= level; option++) {
+            const M_SHOT homing = { 5, 0, 6, option, 0, 1, 1 };
+            at = M_PutShot(sht, at, &homing);
+        }
+        if (extra != nullptr && extra->period != 0) {
+            at = M_PutShot(sht, at, extra);
+        }
+        const int8_t end = -1;
+        M_Put(sht, at, &end, 1);
+        at += M_SHOT_SIZE;
+    }
+}
+
+static RESULT M_Read(const M_SHT *const sht, SHOT_TYPE *const out)
+{
+    READER reader;
+    Reader_OpenBuffer(&reader, sht->bytes, sht->size, nullptr);
+    const RESULT result = Player_ReadShotType(&reader, out);
+    Reader_Close(&reader);
+    return result;
+}
+
+static bool M_Fails(const M_SHOT *const extra)
+{
+    M_SHT sht;
+    M_BuildSht(&sht, extra);
+    SHOT_TYPE shot_type;
+    return !Result_Ignore(M_Read(&sht, &shot_type));
+}
+
+TEST(a_shot_type_reads_its_speeds_and_option_places)
+{
+    M_SHT sht;
+    M_BuildSht(&sht, nullptr);
+    SHOT_TYPE shot_type;
+    CHECK(Result_Log(M_Read(&sht, &shot_type), LOG_LEVEL_ERROR));
+    CHECK(shot_type.speed == 4.5f);
+    CHECK(shot_type.speed_focused == 2.0f);
+    CHECK((int32_t)(shot_type.speed_diagonal * 100.0f) == 318);
+    CHECK((int32_t)(shot_type.speed_diagonal_focused * 100.0f) == 141);
+    CHECK(shot_type.options[3].x == 6.0f);
+    CHECK(shot_type.options_focused[1].y == -11.0f);
+    Player_FreeShotType(&shot_type);
+}
+
+TEST(each_power_level_picks_its_list)
+{
+    M_SHT sht;
+    M_BuildSht(&sht, nullptr);
+    SHOT_TYPE shot_type;
+    CHECK(Result_Log(M_Read(&sht, &shot_type), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(Player_GetShotList(&shot_type, 19, false)->count, 1);
+    CHECK_EQ_INT(Player_GetShotList(&shot_type, 20, false)->count, 2);
+    CHECK_EQ_INT(Player_GetShotList(&shot_type, 99, false)->count, 5);
+    const SHOT_LIST *const full = Player_GetShotList(&shot_type, 100, true);
+    CHECK_EQ_INT(full->count, 5);
+    CHECK_EQ_INT(full->shots[0].damage, 24);
+    Player_FreeShotType(&shot_type);
+}
+
+TEST(callback_numbers_resolve_through_the_table)
+{
+    M_SHT sht;
+    M_BuildSht(&sht, nullptr);
+    SHOT_TYPE shot_type;
+    CHECK(Result_Log(M_Read(&sht, &shot_type), LOG_LEVEL_ERROR));
+    const SHOT *const main = &shot_type.lists[1].shots[0];
+    const SHOT *const homing = &shot_type.lists[1].shots[1];
+    CHECK(main->on_fire == nullptr && main->on_update == nullptr);
+    CHECK(homing->on_fire == Player_TargetBullet);
+    CHECK(homing->on_update == Player_SteerHomingBullet);
+    CHECK(homing->on_hit == nullptr);
+    Player_FreeShotType(&shot_type);
+}
+
+TEST(a_bad_shot_fails_the_shot_type)
+{
+    const M_SHOT unknown_fire = { 3, 0, 1, 0, 0, 2, 0 };
+    const M_SHOT unknown_update = { 3, 0, 1, 0, 0, 0, 3 };
+    const M_SHOT fifth_option = { 3, 0, 1, 5, 0, 0, 0 };
+    const M_SHOT unknown_kind = { 3, 0, 1, 0, 1, 0, 0 };
+    CHECK(M_Fails(&unknown_fire));
+    CHECK(M_Fails(&unknown_update));
+    CHECK(M_Fails(&fifth_option));
+    CHECK(M_Fails(&unknown_kind));
+    CHECK(!M_Fails(nullptr));
+}
+
+TEST(a_shot_type_needs_ten_lists)
+{
+    M_SHT sht;
+    M_BuildSht(&sht, nullptr);
+    const uint16_t count = 9;
+    M_Put(&sht, 2, &count, sizeof(count));
+    SHOT_TYPE shot_type;
+    CHECK(!Result_Ignore(M_Read(&sht, &shot_type)));
+}
+
+TEST(a_homing_bullet_without_target_speeds_up_to_16)
+{
+    PLAYER_BULLET bullet;
+    memset(&bullet, 0, sizeof(bullet));
+    bullet.state = PLAYER_BULLET_FLYING;
+    bullet.speed = 15.95f;
+    Player_SteerHomingBullet(nullptr, &bullet);
+    CHECK(bullet.speed == 16.0f);
+    PLAYER_TARGET target = { { 100.0f, 0.0f, 0.0f }, true };
+    bullet.target = &target;
+    bullet.speed = 12.0f;
+    Player_SteerHomingBullet(nullptr, &bullet);
+    CHECK(bullet.target == nullptr);
+}
+
+TEST(a_homing_bullet_turns_a_fifth_of_the_way_to_its_target)
+{
+    PLAYER_BULLET bullet;
+    memset(&bullet, 0, sizeof(bullet));
+    bullet.state = PLAYER_BULLET_FLYING;
+    bullet.speed = 12.0f;
+    bullet.angle = 0.0f;
+    PLAYER_TARGET target = { { 0.0f, 100.0f, 0.0f }, false };
+    bullet.target = &target;
+    Player_SteerHomingBullet(nullptr, &bullet);
+    CHECK(bullet.angle > MATH_HALF_PI * 0.19f);
+    CHECK(bullet.angle < MATH_HALF_PI * 0.21f);
+    CHECK(bullet.speed == 11.7f);
+}
+
+static void M_WriteAnm(void)
+{
+    ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 256, 256, "@");
+    AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 16.0f, 16.0f);
+    const uint32_t args[1] = { 0 };
+    for (int32_t i = 0; i < M_SCRIPT_COUNT; i++) {
+        const int32_t script = AnmBuilder_BeginScript(anm, i);
+        AnmBuilder_Instr(anm, script, 3, 0, 0, args, 1);
+        AnmBuilder_Instr(anm, script, 63, 0, 0, args, 0);
+        AnmBuilder_End(anm, script);
+    }
+    AnmBuilder_WriteFile(&builder, m_Directory, "pl00.anm");
+}
+
+static void M_Setup(const char *const case_name, const int32_t power)
+{
+    static const TH10_DATA_FILE version = { "th10_0100a.ver", "0100a" };
+    m_Directory = TestDir_Prepare(case_name);
+    Th10Data_WriteArchive(m_Directory, &version, 1);
+    M_SHT sht;
+    M_BuildSht(&sht, nullptr);
+    Th10Data_WriteFile(m_Directory, "pl00a.sht", sht.bytes, sht.size);
+    M_WriteAnm();
+    CHECK(Result_Log(Th10Data_Mount(m_Directory), LOG_LEVEL_ERROR));
+    GameTime_Resume();
+    Chain_Init();
+    Anm_Init(&g_HeapAllocator);
+    Session_Reset();
+    Session_StartGame(0, 0);
+    Session_SetPower(power);
+    CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+}
+
+static void M_Teardown(void)
+{
+    Player_Remove();
+    Chain_Shutdown();
+    Anm_Shutdown();
+    Th10Data_Unmount();
+    Mem_Free(m_Directory);
+}
+
+static void M_Run(const BUTTONS_SAMPLE input, const int32_t frames)
+{
+    for (int32_t i = 0; i < frames; i++) {
+        Buttons_Latch(&input);
+        Buttons_Update();
+        Chain_RunCalc();
+    }
+}
+
+static int32_t M_CountBullets(void)
+{
+    int32_t count = 0;
+    for (int32_t i = 0; i < PLAYER_BULLET_COUNT; i++) {
+        count += g_Player->bullets[i].state == PLAYER_BULLET_FLYING;
+    }
+    return count;
+}
+
+TEST(the_player_flies_in_then_stops_at_the_right_edge)
+{
+    M_Setup("flies_in", 0);
+    CHECK_EQ_INT(g_Player->state, PLAYER_RESPAWNING);
+    M_Run((BUTTONS_SAMPLE) {}, 30);
+    CHECK_EQ_INT(g_Player->fixed_pos.y, 48000 - 29 * 8000 / 60);
+    M_Run((BUTTONS_SAMPLE) {}, 31);
+    CHECK_EQ_INT(g_Player->state, PLAYER_ALIVE);
+    CHECK_EQ_INT(g_Player->fixed_pos.y, 40000);
+    M_Run((BUTTONS_SAMPLE) { .right = true }, 1);
+    CHECK_EQ_INT(g_Player->fixed_pos.x, 450);
+    M_Run((BUTTONS_SAMPLE) { .right = true }, 60);
+    CHECK_EQ_INT(g_Player->fixed_pos.x, 18400);
+    CHECK(g_Player->pos.x == 184.0f);
+    M_Teardown();
+}
+
+TEST(focus_and_diagonals_take_their_own_speeds)
+{
+    M_Setup("focus_speeds", 0);
+    M_Run((BUTTONS_SAMPLE) {}, 61);
+    M_Run((BUTTONS_SAMPLE) { .focus = true, .left = true }, 1);
+    CHECK(g_Player->focused);
+    CHECK_EQ_INT(g_Player->fixed_pos.x, -200);
+    M_Run((BUTTONS_SAMPLE) { .up = true, .right = true }, 1);
+    CHECK(!g_Player->focused);
+    CHECK_EQ_INT(g_Player->fixed_pos.x, -200 + 318);
+    CHECK_EQ_INT(g_Player->fixed_pos.y, 40000 - 318);
+    M_Run((BUTTONS_SAMPLE) { .focus = true, .down = true, .left = true }, 1);
+    CHECK_EQ_INT(g_Player->fixed_pos.y, 40000 - 318 + 141);
+    M_Run((BUTTONS_SAMPLE) { .down = true }, 30);
+    CHECK_EQ_INT(g_Player->fixed_pos.y, 43200);
+    M_Teardown();
+}
+
+TEST(a_hit_leaves_8_frames_before_the_death)
+{
+    M_Setup("death_window", 40);
+    M_Run((BUTTONS_SAMPLE) {}, 61);
+    const VEC3 size = { 4.0f, 4.0f, 0.0f };
+    CHECK_EQ_INT(Player_CheckHit(g_Player->pos, size), PLAYER_CONTACT_HIT);
+    CHECK_EQ_INT(g_Player->state, PLAYER_ALIVE);
+    M_Run((BUTTONS_SAMPLE) {}, 60);
+    const VEC3 beside = { g_Player->pos.x + 10.0f, g_Player->pos.y, 0.0f };
+    CHECK_EQ_INT(Player_CheckHit(beside, size), PLAYER_CONTACT_GRAZE);
+    const VEC3 far = { g_Player->pos.x + 40.0f, g_Player->pos.y, 0.0f };
+    CHECK_EQ_INT(Player_CheckHit(far, size), PLAYER_CONTACT_NONE);
+    CHECK_EQ_INT(Player_CheckHit(g_Player->pos, size), PLAYER_CONTACT_HIT);
+    CHECK_EQ_INT(g_Player->state, PLAYER_HIT);
+    M_Run((BUTTONS_SAMPLE) {}, 8);
+    CHECK_EQ_INT(g_Player->state, PLAYER_HIT);
+    CHECK_EQ_INT(g_Session->player.lives, 2);
+    M_Run((BUTTONS_SAMPLE) {}, 1);
+    CHECK_EQ_INT(g_Player->state, PLAYER_DYING);
+    CHECK_EQ_INT(g_Session->player.lives, 1);
+    CHECK_EQ_INT(g_Player->option_count, 0);
+    M_Run((BUTTONS_SAMPLE) {}, 4);
+    CHECK_EQ_INT(g_Session->player.power, 0);
+    M_Run((BUTTONS_SAMPLE) {}, 26);
+    CHECK_EQ_INT(g_Player->state, PLAYER_RESPAWNING);
+    CHECK_EQ_INT(g_Player->fixed_pos.y, 48000);
+    CHECK_EQ_INT(g_Player->invulnerable_timer.current, 279);
+    M_Teardown();
+}
+
+TEST(options_follow_the_power_and_fire_homing_shots)
+{
+    M_Setup("options", 40);
+    CHECK_EQ_INT(g_Player->option_count, 2);
+    CHECK(g_Player->options[1].active && !g_Player->options[2].active);
+    // Two options take rows 1 and 2: x 2 * row, y -row, in hundredths.
+    CHECK_EQ_INT(g_Player->options[1].offset.x, 400);
+    CHECK_EQ_INT(g_Player->options[1].offset_focused.y, -1200);
+    M_Run((BUTTONS_SAMPLE) {}, 61);
+    PLAYER_TARGET target = { { 0.0f, 100.0f, 0.0f }, false };
+    Player_SetHomingTarget(&target);
+    M_Run((BUTTONS_SAMPLE) { .shoot = true }, 1);
+    CHECK_EQ_INT(M_CountBullets(), 3);
+    int32_t targeted = 0;
+    for (int32_t i = 0; i < PLAYER_BULLET_COUNT; i++) {
+        targeted += g_Player->bullets[i].target == &target;
+    }
+    CHECK_EQ_INT(targeted, 2);
+    M_Run((BUTTONS_SAMPLE) { .shoot = true }, 3);
+    CHECK_EQ_INT(M_CountBullets(), 4);
+    M_Teardown();
+}
+
+TEST(no_power_fires_one_shot_every_third_frame)
+{
+    M_Setup("no_power", 0);
+    M_Run((BUTTONS_SAMPLE) {}, 61);
+    M_Run((BUTTONS_SAMPLE) { .shoot = true }, 7);
+    CHECK_EQ_INT(M_CountBullets(), 3);
+    CHECK_EQ_INT(g_Player->bullets[0].shot->damage, 10);
+    M_Teardown();
+}
+
+TEST(the_retail_shot_types_load)
+{
+    const char *const dir = getenv("TH10_DATA");
+    if (dir == nullptr || dir[0] == '\0') {
+        TEST_SKIP("TH10_DATA names no folder of th10 1.00a");
+    }
+    CHECK(Result_Log(NullHost_OpenFiles(dir, nullptr), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Data_Mount(), LOG_LEVEL_ERROR));
+    for (int32_t character = 0; character < CHARACTER_COUNT; character++) {
+        for (int32_t type = 0; type < SHOT_TYPE_COUNT; type++) {
+            char path[16];
+            snprintf(path, sizeof(path), "pl%02d%c.sht", character, 'a' + type);
+            SHOT_TYPE shot_type;
+            CHECK(Result_Log(
+                Player_LoadShotType(path, &shot_type), LOG_LEVEL_ERROR));
+            printf(
+                "%s: speed %.2f / %.2f, full power %d shots\n", path,
+                shot_type.speed, shot_type.speed_focused,
+                Player_GetShotList(&shot_type, 100, false)->count);
+            Player_FreeShotType(&shot_type);
+        }
+    }
+    NullHost_CloseFiles();
+}
