@@ -30,7 +30,7 @@ typedef struct ECL_VM {
     float time;
     int32_t pc; // the instruction index, -1 once the VM has ended
     ECL_STACK stack;
-    int32_t id; // the child id that the _CHILD opcodes look for
+    int32_t id; // the child id that the _CHILD opcodes look for; root -1
     int32_t state; // set by SET_CHILD_STATE
     uint8_t rank;
     bool paused; // set by PAUSE_CHILD, cleared by RESUME_CHILD

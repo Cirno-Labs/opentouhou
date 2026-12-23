@@ -582,6 +582,7 @@ void EnemyEcl_Start(
 {
     script->root = (ECL_VM) {
         .pc = sub < 0 ? -1 : EnemyEcl_GetSub(sub)->first,
+        .id = -1,
         .rank = rank,
     };
     script->active = &script->root;
