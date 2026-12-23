@@ -180,6 +180,24 @@ TEST(spawns_at_its_position_and_leaves_when_its_script_ends)
     M_Teardown();
 }
 
+TEST(a_reset_frees_every_enemy_and_counts_the_spawns_again)
+{
+    M_SpawnWaiting("reset", (VEC3) {});
+    const ENEMY_SPAWN spawn = {};
+    EnemyPool_Spawn(&spawn, EnemyEcl_FindSub("main"));
+    CHECK_EQ_INT(g_EnemyPool->count, 2);
+    CHECK_EQ_INT(g_EnemyPool->spawned, 2);
+    EnemyPool_Reset();
+    CHECK_EQ_INT(g_EnemyPool->count, 0);
+    CHECK_EQ_INT(g_EnemyPool->spawned, 0);
+    CHECK(g_EnemyPool->first == nullptr);
+    CHECK(g_EnemyPool->last == nullptr);
+    EnemyPool_Spawn(&spawn, EnemyEcl_FindSub("main"));
+    CHECK_EQ_INT(g_EnemyPool->count, 1);
+    CHECK_EQ_INT(g_EnemyPool->spawned, 1);
+    M_Teardown();
+}
+
 TEST(spawns_from_a_script_and_moves_by_its_velocity)
 {
     TH10_ECL_INSTR spawn = {

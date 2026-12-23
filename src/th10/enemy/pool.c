@@ -33,6 +33,7 @@
 #define M_DROP_SPEED 2.2f
 #define M_DEATH_FAITH_HOLD 10 // frames the faith gauge holds on a death
 #define M_HIT_SOUND 0x13
+#define M_RESET_ANM_SLOTS 4 // of the listed files, as the original retires
 #define M_HIT_SOUND_FRAMES 4
 // Divides the damage of shots while the player is dying or respawning.
 #define M_WEAK_SHOT_DIVISOR 5
@@ -581,13 +582,18 @@ static CHAIN_STATUS M_Update(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-static void M_Deleted(void *const arg)
+static void M_FreeAll(void)
 {
     while (m_Pool.first != nullptr) {
         ENEMY *const enemy = m_Pool.first;
         M_Unlink(enemy, nullptr);
         M_Free(enemy);
     }
+}
+
+static void M_Deleted(void *const arg)
+{
+    M_FreeAll();
     EnemyEcl_Free();
 }
 
@@ -631,6 +637,15 @@ RESULT EnemyPool_Register(const int32_t stage)
 void EnemyPool_Remove(void)
 {
     Chain_Remove(&m_CalcElem);
+}
+
+void EnemyPool_Reset(void)
+{
+    for (int32_t i = 0; i < M_RESET_ANM_SLOTS; i++) {
+        Anm_RemoveFile(ECL_ANM_SLOT_FIRST_LISTED + i);
+    }
+    M_FreeAll();
+    m_Pool.spawned = 0;
 }
 
 void EnemyPool_AssignBoss(const int32_t index, ENEMY *const enemy)
