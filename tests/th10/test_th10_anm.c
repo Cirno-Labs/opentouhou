@@ -9,6 +9,7 @@
 #include "th10/game_time.h"
 
 #include "core/archive.h"
+#include "core/base/color.h"
 #include "core/base/memory.h"
 #include "core/gfx/texture.h"
 #include "core/host/null.h"
@@ -142,6 +143,34 @@ TEST(a_script_runs_its_first_frame_at_once_and_hides_at_its_end)
     CHECK(Anm_Step(&vm));
     CHECK(!vm.visible);
     CHECK(Anm_Step(&vm));
+    M_End();
+}
+
+TEST(a_script_change_takes_back_a_horizontal_flip_and_resets_the_look)
+{
+    M_Begin();
+    const int32_t flipped = AnmBuilder_BeginScript(m_Anm, 0);
+    M_Instr(flipped, 3, 0, 0, 0, 0, 0, 0, 0);
+    M_Instr(flipped, 52, 0, 0, 0, 0, 255, 0, 0);
+    M_Instr(flipped, 66, 0, 0, 1, 0, 0, 0, 0);
+    M_Instr(flipped, 61, 0, 0, 0, 0, 0, 0, 0);
+    M_Instr(flipped, 63, 0, 0, 0, 0, 0, 0, 0);
+    AnmBuilder_End(m_Anm, flipped);
+    const int32_t plain = AnmBuilder_BeginScript(m_Anm, 1);
+    M_Instr(plain, 3, 0, 0, 0, 0, 0, 0, 0);
+    M_Instr(plain, 63, 0, 0, 0, 0, 0, 0, 0);
+    AnmBuilder_End(m_Anm, plain);
+    CHECK(Result_Log(M_Load("change_script"), LOG_LEVEL_ERROR));
+    ANM_VM vm = {};
+    Anm_StartScript(&vm, M_SLOT, 0);
+    CHECK(vm.flip_x && vm.scale_x == -1.0f);
+    CHECK_EQ_INT(vm.blend_mode, ANM_BLEND_ADD);
+    CHECK(vm.color != COLOR_WHITE);
+    Anm_ChangeScript(&vm, M_SLOT, 1);
+    CHECK(!vm.flip_x && vm.scale_x == 1.0f);
+    CHECK_EQ_INT(vm.blend_mode, ANM_BLEND_ALPHA);
+    CHECK(vm.color == COLOR_WHITE);
+    CHECK(vm.shown && vm.rotation_changed);
     M_End();
 }
 
