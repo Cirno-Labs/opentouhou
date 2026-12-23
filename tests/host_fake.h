@@ -13,8 +13,8 @@
 // that needs other entries replaces them through FakeHost_Edit from a
 // constructor of its own, in whichever order the two run. FakeHost_Reset
 // gives the state of the SDL host before its first measurement: no pad
-// press, no tick rate, no device input, no bindings, no requests and the
-// windowed mode.
+// or key press, no tick rate, no device input, no bindings, no requests
+// and the windowed mode.
 
 #define FAKE_HOST_REQUEST_COUNT 32
 #define FAKE_HOST_BINDING_COUNT 4
@@ -35,6 +35,9 @@ typedef struct {
     // Holds the control that the next Host_GetPadPress returns once.
     bool pad_pending;
     INPUT_BINDING pad_press;
+    // Holds the chord that the next Host_GetKeyPress returns once.
+    bool key_pending;
+    INPUT_BINDING key_press;
     // Holds the tick rate that the next Host_GetTickRate returns once.
     bool tick_rate_measured;
     float tick_rate;

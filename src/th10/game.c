@@ -52,6 +52,9 @@ RESULT Game_Init(void)
 bool Game_Tick(const BUTTONS_SAMPLE *const input)
 {
     Buttons_Latch(input);
+    INPUT_BINDING key;
+    const bool key_pressed = Host_GetKeyPress(&key);
+    Buttons_LatchKeyPress(key_pressed ? &key : nullptr);
     Title_Poll();
     const CHAIN_RUN run = Chain_RunCalc();
     if (run == CHAIN_RUN_RESET) {

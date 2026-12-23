@@ -46,6 +46,16 @@ static bool M_GetPadPress(INPUT_BINDING *const out)
     return pending;
 }
 
+static bool M_GetKeyPress(INPUT_BINDING *const out)
+{
+    const bool pending = g_FakeHost.key_pending;
+    if (pending) {
+        *out = g_FakeHost.key_press;
+    }
+    g_FakeHost.key_pending = false;
+    return pending;
+}
+
 static void M_GetDeviceInput(const INPUT_DEVICE device, void *const out)
 {
     ASSERT(device < INPUT_DEVICE_COUNT);
@@ -121,6 +131,7 @@ HOST *FakeHost_Edit(void)
         made = true;
         m_Host = g_NullHost;
         m_Host.get_pad_press = M_GetPadPress;
+        m_Host.get_key_press = M_GetKeyPress;
         m_Host.get_device_input = M_GetDeviceInput;
         m_Host.get_bindings = M_GetBindings;
         m_Host.request_bind = M_RequestBind;

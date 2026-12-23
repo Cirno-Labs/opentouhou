@@ -13,6 +13,7 @@
 #include "core/base/cp932.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/base/utils.h"
 
 #include <string.h>
 #include <time.h>
@@ -45,6 +46,13 @@
 #define M_SE_CONFIRM 10
 #define M_SE_CANCEL 11
 #define M_SE_MOVE 12
+#define M_SE_UNLOCK_ALL 44
+
+// The shot whose Extra page reads the unlock sequence, the calcs that it
+// waits for its next key, and the buttons that restart it.
+#define M_UNLOCK_SHOT 2
+#define M_UNLOCK_CALCS 300
+#define M_UNLOCK_RESET_MASK 0x160b
 #define M_OPEN_CALCS 6
 #define M_LEAVE_CALCS 6
 #define M_CARDS_PER_PAGE 10
@@ -101,6 +109,18 @@ static const int32_t m_FixedScripts[] = {
 };
 
 static M_SCORES m_Scores;
+
+// Counts the keys of m_UnlockKeys typed so far, and the calcs since the
+// last one. They outlast the screen, as the original's do.
+static int32_t m_UnlockTyped;
+static int32_t m_UnlockCalcs;
+
+// The keys that open every practice stage, typed on the spell record of
+// Extra's third shot: IDONTDRINKBEERTOENDING, as keyboard codes.
+static const uint16_t m_UnlockKeys[] = {
+    0x0c, 0x07, 0x12, 0x11, 0x17, 0x07, 0x15, 0x0c, 0x11, 0x0e, 0x05,
+    0x08, 0x08, 0x15, 0x17, 0x12, 0x08, 0x11, 0x07, 0x0c, 0x11, 0x0a,
+};
 
 static void M_Advance(M_WRAP *const cursor, const int32_t delta)
 {
@@ -322,12 +342,53 @@ static void M_Leave(void)
     }
 }
 
+// Returns whether code is a key whose DirectInput scan code is below
+// DIK_SPACE's, which the original's sequence watches.
+static bool M_IsWatchedKey(const uint16_t code)
+{
+    return (code >= 0x04 && code <= 0x2b) || (code >= 0x2d && code <= 0x31)
+        || (code >= 0x33 && code <= 0x38) || code == 0x55 || code == 0xe0
+        || code == 0xe1 || code == 0xe2 || code == 0xe5;
+}
+
+// Follows the unlock sequence through the keys pressed this calc: the
+// next key moves it on, any other watched key or a game button starts it
+// over, and so do M_UNLOCK_CALCS calcs without its next key. The calc
+// after its last key opens every stage.
+static void M_TypeUnlock(void)
+{
+    if (Buttons_IsPressed(M_UNLOCK_RESET_MASK)) {
+        m_UnlockTyped = 0;
+        m_UnlockCalcs = 0;
+    }
+    const uint16_t code = Buttons_GetKeyPress();
+    if (m_UnlockTyped >= (int32_t)ARRAY_SIZE(m_UnlockKeys)) {
+        Progress_OpenAllPractice();
+        Sound_PlayEffect(M_SE_UNLOCK_ALL);
+        m_UnlockTyped = 0;
+    } else if (code == m_UnlockKeys[m_UnlockTyped]) {
+        m_UnlockTyped++;
+        m_UnlockCalcs = 0;
+    } else if (M_IsWatchedKey(code)) {
+        m_UnlockTyped = 0;
+    }
+    m_UnlockCalcs++;
+    if (m_UnlockCalcs > M_UNLOCK_CALCS) {
+        m_UnlockTyped = 0;
+        m_UnlockCalcs = 0;
+    }
+}
+
 static void M_Browse(void)
 {
     M_PickDifficulty();
     M_PickShot();
     if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         M_TurnPage();
+    }
+    if (m_Scores.difficulty.selection == DIFFICULTY_EXTRA
+        && g_Menu->cursor.selection == M_UNLOCK_SHOT) {
+        M_TypeUnlock();
     }
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         M_Leave();

@@ -27,6 +27,7 @@ static BUTTONS m_Buttons;
 const BUTTONS *const g_Buttons = &m_Buttons;
 
 static BUTTONS_SAMPLE m_Input;
+static uint16_t m_KeyPress;
 
 int32_t Buttons_GetDigit(void)
 {
@@ -67,6 +68,19 @@ BUTTONS_SAMPLE Buttons_DecodeWord(const uint16_t word)
 void Buttons_Latch(const BUTTONS_SAMPLE *const input)
 {
     m_Input = *input;
+}
+
+void Buttons_LatchKeyPress(const INPUT_BINDING *const key_press)
+{
+    const bool keyboard = key_press != nullptr
+        && key_press->device == INPUT_DEVICE_KEYBOARD && key_press->count > 0
+        && key_press->count <= INPUT_CHORD_MAX;
+    m_KeyPress = keyboard ? key_press->codes[key_press->count - 1] : 0;
+}
+
+uint16_t Buttons_GetKeyPress(void)
+{
+    return m_KeyPress;
 }
 
 void Buttons_Update(void)
