@@ -39,7 +39,7 @@ void ScreenEffect_DimPlayArea(int16_t priority, int32_t duration);
 
 // Shakes the screen (render.h) for duration frames, by from pixels at the
 // start to to pixels at the end, in a direction on each axis that the
-// effect RNG (anm.h) picks every frame.
+// game's generator (stg/random.h) picks every frame.
 void ScreenEffect_Shake(int32_t duration, int32_t from, int32_t to);
 
 // Shakes the screen by up to amplitude pixels, rising over rise frames,

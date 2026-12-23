@@ -9,6 +9,7 @@
 #include "core/base/memory.h"
 #include "core/math/x87.h"
 #include "stg/chain.h"
+#include "stg/random.h"
 
 #define M_CALC_PRIORITY 14
 #define M_DIM_ALPHA 128.0f
@@ -171,12 +172,12 @@ static float M_ShakeAxis(const float amount, const uint32_t pick)
     }
 }
 
-// Returns the pick of the linear shake: two values of the effect RNG, the
-// second in both halves.
+// Returns the pick of the linear shake: two values of the game's
+// generator, the second in both halves.
 static uint32_t M_LinearPick(void)
 {
-    Anm_EffectRandomU16();
-    const uint32_t value = Anm_EffectRandomU16();
+    Random_U16();
+    const uint32_t value = Random_U16();
     return value << 16 | value;
 }
 
@@ -234,8 +235,8 @@ static CHAIN_STATUS M_ShakeRamp(void *const arg)
         return CHAIN_REMOVE;
     }
     const float amount = (float)effect->duration * ratio;
-    const float x = M_ShakeAxis(amount, Anm_EffectRandomU32InRange(3));
-    const float y = M_ShakeAxis(amount, Anm_EffectRandomU32InRange(3));
+    const float x = M_ShakeAxis(amount, Random_U32InRange(3));
+    const float y = M_ShakeAxis(amount, Random_U32InRange(3));
     Render_SetShake((VEC2) { x, y });
     return CHAIN_CONTINUE;
 }

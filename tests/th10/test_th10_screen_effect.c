@@ -113,7 +113,7 @@ TEST(fades_fill_the_screen_or_the_play_area_with_their_color)
     ScreenEffect_FadeInPlayArea(21, 4, 0xabcdef);
     ScreenEffect_FadeOutPlayArea(21, 4, 0x654321);
     M_Run(2);
-    const RANDOM_STATE before = *g_EffectRandom;
+    const RANDOM_STATE before = *g_Random;
     CHECK_EQ_INT(M_DrawnAlpha(0), 191);
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 3);
     const GFX_VERTEX *const screen = GfxRecorder_Quad(0)->vertices;
@@ -135,7 +135,7 @@ TEST(fades_fill_the_screen_or_the_play_area_with_their_color)
     CHECK_EQ_INT(play_area_out[0].color.alpha, 63);
     CHECK(GfxRecorder_Quad(0)->state.blend == GFX_BLEND_ALPHA);
     CHECK(GfxRecorder_Quad(0)->texture == nullptr);
-    CHECK_EQ_INT(g_EffectRandom->generated, before.generated);
+    CHECK_EQ_INT(g_Random->generated, before.generated);
     M_Teardown();
 }
 
@@ -209,14 +209,14 @@ TEST(a_shake_has_no_draw_element)
 }
 
 // Runs from several seeds, so that some frames shake on each axis.
-TEST(a_shake_picks_its_directions_from_the_effect_rng)
+TEST(a_shake_picks_its_directions_from_the_game_rng)
 {
     M_Setup();
     int moved = 0;
     for (uint16_t seed = 0; seed < 8; seed++) {
-        Anm_EffectRandomSeed(seed);
-        RANDOM_STATE expected = *g_EffectRandom;
-        const RANDOM_STATE game = *g_Random;
+        Random_Seed(seed);
+        RANDOM_STATE expected = *g_Random;
+        const RANDOM_STATE effect = *g_EffectRandom;
         ScreenEffect_Shake(3, 1, 7);
         for (int frame = 1; frame < 3; frame++) {
             Chain_RunCalc();
@@ -229,9 +229,9 @@ TEST(a_shake_picks_its_directions_from_the_effect_rng)
             CHECK(Render_GetShake().x == x);
             CHECK(Render_GetShake().y == y);
         }
-        CHECK_EQ_INT(g_EffectRandom->seed, expected.seed);
-        CHECK_EQ_INT(g_EffectRandom->generated, 8);
-        CHECK_EQ_INT(g_Random->generated, game.generated);
+        CHECK_EQ_INT(g_Random->seed, expected.seed);
+        CHECK_EQ_INT(g_Random->generated, 8);
+        CHECK_EQ_INT(g_EffectRandom->generated, effect.generated);
         const VEC2 last = Render_GetShake();
         Chain_RunCalc();
         CHECK(ChainProbe_GetCalc()->next == nullptr);
@@ -246,7 +246,7 @@ TEST(a_shake_ramp_holds_without_a_game_until_frozen)
     M_Setup();
     ScreenEffect_ShakeRamp(4, 1, 1, 1);
     M_Run(10);
-    CHECK_EQ_INT(g_EffectRandom->generated, 0);
+    CHECK_EQ_INT(g_Random->generated, 0);
     CHECK(Render_GetShake().x == 0.0f && Render_GetShake().y == 0.0f);
     CHECK(ChainProbe_GetCalc()->next != nullptr);
     ScreenEffect_Freeze(true);
@@ -263,12 +263,12 @@ TEST(a_freeze_ends_fades_flashes_and_shakes)
     ScreenEffect_Flash(21, 10, 2, COLOR_ARGB(0x80, 0, 0, 0));
     ScreenEffect_Shake(10, 4, 4);
     Chain_RunCalc();
-    const RANDOM_STATE before = *g_EffectRandom;
+    const RANDOM_STATE before = *g_Random;
     ScreenEffect_Freeze(true);
     Chain_RunCalc();
     CHECK(ChainProbe_GetCalc()->next == nullptr);
     CHECK(ChainProbe_GetDraw()->next == nullptr);
-    CHECK_EQ_INT(g_EffectRandom->generated, before.generated);
+    CHECK_EQ_INT(g_Random->generated, before.generated);
     M_Teardown();
 }
 
@@ -281,7 +281,7 @@ TEST(effects_started_every_frame_all_run_and_free_with_the_chain)
         Chain_RunCalc();
     }
     // Each shake draws 4 values a frame: 8 + 7 + ... + 1 shake frames.
-    CHECK_EQ_INT(g_EffectRandom->generated, 4 * 36);
+    CHECK_EQ_INT(g_Random->generated, 4 * 36);
     CHECK_EQ_INT(M_DrawnAlpha(7), 0);
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 8);
     M_Teardown();
