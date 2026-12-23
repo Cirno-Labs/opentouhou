@@ -101,6 +101,14 @@ extern const BUTTONS *const g_Buttons;
 // scene's calc later turns it into buttons with Buttons_Update.
 void Buttons_Latch(const BUTTONS_SAMPLE *input);
 
+// Stores the keyboard press the host gave this tick (none if nullptr),
+// from Game_Tick, for the screens that read keys outside the bindings.
+void Buttons_LatchKeyPress(const INPUT_BINDING *key_press);
+
+// Returns the keyboard code of the latched key press, its chord's trigger,
+// or 0 when this tick has none.
+uint16_t Buttons_GetKeyPress(void);
+
 // Reads the latched sample into the word, then steps the held counts,
 // repeats, and pressed and released buttons.
 void Buttons_Update(void);

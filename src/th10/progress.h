@@ -37,5 +37,10 @@ void Progress_CountPlayFrame(int32_t character, int32_t shot_type);
 // Returns whether any shot cleared the game, which opens Extra.
 bool Progress_HasAnyClear(void);
 
+// Opens every practice stage of every shot and difficulty, and marks every
+// shot as having cleared the game, with the flags beside the clears, as
+// the spell record's key sequence does.
+void Progress_OpenAllPractice(void);
+
 // Records that track bgm played. Ignores a number past SCORE_BGM_COUNT.
 void Progress_MarkBgmHeard(int32_t bgm);

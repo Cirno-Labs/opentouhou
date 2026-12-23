@@ -54,6 +54,22 @@ void Progress_CountPlayFrame(const int32_t character, const int32_t shot_type)
     }
 }
 
+void Progress_OpenAllPractice(void)
+{
+    SCORE_SETTINGS *const settings = &m_Progress.settings;
+    memset(settings->reserved_15 + 1, 1, sizeof(settings->reserved_15) - 1);
+    memset(settings->cleared, true, sizeof(settings->cleared));
+    memset(settings->reserved_22, 1, sizeof(settings->reserved_22));
+    for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
+        SCORE_RECORD *const record = &m_Progress.records[shot];
+        for (int32_t d = 0; d < DIFFICULTY_EXTRA; d++) {
+            for (int32_t s = 0; s < PRACTICE_STAGE_COUNT; s++) {
+                record->practice[d][s].open = true;
+            }
+        }
+    }
+}
+
 bool Progress_HasAnyClear(void)
 {
     for (int32_t c = 0; c < CHARACTER_COUNT; c++) {

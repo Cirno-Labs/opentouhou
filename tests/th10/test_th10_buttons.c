@@ -158,3 +158,24 @@ TEST(get_digit_gives_the_lowest_digit_held)
     CHECK_EQ_INT(Buttons_EncodeWord(&(BUTTONS_SAMPLE) { .digit_1 = true }), 0);
     Buttons_Latch(&(BUTTONS_SAMPLE) {});
 }
+
+TEST(latch_key_press_keeps_a_keyboard_chords_trigger)
+{
+    const INPUT_BINDING chord = {
+        .device = INPUT_DEVICE_KEYBOARD,
+        .count = 2,
+        .codes = { 0xe1, 0x0c },
+    };
+    Buttons_LatchKeyPress(&chord);
+    CHECK_EQ_INT(Buttons_GetKeyPress(), 0x0c);
+    const INPUT_BINDING pad = {
+        .device = INPUT_DEVICE_JOYSTICK,
+        .count = 1,
+        .codes = { 1 },
+    };
+    Buttons_LatchKeyPress(&pad);
+    CHECK_EQ_INT(Buttons_GetKeyPress(), 0);
+    Buttons_LatchKeyPress(&chord);
+    Buttons_LatchKeyPress(nullptr);
+    CHECK_EQ_INT(Buttons_GetKeyPress(), 0);
+}
