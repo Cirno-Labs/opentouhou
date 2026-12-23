@@ -107,9 +107,9 @@ static uint64_t M_Id(
 static VEC3 M_Position(const ANM_VM *const vm)
 {
     return (VEC3) {
-        vm->origin.x + vm->offset.x + vm->pos.x,
-        vm->origin.y + vm->offset.y + vm->pos.y,
-        vm->origin.z + vm->offset.z + vm->pos.z,
+        vm->origin.x + vm->pos_offset.x + vm->pos.x,
+        vm->origin.y + vm->pos_offset.y + vm->pos.y,
+        vm->origin.z + vm->pos_offset.z + vm->pos.z,
     };
 }
 
@@ -263,7 +263,7 @@ static void M_DrawUnrotated(
     if (round && vm->anchor_y == ANM_ANCHOR_CENTER) {
         y0 = floorf(y0);
     }
-    const float z = round ? at.z : vm->origin.y + vm->offset.z + vm->pos.z;
+    const float z = round ? at.z : vm->origin.y + vm->pos_offset.z + vm->pos.z;
     VEC3 positions[4] = {
         { x0, y0, z },
         { x0 + w, y0, z },

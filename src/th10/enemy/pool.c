@@ -211,13 +211,13 @@ static void M_MoveSprites(ENEMY *const enemy)
         if (vm == nullptr) {
             continue;
         }
-        vm->offset = pos;
+        vm->pos_offset = pos;
         if (vm->prev_child != nullptr) {
             continue;
         }
         for (ANM_VM *child = vm->next_child; child != nullptr;
              child = child->next_child) {
-            child->offset = pos;
+            child->pos_offset = pos;
         }
     }
 }

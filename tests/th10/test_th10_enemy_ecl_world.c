@@ -130,7 +130,7 @@ TEST(effect_at_starts_offset_to_the_enemy)
     Anm_UpdatePrimary();
     const ANM_VM *const effect = Anm_GetLayer(6);
     CHECK(effect != nullptr);
-    CHECK(effect->offset.x == 224.0f && effect->offset.y == 116.0f);
+    CHECK(effect->pos_offset.x == 224.0f && effect->pos_offset.y == 116.0f);
     M_Teardown();
 }
 
@@ -146,7 +146,7 @@ TEST(sprites_follow_the_enemy_in_screen_pixels_unless_unscrolled)
         M_Spawn("th10/enemy/ecl/world/sprite_pos", main, 4);
     Chain_RunCalc();
     const ANM_VM *const vm = Anm_Find(enemy->sprites[0]);
-    CHECK(vm->offset.x == 224.0f && vm->offset.y == 116.0f);
+    CHECK(vm->pos_offset.x == 224.0f && vm->pos_offset.y == 116.0f);
     M_Teardown();
 
     const TH10_ECL_INSTR unscrolled_main[] = {
@@ -160,7 +160,9 @@ TEST(sprites_follow_the_enemy_in_screen_pixels_unless_unscrolled)
         M_Spawn("th10/enemy/ecl/world/sprite_pos_3d", unscrolled_main, 5);
     Chain_RunCalc();
     const ANM_VM *const unscrolled_vm = Anm_Find(unscrolled->sprites[0]);
-    CHECK(unscrolled_vm->offset.x == 0.0f && unscrolled_vm->offset.y == 100.0f);
+    CHECK(
+        unscrolled_vm->pos_offset.x == 0.0f
+        && unscrolled_vm->pos_offset.y == 100.0f);
     M_Teardown();
 }
 
@@ -175,7 +177,7 @@ TEST(effect_back_at_starts_offset_to_the_enemy)
     Anm_UpdatePrimary();
     const ANM_VM *const effect = Anm_GetLayer(6);
     CHECK(effect != nullptr);
-    CHECK(effect->offset.x == 224.0f && effect->offset.y == 116.0f);
+    CHECK(effect->pos_offset.x == 224.0f && effect->pos_offset.y == 116.0f);
     M_Teardown();
 }
 
@@ -188,7 +190,7 @@ TEST(effect_rotated_starts_offset_and_turned)
     Anm_UpdatePrimary();
     const ANM_VM *const effect = Anm_GetLayer(6);
     CHECK(effect != nullptr);
-    CHECK(effect->offset.x == 224.0f && effect->offset.y == 116.0f);
+    CHECK(effect->pos_offset.x == 224.0f && effect->pos_offset.y == 116.0f);
     CHECK(effect->rotation.z == 1.5f);
     M_Teardown();
 }

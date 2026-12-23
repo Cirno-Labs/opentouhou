@@ -102,7 +102,7 @@ static ANM_ID M_Spawn(
     vm->pos = (VEC3) {};
     vm->origin = (VEC3) {};
     vm->script_index = (int16_t)script;
-    vm->offset = pos;
+    vm->pos_offset = pos;
     vm->font_width = M_FONT_SIZE;
     vm->font_height = M_FONT_SIZE;
     Anm_ChangeScript(vm, slot, script);
@@ -137,7 +137,7 @@ ANM_ID Anm_SpawnChild(
     vm->next_child = child;
     child->prev_child = vm;
     child->origin = vm->pos;
-    child->offset = vm->offset;
+    child->pos_offset = vm->pos_offset;
     return id;
 }
 

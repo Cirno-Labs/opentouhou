@@ -200,10 +200,10 @@ static void M_Clear(ANM_VM *const vm)
 
 void Anm_InitVm(ANM_VM *const vm)
 {
-    const VEC3 offset = vm->offset;
+    const VEC3 pos_offset = vm->pos_offset;
     const int32_t layer = vm->layer;
     M_Clear(vm);
-    vm->offset = offset;
+    vm->pos_offset = pos_offset;
     vm->layer = layer;
     vm->color = COLOR_WHITE;
     vm->scale_x = 1.0f;
@@ -753,7 +753,7 @@ static void M_AdvanceRing(ANM_VM *const vm)
     if (ring == nullptr) {
         return;
     }
-    const VEC3 at = Vec3_Add(vm->pos, vm->offset);
+    const VEC3 at = Vec3_Add(vm->pos, vm->pos_offset);
     ANM_VERTEX *const vertices = ring->vertices;
     vertices[0].pos = at;
     float angle = -MATH_PI;
@@ -796,7 +796,7 @@ static void M_InitRing(ANM_VM *const vm)
     vm->on_tick = M_AdvanceRing;
     ring->uv_speed = Random_F32Signed() * (1.0f / 120.0f);
     ring->unused_speed = Random_F32Signed() * (1.0f / 120.0f);
-    const VEC3 at = Vec3_Add(vm->pos, vm->offset);
+    const VEC3 at = Vec3_Add(vm->pos, vm->pos_offset);
     ANM_VERTEX *vertex = ring->vertices;
     *vertex = (ANM_VERTEX) { .pos = at, .w = 1.0f, .u = 0.5f, .v = 0.5f };
     vertex++;
@@ -1069,8 +1069,8 @@ static M_FLOW M_Run(ANM_VM *const vm, ANM_INSTR *const instr, const float speed)
         }
         break;
     case M_OP_BAKE_OFFSET:
-        vm->pos = vm->offset;
-        vm->offset = (VEC3) {};
+        vm->pos = vm->pos_offset;
+        vm->pos_offset = (VEC3) {};
         break;
     case M_OP_STRIP: {
         const int32_t count = M_Int(vm, instr, 0);
@@ -1288,9 +1288,9 @@ static void M_BuildStrip(ANM_VM *const vm)
         return;
     }
     const VEC3 center = {
-        vm->offset.x + vm->pos.x,
-        vm->offset.y + vm->pos.y,
-        vm->offset.z + vm->pos.z,
+        vm->pos_offset.x + vm->pos.x,
+        vm->pos_offset.y + vm->pos.y,
+        vm->pos_offset.z + vm->pos.z,
     };
     const float angle_step = MATH_TWO_PI / (float)(count - 1);
     const float v_step = (float)vm->int_vars[1] / (float)(count - 1);
@@ -1354,9 +1354,9 @@ static void M_Animate(ANM_VM *const vm, const float speed)
     vm->uv_scroll_y =
         M_ScrollWrap(vm->uv_scroll_y + speed * vm->uv_scroll_speed_y);
     if (vm->follow_scroll) {
-        vm->offset.x += m_StageView.scroll_step.x;
-        vm->offset.y += m_StageView.scroll_step.y;
-        vm->offset.z += m_StageView.scroll_step.z;
+        vm->pos_offset.x += m_StageView.scroll_step.x;
+        vm->pos_offset.y += m_StageView.scroll_step.y;
+        vm->pos_offset.z += m_StageView.scroll_step.z;
     }
     if (vm->pos_interp.end_time != 0) {
         VEC3 *const pos = vm->move_origin ? &vm->origin : &vm->pos;
