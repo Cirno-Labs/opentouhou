@@ -231,6 +231,9 @@ void Anm_EffectRandomSeed(uint16_t seed);
 // Returns the next 16-bit value of the effect generator.
 uint16_t Anm_EffectRandomU16(void);
 
+// Returns the next 32-bit value of the effect generator.
+uint32_t Anm_EffectRandomU32(void);
+
 // Returns a value below range from the effect generator.
 uint32_t Anm_EffectRandomU32InRange(uint32_t range);
 
