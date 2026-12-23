@@ -46,6 +46,11 @@ th10_tests = {
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    # Builds the bombs' scripts of bullet.anm.
+    'th10/bomb': {
+      'sources': th10_data + ['th10_anm_builder.c'],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th10/buttons': {'deps': [test_deps]},
     'th10/data': {
       'sources': th10_data,
