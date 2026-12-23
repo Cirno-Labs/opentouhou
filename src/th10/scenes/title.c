@@ -6,11 +6,15 @@
 #include "th10/loading.h"
 #include "th10/menu.h"
 #include "th10/progress.h"
+#include "th10/replay.h"
 #include "th10/session.h"
 #include "th10/sound.h"
 
 #include "core/base/hook.h"
+#include "core/base/log.h"
 #include "core/base/utils.h"
+#include "core/io/reader.h"
+#include "stg/replay_files.h"
 
 #include <string.h>
 
@@ -40,9 +44,6 @@
 #define M_RESTART 3
 
 #define M_IDLE_DEMO_CALCS 900
-#define M_IDLE_BUTTONS                                                         \
-    (BUTTONS_MASK_shoot | BUTTONS_MASK_bomb | BUTTONS_MASK_menu                \
-     | BUTTONS_MASK_quit | BUTTONS_MASK_unlock_end | BUTTONS_MASK_confirm)
 
 #define M_SE_START 32
 #define M_SE_OK 10
@@ -114,22 +115,46 @@ static void M_CountIdle(void)
         return;
     }
     m_Idle.idle_calcs++;
-    if ((g_Buttons->word & M_IDLE_BUTTONS) != 0) {
+    if ((g_Buttons->word & BUTTONS_MASK_wake) != 0) {
         m_Idle.idle_calcs = 0;
         return;
     }
     if (m_Idle.idle_calcs < M_IDLE_DEMO_CALCS) {
         return;
     }
+    m_Idle.idle_calcs = 0;
+    const char *const path = m_DemoPaths[m_Idle.next_demo];
+    m_Idle.next_demo = (m_Idle.next_demo + 1) % TITLE_DEMO_COUNT;
+    size_t size = 0;
+    const uint8_t *const data = ReplayFiles_Find(path, &size);
+    if (data == nullptr) {
+        LOG_WARNING("demo %s is missing", path);
+        return;
+    }
+    READER reader;
+    Reader_OpenBuffer(&reader, data, size, nullptr);
+    REPLAY_FILE *file = nullptr;
+    const bool loaded =
+        Result_Log(Replay_Load(&reader, &file), LOG_LEVEL_WARNING);
+    Reader_Close(&reader);
+    if (!loaded) {
+        return;
+    }
     SCENE_EVENT_START_ARGS args = {};
     args.kind = SCENE_EVENT_START_DEMO;
-    strcpy(args.replay_path, m_DemoPaths[m_Idle.next_demo]);
-    m_Idle.next_demo = (m_Idle.next_demo + 1) % TITLE_DEMO_COUNT;
-    m_Idle.idle_calcs = 0;
+    strcpy(args.replay_path, path);
+    while (args.stage < REPLAY_STAGE_SLOTS
+           && file->stages[args.stage].record == nullptr) {
+        args.stage++;
+    }
     m_Idle.demo = true;
     m_Idle.demo_difficulty = g_Session->run.difficulty;
     m_Idle.open =
         g_Menu->screen == MENU_SCREEN_OPENING ? M_OPEN_OPENING : M_OPEN_MENU;
+    Session_SetCharacter(file->character);
+    Session_SetShotType(file->shot_type);
+    Session_SetDifficulty(file->difficulty);
+    Replay_Free(file);
     Scene_NotifyWith(SCENE_EVENT_START, &args, sizeof(args));
 }
 
@@ -152,7 +177,7 @@ static void M_UpdateOpening(void)
         }
         break;
     case M_PHASE_ACTIVE:
-        if (Buttons_IsPressed(M_IDLE_BUTTONS)) {
+        if (Buttons_IsPressed(BUTTONS_MASK_wake)) {
             Menu_Interrupt(M_PROMPT_SCRIPT, M_CHOSEN);
             Menu_SetPhase(M_PHASE_LEAVE);
             Sound_PlayEffect(M_SE_START);
@@ -340,6 +365,8 @@ static void M_Enter(void)
     Ascii_StopLoadingSprite();
     if (m_Idle.demo) {
         Session_SetDifficulty(m_Idle.demo_difficulty);
+        Session_SetReplay(false);
+        Session_SetDemo(false);
     } else {
         Sound_PlayMusic(M_MUSIC);
         Progress_MarkBgmHeard(0);

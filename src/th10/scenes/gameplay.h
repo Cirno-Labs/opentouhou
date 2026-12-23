@@ -25,8 +25,10 @@ extern const GAMEPLAY *const g_Gameplay;
 // effects, the player, the interface and the hints, then the music. A
 // replay's playback ends once the stage played all its inputs, which hands
 // back to the title; the stage clear and the game over, which end it in the
-// original, are not ported yet. Demos are not played yet: their begin fails,
-// which leaves the game.
+// original, are not ported yet. A demo plays its replay under the title's
+// music with front.anm's demo sign, which the interface shows in the
+// original. It ends on a live button of BUTTONS_MASK_wake, as its inputs run
+// out, or at calc 3000 after a fade out from calc 2940.
 extern const SCENE_STRATEGY g_SceneGameplay;
 
 // Clears what the scene keeps, once as the program starts.

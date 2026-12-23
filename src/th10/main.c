@@ -5,13 +5,17 @@
 #include "th10/data.h"
 #include "th10/game.h"
 #include "th10/saves.h"
+#include "th10/scenes/title.h"
 #include "th10/settings.h"
 #include "th10/sound.h"
 #include "th10/version.h"
 
 #include "core/base/hook.h"
 #include "core/base/log.h"
+#include "core/base/memory.h"
+#include "core/host.h"
 #include "core/host/sdl.h"
+#include "core/vfs.h"
 #include "stg/random.h"
 #include "stg/replay_files.h"
 
@@ -19,11 +23,35 @@
 
 static bool m_GameInitialized;
 
+// Keeps the demo replays of th10.dat for playback, as the saves keep the
+// user's replays.
+static void M_KeepDemos(void)
+{
+    for (int32_t i = 0; i < TITLE_DEMO_COUNT; i++) {
+        const char *const path = Title_GetDemoPath(i);
+        READER reader;
+        if (!Result_Log(
+                Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader),
+                LOG_LEVEL_WARNING)) {
+            continue;
+        }
+        const size_t size = Reader_Remaining(&reader);
+        uint8_t *const data = Reader_ReadAlloc(&reader, size, &g_HeapAllocator);
+        if (Result_Log(Reader_Result(&reader), LOG_LEVEL_WARNING)) {
+            ReplayFiles_Add(path, data, size);
+        } else if (data != nullptr) {
+            Allocator_Free(&g_HeapAllocator, data, size);
+        }
+        Reader_Close(&reader);
+    }
+}
+
 static RESULT M_Init(void)
 {
     MUST(Data_Mount());
     MUST(Anm_InitText(nullptr));
     Saves_Load();
+    M_KeepDemos();
     m_GameInitialized = true;
     MUST(Game_Init());
     // Seeds the gameplay RNG from the clock once, outside the ticks, as the

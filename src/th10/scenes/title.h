@@ -16,7 +16,11 @@
 // Runs the title at calc priority 6. It loads title.anm and title_v.anm as
 // it begins. The first title waits for Title_Poll; a later one runs at
 // once and opens the title menu, or the replay menu over it once a replay
-// ended.
+// ended. After 900 calcs without a button of BUTTONS_MASK_wake at the
+// opening or the title menu, it starts the next demo of ReplayFiles from
+// its first stage, on its character, shot type and difficulty, and skips
+// one that is missing or fails to load. The title after a demo restores
+// the difficulty and reopens the opening or the title menu that it left.
 extern const SCENE_STRATEGY g_SceneTitle;
 
 // Starts the first title, at the start of a calc, once the loading screen

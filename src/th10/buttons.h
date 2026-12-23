@@ -78,6 +78,11 @@ typedef enum {
     // menu and those above skip.
     BUTTONS_MASK_play = 0x1f7,
     BUTTONS_MASK_cancel = BUTTONS_MASK_bomb | BUTTONS_MASK_menu,
+    // Holds the buttons that keep the title from idling into a demo and
+    // that end a demo.
+    BUTTONS_MASK_wake = BUTTONS_MASK_shoot | BUTTONS_MASK_bomb
+        | BUTTONS_MASK_menu | BUTTONS_MASK_quit | BUTTONS_MASK_unlock_end
+        | BUTTONS_MASK_confirm,
     BUTTONS_MASK_any = 0xffff,
 } BUTTONS_MASK;
 
