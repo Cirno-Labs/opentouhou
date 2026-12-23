@@ -1,0 +1,131 @@
+#include "th10/scenes/gameplay.h"
+
+#include "th10/effect_pool.h"
+#include "th10/game_time.h"
+#include "th10/progress.h"
+#include "th10/scene.h"
+#include "th10/session.h"
+#include "th10/sound.h"
+#include "th10/stage.h"
+
+#include "core/base/assert.h"
+#include "core/base/log.h"
+
+#include <string.h>
+
+#define M_CALC_PRIORITY 10
+
+// The calc from which faith drains, outside bosses.
+#define M_FAITH_DECAY_FRAME 90
+
+static GAMEPLAY m_Gameplay;
+
+const GAMEPLAY *const g_Gameplay = &m_Gameplay;
+
+// Sets up the counters of a new game: Extra plays on its difficulty, and
+// the best entry of the shot's list on that difficulty is the high score.
+// Outside replays, counts the play in the shot's record.
+static void M_NewGame(void)
+{
+    if (g_Session->run.stage == STAGE_EXTRA) {
+        Session_SetDifficulty(DIFFICULTY_EXTRA);
+    }
+    const int32_t character = g_Session->run.character;
+    const int32_t shot_type = g_Session->run.shot_type;
+    const SCORE_RECORD *const record = Progress_GetRecord(character, shot_type);
+    const HIGH_SCORE *const best =
+        &record->high_scores[g_Session->run.difficulty][0];
+    Session_StartGame(best->score, best->continues);
+    if (!g_Session->run.in_replay) {
+        Progress_CountPlay(character, shot_type);
+    }
+}
+
+// Loads the stage in the order of the original's loading thread: the
+// game's counters, the background, the effects, then stops the title's
+// music. The modules between those in the original are not ported yet.
+static RESULT M_StartStage(void)
+{
+    GameTime_Resume();
+    M_NewGame();
+    Session_StartStage();
+    MUST(Stage_Load(g_Session->run.stage), "stage background");
+    MUST(Stage_Register(), "stage background");
+    MUST(EffectPool_Register(), "effects");
+    if (!g_Session->run.in_demo) {
+        Sound_StopMusic();
+    }
+    FrameTimer_Reset(&m_Gameplay.timer);
+    return OK;
+}
+
+// Runs the stage's first calc: starts the stage's song.
+static void M_StartFirstCalc(void)
+{
+    if (g_Session->run.in_demo) {
+        return;
+    }
+    const SESSION_STAGE_ROUTE *const route = Session_GetRoute();
+    Sound_PlayMusic(route->music_paths[0]);
+    Progress_MarkBgmHeard(route->bgm[0]);
+}
+
+static CHAIN_STATUS M_Update(void)
+{
+    if (m_Gameplay.timer.current == 0) {
+        M_StartFirstCalc();
+    }
+    if (!g_Session->run.in_replay) {
+        Progress_CountPlayFrame(
+            g_Session->run.character, g_Session->run.shot_type);
+    }
+    const float speed = GameTime_GetSpeed();
+    if (m_Gameplay.timer.current >= M_FAITH_DECAY_FRAME) {
+        Session_DecayFaith(speed);
+    }
+    FrameTimer_Tick(&m_Gameplay.timer, speed);
+    return CHAIN_CONTINUE;
+}
+
+// Writes the session up for the run that start describes. Fails for a
+// replay or a demo, which are not played yet.
+static RESULT M_Start(const SCENE_EVENT_START_ARGS *const start)
+{
+    FAIL_IF(
+        start->kind != SCENE_EVENT_START_GAME,
+        "replays and demos are not played yet");
+    Session_SetReplay(false);
+    Session_SetDemo(false);
+    Session_SetStage(start->stage);
+    return OK;
+}
+
+static RESULT M_Begin(const SCENE from)
+{
+    ASSERT(g_SceneStack->payload != nullptr);
+    ASSERT(g_SceneStack->payload_size == sizeof(SCENE_EVENT_START_ARGS));
+    MUST(M_Start(g_SceneStack->payload));
+    const RESULT started = M_StartStage();
+    if (!IS_OK(started)) {
+        Stage_Remove();
+    }
+    return started;
+}
+
+static void M_End(const SCENE to)
+{
+    Stage_Remove();
+    Sound_StopMusic();
+}
+
+void Gameplay_Reset(void)
+{
+    memset(&m_Gameplay, 0, sizeof(m_Gameplay));
+}
+
+const SCENE_STRATEGY g_SceneGameplay = {
+    .begin = M_Begin,
+    .update = M_Update,
+    .end = M_End,
+    .calc_priority = M_CALC_PRIORITY,
+};

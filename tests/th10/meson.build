@@ -85,6 +85,12 @@ th10_tests = {
     # that test skipped without it.
     'th10/replay': {},
     'th10/saves': {},
+    'th10/scenes/gameplay': {
+      'part': 'th10_gameplay',
+      'sources': th10_menu,
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
+    },
     'th10/scenes/music_room': {'part': 'th10_music_room'},
     'th10/render': {
       'sources': th10_data + [

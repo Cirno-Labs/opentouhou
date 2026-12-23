@@ -1,0 +1,25 @@
+#pragma once
+
+#include "th10/frame_timer.h"
+#include "th10/scene.h"
+
+// Runs a stage: loads it and its modules, counts its calcs on a float
+// timer, drains faith and plays its music. So far only the background
+// loads: no player, enemies or interface.
+
+// Holds what the stage scene keeps while it runs.
+typedef struct {
+    // Counts the stage's calcs, as the original's game object's timer.
+    FRAME_TIMER timer;
+} GAMEPLAY;
+
+extern const GAMEPLAY *const g_Gameplay;
+
+// Runs the stage at calc priority 10. Its begin loads the stage in
+// sequence, as the original's loading thread does: a new game's counters,
+// the background and the effects, then the music. Replays and demos are
+// not played yet: their begin fails, which leaves the game.
+extern const SCENE_STRATEGY g_SceneGameplay;
+
+// Clears what the scene keeps, once as the program starts.
+void Gameplay_Reset(void);
