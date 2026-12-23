@@ -18,6 +18,30 @@ TEST(a_new_game_starts_with_two_lives_and_full_faith)
     CHECK_EQ_INT(g_Session->faith.gauge.previous, -1);
 }
 
+TEST(a_continue_keeps_the_continues_once_and_lowers_the_rank)
+{
+    Session_Reset();
+    Session_StartGame(0, 0);
+    Session_AddScore(500);
+    Session_Continue();
+    Session_StartGame(0, 0);
+    CHECK_EQ_INT(g_Session->player.continues, 1);
+    CHECK_EQ_INT(g_Session->score.value, 0);
+    CHECK_EQ_INT(g_Session->rank, -512);
+    Session_StartGame(0, 0);
+    CHECK_EQ_INT(g_Session->player.continues, 0);
+    CHECK_EQ_INT(g_Session->rank, 0);
+}
+
+TEST(the_continues_stop_at_nine)
+{
+    Session_Reset();
+    for (int32_t i = 0; i < 12; i++) {
+        Session_Continue();
+    }
+    CHECK_EQ_INT(g_Session->player.continues, 9);
+}
+
 TEST(a_game_past_stage_1_starts_with_4_power)
 {
     Session_Reset();

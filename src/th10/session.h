@@ -97,6 +97,8 @@ typedef struct {
         bool in_demo;
         // The lives a practice starts with, less one; 0 gives 9.
         int32_t practice_lives;
+        // The next Session_StartGame continues this game.
+        bool continuing;
     } run;
 } SESSION;
 
@@ -125,9 +127,14 @@ const SESSION_STAGE_ROUTE *Session_GetStageRoute(int32_t stage);
 
 // Starts the counters of a new game, as its first stage loads: high holds
 // high_score of high_continues, the score is 0, faith SESSION_FAITH_MIN
-// with an empty gauge, 2 lives (a practice's own), no continues or extends, no
-// rank, and no power on stage 1 but 4.00 on a later one.
+// with an empty gauge, 2 lives (a practice's own), no continues or extends,
+// no rank, and no power on stage 1 but 4.00 on a later one. A game that
+// continues keeps its continues and starts the rank at -512.
 void Session_StartGame(int32_t high_score, int32_t high_continues);
+
+// Counts a continue, up to 9, and makes the next Session_StartGame
+// continue the game.
+void Session_Continue(void);
 
 // Keeps the score as the high score when it is higher, as a stage after
 // the first loads.
