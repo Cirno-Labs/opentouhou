@@ -77,6 +77,7 @@ th10_tests = {
       'sources': ['../gfx_recorder.c'],
       'deps': [test_deps],
     },
+    'th10/hint': {},
     'th10/loading': {
       'sources': th10_data + [
         'th10_anm_builder.c',

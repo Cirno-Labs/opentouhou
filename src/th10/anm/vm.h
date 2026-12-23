@@ -267,6 +267,12 @@ void Anm_StartScript(ANM_VM *vm, int32_t slot, int32_t script);
 // as the script's position interpolation does.
 void Anm_EasePos(ANM_VM *vm, int32_t end_time, ANM_EASE mode, VEC3 goal);
 
+// Scales vm from start to goal, each x then y, over end_time frames along
+// mode.
+void Anm_EaseScale(
+    ANM_VM *vm, int32_t end_time, ANM_EASE mode, const float start[2],
+    const float goal[2]);
+
 // Returns how far an interpolator in mode is after elapsed of its end
 // frames, from 0 to 1, as the original's easing table: the elapsed
 // fraction for the modes that are no curve.

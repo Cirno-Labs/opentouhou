@@ -1444,3 +1444,13 @@ void Anm_EasePos(
     const float to[3] = { goal.x, goal.y, goal.z };
     M_StartFloat(&vm->pos_interp, end_time, (int32_t)mode, start, to, 3);
 }
+
+void Anm_EaseScale(
+    ANM_VM *const vm, const int32_t end_time, const ANM_EASE mode,
+    const float start[2], const float goal[2])
+{
+    vm->scale_x = start[0];
+    vm->scale_y = start[1];
+    M_StartFloat(&vm->scale_interp, end_time, (int32_t)mode, start, goal, 2);
+    vm->scale_changed = true;
+}
