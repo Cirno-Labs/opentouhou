@@ -59,6 +59,7 @@ static void M_WriteFiles(void)
     M_AddScript(logo, 1);
     static const char *const logos[] = {
         "st01logo.anm",
+        "st02logo.anm",
         "st06logo.anm",
         "st07logo.anm",
     };
@@ -67,23 +68,34 @@ static void M_WriteFiles(void)
     }
 }
 
-// Writes the files, with b's dialogue file as name, and starts the game
-// with high_score.
-static void M_SetupMsg(
+// Writes the files, with the dialogue file of each of builders under the
+// name of the same index, and starts the game with high_score.
+static void M_SetupMsgFiles(
     const char *const case_name, const int32_t high_score,
-    TH10_MSG_BUILDER *const b, const char *const name)
+    TH10_MSG_BUILDER *const *const builders, const char *const *const names,
+    const int32_t count)
 {
     static const TH10_DATA_FILE version = { "th10_0100a.ver", "0100a" };
     m_Directory = TestDir_Prepare(case_name);
     Th10Data_WriteArchive(m_Directory, &version, 1);
     M_WriteFiles();
-    MsgBuilder_WriteFile(b, m_Directory, name);
+    for (int32_t i = 0; i < count; i++) {
+        MsgBuilder_WriteFile(builders[i], m_Directory, names[i]);
+    }
     CHECK(Result_Log(Th10Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GameTime_Resume();
     Chain_Init();
     Anm_Init(&g_HeapAllocator);
     Session_Reset();
     Session_StartGame(high_score, 0);
+}
+
+// Sets up with b's dialogue file as name.
+static void M_SetupMsg(
+    const char *const case_name, const int32_t high_score,
+    TH10_MSG_BUILDER *const b, const char *const name)
+{
+    M_SetupMsgFiles(case_name, high_score, &b, &name, 1);
 }
 
 // Sets up with Reimu's stage 1 dialogue file of one script that ends.
@@ -372,13 +384,24 @@ TEST(a_wait_holds_the_script_until_its_frames_pass)
 
 TEST(a_next_stage_keeps_the_stage_clear_caption)
 {
-    TH10_MSG_BUILDER b;
-    MsgBuilder_Init(&b, 1);
-    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_STAGE_CLEAR, nullptr, 0);
-    MsgBuilder_Instr(&b, 1, GUI_MSG_OP_END, nullptr, 0);
-    M_StartScript("gui_next_stage", &b);
+    // Reimu's stage 2 file is there for the next stage's interface.
+    TH10_MSG_BUILDER stage_1;
+    TH10_MSG_BUILDER stage_2;
+    TH10_MSG_BUILDER *const builders[] = { &stage_1, &stage_2 };
+    for (int32_t i = 0; i < 2; i++) {
+        MsgBuilder_Init(builders[i], 1);
+        MsgBuilder_Instr(builders[i], 0, GUI_MSG_OP_STAGE_CLEAR, nullptr, 0);
+        MsgBuilder_Instr(builders[i], 1, GUI_MSG_OP_END, nullptr, 0);
+    }
+    static const char *const names[] = { "st01_00.msg", "st02_00.msg" };
+    M_SetupMsgFiles("gui_next_stage", 0, builders, names, 2);
+    M_Register();
+    CHECK(Result_Log(Gui_StartMsg(0), LOG_LEVEL_ERROR));
     const BUTTONS_SAMPLE none = {};
     CHECK(M_UpdateMsg(none).stage_cleared);
+    // The clear moves the run on to stage 2 at once, before gameplay ends
+    // stage 1.
+    CHECK_EQ_INT(g_Session->run.stage, STAGE_2);
     const ANM_ID caption = g_Gui->stage_clear.caption;
     CHECK(caption != 0);
     Gui_EndStage();

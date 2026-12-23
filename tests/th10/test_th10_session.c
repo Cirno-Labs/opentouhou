@@ -50,6 +50,19 @@ TEST(a_game_past_stage_1_starts_with_4_power)
     CHECK_EQ_INT(g_Session->player.power, 80);
 }
 
+TEST(a_clear_moves_the_stage_on_up_to_6_and_keeps_extra)
+{
+    Session_Reset();
+    Session_SetStage(STAGE_5);
+    Session_AdvanceStage();
+    CHECK_EQ_INT(g_Session->run.stage, STAGE_6);
+    Session_AdvanceStage();
+    CHECK_EQ_INT(g_Session->run.stage, STAGE_6);
+    Session_SetStage(STAGE_EXTRA);
+    Session_AdvanceStage();
+    CHECK_EQ_INT(g_Session->run.stage, STAGE_EXTRA);
+}
+
 TEST(a_practice_starts_with_nine_lives)
 {
     Session_Reset();

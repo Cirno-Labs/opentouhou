@@ -149,6 +149,10 @@ void Session_RaiseHighScore(int32_t score);
 // Sets the faith drain that every stage starts with.
 void Session_StartStage(void);
 
+// Moves the stage on after a clear: each stage leads to the next, and
+// stage 6 and Extra stay.
+void Session_AdvanceStage(void);
+
 // Sets faith to points, in points, and empties the gauge.
 void Session_SetFaith(int32_t points);
 

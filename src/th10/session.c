@@ -180,6 +180,13 @@ void Session_StartStage(void)
     m_Session.faith.decay = M_FAITH_DECAY_START;
 }
 
+void Session_AdvanceStage(void)
+{
+    if (m_Session.run.stage >= STAGE_1 && m_Session.run.stage < STAGE_6) {
+        m_Session.run.stage++;
+    }
+}
+
 void Session_SetFaith(const int32_t points)
 {
     m_Session.faith.value = points / 10;

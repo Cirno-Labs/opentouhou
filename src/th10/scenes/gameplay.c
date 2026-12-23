@@ -325,9 +325,9 @@ static RESULT M_Begin(const SCENE from)
     return started;
 }
 
-// Ends the stage; a cleared one moves the run on to the next stage. Stops
-// the music, but for a demo's: the title's music plays on, as the title
-// does not restart it.
+// Ends the stage, which a cleared one has moved on to the next stage
+// already. Stops the music, but for a demo's: the title's music plays on,
+// as the title does not restart it.
 static void M_End(const SCENE to)
 {
     const bool cleared = g_SceneStack->event == SCENE_EVENT_NEXT_STAGE;
@@ -335,9 +335,6 @@ static void M_End(const SCENE to)
     M_EndStage();
     if (!g_Session->run.in_demo) {
         Sound_StopMusic();
-    }
-    if (cleared) {
-        Session_SetStage(g_Session->run.stage + 1);
     }
 }
 
