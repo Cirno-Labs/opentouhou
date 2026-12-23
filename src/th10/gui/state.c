@@ -741,12 +741,10 @@ static CHAIN_STATUS M_Update(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Spawns the frame around the play area, the stage logo or in practice its
-// caption, the first stage's
-// caption before any extend or continue, and the difficulty caption on the
-// layer of the interface.
-// Spawns the captions of a stage start. The frame around the play area
-// spawns once for the run: a next stage keeps it.
+// Spawns the captions of a stage start on the layer of the interface: the
+// frame around the play area once for the run (a next stage keeps it), the
+// stage logo or in practice its caption, the first stage's caption outside
+// replays before any continue (0x00413bc0), and the difficulty caption.
 static void M_SpawnCaptions(void)
 {
     if (!g_Session->run.stage_cleared) {
@@ -760,7 +758,7 @@ static void M_SpawnCaptions(void)
         Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_LOGO_SLOT, 1, M_LAYER);
     }
     const bool first = g_Session->run.stage == STAGE_1;
-    if (first && g_Session->player.extends == 0
+    if (first && !g_Session->run.in_replay
         && g_Session->player.continues == 0) {
         Anm_Spawn(
             ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, M_FIRST_STAGE_SCRIPT, M_LAYER);
