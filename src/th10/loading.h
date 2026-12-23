@@ -9,7 +9,8 @@
 #include <stdint.h>
 
 // Loads sig.anm, the ascii files (ascii.h), text.anm, the sounds
-// (sound.h), front.anm and bullet.anm, in the original's order, and adds
+// (sound.h), front.anm, bullet.anm and scoreth10.dat (th10/progress), in
+// the original's order, and adds
 // the calc element (priority 3) and the draw element (priority 2).
 RESULT Loading_Register(void);
 

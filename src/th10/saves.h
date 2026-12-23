@@ -2,9 +2,16 @@
 
 #include "th10/session.h"
 
+#include "core/base/result.h"
+#include "core/io/reader.h"
+#include "core/io/writer.h"
+
+#include <stddef.h>
 #include <stdint.h>
 
-// Holds the records of scoreth10.dat.
+// Keeps scoreth10.dat in memory, so a tick never opens a file, and reads
+// and writes its format. The file is read and written through
+// Host_GetUserFiles, after the tick that saved it.
 
 // Counts the records of scoreth10.dat: one per shot, character *
 // SHOT_TYPE_COUNT + shot type, then one for every shot together.
@@ -78,3 +85,55 @@ typedef struct {
     uint16_t random[SCORE_RANDOM_COUNT];
     uint8_t reserved_446[2];
 } SCORE_SETTINGS;
+
+// Holds what scoreth10.dat holds.
+typedef struct {
+    // Holds the flags of the file header, which a save keeps.
+    uint32_t flags;
+    SCORE_RECORD records[SCORE_SHOT_SLOT_COUNT];
+    SCORE_SETTINGS settings;
+} SCORE_FILE;
+
+// Reads scoreth10.dat into memory. A missing file counts as empty.
+void Saves_Load(void);
+
+// Writes the files that the simulation saved since the last call. Reports
+// the failure. A file that fails to write is dropped, so a later call
+// never writes it.
+RESULT Saves_Write(void);
+
+// Releases the files in memory and drops the saves not written.
+void Saves_Free(void);
+
+// Fills records and settings with the defaults of a new file
+// (Saves_ResetScoreFile) and draws the random words of settings from the
+// gameplay RNG, then reads scoreth10.dat, as the simulation last saved it
+// or as it was read, over them as Saves_ReadScoreFile does. Keeps the
+// flags of its header for Saves_PutScoreRecords. Logs a failure to read.
+void Saves_LoadScoreRecords(
+    SCORE_RECORD records[SCORE_SHOT_SLOT_COUNT], SCORE_SETTINGS *settings);
+
+// Replaces scoreth10.dat with the file that Saves_WriteScoreFile writes
+// from records and settings, under the flags that Saves_LoadScoreRecords
+// kept.
+void Saves_PutScoreRecords(
+    const SCORE_RECORD records[SCORE_SHOT_SLOT_COUNT],
+    const SCORE_SETTINGS *settings);
+
+// Fills file with the defaults of a new file: in each record, the ten
+// high scores of each difficulty, "--------" on stage 1 from 1,000,000
+// down to 100,000, and each spell card's index and difficulty; a blank
+// last name and random words of 0.
+void Saves_ResetScoreFile(SCORE_FILE *file);
+
+// Reads a score file into file: removes the cipher of stg/crypt, unpacks
+// the records with LZSS and copies each record whose version, checksum and
+// size are right over the one of file. Reports failure, and sets the
+// flags to those of a new file, when the magic or the version does not
+// match, when a record has an unknown tag or when one reaches past the
+// data. The records copied before the failure stay, as in the original.
+RESULT Saves_ReadScoreFile(READER *reader, SCORE_FILE *file);
+
+// Writes file as the original saves it: the header, then each record with
+// its checksum, packed with LZSS and encrypted.
+void Saves_WriteScoreFile(WRITER *writer, const SCORE_FILE *file);

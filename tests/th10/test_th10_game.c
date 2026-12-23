@@ -6,6 +6,7 @@
 #include "th10/data.h"
 #include "th10/game.h"
 #include "th10/loading.h"
+#include "th10/saves.h"
 #include "th10/scenes/title.h"
 
 #include "core/base/hook.h"
@@ -122,6 +123,7 @@ TEST(retail_data_boots_through_the_loading_screen_to_the_title)
     CHECK(title_vms > 0);
     CHECK_EQ_INT(sig_vms, 0);
     Game_Shutdown();
+    Saves_Free();
     Hook_Clear();
     Anm_ShutdownText();
     NullHost_CloseFiles();

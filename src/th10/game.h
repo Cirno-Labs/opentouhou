@@ -23,4 +23,6 @@ RESULT Game_Init(void);
 // first, then the draw chain. A reset tears the game down and starts it
 // again from boot. Returns false when the game quits.
 bool Game_Tick(const BUTTONS_SAMPLE *input);
+
+// Saves the progress (Progress_Save), then tears the game down.
 void Game_Shutdown(void);

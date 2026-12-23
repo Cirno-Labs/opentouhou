@@ -2,6 +2,7 @@
 
 #include "th10/anm.h"
 #include "th10/ascii.h"
+#include "th10/progress.h"
 #include "th10/sound.h"
 
 #include "core/base/log.h"
@@ -75,7 +76,9 @@ RESULT Loading_Register(void)
     MUST(Anm_LoadCached(M_TEXT_SLOT, "text.anm"));
     Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
     MUST(Anm_LoadCached(M_FRONT_SLOT, "front.anm"));
-    return Anm_LoadCached(M_BULLET_SLOT, "bullet.anm");
+    MUST(Anm_LoadCached(M_BULLET_SLOT, "bullet.anm"));
+    Progress_Load();
+    return OK;
 }
 
 bool Loading_IsDone(void)
