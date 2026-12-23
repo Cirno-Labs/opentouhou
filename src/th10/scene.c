@@ -59,12 +59,13 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_PAUSE] =
         SCENE_EDGES_OF({ .on = SCENE_EVENT_RESUME_GAME, .pop = true }),
     [SCENE_ENDING] = SCENE_EDGES_OF(
-        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_TITLE },
+        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_SCORE_ENTRY },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE }),
     [SCENE_GAME_OVER] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_ENTER_SCORE, .push = SCENE_SCORE_ENTRY }),
-    [SCENE_SCORE_ENTRY] =
-        SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_SCORE_ENTRY] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_RESUME_GAME, .pop = true },
+        { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE }),
 };
 
 // Names the modes of the main element: the boot, the loading screen, then
