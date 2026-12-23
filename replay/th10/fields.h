@@ -8,7 +8,10 @@
 // the gameplay RNG and effect_rng the effects' and ANM's, each its seed and
 // the count of values it generated. scene is the original's main mode,
 // screen, phase and cursor the title's (th10/menu.h), 0 without a title.
-// hints, bgm_volume and se_volume are the option menu's settings.
+// hints, bgm_volume and se_volume are the option menu's settings. The
+// game's columns, from stage to faith_decay, are 0 outside a game: frame
+// is the stage's calc, score in tens, power in twentieths, faith in tens,
+// faith_gauge the calcs left on its gauge and faith_decay its drain.
 #define TH10_CALC_FIELDS(X)                                                    \
     X(buttons, U32)                                                            \
     X(scene, I32)                                                              \
@@ -21,6 +24,15 @@
     X(hints, I32)                                                              \
     X(bgm_volume, I32)                                                         \
     X(se_volume, I32)                                                          \
+    X(stage, I32)                                                              \
+    X(frame, I32)                                                              \
+    X(score, I32)                                                              \
+    X(lives, I32)                                                              \
+    X(power, I32)                                                              \
+    X(continues, I32)                                                          \
+    X(faith, I32)                                                              \
+    X(faith_gauge, I32)                                                        \
+    X(faith_decay, I32)                                                        \
     X(game_speed, F32)                                                         \
     X(rng_seed, U32)                                                           \
     X(rng_generated, U32)                                                      \

@@ -24,6 +24,11 @@
 #define RETAIL_ADD_FPS_CALL 0x0041364e
 #define RETAIL_ADD_FORMATTED_MARKED 0x00401690
 
+// Game::Init's call of CallbackPair::RetireCallbacks, its last step, which
+// enables the game's update and draw tasks; the pair arrives in EAX.
+#define RETAIL_GAME_READY_CALL 0x00417c53
+#define RETAIL_RETIRE_CALLBACKS 0x00409e20
+
 // Functions, each followed by its size.
 // FrameTimer::GetDelta, which GameFrameAdvance reads the clock through.
 #define RETAIL_GET_TIME 0x00439540
@@ -106,14 +111,54 @@ static_assert(offsetof(RETAIL_TITLE, screen) == 0x1c);
 static_assert(offsetof(RETAIL_TITLE, selection) == 0x24);
 #define RETAIL_TITLE_PTR (*(RETAIL_TITLE *const *)RETAIL_TITLE_PTR_ADDRESS)
 
-// The run's choices in the game's globals at 0x474c44.
+// A FrameTimer: current is the whole part of elapsed.
 typedef struct {
-    uint8_t pad_00[0x24];
+    int32_t previous;
+    int32_t current;
+    float elapsed;
+    const float *speed;
+    uint32_t flags;
+} RETAIL_FRAME_TIMER;
+static_assert(sizeof(RETAIL_FRAME_TIMER) == 0x14);
+
+// The run's choices and counters in the game's globals at 0x474c44: the
+// score in tens, power in twentieths, faith in tens with its drain and its
+// gauge's timer.
+typedef struct {
+    int32_t score;
+    int16_t power;
+    uint8_t pad_06[0x02];
+    int32_t faith;
+    int32_t faith_decay;
+    RETAIL_FRAME_TIMER faith_gauge;
     int32_t character;
     int32_t shot_type;
-    uint8_t pad_2c[0x04];
+    int32_t lives;
     int32_t difficulty;
+    uint8_t pad_34[0x04];
+    int32_t stage;
+    uint8_t pad_3c[0x10];
+    int32_t continues;
 } RETAIL_GLOBALS;
+static_assert(offsetof(RETAIL_GLOBALS, faith_gauge) == 0x10);
 static_assert(offsetof(RETAIL_GLOBALS, character) == 0x24);
 static_assert(offsetof(RETAIL_GLOBALS, difficulty) == 0x30);
+static_assert(offsetof(RETAIL_GLOBALS, stage) == 0x38);
+static_assert(offsetof(RETAIL_GLOBALS, continues) == 0x4c);
 #define RETAIL_GLOBALS_AT ((const RETAIL_GLOBALS *)0x00474c44)
+
+// The game, at *0x477810: its update and draw tasks, the stage's timer,
+// and its flags, of which RETAIL_GAME_LOADING is set while its loading
+// thread runs.
+typedef struct {
+    uint8_t pad_00[0x08];
+    RETAIL_TASK *update_task;
+    RETAIL_TASK *draw_task;
+    RETAIL_FRAME_TIMER timer;
+    uint8_t pad_24[0x34];
+    uint32_t flags;
+} RETAIL_GAME;
+static_assert(offsetof(RETAIL_GAME, timer) == 0x10);
+static_assert(offsetof(RETAIL_GAME, flags) == 0x58);
+#define RETAIL_GAME_LOADING 0x4
+#define RETAIL_GAME_PTR (*(RETAIL_GAME *const volatile *)0x00477810)
