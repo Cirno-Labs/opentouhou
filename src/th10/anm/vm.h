@@ -174,7 +174,8 @@ struct ANM_VM {
     int32_t int_vars[ANM_INT_VAR_COUNT];
     float float_vars[ANM_FLOAT_VAR_COUNT];
     VEC3 pos;
-    VEC3 offset; // added to pos; opcode 83 moves it into pos
+    VEC3 offset; // where spawns and moves from outside the script place
+                 // it; added to pos; opcode 83 moves it into pos
     VEC3 origin; // a child's parent position, set on spawning
     ANM_VERTEX *strip; // the vertices of ANM_DRAW_MODE_STRIP, owned
     ANM_RING *ring; // the particles of ANM_DRAW_MODE_RING, owned

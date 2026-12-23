@@ -102,13 +102,13 @@ static void M_MoveRing(void)
         return;
     }
     const VEC3 screen = Playfield_ToScreen(m_Card.ring_pos);
-    vm->pos = screen;
+    vm->offset = screen;
     if (vm->prev_child != nullptr) {
         return;
     }
     for (ANM_VM *child = vm->next_child; child != nullptr;
          child = child->next_child) {
-        child->pos = screen;
+        child->offset = screen;
     }
 }
 

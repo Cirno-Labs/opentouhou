@@ -311,7 +311,7 @@ TEST(a_random_source_of_1_draws_effect_values_and_0_game_ones)
     M_End();
 }
 
-TEST(a_vm_spawned_at_a_position_eases_from_there)
+TEST(a_vm_spawned_at_a_position_eases_on_top_of_it)
 {
     M_Begin();
     const int32_t s = AnmBuilder_BeginScript(m_Anm, 0);
@@ -322,10 +322,11 @@ TEST(a_vm_spawned_at_a_position_eases_from_there)
     const VEC3 pos = { 40.0f, 10.0f, 0.0f };
     const ANM_ID id = Anm_SpawnAt(ANM_SPAWN_PRIMARY_BACK, M_SLOT, 0, 3, pos);
     ANM_VM *const vm = Anm_Find(id);
-    // Its first step eases it a tenth of the way from there: from the
-    // origin, x would be 10.
-    CHECK(vm->pos.x >= 40.0f && vm->pos.x < 50.0f);
-    CHECK(vm->pos.y >= 10.0f && vm->pos.y < 15.0f);
+    // The place goes into the offset, as the original's spawn writes it,
+    // and the first step eases the position a tenth of the way from 0.
+    CHECK(vm->offset.x == 40.0f && vm->offset.y == 10.0f);
+    CHECK(vm->pos.x > 9.0f && vm->pos.x <= 10.0f);
+    CHECK(vm->pos.y > 4.5f && vm->pos.y <= 5.0f);
     M_End();
 }
 

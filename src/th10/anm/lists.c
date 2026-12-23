@@ -97,10 +97,12 @@ static ANM_ID M_Spawn(
     ANM_VM *const vm = M_Allocate();
     vm->layer = layer;
     vm->game_random = game_random;
-    vm->pos = pos;
+    // The original places a spawned VM by its offset, as every later move
+    // of it from outside its script does.
+    vm->pos = (VEC3) {};
     vm->origin = (VEC3) {};
     vm->script_index = (int16_t)script;
-    vm->offset = (VEC3) {};
+    vm->offset = pos;
     vm->font_width = M_FONT_SIZE;
     vm->font_height = M_FONT_SIZE;
     Anm_ChangeScript(vm, slot, script);
