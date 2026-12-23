@@ -18,6 +18,8 @@
 // fastcall of (unused, 256-byte destination) that returns 1 when it read
 // DirectInput scan codes and 0 for virtual keys.
 #define RETAIL_PRACTICE_KEYBOARD_CALL 0x00431196
+// The spell record's call of it, which reads the keys typed there.
+#define RETAIL_SPELL_RECORD_KEYBOARD_CALL 0x004323c6
 #define RETAIL_UPDATE_KEYBOARD_STATE 0x0044b010
 // Title::LoadThread's read of g_Title before it enables the title's
 // update task, its last step.

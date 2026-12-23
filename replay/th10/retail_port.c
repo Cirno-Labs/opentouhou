@@ -140,19 +140,59 @@ static uint16_t __attribute__((fastcall)) M_ReadInput(const uint32_t set)
     return buttons;
 }
 
-// Gives the practice select the digit keys of the frame's word as
-// DirectInput scan codes: DIK_1 is 2.
+// Gives each keyboard code that core/input names its DirectInput DIK_
+// scan code.
+static const uint8_t m_ScanCodes[] = {
+    [0x04] = 0x1e, [0x05] = 0x30, [0x06] = 0x2e, [0x07] = 0x20, [0x08] = 0x12,
+    [0x09] = 0x21, [0x0a] = 0x22, [0x0b] = 0x23, [0x0c] = 0x17, [0x0d] = 0x24,
+    [0x0e] = 0x25, [0x0f] = 0x26, [0x10] = 0x32, [0x11] = 0x31, [0x12] = 0x18,
+    [0x13] = 0x19, [0x14] = 0x10, [0x15] = 0x13, [0x16] = 0x1f, [0x17] = 0x14,
+    [0x18] = 0x16, [0x19] = 0x2f, [0x1a] = 0x11, [0x1b] = 0x2d, [0x1c] = 0x15,
+    [0x1d] = 0x2c, [0x1e] = 0x02, [0x1f] = 0x03, [0x20] = 0x04, [0x21] = 0x05,
+    [0x22] = 0x06, [0x23] = 0x07, [0x24] = 0x08, [0x25] = 0x09, [0x26] = 0x0a,
+    [0x27] = 0x0b, [0x28] = 0x1c, [0x29] = 0x01, [0x2a] = 0x0e, [0x2b] = 0x0f,
+    [0x2c] = 0x39, [0x2d] = 0x0c, [0x2e] = 0x0d, [0x2f] = 0x1a, [0x30] = 0x1b,
+    [0x31] = 0x2b, [0x33] = 0x27, [0x34] = 0x28, [0x35] = 0x29, [0x36] = 0x33,
+    [0x37] = 0x34, [0x38] = 0x35, [0x55] = 0x37, [0xe0] = 0x1d, [0xe1] = 0x2a,
+    [0xe2] = 0x38, [0xe4] = 0x9d, [0xe5] = 0x36, [0xe6] = 0xb8,
+};
+
+// Fills destination as Input_UpdateKeyboardState does, holding the count
+// DirectInput scan codes of keys, and returns its 1 for scan codes.
+static int M_HoldKeys(
+    uint8_t *const destination, const uint8_t *const keys, const size_t count)
+{
+    memset(destination, 0, 256);
+    for (size_t i = 0; i < count; i++) {
+        destination[keys[i]] = 0x80;
+    }
+    return 1;
+}
+
+// Gives the practice select the digit keys of the frame's word: DIK_1 is
+// 2.
 static int __attribute__((fastcall)) M_UpdateKeyboardState(
     void *, uint8_t *const destination)
 {
-    memset(destination, 0, 256);
+    uint8_t keys[9];
+    size_t count = 0;
 #define M_DIGIT(field_, bit_, digit_)                                          \
     if ((m_Word & (bit_)) != 0) {                                              \
-        destination[1 + (digit_)] = 0x80;                                      \
+        keys[count++] = (uint8_t)(1 + (digit_));                               \
     }
     BUTTONS_DIGITS(M_DIGIT)
 #undef M_DIGIT
-    return 1;
+    return M_HoldKeys(destination, keys, count);
+}
+
+// Gives the spell record the frame's key, or none for a code that
+// m_ScanCodes lacks.
+static int __attribute__((fastcall)) M_UpdateTypedKeys(
+    void *, uint8_t *const destination)
+{
+    const uint16_t code = Retail_Key();
+    const uint8_t key = code < ARRAY_SIZE(m_ScanCodes) ? m_ScanCodes[code] : 0;
+    return M_HoldKeys(destination, &key, key != 0 ? 1 : 0);
 }
 
 // Brackets each calc from the one that activates the title, which also
@@ -241,6 +281,9 @@ static RESULT M_Hook(void *const context)
     MUST(Patch_Call(
         RETAIL_PRACTICE_KEYBOARD_CALL, RETAIL_UPDATE_KEYBOARD_STATE,
         (uintptr_t)M_UpdateKeyboardState));
+    MUST(Patch_Call(
+        RETAIL_SPELL_RECORD_KEYBOARD_CALL, RETAIL_UPDATE_KEYBOARD_STATE,
+        (uintptr_t)M_UpdateTypedKeys));
     return Patch_Call(
         RETAIL_READ_INPUT_CALL, RETAIL_READ_INPUT, (uintptr_t)M_ReadInput);
 }
