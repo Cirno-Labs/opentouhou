@@ -39,6 +39,7 @@ th10_lib = static_library(
   'player/character.c',
   'player/shot_type.c',
   'player/shots.c',
+  'playfield.c',
   'progress.c',
   'render.c',
   'replay.c',

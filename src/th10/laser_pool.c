@@ -5,6 +5,7 @@
 #include "th10/game_time.h"
 #include "th10/item_pool.h"
 #include "th10/player.h"
+#include "th10/playfield.h"
 #include "th10/render.h"
 #include "th10/sound.h"
 
@@ -37,9 +38,6 @@
 #define M_PLAY_RIGHT 192.0f
 #define M_PLAY_TOP 0.0f
 #define M_PLAY_BOTTOM 448.0f
-// Moves a laser from play area to screen pixels as it is drawn.
-#define M_SCREEN_X 224.0f
-#define M_SCREEN_Y 16.0f
 #define M_OWN_ANGLE -990.0f
 #define M_PLAYER_ANGLE 990.0f
 #define M_OWN_SPEED -999.0f
@@ -53,8 +51,6 @@ static const int32_t m_FirstScript[] = {
     0,   64,  80,  96,  112, 128, 144, 160, 176, 192, 208, 224, 275, 283,
     291, 299, 307, 347, 373, 315, 323, 331, 339, 240, 48,  374, 243,
 };
-
-static const VEC3 m_ScreenOffset = { M_SCREEN_X, M_SCREEN_Y, 0.0f };
 
 static LASER_POOL m_Pool;
 const LASER_POOL *const g_LaserPool = &m_Pool;
@@ -118,7 +114,7 @@ static void M_SpawnEffect(const int32_t script, const VEC3 pos)
         Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, BULLET_ANM_SLOT, script, 0);
     ANM_VM *const vm = Anm_Find(id);
     if (vm != nullptr) {
-        vm->pos = Vec3_Add(pos, m_ScreenOffset);
+        vm->pos = Playfield_ToScreen(pos);
     }
 }
 
@@ -716,9 +712,7 @@ static CHAIN_STATUS M_Update(void *const arg)
 
 static void M_DrawSprite(ANM_VM *const vm, const VEC3 pos)
 {
-    vm->pos.x = pos.x + M_SCREEN_X;
-    vm->pos.y = pos.y + M_SCREEN_Y;
-    vm->pos.z = pos.z;
+    vm->pos = Playfield_ToScreen(pos);
     Anm_DrawSprite(vm, Render_GetDraw());
 }
 

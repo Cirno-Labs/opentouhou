@@ -10,6 +10,7 @@
 #include "th10/item_pool.h"
 #include "th10/player/shot_type.h"
 #include "th10/player/shots.h"
+#include "th10/playfield.h"
 #include "th10/render.h"
 #include "th10/session.h"
 #include "th10/sound.h"
@@ -27,8 +28,6 @@
 
 #define M_CALC_PRIORITY 16
 #define M_DRAW_PRIORITY 22
-#define M_SCREEN_X 224.0f
-#define M_SCREEN_Y 16.0f
 #define M_BOX_DEPTH 5.0f
 #define M_GRAZE_REACH 24.0f
 // The play area that the player's position stays in, in hundredths.
@@ -109,11 +108,6 @@ static bool M_IsMarisaC(void)
     return character * SHOT_TYPE_COUNT + g_Session->run.shot_type == M_MARISA_C;
 }
 
-static VEC3 M_ToScreen(const VEC3 pos)
-{
-    return (VEC3) { pos.x + M_SCREEN_X, pos.y + M_SCREEN_Y, pos.z };
-}
-
 static PLAYER_BOX M_Box(const VEC3 pos, const VEC3 size)
 {
     return (PLAYER_BOX) {
@@ -179,7 +173,7 @@ static bool M_CanBeHit(const PLAYER *const player)
 static void M_Hit(PLAYER *const player)
 {
     player->state = PLAYER_HIT;
-    const VEC3 screen = M_ToScreen(player->pos);
+    const VEC3 screen = Playfield_ToScreen(player->pos);
     M_SpawnHitEffect(M_HIT_SCRIPT, screen);
     for (int32_t i = 0; i < M_HIT_SPARK_COUNT; i++) {
         M_SpawnHitEffect(M_HIT_SPARK_SCRIPT, screen);
@@ -356,7 +350,7 @@ static void M_Move(PLAYER *const player)
     if (marker == nullptr) {
         player->focus_vm = 0;
     } else {
-        marker->pos = M_ToScreen(player->pos);
+        marker->pos = Playfield_ToScreen(player->pos);
     }
     if (!player->focused && (step.x != 0 || step.y != 0)) {
         M_ShiftHistory(player);
@@ -502,7 +496,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
 {
     PLAYER *const player = &m_Player;
     if (player->state != PLAYER_DYING) {
-        player->vm.pos = M_ToScreen(player->pos);
+        player->vm.pos = Playfield_ToScreen(player->pos);
         Anm_DrawSprite(&player->vm, Render_GetDraw());
     }
     return CHAIN_CONTINUE;

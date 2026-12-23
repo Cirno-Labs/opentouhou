@@ -7,6 +7,7 @@
 #include "th10/game_time.h"
 #include "th10/gui.h"
 #include "th10/player.h"
+#include "th10/playfield.h"
 #include "th10/progress.h"
 #include "th10/render.h"
 #include "th10/session.h"
@@ -58,9 +59,6 @@
 // The progress from which the Extra stage's boss shows its second
 // background.
 #define M_EXTRA_PROGRESS 24
-// Moves a position in the play area to screen pixels.
-#define M_SCREEN_X 224.0f
-#define M_SCREEN_Y 16.0f
 
 // Holds the scripts of the stage's enemy ANM file that a card starts: the
 // background, its caption, -1 for none, and the effect over them.
@@ -103,11 +101,7 @@ static void M_MoveRing(void)
     if (vm == nullptr) {
         return;
     }
-    const VEC3 screen = {
-        m_Card.ring_pos.x + M_SCREEN_X,
-        m_Card.ring_pos.y + M_SCREEN_Y,
-        m_Card.ring_pos.z,
-    };
+    const VEC3 screen = Playfield_ToScreen(m_Card.ring_pos);
     vm->pos = screen;
     if (vm->prev_child != nullptr) {
         return;

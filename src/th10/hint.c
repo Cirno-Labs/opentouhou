@@ -2,6 +2,7 @@
 
 #include "th10/anm.h"
 #include "th10/player.h"
+#include "th10/playfield.h"
 #include "th10/session.h"
 #include "th10/settings.h"
 
@@ -26,8 +27,6 @@
 #define M_LARGE_SCRIPT 12
 #define M_SCALE_FRAMES 8
 #define M_FADE_REACH 32.0f
-#define M_SCREEN_X 224.0f
-#define M_SCREEN_Y 16.0f
 #define M_DEFAULT_TIME 300
 #define M_TEXT_COLOR COLOR_ARGB(0x00, 0xff, 0xff, 0xff)
 // Describe the tip that a death adds: it comes M_CAUTION_LEAD frames
@@ -459,11 +458,8 @@ void Hint_Update(void)
     if (stage > 0 && stage < HINT_STAGE_COUNT) {
         M_ShowDue(&m_Hint.stages[stage]);
     }
-    const VEC3 player = {
-        g_Player->pos.x + M_SCREEN_X,
-        g_Player->pos.y + M_SCREEN_Y,
-        0.0f,
-    };
+    const VEC3 player =
+        Playfield_ToScreen((VEC3) { g_Player->pos.x, g_Player->pos.y, 0.0f });
     for (int32_t i = 0; i < HINT_TEXT_COUNT; i++) {
         M_Fade(i, player);
     }

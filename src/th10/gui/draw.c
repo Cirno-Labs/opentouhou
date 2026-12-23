@@ -3,6 +3,7 @@
 #include "th10/ascii.h"
 #include "th10/gui/state.h"
 #include "th10/player.h"
+#include "th10/playfield.h"
 #include "th10/render.h"
 #include "th10/session.h"
 
@@ -31,7 +32,6 @@
 // Sets the width of the faith gauge per calc left on it.
 #define M_FAITH_GAUGE_SCALE 0.2923077f
 #define M_BOSS_GAUGE_WIDTH 342.0f
-#define M_MARKER_SCREEN_X 224.0f
 #define M_MARKER_Y 480.0f
 
 static GUI_DRAW m_Draw;
@@ -299,7 +299,7 @@ void Gui_StepMarker(const int16_t interrupt, const float x, const uint8_t alpha)
         m_Draw.marker.pending_interrupt = interrupt;
     }
     Anm_Step(&m_Draw.marker);
-    m_Draw.marker.pos.x = x + M_MARKER_SCREEN_X;
+    m_Draw.marker.pos.x = Playfield_ToScreen((VEC3) { x, 0.0f, 0.0f }).x;
     m_Draw.marker.pos.y = M_MARKER_Y;
     m_Draw.marker.color =
         (m_Draw.marker.color & 0x00ffffffu) | ((uint32_t)alpha << 24);

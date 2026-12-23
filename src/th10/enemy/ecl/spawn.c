@@ -1,6 +1,7 @@
 #include "th10/enemy/ecl/vars.h"
 #include "th10/enemy/ecl/vm.h"
 #include "th10/enemy/pool.h"
+#include "th10/playfield.h"
 #include "th10/render.h"
 #include "th10/stage.h"
 
@@ -8,9 +9,6 @@
 #include "stg/sse.h"
 
 #include <string.h>
-
-#define M_SCREEN_X 224.0f
-#define M_SCREEN_Y 16.0f
 
 // Returns where the position x, y from a 3D enemy at pos starts an enemy
 // of the play area: its point in the stage's space projected through the
@@ -23,9 +21,8 @@ static VEC3 M_Project(const VEC3 pos, const float x, const float y)
     const MAT4 identity = Mat4_Identity();
     VEC3 out = Sse_Vec3Project(
         world, &view->viewport, &view->projection, &view->view, &identity);
-    out.x -= M_SCREEN_X;
+    out = Playfield_FromScreen(out);
     out.z = 0.0f;
-    out.y -= M_SCREEN_Y;
     return out;
 }
 
