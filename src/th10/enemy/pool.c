@@ -305,3 +305,27 @@ ENEMY *EnemyPool_Spawn(const ENEMY_SPAWN *const spawn, const int32_t sub)
     m_Pool.spawned++;
     return enemy;
 }
+
+void Enemy_ShowSprite(ENEMY *const enemy, const int32_t slot, const bool shown)
+{
+    ASSERT(slot >= 0 && slot < ENEMY_SPRITE_COUNT);
+    ANM_VM *const vm = Anm_Find(enemy->sprites[slot]);
+    if (vm == nullptr) {
+        return;
+    }
+    vm->shown = shown;
+    if (vm->prev_child != nullptr) {
+        return;
+    }
+    for (ANM_VM *child = vm->next_child; child != nullptr;
+         child = child->next_child) {
+        child->shown = shown;
+    }
+}
+
+void Enemy_ShowSprites(ENEMY *const enemy, const bool shown)
+{
+    for (int32_t i = 0; i < ENEMY_SPRITE_COUNT; i++) {
+        Enemy_ShowSprite(enemy, i, shown);
+    }
+}

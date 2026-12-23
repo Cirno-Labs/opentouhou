@@ -12,6 +12,9 @@
 // The difficulties that pick an operand of the _DIFFICULTY opcodes; Extra
 // takes Lunatic's.
 #define M_DIFFICULTY_OPERANDS 4
+// The rank from which the _RANK_3 opcodes take their last operands, and
+// below whose negative their first.
+#define M_RANK_HIGH 0x200
 
 // Returns the shooter that operand 0 names.
 static BULLET_SHOOTER *M_Shooter(ENEMY *const enemy, ECL_INSTR *const instr)
@@ -236,5 +239,23 @@ ECL_STEP EnemyEcl_SetShotCountByDifficulty(
         EnemyEcl_GetIntArg(enemy, instr, M_DifficultyOperand(5));
     shooter->columns = (int16_t)columns;
     shooter->rows = (int16_t)rows;
+    return ECL_STEP_NEXT;
+}
+
+// Sets the shooter's columns and rows to operands 1 and 2 at a rank below
+// -512, 3 and 4 below 512, and 5 and 6 from there.
+ECL_STEP EnemyEcl_SetShotCountByRank3(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    BULLET_SHOOTER *const shooter = M_Shooter(enemy, instr);
+    const int32_t rank = g_Session->rank;
+    int32_t first = 1;
+    if (rank >= M_RANK_HIGH) {
+        first = 5;
+    } else if (rank >= -M_RANK_HIGH) {
+        first = 3;
+    }
+    shooter->columns = (int16_t)EnemyEcl_GetIntArg(enemy, instr, first);
+    shooter->rows = (int16_t)EnemyEcl_GetIntArg(enemy, instr, first + 1);
     return ECL_STEP_NEXT;
 }

@@ -144,3 +144,10 @@ ENEMY *EnemyPool_Spawn(const ENEMY_SPAWN *spawn, int32_t sub);
 
 // Makes enemy, or nullptr for none, the boss at index.
 void EnemyPool_AssignBoss(int32_t index, ENEMY *enemy);
+
+// Shows or hides sprite slot of enemy, and the children of its VM unless
+// that VM is a child itself.
+void Enemy_ShowSprite(ENEMY *enemy, int32_t slot, bool shown);
+
+// Shows or hides every sprite of enemy as Enemy_ShowSprite does.
+void Enemy_ShowSprites(ENEMY *enemy, bool shown);
