@@ -129,8 +129,8 @@ RESULT Replay_Register(REPLAY_MODE mode, const char *path);
 // 11, each calc's play buttons, which it takes from the live ones, and
 // every 30 calcs the frame rate. Playback sets the play buttons at
 // priority 11 to each recorded calc's, then to none once they run out,
-// and shows the recorded frame rate; while skip is held it runs 4 calcs a
-// frame. Does nothing without a session.
+// and from then on shows the recorded frame rate; while skip is held it
+// runs 4 calcs a frame. Does nothing without a session.
 void Replay_StartStage(void);
 
 // Returns whether playback played every input of its stage; false without
