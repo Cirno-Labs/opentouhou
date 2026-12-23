@@ -624,6 +624,31 @@ TEST(the_timer_shows_the_seconds_and_turns_at_ten)
     M_Teardown();
 }
 
+TEST(a_dialogue_hides_the_boss_bar_and_holds_the_timer)
+{
+    TH10_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Instr(&b, 2, GUI_MSG_OP_END, nullptr, 0);
+    M_StartScript("gui_msg_boss", &b);
+    Gui_ShowBossName();
+    M_ShowBoss(1.0f, 1000);
+    Gui_ShowBossSeconds(12);
+    const BUTTONS_SAMPLE none = {};
+    M_UpdateMsg(none);
+    CHECK(Gui_IsMsgRunning());
+    CHECK(g_Gui->boss.gauge == 0.0f);
+    CHECK(g_Gui->boss.name == 0);
+    CHECK_EQ_INT(g_Gui->boss.shown_seconds, -1);
+    M_UpdateMsg(none);
+    M_UpdateMsg(none);
+    CHECK(!Gui_IsMsgRunning());
+    CHECK_EQ_INT(g_Gui->boss.shown_seconds, 12);
+    M_UpdateMsg(none);
+    CHECK(g_Gui->boss.gauge == 0.025f);
+    CHECK(g_Gui->boss.name != 0);
+    M_Teardown();
+}
+
 TEST(the_marker_blinks_faster_and_fades_over_the_player)
 {
     M_Setup("gui_boss_marker", 0);

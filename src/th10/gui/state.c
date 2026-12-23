@@ -727,15 +727,26 @@ static void M_RunMarker(void)
     Gui_StepMarker(interrupt, marker->x, alpha);
 }
 
-static void M_RunBoss(void)
+// Shows the bar of a boss outside a dialogue; a dialogue hides it.
+static void M_RunBossBar(void)
 {
-    if (m_Gui.boss.present) {
+    if (m_Gui.boss.present && m_Gui.msg.script == nullptr) {
         M_ShowBossBar();
-        M_RunTimer();
-        M_RunMarker();
     } else {
         M_HideBoss();
     }
+}
+
+// Steps the timer of a boss outside a dialogue, and its marker.
+static void M_RunBoss(void)
+{
+    if (!m_Gui.boss.present) {
+        return;
+    }
+    if (m_Gui.msg.script == nullptr) {
+        M_RunTimer();
+    }
+    M_RunMarker();
 }
 
 static CHAIN_STATUS M_Update(void *const arg)
@@ -813,8 +824,9 @@ GUI_RESULT Gui_Update(void)
 {
     GUI_RESULT result = {};
     Gui_StepPanel(m_Gui.displayed_score);
-    M_RunBoss();
+    M_RunBossBar();
     M_RunMsg(&result);
+    M_RunBoss();
     FrameTimer_Tick(&m_Gui.timer, GameTime_GetSpeed());
     return result;
 }
