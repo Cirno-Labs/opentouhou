@@ -87,6 +87,8 @@ typedef struct LASER {
     int16_t color;
     // Counts the updates since it was cancelled; it is freed at 2.
     uint8_t cancelled;
+    // What a line laser was spawned with, which the pieces of a cut take.
+    LASER_SPAWN spawn;
     ANM_VM sprite;
     ANM_VM flare; // the glow at its start
 } LASER;
@@ -136,3 +138,23 @@ int32_t LaserPool_ClearCircle(VEC3 center, float radius);
 // Cancels the lasers as LaserPool_ClearCircle does, into items as
 // LaserPool_CancelToItems does.
 int32_t LaserPool_ClearCircleToItems(VEC3 center, float radius);
+
+// Cuts the lasers where a rectangle at center of size covers them. Each
+// laser is cut in pieces of 12 from 6 along it; each cut piece lays a
+// cancel sprite. A line laser keeps its first piece left whole, at least
+// 18 long, and the rest spawn as line lasers of their own; a beam keeps
+// its first whole piece unless its first is cut, and the rest fly off as
+// line lasers at speed 8. Returns how many pieces were cut.
+int32_t LaserPool_CutRect(VEC3 center, VEC3 size);
+
+// Cuts the lasers as LaserPool_CutRect does, and drops an ITEM_CANCEL at
+// each cut piece in the play area.
+int32_t LaserPool_CutRectToItems(VEC3 center, VEC3 size);
+
+// Cuts the lasers as LaserPool_CutRect does where a circle at center of
+// radius covers them.
+int32_t LaserPool_CutCircle(VEC3 center, float radius);
+
+// Cuts the lasers as LaserPool_CutCircle does, into items as
+// LaserPool_CutRectToItems does.
+int32_t LaserPool_CutCircleToItems(VEC3 center, float radius);
