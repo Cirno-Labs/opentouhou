@@ -1,6 +1,5 @@
 #include "th10/gui/state.h"
 
-#include "th10/ascii.h"
 #include "th10/buttons.h"
 #include "th10/engine_config.h"
 #include "th10/game_time.h"
@@ -21,6 +20,7 @@
 
 #define M_CALC_PRIORITY 0x18
 #define M_LAYER 15
+#define M_TEXT_SLOT 0 // text.anm
 #define M_FULL_POWER_SCRIPT 73
 #define M_EXTEND_SCRIPT 75
 #define M_FIRST_STAGE_SCRIPT 79
@@ -274,7 +274,7 @@ static void M_Focus(const GUI_MSG_SIDE speaker)
     for (int32_t i = 0; i < 2; i++) {
         ANM_VM *const vm = Anm_Find(m_Gui.msg.lines[i]);
         if (vm != nullptr) {
-            vm->pos = m_LinePositions[place];
+            Anm_PlaceAt(vm, m_LinePositions[place]);
         }
     }
     m_Gui.msg.second_line_next = false;
@@ -552,8 +552,8 @@ RESULT Gui_StartMsg(const int32_t index)
     m_Gui.msg.portraits[GUI_MSG_SIDE_BOSS] = 0;
     m_Gui.msg.text_box = 0;
     m_Gui.msg.boss_title = 0;
-    m_Gui.msg.lines[0] = M_Spawn(ASCII_SLOT, 0);
-    m_Gui.msg.lines[1] = M_Spawn(ASCII_SLOT, 1);
+    m_Gui.msg.lines[0] = M_Spawn(M_TEXT_SLOT, 0);
+    m_Gui.msg.lines[1] = M_Spawn(M_TEXT_SLOT, 1);
     return OK;
 }
 
