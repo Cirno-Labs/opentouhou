@@ -149,7 +149,7 @@ The verbs:
   stops at the goal, checked before each frame, or at EOF. EOF adds no
   tail and need not meet the goal; a later step can supply the tail.
   Continue prompts do not stop playback. Start fields, backend options,
-  pad, fps, date and clock lines are rejected. Extracting a segment
+  pad, key, fps, date and clock lines are rejected. Extracting a segment
   from a case requires checking its clock schedule first and preparing
   a relative button-only script. The recorder keeps its own clock;
   this command never searches or steers a seed.
@@ -735,6 +735,13 @@ host's pad press on the frame that it goes down, and a retail port may
 feed it to the original's pad read, as th07 and th08 do for the key
 configuration. A capture records the pad lines of
 its script, or in a live capture the pad buttons that the original read.
+Its `key FRAME NAME` lines hold a keyboard key by its binding name from
+a frame on, such as `key 600 i`, and `key FRAME none` releases it, for
+the keys that a game reads outside its bindings, as th10's spell record
+does for its unlock: the native backend reports the key as the host's
+key press on the frame that it goes down, and a retail port feeds it to
+the original's keyboard read. A capture records the key lines of its
+script; a live capture records none.
 
 `case.ini` holds the case format, the game and its version, the
 capturing backend, the columns version, the frame and row counts and a

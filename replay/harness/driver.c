@@ -451,12 +451,14 @@ RESULT Driver_Open(
     Arena_Create(&driver->arena, "harness driver", M_ARENA_SIZE);
     Array_Create(&driver->script.inputs, &g_HeapAllocator);
     Array_Create(&driver->script.pads, &g_HeapAllocator);
+    Array_Create(&driver->script.keys, &g_HeapAllocator);
     Array_Create(&driver->script.fps, &g_HeapAllocator);
     Array_Create(&driver->script.dates, &g_HeapAllocator);
     Array_Create(&driver->script.clocks, &g_HeapAllocator);
     Array_Create(&driver->script.starts, &g_HeapAllocator);
     Array_Create(&driver->recorded.inputs, &g_HeapAllocator);
     Array_Create(&driver->recorded.pads, &g_HeapAllocator);
+    Array_Create(&driver->recorded.keys, &g_HeapAllocator);
     Array_Create(&driver->recorded.fps, &g_HeapAllocator);
     Array_Create(&driver->recorded.dates, &g_HeapAllocator);
     Array_Create(&driver->recorded.clocks, &g_HeapAllocator);
@@ -539,6 +541,11 @@ uint32_t Driver_PadButtons(DRIVER *const driver, const uint32_t held)
         return held;
     }
     return Script_PadButtons(&driver->script, driver->frame);
+}
+
+uint16_t Driver_Key(const DRIVER *const driver)
+{
+    return driver->run->live ? 0 : Script_Key(&driver->script, driver->frame);
 }
 
 FPS Driver_Fps(DRIVER *const driver, const FPS measured)
@@ -949,6 +956,7 @@ RESULT Driver_EndFrame(DRIVER *const driver, const IMAGE *const screen)
             ? driver->live_pad
             : Script_PadButtons(&driver->script, driver->frame);
         Script_RecordPadButtons(&driver->recorded, driver->frame, pad);
+        Script_RecordKey(&driver->recorded, driver->frame, Driver_Key(driver));
     }
     driver->frame++;
     const PORT *const port = driver->port;
@@ -987,6 +995,13 @@ bool Driver_Done(const DRIVER *const driver)
             script->pads.items[script->pads.count - 1].frame;
         if (last_pad > last_input) {
             last_input = last_pad;
+        }
+    }
+    if (script->keys.count > 0) {
+        const uint32_t last_key =
+            script->keys.items[script->keys.count - 1].frame;
+        if (last_key > last_input) {
+            last_input = last_key;
         }
     }
     if (script->dates.count > 0) {

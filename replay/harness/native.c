@@ -56,13 +56,17 @@ typedef struct {
     uint32_t pad_held;
     bool pad_pending;
     INPUT_BINDING pad_press;
+    // Holds the key of the last frame, and whether the host reports it as
+    // a press to the frame's first tick.
+    uint16_t key_held;
+    bool key_pending;
     // Holds the last screen read back, whose pixels each shot reuses.
     IMAGE screen;
 } M_NATIVE;
 
 static M_NATIVE *m_Native;
 
-// The null host with the clocks and the pad presses below.
+// The null host with the clocks and the pad and key presses below.
 static HOST m_Host;
 
 static bool M_GetTickRate(float *const out)
@@ -100,6 +104,27 @@ static void M_UpdatePad(M_NATIVE *const native)
             .codes = { Input_JoyButton(button) },
         };
     }
+}
+
+static bool M_GetKeyPress(INPUT_BINDING *const out)
+{
+    if (m_Native->key_pending) {
+        *out = (INPUT_BINDING) {
+            .device = INPUT_DEVICE_KEYBOARD,
+            .count = 1,
+            .codes = { m_Native->key_held },
+        };
+    }
+    return m_Native->key_pending;
+}
+
+// Reports the frame's key as a press when it goes down in this frame, as
+// the SDL host reports one.
+static void M_UpdateKey(M_NATIVE *const native)
+{
+    const uint16_t key = Driver_Key(native->driver);
+    native->key_pending = key != 0 && key != native->key_held;
+    native->key_held = key;
 }
 
 static uint64_t M_GetWallClock(void)
@@ -238,6 +263,7 @@ static RESULT M_Start(M_NATIVE *const native)
     m_Host.get_tick_rate = M_GetTickRate;
     m_Host.get_wall_clock = M_GetWallClock;
     m_Host.get_pad_press = M_GetPadPress;
+    m_Host.get_key_press = M_GetKeyPress;
     Host_Use(&m_Host);
     MUST(NullHost_OpenFiles(nullptr, nullptr));
     MUST(SdlHost_MountData(
@@ -307,6 +333,7 @@ static RESULT M_Frame(M_NATIVE *const native)
     }
     M_UpdateRate(native);
     M_UpdatePad(native);
+    M_UpdateKey(native);
     native->port->hook(native->port->port.context, native->driver);
     native->drawing = Driver_WantsDraw(native->driver);
     if (native->drawing) {
@@ -315,6 +342,7 @@ static RESULT M_Frame(M_NATIVE *const native)
     const bool running = native->port->game->tick(native->input);
     NullHost_EndTick();
     native->pad_pending = false;
+    native->key_pending = false;
     if (native->drawing) {
         Gfx_EndTick();
     }

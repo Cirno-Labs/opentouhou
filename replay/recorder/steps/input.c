@@ -23,9 +23,9 @@ static RESULT M_CheckScript(
             || script->frames > (uint32_t)game->max_frames,
         "input needs a length from 1 to %d frames", game->max_frames);
     FAIL_IF(
-        script->pads.count != 0 || script->fps.count != 0
-            || script->dates.count != 0 || script->clocks.count != 0
-            || script->starts.count != 0
+        script->pads.count != 0 || script->keys.count != 0
+            || script->fps.count != 0 || script->dates.count != 0
+            || script->clocks.count != 0 || script->starts.count != 0
             || script->backend_options.clock != BACKEND_CLOCK_UNSET
             || script->backend_options.mods[0] != '\0',
         "input accepts only frames and input lines");

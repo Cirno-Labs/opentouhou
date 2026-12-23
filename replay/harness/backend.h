@@ -229,6 +229,10 @@ uint32_t Driver_Buttons(DRIVER *driver, uint32_t held);
 // the frame's.
 uint32_t Driver_PadButtons(DRIVER *driver, uint32_t held);
 
+// Returns the code of the keyboard key that the script holds on the
+// current frame, as INPUT_BINDING gives it, or 0. A live capture has none.
+uint16_t Driver_Key(const DRIVER *driver);
+
 // Returns the frame rate to show, which the backend measures on the frame
 // clock. A capture records measured and returns it; a replay returns the
 // recorded rate.

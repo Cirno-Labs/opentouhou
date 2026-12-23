@@ -57,6 +57,8 @@ static int32_t m_Frame;
 static M_INPUT m_Seen[M_FRAMES][2];
 // Holds the name of the pad press that each frame's tick saw, or "".
 static char m_Pads[M_FRAMES][INPUT_BINDING_NAME_SIZE];
+// Holds the name of the key press that each frame's tick saw, or "".
+static char m_Keys[M_FRAMES][INPUT_BINDING_NAME_SIZE];
 
 static RESULT M_Init(void)
 {
@@ -72,6 +74,10 @@ static bool M_Tick(const void *const input)
         INPUT_BINDING pad;
         if (Host_GetPadPress(&pad)) {
             Input_BindingName(pad, m_Pads[m_Frame]);
+        }
+        INPUT_BINDING key;
+        if (Host_GetKeyPress(&key)) {
+            Input_BindingName(key, m_Keys[m_Frame]);
         }
     }
     m_Frame++;
@@ -128,6 +134,7 @@ static int M_Capture(
     m_Frame = 0;
     memset(m_Seen, 0, sizeof(m_Seen));
     memset(m_Pads, 0, sizeof(m_Pads));
+    memset(m_Keys, 0, sizeof(m_Keys));
     const NATIVE_PORT port = {
         .port = {
             .game = &m_Game,
@@ -185,4 +192,16 @@ TEST(a_pad_button_going_down_is_pressed_once)
     CHECK_EQ_STR(m_Pads[1], "joy_button_2");
     CHECK_EQ_STR(m_Pads[2], "");
     CHECK_EQ_STR(m_Pads[3], "joy_button_7");
+}
+
+TEST(a_key_going_down_is_pressed_once)
+{
+    const char text[] = "frames 4\nkey 0 i\nkey 2 none\nkey 3 E\n";
+    CHECK_EQ_INT(
+        M_Capture("native_key", text, m_Bindings, ARRAY_SIZE(m_Bindings)), 0);
+    CHECK_EQ_INT(m_Frame, M_FRAMES);
+    CHECK_EQ_STR(m_Keys[0], "i");
+    CHECK_EQ_STR(m_Keys[1], "");
+    CHECK_EQ_STR(m_Keys[2], "");
+    CHECK_EQ_STR(m_Keys[3], "e");
 }

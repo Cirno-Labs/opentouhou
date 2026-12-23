@@ -11,7 +11,7 @@ harness_lib = static_library(
   implicit_include_directories: false,
   link_with: [
     core_archive_lib, core_image_lib, core_ini_lib, core_hash_lib, core_vfs_lib,
-    core_io_lib, core_args_lib, core_base_lib,
+    core_input_names_lib, core_io_lib, core_args_lib, core_base_lib,
   ],
   dependencies: [zlib, cc_libm],
 )
