@@ -28,7 +28,7 @@ typedef enum {
     PLAYER_HIT = 4,
 } PLAYER_STATE;
 
-// Tells what a box touched in Player_CheckHit.
+// Tells what a box touched in Player_CheckHit and Player_CheckLaserHit.
 typedef enum {
     PLAYER_CONTACT_NONE = 0,
     PLAYER_CONTACT_HIT = 1, // the hitbox
@@ -142,6 +142,12 @@ void Player_Update(void);
 // else PLAYER_CONTACT_GRAZE when it is within 24 of the player's position,
 // else PLAYER_CONTACT_NONE.
 PLAYER_CONTACT Player_CheckHit(VEC3 pos, VEC3 size);
+
+// Tests a laser band width wide, length long from origin along angle, as
+// Player_CheckHit does, but grazes within 1.5 widths of its middle line and
+// returns PLAYER_CONTACT_NONE, not a hit, while the player is invulnerable.
+PLAYER_CONTACT Player_CheckLaserHit(
+    VEC3 origin, float angle, float width, float length);
 
 // Returns Player_CalcShotDamage for the player.
 int32_t Player_CalcDamage(VEC3 pos, VEC3 size);

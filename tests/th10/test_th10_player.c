@@ -493,6 +493,32 @@ TEST(a_bomb_in_the_window_after_a_hit_saves_the_player)
     M_Teardown();
 }
 
+TEST(a_laser_hits_along_its_band_and_grazes_beside_it)
+{
+    M_Setup("laser_hit", 0);
+    M_Run((BUTTONS_SAMPLE) {}, 61);
+    const VEC3 pos = g_Player->pos;
+    const VEC3 origin = { pos.x - 50.0f, pos.y, 0.0f };
+    CHECK_EQ_INT(
+        Player_CheckLaserHit(origin, 0.0f, 10.0f, 40.0f), PLAYER_CONTACT_NONE);
+    const VEC3 below = { pos.x - 50.0f, pos.y + 12.0f, 0.0f };
+    CHECK_EQ_INT(
+        Player_CheckLaserHit(below, 0.0f, 10.0f, 100.0f), PLAYER_CONTACT_GRAZE);
+    const VEC3 far = { pos.x - 50.0f, pos.y + 20.0f, 0.0f };
+    CHECK_EQ_INT(
+        Player_CheckLaserHit(far, 0.0f, 10.0f, 100.0f), PLAYER_CONTACT_NONE);
+    // Invulnerable from the respawn, the player is not hit.
+    CHECK_EQ_INT(
+        Player_CheckLaserHit(origin, 0.0f, 10.0f, 100.0f), PLAYER_CONTACT_NONE);
+    M_Run((BUTTONS_SAMPLE) {}, 60);
+    const VEC3 above = { pos.x, pos.y - 50.0f, 0.0f };
+    CHECK_EQ_INT(
+        Player_CheckLaserHit(above, MATH_HALF_PI, 10.0f, 100.0f),
+        PLAYER_CONTACT_HIT);
+    CHECK_EQ_INT(g_Player->state, PLAYER_HIT);
+    M_Teardown();
+}
+
 TEST(options_follow_the_power_and_fire_homing_shots)
 {
     M_Setup("options", 40);
