@@ -485,3 +485,17 @@ TEST(kill_all_counts_a_frame_of_the_pool)
     CHECK(g_EnemyPool->frames.elapsed == before.elapsed + 1.0f);
     M_Teardown();
 }
+
+TEST(wait_msg_goes_on_while_no_dialogue_runs)
+{
+    const TH10_ECL_INSTR main[] = {
+        M_Int3(ECL_OP_WAIT_MSG, 0, 0, 0),
+        M_Int3(ECL_OP_SET_SCORE_MODE, 3, 0, 0),
+        m_Wait,
+        m_Delete,
+    };
+    Session_Reset();
+    M_Spawn("th10/enemy/ecl/world/wait_msg", main, 4);
+    CHECK_EQ_INT(g_Session->score_mode, 3);
+    M_Teardown();
+}
