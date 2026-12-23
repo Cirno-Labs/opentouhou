@@ -49,12 +49,20 @@ typedef struct {
     RESULT (*write_dialogue)(
         const uint8_t *data, size_t size, const JSON_VALUE *diff,
         WRITER *writer);
+    // A game whose endings lie in that container too gives the start of
+    // their names and their writer; the others leave both nullptr and
+    // patch data/end*.end.
+    const char *ending_prefix;
+    RESULT (*write_ending)(
+        const uint8_t *data, size_t size, const JSON_VALUE *diff,
+        WRITER *writer);
 } THCRAP_GAME;
 
 extern const THCRAP_GAME g_ThcrapGameTh06;
 extern const THCRAP_GAME g_ThcrapGameTh07;
 extern const THCRAP_GAME g_ThcrapGameTh08;
 extern const THCRAP_GAME g_ThcrapGameTh09;
+extern const THCRAP_GAME g_ThcrapGameTh10;
 
 // Returns the game with the id, or nullptr for a game without patches.
 const THCRAP_GAME *ThcrapGame_Find(const char *id);

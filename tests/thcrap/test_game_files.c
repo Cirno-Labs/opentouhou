@@ -103,6 +103,26 @@ TEST(th09_patches_keep_the_paths_of_v1_50a)
     M_CheckKinds(game, PATCH_FILE_IGNORED, ignored, ARRAY_SIZE(ignored));
 }
 
+TEST(th10_patches_keep_the_paths_of_v1_00a)
+{
+    const THCRAP_GAME *const game = &g_ThcrapGameTh10;
+    CHECK_EQ_STR(game->patch_game.build, "v1.00a");
+    CHECK_EQ_INT(game->patch_game.layout, PATCH_LAYOUT_PATHS);
+    static const char *const data[] = {
+        "stage01.ecl",  "stage01.std",       "st01_00.msg",    "e00.msg",
+        "front.anm",    "text.anm",          "title.anm",      "title_v.anm",
+        "ascii.anm",    "sig.anm",           "st01logo.anm",   "st07logo.anm",
+        "musiccmt.txt", "front/front00.png", "th10_0100a.ver",
+    };
+    M_CheckKinds(game, PATCH_FILE_DATA, data, ARRAY_SIZE(data));
+    static const char *const ignored[] = {
+        "bullet.anm",
+        "pl00.anm",
+        "stgenm01.anm",
+    };
+    M_CheckKinds(game, PATCH_FILE_IGNORED, ignored, ARRAY_SIZE(ignored));
+}
+
 TEST(a_nested_path_falls_back_to_its_archive_name)
 {
     // thcrap's lang_en ships data/title/th07logo.jpg flat, as "th07logo.jpg",
@@ -111,6 +131,7 @@ TEST(a_nested_path_falls_back_to_its_archive_name)
         &g_ThcrapGameTh07,
         &g_ThcrapGameTh08,
         &g_ThcrapGameTh09,
+        &g_ThcrapGameTh10,
     };
     for (size_t i = 0; i < ARRAY_SIZE(games); i++) {
         const THCRAP_GAME *const game = games[i];

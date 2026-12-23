@@ -6,10 +6,8 @@
 #include <string.h>
 
 static const THCRAP_GAME *const m_Games[] = {
-    &g_ThcrapGameTh06,
-    &g_ThcrapGameTh07,
-    &g_ThcrapGameTh08,
-    &g_ThcrapGameTh09,
+    &g_ThcrapGameTh06, &g_ThcrapGameTh07, &g_ThcrapGameTh08,
+    &g_ThcrapGameTh09, &g_ThcrapGameTh10,
 };
 
 const THCRAP_GAME *ThcrapGame_Find(const char *const id)

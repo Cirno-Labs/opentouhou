@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 // Lays the images of thcrap's patches over the images that the ANM files
-// of th07 to th09 embed, as thcrap does: in the ANM file, in the embedded
+// of th07 to th10 embed, as thcrap does: in the ANM file, in the embedded
 // image's own pixel format, sprite by sprite.
 
 // Names one image that an ANM file embeds.

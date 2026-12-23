@@ -49,10 +49,12 @@ static RESULT M_ReadText(
         key = (uint8_t)(key + step);
         step = (uint8_t)(step + M_TEXT_STEP_STEP);
     }
-    return FAIL("TH09 dialogue text runs past its instruction");
+    return FAIL("dialogue text runs past its instruction");
 }
 
-static RESULT M_ReadScript(READER *const reader, MSG_SCRIPT *const script)
+static RESULT M_ReadScript(
+    READER *const reader, const THCRAP_MSG_FORMAT *const format,
+    MSG_SCRIPT *const script)
 {
     M_INSTRS instrs;
     Array_Create(&instrs, &g_HeapAllocator);
@@ -69,7 +71,7 @@ static RESULT M_ReadScript(READER *const reader, MSG_SCRIPT *const script)
         uint8_t args[UINT8_MAX];
         Reader_ReadBytes(reader, args, size);
         result = Reader_Result(reader);
-        if (IS_OK(result) && instr.opcode == M_TEXT_OP) {
+        if (IS_OK(result) && format->is_auto_line(instr.opcode)) {
             result = M_ReadText(args, size, &instr.text);
         }
         if (!IS_OK(result)) {
@@ -87,16 +89,17 @@ static RESULT M_ReadScript(READER *const reader, MSG_SCRIPT *const script)
 }
 
 static RESULT M_Read(
-    const uint8_t *const data, const size_t size, MSG_FILE *const file)
+    const uint8_t *const data, const size_t size,
+    const THCRAP_MSG_FORMAT *const format, MSG_FILE *const file)
 {
-    FAIL_IF(size > INT32_MAX, "TH09 dialogue exceeds its offset range");
+    FAIL_IF(size > INT32_MAX, "dialogue exceeds its offset range");
     READER reader;
     Reader_OpenBuffer(&reader, data, size, nullptr);
     const int32_t count = Reader_ReadI32(&reader);
     MUST(Reader_Result(&reader));
     FAIL_IF(
         count < 0 || (size_t)count > Reader_Remaining(&reader) / 8,
-        "Invalid TH09 dialogue script table");
+        "Invalid dialogue script table");
     file->count = count;
     file->scripts = Mem_AllocArrZ((size_t)count, sizeof(MSG_SCRIPT));
     const size_t header_size = 4 + (size_t)count * 8;
@@ -108,9 +111,9 @@ static RESULT M_Read(
         }
         FAIL_IF(
             offset < header_size || offset >= size,
-            "TH09 dialogue script %d has an invalid offset", i);
+            "dialogue script %d has an invalid offset", i);
         Reader_Seek(&reader, offset);
-        MUST(M_ReadScript(&reader, &file->scripts[i]), "script %d", i);
+        MUST(M_ReadScript(&reader, format, &file->scripts[i]), "script %d", i);
     }
     return OK;
 }
@@ -122,7 +125,7 @@ static RESULT M_WriteText(const MSG_INSTR *const instr, WRITER *const writer)
     const size_t prefix = instr->removes_note ? 1 : 0;
     FAIL_IF(
         length + prefix >= UINT8_MAX,
-        "TH09 dialogue line exceeds its instruction size");
+        "dialogue line exceeds its instruction size");
     Writer_WriteU16(writer, (uint16_t)instr->time);
     Writer_WriteU8(writer, instr->opcode);
     Writer_WriteU8(writer, (uint8_t)(length + prefix + 1));
@@ -143,7 +146,8 @@ static RESULT M_WriteText(const MSG_INSTR *const instr, WRITER *const writer)
 }
 
 static RESULT M_Write(
-    const uint8_t *const data, const MSG_FILE *const file, WRITER *const writer)
+    const uint8_t *const data, const MSG_FILE *const file,
+    const THCRAP_MSG_FORMAT *const format, WRITER *const writer)
 {
     const size_t start = Writer_Tell(writer);
     Writer_WriteBytes(writer, data, 4 + (size_t)file->count * 8);
@@ -153,11 +157,11 @@ static RESULT M_Write(
             continue;
         }
         const size_t offset = Writer_Tell(writer) - start;
-        FAIL_IF(offset > UINT32_MAX, "TH09 dialogue exceeds its offset range");
+        FAIL_IF(offset > UINT32_MAX, "dialogue exceeds its offset range");
         for (int32_t j = 0; j < script->count; j++) {
             const MSG_INSTR *const instr = &script->instrs[j];
             const uint8_t *const source = data + instr->value;
-            if (instr->opcode == M_TEXT_OP) {
+            if (format->is_auto_line(instr->opcode)) {
                 char *original = nullptr;
                 MUST(M_ReadText(source + 4, source[3], &original));
                 const bool unchanged =
@@ -178,16 +182,23 @@ static RESULT M_Write(
     return Writer_Result(writer);
 }
 
+RESULT ThcrapMsg09_WriteAs(
+    const uint8_t *const data, const size_t size, const JSON_VALUE *const diff,
+    const THCRAP_MSG_FORMAT *const format, WRITER *const writer)
+{
+    MSG_FILE file = {};
+    RESULT result = M_Read(data, size, format, &file);
+    if (IS_OK(result)) {
+        ThcrapScriptDiff_ApplyMsg(file.scripts, file.count, diff, *format);
+        result = M_Write(data, &file, format, writer);
+    }
+    Msg_Free(&file);
+    return result;
+}
+
 RESULT ThcrapMsg09_Write(
     const uint8_t *const data, const size_t size, const JSON_VALUE *const diff,
     WRITER *const writer)
 {
-    MSG_FILE file = {};
-    RESULT result = M_Read(data, size, &file);
-    if (IS_OK(result)) {
-        ThcrapScriptDiff_ApplyMsg(file.scripts, file.count, diff, m_Format);
-        result = M_Write(data, &file, writer);
-    }
-    Msg_Free(&file);
-    return result;
+    return ThcrapMsg09_WriteAs(data, size, diff, &m_Format, writer);
 }

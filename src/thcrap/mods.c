@@ -502,8 +502,13 @@ static M_SCRIPT M_GetScriptKind(
     }
     const char *const slash = strrchr(path, '/');
     const char *const name = slash != nullptr ? slash + 1 : path;
-    if (game->write_dialogue != nullptr && game->msg_suffix != nullptr
-        && Str_EndsWith(name, game->msg_suffix)) {
+    const bool in_container =
+        game->msg_suffix != nullptr && Str_EndsWith(name, game->msg_suffix);
+    if (game->write_ending != nullptr && in_container
+        && Str_StartsWith(name, game->ending_prefix)) {
+        return M_SCRIPT_ENDING;
+    }
+    if (game->write_dialogue != nullptr && in_container) {
         return M_SCRIPT_DIALOGUE;
     }
     if (game->msg_format != nullptr && Str_StartsWith(name, "msg")
@@ -636,6 +641,22 @@ static RESULT M_WriteDialogue(
     return OK;
 }
 
+// Writes the size bytes of the ending script data with diff applied.
+static RESULT M_WriteEnding(
+    const THCRAP_GAME *const game, const uint8_t *const data, const size_t size,
+    const JSON_VALUE *const diff, WRITER *const writer)
+{
+    if (game->write_ending != nullptr) {
+        return game->write_ending(data, size, diff, writer);
+    }
+    size_t patched_size = 0;
+    uint8_t *const patched =
+        ThcrapScriptDiff_ApplyEnd(data, size, diff, &patched_size);
+    Writer_WriteBytes(writer, patched, patched_size);
+    Mem_Free(patched);
+    return OK;
+}
+
 // Opens the script at path below this source with the jdiff of name
 // applied.
 static RESULT M_OpenScript(
@@ -655,11 +676,7 @@ static RESULT M_OpenScript(
     if (M_GetScriptKind(source->game, path) == M_SCRIPT_DIALOGUE) {
         result = M_WriteDialogue(source->game, data, size, diff, &writer);
     } else {
-        size_t patched_size = 0;
-        uint8_t *const patched =
-            ThcrapScriptDiff_ApplyEnd(data, size, diff, &patched_size);
-        Writer_WriteBytes(&writer, patched, patched_size);
-        Mem_Free(patched);
+        result = M_WriteEnding(source->game, data, size, diff, &writer);
     }
     Arena_Free(&arena);
     Mem_Free(data);

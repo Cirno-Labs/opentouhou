@@ -5,7 +5,7 @@ mods_dir = 'patches'
 
 # The games that the adapter has a table for (game/<id>.c). Their web
 # pages offer the English patch.
-mods_games = ['th06', 'th07', 'th08', 'th09']
+mods_games = ['th06', 'th07', 'th08', 'th09', 'th10']
 
 # thcrap/patch's selection and manager need core/base, core/hash, core/io,
 # core/ini, core/json and core/os, so that othpatch can link them without

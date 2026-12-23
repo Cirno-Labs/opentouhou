@@ -129,6 +129,7 @@ foreach game, table : {
   'th07': 'g_ThcrapGameTh07',
   'th08': 'g_ThcrapGameTh08',
   'th09': 'g_ThcrapGameTh09',
+  'th10': 'g_ThcrapGameTh10',
 }
   test(
     'thcrap/game_strings/' + game,

@@ -22,6 +22,20 @@
 
 static const uint8_t m_Msg09Fixture[] = { MSG09_FIXTURE_BYTES };
 
+// A th10 script of one text instruction, "a" in its encoding, a wait of
+// 60 frames and the end: of a dialogue file, opcodes 16 and 10, and of an
+// ending file, opcodes 3 and 5.
+// clang-format off
+#define M_TH10_SCRIPT(text_op, wait_op) \
+    1, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, \
+    10, 0, text_op, 2, 0x16, 0x7e, \
+    10, 0, wait_op, 4, 60, 0, 0, 0, \
+    20, 0, 0, 0
+// clang-format on
+
+static const uint8_t m_Th10Dialogue[] = { M_TH10_SCRIPT(16, 10) };
+static const uint8_t m_Th10Ending[] = { M_TH10_SCRIPT(3, 5) };
+
 // Holds a game folder with its own files below the mods: the test
 // directory is the program folder of a portable installation, the game's
 // files are in its "game" folder and the mods in its mods folder. Write
@@ -785,5 +799,65 @@ TEST(th09_character_dialogue_jdiff_is_mounted)
     CHECK_EQ_INT((uint8_t)bytes[31] ^ 0x77, 0x15);
     CHECK_EQ_INT((uint8_t)bytes[32] ^ 0x7e, 'T');
     Mem_Free(bytes);
+    M_End(&game);
+}
+
+// Writes the size bytes of data as the game file name of game.
+static void M_WriteGameFile(
+    const M_GAME *const game, const char *const name, const uint8_t *const data,
+    const size_t size)
+{
+    char *const path = Str_Format("%s/game/%s", game->dir, name);
+    TestDir_Write(path, data, size);
+    Mem_Free(path);
+}
+
+// Checks that the file name of game holds the size bytes of expected.
+static void M_CheckSame(
+    M_GAME *const game, const char *const name, const uint8_t *const expected,
+    const size_t size)
+{
+    size_t read_size;
+    char *const bytes = M_Read(game, name, &read_size);
+    CHECK(read_size == size);
+    CHECK(memcmp(bytes, expected, size) == 0);
+    Mem_Free(bytes);
+}
+
+// Checks that the file name of game replaces the text of the size bytes of
+// original with "Translated", the instruction of opcode at byte 12.
+static void M_CheckTranslated(
+    M_GAME *const game, const char *const name, const uint8_t *const original,
+    const size_t size, const uint8_t opcode)
+{
+    size_t read_size;
+    char *const bytes = M_Read(game, name, &read_size);
+    CHECK(read_size > size);
+    CHECK(memcmp(bytes, original, 12) == 0);
+    CHECK_EQ_INT((uint8_t)bytes[14], opcode);
+    CHECK_EQ_INT((uint8_t)bytes[15], strlen("Translated") + 2);
+    Mem_Free(bytes);
+}
+
+TEST(th10_dialogue_and_ending_jdiffs_patch_their_own_text_ops)
+{
+    M_GAME game;
+    M_Begin(&game, "msg10_jdiff");
+    M_WriteGameFile(
+        &game, "st01_00.msg", m_Th10Dialogue, sizeof(m_Th10Dialogue));
+    M_WriteGameFile(&game, "e00.msg", m_Th10Ending, sizeof(m_Th10Ending));
+    // An ending's file takes the ending's opcodes, so that the text of a
+    // dialogue's opcode is no line there.
+    M_WriteGameFile(&game, "e01.msg", m_Th10Dialogue, sizeof(m_Th10Dialogue));
+    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
+    const char *const diff = "{'0': {'10_0': ['Translated']}}";
+    PatchBuilder_Write(game.mods_dir, "a/one/th10/st01_00.msg.jdiff", diff);
+    PatchBuilder_Write(game.mods_dir, "a/one/th10/e00.msg.jdiff", diff);
+    PatchBuilder_Write(game.mods_dir, "a/one/th10/e01.msg.jdiff", diff);
+    CHECK(M_Mount(&game, "th10"));
+    M_CheckTranslated(
+        &game, "st01_00.msg", m_Th10Dialogue, sizeof(m_Th10Dialogue), 16);
+    M_CheckTranslated(&game, "e00.msg", m_Th10Ending, sizeof(m_Th10Ending), 3);
+    M_CheckSame(&game, "e01.msg", m_Th10Dialogue, sizeof(m_Th10Dialogue));
     M_End(&game);
 }
