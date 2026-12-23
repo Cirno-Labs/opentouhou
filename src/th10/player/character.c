@@ -568,6 +568,16 @@ RESULT Player_Register(void)
     return OK;
 }
 
+void Player_StartStage(void)
+{
+    PLAYER *const player = &m_Player;
+    player->state = PLAYER_ALIVE;
+    FrameTimer_Set(&player->fire_timer, -1);
+    FrameTimer_Reset(&player->state_timer);
+    FrameTimer_Reset(&player->focus_timer);
+    Anm_Remove(&player->focus_vm);
+}
+
 void Player_Remove(void)
 {
     PLAYER *const player = &m_Player;

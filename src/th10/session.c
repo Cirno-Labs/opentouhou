@@ -114,6 +114,11 @@ void Session_SetDemo(const bool in_demo)
     m_Session.run.in_demo = in_demo;
 }
 
+void Session_SetStageCleared(const bool cleared)
+{
+    m_Session.run.stage_cleared = cleared;
+}
+
 const SESSION_STAGE_ROUTE *Session_GetRoute(void)
 {
     return Session_GetStageRoute(m_Session.run.stage);

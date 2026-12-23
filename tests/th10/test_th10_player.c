@@ -397,6 +397,21 @@ TEST(the_player_flies_in_then_stops_at_the_right_edge)
     M_Teardown();
 }
 
+TEST(a_next_stage_keeps_the_place_of_the_player)
+{
+    M_Setup("next_stage", 0);
+    M_Run((BUTTONS_SAMPLE) { .right = true }, 90);
+    const PLAYER_POINT place = g_Player->fixed_pos;
+    Player_StartStage();
+    CHECK_EQ_INT(g_Player->state, PLAYER_ALIVE);
+    CHECK_EQ_INT(g_Player->fixed_pos.x, place.x);
+    CHECK_EQ_INT(g_Player->fixed_pos.y, place.y);
+    CHECK_EQ_INT(g_Player->fire_timer.current, -1);
+    CHECK_EQ_INT(g_Player->state_timer.current, 0);
+    CHECK_EQ_INT(g_Player->focus_timer.current, 0);
+    M_Teardown();
+}
+
 TEST(focus_and_diagonals_take_their_own_speeds)
 {
     M_Setup("focus_speeds", 0);
