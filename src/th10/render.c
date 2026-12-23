@@ -50,7 +50,9 @@ static const M_LAYER_DRAW m_LayerDraws[] = {
 typedef struct {
     RENDER_CAMERA cameras[RENDER_STAGE_COUNT];
     RENDER_STAGE selected;
+    bool fog;
     ANM_DRAW draw; // through the selected stage
+    GFX_VIEW world_view; // through the selected stage's camera
     uint32_t clear_color;
     VEC2 shake;
 } M_STATE;
@@ -61,6 +63,16 @@ static CHAIN_ELEM m_FrameEndElem;
 static CHAIN_ELEM m_UpdatePrimaryElem;
 static CHAIN_ELEM m_UpdateSecondaryElem;
 static CHAIN_ELEM m_LayerElems[ARRAY_SIZE(m_LayerDraws)];
+
+static GFX_COLOR M_Rgba(const uint32_t color)
+{
+    return (GFX_COLOR) {
+        (uint8_t)(color >> 16),
+        (uint8_t)(color >> 8),
+        (uint8_t)color,
+        (uint8_t)(color >> 24),
+    };
+}
 
 void Render_Reset(void)
 {
@@ -78,6 +90,7 @@ void Render_Reset(void)
     screen->viewport = (VIEWPORT) { 0.0f, 0.0f, 640.0f, 480.0f, 0.0f, 1.0f };
     m_State.clear_color = COLOR_ARGB(0xff, 0x00, 0x00, 0x00);
     m_State.shake = (VEC2) {};
+    m_State.fog = false;
     Render_Select(RENDER_STAGE_SCREEN);
 }
 
@@ -99,17 +112,36 @@ void Render_Select(const RENDER_STAGE stage)
             .projection =
                 Mat4_PerspectiveFovLH(camera->fov, aspect, M_NEAR, M_FAR),
             .viewport = *viewport,
+            .fog = {
+                .enabled = m_State.fog,
+                .mode = GFX_FOG_PER_VERTEX,
+                .begin = camera->fog_near,
+                .end = camera->fog_far,
+                .color = M_Rgba(camera->fog_color),
+            },
             .id = ANM_VIEW_WORLD,
         },
         .right = Vec3_Normalize(Vec3_Cross(camera->direction, camera->up)),
         .origin = camera->origin,
     };
     Anm_SetCamera(&anm_camera);
+    m_State.world_view = anm_camera.view;
     const uint32_t id =
         stage == RENDER_STAGE_PLAY_AREA ? ANM_VIEW_PLAY_AREA : ANM_VIEW_SCREEN;
     m_State.draw = Anm_GetScreenDraw();
     m_State.draw.view = Anm_GetScreenView(*viewport, id);
     m_State.selected = stage;
+}
+
+void Render_SetFog(const bool enabled)
+{
+    m_State.fog = enabled;
+    Render_Select(m_State.selected);
+}
+
+const GFX_VIEW *Render_GetWorldView(void)
+{
+    return &m_State.world_view;
 }
 
 const ANM_DRAW *Render_GetDraw(void)
@@ -136,14 +168,7 @@ static CHAIN_STATUS M_Frame(void *const arg)
 {
     Anm_ResetColorModulation();
     Render_Select(RENDER_STAGE_SCREEN);
-    const uint32_t color = m_State.clear_color;
-    const GFX_COLOR rgba = {
-        (uint8_t)(color >> 16),
-        (uint8_t)(color >> 8),
-        (uint8_t)color,
-        (uint8_t)(color >> 24),
-    };
-    Gfx_Clear(GFX_CLEAR_COLOR, rgba);
+    Gfx_Clear(GFX_CLEAR_COLOR, M_Rgba(m_State.clear_color));
     return CHAIN_CONTINUE;
 }
 

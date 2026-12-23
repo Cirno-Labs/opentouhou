@@ -8,6 +8,7 @@
 #include "th10/game_time.h"
 #include "th10/render.h"
 
+#include "core/base/color.h"
 #include "core/base/memory.h"
 #include "core/gfx.h"
 #include "core/math/common.h"
@@ -153,5 +154,29 @@ TEST(layers_draw_through_the_stage_their_element_selects)
     CHECK(M_ScissorIs(2, 32.0f, 16.0f, 384.0f, 448.0f));
     CHECK(M_ScissorIs(3, 0.0f, 0.0f, 640.0f, 480.0f));
     CHECK(M_ScissorIs(4, 0.0f, 0.0f, 640.0f, 480.0f));
+    M_Teardown();
+}
+
+TEST(world_quads_take_the_fog_of_their_camera_while_it_is_on)
+{
+    M_Setup("fog");
+    RENDER_CAMERA *const camera = Render_GetCamera(RENDER_STAGE_PLAY_AREA);
+    camera->direction = (VEC3) { 0.0f, 0.0f, -1.0f };
+    camera->fog_near = 200.0f;
+    camera->fog_far = 900.0f;
+    camera->fog_color = COLOR_ARGB(0x00, 0x10, 0x20, 0x30);
+    const ANM_ID id = Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, M_SLOT, 0, 3);
+    Anm_Find(id)->draw_mode = ANM_DRAW_MODE_WORLD;
+    Render_SetFog(true);
+    M_RunFrame();
+    const GFX_FOG *const fog = &GfxRecorder_Quad(0)->view.fog;
+    CHECK(fog->enabled);
+    CHECK_EQ_INT(fog->mode, GFX_FOG_PER_VERTEX);
+    CHECK(fog->begin == 200.0f && fog->end == 900.0f);
+    CHECK_EQ_INT(fog->color.red, 0x10);
+    CHECK_EQ_INT(fog->color.blue, 0x30);
+    Render_SetFog(false);
+    M_RunFrame();
+    CHECK(!GfxRecorder_Quad(0)->view.fog.enabled);
     M_Teardown();
 }
