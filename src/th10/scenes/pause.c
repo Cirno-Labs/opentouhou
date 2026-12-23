@@ -11,28 +11,23 @@
 #include <string.h>
 
 #define M_CALC_PRIORITY 1
-// Is front.anm's slot, as th10/loading loads it.
-#define M_FRONT_SLOT 6
-#define M_LAYER 15
-#define M_BACKGROUND_SCRIPT 121
-// Name the children of the background that confirm an entry.
-#define M_QUIT_CHILD 116
-#define M_RETRY_CHILD 117
-#define M_YES_CHILD 119
-#define M_NO_CHILD 120
-// Name the interrupts of the background: the first entry of the menu, the
-// question, and its first answer.
-#define M_MENU_INTERRUPT 7
-#define M_QUESTION_INTERRUPT 14
-#define M_ANSWER_INTERRUPT 15
-#define M_CHOSEN_INTERRUPT 6
-#define M_CLOSE_INTERRUPT 1
-
-#define M_OPEN_FRAMES 10
-#define M_QUESTION_FRAMES 20
-#define M_ANSWER_FRAMES 30
-#define M_RESOLVE_FRAMES 20
-#define M_CLOSE_FRAMES 12
+#define M_FRONT_SLOT 6 // front.anm, which th10/loading loads
+#define M_LAYER 15 // of the menu's sprites
+#define M_BACKGROUND_SCRIPT 121 // the menu's background in front.anm
+#define M_QUIT_CHILD 116 // the background's child that confirms a return
+#define M_RETRY_CHILD 117 // the background's child that confirms a retry
+#define M_YES_CHILD 119 // the background's child that confirms a yes
+#define M_NO_CHILD 120 // the background's child that confirms a no
+#define M_MENU_INTERRUPT 7 // highlights entry 0; entry n takes 7 + n
+#define M_QUESTION_INTERRUPT 14 // shows the question
+#define M_ANSWER_INTERRUPT 15 // highlights answer 0; answer n takes 15 + n
+#define M_CHOSEN_INTERRUPT 6 // marks a child as chosen
+#define M_CLOSE_INTERRUPT 1 // closes the background
+#define M_OPEN_FRAMES 10 // until the menu takes input
+#define M_QUESTION_FRAMES 20 // after a choice, until the question shows
+#define M_ANSWER_FRAMES 30 // after a choice, until the answers take input
+#define M_RESOLVE_FRAMES 20 // after an answer, until it applies
+#define M_CLOSE_FRAMES 12 // after the close, until the menu ends
 
 typedef enum {
     M_RESUME = 0,
