@@ -2,6 +2,7 @@
 
 #include "th10/anm.h"
 #include "th10/enemy/pool.h"
+#include "th10/player.h"
 #include "th10/session.h"
 
 #include "core/base/assert.h"
@@ -46,9 +47,13 @@ static VEC3 M_BossPos(void)
     return boss->final.pos;
 }
 
-static void M_Pending(const int32_t var)
+// Returns the script of the enemy's sprite 0, which must be set: the
+// original reads it without a check (0x004121A8).
+static int32_t M_SpriteScript(const ENEMY *const enemy)
 {
-    LOG_FATAL("ECL variable %d is not read yet", var);
+    const ANM_VM *const vm = Anm_Find(enemy->sprites[0]);
+    ASSERT(vm != nullptr);
+    return vm->script_index;
 }
 
 static int32_t M_ReadInt(ENEMY *const enemy, const int32_t var)
@@ -91,8 +96,9 @@ static int32_t M_ReadInt(ENEMY *const enemy, const int32_t var)
     case ECL_VAR_PLAYER_ANGLE_REL:
         return 0;
     case ECL_VAR_SPRITE_VALUE:
-        M_Pending(var);
-        return 0;
+        return M_SpriteScript(enemy);
+    case ECL_VAR_RANK:
+        return g_Session->rank;
     default:
         break;
     }
@@ -151,11 +157,12 @@ static int32_t M_ReadInt(ENEMY *const enemy, const int32_t var)
         value = M_BossPos().y;
         break;
     case ECL_VAR_PLAYER_X:
-    case ECL_VAR_PLAYER_Y:
     case ECL_VAR_PLAYER_X_2:
+        value = g_Player->pos.x;
+        break;
+    case ECL_VAR_PLAYER_Y:
     case ECL_VAR_PLAYER_Y_2:
-    case ECL_VAR_RANK:
-        M_Pending(var);
+        value = g_Player->pos.y;
         break;
     default:
         return 0;
@@ -231,15 +238,19 @@ static float M_ReadFloat(ENEMY *const enemy, const int32_t var)
     case ECL_VAR_BOSS_Y:
         return M_BossPos().y;
     case ECL_VAR_PLAYER_X:
-    case ECL_VAR_PLAYER_Y:
-    case ECL_VAR_PLAYER_ANGLE:
     case ECL_VAR_PLAYER_X_2:
+        return g_Player->pos.x;
+    case ECL_VAR_PLAYER_Y:
     case ECL_VAR_PLAYER_Y_2:
+        return g_Player->pos.y;
+    case ECL_VAR_PLAYER_ANGLE:
+        return Player_GetAngleFrom(enemy->final.pos);
     case ECL_VAR_PLAYER_ANGLE_ABS:
+        return Player_GetAngleFrom(enemy->abs.pos);
     case ECL_VAR_PLAYER_ANGLE_REL:
+        return Player_GetAngleFrom(enemy->rel.pos);
     case ECL_VAR_RANK:
-        M_Pending(var);
-        return 0.0f;
+        return (float)g_Session->rank;
     default:
         return 0.0f;
     }

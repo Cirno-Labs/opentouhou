@@ -159,6 +159,9 @@ PLAYER_CONTACT Player_CheckLaserHit(
 // Returns Player_CalcShotDamage for the player.
 int32_t Player_CalcDamage(VEC3 pos, VEC3 size);
 
+// Returns the angle from pos to the player, or pi / 2 when they coincide.
+float Player_GetAngleFrom(VEC3 pos);
+
 // Gives the player the options of the session's power, after an item
 // changed it.
 void Player_RefreshPower(void);

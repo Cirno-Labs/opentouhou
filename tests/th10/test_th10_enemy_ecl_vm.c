@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th10/fakes/fake.h"
 #include "tests/th10/th10_data.h"
 #include "tests/th10/th10_ecl_builder.h"
 #include "th10/anm.h"
@@ -419,6 +420,97 @@ TEST(reads_the_random_variables_in_their_ranges)
             m_Enemy.float_vars[2] >= -MATH_PI
             && m_Enemy.float_vars[2] <= MATH_PI);
         CHECK_EQ_INT(m_Enemy.int_vars[0], 0);
+    }
+    M_Teardown();
+}
+
+// Clears the fake player and puts it at pos.
+static void M_PlacePlayer(const VEC3 pos)
+{
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
+    memset(&fake_Player, 0, sizeof(fake_Player));
+    fake_PlayerState.pos = pos;
+}
+
+static bool M_SameVec(const VEC3 a, const VEC3 b)
+{
+    return a.x == b.x && a.y == b.y && a.z == b.z;
+}
+
+TEST(reads_the_player_position_and_the_rank)
+{
+    const TH10_ECL_INSTR main[] = {
+        M_Var(ECL_OP_PUSH_INT, ECL_VAR_PLAYER_X),
+        M_Var(ECL_OP_POP_INT, ECL_VAR_I0),
+        M_Var(ECL_OP_PUSH_INT, ECL_VAR_PLAYER_Y_2),
+        M_Var(ECL_OP_POP_INT, ECL_VAR_I1),
+        M_FloatVar(ECL_OP_PUSH_FLOAT, ECL_VAR_PLAYER_Y),
+        M_FloatVar(ECL_OP_POP_FLOAT, ECL_VAR_F0),
+        M_FloatVar(ECL_OP_PUSH_FLOAT, ECL_VAR_PLAYER_X_2),
+        M_FloatVar(ECL_OP_POP_FLOAT, ECL_VAR_F1),
+        M_Var(ECL_OP_PUSH_INT, ECL_VAR_RANK),
+        M_Var(ECL_OP_POP_INT, ECL_VAR_I2),
+        M_FloatVar(ECL_OP_PUSH_FLOAT, ECL_VAR_RANK),
+        M_FloatVar(ECL_OP_POP_FLOAT, ECL_VAR_F2),
+        M_Int(ECL_OP_WAIT, 1000),
+        M_Op(ECL_OP_DELETE),
+    };
+    const TH10_ECL_SUB subs[] = { { "main", main, 14 } };
+    Session_Reset();
+    Session_AddRank(-37);
+    M_PlacePlayer((VEC3) { 30.5f, 40.25f, 0.0f });
+    M_Run("player_vars", subs, 1, 1);
+    CHECK_EQ_INT(EnemyEcl_RunEnemy(&m_Enemy), ECL_RUN_CONTINUE);
+    CHECK_EQ_INT(m_Enemy.int_vars[0], 30);
+    CHECK_EQ_INT(m_Enemy.int_vars[1], 40);
+    CHECK(m_Enemy.float_vars[0] == 40.25f);
+    CHECK(m_Enemy.float_vars[1] == 30.5f);
+    CHECK_EQ_INT(m_Enemy.int_vars[2], -37);
+    CHECK(m_Enemy.float_vars[2] == -37.0f);
+    M_Teardown();
+    Session_Reset();
+}
+
+TEST(reads_the_angles_to_the_player)
+{
+    const TH10_ECL_INSTR main[] = {
+        M_FloatVar(ECL_OP_PUSH_FLOAT, ECL_VAR_PLAYER_ANGLE),
+        M_FloatVar(ECL_OP_POP_FLOAT, ECL_VAR_F0),
+        M_FloatVar(ECL_OP_PUSH_FLOAT, ECL_VAR_PLAYER_ANGLE_ABS),
+        M_FloatVar(ECL_OP_POP_FLOAT, ECL_VAR_F1),
+        M_FloatVar(ECL_OP_PUSH_FLOAT, ECL_VAR_PLAYER_ANGLE_REL),
+        M_FloatVar(ECL_OP_POP_FLOAT, ECL_VAR_F2),
+        // The angles read as 0 for an int.
+        M_Var(ECL_OP_PUSH_INT, ECL_VAR_PLAYER_ANGLE),
+        M_Var(ECL_OP_POP_INT, ECL_VAR_I0),
+        M_Var(ECL_OP_PUSH_INT, ECL_VAR_PLAYER_ANGLE_ABS),
+        M_Var(ECL_OP_POP_INT, ECL_VAR_I1),
+        M_Var(ECL_OP_PUSH_INT, ECL_VAR_PLAYER_ANGLE_REL),
+        M_Var(ECL_OP_POP_INT, ECL_VAR_I2),
+        M_Int(ECL_OP_WAIT, 1000),
+        M_Op(ECL_OP_DELETE),
+    };
+    const TH10_ECL_SUB subs[] = { { "main", main, 14 } };
+    const VEC3 final = { 1.0f, 2.0f, 0.0f };
+    const VEC3 abs = { 3.0f, 4.0f, 0.0f };
+    const VEC3 rel = { 5.0f, 6.0f, 0.0f };
+    M_PlacePlayer((VEC3) {});
+    fake_Player.angle = 1.25f;
+    M_Run("player_angles", subs, 1, 1);
+    m_Enemy.final.pos = final;
+    m_Enemy.abs.pos = abs;
+    m_Enemy.rel.pos = rel;
+    for (int32_t i = 0; i < 3; i++) {
+        m_Enemy.int_vars[i] = 99;
+    }
+    CHECK_EQ_INT(EnemyEcl_RunEnemy(&m_Enemy), ECL_RUN_CONTINUE);
+    CHECK_EQ_INT(fake_Player.angle_tests, 3);
+    CHECK(M_SameVec(fake_Player.angle_from[0], final));
+    CHECK(M_SameVec(fake_Player.angle_from[1], abs));
+    CHECK(M_SameVec(fake_Player.angle_from[2], rel));
+    for (int32_t i = 0; i < 3; i++) {
+        CHECK(m_Enemy.float_vars[i] == 1.25f);
+        CHECK_EQ_INT(m_Enemy.int_vars[i], 0);
     }
     M_Teardown();
 }

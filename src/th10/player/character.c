@@ -17,6 +17,7 @@
 
 #include "core/base/color.h"
 #include "core/base/log.h"
+#include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/chain.h"
 
@@ -646,6 +647,16 @@ PLAYER_CONTACT Player_CheckLaserHit(
 int32_t Player_CalcDamage(const VEC3 pos, const VEC3 size)
 {
     return Player_CalcShotDamage(&m_Player, pos, size);
+}
+
+float Player_GetAngleFrom(const VEC3 pos)
+{
+    const float dx = m_Player.pos.x - pos.x;
+    const float dy = m_Player.pos.y - pos.y;
+    if (dy == 0.0f && dx == 0.0f) {
+        return MATH_HALF_PI;
+    }
+    return X87_Atan2(dy, dx);
 }
 
 void Player_RefreshPower(void)

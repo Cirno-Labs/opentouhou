@@ -17,6 +17,7 @@
 #include "core/host/null.h"
 #include "core/io/reader.h"
 #include "core/math/common.h"
+#include "core/math/x87.h"
 #include "stg/chain.h"
 
 #include <stdio.h>
@@ -409,6 +410,22 @@ TEST(a_next_stage_keeps_the_place_of_the_player)
     CHECK_EQ_INT(g_Player->fire_timer.current, -1);
     CHECK_EQ_INT(g_Player->state_timer.current, 0);
     CHECK_EQ_INT(g_Player->focus_timer.current, 0);
+    M_Teardown();
+}
+
+TEST(the_angle_from_a_point_turns_to_the_player)
+{
+    M_Setup("angle_from", 0);
+    M_Run((BUTTONS_SAMPLE) {}, 61);
+    CHECK_EQ_INT(g_Player->state, PLAYER_ALIVE);
+    const VEC3 pos = g_Player->pos;
+    CHECK(Player_GetAngleFrom(pos) == MATH_HALF_PI);
+    const VEC3 left = { pos.x - 40.0f, pos.y, 0.0f };
+    CHECK(Player_GetAngleFrom(left) == 0.0f);
+    const VEC3 right = { pos.x + 40.0f, pos.y, 0.0f };
+    CHECK(Player_GetAngleFrom(right) == X87_Atan2(0.0f, -40.0f));
+    const VEC3 below = { pos.x, pos.y + 40.0f, 0.0f };
+    CHECK(Player_GetAngleFrom(below) == X87_Atan2(-40.0f, 0.0f));
     M_Teardown();
 }
 
