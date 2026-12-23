@@ -1,0 +1,24 @@
+name: Build main nightly
+
+# macOS runners are scarce and often time out, so pull requests do not
+# wait for them: macOS builds and tests the release target of main once a
+# night instead.
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: true
+
+jobs:
+  build_mac:
+    name: macOS
+    uses: ./.github/workflows/job_build_macos.yml
+    with:
+      target: release
