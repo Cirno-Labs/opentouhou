@@ -8,6 +8,7 @@
 #include "th10/data.h"
 #include "th10/effect_pool.h"
 #include "th10/game_time.h"
+#include "th10/hint.h"
 #include "th10/player.h"
 #include "th10/session.h"
 
@@ -441,6 +442,42 @@ TEST(a_hit_leaves_8_frames_before_the_death)
     CHECK_EQ_INT(g_Player->state, PLAYER_RESPAWNING);
     CHECK_EQ_INT(g_Player->fixed_pos.y, 48000);
     CHECK_EQ_INT(g_Player->invulnerable_timer.current, 279);
+    M_Teardown();
+}
+
+// Kills the player of a new run of stage 1, in a replay or not, and
+// returns the stage's tips in *count.
+static const HINT_TIP *M_DieInStage(const bool in_replay, int32_t *count)
+{
+    M_Setup("death_caution", 40);
+    Session_SetStage(1);
+    Session_SetReplay(in_replay);
+    Hint_Reset();
+    M_Run((BUTTONS_SAMPLE) {}, 121);
+    const VEC3 size = { 4.0f, 4.0f, 0.0f };
+    Player_CheckHit(g_Player->pos, size);
+    M_Run((BUTTONS_SAMPLE) {}, 9);
+    CHECK_EQ_INT(g_Player->state, PLAYER_DYING);
+    return Hint_GetTips(1, count);
+}
+
+TEST(a_death_adds_a_caution_tip_where_the_player_died)
+{
+    int32_t count;
+    const HINT_TIP *const tips = M_DieInStage(false, &count);
+    CHECK_EQ_INT(count, 1);
+    CHECK(strcmp(tips[0].text, "Caution!") == 0);
+    CHECK(tips[0].pos.x == g_Player->pos.x && tips[0].pos.y == g_Player->pos.y);
+    CHECK_EQ_INT(tips[0].remain, 30);
+    Hint_Reset();
+    M_Teardown();
+}
+
+TEST(a_death_in_a_replay_adds_no_tip)
+{
+    int32_t count;
+    M_DieInStage(true, &count);
+    CHECK_EQ_INT(count, 0);
     M_Teardown();
 }
 
