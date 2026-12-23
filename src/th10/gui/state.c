@@ -794,14 +794,18 @@ RESULT Gui_Register(void)
     return Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY);
 }
 
+void Gui_UpdateScore(void)
+{
+    M_ClimbScore();
+    M_KeepHighScore();
+    M_Extend();
+}
+
 GUI_RESULT Gui_Update(void)
 {
     GUI_RESULT result = {};
-    M_ClimbScore();
-    M_KeepHighScore();
     Gui_StepPanel(m_Gui.displayed_score);
     M_RunBoss();
-    M_Extend();
     M_RunMsg(&result);
     FrameTimer_Tick(&m_Gui.timer, GameTime_GetSpeed());
     return result;

@@ -122,13 +122,19 @@ extern const GUI *const g_Gui;
 // dialogue file that GuiMsg_Load rejects fails the add.
 RESULT Gui_Register(void);
 
-// Steps the panel a frame: shows the lives, power and faith, and lets the
-// score shown climb to the score, which raises the high score once past
-// it and gives the extends that it reaches outside practice. Then runs
-// the dialogue script for a frame, from the instruction whose frame its
-// timer reached: a wait holds it until the shoot or confirm button, or the
-// skip button of a skippable script. Once the script ends, removes its
-// sprites. Returns what the script asks of the stage.
+// Lets the score shown climb to the score a frame, which raises the high
+// score once past it and gives the extends that it reaches outside
+// practice. The gameplay runs it in its update (priority 10), before the
+// player and the enemies score that frame, as the original's (0x00418190)
+// does.
+void Gui_UpdateScore(void);
+
+// Steps the panel a frame: shows the lives, power, faith and the score
+// shown. Then runs the dialogue script for a frame, from the instruction
+// whose frame its timer reached: a wait holds it until the shoot or
+// confirm button, or the skip button of a skippable script. Once the
+// script ends, removes its sprites. Returns what the script asks of the
+// stage.
 GUI_RESULT Gui_Update(void);
 
 // Frees the parts of the interface that a cleared stage owns: its logo ANM
