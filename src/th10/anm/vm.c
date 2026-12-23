@@ -103,7 +103,7 @@ typedef enum {
     M_OP_STRIP = 84,
     M_OP_FLAG_28 = 85,
     M_OP_FULL_SPEED = 86,
-    M_OP_GAME_RANDOM = 87,
+    M_OP_RANDOM_SOURCE = 87,
     M_OP_SPAWN_PRIMARY_BACK = 88,
     M_OP_POINT_FILTER = 89,
     M_OP_SPAWN_SECONDARY_BACK = 90,
@@ -1261,8 +1261,9 @@ static M_FLOW M_Run(ANM_VM *const vm, ANM_INSTR *const instr, const float speed)
     case M_OP_FLAG_27:
         vm->flag_27 = (instr->args[0].i & 1) != 0;
         break;
-    case M_OP_GAME_RANDOM:
-        vm->game_random = (instr->args[0].i & 1) != 0;
+    case M_OP_RANDOM_SOURCE:
+        // The original's flag 0x40000000: set, the VM draws effect values.
+        vm->game_random = (instr->args[0].i & 1) == 0;
         break;
     default:
         if (instr->opcode >= M_OP_JUMP_EQ_INT
