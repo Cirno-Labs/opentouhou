@@ -17,6 +17,7 @@
 #define M_FAITH_HOLD_MAX 130
 #define M_LIVES_MAX 9
 #define M_POWER_PER_LEVEL 20
+#define M_CONTINUED_RANK (-512)
 
 static SESSION m_Session;
 const SESSION *const g_Session = &m_Session;
@@ -127,7 +128,9 @@ void Session_StartGame(const int32_t high_score, const int32_t high_continues)
 {
     m_Session.score.high = high_score;
     m_Session.score.high_continues = high_continues;
-    m_Session.player.continues = 0;
+    if (!m_Session.run.continuing) {
+        m_Session.player.continues = 0;
+    }
     m_Session.player.extends = 0;
     m_Session.score.value = 0;
     Session_SetFaith(SESSION_FAITH_MIN * 10);
@@ -140,7 +143,16 @@ void Session_StartGame(const int32_t high_score, const int32_t high_continues)
     }
     m_Session.player.power =
         m_Session.run.stage == STAGE_1 ? 0 : M_LATE_START_POWER;
-    m_Session.rank = 0;
+    m_Session.rank = m_Session.run.continuing ? M_CONTINUED_RANK : 0;
+    m_Session.run.continuing = false;
+}
+
+void Session_Continue(void)
+{
+    if (m_Session.player.continues < M_CONTINUES_MAX) {
+        m_Session.player.continues++;
+    }
+    m_Session.run.continuing = true;
 }
 
 void Session_KeepHighScore(void)
