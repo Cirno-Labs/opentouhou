@@ -62,6 +62,10 @@ th10_tests = {
       'sources': th10_data + ['th10_ecl_builder.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th10/enemy/pool': {
+      'sources': th10_data + ['th10_ecl_builder.c'],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th10/frame_timer': {},
     # Also boots the retail data in $TH10_DATA to the title, with that
     # test skipped without it.

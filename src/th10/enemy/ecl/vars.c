@@ -38,6 +38,14 @@ static int32_t M_Difficulty(void)
     return g_Session->run.difficulty;
 }
 
+// Returns where boss 0 is, which must be set.
+static VEC3 M_BossPos(void)
+{
+    const ENEMY *const boss = g_EnemyPool->bosses[0];
+    ASSERT(boss != nullptr);
+    return boss->final.pos;
+}
+
 static void M_Pending(const int32_t var)
 {
     LOG_FATAL("ECL variable %d is not read yet", var);
@@ -136,12 +144,16 @@ static int32_t M_ReadInt(ENEMY *const enemy, const int32_t var)
     case ECL_VAR_MOVE_ANGLE:
         value = X87_Atan2(enemy->final.velocity.y, enemy->final.velocity.x);
         break;
+    case ECL_VAR_BOSS_X:
+        value = M_BossPos().x;
+        break;
+    case ECL_VAR_BOSS_Y:
+        value = M_BossPos().y;
+        break;
     case ECL_VAR_PLAYER_X:
     case ECL_VAR_PLAYER_Y:
     case ECL_VAR_PLAYER_X_2:
     case ECL_VAR_PLAYER_Y_2:
-    case ECL_VAR_BOSS_X:
-    case ECL_VAR_BOSS_Y:
     case ECL_VAR_RANK:
         M_Pending(var);
         break;
@@ -214,6 +226,10 @@ static float M_ReadFloat(ENEMY *const enemy, const int32_t var)
         return enemy->rel.radius;
     case ECL_VAR_MOVE_ANGLE:
         return X87_Atan2(enemy->final.velocity.y, enemy->final.velocity.x);
+    case ECL_VAR_BOSS_X:
+        return M_BossPos().x;
+    case ECL_VAR_BOSS_Y:
+        return M_BossPos().y;
     case ECL_VAR_PLAYER_X:
     case ECL_VAR_PLAYER_Y:
     case ECL_VAR_PLAYER_ANGLE:
@@ -221,8 +237,6 @@ static float M_ReadFloat(ENEMY *const enemy, const int32_t var)
     case ECL_VAR_PLAYER_Y_2:
     case ECL_VAR_PLAYER_ANGLE_ABS:
     case ECL_VAR_PLAYER_ANGLE_REL:
-    case ECL_VAR_BOSS_X:
-    case ECL_VAR_BOSS_Y:
     case ECL_VAR_RANK:
         M_Pending(var);
         return 0.0f;
