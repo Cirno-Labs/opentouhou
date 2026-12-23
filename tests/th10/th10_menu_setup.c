@@ -14,6 +14,9 @@
 #include "core/base/memory.h"
 #include "core/base/utils.h"
 
+#include <stdint.h>
+#include <string.h>
+
 // Bounds the ticks from the boot to the title's opening: the loading
 // screen draws 300 frames first.
 #define M_BOOT_TICKS 400
@@ -25,14 +28,33 @@ const BUTTONS_SAMPLE g_MenuNoInput = {};
 static const TH10_DATA_FILE m_Version = { "th10_0100a.ver", "0100a" };
 
 static const char *const m_Files[] = {
-    "sig.anm",   "ascii.anm",  "text.anm",  "capture.anm",
-    "front.anm", "bullet.anm", "title.anm", "title_v.anm",
+    "sig.anm",    "ascii.anm", "text.anm",    "capture.anm", "front.anm",
+    "bullet.anm", "title.anm", "title_v.anm", "stage.anm",
 };
 
 static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
 static const BUTTONS_SAMPLE m_Down = { .down = true };
 
 static char *m_Directory;
+
+// Writes stage01.std: no objects and no instances, naming stage.anm, with
+// a script that stops at once.
+static void M_WriteStage(void)
+{
+    uint8_t std[0xb0] = {};
+    const uint32_t instances = 0x94;
+    const uint32_t script = 0xa0;
+    memcpy(&std[4], &instances, sizeof(instances));
+    memcpy(&std[8], &script, sizeof(script));
+    memcpy(&std[0x10], "stage.anm", 9);
+    const int16_t end = -1;
+    memcpy(&std[instances], &end, sizeof(end));
+    const int16_t stop_size = 8;
+    memcpy(&std[script + 6], &stop_size, sizeof(stop_size));
+    const int32_t last = -1;
+    memcpy(&std[script + 8], &last, sizeof(last));
+    Th10Data_WriteFile(m_Directory, "stage01.std", std, sizeof(std));
+}
 
 // Writes each ANM file with the first scripts that the builder holds, each
 // showing sprite 0 and stopping. A sprite of a later script is removed as
@@ -53,6 +75,7 @@ static void M_WriteFiles(void)
     for (size_t i = 0; i < ARRAY_SIZE(m_Files); i++) {
         AnmBuilder_WriteFile(&builder, m_Directory, m_Files[i]);
     }
+    M_WriteStage();
 }
 
 // Runs until the screen takes input: its phase 2, past the opening calcs.

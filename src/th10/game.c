@@ -6,6 +6,7 @@
 #include "th10/progress.h"
 #include "th10/render.h"
 #include "th10/scene.h"
+#include "th10/scenes/gameplay.h"
 #include "th10/scenes/title.h"
 #include "th10/session.h"
 
@@ -40,6 +41,7 @@ RESULT Game_Init(void)
     GameTime_Resume();
     Render_Reset();
     Session_Reset();
+    Gameplay_Reset();
     Progress_Reset();
     Chain_InitElem(&m_ButtonsElem, M_Buttons, nullptr);
     MUST(Chain_AddCalc(&m_ButtonsElem, M_BUTTONS_PRIORITY));
