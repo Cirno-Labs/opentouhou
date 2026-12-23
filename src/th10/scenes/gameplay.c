@@ -39,6 +39,9 @@
 #define M_SWITCH_FRAME 30
 // The loading sprite of ascii.anm that a next stage shows until then.
 #define M_LOADING_SCRIPT 6
+// Where it shows: low in the play area, where the menus show it at the
+// bottom right of the screen (0x00417C80, next mode 11).
+static const VEC3 m_LoadingPos = { 224.0f, 416.0f, 0.0f };
 
 // front.anm's demo sign, which the interface shows over a demo.
 #define M_DEMO_SIGN_SCRIPT 113
@@ -333,8 +336,7 @@ static void M_End(const SCENE to)
     Session_SetStageCleared(cleared);
     M_EndStage();
     if (cleared) {
-        const VEC3 pos = { 480.0f, 392.0f, 0.0f };
-        Ascii_StartLoadingSprite(M_LOADING_SCRIPT, pos);
+        Ascii_StartLoadingSprite(M_LOADING_SCRIPT, m_LoadingPos);
         // The original ends the stage in a calc of its own, whose ANM
         // update runs the sprite once more before the next stage's first
         // calc; here both are one calc.
