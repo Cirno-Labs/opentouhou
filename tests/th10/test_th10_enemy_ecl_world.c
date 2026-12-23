@@ -125,6 +125,34 @@ TEST(effect_at_starts_offset_to_the_enemy)
     M_Teardown();
 }
 
+TEST(sprites_follow_the_enemy_in_screen_pixels_unless_unscrolled)
+{
+    const TH10_ECL_INSTR main[] = {
+        M_Int3(ECL_OP_SELECT_ANM, 0, 0, 0),
+        M_Int3(ECL_OP_SET_SPRITE, 0, 0, 0),
+        m_Wait,
+    };
+    const ENEMY *const enemy =
+        M_Spawn("th10/enemy/ecl/world/sprite_pos", main, 3);
+    Chain_RunCalc();
+    const ANM_VM *const vm = Anm_Find(enemy->sprites[0]);
+    CHECK(vm->pos.x == 224.0f && vm->pos.y == 116.0f);
+    M_Teardown();
+
+    const TH10_ECL_INSTR unscrolled_main[] = {
+        M_Int3(ECL_OP_SET_FLAGS, ENEMY_FLAG_UNSCROLLED, 0, 0),
+        M_Int3(ECL_OP_SELECT_ANM, 0, 0, 0),
+        M_Int3(ECL_OP_SET_SPRITE, 0, 0, 0),
+        m_Wait,
+    };
+    const ENEMY *const unscrolled =
+        M_Spawn("th10/enemy/ecl/world/sprite_pos_3d", unscrolled_main, 4);
+    Chain_RunCalc();
+    const ANM_VM *const unscrolled_vm = Anm_Find(unscrolled->sprites[0]);
+    CHECK(unscrolled_vm->pos.x == 0.0f && unscrolled_vm->pos.y == 100.0f);
+    M_Teardown();
+}
+
 TEST(intangible_hides_the_sprites_until_cleared)
 {
     const TH10_ECL_INSTR main[] = {
