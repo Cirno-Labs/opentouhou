@@ -194,6 +194,39 @@ TEST(the_score_shown_climbs_by_a_32nd_of_the_difference)
     M_Teardown();
 }
 
+// Returns whether a VM runs the first stage's caption, script 79 of
+// front.anm.
+static bool M_HasFirstStageCaption(void)
+{
+    for (ANM_ID id = 1; id < 0x400; id++) {
+        const ANM_VM *const vm = Anm_Find(id);
+        if (vm != nullptr && vm->file == GUI_SLOT && vm->script_index == 79) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// An extend does not keep it out, as in the original (0x00413bc0).
+TEST(the_first_stage_caption_shows_outside_replays_before_a_continue)
+{
+    M_Setup("gui_first_stage", 0);
+    Session_Extend();
+    M_Register();
+    CHECK(M_HasFirstStageCaption());
+    M_Teardown();
+    M_Setup("gui_first_stage_replay", 0);
+    Session_SetReplay(true);
+    M_Register();
+    CHECK(!M_HasFirstStageCaption());
+    M_Teardown();
+    M_Setup("gui_first_stage_continue", 0);
+    Session_Continue();
+    M_Register();
+    CHECK(!M_HasFirstStageCaption());
+    M_Teardown();
+}
+
 TEST(the_score_climbs_in_its_update_and_the_calc_shows_it)
 {
     M_Setup("gui_score_update", 0);

@@ -117,9 +117,9 @@ extern const GUI *const g_Gui;
 // loads front.anm, the stage's logo ANM and the dialogue file of
 // g_Session's stage and character, sets up the panel from g_Session, and
 // spawns the frame around the play area, the stage logo (a practice run
-// spawns a caption instead), the first stage's caption before any extend or
-// continue, and the difficulty caption on layer 15. A missing file or a
-// dialogue file that GuiMsg_Load rejects fails the add.
+// spawns a caption instead), the first stage's caption outside replays
+// before any continue, and the difficulty caption on layer 15. A missing
+// file or a dialogue file that GuiMsg_Load rejects fails the add.
 RESULT Gui_Register(void);
 
 // Lets the score shown climb to the score a frame, which raises the high
