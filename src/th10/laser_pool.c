@@ -242,7 +242,16 @@ static void M_SpawnPieces(
     }
 }
 
-// Cuts a line laser: it keeps its first whole run and spawns the others.
+// Sets a cut laser's max_length and its spawn's, for its bounces,
+// together: the original keeps one value for both.
+static void M_SetCutMaxLength(LASER *const laser, const float max_length)
+{
+    laser->max_length = max_length;
+    laser->spawn.max_length = max_length;
+}
+
+// Cuts a line laser: it keeps its first whole run, with max_length short
+// by what was cut off, and spawns the others.
 static int32_t M_CutLine(
     LASER *const laser, const M_CUT *const cut, const bool items)
 {
@@ -269,7 +278,7 @@ static int32_t M_CutLine(
             laser->cancelled = 1;
             return hits;
         }
-        laser->spawn.length = laser->length;
+        M_SetCutMaxLength(laser, laser->length);
         laser->traveled = removed;
     }
     const int32_t first = M_SkipRun(cut_pieces, count, &cursor, false);
@@ -277,7 +286,8 @@ static int32_t M_CutLine(
         return hits;
     }
     const float first_length = (float)first * M_CANCEL_STEP;
-    laser->spawn.length -= laser->length - first_length;
+    M_SetCutMaxLength(
+        laser, laser->max_length - (laser->length - first_length));
     laser->length = first_length;
     if (first_length < M_CUT_MIN_LENGTH) {
         laser->cancelled = 1;
