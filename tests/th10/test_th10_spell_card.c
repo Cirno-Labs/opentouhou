@@ -4,6 +4,7 @@
 #include "tests/th10/th10_data.h"
 #include "tests/th10/th10_ecl_builder.h"
 #include "th10/anm.h"
+#include "th10/bullet_pool.h"
 #include "th10/enemy/ecl/file.h"
 #include "th10/enemy/ecl/vm.h"
 #include "th10/enemy/pool.h"
@@ -25,9 +26,45 @@
 // The bonus of stage 1 at the faith that a game starts with.
 #define M_BONUS ((1 * 3 + 10) * SESSION_FAITH_MIN * 10)
 
+// The scripts of bullet.anm up to the ring's, 417, which the ANM builder
+// cannot hold.
+#define M_RING_ANM_SCRIPTS 418
+#define M_ANM_HEADER_SIZE 0x40
+// The header, the script table, the one script, a stop and the end, and
+// the name "@" of a blank texture.
+#define M_RING_ANM_SIZE (M_ANM_HEADER_SIZE + M_RING_ANM_SCRIPTS * 8 + 18)
+
 static const TH10_DATA_FILE m_Version = { "th10_0100a.ver", "0100a" };
 static uint8_t m_Bytes[4096] = {};
+static_assert(M_RING_ANM_SIZE <= sizeof(m_Bytes));
 static char *m_Directory = nullptr;
+
+// Writes bullet.anm: a blank 64 by 64 ANM whose M_RING_ANM_SCRIPTS
+// scripts all stop at once.
+static void M_WriteRingAnm(void)
+{
+    memset(m_Bytes, 0, sizeof(m_Bytes));
+    // The script count, the size, the name and the version, at their
+    // header words.
+    int32_t header[11] = {};
+    header[1] = M_RING_ANM_SCRIPTS;
+    header[3] = 64;
+    const int32_t script = M_ANM_HEADER_SIZE + M_RING_ANM_SCRIPTS * 8;
+    header[4] = 64;
+    header[7] = script + 16;
+    header[10] = 4;
+    memcpy(m_Bytes, header, sizeof(header));
+    for (int32_t i = 0; i < M_RING_ANM_SCRIPTS; i++) {
+        const int32_t entry[2] = { i, script };
+        memcpy(&m_Bytes[M_ANM_HEADER_SIZE + i * 8], entry, sizeof(entry));
+    }
+    const uint16_t stop[4] = { 63, 8, 0, 0 };
+    const uint16_t end[4] = { 0xffff, 0, 0, 0 };
+    memcpy(&m_Bytes[script], stop, sizeof(stop));
+    memcpy(&m_Bytes[script + 8], end, sizeof(end));
+    m_Bytes[script + 16] = '@';
+    Th10Data_WriteFile(m_Directory, "bullet.anm", m_Bytes, M_RING_ANM_SIZE);
+}
 
 // Registers the enemies and the spell card on stage 1 of a new game, and
 // spawns boss 0 with life, which waits.
@@ -45,6 +82,7 @@ static ENEMY *M_Setup(const char *const case_name, const int32_t life)
     static const TH10_ECL_SUB subs[] = { { "main", main, 2 } };
     m_Directory = TestDir_Prepare(case_name);
     Th10Data_WriteArchive(m_Directory, &m_Version, 1);
+    M_WriteRingAnm();
     Th10Data_WriteFile(
         m_Directory, "stage01.ecl", m_Bytes,
         Th10Ecl_Build(m_Bytes, sizeof(m_Bytes), nullptr, 0, subs, 1));
@@ -227,6 +265,26 @@ TEST(a_frozen_bonus_survives_a_time_out)
     M_Run(60);
     SpellCard_TimeOut();
     CHECK(!g_SpellCard->capture);
+    M_Teardown();
+}
+
+TEST(stop_spell_ring_lets_the_ring_go_and_keeps_the_card)
+{
+    ENEMY *const boss = M_Setup("th10/spell_card/stop_ring", 1000);
+    CHECK(Result_Log(
+        Anm_LoadCached(BULLET_ANM_SLOT, "bullet.anm"), LOG_LEVEL_ERROR));
+    M_StartSpell(boss, 0);
+    const ANM_ID ring = g_SpellCard->ring;
+    CHECK(ring != 0 && Anm_Find(ring) != nullptr);
+    ECL_INSTR instr = { .opcode = ECL_OP_STOP_SPELL_RING };
+    EnemyEcl_StopSpellRing(boss, &boss->script.root, &instr);
+    CHECK_EQ_INT((int32_t)g_SpellCard->ring, 0);
+    Anm_UpdatePrimary();
+    CHECK(Anm_Find(ring) == nullptr);
+    CHECK(g_SpellCard->active && g_SpellCard->capture);
+    M_Run(61);
+    SpellCard_End();
+    CHECK_EQ_INT(g_Session->score.value, M_BONUS / 10);
     M_Teardown();
 }
 

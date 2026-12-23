@@ -131,6 +131,13 @@ ECL_STEP EnemyEcl_FreezeSpellBonus(
     return ECL_STEP_NEXT;
 }
 
+ECL_STEP EnemyEcl_StopSpellRing(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    SpellCard_StopRing();
+    return ECL_STEP_NEXT;
+}
+
 // Shows operand 0 as the boss's lives.
 ECL_STEP EnemyEcl_SetBossLives(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
