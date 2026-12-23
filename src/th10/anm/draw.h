@@ -47,6 +47,10 @@ GFX_VIEW Anm_GetScreenView(VIEWPORT viewport, uint32_t id);
 // screen view.
 void Anm_DrawRect(GFX_RECT rect, uint32_t color);
 
+// Fills the box from min to max as Anm_DrawRect does, its edges where
+// they fall between pixels, as the original's gauges.
+void Anm_DrawBox(VEC2 min, VEC2 max, uint32_t color);
+
 // Makes camera the one that the projected draw modes go through, whose
 // origin moves the others. Keeps a copy.
 void Anm_SetCamera(const ANM_CAMERA *camera);

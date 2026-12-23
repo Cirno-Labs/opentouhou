@@ -140,10 +140,10 @@ static void M_DrawFaithGauge(void)
     }
     const uint32_t alpha = m_Draw.faith.label.color & 0xff000000u;
     const float right = (float)calcs * M_FAITH_GAUGE_SCALE + 51.0f;
-    const GFX_RECT shadow = { 51, 461, (int32_t)right - 51, 2 };
-    Anm_DrawRect(shadow, alpha);
-    const GFX_RECT bar = { 50, 460, (int32_t)(right - 1.0f) - 50, 2 };
-    Anm_DrawRect(bar, alpha | 0xffffffu);
+    const VEC2 shadow = { right, 463.0f };
+    Anm_DrawBox((VEC2) { 51.0f, 461.0f }, shadow, alpha);
+    const VEC2 bar = { right - 1.0f, 462.0f };
+    Anm_DrawBox((VEC2) { 50.0f, 460.0f }, bar, alpha | 0xffffffu);
 }
 
 // Draws the boss's life gauge as a white bar over its black shadow, and
@@ -155,19 +155,18 @@ static void M_DrawBossGauge(void)
         return;
     }
     const float right = gauge * M_BOSS_GAUGE_WIDTH + 41.0f;
-    const GFX_RECT shadow = { 41, 23, (int32_t)right - 41, 2 };
-    Anm_DrawRect(shadow, COLOR_ARGB(0xff, 0, 0, 0));
-    const GFX_RECT bar = { 40, 22, (int32_t)(right - 1.0f) - 40, 2 };
-    Anm_DrawRect(bar, COLOR_WHITE);
+    const VEC2 shadow = { right, 25.0f };
+    Anm_DrawBox((VEC2) { 41.0f, 23.0f }, shadow, COLOR_ARGB(0xff, 0, 0, 0));
+    const VEC2 bar = { right - 1.0f, 24.0f };
+    Anm_DrawBox((VEC2) { 40.0f, 22.0f }, bar, COLOR_WHITE);
     for (int32_t i = 0; i < GUI_BOSS_SECTION_COUNT; i++) {
         const GUI_BOSS_SECTION *const section = &g_Gui->boss.sections[i];
         if (section->ratio == 0.0f) {
             continue;
         }
         const float ratio = section->ratio < gauge ? section->ratio : gauge;
-        const float end = ratio * M_BOSS_GAUGE_WIDTH + 40.0f;
-        const GFX_RECT mark = { 40, 22, (int32_t)end - 40, 2 };
-        Anm_DrawRect(mark, (uint32_t)section->color);
+        const VEC2 mark = { ratio * M_BOSS_GAUGE_WIDTH + 40.0f, 24.0f };
+        Anm_DrawBox((VEC2) { 40.0f, 22.0f }, mark, (uint32_t)section->color);
     }
 }
 
