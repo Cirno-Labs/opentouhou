@@ -299,15 +299,15 @@ TEST(shot_count_by_rank_3_picks_the_counts_of_the_rank)
     for (int32_t i = 1; i < 7; i++) {
         count.words[i].i = i;
     }
-    const TH10_ECL_INSTR main[] = { count, m_Wait };
+    const TH10_ECL_INSTR main[] = { count, m_Wait, m_Delete };
     Session_Reset();
     Session_AddRank(512);
-    ENEMY *enemy = M_Spawn("th10/enemy/ecl/shots/rank_high", main, 2);
+    ENEMY *enemy = M_Spawn("th10/enemy/ecl/shots/rank_high", main, 3);
     CHECK_EQ_INT(enemy->shooters[0].columns, 5);
     CHECK_EQ_INT(enemy->shooters[0].rows, 6);
     M_Teardown();
     Session_AddRank(-1025);
-    enemy = M_Spawn("th10/enemy/ecl/shots/rank_low", main, 2);
+    enemy = M_Spawn("th10/enemy/ecl/shots/rank_low", main, 3);
     CHECK_EQ_INT(enemy->shooters[0].columns, 1);
     CHECK_EQ_INT(enemy->shooters[0].rows, 2);
     M_Teardown();
