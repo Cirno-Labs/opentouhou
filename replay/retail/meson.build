@@ -96,6 +96,7 @@ retail_sources = files(
   'iat.c',
   'overlay.c',
   'patch.c',
+  'pixels.c',
   'retail.c',
   'window.c',
 )
