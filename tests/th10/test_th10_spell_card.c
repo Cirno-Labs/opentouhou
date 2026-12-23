@@ -40,8 +40,9 @@ static ENEMY *M_Setup(const char *const case_name, const int32_t life)
             .word_count = 1,
             .words = { { 10000 } },
         },
+        { .opcode = ECL_OP_DELETE },
     };
-    static const TH10_ECL_SUB subs[] = { { "main", main, 1 } };
+    static const TH10_ECL_SUB subs[] = { { "main", main, 2 } };
     m_Directory = TestDir_Prepare(case_name);
     Th10Data_WriteArchive(m_Directory, &m_Version, 1);
     Th10Data_WriteFile(

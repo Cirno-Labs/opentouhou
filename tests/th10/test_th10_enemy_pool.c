@@ -525,8 +525,9 @@ TEST(the_contact_timer_holds_back_the_touch_and_untargeted_the_homing)
             .word_count = 1,
             .words = { { 1000 } },
         },
+        { .opcode = ECL_OP_DELETE },
     };
-    static const TH10_ECL_SUB subs[] = { { "main", main, 3 } };
+    static const TH10_ECL_SUB subs[] = { { "main", main, 4 } };
     M_Register("th10/enemy/pool/contact_timer", subs, 1);
     const ENEMY_SPAWN spawn = { .pos = { 0.0f, 100.0f, 0.0f } };
     const ENEMY *const enemy =
