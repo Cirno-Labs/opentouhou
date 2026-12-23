@@ -41,6 +41,7 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_OPEN_MUSIC_ROOM, .push = SCENE_MUSIC_ROOM },
         { .on = SCENE_EVENT_OPEN_REPLAYS, .push = SCENE_REPLAYS },
         { .on = SCENE_EVENT_OPEN_SCORES, .push = SCENE_SCORES },
+        { .on = SCENE_EVENT_OPEN_REPLAY_SAVE, .push = SCENE_REPLAY_SAVE },
         { .on = SCENE_EVENT_START, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT },
         { .on = SCENE_EVENT_RESET, .switch_to = SCENE_RESET }),

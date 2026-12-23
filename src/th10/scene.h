@@ -22,7 +22,7 @@ enum SCENE : int32_t {
     SCENE_ENDING, // replaces gameplay
     SCENE_GAME_OVER, // over gameplay
     SCENE_SCORE_ENTRY, // over the game over, or replaces the ending
-    SCENE_REPLAY_SAVE, // over the game over
+    SCENE_REPLAY_SAVE, // over the game over, or over the title
     SCENE_COUNT,
 };
 

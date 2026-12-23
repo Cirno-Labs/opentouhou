@@ -144,5 +144,9 @@ bool Replay_HasPlayedStage(void);
 // without a recording. Leaves writer open and the recording running.
 RESULT Replay_Save(WRITER *writer, const REPLAY_SAVE_INFO *info);
 
+// Stops adding inputs to the recording, which Replay_Save can still write
+// until Replay_Discard. Does nothing without a recording.
+void Replay_StopRecording(void);
+
 // Ends the recording, without saving it, or the playback.
 void Replay_Discard(void);

@@ -7,7 +7,8 @@
 #include <stdint.h>
 
 // Runs the calcs of the player data screen, pushed over the title, and of
-// the score entry and the replay save, pushed over the game over.
+// the score entry and the replay save, pushed over the game over or the
+// title.
 
 #define SCORES_CARDS_PER_PAGE 10
 #define SCORES_NAME_LENGTH 8
@@ -29,6 +30,7 @@ typedef enum {
 typedef enum {
     SCORES_SAVE_SLOTS, // the cursor picks one of the numbered slots
     SCORES_SAVE_NAME, // the name of the replay is typed on the grid
+    SCORES_SAVE_LEAVE, // the screen over the title closes
 } SCORES_SAVE_STEP;
 
 // Holds a cursor that wraps around count entries.
@@ -57,6 +59,8 @@ typedef struct {
     HIGH_SCORE *run_list; // the list of the run's shot and difficulty
     LAST_NAME last_name;
     SCORES_SAVE_STEP save_step;
+    int32_t wait; // the calcs that the step waits before it takes input
+    bool over_title; // the replay save opened over the title after a clear
     SCORES_WRAP slot; // the numbered replay slot under the cursor
 } SCORES_BOARD;
 
@@ -86,13 +90,19 @@ extern const SCENE_STRATEGY g_SceneScores;
 // when it replaced the ending.
 extern const SCENE_STRATEGY g_SceneScoreEntry;
 
-// Runs the replay save at calc priority 1 and draw priority 46. Lists the
-// numbered replay slots of th10/saves; from the 11th calc of the list, up
-// and down move the cursor, ok opens the name and cancel closes the list.
-// The name starts from the last name of th10/progress and takes up to
-// eight characters on the grid from the 11th calc on. Back and cancel
-// remove the last character; cancel on an empty name returns to the list.
-// End saves the run's replay into the slot, as the name typed and the date
-// of th10/saves, makes the name the last name and returns to the list.
-// The slowdown, which is not measured, is 0.
+// Runs the replay save at calc priority 1 and draw priority 46, over the
+// game over or, after the score entry that follows a clear, over the
+// title. Lists the numbered replay slots of th10/saves: up and down move
+// the cursor, ok opens the name and cancel closes the list. The name starts
+// from the last name of th10/progress and takes up to eight characters on
+// the grid. Back and cancel remove the last character; cancel on an empty
+// name returns to the list. End saves the run's replay into the slot, as
+// the name typed and the date of th10/saves, makes the name the last name
+// and returns to the list. The slowdown, which is not measured, is 0.
+//
+// Over the game over, the list and the name each take input from their
+// 11th calc. Over the title, the list takes input from its 8th calc as it
+// opens and at once after that, the name at once, and the replay is saved
+// as a cleared run. Closing over the title takes 6 calcs, drops the
+// recording, starts the title music and opens the title menu.
 extern const SCENE_STRATEGY g_SceneReplaySave;

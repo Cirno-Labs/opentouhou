@@ -4,6 +4,7 @@
 #include "th10/data.h"
 #include "th10/menu.h"
 #include "th10/progress.h"
+#include "th10/saves.h"
 #include "th10/scene.h"
 #include "th10/scenes/ending.h"
 #include "th10/scenes/scores.h"
@@ -27,6 +28,7 @@
 static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
 static const BUTTONS_SAMPLE m_Up = { .up = true };
 static const BUTTONS_SAMPLE m_Left = { .left = true };
+static const BUTTONS_SAMPLE m_Bomb = { .bomb = true };
 static uint8_t m_Bytes[1024];
 static size_t m_Size;
 
@@ -271,6 +273,49 @@ TEST(a_ranking_score_takes_a_name_after_the_ending)
     const HIGH_SCORE *const best = &record->high_scores[DIFFICULTY_EASY][0];
     CHECK_EQ_INT(best->score, 50000000);
     CHECK(memcmp(best->name, "A       ", 9) == 0);
+    MenuSetup_Stop();
+}
+
+// Bounds the calcs from the ending to the replay save over the title, and
+// outlasts the wait of its slot list and its closing.
+#define M_SAVE_OPEN_TICKS 60
+#define M_SAVE_WAIT_TICKS 8
+
+TEST(a_clear_saves_its_replay_over_the_title)
+{
+    M_Begin();
+    M_Add(0, ENDING_OP_END, nullptr, 0);
+    M_AddScript("e00.msg");
+
+    M_StartGame("ending_replay_save", true);
+    M_ClearGame();
+    for (int32_t i = 0;
+         i < M_SAVE_OPEN_TICKS && !Scene_IsOpen(SCENE_REPLAY_SAVE); i++) {
+        MenuSetup_Run(1);
+    }
+    CHECK(Scene_IsOpen(SCENE_REPLAY_SAVE));
+    CHECK(Scene_IsOpen(SCENE_TITLE));
+    CHECK(g_ScoresBoard->over_title);
+    CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_REPLAY_SAVE);
+    MenuSetup_Run(M_SAVE_WAIT_TICKS);
+    MenuSetup_Press(m_Shoot);
+    CHECK_EQ_INT(g_ScoresBoard->save_step, SCORES_SAVE_NAME);
+    // The name takes input at once: A, then up and left to end.
+    MenuSetup_Press(m_Shoot);
+    MenuSetup_Press(m_Up);
+    MenuSetup_Press(m_Left);
+    CHECK_EQ_INT(g_ScoresBoard->cell, SCORES_END_CELL);
+    MenuSetup_Press(m_Shoot);
+    CHECK_EQ_INT(g_ScoresBoard->save_step, SCORES_SAVE_SLOTS);
+    const SAVED_REPLAY *const slot = Saves_GetSlot(0);
+    CHECK(slot->valid);
+    CHECK(strncmp(slot->summary.name, "A", 1) == 0);
+    CHECK_EQ_INT(slot->summary.last_stage, 8);
+    MenuSetup_Press(m_Bomb);
+    CHECK_EQ_INT(g_ScoresBoard->save_step, SCORES_SAVE_LEAVE);
+    MenuSetup_Run(M_SAVE_WAIT_TICKS);
+    CHECK(!Scene_IsOpen(SCENE_REPLAY_SAVE));
+    CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_MAIN);
     MenuSetup_Stop();
 }
 

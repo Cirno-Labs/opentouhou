@@ -864,6 +864,13 @@ RESULT Replay_Save(WRITER *const writer, const REPLAY_SAVE_INFO *const info)
     return result;
 }
 
+void Replay_StopRecording(void)
+{
+    if (m_Recording != nullptr) {
+        m_Recording->recording = false;
+    }
+}
+
 void Replay_Discard(void)
 {
     if (m_Recording != nullptr) {
