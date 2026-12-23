@@ -75,6 +75,10 @@ RESULT Text_RenderMarkup(
 uint8_t Text_GdiIntensity(uint8_t coverage);
 
 // Paints normalized GDI coverage into a 16-bit GDI-style surface, with
-// opaque touched pixels, five-bit RGB and GDI's 16-bit blend weights.
+// opaque touched pixels and GDI's 16-bit blend weights. bits is the
+// surface's bits per color channel: GDI blends the top bits of the text
+// color and of the surface, then keeps the top bits of the result, which
+// read back as eight by repeating them.
 void Text_StampGdi(
-    IMAGE *surface, const IMAGE *glyphs, int32_t x, int32_t y, GFX_COLOR color);
+    IMAGE *surface, const IMAGE *glyphs, int32_t x, int32_t y, GFX_COLOR color,
+    int32_t bits);

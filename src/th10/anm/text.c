@@ -17,6 +17,8 @@
 // Retail's GDI surface, which all text is drawn on first at twice its size.
 #define M_SURFACE_WIDTH 1024
 #define M_SURFACE_HEIGHT 64
+// The bits of each color channel of the surface's A4R4G4B4.
+#define M_SURFACE_BITS 4
 #define M_DEFAULT_HEIGHT 17
 // The largest of the original's fonts, which taller text uses.
 #define M_MAX_HEIGHT 31
@@ -154,9 +156,13 @@ static RESULT M_Draw(
     if (glyphs.pixels != nullptr) {
         if (!plain) {
             const GFX_COLOR black = { 0, 0, 0, 255 };
-            Text_StampGdi(&surface, &glyphs, x * 2 + 2, offset_y + 2, black);
+            Text_StampGdi(
+                &surface, &glyphs, x * 2 + 2, offset_y + 2, black,
+                M_SURFACE_BITS);
         }
-        Text_StampGdi(&surface, &glyphs, x * 2, offset_y, M_Color(color, 255));
+        Text_StampGdi(
+            &surface, &glyphs, x * 2, offset_y, M_Color(color, 255),
+            M_SURFACE_BITS);
     }
     Image_Free(&glyphs);
     M_FillTransparent(&surface, size * 2 + 6);

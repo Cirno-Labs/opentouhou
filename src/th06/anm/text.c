@@ -16,6 +16,8 @@
 
 // The cell height that text opens at, before each row sets its own.
 #define M_FONT_HEIGHT 30.0f
+// The bits of each color channel of the surface's A1R5G5B5.
+#define M_SURFACE_BITS 5
 
 static FONT *m_Font;
 
@@ -205,9 +207,11 @@ RESULT Anm_RenderTextToTextureIndex(
     IMAGE surface = Image_Create(surface_width, 64, &g_HeapAllocator);
     if (shadow != UINT32_MAX) {
         Text_StampGdi(
-            &surface, &glyphs, x * 2 + 3, offset_y + 2, M_Color(shadow));
+            &surface, &glyphs, x * 2 + 3, offset_y + 2, M_Color(shadow),
+            M_SURFACE_BITS);
     }
-    Text_StampGdi(&surface, &glyphs, x * 2, offset_y, M_Color(color));
+    Text_StampGdi(
+        &surface, &glyphs, x * 2, offset_y, M_Color(color), M_SURFACE_BITS);
     Image_Free(&glyphs);
     const int32_t shaded =
         layout->shade_surface_width ? surface_width : width * 2;
