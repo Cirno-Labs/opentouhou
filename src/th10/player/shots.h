@@ -26,7 +26,7 @@ typedef struct {
 } PLAYER_POINT;
 
 // Holds where homing shots aim: each enemy keeps one, its pos current and
-// lost set once the enemy can no longer be hit.
+// lost while its flags keep it from the homing shots.
 typedef struct {
     VEC3 pos;
     bool lost;

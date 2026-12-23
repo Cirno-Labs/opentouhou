@@ -378,12 +378,14 @@ static bool M_TakeShots(ENEMY *const enemy)
     return true;
 }
 
-// Makes enemy the target of the player's homing shots when they have none.
+// Marks enemy lost to the homing shots while its flags keep it from them,
+// and makes it their target when they have none.
 static void M_OfferTarget(ENEMY *const enemy)
 {
     const uint32_t untargeted = ENEMY_FLAG_NO_HIT | ENEMY_FLAG_INTANGIBLE
         | ENEMY_FLAG_UNSCROLLED | ENEMY_FLAG_UNTARGETED;
-    if (!(enemy->flags & untargeted) && g_Player->homing_target == nullptr) {
+    enemy->target.lost = (enemy->flags & untargeted) != 0;
+    if (!enemy->target.lost && g_Player->homing_target == nullptr) {
         Player_SetHomingTarget(&enemy->target);
     }
 }

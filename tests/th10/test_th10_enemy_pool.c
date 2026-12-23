@@ -380,6 +380,19 @@ TEST(offers_itself_to_the_homing_shots_until_it_leaves)
     M_Teardown();
 }
 
+TEST(is_lost_to_the_homing_shots_while_it_cannot_be_hit)
+{
+    ENEMY *const enemy = M_SpawnTarget("th10/enemy/pool/lost", 10, 0);
+    CHECK(!enemy->target.lost);
+    enemy->flags |= ENEMY_FLAG_NO_HIT;
+    Chain_RunCalc();
+    CHECK(enemy->target.lost);
+    enemy->flags &= ~ENEMY_FLAG_NO_HIT;
+    Chain_RunCalc();
+    CHECK(!enemy->target.lost);
+    M_Teardown();
+}
+
 TEST(an_enemy_open_to_shots_slows_the_faith_drain_to_one)
 {
     ENEMY *const enemy = M_SpawnTarget("th10/enemy/pool/faith_drain", 10, 0);
