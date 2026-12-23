@@ -125,8 +125,18 @@
     X(SET_SHOT_EX,            0x199, SetShotEx,           -1)         \
     X(BULLETS_TO_ITEMS,       0x19a, ClearAll,            -1)         \
     X(COPY_SHOOTER,           0x19b, CopyShooter,         -1)         \
+    X(LASER_LINE,             0x19c, LaserLine,           -1)         \
+    X(LASER_BEAM,             0x19d, LaserBeam,           -1)         \
+    X(SET_LASER_POS,          0x19e, SetLaserVector,      -1)         \
+    X(SET_LASER_VECTOR,       0x19f, SetLaserVector,      -1)         \
+    X(SET_LASER_48,           0x1a0, SetLaserValue,       -1)         \
+    X(SET_LASER_44,           0x1a1, SetLaserValue,       -1)         \
+    X(SET_LASER_3C,           0x1a2, SetLaserValue,       -1)         \
+    X(SET_LASER_440,          0x1a3, SetLaserValue,       -1)         \
     X(CLEAR_RADIUS_TO_ITEMS,  0x1a4, ClearRadius,         -1)         \
     X(CLEAR_RADIUS,           0x1a5, ClearRadius,         -1)         \
+    X(LASER_LINE_UNFLAGGED,   0x1ac, LaserLine,           -1)         \
+    X(LASER_BEAM_UNFLAGGED,   0x1ad, LaserBeam,           -1)         \
     X(ANGLE_TO_PLAYER,        0x1ae, AngleToPlayer,       -1)         \
     X(SET_SHOT_SPEED_DIFFICULTY,0x1b3, SetShotSpeedByDifficulty,-1)   \
     X(SET_SHOT_COUNT_DIFFICULTY,0x1b4, SetShotCountByDifficulty,-1)
@@ -197,22 +207,12 @@
     X(SET_COVERED_SCRIPT,        0x16e, -1)                           \
     X(SET_GAME_SPEED,            0x16f, -1)                           \
     X(WAIT_BY_DIFFICULTY,        0x170, -1)                           \
-    X(LASER_LINE,                0x19c, -1)                           \
-    X(LASER_BEAM,                0x19d, -1)                           \
-    X(SET_LASER_POS,             0x19e, -1)                           \
-    X(SET_LASER_VECTOR,          0x19f, -1)                           \
-    X(SET_LASER_48,              0x1a0, -1)                           \
-    X(SET_LASER_44,              0x1a1, -1)                           \
-    X(SET_LASER_3C,              0x1a2, -1)                           \
-    X(SET_LASER_440,             0x1a3, -1)                           \
     X(SET_SHOT_SPEED_RANK_3,     0x1a6, -1)                           \
     X(SET_SHOT_SPEED_RANK_5,     0x1a7, -1)                           \
     X(SET_SHOT_SPEED_RANK_LERP,  0x1a8, -1)                           \
     X(SET_SHOT_COUNT_RANK_3,     0x1a9, -1)                           \
     X(SET_SHOT_COUNT_RANK_5,     0x1aa, -1)                           \
     X(SET_SHOT_COUNT_RANK_LERP,  0x1ab, -1)                           \
-    X(LASER_LINE_UNFLAGGED,      0x1ac, -1)                           \
-    X(LASER_BEAM_UNFLAGGED,      0x1ad, -1)                           \
     X(LASER_LINE_EX,             0x1af, -1)                           \
     X(LASER_BEAM_EX,             0x1b0, -1)                           \
     X(LASER_LINE_EX_UNFLAGGED,   0x1b1, -1)                           \

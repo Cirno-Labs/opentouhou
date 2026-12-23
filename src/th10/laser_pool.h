@@ -1,0 +1,138 @@
+#pragma once
+
+#include "th10/anm.h"
+#include "th10/frame_timer.h"
+
+#include "core/base/result.h"
+#include "core/math/vec.h"
+
+#include <stdint.h>
+
+// Runs the enemy lasers: line lasers, which grow and then fly, and beams,
+// which grow wide, hold and narrow, and cancels them into cancel sprites
+// and items. The test of a laser against the player is not ported.
+
+#define LASER_COUNT 256
+
+typedef enum {
+    LASER_LINE = 0,
+    LASER_BEAM = 1,
+} LASER_KIND;
+
+// The states of a laser. A line laser flies in LASER_ON; a beam waits,
+// grows, holds in LASER_ON and shrinks.
+typedef enum {
+    LASER_REMOVED = 1, // freed at the next update
+    LASER_ON = 2,
+    LASER_WAITING = 3,
+    LASER_GROWING = 4,
+    LASER_SHRINKING = 5,
+} LASER_STATE;
+
+// Holds what a laser is spawned with. A line laser starts length long and
+// grows by speed a frame to max_length, then flies at speed along angle
+// until it has flown distance, if distance is above 0. A beam grows its
+// length by speed a frame to max_length and turns by turn_speed a frame;
+// its width grows to width over grow_frames after wait_frames, holds for
+// hold_frames and falls to 0 over shrink_frames.
+typedef struct {
+    LASER_KIND kind;
+    VEC3 pos;
+    VEC3 velocity; // a beam's; a line laser's follows angle and speed
+    float angle;
+    float speed;
+    float length;
+    float max_length;
+    float distance;
+    float width;
+    float turn_speed;
+    int32_t wait_frames;
+    int32_t grow_frames;
+    int32_t hold_frames;
+    int32_t shrink_frames;
+    int16_t type; // the bullet type of the sprite
+    int16_t color;
+    bool additive; // draws the beam with additive blending
+} LASER_SPAWN;
+
+typedef struct LASER {
+    struct LASER *next; // in spawn order
+    struct LASER *prev;
+    LASER_KIND kind;
+    LASER_STATE state;
+    int32_t id; // above 0
+    FRAME_TIMER timer; // counts its frames; a beam's restarts each state
+    VEC3 pos;
+    VEC3 velocity;
+    float angle;
+    float length;
+    float width;
+    // A line laser's growth and speed; a beam's length growth.
+    float speed;
+    // How far a line laser has flown. The flare shows while it is 0; a line
+    // laser spawned with a length starts at 0.01.
+    float traveled;
+    float max_length;
+    float distance;
+    float target_width; // a beam's
+    float turn_speed;
+    int32_t wait_frames;
+    int32_t grow_frames;
+    int32_t hold_frames;
+    int32_t shrink_frames;
+    // Holds a line laser's play area test back while above 0, 30 frames
+    // from its spawn.
+    FRAME_TIMER start_timer;
+    int16_t type;
+    int16_t color;
+    // Counts the updates since it was cancelled; it is freed at 2.
+    uint8_t cancelled;
+    ANM_VM sprite;
+    ANM_VM flare; // the glow at its start
+} LASER;
+
+typedef struct {
+    LASER *first;
+    LASER *last;
+    int32_t count;
+    int32_t last_id;
+} LASER_POOL;
+
+extern const LASER_POOL *const g_LaserPool;
+
+// Loads bullet.anm into BULLET_ANM_SLOT, unless it is there, and adds the
+// update (priority 19) and draw (27) elements, with no lasers.
+RESULT LaserPool_Register(void);
+
+// Removes the elements and frees the lasers.
+void LaserPool_Remove(void);
+
+// Spawns a laser at the end of the list. Returns its id, or 0 with
+// LASER_COUNT lasers already there.
+int32_t LaserPool_Spawn(const LASER_SPAWN *spawn);
+
+// Returns the laser of id, or nullptr for none.
+LASER *LaserPool_Find(int32_t id);
+
+// Cancels the laser of id, if there is one: lays cancel sprites every 12
+// along it, a beam's only in the play area. Returns how many it laid.
+int32_t LaserPool_Cancel(int32_t id);
+
+// Cancels the laser of id as LaserPool_Cancel does, and drops an
+// ITEM_CANCEL at each cancel sprite in the play area.
+int32_t LaserPool_CancelToItems(int32_t id);
+
+// Cancels every laser that is not removed, as LaserPool_Cancel does.
+void LaserPool_CancelAll(void);
+
+// Cancels every laser as LaserPool_CancelAll does, into items as
+// LaserPool_CancelToItems does.
+void LaserPool_CancelAllToItems(void);
+
+// Cancels the lasers that a circle at center of radius touches, as
+// LaserPool_Cancel does. Returns how many cancel sprites they laid.
+int32_t LaserPool_ClearCircle(VEC3 center, float radius);
+
+// Cancels the lasers as LaserPool_ClearCircle does, into items as
+// LaserPool_CancelToItems does.
+int32_t LaserPool_ClearCircleToItems(VEC3 center, float radius);

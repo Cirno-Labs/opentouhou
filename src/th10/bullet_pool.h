@@ -10,7 +10,7 @@
 
 // Runs the enemy bullets: fires the patterns of enemy scripts, runs the
 // commands of each bullet, moves them, tests them against the player and
-// clears them, into items for the clears that drop them.
+// clears them, into items for some clears. Lasers run in laser_pool.
 
 #define BULLET_COUNT 2000
 #define BULLET_TYPE_COUNT 27
