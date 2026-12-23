@@ -17,6 +17,10 @@ typedef struct {
     // Holds that a next stage waits for the stage before it to give way, as
     // the original's game flag 0x800.
     bool switching;
+    // Holds that the run started again from a retry, which shows no
+    // difficulty caption, as the original's word 0x39c of its application
+    // (0x004218d0).
+    bool retried;
 } GAMEPLAY;
 
 extern const GAMEPLAY *const g_Gameplay;

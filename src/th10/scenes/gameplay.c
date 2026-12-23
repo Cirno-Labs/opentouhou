@@ -180,7 +180,7 @@ static void M_StartFirstCalc(void)
     }
     Player_StartStage();
     M_SpawnMain();
-    Gui_StartStage();
+    Gui_StartStage(m_Gameplay.retried);
     if (!g_Session->run.in_demo) {
         M_PlayMusic();
     }
@@ -200,7 +200,7 @@ static void M_EndSwitch(void)
     ItemPool_Reset();
     LaserPool_Reset();
     M_SpawnMain();
-    Gui_StartStage();
+    Gui_StartStage(m_Gameplay.retried);
     M_PlayMusic();
     Ascii_StopLoadingSprite();
     FrameTimer_Set(&m_Gameplay.timer, 0);
@@ -313,6 +313,7 @@ static void M_EndStage(void)
 // the next stage of the run.
 static RESULT M_Begin(const SCENE from)
 {
+    m_Gameplay.retried = g_SceneStack->event == SCENE_EVENT_RETRY;
     if (g_SceneStack->event != SCENE_EVENT_NEXT_STAGE) {
         Session_SetStageCleared(false);
         ASSERT(g_SceneStack->payload != nullptr);

@@ -147,9 +147,10 @@ RESULT Gui_LoadStage(void);
 // Spawns the captions of a stage on layer 15, as the stage's first calc
 // does (0x00413bc0 from 0x00418190): the frame around the play area once
 // for the run, the stage logo (a practice run spawns a caption instead),
-// the first stage's caption outside replays before any continue, and the
-// difficulty caption.
-void Gui_StartStage(void);
+// the first stage's caption outside replays before any continue, the
+// difficulty caption, which blinks at the top of the play area unless the
+// run retried the stage, and the difficulty label.
+void Gui_StartStage(bool retried);
 
 // Sends the spell card's caption, and its children, interrupt 1, which
 // ends it, as a next stage starts.
