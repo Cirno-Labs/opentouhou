@@ -264,11 +264,6 @@ void Session_HoldFaith(const int32_t frames, const float speed)
     }
 }
 
-void Session_SetScoreMode(const int32_t mode)
-{
-    m_Session.score_mode = mode;
-}
-
 bool Session_AddLives(const int32_t count)
 {
     m_Session.player.lives += count;

@@ -67,10 +67,10 @@ typedef struct {
         bool skippable; // the skip button fast-forwards the script
         bool second_line_next; // GUI_MSG_OP_TEXT writes the second line next
         GUI_MSG_SIDE speaker; // whose color and place the lines take
-        // Holds the script after the last one started, or 0 once one
-        // ended or a stage loaded, as the original's 0x00474c84: the boss
-        // bar picks its name from it, the Extra stage its spell
-        // backgrounds.
+        // Holds the script after the last one started, or what an
+        // enemy's script set, or 0 once a script ended or a stage loaded,
+        // as the original's 0x00474c84: the boss bar picks its name from
+        // it, the Extra stage its spell backgrounds.
         int32_t progress;
         ANM_ID portraits[GUI_MSG_SIDE_COUNT];
         ANM_ID text_box;
@@ -161,6 +161,10 @@ void Gui_Remove(void);
 // makes index + 1 the hints' base until the script ends. A negative index
 // or one past the file fails.
 RESULT Gui_StartMsg(int32_t index);
+
+// Sets the progress the boss bar and the Extra stage read, and makes it
+// the hints' base, as an enemy's script does.
+void Gui_SetProgress(int32_t progress);
 
 // Returns whether a dialogue script runs.
 bool Gui_IsMsgRunning(void);

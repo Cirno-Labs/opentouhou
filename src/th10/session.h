@@ -87,7 +87,6 @@ typedef struct {
         FRAME_TIMER gauge;
     } faith;
     int32_t rank;
-    int32_t score_mode; // set by the enemies' scripts and the dialogue
     struct {
         int32_t character; // a CHARACTER
         int32_t shot_type; // from 0 below SHOT_TYPE_COUNT
@@ -182,8 +181,6 @@ void Session_CutFaith(int32_t amount);
 // Holds faith for frames more calcs of the gauge at speed, up to 130 in
 // all.
 void Session_HoldFaith(int32_t frames, float speed);
-
-void Session_SetScoreMode(int32_t mode);
 
 // Adds count lives, up to 9. Returns false when that cut them.
 bool Session_AddLives(int32_t count);

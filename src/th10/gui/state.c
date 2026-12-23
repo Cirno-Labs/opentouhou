@@ -378,8 +378,7 @@ static bool M_Wait(const GUI_MSG_INSTR *const instr)
 
 static void M_EndMsg(void)
 {
-    m_Gui.msg.progress = 0;
-    Hint_SetBase(0);
+    Gui_SetProgress(0);
     m_Gui.msg.script = nullptr;
     Anm_Remove(&m_Gui.msg.portraits[GUI_MSG_SIDE_PLAYER]);
     Anm_Remove(&m_Gui.msg.portraits[GUI_MSG_SIDE_BOSS]);
@@ -552,8 +551,7 @@ RESULT Gui_StartMsg(const int32_t index)
     m_Gui.msg.skippable = false;
     m_Gui.msg.second_line_next = false;
     m_Gui.msg.speaker = GUI_MSG_SIDE_PLAYER;
-    m_Gui.msg.progress = index + 1;
-    Hint_SetBase(m_Gui.msg.progress);
+    Gui_SetProgress(index + 1);
     m_Gui.msg.portraits[GUI_MSG_SIDE_PLAYER] = 0;
     m_Gui.msg.portraits[GUI_MSG_SIDE_BOSS] = 0;
     m_Gui.msg.text_box = 0;
@@ -561,6 +559,12 @@ RESULT Gui_StartMsg(const int32_t index)
     m_Gui.msg.lines[0] = M_Spawn(M_TEXT_SLOT, 0);
     m_Gui.msg.lines[1] = M_Spawn(M_TEXT_SLOT, 1);
     return OK;
+}
+
+void Gui_SetProgress(const int32_t progress)
+{
+    m_Gui.msg.progress = progress;
+    Hint_SetBase(progress);
 }
 
 bool Gui_IsMsgRunning(void)
@@ -842,7 +846,7 @@ RESULT Gui_LoadStage(void)
 {
     MUST(M_LoadStage());
     FrameTimer_Reset(&m_Gui.timer);
-    m_Gui.msg.progress = 0;
+    Gui_SetProgress(0);
     return OK;
 }
 

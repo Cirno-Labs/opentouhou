@@ -646,6 +646,20 @@ TEST(a_dialogue_hides_the_boss_bar_and_holds_the_timer)
     M_Teardown();
 }
 
+TEST(the_progress_an_enemy_sets_picks_the_boss_name)
+{
+    M_Setup("gui_set_progress", 0);
+    M_Register();
+    // Stage 1's boss, past the midboss, from progress 0x18 on.
+    Gui_SetProgress(0x18);
+    M_ShowBoss(1.0f, 1000);
+    M_Run(1);
+    const ANM_VM *const name = Anm_Find(g_Gui->boss.name);
+    CHECK(name != nullptr);
+    CHECK_EQ_INT(name->script_index, 0x86);
+    M_Teardown();
+}
+
 TEST(a_next_stage_starts_its_progress_over)
 {
     TH10_MSG_BUILDER stage_1;
