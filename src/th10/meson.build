@@ -35,6 +35,7 @@ th10_lib = static_library(
   'saves.c',
   'scene.c',
   'scenes/gameplay.c',
+  'scenes/pause.c',
   'scenes/music_room.c',
   'scenes/options.c',
   'scenes/replays.c',

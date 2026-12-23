@@ -11,14 +11,18 @@
 typedef struct {
     // Counts the stage's calcs, as the original's game object's timer.
     FRAME_TIMER timer;
+    // Holds how the run started, which a retry starts again.
+    SCENE_EVENT_START_ARGS start;
 } GAMEPLAY;
 
 extern const GAMEPLAY *const g_Gameplay;
 
-// Runs the stage at calc priority 10. Its begin loads the stage in
-// sequence, as the original's loading thread does: a new game's counters,
-// the background, the effects and the player, then the music. Replays and demos
-// are not played yet: their begin fails, which leaves the game.
+// Runs the stage at calc priority 10. From its 30th calc on, outside
+// demos, the menu button opens the pause, which freezes the stage. Its begin
+// loads the stage in sequence, as the original's loading thread does: a new
+// game's counters, the background, the effects and the player, then the music.
+// Replays and demos are not played yet: their begin fails, which leaves the
+// game.
 extern const SCENE_STRATEGY g_SceneGameplay;
 
 // Clears what the scene keeps, once as the program starts.

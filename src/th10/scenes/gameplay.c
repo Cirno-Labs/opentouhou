@@ -1,5 +1,6 @@
 #include "th10/scenes/gameplay.h"
 
+#include "th10/buttons.h"
 #include "th10/effect_pool.h"
 #include "th10/game_time.h"
 #include "th10/gui.h"
@@ -19,6 +20,8 @@
 
 // The calc from which faith drains, outside bosses.
 #define M_FAITH_DECAY_FRAME 90
+// The calc from which the pause opens.
+#define M_PAUSE_FRAME 30
 
 static GAMEPLAY m_Gameplay;
 
@@ -78,6 +81,14 @@ static void M_StartFirstCalc(void)
 
 static CHAIN_STATUS M_Update(void)
 {
+    if (!Scene_IsOpen(SCENE_PAUSE) && !g_Session->run.in_demo
+        && m_Gameplay.timer.current >= M_PAUSE_FRAME
+        && Buttons_IsPressed(BUTTONS_MASK_menu)) {
+        Scene_Notify(SCENE_EVENT_PAUSE);
+    }
+    if (Scene_IsOpen(SCENE_PAUSE)) {
+        return CHAIN_STOP;
+    }
     if (m_Gameplay.timer.current == 0) {
         M_StartFirstCalc();
     }
@@ -119,7 +130,8 @@ static RESULT M_Begin(const SCENE from)
 {
     ASSERT(g_SceneStack->payload != nullptr);
     ASSERT(g_SceneStack->payload_size == sizeof(SCENE_EVENT_START_ARGS));
-    MUST(M_Start(g_SceneStack->payload));
+    m_Gameplay.start = *(const SCENE_EVENT_START_ARGS *)g_SceneStack->payload;
+    MUST(M_Start(&m_Gameplay.start));
     const RESULT started = M_StartStage();
     if (!IS_OK(started)) {
         M_Remove();

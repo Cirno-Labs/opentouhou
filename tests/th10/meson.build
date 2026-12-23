@@ -102,6 +102,12 @@ th10_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     },
     'th10/scenes/music_room': {'part': 'th10_music_room'},
+    'th10/scenes/pause': {
+      'part': 'th10_pause',
+      'sources': th10_menu,
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
+    },
     'th10/render': {
       'sources': th10_data + [
         'th10_anm_builder.c',
