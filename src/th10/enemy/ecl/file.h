@@ -147,6 +147,7 @@
     X(SET_BOSS_LIVES,         0x168, SetBossLives,        -1)         \
     X(MARK_SPELL,             0x16a, FreezeSpellBonus,    -1)         \
     X(SET_COVERED_SCRIPT,     0x16e, SetCoveredScript,    -1)         \
+    X(SET_GAME_SPEED,         0x16f, SetGameSpeed,        -1)         \
     X(RESET_SHOOTER,          0x190, ResetShooter,        -1)         \
     X(FIRE,                   0x191, Fire,                -1)         \
     X(SET_SHOT_TYPE,          0x192, SetShotType,         -1)         \
@@ -206,7 +207,6 @@
     X(STOP_SPELL_ANIMATION,      0x16b, -1)                           \
     X(SET_FLAG_19,               0x16c, -1)                           \
     X(MARK_LASERS,               0x16d, -1)                           \
-    X(SET_GAME_SPEED,            0x16f, -1)                           \
     X(WAIT_BY_DIFFICULTY,        0x170, -1)                           \
     X(SET_SHOT_SPEED_RANK_3,     0x1a6, -1)                           \
     X(SET_SHOT_SPEED_RANK_5,     0x1a7, -1)                           \

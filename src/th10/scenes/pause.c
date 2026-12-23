@@ -2,6 +2,7 @@
 
 #include "th10/anm.h"
 #include "th10/buttons.h"
+#include "th10/game_time.h"
 #include "th10/gui.h"
 #include "th10/scenes/gameplay.h"
 #include "th10/session.h"
@@ -55,6 +56,7 @@ typedef struct {
     int32_t answer; // an M_ANSWER
     int32_t entry_count;
     ANM_ID background;
+    float game_speed; // which the game takes again as it resumes
 } M_PAUSE;
 
 static M_PAUSE m_Pause;
@@ -211,6 +213,7 @@ static void M_Leave(void)
         break;
     default:
         Sound_ResumeMusic();
+        GameTime_SlowDown(m_Pause.game_speed);
         Scene_Notify(SCENE_EVENT_RESUME_GAME);
         break;
     }
@@ -225,6 +228,8 @@ static RESULT M_Begin(const SCENE from)
     Anm_Interrupt(m_Pause.background, 3);
     Sound_PauseMusic();
     Sound_PlayEffect(SOUND_EFFECT_PAUSE);
+    m_Pause.game_speed = GameTime_GetSpeed();
+    GameTime_Resume();
     return OK;
 }
 
