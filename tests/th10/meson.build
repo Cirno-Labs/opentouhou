@@ -163,7 +163,10 @@ th10_tests = {
     # Builds its shot types, and also loads the retail ones in $TH10_DATA,
     # with that test skipped without it.
     'th10/player': {
-      'sources': th10_data + ['th10_anm_builder.c'],
+      'sources': th10_data + [
+        'th10_anm_builder.c',
+        'th10_ecl_builder.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th10/progress': {},
