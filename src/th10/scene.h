@@ -22,6 +22,7 @@ enum SCENE : int32_t {
     SCENE_ENDING, // replaces gameplay
     SCENE_GAME_OVER, // over gameplay
     SCENE_SCORE_ENTRY, // over the game over, or replaces the ending
+    SCENE_REPLAY_SAVE, // over the game over
     SCENE_COUNT,
 };
 
@@ -47,6 +48,7 @@ enum SCENE_EVENT : int32_t {
     // The run's score is to be entered: after the ending, or from the game
     // over.
     SCENE_EVENT_ENTER_SCORE,
+    SCENE_EVENT_OPEN_REPLAY_SAVE,
 };
 
 // Names how a run is played.

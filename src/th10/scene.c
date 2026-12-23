@@ -31,6 +31,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_ENDING] = &g_SceneEnding,
     [SCENE_GAME_OVER] = &g_SceneGameOver,
     [SCENE_SCORE_ENTRY] = &g_SceneScoreEntry,
+    [SCENE_REPLAY_SAVE] = &g_SceneReplaySave,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
@@ -64,10 +65,13 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_SCORE_ENTRY },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE }),
     [SCENE_GAME_OVER] = SCENE_EDGES_OF(
-        { .on = SCENE_EVENT_ENTER_SCORE, .push = SCENE_SCORE_ENTRY }),
+        { .on = SCENE_EVENT_ENTER_SCORE, .push = SCENE_SCORE_ENTRY },
+        { .on = SCENE_EVENT_OPEN_REPLAY_SAVE, .push = SCENE_REPLAY_SAVE }),
     [SCENE_SCORE_ENTRY] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_RESUME_GAME, .pop = true },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE }),
+    [SCENE_REPLAY_SAVE] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
 };
 
 // Names the modes of the main element: the boot, the loading screen, then

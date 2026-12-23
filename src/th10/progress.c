@@ -134,10 +134,15 @@ void Progress_SaveHighScoreLists(
                 sizeof(record->high_scores[difficulty]));
         }
     }
+    Progress_SetLastName(last_name);
+    Progress_Save();
+}
+
+void Progress_SetLastName(const LAST_NAME *const last_name)
+{
     memcpy(
         m_Progress.settings.last_name, last_name->name,
         sizeof(m_Progress.settings.last_name));
-    Progress_Save();
 }
 
 void Progress_KeepPracticeScore(void)
