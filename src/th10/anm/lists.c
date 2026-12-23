@@ -92,10 +92,17 @@ ANM_ID Anm_Spawn(
     const ANM_SPAWN spawn, const int32_t slot, const int32_t script,
     const int32_t layer)
 {
+    return Anm_SpawnAt(spawn, slot, script, layer, (VEC3) {});
+}
+
+ANM_ID Anm_SpawnAt(
+    const ANM_SPAWN spawn, const int32_t slot, const int32_t script,
+    const int32_t layer, const VEC3 pos)
+{
     ANM_VM *const vm = M_Allocate();
     vm->layer = layer;
     vm->game_random = true;
-    vm->pos = (VEC3) {};
+    vm->pos = pos;
     vm->origin = (VEC3) {};
     vm->script_index = (int16_t)script;
     vm->offset = (VEC3) {};

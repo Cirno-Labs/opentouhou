@@ -3,6 +3,7 @@
 #include "th10/anm/vm.h"
 
 #include "core/base/memory.h"
+#include "core/math/vec.h"
 
 #include <stdint.h>
 
@@ -31,6 +32,10 @@ void Anm_Shutdown(void);
 // origin, drawn in layer, and puts it on the list that spawn names.
 // Returns its id.
 ANM_ID Anm_Spawn(ANM_SPAWN spawn, int32_t slot, int32_t script, int32_t layer);
+
+// Like Anm_Spawn, with the VM at pos as its script starts.
+ANM_ID Anm_SpawnAt(
+    ANM_SPAWN spawn, int32_t slot, int32_t script, int32_t layer, VEC3 pos);
 
 // Like Anm_Spawn with vm's file and layer, and makes the new VM a child of
 // vm that starts at its position and offset.
