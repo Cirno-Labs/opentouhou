@@ -669,6 +669,24 @@ ENEMY *EnemyPool_Spawn(const ENEMY_SPAWN *const spawn, const int32_t sub)
     return enemy;
 }
 
+void EnemyPool_KillAll(void)
+{
+    const uint32_t kept = ENEMY_FLAG_INTANGIBLE | ENEMY_FLAG_INVINCIBLE
+        | ENEMY_FLAG_SPARED | ENEMY_FLAG_BOSS;
+    for (ENEMY *enemy = m_Pool.first; enemy != nullptr; enemy = enemy->next) {
+        if ((enemy->flags & kept) && !(enemy->flags & ENEMY_FLAG_SWEPT)) {
+            continue;
+        }
+        if (enemy->death_script >= 0) {
+            M_SpawnEffect(
+                EnemyEcl_GetAnmSlot(enemy->death_file), enemy->death_script,
+                enemy->final.pos);
+        }
+        enemy->flags |= ENEMY_FLAG_REMOVED;
+    }
+    FrameTimer_Tick(&m_Pool.frames, GameTime_GetSpeed());
+}
+
 void Enemy_ShowSprite(ENEMY *const enemy, const int32_t slot, const bool shown)
 {
     ASSERT(slot >= 0 && slot < ENEMY_SPRITE_COUNT);

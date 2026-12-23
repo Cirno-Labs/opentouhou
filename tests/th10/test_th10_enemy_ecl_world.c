@@ -360,3 +360,50 @@ TEST(set_game_speed_slows_the_game)
     GameTime_Resume();
     M_Teardown();
 }
+
+TEST(kill_all_enemies_removes_all_but_the_kept_ones)
+{
+    const TH10_ECL_INSTR main[] = {
+        M_At(1, M_Int3(ECL_OP_KILL_ALL_ENEMIES, 0, 0, 0)),
+        M_At(1, m_Wait),
+    };
+    Session_Reset();
+    ENEMY *const killer = M_Spawn("th10/enemy/ecl/world/kill_all", main, 2);
+    const ENEMY_SPAWN spawn = { .pos = { 0.0f, 100.0f, 0.0f } };
+    const int32_t next = EnemyEcl_FindSub("next");
+    ENEMY *const invincible = EnemyPool_Spawn(&spawn, next);
+    invincible->flags |= ENEMY_FLAG_INVINCIBLE;
+    ENEMY *const spared = EnemyPool_Spawn(&spawn, next);
+    spared->flags |= ENEMY_FLAG_SPARED;
+    ENEMY *const boss = EnemyPool_Spawn(&spawn, next);
+    boss->flags |= ENEMY_FLAG_BOSS | ENEMY_FLAG_SWEPT;
+    Chain_RunCalc();
+    const int32_t frames = g_EnemyPool->frames.current;
+    // The boss leaves in the update of the kill, which comes to it after
+    // the killer; the killer leaves in the next.
+    Chain_RunCalc();
+    CHECK(killer->flags & ENEMY_FLAG_REMOVED);
+    CHECK(!(invincible->flags & ENEMY_FLAG_REMOVED));
+    CHECK(!(spared->flags & ENEMY_FLAG_REMOVED));
+    CHECK(spared->next == nullptr);
+    // The opcode counts a frame of the pool's besides the update's.
+    CHECK_EQ_INT(g_EnemyPool->frames.current, frames + 2);
+    CHECK_EQ_INT(g_EnemyPool->count, 3);
+    Chain_RunCalc();
+    CHECK_EQ_INT(g_EnemyPool->count, 2);
+    CHECK(g_EnemyPool->first == invincible);
+    CHECK(invincible->next == spared);
+    M_Teardown();
+}
+
+TEST(kill_all_counts_a_frame_of_the_pool)
+{
+    Session_Reset();
+    M_Spawn("th10/enemy/ecl/world/kill_all_frames", &m_Wait, 1);
+    const FRAME_TIMER before = g_EnemyPool->frames;
+    EnemyPool_KillAll();
+    CHECK_EQ_INT(g_EnemyPool->frames.previous, before.current);
+    CHECK_EQ_INT(g_EnemyPool->frames.current, before.current + 1);
+    CHECK(g_EnemyPool->frames.elapsed == before.elapsed + 1.0f);
+    M_Teardown();
+}
