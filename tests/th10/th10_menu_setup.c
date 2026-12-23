@@ -29,7 +29,7 @@ static const TH10_DATA_FILE m_Version = { "th10_0100a.ver", "0100a" };
 
 static const char *const m_Files[] = {
     "sig.anm",    "ascii.anm", "text.anm",    "capture.anm", "front.anm",
-    "bullet.anm", "title.anm", "title_v.anm", "stage.anm",
+    "bullet.anm", "title.anm", "title_v.anm", "stage.anm",   "pl00.anm",
 };
 
 static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
@@ -56,6 +56,22 @@ static void M_WriteStage(void)
     Th10Data_WriteFile(m_Directory, "stage01.std", std, sizeof(std));
 }
 
+// Writes pl00a.sht: Reimu A's speeds and ten lists without shots.
+static void M_WriteShotType(void)
+{
+    uint8_t sht[0x194] = {};
+    const uint16_t header[2] = { 3, 10 };
+    memcpy(&sht[0], header, sizeof(header));
+    const float speeds[2] = { 4.5f, 2.0f };
+    memcpy(&sht[0x10], speeds, sizeof(speeds));
+    const uint32_t list = 0x160;
+    for (size_t i = 0; i < 10; i++) {
+        memcpy(&sht[0x110 + i * 8], &list, sizeof(list));
+    }
+    sht[list] = 0xff;
+    Th10Data_WriteFile(m_Directory, "pl00a.sht", sht, sizeof(sht));
+}
+
 // Writes each ANM file with the first scripts that the builder holds, each
 // showing sprite 0 and stopping. A sprite of a later script is removed as
 // it spawns, which the menus' timers do not wait on.
@@ -76,6 +92,7 @@ static void M_WriteFiles(void)
         AnmBuilder_WriteFile(&builder, m_Directory, m_Files[i]);
     }
     M_WriteStage();
+    M_WriteShotType();
 }
 
 // Runs until the screen takes input: its phase 2, past the opening calcs.
