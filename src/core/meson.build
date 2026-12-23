@@ -158,6 +158,14 @@ core_config_lib = static_library(
   link_with: core_json_lib,
 )
 
+# core/input's control names need only core/base, so the replay harness
+# reads them without SDL.
+core_input_names_lib = static_library(
+  'core_input_names',
+  core_sources['input_names'],
+  implicit_include_directories: false,
+)
+
 # core/input needs core/base, core/ini and core/config, plus one platform
 # backend chosen by the 'platform' option; the tests link state.c,
 # bindings.c and names.c against input_backend_fake.c instead of a real
@@ -169,9 +177,9 @@ core_input_lib = static_library(
   'core_input',
   'input/bindings.c',
   'input/state.c',
-  'input/names.c',
   input_backend_sources[get_option('platform')],
   implicit_include_directories: false,
+  link_with: core_input_names_lib,
   dependencies: [sdl3],
 )
 
