@@ -4,9 +4,14 @@
 #include "replay/retail/direct3d9.h"
 
 #include "replay/retail/iat.h"
+#include "replay/retail/pixels.h"
 #include "replay/retail/window.h"
 
 #include <d3d9.h>
+
+static_assert((int)PIXELS_A8R8G8B8 == D3DFMT_A8R8G8B8);
+static_assert((int)PIXELS_X8R8G8B8 == D3DFMT_X8R8G8B8);
+static_assert((int)PIXELS_R5G6B5 == D3DFMT_R5G6B5);
 
 typedef IDirect3D9 *(WINAPI *M_CREATE_FN)(UINT sdk_version);
 
@@ -14,9 +19,14 @@ typedef IDirect3D9 *(WINAPI *M_CREATE_FN)(UINT sdk_version);
 // shared by every object of their interface.
 static struct {
     M_CREATE_FN create;
-    void (*present)(void);
+    void (*present)(IDirect3DDevice9 *device);
     bool draw;
     bool present_to_screen;
+    IDirect3DDevice9 *copy_device;
+    IDirect3DSurface9 *copy_surface;
+    UINT copy_width;
+    UINT copy_height;
+    D3DFORMAT copy_format;
     HRESULT(STDMETHODCALLTYPE *create_device)(
         IDirect3D9 *, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS *,
         IDirect3DDevice9 **);
@@ -40,7 +50,7 @@ static HRESULT STDMETHODCALLTYPE M_Present(
     IDirect3DDevice9 *const device, const RECT *const src,
     const RECT *const dst, const HWND window, const RGNDATA *const dirty)
 {
-    m_Direct3d9.present();
+    m_Direct3d9.present(device);
     return (m_Direct3d9.draw && m_Direct3d9.present_to_screen)
         ? m_Direct3d9.real_present(device, src, dst, window, dirty)
         : D3D_OK;
@@ -165,7 +175,8 @@ void Direct3d9_SetPresenting(const bool present)
     m_Direct3d9.present_to_screen = present;
 }
 
-bool Direct3d9_Install(const HMODULE module, void (*const present)(void))
+bool Direct3d9_Install(
+    const HMODULE module, void (*const present)(IDirect3DDevice9 *device))
 {
     m_Direct3d9.present = present;
     m_Direct3d9.draw = true;
@@ -178,4 +189,74 @@ bool Direct3d9_Install(const HMODULE module, void (*const present)(void))
     }
     m_Direct3d9.create = (M_CREATE_FN)original;
     return true;
+}
+
+static RESULT M_EnsureCopySurface(
+    IDirect3DDevice9 *const device, const D3DSURFACE_DESC *const desc)
+{
+    if (m_Direct3d9.copy_surface != nullptr && m_Direct3d9.copy_device == device
+        && m_Direct3d9.copy_width == desc->Width
+        && m_Direct3d9.copy_height == desc->Height
+        && m_Direct3d9.copy_format == desc->Format) {
+        return OK;
+    }
+    if (m_Direct3d9.copy_surface != nullptr) {
+        m_Direct3d9.copy_surface->lpVtbl->Release(m_Direct3d9.copy_surface);
+        m_Direct3d9.copy_surface = nullptr;
+    }
+    IDirect3DSurface9 *copy = nullptr;
+    FAIL_IF(
+        FAILED(device->lpVtbl->CreateOffscreenPlainSurface(
+            device, desc->Width, desc->Height, desc->Format, D3DPOOL_SYSTEMMEM,
+            &copy, nullptr)),
+        "cannot create a surface for the back buffer");
+    m_Direct3d9.copy_device = device;
+    m_Direct3d9.copy_surface = copy;
+    m_Direct3d9.copy_width = desc->Width;
+    m_Direct3d9.copy_height = desc->Height;
+    m_Direct3d9.copy_format = desc->Format;
+    return OK;
+}
+
+static RESULT M_ReadSurface(
+    IDirect3DDevice9 *const device, IDirect3DSurface9 *const back,
+    IMAGE *const out)
+{
+    D3DSURFACE_DESC desc;
+    FAIL_IF(
+        FAILED(back->lpVtbl->GetDesc(back, &desc)),
+        "cannot describe the back buffer");
+    const int32_t width = (int32_t)desc.Width;
+    const int32_t height = (int32_t)desc.Height;
+    MUST(Pixels_Check(desc.Format, width, height, out));
+    MUST(M_EnsureCopySurface(device, &desc));
+    IDirect3DSurface9 *const copy = m_Direct3d9.copy_surface;
+    RESULT result = OK;
+    D3DLOCKED_RECT locked;
+    if (FAILED(device->lpVtbl->GetRenderTargetData(device, back, copy))) {
+        result = FAIL("cannot copy the back buffer");
+    } else if (
+        FAILED(
+            copy->lpVtbl->LockRect(copy, &locked, nullptr, D3DLOCK_READONLY))) {
+        result = FAIL("cannot lock the back buffer's copy");
+    } else {
+        Pixels_ToImage(
+            locked.pBits, locked.Pitch, (PIXELS_FORMAT)desc.Format, width,
+            height, out);
+        copy->lpVtbl->UnlockRect(copy);
+    }
+    return result;
+}
+
+RESULT Direct3d9_ReadBackBuffer(
+    IDirect3DDevice9 *const device, IMAGE *const out)
+{
+    IDirect3DSurface9 *back;
+    FAIL_IF(
+        FAILED(device->lpVtbl->GetBackBuffer(
+            device, 0, 0, D3DBACKBUFFER_TYPE_MONO, &back)),
+        "cannot get the back buffer");
+    const RESULT result = M_ReadSurface(device, back, out);
+    back->lpVtbl->Release(back);
+    return result;
 }

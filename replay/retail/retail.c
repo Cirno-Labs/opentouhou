@@ -18,7 +18,7 @@
 // the port's from memory above game_dir, puts the clock imports on the
 // frame clock and hooks Direct3D 8 or 9: each Present after the first
 // calc that no calc encloses and no skipped calc just precedes ends a
-// frame, with the screenshot read back from Direct3D 8's back buffer, and
+// frame, with the screenshot read back from the device's back buffer, and
 // the devices drop the draws of each frame that Driver_WantsDraw rejects.
 // A live capture also waits for real time at each frame. The process
 // exits with the driver's status once Driver_Done.
@@ -142,9 +142,10 @@ static void M_SetDrawing(const bool draw)
     Direct3d9_SetDrawing(draw);
 }
 
-// Ends a frame at a Present of device, or of a Direct3D 9 device when it
-// is nullptr.
-static void M_Present(IDirect3DDevice8 *const device)
+// Ends a frame at a Present of device, whose back buffer read takes the
+// screenshot.
+static void M_Present(
+    RESULT (*const read)(void *device, IMAGE *out), void *const device)
 {
     DRIVER *const driver = m_Retail.driver;
     if (m_Retail.in_calc || driver == nullptr) {
@@ -165,10 +166,7 @@ static void M_Present(IDirect3DDevice8 *const device)
     if (shot) {
         M_Check(Driver_ReserveScreen(driver, &screen));
         owned = screen.pixels == nullptr;
-        M_Check(
-            device != nullptr
-                ? Direct3d_ReadBackBuffer(device, &screen)
-                : FAIL("Direct3D 9 programs take no screenshots"));
+        M_Check(read(device, &screen));
     }
     const RESULT result = Driver_EndFrame(driver, shot ? &screen : nullptr);
     if (owned) {
@@ -183,9 +181,24 @@ static void M_Present(IDirect3DDevice8 *const device)
     M_SetDrawing(Driver_WantsDraw(driver));
 }
 
-static void M_PresentDirect3d9(void)
+static RESULT M_ReadDirect3d(void *const device, IMAGE *const out)
 {
-    M_Present(nullptr);
+    return Direct3d_ReadBackBuffer(device, out);
+}
+
+static RESULT M_ReadDirect3d9(void *const device, IMAGE *const out)
+{
+    return Direct3d9_ReadBackBuffer(device, out);
+}
+
+static void M_PresentDirect3d(IDirect3DDevice8 *const device)
+{
+    M_Present(M_ReadDirect3d, device);
+}
+
+static void M_PresentDirect3d9(IDirect3DDevice9 *const device)
+{
+    M_Present(M_ReadDirect3d9, device);
 }
 
 // Matches Wine's disabled audio drivers for non-live runs: prevents
@@ -291,7 +304,7 @@ static RESULT M_Attach(const RETAIL_PORT *const port)
         Clock_Share(thcrap);
     }
     FAIL_IF(
-        !Direct3d_Install(module, M_Present)
+        !Direct3d_Install(module, M_PresentDirect3d)
             && !Direct3d9_Install(module, M_PresentDirect3d9),
         "the program imports neither Direct3DCreate8 nor Direct3DCreate9");
     M_SetDrawing(Driver_WantsDraw(m_Retail.driver));
