@@ -37,6 +37,8 @@
 #define M_PAUSE_FRAME 30
 // The calc of a next stage on which the stage before it gives way.
 #define M_SWITCH_FRAME 30
+// The loading sprite of ascii.anm that a next stage shows until then.
+#define M_LOADING_SCRIPT 6
 
 // front.anm's demo sign, which the interface shows over a demo.
 #define M_DEMO_SIGN_SCRIPT 113
@@ -326,13 +328,25 @@ static RESULT M_Begin(const SCENE from)
 }
 
 // Ends the stage, which a cleared one has moved on to the next stage
-// already. Stops the music, but for a demo's: the title's music plays on,
-// as the title does not restart it.
+// already, and shows the loading sprite for that stage. Stops the music,
+// but for a demo's: the title's music plays on, as the title does not
+// restart it.
 static void M_End(const SCENE to)
 {
     const bool cleared = g_SceneStack->event == SCENE_EVENT_NEXT_STAGE;
     Session_SetStageCleared(cleared);
     M_EndStage();
+    if (cleared) {
+        const VEC3 pos = { 480.0f, 392.0f, 0.0f };
+        Ascii_StartLoadingSprite(M_LOADING_SCRIPT, pos);
+        // The original ends the stage in a calc of its own, whose ANM
+        // update runs the sprite once more before the next stage's first
+        // calc; here both are one calc.
+        ANM_VM *const sprite = Anm_Find(g_AsciiText->loading_sprite);
+        if (sprite != nullptr) {
+            Anm_Step(sprite);
+        }
+    }
     if (!g_Session->run.in_demo) {
         Sound_StopMusic();
     }
