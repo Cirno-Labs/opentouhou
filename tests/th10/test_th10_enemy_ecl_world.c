@@ -500,20 +500,21 @@ TEST(wait_boss_clear_waits_while_boss_0_is_set)
     const TH10_ECL_INSTR main[] = {
         M_Int3(ECL_OP_SET_BOSS, 0, 0, 0),
         M_Int3(ECL_OP_WAIT_BOSS_CLEAR, 0, 0, 0),
-        M_Int3(ECL_OP_SET_SCORE_MODE, 3, 0, 0),
+        M_Int3(ECL_OP_SET_PROGRESS, 3, 0, 0),
         m_Wait,
         m_Delete,
     };
     Session_Reset();
+    Gui_SetProgress(0);
     const ENEMY *const enemy =
         M_Spawn("th10/enemy/ecl/world/wait_boss", main, 5);
     Chain_RunCalc();
     const int32_t wait = EnemyEcl_GetSub(EnemyEcl_FindSub("main"))->first + 1;
     CHECK_EQ_INT(enemy->script.root.pc, wait);
-    CHECK_EQ_INT(g_Session->score_mode, 0);
+    CHECK_EQ_INT(g_Gui->msg.progress, 0);
     EnemyPool_AssignBoss(0, nullptr);
     Chain_RunCalc();
-    CHECK_EQ_INT(g_Session->score_mode, 3);
+    CHECK_EQ_INT(g_Gui->msg.progress, 3);
     M_Teardown();
 }
 
@@ -608,13 +609,13 @@ TEST(wait_msg_goes_on_while_no_dialogue_runs)
 {
     const TH10_ECL_INSTR main[] = {
         M_Int3(ECL_OP_WAIT_MSG, 0, 0, 0),
-        M_Int3(ECL_OP_SET_SCORE_MODE, 3, 0, 0),
+        M_Int3(ECL_OP_SET_PROGRESS, 3, 0, 0),
         m_Wait,
         m_Delete,
     };
     Session_Reset();
     M_Spawn("th10/enemy/ecl/world/wait_msg", main, 4);
-    CHECK_EQ_INT(g_Session->score_mode, 3);
+    CHECK_EQ_INT(g_Gui->msg.progress, 3);
     M_Teardown();
 }
 

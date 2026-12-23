@@ -6,7 +6,6 @@
 #include "th10/gui/state.h"
 #include "th10/laser_pool.h"
 #include "th10/screen_effect.h"
-#include "th10/session.h"
 #include "th10/sound.h"
 
 #include "core/base/log.h"
@@ -65,11 +64,11 @@ ECL_STEP EnemyEcl_WaitBossClear(
     return g_EnemyPool->bosses[0] != nullptr ? ECL_STEP_WAIT : ECL_STEP_NEXT;
 }
 
-// Sets the score mode to operand 0.
-ECL_STEP EnemyEcl_SetScoreMode(
+// Sets the dialogue progress to operand 0, which picks the boss's name.
+ECL_STEP EnemyEcl_SetProgress(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
-    Session_SetScoreMode(EnemyEcl_GetIntArg(enemy, instr, 0));
+    Gui_SetProgress(EnemyEcl_GetIntArg(enemy, instr, 0));
     return ECL_STEP_NEXT;
 }
 
