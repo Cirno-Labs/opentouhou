@@ -530,10 +530,21 @@ static void M_Draw(void)
     Ascii_SetShadow(false);
 }
 
+// Removes the frame of ascii.anm when the scene ends for the game, as
+// the original's title does as it ends; a scene that returns to the title
+// lets the frame's own interrupt play out.
+static void M_End(const SCENE next)
+{
+    if (next != SCENE_NONE) {
+        Anm_Remove(&m_Select.frame);
+    }
+}
+
 const SCENE_STRATEGY g_SceneSelect = {
     .begin = M_Begin,
     .update = M_Update,
     .draw = M_Draw,
+    .end = M_End,
     .calc_priority = M_CALC_PRIORITY,
     .draw_priority = M_DRAW_PRIORITY,
 };
