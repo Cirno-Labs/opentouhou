@@ -430,8 +430,8 @@ static void M_ClearStage(void)
         Scene_Notify(last ? SCENE_EVENT_GAME_CLEAR : SCENE_EVENT_ENTER_SCORE);
         return;
     }
-    Anm_Remove(&gui->stage_clear.caption);
-    gui->stage_clear.caption = M_Spawn(GUI_SLOT, M_STAGE_CLEAR_SCRIPT);
+    Anm_Remove(&gui->caption);
+    gui->caption = M_Spawn(GUI_SLOT, M_STAGE_CLEAR_SCRIPT);
     Scene_Notify(SCENE_EVENT_NEXT_STAGE);
     Session_AdvanceStage();
 }
