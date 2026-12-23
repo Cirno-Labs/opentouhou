@@ -470,7 +470,7 @@ static float M_EaseOutIn(const float x, const int32_t n)
     return M_Power(x - 1.0f, n) * 0.5f + 0.5f;
 }
 
-static float M_Ease(const int32_t mode, const float elapsed, const float end)
+float Anm_Ease(const int32_t mode, const float elapsed, const float end)
 {
     const float t = elapsed / end;
     switch (mode) {
@@ -535,7 +535,7 @@ static void M_StepFloat(
         h[2] = (1.0f - t) * (1.0f - t) * t;
         h[3] = (t - 1.0f) * t * t;
     } else {
-        rate = M_Ease(
+        rate = Anm_Ease(
             interp->mode, interp->timer.elapsed, (float)interp->end_time);
     }
     for (int32_t i = 0; i < count; i++) {
@@ -584,7 +584,7 @@ static void M_StepInt(
         h[2] = (1.0f - t) * (1.0f - t) * t;
         h[3] = (t - 1.0f) * t * t;
     } else {
-        rate = M_Ease(
+        rate = Anm_Ease(
             interp->mode, interp->timer.elapsed, (float)interp->end_time);
     }
     for (int32_t i = 0; i < count; i++) {
