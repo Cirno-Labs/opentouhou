@@ -88,7 +88,8 @@ static void M_WriteShotType(void)
 
 // Writes each ANM file with the first scripts that the builder holds, each
 // showing sprite 0 and stopping. A sprite of a later script is removed as
-// it spawns, which the menus' timers do not wait on.
+// it spawns, which the menus' timers do not wait on. Also writes the stage,
+// the shot type and Reimu's stage 1 dialogue file, without scripts.
 static void M_WriteFiles(void)
 {
     ANM_BUILDER builder;
@@ -107,6 +108,8 @@ static void M_WriteFiles(void)
     }
     M_WriteStage();
     M_WriteShotType();
+    const uint8_t no_dialogue[4] = {};
+    Th10Data_WriteFile(m_Directory, "st01_00.msg", no_dialogue, 4);
     for (int32_t i = 0; i < m_ExtraCount; i++) {
         const M_FILE *const file = &m_Extra[i];
         Th10Data_WriteFile(m_Directory, file->name, file->data, file->size);

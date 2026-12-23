@@ -2,7 +2,9 @@
 #include "tests/test_dir.h"
 #include "tests/th10/th10_anm_builder.h"
 #include "tests/th10/th10_data.h"
+#include "tests/th10/th10_msg_builder.h"
 #include "th10/anm.h"
+#include "th10/buttons.h"
 #include "th10/game_time.h"
 #include "th10/gui.h"
 #include "th10/session.h"
@@ -55,18 +57,32 @@ static void M_WriteFiles(void)
     AnmBuilder_WriteFile(&m_Builder, m_Directory, "st01logo.anm");
 }
 
-static void M_Setup(const char *const case_name, const int32_t high_score)
+// Writes the files, with b's dialogue file as name, and starts the game
+// with high_score.
+static void M_SetupMsg(
+    const char *const case_name, const int32_t high_score,
+    TH10_MSG_BUILDER *const b, const char *const name)
 {
     static const TH10_DATA_FILE version = { "th10_0100a.ver", "0100a" };
     m_Directory = TestDir_Prepare(case_name);
     Th10Data_WriteArchive(m_Directory, &version, 1);
     M_WriteFiles();
+    MsgBuilder_WriteFile(b, m_Directory, name);
     CHECK(Result_Log(Th10Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GameTime_Resume();
     Chain_Init();
     Anm_Init(&g_HeapAllocator);
     Session_Reset();
     Session_StartGame(high_score, 0);
+}
+
+// Sets up with Reimu's stage 1 dialogue file of one script that ends.
+static void M_Setup(const char *const case_name, const int32_t high_score)
+{
+    TH10_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_END, nullptr, 0);
+    M_SetupMsg(case_name, high_score, &b, "st01_00.msg");
 }
 
 static void M_Register(void)
@@ -246,5 +262,122 @@ TEST(the_popups_wrap_before_the_last_three)
     CHECK_EQ_INT(g_GuiPopups->popups[0].glyphs[0], 7);
     CHECK_EQ_INT(g_GuiPopups->next, 1);
     Gui_RemovePopups();
+    M_Teardown();
+}
+
+// Sets up with b as Reimu's stage 1 dialogue file, registers the
+// interface and starts script 0.
+static void M_StartScript(
+    const char *const case_name, TH10_MSG_BUILDER *const b)
+{
+    M_SetupMsg(case_name, 0, b, "st01_00.msg");
+    M_Register();
+    CHECK(Result_Log(Gui_StartMsg(0), LOG_LEVEL_ERROR));
+}
+
+static GUI_RESULT M_UpdateMsg(const BUTTONS_SAMPLE input)
+{
+    Buttons_Latch(&input);
+    Buttons_Update();
+    return Gui_Update();
+}
+
+TEST(marisa_loads_her_own_dialogue_file)
+{
+    TH10_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 2);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_END, nullptr, 0);
+    MsgBuilder_NextScript(&b);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_END, nullptr, 0);
+    M_SetupMsg("gui_marisa", 0, &b, "st01_01.msg");
+    Session_SetCharacter(CHARACTER_MARISA);
+    M_Register();
+    CHECK(Result_Log(Gui_StartMsg(1), LOG_LEVEL_ERROR));
+    CHECK(Gui_IsMsgRunning());
+    CHECK_EQ_INT(g_Gui->msg.progress, 2);
+    M_Teardown();
+}
+
+TEST(a_bad_dialogue_file_fails_the_register)
+{
+    TH10_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_COUNT, nullptr, 0);
+    M_SetupMsg("gui_bad_msg", 0, &b, "st01_00.msg");
+    CHECK(!IS_OK(Gui_Register()));
+    M_Teardown();
+}
+
+TEST(a_script_past_the_file_fails_to_start)
+{
+    M_Setup("gui_bad_index", 0);
+    M_Register();
+    CHECK(!IS_OK(Gui_StartMsg(1)));
+    CHECK(!IS_OK(Gui_StartMsg(-1)));
+    CHECK(!Gui_IsMsgRunning());
+    M_Teardown();
+}
+
+TEST(a_wait_holds_the_script_until_its_frames_pass)
+{
+    TH10_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_FOCUS_BOSS, nullptr, 0);
+    MsgBuilder_Text(&b, GUI_MSG_OP_TEXT, "a");
+    MsgBuilder_Text(&b, GUI_MSG_OP_TEXT, "b");
+    MsgBuilder_Value(&b, 0, GUI_MSG_OP_WAIT, 3);
+    MsgBuilder_Instr(&b, 5, GUI_MSG_OP_RELEASE_TIMELINE, nullptr, 0);
+    MsgBuilder_Instr(&b, 5, GUI_MSG_OP_STAGE_CLEAR, nullptr, 0);
+    MsgBuilder_Instr(&b, 6, GUI_MSG_OP_END, nullptr, 0);
+    M_StartScript("gui_msg_wait", &b);
+    CHECK(Gui_IsMsgRunning());
+    CHECK_EQ_INT(g_Gui->msg.progress, 1);
+    const BUTTONS_SAMPLE none = {};
+    M_UpdateMsg(none);
+    CHECK_EQ_INT(g_Gui->msg.speaker, GUI_MSG_SIDE_BOSS);
+    CHECK(!g_Gui->msg.second_line_next);
+    CHECK_EQ_INT(g_Gui->msg.pc, 3);
+    M_UpdateMsg(none);
+    CHECK_EQ_INT(g_Gui->msg.pc, 3);
+    M_UpdateMsg(none);
+    CHECK_EQ_INT(g_Gui->msg.pc, 4);
+    for (int32_t i = 0; i < 4; i++) {
+        CHECK(!M_UpdateMsg(none).stage_cleared);
+    }
+    CHECK(M_UpdateMsg(none).stage_cleared);
+    CHECK_EQ_INT(g_Gui->msg.release_frames, 1);
+    const GUI_RESULT result = M_UpdateMsg(none);
+    CHECK(result.msg_ended);
+    CHECK(!Gui_IsMsgRunning());
+    CHECK_EQ_INT(g_Gui->msg.progress, 0);
+    M_Teardown();
+}
+
+TEST(the_shoot_button_ends_a_wait)
+{
+    TH10_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Value(&b, 0, GUI_MSG_OP_WAIT, 600);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_END, nullptr, 0);
+    M_StartScript("gui_msg_shoot", &b);
+    const BUTTONS_SAMPLE none = {};
+    const BUTTONS_SAMPLE shoot = { .shoot = true };
+    CHECK(!M_UpdateMsg(none).msg_ended);
+    CHECK(!M_UpdateMsg(none).msg_ended);
+    CHECK(M_UpdateMsg(shoot).msg_ended);
+    M_Teardown();
+}
+
+TEST(the_skip_button_hurries_a_skippable_script)
+{
+    TH10_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Value(&b, 0, GUI_MSG_OP_SKIPPABLE, 1);
+    MsgBuilder_Instr(&b, 100, GUI_MSG_OP_END, nullptr, 0);
+    M_StartScript("gui_msg_skip", &b);
+    const BUTTONS_SAMPLE skip = { .skip = true };
+    CHECK(!M_UpdateMsg(skip).msg_ended);
+    CHECK(g_Gui->msg.skippable);
+    CHECK(M_UpdateMsg(skip).msg_ended);
     M_Teardown();
 }
