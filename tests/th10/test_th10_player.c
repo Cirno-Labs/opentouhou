@@ -13,6 +13,7 @@
 #include "th10/game_time.h"
 #include "th10/hint.h"
 #include "th10/player.h"
+#include "th10/playfield.h"
 #include "th10/session.h"
 
 #include "core/base/memory.h"
@@ -32,6 +33,9 @@
 #define M_SHOT_SIZE 0x34
 #define M_SCRIPT_COUNT 0x17
 #define M_BOMB_SCRIPT 0x190
+#define M_MARKER_SCRIPT 0x160
+#define M_MARKER_RING_SCRIPT 0x161
+#define M_SPAWN_CHILD 88
 
 // Describes one shot of a test shot type, with its callback numbers.
 typedef struct {
@@ -301,18 +305,23 @@ static void M_WriteAnm(const char *const name)
 }
 
 // Writes bullet.anm, its scripts spread over the builder's entries, with
-// Reimu's bomb as its last script, which never ends.
+// Reimu's bomb as its last script, which never ends. The focus marker
+// spawns its ring as a child.
 static void M_WriteBulletAnm(void)
 {
     ANM_BUILDER builder;
     AnmBuilder_Init(&builder);
     ANM_BUILDER_ANM *anm = nullptr;
     const uint32_t none[1] = { 0 };
+    const uint32_t ring[1] = { M_MARKER_RING_SCRIPT };
     for (int32_t i = 0; i <= M_BOMB_SCRIPT; i++) {
         if (i % ANM_BUILDER_MAX_SCRIPTS == 0) {
             anm = AnmBuilder_Add(&builder, 256, 256, "@");
         }
         const int32_t script = AnmBuilder_BeginScript(anm, i);
+        if (i == M_MARKER_SCRIPT) {
+            AnmBuilder_Instr(anm, script, M_SPAWN_CHILD, 0, 0, ring, 1);
+        }
         AnmBuilder_Instr(anm, script, 2, 0, 0, none, 0);
         AnmBuilder_End(anm, script);
     }
@@ -455,6 +464,22 @@ TEST(the_angle_from_a_point_turns_to_the_player)
     CHECK(Player_GetAngleFrom(right) == X87_Atan2(0.0f, -40.0f));
     const VEC3 below = { pos.x, pos.y + 40.0f, 0.0f };
     CHECK(Player_GetAngleFrom(below) == X87_Atan2(-40.0f, 0.0f));
+    M_Teardown();
+}
+
+TEST(the_focus_marker_and_its_ring_follow_the_player)
+{
+    M_Setup("focus_marker", 0);
+    M_Run((BUTTONS_SAMPLE) {}, 61);
+    M_Run((BUTTONS_SAMPLE) { .focus = true, .left = true }, 10);
+    const ANM_VM *const marker = Anm_Find(g_Player->focus_vm);
+    CHECK(marker != nullptr);
+    CHECK(marker->next_child != nullptr);
+    const VEC3 screen = Playfield_ToScreen(g_Player->pos);
+    CHECK(marker->pos_offset.x == screen.x);
+    CHECK(marker->pos_offset.y == screen.y);
+    CHECK(marker->next_child->pos_offset.x == screen.x);
+    CHECK(marker->next_child->pos_offset.y == screen.y);
     M_Teardown();
 }
 
