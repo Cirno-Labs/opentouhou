@@ -271,6 +271,24 @@ TEST(random_draws_take_the_effect_generator_unless_spawned)
     M_End();
 }
 
+TEST(a_vm_spawned_at_a_position_eases_from_there)
+{
+    M_Begin();
+    const int32_t s = AnmBuilder_BeginScript(m_Anm, 0);
+    M_Instr(s, 56, 0, 0, 10, 0, M_F(100.0f), M_F(50.0f), 0);
+    M_Instr(s, 0, 100, 0, 0, 0, 0, 0, 0);
+    AnmBuilder_End(m_Anm, s);
+    CHECK(Result_Log(M_Load("spawn_at"), LOG_LEVEL_ERROR));
+    const VEC3 pos = { 40.0f, 10.0f, 0.0f };
+    const ANM_ID id = Anm_SpawnAt(ANM_SPAWN_PRIMARY_BACK, M_SLOT, 0, 3, pos);
+    ANM_VM *const vm = Anm_Find(id);
+    // Its first step eases it a tenth of the way from there: from the
+    // origin, x would be 10.
+    CHECK(vm->pos.x >= 40.0f && vm->pos.x < 50.0f);
+    CHECK(vm->pos.y >= 10.0f && vm->pos.y < 15.0f);
+    M_End();
+}
+
 TEST(a_ring_draws_from_the_game_generator_and_drifts)
 {
     M_Begin();
