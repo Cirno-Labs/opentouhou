@@ -96,6 +96,21 @@ TEST(the_first_calc_of_the_stage_leaves_the_player_alive_in_place)
     MenuSetup_Stop();
 }
 
+TEST(the_faith_holds_while_a_boss_is_up)
+{
+    M_StartEasy("faith_boss");
+    MenuSetup_Run(100);
+    Session_SetFaith(60000);
+    ENEMY boss = { .life = 1, .max_life = 1 };
+    EnemyPool_AssignBoss(0, &boss);
+    MenuSetup_Run(1);
+    CHECK_EQ_INT(g_Session->faith.value, 6000);
+    EnemyPool_AssignBoss(0, nullptr);
+    MenuSetup_Run(1);
+    CHECK(g_Session->faith.value < 6000);
+    MenuSetup_Stop();
+}
+
 TEST(the_stage_counts_its_calcs_and_the_shot_records_them)
 {
     M_StartEasy("calcs");
