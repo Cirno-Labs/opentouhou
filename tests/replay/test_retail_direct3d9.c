@@ -1,8 +1,12 @@
 #include "replay/retail/direct3d9.h"
 #include "tests/replay/fakes/iat.h"
 #include "tests/test.h"
+#include "tests/test_dir.h"
+
+#include "core/base/memory.h"
 
 #include <d3d9.h>
+#include <string.h>
 
 typedef IDirect3D9 *(WINAPI *M_CREATE_FN)(UINT sdk_version);
 
@@ -99,6 +103,45 @@ static HRESULT STDMETHODCALLTYPE M_RealPresent(
     return D3D_OK;
 }
 
+static HRESULT STDMETHODCALLTYPE
+M_GetFvf(IDirect3DDevice9 *const device, DWORD *const fvf)
+{
+    *fvf = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+    return D3D_OK;
+}
+
+static HRESULT STDMETHODCALLTYPE M_GetTransform(
+    IDirect3DDevice9 *const device, const D3DTRANSFORMSTATETYPE state,
+    D3DMATRIX *const matrix)
+{
+    memset(matrix, 0, sizeof(*matrix));
+    return D3D_OK;
+}
+
+static HRESULT STDMETHODCALLTYPE M_GetRenderState(
+    IDirect3DDevice9 *const device, const D3DRENDERSTATETYPE state,
+    DWORD *const value)
+{
+    *value = state == D3DRS_TEXTUREFACTOR ? 0xe0ffffffu : 0;
+    return D3D_OK;
+}
+
+// Returns each state's own value, so that the dump shows which it read.
+static HRESULT STDMETHODCALLTYPE M_GetTextureStageState(
+    IDirect3DDevice9 *const device, const DWORD stage,
+    const D3DTEXTURESTAGESTATETYPE type, DWORD *const value)
+{
+    *value = (DWORD)type;
+    return D3D_OK;
+}
+
+static HRESULT STDMETHODCALLTYPE M_RealDrawPrimitiveUp(
+    IDirect3DDevice9 *const device, const D3DPRIMITIVETYPE type,
+    const UINT count, const void *const data, const UINT stride)
+{
+    return D3D_OK;
+}
+
 static HRESULT STDMETHODCALLTYPE M_CreateDevice(
     IDirect3D9 *const d3d, const UINT adapter, const D3DDEVTYPE type,
     const HWND window, const DWORD flags, D3DPRESENT_PARAMETERS *const params,
@@ -146,6 +189,11 @@ static IDirect3DDevice9 *M_Open(void)
     m_DeviceVtable.GetBackBuffer = M_GetBackBuffer;
     m_DeviceVtable.CreateOffscreenPlainSurface = M_CreateOffscreenPlainSurface;
     m_DeviceVtable.GetRenderTargetData = M_GetRenderTargetData;
+    m_DeviceVtable.GetFVF = M_GetFvf;
+    m_DeviceVtable.GetTransform = M_GetTransform;
+    m_DeviceVtable.GetRenderState = M_GetRenderState;
+    m_DeviceVtable.GetTextureStageState = M_GetTextureStageState;
+    m_DeviceVtable.DrawPrimitiveUP = M_RealDrawPrimitiveUp;
     m_SurfaceVtable.GetDesc = M_GetDesc;
     m_SurfaceVtable.LockRect = M_LockRect;
     m_SurfaceVtable.UnlockRect = M_UnlockRect;
@@ -231,4 +279,52 @@ TEST(back_buffer_reads_into_given_pixels_with_one_copy_surface)
     CHECK_EQ_INT(m_Copies, 1);
     M_CheckPixels(&image);
     Image_Free(&image);
+}
+
+TEST(a_draw_primitive_up_dumps_its_state_and_vertices)
+{
+    IDirect3DDevice9 *const device = M_Open();
+    CHECK(device != nullptr);
+    if (device == nullptr) {
+        return;
+    }
+    char *const dir = TestDir_Prepare("draw_primitive_up");
+    char *const path = TestDir_Join(dir, "draws.txt");
+    FILE *const file = fopen(path, "wb");
+    CHECK(file != nullptr);
+    const float xyzw[4] = { 1.0f, -2.0f, 0.5f, 1.0f };
+    const uint32_t color = 0x80ff0000u;
+    const float uv[2] = { 0.25f, 0.0f };
+    uint8_t vertex[sizeof(xyzw) + sizeof(color) + sizeof(uv)] = {};
+    memcpy(vertex, xyzw, sizeof(xyzw));
+    memcpy(vertex + sizeof(xyzw), &color, sizeof(color));
+    memcpy(vertex + sizeof(xyzw) + sizeof(color), uv, sizeof(uv));
+    Direct3d9_DumpDraws(file);
+    CHECK_EQ_INT(
+        device->lpVtbl->DrawPrimitiveUP(
+            device, D3DPT_POINTLIST, 1, vertex, sizeof(vertex)),
+        D3D_OK);
+    Direct3d9_DumpDraws(nullptr);
+    fclose(file);
+    char *const text = TestDir_Read(path);
+    CHECK(text != nullptr);
+    if (text != nullptr) {
+        const char *const head = "draw 0 pretransformed 1\nworld ";
+        CHECK(strncmp(text, head, strlen(head)) == 0);
+        CHECK(
+            strstr(text, "stage factor e0ffffff color 1 2 3 alpha 4 5 6\n")
+            != nullptr);
+        const char *const last = strstr(text, "\nvertex ");
+        CHECK(last != nullptr);
+        CHECK(
+            last != nullptr
+            && strcmp(
+                   last + 1,
+                   "vertex 3f800000 c0000000 3f000000 3e800000 00000000 "
+                   "80ff0000\n")
+                == 0);
+    }
+    Mem_Free(text);
+    Mem_Free(path);
+    Mem_Free(dir);
 }
