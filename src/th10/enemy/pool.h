@@ -71,6 +71,8 @@ typedef struct ENEMY {
     int32_t facing_script; // the first of sprite 0's turning scripts
     int32_t facing; // -1 left, 0 still, 1 right
     VEC2 visible_size; // sprite 0's, for leaving the play area
+    VEC2 hit_size; // against the player's shots
+    VEC2 contact_size; // against the player
 
     // The I and F variables (ecl/vars.h), copied from the spawner.
     int32_t int_vars[ENEMY_VAR_COUNT];
@@ -82,9 +84,11 @@ typedef struct ENEMY {
     VEC2 limit_size;
 
     int32_t life;
+    int32_t max_life;
     int32_t score;
     int32_t item; // the item it drops, -1 for none
     uint32_t flags; // ENEMY_FLAG
+    int32_t boss_index; // the boss slot it holds while ENEMY_FLAG_BOSS
 } ENEMY;
 
 // Holds what a spawn gives the new enemy.
@@ -122,3 +126,6 @@ void EnemyPool_Remove(void);
 // rank bit of the difficulty, and runs its first frame at once: the update
 // that comes to it next skips it. Returns the enemy.
 ENEMY *EnemyPool_Spawn(const ENEMY_SPAWN *spawn, int32_t sub);
+
+// Makes enemy, or nullptr for none, the boss at index.
+void EnemyPool_AssignBoss(int32_t index, ENEMY *enemy);

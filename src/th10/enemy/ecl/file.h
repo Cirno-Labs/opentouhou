@@ -17,9 +17,10 @@
 // Lists the opcodes that have a handler: the name, the number, the handler
 // of each, which ecl/vm.h declares as EnemyEcl_<handler>, and the word of
 // its arguments that holds the length of the subroutine name it carries,
-// or -1. A name is a length word and that many bytes, NUL-padded. These
-// are the VM's own opcodes, 0 to 87. The binary operators pop the right
-// operand first and push the result; the comparisons push an int.
+// or -1. A name is a length word and that many bytes, NUL-padded. The
+// VM's own opcodes, 0 to 87, come first, then the enemy's that the port
+// runs, 0x100 and up. The binary operators pop the right operand first
+// and push the result; the comparisons push an int.
 // DECREMENT pushes a variable's value, then stores it less 1.
 // clang-format off
 #define ECL_OPS(X)                                                    \
@@ -81,41 +82,55 @@
     X(NEGATE_INT,             84,  UnaryInt,        -1)               \
     X(NEGATE_FLOAT,           85,  UnaryFloat,      -1)               \
     X(LENGTH_SQUARED,         86,  LengthSquared,   -1)               \
-    X(ANGLE,                  87,  Angle,           -1)
+    X(ANGLE,                  87,  Angle,           -1)               \
+    X(SPAWN,                  0x100, Spawn,               0)          \
+    X(SPAWN_ABS,              0x101, Spawn,               0)          \
+    X(SELECT_ANM,             0x102, SelectAnm,           -1)         \
+    X(SET_SPRITE,             0x103, SetSprite,           -1)         \
+    X(SPAWN_MIRRORED,         0x104, Spawn,               0)          \
+    X(SPAWN_ABS_MIRRORED,     0x105, Spawn,               0)          \
+    X(SET_MAIN_SPRITE,        0x106, SetMainSprite,       -1)         \
+    X(SPAWN_NO_BOSS,          0x109, Spawn,               0)          \
+    X(SPAWN_ABS_NO_BOSS,      0x10a, Spawn,               0)          \
+    X(SPAWN_MIRRORED_NO_BOSS, 0x10b, Spawn,               0)          \
+    X(SPAWN_ABS_MIRRORED_NO_BOSS,0x10c,Spawn,             0)          \
+    X(SET_SPRITE_ALT,         0x10d, SetSpriteAlt,        -1)         \
+    X(MOVE_POS_ABS,           0x118, MovePos,             -1)         \
+    X(MOVE_POS_REL,           0x11a, MovePos,             -1)         \
+    X(MOVE_VEL_ABS,           0x11c, MoveVel,             -1)         \
+    X(MOVE_VEL_REL,           0x11e, MoveVel,             -1)         \
+    X(MOVE_TO_BOSS_ABS,       0x126, MoveToBoss,          -1)         \
+    X(MOVE_TO_BOSS_REL,       0x127, MoveToBoss,          -1)         \
+    X(MOVE_ADD_ABS,           0x128, MoveAdd,             -1)         \
+    X(MOVE_ADD_REL,           0x129, MoveAdd,             -1)         \
+    X(MOVE_ORIGIN_ABS,        0x12a, MoveOrigin,          -1)         \
+    X(MOVE_ORIGIN_REL,        0x12b, MoveOrigin,          -1)         \
+    X(SET_HITBOX,             0x140, SetHitbox,           -1)         \
+    X(SET_CONTACT_BOX,        0x141, SetHitbox,           -1)         \
+    X(SET_BOUNDS,             0x144, SetBounds,           -1)         \
+    X(CLEAR_BOUNDS,           0x145, SetBounds,           -1)         \
+    X(SET_LIFE,               0x14b, SetLife,             -1)         \
+    X(SET_BOSS,               0x14c, SetBoss,             -1)         \
+    X(SET_INVULNERABLE_TIMER, 0x14f, SetInvulnerableTimer,-1)
 // clang-format on
 
 // Lists the enemy's opcodes, 0x100 and up, that the port does not run
 // yet: the name, the number and the name word as in ECL_OPS. A file may
-// hold them; running one fails the run (ecl/vm.h). The _ABS opcodes act
-// on the absolute motion, the _REL ones on the relative motion that adds
-// to it. The _NO_BOSS spawns do nothing while boss 0 is set.
+// hold them; running one fails the run (ecl/vm.h). In both lists the _ABS
+// opcodes act on the absolute motion, the _REL ones on the relative
+// motion that adds to it, and the _NO_BOSS spawns do nothing while boss 0
+// is set.
 // clang-format off
 #define ECL_PENDING_OPS(X)                                            \
-    X(SPAWN,                     0x100, 0)                            \
-    X(SPAWN_ABS,                 0x101, 0)                            \
-    X(SELECT_ANM,                0x102, -1)                           \
-    X(SET_SPRITE,                0x103, -1)                           \
-    X(SPAWN_MIRRORED,            0x104, 0)                            \
-    X(SPAWN_ABS_MIRRORED,        0x105, 0)                            \
-    X(SET_MAIN_SPRITE,           0x106, -1)                           \
     X(EFFECT_AT,                 0x107, -1)                           \
     X(EFFECT,                    0x108, -1)                           \
-    X(SPAWN_NO_BOSS,             0x109, 0)                            \
-    X(SPAWN_ABS_NO_BOSS,         0x10a, 0)                            \
-    X(SPAWN_MIRRORED_NO_BOSS,    0x10b, 0)                            \
-    X(SPAWN_ABS_MIRRORED_NO_BOSS,0x10c, 0)                            \
-    X(SET_SPRITE_ALT,            0x10d, -1)                           \
     X(SPAWN_3D,                  0x10e, 0)                            \
     X(SPAWN_3D_NO_BOSS,          0x10f, 0)                            \
     X(EFFECT_BACK_AT,            0x110, -1)                           \
     X(EFFECT_ROTATED,            0x111, -1)                           \
-    X(MOVE_POS_ABS,              0x118, -1)                           \
     X(MOVE_POS_TIME_ABS,         0x119, -1)                           \
-    X(MOVE_POS_REL,              0x11a, -1)                           \
     X(MOVE_POS_TIME_REL,         0x11b, -1)                           \
-    X(MOVE_VEL_ABS,              0x11c, -1)                           \
     X(MOVE_VEL_TIME_ABS,         0x11d, -1)                           \
-    X(MOVE_VEL_REL,              0x11e, -1)                           \
     X(MOVE_VEL_TIME_REL,         0x11f, -1)                           \
     X(MOVE_ORBIT_ABS,            0x120, -1)                           \
     X(MOVE_ORBIT_TIME_ABS,       0x121, -1)                           \
@@ -123,28 +138,15 @@
     X(MOVE_ORBIT_TIME_REL,       0x123, -1)                           \
     X(MOVE_RANDOM_ABS,           0x124, -1)                           \
     X(MOVE_RANDOM_REL,           0x125, -1)                           \
-    X(MOVE_TO_BOSS_ABS,          0x126, -1)                           \
-    X(MOVE_TO_BOSS_REL,          0x127, -1)                           \
-    X(MOVE_ADD_ABS,              0x128, -1)                           \
-    X(MOVE_ADD_REL,              0x129, -1)                           \
-    X(MOVE_ORIGIN_ABS,           0x12a, -1)                           \
-    X(MOVE_ORIGIN_REL,           0x12b, -1)                           \
-    X(SET_HITBOX,                0x140, -1)                           \
-    X(SET_CONTACT_BOX,           0x141, -1)                           \
     X(SET_FLAGS,                 0x142, -1)                           \
     X(CLEAR_FLAGS,               0x143, -1)                           \
-    X(SET_BOUNDS,                0x144, -1)                           \
-    X(CLEAR_BOUNDS,              0x145, -1)                           \
     X(CLEAR_EXTRA_DROPS,         0x146, -1)                           \
     X(ADD_EXTRA_DROP,            0x147, -1)                           \
     X(SET_DROP_SPREAD,           0x148, -1)                           \
     X(DROP_ITEMS,                0x149, -1)                           \
     X(SET_MAIN_DROP,             0x14a, -1)                           \
-    X(SET_LIFE,                  0x14b, -1)                           \
-    X(SET_BOSS,                  0x14c, -1)                           \
     X(RESET_TIMER,               0x14d, -1)                           \
     X(BIND_INTERRUPT,            0x14e, 3)                            \
-    X(SET_INVULNERABLE_TIMER,    0x14f, -1)                           \
     X(PLAY_SOUND,                0x150, -1)                           \
     X(SCREEN_EFFECT,             0x151, -1)                           \
     X(STAGE_CLEAR_BONUS,         0x152, -1)                           \
