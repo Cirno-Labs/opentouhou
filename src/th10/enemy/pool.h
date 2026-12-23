@@ -42,6 +42,9 @@ typedef enum {
     ENEMY_FLAG_BOSS = 0x8000,
     ENEMY_FLAG_TIMED_OUT = 0x10000, // the last spell ended on its timer
     ENEMY_FLAG_REMOVED = 0x20000, // leaves the list at its next update
+    // Lives in the stage's 3D space, not on the scrolled play area: it gets
+    // no screen offset, follows the stage camera's scroll step, and the
+    // enemies it spawns start where its position projects to.
     ENEMY_FLAG_UNSCROLLED = 0x40000,
     ENEMY_FLAG_UNTARGETED = 0x80000,
     // Takes covered_script and no hits while a bomb is active (see
@@ -158,6 +161,7 @@ typedef struct {
     int32_t score;
     int32_t item; // the main drop, an ITEM_TYPE
     bool mirrored;
+    bool unscrolled; // sets ENEMY_FLAG_UNSCROLLED
     int32_t int_vars[ENEMY_VAR_COUNT];
     float float_vars[ENEMY_VAR_COUNT];
 } ENEMY_SPAWN;

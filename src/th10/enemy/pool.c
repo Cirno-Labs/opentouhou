@@ -9,6 +9,7 @@
 #include "th10/session.h"
 #include "th10/sound.h"
 #include "th10/spell_card.h"
+#include "th10/stage.h"
 
 #include "core/base/assert.h"
 #include "core/base/memory.h"
@@ -447,6 +448,9 @@ static bool M_Tick(ENEMY *const enemy)
         &enemy->rel, &enemy->rel_heading, &enemy->rel_orbit, &enemy->rel_path,
         speed);
     M_Advance(&enemy->abs);
+    if (enemy->flags & ENEMY_FLAG_UNSCROLLED) {
+        enemy->rel.pos = Vec3_Add(enemy->rel.pos, g_Stage->camera.scroll_step);
+    }
     M_Advance(&enemy->rel);
     enemy->final.velocity =
         Vec3_Sub(Vec3_Add(enemy->abs.pos, enemy->rel.pos), enemy->final.pos);
@@ -646,6 +650,9 @@ ENEMY *EnemyPool_Spawn(const ENEMY_SPAWN *const spawn, const int32_t sub)
     enemy->contact_size = enemy->hit_size;
     if (spawn->mirrored) {
         enemy->flags |= ENEMY_FLAG_MIRRORED;
+    }
+    if (spawn->unscrolled) {
+        enemy->flags |= ENEMY_FLAG_UNSCROLLED;
     }
     memcpy(enemy->int_vars, spawn->int_vars, sizeof(enemy->int_vars));
     memcpy(enemy->float_vars, spawn->float_vars, sizeof(enemy->float_vars));

@@ -19,6 +19,8 @@
 #include "core/base/memory.h"
 #include "stg/chain.h"
 
+#include <math.h>
+
 #define M_SPRITE 3
 #define M_STOP 63
 
@@ -150,6 +152,48 @@ TEST(sprites_follow_the_enemy_in_screen_pixels_unless_unscrolled)
     Chain_RunCalc();
     const ANM_VM *const unscrolled_vm = Anm_Find(unscrolled->sprites[0]);
     CHECK(unscrolled_vm->pos.x == 0.0f && unscrolled_vm->pos.y == 100.0f);
+    M_Teardown();
+}
+
+TEST(a_3d_enemy_spawns_where_its_position_projects_to)
+{
+    TH10_ECL_INSTR diver = { .opcode = ECL_OP_SPAWN_3D, .arg_count = 7 };
+    diver.word_count = Th10Ecl_PutName(diver.words, "next");
+    diver.words[diver.word_count++].f = 0.0f;
+    diver.words[diver.word_count++].f = 0.0f;
+    diver.words[diver.word_count++].f = 0.0f;
+    diver.words[diver.word_count++].i = 10;
+    diver.words[diver.word_count++].i = 0;
+    diver.words[diver.word_count++].i = -1;
+    TH10_ECL_INSTR child = { .opcode = ECL_OP_SPAWN, .arg_count = 6 };
+    child.word_count = Th10Ecl_PutName(child.words, "next");
+    child.words[child.word_count++].f = 0.0f;
+    child.words[child.word_count++].f = -100.0f;
+    child.words[child.word_count++].i = 5;
+    child.words[child.word_count++].i = 0;
+    child.words[child.word_count++].i = -1;
+    // The enemy at (0, 100), made 3D, spawns one at the stage's origin,
+    // which projects to the middle of the play area, and a 3D one there.
+    const TH10_ECL_INSTR main[] = {
+        M_Int3(ECL_OP_SET_FLAGS, ENEMY_FLAG_UNSCROLLED, 0, 0),
+        child,
+        diver,
+        m_Wait,
+    };
+    Render_Reset();
+    RENDER_CAMERA *const camera = Render_GetCamera(RENDER_STAGE_PLAY_AREA);
+    camera->position = (VEC3) { 0.0f, 0.0f, -100.0f };
+    camera->direction = (VEC3) { 0.0f, 0.0f, 1.0f };
+    M_Spawn("th10/enemy/ecl/world/spawn_3d", main, 4);
+    CHECK_EQ_INT(g_EnemyPool->count, 3);
+    const ENEMY *const spawned = g_EnemyPool->first;
+    CHECK_EQ_INT(spawned->life, 5);
+    CHECK(!(spawned->flags & ENEMY_FLAG_UNSCROLLED));
+    CHECK(fabsf(spawned->final.pos.x) < 0.01f);
+    CHECK(fabsf(spawned->final.pos.y - 224.0f) < 0.01f);
+    const ENEMY *const diving = spawned->next;
+    CHECK(diving != nullptr && (diving->flags & ENEMY_FLAG_UNSCROLLED));
+    CHECK(diving->final.pos.z == 0.0f);
     M_Teardown();
 }
 
