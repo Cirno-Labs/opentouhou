@@ -77,10 +77,6 @@ typedef struct {
         ANM_ID lines[2];
         ANM_ID boss_title;
     } msg;
-    // Holds what the stage clear keeps.
-    struct {
-        ANM_ID caption; // the stage clear caption, 0 for none
-    } stage_clear;
     // Holds boss 0 as the enemies and their scripts show it, and what
     // Gui_Update makes of it.
     struct {
@@ -97,8 +93,9 @@ typedef struct {
         bool dimmed; // Gui_Update: the player stands under the name
         GUI_BOSS_MARKER marker; // Gui_ShowBossMarker, Gui_HideBossMarker
     } boss;
-    // The spell card's bonus caption with its digits from the highest, or
-    // the caption of a failed card.
+    // The spell card's bonus caption with its digits from the highest, the
+    // caption of a failed card, or the stage clear's, which a next stage
+    // keeps, all in the original's 0x9e14.
     ANM_ID caption;
     ANM_ID bonus_digits[GUI_BONUS_DIGITS];
 } GUI;
@@ -150,8 +147,8 @@ RESULT Gui_LoadStage(void);
 // run retried the stage, and the difficulty label.
 void Gui_StartStage(bool retried);
 
-// Sends the spell card's caption, and its children, interrupt 1, which
-// ends it, as a next stage starts.
+// Sends the caption, and its children, interrupt 1, which ends it, as a
+// next stage starts: the stage clear's, or a spell card's.
 void Gui_EndCaption(void);
 
 // Removes the update element and frees the dialogue file.

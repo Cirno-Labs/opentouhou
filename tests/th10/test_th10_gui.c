@@ -453,7 +453,7 @@ TEST(a_wait_holds_the_script_until_its_frames_pass)
         CHECK(!M_UpdateMsg(none).stage_cleared);
     }
     CHECK(M_UpdateMsg(none).stage_cleared);
-    CHECK(g_Gui->stage_clear.caption != 0);
+    CHECK(g_Gui->caption != 0);
     const SCORE_RECORD *const record =
         Progress_GetRecord(g_Session->run.character, g_Session->run.shot_type);
     const PRACTICE_SCORE *const practice =
@@ -508,14 +508,17 @@ TEST(a_next_stage_keeps_the_stage_clear_caption)
     // The clear moves the run on to stage 2 at once, before gameplay ends
     // stage 1.
     CHECK_EQ_INT(g_Session->run.stage, STAGE_2);
-    const ANM_ID caption = g_Gui->stage_clear.caption;
+    const ANM_ID caption = g_Gui->caption;
     CHECK(caption != 0);
     Gui_EndStage();
     Session_SetStageCleared(true);
     CHECK(Result_Log(Gui_LoadStage(), LOG_LEVEL_ERROR));
     Gui_StartStage(false);
-    CHECK(g_Gui->stage_clear.caption == caption);
+    CHECK(g_Gui->caption == caption);
     CHECK(Anm_Find(caption) != nullptr);
+    // The next stage's first calc ends it, as it ends a spell card's.
+    Gui_EndCaption();
+    CHECK_EQ_INT(Anm_Find(caption)->pending_interrupt, 1);
     CHECK_EQ_INT(g_Gui->timer.current, 0);
     CHECK(!Gui_IsMsgRunning());
     M_Teardown();
