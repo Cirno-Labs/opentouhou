@@ -503,3 +503,43 @@ TEST(an_interrupt_on_the_timer_shows_the_seconds_and_takes_faith)
     CHECK_EQ_INT(g_Gui->boss.seconds, 0);
     M_Teardown();
 }
+
+TEST(the_contact_timer_holds_back_the_touch_and_untargeted_the_homing)
+{
+    static const TH10_ECL_INSTR main[] = {
+        {
+            .opcode = ECL_OP_SET_CONTACT_TIMER,
+            .arg_count = 1,
+            .word_count = 1,
+            .words = { { 2 } },
+        },
+        {
+            .opcode = ECL_OP_SET_UNTARGETED,
+            .arg_count = 1,
+            .word_count = 1,
+            .words = { { 1 } },
+        },
+        {
+            .opcode = ECL_OP_WAIT,
+            .arg_count = 1,
+            .word_count = 1,
+            .words = { { 1000 } },
+        },
+    };
+    static const TH10_ECL_SUB subs[] = { { "main", main, 3 } };
+    M_Register("th10/enemy/pool/contact_timer", subs, 1);
+    const ENEMY_SPAWN spawn = { .pos = { 0.0f, 100.0f, 0.0f } };
+    const ENEMY *const enemy =
+        EnemyPool_Spawn(&spawn, EnemyEcl_FindSub("main"));
+    CHECK(enemy->flags & ENEMY_FLAG_UNTARGETED);
+    CHECK(fake_PlayerState.homing_target == nullptr);
+    // The update after the spawn skips it, and the timer runs out over its
+    // first two frames.
+    for (int32_t i = 0; i < 2; i++) {
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(fake_Player.hit_tests, 0);
+    Chain_RunCalc();
+    CHECK_EQ_INT(fake_Player.hit_tests, 1);
+    M_Teardown();
+}
