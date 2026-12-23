@@ -376,6 +376,7 @@ static void M_SetUpCamera(STAGE *const stage)
         .direction = { 0.0f, 300.0f, 600.0f },
         .up = { 0.0f, 1.0f, 0.0f },
         .fov = play_area->fov,
+        .cut = true,
     };
     stage->fog = M_FogFromColor(
         play_area->fog_color, play_area->fog_near, play_area->fog_far);
@@ -580,6 +581,8 @@ static void M_RunInstr(STAGE *const stage, const STAGE_INSTR *const instr)
         const VEC3 from = camera->position;
         camera->position = M_ArgVec3(instr, 0);
         camera->scroll_step = Vec3_Sub(camera->position, from);
+        const VEC3 step = camera->scroll_step;
+        camera->cut |= step.x != 0.0f || step.y != 0.0f || step.z != 0.0f;
         break;
     }
     case STAGE_OP_POS_EASE:
@@ -843,8 +846,14 @@ static GFX_COLOR M_Rgb(const uint32_t color)
 }
 
 // Selects the play area through the stage camera and returns its draw.
-static ANM_DRAW M_Select(const STAGE *const stage)
+// After a camera cut, the tick's views do not blend with the tick before,
+// whose camera stood elsewhere.
+static ANM_DRAW M_Select(STAGE *const stage)
 {
+    if (stage->camera.cut) {
+        Gfx_CutViews();
+        stage->camera.cut = false;
+    }
     M_Publish(stage);
     Render_Select(RENDER_STAGE_PLAY_AREA);
     ANM_DRAW draw = *Render_GetDraw();

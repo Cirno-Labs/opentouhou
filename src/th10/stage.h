@@ -129,6 +129,9 @@ typedef struct {
     float fov;
     VEC3 dir; // direction, normalized by each update
     VEC3 scroll_step; // how far STAGE_OP_POS moved the camera this update
+    // Set when the camera is set up or jumps; the next draw then keeps its
+    // views from blending with the tick before.
+    bool cut;
 } STAGE_CAMERA;
 
 typedef struct {
