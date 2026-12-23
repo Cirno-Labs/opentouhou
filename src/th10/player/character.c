@@ -4,8 +4,10 @@
 #include "th10/bomb.h"
 #include "th10/buttons.h"
 #include "th10/effect_pool.h"
+#include "th10/enemy/pool.h"
 #include "th10/frame_timer.h"
 #include "th10/game_time.h"
+#include "th10/gui.h"
 #include "th10/hint.h"
 #include "th10/item_pool.h"
 #include "th10/player/shot_type.h"
@@ -92,12 +94,18 @@ static CHAIN_ELEM m_DrawElem;
 
 const PLAYER *const g_Player = &m_Player;
 
-// Returns whether the stage runs its enemies outside a dialogue, which
-// lets the player focus, fire and raise the rank. Neither the enemy script
-// nor the dialogue is ported, so it always does.
+// Returns whether any enemy lives, which the stage's script keeps doing
+// while it runs: the player focuses only then.
+static bool M_HasEnemies(void)
+{
+    return g_EnemyPool->count != 0;
+}
+
+// Returns whether the player may fire and raise the rank: enemies live
+// and no dialogue runs.
 static bool M_IsPlaying(void)
 {
-    return true;
+    return !Gui_IsMsgRunning() && M_HasEnemies();
 }
 
 // Returns whether the run plays Marisa C, whose options stop while
@@ -163,7 +171,7 @@ static void M_SpawnHitEffect(const int32_t script, const VEC3 screen)
 // dialogue, while respawning or alive.
 static bool M_CanBeHit(const PLAYER *const player)
 {
-    return M_IsPlaying()
+    return !Gui_IsMsgRunning()
         && (player->state == PLAYER_RESPAWNING
             || player->state == PLAYER_ALIVE);
 }
@@ -300,7 +308,7 @@ static void M_Lean(PLAYER *const player, const int32_t step_x)
 
 static void M_UpdateFocus(PLAYER *const player)
 {
-    if (M_IsPlaying() && player->focus_timer.current >= M_FOCUS_FRAMES) {
+    if (M_HasEnemies() && player->focus_timer.current >= M_FOCUS_FRAMES) {
         player->focused = (g_PlayButtons->word & BUTTONS_MASK_focus) != 0;
         if (M_IsMarisaC() && player->focused) {
             player->option_ease = 0;
@@ -411,7 +419,7 @@ static void M_UpdateState(PLAYER *const player)
         FrameTimer_Set(&player->state_timer, 0);
         [[fallthrough]];
     case PLAYER_ALIVE:
-        if (M_IsPlaying() && M_TryBomb(player)) {
+        if (!Gui_IsMsgRunning() && M_TryBomb(player)) {
             FrameTimer_Set(&player->invulnerable_timer, M_BOMB_INVULNERABLE);
             Session_LoseFaith(M_BOMB_FAITH);
         }
@@ -482,7 +490,12 @@ void Player_Update(void)
     if (M_IsPlaying() && player->state_timer.current % M_RANK_FRAMES == 0) {
         Session_AddRank(1);
     }
-    Player_UpdateFiring(player);
+    if (M_IsPlaying()) {
+        Player_UpdateFiring(player);
+    } else {
+        FrameTimer_Set(&player->fire_timer, -1);
+        player->homing_target = nullptr;
+    }
     Player_UpdateShots(player);
 }
 

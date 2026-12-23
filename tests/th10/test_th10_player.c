@@ -2,11 +2,14 @@
 #include "tests/test_dir.h"
 #include "tests/th10/th10_anm_builder.h"
 #include "tests/th10/th10_data.h"
+#include "tests/th10/th10_ecl_builder.h"
 #include "th10/anm.h"
 #include "th10/bomb.h"
 #include "th10/buttons.h"
 #include "th10/data.h"
 #include "th10/effect_pool.h"
+#include "th10/enemy/ecl/file.h"
+#include "th10/enemy/pool.h"
 #include "th10/game_time.h"
 #include "th10/hint.h"
 #include "th10/player.h"
@@ -319,6 +322,26 @@ static void M_WriteBulletAnm(void)
 // Starts the player as the test shot type of character and shot_type.
 // Starts a run of character and shot_type at power, its shot type built by
 // M_BuildSht with extra.
+// Writes stage 1's script: one enemy that waits, which lets the player
+// focus, fire and raise the rank. The shots that hit it never kill it.
+static void M_WriteEcl(void)
+{
+    static const TH10_ECL_INSTR main[] = {
+        {
+            .opcode = ECL_OP_WAIT,
+            .arg_count = 1,
+            .word_count = 1,
+            .words = { { 100000 } },
+        },
+        { .opcode = ECL_OP_DELETE },
+    };
+    static const TH10_ECL_SUB subs[] = { { "main", main, 2 } };
+    static uint8_t bytes[4096];
+    const size_t size =
+        Th10Ecl_Build(bytes, sizeof(bytes), nullptr, 0, subs, 1);
+    Th10Data_WriteFile(m_Directory, "stage01.ecl", bytes, size);
+}
+
 static void M_SetupShotType(
     const char *const case_name, const CHARACTER character,
     const int32_t shot_type, const int32_t power, const M_SHOT *const extra)
@@ -334,6 +357,7 @@ static void M_SetupShotType(
     snprintf(name, sizeof(name), "pl%02d.anm", character);
     M_WriteAnm(name);
     M_WriteBulletAnm();
+    M_WriteEcl();
     CHECK(Result_Log(Th10Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GameTime_Resume();
     Chain_Init();
@@ -346,6 +370,9 @@ static void M_SetupShotType(
     CHECK(Result_Log(EffectPool_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Bomb_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(EnemyPool_Register(1), LOG_LEVEL_ERROR));
+    const ENEMY_SPAWN spawn = { .pos = { 0.0f, 32.0f, 0.0f }, .life = 1000000 };
+    EnemyPool_Spawn(&spawn, EnemyEcl_FindSub("main"));
 }
 
 static void M_Setup(const char *const case_name, const int32_t power)
@@ -355,6 +382,7 @@ static void M_Setup(const char *const case_name, const int32_t power)
 
 static void M_Teardown(void)
 {
+    EnemyPool_Remove();
     Player_Remove();
     Bomb_Remove();
     Chain_Shutdown();
@@ -646,6 +674,24 @@ TEST(the_player_fires_on_the_play_buttons_and_not_the_live_ones)
         Chain_RunCalc();
     }
     CHECK_EQ_INT(M_CountBullets(), 3);
+    M_Teardown();
+}
+
+// With no enemy left the player neither focuses, fires nor raises the
+// rank; a bomb still starts.
+TEST(without_enemies_the_player_neither_focuses_nor_fires)
+{
+    M_Setup("no_enemies", 40);
+    EnemyPool_Reset();
+    CHECK_EQ_INT(g_EnemyPool->count, 0);
+    M_Run((BUTTONS_SAMPLE) {}, 61);
+    CHECK_EQ_INT(g_Session->rank, 0);
+    M_Run((BUTTONS_SAMPLE) { .focus = true, .shoot = true }, 15);
+    CHECK(!g_Player->focused);
+    CHECK_EQ_INT(M_CountBullets(), 0);
+    CHECK_EQ_INT(g_Player->fire_timer.current, -1);
+    M_Run((BUTTONS_SAMPLE) { .bomb = true }, 1);
+    CHECK(g_Bomb->running);
     M_Teardown();
 }
 
