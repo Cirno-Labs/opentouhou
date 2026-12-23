@@ -84,3 +84,30 @@ TEST(a_higher_score_becomes_the_high_score)
     Session_KeepHighScore();
     CHECK_EQ_INT(g_Session->score.high, 100);
 }
+
+TEST(a_death_takes_a_life_and_a_third_of_the_faith_above_the_floor)
+{
+    Session_Reset();
+    Session_StartGame(0, 0);
+    Session_SetFaith(80000);
+    Session_LoseLife();
+    CHECK_EQ_INT(g_Session->player.lives, 1);
+    CHECK_EQ_INT(g_Session->faith.value, 7000);
+    Session_LoseLife();
+    CHECK_EQ_INT(g_Session->faith.value, 6334);
+}
+
+TEST(the_rank_and_the_score_stop_at_their_limits)
+{
+    Session_Reset();
+    Session_StartGame(0, 0);
+    Session_AddRank(2000);
+    CHECK_EQ_INT(g_Session->rank, 1024);
+    Session_AddRank(-4000);
+    CHECK_EQ_INT(g_Session->rank, -1024);
+    Session_AddScore(999999990);
+    Session_AddScore(20);
+    CHECK_EQ_INT(g_Session->score.value, 999999999);
+    Session_SetPower(64);
+    CHECK_EQ_INT(g_Session->player.power, 64);
+}
