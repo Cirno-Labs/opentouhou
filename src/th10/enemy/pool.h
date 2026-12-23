@@ -4,6 +4,7 @@
 #include "th10/bullet_pool.h"
 #include "th10/enemy/ecl/vm.h"
 #include "th10/frame_timer.h"
+#include "th10/player.h"
 
 #include "core/math/vec.h"
 
@@ -17,7 +18,7 @@
 #define ENEMY_FOLLOWING_SPRITE_COUNT 8 // the sprites that follow the enemy
 #define ENEMY_VAR_COUNT 4
 #define ENEMY_BOSS_COUNT 8
-#define ENEMY_DROP_COUNT 13
+#define ENEMY_DROP_COUNT 12 // the item types that drop, by ITEM_TYPE
 #define ENEMY_SHOOTER_COUNT 8
 
 // Names the bits of ENEMY's flags, which the scripts set and clear as a
@@ -54,6 +55,14 @@ typedef struct {
     float radius_step;
     bool orbit;
 } ENEMY_MOTION;
+
+// Holds what an enemy drops: main thrown up, then counts[type] items of
+// each type scattered around the enemy on an ellipse of spread.
+typedef struct {
+    int32_t main; // an ITEM_TYPE, 0 or below for none
+    int32_t counts[ENEMY_DROP_COUNT];
+    VEC2 spread;
+} ENEMY_DROPS;
 
 typedef struct ENEMY {
     struct ENEMY *next; // in spawn order
@@ -95,7 +104,13 @@ typedef struct ENEMY {
     int32_t life;
     int32_t max_life;
     int32_t score;
-    int32_t item; // the item it drops, -1 for none
+    ENEMY_DROPS drops;
+    // The sound and the effect of the ecl/file.h ANM file that its death
+    // plays, -1 for none.
+    int32_t death_sound;
+    int32_t death_file;
+    int32_t death_script;
+    int32_t flash_frames; // the frames until a hit sounds again
     uint32_t flags; // ENEMY_FLAG
     int32_t boss_index; // the boss slot it holds while ENEMY_FLAG_BOSS
     // The patterns its scripts set up and fire, each from final.pos plus
@@ -104,6 +119,7 @@ typedef struct ENEMY {
     VEC2 shot_offsets[ENEMY_SHOOTER_COUNT];
     // Fires only at a player this far away or further, squared; 0 for any.
     float shot_range_squared;
+    PLAYER_TARGET target; // where the player's homing shots aim at it
 } ENEMY;
 
 // Holds what a spawn gives the new enemy.
@@ -111,7 +127,7 @@ typedef struct {
     VEC3 pos; // of its absolute motion
     int32_t life;
     int32_t score;
-    int32_t item;
+    int32_t item; // the main drop, an ITEM_TYPE
     bool mirrored;
     int32_t int_vars[ENEMY_VAR_COUNT];
     float float_vars[ENEMY_VAR_COUNT];
@@ -151,3 +167,7 @@ void Enemy_ShowSprite(ENEMY *enemy, int32_t slot, bool shown);
 
 // Shows or hides every sprite of enemy as Enemy_ShowSprite does.
 void Enemy_ShowSprites(ENEMY *enemy, bool shown);
+
+// Drops the items of enemy at its position: its main drop thrown up, then
+// the counted ones scattered, and clears them.
+void Enemy_DropItems(ENEMY *enemy);

@@ -159,6 +159,10 @@ void Player_RefreshPower(void);
 // Sets the target that the homing shots take as they fire, or clears it.
 void Player_SetHomingTarget(const PLAYER_TARGET *target);
 
+// Drops target, which is to be freed: it is no longer the homing target,
+// and the bullets that steer to it fly on without one.
+void Player_DropTarget(const PLAYER_TARGET *target);
+
 // Starts a damage source of player at pos: a circle of radius, growing by
 // growth, dealing damage for frames. Returns it, or nullptr when all 32
 // are in use.

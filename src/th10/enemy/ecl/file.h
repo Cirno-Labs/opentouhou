@@ -119,6 +119,11 @@
     X(CLEAR_FLAGS,            0x143, SetFlags,            -1)         \
     X(SET_BOUNDS,             0x144, SetBounds,           -1)         \
     X(CLEAR_BOUNDS,           0x145, SetBounds,           -1)         \
+    X(CLEAR_EXTRA_DROPS,      0x146, ClearExtraDrops,     -1)         \
+    X(ADD_EXTRA_DROP,         0x147, AddExtraDrop,        -1)         \
+    X(SET_DROP_SPREAD,        0x148, SetDropSpread,       -1)         \
+    X(DROP_ITEMS,             0x149, DropItems,           -1)         \
+    X(SET_MAIN_DROP,          0x14a, SetMainDrop,         -1)         \
     X(SET_LIFE,               0x14b, SetLife,             -1)         \
     X(SET_BOSS,               0x14c, SetBoss,             -1)         \
     X(SET_INVULNERABLE_TIMER, 0x14f, SetInvulnerableTimer,-1)         \
@@ -173,11 +178,6 @@
     X(MOVE_ORBIT_TIME_ABS,       0x121, -1)                           \
     X(MOVE_ORBIT_REL,            0x122, -1)                           \
     X(MOVE_ORBIT_TIME_REL,       0x123, -1)                           \
-    X(CLEAR_EXTRA_DROPS,         0x146, -1)                           \
-    X(ADD_EXTRA_DROP,            0x147, -1)                           \
-    X(SET_DROP_SPREAD,           0x148, -1)                           \
-    X(DROP_ITEMS,                0x149, -1)                           \
-    X(SET_MAIN_DROP,             0x14a, -1)                           \
     X(RESET_TIMER,               0x14d, -1)                           \
     X(BIND_INTERRUPT,            0x14e, 3)                            \
     X(STAGE_CLEAR_BONUS,         0x152, -1)                           \

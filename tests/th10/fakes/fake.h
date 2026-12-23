@@ -24,6 +24,8 @@ typedef struct {
         float width;
         float length;
     } laser;
+    VEC3 last_hit_size;
+    int32_t damage; // what Player_CalcDamage returns
 } FAKE_PLAYER;
 
 typedef struct {

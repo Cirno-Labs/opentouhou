@@ -1,5 +1,6 @@
 // Implements th10/player/character.h: shows fake_PlayerState as g_Player;
-// there is no player to move, and the hit tests answer from fake_Player.
+// there is no player to move, and the hit tests and the damage answer from
+// fake_Player.
 #include "th10/player.h"
 
 #include "tests/th10/fakes/fake.h"
@@ -28,6 +29,7 @@ void Player_Update(void)
 PLAYER_CONTACT Player_CheckHit(const VEC3 pos, const VEC3 size)
 {
     fake_Player.hit_tests++;
+    fake_Player.last_hit_size = size;
     return fake_Player.contact;
 }
 
@@ -44,7 +46,7 @@ PLAYER_CONTACT Player_CheckLaserHit(
 
 int32_t Player_CalcDamage(const VEC3 pos, const VEC3 size)
 {
-    return 0;
+    return fake_Player.damage;
 }
 
 void Player_RefreshPower(void)
@@ -53,6 +55,14 @@ void Player_RefreshPower(void)
 
 void Player_SetHomingTarget(const PLAYER_TARGET *const target)
 {
+    fake_PlayerState.homing_target = target;
+}
+
+void Player_DropTarget(const PLAYER_TARGET *const target)
+{
+    if (fake_PlayerState.homing_target == target) {
+        fake_PlayerState.homing_target = nullptr;
+    }
 }
 
 PLAYER_DAMAGE_SOURCE *Player_AddDamageSource(
