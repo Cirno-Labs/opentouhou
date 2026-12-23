@@ -185,18 +185,18 @@ ECL_STEP EnemyEcl_CopyShooter(
     return ECL_STEP_NEXT;
 }
 
-// Cancels the bullets and lasers within operand 0 of the enemy, into
-// items with CLEAR_RADIUS_TO_ITEMS.
+// Cancels the bullets within operand 0 of the enemy and cuts the laser
+// pieces there, into items with CLEAR_RADIUS_TO_ITEMS.
 ECL_STEP EnemyEcl_ClearRadius(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
     const float radius = EnemyEcl_GetFloatArg(enemy, instr, 0);
     if (instr->opcode == ECL_OP_CLEAR_RADIUS_TO_ITEMS) {
         BulletPool_ClearCircleToItems(enemy->final.pos, radius);
-        LaserPool_ClearCircleToItems(enemy->final.pos, radius);
+        LaserPool_CutCircleToItems(enemy->final.pos, radius);
     } else {
         BulletPool_ClearCircle(enemy->final.pos, radius);
-        LaserPool_ClearCircle(enemy->final.pos, radius);
+        LaserPool_CutCircle(enemy->final.pos, radius);
     }
     return ECL_STEP_NEXT;
 }

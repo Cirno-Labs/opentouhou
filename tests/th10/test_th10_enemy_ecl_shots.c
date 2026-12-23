@@ -204,6 +204,36 @@ TEST(clear_radius_cancels_the_bullets_near_the_enemy)
     M_Teardown();
 }
 
+TEST(clear_radius_cuts_only_the_laser_pieces_near_the_enemy)
+{
+    TH10_ECL_INSTR beam = M_Int3(ECL_OP_LASER_BEAM, ECL_VAR_I0, 0, 0);
+    beam.param_mask = 1;
+    beam.arg_count = 12;
+    beam.word_count = 12;
+    beam.words[4].f = 60.0f;
+    beam.words[5].f = 60.0f;
+    for (int32_t i = 6; i < 10; i++) {
+        beam.words[i].i = 10;
+    }
+    beam.words[10].f = 16.0f;
+    TH10_ECL_INSTR pos =
+        M_IntFloat2(ECL_OP_SET_LASER_POS, ECL_VAR_I0, -30.0f, 100.0f);
+    pos.param_mask = 1;
+    TH10_ECL_INSTR clear = M_Int3(ECL_OP_CLEAR_RADIUS, 0, 0, 0);
+    clear.arg_count = 1;
+    clear.word_count = 1;
+    clear.words[0].f = 5.0f;
+    const TH10_ECL_INSTR main[] = { beam, pos, clear, m_Wait, m_Delete };
+    // Pieces every 12 from x -24: the circle holds the third alone.
+    M_Spawn("th10/enemy/ecl/shots/clear_radius_laser", main, 5);
+    const LASER *const laser = LaserPool_Find(1);
+    CHECK_EQ_INT(laser->cancelled, 0);
+    CHECK(laser->length == 24.0f);
+    CHECK_EQ_INT(g_LaserPool->count, 2);
+    CHECK_EQ_INT(g_LaserPool->last->kind, LASER_LINE);
+    M_Teardown();
+}
+
 TEST(speed_by_difficulty_picks_the_session_difficulty)
 {
     TH10_ECL_INSTR speed = M_Int3(ECL_OP_SET_SHOT_SPEED_DIFFICULTY, 0, 0, 0);

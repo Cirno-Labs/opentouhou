@@ -208,26 +208,27 @@ TEST(cancel_takes_the_id_and_drops_items_only_to_items)
     M_Teardown();
 }
 
-TEST(clear_circle_cancels_what_it_touches_along_its_length)
+TEST(a_cut_circle_cuts_only_the_pieces_it_covers)
 {
-    M_Register("th10/laser_pool/clear");
+    M_Register("th10/laser_pool/cut_circle");
     const LASER_SPAWN beam = M_Beam();
     LASER *const laser = LaserPool_Find(LaserPool_Spawn(&beam));
     LASER_SPAWN other = M_Beam();
     other.pos.x = 100.0f;
-    LASER *const kept = LaserPool_Find(LaserPool_Spawn(&other));
+    const LASER *const kept = LaserPool_Find(LaserPool_Spawn(&other));
     // Beyond the end of the first, and wide of the second.
     CHECK_EQ_INT(
-        LaserPool_ClearCircleToItems((VEC3) { 0.0f, 210.0f, 0.0f }, 5.0f), 0);
-    // A sprite every 12 from 6 on, while 6 short of its 100.
-    const int32_t laid =
-        LaserPool_ClearCircleToItems((VEC3) { 3.0f, 150.0f, 0.0f }, 5.0f);
-    CHECK_EQ_INT(laid, 8);
-    CHECK_EQ_INT(fake_Item.spawn_count, 8);
-    CHECK_EQ_INT(laser->cancelled, 1);
+        LaserPool_CutCircleToItems((VEC3) { 0.0f, 210.0f, 0.0f }, 5.0f), 0);
+    // Piece 4 alone, at 54 along it; its neighbours are 12 away.
+    const int32_t hits =
+        LaserPool_CutCircleToItems((VEC3) { 0.0f, 154.0f, 0.0f }, 5.0f);
+    CHECK_EQ_INT(hits, 1);
+    CHECK_EQ_INT(fake_Item.spawn_count, 1);
+    CHECK_EQ_INT(laser->cancelled, 0);
+    CHECK(M_Near(laser->length, 48.0f));
     CHECK_EQ_INT(kept->cancelled, 0);
-    Chain_RunCalc();
-    CHECK_EQ_INT(g_LaserPool->count, 1);
+    CHECK(M_Near(kept->length, 100.0f));
+    CHECK_EQ_INT(g_LaserPool->count, 3);
     M_Teardown();
 }
 
