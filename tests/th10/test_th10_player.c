@@ -226,6 +226,31 @@ TEST(a_homing_bullet_turns_a_fifth_of_the_way_to_its_target)
     CHECK(bullet.speed == 11.7f);
 }
 
+TEST(a_laser_of_an_option_stays_on_it)
+{
+    static PLAYER player;
+    memset(&player, 0, sizeof(player));
+    player.options[1].pos = (PLAYER_POINT) { 1050, 30000 };
+    const SHOT shot = { .offset_x = 2.0f, .offset_y = -8.0f, .option = 2 };
+    PLAYER_BULLET bullet;
+    memset(&bullet, 0, sizeof(bullet));
+    bullet.shot = &shot;
+    bullet.pos = (VEC3) { 99.0f, 99.0f, 1.0f };
+    bullet.velocity = (VEC3) { 0.0f, -12.0f, 0.0f };
+    Player_PinLaserToOption(&player, &bullet);
+    CHECK(bullet.pos.x == 12.5f);
+    CHECK(bullet.pos.y == 304.0f);
+    CHECK(bullet.pos.z == 0.0f);
+}
+
+TEST(only_shots_of_options_follow_them)
+{
+    const M_SHOT of_player = { 3, 0, 1, 0, 3, 0, 2 };
+    const M_SHOT of_option = { 3, 0, 1, 1, 3, 0, 2 };
+    CHECK(M_Fails(&of_player));
+    CHECK(!M_Fails(&of_option));
+}
+
 static void M_WriteAnm(void)
 {
     ANM_BUILDER builder;

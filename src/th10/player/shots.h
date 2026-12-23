@@ -79,6 +79,10 @@ void Player_TargetBullet(PLAYER *player, PLAYER_BULLET *bullet, int32_t frame);
 // up by 0.1, to 16. Drops a target that is lost.
 void Player_SteerHomingBullet(PLAYER *player, PLAYER_BULLET *bullet);
 
+// Places a laser fired from an option at that option's position plus the
+// shot's offset, less the step it is about to move.
+void Player_PinLaserToOption(PLAYER *player, PLAYER_BULLET *bullet);
+
 // Gives the player one option per 1.00 of power, at most four, placed by
 // the shot type's rows for that count, and starts their glow at full
 // power. Ends the glow below full power and the options past the count.

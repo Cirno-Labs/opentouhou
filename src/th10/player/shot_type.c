@@ -27,12 +27,10 @@ static const SHOT_ON_FIRE m_OnFire[] = {
     Player_TargetBullet,
 };
 
-// Number 2 places Marisa B's lasers at their options; it is not ported, so
-// those lasers do not follow their options.
 static const SHOT_ON_UPDATE m_OnUpdate[] = {
     nullptr,
     Player_SteerHomingBullet,
-    nullptr,
+    Player_PinLaserToOption,
 };
 
 // Holds the numbers of the third callback, which nothing calls, and of
@@ -92,6 +90,9 @@ static RESULT M_ReadShot(READER *const reader, SHOT *const shot)
     FAIL_IF(
         on_update >= ARRAY_SIZE(m_OnUpdate), "update callback %u is unknown",
         on_update);
+    FAIL_IF(
+        m_OnUpdate[on_update] == Player_PinLaserToOption && option == 0,
+        "shot of the player follows an option");
     FAIL_IF(extra >= ARRAY_SIZE(m_OnHit), "callback %u is unknown", extra);
     FAIL_IF(
         on_hit >= ARRAY_SIZE(m_OnHit), "hit callback %u is unknown", on_hit);

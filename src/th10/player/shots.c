@@ -356,6 +356,15 @@ void Player_SteerHomingBullet(PLAYER *const player, PLAYER_BULLET *const bullet)
     bullet->speed = speed;
 }
 
+void Player_PinLaserToOption(PLAYER *const player, PLAYER_BULLET *const bullet)
+{
+    const SHOT *const shot = bullet->shot;
+    const VEC3 option = M_PointToPos(player->options[shot->option - 1].pos);
+    bullet->pos.x = shot->offset_x - bullet->velocity.x + option.x;
+    bullet->pos.y = shot->offset_y - bullet->velocity.y + option.y;
+    bullet->pos.z = option.z;
+}
+
 // Restarts the full power glow of each of the four options.
 static void M_StartFullPowerGlow(PLAYER *const player)
 {
