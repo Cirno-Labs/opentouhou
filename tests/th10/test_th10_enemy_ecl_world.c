@@ -155,6 +155,34 @@ TEST(sprites_follow_the_enemy_in_screen_pixels_unless_unscrolled)
     M_Teardown();
 }
 
+TEST(effect_back_at_starts_offset_to_the_enemy)
+{
+    const TH10_ECL_INSTR main[] = {
+        M_Int3(ECL_OP_EFFECT_BACK_AT, 0, 0, 0),
+        m_Wait,
+    };
+    M_Spawn("th10/enemy/ecl/world/effect_back_at", main, 2);
+    Anm_UpdatePrimary();
+    const ANM_VM *const effect = Anm_GetLayer(6);
+    CHECK(effect != nullptr);
+    CHECK(effect->offset.x == 224.0f && effect->offset.y == 116.0f);
+    M_Teardown();
+}
+
+TEST(effect_rotated_starts_offset_and_turned)
+{
+    TH10_ECL_INSTR rotated = M_Int3(ECL_OP_EFFECT_ROTATED, 0, 0, 0);
+    rotated.words[2].f = 1.5f;
+    const TH10_ECL_INSTR main[] = { rotated, m_Wait };
+    M_Spawn("th10/enemy/ecl/world/effect_rotated", main, 2);
+    Anm_UpdatePrimary();
+    const ANM_VM *const effect = Anm_GetLayer(6);
+    CHECK(effect != nullptr);
+    CHECK(effect->offset.x == 224.0f && effect->offset.y == 116.0f);
+    CHECK(effect->rotation.z == 1.5f);
+    M_Teardown();
+}
+
 TEST(a_3d_enemy_spawns_where_its_position_projects_to)
 {
     TH10_ECL_INSTR diver = { .opcode = ECL_OP_SPAWN_3D, .arg_count = 7 };
