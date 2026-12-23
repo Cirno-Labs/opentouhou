@@ -28,8 +28,9 @@ const BUTTONS_SAMPLE g_MenuNoInput = {};
 static const TH10_DATA_FILE m_Version = { "th10_0100a.ver", "0100a" };
 
 static const char *const m_Files[] = {
-    "sig.anm",    "ascii.anm", "text.anm",    "capture.anm", "front.anm",
-    "bullet.anm", "title.anm", "title_v.anm", "stage.anm",   "pl00.anm",
+    "sig.anm",   "ascii.anm",  "text.anm",     "capture.anm",
+    "front.anm", "bullet.anm", "title.anm",    "title_v.anm",
+    "stage.anm", "pl00.anm",   "st01logo.anm",
 };
 
 static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
