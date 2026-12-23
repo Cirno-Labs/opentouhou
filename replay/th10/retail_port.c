@@ -52,7 +52,7 @@ static bool M_Idle(void *const context)
 
 static void M_Seed(void *const context)
 {
-    memset(RETAIL_REPLAY_RNG_AT, 0, sizeof(*RETAIL_REPLAY_RNG_AT));
+    memset(RETAIL_RNG_AT, 0, sizeof(*RETAIL_RNG_AT));
     memset(RETAIL_EFFECT_RNG_AT, 0, sizeof(*RETAIL_EFFECT_RNG_AT));
 }
 
@@ -207,15 +207,15 @@ static int __attribute__((stdcall)) M_RunCalcChain(void *const chain)
     }
     M_ActivateGame();
     const bool loading = M_IsLoadingGame();
-    const RETAIL_RNG rng = *RETAIL_REPLAY_RNG_AT;
+    const RETAIL_RNG effect_rng = *RETAIL_EFFECT_RNG_AT;
     Retail_StartCalc();
     const int result = ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
     if (loading) {
-        // The loading screen draws from g_ReplayRng once a calc, for as
+        // The loading screen draws from the effect RNG once a calc, for as
         // many calcs as the load takes on the machine, and the native
         // port loads at once: undo the draws of each calc of the load
         // after the one that started it.
-        *RETAIL_REPLAY_RNG_AT = rng;
+        *RETAIL_EFFECT_RNG_AT = effect_rng;
     }
     if (loading || M_IsLoadingGame()) {
         Retail_SkipCalc();
