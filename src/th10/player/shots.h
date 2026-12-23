@@ -54,9 +54,15 @@ struct PLAYER_BULLET {
     const SHOT *shot; // the shot fired into the bullet
 };
 
+typedef struct PLAYER_OPTION PLAYER_OPTION;
+
+// Runs on every move of an option of some shot types, after its target is
+// set and before it eases there.
+typedef void (*PLAYER_OPTION_UPDATE)(PLAYER *player, PLAYER_OPTION *option);
+
 // Holds an option. It eases each frame towards the player's position plus
 // its offset, by 30% of the way.
-typedef struct {
+struct PLAYER_OPTION {
     bool active;
     PLAYER_POINT target;
     PLAYER_POINT pos;
@@ -66,7 +72,9 @@ typedef struct {
     ANM_ID full_power_vm; // the glow of full power, else 0
     int32_t index; // among the options
     bool jump; // goes to its target at once on the next move
-} PLAYER_OPTION;
+    bool was_focused; // on the last update
+    PLAYER_OPTION_UPDATE update; // or nullptr
+};
 
 // Sets the homing target of bullet to the player's: the enemy that the
 // enemy update chose, unless it is more than 224 to either side.
@@ -83,14 +91,22 @@ void Player_SteerHomingBullet(PLAYER *player, PLAYER_BULLET *bullet);
 // shot's offset, less the step it is about to move.
 void Player_PinLaserToOption(PLAYER *player, PLAYER_BULLET *bullet);
 
+// Makes option trail the player's position history, eight entries per
+// option. Unfocused, it sits on the history and keeps its offset from the
+// player; focused, it holds that offset and redraws the eight entries up to
+// it as a straight line from the option before it.
+void Player_TrailOption(PLAYER *player, PLAYER_OPTION *option);
+
 // Gives the player one option per 1.00 of power, at most four, placed by
 // the shot type's rows for that count, and starts their glow at full
 // power. Ends the glow below full power and the options past the count.
+// Marisa A's options start on the position history and trail it.
 void Player_RefreshOptions(PLAYER *player);
 
 // Moves the active options towards the player's position plus their
-// offset for its focus, by option_ease percent of the way (none below
-// 30), or there at once when they jump, and keeps their VMs on them.
+// offset for its focus, or the target their update callback sets, by
+// option_ease percent of the way (none below 30), or there at once when
+// they jump, and keeps their VMs on them.
 void Player_MoveOptions(PLAYER *player);
 
 // Runs the fire cycle of player while it is alive: holding the shot button

@@ -251,6 +251,31 @@ TEST(only_shots_of_options_follow_them)
     CHECK(!M_Fails(&of_option));
 }
 
+TEST(a_trailing_option_sits_on_the_history_until_focused)
+{
+    static PLAYER player;
+    memset(&player, 0, sizeof(player));
+    PLAYER_OPTION *const option = &player.options[1];
+    option->index = 1;
+    player.history[16] = (PLAYER_POINT) { 500, 1000 };
+    Player_TrailOption(&player, option);
+    CHECK_EQ_INT(option->target.x, 500);
+    CHECK_EQ_INT(option->offset.y, 1000);
+    CHECK(!option->was_focused);
+    // Focused, it holds the offset and draws the history up to it.
+    player.focused = true;
+    player.fixed_pos = (PLAYER_POINT) { 100, 100 };
+    player.history[8] = (PLAYER_POINT) { 0, 900 };
+    Player_TrailOption(&player, option);
+    CHECK_EQ_INT(option->target.x, 600);
+    CHECK_EQ_INT(option->target.y, 1100);
+    CHECK_EQ_INT(player.history[16].x, 600);
+    CHECK_EQ_INT(player.history[12].x, 300);
+    CHECK_EQ_INT(player.history[12].y, 1000);
+    CHECK_EQ_INT(player.history[9].x, 75);
+    CHECK(option->was_focused);
+}
+
 static void M_WriteAnm(void)
 {
     ANM_BUILDER builder;
