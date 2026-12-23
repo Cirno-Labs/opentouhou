@@ -276,7 +276,7 @@ TEST(a_trailing_option_sits_on_the_history_until_focused)
     CHECK(option->was_focused);
 }
 
-static void M_WriteAnm(void)
+static void M_WriteAnm(const char *const name)
 {
     ANM_BUILDER builder;
     AnmBuilder_Init(&builder);
@@ -289,26 +289,39 @@ static void M_WriteAnm(void)
         AnmBuilder_Instr(anm, script, 63, 0, 0, args, 0);
         AnmBuilder_End(anm, script);
     }
-    AnmBuilder_WriteFile(&builder, m_Directory, "pl00.anm");
+    AnmBuilder_WriteFile(&builder, m_Directory, name);
 }
 
-static void M_Setup(const char *const case_name, const int32_t power)
+// Starts the player as the test shot type of character and shot_type.
+static void M_SetupShotType(
+    const char *const case_name, const CHARACTER character,
+    const int32_t shot_type, const int32_t power)
 {
     static const TH10_DATA_FILE version = { "th10_0100a.ver", "0100a" };
     m_Directory = TestDir_Prepare(case_name);
     Th10Data_WriteArchive(m_Directory, &version, 1);
     M_SHT sht;
     M_BuildSht(&sht, nullptr);
-    Th10Data_WriteFile(m_Directory, "pl00a.sht", sht.bytes, sht.size);
-    M_WriteAnm();
+    char name[16];
+    snprintf(name, sizeof(name), "pl%02d%c.sht", character, 'a' + shot_type);
+    Th10Data_WriteFile(m_Directory, name, sht.bytes, sht.size);
+    snprintf(name, sizeof(name), "pl%02d.anm", character);
+    M_WriteAnm(name);
     CHECK(Result_Log(Th10Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GameTime_Resume();
     Chain_Init();
     Anm_Init(&g_HeapAllocator);
     Session_Reset();
+    Session_SetCharacter(character);
+    Session_SetShotType(shot_type);
     Session_StartGame(0, 0);
     Session_SetPower(power);
     CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+}
+
+static void M_Setup(const char *const case_name, const int32_t power)
+{
+    M_SetupShotType(case_name, CHARACTER_REIMU, 0, power);
 }
 
 static void M_Teardown(void)
@@ -433,6 +446,36 @@ TEST(no_power_fires_one_shot_every_third_frame)
     M_Run((BUTTONS_SAMPLE) { .shoot = true }, 7);
     CHECK_EQ_INT(M_CountBullets(), 3);
     CHECK_EQ_INT(g_Player->bullets[0].shot->damage, 10);
+    M_Teardown();
+}
+
+TEST(marisa_a_options_trail_the_player)
+{
+    M_SetupShotType("marisa_a", CHARACTER_MARISA, 0, 40);
+    CHECK(g_Player->options[1].update == Player_TrailOption);
+    M_Run((BUTTONS_SAMPLE) {}, 61);
+    // The second option sits 16 moves back in the history, which only
+    // moves with the player, and eases 30% of the way there.
+    M_Run((BUTTONS_SAMPLE) { .right = true }, 16);
+    CHECK_EQ_INT(g_Player->options[1].pos.x, 0);
+    M_Run((BUTTONS_SAMPLE) {}, 5);
+    CHECK_EQ_INT(g_Player->options[1].pos.x, 0);
+    M_Run((BUTTONS_SAMPLE) { .right = true }, 1);
+    CHECK_EQ_INT(g_Player->options[1].pos.x, 450 * 30 / 100);
+    M_Teardown();
+}
+
+TEST(marisa_c_options_stay_while_focused)
+{
+    M_SetupShotType("marisa_c", CHARACTER_MARISA, 2, 20);
+    CHECK(g_Player->options[0].update == Player_HoldOptionOnFocus);
+    M_Run((BUTTONS_SAMPLE) {}, 61);
+    const PLAYER_POINT held = g_Player->options[0].pos;
+    M_Run((BUTTONS_SAMPLE) { .focus = true, .left = true }, 20);
+    CHECK_EQ_INT(g_Player->options[0].pos.x, held.x);
+    CHECK_EQ_INT(g_Player->options[0].pos.y, held.y);
+    M_Run((BUTTONS_SAMPLE) { .left = true }, 20);
+    CHECK(g_Player->options[0].pos.x < held.x);
     M_Teardown();
 }
 
