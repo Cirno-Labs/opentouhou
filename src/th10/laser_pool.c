@@ -351,8 +351,8 @@ static void M_StepSprites(LASER *const laser)
 {
     ANM_VM *const vm = &laser->sprite;
     if (vm->sprite_data != nullptr) {
-        vm->scale_x = laser->width / vm->sprite_data->height;
-        vm->scale_y = laser->length / vm->sprite_data->width;
+        vm->scale_x = laser->width / vm->sprite_data->width;
+        vm->scale_y = laser->length / vm->sprite_data->height;
         vm->scale_changed = true;
     }
     Anm_Step(vm);

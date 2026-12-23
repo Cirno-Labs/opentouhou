@@ -124,6 +124,19 @@ TEST(a_line_laser_grows_then_flies_until_its_distance)
     M_Teardown();
 }
 
+TEST(the_sprite_stretches_its_width_across_and_its_height_along)
+{
+    M_Register("th10/laser_pool/stretch");
+    const LASER_SPAWN spawn = M_Line();
+    LASER *const laser = LaserPool_Find(LaserPool_Spawn(&spawn));
+    Chain_RunCalc();
+    Chain_RunCalc();
+    CHECK(M_Near(laser->length, 8.0f));
+    CHECK(M_Near(laser->sprite.scale_x, 10.0f / 8.0f));
+    CHECK(M_Near(laser->sprite.scale_y, 8.0f / 16.0f));
+    M_Teardown();
+}
+
 TEST(a_beam_waits_grows_holds_and_shrinks)
 {
     M_Register("th10/laser_pool/beam");
