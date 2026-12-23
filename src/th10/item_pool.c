@@ -389,7 +389,7 @@ static bool M_IsAttracted(const ITEM *const item)
     if (item->state == ITEM_ATTRACTED || item->state == ITEM_SEEKING) {
         return false;
     }
-    const bool focused = (g_Buttons->word & BUTTONS_MASK_focus) != 0;
+    const bool focused = (g_PlayButtons->word & BUTTONS_MASK_focus) != 0;
     const PLAYER_BOX *const box =
         focused ? &g_Player->box.attract_focused : &g_Player->box.attract;
     return M_IsInBox(item->pos, box);

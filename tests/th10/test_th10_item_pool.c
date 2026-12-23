@@ -53,6 +53,7 @@ static void M_Run(const BUTTONS_SAMPLE input, const int32_t frames)
     for (int32_t i = 0; i < frames; i++) {
         Buttons_Latch(&input);
         Buttons_Update();
+        Buttons_TakeLive();
         Chain_RunCalc();
     }
 }
