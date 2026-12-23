@@ -1,7 +1,7 @@
 // C, so that d3d8.h declares the vtables as structs and the compiler
 // checks every replacement against the method it replaces.
 
-#include "replay/retail/direct3d.h"
+#include "replay/retail/direct3d8.h"
 
 #include "replay/harness/draw_dump.h"
 #include "replay/retail/iat.h"
@@ -320,18 +320,18 @@ static IDirect3D8 *WINAPI M_Direct3DCreate8(const UINT sdk_version)
     return d3d;
 }
 
-void Direct3d_SetDrawing(const bool draw)
+void Direct3d8_SetDrawing(const bool draw)
 {
     m_Direct3d.draw = draw;
 }
 
-void Direct3d_DumpDraws(FILE *const file)
+void Direct3d8_DumpDraws(FILE *const file)
 {
     m_Direct3d.dump = file;
     m_Direct3d.dumped = 0;
 }
 
-void Direct3d_SetPresenting(const bool present)
+void Direct3d8_SetPresenting(const bool present)
 {
     m_Direct3d.present_to_screen = present;
 }
@@ -350,7 +350,7 @@ static HANDLE WINAPI M_CreateMutexA(
     return m_Direct3d.create_mutex_a(attrs, initial_owner, name);
 }
 
-bool Direct3d_Install(
+bool Direct3d8_Install(
     const HMODULE module, void (*const present)(IDirect3DDevice8 *device))
 {
     m_Direct3d.present = present;
@@ -428,7 +428,8 @@ static RESULT M_ReadSurface(
     return result;
 }
 
-RESULT Direct3d_ReadBackBuffer(IDirect3DDevice8 *const device, IMAGE *const out)
+RESULT Direct3d8_ReadBackBuffer(
+    IDirect3DDevice8 *const device, IMAGE *const out)
 {
     IDirect3DSurface8 *back;
     FAIL_IF(

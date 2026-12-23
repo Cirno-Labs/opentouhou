@@ -1,12 +1,12 @@
 
 if host_machine.system() == 'windows'
   test(
-    'replay/retail/direct3d',
+    'replay/retail/direct3d8',
     executable(
-      'test_retail_direct3d',
-      'test_retail_direct3d.c',
+      'test_retail_direct3d8',
+      'test_retail_direct3d8.c',
       'fakes/iat.c',
-      '../../replay/retail/direct3d.c',
+      '../../replay/retail/direct3d8.c',
       '../../replay/retail/pixels.c',
       '../../replay/retail/window.c',
       '../../replay/harness/draw_dump.c',
