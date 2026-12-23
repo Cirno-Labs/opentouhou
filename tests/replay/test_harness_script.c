@@ -144,6 +144,37 @@ TEST(a_recorded_script_writes_only_pad_changes)
     Script_Free(&script);
 }
 
+TEST(a_script_holds_keys_and_writes_them_back)
+{
+    SCRIPT script = {};
+    CHECK(Result_Ignore(
+        M_Read("key 2 I\nkey 3 0\nkey 5 none\nkey 7 return\n", &script)));
+    CHECK_EQ_INT(Script_Key(&script, 1), 0);
+    CHECK_EQ_INT(Script_Key(&script, 2), 0x0c);
+    CHECK_EQ_INT(Script_Key(&script, 4), 0x27);
+    CHECK_EQ_INT(Script_Key(&script, 5), 0);
+    CHECK_EQ_INT(Script_Key(&script, 9), 0x28);
+    char *const text = M_Write(&script);
+    CHECK_EQ_STR(text, "key 2 i\nkey 3 0\nkey 5 none\nkey 7 return\n");
+    Mem_Free(text);
+    Script_Free(&script);
+}
+
+TEST(a_recorded_script_writes_only_key_changes)
+{
+    SCRIPT script = {};
+    Array_Create(&script.keys, &g_HeapAllocator);
+    Script_RecordKey(&script, 0, 0);
+    Script_RecordKey(&script, 1, 0x04);
+    Script_RecordKey(&script, 1, 0x05);
+    Script_RecordKey(&script, 2, 0x05);
+    Script_RecordKey(&script, 4, 0);
+    char *const text = M_Write(&script);
+    CHECK_EQ_STR(text, "key 1 b\nkey 4 none\n");
+    Mem_Free(text);
+    Script_Free(&script);
+}
+
 TEST(a_script_rejects_bad_lines)
 {
     const char *const texts[] = {
@@ -172,6 +203,11 @@ TEST(a_script_rejects_bad_lines)
         "pad 3 x\n",
         "pad 3 1\npad 3 2\n",
         "pad 3\n",
+        "key 3 nokey\n",
+        "key 3 ctrl+a\n",
+        "key 3 south\n",
+        "key 3 a\nkey 3 b\n",
+        "key 3\n",
     };
     for (size_t i = 0; i < ARRAY_SIZE(texts); i++) {
         SCRIPT script = { .frames = 7 };

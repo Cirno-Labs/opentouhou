@@ -21,6 +21,13 @@ typedef struct {
     uint32_t buttons;
 } SCRIPT_PAD;
 
+// Holds the keyboard key held from frame on, by its INPUT_BINDING code;
+// 0 holds none.
+typedef struct {
+    uint32_t frame;
+    uint16_t code;
+} SCRIPT_KEY;
+
 // Holds a displayed frame rate; available is false before the game's
 // first measurement.
 typedef struct {
@@ -71,6 +78,7 @@ typedef struct {
     char *description;
     ARRAY(SCRIPT_INPUT) inputs;
     ARRAY(SCRIPT_PAD) pads;
+    ARRAY(SCRIPT_KEY) keys;
     ARRAY(SCRIPT_FPS) fps;
     ARRAY(SCRIPT_DATE) dates;
     ARRAY(SCRIPT_CLOCK) clocks;
@@ -86,6 +94,9 @@ typedef struct {
 //     input FRAME KEYS    holds KEYS from FRAME on; "none" releases all
 //     pad FRAME BUTTONS   holds the raw pad BUTTONS from FRAME on, numbers
 //                         0 to 31 separated by '+'; "none" releases all
+//     key FRAME NAME      holds the keyboard key NAME from FRAME on, named
+//                         as Input_BindingFromName names it, such as "i",
+//                         "0" or "return"; "none" releases it
 //     fps FRAME RATE      shows RATE from FRAME on; "none" shows nothing
 //     date FRAME YYYY-MM-DD supplies the local calendar date from FRAME on;
 //                         "none" leaves it unspecified
@@ -135,6 +146,9 @@ uint32_t Script_Buttons(const SCRIPT *script, uint32_t frame);
 // Returns the raw pad buttons held at frame, bit N for button N.
 uint32_t Script_PadButtons(const SCRIPT *script, uint32_t frame);
 
+// Returns the code of the keyboard key held at frame, or 0.
+uint16_t Script_Key(const SCRIPT *script, uint32_t frame);
+
 // Returns the rate shown at frame.
 FPS Script_Fps(const SCRIPT *script, uint32_t frame);
 
@@ -164,6 +178,10 @@ void Script_RecordButtons(SCRIPT *script, uint32_t frame, uint32_t buttons);
 // Appends a pad line when buttons differ from the pad buttons held at
 // frame. Frames must not decrease from one call to the next.
 void Script_RecordPadButtons(SCRIPT *script, uint32_t frame, uint32_t buttons);
+
+// Appends a key line when code differs from the key held at frame, 0 for
+// none. Frames must not decrease from one call to the next.
+void Script_RecordKey(SCRIPT *script, uint32_t frame, uint16_t code);
 
 // Appends an fps line when fps differs from the rate shown at frame.
 // Frames must not decrease from one call to the next.

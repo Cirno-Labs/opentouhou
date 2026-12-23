@@ -31,7 +31,8 @@ typedef struct {
     // Patches the program: its input read calls Retail_Buttons, its calc
     // Retail_StartCalc, Retail_RestartCalc and Retail_EndCalc or
     // Retail_SkipCalc and its rate display Retail_Fps. The pad read of a
-    // key configuration may call Retail_PadButtons.
+    // key configuration may call Retail_PadButtons, and a keyboard read
+    // Retail_Key.
     RESULT (*hook)(void *context);
 } RETAIL_PORT;
 
@@ -56,6 +57,10 @@ uint32_t Retail_Buttons(uint32_t (*read)(void));
 // button N. A live capture calls read, the program's own pad read, and
 // records what a person holds.
 uint32_t Retail_PadButtons(uint32_t (*read)(void));
+
+// Returns the code of the keyboard key held on the current frame, as
+// Driver_Key gives it, or 0.
+uint16_t Retail_Key(void);
 
 // Brackets one calc. The first sets the gameplay RNG; Retail_EndCalc
 // samples the row.
