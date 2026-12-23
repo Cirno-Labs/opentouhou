@@ -19,6 +19,8 @@
 // Retail's GDI surface, which all text is drawn on first.
 #define M_SURFACE_WIDTH 1024
 #define M_SURFACE_HEIGHT 64
+// The bits of each color channel of the surface's A1R5G5B5.
+#define M_SURFACE_BITS 5
 
 static FONT *m_Font;
 
@@ -142,18 +144,33 @@ static RESULT M_RenderTextToTextureIndex(
         const GFX_COLOR black = { 0, 0, 0, 255 };
         const int32_t left = x * 2;
         if (shadow != UINT32_MAX) {
-            Text_StampGdi(&surface, &glyphs, left + 4, offset_y + 2, black);
-            Text_StampGdi(&surface, &glyphs, left, offset_y + 2, black);
-            Text_StampGdi(&surface, &glyphs, left + 2, offset_y, black);
-            Text_StampGdi(&surface, &glyphs, left + 2, offset_y + 4, black);
+            Text_StampGdi(
+                &surface, &glyphs, left + 4, offset_y + 2, black,
+                M_SURFACE_BITS);
+            Text_StampGdi(
+                &surface, &glyphs, left, offset_y + 2, black, M_SURFACE_BITS);
+            Text_StampGdi(
+                &surface, &glyphs, left + 2, offset_y, black, M_SURFACE_BITS);
+            Text_StampGdi(
+                &surface, &glyphs, left + 2, offset_y + 4, black,
+                M_SURFACE_BITS);
         } else {
-            Text_StampGdi(&surface, &glyphs, left + 3, offset_y + 2, black);
-            Text_StampGdi(&surface, &glyphs, left + 1, offset_y + 2, black);
-            Text_StampGdi(&surface, &glyphs, left + 2, offset_y + 1, black);
-            Text_StampGdi(&surface, &glyphs, left + 2, offset_y + 3, black);
+            Text_StampGdi(
+                &surface, &glyphs, left + 3, offset_y + 2, black,
+                M_SURFACE_BITS);
+            Text_StampGdi(
+                &surface, &glyphs, left + 1, offset_y + 2, black,
+                M_SURFACE_BITS);
+            Text_StampGdi(
+                &surface, &glyphs, left + 2, offset_y + 1, black,
+                M_SURFACE_BITS);
+            Text_StampGdi(
+                &surface, &glyphs, left + 2, offset_y + 3, black,
+                M_SURFACE_BITS);
         }
         Text_StampGdi(
-            &surface, &glyphs, left + 2, offset_y + 2, M_Color(color));
+            &surface, &glyphs, left + 2, offset_y + 2, M_Color(color),
+            M_SURFACE_BITS);
     }
     Image_Free(&glyphs);
     // Retail shades a span of the surface's memory, not a rectangle.

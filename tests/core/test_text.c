@@ -712,9 +712,34 @@ TEST(gdi_paint_uses_gdis_sixteen_bit_weights)
         IMAGE surface = Image_Create(1, 1, &g_HeapAllocator);
         memset(surface.pixels, c[1] << 3 | c[1] >> 2, 3);
         Text_StampGdi(
-            &surface, &glyph, 0, 0, (GFX_COLOR) { text, text, text, 255 });
+            &surface, &glyph, 0, 0, (GFX_COLOR) { text, text, text, 255 }, 5);
         CHECK_EQ_INT(surface.pixels[0], painted);
         CHECK_EQ_INT(surface.pixels[2], painted);
+        Image_Free(&surface);
+        Image_Free(&glyph);
+    }
+}
+
+// A four-bit surface blends the top four bits of each color, with the
+// sixteen-bit weights, and stores the result's top four bits repeated.
+TEST(gdi_paint_keeps_four_bits)
+{
+    // The eight-bit text color, the four-bit surface color, the level and
+    // the painted color.
+    const uint8_t cases[][4] = {
+        { 0xff, 0, 4, 0x88 },  { 0x8f, 0, 15, 0x77 }, { 0x80, 0, 15, 0x77 },
+        { 0x00, 15, 9, 0xaa }, { 0xff, 0, 1, 0x00 },  { 0xff, 0, 16, 0xff },
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        const uint8_t *const c = cases[i];
+        IMAGE glyph = Image_Create(1, 1, &g_HeapAllocator);
+        glyph.pixels[3] = (uint8_t)((c[2] * 255 + 8) / 16);
+        IMAGE surface = Image_Create(1, 1, &g_HeapAllocator);
+        memset(surface.pixels, c[1] * 17, 3);
+        const GFX_COLOR color = { c[0], c[0], c[0], 255 };
+        Text_StampGdi(&surface, &glyph, 0, 0, color, 4);
+        CHECK_EQ_INT(surface.pixels[0], c[3]);
+        CHECK_EQ_INT(surface.pixels[1], c[3]);
         Image_Free(&surface);
         Image_Free(&glyph);
     }

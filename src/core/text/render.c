@@ -498,9 +498,10 @@ static const uint8_t m_Intensities[17] = {
     199, 208, 217, 225, 233, 240, 248, 255,
 };
 
-static uint8_t M_Expand5(const int32_t value)
+// Widens a channel of the given bits to eight by repeating its bits.
+static uint8_t M_Expand(const int32_t value, const int32_t bits)
 {
-    return (uint8_t)((value << 3) | (value >> 2));
+    return (uint8_t)((value << (8 - bits)) | (value >> (2 * bits - 8)));
 }
 
 // GDI's weights, out of 256, of the brighter color at each level of
@@ -513,14 +514,16 @@ static const int16_t m_Weights[17] = {
 };
 
 static uint8_t M_Paint(
-    const uint8_t destination, const uint8_t color, const int32_t level)
+    const uint8_t destination, const uint8_t color, const int32_t level,
+    const int32_t bits)
 {
-    const int32_t surface = destination & 0xf8;
-    const int32_t text = color & 0xf8;
+    const int32_t mask = (0xff << (8 - bits)) & 0xff;
+    const int32_t surface = destination & mask;
+    const int32_t text = color & mask;
     const int32_t value = text >= surface
         ? surface + (text - surface) * m_Weights[level] / 256
         : text + (surface - text) * m_Weights[16 - level] / 256;
-    return M_Expand5(value >> 3);
+    return M_Expand(value >> (8 - bits), bits);
 }
 
 uint8_t Text_GdiIntensity(const uint8_t coverage)
@@ -531,7 +534,7 @@ uint8_t Text_GdiIntensity(const uint8_t coverage)
 
 void Text_StampGdi(
     IMAGE *const surface, const IMAGE *const glyphs, const int32_t x,
-    const int32_t y, const GFX_COLOR color)
+    const int32_t y, const GFX_COLOR color, const int32_t bits)
 {
     const uint8_t rgb[3] = { color.red, color.green, color.blue };
     for (int32_t row = 0; row < glyphs->height; row++) {
@@ -552,7 +555,7 @@ void Text_StampGdi(
                 (size_t)target_y * (size_t)surface->width + (size_t)target_x;
             uint8_t *const pixel = surface->pixels + target * 4;
             for (int32_t i = 0; i < 3; i++) {
-                pixel[i] = M_Paint(pixel[i], rgb[i], level);
+                pixel[i] = M_Paint(pixel[i], rgb[i], level, bits);
             }
             pixel[3] = 255;
         }
