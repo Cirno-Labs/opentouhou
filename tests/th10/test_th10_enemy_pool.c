@@ -4,6 +4,7 @@
 #include "tests/th10/th10_data.h"
 #include "tests/th10/th10_ecl_builder.h"
 #include "th10/anm.h"
+#include "th10/bomb.h"
 #include "th10/data.h"
 #include "th10/enemy/ecl/file.h"
 #include "th10/enemy/ecl/vm.h"
@@ -560,5 +561,44 @@ TEST(the_contact_timer_holds_back_the_touch_and_untargeted_the_homing)
     CHECK_EQ_INT(fake_Player.hit_tests, 0);
     Chain_RunCalc();
     CHECK_EQ_INT(fake_Player.hit_tests, 1);
+    M_Teardown();
+}
+
+TEST(a_coverable_enemy_takes_its_covered_script_and_no_hits_while_a_bomb_runs)
+{
+    static const TH10_ECL_INSTR main[] = {
+        {
+            .opcode = ECL_OP_SET_COVERED_SCRIPT,
+            .arg_count = 2,
+            .word_count = 2,
+            .words = { { 1 }, { 7 } },
+        },
+        {
+            .opcode = ECL_OP_WAIT,
+            .arg_count = 1,
+            .word_count = 1,
+            .words = { { 1000 } },
+        },
+        { .opcode = ECL_OP_DELETE },
+    };
+    static const TH10_ECL_SUB subs[] = { { "main", main, 3 } };
+    M_Register("th10/enemy/pool/covered", subs, 1);
+    Bomb_Reset();
+    const ENEMY_SPAWN spawn = { .pos = { 0.0f, 100.0f, 0.0f } };
+    ENEMY *const enemy = EnemyPool_Spawn(&spawn, EnemyEcl_FindSub("main"));
+    enemy->facing_script = 3;
+    enemy->uncovered_script = 3;
+    const uint32_t covered = ENEMY_FLAG_COVERED | ENEMY_FLAG_NO_HIT;
+    Chain_RunCalc();
+    Chain_RunCalc();
+    CHECK((enemy->flags & covered) == 0);
+    CHECK(Bomb_Start((VEC3) { 0.0f, 400.0f, 0.0f }).started);
+    Chain_RunCalc();
+    CHECK((enemy->flags & covered) == covered);
+    CHECK_EQ_INT(enemy->facing_script, 7);
+    Bomb_Reset();
+    Chain_RunCalc();
+    CHECK((enemy->flags & covered) == 0);
+    CHECK_EQ_INT(enemy->facing_script, 3);
     M_Teardown();
 }

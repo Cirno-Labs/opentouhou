@@ -1,6 +1,7 @@
 #include "th10/enemy/pool.h"
 
 #include "th10/anm.h"
+#include "th10/bomb.h"
 #include "th10/enemy/ecl/file.h"
 #include "th10/game_time.h"
 #include "th10/gui.h"
@@ -425,6 +426,29 @@ static void M_SoundHit(ENEMY *const enemy)
     }
 }
 
+// Puts sprite 0 on its covered script, and keeps the player's shots off the
+// enemy, while a bomb runs; puts it back on the script it had once the bomb
+// stops.
+static void M_Cover(ENEMY *const enemy)
+{
+    const uint32_t covered = ENEMY_FLAG_COVERED | ENEMY_FLAG_NO_HIT;
+    int32_t script;
+    if (g_Bomb->running && !(enemy->flags & ENEMY_FLAG_COVERED)) {
+        script = enemy->covered_script;
+        enemy->flags |= covered;
+    } else if (!g_Bomb->running && (enemy->flags & ENEMY_FLAG_COVERED)) {
+        script = enemy->uncovered_script;
+        enemy->flags &= ~covered;
+    } else {
+        return;
+    }
+    enemy->facing_script = script;
+    ANM_VM *const vm = Anm_Find(enemy->sprites[0]);
+    if (vm != nullptr) {
+        Anm_ChangeScript(vm, vm->file, script);
+    }
+}
+
 // Runs a frame of enemy, unless it has run this frame: it moves, runs its
 // script, takes the player's shots and touches the player. Returns false
 // when the enemy leaves: its script ended, it died, or it left the play
@@ -461,6 +485,9 @@ static bool M_Tick(ENEMY *const enemy)
         }
     } else {
         enemy->flags |= ENEMY_FLAG_SEEN;
+    }
+    if (enemy->flags & ENEMY_FLAG_COVERABLE) {
+        M_Cover(enemy);
     }
     if (EnemyEcl_RunEnemy(enemy) == ECL_RUN_DELETE) {
         return false;
