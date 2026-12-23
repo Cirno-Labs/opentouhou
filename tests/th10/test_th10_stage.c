@@ -117,11 +117,13 @@ static void M_WriteAnm(void)
     AnmBuilder_WriteFile(&builder, m_Directory, "stage.anm");
 }
 
+// Writes std as stage 1 and stage 2, then loads stage 1.
 static RESULT M_SetupWith(const char *const case_name, const M_STD *const std)
 {
     m_Directory = TestDir_Prepare(case_name);
     Th10Data_WriteArchive(m_Directory, &m_Version, 1);
     Th10Data_WriteFile(m_Directory, "stage01.std", std->bytes, std->size);
+    Th10Data_WriteFile(m_Directory, "stage02.std", std->bytes, std->size);
     M_WriteAnm();
     GfxRecorder_Start();
     CHECK(Result_Log(Th10Data_Mount(m_Directory), LOG_LEVEL_ERROR));
@@ -362,6 +364,70 @@ TEST(the_draws_clear_to_the_fog_and_draw_the_quads_in_view)
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     CHECK(GfxRecorder_Quad(0)->view.fog.enabled);
     CHECK(GfxRecorder_Quad(0)->view.fog.end == 900.0f);
+    M_Teardown();
+}
+
+// Loads and registers stage 1, then stage 2, and starts the fade from one
+// to the other.
+static void M_SetupFade(const char *const case_name)
+{
+    M_Setup(case_name, m_Stop, 1);
+    CHECK(Result_Log(Stage_Load(2), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Stage_Register(), LOG_LEVEL_ERROR));
+    Stage_BeginFade();
+}
+
+// Runs frames calcs, each with its draws.
+static void M_RunFrames(const int32_t frames)
+{
+    for (int32_t i = 0; i < frames; i++) {
+        Chain_RunCalc();
+        Gfx_BeginTick((GFX_COLOR) {});
+        Chain_RunDraw();
+        Gfx_EndTick();
+    }
+}
+
+TEST(a_fade_holds_the_next_stage_for_60_frames)
+{
+    M_SetupFade("fade_start");
+    CHECK_EQ_INT(g_Stage->data.slot, 4);
+    CHECK_EQ_INT(g_Stage->fade.state, STAGE_FADE_IN);
+    CHECK_EQ_INT(g_Stage->fade.timer.current, 60);
+    M_RunFrames(1);
+    // The next stage waits out its first update.
+    CHECK_EQ_INT(g_Stage->frames, 0);
+    CHECK_EQ_INT(g_Stage->fade.timer.current, 59);
+    CHECK(g_Stage->objects_hidden);
+    M_RunFrames(1);
+    CHECK_EQ_INT(g_Stage->frames, 1);
+    M_Teardown();
+}
+
+TEST(the_stage_before_ends_its_fade_after_30_draws_and_frees)
+{
+    M_SetupFade("fade_out");
+    M_RunFrames(29);
+    Stage_FreeFaded();
+    CHECK(Anm_GetFile(5) != nullptr);
+    M_RunFrames(1);
+    Stage_FreeFaded();
+    CHECK(Anm_GetFile(5) == nullptr);
+    CHECK(Anm_GetFile(4) != nullptr);
+    M_Teardown();
+}
+
+TEST(the_next_stage_shows_its_objects_once_its_timer_drops_below_30)
+{
+    M_SetupFade("fade_in");
+    M_RunFrames(31);
+    CHECK_EQ_INT(g_Stage->fade.state, STAGE_FADE_IN);
+    CHECK_EQ_INT(g_Stage->fade.timer.current, 29);
+    CHECK(g_Stage->objects_hidden);
+    M_RunFrames(1);
+    CHECK_EQ_INT(g_Stage->fade.state, STAGE_FADE_NONE);
+    CHECK_EQ_INT(g_Stage->fade.timer.current, 0);
+    CHECK(!g_Stage->objects_hidden);
     M_Teardown();
 }
 

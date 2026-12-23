@@ -9,8 +9,8 @@
 #include <stdint.h>
 
 // Runs a stage's background from its data file and the ANM file it names:
-// the script eases the camera and the fog and starts 8 backdrops, and the
-// objects draw in 12 layers around ANM layers 17 and 18.
+// a script eases the camera and the fog, and objects draw in 12 layers
+// around ANM layers 17 and 18. A cleared stage fades into the next one.
 
 #define STAGE_COUNT 8 // 1 to 6, then the Extra; th10.dat lacks stage00.std
 #define STAGE_ARG_COUNT 11
@@ -41,6 +41,14 @@ typedef enum {
     STAGE_SWAY_NONE = 0, // keeps the eye offset where the sway left it
     STAGE_SWAY_SINE = 1, // the eye sways 100 to each side every 512 frames
 } STAGE_SWAY;
+
+// Selects where a background is in the switch from one stage to the next.
+typedef enum {
+    STAGE_FADE_NONE = 0,
+    STAGE_FADE_OUT = 1, // the stage before, drawn until its timer ends
+    STAGE_FADE_IN = 2, // the new stage, waiting until its timer drops to 30
+    STAGE_FADE_DONE = 3, // after the fade out: neither runs nor draws
+} STAGE_FADE;
 
 typedef union {
     int32_t i;
@@ -161,17 +169,30 @@ typedef struct {
     float draw_distance; // squared: the objects farther from the eye hide
     int32_t frames; // the updates since the stage started
     // Hides the backdrops and the objects while a spell card's background
-    // covers the play area.
+    // covers the play area, and while a stage waits to fade in.
     bool objects_hidden;
+
+    struct {
+        STAGE_FADE state;
+        // Counts down one a draw: from 30 as the stage fades out, from 60
+        // as it waits to fade in. The update waits while it is 60 or more,
+        // the camera waits too, and the objects hide while it is 30 or
+        // more.
+        FRAME_TIMER timer;
+    } fade;
 } STAGE;
 
-extern const STAGE *const g_Stage;
+// Points at the loaded stage, in one of two slots, so it moves at each
+// load. The stage before it, the faded stage, fades out in the other ANM
+// slot.
+extern const STAGE *g_Stage;
 
 // Loads stageNN.std for stage and the ANM file that it names, into slot 4
 // for even stages and 5 for odd ones, and sets the camera up, keeping the
-// play area camera's field of view and fog. A data file with a quad list,
-// an instance list or a script that runs past its end, or a jump that
-// lands outside its instructions, fails the load.
+// play area camera's field of view and fog. A stage still loaded stays to
+// fade out. A data file with a quad list, an instance list or a script
+// that runs past its end, or a jump that lands outside its instructions,
+// fails the load.
 RESULT Stage_Load(int32_t stage);
 
 // Starts a sprite at the script of each quad and the stage script at its
@@ -180,7 +201,17 @@ RESULT Stage_Load(int32_t stage);
 // update of the game after its loading.
 RESULT Stage_Register(void);
 
-// Removes the elements and releases the stage's files.
+// Starts the switch from the faded stage to the loaded one: fades the play
+// area out to black over 30 frames as the faded stage goes, and holds the
+// loaded one for 60 frames of its fade in. Does nothing without a faded
+// stage.
+void Stage_BeginFade(void);
+
+// Releases the faded stage once its fade has ended.
+void Stage_FreeFaded(void);
+
+// Removes the elements and releases the files of the loaded stage and the
+// faded one.
 void Stage_Remove(void);
 
 // Hides the backdrops and the objects while hidden is set; the ANM layers
