@@ -22,6 +22,8 @@
 // Counts the scripts of front.anm, which reach the bosses' names.
 #define M_SCRIPT_COUNT 0x8e
 
+#define M_TEXT_SLOT 0 // text.anm
+
 static char *m_Directory;
 static ANM_BUILDER m_Builder;
 
@@ -35,9 +37,9 @@ static void M_AddScript(ANM_BUILDER_ANM *const anm, const int32_t id)
 }
 
 // Writes front.anm, whose sprites are 8 by 8 pixels and whose scripts
-// show sprite 0 and stop, and the logos of stages 1, 6 and Extra with
-// scripts 0 and 1. The scripts of front.anm fill as many entries as they
-// need, which number them on from the last.
+// show sprite 0 and stop, and text.anm and the logos of stages 1, 6 and
+// Extra with scripts 0 and 1. The scripts of front.anm fill as many
+// entries as they need, which number them on from the last.
 static void M_WriteFiles(void)
 {
     AnmBuilder_Init(&m_Builder);
@@ -57,6 +59,7 @@ static void M_WriteFiles(void)
     AnmBuilder_AddSprite(logo, 0, 0.0f, 0.0f, 8.0f, 8.0f);
     M_AddScript(logo, 0);
     M_AddScript(logo, 1);
+    AnmBuilder_WriteFile(&m_Builder, m_Directory, "text.anm");
     static const char *const logos[] = {
         "st01logo.anm",
         "st02logo.anm",
@@ -379,6 +382,27 @@ TEST(a_wait_holds_the_script_until_its_frames_pass)
     CHECK(result.msg_ended);
     CHECK(!Gui_IsMsgRunning());
     CHECK_EQ_INT(g_Gui->msg.progress, 0);
+    M_Teardown();
+}
+
+TEST(the_lines_come_from_text_anm_placed_by_their_offset)
+{
+    TH10_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_FOCUS_BOSS, nullptr, 0);
+    MsgBuilder_Instr(&b, 1, GUI_MSG_OP_END, nullptr, 0);
+    M_SetupMsg("gui_msg_lines", 0, &b, "st01_00.msg");
+    CHECK(Result_Log(Anm_LoadCached(M_TEXT_SLOT, "text.anm"), LOG_LEVEL_ERROR));
+    M_Register();
+    CHECK(Result_Log(Gui_StartMsg(0), LOG_LEVEL_ERROR));
+    M_UpdateMsg((BUTTONS_SAMPLE) {});
+    for (int32_t i = 0; i < 2; i++) {
+        const ANM_VM *const vm = Anm_Find(g_Gui->msg.lines[i]);
+        CHECK(vm != nullptr);
+        CHECK_EQ_INT(vm->file, M_TEXT_SLOT);
+        CHECK_EQ_INT(vm->script_index, i);
+        CHECK(vm->pos_offset.x == 24.0f && vm->pos.x == 0.0f);
+    }
     M_Teardown();
 }
 
