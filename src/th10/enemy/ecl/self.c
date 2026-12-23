@@ -1,7 +1,12 @@
 #include "th10/enemy/ecl/vars.h"
 #include "th10/enemy/ecl/vm.h"
 #include "th10/enemy/pool.h"
+#include "th10/item_pool.h"
 #include "th10/session.h"
+
+#include "core/base/assert.h"
+
+#include <string.h>
 
 // The difficulties that pick an operand of the SELECT_BY_DIFFICULTY
 // opcodes; Extra takes Lunatic's.
@@ -116,5 +121,58 @@ ECL_STEP EnemyEcl_SelectByDifficulty(
         const float value = EnemyEcl_GetFloatArg(enemy, instr, operand);
         *EnemyEcl_GetFloatVar(enemy, instr, 0) = value;
     }
+    return ECL_STEP_NEXT;
+}
+
+// Returns the drop that item type stands for: a boss drops the boss power
+// items for the power items.
+static int32_t M_DropType(const ENEMY *const enemy, const int32_t type)
+{
+    if (!(enemy->flags & ENEMY_FLAG_BOSS)) {
+        return type;
+    }
+    if (type == ITEM_POWER) {
+        return ITEM_BOSS_POWER;
+    }
+    return type == ITEM_BIG_POWER ? ITEM_BOSS_BIG_POWER : type;
+}
+
+ECL_STEP EnemyEcl_ClearExtraDrops(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    memset(enemy->drops.counts, 0, sizeof(enemy->drops.counts));
+    return ECL_STEP_NEXT;
+}
+
+// Sets the count of the drops of item type operand 0 to operand 1.
+ECL_STEP EnemyEcl_AddExtraDrop(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    const int32_t type = M_DropType(enemy, EnemyEcl_GetIntArg(enemy, instr, 0));
+    ASSERT(type > 0 && type < ENEMY_DROP_COUNT);
+    enemy->drops.counts[type] = EnemyEcl_GetIntArg(enemy, instr, 1);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP EnemyEcl_SetDropSpread(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    enemy->drops.spread.x = EnemyEcl_GetFloatArg(enemy, instr, 0);
+    enemy->drops.spread.y = EnemyEcl_GetFloatArg(enemy, instr, 1);
+    return ECL_STEP_NEXT;
+}
+
+ECL_STEP EnemyEcl_DropItems(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    Enemy_DropItems(enemy);
+    return ECL_STEP_NEXT;
+}
+
+// Sets the main drop to item type operand 0.
+ECL_STEP EnemyEcl_SetMainDrop(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    enemy->drops.main = M_DropType(enemy, EnemyEcl_GetIntArg(enemy, instr, 0));
     return ECL_STEP_NEXT;
 }

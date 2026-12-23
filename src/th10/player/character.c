@@ -623,6 +623,18 @@ void Player_SetHomingTarget(const PLAYER_TARGET *const target)
     m_Player.homing_target = target;
 }
 
+void Player_DropTarget(const PLAYER_TARGET *const target)
+{
+    if (m_Player.homing_target == target) {
+        m_Player.homing_target = nullptr;
+    }
+    for (int32_t i = 0; i < PLAYER_BULLET_COUNT; i++) {
+        if (m_Player.bullets[i].target == target) {
+            m_Player.bullets[i].target = nullptr;
+        }
+    }
+}
+
 PLAYER_DAMAGE_SOURCE *Player_AddDamageSource(
     PLAYER *const player, const VEC3 pos, const float radius,
     const float growth, const int32_t frames, const int32_t damage)

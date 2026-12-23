@@ -3,13 +3,19 @@
 #include "th10/anm.h"
 #include "th10/enemy/ecl/file.h"
 #include "th10/game_time.h"
+#include "th10/item_pool.h"
+#include "th10/player.h"
 #include "th10/session.h"
+#include "th10/sound.h"
 
 #include "core/base/assert.h"
 #include "core/base/memory.h"
+#include "core/base/utils.h"
+#include "core/math/common.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
 #include "stg/chain.h"
+#include "stg/random.h"
 
 #include <math.h>
 #include <string.h>
@@ -19,6 +25,20 @@
 #define M_FIELD_HEIGHT 448.0f
 #define M_FACING_SPEED 0.1f
 #define M_INVULNERABLE_FRAMES 2
+#define M_BOX_SIZE 24.0f // of the hitbox and the contact box at first
+#define M_DROP_SPREAD 32.0f
+#define M_DROP_SPEED 2.2f
+#define M_DEATH_FAITH_HOLD 10 // frames the faith gauge holds on a death
+#define M_HIT_SOUND 0x13
+#define M_HIT_SOUND_FRAMES 4
+// Divides the damage of shots while the player is dying or respawning.
+#define M_WEAK_SHOT_DIVISOR 5
+// Moves a position in the play area to screen pixels.
+#define M_SCREEN_X 224.0f
+#define M_SCREEN_Y 16.0f
+// The death effect of an enemy that is no fairy, a bullet.anm script.
+#define M_DEATH_SCRIPT 0x167
+#define M_FAIRY_FILE 1 // the ecl/file.h file of the fairies' sprites
 
 // The steps from the first turning script to the one of each turn.
 enum {
@@ -26,6 +46,19 @@ enum {
     M_TURN_TO_LEFT = 1,
     M_TURN_TO_RIGHT = 2,
     M_TURN_FROM_RIGHT_TO_STILL = 4,
+};
+
+// Picks the death effect of a fairy by the script of its main sprite.
+typedef struct {
+    int32_t main_scripts[3];
+    int32_t death_script;
+} M_FAIRY_DEATH;
+
+static const M_FAIRY_DEATH m_FairyDeaths[] = {
+    { { 0, 20, 49 }, 0x167 },
+    { { 5, 25, 50 }, 0x164 },
+    { { 15, 35, 52 }, 0x16D },
+    { { 10, 30, 51 }, 0x16A },
 };
 
 static ENEMY_POOL m_Pool;
@@ -157,9 +190,132 @@ static void M_MoveSprites(ENEMY *const enemy)
     }
 }
 
-// Runs a frame of enemy, unless it has run this frame. Returns false when
-// the enemy leaves: its script ended, or it left the play area after it
-// had been in it.
+// Starts script of the ANM slot at pos, behind the other VMs of the
+// primary list.
+static void M_SpawnEffect(
+    const int32_t slot, const int32_t script, const VEC3 pos)
+{
+    const ANM_ID id = Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, slot, script, 0);
+    ANM_VM *const vm = Anm_Find(id);
+    if (vm != nullptr) {
+        vm->pos.x = pos.x + M_SCREEN_X;
+        vm->pos.y = pos.y + M_SCREEN_Y;
+        vm->pos.z = pos.z;
+    }
+}
+
+// Returns 32 random bits: the second of two draws, in both halves.
+static uint32_t M_RandomDoubledU16(void)
+{
+    Random_U16();
+    const uint32_t word = Random_U16();
+    return (word << 16) | word;
+}
+
+// Scatters the counted drops around pos, each on the ellipse of spread at
+// half to all of its size, turning about a quarter turn from one to the
+// next, and clears the counts.
+static void M_ScatterDrops(ENEMY_DROPS *const drops, const VEC3 pos)
+{
+    float angle = Random_F32Signed() * MATH_PI;
+    for (int32_t type = 1; type < ENEMY_DROP_COUNT; type++) {
+        for (int32_t i = 0; i < drops->counts[type]; i++) {
+            float sine = 0.0f;
+            float cosine = 0.0f;
+            X87_SinCos(angle, &sine, &cosine);
+            VEC3 target = {
+                cosine * drops->spread.x,
+                sine * drops->spread.y,
+                0.0f,
+            };
+            const float roll = (float)M_RandomDoubledU16();
+            const float distance = roll * (1.0f / 8589934592.0f) + 0.5f;
+            target.x *= distance;
+            target.y *= distance;
+            target.x += pos.x;
+            target.y += pos.y;
+            target.z = pos.z;
+            ItemPool_Spawn(
+                target, (ITEM_TYPE)type, 0xffffffff, -MATH_HALF_PI,
+                M_DROP_SPEED);
+            const float turn =
+                (float)M_RandomDoubledU16() * (1.0f / 2147483648.0f) - 1.0f;
+            angle = Angle_AddNormalize(
+                turn * MATH_QUARTER_PI + angle + MATH_HALF_PI, 0.0f);
+        }
+    }
+    memset(drops->counts, 0, sizeof(drops->counts));
+}
+
+// Plays the death of enemy: its sound and effect, and its drops; the faith
+// gauge holds a while.
+static void M_Die(ENEMY *const enemy)
+{
+    const VEC3 pos = enemy->final.pos;
+    if (enemy->death_sound >= 0) {
+        Sound_PlayEffectAt(enemy->death_sound, pos.x);
+    }
+    if (enemy->death_script >= 0) {
+        M_SpawnEffect(
+            EnemyEcl_GetAnmSlot(enemy->death_file), enemy->death_script, pos);
+    }
+    Enemy_DropItems(enemy);
+    Session_HoldFaith(M_DEATH_FAITH_HOLD, GameTime_GetSpeed());
+}
+
+// Takes the damage of the player's shots on the hitbox. Returns false when
+// the enemy dies of it.
+static bool M_TakeShots(ENEMY *const enemy)
+{
+    const VEC3 size = { enemy->hit_size.x, enemy->hit_size.y, 0.0f };
+    int32_t damage = Player_CalcDamage(enemy->final.pos, size);
+    if (g_Player->state == PLAYER_DYING
+        || g_Player->state == PLAYER_RESPAWNING) {
+        damage /= M_WEAK_SHOT_DIVISOR;
+    }
+    if (damage == 0) {
+        return true;
+    }
+    if (!(enemy->flags & ENEMY_FLAG_NO_DAMAGE)
+        && enemy->invulnerable_timer.current <= 0) {
+        enemy->life -= damage;
+    }
+    if (enemy->life <= 0 && !(enemy->flags & ENEMY_FLAG_INVINCIBLE)) {
+        Session_AddScore(enemy->score);
+        M_Die(enemy);
+        return false;
+    }
+    enemy->flags |= ENEMY_FLAG_HIT;
+    return true;
+}
+
+// Makes enemy the target of the player's homing shots when they have none.
+static void M_OfferTarget(ENEMY *const enemy)
+{
+    const uint32_t untargeted = ENEMY_FLAG_NO_HIT | ENEMY_FLAG_INTANGIBLE
+        | ENEMY_FLAG_UNSCROLLED | ENEMY_FLAG_UNTARGETED;
+    if (!(enemy->flags & untargeted) && g_Player->homing_target == nullptr) {
+        Player_SetHomingTarget(&enemy->target);
+    }
+}
+
+// Sounds a hit, at most once every M_HIT_SOUND_FRAMES frames.
+static void M_SoundHit(ENEMY *const enemy)
+{
+    if (enemy->flash_frames != 0) {
+        enemy->flash_frames--;
+        return;
+    }
+    if (enemy->flags & ENEMY_FLAG_HIT) {
+        enemy->flash_frames = M_HIT_SOUND_FRAMES;
+        Sound_PlayEffectAt(M_HIT_SOUND, enemy->final.pos.x);
+    }
+}
+
+// Runs a frame of enemy, unless it has run this frame: it moves, runs its
+// script, takes the player's shots and touches the player. Returns false
+// when the enemy leaves: its script ended, it died, or it left the play
+// area after it had been in it.
 static bool M_Tick(ENEMY *const enemy)
 {
     if (enemy->flags & ENEMY_FLAG_TICKED) {
@@ -190,10 +346,26 @@ static bool M_Tick(ENEMY *const enemy)
         return false;
     }
     enemy->flags &= ~(uint32_t)ENEMY_FLAG_HIT;
+    const uint32_t intangible = ENEMY_FLAG_NO_HIT | ENEMY_FLAG_INTANGIBLE;
+    if (!(enemy->flags & intangible) && !M_TakeShots(enemy)) {
+        return false;
+    }
+    const uint32_t untouchable = ENEMY_FLAG_NO_CONTACT | ENEMY_FLAG_INTANGIBLE;
+    if (!(enemy->flags & untouchable)) {
+        const VEC3 size = {
+            enemy->contact_size.x,
+            enemy->contact_size.y,
+            0.0f,
+        };
+        Player_CheckHit(enemy->final.pos, size);
+    }
     if (enemy->flags & ENEMY_FLAG_FACES) {
         M_Face(enemy);
     }
     M_MoveSprites(enemy);
+    enemy->target.pos = enemy->final.pos;
+    M_OfferTarget(enemy);
+    M_SoundHit(enemy);
     if (enemy->invulnerable_timer.current > 0) {
         FrameTimer_Advance(&enemy->invulnerable_timer, -1.0f, speed);
     }
@@ -212,6 +384,7 @@ static void M_Free(ENEMY *const enemy)
         }
     }
     EnemyEcl_FreeChildren(&enemy->script);
+    Player_DropTarget(&enemy->target);
     Mem_Free(enemy);
 }
 
@@ -256,6 +429,33 @@ static void M_Deleted(void *const arg)
     EnemyEcl_Free();
 }
 
+// Sets the death that the first frame of enemy leads to: a boss drops the
+// boss power items, the sound alternates with each spawn, and a fairy's
+// effect has the color of its sprite.
+static void M_SetDeath(ENEMY *const enemy)
+{
+    if (enemy->flags & ENEMY_FLAG_BOSS) {
+        if (enemy->drops.main == ITEM_POWER) {
+            enemy->drops.main = ITEM_BOSS_POWER;
+        } else if (enemy->drops.main == ITEM_BIG_POWER) {
+            enemy->drops.main = ITEM_BOSS_BIG_POWER;
+        }
+    }
+    enemy->death_sound = (m_Pool.spawned & 1) + 2;
+    enemy->death_file = 0;
+    enemy->death_script = M_DEATH_SCRIPT;
+    if (enemy->main_file != M_FAIRY_FILE) {
+        return;
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(m_FairyDeaths); i++) {
+        for (size_t j = 0; j < ARRAY_SIZE(m_FairyDeaths[i].main_scripts); j++) {
+            if (m_FairyDeaths[i].main_scripts[j] == enemy->main_script) {
+                enemy->death_script = m_FairyDeaths[i].death_script;
+            }
+        }
+    }
+}
+
 RESULT EnemyPool_Register(const int32_t stage)
 {
     memset(&m_Pool, 0, sizeof(m_Pool));
@@ -285,7 +485,10 @@ ENEMY *EnemyPool_Spawn(const ENEMY_SPAWN *const spawn, const int32_t sub)
     enemy->abs.pos = spawn->pos;
     enemy->life = spawn->life;
     enemy->score = spawn->score;
-    enemy->item = spawn->item;
+    enemy->drops.main = spawn->item;
+    enemy->drops.spread = (VEC2) { M_DROP_SPREAD, M_DROP_SPREAD };
+    enemy->hit_size = (VEC2) { M_BOX_SIZE, M_BOX_SIZE };
+    enemy->contact_size = enemy->hit_size;
     if (spawn->mirrored) {
         enemy->flags |= ENEMY_FLAG_MIRRORED;
     }
@@ -295,6 +498,7 @@ ENEMY *EnemyPool_Spawn(const ENEMY_SPAWN *const spawn, const int32_t sub)
     FrameTimer_Reset(&enemy->invulnerable_timer);
     FrameTimer_Set(&enemy->invulnerable_timer, M_INVULNERABLE_FRAMES);
     M_Tick(enemy);
+    M_SetDeath(enemy);
     if (m_Pool.last == nullptr) {
         m_Pool.first = enemy;
     } else {
@@ -328,4 +532,16 @@ void Enemy_ShowSprites(ENEMY *const enemy, const bool shown)
     for (int32_t i = 0; i < ENEMY_SPRITE_COUNT; i++) {
         Enemy_ShowSprite(enemy, i, shown);
     }
+}
+
+void Enemy_DropItems(ENEMY *const enemy)
+{
+    ENEMY_DROPS *const drops = &enemy->drops;
+    if (drops->main > 0) {
+        ItemPool_Spawn(
+            enemy->final.pos, (ITEM_TYPE)drops->main, 0xffffffff, -MATH_HALF_PI,
+            M_DROP_SPEED);
+    }
+    M_ScatterDrops(drops, enemy->final.pos);
+    drops->main = 0;
 }

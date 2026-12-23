@@ -1,17 +1,22 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th10/fakes/fake.h"
 #include "tests/th10/th10_data.h"
 #include "tests/th10/th10_ecl_builder.h"
 #include "th10/anm.h"
 #include "th10/data.h"
 #include "th10/enemy/ecl/file.h"
+#include "th10/enemy/ecl/vm.h"
 #include "th10/enemy/pool.h"
+#include "th10/session.h"
+#include "th10/sound.h"
 
 #include "core/base/memory.h"
 #include "core/math/common.h"
 #include "stg/chain.h"
 
 #include <math.h>
+#include <string.h>
 
 static const TH10_DATA_FILE m_Version = { "th10_0100a.ver", "0100a" };
 static uint8_t m_Bytes[4096] = {};
@@ -27,6 +32,12 @@ static void M_Register(
         m_Directory, "stage01.ecl", m_Bytes,
         Th10Ecl_Build(m_Bytes, sizeof(m_Bytes), nullptr, 0, subs, count));
     CHECK(Result_Log(Th10Data_Mount(m_Directory), LOG_LEVEL_ERROR));
+    memset(&fake_Player, 0, sizeof(fake_Player));
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
+    fake_PlayerState.state = PLAYER_ALIVE;
+    memset(&fake_Item, 0, sizeof(fake_Item));
+    Session_Reset();
+    Sound_Reset();
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     CHECK(Result_Log(EnemyPool_Register(1), LOG_LEVEL_ERROR));
@@ -243,7 +254,7 @@ TEST(spawns_from_the_spawner_with_its_variables)
     const ENEMY *const enemy = g_EnemyPool->first;
     CHECK(enemy->abs.pos.x == 15.0f && enemy->abs.pos.y == 57.0f);
     CHECK_EQ_INT(enemy->life, 3);
-    CHECK_EQ_INT(enemy->item, -1);
+    CHECK_EQ_INT(enemy->drops.main, -1);
     CHECK((enemy->flags & ENEMY_FLAG_MIRRORED) != 0);
     CHECK_EQ_INT(enemy->int_vars[0], 4);
     CHECK(enemy->float_vars[0] == 0.5f);
@@ -252,5 +263,154 @@ TEST(spawns_from_the_spawner_with_its_variables)
     Chain_RunCalc();
     Chain_RunCalc();
     CHECK_EQ_INT(g_EnemyPool->count, 2);
+    M_Teardown();
+}
+
+// Spawns an enemy at (0, 100) of life and main drop item that waits, with
+// no death effect, and runs the update that skips it.
+static ENEMY *M_SpawnTarget(
+    const char *const case_name, const int32_t life, const int32_t item)
+{
+    static const TH10_ECL_INSTR main[] = {
+        {
+            .opcode = ECL_OP_WAIT,
+            .arg_count = 1,
+            .word_count = 1,
+            .words = { { 1000 } },
+        },
+    };
+    static const TH10_ECL_SUB subs[] = { { "main", main, 1 } };
+    M_Register(case_name, subs, 1);
+    const ENEMY_SPAWN spawn = {
+        .pos = { 0.0f, 100.0f, 0.0f },
+        .life = life,
+        .score = 30,
+        .item = item,
+    };
+    ENEMY *const enemy = EnemyPool_Spawn(&spawn, EnemyEcl_FindSub("main"));
+    enemy->death_script = -1;
+    Chain_RunCalc();
+    return enemy;
+}
+
+TEST(takes_shot_damage_after_its_invulnerable_frames_and_dies)
+{
+    ENEMY *const enemy =
+        M_SpawnTarget("th10/enemy/pool/damage", 12, ITEM_POWER);
+    fake_Player.damage = 5;
+    Chain_RunCalc();
+    CHECK_EQ_INT(enemy->life, 12);
+    CHECK(enemy->flags & ENEMY_FLAG_HIT);
+    Chain_RunCalc();
+    CHECK_EQ_INT(enemy->life, 7);
+    Chain_RunCalc();
+    CHECK_EQ_INT(enemy->life, 2);
+    CHECK_EQ_INT(fake_Item.spawn_count, 0);
+    Chain_RunCalc();
+    CHECK_EQ_INT(g_EnemyPool->count, 0);
+    CHECK_EQ_INT(g_Session->score.value, 30);
+    CHECK_EQ_INT(fake_Item.spawn_count, 1);
+    CHECK_EQ_INT(fake_Item.last_type, ITEM_POWER);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], 0x13);
+    CHECK(g_SoundEvents->queue[1] == 2 || g_SoundEvents->queue[1] == 3);
+    M_Teardown();
+}
+
+TEST(takes_a_fifth_of_the_damage_while_the_player_is_dying)
+{
+    ENEMY *const enemy = M_SpawnTarget("th10/enemy/pool/dying", 100, 0);
+    fake_PlayerState.state = PLAYER_DYING;
+    fake_Player.damage = 12;
+    Chain_RunCalc();
+    Chain_RunCalc();
+    CHECK_EQ_INT(enemy->life, 98);
+    enemy->flags |= ENEMY_FLAG_INVINCIBLE;
+    fake_Player.damage = 1000;
+    fake_PlayerState.state = PLAYER_ALIVE;
+    Chain_RunCalc();
+    CHECK(enemy->life < 0);
+    CHECK_EQ_INT(g_EnemyPool->count, 1);
+    M_Teardown();
+}
+
+TEST(touches_the_player_with_its_contact_box)
+{
+    ENEMY *const enemy = M_SpawnTarget("th10/enemy/pool/contact", 10, 0);
+    const int32_t tests = fake_Player.hit_tests;
+    Chain_RunCalc();
+    CHECK_EQ_INT(fake_Player.hit_tests, tests + 1);
+    CHECK(fake_Player.last_hit_size.x == 24.0f);
+    enemy->flags |= ENEMY_FLAG_NO_CONTACT;
+    Chain_RunCalc();
+    CHECK_EQ_INT(fake_Player.hit_tests, tests + 1);
+    M_Teardown();
+}
+
+TEST(offers_itself_to_the_homing_shots_until_it_leaves)
+{
+    ENEMY *const enemy = M_SpawnTarget("th10/enemy/pool/target", 10, 0);
+    CHECK(fake_PlayerState.homing_target == &enemy->target);
+    CHECK(enemy->target.pos.y == 100.0f);
+    fake_Player.damage = 100;
+    Chain_RunCalc();
+    Chain_RunCalc();
+    CHECK_EQ_INT(g_EnemyPool->count, 0);
+    CHECK(fake_PlayerState.homing_target == nullptr);
+    M_Teardown();
+}
+
+TEST(drop_opcodes_scatter_the_counted_items_around_it)
+{
+    TH10_ECL_INSTR add = {
+        .opcode = ECL_OP_ADD_EXTRA_DROP,
+        .arg_count = 2,
+        .word_count = 2,
+        .words = { { ITEM_POINT }, { 3 } },
+    };
+    const TH10_ECL_INSTR main[] = {
+        add,
+        {
+            .opcode = ECL_OP_SET_MAIN_DROP,
+            .arg_count = 1,
+            .word_count = 1,
+            .words = { { ITEM_BIG_POWER } },
+        },
+        { .opcode = ECL_OP_DROP_ITEMS },
+        {
+            .opcode = ECL_OP_WAIT,
+            .arg_count = 1,
+            .word_count = 1,
+            .words = { { 1000 } },
+        },
+    };
+    const TH10_ECL_SUB subs[] = { { "main", main, 4 } };
+    M_Register("th10/enemy/pool/drops", subs, 1);
+    const ENEMY_SPAWN spawn = { .pos = { 0.0f, 100.0f, 0.0f } };
+    const ENEMY *const enemy =
+        EnemyPool_Spawn(&spawn, EnemyEcl_FindSub("main"));
+    CHECK_EQ_INT(fake_Item.spawn_count, 4);
+    CHECK_EQ_INT(fake_Item.last_type, ITEM_POINT);
+    const float dx = fake_Item.last_pos.x;
+    const float dy = fake_Item.last_pos.y - 100.0f;
+    const float distance = sqrtf(dx * dx + dy * dy);
+    CHECK(distance >= 15.99f && distance <= 32.01f);
+    CHECK_EQ_INT(enemy->drops.main, 0);
+    CHECK_EQ_INT(enemy->drops.counts[ITEM_POINT], 0);
+    M_Teardown();
+}
+
+TEST(a_boss_drops_the_boss_power_items)
+{
+    ENEMY *const enemy = M_SpawnTarget("th10/enemy/pool/boss_drop", 10, 0);
+    enemy->flags |= ENEMY_FLAG_BOSS;
+    ECL_ARG args[] = { { ITEM_POWER } };
+    ECL_INSTR instr = {
+        .opcode = ECL_OP_SET_MAIN_DROP,
+        .arg_count = 1,
+        .args = args,
+        .word_count = 1,
+    };
+    EnemyEcl_SetMainDrop(enemy, &enemy->script.root, &instr);
+    CHECK_EQ_INT(enemy->drops.main, ITEM_BOSS_POWER);
     M_Teardown();
 }
