@@ -3,11 +3,27 @@
 #include <string.h>
 
 static PROGRESS m_Progress;
+static bool m_Loaded;
+
 const PROGRESS *const g_Progress = &m_Progress;
 
 void Progress_Reset(void)
 {
     memset(&m_Progress, 0, sizeof(m_Progress));
+    m_Loaded = false;
+}
+
+void Progress_Load(void)
+{
+    Saves_LoadScoreRecords(m_Progress.records, &m_Progress.settings);
+    m_Loaded = true;
+}
+
+void Progress_Save(void)
+{
+    if (m_Loaded) {
+        Saves_PutScoreRecords(m_Progress.records, &m_Progress.settings);
+    }
 }
 
 const SCORE_RECORD *Progress_GetRecord(

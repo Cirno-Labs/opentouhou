@@ -17,6 +17,7 @@ th10_lib = static_library(
   'menu.c',
   'progress.c',
   'render.c',
+  'saves.c',
   'scene.c',
   'scenes/music_room.c',
   'scenes/options.c',
@@ -33,6 +34,8 @@ th10_lib = static_library(
   link_with: [
     stg_angle_lib,
     stg_chain_lib,
+    stg_crypt_lib,
+    stg_lzss_lib,
     stg_random_lib,
     stg_scene_strategy_lib,
     stg_sse_lib,

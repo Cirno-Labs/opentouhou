@@ -8,6 +8,7 @@
 #include "tests/th10/th10_data.h"
 #include "th10/anm.h"
 #include "th10/game.h"
+#include "th10/saves.h"
 #include "th10/settings.h"
 
 #include "core/base/memory.h"
@@ -77,6 +78,7 @@ void MenuSetup_Start(const char *const case_name)
     Settings_Reset();
     CHECK(Result_Log(Th10Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
+    Saves_Load();
     CHECK(Result_Log(Game_Init(), LOG_LEVEL_ERROR));
     int32_t ticks = 0;
     while (g_Menu->screen != MENU_SCREEN_OPENING && ticks < M_BOOT_TICKS) {
@@ -89,6 +91,7 @@ void MenuSetup_Start(const char *const case_name)
 void MenuSetup_Stop(void)
 {
     Game_Shutdown();
+    Saves_Free();
     Anm_ShutdownText();
     Th10Data_Unmount();
     GfxRecorder_Stop();

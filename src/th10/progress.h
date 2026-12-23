@@ -14,8 +14,16 @@ typedef struct {
 
 extern const PROGRESS *const g_Progress;
 
-// Clears every record.
+// Clears every record, as before the title's loading loads scoreth10.dat.
 void Progress_Reset(void);
+
+// Sets the records and settings to a new file's defaults, then reads
+// scoreth10.dat over them.
+void Progress_Load(void);
+
+// Queues the records and settings for writing to scoreth10.dat, which the
+// next Saves_Write writes. Does nothing before Progress_Load.
+void Progress_Save(void);
 
 // Returns the record of character and shot type.
 const SCORE_RECORD *Progress_GetRecord(int32_t character, int32_t shot_type);
