@@ -81,9 +81,10 @@ static void M_Teardown(void)
     Mem_Free(m_Directory);
 }
 
-// Runs the opcode SPELL_START_DIFFICULTY of card for boss, with M_NAME
-// encrypted as the scripts hold it.
-static void M_StartSpell(ENEMY *const boss, const int32_t card)
+// Runs the spell start opcode of card for boss, with M_NAME encrypted as
+// the scripts hold it.
+static void M_RunStart(
+    ENEMY *const boss, const ECL_OP opcode, const int32_t card)
 {
     ECL_ARG args[TH10_ECL_WORD_COUNT] = {};
     const int32_t length = (int32_t)sizeof(M_NAME);
@@ -99,12 +100,18 @@ static void M_StartSpell(ENEMY *const boss, const int32_t card)
         step = (uint8_t)(step + 0x10);
     }
     ECL_INSTR instr = {
-        .opcode = ECL_OP_SPELL_START_DIFFICULTY,
+        .opcode = opcode,
         .arg_count = 4,
         .args = args,
         .word_count = M_NAME_AT + (length + 3) / 4,
     };
     EnemyEcl_StartSpell(boss, &boss->script.root, &instr);
+}
+
+// Runs the opcode SPELL_START_DIFFICULTY of card for boss.
+static void M_StartSpell(ENEMY *const boss, const int32_t card)
+{
+    M_RunStart(boss, ECL_OP_SPELL_START_DIFFICULTY, card);
 }
 
 static void M_Run(const int32_t frames)
@@ -134,6 +141,24 @@ TEST(a_card_counts_its_attempt_and_sets_its_bonus_from_faith)
     CHECK_EQ_INT(M_History(card, false)->attempts, 1);
     CHECK_EQ_INT(M_History(card, true)->attempts, 1);
     CHECK_EQ_STR((const char *)M_History(card, true)->name, M_NAME);
+    M_Teardown();
+}
+
+TEST(the_plain_start_keeps_the_card_and_the_others_add_the_difficulty)
+{
+    ENEMY *const boss = M_Setup("th10/spell_card/forms", 1000);
+    Session_SetDifficulty(DIFFICULTY_HARD);
+    M_RunStart(boss, ECL_OP_SPELL_START, 8);
+    CHECK_EQ_INT(g_SpellCard->card, 8);
+    CHECK_EQ_STR(g_SpellCard->name, M_NAME);
+    M_RunStart(boss, ECL_OP_SPELL_START_ALT, 8);
+    CHECK_EQ_INT(g_SpellCard->card, 8);
+    M_RunStart(boss, ECL_OP_SPELL_START_DIFFICULTY, 8);
+    CHECK_EQ_INT(g_SpellCard->card, 8 + DIFFICULTY_HARD);
+    M_RunStart(boss, ECL_OP_SPELL_START_DIFFICULTY_1, 8);
+    CHECK_EQ_INT(g_SpellCard->card, 8 + DIFFICULTY_HARD - 1);
+    M_RunStart(boss, ECL_OP_SPELL_START_DIFFICULTY_2, 8);
+    CHECK_EQ_INT(g_SpellCard->card, 8 + DIFFICULTY_HARD - 2);
     M_Teardown();
 }
 
