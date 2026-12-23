@@ -3,6 +3,7 @@
 #include "th10/anm.h"
 #include "th10/buttons.h"
 #include "th10/data.h"
+#include "th10/engine_config.h"
 #include "th10/game.h"
 #include "th10/saves.h"
 #include "th10/scenes/title.h"
@@ -48,8 +49,9 @@ static void M_KeepDemos(void)
 
 static RESULT M_Init(void)
 {
+    EngineConfig_Load(Host_GetFiles());
     MUST(Data_Mount());
-    MUST(Anm_InitText(nullptr));
+    MUST(Anm_InitText(g_EngineConfig->text.font));
     Saves_Load();
     M_KeepDemos();
     Saves_SetDate((uint32_t)time(nullptr));
@@ -87,6 +89,7 @@ static void M_Shutdown(void)
     ReplayFiles_Clear();
     Sound_Shutdown();
     Anm_ShutdownText();
+    EngineConfig_Free();
 }
 
 const GAME_DESC g_GameDesc = {

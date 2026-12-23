@@ -3,6 +3,7 @@
 #include "th10/anm.h"
 #include "th10/ascii.h"
 #include "th10/buttons.h"
+#include "th10/engine_config.h"
 #include "th10/menu.h"
 #include "th10/progress.h"
 #include "th10/saves.h"
@@ -14,6 +15,7 @@
 #include "core/base/cp932.h"
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/base/string.h"
 #include "core/base/utils.h"
 
 #include <string.h>
@@ -155,9 +157,9 @@ static void M_Open(void)
     }
 }
 
-// Returns the name of card as a page lists it, padded with spaces to
+// Returns the name of card as the record keeps it, padded with spaces to
 // M_CARD_NAME_WIDTH CP932 bytes. Mem_Free releases it.
-static char *M_CardName(const SPELL_CARD_HISTORY *const card)
+static char *M_HistoryName(const SPELL_CARD_HISTORY *const card)
 {
     char bytes[SPELL_CARD_NAME_BYTES + M_CARD_NAME_WIDTH] = {};
     const void *const end = memchr(card->name, 0, sizeof(card->name));
@@ -176,6 +178,20 @@ static char *M_CardName(const SPELL_CARD_HISTORY *const card)
     return name;
 }
 
+// Returns the name of spell card card as a page lists it, the engine
+// config's or else that of met, padded with spaces to M_CARD_NAME_WIDTH
+// bytes, of CP932 for met's. Mem_Free releases it.
+static char *M_CardName(const int32_t card, const SPELL_CARD_HISTORY *const met)
+{
+    const char *const translated = EngineConfig_GetSpellName(card, nullptr);
+    if (translated != nullptr) {
+        const size_t length = strlen(translated);
+        const size_t width = MAX(length, (size_t)M_CARD_NAME_WIDTH);
+        return Str_Format("%s%*s", translated, (int)(width - length), "");
+    }
+    return M_HistoryName(met);
+}
+
 static RESULT M_RenderCard(ANM_VM *const vm, const int32_t card)
 {
     const int32_t shot = g_Menu->cursor.selection;
@@ -189,7 +205,7 @@ static RESULT M_RenderCard(ANM_VM *const vm, const int32_t card)
             vm, M_COLOR_UNMET, g_Strings[STRING_RESULT_SPELL_UNKNOWN], card + 1,
             history->captures, history->attempts);
     }
-    char *const name = M_CardName(met);
+    char *const name = M_CardName(card, met);
     const uint32_t color =
         history->captures != 0 ? M_COLOR_CAPTURED : M_COLOR_MET;
     const RESULT result = Anm_RenderTextCentered(
