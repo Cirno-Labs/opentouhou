@@ -1,7 +1,7 @@
 #pragma once
 
-// Draws queued strings with ascii.anm's glyphs: the main queue at draw
-// priority 0x30, the late one at 0x26; the calc at priority 4 empties both.
+// Draws queued strings with ascii.anm's glyphs (main queue at draw priority
+// 0x30, late 0x26, frame rate counter 0x2f; the calc at 4 empties both).
 // Also loads text.anm and capture.anm for the menus.
 
 #include "th10/anm.h"
@@ -56,6 +56,9 @@ typedef struct {
     // The sprite that the loading screen started from ascii.anm.
     ANM_ID loading_sprite;
     bool active; // the elements run
+    // The rate that the frame rate counter shows, once it has one.
+    float frame_rate;
+    bool shows_frame_rate;
 } ASCII_TEXT;
 
 extern const ASCII_TEXT *const g_AsciiText;
@@ -78,6 +81,10 @@ void Ascii_SetColor(uint32_t color);
 void Ascii_SetScale(float x, float y);
 void Ascii_SetInPlayArea(bool in_play_area);
 void Ascii_SetShadow(bool shadow);
+
+// Sets the rate that the frame rate counter at the bottom right shows from
+// the next draw on.
+void Ascii_SetFrameRate(float rate);
 
 // Queues text at pos on the main queue, in the normal font. Ignored once
 // the queue is full.

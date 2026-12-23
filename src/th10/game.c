@@ -1,6 +1,7 @@
 #include "th10/game.h"
 
 #include "th10/anm.h"
+#include "th10/ascii.h"
 #include "th10/game_time.h"
 #include "th10/progress.h"
 #include "th10/render.h"
@@ -10,6 +11,7 @@
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/host.h"
 #include "stg/chain.h"
 
 #define M_BUTTONS_PRIORITY 0
@@ -56,6 +58,11 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     }
     if (run == CHAIN_RUN_QUIT) {
         return false;
+    }
+    // The original measures in its draw chain, after the frame's calcs.
+    float tick_rate;
+    if (Host_GetTickRate(&tick_rate)) {
+        Ascii_SetFrameRate(tick_rate);
     }
     Chain_RunDraw();
     return true;

@@ -25,6 +25,7 @@ const HARNESS_GAME g_Th10Harness = {
     .width = 640,
     .height = 480,
     .draw_frames = 60,
+    .shows_fps = true,
     .bindings = m_Bindings,
     .binding_count = ARRAY_SIZE(m_Bindings),
     .columns = m_Columns,

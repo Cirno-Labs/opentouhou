@@ -13,6 +13,7 @@
 #define M_CALC_PRIORITY 4
 #define M_DRAW_PRIORITY 0x30
 #define M_LATE_DRAW_PRIORITY 0x26
+#define M_FPS_DRAW_PRIORITY 0x2f
 #define M_GLYPH_ADVANCE 9
 #define M_LINE_HEIGHT 14.0f
 #define M_SMALL_ADVANCE 7.0f
@@ -25,6 +26,13 @@ const ASCII_TEXT *const g_AsciiText = &m_Text;
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
 static CHAIN_ELEM m_LateDrawElem;
+static CHAIN_ELEM m_FpsDrawElem;
+
+// The frame rate counter's place, and the rates below which it turns blue
+// and then pale blue.
+static const VEC3 m_FpsPos = { 590.0f, 470.0f, 0.0f };
+#define M_FPS_LOW 30.0f
+#define M_FPS_FAIR 40.0f
 
 static CHAIN_STATUS M_Calc(void *const arg)
 {
@@ -132,6 +140,26 @@ static CHAIN_STATUS M_LateDraw(void *const arg)
     return CHAIN_CONTINUE;
 }
 
+// Queues the frame rate in the small font, colored by how low it is.
+static CHAIN_STATUS M_DrawFps(void *const arg)
+{
+    ASCII_TEXT *const text = arg;
+    if (!text->active || !text->shows_frame_rate) {
+        return CHAIN_CONTINUE;
+    }
+    const float rate = text->frame_rate;
+    if (rate < M_FPS_LOW) {
+        text->color = COLOR_ARGB(0xff, 0x50, 0x50, 0xff);
+    } else if (rate < M_FPS_FAIR) {
+        text->color = COLOR_ARGB(0xff, 0xa0, 0xa0, 0xff);
+    } else {
+        text->color = COLOR_WHITE;
+    }
+    Ascii_AddFormatSmall(m_FpsPos, "%2.1ffps", (double)rate);
+    text->color = COLOR_WHITE;
+    return CHAIN_CONTINUE;
+}
+
 RESULT Ascii_Register(void)
 {
     memset(&m_Text, 0, sizeof(m_Text));
@@ -148,6 +176,8 @@ RESULT Ascii_Register(void)
     MUST(Chain_AddDraw(&m_DrawElem, M_DRAW_PRIORITY));
     Chain_InitElem(&m_LateDrawElem, M_LateDraw, &m_Text);
     MUST(Chain_AddDraw(&m_LateDrawElem, M_LATE_DRAW_PRIORITY));
+    Chain_InitElem(&m_FpsDrawElem, M_DrawFps, &m_Text);
+    MUST(Chain_AddDraw(&m_FpsDrawElem, M_FPS_DRAW_PRIORITY));
     ANM_VM *const glyph = &m_Text.glyph;
     Anm_InitVm(glyph);
     glyph->file = ASCII_SLOT;
@@ -225,6 +255,12 @@ static ASCII_STRING *M_Add(const VEC3 pos, const char *const text)
         M_Fill(&m_Text.strings[m_Text.string_count++], pos, text);
     string->shadow = m_Text.shadow;
     return string;
+}
+
+void Ascii_SetFrameRate(const float rate)
+{
+    m_Text.frame_rate = rate;
+    m_Text.shows_frame_rate = true;
 }
 
 void Ascii_AddString(const VEC3 pos, const char *const text)
