@@ -23,13 +23,14 @@ static const TH10_DATA_FILE m_Version = { "th10_0100a.ver", "0100a" };
 static char *m_Directory;
 
 // Registers the pool with a bullet.anm whose script 0, type 0 in color 0,
-// shows an 8 by 8 sprite and stops.
-static void M_Register(const char *const case_name)
+// shows a sprite of width by height and stops.
+static void M_RegisterSized(
+    const char *const case_name, const float width, const float height)
 {
     static ANM_BUILDER builder;
     AnmBuilder_Init(&builder);
     ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 64, 64, "@");
-    AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 8.0f, 8.0f);
+    AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, width, height);
     const int32_t script = AnmBuilder_BeginScript(anm, 0);
     const uint32_t sprite = 0;
     AnmBuilder_Instr(anm, script, M_SPRITE, 0, 0, &sprite, 1);
@@ -49,6 +50,12 @@ static void M_Register(const char *const case_name)
     memset(&fake_Player, 0, sizeof(fake_Player));
     memset(&fake_Item, 0, sizeof(fake_Item));
     fake_PlayerState.pos.y = 400.0f;
+}
+
+// Registers the pool with an 8 by 8 sprite.
+static void M_Register(const char *const case_name)
+{
+    M_RegisterSized(case_name, 8.0f, 8.0f);
 }
 
 static void M_Teardown(void)
@@ -145,6 +152,23 @@ TEST(bullets_move_and_leave_the_play_area)
     for (int32_t i = 0; i < 16; i++) {
         Chain_RunCalc();
     }
+    CHECK_EQ_INT(M_Count(), 0);
+    M_Teardown();
+}
+
+TEST(a_wide_bullet_leaves_the_side_by_its_width)
+{
+    M_RegisterSized("th10/bullet_pool/leave_wide", 32.0f, 8.0f);
+    BULLET_SHOOTER shooter = M_Shooter(BULLET_AIM_FAN, 1);
+    shooter.angle1 = MATH_PI;
+    shooter.speed1 = 10.0f;
+    BulletPool_FirePattern(&shooter);
+    for (int32_t i = 0; i < 20; i++) {
+        Chain_RunCalc();
+    }
+    CHECK(M_Near(g_BulletPool->bullets[0].pos.x, -200.0f));
+    CHECK_EQ_INT(M_Count(), 1);
+    Chain_RunCalc();
     CHECK_EQ_INT(M_Count(), 0);
     M_Teardown();
 }

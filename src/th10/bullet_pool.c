@@ -568,9 +568,7 @@ static bool M_Tick(BULLET *const bullet)
     }
     const ANM_SPRITE *const sprite = bullet->sprite.sprite_data;
     if (sprite != nullptr) {
-        // The original passes the sprite's height as the width and its
-        // width as the height.
-        const VEC2 size = { sprite->height, sprite->width };
+        const VEC2 size = { sprite->width, sprite->height };
         if (bullet->running & BULLET_FLAG_WRAP_X) {
             M_StepWrap(bullet, size, false, speed);
         }
