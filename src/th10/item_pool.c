@@ -15,9 +15,9 @@
 
 #include "core/base/utils.h"
 #include "core/math/common.h"
+#include "core/math/x87.h"
 #include "stg/chain.h"
 
-#include <math.h>
 #include <string.h>
 
 #define M_CALC_PRIORITY 21
@@ -65,8 +65,7 @@ static CHAIN_ELEM m_DrawElem;
 
 static void M_SetPolar(ITEM *const item, const float angle, const float speed)
 {
-    item->velocity.x = cosf(angle) * speed;
-    item->velocity.y = sinf(angle) * speed;
+    X87_SinCosScale(angle, speed, &item->velocity.x, &item->velocity.y);
 }
 
 static void M_Start(ITEM *const item, const VEC3 pos)
@@ -173,7 +172,7 @@ void ItemPool_Spawn(
 
 void ItemPool_DropDeathItems(const VEC3 pos)
 {
-    const float angle = (float)atan2(-M_DEATH_ITEM_REACH, -pos.x);
+    const float angle = X87_Atan2(-M_DEATH_ITEM_REACH, -pos.x);
     for (int32_t i = 0; i < M_DEATH_ITEM_COUNT; i++) {
         const float direction =
             ((float)i * M_DEATH_ITEM_SPREAD + angle) - M_DEATH_ITEM_START;
@@ -235,7 +234,7 @@ static void M_Seek(ITEM *const item)
     const float dx = g_Player->pos.x - item->pos.x;
     const float dy = g_Player->pos.y - item->pos.y;
     const float angle =
-        dy == 0.0f && dx == 0.0f ? MATH_HALF_PI : (float)atan2(dy, dx);
+        dy == 0.0f && dx == 0.0f ? MATH_HALF_PI : X87_Atan2(dy, dx);
     M_SetPolar(item, angle, item->speed);
     M_Move(item);
     if (item->speed < M_MAX_SEEK_SPEED) {
