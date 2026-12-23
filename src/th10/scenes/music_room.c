@@ -3,6 +3,7 @@
 #include "th10/anm.h"
 #include "th10/ascii.h"
 #include "th10/buttons.h"
+#include "th10/engine_config.h"
 #include "th10/menu.h"
 #include "th10/progress.h"
 #include "th10/sound.h"
@@ -215,8 +216,10 @@ static void M_ShowRowText(const int32_t tune)
     }
     RESULT result;
     if (g_Progress->settings.bgm_heard[tune]) {
-        result =
-            Anm_RenderText(vm, M_COLOR_TEXT, "%s", m_Room.tunes[tune].title);
+        const char *const translated = g_EngineConfig->text.music_titles[tune];
+        const char *const title =
+            translated != nullptr ? translated : m_Room.tunes[tune].title;
+        result = Anm_RenderText(vm, M_COLOR_TEXT, "%s", title);
     } else {
         result = Anm_RenderText(
             vm, M_COLOR_TEXT, g_Strings[STRING_MUSIC_ROOM_LOCKED], tune + 1);
@@ -242,8 +245,12 @@ static void M_ShowCommentRow(void)
             const char *const text = id < 0 ? "　" : g_Strings[id];
             result = Anm_RenderText(vm, M_COLOR_WARNING, "%s", text);
         } else {
-            const char *const text =
-                m_Room.tunes[m_Room.shown_tune].comment[row];
+            const int32_t tune = m_Room.shown_tune;
+            const char *const translated =
+                g_EngineConfig->text.music_comments[tune][row];
+            const char *const text = translated != nullptr
+                ? translated
+                : m_Room.tunes[tune].comment[row];
             result = Anm_RenderText(vm, M_COLOR_TEXT, "%s", text);
         }
         Result_Log(result, LOG_LEVEL_WARNING);

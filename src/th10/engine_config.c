@@ -1,0 +1,40 @@
+#include "th10/engine_config.h"
+
+#include "core/base/utils.h"
+#include "core/config.h"
+#include "core/engine_file.h"
+
+// Holds no options: the config holds only text.
+static const CONFIG_SCHEMA m_Schema = { .size = sizeof(ENGINE_CONFIG) };
+
+static const ENGINE_FILE_TEXT m_Texts[] = {
+    ENGINE_TEXT_FILE_TEXTS(
+        ENGINE_CONFIG, text, g_StringNames, g_StringDefaults, g_Strings),
+};
+
+static const ENGINE_FILE_SCHEMA m_FileSchema = {
+    .options = &m_Schema,
+    .texts = m_Texts,
+    .text_count = ARRAY_SIZE(m_Texts),
+};
+
+static ENGINE_CONFIG m_Config;
+
+const ENGINE_CONFIG *const g_EngineConfig = &m_Config;
+
+void EngineConfig_Load(VFS *const files)
+{
+    EngineFile_Load(&m_FileSchema, files, &m_Config);
+}
+
+void EngineConfig_Free(void)
+{
+    EngineFile_Free(&m_FileSchema, &m_Config);
+}
+
+const char *EngineConfig_GetSpellName(
+    const int32_t card, const char *const original)
+{
+    return EngineText_Get(
+        m_Config.text.spell_names, ENGINE_CONFIG_SPELL_COUNT, card, original);
+}
