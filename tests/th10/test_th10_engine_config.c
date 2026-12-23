@@ -62,3 +62,12 @@ TEST(spell_names_go_by_the_card_number)
     EngineConfig_Free();
     CHECK_EQ_STR(EngineConfig_GetSpellName(0, "original"), "original");
 }
+
+TEST(layout_values_take_their_keys)
+{
+    CHECK(!g_EngineConfig->gui_layout.enemy_lines_left);
+    M_Load("{gui_layout: {enemy_lines_left: true}}");
+    CHECK(g_EngineConfig->gui_layout.enemy_lines_left);
+    EngineConfig_Free();
+    CHECK(!g_EngineConfig->gui_layout.enemy_lines_left);
+}

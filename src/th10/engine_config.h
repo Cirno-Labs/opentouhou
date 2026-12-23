@@ -6,7 +6,14 @@
 #include "stg/engine_text.h"
 
 // Holds the engine config, which the engine config file among the game's
-// files sets (core/engine_file.h): the text that replaces the original's.
+// files sets (core/engine_file.h): layout options, and the text that
+// replaces the original's.
+
+// Holds "gui_layout": how the gui draws.
+typedef struct {
+    // The boss's dialogue lines start where the player's do.
+    bool enemy_lines_left;
+} ENGINE_CONFIG_GUI_LAYOUT;
 
 // Holds the number of spell cards and stages whose text the engine
 // config can replace. A spell card's number is its number in the score
@@ -20,6 +27,7 @@ typedef ENGINE_TEXT(
 
 // Holds the engine config, one part per member of the JSON object.
 typedef struct {
+    ENGINE_CONFIG_GUI_LAYOUT gui_layout;
     ENGINE_CONFIG_TEXT text;
 } ENGINE_CONFIG;
 

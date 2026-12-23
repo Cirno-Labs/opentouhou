@@ -2,6 +2,7 @@
 
 #include "th10/ascii.h"
 #include "th10/buttons.h"
+#include "th10/engine_config.h"
 #include "th10/game_time.h"
 #include "th10/gui/draw.h"
 #include "th10/player.h"
@@ -248,10 +249,13 @@ static void M_Focus(const GUI_MSG_SIDE speaker)
     M_Interrupt(m_Gui.msg.portraits[other], M_UNFOCUS_INTERRUPT);
     M_Interrupt(m_Gui.msg.portraits[speaker], M_FOCUS_INTERRUPT);
     m_Gui.msg.speaker = speaker;
+    const GUI_MSG_SIDE place = g_EngineConfig->gui_layout.enemy_lines_left
+        ? GUI_MSG_SIDE_PLAYER
+        : speaker;
     for (int32_t i = 0; i < 2; i++) {
         ANM_VM *const vm = Anm_Find(m_Gui.msg.lines[i]);
         if (vm != nullptr) {
-            vm->pos = m_LinePositions[speaker];
+            vm->pos = m_LinePositions[place];
         }
     }
     m_Gui.msg.second_line_next = false;
