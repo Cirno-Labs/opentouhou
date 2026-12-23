@@ -5,7 +5,7 @@
 
 #include <windows.h>
 
-// Hooks a Direct3D 9 program as direct3d.h hooks a Direct3D 8 one, without
+// Hooks a Direct3D 9 program as direct3d8.h hooks a Direct3D 8 one, without
 // draw dumps.
 
 // Declares IDirect3DDevice9 alone, since d3d8.h and d3d9.h clash.

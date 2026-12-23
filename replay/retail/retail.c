@@ -1,6 +1,6 @@
 #include "replay/retail/retail.h"
 
-#include "replay/retail/direct3d.h"
+#include "replay/retail/direct3d8.h"
 #include "replay/retail/direct3d9.h"
 #include "replay/retail/iat.h"
 #include "replay/retail/overlay.h"
@@ -118,7 +118,7 @@ static int M_Close(const bool completed)
 // when the run dumps it.
 static void M_RestartDump(void)
 {
-    Direct3d_DumpDraws(nullptr);
+    Direct3d8_DumpDraws(nullptr);
     if (m_Retail.dump != nullptr) {
         const bool closed = fclose(m_Retail.dump) == 0;
         m_Retail.dump = nullptr;
@@ -132,13 +132,13 @@ static void M_RestartDump(void)
     }
     m_Retail.dump = fopen(path, "w");
     M_Check(m_Retail.dump != nullptr ? OK : FAIL("Cannot write %s", path));
-    Direct3d_DumpDraws(m_Retail.dump);
+    Direct3d8_DumpDraws(m_Retail.dump);
 }
 
 // Draws or drops the draws of the devices of either Direct3D.
 static void M_SetDrawing(const bool draw)
 {
-    Direct3d_SetDrawing(draw);
+    Direct3d8_SetDrawing(draw);
     Direct3d9_SetDrawing(draw);
 }
 
@@ -181,9 +181,9 @@ static void M_Present(
     M_SetDrawing(Driver_WantsDraw(driver));
 }
 
-static RESULT M_ReadDirect3d(void *const device, IMAGE *const out)
+static RESULT M_ReadDirect3d8(void *const device, IMAGE *const out)
 {
-    return Direct3d_ReadBackBuffer(device, out);
+    return Direct3d8_ReadBackBuffer(device, out);
 }
 
 static RESULT M_ReadDirect3d9(void *const device, IMAGE *const out)
@@ -191,9 +191,9 @@ static RESULT M_ReadDirect3d9(void *const device, IMAGE *const out)
     return Direct3d9_ReadBackBuffer(device, out);
 }
 
-static void M_PresentDirect3d(IDirect3DDevice8 *const device)
+static void M_PresentDirect3d8(IDirect3DDevice8 *const device)
 {
-    M_Present(M_ReadDirect3d, device);
+    M_Present(M_ReadDirect3d8, device);
 }
 
 static void M_PresentDirect3d9(IDirect3DDevice9 *const device)
@@ -304,11 +304,11 @@ static RESULT M_Attach(const RETAIL_PORT *const port)
         Clock_Share(thcrap);
     }
     FAIL_IF(
-        !Direct3d_Install(module, M_PresentDirect3d)
+        !Direct3d8_Install(module, M_PresentDirect3d8)
             && !Direct3d9_Install(module, M_PresentDirect3d9),
         "the program imports neither Direct3DCreate8 nor Direct3DCreate9");
     M_SetDrawing(Driver_WantsDraw(m_Retail.driver));
-    Direct3d_SetPresenting(run->live);
+    Direct3d8_SetPresenting(run->live);
     Direct3d9_SetPresenting(run->live);
     M_RestartDump();
     if (!run->live) {

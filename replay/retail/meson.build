@@ -91,7 +91,7 @@ harness_lib = static_library(
 # The parts of GAMEretail.dll and of GAMEretail.exe that every game shares.
 retail_sources = files(
   'clock.c',
-  'direct3d.c',
+  'direct3d8.c',
   'direct3d9.c',
   'iat.c',
   'overlay.c',

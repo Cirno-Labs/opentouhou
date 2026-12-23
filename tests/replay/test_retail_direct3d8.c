@@ -1,4 +1,4 @@
-#include "replay/retail/direct3d.h"
+#include "replay/retail/direct3d8.h"
 #include "tests/replay/fakes/iat.h"
 #include "tests/test.h"
 
@@ -53,7 +53,7 @@ static IDirect3DDevice8 *M_Open(void)
     m_Texture = nullptr;
     g_IatOriginalCreate8 = (uintptr_t)M_Create;
     g_IatHookCreate8 = 0;
-    if (!Direct3d_Install(nullptr, M_Present)) {
+    if (!Direct3d8_Install(nullptr, M_Present)) {
         return nullptr;
     }
     const M_CREATE_FN create = (M_CREATE_FN)g_IatHookCreate8;
@@ -87,13 +87,13 @@ TEST(skipped_texture_bindings_do_not_reach_the_device_and_resume)
     if (device == nullptr) {
         return;
     }
-    Direct3d_SetDrawing(false);
+    Direct3d8_SetDrawing(false);
     CHECK_EQ_INT(
         device->lpVtbl->SetTexture(
             device, 0, (IDirect3DBaseTexture8 *)(uintptr_t)0x9c7a9c8a),
         D3D_OK);
     CHECK_EQ_INT(m_Binds, 0);
-    Direct3d_SetDrawing(true);
+    Direct3d8_SetDrawing(true);
     CHECK_EQ_INT(
         device->lpVtbl->SetTexture(device, 1, nullptr), D3DERR_INVALIDCALL);
     CHECK_EQ_INT(m_Binds, 1);
