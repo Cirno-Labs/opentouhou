@@ -4,6 +4,7 @@
 #include "th10/effect_pool.h"
 #include "th10/game_time.h"
 #include "th10/gui.h"
+#include "th10/hint.h"
 #include "th10/player.h"
 #include "th10/progress.h"
 #include "th10/scene.h"
@@ -61,6 +62,7 @@ static RESULT M_StartStage(void)
     MUST(Gui_Register(), "interface");
     MUST(Gui_RegisterDraw(), "interface");
     MUST(Gui_RegisterPopups(), "score popups");
+    MUST(Hint_Register(), "hints");
     if (!g_Session->run.in_demo) {
         Sound_StopMusic();
     }
@@ -119,6 +121,7 @@ static RESULT M_Start(const SCENE_EVENT_START_ARGS *const start)
 
 static void M_Remove(void)
 {
+    Hint_Remove();
     Gui_RemovePopups();
     Gui_RemoveDraw();
     Gui_Remove();
