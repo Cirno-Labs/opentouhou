@@ -476,7 +476,7 @@ static bool M_Tick(ENEMY *const enemy)
     }
     M_Interrupt(enemy);
     const uint32_t untouchable = ENEMY_FLAG_NO_CONTACT | ENEMY_FLAG_INTANGIBLE;
-    if (!(enemy->flags & untouchable)) {
+    if (!(enemy->flags & untouchable) && enemy->contact_timer.current <= 0) {
         const VEC3 size = {
             enemy->contact_size.x,
             enemy->contact_size.y,
@@ -493,6 +493,9 @@ static bool M_Tick(ENEMY *const enemy)
     M_SoundHit(enemy);
     if (enemy->invulnerable_timer.current > 0) {
         FrameTimer_Advance(&enemy->invulnerable_timer, -1.0f, speed);
+    }
+    if (enemy->contact_timer.current > 0) {
+        FrameTimer_Advance(&enemy->contact_timer, -1.0f, speed);
     }
     FrameTimer_Tick(&enemy->timer, speed);
     return true;
@@ -662,6 +665,7 @@ ENEMY *EnemyPool_Spawn(const ENEMY_SPAWN *const spawn, const int32_t sub)
     }
     FrameTimer_Reset(&enemy->timer);
     FrameTimer_Reset(&enemy->invulnerable_timer);
+    FrameTimer_Reset(&enemy->contact_timer);
     FrameTimer_Set(&enemy->invulnerable_timer, M_INVULNERABLE_FRAMES);
     M_Tick(enemy);
     M_SetDeath(enemy);

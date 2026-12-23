@@ -219,6 +219,25 @@ ECL_STEP EnemyEcl_SetCoveredScript(
     return ECL_STEP_NEXT;
 }
 
+ECL_STEP EnemyEcl_SetContactTimer(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    FrameTimer_Set(&enemy->contact_timer, EnemyEcl_GetIntArg(enemy, instr, 0));
+    return ECL_STEP_NEXT;
+}
+
+// Sets ENEMY_FLAG_UNTARGETED to bit 0 of operand 0.
+ECL_STEP EnemyEcl_SetUntargeted(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    if (EnemyEcl_GetIntArg(enemy, instr, 0) & 1) {
+        enemy->flags |= ENEMY_FLAG_UNTARGETED;
+    } else {
+        enemy->flags &= ~(uint32_t)ENEMY_FLAG_UNTARGETED;
+    }
+    return ECL_STEP_NEXT;
+}
+
 // Sets the flags of operand 0, or with opcode CLEAR_FLAGS clears them.
 // The sprites hide while the enemy is intangible and show again after.
 ECL_STEP EnemyEcl_SetFlags(

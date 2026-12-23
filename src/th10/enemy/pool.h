@@ -46,7 +46,7 @@ typedef enum {
     // no screen offset, follows the stage camera's scroll step, and the
     // enemies it spawns start where its position projects to.
     ENEMY_FLAG_UNSCROLLED = 0x40000,
-    ENEMY_FLAG_UNTARGETED = 0x80000,
+    ENEMY_FLAG_UNTARGETED = 0x80000, // no homing shot aims at it
     // Takes covered_script and no hits while a bomb is active (see
     // covered_script).
     ENEMY_FLAG_COVERABLE = 0x100000,
@@ -124,6 +124,7 @@ typedef struct ENEMY {
 
     FRAME_TIMER timer; // counts the enemy's frames
     FRAME_TIMER invulnerable_timer; // takes no damage while above 0
+    FRAME_TIMER contact_timer; // touches no player while above 0
     VEC2 limit_center;
     VEC2 limit_size;
 
