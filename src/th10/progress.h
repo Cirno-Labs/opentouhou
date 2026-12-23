@@ -54,6 +54,15 @@ void Progress_CountSpellAttempt(
 void Progress_CountSpellCapture(
     int32_t character, int32_t shot_type, int32_t card);
 
+// Marks the session's stage cleared on its difficulty in the record of its
+// character and shot type, which opens its practice. Extra marks nothing.
+void Progress_MarkStageCleared(void);
+
+// Counts a clear of the game, or of Extra, on difficulty in the record of
+// character and shot type, up to 99999.
+void Progress_CountClear(
+    int32_t character, int32_t shot_type, int32_t difficulty);
+
 // Returns whether any shot cleared the game, which opens Extra.
 bool Progress_HasAnyClear(void);
 

@@ -93,7 +93,7 @@ static void M_ReadRecord(READER *const reader, SCORE_RECORD *const record)
         for (int32_t s = 0; s < PRACTICE_STAGE_COUNT; s++) {
             PRACTICE_SCORE *const practice = &record->practice[d][s];
             practice->score = Reader_ReadI32(reader);
-            practice->reserved = Reader_ReadU8(reader);
+            practice->cleared = Reader_ReadU8(reader) != 0;
             practice->open = Reader_ReadU8(reader) != 0;
             Reader_ReadBytes(
                 reader, practice->reserved_06, sizeof(practice->reserved_06));
@@ -254,7 +254,7 @@ static void M_WriteRecord(WRITER *const writer, const SCORE_RECORD *record)
         for (int32_t s = 0; s < PRACTICE_STAGE_COUNT; s++) {
             const PRACTICE_SCORE *const practice = &record->practice[d][s];
             Writer_WriteI32(writer, practice->score);
-            Writer_WriteU8(writer, practice->reserved);
+            Writer_WriteU8(writer, practice->cleared ? 1 : 0);
             Writer_WriteU8(writer, practice->open ? 1 : 0);
             Writer_WriteBytes(
                 writer, practice->reserved_06, sizeof(practice->reserved_06));

@@ -70,15 +70,20 @@ static void M_NewGame(void)
     }
 }
 
-// Loads the stage in its loading order: the game's counters, the replay's
+// Loads the stage in its loading order: the game's counters, which a next
+// stage keeps but for the high score that its score raises, the replay's
 // recording or playback, the background, the effects, the bomb, the player,
 // the bullets, the items, the lasers, the enemies, the spell card, the
 // interface and its popups, the hints and the demo sign, then stops the
 // title's music outside demos.
-static RESULT M_StartStage(void)
+static RESULT M_StartStage(const bool next)
 {
     GameTime_Resume();
-    M_NewGame();
+    if (next) {
+        Session_KeepHighScore();
+    } else {
+        M_NewGame();
+    }
     Session_StartStage();
     if (g_Session->run.in_replay) {
         MUST(Replay_Register(REPLAY_PLAY, m_Gameplay.replay_path), "replay");
@@ -195,8 +200,9 @@ static void M_Start(const SCENE_EVENT_START_ARGS *const start)
     memcpy(m_Gameplay.replay_path, start->replay_path, size);
 }
 
-// Removes what the stage loaded.
-static void M_Remove(void)
+// Removes what the stage loaded. A next stage keeps the replay, whose
+// recording or playback goes on into it.
+static void M_Remove(const bool next)
 {
     Hint_Remove();
     Gui_RemovePopups();
@@ -210,30 +216,43 @@ static void M_Remove(void)
     Player_Remove();
     Bomb_Remove();
     Stage_Remove();
-    Replay_Discard();
+    if (!next) {
+        Replay_Discard();
+    }
     Anm_Remove(&m_DemoSign);
 }
 
+// Starts the run of the start event's payload, or after a cleared stage
+// the next stage of the run.
 static RESULT M_Begin(const SCENE from)
 {
-    ASSERT(g_SceneStack->payload != nullptr);
-    ASSERT(g_SceneStack->payload_size == sizeof(SCENE_EVENT_START_ARGS));
-    m_Gameplay.start = *(const SCENE_EVENT_START_ARGS *)g_SceneStack->payload;
-    M_Start(&m_Gameplay.start);
-    const RESULT started = M_StartStage();
+    const bool next = g_SceneStack->event == SCENE_EVENT_NEXT_STAGE;
+    if (!next) {
+        ASSERT(g_SceneStack->payload != nullptr);
+        ASSERT(g_SceneStack->payload_size == sizeof(SCENE_EVENT_START_ARGS));
+        m_Gameplay.start =
+            *(const SCENE_EVENT_START_ARGS *)g_SceneStack->payload;
+        M_Start(&m_Gameplay.start);
+    }
+    const RESULT started = M_StartStage(next);
     if (!IS_OK(started)) {
-        M_Remove();
+        M_Remove(false);
     }
     return started;
 }
 
-// Stops the music, but for a demo's: the title's music plays on, as the
-// title does not restart it.
+// Ends the stage; a cleared one moves the run on to the next stage. Stops
+// the music, but for a demo's: the title's music plays on, as the title
+// does not restart it.
 static void M_End(const SCENE to)
 {
-    M_Remove();
+    const bool next = g_SceneStack->event == SCENE_EVENT_NEXT_STAGE;
+    M_Remove(next);
     if (!g_Session->run.in_demo) {
         Sound_StopMusic();
+    }
+    if (next) {
+        Session_SetStage(g_Session->run.stage + 1);
     }
 }
 

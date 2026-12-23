@@ -62,6 +62,31 @@ void Progress_CountPlay(const int32_t character, const int32_t shot_type)
     }
 }
 
+void Progress_MarkStageCleared(void)
+{
+    const int32_t difficulty = g_Session->run.difficulty;
+    if (difficulty == DIFFICULTY_EXTRA) {
+        return;
+    }
+    const int32_t shot =
+        g_Session->run.character * SHOT_TYPE_COUNT + g_Session->run.shot_type;
+    const int32_t stage = g_Session->run.stage - STAGE_1;
+    SCORE_RECORD *const record = &m_Progress.records[shot];
+    PRACTICE_SCORE *const practice = &record->practice[difficulty][stage];
+    practice->cleared = true;
+    practice->open = true;
+}
+
+void Progress_CountClear(
+    const int32_t character, const int32_t shot_type, const int32_t difficulty)
+{
+    SCORE_RECORD *const record =
+        &m_Progress.records[character * SHOT_TYPE_COUNT + shot_type];
+    if (record->clears[difficulty] < M_PLAY_COUNT_MAX) {
+        record->clears[difficulty]++;
+    }
+}
+
 void Progress_CountPlayFrame(const int32_t character, const int32_t shot_type)
 {
     SCORE_RECORD *const record =

@@ -8,6 +8,7 @@
 #include "th10/hint.h"
 #include "th10/player.h"
 #include "th10/progress.h"
+#include "th10/scene.h"
 #include "th10/session.h"
 #include "th10/sound.h"
 #include "th10/stage.h"
@@ -30,6 +31,8 @@
 #define M_NINTH_DIGIT_SCORE 100000000
 #define M_HIGH_SCORE_FRAME 20
 #define M_TEXT_BOX_SCRIPT 0x5a
+#define M_STAGE_CLEAR_SCRIPT 0x4c
+#define M_FAITH_CLEAR_BONUS 1000
 #define M_PLAYER_PORTRAIT_SCRIPT 0x1d
 #define M_BOSS_PORTRAIT_SCRIPT 0x1e
 #define M_LAST_BOSS_PORTRAIT_SCRIPT 0x20
@@ -104,6 +107,21 @@ static const M_FACE m_ExtraLaterFace = { { 24, 27 }, { 0x2e, 0x37 } };
 static const int32_t m_BossTitleScripts[STAGE_EXTRA + 1] = {
     [STAGE_1] = 0x0d, [STAGE_2] = 0x10, [STAGE_3] = 0x14,     [STAGE_4] = 0x15,
     [STAGE_5] = 0x0e, [STAGE_6] = 0x23, [STAGE_EXTRA] = 0x1d,
+};
+
+// Hold the points of each life and of each unit of power that a clear of
+// the game or of Extra gives, by difficulty. Extra counts the lives and
+// the power as Lunatic does in the main game, but more power.
+static const int32_t m_ClearLifeBonuses[DIFFICULTY_COUNT] = {
+    [DIFFICULTY_EASY] = 20000000,  [DIFFICULTY_NORMAL] = 25000000,
+    [DIFFICULTY_HARD] = 35000000,  [DIFFICULTY_LUNATIC] = 40000000,
+    [DIFFICULTY_EXTRA] = 40000000,
+};
+
+static const int32_t m_ClearPowerBonuses[DIFFICULTY_COUNT] = {
+    [DIFFICULTY_EASY] = 100000,  [DIFFICULTY_NORMAL] = 100000,
+    [DIFFICULTY_HARD] = 200000,  [DIFFICULTY_LUNATIC] = 300000,
+    [DIFFICULTY_EXTRA] = 400000,
 };
 
 // Places the lines of each speaker, and colors them.
@@ -364,6 +382,52 @@ static void M_EndMsg(void)
     Anm_Remove(&m_Gui.msg.boss_title);
 }
 
+// Gives the bonus of a clear of the game or of Extra: 1000 points for
+// each unit of faith, then the lives and the power by difficulty.
+static void M_AddGameClearBonus(void)
+{
+    const int32_t difficulty = g_Session->run.difficulty;
+    const int32_t life_bonus = m_ClearLifeBonuses[difficulty];
+    const int32_t power_bonus = m_ClearPowerBonuses[difficulty];
+    Session_AddScore(g_Session->faith.value * M_FAITH_CLEAR_BONUS);
+    Session_AddScore(g_Session->player.lives * life_bonus);
+    Session_AddScore(g_Session->player.power * power_bonus);
+}
+
+// Clears the stage, as GUI_MSG_OP_STAGE_CLEAR asks. Outside Extra, marks
+// the stage cleared, which opens its practice. A practice ends there, back
+// to the title. Stage 6 and Extra give their bonus; a replay then ends
+// there too. Outside replays they count the clear: stage 6 goes on to the
+// ending, and Extra to the score entry. Any other stage shows the stage
+// clear caption and goes on to the next stage.
+static void M_ClearStage(void)
+{
+    GUI *const gui = &m_Gui;
+    const int32_t stage = g_Session->run.stage;
+    Progress_MarkStageCleared();
+    if (g_Session->run.practice) {
+        Scene_Notify(SCENE_EVENT_DONE);
+        return;
+    }
+    if (stage == STAGE_6 || stage == STAGE_EXTRA) {
+        M_AddGameClearBonus();
+        if (g_Session->run.in_replay) {
+            Scene_Notify(SCENE_EVENT_DONE);
+            return;
+        }
+        const int32_t character = g_Session->run.character;
+        const int32_t shot_type = g_Session->run.shot_type;
+        const int32_t difficulty = g_Session->run.difficulty;
+        Progress_CountClear(character, shot_type, difficulty);
+        const bool last = stage == STAGE_6;
+        Scene_Notify(last ? SCENE_EVENT_GAME_CLEAR : SCENE_EVENT_ENTER_SCORE);
+        return;
+    }
+    Anm_Remove(&gui->stage_clear.caption);
+    gui->stage_clear.caption = M_Spawn(GUI_SLOT, M_STAGE_CLEAR_SCRIPT);
+    Scene_Notify(SCENE_EVENT_NEXT_STAGE);
+}
+
 // Runs instr. Returns whether the script goes on to the next instruction
 // in this frame.
 static bool M_RunInstr(const GUI_MSG_INSTR *const instr, GUI_RESULT *result)
@@ -444,6 +508,7 @@ static bool M_RunInstr(const GUI_MSG_INSTR *const instr, GUI_RESULT *result)
             M_Spawn(GUI_MSG_BOSS_SLOT, m_BossTitleScripts[stage]);
         break;
     case GUI_MSG_OP_STAGE_CLEAR:
+        M_ClearStage();
         result->stage_cleared = true;
         break;
     case GUI_MSG_OP_FADE_OUT_MUSIC: {

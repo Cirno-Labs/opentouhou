@@ -7,9 +7,12 @@
 #include "th10/buttons.h"
 #include "th10/game_time.h"
 #include "th10/gui.h"
+#include "th10/progress.h"
+#include "th10/scene.h"
 #include "th10/session.h"
 
 #include "core/base/memory.h"
+#include "core/base/utils.h"
 #include "stg/chain.h"
 
 #define M_SPRITE_COUNT 0x30
@@ -32,9 +35,9 @@ static void M_AddScript(ANM_BUILDER_ANM *const anm, const int32_t id)
 }
 
 // Writes front.anm, whose sprites are 8 by 8 pixels and whose scripts
-// show sprite 0 and stop, and st01logo.anm with scripts 0 and 1. The
-// scripts of front.anm fill as many entries as they need, which number
-// them on from the last.
+// show sprite 0 and stop, and the logos of stages 1, 6 and Extra with
+// scripts 0 and 1. The scripts of front.anm fill as many entries as they
+// need, which number them on from the last.
 static void M_WriteFiles(void)
 {
     AnmBuilder_Init(&m_Builder);
@@ -54,7 +57,14 @@ static void M_WriteFiles(void)
     AnmBuilder_AddSprite(logo, 0, 0.0f, 0.0f, 8.0f, 8.0f);
     M_AddScript(logo, 0);
     M_AddScript(logo, 1);
-    AnmBuilder_WriteFile(&m_Builder, m_Directory, "st01logo.anm");
+    static const char *const logos[] = {
+        "st01logo.anm",
+        "st06logo.anm",
+        "st07logo.anm",
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(logos); i++) {
+        AnmBuilder_WriteFile(&m_Builder, m_Directory, logos[i]);
+    }
 }
 
 // Writes the files, with b's dialogue file as name, and starts the game
@@ -345,6 +355,12 @@ TEST(a_wait_holds_the_script_until_its_frames_pass)
         CHECK(!M_UpdateMsg(none).stage_cleared);
     }
     CHECK(M_UpdateMsg(none).stage_cleared);
+    CHECK(g_Gui->stage_clear.caption != 0);
+    const SCORE_RECORD *const record =
+        Progress_GetRecord(g_Session->run.character, g_Session->run.shot_type);
+    const PRACTICE_SCORE *const practice =
+        &record->practice[g_Session->run.difficulty][0];
+    CHECK(practice->open && practice->cleared);
     CHECK_EQ_INT(g_Gui->msg.release_frames, 1);
     const GUI_RESULT result = M_UpdateMsg(none);
     CHECK(result.msg_ended);
@@ -488,4 +504,65 @@ TEST(the_spell_card_bonus_hides_its_leading_zeros)
     Gui_ShowSpellFailedPopup();
     CHECK(g_Gui->caption != 0);
     M_Teardown();
+}
+
+static RESULT M_BeginScene(const SCENE scene, const SCENE from)
+{
+    return OK;
+}
+
+static void M_EndScene(const SCENE next)
+{
+}
+
+// Clears stage with the scene driver open on gameplay, on the game's own
+// edges, and checks that the clear opens scene.
+static void M_CheckClearOpens(
+    const char *const case_name, const int32_t stage, const bool practice,
+    const SCENE scene)
+{
+    TH10_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_STAGE_CLEAR, nullptr, 0);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_END, nullptr, 0);
+    const char *const name =
+        Session_GetStageRoute(stage)->msg_paths[CHARACTER_REIMU];
+    M_SetupMsg(case_name, 0, &b, name);
+    Session_SetStage(stage);
+    Session_SetPractice(practice);
+    // The driver keeps a pointer to the flow, so it outlives this call.
+    static SCENE_FLOW flow;
+    flow = (SCENE_FLOW) {
+        .edges = g_SceneFlow.edges,
+        .scene_count = g_SceneFlow.scene_count,
+        .first = SCENE_GAMEPLAY,
+        .begin_scene = M_BeginScene,
+        .end_scene = M_EndScene,
+    };
+    Scene_Init(&flow, &g_HeapAllocator);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    M_Register();
+    CHECK(Result_Log(Gui_StartMsg(0), LOG_LEVEL_ERROR));
+    const BUTTONS_SAMPLE none = {};
+    CHECK(M_UpdateMsg(none).stage_cleared);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    CHECK(Scene_IsOpen(scene));
+    // Closes every scene, so that the next test's stage clear notifies none.
+    Scene_Init(&flow, &g_HeapAllocator);
+    M_Teardown();
+}
+
+TEST(a_stage_6_clear_goes_on_to_the_ending)
+{
+    M_CheckClearOpens("gui_clear_6", STAGE_6, false, SCENE_ENDING);
+}
+
+TEST(an_extra_clear_goes_on_to_the_score_entry)
+{
+    M_CheckClearOpens("gui_clear_extra", STAGE_EXTRA, false, SCENE_SCORE_ENTRY);
+}
+
+TEST(a_practice_clear_goes_back_to_the_title)
+{
+    M_CheckClearOpens("gui_clear_practice", STAGE_6, true, SCENE_TITLE);
 }
