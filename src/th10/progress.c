@@ -2,6 +2,10 @@
 
 #include <string.h>
 
+// The counts at which a record's plays and played calcs stop.
+#define M_PLAY_COUNT_MAX 99999
+#define M_PLAY_FRAMES_MAX 215999999
+
 static PROGRESS m_Progress;
 static bool m_Loaded;
 
@@ -30,6 +34,24 @@ const SCORE_RECORD *Progress_GetRecord(
     const int32_t character, const int32_t shot_type)
 {
     return &m_Progress.records[character * SHOT_TYPE_COUNT + shot_type];
+}
+
+void Progress_CountPlay(const int32_t character, const int32_t shot_type)
+{
+    SCORE_RECORD *const record =
+        &m_Progress.records[character * SHOT_TYPE_COUNT + shot_type];
+    if (record->play_count < M_PLAY_COUNT_MAX) {
+        record->play_count++;
+    }
+}
+
+void Progress_CountPlayFrame(const int32_t character, const int32_t shot_type)
+{
+    SCORE_RECORD *const record =
+        &m_Progress.records[character * SHOT_TYPE_COUNT + shot_type];
+    if (record->play_frames < M_PLAY_FRAMES_MAX) {
+        record->play_frames++;
+    }
 }
 
 bool Progress_HasAnyClear(void)

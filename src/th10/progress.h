@@ -28,6 +28,12 @@ void Progress_Save(void);
 // Returns the record of character and shot type.
 const SCORE_RECORD *Progress_GetRecord(int32_t character, int32_t shot_type);
 
+// Counts a game of character and shot type in its record, up to 99999.
+void Progress_CountPlay(int32_t character, int32_t shot_type);
+
+// Counts a calc played with character and shot type in its record.
+void Progress_CountPlayFrame(int32_t character, int32_t shot_type);
+
 // Returns whether any shot cleared the game, which opens Extra.
 bool Progress_HasAnyClear(void);
 
