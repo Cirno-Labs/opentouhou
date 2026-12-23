@@ -1454,3 +1454,17 @@ void Anm_EaseScale(
     M_StartFloat(&vm->scale_interp, end_time, (int32_t)mode, start, goal, 2);
     vm->scale_changed = true;
 }
+
+void Anm_StartInterp(
+    ANM_INTERP_FLOAT *const interp, const int32_t end_time, const ANM_EASE mode,
+    const float *const start, const float *const goal, const int32_t count)
+{
+    M_StartFloat(interp, end_time, (int32_t)mode, start, goal, count);
+}
+
+void Anm_StepInterp(
+    ANM_INTERP_FLOAT *const interp, const int32_t count, float *const out,
+    const float speed)
+{
+    M_StepFloat(interp, count, out, speed);
+}

@@ -273,6 +273,19 @@ void Anm_EaseScale(
     ANM_VM *vm, int32_t end_time, ANM_EASE mode, const float start[2],
     const float goal[2]);
 
+// Starts interp on the first count components of start, to those of goal,
+// over end_time frames along mode, with no tangents. An end_time of 0 or
+// below never ends.
+void Anm_StartInterp(
+    ANM_INTERP_FLOAT *interp, int32_t end_time, ANM_EASE mode,
+    const float *start, const float *goal, int32_t count);
+
+// Advances interp by one frame at speed and writes its count components to
+// out: goal once it reaches its end, which stops it (start for
+// ANM_EASE_ADD).
+void Anm_StepInterp(
+    ANM_INTERP_FLOAT *interp, int32_t count, float *out, float speed);
+
 // Returns how far an interpolator in mode is after elapsed of its end
 // frames, from 0 to 1, as the original's easing table: the elapsed
 // fraction for the modes that are no curve.

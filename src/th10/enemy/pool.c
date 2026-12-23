@@ -53,6 +53,27 @@ static void M_Steer(ENEMY_MOTION *const motion)
     motion->angle = Angle_AddNormalize(motion->speed, motion->angle);
 }
 
+// Steps the heading of motion, then sets its velocity from the path or
+// steers it.
+static void M_Move(
+    ENEMY_MOTION *const motion, ANM_INTERP_FLOAT *const heading,
+    ANM_INTERP_FLOAT *const path, const float speed)
+{
+    if (heading->end_time != 0) {
+        float step[2] = {};
+        Anm_StepInterp(heading, 2, step, speed);
+        motion->angle = Angle_AddNormalize(step[0], 0.0f);
+        motion->speed = step[1];
+    }
+    if (path->end_time == 0) {
+        M_Steer(motion);
+        return;
+    }
+    VEC3 to = {};
+    Anm_StepInterp(path, 3, &to.x, speed);
+    motion->velocity = Vec3_Sub(to, motion->pos);
+}
+
 static void M_Advance(ENEMY_MOTION *const motion)
 {
     if (!motion->orbit) {
@@ -146,8 +167,9 @@ static bool M_Tick(ENEMY *const enemy)
     }
     enemy->flags |= ENEMY_FLAG_TICKED;
     enemy->prev = enemy->final;
-    M_Steer(&enemy->abs);
-    M_Steer(&enemy->rel);
+    const float speed = GameTime_GetSpeed();
+    M_Move(&enemy->abs, &enemy->abs_heading, &enemy->abs_path, speed);
+    M_Move(&enemy->rel, &enemy->rel_heading, &enemy->rel_path, speed);
     M_Advance(&enemy->abs);
     M_Advance(&enemy->rel);
     enemy->final.velocity =
@@ -172,7 +194,6 @@ static bool M_Tick(ENEMY *const enemy)
         M_Face(enemy);
     }
     M_MoveSprites(enemy);
-    const float speed = GameTime_GetSpeed();
     if (enemy->invulnerable_timer.current > 0) {
         FrameTimer_Advance(&enemy->invulnerable_timer, -1.0f, speed);
     }
