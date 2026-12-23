@@ -17,6 +17,21 @@ if host_machine.system() == 'windows'
     suite: 'unit',
   )
   test(
+    'replay/retail/direct3d9',
+    executable(
+      'test_retail_direct3d9',
+      'test_retail_direct3d9.c',
+      'fakes/iat.c',
+      '../../replay/retail/direct3d9.c',
+      '../../replay/retail/pixels.c',
+      '../../replay/retail/window.c',
+      implicit_include_directories: false,
+      link_with: [test_lib],
+      dependencies: [core_dep, sdl3, cc.find_library('user32')],
+    ),
+    suite: 'unit',
+  )
+  test(
     'replay/retail/pixels',
     executable(
       'test_retail_pixels',
