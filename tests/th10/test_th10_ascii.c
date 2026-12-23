@@ -21,9 +21,12 @@
 static const TH10_DATA_FILE m_Version = { "th10_0100a.ver", "0100a" };
 static char *m_Directory;
 
+// The loading sprite's script ends at its interrupt 1 label.
+static const uint32_t m_EndLabel[1] = { 1 };
+
 // Writes ascii.anm, whose sprite i is 8 by 8 pixels at u i / 1024, and
-// whose scripts 0 to 6 show sprite 0; and text.anm and capture.anm, with
-// one sprite each.
+// whose scripts 0 to 6 show sprite 0, script 6 until its interrupt 1
+// deletes it; and text.anm and capture.anm, with one sprite each.
 static void M_WriteFiles(void)
 {
     ANM_BUILDER ascii;
@@ -38,6 +41,10 @@ static void M_WriteFiles(void)
         const int32_t script = AnmBuilder_BeginScript(anm, i);
         AnmBuilder_Instr(anm, script, 3, 0, 0, args, 1);
         AnmBuilder_Instr(anm, script, 63, 0, 0, args, 0);
+        if (i == M_LOADING_SCRIPT) {
+            AnmBuilder_Instr(anm, script, 64, 0, 0, m_EndLabel, 1);
+            AnmBuilder_Instr(anm, script, 1, 0, 0, args, 0);
+        }
         AnmBuilder_End(anm, script);
     }
     AnmBuilder_WriteFile(&ascii, m_Directory, "ascii.anm");
@@ -227,7 +234,7 @@ TEST(strings_select_their_stage_once_it_differs_from_the_last)
     M_Teardown();
 }
 
-TEST(the_loading_sprite_starts_once_and_stops)
+TEST(the_loading_sprite_starts_once_and_ends_at_its_interrupt)
 {
     M_Setup("loading", true);
     const VEC3 pos = { 480.0f, 392.0f, 0.0f };
@@ -241,6 +248,7 @@ TEST(the_loading_sprite_starts_once_and_stops)
     CHECK_EQ_INT(g_AsciiText->loading_sprite, id);
     Ascii_StopLoadingSprite();
     CHECK_EQ_INT(g_AsciiText->loading_sprite, 0);
+    CHECK(Anm_Find(id) != nullptr);
     Anm_UpdatePrimary();
     CHECK(Anm_Find(id) == nullptr);
     M_Teardown();

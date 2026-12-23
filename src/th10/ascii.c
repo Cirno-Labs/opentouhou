@@ -14,6 +14,7 @@
 #define M_DRAW_PRIORITY 0x30
 #define M_LATE_DRAW_PRIORITY 0x26
 #define M_FPS_DRAW_PRIORITY 0x2f
+#define M_LOADING_END_INTERRUPT 1
 #define M_GLYPH_ADVANCE 9
 #define M_LINE_HEIGHT 14.0f
 #define M_SMALL_ADVANCE 7.0f
@@ -205,7 +206,8 @@ void Ascii_StartLoadingSprite(const int32_t script, const VEC3 pos)
 
 void Ascii_StopLoadingSprite(void)
 {
-    Anm_Remove(&m_Text.loading_sprite);
+    Anm_Interrupt(m_Text.loading_sprite, M_LOADING_END_INTERRUPT);
+    m_Text.loading_sprite = 0;
 }
 
 void Ascii_SetColor(const uint32_t color)

@@ -167,7 +167,7 @@ static void M_RunDemo(void)
 
 // Runs the stage's first calc: sets the player up for the stage, which
 // leaves it alive where it stands, spawns the enemy that runs the stage's
-// main subroutine at the origin, starts the stage's song and removes the
+// main subroutine at the origin, starts the stage's song and ends the
 // loading sprite. A next stage instead starts the fade from the
 // background before it and ends the spell card's caption, and the stage
 // before it plays on until M_SWITCH_FRAME.
@@ -189,7 +189,7 @@ static void M_StartFirstCalc(void)
 // Starts a next stage at M_SWITCH_FRAME, as the first calc starts any
 // other: sets the player up for the stage, clears the enemies, and the
 // items and the lasers of the stage before, spawns the main enemy, shows
-// the stage's captions, starts the song, removes the loading sprite and
+// the stage's captions, starts the song, ends the loading sprite and
 // counts the calcs from 0 again.
 static void M_EndSwitch(void)
 {

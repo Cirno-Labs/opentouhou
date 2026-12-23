@@ -65,7 +65,7 @@ TEST(start_on_easy_opens_stage_1_with_a_new_game)
     MenuSetup_Stop();
 }
 
-TEST(the_first_calc_of_the_stage_removes_the_loading_sprite)
+TEST(the_first_calc_of_the_stage_ends_the_loading_sprite)
 {
     MenuSetup_Start("loading_sprite");
     MenuSetup_OpenMenu();
@@ -84,7 +84,8 @@ TEST(the_first_calc_of_the_stage_removes_the_loading_sprite)
     CHECK(sprite != 0);
     MenuSetup_Run(1);
     CHECK_EQ_INT(g_AsciiText->loading_sprite, 0);
-    CHECK(Anm_Find(sprite) == nullptr);
+    // Its script ends it on the interrupt, which the scripts here lack.
+    CHECK(Anm_Find(sprite) != nullptr);
     MenuSetup_Stop();
 }
 
@@ -248,7 +249,8 @@ TEST(the_stage_runs_its_main_subroutine_on_its_first_calc)
 }
 
 // Queues ascii.anm with the loading sprite, script 6, running for 100
-// frames. Its other scripts show sprite 0 and stop.
+// frames or until its interrupt 1 deletes it. Its other scripts show
+// sprite 0 and stop.
 static void M_AddLongLoadingSprite(void)
 {
     ANM_BUILDER builder;
@@ -256,11 +258,16 @@ static void M_AddLongLoadingSprite(void)
     ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 64, 64, "@");
     AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 32.0f, 32.0f);
     const uint32_t args[1] = { 0 };
+    const uint32_t end_label[1] = { 1 };
     for (int32_t id = 0; id < ANM_BUILDER_MAX_SCRIPTS; id++) {
         const int32_t script = AnmBuilder_BeginScript(anm, id);
         const int16_t end = id == 6 ? 100 : 0;
         AnmBuilder_Instr(anm, script, 3, 0, 0, args, 1);
         AnmBuilder_Instr(anm, script, 63, end, 0, args, 0);
+        if (id == 6) {
+            AnmBuilder_Instr(anm, script, 64, end, 0, end_label, 1);
+            AnmBuilder_Instr(anm, script, 1, end, 0, args, 0);
+        }
         AnmBuilder_End(anm, script);
     }
     size_t size;
@@ -299,7 +306,8 @@ TEST(a_next_stage_starts_on_its_30th_calc_as_the_stage_before_fades)
     CHECK_EQ_INT(g_Gameplay->timer.current, 1);
     CHECK_EQ_INT(g_EnemyPool->count, 1);
     CHECK(Anm_GetFile(5) == nullptr);
-    // The loading sprite shows until the switch.
+    // The loading sprite shows until the switch, whose interrupt 1 ends it.
+    CHECK_EQ_INT(g_AsciiText->loading_sprite, 0);
     CHECK(Anm_Find(sprite) == nullptr);
     MenuSetup_Stop();
 }
