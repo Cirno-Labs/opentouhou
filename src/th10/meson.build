@@ -25,6 +25,7 @@ th10_lib = static_library(
   'gui/popups.c',
   'gui/state.c',
   'hint.c',
+  'item_pool.c',
   'loading.c',
   'menu.c',
   'player/character.c',
