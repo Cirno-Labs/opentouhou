@@ -577,7 +577,11 @@ TEST(marisa_c_options_stay_while_focused)
     M_Run((BUTTONS_SAMPLE) { .focus = true, .left = true }, 20);
     CHECK_EQ_INT(g_Player->options[0].pos.x, held.x);
     CHECK_EQ_INT(g_Player->options[0].pos.y, held.y);
-    M_Run((BUTTONS_SAMPLE) { .left = true }, 20);
+    // They stay 29 more frames, until the ease is back at 30.
+    M_Run((BUTTONS_SAMPLE) { .left = true }, 29);
+    CHECK_EQ_INT(g_Player->option_ease, 29);
+    CHECK_EQ_INT(g_Player->options[0].pos.x, held.x);
+    M_Run((BUTTONS_SAMPLE) { .left = true }, 1);
     CHECK(g_Player->options[0].pos.x < held.x);
     M_Teardown();
 }

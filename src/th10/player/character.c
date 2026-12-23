@@ -49,6 +49,9 @@
 #define M_BOMB_FAITH 3000
 #define M_FOCUS_FRAMES 4
 #define M_OPTION_EASE 30
+// Numbers Marisa C among the shot types of both characters, as the
+// original tests the run's character and shot type by number.
+#define M_MARISA_C (CHARACTER_MARISA * SHOT_TYPE_COUNT + 2)
 #define M_RANK_FRAMES 60
 #define M_DEATH_RANK (-1024)
 #define M_START_INVULNERABLE 120
@@ -94,6 +97,14 @@ const PLAYER *const g_Player = &m_Player;
 static bool M_IsPlaying(void)
 {
     return true;
+}
+
+// Returns whether the run plays Marisa C, whose options stop while
+// focused and for 30 frames after.
+static bool M_IsMarisaC(void)
+{
+    const int32_t character = g_Session->run.character;
+    return character * SHOT_TYPE_COUNT + g_Session->run.shot_type == M_MARISA_C;
 }
 
 static VEC3 M_ToScreen(const VEC3 pos)
@@ -292,6 +303,11 @@ static void M_UpdateFocus(PLAYER *const player)
 {
     if (M_IsPlaying() && player->focus_timer.current >= M_FOCUS_FRAMES) {
         player->focused = (g_Buttons->word & BUTTONS_MASK_focus) != 0;
+        if (M_IsMarisaC() && player->focused) {
+            player->option_ease = 0;
+        } else if (M_IsMarisaC() && player->option_ease < M_OPTION_EASE) {
+            player->option_ease++;
+        }
     } else {
         player->focused = false;
         player->option_ease = M_OPTION_EASE;
