@@ -167,5 +167,9 @@ void Session_Extend(void);
 // SESSION_FAITH_MIN.
 void Session_LoseLife(void);
 
+// Takes points, counted as Session_SetFaith counts them, from faith in its
+// units of ten, as a bomb does, down to SESSION_FAITH_MIN.
+void Session_LoseFaith(int32_t points);
+
 // Adds delta to the rank, kept from -1024 to 1024.
 void Session_AddRank(int32_t delta);

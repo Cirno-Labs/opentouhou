@@ -120,6 +120,18 @@ TEST(a_death_takes_a_life_and_a_third_of_the_faith_above_the_floor)
     CHECK_EQ_INT(g_Session->faith.value, 6334);
 }
 
+TEST(a_bomb_takes_a_tenth_of_its_points_from_faith_down_to_the_floor)
+{
+    Session_Reset();
+    Session_StartGame(0, 0);
+    Session_SetFaith(80000);
+    Session_LoseFaith(3000);
+    CHECK_EQ_INT(g_Session->faith.value, 7700);
+    Session_SetFaith(52000);
+    Session_LoseFaith(3000);
+    CHECK_EQ_INT(g_Session->faith.value, 5000);
+}
+
 TEST(the_rank_and_the_score_stop_at_their_limits)
 {
     Session_Reset();
