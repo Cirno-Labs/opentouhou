@@ -1,15 +1,19 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th10/fakes/fake.h"
 #include "tests/th10/th10_anm_builder.h"
 #include "tests/th10/th10_data.h"
 #include "th10/anm.h"
 #include "th10/bomb.h"
+#include "th10/bullet_pool.h"
 #include "th10/effect_pool.h"
 #include "th10/enemy/pool.h"
 #include "th10/game_time.h"
+#include "th10/laser_pool.h"
 #include "th10/session.h"
 
 #include "core/base/memory.h"
+#include "core/math/common.h"
 #include "stg/chain.h"
 
 #include <string.h>
@@ -30,7 +34,8 @@ static uint32_t M_F(const float f)
 
 // Writes bullet.anm, its scripts spread over the builder's entries: each
 // bomb's script sets a y scale of its own, which becomes the bomb's
-// radius, and deletes the sprite at a time of its own.
+// radius, and deletes the sprite at a time of its own. Script 0, the
+// bullets' and lasers', stops on an 8 by 8 sprite.
 static void M_WriteAnm(void)
 {
     ANM_BUILDER builder;
@@ -42,6 +47,13 @@ static void M_WriteAnm(void)
             anm = AnmBuilder_Add(&builder, 256, 256, "@");
         }
         const int32_t script = AnmBuilder_BeginScript(anm, i);
+        if (i == 0) {
+            AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 8.0f, 8.0f);
+            AnmBuilder_Instr(anm, script, 3, 0, 0, none, 1);
+            AnmBuilder_Instr(anm, script, 63, 0, 0, none, 0);
+            AnmBuilder_End(anm, script);
+            continue;
+        }
         float scale_y = 0.0f;
         int16_t end = 0;
         if (i == M_REIMU_SCRIPT) {
@@ -173,5 +185,72 @@ TEST(marisa_s_bomb_deals_less_to_a_far_boss)
     EnemyPool_AssignBoss(0, &boss);
     CHECK_EQ_INT(Bomb_CalcDamage(far), 16);
     EnemyPool_AssignBoss(0, nullptr);
+    M_Teardown();
+}
+
+// Fires a bullet at pos, whose countdown runs with countdown.
+static void M_Fire(const VEC3 pos, const bool countdown)
+{
+    BULLET_SHOOTER shooter;
+    BulletPool_ResetShooter(&shooter);
+    shooter.flags = 0;
+    shooter.aim = BULLET_AIM_FAN;
+    shooter.columns = 1;
+    shooter.pos = pos;
+    if (countdown) {
+        shooter.commands[0] = (BULLET_COMMAND) {
+            .flag = BULLET_FLAG_COUNTDOWN,
+            .frames = 1000,
+        };
+    }
+    BulletPool_FirePattern(&shooter);
+}
+
+static LASER_SPAWN M_Beam(const float x)
+{
+    return (LASER_SPAWN) {
+        .kind = LASER_BEAM,
+        .pos = { x, 10.0f, 0.0f },
+        .angle = MATH_PI / 2.0f,
+        .length = 100.0f,
+        .max_length = 100.0f,
+        .width = 20.0f,
+        .wait_frames = 2,
+        .grow_frames = 4,
+        .hold_frames = 3,
+        .shrink_frames = 2,
+    };
+}
+
+TEST(a_bomb_cancels_the_bullets_and_cuts_the_lasers_in_its_radius)
+{
+    M_Setup("cancel", CHARACTER_REIMU);
+    CHECK(Result_Log(BulletPool_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(LaserPool_Register(), LOG_LEVEL_ERROR));
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
+    memset(&fake_Item, 0, sizeof(fake_Item));
+    fake_PlayerState.pos.y = 400.0f;
+    CHECK(Bomb_Start(M_PLAYER_POS).started);
+    // Lets the script set the radius to 40.
+    Anm_UpdatePrimary();
+    M_Fire((VEC3) { 0.0f, 10.0f, 0.0f }, false);
+    M_Fire((VEC3) { 100.0f, 10.0f, 0.0f }, false);
+    M_Fire((VEC3) { 0.0f, 10.0f, 0.0f }, true);
+    const LASER_SPAWN near_beam = M_Beam(0.0f);
+    const LASER_SPAWN far_beam = M_Beam(100.0f);
+    const LASER *const near = LaserPool_Find(LaserPool_Spawn(&near_beam));
+    const LASER *const far = LaserPool_Find(LaserPool_Spawn(&far_beam));
+    Bomb_Update();
+    CHECK(g_Bomb->radius == 40.0f);
+    CHECK_EQ_INT(g_BulletPool->bullets[0].state, BULLET_CANCELLED);
+    CHECK_EQ_INT(g_BulletPool->bullets[1].state, BULLET_FLYING);
+    CHECK_EQ_INT(g_BulletPool->bullets[2].state, BULLET_FLYING);
+    CHECK(near->length == 0.0f);
+    CHECK(far->length == 100.0f);
+    CHECK_EQ_INT(far->cancelled, 0);
+    CHECK(fake_Item.spawn_count > 0);
+    CHECK_EQ_INT(fake_Item.last_type, ITEM_CANCEL);
+    LaserPool_Remove();
+    BulletPool_Remove();
     M_Teardown();
 }

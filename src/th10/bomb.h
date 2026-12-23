@@ -9,8 +9,8 @@
 #include <stdint.h>
 
 // Runs the bomb of each character, the same for its three shot types: a
-// sprite of bullet.anm that rises from where the player bombed and damages
-// the enemies until its script ends. The player pays for it in power.
+// sprite of bullet.anm rising from the player that damages the enemies and
+// cancels the bullets and lasers in its radius while its script runs.
 
 // Holds a character's bomb: its script of bullet.anm, how far it rises a
 // frame and the damage it deals to a boss outside its radius. th08's bombs
@@ -21,6 +21,7 @@ typedef struct {
     int32_t script;
     float rise;
     int32_t far_boss_damage;
+    int32_t far_card_damage; // outside the radius, late in a spell card
 } BOMB_STRATEGY;
 
 typedef struct {
@@ -30,6 +31,8 @@ typedef struct {
     VEC3 pos; // in the play area, rising from the player's
     float radius; // 32 as it starts, then the y scale of its sprite
     FRAME_TIMER timer; // since it started
+    // It started 60 frames or more into a spell card.
+    bool late_in_card;
 } BOMB;
 
 // Holds what a call asks of the player. The bomb sets no invulnerability:
@@ -57,12 +60,14 @@ RESULT Bomb_Register(void);
 void Bomb_Remove(void);
 
 // Starts the bomb of g_Session->run.character at player_pos: its sprite
-// and its sound. Takes 128 from the rank. Does nothing while a bomb runs.
+// and its sound. Loses the spell card's capture and takes 128 from the
+// rank. Does nothing while a bomb runs.
 BOMB_RESULT Bomb_Start(VEC3 player_pos);
 
 // Runs the bomb for a frame: once its sprite is gone it stops; else it
-// rises at the character's speed and takes its radius from the sprite's
-// y scale.
+// rises at the character's speed, or at 0.5 in some of the last spell
+// cards, takes its radius from the sprite's y scale and cancels the
+// bullets and lasers within it, into items outside a spell card.
 BOMB_RESULT Bomb_Update(void);
 
 // Returns the damage the running bomb deals this frame to an enemy at

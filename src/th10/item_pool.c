@@ -1,6 +1,7 @@
 #include "th10/item_pool.h"
 
 #include "th10/anm.h"
+#include "th10/bomb.h"
 #include "th10/buttons.h"
 #include "th10/effect_pool.h"
 #include "th10/frame_timer.h"
@@ -253,9 +254,9 @@ static bool M_MoveItem(ITEM *const item)
     switch (item->state) {
     case ITEM_FALLING: {
         const PLAYER_STATE state = g_Player->state;
-        if (state != PLAYER_DYING && state != PLAYER_HIT
-            && g_Player->pos.y < M_COLLECT_LINE) {
-            // Bombs pull the items in too, once they are ported.
+        if ((state != PLAYER_DYING && state != PLAYER_HIT
+             && g_Player->pos.y < M_COLLECT_LINE)
+            || g_Bomb->running) {
             M_StartSeeking(item);
             M_Seek(item);
             return true;

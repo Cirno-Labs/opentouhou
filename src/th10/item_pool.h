@@ -102,9 +102,9 @@ void ItemPool_DropDeathItems(VEC3 pos);
 
 // Moves the items and collects those in the player's collect box. A
 // falling item flies to the player while it is above the collect line
-// (y 128) and can be hit, one in its attract box flies to it at a third of
-// the speed. Filling the power turns the power items into
-// ITEM_SMALL_FAITH.
+// (y 128) and can be hit, or while a bomb runs; one in its attract box
+// flies to it at a third of the speed. Filling the power turns the power items
+// into ITEM_SMALL_FAITH.
 void ItemPool_Update(void);
 
 // Records the items. One above the top of the play area shows as a marker
