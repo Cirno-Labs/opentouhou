@@ -41,6 +41,10 @@ static bool m_Loaded;
 // takes depends on the machine.
 static volatile LONG m_GameReady;
 
+// Counts the calcs that the game's load held after the one that started
+// it.
+static int32_t m_HeldLoadCalcs;
+
 // Holds the script word of this frame, whose digit keys the practice
 // select reads from the keyboard.
 static uint32_t m_Word;
@@ -71,12 +75,16 @@ static bool M_ActivateTitle(void)
 }
 
 // Enables the game's update and draw tasks when its loading thread
-// finished, at the start of a calc, as the thread's last step does.
+// finished, at the start of a calc, as the thread's last step does. A
+// load holds an even number of calcs after the one that started it: an
+// ANM script that lasts across the load draws from the effect RNG every
+// second calc, and an odd count would shift that by one calc.
 static void M_ActivateGame(void)
 {
-    if (InterlockedExchange(&m_GameReady, 0) == 0) {
+    if (m_HeldLoadCalcs % 2 != 0 || InterlockedExchange(&m_GameReady, 0) == 0) {
         return;
     }
+    m_HeldLoadCalcs = 0;
     RETAIL_GAME *const game = RETAIL_GAME_PTR;
     if (game->update_task != nullptr) {
         game->update_task->flags |= RETAIL_TASK_ACTIVE;
@@ -211,7 +219,8 @@ static int __attribute__((stdcall)) M_RunCalcChain(void *const chain)
     Retail_StartCalc();
     const int result = ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
     if (loading) {
-        // The loading screen draws from the effect RNG once a calc, for as
+        m_HeldLoadCalcs++;
+        // What lasts across the load draws from the effect RNG, for as
         // many calcs as the load takes on the machine, and the native
         // port loads at once: undo the draws of each calc of the load
         // after the one that started it.
