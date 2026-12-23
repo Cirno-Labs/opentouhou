@@ -9,6 +9,7 @@
 #include "th10/session.h"
 #include "th10/sound.h"
 
+#include "core/base/assert.h"
 #include "stg/chain.h"
 
 #include <string.h>
@@ -536,4 +537,31 @@ void Gui_Remove(void)
 void Gui_ShowFullPowerBanner(void)
 {
     M_ShowBanner(M_FULL_POWER_SCRIPT);
+}
+
+void Gui_ShowBossLives(const int32_t lives)
+{
+    m_Gui.boss_lives = lives;
+}
+
+void Gui_ClearBossSections(void)
+{
+    for (int32_t i = 0; i < GUI_BOSS_SECTION_COUNT; i++) {
+        m_Gui.boss_sections[i] = (GUI_BOSS_SECTION) {};
+    }
+}
+
+void Gui_ShowBossSection(
+    const int32_t index, const float ratio, const int32_t color)
+{
+    ASSERT(index >= 0 && index < GUI_BOSS_SECTION_COUNT);
+    m_Gui.boss_sections[index] = (GUI_BOSS_SECTION) {
+        .ratio = ratio,
+        .color = color,
+    };
+}
+
+void Gui_ShowBossSeconds(const int32_t seconds)
+{
+    m_Gui.boss_seconds = seconds;
 }
