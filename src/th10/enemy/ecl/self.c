@@ -13,6 +13,9 @@
 // The difficulties that pick an operand of the SELECT_BY_DIFFICULTY
 // opcodes; Extra takes Lunatic's.
 #define M_DIFFICULTY_OPERANDS 4
+// Is the rank from which SELECT_BY_RANK_3 picks its last operand.
+#define M_RANK_HIGH 0x200
+
 // Place the name of the SPELL_START opcodes, in bytes from the first
 // operand, and give the key it is XORed with.
 #define M_SPELL_NAME_AT 16
@@ -277,6 +280,71 @@ ECL_STEP EnemyEcl_SelectByDifficulty(
     } else {
         const float value = EnemyEcl_GetFloatArg(enemy, instr, operand);
         *EnemyEcl_GetFloatVar(enemy, instr, 0) = value;
+    }
+    return ECL_STEP_NEXT;
+}
+
+// Sets the variable of operand 0 to operand operand, both of the opcode's
+// type.
+static void M_Select(
+    ENEMY *const enemy, const ECL_INSTR *const instr, const int32_t operand)
+{
+    const bool is_int = instr->opcode == ECL_OP_SELECT_BY_RANK_INT_3
+        || instr->opcode == ECL_OP_SELECT_BY_RANK_INT_5;
+    if (is_int) {
+        const int32_t value = EnemyEcl_GetIntArg(enemy, instr, operand);
+        *EnemyEcl_GetIntVar(enemy, instr, 0) = value;
+    } else {
+        const float value = EnemyEcl_GetFloatArg(enemy, instr, operand);
+        *EnemyEcl_GetFloatVar(enemy, instr, 0) = value;
+    }
+}
+
+// Sets the variable of operand 0 to operand 2 from rank 512 up. Below it
+// reads operand 0, the variable itself, as the original does, so the
+// variable keeps its value.
+ECL_STEP EnemyEcl_SelectByRank3(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    M_Select(enemy, instr, g_Session->rank >= M_RANK_HIGH ? 2 : 0);
+    return ECL_STEP_NEXT;
+}
+
+// Sets the variable of operand 0 to operand 4 from rank 600 up, 3 from
+// 200, 2 from -200 and 1 from -400. Below that it reads operand 0, the
+// variable itself, as the original does.
+ECL_STEP EnemyEcl_SelectByRank5(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    const int32_t rank = g_Session->rank;
+    int32_t operand = 0;
+    if (rank >= 600) {
+        operand = 4;
+    } else if (rank >= 200) {
+        operand = 3;
+    } else if (rank >= -200) {
+        operand = 2;
+    } else if (rank >= -400) {
+        operand = 1;
+    }
+    M_Select(enemy, instr, operand);
+    return ECL_STEP_NEXT;
+}
+
+// Sets the variable of operand 0 to between operand 1, at rank -1024, and
+// operand 2, at rank 1024, by rank.
+ECL_STEP EnemyEcl_LerpByRank(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    if (instr->opcode == ECL_OP_LERP_BY_RANK_INT) {
+        const int32_t low = EnemyEcl_GetIntArg(enemy, instr, 1);
+        const int32_t high = EnemyEcl_GetIntArg(enemy, instr, 2);
+        *EnemyEcl_GetIntVar(enemy, instr, 0) = EnemyEcl_LerpRank(low, high);
+    } else {
+        const float low = EnemyEcl_GetFloatArg(enemy, instr, 1);
+        const float high = EnemyEcl_GetFloatArg(enemy, instr, 2);
+        *EnemyEcl_GetFloatVar(enemy, instr, 0) =
+            EnemyEcl_LerpRankFloat(low, high);
     }
     return ECL_STEP_NEXT;
 }

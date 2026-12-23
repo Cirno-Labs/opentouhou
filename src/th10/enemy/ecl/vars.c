@@ -15,6 +15,7 @@
 #define M_TYPE_INT 'i'
 #define M_TYPE_FLOAT 'f'
 #define M_POP -1
+#define M_RANK_SPAN 1024
 
 static ECL_STACK *M_Stack(ENEMY *const enemy)
 {
@@ -431,4 +432,16 @@ void EnemyEcl_StackPopFloat(ECL_VM *const vm, float *const out)
         return;
     }
     memcpy(out, &word, sizeof(word));
+}
+
+int32_t EnemyEcl_LerpRank(const int32_t low, const int32_t high)
+{
+    const int32_t rank = g_Session->rank + M_RANK_SPAN;
+    return rank * (high - low) / (2 * M_RANK_SPAN) + low;
+}
+
+float EnemyEcl_LerpRankFloat(const float low, const float high)
+{
+    const float rank = (float)(g_Session->rank + M_RANK_SPAN);
+    return rank * (high - low) / (2 * M_RANK_SPAN) + low;
 }

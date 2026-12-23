@@ -18,10 +18,12 @@
 // of each, which ecl/vm.h declares as EnemyEcl_<handler>, and the word of
 // its arguments that holds the length of the subroutine name it carries,
 // or -1. A name is a length word and that many bytes, NUL-padded. The
-// VM's own opcodes, 0 to 87, come first, then the enemy's that the port
-// runs, 0x100 and up. The binary operators pop the right operand first
-// and push the result; the comparisons push an int.
-// DECREMENT pushes a variable's value, then stores it less 1.
+// VM's own opcodes, 0 to 87, come first, then the enemy's, 0x100 and up.
+// The binary operators pop the right operand first and push the result;
+// the comparisons push an int. DECREMENT pushes a variable's value, then
+// stores it less 1. The _ABS opcodes act on the absolute motion, the _REL
+// ones on the relative motion that adds to it, and the _NO_BOSS spawns do
+// nothing while boss 0 is set.
 // clang-format off
 #define ECL_OPS(X)                                                    \
     X(NOP,                    0,   Nop,             -1)               \
@@ -150,6 +152,12 @@
     X(SET_SHOOT_RANGE,        0x15a, SetShotRange,        -1)         \
     X(SET_BOSS_SECTION,       0x15b, SetBossSection,      -1)         \
     X(SPELL_START_ALT,        0x15c, StartSpell,          -1)         \
+    X(SELECT_BY_RANK_FLOAT_3, 0x15d, SelectByRank3,       -1)         \
+    X(SELECT_BY_RANK_FLOAT_5, 0x15e, SelectByRank5,       -1)         \
+    X(LERP_BY_RANK_FLOAT,     0x15f, LerpByRank,          -1)         \
+    X(SELECT_BY_RANK_INT_3,   0x160, SelectByRank3,       -1)         \
+    X(SELECT_BY_RANK_INT_5,   0x161, SelectByRank5,       -1)         \
+    X(LERP_BY_RANK_INT,       0x162, LerpByRank,          -1)         \
     X(SELECT_BY_DIFFICULTY_INT,0x163, SelectByDifficulty, -1)         \
     X(SELECT_BY_DIFFICULTY_FLOAT,0x164,SelectByDifficulty, -1)        \
     X(SPELL_START_DIFFICULTY, 0x165, StartSpell,          -1)         \
@@ -186,7 +194,12 @@
     X(SET_LASER_440,          0x1a3, SetLaserValue,       -1)         \
     X(CLEAR_RADIUS_TO_ITEMS,  0x1a4, ClearRadius,         -1)         \
     X(CLEAR_RADIUS,           0x1a5, ClearRadius,         -1)         \
+    X(SET_SHOT_SPEED_RANK_3,  0x1a6, SetShotSpeedByRank3, -1)         \
+    X(SET_SHOT_SPEED_RANK_5,  0x1a7, SetShotSpeedByRank5, -1)         \
+    X(SET_SHOT_SPEED_RANK_LERP,0x1a8, SetShotSpeedByRankLerp,-1)      \
     X(SET_SHOT_COUNT_RANK_3,  0x1a9, SetShotCountByRank3, -1)         \
+    X(SET_SHOT_COUNT_RANK_5,  0x1aa, SetShotCountByRank5, -1)         \
+    X(SET_SHOT_COUNT_RANK_LERP,0x1ab, SetShotCountByRankLerp,-1)      \
     X(LASER_LINE_UNFLAGGED,   0x1ac, LaserLine,           -1)         \
     X(LASER_BEAM_UNFLAGGED,   0x1ad, LaserBeam,           -1)         \
     X(ANGLE_TO_PLAYER,        0x1ae, AngleToPlayer,       -1)         \
@@ -198,35 +211,10 @@
     X(SET_SHOT_COUNT_DIFFICULTY,0x1b4, SetShotCountByDifficulty,-1)
 // clang-format on
 
-// Lists the enemy's opcodes, 0x100 and up, that the port does not run
-// yet: the name, the number and the name word as in ECL_OPS. A file may
-// hold them; running one fails the run (ecl/vm.h). In both lists the _ABS
-// opcodes act on the absolute motion, the _REL ones on the relative
-// motion that adds to it, and the _NO_BOSS spawns do nothing while boss 0
-// is set.
-// clang-format off
-#define ECL_PENDING_OPS(X)                                            \
-    X(SELECT_BY_RANK_FLOAT_3,    0x15d, -1)                           \
-    X(SELECT_BY_RANK_FLOAT_5,    0x15e, -1)                           \
-    X(LERP_BY_RANK_FLOAT,        0x15f, -1)                           \
-    X(SELECT_BY_RANK_INT_3,      0x160, -1)                           \
-    X(SELECT_BY_RANK_INT_5,      0x161, -1)                           \
-    X(LERP_BY_RANK_INT,          0x162, -1)                           \
-    X(SET_SHOT_SPEED_RANK_3,     0x1a6, -1)                           \
-    X(SET_SHOT_SPEED_RANK_5,     0x1a7, -1)                           \
-    X(SET_SHOT_SPEED_RANK_LERP,  0x1a8, -1)                           \
-    X(SET_SHOT_COUNT_RANK_5,     0x1aa, -1)                           \
-    X(SET_SHOT_COUNT_RANK_LERP,  0x1ab, -1)
-// clang-format on
-
 // Selects what an instruction does.
 #define ECL_OP_ENUM(name, value, handler, name_word) ECL_OP_##name = value,
-#define ECL_PENDING_OP_ENUM(name, value, name_word) ECL_OP_##name = value,
-typedef enum {
-    ECL_OPS(ECL_OP_ENUM) ECL_PENDING_OPS(ECL_PENDING_OP_ENUM)
-} ECL_OP;
+typedef enum { ECL_OPS(ECL_OP_ENUM) } ECL_OP;
 #undef ECL_OP_ENUM
-#undef ECL_PENDING_OP_ENUM
 
 enum { ECL_OP_COUNT = ECL_OP_SET_SHOT_COUNT_DIFFICULTY + 1 };
 
@@ -292,5 +280,5 @@ ECL_INSTR *EnemyEcl_GetInstr(int32_t index);
 // selects from, or -1 when the stage file lists none there.
 int32_t EnemyEcl_GetAnmSlot(int32_t file);
 
-// Returns whether opcode is one that ECL_OPS or ECL_PENDING_OPS lists.
+// Returns whether opcode is one that ECL_OPS lists.
 bool EnemyEcl_IsOp(int32_t opcode);

@@ -612,11 +612,7 @@ static bool M_RunVm(ENEMY *const enemy, ECL_VM *const vm, const float speed)
         }
         ECL_STEP step = ECL_STEP_NEXT;
         if (instr->rank_mask & vm->rank) {
-            const M_HANDLER handler = m_Handlers[instr->opcode];
-            if (handler == nullptr) {
-                LOG_FATAL("ECL opcode %d has no handler", instr->opcode);
-            }
-            step = handler(enemy, vm, instr);
+            step = m_Handlers[instr->opcode](enemy, vm, instr);
         }
         switch (step) {
         case ECL_STEP_NEXT:

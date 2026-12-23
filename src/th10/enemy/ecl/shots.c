@@ -242,6 +242,68 @@ ECL_STEP EnemyEcl_SetShotCountByDifficulty(
     return ECL_STEP_NEXT;
 }
 
+// Returns the first of the pair of operands that rank picks, from operand
+// 1 up, two by two: the last pair from rank 600 up, then those from 200,
+// from -200 and from -600.
+static int32_t M_RankPair5(void)
+{
+    const int32_t rank = g_Session->rank;
+    if (rank >= 600) {
+        return 9;
+    }
+    if (rank >= 200) {
+        return 7;
+    }
+    if (rank >= -200) {
+        return 5;
+    }
+    return rank >= -600 ? 3 : 1;
+}
+
+// Sets the shooter's speeds to operands 5 and 6 from rank 512 up, 3 and 4
+// from -512 and 1 and 2 below.
+ECL_STEP EnemyEcl_SetShotSpeedByRank3(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    BULLET_SHOOTER *const shooter = M_Shooter(enemy, instr);
+    const int32_t rank = g_Session->rank;
+    int32_t first = 1;
+    if (rank >= M_RANK_HIGH) {
+        first = 5;
+    } else if (rank >= -M_RANK_HIGH) {
+        first = 3;
+    }
+    shooter->speed1 = EnemyEcl_GetFloatArg(enemy, instr, first);
+    shooter->speed2 = EnemyEcl_GetFloatArg(enemy, instr, first + 1);
+    return ECL_STEP_NEXT;
+}
+
+// Sets the shooter's speeds to the pair of operands that M_RankPair5 picks.
+ECL_STEP EnemyEcl_SetShotSpeedByRank5(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    BULLET_SHOOTER *const shooter = M_Shooter(enemy, instr);
+    const int32_t first = M_RankPair5();
+    shooter->speed1 = EnemyEcl_GetFloatArg(enemy, instr, first);
+    shooter->speed2 = EnemyEcl_GetFloatArg(enemy, instr, first + 1);
+    return ECL_STEP_NEXT;
+}
+
+// Sets the shooter's speeds by rank between operands 1 and 2, at rank
+// -1024, and 3 and 4, at rank 1024.
+ECL_STEP EnemyEcl_SetShotSpeedByRankLerp(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    BULLET_SHOOTER *const shooter = M_Shooter(enemy, instr);
+    const float low1 = EnemyEcl_GetFloatArg(enemy, instr, 1);
+    const float low2 = EnemyEcl_GetFloatArg(enemy, instr, 2);
+    const float high1 = EnemyEcl_GetFloatArg(enemy, instr, 3);
+    const float high2 = EnemyEcl_GetFloatArg(enemy, instr, 4);
+    shooter->speed1 = EnemyEcl_LerpRankFloat(low1, high1);
+    shooter->speed2 = EnemyEcl_LerpRankFloat(low2, high2);
+    return ECL_STEP_NEXT;
+}
+
 // Sets the shooter's columns and rows to operands 1 and 2 at a rank below
 // -512, 3 and 4 below 512, and 5 and 6 from there.
 ECL_STEP EnemyEcl_SetShotCountByRank3(
@@ -257,5 +319,32 @@ ECL_STEP EnemyEcl_SetShotCountByRank3(
     }
     shooter->columns = (int16_t)EnemyEcl_GetIntArg(enemy, instr, first);
     shooter->rows = (int16_t)EnemyEcl_GetIntArg(enemy, instr, first + 1);
+    return ECL_STEP_NEXT;
+}
+
+// Sets the shooter's columns and rows to the pair of operands that
+// M_RankPair5 picks.
+ECL_STEP EnemyEcl_SetShotCountByRank5(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    BULLET_SHOOTER *const shooter = M_Shooter(enemy, instr);
+    const int32_t first = M_RankPair5();
+    shooter->columns = (int16_t)EnemyEcl_GetIntArg(enemy, instr, first);
+    shooter->rows = (int16_t)EnemyEcl_GetIntArg(enemy, instr, first + 1);
+    return ECL_STEP_NEXT;
+}
+
+// Sets the shooter's columns and rows by rank between operands 1 and 2, at
+// rank -1024, and 3 and 4, at rank 1024.
+ECL_STEP EnemyEcl_SetShotCountByRankLerp(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    BULLET_SHOOTER *const shooter = M_Shooter(enemy, instr);
+    const int32_t low1 = EnemyEcl_GetIntArg(enemy, instr, 1);
+    const int32_t low2 = EnemyEcl_GetIntArg(enemy, instr, 2);
+    const int32_t high1 = EnemyEcl_GetIntArg(enemy, instr, 3);
+    const int32_t high2 = EnemyEcl_GetIntArg(enemy, instr, 4);
+    shooter->columns = (int16_t)EnemyEcl_LerpRank(low1, high1);
+    shooter->rows = (int16_t)EnemyEcl_LerpRank(low2, high2);
     return ECL_STEP_NEXT;
 }
