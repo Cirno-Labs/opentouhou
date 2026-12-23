@@ -128,6 +128,12 @@ void Player_Reset(void);
 // the options of its power. Fails when a file does not load.
 RESULT Player_Register(void);
 
+// Starts the player on a next stage, as the original's stage start does:
+// the player keeps its place, its power and its options, comes back alive,
+// sets its timers back but for the invulnerability, and drops the hitbox
+// marker.
+void Player_StartStage(void);
+
 // Removes both elements and the focus marker, and frees the shot type and
 // the ANM file, which ends the VMs of the bullets and the options.
 void Player_Remove(void);

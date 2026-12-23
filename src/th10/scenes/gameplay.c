@@ -75,11 +75,14 @@ static void M_NewGame(void)
 // recording or playback, the background, the effects, the bomb, the player,
 // the bullets, the items, the lasers, the enemies, the spell card, the
 // interface and its popups, the hints and the demo sign, then stops the
-// title's music outside demos.
-static RESULT M_StartStage(const bool next)
+// title's music outside demos. A next stage keeps the player, the
+// interface, its popups and the hints of the stage before, and starts them
+// on the stage.
+static RESULT M_StartStage(void)
 {
     GameTime_Resume();
-    if (next) {
+    const bool cleared = g_Session->run.stage_cleared;
+    if (cleared) {
         Session_KeepHighScore();
     } else {
         M_NewGame();
@@ -94,17 +97,26 @@ static RESULT M_StartStage(const bool next)
     MUST(Stage_Register(), "stage background");
     MUST(EffectPool_Register(), "effects");
     MUST(Bomb_Register(), "bomb");
-    MUST(Player_Register(), "player");
+    if (cleared) {
+        Player_StartStage();
+    } else {
+        MUST(Player_Register(), "player");
+    }
     MUST(BulletPool_Register(), "bullets");
     MUST(ItemPool_Register(), "items");
     MUST(LaserPool_Register(), "lasers");
     MUST(EnemyPool_Register(g_Session->run.stage), "enemies");
     MUST(SpellCard_Register(), "spell card");
-    MUST(Gui_Register(), "interface");
-    Gui_ShowBossName();
-    MUST(Gui_RegisterDraw(), "interface");
-    MUST(Gui_RegisterPopups(), "score popups");
-    MUST(Hint_Register(), "hints");
+    if (cleared) {
+        MUST(Gui_StartStage(), "interface");
+        Gui_ShowBossName();
+    } else {
+        MUST(Gui_Register(), "interface");
+        Gui_ShowBossName();
+        MUST(Gui_RegisterDraw(), "interface");
+        MUST(Gui_RegisterPopups(), "score popups");
+        MUST(Hint_Register(), "hints");
+    }
     if (g_Session->run.in_demo) {
         m_DemoSign = Anm_Spawn(
             ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, M_DEMO_SIGN_SCRIPT,
@@ -200,23 +212,31 @@ static void M_Start(const SCENE_EVENT_START_ARGS *const start)
     memcpy(m_Gameplay.replay_path, start->replay_path, size);
 }
 
-// Removes what the stage loaded. A next stage keeps the replay, whose
-// recording or playback goes on into it.
-static void M_Remove(const bool next)
+// Removes the stage's modules. A cleared stage keeps those that the next
+// stage goes on with: the replay, whose recording or playback goes on into
+// it, the player, the interface, its popups and the hints.
+static void M_EndStage(void)
 {
-    Hint_Remove();
-    Gui_RemovePopups();
-    Gui_RemoveDraw();
-    Gui_Remove();
+    const bool cleared = g_Session->run.stage_cleared;
+    if (cleared) {
+        Gui_EndStage();
+    } else {
+        Hint_Remove();
+        Gui_RemovePopups();
+        Gui_RemoveDraw();
+        Gui_Remove();
+    }
     SpellCard_Remove();
     EnemyPool_Remove();
     LaserPool_Remove();
     ItemPool_Remove();
     BulletPool_Remove();
-    Player_Remove();
+    if (!cleared) {
+        Player_Remove();
+    }
     Bomb_Remove();
     Stage_Remove();
-    if (!next) {
+    if (!cleared) {
         Replay_Discard();
     }
     Anm_Remove(&m_DemoSign);
@@ -226,17 +246,18 @@ static void M_Remove(const bool next)
 // the next stage of the run.
 static RESULT M_Begin(const SCENE from)
 {
-    const bool next = g_SceneStack->event == SCENE_EVENT_NEXT_STAGE;
-    if (!next) {
+    if (g_SceneStack->event != SCENE_EVENT_NEXT_STAGE) {
+        Session_SetStageCleared(false);
         ASSERT(g_SceneStack->payload != nullptr);
         ASSERT(g_SceneStack->payload_size == sizeof(SCENE_EVENT_START_ARGS));
         m_Gameplay.start =
             *(const SCENE_EVENT_START_ARGS *)g_SceneStack->payload;
         M_Start(&m_Gameplay.start);
     }
-    const RESULT started = M_StartStage(next);
+    const RESULT started = M_StartStage();
     if (!IS_OK(started)) {
-        M_Remove(false);
+        Session_SetStageCleared(false);
+        M_EndStage();
     }
     return started;
 }
@@ -246,12 +267,13 @@ static RESULT M_Begin(const SCENE from)
 // does not restart it.
 static void M_End(const SCENE to)
 {
-    const bool next = g_SceneStack->event == SCENE_EVENT_NEXT_STAGE;
-    M_Remove(next);
+    const bool cleared = g_SceneStack->event == SCENE_EVENT_NEXT_STAGE;
+    Session_SetStageCleared(cleared);
+    M_EndStage();
     if (!g_Session->run.in_demo) {
         Sound_StopMusic();
     }
-    if (next) {
+    if (cleared) {
         Session_SetStage(g_Session->run.stage + 1);
     }
 }

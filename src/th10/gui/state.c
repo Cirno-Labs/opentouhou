@@ -739,9 +739,13 @@ static CHAIN_STATUS M_Update(void *const arg)
 // caption, the first stage's
 // caption before any extend or continue, and the difficulty caption on the
 // layer of the interface.
+// Spawns the captions of a stage start. The frame around the play area
+// spawns once for the run: a next stage keeps it.
 static void M_SpawnCaptions(void)
 {
-    Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, 0, M_LAYER);
+    if (!g_Session->run.stage_cleared) {
+        Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, 0, M_LAYER);
+    }
     Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, 1, M_LAYER);
     if (g_Session->run.practice) {
         Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, M_PRACTICE_SCRIPT, M_LAYER);
@@ -759,13 +763,20 @@ static void M_SpawnCaptions(void)
     Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, difficulty, M_LAYER);
 }
 
-RESULT Gui_Register(void)
+// Loads the parts of the interface that the session's stage owns: its logo
+// ANM and its dialogue file.
+static RESULT M_LoadStage(void)
 {
-    MUST(Anm_LoadCached(GUI_SLOT, "front.anm"), "front.anm");
     const char *const logo = Session_GetRoute()->logo_anm_path;
     MUST(Anm_LoadCached(GUI_LOGO_SLOT, logo), "%s", logo);
     GuiMsg_Free(&m_Msg);
-    MUST(GuiMsg_Load(g_Session->run.stage, g_Session->run.character, &m_Msg));
+    return GuiMsg_Load(g_Session->run.stage, g_Session->run.character, &m_Msg);
+}
+
+RESULT Gui_Register(void)
+{
+    MUST(Anm_LoadCached(GUI_SLOT, "front.anm"), "front.anm");
+    MUST(M_LoadStage());
     memset(&m_Gui, 0, sizeof(m_Gui));
     m_Gui.displayed_score = g_Session->score.value;
     m_Gui.boss.seconds = -1;
@@ -788,6 +799,21 @@ GUI_RESULT Gui_Update(void)
     M_RunMsg(&result);
     FrameTimer_Tick(&m_Gui.timer, GameTime_GetSpeed());
     return result;
+}
+
+void Gui_EndStage(void)
+{
+    GuiMsg_Free(&m_Msg);
+    m_Gui.msg.script = nullptr;
+    Anm_Free(GUI_LOGO_SLOT);
+}
+
+RESULT Gui_StartStage(void)
+{
+    MUST(M_LoadStage());
+    FrameTimer_Reset(&m_Gui.timer);
+    M_SpawnCaptions();
+    return OK;
 }
 
 void Gui_Remove(void)

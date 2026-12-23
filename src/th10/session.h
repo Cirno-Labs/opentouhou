@@ -96,6 +96,7 @@ typedef struct {
         bool practice; // a stage practice
         bool in_replay;
         bool in_demo;
+        bool stage_cleared; // play reaches the stage by clearing the one before
         // The lives a practice starts with, less one; 0 gives 9.
         int32_t practice_lives;
         // The next Session_StartGame continues this game.
@@ -118,6 +119,7 @@ void Session_SetPractice(bool practice);
 void Session_SetStage(int32_t stage);
 void Session_SetReplay(bool in_replay);
 void Session_SetDemo(bool in_demo);
+void Session_SetStageCleared(bool cleared);
 void Session_SetPracticeLives(int32_t lives);
 
 // Returns the files and songs of run.stage.

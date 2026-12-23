@@ -131,6 +131,17 @@ RESULT Gui_Register(void);
 // sprites. Returns what the script asks of the stage.
 GUI_RESULT Gui_Update(void);
 
+// Frees the parts of the interface that a cleared stage owns: its logo ANM
+// and its dialogue file. The rest stays for the next stage.
+void Gui_EndStage(void);
+
+// Starts the interface on a next stage after Gui_EndStage: loads the
+// logo ANM and the dialogue file of g_Session's stage, counts the stage's
+// frames from 0 and spawns the stage's captions as Gui_Register does, but
+// for the frame around the play area, which stays. The score, the panel
+// and the stage clear caption go on. Fails as Gui_Register does.
+RESULT Gui_StartStage(void);
+
 // Removes the update element and frees the dialogue file.
 void Gui_Remove(void);
 

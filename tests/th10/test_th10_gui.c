@@ -369,6 +369,27 @@ TEST(a_wait_holds_the_script_until_its_frames_pass)
     M_Teardown();
 }
 
+TEST(a_next_stage_keeps_the_stage_clear_caption)
+{
+    TH10_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_STAGE_CLEAR, nullptr, 0);
+    MsgBuilder_Instr(&b, 1, GUI_MSG_OP_END, nullptr, 0);
+    M_StartScript("gui_next_stage", &b);
+    const BUTTONS_SAMPLE none = {};
+    CHECK(M_UpdateMsg(none).stage_cleared);
+    const ANM_ID caption = g_Gui->stage_clear.caption;
+    CHECK(caption != 0);
+    Gui_EndStage();
+    Session_SetStageCleared(true);
+    CHECK(Result_Log(Gui_StartStage(), LOG_LEVEL_ERROR));
+    CHECK(g_Gui->stage_clear.caption == caption);
+    CHECK(Anm_Find(caption) != nullptr);
+    CHECK_EQ_INT(g_Gui->timer.current, 0);
+    CHECK(!Gui_IsMsgRunning());
+    M_Teardown();
+}
+
 TEST(the_shoot_button_ends_a_wait)
 {
     TH10_MSG_BUILDER b;
