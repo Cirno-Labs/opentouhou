@@ -90,8 +90,9 @@ typedef struct {
 
 // Reads a shot type file into *out, which Player_FreeShotType frees. Fails
 // unless the file has 10 lists, on a list outside the file or without its
-// closing shot (period < 0), a period of 0, an option above 4, or a
-// callback number outside its table; *out is then empty.
+// closing shot (period < 0), a period of 0, an option above 4, a
+// callback number outside its table, or a shot of the player that follows
+// an option; *out is then empty.
 RESULT Player_ReadShotType(READER *reader, SHOT_TYPE *out);
 
 // Reads the shot type file at path through th10/data.
