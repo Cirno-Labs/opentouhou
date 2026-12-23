@@ -18,6 +18,11 @@
 // update task, its last step.
 #define RETAIL_TITLE_READY_SITE 0x0042ca89
 #define RETAIL_TITLE_PTR_ADDRESS 0x0047784c
+// FPS::Draw's call of AsciiManager::AddFormattedMarked, which takes the
+// manager in ESI, the position in EBX and the format and its arguments on
+// the stack: "%2.1ffps" and the rate as a double.
+#define RETAIL_ADD_FPS_CALL 0x0041364e
+#define RETAIL_ADD_FORMATTED_MARKED 0x00401690
 
 // Functions, each followed by its size.
 // FrameTimer::GetDelta, which GameFrameAdvance reads the clock through.
@@ -60,6 +65,13 @@ typedef struct {
 static_assert(sizeof(RETAIL_RNG) == 0x08);
 #define RETAIL_REPLAY_RNG_AT ((RETAIL_RNG *)0x004918a8)
 #define RETAIL_EFFECT_RNG_AT ((RETAIL_RNG *)0x004918b0)
+
+// g_AsciiManager, and the color that its next string takes (0xAARRGGBB).
+#define RETAIL_ASCII_PTR_AT ((uint8_t *const *)0x004776e0)
+#define RETAIL_ASCII_COLOR_OFFSET 0x8974
+// The rates below which FPS::Draw colors its rate blue and pale blue.
+#define RETAIL_FPS_LOW 30.0f
+#define RETAIL_FPS_FAIR 40.0f
 
 // g_GameSpeed, what timers and movement advance by per calc.
 #define RETAIL_GAME_SPEED_AT ((const float *)0x00476f78)

@@ -117,6 +117,48 @@ static int __attribute__((stdcall)) M_RunCalcChain(void *const chain)
 }
 #pragma GCC diagnostic pop
 
+#define M_STRINGIFY_VALUE(x) #x
+#define M_STRINGIFY(x) M_STRINGIFY_VALUE(x)
+
+// Shows the driver's rate in place of the one that FPS::Draw measured, in
+// the color that FPS::Draw gives it, or nothing while the driver has none.
+// format and rate point at the arguments of AddFormattedMarked.
+[[gnu::used]] static void M_ShowFps(const char **format, double *rate) __asm__(
+    "th10_show_fps");
+static void M_ShowFps(const char **const format, double *const rate)
+{
+    const FPS measured = { .available = true, .rate = (float)*rate };
+    const FPS shown = Retail_Fps(measured);
+    if (!shown.available) {
+        *format = "";
+        return;
+    }
+    *rate = shown.rate;
+    uint32_t color = 0xffffffff;
+    if (shown.rate < RETAIL_FPS_LOW) {
+        color = 0xff5050ff;
+    } else if (shown.rate < RETAIL_FPS_FAIR) {
+        color = 0xffa0a0ff;
+    }
+    memcpy(*RETAIL_ASCII_PTR_AT + RETAIL_ASCII_COLOR_OFFSET, &color, 4);
+}
+
+// Takes FPS::Draw's call of AddFormattedMarked: M_ShowFps changes its
+// arguments on the stack, then the original runs with ESI and EBX as they
+// came.
+[[gnu::naked]] static void M_AddFps(void)
+{
+    __asm__(
+        "    leal 8(%esp), %eax\n"
+        "    pushl %eax\n"
+        "    leal 8(%esp), %eax\n"
+        "    pushl %eax\n"
+        "    call th10_show_fps\n"
+        "    addl $8, %esp\n"
+        "    movl $" M_STRINGIFY(RETAIL_ADD_FORMATTED_MARKED) ", %eax\n"
+        "    jmp *%eax\n");
+}
+
 static RESULT M_Hook(void *const context)
 {
     MUST(Patch_Value32(
@@ -125,6 +167,8 @@ static RESULT M_Hook(void *const context)
     MUST(Patch_Call(
         RETAIL_RUN_CALC_CHAIN_CALL, RETAIL_RUN_CALC_CHAIN,
         (uintptr_t)M_RunCalcChain));
+    MUST(Patch_Call(
+        RETAIL_ADD_FPS_CALL, RETAIL_ADD_FORMATTED_MARKED, (uintptr_t)M_AddFps));
     return Patch_Call(
         RETAIL_READ_INPUT_CALL, RETAIL_READ_INPUT, (uintptr_t)M_ReadInput);
 }
