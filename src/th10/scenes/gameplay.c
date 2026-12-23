@@ -163,12 +163,12 @@ static void M_RunDemo(void)
     }
 }
 
-// Runs the stage's first calc: spawns the enemy that runs the stage's main
-// subroutine at the origin, starts the stage's song and removes the
-// loading sprite. A next stage
-// instead starts the fade from the background before it and ends the
-// spell card's caption, and the stage before it plays on until
-// M_SWITCH_FRAME.
+// Runs the stage's first calc: sets the player up for the stage, which
+// leaves it alive where it stands, spawns the enemy that runs the stage's
+// main subroutine at the origin, starts the stage's song and removes the
+// loading sprite. A next stage instead starts the fade from the
+// background before it and ends the spell card's caption, and the stage
+// before it plays on until M_SWITCH_FRAME.
 static void M_StartFirstCalc(void)
 {
     if (m_Gameplay.switching) {
@@ -176,6 +176,7 @@ static void M_StartFirstCalc(void)
         Gui_EndCaption();
         return;
     }
+    Player_StartStage();
     M_SpawnMain();
     if (!g_Session->run.in_demo) {
         M_PlayMusic();
