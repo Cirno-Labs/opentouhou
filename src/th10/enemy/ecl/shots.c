@@ -145,9 +145,9 @@ ECL_STEP EnemyEcl_SetShotSound(
     return ECL_STEP_NEXT;
 }
 
-// Sets command operand 1 of the shooter: the flag, whether it is
-// concurrent, frames and count from operands 2 to 5, and the two args
-// from 6 and 7.
+// Sets command operand 1 of the shooter: whether it is concurrent, the
+// flag, frames and count from operands 2 to 5, and the two args from 6
+// and 7.
 ECL_STEP EnemyEcl_SetShotEx(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -155,8 +155,8 @@ ECL_STEP EnemyEcl_SetShotEx(
     const int32_t index = EnemyEcl_GetIntArg(enemy, instr, 1);
     ASSERT(index >= 0 && index < BULLET_COMMAND_COUNT);
     BULLET_COMMAND *const command = &shooter->commands[index];
-    command->flag = (uint32_t)EnemyEcl_GetIntArg(enemy, instr, 2);
-    command->concurrent = EnemyEcl_GetIntArg(enemy, instr, 3);
+    command->concurrent = EnemyEcl_GetIntArg(enemy, instr, 2);
+    command->flag = (uint32_t)EnemyEcl_GetIntArg(enemy, instr, 3);
     command->frames = EnemyEcl_GetIntArg(enemy, instr, 4);
     command->count = EnemyEcl_GetIntArg(enemy, instr, 5);
     command->args[0] = EnemyEcl_GetFloatArg(enemy, instr, 6);

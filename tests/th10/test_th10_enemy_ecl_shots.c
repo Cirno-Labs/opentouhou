@@ -141,10 +141,11 @@ TEST(fire_shoots_the_set_up_pattern_from_the_offset)
 
 TEST(shot_ex_sets_a_command_and_copy_shooter_copies_it)
 {
-    TH10_ECL_INSTR ex = M_Int3(ECL_OP_SET_SHOT_EX, 1, 0, BULLET_FLAG_WAIT);
+    // Operand 2 says the command is concurrent, operand 3 is its flag.
+    TH10_ECL_INSTR ex = M_Int3(ECL_OP_SET_SHOT_EX, 1, 0, 1);
     ex.arg_count = 8;
     ex.word_count = 8;
-    ex.words[3].i = 0;
+    ex.words[3].i = BULLET_FLAG_WAIT;
     ex.words[4].i = 30;
     ex.words[5].i = 0;
     ex.words[6].f = 0.0f;
@@ -160,6 +161,7 @@ TEST(shot_ex_sets_a_command_and_copy_shooter_copies_it)
     ENEMY *const enemy = M_Spawn("th10/enemy/ecl/shots/ex", main, 6);
     CHECK_EQ_INT(
         (int32_t)enemy->shooters[2].commands[0].flag, BULLET_FLAG_WAIT);
+    CHECK_EQ_INT(enemy->shooters[2].commands[0].concurrent, 1);
     CHECK_EQ_INT(enemy->shooters[2].commands[0].frames, 30);
     CHECK_EQ_INT((int32_t)g_BulletPool->bullets[0].running, BULLET_FLAG_WAIT);
     M_Teardown();
@@ -304,10 +306,10 @@ static TH10_ECL_INSTR M_LineEx(const int16_t opcode)
 
 TEST(line_lasers_ex_take_the_commands_of_shooter_0)
 {
-    TH10_ECL_INSTR ex = M_Int3(ECL_OP_SET_SHOT_EX, 0, 0, BULLET_FLAG_WAIT);
+    TH10_ECL_INSTR ex = M_Int3(ECL_OP_SET_SHOT_EX, 0, 0, 0);
     ex.arg_count = 8;
     ex.word_count = 8;
-    ex.words[3].i = 0;
+    ex.words[3].i = BULLET_FLAG_WAIT;
     ex.words[4].i = 30;
     ex.words[5].i = 0;
     ex.words[6].f = 0.0f;
@@ -347,9 +349,10 @@ static TH10_ECL_INSTR M_BeamEx(const int16_t opcode)
 
 TEST(beams_ex_fire_as_the_plain_beams_without_commands)
 {
-    TH10_ECL_INSTR ex = M_Int3(ECL_OP_SET_SHOT_EX, 0, 0, BULLET_FLAG_WAIT);
+    TH10_ECL_INSTR ex = M_Int3(ECL_OP_SET_SHOT_EX, 0, 0, 0);
     ex.arg_count = 8;
     ex.word_count = 8;
+    ex.words[3].i = BULLET_FLAG_WAIT;
     ex.words[4].i = 30;
     const TH10_ECL_INSTR main[] = {
         M_Int3(ECL_OP_RESET_SHOOTER, 0, 0, 0),
