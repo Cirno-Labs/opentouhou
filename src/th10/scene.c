@@ -2,6 +2,7 @@
 
 #include "th10/loading.h"
 #include "th10/menu.h"
+#include "th10/player.h"
 #include "th10/scenes/ending.h"
 #include "th10/scenes/game_over.h"
 #include "th10/scenes/gameplay.h"
@@ -12,6 +13,7 @@
 #include "th10/scenes/scores.h"
 #include "th10/scenes/select.h"
 #include "th10/scenes/title.h"
+#include "th10/session.h"
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
@@ -113,6 +115,15 @@ static CHAIN_STATUS M_Calc(void *const arg)
         break;
     }
     Menu_BeginCalc();
+    // The original leaves a replay, or opens the game over, as the calc
+    // after the last life is lost begins.
+    if (Scene_IsOpen(SCENE_GAMEPLAY) && g_Player->out_of_lives) {
+        if (g_Session->run.in_replay) {
+            Scene_Notify(SCENE_EVENT_ABORT_GAME);
+        } else if (!Scene_IsOpen(SCENE_GAME_OVER)) {
+            Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
+        }
+    }
     switch (Scene_Apply()) {
     case SCENE_APPLY_NOTHING:
     case SCENE_APPLY_SWITCHED:

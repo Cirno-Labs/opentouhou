@@ -80,6 +80,13 @@ static const STRING m_StageLabels[M_STAGE_ROWS] = {
     STRING_STAGE_5, STRING_STAGE_6, STRING_DIFFICULTY_EXTRA,
 };
 
+static RESULT M_Init(void)
+{
+    memset(&m_Replays, 0, sizeof(m_Replays));
+    m_LastSlot = 0;
+    return OK;
+}
+
 static void M_Open(void)
 {
     Menu_SetCount(SAVED_REPLAY_SLOT_COUNT);
@@ -334,6 +341,7 @@ static void M_End(const SCENE next)
 }
 
 const SCENE_STRATEGY g_SceneReplays = {
+    .init = M_Init,
     .begin = M_Begin,
     .update = M_Update,
     .draw = M_Draw,
