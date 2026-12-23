@@ -43,7 +43,7 @@ typedef enum {
 // count are the fields of the command. A command only flag acts at once
 // and starts nothing. An angle of -990 or less is the bullet's own, and
 // one of 990 or more aims at the player.
-typedef enum {
+typedef enum : uint32_t {
     // Starts 5 faster and slows to its speed over 16 frames.
     BULLET_FLAG_START_FAST = 0x1,
     // Plays spawn interrupt 7, 8 or 9 of its sprite first, at half speed.
