@@ -501,6 +501,27 @@ TEST(a_cached_load_keeps_the_file_in_its_slot)
     M_End();
 }
 
+TEST(a_sprite_from_another_file_takes_that_file)
+{
+    M_Begin();
+    const int32_t s = AnmBuilder_BeginScript(m_Anm, 0);
+    M_Instr(s, M_STOP, 0, 0, 0, 0, 0, 0, 0);
+    AnmBuilder_End(m_Anm, s);
+    CHECK(Result_Log(M_Load("sprite_from"), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Anm_Load(M_SLOT + 1, "test.anm"), LOG_LEVEL_ERROR));
+    const ANM_ID id = Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, M_SLOT, 0, 0);
+    ANM_VM *const vm = Anm_Find(id);
+    CHECK(vm != nullptr);
+    Anm_SetSpriteFrom(vm, M_SLOT + 2, 1);
+    Anm_SetSpriteFrom(vm, M_SLOT + 1, 2);
+    CHECK_EQ_INT(vm->file, M_SLOT);
+    Anm_SetSpriteFrom(vm, M_SLOT + 1, 1);
+    CHECK_EQ_INT(vm->file, M_SLOT + 1);
+    CHECK_EQ_INT(vm->sprite, 1);
+    CHECK(vm->sprite_data == &Anm_GetFile(M_SLOT + 1)->sprites[1]);
+    M_End();
+}
+
 TEST(an_interrupt_reaches_a_vm_and_its_children)
 {
     M_Begin();

@@ -300,6 +300,17 @@ void Anm_SetSprite(ANM_VM *const vm, const int32_t sprite)
     vm->draw_matrix = vm->matrix;
 }
 
+void Anm_SetSpriteFrom(
+    ANM_VM *const vm, const int32_t slot, const int32_t sprite)
+{
+    const ANM_FILE *const file = Anm_GetFile(slot);
+    if (file == nullptr || sprite < 0 || sprite >= file->sprite_count) {
+        return;
+    }
+    vm->file = slot;
+    Anm_SetSprite(vm, sprite);
+}
+
 static int32_t M_IntValue(const ANM_VM *const vm, const int32_t value)
 {
     if (value >= M_VAR_INT0 && value <= M_VAR_INT3) {

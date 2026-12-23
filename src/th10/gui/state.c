@@ -79,7 +79,8 @@ static const int32_t m_ExtraExtendScores[] = {
 };
 
 // Names the two children of a portrait that show its face, by their
-// scripts, and the sprites of face 0 on each.
+// scripts, and the sprites of face 0 on each: of the player's file for the
+// player, of GUI_MSG_BOSS_SLOT for the boss.
 typedef struct {
     int16_t scripts[2];
     int32_t sprites[2];
@@ -306,11 +307,13 @@ static void M_SetFace(
     if (portrait == nullptr) {
         return;
     }
+    const int32_t slot =
+        side == GUI_MSG_SIDE_PLAYER ? PLAYER_ANM_SLOT : GUI_MSG_BOSS_SLOT;
     for (int32_t i = 0; i < 2; i++) {
         for (ANM_VM *child = portrait->next_child; child != nullptr;
              child = child->next_child) {
             if (child->script_index == face->scripts[i]) {
-                Anm_SetSprite(child, face->sprites[i] + value);
+                Anm_SetSpriteFrom(child, slot, face->sprites[i] + value);
                 break;
             }
         }
