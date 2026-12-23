@@ -86,3 +86,39 @@ typedef struct ENEMY {
     int32_t item; // the item it drops, -1 for none
     uint32_t flags; // ENEMY_FLAG
 } ENEMY;
+
+// Holds what a spawn gives the new enemy.
+typedef struct {
+    VEC3 pos; // of its absolute motion
+    int32_t life;
+    int32_t score;
+    int32_t item;
+    bool mirrored;
+    int32_t int_vars[ENEMY_VAR_COUNT];
+    float float_vars[ENEMY_VAR_COUNT];
+} ENEMY_SPAWN;
+
+typedef struct {
+    ENEMY *first;
+    ENEMY *last;
+    int32_t count;
+    int32_t spawned; // counts every spawn
+    ENEMY *bosses[ENEMY_BOSS_COUNT]; // set by ECL; nullptr for none
+    FRAME_TIMER frames; // counts the updates
+} ENEMY_POOL;
+
+extern const ENEMY_POOL *const g_EnemyPool;
+
+// Loads the ECL files of stage (EnemyEcl_Load) and adds the update
+// element (priority 18), with no enemies. It adds no draw element: the
+// enemies' sprites draw in the layers of the ANM lists.
+RESULT EnemyPool_Register(int32_t stage);
+
+// Removes the element; its removal frees the enemies, their sprites and
+// the ECL files.
+void EnemyPool_Remove(void);
+
+// Spawns an enemy at the end of the list, running subroutine sub at the
+// rank bit of the difficulty, and runs its first frame at once: the update
+// that comes to it next skips it. Returns the enemy.
+ENEMY *EnemyPool_Spawn(const ENEMY_SPAWN *spawn, int32_t sub);
