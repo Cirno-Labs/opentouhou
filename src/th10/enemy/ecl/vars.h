@@ -76,6 +76,11 @@ float EnemyEcl_GetFloatOperand(
 int32_t *EnemyEcl_GetIntVar(ENEMY *enemy, const ECL_INSTR *instr, int32_t n);
 float *EnemyEcl_GetFloatVar(ENEMY *enemy, const ECL_INSTR *instr, int32_t n);
 
+// Return the value from low, at rank -1024, to high, at rank 1024, that the
+// rank selects.
+int32_t EnemyEcl_LerpRank(int32_t low, int32_t high);
+float EnemyEcl_LerpRankFloat(float low, float high);
+
 // Push the tagged value of type, 'i' or 'f', and its word on the stack of
 // vm.
 void EnemyEcl_StackPushInt(ECL_VM *vm, int32_t value);

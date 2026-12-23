@@ -31,9 +31,9 @@ static char *m_Directory;
 // Registers the bullet and enemy pools with a bullet.anm whose script 0
 // stops on an 8 by 8 sprite, and an ECL file of main and a sub "next" that
 // waits, and spawns an enemy at (0, 100) running main.
-static ENEMY *M_Spawn(
+static ENEMY *M_SpawnWith(
     const char *const case_name, const TH10_ECL_INSTR *const main,
-    const int32_t count)
+    const int32_t count, const ENEMY_SPAWN *const spawn)
 {
     static ANM_BUILDER builder;
     AnmBuilder_Init(&builder);
@@ -70,8 +70,15 @@ static ENEMY *M_Spawn(
     Chain_Init();
     CHECK(Result_Log(BulletPool_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(EnemyPool_Register(1), LOG_LEVEL_ERROR));
+    return EnemyPool_Spawn(spawn, EnemyEcl_FindSub("main"));
+}
+
+static ENEMY *M_Spawn(
+    const char *const case_name, const TH10_ECL_INSTR *const main,
+    const int32_t count)
+{
     const ENEMY_SPAWN spawn = { .pos = { 0.0f, 100.0f, 0.0f } };
-    return EnemyPool_Spawn(&spawn, EnemyEcl_FindSub("main"));
+    return M_SpawnWith(case_name, main, count, &spawn);
 }
 
 static void M_Teardown(void)
@@ -290,6 +297,88 @@ TEST(select_by_difficulty_picks_the_operand_of_the_difficulty)
     CHECK(g_EnemyPool->first->float_vars[2] == 1.5f);
     Session_Reset();
     M_Teardown();
+}
+
+// Returns an instruction of opcode that sets variable var, with the
+// operands after it given.
+static TH10_ECL_INSTR M_RankOp(
+    const int16_t opcode, const ECL_ARG var, const ECL_ARG *const values,
+    const int32_t count)
+{
+    TH10_ECL_INSTR instr = { .opcode = opcode, .param_mask = 1 };
+    instr.words[0] = var;
+    for (int32_t i = 0; i < count; i++) {
+        instr.words[i + 1] = values[i];
+    }
+    instr.arg_count = (uint8_t)(count + 1);
+    instr.word_count = count + 1;
+    return instr;
+}
+
+// Spawns an enemy that runs the rank opcodes at rank, with I0 and F0 at 7
+// and I1 and F1 at 9 before they run.
+static const ENEMY *M_SpawnAtRank(const char *const name, const int32_t rank)
+{
+    const ECL_ARG ints[] = { { 10 }, { 20 }, { 30 }, { 40 } };
+    const ECL_ARG floats[] = {
+        { .f = 1.0f },
+        { .f = 2.0f },
+        { .f = 3.0f },
+        { .f = 4.0f },
+    };
+    const ECL_ARG int_span[] = { { 0 }, { 100 } };
+    const ECL_ARG float_span[] = { { .f = 1.0f }, { .f = 3.0f } };
+    const ECL_ARG i0 = { ECL_VAR_I0 };
+    const ECL_ARG i1 = { ECL_VAR_I1 };
+    const ECL_ARG i2 = { ECL_VAR_I2 };
+    const ECL_ARG f0 = { .f = (float)ECL_VAR_F0 };
+    const ECL_ARG f1 = { .f = (float)ECL_VAR_F1 };
+    const ECL_ARG f2 = { .f = (float)ECL_VAR_F2 };
+    const TH10_ECL_INSTR main[] = {
+        M_RankOp(ECL_OP_SELECT_BY_RANK_INT_3, i0, ints, 2),
+        M_RankOp(ECL_OP_SELECT_BY_RANK_INT_5, i1, ints, 4),
+        M_RankOp(ECL_OP_LERP_BY_RANK_INT, i2, int_span, 2),
+        M_RankOp(ECL_OP_SELECT_BY_RANK_FLOAT_3, f0, floats, 2),
+        M_RankOp(ECL_OP_SELECT_BY_RANK_FLOAT_5, f1, floats, 4),
+        M_RankOp(ECL_OP_LERP_BY_RANK_FLOAT, f2, float_span, 2),
+        m_Wait,
+        m_Delete,
+    };
+    Session_Reset();
+    Session_AddRank(rank);
+    const ENEMY_SPAWN spawn = {
+        .pos = { 0.0f, 100.0f, 0.0f },
+        .int_vars = { 7, 9 },
+        .float_vars = { 7.0f, 9.0f },
+    };
+    return M_SpawnWith(name, main, 8, &spawn);
+}
+
+TEST(rank_opcodes_pick_or_blend_operands_by_the_rank)
+{
+    const ENEMY *enemy = M_SpawnAtRank("th10/enemy/ecl/world/rank_high", 600);
+    CHECK_EQ_INT(enemy->int_vars[0], 20);
+    CHECK_EQ_INT(enemy->int_vars[1], 40);
+    CHECK_EQ_INT(enemy->int_vars[2], 79);
+    CHECK(enemy->float_vars[0] == 2.0f);
+    CHECK(enemy->float_vars[1] == 4.0f);
+    CHECK(enemy->float_vars[2] == 2.5859375f);
+    M_Teardown();
+    // Below their thresholds the opcodes read operand 0, the variable itself.
+    enemy = M_SpawnAtRank("th10/enemy/ecl/world/rank_low", -1024);
+    CHECK_EQ_INT(enemy->int_vars[0], 7);
+    CHECK_EQ_INT(enemy->int_vars[1], 9);
+    CHECK_EQ_INT(enemy->int_vars[2], 0);
+    CHECK(enemy->float_vars[0] == 7.0f);
+    CHECK(enemy->float_vars[1] == 9.0f);
+    CHECK(enemy->float_vars[2] == 1.0f);
+    M_Teardown();
+    enemy = M_SpawnAtRank("th10/enemy/ecl/world/rank_middle", -300);
+    CHECK_EQ_INT(enemy->int_vars[1], 10);
+    CHECK_EQ_INT(enemy->int_vars[2], 35);
+    CHECK(enemy->float_vars[1] == 1.0f);
+    M_Teardown();
+    Session_Reset();
 }
 
 TEST(play_sound_queues_the_sound_panned_to_the_enemy)

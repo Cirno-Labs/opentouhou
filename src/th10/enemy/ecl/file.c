@@ -45,18 +45,14 @@ static int32_t m_AnmCount; // the listed files loaded
 // Holds the name word of each opcode plus 1, 0 for none.
 static const int8_t m_NameWords[ECL_OP_COUNT] = {
 #define M_OP(name, value, handler, name_word) [value] = name_word + 1,
-#define M_PENDING_OP(name, value, name_word) [value] = name_word + 1,
-    ECL_OPS(M_OP) ECL_PENDING_OPS(M_PENDING_OP)
+    ECL_OPS(M_OP)
 #undef M_OP
-#undef M_PENDING_OP
 };
 
 static const bool m_IsOp[ECL_OP_COUNT] = {
 #define M_OP(name, value, handler, name_word) [value] = true,
-#define M_PENDING_OP(name, value, name_word) [value] = true,
-    ECL_OPS(M_OP) ECL_PENDING_OPS(M_PENDING_OP)
+    ECL_OPS(M_OP)
 #undef M_OP
-#undef M_PENDING_OP
 };
 
 static const char *M_Text(const M_FILE *const file, const int32_t offset)

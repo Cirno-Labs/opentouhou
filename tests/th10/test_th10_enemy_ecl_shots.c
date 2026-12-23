@@ -410,3 +410,61 @@ TEST(shot_count_by_rank_3_picks_the_counts_of_the_rank)
     M_Teardown();
     Session_Reset();
 }
+
+// Spawns an enemy that sets the speeds of shooter 0 and the counts of
+// shooter 1 with opcodes speed and count at rank: operand n is n, as a
+// float for the speeds.
+static ENEMY *M_SpawnRankShooters(
+    const char *const name, const int16_t speed, const int16_t count,
+    const int32_t rank)
+{
+    TH10_ECL_INSTR speeds = M_Int3(speed, 0, 0, 0);
+    TH10_ECL_INSTR counts = M_Int3(count, 1, 0, 0);
+    speeds.arg_count = 11;
+    speeds.word_count = 11;
+    counts.arg_count = 11;
+    counts.word_count = 11;
+    for (int32_t i = 1; i < 11; i++) {
+        speeds.words[i].f = (float)i;
+        counts.words[i].i = i;
+    }
+    const TH10_ECL_INSTR main[] = { speeds, counts, m_Wait, m_Delete };
+    Session_Reset();
+    Session_AddRank(rank);
+    return M_Spawn(name, main, 4);
+}
+
+TEST(shot_rank_opcodes_pick_or_blend_the_pairs_of_the_rank)
+{
+    ENEMY *enemy = M_SpawnRankShooters(
+        "th10/enemy/ecl/shots/rank_5_high", ECL_OP_SET_SHOT_SPEED_RANK_5,
+        ECL_OP_SET_SHOT_COUNT_RANK_5, 600);
+    CHECK(enemy->shooters[0].speed1 == 9.0f);
+    CHECK(enemy->shooters[0].speed2 == 10.0f);
+    CHECK_EQ_INT(enemy->shooters[1].columns, 9);
+    CHECK_EQ_INT(enemy->shooters[1].rows, 10);
+    M_Teardown();
+    enemy = M_SpawnRankShooters(
+        "th10/enemy/ecl/shots/rank_5_low", ECL_OP_SET_SHOT_SPEED_RANK_5,
+        ECL_OP_SET_SHOT_COUNT_RANK_5, -500);
+    CHECK(enemy->shooters[0].speed1 == 3.0f);
+    CHECK_EQ_INT(enemy->shooters[1].columns, 3);
+    CHECK_EQ_INT(enemy->shooters[1].rows, 4);
+    M_Teardown();
+    enemy = M_SpawnRankShooters(
+        "th10/enemy/ecl/shots/rank_3", ECL_OP_SET_SHOT_SPEED_RANK_3,
+        ECL_OP_SET_SHOT_COUNT_RANK_3, 0);
+    CHECK(enemy->shooters[0].speed1 == 3.0f);
+    CHECK(enemy->shooters[0].speed2 == 4.0f);
+    M_Teardown();
+    // Operands 1 and 2 hold at rank -1024, 3 and 4 at 1024.
+    enemy = M_SpawnRankShooters(
+        "th10/enemy/ecl/shots/rank_lerp", ECL_OP_SET_SHOT_SPEED_RANK_LERP,
+        ECL_OP_SET_SHOT_COUNT_RANK_LERP, 512);
+    CHECK(enemy->shooters[0].speed1 == 2.5f);
+    CHECK(enemy->shooters[0].speed2 == 3.5f);
+    CHECK_EQ_INT(enemy->shooters[1].columns, 2);
+    CHECK_EQ_INT(enemy->shooters[1].rows, 3);
+    M_Teardown();
+    Session_Reset();
+}
