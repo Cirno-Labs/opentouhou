@@ -4,7 +4,9 @@
 #include "th10/bullet_pool.h"
 #include "th10/game_time.h"
 #include "th10/item_pool.h"
+#include "th10/player.h"
 #include "th10/render.h"
+#include "th10/sound.h"
 
 #include "core/base/memory.h"
 #include "core/math/common.h"
@@ -24,6 +26,12 @@
 #define M_CANCEL_ITEM_SPEED 0.6f
 #define M_CUT_MIN_LENGTH 18.0f
 #define M_CUT_PIECE_COUNT 256
+#define M_HIT_MIN_LENGTH 16.0f
+#define M_HIT_MIN_LINE_WIDTH 3.0f
+#define M_HIT_CUT_SIZE 32.0f
+#define M_GRAZE_SCRIPT 434
+#define M_GRAZE_SOUND 28
+#define M_GRAZE_INTERVAL 5
 #define M_PLAY_LEFT -192.0f
 #define M_PLAY_RIGHT 192.0f
 #define M_PLAY_TOP 0.0f
@@ -96,6 +104,17 @@ static void M_Unlink(LASER *const laser)
     Mem_Free(laser);
 }
 
+// Spawns script of bullet.anm at pos in the play area.
+static void M_SpawnEffect(const int32_t script, const VEC3 pos)
+{
+    const ANM_ID id =
+        Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, BULLET_ANM_SLOT, script, 0);
+    ANM_VM *const vm = Anm_Find(id);
+    if (vm != nullptr) {
+        vm->pos = Vec3_Add(pos, m_ScreenOffset);
+    }
+}
+
 // Holds the area of a cut: a rectangle from low to high, or a circle at
 // center of radius_squared.
 typedef struct {
@@ -105,6 +124,15 @@ typedef struct {
     VEC3 center;
     float radius_squared;
 } M_CUT;
+
+static M_CUT M_RectCut(const VEC3 center, const VEC3 size)
+{
+    const VEC3 half = Vec3_Scale(size, 0.5f);
+    return (M_CUT) {
+        .low = Vec3_Sub(center, half),
+        .high = Vec3_Add(half, center),
+    };
+}
 
 static bool M_CutCovers(const M_CUT *const cut, const VEC3 point)
 {
@@ -153,12 +181,7 @@ static int32_t M_MarkPieces(
                     point, ITEM_CANCEL, 0xffffffff, -MATH_HALF_PI,
                     M_CANCEL_ITEM_SPEED);
             }
-            const ANM_ID id =
-                Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, BULLET_ANM_SLOT, script, 0);
-            ANM_VM *const vm = Anm_Find(id);
-            if (vm != nullptr) {
-                vm->pos = Vec3_Add(point, m_ScreenOffset);
-            }
+            M_SpawnEffect(script, point);
         }
         point = Vec3_Add(point, *step);
         done += M_CANCEL_STEP;
@@ -293,6 +316,36 @@ static int32_t M_CutBeam(
     return hits;
 }
 
+static int32_t M_CutLaser(
+    LASER *const laser, const M_CUT *const cut, const bool items)
+{
+    if (laser->kind == LASER_LINE) {
+        return M_CutLine(laser, cut, items);
+    }
+    return M_CutBeam(laser, cut, items);
+}
+
+// Tests the player against the band of laser from a tenth of its length,
+// 0.8 of its length long and hit_width wide. A hit cuts the laser where
+// the player is; a graze shows and sounds every 5 frames of its timer.
+static void M_TestPlayer(LASER *const laser, const float hit_width)
+{
+    const VEC3 start =
+        Vec3_Add(M_Polar(laser->angle, laser->length * 0.1f), laser->pos);
+    const PLAYER_CONTACT contact = Player_CheckLaserHit(
+        start, laser->angle, hit_width, laser->length * 0.8f);
+    if (contact == PLAYER_CONTACT_HIT) {
+        const VEC3 size = { M_HIT_CUT_SIZE, M_HIT_CUT_SIZE, 0.0f };
+        const M_CUT cut = M_RectCut(g_Player->pos, size);
+        M_CutLaser(laser, &cut, false);
+    } else if (
+        contact == PLAYER_CONTACT_GRAZE
+        && laser->timer.current % M_GRAZE_INTERVAL == 0) {
+        M_SpawnEffect(M_GRAZE_SCRIPT, g_Player->pos);
+        Sound_PlayEffectAt(M_GRAZE_SOUND, laser->pos.x);
+    }
+}
+
 // Stretches the sprite over the laser and runs both sprites a frame.
 static void M_StepSprites(LASER *const laser)
 {
@@ -328,15 +381,18 @@ static bool M_TickLine(LASER *const laser, const float speed)
             }
         }
     }
+    const float w = laser->width;
     if (laser->start_timer.current <= 0) {
         const VEC3 head =
             Vec3_Add(M_Polar(laser->angle, laser->length), laser->pos);
-        const float w = laser->width;
         if (M_IsOutside(laser->pos, w, w) && M_IsOutside(head, w, w)) {
             return false;
         }
     } else {
         FrameTimer_Advance(&laser->start_timer, -1.0f, speed);
+    }
+    if (laser->length > M_HIT_MIN_LENGTH && w > M_HIT_MIN_LINE_WIDTH) {
+        M_TestPlayer(laser, w < 32.0f ? w * 0.5f : w - (w + 16.0f) * 0.5f);
     }
     M_StepSprites(laser);
     return true;
@@ -396,6 +452,12 @@ static bool M_TickBeam(LASER *const laser, const float speed)
     }
     default:
         break;
+    }
+    const bool on = laser->state == LASER_GROWING || laser->state == LASER_ON;
+    if (on && laser->length > M_HIT_MIN_LENGTH) {
+        const float w = laser->width;
+        M_TestPlayer(
+            laser, w < 32.0f ? w * 0.5f : w - (w + 16.0f) * (1.0f / 3.0f));
     }
     M_StepSprites(laser);
     return true;
@@ -563,12 +625,7 @@ static int32_t M_Cancel(LASER *const laser, const bool items)
             const bool shown =
                 laser->kind == LASER_LINE || !M_IsOutside(point, 16.0f, 16.0f);
             if (shown) {
-                const ANM_ID id = Anm_Spawn(
-                    ANM_SPAWN_PRIMARY_BACK, BULLET_ANM_SLOT, script, 0);
-                ANM_VM *const vm = Anm_Find(id);
-                if (vm != nullptr) {
-                    vm->pos = Vec3_Add(point, m_ScreenOffset);
-                }
+                M_SpawnEffect(script, point);
                 if (items && !M_IsOutside(point, 32.0f, 32.0f)) {
                     ItemPool_Spawn(
                         point, ITEM_CANCEL, 0xffffffff, -MATH_HALF_PI,
@@ -678,22 +735,14 @@ static int32_t M_Cut(const M_CUT *const cut, const bool items)
         if (laser->state == LASER_REMOVED) {
             continue;
         }
-        if (laser->kind == LASER_LINE) {
-            hits += M_CutLine(laser, cut, items);
-        } else {
-            hits += M_CutBeam(laser, cut, items);
-        }
+        hits += M_CutLaser(laser, cut, items);
     }
     return hits;
 }
 
 static int32_t M_CutRect(const VEC3 center, const VEC3 size, const bool items)
 {
-    const VEC3 half = Vec3_Scale(size, 0.5f);
-    const M_CUT cut = {
-        .low = Vec3_Sub(center, half),
-        .high = Vec3_Add(half, center),
-    };
+    const M_CUT cut = M_RectCut(center, size);
     return M_Cut(&cut, items);
 }
 

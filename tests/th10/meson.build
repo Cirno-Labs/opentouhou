@@ -120,6 +120,7 @@ th10_tests = {
         'th10_anm_builder.c',
         '../gfx_recorder.c',
         'fakes/item_pool.c',
+        'fakes/player.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },

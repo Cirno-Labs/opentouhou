@@ -8,6 +8,7 @@
 #include "th10/data.h"
 #include "th10/game_time.h"
 #include "th10/laser_pool.h"
+#include "th10/sound.h"
 
 #include "core/base/memory.h"
 #include "core/math/common.h"
@@ -45,6 +46,9 @@ static void M_Register(const char *const case_name)
     Chain_Init();
     CHECK(Result_Log(LaserPool_Register(), LOG_LEVEL_ERROR));
     memset(&fake_Item, 0, sizeof(fake_Item));
+    memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
+    memset(&fake_Player, 0, sizeof(fake_Player));
+    Sound_Reset();
 }
 
 static void M_Teardown(void)
@@ -235,5 +239,81 @@ TEST(a_beam_cut_at_its_start_drops_to_nothing_and_sheds_the_rest)
     CHECK(M_Near(piece->pos.y, 112.0f));
     CHECK(M_Near(piece->length, 84.0f));
     CHECK(M_Near(piece->distance, 88.0f));
+    M_Teardown();
+}
+
+TEST(a_line_laser_tests_the_player_and_grazes_every_5_frames)
+{
+    M_Register("th10/laser_pool/line_graze");
+    LASER_SPAWN spawn = M_Line();
+    spawn.length = 20.0f;
+    spawn.max_length = 20.0f;
+    LASER *const laser = LaserPool_Find(LaserPool_Spawn(&spawn));
+    fake_Player.contact = PLAYER_CONTACT_GRAZE;
+    for (int32_t i = 0; i < 10; i++) {
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(fake_Player.laser_tests, 10);
+    CHECK(fake_Player.laser.width == 5.0f);
+    CHECK(M_Near(fake_Player.laser.length, 16.0f));
+    CHECK(M_Near(fake_Player.laser.origin.y, laser->pos.y + 2.0f));
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_GRAZE);
+    CHECK_EQ_INT(g_SoundEvents->pan_counts[0], 2);
+    M_Teardown();
+}
+
+TEST(a_hit_cuts_the_laser_at_the_player)
+{
+    M_Register("th10/laser_pool/line_hit");
+    LASER_SPAWN spawn = M_Line();
+    spawn.length = 20.0f;
+    spawn.max_length = 20.0f;
+    LASER *const laser = LaserPool_Find(LaserPool_Spawn(&spawn));
+    fake_PlayerState.pos = (VEC3) { 0.0f, 120.0f, 0.0f };
+    fake_Player.contact = PLAYER_CONTACT_HIT;
+    Chain_RunCalc();
+    CHECK_EQ_INT(fake_Player.laser_tests, 1);
+    CHECK_EQ_INT(laser->cancelled, 1);
+    CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
+    M_Teardown();
+}
+
+TEST(a_short_or_thin_line_laser_skips_the_test)
+{
+    M_Register("th10/laser_pool/line_short");
+    const LASER_SPAWN short_line = M_Line();
+    LaserPool_Spawn(&short_line);
+    LASER_SPAWN thin = M_Line();
+    thin.length = 20.0f;
+    thin.max_length = 20.0f;
+    thin.width = 3.0f;
+    LaserPool_Spawn(&thin);
+    for (int32_t i = 0; i < 2; i++) {
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(fake_Player.laser_tests, 0);
+    M_Teardown();
+}
+
+TEST(a_beam_tests_the_player_while_it_grows_and_holds)
+{
+    M_Register("th10/laser_pool/beam_hit");
+    LASER_SPAWN spawn = M_Beam();
+    spawn.width = 50.0f;
+    LASER *const laser = LaserPool_Find(LaserPool_Spawn(&spawn));
+    Chain_RunCalc();
+    Chain_RunCalc();
+    CHECK_EQ_INT(fake_Player.laser_tests, 0);
+    int32_t frames = 0;
+    Chain_RunCalc();
+    while (laser->state != LASER_SHRINKING && frames < 20) {
+        frames++;
+        CHECK_EQ_INT(fake_Player.laser_tests, frames);
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(frames, 7);
+    CHECK_EQ_INT(fake_Player.laser_tests, 7);
+    CHECK(M_Near(fake_Player.laser.width, 28.0f));
+    CHECK(M_Near(fake_Player.laser.length, 80.0f));
     M_Teardown();
 }
