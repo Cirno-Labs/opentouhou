@@ -272,12 +272,17 @@ bool Session_AddLives(const int32_t count)
     return true;
 }
 
-void Session_AddScore(const int32_t points)
+void Session_AddScore(const int32_t tens)
 {
-    m_Session.score.value += points;
+    m_Session.score.value += tens;
     if (m_Session.score.value >= M_SCORE_LIMIT) {
         m_Session.score.value = M_SCORE_LIMIT - 1;
     }
+}
+
+void Session_AddPoints(const int32_t points)
+{
+    Session_AddScore(points / 10);
 }
 
 void Session_Extend(void)

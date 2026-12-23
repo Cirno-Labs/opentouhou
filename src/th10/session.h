@@ -184,8 +184,12 @@ void Session_SetScoreMode(int32_t mode);
 // Adds count lives, up to 9. Returns false when that cut them.
 bool Session_AddLives(int32_t count);
 
-// Adds points, in units of ten, to the score, which stops at 999999999.
-void Session_AddScore(int32_t points);
+// Adds tens to the score, which counts tens and stops at 999999999.
+void Session_AddScore(int32_t tens);
+
+// Adds points as the screen shows them: a tenth of them, in tens, to the
+// score. Kills, items, damage, spell cards and clear bonuses add this way.
+void Session_AddPoints(int32_t points);
 
 // Adds a life, up to SESSION_LIVES_MAX, and counts an extend.
 void Session_Extend(void);

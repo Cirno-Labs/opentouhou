@@ -402,7 +402,7 @@ void SpellCard_End(void)
         Gui_ShowSpellFailedPopup();
         return;
     }
-    Session_AddScore(m_Card.bonus / 10);
+    Session_AddPoints(m_Card.bonus);
     Gui_ShowSpellCardBonus(m_Card.bonus);
     if (!g_Session->run.in_replay) {
         Progress_CountSpellCapture(

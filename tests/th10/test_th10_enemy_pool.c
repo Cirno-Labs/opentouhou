@@ -305,7 +305,7 @@ static ENEMY *M_SpawnTarget(
     const ENEMY_SPAWN spawn = {
         .pos = { 0.0f, 100.0f, 0.0f },
         .life = life,
-        .score = 30,
+        .score = 300,
         .item = item,
     };
     ENEMY *const enemy = EnemyPool_Spawn(&spawn, EnemyEcl_FindSub("main"));

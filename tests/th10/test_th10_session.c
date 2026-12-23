@@ -164,6 +164,8 @@ TEST(the_rank_and_the_score_stop_at_their_limits)
     CHECK_EQ_INT(g_Session->rank, 1024);
     Session_AddRank(-4000);
     CHECK_EQ_INT(g_Session->rank, -1024);
+    Session_AddPoints(1019);
+    CHECK_EQ_INT(g_Session->score.value, 101);
     Session_AddScore(999999990);
     Session_AddScore(20);
     CHECK_EQ_INT(g_Session->score.value, 999999999);
