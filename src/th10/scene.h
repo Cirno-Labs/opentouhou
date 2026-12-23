@@ -21,7 +21,7 @@ enum SCENE : int32_t {
     SCENE_PAUSE, // over gameplay
     SCENE_ENDING, // replaces gameplay
     SCENE_GAME_OVER, // over gameplay
-    SCENE_SCORE_ENTRY, // over the game over
+    SCENE_SCORE_ENTRY, // over the game over, or replaces the ending
     SCENE_COUNT,
 };
 

@@ -592,11 +592,19 @@ static RESULT M_BeginEntry(const SCENE from)
     return OK;
 }
 
+// Closes the entry: back to the game over below it, which offers the
+// continue, or done when it replaced the ending.
+static void M_CloseEntry(void)
+{
+    const bool over_game_over = Scene_IsOpen(SCENE_GAME_OVER);
+    Scene_Notify(over_game_over ? SCENE_EVENT_RESUME_GAME : SCENE_EVENT_DONE);
+}
+
 static CHAIN_STATUS M_UpdateEntry(void)
 {
     SCORES_BOARD *const board = &m_Board;
     if (board->entry < 0) {
-        Scene_Notify(SCENE_EVENT_DONE);
+        M_CloseEntry();
         return CHAIN_CONTINUE;
     }
     if (board->frames < M_NAME_WAIT_CALCS) {
@@ -608,7 +616,7 @@ static CHAIN_STATUS M_UpdateEntry(void)
         memcpy(score->name, board->name, sizeof(score->name));
         memcpy(
             board->last_name.name, board->name, sizeof(board->last_name.name));
-        Scene_Notify(SCENE_EVENT_DONE);
+        M_CloseEntry();
     }
     return CHAIN_CONTINUE;
 }

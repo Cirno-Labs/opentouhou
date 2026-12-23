@@ -72,5 +72,7 @@ extern const SCENE_STRATEGY g_SceneScores;
 // keeps its best score and names none; any other run enters its score into
 // the list of its shot and difficulty with the date of th10/saves. A score
 // that reaches the list takes a name of up to eight characters on the grid
-// from the 11th calc on; the name typed becomes the last name.
+// from the 11th calc on; the name typed becomes the last name. Then
+// notifies SCENE_EVENT_RESUME_GAME over the game over, or SCENE_EVENT_DONE
+// when it replaced the ending.
 extern const SCENE_STRATEGY g_SceneScoreEntry;

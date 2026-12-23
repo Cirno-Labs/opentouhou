@@ -6,6 +6,8 @@
 #include "th10/progress.h"
 #include "th10/scene.h"
 #include "th10/scenes/ending.h"
+#include "th10/scenes/scores.h"
+#include "th10/session.h"
 
 #include "core/host.h"
 #include "core/host/null.h"
@@ -24,6 +26,7 @@
 
 static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
 static const BUTTONS_SAMPLE m_Up = { .up = true };
+static const BUTTONS_SAMPLE m_Left = { .left = true };
 static uint8_t m_Bytes[1024];
 static size_t m_Size;
 
@@ -237,6 +240,37 @@ TEST(a_clear_on_easy_plays_the_bad_ending_to_the_title)
     CHECK(!Scene_IsOpen(SCENE_ENDING));
     CHECK(Scene_IsOpen(SCENE_TITLE));
     CHECK(Anm_GetFile(M_FIRST_SLOT) == nullptr);
+    MenuSetup_Stop();
+}
+
+TEST(a_ranking_score_takes_a_name_after_the_ending)
+{
+    M_Begin();
+    M_Add(0, ENDING_OP_END, nullptr, 0);
+    M_AddScript("e00.msg");
+
+    M_StartGame("ending_score", true);
+    Session_AddScore(50000000);
+    M_ClearGame();
+    for (int32_t i = 0; i < 10 && !Scene_IsOpen(SCENE_SCORE_ENTRY); i++) {
+        MenuSetup_Run(1);
+    }
+    CHECK(Scene_IsOpen(SCENE_SCORE_ENTRY));
+    CHECK(!Scene_IsOpen(SCENE_ENDING));
+    CHECK_EQ_INT(g_ScoresBoard->entry, 0);
+    MenuSetup_Run(20);
+    MenuSetup_Press(m_Shoot);
+    MenuSetup_Press(m_Left);
+    MenuSetup_Press(m_Up);
+    MenuSetup_Press(m_Shoot);
+    MenuSetup_Run(2);
+    CHECK(!Scene_IsOpen(SCENE_SCORE_ENTRY));
+    CHECK(!Scene_IsOpen(SCENE_ENDING));
+    CHECK(Scene_IsOpen(SCENE_TITLE));
+    const SCORE_RECORD *const record = Progress_GetRecord(CHARACTER_REIMU, 0);
+    const HIGH_SCORE *const best = &record->high_scores[DIFFICULTY_EASY][0];
+    CHECK_EQ_INT(best->score, 50000000);
+    CHECK(memcmp(best->name, "A       ", 9) == 0);
     MenuSetup_Stop();
 }
 
