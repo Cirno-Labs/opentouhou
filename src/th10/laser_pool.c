@@ -912,50 +912,6 @@ void LaserPool_CancelAllToItems(void)
     M_CancelAll(true);
 }
 
-// Returns whether a circle at center of radius touches laser's box, from
-// its start along its angle, length long and width wide.
-static bool M_Touches(
-    const LASER *const laser, const VEC3 center, const float radius)
-{
-    const VEC3 offset = Vec3_Sub(center, laser->pos);
-    const float sine = X87_Sin(-laser->angle);
-    const float cosine = X87_Cos(-laser->angle);
-    const VEC3 local = {
-        offset.x * cosine - sine * offset.y,
-        sine * offset.x + cosine * offset.y,
-        offset.z,
-    };
-    return !(local.x - radius > laser->length)
-        && !(laser->width * 0.5f < local.y - radius)
-        && !(local.x + radius < 0.0f)
-        && !(laser->width * -0.5f > local.y + radius);
-}
-
-static int32_t M_ClearCircle(
-    const VEC3 center, const float radius, const bool items)
-{
-    int32_t count = 0;
-    LASER *next = m_Pool.first;
-    while (next != nullptr) {
-        LASER *const laser = next;
-        next = laser->next;
-        if (laser->state != LASER_REMOVED && M_Touches(laser, center, radius)) {
-            count += M_Cancel(laser, items);
-        }
-    }
-    return count;
-}
-
-int32_t LaserPool_ClearCircle(const VEC3 center, const float radius)
-{
-    return M_ClearCircle(center, radius, false);
-}
-
-int32_t LaserPool_ClearCircleToItems(const VEC3 center, const float radius)
-{
-    return M_ClearCircle(center, radius, true);
-}
-
 static int32_t M_Cut(const M_CUT *const cut, const bool items)
 {
     int32_t hits = 0;

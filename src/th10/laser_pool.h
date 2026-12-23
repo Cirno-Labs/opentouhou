@@ -165,14 +165,6 @@ void LaserPool_CancelAll(void);
 // LaserPool_CancelToItems does.
 void LaserPool_CancelAllToItems(void);
 
-// Cancels the lasers that a circle at center of radius touches, as
-// LaserPool_Cancel does. Returns how many cancel sprites they laid.
-int32_t LaserPool_ClearCircle(VEC3 center, float radius);
-
-// Cancels the lasers as LaserPool_ClearCircle does, into items as
-// LaserPool_CancelToItems does.
-int32_t LaserPool_ClearCircleToItems(VEC3 center, float radius);
-
 // Cuts the lasers where a rectangle at center of size covers them. Each
 // laser is cut in pieces of 12 from 6 along it; each cut piece lays a
 // cancel sprite. A line laser keeps its first piece left whole, at least
