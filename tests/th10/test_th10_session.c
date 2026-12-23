@@ -200,6 +200,17 @@ TEST(faith_gains_a_tenth_of_its_points_and_holds_up_to_130_calcs)
     CHECK_EQ_INT(g_Session->faith.gauge.current, 130);
 }
 
+TEST(a_faith_cut_stops_at_the_floor)
+{
+    Session_Reset();
+    Session_StartGame(0, 0);
+    Session_AddFaith(40000);
+    Session_CutFaith(3000);
+    CHECK_EQ_INT(g_Session->faith.value, SESSION_FAITH_MIN + 1000);
+    Session_CutFaith(3000);
+    CHECK_EQ_INT(g_Session->faith.value, SESSION_FAITH_MIN);
+}
+
 TEST(lives_stop_at_9)
 {
     Session_Reset();
