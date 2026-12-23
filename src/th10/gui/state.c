@@ -621,7 +621,7 @@ static int32_t M_BossNameScript(void)
     if (stage < STAGE_1 || stage > STAGE_EXTRA) {
         return M_DEFAULT_NAME_SCRIPT;
     }
-    const bool boss = m_Gui.stage_progress >= M_BOSS_PROGRESS;
+    const bool boss = m_Gui.msg.progress >= M_BOSS_PROGRESS;
     return m_BossNameScripts[stage][boss ? 1 : 0];
 }
 
@@ -637,8 +637,8 @@ static void M_ShowBossBar(void)
         m_Gui.boss.gauge = health;
     }
     M_DimBossName();
-    const int32_t name = m_Gui.boss.name_script;
-    if (m_Gui.boss.name == 0 && name != 0) {
+    const int32_t name = m_Gui.boss.name == 0 ? M_BossNameScript() : 0;
+    if (name != 0) {
         m_Gui.boss.name =
             Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, name, M_LAYER);
     }
@@ -842,6 +842,7 @@ RESULT Gui_LoadStage(void)
 {
     MUST(M_LoadStage());
     FrameTimer_Reset(&m_Gui.timer);
+    m_Gui.msg.progress = 0;
     return OK;
 }
 
@@ -908,11 +909,6 @@ void Gui_HideBoss(void)
 void Gui_ShowBossHealth(const float health)
 {
     m_Gui.boss.health = health;
-}
-
-void Gui_ShowBossName(void)
-{
-    m_Gui.boss.name_script = M_BossNameScript();
 }
 
 void Gui_ShowBossMarker(

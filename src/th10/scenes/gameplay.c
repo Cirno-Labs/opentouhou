@@ -114,10 +114,8 @@ static RESULT M_StartStage(void)
     MUST(SpellCard_Register(), "spell card");
     if (cleared) {
         MUST(Gui_LoadStage(), "interface");
-        Gui_ShowBossName();
     } else {
         MUST(Gui_Register(), "interface");
-        Gui_ShowBossName();
         MUST(Gui_RegisterDraw(), "interface");
         MUST(Gui_RegisterPopups(), "score popups");
         MUST(Hint_Register(), "hints");

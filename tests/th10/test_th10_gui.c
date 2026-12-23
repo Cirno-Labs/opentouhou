@@ -576,7 +576,6 @@ TEST(the_boss_shows_its_name_and_a_star_for_each_life)
 {
     M_Setup("gui_boss_name", 0);
     M_Register();
-    Gui_ShowBossName();
     Gui_ShowBossLives(3);
     M_ShowBoss(1.0f, 1000);
     M_Run(1);
@@ -594,7 +593,6 @@ TEST(hiding_the_boss_lets_its_name_go_and_empties_the_gauge)
 {
     M_Setup("gui_boss_hide", 0);
     M_Register();
-    Gui_ShowBossName();
     Gui_ShowBossSection(0, 0.5f, 0);
     M_ShowBoss(1.0f, 1000);
     M_Run(2);
@@ -630,7 +628,6 @@ TEST(a_dialogue_hides_the_boss_bar_and_holds_the_timer)
     MsgBuilder_Init(&b, 1);
     MsgBuilder_Instr(&b, 2, GUI_MSG_OP_END, nullptr, 0);
     M_StartScript("gui_msg_boss", &b);
-    Gui_ShowBossName();
     M_ShowBoss(1.0f, 1000);
     Gui_ShowBossSeconds(12);
     const BUTTONS_SAMPLE none = {};
@@ -646,6 +643,34 @@ TEST(a_dialogue_hides_the_boss_bar_and_holds_the_timer)
     M_UpdateMsg(none);
     CHECK(g_Gui->boss.gauge == 0.025f);
     CHECK(g_Gui->boss.name != 0);
+    M_Teardown();
+}
+
+TEST(a_next_stage_starts_its_progress_over)
+{
+    TH10_MSG_BUILDER stage_1;
+    TH10_MSG_BUILDER stage_2;
+    TH10_MSG_BUILDER *const builders[] = { &stage_1, &stage_2 };
+    for (int32_t i = 0; i < 2; i++) {
+        MsgBuilder_Init(builders[i], 1);
+        MsgBuilder_Instr(builders[i], 0, GUI_MSG_OP_STAGE_CLEAR, nullptr, 0);
+        MsgBuilder_Instr(builders[i], 1, GUI_MSG_OP_END, nullptr, 0);
+    }
+    static const char *const names[] = { "st01_00.msg", "st02_00.msg" };
+    M_SetupMsgFiles("gui_next_progress", 0, builders, names, 2);
+    M_Register();
+    CHECK(Result_Log(Gui_StartMsg(0), LOG_LEVEL_ERROR));
+    const BUTTONS_SAMPLE none = {};
+    CHECK(M_UpdateMsg(none).stage_cleared);
+    CHECK_EQ_INT(g_Gui->msg.progress, 1);
+    Gui_EndStage();
+    Session_SetStageCleared(true);
+    CHECK(Result_Log(Gui_LoadStage(), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(g_Gui->msg.progress, 0);
+    // Stage 2's boss shows no name before its boss's progress.
+    M_ShowBoss(1.0f, 1000);
+    M_Run(1);
+    CHECK(g_Gui->boss.name == 0);
     M_Teardown();
 }
 
