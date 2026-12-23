@@ -29,11 +29,12 @@ void Anm_Init(const ALLOCATOR *allocator);
 void Anm_Shutdown(void);
 
 // Takes a VM from the pool, starts script of the file in slot on it at the
-// origin, drawn in layer, and puts it on the list that spawn names.
-// Returns its id.
+// origin, drawn in layer, and puts it on the list that spawn names. The VM
+// draws from the effect generator. Returns its id.
 ANM_ID Anm_Spawn(ANM_SPAWN spawn, int32_t slot, int32_t script, int32_t layer);
 
-// Like Anm_Spawn, with the VM at pos as its script starts.
+// Like Anm_Spawn, with the VM at pos as its script starts, and drawing from
+// the game's generator, as the original's positioned spawns do.
 ANM_ID Anm_SpawnAt(
     ANM_SPAWN spawn, int32_t slot, int32_t script, int32_t layer, VEC3 pos);
 

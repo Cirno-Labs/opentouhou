@@ -117,12 +117,9 @@ static void M_PlaySound(const int32_t sound)
 
 static void M_SpawnEffect(const int32_t script, const VEC3 pos)
 {
-    const ANM_ID id =
-        Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, BULLET_ANM_SLOT, script, 0);
-    ANM_VM *const vm = Anm_Find(id);
-    if (vm != nullptr) {
-        vm->pos = Playfield_ToScreen(pos);
-    }
+    Anm_SpawnAt(
+        ANM_SPAWN_PRIMARY_BACK, BULLET_ANM_SLOT, script, 0,
+        Playfield_ToScreen(pos));
 }
 
 // Returns whether a box of width and height at pos is outside the play

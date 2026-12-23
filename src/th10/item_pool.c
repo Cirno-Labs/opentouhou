@@ -71,12 +71,9 @@ static void M_Start(ITEM *const item, const VEC3 pos)
 // Starts the flash of a converted item at pos.
 static void M_Flash(const int32_t script, const VEC3 pos)
 {
-    const ANM_ID id =
-        Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, EFFECT_POOL_SLOT, script, 0);
-    ANM_VM *const vm = Anm_Find(id);
-    if (vm != nullptr) {
-        vm->pos = Playfield_ToScreen(pos);
-    }
+    Anm_SpawnAt(
+        ANM_SPAWN_PRIMARY_BACK, EFFECT_POOL_SLOT, script, 0,
+        Playfield_ToScreen(pos));
 }
 
 static ITEM *M_FindFree(void)

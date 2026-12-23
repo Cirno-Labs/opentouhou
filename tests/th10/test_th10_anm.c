@@ -271,6 +271,24 @@ TEST(random_draws_take_the_effect_generator_also_when_spawned)
     M_End();
 }
 
+TEST(random_draws_take_the_game_generator_when_spawned_at_a_position)
+{
+    M_Begin();
+    const int32_t s = AnmBuilder_BeginScript(m_Anm, 0);
+    M_Instr(s, 40, 0, 1, 10000, 1000, 0, 0, 0);
+    M_Instr(s, 2, 0, 0, 0, 0, 0, 0, 0);
+    AnmBuilder_End(m_Anm, s);
+    CHECK(Result_Log(M_Load("random_at"), LOG_LEVEL_ERROR));
+    const int32_t game = g_Random->generated;
+    const int32_t effect = g_EffectRandom->generated;
+    const VEC3 pos = { 40.0f, 10.0f, 0.0f };
+    const ANM_ID id = Anm_SpawnAt(ANM_SPAWN_PRIMARY_BACK, M_SLOT, 0, 3, pos);
+    CHECK(Anm_Find(id)->game_random);
+    CHECK_EQ_INT(g_Random->generated, game + 2);
+    CHECK_EQ_INT(g_EffectRandom->generated, effect);
+    M_End();
+}
+
 TEST(a_random_source_of_1_draws_effect_values_and_0_game_ones)
 {
     M_Begin();
