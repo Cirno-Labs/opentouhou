@@ -196,15 +196,22 @@ TEST(the_score_shown_climbs_by_a_32nd_of_the_difference)
 
 // Returns whether a VM runs the first stage's caption, script 79 of
 // front.anm.
-static bool M_HasFirstStageCaption(void)
+// Finds the VM of front.anm's script, nullptr for none.
+static const ANM_VM *M_FindCaption(const int32_t script)
 {
     for (ANM_ID id = 1; id < 0x400; id++) {
         const ANM_VM *const vm = Anm_Find(id);
-        if (vm != nullptr && vm->file == GUI_SLOT && vm->script_index == 79) {
-            return true;
+        if (vm != nullptr && vm->file == GUI_SLOT
+            && vm->script_index == script) {
+            return vm;
         }
     }
-    return false;
+    return nullptr;
+}
+
+static bool M_HasFirstStageCaption(void)
+{
+    return M_FindCaption(79) != nullptr;
 }
 
 // An extend does not keep it out, as in the original (0x00413bc0).
@@ -213,20 +220,40 @@ TEST(the_first_stage_caption_shows_outside_replays_before_a_continue)
     M_Setup("gui_first_stage", 0);
     Session_Extend();
     M_Register();
-    Gui_StartStage();
+    Gui_StartStage(false);
     CHECK(M_HasFirstStageCaption());
     M_Teardown();
     M_Setup("gui_first_stage_replay", 0);
     Session_SetReplay(true);
     M_Register();
-    Gui_StartStage();
+    Gui_StartStage(false);
     CHECK(!M_HasFirstStageCaption());
     M_Teardown();
     M_Setup("gui_first_stage_continue", 0);
     Session_Continue();
     M_Register();
-    Gui_StartStage();
+    Gui_StartStage(false);
     CHECK(!M_HasFirstStageCaption());
+    M_Teardown();
+}
+
+// The difficulty caption of a normal run is script 103 of front.anm,
+// which interrupt 3 moves to the top of the play area (0x00413bc0).
+TEST(the_difficulty_caption_blinks_but_after_a_retry)
+{
+    M_Setup("gui_difficulty_caption", 0);
+    M_Register();
+    Gui_StartStage(false);
+    const ANM_VM *const caption = M_FindCaption(102 + DIFFICULTY_NORMAL);
+    CHECK(caption != nullptr);
+    CHECK_EQ_INT(caption->pending_interrupt, 3);
+    CHECK(M_FindCaption(107 + DIFFICULTY_NORMAL) != nullptr);
+    M_Teardown();
+    M_Setup("gui_difficulty_caption_retry", 0);
+    M_Register();
+    Gui_StartStage(true);
+    CHECK(M_FindCaption(102 + DIFFICULTY_NORMAL) == nullptr);
+    CHECK(M_FindCaption(107 + DIFFICULTY_NORMAL) != nullptr);
     M_Teardown();
 }
 
@@ -486,7 +513,7 @@ TEST(a_next_stage_keeps_the_stage_clear_caption)
     Gui_EndStage();
     Session_SetStageCleared(true);
     CHECK(Result_Log(Gui_LoadStage(), LOG_LEVEL_ERROR));
-    Gui_StartStage();
+    Gui_StartStage(false);
     CHECK(g_Gui->stage_clear.caption == caption);
     CHECK(Anm_Find(caption) != nullptr);
     CHECK_EQ_INT(g_Gui->timer.current, 0);

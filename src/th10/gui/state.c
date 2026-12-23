@@ -24,6 +24,9 @@
 #define M_FULL_POWER_SCRIPT 73
 #define M_EXTEND_SCRIPT 75
 #define M_FIRST_STAGE_SCRIPT 79
+#define M_DIFFICULTY_CAPTION_SCRIPT 102
+// Moves the difficulty caption to the top of the play area, where it blinks.
+#define M_DIFFICULTY_CAPTION_INTERRUPT 3
 #define M_DIFFICULTY_SCRIPT 107
 #define M_PRACTICE_SCRIPT 113
 #define M_SCORE_STEP_MAX 0x8d55e
@@ -744,8 +747,9 @@ static CHAIN_STATUS M_Update(void *const arg)
 // Spawns the captions of a stage start on the layer of the interface: the
 // frame around the play area once for the run (a next stage keeps it), the
 // stage logo or in practice its caption, the first stage's caption outside
-// replays before any continue (0x00413bc0), and the difficulty caption.
-static void M_SpawnCaptions(void)
+// replays before any continue (0x00413bc0), the difficulty caption at the
+// top of the play area unless the run was retried, and the difficulty label.
+static void M_SpawnCaptions(const bool retried)
 {
     if (!g_Session->run.stage_cleared) {
         Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, 0, M_LAYER);
@@ -762,6 +766,13 @@ static void M_SpawnCaptions(void)
         && g_Session->player.continues == 0) {
         Anm_Spawn(
             ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, M_FIRST_STAGE_SCRIPT, M_LAYER);
+    }
+    if (!retried) {
+        const int32_t caption =
+            M_DIFFICULTY_CAPTION_SCRIPT + g_Session->run.difficulty;
+        const ANM_ID id =
+            Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, caption, M_LAYER);
+        Anm_Interrupt(id, M_DIFFICULTY_CAPTION_INTERRUPT);
     }
     const int32_t difficulty = M_DIFFICULTY_SCRIPT + g_Session->run.difficulty;
     Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, difficulty, M_LAYER);
@@ -822,9 +833,9 @@ RESULT Gui_LoadStage(void)
     return OK;
 }
 
-void Gui_StartStage(void)
+void Gui_StartStage(const bool retried)
 {
-    M_SpawnCaptions();
+    M_SpawnCaptions(retried);
 }
 
 void Gui_EndCaption(void)
