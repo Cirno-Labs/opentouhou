@@ -213,6 +213,8 @@ void Anm_InitVm(ANM_VM *const vm)
     vm->shown = true;
     vm->rotation_changed = true;
     vm->time.previous = -999999;
+    // The original's reset (0x00401de0) clears its flag 0x40000000 too.
+    vm->game_random = true;
 }
 
 void Anm_ChangeScript(
