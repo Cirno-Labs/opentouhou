@@ -2,6 +2,7 @@
 
 #include "th10/anm.h"
 #include "th10/ascii.h"
+#include "th10/gui.h"
 #include "th10/progress.h"
 #include "th10/sound.h"
 
@@ -15,7 +16,6 @@
 #define M_TEXT_SLOT 0
 #define M_SIG_SLOT 1
 #define M_SIG_LAYER 15
-#define M_FRONT_SLOT 6
 #define M_BULLET_SLOT 7
 #define M_ASCII_SCRIPT 6
 
@@ -75,7 +75,7 @@ RESULT Loading_Register(void)
     loading->ascii_state = 1;
     MUST(Anm_LoadCached(M_TEXT_SLOT, "text.anm"));
     Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
-    MUST(Anm_LoadCached(M_FRONT_SLOT, "front.anm"));
+    MUST(Anm_LoadCached(GUI_SLOT, "front.anm"));
     MUST(Anm_LoadCached(M_BULLET_SLOT, "bullet.anm"));
     Progress_Load();
     return OK;
