@@ -43,6 +43,9 @@ archive/deflate.c
 archive/formats/hdi.c
 archive/formats/zip.c
 
+[input_names]
+input/names.c
+
 [vfs]
 vfs/mount.c
 vfs/dir_source.c
