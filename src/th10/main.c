@@ -52,6 +52,7 @@ static RESULT M_Init(void)
     MUST(Anm_InitText(nullptr));
     Saves_Load();
     M_KeepDemos();
+    Saves_SetDate((uint32_t)time(nullptr));
     m_GameInitialized = true;
     MUST(Game_Init());
     // Seeds the gameplay RNG from the clock once, outside the ticks, as the
