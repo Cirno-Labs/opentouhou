@@ -3,9 +3,11 @@
 #include "th10/enemy/ecl/vars.h"
 #include "th10/enemy/pool.h"
 #include "th10/game_time.h"
+#include "th10/session.h"
 
 #include "core/base/assert.h"
 #include "core/base/memory.h"
+#include "core/base/utils.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
 
@@ -479,6 +481,16 @@ ECL_STEP EnemyEcl_Wait(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
     vm->time -= (float)EnemyEcl_GetIntArg(enemy, instr, 0);
+    return ECL_STEP_NEXT;
+}
+
+// Waits as ECL_OP_WAIT does, for the operand of the difficulty: 0 to 3,
+// Lunatic's for Extra.
+ECL_STEP EnemyEcl_WaitByDifficulty(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    const int32_t operand = MIN(g_Session->run.difficulty, DIFFICULTY_LUNATIC);
+    vm->time -= (float)EnemyEcl_GetIntArg(enemy, instr, operand);
     return ECL_STEP_NEXT;
 }
 

@@ -8,6 +8,8 @@
 #include "th10/enemy/ecl/vars.h"
 #include "th10/enemy/ecl/vm.h"
 #include "th10/enemy/pool.h"
+#include "th10/game_time.h"
+#include "th10/session.h"
 
 #include "core/base/memory.h"
 #include "core/math/common.h"
@@ -130,6 +132,32 @@ static void M_Teardown(void)
     Anm_Shutdown();
     Th10Data_Unmount();
     Mem_Free(m_Directory);
+}
+
+// Runs a wait by difficulty of 1 to 4 frames, then counts the frames until
+// the script ends.
+static int32_t M_WaitFrames(
+    const char *const case_name, const int32_t difficulty)
+{
+    TH10_ECL_INSTR wait = M_Op(ECL_OP_WAIT_BY_DIFFICULTY);
+    for (int32_t i = 0; i < 4; i++) {
+        wait.words[i].i = i + 1;
+    }
+    wait.arg_count = 4;
+    wait.word_count = 4;
+    const TH10_ECL_INSTR main[] = { wait, M_Op(ECL_OP_DELETE) };
+    const TH10_ECL_SUB subs[] = { { "main", main, 2 } };
+    Session_Reset();
+    Session_SetDifficulty(difficulty);
+    GameTime_Resume();
+    M_Run(case_name, subs, 1, 1);
+    int32_t frames = 0;
+    while (EnemyEcl_RunEnemy(&m_Enemy) == ECL_RUN_CONTINUE) {
+        frames++;
+    }
+    M_Teardown();
+    Session_Reset();
+    return frames;
 }
 
 TEST(pops_the_right_operand_first)
@@ -422,4 +450,11 @@ TEST(moves_its_motions)
     CHECK(m_Enemy.abs.speed == 3.0f);
     CHECK(!m_Enemy.abs.orbit);
     M_Teardown();
+}
+
+TEST(waits_by_difficulty)
+{
+    CHECK_EQ_INT(M_WaitFrames("wait_easy", DIFFICULTY_EASY), 1);
+    CHECK_EQ_INT(M_WaitFrames("wait_hard", DIFFICULTY_HARD), 3);
+    CHECK_EQ_INT(M_WaitFrames("wait_extra", DIFFICULTY_EXTRA), 4);
 }
