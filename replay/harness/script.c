@@ -3,6 +3,7 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/base/utils.h"
+#include "core/input/names.h"
 
 #include <inttypes.h>
 #include <math.h>
@@ -70,6 +71,21 @@ static RESULT M_ReadPadButtons(char *const text, uint32_t *const out)
             "bad pad button %s", numbers[i]);
         *out |= 1u << button;
     }
+    return OK;
+}
+
+static RESULT M_ReadKey(const char *const text, uint16_t *const out)
+{
+    if (strcmp(text, "none") == 0) {
+        *out = 0;
+        return OK;
+    }
+    INPUT_BINDING binding;
+    FAIL_IF(
+        !Input_BindingFromName(text, &binding)
+            || binding.device != INPUT_DEVICE_KEYBOARD || binding.count != 1,
+        "bad key %s", text);
+    *out = binding.codes[0];
     return OK;
 }
 
@@ -227,6 +243,16 @@ static RESULT M_ReadLine(
         Array_Append(&script->pads, pad);
         return OK;
     }
+    if (strcmp(fields[0], "key") == 0) {
+        FAIL_IF(
+            script->keys.count > 0
+                && script->keys.items[script->keys.count - 1].frame >= frame,
+            "key frames must increase");
+        SCRIPT_KEY key = { .frame = frame };
+        MUST(M_ReadKey(fields[2], &key.code));
+        Array_Append(&script->keys, key);
+        return OK;
+    }
     if (strcmp(fields[0], "fps") == 0) {
         FAIL_IF(
             script->fps.count > 0
@@ -376,6 +402,7 @@ RESULT Script_Read(
     SCRIPT script = { .description = M_ReadDescription(text) };
     Array_Create(&script.inputs, &g_HeapAllocator);
     Array_Create(&script.pads, &g_HeapAllocator);
+    Array_Create(&script.keys, &g_HeapAllocator);
     Array_Create(&script.fps, &g_HeapAllocator);
     Array_Create(&script.dates, &g_HeapAllocator);
     Array_Create(&script.clocks, &g_HeapAllocator);
@@ -438,6 +465,22 @@ static void M_WritePadButtons(WRITER *const out, const uint32_t buttons)
     }
 }
 
+static void M_WriteKey(WRITER *const out, const uint16_t code)
+{
+    if (code == 0) {
+        M_Write(out, "none");
+        return;
+    }
+    char name[INPUT_BINDING_NAME_SIZE];
+    const INPUT_BINDING binding = {
+        .device = INPUT_DEVICE_KEYBOARD,
+        .count = 1,
+        .codes = { code },
+    };
+    Input_BindingName(binding, name);
+    M_Write(out, name);
+}
+
 void Script_Write(
     WRITER *const out, const HARNESS_GAME *const game,
     const SCRIPT *const script)
@@ -462,6 +505,13 @@ void Script_Write(
         snprintf(line, sizeof(line), "pad %" PRIu32 " ", pad->frame);
         M_Write(out, line);
         M_WritePadButtons(out, pad->buttons);
+        M_Write(out, "\n");
+    }
+    for (int32_t i = 0; i < script->keys.count; i++) {
+        const SCRIPT_KEY *const key = &script->keys.items[i];
+        snprintf(line, sizeof(line), "key %" PRIu32 " ", key->frame);
+        M_Write(out, line);
+        M_WriteKey(out, key->code);
         M_Write(out, "\n");
     }
     for (int32_t i = 0; i < script->fps.count; i++) {
@@ -503,6 +553,7 @@ void Script_Free(SCRIPT *const script)
     Mem_Free(script->description);
     Array_Free(&script->inputs);
     Array_Free(&script->pads);
+    Array_Free(&script->keys);
     Array_Free(&script->fps);
     Array_Free(&script->dates);
     Array_Free(&script->clocks);
@@ -544,6 +595,13 @@ uint32_t Script_PadButtons(const SCRIPT *const script, const uint32_t frame)
     const int32_t i = M_Find(
         script->pads.items, script->pads.count, sizeof(SCRIPT_PAD), frame);
     return i < 0 ? 0 : script->pads.items[i].buttons;
+}
+
+uint16_t Script_Key(const SCRIPT *const script, const uint32_t frame)
+{
+    const int32_t i = M_Find(
+        script->keys.items, script->keys.count, sizeof(SCRIPT_KEY), frame);
+    return i < 0 ? 0 : script->keys.items[i].code;
 }
 
 FPS Script_Fps(const SCRIPT *const script, const uint32_t frame)
@@ -643,6 +701,19 @@ void Script_RecordPadButtons(
         Array_Append(
             &script->pads,
             ((SCRIPT_PAD) { .frame = frame, .buttons = buttons }));
+    }
+}
+
+void Script_RecordKey(
+    SCRIPT *const script, const uint32_t frame, const uint16_t code)
+{
+    if (script->keys.count > 0
+        && script->keys.items[script->keys.count - 1].frame == frame) {
+        script->keys.count--;
+    }
+    if (Script_Key(script, frame) != code) {
+        Array_Append(
+            &script->keys, ((SCRIPT_KEY) { .frame = frame, .code = code }));
     }
 }
 
