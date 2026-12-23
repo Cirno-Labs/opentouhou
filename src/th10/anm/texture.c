@@ -145,8 +145,12 @@ static RESULT M_ReadName(
     return OK;
 }
 
+// Creates texture slot at the ANM's width and height and reads the image
+// at reader into its top left corner: an image smaller than the texture
+// leaves the rest of it blank.
 static RESULT M_CreateTextureFromImage(
-    const int32_t slot, READER *const reader, const ANM_TEXTURE_FORMAT format)
+    const int32_t slot, READER *const reader, const ANM_TEXTURE_FORMAT format,
+    const int32_t texture_width, const int32_t texture_height)
 {
     ASSERT(slot >= 0 && slot < ANM_TEXTURE_COUNT);
     Reader_Skip(reader, 6);
@@ -164,9 +168,15 @@ static RESULT M_CreateTextureFromImage(
         (uint64_t)width * (uint64_t)height * (uint64_t)M_PixelSize(source)
             > Reader_Remaining(reader),
         "ANM image pixels run past the file");
-    IMAGE image = Image_Create(width, height, &g_HeapAllocator);
-    for (int64_t i = 0; i < (int64_t)width * height; i++) {
-        M_ReadPixel(reader, source, &image.pixels[i * 4]);
+    FAIL_IF(
+        width > texture_width || height > texture_height,
+        "ANM image is larger than its texture");
+    IMAGE image = Image_Create(texture_width, texture_height, &g_HeapAllocator);
+    for (int32_t y = 0; y < height; y++) {
+        uint8_t *const row = &image.pixels[(size_t)y * texture_width * 4];
+        for (int32_t x = 0; x < width; x++) {
+            M_ReadPixel(reader, source, &row[x * 4]);
+        }
     }
     M_Quantize(&image, source);
     M_Quantize(&image, format);
@@ -345,7 +355,7 @@ RESULT Anm_ReadTexture(READER *const reader, const int32_t slot)
             image_offset >= Reader_Size(reader),
             "ANM image is outside the file");
         Reader_Seek(reader, image_offset);
-        return M_CreateTextureFromImage(slot, reader, format);
+        return M_CreateTextureFromImage(slot, reader, format, width, height);
     }
     FAIL_IF(name == nullptr, "ANM names no image");
     if (name[0] == '@') {

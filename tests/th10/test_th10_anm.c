@@ -10,6 +10,7 @@
 
 #include "core/archive.h"
 #include "core/base/memory.h"
+#include "core/gfx/texture.h"
 #include "core/host/null.h"
 #include "core/io/reader.h"
 #include "core/math/common.h"
@@ -91,6 +92,24 @@ TEST(load_numbers_sprites_and_scripts_per_file)
     CHECK(sprite->v0 == 32.0f / 128.0f);
     CHECK_EQ_INT(sprite->texture, ANM_SLOT_TEXTURE(M_SLOT, 0));
     CHECK(Anm_GetFile(M_SLOT + 1) == nullptr);
+    M_End();
+}
+
+TEST(a_stored_image_smaller_than_its_anm_fills_the_top_left_corner)
+{
+    M_Begin();
+    static uint8_t pixels[64 * 32 * 4];
+    memset(pixels, 0xff, sizeof(pixels));
+    AnmBuilder_SetImage(
+        m_Anm, ANM_TEXTURE_RGBA8, 64, 32, pixels, sizeof(pixels));
+    CHECK(Result_Log(M_Load("image"), LOG_LEVEL_ERROR));
+    const GFX_TEXTURE *const texture =
+        Anm_GetTexture(ANM_SLOT_TEXTURE(M_SLOT, 0));
+    CHECK_EQ_INT(GfxTexture_GetWidth(texture), 256);
+    CHECK_EQ_INT(GfxTexture_GetHeight(texture), 128);
+    const ANM_SPRITE *const sprite = &Anm_GetFile(M_SLOT)->sprites[0];
+    CHECK(sprite->y1 == 96.0f);
+    CHECK(sprite->v1 == 96.0f / 128.0f);
     M_End();
 }
 
