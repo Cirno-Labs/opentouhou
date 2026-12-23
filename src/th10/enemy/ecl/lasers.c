@@ -46,8 +46,9 @@ ECL_STEP EnemyEcl_LaserLine(
 // Spawns a beam from shooter 0 and stores its id in int variable operand
 // 0, when it is one: the type and color, operands 1 and 2, the angle,
 // length and maximum length, 3 to 5, the frames it waits, grows, holds and
-// shrinks, 6 to 9, and its width, 10. LASER_BEAM draws it with additive
-// blending; the other flags of operand 11 are not run yet.
+// shrinks, 6 to 9, and its width, 10. LASER_BEAM and LASER_BEAM_EX draw
+// it with additive blending; the other flags of operand 11 are not run
+// yet. The _EX opcodes act as the others, as beams run no commands.
 ECL_STEP EnemyEcl_LaserBeam(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -64,7 +65,8 @@ ECL_STEP EnemyEcl_LaserBeam(
         .hold_frames = EnemyEcl_GetIntArg(enemy, instr, 8),
         .shrink_frames = EnemyEcl_GetIntArg(enemy, instr, 9),
         .width = EnemyEcl_GetFloatArg(enemy, instr, 10),
-        .additive = instr->opcode == ECL_OP_LASER_BEAM,
+        .additive = instr->opcode == ECL_OP_LASER_BEAM
+            || instr->opcode == ECL_OP_LASER_BEAM_EX,
     };
     const int32_t id = LaserPool_Spawn(&spawn);
     if (instr->param_mask & 1) {

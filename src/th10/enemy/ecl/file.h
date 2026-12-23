@@ -189,7 +189,9 @@
     X(LASER_BEAM_UNFLAGGED,   0x1ad, LaserBeam,           -1)         \
     X(ANGLE_TO_PLAYER,        0x1ae, AngleToPlayer,       -1)         \
     X(LASER_LINE_EX,          0x1af, LaserLine,           -1)         \
+    X(LASER_BEAM_EX,          0x1b0, LaserBeam,           -1)         \
     X(LASER_LINE_EX_UNFLAGGED,0x1b1, LaserLine,           -1)         \
+    X(LASER_BEAM_EX_UNFLAGGED,0x1b2, LaserBeam,           -1)         \
     X(SET_SHOT_SPEED_DIFFICULTY,0x1b3, SetShotSpeedByDifficulty,-1)   \
     X(SET_SHOT_COUNT_DIFFICULTY,0x1b4, SetShotCountByDifficulty,-1)
 // clang-format on
@@ -214,9 +216,7 @@
     X(SET_SHOT_SPEED_RANK_5,     0x1a7, -1)                           \
     X(SET_SHOT_SPEED_RANK_LERP,  0x1a8, -1)                           \
     X(SET_SHOT_COUNT_RANK_5,     0x1aa, -1)                           \
-    X(SET_SHOT_COUNT_RANK_LERP,  0x1ab, -1)                           \
-    X(LASER_BEAM_EX,             0x1b0, -1)                           \
-    X(LASER_BEAM_EX_UNFLAGGED,   0x1b2, -1)
+    X(SET_SHOT_COUNT_RANK_LERP,  0x1ab, -1)
 // clang-format on
 
 // Selects what an instruction does.

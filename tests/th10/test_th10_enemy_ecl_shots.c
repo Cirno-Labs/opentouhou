@@ -332,6 +332,45 @@ TEST(line_lasers_ex_take_the_commands_of_shooter_0)
     M_Teardown();
 }
 
+static TH10_ECL_INSTR M_BeamEx(const int16_t opcode)
+{
+    TH10_ECL_INSTR beam = M_Int3(opcode, 0, 0, 0);
+    beam.arg_count = 12;
+    beam.word_count = 12;
+    beam.words[5].f = 50.0f;
+    for (int32_t i = 6; i < 10; i++) {
+        beam.words[i].i = 10;
+    }
+    beam.words[10].f = 16.0f;
+    return beam;
+}
+
+TEST(beams_ex_fire_as_the_plain_beams_without_commands)
+{
+    TH10_ECL_INSTR ex = M_Int3(ECL_OP_SET_SHOT_EX, 0, 0, BULLET_FLAG_WAIT);
+    ex.arg_count = 8;
+    ex.word_count = 8;
+    ex.words[4].i = 30;
+    const TH10_ECL_INSTR main[] = {
+        M_Int3(ECL_OP_RESET_SHOOTER, 0, 0, 0),
+        ex,
+        M_BeamEx(ECL_OP_LASER_BEAM_EX),
+        M_BeamEx(ECL_OP_LASER_BEAM_EX_UNFLAGGED),
+        m_Wait,
+    };
+    M_Spawn("th10/enemy/ecl/shots/beam_ex", main, 5);
+    const LASER *const flagged = g_LaserPool->first;
+    const LASER *const unflagged = flagged->next;
+    CHECK_EQ_INT(flagged->kind, LASER_BEAM);
+    CHECK_EQ_INT(unflagged->kind, LASER_BEAM);
+    CHECK(flagged->spawn.additive);
+    CHECK(!unflagged->spawn.additive);
+    CHECK(flagged->target_width == 16.0f);
+    CHECK_EQ_INT((int32_t)flagged->spawn.commands[0].flag, 0);
+    CHECK_EQ_INT(unflagged->spawn.commands[0].frames, 0);
+    M_Teardown();
+}
+
 TEST(free_lasers_frees_every_laser_at_the_next_update)
 {
     const TH10_ECL_INSTR free_lasers = {
