@@ -603,6 +603,49 @@ void Player_StartStage(void)
     Anm_Remove(&player->focus_vm);
 }
 
+void Player_TakeSnapshot(PLAYER_SNAPSHOT *const snapshot)
+{
+    const PLAYER *const player = &m_Player;
+    snapshot->pos = player->fixed_pos;
+    memcpy(snapshot->history, player->history, sizeof(snapshot->history));
+    for (int32_t i = 0; i < PLAYER_OPTION_COUNT; i++) {
+        const PLAYER_OPTION *const option = &player->options[i];
+        snapshot->options[PLAYER_OPTION_TARGET][i] = option->target;
+        snapshot->options[PLAYER_OPTION_POS][i] = option->pos;
+        snapshot->options[PLAYER_OPTION_OFFSET][i] = option->offset;
+        snapshot->options[PLAYER_OPTION_OFFSET_FOCUSED][i] =
+            option->offset_focused;
+    }
+    snapshot->focused = player->focused;
+}
+
+void Player_RestoreSnapshot(const PLAYER_SNAPSHOT *const snapshot)
+{
+    PLAYER *const player = &m_Player;
+    player->fixed_pos = snapshot->pos;
+    player->pos.x = (float)player->fixed_pos.x * 0.01f;
+    player->pos.y = (float)player->fixed_pos.y * 0.01f;
+    for (int32_t i = 0; i < PLAYER_OPTION_COUNT; i++) {
+        player->options[i].jump = true;
+    }
+    memcpy(player->history, snapshot->history, sizeof(player->history));
+    player->focused = snapshot->focused;
+    Player_RefreshOptions(player);
+    const bool marisa_c = M_IsMarisaC();
+    for (int32_t i = 0; i < PLAYER_OPTION_COUNT; i++) {
+        PLAYER_OPTION *const option = &player->options[i];
+        option->target = snapshot->options[PLAYER_OPTION_TARGET][i];
+        option->pos = snapshot->options[PLAYER_OPTION_POS][i];
+        option->offset = snapshot->options[PLAYER_OPTION_OFFSET][i];
+        // Marisa C's focused place is its target, as the original restores.
+        const PLAYER_OPTION_POINT focused =
+            marisa_c ? PLAYER_OPTION_TARGET : PLAYER_OPTION_OFFSET_FOCUSED;
+        option->offset_focused = snapshot->options[focused][i];
+        option->jump = false;
+    }
+    Player_StartStage();
+}
+
 void Player_Remove(void)
 {
     PLAYER *const player = &m_Player;

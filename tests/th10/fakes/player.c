@@ -26,6 +26,16 @@ void Player_Update(void)
 {
 }
 
+void Player_TakeSnapshot(PLAYER_SNAPSHOT *const snapshot)
+{
+    *snapshot = (PLAYER_SNAPSHOT) { .pos = fake_PlayerState.fixed_pos };
+}
+
+void Player_RestoreSnapshot(const PLAYER_SNAPSHOT *const snapshot)
+{
+    fake_PlayerState.fixed_pos = snapshot->pos;
+}
+
 PLAYER_CONTACT Player_CheckHit(const VEC3 pos, const VEC3 size)
 {
     fake_Player.hit_tests++;

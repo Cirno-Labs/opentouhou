@@ -1,6 +1,8 @@
 #include "tests/test.h"
+#include "th10/anm.h"
 #include "th10/buttons.h"
 #include "th10/frame_timer.h"
+#include "th10/player.h"
 #include "th10/replay.h"
 #include "th10/session.h"
 
@@ -552,9 +554,26 @@ static uint16_t M_RoundTripWord(const int32_t i)
     return words[(i * 7 / 3) % (int32_t)ARRAY_SIZE(words)];
 }
 
+// Returns a player state with a distinct value in each point.
+static PLAYER_SNAPSHOT M_RoundTripPlayer(void)
+{
+    PLAYER_SNAPSHOT snapshot = { .pos = { -8881, 36784 }, .focused = true };
+    for (int32_t i = 0; i < PLAYER_HISTORY_COUNT; i++) {
+        snapshot.history[i] = (PLAYER_POINT) { i * 100, -i * 50 };
+    }
+    for (int32_t i = 0; i < PLAYER_OPTION_POINTS; i++) {
+        for (int32_t j = 0; j < PLAYER_OPTION_COUNT; j++) {
+            snapshot.options[i][j] = (PLAYER_POINT) { i * 1000 + j, -j };
+        }
+    }
+    return snapshot;
+}
+
 TEST(a_saved_recording_plays_back_its_start_and_inputs)
 {
     Chain_Init();
+    // A played stage start spawns the player's option sprites.
+    Anm_Init(&g_HeapAllocator);
     Session_Reset();
     Session_SetCharacter(CHARACTER_MARISA);
     Session_SetShotType(2);
@@ -573,6 +592,8 @@ TEST(a_saved_recording_plays_back_its_start_and_inputs)
     FrameTimer_Set(&start.faith.gauge, 333);
     start.rank = 17;
     Session_Restore(&start);
+    const PLAYER_SNAPSHOT player = M_RoundTripPlayer();
+    Player_RestoreSnapshot(&player);
     Replay_StartStage();
     M_PLAYED recorded[M_ROUND_TRIP_CALCS];
     for (int32_t i = 0; i < M_ROUND_TRIP_CALCS; i++) {
@@ -612,7 +633,24 @@ TEST(a_saved_recording_plays_back_its_start_and_inputs)
     CHECK_EQ_INT(g_Random->seed, seed);
     CHECK_EQ_INT(g_Random->generated, 0);
     CHECK(!Replay_HasPlayedStage());
+    const PLAYER_SNAPSHOT moved = { .pos = { 100, 200 } };
+    Player_RestoreSnapshot(&moved);
+    // The stage start puts the player back where the recording kept it,
+    // and Marisa C's options hold their place on their targets.
     Replay_StartStage();
+    PLAYER_SNAPSHOT played;
+    Player_TakeSnapshot(&played);
+    CHECK_EQ_INT(played.pos.x, player.pos.x);
+    CHECK_EQ_INT(played.pos.y, player.pos.y);
+    CHECK(g_Player->pos.x == (float)player.pos.x * 0.01f);
+    CHECK(played.focused);
+    CHECK(!memcmp(played.history, player.history, sizeof(played.history)));
+    for (int32_t i = 0; i < PLAYER_OPTION_COUNT; i++) {
+        CHECK_EQ_INT(played.options[1][i].x, player.options[1][i].x);
+        CHECK_EQ_INT(played.options[2][i].x, player.options[2][i].x);
+        CHECK_EQ_INT(played.options[3][i].x, player.options[0][i].x);
+        CHECK(!g_Player->options[i].jump);
+    }
     for (int32_t i = 0; i < M_ROUND_TRIP_CALCS; i++) {
         CHECK(!Replay_HasPlayedStage());
         M_RunCalc(BUTTONS_MASK_right);
@@ -631,12 +669,15 @@ TEST(a_saved_recording_plays_back_its_start_and_inputs)
     CHECK(!Replay_HasPlayedStage());
     Replay_Discard();
     ReplayFiles_Clear();
+    Anm_Shutdown();
     Chain_Shutdown();
 }
 
 TEST(skip_held_runs_four_calcs_a_frame_of_playback)
 {
     Chain_Init();
+    // A played stage start spawns the player's option sprites.
+    Anm_Init(&g_HeapAllocator);
     Session_Reset();
     CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
     Replay_StartStage();
@@ -665,5 +706,6 @@ TEST(skip_held_runs_four_calcs_a_frame_of_playback)
     CHECK(Replay_HasPlayedStage());
     Replay_Discard();
     ReplayFiles_Clear();
+    Anm_Shutdown();
     Chain_Shutdown();
 }
