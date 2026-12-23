@@ -117,6 +117,9 @@ void Session_SetPracticeLives(int32_t lives);
 // Returns the files and songs of run.stage.
 const SESSION_STAGE_ROUTE *Session_GetRoute(void);
 
+// Returns the files and songs of stage.
+const SESSION_STAGE_ROUTE *Session_GetStageRoute(int32_t stage);
+
 // Starts the counters of a new game, as its first stage loads: high holds
 // high_score of high_continues, the score is 0, faith SESSION_FAITH_MIN
 // with an empty gauge, 2 lives (a practice's own), no continues or extends, no

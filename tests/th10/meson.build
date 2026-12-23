@@ -95,6 +95,12 @@ th10_tests = {
       'sources': th10_data + ['th10_anm_builder.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    # Builds its dialogue files, and also reads the retail ones in
+    # $TH10_DATA, with that test skipped without it.
+    'th10/gui/msg': {
+      'sources': th10_data + ['th10_msg_builder.c'],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     # Also boots the retail data in $TH10_DATA to the title, with that
     # test skipped without it.
     'th10/game': {
