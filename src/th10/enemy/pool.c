@@ -5,6 +5,7 @@
 #include "th10/game_time.h"
 #include "th10/session.h"
 
+#include "core/base/assert.h"
 #include "core/base/memory.h"
 #include "core/math/x87.h"
 #include "stg/angle.h"
@@ -247,6 +248,12 @@ RESULT EnemyPool_Register(const int32_t stage)
 void EnemyPool_Remove(void)
 {
     Chain_Remove(&m_CalcElem);
+}
+
+void EnemyPool_AssignBoss(const int32_t index, ENEMY *const enemy)
+{
+    ASSERT(index >= 0 && index < ENEMY_BOSS_COUNT);
+    m_Pool.bosses[index] = enemy;
 }
 
 ENEMY *EnemyPool_Spawn(const ENEMY_SPAWN *const spawn, const int32_t sub)

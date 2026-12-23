@@ -61,6 +61,20 @@ static ENEMY *M_SpawnWaiting(const char *const case_name, const VEC3 pos)
     return enemy;
 }
 
+static TH10_ECL_INSTR M_Spawn(
+    const int16_t opcode, const int32_t time, const float x, const float y,
+    const int32_t life)
+{
+    TH10_ECL_INSTR spawn = { .time = time, .opcode = opcode, .arg_count = 6 };
+    spawn.word_count = Th10Ecl_PutName(spawn.words, "child");
+    spawn.words[spawn.word_count++].f = x;
+    spawn.words[spawn.word_count++].f = y;
+    spawn.words[spawn.word_count++].i = life;
+    spawn.words[spawn.word_count++].i = 0;
+    spawn.words[spawn.word_count++].i = -1;
+    return spawn;
+}
+
 TEST(leaves_the_play_area_only_after_it_was_in_it)
 {
     ENEMY *const enemy =
@@ -151,5 +165,92 @@ TEST(spawns_at_its_position_and_leaves_when_its_script_ends)
     Chain_RunCalc();
     CHECK_EQ_INT(g_EnemyPool->count, 0);
     CHECK(g_EnemyPool->first == nullptr);
+    M_Teardown();
+}
+
+TEST(spawns_from_a_script_and_moves_by_its_velocity)
+{
+    TH10_ECL_INSTR spawn = {
+        .opcode = ECL_OP_SPAWN_ABS,
+        .arg_count = 6,
+    };
+    spawn.word_count = Th10Ecl_PutName(spawn.words, "fairy");
+    spawn.words[spawn.word_count++].f = 0.0f;
+    spawn.words[spawn.word_count++].f = 100.0f;
+    spawn.words[spawn.word_count++].i = 10;
+    spawn.words[spawn.word_count++].i = 0;
+    spawn.words[spawn.word_count++].i = 0;
+    TH10_ECL_INSTR velocity = {
+        .opcode = ECL_OP_MOVE_VEL_ABS,
+        .arg_count = 2,
+        .word_count = 2,
+    };
+    velocity.words[0].f = 0.0f;
+    velocity.words[1].f = 2.0f;
+    const TH10_ECL_INSTR wait = {
+        .opcode = ECL_OP_WAIT,
+        .arg_count = 1,
+        .word_count = 1,
+        .words = { { 1000 } },
+    };
+    const TH10_ECL_INSTR end = { .opcode = ECL_OP_DELETE };
+    const TH10_ECL_INSTR fairy[] = { velocity, wait, end };
+    const TH10_ECL_INSTR main[] = { spawn, wait, end };
+    const TH10_ECL_SUB subs[] = { { "fairy", fairy, 3 }, { "main", main, 3 } };
+    M_Register("fairy", subs, 2);
+    const ENEMY_SPAWN at = { .pos = { 0.0f, 50.0f, 0.0f } };
+    EnemyPool_Spawn(&at, EnemyEcl_FindSub("main"));
+    // The fairy's first frame ran within the spawner's, before the
+    // spawner joined the list.
+    CHECK_EQ_INT(g_EnemyPool->count, 2);
+    const ENEMY *const enemy = g_EnemyPool->first;
+    CHECK_EQ_INT(enemy->life, 10);
+    // The velocity comes from the script, after its first frame's move.
+    CHECK(enemy->final.pos.x == 0.0f && enemy->final.pos.y == 100.0f);
+    Chain_RunCalc();
+    Chain_RunCalc();
+    CHECK(enemy->final.pos.x == 2.0f);
+    Chain_RunCalc();
+    CHECK(enemy->final.pos.x == 4.0f);
+    M_Teardown();
+}
+
+TEST(spawns_from_the_spawner_with_its_variables)
+{
+    const TH10_ECL_INSTR wait = {
+        .opcode = ECL_OP_WAIT,
+        .arg_count = 1,
+        .word_count = 1,
+        .words = { { 1000 } },
+    };
+    const TH10_ECL_INSTR end = { .opcode = ECL_OP_DELETE };
+    const TH10_ECL_INSTR child[] = { wait, end };
+    const TH10_ECL_INSTR main[] = {
+        M_Spawn(ECL_OP_SPAWN_MIRRORED, 0, 5.0f, 7.0f, 3),
+        M_Spawn(ECL_OP_SPAWN_NO_BOSS, 1, 0.0f, 0.0f, 1),
+        wait,
+        end,
+    };
+    const TH10_ECL_SUB subs[] = { { "child", child, 2 }, { "main", main, 4 } };
+    M_Register("spawn_op", subs, 2);
+    const ENEMY_SPAWN at = {
+        .pos = { 10.0f, 50.0f, 0.0f },
+        .int_vars = { 4 },
+        .float_vars = { 0.5f },
+    };
+    ENEMY *const spawner = EnemyPool_Spawn(&at, EnemyEcl_FindSub("main"));
+    CHECK_EQ_INT(g_EnemyPool->count, 2);
+    const ENEMY *const enemy = g_EnemyPool->first;
+    CHECK(enemy->abs.pos.x == 15.0f && enemy->abs.pos.y == 57.0f);
+    CHECK_EQ_INT(enemy->life, 3);
+    CHECK_EQ_INT(enemy->item, -1);
+    CHECK((enemy->flags & ENEMY_FLAG_MIRRORED) != 0);
+    CHECK_EQ_INT(enemy->int_vars[0], 4);
+    CHECK(enemy->float_vars[0] == 0.5f);
+    // SPAWN_NO_BOSS does nothing while boss 0 is set.
+    EnemyPool_AssignBoss(0, spawner);
+    Chain_RunCalc();
+    Chain_RunCalc();
+    CHECK_EQ_INT(g_EnemyPool->count, 2);
     M_Teardown();
 }

@@ -12,6 +12,7 @@
 #include "core/base/memory.h"
 #include "core/math/common.h"
 
+#include <math.h>
 #include <string.h>
 
 #define M_VAR 0x1 // operand 0 is a variable
@@ -44,6 +45,20 @@ static TH10_ECL_INSTR M_Float(const int16_t opcode, const float value)
         .word_count = 1,
     };
     instr.words[0].f = value;
+    return instr;
+}
+
+static TH10_ECL_INSTR M_Floats(
+    const int16_t opcode, const float *const values, const int32_t count)
+{
+    TH10_ECL_INSTR instr = {
+        .opcode = opcode,
+        .arg_count = (uint8_t)count,
+        .word_count = count,
+    };
+    for (int32_t i = 0; i < count; i++) {
+        instr.words[i].f = values[i];
+    }
     return instr;
 }
 
@@ -377,5 +392,34 @@ TEST(reads_the_random_variables_in_their_ranges)
             && m_Enemy.float_vars[2] <= MATH_PI);
         CHECK_EQ_INT(m_Enemy.int_vars[0], 0);
     }
+    M_Teardown();
+}
+
+TEST(moves_its_motions)
+{
+    const TH10_ECL_INSTR main[] = {
+        M_Floats(ECL_OP_MOVE_POS_ABS, (const float[]) { 10.0f, 20.0f }, 2),
+        // An operand at or below -999999 leaves its component.
+        M_Floats(ECL_OP_MOVE_POS_REL, (const float[]) { -999999.0f, 5.0f }, 2),
+        M_Floats(ECL_OP_MOVE_ADD_ABS, (const float[]) { 1.0f, 2.0f, 3.0f }, 3),
+        M_Floats(ECL_OP_MOVE_VEL_ABS, (const float[]) { 0.0f, 3.0f }, 2),
+        M_Int(ECL_OP_WAIT, 1000),
+        M_Op(ECL_OP_DELETE),
+    };
+    const TH10_ECL_SUB subs[] = { { "main", main, 6 } };
+    M_Run("move", subs, 1, 1);
+    m_Enemy.rel.pos.x = 4.0f;
+    m_Enemy.abs.orbit = true;
+    m_Enemy.flags |= ENEMY_FLAG_MIRRORED;
+    CHECK_EQ_INT(EnemyEcl_RunEnemy(&m_Enemy), ECL_RUN_CONTINUE);
+    CHECK(m_Enemy.rel.pos.x == 4.0f && m_Enemy.rel.pos.y == 5.0f);
+    // MOVE_POS moves final at once; MOVE_ADD leaves it to the next frame.
+    CHECK(m_Enemy.final.pos.x == 14.0f && m_Enemy.final.pos.y == 25.0f);
+    CHECK(m_Enemy.abs.pos.x == 11.0f && m_Enemy.abs.pos.y == 22.0f);
+    CHECK(m_Enemy.abs.pos.z == 3.0f);
+    // A mirrored enemy's angle 0 turns to pi.
+    CHECK(fabsf(fabsf(m_Enemy.abs.angle) - MATH_PI) < 1e-6f);
+    CHECK(m_Enemy.abs.speed == 3.0f);
+    CHECK(!m_Enemy.abs.orbit);
     M_Teardown();
 }
