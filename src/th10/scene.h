@@ -73,5 +73,6 @@ extern const SCENE_FLOW g_SceneFlow;
 
 // Runs the init of every scene, starts the driver on g_SceneFlow and adds
 // the main element at calc priority 1, which shows the loading screen and,
-// once that is done, applies the driver's switches.
+// once that is done, applies the driver's switches: first it leaves a
+// replay whose player is out of lives, or opens the game over for one.
 RESULT Scene_Register(void);

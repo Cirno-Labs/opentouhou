@@ -207,11 +207,6 @@ static void M_EndSwitch(void)
 static CHAIN_STATUS M_Update(void)
 {
     if (g_Player->out_of_lives) {
-        if (g_Session->run.in_replay) {
-            Scene_Notify(SCENE_EVENT_ABORT_GAME);
-        } else if (!Scene_IsOpen(SCENE_GAME_OVER)) {
-            Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
-        }
         return CHAIN_STOP;
     }
     if (!Scene_IsOpen(SCENE_PAUSE) && !g_Session->run.in_demo
