@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "th10/anm.h"
+#include "th10/ascii.h"
 #include "th10/buttons.h"
 #include "th10/frame_timer.h"
 #include "th10/player.h"
@@ -692,7 +693,13 @@ TEST(skip_held_runs_four_calcs_a_frame_of_playback)
     Allocator_Free(&g_HeapAllocator, data, size);
     CHECK(Result_Log(
         Replay_Register(REPLAY_PLAY, M_ROUND_TRIP_PATH), LOG_LEVEL_ERROR));
+    // The frame rate shows only from the stage start.
+    const int32_t strings = g_AsciiText->string_count;
+    Chain_RunDraw();
+    CHECK_EQ_INT(g_AsciiText->string_count, strings);
     Replay_StartStage();
+    Chain_RunDraw();
+    CHECK_EQ_INT(g_AsciiText->string_count, strings + 1);
     M_RunCalc(0);
     M_RunCalc(BUTTONS_MASK_skip);
     M_RunCalc(BUTTONS_MASK_skip);

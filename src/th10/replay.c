@@ -728,9 +728,15 @@ static CHAIN_STATUS M_Play(void *const arg)
 }
 
 // Runs the chain again from its start on 3 calcs of 4 while skip is held.
+// Neither this nor M_DrawFps runs between the registration and the stage
+// start: the original pauses both from a cleared stage's end until the
+// next stage's 30th calc (0x00417C80, 0x0042A450).
 static CHAIN_STATUS M_Skip(void *const arg)
 {
     const M_PLAYBACK *const playback = arg;
+    if (playback->slot < 0) {
+        return CHAIN_CONTINUE;
+    }
     if ((g_Buttons->word & BUTTONS_MASK_skip) != 0
         && playback->frame % M_SKIP_CALCS != 0) {
         return CHAIN_RESTART;
@@ -742,6 +748,9 @@ static CHAIN_STATUS M_Skip(void *const arg)
 static CHAIN_STATUS M_DrawFps(void *const arg)
 {
     const M_PLAYBACK *const playback = arg;
+    if (playback->slot < 0) {
+        return CHAIN_CONTINUE;
+    }
     if (playback->fps < M_FPS_LOW) {
         Ascii_SetColor(COLOR_ARGB(0xff, 0x50, 0x50, 0xff));
     } else if (playback->fps < M_FPS_FAIR) {
