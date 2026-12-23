@@ -187,6 +187,10 @@ RESULT EnemyPool_Register(int32_t stage);
 // the ECL files.
 void EnemyPool_Remove(void);
 
+// Frees every enemy and counts the spawns from 0 again, and marks the VMs
+// that run scripts of ANM slots 9 to 12 for removal.
+void EnemyPool_Reset(void);
+
 // Spawns an enemy at the end of the list, running subroutine sub at the
 // rank bit of the difficulty, and runs its first frame at once: the update
 // that comes to it next skips it. Returns the enemy.

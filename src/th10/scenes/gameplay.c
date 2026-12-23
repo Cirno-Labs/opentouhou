@@ -181,13 +181,14 @@ static void M_StartFirstCalc(void)
 }
 
 // Starts a next stage at M_SWITCH_FRAME, as the first calc starts any
-// other: sets the player up for the stage, clears the items and the lasers
-// of the stage before, spawns the main enemy, shows the stage's captions,
-// starts the song and counts the calcs from 0 again.
+// other: sets the player up for the stage, clears the enemies, and the
+// items and the lasers of the stage before, spawns the main enemy, shows
+// the stage's captions, starts the song and counts the calcs from 0 again.
 static void M_EndSwitch(void)
 {
     m_Gameplay.switching = false;
     Player_StartStage();
+    EnemyPool_Reset();
     ItemPool_Reset();
     LaserPool_Reset();
     M_SpawnMain();
