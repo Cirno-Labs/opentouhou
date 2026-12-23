@@ -633,7 +633,7 @@ int32_t Player_CalcShotDamage(
         total += M_CalcSourceDamage(&player->damage_sources[i], pos);
     }
     if (total != 0) {
-        Session_AddScore((total / 10 + 10) / 10);
+        Session_AddPoints(total / 10 + 10);
     }
     return total;
 }

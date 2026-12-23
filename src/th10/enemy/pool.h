@@ -131,7 +131,7 @@ typedef struct ENEMY {
 
     int32_t life;
     int32_t max_life;
-    int32_t score;
+    int32_t score; // in points
     ENEMY_DROPS drops;
     // The sound and the effect of the ecl/file.h ANM file that its death
     // plays, -1 for none.

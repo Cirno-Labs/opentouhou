@@ -378,7 +378,7 @@ static bool M_TakeShots(ENEMY *const enemy)
         return false;
     }
     if (enemy->life <= 0 && !(enemy->flags & ENEMY_FLAG_INVINCIBLE)) {
-        Session_AddScore(enemy->score);
+        Session_AddPoints(enemy->score);
         M_Die(enemy);
         return false;
     }

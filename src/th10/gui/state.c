@@ -390,9 +390,9 @@ static void M_AddGameClearBonus(void)
     const int32_t difficulty = g_Session->run.difficulty;
     const int32_t life_bonus = m_ClearLifeBonuses[difficulty];
     const int32_t power_bonus = m_ClearPowerBonuses[difficulty];
-    Session_AddScore(g_Session->faith.value * M_FAITH_CLEAR_BONUS);
-    Session_AddScore(g_Session->player.lives * life_bonus);
-    Session_AddScore(g_Session->player.power * power_bonus);
+    Session_AddPoints(g_Session->faith.value * M_FAITH_CLEAR_BONUS);
+    Session_AddPoints(g_Session->player.lives * life_bonus);
+    Session_AddPoints(g_Session->player.power * power_bonus);
 }
 
 // Clears the stage, as GUI_MSG_OP_STAGE_CLEAR asks. Outside Extra, marks

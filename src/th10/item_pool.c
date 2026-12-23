@@ -351,13 +351,13 @@ static bool M_Collect(const ITEM *const item)
     case ITEM_POINT: {
         const int32_t value = M_PointValue(&rank);
         Session_AddRank(rank);
-        Session_AddScore(value);
+        Session_AddPoints(value);
         Session_HoldFaith(100, speed);
         break;
     }
     case ITEM_FULL_POWER_POINT:
         Session_AddRank(rank);
-        Session_AddScore(g_Session->faith.value * 10);
+        Session_AddPoints(g_Session->faith.value * 10);
         Session_HoldFaith(100, speed);
         break;
     case ITEM_FAITH:
@@ -367,7 +367,7 @@ static bool M_Collect(const ITEM *const item)
     case ITEM_CANCEL:
         Session_AddFaith(10);
         Session_HoldFaith(3, speed);
-        Session_AddScore(10);
+        Session_AddPoints(10);
         break;
     case ITEM_SMALL_FAITH:
         Session_AddFaith(100);

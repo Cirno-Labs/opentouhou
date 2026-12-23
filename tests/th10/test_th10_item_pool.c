@@ -137,7 +137,7 @@ TEST(a_point_item_scores_ten_times_the_faith_above_y_144)
     M_Spawn(ITEM_POINT, g_Player->pos);
     M_Run((BUTTONS_SAMPLE) {}, 1);
     CHECK(M_FindType(ITEM_POINT) == nullptr);
-    CHECK_EQ_INT(g_Session->score.value, 60000);
+    CHECK_EQ_INT(g_Session->score.value, 6000);
     CHECK_EQ_INT(g_Session->rank, rank + 8);
     M_Teardown();
 }
@@ -151,7 +151,7 @@ TEST(a_point_item_at_the_bottom_scores_5000_less_than_half)
     M_Run((BUTTONS_SAMPLE) {}, 1);
     const int32_t penalty = (int32_t)((256.0f / 304.0f) * (3000.0f - 5000.0f));
     const int32_t value = 30000 - penalty;
-    CHECK_EQ_INT(g_Session->score.value, value - value % 10);
+    CHECK_EQ_INT(g_Session->score.value, (value - value % 10) / 10);
     M_Teardown();
 }
 
@@ -180,7 +180,7 @@ TEST(a_power_item_at_full_power_adds_nothing)
     Session_SetFaith(60000);
     M_Run((BUTTONS_SAMPLE) {}, 1);
     CHECK_EQ_INT(g_Session->player.power, SESSION_POWER_MAX);
-    CHECK_EQ_INT(g_Session->score.value, 60000);
+    CHECK_EQ_INT(g_Session->score.value, 6000);
     M_Teardown();
 }
 
