@@ -3,6 +3,7 @@
 #include "th10/ascii.h"
 #include "th10/buttons.h"
 #include "th10/frame_timer.h"
+#include "th10/player.h"
 #include "th10/session.h"
 #include "th10/settings.h"
 #include "th10/strings.h"
@@ -82,7 +83,12 @@
 #define M_STAGE_FAITH_GAUGE 0x18
 #define M_STAGE_LIVES 0x1c
 #define M_STAGE_RANK 0x20
+#define M_STAGE_PLAYER_POS 0x24
+#define M_STAGE_PLAYER_HISTORY 0x2c
+#define M_STAGE_OPTIONS 0x134
 #define M_STAGE_CONTINUES 0x1b4
+#define M_STAGE_FOCUSED 0x1bc
+#define M_POINT_SIZE 8 // x and y, each an int32_t
 
 // The body's two cipher passes, undone in this order.
 static const CRYPT_KEY m_Keys[] = {
@@ -265,6 +271,56 @@ void Replay_Summarize(const REPLAY_FILE *const file, REPLAY_SUMMARY *const out)
 static void M_PutI32(uint8_t *const data, const size_t at, const int32_t value)
 {
     memcpy(data + at, &value, sizeof(value));
+}
+
+static PLAYER_POINT M_PointAt(const uint8_t *const data, const size_t at)
+{
+    return (PLAYER_POINT) { M_I32At(data, at), M_I32At(data, at + 4) };
+}
+
+static void M_PutPoint(
+    uint8_t *const data, const size_t at, const PLAYER_POINT point)
+{
+    M_PutI32(data, at, point.x);
+    M_PutI32(data, at + 4, point.y);
+}
+
+// Keeps the player's state at the stage start in a stage record.
+static void M_PutPlayer(uint8_t *const record)
+{
+    PLAYER_SNAPSHOT snapshot;
+    Player_TakeSnapshot(&snapshot);
+    M_PutPoint(record, M_STAGE_PLAYER_POS, snapshot.pos);
+    for (size_t i = 0; i < PLAYER_HISTORY_COUNT; i++) {
+        M_PutPoint(
+            record, M_STAGE_PLAYER_HISTORY + i * M_POINT_SIZE,
+            snapshot.history[i]);
+    }
+    for (size_t i = 0; i < PLAYER_OPTION_POINTS * PLAYER_OPTION_COUNT; i++) {
+        const PLAYER_POINT point =
+            snapshot.options[i / PLAYER_OPTION_COUNT][i % PLAYER_OPTION_COUNT];
+        M_PutPoint(record, M_STAGE_OPTIONS + i * M_POINT_SIZE, point);
+    }
+    M_PutI32(record, M_STAGE_FOCUSED, snapshot.focused);
+}
+
+// Puts the player back to its state at the stage start in a stage record.
+static void M_RestorePlayer(const uint8_t *const record)
+{
+    PLAYER_SNAPSHOT snapshot;
+    snapshot.pos = M_PointAt(record, M_STAGE_PLAYER_POS);
+    for (size_t i = 0; i < PLAYER_HISTORY_COUNT; i++) {
+        snapshot.history[i] =
+            M_PointAt(record, M_STAGE_PLAYER_HISTORY + i * M_POINT_SIZE);
+    }
+    for (size_t i = 0; i < PLAYER_OPTION_POINTS * PLAYER_OPTION_COUNT; i++) {
+        const PLAYER_POINT point =
+            M_PointAt(record, M_STAGE_OPTIONS + i * M_POINT_SIZE);
+        snapshot.options[i / PLAYER_OPTION_COUNT][i % PLAYER_OPTION_COUNT] =
+            point;
+    }
+    snapshot.focused = M_I32At(record, M_STAGE_FOCUSED) != 0;
+    Player_RestoreSnapshot(&snapshot);
 }
 
 // Finds the first and last stage numbers of the stage records in the body
@@ -622,6 +678,7 @@ static void M_StartRecordedStage(M_RECORDING *const recording)
     M_PutI32(record, M_STAGE_LIVES, g_Session->player.lives);
     M_PutI32(record, M_STAGE_RANK, g_Session->rank);
     M_PutI32(record, M_STAGE_CONTINUES, g_Session->player.continues);
+    M_PutPlayer(record);
     recording->frame = 0;
     recording->recording = true;
 }
@@ -785,6 +842,7 @@ void Replay_StartStage(void)
         return;
     }
     playback->slot = g_Session->run.stage;
+    M_RestorePlayer(playback->file->stages[playback->slot].record);
     playback->frame = 0;
     playback->cursor = 0;
     playback->fps_cursor = 0;

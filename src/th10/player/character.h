@@ -20,6 +20,15 @@
 // Counts the positions the player moved to, newest first.
 #define PLAYER_HISTORY_COUNT 33
 
+// The points of an option that a replay keeps, in its record's order.
+typedef enum {
+    PLAYER_OPTION_TARGET,
+    PLAYER_OPTION_POS,
+    PLAYER_OPTION_OFFSET,
+    PLAYER_OPTION_OFFSET_FOCUSED,
+    PLAYER_OPTION_POINTS,
+} PLAYER_OPTION_POINT;
+
 typedef enum {
     // Flies in from the bottom for 60 frames, clearing the bullets and
     // lasers around where it died, then all of them.
@@ -119,6 +128,16 @@ struct PLAYER {
     SHOT_TYPE shot_type; // of the run's character and shot type
 };
 
+// Holds what a replay keeps of the player for a stage start: its place,
+// its position history, its focus and the points of each option, by
+// PLAYER_OPTION_POINT and then by option.
+typedef struct {
+    PLAYER_POINT pos;
+    PLAYER_POINT history[PLAYER_HISTORY_COUNT];
+    PLAYER_POINT options[PLAYER_OPTION_POINTS][PLAYER_OPTION_COUNT];
+    bool focused;
+} PLAYER_SNAPSHOT;
+
 extern const PLAYER *const g_Player;
 
 // Clears the player, as Player_Register does first.
@@ -135,6 +154,16 @@ RESULT Player_Register(void);
 // sets its timers back but for the invulnerability, and drops the hitbox
 // marker.
 void Player_StartStage(void);
+
+// Keeps the player's state in snapshot, as a recording does at a stage
+// start.
+void Player_TakeSnapshot(PLAYER_SNAPSHOT *snapshot);
+
+// Puts the player back to snapshot, as a replay does at a stage start
+// (0x0042A450): moves it there, refreshes its options from the power and
+// places them, Marisa C's focused place on its target, then starts the
+// player on the stage again.
+void Player_RestoreSnapshot(const PLAYER_SNAPSHOT *snapshot);
 
 // Removes both elements and the focus marker, and frees the shot type and
 // the ANM file, which ends the VMs of the bullets and the options.
