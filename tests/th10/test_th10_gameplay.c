@@ -294,6 +294,9 @@ TEST(a_next_stage_starts_on_its_30th_calc_as_the_stage_before_fades)
     // The sprite has run its first frame, the calc that ends the stage and
     // the next stage's first calc.
     CHECK_EQ_INT(Anm_Find(sprite)->time.current, 3);
+    // It shows low in the play area, not where the menus show it.
+    CHECK(Anm_Find(sprite)->pos.x == 224.0f);
+    CHECK(Anm_Find(sprite)->pos.y == 416.0f);
     MenuSetup_Run(30 - g_Gameplay->timer.current);
     // Calcs 0 to 29 run no main enemy, and the stage before fades out.
     CHECK(g_Gameplay->switching);
