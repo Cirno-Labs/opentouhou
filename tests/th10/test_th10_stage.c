@@ -367,6 +367,35 @@ TEST(the_draws_clear_to_the_fog_and_draw_the_quads_in_view)
     M_Teardown();
 }
 
+TEST(a_quad_sits_at_its_place_plus_the_script_position)
+{
+    // clang-format off
+    const M_INSTR script[] = {
+        { 0, STAGE_OP_DIR, 3, { { .f = 0.0f }, { .f = 0.0f }, { .f = 1.0f } } },
+        { 0, STAGE_OP_STOP, 0, {} },
+    };
+    // clang-format on
+    M_Setup("place", script, 2);
+    ANM_VM *const vm = (ANM_VM *)&g_Stage->data.sprites[0];
+    vm->draw_mode = ANM_DRAW_MODE_WORLD;
+    g_Stage->data.objects[0].quads[0].pos = (VEC3) { 10.0f, 20.0f, 30.0f };
+    M_Run(1);
+    // As a script's eased move leaves it.
+    vm->pos = (VEC3) { 5.0f, 6.0f, 7.0f };
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+    // The original writes the place into the offset and keeps the
+    // script's position, which moves the quad from there.
+    CHECK(vm->offset.x == 10.0f && vm->offset.z == 30.0f);
+    CHECK(vm->pos.x == 5.0f && vm->pos.z == 7.0f);
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
+    CHECK(GfxRecorder_Quad(0)->has_world);
+    CHECK(GfxRecorder_Quad(0)->world.m[3][0] == 15.0f);
+    CHECK(GfxRecorder_Quad(0)->world.m[3][2] == 37.0f);
+    M_Teardown();
+}
+
 // Loads and registers stage 1, then stage 2, and starts the fade from one
 // to the other.
 static void M_SetupFade(const char *const case_name)
