@@ -6,15 +6,38 @@
 #include "th10/game_time.h"
 #include "th10/menu.h"
 #include "th10/scene.h"
+#include "th10/scenes/gameplay.h"
 #include "th10/session.h"
 #include "th10/settings.h"
 
 #include "stg/random.h"
 
+#include <string.h>
+
 // The original's main modes, which the scene column holds.
 #define M_MODE_QUIT 3
 #define M_MODE_TITLE 4
 #define M_MODE_GAME 7
+
+// Samples the game's columns, which fields.h lists in a run from stage to
+// faith_decay, and which are 0 outside a game.
+static void M_SampleGame(uint32_t *const row)
+{
+    const size_t count = TH10_COLUMN_faith_decay - TH10_COLUMN_stage + 1;
+    memset(&row[TH10_COLUMN_stage], 0, count * sizeof(*row));
+    if (!Scene_IsOpen(SCENE_GAMEPLAY)) {
+        return;
+    }
+    row[TH10_COLUMN_stage] = (uint32_t)g_Session->run.stage;
+    row[TH10_COLUMN_frame] = (uint32_t)g_Gameplay->timer.current;
+    row[TH10_COLUMN_score] = (uint32_t)g_Session->score.value;
+    row[TH10_COLUMN_lives] = (uint32_t)g_Session->player.lives;
+    row[TH10_COLUMN_power] = (uint32_t)g_Session->player.power;
+    row[TH10_COLUMN_continues] = (uint32_t)g_Session->player.continues;
+    row[TH10_COLUMN_faith] = (uint32_t)g_Session->faith.value;
+    row[TH10_COLUMN_faith_gauge] = (uint32_t)g_Session->faith.gauge.current;
+    row[TH10_COLUMN_faith_decay] = (uint32_t)g_Session->faith.decay;
+}
 
 void Th10Native_Sample(void *const context, uint32_t *const row)
 {
@@ -38,6 +61,7 @@ void Th10Native_Sample(void *const context, uint32_t *const row)
     row[TH10_COLUMN_hints] = (uint32_t)g_Settings->hints;
     row[TH10_COLUMN_bgm_volume] = (uint32_t)g_Settings->bgm_volume;
     row[TH10_COLUMN_se_volume] = (uint32_t)g_Settings->se_volume;
+    M_SampleGame(row);
     row[TH10_COLUMN_game_speed] = State_F32(GameTime_GetSpeed());
     row[TH10_COLUMN_rng_seed] = g_Random->seed;
     row[TH10_COLUMN_rng_generated] = (uint32_t)g_Random->generated;

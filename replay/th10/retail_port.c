@@ -33,6 +33,11 @@ static RETAIL_TITLE *m_HeldTitlePtr = &m_HeldTitle;
 // Tells whether the title came up, from the calc that activates it.
 static bool m_Loaded;
 
+// Set by the game's loading thread as its last step, in place of enabling
+// the game's tasks, which the next calc does: how many calcs the thread
+// takes depends on the machine.
+static volatile LONG m_GameReady;
+
 static bool M_Idle(void *const context)
 {
     return m_Loaded && *RETAIL_MODE_AT == RETAIL_MODE_TITLE;
@@ -56,6 +61,33 @@ static bool M_ActivateTitle(void)
     *flags &= ~(uint32_t)RETAIL_TASK_ACTIVE;
     RETAIL_TITLE_PTR->update_task->flags |= RETAIL_TASK_ACTIVE;
     return true;
+}
+
+// Enables the game's update and draw tasks when its loading thread
+// finished, at the start of a calc, as the thread's last step does.
+static void M_ActivateGame(void)
+{
+    if (InterlockedExchange(&m_GameReady, 0) == 0) {
+        return;
+    }
+    RETAIL_GAME *const game = RETAIL_GAME_PTR;
+    if (game->update_task != nullptr) {
+        game->update_task->flags |= RETAIL_TASK_ACTIVE;
+    }
+    if (game->draw_task != nullptr) {
+        game->draw_task->flags |= RETAIL_TASK_ACTIVE;
+    }
+}
+
+// Tells whether the game loads, which the native port does at once: from
+// the calc that starts its loading thread to the one before the calc that
+// enables its tasks.
+static bool M_IsLoadingGame(void)
+{
+    const volatile RETAIL_GAME *const game = RETAIL_GAME_PTR;
+    return *RETAIL_MODE_AT == RETAIL_MODE_GAME && game != nullptr
+        && ((game->flags & RETAIL_GAME_LOADING) != 0
+            || InterlockedCompareExchange(&m_GameReady, 0, 0) != 0);
 }
 
 // Takes buttons into input as ReadInput does after its read.
@@ -103,17 +135,30 @@ static uint16_t __attribute__((fastcall)) M_ReadInput(const uint32_t set)
 }
 
 // Brackets each calc from the one that activates the title, which also
-// seeds the RNGs. Returns 0 to quit.
+// seeds the RNGs, and skips those of the game's loading. Returns 0 to quit.
 static int __attribute__((stdcall)) M_RunCalcChain(void *const chain)
 {
     m_Loaded = M_ActivateTitle() || m_Loaded;
     if (!m_Loaded) {
         return ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
     }
+    M_ActivateGame();
+    const bool loading = M_IsLoadingGame();
     Retail_StartCalc();
     const int result = ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
-    Retail_EndCalc();
+    if (loading || M_IsLoadingGame()) {
+        Retail_SkipCalc();
+    } else {
+        Retail_EndCalc();
+    }
     return result;
+}
+
+// Takes the place of the game's loading thread's last step for
+// M_ActivateGame. The thread passes the game in EAX, which is not needed.
+static void M_MarkGameReady(void)
+{
+    InterlockedExchange(&m_GameReady, 1);
 }
 #pragma GCC diagnostic pop
 
@@ -164,6 +209,9 @@ static RESULT M_Hook(void *const context)
     MUST(Patch_Value32(
         RETAIL_TITLE_READY_SITE, RETAIL_TITLE_PTR_ADDRESS,
         (uint32_t)(uintptr_t)&m_HeldTitlePtr));
+    MUST(Patch_Call(
+        RETAIL_GAME_READY_CALL, RETAIL_RETIRE_CALLBACKS,
+        (uintptr_t)M_MarkGameReady));
     MUST(Patch_Call(
         RETAIL_RUN_CALC_CHAIN_CALL, RETAIL_RUN_CALC_CHAIN,
         (uintptr_t)M_RunCalcChain));
