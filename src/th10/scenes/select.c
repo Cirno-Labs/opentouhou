@@ -5,6 +5,7 @@
 #include "th10/buttons.h"
 #include "th10/menu.h"
 #include "th10/progress.h"
+#include "th10/screen_effect.h"
 #include "th10/session.h"
 #include "th10/sound.h"
 #include "th10/strings.h"
@@ -367,6 +368,7 @@ static void M_UpdateShotType(void)
             if (!g_Session->run.practice) {
                 Ascii_StartLoadingSprite(
                     M_LOADING_SCRIPT, (VEC3) { 480.0f, 392.0f, 0.0f });
+                ScreenEffect_StartLoadingFade();
             } else {
                 Session_SetShotType(g_Menu->cursor.selection);
                 Menu_Push();
@@ -434,6 +436,7 @@ static void M_UpdatePracticeStage(void)
         if (g_Menu->timer.current == M_LOADING_CALC) {
             Ascii_StartLoadingSprite(
                 M_LOADING_SCRIPT, (VEC3) { 480.0f, 392.0f, 0.0f });
+            ScreenEffect_StartLoadingFade();
         }
         if (g_Menu->timer.current >= M_LAUNCH_CALCS) {
             M_Launch(g_Menu->cursor.selection + 1);

@@ -12,6 +12,8 @@
 
 #define M_CALC_PRIORITY 14
 #define M_DIM_ALPHA 128.0f
+#define M_LOADING_FADE_PRIORITY 0x2b
+#define M_LOADING_FADE_CALCS 32
 
 typedef enum {
     M_AREA_SCREEN,
@@ -290,6 +292,11 @@ void ScreenEffect_FadeOut(
     M_Start(
         M_FadeOut, priority,
         &(M_EFFECT) { .duration = duration, .color = color });
+}
+
+void ScreenEffect_StartLoadingFade(void)
+{
+    ScreenEffect_FadeOut(M_LOADING_FADE_PRIORITY, M_LOADING_FADE_CALCS, 0);
 }
 
 void ScreenEffect_FadeOutPlayArea(

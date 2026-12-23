@@ -17,6 +17,10 @@ void ScreenEffect_FadeInPlayArea(
 // for 2 more.
 void ScreenEffect_FadeOut(int16_t priority, int32_t duration, uint32_t color);
 
+// Fades the whole screen out to black over 32 frames, above the menus,
+// to cover it while the game loads.
+void ScreenEffect_StartLoadingFade(void);
+
 // Fades the play area out to color over duration frames, as
 // ScreenEffect_FadeOut.
 void ScreenEffect_FadeOutPlayArea(

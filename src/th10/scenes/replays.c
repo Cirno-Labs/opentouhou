@@ -5,6 +5,7 @@
 #include "th10/buttons.h"
 #include "th10/menu.h"
 #include "th10/saves.h"
+#include "th10/screen_effect.h"
 #include "th10/session.h"
 #include "th10/sound.h"
 #include "th10/strings.h"
@@ -198,6 +199,7 @@ static CHAIN_STATUS M_Update(void)
         break;
     case M_PHASE_LAUNCH:
         if (g_Menu->timer.current == M_LOADING_CALC) {
+            ScreenEffect_StartLoadingFade();
             Ascii_StartLoadingSprite(
                 M_LOADING_SCRIPT, (VEC3) { 480.0f, 392.0f, 0.0f });
         }
