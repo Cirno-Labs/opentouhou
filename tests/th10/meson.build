@@ -141,7 +141,10 @@ th10_tests = {
     },
     'th10/hint': {},
     'th10/item_pool': {
-      'sources': th10_data + ['th10_anm_builder.c'],
+      'sources': th10_data + [
+        'th10_anm_builder.c',
+        '../gfx_recorder.c',
+      ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th10/laser_pool': {
