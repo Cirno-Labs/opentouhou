@@ -240,7 +240,9 @@ static CHAIN_STATUS M_Update(void)
             g_Session->run.character, g_Session->run.shot_type);
     }
     const float speed = GameTime_GetSpeed();
-    if (m_Gameplay.timer.current >= M_FAITH_DECAY_FRAME) {
+    // The faith holds while a boss is up or a dialogue runs (0x00418190).
+    if (g_EnemyPool->bosses[0] == nullptr && !Gui_IsMsgRunning()
+        && m_Gameplay.timer.current >= M_FAITH_DECAY_FRAME) {
         Session_DecayFaith(speed);
     }
     Hint_CountFrame();
