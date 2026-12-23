@@ -213,16 +213,19 @@ TEST(the_first_stage_caption_shows_outside_replays_before_a_continue)
     M_Setup("gui_first_stage", 0);
     Session_Extend();
     M_Register();
+    Gui_StartStage();
     CHECK(M_HasFirstStageCaption());
     M_Teardown();
     M_Setup("gui_first_stage_replay", 0);
     Session_SetReplay(true);
     M_Register();
+    Gui_StartStage();
     CHECK(!M_HasFirstStageCaption());
     M_Teardown();
     M_Setup("gui_first_stage_continue", 0);
     Session_Continue();
     M_Register();
+    Gui_StartStage();
     CHECK(!M_HasFirstStageCaption());
     M_Teardown();
 }
