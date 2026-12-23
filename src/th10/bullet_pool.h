@@ -267,9 +267,14 @@ void BulletPool_ClearCircle(VEC3 pos, float radius);
 // ITEM_CANCEL for each that is in the play area.
 void BulletPool_ClearCircleToItems(VEC3 pos, float radius);
 
-// Sets the rectangle of BulletPool_ClearRectToItems.
+// Sets the rectangle of BulletPool_ClearRect and
+// BulletPool_ClearRectToItems.
 void BulletPool_SetClearRect(VEC3 center, VEC3 size);
 
 // Frees the bullets whose boxes touch the clear rectangle, each with the
-// clear effect and an ITEM_CANCEL.
+// clear effect.
+void BulletPool_ClearRect(void);
+
+// Frees the bullets as BulletPool_ClearRect does, each with an
+// ITEM_CANCEL.
 void BulletPool_ClearRectToItems(void);

@@ -139,6 +139,8 @@
     X(SET_INVULNERABLE_TIMER, 0x14f, SetInvulnerableTimer,-1)         \
     X(PLAY_SOUND,             0x150, PlaySound,           -1)         \
     X(SCREEN_EFFECT,          0x151, ShakeScreen,         -1)         \
+    X(START_MSG,              0x152, StartMsg,            -1)         \
+    X(WAIT_MSG,               0x153, WaitMsg,             -1)         \
     X(WAIT_BOSS_CLEAR,        0x154, WaitBossClear,       -1)         \
     X(SET_TIME_CALLBACK,      0x155, SetTimeCallback,     1)          \
     X(SPELL_START,            0x156, StartSpell,          -1)         \
@@ -204,8 +206,6 @@
 // is set.
 // clang-format off
 #define ECL_PENDING_OPS(X)                                            \
-    X(STAGE_CLEAR_BONUS,         0x152, -1)                           \
-    X(WAIT_DIALOGUE,             0x153, -1)                           \
     X(SELECT_BY_RANK_FLOAT_3,    0x15d, -1)                           \
     X(SELECT_BY_RANK_FLOAT_5,    0x15e, -1)                           \
     X(LERP_BY_RANK_FLOAT,        0x15f, -1)                           \

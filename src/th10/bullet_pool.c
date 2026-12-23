@@ -897,7 +897,9 @@ void BulletPool_SetClearRect(const VEC3 center, const VEC3 size)
     m_Pool.clear_size = size;
 }
 
-void BulletPool_ClearRectToItems(void)
+// Frees the bullets whose boxes touch the clear rectangle, each with the
+// clear effect, and with items an ITEM_CANCEL.
+static void M_ClearRect(const bool items)
 {
     const VEC3 half = Vec3_Scale(m_Pool.clear_size, 0.5f);
     const VEC3 low = Vec3_Sub(m_Pool.clear_center, half);
@@ -913,8 +915,20 @@ void BulletPool_ClearRectToItems(void)
             && bullet->pos.y + half_h > low.y
             && bullet->pos.y - half_h < high.y) {
             bullet->removed = true;
-            M_DropItem(bullet->pos);
+            if (items) {
+                M_DropItem(bullet->pos);
+            }
             M_SpawnEffect(M_CLEAR_SCRIPT, bullet->pos);
         }
     }
+}
+
+void BulletPool_ClearRect(void)
+{
+    M_ClearRect(false);
+}
+
+void BulletPool_ClearRectToItems(void)
+{
+    M_ClearRect(true);
 }
