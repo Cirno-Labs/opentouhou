@@ -24,13 +24,16 @@ if host_machine.system() == 'windows'
       'test_retail_direct3d9.c',
       'fakes/iat.c',
       '../../replay/retail/direct3d9.c',
+      '../../replay/retail/fvf_dump.c',
       '../../replay/retail/pixels.c',
       '../../replay/retail/window.c',
+      '../../replay/harness/draw_dump.c',
       implicit_include_directories: false,
       link_with: [test_lib],
       dependencies: [core_dep, sdl3, cc.find_library('user32')],
     ),
     suite: 'unit',
+    env: { 'TEST_DIR': tests_tmp / 'retail_direct3d9' },
   )
   test(
     'replay/retail/pixels',

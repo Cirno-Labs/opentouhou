@@ -4,9 +4,9 @@
 #include "core/image.h"
 
 #include <windows.h>
+#include <stdio.h>
 
-// Hooks a Direct3D 9 program as direct3d8.h hooks a Direct3D 8 one, without
-// draw dumps.
+// Hooks a Direct3D 9 program as direct3d8.h hooks a Direct3D 8 one.
 
 // Declares IDirect3DDevice9 alone, since d3d8.h and d3d9.h clash.
 typedef struct IDirect3DDevice9 IDirect3DDevice9;
@@ -20,6 +20,10 @@ bool Direct3d9_Install(
 // Makes the devices draw, or drop every draw, clear and presentation until
 // the next call. They draw from Direct3d9_Install on.
 void Direct3d9_SetDrawing(bool draw);
+
+// Writes each draw of the devices to file, as replay/harness/draw_dump.h
+// does, from 0 on, until the next call; nullptr writes none.
+void Direct3d9_DumpDraws(FILE *file);
 
 // Controls whether the devices forward Present to the real one. Enabled
 // by default.

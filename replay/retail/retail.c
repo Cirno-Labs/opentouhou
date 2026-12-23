@@ -119,6 +119,7 @@ static int M_Close(const bool completed)
 static void M_RestartDump(void)
 {
     Direct3d8_DumpDraws(nullptr);
+    Direct3d9_DumpDraws(nullptr);
     if (m_Retail.dump != nullptr) {
         const bool closed = fclose(m_Retail.dump) == 0;
         m_Retail.dump = nullptr;
@@ -133,6 +134,7 @@ static void M_RestartDump(void)
     m_Retail.dump = fopen(path, "w");
     M_Check(m_Retail.dump != nullptr ? OK : FAIL("Cannot write %s", path));
     Direct3d8_DumpDraws(m_Retail.dump);
+    Direct3d9_DumpDraws(m_Retail.dump);
 }
 
 // Draws or drops the draws of the devices of either Direct3D.

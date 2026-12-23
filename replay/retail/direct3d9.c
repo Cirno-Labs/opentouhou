@@ -3,6 +3,7 @@
 
 #include "replay/retail/direct3d9.h"
 
+#include "replay/retail/fvf_dump.h"
 #include "replay/retail/iat.h"
 #include "replay/retail/pixels.h"
 #include "replay/retail/window.h"
@@ -27,6 +28,9 @@ static struct {
     UINT copy_width;
     UINT copy_height;
     D3DFORMAT copy_format;
+    // The file and count of the draws being dumped.
+    FILE *dump;
+    int32_t dumped;
     HRESULT(STDMETHODCALLTYPE *create_device)(
         IDirect3D9 *, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS *,
         IDirect3DDevice9 **);
@@ -66,10 +70,93 @@ static HRESULT STDMETHODCALLTYPE M_Clear(
         : D3D_OK;
 }
 
+// Reads the vertex format, the transforms, the texture factor and the first
+// texture stage's color and alpha operations into state, its matrices into
+// matrices.
+static void M_ReadState(
+    IDirect3DDevice9 *const device, D3DMATRIX matrices[3],
+    FVF_DUMP_STATE *const state)
+{
+    IDirect3DDevice9Vtbl *const vtbl = device->lpVtbl;
+    DWORD fvf = 0;
+    DWORD factor = 0;
+    DWORD color[3] = {};
+    DWORD alpha[3] = {};
+    vtbl->GetFVF(device, &fvf);
+    vtbl->GetTransform(device, D3DTS_WORLD, &matrices[0]);
+    vtbl->GetTransform(device, D3DTS_VIEW, &matrices[1]);
+    vtbl->GetTransform(device, D3DTS_PROJECTION, &matrices[2]);
+    vtbl->GetRenderState(device, D3DRS_TEXTUREFACTOR, &factor);
+    vtbl->GetTextureStageState(device, 0, D3DTSS_COLOROP, &color[0]);
+    vtbl->GetTextureStageState(device, 0, D3DTSS_COLORARG1, &color[1]);
+    vtbl->GetTextureStageState(device, 0, D3DTSS_COLORARG2, &color[2]);
+    vtbl->GetTextureStageState(device, 0, D3DTSS_ALPHAOP, &alpha[0]);
+    vtbl->GetTextureStageState(device, 0, D3DTSS_ALPHAARG1, &alpha[1]);
+    vtbl->GetTextureStageState(device, 0, D3DTSS_ALPHAARG2, &alpha[2]);
+    state->fvf = fvf;
+    state->world = &matrices[0]._11;
+    state->view = &matrices[1]._11;
+    state->projection = &matrices[2]._11;
+    state->factor = factor;
+    for (int32_t i = 0; i < 3; i++) {
+        state->color[i] = color[i];
+        state->alpha[i] = alpha[i];
+    }
+}
+
+// Writes a draw with the device's state, and the vertices of data when it
+// is not nullptr.
+static void M_Dump(
+    IDirect3DDevice9 *const device, const D3DPRIMITIVETYPE type,
+    const UINT count, const void *const data, const UINT stride)
+{
+    FILE *const file = m_Direct3d9.dump;
+    if (file == nullptr) {
+        return;
+    }
+    D3DMATRIX matrices[3] = {};
+    FVF_DUMP_STATE state = {};
+    M_ReadState(device, matrices, &state);
+    FvfDump_Draw(file, m_Direct3d9.dumped++, &state, type, count, data, stride);
+}
+
+// Dumps a draw from the vertex buffer of stream 0, locked to read; one
+// that does not lock dumps without its vertices.
+static void M_DumpStream(
+    IDirect3DDevice9 *const device, const D3DPRIMITIVETYPE type,
+    const UINT start, const UINT count)
+{
+    if (m_Direct3d9.dump == nullptr) {
+        return;
+    }
+    IDirect3DVertexBuffer9 *buffer = nullptr;
+    UINT offset = 0;
+    UINT stride = 0;
+    void *data = nullptr;
+    if (FAILED(device->lpVtbl->GetStreamSource(
+            device, 0, &buffer, &offset, &stride))
+        || buffer == nullptr) {
+        M_Dump(device, type, count, nullptr, 0);
+        return;
+    }
+    const UINT first = offset + start * stride;
+    const UINT bytes = FvfDump_VertexCount(type, count) * stride;
+    if (FAILED(buffer->lpVtbl->Lock(
+            buffer, first, bytes, &data, D3DLOCK_READONLY))) {
+        data = nullptr;
+    }
+    M_Dump(device, type, count, data, stride);
+    if (data != nullptr) {
+        buffer->lpVtbl->Unlock(buffer);
+    }
+    buffer->lpVtbl->Release(buffer);
+}
+
 static HRESULT STDMETHODCALLTYPE M_DrawPrimitive(
     IDirect3DDevice9 *const device, const D3DPRIMITIVETYPE type,
     const UINT start, const UINT count)
 {
+    M_DumpStream(device, type, start, count);
     return m_Direct3d9.draw
         ? m_Direct3d9.real_draw_primitive(device, type, start, count)
         : D3D_OK;
@@ -80,6 +167,7 @@ static HRESULT STDMETHODCALLTYPE M_DrawIndexedPrimitive(
     const UINT min_index, const UINT vertices, const UINT start,
     const UINT count)
 {
+    M_Dump(device, type, count, nullptr, 0);
     return m_Direct3d9.draw
         ? m_Direct3d9.real_draw_indexed_primitive(
               device, type, base, min_index, vertices, start, count)
@@ -90,6 +178,7 @@ static HRESULT STDMETHODCALLTYPE M_DrawPrimitiveUP(
     IDirect3DDevice9 *const device, const D3DPRIMITIVETYPE type,
     const UINT count, const void *const data, const UINT stride)
 {
+    M_Dump(device, type, count, data, stride);
     return m_Direct3d9.draw
         ? m_Direct3d9.real_draw_primitive_up(device, type, count, data, stride)
         : D3D_OK;
@@ -101,6 +190,7 @@ static HRESULT STDMETHODCALLTYPE M_DrawIndexedPrimitiveUP(
     const void *const indices, const D3DFORMAT format, const void *const data,
     const UINT stride)
 {
+    M_Dump(device, type, count, nullptr, 0);
     return m_Direct3d9.draw //
         ? m_Direct3d9.real_draw_indexed_primitive_up(
               device, type, min_index, vertices, count, indices, format, data,
@@ -168,6 +258,12 @@ static IDirect3D9 *WINAPI M_Direct3DCreate9(const UINT sdk_version)
 void Direct3d9_SetDrawing(const bool draw)
 {
     m_Direct3d9.draw = draw;
+}
+
+void Direct3d9_DumpDraws(FILE *const file)
+{
+    m_Direct3d9.dump = file;
+    m_Direct3d9.dumped = 0;
 }
 
 void Direct3d9_SetPresenting(const bool present)

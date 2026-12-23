@@ -551,8 +551,9 @@ world, view and projection, and its vertices as position and texture
 coordinates, every float as its bits in hex, then the diffuse color as
 ARGB in hex (`ffffffff` for a vertex without one). The port writes its quads,
 with `world none` where it has none; the original writes each
-`DrawPrimitiveUP` with the transforms set at the time, and its other
-draws without vertices. The original also writes a `stage` line per
+`DrawPrimitiveUP` with the transforms set at the time, under Direct3D 9
+also each `DrawPrimitive` from a vertex buffer that locks to read, and
+its other draws without vertices. The original also writes a `stage` line per
 draw: the texture factor as ARGB, then the operation and two arguments
 of the first texture stage's color and alpha as the `D3DTOP_*` and
 `D3DTA_*` values in hex, which give the color of a draw whose vertices
