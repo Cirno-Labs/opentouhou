@@ -129,8 +129,9 @@ void Gui_UpdateScore(void);
 // stage.
 GUI_RESULT Gui_Update(void);
 
-// Frees the parts of the interface that a cleared stage owns: its logo ANM
-// and its dialogue file. The rest stays for the next stage.
+// Frees the parts of the interface that a cleared stage owns: its logo
+// ANM, its dialogue file and the sprites of a dialogue still running. The
+// rest stays for the next stage.
 void Gui_EndStage(void);
 
 // Loads the interface of a next stage after Gui_EndStage: the logo ANM and
