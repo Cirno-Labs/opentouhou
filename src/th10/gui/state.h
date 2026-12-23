@@ -115,11 +115,8 @@ extern const GUI *const g_Gui;
 
 // Adds the update element (priority 24), which runs Gui_Update. Adding
 // loads front.anm, the stage's logo ANM and the dialogue file of
-// g_Session's stage and character, sets up the panel from g_Session, and
-// spawns the frame around the play area, the stage logo (a practice run
-// spawns a caption instead), the first stage's caption outside replays
-// before any continue, and the difficulty caption on layer 15. A missing
-// file or a dialogue file that GuiMsg_Load rejects fails the add.
+// g_Session's stage and character and sets up the panel from g_Session. A
+// missing file or a dialogue file that GuiMsg_Load rejects fails the add.
 RESULT Gui_Register(void);
 
 // Lets the score shown climb to the score a frame, which raises the high
@@ -147,8 +144,11 @@ void Gui_EndStage(void);
 // Gui_Register does.
 RESULT Gui_LoadStage(void);
 
-// Spawns the captions of a next stage after Gui_LoadStage, as Gui_Register
-// does, but for the frame around the play area, which stays.
+// Spawns the captions of a stage on layer 15, as the stage's first calc
+// does (0x00413bc0 from 0x00418190): the frame around the play area once
+// for the run, the stage logo (a practice run spawns a caption instead),
+// the first stage's caption outside replays before any continue, and the
+// difficulty caption.
 void Gui_StartStage(void);
 
 // Sends the spell card's caption, and its children, interrupt 1, which

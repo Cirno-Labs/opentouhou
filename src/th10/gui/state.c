@@ -787,7 +787,6 @@ RESULT Gui_Register(void)
     m_Gui.boss.shown_seconds = -1;
     FrameTimer_Reset(&m_Gui.timer);
     Gui_StartPanel();
-    M_SpawnCaptions();
     Chain_InitElem(&m_CalcElem, M_Update, nullptr);
     return Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY);
 }
