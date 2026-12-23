@@ -137,6 +137,11 @@ void Saves_ScanReplays(void);
 // Returns numbered replay slot slot, from 0.
 const SAVED_REPLAY *Saves_GetSlot(int32_t slot);
 
+// Sets the date, in seconds since 1970, that new high scores record. The
+// program sets it once as it starts; Saves_Free clears it.
+void Saves_SetDate(uint32_t date);
+uint32_t Saves_GetDate(void);
+
 // Fills records and settings with the defaults of a new file
 // (Saves_ResetScoreFile) and draws the random words of settings from the
 // gameplay RNG, then reads scoreth10.dat, as the simulation last saved it

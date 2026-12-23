@@ -12,6 +12,16 @@ typedef struct {
     SCORE_SETTINGS settings;
 } PROGRESS;
 
+// Holds a high score list, best first, as a record holds it.
+typedef struct {
+    HIGH_SCORE entries[HIGH_SCORE_LIST_SIZE];
+} HIGH_SCORE_LIST;
+
+// Holds the name typed last, eight CP932 bytes and a NUL.
+typedef struct {
+    uint8_t name[HIGH_SCORE_NAME_BYTES];
+} LAST_NAME;
+
 extern const PROGRESS *const g_Progress;
 
 // Clears every record, as before the title's loading loads scoreth10.dat.
@@ -50,6 +60,16 @@ bool Progress_MarkEnding(int32_t character, int32_t shot_type, bool good);
 // Returns whether any shot saw its good ending, which lets the skip
 // button speed up the staff roll.
 bool Progress_HasSeenGoodEnding(void);
+
+// Writes lists over the high scores of every record and last_name over
+// the last name typed, then queues them as Progress_Save does.
+void Progress_SaveHighScoreLists(
+    const HIGH_SCORE_LIST lists[DIFFICULTY_COUNT][SCORE_SHOT_SLOT_COUNT],
+    const LAST_NAME *last_name);
+
+// Keeps the run's score as the best of its practice stage when it is
+// higher.
+void Progress_KeepPracticeScore(void);
 
 // Records that track bgm played. Ignores a number past SCORE_BGM_COUNT.
 void Progress_MarkBgmHeard(int32_t bgm);

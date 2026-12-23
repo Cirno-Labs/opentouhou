@@ -1,5 +1,7 @@
 #include "th10/progress.h"
 
+#include "th10/session.h"
+
 #include <string.h>
 
 // The counts at which a record's plays and played calcs stop.
@@ -68,6 +70,43 @@ void Progress_OpenAllPractice(void)
                 record->practice[d][s].open = true;
             }
         }
+    }
+}
+
+static SCORE_RECORD *M_GetRunRecord(void)
+{
+    const int32_t shot =
+        g_Session->run.character * SHOT_TYPE_COUNT + g_Session->run.shot_type;
+    return &m_Progress.records[shot];
+}
+
+void Progress_SaveHighScoreLists(
+    const HIGH_SCORE_LIST lists[DIFFICULTY_COUNT][SCORE_SHOT_SLOT_COUNT],
+    const LAST_NAME *const last_name)
+{
+    for (int32_t shot = 0; shot < SCORE_SHOT_SLOT_COUNT; shot++) {
+        SCORE_RECORD *const record = &m_Progress.records[shot];
+        for (int32_t difficulty = 0; difficulty < DIFFICULTY_COUNT;
+             difficulty++) {
+            const HIGH_SCORE *const list = lists[difficulty][shot].entries;
+            memcpy(
+                record->high_scores[difficulty], list,
+                sizeof(record->high_scores[difficulty]));
+        }
+    }
+    memcpy(
+        m_Progress.settings.last_name, last_name->name,
+        sizeof(m_Progress.settings.last_name));
+    Progress_Save();
+}
+
+void Progress_KeepPracticeScore(void)
+{
+    SCORE_RECORD *const record = M_GetRunRecord();
+    PRACTICE_SCORE *const best =
+        &record->practice[g_Session->run.difficulty][g_Session->run.stage - 1];
+    if (g_Session->score.value > best->score) {
+        best->score = g_Session->score.value;
     }
 }
 
