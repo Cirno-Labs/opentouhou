@@ -135,6 +135,10 @@ RESULT LaserPool_Register(void);
 // Removes the elements and frees the lasers.
 void LaserPool_Remove(void);
 
+// Frees every laser at once, without its cancel, as a next stage starts.
+// The ids go on from the last one.
+void LaserPool_Reset(void);
+
 // Spawns a laser at the end of the list. Returns its id, or 0 with
 // LASER_COUNT lasers already there.
 int32_t LaserPool_Spawn(const LASER_SPAWN *spawn);

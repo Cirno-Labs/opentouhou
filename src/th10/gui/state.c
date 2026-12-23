@@ -808,12 +808,21 @@ void Gui_EndStage(void)
     Anm_Free(GUI_LOGO_SLOT);
 }
 
-RESULT Gui_StartStage(void)
+RESULT Gui_LoadStage(void)
 {
     MUST(M_LoadStage());
     FrameTimer_Reset(&m_Gui.timer);
-    M_SpawnCaptions();
     return OK;
+}
+
+void Gui_StartStage(void)
+{
+    M_SpawnCaptions();
+}
+
+void Gui_EndCaption(void)
+{
+    Anm_Interrupt(m_Gui.caption, M_LEAVE_INTERRUPT);
 }
 
 void Gui_Remove(void)
