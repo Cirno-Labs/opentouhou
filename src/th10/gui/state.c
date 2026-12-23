@@ -376,16 +376,23 @@ static bool M_Wait(const GUI_MSG_INSTR *const instr)
     return false;
 }
 
-static void M_EndMsg(void)
+// Removes the dialogue's portraits, text box, lines and boss title, as
+// the original frees its running dialogue (0x004136C0).
+static void M_RemoveMsgSprites(void)
 {
-    Gui_SetProgress(0);
-    m_Gui.msg.script = nullptr;
     Anm_Remove(&m_Gui.msg.portraits[GUI_MSG_SIDE_PLAYER]);
     Anm_Remove(&m_Gui.msg.portraits[GUI_MSG_SIDE_BOSS]);
     Anm_Remove(&m_Gui.msg.text_box);
     Anm_Remove(&m_Gui.msg.lines[0]);
     Anm_Remove(&m_Gui.msg.lines[1]);
     Anm_Remove(&m_Gui.msg.boss_title);
+}
+
+static void M_EndMsg(void)
+{
+    Gui_SetProgress(0);
+    m_Gui.msg.script = nullptr;
+    M_RemoveMsgSprites();
 }
 
 // Gives the bonus of a clear of the game or of Extra: 1000 points for
@@ -837,6 +844,7 @@ GUI_RESULT Gui_Update(void)
 
 void Gui_EndStage(void)
 {
+    M_RemoveMsgSprites();
     GuiMsg_Free(&m_Msg);
     m_Gui.msg.script = nullptr;
     Anm_Free(GUI_LOGO_SLOT);

@@ -488,6 +488,28 @@ TEST(the_lines_come_from_text_anm_placed_by_their_offset)
     M_Teardown();
 }
 
+TEST(the_end_of_a_stage_removes_a_running_dialogue)
+{
+    TH10_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Value(&b, 0, GUI_MSG_OP_WAIT, 1000);
+    MsgBuilder_Instr(&b, 1, GUI_MSG_OP_END, nullptr, 0);
+    M_SetupMsg("gui_msg_end_stage", 0, &b, "st01_00.msg");
+    CHECK(Result_Log(Anm_LoadCached(M_TEXT_SLOT, "text.anm"), LOG_LEVEL_ERROR));
+    M_Register();
+    CHECK(Result_Log(Gui_StartMsg(0), LOG_LEVEL_ERROR));
+    M_UpdateMsg((BUTTONS_SAMPLE) {});
+    const ANM_ID line = g_Gui->msg.lines[0];
+    CHECK(Anm_Find(line) != nullptr);
+    Gui_EndStage();
+    Anm_UpdatePrimary();
+    Anm_UpdateSecondary();
+    CHECK(Anm_Find(line) == nullptr);
+    CHECK_EQ_INT(g_Gui->msg.lines[0], 0);
+    CHECK_EQ_INT(g_Gui->msg.lines[1], 0);
+    M_Teardown();
+}
+
 TEST(a_next_stage_keeps_the_stage_clear_caption)
 {
     // Reimu's stage 2 file is there for the next stage's interface.
