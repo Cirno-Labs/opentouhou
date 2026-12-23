@@ -112,6 +112,7 @@ void Session_SetPractice(bool practice);
 void Session_SetStage(int32_t stage);
 void Session_SetReplay(bool in_replay);
 void Session_SetDemo(bool in_demo);
+void Session_SetPracticeLives(int32_t lives);
 
 // Returns the files and songs of run.stage.
 const SESSION_STAGE_ROUTE *Session_GetRoute(void);

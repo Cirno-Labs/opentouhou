@@ -3,6 +3,7 @@
 #include "replay/th10/addresses.h"
 #include "replay/th10/harness.h"
 #include "replay/th10/retail_state.h"
+#include "th10/buttons.h"
 
 #include "core/base/utils.h"
 
@@ -37,6 +38,10 @@ static bool m_Loaded;
 // the game's tasks, which the next calc does: how many calcs the thread
 // takes depends on the machine.
 static volatile LONG m_GameReady;
+
+// Holds the script word of this frame, whose digit keys the practice
+// select reads from the keyboard.
+static uint32_t m_Word;
 
 static bool M_Idle(void *const context)
 {
@@ -129,9 +134,25 @@ static uint32_t M_ReadHeld(void)
 // Gives the frame's buttons to the menus' input.
 static uint16_t __attribute__((fastcall)) M_ReadInput(const uint32_t set)
 {
-    const uint16_t buttons = (uint16_t)Retail_Buttons(M_ReadHeld);
+    m_Word = Retail_Buttons(M_ReadHeld);
+    const uint16_t buttons = (uint16_t)m_Word;
     M_Take(&RETAIL_MENU_INPUT_AT[set], buttons);
     return buttons;
+}
+
+// Gives the practice select the digit keys of the frame's word as
+// DirectInput scan codes: DIK_1 is 2.
+static int __attribute__((fastcall)) M_UpdateKeyboardState(
+    void *, uint8_t *const destination)
+{
+    memset(destination, 0, 256);
+#define M_DIGIT(field_, bit_, digit_)                                          \
+    if ((m_Word & (bit_)) != 0) {                                              \
+        destination[1 + (digit_)] = 0x80;                                      \
+    }
+    BUTTONS_DIGITS(M_DIGIT)
+#undef M_DIGIT
+    return 1;
 }
 
 // Brackets each calc from the one that activates the title, which also
@@ -217,6 +238,9 @@ static RESULT M_Hook(void *const context)
         (uintptr_t)M_RunCalcChain));
     MUST(Patch_Call(
         RETAIL_ADD_FPS_CALL, RETAIL_ADD_FORMATTED_MARKED, (uintptr_t)M_AddFps));
+    MUST(Patch_Call(
+        RETAIL_PRACTICE_KEYBOARD_CALL, RETAIL_UPDATE_KEYBOARD_STATE,
+        (uintptr_t)M_UpdateKeyboardState));
     return Patch_Call(
         RETAIL_READ_INPUT_CALL, RETAIL_READ_INPUT, (uintptr_t)M_ReadInput);
 }

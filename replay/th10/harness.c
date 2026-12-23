@@ -8,6 +8,8 @@ static const BINDING m_Bindings[] = {
 #define M_BINDING(name, mask, ...) { #name, mask, nullptr, 0 },
 #define M_STICK(...)
     BUTTONS_ACTIONS(M_BINDING, M_STICK)
+    // The digit keys, after the buttons.
+    BUTTONS_DIGITS(M_BINDING)
 #undef M_BINDING
 #undef M_STICK
 };

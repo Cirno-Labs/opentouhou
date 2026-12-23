@@ -214,3 +214,8 @@ void Session_AddRank(const int32_t delta)
         m_Session.rank = -M_RANK_LIMIT;
     }
 }
+
+void Session_SetPracticeLives(const int32_t lives)
+{
+    m_Session.run.practice_lives = lives;
+}
