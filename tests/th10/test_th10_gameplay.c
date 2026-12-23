@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/th10/th10_menu_setup.h"
 #include "th10/anm.h"
+#include "th10/ascii.h"
 #include "th10/enemy/pool.h"
 #include "th10/menu.h"
 #include "th10/progress.h"
@@ -60,6 +61,29 @@ TEST(start_on_easy_opens_stage_1_with_a_new_game)
     CHECK_EQ_INT(g_Session->faith.value, SESSION_FAITH_MIN);
     CHECK_EQ_INT(g_Session->faith.decay, 9);
     CHECK_EQ_INT(Progress_GetRecord(CHARACTER_REIMU, 0)->play_count, 1);
+    MenuSetup_Stop();
+}
+
+TEST(the_first_calc_of_the_stage_removes_the_loading_sprite)
+{
+    MenuSetup_Start("loading_sprite");
+    MenuSetup_OpenMenu();
+    MenuSetup_Choose(M_ENTRY_START);
+    MenuSetup_PressTo(m_Shoot, MENU_SCREEN_CHARACTER);
+    MenuSetup_PressTo(m_Shoot, MENU_SCREEN_SHOT_TYPE);
+    MenuSetup_Press(m_Shoot);
+    ANM_ID sprite = 0;
+    for (int32_t i = 0; i < M_LAUNCH_TICKS && !Scene_IsOpen(SCENE_GAMEPLAY);
+         i++) {
+        MenuSetup_Run(1);
+        if (g_AsciiText->loading_sprite != 0) {
+            sprite = g_AsciiText->loading_sprite;
+        }
+    }
+    CHECK(sprite != 0);
+    MenuSetup_Run(1);
+    CHECK_EQ_INT(g_AsciiText->loading_sprite, 0);
+    CHECK(Anm_Find(sprite) == nullptr);
     MenuSetup_Stop();
 }
 
