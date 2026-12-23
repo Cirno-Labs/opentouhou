@@ -18,7 +18,8 @@ typedef struct {
     // difference a frame, at most 580958, in units of ten points.
     int32_t displayed_score;
     int32_t score_velocity;
-    int32_t previous_high_score; // as the last frame from 20 kept it
+    // The high score of the last frame, tracked from frame 20 on.
+    int32_t previous_high_score;
     FRAME_TIMER timer; // counts the frames since the stage loaded
     ANM_ID banner; // the extend or full power banner, 0 for none
 } GUI;
@@ -27,9 +28,9 @@ extern const GUI *const g_Gui;
 
 // Adds the update element (priority 24), which runs Gui_Update. Adding
 // loads front.anm and the stage's logo ANM, sets up the panel from
-// g_Session, and spawns the frame around the play area, the stage logo
-// (in practice, its caption), the first stage's caption before any extend or
-// continue, and the difficulty caption on layer 15. A missing
+// g_Session, and spawns the frame around the play area, the stage logo (a
+// practice run spawns a caption instead), the first stage's caption before
+// any extend or continue, and the difficulty caption on layer 15. A missing
 // file fails the add.
 RESULT Gui_Register(void);
 
