@@ -252,7 +252,7 @@ const ANM_STAGE_VIEW *Anm_GetStageView(void);
 void Anm_RenewPresentation(ANM_VM *vm);
 
 // Sets vm up as new, keeping its offset and layer: white, unscaled, shown
-// and visible, with no script.
+// and visible, drawing from the game's generator, with no script.
 void Anm_InitVm(ANM_VM *vm);
 
 // Like Anm_StartScript, without the reset: vm keeps its other state.
