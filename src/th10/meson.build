@@ -15,6 +15,7 @@ th10_lib = static_library(
   'enemy/ecl/file.c',
   'enemy/ecl/move.c',
   'enemy/ecl/self.c',
+  'enemy/ecl/shots.c',
   'enemy/ecl/spawn.c',
   'enemy/ecl/vars.c',
   'enemy/ecl/vm.c',

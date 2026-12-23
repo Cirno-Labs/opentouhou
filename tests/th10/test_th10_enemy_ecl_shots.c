@@ -1,0 +1,231 @@
+#include "tests/gfx_recorder.h"
+#include "tests/test.h"
+#include "tests/test_dir.h"
+#include "tests/th10/th10_anm_builder.h"
+#include "tests/th10/th10_data.h"
+#include "tests/th10/th10_ecl_builder.h"
+#include "th10/anm.h"
+#include "th10/bullet_pool.h"
+#include "th10/data.h"
+#include "th10/enemy/ecl/file.h"
+#include "th10/enemy/ecl/vars.h"
+#include "th10/enemy/pool.h"
+#include "th10/game_time.h"
+#include "th10/session.h"
+
+#include "core/base/memory.h"
+#include "core/math/common.h"
+#include "stg/chain.h"
+
+#include <math.h>
+
+#define M_SPRITE 3
+#define M_STOP 63
+
+static const TH10_DATA_FILE m_Version = { "th10_0100a.ver", "0100a" };
+static uint8_t m_Bytes[4096] = {};
+static char *m_Directory;
+
+// Registers the bullet and enemy pools with a bullet.anm whose script 0
+// stops on an 8 by 8 sprite, and an ECL file of subs, and spawns an enemy
+// at (0, 100) running main.
+static ENEMY *M_Spawn(
+    const char *const case_name, const TH10_ECL_INSTR *const main,
+    const int32_t count)
+{
+    static ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 64, 64, "@");
+    AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 8.0f, 8.0f);
+    const int32_t script = AnmBuilder_BeginScript(anm, 0);
+    const uint32_t sprite = 0;
+    AnmBuilder_Instr(anm, script, M_SPRITE, 0, 0, &sprite, 1);
+    AnmBuilder_Instr(anm, script, M_STOP, 0, 0, nullptr, 0);
+    AnmBuilder_End(anm, script);
+    m_Directory = TestDir_Prepare(case_name);
+    Th10Data_WriteArchive(m_Directory, &m_Version, 1);
+    AnmBuilder_WriteFile(&builder, m_Directory, "bullet.anm");
+    const TH10_ECL_SUB subs[] = { { "main", main, count } };
+    Th10Data_WriteFile(
+        m_Directory, "stage01.ecl", m_Bytes,
+        Th10Ecl_Build(m_Bytes, sizeof(m_Bytes), nullptr, 0, subs, 1));
+    GfxRecorder_Start();
+    CHECK(Result_Log(Th10Data_Mount(m_Directory), LOG_LEVEL_ERROR));
+    GameTime_Resume();
+    Anm_Init(&g_HeapAllocator);
+    Chain_Init();
+    CHECK(Result_Log(BulletPool_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(EnemyPool_Register(1), LOG_LEVEL_ERROR));
+    const ENEMY_SPAWN spawn = { .pos = { 0.0f, 100.0f, 0.0f } };
+    return EnemyPool_Spawn(&spawn, EnemyEcl_FindSub("main"));
+}
+
+static void M_Teardown(void)
+{
+    EnemyPool_Remove();
+    BulletPool_Remove();
+    Chain_Shutdown();
+    Anm_Shutdown();
+    Th10Data_Unmount();
+    GfxRecorder_Stop();
+    Mem_Free(m_Directory);
+}
+
+static TH10_ECL_INSTR M_Int3(
+    const int16_t opcode, const int32_t a, const int32_t b, const int32_t c)
+{
+    return (TH10_ECL_INSTR) {
+        .opcode = opcode,
+        .arg_count = 3,
+        .word_count = 3,
+        .words = { { a }, { b }, { c } },
+    };
+}
+
+static TH10_ECL_INSTR M_IntFloat2(
+    const int16_t opcode, const int32_t a, const float b, const float c)
+{
+    TH10_ECL_INSTR instr = M_Int3(opcode, a, 0, 0);
+    instr.words[1].f = b;
+    instr.words[2].f = c;
+    return instr;
+}
+
+static const TH10_ECL_INSTR m_Wait = {
+    .opcode = ECL_OP_WAIT,
+    .arg_count = 1,
+    .word_count = 1,
+    .words = { { 1000 } },
+};
+
+// Ends a sub after m_Wait, so the VM never runs past its last instruction.
+static const TH10_ECL_INSTR m_Delete = { .opcode = ECL_OP_DELETE };
+
+static int32_t M_Count(void)
+{
+    int32_t count = 0;
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        count += g_BulletPool->bullets[i].state != BULLET_FREE;
+    }
+    return count;
+}
+
+TEST(fire_shoots_the_set_up_pattern_from_the_offset)
+{
+    const TH10_ECL_INSTR main[] = {
+        M_Int3(ECL_OP_RESET_SHOOTER, 0, 0, 0),
+        M_Int3(ECL_OP_SET_SHOT_COUNT, 0, 4, 2),
+        M_Int3(ECL_OP_SET_SHOT_AIM, 0, BULLET_AIM_RING, 0),
+        M_IntFloat2(ECL_OP_SET_SHOT_SPEED, 0, 3.0f, 1.0f),
+        M_IntFloat2(ECL_OP_SET_SHOT_ANGLE, 0, 0.25f, 0.0f),
+        M_IntFloat2(ECL_OP_SET_SHOT_OFFSET, 0, 0.0f, 10.0f),
+        M_Int3(ECL_OP_FIRE, 0, 0, 0),
+        m_Wait,
+        m_Delete,
+    };
+    M_Spawn("th10/enemy/ecl/shots/fire", main, 9);
+    CHECK_EQ_INT(M_Count(), 8);
+    const BULLET *const bullet = &g_BulletPool->bullets[0];
+    CHECK(fabsf(bullet->angle - 0.25f) < 0.0001f);
+    CHECK(bullet->speed == 3.0f);
+    CHECK(g_BulletPool->bullets[4].speed == 2.0f);
+    // RESET_SHOOTER's SPAWN_1 starts the bullet four frames back.
+    CHECK_EQ_INT(bullet->state, BULLET_SPAWNING);
+    const float back = 110.0f - 12.0f * sinf(0.25f);
+    CHECK(fabsf(bullet->pos.y - back) < 0.001f);
+    M_Teardown();
+}
+
+TEST(shot_ex_sets_a_command_and_copy_shooter_copies_it)
+{
+    TH10_ECL_INSTR ex = M_Int3(ECL_OP_SET_SHOT_EX, 1, 0, BULLET_FLAG_WAIT);
+    ex.arg_count = 8;
+    ex.word_count = 8;
+    ex.words[3].i = 0;
+    ex.words[4].i = 30;
+    ex.words[5].i = 0;
+    ex.words[6].f = 0.0f;
+    ex.words[7].f = 0.0f;
+    const TH10_ECL_INSTR main[] = {
+        M_Int3(ECL_OP_RESET_SHOOTER, 1, 0, 0),
+        ex,
+        M_Int3(ECL_OP_COPY_SHOOTER, 2, 1, 0),
+        M_Int3(ECL_OP_FIRE, 2, 0, 0),
+        m_Wait,
+        m_Delete,
+    };
+    ENEMY *const enemy = M_Spawn("th10/enemy/ecl/shots/ex", main, 6);
+    CHECK_EQ_INT(
+        (int32_t)enemy->shooters[2].commands[0].flag, BULLET_FLAG_WAIT);
+    CHECK_EQ_INT(enemy->shooters[2].commands[0].frames, 30);
+    CHECK_EQ_INT((int32_t)g_BulletPool->bullets[0].running, BULLET_FLAG_WAIT);
+    M_Teardown();
+}
+
+TEST(shot_range_holds_fire_near_the_player)
+{
+    TH10_ECL_INSTR range = M_Int3(ECL_OP_SET_SHOOT_RANGE, 0, 0, 0);
+    range.arg_count = 1;
+    range.word_count = 1;
+    range.words[0].f = 200.0f;
+    const TH10_ECL_INSTR main[] = {
+        range,
+        M_Int3(ECL_OP_RESET_SHOOTER, 0, 0, 0),
+        M_Int3(ECL_OP_FIRE, 0, 0, 0),
+        m_Wait,
+        m_Delete,
+    };
+    // The fake player is at the origin, 100 away.
+    M_Spawn("th10/enemy/ecl/shots/range", main, 5);
+    CHECK_EQ_INT(M_Count(), 0);
+    M_Teardown();
+}
+
+TEST(clear_radius_cancels_the_bullets_near_the_enemy)
+{
+    TH10_ECL_INSTR clear = M_Int3(ECL_OP_CLEAR_RADIUS, 0, 0, 0);
+    clear.arg_count = 1;
+    clear.word_count = 1;
+    clear.words[0].f = 32.0f;
+    const TH10_ECL_INSTR main[] = {
+        M_Int3(ECL_OP_RESET_SHOOTER, 0, 0, 0),
+        M_Int3(ECL_OP_FIRE, 0, 0, 0),
+        clear,
+        m_Wait,
+        m_Delete,
+    };
+    M_Spawn("th10/enemy/ecl/shots/clear_radius", main, 5);
+    CHECK_EQ_INT(g_BulletPool->bullets[0].state, BULLET_CANCELLED);
+    M_Teardown();
+}
+
+TEST(speed_by_difficulty_picks_the_session_difficulty)
+{
+    TH10_ECL_INSTR speed = M_Int3(ECL_OP_SET_SHOT_SPEED_DIFFICULTY, 0, 0, 0);
+    speed.arg_count = 9;
+    speed.word_count = 9;
+    for (int32_t i = 1; i < 9; i++) {
+        speed.words[i].f = (float)i;
+    }
+    const TH10_ECL_INSTR main[] = { speed, m_Wait, m_Delete };
+    Session_Reset();
+    Session_SetDifficulty(DIFFICULTY_HARD);
+    ENEMY *const enemy = M_Spawn("th10/enemy/ecl/shots/difficulty", main, 3);
+    CHECK(enemy->shooters[0].speed1 == 3.0f);
+    CHECK(enemy->shooters[0].speed2 == 7.0f);
+    Session_Reset();
+    M_Teardown();
+}
+
+TEST(angle_to_player_stores_the_angle_in_a_variable)
+{
+    TH10_ECL_INSTR angle = M_Int3(ECL_OP_ANGLE_TO_PLAYER, 0, 0, 0);
+    angle.param_mask = 1;
+    angle.words[0].f = (float)ECL_VAR_F1;
+    angle.words[1].f = 0.0f;
+    angle.words[2].f = -10.0f;
+    const TH10_ECL_INSTR main[] = { angle, m_Wait, m_Delete };
+    ENEMY *const enemy = M_Spawn("th10/enemy/ecl/shots/angle", main, 3);
+    CHECK(fabsf(enemy->float_vars[1] - MATH_PI / 2.0f) < 0.0001f);
+    M_Teardown();
+}
