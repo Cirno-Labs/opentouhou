@@ -150,6 +150,12 @@ th10_tests = {
       'deps': [sdl3, test_deps],
       'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     },
+    'th10/scenes/game_over': {
+      'part': 'th10_game_over',
+      'sources': th10_menu,
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
+    },
     'th10/scenes/gameplay': {
       'part': 'th10_gameplay',
       'sources': th10_menu,
