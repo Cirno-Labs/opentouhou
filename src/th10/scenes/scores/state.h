@@ -75,8 +75,9 @@ extern const char g_ScoresNameGrid[SCORES_CELL_COUNT + 1];
 // difficulty, confirm steps through the pages, the high scores and then
 // ten spell cards a page, and cancel returns to the title menu. A spell
 // card page names the cards met on any shot and counts the captures and
-// attempts of the shot picked. The keyboard sequence that opens every
-// stage is not ported.
+// attempts of the shot picked. On the spell record of Extra's third
+// shot, typing IDONTDRINKBEERTOENDING on the keyboard opens every practice
+// stage.
 extern const SCENE_STRATEGY g_SceneScores;
 
 // Runs the score entry at calc priority 1 and draw priority 46. Copies the
