@@ -72,16 +72,18 @@ static_assert(sizeof(RETAIL_INPUT) == 0x6a);
 #define RETAIL_REPEAT_START 26
 #define RETAIL_REPEAT_PERIOD 8
 
-// An RNG: g_ReplayRng at 0x4918a8 and g_EffectRng at 0x4918b0, both
-// seeded from the clock as the supervisor starts.
+// An RNG: the gameplay one at 0x4918b0, which a replay's stage seeds and
+// a recording takes the stage's seed from, and the effects' at 0x4918a8,
+// which ANM scripts draw from unless they ask for the gameplay one. The
+// supervisor seeds both from the clock as it starts.
 typedef struct {
     uint16_t seed;
     uint16_t pad_02;
     uint32_t generated;
 } RETAIL_RNG;
 static_assert(sizeof(RETAIL_RNG) == 0x08);
-#define RETAIL_REPLAY_RNG_AT ((RETAIL_RNG *)0x004918a8)
-#define RETAIL_EFFECT_RNG_AT ((RETAIL_RNG *)0x004918b0)
+#define RETAIL_RNG_AT ((RETAIL_RNG *)0x004918b0)
+#define RETAIL_EFFECT_RNG_AT ((RETAIL_RNG *)0x004918a8)
 
 // g_AsciiManager, and the color that its next string takes (0xAARRGGBB).
 #define RETAIL_ASCII_PTR_AT ((uint8_t *const *)0x004776e0)
