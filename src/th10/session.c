@@ -254,6 +254,14 @@ void Session_LoseLife(void)
     }
 }
 
+void Session_LoseFaith(const int32_t points)
+{
+    m_Session.faith.value += points / -10;
+    if (m_Session.faith.value < SESSION_FAITH_MIN) {
+        m_Session.faith.value = SESSION_FAITH_MIN;
+    }
+}
+
 void Session_AddRank(const int32_t delta)
 {
     m_Session.rank += delta;
