@@ -75,6 +75,10 @@ typedef struct {
         ANM_ID lines[2];
         ANM_ID boss_title;
     } msg;
+    // Holds what the stage clear keeps.
+    struct {
+        ANM_ID caption; // the stage clear caption, 0 for none
+    } stage_clear;
     // Holds boss 0 as the enemies and their scripts show it, and what
     // Gui_Update makes of it.
     struct {

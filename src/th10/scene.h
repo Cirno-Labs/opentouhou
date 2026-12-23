@@ -42,6 +42,7 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_ABORT_GAME, // back to the title
     // Plays the run again; carries a SCENE_EVENT_START_ARGS.
     SCENE_EVENT_RETRY,
+    SCENE_EVENT_NEXT_STAGE, // the stage is cleared: gameplay plays the next
     SCENE_EVENT_GAME_CLEAR, // the last stage is cleared: the ending plays
     // The run's score is to be entered: after the ending, or from the game
     // over.

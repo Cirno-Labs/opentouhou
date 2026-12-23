@@ -58,7 +58,7 @@ typedef struct {
 // Holds the best score of one practice stage, and whether it is open.
 typedef struct {
     int32_t score; // in units of ten points
-    uint8_t reserved;
+    bool cleared; // set with open as the stage is cleared
     bool open;
     uint8_t reserved_06[2];
 } PRACTICE_SCORE;
