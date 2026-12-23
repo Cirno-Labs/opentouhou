@@ -96,17 +96,24 @@ static void M_Steer(ENEMY_MOTION *const motion)
     motion->angle = Angle_AddNormalize(motion->speed, motion->angle);
 }
 
-// Steps the heading of motion, then sets its velocity from the path or
-// steers it.
+// Steps the heading and the orbit of motion, then sets its velocity from
+// the path or steers it.
 static void M_Move(
     ENEMY_MOTION *const motion, ANM_INTERP_FLOAT *const heading,
-    ANM_INTERP_FLOAT *const path, const float speed)
+    ANM_INTERP_FLOAT *const orbit, ANM_INTERP_FLOAT *const path,
+    const float speed)
 {
     if (heading->end_time != 0) {
         float step[2] = {};
         Anm_StepInterp(heading, 2, step, speed);
         motion->angle = Angle_AddNormalize(step[0], 0.0f);
         motion->speed = step[1];
+    }
+    if (orbit->end_time != 0) {
+        float step[2] = {};
+        Anm_StepInterp(orbit, 2, step, speed);
+        motion->radius = step[0];
+        motion->radius_step = step[1];
     }
     if (path->end_time == 0) {
         M_Steer(motion);
@@ -433,8 +440,12 @@ static bool M_Tick(ENEMY *const enemy)
     enemy->flags |= ENEMY_FLAG_TICKED;
     enemy->prev = enemy->final;
     const float speed = GameTime_GetSpeed();
-    M_Move(&enemy->abs, &enemy->abs_heading, &enemy->abs_path, speed);
-    M_Move(&enemy->rel, &enemy->rel_heading, &enemy->rel_path, speed);
+    M_Move(
+        &enemy->abs, &enemy->abs_heading, &enemy->abs_orbit, &enemy->abs_path,
+        speed);
+    M_Move(
+        &enemy->rel, &enemy->rel_heading, &enemy->rel_orbit, &enemy->rel_path,
+        speed);
     M_Advance(&enemy->abs);
     M_Advance(&enemy->rel);
     enemy->final.velocity =

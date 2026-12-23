@@ -240,3 +240,70 @@ ECL_STEP EnemyEcl_MoveRandom(
     M_Motion(enemy, absolute)->orbit = false;
     return ECL_STEP_NEXT;
 }
+
+// Sets the motion orbiting: its angle, its turn per frame, its radius and
+// the radius's step per frame, operands 0 to 3. An unset operand keeps that
+// value. The centre is where the motion is, unless it already orbits.
+ECL_STEP EnemyEcl_MoveCircle(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    ENEMY_MOTION *const motion =
+        M_Motion(enemy, instr->opcode == ECL_OP_MOVE_ORBIT_ABS);
+    const float angle = EnemyEcl_GetFloatArg(enemy, instr, 0);
+    const float turn = EnemyEcl_GetFloatArg(enemy, instr, 1);
+    const float radius = EnemyEcl_GetFloatArg(enemy, instr, 2);
+    const float radius_step = EnemyEcl_GetFloatArg(enemy, instr, 3);
+    if (!motion->orbit) {
+        motion->velocity = motion->pos;
+    }
+    if (M_IsSet(angle)) {
+        motion->angle = M_Normalize(angle);
+    }
+    if (M_IsSet(turn)) {
+        motion->speed = turn;
+    }
+    if (M_IsSet(radius)) {
+        motion->radius = radius;
+    }
+    if (M_IsSet(radius_step)) {
+        motion->radius_step = radius_step;
+    }
+    motion->orbit = true;
+    return ECL_STEP_NEXT;
+}
+
+// Sets the motion orbiting around where it is, and eases its angle and
+// turn to operands 2 and 3, and its radius and the radius's step to
+// operands 4 and 5, over operand 0 frames along mode 1. An unset operand
+// keeps that value.
+ECL_STEP EnemyEcl_MoveCircleTime(
+    ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
+{
+    const bool absolute = instr->opcode == ECL_OP_MOVE_ORBIT_TIME_ABS;
+    ENEMY_MOTION *const motion = M_Motion(enemy, absolute);
+    const float angle = EnemyEcl_GetFloatArg(enemy, instr, 2);
+    const float turn = EnemyEcl_GetFloatArg(enemy, instr, 3);
+    const float radius = EnemyEcl_GetFloatArg(enemy, instr, 4);
+    const float radius_step = EnemyEcl_GetFloatArg(enemy, instr, 5);
+    const float heading_goal[2] = {
+        M_IsSet(angle) ? angle : motion->angle,
+        M_IsSet(turn) ? turn : motion->speed,
+    };
+    const float heading_start[2] = { motion->angle, motion->speed };
+    const float orbit_goal[2] = {
+        M_IsSet(radius) ? radius : motion->radius,
+        M_IsSet(radius_step) ? radius_step : motion->radius_step,
+    };
+    const float orbit_start[2] = { motion->radius, motion->radius_step };
+    const int32_t end_time = EnemyEcl_GetIntArg(enemy, instr, 0);
+    const ANM_EASE mode = (ANM_EASE)EnemyEcl_GetIntArg(enemy, instr, 1);
+    Anm_StartInterp(
+        absolute ? &enemy->abs_heading : &enemy->rel_heading, end_time, mode,
+        heading_start, heading_goal, 2);
+    Anm_StartInterp(
+        absolute ? &enemy->abs_orbit : &enemy->rel_orbit, end_time, mode,
+        orbit_start, orbit_goal, 2);
+    motion->velocity = motion->pos;
+    motion->orbit = true;
+    return ECL_STEP_NEXT;
+}
