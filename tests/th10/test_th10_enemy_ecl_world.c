@@ -133,9 +133,10 @@ TEST(sprites_follow_the_enemy_in_screen_pixels_unless_unscrolled)
         M_Int3(ECL_OP_SELECT_ANM, 0, 0, 0),
         M_Int3(ECL_OP_SET_SPRITE, 0, 0, 0),
         m_Wait,
+        m_Delete,
     };
     const ENEMY *const enemy =
-        M_Spawn("th10/enemy/ecl/world/sprite_pos", main, 3);
+        M_Spawn("th10/enemy/ecl/world/sprite_pos", main, 4);
     Chain_RunCalc();
     const ANM_VM *const vm = Anm_Find(enemy->sprites[0]);
     CHECK(vm->pos.x == 224.0f && vm->pos.y == 116.0f);
@@ -146,9 +147,10 @@ TEST(sprites_follow_the_enemy_in_screen_pixels_unless_unscrolled)
         M_Int3(ECL_OP_SELECT_ANM, 0, 0, 0),
         M_Int3(ECL_OP_SET_SPRITE, 0, 0, 0),
         m_Wait,
+        m_Delete,
     };
     const ENEMY *const unscrolled =
-        M_Spawn("th10/enemy/ecl/world/sprite_pos_3d", unscrolled_main, 4);
+        M_Spawn("th10/enemy/ecl/world/sprite_pos_3d", unscrolled_main, 5);
     Chain_RunCalc();
     const ANM_VM *const unscrolled_vm = Anm_Find(unscrolled->sprites[0]);
     CHECK(unscrolled_vm->pos.x == 0.0f && unscrolled_vm->pos.y == 100.0f);
@@ -160,8 +162,9 @@ TEST(effect_back_at_starts_offset_to_the_enemy)
     const TH10_ECL_INSTR main[] = {
         M_Int3(ECL_OP_EFFECT_BACK_AT, 0, 0, 0),
         m_Wait,
+        m_Delete,
     };
-    M_Spawn("th10/enemy/ecl/world/effect_back_at", main, 2);
+    M_Spawn("th10/enemy/ecl/world/effect_back_at", main, 3);
     Anm_UpdatePrimary();
     const ANM_VM *const effect = Anm_GetLayer(6);
     CHECK(effect != nullptr);
@@ -173,8 +176,8 @@ TEST(effect_rotated_starts_offset_and_turned)
 {
     TH10_ECL_INSTR rotated = M_Int3(ECL_OP_EFFECT_ROTATED, 0, 0, 0);
     rotated.words[2].f = 1.5f;
-    const TH10_ECL_INSTR main[] = { rotated, m_Wait };
-    M_Spawn("th10/enemy/ecl/world/effect_rotated", main, 2);
+    const TH10_ECL_INSTR main[] = { rotated, m_Wait, m_Delete };
+    M_Spawn("th10/enemy/ecl/world/effect_rotated", main, 3);
     Anm_UpdatePrimary();
     const ANM_VM *const effect = Anm_GetLayer(6);
     CHECK(effect != nullptr);
@@ -207,12 +210,13 @@ TEST(a_3d_enemy_spawns_where_its_position_projects_to)
         child,
         diver,
         m_Wait,
+        m_Delete,
     };
     Render_Reset();
     RENDER_CAMERA *const camera = Render_GetCamera(RENDER_STAGE_PLAY_AREA);
     camera->position = (VEC3) { 0.0f, 0.0f, -100.0f };
     camera->direction = (VEC3) { 0.0f, 0.0f, 1.0f };
-    M_Spawn("th10/enemy/ecl/world/spawn_3d", main, 4);
+    M_Spawn("th10/enemy/ecl/world/spawn_3d", main, 5);
     CHECK_EQ_INT(g_EnemyPool->count, 3);
     const ENEMY *const spawned = g_EnemyPool->first;
     CHECK_EQ_INT(spawned->life, 5);
@@ -401,8 +405,9 @@ TEST(covered_script_holds_the_scripts_to_swap)
         M_At(1, M_Int3(ECL_OP_SET_COVERED_SCRIPT, 3, 9, 0)),
         M_At(6, M_Int3(ECL_OP_SET_COVERED_SCRIPT, 2, 4, 0)),
         m_Wait,
+        m_Delete,
     };
-    ENEMY *const enemy = M_Spawn("th10/enemy/ecl/world/covered", main, 3);
+    ENEMY *const enemy = M_Spawn("th10/enemy/ecl/world/covered", main, 4);
     enemy->facing_script = 7;
     enemy->flags |= ENEMY_FLAG_COVERED;
     for (int32_t i = 0; i < 3; i++) {
@@ -426,8 +431,8 @@ TEST(set_game_speed_slows_the_game)
     speed.arg_count = 1;
     speed.word_count = 1;
     speed.words[0].f = 0.25f;
-    const TH10_ECL_INSTR main[] = { speed, m_Wait };
-    M_Spawn("th10/enemy/ecl/world/game_speed", main, 2);
+    const TH10_ECL_INSTR main[] = { speed, m_Wait, m_Delete };
+    M_Spawn("th10/enemy/ecl/world/game_speed", main, 3);
     CHECK(GameTime_GetSpeed() == 0.25f);
     GameTime_Resume();
     M_Teardown();
@@ -438,9 +443,10 @@ TEST(kill_all_enemies_removes_all_but_the_kept_ones)
     const TH10_ECL_INSTR main[] = {
         M_At(1, M_Int3(ECL_OP_KILL_ALL_ENEMIES, 0, 0, 0)),
         M_At(1, m_Wait),
+        m_Delete,
     };
     Session_Reset();
-    ENEMY *const killer = M_Spawn("th10/enemy/ecl/world/kill_all", main, 2);
+    ENEMY *const killer = M_Spawn("th10/enemy/ecl/world/kill_all", main, 3);
     const ENEMY_SPAWN spawn = { .pos = { 0.0f, 100.0f, 0.0f } };
     const int32_t next = EnemyEcl_FindSub("next");
     ENEMY *const invincible = EnemyPool_Spawn(&spawn, next);
