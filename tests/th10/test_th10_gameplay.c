@@ -4,6 +4,7 @@
 #include "th10/ascii.h"
 #include "th10/enemy/pool.h"
 #include "th10/menu.h"
+#include "th10/player.h"
 #include "th10/progress.h"
 #include "th10/replay.h"
 #include "th10/scene.h"
@@ -83,6 +84,15 @@ TEST(the_first_calc_of_the_stage_removes_the_loading_sprite)
     MenuSetup_Run(1);
     CHECK_EQ_INT(g_AsciiText->loading_sprite, 0);
     CHECK(Anm_Find(sprite) == nullptr);
+    MenuSetup_Stop();
+}
+
+TEST(the_first_calc_of_the_stage_leaves_the_player_alive_in_place)
+{
+    M_StartEasy("player_alive");
+    MenuSetup_Run(1);
+    CHECK_EQ_INT(g_Player->state, PLAYER_ALIVE);
+    CHECK(g_Player->pos.x == 0.0f && g_Player->pos.y == 400.0f);
     MenuSetup_Stop();
 }
 
