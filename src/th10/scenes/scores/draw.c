@@ -42,6 +42,12 @@
 #define M_SAVE_NAME_X 102.0f
 #define M_SAVE_NAME_Y 224.0f
 #define M_SLIDE_CALCS 10
+#define M_TITLE_SLOTS_X 58.0f
+#define M_TITLE_SLOTS_Y 80.0f
+#define M_TITLE_NAME_X 112.0f
+#define M_TITLE_NAME_Y 240.0f
+#define M_TITLE_GRID_X 212.0f
+#define M_TITLE_GRID_Y 360.0f
 // Name the glyphs of the font that show space, back and end.
 #define M_SPACE_GLYPH 0x81
 #define M_BACK_GLYPH 0x7f
@@ -108,9 +114,9 @@ void Scores_Draw(void)
     Ascii_SetShadow(false);
 }
 
-// Queues the name with the cursor after it at pos, and the grid below the
-// play area's middle.
-static void M_DrawName(const VEC3 pos)
+// Queues the name with the cursor after it at pos, and the grid from
+// grid_pos.
+static void M_DrawName(const VEC3 pos, const VEC3 grid_pos)
 {
     const SCORES_BOARD *const board = g_ScoresBoard;
     Ascii_AddFormat(pos, "%s", (const char *)board->name);
@@ -121,7 +127,7 @@ static void M_DrawName(const VEC3 pos)
     cursor.x += (float)column * M_GLYPH_WIDTH;
     Ascii_SetColor(M_HIGHLIGHT);
     Ascii_AddString(cursor, "_");
-    VEC3 cell_pos = { M_GRID_X, M_GRID_Y, 0.0f };
+    VEC3 cell_pos = grid_pos;
     for (int32_t cell = 0; cell < SCORES_CELL_COUNT; cell++) {
         Ascii_SetColor(cell == board->cell ? M_HIGHLIGHT : M_DIM);
         char glyph = g_ScoresNameGrid[cell];
@@ -134,7 +140,7 @@ static void M_DrawName(const VEC3 pos)
         }
         Ascii_AddFormat(cell_pos, "%c", glyph);
         if (cell % SCORES_GRID_COLUMNS == SCORES_GRID_COLUMNS - 1) {
-            cell_pos.x = M_GRID_X;
+            cell_pos.x = grid_pos.x;
             cell_pos.y += M_GRID_ROW_HEIGHT;
         } else {
             cell_pos.x += M_CELL_WIDTH;
@@ -154,7 +160,8 @@ void Scores_DrawEntry(void)
         (VEC3) { M_ENTRY_X, M_ENTRY_HEADER_Y, 0.0f },
         g_Strings[STRING_NAME_ENTRY_HEADER]);
     const float name_y = M_ENTRY_LIST_Y + (float)board->entry * M_ROW_HEIGHT;
-    M_DrawName((VEC3) { M_ENTRY_NAME_X, name_y, 0.0f });
+    const VEC3 grid_pos = { M_GRID_X, M_GRID_Y, 0.0f };
+    M_DrawName((VEC3) { M_ENTRY_NAME_X, name_y, 0.0f }, grid_pos);
     VEC3 pos = { M_ENTRY_X, M_ENTRY_LIST_Y, 0.0f };
     for (int32_t row = 0; row < HIGH_SCORE_LIST_SIZE; row++) {
         const HIGH_SCORE *const score = &list[row];
@@ -200,6 +207,12 @@ static const char *M_GetShortStageName(const int32_t stage)
     return g_Strings[STRING_STAGE_SHORT_TEST + CLAMP(stage, 0, last)];
 }
 
+static const char *M_GetDifficultyName(const int32_t difficulty)
+{
+    const int32_t last = STRING_DIFFICULTY_EXTRA - STRING_DIFFICULTY_EASY;
+    return g_Strings[STRING_DIFFICULTY_EASY + CLAMP(difficulty, 0, last)];
+}
+
 static void M_DrawSlots(void)
 {
     const SCORES_BOARD *const board = g_ScoresBoard;
@@ -236,7 +249,8 @@ static void M_DrawSaveName(void)
         const float settled = M_SLOTS_Y + (float)slot * M_SLOT_HEIGHT;
         y = settled + (M_SAVE_NAME_Y - settled) * (float)board->frames * 0.1f;
     }
-    M_DrawName((VEC3) { M_SAVE_NAME_X, y, 0.0f });
+    const VEC3 grid_pos = { M_GRID_X, M_GRID_Y, 0.0f };
+    M_DrawName((VEC3) { M_SAVE_NAME_X, y, 0.0f }, grid_pos);
     const time_t date = Saves_GetDate();
     const struct tm *const local = localtime(&date);
     Ascii_AddFormat(
@@ -247,14 +261,85 @@ static void M_DrawSaveName(void)
         M_GetShortStageName(g_Session->run.stage));
 }
 
-void Scores_DrawReplaySave(void)
+// Queues the slots as the title's replay menu shows them.
+static void M_DrawTitleSlots(void)
 {
-    Ascii_SetInPlayArea(true);
-    if (g_ScoresBoard->save_step == SCORES_SAVE_SLOTS) {
-        M_DrawSlots();
-    } else {
-        M_DrawSaveName();
+    const SCORES_BOARD *const board = g_ScoresBoard;
+    VEC3 pos = { M_TITLE_SLOTS_X, M_TITLE_SLOTS_Y, 0.0f };
+    for (int32_t slot = 0; slot < SAVED_REPLAY_SLOT_COUNT; slot++) {
+        Ascii_SetColor(slot == board->slot.selection ? M_HIGHLIGHT : M_DIM);
+        const SAVED_REPLAY *const replay = Saves_GetSlot(slot);
+        if (replay->valid) {
+            const REPLAY_SUMMARY *const summary = &replay->summary;
+            const time_t date = summary->date;
+            const struct tm *const local = localtime(&date);
+            Ascii_AddFormat(
+                pos, g_Strings[STRING_MENU_REPLAY], slot + 1, summary->name,
+                local->tm_year % 100, local->tm_mon + 1, local->tm_mday,
+                local->tm_hour, local->tm_min,
+                M_GetShotName(summary->character, summary->shot_type),
+                M_GetDifficultyName(summary->difficulty),
+                M_GetShortStageName(summary->last_stage),
+                (double)summary->slowdown);
+        } else {
+            Ascii_AddFormat(pos, g_Strings[STRING_MENU_REPLAY_EMPTY], slot + 1);
+        }
+        pos.y += M_SLOT_HEIGHT;
+    }
+}
+
+// Queues the row of the cleared run in the slot's place, which slides to
+// the middle of the screen, then, once there, the name and the grid.
+static void M_DrawTitleName(void)
+{
+    const SCORES_BOARD *const board = g_ScoresBoard;
+    const int32_t slot = board->slot.selection;
+    VEC3 pos = { M_TITLE_SLOTS_X, M_TITLE_NAME_Y, 0.0f };
+    if (board->frames < M_SLIDE_CALCS) {
+        const float settled = M_TITLE_SLOTS_Y + (float)slot * M_SLOT_HEIGHT;
+        const float left = (float)(M_SLIDE_CALCS - board->frames);
+        pos.y += left * (settled - M_TITLE_NAME_Y) * 0.1f;
+    }
+    const time_t date = Saves_GetDate();
+    const struct tm *const local = localtime(&date);
+    const int32_t cleared = STRING_STAGE_SHORT_ALL - STRING_STAGE_SHORT_TEST;
+    Ascii_AddFormat(
+        pos, g_Strings[STRING_MENU_REPLAY], slot + 1, "        ",
+        local->tm_year % 100, local->tm_mon + 1, local->tm_mday, local->tm_hour,
+        local->tm_min,
+        M_GetShotName(g_Session->run.character, g_Session->run.shot_type),
+        M_GetDifficultyName(g_Session->run.difficulty),
+        M_GetShortStageName(cleared), 0.0);
+    if (board->frames < M_SLIDE_CALCS) {
+        return;
     }
     Ascii_SetColor(COLOR_WHITE);
-    Ascii_SetInPlayArea(false);
+    const VEC3 grid_pos = { M_TITLE_GRID_X, M_TITLE_GRID_Y, 0.0f };
+    M_DrawName((VEC3) { M_TITLE_NAME_X, M_TITLE_NAME_Y, 0.0f }, grid_pos);
+}
+
+void Scores_DrawReplaySave(void)
+{
+    const SCORES_BOARD *const board = g_ScoresBoard;
+    if (board->save_step == SCORES_SAVE_LEAVE) {
+        return;
+    }
+    if (board->over_title) {
+        Ascii_SetShadow(board->save_step == SCORES_SAVE_SLOTS);
+        if (board->save_step == SCORES_SAVE_SLOTS) {
+            M_DrawTitleSlots();
+        } else {
+            M_DrawTitleName();
+        }
+        Ascii_SetShadow(false);
+    } else {
+        Ascii_SetInPlayArea(true);
+        if (board->save_step == SCORES_SAVE_SLOTS) {
+            M_DrawSlots();
+        } else {
+            M_DrawSaveName();
+        }
+        Ascii_SetInPlayArea(false);
+    }
+    Ascii_SetColor(COLOR_WHITE);
 }

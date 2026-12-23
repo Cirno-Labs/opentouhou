@@ -90,6 +90,7 @@ typedef enum {
 typedef struct {
     bool begun;
     bool started; // the update runs
+    bool after_score; // begun after the score entry that follows a clear
     ANM_ID background; // title_v.anm's sprite
 } M_TITLE;
 
@@ -253,6 +254,13 @@ static void M_OpenReplays(void)
     Scene_Notify(SCENE_EVENT_OPEN_REPLAYS);
 }
 
+static void M_OpenReplaySave(void)
+{
+    Menu_SetScreen(MENU_SCREEN_REPLAY_SAVE);
+    Menu_Push();
+    Scene_Notify(SCENE_EVENT_OPEN_REPLAY_SAVE);
+}
+
 static void M_OpenEntry(void)
 {
     switch ((M_ENTRY)g_Menu->cursor.selection) {
@@ -355,8 +363,9 @@ static void M_UpdateMenu(void)
 }
 
 // Clears the loading screen's sprites, starts the title music unless a
-// demo ended, and opens the opening, the replay browser once a replay
-// ended, or the title menu.
+// demo ended or the replay save opens, and opens the opening, the replay
+// browser once a replay ended, the replay save after the score entry, or
+// the title menu.
 static void M_Enter(void)
 {
     for (size_t i = 0; i < ARRAY_SIZE(m_ClearedSlots); i++) {
@@ -367,7 +376,7 @@ static void M_Enter(void)
         Session_SetDifficulty(m_Idle.demo_difficulty);
         Session_SetReplay(false);
         Session_SetDemo(false);
-    } else {
+    } else if (!m_Title.after_score) {
         Sound_PlayMusic(M_MUSIC);
         Progress_MarkBgmHeard(0);
     }
@@ -389,6 +398,11 @@ static void M_Enter(void)
     if (g_Session->run.difficulty == DIFFICULTY_EXTRA) {
         Menu_Select(M_ENTRY_EXTRA);
     }
+    if (m_Title.after_score) {
+        Menu_Spawn(M_FRAME_SCRIPT);
+        M_OpenReplaySave();
+        return;
+    }
     Menu_SetScreen(MENU_SCREEN_MAIN);
     Menu_Spawn(M_FRAME_SCRIPT);
     M_UpdateMenu();
@@ -409,6 +423,7 @@ static RESULT M_Begin(const SCENE from)
     MUST(Anm_LoadCached(MENU_V_ANM_SLOT, "title_v.anm"));
     m_Title.begun = true;
     m_Title.started = from != SCENE_NONE;
+    m_Title.after_score = from == SCENE_SCORE_ENTRY;
     return OK;
 }
 

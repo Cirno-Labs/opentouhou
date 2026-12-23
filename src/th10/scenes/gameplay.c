@@ -290,7 +290,14 @@ static void M_EndStage(void)
         Stage_Remove();
     }
     Bomb_Remove();
-    if (!cleared) {
+    // A cleared run keeps its recording for the replay save after the
+    // score entry.
+    const SCENE_EVENT event = g_SceneStack->event;
+    const bool to_score =
+        event == SCENE_EVENT_GAME_CLEAR || event == SCENE_EVENT_ENTER_SCORE;
+    if (to_score && !g_Session->run.in_replay) {
+        Replay_StopRecording();
+    } else if (!cleared) {
         Replay_Discard();
     }
     Anm_Remove(&m_DemoSign);

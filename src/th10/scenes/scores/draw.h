@@ -15,7 +15,7 @@ void Scores_Draw(void);
 void Scores_DrawEntry(void);
 
 // Draws the replay slots with the cursor's row highlighted, or, while the
-// name is typed, the slot's row with the run's date, shot, difficulty and
-// stage, sliding to the play area's middle over ten calcs, with the name
-// and the grid, as the replay save's draw priority runs.
+// name is typed, the slot's row with the run, sliding to the middle over
+// ten calcs, with the name and the grid, as the replay save's draw
+// priority runs. Over the title, the rows take the replay menu's layout.
 void Scores_DrawReplaySave(void);

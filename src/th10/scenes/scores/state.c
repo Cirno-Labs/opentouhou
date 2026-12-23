@@ -71,6 +71,12 @@
 // Counts the calcs that the score entry and each step of the replay save
 // wait before they take input.
 #define M_ENTRY_WAIT_CALCS 10
+// title.anm's script of the replay save over the title, the calcs that
+// its slot list waits as it opens and those that it takes to close.
+#define M_REPLAY_SAVE_SCRIPT 105
+#define M_TITLE_OPEN_CALCS 7
+#define M_TITLE_LEAVE_CALCS 6
+#define M_TITLE_MUSIC "bgm/th10_02.wav"
 
 // title.anm's scripts that the screen shows while it is open, and hides
 // when it closes, besides the shot and difficulty names.
@@ -656,6 +662,13 @@ const SCENE_STRATEGY g_SceneScoreEntry = {
     .draw_priority = M_ENTRY_DRAW_PRIORITY,
 };
 
+static void M_SetSaveStep(const SCORES_SAVE_STEP step, const int32_t wait)
+{
+    m_Board.save_step = step;
+    m_Board.frames = 0;
+    m_Board.wait = wait;
+}
+
 static RESULT M_BeginReplaySave(const SCENE from)
 {
     SCORES_BOARD *const board = &m_Board;
@@ -664,15 +677,41 @@ static RESULT M_BeginReplaySave(const SCENE from)
         board->last_name.name, g_Progress->settings.last_name,
         sizeof(board->last_name.name));
     board->slot.count = SAVED_REPLAY_SLOT_COUNT;
-    board->save_step = SCORES_SAVE_SLOTS;
+    board->over_title = !Scene_IsOpen(SCENE_GAME_OVER);
+    if (board->over_title) {
+        if (!Menu_IsShown(M_FRAME_SCRIPT)) {
+            Menu_Spawn(M_FRAME_SCRIPT);
+        }
+        Menu_Spawn(M_REPLAY_SAVE_SCRIPT);
+    }
+    const int32_t wait =
+        board->over_title ? M_TITLE_OPEN_CALCS : M_ENTRY_WAIT_CALCS;
+    M_SetSaveStep(SCORES_SAVE_SLOTS, wait);
     Saves_RequestReplayScan();
     return OK;
 }
 
+// Returns to the slot list, which over the title takes input at once.
 static void M_OpenSlots(void)
 {
-    m_Board.save_step = SCORES_SAVE_SLOTS;
-    m_Board.frames = 0;
+    const int32_t wait = m_Board.over_title ? 0 : M_ENTRY_WAIT_CALCS;
+    M_SetSaveStep(SCORES_SAVE_SLOTS, wait);
+}
+
+// Closes the replay save over the title: drops the run's recording,
+// starts the title music and returns to the title menu.
+static void M_CloseOverTitle(void)
+{
+    Menu_Release(M_REPLAY_SAVE_SCRIPT);
+    Menu_Interrupt(M_LEFT_SCRIPT, M_ARROWS_RETURN);
+    Menu_Interrupt(M_RIGHT_SCRIPT, M_ARROWS_RETURN);
+    Menu_Release(M_FRAME_SCRIPT);
+    Replay_Discard();
+    Sound_PlayMusic(M_TITLE_MUSIC);
+    Progress_MarkBgmHeard(0);
+    Menu_SetScreen(MENU_SCREEN_MAIN);
+    Menu_Pop();
+    Scene_Notify(SCENE_EVENT_DONE);
 }
 
 // Saves the run's replay into the slot under the cursor, under the name
@@ -686,7 +725,11 @@ static void M_SaveReplay(void)
             LOG_LEVEL_WARNING)) {
         name = Str_Dup("");
     }
-    const REPLAY_SAVE_INFO info = { .name = name, .date = Saves_GetDate() };
+    const REPLAY_SAVE_INFO info = {
+        .name = name,
+        .date = Saves_GetDate(),
+        .cleared = board->over_title,
+    };
     char *const path = Saves_GetSlotPath(board->slot.selection);
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, path);
@@ -704,6 +747,20 @@ static void M_SaveReplay(void)
     Mem_Free(name);
 }
 
+// Leaves the slot list: back to the game over at once, or out of the
+// title's screen over M_TITLE_LEAVE_CALCS.
+static void M_LeaveSlots(void)
+{
+    Sound_PlayEffect(SOUND_EFFECT_CANCEL);
+    if (m_Board.over_title) {
+        M_SetSaveStep(SCORES_SAVE_LEAVE, M_TITLE_LEAVE_CALCS);
+    } else {
+        Scene_Notify(SCENE_EVENT_DONE);
+    }
+}
+
+// Moves the cursor over the slots. Ok opens the name; cancel leaves, and
+// over the title it is read before ok.
 static void M_UpdateSlots(void)
 {
     SCORES_BOARD *const board = &m_Board;
@@ -717,20 +774,28 @@ static void M_UpdateSlots(void)
     if (board->slot.selection != previous) {
         Sound_PlayEffect(SOUND_EFFECT_SELECT);
     }
+    const bool cancel = Buttons_IsPressed(BUTTONS_MASK_cancel);
+    if (cancel && board->over_title) {
+        M_LeaveSlots();
+        return;
+    }
     if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         board->cell = 0;
         M_BeginName();
-        board->save_step = SCORES_SAVE_NAME;
-        board->frames = 0;
+        const int32_t wait = board->over_title ? 0 : M_ENTRY_WAIT_CALCS;
+        M_SetSaveStep(SCORES_SAVE_NAME, wait);
         Sound_PlayEffect(SOUND_EFFECT_OK);
         return;
     }
-    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
-        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
-        Scene_Notify(SCENE_EVENT_DONE);
+    if (cancel) {
+        M_LeaveSlots();
     }
 }
 
+// Types the cursor's cell as the score entry does. End saves the replay;
+// back and cancel remove the last character, and cancel on an empty name
+// returns to the slots. The sounds of back and of an empty cancel differ
+// over the title, as in the original.
 static void M_UpdateReplayName(void)
 {
     SCORES_BOARD *const board = &m_Board;
@@ -747,40 +812,61 @@ static void M_UpdateReplayName(void)
                 board->last_name.name, board->name,
                 sizeof(board->last_name.name));
             Progress_SetLastName(&board->last_name);
+            if (board->over_title) {
+                Sound_PlayEffect(SOUND_EFFECT_OK);
+            }
             M_OpenSlots();
             return;
         }
         if (board->cell == SCORES_BACK_CELL) {
-            if (board->length != 0) {
-                M_EraseName();
-                Sound_PlayEffect(SOUND_EFFECT_CANCEL);
+            if (board->length == 0) {
+                return;
             }
-            return;
+            M_EraseName();
+            if (!board->over_title) {
+                Sound_PlayEffect(SOUND_EFFECT_CANCEL);
+                return;
+            }
+        } else {
+            M_TypeName((uint8_t)g_ScoresNameGrid[board->cell]);
         }
-        M_TypeName((uint8_t)g_ScoresNameGrid[board->cell]);
         Sound_PlayEffect(SOUND_EFFECT_OK);
     }
-    if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
-        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
-        if (board->length == 0) {
-            M_OpenSlots();
-        } else {
-            M_EraseName();
-        }
+    if (!Buttons_IsPressed(BUTTONS_MASK_cancel)) {
+        return;
     }
+    if (board->length != 0) {
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
+        M_EraseName();
+        return;
+    }
+    if (!board->over_title) {
+        Sound_PlayEffect(SOUND_EFFECT_CANCEL);
+    }
+    M_OpenSlots();
 }
 
 static CHAIN_STATUS M_UpdateReplaySave(void)
 {
     SCORES_BOARD *const board = &m_Board;
+    const bool waiting = board->frames < board->wait;
+    // Every wait and the slide of the name's row fit in this count.
     if (board->frames < M_ENTRY_WAIT_CALCS) {
         board->frames++;
+    }
+    if (waiting) {
         return CHAIN_CONTINUE;
     }
-    if (board->save_step == SCORES_SAVE_SLOTS) {
+    switch (board->save_step) {
+    case SCORES_SAVE_SLOTS:
         M_UpdateSlots();
-    } else {
+        break;
+    case SCORES_SAVE_NAME:
         M_UpdateReplayName();
+        break;
+    case SCORES_SAVE_LEAVE:
+        M_CloseOverTitle();
+        break;
     }
     return CHAIN_CONTINUE;
 }
