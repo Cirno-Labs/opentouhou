@@ -508,7 +508,8 @@ void ItemPool_Draw(void)
 
 void ItemPool_Reset(void)
 {
-    memset(&m_Pool, 0, sizeof(m_Pool));
+    memset(m_Pool.items, 0, sizeof(m_Pool.items));
+    memset(m_Pool.cancel_items, 0, sizeof(m_Pool.cancel_items));
 }
 
 static CHAIN_STATUS M_Calc(void *const arg)
@@ -525,7 +526,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
 
 RESULT ItemPool_Register(void)
 {
-    ItemPool_Reset();
+    memset(&m_Pool, 0, sizeof(m_Pool));
     Chain_InitElem(&m_CalcElem, M_Calc, nullptr);
     MUST(Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY));
     Chain_InitElem(&m_DrawElem, M_Draw, nullptr);
