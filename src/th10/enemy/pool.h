@@ -65,6 +65,13 @@ typedef struct ENEMY {
     ENEMY_MOTION final;
     ENEMY_MOTION abs;
     ENEMY_MOTION rel;
+    // Ease the angle and speed (heading) or the position (path) of abs and
+    // rel; end_time is 0 while one does not run. A running path moves its
+    // motion in place of the heading.
+    ANM_INTERP_FLOAT abs_heading;
+    ANM_INTERP_FLOAT abs_path;
+    ANM_INTERP_FLOAT rel_heading;
+    ANM_INTERP_FLOAT rel_path;
 
     ANM_ID sprites[ENEMY_SPRITE_COUNT];
     int32_t anm_file; // the file of ecl/file.h that sprites start from

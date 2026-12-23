@@ -72,6 +72,13 @@ th10_tests = {
       'sources': th10_data + ['th10_ecl_builder.c'],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th10/enemy/ecl/move': {
+      'sources': th10_data + [
+        'th10_ecl_builder.c',
+        'fakes/player.c',
+      ],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th10/enemy/ecl/shots': {
       'sources': th10_data + [
         'th10_anm_builder.c',

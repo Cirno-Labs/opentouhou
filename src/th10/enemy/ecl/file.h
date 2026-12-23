@@ -96,9 +96,15 @@
     X(SPAWN_ABS_MIRRORED_NO_BOSS,0x10c,Spawn,             0)          \
     X(SET_SPRITE_ALT,         0x10d, SetSpriteAlt,        -1)         \
     X(MOVE_POS_ABS,           0x118, MovePos,             -1)         \
+    X(MOVE_POS_TIME_ABS,      0x119, MovePosTime,         -1)         \
     X(MOVE_POS_REL,           0x11a, MovePos,             -1)         \
+    X(MOVE_POS_TIME_REL,      0x11b, MovePosTime,         -1)         \
     X(MOVE_VEL_ABS,           0x11c, MoveVel,             -1)         \
+    X(MOVE_VEL_TIME_ABS,      0x11d, MoveVelTime,         -1)         \
     X(MOVE_VEL_REL,           0x11e, MoveVel,             -1)         \
+    X(MOVE_VEL_TIME_REL,      0x11f, MoveVelTime,         -1)         \
+    X(MOVE_RANDOM_ABS,        0x124, MoveRandom,          -1)         \
+    X(MOVE_RANDOM_REL,        0x125, MoveRandom,          -1)         \
     X(MOVE_TO_BOSS_ABS,       0x126, MoveToBoss,          -1)         \
     X(MOVE_TO_BOSS_REL,       0x127, MoveToBoss,          -1)         \
     X(MOVE_ADD_ABS,           0x128, MoveAdd,             -1)         \
@@ -156,16 +162,10 @@
     X(SPAWN_3D_NO_BOSS,          0x10f, 0)                            \
     X(EFFECT_BACK_AT,            0x110, -1)                           \
     X(EFFECT_ROTATED,            0x111, -1)                           \
-    X(MOVE_POS_TIME_ABS,         0x119, -1)                           \
-    X(MOVE_POS_TIME_REL,         0x11b, -1)                           \
-    X(MOVE_VEL_TIME_ABS,         0x11d, -1)                           \
-    X(MOVE_VEL_TIME_REL,         0x11f, -1)                           \
     X(MOVE_ORBIT_ABS,            0x120, -1)                           \
     X(MOVE_ORBIT_TIME_ABS,       0x121, -1)                           \
     X(MOVE_ORBIT_REL,            0x122, -1)                           \
     X(MOVE_ORBIT_TIME_REL,       0x123, -1)                           \
-    X(MOVE_RANDOM_ABS,           0x124, -1)                           \
-    X(MOVE_RANDOM_REL,           0x125, -1)                           \
     X(SET_FLAGS,                 0x142, -1)                           \
     X(CLEAR_FLAGS,               0x143, -1)                           \
     X(CLEAR_EXTRA_DROPS,         0x146, -1)                           \
