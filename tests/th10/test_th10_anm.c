@@ -371,6 +371,23 @@ TEST(the_lists_step_their_vms_into_layers_and_remove_ended_ones)
     M_End();
 }
 
+TEST(a_vm_lists_in_the_layer_that_its_step_moves_it_to)
+{
+    M_Begin();
+    const int32_t s = AnmBuilder_BeginScript(m_Anm, 0);
+    M_Instr(s, 68, 1, 0, 6, 0, 0, 0, 0);
+    M_Instr(s, 1, 100, 0, 0, 0, 0, 0, 0);
+    AnmBuilder_End(m_Anm, s);
+    CHECK(Result_Log(M_Load("layer_move"), LOG_LEVEL_ERROR));
+    const ANM_ID id = Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, M_SLOT, 0, 4);
+    CHECK_EQ_INT(Anm_Find(id)->layer, 4);
+    Anm_UpdatePrimary();
+    CHECK_EQ_INT(Anm_Find(id)->layer, 6);
+    CHECK(Anm_GetLayer(6) == Anm_Find(id));
+    CHECK(Anm_GetLayer(4) == nullptr);
+    M_End();
+}
+
 TEST(a_16_bit_effect_draw_steps_the_effect_generator_once)
 {
     Anm_EffectRandomSeed(7);

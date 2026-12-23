@@ -252,7 +252,28 @@ static void M_RemoveVm(ANM_VM *const vm)
     Mem_Free(vm);
 }
 
-// Steps the list from head and lists its VMs in layers from first to last.
+// Lists vm last in its layer when the layer lies from first to last, or
+// in first when the list has the one layer.
+static void M_ListInLayer(
+    ANM_VM *const vm, ANM_VM **const tails, const int32_t first,
+    const int32_t last)
+{
+    const int32_t layer = first == last ? first : vm->layer;
+    if (layer < first || layer > last) {
+        return;
+    }
+    vm->next_in_layer = nullptr;
+    if (tails[layer] == nullptr) {
+        m_State->layers[layer] = vm;
+    } else {
+        tails[layer]->next_in_layer = vm;
+    }
+    tails[layer] = vm;
+}
+
+// Steps the list from head and lists its VMs in layers from first to last,
+// each in the layer that its step leaves it in, so that a layer
+// instruction moves the VM in the frame that runs it.
 static void M_UpdateList(
     ANM_VM *const head, const int32_t first, const int32_t last)
 {
@@ -269,17 +290,10 @@ static void M_UpdateList(
             if (vm->on_tick != nullptr) {
                 vm->on_tick(vm);
             }
-            const int32_t layer = first == last ? first : vm->layer;
             if (Anm_Step(vm)) {
                 M_RemoveVm(vm);
-            } else if (layer >= first && layer <= last) {
-                vm->next_in_layer = nullptr;
-                if (tails[layer] == nullptr) {
-                    m_State->layers[layer] = vm;
-                } else {
-                    tails[layer]->next_in_layer = vm;
-                }
-                tails[layer] = vm;
+            } else {
+                M_ListInLayer(vm, tails, first, last);
             }
         }
         vm = next;
