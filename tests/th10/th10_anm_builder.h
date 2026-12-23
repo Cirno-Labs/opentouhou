@@ -8,7 +8,9 @@
 
 #define ANM_BUILDER_MAX_ANMS 4
 #define ANM_BUILDER_MAX_SPRITES 0x140 // ascii.anm numbers up to 0x120
-#define ANM_BUILDER_MAX_SCRIPTS 48
+// bullet.anm numbers its bombs up to 0x197, so 408 scripts: 4 entries of
+// 104 hold them.
+#define ANM_BUILDER_MAX_SCRIPTS 104
 #define ANM_BUILDER_MAX_SCRIPT_BYTES 512
 
 typedef struct {
