@@ -32,13 +32,18 @@ ECL_STEP EnemyEcl_ShakeScreen(
     return ECL_STEP_NEXT;
 }
 
-// Starts dialogue script operand 0, then frees the bullets in the clear
-// rectangle, cancels every laser and kills every enemy, none into items.
+// Starts dialogue script operand 0, cancelling every bullet and laser and
+// killing every enemy as the original's dialogue does as it starts
+// (0x00415B00), then frees the bullets in the clear rectangle, cancels
+// every laser and kills every enemy again, none into items.
 ECL_STEP EnemyEcl_StartMsg(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
     const int32_t index = EnemyEcl_GetIntArg(enemy, instr, 0);
     Result_Log(Gui_StartMsg(index), LOG_LEVEL_ERROR);
+    BulletPool_ClearAll();
+    LaserPool_CancelAll();
+    EnemyPool_KillAll();
     BulletPool_ClearRect();
     LaserPool_CancelAll();
     EnemyPool_KillAll();
