@@ -213,7 +213,7 @@ static void M_Die(PLAYER *const player)
 static bool M_TryBomb(PLAYER *const player)
 {
     if (g_Bomb->running || g_Session->player.power / M_POWER_PER_BOMB == 0
-        || (g_Buttons->word & BUTTONS_MASK_bomb) == 0) {
+        || (g_PlayButtons->word & BUTTONS_MASK_bomb) == 0) {
         return false;
     }
     Bomb_Start(player->pos);
@@ -301,7 +301,7 @@ static void M_Lean(PLAYER *const player, const int32_t step_x)
 static void M_UpdateFocus(PLAYER *const player)
 {
     if (M_IsPlaying() && player->focus_timer.current >= M_FOCUS_FRAMES) {
-        player->focused = (g_Buttons->word & BUTTONS_MASK_focus) != 0;
+        player->focused = (g_PlayButtons->word & BUTTONS_MASK_focus) != 0;
         if (M_IsMarisaC() && player->focused) {
             player->option_ease = 0;
         } else if (M_IsMarisaC() && player->option_ease < M_OPTION_EASE) {
@@ -332,7 +332,7 @@ static int32_t M_Clamp(
 
 static void M_Move(PLAYER *const player)
 {
-    player->direction = M_ReadDirection(g_Buttons->word);
+    player->direction = M_ReadDirection(g_PlayButtons->word);
     M_UpdateFocus(player);
     const PLAYER_POINT step = M_Step(player);
     M_Lean(player, step.x);

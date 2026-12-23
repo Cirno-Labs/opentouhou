@@ -582,7 +582,7 @@ void Player_UpdateFiring(PLAYER *const player)
         player->homing_target = nullptr;
         return;
     }
-    const bool held = (g_Buttons->word & BUTTONS_MASK_shoot) != 0;
+    const bool held = (g_PlayButtons->word & BUTTONS_MASK_shoot) != 0;
     FRAME_TIMER *const timer = &player->fire_timer;
     if (timer->current < 0) {
         if (!held) {

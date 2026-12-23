@@ -289,6 +289,7 @@ static GUI_RESULT M_UpdateMsg(const BUTTONS_SAMPLE input)
 {
     Buttons_Latch(&input);
     Buttons_Update();
+    Buttons_TakeLive();
     return Gui_Update();
 }
 

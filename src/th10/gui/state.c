@@ -356,8 +356,9 @@ static bool M_Wait(const GUI_MSG_INSTR *const instr)
     }
     FrameTimer_Advance(&m_Gui.msg.wait, -1.0f, GameTime_GetSpeed());
     const uint16_t advance = BUTTONS_MASK_shoot | BUTTONS_MASK_confirm;
-    if (!Buttons_IsPressed(advance) && m_Gui.msg.wait.current > 0) {
-        const bool skip = (g_Buttons->word & BUTTONS_MASK_skip) != 0;
+    const bool advanced = (g_PlayButtons->pressed & advance) != 0;
+    if (!advanced && m_Gui.msg.wait.current > 0) {
+        const bool skip = (g_PlayButtons->word & BUTTONS_MASK_skip) != 0;
         if (!m_Gui.msg.skippable || !skip) {
             return true;
         }
@@ -568,7 +569,7 @@ static void M_RunMsg(GUI_RESULT *const result)
         m_Gui.msg.release_frames--;
     }
     const GUI_MSG_INSTR *instr = &m_Gui.msg.script->instrs[m_Gui.msg.pc];
-    const bool skip = (g_Buttons->word & BUTTONS_MASK_skip) != 0;
+    const bool skip = (g_PlayButtons->word & BUTTONS_MASK_skip) != 0;
     if (m_Gui.msg.skippable && skip) {
         FrameTimer_Set(&m_Gui.msg.timer, instr->time);
     }

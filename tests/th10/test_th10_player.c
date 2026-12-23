@@ -368,6 +368,7 @@ static void M_Run(const BUTTONS_SAMPLE input, const int32_t frames)
     for (int32_t i = 0; i < frames; i++) {
         Buttons_Latch(&input);
         Buttons_Update();
+        Buttons_TakeLive();
         Chain_RunCalc();
     }
 }
@@ -620,6 +621,31 @@ TEST(no_power_fires_one_shot_every_third_frame)
     M_Run((BUTTONS_SAMPLE) { .shoot = true }, 7);
     CHECK_EQ_INT(M_CountBullets(), 3);
     CHECK_EQ_INT(g_Player->bullets[0].shot->damage, 10);
+    M_Teardown();
+}
+
+// A replay plays the recorded buttons over the live ones, which the
+// player does not read.
+TEST(the_player_fires_on_the_play_buttons_and_not_the_live_ones)
+{
+    M_Setup("play_buttons", 0);
+    M_Run((BUTTONS_SAMPLE) {}, 61);
+    const BUTTONS_SAMPLE shoot = { .shoot = true };
+    for (int32_t i = 0; i < 7; i++) {
+        Buttons_Latch(&shoot);
+        Buttons_Update();
+        Buttons_Play(0, 0, 0);
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(M_CountBullets(), 0);
+    const BUTTONS_SAMPLE none = {};
+    for (int32_t i = 0; i < 7; i++) {
+        Buttons_Latch(&none);
+        Buttons_Update();
+        Buttons_Play(BUTTONS_MASK_shoot, 0, 0);
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(M_CountBullets(), 3);
     M_Teardown();
 }
 
