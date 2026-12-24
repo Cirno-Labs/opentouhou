@@ -85,35 +85,3 @@ TEST(rejects_truncated_records_invalid_text_and_picture_geometry)
     M_Load(2);
     M_Load(4);
 }
-
-TEST(overlay_replaces_a_comment_line_even_an_empty_one)
-{
-    char *const directory = TestDir_Prepare("comment-overlay");
-    char *const path = TestDir_Join(directory, "MUSIC.TXT");
-    char *const lines = TestDir_Join(directory, "MUSIC.TXT.lines");
-    const size_t size = MUSIC_ROOM_TRACK_COUNT * MUSIC_ROOM_COMMENT_LINES * 42;
-    uint8_t *const bytes = Mem_AllocZ(size);
-    TestDir_Write(path, bytes, size);
-    Mem_Free(bytes);
-    static const char overlay[] = "0.1\tA dream\n";
-    TestDir_Write(lines, overlay, strlen(overlay));
-    VFS *const files = Vfs_Create(&g_HeapAllocator);
-    CHECK(Result_Ignore(Vfs_MountDir(files, "", directory, 0, false)));
-    ARENA arena;
-    Arena_Create(&arena, "Music Room assets", 2 * 1024 * 1024);
-    MUSIC_ROOM_ASSETS assets;
-    memset(&fake_Fonts, 0, sizeof(fake_Fonts));
-    memset(&fake_Pictures, 0, sizeof(fake_Pictures));
-    fake_Pictures.width = 640;
-    fake_Pictures.height = 400;
-    CHECK(Result_Log(
-        MusicRoomAssets_Load(files, nullptr, Arena_Allocator(&arena), &assets),
-        LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(fake_Fonts.text_count, 22);
-    CHECK_EQ_STR(fake_Fonts.texts[21], "A dream");
-    Vfs_Destroy(files);
-    Arena_Free(&arena);
-    Mem_Free(lines);
-    Mem_Free(path);
-    Mem_Free(directory);
-}

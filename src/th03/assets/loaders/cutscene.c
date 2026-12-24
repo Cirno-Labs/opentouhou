@@ -6,15 +6,9 @@
 #include "core/base/array.h"
 #include "core/base/cp932.h"
 #include "core/base/string.h"
-#include "core/text/text_overlay.h"
-#include "pc98/zun/glyphs.h"
-#include "pc98/zun/text_runs.h"
 
-#include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
-
-#define M_KEY_SIZE 32
 
 typedef struct {
     char name[13];
@@ -33,15 +27,7 @@ typedef struct {
     PICTURE_ARRAY *pictures;
     uint16_t number_default;
     bool carry;
-    // The script's text runs, keyed by number for its overlay.
-    TEXT_RUNS runs;
 } SCRIPT_LOADER;
-
-// Where the characters of a run's overlay text compile to.
-typedef struct {
-    SCRIPT_LOADER *loader;
-    COMMAND_ARRAY *commands;
-} M_OVERRIDE;
 
 static uint8_t M_Peek(READER *const reader)
 {
@@ -293,40 +279,6 @@ static RESULT M_LoadCommand(
     return Reader_Result(reader);
 }
 
-// Compiles a character of a run's overlay text: a glyph command, or a
-// line break for "\n".
-static RESULT M_CompileOverride(
-    void *const user, const char *const text, const size_t size)
-{
-    const M_OVERRIDE *const override = user;
-    CUTSCENE_COMMAND command = { .kind = CUTSCENE_LINE };
-    if (text[0] != '\n') {
-        char character[8] = {};
-        memcpy(character, text, size < 8 ? size : 7);
-        command.kind = CUTSCENE_GLYPH;
-        MUST(FontAssets_LoadGlyph(
-            override->loader->font, character, &command.data.glyph));
-    }
-    Array_Append(override->commands, command);
-    return OK;
-}
-
-// Tells whether kind ends a text run: a line break, a page, a clear or
-// the stop.
-static bool M_EndsRun(const CUTSCENE_COMMAND_KIND kind)
-{
-    switch (kind) {
-    case CUTSCENE_LINE:
-    case CUTSCENE_PAGE:
-    case CUTSCENE_CLEAR_TEXT:
-    case CUTSCENE_CLEAR:
-    case CUTSCENE_END:
-        return true;
-    default:
-        return false;
-    }
-}
-
 static RESULT M_Parse(
     SCRIPT_LOADER *const loader, COMMAND_ARRAY *const commands)
 {
@@ -340,22 +292,9 @@ static RESULT M_Parse(
         CUTSCENE_COMMAND command = {};
         if (value == '\\') {
             MUST(M_LoadCommand(loader, &command));
-            if (M_EndsRun(command.kind)) {
-                TextRuns_End(&loader->runs);
-            }
         } else {
             const char bytes[2] = { (char)value, (char)Reader_ReadU8(reader) };
             MUST(Reader_Result(reader));
-            if (TextRuns_AtStart(&loader->runs)) {
-                char key[M_KEY_SIZE];
-                snprintf(key, sizeof(key), "%" PRId32, loader->runs.ended);
-                M_OVERRIDE override = { loader, commands };
-                MUST(TextRuns_Begin(
-                    &loader->runs, key, M_CompileOverride, &override));
-            }
-            if (loader->runs.replacing) {
-                continue;
-            }
             char *text;
             MUST(Cp932_Decode(bytes, sizeof(bytes), &text));
             command.kind = CUTSCENE_GLYPH;
@@ -378,21 +317,11 @@ static RESULT M_LoadScript(
 {
     READER reader;
     MUST(Vfs_Open(loader->files, path, VFS_IN_MEMORY, &reader));
-    TEXT_OVERLAY *overlay = nullptr;
-    RESULT result =
-        TextOverlay_Load(loader->files, path, &g_HeapAllocator, &overlay);
-    if (!IS_OK(result)) {
-        Reader_Close(&reader);
-        return result;
-    }
     loader->reader = &reader;
     loader->number_default = 0;
-    TextRuns_Init(&loader->runs, overlay);
     COMMAND_ARRAY commands;
     Array_Create(&commands, &g_HeapAllocator);
-    result = M_Parse(loader, &commands);
-    TextOverlay_Free(overlay);
-    TextRuns_Init(&loader->runs, nullptr);
+    const RESULT result = M_Parse(loader, &commands);
     if (IS_OK(result)) {
         CUTSCENE_COMMAND *const storage = Allocator_Alloc(
             loader->allocator, commands.count * sizeof(*storage));

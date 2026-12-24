@@ -15,6 +15,7 @@
 #include "pc98/zun/bfnt.h"
 
 typedef struct {
+    TEXT_FONT font;
     MUSIC_ASSETS music;
     BFNT logo;
     TITLE_ASSETS title;
