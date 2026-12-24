@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
 #include "tests/th10/fakes/fake.h"
+#include "tests/th10/th10_anm_builder.h"
 #include "tests/th10/th10_data.h"
 #include "tests/th10/th10_ecl_builder.h"
 #include "th10/anm.h"
@@ -32,6 +33,11 @@
 // cannot hold.
 #define M_RING_ANM_SCRIPTS 418
 #define M_ANM_HEADER_SIZE 0x40
+// The scripts of stage 1's enemy files, up to the first card's effect.
+#define M_ENEMY_SCRIPTS 16
+#define M_FIRST_EFFECT_SCRIPT 15
+#define M_LATER_EFFECT_SCRIPT 14
+#define M_LAYER 15 // of the card's effect
 // The header, the script table, the one script, a stop and the end, and
 // the name "@" of a blank texture.
 #define M_RING_ANM_SIZE (M_ANM_HEADER_SIZE + M_RING_ANM_SCRIPTS * 8 + 18)
@@ -68,6 +74,25 @@ static void M_WriteRingAnm(void)
     Th10Data_WriteFile(m_Directory, "bullet.anm", m_Bytes, M_RING_ANM_SIZE);
 }
 
+// Writes enemy.anm and stgenm01.anm, whose M_ENEMY_SCRIPTS scripts show
+// sprite 0 and stop.
+static void M_WriteEnemyAnms(void)
+{
+    ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 16, 16, "@");
+    AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 8.0f, 8.0f);
+    const uint32_t args[1] = { 0 };
+    for (int32_t i = 0; i < M_ENEMY_SCRIPTS; i++) {
+        const int32_t script = AnmBuilder_BeginScript(anm, i);
+        AnmBuilder_Instr(anm, script, 3, 0, 0, args, 1);
+        AnmBuilder_Instr(anm, script, 63, 0, 0, args, 0);
+        AnmBuilder_End(anm, script);
+    }
+    AnmBuilder_WriteFile(&builder, m_Directory, "enemy.anm");
+    AnmBuilder_WriteFile(&builder, m_Directory, "stgenm01.anm");
+}
+
 // Registers the enemies and the spell card on stage 1 of a new game, and
 // spawns boss 0 with life, which waits.
 static ENEMY *M_Setup(const char *const case_name, const int32_t life)
@@ -85,9 +110,11 @@ static ENEMY *M_Setup(const char *const case_name, const int32_t life)
     m_Directory = TestDir_Prepare(case_name);
     Th10Data_WriteArchive(m_Directory, &m_Version, 1);
     M_WriteRingAnm();
-    Th10Data_WriteFile(
-        m_Directory, "stage01.ecl", m_Bytes,
-        Th10Ecl_Build(m_Bytes, sizeof(m_Bytes), nullptr, 0, subs, 1));
+    M_WriteEnemyAnms();
+    const char *const anms[] = { "enemy.anm", "stgenm01.anm" };
+    const size_t size = Th10Ecl_BuildListing(
+        m_Bytes, sizeof(m_Bytes), anms, 2, nullptr, 0, subs, 1);
+    Th10Data_WriteFile(m_Directory, "stage01.ecl", m_Bytes, size);
     CHECK(Result_Log(Th10Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     memset(&fake_Player, 0, sizeof(fake_Player));
     memset(&fake_PlayerState, 0, sizeof(fake_PlayerState));
@@ -307,6 +334,37 @@ TEST(stop_spell_ring_lets_the_ring_go_and_keeps_the_card)
     M_Run(61);
     SpellCard_End();
     CHECK_EQ_INT(g_Session->score.value, M_BONUS / 10);
+    M_Teardown();
+}
+
+// Returns whether a VM of the stage's second listed file runs script on
+// the card's layer.
+static bool M_RunsEffect(const int32_t script)
+{
+    Anm_UpdatePrimary();
+    const int32_t slot = EnemyEcl_GetAnmSlot(2);
+    for (ANM_VM *vm = Anm_GetLayer(M_LAYER); vm != nullptr;
+         vm = vm->next_in_layer) {
+        if (vm->file == slot && vm->script_index == script) {
+            return true;
+        }
+    }
+    return false;
+}
+
+TEST(stage_1_starts_its_first_effect_for_its_first_two_cards_only)
+{
+    ENEMY *boss = M_Setup("th10/spell_card/stage_1_effect", 1000);
+    M_RunStart(boss, ECL_OP_SPELL_START, 1);
+    CHECK(M_RunsEffect(M_FIRST_EFFECT_SCRIPT));
+    CHECK(!M_RunsEffect(M_LATER_EFFECT_SCRIPT));
+    SpellCard_End();
+    M_Teardown();
+    boss = M_Setup("th10/spell_card/stage_1_later_effect", 1000);
+    M_RunStart(boss, ECL_OP_SPELL_START, 2);
+    CHECK(M_RunsEffect(M_LATER_EFFECT_SCRIPT));
+    CHECK(!M_RunsEffect(M_FIRST_EFFECT_SCRIPT));
+    SpellCard_End();
     M_Teardown();
 }
 
