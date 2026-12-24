@@ -804,6 +804,24 @@ static RESULT M_StartPlayback(const char *const path)
     return Chain_AddDraw(&playback->draw, M_FPS_DRAW_PRIORITY);
 }
 
+// Puts the stage's state into session as the playback branch of
+// Replay::BeginStage does (0x0042A6A0): the score, power, faith with the
+// calcs left on its gauge, lives, rank, continues and the extends that the
+// score gave. The caller seeds the RNG.
+static void M_PutStageState(
+    SESSION *const session, const REPLAY_STAGE *const stage)
+{
+    const uint8_t *const record = stage->record;
+    session->score.value = stage->score;
+    memcpy(&session->player.power, record + M_STAGE_POWER, sizeof(int16_t));
+    session->faith.value = M_I32At(record, M_STAGE_FAITH);
+    FrameTimer_Set(&session->faith.gauge, M_I32At(record, M_STAGE_FAITH_GAUGE));
+    session->player.lives = M_I32At(record, M_STAGE_LIVES);
+    session->rank = M_I32At(record, M_STAGE_RANK);
+    session->player.continues = stage->continues;
+    session->player.extends = M_I32At(record, M_STAGE_EXTENDS);
+}
+
 // Puts the state of the session's stage in the replay into the game.
 static RESULT M_PlayStage(M_PLAYBACK *const playback)
 {
@@ -815,18 +833,11 @@ static RESULT M_PlayStage(M_PLAYBACK *const playback)
     const REPLAY_FILE *const file = playback->file;
     const REPLAY_STAGE *const stage = &file->stages[number];
     FAIL_IF(stage->record == nullptr, "replay has no stage %d", number);
-    const uint8_t *const record = stage->record;
     SESSION session = *g_Session;
     session.run.character = file->character;
     session.run.shot_type = file->shot_type;
     session.run.difficulty = file->difficulty;
-    session.score.value = stage->score;
-    memcpy(&session.player.power, record + M_STAGE_POWER, sizeof(int16_t));
-    session.faith.value = M_I32At(record, M_STAGE_FAITH);
-    FrameTimer_Set(&session.faith.gauge, M_I32At(record, M_STAGE_FAITH_GAUGE));
-    session.player.lives = M_I32At(record, M_STAGE_LIVES);
-    session.rank = M_I32At(record, M_STAGE_RANK);
-    session.player.continues = stage->continues;
+    M_PutStageState(&session, stage);
     Session_Restore(&session);
     Random_Seed(stage->rng_seed);
     return OK;
@@ -859,22 +870,9 @@ void Replay_PutStage(const REPLAY_FILE *const file)
         return;
     }
     SESSION session = *g_Session;
-    session.score.value = stage->score;
-    memcpy(&session.player.power, record + M_STAGE_POWER, sizeof(int16_t));
-    const int32_t faith = M_I32At(record, M_STAGE_FAITH);
-    const int32_t gauge = M_I32At(record, M_STAGE_FAITH_GAUGE);
-    if (session.faith.value != faith || session.faith.gauge.current != gauge) {
-        session.faith.value = faith;
-        FrameTimer_Set(&session.faith.gauge, gauge);
-    }
-    session.player.lives = M_I32At(record, M_STAGE_LIVES);
-    session.rank = M_I32At(record, M_STAGE_RANK);
-    session.player.continues = stage->continues;
-    session.player.extends = M_I32At(record, M_STAGE_EXTENDS);
+    M_PutStageState(&session, stage);
     Session_Restore(&session);
-    if (g_Random->seed != stage->rng_seed) {
-        Random_Seed(stage->rng_seed);
-    }
+    Random_Seed(stage->rng_seed);
     M_RestorePlayer(record);
 }
 

@@ -739,6 +739,18 @@ TEST(a_live_stage_takes_the_state_of_a_stage_record)
         CHECK_EQ_INT(put.options[0][i].x, player.options[0][i].x);
         CHECK_EQ_INT(put.options[3][i].x, player.options[3][i].x);
     }
+    // Equal values are put again too: the seed's count and the gauge's
+    // previous count and fraction restart.
+    (void)Random_U16();
+    Random_RestoreSeed(seed);
+    SESSION ticked = *g_Session;
+    ticked.faith.gauge.previous = 131;
+    ticked.faith.gauge.elapsed = 130.5f;
+    Session_Restore(&ticked);
+    Replay_PutStage(file);
+    CHECK_EQ_INT(g_Random->generated, 0);
+    CHECK_EQ_INT(g_Session->faith.gauge.previous, 129);
+    CHECK(g_Session->faith.gauge.elapsed == 130.0f);
     // The run stays live: its recording keeps the put state.
     Replay_StartStage();
     CHECK(!Replay_HasPlayedStage());

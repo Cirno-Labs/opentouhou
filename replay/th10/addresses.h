@@ -28,6 +28,11 @@
 #define RETAIL_SWITCH_START_STAGE_CALL 0x00418278
 #define RETAIL_START_STAGE_CALL 0x00418477
 #define RETAIL_REPLAY_START_STAGE 0x0042a450
+// Replay::BeginStage, which takes the replay manager in EBX as a stage's
+// scene starts: playback puts the stage record's state into the game, the
+// RNG's seed with a new count, the score, power, faith and the calcs left
+// on its gauge, lives, rank, continues and the extends that the score gave.
+#define RETAIL_REPLAY_BEGIN_STAGE 0x0042a6a0
 // Replay::Load, which takes a replay manager in ESI and a file name in the
 // replay folder on the stack, which it pops; it reads the file and points
 // the manager's stage records at its body, and returns 0, or -1 when it
@@ -186,12 +191,12 @@ static_assert(offsetof(RETAIL_GLOBALS, continues) == 0x4c);
 static_assert(offsetof(RETAIL_GLOBALS, rank) == 0x54);
 static_assert(offsetof(RETAIL_GLOBALS, score_extends) == 0x58);
 #define RETAIL_GLOBALS_AT ((const RETAIL_GLOBALS *)0x00474c44)
-#define RETAIL_MUTABLE_GLOBALS_AT ((RETAIL_GLOBALS *)0x00474c44)
 
 // The replay manager's fields that Replay::Load sets and that the playback
-// branch of Replay::StartStage reads: the mode, 1 for playback, and per
-// stage number the pointer to its record. A stage record holds the stage's
-// state, at the offsets of src/th10/replay.c.
+// branches of Replay::BeginStage and Replay::StartStage read: the mode, 1
+// for playback, and per stage number the pointer to its record, beside the
+// stage's input cursors, which BeginStage rewinds. A stage record holds the
+// stage's state, at the offsets of src/th10/replay.c.
 typedef struct {
     uint8_t pad_00[0x10];
     int32_t mode;
@@ -208,15 +213,6 @@ static_assert(offsetof(RETAIL_REPLAY_MANAGER, stages[0].record) == 0xb0);
 static_assert(offsetof(RETAIL_REPLAY_MANAGER, stages[1].record) == 0xd4);
 static_assert(sizeof(RETAIL_REPLAY_MANAGER) == 0x300);
 #define RETAIL_REPLAY_PLAYBACK 1
-#define RETAIL_STAGE_RNG_SEED 0x02
-#define RETAIL_STAGE_SCORE 0x0c
-#define RETAIL_STAGE_POWER 0x10
-#define RETAIL_STAGE_FAITH 0x14
-#define RETAIL_STAGE_FAITH_GAUGE 0x18
-#define RETAIL_STAGE_LIVES 0x1c
-#define RETAIL_STAGE_RANK 0x20
-#define RETAIL_STAGE_CONTINUES 0x1b4
-#define RETAIL_STAGE_SCORE_EXTENDS 0x1b8
 
 // The game, at *0x477810: its update and draw tasks, the stage's timer,
 // and its flags, of which RETAIL_GAME_LOADING is set while its loading

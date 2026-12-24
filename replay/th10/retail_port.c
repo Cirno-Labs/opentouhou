@@ -416,13 +416,6 @@ static void M_ShowFps(const char **const format, double *const rate)
 static RETAIL_REPLAY_MANAGER m_StageStates;
 static bool m_StageStatesRead;
 
-static int32_t M_RecordI32(const uint8_t *const record, const size_t at)
-{
-    int32_t value;
-    memcpy(&value, record + at, sizeof(value));
-    return value;
-}
-
 // Reads the case's stage_states replay with the original's Replay::Load,
 // once; returns whether the manager holds it.
 static bool M_ReadStageStates(const TH10_START *const start)
@@ -454,11 +447,10 @@ static bool M_ReadStageStates(const TH10_START *const start)
 }
 
 // Puts the stage record of the case's stage_states replay into the game,
-// as the original's playback does, while the run stays live: the values
-// that playback sets as the stage registers, then the player through the
-// playback branch of Replay::StartStage on m_StageStates. The faith with
-// its gauge and the RNG's seed with a new count change only where they
-// differ. Does nothing without the start field or the stage.
+// as the original's playback does, while the run stays live: the stage's
+// state through the playback branch of Replay::BeginStage, then the player
+// through that of Replay::StartStage, both on m_StageStates. Does nothing
+// without the start field or the stage.
 [[gnu::used]] static void M_PutStage(void) __asm__("th10_put_stage");
 static void M_PutStage(void)
 {
@@ -468,36 +460,14 @@ static void M_PutStage(void)
     if (start.stage_states == 0 || !M_ReadStageStates(&start)) {
         return;
     }
-    RETAIL_GLOBALS *const globals = RETAIL_MUTABLE_GLOBALS_AT;
-    const int32_t number = globals->stage;
-    if (number < 0 || number >= (int32_t)ARRAY_SIZE(m_StageStates.stages)) {
+    const int32_t number = RETAIL_GLOBALS_AT->stage;
+    if (number < 0 || number >= (int32_t)ARRAY_SIZE(m_StageStates.stages)
+        || m_StageStates.stages[number].record == nullptr) {
         return;
-    }
-    const uint8_t *const record = m_StageStates.stages[number].record;
-    if (record == nullptr) {
-        return;
-    }
-    globals->score = M_RecordI32(record, RETAIL_STAGE_SCORE);
-    memcpy(&globals->power, record + RETAIL_STAGE_POWER, sizeof(int16_t));
-    const int32_t faith = M_RecordI32(record, RETAIL_STAGE_FAITH);
-    const int32_t gauge = M_RecordI32(record, RETAIL_STAGE_FAITH_GAUGE);
-    RETAIL_FRAME_TIMER *const timer = &globals->faith_gauge;
-    if (globals->faith != faith || timer->current != gauge) {
-        globals->faith = faith;
-        timer->previous = gauge - 1;
-        timer->current = gauge;
-        timer->elapsed = (float)gauge;
-    }
-    globals->lives = M_RecordI32(record, RETAIL_STAGE_LIVES);
-    globals->rank = M_RecordI32(record, RETAIL_STAGE_RANK);
-    globals->continues = M_RecordI32(record, RETAIL_STAGE_CONTINUES);
-    globals->score_extends = M_RecordI32(record, RETAIL_STAGE_SCORE_EXTENDS);
-    uint16_t seed;
-    memcpy(&seed, record + RETAIL_STAGE_RNG_SEED, sizeof(seed));
-    if (RETAIL_RNG_AT->seed != seed) {
-        *RETAIL_RNG_AT = (RETAIL_RNG) { .seed = seed };
     }
     __asm__ volatile(
+        "movl $" M_STRINGIFY(RETAIL_REPLAY_BEGIN_STAGE) ", %%eax\n"
+        "call *%%eax\n"
         "movl $" M_STRINGIFY(RETAIL_REPLAY_START_STAGE) ", %%eax\n"
         "call *%%eax\n"
         :
