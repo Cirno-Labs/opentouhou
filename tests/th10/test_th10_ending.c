@@ -3,6 +3,7 @@
 #include "th10/anm.h"
 #include "th10/ascii.h"
 #include "th10/data.h"
+#include "th10/gui/state.h"
 #include "th10/menu.h"
 #include "th10/progress.h"
 #include "th10/saves.h"
@@ -277,6 +278,33 @@ TEST(a_line_shows_from_text_anm)
     const ANM_VM *const line = M_FindScript(M_TEXT_SLOT, M_FIRST_LINE_SCRIPT);
     CHECK(line != nullptr && line->visible);
     CHECK(M_FindScript(ASCII_SLOT, M_FIRST_LINE_SCRIPT) == nullptr);
+    MenuSetup_Stop();
+}
+
+// Counts the VMs that run a script of slot and are not removed.
+static int32_t M_CountFile(const int32_t slot)
+{
+    int32_t count = 0;
+    for (ANM_ID id = 1; id < 0x400; id++) {
+        const ANM_VM *const vm = Anm_Find(id);
+        count += vm != nullptr && vm->file == slot && !vm->removing;
+    }
+    return count;
+}
+
+// The interface's frame goes with the stage, as in the original
+// (0x004145f0), so the pictures fade in over nothing.
+TEST(the_ending_removes_the_interface_frame)
+{
+    M_Begin();
+    M_AddInts(0, ENDING_OP_WAIT, -1, 0, 0, 1);
+    M_Add(0, ENDING_OP_END, nullptr, 0);
+    M_AddScript("e00.msg");
+
+    M_StartGame("ending_frame", true);
+    CHECK(M_CountFile(GUI_SLOT) > 0);
+    M_ClearGame();
+    CHECK_EQ_INT(M_CountFile(GUI_SLOT), 0);
     MenuSetup_Stop();
 }
 
