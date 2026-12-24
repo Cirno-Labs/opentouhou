@@ -306,7 +306,8 @@ A game works through its translation in three steps:
    before any loader runs, because loaders copy strings into their
    assets.
 3. After the asset block, a game's `Translator_Apply` edits the
-   loaded assets with every other section. A game that translates only
+   loaded assets with every other section. th01's only pastes images
+   onto its pictures, all in its `apply.c`. A game that translates only
    its strings stops at step 2, and warns about every other section.
 
 A bad edit never stops the game. An edit whose key the data file does

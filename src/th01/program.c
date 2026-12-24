@@ -3,6 +3,7 @@
 #include "th01/assets/loaders/data.h"
 #include "th01/assets/loaders/font_assets.h"
 #include "th01/assets/state.h"
+#include "th01/assets/translator/apply.h"
 #include "th01/audio.h"
 #include "th01/display/text.h"
 #include "th01/display/video.h"
@@ -98,6 +99,8 @@ static RESULT M_Init(void)
     Strings_Load(m_Translation);
     Arena_Create(&m_Arena, "TH01 assets", M_ASSET_CAPACITY);
     MUST(M_LoadAssets());
+    MUST(Translator_Apply(
+        m_Translation, Host_GetFiles(), &g_HeapAllocator, &m_Assets));
     Translation_WarnUnused(m_Translation);
     Video_Init(Arena_Allocator(&m_Arena));
     Text_InitRam();
