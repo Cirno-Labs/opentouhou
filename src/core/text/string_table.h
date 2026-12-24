@@ -33,6 +33,16 @@ typedef enum {
     STRING_TABLE_LINE_BAD_ESCAPE, // an entry with an escape the format lacks
 } STRING_TABLE_LINE;
 
+// One new text for a key of STRING_TABLE_PATH that comes from another file,
+// such as a translation. source and line say where it was written, for
+// warnings.
+typedef struct {
+    const char *key;
+    const char *text;
+    const char *source;
+    int32_t line;
+} STRING_TABLE_OVERRIDE;
+
 // Reads the copies of STRING_TABLE_PATH in files into texts, count entries
 // in the order of keys. A key missing from the lowest copy, or no copy at
 // all, is a FAIL, and so is a line of the lowest copy with no tab, an
@@ -44,6 +54,15 @@ typedef enum {
 RESULT StringTable_Load(
     VFS *files, const char *const *keys, int32_t count,
     const ALLOCATOR *allocator, const char **texts, STRING_TABLE **storage);
+
+// Replaces the text of entry's key in storage and in texts, the array that
+// StringTable_Load filled. It skips an unknown key, and a text whose
+// printf conversions differ from those of the program's own copy, with a
+// warning that names entry's file and line, as StringTable_Load does for a
+// mod's copy.
+void StringTable_Set(
+    STRING_TABLE *storage, const STRING_TABLE_OVERRIDE *entry,
+    const char **texts);
 
 void StringTable_Free(STRING_TABLE *storage);
 
