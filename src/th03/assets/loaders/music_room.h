@@ -17,7 +17,11 @@ typedef struct {
     FONTS_TEXT comments[MUSIC_ROOM_TRACK_COUNT][MUSIC_ROOM_COMMENT_LINES];
 } MUSIC_ROOM_ASSETS;
 
-// Loads Music Room pictures and resolves track names and comments at startup.
+// Loads Music Room pictures and resolves track names and comments at startup. A
+// line of the overlay of MUSIC.TXT (core/text/text_overlay), keyed
+// "<track>.<line>" from 0, replaces that comment line, even an empty one. A
+// character that the font lacks shows as a blank fullwidth cell, with a warning
+// (pc98/zun/glyphs).
 RESULT MusicRoomAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     MUSIC_ROOM_ASSETS *out);
