@@ -16,6 +16,7 @@
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
+#include "core/base/string.h"
 #include "core/io/reader.h"
 
 #include <string.h>
@@ -332,6 +333,7 @@ typedef struct {
     size_t portrait_size;
     uint8_t stage;
     int32_t fail;
+    const char *overlay;
 } SOURCE;
 
 static bool M_Contains(const VFS_SOURCE *const base, const char *const path)
@@ -339,6 +341,10 @@ static bool M_Contains(const VFS_SOURCE *const base, const char *const path)
     const SOURCE *const source = (const SOURCE *)base;
     char name[] = "stage0.txt";
     name[5] += source->stage;
+    if (source->overlay != nullptr && Str_EndsWith(path, ".lines")) {
+        return strncmp(path, name, sizeof(name) - 1) == 0
+            && strlen(path) == sizeof(name) - 1 + strlen(".lines");
+    }
     return strcmp(path, name) == 0 || strcmp(path, "miko_k.mpn") == 0;
 }
 
@@ -347,6 +353,11 @@ static RESULT M_Open(
     READER *const out)
 {
     SOURCE *const source = (SOURCE *)base;
+    if (Str_EndsWith(path, ".lines")) {
+        Reader_OpenBuffer(
+            out, source->overlay, strlen(source->overlay), nullptr);
+        return OK;
+    }
     const bool portrait = strcmp(path, "miko_k.mpn") == 0;
     FAIL_IF(source->fail == (portrait ? 1 : 0), "Synthetic resource failure");
     const size_t size = portrait ? source->portrait_size : source->text_size;
@@ -436,6 +447,33 @@ TEST(cache_owns_all_stage_text_and_portraits_after_namespace_close)
         Arena_Free(&arena);
     }
     CHECK_EQ_INT(readers.size_errors, 0);
+}
+
+TEST(overlay_replaces_a_box_line_with_blanks_for_missing_glyphs)
+{
+    TEST_ALLOCATOR readers;
+    TestAllocator_Init(&readers);
+    ARENA arena;
+    Arena_Create(&arena, "dialogue", 16 * 1024 * 1024);
+    SOURCE *const source = M_Source(&readers, 3);
+    source->overlay = "1.0\tXY\xF0\x9F\x98\x80\n";
+    VFS *const files = Vfs_Create(&g_HeapAllocator);
+    Vfs_MountSource(files, "", &source->base, 0);
+    DIALOGUE_ASSETS assets;
+    CHECK(Result_Log(
+        M_LoadDialogue(files, 3, Arena_Allocator(&arena), &assets),
+        LOG_LEVEL_ERROR));
+    Vfs_Destroy(files);
+    const FONTS_TRAM_TEXT *const line = &assets.boxes[1].lines[0];
+    CHECK_EQ_INT(line->count, 3);
+    CHECK_EQ_INT(line->glyphs[0].full.rows[0], 'X' << 8);
+    CHECK_EQ_INT(line->glyphs[1].source_end, 2);
+    CHECK_EQ_INT(line->glyphs[2].full.advance, 16);
+    CHECK_EQ_INT(line->glyphs[2].full.rows[0], 0);
+    CHECK_EQ_INT(line->glyphs[2].source_end, 4);
+    CHECK_EQ_INT(assets.boxes[1].lines[1].glyphs[0].full.rows[0], 'D' << 8);
+    Arena_Free(&arena);
+    CHECK_EQ_INT(readers.live_blocks, 0);
 }
 
 TEST(failed_open_length_encoding_and_portrait_load_release_every_allocation)

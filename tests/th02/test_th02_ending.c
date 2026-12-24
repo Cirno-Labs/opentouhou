@@ -592,7 +592,7 @@ TEST(ending_records_own_text_and_masks_and_ignore_padding)
     TEXT_FONT font = M_OpenFont();
     ENDING_TEXT_SCRIPT script;
     CHECK(Result_Ignore(Scripts_LoadEndingStory(
-        &reader, &font, Arena_Allocator(&arena), &script)));
+        &reader, nullptr, &font, Arena_Allocator(&arena), &script)));
     CHECK_EQ_INT(Reader_Tell(&reader), sizeof(bytes));
     Reader_Close(&reader);
     memset(bytes, 0, sizeof(bytes));
@@ -629,7 +629,7 @@ TEST(ending_records_reject_invalid_lengths_text_and_font_failures)
         Reader_OpenBuffer(&reader, bytes, sizes[i], nullptr);
         ENDING_TEXT_SCRIPT script = { .count = 9 };
         CHECK(!Result_Ignore(Scripts_LoadEndingStory(
-            &reader, &font, Arena_Allocator(&arena), &script)));
+            &reader, nullptr, &font, Arena_Allocator(&arena), &script)));
         CHECK(script.lines == nullptr);
         CHECK_EQ_INT(script.count, 0);
         Reader_Close(&reader);
@@ -680,7 +680,7 @@ TEST(verdict_titles_keep_padding_and_the_preceding_story_suffix)
     TEXT_FONT font = M_OpenFont();
     ENDING_TEXT_SCRIPT script;
     CHECK(Result_Ignore(Scripts_LoadEndingVerdict(
-        &previous, &next, &font, Arena_Allocator(&arena), &script)));
+        &previous, &next, nullptr, &font, Arena_Allocator(&arena), &script)));
     CHECK_EQ_INT(Reader_Remaining(&previous), 0);
     CHECK_EQ_INT(Reader_Remaining(&next), 0);
     Reader_Close(&previous);
@@ -695,7 +695,7 @@ TEST(verdict_titles_keep_padding_and_the_preceding_story_suffix)
     Reader_OpenBuffer(&previous, story, 46, nullptr);
     Reader_OpenBuffer(&next, titles, sizeof(titles), nullptr);
     CHECK(!Result_Ignore(Scripts_LoadEndingVerdict(
-        &previous, &next, &font, Arena_Allocator(&arena), &script)));
+        &previous, &next, nullptr, &font, Arena_Allocator(&arena), &script)));
     CHECK(script.lines == nullptr);
     CHECK_EQ_INT(script.count, 0);
     Reader_Close(&previous);
