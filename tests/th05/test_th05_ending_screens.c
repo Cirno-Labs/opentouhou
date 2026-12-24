@@ -27,6 +27,9 @@ static TEXT_FONT m_Font;
 static ARENA m_Memory;
 static SESSION *m_Session;
 static const char *m_Script;
+// Names the one overlay that the files have, with its text, or nullptr.
+static const char *m_OverlayPath;
+static const char *m_Overlay;
 static char m_Named[CUT_ENDING_COUNT][CHARACTER_COUNT][16];
 static unsigned m_Opens;
 static int16_t m_Effect;
@@ -77,6 +80,10 @@ void Audio_ForceEffect(const AUDIO_EFFECT id)
 
 static bool M_Contains(const VFS_SOURCE *source, const char *const path)
 {
+    if (Str_EndsWith(path, ".lines")) {
+        return m_OverlayPath != nullptr
+            && Str_EqualIgnoreCase(path, m_OverlayPath);
+    }
     return Str_StartsWith(path, "op/");
 }
 
@@ -84,6 +91,10 @@ static RESULT M_Open(
     VFS_SOURCE *source, const char *const path, VFS_MODE mode,
     READER *const out)
 {
+    if (Str_EndsWith(path, ".lines")) {
+        Reader_OpenBuffer(out, m_Overlay, strlen(m_Overlay), path);
+        return OK;
+    }
     m_Opens++;
     FAIL_IF(!Str_StartsWith(path, "op/_ed"), "Unexpected file %s", path);
     const char *script = m_Script;
@@ -118,6 +129,8 @@ static VFS_SOURCE m_Source = { .funcs = &m_Functions };
 static void M_Init(const char *const script)
 {
     m_Script = script;
+    m_OverlayPath = nullptr;
+    m_Overlay = nullptr;
     m_Opens = 0;
     m_Effect = -1;
     Input_Clear();
@@ -480,5 +493,30 @@ TEST(staff_roll_scrolls_to_the_stage_scores_and_enters_the_score)
     Mem_Free(orb);
     Mem_Free(cels);
     Mem_Free(pixels);
+    M_Free();
+}
+
+TEST(cutscene_overlay_replaces_one_text_run_and_adds_lines)
+{
+    M_Init("AB\\nCD\\k\\$");
+    m_OverlayPath = "op/_ED01.TXT.lines";
+    m_Overlay = "1\tX\\nY\n";
+    CHECK(Result_Log(M_Load(), LOG_LEVEL_ERROR));
+    const CUT_COMMANDS *const commands =
+        &fake_Assets.cutscene.scripts[0][1].commands;
+    static const CUT_COMMAND_KIND expected[] = {
+        CUT_TEXT, CUT_LINE, CUT_SKIP, CUT_TEXT,
+        CUT_LINE, CUT_TEXT, CUT_KEY,  CUT_STOP,
+    };
+    CHECK_EQ_INT(commands->count, (int32_t)ARRAY_SIZE(expected));
+    for (size_t i = 0; i < ARRAY_SIZE(expected); i++) {
+        CHECK_EQ_INT(commands->items[i].kind, expected[i]);
+    }
+    CHECK_EQ_INT(commands->items[0].text.count, 2);
+    CHECK_EQ_INT(commands->items[3].text.count, 1);
+    CHECK_EQ_INT(commands->items[3].code, 0);
+    const CUT_COMMANDS *const other =
+        &fake_Assets.cutscene.scripts[0][0].commands;
+    CHECK_EQ_INT(other->count, 5);
     M_Free();
 }

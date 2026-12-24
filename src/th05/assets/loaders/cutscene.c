@@ -4,9 +4,24 @@
 
 #include "core/base/array.h"
 #include "core/base/cp932.h"
+#include "core/text/text_overlay.h"
+#include "pc98/zun/glyphs.h"
+#include "pc98/zun/text_runs.h"
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
+
+#define M_KEY_SIZE 32
+// The text box: its left edge and the indent of a wrapped line, the right
+// edge that wraps, its top and the row past its bottom, and the step of a
+// glyph and a line.
+#define M_TEXT_LEFT 80
+#define M_TEXT_INDENT 144
+#define M_TEXT_RIGHT 560
+#define M_TEXT_TOP 320
+#define M_TEXT_BOTTOM 384
+#define M_TEXT_STEP 16
 
 // Compiles the ending scripts into commands, tracking the text cursor to
 // mark the text box flips that a full box forces.
@@ -20,7 +35,16 @@ typedef struct {
     int16_t x;
     int16_t y;
     uint8_t colors;
+    // The script's text runs, keyed by number for its overlay.
+    TEXT_RUNS runs;
 } CUT_LOADER;
+
+// Where the characters of a run's overlay text compile to.
+typedef struct {
+    CUT_LOADER *loader;
+    CUT_SCRIPT *script;
+    uint16_t offset;
+} M_OVERRIDE;
 
 static bool M_Separator(const uint8_t value)
 {
@@ -94,31 +118,93 @@ static RESULT M_Name(CUT_LOADER *const loader, char out[37])
     return OK;
 }
 
-static void M_CompileBox(CUT_LOADER *const loader, CUT_COMMAND *const command)
+// Starts a new box at its top left.
+static void M_ResetBox(CUT_LOADER *const loader, CUT_COMMAND *const command)
 {
     command->box = true;
+    loader->x = M_TEXT_LEFT;
+    loader->y = M_TEXT_TOP;
+}
+
+static void M_CompileBox(CUT_LOADER *const loader, CUT_COMMAND *const command)
+{
     if (M_Peek(loader) == '-') {
         Reader_Skip(&loader->reader, 1);
         command->no_key = true;
     } else {
         command->values[0] = M_First(loader, 0);
     }
-    loader->x = 80;
-    loader->y = 320;
+    M_ResetBox(loader, command);
 }
 
 static void M_CompileAdvance(
     CUT_LOADER *const loader, CUT_COMMAND *const command)
 {
-    loader->x += 16;
-    if (loader->x >= 560) {
-        loader->y += 16;
-        loader->x = 144;
-        if (loader->y >= 384) {
-            command->box = true;
-            loader->x = 80;
-            loader->y = 320;
+    loader->x += M_TEXT_STEP;
+    if (loader->x >= M_TEXT_RIGHT) {
+        loader->y += M_TEXT_STEP;
+        loader->x = M_TEXT_INDENT;
+        if (loader->y >= M_TEXT_BOTTOM) {
+            M_ResetBox(loader, command);
         }
+    }
+}
+
+// Compiles a line break, and tells whether it passed the last row.
+static bool M_CompileLine(CUT_LOADER *const loader, CUT_COMMAND *const command)
+{
+    loader->y += M_TEXT_STEP;
+    loader->x = M_TEXT_LEFT;
+    command->kind = CUT_LINE;
+    return loader->y >= M_TEXT_BOTTOM;
+}
+
+// Compiles a line break that the overlay adds. Past the last row it flips
+// the box, as "\\n" does in this game, with no key code.
+static void M_CompileAddedLine(
+    CUT_LOADER *const loader, CUT_COMMAND *const command)
+{
+    if (M_CompileLine(loader, command)) {
+        M_ResetBox(loader, command);
+    }
+}
+
+// Compiles a character of a run's overlay text: a glyph command, or a
+// line break for "\n". The glyphs carry no code, so the color map leaves
+// them alone.
+static RESULT M_CompileOverride(
+    void *const user, const char *const text, const size_t size)
+{
+    const M_OVERRIDE *const override = user;
+    CUT_LOADER *const loader = override->loader;
+    CUT_COMMAND *const command = Array_AddOne(&override->script->commands);
+    memset(command, 0, sizeof(*command));
+    command->offset = override->offset;
+    if (text[0] == '\n') {
+        M_CompileAddedLine(loader, command);
+        return OK;
+    }
+    char character[8] = {};
+    memcpy(character, text, size < 8 ? size : 7);
+    MUST(FontAssets_LoadText(
+        loader->font, character, loader->allocator, &command->text));
+    command->kind = CUT_TEXT;
+    M_CompileAdvance(loader, command);
+    return OK;
+}
+
+// Tells whether command ends a text run: a line break, a page, a box end
+// or the stop.
+static bool M_EndsRun(const CUT_COMMAND *const command)
+{
+    switch (command->kind) {
+    case CUT_LINE:
+    case CUT_PAGE:
+    case CUT_CLEAR:
+    case CUT_STOP:
+        return true;
+    default:
+        return command->box;
     }
 }
 
@@ -128,10 +214,7 @@ static RESULT M_Opcode(CUT_LOADER *const loader, CUT_COMMAND *const command)
     const uint8_t sub = M_Peek(loader);
     switch (op) {
     case 'n':
-        loader->y += 16;
-        loader->x = 80;
-        command->kind = CUT_LINE;
-        if (loader->y >= 384) {
+        if (M_CompileLine(loader, command)) {
             M_CompileBox(loader, command);
         }
         break;
@@ -346,6 +429,9 @@ static RESULT M_Compile(CUT_LOADER *const loader, CUT_SCRIPT *const script)
         }
         if (value == '\\') {
             MUST(M_Opcode(loader, command));
+            if (M_EndsRun(command)) {
+                TextRuns_End(&loader->runs);
+            }
             if (command->kind == CUT_STOP) {
                 return OK;
             }
@@ -354,6 +440,18 @@ static RESULT M_Compile(CUT_LOADER *const loader, CUT_SCRIPT *const script)
             command->values[0] = M_InlineGaiji(loader);
             M_CompileAdvance(loader, command);
         } else {
+            if (TextRuns_AtStart(&loader->runs)) {
+                char key[M_KEY_SIZE];
+                snprintf(key, sizeof(key), "%" PRId32, loader->runs.ended);
+                M_OVERRIDE override = { loader, script, command->offset };
+                MUST(TextRuns_Begin(
+                    &loader->runs, key, M_CompileOverride, &override));
+            }
+            if (loader->runs.replacing) {
+                Reader_Skip(&loader->reader, 1);
+                MUST(Reader_Result(&loader->reader));
+                continue;
+            }
             MUST(M_CompileText(loader, value, command));
         }
     }
@@ -380,16 +478,24 @@ static RESULT M_LoadScript(
         Mem_Free(bytes);
         return result;
     }
+    TEXT_OVERLAY *overlay = nullptr;
+    result = TextOverlay_Load(files, path, &g_HeapAllocator, &overlay);
+    if (!IS_OK(result)) {
+        Mem_Free(bytes);
+        return result;
+    }
     CUT_LOADER loader = {
         .files = files,
         .font = font,
         .allocator = allocator,
-        .x = 80,
-        .y = 320,
+        .x = M_TEXT_LEFT,
+        .y = M_TEXT_TOP,
     };
+    TextRuns_Init(&loader.runs, overlay);
     Reader_OpenBuffer(&loader.reader, bytes, size, path);
     result = M_Compile(&loader, script);
     Reader_Close(&loader.reader);
+    TextOverlay_Free(overlay);
     Mem_Free(bytes);
     return result;
 }
