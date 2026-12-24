@@ -40,3 +40,13 @@
     X(effect_rng_generated, U32)
 
 #define TH10_COLUMNS(X) TH10_CALC_FIELDS(X)
+
+// The state that a case's [start] sets as the title starts, in place of
+// the 0 that each RNG gets there otherwise: the seeds of the gameplay RNG
+// and of the effects' and ANM's, which the original seeds from the clock
+// at start-up. The menus draw no gameplay value, so rng_seed is also the
+// seed that a run from the title starts stage 1 on. Each is 16-bit;
+// higher bits are dropped.
+#define TH10_START_FIELDS(X)                                                   \
+    X(rng_seed, U32)                                                           \
+    X(effect_rng_seed, U32)

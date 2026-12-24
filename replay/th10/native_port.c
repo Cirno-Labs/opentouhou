@@ -41,14 +41,19 @@ static bool M_InFrameLoop(void *const context)
     return !m_TitleStarted;
 }
 
-// Starts the rows at the calc in which the title starts, and sets both
-// RNGs to 0 before it, as retail_port.c does: the calcs of the loading
-// screen before it depend on the machine in the original.
+// Starts the rows at the calc in which the title starts, and seeds both
+// RNGs before it from the case's [start], 0 by default, as retail_port.c
+// does: the calcs of the loading screen before it depend on the machine
+// in the original.
 static void M_TitleStart(void *const arg, void *const data)
 {
+    DRIVER *const *const driver = arg;
     m_TitleStarted = true;
-    Random_Seed(0);
-    Anm_EffectRandomSeed(0);
+    size_t count;
+    const START_VALUE *const starts = Driver_Starts(*driver, &count);
+    const TH10_START start = Th10_Start(starts, count);
+    Random_Seed(start.rng_seed);
+    Anm_EffectRandomSeed(start.effect_rng_seed);
 }
 
 static void M_CalcEnd(void *const arg, void *const data)
@@ -83,7 +88,7 @@ int main(int argc, char **argv)
     };
     const HOOK_SUBSCRIPTION hooks[] = {
         { GAME_EVENT_START, M_Start, nullptr },
-        { TITLE_EVENT_START, M_TitleStart, nullptr },
+        { TITLE_EVENT_START, M_TitleStart, &driver },
         { CHAIN_EVENT_CALC_END, M_CalcEnd, &driver },
     };
     if (!Result_Log(

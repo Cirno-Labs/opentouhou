@@ -352,6 +352,11 @@ uint16_t Retail_Key(void)
     return Driver_Key(m_Retail.driver);
 }
 
+const START_VALUE *Retail_Starts(size_t *const count)
+{
+    return Driver_Starts(m_Retail.driver, count);
+}
+
 void Retail_StartCalc(void)
 {
     m_Retail.in_calc = true;
