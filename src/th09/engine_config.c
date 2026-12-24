@@ -18,9 +18,6 @@ static const CONFIG_SCHEMA m_Schema =
 
 static const ENGINE_FILE_TEXT m_Texts[] = {
     ENGINE_TEXT_FILE_TEXTS(ENGINE_CONFIG, text),
-    ENGINE_FILE_LIVE_FORMATS(
-        ENGINE_CONFIG, "strings", strings, g_StringNames, g_StringDefaults,
-        g_Strings),
 };
 
 static const ENGINE_FILE_SCHEMA m_FileSchema = {

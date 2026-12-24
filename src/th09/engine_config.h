@@ -1,7 +1,5 @@
 #pragma once
 
-#include "th09/strings.h"
-
 #include "core/vfs/types.h"
 #include "stg/engine_text.h"
 #include "stg/note.h"
@@ -31,20 +29,16 @@ typedef ENGINE_TEXT(ENGINE_CONFIG_SPELL_COUNT, ENGINE_CONFIG_STAGE_COUNT)
 typedef struct {
     ENGINE_CONFIG_TEXT_LAYOUT text_layout;
     ENGINE_CONFIG_TEXT text;
-    // "strings" "<name>": the text that replaces each string.
-    const char *strings[STRING_COUNT];
     NOTE_CONFIG notes; // "notes"
 } ENGINE_CONFIG;
 
 extern const ENGINE_CONFIG *const g_EngineConfig;
 
 // Loads the engine config from the engine config file of files, as
-// EngineFile_Load does, and puts its strings in g_Strings. Call first in
-// init.
+// EngineFile_Load does. Call first in init.
 void EngineConfig_Load(VFS *files);
 
-// Releases the engine config and puts the original's strings back in
-// g_Strings. Call last in shutdown.
+// Releases the engine config. Call last in shutdown.
 void EngineConfig_Free(void);
 
 // Returns the name of the spell card that character sends at level, or

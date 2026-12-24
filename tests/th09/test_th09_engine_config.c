@@ -1,27 +1,10 @@
 #include "tests/test.h"
 #include "tests/test_engine_file.h"
 #include "th09/engine_config.h"
-#include "th09/strings.h"
 
 static void M_Load(const char *const text)
 {
     TestEngineFile_Load(EngineConfig_Load, text);
-}
-
-TEST(strings_replace_the_string_table_until_freed)
-{
-    M_Load("{strings: {PRESS_SHOT_BUTTON: 'Press Z'}}");
-    CHECK_EQ_STR(g_Strings[STRING_PRESS_SHOT_BUTTON], "Press Z");
-    CHECK_EQ_STR(g_Strings[STRING_MENU_REPLAY_NO_NAME], "--------");
-    EngineConfig_Free();
-    CHECK_EQ_STR(g_Strings[STRING_PRESS_SHOT_BUTTON], "Press Shot Button");
-}
-
-TEST(a_string_that_takes_other_arguments_keeps_the_original)
-{
-    M_Load("{strings: {MENU_REPLAY_MATCH: '%d vs %d'}}");
-    CHECK_EQ_STR(g_Strings[STRING_MENU_REPLAY_MATCH], "%.8s vs %.8s");
-    EngineConfig_Free();
 }
 
 TEST(text_objects_take_their_keys)
