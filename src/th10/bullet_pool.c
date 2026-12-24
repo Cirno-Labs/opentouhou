@@ -783,7 +783,11 @@ static bool M_FireCell(
         speed = shooter->speed1 - drop / shooter->rows;
     }
     const float angle = M_CellAngle(shooter, column, row, aim, &speed);
+    // The original keeps the countdown of the slot's last bullet, which
+    // the clears that spare countdown bullets then see.
+    const int32_t countdown = bullet->countdown;
     memset(bullet, 0, sizeof(*bullet));
+    bullet->countdown = countdown;
     bullet->state = BULLET_FLYING;
     FrameTimer_Reset(&bullet->timer);
     FrameTimer_Reset(&bullet->start_fast.timer);
