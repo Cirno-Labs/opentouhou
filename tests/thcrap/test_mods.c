@@ -15,6 +15,7 @@
 #include "core/io/writer.h"
 #include "core/json.h"
 #include "core/mods.h"
+#include "core/text/string_table.h"
 #include "core/vfs.h"
 #include "stg/msg.h"
 
@@ -443,11 +444,14 @@ TEST(a_dialogue_jdiff_is_found_by_its_archive_name)
 
 static ARENA m_Arena;
 static const JSON_VALUE *m_Config;
+static char *m_Strings; // STRING_TABLE_PATH of the mods
 
 // Parses the engine config file of the mounted mods of game into
-// m_Config.
+// m_Config, and reads their STRING_TABLE_PATH into m_Strings.
 static void M_ParseConfig(const M_GAME *const game)
 {
+    size_t strings_size = 0;
+    m_Strings = M_Read(game, STRING_TABLE_PATH, &strings_size);
     size_t size = 0;
     char *const text = M_Read(game, ENGINE_FILE_PATH, &size);
     Arena_Create(&m_Arena, "test config", 1 << 20);
@@ -489,7 +493,33 @@ static void M_EndConvert(M_GAME *const game)
 {
     Arena_Free(&m_Arena);
     m_Config = nullptr;
+    Mem_Free(m_Strings);
+    m_Strings = nullptr;
     M_End(game);
+}
+
+// Returns the text of name in m_Strings, as escaped there, or nullptr. The
+// text stays until the next call.
+static const char *M_GetString(const char *const name)
+{
+    static char m_Text[256];
+    char *const prefix = Str_Format("%s\t", name);
+    const size_t prefix_size = strlen(prefix);
+    const char *line = m_Strings;
+    while (line != nullptr && strncmp(line, prefix, prefix_size) != 0) {
+        line = strchr(line, '\n');
+        line = line != nullptr ? line + 1 : nullptr;
+    }
+    Mem_Free(prefix);
+    if (line == nullptr) {
+        return nullptr;
+    }
+    const char *const text = line + prefix_size;
+    const size_t size = strcspn(text, "\n");
+    CHECK(size < sizeof(m_Text));
+    memcpy(m_Text, text, size);
+    m_Text[size] = '\0';
+    return m_Text;
 }
 
 // Returns the text of key in the object section of m_Config, or nullptr.
@@ -514,8 +544,20 @@ TEST(named_patch_strings_do_not_need_a_retail_address)
     };
     M_GAME game;
     M_Convert(&game, "named_string", files, 2);
-    CHECK_EQ_STR(M_Get("strings", "RESULT_CLEAR_LABEL"), "(Clear)");
-    CHECK(M_Get("strings", "SHOT_NAME_REIMU_A") == nullptr);
+    CHECK_EQ_STR(M_GetString("RESULT_CLEAR_LABEL"), "(Clear)");
+    CHECK(M_GetString("SHOT_NAME_REIMU_A") == nullptr);
+    M_EndConvert(&game);
+}
+
+TEST(translated_strings_are_written_with_escapes)
+{
+    const char *const files[] = {
+        "a/tl/stringdefs.js",
+        "{th06_ascii_result_clear: 'A\\nB\\\\C'}",
+    };
+    M_GAME game;
+    M_Convert(&game, "escaped_string", files, 2);
+    CHECK_EQ_STR(M_GetString("RESULT_CLEAR_LABEL"), "A\\nB\\\\C");
     M_EndConvert(&game);
 }
 
@@ -530,9 +572,9 @@ TEST(exe_strings_take_their_translation_by_address_as_plain_text)
     };
     M_GAME game;
     M_Convert(&game, "address_strings", files, 4);
-    CHECK_EQ_STR(M_Get("strings", "SONG_NAME_FORMAT"), "  BGM: %s");
+    CHECK_EQ_STR(M_GetString("SONG_NAME_FORMAT"), "  BGM: %s");
     CHECK_EQ_STR(
-        M_Get("strings", "SHOT_NAME_REIMU_A"), "Spirit Sign \"Fantasy Seal\"");
+        M_GetString("SHOT_NAME_REIMU_A"), "Spirit Sign \"Fantasy Seal\"");
     M_EndConvert(&game);
 }
 
@@ -662,8 +704,8 @@ TEST(the_data_folder_s_own_engine_config_overrides_the_mods)
 
 TEST(markup_that_drops_a_conversion_is_written_as_its_plain_text)
 {
-    // The engine config's loader then keeps the original: the plain text
-    // takes other arguments.
+    // StringTable_Load then keeps the original: the plain text takes other
+    // arguments.
     const char *const files[] = {
         "nmlgc/base_tsa/th06/stringlocs.v1.02h.js",
         "{Rx6a98c: 'th06 BGM'}",
@@ -672,7 +714,7 @@ TEST(markup_that_drops_a_conversion_is_written_as_its_plain_text)
     };
     M_GAME game;
     M_Convert(&game, "markup_drops", files, 4);
-    CHECK_EQ_STR(M_Get("strings", "SONG_NAME_FORMAT"), " hidden");
+    CHECK_EQ_STR(M_GetString("SONG_NAME_FORMAT"), " hidden");
     M_EndConvert(&game);
 }
 
