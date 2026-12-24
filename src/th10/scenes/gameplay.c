@@ -340,13 +340,12 @@ static void M_End(const SCENE to)
     M_EndStage();
     if (cleared) {
         Ascii_StartLoadingSprite(M_LOADING_SCRIPT, m_LoadingPos);
-        // The original ends the stage in a calc of its own, whose ANM
-        // update runs the sprite once more before the next stage's first
-        // calc; here both are one calc.
-        ANM_VM *const sprite = Anm_Find(g_AsciiText->loading_sprite);
-        if (sprite != nullptr) {
-            Anm_Step(sprite);
-        }
+        // The original ends the stage in a calc of its own, which runs the
+        // background and the sprites, the loading sprite among them, once
+        // more before the next stage's first calc; here both are one calc.
+        Stage_Step();
+        Anm_UpdateSecondary();
+        Anm_UpdatePrimary();
     }
     // The original's game shows it on its way to the title too, whose
     // calc runs it at once: the switch comes first in the calc there.

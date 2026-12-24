@@ -251,6 +251,20 @@ TEST(stop_holds_the_script_clock_and_a_jump_sets_it)
     M_Teardown();
 }
 
+TEST(a_step_runs_the_stage_once_outside_the_calcs)
+{
+    const M_INSTR script[] = {
+        { 100, STAGE_OP_STOP, 0, {} },
+    };
+    M_Setup("step", script, 1);
+    M_Run(2);
+    CHECK_EQ_INT(g_Stage->frames, 2);
+    Stage_Step();
+    CHECK_EQ_INT(g_Stage->frames, 3);
+    CHECK_EQ_INT(g_Stage->script.time.current, 3);
+    M_Teardown();
+}
+
 TEST(a_position_sets_the_scroll_step_for_its_update)
 {
     // clang-format off
