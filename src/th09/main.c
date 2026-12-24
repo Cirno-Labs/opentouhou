@@ -57,6 +57,7 @@ static void M_KeepDemos(void)
 static RESULT M_Init(void)
 {
     EngineConfig_Load(Host_GetFiles());
+    MUST(Strings_Load(Host_GetFiles()));
     MUST(Data_Mount());
     MUST(Anm_InitText(g_EngineConfig->text.font));
     Note_Init(&g_EngineConfig->notes, g_EngineConfig->text.font);
@@ -113,6 +114,7 @@ static void M_Shutdown(void)
     Sound_Shutdown();
     Note_Shutdown();
     Anm_ShutdownText();
+    Strings_Free();
     EngineConfig_Free();
 }
 
