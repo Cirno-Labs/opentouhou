@@ -903,3 +903,26 @@ TEST(th10_dialogue_and_ending_jdiffs_patch_their_own_text_ops)
     M_CheckSame(&game, "e01.msg", m_Th10Dialogue, sizeof(m_Th10Dialogue));
     M_End(&game);
 }
+
+TEST(a_pc98_game_takes_strings_by_key_and_jdiffs_as_overlays)
+{
+    M_GAME game;
+    M_Begin(&game, "mods_pc98_overlays");
+    PatchBuilder_Write(game.dir, "game/op/_music.txt", "");
+    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
+    PatchBuilder_Write(
+        game.mods_dir, "a/one/th04/stringdefs.js",
+        "{'MUSIC_ROOM_TITLE': 'Music <c$Room$>', 'OTHER': 1}");
+    PatchBuilder_Write(
+        game.mods_dir, "a/one/th04/op/_music.txt.jdiff",
+        "{'0.0': 'A Dream\\\\', '2.1': ['first', 'second'], '3.0': 4}");
+    CHECK(M_Mount(&game, "th04"));
+    size_t size = 0;
+    char *const strings = M_Read(&game, STRING_TABLE_PATH, &size);
+    CHECK_EQ_STR(strings, "MUSIC_ROOM_TITLE\tMusic Room\n");
+    Mem_Free(strings);
+    char *const lines = M_Read(&game, "op/_music.txt.lines", &size);
+    CHECK_EQ_STR(lines, "0.0\tA Dream\\\\\n2.1\tfirst\\nsecond\n");
+    Mem_Free(lines);
+    M_End(&game);
+}
