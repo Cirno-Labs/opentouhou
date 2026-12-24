@@ -21,6 +21,7 @@
 #include "th01/score.h"
 #include "th01/session.h"
 #include "th01/settings.h"
+#include "th01/strings.h"
 
 #include "core/audio.h"
 #include "core/base/arena.h"
@@ -30,10 +31,12 @@
 #include "core/io/reader.h"
 #include "core/text/font_registry.h"
 #include "core/text/font_rom.h"
+#include "core/text/translation.h"
 #include "core/vfs.h"
 #include "pc98/vsync.h"
 #include "pc98/zun/bfnt.h"
 
+#include <stdio.h>
 #include <string.h>
 
 // Marks that the faked title notifies nothing.
@@ -410,6 +413,22 @@ TEST(real_program_initializes_public_gameplay_headless_and_with_audio)
         M_Play();
         M_Shutdown();
     }
+}
+
+TEST(real_program_reads_the_strings_section_of_its_translation)
+{
+    M_Reset();
+    char *const directory = TestDir_Prepare("translation");
+    char *const path = TestDir_Join(directory, TRANSLATION_PATH);
+    static const char text[] = "[strings]\nTITLE_START = Start\n";
+    TestDir_Write(path, text, sizeof(text) - 1);
+    CHECK(IS_OK(Vfs_MountDir(M_GetFiles(), "", directory, 1, true)));
+    CHECK(Result_Log(g_GameDesc.init(), LOG_LEVEL_ERROR));
+    CHECK_EQ_STR(g_Strings[STRING_TITLE_START], "Start");
+    M_Shutdown();
+    CHECK_EQ_INT(remove(path), 0);
+    Mem_Free(path);
+    Mem_Free(directory);
 }
 
 TEST(real_program_partial_init_cleanup_never_writes_scores)

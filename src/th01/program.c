@@ -19,7 +19,9 @@
 
 #include "core/base/arena.h"
 #include "core/base/hook.h"
+#include "core/base/memory.h"
 #include "core/host.h"
+#include "core/text/translation.h"
 #include "core/vfs.h"
 #include "pc98/present.h"
 #include "pc98/zun/logo1.h"
@@ -36,6 +38,7 @@ static ARENA m_Arena;
 static PROGRAM_ASSETS m_Assets;
 const PROGRAM_ASSETS *const g_Assets = &m_Assets;
 
+static TRANSLATION *m_Translation;
 static bool m_Initialized;
 
 static RESULT M_ImportSettings(VFS *const files)
@@ -90,9 +93,13 @@ static RESULT M_LoadAssets(void)
 static RESULT M_Init(void)
 {
     m_Initialized = false;
+    MUST(Translation_Load(
+        Host_GetFiles(), TRANSLATION_PATH, &g_HeapAllocator, &m_Translation));
     MUST(Strings_Load(Host_GetFiles()));
+    Strings_Translate(m_Translation);
     Arena_Create(&m_Arena, "TH01 assets", M_ASSET_CAPACITY);
     MUST(M_LoadAssets());
+    Translation_WarnUnused(m_Translation);
     Video_Init(Arena_Allocator(&m_Arena));
     Text_InitRam();
     Wait_BeginApplication();
@@ -163,6 +170,8 @@ static void M_Shutdown(void)
     Video_Shutdown();
     memset(&m_Assets, 0, sizeof(m_Assets));
     Strings_Free();
+    Translation_Free(m_Translation);
+    m_Translation = nullptr;
 }
 
 const GAME_DESC g_GameDesc = {
