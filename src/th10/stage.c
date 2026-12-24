@@ -1003,6 +1003,13 @@ void Stage_BeginFade(void)
     m_Current->fade.state = STAGE_FADE_IN;
 }
 
+void Stage_Step(void)
+{
+    if (m_Current != nullptr) {
+        M_Update(m_Current);
+    }
+}
+
 void Stage_FreeFaded(void)
 {
     if (m_Faded != nullptr && m_Faded->fade.state == STAGE_FADE_DONE) {

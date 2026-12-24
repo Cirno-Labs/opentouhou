@@ -213,6 +213,10 @@ void Stage_BeginFade(void);
 // Releases the faded stage once its fade has ended.
 void Stage_FreeFaded(void);
 
+// Runs the loaded stage for one calc out of the calc chain, as the
+// original's calc that ends a stage runs it before the next stage loads.
+void Stage_Step(void);
+
 // Removes the elements and releases the files of the loaded stage and the
 // faded one.
 void Stage_Remove(void);
