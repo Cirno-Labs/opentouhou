@@ -1,5 +1,6 @@
 """Tests of tools/compare_retail on runs of tiny generated images."""
 
+import argparse
 import importlib.machinery
 import importlib.util
 import json
@@ -598,6 +599,44 @@ class CompareRetailTest(unittest.TestCase):
         shots = out / "retail" / "shots"
         self.assertEqual(sorted(p.name for p in shots.iterdir()), ["001200.png"])
         self.assertEqual((shots / "001200.png").read_bytes(), b"001200")
+
+
+class LockstepRetriedTest(unittest.TestCase):
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.args = argparse.Namespace(grid=Path(temp.name), retries=2)
+
+    def run_tries(self, lines: list[str]) -> tuple[str, mock.Mock]:
+        def one_try(*_args: object) -> str:
+            for side in MODULE.SIDES:
+                (self.args.grid / f"a.{side}.log").write_text(str(run.call_count))
+            return lines[run.call_count - 1]
+
+        with mock.patch.object(MODULE, "lockstep_case", side_effect=one_try) as run:
+            line = MODULE.lockstep_retried(self.args, Path("a.othtc"), "a", 0, {})
+        return line, run
+
+    def test_runs_a_case_that_passes_once(self) -> None:
+        line, run = self.run_tries(["a: 7 frames, 0 differ, 5 fps"])
+
+        self.assertEqual(line, "a: 7 frames, 0 differ, 5 fps")
+        self.assertEqual(run.call_count, 1)
+
+    def test_runs_a_failed_case_again_and_keeps_its_logs(self) -> None:
+        line, run = self.run_tries(["FAIL a: retail exit status 2", "a: 7 frames"])
+
+        self.assertEqual(line, "a: 7 frames (try 2)")
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual((self.args.grid / "a.retail.try1.log").read_text(), "1")
+        self.assertEqual((self.args.grid / "a.native.log").read_text(), "2")
+
+    def test_gives_up_after_the_retries(self) -> None:
+        line, run = self.run_tries(["FAIL a: x"] * 3)
+
+        self.assertEqual(line, "FAIL a: x (try 3)")
+        self.assertEqual(run.call_count, 3)
+        self.assertTrue((self.args.grid / "a.native.try2.log").exists())
 
 
 if __name__ == "__main__":

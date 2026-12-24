@@ -243,6 +243,26 @@ def lockstep_case(
     return case_result(name, out, statuses, logs, seconds)
 
 
+def lockstep_retried(
+    args: argparse.Namespace, case: Path, name: str, job: int, cache: dict
+) -> str:
+    """Runs lockstep_case, again up to args.retries times while it fails
+    short of its timeout, and returns its last result line: among many
+    runs at once, the original now and then quits or hangs as it starts,
+    and passes when run again. A case that times out is not run again.
+    Keeps the log of failed try N as NAME.SIDE.tryN.log."""
+    tries = 1
+    line = lockstep_case(args, case, name, job, cache)
+    while line.startswith("FAIL") and "timed out" not in line and tries <= args.retries:
+        for side in SIDES:
+            log = args.grid / f"{name}.{side}.log"
+            if log.exists():
+                log.replace(log.with_name(f"{name}.{side}.try{tries}.log"))
+        tries += 1
+        line = lockstep_case(args, case, name, job, cache)
+    return line if tries == 1 else f"{line} (try {tries})"
+
+
 def case_result(
     name: str,
     out: Path,
@@ -570,7 +590,7 @@ def lockstep(args: argparse.Namespace) -> int:
             print(f"{out}: {export_run(args.grid, out)} cases")
         return 1 if failed else 0
     args.shots = frames_spec(args, args.grid)
-    lines = run_cases(args, lockstep_case, cases)
+    lines = run_cases(args, lockstep_retried, cases)
     failed = sum(line.startswith("FAIL") for line in lines)
     print(f"{len(cases)} cases, {failed} failed")
     if args.flat is not None:
@@ -914,6 +934,13 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument("--jobs", type=int, default=1)
     run_parser.add_argument("--prefixes", type=Path)
     run_parser.add_argument("--timeout", type=float, default=14400)
+    run_parser.add_argument(
+        "--retries",
+        type=int,
+        default=2,
+        help="lockstep only: run a case that fails short of --timeout "
+        "again up to this many times (default 2)",
+    )
     run_parser.add_argument("--native-program", type=Path)
     run_parser.add_argument(
         "--stored",

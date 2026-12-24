@@ -611,6 +611,12 @@ compared, the frames that differ, the first of them, the pairs written,
 the largest difference of one channel, the pixels that differ and their
 bounds as `box = left,top,right,bottom`.
 
+Among many jobs at once, the original now and then quits or hangs as
+it starts. In a lockstep compare, a case whose run fails short of
+`--timeout` runs again, up to `--retries` times (2 by default); its
+result line then ends in `(try N)`, and the log of failed try N stays
+as `NAME.SIDE.tryN.log`. A case that times out is not run again.
+
 `--frames SPEC`, in the grammar of `--shots` (`every:60`, `0,100` or
 `@FILE`), compares only those frames: the original hands over only them.
 Both sides still draw every frame, since a screen that a game copies or
