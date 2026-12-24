@@ -468,6 +468,19 @@ TEST(boss_opcodes_mark_the_gauge_and_show_the_lives)
     M_Teardown();
 }
 
+TEST(set_life_puts_the_whole_life_above_the_next_interrupt)
+{
+    const TH10_ECL_INSTR main[] = {
+        M_Int3(ECL_OP_SET_LIFE, 120, 0, 0),
+        m_Wait,
+        m_Delete,
+    };
+    const ENEMY *const enemy =
+        M_Spawn("th10/enemy/ecl/world/life_to_interrupt", main, 3);
+    CHECK_EQ_INT(enemy->life_to_interrupt, 120);
+    M_Teardown();
+}
+
 TEST(interrupt_opcodes_bind_the_subs_and_reset_the_timer)
 {
     TH10_ECL_INSTR bind = M_Int3(ECL_OP_SET_INTERRUPT, 2, 40, 600);

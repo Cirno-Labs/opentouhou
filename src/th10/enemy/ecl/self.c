@@ -63,13 +63,14 @@ ECL_STEP EnemyEcl_SetBounds(
     return ECL_STEP_NEXT;
 }
 
-// Sets the life and the full life, and clears the marks of the boss's life
-// gauge.
+// Sets the life, the full life and the life left above the next interrupt
+// to operand 0, and clears the marks of the boss's life gauge.
 ECL_STEP EnemyEcl_SetLife(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
     enemy->life = EnemyEcl_GetIntArg(enemy, instr, 0);
     enemy->max_life = enemy->life;
+    enemy->life_to_interrupt = enemy->life;
     Gui_ClearBossSections();
     return ECL_STEP_NEXT;
 }
