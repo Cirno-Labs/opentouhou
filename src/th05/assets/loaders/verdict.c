@@ -1,6 +1,7 @@
 #include "th05/assets/loaders/verdict.h"
 
 #include "th05/display/video.h"
+#include "th05/strings.h"
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
@@ -8,32 +9,20 @@
 
 #include <string.h>
 
-static const char *const m_Text[VERDICT_TEXT_COUNT] = {
-    "　　　　　　　 腕前判定",
-    "難易度",
-    "最終得点",
-    "ミス回数",
-    "ボム使用回数",
-    "ゲーム達成率",
-    "悪霊退治率",
-    "アイテム回収率",
-    "得点アイテム最高点率",
-    "気合い",
-    "処理落ち率",
-    "あなたの腕前",
-    "回",
-    "点",
-    "．",
-    "％",
-    "？？？？？？点",
-    "処理落ちによる判定不可",
-    "　１面　",
-    "　２面　",
-    "　３面　",
-    "　４面　",
-    "　５面　",
-    "　６面　",
-    "最終得点",
+static const STRING m_Text[VERDICT_TEXT_COUNT] = {
+    STRING_VERDICT_TITLE,         STRING_VERDICT_RANK,
+    STRING_VERDICT_SCORE,         STRING_VERDICT_MISSES,
+    STRING_VERDICT_BOMBS,         STRING_VERDICT_COMPLETION,
+    STRING_VERDICT_ENEMIES,       STRING_VERDICT_ITEMS,
+    STRING_VERDICT_POINTS,        STRING_VERDICT_GUTS,
+    STRING_VERDICT_SLOW,          STRING_VERDICT_SKILL,
+    STRING_VERDICT_TIMES,         STRING_VERDICT_POINT,
+    STRING_VERDICT_DOT,           STRING_VERDICT_PERCENT,
+    STRING_VERDICT_UNKNOWN_SCORE, STRING_VERDICT_UNKNOWN_SKILL,
+    STRING_VERDICT_STAGE_1,       STRING_VERDICT_STAGE_2,
+    STRING_VERDICT_STAGE_3,       STRING_VERDICT_STAGE_4,
+    STRING_VERDICT_STAGE_5,       STRING_VERDICT_STAGE_6,
+    STRING_VERDICT_FINAL_SCORE,
 };
 
 static RESULT M_Load(
@@ -48,7 +37,8 @@ static RESULT M_Load(
             || data->picture.height != VIDEO_HEIGHT,
         "Verdict picture must be 640 by 400");
     for (size_t i = 0; i < VERDICT_TEXT_COUNT; i++) {
-        MUST(FontAssets_LoadText(font, m_Text[i], allocator, &data->text[i]));
+        MUST(FontAssets_LoadText(
+            font, g_Strings[m_Text[i]], allocator, &data->text[i]));
     }
     READER reader;
     MUST(Vfs_Open(files, "op/_UDE.TXT", VFS_STREAM, &reader));

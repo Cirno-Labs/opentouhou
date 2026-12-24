@@ -1,6 +1,7 @@
 #include "th05/assets/loaders/name_entry.h"
 
 #include "th05/display/video.h"
+#include "th05/strings.h"
 
 #include <string.h>
 
@@ -34,6 +35,6 @@ RESULT NameEntryAssets_Load(
     MUST(M_LoadBank(files, "op/sctm0.bft", allocator, 32, 8, &out->clouds));
     MUST(M_LoadBank(files, "op/sctm1.bft", allocator, 16, 4, &out->balls));
     return FontAssets_LoadText(
-        font, "スローモードでのプレイでは、スコアは記録されません", allocator,
+        font, g_Strings[STRING_NAME_ENTRY_SLOW_NOTICE], allocator,
         &out->slow_notice);
 }

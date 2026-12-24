@@ -4,6 +4,8 @@
 #include "core/base/arena.h"
 #include "core/text/font_registry.h"
 
+#include <string.h>
+
 static TEXT_FONT M_Font(void)
 {
     FontRegistry_Reset(false);
@@ -49,7 +51,7 @@ TEST(graphics_uses_direct_ank_and_full_jis)
     FontRegistry_Reset(false);
 }
 
-TEST(font_text_owns_glyphs_and_rejects_bad_characters)
+TEST(font_text_owns_glyphs_and_blanks_missing_characters)
 {
     TEXT_FONT font = M_Font();
     ARENA memory;
@@ -69,12 +71,22 @@ TEST(font_text_owns_glyphs_and_rejects_bad_characters)
         FontAssets_LoadText(&font, "", Arena_Allocator(&memory), &text)));
     CHECK_EQ_INT(text.count, 0);
     CHECK(text.glyphs == nullptr);
-    CHECK(!Result_Ignore(
-        FontAssets_LoadText(&font, "A髙", Arena_Allocator(&memory), &text)));
-    CHECK(text.glyphs == nullptr);
+    // A character that the font or CP932 lacks loads as a blank
+    // fullwidth space.
+    CHECK(Result_Ignore(
+        FontAssets_LoadText(&font, "A髙😀", Arena_Allocator(&memory), &text)));
+    CHECK_EQ_INT(text.count, 3);
+    CHECK_EQ_INT(text.glyphs[0].rows[0], 0x8100);
+    for (int32_t i = 1; i < 3; i++) {
+        CHECK_EQ_INT(text.glyphs[i].selector, 0x2121);
+        CHECK_EQ_INT(text.glyphs[i].advance, 16);
+        CHECK_EQ_INT(text.glyphs[i].rows[0], 0);
+    }
     const char malformed[] = { (char)0xc0, (char)0xaf, 0 };
-    CHECK(!Result_Ignore(FontAssets_LoadText(
+    CHECK(Result_Ignore(FontAssets_LoadText(
         &font, malformed, Arena_Allocator(&memory), &text)));
+    CHECK_EQ_INT(text.count, 1);
+    CHECK_EQ_INT(text.glyphs[0].selector, 0x2121);
     TEXT_GLYPH glyph;
     const char *const invalid[] = { "", "AB", "😀", malformed };
     for (size_t i = 0; i < sizeof(invalid) / sizeof(*invalid); i++) {
@@ -83,6 +95,29 @@ TEST(font_text_owns_glyphs_and_rejects_bad_characters)
     }
     FontAssets_Free(&font);
     CHECK(!Result_Ignore(FontAssets_LoadGlyph(&font, "A", &glyph)));
+    FontRegistry_Reset(false);
+    Arena_Free(&memory);
+}
+
+TEST(font_text_loads_text_of_any_length)
+{
+    TEXT_FONT font = M_Font();
+    ARENA memory;
+    Arena_Create(&memory, "TH05 test", 64 * 1024 * 1024);
+    char long_text[4097];
+    for (size_t i = 0; i + 3 < sizeof(long_text); i += 3) {
+        memcpy(&long_text[i], "あ", 3);
+    }
+    long_text[4095] = 'A';
+    long_text[4096] = 0;
+    FONTS_TEXT text;
+    CHECK(Result_Ignore(FontAssets_LoadText(
+        &font, long_text, Arena_Allocator(&memory), &text)));
+    CHECK_EQ_INT(text.count, 1366);
+    CHECK_EQ_INT(text.glyphs[0].rows[2], 0x8421);
+    CHECK_EQ_INT(text.glyphs[1364].rows[2], 0x8421);
+    CHECK_EQ_INT(text.glyphs[1365].rows[0], 0x8100);
+    FontAssets_Free(&font);
     FontRegistry_Reset(false);
     Arena_Free(&memory);
 }

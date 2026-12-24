@@ -1,4 +1,6 @@
+#include "tests/host_fake.h"
 #include "tests/test.h"
+#include "tests/test_strings.h"
 #include "tests/th05/fakes/data.h"
 #include "th05/display/text.h"
 #include "th05/display/video.h"
@@ -10,6 +12,12 @@
 
 #include "core/base/hook.h"
 #include "pc98/zun/palette.h"
+
+static RESULT M_Init(void)
+{
+    TestStrings_UseInHost(FakeHost_Edit());
+    return g_GameDesc.init();
+}
 
 static int32_t m_Starts;
 
@@ -30,14 +38,14 @@ TEST(host_runs_the_opening_until_the_host_quits)
     CHECK_EQ_INT(g_GameDesc.input_schema->players, 1);
     m_Starts = 0;
     CHECK(Result_Ignore(Hook_Subscribe(PROGRAM_EVENT_START, M_Start, nullptr)));
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_Init()));
     CHECK_EQ_INT(m_Starts, 1);
     const INPUT_SAMPLE input = { .focus = true };
     CHECK(g_GameDesc.tick(&input));
     CHECK(g_GameDesc.tick(&input));
     g_GameDesc.shutdown();
     g_GameDesc.shutdown();
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_Init()));
     CHECK_EQ_INT(m_Starts, 2);
     g_GameDesc.shutdown();
     Hook_Clear();
@@ -53,7 +61,7 @@ TEST(host_requires_the_three_original_archives)
 
 TEST(host_imports_the_factory_options_without_original_files)
 {
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_Init()));
     CHECK_EQ_INT(g_Settings->bombs, 3);
     CHECK_EQ_INT(g_Settings->bgm, 1);
     CHECK(!g_Settings->setup_complete);
@@ -68,21 +76,21 @@ TEST(host_rejects_invalid_settings_and_unwinds)
     SETTINGS settings = saved;
     settings.bombs = 4;
     Settings_Set(&settings);
-    CHECK(!Result_Ignore(g_GameDesc.init()));
+    CHECK(!Result_Ignore(M_Init()));
     g_GameDesc.shutdown();
     settings = saved;
     settings.lives = 0;
     Settings_Set(&settings);
-    CHECK(!Result_Ignore(g_GameDesc.init()));
+    CHECK(!Result_Ignore(M_Init()));
     g_GameDesc.shutdown();
     Settings_Set(&saved);
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_Init()));
     g_GameDesc.shutdown();
 }
 
 TEST(host_owns_the_pages_and_shows_the_stock_palette)
 {
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_Init()));
     CHECK(g_Video->pages[0] != nullptr);
     CHECK(g_Video->pages[1] != nullptr);
     CHECK_EQ_INT(g_Palette->tone, 100);
@@ -98,7 +106,7 @@ TEST(host_owns_the_pages_and_shows_the_stock_palette)
 
 TEST(text_blink_follows_the_original_s_refresh_count)
 {
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_Init()));
     INPUT_SAMPLE input = { .focus = true };
     CHECK(g_GameDesc.tick(&input));
     CHECK_EQ_INT(g_Text->blink_frame, 2);
@@ -117,10 +125,10 @@ TEST(text_blink_follows_the_original_s_refresh_count)
 TEST(archive_errors_leave_shutdown_and_retry_valid)
 {
     FakeData_FailMount(true);
-    CHECK(!Result_Ignore(g_GameDesc.init()));
+    CHECK(!Result_Ignore(M_Init()));
     CHECK(g_Video->pages[0] == nullptr);
     g_GameDesc.shutdown();
     FakeData_FailMount(false);
-    CHECK(Result_Ignore(g_GameDesc.init()));
+    CHECK(Result_Ignore(M_Init()));
     g_GameDesc.shutdown();
 }

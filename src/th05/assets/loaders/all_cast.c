@@ -1,6 +1,7 @@
 #include "th05/assets/loaders/all_cast.h"
 
 #include "th05/display/video.h"
+#include "th05/strings.h"
 
 #include "core/base/assert.h"
 
@@ -8,54 +9,23 @@
 #include <string.h>
 
 // The credit lines in the order they appear, as MAINE.EXE holds them.
-static const char *const m_Lines[ALL_CAST_LINES] = {
-    "                  Project of TOUHOU    All Cast",
-    "No.1 「東方靈異伝」 ～ Highly Responsive to Prayers    1996,1997",
-    "      Reimu Hakurei                           ( Shaman )",
-    "No.2 「東方封魔録」 ～ The story of eastern wonderland 1997",
-    "      Reimu Hakurei                           ( Shaman )",
-    "         Rika                                ( Engineer )",
-    "         Meira                                ( Samurai )",
-    "     Marisa Kirisame                         ( Sorceress )",
-    "         Mima                                 ( Ghost )",
-    "No.3 「東方夢時空」 ～ The Phantasmagoria of Dim.Dream... 1997",
-    "      Reimu Hakurei                           ( Shaman )",
-    "     Marisa Kirisame                         ( Sorceress )",
-    "         Mima                                  ( Ghost )",
-    "        Ellen                                  ( Witch )",
-    "       Kotohime                               ( Princess )",
-    "     Kana Anaberal                           ( Poltergeist )",
-    "     Rikako Asakura                          ( Scientist )",
-    "   Tiyuri Kitashirakawa                  ( Assistant professor )",
-    "     Yumemi Okazaki                          ( Professor )",
-    "No.4 「東方幻想郷」 ～ Lotus Land Story                  1998",
-    "      Reimu Hakurei                           ( Shaman )",
-    "     Marisa Kirisame                         ( Sorceress )",
-    "        Orange                             ( Oriental demon )",
-    "        Kurumi                                ( Vampire )",
-    "        Elliy                                ( Gate keeper )",
-    "         Yuka                              ( Oriental demon )",
-    "        Mugetu                                 ( Maid )",
-    "        Gengetu                                ( Demon )",
-    "No.5 「東方怪綺談」 ～ Mystic Square                    1998",
-    "      Reimu Hakurei                           ( Shaman )",
-    "     Marisa Kirisame                         ( Sorceress )",
-    "         Mima                                  ( Ghost )",
-    "         Yuka                              ( Oriental demon )",
-    "         Sara                                ( Gate keeper )",
-    "        Luize                                  ( Demon )",
-    "        Alice                              ( Witch of death )",
-    "         Yuki                                ( Black witch )",
-    "         Mai                                 ( White witch )",
-    "        Yumeko                                 ( Maid )",
-    "        Shinki                         ( Goddess of devil's world )",
-    "      Programer                                ZUN (Junya Ota)",
-    "      Graphics                                 ZUN (Junya Ota)",
-    "    Music Compose                              ZUN (Junya Ota)",
-    "    P.M.D. Program                             M.Kajihara(KAJA)",
-    "    Special Thanks                             Aotaka",
-    "                                               Amusement Makers",
-    "             and all test player and you ... ",
+static const STRING m_Lines[ALL_CAST_LINES] = {
+    STRING_ALL_CAST_1,  STRING_ALL_CAST_2,  STRING_ALL_CAST_3,
+    STRING_ALL_CAST_4,  STRING_ALL_CAST_5,  STRING_ALL_CAST_6,
+    STRING_ALL_CAST_7,  STRING_ALL_CAST_8,  STRING_ALL_CAST_9,
+    STRING_ALL_CAST_10, STRING_ALL_CAST_11, STRING_ALL_CAST_12,
+    STRING_ALL_CAST_13, STRING_ALL_CAST_14, STRING_ALL_CAST_15,
+    STRING_ALL_CAST_16, STRING_ALL_CAST_17, STRING_ALL_CAST_18,
+    STRING_ALL_CAST_19, STRING_ALL_CAST_20, STRING_ALL_CAST_21,
+    STRING_ALL_CAST_22, STRING_ALL_CAST_23, STRING_ALL_CAST_24,
+    STRING_ALL_CAST_25, STRING_ALL_CAST_26, STRING_ALL_CAST_27,
+    STRING_ALL_CAST_28, STRING_ALL_CAST_29, STRING_ALL_CAST_30,
+    STRING_ALL_CAST_31, STRING_ALL_CAST_32, STRING_ALL_CAST_33,
+    STRING_ALL_CAST_34, STRING_ALL_CAST_35, STRING_ALL_CAST_36,
+    STRING_ALL_CAST_37, STRING_ALL_CAST_38, STRING_ALL_CAST_39,
+    STRING_ALL_CAST_40, STRING_ALL_CAST_41, STRING_ALL_CAST_42,
+    STRING_ALL_CAST_43, STRING_ALL_CAST_44, STRING_ALL_CAST_45,
+    STRING_ALL_CAST_46, STRING_ALL_CAST_47,
 };
 
 // The EXED<nn>.PI number of each character's screens.
@@ -96,7 +66,8 @@ RESULT AllCastAssets_Load(
         }
     }
     for (size_t i = 0; i < ALL_CAST_LINES; i++) {
-        MUST(FontAssets_LoadText(font, m_Lines[i], allocator, &out->lines[i]));
+        MUST(FontAssets_LoadText(
+            font, g_Strings[m_Lines[i]], allocator, &out->lines[i]));
     }
     return OK;
 }

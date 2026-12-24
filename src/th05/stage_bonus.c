@@ -6,6 +6,7 @@
 #include "th05/performance.h"
 #include "th05/score.h"
 #include "th05/session.h"
+#include "th05/strings.h"
 
 #include "core/base/utils.h"
 #include "pc98/zun/palette.h"
@@ -15,26 +16,20 @@
 // Draws the bonus tallies over the darkened playfield and adds them to the
 // score. Scores count in units of ten points, as everywhere in MAIN.
 
-static const char *const m_Labels[] = {
-    "ＳＴＡＧＥ　Ｂｏｎｕｓ", "ＤＲＥＡＭ　Ｂｏｎｕｓ",
-    "カスリ弾数　×　　５０",  "　×　得点アイテム数　",
-    "　＋　ノーミスボーナス", "　＋　ノーボムボーナス",
-    "　　　ＴＯＴＡＬ",       "ＡＬＬ　Ｃｌｅａｒ　　",
-    "残り人数　×１００００",  "総得点アイテムボーナス",
+static const STRING m_Labels[] = {
+    STRING_BONUS_STAGE,       STRING_BONUS_DREAM,     STRING_BONUS_GRAZE,
+    STRING_BONUS_POINT_ITEMS, STRING_BONUS_NO_MISS,   STRING_BONUS_NO_BOMB,
+    STRING_BONUS_TOTAL,       STRING_BONUS_ALL_CLEAR, STRING_BONUS_LIVES,
+    STRING_BONUS_POINT_TOTAL,
 };
 
-static const char *const m_Modifiers[] = {
-    "悪霊ボス退治失敗！！　　　　　　　×　０．０",
-    "プレイヤー数ペナルティ（初期６人）×　０．３",
-    "プレイヤー数ペナルティ（初期５人）×　０．５",
-    "プレイヤー数ペナルティ（初期４人）×　０．７",
-    "コンティニューペナルティ（１回）　×　０．８",
-    "コンティニューペナルティ（２回）　×　０．６",
-    "コンティニューペナルティ（３回）　×　０．４",
-    "難易度ボーナス（Ｅａｓｙ）　　　　×　０．５",
-    "難易度ボーナス（Ｎｏｒｍａｌ）　　×　１．０",
-    "難易度ボーナス（Ｈａｒｄ）　　　　×　１．２",
-    "難易度ボーナス（Ｌｕｎａｔｉｃ）　×　１．４",
+static const STRING m_Modifiers[] = {
+    STRING_BONUS_BOSS_FAILED,        STRING_BONUS_PLAYERS_6,
+    STRING_BONUS_PLAYERS_5,          STRING_BONUS_PLAYERS_4,
+    STRING_BONUS_CONTINUES_1,        STRING_BONUS_CONTINUES_2,
+    STRING_BONUS_CONTINUES_3,        STRING_BONUS_DIFFICULTY_EASY,
+    STRING_BONUS_DIFFICULTY_NORMAL,  STRING_BONUS_DIFFICULTY_HARD,
+    STRING_BONUS_DIFFICULTY_LUNATIC,
 };
 
 static const uint8_t m_ClearHeading[] = {
@@ -160,11 +155,12 @@ static RESULT M_Load(
     };
     static_assert(ARRAY_SIZE(labels) == ARRAY_SIZE(m_Labels));
     for (size_t i = 0; i < ARRAY_SIZE(m_Labels); i++) {
-        MUST(FontAssets_LoadText(font, m_Labels[i], allocator, labels[i]));
+        MUST(FontAssets_LoadText(
+            font, g_Strings[m_Labels[i]], allocator, labels[i]));
     }
     for (size_t i = 0; i < ARRAY_SIZE(m_Modifiers); i++) {
         MUST(FontAssets_LoadText(
-            font, m_Modifiers[i], allocator, &out->modifiers[i]));
+            font, g_Strings[m_Modifiers[i]], allocator, &out->modifiers[i]));
     }
     return OK;
 }
