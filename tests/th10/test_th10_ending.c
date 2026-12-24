@@ -376,6 +376,7 @@ TEST(a_ranking_score_takes_a_name_after_the_ending)
     const SCORE_RECORD *const record = Progress_GetRecord(CHARACTER_REIMU, 0);
     const HIGH_SCORE *const best = &record->high_scores[DIFFICULTY_EASY][0];
     CHECK_EQ_INT(best->score, 50000000);
+    CHECK_EQ_INT(best->stage, HIGH_SCORE_CLEARED_STAGE);
     CHECK(memcmp(best->name, "A       ", 9) == 0);
     MenuSetup_Stop();
 }

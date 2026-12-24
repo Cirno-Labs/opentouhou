@@ -33,11 +33,14 @@
 // draws from the gameplay RNG and never reads.
 #define SCORE_RANDOM_COUNT 512
 
+// Holds the stage of a high score whose run cleared the game, or Extra.
+#define HIGH_SCORE_CLEARED_STAGE 8
+
 // Holds one entry of a high score list. name holds eight CP932 bytes and a
 // NUL.
 typedef struct {
     int32_t score; // in units of ten points
-    uint8_t stage;
+    uint8_t stage; // 1 to 6, 7 for Extra, or HIGH_SCORE_CLEARED_STAGE
     uint8_t continues;
     uint8_t name[HIGH_SCORE_NAME_BYTES];
     uint8_t reserved;

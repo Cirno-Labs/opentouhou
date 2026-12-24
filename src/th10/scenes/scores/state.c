@@ -567,9 +567,11 @@ static void M_BeginName(void)
 
 // Enters the run's score into list at the first entry that it reaches,
 // with its continues, stage, the date of th10/saves and a blank name, and
-// moves the entries below it down. The slowdown, which is not measured, is
-// 0. Returns the entry, or -1 when the score reaches none.
-static int32_t M_EnterScore(HIGH_SCORE *const list)
+// moves the entries below it down. A run that cleared the game, whose
+// entry opens over the title, enters HIGH_SCORE_CLEARED_STAGE as its stage
+// (0x00433230, 0x00423570). The slowdown, which is not measured, is 0.
+// Returns the entry, or -1 when the score reaches none.
+static int32_t M_EnterScore(HIGH_SCORE *const list, const bool cleared)
 {
     int32_t entry = 0;
     while (entry < HIGH_SCORE_LIST_SIZE
@@ -585,7 +587,8 @@ static int32_t M_EnterScore(HIGH_SCORE *const list)
     HIGH_SCORE *const score = &list[entry];
     score->score = g_Session->score.value;
     score->continues = (uint8_t)g_Session->player.continues;
-    score->stage = (uint8_t)g_Session->run.stage;
+    score->stage =
+        (uint8_t)(cleared ? HIGH_SCORE_CLEARED_STAGE : g_Session->run.stage);
     score->date = Saves_GetDate();
     score->slowdown = 0.0f;
     memcpy(score->name, m_BlankName, sizeof(score->name));
@@ -632,14 +635,14 @@ static RESULT M_BeginEntry(const SCENE from)
     const int32_t shot =
         g_Session->run.character * SHOT_TYPE_COUNT + g_Session->run.shot_type;
     board->run_list = board->lists[g_Session->run.difficulty][shot].entries;
+    board->over_title = !Scene_IsOpen(SCENE_GAME_OVER);
     if (g_Session->run.practice) {
         Progress_KeepPracticeScore();
         board->entry = -1;
     } else {
-        board->entry = M_EnterScore(board->run_list);
+        board->entry = M_EnterScore(board->run_list, board->over_title);
     }
     M_BeginName();
-    board->over_title = !Scene_IsOpen(SCENE_GAME_OVER);
     if (board->over_title) {
         M_OpenNameEntry();
     }
