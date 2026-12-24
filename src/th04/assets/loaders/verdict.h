@@ -43,7 +43,11 @@ typedef struct {
 } VERDICT_ASSETS;
 
 // Preloads the verdict picture, compiled labels and 26 fixed commentary
-// records. Terminates each record at byte 28 before CP932 conversion.
+// records. Terminates each record at byte 28 before CP932 conversion. A
+// line of the overlay of op/_UDE.TXT (core/text/text_overlay), keyed
+// "<record>" from 0, replaces that record's text. A character that the
+// font lacks shows as a blank fullwidth cell, with a warning
+// (pc98/zun/glyphs).
 // The allocator keeps all storage, including partial loads.
 RESULT VerdictAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,

@@ -93,6 +93,12 @@ typedef struct {
 // pattern banks and glyphs. Uses canonical CP932 encoding of bounded UTF-8
 // scripts and retains two-byte text units and original input poll points.
 // Resolves resource names from at most twelve CP932 bytes to UTF-8.
+// A line of the overlay of a script (core/text/text_overlay), keyed
+// "<box>.<line>" from 0, replaces that text run's glyphs, one per code
+// point, at the run's first glyph; "\n" in it adds a line break. A run
+// ends at "\n" or the box's stop; the commands inside it stay. A
+// character that the font lacks shows as a blank fullwidth cell, with a
+// warning (pc98/zun/glyphs).
 // Requires 128 by 128 alpha/color portraits within six player, four normal
 // boss or three Extra slots.
 // The allocator keeps all storage, including partial loads.

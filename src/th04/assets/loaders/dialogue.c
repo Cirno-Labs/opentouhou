@@ -13,11 +13,17 @@
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/text/text_overlay.h"
 #include "pc98/zun/bfnt.h"
+#include "pc98/zun/glyphs.h"
 #include "pc98/zun/palette.h"
+#include "pc98/zun/text_runs.h"
 
+#include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
+
+#define M_KEY_SIZE 32
 
 typedef struct {
     READER reader;
@@ -28,7 +34,17 @@ typedef struct {
     COMMAND_ARRAY commands;
     uint16_t scenes;
     bool box;
+    // Counts the boxes begun; the text runs of the current box are its
+    // lines, keyed "<box>.<line>" for the overlay.
+    int32_t boxes;
+    TEXT_RUNS runs;
 } DIALOGUE_LOADER;
+
+// Where the characters of a run's overlay text compile to.
+typedef struct {
+    DIALOGUE_LOADER *loader;
+    uint16_t offset;
+} M_OVERRIDE;
 
 static const char *const m_FacePaths[] = {
     "main/KAO0.CD2", "main/KAO1.CD2", "main/KAO2.CD2", "main/KAO3.CD2",
@@ -230,6 +246,28 @@ static RESULT M_Opcode(
     return OK;
 }
 
+// Compiles a character of a run's overlay text: a glyph command, or a
+// line break for "\n".
+static RESULT M_CompileOverride(
+    void *const user, const char *const text, const size_t size)
+{
+    const M_OVERRIDE *const override = user;
+    DIALOGUE_LOADER *const loader = override->loader;
+    DIALOGUE_COMMAND *const command = Array_AddOne(&loader->commands);
+    memset(command, 0, sizeof(*command));
+    command->poll = true;
+    command->offset = override->offset;
+    command->kind = DIALOGUE_LINE;
+    if (text[0] != '\n') {
+        char character[8] = {};
+        memcpy(character, text, size < 8 ? size : 7);
+        MUST(FontAssets_LoadText(
+            loader->font, character, loader->allocator, &command->text));
+        command->kind = DIALOGUE_TEXT;
+    }
+    return OK;
+}
+
 static RESULT M_Compile(
     DIALOGUE_LOADER *const loader, const uint16_t expected_scenes)
 {
@@ -242,11 +280,30 @@ static RESULT M_Compile(
             command->kind = DIALOGUE_SKIP;
         } else if (value == '\\') {
             MUST(M_Opcode(loader, command));
+            const DIALOGUE_COMMAND_KIND kind = command->kind;
+            if (kind == DIALOGUE_LINE || kind == DIALOGUE_STOP_WAIT
+                || kind == DIALOGUE_STOP) {
+                TextRuns_End(&loader->runs);
+            }
         } else if (loader->box) {
             char unit[2];
             unit[0] = (char)value;
             unit[1] = (char)Reader_ReadU8(&loader->reader);
             MUST(Reader_Result(&loader->reader));
+            const uint16_t offset = (uint16_t)Reader_Tell(&loader->reader);
+            command->offset = offset;
+            if (TextRuns_AtStart(&loader->runs)) {
+                char key[M_KEY_SIZE];
+                snprintf(
+                    key, sizeof(key), "%" PRId32 ".%" PRId32, loader->boxes - 1,
+                    loader->runs.ended);
+                M_OVERRIDE override = { loader, offset };
+                MUST(TextRuns_Begin(
+                    &loader->runs, key, M_CompileOverride, &override));
+            }
+            if (loader->runs.replacing) {
+                continue;
+            }
             char *text;
             MUST(Cp932_Decode(unit, sizeof(unit), &text));
             const RESULT result = FontAssets_LoadText(
@@ -258,6 +315,8 @@ static RESULT M_Compile(
             command->kind = DIALOGUE_BOX;
             command->parameters[0].value = value - '0';
             loader->box = true;
+            loader->boxes++;
+            TextRuns_Init(&loader->runs, loader->runs.overlay);
         }
         command->offset = (uint16_t)Reader_Tell(&loader->reader);
     }
@@ -286,12 +345,22 @@ static RESULT M_LoadScript(
         Mem_Free(bytes);
         return FAIL("Dialogue exceeds 65535 encoded bytes");
     }
+    TEXT_OVERLAY *overlay = nullptr;
+    result = TextOverlay_Load(loader->files, path, &g_HeapAllocator, &overlay);
+    if (!IS_OK(result)) {
+        Mem_Free(bytes);
+        return result;
+    }
     Array_Create(&loader->commands, loader->allocator);
     loader->scenes = 0;
     loader->box = false;
+    loader->boxes = 0;
+    TextRuns_Init(&loader->runs, overlay);
     Reader_OpenBuffer(&loader->reader, bytes, size, path);
     result = M_Compile(loader, expected_scenes);
     Reader_Close(&loader->reader);
+    TextOverlay_Free(overlay);
+    TextRuns_Init(&loader->runs, nullptr);
     Mem_Free(bytes);
     script->commands = loader->commands.items;
     script->count = loader->commands.count;
