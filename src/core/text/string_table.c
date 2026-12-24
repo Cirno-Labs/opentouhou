@@ -8,8 +8,6 @@
 
 #include <string.h>
 
-typedef ARRAY(char) M_FIELD;
-
 struct STRING_TABLE {
     const ALLOCATOR *allocator;
     int32_t count;
@@ -21,6 +19,13 @@ struct STRING_TABLE {
     char **texts;
 };
 
+// Says how a field of a line ended.
+typedef enum {
+    M_END_TAB,
+    M_END_LINE,
+    M_END_FILE,
+} M_END;
+
 typedef struct {
     const char *const *keys;
     STRING_TABLE *table;
@@ -28,16 +33,9 @@ typedef struct {
     int32_t copies;
     // Marks the keys that the copy being read has given.
     bool *given;
-    M_FIELD key;
-    M_FIELD text;
+    STRING_TABLE_FIELD key;
+    STRING_TABLE_FIELD text;
 } M_LOAD;
-
-// Says how a field of a line ended.
-typedef enum {
-    M_END_TAB,
-    M_END_LINE,
-    M_END_FILE,
-} M_END;
 
 static void M_FreeText(const STRING_TABLE *const table, char *const text)
 {
@@ -70,7 +68,7 @@ static char M_Unescape(const uint8_t byte)
 // a "\r\n" line end, and ends field with a '\0'.
 static M_END M_ReadField(
     READER *const file, const bool tab_ends, const bool unescape,
-    M_FIELD *const field, bool *const bad_escape)
+    STRING_TABLE_FIELD *const field, bool *const bad_escape)
 {
     Array_Clear(field);
     M_END end = M_END_FILE;
@@ -156,26 +154,17 @@ static RESULT M_ReadCopy(
     M_LOAD *const load = user;
     STRING_TABLE *const table = load->table;
     memset(load->given, 0, (size_t)table->count * sizeof(*load->given));
-    static const uint8_t bom[] = { 0xEF, 0xBB, 0xBF };
-    const size_t bom_size = sizeof(bom);
-    if (Reader_Remaining(file) >= bom_size
-        && memcmp(Reader_Borrow(file, bom_size), bom, bom_size) != 0) {
-        Reader_Seek(file, Reader_Tell(file) - bom_size);
-    }
+    StringTable_SkipBom(file);
     int32_t line = 0;
     while (Reader_Remaining(file) > 0) {
         line++;
-        bool bad_escape = false;
-        const M_END end =
-            M_ReadField(file, true, false, &load->key, &bad_escape);
-        const char *const key = load->key.items;
-        if (key[0] == '#' || (key[0] == '\0' && end != M_END_TAB)) {
-            if (end == M_END_TAB) {
-                M_ReadField(file, false, false, &load->text, &bad_escape);
-            }
+        const STRING_TABLE_LINE kind =
+            StringTable_ReadLine(file, &load->key, &load->text);
+        if (kind == STRING_TABLE_LINE_BLANK) {
             continue;
         }
-        if (end != M_END_TAB) {
+        const char *const key = load->key.items;
+        if (kind == STRING_TABLE_LINE_NO_TAB) {
             FAIL_IF(
                 load->copies == 0, "%s in %s, line %d: %s has no tab",
                 STRING_TABLE_PATH, source_name, line, key);
@@ -184,7 +173,7 @@ static RESULT M_ReadCopy(
                 source_name, line, key);
             continue;
         }
-        M_ReadField(file, false, true, &load->text, &bad_escape);
+        const bool bad_escape = kind == STRING_TABLE_LINE_BAD_ESCAPE;
         MUST(M_Store(load, source_name, line, bad_escape));
     }
     MUST(Reader_Result(file), "%s in %s", STRING_TABLE_PATH, source_name);
@@ -195,6 +184,36 @@ static RESULT M_ReadCopy(
     }
     load->copies++;
     return OK;
+}
+
+void StringTable_SkipBom(READER *const file)
+{
+    static const uint8_t bom[] = { 0xEF, 0xBB, 0xBF };
+    const size_t bom_size = sizeof(bom);
+    if (Reader_Remaining(file) >= bom_size
+        && memcmp(Reader_Borrow(file, bom_size), bom, bom_size) != 0) {
+        Reader_Seek(file, Reader_Tell(file) - bom_size);
+    }
+}
+
+STRING_TABLE_LINE StringTable_ReadLine(
+    READER *const file, STRING_TABLE_FIELD *const key,
+    STRING_TABLE_FIELD *const text)
+{
+    bool bad_escape = false;
+    const M_END end = M_ReadField(file, true, false, key, &bad_escape);
+    const bool comment = key->items[0] == '#';
+    if (comment || (key->items[0] == '\0' && end != M_END_TAB)) {
+        if (end == M_END_TAB) {
+            M_ReadField(file, false, false, text, &bad_escape);
+        }
+        return STRING_TABLE_LINE_BLANK;
+    }
+    if (end != M_END_TAB) {
+        return STRING_TABLE_LINE_NO_TAB;
+    }
+    M_ReadField(file, false, true, text, &bad_escape);
+    return bad_escape ? STRING_TABLE_LINE_BAD_ESCAPE : STRING_TABLE_LINE_ENTRY;
 }
 
 RESULT StringTable_Load(
