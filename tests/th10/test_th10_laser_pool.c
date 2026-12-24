@@ -204,7 +204,7 @@ TEST(cancel_takes_the_id_and_drops_items_only_to_items)
     CHECK_EQ_INT(fake_Item.spawn_count, 0);
     CHECK_EQ_INT(LaserPool_CancelToItems(id), 8);
     CHECK_EQ_INT(fake_Item.spawn_count, 8);
-    CHECK_EQ_INT(LaserPool_Find(id)->cancelled, 1);
+    CHECK_EQ_INT(LaserPool_Find(id)->state, LASER_REMOVED);
     M_Teardown();
 }
 
@@ -234,7 +234,7 @@ TEST(a_cut_circle_cuts_only_the_pieces_it_covers)
 
 TEST(cancelled_lasers_are_neither_cut_nor_cancelled_again)
 {
-    M_Register("th10/laser_pool/cancelled_skipped");
+    M_Register("th10/laser_pool/removed_skipped");
     const LASER_SPAWN beam = M_Beam();
     const int32_t id = LaserPool_Spawn(&beam);
     LaserPool_CancelAllToItems();
@@ -243,8 +243,23 @@ TEST(cancelled_lasers_are_neither_cut_nor_cancelled_again)
         LaserPool_CutCircleToItems((VEC3) { 0.0f, 154.0f, 0.0f }, 5.0f), 0);
     LaserPool_CancelAllToItems();
     CHECK_EQ_INT(fake_Item.spawn_count, 8);
-    CHECK_EQ_INT(LaserPool_Find(id)->cancelled, 1);
+    CHECK_EQ_INT(LaserPool_Find(id)->state, LASER_REMOVED);
     CHECK_EQ_INT(g_LaserPool->count, 1);
+    M_Teardown();
+}
+
+TEST(a_line_laser_that_a_cut_left_too_short_is_cut_again)
+{
+    M_Register("th10/laser_pool/cut_short_again");
+    LASER_SPAWN spawn = M_Line();
+    spawn.length = 24.0f;
+    spawn.max_length = 24.0f;
+    LASER *const laser = LaserPool_Find(LaserPool_Spawn(&spawn));
+    // Piece 1, at 18 along it, leaves piece 0, 12 long, too short to fly.
+    CHECK_EQ_INT(LaserPool_CutCircle((VEC3) { 0.0f, 118.0f, 0.0f }, 5.0f), 1);
+    CHECK_EQ_INT(laser->cancelled, 1);
+    CHECK_EQ_INT(laser->state, LASER_ON);
+    CHECK_EQ_INT(LaserPool_CutCircle((VEC3) { 0.0f, 106.0f, 0.0f }, 5.0f), 1);
     M_Teardown();
 }
 

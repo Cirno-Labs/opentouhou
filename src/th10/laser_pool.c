@@ -842,8 +842,8 @@ LASER *LaserPool_Find(const int32_t id)
 }
 
 // Cancels laser: lays cancel sprites every 12 along it, a beam's only in
-// the play area, each dropping an item there with items. Returns how many
-// it laid.
+// the play area, each dropping an item there with items, and removes it.
+// Returns how many it laid.
 static int32_t M_Cancel(LASER *const laser, const bool items)
 {
     const VEC3 half = M_Polar(laser->angle, M_CANCEL_STEP / 2.0f);
@@ -871,7 +871,7 @@ static int32_t M_Cancel(LASER *const laser, const bool items)
             done += M_CANCEL_STEP;
         } while (done + M_CANCEL_STEP / 2.0f < laser->length);
     }
-    laser->cancelled = 1;
+    laser->state = LASER_REMOVED;
     return count;
 }
 
@@ -902,11 +902,12 @@ void LaserPool_FreeAll(void)
     }
 }
 
-// Returns whether laser is neither removed nor cancelled, which the
-// original's cancels and cuts of every laser skip.
+// Returns whether laser is not removed, which the original's cancels and
+// cuts of every laser skip: a laser that a cancel removed, but not one
+// that a cut or LaserPool_FreeAll left fading.
 static bool M_IsLive(const LASER *const laser)
 {
-    return laser->state != LASER_REMOVED && laser->cancelled == 0;
+    return laser->state != LASER_REMOVED;
 }
 
 static void M_CancelAll(const bool items)
