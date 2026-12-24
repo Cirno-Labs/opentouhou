@@ -221,8 +221,7 @@ def lockstep_case(
                     continue
                 left = args.timeout - (time.monotonic() - started)
                 if left <= 0:
-                    process.kill()
-                    process.wait()
+                    kill_tree(process)
                     statuses[side] = None
                     continue
                 try:
@@ -233,8 +232,7 @@ def lockstep_case(
                 if rc not in (0, 1):
                     for other, proc in runs.items():
                         if other not in statuses:
-                            proc.kill()
-                            statuses[other] = proc.wait()
+                            statuses[other] = kill_tree(proc)
                     break
     seconds = time.monotonic() - started
     ring.unlink(missing_ok=True)
@@ -257,10 +255,26 @@ def lockstep_retried(
         for side in SIDES:
             log = args.grid / f"{name}.{side}.log"
             if log.exists():
-                log.replace(log.with_name(f"{name}.{side}.try{tries}.log"))
+                move_aside(log, log.with_name(f"{name}.{side}.try{tries}.log"))
         tries += 1
         line = lockstep_case(args, case, name, job, cache)
     return line if tries == 1 else f"{line} (try {tries})"
+
+
+def move_aside(path: Path, target: Path, wait: float = 10) -> None:
+    """Moves path to target, waiting up to wait seconds for a killed
+    program to let go of it, as Windows closes its files a little after
+    taskkill returns; past that, copies it."""
+    deadline = time.monotonic() + wait
+    while True:
+        try:
+            path.replace(target)
+            return
+        except PermissionError:
+            if time.monotonic() >= deadline:
+                shutil.copyfile(path, target)
+                return
+            time.sleep(0.5)
 
 
 def case_result(
@@ -304,9 +318,19 @@ def run_process(argv: list[str], log: Path, env: dict, timeout: float) -> int | 
         try:
             return process.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
-            process.kill()
-            process.wait()
+            kill_tree(process)
             return None
+
+
+def kill_tree(process: subprocess.Popen) -> int:
+    """Kills process with the programs that it started, and returns its
+    exit status: on Windows, killing a harness alone leaves its game
+    running, still drawing and holding the case's log open."""
+    if sys.platform == "win32":
+        taskkill = ["taskkill", "/F", "/T", "/PID", str(process.pid)]
+        subprocess.run(taskkill, capture_output=True, check=False)
+    process.kill()
+    return process.wait()
 
 
 def sha_of(paths: list[Path], kind: str = "sha1") -> str:
