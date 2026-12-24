@@ -4,39 +4,27 @@
 #include "th04/display/draw.h"
 #include "th04/display/video.h"
 #include "th04/input.h"
+#include "th04/strings.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/palette.h"
 
 #include <string.h>
 
-static const char *const m_Descriptions[] = {
-    "ゲームを開始します",
-    "エキストラステージを開始します",
-    "現在のハイスコアを表示します",
-    "音楽室に入ります",
-    "各種設定を変更出来ます",
-    "ＤＯＳに戻ります",
-    "難易度をやさしくします　（初心者向け、５面エンド）",
-    "難易度を標準にします　　　（一般向け、全６面）　　",
-    "難易度を難しくします　　　（アーケーダー向け）　　",
-    "難易度を非常に難しくします　（シューター向け）　　",
-    "ゲームスタート時の人数を変更出来ます（除くエキストラ）",
-    "ボムの使用回数を変更出来ます（除くエキストラ）",
-    "ＢＧＭは流れません",
-    "ＢＧＭに２６Ｋ音源互換を使用します",
-    "ＢＧＭに８６音源互換を使用します",
-    "効果音は流れません",
-    "効果音にＦＭ音源を使用します",
-    "効果音にＢｅｅｐ音源を使用します",
-    "敵弾の多い場所で、わざと処理落ち（スロー）させます（初心者用）",
-    "処理落ちをマシンのスピードに任せます（標準）",
-    "このオプションを全て標準に戻します",
-    "オプションを終了します",
-    "ゲームを開始します（イージー）",
-    "ゲームを開始します（ノーマル）",
-    "ゲームを開始します（ハード）",
-    "ゲームを開始します（ルナティック）",
+static const STRING m_Descriptions[] = {
+    STRING_MAIN_MENU_HELP_START,       STRING_MAIN_MENU_HELP_EXTRA_START,
+    STRING_MAIN_MENU_HELP_HIGH_SCORES, STRING_MAIN_MENU_HELP_MUSIC_ROOM,
+    STRING_MAIN_MENU_HELP_OPTION,      STRING_MAIN_MENU_HELP_QUIT,
+    STRING_MAIN_MENU_HELP_RANK_EASY,   STRING_MAIN_MENU_HELP_RANK_NORMAL,
+    STRING_MAIN_MENU_HELP_RANK_HARD,   STRING_MAIN_MENU_HELP_RANK_LUNATIC,
+    STRING_MAIN_MENU_HELP_LIVES,       STRING_MAIN_MENU_HELP_BOMBS,
+    STRING_MAIN_MENU_HELP_MUSIC_OFF,   STRING_MAIN_MENU_HELP_MUSIC_26K,
+    STRING_MAIN_MENU_HELP_MUSIC_86,    STRING_MAIN_MENU_HELP_EFFECTS_OFF,
+    STRING_MAIN_MENU_HELP_EFFECTS_FM,  STRING_MAIN_MENU_HELP_EFFECTS_BEEP,
+    STRING_MAIN_MENU_HELP_SLOW_ON,     STRING_MAIN_MENU_HELP_SLOW_OFF,
+    STRING_MAIN_MENU_HELP_RESET,       STRING_MAIN_MENU_HELP_OPTION_QUIT,
+    STRING_MAIN_MENU_HELP_START_EASY,  STRING_MAIN_MENU_HELP_START_NORMAL,
+    STRING_MAIN_MENU_HELP_START_HARD,  STRING_MAIN_MENU_HELP_START_LUNATIC,
 };
 
 static RESULT M_LoadBank(
@@ -76,7 +64,8 @@ RESULT MainMenuAssets_Load(
         &assets.picture));
     for (size_t i = 0; i < ARRAY_SIZE(m_Descriptions); i++) {
         MUST(FontAssets_LoadText(
-            font, m_Descriptions[i], allocator, &assets.descriptions[i]));
+            font, g_Strings[m_Descriptions[i]], allocator,
+            &assets.descriptions[i]));
     }
     *out = assets;
     return OK;

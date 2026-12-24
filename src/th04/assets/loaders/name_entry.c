@@ -5,6 +5,7 @@
 #include "th04/display/text.h"
 #include "th04/display/video.h"
 #include "th04/high_scores.h"
+#include "th04/strings.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/palette.h"
@@ -31,7 +32,7 @@ static RESULT M_Load(
             || out->numerals.count != 20 || out->numerals.bits_per_pixel != 4,
         "NameEntry numerals must contain twenty 16 by 16 color images");
     return FontAssets_LoadText(
-        font, "スローモードでのプレイでは、スコアは記録されません", allocator,
+        font, g_Strings[STRING_NAME_ENTRY_SLOW_NOTICE], allocator,
         &out->slow_notice);
 }
 

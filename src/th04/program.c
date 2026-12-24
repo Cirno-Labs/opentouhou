@@ -13,6 +13,7 @@
 #include "th04/scenes/dialogue.h"
 #include "th04/session.h"
 #include "th04/settings.h"
+#include "th04/strings.h"
 #include "th04/version.h"
 #include "th04/wait.h"
 
@@ -89,6 +90,7 @@ static void M_Shutdown(void)
     memset(&m_Assets, 0, sizeof(m_Assets));
     memset(&m_Arena, 0, sizeof(m_Arena));
     memset(&m_Program, 0, sizeof(m_Program));
+    Strings_Free();
 }
 
 static RESULT M_ImportSettings(void)
@@ -134,6 +136,7 @@ static RESULT M_Load(void)
             || settings->sound_effects < 0 || settings->sound_effects > 2,
         "Invalid TH04 settings");
     MUST(M_ImportSettings());
+    MUST(Strings_Load(Host_GetFiles()));
     MUST(Data_MountArchives(Host_GetFiles()));
     MUST(HighScores_Load());
     m_Program.scores_loaded = true;
