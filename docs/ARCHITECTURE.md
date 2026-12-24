@@ -282,6 +282,8 @@ ECL.
 - Scores and replays are saved in the original format, in the user
   directory.
 - Our settings live in one INI file per game in the user directory.
+- The text of th06 and later is in `src/thNN/strings.txt`, built in as
+  `opentouhou/strings.txt`; a mod's copy replaces the keys it has.
 
 ## Features
 
