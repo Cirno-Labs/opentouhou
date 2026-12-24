@@ -47,11 +47,12 @@ third, `stage_states N`, names the replay slot `replay/th10_NN.rpy`,
 which the case stages: a capture batch stages there the sibling `.rpy`
 of a script that names it. At each stage's first calc the run, still
 live, takes that replay's stage record as the original's playback puts
-it: the player's place, its history, options and focus, and the score,
-power, lives, rank and continues, with the faith, its gauge and the
-RNG's seed only where they differ. The retail port loads the replay with
-the original's own Replay::Load and puts the player through the playback
-branch of its Replay::StartStage. The original records the keys of calcs
+it: the player's place, its history, options and focus, the RNG's seed
+with a new count, and the score, power, faith and its gauge, lives,
+rank, continues and the extends that the score gave. The retail port
+loads the replay with the original's own Replay::Load and puts the stage
+through the playback branches of its Replay::BeginStage and
+Replay::StartStage. The original records the keys of calcs
 that its playback never runs, such as a slower load of the next stage,
 so a replay's stages part from the keys alone; with its stage states, a
 script of each stage's keys from its first calc follows the replay's run

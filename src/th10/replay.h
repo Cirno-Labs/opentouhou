@@ -127,7 +127,8 @@ RESULT Replay_Write(WRITER *writer, const REPLAY_FILE *file);
 // the first registration, and fails without it or without the stage; it
 // puts the stage's state into the game: the replay's character, shot type
 // and difficulty, the RNG's seed with a new count, and the stage's score,
-// power, faith and its gauge, lives, rank and continues.
+// power, faith and its gauge, lives, rank, continues and the extends that
+// the score gave.
 RESULT Replay_Register(REPLAY_MODE mode, const char *path);
 
 // Starts the stage's inputs, as its first calc starts. Recording keeps the
@@ -145,10 +146,10 @@ void Replay_StartStage(void);
 
 // Puts the state of the session's stage in file into the game, as
 // playback does at the stage's first calc, and leaves recording on: the
-// player's place, its history, options and focus, and the score, power,
-// lives, rank, continues and the extends that the score gave. The faith with
-// its gauge, and the RNG's seed with a new count, change only where they
-// differ. Does nothing when file lacks the stage.
+// player's place, its history, options and focus, and the stage's state
+// that playback puts at registration: the RNG's seed with a new count, the
+// score, power, faith and its gauge, lives, rank, continues and the extends
+// that the score gave. Does nothing when file lacks the stage.
 void Replay_PutStage(const REPLAY_FILE *file);
 
 // Returns whether playback played every input of its stage; false without
