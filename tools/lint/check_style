@@ -19,6 +19,9 @@ LINT_DIR = Path(__file__).resolve().parent
 # any flags to pass it.
 # Vendored code keeps its own style.
 VENDOR = r"^src/pc98/opna/vendor/"
+# Text files that hold data, not prose: fonts' licences and the games'
+# strings, one line per string.
+TEXT_DATA = r"^data/fonts/|^src/th\d\d/strings\.txt$"
 
 CHECKS = [
     ("check_header_spacing", r"\.h$", None),
@@ -45,9 +48,9 @@ CHECKS = [
     ("check_view_casts", r"^tests/th02/.*\.c$", None),
     ("check_raw_color", r"^(src/|tests/(test_)?)th(0[6-9]|10).*\.[ch]$", None),
     ("check_raw_pi", r"^(src|tests|replay)/.*\.[ch]$", r"^src/core/math/"),
-    ("check_md_wrap", r"\.(md|txt)$", r"^data/fonts/"),
-    ("check_md_underline", r"\.(md|txt)$", r"^data/fonts/"),
-    ("check_list_marker", r"\.(md|txt)$", r"^data/fonts/"),
+    ("check_md_wrap", r"\.(md|txt)$", TEXT_DATA),
+    ("check_md_underline", r"\.(md|txt)$", TEXT_DATA),
+    ("check_list_marker", r"\.(md|txt)$", TEXT_DATA),
     ("check_meson_lists", r"(^|/)meson\.build$", None),
 ]
 

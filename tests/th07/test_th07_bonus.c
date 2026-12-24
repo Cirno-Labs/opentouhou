@@ -1,5 +1,6 @@
 #include "tests/test.h"
 #include "tests/test_engine_file.h"
+#include "tests/test_strings.h"
 #include "tests/th07/fakes/fake.h"
 #include "th07/anm.h"
 #include "th07/ascii.h"
@@ -265,11 +266,12 @@ TEST(center_title_aligns_the_translated_stage_clear_table)
     CHECK_EQ_INT(M_Total(), 312452);
     CHECK(M_FindString("Stage Clear")->pos.x == 144.0f);
     TestEngineFile_Load(
-        EngineConfig_Load,
-        "{bonus_layout: {center_title: true}, strings: {"
-        "  STAGE_CLEAR_TITLE: 'Complete', CLEAR_STAGE: 'Stage = %8d',"
-        "  CLEAR_HARD: 'Hard x1.2', CLEAR_TOTAL: 'Sum = %8d0',"
-        "}}");
+        EngineConfig_Load, "{bonus_layout: {center_title: true}}");
+    TestStrings_Load(
+        "STAGE_CLEAR_TITLE\tComplete\n"
+        "CLEAR_STAGE\tStage = %8d\n"
+        "CLEAR_HARD\tHard x1.2\n"
+        "CLEAR_TOTAL\tSum = %8d0\n");
     Ascii_Reset();
     g_SceneBonus.draw();
     const ASCII_STRING *const title = M_FindString("Complete");
@@ -283,6 +285,7 @@ TEST(center_title_aligns_the_translated_stage_clear_table)
     CHECK(clear->pos.x == title->pos.x && clear->pos.y == 160.0f);
     CHECK(rank->pos.x == title->pos.x && rank->pos.y == 240.0f);
     CHECK(total->pos.x == title->pos.x && total->pos.y == 256.0f);
+    TestStrings_Load(nullptr);
     EngineConfig_Free();
     M_TearDown();
 }
