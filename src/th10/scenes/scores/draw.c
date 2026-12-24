@@ -55,11 +55,20 @@
 #define M_BACK_GLYPH 0x7f
 #define M_END_GLYPH 0x80
 
+// Holds the name of each stage of a score, as 0x0047471c holds them: the
+// Extra shares its name with the difficulty.
+static const STRING m_StageNames[] = {
+    STRING_STAGE_TEST,        STRING_STAGE_1,          STRING_STAGE_2,
+    STRING_STAGE_3,           STRING_STAGE_4,          STRING_STAGE_5,
+    STRING_STAGE_6,           STRING_DIFFICULTY_EXTRA, STRING_STAGE_CLEAR,
+    STRING_STAGE_EXTRA_CLEAR,
+};
+
 static const char *M_GetStageName(const int32_t stage)
 {
-    const int32_t last = STRING_STAGE_EXTRA_CLEAR - STRING_STAGE_TEST;
+    const int32_t last = (int32_t)ARRAY_SIZE(m_StageNames) - 1;
     const int32_t index = stage >= 0 && stage <= last ? stage : last;
-    return g_Strings[STRING_STAGE_TEST + index];
+    return g_Strings[m_StageNames[index]];
 }
 
 // Queues the rows of list, each shaded by its place, or with highlight

@@ -96,6 +96,7 @@ TEST(a_ranking_score_takes_a_name_then_continues)
     CHECK(!Scene_IsOpen(SCENE_SCORE_ENTRY));
     CHECK(memcmp(M_GetBest()->name, "A       ", 9) == 0);
     CHECK_EQ_INT(M_GetBest()->score, 50000000);
+    CHECK_EQ_INT(M_GetBest()->stage, STAGE_1);
     CHECK(memcmp(g_Progress->settings.last_name, "A       ", 9) == 0);
     CHECK(Scene_IsOpen(SCENE_GAME_OVER));
     MenuSetup_Press(m_Shoot);
