@@ -69,13 +69,8 @@ typedef struct {
 } CUTSCENE_ASSETS;
 
 // Decodes campaign scripts into commands and glyph masks before playback.
-// Picture commands point into the preloaded images and gaiji into the opening
-// bank, so both stay loaded during playback. A line of the overlay of a script
-// (core/text/text_overlay), keyed by the number of a text run from 0, replaces
-// that run's glyphs, one per code point, at the run's first glyph; "\n" in it
-// adds a line break. A run ends at "\n", a page, a clear or "\$"; the commands
-// inside it stay. A character that the font lacks shows as a blank fullwidth
-// cell, with a warning (pc98/zun/glyphs).
+// Picture commands point into the preloaded images and gaiji into the
+// opening bank, so both stay loaded during playback.
 RESULT CutsceneAssets_Load(
     VFS *files, const TEXT_FONT *font, const TEXT_GLYPH gaiji[256],
     const ALLOCATOR *allocator, CUTSCENE_ASSETS *out);

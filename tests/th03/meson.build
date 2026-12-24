@@ -59,6 +59,7 @@ th03_tests = [
   {'name': 'music_room_assets', 'main': true, 'fakes': ['font_assets', 'input', 'pictures', 'program', 'scene'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'music_room_assets'}},
   {'name': 'battle_assets', 'host': false, 'env': {'TEST_DIR': tests_tmp / 'th03' / 'battle_assets'}},
   {'name': 'cutscene_assets', 'host': false, 'fakes': ['font_assets'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'cutscene_assets'}},
+  {'name': 'translator', 'host': false, 'fakes': ['font_assets']},
   {'name': 'unlocks', 'host': false, 'env': {'TEST_DIR': tests_tmp / 'th03' / 'unlocks'}},
   {'name': 'saves_settings', 'host': false, 'env': {'TEST_DIR': tests_tmp / 'th03' / 'saves_settings'}},
   {'name': 'saves_scores', 'host': false, 'env': {'TEST_DIR': tests_tmp / 'th03' / 'saves_scores'}},

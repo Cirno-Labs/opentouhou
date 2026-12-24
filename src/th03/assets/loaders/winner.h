@@ -15,11 +15,8 @@ typedef struct {
     FONTS_TEXT messages[9][11][3];
 } WINNER_ASSETS;
 
-// Loads winner logos, palettes and fixed-width message blocks. Decodes external
-// CP932 text into native text masks. A line of the overlay of
-// @<character>TX.TXT (core/text/text_overlay), keyed "<message>.<line>" from 0,
-// replaces that message line. A character that the font lacks shows as a blank
-// fullwidth cell, with a warning (pc98/zun/glyphs).
+// Loads winner logos, palettes and fixed-width message blocks. Decodes
+// external CP932 text into native text masks.
 RESULT WinnerAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     WINNER_ASSETS *out);

@@ -6,6 +6,7 @@
 #include "th03/assets/loaders/gameplay.h"
 #include "th03/assets/loaders/saves.h"
 #include "th03/assets/state.h"
+#include "th03/assets/translator/apply.h"
 #include "th03/audio.h"
 #include "th03/display/text.h"
 #include "th03/display/video.h"
@@ -47,7 +48,6 @@ static const char *const m_DataFiles[] = {
 
 static PROGRAM m_Program;
 static ARENA m_Arena;
-static TEXT_FONT m_Font;
 static PROGRAM_ASSETS m_Assets;
 static TRANSLATION *m_Translation;
 
@@ -79,7 +79,6 @@ static RESULT M_Init(void)
     MUST(Translation_Load(
         Host_GetFiles(), TRANSLATION_PATH, &g_HeapAllocator, &m_Translation));
     Strings_Load(m_Translation);
-    Translation_WarnUnused(m_Translation);
     MUST(Data_MountArchives(Host_GetFiles()));
     Result_Log(M_ImportSettings(), LOG_LEVEL_WARNING);
     Session_Init();
@@ -95,33 +94,40 @@ static RESULT M_Init(void)
             LOG_LEVEL_WARNING);
     }
     Audio_InitEffects(m_Program.pmd);
-    MUST(FontAssets_Load(&m_Font));
+    MUST(FontAssets_Load(&m_Assets.font));
     MUST(
         Logo1_Load(Host_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.logo));
     MUST(TitleAssets_Load(
-        Host_GetFiles(), &m_Font, Arena_Allocator(&m_Arena), &m_Assets.title));
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
+        &m_Assets.title));
     MUST(SelectAssets_Load(
         Host_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.select));
     MUST(StageIntroAssets_Load(
-        Host_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
         &m_Assets.stage_intro));
     MUST(GameplayAssets_Load(
-        Host_GetFiles(), &m_Font, Arena_Allocator(&m_Arena), &m_Assets.battle));
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
+        &m_Assets.battle));
     MUST(HighScoresAssets_Load(
-        Host_GetFiles(), &m_Font, Arena_Allocator(&m_Arena), &m_Assets.scores));
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
+        &m_Assets.scores));
     MUST(WinnerAssets_Load(
-        Host_GetFiles(), &m_Font, Arena_Allocator(&m_Arena), &m_Assets.winner));
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
+        &m_Assets.winner));
     MUST(GameOverAssets_Load(
-        Host_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
         &m_Assets.game_over));
     MUST(CutsceneAssets_Load(
-        Host_GetFiles(), &m_Font, m_Assets.title.gaiji,
+        Host_GetFiles(), &m_Assets.font, m_Assets.title.gaiji,
         Arena_Allocator(&m_Arena), &m_Assets.cutscenes));
     MUST(EndingAssets_Load(
-        Host_GetFiles(), &m_Font, Arena_Allocator(&m_Arena), &m_Assets.ending));
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
+        &m_Assets.ending));
     MUST(MusicRoomAssets_Load(
-        Host_GetFiles(), &m_Font, Arena_Allocator(&m_Arena),
+        Host_GetFiles(), &m_Assets.font, Arena_Allocator(&m_Arena),
         &m_Assets.music_room));
+    MUST(Translator_Apply(m_Translation, Arena_Allocator(&m_Arena), &m_Assets));
+    Translation_WarnUnused(m_Translation);
     Video_Init(Arena_Allocator(&m_Arena));
     Palette_Bind(Video_SetDac);
     Random_Init(RANDOM_RING_END_ZERO);
@@ -226,7 +232,7 @@ static void M_Shutdown(void)
     Audio_InitEffects(nullptr);
     PmdOutput_Close(m_Program.audio);
     Present_Shutdown();
-    FontAssets_Free(&m_Font);
+    FontAssets_Free(&m_Assets.font);
     Arena_Free(&m_Arena);
     Text_ShutdownRam();
     Video_Shutdown();
