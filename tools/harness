@@ -714,13 +714,13 @@ def capture_batch(args: argparse.Namespace) -> int:
             else ["recapture", args.game, str(source), str(case)]
         )
         # A script that reads a replay through th10's stage_states start
-        # field has it staged from its sibling .rpy.
+        # field has it staged from its sibling .rpy, and fails without it:
+        # the run would play on without the stage states.
         rpy = source.with_suffix(".rpy")
-        if (
-            source.suffix == ".txt"
-            and rpy.is_file()
-            and STAGE_STATES_LINE.search(source.read_text())
-        ):
+        if source.suffix == ".txt" and STAGE_STATES_LINE.search(source.read_text()):
+            if not rpy.is_file():
+                log.write_text(f"{source}: stage_states needs {rpy.name}\n")
+                return rel.as_posix(), False, log
             verb_args += ["--rpy", str(rpy)]
         cmd = [
             sys.executable,

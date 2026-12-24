@@ -466,12 +466,18 @@ def main(argv: list[str] | None = None) -> int:
             f'cp -f "{wsl_src}/build/win/release/"*.dll '
             f'"{wsl_win_run}/build/win/release/" 2>/dev/null || true',
         ]
+    # A script that reads a replay through th10's stage_states brings its
+    # sibling .rpy along, for capture-batch to stage.
     for c in args.cases:
         rel = case_rel(c)
         stage.append(
             f'src="{cases_root}/{g}/{c}"; [ -e "$src" ] || src="{c}"; '
             f'dst="{wsl_win_run}/{in_sub}/{rel}"; '
-            'mkdir -p "$(dirname "$dst")" && cp -f "$src" "$dst"'
+            'mkdir -p "$(dirname "$dst")" && cp -f "$src" "$dst" && '
+            'case "$src" in *.txt) '
+            "! grep -Eq '^start[[:space:]]+stage_states[[:space:]]' \"$src\" "
+            '|| [ ! -e "${src%.txt}.rpy" ] || '
+            'cp -f "${src%.txt}.rpy" "${dst%.txt}.rpy";; esac'
         )
     frames = args.frames
     if args.action == "capture-retail" and frames is None:

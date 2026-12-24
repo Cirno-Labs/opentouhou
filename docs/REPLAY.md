@@ -45,7 +45,8 @@ value, so a script that plays a replay's keys live from the title,
 started on the seed of the replay's first stage, plays its run. Its
 third, `stage_states N`, names the replay slot `replay/th10_NN.rpy`,
 which the case stages: a capture batch stages there the sibling `.rpy`
-of a script that names it. At each stage's first calc the run, still
+of a script that names it, which `replay::make-cases` copies along, and
+fails the script without one. At each stage's first calc the run, still
 live, takes that replay's stage record as the original's playback puts
 it: the player's place, its history, options and focus, the RNG's seed
 with a new count, and the score, power, faith and its gauge, lives,
