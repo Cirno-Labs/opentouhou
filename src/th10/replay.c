@@ -10,6 +10,7 @@
 
 #include "core/base/color.h"
 #include "core/base/cp932.h"
+#include "core/base/hook.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
 #include "stg/chain.h"
@@ -87,6 +88,7 @@
 #define M_STAGE_PLAYER_HISTORY 0x2c
 #define M_STAGE_OPTIONS 0x134
 #define M_STAGE_CONTINUES 0x1b4
+#define M_STAGE_EXTENDS 0x1b8
 #define M_STAGE_FOCUSED 0x1bc
 #define M_POINT_SIZE 8 // x and y, each an int32_t
 
@@ -679,6 +681,7 @@ static void M_StartRecordedStage(M_RECORDING *const recording)
     M_PutI32(record, M_STAGE_LIVES, g_Session->player.lives);
     M_PutI32(record, M_STAGE_RANK, g_Session->rank);
     M_PutI32(record, M_STAGE_CONTINUES, g_Session->player.continues);
+    M_PutI32(record, M_STAGE_EXTENDS, g_Session->player.extends);
     M_PutPlayer(record);
     recording->frame = 0;
     recording->recording = true;
@@ -844,8 +847,40 @@ RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
     return M_RecordStage();
 }
 
+void Replay_PutStage(const REPLAY_FILE *const file)
+{
+    const int32_t number = g_Session->run.stage;
+    if (number < 0 || number >= REPLAY_STAGE_SLOTS) {
+        return;
+    }
+    const REPLAY_STAGE *const stage = &file->stages[number];
+    const uint8_t *const record = stage->record;
+    if (record == nullptr) {
+        return;
+    }
+    SESSION session = *g_Session;
+    session.score.value = stage->score;
+    memcpy(&session.player.power, record + M_STAGE_POWER, sizeof(int16_t));
+    const int32_t faith = M_I32At(record, M_STAGE_FAITH);
+    const int32_t gauge = M_I32At(record, M_STAGE_FAITH_GAUGE);
+    if (session.faith.value != faith || session.faith.gauge.current != gauge) {
+        session.faith.value = faith;
+        FrameTimer_Set(&session.faith.gauge, gauge);
+    }
+    session.player.lives = M_I32At(record, M_STAGE_LIVES);
+    session.rank = M_I32At(record, M_STAGE_RANK);
+    session.player.continues = stage->continues;
+    session.player.extends = M_I32At(record, M_STAGE_EXTENDS);
+    Session_Restore(&session);
+    if (g_Random->seed != stage->rng_seed) {
+        Random_Seed(stage->rng_seed);
+    }
+    M_RestorePlayer(record);
+}
+
 void Replay_StartStage(void)
 {
+    Hook_Call(REPLAY_EVENT_STAGE_START, nullptr);
     if (m_Recording != nullptr) {
         M_StartRecordedStage(m_Recording);
         return;

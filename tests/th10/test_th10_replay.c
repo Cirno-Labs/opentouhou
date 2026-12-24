@@ -677,6 +677,83 @@ TEST(a_saved_recording_plays_back_its_start_and_inputs)
     Chain_Shutdown();
 }
 
+TEST(a_live_stage_takes_the_state_of_a_stage_record)
+{
+    Chain_Init();
+    // A put stage start spawns the player's option sprites.
+    Anm_Init(&g_HeapAllocator);
+    Session_Reset();
+    Session_SetStage(STAGE_2);
+    Session_StartGame(0, 0);
+    Random_Seed(0x4321);
+    const uint16_t seed = g_Random->seed;
+    CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
+    SESSION kept = *g_Session;
+    kept.score.value = 160506;
+    kept.player.power = 46;
+    kept.player.lives = 3;
+    kept.player.continues = 1;
+    kept.player.extends = 2;
+    kept.faith.value = 13892;
+    FrameTimer_Set(&kept.faith.gauge, 130);
+    kept.rank = 772;
+    Session_Restore(&kept);
+    const PLAYER_SNAPSHOT player = M_RoundTripPlayer();
+    Player_RestoreSnapshot(&player);
+    Replay_StartStage();
+    const REPLAY_SAVE_INFO info = { .name = "STATES", .date = 1187389820 };
+    size_t size = 0;
+    uint8_t *const data = M_Save(&info, &size);
+    Replay_Discard();
+    REPLAY_FILE *file = nullptr;
+    CHECK(Result_Log(M_LoadBuffer(data, size, &file), LOG_LEVEL_ERROR));
+
+    // A live run of stage 2 stands elsewhere with other counters.
+    Session_Reset();
+    Session_SetStage(STAGE_2);
+    Session_StartGame(0, 0);
+    Random_Seed(0x5678);
+    CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
+    (void)Random_U16();
+    const PLAYER_SNAPSHOT moved = { .pos = { 100, 200 } };
+    Player_RestoreSnapshot(&moved);
+    Replay_PutStage(file);
+    CHECK_EQ_INT(g_Session->score.value, 160506);
+    CHECK_EQ_INT(g_Session->player.power, 46);
+    CHECK_EQ_INT(g_Session->player.lives, 3);
+    CHECK_EQ_INT(g_Session->player.continues, 1);
+    CHECK_EQ_INT(g_Session->player.extends, 2);
+    CHECK_EQ_INT(g_Session->faith.value, 13892);
+    CHECK_EQ_INT(g_Session->faith.gauge.current, 130);
+    CHECK_EQ_INT(g_Session->rank, 772);
+    // The seed differed, so it is the record's with a new count.
+    CHECK_EQ_INT(g_Random->seed, seed);
+    CHECK_EQ_INT(g_Random->generated, 0);
+    PLAYER_SNAPSHOT put;
+    Player_TakeSnapshot(&put);
+    CHECK_EQ_INT(put.pos.x, player.pos.x);
+    CHECK_EQ_INT(put.pos.y, player.pos.y);
+    CHECK(put.focused);
+    CHECK(!memcmp(put.history, player.history, sizeof(put.history)));
+    for (int32_t i = 0; i < PLAYER_OPTION_COUNT; i++) {
+        CHECK_EQ_INT(put.options[0][i].x, player.options[0][i].x);
+        CHECK_EQ_INT(put.options[3][i].x, player.options[3][i].x);
+    }
+    // The run stays live: its recording keeps the put state.
+    Replay_StartStage();
+    CHECK(!Replay_HasPlayedStage());
+
+    // A replay without the session's stage changes nothing.
+    Session_SetStage(STAGE_4);
+    Replay_PutStage(file);
+    CHECK_EQ_INT(g_Session->score.value, 160506);
+    Replay_Free(file);
+    Allocator_Free(&g_HeapAllocator, data, size);
+    Replay_Discard();
+    Anm_Shutdown();
+    Chain_Shutdown();
+}
+
 TEST(skip_held_runs_four_calcs_a_frame_of_playback)
 {
     Chain_Init();

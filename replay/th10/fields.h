@@ -46,7 +46,11 @@
 // and of the effects' and ANM's, which the original seeds from the clock
 // at start-up. The menus draw no gameplay value, so rng_seed is also the
 // seed that a run from the title starts stage 1 on. Each is 16-bit;
-// higher bits are dropped.
+// higher bits are dropped. stage_states, from 1 to 25, names the replay
+// slot replay/th10_NN.rpy, staged with the case, whose stage records a
+// live run takes at each stage's first calc, as the original's playback
+// puts them; 0, the default, takes none.
 #define TH10_START_FIELDS(X)                                                   \
     X(rng_seed, U32)                                                           \
-    X(effect_rng_seed, U32)
+    X(effect_rng_seed, U32)                                                    \
+    X(stage_states, U32)

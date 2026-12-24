@@ -87,6 +87,8 @@ PAIR_COUNTS = (
     "flipped_worlds",
 )
 PAIR_VALUE_RE = {key.split(" ")[0]: re.compile(rf"\b{key}(\S+)") for key in PAIR_KEYS}
+# A script line that names a staged replay through th10's stage_states.
+STAGE_STATES_LINE = re.compile(r"^start\s+stage_states\s", re.MULTILINE)
 
 
 def under_wine(args: argparse.Namespace) -> bool:
@@ -711,6 +713,15 @@ def capture_batch(args: argparse.Namespace) -> int:
             if source.suffix == ".txt"
             else ["recapture", args.game, str(source), str(case)]
         )
+        # A script that reads a replay through th10's stage_states start
+        # field has it staged from its sibling .rpy.
+        rpy = source.with_suffix(".rpy")
+        if (
+            source.suffix == ".txt"
+            and rpy.is_file()
+            and STAGE_STATES_LINE.search(source.read_text())
+        ):
+            verb_args += ["--rpy", str(rpy)]
         cmd = [
             sys.executable,
             str(Path(__file__).resolve()),

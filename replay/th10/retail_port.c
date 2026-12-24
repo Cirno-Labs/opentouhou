@@ -5,6 +5,7 @@
 #include "replay/th10/retail_state.h"
 #include "th10/buttons.h"
 
+#include "core/base/log.h"
 #include "core/base/utils.h"
 
 #include <windows.h>
@@ -334,8 +335,121 @@ static void M_ShowFps(const char **const format, double *const rate)
         "    jmp *%eax\n");
 }
 
+// Holds the replay manager that reads the case's stage_states replay, and
+// whether it has read it, or failed to.
+static RETAIL_REPLAY_MANAGER m_StageStates;
+static bool m_StageStatesRead;
+
+static int32_t M_RecordI32(const uint8_t *const record, const size_t at)
+{
+    int32_t value;
+    memcpy(&value, record + at, sizeof(value));
+    return value;
+}
+
+// Reads the case's stage_states replay with the original's Replay::Load,
+// once; returns whether the manager holds it.
+static bool M_ReadStageStates(const TH10_START *const start)
+{
+    if (m_StageStatesRead) {
+        return m_StageStates.mode == RETAIL_REPLAY_PLAYBACK;
+    }
+    m_StageStatesRead = true;
+    static char name[32];
+    if (!Result_Log(
+            Th10_StageStatesName(start, name, sizeof(name)), LOG_LEVEL_ERROR)) {
+        return false;
+    }
+    int32_t result;
+    __asm__ volatile(
+        "pushl %1\n"
+        "movl $" M_STRINGIFY(RETAIL_REPLAY_LOAD) ", %%eax\n"
+        "call *%%eax\n"
+        "movl %%eax, %0\n"
+        : "=m"(result)
+        : "r"(name), "S"(&m_StageStates)
+        : "eax", "ecx", "edx", "edi", "memory");
+    if (result != 0) {
+        LOG_ERROR("cannot read replay/%s for stage_states", name);
+        return false;
+    }
+    m_StageStates.mode = RETAIL_REPLAY_PLAYBACK;
+    return true;
+}
+
+// Puts the stage record of the case's stage_states replay into the game,
+// as the original's playback does, while the run stays live: the values
+// that playback sets as the stage registers, then the player through the
+// playback branch of Replay::StartStage on m_StageStates. The faith with
+// its gauge and the RNG's seed with a new count change only where they
+// differ. Does nothing without the start field or the stage.
+[[gnu::used]] static void M_PutStage(void) __asm__("th10_put_stage");
+static void M_PutStage(void)
+{
+    size_t count;
+    const START_VALUE *const starts = Retail_Starts(&count);
+    const TH10_START start = Th10_Start(starts, count);
+    if (start.stage_states == 0 || !M_ReadStageStates(&start)) {
+        return;
+    }
+    RETAIL_GLOBALS *const globals = RETAIL_MUTABLE_GLOBALS_AT;
+    const int32_t number = globals->stage;
+    if (number < 0 || number >= (int32_t)ARRAY_SIZE(m_StageStates.stages)) {
+        return;
+    }
+    const uint8_t *const record = m_StageStates.stages[number].record;
+    if (record == nullptr) {
+        return;
+    }
+    globals->score = M_RecordI32(record, RETAIL_STAGE_SCORE);
+    memcpy(&globals->power, record + RETAIL_STAGE_POWER, sizeof(int16_t));
+    const int32_t faith = M_RecordI32(record, RETAIL_STAGE_FAITH);
+    const int32_t gauge = M_RecordI32(record, RETAIL_STAGE_FAITH_GAUGE);
+    RETAIL_FRAME_TIMER *const timer = &globals->faith_gauge;
+    if (globals->faith != faith || timer->current != gauge) {
+        globals->faith = faith;
+        timer->previous = gauge - 1;
+        timer->current = gauge;
+        timer->elapsed = (float)gauge;
+    }
+    globals->lives = M_RecordI32(record, RETAIL_STAGE_LIVES);
+    globals->rank = M_RecordI32(record, RETAIL_STAGE_RANK);
+    globals->continues = M_RecordI32(record, RETAIL_STAGE_CONTINUES);
+    globals->score_extends = M_RecordI32(record, RETAIL_STAGE_SCORE_EXTENDS);
+    uint16_t seed;
+    memcpy(&seed, record + RETAIL_STAGE_RNG_SEED, sizeof(seed));
+    if (RETAIL_RNG_AT->seed != seed) {
+        *RETAIL_RNG_AT = (RETAIL_RNG) { .seed = seed };
+    }
+    __asm__ volatile(
+        "movl $" M_STRINGIFY(RETAIL_REPLAY_START_STAGE) ", %%eax\n"
+        "call *%%eax\n"
+        :
+        : "b"(&m_StageStates)
+        : "eax", "ecx", "edx", "esi", "edi", "memory");
+}
+
+// Takes the game's calls of Replay::StartStage: puts the stage_states
+// replay's stage into the game, then the original runs with EBX as it
+// came, so that recording keeps the state put.
+[[gnu::naked]] static void M_StartStage(void)
+{
+    __asm__(
+        "    pushl %ebx\n"
+        "    call th10_put_stage\n"
+        "    popl %ebx\n"
+        "    movl $" M_STRINGIFY(RETAIL_REPLAY_START_STAGE) ", %eax\n"
+        "    jmp *%eax\n");
+}
+
 static RESULT M_Hook(void *const context)
 {
+    MUST(Patch_Call(
+        RETAIL_SWITCH_START_STAGE_CALL, RETAIL_REPLAY_START_STAGE,
+        (uintptr_t)M_StartStage));
+    MUST(Patch_Call(
+        RETAIL_START_STAGE_CALL, RETAIL_REPLAY_START_STAGE,
+        (uintptr_t)M_StartStage));
     MUST(Patch_Value32(
         RETAIL_TITLE_READY_SITE, RETAIL_TITLE_PTR_ADDRESS,
         (uint32_t)(uintptr_t)&m_HeldTitlePtr));
