@@ -192,7 +192,8 @@ TEST(sections_give_strings_and_edits)
         "  key\n"
         "before 0\n"
         "  text An added first line.\n"
-        "image   title.png\n");
+        "image   title.png\n"
+        "image title.png 16 -8\n");
     CHECK(c.translation != nullptr);
     const char *const keys[] = { "TITLE", "PAUSE_RESUME" };
     const char *const defaults[] = { "Title", "Go on" };
@@ -205,7 +206,7 @@ TEST(sections_give_strings_and_edits)
     const TRANSLATION_FILE *const file =
         Translation_FindFile(c.translation, "op/_music.txt");
     CHECK(file != nullptr);
-    CHECK_EQ_INT(file->edits.count, 5);
+    CHECK_EQ_INT(file->edits.count, 6);
     const TRANSLATION_EDIT *const edits = file->edits.items;
     CHECK(edits[0].kind == TRANSLATION_EDIT_REPLACE);
     CHECK_EQ_STR(edits[0].key, "0.2");
@@ -224,7 +225,12 @@ TEST(sections_give_strings_and_edits)
     CHECK(!commands[3].has_number);
     CHECK(edits[3].kind == TRANSLATION_EDIT_INSERT_BEFORE);
     CHECK(edits[4].kind == TRANSLATION_EDIT_IMAGE);
-    CHECK_EQ_STR(edits[4].text, "title.png");
+    CHECK_EQ_STR(edits[4].image.path, "title.png");
+    CHECK_EQ_INT(edits[4].image.x, 0);
+    CHECK_EQ_INT(edits[4].image.y, 0);
+    CHECK_EQ_STR(edits[5].image.path, "title.png");
+    CHECK_EQ_INT(edits[5].image.x, 16);
+    CHECK_EQ_INT(edits[5].image.y, -8);
     CHECK(Translation_FindFile(c.translation, "op/_ED11.TXT") == nullptr);
     char *const warnings = M_Warnings(&c);
     CHECK_EQ_STR(warnings, "");
@@ -451,6 +457,9 @@ TEST(bad_lines_warn_and_are_skipped)
         "delete 1 extra\n"
         "replace 2\n"
         "image\n"
+        "image x.png 1\n"
+        "image x.png 1 2 3\n"
+        "image x.png a b\n"
         "after 3\n"
         "  box now\n"
         "  text \\q\n"
@@ -467,12 +476,15 @@ TEST(bad_lines_warn_and_are_skipped)
     M_CheckWarned(&c, "line 8: 1 skipped: text after the key");
     M_CheckWarned(&c, "line 9: replace skipped: a statement that the format");
     M_CheckWarned(&c, "line 10: image skipped: no path");
-    M_CheckWarned(&c, "line 12: box skipped: box takes no argument");
-    M_CheckWarned(&c, "line 13: text skipped: an escape");
-    M_CheckWarned(&c, "line 15: KEY skipped: an escape");
-    M_CheckWarned(&c, "line 16: KEY text skipped: no '='");
-    M_CheckWarned(&c, "line 17: = skipped: no key");
-    M_CheckWarned(&c, "line 18: language skipped: no value");
+    M_CheckWarned(&c, "line 11: 1 skipped: a position that is not two");
+    M_CheckWarned(&c, "line 12: 1 2 3 skipped: a position that is not two");
+    M_CheckWarned(&c, "line 13: a b skipped: a position that is not two");
+    M_CheckWarned(&c, "line 15: box skipped: box takes no argument");
+    M_CheckWarned(&c, "line 16: text skipped: an escape");
+    M_CheckWarned(&c, "line 18: KEY skipped: an escape");
+    M_CheckWarned(&c, "line 19: KEY text skipped: no '='");
+    M_CheckWarned(&c, "line 20: = skipped: no key");
+    M_CheckWarned(&c, "line 21: language skipped: no value");
     const char *const keys[] = { "KEY" };
     const char *const defaults[] = { "default" };
     const char *strings[1];
