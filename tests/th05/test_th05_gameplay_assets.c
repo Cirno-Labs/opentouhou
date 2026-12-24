@@ -132,6 +132,9 @@ static bool M_Contains(const VFS_SOURCE *source, const char *const path)
             || Str_EqualIgnoreCase(path, "main/EYE.RGB")
             || Str_EqualIgnoreCase(path, "main/EYE.CDG");
     }
+    if (Str_EndsWith(path, ".lines")) {
+        return false;
+    }
     return m_Missing == nullptr || !Str_EqualIgnoreCase(path, m_Missing);
 }
 
