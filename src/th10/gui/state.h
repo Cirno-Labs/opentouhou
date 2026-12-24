@@ -157,7 +157,9 @@ void Gui_StartStage(void);
 // next stage starts: the stage clear's, or a spell card's.
 void Gui_EndCaption(void);
 
-// Removes the update element and frees the dialogue file.
+// Removes the update element, every sprite of front.anm, the frame
+// among them, as the original's interface does as it goes (0x004145f0),
+// and frees the dialogue file.
 void Gui_Remove(void);
 
 // Starts script index of the dialogue file, with its two text lines, and
