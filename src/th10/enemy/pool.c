@@ -95,7 +95,7 @@ static void M_Steer(ENEMY_MOTION *const motion)
         return;
     }
     motion->radius += motion->radius_step;
-    motion->angle = Angle_AddNormalize(motion->speed, motion->angle);
+    motion->angle = Angle_AddNormalizeWide(motion->speed, motion->angle);
 }
 
 // Steps the heading and the orbit of motion, then sets its velocity from
@@ -108,7 +108,7 @@ static void M_Move(
     if (heading->end_time != 0) {
         float step[2] = {};
         Anm_StepInterp(heading, 2, step, speed);
-        motion->angle = Angle_AddNormalize(step[0], 0.0f);
+        motion->angle = Angle_AddNormalizeWide(step[0], 0.0f);
         motion->speed = step[1];
     }
     if (orbit->end_time != 0) {
@@ -262,7 +262,7 @@ static void M_ScatterDrops(ENEMY_DROPS *const drops, const VEC3 pos)
                 M_DROP_SPEED);
             const float turn =
                 (float)M_RandomDoubledU16() * (1.0f / 2147483648.0f) - 1.0f;
-            angle = Angle_AddNormalize(
+            angle = Angle_AddNormalizeWide(
                 turn * MATH_QUARTER_PI + angle + MATH_HALF_PI, 0.0f);
         }
     }

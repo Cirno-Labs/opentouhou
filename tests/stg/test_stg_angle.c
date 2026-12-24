@@ -26,6 +26,22 @@ TEST(add_normalize_stops_after_eighteen_turns)
     CHECK(expected > MATH_PI);
 }
 
+TEST(add_normalize_wide_stops_after_thirty_four_turns)
+{
+    float expected = -177.0f;
+    for (int i = 0; i < 28; i++) {
+        expected += MATH_TWO_PI;
+    }
+    CHECK(Angle_AddNormalizeWide(-177.0f, 0.0f) == expected);
+    CHECK(expected >= -MATH_PI && expected <= MATH_PI);
+    expected = 300.0f;
+    for (int i = 0; i < 34; i++) {
+        expected -= MATH_TWO_PI;
+    }
+    CHECK(Angle_AddNormalizeWide(300.0f, 0.0f) == expected);
+    CHECK(expected > MATH_PI);
+}
+
 TEST(rotate_2d_keeps_z)
 {
     const VEC3 in = { 1.0f, 2.0f, 3.0f };

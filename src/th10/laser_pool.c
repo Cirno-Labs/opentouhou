@@ -548,7 +548,8 @@ static void M_StepBounce(LASER *const laser)
     bool bounced = false;
     Sound_PlayEffect(M_COMMAND_SOUND);
     if (head.x < M_PLAY_LEFT || head.x >= M_PLAY_RIGHT) {
-        const float angle = Angle_AddNormalize(-laser->angle - MATH_PI, 0.0f);
+        const float angle =
+            Angle_AddNormalizeWide(-laser->angle - MATH_PI, 0.0f);
         M_SpawnBounce(laser, head, angle);
         bounced = true;
     }
@@ -641,7 +642,8 @@ static bool M_TickBeam(LASER *const laser, const float speed)
             laser->length = laser->max_length;
         }
     }
-    laser->angle = Angle_AddNormalize(laser->angle, speed * laser->turn_speed);
+    laser->angle =
+        Angle_AddNormalizeWide(laser->angle, speed * laser->turn_speed);
     laser->pos = Vec3_Add(laser->pos, Vec3_Scale(laser->velocity, speed));
     const float elapsed = laser->timer.elapsed;
     switch (laser->state) {
@@ -730,7 +732,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
             continue;
         }
         laser->sprite.rotation.z =
-            Angle_AddNormalize(laser->angle, MATH_PI / 2.0f);
+            Angle_AddNormalizeWide(laser->angle, MATH_PI / 2.0f);
         laser->sprite.rotation_changed = true;
         M_DrawSprite(&laser->sprite, laser->pos);
         if (laser->traveled == 0.0f) {
