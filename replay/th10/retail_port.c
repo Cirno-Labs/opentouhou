@@ -38,6 +38,11 @@ static RETAIL_TITLE *m_HeldTitlePtr = &m_HeldTitle;
 // Tells whether the title came up, from the calc that activates it.
 static bool m_Loaded;
 
+// The title whose update task the hook activated, until the game leaves
+// the title's mode: a title that comes up again, such as after the
+// ending, loads in its thread once more.
+static const volatile RETAIL_TITLE *m_ActiveTitle;
+
 // Set by the game's loading thread as its last step, in place of enabling
 // the game's tasks, which the next calc does: how many calcs the thread
 // takes depends on the machine.
@@ -69,15 +74,20 @@ static void M_Seed(void *const context)
 
 // Activates the title's update task when its loading thread asked for it,
 // at the start of a calc: how many calcs the thread takes depends on the
-// machine. Returns whether it did.
+// machine. Forgets the title activated last once the game left the
+// title's mode. Returns whether it activated one.
 static bool M_ActivateTitle(void)
 {
+    if (*RETAIL_MODE_AT != RETAIL_MODE_TITLE) {
+        m_ActiveTitle = nullptr;
+    }
     volatile uint32_t *const flags = &m_HeldTask.flags;
     if ((*flags & RETAIL_TASK_ACTIVE) == 0) {
         return false;
     }
     *flags &= ~(uint32_t)RETAIL_TASK_ACTIVE;
     RETAIL_TITLE_PTR->update_task->flags |= RETAIL_TASK_ACTIVE;
+    m_ActiveTitle = RETAIL_TITLE_PTR;
     return true;
 }
 
@@ -276,10 +286,41 @@ static void M_FinishEndingLoad(void)
     M_WaitForLoad(M_IsLoadingEnding);
 }
 
+// Tells whether a title that came up after the first one loads in its
+// thread: the hook has not activated it yet.
+static bool M_IsLoadingTitle(void)
+{
+    if (*RETAIL_MODE_AT != RETAIL_MODE_TITLE) {
+        return false;
+    }
+    const volatile RETAIL_TITLE *const title = RETAIL_TITLE_PTR;
+    return m_Loaded && title != nullptr && title != m_ActiveTitle;
+}
+
+// Tells whether the title's loading thread has yet to ask for its update
+// task.
+static bool M_IsTitleHeld(void)
+{
+    const volatile uint32_t *const flags = &m_HeldTask.flags;
+    return (*flags & RETAIL_TASK_ACTIVE) == 0;
+}
+
+// Lets the loading thread of a title that comes up again finish before a
+// calc, as M_FinishGameLoad does the game's: the original's title waits
+// for as many calcs as the load takes, such as before the score entry that
+// follows the ending.
+static void M_FinishTitleLoad(void)
+{
+    if (M_IsLoadingTitle()) {
+        M_WaitForLoad(M_IsTitleHeld);
+    }
+}
+
 // Brackets each calc from the one that activates the title, which also
 // seeds the RNGs, and skips those of the game's loading. Returns 0 to quit.
 static int __attribute__((stdcall)) M_RunCalcChain(void *const chain)
 {
+    M_FinishTitleLoad();
     m_Loaded = M_ActivateTitle() || m_Loaded;
     if (!m_Loaded) {
         return ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
