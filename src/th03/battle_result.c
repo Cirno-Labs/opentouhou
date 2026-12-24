@@ -24,10 +24,15 @@ static void M_Label(
     const uint8_t label)
 {
     const FONTS_TEXT *const text = &labels[label];
-    uint8_t column = x;
+    uint16_t column = x;
     for (int32_t i = 0; i < text->count; i++) {
-        Text_PutGlyph(column, y, &text->glyphs[i], TEXT_WHITE);
-        column += text->glyphs[i].advance / 8;
+        const TEXT_GLYPH *const glyph = &text->glyphs[i];
+        const uint16_t cells = glyph->advance / 8;
+        if (column + cells > TEXT_COLUMNS) {
+            break;
+        }
+        Text_PutGlyph(column, y, glyph, TEXT_WHITE);
+        column += cells;
     }
 }
 

@@ -1,6 +1,7 @@
 #include "th03/assets/loaders/music_room.h"
 
 #include "th03/assets/loaders/pictures.h"
+#include "th03/strings.h"
 
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
@@ -8,19 +9,21 @@
 
 #include <string.h>
 
-static const char *const m_Choices[] = {
-    "NO.1     　夢は時空を越えて     ", "NO.2    　 　 Selection         ",
-    "NO.3          東方妖恋談        ", "NO.4        Reincarnation       ",
-    "NO.5          Dim. Dream        ", "NO.6   Tabula rasa　～空白少女  ",
-    "NO.7   　  Maniacal Princess    ", "NO.8      夢消失  ～Lost Dream  ",
-    "NO.9     夢幻遊戯  ～Dream War  ", "NO.10  魔法決戦！～Fight it out!",
-    "NO.11    　 Sailor of Time      ", "NO.12     Strawberry Crisis!!   ",
-    "NO.13      非統一魔法世界論     ", "NO.14        　魔法鐘愛         ",
-    "NO.15        　久遠の夢         ", "NO.16        東方の青い空       ",
-    "NO.17         永遠の満月        ", "NO.18       Maple Dream...      ",
-    "NO.19         霊人の休日        ", "           　　                 ",
-    "           　　Ｑｕｉｔ         ",
+static const STRING m_Tracks[MUSIC_ROOM_TRACK_COUNT] = {
+    STRING_MUSIC_ROOM_TRACK_1,  STRING_MUSIC_ROOM_TRACK_2,
+    STRING_MUSIC_ROOM_TRACK_3,  STRING_MUSIC_ROOM_TRACK_4,
+    STRING_MUSIC_ROOM_TRACK_5,  STRING_MUSIC_ROOM_TRACK_6,
+    STRING_MUSIC_ROOM_TRACK_7,  STRING_MUSIC_ROOM_TRACK_8,
+    STRING_MUSIC_ROOM_TRACK_9,  STRING_MUSIC_ROOM_TRACK_10,
+    STRING_MUSIC_ROOM_TRACK_11, STRING_MUSIC_ROOM_TRACK_12,
+    STRING_MUSIC_ROOM_TRACK_13, STRING_MUSIC_ROOM_TRACK_14,
+    STRING_MUSIC_ROOM_TRACK_15, STRING_MUSIC_ROOM_TRACK_16,
+    STRING_MUSIC_ROOM_TRACK_17, STRING_MUSIC_ROOM_TRACK_18,
+    STRING_MUSIC_ROOM_TRACK_19,
 };
+
+// The blank row between the tracks and the choice that leaves the room.
+static const char m_Blank[] = "           　　                 ";
 
 static RESULT M_Comments(
     READER *const reader, const TEXT_FONT *const font,
@@ -58,10 +61,15 @@ RESULT MusicRoomAssets_Load(
     FAIL_IF(
         out->background.width != 640 || out->background.height != 400,
         "Invalid Music Room picture dimensions");
-    for (size_t i = 0; i < ARRAY_SIZE(m_Choices); i++) {
+    for (size_t i = 0; i < ARRAY_SIZE(m_Tracks); i++) {
         MUST(FontAssets_LoadText(
-            font, m_Choices[i], allocator, &out->choices[i]));
+            font, g_Strings[m_Tracks[i]], allocator, &out->choices[i]));
     }
+    FONTS_TEXT *const blank = &out->choices[MUSIC_ROOM_TRACK_COUNT];
+    MUST(FontAssets_LoadText(font, m_Blank, allocator, blank));
+    const char *const quit = g_Strings[STRING_MUSIC_ROOM_QUIT];
+    FONTS_TEXT *const quit_choice = &out->choices[MUSIC_ROOM_QUIT];
+    MUST(FontAssets_LoadText(font, quit, allocator, quit_choice));
     READER reader;
     MUST(Vfs_Open(files, "MUSIC.TXT", VFS_STREAM, &reader));
     const RESULT result = M_Comments(&reader, font, allocator, out);

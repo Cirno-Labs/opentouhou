@@ -2,14 +2,17 @@
 
 #include "th03/assets/loaders/pictures.h"
 #include "th03/settings.h"
+#include "th03/strings.h"
 
 #include <stdio.h>
 #include <string.h>
 
-static const char *const m_Characters[] = {
-    "  No Entry! ", "　　靈夢　　", "　　魅魔　　", " 　魔理沙　 ",
-    " 　エレン　 ", " 　小兎姫　 ", " 　 カナ    ", " 　理香子   ",
-    " 　ちゆり　 ", " 　 夢美　  ",
+static const STRING m_Characters[] = {
+    STRING_HIGH_SCORES_NO_ENTRY,          STRING_HIGH_SCORES_CHARACTER_REIMU,
+    STRING_HIGH_SCORES_CHARACTER_MIMA,    STRING_HIGH_SCORES_CHARACTER_MARISA,
+    STRING_HIGH_SCORES_CHARACTER_ELLEN,   STRING_HIGH_SCORES_CHARACTER_KOTOHIME,
+    STRING_HIGH_SCORES_CHARACTER_KANA,    STRING_HIGH_SCORES_CHARACTER_RIKAKO,
+    STRING_HIGH_SCORES_CHARACTER_CHIYURI, STRING_HIGH_SCORES_CHARACTER_YUMEMI,
 };
 
 RESULT HighScoresAssets_Load(
@@ -56,9 +59,9 @@ RESULT HighScoresAssets_Load(
         }
     }
     for (size_t character = 0; character < 10; character++) {
+        const char *const name = g_Strings[m_Characters[character]];
         MUST(FontAssets_LoadText(
-            font, m_Characters[character], allocator,
-            &out->characters[character]));
+            font, name, allocator, &out->characters[character]));
     }
     return OK;
 }

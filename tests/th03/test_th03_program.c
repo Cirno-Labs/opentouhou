@@ -1,5 +1,6 @@
 #include "tests/host_fake.h"
 #include "tests/test.h"
+#include "tests/test_strings.h"
 #include "tests/th03/fakes/data.h"
 #include "tests/th03/fakes/fake.h"
 #include "tests/th03/fakes/saves.h"
@@ -28,6 +29,7 @@ static void M_SetDifficulty(const int32_t difficulty)
 
 static RESULT M_InitReference(void)
 {
+    TestStrings_UseInHost(FakeHost_Edit());
     Fake_Reset();
     SETTINGS settings = *g_Settings;
     settings.fix_debouncing = false;

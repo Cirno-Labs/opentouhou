@@ -84,6 +84,13 @@ pc98_zun_bfnt_lib = static_library(
   dependencies: [core_dep],
 )
 
+pc98_zun_glyphs_lib = static_library(
+  'pc98_zun_glyphs',
+  'zun/glyphs.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+)
+
 pc98_zun_math16_lib = static_library(
   'pc98_zun_math16',
   'zun/math16.c',
