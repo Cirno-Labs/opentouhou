@@ -132,7 +132,7 @@ static void M_Word(const size_t offset, const uint16_t value)
 
 static bool M_Contains(const VFS_SOURCE *source, const char *const path)
 {
-    return Str_StartsWith(path, "main/") && !Str_EndsWith(path, ".lines")
+    return Str_StartsWith(path, "main/")
         && (m_Missing == nullptr || !Str_EqualIgnoreCase(path + 5, m_Missing));
 }
 

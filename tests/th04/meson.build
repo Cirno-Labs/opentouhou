@@ -58,6 +58,7 @@ th04_tests = [
   {'name': 'game_over', 'host': false, 'fakes': ['program', 'scene']},
   {'name': 'name_entry', 'fakes': ['program', 'scene']},
   {'name': 'ending_screens', 'host': false, 'fakes': ['program', 'scene']},
+  {'name': 'translator', 'host': false},
   {'name': 'high_scores', 'env': {'TEST_DIR': tests_tmp / 'th04' / 'high_scores'}},
   {'name': 'audio', 'host': false, 'sources': ['sound.c'], 'fakes': ['audio_output']},
   {'name': 'audio_live', 'host': false, 'sources': th04_audio_live_sources, 'deps': ['sdl3']},

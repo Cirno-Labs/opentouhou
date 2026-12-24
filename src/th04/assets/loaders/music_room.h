@@ -22,12 +22,8 @@ typedef struct {
 // Loads MUSIC and resolves compiled titles and all comments in the OP arena.
 // Truncates each 40-byte comment line at byte 38 before CP932 conversion.
 // Skips semicolon-prefixed comment lines except the title. Requires at least
-// 22 complete 800-byte tracks. A line of the overlay of op/_music.txt
-// (core/text/text_overlay), keyed "<track>.<line>" from 0, replaces that
-// comment line, even an empty or skipped one; a character that the font
-// lacks shows as a blank fullwidth cell, with a warning
-// (pc98/zun/glyphs). Leaves out empty on failure;
-// release the arena to discard partial allocations.
+// 22 complete 800-byte tracks. Leaves out empty on failure; release the arena
+// to discard partial allocations.
 RESULT MusicRoomAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     MUSIC_ROOM_ASSETS *out);

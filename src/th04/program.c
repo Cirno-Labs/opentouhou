@@ -2,6 +2,7 @@
 
 #include "th04/assets/loaders/data.h"
 #include "th04/assets/state.h"
+#include "th04/assets/translator/apply.h"
 #include "th04/audio.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
@@ -144,7 +145,6 @@ static RESULT M_Load(void)
     MUST(Translation_Load(
         Host_GetFiles(), TRANSLATION_PATH, &g_HeapAllocator, &m_Translation));
     Strings_Load(m_Translation);
-    Translation_WarnUnused(m_Translation);
     MUST(Data_MountArchives(Host_GetFiles()));
     MUST(HighScores_Load());
     m_Program.scores_loaded = true;
@@ -191,6 +191,8 @@ static RESULT M_Load(void)
         &m_Assets.verdict));
     MUST(CongratulationsAssets_Load(
         Host_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.congratulations));
+    MUST(Translator_Apply(m_Translation, Arena_Allocator(&m_Arena), &m_Assets));
+    Translation_WarnUnused(m_Translation);
     Video_Init(&g_HeapAllocator);
     m_Program.video_initialized = true;
     Text_InitRam();
