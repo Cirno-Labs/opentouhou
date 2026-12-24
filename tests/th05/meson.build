@@ -46,6 +46,7 @@ th05_tests = [
   {'name': 'game_over', 'host': false, 'fakes': ['program', 'scene']},
   {'name': 'name_entry', 'host': false, 'fakes': ['program', 'scene']},
   {'name': 'ending_screens', 'host': false, 'fakes': ['program', 'scene']},
+  {'name': 'translator', 'host': false},
   {'name': 'dialogue', 'host': false, 'fakes': ['program', 'scene']},
   {'name': 'music_room', 'host': false, 'fakes': ['program', 'scene']},
   {'name': 'high_scores_scene', 'host': false, 'fakes': ['program', 'scene']},

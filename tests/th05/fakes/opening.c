@@ -91,6 +91,10 @@ RESULT CutsceneAssets_Load(
     return OK;
 }
 
+void CutsceneAssets_LayOut(CUT_SCRIPT *const script)
+{
+}
+
 RESULT AllCastAssets_Load(
     VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, ALL_CAST_ASSETS *const out)

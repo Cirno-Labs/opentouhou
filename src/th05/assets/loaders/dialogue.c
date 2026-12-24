@@ -1,31 +1,11 @@
 #include "th05/assets/loaders/dialogue.h"
 
-#include "core/base/array.h"
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
-#include "core/text/text_overlay.h"
-#include "pc98/zun/glyphs.h"
-#include "pc98/zun/text_runs.h"
 
-#include <inttypes.h>
 #include <stdio.h>
 #include <string.h>
-
-#define M_KEY_SIZE 48
-
-typedef ARRAY(DIALOGUE_COMMAND) M_COMMANDS;
-
-// Compiles one character's script. Counts the boxes begun; the text runs
-// of the current box are its lines, keyed "<character>.<box>.<line>" for
-// the overlay.
-typedef struct {
-    const TEXT_FONT *font;
-    M_COMMANDS *commands;
-    CHARACTER character;
-    int32_t boxes;
-    TEXT_RUNS runs;
-} M_LOADER;
 
 static RESULT M_LoadSheet(
     VFS *const files, const char *const path, const ALLOCATOR *const allocator,
@@ -69,77 +49,19 @@ static RESULT M_Glyph(
     return result;
 }
 
-// Compiles a character of a run's overlay text: a glyph command, or a
-// line break for "\n".
-static RESULT M_CompileOverride(
-    void *const user, const char *const text, const size_t size)
+static RESULT M_LoadScript(
+    const TEXT_FONT *const font, const ALLOCATOR *const allocator,
+    const uint8_t *const bytes, const size_t size, const STAGE stage,
+    const CHARACTER character, DIALOGUE_SCRIPT *const script)
 {
-    const M_LOADER *const loader = user;
-    DIALOGUE_COMMAND *const command = Array_AddOne(loader->commands);
-    memset(command, 0, sizeof(*command));
-    command->command.kind = DIALOGUE_LINE;
-    if (text[0] != '\n') {
-        char character[8] = {};
-        memcpy(character, text, size < 8 ? size : 7);
-        MUST(FontAssets_LoadGlyph(loader->font, character, &command->glyph));
-        command->command.kind = DIALOGUE_TEXT;
-    }
-    return OK;
-}
-
-// Follows the runs past command, and tells whether the overlay replaces
-// it. At the first glyph of a replaced run, compiles the override.
-static RESULT M_Run(
-    M_LOADER *const loader, const SCRIPT_COMMAND *const command,
-    bool *const replaced)
-{
-    *replaced = false;
-    switch (command->kind) {
-    case DIALOGUE_BOX:
-        loader->boxes++;
-        TextRuns_Init(&loader->runs, loader->runs.overlay);
-        return OK;
-    case DIALOGUE_LINE:
-    case DIALOGUE_WIPE:
-    case DIALOGUE_KEY:
-    case DIALOGUE_STOP:
-        TextRuns_End(&loader->runs);
-        return OK;
-    case DIALOGUE_TEXT:
-        break;
-    default:
-        return OK;
-    }
-    if (TextRuns_AtStart(&loader->runs)) {
-        char key[M_KEY_SIZE];
-        snprintf(
-            key, sizeof(key), "%d.%" PRId32 ".%" PRId32, (int)loader->character,
-            loader->boxes - 1, loader->runs.ended);
-        MUST(TextRuns_Begin(&loader->runs, key, M_CompileOverride, loader));
-    }
-    *replaced = loader->runs.replacing;
-    return OK;
-}
-
-static RESULT M_Compile(
-    const TEXT_FONT *const font, const TEXT_OVERLAY *const overlay,
-    const SCRIPT_COMMAND *const decoded, const int32_t count, const STAGE stage,
-    const CHARACTER character, M_COMMANDS *const commands)
-{
-    M_LOADER loader = {
-        .font = font,
-        .commands = commands,
-        .character = character,
-    };
-    TextRuns_Init(&loader.runs, overlay);
+    SCRIPT_COMMAND *decoded = nullptr;
+    int32_t count = 0;
+    MUST(Scripts_LoadDialogue(
+        bytes, size, (uint8_t)character, allocator, &decoded, &count));
+    DIALOGUE_COMMAND *const commands =
+        Allocator_AllocZ(allocator, (size_t)(count + 1) * sizeof(*commands));
     for (int32_t i = 0; i < count; i++) {
-        bool replaced;
-        MUST(M_Run(&loader, &decoded[i], &replaced));
-        if (replaced) {
-            continue;
-        }
-        DIALOGUE_COMMAND *const command = Array_AddOne(commands);
-        memset(command, 0, sizeof(*command));
+        DIALOGUE_COMMAND *const command = &commands[i];
         command->command = decoded[i];
         if (decoded[i].kind == DIALOGUE_TEXT) {
             MUST(M_Glyph(font, decoded[i].text, &command->glyph));
@@ -147,36 +69,8 @@ static RESULT M_Compile(
             MUST(M_Bank(stage, decoded[i].name, &command->bank));
         }
     }
-    return OK;
-}
-
-static RESULT M_LoadScript(
-    const TEXT_FONT *const font, const ALLOCATOR *const allocator,
-    const TEXT_OVERLAY *const overlay, const uint8_t *const bytes,
-    const size_t size, const STAGE stage, const CHARACTER character,
-    DIALOGUE_SCRIPT *const script)
-{
-    SCRIPT_COMMAND *decoded = nullptr;
-    int32_t count = 0;
-    MUST(Scripts_LoadDialogue(
-        bytes, size, (uint8_t)character, allocator, &decoded, &count));
-    M_COMMANDS compiled;
-    Array_Create(&compiled, &g_HeapAllocator);
-    const RESULT result =
-        M_Compile(font, overlay, decoded, count, stage, character, &compiled);
-    if (!IS_OK(result)) {
-        Array_Free(&compiled);
-        return result;
-    }
-    const size_t bytes_size = (size_t)compiled.count * sizeof(*compiled.items);
-    DIALOGUE_COMMAND *const commands =
-        Allocator_AllocZ(allocator, bytes_size + sizeof(*commands));
-    if (bytes_size > 0) {
-        memcpy(commands, compiled.items, bytes_size);
-    }
     script->commands = commands;
-    script->count = compiled.count;
-    Array_Free(&compiled);
+    script->count = count;
     return OK;
 }
 
@@ -190,22 +84,18 @@ static RESULT M_LoadFile(
     READER reader;
     MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
     const size_t size = Reader_Size(&reader);
-    uint8_t *const bytes = Reader_ReadAlloc(&reader, size, &g_HeapAllocator);
-    RESULT result = Reader_Result(&reader);
+    uint8_t *const bytes = Reader_ReadAlloc(&reader, size, allocator);
+    const RESULT read = Reader_Result(&reader);
     Reader_Close(&reader);
-    TEXT_OVERLAY *overlay = nullptr;
-    if (IS_OK(result)) {
-        result = TextOverlay_Load(files, path, &g_HeapAllocator, &overlay);
+    MUST(read, "%s", path);
+    for (CHARACTER character = CHARACTER_REIMU; character < CHARACTER_COUNT;
+         character++) {
+        MUST(
+            M_LoadScript(
+                font, allocator, bytes, size, stage, character,
+                scripts[character]),
+            "%s", path);
     }
-    for (CHARACTER character = CHARACTER_REIMU;
-         IS_OK(result) && character < CHARACTER_COUNT; character++) {
-        result = M_LoadScript(
-            font, allocator, overlay, bytes, size, stage, character,
-            scripts[character]);
-    }
-    TextOverlay_Free(overlay);
-    Allocator_Free(&g_HeapAllocator, bytes, size);
-    MUST(result, "%s", path);
     return OK;
 }
 

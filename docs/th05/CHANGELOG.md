@@ -4,6 +4,8 @@
 
 - Added `--tick-rate` to run the game slowly, which shows the
   smoothing between frames on a 60 Hz or 30 Hz screen.
+- Added translations: a mod may carry a `translation.txt` that puts the
+  game's menus, dialogue, endings and music room into another language.
 
 ## 1.0.0 (2026-12-14)
 

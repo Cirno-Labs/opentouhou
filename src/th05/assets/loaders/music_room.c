@@ -5,13 +5,11 @@
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
-#include "core/text/text_overlay.h"
 
 #include <stdio.h>
 #include <string.h>
 
 #define M_LINE_SIZE 40
-#define M_KEY_SIZE 32
 
 static const uint8_t m_TrackCounts[MUSIC_ROOM_GAMES] = { 14, 18, 24, 28, 23 };
 
@@ -102,30 +100,6 @@ static const STRING m_Choices[MUSIC_ROOM_GAMES][MUSIC_ROOM_TRACKS_MAX + 1] = {
     },
 };
 
-// Loads comment line of track from its 40-byte record text into out, or
-// from the overlay text keyed "<track>.<line>", both from 0.
-static RESULT M_Comment(
-    const TEXT_FONT *const font, const TEXT_OVERLAY *const overlay,
-    const size_t track, const size_t line, uint8_t *const text,
-    const ALLOCATOR *const allocator, FONTS_TEXT *const out)
-{
-    char key[M_KEY_SIZE];
-    snprintf(key, sizeof(key), "%zu.%zu", track, line);
-    const char *const override = TextOverlay_Find(overlay, key);
-    if (override != nullptr) {
-        return FontAssets_LoadText(font, override, allocator, out);
-    }
-    text[38] = 0;
-    if (text[0] == 0 || (line != 0 && text[0] == ';')) {
-        return OK;
-    }
-    char *utf8;
-    MUST(Cp932_Decode((const char *)text, strlen((const char *)text), &utf8));
-    const RESULT loaded = FontAssets_LoadText(font, utf8, allocator, out);
-    Mem_Free(utf8);
-    return loaded;
-}
-
 static RESULT M_Comments(
     VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, const uint8_t game,
@@ -143,22 +117,25 @@ static RESULT M_Comments(
     const RESULT read = Reader_Result(&reader);
     Reader_Close(&reader);
     MUST(read, "%s", path);
-    TEXT_OVERLAY *overlay = nullptr;
-    MUST(TextOverlay_Load(files, path, &g_HeapAllocator, &overlay));
-    RESULT result = OK;
-    for (size_t track = 0; IS_OK(result) && track < m_TrackCounts[game];
-         track++) {
-        for (size_t line = 0; IS_OK(result) && line < MUSIC_ROOM_COMMENT_LINES;
-             line++) {
+    for (size_t track = 0; track < m_TrackCounts[game]; track++) {
+        for (size_t line = 0; line < MUSIC_ROOM_COMMENT_LINES; line++) {
             const size_t index = track * MUSIC_ROOM_COMMENT_LINES + line;
             uint8_t *const text = bytes + index * M_LINE_SIZE;
+            text[38] = 0;
+            if (text[0] == 0 || (line != 0 && text[0] == ';')) {
+                continue;
+            }
+            char *utf8;
+            MUST(Cp932_Decode(
+                (const char *)text, strlen((const char *)text), &utf8));
             FONTS_TEXT *const out = &assets->comments[game][track][line];
-            result =
-                M_Comment(font, overlay, track, line, text, allocator, out);
+            const RESULT loaded =
+                FontAssets_LoadText(font, utf8, allocator, out);
+            Mem_Free(utf8);
+            MUST(loaded);
         }
     }
-    TextOverlay_Free(overlay);
-    return result;
+    return OK;
 }
 
 RESULT MusicRoomAssets_Load(

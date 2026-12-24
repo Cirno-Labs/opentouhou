@@ -77,14 +77,14 @@ typedef struct {
     CUT_SCRIPT scripts[CUT_ENDING_COUNT][CHARACTER_COUNT];
 } CUTSCENE_ASSETS;
 
-// Loads all twelve ending scripts with their pictures and glyphs. Fails on a
-// script past 8192 bytes or without a stop command. A line of the overlay of a
-// script (core/text/text_overlay), keyed by the number of a text run from 0,
-// replaces that run's glyphs, one per code point, at the run's first glyph;
-// "\n" in it adds a line break. A run ends at "\n", a page, a box end or "\$";
-// the commands inside it stay. A character that the font lacks shows as a blank
-// fullwidth cell, with a warning (pc98/zun/glyphs). The allocator keeps all
-// storage, including partial loads.
+// Loads all twelve ending scripts with their pictures and glyphs. Fails
+// on a script past 8192 bytes or without a stop command. The allocator
+// keeps all storage, including partial loads.
 RESULT CutsceneAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     CUTSCENE_ASSETS *out);
+
+// Moves the pen over script from the top of a box, as loading does, and
+// marks the commands that open a new box. Called again after commands are
+// added or removed, it lets a line that now runs past the box open one.
+void CutsceneAssets_LayOut(CUT_SCRIPT *script);

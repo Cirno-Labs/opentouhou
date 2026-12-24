@@ -1,0 +1,185 @@
+#include "th05/assets/translator/lists.h"
+
+#include "core/base/log.h"
+#include "core/base/utils.h"
+
+#include <stdio.h>
+#include <string.h>
+
+// Holds the lines of a list while it is edited, with room for the lines
+// that inserts add past its size.
+#define M_ROOM 64
+
+typedef struct {
+    const TRANSLATION_FILE *file;
+    const TEXT_FONT *font;
+    const ALLOCATOR *allocator;
+} M_EDIT;
+
+typedef struct {
+    FONTS_TEXT lines[M_ROOM];
+    int32_t count;
+} M_LINES;
+
+// Gives the keys of one list: "<prefix><line>" for each line from 0 up to
+// count.
+typedef struct {
+    const char *prefix;
+    int32_t count;
+} M_LIST;
+
+// Says whether key names a line of one of the lists, which end with a
+// list whose prefix is nullptr.
+static bool M_HasLine(const void *const structure, const char *const key)
+{
+    const M_LIST *const lists = structure;
+    for (const M_LIST *list = lists; list->prefix != nullptr; list++) {
+        const size_t length = strlen(list->prefix);
+        int32_t line;
+        const bool match = strncmp(key, list->prefix, length) == 0
+            && Translation_ParseKey(key + length, 1, &line)
+            && line < list->count;
+        if (match) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static RESULT M_AddText(
+    const M_EDIT *const edit, M_LINES *const out, const char *const text,
+    const TRANSLATION_EDIT *const source)
+{
+    if (out->count == M_ROOM) {
+        TranslationEdit_Warn(source, "too many lines");
+        return OK;
+    }
+    FONTS_TEXT *const line = &out->lines[out->count++];
+    return FontAssets_LoadText(edit->font, text, edit->allocator, line);
+}
+
+static RESULT M_AddInserts(
+    const M_EDIT *const edit, M_LINES *const out, const char *const key,
+    const TRANSLATION_EDIT_KIND kind)
+{
+    int32_t cursor = -1;
+    const TRANSLATION_EDIT *insert =
+        TranslationFile_NextInsert(edit->file, key, kind, &cursor);
+    while (insert != nullptr) {
+        for (int32_t i = 0; i < insert->commands.count; i++) {
+            const TRANSLATION_COMMAND *const block = &insert->commands.items[i];
+            if (block->kind == TRANSLATION_COMMAND_TEXT) {
+                MUST(M_AddText(edit, out, block->text, insert));
+            } else {
+                TranslationCommand_Warn(block, "this file takes only text");
+            }
+        }
+        insert = TranslationFile_NextInsert(edit->file, key, kind, &cursor);
+    }
+    return OK;
+}
+
+// Writes the count lines at lines, keyed by prefix and edited, into out.
+static RESULT M_EditList(
+    const M_EDIT *const edit, const char *const prefix,
+    const FONTS_TEXT *const lines, const int32_t count, M_LINES *const out)
+{
+    out->count = 0;
+    for (int32_t i = 0; i < count; i++) {
+        char key[32];
+        snprintf(key, sizeof(key), "%s%d", prefix, i);
+        MUST(M_AddInserts(edit, out, key, TRANSLATION_EDIT_INSERT_BEFORE));
+        const TRANSLATION_EDIT *const line =
+            TranslationFile_FindEdit(edit->file, key);
+        if (line == nullptr) {
+            if (out->count < M_ROOM) {
+                out->lines[out->count++] = lines[i];
+            }
+        } else if (line->kind == TRANSLATION_EDIT_REPLACE) {
+            MUST(M_AddText(edit, out, line->text, line));
+        }
+        MUST(M_AddInserts(edit, out, key, TRANSLATION_EDIT_INSERT_AFTER));
+    }
+    return OK;
+}
+
+// Edits the comments of one game's tracks, comments[track], as file says.
+static RESULT M_EditComments(
+    const M_EDIT *const edit, const int32_t tracks,
+    FONTS_TEXT comments[][MUSIC_ROOM_COMMENT_LINES])
+{
+    M_LIST lists[MUSIC_ROOM_TRACKS_MAX + 1] = {};
+    char prefixes[MUSIC_ROOM_TRACKS_MAX][8];
+    for (int32_t track = 0; track < tracks; track++) {
+        snprintf(prefixes[track], sizeof(prefixes[track]), "%d.", track);
+        lists[track].prefix = prefixes[track];
+        lists[track].count = MUSIC_ROOM_COMMENT_LINES;
+    }
+    TranslationFile_WarnUnknown(edit->file, lists, M_HasLine);
+    for (int32_t track = 0; track < tracks; track++) {
+        FONTS_TEXT *const comment = comments[track];
+        M_LINES lines;
+        MUST(M_EditList(
+            edit, prefixes[track], comment, MUSIC_ROOM_COMMENT_LINES, &lines));
+        if (lines.count > MUSIC_ROOM_COMMENT_LINES) {
+            LOG_WARNING(
+                "%s: track %d keeps its first %d comment lines of %d",
+                edit->file->path, track, MUSIC_ROOM_COMMENT_LINES, lines.count);
+        }
+        for (int32_t line = 0; line < MUSIC_ROOM_COMMENT_LINES; line++) {
+            memset(&comment[line], 0, sizeof(comment[line]));
+            if (line < lines.count) {
+                comment[line] = lines.lines[line];
+            }
+        }
+    }
+    return OK;
+}
+
+RESULT TranslatorLists_ApplyMusicRoom(
+    const TRANSLATION *const translation, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, MUSIC_ROOM_ASSETS *const music)
+{
+    for (int32_t game = 0; game < MUSIC_ROOM_GAMES; game++) {
+        char path[32];
+        snprintf(path, sizeof(path), "music/_music%d.txt", game);
+        const M_EDIT edit = {
+            .file = Translation_FindFile(translation, path),
+            .font = font,
+            .allocator = allocator,
+        };
+        if (edit.file != nullptr) {
+            const int32_t tracks = music->track_counts[game];
+            MUST(M_EditComments(&edit, tracks, music->comments[game]));
+        }
+    }
+    return OK;
+}
+
+RESULT TranslatorLists_ApplyVerdict(
+    const TRANSLATION *const translation, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, VERDICT_DATA *const data)
+{
+    const M_EDIT edit = {
+        .file = Translation_FindFile(translation, "op/_UDE.TXT"),
+        .font = font,
+        .allocator = allocator,
+    };
+    if (edit.file == nullptr) {
+        return OK;
+    }
+    const int32_t entries = ARRAY_SIZE(data->commentary);
+    const M_LIST lists[] = { { "", entries }, {} };
+    TranslationFile_WarnUnknown(edit.file, lists, M_HasLine);
+    M_LINES lines;
+    MUST(M_EditList(&edit, "", data->commentary, entries, &lines));
+    if (lines.count != entries) {
+        LOG_WARNING(
+            "%s: the edits leave %d commentary entries instead of %d, so "
+            "the original entries stay",
+            edit.file->path, lines.count, entries);
+        return OK;
+    }
+    memcpy(data->commentary, lines.lines, sizeof(data->commentary));
+    return OK;
+}
