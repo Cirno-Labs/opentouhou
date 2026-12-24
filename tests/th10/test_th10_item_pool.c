@@ -220,10 +220,12 @@ TEST(a_point_item_at_the_bottom_scores_5000_less_than_half)
 TEST(filling_the_power_turns_power_items_into_faith)
 {
     M_Setup("full_power", 99);
+    const ANM_ID banner = g_Gui->banner;
     M_Spawn(ITEM_POWER, (VEC3) { 150.0f, 100.0f, 0.0f });
     M_Spawn(ITEM_BIG_POWER, g_Player->pos);
     M_Run((BUTTONS_SAMPLE) {}, 1);
     CHECK_EQ_INT(g_Session->player.power, SESSION_POWER_MAX);
+    CHECK(g_Gui->banner != 0 && g_Gui->banner != banner);
     CHECK_EQ_INT(g_Player->option_count, 4);
     CHECK(M_FindType(ITEM_POWER) == nullptr);
     CHECK(M_FindType(ITEM_SMALL_FAITH) != nullptr);
@@ -240,9 +242,35 @@ TEST(a_power_item_at_full_power_adds_nothing)
     const ITEM *const item = M_FindType(ITEM_FULL_POWER_POINT);
     CHECK(item != nullptr);
     Session_SetFaith(60000);
+    const ANM_ID banner = g_Gui->banner;
     M_Run((BUTTONS_SAMPLE) {}, 1);
     CHECK_EQ_INT(g_Session->player.power, SESSION_POWER_MAX);
+    CHECK(g_Gui->banner == banner);
     CHECK_EQ_INT(g_Session->score.value, 6000);
+    M_Teardown();
+}
+
+TEST(a_life_item_shows_the_extend_banner_below_the_most_lives)
+{
+    M_Setup("life", 0);
+    const int32_t lives = g_Session->player.lives;
+    const ANM_ID banner = g_Gui->banner;
+    M_Spawn(ITEM_LIFE, g_Player->pos);
+    M_Run((BUTTONS_SAMPLE) {}, 1);
+    CHECK_EQ_INT(g_Session->player.lives, lives + 1);
+    CHECK(g_Gui->banner != 0 && g_Gui->banner != banner);
+    M_Teardown();
+}
+
+TEST(a_life_item_at_the_most_lives_shows_no_banner)
+{
+    M_Setup("life_cap", 0);
+    Session_AddLives(SESSION_LIVES_MAX);
+    const ANM_ID banner = g_Gui->banner;
+    M_Spawn(ITEM_LIFE, g_Player->pos);
+    M_Run((BUTTONS_SAMPLE) {}, 1);
+    CHECK_EQ_INT(g_Session->player.lives, SESSION_LIVES_MAX);
+    CHECK(g_Gui->banner == banner);
     M_Teardown();
 }
 

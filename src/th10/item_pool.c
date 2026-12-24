@@ -308,12 +308,20 @@ static int32_t M_PointValue(int32_t *const rank)
     return value - value % 10;
 }
 
-// Adds amount to the power and refreshes the options on a new level.
-// Returns whether the power filled.
+// Adds amount to the power and refreshes the options on a new level. Power
+// that goes past full shows the full power banner; power that lands on full
+// exactly shows none. Returns whether the power filled.
 static bool M_AddPower(
     const ITEM *const item, const int32_t amount, const int32_t rank)
 {
-    if (!Session_AddPower(amount)) {
+    const int32_t power = g_Session->player.power;
+    const bool past_full =
+        power < SESSION_POWER_MAX && power + amount > SESSION_POWER_MAX;
+    const bool level = Session_AddPower(amount);
+    if (past_full) {
+        Gui_ShowFullPowerBanner();
+    }
+    if (!level) {
         Gui_ShowPopup(g_Session->player.power / 2, item->pos, M_POPUP_RED);
         return false;
     }
@@ -393,6 +401,7 @@ static bool M_Collect(const ITEM *const item)
     case ITEM_LIFE:
         if (Session_AddLives(1)) {
             Sound_PlayEffect(M_SOUND_LIFE);
+            Gui_ShowExtendBanner();
         }
         Session_AddRank(256);
         break;

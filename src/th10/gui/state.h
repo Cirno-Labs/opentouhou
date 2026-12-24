@@ -168,6 +168,9 @@ bool Gui_IsMsgRunning(void);
 // Shows the full power banner in place of the last banner.
 void Gui_ShowFullPowerBanner(void);
 
+// Shows the extend banner in place of the last banner.
+void Gui_ShowExtendBanner(void);
+
 // Shows lives of the boss.
 void Gui_ShowBossLives(int32_t lives);
 
