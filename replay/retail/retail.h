@@ -62,6 +62,9 @@ uint32_t Retail_PadButtons(uint32_t (*read)(void));
 // Driver_Key gives it, or 0.
 uint16_t Retail_Key(void);
 
+// Returns the start values of the run, as Driver_Starts does.
+const START_VALUE *Retail_Starts(size_t *count);
+
 // Brackets one calc. The first sets the gameplay RNG; Retail_EndCalc
 // samples the row.
 void Retail_StartCalc(void);

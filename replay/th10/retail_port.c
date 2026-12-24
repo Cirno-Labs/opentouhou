@@ -55,10 +55,15 @@ static bool M_Idle(void *const context)
     return m_Loaded && *RETAIL_MODE_AT == RETAIL_MODE_TITLE;
 }
 
+// Seeds both RNGs from the case's [start], 0 by default, and clears their
+// counts, as native_port.c does at the title's start.
 static void M_Seed(void *const context)
 {
-    memset(RETAIL_RNG_AT, 0, sizeof(*RETAIL_RNG_AT));
-    memset(RETAIL_EFFECT_RNG_AT, 0, sizeof(*RETAIL_EFFECT_RNG_AT));
+    size_t count;
+    const START_VALUE *const starts = Retail_Starts(&count);
+    const TH10_START start = Th10_Start(starts, count);
+    *RETAIL_RNG_AT = (RETAIL_RNG) { .seed = start.rng_seed };
+    *RETAIL_EFFECT_RNG_AT = (RETAIL_RNG) { .seed = start.effect_rng_seed };
 }
 
 // Activates the title's update task when its loading thread asked for it,

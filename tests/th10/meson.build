@@ -1,7 +1,7 @@
 # Each runs test_<part>.c, part being its name with underscores for
-# slashes, with the extra sources that it lists. The variables in env
-# point TEST_DIR and XDG_DATA_HOME to its directory under tmp, named
-# after part, and TEST_FONT_DIR to the built-in fonts.
+# slashes, with the extra sources and libraries that it lists. The
+# variables in env point TEST_DIR and XDG_DATA_HOME to its directory under
+# tmp, named after part, and TEST_FONT_DIR to the built-in fonts.
 test_fonts = meson.project_source_root() / 'data' / 'fonts'
 th10_data = [
   'th10_data.c',
@@ -144,6 +144,7 @@ th10_tests = {
       'sources': ['../gfx_recorder.c'],
       'deps': [test_deps],
     },
+    'th10/harness': {'libs': [th10_harness_lib, harness_lib]},
     'th10/hint': {},
     'th10/item_pool': {
       'sources': th10_data + [
@@ -302,7 +303,7 @@ foreach name, t : th10_tests
       th10_strings[0],
       objects: [test_host_fake, th10_test_strings],
       implicit_include_directories: false,
-      link_with: th10_test_libs,
+      link_with: t.get('libs', []) + th10_test_libs,
       dependencies: t.get('deps', [sdl3]),
     ),
     env: env,
