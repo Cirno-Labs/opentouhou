@@ -367,6 +367,28 @@ static TRANSLATION_EDIT *M_AddEdit(
     return edit;
 }
 
+// Reads text, which has no blanks around it, as "X Y": two numbers with
+// blanks between them. Returns false when text is anything else.
+static bool M_ParsePosition(
+    const char *const text, int32_t *const x, int32_t *const y)
+{
+    char *end;
+    const long long first = strtoll(text, &end, 0);
+    if (end == text || !M_IsBlank(*end)) {
+        return false;
+    }
+    const char *const rest = end;
+    const long long second = strtoll(rest, &end, 0);
+    if (end == rest || *end != '\0') {
+        return false;
+    }
+    const bool fits = first >= INT32_MIN && first <= INT32_MAX
+        && second >= INT32_MIN && second <= INT32_MAX;
+    *x = (int32_t)first;
+    *y = (int32_t)second;
+    return fits;
+}
+
 static void M_Edit(M_READ *const read, char *const word, char *const rest)
 {
     TRANSLATION *const translation = read->load->translation;
@@ -375,8 +397,18 @@ static void M_Edit(M_READ *const read, char *const word, char *const rest)
             M_Warn(read, word, "no path");
             return;
         }
-        const char *const path = M_Relative(read, rest);
-        M_AddEdit(read, TRANSLATION_EDIT_IMAGE, "")->text = path;
+        char *const position = M_SplitWord(rest);
+        int32_t x = 0;
+        int32_t y = 0;
+        if (*position != '\0' && !M_ParsePosition(position, &x, &y)) {
+            M_Warn(read, position, "a position that is not two numbers");
+            return;
+        }
+        TRANSLATION_EDIT *const edit =
+            M_AddEdit(read, TRANSLATION_EDIT_IMAGE, "");
+        edit->image.path = M_Relative(read, rest);
+        edit->image.x = x;
+        edit->image.y = y;
         return;
     }
     char *const key = rest;

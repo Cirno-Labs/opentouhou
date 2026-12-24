@@ -73,8 +73,16 @@ typedef struct {
     TRANSLATION_EDIT_KIND kind;
     const char *key; // "" for an IMAGE
     union {
-        const char *text; // REPLACE: the new text; IMAGE: the image's path
+        const char *text; // REPLACE: the new text
         TRANSLATION_COMMANDS commands; // INSERT_BEFORE, INSERT_AFTER: the block
+        // IMAGE: the image's path, and where it goes on the data file's
+        // picture: the column and row of its top left pixel, 0 0 when the
+        // edit names no position.
+        struct {
+            const char *path;
+            int32_t x;
+            int32_t y;
+        } image;
     };
     const char *source;
     int32_t line;
@@ -159,7 +167,8 @@ const TRANSLATION_EDIT *TranslationFile_NextInsert(
     int32_t *cursor);
 
 // Warns about each edit of file that names a key the data file does not
-// have, and about each image edit, since no game applies images yet.
+// have, and about each image edit, since a data file with keys takes no
+// image.
 // structure is the loaded data file, passed on to has_key, which tells
 // whether it has key. file may be nullptr.
 void TranslationFile_WarnUnknown(

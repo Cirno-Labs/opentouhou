@@ -26,8 +26,8 @@ it edits. [Glossary](glossary.md) lists them too.
   numbers joined by dots, each counted from 0. What the numbers count
   depends on the data file.
 - **Edit**: one statement of a section. It replaces the text of a unit,
-  deletes the unit, inserts commands before or after it, or replaces
-  the data file's image.
+  deletes the unit, inserts commands before or after it, or pastes an
+  image onto the data file's picture.
 
 ## Format
 
@@ -56,9 +56,14 @@ These are the edits of a data file's section:
 - `delete KEY` removes the unit.
 - `before KEY` and `after KEY` insert a block of commands before or
   after the unit. The block is the indented lines that follow.
-- `image PATH` replaces the image of the data file with the image at
-  PATH, relative to the file that names it. This statement is reserved:
-  no game shows such an image yet, so it is skipped with a warning.
+- `image PATH [X Y]` pastes the image at PATH onto the picture that
+  the game loads from the data file, with its top left pixel at column
+  X and row Y (0 0 when left out). PATH is a PNG file among the game's
+  files, usually one of the mod's own, relative to the file that names
+  it; it holds no spaces. Transparent pixels of the image keep the
+  picture; every other pixel takes the nearest color of the picture's
+  palette. Only th01 applies images so far; the other games skip them
+  with a warning.
 
 Everything after the key is the text, with the spaces and tabs at its
 ends dropped. In text, write `\n` for a line break, `\t` for a tab,
