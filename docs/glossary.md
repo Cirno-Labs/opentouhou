@@ -106,3 +106,18 @@ score, so names avoid it.
 - **Engine config**: the config that the engine follows, a JSON object
   that patches and a mod's `opentouhou/engine_config.json` merge into
   key by key. Sections ending in `_layout` change only what is drawn.
+
+## Translations
+
+- **Data file**: a file of the original game whose text a translation
+  can edit, named by the path that its loader opens.
+  [TRANSLATIONS.md](TRANSLATIONS.md) describes translations.
+- **Edit**: one statement of a translation's section, which changes one
+  unit of the data file, or the file's image.
+- **Key**: the name of a unit in a translation: numbers joined by dots,
+  such as `0.2`.
+- **Section**: the part of a translation that edits one data file.
+- **Translation**: a `translation.txt` among the game's files, which
+  puts the game's text into another language.
+- **Unit**: the smallest piece of a data file that a translation can
+  change, such as one line of text.

@@ -48,7 +48,7 @@ src/stg/       what the shooting games share beyond core
 src/pc98/      PC-98 audio chips, music formats, driver playback and
                the scene stack
 src/thXX/      one directory per game
-src/thcrap/    the thcrap adapter: patches as mods of th06-th10
+src/thcrap/    the thcrap adapter: patches as mods of th01-th10
 src/othpatch/  the patch downloader and updater, a program on core
 ```
 
@@ -284,6 +284,32 @@ ECL.
 - Our settings live in one INI file per game in the user directory.
 - Each game's text is in `src/thNN/strings.txt`, built in as
   `opentouhou/strings.txt`; a mod's copy replaces the keys it has.
+
+## Translations
+
+A translation is a `translation.txt` among a game's files, which a mod
+ships; [TRANSLATIONS.md](TRANSLATIONS.md) describes its format and the
+words for its parts. `core/text/translation` reads it for every game:
+one section per original data file, named by the path that its loader
+opens, plus a `[strings]` section for the keys of `strings.txt` (see
+[Data, saves and config](#data-saves-and-config)). Loaders do not read
+translations: they read the original files only.
+
+A game works through its translation in three steps:
+
+1. It reads `translation.txt` with `Translation_Load`, right before
+   `Strings_Load`.
+2. Right after `Strings_Load`, `Strings_Translate` replaces strings
+   with those of the `[strings]` section. This has to happen before any
+   loader runs, because loaders copy strings into their assets.
+3. After the asset block, a game's `Translator_Apply` edits the
+   loaded assets with every other section. th01 translates only its
+   strings, so it stops at step 2.
+
+A bad edit never stops the game. An edit whose key the data file does
+not have, or a section for a data file that the game never opens, is
+skipped with a warning that names the file and line of the
+translation.
 
 ## Features
 
