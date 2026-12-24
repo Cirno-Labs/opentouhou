@@ -247,6 +247,11 @@ RESULT BulletPool_Register(void);
 // Removes the elements and the bullets.
 void BulletPool_Remove(void);
 
+// Frees every bullet without its cancel, and marks each VM that runs
+// bullet.anm for removal, the effects of the stage before too, as the
+// original's reset at the start of a stage does (0x00405ed0).
+void BulletPool_Reset(void);
+
 // Sets shooter up as a script's RESET_SHOOTER does: one bullet at speed 2,
 // sounds 7 and 0x18, flags START_FAST, SPAWN_1 and SOUND.
 void BulletPool_ResetShooter(BULLET_SHOOTER *shooter);
