@@ -394,3 +394,65 @@ TEST(removal_does_not_fall_back_from_an_unsupported_or_failing_source)
     }
     CHECK_EQ_INT(test.live_blocks, 0);
 }
+
+typedef struct {
+    char seen[64];
+    int32_t fail_at;
+    int32_t count;
+} M_EACH;
+
+static RESULT M_VisitEach(
+    void *const user, const char *const source_name, READER *const file)
+{
+    M_EACH *const each = user;
+    each->count++;
+    FAIL_IF(each->count == each->fail_at, "stop at %s", source_name);
+    const size_t length = strlen(each->seen);
+    const size_t size = Reader_Size(file);
+    Reader_ReadBytes(file, each->seen + length, size);
+    each->seen[length + size] = '\0';
+    return Reader_Result(file);
+}
+
+TEST(open_each_visits_from_the_lowest_priority_up_in_mount_order)
+{
+    TEST_ALLOCATOR test;
+    TestAllocator_Init(&test);
+    VFS *const vfs = Vfs_Create(&test.allocator);
+    const FAKE_ENTRY b[] = { { "a.txt", "b", 1, true } };
+    const FAKE_ENTRY c[] = { { "a.txt", "c", 1, true } };
+    const FAKE_ENTRY a[] = { { "a.txt", "a", 1, true } };
+    const FAKE_ENTRY none[] = { { "other.txt", "x", 1, true } };
+    Vfs_MountSource(
+        vfs, "", M_CreateFake(&test.allocator, "b", b, 1, nullptr), 5);
+    Vfs_MountSource(
+        vfs, "", M_CreateFake(&test.allocator, "n", none, 1, nullptr), 1);
+    Vfs_MountSource(
+        vfs, "", M_CreateFake(&test.allocator, "c", c, 1, nullptr), 5);
+    Vfs_MountSource(
+        vfs, "", M_CreateFake(&test.allocator, "a", a, 1, nullptr), -3);
+
+    M_EACH each = { .fail_at = -1 };
+    CHECK(Result_Log(
+        Vfs_OpenEach(vfs, "A.TXT", VFS_IN_MEMORY, M_VisitEach, &each),
+        LOG_LEVEL_ERROR));
+    CHECK_EQ_STR(each.seen, "abc");
+
+    M_EACH missing = { .fail_at = -1 };
+    CHECK(Result_Log(
+        Vfs_OpenEach(vfs, "gone.txt", VFS_STREAM, M_VisitEach, &missing),
+        LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(missing.count, 0);
+
+    M_EACH stop = { .fail_at = 2 };
+    const RESULT result =
+        Vfs_OpenEach(vfs, "a.txt", VFS_IN_MEMORY, M_VisitEach, &stop);
+    CHECK(!IS_OK(result));
+    CHECK(strstr(result.message, "stop at b") != nullptr);
+    Result_Ignore(result);
+    CHECK_EQ_INT(stop.count, 2);
+    CHECK_EQ_STR(stop.seen, "a");
+
+    Vfs_Destroy(vfs);
+    CHECK_EQ_INT(test.live_blocks, 0);
+}
