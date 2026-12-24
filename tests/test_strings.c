@@ -62,8 +62,7 @@ static void M_Mount(
     Vfs_MountSource(files, "", &source->base, priority);
 }
 
-// Reads translation as the only translation.txt.
-static TRANSLATION *M_ReadTranslation(const char *const translation)
+TRANSLATION *TestStrings_ReadTranslation(const char *const translation)
 {
     VFS *const files = Vfs_Create(&g_HeapAllocator);
     const size_t size = strlen(translation);
@@ -84,7 +83,7 @@ void TestStrings_Load(const char *const translation)
         Strings_Free();
         return;
     }
-    TRANSLATION *const loaded = M_ReadTranslation(translation);
+    TRANSLATION *const loaded = TestStrings_ReadTranslation(translation);
     Strings_Load(loaded);
     Translation_Free(loaded);
 }

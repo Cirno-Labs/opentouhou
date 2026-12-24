@@ -109,8 +109,9 @@ text (`%d`, `%s` and the like), is skipped with a warning.
 Loaders copy strings into their assets while they load, so this
 section cannot wait until loading is done like the others. The game
 takes its strings before any loader runs. Every other section is
-applied once all assets are loaded. A game that translates only its
-strings warns about any other section.
+applied once all assets are loaded. th01's other sections take only
+`image` edits, which redraw its pictures. A game that translates only
+its strings warns about any other section.
 
 ## Several translations
 
@@ -138,8 +139,7 @@ that names the file and line where it was written:
 
 ## Example
 
-This file translates a little of th01, which has only the strings
-section.
+This file translates a little of th01: two labels and one picture.
 
 ```
 # English text for th01, a small sample.
@@ -149,6 +149,11 @@ language en
 [strings]
 TITLE_START = Start
 TITLE_QUIT  = Quit
+
+[ED3B.GRP]
+image images/ED3B.png
 ```
 
-It replaces the labels of the start and quit rows of the title menu.
+It replaces the labels of the start and quit rows of the title menu,
+and draws images/ED3B.png, which sits next to the file, over the
+ending picture ED3B.GRP.
