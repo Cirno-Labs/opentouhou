@@ -829,10 +829,10 @@ static void M_EndScene(const SCENE next)
 }
 
 // Clears stage with the scene driver open on gameplay, on the game's own
-// edges, and checks that the clear opens scene.
+// edges, and checks that scene opens delay frames after the clear.
 static void M_CheckClearOpens(
     const char *const case_name, const int32_t stage, const bool practice,
-    const SCENE scene)
+    const SCENE scene, const int32_t delay)
 {
     TH10_MSG_BUILDER b;
     MsgBuilder_Init(&b, 1);
@@ -858,6 +858,10 @@ static void M_CheckClearOpens(
     CHECK(Result_Log(Gui_StartMsg(0), LOG_LEVEL_ERROR));
     const BUTTONS_SAMPLE none = {};
     CHECK(M_UpdateMsg(none).stage_cleared);
+    for (int32_t i = 0; i < delay; i++) {
+        CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_NOTHING);
+        M_UpdateMsg(none);
+    }
     CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
     CHECK(Scene_IsOpen(scene));
     // Closes every scene, so that the next test's stage clear notifies none.
@@ -865,17 +869,62 @@ static void M_CheckClearOpens(
     M_Teardown();
 }
 
-TEST(a_stage_6_clear_goes_on_to_the_ending)
+TEST(a_stage_6_clear_goes_on_to_the_ending_120_frames_later)
 {
-    M_CheckClearOpens("gui_clear_6", STAGE_6, false, SCENE_ENDING);
+    M_CheckClearOpens("gui_clear_6", STAGE_6, false, SCENE_ENDING, 120);
 }
 
 TEST(an_extra_clear_goes_on_to_the_score_entry)
 {
-    M_CheckClearOpens("gui_clear_extra", STAGE_EXTRA, false, SCENE_SCORE_ENTRY);
+    M_CheckClearOpens(
+        "gui_clear_extra", STAGE_EXTRA, false, SCENE_SCORE_ENTRY, 0);
 }
 
 TEST(a_practice_clear_goes_back_to_the_title)
 {
-    M_CheckClearOpens("gui_clear_practice", STAGE_6, true, SCENE_TITLE);
+    M_CheckClearOpens("gui_clear_practice", STAGE_6, true, SCENE_TITLE, 0);
+}
+
+TEST(a_new_run_drops_the_wait_for_the_ending)
+{
+    TH10_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_STAGE_CLEAR, nullptr, 0);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_END, nullptr, 0);
+    const char *const name =
+        Session_GetStageRoute(STAGE_6)->msg_paths[CHARACTER_REIMU];
+    M_SetupMsg("gui_clear_restart", 0, &b, name);
+    Session_SetStage(STAGE_6);
+    Session_SetPractice(false);
+    static SCENE_FLOW flow;
+    flow = (SCENE_FLOW) {
+        .edges = g_SceneFlow.edges,
+        .scene_count = g_SceneFlow.scene_count,
+        .first = SCENE_GAMEPLAY,
+        .begin_scene = M_BeginScene,
+        .end_scene = M_EndScene,
+    };
+    Scene_Init(&flow, &g_HeapAllocator);
+    CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_SWITCHED);
+    M_Register();
+    CHECK(Result_Log(Gui_StartMsg(0), LOG_LEVEL_ERROR));
+    const BUTTONS_SAMPLE none = {};
+    CHECK(M_UpdateMsg(none).stage_cleared);
+    CHECK(g_Gui->ending.pending);
+    // The run ends halfway through the wait, as by a reset, and another
+    // registers the interface again.
+    for (int32_t i = 0; i < 60; i++) {
+        M_UpdateMsg(none);
+    }
+    Gui_RemoveDraw();
+    Gui_Remove();
+    M_Register();
+    CHECK(!g_Gui->ending.pending);
+    CHECK_EQ_INT(g_Gui->ending.frames, 0);
+    for (int32_t i = 0; i < 120; i++) {
+        M_UpdateMsg(none);
+        CHECK_EQ_INT(Scene_Apply(), SCENE_APPLY_NOTHING);
+    }
+    Scene_Init(&flow, &g_HeapAllocator);
+    M_Teardown();
 }

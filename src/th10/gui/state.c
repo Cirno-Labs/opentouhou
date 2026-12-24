@@ -9,6 +9,7 @@
 #include "th10/player.h"
 #include "th10/progress.h"
 #include "th10/scene.h"
+#include "th10/screen_effect.h"
 #include "th10/session.h"
 #include "th10/sound.h"
 #include "th10/stage.h"
@@ -37,6 +38,8 @@
 #define M_TEXT_BOX_SCRIPT 0x5a
 #define M_STAGE_CLEAR_SCRIPT 0x4c
 #define M_FAITH_CLEAR_BONUS 1000
+#define M_ENDING_FADE_PRIORITY 0x31
+#define M_ENDING_DELAY 120 // frames from a stage 6 clear to the ending
 #define M_PLAYER_PORTRAIT_SCRIPT 0x1d
 #define M_BOSS_PORTRAIT_SCRIPT 0x1e
 #define M_LAST_BOSS_PORTRAIT_SCRIPT 0x20
@@ -417,10 +420,11 @@ static void M_AddGameClearBonus(void)
 // Clears the stage, as GUI_MSG_OP_STAGE_CLEAR asks. Outside Extra, marks
 // the stage cleared, which opens its practice. A practice ends there, back
 // to the title. Stage 6 and Extra give their bonus; a replay then ends
-// there too. Outside replays they count the clear: stage 6 goes on to the
-// ending, and Extra to the score entry. Any other stage shows the stage
-// clear caption and moves the run on to the next stage at once, which
-// gameplay starts at its next calc.
+// there too. Outside replays they count the clear: stage 6 fades the
+// screen out and goes on to the ending M_ENDING_DELAY frames later, and
+// Extra to the name entry. Any other stage shows the stage clear caption
+// and moves the run on to the next stage at once, which gameplay starts
+// at its next calc.
 static void M_ClearStage(void)
 {
     GUI *const gui = &m_Gui;
@@ -440,8 +444,13 @@ static void M_ClearStage(void)
         const int32_t shot_type = g_Session->run.shot_type;
         const int32_t difficulty = g_Session->run.difficulty;
         Progress_CountClear(character, shot_type, difficulty);
-        const bool last = stage == STAGE_6;
-        Scene_Notify(last ? SCENE_EVENT_GAME_CLEAR : SCENE_EVENT_ENTER_SCORE);
+        if (stage == STAGE_EXTRA) {
+            Scene_Notify(SCENE_EVENT_ENTER_SCORE);
+            return;
+        }
+        ScreenEffect_FadeOut(M_ENDING_FADE_PRIORITY, M_ENDING_DELAY, 0);
+        gui->ending.pending = true;
+        gui->ending.frames = 0;
         return;
     }
     Anm_Remove(&gui->caption);
@@ -843,6 +852,9 @@ void Gui_UpdateScore(void)
 GUI_RESULT Gui_Update(void)
 {
     GUI_RESULT result = {};
+    if (m_Gui.ending.pending && ++m_Gui.ending.frames == M_ENDING_DELAY) {
+        Scene_Notify(SCENE_EVENT_GAME_CLEAR);
+    }
     Gui_StepPanel(m_Gui.displayed_score);
     M_RunBossBar();
     M_RunMsg(&result);

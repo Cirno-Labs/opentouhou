@@ -95,6 +95,12 @@ typedef struct {
     // keeps, all in the original's 0x9e14.
     ANM_ID caption;
     ANM_ID bonus_digits[GUI_BONUS_DIGITS];
+    // A clear of stage 6 outside replays fades the screen out and counts
+    // the frames up to the ending, as the original's 0x9ecc.
+    struct {
+        bool pending;
+        int32_t frames;
+    } ending;
 } GUI;
 
 // Holds what the dialogue script asks of the stage in the current frame.
@@ -118,12 +124,13 @@ RESULT Gui_Register(void);
 // does.
 void Gui_UpdateScore(void);
 
-// Steps the panel a frame: shows the lives, power, faith and the score
-// shown. Then runs the dialogue script for a frame, from the instruction
-// whose frame its timer reached: a wait holds it until the shoot or
-// confirm button, or the skip button of a skippable script. Once the
-// script ends, removes its sprites. Returns what the script asks of the
-// stage.
+// Counts a frame of the wait after a stage 6 clear, which goes on to the
+// ending 120 frames after the clear. Then steps the panel a frame: shows
+// the lives, power, faith and the score shown. Then runs the dialogue
+// script for a frame, from the instruction whose frame its timer reached:
+// a wait holds it until the shoot or confirm button, or the skip button of
+// a skippable script. Once the script ends, removes its sprites. Returns
+// what the script asks of the stage.
 GUI_RESULT Gui_Update(void);
 
 // Frees the parts of the interface that a cleared stage owns: its logo
