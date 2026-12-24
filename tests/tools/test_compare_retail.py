@@ -639,5 +639,66 @@ class LockstepRetriedTest(unittest.TestCase):
         self.assertTrue((self.args.grid / "a.native.try2.log").exists())
 
 
+class KillTreeTest(unittest.TestCase):
+    def test_kills_the_programs_a_run_started_on_windows(self) -> None:
+        process = mock.Mock(pid=42)
+        process.wait.return_value = 1
+        with (
+            mock.patch.object(MODULE.sys, "platform", "win32"),
+            mock.patch.object(MODULE.subprocess, "run") as run,
+        ):
+            status = MODULE.kill_tree(process)
+
+        self.assertEqual(status, 1)
+        self.assertEqual(run.call_args.args[0], ["taskkill", "/F", "/T", "/PID", "42"])
+        process.kill.assert_called_once_with()
+
+    def test_kills_only_the_process_elsewhere(self) -> None:
+        process = mock.Mock(pid=42)
+        with (
+            mock.patch.object(MODULE.sys, "platform", "linux"),
+            mock.patch.object(MODULE.subprocess, "run") as run,
+        ):
+            MODULE.kill_tree(process)
+
+        run.assert_not_called()
+        process.kill.assert_called_once_with()
+
+
+class MoveAsideTest(unittest.TestCase):
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.path = Path(temp.name) / "a.log"
+        self.path.write_text("log")
+        self.target = Path(temp.name) / "a.try1.log"
+
+    def test_waits_for_a_held_file(self) -> None:
+        replace = Path.replace
+        calls = []
+
+        def held_once(path: Path, target: Path) -> Path:
+            calls.append(path)
+            if len(calls) == 1:
+                raise PermissionError("held")
+            return replace(path, target)
+
+        with (
+            mock.patch.object(Path, "replace", held_once),
+            mock.patch.object(MODULE.time, "sleep"),
+        ):
+            MODULE.move_aside(self.path, self.target)
+
+        self.assertEqual(len(calls), 2)
+        self.assertFalse(self.path.exists())
+        self.assertEqual(self.target.read_text(), "log")
+
+    def test_copies_a_file_held_past_the_wait(self) -> None:
+        with mock.patch.object(Path, "replace", side_effect=PermissionError("held")):
+            MODULE.move_aside(self.path, self.target, wait=0)
+
+        self.assertEqual(self.target.read_text(), "log")
+
+
 if __name__ == "__main__":
     unittest.main()
