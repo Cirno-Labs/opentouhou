@@ -9,6 +9,8 @@ score, so names avoid it.
 
 ## Text
 
+- **Box**: in a translation, one window of text, which holds a few
+  lines and stays until the player presses a key.
 - **Byte**: one raw byte of encoded text, such as either half of a
   two-byte Shift-JIS code. Code that walks or counts the encoding says
   byte.
@@ -114,10 +116,16 @@ score, so names avoid it.
   [TRANSLATIONS.md](TRANSLATIONS.md) describes translations.
 - **Edit**: one statement of a translation's section, which changes one
   unit of the data file, or the file's image.
+- **Entry**: in a translation, one item of a fixed list in a data file,
+  such as the comment of one music room track.
 - **Key**: the name of a unit in a translation: numbers joined by dots,
   such as `0.2`.
+- **Script**: a data file that the game plays as a list of commands,
+  such as a cutscene, an ending or a dialogue.
 - **Section**: the part of a translation that edits one data file.
+- **Span**: a stretch of a script's text that the game shows without a
+  break, up to a line break, a new box or a wait for a key.
 - **Translation**: a `translation.txt` among the game's files, which
   puts the game's text into another language.
 - **Unit**: the smallest piece of a data file that a translation can
-  change, such as one line of text.
+  change: a span, a line of a box or a line of an entry.
