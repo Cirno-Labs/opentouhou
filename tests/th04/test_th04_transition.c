@@ -1,9 +1,12 @@
 #include "tests/test.h"
+#include "tests/test_strings.h"
 #include "th04/background.h"
 #include "th04/display/text.h"
 #include "th04/transition.h"
 
 #include "core/base/arena.h"
+
+#include <stdio.h>
 
 static BACKGROUND m_Background;
 
@@ -348,6 +351,37 @@ TEST(loaded_titles_follow_dissolve_boundaries_and_original_invalidation)
     }
     CHECK_EQ_INT(m_OpenCount, 2);
     M_FreeAssets();
+}
+
+TEST(titles_of_any_length_load_and_draw)
+{
+    char text[2048];
+    int at = snprintf(text, sizeof(text), "STAGE_TITLE_1_REIMU\t");
+    for (int i = 0; i < 300; i++) {
+        at += snprintf(&text[at], sizeof(text) - (size_t)at, "幻");
+    }
+    at += snprintf(&text[at], sizeof(text) - (size_t)at, "\nSTAGE_MUSIC_1\t");
+    for (int i = 0; i < 300; i++) {
+        at += snprintf(&text[at], sizeof(text) - (size_t)at, "W");
+    }
+    snprintf(&text[at], sizeof(text) - (size_t)at, "\n");
+    TestStrings_Load(text);
+    M_PrepareAssets();
+    CHECK_EQ_INT(m_Assets.stage_titles[0].count, 300);
+    CHECK_EQ_INT(m_Assets.stage_widths[0], UINT8_MAX);
+    CHECK_EQ_INT(m_Assets.bgm_titles[0].count, 300);
+    CHECK_EQ_INT(m_Assets.bgm_widths[0], UINT8_MAX);
+    for (unsigned frame = 0; frame < 73; frame++) {
+        Transition_UpdateOverlay(false, false);
+    }
+    m_Background.scroll_line = 399;
+    for (unsigned frame = 0; frame <= 225; frame++) {
+        Transition_UpdateOverlay(false, true);
+        Transition_InvalidateTitles();
+    }
+    CHECK_EQ_INT(g_Transition->overlay, OVERLAY_NONE);
+    M_FreeAssets();
+    TestStrings_Load(nullptr);
 }
 
 TEST(stage_binding_keeps_boss_clock_and_current_dissolve_cel)

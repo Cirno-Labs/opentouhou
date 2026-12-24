@@ -41,3 +41,6 @@ void Glyphs_LoadCharacter(
 RESULT Glyphs_LoadText(
     const FONT_ROM *rom, const char *text, GLYPH_LOADER load,
     const ALLOCATOR *allocator, GLYPH_TEXT *out);
+
+// Returns the width of text in 8-pixel columns, at most 255.
+uint8_t Glyphs_Columns(const GLYPH_TEXT *text);

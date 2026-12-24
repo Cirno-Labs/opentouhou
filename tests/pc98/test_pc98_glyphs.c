@@ -68,3 +68,10 @@ TEST(text_loads_a_glyph_per_character)
     CHECK(text.glyphs == nullptr);
     CHECK(!Result_Ignore(Glyphs_LoadText(nullptr, "A", M_Load, heap, &text)));
 }
+
+TEST(columns_count_eight_pixel_cells)
+{
+    const GLYPH glyphs[] = { { .advance = 8 }, { .advance = 16 } };
+    const GLYPH_TEXT text = { glyphs, ARRAY_SIZE(glyphs) };
+    CHECK_EQ_INT(Glyphs_Columns(&text), 3);
+}

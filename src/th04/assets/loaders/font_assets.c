@@ -3,7 +3,6 @@
 #include "core/base/cp932.h"
 #include "core/text/font_registry.h"
 
-#include <limits.h>
 #include <string.h>
 
 static const char *const m_FontFiles[][2] = {
@@ -14,17 +13,12 @@ static const char *const m_FontFiles[][2] = {
     { "shnmk16.bdf", "shnm8x16r.bdf" },
 };
 
-static bool M_IsLead(const uint8_t byte)
-{
-    return (byte >= 0x81 && byte <= 0x9f) || (byte >= 0xe0 && byte <= 0xfc);
-}
-
+// Loads a character through direct ANK or fullwidth JIS cells.
 static RESULT M_LoadEncoded(
-    const TEXT_FONT *const font, const uint8_t lead, const uint8_t trail,
+    const FONT_ROM *const rom, const uint8_t lead, const uint8_t trail,
     const bool wide, TEXT_GLYPH *const out)
 {
     memset(out, 0, sizeof(*out));
-    FAIL_IF(font->rom == nullptr, "Invalid text font");
     uint16_t selector = lead;
     if (wide) {
         uint16_t row = (lead - (lead < 0xa0 ? 0x81 : 0xc1)) * 2 + 0x21;
@@ -37,7 +31,7 @@ static RESULT M_LoadEncoded(
         }
         selector = (row << 8) | column;
     }
-    const uint16_t *const rows = FontRom_Cell(font->rom, selector, wide);
+    const uint16_t *const rows = FontRom_Cell(rom, selector, wide);
     FAIL_IF(rows == nullptr, "Unsupported font selector");
     memcpy(out->rows, rows, sizeof(out->rows));
     out->selector = selector;
@@ -73,16 +67,17 @@ RESULT FontAssets_LoadGlyph(
     TEXT_GLYPH *const out)
 {
     memset(out, 0, sizeof(*out));
+    FAIL_IF(font->rom == nullptr, "Invalid text font");
     char *bytes;
     MUST(Cp932_Encode(character, strlen(character), &bytes));
     const size_t size = strlen(bytes);
-    if (size != 1 && (size != 2 || !M_IsLead((uint8_t)bytes[0]))) {
+    if (size != 1 && (size != 2 || !Cp932_IsLeadByte((uint8_t)bytes[0]))) {
         Mem_Free(bytes);
         return FAIL("Expected one text character");
     }
     const RESULT result = M_LoadEncoded(
-        font, (uint8_t)bytes[0], size == 2 ? (uint8_t)bytes[1] : 0, size == 2,
-        out);
+        font->rom, (uint8_t)bytes[0], size == 2 ? (uint8_t)bytes[1] : 0,
+        size == 2, out);
     Mem_Free(bytes);
     return result;
 }
@@ -91,42 +86,7 @@ RESULT FontAssets_LoadText(
     const TEXT_FONT *const font, const char *const text,
     const ALLOCATOR *const allocator, FONTS_TEXT *const out)
 {
-    memset(out, 0, sizeof(*out));
-    FAIL_IF(font->rom == nullptr, "Invalid text font");
-    char *bytes;
-    MUST(Cp932_Encode(text, strlen(text), &bytes));
-    const size_t length = strlen(bytes);
-    if (length > INT32_MAX) {
-        Mem_Free(bytes);
-        return FAIL("Text exceeds glyph count limit");
-    }
-    size_t count = 0;
-    for (size_t i = 0; i < length; i += M_IsLead((uint8_t)bytes[i]) ? 2 : 1) {
-        count++;
-    }
-    if (count == 0) {
-        Mem_Free(bytes);
-        return OK;
-    }
-    TEXT_GLYPH *const glyphs =
-        Allocator_Alloc(allocator, count * sizeof(*glyphs));
-    size_t at = 0;
-    for (size_t i = 0; i < length;) {
-        const uint8_t lead = (uint8_t)bytes[i++];
-        const bool wide = M_IsLead(lead);
-        const uint8_t trail = wide ? (uint8_t)bytes[i++] : 0;
-        const RESULT result =
-            M_LoadEncoded(font, lead, trail, wide, &glyphs[at++]);
-        if (!IS_OK(result)) {
-            Mem_Free(bytes);
-            Allocator_Free(allocator, glyphs, count * sizeof(*glyphs));
-            return result;
-        }
-    }
-    Mem_Free(bytes);
-    out->glyphs = glyphs;
-    out->count = (int32_t)count;
-    return OK;
+    return Glyphs_LoadText(font->rom, text, M_LoadEncoded, allocator, out);
 }
 
 RESULT FontAssets_LoadTramGlyph(

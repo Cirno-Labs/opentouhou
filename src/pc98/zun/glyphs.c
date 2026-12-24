@@ -72,3 +72,12 @@ RESULT Glyphs_LoadText(
     out->count = (int32_t)count;
     return OK;
 }
+
+uint8_t Glyphs_Columns(const GLYPH_TEXT *const text)
+{
+    unsigned columns = 0;
+    for (int32_t i = 0; i < text->count; i++) {
+        columns += text->glyphs[i].advance / 8;
+    }
+    return columns < UINT8_MAX ? (uint8_t)columns : UINT8_MAX;
+}

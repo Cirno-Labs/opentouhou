@@ -3,6 +3,7 @@
 #include "th04/audio.h"
 #include "th04/display/draw.h"
 #include "th04/display/video.h"
+#include "th04/strings.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/palette.h"
@@ -10,14 +11,14 @@
 
 #include <string.h>
 
-static const char *const m_CharacterTitles[2][2] = {
-    { "　博麗靈夢（巫女さん） ", "     広範囲攻撃型　    " },
-    { " 霧雨魔理沙（魔法使い）", "     攻撃力重視型      " },
+static const STRING m_CharacterTitles[2][2] = {
+    { STRING_SELECT_REIMU_TITLE, STRING_SELECT_REIMU_TYPE },
+    { STRING_SELECT_MARISA_TITLE, STRING_SELECT_MARISA_TYPE },
 };
 
-static const char *const m_ShotTitles[2][2] = {
-    { "　  サーチショット　  ", "    ワイドショット    " },
-    { "イリュージョンレーザー", "   ラピッドショット   " },
+static const STRING m_ShotTitles[2][2] = {
+    { STRING_SELECT_REIMU_SHOT_A, STRING_SELECT_REIMU_SHOT_B },
+    { STRING_SELECT_MARISA_SHOT_A, STRING_SELECT_MARISA_SHOT_B },
 };
 
 RESULT SelectAssets_Load(
@@ -34,16 +35,17 @@ RESULT SelectAssets_Load(
     for (size_t character = 0; character < 2; character++) {
         for (size_t line = 0; line < 2; line++) {
             MUST(FontAssets_LoadText(
-                font, m_CharacterTitles[character][line], allocator,
+                font, g_Strings[m_CharacterTitles[character][line]], allocator,
                 &assets.character_titles[character][line]));
             MUST(FontAssets_LoadText(
-                font, m_ShotTitles[character][line], allocator,
+                font, g_Strings[m_ShotTitles[character][line]], allocator,
                 &assets.shot_titles[character][line]));
         }
     }
     MUST(FontAssets_LoadText(
-        font, "サブウェポンの選択", allocator, &assets.choose));
-    MUST(FontAssets_LoadText(font, "☆", allocator, &assets.cleared));
+        font, g_Strings[STRING_SELECT_PROMPT], allocator, &assets.choose));
+    MUST(FontAssets_LoadText(
+        font, g_Strings[STRING_SELECT_CLEARED], allocator, &assets.cleared));
     *out = assets;
     return OK;
 }

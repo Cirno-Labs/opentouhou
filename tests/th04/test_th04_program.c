@@ -1,4 +1,6 @@
+#include "tests/host_fake.h"
 #include "tests/test.h"
+#include "tests/test_strings.h"
 #include "tests/th04/fakes/audio_output.h"
 #include "tests/th04/fakes/data.h"
 #include "tests/th04/fakes/dialogue.h"
@@ -37,6 +39,7 @@ static void M_VSync(void *const arg, void *const data)
 
 static void M_Reset(void)
 {
+    TestStrings_UseInHost(FakeHost_Edit());
     FakeGameplay_Reset();
     FakeDialogue_Reset();
     FakeGameOver_Reset();

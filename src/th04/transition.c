@@ -3,8 +3,10 @@
 #include "th04/background.h"
 #include "th04/display/draw.h"
 #include "th04/display/text.h"
+#include "th04/strings.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/glyphs.h"
 #include "pc98/zun/math16.h"
 
 #include <string.h>
@@ -15,35 +17,20 @@ static const uint8_t m_DemoPlay[9] = {
     0xad, 0xae, 0xb6, 0xb8, 2, 0xb9, 0xb5, 0xaa, 0xc2,
 };
 
-static const char *const m_StageTitles[] = {
-    "幻野　～ Phantom Land ",
-    "幻夜　～ Phantom Night",
-    "枯渇　～ Lake of Blood",
-    "冥幽　～ Darkness ",
-    "夢幻　～ Dream of Frail Girl",
-    "幻想　～ Phantasmagoria ",
-    "追撃　～ Raspberry Trap ",
-    "すばらしい君に静かな暝りを　～ Puckish Angel",
+static const STRING m_StageTitles[] = {
+    STRING_STAGE_TITLE_1_REIMU, STRING_STAGE_TITLE_1_MARISA,
+    STRING_STAGE_TITLE_2,       STRING_STAGE_TITLE_3,
+    STRING_STAGE_TITLE_4,       STRING_STAGE_TITLE_5,
+    STRING_STAGE_TITLE_6,       STRING_STAGE_TITLE_EXTRA,
 };
 
-static const char *const m_BgmTitles[] = {
-    "Witching Dream",
-    "Selene's light",
-    "装飾戦　～ Decoration Battle",
-    "Break the Sabbath",
-    "紅響曲　～ Scarlet Phoneme",
-    "BAD Apple!!",
-    "霊戦　～ Perdition crisis ",
-    "アリスマエステラ",
-    "星の器　～ Casket of Star ",
-    "Lotus Love",
-    "眠れる恐怖　～ Sleeping Terror",
-    "Dream Land",
-    "幽夢　～ Inanimate Dream ",
-    "禁じざるをえない遊戯 ",
-    "メイド幻想　～ Icemilk Magic ",
-    "かわいい悪魔　～ Innocence",
-    "少女綺想曲　～ Capriccio ",
+static const STRING m_BgmTitles[] = {
+    STRING_STAGE_MUSIC_1,  STRING_STAGE_MUSIC_2,  STRING_STAGE_MUSIC_3,
+    STRING_STAGE_MUSIC_4,  STRING_STAGE_MUSIC_5,  STRING_STAGE_MUSIC_6,
+    STRING_STAGE_MUSIC_7,  STRING_STAGE_MUSIC_8,  STRING_STAGE_MUSIC_9,
+    STRING_STAGE_MUSIC_10, STRING_STAGE_MUSIC_11, STRING_STAGE_MUSIC_12,
+    STRING_STAGE_MUSIC_13, STRING_STAGE_MUSIC_14, STRING_STAGE_MUSIC_15,
+    STRING_STAGE_MUSIC_16, STRING_STAGE_MUSIC_17,
 };
 
 static const char m_BlankRow[] =
@@ -107,16 +94,7 @@ static RESULT M_ReadPrefix(
     return Reader_Result(&reader);
 }
 
-static uint8_t M_Width(const FONTS_TEXT *const text)
-{
-    unsigned width = 0;
-    for (int32_t i = 0; i < text->count; i++) {
-        width += text->glyphs[i].advance / 8;
-    }
-    ASSERT(width <= UINT8_MAX);
-    return (uint8_t)width;
-}
-
+// Counts the text columns of text, saturating at UINT8_MAX.
 static RESULT M_Load(
     VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, TRANSITION_ASSETS *const out)
@@ -125,13 +103,14 @@ static RESULT M_Load(
     MUST(M_ReadPrefix(files, "main/TXT2.BB", out->masks.bytes[16], 1024));
     for (size_t i = 0; i < ARRAY_SIZE(m_StageTitles); i++) {
         MUST(FontAssets_LoadText(
-            font, m_StageTitles[i], allocator, &out->stage_titles[i]));
-        out->stage_widths[i] = M_Width(&out->stage_titles[i]);
+            font, g_Strings[m_StageTitles[i]], allocator,
+            &out->stage_titles[i]));
+        out->stage_widths[i] = Glyphs_Columns(&out->stage_titles[i]);
     }
     for (size_t i = 0; i < ARRAY_SIZE(m_BgmTitles); i++) {
         MUST(FontAssets_LoadText(
-            font, m_BgmTitles[i], allocator, &out->bgm_titles[i]));
-        out->bgm_widths[i] = M_Width(&out->bgm_titles[i]);
+            font, g_Strings[m_BgmTitles[i]], allocator, &out->bgm_titles[i]));
+        out->bgm_widths[i] = Glyphs_Columns(&out->bgm_titles[i]);
     }
     return FontAssets_LoadText(font, m_BlankRow, allocator, &out->blank_row);
 }

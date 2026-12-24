@@ -7,6 +7,7 @@
 #include "th04/performance.h"
 #include "th04/score.h"
 #include "th04/shot_pool.h"
+#include "th04/strings.h"
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
@@ -14,31 +15,13 @@
 
 #include <string.h>
 
-static const char *const m_Labels[] = {
-    "ＳＴＡＧＥ　Ｂｏｎｕｓ",
-    "ＰＯＷＥＲ　×　　５０",
-    "ＤＲＥＡＭ　Ｂｏｎｕｓ",
-    "カスリ弾数　×　　５０",
-    "ＰＯＩＮＴ　Ｂｏｎｕｓ　　　　　　×",
-    "　　　ＴＯＴＡＬ",
-    "　　　　　Ｂｏｍｂ　Ｅｘｔｅｎｄ！！",
-    "ＡＬＬ　Ｃｌｅａｒ　　",
-    "残り人数　×１００００",
-    "残り人数　×３００００",
-};
-
-static const char *const m_Modifiers[] = {
-    "悪霊ボス退治失敗！！　　　　　　　×　０．０",
-    "プレイヤー数ペナルティ（初期６人）×　０．３",
-    "プレイヤー数ペナルティ（初期５人）×　０．５",
-    "プレイヤー数ペナルティ（初期４人）×　０．７",
-    "コンティニューペナルティ（１回）　×　０．８",
-    "コンティニューペナルティ（２回）　×　０．６",
-    "コンティニューペナルティ（３回）　×　０．４",
-    "難易度ボーナス（Ｅａｓｙ）　　　　×　０．５",
-    "難易度ボーナス（Ｎｏｒｍａｌ）　　×　１．０",
-    "難易度ボーナス（Ｈａｒｄ）　　　　×　１．２",
-    "難易度ボーナス（Ｌｕｎａｔｉｃ）　×　１．４",
+static const STRING m_Modifiers[] = {
+    STRING_BONUS_BOSS_FAILED,        STRING_BONUS_PLAYERS_6,
+    STRING_BONUS_PLAYERS_5,          STRING_BONUS_PLAYERS_4,
+    STRING_BONUS_CONTINUES_1,        STRING_BONUS_CONTINUES_2,
+    STRING_BONUS_CONTINUES_3,        STRING_BONUS_DIFFICULTY_EASY,
+    STRING_BONUS_DIFFICULTY_NORMAL,  STRING_BONUS_DIFFICULTY_HARD,
+    STRING_BONUS_DIFFICULTY_LUNATIC,
 };
 
 static const uint8_t m_ClearHeading[] = {
@@ -155,19 +138,30 @@ static RESULT M_Load(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     STAGE_BONUS_ASSETS *const out)
 {
-    MUST(FontAssets_LoadText(font, m_Labels[0], allocator, &out->stage));
-    MUST(FontAssets_LoadText(font, m_Labels[1], allocator, &out->power));
-    MUST(FontAssets_LoadText(font, m_Labels[2], allocator, &out->dream));
-    MUST(FontAssets_LoadText(font, m_Labels[3], allocator, &out->graze));
-    MUST(FontAssets_LoadText(font, m_Labels[4], allocator, &out->point));
-    MUST(FontAssets_LoadText(font, m_Labels[5], allocator, &out->total));
-    MUST(FontAssets_LoadText(font, m_Labels[6], allocator, &out->bomb_extend));
-    MUST(FontAssets_LoadText(font, m_Labels[7], allocator, &out->all_clear));
-    MUST(FontAssets_LoadText(font, m_Labels[8], allocator, &out->lives[0]));
-    MUST(FontAssets_LoadText(font, m_Labels[9], allocator, &out->lives[1]));
+    MUST(FontAssets_LoadText(
+        font, g_Strings[STRING_BONUS_STAGE], allocator, &out->stage));
+    MUST(FontAssets_LoadText(
+        font, g_Strings[STRING_BONUS_POWER], allocator, &out->power));
+    MUST(FontAssets_LoadText(
+        font, g_Strings[STRING_BONUS_DREAM], allocator, &out->dream));
+    MUST(FontAssets_LoadText(
+        font, g_Strings[STRING_BONUS_GRAZE], allocator, &out->graze));
+    MUST(FontAssets_LoadText(
+        font, g_Strings[STRING_BONUS_POINT], allocator, &out->point));
+    MUST(FontAssets_LoadText(
+        font, g_Strings[STRING_BONUS_TOTAL], allocator, &out->total));
+    MUST(FontAssets_LoadText(
+        font, g_Strings[STRING_BONUS_BOMB_EXTEND], allocator,
+        &out->bomb_extend));
+    MUST(FontAssets_LoadText(
+        font, g_Strings[STRING_BONUS_ALL_CLEAR], allocator, &out->all_clear));
+    MUST(FontAssets_LoadText(
+        font, g_Strings[STRING_BONUS_LIVES], allocator, &out->lives[0]));
+    MUST(FontAssets_LoadText(
+        font, g_Strings[STRING_BONUS_LIVES_EXTRA], allocator, &out->lives[1]));
     for (size_t i = 0; i < ARRAY_SIZE(m_Modifiers); i++) {
         MUST(FontAssets_LoadText(
-            font, m_Modifiers[i], allocator, &out->modifiers[i]));
+            font, g_Strings[m_Modifiers[i]], allocator, &out->modifiers[i]));
     }
     return OK;
 }
