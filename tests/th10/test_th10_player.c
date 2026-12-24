@@ -290,6 +290,11 @@ TEST(a_trailing_option_sits_on_the_history_until_focused)
     CHECK(option->was_focused);
 }
 
+// Numbers the player's script while it does not move, which waits
+// M_IDLE_WAIT frames on its sprite so that its time runs.
+#define M_IDLE_SCRIPT 0
+#define M_IDLE_WAIT 1000
+
 static void M_WriteAnm(const char *const name)
 {
     ANM_BUILDER builder;
@@ -300,6 +305,9 @@ static void M_WriteAnm(const char *const name)
     for (int32_t i = 0; i < M_SCRIPT_COUNT; i++) {
         const int32_t script = AnmBuilder_BeginScript(anm, i);
         AnmBuilder_Instr(anm, script, 3, 0, 0, args, 1);
+        if (i == M_IDLE_SCRIPT) {
+            AnmBuilder_Instr(anm, script, 3, M_IDLE_WAIT, 0, args, 1);
+        }
         AnmBuilder_Instr(anm, script, 63, 0, 0, args, 0);
         AnmBuilder_End(anm, script);
     }
@@ -547,6 +555,22 @@ TEST(a_next_stage_keeps_the_place_of_the_player)
     CHECK_EQ_INT(g_Player->fire_timer.current, -1);
     CHECK_EQ_INT(g_Player->state_timer.current, 0);
     CHECK_EQ_INT(g_Player->focus_timer.current, 0);
+    M_Teardown();
+}
+
+TEST(a_stage_end_steps_the_sprite_alone)
+{
+    M_Setup("step_sprite", 0);
+    M_Run((BUTTONS_SAMPLE) {}, 10);
+    const int32_t time = g_Player->vm.time.current;
+    const int32_t state_time = g_Player->state_timer.current;
+    const PLAYER_POINT place = g_Player->fixed_pos;
+    CHECK(time > 0);
+    Player_StepSprite();
+    CHECK_EQ_INT(g_Player->vm.time.current, time + 1);
+    CHECK_EQ_INT(g_Player->state_timer.current, state_time);
+    CHECK_EQ_INT(g_Player->fixed_pos.x, place.x);
+    CHECK_EQ_INT(g_Player->fixed_pos.y, place.y);
     M_Teardown();
 }
 
