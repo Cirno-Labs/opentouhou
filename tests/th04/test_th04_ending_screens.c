@@ -2,7 +2,9 @@
 #include "tests/th04/fakes/program.h"
 #include "tests/th04/fakes/scene.h"
 #include "tests/th04/th04_session.h"
+#include "th04/assets/loaders/cutscene.h"
 #include "th04/assets/loaders/sprite_assets.h"
+#include "th04/assets/loaders/verdict.h"
 #include "th04/audio.h"
 #include "th04/display/text.h"
 #include "th04/display/video.h"
@@ -41,6 +43,9 @@ static int16_t m_Effect;
 static int8_t m_Fade;
 
 static bool m_ShortCommentary;
+// Names the one overlay that the files have, with its text, or nullptr.
+static const char *m_OverlayPath;
+static const char *m_Overlay;
 
 bool Audio_IsMusicOn(void)
 {
@@ -132,6 +137,10 @@ RESULT Pi_LoadFile(
 
 static bool M_Contains(const VFS_SOURCE *source, const char *const path)
 {
+    if (Str_EndsWith(path, ".lines")) {
+        return m_OverlayPath != nullptr
+            && Str_EqualIgnoreCase(path, m_OverlayPath);
+    }
     return Str_StartsWith(path, "op/");
 }
 
@@ -143,7 +152,9 @@ static RESULT M_Open(
     FAIL_IF(
         m_Missing != nullptr && Str_EqualIgnoreCase(path, m_Missing),
         "Authored missing resource");
-    if (Str_EqualIgnoreCase(path, "op/_UDE.TXT")) {
+    if (Str_EndsWith(path, ".lines")) {
+        Reader_OpenBuffer(out, m_Overlay, strlen(m_Overlay), path);
+    } else if (Str_EqualIgnoreCase(path, "op/_UDE.TXT")) {
         const size_t size = m_ShortCommentary ? 779 : 780;
         uint8_t *const bytes = Mem_Alloc(size);
         memset(bytes, 'A', size);
@@ -192,6 +203,8 @@ static void M_Init(void)
     m_Fade = 0;
     m_Measure = 0;
     m_ShortCommentary = false;
+    m_OverlayPath = nullptr;
+    m_Overlay = nullptr;
     Input_Clear();
     memset(&m_Audio, 0, sizeof(m_Audio));
     memset(m_Gaiji, 0, sizeof(m_Gaiji));
@@ -686,5 +699,49 @@ TEST(verdict_and_congratulations_scenes_choose_by_the_ending)
     M_CheckNext(next, END_SEQUENCE_EXTRA, 1, SCENE_EVENT_OPEN_VERDICT, 0);
     M_CheckNext(next, END_SEQUENCE_GOOD, 1, delay, 4);
     g_SceneCongratulations.end(SCENE_VERDICT);
+    M_Free();
+}
+
+TEST(verdict_takes_a_commentary_record_from_the_overlay)
+{
+    M_Init();
+    m_OverlayPath = "op/_UDE.TXT.lines";
+    m_Overlay = "0\tXYZ\n";
+    VERDICT_ASSETS assets;
+    CHECK(Result_Log(
+        VerdictAssets_Load(
+            m_Files, &m_Font, Arena_Allocator(&m_Memory), &assets),
+        LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(assets.data->commentary[0].count, 3);
+    CHECK_EQ_INT(assets.data->commentary[1].count, 28);
+    M_Free();
+}
+
+TEST(cutscene_overlay_replaces_one_text_run_and_adds_lines)
+{
+    M_Init();
+    m_Script = "AB\\nCD\\k\\$";
+    m_OverlayPath = "op/_ED000.TXT.lines";
+    m_Overlay = "1\tX\\nY\n";
+    CUTSCENE_ASSETS assets;
+    CHECK(Result_Log(
+        CutsceneAssets_Load(
+            m_Files, &m_Font, Arena_Allocator(&m_Memory), &assets),
+        LOG_LEVEL_ERROR));
+    const CUT_COMMANDS *const commands =
+        &assets.data->scripts[0][0][0].commands;
+    static const CUT_COMMAND_KIND expected[] = {
+        CUT_TEXT, CUT_LINE, CUT_SKIP, CUT_TEXT,
+        CUT_LINE, CUT_TEXT, CUT_KEY,  CUT_STOP,
+    };
+    CHECK_EQ_INT(commands->count, (int32_t)ARRAY_SIZE(expected));
+    for (size_t i = 0; i < ARRAY_SIZE(expected); i++) {
+        CHECK_EQ_INT(commands->items[i].kind, expected[i]);
+    }
+    CHECK_EQ_INT(commands->items[0].text.count, 2);
+    CHECK_EQ_INT(commands->items[3].text.count, 1);
+    CHECK_EQ_INT(commands->items[5].text.count, 1);
+    const CUT_COMMANDS *const other = &assets.data->scripts[0][0][1].commands;
+    CHECK_EQ_INT(other->count, 5);
     M_Free();
 }

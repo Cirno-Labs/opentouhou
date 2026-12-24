@@ -8,11 +8,16 @@
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
+#include "core/text/text_overlay.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/pi.h"
 #include "pc98/zun/random.h"
 
+#include <stdio.h>
 #include <string.h>
+
+#define M_COMMENTS_PATH "op/_music.txt"
+#define M_KEY_SIZE 32
 
 static const STRING m_Tracks[MUSIC_ROOM_TRACK_COUNT] = {
     STRING_MUSIC_ROOM_TRACK_1,  STRING_MUSIC_ROOM_TRACK_2,
@@ -31,35 +36,57 @@ static const STRING m_Tracks[MUSIC_ROOM_TRACK_COUNT] = {
 // The blank row between the tracks and the choice that leaves the room.
 static const char m_Blank[] = "                                  ";
 
+// Loads comment line of track from its 40-byte record text, or from the
+// overlay text of op/_music.txt keyed "<track>.<line>", both from 0.
+static RESULT M_Comment(
+    const TEXT_FONT *const font, const TEXT_OVERLAY *const overlay,
+    const size_t track, const size_t line, uint8_t *const text,
+    const ALLOCATOR *const allocator, MUSIC_ROOM_ASSETS *const assets)
+{
+    FONTS_TEXT *const out = &assets->comments[track][line];
+    char key[M_KEY_SIZE];
+    snprintf(key, sizeof(key), "%zu.%zu", track, line);
+    const char *const override = TextOverlay_Find(overlay, key);
+    if (override != nullptr) {
+        return FontAssets_LoadText(font, override, allocator, out);
+    }
+    text[38] = 0;
+    if (text[0] == 0 || (line != 0 && text[0] == ';')) {
+        return OK;
+    }
+    char *utf8;
+    MUST(Cp932_Decode((const char *)text, strlen((const char *)text), &utf8));
+    const RESULT loaded = FontAssets_LoadText(font, utf8, allocator, out);
+    Mem_Free(utf8);
+    return loaded;
+}
+
 static RESULT M_Comments(
     VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, MUSIC_ROOM_ASSETS *const assets)
 {
     READER reader;
-    MUST(Vfs_Open(files, "op/_music.txt", VFS_STREAM, &reader));
+    MUST(Vfs_Open(files, M_COMMENTS_PATH, VFS_STREAM, &reader));
     uint8_t bytes[MUSIC_ROOM_TRACK_COUNT * MUSIC_ROOM_COMMENT_LINES * 40];
     Reader_ReadBytes(&reader, bytes, sizeof(bytes));
     const RESULT read = Reader_Result(&reader);
     Reader_Close(&reader);
     MUST(read);
-    for (size_t track = 0; track < MUSIC_ROOM_TRACK_COUNT; track++) {
-        for (size_t line = 0; line < MUSIC_ROOM_COMMENT_LINES; line++) {
+    TEXT_OVERLAY *overlay = nullptr;
+    MUST(TextOverlay_Load(files, M_COMMENTS_PATH, &g_HeapAllocator, &overlay));
+    RESULT result = OK;
+    for (size_t track = 0; IS_OK(result) && track < MUSIC_ROOM_TRACK_COUNT;
+         track++) {
+        for (size_t line = 0; IS_OK(result) && line < MUSIC_ROOM_COMMENT_LINES;
+             line++) {
             uint8_t *const text =
                 bytes + (track * MUSIC_ROOM_COMMENT_LINES + line) * 40;
-            text[38] = 0;
-            if (text[0] == 0 || (line != 0 && text[0] == ';')) {
-                continue;
-            }
-            char *utf8;
-            MUST(Cp932_Decode(
-                (const char *)text, strlen((const char *)text), &utf8));
-            const RESULT loaded = FontAssets_LoadText(
-                font, utf8, allocator, &assets->comments[track][line]);
-            Mem_Free(utf8);
-            MUST(loaded);
+            result =
+                M_Comment(font, overlay, track, line, text, allocator, assets);
         }
     }
-    return OK;
+    TextOverlay_Free(overlay);
+    return result;
 }
 
 RESULT MusicRoomAssets_Load(
