@@ -17,6 +17,7 @@
 #include "core/io/writer.h"
 #include "core/json.h"
 #include "core/text/string_table.h"
+#include "core/text/text_overlay.h"
 #include "core/vfs.h"
 #include "core/vfs/normalize.h"
 
@@ -97,29 +98,70 @@ static void M_WriteEscaped(WRITER *const writer, const char *const text)
     }
 }
 
+// Writes text to writer as plain text, in the escapes of STRING_TABLE_PATH.
+static void M_WritePlain(WRITER *const writer, const char *const text)
+{
+    char *const plain = Patch_PlainText(text);
+    M_WriteEscaped(writer, plain);
+    Mem_Free(plain);
+}
+
+// Writes one entry of STRING_TABLE_PATH's format: key, a tab, and text as
+// plain text.
+static void M_WriteEntry(
+    WRITER *const writer, const char *const key, const char *const text)
+{
+    Writer_WriteBytes(writer, key, strlen(key));
+    Writer_WriteU8(writer, '\t');
+    M_WritePlain(writer, text);
+    Writer_WriteU8(writer, '\n');
+}
+
+// Writes an entry for every string member of the stringdefs.js of the game
+// directory, under its own key.
+static void M_WriteStringsByKey(
+    WRITER *const writer, const PATCH_STACK *const stack)
+{
+    ARENA arena;
+    Arena_Create(&arena, "thcrap stringdefs", M_DIFF_ARENA_CAPACITY);
+    const JSON_VALUE *const definitions = Patch_LoadJson(
+        stack, PATCH_GAME_DIR, "stringdefs.js", Arena_Allocator(&arena));
+    const bool listed =
+        definitions != nullptr && definitions->type == JSON_OBJECT;
+    const int32_t count = listed ? definitions->object.count : 0;
+    for (int32_t i = 0; i < count; i++) {
+        const JSON_MEMBER *const member = &definitions->object.members[i];
+        const char *const text = Json_GetString(member->value, nullptr);
+        if (text == nullptr) {
+            LOG_WARNING("stringdefs.js: %s skipped: no string", member->key);
+            continue;
+        }
+        M_WriteEntry(writer, member->key, text);
+    }
+    Arena_Free(&arena);
+}
+
 // Returns the STRING_TABLE_PATH of the mods, size bytes from the heap: per
 // string name, the text of stringlocs.js or stringdefs.js, as plain text,
-// for the strings that strings translates.
+// for the strings that strings translates. A game with strings_by_key
+// takes every entry of the stringdefs.js of its game directory instead.
 static uint8_t *M_BuildStrings(
-    const THCRAP_GAME *const game, const PATCH_STRINGS *const strings,
-    size_t *const size)
+    const THCRAP_GAME *const game, const PATCH_STACK *const stack,
+    const PATCH_STRINGS *const strings, size_t *const size)
 {
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, STRING_TABLE_PATH);
+    if (game->strings_by_key) {
+        M_WriteStringsByKey(&writer, stack);
+    }
     for (int32_t i = 0; i < game->string_count; i++) {
         const THCRAP_STRING *const string = &game->strings[i];
         const char *const text = string->key != nullptr
             ? Patch_Translate(strings, string->key, nullptr)
             : Patch_TranslateAt(strings, string->address, nullptr);
-        if (text == nullptr) {
-            continue;
+        if (text != nullptr) {
+            M_WriteEntry(&writer, string->name, text);
         }
-        char *const plain = Patch_PlainText(text);
-        Writer_WriteBytes(&writer, string->name, strlen(string->name));
-        Writer_WriteU8(&writer, '\t');
-        M_WriteEscaped(&writer, plain);
-        Writer_WriteU8(&writer, '\n');
-        Mem_Free(plain);
     }
     uint8_t *const bytes = Writer_TakeBuffer(&writer, size);
     Result_Ignore(Writer_Close(&writer));
@@ -472,6 +514,8 @@ static uint8_t *M_BuildConfig(
 //   does, in the order in which the patches apply;
 // - a dialogue or ending file with a jdiff as the file below this source
 //   with the jdiff applied;
+// - the TEXT_OVERLAY_SUFFIX overlay of a data file with a jdiff, as
+//   M_OpenOverlay writes it;
 // - each font file of the patches below M_FONT_DIR, the last of a name;
 // - ENGINE_FILE_PATH as M_BuildConfig built it;
 // - STRING_TABLE_PATH as M_BuildStrings built it.
@@ -568,6 +612,26 @@ static const char *M_FindDiffName(
     return nullptr;
 }
 
+// Returns the name, from the heap, that the patches have a jdiff under of
+// the data file whose TEXT_OVERLAY_SUFFIX overlay path names, or nullptr.
+static char *M_FindOverlayDiffName(
+    const M_SOURCE *const source, const char *const path)
+{
+    if (source->reading_below || !Str_EndsWith(path, TEXT_OVERLAY_SUFFIX)) {
+        return nullptr;
+    }
+    const int length = (int)(strlen(path) - strlen(TEXT_OVERLAY_SUFFIX));
+    char *const data_path = Str_Format("%.*s", length, path);
+    const char *name = data_path;
+    if (!Patch_HasDiff(source->stack, name)) {
+        name = ThcrapGame_GetFallback(source->game, data_path);
+    }
+    const bool found = name != nullptr && Patch_HasDiff(source->stack, name);
+    char *const diff_name = found ? Str_Dup(name) : nullptr;
+    Mem_Free(data_path);
+    return diff_name;
+}
+
 // Returns the font file that path names below M_FONT_DIR, or nullptr.
 static const PATCH_FONT *M_FindFont(
     const M_SOURCE *const source, const char *const path)
@@ -602,6 +666,15 @@ static bool M_ExistsBelow(M_SOURCE *const source, const char *const path)
     return exists;
 }
 
+static bool M_HasOverlayDiff(
+    const M_SOURCE *const source, const char *const path)
+{
+    char *const name = M_FindOverlayDiffName(source, path);
+    const bool found = name != nullptr;
+    Mem_Free(name);
+    return found;
+}
+
 static bool M_Contains(const VFS_SOURCE *const base, const char *const path)
 {
     M_SOURCE *const source = (M_SOURCE *)base;
@@ -609,7 +682,7 @@ static bool M_Contains(const VFS_SOURCE *const base, const char *const path)
         || strcmp(path, STRING_TABLE_PATH) == 0
         || M_FindName(source, path) != nullptr
         || M_FindDiffName(source, path) != nullptr
-        || M_FindFont(source, path) != nullptr
+        || M_HasOverlayDiff(source, path) || M_FindFont(source, path) != nullptr
         || (M_EmbedsImages(source, path) && M_ExistsBelow(source, path));
 }
 
@@ -718,6 +791,54 @@ static RESULT M_OpenScript(
     return M_OpenWritten(&writer, path, out);
 }
 
+// Writes one entry of the overlay: a string member as its text, an array
+// of strings as its strings joined with line breaks.
+static void M_WriteOverlayEntry(
+    WRITER *const writer, const JSON_MEMBER *const member)
+{
+    const JSON_VALUE *const value = member->value;
+    const bool lines = value->type == JSON_ARRAY;
+    const int32_t count = lines ? value->array.count : 1;
+    for (int32_t i = 0; i < count; i++) {
+        const JSON_VALUE *const line = lines ? Json_At(value, i) : value;
+        if (line->type != JSON_STRING) {
+            LOG_WARNING("jdiff: %s skipped: no string", member->key);
+            return;
+        }
+    }
+    Writer_WriteBytes(writer, member->key, strlen(member->key));
+    Writer_WriteU8(writer, '\t');
+    for (int32_t i = 0; i < count; i++) {
+        const JSON_VALUE *const line = lines ? Json_At(value, i) : value;
+        if (i > 0) {
+            Writer_WriteBytes(writer, "\\n", 2);
+        }
+        M_WritePlain(writer, Json_GetString(line, ""));
+    }
+    Writer_WriteU8(writer, '\n');
+}
+
+// Opens path, the TEXT_OVERLAY_SUFFIX overlay of a data file, as an entry
+// for each member of the data file's jdiff under name.
+static RESULT M_OpenOverlay(
+    const M_SOURCE *const source, const char *const path,
+    const char *const name, READER *const out)
+{
+    ARENA arena;
+    Arena_Create(&arena, "thcrap jdiff", M_DIFF_ARENA_CAPACITY);
+    const JSON_VALUE *const diff =
+        Patch_LoadDiff(source->stack, name, Arena_Allocator(&arena));
+    const bool listed = diff != nullptr && diff->type == JSON_OBJECT;
+    const int32_t count = listed ? diff->object.count : 0;
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, path);
+    for (int32_t i = 0; i < count; i++) {
+        M_WriteOverlayEntry(&writer, &diff->object.members[i]);
+    }
+    Arena_Free(&arena);
+    return M_OpenWritten(&writer, path, out);
+}
+
 // Lays the image of reader over the THCRAP_ANM_IMAGE user.
 static RESULT M_LayFile(void *const user, READER *const reader)
 {
@@ -796,6 +917,12 @@ static RESULT M_Open(
     if (diff_name != nullptr) {
         return M_OpenScript(source, path, diff_name, out);
     }
+    char *const overlay_name = M_FindOverlayDiffName(source, path);
+    if (overlay_name != nullptr) {
+        const RESULT result = M_OpenOverlay(source, path, overlay_name, out);
+        Mem_Free(overlay_name);
+        return result;
+    }
     const PATCH_FONT *const font = M_FindFont(source, path);
     if (font != nullptr) {
         return M_OpenFont(font, mode, out);
@@ -865,7 +992,7 @@ static void M_CreateSource(
     PATCH_STRINGS *const strings = Patch_LoadStrings(stack, M_IMAGE_BASE);
     source->config =
         M_BuildConfig(stack, game, strings, files, &source->config_size);
-    source->texts = M_BuildStrings(game, strings, &source->texts_size);
+    source->texts = M_BuildStrings(game, stack, strings, &source->texts_size);
     Patch_FreeStrings(strings);
     *out = &source->base;
 }

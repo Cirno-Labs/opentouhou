@@ -3,9 +3,11 @@
 # for the web page of a game.
 mods_dir = 'patches'
 
-# The games that the adapter has a table for (game/<id>.c). Their web
-# pages offer the English patch.
+# The games whose web pages offer the English patch.
 mods_games = ['th06', 'th07', 'th08', 'th09', 'th10']
+
+# The games that the adapter has a table for (game/<id>.c).
+thcrap_games = ['th01', 'th02', 'th03', 'th04', 'th05'] + mods_games
 
 # thcrap/patch's selection and manager need core/base, core/hash, core/io,
 # core/ini, core/json and core/os, so that othpatch can link them without
@@ -48,7 +50,7 @@ if build_games
   # Defines Mods_Open and Mods_GetDir of core/mods.h. Every game executable
   # links it.
   mods_game_sources = []
-  foreach id : mods_games
+  foreach id : thcrap_games
     mods_game_sources += 'game' / id + '.c'
   endforeach
   mods_lib = static_library(

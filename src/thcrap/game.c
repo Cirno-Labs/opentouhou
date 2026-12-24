@@ -6,7 +6,8 @@
 #include <string.h>
 
 static const THCRAP_GAME *const m_Games[] = {
-    &g_ThcrapGameTh06, &g_ThcrapGameTh07, &g_ThcrapGameTh08,
+    &g_ThcrapGameTh01, &g_ThcrapGameTh02, &g_ThcrapGameTh03, &g_ThcrapGameTh04,
+    &g_ThcrapGameTh05, &g_ThcrapGameTh06, &g_ThcrapGameTh07, &g_ThcrapGameTh08,
     &g_ThcrapGameTh09, &g_ThcrapGameTh10,
 };
 
