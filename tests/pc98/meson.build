@@ -11,6 +11,7 @@ pc98_tests = {
   'glyphs': pc98_zun_glyphs_lib,
   'pf': pc98_zun_pf_lib,
   'pi': pc98_zun_pi_lib,
+  'pi_paste': pc98_zun_pi_lib,
   'sprite_sheet': pc98_zun_sprite_sheet_lib,
   'pmd_data': pc98_pmd_lib,
   'pmd_effect': pc98_pmd_lib,
