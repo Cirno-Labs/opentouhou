@@ -471,6 +471,33 @@ TEST(the_boss_title_shows_from_the_second_listed_anm)
     M_Teardown();
 }
 
+// Finds the VM of the stage's logo ANM's script, nullptr for none.
+static const ANM_VM *M_FindLogoScript(const int32_t script)
+{
+    for (ANM_ID id = 1; id < 0x400; id++) {
+        const ANM_VM *const vm = Anm_Find(id);
+        if (vm != nullptr && vm->file == GUI_LOGO_SLOT
+            && vm->script_index == script) {
+            return vm;
+        }
+    }
+    return nullptr;
+}
+
+TEST(the_boss_music_shows_its_title_from_the_logo)
+{
+    TH10_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_BOSS_MUSIC, nullptr, 0);
+    MsgBuilder_Instr(&b, 2, GUI_MSG_OP_END, nullptr, 0);
+    M_StartScript("gui_msg_boss_music", &b);
+    CHECK(M_FindLogoScript(2) == nullptr);
+    const BUTTONS_SAMPLE none = {};
+    M_UpdateMsg(none);
+    CHECK(M_FindLogoScript(2) != nullptr);
+    M_Teardown();
+}
+
 TEST(a_wait_holds_the_script_until_its_frames_pass)
 {
     TH10_MSG_BUILDER b;

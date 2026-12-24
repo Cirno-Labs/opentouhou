@@ -41,6 +41,7 @@
 #define M_BOSS_PORTRAIT_SCRIPT 0x1e
 #define M_LAST_BOSS_PORTRAIT_SCRIPT 0x20
 #define M_EXTRA_BOSS_PORTRAIT_SCRIPT 0x25
+#define M_BOSS_MUSIC_SCRIPT 2 // of the stage's logo ANM: the boss song's title
 #define M_BOSS_FILE 2 // the ecl/file.h file of the boss's portraits and title
 #define M_HIDE_INTERRUPT 1
 #define M_FOCUS_INTERRUPT 2
@@ -348,11 +349,14 @@ static void M_ShowBoss(void)
     }
 }
 
+// Plays the boss's song and shows its title from the stage's logo ANM
+// (0x00415E90).
 static void M_PlayBossMusic(void)
 {
     const SESSION_STAGE_ROUTE *const route = Session_GetRoute();
     Sound_PlayMusic(route->music_paths[1]);
     Progress_MarkBgmHeard(route->bgm[1]);
+    M_Spawn(GUI_LOGO_SLOT, M_BOSS_MUSIC_SCRIPT);
 }
 
 // Returns whether the wait at instr holds the script: until the shoot or
