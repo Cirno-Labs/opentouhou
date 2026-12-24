@@ -2,6 +2,7 @@
 
 #include "th02/assets/loaders/data.h"
 #include "th02/assets/loaders/ending.h"
+#include "th02/assets/loaders/font_assets.h"
 #include "th02/assets/loaders/gameplay.h"
 #include "th02/assets/loaders/high_scores.h"
 #include "th02/assets/loaders/music_room.h"
@@ -14,6 +15,7 @@
 #include "pc98/zun/bfnt.h"
 
 typedef struct {
+    TEXT_FONT font;
     BFNT logo;
     TITLE_ASSETS title;
     OPTIONS_ASSETS options;

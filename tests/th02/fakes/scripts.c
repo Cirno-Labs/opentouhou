@@ -60,8 +60,8 @@ RESULT Scripts_LoadMusicComments(
 }
 
 RESULT Scripts_LoadEndingStory(
-    READER *reader, const TEXT_OVERLAY *overlay, const TEXT_FONT *font,
-    const ALLOCATOR *allocator, ENDING_TEXT_SCRIPT *out)
+    READER *reader, const TEXT_FONT *font, const ALLOCATOR *allocator,
+    ENDING_TEXT_SCRIPT *out)
 {
     Fake_Called("Scripts_LoadEndingStory");
     return Fake_GetReturn("Scripts_LoadEndingStory", 0) != 0
@@ -70,8 +70,8 @@ RESULT Scripts_LoadEndingStory(
 }
 
 RESULT Scripts_LoadEndingVerdict(
-    READER *story, READER *titles, const TEXT_OVERLAY *overlay,
-    const TEXT_FONT *font, const ALLOCATOR *allocator, ENDING_TEXT_SCRIPT *out)
+    READER *story, READER *titles, const TEXT_FONT *font,
+    const ALLOCATOR *allocator, ENDING_TEXT_SCRIPT *out)
 {
     Fake_Called("Scripts_LoadEndingVerdict");
     return Fake_GetReturn("Scripts_LoadEndingVerdict", 0) != 0

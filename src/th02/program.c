@@ -5,6 +5,7 @@
 #include "th02/assets/loaders/gameplay.h"
 #include "th02/assets/loaders/saves.h"
 #include "th02/assets/state.h"
+#include "th02/assets/translator/apply.h"
 #include "th02/audio.h"
 #include "th02/bomb.h"
 #include "th02/boss.h"
@@ -53,7 +54,6 @@ typedef struct {
 typedef struct {
     TEXT_GLYPH saved_gaiji[256];
     bool font_saved;
-    TEXT_FONT font;
 } PROGRAM_DISPLAY;
 
 typedef struct {
@@ -81,7 +81,7 @@ const PROGRAM_ASSETS *const g_Assets = &m_Assets;
 static RESULT M_LoadSceneAssets(VFS *const files)
 {
     const ALLOCATOR *const allocator = Arena_Allocator(&m_Arena);
-    const TEXT_FONT *const font = &m_Program.display.font;
+    const TEXT_FONT *const font = &m_Assets.font;
     MUST(Logo1_Load(files, allocator, &m_Assets.logo));
     MUST(TitleAssets_Load(files, allocator, &m_Assets.title));
     MUST(OptionsAssets_Load(font, allocator, &m_Assets.options));
@@ -93,7 +93,7 @@ static RESULT M_LoadSceneAssets(VFS *const files)
 
 static RESULT M_LoadAssets(VFS *const files)
 {
-    const TEXT_FONT *const font = &m_Program.display.font;
+    const TEXT_FONT *const font = &m_Assets.font;
     MUST(M_LoadSceneAssets(files));
     MUST(Data_LoadDemos(files, m_Assets.demos));
     MUST(GameplayAssets_Load(
@@ -180,7 +180,7 @@ static void M_Enter(const SCENE from)
 // Draws a label's character that the gaiji lack from the full font.
 static bool M_LabelFallback(const uint32_t code_point, TEXT_GLYPH *const glyph)
 {
-    const TEXT_FONT *const font = &m_Program.display.font;
+    const TEXT_FONT *const font = &m_Assets.font;
     return Result_Ignore(FontAssets_LoadTramGlyph(font, code_point, glyph));
 }
 
@@ -199,15 +199,16 @@ static RESULT M_Init(void)
     MUST(Translation_Load(
         Host_GetFiles(), TRANSLATION_PATH, &g_HeapAllocator, &m_Translation));
     Strings_Load(m_Translation);
-    Translation_WarnUnused(m_Translation);
     VFS *const files = Host_GetFiles();
     MUST(Data_MountArchive(files));
     Result_Log(M_ImportSettings(files), LOG_LEVEL_WARNING);
-    MUST(FontAssets_Load(&m_Program.display.font));
+    MUST(FontAssets_Load(&m_Assets.font));
     Text_SetFallback(M_LabelFallback);
     MUST(M_LoadAssets(files));
+    MUST(Translator_Apply(m_Translation, Arena_Allocator(&m_Arena), &m_Assets));
+    Translation_WarnUnused(m_Translation);
     TEXT_GLYPH bomb_glyph;
-    MUST(FontAssets_LoadTramGlyph(&m_Program.display.font, 'V', &bomb_glyph));
+    MUST(FontAssets_LoadTramGlyph(&m_Assets.font, 'V', &bomb_glyph));
     Gameplay_Init(&bomb_glyph);
     PMD_EFFECTS *effect_bank;
     MUST(Data_LoadEffects(files, Arena_Allocator(&m_Arena), &effect_bank));
@@ -313,7 +314,7 @@ static void M_Shutdown(void)
     }
     Present_Shutdown();
     Text_SetFallback(nullptr);
-    FontAssets_Free(&m_Program.display.font);
+    FontAssets_Free(&m_Assets.font);
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     PmdOutput_Close(m_Program.audio.output);
     m_Program.audio.output = nullptr;

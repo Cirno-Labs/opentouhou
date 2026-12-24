@@ -17,6 +17,9 @@
 
 #include <string.h>
 
+// The text RAM column of the dialogue box lines.
+#define M_TEXT_COLUMN 14
+
 typedef enum {
     DIALOGUE_INPUT,
     DIALOGUE_FRAME,
@@ -32,8 +35,7 @@ static void M_Wipe(const DIALOGUE_RENDER *const render)
 {
     for (uint16_t line = 0; line < 2; line++) {
         Text_PutText(
-            DIALOGUE_TEXT_COLUMN, 21 + line, &render->assets->blank, UINT16_MAX,
-            0xe1);
+            M_TEXT_COLUMN, 21 + line, &render->assets->blank, UINT16_MAX, 0xe1);
     }
 }
 
@@ -77,9 +79,7 @@ static void M_Text(
         render->show_continues && box == render->continued_box && line == 0
         ? &render->continued_line
         : &render->assets->boxes[box].lines[line];
-    // A full line shows whole, so an overlay line past 36 cells shows too.
-    const uint16_t shown = bytes == 36 ? UINT16_MAX : bytes;
-    Text_PutText(DIALOGUE_TEXT_COLUMN, 21 + line, text, shown, 0xe1);
+    Text_PutText(M_TEXT_COLUMN, 21 + line, text, bytes, 0xe1);
 }
 
 static DIALOGUE_RESULT M_NextInput(DIALOGUE *const dialogue)
