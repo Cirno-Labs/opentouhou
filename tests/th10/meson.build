@@ -257,6 +257,7 @@ th10_tests = {
     },
     'th10/spell_card': {
       'sources': th10_data + [
+        'th10_anm_builder.c',
         'th10_ecl_builder.c',
         'fakes/item_pool.c',
         'fakes/player.c',

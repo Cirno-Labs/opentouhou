@@ -78,9 +78,10 @@ static const M_STAGE_SCRIPTS m_StageScripts[STAGE_COUNT] = {
 // Holds the Extra stage's scripts before M_EXTRA_PROGRESS.
 static const M_STAGE_SCRIPTS m_ExtraFirstScripts = { 38, -1, 40 };
 
-// Holds the effect of stage 1's first two cards.
-#define M_STAGE_1_FIRST_EFFECT 14
-#define M_STAGE_1_FIRST_CARDS 2
+// Holds the effect of stage 1's cards from the third on, and how many
+// cards come before it.
+#define M_STAGE_1_LATER_EFFECT 14
+#define M_STAGE_1_EARLY_CARDS 2
 
 static SPELL_CARD m_Card;
 static CHAIN_ELEM m_CalcElem;
@@ -161,8 +162,8 @@ static void M_StartBackground(void)
     }
     int32_t effect = scripts->effect;
     if (g_Session->run.stage == STAGE_1
-        && m_Card.card < M_STAGE_1_FIRST_CARDS) {
-        effect = M_STAGE_1_FIRST_EFFECT;
+        && m_Card.card >= M_STAGE_1_EARLY_CARDS) {
+        effect = M_STAGE_1_LATER_EFFECT;
     }
     M_Spawn(slot, effect);
 }
