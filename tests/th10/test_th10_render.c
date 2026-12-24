@@ -157,6 +157,24 @@ TEST(layers_draw_through_the_stage_their_element_selects)
     M_Teardown();
 }
 
+// Layer 14 drops the shake that moves the play area's sprites before it
+// draws, as the original does (0x00448740).
+TEST(layer_14_draws_without_the_shake)
+{
+    M_Setup("unshaken");
+    M_Spawn(ANM_SPAWN_PRIMARY_BACK, 13);
+    M_Spawn(ANM_SPAWN_PRIMARY_BACK, 14);
+    Render_GetCamera(RENDER_STAGE_PLAY_AREA)->origin = (VEC2) { 0.0f, 9.0f };
+    Render_SetShake((VEC2) { 0.0f, 9.0f });
+    M_RunFrame();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
+    const float shaken = GfxRecorder_Quad(0)->vertices[0].position.y;
+    const float still = GfxRecorder_Quad(1)->vertices[0].position.y;
+    CHECK(shaken - still == 9.0f);
+    CHECK(Render_GetCamera(RENDER_STAGE_PLAY_AREA)->origin.y == 0.0f);
+    M_Teardown();
+}
+
 TEST(world_quads_take_the_fog_of_their_camera_while_it_is_on)
 {
     M_Setup("fog");
