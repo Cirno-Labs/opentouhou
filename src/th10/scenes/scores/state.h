@@ -26,6 +26,25 @@ typedef enum {
     SCORES_PHASE_LEAVE = 3,
 } SCORES_PHASE;
 
+// Names the phases of the name entry over the title after the ending,
+// kept in g_Menu's phase, as the original's.
+typedef enum {
+    SCORES_NAME_OPEN = 0,
+    SCORES_NAME_WAIT = 1,
+    SCORES_NAME_EDIT = 2,
+    SCORES_NAME_LEAVE = 3,
+} SCORES_NAME_PHASE;
+
+// Names the phases of the replay save over the title, kept in g_Menu's
+// phase, as the original's.
+typedef enum {
+    SCORES_SAVE_PHASE_OPEN = 0,
+    SCORES_SAVE_PHASE_WAIT = 1,
+    SCORES_SAVE_PHASE_SLOTS = 2,
+    SCORES_SAVE_PHASE_NAME = 3,
+    SCORES_SAVE_PHASE_LEAVE = 4,
+} SCORES_SAVE_PHASE;
+
 // Names the steps of the replay save.
 typedef enum {
     SCORES_SAVE_SLOTS, // the cursor picks one of the numbered slots
@@ -60,7 +79,9 @@ typedef struct {
     LAST_NAME last_name;
     SCORES_SAVE_STEP save_step;
     int32_t wait; // the calcs that the step waits before it takes input
-    bool over_title; // the replay save opened over the title after a clear
+    // The name entry and the replay save opened over the title after a
+    // clear.
+    bool over_title;
     SCORES_WRAP slot; // the numbered replay slot under the cursor
 } SCORES_BOARD;
 
@@ -87,8 +108,11 @@ extern const SCENE_STRATEGY g_SceneScores;
 // the list of its shot and difficulty with the date of th10/saves. A score
 // that reaches the list takes a name of up to eight characters on the grid
 // from the 11th calc on; the name typed becomes the last name. Then
-// notifies SCENE_EVENT_RESUME_GAME over the game over, or SCENE_EVENT_DONE
-// when it replaced the ending.
+// notifies SCENE_EVENT_RESUME_GAME. Over the title after the ending, it
+// runs as the title's MENU_SCREEN_NAME_ENTRY, by SCORES_NAME_PHASE: its
+// music and pages, input from the 9th calc on, and 6 calcs to close, after
+// which it leaves the title at MENU_SCREEN_REPLAY_SAVE and notifies
+// SCENE_EVENT_DONE.
 extern const SCENE_STRATEGY g_SceneScoreEntry;
 
 // Runs the replay save at calc priority 1 and draw priority 46, over the

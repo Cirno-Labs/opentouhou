@@ -465,7 +465,7 @@ static CHAIN_STATUS M_Update(void)
     if (M_Run() == M_STEP_END) {
         ending->ended = true;
         const bool replay = g_Session->run.in_replay;
-        Scene_Notify(replay ? SCENE_EVENT_DONE : SCENE_EVENT_ENTER_SCORE);
+        Scene_Notify(replay ? SCENE_EVENT_DONE : SCENE_EVENT_ENTER_NAME);
         return CHAIN_CONTINUE;
     }
     ending->frames++;
