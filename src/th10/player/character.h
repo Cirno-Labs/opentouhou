@@ -155,6 +155,10 @@ RESULT Player_Register(void);
 // marker.
 void Player_StartStage(void);
 
+// Runs the player's sprite for one frame and nothing else, as the
+// original's calc that ends a stage runs it before the next stage loads.
+void Player_StepSprite(void);
+
 // Keeps the player's state in snapshot, as a recording does at a stage
 // start.
 void Player_TakeSnapshot(PLAYER_SNAPSHOT *snapshot);
