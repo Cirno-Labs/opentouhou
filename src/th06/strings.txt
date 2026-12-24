@@ -1,0 +1,70 @@
+# The text of th06 that the player sees, one KEY<TAB>text per line.
+# A mod replaces some of it with an opentouhou/strings.txt of its own.
+# A replacement of a printf format keeps its conversions.
+
+# The play screen.
+SPELL_BONUS_NOTICE	Spell Card Bonus!
+ASCII_BONUS_FORMAT	BONUS %8d
+
+# The score list.
+SHOT_NAME_REIMU_A	博麗 霊夢 (霊)
+SHOT_NAME_REIMU_B	博麗 霊夢 (夢)
+SHOT_NAME_MARISA_A	霧雨 魔理沙 (魔)
+SHOT_NAME_MARISA_B	霧雨 魔理沙 (恋)
+SHOT_TYPE_REIMU_A	ReimuA 
+SHOT_TYPE_REIMU_B	ReimuB 
+SHOT_TYPE_MARISA_A	MarisaA
+SHOT_TYPE_MARISA_B	MarisaB
+RESULT_DIFFICULTY_EASY	     Easy
+RESULT_DIFFICULTY_NORMAL	   Normal
+RESULT_DIFFICULTY_HARD	     Hard
+RESULT_DIFFICULTY_LUNATIC	  Lunatic
+RESULT_DIFFICULTY_EXTRA	    Extra
+RESULT_RANK	%2d
+RESULT_SCORE	%8s %9d(%d)
+RESULT_SCORE_EXTRA	%8s %9d(1)
+RESULT_SCORE_CLEAR	%8s %9d(C)
+RESULT_CLEAR_LABEL	(C)
+RESULT_UNKNOWN_SPELL_CARD	？？？？？
+REPLAY_SAVE_HEADER	No.   Name     Date     Player Score
+REPLAY_SAVE_SLOT	No.%.2d %8s %8s %7s %9d
+REPLAY_SAVE_EMPTY	No.%.2d -------- --/--/-- -------         0
+
+# The title menus.
+MENU_REPLAY_HEADER	No.   Name      Date     Player   Rank
+MENU_REPLAY	%s %8s  %8s %7s  %7s
+MENU_STAGE_HEADER	Stage  LastScore
+MENU_STAGE	%s %9d
+MENU_STAGE_EMPTY	%s ---------
+MENU_STAGE_1	Stage1
+MENU_STAGE_2	Stage2
+MENU_STAGE_3	Stage3
+MENU_STAGE_4	Stage4
+MENU_STAGE_5	Stage5
+MENU_STAGE_6	Stage6
+MENU_STAGE_EXTRA	Extra 
+MENU_SHOT_TYPE_REIMU_A	ReimuA 
+MENU_SHOT_TYPE_REIMU_B	ReimuB 
+MENU_SHOT_TYPE_MARISA_A	MarisaA
+MENU_SHOT_TYPE_MARISA_B	MarisaB
+MENU_DIFFICULTY_EASY	Easy   
+MENU_DIFFICULTY_NORMAL	Normal 
+MENU_DIFFICULTY_HARD	Hard   
+MENU_DIFFICULTY_LUNATIC	Lunatic
+MENU_DIFFICULTY_EXTRA	Extra  
+
+# The player and difficulty select.
+MENU_PRACTICE_SCORE	STAGE %d  %.9d
+
+# The play screen.
+SONG_NAME_FORMAT	♪%s
+STAGE_LABEL	STAGE %d
+STAGE_LABEL_FINAL	FINAL STAGE
+STAGE_LABEL_EXTRA	EXTRA STAGE
+STAGE_LABEL_DEMO	 DEMO PLAY
+
+# The bomb spell cards.
+BOMB_NAME_REIMU_A	霊符「夢想封印」
+BOMB_NAME_REIMU_B	夢符「封魔陣」
+BOMB_NAME_MARISA_A	魔符「スターダストレヴァリエ」
+BOMB_NAME_MARISA_B	恋符「マスタースパーク」

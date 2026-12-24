@@ -6,6 +6,7 @@
 #include "tests/test_dir.h"
 #include "tests/test_engine_file.h"
 #include "tests/test_fonts.h"
+#include "tests/test_strings.h"
 #include "tests/th06/anm_builder.h"
 #include "tests/th06/fakes/fake.h"
 #include "tests/th06/th06_data.h"
@@ -23,7 +24,6 @@
 #include "th06/scenes/scores.h"
 #include "th06/session.h"
 #include "th06/sound.h"
-#include "th06/strings.h"
 
 #include "core/base/memory.h"
 #include "core/host.h"
@@ -759,7 +759,7 @@ TEST(entry_columns_keep_the_clear_label_outside_a_ten_digit_score)
     SESSION session = *g_Session;
     session.run.game_cleared = true;
     Session_Restore(&session);
-    g_Strings[STRING_RESULT_CLEAR_LABEL] = "(Done)";
+    TestStrings_Load("RESULT_CLEAR_LABEL\t(Done)\n");
     M_Begin(SCENE_SCORE_ENTRY);
     M_Run(2);
     Gfx_BeginTick((GFX_COLOR) {});
@@ -780,6 +780,7 @@ TEST(entry_columns_keep_the_clear_label_outside_a_ten_digit_score)
         found++;
     }
     CHECK_EQ_INT(found, 1);
+    TestStrings_Load(nullptr);
     M_TeardownText();
 }
 

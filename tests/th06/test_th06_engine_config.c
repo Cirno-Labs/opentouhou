@@ -1,41 +1,10 @@
 #include "tests/test.h"
 #include "tests/test_engine_file.h"
 #include "th06/engine_config.h"
-#include "th06/strings.h"
 
 static void M_Load(const char *const text)
 {
     TestEngineFile_Load(EngineConfig_Load, text);
-}
-
-TEST(strings_replace_the_string_table_until_freed)
-{
-    M_Load(
-        "{strings: {"
-        "  MENU_DIFFICULTY_EASY: ' Easy  ',"
-        "  STAGE_LABEL: 'Stage\\t%d\\\\',"
-        "}}");
-    CHECK_EQ_STR(g_Strings[STRING_MENU_DIFFICULTY_EASY], " Easy  ");
-    CHECK_EQ_STR(g_Strings[STRING_STAGE_LABEL], "Stage\t%d\\");
-    CHECK_EQ_STR(g_Strings[STRING_MENU_DIFFICULTY_HARD], "Hard   ");
-    EngineConfig_Free();
-    CHECK_EQ_STR(g_Strings[STRING_MENU_DIFFICULTY_EASY], "Easy   ");
-    CHECK_EQ_STR(g_Strings[STRING_STAGE_LABEL], "STAGE %d");
-}
-
-TEST(a_string_that_takes_other_arguments_keeps_the_original)
-{
-    M_Load("{strings: {STAGE_LABEL: 'Stage %s'}}");
-    CHECK_EQ_STR(g_Strings[STRING_STAGE_LABEL], "STAGE %d");
-    EngineConfig_Free();
-}
-
-// thcrap's markup "<s$%s$>" leaves the plain text without the conversion.
-TEST(a_string_whose_markup_dropped_a_conversion_keeps_the_original)
-{
-    M_Load("{strings: {SONG_NAME_FORMAT: ' hidden'}}");
-    CHECK_EQ_STR(g_Strings[STRING_SONG_NAME_FORMAT], "♪%s");
-    EngineConfig_Free();
 }
 
 TEST(text_objects_take_their_keys)

@@ -141,6 +141,22 @@ test_host_fake = static_library(
   build_by_default: false,
 ).extract_all_objects(recursive: false)
 
+# Each game's strings.txt, embedded as g_TestStringsFile, for the tests
+# that read it: each game's test_strings.c and thcrap/game_strings.
+test_strings_files = {}
+foreach name, game : games
+  if 'strings' in game
+    test_strings_files += {
+      name: custom_target(
+        'test_' + name + '_strings_file',
+        input: game['strings'],
+        output: 'test_' + name + '_strings_file.c',
+        command: [python3, embed_binary, '@OUTPUT@', 'g_TestStringsFile', '@INPUT@'],
+      ),
+    }
+  endif
+endforeach
+
 # Each game's tests compile their extra sources once, into the library
 # thNN_test_objects of their directory, so a test's c_args reach only its
 # own test_<part>.c.
