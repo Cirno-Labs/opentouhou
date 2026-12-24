@@ -6,17 +6,8 @@
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
-#include "core/base/log.h"
-#include "core/base/memory.h"
-#include "pc98/zun/glyphs.h"
 
-#include <stdio.h>
 #include <string.h>
-
-#define M_KEY_SIZE 32
-#define M_MUSIC_COMMENTS_PATH "music.txt"
-// The bytes of a dialogue box line, and the cells that its blank clears.
-#define M_DIALOGUE_LINE_BYTES 36
 
 static RESULT M_Text(
     const char *const text, const TEXT_FONT *const font,
@@ -32,74 +23,6 @@ static RESULT M_Text(
     Reader_Close(&reader);
     Mem_Free(bytes);
     return result;
-}
-
-// Loads the text RAM glyphs of overlay text, one per code point, at most
-// cells wide, as FontAssets_LoadTramCharacter does. Each glyph's source end
-// counts the cells up to it, so the reveal steps as for CP932 bytes. Returns
-// the cells that the glyphs take.
-static size_t M_LoadOverrideTram(
-    const TEXT_FONT *const font, const char *text, const size_t cells,
-    const ALLOCATOR *const allocator, FONTS_TRAM_TEXT *const out,
-    TEXT_GLYPH **const graphics)
-{
-    *out = (FONTS_TRAM_TEXT) {};
-    const size_t length = strlen(text);
-    if (length == 0) {
-        return 0;
-    }
-    FONTS_TRAM_GLYPH *const glyphs =
-        Allocator_Alloc(allocator, Mem_ArrSize(length, sizeof(*glyphs)));
-    if (graphics != nullptr) {
-        *graphics =
-            Allocator_Alloc(allocator, Mem_ArrSize(length, sizeof(**graphics)));
-    }
-    size_t count = 0;
-    size_t used = 0;
-    for (size_t offset = 0; offset < length;) {
-        const size_t size =
-            Glyphs_CharacterSize(&text[offset], length - offset);
-        TEXT_GLYPH glyph;
-        FontAssets_LoadTramCharacter(font, &text[offset], size, &glyph);
-        offset += size;
-        if (used + glyph.advance / 8u > cells) {
-            LOG_WARNING("Overlay text is clipped at %zu cells", cells);
-            break;
-        }
-        used += glyph.advance / 8u;
-        glyphs[count] = (FONTS_TRAM_GLYPH) {
-            .full = glyph,
-            .partial = glyph,
-            .source_end = (uint16_t)used,
-        };
-        if (graphics != nullptr) {
-            (*graphics)[count] = glyph;
-        }
-        count++;
-    }
-    *out = (FONTS_TRAM_TEXT) { glyphs, (int32_t)count };
-    return used;
-}
-
-// Loads overlay text as graphics and text RAM glyphs, one per code point,
-// as M_LoadOverrideTram does, with no width limit.
-static void M_LoadOverride(
-    const TEXT_FONT *const font, const char *const text,
-    const ALLOCATOR *const allocator, FONTS_TEXT *const out)
-{
-    TEXT_GLYPH *graphics = nullptr;
-    M_LoadOverrideTram(font, text, SIZE_MAX, allocator, &out->tram, &graphics);
-    out->glyphs = graphics;
-    out->count = out->tram.count;
-}
-
-// Returns the overlay text keyed "<record>", or nullptr.
-static const char *M_FindRecord(
-    const TEXT_OVERLAY *const overlay, const size_t record)
-{
-    char key[M_KEY_SIZE];
-    snprintf(key, sizeof(key), "%zu", record);
-    return TextOverlay_Find(overlay, key);
 }
 
 static void M_FreeText(
@@ -206,8 +129,7 @@ RESULT Scripts_LoadBonusLabels(
 
 static RESULT M_Boxes(
     READER *const reader, const TEXT_FONT *const font,
-    const TEXT_OVERLAY *const overlay, DIALOGUE_ASSETS *const out,
-    size_t *const widest)
+    DIALOGUE_ASSETS *const out)
 {
     const size_t size = Reader_Remaining(reader);
     FAIL_IF(size % 80 != 0 || size > 64 * 80, "Invalid dialogue text length");
@@ -218,21 +140,9 @@ static RESULT M_Boxes(
     }
     for (uint8_t box = 0; box < out->count; box++) {
         for (size_t line = 0; line < 2; line++) {
-            FONTS_TRAM_TEXT *const text = &out->boxes[box].lines[line];
-            char key[M_KEY_SIZE];
-            snprintf(key, sizeof(key), "%u.%zu", (unsigned)box, line);
-            const char *const override = TextOverlay_Find(overlay, key);
-            if (override != nullptr) {
-                Reader_Skip(reader, M_DIALOGUE_LINE_BYTES);
-                const size_t cells = M_LoadOverrideTram(
-                    font, override, DIALOGUE_LINE_CELLS, &out->allocator, text,
-                    nullptr);
-                *widest = cells > *widest ? cells : *widest;
-            } else {
-                MUST(FontAssets_ReadTramText(
-                    reader, M_DIALOGUE_LINE_BYTES, font, &out->allocator,
-                    text));
-            }
+            MUST(FontAssets_ReadTramText(
+                reader, 36, font, &out->allocator,
+                &out->boxes[box].lines[line]));
             Reader_Skip(reader, 4);
         }
     }
@@ -246,26 +156,18 @@ static RESULT M_LoadDialogue(
     char path[] = "stage0.txt";
     path[5] += stage;
     READER reader;
-    TEXT_OVERLAY *overlay = nullptr;
-    MUST(TextOverlay_Load(files, path, &g_HeapAllocator, &overlay));
-    // The blank clears the widest line, as 36 cells clear a field.
-    size_t widest = M_DIALOGUE_LINE_BYTES;
-    RESULT boxes = Vfs_Open(files, path, VFS_IN_MEMORY, &reader);
-    if (IS_OK(boxes)) {
-        boxes = M_Boxes(&reader, font, overlay, out, &widest);
-        Reader_Close(&reader);
-    }
-    TextOverlay_Free(overlay);
+    MUST(Vfs_Open(files, path, VFS_IN_MEMORY, &reader));
+    const RESULT boxes = M_Boxes(&reader, font, out);
+    Reader_Close(&reader);
     MUST(boxes);
-    uint8_t blank[DIALOGUE_LINE_CELLS + 1];
-    const size_t blank_size = (widest + 1) / 2 * 2;
-    for (size_t i = 0; i < blank_size; i += 2) {
+    uint8_t blank[36];
+    for (size_t i = 0; i < sizeof(blank); i += 2) {
         blank[i] = 0x81;
         blank[i + 1] = 0x40;
     }
-    Reader_OpenBuffer(&reader, blank, blank_size, nullptr);
+    Reader_OpenBuffer(&reader, blank, sizeof(blank), nullptr);
     const RESULT text = FontAssets_ReadTramText(
-        &reader, blank_size, font, &out->allocator, &out->blank);
+        &reader, sizeof(blank), font, &out->allocator, &out->blank);
     Reader_Close(&reader);
     MUST(text);
     MUST(Vfs_Open(files, "miko_k.mpn", VFS_IN_MEMORY, &reader));
@@ -424,9 +326,8 @@ RESULT Scripts_LoadDialogueScripts(
 }
 
 RESULT Scripts_LoadEndingStory(
-    READER *const reader, const TEXT_OVERLAY *const overlay,
-    const TEXT_FONT *const font, const ALLOCATOR *const allocator,
-    ENDING_TEXT_SCRIPT *const out)
+    READER *const reader, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, ENDING_TEXT_SCRIPT *const out)
 {
     *out = (ENDING_TEXT_SCRIPT) {};
     MUST(Reader_Result(reader));
@@ -439,12 +340,6 @@ RESULT Scripts_LoadEndingStory(
         Allocator_AllocZ(allocator, count * sizeof(*lines));
     for (size_t i = 0; i < count; i++) {
         READER field = Reader_Slice(reader, 46);
-        const char *const override = M_FindRecord(overlay, i);
-        if (override != nullptr) {
-            Reader_Close(&field);
-            M_LoadOverride(font, override, allocator, &lines[i]);
-            continue;
-        }
         const RESULT result = FontAssets_ReadGlyphs(
             &field, ENDING_TEXT_LINE_BYTES, font, allocator, &lines[i]);
         Reader_Close(&field);
@@ -455,8 +350,7 @@ RESULT Scripts_LoadEndingStory(
 }
 
 RESULT Scripts_LoadEndingVerdict(
-    READER *const story, READER *const titles,
-    const TEXT_OVERLAY *const overlay, const TEXT_FONT *const font,
+    READER *const story, READER *const titles, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, ENDING_TEXT_SCRIPT *const out)
 {
     *out = (ENDING_TEXT_SCRIPT) {};
@@ -476,11 +370,6 @@ RESULT Scripts_LoadEndingVerdict(
     }
     FONTS_TEXT *const lines = Allocator_AllocZ(allocator, 12 * sizeof(*lines));
     for (size_t i = 0; i < 12 && IS_OK(result); i++) {
-        const char *const override = M_FindRecord(overlay, i);
-        if (override != nullptr) {
-            M_LoadOverride(font, override, allocator, &lines[i]);
-            continue;
-        }
         READER string;
         Reader_OpenBuffer(&string, bytes + i * 46, size + 1 - i * 46, nullptr);
         result = FontAssets_ReadGlyphs(
@@ -633,27 +522,14 @@ RESULT Scripts_LoadMusicComments(
     const size_t lines_per_track, FONTS_TEXT *const out)
 {
     READER comments;
-    MUST(Vfs_Open(files, M_MUSIC_COMMENTS_PATH, VFS_STREAM, &comments));
-    TEXT_OVERLAY *overlay = nullptr;
-    RESULT result = TextOverlay_Load(
-        files, M_MUSIC_COMMENTS_PATH, &g_HeapAllocator, &overlay);
+    MUST(Vfs_Open(files, "music.txt", VFS_STREAM, &comments));
+    RESULT result = OK;
     for (size_t i = 0; i < track_count * lines_per_track && IS_OK(result);
          i++) {
         READER field = Reader_Slice(&comments, 42);
-        char key[M_KEY_SIZE];
-        snprintf(
-            key, sizeof(key), "%zu.%zu", i / lines_per_track,
-            i % lines_per_track);
-        const char *const override = TextOverlay_Find(overlay, key);
-        if (override != nullptr) {
-            M_LoadOverride(font, override, allocator, &out[i]);
-        } else {
-            result =
-                FontAssets_ReadGlyphs(&field, 40, font, allocator, &out[i]);
-        }
+        result = FontAssets_ReadGlyphs(&field, 40, font, allocator, &out[i]);
         Reader_Close(&field);
     }
-    TextOverlay_Free(overlay);
     Reader_Close(&comments);
     return result;
 }

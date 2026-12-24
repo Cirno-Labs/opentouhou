@@ -536,18 +536,6 @@ if build_games
   )
 
   test(
-    'core/text/text_overlay',
-    executable(
-      'test_text_overlay',
-      'test_text_overlay.c',
-      implicit_include_directories: false,
-      link_with: [core_text_overlay_lib, core_vfs_lib, core_io_lib, core_base_lib],
-      dependencies: [test_deps],
-    ),
-    suite: 'unit',
-  )
-
-  test(
     'core/archive',
     executable(
       'test_archive',

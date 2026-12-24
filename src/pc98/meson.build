@@ -91,14 +91,6 @@ pc98_zun_glyphs_lib = static_library(
   dependencies: [core_dep],
 )
 
-pc98_zun_text_runs_lib = static_library(
-  'pc98_zun_text_runs',
-  'zun/text_runs.c',
-  implicit_include_directories: false,
-  dependencies: [core_dep],
-  link_with: [core_text_overlay_lib, pc98_zun_glyphs_lib],
-)
-
 pc98_zun_math16_lib = static_library(
   'pc98_zun_math16',
   'zun/math16.c',

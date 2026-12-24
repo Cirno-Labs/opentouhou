@@ -30,6 +30,7 @@ th02_tests = [
   {'name': 'performance'},
   {'name': 'background'},
   {'name': 'dialogue', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'fakes': ['background', 'playfield', 'player', 'score']},
+  {'name': 'translator', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep']},
   {'name': 'stage', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'fakes': ['background', 'enemy_pool', 'playfield']},
   {'name': 'effect_pool', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'fakes': ['playfield', 'pc98/zun/random']},
   {'name': 'bomb_assets', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'sprites': true},

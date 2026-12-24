@@ -42,36 +42,20 @@ static RESULT M_LoadText(
     const ALLOCATOR *const allocator, ENDING_TEXT_SCRIPT *const story,
     ENDING_TEXT_SCRIPT *const verdict)
 {
-    static const char titles_path[] = "end3.txt";
-    TEXT_OVERLAY *story_overlay = nullptr;
-    TEXT_OVERLAY *titles_overlay = nullptr;
-    READER reader = {};
-    READER titles = {};
-    RESULT result =
-        TextOverlay_Load(files, path, &g_HeapAllocator, &story_overlay);
-    if (IS_OK(result)) {
-        result = TextOverlay_Load(
-            files, titles_path, &g_HeapAllocator, &titles_overlay);
-    }
-    if (IS_OK(result)) {
-        result = Vfs_Open(files, path, VFS_STREAM, &reader);
-    }
-    if (IS_OK(result)) {
-        result = Scripts_LoadEndingStory(
-            &reader, story_overlay, font, allocator, story);
-    }
-    if (IS_OK(result)) {
-        result = Vfs_Open(files, titles_path, VFS_STREAM, &titles);
-    }
+    READER reader;
+    MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
+    RESULT result = Scripts_LoadEndingStory(&reader, font, allocator, story);
     if (IS_OK(result)) {
         Reader_Seek(&reader, 0);
-        result = Scripts_LoadEndingVerdict(
-            &reader, &titles, titles_overlay, font, allocator, verdict);
+        READER titles;
+        result = Vfs_Open(files, "end3.txt", VFS_STREAM, &titles);
+        if (IS_OK(result)) {
+            result = Scripts_LoadEndingVerdict(
+                &reader, &titles, font, allocator, verdict);
+            Reader_Close(&titles);
+        }
     }
-    Reader_Close(&titles);
     Reader_Close(&reader);
-    TextOverlay_Free(titles_overlay);
-    TextOverlay_Free(story_overlay);
     return result;
 }
 

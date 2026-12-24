@@ -2,9 +2,9 @@
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
+#include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/text/font_registry.h"
-#include "pc98/zun/glyphs.h"
 
 #include <string.h>
 
@@ -91,9 +91,8 @@ static uint16_t M_AnkRow(
 // Resolves the cells that text RAM shows for word, and for a wide word
 // word | 0x80 after it, with nothing to their left. A wide word with a
 // zero column reads as two ANK bytes. JIS rows 0x29 to 0x2b show their
-// left half in both cells. Returns whether the font has the cells; a word
-// that it lacks resolves blank.
-static bool M_TramGlyph(
+// left half in both cells.
+static void M_TramGlyph(
     const FONT_ROM *const rom, const uint16_t word, const bool wide,
     TEXT_GLYPH *const out)
 {
@@ -105,13 +104,13 @@ static bool M_TramGlyph(
                 out->rows[y] |= M_AnkRow(rom, (uint8_t)(word | 0x80), y) >> 8;
             }
         }
-        return true;
+        return;
     }
     const uint16_t code = word & 0x7f7f;
     const uint16_t jis = (uint16_t)((((code & 255) + 0x20) << 8) | (code >> 8));
     const uint16_t *const rows = FontRom_Cell(rom, jis, true);
     if (rows == nullptr) {
-        return false;
+        return;
     }
     const uint8_t row = code & 127;
     const bool half = row >= 9 && row < 12;
@@ -119,23 +118,6 @@ static bool M_TramGlyph(
         const uint16_t left = rows[y] & 0xff00;
         out->rows[y] = half ? left | (left >> 8) : rows[y];
     }
-    return true;
-}
-
-// Loads the text RAM cells of one CP932 character, for Glyphs_LoadCharacter.
-static RESULT M_LoadTramCharacter(
-    const FONT_ROM *const rom, const uint8_t lead, const uint8_t trail,
-    const bool wide, GLYPH *const out)
-{
-    const uint16_t word = wide ? M_TramCode(lead, trail) : lead;
-    TEXT_GLYPH glyph;
-    FAIL_IF(
-        !M_TramGlyph(rom, word, wide, &glyph),
-        "The font ROM has no cell for CP932 %02X%02X", lead, trail);
-    memcpy(out->rows, glyph.rows, sizeof(out->rows));
-    out->selector = word;
-    out->advance = glyph.advance;
-    return OK;
 }
 
 static void M_ResolveTram(
@@ -194,29 +176,40 @@ static uint16_t M_Jis(const uint8_t lead, const uint8_t trail)
     return (row << 8) | column;
 }
 
+// The JIS code that the graphics font shows for the CP932 character at
+// bytes.
+static uint16_t M_GraphicsJis(const uint8_t *const bytes)
+{
+    const uint8_t first = bytes[0];
+    if (Cp932_IsLeadByte(first)) {
+        return M_Jis(first, bytes[1]);
+    }
+    if (first >= 0xa1 && first <= 0xdf) {
+        return first + 0x2980;
+    }
+    if ((first >= 0x21 && first <= 0x7e) || first == 0xa0) {
+        return first + 0x2900;
+    }
+    return 0x2b21;
+}
+
+static uint16_t M_GraphicsSelector(const uint16_t jis)
+{
+    return (uint16_t)(((uint8_t)((jis >> 8) - 0x20) << 8) | (jis & 255));
+}
+
 static RESULT M_ResolveGraphics(
     const FIELD *const field, const TEXT_FONT *const font,
     CACHED_GLYPH *const cached)
 {
     size_t offset = 0;
     for (size_t i = 0; i < field->count; i++) {
-        const uint8_t first = field->bytes[offset];
-        const bool wide = Cp932_IsLeadByte(first);
-        uint16_t jis;
-        if (wide) {
-            jis = M_Jis(first, field->bytes[offset + 1]);
-        } else if (first >= 0xa1 && first <= 0xdf) {
-            jis = first + 0x2980;
-        } else if ((first >= 0x21 && first <= 0x7e) || first == 0xa0) {
-            jis = first + 0x2900;
-        } else {
-            jis = 0x2b21;
-        }
-        offset += wide ? 2 : 1;
+        const uint8_t *const bytes = &field->bytes[offset];
+        const uint16_t jis = M_GraphicsJis(bytes);
+        offset += Cp932_IsLeadByte(bytes[0]) ? 2 : 1;
         CACHED_GLYPH *const glyph = &cached[i];
         glyph->wide = !(jis >= 0x2921 && jis <= 0x2b7e);
-        const uint16_t selector =
-            (uint16_t)(((uint8_t)((jis >> 8) - 0x20) << 8) | (jis & 255));
+        const uint16_t selector = M_GraphicsSelector(jis);
         MUST(M_GraphicsRows(font, selector, glyph->rows));
         if (!glyph->wide) {
             for (size_t y = 0; y < 16; y++) {
@@ -225,6 +218,15 @@ static RESULT M_ResolveGraphics(
         }
     }
     return OK;
+}
+
+// Says whether rom has a graphics cell for the CP932 character at bytes.
+static bool M_HasGraphicsCell(const FONT_ROM *const rom, const char *bytes)
+{
+    const uint16_t jis = M_GraphicsJis((const uint8_t *)bytes);
+    const uint32_t address = (uint32_t)M_GraphicsSelector(jis) + 0x2000;
+    return address <= UINT16_MAX
+        && FontRom_Cell(rom, (uint16_t)address, true) != nullptr;
 }
 
 static const TEXT_GLYPH *M_CopyGraphics(
@@ -288,12 +290,45 @@ RESULT FontAssets_ReadGlyphs(
     return result;
 }
 
+char *FontAssets_EncodeText(const TEXT_FONT *const font, const char *const text)
+{
+    static const char blank[] = "\x81\x40";
+    const size_t length = strlen(text);
+    char *const out = Mem_Alloc(Mem_ArrSize(length, 2) + 1);
+    size_t size = 0;
+    for (size_t offset = 0; offset < length;) {
+        size_t bytes = 1;
+        while (offset + bytes < length
+               && ((uint8_t)text[offset + bytes] & 0xc0) == 0x80) {
+            bytes++;
+        }
+        char *encoded = nullptr;
+        const RESULT result = Cp932_Encode(&text[offset], bytes, &encoded);
+        const char *glyph = blank;
+        if (Result_Log(result, LOG_LEVEL_WARNING)) {
+            if (font->rom == nullptr || M_HasGraphicsCell(font->rom, encoded)) {
+                glyph = encoded;
+            } else {
+                LOG_WARNING(
+                    "The font has no glyph for '%.*s'", (int)bytes,
+                    &text[offset]);
+            }
+        }
+        const size_t glyph_size = strlen(glyph);
+        memcpy(&out[size], glyph, glyph_size);
+        size += glyph_size;
+        Mem_Free(encoded);
+        offset += bytes;
+    }
+    out[size] = 0;
+    return out;
+}
+
 RESULT FontAssets_LoadText(
     const TEXT_FONT *const font, const char *const text,
     const ALLOCATOR *const allocator, FONTS_TEXT *const out)
 {
-    char *bytes;
-    MUST(Cp932_Encode(text, strlen(text), &bytes));
+    char *const bytes = FontAssets_EncodeText(font, text);
     const size_t size = strlen(bytes);
     READER reader;
     Reader_OpenBuffer(&reader, (const uint8_t *)bytes, size, nullptr);
@@ -327,17 +362,6 @@ RESULT FontAssets_LoadTramGlyph(
         !FontRom_Glyph(font->rom, code_point, out->rows, &out->advance),
         "Unsupported text font code point");
     return OK;
-}
-
-void FontAssets_LoadTramCharacter(
-    const TEXT_FONT *const font, const char *const character, const size_t size,
-    TEXT_GLYPH *const out)
-{
-    GLYPH glyph;
-    Glyphs_LoadCharacter(
-        font->rom, character, size, M_LoadTramCharacter, &glyph);
-    *out = (TEXT_GLYPH) { .advance = glyph.advance };
-    memcpy(out->rows, glyph.rows, sizeof(out->rows));
 }
 
 RESULT FontAssets_LoadGaiji(const BFNT *const bank, TEXT_GLYPH out[256])

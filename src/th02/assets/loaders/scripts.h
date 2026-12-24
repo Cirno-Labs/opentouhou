@@ -9,7 +9,6 @@
 #include "th02/display/text.h"
 #include "th02/session.h"
 
-#include "core/text/text_overlay.h"
 #include "core/vfs.h"
 
 typedef struct {
@@ -24,11 +23,6 @@ typedef struct {
     FONTS_TRAM_TEXT equals;
     ALLOCATOR allocator;
 } BONUS_ASSETS;
-
-// The text RAM column of the dialogue box lines, and the cells from it to
-// the screen edge, where an overlay line is clipped.
-#define DIALOGUE_TEXT_COLUMN 14
-#define DIALOGUE_LINE_CELLS (TEXT_COLUMNS - DIALOGUE_TEXT_COLUMN)
 
 typedef struct {
     FONTS_TRAM_TEXT lines[2];
@@ -109,12 +103,7 @@ RESULT Scripts_LoadPauseLabels(
 RESULT Scripts_LoadBonusLabels(
     const TEXT_FONT *font, const ALLOCATOR *allocator, BONUS_ASSETS *out);
 
-// Loads up to 64 80-byte boxes; the allocator must free individually. A
-// line of the overlay of stage<n>.txt (core/text/text_overlay), keyed
-// "<box>.<line>" from 0, replaces that box line with one text RAM glyph
-// per code point, clipped at the screen edge. A character that the font
-// lacks shows as a blank fullwidth cell, with a warning, as in
-// pc98/zun/glyphs. The blank clears the widest line, 36 cells at least.
+// Loads up to 64 80-byte boxes; the allocator must free individually.
 RESULT Scripts_LoadDialogue(
     VFS *files, uint8_t stage, const TEXT_FONT *font,
     const ALLOCATOR *allocator, DIALOGUE_ASSETS *out);
@@ -129,32 +118,21 @@ RESULT Scripts_LoadDialogueScripts(
 
 // Loads the music room's per-track comments from music.txt, 42 bytes per
 // line with the first 40 decoded; out holds track_count*lines_per_track
-// entries in track-major order. A line of the overlay of music.txt
-// (core/text/text_overlay), keyed "<track>.<line>" from 0, replaces that
-// comment line, one glyph per code point. A character that the font lacks
-// shows as a blank fullwidth cell, with a warning, as in pc98/zun/glyphs.
+// entries in track-major order.
 RESULT Scripts_LoadMusicComments(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     size_t track_count, size_t lines_per_track, FONTS_TEXT *out);
 
 // Loads 1..100 46-byte text records into a group that outlives the script.
-// A line of overlay (the overlay of end1.txt or end2.txt, or nullptr),
-// keyed "<record>" from 0, replaces that record, one glyph per code point;
-// a character that the font lacks shows as a blank fullwidth cell, with a
-// warning, as in pc98/zun/glyphs.
 RESULT Scripts_LoadEndingStory(
-    READER *reader, const TEXT_OVERLAY *overlay, const TEXT_FONT *font,
-    const ALLOCATOR *allocator, ENDING_TEXT_SCRIPT *out);
+    READER *reader, const TEXT_FONT *font, const ALLOCATOR *allocator,
+    ENDING_TEXT_SCRIPT *out);
 
 // Overlays twelve verdict titles on the story's records, keeping CR/LF and
-// the following bytes up to each terminator, as retail does. A line of
-// overlay (the overlay of end3.txt, or nullptr), keyed "<record>" from 0,
-// replaces that title with its line, one glyph per code point; a character
-// that the font lacks shows as a blank fullwidth cell, with a warning, as
-// in pc98/zun/glyphs.
+// the following bytes up to each terminator, as retail does.
 RESULT Scripts_LoadEndingVerdict(
-    READER *story, READER *titles, const TEXT_OVERLAY *overlay,
-    const TEXT_FONT *font, const ALLOCATOR *allocator, ENDING_TEXT_SCRIPT *out);
+    READER *story, READER *titles, const TEXT_FONT *font,
+    const ALLOCATOR *allocator, ENDING_TEXT_SCRIPT *out);
 
 // Copies the built-in ending labels and difficulty strings into the group.
 RESULT Scripts_LoadEndingLabels(

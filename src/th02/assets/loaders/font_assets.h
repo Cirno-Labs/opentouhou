@@ -44,8 +44,13 @@ RESULT FontAssets_Load(TEXT_FONT *font);
 
 void FontAssets_Free(TEXT_FONT *font);
 
-// Renders UTF-8 text as CP932 with font's graphics cells, failing on
-// unsupported selectors instead of drawing a Unicode substitute.
+// Converts UTF-8 text to CP932. A character that CP932 or font lacks
+// becomes a blank fullwidth space, with a warning. Returns a new string
+// that Mem_Free releases.
+char *FontAssets_EncodeText(const TEXT_FONT *font, const char *text);
+
+// Renders UTF-8 text with font's graphics cells, encoded as
+// FontAssets_EncodeText does.
 RESULT FontAssets_LoadText(
     const TEXT_FONT *font, const char *text, const ALLOCATOR *allocator,
     FONTS_TEXT *out);
@@ -66,13 +71,6 @@ RESULT FontAssets_ReadTramText(
 // Resolves one Unicode code point through text RAM's ANK/JIS selectors.
 RESULT FontAssets_LoadTramGlyph(
     const TEXT_FONT *font, uint32_t code_point, TEXT_GLYPH *out);
-
-// Loads the text RAM glyph of the UTF-8 character of size bytes at
-// character, as text RAM shows its CP932 bytes. A character that CP932 or
-// the font lacks loads as a blank fullwidth space, with a warning, as
-// Glyphs_LoadCharacter (pc98/zun/glyphs) loads it.
-void FontAssets_LoadTramCharacter(
-    const TEXT_FONT *font, const char *character, size_t size, TEXT_GLYPH *out);
 
 // Resolves the 256 two-color 16x16 gaiji in a decoded BFNT bank.
 // Keeps out unchanged if the bank does not have the required geometry.
