@@ -464,11 +464,14 @@ TEST(a_recorded_stage_saves_its_start_and_inputs)
     Replay_Free(file);
     Allocator_Free(&g_HeapAllocator, data, size);
 
-    // A second save counts the inputs again, as the original's does.
+    // A second save counts the inputs again, as the original's does, and
+    // the file still loads, with the samples past the counted inputs.
     uint8_t *const twice = M_Save(&info, &size);
     file = nullptr;
-    CHECK(!Result_Ignore(M_LoadBuffer(twice, size, &file)));
-    CHECK(file == nullptr);
+    CHECK(Result_Log(M_LoadBuffer(twice, size, &file), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(file->stages[STAGE_1].input_count, 62);
+    CHECK_EQ_INT(file->stages[STAGE_1].fps_count, 0);
+    Replay_Free(file);
     Allocator_Free(&g_HeapAllocator, twice, size);
     Replay_Discard();
     Chain_Shutdown();
