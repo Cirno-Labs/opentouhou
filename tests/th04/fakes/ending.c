@@ -90,6 +90,10 @@ RESULT CutsceneAssets_Load(
     return OK;
 }
 
+void CutsceneAssets_LayOut(CUT_SCRIPT *const script)
+{
+}
+
 static void M_OpenCutscene(
     const CUTSCENE_ASSETS *assets, const TEXT_GLYPH gaiji[256])
 {
