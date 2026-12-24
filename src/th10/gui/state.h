@@ -144,9 +144,10 @@ RESULT Gui_LoadStage(void);
 // does (0x00413bc0 from 0x00418190): the frame around the play area once
 // for the run, the stage logo (a practice run spawns a caption instead),
 // the first stage's caption outside replays before any continue, the
-// difficulty caption, which blinks at the top of the play area unless the
-// run retried the stage, and the difficulty label.
-void Gui_StartStage(bool retried);
+// difficulty caption, which blinks at the top of the play area unless a
+// cleared stage led to this one (the original's word 0x00491fc4, which
+// only its next stage mode clears), and the difficulty label.
+void Gui_StartStage(void);
 
 // Sends the caption, and its children, interrupt 1, which ends it, as a
 // next stage starts: the stage clear's, or a spell card's.

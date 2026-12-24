@@ -220,38 +220,40 @@ TEST(the_first_stage_caption_shows_outside_replays_before_a_continue)
     M_Setup("gui_first_stage", 0);
     Session_Extend();
     M_Register();
-    Gui_StartStage(false);
+    Gui_StartStage();
     CHECK(M_HasFirstStageCaption());
     M_Teardown();
     M_Setup("gui_first_stage_replay", 0);
     Session_SetReplay(true);
     M_Register();
-    Gui_StartStage(false);
+    Gui_StartStage();
     CHECK(!M_HasFirstStageCaption());
     M_Teardown();
     M_Setup("gui_first_stage_continue", 0);
     Session_Continue();
     M_Register();
-    Gui_StartStage(false);
+    Gui_StartStage();
     CHECK(!M_HasFirstStageCaption());
     M_Teardown();
 }
 
 // The difficulty caption of a normal run is script 103 of front.anm,
-// which interrupt 3 moves to the top of the play area (0x00413bc0).
-TEST(the_difficulty_caption_blinks_but_after_a_retry)
+// which interrupt 3 moves to the top of the play area (0x00413bc0). A
+// retry shows it again; only a stage switch clears 0x00491fc4.
+TEST(the_difficulty_caption_blinks_but_after_a_cleared_stage)
 {
     M_Setup("gui_difficulty_caption", 0);
     M_Register();
-    Gui_StartStage(false);
+    Gui_StartStage();
     const ANM_VM *const caption = M_FindCaption(102 + DIFFICULTY_NORMAL);
     CHECK(caption != nullptr);
     CHECK_EQ_INT(caption->pending_interrupt, 3);
     CHECK(M_FindCaption(107 + DIFFICULTY_NORMAL) != nullptr);
     M_Teardown();
-    M_Setup("gui_difficulty_caption_retry", 0);
+    M_Setup("gui_difficulty_caption_next_stage", 0);
+    Session_SetStageCleared(true);
     M_Register();
-    Gui_StartStage(true);
+    Gui_StartStage();
     CHECK(M_FindCaption(102 + DIFFICULTY_NORMAL) == nullptr);
     CHECK(M_FindCaption(107 + DIFFICULTY_NORMAL) != nullptr);
     M_Teardown();
@@ -535,7 +537,7 @@ TEST(a_next_stage_keeps_the_stage_clear_caption)
     Gui_EndStage();
     Session_SetStageCleared(true);
     CHECK(Result_Log(Gui_LoadStage(), LOG_LEVEL_ERROR));
-    Gui_StartStage(false);
+    Gui_StartStage();
     CHECK(g_Gui->caption == caption);
     CHECK(Anm_Find(caption) != nullptr);
     // The next stage's first calc ends it, as it ends a spell card's.
