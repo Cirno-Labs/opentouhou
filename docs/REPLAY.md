@@ -32,8 +32,8 @@ playing up to it, such as a boss stage with spare lives: the script's
 `start NAME VALUE` lines set the game's start fields, which the case
 keeps in `[start]`. Each backend's port writes the same values in memory
 at the same point, as the run begins, and never changes a file. th01's
-fields are in [fields.h](../replay/th01/fields.h); its port sets them
-in the resident block before REIIDEN's first instruction, and in the
+fields are in [fields.h](../replay/th01/fields.h); its port sets them in
+the resident block before REIIDEN's first instruction, and in the
 session as native gameplay begins. Its boss_hp and stage_time fields
 differ: the port writes them over the HP that each boss's setup sets and
 the time that each stage's timer starts with, right after the game sets
@@ -42,9 +42,22 @@ them, on both backends. th10's fields, in
 `effect_rng_seed`: both ports set the gameplay RNG and the effects' RNG
 to them as the title starts, in place of 0. The menus draw no gameplay
 value, so a script that plays a replay's keys live from the title,
-started on the seed of the replay's first stage, plays its run. Cases
-that set every field to what the run would have anyway match the cases
-that set none, row for row.
+started on the seed of the replay's first stage, plays its run. Its
+third, `stage_states N`, names the replay slot `replay/th10_NN.rpy`,
+which the case stages: a capture batch stages there the sibling `.rpy`
+of a script that names it. At each stage's first calc the run, still
+live, takes that replay's stage record as the original's playback puts
+it: the player's place, its history, options and focus, and the score,
+power, lives, rank and continues, with the faith, its gauge and the
+RNG's seed only where they differ. The retail port loads the replay with
+the original's own Replay::Load and puts the player through the playback
+branch of its Replay::StartStage. The original records the keys of calcs
+that its playback never runs, such as a slower load of the next stage,
+so a replay's stages part from the keys alone; with its stage states, a
+script of each stage's keys from its first calc follows the replay's run
+through every stage and on into the ending. Cases that set every field
+to what the run would have anyway match the cases that set none, row for
+row.
 
 A run can load thcrap patches above the game's files, such as the
 English translation: `--mods lang_en` on a capture, or the script's

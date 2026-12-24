@@ -139,6 +139,18 @@ RESULT Replay_Register(REPLAY_MODE mode, const char *path);
 // runs 4 calcs a frame. Does nothing without a session.
 void Replay_StartStage(void);
 
+// Raised as Replay_StartStage starts, before recording keeps the stage's
+// state; data is nullptr.
+#define REPLAY_EVENT_STAGE_START "replay/stage_start"
+
+// Puts the state of the session's stage in file into the game, as
+// playback does at the stage's first calc, and leaves recording on: the
+// player's place, its history, options and focus, and the score, power,
+// lives, rank, continues and the extends that the score gave. The faith with
+// its gauge, and the RNG's seed with a new count, change only where they
+// differ. Does nothing when file lacks the stage.
+void Replay_PutStage(const REPLAY_FILE *file);
+
 // Returns whether playback played every input of its stage; false without
 // playback.
 bool Replay_HasPlayedStage(void);

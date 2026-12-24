@@ -21,6 +21,19 @@
 // The spell record's call of it, which reads the keys typed there.
 #define RETAIL_SPELL_RECORD_KEYBOARD_CALL 0x004323c6
 #define RETAIL_UPDATE_KEYBOARD_STATE 0x0044b010
+// The game's two calls of Replay::StartStage, which takes the replay
+// manager in EBX at a stage's first calc: playback puts the stage
+// record's player there, recording keeps the stage's state. The first
+// starts a next stage at the end of its switch, the second any other.
+#define RETAIL_SWITCH_START_STAGE_CALL 0x00418278
+#define RETAIL_START_STAGE_CALL 0x00418477
+#define RETAIL_REPLAY_START_STAGE 0x0042a450
+// Replay::Load, which takes a replay manager in ESI and a file name in the
+// replay folder on the stack, which it pops; it reads the file and points
+// the manager's stage records at its body, and returns 0, or -1 when it
+// cannot read it.
+#define RETAIL_REPLAY_LOAD 0x0042a200
+
 // Title::LoadThread's read of g_Title before it enables the title's
 // update task, its last step.
 #define RETAIL_TITLE_READY_SITE 0x0042ca89
@@ -160,13 +173,50 @@ typedef struct {
     int32_t stage;
     uint8_t pad_3c[0x10];
     int32_t continues;
+    uint8_t pad_50[0x04];
+    int32_t rank;
+    // Counts the extends that the score gave.
+    int32_t score_extends;
 } RETAIL_GLOBALS;
 static_assert(offsetof(RETAIL_GLOBALS, faith_gauge) == 0x10);
 static_assert(offsetof(RETAIL_GLOBALS, character) == 0x24);
 static_assert(offsetof(RETAIL_GLOBALS, difficulty) == 0x30);
 static_assert(offsetof(RETAIL_GLOBALS, stage) == 0x38);
 static_assert(offsetof(RETAIL_GLOBALS, continues) == 0x4c);
+static_assert(offsetof(RETAIL_GLOBALS, rank) == 0x54);
+static_assert(offsetof(RETAIL_GLOBALS, score_extends) == 0x58);
 #define RETAIL_GLOBALS_AT ((const RETAIL_GLOBALS *)0x00474c44)
+#define RETAIL_MUTABLE_GLOBALS_AT ((RETAIL_GLOBALS *)0x00474c44)
+
+// The replay manager's fields that Replay::Load sets and that the playback
+// branch of Replay::StartStage reads: the mode, 1 for playback, and per
+// stage number the pointer to its record. A stage record holds the stage's
+// state, at the offsets of src/th10/replay.c.
+typedef struct {
+    uint8_t pad_00[0x10];
+    int32_t mode;
+    uint8_t pad_14[0x8c];
+    struct {
+        uint8_t pad_00[0x10];
+        const uint8_t *record;
+        uint8_t pad_14[0x10];
+    } stages[8];
+    // Holds the file name at 0x1d4 and the body pointer at 0x1c0.
+    uint8_t pad_1c0[0x140];
+} RETAIL_REPLAY_MANAGER;
+static_assert(offsetof(RETAIL_REPLAY_MANAGER, stages[0].record) == 0xb0);
+static_assert(offsetof(RETAIL_REPLAY_MANAGER, stages[1].record) == 0xd4);
+static_assert(sizeof(RETAIL_REPLAY_MANAGER) == 0x300);
+#define RETAIL_REPLAY_PLAYBACK 1
+#define RETAIL_STAGE_RNG_SEED 0x02
+#define RETAIL_STAGE_SCORE 0x0c
+#define RETAIL_STAGE_POWER 0x10
+#define RETAIL_STAGE_FAITH 0x14
+#define RETAIL_STAGE_FAITH_GAUGE 0x18
+#define RETAIL_STAGE_LIVES 0x1c
+#define RETAIL_STAGE_RANK 0x20
+#define RETAIL_STAGE_CONTINUES 0x1b4
+#define RETAIL_STAGE_SCORE_EXTENDS 0x1b8
 
 // The game, at *0x477810: its update and draw tasks, the stage's timer,
 // and its flags, of which RETAIL_GAME_LOADING is set while its loading
