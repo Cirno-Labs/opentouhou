@@ -18,34 +18,36 @@
 #define M_FAR 1800.0f
 #define M_DEFAULT_FOV MATH_PI_RATIO(1, 6)
 
-// A draw element of the ANM layers: the layer that it draws, and the stage
-// that it selects first, or -1 to draw through the one selected last.
+// A draw element of the ANM layers: the layer that it draws, the stage
+// that it selects first, or -1 to draw through the one selected last, and
+// whether it drops the shake first.
 typedef struct {
     int16_t priority;
     int32_t layer;
     int32_t stage;
+    bool unshaken;
 } M_LAYER_DRAW;
 
 // Layers 17 and 18 are drawn by the modules that use them.
 static const M_LAYER_DRAW m_LayerDraws[] = {
-    { 9, 0, -1 },
-    { 11, 1, -1 },
-    { 13, 2, -1 },
-    { 15, 3, RENDER_STAGE_PLAY_AREA },
-    { 16, 4, -1 },
-    { 17, 5, -1 },
-    { 18, 6, -1 },
-    { 19, 7, -1 },
-    { 21, 8, -1 },
-    { 23, 9, -1 },
-    { 24, 10, -1 },
-    { 26, 11, -1 },
-    { 28, 12, -1 },
-    { 33, 13, -1 },
-    { 36, 14, -1 },
-    { 41, 15, RENDER_STAGE_SCREEN },
-    { 42, 16, RENDER_STAGE_SCREEN },
-    { 45, ANM_LAYER_SECONDARY, RENDER_STAGE_SCREEN },
+    { 9, 0, -1, false },
+    { 11, 1, -1, false },
+    { 13, 2, -1, false },
+    { 15, 3, RENDER_STAGE_PLAY_AREA, false },
+    { 16, 4, -1, false },
+    { 17, 5, -1, false },
+    { 18, 6, -1, false },
+    { 19, 7, -1, false },
+    { 21, 8, -1, false },
+    { 23, 9, -1, false },
+    { 24, 10, -1, false },
+    { 26, 11, -1, false },
+    { 28, 12, -1, false },
+    { 33, 13, -1, false },
+    { 36, 14, -1, true }, // 0x00448740
+    { 41, 15, RENDER_STAGE_SCREEN, false },
+    { 42, 16, RENDER_STAGE_SCREEN, false },
+    { 45, ANM_LAYER_SECONDARY, RENDER_STAGE_SCREEN, false },
 };
 
 typedef struct {
@@ -193,6 +195,13 @@ static CHAIN_STATUS M_UpdateSecondary(void *const arg)
 static CHAIN_STATUS M_DrawLayer(void *const arg)
 {
     const M_LAYER_DRAW *const layer = arg;
+    if (layer->unshaken) {
+        // The original clears the shake and the sprites' origin, so that
+        // this layer and the rest of the frame stand still.
+        m_State.shake = (VEC2) {};
+        m_State.cameras[RENDER_STAGE_PLAY_AREA].origin = (VEC2) {};
+        Render_Select(m_State.selected);
+    }
     if (layer->stage >= 0) {
         Render_Select(layer->stage);
     }
