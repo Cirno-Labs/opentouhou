@@ -9,6 +9,7 @@
 #include "th10/scenes/title.h"
 #include "th10/settings.h"
 #include "th10/sound.h"
+#include "th10/strings.h"
 #include "th10/version.h"
 
 #include "core/base/hook.h"
@@ -50,6 +51,7 @@ static void M_KeepDemos(void)
 static RESULT M_Init(void)
 {
     EngineConfig_Load(Host_GetFiles());
+    MUST(Strings_Load(Host_GetFiles()));
     MUST(Data_Mount());
     MUST(Anm_InitText(g_EngineConfig->text.font));
     Saves_Load();
@@ -89,6 +91,7 @@ static void M_Shutdown(void)
     ReplayFiles_Clear();
     Sound_Shutdown();
     Anm_ShutdownText();
+    Strings_Free();
     EngineConfig_Free();
 }
 

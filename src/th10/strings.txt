@@ -1,0 +1,102 @@
+# The text of th10 that the player sees, one KEY<TAB>text per line.
+# A mod replaces some of it with an opentouhou/strings.txt of its own.
+# A replacement of a printf format keeps its conversions.
+
+# The replay menu, the replay save menu and the score list.
+SHOT_TYPE_REIMU_A	ReimuA 
+SHOT_TYPE_REIMU_B	ReimuB 
+SHOT_TYPE_REIMU_C	ReimuC 
+SHOT_TYPE_MARISA_A	MarisaA
+SHOT_TYPE_MARISA_B	MarisaB
+
+# The replay menu and the score list.
+SHOT_TYPE_MARISA_C	MarisaC
+
+# The replay menu, the replay save menu and the score list.
+DIFFICULTY_EASY	Easy   
+DIFFICULTY_NORMAL	Normal 
+DIFFICULTY_HARD	Hard   
+DIFFICULTY_LUNATIC	Lunatic
+
+# The replay menu and the score list.
+DIFFICULTY_EXTRA	Extra  
+
+# The score list.
+DIFFICULTY_INITIAL_EASY	E
+DIFFICULTY_INITIAL_NORMAL	N
+DIFFICULTY_INITIAL_HARD	H
+DIFFICULTY_INITIAL_LUNATIC	L
+DIFFICULTY_INITIAL_EXTRA	X
+STAGE_TEST	test   
+
+# The player and difficulty select and the replay menu.
+STAGE_1	Stage 1
+
+# The replay menu.
+STAGE_2	Stage 2
+STAGE_3	Stage 3
+STAGE_4	Stage 4
+STAGE_5	Stage 5
+STAGE_6	Stage 6
+STAGE_CLEAR	Clear  
+
+# The score list.
+STAGE_EXTRA_CLEAR	ExClear
+
+# The replay menu and the score list.
+STAGE_SHORT_TEST	tst
+STAGE_SHORT_1	St1
+STAGE_SHORT_2	St2
+STAGE_SHORT_3	St3
+STAGE_SHORT_4	St4
+STAGE_SHORT_5	St5
+STAGE_SHORT_6	St6
+STAGE_SHORT_EXTRA	Ex 
+STAGE_SHORT_ALL	All
+
+# The score list.
+STAGE_SHORT_EXTRA_ALL	ExA
+
+SCORE_NO_NAME	--------
+
+# The score list.
+NAME_ENTRY_HEADER	            Score Ranking!!
+NAME_ENTRY	%2d %s %.9ld%d %.2d/%.2d/%.2d %s
+NAME_ENTRY_EMPTY	%2d %s %.9ld%d --/--/-- Stage -
+REPLAY_SAVE_SLOT	No.%.2d %s %.2d/%.2d/%.2d %s %s %s
+REPLAY_SAVE_EMPTY	No.%.2d -------- --/--/-- ------- - St-
+REPLAY_SAVE_CURSOR	No.%.2d          %.2d/%.2d/%.2d %s %s %s
+REPLAY_COMMENT	コメントを書けます
+
+# The replay menu and the score list.
+MENU_REPLAY	No.%.2d %s %.2d/%.2d/%.2d %.2d:%.2d %s %s %s %2.1f%%
+MENU_REPLAY_EMPTY	No.%.2d -------- --/--/-- --:-- ------- ------- --- ---%%
+
+# The player and difficulty select.
+PRACTICE_SCORE	%s  %.8d0
+
+# The player and difficulty select and the replay menu.
+PRACTICE_SCORE_EMPTY	%s  ---------
+
+# The score list.
+RESULT_ENTRY	%2d  %s  %9ld%d  %.4d/%.2d/%.2d %.2d:%.2d  %s  %2.1f%%
+RESULT_ENTRY_EMPTY	%2d  %s  %9ld%d  ----/--/-- --:--  Stage -  ---%%
+
+# The replay menu.
+RESULT_PRACTICE	%s  %.8d%d
+
+# The score list.
+RESULT_SPELL	No.%3d %s %4d/%4d
+RESULT_SPELL_UNKNOWN	No.%3d ？？？？？？？？？？？？？？？？？？？？？ %4d/%4d
+STATS_PLAY_TIME	%3d:%.2d:%.2d
+STATS_COUNT	    %5d
+
+# The music room.
+MUSIC_ROOM_LOCKED	No.%d  ？？？？？？？？？？？
+MUSIC_ROOM_UNHEARD_1	　　＊＊選択した曲はまだゲーム中で再生されていません＊＊
+MUSIC_ROOM_UNHEARD_2	　　　　曲のコメントがネタバレになる恐れがあります。
+MUSIC_ROOM_UNHEARD_3	　　　　　　　　　それでも再生しますか？
+MUSIC_ROOM_UNHEARD_4	　　　再生したい方はもう一度決定ボタンを押してください
+MUSIC_ROOM_UNHEARD_5	　　　再生したくない方は、カーソルを移動してください
+
+HINT_CAUTION	Caution!

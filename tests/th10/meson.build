@@ -276,6 +276,17 @@ th10_tests = {
     },
 }
 
+# Every test loads the game's strings.txt before its cases run.
+th10_test_strings = static_library(
+  'th10_test_strings',
+  '../test_strings.c',
+  test_strings_files['th10'],
+  th10_strings[0],
+  c_args: ['-DTEST_STRINGS_HEADER="th10/strings.h"'],
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+  build_by_default: false,
+).extract_all_objects(recursive: false)
 foreach name, t : th10_tests
   part = t.get('part', name.replace('/', '_'))
   env = {}
@@ -288,7 +299,8 @@ foreach name, t : th10_tests
       'test_' + part,
       'test_' + part + '.c',
       t.get('sources', []),
-      objects: test_host_fake,
+      th10_strings[0],
+      objects: [test_host_fake, th10_test_strings],
       implicit_include_directories: false,
       link_with: th10_test_libs,
       dependencies: t.get('deps', [sdl3]),
