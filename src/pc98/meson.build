@@ -130,6 +130,7 @@ pc98_zun_pf_lib = static_library(
 pc98_zun_pi_lib = static_library(
   'pc98_zun_pi',
   'zun/pi.c',
+  'zun/pi_paste.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
 )
