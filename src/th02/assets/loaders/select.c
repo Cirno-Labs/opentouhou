@@ -1,6 +1,7 @@
 #include "th02/assets/loaders/select.h"
 
 #include "th02/display/video.h"
+#include "th02/strings.h"
 
 #include "core/base/utils.h"
 
@@ -11,20 +12,14 @@ static const char *const m_ShotSelectImages[] = {
 };
 
 // The descriptions, prompt, Extra note and cleared mark, in field order.
-static const char *const m_Shots[] = {
-    " 陰陽玉の力を使わない ",
-    " 広範囲でかつ機動力に ",
-    "　強い高機動力タイプ　",
-    " 　靈撃が優れている 　",
-    "　 バランスの取れた　 ",
-    "　　防御重視タイプ　　",
-    " 　陰陽玉の力で戦う   ",
-    "　攻撃力が優れている　",
-    "　　攻撃重視タイプ　　",
-    "靈夢の戦闘スタイルを、下の３つからえらんでね",
-    "注）　エキストラステージでは、難易度、プレイヤー、ボム数は変更出来ません",
-    "　　　それぞれ、難易度ＥＸＴＲＡ、プレイヤー３人、ボム１個となります    ",
-    "  ☆☆ＣＬＥＡＲＥＤ☆☆  ",
+static const STRING m_Shots[] = {
+    STRING_SELECT_MOBILITY_1,   STRING_SELECT_MOBILITY_2,
+    STRING_SELECT_MOBILITY_3,   STRING_SELECT_DEFENSE_1,
+    STRING_SELECT_DEFENSE_2,    STRING_SELECT_DEFENSE_3,
+    STRING_SELECT_ATTACK_1,     STRING_SELECT_ATTACK_2,
+    STRING_SELECT_ATTACK_3,     STRING_SELECT_PROMPT,
+    STRING_SELECT_EXTRA_NOTE_1, STRING_SELECT_EXTRA_NOTE_2,
+    STRING_SELECT_CLEARED,
 };
 
 RESULT SelectAssets_Load(
@@ -62,7 +57,8 @@ RESULT SelectAssets_Load(
         &assets->cleared,
     };
     for (size_t i = 0; i < ARRAY_SIZE(fields); i++) {
-        MUST(FontAssets_LoadText(font, m_Shots[i], allocator, fields[i]));
+        const char *const text = g_Strings[m_Shots[i]];
+        MUST(FontAssets_LoadText(font, text, allocator, fields[i]));
     }
     return OK;
 }

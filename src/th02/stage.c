@@ -7,6 +7,7 @@
 #include "th02/pillar_pool.h"
 #include "th02/playfield.h"
 #include "th02/session.h"
+#include "th02/strings.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/palette.h"
@@ -164,15 +165,17 @@ void Stage_RevealTitle(void)
 {
     const STAGE_TITLE_ASSETS *const assets = m_Titles.assets;
     if (m_Titles.demo) {
-        Text_PutGaijiText(18, 12, assets->demo_label, 0xc3);
+        Text_PutLabel(18, 12, g_Strings[STRING_STAGE_LABEL_DEMO], 0xc3);
     } else {
         if (m_Titles.stage == STAGE_EXTRA) {
-            Text_PutGaijiText(16, 12, assets->extra_label, 0xc1);
+            const char *const extra = g_Strings[STRING_STAGE_LABEL_EXTRA];
+            Text_PutLabel(16, 12, extra, 0xc1);
         } else {
-            uint8_t label[sizeof(assets->stage_label)];
-            memcpy(label, assets->stage_label, sizeof(label));
-            label[5] += m_Titles.stage;
-            Text_PutGaijiText(22, 12, label, 0xc1);
+            const char *const label = g_Strings[STRING_STAGE_LABEL];
+            const uint16_t column = Text_PutLabel(22, 12, label, 0xc1);
+            const uint8_t number =
+                (uint8_t)(GAIJI_DIGIT_0 + 1 + m_Titles.stage);
+            Text_PutGaiji(column, 12, number, 0xc1);
         }
         Text_PutText(
             28 - assets->halfwidths[m_Titles.stage], 13,

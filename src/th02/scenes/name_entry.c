@@ -7,6 +7,7 @@
 #include "th02/input.h"
 #include "th02/score.h"
 #include "th02/session.h"
+#include "th02/strings.h"
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
@@ -80,11 +81,6 @@ static const uint8_t m_Alphabet[3][17] = {
 static HIGH_SCORES_ENTRY_MENU m_Menu;
 static HIGH_SCORES_ENTRY m_Entry;
 
-static const char m_Title[] = "HI SCORE";
-static const char m_NameHeader[] = "NAME";
-static const char m_Point[] = "POINT";
-static const char m_Stage[] = "ST";
-
 static void M_NameString(
     const HIGH_SCORE_LIST *const list, const int8_t place,
     const uint16_t attribute)
@@ -110,10 +106,14 @@ static void M_EntryTable(
     const HIGH_SCORE_LIST *const list, const bool ending, const int8_t place)
 {
     ASSERT(place >= -1 && place < HIGH_SCORE_LIST_SIZE);
-    Text_PutGaijiText(20, 2, Text_ToGaiji(m_Title).glyphs, TEXT_GREEN);
-    Text_PutGaijiText(12, 4, Text_ToGaiji(m_NameHeader).glyphs, TEXT_GREEN);
-    Text_PutGaijiText(27 + ending, 4, Text_ToGaiji(m_Point).glyphs, TEXT_GREEN);
-    Text_PutGaijiText(41 + ending, 4, Text_ToGaiji(m_Stage).glyphs, TEXT_GREEN);
+    const char *const title = g_Strings[STRING_NAME_ENTRY_TITLE];
+    const char *const name = g_Strings[STRING_NAME_ENTRY_HEADER_NAME];
+    const char *const point = g_Strings[STRING_NAME_ENTRY_HEADER_POINT];
+    const char *const stage = g_Strings[STRING_NAME_ENTRY_HEADER_STAGE];
+    Text_PutLabel(20, 2, title, TEXT_GREEN);
+    Text_PutLabel(12, 4, name, TEXT_GREEN);
+    Text_PutLabel(27 + ending, 4, point, TEXT_GREEN);
+    Text_PutLabel(41 + ending, 4, stage, TEXT_GREEN);
     if (place != -1) {
         for (uint8_t row = 0; row < 3; row++) {
             for (uint8_t col = 0; col < 17; col++) {

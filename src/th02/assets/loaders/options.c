@@ -1,11 +1,13 @@
 #include "th02/assets/loaders/options.h"
 
+#include "th02/strings.h"
+
 #include "core/base/utils.h"
 
-static const char *const m_Reduction[] = {
-    "演出",
-    "　通常  ",
-    "一部軽減",
+static const STRING m_Reduction[] = {
+    STRING_OPTION_EFFECTS,
+    STRING_OPTION_EFFECTS_NORMAL,
+    STRING_OPTION_EFFECTS_REDUCED,
 };
 
 RESULT OptionsAssets_Load(
@@ -14,7 +16,7 @@ RESULT OptionsAssets_Load(
 {
     for (size_t i = 0; i < ARRAY_SIZE(m_Reduction); i++) {
         MUST(FontAssets_LoadText(
-            font, m_Reduction[i], allocator, &assets->reduction[i]));
+            font, g_Strings[m_Reduction[i]], allocator, &assets->reduction[i]));
     }
     return OK;
 }

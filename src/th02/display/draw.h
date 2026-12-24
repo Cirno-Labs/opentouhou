@@ -120,6 +120,12 @@ void Draw_GaijiString(
     const TEXT_GLYPH *gaiji, int16_t left, int16_t top, int16_t step,
     const uint8_t *glyphs, uint8_t color);
 
+// Draws a label of any length, as Text_NextLabelGlyph resolves it, step
+// pixels apart as Draw_GaijiString does.
+void Draw_Label(
+    const TEXT_GLYPH *gaiji, int16_t left, int16_t top, int16_t step,
+    const char *text, uint8_t color);
+
 // Draws text with effects bits 0..3 color, 4..5 weight, 6..8 spacing,
 // without vertical clipping.
 void Draw_Text(

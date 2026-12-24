@@ -1,6 +1,7 @@
 #include "tests/host_fake.h"
 #include "tests/scene_test.h"
 #include "tests/test.h"
+#include "tests/test_strings.h"
 #include "tests/th02/fakes/fake.h"
 #include "tests/th02/fakes/game_over.h"
 #include "tests/th02/fakes/saves.h"
@@ -39,6 +40,7 @@ static void M_Start(void *const arg, void *const data)
 static void M_Begin(START *const start)
 {
     FakeHost_Reset();
+    TestStrings_UseInHost(FakeHost_Edit());
     Fake_Reset();
     memset(&fake_Title, 0, sizeof(fake_Title));
     memset(&fake_NameEntry, 0, sizeof(fake_NameEntry));

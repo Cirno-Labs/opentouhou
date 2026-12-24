@@ -2,6 +2,7 @@
 
 #include "th02/display/text.h"
 #include "th02/session.h"
+#include "th02/strings.h"
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
@@ -81,8 +82,10 @@ uint8_t Hud_DrawPower(const uint8_t power)
     return level;
 }
 
-static const char *const m_Difficulties[] = {
-    "EASY   ", "NORMAL ", "HARD   ", "LUNATIC", "EXTRA  ",
+static const STRING m_Difficulties[] = {
+    STRING_HUD_DIFFICULTY_EASY,  STRING_HUD_DIFFICULTY_NORMAL,
+    STRING_HUD_DIFFICULTY_HARD,  STRING_HUD_DIFFICULTY_LUNATIC,
+    STRING_HUD_DIFFICULTY_EXTRA,
 };
 
 static const uint8_t m_Score[] = {
@@ -131,8 +134,8 @@ uint8_t Hud_Put(
     Text_PutGaijiText(57, 15, m_Bombs, TEXT_YELLOW);
     Text_PutGaijiText(57, 20, m_Power, TEXT_YELLOW);
     const uint8_t level = Hud_DrawPower(power);
-    Text_PutGaijiText(
-        57, 22, Text_ToGaiji(m_Difficulties[difficulty]).glyphs,
+    Text_PutLabel(
+        57, 22, g_Strings[m_Difficulties[difficulty]],
         difficulty == DIFFICULTY_EASY //
             ? TEXT_GREEN
             : difficulty == DIFFICULTY_NORMAL //

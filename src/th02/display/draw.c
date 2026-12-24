@@ -1066,6 +1066,23 @@ void Draw_GaijiString(
     }
 }
 
+void Draw_Label(
+    const TEXT_GLYPH *const gaiji, const int16_t left, const int16_t top,
+    const int16_t step, const char *text, const uint8_t color)
+{
+    uint16_t offset = (uint16_t)((uint16_t)top * 80u);
+    uint16_t x = (uint16_t)left;
+    TEXT_GLYPH glyph;
+    size_t size;
+    while ((size = Text_NextLabelGlyph(text, gaiji, &glyph)) != 0) {
+        offset = (uint16_t)(offset + (x >> 3));
+        const uint16_t shift = x & 7;
+        M_Gaiji(glyph.rows, offset, shift, color);
+        text += size;
+        x = (uint16_t)(shift + (uint16_t)step);
+    }
+}
+
 void Draw_Text(
     const TEXT_GLYPH *const glyphs, const size_t count, const int16_t left,
     const int16_t top, const uint16_t effects)

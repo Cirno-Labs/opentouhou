@@ -7,6 +7,7 @@
 #include "th02/display/video.h"
 #include "th02/input.h"
 #include "th02/settings.h"
+#include "th02/strings.h"
 #include "th02/wait.h"
 
 #include "core/base/arena.h"
@@ -16,26 +17,24 @@
 
 #include <string.h>
 
-static const char *const m_Labels[] = {
-    "RANK",
-    "MUSIC",
-    "PLAYER",
-    "BOMB",
+static const STRING m_Labels[] = {
+    STRING_OPTION_RANK,
+    STRING_OPTION_MUSIC,
+    STRING_OPTION_PLAYER,
+    STRING_OPTION_BOMB,
 };
 
-static const char m_Reset[] = "RESET";
-static const char m_Quit[] = "QUIT";
-static const char *const m_Difficulties[] = {
-    "  EASY ",
-    " NORMAL",
-    "  HARD ",
-    "LUNATIC",
+static const STRING m_Difficulties[] = {
+    STRING_OPTION_DIFFICULTY_EASY,
+    STRING_OPTION_DIFFICULTY_NORMAL,
+    STRING_OPTION_DIFFICULTY_HARD,
+    STRING_OPTION_DIFFICULTY_LUNATIC,
 };
 
-static const char *const m_Modes[] = {
-    "OFF ",
-    " FM ",
-    "MIDI",
+static const STRING m_Modes[] = {
+    STRING_OPTION_MUSIC_OFF,
+    STRING_OPTION_MUSIC_FM,
+    STRING_OPTION_MUSIC_MIDI,
 };
 
 // Holds the frame wait between steps.
@@ -56,10 +55,9 @@ static void M_Value(
 {
     const int16_t x = 400 - length * 8;
     const int16_t y = 256 + selection * 16;
-    const TEXT_GAIJI text = Text_ToGaiji(value);
-    Text_PutGaijiText(x / 8, y / 16, text.glyphs, attribute);
+    Text_PutLabel(x / 8, y / 16, value, attribute);
     Video_RestoreRect16(x, y + 4, length * 16 + excess, 16);
-    Draw_GaijiString(glyphs, x + 4, y + 4, 16, text.glyphs, 0);
+    Draw_Label(glyphs, x + 4, y + 4, 16, value, 0);
 }
 
 static void M_InitRender(
@@ -69,12 +67,11 @@ static void M_InitRender(
     Video_ShowPage(1);
     Video_CopyPage(0);
     for (size_t i = 0; i < 4; i++) {
-        Draw_GaijiString(
-            glyphs, 196, 260 + i * 16, 16, Text_ToGaiji(m_Labels[i]).glyphs, 0);
+        Draw_Label(glyphs, 196, 260 + i * 16, 16, g_Strings[m_Labels[i]], 0);
     }
     M_TextShadow(text, 0, 196, 324);
-    Draw_GaijiString(glyphs, 284, 340, 16, Text_ToGaiji(m_Reset).glyphs, 0);
-    Draw_GaijiString(glyphs, 292, 372, 16, Text_ToGaiji(m_Quit).glyphs, 0);
+    Draw_Label(glyphs, 284, 340, 16, g_Strings[STRING_OPTION_RESET], 0);
+    Draw_Label(glyphs, 292, 372, 16, g_Strings[STRING_OPTION_QUIT], 0);
     Video_ShowPage(0);
 }
 
@@ -84,16 +81,15 @@ static void M_PutRender(
     const uint16_t attribute)
 {
     if (selection >= 0 && selection < 4) {
-        Text_PutGaijiText(
-            24, 16 + selection, Text_ToGaiji(m_Labels[selection]).glyphs,
-            attribute);
+        Text_PutLabel(
+            24, 16 + selection, g_Strings[m_Labels[selection]], attribute);
         if (selection == 0) {
-            M_Value(
-                glyphs, 0, m_Difficulties[settings->difficulty], 8, 0,
-                attribute);
+            const STRING difficulty = m_Difficulties[settings->difficulty];
+            M_Value(glyphs, 0, g_Strings[difficulty], 8, 0, attribute);
         } else if (selection == 1) {
             ASSERT(settings->music >= 0 && settings->music < 3);
-            M_Value(glyphs, 1, m_Modes[settings->music], 3, 16, attribute);
+            const STRING mode = m_Modes[settings->music];
+            M_Value(glyphs, 1, g_Strings[mode], 3, 16, attribute);
         } else {
             const int32_t digit =
                 selection == 2 ? settings->lives + 1 : settings->bombs;
@@ -111,9 +107,9 @@ static void M_PutRender(
         Video_RestoreRect16(360, 324, 128, 16);
         M_TextShadow(reduction, value, 364, 324);
     } else if (selection == 5) {
-        Text_PutGaijiText(35, 21, Text_ToGaiji(m_Reset).glyphs, attribute);
+        Text_PutLabel(35, 21, g_Strings[STRING_OPTION_RESET], attribute);
     } else if (selection == 6) {
-        Text_PutGaijiText(36, 23, Text_ToGaiji(m_Quit).glyphs, attribute);
+        Text_PutLabel(36, 23, g_Strings[STRING_OPTION_QUIT], attribute);
     }
 }
 

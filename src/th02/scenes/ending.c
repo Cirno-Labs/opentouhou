@@ -12,6 +12,7 @@
 #include "th02/high_scores.h"
 #include "th02/input.h"
 #include "th02/session.h"
+#include "th02/strings.h"
 #include "th02/wait.h"
 
 #include "core/base/arena.h"
@@ -96,6 +97,13 @@ static const struct {
 };
 
 static const uint8_t m_CreditSections[] = { 0, 1, 4, 5, 10 };
+
+static const STRING m_Difficulties[] = {
+    STRING_ENDING_DIFFICULTY_EASY,
+    STRING_ENDING_DIFFICULTY_NORMAL,
+    STRING_ENDING_DIFFICULTY_HARD,
+    STRING_ENDING_DIFFICULTY_LUNATIC,
+};
 
 static void M_DrawImage(
     const ENDING_IMAGES *const images, const ENDING_IMAGE image)
@@ -433,10 +441,11 @@ static void M_DrawVerdictRow(
             false);
         break;
 
-    case 3:
-        Draw_GaijiString(
-            gaiji, 208, top, 16, labels->difficulties[session->difficulty], 15);
+    case 3: {
+        const STRING difficulty = m_Difficulties[session->difficulty];
+        Draw_Label(gaiji, 208, top, 16, g_Strings[difficulty], 15);
         break;
+    }
 
     case 4:
         Draw_Gaiji(

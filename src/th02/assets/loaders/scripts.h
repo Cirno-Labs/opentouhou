@@ -69,7 +69,6 @@ typedef enum {
 
 typedef struct {
     FONTS_TEXT text[ENDING_LABEL_COUNT];
-    uint8_t difficulties[4][8];
 } ENDING_LABELS;
 
 typedef struct {
@@ -92,9 +91,6 @@ typedef struct {
     FONTS_TRAM_TEXT music[12];
     FONTS_TRAM_TEXT blank;
     FONTS_TRAM_TEXT music_blank;
-    uint8_t stage_label[16];
-    uint8_t extra_label[16];
-    uint8_t demo_label[10];
     uint8_t halfwidths[6];
     ALLOCATOR allocator;
 } STAGE_TITLE_ASSETS;

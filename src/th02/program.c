@@ -23,6 +23,7 @@
 #include "th02/score.h"
 #include "th02/session.h"
 #include "th02/stage.h"
+#include "th02/strings.h"
 #include "th02/version.h"
 #include "th02/wait.h"
 
@@ -173,6 +174,13 @@ static void M_Enter(const SCENE from)
     m_Program.program = program;
 }
 
+// Draws a label's character that the gaiji lack from the full font.
+static bool M_LabelFallback(const uint32_t code_point, TEXT_GLYPH *const glyph)
+{
+    const TEXT_FONT *const font = &m_Program.display.font;
+    return Result_Ignore(FontAssets_LoadTramGlyph(font, code_point, glyph));
+}
+
 static RESULT M_Init(void)
 {
     m_Program.display.font_saved = false;
@@ -185,10 +193,12 @@ static RESULT M_Init(void)
     Audio_InitEffects(nullptr);
     Wait_BeginApplication();
     Arena_Create(&m_Arena, "TH02 assets", 32 * 1024 * 1024);
+    MUST(Strings_Load(Host_GetFiles()));
     VFS *const files = Host_GetFiles();
     MUST(Data_MountArchive(files));
     Result_Log(M_ImportSettings(files), LOG_LEVEL_WARNING);
     MUST(FontAssets_Load(&m_Program.display.font));
+    Text_SetFallback(M_LabelFallback);
     MUST(M_LoadAssets(files));
     TEXT_GLYPH bomb_glyph;
     MUST(FontAssets_LoadTramGlyph(&m_Program.display.font, 'V', &bomb_glyph));
@@ -296,6 +306,7 @@ static void M_Shutdown(void)
         m_Program.display.font_saved = false;
     }
     Present_Shutdown();
+    Text_SetFallback(nullptr);
     FontAssets_Free(&m_Program.display.font);
     Audio_InitMusic(nullptr, nullptr, nullptr, false);
     PmdOutput_Close(m_Program.audio.output);
@@ -310,6 +321,7 @@ static void M_Shutdown(void)
     Text_ShutdownRam();
     Video_Shutdown();
     memset(&m_Assets, 0, sizeof(m_Assets));
+    Strings_Free();
 }
 
 void Program_EnableLiveClock(void)

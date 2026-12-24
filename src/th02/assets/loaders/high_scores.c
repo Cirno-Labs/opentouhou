@@ -2,6 +2,7 @@
 
 #include "th02/assets/loaders/pictures.h"
 #include "th02/assets/loaders/sprite_assets.h"
+#include "th02/strings.h"
 
 #include "core/base/cp932.h"
 #include "core/base/utils.h"
@@ -28,15 +29,10 @@ static RESULT M_LoadText(
     return result;
 }
 
-// The score view's header. Its zero terminator is part of the field,
-// which reads past zeros.
-static const char m_Header[] =
-    "      お名前　　　　　　得点　　　 STAGE  TYPE   日付";
-
-static const char *const m_ShotTypes[] = {
-    "高機動",
-    "防御",
-    "攻撃",
+static const STRING m_ShotTypes[] = {
+    STRING_HIGH_SCORES_SHOT_MOBILITY,
+    STRING_HIGH_SCORES_SHOT_DEFENSE,
+    STRING_HIGH_SCORES_SHOT_ATTACK,
 };
 
 RESULT HighScoresAssets_Load(
@@ -58,10 +54,14 @@ RESULT HighScoresAssets_Load(
         assets->palette[i] =
             (GFX_COLOR) { colors[i][0], colors[i][1], colors[i][2], 255 };
     }
-    MUST(M_LoadText(m_Header, true, font, allocator, &assets->header));
+    // The score view's header. Its zero terminator is part of the field,
+    // which reads past zeros.
+    const char *const header = g_Strings[STRING_HIGH_SCORES_HEADER];
+    MUST(M_LoadText(header, true, font, allocator, &assets->header));
     for (size_t i = 0; i < ARRAY_SIZE(m_ShotTypes); i++) {
         MUST(M_LoadText(
-            m_ShotTypes[i], false, font, allocator, &assets->shot_types[i]));
+            g_Strings[m_ShotTypes[i]], false, font, allocator,
+            &assets->shot_types[i]));
     }
     for (size_t i = 0; i < HIGH_SCORES_DATE_GLYPHS; i++) {
         MUST(FontAssets_LoadTramGlyph(

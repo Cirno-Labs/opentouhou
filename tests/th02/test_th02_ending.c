@@ -638,7 +638,7 @@ TEST(ending_records_reject_invalid_lengths_text_and_font_failures)
     FontRom_Free(font.rom);
 }
 
-TEST(ending_labels_decode_the_built_in_text_masks_and_difficulty_strings)
+TEST(ending_labels_decode_the_built_in_text_masks)
 {
     ARENA arena;
     Arena_Create(&arena, "ending labels", 65536);
@@ -650,10 +650,6 @@ TEST(ending_labels_decode_the_built_in_text_masks_and_difficulty_strings)
         CHECK(labels.text[i].count > 0);
         CHECK(labels.text[i].glyphs != nullptr);
     }
-    for (size_t difficulty = 0; difficulty < 4; difficulty++) {
-        CHECK_EQ_INT(labels.difficulties[difficulty][7], 0);
-    }
-    CHECK_EQ_INT(labels.difficulties[0][0], 0xcf);
     Arena_Free(&arena);
 
     Arena_Create(&arena, "ending labels fail", 65536);
