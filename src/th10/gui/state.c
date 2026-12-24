@@ -770,10 +770,11 @@ static CHAIN_STATUS M_Update(void *const arg)
 // frame around the play area once for the run (a next stage keeps it), the
 // stage logo or in practice its caption, the first stage's caption outside
 // replays before any continue (0x00413bc0), the difficulty caption at the
-// top of the play area unless the run was retried, and the difficulty label.
-static void M_SpawnCaptions(const bool retried)
+// top of the play area but after a cleared stage, and the difficulty label.
+static void M_SpawnCaptions(void)
 {
-    if (!g_Session->run.stage_cleared) {
+    const bool cleared = g_Session->run.stage_cleared;
+    if (!cleared) {
         Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, 0, M_LAYER);
     }
     Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, 1, M_LAYER);
@@ -789,7 +790,7 @@ static void M_SpawnCaptions(const bool retried)
         Anm_Spawn(
             ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, M_FIRST_STAGE_SCRIPT, M_LAYER);
     }
-    if (!retried) {
+    if (!cleared) {
         const int32_t caption =
             M_DIFFICULTY_CAPTION_SCRIPT + g_Session->run.difficulty;
         const ANM_ID id =
@@ -858,9 +859,9 @@ RESULT Gui_LoadStage(void)
     return OK;
 }
 
-void Gui_StartStage(const bool retried)
+void Gui_StartStage(void)
 {
-    M_SpawnCaptions(retried);
+    M_SpawnCaptions();
 }
 
 void Gui_EndCaption(void)
