@@ -20,14 +20,54 @@ it edits. [Glossary](glossary.md) lists them too.
   It starts with the data file's path in square brackets and lasts
   until the next section starts.
 - **Unit**: the smallest piece of a data file that a translation can
-  change, such as one line of text. What a unit is depends on the data
-  file.
+  change: a span of a script, a line of a dialogue box, or a line of an
+  entry. Script, span, box and entry are described below.
 - **Key**: the name of one unit, such as `4` or `0.2`: one or more
   numbers joined by dots, each counted from 0. What the numbers count
-  depends on the data file.
+  depends on the data file. Each game's
+  `src/thNN/assets/translator/apply.h` lists its data files and the
+  shape of their keys.
 - **Edit**: one statement of a section. It replaces the text of a unit,
   deletes the unit, inserts commands before or after it, or pastes an
   image onto the data file's picture.
+
+Most data files hold their text in one of two ways: as a script, or as
+a list of entries.
+
+- **Script**: a data file that the game plays as a list of commands.
+  Some commands draw glyphs; others break the line, wait for a key,
+  change the color or show a face. Cutscenes, endings and most
+  dialogue are scripts.
+- **Span**: a stretch of a script's text that the game shows without a
+  break: the glyphs up to the next command that ends text, such as a
+  line break, a new box or a wait for a key. A script that shows
+  "Hello", breaks the line, shows "there", opens a new box and shows
+  "Bye" has three spans: "Hello", "there" and "Bye". When a span's text
+  is replaced or deleted, the commands among its glyphs, such as a
+  color change, stay.
+- **Box**: one window of text, which holds a few lines and stays until
+  the player presses a key. In th02 and th04 a dialogue key names a box
+  and a line in it: `2.1` is the second line of the third box. th05's
+  dialogue key puts the character first: `1.2.1`. In the other scripts,
+  a span's key is its number in the script. th02's dialogue is not a
+  script: it is a list of boxes, each of two lines. Extra lines are
+  dropped with a warning, and a missing line stays blank.
+- **Entry**: one item of a fixed list in a data file, such as the
+  comment of one music room track or one commentary of the verdict
+  screen. Its key is its number. When an entry has several lines, the
+  key adds the line: `0.1` is the second line of the first entry. The
+  game picks entries by their number, so a translation cannot add or
+  remove entries: when the edits of a section would, the original
+  entries stay, with a warning.
+
+The keys of each game, in short:
+
+| Game | Dialogue | Endings | Music room | Other |
+|---|---|---|---|---|
+| th02 | `<box>.<line>` | entry | `<track>.<line>` | |
+| th03 | span | span | `<track>.<line>` | winner messages: `<message>.<line>` |
+| th04 | `<box>.<line>` | span | `<track>.<line>` | verdict: entry |
+| th05 | `<character>.<box>.<line>` | span | `<track>.<line>` | verdict: entry |
 
 ## Format
 
@@ -38,7 +78,7 @@ the end of the line.
 
 Three statements may stand anywhere, inside a section or outside:
 
-- `game th01` and `language en` say which game and language the file
+- `game th04` and `language en` say which game and language the file
   is for. They are for people; the game does not check them.
 - `include dialogue.txt` reads another file at that point, with its
   path relative to the file that names it. The included file starts in
@@ -82,8 +122,16 @@ A block holds one command per line:
   frames; `key 0` waits as long as it takes.
 
 These are all the commands a block may hold; any other name is skipped
-with a warning. A data file that has no command of that kind, or that
-writes `key` the other way, skips it with a warning too.
+with a warning. Pictures, faces, music and fades stay as the original
+has them. Each kind of script takes only the commands it has, and
+writes `key` in one of the two ways; any other is skipped with a
+warning:
+
+| Game | Cutscenes and endings | Dialogue |
+|---|---|---|
+| th03 | `color N`, `delay N`, `key` | as cutscenes |
+| th04 | `color N`, `gaiji N`, `delay N`, `key N` | `gaiji N`, `key N` |
+| th05 | `color N`, `gaiji N`, `delay N`, `key N` | `gaiji N`, `key` |
 
 ## Strings
 
@@ -121,6 +169,13 @@ copies replace or delete the same unit, or set the same string, the
 later copy wins. The blocks that two copies insert at the same unit
 are all added, in the order they were read.
 
+## thcrap patches
+
+A thcrap patch can still replace whole files of th01 to th05, such as
+images. Its text patches (`stringdefs.js` and the `.jdiff` files) are
+not read for these games: their text is translated only through
+`translation.txt`.
+
 ## Mistakes
 
 A mistake never stops the game. Each of these is skipped with a warning
@@ -132,28 +187,47 @@ that names the file and line where it was written:
 - a section for a data file that the game never opens, which usually
   means a mistyped path;
 - an edit whose key the data file does not have;
-- a block command that the format lacks or the data file does not take,
+- a block command that the format lacks or the script does not take,
   or with the wrong numbers;
 - a `[strings]` line with a key that the game lacks or that its copy
   gave before, or with other printf arguments than the default text.
 
+A character that the game's font lacks is not skipped: it shows as a
+blank space as wide as a kanji, with a warning.
+
 ## Example
 
-This file translates a little of th01: two labels and one picture.
+This file translates a little of th04. The music room key is
+`<track>.<line>`, the dialogue key `<box>.<line>` and the ending key
+the number of a span.
 
 ```
-# English text for th01, a small sample.
-game th01
+# English text for th04, a small sample.
+game th04
 language en
 
 [strings]
-TITLE_START = Start
-TITLE_QUIT  = Quit
+MAIN_MENU_HELP_START = Start the game
 
-[ED3B.GRP]
-image images/ED3B.png
+[op/_music.txt]
+line 0.1    A cheerful tune for the title screen.
+delete 0.5
+
+[main/_DM00.TXT]
+line 0.0    So this is the dream world?
+after 0.1             # a new box after the second line
+  box
+  text  It looks just like home.
+before 3.0
+  gaiji 2             # a game command: draw gaiji 2
+
+[op/_ED000.TXT]
+line 4    And so the dream came to an end.
 ```
 
-It replaces the labels of the start and quit rows of the title menu,
-and draws images/ED3B.png, which sits next to the file, over the
-ending picture ED3B.GRP.
+The strings section replaces the help line of the main menu's start
+row. The music room section replaces the second line of the first
+track's comment and removes its sixth line. The dialogue section
+replaces the first line of the first box, adds a new box after the
+second line of that box, and draws gaiji 2 before the first line of
+the fourth box. The ending section replaces the fifth span.

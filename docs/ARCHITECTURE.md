@@ -305,10 +305,20 @@ A game works through its translation in three steps:
    `[strings]` sections, the highest copy winning. This has to happen
    before any loader runs, because loaders copy strings into their
    assets.
-3. After the asset block, a game's `Translator_Apply` edits the
-   loaded assets with every other section. th01's only pastes images
-   onto its pictures, all in its `apply.c`. A game that translates only
+3. After the asset block, `Translator_Apply` edits the loaded assets
+   with every other section. Each of th01 to th05 has its own; th01's
+   only pastes images onto its pictures. A game that translates only
    its strings stops at step 2, and warns about every other section.
+
+A game's translator lives in `src/thNN/assets/translator/`, with one
+source file per kind of data file, such as dialogue scripts or the
+music room comments. Each of these files takes the sections of its data
+files, finds the unit that each edit names in the structure that the
+loader built, and edits that structure. The dialogue translator, for
+example, finds the box and line that an edit's key names in the loaded
+dialogue and replaces the text of that line. A translator may call a
+loader's helper to redo work that loading did on the original text,
+such as laying a cutscene's text out in boxes.
 
 A bad edit never stops the game. An edit whose key the data file does
 not have, or a section for a data file that the game never opens, is
