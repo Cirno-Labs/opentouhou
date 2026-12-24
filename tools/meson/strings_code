@@ -3,9 +3,10 @@
 strings_code GAME INPUT HEADER SOURCE.
 
 The header holds a STRING_<KEY> per entry, in the order of the file,
-STRING_COUNT, g_Strings, Strings_Load and Strings_Free; the source holds
-the keys and the two functions over core/text/string_table.h. The file
-format is the one that header describes.
+STRING_COUNT, g_Strings, Strings_Load, Strings_Translate and
+Strings_Free; the source holds the keys and the three functions over
+core/text/string_table.h and core/text/translation.h. The file format is
+the one that string_table.h describes.
 """
 
 import re
@@ -15,6 +16,7 @@ from pathlib import Path
 HEADER = """#pragma once
 
 #include "core/base/result.h"
+#include "core/text/translation.h"
 #include "core/vfs/types.h"
 
 // Generated from src/{game}/strings.txt: the text of the game that the
@@ -31,6 +33,11 @@ extern const char *g_Strings[STRING_COUNT];
 
 // Releases the text, then loads it from files, as StringTable_Load does.
 RESULT Strings_Load(VFS *files);
+
+// Replaces loaded texts with the [strings] section of translation, one
+// entry at a time as StringTable_Set does. Call it right after Strings_Load,
+// before any loader copies a text. nullptr does nothing.
+void Strings_Translate(const TRANSLATION *translation);
 
 // Releases the text and sets every entry of g_Strings to nullptr.
 void Strings_Free(void);
@@ -56,6 +63,16 @@ RESULT Strings_Load(VFS *const files)
     Strings_Free();
     return StringTable_Load(
         files, m_Keys, STRING_COUNT, &g_HeapAllocator, g_Strings, &m_Storage);
+}}
+
+void Strings_Translate(const TRANSLATION *const translation)
+{{
+    int32_t count;
+    const STRING_TABLE_OVERRIDE *const entries =
+        Translation_GetStrings(translation, &count);
+    for (int32_t i = 0; i < count; i++) {{
+        StringTable_Set(m_Storage, &entries[i], g_Strings);
+    }}
 }}
 
 void Strings_Free(void)

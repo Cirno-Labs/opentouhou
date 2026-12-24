@@ -3,6 +3,7 @@
 
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/base/utils.h"
 #include "core/io/reader.h"
 #include "core/text/string_table.h"
 #include "core/vfs.h"
@@ -114,6 +115,30 @@ TEST(a_copy_above_replaces_the_keys_it_gives)
         M_Load(&test, m_Lowest, above, texts, &storage), LOG_LEVEL_ERROR));
     CHECK_EQ_STR(texts[0], "Eastern \\ Dream");
     CHECK_EQ_STR(texts[1], "Points %d");
+    StringTable_Free(storage);
+    CHECK_EQ_INT(test.live_blocks, 0);
+}
+
+TEST(set_replaces_a_text_and_skips_unknown_keys_and_other_conversions)
+{
+    TEST_ALLOCATOR test;
+    TestAllocator_Init(&test);
+    const char *texts[3] = { nullptr };
+    STRING_TABLE *storage;
+    const char *const above = "SCORE\tPoints %d\n";
+    CHECK(Result_Log(
+        M_Load(&test, m_Lowest, above, texts, &storage), LOG_LEVEL_ERROR));
+    const STRING_TABLE_OVERRIDE entries[] = {
+        { "SCORE", "Top %d", "top.txt", 1 },
+        { "SCORE", "Last %d", "top.txt", 2 },
+        { "SCORE", "Bad %s", "top.txt", 3 },
+        { "NONE", "Unknown", "top.txt", 4 },
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(entries); i++) {
+        StringTable_Set(storage, &entries[i], texts);
+    }
+    CHECK_EQ_STR(texts[0], "Eastern \\ Dream");
+    CHECK_EQ_STR(texts[1], "Last %d");
     StringTable_Free(storage);
     CHECK_EQ_INT(test.live_blocks, 0);
 }

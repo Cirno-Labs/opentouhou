@@ -536,6 +536,18 @@ if build_games
   )
 
   test(
+    'core/text/translation',
+    executable(
+      'test_translation',
+      'test_translation.c',
+      implicit_include_directories: false,
+      link_with: [core_translation_lib, core_string_table_lib, core_vfs_lib, core_io_lib, core_base_lib],
+      dependencies: [test_deps],
+    ),
+    suite: 'unit',
+  )
+
+  test(
     'core/text/text_overlay',
     executable(
       'test_text_overlay',

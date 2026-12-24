@@ -10,6 +10,7 @@
 
 struct STRING_TABLE {
     const ALLOCATOR *allocator;
+    const char *const *keys;
     int32_t count;
     // Holds the text of each key in the lowest copy, nullptr until it gives
     // it.
@@ -27,7 +28,6 @@ typedef enum {
 } M_END;
 
 typedef struct {
-    const char *const *keys;
     STRING_TABLE *table;
     // Counts the copies read so far; copy 0 is the lowest.
     int32_t copies;
@@ -100,11 +100,11 @@ static M_END M_ReadField(
     return end;
 }
 
-// Returns the position of key in keys, or -1.
-static int32_t M_FindKey(const M_LOAD *const load, const char *const key)
+// Returns the position of key in the keys of table, or -1.
+static int32_t M_FindKey(const STRING_TABLE *const table, const char *const key)
 {
-    for (int32_t i = 0; i < load->table->count; i++) {
-        if (strcmp(load->keys[i], key) == 0) {
+    for (int32_t i = 0; i < table->count; i++) {
+        if (strcmp(table->keys[i], key) == 0) {
             return i;
         }
     }
@@ -121,7 +121,7 @@ static RESULT M_Store(
     const bool lowest = load->copies == 0;
     const char *const key = load->key.items;
     const char *const text = load->text.items;
-    const int32_t index = M_FindKey(load, key);
+    const int32_t index = M_FindKey(table, key);
     const char *problem = nullptr;
     if (bad_escape) {
         problem = "an escape other than \\n, \\t, \\r or \\\\";
@@ -180,7 +180,7 @@ static RESULT M_ReadCopy(
     for (int32_t i = 0; load->copies == 0 && i < table->count; i++) {
         FAIL_IF(
             table->lowest[i] == nullptr, "%s in %s: no text for %s",
-            STRING_TABLE_PATH, source_name, load->keys[i]);
+            STRING_TABLE_PATH, source_name, table->keys[i]);
     }
     load->copies++;
     return OK;
@@ -223,6 +223,7 @@ RESULT StringTable_Load(
 {
     STRING_TABLE *const table = Allocator_AllocZ(allocator, sizeof(*table));
     table->allocator = allocator;
+    table->keys = keys;
     table->count = count;
     const size_t texts_size = (size_t)count * sizeof(*table->texts);
     table->lowest = Allocator_AllocZ(allocator, texts_size);
@@ -230,7 +231,6 @@ RESULT StringTable_Load(
 
     const size_t given_size = (size_t)count * sizeof(bool);
     M_LOAD load = {
-        .keys = keys,
         .table = table,
         .given = Allocator_AllocZ(allocator, given_size),
     };
@@ -255,6 +255,28 @@ RESULT StringTable_Load(
     }
     *storage = table;
     return OK;
+}
+
+void StringTable_Set(
+    STRING_TABLE *const storage, const STRING_TABLE_OVERRIDE *const entry,
+    const char **const texts)
+{
+    const int32_t index = M_FindKey(storage, entry->key);
+    const char *problem = nullptr;
+    if (index < 0) {
+        problem = "a key that the game does not have";
+    } else if (!Str_TakesSameArguments(storage->lowest[index], entry->text)) {
+        problem = "other printf conversions than the program's text";
+    }
+    if (problem != nullptr) {
+        LOG_WARNING(
+            "%s, line %d: %s skipped: %s", entry->source, entry->line,
+            entry->key, problem);
+        return;
+    }
+    M_FreeText(storage, storage->texts[index]);
+    storage->texts[index] = Str_DupWith(storage->allocator, entry->text);
+    texts[index] = storage->texts[index];
 }
 
 void StringTable_Free(STRING_TABLE *const storage)
