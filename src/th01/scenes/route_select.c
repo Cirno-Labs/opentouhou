@@ -11,6 +11,7 @@
 #include "th01/player.h"
 #include "th01/session.h"
 #include "th01/stage.h"
+#include "th01/strings.h"
 #include "th01/wait.h"
 
 #include <string.h>
@@ -23,7 +24,7 @@ typedef enum {
 } ROUTE_SELECT_PHASE;
 
 typedef struct {
-    const char *text;
+    STRING text;
     int16_t left;
     int16_t top;
     uint8_t color;
@@ -39,11 +40,11 @@ typedef struct {
 static ROUTE_SELECT m_Selection;
 
 static const ROUTE_LINE m_Lines[] = {
-    { "ＲＯＵＮＤ　１　ＣＬＥＡＲ", 64, 64, 7 },
-    { "Ｃｏｎｇｒａｔｕｌａｔｉｏｎ！！", 32, 96, 7 },
-    { "Ｓｅｌｅｃｔ　ｎｅｘｔ　Ｒｏｕｎｄ", 32, 180, 7 },
-    { "魔界へ", 256, 250, 1 },
-    { "地獄へ", 256, 300, 3 },
+    { STRING_ROUTE_SELECT_CLEAR, 64, 64, 7 },
+    { STRING_ROUTE_SELECT_CONGRATULATIONS, 32, 96, 7 },
+    { STRING_ROUTE_SELECT_PROMPT, 32, 180, 7 },
+    { STRING_ROUTE_SELECT_MAKAI, 256, 250, 1 },
+    { STRING_ROUTE_SELECT_JIGOKU, 256, 300, 3 },
 };
 
 static void M_Palette(const uint8_t route)
@@ -71,14 +72,15 @@ static void M_Draw(const ROUTE_SELECT_ASSETS *const assets)
     Video_Clear();
     const DRAW_TEXT_STYLE style = { .clear_background = true };
     for (int32_t line = 0; line < 5; line++) {
+        const char *const text = g_Strings[m_Lines[line].text];
         Draw_Text(
-            assets->font, m_Lines[line].text, 0, line * 32, m_Lines[line].color,
-            &style);
+            assets->font, text, 0, line * 32, m_Lines[line].color, &style);
     }
     Video_AccessPage(0);
     M_Palette(0);
     for (int32_t line = 0; line < 5; line++) {
-        const int16_t width = (int16_t)(strlen(m_Lines[line].text) / 3 * 16);
+        const char *const text = g_Strings[m_Lines[line].text];
+        const int16_t width = (int16_t)(strlen(text) / 3 * 16);
         Video_CopyDoubled(
             m_Lines[line].left, m_Lines[line].top, 0, (int16_t)(line * 32),
             width, 16);

@@ -12,7 +12,7 @@ RESULT RouteSelectAssets_LoadFont(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     FONTS_TEXT *const out)
 {
-    return FontAssets_LoadText(font, m_CodePoints, allocator, out);
+    return FontAssets_LoadGameText(font, m_CodePoints, allocator, out);
 }
 
 RESULT RouteSelectAssets_Validate(const ROUTE_SELECT_ASSETS *const assets)

@@ -35,5 +35,5 @@ RESULT NameEntryAssets_Load(
             strcat(code_points, list->entries[i].route);
         }
     }
-    return FontAssets_LoadText(font, code_points, allocator, &out->font);
+    return FontAssets_LoadGameText(font, code_points, allocator, &out->font);
 }

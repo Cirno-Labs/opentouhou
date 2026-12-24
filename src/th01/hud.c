@@ -4,8 +4,10 @@
 #include "th01/display/sprite.h"
 #include "th01/display/text.h"
 #include "th01/session.h"
+#include "th01/strings.h"
 
 #include "core/base/assert.h"
+#include "core/base/memory.h"
 #include "core/base/utils.h"
 
 #include <string.h>
@@ -36,11 +38,12 @@ static const char m_HudCodePoints[] =
     "0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`"
     "abcdefghijklmnopqrstuvwxyz{|}~"
     "０１２３４５６７８９";
-static const char *const m_Difficulties[] = {
-    "EASY",
-    "NORMAL",
-    "HARD",
-    "LUNATIC",
+
+static const STRING m_Difficulties[] = {
+    STRING_HUD_DIFFICULTY_EASY,
+    STRING_HUD_DIFFICULTY_NORMAL,
+    STRING_HUD_DIFFICULTY_HARD,
+    STRING_HUD_DIFFICULTY_LUNATIC,
 };
 
 static const char *const m_Numerals[] = {
@@ -170,7 +173,7 @@ RESULT Hud_LoadFont(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     FONTS_TEXT *const out)
 {
-    return FontAssets_LoadText(font, m_HudCodePoints, allocator, out);
+    return FontAssets_LoadGameText(font, m_HudCodePoints, allocator, out);
 }
 
 RESULT Hud_ValidateAssets(
@@ -326,7 +329,7 @@ void Hud_PutStage(void)
     char text[3];
     M_Format(text, (g_Session->stage_id + 1), 2);
     const char *const difficulty =
-        m_Difficulties[g_Session->settings.difficulty];
+        g_Strings[m_Difficulties[g_Session->settings.difficulty]];
     int32_t length = 0;
     while (difficulty[length] != '\0') {
         length++;
@@ -423,15 +426,26 @@ void Hud_Redraw(
 
 void Hud_PutMessage(const char *const text)
 {
-    const TEXT_GLYPH *glyphs[5];
+    const size_t size = strlen(text);
+    const TEXT_GLYPH **const glyphs = Mem_AllocArr(size + 1, sizeof(*glyphs));
     int32_t count = 0;
-    for (; text[count] != '\0'; count++) {
-        ASSERT(count < 5);
-        glyphs[count] =
-            FontAssets_FindGlyph(m_Hud.font, (uint32_t)(uint8_t)text[count]);
-        ASSERT(glyphs[count] != nullptr);
+    for (size_t offset = 0; offset < size;) {
+        uint32_t code_point;
+        const char *const next = text + offset;
+        const size_t length =
+            FontAssets_DecodeChar(next, size - offset, &code_point);
+        if (length == 0) {
+            break;
+        }
+        offset += length;
+        const TEXT_GLYPH *const glyph =
+            FontAssets_FindGlyph(m_Hud.font, code_point);
+        if (glyph != nullptr) {
+            glyphs[count++] = glyph;
+        }
     }
     Text_PutLine16(glyphs, count, TEXT_RED, TEXT_BLACK);
+    Mem_Free(glyphs);
 }
 
 #define HUD_HP_CAPACITY 32

@@ -9,9 +9,13 @@
 #include "th01/input.h"
 #include "th01/scenes/ending.h"
 #include "th01/session.h"
+#include "th01/strings.h"
 #include "th01/wait.h"
 
 #include <string.h>
+
+// One fullwidth letter of the table in UTF-8, and its NUL.
+#define M_LETTER_SIZE 4
 
 typedef enum {
     NAME_ENTRY_GAMEOVER,
@@ -39,23 +43,26 @@ typedef struct {
     int32_t column;
     int32_t cursor;
     int32_t inputs;
-    char slots[8][9];
+    char slots[8][M_LETTER_SIZE];
 } NAME_ENTRY_STATE;
 
 static NAME_ENTRY_STATE m_NameEntry;
 
 static const NAME_ENTRY_ASSETS *m_Assets;
 
-static const char *const m_DifficultyLabels[] = {
-    "　イージー　",
-    "　ノーマル　",
-    "　ハード　　",
-    "ルナティック",
+static const STRING m_DifficultyLabels[] = {
+    STRING_NAME_ENTRY_DIFFICULTY_EASY,
+    STRING_NAME_ENTRY_DIFFICULTY_NORMAL,
+    STRING_NAME_ENTRY_DIFFICULTY_HARD,
+    STRING_NAME_ENTRY_DIFFICULTY_LUNATIC,
 };
 
-static const char *const m_Places[] = {
-    "　靈　神　", "太元帥明王", "　天　仙　", "　神　仙　", "　地　仙　",
-    "　人　仙　", "　仙　女　", "陰　陽　師", "靈　媒　師", "修　業　者",
+static const STRING m_Places[] = {
+    STRING_NAME_ENTRY_RANK_1, STRING_NAME_ENTRY_RANK_2,
+    STRING_NAME_ENTRY_RANK_3, STRING_NAME_ENTRY_RANK_4,
+    STRING_NAME_ENTRY_RANK_5, STRING_NAME_ENTRY_RANK_6,
+    STRING_NAME_ENTRY_RANK_7, STRING_NAME_ENTRY_RANK_8,
+    STRING_NAME_ENTRY_RANK_9, STRING_NAME_ENTRY_RANK_10,
 };
 
 static const char *const m_Symbols[] = {
@@ -63,19 +70,18 @@ static const char *const m_Symbols[] = {
     "∴",  "♂",  "♀",  "…",  "“",  "”", "／", "．", "・",
 };
 
-static const char *const m_Headers[] = {
-    "　霊　位　",
-    "　　名　　前　　",
-    "　　得　　点　　",
-    "ステージ・ルート",
+static const STRING m_Headers[] = {
+    STRING_NAME_ENTRY_HEADER_RANK,
+    STRING_NAME_ENTRY_HEADER_NAME,
+    STRING_NAME_ENTRY_HEADER_SCORE,
+    STRING_NAME_ENTRY_HEADER_STAGE,
 };
 
-static const char m_Title[] = "東方靈異伝　強者の記録　";
-static const char m_Digits[][4] = {
+static const char m_Digits[][M_LETTER_SIZE] = {
     "０", "１", "２", "３", "４", "５", "６", "７", "８", "９",
 };
 
-static void M_Utf8(const uint32_t code_point, char out[9])
+static void M_Utf8(const uint32_t code_point, char out[M_LETTER_SIZE])
 {
     out[0] = (char)(0xe0 | (code_point >> 12));
     out[1] = (char)(0x80 | ((code_point >> 6) & 0x3f));
@@ -83,27 +89,28 @@ static void M_Utf8(const uint32_t code_point, char out[9])
     out[3] = '\0';
 }
 
-static void M_Cell(const int32_t row, const int32_t column, char out[9])
+// Returns the text of a cell of the table, writing a letter's to letter.
+static const char *M_Cell(
+    const int32_t row, const int32_t column, char letter[M_LETTER_SIZE])
 {
     if (row < 4) {
-        M_Utf8(
-            (row < 2 ? 0xff41u : 0xff21u) + (uint32_t)((row % 2) * 18 + column),
-            out);
-    } else if (row == 4) {
-        strcpy(out, m_Symbols[column]);
-    } else if (column < 10) {
-        strcpy(out, m_Digits[column]);
-    } else {
-        strcpy(
-            out,
-            column == 10 //
-                ? "SP"
-                : column == 15 //
-                    ? "←"
-                    : column == 16 //
-                        ? "→"
-                        : "終");
+        const uint32_t first = row < 2 ? 0xff41u : 0xff21u;
+        M_Utf8(first + (uint32_t)((row % 2) * 18 + column), letter);
+        return letter;
     }
+    if (row == 4) {
+        return m_Symbols[column];
+    }
+    if (column < 10) {
+        return m_Digits[column];
+    }
+    if (column == 10) {
+        return g_Strings[STRING_NAME_ENTRY_SPACE];
+    }
+    if (column == 15 || column == 16) {
+        return column == 15 ? "←" : "→";
+    }
+    return g_Strings[STRING_NAME_ENTRY_END];
 }
 
 static void M_TableText(
@@ -144,8 +151,8 @@ static void M_Alphabet(
     const int32_t left = 32 + column * 32;
     const int32_t top = 240 + row * 24;
     Video_RestoreRect16(left, top, 32, 16);
-    char text[9];
-    M_Cell(row, column, text);
+    char letter[M_LETTER_SIZE];
+    const char *const text = M_Cell(row, column, letter);
     M_TableText(
         text, left, top, selected ? 3 : 7, DRAW_TEXT_BOLD, selected, false);
 }
@@ -168,10 +175,13 @@ static void M_Initial(void)
 {
     const bool gameover = m_NameEntry.context == NAME_ENTRY_GAMEOVER;
     Video_AccessPage(1);
-    M_TableText(m_Title, 0, gameover ? 384 : 0, 7, DRAW_TEXT_BOLD, false, true);
+    const int32_t title_top = gameover ? 384 : 0;
+    const STRING difficulty = m_DifficultyLabels[m_NameEntry.difficulty];
     M_TableText(
-        m_DifficultyLabels[m_NameEntry.difficulty], 192, gameover ? 384 : 0, 7,
-        DRAW_TEXT_BOLD, false, true);
+        g_Strings[STRING_NAME_ENTRY_TITLE], 0, title_top, 7, DRAW_TEXT_BOLD,
+        false, true);
+    M_TableText(
+        g_Strings[difficulty], 192, title_top, 7, DRAW_TEXT_BOLD, false, true);
     Video_AccessPage(0);
     Video_CopyDoubled(48, 0, 0, gameover ? 384 : 0, 288, 16);
     if (gameover) {
@@ -180,14 +190,17 @@ static void M_Initial(void)
     static const int32_t columns[] = { 32, 144, 352, 512 };
     for (int32_t i = 0; i < 4; i++) {
         M_TableText(
-            m_Headers[i], columns[i], 48, 3, DRAW_TEXT_BLACK, false, false);
+            g_Strings[m_Headers[i]], columns[i], 48, 3, DRAW_TEXT_BLACK, false,
+            false);
     }
     for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
         const HIGH_SCORE *const e =
             &g_HighScores->lists[m_NameEntry.difficulty].entries[i];
         const uint8_t color = i == m_NameEntry.place ? 3 : 7;
         const int32_t top = 64 + i * 16;
-        M_TableText(m_Places[i], 32, top, color, DRAW_TEXT_BOLD, false, false);
+        M_TableText(
+            g_Strings[m_Places[i]], 32, top, color, DRAW_TEXT_BOLD, false,
+            false);
         M_TableText(
             i == m_NameEntry.place ? "＿＿＿＿＿＿＿＿" : e->name, 144, top,
             color, DRAW_TEXT_BOLD, false, false);
@@ -197,9 +210,12 @@ static void M_Initial(void)
         } else if (
             e->stage == SCORE_STAGE_MAKAI_CLEAR
             || e->stage == SCORE_STAGE_JIGOKU_CLEAR) {
+            const STRING route = e->stage == SCORE_STAGE_MAKAI_CLEAR
+                ? STRING_NAME_ENTRY_STAGE_MAKAI
+                : STRING_NAME_ENTRY_STAGE_JIGOKU;
             M_TableText(
-                e->stage == SCORE_STAGE_MAKAI_CLEAR ? "魔界" : "地獄", 528, top,
-                color, DRAW_TEXT_BOLD, false, false);
+                g_Strings[route], 528, top, color, DRAW_TEXT_BOLD, false,
+                false);
         }
         M_TableText("－", 560, top, color, DRAW_TEXT_BOLD, false, false);
         M_TableText(e->route, 576, top, color, DRAW_TEXT_BOLD, false, false);
@@ -266,7 +282,9 @@ static bool M_Shot(const int32_t row, const int32_t column)
         if (row == 5 && column == 10) {
             strcpy(m_NameEntry.slots[m_NameEntry.cursor], "　");
         } else {
-            M_Cell(row, column, m_NameEntry.slots[m_NameEntry.cursor]);
+            char letter[M_LETTER_SIZE];
+            const char *const text = M_Cell(row, column, letter);
+            strcpy(m_NameEntry.slots[m_NameEntry.cursor], text);
         }
         if (m_NameEntry.cursor < 7) {
             m_NameEntry.cursor++;

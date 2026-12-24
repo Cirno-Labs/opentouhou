@@ -5,6 +5,7 @@
 #include "th01/hud.h"
 #include "th01/pellet_pool.h"
 #include "th01/session.h"
+#include "th01/strings.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
@@ -24,7 +25,7 @@ static bool M_Continue(void)
         if (!Wait_DelayReady(27)) {
             return false;
         }
-        Hud_PutMessage("UP");
+        Hud_PutMessage(g_Strings[STRING_HUD_HURRY_UP]);
         m_Timer.phase = STAGE_TIMER_WAIT_UP;
     }
     if (!Wait_DelayReady(27)) {
@@ -106,7 +107,7 @@ bool StageTimer_TickAndPut(void)
     if (m_Timer.time == 0) {
         PelletPool_SpeedRaise(2);
         Audio_PlayEffect(AUDIO_EFFECT_TIME_UP);
-        Hud_PutMessage("HARRY");
+        Hud_PutMessage(g_Strings[STRING_HUD_HURRY]);
         m_Timer.phase = STAGE_TIMER_WAIT_HURRY;
         return M_Continue();
     }

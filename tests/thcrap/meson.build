@@ -132,14 +132,14 @@ thcrap_game_tables = {
   'th09': 'g_ThcrapGameTh09',
   'th10': 'g_ThcrapGameTh10',
 }
-foreach game, strings_file : test_strings_files
+foreach game, table : thcrap_game_tables
   test(
     'thcrap/game_strings/' + game,
     executable(
       'test_game_strings_' + game,
       'test_game_strings.c',
-      strings_file,
-      c_args: ['-DTEST_GAME=' + thcrap_game_tables[game]],
+      test_strings_files[game],
+      c_args: ['-DTEST_GAME=' + table],
       implicit_include_directories: false,
       link_with: [test_lib, mods_lib],
       dependencies: [core_dep, sdl3],

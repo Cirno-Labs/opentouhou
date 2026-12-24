@@ -70,11 +70,16 @@ __attribute__((constructor)) static void M_LoadGameStrings(void)
     TestStrings_Load(nullptr);
 }
 
+void TestStrings_Mount(VFS *const files)
+{
+    const char *const program = (const char *)g_TestStringsFile;
+    M_Mount(files, "program", program, g_TestStringsFileSize, 0);
+}
+
 void TestStrings_Load(const char *const text)
 {
     VFS *const files = Vfs_Create(&g_HeapAllocator);
-    const char *const program = (const char *)g_TestStringsFile;
-    M_Mount(files, "program", program, g_TestStringsFileSize, 0);
+    TestStrings_Mount(files);
     if (text != nullptr) {
         M_Mount(files, "test", text, strlen(text), 1);
     }

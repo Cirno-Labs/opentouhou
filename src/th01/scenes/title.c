@@ -9,6 +9,7 @@
 #include "th01/scenes/options.h"
 #include "th01/session.h"
 #include "th01/settings.h"
+#include "th01/strings.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
@@ -30,14 +31,12 @@ typedef enum {
     M_QUIT_DONE,
 } M_PHASE;
 
-static const char *const m_MainMenuItems[4] = {
-    "   ＳＴＡＲＴ   ",
-    "ＣＯＮＴＩＮＵＥ",
-    "　ＯＰＴＩＯＮ　",
-    "　　ＱＵＩＴ　　",
+static const STRING m_MainMenuItems[4] = {
+    STRING_TITLE_START,
+    STRING_TITLE_CONTINUE,
+    STRING_TITLE_OPTION,
+    STRING_TITLE_QUIT,
 };
-
-static const char m_Prompt[] = " ＨＩＴ　ＫＥＹ";
 
 static struct {
     M_PHASE phase;
@@ -77,7 +76,7 @@ static int32_t M_Top(const int32_t count)
 static void M_Choice(const int32_t choice, const uint8_t color)
 {
     M_Text(
-        m_MainMenuItems[choice], 244, M_Top(4) + choice * 20, color,
+        g_Strings[m_MainMenuItems[choice]], 244, M_Top(4) + choice * 20, color,
         DRAW_TEXT_BLACK);
 }
 
@@ -183,7 +182,9 @@ static void M_Prompt(void)
 {
     if (Wait_DelayReady(1)) {
         if (m_Title.prompt_frame % 70 < 50) {
-            M_Text(m_Prompt, 244, M_Top(1), 15, DRAW_TEXT_BOLD);
+            M_Text(
+                g_Strings[STRING_TITLE_PROMPT], 244, M_Top(1), 15,
+                DRAW_TEXT_BOLD);
         } else {
             Video_RestoreRect16(244, M_Top(1), 120, 16);
         }

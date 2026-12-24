@@ -28,6 +28,7 @@
 #include "th01/stage.h"
 #include "th01/stage_objects.h"
 #include "th01/stage_timer.h"
+#include "th01/strings.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
@@ -323,7 +324,7 @@ static GAMEPLAY_STAGE_START M_StepStageStart(
             M_TitleChar();
             m_StagePhase = GP_STAGE_TITLE;
         } else {
-            M_Line("STAGE");
+            M_Line(g_Strings[STRING_STAGE_LABEL]);
             m_StagePhase = GP_STAGE_LABEL;
         }
         return GAMEPLAY_STAGE_START_RUNNING;
@@ -334,7 +335,7 @@ static GAMEPLAY_STAGE_START M_StepStageStart(
         if (++m_TitleFrame < 6) {
             M_TitleChar();
         } else {
-            M_Line("STAGE");
+            M_Line(g_Strings[STRING_STAGE_LABEL]);
             m_StagePhase = GP_STAGE_LABEL;
         }
         return GAMEPLAY_STAGE_START_RUNNING;

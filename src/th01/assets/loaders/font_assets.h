@@ -53,3 +53,10 @@ RESULT FontAssets_LoadGlyphs(
 RESULT FontAssets_LoadText(
     const TEXT_FONT *font, const char *text, const ALLOCATOR *allocator,
     FONTS_TEXT *out);
+
+// Caches as FontAssets_LoadText does the code points of text and of every
+// string in g_Strings, so that the game's text, translated or not, finds
+// each of its glyphs in the full font.
+RESULT FontAssets_LoadGameText(
+    const TEXT_FONT *font, const char *text, const ALLOCATOR *allocator,
+    FONTS_TEXT *out);

@@ -8,6 +8,7 @@
 #include "th01/display/draw.h"
 #include "th01/hud.h"
 #include "th01/item_pool.h"
+#include "th01/strings.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"
@@ -540,6 +541,35 @@ TEST(code_points_without_a_cell_are_cached_blank)
         }
     }
     FontRom_Free(rom);
+    Arena_Free(&arena);
+}
+
+TEST(game_text_cache_holds_every_code_point_of_a_translated_string)
+{
+    FONT_ROM *const rom = M_TestRom();
+    const TEXT_FONT text_font = { rom };
+    ARENA arena;
+    M_Setup(&arena);
+    const char *const original = g_Strings[STRING_HUD_HURRY_UP];
+    const char translated[] = "Поспешите, пожалуйста, время уходит!";
+    g_Strings[STRING_HUD_HURRY_UP] = translated;
+    FONTS_TEXT font;
+    const RESULT result = FontAssets_LoadGameText(
+        &text_font, "0", Arena_Allocator(&arena), &font);
+    g_Strings[STRING_HUD_HURRY_UP] = original;
+    FontRom_Free(rom);
+    CHECK(IS_OK(result));
+    CHECK(FontAssets_FindGlyph(&font, '0') != nullptr);
+    const size_t size = strlen(translated);
+    for (size_t offset = 0; offset < size;) {
+        uint32_t code_point;
+        const char *const next = translated + offset;
+        const size_t length =
+            FontAssets_DecodeChar(next, size - offset, &code_point);
+        CHECK(length != 0);
+        CHECK(FontAssets_FindGlyph(&font, code_point) != nullptr);
+        offset += length;
+    }
     Arena_Free(&arena);
 }
 

@@ -2,6 +2,7 @@
 #include "tests/scene_test.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/test_strings.h"
 #include "tests/th01/th01_assets.h"
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_world.h"
@@ -93,6 +94,7 @@ static VFS *M_Files(const char *const name, const bool data)
     }
     VFS *const vfs = Vfs_Create(&g_HeapAllocator);
     CHECK(IS_OK(Vfs_MountDir(vfs, "", directory, 0, false)));
+    TestStrings_Mount(vfs);
     Mem_Free(directory);
     return vfs;
 }

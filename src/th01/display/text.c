@@ -99,14 +99,13 @@ void Text_PutLine16(
     const TEXT_GLYPH *const *const glyphs, const int32_t count,
     const uint16_t foreground, const uint16_t background)
 {
-    ASSERT(count >= 0 && count <= 5);
+    ASSERT(count >= 0);
     ASSERT(count == 0 || glyphs != nullptr);
     int32_t width = 0;
     for (int32_t i = 0; i < count; i++) {
         M_Glyph(glyphs[i]);
         width += glyphs[i]->width;
     }
-    ASSERT(width <= 40);
     Text_FillAttributes(0, 0, TEXT_COLUMNS - 1, 20, background);
     int32_t left = (VIDEO_WIDTH - width * 16) / 2;
     for (int32_t i = 0; i < count; i++) {
