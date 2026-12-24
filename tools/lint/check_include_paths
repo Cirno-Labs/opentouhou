@@ -25,6 +25,7 @@ GENERATED = {
     "th01/version.h",
     "th02/strings.h",
     "th02/version.h",
+    "th03/strings.h",
     "th03/version.h",
     "th04/version.h",
     "th05/version.h",

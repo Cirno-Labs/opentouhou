@@ -1,8 +1,6 @@
 #include "th03/assets/loaders/font_assets.h"
 
 #include "core/base/assert.h"
-#include "core/base/cp932.h"
-#include "core/base/memory.h"
 #include "core/text/font_registry.h"
 
 #include <string.h>
@@ -38,45 +36,58 @@ void FontAssets_Free(TEXT_FONT *const font)
     font->rom = nullptr;
 }
 
+// Converts a CP932 pair to its JIS X 0208 word.
+static uint16_t M_Jis(const uint8_t lead, const uint8_t trail)
+{
+    uint16_t row = (lead - (lead < 0xa0 ? 0x81 : 0xc1)) * 2 + 0x21;
+    uint16_t column;
+    if (trail >= 0x9f) {
+        row++;
+        column = trail - 0x7e;
+    } else {
+        column = trail - (trail > 0x7e ? 0x20 : 0x1f);
+    }
+    return (row << 8) | column;
+}
+
+// Loads a character through the graphics selectors: a pair by its JIS
+// word, and a single byte by the halfwidth cells of JIS rows 0x29 to 0x2b.
+static RESULT M_LoadEncoded(
+    const FONT_ROM *const rom, const uint8_t lead, const uint8_t trail,
+    const bool wide, TEXT_GLYPH *const out)
+{
+    uint16_t jis = 0x2b21;
+    if (wide) {
+        jis = M_Jis(lead, trail);
+    } else if (lead >= 0xa1 && lead <= 0xdf) {
+        jis = lead + 0x2980;
+    } else if (lead >= 0x21 && lead <= 0x7e) {
+        jis = lead + 0x2900;
+    }
+    const uint16_t *const rows = FontRom_Cell(rom, jis, true);
+    if (rows == nullptr) {
+        return FAIL("The font ROM has no cell for JIS %04X", jis);
+    }
+    const bool half = jis >= 0x2921 && jis <= 0x2b7e;
+    out->selector = jis;
+    out->advance = half ? 8 : 16;
+    for (size_t y = 0; y < 16; y++) {
+        out->rows[y] = half ? rows[y] & 0xff00 : rows[y];
+    }
+    return OK;
+}
+
 RESULT FontAssets_LoadGlyph(
     const TEXT_FONT *const font, const char *const code_point,
     TEXT_GLYPH *const out)
 {
     memset(out, 0, sizeof(*out));
     FAIL_IF(font->rom == nullptr, "Invalid graphics font");
-    char *bytes;
-    MUST(Cp932_Encode(code_point, strlen(code_point), &bytes));
-    const size_t size = strlen(bytes);
-    const uint8_t lead = (uint8_t)bytes[0];
-    const uint8_t trail = size == 2 ? (uint8_t)bytes[1] : 0;
-    Mem_Free(bytes);
-    uint16_t jis = 0x2b21;
-    if (size == 2 && ((lead >= 0x81 && lead <= 0x9f) || lead >= 0xe0)) {
-        uint16_t row = (lead - (lead < 0xa0 ? 0x81 : 0xc1)) * 2 + 0x21;
-        uint16_t column;
-        if (trail >= 0x9f) {
-            row++;
-            column = trail - 0x7e;
-        } else {
-            column = trail - (trail > 0x7e ? 0x20 : 0x1f);
-        }
-        jis = (row << 8) | column;
-    } else {
-        FAIL_IF(size != 1, "Expected one graphics text byte");
-        if (lead >= 0xa1 && lead <= 0xdf) {
-            jis = lead + 0x2980;
-        } else if (lead >= 0x21 && lead <= 0x7e) {
-            jis = lead + 0x2900;
-        }
-    }
-    const uint16_t *const rows = FontRom_Cell(font->rom, jis, true);
-    FAIL_IF(rows == nullptr, "Unsupported graphics font selector");
-    const bool half = jis >= 0x2921 && jis <= 0x2b7e;
-    out->advance = half ? 8 : 16;
-    for (size_t y = 0; y < 16; y++) {
-        const uint16_t row = half ? rows[y] & 0xff00 : rows[y];
-        out->rows[y] = row;
-    }
+    const size_t size = strlen(code_point);
+    FAIL_IF(
+        size == 0 || Glyphs_CharacterSize(code_point, size) != size,
+        "Expected one graphics text character");
+    Glyphs_LoadCharacter(font->rom, code_point, size, M_LoadEncoded, out);
     return OK;
 }
 
@@ -84,41 +95,7 @@ RESULT FontAssets_LoadText(
     const TEXT_FONT *const font, const char *const text,
     const ALLOCATOR *const allocator, FONTS_TEXT *const out)
 {
-    memset(out, 0, sizeof(*out));
-    if (*text == '\0') {
-        return OK;
-    }
-    size_t count = 0;
-    for (const unsigned char *p = (const unsigned char *)text; *p != 0; p++) {
-        if ((*p & 0xc0) != 0x80) {
-            count++;
-        }
-    }
-    FAIL_IF(count == 0, "Invalid UTF-8 graphics text");
-    TEXT_GLYPH *const glyphs =
-        Allocator_Alloc(allocator, count * sizeof(*glyphs));
-    size_t at = 0;
-    for (const char *p = text; *p != '\0';) {
-        size_t size = 1;
-        while (((uint8_t)p[size] & 0xc0) == 0x80) {
-            size++;
-        }
-        if (size > 4 || at >= count) {
-            Allocator_Free(allocator, glyphs, count * sizeof(*glyphs));
-            return FAIL("Invalid UTF-8 graphics text");
-        }
-        char code_point[5] = {};
-        memcpy(code_point, p, size);
-        const RESULT result =
-            FontAssets_LoadGlyph(font, code_point, &glyphs[at++]);
-        if (!IS_OK(result)) {
-            Allocator_Free(allocator, glyphs, count * sizeof(*glyphs));
-            return result;
-        }
-        p += size;
-    }
-    *out = (FONTS_TEXT) { .glyphs = glyphs, .count = (int32_t)count };
-    return OK;
+    return Glyphs_LoadText(font->rom, text, M_LoadEncoded, allocator, out);
 }
 
 uint16_t FontAssets_GetTramRow(

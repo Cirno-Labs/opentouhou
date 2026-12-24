@@ -7,6 +7,9 @@
 #include "th03/score.h"
 
 #include "core/base/arena.h"
+#include "core/base/utils.h"
+
+#include <string.h>
 
 static void M_Begin(ARENA *const arena)
 {
@@ -68,5 +71,29 @@ TEST(final_stage_life_bonus_cannot_grant_an_extend)
     CHECK_EQ_INT(g_Session->lives, 2);
     const uint8_t expected[8] = { 9, 9, 9, 9, 9, 1, 1, 0 };
     CHECK(memcmp(g_Session->scores[0], expected, 8) == 0);
+    Arena_Free(&arena);
+}
+
+TEST(labels_of_any_length_stop_at_the_screen_edge)
+{
+    ARENA arena;
+    M_Begin(&arena);
+    GAMEPLAY_ASSETS assets = {};
+    for (uint16_t i = 0; i < 256; i++) {
+        assets.gaiji[i].advance = 16;
+    }
+    TEXT_GLYPH glyphs[100];
+    for (size_t i = 0; i < ARRAY_SIZE(glyphs); i++) {
+        memset(&glyphs[i], 0, sizeof(glyphs[i]));
+        glyphs[i].advance = 16;
+        glyphs[i].rows[0] = 0xffff;
+    }
+    for (size_t label = 0; label < ARRAY_SIZE(assets.results); label++) {
+        assets.results[label] = (FONTS_TEXT) { glyphs, ARRAY_SIZE(glyphs) };
+    }
+    for (uint16_t frame = 0; frame < 400; frame++) {
+        BattleResult_Draw(assets.results, assets.gaiji, g_Session, 1, frame);
+    }
+    CHECK_EQ_INT(g_Text->cells[20][TEXT_COLUMNS - 1].rows[0], 0xff);
     Arena_Free(&arena);
 }

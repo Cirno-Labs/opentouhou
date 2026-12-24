@@ -13,6 +13,7 @@
 #include "th03/input.h"
 #include "th03/scene.h"
 #include "th03/scenes/title.h"
+#include "th03/strings.h"
 #include "th03/version.h"
 #include "th03/wait.h"
 
@@ -72,6 +73,7 @@ static RESULT M_Init(void)
             || g_Settings->music < 0 || g_Settings->music > 2
             || g_Settings->keys < 0 || g_Settings->keys > 2,
         "Invalid TH03 settings");
+    MUST(Strings_Load(Host_GetFiles()));
     MUST(Data_MountArchives(Host_GetFiles()));
     Result_Log(M_ImportSettings(), LOG_LEVEL_WARNING);
     Session_Init();
@@ -226,6 +228,7 @@ static void M_Shutdown(void)
     memset(&m_Assets, 0, sizeof(m_Assets));
     Wait_BeginApplication();
     Input_Clear();
+    Strings_Free();
 }
 
 const GAME_DESC g_GameDesc = {

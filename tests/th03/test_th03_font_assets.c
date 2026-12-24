@@ -49,7 +49,9 @@ TEST(graphics_resolves_unicode_through_jis_rows_while_tram_uses_ank)
     CHECK_EQ_INT(glyph.advance, 16);
     CHECK(!Result_Ignore(FontAssets_LoadGlyph(&font, "AA", &glyph)));
     CHECK_EQ_INT(glyph.advance, 0);
-    CHECK(!Result_Ignore(FontAssets_LoadGlyph(&font, "🌸", &glyph)));
+    CHECK(Result_Ignore(FontAssets_LoadGlyph(&font, "🌸", &glyph)));
+    CHECK_EQ_INT(glyph.advance, 16);
+    CHECK_EQ_INT(glyph.rows[0], 0);
     FONTS_TEXT text;
     CHECK(Result_Ignore(
         FontAssets_LoadText(&font, "Aあ 　｡", &g_HeapAllocator, &text)));
@@ -60,8 +62,17 @@ TEST(graphics_resolves_unicode_through_jis_rows_while_tram_uses_ank)
     CHECK_EQ_INT(text.glyphs[3].rows[0], 0x1234);
     CHECK_EQ_INT(text.glyphs[3].advance, 16);
     CHECK_EQ_INT(text.glyphs[4].rows[0], 0xa500);
+    Allocator_Free(
+        &g_HeapAllocator, (void *)text.glyphs, text.count * sizeof(TEXT_GLYPH));
+    const char long_text[] =
+        "A translated line far longer than any of the original's, with "
+        "あ and 🌸 in it, still loads every one of its glyphs.";
+    CHECK(Result_Ignore(
+        FontAssets_LoadText(&font, long_text, &g_HeapAllocator, &text)));
+    CHECK_EQ_INT(text.count, 113);
+    CHECK_EQ_INT(text.glyphs[62].rows[0], 0x8001);
     FontAssets_Free(&font);
-    CHECK_EQ_INT(text.glyphs[1].rows[0], 0x8001);
+    CHECK_EQ_INT(text.glyphs[62].rows[0], 0x8001);
     Allocator_Free(
         &g_HeapAllocator, (void *)text.glyphs, text.count * sizeof(TEXT_GLYPH));
     CHECK(

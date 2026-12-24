@@ -1,16 +1,17 @@
 #include "th03/assets/loaders/gameplay.h"
 
 #include "th03/assets/loaders/pictures.h"
+#include "th03/strings.h"
 
 #include <stdio.h>
 #include <string.h>
 
-static const char *const m_ResultLabels[9] = {
-    "ＭＡＸ　Ｃｏｍｂｏ　　　×",        "ゲージアタック回数　　　×",
-    "ボスアタック回数　　　　×",        "ボスリバーサル回数　　　×",
-    "ボスパニック回数　　　　×",        "　　　ＴＯＴＡＬ　　　　　",
-    "　　ＷＩＮＮＥＲ　ＢＯＮＵＳ　　", "　　　ＡＬＬ　ＣＬＥＡＲ！！　　",
-    "残り人数　　　　　　　　×",
+static const STRING m_ResultLabels[9] = {
+    STRING_BONUS_MAX_COMBO,    STRING_BONUS_GAUGE_ATTACKS,
+    STRING_BONUS_BOSS_ATTACKS, STRING_BONUS_BOSS_REVERSALS,
+    STRING_BONUS_BOSS_PANICS,  STRING_BONUS_TOTAL,
+    STRING_BONUS_WINNER,       STRING_BONUS_ALL_CLEAR,
+    STRING_BONUS_LIVES_LEFT,
 };
 
 static RESULT M_Parse(READER *const reader, FORMATIONS *const out)
@@ -130,8 +131,8 @@ RESULT GameplayAssets_Load(
     MUST(M_Bank(files, "GAMEFT.BFT", allocator, 16, 16, 256, 1, &gaiji));
     MUST(FontAssets_LoadGaiji(&gaiji, out->gaiji));
     for (uint8_t i = 0; i < 9; i++) {
-        MUST(FontAssets_LoadText(
-            font, m_ResultLabels[i], allocator, &out->results[i]));
+        const char *const label = g_Strings[m_ResultLabels[i]];
+        MUST(FontAssets_LoadText(font, label, allocator, &out->results[i]));
     }
     READER reader;
     MUST(Vfs_Open(files, "ENEDAT.DAT", VFS_STREAM, &reader));

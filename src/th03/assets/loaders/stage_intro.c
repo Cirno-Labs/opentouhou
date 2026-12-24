@@ -1,22 +1,25 @@
 #include "th03/assets/loaders/stage_intro.h"
 
 #include "th03/assets/loaders/pictures.h"
+#include "th03/strings.h"
 
 #include <stdio.h>
 #include <string.h>
 
-static const char *const m_Titles[9] = {
-    "   夢と伝統を保守する巫女   ", " 久遠の夢に運命を任せる精神 ",
-    "   魔法と紅夢からなる存在   ", "はたらきもので恋を夢見る魔女",
-    "     弾幕に美を夢みる姫     ", "     夢を失った少女騒霊     ",
-    "  　　　夢を探す科学        ", "　  時をかける夢幻の住人    ",
-    "　  　　　夢幻伝説　　　    ",
+static const STRING m_Titles[9] = {
+    STRING_STAGE_INTRO_TITLE_REIMU,    STRING_STAGE_INTRO_TITLE_MIMA,
+    STRING_STAGE_INTRO_TITLE_MARISA,   STRING_STAGE_INTRO_TITLE_ELLEN,
+    STRING_STAGE_INTRO_TITLE_KOTOHIME, STRING_STAGE_INTRO_TITLE_KANA,
+    STRING_STAGE_INTRO_TITLE_RIKAKO,   STRING_STAGE_INTRO_TITLE_CHIYURI,
+    STRING_STAGE_INTRO_TITLE_YUMEMI,
 };
 
-static const char *const m_Names[9] = {
-    "   博麗　靈夢",  "     魅 魔",      "  霧雨　魔理沙 ",
-    "　　エレン",     "    小兎姫",      "カナ・アナベラル",
-    "　朝倉　理香子", " 北白河　ちゆり", " 　岡崎　夢美",
+static const STRING m_Names[9] = {
+    STRING_STAGE_INTRO_NAME_REIMU,    STRING_STAGE_INTRO_NAME_MIMA,
+    STRING_STAGE_INTRO_NAME_MARISA,   STRING_STAGE_INTRO_NAME_ELLEN,
+    STRING_STAGE_INTRO_NAME_KOTOHIME, STRING_STAGE_INTRO_NAME_KANA,
+    STRING_STAGE_INTRO_NAME_RIKAKO,   STRING_STAGE_INTRO_NAME_CHIYURI,
+    STRING_STAGE_INTRO_NAME_YUMEMI,
 };
 
 static RESULT M_Picture(
@@ -58,9 +61,10 @@ RESULT StageIntroAssets_Load(
             || out->numbers.count != 10,
         "Invalid stage-number sprites");
     for (size_t i = 0; i < 9; i++) {
-        MUST(
-            FontAssets_LoadText(font, m_Titles[i], allocator, &out->titles[i]));
-        MUST(FontAssets_LoadText(font, m_Names[i], allocator, &out->names[i]));
+        const char *const title = g_Strings[m_Titles[i]];
+        const char *const name = g_Strings[m_Names[i]];
+        MUST(FontAssets_LoadText(font, title, allocator, &out->titles[i]));
+        MUST(FontAssets_LoadText(font, name, allocator, &out->names[i]));
     }
     return OK;
 }

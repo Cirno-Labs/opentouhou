@@ -1,22 +1,25 @@
 #include "th03/assets/loaders/ending.h"
 
 #include "th03/assets/loaders/pictures.h"
+#include "th03/strings.h"
 
 #include "core/base/utils.h"
 
 #include <string.h>
 
-static const char *const m_Names[] = {
-    "   博麗　靈夢",  "     魅 魔",      "  霧雨　魔理沙 ",
-    "　　エレン",     "    小兎姫",      "カナ・アナベラル",
-    "　朝倉　理香子", " 北白河　ちゆり", " 　岡崎　夢美",
+static const STRING m_Names[] = {
+    STRING_ENDING_NAME_REIMU,    STRING_ENDING_NAME_MIMA,
+    STRING_ENDING_NAME_MARISA,   STRING_ENDING_NAME_ELLEN,
+    STRING_ENDING_NAME_KOTOHIME, STRING_ENDING_NAME_KANA,
+    STRING_ENDING_NAME_RIKAKO,   STRING_ENDING_NAME_CHIYURI,
+    STRING_ENDING_NAME_YUMEMI,
 };
 
-static const char *const m_Difficulties[] = {
-    "   Ｅａｓｙ",
-    " Ｎｏｒｍａｌ",
-    "   Ｈａｒｄ",
-    "Ｌｕｎａｔｉｃ",
+static const STRING m_Difficulties[] = {
+    STRING_ENDING_DIFFICULTY_EASY,
+    STRING_ENDING_DIFFICULTY_NORMAL,
+    STRING_ENDING_DIFFICULTY_HARD,
+    STRING_ENDING_DIFFICULTY_LUNATIC,
 };
 
 static const char *const m_Digits[] = {
@@ -59,11 +62,13 @@ RESULT EndingAssets_Load(
             "Invalid Staff Roll picture geometry: %s", m_PicturePaths[i]);
     }
     for (size_t i = 0; i < ARRAY_SIZE(m_Names); i++) {
-        MUST(FontAssets_LoadText(font, m_Names[i], allocator, &out->names[i]));
+        const char *const name = g_Strings[m_Names[i]];
+        MUST(FontAssets_LoadText(font, name, allocator, &out->names[i]));
     }
     for (size_t i = 0; i < ARRAY_SIZE(m_Difficulties); i++) {
+        const char *const difficulty = g_Strings[m_Difficulties[i]];
         MUST(FontAssets_LoadText(
-            font, m_Difficulties[i], allocator, &out->difficulties[i]));
+            font, difficulty, allocator, &out->difficulties[i]));
     }
     for (size_t i = 0; i < ARRAY_SIZE(m_Digits); i++) {
         MUST(FontAssets_LoadGlyph(font, m_Digits[i], &out->digits[i]));

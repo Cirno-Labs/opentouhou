@@ -93,10 +93,23 @@ endforeach
 th03_test_objects = static_library(
   'th03_test_objects',
   th03_test_sources,
+  th03_strings[0],
   implicit_include_directories: false,
   dependencies: [core_dep, sdl3],
   build_by_default: false,
 )
+
+# Every test loads the game's strings.txt before its cases run.
+th03_test_strings = static_library(
+  'th03_test_strings',
+  '../test_strings.c',
+  test_strings_files['th03'],
+  th03_strings[0],
+  c_args: ['-DTEST_STRINGS_HEADER="th03/strings.h"'],
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+  build_by_default: false,
+).extract_all_objects(recursive: false)
 
 foreach t : th03_test_builds
   t_name = t.get('name')
@@ -105,6 +118,7 @@ foreach t : th03_test_builds
   if t.get('host', true)
     t_objects += test_host_fake
   endif
+  t_objects += th03_test_strings
   t_libs = [test_lib]
   if t.get('main', false)
     t_libs += [th03_main_lib]
@@ -116,6 +130,7 @@ foreach t : th03_test_builds
   t_exe = executable(
     'test_th03_' + t_name,
     'test_th03_' + t_name + '.c',
+    th03_strings[0],
     objects: t_objects,
     implicit_include_directories: false,
     link_with: t_libs,

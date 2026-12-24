@@ -8,6 +8,7 @@ pc98_tests = {
   'vsync': pc98_vsync_lib,
   'math16': pc98_zun_math16_lib,
   'bfnt': pc98_zun_bfnt_lib,
+  'glyphs': pc98_zun_glyphs_lib,
   'pf': pc98_zun_pf_lib,
   'pi': pc98_zun_pi_lib,
   'sprite_sheet': pc98_zun_sprite_sheet_lib,
