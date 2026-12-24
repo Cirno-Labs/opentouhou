@@ -2,52 +2,53 @@
 
 #include "th05/assets/loaders/font_assets.h"
 #include "th05/display/video.h"
+#include "th05/strings.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/pi.h"
 
 #include <string.h>
 
-static const char *const m_Captions[2] = {
-    "　　　　　使用する音源を選択して下さいね☆",
-    "　　　　効果音に使用する音源を選択してね☆",
+static const STRING m_Captions[2] = {
+    STRING_SETUP_MUSIC_CAPTION,
+    STRING_SETUP_EFFECTS_CAPTION,
 };
 
-static const char *const m_Choices[2][3] = {
+static const STRING m_Choices[2][3] = {
     {
-        "　　音楽無し　　",
-        "　標準ＦＭ音源　",
-        "ステレオＦＭ音源",
+        STRING_SETUP_MUSIC_OFF,
+        STRING_SETUP_MUSIC_26K,
+        STRING_SETUP_MUSIC_86,
     },
     {
-        "　 効果音無し 　",
-        "　　ＦＭ音源　　",
-        "　Ｂｅｅｐ音源　",
+        STRING_SETUP_EFFECTS_OFF,
+        STRING_SETUP_EFFECTS_FM,
+        STRING_SETUP_EFFECTS_BEEP,
     },
 };
 
-static const char *const m_HelpText[2][9] = {
+static const STRING m_HelpText[2][9] = {
     {
-        "ステレオＦＭ音源：PC-9801-86(互換)ボード　　　",
-        "　　　　　　　　　CanBe内蔵音源など、         ",
-        "　　　　　　　ＦＭ６音＋ＳＳＧ３音＋リズム音源",
-        "　標準ＦＭ音源：  PC-9801-26K(互換)ボード     ",
-        "                  PC-9801DA等に内蔵の音源など ",
-        "　　　　　　　　　ＦＭ３音＋ＳＳＧ３音        ",
-        "　　音楽無し：　　ＦＭ音源が無い場合          ",
-        "                                              ",
-        "なお、これらの設定はＯｐｔｉｏｎで変更可能です",
+        STRING_SETUP_MUSIC_HELP_1,
+        STRING_SETUP_MUSIC_HELP_2,
+        STRING_SETUP_MUSIC_HELP_3,
+        STRING_SETUP_MUSIC_HELP_4,
+        STRING_SETUP_MUSIC_HELP_5,
+        STRING_SETUP_MUSIC_HELP_6,
+        STRING_SETUP_MUSIC_HELP_7,
+        STRING_SETUP_MUSIC_HELP_8,
+        STRING_SETUP_MUSIC_HELP_9,
     },
     {
-        "　ＦＭ音源　：効果音にＦＭ音源を使用します　　",
-        "　　　　　　　ＢＧＭがステレオＦＭ音源時推奨　",
-        "　 　 　　（標準ＦＭ音源では、3chを使用します ",
-        "　 　　　　 ので、ＢＧＭが正常にきけないかも）",
-        "Ｂｅｅｐ音源：効果音にＢｅｅｐ音源を使用します",
-        "              ＦＭ音源が無い場合使用します　　",
-        " 効果音無し ：何らかの事情で効果音を鳴らしたく",
-        "　　　　　　　無い場合                        ",
-        "なお、これらの設定はＯｐｔｉｏｎで変更可能です",
+        STRING_SETUP_EFFECTS_HELP_1,
+        STRING_SETUP_EFFECTS_HELP_2,
+        STRING_SETUP_EFFECTS_HELP_3,
+        STRING_SETUP_EFFECTS_HELP_4,
+        STRING_SETUP_EFFECTS_HELP_5,
+        STRING_SETUP_EFFECTS_HELP_6,
+        STRING_SETUP_EFFECTS_HELP_7,
+        STRING_SETUP_EFFECTS_HELP_8,
+        STRING_SETUP_EFFECTS_HELP_9,
     },
 };
 
@@ -73,15 +74,16 @@ RESULT SetupAssets_Load(
         "Setup windows require nine four-bit 16 by 16 patterns");
     for (size_t submenu = 0; submenu < 2; submenu++) {
         MUST(FontAssets_LoadText(
-            font, m_Captions[submenu], allocator, &assets.captions[submenu]));
+            font, g_Strings[m_Captions[submenu]], allocator,
+            &assets.captions[submenu]));
         for (size_t choice = 0; choice < 3; choice++) {
             MUST(FontAssets_LoadText(
-                font, m_Choices[submenu][choice], allocator,
+                font, g_Strings[m_Choices[submenu][choice]], allocator,
                 &assets.choices[submenu][choice]));
         }
         for (size_t line = 0; line < 9; line++) {
             MUST(FontAssets_LoadText(
-                font, m_HelpText[submenu][line], allocator,
+                font, g_Strings[m_HelpText[submenu][line]], allocator,
                 &assets.help[submenu][line]));
         }
     }

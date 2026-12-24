@@ -3,10 +3,10 @@
 #include "th05/background.h"
 #include "th05/display/draw.h"
 #include "th05/display/text.h"
+#include "th05/strings.h"
 
 #include "core/base/assert.h"
-#include "core/base/cp932.h"
-#include "core/base/memory.h"
+#include "pc98/zun/glyphs.h"
 #include "pc98/zun/math16.h"
 
 #include <string.h>
@@ -20,12 +20,10 @@ static const uint8_t m_DemoPlay[9] = {
 static const char m_BlankRow[] =
     "                                                ";
 
-// The Shift-JIS song titles of Stage 4's survivors, Mai's and Yuki's.
-static const char *const m_SurvivorSongs[2] = {
-    "\x97\xa0\x90\xd8\x82\xe8\x82\xcc\x8f\xad\x8f\x97\x81\x40\x81\x60"
-    " Judas Kiss",
-    "\x90\x5e\x8d\x67\x82\xcc\x8f\xad\x8f\x97\x81\x40\x81\x60"
-    " Crimson Dead!!",
+// The song titles of Stage 4's survivors, Mai's and Yuki's.
+static const STRING m_SurvivorSongs[2] = {
+    STRING_STAGE_MUSIC_MAI,
+    STRING_STAGE_MUSIC_YUKI,
 };
 
 static const TEXT_GLYPH m_Overhang = { .selector = 0x2020, .advance = 16 };
@@ -89,23 +87,14 @@ static RESULT M_ReadPrefix(
     return Reader_Result(&reader);
 }
 
-static uint8_t M_Width(const FONTS_TEXT *const text)
-{
-    unsigned width = 0;
-    for (int32_t i = 0; i < text->count; i++) {
-        width += text->glyphs[i].advance / 8;
-    }
-    ASSERT(width <= UINT8_MAX);
-    return (uint8_t)width;
-}
-
+// Counts the text columns of text, saturating at UINT8_MAX.
 static RESULT M_LoadTitle(
     const char *const title, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, FONTS_TEXT *const out,
     uint8_t *const width)
 {
     MUST(FontAssets_LoadText(font, title, allocator, out));
-    *width = M_Width(out);
+    *width = Glyphs_Columns(out);
     return OK;
 }
 
@@ -117,14 +106,9 @@ static RESULT M_Load(
     MUST(M_ReadPrefix(files, "main/TXT2.BB", out->masks.bytes[16], 1024));
     MUST(FontAssets_LoadText(font, m_BlankRow, allocator, &out->blank_row));
     for (size_t i = 0; i < ARRAY_SIZE(m_SurvivorSongs); i++) {
-        const char *const sjis = m_SurvivorSongs[i];
-        char *title = nullptr;
-        MUST(Cp932_Decode(sjis, strlen(sjis), &title));
-        const RESULT result = M_LoadTitle(
-            title, font, allocator, &out->survivor_songs[i],
-            &out->survivor_song_widths[i]);
-        Mem_Free(title);
-        MUST(result);
+        MUST(M_LoadTitle(
+            g_Strings[m_SurvivorSongs[i]], font, allocator,
+            &out->survivor_songs[i], &out->survivor_song_widths[i]));
     }
     return OK;
 }

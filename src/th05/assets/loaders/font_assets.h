@@ -2,21 +2,14 @@
 
 #include "core/io/reader.h"
 #include "core/text/font_rom.h"
+#include "pc98/zun/glyphs.h"
 
 typedef struct {
     FONT_ROM *rom;
 } TEXT_FONT;
 
-typedef struct {
-    uint16_t rows[16];
-    uint16_t selector;
-    uint8_t advance;
-} TEXT_GLYPH;
-
-typedef struct {
-    const TEXT_GLYPH *glyphs;
-    int32_t count;
-} FONTS_TEXT;
+typedef GLYPH TEXT_GLYPH;
+typedef GLYPH_TEXT FONTS_TEXT;
 
 // Loads the first usable registered PC-98 ROM, Anex86 bitmap or Shinonome
 // BDF pair. Leaves font empty if none can be read.
@@ -31,7 +24,9 @@ void FontAssets_Free(TEXT_FONT *font);
 RESULT FontAssets_LoadGlyph(
     const TEXT_FONT *font, const char *character, TEXT_GLYPH *out);
 
-// Resolves UTF-8 text during loading. Leaves out empty on failure.
+// Resolves UTF-8 text during loading. A character that CP932 or the font
+// lacks loads as a blank fullwidth space, with a warning. Leaves out empty
+// on failure.
 RESULT FontAssets_LoadText(
     const TEXT_FONT *font, const char *text, const ALLOCATOR *allocator,
     FONTS_TEXT *out);

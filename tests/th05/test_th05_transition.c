@@ -1,9 +1,12 @@
 #include "tests/test.h"
+#include "tests/test_strings.h"
 #include "th05/background.h"
 #include "th05/display/text.h"
 #include "th05/transition.h"
 
 #include "core/base/arena.h"
+
+#include <stdio.h>
 
 static BACKGROUND m_Background;
 
@@ -397,6 +400,28 @@ TEST(survivor_titles_replace_the_boss_song)
     Transition_StartSurvivorTitle(true);
     CHECK_EQ_INT(g_Transition->overlay, OVERLAY_BOSS_TITLES);
     M_FreeAssets();
+}
+
+TEST(survivor_titles_of_any_length_load_and_draw)
+{
+    char text[2048];
+    int at = snprintf(text, sizeof(text), "STAGE_MUSIC_YUKI\t");
+    for (int i = 0; i < 300; i++) {
+        at += snprintf(&text[at], sizeof(text) - (size_t)at, "紅");
+    }
+    snprintf(&text[at], sizeof(text) - (size_t)at, "\n");
+    TestStrings_Load(text);
+    M_PrepareAssets();
+    CHECK_EQ_INT(m_Assets.survivor_songs[1].count, 300);
+    CHECK_EQ_INT(m_Assets.survivor_song_widths[1], UINT8_MAX);
+    Transition_StartSurvivorTitle(true);
+    for (unsigned frame = 0; frame < 256; frame++) {
+        Transition_UpdateOverlay(false, false);
+        Transition_InvalidateTitles();
+    }
+    CHECK_EQ_INT(g_Transition->overlay, OVERLAY_NONE);
+    M_FreeAssets();
+    TestStrings_Load(nullptr);
 }
 
 TEST(popup_preemption_and_stage_binding_retain_the_original_clock)
