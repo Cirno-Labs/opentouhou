@@ -3,6 +3,7 @@
 #include "tests/test_dir.h"
 #include "tests/test_engine_file.h"
 #include "tests/test_fonts.h"
+#include "tests/test_strings.h"
 #include "tests/th06/anm_builder.h"
 #include "tests/th06/fakes/fake.h"
 #include "tests/th06/th06_data.h"
@@ -1849,7 +1850,8 @@ TEST(a_spell_card_and_an_anm_file_hide_the_note)
 TEST(center_stage_label_centers_the_translated_stage_label)
 {
     m_ScriptCount = 0;
-    M_LoadLayoutWith("strings: {STAGE_LABEL: 'AREA %d'}");
+    M_SetLayout();
+    TestStrings_Load("STAGE_LABEL\tAREA %d\n");
     M_Setup("stage_label_center");
     // Shows the stage name through its script.
     M_Run(1);
@@ -1869,13 +1871,15 @@ TEST(center_stage_label_centers_the_translated_stage_label)
     }
     CHECK(found);
     GfxRecorder_Stop();
+    TestStrings_Load(nullptr);
     M_Teardown();
 }
 
 TEST(right_align_bonus_popup_centers_the_translated_bonus_notice)
 {
     m_ScriptCount = 0;
-    M_LoadLayoutWith("strings: {ASCII_BONUS_FORMAT: 'Prize %d'}");
+    M_SetLayout();
+    TestStrings_Load("ASCII_BONUS_FORMAT\tPrize %d\n");
     M_Setup("bonus_notice_center");
     Gui_ShowBonusPopup(191600);
     // Slides the popup in to its place.
@@ -1895,13 +1899,15 @@ TEST(right_align_bonus_popup_centers_the_translated_bonus_notice)
     CHECK(found);
     CHECK(g_Gui->popups.bonus.pos.x == 104.0f);
     GfxRecorder_Stop();
+    TestStrings_Load(nullptr);
     M_Teardown();
 }
 
 TEST(center_spell_bonus_label_centers_the_translated_spell_bonus_label)
 {
     m_ScriptCount = 0;
-    M_LoadLayoutWith("strings: {SPELL_BONUS_NOTICE: 'Captured!'}");
+    M_SetLayout();
+    TestStrings_Load("SPELL_BONUS_NOTICE\tCaptured!\n");
     M_Setup("spell_bonus_center");
     Gui_ShowSpellCardBonus(500000);
     GfxRecorder_Start();
@@ -1925,6 +1931,7 @@ TEST(center_spell_bonus_label_centers_the_translated_spell_bonus_label)
     CHECK(found);
     CHECK(bonus_found);
     GfxRecorder_Stop();
+    TestStrings_Load(nullptr);
     M_Teardown();
 }
 

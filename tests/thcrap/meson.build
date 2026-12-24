@@ -123,24 +123,23 @@ test(
   suite: 'unit',
 )
 
-# Checks the string names of each game's table against the game's own.
-foreach game, table : {
+# Checks the string names of each game's table against the keys of the
+# game's strings.txt.
+thcrap_game_tables = {
   'th06': 'g_ThcrapGameTh06',
   'th07': 'g_ThcrapGameTh07',
   'th08': 'g_ThcrapGameTh08',
   'th09': 'g_ThcrapGameTh09',
   'th10': 'g_ThcrapGameTh10',
 }
+foreach game, strings_file : test_strings_files
   test(
     'thcrap/game_strings/' + game,
     executable(
       'test_game_strings_' + game,
       'test_game_strings.c',
-      '../../src' / game / 'strings.c',
-      c_args: [
-        '-DTEST_STRINGS_HEADER="' + game + '/strings.h"',
-        '-DTEST_GAME=' + table,
-      ],
+      strings_file,
+      c_args: ['-DTEST_GAME=' + thcrap_game_tables[game]],
       implicit_include_directories: false,
       link_with: [test_lib, mods_lib],
       dependencies: [core_dep, sdl3],

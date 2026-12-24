@@ -2,8 +2,21 @@
 # The Host_ calls that it makes go to the host that the program selects:
 # the SDL host in the game, the native backend's in replay/harness/native.c
 # and tests/host_fake.c in the tests.
+# The game's text: strings.h names each string, and strings.c reads them
+# from opentouhou/strings.txt, which the game carries as a built-in file.
+th06_strings = custom_target(
+  'th06_strings',
+  input: 'strings.txt',
+  output: [
+    'strings.h',
+    'strings.c',
+  ],
+  command: [python3, strings_code, 'th06', '@INPUT@', '@OUTPUT0@', '@OUTPUT1@'],
+)
+
 th06_lib = static_library(
   'th06_lib',
+  th06_strings,
   'anm/vm.c',
   'anm/draw.c',
   'anm/texture.c',
@@ -55,7 +68,6 @@ th06_lib = static_library(
   'settings.c',
   'sound.c',
   'stage.c',
-  'strings.c',
   'game_time.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
@@ -88,6 +100,7 @@ th06_version = custom_target(
 th06_main_lib = static_library(
   'th06_main',
   'main.c',
+  th06_strings[0],
   th06_version,
   implicit_include_directories: false,
   dependencies: [core_dep],
@@ -123,6 +136,7 @@ games += {
       'fonts/ipag.ttf',
       'fonts/ipagp.ttf',
     ],
+    'strings': files('strings.txt'),
     'link_with': [th06_main_lib, th06_lib],
   },
 }
