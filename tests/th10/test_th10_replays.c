@@ -1,5 +1,7 @@
 #include "tests/test.h"
 #include "tests/th10/th10_menu_setup.h"
+#include "th10/anm.h"
+#include "th10/ascii.h"
 #include "th10/menu.h"
 #include "th10/player.h"
 #include "th10/replay.h"
@@ -178,9 +180,11 @@ TEST(a_replay_plays_from_its_stage_and_returns_to_its_slot)
     ReplayFiles_Clear();
 }
 
-TEST(a_replay_out_of_lives_leaves_on_the_next_calc)
+// Plays a replay without lives, whose player is hit until it is out of
+// lives.
+static void M_PlayOutOfLives(const char *const name)
 {
-    MenuSetup_Start("out_of_lives");
+    MenuSetup_Start(name);
     M_WriteWalkReplay(M_DEATH_INPUTS, 0);
     M_PlayWalkReplay();
     for (int32_t i = 0; i < M_DEATH_INPUTS && !g_Player->out_of_lives; i++) {
@@ -188,9 +192,28 @@ TEST(a_replay_out_of_lives_leaves_on_the_next_calc)
         MenuSetup_Run(1);
     }
     CHECK(g_Player->out_of_lives);
+}
+
+TEST(a_replay_out_of_lives_leaves_on_the_next_calc)
+{
+    M_PlayOutOfLives("out_of_lives");
     CHECK(Scene_IsOpen(SCENE_GAMEPLAY));
     MenuSetup_Run(1);
     CHECK(!Scene_IsOpen(SCENE_GAMEPLAY));
+    MenuSetup_Stop();
+    ReplayFiles_Clear();
+}
+
+TEST(the_title_after_a_game_shows_the_loading_sprite_for_a_calc)
+{
+    M_PlayOutOfLives("title_held");
+    MenuSetup_Run(1);
+    CHECK(Scene_IsOpen(SCENE_TITLE));
+    CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_ENTER);
+    CHECK(Anm_Find(g_AsciiText->loading_sprite) != nullptr);
+    MenuSetup_Run(1);
+    CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_REPLAYS);
+    CHECK_EQ_INT(g_AsciiText->loading_sprite, 0);
     MenuSetup_Stop();
     ReplayFiles_Clear();
 }
