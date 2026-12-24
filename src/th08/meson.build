@@ -1,5 +1,18 @@
+# The game's text: strings.h names each string, and strings.c reads them
+# from opentouhou/strings.txt, which the game carries as a built-in file.
+th08_strings = custom_target(
+  'th08_strings',
+  input: 'strings.txt',
+  output: [
+    'strings.h',
+    'strings.c',
+  ],
+  command: [python3, strings_code, 'th08', '@INPUT@', '@OUTPUT0@', '@OUTPUT1@'],
+)
+
 th08_lib = static_library(
   'th08_lib',
+  th08_strings,
   'anm/draw.c',
   'anm/text.c',
   'anm/texture.c',
@@ -62,7 +75,6 @@ th08_lib = static_library(
   'sound.c',
   'spell_card.c',
   'stage.c',
-  'strings.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
   link_with: [
@@ -97,6 +109,7 @@ th08_version = custom_target(
 th08_main_lib = static_library(
   'th08_main',
   'main.c',
+  th08_strings[0],
   th08_version,
   implicit_include_directories: false,
   dependencies: [core_dep],
@@ -127,6 +140,7 @@ games += {
       'fonts/ipag.ttf',
       'fonts/ipagp.ttf',
     ],
+    'strings': files('strings.txt'),
     'link_with': [th08_main_lib, th08_lib],
   },
 }

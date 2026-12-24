@@ -2,6 +2,7 @@
 #include "tests/msg_builder.h"
 #include "tests/test.h"
 #include "tests/test_engine_file.h"
+#include "tests/test_strings.h"
 #include "tests/th08/fakes/fake.h"
 #include "tests/th08/th08_anm_builder.h"
 #include "tests/th08/th08_gui_setup.h"
@@ -611,10 +612,10 @@ TEST(the_popups_draw_their_texts)
 TEST(center_notices_centers_translated_notices_at_their_adjusted_position)
 {
     TestEngineFile_Load(
-        EngineConfig_Load,
-        "{gui_layout: {center_notices: true},"
-        "strings: {NOTICE_FULL_POWER: 'Full Power!',"
-        "SPELL_BONUS_NOTICE: 'Captured!'}}");
+        EngineConfig_Load, "{gui_layout: {center_notices: true}}");
+    TestStrings_Load(
+        "NOTICE_FULL_POWER\tFull Power!\n"
+        "SPELL_BONUS_NOTICE\tCaptured!\n");
     M_SetUp("centered_notices", STAGE_1);
     Gui_ShowFullPowerPopup();
     // The notice slides in for 30 frames.
@@ -635,15 +636,15 @@ TEST(center_notices_centers_translated_notices_at_their_adjusted_position)
     CHECK(failed != nullptr);
     CHECK(failed->pos.x > 122.49f && failed->pos.x < 122.51f);
     M_TearDown();
+    TestStrings_Load(nullptr);
     EngineConfig_Free();
 }
 
 TEST(align_stage_clear_starts_the_table_by_the_clear_line)
 {
     TestEngineFile_Load(
-        EngineConfig_Load,
-        "{gui_layout: {align_stage_clear: true},"
-        "strings: {STAGE_CLEAR_BONUS: 'Clear Bonus %8d0'}}");
+        EngineConfig_Load, "{gui_layout: {align_stage_clear: true}}");
+    TestStrings_Load("STAGE_CLEAR_BONUS\tClear Bonus %8d0\n");
     M_SetUp("aligned_clear", STAGE_1);
     Gui_StartMsg(M_STAGE_CLEAR_MSG);
     GuiSetup_Run(2);
@@ -652,6 +653,7 @@ TEST(align_stage_clear_starts_the_table_by_the_clear_line)
     CHECK(title != nullptr);
     CHECK(title->pos.x == 72.0f);
     M_TearDown();
+    TestStrings_Load(nullptr);
     EngineConfig_Free();
 }
 

@@ -19,6 +19,7 @@
 #include "core/base/utils.h"
 #include "core/host.h"
 #include "core/host/null.h"
+#include "core/host/sdl/fonts.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
 #include "stg/random.h"
@@ -254,6 +255,8 @@ static RESULT M_Load(const RECORDER_SESSION *const session)
         nullptr,
     };
     MUST(Hook_SubscribeAll(&hook, 1));
+    // The game reads its text from the built-in strings.txt.
+    MUST(SdlHost_MountBuiltinFiles(Host_GetFiles()));
     Settings_Reset();
     MUST(g_GameDesc.init());
     m_Started = true;
