@@ -367,6 +367,28 @@ TEST(the_draws_clear_to_the_fog_and_draw_the_quads_in_view)
     M_Teardown();
 }
 
+// A screen shake moves the sprites of the play area by its offset, from
+// the stage's draw on (0x00402850).
+TEST(the_draws_move_the_play_area_sprites_by_the_shake)
+{
+    // clang-format off
+    const M_INSTR script[] = {
+        { 0, STAGE_OP_STOP, 0, {} },
+    };
+    // clang-format on
+    M_Setup("shake", script, 1);
+    M_Run(1);
+    Render_SetShake((VEC2) { -6.0f, 4.0f });
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+    const RENDER_CAMERA *const camera =
+        Render_GetCamera(RENDER_STAGE_PLAY_AREA);
+    CHECK(camera->origin.x == -6.0f);
+    CHECK(camera->origin.y == 4.0f);
+    M_Teardown();
+}
+
 TEST(a_quad_sits_at_its_place_plus_the_script_position)
 {
     // clang-format off

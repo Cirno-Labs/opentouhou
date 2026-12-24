@@ -855,6 +855,9 @@ static ANM_DRAW M_Select(STAGE *const stage)
         stage->camera.cut = false;
     }
     M_Publish(stage);
+    // The shake moves the sprites of the play area, not its views, as the
+    // original's draws (0x00402850, 0x00402ca0) copy it into the camera.
+    Render_GetCamera(RENDER_STAGE_PLAY_AREA)->origin = Render_GetShake();
     Render_Select(RENDER_STAGE_PLAY_AREA);
     ANM_DRAW draw = *Render_GetDraw();
     draw.interpolate = true;
