@@ -56,6 +56,17 @@ bool Vfs_Exists(const VFS *vfs, const char *path);
 // a mounted directory.
 RESULT Vfs_Open(VFS *vfs, const char *path, VFS_MODE mode, READER *out);
 
+// Opens path in every mounted source that has it, from the lowest priority
+// up (between equal priorities, in mount order), as Vfs_Open does in mode,
+// and passes each file to visit with the source's name. The READER is
+// closed after visit returns. A path that no source has visits nothing and
+// succeeds; the first failure, of an open or of visit, stops and is
+// returned.
+RESULT Vfs_OpenEach(
+    VFS *vfs, const char *path, VFS_MODE mode,
+    RESULT (*visit)(void *user, const char *source_name, READER *file),
+    void *user);
+
 // Writes size bytes of data as the file at path in the highest-priority
 // writable source that covers it. Reports failure when no source does.
 RESULT Vfs_Write(VFS *vfs, const char *path, const void *data, size_t size);

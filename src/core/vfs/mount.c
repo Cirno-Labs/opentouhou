@@ -151,6 +151,34 @@ bool Vfs_Exists(const VFS *const vfs, const char *const path)
     return found;
 }
 
+// Opens the file at normalized in mount, a mount that has it, and runs the
+// hook over it as Vfs_Open does.
+static RESULT M_OpenFrom(
+    VFS *const vfs, const VFS_MOUNT *const mount, const char *const path,
+    const char *const normalized, const VFS_MODE mode, READER *const out)
+{
+    const char *const below = VfsNormalize_Below(normalized, mount->mount_at);
+    MUST(
+        mount->source->funcs->open(mount->source, below, mode, out), "%s",
+        path);
+    if (mode == VFS_IN_MEMORY && vfs->hook != nullptr) {
+        const RESULT result = vfs->hook(vfs->hook_context, path, out);
+        if (!IS_OK(result)) {
+            Reader_Close(out);
+            return result;
+        }
+    }
+    return OK;
+}
+
+// Returns whether mount covers normalized and has the file there.
+static bool M_Has(const VFS_MOUNT *const mount, const char *const normalized)
+{
+    const char *const below = VfsNormalize_Below(normalized, mount->mount_at);
+    return below != nullptr
+        && mount->source->funcs->contains(mount->source, below);
+}
+
 RESULT Vfs_Open(
     VFS *const vfs, const char *const path, const VFS_MODE mode,
     READER *const out)
@@ -158,25 +186,64 @@ RESULT Vfs_Open(
     char *normalized;
     MUST(VfsNormalize_Path(path, vfs->allocator, &normalized), "%s", path);
     const VFS_MOUNT *const mount = M_Find(vfs, normalized, false);
-    if (mount == nullptr) {
-        const RESULT result = M_NotFound(vfs, path, normalized);
-        M_FreeText(vfs, normalized);
-        return result;
-    }
-    RESULT result = mount->source->funcs->open(
-        mount->source, VfsNormalize_Below(normalized, mount->mount_at), mode,
-        out);
+    const RESULT result = mount == nullptr
+        ? M_NotFound(vfs, path, normalized)
+        : M_OpenFrom(vfs, mount, path, normalized, mode, out);
     M_FreeText(vfs, normalized);
-    MUST(result, "%s", path);
+    return result;
+}
 
-    if (mode == VFS_IN_MEMORY && vfs->hook != nullptr) {
-        result = vfs->hook(vfs->hook_context, path, out);
-        if (!IS_OK(result)) {
-            Reader_Close(out);
-            return result;
+// Visits the file at normalized in each mount at priority that has it, in
+// mount order.
+static RESULT M_VisitPriority(
+    VFS *const vfs, const char *const path, const char *const normalized,
+    const VFS_MODE mode, const int32_t priority,
+    RESULT (*const visit)(void *user, const char *source_name, READER *file),
+    void *const user)
+{
+    for (int32_t i = 0; i < vfs->mounts.count; i++) {
+        const VFS_MOUNT *const mount = &vfs->mounts.items[i];
+        if (mount->priority != priority || !M_Has(mount, normalized)) {
+            continue;
         }
+        READER file;
+        MUST(M_OpenFrom(vfs, mount, path, normalized, mode, &file));
+        const RESULT result = visit(user, mount->source->name, &file);
+        Reader_Close(&file);
+        MUST(result);
     }
     return OK;
+}
+
+RESULT Vfs_OpenEach(
+    VFS *const vfs, const char *const path, const VFS_MODE mode,
+    RESULT (*const visit)(void *user, const char *source_name, READER *file),
+    void *const user)
+{
+    char *normalized;
+    MUST(VfsNormalize_Path(path, vfs->allocator, &normalized), "%s", path);
+    // Holds the priority last visited, below every int32_t at first.
+    int64_t visited = INT64_MIN;
+    RESULT result = OK;
+    while (IS_OK(result)) {
+        int64_t next = INT64_MAX;
+        for (int32_t i = 0; i < vfs->mounts.count; i++) {
+            const VFS_MOUNT *const mount = &vfs->mounts.items[i];
+            const int64_t priority = mount->priority;
+            if (priority > visited && priority < next
+                && M_Has(mount, normalized)) {
+                next = priority;
+            }
+        }
+        if (next == INT64_MAX) {
+            break;
+        }
+        result = M_VisitPriority(
+            vfs, path, normalized, mode, (int32_t)next, visit, user);
+        visited = next;
+    }
+    M_FreeText(vfs, normalized);
+    return result;
 }
 
 void Vfs_SetHook(VFS *const vfs, const VFS_HOOK hook, void *const context)
