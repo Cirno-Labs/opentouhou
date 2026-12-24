@@ -1,0 +1,238 @@
+# The text of th08 that the player sees, one KEY<TAB>text per line.
+# A mod replaces some of it with an opentouhou/strings.txt of its own.
+# A replacement of a printf format keeps its conversions.
+
+PRESS_SHOT_BUTTON	Press Shot Button
+
+# The title menus.
+MENU_REPLAY_HEADER	No.   Name       Date  Player   Rank
+MENU_REPLAY	%s %8s  %6s %7s  %8s
+MENU_REPLAY_SPELL_CARD	%s %8s  %6s %7s  Spell No.%3d
+MENU_SLOWDOWN	       %2.3f%%
+MENU_STAGE_HEADER	Stage    LastScore
+MENU_STAGE	%s %9d0
+MENU_STAGE_EMPTY	%s ----------
+MENU_SPELL_CARD_SCORE	No.%.3d %9d0
+
+# The player and difficulty select.
+PRACTICE_STAGE_HEADER	Stage    HI-Score
+PRACTICE_SCORE	%s %9d0 (%3d)
+
+# The spell practice select.
+SPELL_STAGE_HEADER	ステージ    取得/挑戦可能/総数（()内は全キャラ合計）
+SPELL_RATE_HEADER	取得率　（キャラ別／総合）
+SPELL_STAGE	%s%s
+SPELL_STAGE_COUNTS	%3d(%3d)/%3d/%3d
+SPELL_STAGE_TOTAL	%sTotal
+SPELL_CARD_HEADER	取得数/挑戦数（()内は本編での集計）
+SPELL_CARD	%sNo.%.3d
+SPELL_CARD_COUNTS	%3d/%3d(%3d/%3d)
+SPELL_CARD_UNKNOWN	？？？？？？？？
+SPELL_CARD_WELCOME	挑戦者歓迎中！
+SPELL_DETAIL_NAME	Ｎｏ．%s　　%s
+SPELL_DETAIL_USER	使用者  %s　　%s %s
+SPELL_DETAIL_LAST	Last
+SPELL_DETAIL_COUNTS_HEADER	取得数/挑戦数[最高点]　%s　全主人公合計
+SPELL_DETAIL_NO_COUNTS	　　---/---(---/---)[--------]　　---/---(---/---)[--------]
+SPELL_DETAIL_COUNTS	　　%3d/%3d(%3d/%3d)[%.8d]　　%3d/%3d(%3d/%3d)[%.8d]
+SPELL_DETAIL_PRACTICE_COUNTS	　　%3d/%3d(---/---)[%.8d]　　%3d/%3d(---/---)[%.8d]
+SPELL_DETAIL_NOTE_HEADER	カードの補足
+SPELL_DETAIL_NO_NOTE	？？？？？？？？？
+SPELL_BLANK	 
+
+# The enemy spell cards.
+SPELL_RESURRECTION	「リザレクション」
+
+# The bomb spell cards.
+BOMB_REIMU	霊符「夢想妙珠」
+BOMB_REIMU_LAST_WORD	神霊「夢想封印　瞬」
+BOMB_DISSOLVE	「ディゾルブスペル」
+BOMB_ALICE	魔符「アーティフルサクリファイス」
+BOMB_ALICE_LAST_WORD	魔操「リターンイナニメトネス」
+BOMB_MARISA	恋符「マスタースパーク」
+BOMB_MARISA_LAST_WORD	魔砲「ファイナルスパーク」
+BOMB_REMILIA	紅符「不夜城レッド」
+BOMB_REMILIA_LAST_WORD	紅魔「スカーレットデビル」
+BOMB_SAKUYA	幻符「殺人ドール」
+BOMB_SAKUYA_LAST_WORD	幻葬「夜霧の幻影殺人鬼」
+BOMB_YUKARI	境符「四重結界」
+BOMB_YUKARI_LAST_WORD	境界「永夜四重結界」
+BOMB_YOUMU	人符「現世斬」
+BOMB_YOUMU_LAST_WORD	人鬼「未来永劫斬」
+BOMB_YUYUKO	死符「ギャストリドリーム」
+BOMB_YUYUKO_LAST_WORD	死蝶「華胥の永眠」
+
+# The spell practice select.
+SPELL_DIFFICULTY_EASY	初月（イージー）
+SPELL_DIFFICULTY_NORMAL	三日月（ノーマル）
+SPELL_DIFFICULTY_HARD	上つ弓張（ハード）
+SPELL_DIFFICULTY_LUNATIC	待宵（ルナティック）
+SPELL_DIFFICULTY_EXTRA	望月（エキストラ）
+SPELL_DIFFICULTY_LAST_WORD	極意（ラストワード）
+
+# The score list and the spell practice select.
+SHOT_NAME_BARRIER_TEAM	霊夢＆紫　　　　
+SHOT_NAME_MAGIC_TEAM	魔理沙＆アリス　
+SHOT_NAME_SCARLET_TEAM	咲夜＆レミリア　
+SHOT_NAME_GHOST_TEAM	妖夢＆幽々子　　
+SHOT_NAME_REIMU	博麗　霊夢　　　
+SHOT_NAME_YUKARI	八雲　紫　　　　
+SHOT_NAME_MARISA	霧雨　魔理沙　　
+SHOT_NAME_ALICE	アリス・Ｍ　　　
+SHOT_NAME_SAKUYA	十六夜　咲夜　　
+SHOT_NAME_REMILIA	レミリア・Ｓ　　
+SHOT_NAME_YOUMU	魂魄　妖夢　　　
+SHOT_NAME_YUYUKO	西行寺　幽々子　
+
+# The score list.
+SHOT_NAME_ALL_SHOTS	全主人公合計　　
+SHOT_TYPE_BARRIER_TEAM	Rm & Yk
+SHOT_TYPE_MAGIC_TEAM	Ms & Al
+SHOT_TYPE_SCARLET_TEAM	Sk & Rr
+SHOT_TYPE_GHOST_TEAM	Ym & Yy
+SHOT_TYPE_REIMU	Reimu  
+SHOT_TYPE_YUKARI	Yukari 
+SHOT_TYPE_MARISA	Marisa 
+SHOT_TYPE_ALICE	Alice  
+SHOT_TYPE_SAKUYA	Sakuya 
+SHOT_TYPE_REMILIA	Remilia
+SHOT_TYPE_YOUMU	Youmu  
+SHOT_TYPE_YUYUKO	Yuyuko 
+RESULT_HEADER	No  Name       Score(Stage)   Date   Slow
+RESULT_RANK	%2d
+RESULT_ENTRY	%8s %9d%1d(%d)
+RESULT_ENTRY_CLEAR	%8s %9d%1d(C)
+RESULT_DATE	 %5s   %3.2f
+RESULT_SPELL_HEADER	%3d/%3d（キャラ切り替え↓↑）
+RESULT_UNKNOWN_SPELL_CARD	？？？？？
+RESULT_SPELL_NUMBER	No.%.2d
+RESULT_SPELL_COUNTS	%3d/%3d(%s)
+RESULT_SPELL_NO_COUNTS	---/---(-)
+RESULT_MAX_BONUS	MaxBonus %8d
+RESULT_DIFFICULTY_EASY	      Easy
+RESULT_DIFFICULTY_NORMAL	    Normal
+RESULT_DIFFICULTY_HARD	      Hard
+RESULT_DIFFICULTY_LUNATIC	   Lunatic
+RESULT_DIFFICULTY_EXTRA	     Extra
+REPLAY_SAVE_HEADER	No.   Name     Date   Player Score
+REPLAY_SAVE_SLOT	No.%.2d %8s %5s  %7s %9d0
+REPLAY_SAVE_EMPTY	No.%.2d -------- --/--  -------          0
+REPLAY_SAVE_CURSOR	      %8s
+
+# The music room.
+MUSIC_ROOM_UNHEARD_HEADER	＊＊＊注意＊＊＊
+MUSIC_ROOM_UNHEARD_1	　この曲はまだ、ゲーム中で流れておりません
+MUSIC_ROOM_UNHEARD_2	　自分でプレイする前に聴きたくない、コメントを見たくない、
+MUSIC_ROOM_UNHEARD_3	　という方は一刻も早くここから立ち去る事をお奨めします。
+MUSIC_ROOM_UNHEARD_4	　
+MUSIC_ROOM_UNHEARD_5	　（なお、ここで決定ボタンを押せば、他の曲と同様、
+MUSIC_ROOM_UNHEARD_6	　　曲の再生とコメント表示が行われますので、注意）
+
+# The score list.
+STATS_RUN_TIME	総起動時間   %.2d:%.2d:%.2d
+STATS_PLAY_TIME	総プレイ時間 %.2d:%.2d:%.2d
+STATS_PLAYS_HEADER	プレイ回数　　　 　Easy 　Norm 　Hard 　Luna  Extra  Total
+STATS_PLAYS	%s %6d %6d %6d %6d %6d %6d
+STATS_CLEARS	クリア回数  　　 %6d %6d %6d %6d %6d %6d
+STATS_CONTINUES	コンティニュー   %6d %6d %6d %6d %6d %6d
+STATS_PRACTICES	プラクティス　   %6d %6d %6d %6d %6d %6d
+
+# The spell practice select.
+LAST_WORD_EXTRA_CAPTURES	挑戦可能条件：望月（エキストラ）をスペルカード７枚以上取得して
+LAST_WORD_FINAL_B_2	挑戦可能条件：通常モードFinalBを２キャラ以上クリアする。
+LAST_WORD_FINAL_B_3	挑戦可能条件：通常モードFinalBを３キャラ以上クリアする。
+LAST_WORD_PRACTICE_50	挑戦可能条件：スペルカードモードでスペルカードを50枚以上取得する。
+LAST_WORD_FINAL_B_4	挑戦可能条件：通常モードFinalBを４キャラ以上クリアする。
+LAST_WORD_CAPTURE_ONE	挑戦可能条件：No.%.3dを取得する。
+LAST_WORD_FINALS_15	挑戦可能条件：スペルカードモードでラストスペルを15枚以上取得する。
+LAST_WORD_CAPTURE_TWO	挑戦可能条件：No.%.3d,%.3dを取得し
+LAST_WORD_MEET_THREE	挑戦可能条件：No.%.3d,%.3d,%.3dを一度でも見る。
+LAST_WORD_MEET_FOUR	挑戦可能条件：No.%.3d,%.3d,%.3d,%.3dを一度でも見る。
+LAST_WORD_MARISA_NORMAL	挑戦可能条件：魔理沙（単独使用）で三日月（ノーマル）の
+LAST_WORD_REIMU_HARD	挑戦可能条件：霊夢（単独使用）で上つ弓張（ハード）以上をクリア。
+LAST_WORD_PRACTICE_120	挑戦可能条件：スペルカードモードでスペルカードを120枚以上取得する
+LAST_WORD_FINAL_B_6	挑戦可能条件：通常モードFinalBを６キャラ以上クリアする。
+LAST_WORD_EXTRA_3	挑戦可能条件：望月（エキストラ）を３キャラ以上クリアする。
+LAST_WORD_FINALS_30	挑戦可能条件：スペルカードモードでラストスペルを30枚以上取得する。
+LAST_WORD_LUNATIC	挑戦可能条件：待宵（ルナティック）をクリアする。
+LAST_WORD_ALL_LAST_WORDS	挑戦可能条件：これ以外のラストワードを全て一度見る。
+LAST_WORD_AND_CLEAR	　　　　　　　クリアする。
+LAST_WORD_ANY_DIFFICULTY	　　　　　　　難易度不問。
+LAST_WORD_ALL_SHOTS	　　　　　　　全キャラ合計。
+LAST_WORD_AND_MEET	　　　　　　　かつ、No.%.3dを一度でも見る。
+LAST_WORD_NO_CAPTURE	　　　　　　　取得の必要はない。
+LAST_WORD_ALL_CARDS	　　　　　　　スペルカードを全て取得。
+LAST_WORD_FINAL_B_ONLY	　　　　　　　最終面はFinalBのみ。
+LAST_WORD_INDENT	　　　　　　　
+LAST_WORD_CONTINUES_OK	　　　　　　　コンティニュー可、使用キャラ不問。
+
+# The title menus.
+HELP_MENU_START	ゲームを開始します
+HELP_MENU_EXTRA_START	エキストラステージを開始します
+HELP_MENU_SPELL_PRACTICE	敵にスペルカード戦をお願いします
+HELP_MENU_PRACTICE_START	ステージを選択し、練習を開始します
+HELP_MENU_REPLAY	リプレイを鑑賞できます
+HELP_MENU_RESULT	過去のスコアやスペルカードの取得歴を見られます
+HELP_MENU_MUSIC_ROOM	音楽を聴けます
+HELP_MENU_OPTION	各種設定できます
+HELP_MENU_QUIT	いろいろと終了します
+
+# The options menu.
+HELP_OPTION_PLAYER	プレイヤーの初期数を変更します。（初期設定　３）
+HELP_OPTION_GRAPHIC	画面の色数を変更します。３２ＢＩＴだと最も綺麗に表示されます。
+HELP_OPTION_BGM	ＢＧＭの再生方法を変更します。（初期設定　ＷＡＶ）
+HELP_OPTION_BGM_VOLUME	ＢＧＭの音量を調整します
+HELP_OPTION_SE_VOLUME	効果音の音量を調整します
+HELP_OPTION_WINDOW_MODE	ウィンドウかフルスクリーンか選択します
+HELP_OPTION_SLOW_MODE	弾が多い場面でわざと処理落ちさせます(スコア、リプレイ記録不可)
+HELP_OPTION_RESET	全て初期設定にします
+HELP_OPTION_KEY_CONFIG	パッド操作のボタン配置を変更します
+HELP_OPTION_QUIT	おいそれと終了します
+HELP_KEY_SHOT	ショット、決定ボタンを設定します
+HELP_KEY_BOMB	ボム、キャンセルボタンを設定します
+HELP_KEY_SLOW	低速移動ボタンを設定します
+HELP_KEY_SKIP	メッセージスキップボタンを設定します
+HELP_KEY_PAUSE	ポーズボタンを設定します
+HELP_KEY_UP	上移動ボタンを設定します
+HELP_KEY_DOWN	下移動ボタンを設定します
+HELP_KEY_LEFT	左移動ボタンを設定します
+HELP_KEY_RIGHT	右移動ボタンを設定します
+HELP_KEY_SHOTSLOW	ショット押しっぱなしで低速移動になるようにします
+HELP_KEY_RESET	初期設定に戻します
+HELP_KEY_QUIT	おおよそ終了します
+
+# The play screen.
+STAGE_CLEAR_TITLE	Stage Clear
+STAGE_CLEAR_ALL_CLEAR	All Clear!
+STAGE_CLEAR_BONUS	Clear = %8d0
+STAGE_CLEAR_POINT	Point = %8d0
+STAGE_CLEAR_GRAZE	Graze = %8d0
+STAGE_CLEAR_TIME_ORBS	Time  = %8d0
+STAGE_CLEAR_LOW_GAUGE	over-80%% = %3d.%.2d%%
+STAGE_CLEAR_HIGH_GAUGE	over 80%% = %3d.%.2d%%
+STAGE_CLEAR_PLAYER	Player =%8d0
+STAGE_CLEAR_BOMB	Bomb   = %7d0
+STAGE_CLEAR_LAST_TIME	Last Time = %2d:%.2d
+STAGE_CLEAR_NIGHT_BONUS	Night Bonus
+STAGE_CLEAR_EASY	Easy Rank    *0.5
+STAGE_CLEAR_NORMAL	Normal Rank  *1.0
+STAGE_CLEAR_HARD	Hard Rank    *1.2
+STAGE_CLEAR_LUNATIC	Lunatic Rank *1.5
+STAGE_CLEAR_EXTRA	Extra Rank   *2.0
+STAGE_CLEAR_PHANTASM	Phantasm Rank*2.0
+STAGE_CLEAR_PENALTY_3	Player Penalty*0.5
+STAGE_CLEAR_PENALTY_4	Player Penalty*0.2
+STAGE_CLEAR_PENALTY_5	Player Penalty*0.1
+STAGE_CLEAR_PENALTY_6	Player Penalty*0.05
+STAGE_CLEAR_TOTAL	Total = %8d0
+STAGE_CLEAR_TIME	%s%2d:%.2d
+STAGE_CLEAR_AM	AM
+STAGE_CLEAR_PM	PM
+BONUS_POPUP	 BONUS %8d
+NOTICE_FULL_POWER	Full Power Mode!
+NOTICE_BORDER_START	Supernatural Border!!
+NOTICE_CHERRY_MAX	CherryPoint Max!
+NOTICE_BORDER_BONUS	Border Bonus %7d
+NOTICE_SPELL_FAILED	Spell Bonus Failed
+NOTICE_LAST_SPELL_FAILED	Last Spell Failed
+SPELL_BONUS_NOTICE	Spell Card Bonus!
