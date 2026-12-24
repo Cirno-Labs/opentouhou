@@ -41,6 +41,13 @@
 #define RETAIL_SOUND_UPDATE_CALL 0x0043943b
 #define RETAIL_SOUND_UPDATE 0x0043ddf0
 
+// The ANM manager's step that the supervisor's calc (0x0041ff80) runs: a
+// stdcall of (manager) that makes the textures of the first file that a
+// loading thread waits on, returning nonzero when that fails, and the
+// manager's pointer.
+#define RETAIL_ANM_LOAD_PENDING 0x00447700
+#define RETAIL_ANM_MANAGER_PTR (*(void *const volatile *)0x00491c10)
+
 // Functions, each followed by its size.
 // FrameTimer::GetDelta, which GameFrameAdvance reads the clock through.
 #define RETAIL_GET_TIME 0x00439540
@@ -194,3 +201,4 @@ typedef struct {
 } RETAIL_SOUND_MANAGER;
 static_assert(offsetof(RETAIL_SOUND_MANAGER, direct_sound) == 0x610);
 static_assert(offsetof(RETAIL_SOUND_MANAGER, commands) == 0x1f88);
+#define RETAIL_SOUND_AT ((RETAIL_SOUND_MANAGER *)0x00492590)

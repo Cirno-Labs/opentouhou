@@ -18,6 +18,7 @@ typedef int(__attribute__((stdcall)) * M_RUN_CALC_CHAIN_FN)(void *chain);
 typedef uint16_t(__attribute__((fastcall)) * M_READ_INPUT_FN)(uint32_t set);
 typedef int(__attribute__((stdcall)) * M_UPDATE_SOUND_FN)(
     RETAIL_SOUND_MANAGER *sound);
+typedef int(__attribute__((stdcall)) * M_ANM_LOAD_PENDING_FN)(void *manager);
 #pragma GCC diagnostic pop
 
 static const CLOCK_RANGE m_Pacing[] = {
@@ -205,6 +206,36 @@ static int __attribute__((fastcall)) M_UpdateTypedKeys(
     return M_HoldKeys(destination, &key, key != 0 ? 1 : 0);
 }
 
+// Drops the sound manager's queued commands. The loading thread polls the
+// queue for its command to be taken, so the writes must reach memory
+// rather than stay in a register.
+static void M_DropSoundCommands(RETAIL_SOUND_MANAGER *const sound)
+{
+    for (int32_t i = 0; i < RETAIL_SOUND_COMMANDS; i++) {
+        ((volatile RETAIL_SOUND_COMMAND *)&sound->commands[i])->kind = 0;
+    }
+}
+
+// Lets the game's loading thread finish before a calc once it runs, so
+// that its load holds no calcs past the one that started it: the native
+// port loads at once. The thread needs the calcs for the textures of each
+// ANM file it loads and for its sound commands, which this takes instead.
+static void M_FinishGameLoad(void)
+{
+    if (!M_IsLoadingGame()) {
+        return;
+    }
+    RETAIL_SOUND_MANAGER *const sound = RETAIL_SOUND_AT;
+    while (InterlockedCompareExchange(&m_GameReady, 0, 0) == 0) {
+        if (sound->direct_sound == nullptr) {
+            M_DropSoundCommands(sound);
+        }
+        ((M_ANM_LOAD_PENDING_FN)RETAIL_ANM_LOAD_PENDING)(
+            RETAIL_ANM_MANAGER_PTR);
+        Sleep(0);
+    }
+}
+
 // Brackets each calc from the one that activates the title, which also
 // seeds the RNGs, and skips those of the game's loading. Returns 0 to quit.
 static int __attribute__((stdcall)) M_RunCalcChain(void *const chain)
@@ -213,6 +244,7 @@ static int __attribute__((stdcall)) M_RunCalcChain(void *const chain)
     if (!m_Loaded) {
         return ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
     }
+    M_FinishGameLoad();
     M_ActivateGame();
     const bool loading = M_IsLoadingGame();
     const RETAIL_RNG effect_rng = *RETAIL_EFFECT_RNG_AT;
@@ -243,11 +275,7 @@ static int __attribute__((stdcall)) M_UpdateSound(
     if (sound->direct_sound != nullptr) {
         return ((M_UPDATE_SOUND_FN)RETAIL_SOUND_UPDATE)(sound);
     }
-    // The loading thread polls the queue for its command to be taken, so
-    // the writes must reach memory rather than stay in a register.
-    for (int32_t i = 0; i < RETAIL_SOUND_COMMANDS; i++) {
-        ((volatile RETAIL_SOUND_COMMAND *)&sound->commands[i])->kind = 0;
-    }
+    M_DropSoundCommands(sound);
     return 0;
 }
 
