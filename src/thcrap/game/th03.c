@@ -6,5 +6,4 @@ const THCRAP_GAME g_ThcrapGameTh03 = {
         .build = "",
         .layout = PATCH_LAYOUT_PATHS,
     },
-    .strings_by_key = true,
 };
