@@ -67,6 +67,13 @@ RESULT FontAssets_ReadTramText(
 RESULT FontAssets_LoadTramGlyph(
     const TEXT_FONT *font, uint32_t code_point, TEXT_GLYPH *out);
 
+// Loads the text RAM glyph of the UTF-8 character of size bytes at
+// character, as text RAM shows its CP932 bytes. A character that CP932 or
+// the font lacks loads as a blank fullwidth space, with a warning, as
+// Glyphs_LoadCharacter (pc98/zun/glyphs) loads it.
+void FontAssets_LoadTramCharacter(
+    const TEXT_FONT *font, const char *character, size_t size, TEXT_GLYPH *out);
+
 // Resolves the 256 two-color 16x16 gaiji in a decoded BFNT bank.
 // Keeps out unchanged if the bank does not have the required geometry.
 RESULT FontAssets_LoadGaiji(const BFNT *bank, TEXT_GLYPH out[256]);

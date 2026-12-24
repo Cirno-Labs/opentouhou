@@ -4,6 +4,7 @@
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
 #include "core/text/font_registry.h"
+#include "pc98/zun/glyphs.h"
 
 #include <string.h>
 
@@ -90,8 +91,9 @@ static uint16_t M_AnkRow(
 // Resolves the cells that text RAM shows for word, and for a wide word
 // word | 0x80 after it, with nothing to their left. A wide word with a
 // zero column reads as two ANK bytes. JIS rows 0x29 to 0x2b show their
-// left half in both cells.
-static void M_TramGlyph(
+// left half in both cells. Returns whether the font has the cells; a word
+// that it lacks resolves blank.
+static bool M_TramGlyph(
     const FONT_ROM *const rom, const uint16_t word, const bool wide,
     TEXT_GLYPH *const out)
 {
@@ -103,13 +105,13 @@ static void M_TramGlyph(
                 out->rows[y] |= M_AnkRow(rom, (uint8_t)(word | 0x80), y) >> 8;
             }
         }
-        return;
+        return true;
     }
     const uint16_t code = word & 0x7f7f;
     const uint16_t jis = (uint16_t)((((code & 255) + 0x20) << 8) | (code >> 8));
     const uint16_t *const rows = FontRom_Cell(rom, jis, true);
     if (rows == nullptr) {
-        return;
+        return false;
     }
     const uint8_t row = code & 127;
     const bool half = row >= 9 && row < 12;
@@ -117,6 +119,23 @@ static void M_TramGlyph(
         const uint16_t left = rows[y] & 0xff00;
         out->rows[y] = half ? left | (left >> 8) : rows[y];
     }
+    return true;
+}
+
+// Loads the text RAM cells of one CP932 character, for Glyphs_LoadCharacter.
+static RESULT M_LoadTramCharacter(
+    const FONT_ROM *const rom, const uint8_t lead, const uint8_t trail,
+    const bool wide, GLYPH *const out)
+{
+    const uint16_t word = wide ? M_TramCode(lead, trail) : lead;
+    TEXT_GLYPH glyph;
+    FAIL_IF(
+        !M_TramGlyph(rom, word, wide, &glyph),
+        "The font ROM has no cell for CP932 %02X%02X", lead, trail);
+    memcpy(out->rows, glyph.rows, sizeof(out->rows));
+    out->selector = word;
+    out->advance = glyph.advance;
+    return OK;
 }
 
 static void M_ResolveTram(
@@ -308,6 +327,17 @@ RESULT FontAssets_LoadTramGlyph(
         !FontRom_Glyph(font->rom, code_point, out->rows, &out->advance),
         "Unsupported text font code point");
     return OK;
+}
+
+void FontAssets_LoadTramCharacter(
+    const TEXT_FONT *const font, const char *const character, const size_t size,
+    TEXT_GLYPH *const out)
+{
+    GLYPH glyph;
+    Glyphs_LoadCharacter(
+        font->rom, character, size, M_LoadTramCharacter, &glyph);
+    *out = (TEXT_GLYPH) { .advance = glyph.advance };
+    memcpy(out->rows, glyph.rows, sizeof(out->rows));
 }
 
 RESULT FontAssets_LoadGaiji(const BFNT *const bank, TEXT_GLYPH out[256])

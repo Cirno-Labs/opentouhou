@@ -69,6 +69,7 @@ th02_lib = static_library(
     pc98_scene_strategy_lib,
     pc98_vsync_lib,
     pc98_zun_bfnt_lib,
+    pc98_zun_glyphs_lib,
     pc98_zun_logo1_lib,
     pc98_zun_math16_lib,
     pc98_zun_menu_lib,
