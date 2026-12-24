@@ -16,6 +16,8 @@ touches before you make it.
 - `docs/TH09.md`: how th09 is structured and maps onto the design.
 - `docs/BUILDING.md`: building, packaging, checks, tests.
 - `docs/REPLAY.md`: the replay harness, its backends and its cases.
+- `docs/TRANSLATIONS.md`: the translation file and the words for its
+  parts.
 - `docs/glossary.md`: the names of the concepts that games share.
 
 The layer rules and the determinism rules in `docs/ARCHITECTURE.md`
@@ -311,6 +313,8 @@ inside that job changes:
 - `docs/BUILDING.md`: building, packaging, checks and tests.
 - `docs/REPLAY.md`: how the replay harness drives games and what a
   case holds.
+- `docs/TRANSLATIONS.md`: the format of `translation.txt` and the
+  words for its parts.
 - `docs/glossary.md`: the name of each concept that games share.
 - `docs/<program>/CHANGELOG.md`: the changes that players notice.
 - `README.md`: what the project is, its status, and where to get it.
