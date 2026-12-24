@@ -222,17 +222,14 @@ static void M_DropSoundCommands(RETAIL_SOUND_MANAGER *const sound)
     }
 }
 
-// Lets the game's loading thread finish before a calc once it runs, so
-// that its load holds no calcs past the one that started it: the native
-// port loads at once. The thread needs the calcs for the textures of each
-// ANM file it loads and for its sound commands, which this takes instead.
-static void M_FinishGameLoad(void)
+// Runs a loading thread's calcs in place until loading says it finished:
+// the thread needs the calcs for the textures of each ANM file it loads
+// and for its sound commands, which this takes instead. The native port
+// loads at once.
+static void M_WaitForLoad(bool (*const loading)(void))
 {
-    if (!M_IsLoadingGame()) {
-        return;
-    }
     RETAIL_SOUND_MANAGER *const sound = RETAIL_SOUND_AT;
-    while (InterlockedCompareExchange(&m_GameReady, 0, 0) == 0) {
+    while (loading()) {
         if (sound->direct_sound == nullptr) {
             M_DropSoundCommands(sound);
         }
@@ -240,6 +237,43 @@ static void M_FinishGameLoad(void)
             RETAIL_ANM_MANAGER_PTR);
         Sleep(0);
     }
+}
+
+// Tells whether the game's loading thread has yet to set m_GameReady.
+static bool M_IsGameUnready(void)
+{
+    return InterlockedCompareExchange(&m_GameReady, 0, 0) == 0;
+}
+
+// Lets the game's loading thread finish before a calc once it runs, so
+// that its load holds no calcs past the one that started it.
+static void M_FinishGameLoad(void)
+{
+    if (M_IsLoadingGame()) {
+        M_WaitForLoad(M_IsGameUnready);
+    }
+}
+
+// Tells whether the ending's opcode 7 loads an ANM file in its thread.
+static bool M_IsLoadingEnding(void)
+{
+    if (*RETAIL_MODE_AT != RETAIL_MODE_ENDING) {
+        return false;
+    }
+    const volatile RETAIL_ENDING *const ending = RETAIL_ENDING_PTR;
+    if (ending == nullptr || ending->script == nullptr) {
+        return false;
+    }
+    const volatile RETAIL_ENDING_SCRIPT *const script = ending->script;
+    return (script->flags & RETAIL_ENDING_LOADING) != 0;
+}
+
+// Lets the ending's loading thread finish before a calc, as
+// M_FinishGameLoad does the game's: the original shows its loading sprite
+// for as many calcs as the load takes.
+static void M_FinishEndingLoad(void)
+{
+    M_WaitForLoad(M_IsLoadingEnding);
 }
 
 // Brackets each calc from the one that activates the title, which also
@@ -251,6 +285,7 @@ static int __attribute__((stdcall)) M_RunCalcChain(void *const chain)
         return ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
     }
     M_FinishGameLoad();
+    M_FinishEndingLoad();
     M_ActivateGame();
     const bool loading = M_IsLoadingGame();
     const RETAIL_RNG effect_rng = *RETAIL_EFFECT_RNG_AT;

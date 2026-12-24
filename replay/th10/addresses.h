@@ -234,6 +234,23 @@ static_assert(offsetof(RETAIL_GAME, flags) == 0x58);
 #define RETAIL_GAME_LOADING 0x4
 #define RETAIL_GAME_PTR (*(RETAIL_GAME *const volatile *)0x00477810)
 
+// The ending's script state, at *0x477700 + 0x18: its flags, of which
+// RETAIL_ENDING_LOADING is set while the thread of its opcode 7 loads an
+// ANM file.
+typedef struct {
+    uint8_t pad_00[0x74];
+    uint32_t flags;
+} RETAIL_ENDING_SCRIPT;
+static_assert(offsetof(RETAIL_ENDING_SCRIPT, flags) == 0x74);
+typedef struct {
+    uint8_t pad_00[0x18];
+    RETAIL_ENDING_SCRIPT *script;
+} RETAIL_ENDING;
+static_assert(offsetof(RETAIL_ENDING, script) == 0x18);
+#define RETAIL_ENDING_LOADING 0x4
+#define RETAIL_MODE_ENDING 14
+#define RETAIL_ENDING_PTR (*(RETAIL_ENDING *const volatile *)0x00477700)
+
 // The sound manager, at 0x492590: its DirectSound device and its queue of
 // music commands, a slot of which is free while its kind is 0. The game's
 // loading thread waits for the first slot to be taken.
