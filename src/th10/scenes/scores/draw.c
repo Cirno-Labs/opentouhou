@@ -48,6 +48,8 @@
 #define M_TITLE_NAME_Y 240.0f
 #define M_TITLE_GRID_X 212.0f
 #define M_TITLE_GRID_Y 360.0f
+#define M_TITLE_ENTRY_NAME_X 84.0f
+#define M_TITLE_ENTRY_DIM COLOR_ARGB(0xff, 0x40, 0x40, 0x40)
 // Name the glyphs of the font that show space, back and end.
 #define M_SPACE_GLYPH 0x81
 #define M_BACK_GLYPH 0x7f
@@ -60,14 +62,20 @@ static const char *M_GetStageName(const int32_t stage)
     return g_Strings[STRING_STAGE_TEST + index];
 }
 
-static void M_DrawHighScores(const SCORE_RECORD *const record)
+// Queues the rows of list, each shaded by its place, or with highlight
+// white and the others dark when it names a row.
+static void M_DrawRows(const HIGH_SCORE *const list, const int32_t highlight)
 {
-    const int32_t difficulty = g_ScoresBoard->difficulty.selection;
     VEC3 pos = { M_ROW_X, M_ROW_Y, 0.0f };
     for (int32_t row = 0; row < HIGH_SCORE_LIST_SIZE; row++) {
-        const HIGH_SCORE *const entry = &record->high_scores[difficulty][row];
+        const HIGH_SCORE *const entry = &list[row];
         const uint8_t shade = (uint8_t)(0xff - row * M_ROW_SHADE_STEP);
-        Ascii_SetColor(COLOR_ARGB(0xff, shade, shade, 0xff));
+        if (highlight < 0) {
+            Ascii_SetColor(COLOR_ARGB(0xff, shade, shade, 0xff));
+        } else {
+            const bool run = row == highlight;
+            Ascii_SetColor(run ? COLOR_WHITE : M_TITLE_ENTRY_DIM);
+        }
         if (entry->date != 0) {
             const time_t date = entry->date;
             const struct tm *const local = localtime(&date);
@@ -84,6 +92,12 @@ static void M_DrawHighScores(const SCORE_RECORD *const record)
         }
         pos.y += M_ROW_HEIGHT;
     }
+}
+
+static void M_DrawHighScores(const SCORE_RECORD *const record)
+{
+    const int32_t difficulty = g_ScoresBoard->difficulty.selection;
+    M_DrawRows(record->high_scores[difficulty], -1);
 }
 
 void Scores_Draw(void)
@@ -148,10 +162,30 @@ static void M_DrawName(const VEC3 pos, const VEC3 grid_pos)
     }
 }
 
+// Queues the name entry over the title, as the original's (0x00433230):
+// the rows of the run's list in the player data screen's form, the run's
+// white and the others dark, then the name and the grid.
+static void M_DrawTitleEntry(void)
+{
+    const SCORES_BOARD *const board = g_ScoresBoard;
+    Ascii_SetShadow(true);
+    M_DrawRows(board->run_list, board->entry);
+    const float name_y = M_ROW_Y + (float)board->entry * M_ROW_HEIGHT;
+    const VEC3 grid_pos = { M_TITLE_GRID_X, M_TITLE_GRID_Y, 0.0f };
+    Ascii_SetColor(COLOR_WHITE);
+    M_DrawName((VEC3) { M_TITLE_ENTRY_NAME_X, name_y, 0.0f }, grid_pos);
+    Ascii_SetColor(COLOR_WHITE);
+    Ascii_SetShadow(false);
+}
+
 void Scores_DrawEntry(void)
 {
     const SCORES_BOARD *const board = g_ScoresBoard;
     if (board->entry < 0) {
+        return;
+    }
+    if (board->over_title) {
+        M_DrawTitleEntry();
         return;
     }
     const HIGH_SCORE *const list = board->run_list;

@@ -308,6 +308,18 @@ TEST(the_ending_removes_the_interface_frame)
     MenuSetup_Stop();
 }
 
+// Returns the queued string at x, y, nullptr for none.
+static const ASCII_STRING *M_FindAscii(const float x, const float y)
+{
+    for (int32_t i = 0; i < g_AsciiText->string_count; i++) {
+        const ASCII_STRING *const string = &g_AsciiText->strings[i];
+        if (string->pos.x == x && string->pos.y == y) {
+            return string;
+        }
+    }
+    return nullptr;
+}
+
 TEST(a_ranking_score_takes_a_name_after_the_ending)
 {
     M_Begin();
@@ -332,6 +344,16 @@ TEST(a_ranking_score_takes_a_name_after_the_ending)
     CHECK_EQ_INT(g_Menu->phase, SCORES_NAME_WAIT);
     MenuSetup_Run(1);
     CHECK_EQ_INT(g_Menu->phase, SCORES_NAME_EDIT);
+    // The rows as the player data screen's, outside the play area
+    // (0x00433230).
+    const ASCII_STRING *const row = M_FindAscii(48.0f, 160.0f);
+    CHECK(row != nullptr);
+    if (row != nullptr) {
+        CHECK(!row->in_play_area);
+        CHECK_EQ_INT(row->color, 0xffffffff);
+        CHECK(strncmp(row->text, " 1  ", 4) == 0);
+    }
+    CHECK(M_FindAscii(212.0f, 360.0f) != nullptr);
     MenuSetup_Press(m_Shoot);
     MenuSetup_Press(m_Left);
     MenuSetup_Press(m_Up);
