@@ -18,6 +18,7 @@
 #define M_MODE_QUIT 3
 #define M_MODE_TITLE 4
 #define M_MODE_GAME 7
+#define M_MODE_ENDING 14
 
 // Samples the game's columns, which fields.h lists in a run from stage to
 // faith_decay, and which are 0 outside a game.
@@ -52,6 +53,11 @@ void Th10Native_Sample(void *const context, uint32_t *const row)
         row[TH10_COLUMN_cursor] = (uint32_t)g_Menu->cursor.selection;
     } else if (Scene_IsOpen(SCENE_GAMEPLAY)) {
         row[TH10_COLUMN_scene] = M_MODE_GAME;
+    } else if (Scene_IsOpen(SCENE_ENDING)) {
+        row[TH10_COLUMN_scene] = M_MODE_ENDING;
+    } else if (Scene_IsOpen(SCENE_SCORE_ENTRY)) {
+        // The original enters the name after the ending in its title mode.
+        row[TH10_COLUMN_scene] = M_MODE_TITLE;
     } else {
         row[TH10_COLUMN_scene] = M_MODE_QUIT;
     }
