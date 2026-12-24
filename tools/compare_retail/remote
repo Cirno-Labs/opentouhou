@@ -28,6 +28,20 @@ ACTIONS = ("compare", "make-cases", "capture-retail", "compare-stored")
 # Stages a longer --frames list as a file: cmd.exe through ssh bounds a
 # command line at a few thousand characters.
 FRAMES_INLINE = 1000
+# The paths of the working tree that the source sync leaves out, and the
+# pattern of those among them that the remote tree keeps as its own.
+SYNC_EXCLUDES = (
+    "./.git",
+    "./.claude",
+    "./build",
+    "./game",
+    "./blob",
+    "*.log",
+    "__pycache__",
+)
+SYNC_KEEP = r"^(\.git|\.claude|build|game|blob)/|\.log$|(^|/)__pycache__/"
+# Lists, in the remote tree, the files of the last sync.
+SYNC_LIST = ".oth-sync-files"
 REQUIRED_KEYS = (
     "ssh_host",
     "wsl_work_dir",
@@ -146,16 +160,8 @@ def sync_source(
     with tempfile.NamedTemporaryFile(suffix=".tar.gz", delete=False) as tmp:
         tar_path = Path(tmp.name)
     try:
-        excl = [
-            "./.git",
-            "./.claude",
-            "./build",
-            "./game",
-            "./blob",
-            "*.log",
-            "__pycache__",
-        ]
-        cmd = ["tar", "-czf", str(tar_path)] + [f"--exclude={e}" for e in excl]
+        cmd = ["tar", "-czf", str(tar_path)]
+        cmd += [f"--exclude={e}" for e in SYNC_EXCLUDES]
         try:
             subprocess.run(cmd + ["-C", str(REPO_DIR), "."], check=True)
         except subprocess.CalledProcessError as err:
@@ -170,12 +176,28 @@ def sync_source(
         if mirror
         else f'mkdir -p "{wsl_src}"'
     )
-    script = (
-        f"set -euo pipefail\n{init}\n"
-        f'tar -xzf "{wsl_win_work}/{tar_name}" -C "{wsl_src}"\n'
-        f'rm -f "{wsl_win_work}/{tar_name}"'
-    )
+    tar = f"{wsl_win_work}/{tar_name}"
+    script = f'set -euo pipefail\n{init}\n{unpack_script(wsl_src, tar)}\nrm -f "{tar}"'
     run_wsl(host, distro, with_flock(lock, script))
+
+
+def unpack_script(src: str, tar: str) -> str:
+    """Returns the shell lines that unpack the tarball tar of the working
+    tree over the tree src, and remove from it each file that src's
+    checkout or the last sync held and tar no longer does, as when git
+    removed it: such a file would still reach the build."""
+    return (
+        f'cd "{src}"\n'
+        f'tar -tzf "{tar}" | sed -e "s|^\\./||" -e "/\\/$/d" -e "/^\\.\\?$/d" '
+        f"| LC_ALL=C sort -u > {SYNC_LIST}.new\n"
+        "{ git -c core.quotepath=off ls-files 2>/dev/null || true; "
+        f"cat {SYNC_LIST} 2>/dev/null || true; }} "
+        f"| {{ grep -Ev '{SYNC_KEEP}' || true; }} | LC_ALL=C sort -u "
+        f"| LC_ALL=C comm -23 - {SYNC_LIST}.new | tr '\\n' '\\0' "
+        "| xargs -0 -r rm -f --\n"
+        f'tar -xzf "{tar}"\n'
+        f"mv -f {SYNC_LIST}.new {SYNC_LIST}"
+    )
 
 
 def stage_shared(
