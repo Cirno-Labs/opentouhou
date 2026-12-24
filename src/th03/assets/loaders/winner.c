@@ -5,9 +5,12 @@
 
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
+#include "core/text/text_overlay.h"
 
 #include <stdio.h>
 #include <string.h>
+
+#define M_KEY_SIZE 32
 
 static RESULT M_Sprites(
     VFS *const files, const char *const path, const uint16_t count,
@@ -24,9 +27,38 @@ static RESULT M_Sprites(
     return OK;
 }
 
+// Loads line of message from its 60 text bytes, or from the overlay text
+// keyed "<message>.<line>", both from 0.
+static RESULT M_Line(
+    const TEXT_FONT *const font, const TEXT_OVERLAY *const overlay,
+    const size_t message, const size_t line, const char bytes[60],
+    const ALLOCATOR *const allocator, FONTS_TEXT *const out)
+{
+    char key[M_KEY_SIZE];
+    snprintf(key, sizeof(key), "%zu.%zu", message, line);
+    const char *const override = TextOverlay_Find(overlay, key);
+    if (override != nullptr) {
+        return FontAssets_LoadText(font, override, allocator, out);
+    }
+    size_t length = 0;
+    while (length < 60 && bytes[length] != '\0') {
+        length++;
+    }
+    while (length != 0
+           && (bytes[length - 1] == '\r' || bytes[length - 1] == '\n')) {
+        length--;
+    }
+    char *text;
+    MUST(Cp932_Decode(bytes, length, &text));
+    const RESULT result = FontAssets_LoadText(font, text, allocator, out);
+    Mem_Free(text);
+    return result;
+}
+
 static RESULT M_Messages(
     READER *const reader, const TEXT_FONT *const font,
-    const ALLOCATOR *const allocator, FONTS_TEXT out[11][3])
+    const TEXT_OVERLAY *const overlay, const ALLOCATOR *const allocator,
+    FONTS_TEXT out[11][3])
 {
     FAIL_IF(
         Reader_Remaining(reader) != 11 * 3 * 60,
@@ -36,21 +68,8 @@ static RESULT M_Messages(
             char bytes[60];
             Reader_ReadBytes(reader, bytes, sizeof(bytes));
             MUST(Reader_Result(reader));
-            size_t length = 0;
-            while (length < sizeof(bytes) && bytes[length] != '\0') {
-                length++;
-            }
-            while (
-                length != 0
-                && (bytes[length - 1] == '\r' || bytes[length - 1] == '\n')) {
-                length--;
-            }
-            char *text;
-            MUST(Cp932_Decode(bytes, length, &text));
-            const RESULT result =
-                FontAssets_LoadText(font, text, allocator, &out[message][line]);
-            Mem_Free(text);
-            MUST(result);
+            FONTS_TEXT *const text = &out[message][line];
+            MUST(M_Line(font, overlay, message, line, bytes, allocator, text));
         }
     }
     return OK;
@@ -68,11 +87,16 @@ RESULT WinnerAssets_Load(
     for (size_t character = 0; character < CHARACTER_COUNT; character++) {
         char path[16];
         snprintf(path, sizeof(path), "@%02zuTX.TXT", character);
+        TEXT_OVERLAY *overlay = nullptr;
+        MUST(TextOverlay_Load(files, path, &g_HeapAllocator, &overlay));
         READER reader;
-        MUST(Vfs_Open(files, path, VFS_STREAM, &reader));
-        const RESULT result =
-            M_Messages(&reader, font, allocator, out->messages[character]);
-        Reader_Close(&reader);
+        RESULT result = Vfs_Open(files, path, VFS_STREAM, &reader);
+        if (IS_OK(result)) {
+            FONTS_TEXT(*const messages)[3] = out->messages[character];
+            result = M_Messages(&reader, font, overlay, allocator, messages);
+            Reader_Close(&reader);
+        }
+        TextOverlay_Free(overlay);
         MUST(result, "%s", path);
     }
     return OK;
