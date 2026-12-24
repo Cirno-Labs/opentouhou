@@ -3,6 +3,7 @@
 #include "th05/assets/loaders/data.h"
 #include "th05/assets/loaders/font_assets.h"
 #include "th05/assets/state.h"
+#include "th05/assets/translator/apply.h"
 #include "th05/audio.h"
 #include "th05/display/text.h"
 #include "th05/display/video.h"
@@ -143,7 +144,6 @@ static RESULT M_Load(void)
     MUST(Translation_Load(
         Host_GetFiles(), TRANSLATION_PATH, &g_HeapAllocator, &m_Translation));
     Strings_Load(m_Translation);
-    Translation_WarnUnused(m_Translation);
     MUST(Data_MountArchives(Host_GetFiles()));
     MUST(HighScores_Load());
     m_Program.scores_loaded = true;
@@ -190,6 +190,8 @@ static RESULT M_Load(void)
         &m_Assets.verdict));
     MUST(StaffRollAssets_Load(
         Host_GetFiles(), Arena_Allocator(&m_Arena), &m_Assets.staff_roll));
+    MUST(Translator_Apply(m_Translation, Arena_Allocator(&m_Arena), &m_Assets));
+    Translation_WarnUnused(m_Translation);
     Video_Init(&g_HeapAllocator);
     m_Program.video_initialized = true;
     Text_InitRam();

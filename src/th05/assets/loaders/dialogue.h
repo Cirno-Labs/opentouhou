@@ -33,16 +33,11 @@ typedef struct {
     SPRITE_BANK boss_faces[STAGE_EXTRA + 1];
 } DIALOGUE_ASSETS;
 
-// Preloads every script, glyph and face sheet: _DM00.TX2 to _DM06.TX2, one a
-// stage, and _DM08.TX2 (Mai) and _DM09.TX2 (Yuki) of the Stage 4 survivors.
-// Requires 128 by 128 faces with alpha, and bank loads of the script's own
-// stage, STnn.BB1 to STnn.BB4. A line of the overlay of a script file
-// (core/text/text_overlay), keyed "<character>.<box>.<line>" from 0, replaces
-// that text run's glyphs, one per code point, at the run's first glyph; "\n" in
-// it adds a line break. A run ends at a line break, a wipe or the box's key
-// wait; the commands inside it stay. A character that the font lacks shows as a
-// blank fullwidth cell, with a warning (pc98/zun/glyphs). The allocator keeps
-// all storage, including partial loads.
+// Preloads every script, glyph and face sheet: _DM00.TX2 to _DM06.TX2, one
+// a stage, and _DM08.TX2 (Mai) and _DM09.TX2 (Yuki) of the Stage 4
+// survivors. Requires 128 by 128 faces with alpha, and bank loads of the
+// script's own stage, STnn.BB1 to STnn.BB4. The allocator keeps all
+// storage, including partial loads.
 RESULT DialogueAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     DIALOGUE_ASSETS *out);

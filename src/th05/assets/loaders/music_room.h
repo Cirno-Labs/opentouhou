@@ -32,12 +32,9 @@ typedef struct {
 
 // Loads MUSIC and resolves the compiled titles and the comments of
 // music/_MUSIC0.TXT to _MUSIC4.TXT in the OP arena. Truncates each 40-byte
-// comment line at byte 38 before CP932 conversion. Requires a complete 400-byte
-// entry for every track. A line of the overlay of each file
-// (core/text/text_overlay), keyed "<track>.<line>" from 0, replaces that
-// comment line, even an empty or skipped one. A character that the font lacks
-// shows as a blank fullwidth cell, with a warning (pc98/zun/glyphs). Leaves out
-// empty on failure; release the arena to discard partial allocations.
+// comment line at byte 38 before CP932 conversion. Requires a complete
+// 400-byte entry for every track. Leaves out empty on failure; release the
+// arena to discard partial allocations.
 RESULT MusicRoomAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     MUSIC_ROOM_ASSETS *out);
