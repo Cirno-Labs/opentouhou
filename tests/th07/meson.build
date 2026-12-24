@@ -334,13 +334,26 @@ endforeach
 th07_test_objects = static_library(
   'th07_test_objects',
   th07_test_sources,
+  th07_strings[0],
   implicit_include_directories: false,
   dependencies: [core_dep, sdl3],
   build_by_default: false,
 )
+# Every test loads the game's strings.txt before its cases run.
+th07_test_strings = static_library(
+  'th07_test_strings',
+  '../test_strings.c',
+  test_strings_files['th07'],
+  th07_strings[0],
+  c_args: ['-DTEST_STRINGS_HEADER="th07/strings.h"'],
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+  build_by_default: false,
+).extract_all_objects(recursive: false)
 foreach name, t : th07_tests
   part = t.get('part', name.replace('/', '_'))
   t_objects = [th07_test_objects.extract_objects(t.get('sources', []))]
+  t_objects += th07_test_strings
   # A test links the host fake unless it says 'host': false.
   if t.get('host', true)
     t_objects += test_host_fake
@@ -354,6 +367,7 @@ foreach name, t : th07_tests
     executable(
       'test_' + part,
       t.get('main', 'test_' + part + '.c'),
+      th07_strings[0],
       objects: t_objects,
       c_args: t.get('c_args', []),
       implicit_include_directories: false,

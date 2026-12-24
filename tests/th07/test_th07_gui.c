@@ -2,6 +2,7 @@
 #include "tests/msg_builder.h"
 #include "tests/test.h"
 #include "tests/test_engine_file.h"
+#include "tests/test_strings.h"
 #include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
@@ -986,9 +987,8 @@ TEST(only_the_boss_portrait_moves_by_its_offset)
 TEST(center_notices_centers_translated_notices_at_their_adjusted_position)
 {
     TestEngineFile_Load(
-        EngineConfig_Load,
-        "{gui_layout: {center_notices: true},"
-        "strings: {NOTICE_BORDER_BONUS: 'Bonus %7d'}}");
+        EngineConfig_Load, "{gui_layout: {center_notices: true}}");
+    TestStrings_Load("NOTICE_BORDER_BONUS\tBonus %7d\n");
     M_SetUp("translated_notice", 1);
     Gui_ShowBorderBonusPopup(2947100);
     // The notice slides in for 30 frames.
@@ -1004,15 +1004,15 @@ TEST(center_notices_centers_translated_notices_at_their_adjusted_position)
     CHECK(full != nullptr);
     CHECK(full->pos.x == 424.5f);
     M_TearDown();
+    TestStrings_Load(nullptr);
     EngineConfig_Free();
 }
 
 TEST(center_notices_aligns_the_translated_spell_bonus_label)
 {
     TestEngineFile_Load(
-        EngineConfig_Load,
-        "{gui_layout: {center_notices: true},"
-        "strings: {SPELL_BONUS_NOTICE: 'Captured!'}}");
+        EngineConfig_Load, "{gui_layout: {center_notices: true}}");
+    TestStrings_Load("SPELL_BONUS_NOTICE\tCaptured!\n");
     M_SetUp("translated_spell_bonus", 1);
     Gui_ShowSpellCardBonus(12345);
     M_Draw();
@@ -1024,5 +1024,6 @@ TEST(center_notices_aligns_the_translated_spell_bonus_label)
     CHECK(bonus != nullptr);
     CHECK(bonus->pos.x == 128.0f);
     M_TearDown();
+    TestStrings_Load(nullptr);
     EngineConfig_Free();
 }

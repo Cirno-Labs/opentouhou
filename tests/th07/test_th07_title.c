@@ -6,6 +6,7 @@
 #include "tests/test_dir.h"
 #include "tests/test_engine_file.h"
 #include "tests/test_fonts.h"
+#include "tests/test_strings.h"
 #include "tests/th07/fakes/fake.h"
 #include "tests/th07/th07_anm_builder.h"
 #include "tests/th07/th07_data.h"
@@ -973,7 +974,8 @@ TEST(options_render_the_translated_help)
         EngineConfig_Load,
         "{text_layout: {"
         "  byte_grid_advance: false, measure_at_sprite_scale: false,"
-        "}, strings: {HELP_OPTION_QUIT: ''}}");
+        "}}");
+    TestStrings_Load("HELP_OPTION_QUIT\t\n");
     TestFonts_UseBuiltin();
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
     M_OpenOptions();
@@ -984,6 +986,7 @@ TEST(options_render_the_translated_help)
     }
     M_Teardown();
     Anm_ShutdownText();
+    TestStrings_Load(nullptr);
     EngineConfig_Free();
 }
 

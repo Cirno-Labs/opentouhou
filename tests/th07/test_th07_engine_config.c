@@ -1,27 +1,10 @@
 #include "tests/test.h"
 #include "tests/test_engine_file.h"
 #include "th07/engine_config.h"
-#include "th07/strings.h"
 
 static void M_Load(const char *const text)
 {
     TestEngineFile_Load(EngineConfig_Load, text);
-}
-
-TEST(strings_replace_the_string_table_until_freed)
-{
-    M_Load("{strings: {STAGE_CLEAR_TITLE: 'Cleared'}}");
-    CHECK_EQ_STR(g_Strings[STRING_STAGE_CLEAR_TITLE], "Cleared");
-    CHECK_EQ_STR(g_Strings[STRING_ALL_CLEAR_TITLE], "All Clear!");
-    EngineConfig_Free();
-    CHECK_EQ_STR(g_Strings[STRING_STAGE_CLEAR_TITLE], "Stage Clear");
-}
-
-TEST(a_string_that_takes_other_arguments_keeps_the_original)
-{
-    M_Load("{strings: {CLEAR_STAGE: 'Clear %s'}}");
-    CHECK_EQ_STR(g_Strings[STRING_CLEAR_STAGE], "Clear  = %8d");
-    EngineConfig_Free();
 }
 
 TEST(text_objects_take_their_keys)
