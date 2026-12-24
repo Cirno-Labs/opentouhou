@@ -16,6 +16,7 @@
 #include "core/io/reader.h"
 #include "core/io/writer.h"
 #include "core/json.h"
+#include "core/text/string_table.h"
 #include "core/vfs.h"
 #include "core/vfs/normalize.h"
 
@@ -23,8 +24,8 @@
 #include <string.h>
 
 // Loads thcrap patches as a game's mods: their files under the game's own
-// names, and an engine config file of what they give outside its files:
-// translated text, the font, notes and the layout of nmlgc/base_tsa.
+// names, a strings.txt of the strings they translate, and an engine config
+// file of the rest: other text, the font, notes and nmlgc/base_tsa's layout.
 
 #define M_ARENA_CAPACITY (64 * 1024 * 1024)
 #define M_DIFF_ARENA_CAPACITY (16 * 1024 * 1024)
@@ -73,14 +74,38 @@ static const char *M_GetText(const JSON_VALUE *const object, const char *key)
     return Json_GetString(value, nullptr);
 }
 
-// Adds "strings": per string name, the text of stringlocs.js or
-// stringdefs.js, as plain text.
-static void M_PutStrings(
-    JSON_VALUE *const config, const THCRAP_GAME *const game,
-    const PATCH_STRINGS *const strings, const ALLOCATOR *const allocator)
+// Writes text to writer in the escapes of STRING_TABLE_PATH.
+static void M_WriteEscaped(WRITER *const writer, const char *const text)
 {
-    JSON_VALUE *const object =
-        Json_Put(config, "strings", Json_NewObject(allocator), allocator);
+    for (const char *c = text; *c != '\0'; c++) {
+        switch (*c) {
+        case '\n':
+            Writer_WriteBytes(writer, "\\n", 2);
+            break;
+        case '\t':
+            Writer_WriteBytes(writer, "\\t", 2);
+            break;
+        case '\r':
+            Writer_WriteBytes(writer, "\\r", 2);
+            break;
+        case '\\':
+            Writer_WriteBytes(writer, "\\\\", 2);
+            break;
+        default:
+            Writer_WriteU8(writer, (uint8_t)*c);
+        }
+    }
+}
+
+// Returns the STRING_TABLE_PATH of the mods, size bytes from the heap: per
+// string name, the text of stringlocs.js or stringdefs.js, as plain text,
+// for the strings that strings translates.
+static uint8_t *M_BuildStrings(
+    const THCRAP_GAME *const game, const PATCH_STRINGS *const strings,
+    size_t *const size)
+{
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, STRING_TABLE_PATH);
     for (int32_t i = 0; i < game->string_count; i++) {
         const THCRAP_STRING *const string = &game->strings[i];
         const char *const text = string->key != nullptr
@@ -90,10 +115,15 @@ static void M_PutStrings(
             continue;
         }
         char *const plain = Patch_PlainText(text);
-        Json_Put(
-            object, string->name, Json_NewString(plain, allocator), allocator);
+        Writer_WriteBytes(&writer, string->name, strlen(string->name));
+        Writer_WriteU8(&writer, '\t');
+        M_WriteEscaped(&writer, plain);
+        Writer_WriteU8(&writer, '\n');
         Mem_Free(plain);
     }
+    uint8_t *const bytes = Writer_TakeBuffer(&writer, size);
+    Result_Ignore(Writer_Close(&writer));
+    return bytes;
 }
 
 // Adds the object key with the text of every member of source whose key
@@ -363,7 +393,7 @@ static JSON_VALUE *M_Parse(
 }
 
 // Returns the engine config file of the mods, size bytes from the heap:
-// - "strings", "font" (thcrap's "font" setting), "spell_names" "<card>"
+// - "font" (thcrap's "font" setting), "spell_names" "<card>"
 //   (spells.js), "spell_owners" and "spell_comments" (spellcomments.js),
 //   "stage_names" "<stage>" from 1 (stages.js), "music_titles" and
 //   "music_comments" (themes.js, musiccmt.js) and "notes" (thcrap's
@@ -377,15 +407,13 @@ static JSON_VALUE *M_Parse(
 // Never fails: a file that is missing or broken gives nothing.
 static uint8_t *M_BuildConfig(
     const PATCH_STACK *const patches, const THCRAP_GAME *const game,
-    VFS *const files, size_t *const size)
+    const PATCH_STRINGS *const strings, VFS *const files, size_t *const size)
 {
     ARENA arena;
     Arena_Create(&arena, "thcrap", M_ARENA_CAPACITY);
     const ALLOCATOR *const allocator = Arena_Allocator(&arena);
     JSON_VALUE *const config = Json_NewObject(allocator);
 
-    PATCH_STRINGS *const strings = Patch_LoadStrings(patches, M_IMAGE_BASE);
-    M_PutStrings(config, game, strings, allocator);
     const JSON_VALUE *const settings = Patch_LoadSettings(patches, allocator);
     const char *const font =
         Json_GetString(Json_Get(settings, "font"), nullptr);
@@ -430,7 +458,6 @@ static uint8_t *M_BuildConfig(
     Json_Write(merge.root, &writer);
     uint8_t *const bytes = Writer_TakeBuffer(&writer, size);
     Result_Ignore(Writer_Close(&writer));
-    Patch_FreeStrings(strings);
     Arena_Free(&arena);
     return bytes;
 }
@@ -446,7 +473,8 @@ static uint8_t *M_BuildConfig(
 // - a dialogue or ending file with a jdiff as the file below this source
 //   with the jdiff applied;
 // - each font file of the patches below M_FONT_DIR, the last of a name;
-// - ENGINE_FILE_PATH as M_BuildConfig built it.
+// - ENGINE_FILE_PATH as M_BuildConfig built it;
+// - STRING_TABLE_PATH as M_BuildStrings built it.
 typedef struct {
     VFS_SOURCE base;
     VFS_SOURCE *patch_files; // from Patch_CreateSource
@@ -455,6 +483,8 @@ typedef struct {
     VFS *files; // the VFS that mounts this source
     uint8_t *config;
     size_t config_size;
+    uint8_t *texts; // STRING_TABLE_PATH
+    size_t texts_size;
     bool reading_below; // M_ReadBelow is reading the file below
 } M_SOURCE;
 
@@ -576,6 +606,7 @@ static bool M_Contains(const VFS_SOURCE *const base, const char *const path)
 {
     M_SOURCE *const source = (M_SOURCE *)base;
     return strcmp(path, ENGINE_FILE_PATH) == 0
+        || strcmp(path, STRING_TABLE_PATH) == 0
         || M_FindName(source, path) != nullptr
         || M_FindDiffName(source, path) != nullptr
         || M_FindFont(source, path) != nullptr
@@ -757,6 +788,10 @@ static RESULT M_Open(
         Reader_OpenBuffer(out, source->config, source->config_size, path);
         return OK;
     }
+    if (strcmp(path, STRING_TABLE_PATH) == 0) {
+        Reader_OpenBuffer(out, source->texts, source->texts_size, path);
+        return OK;
+    }
     const char *const diff_name = M_FindDiffName(source, path);
     if (diff_name != nullptr) {
         return M_OpenScript(source, path, diff_name, out);
@@ -799,6 +834,7 @@ static void M_Close(VFS_SOURCE *const base)
     source->patch_files->funcs->close(source->patch_files);
     Patch_CloseStack(source->stack);
     Allocator_Free(&g_HeapAllocator, source->config, source->config_size);
+    Allocator_Free(&g_HeapAllocator, source->texts, source->texts_size);
     Mem_Free(source);
 }
 
@@ -826,7 +862,11 @@ static void M_CreateSource(
     source->stack = stack;
     source->game = game;
     source->files = files;
-    source->config = M_BuildConfig(stack, game, files, &source->config_size);
+    PATCH_STRINGS *const strings = Patch_LoadStrings(stack, M_IMAGE_BASE);
+    source->config =
+        M_BuildConfig(stack, game, strings, files, &source->config_size);
+    source->texts = M_BuildStrings(game, strings, &source->texts_size);
+    Patch_FreeStrings(strings);
     *out = &source->base;
 }
 
