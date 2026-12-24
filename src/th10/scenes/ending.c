@@ -34,7 +34,8 @@
 #define M_SLOT_COUNT 4
 #define M_SPRITE_COUNT 16
 #define M_LINE_COUNT 5
-#define M_FIRST_LINE_SCRIPT 0x42 // of ascii.anm
+#define M_TEXT_SLOT 0 // text.anm
+#define M_FIRST_LINE_SCRIPT 0x42 // of text.anm
 #define M_SHOW_INTERRUPT 2
 #define M_HIDE_INTERRUPT 3
 #define M_LOADING_SCRIPT 6
@@ -287,13 +288,13 @@ static void M_SetLine(
 }
 
 // Writes text on the next line and shows it. The first line of a page
-// clears the other four first.
+// writes a space on all five and hides them first, as the original does.
 static void M_AddLine(const char *const text)
 {
     M_ENDING *const ending = &m_Ending;
     if (ending->line == 0) {
         for (int32_t i = 0; i < M_LINE_COUNT; i++) {
-            M_SetLine(i, M_DEFAULT_COLOR, "");
+            M_SetLine(i, M_DEFAULT_COLOR, " ");
             Anm_Interrupt(ending->lines[i], M_HIDE_INTERRUPT);
         }
     }
@@ -507,7 +508,7 @@ static RESULT M_Begin(const SCENE from)
     for (int32_t i = 0; i < M_LINE_COUNT; i++) {
         const int32_t script = M_FIRST_LINE_SCRIPT + i;
         ending->lines[i] =
-            Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, ASCII_SLOT, script, M_LAYER);
+            Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, M_TEXT_SLOT, script, M_LAYER);
         ANM_VM *const vm = Anm_Find(ending->lines[i]);
         vm->plain_text = true;
     }

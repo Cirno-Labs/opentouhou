@@ -1,6 +1,7 @@
 #include "tests/test.h"
 #include "tests/th10/th10_menu_setup.h"
 #include "th10/anm.h"
+#include "th10/ascii.h"
 #include "th10/data.h"
 #include "th10/menu.h"
 #include "th10/progress.h"
@@ -24,6 +25,9 @@
 #define M_LAUNCH_TICKS 120
 // The ANM slot that the ending's slot 0 is.
 #define M_FIRST_SLOT 29
+// The slot of text.anm, and the script of the ending's first line in it.
+#define M_TEXT_SLOT 0
+#define M_FIRST_LINE_SCRIPT 0x42
 
 static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
 static const BUTTONS_SAMPLE m_Up = { .up = true };
@@ -242,6 +246,37 @@ TEST(a_clear_on_easy_plays_the_bad_ending_to_the_title)
     CHECK(!Scene_IsOpen(SCENE_ENDING));
     CHECK(Scene_IsOpen(SCENE_TITLE));
     CHECK(Anm_GetFile(M_FIRST_SLOT) == nullptr);
+    MenuSetup_Stop();
+}
+
+// Returns the VM of script of slot, nullptr for none.
+static const ANM_VM *M_FindScript(const int32_t slot, const int32_t script)
+{
+    for (ANM_ID id = 1; id < 0x400; id++) {
+        const ANM_VM *const vm = Anm_Find(id);
+        if (vm != nullptr && vm->file == slot && vm->script_index == script) {
+            return vm;
+        }
+    }
+    return nullptr;
+}
+
+// The lines run text.anm's scripts, which move them over the pictures,
+// as the original's (0x0040ba90) do.
+TEST(a_line_shows_from_text_anm)
+{
+    M_Begin();
+    M_AddLine(0, "Morning at the shrine.");
+    M_AddInts(0, ENDING_OP_WAIT, -1, 0, 0, 1);
+    M_Add(0, ENDING_OP_END, nullptr, 0);
+    M_AddScript("e00.msg");
+
+    M_StartGame("ending_line", true);
+    M_ClearGame();
+    MenuSetup_Run(2);
+    const ANM_VM *const line = M_FindScript(M_TEXT_SLOT, M_FIRST_LINE_SCRIPT);
+    CHECK(line != nullptr && line->visible);
+    CHECK(M_FindScript(ASCII_SLOT, M_FIRST_LINE_SCRIPT) == nullptr);
     MenuSetup_Stop();
 }
 
