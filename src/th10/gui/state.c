@@ -30,7 +30,6 @@
 // Moves the difficulty caption to the top of the play area, where it blinks.
 #define M_DIFFICULTY_CAPTION_INTERRUPT 3
 #define M_DIFFICULTY_SCRIPT 107
-#define M_PRACTICE_SCRIPT 113
 #define M_SCORE_STEP_MAX 0x8d55e
 // Shows the ninth digit once a row reaches it, in units of ten.
 #define M_NINTH_DIGIT_SCORE 100000000
@@ -785,9 +784,11 @@ static CHAIN_STATUS M_Update(void *const arg)
 
 // Spawns the captions of a stage start on the layer of the interface: the
 // frame around the play area once for the run (a next stage keeps it), the
-// stage logo or in practice its caption, the first stage's caption outside
-// replays before any continue (0x00413bc0), the difficulty caption at the
-// top of the play area but after a cleared stage, and the difficulty label.
+// stage logo but in a demo, the first stage's caption outside replays
+// before any continue (0x00413bc0), the difficulty caption at the top of
+// the play area but after a cleared stage, and the difficulty label. In
+// a demo the original spawns front.anm's script 113 in place of the logo,
+// the sign that gameplay shows.
 static void M_SpawnCaptions(void)
 {
     const bool cleared = g_Session->run.stage_cleared;
@@ -795,9 +796,7 @@ static void M_SpawnCaptions(void)
         Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, 0, M_LAYER);
     }
     Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, 1, M_LAYER);
-    if (g_Session->run.practice) {
-        Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, M_PRACTICE_SCRIPT, M_LAYER);
-    } else {
+    if (!g_Session->run.in_demo) {
         Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_LOGO_SLOT, 0, M_LAYER);
         Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_LOGO_SLOT, 1, M_LAYER);
     }

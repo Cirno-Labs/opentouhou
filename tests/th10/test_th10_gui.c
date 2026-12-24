@@ -484,6 +484,25 @@ static const ANM_VM *M_FindLogoScript(const int32_t script)
     return nullptr;
 }
 
+// A practice shows the stage logo and no demo sign, front.anm's script
+// 113; a demo shows no logo, as in the original (0x00413bc0).
+TEST(a_practice_shows_the_stage_logo_and_a_demo_none)
+{
+    M_Setup("gui_practice_logo", 0);
+    Session_SetPractice(true);
+    M_Register();
+    Gui_StartStage();
+    CHECK(M_FindLogoScript(0) != nullptr);
+    CHECK(M_FindCaption(113) == nullptr);
+    M_Teardown();
+    M_Setup("gui_demo_logo", 0);
+    Session_SetDemo(true);
+    M_Register();
+    Gui_StartStage();
+    CHECK(M_FindLogoScript(0) == nullptr);
+    M_Teardown();
+}
+
 TEST(the_boss_music_shows_its_title_from_the_logo)
 {
     TH10_MSG_BUILDER b;
