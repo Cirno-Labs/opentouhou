@@ -55,6 +55,7 @@ th01_lib = static_library(
   'display/draw.c',
   'assets/loaders/pictures.c',
   'assets/loaders/stage_assets.c',
+  'assets/translator/apply.c',
   'stage_objects.c',
   'stage.c',
   implicit_include_directories: false,

@@ -95,6 +95,7 @@ th01_tests = [
   {'name': 'grc', 'host': false, 'files': true},
   {'name': 'grf', 'host': false, 'files': true},
   {'name': 'pictures', 'host': false, 'files': true},
+  {'name': 'translator', 'host': false, 'files': true},
   {'name': 'stage_assets', 'host': false, 'files': true},
   {'name': 'stage_group', 'host': false, 'files': true},
   {'name': 'stage_objects', 'host': false, 'files': true},
