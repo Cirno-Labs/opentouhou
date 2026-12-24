@@ -12,5 +12,5 @@ RESULT OptionsAssets_Load(
         "　いくざそでとなのばまもれろアイスリ伝使倒刀剣士天太奇女小巫幽怪方星"
         "時東死永破社神説談逝遠邪鏡風魔．ＡＣＥＩＫＬＭＮＰＱＲＳＴＵＹｉｏｔ"
         "ｕ";
-    return FontAssets_LoadText(font, code_points, allocator, &out->font);
+    return FontAssets_LoadGameText(font, code_points, allocator, &out->font);
 }

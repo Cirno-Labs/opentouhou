@@ -13,6 +13,7 @@
 #include "th01/scenes/title.h"
 #include "th01/session.h"
 #include "th01/settings.h"
+#include "th01/strings.h"
 #include "th01/version.h"
 #include "th01/wait.h"
 
@@ -89,6 +90,7 @@ static RESULT M_LoadAssets(void)
 static RESULT M_Init(void)
 {
     m_Initialized = false;
+    MUST(Strings_Load(Host_GetFiles()));
     Arena_Create(&m_Arena, "TH01 assets", M_ASSET_CAPACITY);
     MUST(M_LoadAssets());
     Video_Init(Arena_Allocator(&m_Arena));
@@ -160,6 +162,7 @@ static void M_Shutdown(void)
     Text_ShutdownRam();
     Video_Shutdown();
     memset(&m_Assets, 0, sizeof(m_Assets));
+    Strings_Free();
 }
 
 const GAME_DESC g_GameDesc = {

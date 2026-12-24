@@ -21,6 +21,7 @@ SRC = ROOT / "src"
 GENERATED = {
     "core/gfx_shaders.h",
     "othpatch/version.h",
+    "th01/strings.h",
     "th01/version.h",
     "th02/version.h",
     "th03/version.h",

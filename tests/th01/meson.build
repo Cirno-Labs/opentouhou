@@ -125,14 +125,27 @@ endforeach
 th01_test_objects = static_library(
   'th01_test_objects',
   th01_test_sources,
+  th01_strings[0],
   implicit_include_directories: false,
   dependencies: [core_dep, sdl3],
   build_by_default: false,
 )
+# Every test loads the game's strings.txt before its cases run.
+th01_test_strings = static_library(
+  'th01_test_strings',
+  '../test_strings.c',
+  test_strings_files['th01'],
+  th01_strings[0],
+  c_args: ['-DTEST_STRINGS_HEADER="th01/strings.h"'],
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+  build_by_default: false,
+).extract_all_objects(recursive: false)
 
 foreach t : th01_test_builds
   t_name = t.get('name')
   t_objects = [th01_test_objects.extract_objects(t.get('sources'))]
+  t_objects += th01_test_strings
   # A test links the host fake unless it says 'host': false.
   if t.get('host', true)
     t_objects += test_host_fake
@@ -156,6 +169,7 @@ foreach t : th01_test_builds
   t_exe = executable(
     'test_th01_' + t_name,
     'test_th01_' + t_name + '.c',
+    th01_strings[0],
     objects: t_objects,
     implicit_include_directories: false,
     link_with: t_libs,
@@ -168,6 +182,7 @@ test(
   executable(
     'test_th01_harness',
     'test_th01_harness.c',
+    objects: th01_test_strings,
     implicit_include_directories: false,
     link_with: [th01_harness_lib, th01_lib, core_hash_lib, core_config_lib, core_ini_lib, core_vfs_lib, core_image_lib, core_io_lib, core_base_lib],
     dependencies: [core_dep, sdl3],

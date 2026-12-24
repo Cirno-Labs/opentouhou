@@ -6,8 +6,8 @@
 
 #include "core/base/memory.h"
 
-// Caches fullwidth numerals and separate ASCII stage, difficulty and timer
-// glyphs from font.
+// Caches fullwidth numerals, separate ASCII stage, difficulty and timer
+// glyphs, and every glyph of strings.txt, from font.
 RESULT Hud_LoadFont(
     const TEXT_FONT *font, const ALLOCATOR *allocator, FONTS_TEXT *out);
 RESULT Hud_ValidateAssets(
@@ -53,7 +53,8 @@ void Hud_Redraw(
     bool first_stage, int16_t bombs, uint16_t time, uint32_t score,
     int16_t combo);
 
-// Draws a centered red text line of at most five glyphs.
+// Draws a centered red text line of any length; a glyph that the HUD's
+// cache lacks is left out.
 void Hud_PutMessage(const char *text);
 
 // Allocates the HP bar's background cells in a caller-owned arena.

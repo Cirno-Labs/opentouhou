@@ -16,6 +16,7 @@
 #include "th01/session.h"
 #include "th01/shot_pool.h"
 #include "th01/stage.h"
+#include "th01/strings.h"
 #include "th01/wait.h"
 
 #include "pc98/zun/random.h"
@@ -59,15 +60,13 @@ static void M_BeginContinue(void)
 {
     Video_AccessPage(1);
     M_CopyPage(1, 0);
-    const char *const lines[] = {
-        "ｃｏｎｔｉｎｕｅ？　　　  ",
-        "Ｙｅｓ　　  　",
-        "Ｎｏ　　  　 ",
-        "Ｙｅｓ　　　  ",
-        "Ｎｏ　　　   ",
+    const STRING lines[] = {
+        STRING_GAME_OVER_CONTINUE, STRING_GAME_OVER_YES,    STRING_GAME_OVER_NO,
+        STRING_GAME_OVER_YES_DIM,  STRING_GAME_OVER_NO_DIM,
     };
     for (int32_t i = 0; i < 5; i++) {
-        Gameplay_Draw(lines[i], 0, i * 16, i < 3 ? 7 : 1, DRAW_TEXT_BOLD, true);
+        const char *const line = g_Strings[lines[i]];
+        Gameplay_Draw(line, 0, i * 16, i < 3 ? 7 : 1, DRAW_TEXT_BOLD, true);
     }
     Video_AccessPage(0);
     Video_CopyDoubled(160, 64, 0, 0, 144, 16);

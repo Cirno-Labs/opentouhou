@@ -1,16 +1,20 @@
 #include "tests/test.h"
+#include "tests/test_strings.h"
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_video.h"
 #include "tests/th01/th01_world.h"
 #include "th01/assets/loaders/font_assets.h"
 #include "th01/display/draw.h"
+#include "th01/display/text.h"
 #include "th01/hud.h"
 #include "th01/orb.h"
 #include "th01/pellet_pool.h"
 #include "th01/session.h"
 #include "th01/shot_pool.h"
+#include "th01/strings.h"
 
 #include "core/base/arena.h"
+#include "core/base/memory.h"
 #include "pc98/zun/random.h"
 
 #include <string.h>
@@ -137,5 +141,24 @@ TEST(negative_unchanged_combo_keeps_glyphs_and_background)
     Hud_ScoreAndCombo(0, -1);
     CHECK_EQ_INT(Th01Test_Pixel(0, 400, 17), 7);
     CHECK_EQ_INT(Th01Test_Pixel(1, 400, 17), 7);
+    Arena_Free(&f.arena);
+}
+
+TEST(message_of_any_length_centers_and_clips)
+{
+    FIXTURE f;
+    M_Init(&f);
+    Text_InitRam();
+    // 41 cells of 128 pixels, with a glyph that the cache lacks left out:
+    // the 19th cell starts at x=0.
+    TestStrings_Load(
+        "HUD_HURRY\tXXXXXXXXXXXXXXXXXXXXあXXXXXXXXXXXXXXXXXXXXX\n");
+    Hud_PutMessage(g_Strings[STRING_HUD_HURRY]);
+    TestStrings_Load(nullptr);
+    uint8_t *const pixels = Mem_Alloc(640 * 400);
+    Text_Scanout(pixels, 640);
+    CHECK(pixels[80 * 640] != pixels[80 * 640 + 16]);
+    CHECK_EQ_INT(pixels[80 * 640], pixels[80 * 640 + 128]);
+    Mem_Free(pixels);
     Arena_Free(&f.arena);
 }

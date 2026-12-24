@@ -49,8 +49,8 @@ void Text_FillAttributes(
     uint16_t left, uint16_t top, uint16_t right, uint16_t bottom,
     uint16_t attribute);
 
-// Centers up to five glyphs at y=80 and fills rows 0..335 with background.
-// An empty line only clears.
+// Centers glyphs at y=80 and fills rows 0..335 with background; a line
+// wider than the screen is clipped. An empty line only clears.
 void Text_PutLine16(
     const TEXT_GLYPH *const *glyphs, int32_t count, uint16_t foreground,
     uint16_t background);

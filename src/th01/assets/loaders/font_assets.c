@@ -1,5 +1,7 @@
 #include "th01/assets/loaders/font_assets.h"
 
+#include "th01/strings.h"
+
 #include "core/base/array.h"
 #include "core/base/assert.h"
 #include "core/text/font_registry.h"
@@ -40,7 +42,8 @@ static int M_Compare(const void *const first, const void *const second)
     return (a > b) - (a < b);
 }
 
-static RESULT M_Glyphs(const char *const text, GLYPH_ARRAY *const glyphs)
+// Appends the code points of text, each with its cell width.
+static RESULT M_Append(const char *const text, GLYPH_ARRAY *const glyphs)
 {
     const size_t size = strlen(text);
     for (size_t offset = 0; offset < size;) {
@@ -55,6 +58,12 @@ static RESULT M_Glyphs(const char *const text, GLYPH_ARRAY *const glyphs)
         Array_Append(glyphs, glyph);
         offset += length;
     }
+    return OK;
+}
+
+// Sorts the glyphs and drops repeated code points.
+static void M_Unique(GLYPH_ARRAY *const glyphs)
+{
     if (glyphs->count > 1) {
         qsort(
             glyphs->items, (size_t)glyphs->count, sizeof(*glyphs->items),
@@ -69,7 +78,6 @@ static RESULT M_Glyphs(const char *const text, GLYPH_ARRAY *const glyphs)
         }
     }
     glyphs->count = count;
-    return OK;
 }
 
 static void M_Copy(const FONT_ROM *const rom, TEXT_GLYPH *const glyph)
@@ -165,8 +173,8 @@ RESULT FontAssets_LoadGlyphs(
     return OK;
 }
 
-RESULT FontAssets_LoadText(
-    const TEXT_FONT *const font, const char *const text,
+static RESULT M_Load(
+    const TEXT_FONT *const font, const char *const text, const bool all_strings,
     const ALLOCATOR *const allocator, FONTS_TEXT *const out)
 {
     *out = (FONTS_TEXT) {};
@@ -175,7 +183,13 @@ RESULT FontAssets_LoadText(
         "Missing font ROM or code points");
     GLYPH_ARRAY glyphs;
     Array_Create(&glyphs, &g_HeapAllocator);
-    RESULT result = M_Glyphs(text, &glyphs);
+    RESULT result = M_Append(text, &glyphs);
+    for (size_t i = 0; IS_OK(result) && all_strings && i < STRING_COUNT; i++) {
+        if (g_Strings[i] != nullptr) {
+            result = M_Append(g_Strings[i], &glyphs);
+        }
+    }
+    M_Unique(&glyphs);
     for (int32_t i = 0; IS_OK(result) && i < glyphs.count; i++) {
         M_Copy(font->rom, &glyphs.items[i]);
     }
@@ -235,4 +249,18 @@ const TEXT_GLYPH *FontAssets_FindGlyph(
         }
     }
     return nullptr;
+}
+
+RESULT FontAssets_LoadText(
+    const TEXT_FONT *const font, const char *const text,
+    const ALLOCATOR *const allocator, FONTS_TEXT *const out)
+{
+    return M_Load(font, text, false, allocator, out);
+}
+
+RESULT FontAssets_LoadGameText(
+    const TEXT_FONT *const font, const char *const text,
+    const ALLOCATOR *const allocator, FONTS_TEXT *const out)
+{
+    return M_Load(font, text, true, allocator, out);
 }

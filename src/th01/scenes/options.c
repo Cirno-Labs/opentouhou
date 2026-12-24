@@ -6,8 +6,11 @@
 #include "th01/input.h"
 #include "th01/session.h"
 #include "th01/settings.h"
+#include "th01/strings.h"
 #include "th01/wait.h"
 
+#include "core/base/memory.h"
+#include "core/base/string.h"
 #include "pc98/zun/menu.h"
 
 #include <stdio.h>
@@ -23,32 +26,21 @@ typedef enum {
     M_DONE,
 } M_PHASE;
 
-// clang-format off
-static const char *const m_OptionItems[5] = {
-    "　ＲＡＮＫ　 ",
-    " ＭＵＳＩＣ  ",
-    "ＰＬＡＹＥＲ ",
-    "Ｍ．ＴＥＳＴ ",
-    "　ＱＵＩＴ　 ",
+static const STRING m_OptionItems[5] = {
+    STRING_OPTION_RANK,       STRING_OPTION_MUSIC, STRING_OPTION_PLAYER,
+    STRING_OPTION_MUSIC_TEST, STRING_OPTION_QUIT,
 };
 
-// clang-format on
-
-static const char *const m_MusicItems[2] = {
-    "ＭＵＳＩＣ　Ｎｏ．",
-    "　　Ｑｕｉｔ      ",
+static const STRING m_Difficulties[4] = {
+    STRING_OPTION_DIFFICULTY_EASY,
+    STRING_OPTION_DIFFICULTY_NORMAL,
+    STRING_OPTION_DIFFICULTY_HARD,
+    STRING_OPTION_DIFFICULTY_LUNATIC,
 };
 
-static const char *const m_Difficulties[4] = {
-    " EASY ",
-    "NORMAL",
-    " HARD ",
-    "LUNATIC",
-};
-
-static const char *const m_MusicModes[2] = {
-    "  OFF ",
-    "  FM  ",
+static const STRING m_MusicModes[2] = {
+    STRING_OPTION_MUSIC_OFF,
+    STRING_OPTION_MUSIC_FM,
 };
 
 // clang-format off
@@ -62,26 +54,16 @@ static const char *const m_Lives[5] = {
 
 // clang-format on
 
-// clang-format off
-static const char *const m_TrackTitles[15] = {
-    "    A Sacret Lot",
-    "      風の神社     ",
-    "     永遠の巫女    ",
-    "  Highly Responsive",
-    "     東方怪奇談    ",
-    "  Oriental Magician",
-    "　  破邪の小太刀　 ",
-    " The Legend of KAGE",
-    "Positive and Negative",
-    "　　  天使伝説　　 ",
-    "　　　  魔鏡　　　 ",
-    "いざ倒れ逝くその時まで",
-    "　　死なばもろとも　　",
-    "　　  星幽剣士",
-    "　　　アイリス",
+static const STRING m_TrackTitles[15] = {
+    STRING_MUSIC_ROOM_TRACK_1,  STRING_MUSIC_ROOM_TRACK_2,
+    STRING_MUSIC_ROOM_TRACK_3,  STRING_MUSIC_ROOM_TRACK_4,
+    STRING_MUSIC_ROOM_TRACK_5,  STRING_MUSIC_ROOM_TRACK_6,
+    STRING_MUSIC_ROOM_TRACK_7,  STRING_MUSIC_ROOM_TRACK_8,
+    STRING_MUSIC_ROOM_TRACK_9,  STRING_MUSIC_ROOM_TRACK_10,
+    STRING_MUSIC_ROOM_TRACK_11, STRING_MUSIC_ROOM_TRACK_12,
+    STRING_MUSIC_ROOM_TRACK_13, STRING_MUSIC_ROOM_TRACK_14,
+    STRING_MUSIC_ROOM_TRACK_15,
 };
-
-// clang-format on
 
 static const MUSIC_ID m_Songs[M_TRACK_COUNT] = {
     MUSIC_REIMU, MUSIC_ZIPANGU, MUSIC_ST0,    MUSIC_ST1,      MUSIC_ST2,
@@ -129,28 +111,31 @@ static void M_Choice(const int32_t choice, const uint8_t color)
     const bool music = m_Phase == M_MUSIC;
     const int32_t top = music ? M_Top(3) + choice * 40 : M_Top(5) + choice * 20;
     Video_RestoreRect16(228, top, 176, 16);
-    char text[256];
     if (music) {
         if (choice == 0) {
             Video_RestoreRect16(228, top + 20, 192, 16);
-            snprintf(text, sizeof(text), "%s%.2d", m_MusicItems[0], m_Track);
+            const char *const format = g_Strings[STRING_MUSIC_ROOM_NUMBER];
+            char *const text = Str_Format(format, m_Track);
             M_Text(text, 228, top, color);
-            M_Text(m_TrackTitles[m_Track], 228, top + 20, color);
+            Mem_Free(text);
+            M_Text(g_Strings[m_TrackTitles[m_Track]], 228, top + 20, color);
         } else {
-            M_Text(m_MusicItems[1], 228, top, color);
+            M_Text(g_Strings[STRING_MUSIC_ROOM_QUIT], 228, top, color);
         }
         return;
     }
     const char *value = "";
     if (choice == 0) {
-        value = m_Difficulties[g_Settings->difficulty];
+        value = g_Strings[m_Difficulties[g_Settings->difficulty]];
     } else if (choice == 1) {
-        value = m_MusicModes[g_Settings->music];
+        value = g_Strings[m_MusicModes[g_Settings->music]];
     } else if (choice == 2) {
         value = m_Lives[g_Settings->lives_extra];
     }
-    snprintf(text, sizeof(text), "%s%s", m_OptionItems[choice], value);
+    const char *const label = g_Strings[m_OptionItems[choice]];
+    char *const text = Str_Format("%s%s", label, value);
     M_Text(text, 228, top, color);
+    Mem_Free(text);
 }
 
 static int32_t M_Ring(

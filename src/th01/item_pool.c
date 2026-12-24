@@ -8,6 +8,7 @@
 #include "th01/player.h"
 #include "th01/score.h"
 #include "th01/session.h"
+#include "th01/strings.h"
 
 #include "core/base/utils.h"
 #include "pc98/zun/math16.h"
@@ -116,12 +117,12 @@ static void M_Popup(
         return;
     }
     if (bomb) {
-        M_Text(
-            font, item->flag == ITEM_COLLECTED ? "Bomb" : "１萬", left,
-            item->top);
+        const STRING text =
+            item->flag == ITEM_COLLECTED ? STRING_ITEM_BOMB : STRING_ITEM_POINT;
+        M_Text(font, g_Strings[text], left, item->top);
         if (item->flag == ITEM_COLLECTED) {
             M_Text(
-                font, "Extend!!", M_SecondLeft(item),
+                font, g_Strings[STRING_ITEM_EXTEND], M_SecondLeft(item),
                 Math16_Wrap(item->top + 16));
         }
     } else {
@@ -192,7 +193,7 @@ RESULT ItemPool_LoadFont(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     FONTS_TEXT *const out)
 {
-    return FontAssets_LoadText(font, m_CodePoints, allocator, out);
+    return FontAssets_LoadGameText(font, m_CodePoints, allocator, out);
 }
 
 RESULT ItemPool_ValidateAssets(

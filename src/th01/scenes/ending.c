@@ -6,47 +6,20 @@
 #include "th01/display/draw.h"
 #include "th01/display/video.h"
 #include "th01/input.h"
+#include "th01/strings.h"
 #include "th01/wait.h"
 
 #include "core/base/assert.h"
+#include "core/base/memory.h"
+#include "core/base/string.h"
+#include "core/base/utils.h"
 
 #include <stdio.h>
 #include <string.h>
 
-static const char m_BAD_ENDING_CAPTION[] = "Try to 'No continue'!!";
-static const char m_BAD_ENDING_NAME_MAKAI[] = "      Bad Ending1     ";
-static const char m_BAD_ENDING_NAME_JIGOKU[] = "      Bad Ending2     ";
-static const char m_GOOD_ENDING_CAPTION[] = "Congratulations!";
-static const char m_GOOD_ENDING_NAME_MAKAI[] = "     Good Ending1     ";
-static const char m_GOOD_ENDING_NAME_JIGOKU[] = "     Good Ending2     ";
-static const char m_BOSS_STAGE_5[] = "STAGE 5 BOSS";
-static const char m_BOSS_STAGE_10[] = "STAGE 10 BOSS";
-static const char m_BOSS_STAGE_15[] = "STAGE 15 BOSS";
-static const char m_BOSS_STAGE_20[] = "STAGE 20 BOSS";
-static const char m_BOSS_NAME_5[] = "Gatekeeper 'SinGyoku'";
-static const char m_BOSS_NAME_10_MAKAI[] = "EvilEyes 'YuugenMagan'";
-static const char m_BOSS_NAME_10_JIGOKU[] = "Revengeful Ghost 'Mima'";
-static const char m_BOSS_NAME_15_MAKAI[] = "Innocence Devil 'Elis'";
-static const char m_BOSS_NAME_15_JIGOKU[] = "HellMoon 'Kikuri'";
-static const char m_BOSS_NAME_20_MAKAI[] = "Angel of Death'Sariel'";
-static const char m_BOSS_NAME_20_JIGOKU[] = "Astral Knight 'Konngara'";
-static const char m_RESULT_DIFFICULTY[] = "難易度　　　　　　　　　　  ";
-static const char m_RESULT_HIGH_SCORE[] = "今回の最高得点　　　　　　  ";
-static const char m_RESULT_FINAL_SCORE[] = "最終得点　　　　　　　　　  ";
-static const char m_RESULT_CONTINUES[] = "コンティニュー回数";
-static const char m_RESULT_SHRINE[] = "　神社　　　　（１面～５面） 　 ";
-static const char m_RESULT_MAKAI_1[] = "　ゲート　　　（６面～１０面）  ";
-static const char m_RESULT_MAKAI_2[] = "  ヴィナの廃墟（１１面～１５面）";
-static const char m_RESULT_MAKAI_3[] = "  堕ちたる神殿（１５面～２０面）";
-static const char m_RESULT_JIGOKU_1[] = "　祠　　　　　（６面～１０面）  ";
-static const char m_RESULT_JIGOKU_2[] = "　炎の腐界　　（１１面～１５面）";
-static const char m_RESULT_JIGOKU_3[] = "　静かなる神殿（１５面～２０面）";
-static const char m_RESULT_MAKAI_TOTAL[] = "  魔界ルート総合　　　　　　  ";
-static const char m_RESULT_JIGOKU_TOTAL[] = "　地獄ルート総合　　　　　　　";
-static const char m_RESULT_THANKS[] = "    Thank you for Playing !! ";
-static const char m_RESULT_TITLE_HEADING[] = "★★★あなたの称号★★★";
-
 #define ENDING_OPERATION_CAPACITY 4096
+// The lines of the end result screen, difficulty to route total.
+#define ENDING_RESULT_LINE_COUNT 9
 
 typedef enum {
     ENDING_AUDIO_IRIS,
@@ -86,7 +59,7 @@ typedef struct {
     int32_t timeout;
     bool waiting;
     bool sensing;
-    char result_lines[10][256];
+    char *result_lines[ENDING_RESULT_LINE_COUNT];
 } ENDING;
 
 static END_RESULT m_EndResult;
@@ -95,35 +68,32 @@ const END_RESULT *const g_EndResult = &m_EndResult;
 static ENDING m_Ending;
 static const ENDING_ASSETS *m_Assets;
 
-// clang-format off
-static const char *const m_PlayerTitles[3][6] = {
+static const STRING m_PlayerTitles[3][6] = {
     {
-        "　モンキー　",
-        "　類人猿",
-        "ホモサピエンス",
-        "　超人",
-        "　靈神　",
-        "　神を超越",
+        STRING_ENDING_PLAYER_TITLE_1_1,
+        STRING_ENDING_PLAYER_TITLE_1_2,
+        STRING_ENDING_PLAYER_TITLE_1_3,
+        STRING_ENDING_PLAYER_TITLE_1_4,
+        STRING_ENDING_PLAYER_TITLE_1_5,
+        STRING_ENDING_PLAYER_TITLE_1_6,
     },
     {
-        "お子様ゲーマー",
-        "似非スコアラー",
-        "ミドルスコアラー",
-        "ハイスコアラー",
-        "スーパーゲーマー",
-        "ゲーマーを超越",
+        STRING_ENDING_PLAYER_TITLE_2_1,
+        STRING_ENDING_PLAYER_TITLE_2_2,
+        STRING_ENDING_PLAYER_TITLE_2_3,
+        STRING_ENDING_PLAYER_TITLE_2_4,
+        STRING_ENDING_PLAYER_TITLE_2_5,
+        STRING_ENDING_PLAYER_TITLE_2_6,
     },
     {
-        "腐ったみかん",
-        "ザックームの実",
-        "禁断の林檎",
-        "世界樹の葉",
-        "黄帝九鼎神丹経",
-        "　アムリタ",
+        STRING_ENDING_PLAYER_TITLE_3_1,
+        STRING_ENDING_PLAYER_TITLE_3_2,
+        STRING_ENDING_PLAYER_TITLE_3_3,
+        STRING_ENDING_PLAYER_TITLE_3_4,
+        STRING_ENDING_PLAYER_TITLE_3_5,
+        STRING_ENDING_PLAYER_TITLE_3_6,
     },
 };
-
-// clang-format on
 
 static void M_Snapshot(END_RESULT *const result)
 {
@@ -276,8 +246,10 @@ static void M_Type(
 }
 
 static void M_Captions(
-    const char *const a, const char *const b, const bool extra)
+    const STRING first, const STRING second, const bool extra)
 {
+    const char *const a = g_Strings[first];
+    const char *const b = g_Strings[second];
     M_Type(
         a, (320 - ((int32_t)strlen(a) + (int32_t)extra) * 4 + 7) & ~7, 316,
         extra);
@@ -394,8 +366,11 @@ static void M_Story(void)
         }
         M_Picture(3, 100);
         M_Captions(
-            m_BAD_ENDING_CAPTION,
-            makai ? m_BAD_ENDING_NAME_MAKAI : m_BAD_ENDING_NAME_JIGOKU, false);
+            STRING_ENDING_BAD_CAPTION,
+            makai //
+                ? STRING_ENDING_BAD_NAME_MAKAI
+                : STRING_ENDING_BAD_NAME_JIGOKU,
+            false);
         M_Wait(300);
         M_Done();
         return;
@@ -441,24 +416,31 @@ static void M_Story(void)
         M_Picture(3, 150);
     }
     M_Captions(
-        m_GOOD_ENDING_CAPTION,
-        makai ? m_GOOD_ENDING_NAME_MAKAI : m_GOOD_ENDING_NAME_JIGOKU, false);
+        STRING_ENDING_GOOD_CAPTION,
+        makai ? STRING_ENDING_GOOD_NAME_MAKAI : STRING_ENDING_GOOD_NAME_JIGOKU,
+        false);
     M_Wait(300);
     M_Done();
     M_Add(END_LOAD, makai ? 12 : 13);
     M_Add(END_PICTURE, 0);
     M_Add(END_TONE, 100);
     M_Wait(50);
-    M_Captions(m_BOSS_STAGE_5, m_BOSS_NAME_5, true);
-    const char *const titles[] = {
-        m_BOSS_STAGE_10,
-        m_BOSS_STAGE_15,
-        m_BOSS_STAGE_20,
+    M_Captions(STRING_ENDING_BOSS_STAGE_5, STRING_ENDING_BOSS_NAME_5, true);
+    const STRING titles[] = {
+        STRING_ENDING_BOSS_STAGE_10,
+        STRING_ENDING_BOSS_STAGE_15,
+        STRING_ENDING_BOSS_STAGE_20,
     };
-    const char *const bosses[] = {
-        makai ? m_BOSS_NAME_10_MAKAI : m_BOSS_NAME_10_JIGOKU,
-        makai ? m_BOSS_NAME_15_MAKAI : m_BOSS_NAME_15_JIGOKU,
-        makai ? m_BOSS_NAME_20_MAKAI : m_BOSS_NAME_20_JIGOKU,
+    const STRING bosses[] = {
+        makai //
+            ? STRING_ENDING_BOSS_NAME_10_MAKAI
+            : STRING_ENDING_BOSS_NAME_10_JIGOKU,
+        makai //
+            ? STRING_ENDING_BOSS_NAME_15_MAKAI
+            : STRING_ENDING_BOSS_NAME_15_JIGOKU,
+        makai //
+            ? STRING_ENDING_BOSS_NAME_20_MAKAI
+            : STRING_ENDING_BOSS_NAME_20_JIGOKU,
     };
     for (int32_t i = 0; i < 3; i++) {
         M_Wait(150);
@@ -475,50 +457,50 @@ static void M_Story(void)
 static void M_Results(void)
 {
     const bool makai = m_EndResult.route == SESSION_END_MAKAI;
-    static const char *const difficulties[] = {
-        " EASY ",
-        "NORMAL",
-        " HARD ",
-        "LUNATIC",
+    static const STRING difficulties[] = {
+        STRING_ENDING_DIFFICULTY_EASY,
+        STRING_ENDING_DIFFICULTY_NORMAL,
+        STRING_ENDING_DIFFICULTY_HARD,
+        STRING_ENDING_DIFFICULTY_LUNATIC,
     };
+    const STRING route_1 =
+        makai ? STRING_ENDING_RESULT_MAKAI_1 : STRING_ENDING_RESULT_JIGOKU_1;
+    const STRING route_2 =
+        makai ? STRING_ENDING_RESULT_MAKAI_2 : STRING_ENDING_RESULT_JIGOKU_2;
+    const STRING route_3 =
+        makai ? STRING_ENDING_RESULT_MAKAI_3 : STRING_ENDING_RESULT_JIGOKU_3;
+    const STRING route_total = makai //
+        ? STRING_ENDING_RESULT_MAKAI_TOTAL
+        : STRING_ENDING_RESULT_JIGOKU_TOTAL;
     const END_RESULT *const r = g_EndResult;
-    snprintf(
-        m_Ending.result_lines[0], 256, "%s%s", m_RESULT_DIFFICULTY,
-        difficulties[r->difficulty]);
-    snprintf(
-        m_Ending.result_lines[1], 256, "%s%7u", m_RESULT_HIGH_SCORE,
-        r->highest_score);
-    snprintf(
-        m_Ending.result_lines[2], 256, "%s%7u", m_RESULT_FINAL_SCORE, r->score);
-    snprintf(m_Ending.result_lines[3], 256, "%s", m_RESULT_CONTINUES);
-    snprintf(
-        m_Ending.result_lines[4], 256, "%s%3u", m_RESULT_SHRINE,
-        r->continues[0]);
-    snprintf(
-        m_Ending.result_lines[5], 256, "%s%3u",
-        makai ? m_RESULT_MAKAI_1 : m_RESULT_JIGOKU_1, r->continues[1]);
-    snprintf(
-        m_Ending.result_lines[6], 256, "%s%3u",
-        makai ? m_RESULT_MAKAI_2 : m_RESULT_JIGOKU_2, r->continues[2]);
-    snprintf(
-        m_Ending.result_lines[7], 256, "%s%3u",
-        makai ? m_RESULT_MAKAI_3 : m_RESULT_JIGOKU_3, r->continues[3]);
-    snprintf(
-        m_Ending.result_lines[8], 256, "%s%5u",
-        makai ? m_RESULT_MAKAI_TOTAL : m_RESULT_JIGOKU_TOTAL, r->total);
+    m_Ending.result_lines[0] = Str_Format(
+        g_Strings[STRING_ENDING_RESULT_DIFFICULTY],
+        g_Strings[difficulties[r->difficulty]]);
+    m_Ending.result_lines[1] = Str_Format(
+        g_Strings[STRING_ENDING_RESULT_HIGH_SCORE], r->highest_score);
+    m_Ending.result_lines[2] =
+        Str_Format(g_Strings[STRING_ENDING_RESULT_FINAL_SCORE], r->score);
+    m_Ending.result_lines[3] =
+        Str_Dup(g_Strings[STRING_ENDING_RESULT_CONTINUES]);
+    m_Ending.result_lines[4] =
+        Str_Format(g_Strings[STRING_ENDING_RESULT_SHRINE], r->continues[0]);
+    m_Ending.result_lines[5] = Str_Format(g_Strings[route_1], r->continues[1]);
+    m_Ending.result_lines[6] = Str_Format(g_Strings[route_2], r->continues[2]);
+    m_Ending.result_lines[7] = Str_Format(g_Strings[route_3], r->continues[3]);
+    m_Ending.result_lines[8] = Str_Format(g_Strings[route_total], r->total);
     M_Fade(100, -5, 10);
     M_Add(END_RESULT_LINES, 14);
     M_Fade(0, 5, 8);
-    M_Type("東方靈異伝", 400, 32, false);
-    M_Type("ver", 496, 32, false);
-    M_Type("1.10", 528, 32, false);
+    M_Type(g_Strings[STRING_ENDING_GAME_TITLE], 400, 32, false);
+    M_Type(g_Strings[STRING_ENDING_VERSION_LABEL], 496, 32, false);
+    M_Type(g_Strings[STRING_ENDING_VERSION], 528, 32, false);
     M_Wait(30);
-    for (int32_t i = 0; i < 9; i++) {
+    for (int32_t i = 0; i < ENDING_RESULT_LINE_COUNT; i++) {
         M_Text(m_Ending.result_lines[i], 296, (i + 2) * 32, 15, 0);
         M_Wait(30);
     }
-    M_Type(m_RESULT_THANKS, 296, 352, false);
-    M_Text(m_RESULT_TITLE_HEADING, 264, 384, 18, 0);
+    M_Type(g_Strings[STRING_ENDING_THANKS], 296, 352, false);
+    M_Text(g_Strings[STRING_ENDING_PLAYER_TITLE_HEADING], 264, 384, 18, 0);
     M_Wait(50);
     M_Add(END_TITLE, 0);
     M_Wait(100);
@@ -613,10 +595,9 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
         case END_TITLE: {
             M_CalculateTitle(&m_EndResult);
             const DRAW_TEXT_STYLE style = { .weight = DRAW_TEXT_HEAVY };
-            Draw_Text(
-                &m_Assets->font,
-                m_PlayerTitles[m_EndResult.group][m_EndResult.level], 488, 384,
-                2, &style);
+            const STRING title =
+                m_PlayerTitles[m_EndResult.group][m_EndResult.level];
+            Draw_Text(&m_Assets->font, g_Strings[title], 488, 384, 2, &style);
             break;
         }
         case END_INPUT:
@@ -650,8 +631,16 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
     return true;
 }
 
+static void M_FreeResultLines(void)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(m_Ending.result_lines); i++) {
+        Mem_Free(m_Ending.result_lines[i]);
+    }
+}
+
 static RESULT M_Init(void)
 {
+    M_FreeResultLines();
     memset(&m_Ending, 0, sizeof(m_Ending));
     memset(&m_EndResult, 0, sizeof(m_EndResult));
     return OK;
@@ -674,6 +663,7 @@ static void M_Update(void)
 
 static void M_End(const SCENE next)
 {
+    M_FreeResultLines();
     memset(&m_Ending, 0, sizeof(m_Ending));
     m_Assets = nullptr;
 }

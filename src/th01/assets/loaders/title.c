@@ -23,6 +23,6 @@ RESULT TitleAssets_Load(
     MUST(M_LoadImage(files, "REIIDEN3.grp", allocator, &out->revealed));
     MUST(M_LoadImage(files, "op_win.grp", allocator, &out->window));
     // The code points of the main menu and its prompt.
-    return FontAssets_LoadText(
+    return FontAssets_LoadGameText(
         font, " 　ＡＣＥＨＩＫＮＯＰＱＲＳＴＵＹ", allocator, &out->font);
 }

@@ -7,6 +7,7 @@
 #include "th01/input.h"
 #include "th01/player.h"
 #include "th01/session.h"
+#include "th01/strings.h"
 #include "th01/wait.h"
 
 typedef enum {
@@ -23,12 +24,12 @@ static struct {
 
 static void M_Draw(const bool quit)
 {
+    const STRING title = quit ? STRING_PAUSE_QUIT_PROMPT : STRING_PAUSE_TITLE;
+    const STRING menu = quit ? STRING_PAUSE_QUIT_MENU : STRING_PAUSE_MENU;
     Gameplay_Draw(
-        quit ? "本当に終了しちゃうの？" : "ＰＡＵＳＥ", quit ? 224 : 272, 128,
-        7, DRAW_TEXT_BLACK, false);
+        g_Strings[title], quit ? 224 : 272, 128, 7, DRAW_TEXT_BLACK, false);
     Gameplay_Draw(
-        quit ? "　うそですぅ　　はいっ" : "　再開　　終了", quit ? 224 : 256,
-        144, 7, DRAW_TEXT_BLACK, false);
+        g_Strings[menu], quit ? 224 : 256, 144, 7, DRAW_TEXT_BLACK, false);
     Gameplay_Draw("●", quit ? 224 : 256, 144, 7, DRAW_TEXT_NORMAL, false);
     m_Pause.selection = 0;
     Input_ClearMenu();

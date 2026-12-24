@@ -27,7 +27,7 @@ static RESULT M_Fonts(
     MUST(ItemPool_LoadFont(font, allocator, &out->item_font));
     MUST(Bonus_LoadFont(font, allocator, &out->bonus_font));
     MUST(RouteSelectAssets_LoadFont(font, allocator, &out->route_font));
-    return FontAssets_LoadText(
+    return FontAssets_LoadGameText(
         font,
         "0123456789０１２３４５６７８９ "
         "STAGEHARRYUP東方★靈異伝ＰＡＵＳＥ再開終了本当にしちゃうの？　うそ"

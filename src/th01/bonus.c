@@ -9,8 +9,11 @@
 #include "th01/session.h"
 #include "th01/stage.h"
 #include "th01/stage_timer.h"
+#include "th01/strings.h"
 
 #include "core/base/assert.h"
+#include "core/base/memory.h"
+#include "core/base/string.h"
 #include "pc98/zun/math16.h"
 #include "pc98/zun/sprite_sheet.h"
 
@@ -149,10 +152,10 @@ void Bonus_InitRowTransition(void)
 static BONUS m_Bonus;
 static BONUS_TOTAL m_Total;
 
-static const char *const m_Labels[] = {
-    "　　ＢＯＮＵＳ",         "   　Ｔｉｍｅ　", "Ｃｏｎｔｉｎｕｏｕｓ",
-    "Ｂｏｍｂ＆Ｐｌａｙｅｒ", "　　ＳＴＡＧＥ",  "ＢＯＮＵＳ　Ｐｏｉｎｔ",
-    "Ｈｉｔ　Ｚ　Ｋｅｙ",
+static const STRING m_Labels[] = {
+    STRING_BONUS_HEADER,          STRING_BONUS_TIME,  STRING_BONUS_CONTINUOUS,
+    STRING_BONUS_BOMB_AND_PLAYER, STRING_BONUS_STAGE, STRING_BONUS_TOTAL,
+    STRING_BONUS_PROMPT,
 };
 
 static const char m_CodePoints[] =
@@ -218,19 +221,21 @@ static void M_Confirm(void)
 
 static void M_StageCommit(const FONTS_TEXT *const font)
 {
-    char title[80] = "ＳＴＡＧＥ　";
     const int16_t stage_digits[] = {
         (int16_t)(m_Bonus.run.stage_number / 10),
         (int16_t)(m_Bonus.run.stage_number % 10),
     };
     char number[7];
     M_Digits(number, stage_digits, 2);
-    strcat(title, number);
-    strcat(title, "　ＣＯＭＰＬＥＴＥ");
+    const char *const format = g_Strings[STRING_BONUS_STAGE_COMPLETE];
+    char *const title = Str_Format(format, number);
     M_Text(font, title, 16, 0, 10);
+    Mem_Free(title);
     const int16_t rows[] = { 2, 3, 5, 7, 9, 11, 13 };
     for (int32_t i = 0; i < 7; i++) {
-        M_Text(font, m_Labels[i], i == 6 ? 112 : 0, rows[i], i == 6 ? 10 : 7);
+        M_Text(
+            font, g_Strings[m_Labels[i]], i == 6 ? 112 : 0, rows[i],
+            i == 6 ? 10 : 7);
     }
     M_StageMetric(font, 3, Math16_Wrap(g_StageTimer->time * 3));
     M_StageMetric(font, 5, Math16_Wrap(g_Score->maximum_combo * 100));
@@ -356,7 +361,7 @@ RESULT Bonus_LoadFont(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     FONTS_TEXT *const out)
 {
-    return FontAssets_LoadText(font, m_CodePoints, allocator, out);
+    return FontAssets_LoadGameText(font, m_CodePoints, allocator, out);
 }
 
 RESULT Bonus_ValidateStageAssets(
