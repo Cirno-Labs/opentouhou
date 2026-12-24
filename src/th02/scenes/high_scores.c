@@ -9,6 +9,7 @@
 #include "th02/input.h"
 #include "th02/session.h"
 #include "th02/settings.h"
+#include "th02/strings.h"
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
@@ -40,12 +41,11 @@ typedef struct {
 
 static HIGH_SCORES_VIEWER m_Viewer;
 
-static const char m_ViewTitle[] = "HI SCORE";
-static const char *const m_Difficulties[] = {
-    " EASY  ",
-    "NORMAL ",
-    " HARD  ",
-    "LUNATIC",
+static const STRING m_Difficulties[] = {
+    STRING_HIGH_SCORES_DIFFICULTY_EASY,
+    STRING_HIGH_SCORES_DIFFICULTY_NORMAL,
+    STRING_HIGH_SCORES_DIFFICULTY_HARD,
+    STRING_HIGH_SCORES_DIFFICULTY_LUNATIC,
 };
 
 static void M_Glyph(
@@ -77,9 +77,8 @@ static void M_Table(
     const int32_t difficulty = settings->difficulty;
     ASSERT(difficulty >= DIFFICULTY_EASY && difficulty <= DIFFICULTY_LUNATIC);
     const HIGH_SCORE_LIST *const list = &high_scores->lists[difficulty];
-    Text_PutGaijiText(22, 2, Text_ToGaiji(m_ViewTitle).glyphs, TEXT_GREEN);
-    Text_PutGaijiText(
-        40, 2, Text_ToGaiji(m_Difficulties[difficulty]).glyphs, TEXT_GREEN);
+    Text_PutLabel(22, 2, g_Strings[STRING_HIGH_SCORES_TITLE], TEXT_GREEN);
+    Text_PutLabel(40, 2, g_Strings[m_Difficulties[difficulty]], TEXT_GREEN);
     Text_PutText(8, 4, &assets->header, UINT16_MAX, TEXT_GREEN);
     for (int16_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
         const HIGH_SCORE *const entry = &list->entries[i];

@@ -7,6 +7,10 @@
 // CP932, the originals' Shift-JIS variant with the NEC and IBM extensions.
 // Strict: input that does not convert exactly, or a NUL byte, fails.
 
+// Returns whether byte starts a two-byte CP932 character: 0x81 to 0x9F or
+// 0xE0 to 0xFC. Every other byte is a character of its own.
+bool Cp932_IsLeadByte(uint8_t byte);
+
 // Converts size bytes of CP932 text to UTF-8. Each conversion's output is
 // a new NUL-terminated string that Mem_Free releases, or nullptr on
 // failure.

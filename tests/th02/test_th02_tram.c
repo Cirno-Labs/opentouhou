@@ -445,9 +445,47 @@ TEST(tram_glyphs_take_their_ank_cell)
     CHECK(!Result_Ignore(FontAssets_LoadTramGlyph(&missing, 'V', &glyph)));
 }
 
-TEST(gaiji_text_puts_n_before_m_and_pads_with_zeros)
+// Draws あ as a glyph whose top row is 0xc000, and nothing else.
+static bool M_Fallback(const uint32_t code_point, TEXT_GLYPH *const glyph)
 {
-    const TEXT_GAIJI gaiji = Text_ToGaiji("AMNZ 09");
-    const uint8_t expected[16] = { 0xaa, 0xb7, 0xb6, 0xc3, 0xcf, 0xa0, 0xa9 };
-    CHECK(memcmp(gaiji.glyphs, expected, sizeof(expected)) == 0);
+    memset(glyph, 0, sizeof(*glyph));
+    glyph->rows[0] = 0xc000;
+    glyph->advance = 16;
+    return code_point == 0x3042;
+}
+
+TEST(labels_put_n_before_m)
+{
+    Text_InitRam();
+    TEXT_GLYPH bank[256] = {};
+    for (size_t id = 0; id < 256; id++) {
+        bank[id].rows[0] = (uint16_t)(id << 8);
+    }
+    Text_SetGaiji(bank);
+    CHECK_EQ_INT(Text_PutLabel(0, 0, "AMNZ 09", 0xe1), 14);
+    const uint8_t expected[] = { 0xaa, 0xb7, 0xb6, 0xc3, 0xcf, 0xa0, 0xa9 };
+    for (size_t i = 0; i < ARRAY_SIZE(expected); i++) {
+        CHECK_EQ_INT(g_Text->cells[0][i * 2].rows[0], expected[i]);
+    }
+}
+
+TEST(labels_of_any_length_draw_other_characters_from_the_fallback)
+{
+    Text_InitRam();
+    TEXT_GLYPH bank[256] = {};
+    bank[GAIJI_LETTER_A].rows[0] = 0x8000;
+    Text_SetGaiji(bank);
+    Text_SetFallback(M_Fallback);
+    // 45 characters, past the original's 15 bytes and the row's 40 cells.
+    const char text[] =
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAあé"
+        "AAAAAAAAAAAAA";
+    CHECK_EQ_INT(Text_PutLabel(0, 0, text, 0xe1), 90);
+    CHECK_EQ_INT(g_Text->cells[0][58].rows[0], 0x80);
+    CHECK_EQ_INT(g_Text->cells[0][60].rows[0], 0xc0);
+    CHECK_EQ_INT(g_Text->cells[0][62].rows[0], 0);
+    CHECK_EQ_INT(g_Text->cells[1][8].rows[0], 0x80);
+    Text_SetFallback(nullptr);
+    Text_PutLabel(0, 2, "あ", 0xe1);
+    CHECK_EQ_INT(g_Text->cells[2][0].rows[0], 0);
 }

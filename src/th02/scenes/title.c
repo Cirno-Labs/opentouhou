@@ -10,6 +10,7 @@
 #include "th02/input.h"
 #include "th02/session.h"
 #include "th02/settings.h"
+#include "th02/strings.h"
 #include "th02/wait.h"
 
 #include "core/base/arena.h"
@@ -96,13 +97,12 @@ static void M_Door(void)
 static void M_Credits(void)
 {
     const TEXT_GLYPH *const glyphs = m_Screen.assets->glyphs;
-    const TEXT_GAIJI zun = Text_ToGaiji(m_Zun);
     Palette_SetTone(200);
     Video_AccessPage(1);
     Draw_Gaiji(glyphs, 548, 384, 0xdf, 0, false);
-    Draw_GaijiString(glyphs, 564, 384, 16, zun.glyphs, 0);
+    Draw_Label(glyphs, 564, 384, 16, m_Zun, 0);
     Draw_Gaiji(glyphs, 544, 380, 0xdf, 6, false);
-    Draw_GaijiString(glyphs, 560, 380, 16, zun.glyphs, 6);
+    Draw_Label(glyphs, 560, 380, 16, m_Zun, 6);
     Video_CopyPage(0);
 }
 
@@ -257,16 +257,16 @@ typedef struct {
 
 static TITLE_MENU m_Menu;
 
-static const char m_Difficulty[] = "RANK";
-static const char *const m_Difficulties[] = {
-    "  EASY ",
-    " NORMAL",
-    "  HARD ",
-    "LUNATIC",
+static const STRING m_Difficulties[] = {
+    STRING_TITLE_DIFFICULTY_EASY,
+    STRING_TITLE_DIFFICULTY_NORMAL,
+    STRING_TITLE_DIFFICULTY_HARD,
+    STRING_TITLE_DIFFICULTY_LUNATIC,
 };
 
-static const char *const m_Items[] = {
-    "START", "EXTRA START", "HISCORE", "OPTION", "MUSIC MODE", "QUIT",
+static const STRING m_Items[] = {
+    STRING_TITLE_START,  STRING_TITLE_EXTRA_START, STRING_TITLE_HIGH_SCORES,
+    STRING_TITLE_OPTION, STRING_TITLE_MUSIC_ROOM,  STRING_TITLE_QUIT,
 };
 
 static void M_MenuInitRender(
@@ -275,17 +275,15 @@ static void M_MenuInitRender(
     Text_ClearConsole();
     Video_ShowPage(1);
     Video_CopyPage(0);
+    const TEXT_GLYPH *const glyphs = assets->glyphs;
     for (size_t i = 0; i < 6; i++) {
-        const int16_t length = (int16_t)strlen(m_Items[i]);
-        Draw_GaijiString(
-            assets->glyphs, 324 - length * 8, 260 + i * 16, 16,
-            Text_ToGaiji(m_Items[i]).glyphs, 0);
+        const char *const item = g_Strings[m_Items[i]];
+        const int16_t length = (int16_t)strlen(item);
+        Draw_Label(glyphs, 324 - length * 8, 260 + i * 16, 16, item, 0);
     }
-    Draw_GaijiString(
-        assets->glyphs, 212, 372, 16, Text_ToGaiji(m_Difficulty).glyphs, 0);
-    Draw_GaijiString(
-        assets->glyphs, 308, 372, 16,
-        Text_ToGaiji(m_Difficulties[settings->difficulty]).glyphs, 0);
+    const STRING difficulty = m_Difficulties[settings->difficulty];
+    Draw_Label(glyphs, 212, 372, 16, g_Strings[STRING_TITLE_RANK], 0);
+    Draw_Label(glyphs, 308, 372, 16, g_Strings[difficulty], 0);
     Video_ShowPage(0);
 }
 
@@ -296,14 +294,13 @@ static void M_MenuPutRender(
     if (selection >= 0 && selection < 6) {
         const uint16_t color =
             selection == 1 && !extra_unlocked ? TEXT_BLUE : attribute;
-        Text_PutGaijiText(
-            (uint16_t)(40 - strlen(m_Items[selection])), 16 + selection,
-            Text_ToGaiji(m_Items[selection]).glyphs, color);
+        const char *const item = g_Strings[m_Items[selection]];
+        const uint16_t column = (uint16_t)(40 - strlen(item));
+        Text_PutLabel(column, 16 + selection, item, color);
     }
-    Text_PutGaijiText(26, 23, Text_ToGaiji(m_Difficulty).glyphs, TEXT_GREEN);
-    Text_PutGaijiText(
-        38, 23, Text_ToGaiji(m_Difficulties[settings->difficulty]).glyphs,
-        TEXT_GREEN);
+    const STRING difficulty = m_Difficulties[settings->difficulty];
+    Text_PutLabel(26, 23, g_Strings[STRING_TITLE_RANK], TEXT_GREEN);
+    Text_PutLabel(38, 23, g_Strings[difficulty], TEXT_GREEN);
 }
 
 static void M_MenuRestore(const TITLE_ASSETS *const assets)

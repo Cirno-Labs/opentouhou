@@ -16,14 +16,13 @@
 #include "th02/score.h"
 #include "th02/session.h"
 #include "th02/stage.h"
+#include "th02/strings.h"
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/palette.h"
 
 #include <string.h>
-
-static const char m_Title[] = "BONUS";
 
 typedef struct {
     int8_t difficulty;
@@ -49,7 +48,7 @@ static void M_DrawTitle(void)
 {
     Hud_WipePlayfield();
     Palette_SetTone(62);
-    Text_PutGaijiText(24, 4, Text_ToGaiji(m_Title).glyphs, 0xe1);
+    Text_PutLabel(24, 4, g_Strings[STRING_BONUS_TITLE], 0xe1);
 }
 
 static void M_DrawRow(

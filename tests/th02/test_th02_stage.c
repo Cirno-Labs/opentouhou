@@ -158,9 +158,6 @@ static void M_Assets(
 {
     memset(out, 0, sizeof(*out));
     out->allocator = *allocator;
-    out->stage_label[0] = 0xbc;
-    out->extra_label[0] = 0xae;
-    out->demo_label[0] = 0xad;
     memset(out->halfwidths, 10, sizeof(out->halfwidths));
     uint8_t blank[48];
     memset(blank, ' ', sizeof(blank));

@@ -5,6 +5,7 @@
 #include "th02/gameplay.h"
 #include "th02/input.h"
 #include "th02/stage.h"
+#include "th02/strings.h"
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
@@ -46,7 +47,6 @@ typedef enum {
 
 static PAUSE m_Pause;
 
-static const char m_Heading[] = "PAUSE MENU";
 static const char m_Blank[] = "           ";
 
 static void M_Draw(
@@ -58,10 +58,9 @@ static void M_Draw(
     if (kind < PAUSE_HEADING) {
         Text_PutText(x, y, &assets->labels[kind], UINT16_MAX, attribute);
     } else {
-        Text_PutGaijiText(
-            x, y,
-            Text_ToGaiji(kind == PAUSE_HEADING ? m_Heading : m_Blank).glyphs,
-            attribute);
+        const char *const heading = g_Strings[STRING_PAUSE_TITLE];
+        const char *const text = kind == PAUSE_HEADING ? heading : m_Blank;
+        Text_PutLabel(x, y, text, attribute);
     }
 }
 

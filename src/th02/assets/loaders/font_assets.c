@@ -27,11 +27,6 @@ static const char *const m_FontFiles[][2] = {
     { "shnmk16.bdf", "shnm8x16r.bdf" },
 };
 
-static bool M_IsLead(const uint8_t byte)
-{
-    return (byte > 0x80 && byte <= 0x9f) || byte >= 0xe0;
-}
-
 // Reads byte_size bytes and counts the glyphs before the first zero,
 // failing on bytes that do not decode as CP932.
 static RESULT M_ReadField(
@@ -55,8 +50,8 @@ static RESULT M_ReadField(
     }
     for (size_t offset = 0; IS_OK(result) && offset < size; count++) {
         const uint8_t first = bytes[offset];
-        const bool wide = M_IsLead(first);
-        if (wide && (first > 0xfc || offset + 1 >= size)) {
+        const bool wide = Cp932_IsLeadByte(first);
+        if (first > 0xfc || (wide && offset + 1 >= size)) {
             result = FAIL("Unsupported or truncated original text code");
         }
         offset += wide ? 2 : 1;
@@ -137,7 +132,7 @@ static void M_ResolveTram(
     size_t offset = 0;
     for (size_t i = 0; i < field->count; i++) {
         const uint8_t first = field->bytes[offset];
-        const bool wide = M_IsLead(first);
+        const bool wide = Cp932_IsLeadByte(first);
         const uint16_t full =
             wide ? M_TramCode(first, field->bytes[offset + 1]) : first;
         const uint16_t partial = wide ? M_TramCode(first, 0) : first;
@@ -187,7 +182,7 @@ static RESULT M_ResolveGraphics(
     size_t offset = 0;
     for (size_t i = 0; i < field->count; i++) {
         const uint8_t first = field->bytes[offset];
-        const bool wide = M_IsLead(first);
+        const bool wide = Cp932_IsLeadByte(first);
         uint16_t jis;
         if (wide) {
             jis = M_Jis(first, field->bytes[offset + 1]);

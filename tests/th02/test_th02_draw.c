@@ -84,6 +84,36 @@ TEST(gaiji_strings_keep_byte_column_accumulation_and_empty_string_cleanup)
     Arena_Free(&arena);
 }
 
+// Draws あ as a glyph whose top row is 0xc000, and nothing else.
+static bool M_Fallback(const uint32_t code_point, TEXT_GLYPH *const glyph)
+{
+    memset(glyph, 0, sizeof(*glyph));
+    glyph->rows[0] = 0xc000;
+    glyph->advance = 16;
+    return code_point == 0x3042;
+}
+
+TEST(labels_of_any_length_draw_other_characters_from_the_fallback)
+{
+    ARENA arena;
+    Arena_Create(&arena, "label test", 1024 * 1024);
+    Video_Init(Arena_Allocator(&arena));
+    Draw_ClipReset();
+    TEXT_GLYPH bank[256] = {};
+    bank[GAIJI_LETTER_A].rows[0] = 0x8000;
+    Text_SetFallback(M_Fallback);
+    // 34 characters, past the original's 15 bytes.
+    const char text[] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAあéAA";
+    Draw_Label(bank, 0, 0, 16, text, 9);
+    CHECK_EQ_INT(g_Video->pages[0][29 * 16], 9);
+    CHECK_EQ_INT(g_Video->pages[0][30 * 16], 9);
+    CHECK_EQ_INT(g_Video->pages[0][30 * 16 + 1], 9);
+    CHECK_EQ_INT(g_Video->pages[0][31 * 16], 0);
+    CHECK_EQ_INT(g_Video->pages[0][33 * 16], 9);
+    Text_SetFallback(nullptr);
+    Arena_Free(&arena);
+}
+
 TEST(normal_text_weights_keep_original_sixteen_bit_overflow_and_holes)
 {
     ARENA arena;

@@ -76,6 +76,22 @@ void TestStrings_Mount(VFS *const files)
     M_Mount(files, "program", program, g_TestStringsFileSize, 0);
 }
 
+static VFS *m_ProgramFiles;
+
+static VFS *M_GetProgramFiles(void)
+{
+    return m_ProgramFiles;
+}
+
+void TestStrings_UseInHost(HOST *const host)
+{
+    if (m_ProgramFiles == nullptr) {
+        m_ProgramFiles = Vfs_Create(&g_HeapAllocator);
+        TestStrings_Mount(m_ProgramFiles);
+    }
+    host->get_files = M_GetProgramFiles;
+}
+
 void TestStrings_Load(const char *const text)
 {
     VFS *const files = Vfs_Create(&g_HeapAllocator);

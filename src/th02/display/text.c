@@ -14,6 +14,7 @@ typedef struct {
 static TEXT_DISPLAY m_Text;
 static TEXT_CONSOLE m_Console;
 static TEXT_GLYPH m_Gaiji[256];
+static TEXT_FALLBACK m_Fallback;
 
 const TEXT_DISPLAY *const g_Text = &m_Text;
 const TEXT_GLYPH *const g_TextGaiji = m_Gaiji;
@@ -43,7 +44,9 @@ static void M_PutGlyph(
     }
 }
 
-static uint8_t M_Gaiji(const char code)
+// The gaiji ID of a code point, or zero if the gaiji lack it. The bold
+// font swaps N and M, so N maps to 0xb6.
+static uint8_t M_GaijiId(const uint32_t code)
 {
     if (code == ' ') {
         return GAIJI_BLANK;
@@ -51,9 +54,39 @@ static uint8_t M_Gaiji(const char code)
     if (code >= '0' && code <= '9') {
         return (uint8_t)(GAIJI_DIGIT_0 + (code - '0'));
     }
-    ASSERT(code >= 'A' && code <= 'Z');
-    const char letter = code == 'M' ? 'N' : code == 'N' ? 'M' : code;
+    if (code < 'A' || code > 'Z') {
+        return 0;
+    }
+    const uint32_t letter = code == 'M' ? 'N' : code == 'N' ? 'M' : code;
     return (uint8_t)(GAIJI_LETTER_A + (letter - 'A'));
+}
+
+// Decodes one UTF-8 character; a byte that starts none reads as itself.
+static size_t M_Decode(const char *const text, uint32_t *const out)
+{
+    const uint8_t first = (uint8_t)text[0];
+    size_t length = 1;
+    uint32_t value = first;
+    if (first >= 0xf0) {
+        length = 4;
+        value = first & 0x07;
+    } else if (first >= 0xe0) {
+        length = 3;
+        value = first & 0x0f;
+    } else if (first >= 0xc0) {
+        length = 2;
+        value = first & 0x1f;
+    }
+    for (size_t i = 1; i < length; i++) {
+        const uint8_t next = (uint8_t)text[i];
+        if ((next & 0xc0) != 0x80) {
+            *out = first;
+            return 1;
+        }
+        value = value << 6 | (next & 0x3f);
+    }
+    *out = value;
+    return length;
 }
 
 void Text_InitRam(void)
@@ -96,16 +129,44 @@ void Text_PutGaijiText(
     }
 }
 
-// The bold font swaps N and M, so N maps to 0xb6.
-TEXT_GAIJI Text_ToGaiji(const char *const text)
+void Text_SetFallback(const TEXT_FALLBACK fallback)
 {
-    TEXT_GAIJI gaiji = {};
-    const size_t length = strlen(text);
-    ASSERT(length < sizeof(gaiji.glyphs));
-    for (size_t i = 0; i < length; i++) {
-        gaiji.glyphs[i] = M_Gaiji(text[i]);
+    m_Fallback = fallback;
+}
+
+size_t Text_NextLabelGlyph(
+    const char *const text, const TEXT_GLYPH gaiji[256],
+    TEXT_GLYPH *const glyph)
+{
+    if (*text == 0) {
+        return 0;
     }
-    return gaiji;
+    uint32_t code_point;
+    const size_t size = M_Decode(text, &code_point);
+    const uint8_t id = M_GaijiId(code_point);
+    if (id != 0) {
+        *glyph = gaiji[id];
+    } else if (m_Fallback == nullptr || !m_Fallback(code_point, glyph)) {
+        memset(glyph, 0, sizeof(*glyph));
+    }
+    return size;
+}
+
+uint16_t Text_PutLabel(
+    const uint16_t column, const uint16_t row, const char *text,
+    const uint16_t attribute)
+{
+    uint16_t cursor = column;
+    TEXT_GLYPH glyph;
+    size_t size;
+    while ((size = Text_NextLabelGlyph(text, m_Gaiji, &glyph)) != 0) {
+        const size_t index = (size_t)row * TEXT_COLUMNS + cursor;
+        M_Put(index, glyph.rows, false, attribute);
+        M_Put(index + 1, glyph.rows, true, attribute);
+        text += size;
+        cursor += 2;
+    }
+    return cursor;
 }
 
 void Text_FillAttributes(

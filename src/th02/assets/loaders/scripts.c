@@ -2,24 +2,12 @@
 
 #include "th02/display/text.h"
 #include "th02/session.h"
+#include "th02/strings.h"
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
 
 #include <string.h>
-
-// The pause labels in PAUSE_DRAW_KIND order.
-static const char m_Resume[] = "ゲーム再開";
-static const char m_Quit[] = "ゲーム終了";
-static const char m_Prompt[] =
-    "ほんとに終了しちゃ"
-    "うの";
-static const char m_No[] =
-    "うそです。すみませ"
-    "ん。";
-static const char m_Yes[] =
-    "　　はい、やめます"
-    "。　";
 
 static RESULT M_Text(
     const char *const text, const TEXT_FONT *const font,
@@ -48,11 +36,14 @@ static void M_FreeText(
 static RESULT M_LoadPause(
     const TEXT_FONT *const font, PAUSE_ASSETS *const assets)
 {
-    static const char *const labels[] = {
-        m_Resume, m_Quit, m_Prompt, m_No, m_Yes,
+    // The pause labels in PAUSE_DRAW_KIND order.
+    static const STRING labels[] = {
+        STRING_PAUSE_RESUME,  STRING_PAUSE_QUIT,     STRING_PAUSE_QUIT_PROMPT,
+        STRING_PAUSE_QUIT_NO, STRING_PAUSE_QUIT_YES,
     };
     for (size_t i = 0; i < ARRAY_SIZE(labels); i++) {
-        MUST(M_Text(labels[i], font, &assets->allocator, &assets->labels[i]));
+        const char *const text = g_Strings[labels[i]];
+        MUST(M_Text(text, font, &assets->allocator, &assets->labels[i]));
     }
     return OK;
 }
@@ -90,12 +81,13 @@ static FONTS_TRAM_TEXT *M_Field(BONUS_ASSETS *const assets, const size_t index)
             : &assets->equals;
 }
 
-static const char *const m_Labels[] = {
-    " 難易度",    "ステージ", "ボム",     "ミス",     "靈撃初期数",
-    "靈夢初期数", "クリア",   "ミス回数", "ボム回数", "クリアタイム",
+static const STRING m_Labels[] = {
+    STRING_BONUS_DIFFICULTY, STRING_BONUS_STAGE,       STRING_BONUS_BOMBS,
+    STRING_BONUS_MISSES,     STRING_BONUS_START_BOMBS, STRING_BONUS_START_LIVES,
+    STRING_BONUS_CLEAR,      STRING_BONUS_MISS_COUNT,  STRING_BONUS_BOMB_COUNT,
+    STRING_BONUS_CLEAR_TIME,
 };
 
-static const char m_Point[] = "点";
 static const char m_Times[] = "×";
 static const char m_Equals[] = "＝";
 
@@ -104,9 +96,11 @@ static RESULT M_LoadBonus(
 {
     const ALLOCATOR *const allocator = &assets->allocator;
     for (size_t i = 0; i < ARRAY_SIZE(m_Labels); i++) {
-        MUST(M_Text(m_Labels[i], font, allocator, M_Field(assets, i)));
+        const char *const text = g_Strings[m_Labels[i]];
+        MUST(M_Text(text, font, allocator, M_Field(assets, i)));
     }
-    MUST(M_Text(m_Point, font, allocator, &assets->point));
+    const char *const point = g_Strings[STRING_BONUS_POINTS];
+    MUST(M_Text(point, font, allocator, &assets->point));
     MUST(M_Text(m_Times, font, allocator, &assets->times));
     MUST(M_Text(m_Equals, font, allocator, &assets->equals));
     return OK;
@@ -389,45 +383,27 @@ RESULT Scripts_LoadEndingVerdict(
 }
 
 // The ending's labels in ENDING_LABEL order.
-static const char *const m_EndingLabels[ENDING_LABEL_COUNT] = {
-    "ver 1.00",
-    ("封魔録　　ＳＴＡ"
-     "ＦＦ"),
-    ("プログラム　　　"
-     "ＺＵＮ"),
-    ("グラフィック　Ｚ"
-     "ＵＮ"),
-    ("　　　　　　　高"
-     "附日向"),
-    ("　　　　（オール"
-     "クリア画）"),
-    ("ＭＵＳＩＣ　　Ｚ"
-     "ＵＮ"),
-    ("ＴＥＳＴ　ＰＬＡ"
-     "ＹＥＲ"),
-    "　　　　かおる",
-    "　　　　Ｃ－Ｗ",
-    "　　 山田　恵一郎",
-    (" その他大勢のみな"
-     "さん"),
-    ("Ｔｈａｎｋ　ｙｏ"
-     "ｕ　ｆｏｒ　ｐｌ"
-     "ａｙｉｎｇ"),
-    "　最終得点",
-    "コンティニュー",
-    "　 ランク",
-    "プレイヤー初期",
-    " 霊撃初期数",
-    "あなたの腕前",
-    ("１９９７　ＺＵＮ  (Amus"
-     "ement Makers)"),
-};
-
-static const char *const m_EndingDifficulties[] = {
-    "  EASY ",
-    " NORMAL",
-    "  HARD ",
-    "LUNATIC",
+static const STRING m_EndingLabels[ENDING_LABEL_COUNT] = {
+    STRING_ENDING_VERSION,
+    STRING_ENDING_CREDITS_TITLE,
+    STRING_ENDING_CREDITS_PROGRAM,
+    STRING_ENDING_CREDITS_GRAPHICS_1,
+    STRING_ENDING_CREDITS_GRAPHICS_2,
+    STRING_ENDING_CREDITS_GRAPHICS_3,
+    STRING_ENDING_CREDITS_MUSIC,
+    STRING_ENDING_CREDITS_TESTERS_1,
+    STRING_ENDING_CREDITS_TESTERS_2,
+    STRING_ENDING_CREDITS_TESTERS_3,
+    STRING_ENDING_CREDITS_TESTERS_4,
+    STRING_ENDING_CREDITS_TESTERS_5,
+    STRING_ENDING_THANKS,
+    STRING_ENDING_RESULT_FINAL_SCORE,
+    STRING_ENDING_RESULT_CONTINUES,
+    STRING_ENDING_RESULT_DIFFICULTY,
+    STRING_ENDING_RESULT_START_LIVES,
+    STRING_ENDING_RESULT_START_BOMBS,
+    STRING_ENDING_RESULT_SKILL,
+    STRING_ENDING_COPYRIGHT,
 };
 
 static RESULT M_Graphics(
@@ -453,53 +429,23 @@ RESULT Scripts_LoadEndingLabels(
     memset(out, 0, sizeof(*out));
     ENDING_LABELS labels = {};
     for (size_t i = 0; i < ENDING_LABEL_COUNT; i++) {
-        MUST(M_Graphics(m_EndingLabels[i], font, allocator, &labels.text[i]));
-    }
-    for (size_t i = 0; i < ARRAY_SIZE(labels.difficulties); i++) {
-        const TEXT_GAIJI difficulty = Text_ToGaiji(m_EndingDifficulties[i]);
-        memcpy(
-            labels.difficulties[i], difficulty.glyphs,
-            sizeof(labels.difficulties[i]));
+        const char *const text = g_Strings[m_EndingLabels[i]];
+        MUST(M_Graphics(text, font, allocator, &labels.text[i]));
     }
     *out = labels;
     return OK;
 }
 
-static const char m_StageLabel[] = "STAGE1";
-static const char m_ExtraLabel[] = "EXTRA  STAGE";
-static const char m_DemoLabel[] = "DEMO PLAY";
-
-static const char *const m_Stages[6] = {
-    "紫野　～ Purple Dawn",
-    "雷獣　～Midnight Rainstorm",
-    "紅夢　～ Scarlet Dream",
-    "霊魔　～Revengeful Ghost",
-    ("封魔　～東方封魔"
-     "録 and ..."),
-    ("異空　～"
-     "for Lunatic Gamers"),
+static const STRING m_Stages[6] = {
+    STRING_STAGE_TITLE_1, STRING_STAGE_TITLE_2, STRING_STAGE_TITLE_3,
+    STRING_STAGE_TITLE_4, STRING_STAGE_TITLE_5, STRING_STAGE_TITLE_EXTRA,
 };
 
-static const char *const m_Music[12] = {
-    ("　 博麗　～"
-     "Eastern Wind "),
-    "　  She's in a temper!! ",
-    "　   End of Daylight　  ",
-    ("   　 やみのちから　"
-     "　  "),
-    ("　　　　　幻夢界"
-     "　　　　"),
-    (" 　　　死を賭して"
-     "　　　 "),
-    ("ひもろぎ、むらさ"
-     "きにもえ"),
-    "   　 恋色マジック 　   ",
-    ("　東方封魔録　～"
-     "幽幻乱舞"),
-    "   Complete Darkness    ",
-    "   　 エキストララブ    ",
-    ("  戦車むすめのみる"
-     "ゆめ  "),
+static const STRING m_Music[12] = {
+    STRING_STAGE_MUSIC_1,  STRING_STAGE_MUSIC_2,  STRING_STAGE_MUSIC_3,
+    STRING_STAGE_MUSIC_4,  STRING_STAGE_MUSIC_5,  STRING_STAGE_MUSIC_6,
+    STRING_STAGE_MUSIC_7,  STRING_STAGE_MUSIC_8,  STRING_STAGE_MUSIC_9,
+    STRING_STAGE_MUSIC_10, STRING_STAGE_MUSIC_11, STRING_STAGE_MUSIC_12,
 };
 
 static const char m_Blank[] =
@@ -533,20 +479,16 @@ static RESULT M_LoadTitles(
     const TEXT_FONT *const font, STAGE_TITLE_ASSETS *const assets)
 {
     const ALLOCATOR *const allocator = &assets->allocator;
-    const TEXT_GAIJI stage = Text_ToGaiji(m_StageLabel);
-    const TEXT_GAIJI extra = Text_ToGaiji(m_ExtraLabel);
-    const TEXT_GAIJI demo = Text_ToGaiji(m_DemoLabel);
-    memcpy(assets->stage_label, stage.glyphs, sizeof(assets->stage_label));
-    memcpy(assets->extra_label, extra.glyphs, sizeof(assets->extra_label));
-    memcpy(assets->demo_label, demo.glyphs, sizeof(assets->demo_label));
     for (size_t i = 0; i < 6; i++) {
         size_t size;
-        MUST(M_EncodedSize(m_Stages[i], &size));
+        const char *const title = g_Strings[m_Stages[i]];
+        MUST(M_EncodedSize(title, &size));
         assets->halfwidths[i] = (uint8_t)(size / 2);
-        MUST(M_Text(m_Stages[i], font, allocator, M_TitleField(assets, i)));
+        MUST(M_Text(title, font, allocator, M_TitleField(assets, i)));
     }
     for (size_t i = 0; i < 12; i++) {
-        MUST(M_Text(m_Music[i], font, allocator, M_TitleField(assets, 6 + i)));
+        const char *const music = g_Strings[m_Music[i]];
+        MUST(M_Text(music, font, allocator, M_TitleField(assets, 6 + i)));
     }
     MUST(M_Text(m_Blank, font, allocator, M_TitleField(assets, 18)));
     MUST(M_Text(m_MusicBlank, font, allocator, M_TitleField(assets, 19)));

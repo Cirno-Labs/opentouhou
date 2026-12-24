@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-static bool M_IsLeadByte(const uint8_t byte)
+bool Cp932_IsLeadByte(const uint8_t byte)
 {
     return (byte >= 0x81 && byte <= 0x9F) || (byte >= 0xE0 && byte <= 0xFC);
 }
@@ -114,7 +114,7 @@ RESULT Cp932_Decode(
     while (i < size) {
         uint32_t code_point;
         size_t length = 1;
-        if (M_IsLeadByte(in[i])) {
+        if (Cp932_IsLeadByte(in[i])) {
             code_point =
                 i + 1 < size ? M_DecodeDoubleByte(in[i], in[i + 1]) : 0;
             length = 2;

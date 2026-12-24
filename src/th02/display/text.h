@@ -74,10 +74,9 @@ typedef enum {
 
 // clang-format on
 
-// Gaiji IDs, zero-terminated and padded with zeros.
-typedef struct {
-    uint8_t glyphs[16];
-} TEXT_GAIJI;
+// Resolves a code point that the gaiji lack to a glyph of the full font;
+// returns false if the font lacks it too.
+typedef bool (*TEXT_FALLBACK)(uint32_t code_point, TEXT_GLYPH *glyph);
 
 // Clears text RAM, restarts the blink and shows the layer.
 void Text_InitRam(void);
@@ -96,9 +95,20 @@ void Text_PutGaiji(
 void Text_PutGaijiText(
     uint16_t column, uint16_t row, const uint8_t *glyphs, uint16_t attribute);
 
-// Converts up to 15 bytes of 'A' to 'Z', '0' to '9' and ' ' to their
-// gaiji IDs; any other byte is fatal.
-TEXT_GAIJI Text_ToGaiji(const char *text);
+// Sets the fallback that labels take a character outside the gaiji from;
+// without one, such a character draws blank.
+void Text_SetFallback(TEXT_FALLBACK fallback);
+
+// Decodes the next UTF-8 character of a label into the glyph that draws it:
+// ' ', '0' to '9' and 'A' to 'Z' from gaiji, any other from the fallback.
+// Returns the bytes read, or zero at the end of text.
+size_t Text_NextLabelGlyph(
+    const char *text, const TEXT_GLYPH gaiji[256], TEXT_GLYPH *glyph);
+
+// Writes a label of any length from the current bank, two cells a
+// character, and returns the column after it.
+uint16_t Text_PutLabel(
+    uint16_t column, uint16_t row, const char *text, uint16_t attribute);
 
 // Writes the glyphs of the first source_bytes bytes of text, a wide glyph
 // cut short by its lead byte's cells. Unlike th04's, it takes a byte count,

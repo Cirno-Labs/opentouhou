@@ -127,6 +127,18 @@ TEST(every_double_byte_code_round_trips)
     CHECK_EQ_INT(codes, 9604);
 }
 
+TEST(lead_bytes_are_the_two_byte_ranges)
+{
+    CHECK(!Cp932_IsLeadByte(0x80));
+    CHECK(Cp932_IsLeadByte(0x81));
+    CHECK(Cp932_IsLeadByte(0x9F));
+    CHECK(!Cp932_IsLeadByte(0xA0));
+    CHECK(!Cp932_IsLeadByte(0xDF));
+    CHECK(Cp932_IsLeadByte(0xE0));
+    CHECK(Cp932_IsLeadByte(0xFC));
+    CHECK(!Cp932_IsLeadByte(0xFD));
+}
+
 TEST(invalid_cp932_fails)
 {
     CHECK(M_Cp932Fails("\x93", 1));

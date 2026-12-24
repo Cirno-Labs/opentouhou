@@ -8,6 +8,7 @@
 #include "th02/player.h"
 #include "th02/score.h"
 #include "th02/session.h"
+#include "th02/strings.h"
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
@@ -44,12 +45,6 @@ typedef struct {
     HUD_WIPE wipe;
 } GAME_OVER;
 
-static const char m_GameOverText[] = "GAMEOVER";
-static const char m_Continue[] = "CONTINUE";
-static const char m_Yes[] = "YES";
-static const char m_No[] = "NO";
-static const char m_Credit[] = "CREDIT";
-
 static GAME_OVER m_GameOver;
 
 static void M_Blank(const uint16_t x, const uint16_t y)
@@ -63,25 +58,25 @@ static void M_Blank(const uint16_t x, const uint16_t y)
 static void M_Animate(void)
 {
     const uint16_t i = m_GameOver.row;
-    const TEXT_GAIJI text = Text_ToGaiji(m_GameOverText);
+    const char *const text = g_Strings[STRING_GAME_OVER_TITLE];
     M_Blank(18, i + 1);
-    Text_PutGaijiText(18, i, text.glyphs, TEXT_WHITE);
+    Text_PutLabel(18, i, text, TEXT_WHITE);
     M_Blank(18, 23 - i);
-    Text_PutGaijiText(18, 24 - i, text.glyphs, TEXT_WHITE);
+    Text_PutLabel(18, 24 - i, text, TEXT_WHITE);
     M_Blank(29 - i, 12);
-    Text_PutGaijiText(30 - i, 12, text.glyphs, TEXT_WHITE);
+    Text_PutLabel(30 - i, 12, text, TEXT_WHITE);
     M_Blank(i + 7, 12);
-    Text_PutGaijiText(i + 6, 12, text.glyphs, TEXT_WHITE);
+    Text_PutLabel(i + 6, 12, text, TEXT_WHITE);
     Wait_Delay(&m_GameOver.wait, 1);
 }
 
 static void M_Choices(void)
 {
-    Text_PutGaijiText(
-        24, 14, Text_ToGaiji(m_Yes).glyphs,
+    Text_PutLabel(
+        24, 14, g_Strings[STRING_GAME_OVER_YES],
         m_GameOver.yes ? (TEXT_WHITE | TEXT_REVERSE) : TEXT_WHITE);
-    Text_PutGaijiText(
-        25, 15, Text_ToGaiji(m_No).glyphs,
+    Text_PutLabel(
+        25, 15, g_Strings[STRING_GAME_OVER_NO],
         m_GameOver.yes ? TEXT_WHITE : (TEXT_WHITE | TEXT_REVERSE));
 }
 
@@ -117,11 +112,13 @@ static void M_Resume(void)
         m_GameOver.result = GAME_OVER_EXIT;
         return;
     }
-    Text_PutGaijiText(18, 12, Text_ToGaiji(m_Continue).glyphs, TEXT_WHITE);
+    const char *const prompt = g_Strings[STRING_GAME_OVER_CONTINUE];
+    Text_PutLabel(18, 12, prompt, TEXT_WHITE);
     Text_PutGaiji(34, 12, GAIJI_QUESTION, TEXT_WHITE);
     m_GameOver.yes = true;
     M_Choices();
-    Text_PutGaijiText(18, 20, Text_ToGaiji(m_Credit).glyphs, TEXT_GREEN);
+    const char *const credit = g_Strings[STRING_GAME_OVER_CREDIT];
+    Text_PutLabel(18, 20, credit, TEXT_GREEN);
     Text_PutGaiji(
         32, 20, GAIJI_DIGIT_0 + 3 - m_GameOver.session->continues_used,
         TEXT_GREEN);
