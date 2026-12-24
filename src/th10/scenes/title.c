@@ -90,6 +90,9 @@ typedef enum {
 typedef struct {
     bool begun;
     bool started; // the update runs
+    // Set for the first calc of a later title, which the update skips:
+    // the original's loading thread hands it on in the calc after.
+    bool held;
     bool after_score; // begun after the score entry that follows a clear
     ANM_ID background; // title_v.anm's sprite
 } M_TITLE;
@@ -423,12 +426,17 @@ static RESULT M_Begin(const SCENE from)
     MUST(Anm_LoadCached(MENU_V_ANM_SLOT, "title_v.anm"));
     m_Title.begun = true;
     m_Title.started = from != SCENE_NONE;
+    m_Title.held = m_Title.started;
     m_Title.after_score = from == SCENE_SCORE_ENTRY;
     return OK;
 }
 
 static CHAIN_STATUS M_Update(void)
 {
+    if (m_Title.held) {
+        m_Title.held = false;
+        return CHAIN_CONTINUE;
+    }
     if (!m_Title.started || g_Menu->ran) {
         return CHAIN_CONTINUE;
     }
