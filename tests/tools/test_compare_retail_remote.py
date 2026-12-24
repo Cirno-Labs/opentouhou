@@ -1,0 +1,92 @@
+"""Tests of tools/compare_retail/remote's source sync, in a local tree."""
+
+import importlib.machinery
+import importlib.util
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+TOOL = Path(__file__).resolve().parents[2] / "tools" / "compare_retail" / "remote"
+
+LOADER = importlib.machinery.SourceFileLoader("compare_retail_remote", str(TOOL))
+MODULE = importlib.util.module_from_spec(
+    importlib.util.spec_from_loader(LOADER.name, LOADER)
+)
+LOADER.exec_module(MODULE)
+
+
+def write(root: Path, names: list[str]) -> None:
+    for name in names:
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(name)
+
+
+def files(root: Path) -> list[str]:
+    return sorted(
+        p.relative_to(root).as_posix()
+        for p in root.rglob("*")
+        if p.is_file() and ".git" not in p.relative_to(root).parts
+    )
+
+
+@unittest.skipIf(
+    any(shutil.which(tool) is None for tool in ("bash", "tar", "git")),
+    "needs bash, tar and git",
+)
+class UnpackScriptTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.temp)
+        self.src = self.temp / "src"
+        self.src.mkdir()
+
+    def sync(self, names: list[str]) -> None:
+        """Syncs a working tree of names into src, as remote does."""
+        tree = self.temp / "tree"
+        shutil.rmtree(tree, ignore_errors=True)
+        tree.mkdir()
+        write(tree, names)
+        tar = self.temp / "tree.tar.gz"
+        excludes = [f"--exclude={e}" for e in MODULE.SYNC_EXCLUDES]
+        subprocess.run(
+            ["tar", "-czf", str(tar), *excludes, "-C", str(tree), "."], check=True
+        )
+        script = "set -euo pipefail\n" + MODULE.unpack_script(str(self.src), str(tar))
+        subprocess.run(["bash", "-c", script], check=True)
+
+    def test_removes_the_files_that_git_removed_since_the_checkout(self) -> None:
+        write(self.src, ["kept.c", "src/gone.c", "blob/icon.png"])
+        git = ["git", "-C", str(self.src)]
+        subprocess.run([*git, "init", "-q"], check=True)
+        subprocess.run([*git, "add", "."], check=True)
+        write(self.src, ["build/out.o", "notes.log"])
+
+        self.sync(["kept.c", "src/new.c"])
+
+        self.assertEqual(
+            files(self.src),
+            [
+                MODULE.SYNC_LIST,
+                "blob/icon.png",
+                "build/out.o",
+                "kept.c",
+                "notes.log",
+                "src/new.c",
+            ],
+        )
+
+    def test_removes_the_files_of_the_last_sync_that_are_gone(self) -> None:
+        self.sync(["kept.c", "src/strings.c", "src/strings.h"])
+        self.sync(["kept.c", "src/text.c"])
+
+        self.assertEqual(files(self.src), [MODULE.SYNC_LIST, "kept.c", "src/text.c"])
+        self.assertEqual(
+            (self.src / MODULE.SYNC_LIST).read_text().split(), ["kept.c", "src/text.c"]
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
