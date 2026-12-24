@@ -370,3 +370,22 @@ TEST(clear_rect_frees_the_bullets_inside_at_the_next_update)
     CHECK_EQ_INT(M_Count(), 0);
     M_Teardown();
 }
+
+TEST(a_reset_frees_the_bullets_and_removes_the_bullet_anm_effects)
+{
+    M_Register("th10/bullet_pool/reset");
+    BULLET_SHOOTER shooter = M_Shooter(BULLET_AIM_FAN, 2);
+    BulletPool_FirePattern(&shooter);
+    const ANM_ID effect =
+        Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, BULLET_ANM_SLOT, 0, 0);
+    Anm_UpdatePrimary();
+    CHECK_EQ_INT(M_Count(), 2);
+    CHECK(Anm_Find(effect) != nullptr);
+    BulletPool_Reset();
+    CHECK_EQ_INT(M_Count(), 0);
+    CHECK(g_BulletPool->next_free == &g_BulletPool->bullets[0]);
+    CHECK_EQ_INT(fake_Item.spawn_count, 0);
+    Anm_UpdatePrimary();
+    CHECK(Anm_Find(effect) == nullptr);
+    M_Teardown();
+}

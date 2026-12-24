@@ -662,6 +662,13 @@ void BulletPool_Remove(void)
     Chain_Remove(&m_DrawElem);
 }
 
+void BulletPool_Reset(void)
+{
+    Anm_RemoveFile(BULLET_ANM_SLOT);
+    memset(m_Pool.bullets, 0, sizeof(m_Pool.bullets));
+    m_Pool.next_free = m_Pool.bullets;
+}
+
 void BulletPool_ResetShooter(BULLET_SHOOTER *const shooter)
 {
     memset(shooter, 0, sizeof(*shooter));
