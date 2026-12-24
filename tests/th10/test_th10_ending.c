@@ -29,6 +29,8 @@
 // The slot of text.anm, and the script of the ending's first line in it.
 #define M_TEXT_SLOT 0
 #define M_FIRST_LINE_SCRIPT 0x42
+// title.anm's frame of the menus, with the logo at the bottom left.
+#define M_TITLE_FRAME_SCRIPT 91
 
 static const BUTTONS_SAMPLE m_Shoot = { .shoot = true };
 static const BUTTONS_SAMPLE m_Up = { .up = true };
@@ -335,6 +337,7 @@ TEST(a_ranking_score_takes_a_name_after_the_ending)
     CHECK(Scene_IsOpen(SCENE_SCORE_ENTRY));
     CHECK(Scene_IsOpen(SCENE_TITLE));
     CHECK(!Scene_IsOpen(SCENE_ENDING));
+    CHECK(Menu_IsShown(M_TITLE_FRAME_SCRIPT));
     CHECK_EQ_INT(g_ScoresBoard->entry, 0);
     // As the original's title screen: 7 calcs before input.
     CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_NAME_ENTRY);

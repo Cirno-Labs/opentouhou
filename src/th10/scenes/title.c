@@ -43,6 +43,9 @@
 #define M_CHOSEN 6
 #define M_FADE 7
 #define M_RESTART 3
+// Shows the frame of the menus as the submenus have it, with the logo at
+// the bottom left, at once.
+#define M_FRAME_SUBMENU 9
 
 #define M_IDLE_DEMO_CALCS 900
 
@@ -375,6 +378,14 @@ static void M_UpdateMenu(void)
     }
 }
 
+// Spawns the frame of the menus as a submenu entered straight from a game
+// has it (0x0042CDF0).
+static void M_SpawnSubmenuFrame(void)
+{
+    Menu_Spawn(M_FRAME_SCRIPT);
+    Menu_Interrupt(M_FRAME_SCRIPT, M_FRAME_SUBMENU);
+}
+
 // Clears the loading screen's sprites, starts the title music unless a
 // demo ended or the name entry opens, and opens the opening, the replay
 // browser once a replay ended, the name entry after a clear, or
@@ -404,7 +415,7 @@ static void M_Enter(void)
         Session_SetReplay(false);
         Menu_SetCount(M_ENTRY_COUNT);
         Menu_Select(M_ENTRY_REPLAY);
-        Menu_Spawn(M_FRAME_SCRIPT);
+        M_SpawnSubmenuFrame();
         M_OpenReplays();
         return;
     }
@@ -412,6 +423,7 @@ static void M_Enter(void)
         Menu_Select(M_ENTRY_EXTRA);
     }
     if (m_Title.after_score) {
+        M_SpawnSubmenuFrame();
         M_OpenNameEntry();
         return;
     }
