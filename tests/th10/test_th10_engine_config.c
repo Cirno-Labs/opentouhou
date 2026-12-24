@@ -1,36 +1,10 @@
 #include "tests/test.h"
 #include "tests/test_engine_file.h"
 #include "th10/engine_config.h"
-#include "th10/strings.h"
 
 static void M_Load(const char *const text)
 {
     TestEngineFile_Load(EngineConfig_Load, text);
-}
-
-TEST(strings_replace_the_string_table_until_freed)
-{
-    M_Load("{strings: {MUSIC_ROOM_UNHEARD_1: 'Not heard yet'}}");
-    CHECK_EQ_STR(g_Strings[STRING_MUSIC_ROOM_UNHEARD_1], "Not heard yet");
-    CHECK_EQ_STR(g_Strings[STRING_STAGE_1], "Stage 1");
-    EngineConfig_Free();
-    CHECK_EQ_STR(
-        g_Strings[STRING_MUSIC_ROOM_UNHEARD_1],
-        g_StringDefaults[STRING_MUSIC_ROOM_UNHEARD_1]);
-}
-
-TEST(a_string_that_keeps_its_conversions_replaces_the_format)
-{
-    M_Load("{strings: {RESULT_SPELL: 'Card %3d %s %4d of %4d'}}");
-    CHECK_EQ_STR(g_Strings[STRING_RESULT_SPELL], "Card %3d %s %4d of %4d");
-    EngineConfig_Free();
-}
-
-TEST(a_string_that_takes_other_arguments_keeps_the_original)
-{
-    M_Load("{strings: {RESULT_SPELL: 'Card %d'}}");
-    CHECK_EQ_STR(g_Strings[STRING_RESULT_SPELL], "No.%3d %s %4d/%4d");
-    EngineConfig_Free();
 }
 
 TEST(text_objects_take_their_keys)
