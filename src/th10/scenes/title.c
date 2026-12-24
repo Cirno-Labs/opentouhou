@@ -7,6 +7,7 @@
 #include "th10/menu.h"
 #include "th10/progress.h"
 #include "th10/replay.h"
+#include "th10/scenes/scores.h"
 #include "th10/session.h"
 #include "th10/sound.h"
 
@@ -93,7 +94,7 @@ typedef struct {
     // Set for the first calc of a later title, which the update skips:
     // the original's loading thread hands it on in the calc after.
     bool held;
-    bool after_score; // begun after the score entry that follows a clear
+    bool after_score; // begun for the name entry that follows a clear
     ANM_ID background; // title_v.anm's sprite
 } M_TITLE;
 
@@ -264,6 +265,15 @@ static void M_OpenReplaySave(void)
     Scene_Notify(SCENE_EVENT_OPEN_REPLAY_SAVE);
 }
 
+// Opens the name entry over the title, which leaves the title at the
+// replay save as it closes.
+static void M_OpenNameEntry(void)
+{
+    Menu_SetScreen(MENU_SCREEN_NAME_ENTRY);
+    Menu_Push();
+    Scene_Notify(SCENE_EVENT_ENTER_NAME);
+}
+
 static void M_OpenEntry(void)
 {
     switch ((M_ENTRY)g_Menu->cursor.selection) {
@@ -366,8 +376,8 @@ static void M_UpdateMenu(void)
 }
 
 // Clears the loading screen's sprites, starts the title music unless a
-// demo ended or the replay save opens, and opens the opening, the replay
-// browser once a replay ended, the replay save after the score entry, or
+// demo ended or the name entry opens, and opens the opening, the replay
+// browser once a replay ended, the name entry after a clear, or
 // the title menu.
 static void M_Enter(void)
 {
@@ -402,8 +412,7 @@ static void M_Enter(void)
         Menu_Select(M_ENTRY_EXTRA);
     }
     if (m_Title.after_score) {
-        Menu_Spawn(M_FRAME_SCRIPT);
-        M_OpenReplaySave();
+        M_OpenNameEntry();
         return;
     }
     Menu_SetScreen(MENU_SCREEN_MAIN);
@@ -427,7 +436,7 @@ static RESULT M_Begin(const SCENE from)
     m_Title.begun = true;
     m_Title.started = from != SCENE_NONE;
     m_Title.held = m_Title.started;
-    m_Title.after_score = from == SCENE_SCORE_ENTRY;
+    m_Title.after_score = g_SceneStack->event == SCENE_EVENT_ENTER_NAME;
     return OK;
 }
 
@@ -437,7 +446,8 @@ static CHAIN_STATUS M_Update(void)
         m_Title.held = false;
         return CHAIN_CONTINUE;
     }
-    if (!m_Title.started || g_Menu->ran) {
+    // The name entry over the title steps the screen's timer itself.
+    if (!m_Title.started || g_Menu->ran || Scene_IsOpen(SCENE_SCORE_ENTRY)) {
         return CHAIN_CONTINUE;
     }
     M_CountIdle();
@@ -453,6 +463,14 @@ static CHAIN_STATUS M_Update(void)
         break;
     case MENU_SCREEN_LEAVE:
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
+        break;
+    case MENU_SCREEN_REPLAY_SAVE:
+        // The name entry left the screen here as it closed; it opens a calc
+        // later, once this update stepped the timer.
+        if (g_Menu->phase == SCORES_SAVE_PHASE_OPEN
+            && g_Menu->timer.current > 0) {
+            M_OpenReplaySave();
+        }
         break;
     default:
         break;

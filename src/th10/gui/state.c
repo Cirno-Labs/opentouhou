@@ -445,7 +445,7 @@ static void M_ClearStage(void)
         const int32_t difficulty = g_Session->run.difficulty;
         Progress_CountClear(character, shot_type, difficulty);
         if (stage == STAGE_EXTRA) {
-            Scene_Notify(SCENE_EVENT_ENTER_SCORE);
+            Scene_Notify(SCENE_EVENT_ENTER_NAME);
             return;
         }
         ScreenEffect_FadeOut(M_ENDING_FADE_PRIORITY, M_ENDING_DELAY, 0);

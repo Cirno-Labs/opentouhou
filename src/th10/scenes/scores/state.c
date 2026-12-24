@@ -77,6 +77,9 @@
 #define M_TITLE_OPEN_CALCS 7
 #define M_TITLE_LEAVE_CALCS 6
 #define M_TITLE_MUSIC "bgm/th10_02.wav"
+#define M_NAME_ENTRY_SCRIPT 104
+#define M_NAME_ENTRY_MUSIC "bgm/th10_17.wav"
+#define M_NAME_ENTRY_BGM 17
 
 // title.anm's scripts that the screen shows while it is open, and hides
 // when it closes, besides the shot and difficulty names.
@@ -589,6 +592,26 @@ static int32_t M_EnterScore(HIGH_SCORE *const list)
     return entry;
 }
 
+// Opens the name entry over the title: its music, the title's frame, the
+// entry's page and the run's character, shot and difficulty.
+static void M_OpenNameEntry(void)
+{
+    Sound_PlayMusic(M_NAME_ENTRY_MUSIC);
+    Progress_MarkBgmHeard(M_NAME_ENTRY_BGM);
+    if (!Menu_IsShown(M_FRAME_SCRIPT)) {
+        Menu_Spawn(M_FRAME_SCRIPT);
+        m_Board.ascii_frame = Anm_Spawn(
+            ANM_SPAWN_PRIMARY_BACK, ASCII_SLOT, M_ASCII_FRAME_SCRIPT, M_LAYER);
+    }
+    Menu_Spawn(M_NAME_ENTRY_SCRIPT);
+    Menu_SetPhase(SCORES_NAME_WAIT);
+    const int32_t character = g_Session->run.character;
+    Menu_Spawn(M_CHARACTER_SCRIPT + character);
+    Menu_Spawn(
+        M_SHOT_SCRIPT + character * SHOT_TYPE_COUNT + g_Session->run.shot_type);
+    Menu_Spawn(M_DIFFICULTY_SCRIPT + g_Session->run.difficulty);
+}
+
 static RESULT M_BeginEntry(const SCENE from)
 {
     SCORES_BOARD *const board = &m_Board;
@@ -616,20 +639,88 @@ static RESULT M_BeginEntry(const SCENE from)
         board->entry = M_EnterScore(board->run_list);
     }
     M_BeginName();
+    board->over_title = !Scene_IsOpen(SCENE_GAME_OVER);
+    if (board->over_title) {
+        M_OpenNameEntry();
+    }
     return OK;
 }
 
+// Writes the name typed on the run's entry and as the last name.
+static void M_KeepName(void)
+{
+    SCORES_BOARD *const board = &m_Board;
+    HIGH_SCORE *const score = &board->run_list[board->entry];
+    memcpy(score->name, board->name, sizeof(score->name));
+    memcpy(board->last_name.name, board->name, sizeof(board->last_name.name));
+}
+
+// Closes the name entry over the title and leaves the title's screen at
+// the replay save, which the title opens in the next calc.
+static void M_CloseNameEntry(void)
+{
+    const int32_t character = g_Session->run.character;
+    Menu_Release(M_NAME_ENTRY_SCRIPT);
+    Menu_Release(M_CHARACTER_SCRIPT + character);
+    Menu_Release(
+        M_SHOT_SCRIPT + character * SHOT_TYPE_COUNT + g_Session->run.shot_type);
+    Menu_Release(M_DIFFICULTY_SCRIPT + g_Session->run.difficulty);
+    Menu_SetScreen(MENU_SCREEN_REPLAY_SAVE);
+    Menu_Pop();
+    Scene_Notify(SCENE_EVENT_DONE);
+}
+
+// Runs the name entry over the title after the ending, as the original's
+// title screen does: it takes input once its timer passes
+// M_TITLE_OPEN_CALCS - 1, and closes M_TITLE_LEAVE_CALCS after the name
+// is confirmed, or after ok or cancel when the score reached no entry.
+static void M_UpdateNameEntry(void)
+{
+    SCORES_BOARD *const board = &m_Board;
+    switch ((SCORES_NAME_PHASE)g_Menu->phase) {
+    case SCORES_NAME_OPEN:
+        break;
+    case SCORES_NAME_WAIT:
+        if (g_Menu->timer.current >= M_TITLE_OPEN_CALCS) {
+            Menu_SetPhase(SCORES_NAME_EDIT);
+        }
+        break;
+    case SCORES_NAME_EDIT:
+        if (board->entry >= 0) {
+            if (M_UpdateName()) {
+                M_KeepName();
+                Menu_SetPhase(SCORES_NAME_LEAVE);
+            }
+        } else if (Buttons_IsPressed(BUTTONS_MASK_ok | BUTTONS_MASK_cancel)) {
+            Sound_PlayEffect(SOUND_EFFECT_OK);
+            Menu_SetPhase(SCORES_NAME_LEAVE);
+        }
+        break;
+    case SCORES_NAME_LEAVE:
+        if (g_Menu->timer.current >= M_TITLE_LEAVE_CALCS) {
+            // The title steps the replay save's timer from here on.
+            M_CloseNameEntry();
+            return;
+        }
+        break;
+    }
+    Menu_EndScreen();
+}
+
 // Closes the entry: back to the game over below it, which offers the
-// continue, or done when it replaced the ending.
+// continue.
 static void M_CloseEntry(void)
 {
-    const bool over_game_over = Scene_IsOpen(SCENE_GAME_OVER);
-    Scene_Notify(over_game_over ? SCENE_EVENT_RESUME_GAME : SCENE_EVENT_DONE);
+    Scene_Notify(SCENE_EVENT_RESUME_GAME);
 }
 
 static CHAIN_STATUS M_UpdateEntry(void)
 {
     SCORES_BOARD *const board = &m_Board;
+    if (board->over_title) {
+        M_UpdateNameEntry();
+        return CHAIN_CONTINUE;
+    }
     if (board->entry < 0) {
         M_CloseEntry();
         return CHAIN_CONTINUE;
@@ -639,10 +730,7 @@ static CHAIN_STATUS M_UpdateEntry(void)
         return CHAIN_CONTINUE;
     }
     if (M_UpdateName()) {
-        HIGH_SCORE *const score = &board->run_list[board->entry];
-        memcpy(score->name, board->name, sizeof(score->name));
-        memcpy(
-            board->last_name.name, board->name, sizeof(board->last_name.name));
+        M_KeepName();
         M_CloseEntry();
     }
     return CHAIN_CONTINUE;
@@ -662,16 +750,35 @@ const SCENE_STRATEGY g_SceneScoreEntry = {
     .draw_priority = M_ENTRY_DRAW_PRIORITY,
 };
 
+// Gives the phase of the original's replay save over the title for each
+// step.
+static const SCORES_SAVE_PHASE m_SavePhases[] = {
+    [SCORES_SAVE_SLOTS] = SCORES_SAVE_PHASE_SLOTS,
+    [SCORES_SAVE_NAME] = SCORES_SAVE_PHASE_NAME,
+    [SCORES_SAVE_LEAVE] = SCORES_SAVE_PHASE_LEAVE,
+};
+
+// Shows the step's phase on the title's screen.
+static void M_ShowSavePhase(void)
+{
+    if (m_Board.over_title) {
+        Menu_SetPhase(m_SavePhases[m_Board.save_step]);
+    }
+}
+
 static void M_SetSaveStep(const SCORES_SAVE_STEP step, const int32_t wait)
 {
     m_Board.save_step = step;
     m_Board.frames = 0;
     m_Board.wait = wait;
+    M_ShowSavePhase();
 }
 
 static RESULT M_BeginReplaySave(const SCENE from)
 {
     SCORES_BOARD *const board = &m_Board;
+    // The name entry's frame stays until the replay save closes.
+    const ANM_ID ascii_frame = board->ascii_frame;
     memset(board, 0, sizeof(*board));
     memcpy(
         board->last_name.name, g_Progress->settings.last_name,
@@ -679,6 +786,7 @@ static RESULT M_BeginReplaySave(const SCENE from)
     board->slot.count = SAVED_REPLAY_SLOT_COUNT;
     board->over_title = !Scene_IsOpen(SCENE_GAME_OVER);
     if (board->over_title) {
+        board->ascii_frame = ascii_frame;
         if (!Menu_IsShown(M_FRAME_SCRIPT)) {
             Menu_Spawn(M_FRAME_SCRIPT);
         }
@@ -687,6 +795,10 @@ static RESULT M_BeginReplaySave(const SCENE from)
     const int32_t wait =
         board->over_title ? M_TITLE_OPEN_CALCS : M_ENTRY_WAIT_CALCS;
     M_SetSaveStep(SCORES_SAVE_SLOTS, wait);
+    if (board->over_title) {
+        // Until the wait passes.
+        Menu_SetPhase(SCORES_SAVE_PHASE_WAIT);
+    }
     Saves_RequestReplayScan();
     return OK;
 }
@@ -706,6 +818,8 @@ static void M_CloseOverTitle(void)
     Menu_Interrupt(M_LEFT_SCRIPT, M_ARROWS_RETURN);
     Menu_Interrupt(M_RIGHT_SCRIPT, M_ARROWS_RETURN);
     Menu_Release(M_FRAME_SCRIPT);
+    Anm_Interrupt(m_Board.ascii_frame, 1);
+    m_Board.ascii_frame = 0;
     Replay_Discard();
     Sound_PlayMusic(M_TITLE_MUSIC);
     Progress_MarkBgmHeard(0);
@@ -855,6 +969,10 @@ static CHAIN_STATUS M_UpdateReplaySave(void)
         board->frames++;
     }
     if (waiting) {
+        if (board->frames == board->wait
+            && g_Menu->phase == SCORES_SAVE_PHASE_WAIT) {
+            M_ShowSavePhase();
+        }
         return CHAIN_CONTINUE;
     }
     switch (board->save_step) {

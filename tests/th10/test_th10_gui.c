@@ -874,10 +874,9 @@ TEST(a_stage_6_clear_goes_on_to_the_ending_120_frames_later)
     M_CheckClearOpens("gui_clear_6", STAGE_6, false, SCENE_ENDING, 120);
 }
 
-TEST(an_extra_clear_goes_on_to_the_score_entry)
+TEST(an_extra_clear_goes_on_to_the_title_for_its_name_entry)
 {
-    M_CheckClearOpens(
-        "gui_clear_extra", STAGE_EXTRA, false, SCENE_SCORE_ENTRY, 0);
+    M_CheckClearOpens("gui_clear_extra", STAGE_EXTRA, false, SCENE_TITLE, 0);
 }
 
 TEST(a_practice_clear_goes_back_to_the_title)

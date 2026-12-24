@@ -44,6 +44,9 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_OPEN_REPLAYS, .push = SCENE_REPLAYS },
         { .on = SCENE_EVENT_OPEN_SCORES, .push = SCENE_SCORES },
         { .on = SCENE_EVENT_OPEN_REPLAY_SAVE, .push = SCENE_REPLAY_SAVE },
+        // The name entry after a clear, a screen of the original's title
+        // in its mode 15.
+        { .on = SCENE_EVENT_ENTER_NAME, .push = SCENE_SCORE_ENTRY },
         { .on = SCENE_EVENT_START, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT },
         { .on = SCENE_EVENT_RESET, .switch_to = SCENE_RESET }),
@@ -59,20 +62,26 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_RETRY, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_NEXT_STAGE, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_ABORT_GAME, .switch_to = SCENE_TITLE },
-        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_SCORE_ENTRY },
+        // An Extra clear brings up the title for the name entry.
+        { .on = SCENE_EVENT_ENTER_NAME, .switch_to = SCENE_TITLE },
+        // A stage 6 clear: the original's GUI update (0x00414900) sets
+        // mode 14 120 frames after it.
         { .on = SCENE_EVENT_GAME_CLEAR, .switch_to = SCENE_ENDING },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE }),
     [SCENE_PAUSE] =
         SCENE_EDGES_OF({ .on = SCENE_EVENT_RESUME_GAME, .pop = true }),
     [SCENE_ENDING] = SCENE_EDGES_OF(
-        { .on = SCENE_EVENT_ENTER_SCORE, .switch_to = SCENE_SCORE_ENTRY },
+        // The original's ending (0x0040b9f0) sets mode 15 as its script
+        // ends: the title with the name entry.
+        { .on = SCENE_EVENT_ENTER_NAME, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE }),
     [SCENE_GAME_OVER] = SCENE_EDGES_OF(
+        // The original enters the name over gameplay, in its mode 7.
         { .on = SCENE_EVENT_ENTER_SCORE, .push = SCENE_SCORE_ENTRY },
         { .on = SCENE_EVENT_OPEN_REPLAY_SAVE, .push = SCENE_REPLAY_SAVE }),
     [SCENE_SCORE_ENTRY] = SCENE_EDGES_OF(
         { .on = SCENE_EVENT_RESUME_GAME, .pop = true },
-        { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE }),
+        { .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_REPLAY_SAVE] =
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
 };

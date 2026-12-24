@@ -258,15 +258,34 @@ TEST(a_ranking_score_takes_a_name_after_the_ending)
         MenuSetup_Run(1);
     }
     CHECK(Scene_IsOpen(SCENE_SCORE_ENTRY));
+    CHECK(Scene_IsOpen(SCENE_TITLE));
     CHECK(!Scene_IsOpen(SCENE_ENDING));
     CHECK_EQ_INT(g_ScoresBoard->entry, 0);
-    MenuSetup_Run(20);
+    // As the original's title screen: 7 calcs before input.
+    CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_NAME_ENTRY);
+    CHECK_EQ_INT(g_Menu->phase, SCORES_NAME_WAIT);
+    CHECK(g_Progress->settings.bgm_heard[17]);
+    MenuSetup_Run(6);
+    CHECK_EQ_INT(g_Menu->phase, SCORES_NAME_WAIT);
+    MenuSetup_Run(1);
+    CHECK_EQ_INT(g_Menu->phase, SCORES_NAME_EDIT);
     MenuSetup_Press(m_Shoot);
     MenuSetup_Press(m_Left);
     MenuSetup_Press(m_Up);
     MenuSetup_Press(m_Shoot);
-    MenuSetup_Run(2);
+    // Then 6 calcs to close, and the replay save a calc later.
+    CHECK_EQ_INT(g_Menu->phase, SCORES_NAME_LEAVE);
+    MenuSetup_Run(4);
+    CHECK(Scene_IsOpen(SCENE_SCORE_ENTRY));
+    MenuSetup_Run(1);
     CHECK(!Scene_IsOpen(SCENE_SCORE_ENTRY));
+    CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_REPLAY_SAVE);
+    CHECK_EQ_INT(g_Menu->phase, SCORES_SAVE_PHASE_OPEN);
+    MenuSetup_Run(1);
+    CHECK(Scene_IsOpen(SCENE_REPLAY_SAVE));
+    CHECK_EQ_INT(g_Menu->phase, SCORES_SAVE_PHASE_WAIT);
+    MenuSetup_Run(7);
+    CHECK_EQ_INT(g_Menu->phase, SCORES_SAVE_PHASE_SLOTS);
     CHECK(!Scene_IsOpen(SCENE_ENDING));
     CHECK(Scene_IsOpen(SCENE_TITLE));
     const SCORE_RECORD *const record = Progress_GetRecord(CHARACTER_REIMU, 0);
@@ -289,9 +308,15 @@ TEST(a_clear_saves_its_replay_over_the_title)
 
     M_StartGame("ending_replay_save", true);
     M_ClearGame();
+    // The score reaches no entry: ok closes the name entry.
     for (int32_t i = 0;
          i < M_SAVE_OPEN_TICKS && !Scene_IsOpen(SCENE_REPLAY_SAVE); i++) {
-        MenuSetup_Run(1);
+        const bool entry = Scene_IsOpen(SCENE_SCORE_ENTRY);
+        if (entry && g_Menu->phase == SCORES_NAME_EDIT) {
+            MenuSetup_Press(m_Shoot);
+        } else {
+            MenuSetup_Run(1);
+        }
     }
     CHECK(Scene_IsOpen(SCENE_REPLAY_SAVE));
     CHECK(Scene_IsOpen(SCENE_TITLE));

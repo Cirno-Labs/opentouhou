@@ -64,7 +64,7 @@ extern const char *const g_EndingPaths[ENDING_COUNT];
 // skip button runs its script to the next instruction, and passes its
 // waits every 6 frames, until its music fades; when a good ending was
 // seen before, the skip button runs the staff roll twelve times a frame.
-// Once the script ends, notifies SCENE_EVENT_ENTER_SCORE, or
+// Once the script ends, notifies SCENE_EVENT_ENTER_NAME, or
 // SCENE_EVENT_DONE in a replay. Reports failure when the script does not
 // read.
 extern const SCENE_STRATEGY g_SceneEnding;

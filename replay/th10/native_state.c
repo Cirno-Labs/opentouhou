@@ -55,9 +55,6 @@ void Th10Native_Sample(void *const context, uint32_t *const row)
         row[TH10_COLUMN_scene] = M_MODE_GAME;
     } else if (Scene_IsOpen(SCENE_ENDING)) {
         row[TH10_COLUMN_scene] = M_MODE_ENDING;
-    } else if (Scene_IsOpen(SCENE_SCORE_ENTRY)) {
-        // The original enters the name after the ending in its title mode.
-        row[TH10_COLUMN_scene] = M_MODE_TITLE;
     } else {
         row[TH10_COLUMN_scene] = M_MODE_QUIT;
     }
