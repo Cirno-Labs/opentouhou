@@ -147,7 +147,8 @@ int32_t LaserPool_Spawn(const LASER_SPAWN *spawn);
 LASER *LaserPool_Find(int32_t id);
 
 // Cancels the laser of id, if there is one: lays cancel sprites every 12
-// along it, a beam's only in the play area. Returns how many it laid.
+// along it, a beam's only in the play area, and removes it. Returns how
+// many it laid.
 int32_t LaserPool_Cancel(int32_t id);
 
 // Cancels the laser of id as LaserPool_Cancel does, and drops an
@@ -158,15 +159,15 @@ int32_t LaserPool_CancelToItems(int32_t id);
 // is removed or cancelled already.
 void LaserPool_FreeAll(void);
 
-// Cancels every laser that is not removed or cancelled already, as
-// LaserPool_Cancel does.
+// Cancels every laser that is not removed already, as LaserPool_Cancel
+// does.
 void LaserPool_CancelAll(void);
 
 // Cancels every laser as LaserPool_CancelAll does, into items as
 // LaserPool_CancelToItems does.
 void LaserPool_CancelAllToItems(void);
 
-// Cuts the lasers that are not removed or cancelled already where a
+// Cuts the lasers that are not removed already where a
 // rectangle at center of size covers them. Each laser is cut in pieces of
 // 12 from 6 along it; each cut piece lays a cancel sprite. A line laser
 // keeps its first piece left whole, at least 18 long, and the rest spawn
