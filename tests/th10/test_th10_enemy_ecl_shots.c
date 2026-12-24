@@ -351,8 +351,9 @@ TEST(line_lasers_ex_take_the_commands_of_shooter_0)
         M_LineEx(ECL_OP_LASER_LINE_EX_UNFLAGGED),
         M_LineEx(ECL_OP_LASER_LINE),
         m_Wait,
+        m_Delete,
     };
-    M_Spawn("th10/enemy/ecl/shots/line_ex", main, 6);
+    M_Spawn("th10/enemy/ecl/shots/line_ex", main, 7);
     const LASER *const flagged = g_LaserPool->first;
     const LASER *const unflagged = flagged->next;
     const LASER *const plain = unflagged->next;
@@ -390,8 +391,9 @@ TEST(beams_ex_fire_as_the_plain_beams_without_commands)
         M_BeamEx(ECL_OP_LASER_BEAM_EX),
         M_BeamEx(ECL_OP_LASER_BEAM_EX_UNFLAGGED),
         m_Wait,
+        m_Delete,
     };
-    M_Spawn("th10/enemy/ecl/shots/beam_ex", main, 5);
+    M_Spawn("th10/enemy/ecl/shots/beam_ex", main, 6);
     const LASER *const flagged = g_LaserPool->first;
     const LASER *const unflagged = flagged->next;
     CHECK_EQ_INT(flagged->kind, LASER_BEAM);
@@ -413,8 +415,9 @@ TEST(free_lasers_frees_every_laser_at_the_next_update)
         M_LineEx(ECL_OP_LASER_LINE),
         free_lasers,
         m_Wait,
+        m_Delete,
     };
-    M_Spawn("th10/enemy/ecl/shots/free_lasers", main, 3);
+    M_Spawn("th10/enemy/ecl/shots/free_lasers", main, 4);
     CHECK_EQ_INT(g_LaserPool->first->cancelled, 1);
     Chain_RunCalc();
     CHECK_EQ_INT(g_LaserPool->count, 0);
