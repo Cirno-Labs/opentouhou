@@ -614,8 +614,9 @@ TEST(center_notices_centers_translated_notices_at_their_adjusted_position)
     TestEngineFile_Load(
         EngineConfig_Load, "{gui_layout: {center_notices: true}}");
     TestStrings_Load(
-        "NOTICE_FULL_POWER\tFull Power!\n"
-        "SPELL_BONUS_NOTICE\tCaptured!\n");
+        "[strings]\n"
+        "NOTICE_FULL_POWER = Full Power!\n"
+        "SPELL_BONUS_NOTICE = Captured!\n");
     M_SetUp("centered_notices", STAGE_1);
     Gui_ShowFullPowerPopup();
     // The notice slides in for 30 frames.
@@ -644,7 +645,7 @@ TEST(align_stage_clear_starts_the_table_by_the_clear_line)
 {
     TestEngineFile_Load(
         EngineConfig_Load, "{gui_layout: {align_stage_clear: true}}");
-    TestStrings_Load("STAGE_CLEAR_BONUS\tClear Bonus %8d0\n");
+    TestStrings_Load("[strings]\nSTAGE_CLEAR_BONUS = Clear Bonus %8d0\n");
     M_SetUp("aligned_clear", STAGE_1);
     Gui_StartMsg(M_STAGE_CLEAR_MSG);
     GuiSetup_Run(2);

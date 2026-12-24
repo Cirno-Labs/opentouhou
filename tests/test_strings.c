@@ -2,7 +2,7 @@
 
 #include "core/base/memory.h"
 #include "core/base/result.h"
-#include "core/text/string_table.h"
+#include "core/text/translation.h"
 #include "core/vfs.h"
 
 // The build gives the game's strings.h as TEST_STRINGS_HEADER.
@@ -18,12 +18,9 @@ typedef struct {
     size_t size;
 } M_SOURCE;
 
-extern const uint8_t g_TestStringsFile[];
-extern const size_t g_TestStringsFileSize;
-
 static bool M_Contains(const VFS_SOURCE *const source, const char *const path)
 {
-    return strcmp(path, STRING_TABLE_PATH) == 0;
+    return strcmp(path, TRANSLATION_PATH) == 0;
 }
 
 static RESULT M_Open(
@@ -65,43 +62,29 @@ static void M_Mount(
     Vfs_MountSource(files, "", &source->base, priority);
 }
 
-__attribute__((constructor)) static void M_LoadGameStrings(void)
-{
-    TestStrings_Load(nullptr);
-}
-
-void TestStrings_Mount(VFS *const files)
-{
-    const char *const program = (const char *)g_TestStringsFile;
-    M_Mount(files, "program", program, g_TestStringsFileSize, 0);
-}
-
-static VFS *m_ProgramFiles;
-
-static VFS *M_GetProgramFiles(void)
-{
-    return m_ProgramFiles;
-}
-
-void TestStrings_UseInHost(HOST *const host)
-{
-    if (m_ProgramFiles == nullptr) {
-        m_ProgramFiles = Vfs_Create(&g_HeapAllocator);
-        TestStrings_Mount(m_ProgramFiles);
-    }
-    host->get_files = M_GetProgramFiles;
-}
-
-void TestStrings_Load(const char *const text)
+// Reads translation as the only translation.txt.
+static TRANSLATION *M_ReadTranslation(const char *const translation)
 {
     VFS *const files = Vfs_Create(&g_HeapAllocator);
-    TestStrings_Mount(files);
-    if (text != nullptr) {
-        M_Mount(files, "test", text, strlen(text), 1);
-    }
-    const RESULT result = Strings_Load(files);
+    const size_t size = strlen(translation);
+    M_Mount(files, "test", translation, size, 0);
+    TRANSLATION *loaded = nullptr;
+    const RESULT result =
+        Translation_Load(files, TRANSLATION_PATH, &g_HeapAllocator, &loaded);
     Vfs_Destroy(files);
     if (!Result_Log(result, LOG_LEVEL_ERROR)) {
         abort();
     }
+    return loaded;
+}
+
+void TestStrings_Load(const char *const translation)
+{
+    if (translation == nullptr) {
+        Strings_Free();
+        return;
+    }
+    TRANSLATION *const loaded = M_ReadTranslation(translation);
+    Strings_Load(loaded);
+    Translation_Free(loaded);
 }

@@ -1,18 +1,5 @@
-# The game's text: strings.h names each string, and strings.c reads them
-# from opentouhou/strings.txt, which the game carries as a built-in file.
-th09_strings = custom_target(
-  'th09_strings',
-  input: 'strings.txt',
-  output: [
-    'strings.h',
-    'strings.c',
-  ],
-  command: [python3, strings_code, 'th09', '@INPUT@', '@OUTPUT0@', '@OUTPUT1@'],
-)
-
 th09_lib = static_library(
   'th09_lib',
-  th09_strings,
   'anm/draw.c',
   'anm/text.c',
   'anm/texture.c',
@@ -84,6 +71,7 @@ th09_lib = static_library(
   'sound.c',
   'spell_card.c',
   'stage.c',
+  'strings.c',
   implicit_include_directories: false,
   dependencies: [core_dep, core_net_dep],
   link_with: [
@@ -118,7 +106,6 @@ th09_version = custom_target(
 th09_main_lib = static_library(
   'th09_main',
   'main.c',
-  th09_strings[0],
   th09_version,
   implicit_include_directories: false,
   dependencies: [core_dep],
@@ -148,7 +135,6 @@ games += {
       'fonts/ipag.ttf',
       'fonts/ipagp.ttf',
     ],
-    'strings': files('strings.txt'),
     'link_with': [th09_main_lib, th09_lib],
   },
 }

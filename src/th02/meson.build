@@ -1,18 +1,6 @@
-# The game's text: strings.h names each string, and strings.c reads them
-# from opentouhou/strings.txt, which the game carries as a built-in file.
-th02_strings = custom_target(
-  'th02_strings',
-  input: 'strings.txt',
-  output: [
-    'strings.h',
-    'strings.c',
-  ],
-  command: [python3, strings_code, 'th02', '@INPUT@', '@OUTPUT0@', '@OUTPUT1@'],
-)
-
 th02_lib = static_library(
   'th02_lib',
-  th02_strings,
+  'strings.c',
   'assets/loaders/data.c',
   'assets/loaders/sprite_assets.c',
   'assets/loaders/gameplay.c',
@@ -90,7 +78,6 @@ th02_version = custom_target(
 
 th02_main_lib = static_library(
   'th02_main',
-  th02_strings[0],
   'high_scores.c',
   'program.c',
   'scene.c',
@@ -144,7 +131,6 @@ games += {
     ],
     'builtin_dir': meson.current_source_dir() / 'sprites',
     'builtins': th02_sprites,
-    'strings': files('strings.txt'),
     'link_with': [th02_main_lib, th02_lib],
   },
 }

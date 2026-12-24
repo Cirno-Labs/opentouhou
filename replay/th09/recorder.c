@@ -144,7 +144,7 @@ static RESULT M_Load(const RECORDER_SESSION *const session)
         nullptr,
     };
     MUST(Hook_SubscribeAll(&hook, 1));
-    // The game reads its text from the built-in strings.txt.
+    // The game reads its fonts from its built-in files.
     MUST(SdlHost_MountBuiltinFiles(Host_GetFiles()));
     Settings_Reset();
     MUST(g_GameDesc.init());

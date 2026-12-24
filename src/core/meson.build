@@ -197,25 +197,18 @@ core_engine_file_lib = static_library(
   link_with: [core_config_lib, core_json_lib, core_vfs_lib],
 )
 
-core_string_table_lib = static_library(
-  'core_string_table',
-  'text/string_table.c',
-  implicit_include_directories: false,
-  link_with: [core_vfs_lib],
-)
-
 core_translation_lib = static_library(
   'core_translation',
   'text/translation.c',
   implicit_include_directories: false,
-  link_with: [core_string_table_lib],
+  link_with: [core_vfs_lib],
 )
 
 core_text_overlay_lib = static_library(
   'core_text_overlay',
   'text/text_overlay.c',
   implicit_include_directories: false,
-  link_with: [core_string_table_lib],
+  link_with: [core_vfs_lib],
 )
 
 # core/text's font registry asks the system for installed fonts through
@@ -313,7 +306,6 @@ core_dep = declare_dependency(
   link_with: [
     core_gfx_gl_lib, core_gfx_lib, core_input_lib, core_archive_lib,
     core_engine_file_lib, core_translation_lib, core_text_overlay_lib,
-    core_string_table_lib,
     core_vfs_lib,
     core_config_lib, core_ini_lib, core_audio_lib, core_text_lib,
     core_image_lib, core_io_lib, core_json_lib, core_math_lib, core_args_lib,

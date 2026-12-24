@@ -7,7 +7,7 @@
 #include "core/base/memory.h"
 
 // Caches fullwidth numerals, separate ASCII stage, difficulty and timer
-// glyphs, and every glyph of strings.txt, from font.
+// glyphs, and every glyph of g_Strings, from font.
 RESULT Hud_LoadFont(
     const TEXT_FONT *font, const ALLOCATOR *allocator, FONTS_TEXT *out);
 RESULT Hud_ValidateAssets(

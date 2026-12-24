@@ -1,18 +1,5 @@
-# The game's text: strings.h names each string, and strings.c reads them
-# from opentouhou/strings.txt, which the game carries as a built-in file.
-th07_strings = custom_target(
-  'th07_strings',
-  input: 'strings.txt',
-  output: [
-    'strings.h',
-    'strings.c',
-  ],
-  command: [python3, strings_code, 'th07', '@INPUT@', '@OUTPUT0@', '@OUTPUT1@'],
-)
-
 th07_lib = static_library(
   'th07_lib',
-  th07_strings,
   'anm/draw.c',
   'anm/vm.c',
   'anm/text.c',
@@ -65,6 +52,7 @@ th07_lib = static_library(
   'settings.c',
   'sound.c',
   'stage.c',
+  'strings.c',
   'game_time.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
@@ -98,7 +86,6 @@ th07_version = custom_target(
 th07_main_lib = static_library(
   'th07_main',
   'main.c',
-  th07_strings[0],
   th07_version,
   implicit_include_directories: false,
   dependencies: [core_dep],
@@ -136,7 +123,6 @@ games += {
       'fonts/ipag.ttf',
       'fonts/ipagp.ttf',
     ],
-    'strings': files('strings.txt'),
     'link_with': [th07_main_lib, th07_lib],
   },
 }

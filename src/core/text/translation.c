@@ -12,9 +12,19 @@
 
 #define M_INCLUDE_DEPTH 16
 
+// One line of a [strings] section. copy is the copy of the file that gave
+// it, counted from 0, the lowest; source and line say where it was written.
+typedef struct {
+    const char *key;
+    const char *text;
+    int32_t copy;
+    const char *source;
+    int32_t line;
+} M_STRING;
+
 typedef ARRAY(char *) M_TEXTS;
 typedef ARRAY(TRANSLATION_FILE) M_FILES;
-typedef ARRAY(STRING_TABLE_OVERRIDE) M_STRINGS;
+typedef ARRAY(M_STRING) M_STRINGS;
 
 struct TRANSLATION {
     const ALLOCATOR *allocator;
@@ -37,6 +47,8 @@ typedef struct {
     VFS *files;
     // The source that the root copy came from; includes read from it too.
     const char *source_name;
+    // The copy being read, counted from 0, the lowest.
+    int32_t copy;
     // The paths being read, from the root copy down.
     const char *reading[M_INCLUDE_DEPTH];
     int32_t depth;
@@ -322,9 +334,10 @@ static void M_String(M_READ *const read, char *const line)
         M_Warn(read, key, "an escape that the format lacks");
         return;
     }
-    const STRING_TABLE_OVERRIDE entry = {
+    const M_STRING entry = {
         .key = M_Keep(translation, key),
         .text = M_Keep(translation, text),
+        .copy = read->load->copy,
         .source = read->where,
         .line = read->line,
     };
@@ -536,6 +549,17 @@ static RESULT M_Statement(M_READ *const read, char *const line)
     return OK;
 }
 
+// Moves file past the UTF-8 BOM at its position, if one is there.
+static void M_SkipBom(READER *const file)
+{
+    static const uint8_t bom[] = { 0xEF, 0xBB, 0xBF };
+    const size_t bom_size = sizeof(bom);
+    if (Reader_Remaining(file) >= bom_size
+        && memcmp(Reader_Borrow(file, bom_size), bom, bom_size) != 0) {
+        Reader_Seek(file, Reader_Tell(file) - bom_size);
+    }
+}
+
 // Reads file at path, in the section of parent when it is an include.
 static RESULT M_ReadFile(
     M_LOAD *const load, const M_READ *const parent, const char *const path,
@@ -552,7 +576,7 @@ static RESULT M_ReadFile(
         read.file = parent->file;
     }
     Mem_Free(where);
-    StringTable_SkipBom(file);
+    M_SkipBom(file);
     const size_t size = Reader_Remaining(file);
     char *const text = Mem_Alloc(size + 1);
     Reader_ReadBytes(file, text, size);
@@ -587,7 +611,9 @@ static RESULT M_ReadCopy(
     load->source_name = source_name;
     const char *const path = load->reading[0];
     load->depth = 0;
-    return M_ReadFile(load, nullptr, path, file);
+    const RESULT result = M_ReadFile(load, nullptr, path, file);
+    load->copy++;
+    return result;
 }
 
 RESULT Translation_Load(
@@ -661,15 +687,68 @@ const TRANSLATION_FILE *Translation_FindFile(
     return &translation->files.items[index];
 }
 
-const STRING_TABLE_OVERRIDE *Translation_GetStrings(
-    const TRANSLATION *const translation, int32_t *const count)
+// Returns the position of key in keys, or -1.
+static int32_t M_FindKey(
+    const char *const *const keys, const int32_t count, const char *const key)
 {
-    if (translation == nullptr) {
-        *count = 0;
-        return nullptr;
+    for (int32_t i = 0; i < count; i++) {
+        if (strcmp(keys[i], key) == 0) {
+            return i;
+        }
     }
-    *count = translation->strings.count;
-    return translation->strings.items;
+    return -1;
+}
+
+void Translation_LoadStrings(
+    const TRANSLATION *const translation, const char *const *const keys,
+    const char *const *const defaults, const int32_t count,
+    const char **const texts)
+{
+    Translation_FreeStrings(defaults, count, texts);
+    if (translation == nullptr) {
+        return;
+    }
+    // The copy that gave each text, so that a copy keeps its first line.
+    int32_t *const given = Mem_AllocArr((size_t)count, sizeof(*given));
+    for (int32_t i = 0; i < count; i++) {
+        given[i] = -1;
+    }
+    for (int32_t i = 0; i < translation->strings.count; i++) {
+        const M_STRING *const entry = &translation->strings.items[i];
+        const int32_t index = M_FindKey(keys, count, entry->key);
+        const char *problem = nullptr;
+        if (index < 0) {
+            problem = "a key that the game does not have";
+        } else if (given[index] == entry->copy) {
+            problem = "a key that this copy gave before";
+        } else if (!Str_TakesSameArguments(defaults[index], entry->text)) {
+            problem = "other printf conversions than the game's text";
+        }
+        if (problem != nullptr) {
+            LOG_WARNING(
+                "%s, line %d: %s skipped: %s", entry->source, entry->line,
+                entry->key, problem);
+            continue;
+        }
+        if (texts[index] != defaults[index]) {
+            Mem_Free((char *)texts[index]);
+        }
+        texts[index] = Str_Dup(entry->text);
+        given[index] = entry->copy;
+    }
+    Mem_Free(given);
+}
+
+void Translation_FreeStrings(
+    const char *const *const defaults, const int32_t count,
+    const char **const texts)
+{
+    for (int32_t i = 0; i < count; i++) {
+        if (texts[i] != defaults[i]) {
+            Mem_Free((char *)texts[i]);
+            texts[i] = defaults[i];
+        }
+    }
 }
 
 void Translation_WarnUnused(const TRANSLATION *const translation)

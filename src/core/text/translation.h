@@ -3,7 +3,6 @@
 #include "core/base/allocator.h"
 #include "core/base/array.h"
 #include "core/base/result.h"
-#include "core/text/string_table.h"
 #include "core/vfs/types.h"
 
 #include <stdint.h>
@@ -15,9 +14,9 @@
 // This module only reads the file. A game uses it in three steps, which
 // docs/ARCHITECTURE.md describes under Translations:
 //
-// 1. Translation_Load reads the file, right before the string table loads.
-// 2. The game's generated Strings_Translate replaces strings with those of
-//    the [strings] section, before any loader runs: loaders copy strings
+// 1. Translation_Load reads every copy of the file.
+// 2. The game's Strings_Load replaces the defaults of its strings.h with
+//    the [strings] sections, before any loader runs: loaders copy strings
 //    into their assets.
 // 3. After the asset block, the game's Translator_Apply, if it has one,
 //    asks Translation_FindFile for the edits of each data file it knows,
@@ -27,7 +26,7 @@
 // warning that names the file and line where it was written.
 
 // The translation file, read through the VFS like every other game file.
-// The program and each mod may carry a copy.
+// Each mod may carry a copy; the program carries none.
 #define TRANSLATION_PATH "translation.txt"
 
 typedef struct TRANSLATION TRANSLATION;
@@ -92,9 +91,9 @@ typedef struct {
     int32_t line;
 } TRANSLATION_FILE;
 
-// Reads every copy of path (usually TRANSLATION_PATH) in files. Sets *out
-// to nullptr when there is none. Fails only when a copy cannot be read;
-// mistakes inside a file are warnings.
+// Reads every copy of path (usually TRANSLATION_PATH) in files, from the
+// lowest up. Sets *out to nullptr when there is none. Fails only when a
+// copy cannot be read; mistakes inside a file are warnings.
 RESULT Translation_Load(
     VFS *files, const char *path, const ALLOCATOR *allocator,
     TRANSLATION **out);
@@ -108,12 +107,25 @@ void Translation_Free(TRANSLATION *translation);
 const TRANSLATION_FILE *Translation_FindFile(
     const TRANSLATION *translation, const char *path);
 
-// Returns the lines of the [strings] section, which replace strings of
-// strings.txt, in the order they were read, and sets *count to how many.
-// For a nullptr translation it returns nullptr and sets *count to 0.
-// Strings_Translate is its usual caller.
-const STRING_TABLE_OVERRIDE *Translation_GetStrings(
-    const TRANSLATION *translation, int32_t *count);
+// Replaces texts, count of them in the order of keys, with the lines of
+// the [strings] sections of translation, from the lowest copy up, so that
+// the highest copy wins. First it sets every entry back to its default,
+// as Translation_FreeStrings does: each entry of texts must be the pointer
+// of its default or a text that this function set. A line is skipped with a
+// warning when keys lacks its key, when its copy gave the key before, or when
+// its text has other printf conversions than the default
+// (Str_TakesSameArguments). A replaced entry is a copy of the line's text, so
+// texts outlive translation. A nullptr translation leaves the defaults. The
+// game's Strings_Load is its usual caller.
+void Translation_LoadStrings(
+    const TRANSLATION *translation, const char *const *keys,
+    const char *const *defaults, int32_t count, const char **texts);
+
+// Releases the copies that Translation_LoadStrings put in texts and sets
+// each entry back to its default. The game's Strings_Free is its usual
+// caller.
+void Translation_FreeStrings(
+    const char *const *defaults, int32_t count, const char **texts);
 
 // Warns about each section that no Translation_FindFile call asked for:
 // the game translates no data file by that name, which usually means a

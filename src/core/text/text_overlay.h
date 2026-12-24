@@ -8,9 +8,12 @@
 // of "<path>.lines" in a game's files. The original data never has one.
 
 // Names the overlay of a data file: TEXT_OVERLAY_SUFFIX after its path.
-// The overlay has the format of STRING_TABLE_PATH. Each key is a unit of
-// the data file in dotted unsigned numbers, such as "3.12"; the reader of
-// the data file says what the numbers count.
+// The overlay is UTF-8, with or without a BOM, one entry per line: the key,
+// a tab, then the text, in which "\n", "\t", "\r" and "\\" stand for a line
+// break, a tab, a carriage return and a backslash. A line that starts with
+// '#' is a comment, and a blank line is skipped. Each key is a unit of the
+// data file in dotted unsigned numbers, such as "3.12"; the reader of the
+// data file says what the numbers count.
 #define TEXT_OVERLAY_SUFFIX ".lines"
 
 typedef struct TEXT_OVERLAY TEXT_OVERLAY;

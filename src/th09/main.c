@@ -21,6 +21,7 @@
 #include "core/base/memory.h"
 #include "core/host.h"
 #include "core/host/sdl.h"
+#include "core/text/translation.h"
 #include "core/vfs.h"
 #include "stg/note.h"
 #include "stg/random.h"
@@ -30,6 +31,7 @@
 #include <time.h>
 
 static bool m_GameInitialized;
+static TRANSLATION *m_Translation;
 
 // Keeps the demo replays of the title for playback, as the saves keep the
 // user's replays. The title plays no demo whose file is missing.
@@ -57,7 +59,10 @@ static void M_KeepDemos(void)
 static RESULT M_Init(void)
 {
     EngineConfig_Load(Host_GetFiles());
-    MUST(Strings_Load(Host_GetFiles()));
+    MUST(Translation_Load(
+        Host_GetFiles(), TRANSLATION_PATH, &g_HeapAllocator, &m_Translation));
+    Strings_Load(m_Translation);
+    Translation_WarnUnused(m_Translation);
     MUST(Data_Mount());
     MUST(Anm_InitText(g_EngineConfig->text.font));
     Note_Init(&g_EngineConfig->notes, g_EngineConfig->text.font);
@@ -115,6 +120,8 @@ static void M_Shutdown(void)
     Note_Shutdown();
     Anm_ShutdownText();
     Strings_Free();
+    Translation_Free(m_Translation);
+    m_Translation = nullptr;
     EngineConfig_Free();
 }
 

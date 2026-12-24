@@ -405,7 +405,7 @@ TEST(survivor_titles_replace_the_boss_song)
 TEST(survivor_titles_of_any_length_load_and_draw)
 {
     char text[2048];
-    int at = snprintf(text, sizeof(text), "STAGE_MUSIC_YUKI\t");
+    int at = snprintf(text, sizeof(text), "[strings]\nSTAGE_MUSIC_YUKI = ");
     for (int i = 0; i < 300; i++) {
         at += snprintf(&text[at], sizeof(text) - (size_t)at, "紅");
     }

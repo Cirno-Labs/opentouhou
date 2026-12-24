@@ -759,7 +759,7 @@ TEST(entry_columns_keep_the_clear_label_outside_a_ten_digit_score)
     SESSION session = *g_Session;
     session.run.game_cleared = true;
     Session_Restore(&session);
-    TestStrings_Load("RESULT_CLEAR_LABEL\t(Done)\n");
+    TestStrings_Load("[strings]\nRESULT_CLEAR_LABEL = (Done)\n");
     M_Begin(SCENE_SCORE_ENTRY);
     M_Run(2);
     Gfx_BeginTick((GFX_COLOR) {});
