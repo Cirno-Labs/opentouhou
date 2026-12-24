@@ -34,11 +34,11 @@ typedef struct {
     const THCRAP_STRING *strings;
     int32_t string_count;
     // Tells that the stringdefs.js of the game directory maps the keys of
-    // the game's STRING_TABLE_PATH to their text, every entry its own
-    // string. Such a game also takes a jdiff of a data file as the file's
-    // core/text/text_overlay: each key of the jdiff is a unit key, and its
-    // value a string, or an array of strings joined with "\n", so that each
-    // element after the first is an added line.
+    // the [strings] section of the game's TRANSLATION_PATH to their text,
+    // every entry its own string. Such a game also takes a jdiff of a data file
+    // as the file's core/text/text_overlay: each key of the jdiff is a unit
+    // key, and its value a string, or an array of strings joined with "\n", so
+    // that each element after the first is an added line.
     bool strings_by_key;
     // The engine config JSON text that lays the game's text out as
     // nmlgc/base_tsa's executable patches do, or nullptr for none.

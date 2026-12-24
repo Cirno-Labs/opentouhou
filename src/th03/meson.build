@@ -1,18 +1,6 @@
-# The game's text: strings.h names each string, and strings.c reads them
-# from opentouhou/strings.txt, which the game carries as a built-in file.
-th03_strings = custom_target(
-  'th03_strings',
-  input: 'strings.txt',
-  output: [
-    'strings.h',
-    'strings.c',
-  ],
-  command: [python3, strings_code, 'th03', '@INPUT@', '@OUTPUT0@', '@OUTPUT1@'],
-)
-
 th03_lib = static_library(
   'th03_lib',
-  th03_strings,
+  'strings.c',
   'cutscene.c',
   'gameplay.c',
   'battle_result.c',
@@ -123,7 +111,6 @@ th03_version = custom_target(
 
 th03_main_lib = static_library(
   'th03_main',
-  th03_strings[0],
   'high_scores.c',
   'program.c',
   'scene.c',
@@ -167,7 +154,6 @@ games += {
       'fonts/shnmk16.bdf',
       'fonts/shnm8x16r.bdf',
     ],
-    'strings': files('strings.txt'),
     'link_with': [th03_main_lib, th03_lib],
   },
 }

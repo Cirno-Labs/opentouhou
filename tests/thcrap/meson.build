@@ -123,8 +123,8 @@ test(
   suite: 'unit',
 )
 
-# Checks the string names of each game's table against the keys of the
-# game's strings.txt.
+# Checks the string names of each game's table against the STRING ids of
+# the game's strings.h.
 thcrap_game_tables = {
   'th06': 'g_ThcrapGameTh06',
   'th07': 'g_ThcrapGameTh07',
@@ -138,8 +138,10 @@ foreach game, table : thcrap_game_tables
     executable(
       'test_game_strings_' + game,
       'test_game_strings.c',
-      test_strings_files[game],
-      c_args: ['-DTEST_GAME=' + table],
+      c_args: [
+        '-DTEST_STRINGS_HEADER="' + game + '/strings.h"',
+        '-DTEST_GAME=' + table,
+      ],
       implicit_include_directories: false,
       link_with: [test_lib, mods_lib],
       dependencies: [core_dep, sdl3],

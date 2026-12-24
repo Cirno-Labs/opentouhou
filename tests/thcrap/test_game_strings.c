@@ -1,31 +1,22 @@
 #include "tests/test.h"
 #include "thcrap/game.h"
 
-#include <stdint.h>
+// The build gives the game's strings.h as TEST_STRINGS_HEADER and its table
+// as TEST_GAME.
+#include TEST_STRINGS_HEADER
+
 #include <string.h>
 
-// The build gives the game's table as TEST_GAME and embeds the game's
-// strings.txt.
-extern const uint8_t g_TestStringsFile[];
-extern const size_t g_TestStringsFileSize;
+#define M_NAME(id_, text_) #id_,
 
-// Returns whether a line of strings.txt starts with name and a tab.
+static const char *const m_Names[] = { STRINGS(M_NAME) };
+
 static bool M_IsStringName(const char *const name)
 {
-    const char *const text = (const char *)g_TestStringsFile;
-    const size_t length = strlen(name);
-    size_t line = 0;
-    while (line < g_TestStringsFileSize) {
-        const char *const end =
-            memchr(text + line, '\n', g_TestStringsFileSize - line);
-        const size_t next =
-            end ? (size_t)(end - text) + 1 : g_TestStringsFileSize;
-        const bool fits = next - line > length;
-        if (fits && memcmp(text + line, name, length) == 0
-            && text[line + length] == '\t') {
+    for (int32_t i = 0; i < STRING_COUNT; i++) {
+        if (strcmp(m_Names[i], name) == 0) {
             return true;
         }
-        line = next;
     }
     return false;
 }

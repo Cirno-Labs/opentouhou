@@ -305,17 +305,14 @@ endforeach
 th08_test_objects = static_library(
   'th08_test_objects',
   th08_test_sources,
-  th08_strings[0],
   implicit_include_directories: false,
   dependencies: [core_dep, sdl3],
   build_by_default: false,
 )
-# Every test loads the game's strings.txt before its cases run.
+# Every test links TestStrings_Load (tests/test_strings.h).
 th08_test_strings = static_library(
   'th08_test_strings',
   '../test_strings.c',
-  test_strings_files['th08'],
-  th08_strings[0],
   c_args: ['-DTEST_STRINGS_HEADER="th08/strings.h"'],
   implicit_include_directories: false,
   dependencies: [core_dep],
@@ -332,7 +329,6 @@ foreach name, t : th08_tests
   t_exe = executable(
     'test_' + part,
     t.get('main', 'test_' + part + '.c'),
-    th08_strings[0],
     objects: t_objects,
     c_args: t.get('c_args', []),
     implicit_include_directories: false,

@@ -1851,7 +1851,7 @@ TEST(center_stage_label_centers_the_translated_stage_label)
 {
     m_ScriptCount = 0;
     M_SetLayout();
-    TestStrings_Load("STAGE_LABEL\tAREA %d\n");
+    TestStrings_Load("[strings]\nSTAGE_LABEL = AREA %d\n");
     M_Setup("stage_label_center");
     // Shows the stage name through its script.
     M_Run(1);
@@ -1879,7 +1879,7 @@ TEST(right_align_bonus_popup_centers_the_translated_bonus_notice)
 {
     m_ScriptCount = 0;
     M_SetLayout();
-    TestStrings_Load("ASCII_BONUS_FORMAT\tPrize %d\n");
+    TestStrings_Load("[strings]\nASCII_BONUS_FORMAT = Prize %d\n");
     M_Setup("bonus_notice_center");
     Gui_ShowBonusPopup(191600);
     // Slides the popup in to its place.
@@ -1907,7 +1907,7 @@ TEST(center_spell_bonus_label_centers_the_translated_spell_bonus_label)
 {
     m_ScriptCount = 0;
     M_SetLayout();
-    TestStrings_Load("SPELL_BONUS_NOTICE\tCaptured!\n");
+    TestStrings_Load("[strings]\nSPELL_BONUS_NOTICE = Captured!\n");
     M_Setup("spell_bonus_center");
     Gui_ShowSpellCardBonus(500000);
     GfxRecorder_Start();

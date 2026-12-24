@@ -1,18 +1,6 @@
-# The game's text: strings.h names each string, and strings.c reads them
-# from opentouhou/strings.txt, which the game carries as a built-in file.
-th04_strings = custom_target(
-  'th04_strings',
-  input: 'strings.txt',
-  output: [
-    'strings.h',
-    'strings.c',
-  ],
-  command: [python3, strings_code, 'th04', '@INPUT@', '@OUTPUT0@', '@OUTPUT1@'],
-)
-
 th04_lib = static_library(
   'th04_lib',
-  th04_strings,
+  'strings.c',
   'settings.c',
   'session.c',
   'input.c',
@@ -132,7 +120,6 @@ th04_main_lib = static_library(
   'th04_main',
   'program.c',
   'scene.c',
-  th04_strings[0],
   th04_version,
   implicit_include_directories: false,
   dependencies: [core_dep],
@@ -161,7 +148,6 @@ games += {
       'fonts/shnmk16.bdf',
       'fonts/shnm8x16r.bdf',
     ],
-    'strings': files('strings.txt'),
     'link_with': [th04_main_lib, th04_lib],
   },
 }

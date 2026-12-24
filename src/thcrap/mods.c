@@ -16,8 +16,8 @@
 #include "core/io/reader.h"
 #include "core/io/writer.h"
 #include "core/json.h"
-#include "core/text/string_table.h"
 #include "core/text/text_overlay.h"
+#include "core/text/translation.h"
 #include "core/vfs.h"
 #include "core/vfs/normalize.h"
 
@@ -25,7 +25,7 @@
 #include <string.h>
 
 // Loads thcrap patches as a game's mods: their files under the game's own
-// names, a strings.txt of the strings they translate, and an engine config
+// names, a translation.txt of the strings they translate, and an engine config
 // file of the rest: other text, the font, notes and nmlgc/base_tsa's layout.
 
 #define M_ARENA_CAPACITY (64 * 1024 * 1024)
@@ -75,7 +75,7 @@ static const char *M_GetText(const JSON_VALUE *const object, const char *key)
     return Json_GetString(value, nullptr);
 }
 
-// Writes text to writer in the escapes of STRING_TABLE_PATH.
+// Writes text to writer in the escapes of a TEXT_OVERLAY_SUFFIX overlay.
 static void M_WriteEscaped(WRITER *const writer, const char *const text)
 {
     for (const char *c = text; *c != '\0'; c++) {
@@ -98,7 +98,7 @@ static void M_WriteEscaped(WRITER *const writer, const char *const text)
     }
 }
 
-// Writes text to writer as plain text, in the escapes of STRING_TABLE_PATH.
+// Writes text to writer as plain text, in the escapes of an overlay.
 static void M_WritePlain(WRITER *const writer, const char *const text)
 {
     char *const plain = Patch_PlainText(text);
@@ -106,15 +106,38 @@ static void M_WritePlain(WRITER *const writer, const char *const text)
     Mem_Free(plain);
 }
 
-// Writes one entry of STRING_TABLE_PATH's format: key, a tab, and text as
-// plain text.
+// Writes one line of the [strings] section of a TRANSLATION_PATH: key, " = "
+// and text as plain text, in the escapes of that format. A '#' and the
+// spaces at the ends of the text are escaped too, so that it reads back
+// whole.
 static void M_WriteEntry(
     WRITER *const writer, const char *const key, const char *const text)
 {
+    char *const plain = Patch_PlainText(text);
+    const size_t length = strlen(plain);
+    size_t first = 0;
+    while (first < length && plain[first] == ' ') {
+        first++;
+    }
+    size_t last = length;
+    while (last > first && plain[last - 1] == ' ') {
+        last--;
+    }
     Writer_WriteBytes(writer, key, strlen(key));
-    Writer_WriteU8(writer, '\t');
-    M_WritePlain(writer, text);
+    Writer_WriteBytes(writer, " = ", 3);
+    for (size_t i = 0; i < length; i++) {
+        const char c = plain[i];
+        if (c == ' ' && (i < first || i >= last)) {
+            Writer_WriteBytes(writer, "\\s", 2);
+        } else if (c == '#') {
+            Writer_WriteBytes(writer, "\\#", 2);
+        } else {
+            const char one[] = { c, '\0' };
+            M_WriteEscaped(writer, one);
+        }
+    }
     Writer_WriteU8(writer, '\n');
+    Mem_Free(plain);
 }
 
 // Writes an entry for every string member of the stringdefs.js of the game
@@ -141,16 +164,18 @@ static void M_WriteStringsByKey(
     Arena_Free(&arena);
 }
 
-// Returns the STRING_TABLE_PATH of the mods, size bytes from the heap: per
-// string name, the text of stringlocs.js or stringdefs.js, as plain text,
-// for the strings that strings translates. A game with strings_by_key
-// takes every entry of the stringdefs.js of its game directory instead.
+// Returns the TRANSLATION_PATH of the mods, size bytes from the heap: a
+// [strings] section with, per string name, the text of stringlocs.js or
+// stringdefs.js, as plain text, for the strings that strings translates. A
+// game with strings_by_key takes every entry of the stringdefs.js of its
+// game directory instead.
 static uint8_t *M_BuildStrings(
     const THCRAP_GAME *const game, const PATCH_STACK *const stack,
     const PATCH_STRINGS *const strings, size_t *const size)
 {
     WRITER writer;
-    Writer_OpenBuffer(&writer, &g_HeapAllocator, STRING_TABLE_PATH);
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, TRANSLATION_PATH);
+    Writer_WriteBytes(&writer, "[strings]\n", 10);
     if (game->strings_by_key) {
         M_WriteStringsByKey(&writer, stack);
     }
@@ -518,7 +543,7 @@ static uint8_t *M_BuildConfig(
 //   M_OpenOverlay writes it;
 // - each font file of the patches below M_FONT_DIR, the last of a name;
 // - ENGINE_FILE_PATH as M_BuildConfig built it;
-// - STRING_TABLE_PATH as M_BuildStrings built it.
+// - TRANSLATION_PATH as M_BuildStrings built it.
 typedef struct {
     VFS_SOURCE base;
     VFS_SOURCE *patch_files; // from Patch_CreateSource
@@ -527,7 +552,7 @@ typedef struct {
     VFS *files; // the VFS that mounts this source
     uint8_t *config;
     size_t config_size;
-    uint8_t *texts; // STRING_TABLE_PATH
+    uint8_t *texts; // TRANSLATION_PATH
     size_t texts_size;
     bool reading_below; // M_ReadBelow is reading the file below
 } M_SOURCE;
@@ -679,7 +704,7 @@ static bool M_Contains(const VFS_SOURCE *const base, const char *const path)
 {
     M_SOURCE *const source = (M_SOURCE *)base;
     return strcmp(path, ENGINE_FILE_PATH) == 0
-        || strcmp(path, STRING_TABLE_PATH) == 0
+        || strcmp(path, TRANSLATION_PATH) == 0
         || M_FindName(source, path) != nullptr
         || M_FindDiffName(source, path) != nullptr
         || M_HasOverlayDiff(source, path) || M_FindFont(source, path) != nullptr
@@ -909,7 +934,7 @@ static RESULT M_Open(
         Reader_OpenBuffer(out, source->config, source->config_size, path);
         return OK;
     }
-    if (strcmp(path, STRING_TABLE_PATH) == 0) {
+    if (strcmp(path, TRANSLATION_PATH) == 0) {
         Reader_OpenBuffer(out, source->texts, source->texts_size, path);
         return OK;
     }

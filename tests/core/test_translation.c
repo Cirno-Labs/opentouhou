@@ -30,6 +30,15 @@ typedef struct {
     FILE *log;
 } M_CASE;
 
+#define M_STRING_COUNT 3
+
+static const char *const m_Keys[M_STRING_COUNT] = { "TITLE", "SCORE", "NOTE" };
+static const char *const m_Defaults[M_STRING_COUNT] = {
+    "Dream",
+    "Score %8d",
+    "note",
+};
+
 static const M_FILE *M_Find(const M_SOURCE *const source, const char *path)
 {
     for (int32_t i = 0; i < M_FILE_COUNT; i++) {
@@ -138,6 +147,27 @@ static void M_LoadOne(M_CASE *const c, const char *const text)
     M_Load(c);
 }
 
+// Loads low, unless nullptr, as a mod's copy and high, unless nullptr, as
+// the copy of a mod above it, and takes the strings of m_Keys from them
+// into strings, which start as m_Defaults.
+static void M_LoadStrings(
+    M_CASE *const c, const char *const low, const char *const high,
+    const char **const strings)
+{
+    if (low != nullptr) {
+        const M_FILE files[] = { { "translation.txt", low } };
+        M_Mount(c, "low", 0, files, 1);
+    }
+    if (high != nullptr) {
+        const M_FILE files[] = { { "translation.txt", high } };
+        M_Mount(c, "mod", 1, files, 1);
+    }
+    M_Load(c);
+    memcpy(strings, m_Defaults, sizeof(m_Defaults));
+    Translation_LoadStrings(
+        c->translation, m_Keys, m_Defaults, M_STRING_COUNT, strings);
+}
+
 TEST(sections_give_strings_and_edits)
 {
     M_CASE c;
@@ -164,14 +194,14 @@ TEST(sections_give_strings_and_edits)
         "  text An added first line.\n"
         "image   title.png\n");
     CHECK(c.translation != nullptr);
-    int32_t count;
-    const STRING_TABLE_OVERRIDE *const strings =
-        Translation_GetStrings(c.translation, &count);
-    CHECK_EQ_INT(count, 2);
-    CHECK_EQ_STR(strings[0].key, "PAUSE_RESUME");
-    CHECK_EQ_STR(strings[0].text, "Resume");
-    CHECK_EQ_STR(strings[1].text, " Two\nlines # \\");
-    CHECK_EQ_INT(strings[1].line, 7);
+    const char *const keys[] = { "TITLE", "PAUSE_RESUME" };
+    const char *const defaults[] = { "Title", "Go on" };
+    const char *strings[2];
+    memcpy(strings, defaults, sizeof(defaults));
+    Translation_LoadStrings(c.translation, keys, defaults, 2, strings);
+    CHECK_EQ_STR(strings[0], " Two\nlines # \\");
+    CHECK_EQ_STR(strings[1], "Resume");
+    Translation_FreeStrings(defaults, 2, strings);
     const TRANSLATION_FILE *const file =
         Translation_FindFile(c.translation, "op/_music.txt");
     CHECK(file != nullptr);
@@ -209,9 +239,11 @@ TEST(no_copy_gives_no_translation)
     M_Load(&c);
     CHECK(c.translation == nullptr);
     CHECK(Translation_FindFile(nullptr, "op/_music.txt") == nullptr);
-    int32_t count = -1;
-    CHECK(Translation_GetStrings(nullptr, &count) == nullptr);
-    CHECK_EQ_INT(count, 0);
+    const char *strings[M_STRING_COUNT];
+    memcpy(strings, m_Defaults, sizeof(m_Defaults));
+    Translation_LoadStrings(
+        nullptr, m_Keys, m_Defaults, M_STRING_COUNT, strings);
+    CHECK(strings[0] == m_Defaults[0]);
     CHECK(TranslationFile_FindEdit(nullptr, "0") == nullptr);
     int32_t cursor = -1;
     const TRANSLATION_EDIT *const insert = TranslationFile_NextInsert(
@@ -441,6 +473,12 @@ TEST(bad_lines_warn_and_are_skipped)
     M_CheckWarned(&c, "line 16: KEY text skipped: no '='");
     M_CheckWarned(&c, "line 17: = skipped: no key");
     M_CheckWarned(&c, "line 18: language skipped: no value");
+    const char *const keys[] = { "KEY" };
+    const char *const defaults[] = { "default" };
+    const char *strings[1];
+    memcpy(strings, defaults, sizeof(defaults));
+    Translation_LoadStrings(c.translation, keys, defaults, 1, strings);
+    CHECK(strings[0] == defaults[0]);
     char *const warnings = M_Warnings(&c);
     CHECK(strstr(warnings, "line 4") == nullptr);
     Mem_Free(warnings);
@@ -448,8 +486,90 @@ TEST(bad_lines_warn_and_are_skipped)
         Translation_FindFile(c.translation, "op/x.txt");
     CHECK_EQ_INT(file->edits.count, 1);
     CHECK_EQ_INT(file->edits.items[0].commands.count, 0);
-    int32_t count;
-    Translation_GetStrings(c.translation, &count);
-    CHECK_EQ_INT(count, 0);
+    M_End(&c);
+}
+
+TEST(a_copy_replaces_the_strings_it_gives)
+{
+    M_CASE c;
+    M_Begin(&c);
+    const char *strings[M_STRING_COUNT];
+    const char *const text =
+        "[strings]\n"
+        "# The title\n"
+        "TITLE = Eastern \\\\ Dream\n"
+        "\n"
+        "NOTE  = line one\\nline\\ttwo\r\n";
+    M_LoadStrings(&c, text, nullptr, strings);
+    CHECK_EQ_STR(strings[0], "Eastern \\ Dream");
+    CHECK(strings[1] == m_Defaults[1]);
+    CHECK_EQ_STR(strings[2], "line one\nline\ttwo");
+    Translation_FreeStrings(m_Defaults, M_STRING_COUNT, strings);
+    M_End(&c);
+}
+
+TEST(a_copy_keeps_the_first_line_of_a_repeated_key)
+{
+    M_CASE c;
+    M_Begin(&c);
+    const char *strings[M_STRING_COUNT];
+    const char *const text = "[strings]\nSCORE = Points %d\nSCORE = Top %d\n";
+    M_LoadStrings(&c, text, nullptr, strings);
+    CHECK_EQ_STR(strings[1], "Points %d");
+    M_CheckWarned(
+        &c,
+        "translation.txt in low, line 3: SCORE skipped: a key that this "
+        "copy gave before");
+    Translation_FreeStrings(m_Defaults, M_STRING_COUNT, strings);
+    M_End(&c);
+}
+
+TEST(the_highest_copy_wins_over_the_copies_below)
+{
+    M_CASE c;
+    M_Begin(&c);
+    const char *strings[M_STRING_COUNT];
+    const char *const low = "[strings]\nTITLE = A\nNOTE = N\n";
+    const char *const high = "[strings]\nTITLE = B\n";
+    M_LoadStrings(&c, low, high, strings);
+    CHECK_EQ_STR(strings[0], "B");
+    CHECK_EQ_STR(strings[2], "N");
+    char *const warnings = M_Warnings(&c);
+    CHECK_EQ_STR(warnings, "");
+    Mem_Free(warnings);
+    Translation_FreeStrings(m_Defaults, M_STRING_COUNT, strings);
+    M_End(&c);
+}
+
+TEST(a_copy_skips_unknown_keys_and_other_conversions)
+{
+    M_CASE c;
+    M_Begin(&c);
+    const char *strings[M_STRING_COUNT];
+    const char *const text =
+        "[strings]\n"
+        "LIVES = Lives\n"
+        "SCORE = Points %s\n"
+        "TITLE = bad \\q escape\n";
+    M_LoadStrings(&c, text, nullptr, strings);
+    CHECK(strings[0] == m_Defaults[0]);
+    CHECK(strings[1] == m_Defaults[1]);
+    M_CheckWarned(&c, "translation.txt in low, line 2: LIVES skipped: a key");
+    M_CheckWarned(&c, "line 3: SCORE skipped: other printf conversions");
+    M_CheckWarned(&c, "line 4: TITLE skipped: an escape");
+    M_End(&c);
+}
+
+TEST(strings_outlive_the_translation_until_freed)
+{
+    M_CASE c;
+    M_Begin(&c);
+    const char *strings[M_STRING_COUNT];
+    M_LoadStrings(&c, "[strings]\nTITLE = Moon\n", nullptr, strings);
+    Translation_Free(c.translation);
+    c.translation = nullptr;
+    CHECK_EQ_STR(strings[0], "Moon");
+    Translation_FreeStrings(m_Defaults, M_STRING_COUNT, strings);
+    CHECK(strings[0] == m_Defaults[0]);
     M_End(&c);
 }

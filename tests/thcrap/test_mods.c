@@ -15,7 +15,7 @@
 #include "core/io/writer.h"
 #include "core/json.h"
 #include "core/mods.h"
-#include "core/text/string_table.h"
+#include "core/text/translation.h"
 #include "core/vfs.h"
 #include "stg/msg.h"
 
@@ -444,14 +444,14 @@ TEST(a_dialogue_jdiff_is_found_by_its_archive_name)
 
 static ARENA m_Arena;
 static const JSON_VALUE *m_Config;
-static char *m_Strings; // STRING_TABLE_PATH of the mods
+static char *m_Strings; // TRANSLATION_PATH of the mods
 
 // Parses the engine config file of the mounted mods of game into
-// m_Config, and reads their STRING_TABLE_PATH into m_Strings.
+// m_Config, and reads their TRANSLATION_PATH into m_Strings.
 static void M_ParseConfig(const M_GAME *const game)
 {
     size_t strings_size = 0;
-    m_Strings = M_Read(game, STRING_TABLE_PATH, &strings_size);
+    m_Strings = M_Read(game, TRANSLATION_PATH, &strings_size);
     size_t size = 0;
     char *const text = M_Read(game, ENGINE_FILE_PATH, &size);
     Arena_Create(&m_Arena, "test config", 1 << 20);
@@ -503,7 +503,7 @@ static void M_EndConvert(M_GAME *const game)
 static const char *M_GetString(const char *const name)
 {
     static char m_Text[256];
-    char *const prefix = Str_Format("%s\t", name);
+    char *const prefix = Str_Format("%s = ", name);
     const size_t prefix_size = strlen(prefix);
     const char *line = m_Strings;
     while (line != nullptr && strncmp(line, prefix, prefix_size) != 0) {
@@ -553,11 +553,11 @@ TEST(translated_strings_are_written_with_escapes)
 {
     const char *const files[] = {
         "a/tl/stringdefs.js",
-        "{th06_ascii_result_clear: 'A\\nB\\\\C'}",
+        "{th06_ascii_result_clear: 'A\\nB\\\\C #1 '}",
     };
     M_GAME game;
     M_Convert(&game, "escaped_string", files, 2);
-    CHECK_EQ_STR(M_GetString("RESULT_CLEAR_LABEL"), "A\\nB\\\\C");
+    CHECK_EQ_STR(M_GetString("RESULT_CLEAR_LABEL"), "A\\nB\\\\C \\#1\\s");
     M_EndConvert(&game);
 }
 
@@ -572,7 +572,7 @@ TEST(exe_strings_take_their_translation_by_address_as_plain_text)
     };
     M_GAME game;
     M_Convert(&game, "address_strings", files, 4);
-    CHECK_EQ_STR(M_GetString("SONG_NAME_FORMAT"), "  BGM: %s");
+    CHECK_EQ_STR(M_GetString("SONG_NAME_FORMAT"), "\\s\\sBGM: %s");
     CHECK_EQ_STR(
         M_GetString("SHOT_NAME_REIMU_A"), "Spirit Sign \"Fantasy Seal\"");
     M_EndConvert(&game);
@@ -704,7 +704,7 @@ TEST(the_data_folder_s_own_engine_config_overrides_the_mods)
 
 TEST(markup_that_drops_a_conversion_is_written_as_its_plain_text)
 {
-    // StringTable_Load then keeps the original: the plain text takes other
+    // Strings_Load then keeps the original: the plain text takes other
     // arguments.
     const char *const files[] = {
         "nmlgc/base_tsa/th06/stringlocs.v1.02h.js",
@@ -714,7 +714,7 @@ TEST(markup_that_drops_a_conversion_is_written_as_its_plain_text)
     };
     M_GAME game;
     M_Convert(&game, "markup_drops", files, 4);
-    CHECK_EQ_STR(M_GetString("SONG_NAME_FORMAT"), " hidden");
+    CHECK_EQ_STR(M_GetString("SONG_NAME_FORMAT"), "\\shidden");
     M_EndConvert(&game);
 }
 
@@ -918,8 +918,8 @@ TEST(a_pc98_game_takes_strings_by_key_and_jdiffs_as_overlays)
         "{'0.0': 'A Dream\\\\', '2.1': ['first', 'second'], '3.0': 4}");
     CHECK(M_Mount(&game, "th04"));
     size_t size = 0;
-    char *const strings = M_Read(&game, STRING_TABLE_PATH, &size);
-    CHECK_EQ_STR(strings, "MUSIC_ROOM_TITLE\tMusic Room\n");
+    char *const strings = M_Read(&game, TRANSLATION_PATH, &size);
+    CHECK_EQ_STR(strings, "[strings]\nMUSIC_ROOM_TITLE = Music Room\n");
     Mem_Free(strings);
     char *const lines = M_Read(&game, "op/_music.txt.lines", &size);
     CHECK_EQ_STR(lines, "0.0\tA Dream\\\\\n2.1\tfirst\\nsecond\n");

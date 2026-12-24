@@ -988,7 +988,7 @@ TEST(center_notices_centers_translated_notices_at_their_adjusted_position)
 {
     TestEngineFile_Load(
         EngineConfig_Load, "{gui_layout: {center_notices: true}}");
-    TestStrings_Load("NOTICE_BORDER_BONUS\tBonus %7d\n");
+    TestStrings_Load("[strings]\nNOTICE_BORDER_BONUS = Bonus %7d\n");
     M_SetUp("translated_notice", 1);
     Gui_ShowBorderBonusPopup(2947100);
     // The notice slides in for 30 frames.
@@ -1012,7 +1012,7 @@ TEST(center_notices_aligns_the_translated_spell_bonus_label)
 {
     TestEngineFile_Load(
         EngineConfig_Load, "{gui_layout: {center_notices: true}}");
-    TestStrings_Load("SPELL_BONUS_NOTICE\tCaptured!\n");
+    TestStrings_Load("[strings]\nSPELL_BONUS_NOTICE = Captured!\n");
     M_SetUp("translated_spell_bonus", 1);
     Gui_ShowSpellCardBonus(12345);
     M_Draw();

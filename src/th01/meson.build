@@ -1,18 +1,6 @@
-# The game's text: strings.h names each string, and strings.c reads them
-# from opentouhou/strings.txt, which the game carries as a built-in file.
-th01_strings = custom_target(
-  'th01_strings',
-  input: 'strings.txt',
-  output: [
-    'strings.h',
-    'strings.c',
-  ],
-  command: [python3, strings_code, 'th01', '@INPUT@', '@OUTPUT0@', '@OUTPUT1@'],
-)
-
 th01_lib = static_library(
   'th01_lib',
-  th01_strings,
+  'strings.c',
   'audio.c',
   'boss.c',
   'boss/singyoku.c',
@@ -110,7 +98,6 @@ th01_program_lib = static_library(
   'scenes/name_entry.c',
   'scenes/route_select.c',
   'scenes/title.c',
-  th01_strings[0],
   th01_version,
   implicit_include_directories: false,
   dependencies: [core_dep],
@@ -158,7 +145,6 @@ games += {
     ],
     'builtin_dir': meson.current_source_dir() / 'sprites',
     'builtins': th01_sprites,
-    'strings': files('strings.txt'),
     'link_with': [th01_program_lib, th01_lib],
   },
 }

@@ -1,6 +1,5 @@
 #include "tests/host_fake.h"
 #include "tests/test.h"
-#include "tests/test_strings.h"
 #include "tests/th05/fakes/data.h"
 #include "th05/display/text.h"
 #include "th05/display/video.h"
@@ -15,7 +14,6 @@
 
 static RESULT M_Init(void)
 {
-    TestStrings_UseInHost(FakeHost_Edit());
     return g_GameDesc.init();
 }
 

@@ -30,8 +30,10 @@
 #include "core/audio.h"
 #include "core/base/arena.h"
 #include "core/base/hook.h"
+#include "core/base/memory.h"
 #include "core/host.h"
 #include "core/host/sdl.h"
+#include "core/text/translation.h"
 #include "core/vfs.h"
 #include "pc98/pmd.h"
 #include "pc98/pmd/data.h"
@@ -70,6 +72,7 @@ static const char *const m_DataFiles[] = { "TOUHOU.DAT", DATA_ARCHIVE };
 static PROGRAM m_Program;
 static ARENA m_Arena;
 static PROGRAM_ASSETS m_Assets;
+static TRANSLATION *m_Translation;
 
 const PROGRAM_KIND *const g_ProgramKind = &m_Program.program;
 
@@ -193,7 +196,10 @@ static RESULT M_Init(void)
     Audio_InitEffects(nullptr);
     Wait_BeginApplication();
     Arena_Create(&m_Arena, "TH02 assets", 32 * 1024 * 1024);
-    MUST(Strings_Load(Host_GetFiles()));
+    MUST(Translation_Load(
+        Host_GetFiles(), TRANSLATION_PATH, &g_HeapAllocator, &m_Translation));
+    Strings_Load(m_Translation);
+    Translation_WarnUnused(m_Translation);
     VFS *const files = Host_GetFiles();
     MUST(Data_MountArchive(files));
     Result_Log(M_ImportSettings(files), LOG_LEVEL_WARNING);
@@ -322,6 +328,8 @@ static void M_Shutdown(void)
     Video_Shutdown();
     memset(&m_Assets, 0, sizeof(m_Assets));
     Strings_Free();
+    Translation_Free(m_Translation);
+    m_Translation = nullptr;
 }
 
 void Program_EnableLiveClock(void)

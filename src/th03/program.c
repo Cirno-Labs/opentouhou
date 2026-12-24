@@ -20,7 +20,9 @@
 #include "core/audio/device.h"
 #include "core/base/arena.h"
 #include "core/base/hook.h"
+#include "core/base/memory.h"
 #include "core/host.h"
+#include "core/text/translation.h"
 #include "pc98/pmd/output.h"
 #include "pc98/present.h"
 #include "pc98/zun/logo1.h"
@@ -47,6 +49,7 @@ static PROGRAM m_Program;
 static ARENA m_Arena;
 static TEXT_FONT m_Font;
 static PROGRAM_ASSETS m_Assets;
+static TRANSLATION *m_Translation;
 
 const PROGRAM_KIND *const g_ProgramKind = &m_Program.program;
 
@@ -73,7 +76,10 @@ static RESULT M_Init(void)
             || g_Settings->music < 0 || g_Settings->music > 2
             || g_Settings->keys < 0 || g_Settings->keys > 2,
         "Invalid TH03 settings");
-    MUST(Strings_Load(Host_GetFiles()));
+    MUST(Translation_Load(
+        Host_GetFiles(), TRANSLATION_PATH, &g_HeapAllocator, &m_Translation));
+    Strings_Load(m_Translation);
+    Translation_WarnUnused(m_Translation);
     MUST(Data_MountArchives(Host_GetFiles()));
     Result_Log(M_ImportSettings(), LOG_LEVEL_WARNING);
     Session_Init();
@@ -229,6 +235,8 @@ static void M_Shutdown(void)
     Wait_BeginApplication();
     Input_Clear();
     Strings_Free();
+    Translation_Free(m_Translation);
+    m_Translation = nullptr;
 }
 
 const GAME_DESC g_GameDesc = {

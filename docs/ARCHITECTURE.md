@@ -282,8 +282,9 @@ ECL.
 - Scores and replays are saved in the original format, in the user
   directory.
 - Our settings live in one INI file per game in the user directory.
-- Each game's text is in `src/thNN/strings.txt`, built in as
-  `opentouhou/strings.txt`; a mod's copy replaces the keys it has.
+- Each game's text is the `STRINGS` list of `src/thNN/strings.h`, in
+  the code; a mod's `translation.txt` replaces the keys it has (see
+  [Translations](#translations)).
 
 ## Translations
 
@@ -291,20 +292,22 @@ A translation is a `translation.txt` among a game's files, which a mod
 ships; [TRANSLATIONS.md](TRANSLATIONS.md) describes its format and the
 words for its parts. `core/text/translation` reads it for every game:
 one section per original data file, named by the path that its loader
-opens, plus a `[strings]` section for the keys of `strings.txt` (see
+opens, plus a `[strings]` section for the game's own text, whose keys
+are the ids of `src/thNN/strings.h`. The program carries no copy: its
+text has defaults in the code (see
 [Data, saves and config](#data-saves-and-config)). Loaders do not read
 translations: they read the original files only.
 
 A game works through its translation in three steps:
 
-1. It reads `translation.txt` with `Translation_Load`, right before
-   `Strings_Load`.
-2. Right after `Strings_Load`, `Strings_Translate` replaces strings
-   with those of the `[strings]` section. This has to happen before any
-   loader runs, because loaders copy strings into their assets.
+1. It reads every copy of `translation.txt` with `Translation_Load`.
+2. `Strings_Load` replaces the defaults of the game's strings with the
+   `[strings]` sections, the highest copy winning. This has to happen
+   before any loader runs, because loaders copy strings into their
+   assets.
 3. After the asset block, a game's `Translator_Apply` edits the
-   loaded assets with every other section. th01 translates only its
-   strings, so it stops at step 2.
+   loaded assets with every other section. A game that translates only
+   its strings stops at step 2, and warns about every other section.
 
 A bad edit never stops the game. An edit whose key the data file does
 not have, or a section for a data file that the game never opens, is

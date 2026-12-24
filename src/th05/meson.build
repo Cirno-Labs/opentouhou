@@ -1,18 +1,6 @@
-# The game's text: strings.h names each string, and strings.c reads them
-# from opentouhou/strings.txt, which the game carries as a built-in file.
-th05_strings = custom_target(
-  'th05_strings',
-  input: 'strings.txt',
-  output: [
-    'strings.h',
-    'strings.c',
-  ],
-  command: [python3, strings_code, 'th05', '@INPUT@', '@OUTPUT0@', '@OUTPUT1@'],
-)
-
 th05_lib = static_library(
   'th05_lib',
-  th05_strings,
+  'strings.c',
   'audio.c',
   'background.c',
   'beeper.c',
@@ -138,7 +126,6 @@ th05_main_lib = static_library(
   'th05_main',
   'program.c',
   'scene.c',
-  th05_strings[0],
   th05_version,
   implicit_include_directories: false,
   dependencies: [core_dep],
@@ -174,7 +161,6 @@ games += {
       'fonts/shnmk16.bdf',
       'fonts/shnm8x16r.bdf',
     ],
-    'strings': files('strings.txt'),
     'link_with': [th05_main_lib, th05_lib],
   },
 }

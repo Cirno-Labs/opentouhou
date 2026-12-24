@@ -82,10 +82,10 @@ writes `key` the other way, skips it with a warning too.
 
 ## Strings
 
-The `[strings]` section holds one line per entry of the game's
-`strings.txt` (see "Data, saves and config" in
-[ARCHITECTURE.md](ARCHITECTURE.md#data-saves-and-config)): the key of
-the entry, `=`, then its new text:
+The `[strings]` section holds the game's own text, such as the labels
+of its menus, one line per string: its key, `=`, then its text. The
+keys are the `STRING` ids in `src/thNN/strings.h`, which also holds
+each default text; a translation overrides the keys it gives:
 
 ```
 MUSIC_ROOM_TRACK_12 = Until the Moment I Fall
@@ -97,20 +97,23 @@ the text is written `\s`. Lining up the `=` of a section is optional.
 The text follows the rules of an edit's text (see above), and may hold
 `=` itself: only the first one separates.
 
+A line with a key that the game lacks, a key that its copy gave
+before, or a text that takes other printf arguments than the default
+text (`%d`, `%s` and the like), is skipped with a warning.
+
 Loaders copy strings into their assets while they load, so this
 section cannot wait until loading is done like the others. The game
-applies it right after the string table loads, before any loader runs.
-Every other section is applied once all assets are loaded. th01 has no
-other sections: it translates only its strings, and warns about any
-other section.
+takes its strings before any loader runs. Every other section is
+applied once all assets are loaded. A game that translates only its
+strings warns about any other section.
 
 ## Several translations
 
-The game itself and each mod may carry a `translation.txt`. The game
-reads every copy, from the lowest priority up. When two copies replace
-or delete the same unit, or set the same string, the later copy wins.
-The blocks that two copies insert at the same unit are all added, in
-the order they were read.
+Each mod may carry a `translation.txt`; the game itself carries none.
+The game reads every copy, from the lowest priority up. When two
+copies replace or delete the same unit, or set the same string, the
+later copy wins. The blocks that two copies insert at the same unit
+are all added, in the order they were read.
 
 ## Mistakes
 
@@ -124,7 +127,9 @@ that names the file and line where it was written:
   means a mistyped path;
 - an edit whose key the data file does not have;
 - a block command that the format lacks or the data file does not take,
-  or with the wrong numbers.
+  or with the wrong numbers;
+- a `[strings]` line with a key that the game lacks or that its copy
+  gave before, or with other printf arguments than the default text.
 
 ## Example
 
