@@ -524,6 +524,18 @@ if build_games
   )
 
   test(
+    'core/text/string_table',
+    executable(
+      'test_string_table',
+      'test_string_table.c',
+      implicit_include_directories: false,
+      link_with: [core_string_table_lib, core_vfs_lib, core_io_lib, core_base_lib],
+      dependencies: [test_deps],
+    ),
+    suite: 'unit',
+  )
+
+  test(
     'core/archive',
     executable(
       'test_archive',

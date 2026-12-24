@@ -1,0 +1,34 @@
+#pragma once
+
+#include "core/base/allocator.h"
+#include "core/base/result.h"
+#include "core/vfs/types.h"
+
+#include <stdint.h>
+
+// A game's text by key: every copy of opentouhou/strings.txt in its files,
+// read from the lowest up. The lowest copy, the one the program carries,
+// must give every key; each copy above replaces the keys it gives.
+
+// Names the file among a game's files. It is UTF-8, with or without a BOM,
+// one entry per line: the key, a tab, then the text, in which "\n", "\t",
+// "\r" and "\\" stand for a line break, a tab, a carriage return and a
+// backslash. A line that starts with '#' is a comment, and a blank line is
+// skipped.
+#define STRING_TABLE_PATH "opentouhou/strings.txt"
+
+typedef struct STRING_TABLE STRING_TABLE;
+
+// Reads the copies of STRING_TABLE_PATH in files into texts, count entries
+// in the order of keys. A key missing from the lowest copy, or no copy at
+// all, is a FAIL, and so is a line of the lowest copy with no tab, an
+// escape that the format lacks, or a key that keys lacks or that the copy
+// gave before. A copy above skips such a line with a warning, and also a
+// text whose printf conversions differ from the lowest copy's
+// (Str_TakesSameArguments). texts point into storage that
+// StringTable_Free releases.
+RESULT StringTable_Load(
+    VFS *files, const char *const *keys, int32_t count,
+    const ALLOCATOR *allocator, const char **texts, STRING_TABLE **storage);
+
+void StringTable_Free(STRING_TABLE *storage);
