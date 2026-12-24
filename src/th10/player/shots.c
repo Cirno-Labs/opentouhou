@@ -101,7 +101,7 @@ static void M_StartBullet(
         player->laser_active[shot->option] = true;
     }
     bullet->speed = shot->speed;
-    bullet->angle = Angle_AddNormalize(shot->angle, 0.0f);
+    bullet->angle = Angle_AddNormalizeWide(shot->angle, 0.0f);
     M_SetVelocity(bullet);
     bullet->pos.x += shot->offset_x - bullet->velocity.x;
     bullet->pos.y += shot->offset_y - bullet->velocity.y;
@@ -345,7 +345,7 @@ void Player_SteerHomingBullet(PLAYER *const player, PLAYER_BULLET *const bullet)
     } else if (fabsf(turn) < MATH_PI_RATIO(1, 12)) {
         speed = fminf(speed + 0.1f, 16.0f);
     }
-    bullet->angle = Angle_AddNormalize(turn * 0.2f, bullet->angle);
+    bullet->angle = Angle_AddNormalizeWide(turn * 0.2f, bullet->angle);
     bullet->speed = speed;
 }
 

@@ -1287,7 +1287,7 @@ static M_FLOW M_Run(ANM_VM *const vm, ANM_INSTR *const instr, const float speed)
     }
     case M_OP_NORMALIZE_ANGLE: {
         const float angle = M_Float(vm, instr, 0);
-        *M_FloatDest(vm, instr) = Angle_AddNormalize(angle, 0.0f);
+        *M_FloatDest(vm, instr) = Angle_AddNormalizeWide(angle, 0.0f);
         break;
     }
     case M_OP_FLAG_28:
@@ -1354,7 +1354,7 @@ static void M_BuildStrip(ANM_VM *const vm)
             vertex++;
         }
         v += v_step;
-        angle = Angle_AddNormalize(angle, angle_step);
+        angle = Angle_AddNormalizeWide(angle, angle_step);
     }
     vertex[0] = vm->strip[0];
     vertex[0].v = v + vm->uv_scroll_y;
@@ -1366,17 +1366,17 @@ static void M_Animate(ANM_VM *const vm, const float speed)
 {
     if (vm->rotation_speed.x != 0.0f) {
         const float add = speed * vm->rotation_speed.x;
-        vm->rotation.x = Angle_AddNormalize(vm->rotation.x, add);
+        vm->rotation.x = Angle_AddNormalizeWide(vm->rotation.x, add);
         vm->rotation_changed = true;
     }
     if (vm->rotation_speed.y != 0.0f) {
         const float add = speed * vm->rotation_speed.y;
-        vm->rotation.y = Angle_AddNormalize(vm->rotation.y, add);
+        vm->rotation.y = Angle_AddNormalizeWide(vm->rotation.y, add);
         vm->rotation_changed = true;
     }
     if (vm->rotation_speed.z != 0.0f) {
         const float add = speed * vm->rotation_speed.z;
-        vm->rotation.z = Angle_AddNormalize(vm->rotation.z, add);
+        vm->rotation.z = Angle_AddNormalizeWide(vm->rotation.z, add);
         vm->rotation_changed = true;
     }
     if (vm->scale_speed_y != 0.0f) {

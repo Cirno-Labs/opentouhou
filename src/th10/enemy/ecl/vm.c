@@ -460,7 +460,7 @@ ECL_STEP EnemyEcl_Polar(
 {
     const float radius = EnemyEcl_GetFloatArg(enemy, instr, 3);
     const float angle =
-        Angle_AddNormalize(EnemyEcl_GetFloatArg(enemy, instr, 2), 0.0f);
+        Angle_AddNormalizeWide(EnemyEcl_GetFloatArg(enemy, instr, 2), 0.0f);
     float x = 0.0f;
     float y = 0.0f;
     X87_SinCosScale(angle, radius, &x, &y);
@@ -473,7 +473,7 @@ ECL_STEP EnemyEcl_NormalizeAngle(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
     float *const out = EnemyEcl_GetFloatVar(enemy, instr, 0);
-    *out = Angle_AddNormalize(EnemyEcl_GetFloatArg(enemy, instr, 0), 0.0f);
+    *out = Angle_AddNormalizeWide(EnemyEcl_GetFloatArg(enemy, instr, 0), 0.0f);
     return ECL_STEP_NEXT;
 }
 

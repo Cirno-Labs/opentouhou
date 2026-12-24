@@ -26,7 +26,7 @@ static ENEMY_MOTION *M_Motion(ENEMY *const enemy, const bool absolute)
 
 static float M_Normalize(const float angle)
 {
-    return Angle_AddNormalize(angle, 0.0f);
+    return Angle_AddNormalizeWide(angle, 0.0f);
 }
 
 // Turns angle as the enemy's mirror image does, about the vertical.

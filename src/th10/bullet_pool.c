@@ -363,7 +363,7 @@ static void M_StepCurve(BULLET *const bullet, const float speed)
         bullet->running &= ~(uint32_t)BULLET_FLAG_CURVE;
     } else {
         bullet->angle =
-            Angle_AddNormalize(bullet->angle, speed * bullet->curve.angle);
+            Angle_AddNormalizeWide(bullet->angle, speed * bullet->curve.angle);
         bullet->speed = speed * bullet->curve.speed + bullet->speed;
         M_SetPolar(&bullet->velocity, bullet->angle, bullet->speed);
     }
@@ -386,7 +386,7 @@ static void M_StepTurn(BULLET *const bullet, const uint32_t flag, float speed)
             bullet->angle = bullet->turn.angle;
         } else {
             const float aim = M_AngleTo(bullet->pos, g_Player->pos);
-            bullet->angle = Angle_AddNormalize(aim, bullet->turn.angle);
+            bullet->angle = Angle_AddNormalizeWide(aim, bullet->turn.angle);
         }
         bullet->speed = bullet->turn.speed;
         magnitude = bullet->speed;
@@ -410,7 +410,7 @@ static void M_StepBounce(BULLET *const bullet)
     bool bounced = false;
     M_PlaySound(bullet->sound);
     if (pos->x < M_PLAY_LEFT || pos->x >= M_PLAY_RIGHT) {
-        bullet->angle = Angle_AddNormalize(-bullet->angle - MATH_PI, 0.0f);
+        bullet->angle = Angle_AddNormalizeWide(-bullet->angle - MATH_PI, 0.0f);
         bounced = true;
         pos->x = (pos->x < M_PLAY_LEFT ? -M_PLAY_WIDTH : M_PLAY_WIDTH) - pos->x;
     }
@@ -443,10 +443,10 @@ static void M_StepHome(BULLET *const bullet, const float speed)
         bullet->running &= ~(uint32_t)BULLET_FLAG_HOME;
     } else {
         const float aim = M_AngleTo(bullet->pos, g_Player->pos);
-        const float target = Angle_AddNormalize(bullet->home.angle, aim);
+        const float target = Angle_AddNormalizeWide(bullet->home.angle, aim);
         const float turn = M_AngleDifference(target, bullet->angle)
             * bullet->home.rate * speed;
-        bullet->angle = Angle_AddNormalize(bullet->angle, turn);
+        bullet->angle = Angle_AddNormalizeWide(bullet->angle, turn);
         M_SetPolar(&bullet->velocity, bullet->angle, bullet->speed);
     }
     FrameTimer_Tick(&bullet->home.timer, speed);
@@ -630,7 +630,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
             vm->pos = Playfield_ToScreen(bullet->pos);
             if (vm->flag_27) {
                 vm->rotation.z =
-                    Angle_AddNormalize(bullet->angle, MATH_PI / 2.0f);
+                    Angle_AddNormalizeWide(bullet->angle, MATH_PI / 2.0f);
                 vm->rotation_changed = true;
             }
             Anm_DrawSprite(vm, Render_GetDraw());
@@ -788,7 +788,7 @@ static bool M_FireCell(
     FrameTimer_Reset(&bullet->timer);
     FrameTimer_Reset(&bullet->start_fast.timer);
     bullet->speed = speed;
-    bullet->angle = Angle_AddNormalize(angle, 0.0f);
+    bullet->angle = Angle_AddNormalizeWide(angle, 0.0f);
     bullet->pos = shooter->pos;
     bullet->pos.z = 0.1f;
     M_SetPolar(&bullet->velocity, angle, speed);
