@@ -1,7 +1,9 @@
 #pragma once
 
 #include "core/base/allocator.h"
+#include "core/base/array.h"
 #include "core/base/result.h"
+#include "core/io/reader.h"
 #include "core/vfs/types.h"
 
 #include <stdint.h>
@@ -19,6 +21,18 @@
 
 typedef struct STRING_TABLE STRING_TABLE;
 
+// Holds one field of a line in the format of STRING_TABLE_PATH, ended with
+// a '\0'.
+typedef ARRAY(char) STRING_TABLE_FIELD;
+
+// Says what StringTable_ReadLine read.
+typedef enum {
+    STRING_TABLE_LINE_ENTRY, // a key and its text
+    STRING_TABLE_LINE_BLANK, // a comment or a blank line
+    STRING_TABLE_LINE_NO_TAB, // a key with no tab after it
+    STRING_TABLE_LINE_BAD_ESCAPE, // an entry with an escape the format lacks
+} STRING_TABLE_LINE;
+
 // Reads the copies of STRING_TABLE_PATH in files into texts, count entries
 // in the order of keys. A key missing from the lowest copy, or no copy at
 // all, is a FAIL, and so is a line of the lowest copy with no tab, an
@@ -32,3 +46,12 @@ RESULT StringTable_Load(
     const ALLOCATOR *allocator, const char **texts, STRING_TABLE **storage);
 
 void StringTable_Free(STRING_TABLE *storage);
+
+// Moves file past the UTF-8 BOM at its position, if one is there.
+void StringTable_SkipBom(READER *file);
+
+// Reads the next line of file, in the format of STRING_TABLE_PATH, into key
+// and, for an entry, text with its escapes replaced. key and text must be
+// created arrays; each ends with a '\0'.
+STRING_TABLE_LINE StringTable_ReadLine(
+    READER *file, STRING_TABLE_FIELD *key, STRING_TABLE_FIELD *text);
