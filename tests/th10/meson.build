@@ -127,6 +127,7 @@ th10_tests = {
     'th10/gui': {
       'sources': th10_data + [
         'th10_anm_builder.c',
+        'th10_ecl_builder.c',
         'th10_msg_builder.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],

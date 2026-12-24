@@ -1,6 +1,7 @@
 #include "th10/gui/state.h"
 
 #include "th10/buttons.h"
+#include "th10/enemy/ecl/file.h"
 #include "th10/engine_config.h"
 #include "th10/game_time.h"
 #include "th10/gui/draw.h"
@@ -40,6 +41,7 @@
 #define M_BOSS_PORTRAIT_SCRIPT 0x1e
 #define M_LAST_BOSS_PORTRAIT_SCRIPT 0x20
 #define M_EXTRA_BOSS_PORTRAIT_SCRIPT 0x25
+#define M_BOSS_FILE 2 // the ecl/file.h file of the boss's portraits and title
 #define M_HIDE_INTERRUPT 1
 #define M_FOCUS_INTERRUPT 2
 #define M_UNFOCUS_INTERRUPT 3
@@ -83,7 +85,7 @@ static const int32_t m_ExtraExtendScores[] = {
 
 // Names the two children of a portrait that show its face, by their
 // scripts, and the sprites of face 0 on each: of the player's file for the
-// player, of GUI_MSG_BOSS_SLOT for the boss.
+// player, of M_BOSS_FILE for the boss.
 typedef struct {
     int16_t scripts[2];
     int32_t sprites[2];
@@ -107,7 +109,7 @@ static const M_FACE m_BossFaces[STAGE_EXTRA + 1] = {
 // Holds the face of the Extra stage's boss from its second script.
 static const M_FACE m_ExtraLaterFace = { { 24, 27 }, { 0x2e, 0x37 } };
 
-// Numbers the scripts of the boss's title in GUI_MSG_BOSS_SLOT.
+// Numbers the scripts of the boss's title in M_BOSS_FILE.
 static const int32_t m_BossTitleScripts[STAGE_EXTRA + 1] = {
     [STAGE_1] = 0x0d, [STAGE_2] = 0x10, [STAGE_3] = 0x14,     [STAGE_4] = 0x15,
     [STAGE_5] = 0x0e, [STAGE_6] = 0x23, [STAGE_EXTRA] = 0x1d,
@@ -310,8 +312,8 @@ static void M_SetFace(
     if (portrait == nullptr) {
         return;
     }
-    const int32_t slot =
-        side == GUI_MSG_SIDE_PLAYER ? PLAYER_ANM_SLOT : GUI_MSG_BOSS_SLOT;
+    const int32_t boss = EnemyEcl_GetAnmSlot(M_BOSS_FILE);
+    const int32_t slot = side == GUI_MSG_SIDE_PLAYER ? PLAYER_ANM_SLOT : boss;
     for (int32_t i = 0; i < 2; i++) {
         for (ANM_VM *child = portrait->next_child; child != nullptr;
              child = child->next_child) {
@@ -336,10 +338,11 @@ static void M_ShowBoss(void)
 {
     const int32_t stage = g_Session->run.stage;
     ANM_ID *const id = &m_Gui.msg.portraits[GUI_MSG_SIDE_BOSS];
+    const int32_t boss = EnemyEcl_GetAnmSlot(M_BOSS_FILE);
     if (stage == STAGE_6) {
-        *id = M_Spawn(GUI_MSG_BOSS_SLOT, M_LAST_BOSS_PORTRAIT_SCRIPT);
+        *id = M_Spawn(boss, M_LAST_BOSS_PORTRAIT_SCRIPT);
     } else if (stage == STAGE_EXTRA && m_Gui.msg.index < 1) {
-        *id = M_Spawn(GUI_MSG_BOSS_SLOT, M_EXTRA_BOSS_PORTRAIT_SCRIPT);
+        *id = M_Spawn(boss, M_EXTRA_BOSS_PORTRAIT_SCRIPT);
     } else {
         *id = M_Spawn(PLAYER_ANM_SLOT, M_BOSS_PORTRAIT_SCRIPT);
     }
@@ -518,10 +521,11 @@ static bool M_RunInstr(const GUI_MSG_INSTR *const instr, GUI_RESULT *result)
     case GUI_MSG_OP_BOSS_MUSIC:
         M_PlayBossMusic();
         break;
-    case GUI_MSG_OP_BOSS_TITLE:
-        m_Gui.msg.boss_title =
-            M_Spawn(GUI_MSG_BOSS_SLOT, m_BossTitleScripts[stage]);
+    case GUI_MSG_OP_BOSS_TITLE: {
+        const int32_t boss = EnemyEcl_GetAnmSlot(M_BOSS_FILE);
+        m_Gui.msg.boss_title = M_Spawn(boss, m_BossTitleScripts[stage]);
         break;
+    }
     case GUI_MSG_OP_STAGE_CLEAR:
         M_ClearStage();
         result->stage_cleared = true;
