@@ -31,10 +31,16 @@ typedef struct {
     int32_t score; // at the stage start, in units of ten points
     int32_t continues; // at the stage start
     const uint8_t *record; // REPLAY_STAGE_RECORD_SIZE bytes, as read
-    const uint8_t *inputs; // input_count records of REPLAY_INPUT_SIZE
+    // Hold the stage's data, its input records of REPLAY_INPUT_SIZE and the
+    // frame rate samples after them, and the inputs that the record counts,
+    // which can be more than the data holds: the original's save adds the
+    // count to the one saved before, so a run saved twice counts its
+    // inputs twice, and its playback reads on past the data.
+    const uint8_t *inputs;
+    size_t data_size;
     int32_t input_count;
-    // Hold the frame rate samples after the inputs: the rate of every 30th
-    // calc, from the first.
+    // Hold the frame rate samples after the counted inputs, none when they
+    // start past the data: the rate of every 30th calc, from the first.
     const uint8_t *fps;
     int32_t fps_count;
 } REPLAY_STAGE;

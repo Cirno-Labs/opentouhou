@@ -149,8 +149,7 @@ static RESULT M_ReadStages(REPLAY_FILE *const file)
             "replay stage %d is out of range", number);
         FAIL_IF(
             data_size < 0 || (size_t)data_size > file->body_size - data_at
-                || input_count < 0
-                || input_count > data_size / REPLAY_INPUT_SIZE,
+                || input_count < 0,
             "replay stage %d reaches past the data", number);
         REPLAY_STAGE *const stage = &file->stages[number];
         uint16_t seed = 0;
@@ -160,8 +159,10 @@ static RESULT M_ReadStages(REPLAY_FILE *const file)
         stage->continues = M_I32At(body, at + M_STAGE_CONTINUES);
         stage->record = body + at;
         stage->inputs = body + data_at;
+        stage->data_size = (size_t)data_size;
         stage->input_count = input_count;
-        const size_t inputs_size = (size_t)input_count * REPLAY_INPUT_SIZE;
+        const size_t inputs_size =
+            MIN((size_t)input_count * REPLAY_INPUT_SIZE, (size_t)data_size);
         stage->fps = stage->inputs + inputs_size;
         stage->fps_count = data_size - (int32_t)inputs_size;
         at = data_at + (size_t)data_size;
@@ -707,10 +708,13 @@ static CHAIN_STATUS M_Play(void *const arg)
     const REPLAY_STAGE *const stage =
         playback->slot >= 0 ? &playback->file->stages[playback->slot] : nullptr;
     if (stage != nullptr && playback->cursor < stage->input_count) {
-        uint16_t input[3];
-        memcpy(
-            input, stage->inputs + (size_t)playback->cursor * REPLAY_INPUT_SIZE,
-            REPLAY_INPUT_SIZE);
+        // The original reads on past the data; the port reads no buttons
+        // there.
+        uint16_t input[3] = {};
+        const size_t at = (size_t)playback->cursor * REPLAY_INPUT_SIZE;
+        if (at + REPLAY_INPUT_SIZE <= stage->data_size) {
+            memcpy(input, stage->inputs + at, REPLAY_INPUT_SIZE);
+        }
         Buttons_Play(input[0], input[1], input[2]);
         playback->cursor++;
         // The original reads on past the samples; the rate stays here.
