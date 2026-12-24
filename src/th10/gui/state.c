@@ -889,6 +889,11 @@ void Gui_ShowFullPowerBanner(void)
     M_ShowBanner(M_FULL_POWER_SCRIPT);
 }
 
+void Gui_ShowExtendBanner(void)
+{
+    M_ShowBanner(M_EXTEND_SCRIPT);
+}
+
 void Gui_ShowBossLives(const int32_t lives)
 {
     m_Gui.boss.lives = lives;
