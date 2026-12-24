@@ -302,6 +302,32 @@ TEST(a_respawn_s_clear_spares_the_bullets_whose_countdown_runs)
     M_Teardown();
 }
 
+TEST(a_bullet_keeps_the_countdown_of_its_slot_s_last_bullet)
+{
+    M_Register("th10/bullet_pool/countdown_left_in_slot");
+    BULLET_SHOOTER shooter = M_Shooter(BULLET_AIM_FAN, 1);
+    shooter.commands[0] = (BULLET_COMMAND) {
+        .flag = BULLET_FLAG_COUNTDOWN,
+        .frames = 5,
+    };
+    BulletPool_FirePattern(&shooter);
+    BulletPool_SetClearRect(
+        (VEC3) { 0.0f, 100.0f, 0.0f }, (VEC3) { 20.0f, 20.0f, 0.0f });
+    BulletPool_ClearRect();
+    Chain_RunCalc();
+    CHECK_EQ_INT(M_Count(), 0);
+    // Fills slots 1 on, then slot 0 again.
+    BULLET_SHOOTER plain = M_Shooter(BULLET_AIM_FAN, BULLET_COUNT);
+    BulletPool_FirePattern(&plain);
+    CHECK_EQ_INT(g_BulletPool->bullets[0].state, BULLET_FLYING);
+    CHECK_EQ_INT(g_BulletPool->bullets[1].countdown, 0);
+    CHECK_EQ_INT(g_BulletPool->bullets[0].countdown, 5);
+    BulletPool_ClearAllButCountdown();
+    CHECK_EQ_INT(g_BulletPool->bullets[0].state, BULLET_FLYING);
+    CHECK_EQ_INT(g_BulletPool->bullets[1].state, BULLET_CANCELLED);
+    M_Teardown();
+}
+
 TEST(clear_circle_cancels_what_it_touches_without_items)
 {
     M_Register("th10/bullet_pool/clear_circle_plain");
