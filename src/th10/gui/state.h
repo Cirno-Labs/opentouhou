@@ -14,9 +14,6 @@
 
 #define GUI_SLOT 6 // front.anm
 #define GUI_LOGO_SLOT 0x1c // the stage's logo ANM
-// Numbers the ANM slot of the boss's portraits and title: the first ANM
-// that the stage's enemy script loads.
-#define GUI_MSG_BOSS_SLOT 9
 
 typedef enum {
     GUI_MSG_SIDE_PLAYER = 0,

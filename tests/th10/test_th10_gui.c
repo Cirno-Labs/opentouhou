@@ -2,9 +2,11 @@
 #include "tests/test_dir.h"
 #include "tests/th10/th10_anm_builder.h"
 #include "tests/th10/th10_data.h"
+#include "tests/th10/th10_ecl_builder.h"
 #include "tests/th10/th10_msg_builder.h"
 #include "th10/anm.h"
 #include "th10/buttons.h"
+#include "th10/enemy/ecl/file.h"
 #include "th10/game_time.h"
 #include "th10/gui.h"
 #include "th10/progress.h"
@@ -24,6 +26,9 @@
 
 #define M_TEXT_SLOT 0 // text.anm
 
+// Numbers the script of stage 1's boss title.
+#define M_BOSS_TITLE_SCRIPT 0x0d
+
 static char *m_Directory;
 static ANM_BUILDER m_Builder;
 
@@ -36,10 +41,26 @@ static void M_AddScript(ANM_BUILDER_ANM *const anm, const int32_t id)
     AnmBuilder_End(anm, script);
 }
 
+// Writes stage 1's enemy script, which lists enemy.anm and stgenm01.anm,
+// and both of them from m_Builder.
+static void M_WriteEnemyFiles(void)
+{
+    AnmBuilder_WriteFile(&m_Builder, m_Directory, "enemy.anm");
+    AnmBuilder_WriteFile(&m_Builder, m_Directory, "stgenm01.anm");
+    static uint8_t bytes[1024];
+    const TH10_ECL_INSTR body[] = { { .opcode = ECL_OP_RETURN } };
+    const TH10_ECL_SUB subs[] = { { "main", body, 1 } };
+    const char *const anms[] = { "enemy.anm", "stgenm01.anm" };
+    const size_t size = Th10Ecl_BuildListing(
+        bytes, sizeof(bytes), anms, 2, nullptr, 0, subs, 1);
+    Th10Data_WriteFile(m_Directory, "stage01.ecl", bytes, size);
+}
+
 // Writes front.anm, whose sprites are 8 by 8 pixels and whose scripts
-// show sprite 0 and stop, and text.anm and the logos of stages 1, 6 and
-// Extra with scripts 0 and 1. The scripts of front.anm fill as many
-// entries as they need, which number them on from the last.
+// show sprite 0 and stop, text.anm, the logos of stages 1, 6 and Extra
+// and stage 1's enemy files with scripts 0 to M_BOSS_TITLE_SCRIPT, and
+// stage 1's enemy script. The scripts of front.anm fill as many entries
+// as they need, which number them on from the last.
 static void M_WriteFiles(void)
 {
     AnmBuilder_Init(&m_Builder);
@@ -57,8 +78,9 @@ static void M_WriteFiles(void)
     AnmBuilder_Init(&m_Builder);
     ANM_BUILDER_ANM *const logo = AnmBuilder_Add(&m_Builder, 16, 16, "@");
     AnmBuilder_AddSprite(logo, 0, 0.0f, 0.0f, 8.0f, 8.0f);
-    M_AddScript(logo, 0);
-    M_AddScript(logo, 1);
+    for (int32_t i = 0; i <= M_BOSS_TITLE_SCRIPT; i++) {
+        M_AddScript(logo, i);
+    }
     AnmBuilder_WriteFile(&m_Builder, m_Directory, "text.anm");
     static const char *const logos[] = {
         "st01logo.anm",
@@ -69,6 +91,7 @@ static void M_WriteFiles(void)
     for (size_t i = 0; i < ARRAY_SIZE(logos); i++) {
         AnmBuilder_WriteFile(&m_Builder, m_Directory, logos[i]);
     }
+    M_WriteEnemyFiles();
 }
 
 // Writes the files, with the dialogue file of each of builders under the
@@ -425,6 +448,26 @@ TEST(a_script_past_the_file_fails_to_start)
     CHECK(!IS_OK(Gui_StartMsg(1)));
     CHECK(!IS_OK(Gui_StartMsg(-1)));
     CHECK(!Gui_IsMsgRunning());
+    M_Teardown();
+}
+
+TEST(the_boss_title_shows_from_the_second_listed_anm)
+{
+    TH10_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_BOSS_TITLE, nullptr, 0);
+    MsgBuilder_Instr(&b, 2, GUI_MSG_OP_END, nullptr, 0);
+    M_SetupMsg("gui_msg_boss_title", 0, &b, "st01_00.msg");
+    CHECK(Result_Log(EnemyEcl_Load(STAGE_1), LOG_LEVEL_ERROR));
+    M_Register();
+    CHECK(Result_Log(Gui_StartMsg(0), LOG_LEVEL_ERROR));
+    const BUTTONS_SAMPLE none = {};
+    M_UpdateMsg(none);
+    const ANM_VM *const title = Anm_Find(g_Gui->msg.boss_title);
+    CHECK(title != nullptr);
+    CHECK_EQ_INT(title->file, EnemyEcl_GetAnmSlot(2));
+    CHECK_EQ_INT(title->file, ECL_ANM_SLOT_FIRST_LISTED + 1);
+    EnemyEcl_Free();
     M_Teardown();
 }
 
