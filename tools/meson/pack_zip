@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Pack files into a zip: pack_zip OUTPUT ROOT [NAME...] [--root ROOT NAME...].
+"""Pack files into a zip: pack_zip OUTPUT ROOT [NAME...] [--root ROOT NAME...]
+[--file PATH NAME...].
 
-Each NAME is a path below the ROOT before it, and is stored under it. Every entry is
+Each NAME is a path below the ROOT before it, and is stored under it.
+--file stores the file at PATH under NAME. Every entry is
 stored uncompressed, dated 1980-01-01 and marked as made on Unix, so
 equal files give an equal zip on every host.
 """
@@ -19,6 +21,9 @@ def main() -> None:
     for arg in args:
         if arg == "--root":
             root = Path(next(args))
+        elif arg == "--file":
+            path = Path(next(args))
+            files[next(args)] = path
         else:
             files[arg] = root / arg
     with zipfile.ZipFile(output, "w") as archive:

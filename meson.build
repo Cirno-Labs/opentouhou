@@ -132,6 +132,7 @@ subdir('src/core')
 builtin_dir = meson.current_source_dir() / 'data'
 pack_zip = files('tools/meson/pack_zip')
 embed_binary = files('tools/meson/embed_binary')
+strings_code = files('tools/meson/strings_code')
 
 if build_games
   subdir('src/stg')
@@ -147,8 +148,9 @@ if build_games
   # oth06, so that it does not clash with the original game's executable
   # in the same folder. A game's 'fonts' lists its built-in fonts, as
   # paths below data, and its 'builtins' the other files that
-  # it carries, as paths below its 'builtin_dir'; its programs carry both
-  # in a zip. A game with a 'title', the original's, gets a web page
+  # it carries, as paths below its 'builtin_dir'; its 'strings', a file,
+  # is carried as opentouhou/strings.txt. Its programs carry them all in a
+  # zip. A game with a 'title', the original's, gets a web page
   # o<game>.html.
   games = {}
   subdir('src/th01')
@@ -182,6 +184,10 @@ if build_games
         builtin_inputs += files(game['builtin_dir'] / builtin_name)
       endforeach
       builtin_args += ['--root', game['builtin_dir']] + game['builtins']
+    endif
+    if 'strings' in game
+      builtin_inputs += game['strings']
+      builtin_args += ['--file', game['strings'], 'opentouhou/strings.txt']
     endif
     builtin_zip = custom_target(
       name + '_builtin_zip',
