@@ -21,14 +21,15 @@ typedef struct {
 #define ENGINE_CONFIG_SPELL_COUNT 110
 #define ENGINE_CONFIG_STAGE_COUNT 7
 
-typedef ENGINE_TEXT(
-    STRING_COUNT, ENGINE_CONFIG_SPELL_COUNT,
-    ENGINE_CONFIG_STAGE_COUNT) ENGINE_CONFIG_TEXT;
+typedef ENGINE_TEXT(ENGINE_CONFIG_SPELL_COUNT, ENGINE_CONFIG_STAGE_COUNT)
+    ENGINE_CONFIG_TEXT;
 
 // Holds the engine config, one part per member of the JSON object.
 typedef struct {
     ENGINE_CONFIG_GUI_LAYOUT gui_layout;
     ENGINE_CONFIG_TEXT text;
+    // "strings" "<name>": the text that replaces each string.
+    const char *strings[STRING_COUNT];
 } ENGINE_CONFIG;
 
 extern const ENGINE_CONFIG *const g_EngineConfig;
