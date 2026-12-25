@@ -207,6 +207,7 @@ def stage_shared(
     dxvk: str,
     patches: str,
     thcrap: str,
+    pin: str = "",
 ) -> str:
     win_data = f"{wsl_win_work}/data/{data_subdir}"
     lines = [
@@ -219,7 +220,7 @@ def stage_shared(
         f'> "{win_data}/dxvk.conf"; fi',
     ]
     if patches:
-        lines.append(stage_patches(f"{wsl_win_work}/patches", patches))
+        lines.append(stage_patches(f"{wsl_win_work}/patches", patches, pin))
     if thcrap:
         dst = f"{wsl_win_work}/thcrap"
         lines.append(
@@ -231,12 +232,37 @@ def stage_shared(
     return "\n".join(lines)
 
 
-def stage_patches(dst: str, patches: str) -> str:
+def case_src(cases_root: str, game: str, case: str) -> str:
+    """Returns the shell line that sets $src to case on the WSL side: under
+    the cases' folder of game if it is there, else as given."""
+    return f'src="{cases_root}/{game}/{case}"; [ -e "$src" ] || src="{case}"'
+
+
+def check_patches(
+    wsl_src: str, patches: str, cases_root: str, game: str, cases: list[str]
+) -> str:
+    """Returns the shell lines that check, with tools/harness check-patches,
+    that the patches folders of patches hold the thpatch tree that the
+    cases' thpatch-mirror.txt pins, before they are staged. cases are
+    found as case_src finds them."""
+    roots = ":".join(root.rstrip("/") for root in patches.split(":") if root)
+    lines = ["set -euo pipefail", "cases=()"]
+    lines += [f'{case_src(cases_root, game, c)}; cases+=("$src")' for c in cases]
+    lines.append(
+        f'python3 "{wsl_src}/tools/harness" check-patches '
+        f'--patches "{roots}" "${{cases[@]}}"'
+    )
+    return "\n".join(lines)
+
+
+def stage_patches(dst: str, patches: str, pin: str = "") -> str:
     """Returns the shell lines that merge the patches folders of patches,
     joined with ':', into the one folder dst that Windows reads: each
     patch, <root>/<repo>/<patch>/ with a patch.js, copied whole from the
     first folder that has it, as shared/patches.py picks patches. dst is
-    merged again when its list of folders changes. tar copies each patch,
+    merged again when its list of folders changes, or the thpatch-mirror.txt
+    pin, so that a copy made from folders that held another tree does not
+    outlive a check of them. tar copies each patch,
     as for thcrap: it merges names that differ only in case, such as
     lang_en's thsd and thSD, where Windows sees one folder, and copes
     with a read-only mirror."""
@@ -244,11 +270,12 @@ def stage_patches(dst: str, patches: str) -> str:
     listed = "\\n".join(roots)
     copies = " ".join(f'"{root}"' for root in roots)
     tmp = f"{dst}.tmp"
-    want = f'$(printf "{listed}")'
+    pin_hash = f'; sha256sum < "{pin}" 2>/dev/null || true' if pin else ""
     # The body runs under the caller's set -e: a failed copy stops it.
     return "\n".join(
         [
-            f'if [ "$(cat "{dst}/.roots" 2>/dev/null)" != "{want}" ]; then',
+            f'want="$(printf "{listed}"{pin_hash})"',
+            f'if [ "$(cat "{dst}/.roots" 2>/dev/null)" != "$want" ]; then',
             f'rm -rf "{tmp}"',
             f'mkdir -p "{tmp}"',
             f"for root in {copies}; do",
@@ -261,7 +288,7 @@ def stage_patches(dst: str, patches: str) -> str:
             "--no-same-permissions --no-same-owner",
             "done",
             "done",
-            f'printf "{listed}" > "{tmp}/.roots"',
+            f'printf \'%s\' "$want" > "{tmp}/.roots"',
             f'rm -rf "{dst}"',
             f'mv "{tmp}" "{dst}"',
             "fi",
@@ -472,7 +499,13 @@ def main(argv: list[str] | None = None) -> int:
             )
         run_wsl(host, distro, with_flock(src_lock, build))
 
-    shared = stage_shared(wsl_win_work, data_root, data_subdir, dxvk, patches, thcrap)
+    if patches:
+        check = check_patches(wsl_src, patches, cases_root, g, args.cases)
+        run_wsl(host, distro, check)
+    pin = f"{cases_root}/thpatch-mirror.txt"
+    shared = stage_shared(
+        wsl_win_work, data_root, data_subdir, dxvk, patches, thcrap, pin
+    )
     run_wsl(host, distro, with_flock(shared_lock, shared))
 
     in_sub = "mint-in" if capture else "cases"
@@ -513,7 +546,7 @@ def main(argv: list[str] | None = None) -> int:
     for c in args.cases:
         rel = case_rel(c)
         stage.append(
-            f'src="{cases_root}/{g}/{c}"; [ -e "$src" ] || src="{c}"; '
+            f"{case_src(cases_root, g, c)}; "
             f'dst="{wsl_win_run}/{in_sub}/{rel}"; '
             'mkdir -p "$(dirname "$dst")" && cp -f "$src" "$dst" && '
             'case "$src" in *.txt) '

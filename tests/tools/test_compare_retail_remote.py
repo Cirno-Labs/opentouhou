@@ -95,10 +95,48 @@ class StagePatchesTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.temp)
         self.dst = self.temp / "patches"
 
-    def stage(self, roots: list[str]) -> None:
+    def stage(self, roots: list[str], pin: str = "") -> None:
         patches = ":".join(str(self.temp / root) for root in roots)
-        script = "set -euo pipefail\n" + MODULE.stage_patches(str(self.dst), patches)
-        subprocess.run(["bash", "-c", script], check=True)
+        lines = MODULE.stage_patches(str(self.dst), patches, pin)
+        subprocess.run(["bash", "-c", "set -euo pipefail\n" + lines], check=True)
+
+    def test_a_new_pin_stages_the_patches_again(self) -> None:
+        write(self.temp / "thpatch", ["a/lang/patch.js"])
+        pin = self.temp / "thpatch-mirror.txt"
+        pin.write_text("commit 1\n")
+        self.stage(["thpatch"], str(pin))
+        (self.dst / "a/lang/stale.js").write_text("{}")
+        self.stage(["thpatch"], str(pin))
+        self.assertIn("a/lang/stale.js", files(self.dst))
+        pin.write_text("commit 2\n")
+        self.stage(["thpatch"], str(pin))
+        self.assertEqual(files(self.dst), [".roots", "a/lang/patch.js"])
+
+    def test_the_patches_are_checked_against_the_pin_before_staging(self) -> None:
+        write(self.temp / "cases/th10", ["x.othtc"])
+        harness = self.temp / "src/tools/harness"
+        harness.parent.mkdir(parents=True)
+        harness.write_text('import sys\nprint(" ".join(sys.argv[1:]))\n')
+        script = MODULE.check_patches(
+            str(self.temp / "src"),
+            "/a/:/b",
+            str(self.temp / "cases"),
+            "th10",
+            ["x.othtc", "/elsewhere/y.othtc"],
+        )
+        out = subprocess.run(
+            ["bash", "-c", script], check=True, capture_output=True, text=True
+        ).stdout
+        self.assertEqual(
+            out.split(),
+            [
+                "check-patches",
+                "--patches",
+                "/a:/b",
+                str(self.temp / "cases/th10/x.othtc"),
+                "/elsewhere/y.othtc",
+            ],
+        )
 
     def test_each_patch_comes_whole_from_the_first_root_that_has_it(self) -> None:
         write(self.temp / "thpatch", ["nmlgc/base_tsa/patch.js", "a/lang/patch.js"])
