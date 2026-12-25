@@ -61,6 +61,22 @@ TEST(reads_the_scripts_and_decodes_their_texts)
     CHECK_EQ_INT(file.count, 0);
 }
 
+TEST(lines_lose_their_translator_note_marks)
+{
+    TH10_MSG_BUILDER b;
+    MsgBuilder_Init(&b, 1);
+    MsgBuilder_Text(&b, GUI_MSG_OP_TEXT, "\x15It's hard to see");
+    MsgBuilder_Text(&b, GUI_MSG_OP_TEXT, "Autumn\x14Note");
+    MsgBuilder_Instr(&b, 0, GUI_MSG_OP_END, nullptr, 0);
+    GUI_MSG_FILE file;
+    const RESULT loaded =
+        M_Load("gui_msg_notes", &b, "st01_00.msg", CHARACTER_REIMU, &file);
+    CHECK(Result_Log(loaded, LOG_LEVEL_ERROR));
+    CHECK_EQ_STR(file.scripts[0].instrs[0].text, "It's hard to see");
+    CHECK_EQ_STR(file.scripts[0].instrs[1].text, "Autumn");
+    GuiMsg_Free(&file);
+}
+
 TEST(marisa_reads_her_own_file)
 {
     TH10_MSG_BUILDER b;

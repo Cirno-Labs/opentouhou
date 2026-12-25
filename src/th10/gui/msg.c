@@ -16,6 +16,8 @@
 #define M_TEXT_KEY 0x77
 #define M_TEXT_KEY_STEP 7
 #define M_TEXT_KEY_STEP_STEP 0x10
+#define M_NOTE_MARK '\x14' // starts a translator note, which is not drawn
+#define M_REMOVES_NOTE '\x15' // starts a line that hides the shown note
 
 typedef ARRAY(uint8_t) M_BYTES;
 
@@ -34,6 +36,19 @@ static size_t M_GetArgsSize(const GUI_MSG_OP opcode)
         return 1;
     default:
         return 0;
+    }
+}
+
+// Cuts the translator note marks out of text: a leading M_REMOVES_NOTE,
+// and the note from M_NOTE_MARK on.
+static void M_CutNoteMarks(char *const text)
+{
+    char *const note = strchr(text, M_NOTE_MARK);
+    if (note != nullptr) {
+        *note = '\0';
+    }
+    if (text[0] == M_REMOVES_NOTE) {
+        memmove(text, text + 1, strlen(text));
     }
 }
 
@@ -60,6 +75,9 @@ static RESULT M_ReadText(
         const size_t length = (size_t)text.count - 1;
         result =
             Cp932_DecodeText((const char *)text.items, length, &instr->text);
+    }
+    if (IS_OK(result) && instr->text != nullptr) {
+        M_CutNoteMarks(instr->text);
     }
     Array_Free(&text);
     FAIL_IF(!ended, "the text runs past its instruction");
