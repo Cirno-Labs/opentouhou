@@ -444,14 +444,17 @@ TEST(a_dialogue_jdiff_is_found_by_its_archive_name)
 
 static ARENA m_Arena;
 static const JSON_VALUE *m_Config;
-static char *m_Strings; // TRANSLATION_PATH of the mods
+static char *m_Strings; // TRANSLATION_STRINGS_FILE of the mods
 
 // Parses the engine config file of the mounted mods of game into
-// m_Config, and reads their TRANSLATION_PATH into m_Strings.
+// m_Config, and reads their TRANSLATION_STRINGS_FILE, if any, into
+// m_Strings.
 static void M_ParseConfig(const M_GAME *const game)
 {
     size_t strings_size = 0;
-    m_Strings = M_Read(game, TRANSLATION_PATH, &strings_size);
+    m_Strings = Vfs_Exists(game->files, TRANSLATION_STRINGS_FILE)
+        ? M_Read(game, TRANSLATION_STRINGS_FILE, &strings_size)
+        : nullptr;
     size_t size = 0;
     char *const text = M_Read(game, ENGINE_FILE_PATH, &size);
     Arena_Create(&m_Arena, "test config", 1 << 20);
@@ -544,8 +547,16 @@ TEST(named_patch_strings_do_not_need_a_retail_address)
     };
     M_GAME game;
     M_Convert(&game, "named_string", files, 2);
-    CHECK_EQ_STR(M_GetString("RESULT_CLEAR_LABEL"), "(Clear)");
+    CHECK_EQ_STR(M_GetString("RESULT_CLEAR_LABEL"), "\"(Clear)\"");
     CHECK(M_GetString("SHOT_NAME_REIMU_A") == nullptr);
+    M_EndConvert(&game);
+}
+
+TEST(no_translated_string_serves_no_strings_file)
+{
+    M_GAME game;
+    M_Convert(&game, "no_strings", nullptr, 0);
+    CHECK(m_Strings == nullptr);
     M_EndConvert(&game);
 }
 
@@ -557,7 +568,7 @@ TEST(translated_strings_are_written_with_escapes)
     };
     M_GAME game;
     M_Convert(&game, "escaped_string", files, 2);
-    CHECK_EQ_STR(M_GetString("RESULT_CLEAR_LABEL"), "A\\nB\\\\C \\#1\\s");
+    CHECK_EQ_STR(M_GetString("RESULT_CLEAR_LABEL"), "\"A\\nB\\\\C #1 \"");
     M_EndConvert(&game);
 }
 
@@ -572,9 +583,10 @@ TEST(exe_strings_take_their_translation_by_address_as_plain_text)
     };
     M_GAME game;
     M_Convert(&game, "address_strings", files, 4);
-    CHECK_EQ_STR(M_GetString("SONG_NAME_FORMAT"), "\\s\\sBGM: %s");
+    CHECK_EQ_STR(M_GetString("SONG_NAME_FORMAT"), "\"  BGM: %s\"");
     CHECK_EQ_STR(
-        M_GetString("SHOT_NAME_REIMU_A"), "Spirit Sign \"Fantasy Seal\"");
+        M_GetString("SHOT_NAME_REIMU_A"),
+        "\"Spirit Sign \\\"Fantasy Seal\\\"\"");
     M_EndConvert(&game);
 }
 
@@ -714,7 +726,7 @@ TEST(markup_that_drops_a_conversion_is_written_as_its_plain_text)
     };
     M_GAME game;
     M_Convert(&game, "markup_drops", files, 4);
-    CHECK_EQ_STR(M_GetString("SONG_NAME_FORMAT"), "\\shidden");
+    CHECK_EQ_STR(M_GetString("SONG_NAME_FORMAT"), "\" hidden\"");
     M_EndConvert(&game);
 }
 
