@@ -62,6 +62,11 @@ void Gui_StartPanel(void);
 // faith row while the player stands under it.
 void Gui_StepPanel(int32_t score);
 
+// Steps the score rows alone a frame: shows g_Session's high score and
+// continues, and score as the score. The rest of the panel stands, as in
+// the original's score update (0x00417040) during a pause.
+void Gui_StepScore(int32_t score);
+
 // Shows the ninth digit of the score row, or of the high score row.
 void Gui_ShowNinthDigit(bool high);
 
