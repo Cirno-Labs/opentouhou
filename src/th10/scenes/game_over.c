@@ -44,6 +44,7 @@ typedef enum {
     M_CHOOSING,
     M_SAVING, // while the replay save is open
     M_LEAVING,
+    M_LEFT, // for the calc after the rows close
 } M_PHASE;
 
 typedef struct {
@@ -202,10 +203,12 @@ static void M_Continue(void)
     Scene_NotifyWith(SCENE_EVENT_RETRY, &start, sizeof(start));
 }
 
+// Moves on to the chosen row's scene, a calc after the rows close. The
+// original's menu sets the main mode then, and its main task, which runs
+// first in a calc, switches to it as the next calc begins; here the game
+// over runs ahead of the scene switch, which applies its event at once.
 static void M_Leave(void)
 {
-    Anm_Remove(&m_GameOver.background);
-    Anm_Remove(&m_GameOver.capture);
     if (m_GameOver.row == M_CONTINUE) {
         M_Continue();
     } else {
@@ -256,10 +259,15 @@ static CHAIN_STATUS M_Update(void)
         break;
     case M_LEAVING:
         if (m_GameOver.frames >= M_LEAVE_FRAMES) {
-            M_Leave();
+            Anm_Remove(&m_GameOver.background);
+            Anm_Remove(&m_GameOver.capture);
+            M_SetPhase(M_LEFT);
             return CHAIN_CONTINUE;
         }
         break;
+    case M_LEFT:
+        M_Leave();
+        return CHAIN_CONTINUE;
     }
     m_GameOver.frames++;
     return CHAIN_CONTINUE;

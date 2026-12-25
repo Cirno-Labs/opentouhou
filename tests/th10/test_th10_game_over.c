@@ -20,6 +20,10 @@
 #define M_LAUNCH_TICKS 120
 // Bounds the calcs from the stage's start to the player's last death.
 #define M_DEATH_TICKS 600
+// Counts the calcs from the press on a row to the last calc of the game
+// over: the rows close 12 calcs after the press, and the original's main
+// task switches to the row's scene as the calc after that begins.
+#define M_LEAVE_TICKS 13
 // Outlasts each wait of the game over and the score entry: before ok,
 // before the score entry opens, before it takes a name, and before the
 // game over leaves.
@@ -99,11 +103,14 @@ TEST(a_ranking_score_takes_a_name_then_continues)
     CHECK_EQ_INT(M_GetBest()->stage, STAGE_1);
     CHECK(memcmp(g_Progress->settings.last_name, "A       ", 9) == 0);
     CHECK(Scene_IsOpen(SCENE_GAME_OVER));
+    // Press runs two calcs: the press and the one after it.
     MenuSetup_Press(m_Shoot);
-    MenuSetup_Run(M_WAIT_TICKS);
+    MenuSetup_Run(M_LEAVE_TICKS - 2);
+    CHECK(Scene_IsOpen(SCENE_GAME_OVER));
+    MenuSetup_Run(1);
     CHECK(!Scene_IsOpen(SCENE_GAME_OVER));
     CHECK(Scene_IsOpen(SCENE_GAMEPLAY));
-    CHECK(g_Gameplay->timer.current < 10);
+    CHECK_EQ_INT(g_Gameplay->timer.current, 1);
     CHECK_EQ_INT(g_Session->player.lives, 2);
     CHECK_EQ_INT(g_Session->player.continues, 0);
     MenuSetup_Stop();
