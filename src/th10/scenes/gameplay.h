@@ -22,10 +22,11 @@ typedef struct {
 extern const GAMEPLAY *const g_Gameplay;
 
 // Runs the stage at calc priority 10. From its 30th calc on, outside demos,
-// the menu button opens the pause, which freezes the stage. A player out of
-// lives freezes it too, and the scene driver then opens the game over. A
-// next stage starts at its 30th calc: until then, the stage before it
-// fades out and its player and lasers play on, and the pause stays closed.
+// the menu button opens the pause, which freezes the stage but for the
+// score shown, which climbs on. A player out of lives freezes it too, and
+// the scene driver then opens the game over. A next stage starts at its
+// 30th calc: until then, the stage before it fades out and its player and
+// lasers play on, and the pause stays closed.
 // Its end shows ascii.anm's loading sprite on the way to a next stage or
 // the title. Its begin loads the stage in
 // sequence, as the original's loading thread does: a new game's counters,

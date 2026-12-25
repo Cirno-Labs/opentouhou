@@ -283,6 +283,11 @@ void Gui_StepPanel(const int32_t score)
     M_StepScore(score);
 }
 
+void Gui_StepScore(const int32_t score)
+{
+    M_StepScore(score);
+}
+
 void Gui_ShowNinthDigit(const bool high)
 {
     GUI_SCORE_ROW *const row = high ? &m_Draw.high : &m_Draw.score;

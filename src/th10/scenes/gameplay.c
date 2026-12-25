@@ -224,6 +224,10 @@ static CHAIN_STATUS M_Update(void)
         Scene_Notify(SCENE_EVENT_PAUSE);
     }
     if (Scene_IsOpen(SCENE_PAUSE)) {
+        // The original's game calc climbs the score shown while paused,
+        // and shows it (0x00417040).
+        Gui_UpdateScore();
+        Gui_StepScore(g_Gui->displayed_score);
         return CHAIN_STOP;
     }
     const int32_t frame = m_Gameplay.timer.current;
