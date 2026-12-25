@@ -345,6 +345,8 @@ TEST(a_ranking_score_takes_a_name_after_the_ending)
     CHECK(g_Progress->settings.bgm_heard[17]);
     MenuSetup_Run(6);
     CHECK_EQ_INT(g_Menu->phase, SCORES_NAME_WAIT);
+    // Nothing shows until the wait passes.
+    CHECK(M_FindAscii(48.0f, 160.0f) == nullptr);
     MenuSetup_Run(1);
     CHECK_EQ_INT(g_Menu->phase, SCORES_NAME_EDIT);
     // The rows as the player data screen's, outside the play area
@@ -363,6 +365,7 @@ TEST(a_ranking_score_takes_a_name_after_the_ending)
     MenuSetup_Press(m_Shoot);
     // Then 6 calcs to close, and the replay save a calc later.
     CHECK_EQ_INT(g_Menu->phase, SCORES_NAME_LEAVE);
+    CHECK(M_FindAscii(48.0f, 160.0f) == nullptr);
     MenuSetup_Run(4);
     CHECK(Scene_IsOpen(SCENE_SCORE_ENTRY));
     MenuSetup_Run(1);
@@ -372,8 +375,10 @@ TEST(a_ranking_score_takes_a_name_after_the_ending)
     MenuSetup_Run(1);
     CHECK(Scene_IsOpen(SCENE_REPLAY_SAVE));
     CHECK_EQ_INT(g_Menu->phase, SCORES_SAVE_PHASE_WAIT);
+    CHECK(M_FindAscii(58.0f, 80.0f) == nullptr);
     MenuSetup_Run(7);
     CHECK_EQ_INT(g_Menu->phase, SCORES_SAVE_PHASE_SLOTS);
+    CHECK(M_FindAscii(58.0f, 80.0f) != nullptr);
     CHECK(!Scene_IsOpen(SCENE_ENDING));
     CHECK(Scene_IsOpen(SCENE_TITLE));
     const SCORE_RECORD *const record = Progress_GetRecord(CHARACTER_REIMU, 0);

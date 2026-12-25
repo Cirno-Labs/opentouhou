@@ -173,10 +173,14 @@ static void M_DrawName(const VEC3 pos, const VEC3 grid_pos)
 
 // Queues the name entry over the title, as the original's (0x00433230):
 // the rows of the run's list in the player data screen's form, the run's
-// white and the others dark, then the name and the grid.
+// white and the others dark, then the name and the grid. Like the
+// original, it shows nothing while the screen opens or leaves.
 static void M_DrawTitleEntry(void)
 {
     const SCORES_BOARD *const board = g_ScoresBoard;
+    if (g_Menu->phase != SCORES_NAME_EDIT) {
+        return;
+    }
     Ascii_SetShadow(true);
     M_DrawRows(board->run_list, board->entry);
     const float name_y = M_ROW_Y + (float)board->entry * M_ROW_HEIGHT;
@@ -282,7 +286,8 @@ static void M_DrawSlots(void)
 }
 
 // Queues the name and the grid, and the row of the run that the replay
-// holds, in the slot's place, which slides to the play area's middle.
+// holds, in the slot's place, which slides to the play area's middle by
+// whole calcs of the save's own count, as the original's (0x00422660).
 static void M_DrawSaveName(void)
 {
     const SCORES_BOARD *const board = g_ScoresBoard;
@@ -332,15 +337,17 @@ static void M_DrawTitleSlots(void)
 }
 
 // Queues the row of the cleared run in the slot's place, which slides to
-// the middle of the screen, then, once there, the name and the grid.
+// the middle of the screen by the phase's timer, which the title already
+// stepped in this calc, then, once there, the name and the grid.
 static void M_DrawTitleName(void)
 {
     const SCORES_BOARD *const board = g_ScoresBoard;
     const int32_t slot = board->slot.selection;
+    const float left = (float)M_SLIDE_CALCS - g_Menu->timer.elapsed;
+    const bool sliding = left > 0.0f;
     VEC3 pos = { M_TITLE_SLOTS_X, M_TITLE_NAME_Y, 0.0f };
-    if (board->frames < M_SLIDE_CALCS) {
+    if (sliding) {
         const float settled = M_TITLE_SLOTS_Y + (float)slot * M_SLOT_HEIGHT;
-        const float left = (float)(M_SLIDE_CALCS - board->frames);
         pos.y += left * (settled - M_TITLE_NAME_Y) * 0.1f;
     }
     const time_t date = Saves_GetDate();
@@ -353,7 +360,7 @@ static void M_DrawTitleName(void)
         M_GetShotName(g_Session->run.character, g_Session->run.shot_type),
         M_GetDifficultyName(g_Session->run.difficulty),
         M_GetShortStageName(cleared), 0.0);
-    if (board->frames < M_SLIDE_CALCS) {
+    if (sliding) {
         return;
     }
     Ascii_SetColor(COLOR_WHITE);
@@ -361,28 +368,40 @@ static void M_DrawTitleName(void)
     M_DrawName((VEC3) { M_TITLE_NAME_X, M_TITLE_NAME_Y, 0.0f }, grid_pos);
 }
 
-void Scores_DrawReplaySave(void)
+// Queues the replay save over the title by the title's phase, as the
+// original's (0x00433b30): nothing while it waits or leaves.
+static void M_DrawTitleSave(void)
+{
+    const int32_t phase = g_Menu->phase;
+    if (phase == SCORES_SAVE_PHASE_SLOTS) {
+        Ascii_SetShadow(true);
+        M_DrawTitleSlots();
+        Ascii_SetShadow(false);
+    } else if (phase == SCORES_SAVE_PHASE_NAME) {
+        M_DrawTitleName();
+    }
+}
+
+// Queues the replay save over the game over by its step; it leaves at
+// once, with no step of its own.
+static void M_DrawGameOverSave(void)
 {
     const SCORES_BOARD *const board = g_ScoresBoard;
-    if (board->save_step == SCORES_SAVE_LEAVE) {
-        return;
-    }
-    if (board->over_title) {
-        Ascii_SetShadow(board->save_step == SCORES_SAVE_SLOTS);
-        if (board->save_step == SCORES_SAVE_SLOTS) {
-            M_DrawTitleSlots();
-        } else {
-            M_DrawTitleName();
-        }
-        Ascii_SetShadow(false);
+    Ascii_SetInPlayArea(true);
+    if (board->save_step == SCORES_SAVE_SLOTS) {
+        M_DrawSlots();
     } else {
-        Ascii_SetInPlayArea(true);
-        if (board->save_step == SCORES_SAVE_SLOTS) {
-            M_DrawSlots();
-        } else {
-            M_DrawSaveName();
-        }
-        Ascii_SetInPlayArea(false);
+        M_DrawSaveName();
+    }
+    Ascii_SetInPlayArea(false);
+}
+
+void Scores_DrawReplaySave(void)
+{
+    if (g_ScoresBoard->over_title) {
+        M_DrawTitleSave();
+    } else {
+        M_DrawGameOverSave();
     }
     Ascii_SetColor(COLOR_WHITE);
 }
