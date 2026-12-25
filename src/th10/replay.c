@@ -8,6 +8,7 @@
 #include "th10/settings.h"
 #include "th10/strings.h"
 
+#include "core/base/assert.h"
 #include "core/base/color.h"
 #include "core/base/cp932.h"
 #include "core/base/hook.h"
@@ -687,12 +688,27 @@ static void M_StartRecordedStage(M_RECORDING *const recording)
     recording->recording = true;
 }
 
-// Holds a replay being played: its file and the stage being played, from
-// the stage's first calc on.
+// Which stage's inputs a playback plays. A stage records the calcs after
+// its clear until the next stage's calc 30, where the original's
+// Replay::FinishStage (0x0042A450) moves playback on, so a next stage plays
+// the inputs left in the cleared one until then. The port moves on at
+// Replay_StartStage, which the gameplay calc runs in that same calc,
+// ahead of M_Play: from the registration until then the cursor walks on
+// through the cleared stage's inputs and the frame, which paces the frame
+// rate samples and skip, counts on from the cleared stage, as the
+// original's do; the switch's calc plays the next stage's first input.
+typedef enum {
+    M_PLAYBACK_NO_STAGE, // no stage plays yet: the buttons stay released
+    M_PLAYBACK_CLEARED, // the cleared stage's last inputs play on
+    M_PLAYBACK_PLAYING, // the stage plays from its start
+} M_PLAYBACK_STATE;
+
+// Holds a replay being played: its file and the stage whose inputs play.
 typedef struct {
     REPLAY_FILE *file;
-    int32_t slot; // the stage being played, or -1
-    int32_t frame; // the calcs since the registration or the stage start
+    M_PLAYBACK_STATE state;
+    int32_t slot; // the stage whose inputs play, but with no stage
+    int32_t frame; // the calcs since the playback or the last stage started
     int32_t cursor; // the next input record of the stage
     int32_t fps_cursor; // the frame rate sample shown
     uint8_t fps; // the recorded frame rate shown
@@ -708,8 +724,9 @@ static const VEC3 m_FpsPos = { 383.0f, 450.0f, 0.0f };
 static CHAIN_STATUS M_Play(void *const arg)
 {
     M_PLAYBACK *const playback = arg;
-    const REPLAY_STAGE *const stage =
-        playback->slot >= 0 ? &playback->file->stages[playback->slot] : nullptr;
+    const REPLAY_STAGE *const stage = playback->state != M_PLAYBACK_NO_STAGE
+        ? &playback->file->stages[playback->slot]
+        : nullptr;
     if (stage != nullptr && playback->cursor < stage->input_count) {
         // The original reads on past the data; the port reads no buttons
         // there.
@@ -735,13 +752,13 @@ static CHAIN_STATUS M_Play(void *const arg)
 }
 
 // Runs the chain again from its start on 3 calcs of 4 while skip is held.
-// Neither this nor M_DrawFps runs between the registration and the stage
-// start: the original pauses both from a cleared stage's end until the
-// next stage's 30th calc (0x00417C80, 0x0042A450).
+// Neither this nor M_DrawFps runs before the stage plays: the original
+// pauses both from a cleared stage's end until the next stage's 30th calc
+// (0x00417C80, 0x0042A450).
 static CHAIN_STATUS M_Skip(void *const arg)
 {
     const M_PLAYBACK *const playback = arg;
-    if (playback->slot < 0) {
+    if (playback->state != M_PLAYBACK_PLAYING) {
         return CHAIN_CONTINUE;
     }
     if ((g_Buttons->word & BUTTONS_MASK_skip) != 0
@@ -755,7 +772,7 @@ static CHAIN_STATUS M_Skip(void *const arg)
 static CHAIN_STATUS M_DrawFps(void *const arg)
 {
     const M_PLAYBACK *const playback = arg;
-    if (playback->slot < 0) {
+    if (playback->state != M_PLAYBACK_PLAYING) {
         return CHAIN_CONTINUE;
     }
     if (playback->fps < M_FPS_LOW) {
@@ -793,7 +810,7 @@ static RESULT M_StartPlayback(const char *const path)
     MUST(result, "%s", path);
     M_PLAYBACK *const playback = Mem_AllocZ(sizeof(M_PLAYBACK));
     playback->file = file;
-    playback->slot = -1;
+    playback->state = M_PLAYBACK_NO_STAGE;
     Chain_InitElem(&playback->calc, M_Play, playback);
     playback->calc.deleted = M_PlaybackDeleted;
     Chain_InitElem(&playback->skip, M_Skip, playback);
@@ -822,10 +839,17 @@ static void M_PutStageState(
     session->player.extends = M_I32At(record, M_STAGE_EXTENDS);
 }
 
-// Puts the state of the session's stage in the replay into the game.
+// Puts the state of the session's stage in the replay into the game. A
+// stage reached by a clear plays the cleared stage's last inputs until it
+// starts. stage_cleared holds only then: the gameplay scene clears it on
+// every other start, a retry, a continue and a new run among them, and
+// discards the playback with the stage, as the original's gameplay end
+// clears the flag and frees its replay but on a next stage (0x00417C80).
 static RESULT M_PlayStage(M_PLAYBACK *const playback)
 {
-    playback->slot = -1;
+    const bool cleared = g_Session->run.stage_cleared;
+    ASSERT(!cleared || playback->state == M_PLAYBACK_PLAYING);
+    playback->state = cleared ? M_PLAYBACK_CLEARED : M_PLAYBACK_NO_STAGE;
     const int32_t number = g_Session->run.stage;
     FAIL_IF(
         number < 0 || number >= REPLAY_STAGE_SLOTS, "no replay stage %d",
@@ -887,6 +911,7 @@ void Replay_StartStage(void)
     if (playback == nullptr) {
         return;
     }
+    playback->state = M_PLAYBACK_PLAYING;
     playback->slot = g_Session->run.stage;
     M_RestorePlayer(playback->file->stages[playback->slot].record);
     playback->frame = 0;
@@ -897,7 +922,7 @@ void Replay_StartStage(void)
 bool Replay_HasPlayedStage(void)
 {
     const M_PLAYBACK *const playback = m_Playback;
-    return playback != nullptr && playback->slot >= 0
+    return playback != nullptr && playback->state == M_PLAYBACK_PLAYING
         && playback->cursor
         >= playback->file->stages[playback->slot].input_count;
 }

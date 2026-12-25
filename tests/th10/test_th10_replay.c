@@ -808,3 +808,84 @@ TEST(skip_held_runs_four_calcs_a_frame_of_playback)
     Anm_Shutdown();
     Chain_Shutdown();
 }
+
+TEST(a_next_stage_plays_the_cleared_stages_last_inputs)
+{
+    Chain_Init();
+    // A played stage start spawns the player's option sprites.
+    Anm_Init(&g_HeapAllocator);
+    Session_Reset();
+    Session_SetStage(STAGE_1);
+    Session_StartGame(0, 0);
+    // Stage 1 records the calcs after its clear too, stage 2 its own.
+    const uint16_t words[] = {
+        BUTTONS_MASK_shoot, BUTTONS_MASK_left, BUTTONS_MASK_right,
+        BUTTONS_MASK_up,    BUTTONS_MASK_down, BUTTONS_MASK_focus,
+    };
+    CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
+    Replay_StartStage();
+    for (size_t i = 0; i < ARRAY_SIZE(words); i++) {
+        M_RunCalc(words[i]);
+    }
+    Session_SetStage(STAGE_2);
+    CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
+    Replay_StartStage();
+    for (int32_t i = 0; i < 3; i++) {
+        M_RunCalc(BUTTONS_MASK_bomb);
+    }
+    const REPLAY_SAVE_INFO info = { .name = "CLEARED" };
+    size_t size = 0;
+    uint8_t *const data = M_Save(&info, &size);
+    Replay_Discard();
+    ReplayFiles_Add(M_ROUND_TRIP_PATH, Mem_Dup(data, size), size);
+    Allocator_Free(&g_HeapAllocator, data, size);
+
+    // The first stage plays no inputs until it starts, then 2 of its own.
+    Session_Reset();
+    Session_SetStage(STAGE_1);
+    Session_StartGame(0, 0);
+    CHECK(Result_Log(
+        Replay_Register(REPLAY_PLAY, M_ROUND_TRIP_PATH), LOG_LEVEL_ERROR));
+    M_RunCalc(BUTTONS_MASK_shoot);
+    CHECK_EQ_INT(g_PlayButtons->word, 0);
+    Replay_StartStage();
+    M_RunCalc(0);
+    CHECK_EQ_INT(g_PlayButtons->word, words[0]);
+    M_RunCalc(0);
+    CHECK_EQ_INT(g_PlayButtons->word, words[1]);
+
+    // The cleared stage's last inputs play on into stage 2, one a calc
+    // with skip held, without the frame rate, and stage 1's end does not
+    // end the replay.
+    Session_SetStageCleared(true);
+    Session_SetStage(STAGE_2);
+    CHECK(Result_Log(
+        Replay_Register(REPLAY_PLAY, M_ROUND_TRIP_PATH), LOG_LEVEL_ERROR));
+    const int32_t strings = g_AsciiText->string_count;
+    Chain_RunDraw();
+    CHECK_EQ_INT(g_AsciiText->string_count, strings);
+    for (size_t i = 2; i < ARRAY_SIZE(words); i++) {
+        M_RunCalc(BUTTONS_MASK_skip);
+        CHECK_EQ_INT(g_PlayButtons->word, words[i]);
+        CHECK(!Replay_HasPlayedStage());
+    }
+    M_RunCalc(0);
+    CHECK_EQ_INT(g_PlayButtons->word, 0);
+    CHECK(!Replay_HasPlayedStage());
+
+    // Stage 2's start plays its own inputs and shows the frame rate.
+    Replay_StartStage();
+    Chain_RunDraw();
+    CHECK_EQ_INT(g_AsciiText->string_count, strings + 1);
+    for (int32_t i = 0; i < 3; i++) {
+        CHECK(!Replay_HasPlayedStage());
+        M_RunCalc(0);
+        CHECK_EQ_INT(g_PlayButtons->word, BUTTONS_MASK_bomb);
+    }
+    CHECK(Replay_HasPlayedStage());
+    Session_SetStageCleared(false);
+    Replay_Discard();
+    ReplayFiles_Clear();
+    Anm_Shutdown();
+    Chain_Shutdown();
+}
