@@ -12,6 +12,8 @@
 #include "th01/strings.h"
 #include "th01/wait.h"
 
+#include "core/base/utils.h"
+
 #include <string.h>
 
 // One fullwidth letter of the table in UTF-8, and its NUL.
@@ -77,6 +79,18 @@ static const STRING m_Headers[] = {
     STRING_NAME_ENTRY_HEADER_STAGE,
 };
 
+// The strings that show the route marks a high score stores.
+static const struct {
+    const char *mark;
+    STRING text;
+} m_Routes[] = {
+    { SCORE_ROUTE_SHRINE, STRING_NAME_ENTRY_ROUTE_SHRINE },
+    { SCORE_ROUTE_MAKAI, STRING_NAME_ENTRY_ROUTE_MAKAI },
+    { SCORE_ROUTE_JIGOKU, STRING_NAME_ENTRY_ROUTE_JIGOKU },
+    { SCORE_ROUTE_CLEAR, STRING_NAME_ENTRY_ROUTE_CLEAR },
+    { SCORE_ROUTE_NONE, STRING_NAME_ENTRY_ROUTE_NONE },
+};
+
 static const char m_Digits[][M_LETTER_SIZE] = {
     "０", "１", "２", "３", "４", "５", "６", "７", "８", "９",
 };
@@ -124,6 +138,33 @@ static void M_TableText(
         .clear_background = clear,
     };
     Draw_Text(&m_Assets->font, text, left, top, color, &style);
+}
+
+// The style of the table's cells, which M_TableWidth measures.
+static const DRAW_TEXT_STYLE m_Bold = { .weight = DRAW_TEXT_BOLD };
+
+static int32_t M_TableWidth(const char *const text)
+{
+    return Draw_MeasureText(&m_Assets->font, text, &m_Bold);
+}
+
+// Returns the text that shows a stored name: the default name's string for
+// the default name, which no entry can type, and the name itself otherwise.
+static const char *M_NameText(const char *const name)
+{
+    return strcmp(name, SCORE_DEFAULT_NAME) == 0
+        ? g_Strings[STRING_NAME_ENTRY_DEFAULT_NAME]
+        : name;
+}
+
+static const char *M_RouteText(const char *const route)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(m_Routes); i++) {
+        if (strcmp(route, m_Routes[i].mark) == 0) {
+            return g_Strings[m_Routes[i].text];
+        }
+    }
+    return route;
 }
 
 static void M_EntryScore(
@@ -202,9 +243,12 @@ static void M_Initial(void)
             g_Strings[m_Places[i]], 32, top, color, DRAW_TEXT_BOLD, false,
             false);
         M_TableText(
-            i == m_NameEntry.place ? "＿＿＿＿＿＿＿＿" : e->name, 144, top,
-            color, DRAW_TEXT_BOLD, false, false);
+            i == m_NameEntry.place ? "＿＿＿＿＿＿＿＿" : M_NameText(e->name),
+            144, top, color, DRAW_TEXT_BOLD, false, false);
         M_EntryScore(e->score, 7, 352, top, color, DRAW_TEXT_BLACK);
+        // The dash follows the stage, two cells or a wider string, and the
+        // route follows the dash.
+        int32_t dash_left = 560;
         if (e->stage < 40) {
             M_EntryScore(e->stage, 2, 528, top, color, DRAW_TEXT_BOLD);
         } else if (
@@ -213,12 +257,15 @@ static void M_Initial(void)
             const STRING route = e->stage == SCORE_STAGE_MAKAI_CLEAR
                 ? STRING_NAME_ENTRY_STAGE_MAKAI
                 : STRING_NAME_ENTRY_STAGE_JIGOKU;
-            M_TableText(
-                g_Strings[route], 528, top, color, DRAW_TEXT_BOLD, false,
-                false);
+            const char *const stage = g_Strings[route];
+            M_TableText(stage, 528, top, color, DRAW_TEXT_BOLD, false, false);
+            dash_left = MAX(dash_left, 528 + M_TableWidth(stage));
         }
-        M_TableText("－", 560, top, color, DRAW_TEXT_BOLD, false, false);
-        M_TableText(e->route, 576, top, color, DRAW_TEXT_BOLD, false, false);
+        M_TableText("－", dash_left, top, color, DRAW_TEXT_BOLD, false, false);
+        const int32_t route_left = dash_left + M_TableWidth("－");
+        M_TableText(
+            M_RouteText(e->route), route_left, top, color, DRAW_TEXT_BOLD,
+            false, false);
     }
     Input_ClearGame();
     if (m_NameEntry.place == HIGH_SCORE_LIST_SIZE) {
@@ -497,10 +544,10 @@ static void M_BeginGameover(void)
     strcpy(
         entry.route,
         g_Session->stage_id < 5 //
-            ? "社"
+            ? SCORE_ROUTE_SHRINE
             : g_Session->route == SESSION_ROUTE_MAKAI //
-                ? "魔"
-                : "地");
+                ? SCORE_ROUTE_MAKAI
+                : SCORE_ROUTE_JIGOKU);
     const int32_t difficulty = g_Session->settings.difficulty;
     M_BeginEntry(
         &g_Assets->name_entry, NAME_ENTRY_GAMEOVER, difficulty, &entry);
@@ -512,7 +559,7 @@ static void M_BeginEnding(void)
     const int16_t stage = result->route == SESSION_END_MAKAI
         ? SCORE_STAGE_MAKAI_CLEAR
         : SCORE_STAGE_JIGOKU_CLEAR;
-    HIGH_SCORE entry = { .stage = stage, .route = "完" };
+    HIGH_SCORE entry = { .stage = stage, .route = SCORE_ROUTE_CLEAR };
     memcpy(&entry.score, &result->score, sizeof(entry.score));
     M_BeginEntry(
         &g_Assets->name_entry, NAME_ENTRY_ENDING, result->difficulty, &entry);

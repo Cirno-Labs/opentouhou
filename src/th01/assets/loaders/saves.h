@@ -12,6 +12,15 @@
 #define SCORE_NAME_SIZE 65
 #define SCORE_FILE_SIZE 247
 
+// The bytes that a high score stores for its default name and its route
+// marks, which the name entry shows through strings.
+#define SCORE_DEFAULT_NAME "東方★靈異伝　　"
+#define SCORE_ROUTE_SHRINE "社"
+#define SCORE_ROUTE_MAKAI "魔"
+#define SCORE_ROUTE_JIGOKU "地"
+#define SCORE_ROUTE_CLEAR "完"
+#define SCORE_ROUTE_NONE "無"
+
 // Names the stage values that mark a cleared run in a high score.
 typedef enum {
     SCORE_STAGE_MAKAI_CLEAR = 50,
