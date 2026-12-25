@@ -119,16 +119,17 @@ static void M_SetRingTime(const int32_t script, const int32_t frames)
     }
 }
 
-// Draws the name into the banner's name sprite: the engine config's,
-// placed by its width, or else the card's own, converted from Shift-JIS.
-static void M_ShowName(void)
+// Draws the name into the banner's name sprite: the engine config's for
+// the card or base, placed by its width, or else the card's own,
+// converted from Shift-JIS.
+static void M_ShowName(const int32_t base)
 {
     ANM_VM *const vm = Anm_Find(m_Card.banners[1]);
     if (vm == nullptr) {
         return;
     }
     const char *const translated =
-        EngineConfig_GetSpellName(m_Card.card, nullptr);
+        EngineConfig_GetSpellName(m_Card.card, base, nullptr);
     if (translated != nullptr) {
         Result_Ignore(Anm_RenderTextRightAlignedByWidth(
             vm, M_NAME_COLOR, "%s", translated));
@@ -340,7 +341,8 @@ void SpellCard_Remove(void)
 }
 
 void SpellCard_Start(
-    const int32_t card, const char *const name, const int32_t frames)
+    const int32_t card, const int32_t base, const char *const name,
+    const int32_t frames)
 {
     ASSERT(card >= 0 && card < SPELL_CARD_COUNT);
     const ENEMY *const boss = g_EnemyPool->bosses[0];
@@ -371,7 +373,7 @@ void SpellCard_Start(
     m_Card.banners[0] = M_Spawn(ASCII_SLOT, M_BAR_SCRIPT);
     m_Card.banners[1] = M_Spawn(M_TEXT_SLOT, M_NAME_SCRIPT);
     m_Card.banners[2] = M_Spawn(ASCII_SLOT, M_BONUS_BAR_SCRIPT);
-    M_ShowName();
+    M_ShowName(base);
     Sound_PlayEffect(SOUND_EFFECT_CARD);
     m_Card.ring = M_Spawn(BULLET_ANM_SLOT, M_RING_SCRIPT);
     m_Card.ring_pos = boss->final.pos;

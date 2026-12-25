@@ -38,8 +38,10 @@ void EngineConfig_Free(void)
 }
 
 const char *EngineConfig_GetSpellName(
-    const int32_t card, const char *const original)
+    const int32_t card, const int32_t base, const char *const original)
 {
+    const char *const base_name = EngineText_Get(
+        m_Config.text.spell_names, ENGINE_CONFIG_SPELL_COUNT, base, original);
     return EngineText_Get(
-        m_Config.text.spell_names, ENGINE_CONFIG_SPELL_COUNT, card, original);
+        m_Config.text.spell_names, ENGINE_CONFIG_SPELL_COUNT, card, base_name);
 }

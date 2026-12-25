@@ -197,7 +197,8 @@ static char *M_HistoryName(const SPELL_CARD_HISTORY *const card)
 // bytes, of CP932 for met's. Mem_Free releases it.
 static char *M_CardName(const int32_t card, const SPELL_CARD_HISTORY *const met)
 {
-    const char *const translated = EngineConfig_GetSpellName(card, nullptr);
+    const char *const translated =
+        EngineConfig_GetSpellName(card, card, nullptr);
     if (translated != nullptr) {
         const size_t length = strlen(translated);
         const size_t width = MAX(length, (size_t)M_CARD_NAME_WIDTH);
