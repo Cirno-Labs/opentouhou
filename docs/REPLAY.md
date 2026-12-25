@@ -91,6 +91,32 @@ offline: the run configuration names local folders, and the launcher
 never starts thcrap's updater. Cases with mods carry the suffix `_en`
 for the English translation.
 
+thpatch's patches still change upstream, so a case with mods replays
+only against the thpatch tree that it was captured against. The cases
+pin it in `thpatch-mirror.txt`, beside their `patches/` folder: the
+commit of the thpatch mirror, which the file names, and for each patch
+that a case loads from thpatch a hash of its folder's files, each
+file's path and sha256. Every capture and replay with mods finds the
+file beside the nearest `patches/` folder above the case, refuses to
+run without it, hashes the pinned patches of its load order as `--patches`
+resolves them, and refuses to run when one differs, naming the pinned
+commit and the folder. Patches that the file does not list, such as the
+cases' own `patches/opentouhou/`, are not checked. A case outside the
+cases, such as a copy, is not checked either, unless `--thpatch-mirror`
+or `$OPENTOUHOU_THPATCH_MIRROR` names the file. The mirror needs no
+git: a plain copy of the pinned commit's tree does. `tools/harness
+check-patches CASE...` checks cases alone, and `compare_retail/remote`
+runs it on the WSL side before it stages the patches for Windows. To
+move the pin, check out the new commit in the mirror and write the file
+again with
+
+    tools/harness thpatch-mirror ../opentouhou-cases --commit COMMIT \
+        --pin-root ~/thpatch --patches ../opentouhou-cases/patches:$HOME/thpatch
+
+then capture again every `_en` case whose patches the new commit
+changes, as the diff of the two files shows, in the same commit of the
+cases.
+
 `tools/harness capture --rpy` captures a case that plays one of the game's own
 replay files: it stages the file at the slot that `replay/GAME/rpy.ini`
 names and plays the input script that it names, which selects the slot
