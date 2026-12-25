@@ -2,6 +2,7 @@
 
 #include "th10/buttons.h"
 #include "th10/enemy/ecl/file.h"
+#include "th10/enemy/pool.h"
 #include "th10/engine_config.h"
 #include "th10/game_time.h"
 #include "th10/gui/draw.h"
@@ -593,6 +594,14 @@ void Gui_SetProgress(const int32_t progress)
 bool Gui_IsMsgRunning(void)
 {
     return m_Gui.msg.script != nullptr;
+}
+
+bool Gui_ShowsPlayerGauge(void)
+{
+    if (g_EnemyPool->bosses[0] != nullptr || Gui_IsMsgRunning()) {
+        return false;
+    }
+    return !Scene_IsOpen(SCENE_PAUSE) && !Scene_IsOpen(SCENE_GAME_OVER);
 }
 
 static void M_RunMsg(GUI_RESULT *const result)

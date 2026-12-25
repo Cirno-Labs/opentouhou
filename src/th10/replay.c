@@ -66,6 +66,7 @@
 #define M_SUMMARY_DATE 0xc
 #define M_SUMMARY_CONFIG 0x14
 #define M_CONFIG_SIZE 0x34
+#define M_CONFIG_FLAGS 0x30
 #define M_SUMMARY_SCORE 0x10
 #define M_SUMMARY_SLOWDOWN 0x48
 #define M_SUMMARY_STAGE_COUNT 0x4c
@@ -129,6 +130,8 @@ static void M_ReadSummary(REPLAY_FILE *const file)
     file->difficulty = M_I32At(body, M_SUMMARY_DIFFICULTY);
     file->last_stage = M_I32At(body, M_SUMMARY_LAST_STAGE);
     file->continues = M_I32At(body, M_SUMMARY_CONTINUES);
+    const size_t flags_at = M_SUMMARY_CONFIG + M_CONFIG_FLAGS;
+    file->config_flags = (uint32_t)M_I32At(body, flags_at);
 }
 
 static RESULT M_ReadStages(REPLAY_FILE *const file)
@@ -717,6 +720,10 @@ typedef struct {
     int32_t cursor; // the next input record of the stage
     int32_t fps_cursor; // the frame rate sample shown
     uint8_t fps; // the recorded frame rate shown
+    // Holds whether the game runs on the replay's configuration: only the
+    // stage that started playback does, as each later stage's game takes
+    // the game's own back (0x00417A60).
+    bool replay_config;
     CHAIN_ELEM calc;
     CHAIN_ELEM skip;
     CHAIN_ELEM draw;
@@ -816,6 +823,7 @@ static RESULT M_StartPlayback(const char *const path)
     M_PLAYBACK *const playback = Mem_AllocZ(sizeof(M_PLAYBACK));
     playback->file = file;
     playback->inputs = M_INPUTS_NONE;
+    playback->replay_config = true;
     Chain_InitElem(&playback->calc, M_Play, playback);
     playback->calc.deleted = M_PlaybackDeleted;
     Chain_InitElem(&playback->skip, M_Skip, playback);
@@ -880,6 +888,12 @@ RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
     if (m_Recording == nullptr && m_Playback == nullptr) {
         Buttons_ClearPlay();
         MUST(mode == REPLAY_PLAY ? M_StartPlayback(path) : M_StartRecording());
+    } else if (m_Playback != nullptr) {
+        // Only a cleared stage registers again over playback: a replay
+        // has no retry and leaves on its last life. The next stage's game
+        // takes the game's configuration back (0x00417A60) and keeps the
+        // replay manager.
+        m_Playback->replay_config = false;
     }
     if (m_Playback != nullptr) {
         return M_PlayStage(m_Playback);
@@ -903,6 +917,16 @@ void Replay_PutStage(const REPLAY_FILE *const file)
     Session_Restore(&session);
     Random_Seed(stage->rng_seed);
     M_RestorePlayer(record);
+}
+
+bool Replay_ShowsPlayerFaithGauge(void)
+{
+    const M_PLAYBACK *const playback = m_Playback;
+    if (playback == nullptr || !playback->replay_config) {
+        return false;
+    }
+    const uint32_t flags = playback->file->config_flags;
+    return (flags & REPLAY_CONFIG_PLAYER_FAITH_GAUGE) != 0;
 }
 
 void Replay_StartStage(void)

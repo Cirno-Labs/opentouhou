@@ -637,6 +637,8 @@ TEST(a_saved_recording_plays_back_its_start_and_inputs)
     CHECK_EQ_INT(g_Random->seed, seed);
     CHECK_EQ_INT(g_Random->generated, 0);
     CHECK(!Replay_HasPlayedStage());
+    // The port's configuration keeps the faith gauge off the player.
+    CHECK(!Replay_ShowsPlayerFaithGauge());
     const PLAYER_SNAPSHOT moved = { .pos = { 100, 200 } };
     Player_RestoreSnapshot(&moved);
     // The stage start puts the player back where the recording kept it,
@@ -674,6 +676,41 @@ TEST(a_saved_recording_plays_back_its_start_and_inputs)
     Replay_Discard();
     ReplayFiles_Clear();
     Anm_Shutdown();
+    Chain_Shutdown();
+}
+
+TEST(the_stage_starting_a_flagged_replay_shows_the_player_faith_gauge)
+{
+    Chain_Init();
+    Session_Reset();
+    M_StartBody("Gauge", 2);
+    M_PutI32(m_Body.body + 0x44, 0x180);
+    M_AddStage(STAGE_1, 0, 2, 0);
+    M_AddStage(STAGE_2, 0, 2, 0);
+    size_t size = 0;
+    uint8_t *const data = M_Build(0x72303174, 5, &size);
+    ReplayFiles_Add(M_ROUND_TRIP_PATH, Mem_Dup(data, size), size);
+    REPLAY_FILE *file = nullptr;
+    CHECK(Result_Log(M_LoadBuffer(data, size, &file), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(file->config_flags, 0x180);
+    Replay_Free(file);
+    Allocator_Free(&g_HeapAllocator, data, size);
+    CHECK(!Replay_ShowsPlayerFaithGauge());
+    CHECK(Result_Log(
+        Replay_Register(REPLAY_PLAY, M_ROUND_TRIP_PATH), LOG_LEVEL_ERROR));
+    CHECK(Replay_ShowsPlayerFaithGauge());
+    // The next stage's game runs on the game's own configuration.
+    Session_SetStage(STAGE_2);
+    CHECK(Result_Log(
+        Replay_Register(REPLAY_PLAY, M_ROUND_TRIP_PATH), LOG_LEVEL_ERROR));
+    CHECK(!Replay_ShowsPlayerFaithGauge());
+    Replay_Discard();
+    CHECK(Result_Log(
+        Replay_Register(REPLAY_PLAY, M_ROUND_TRIP_PATH), LOG_LEVEL_ERROR));
+    CHECK(Replay_ShowsPlayerFaithGauge());
+    Replay_Discard();
+    CHECK(!Replay_ShowsPlayerFaithGauge());
+    ReplayFiles_Clear();
     Chain_Shutdown();
 }
 

@@ -174,6 +174,10 @@ void Gui_SetProgress(int32_t progress);
 // Returns whether a dialogue script runs.
 bool Gui_IsMsgRunning(void);
 
+// Returns whether the faith gauge over the player may show: no boss is
+// up, no dialogue runs and no menu is open over gameplay (0x00426360).
+bool Gui_ShowsPlayerGauge(void);
+
 // Shows the full power banner in place of the last banner.
 void Gui_ShowFullPowerBanner(void);
 
