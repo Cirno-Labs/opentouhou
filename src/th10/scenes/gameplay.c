@@ -342,14 +342,17 @@ static void M_End(const SCENE to)
     M_EndStage();
     if (cleared) {
         Ascii_StartLoadingSprite(M_LOADING_SCRIPT, m_LoadingPos);
-        // The original ends the stage in a calc of its own, which runs the
-        // background and the sprites, the loading sprite and the player's
-        // among them, once more before the next stage's first calc; here
+        // The original ends the stage in a calc of its own, before the next
+        // stage's first, which runs what the stage keeps in their order:
+        // the sprites, the loading sprite among them, the replay, which
+        // plays or records one input, the background, the player, who
+        // moves, and the primary sprites (0x0041FF80, 0x00417C80); here
         // both are one calc.
-        Stage_Step();
         Anm_UpdateSecondary();
+        Replay_Step();
+        Stage_Step();
+        Player_Update();
         Anm_UpdatePrimary();
-        Player_StepSprite();
     }
     // The original's game shows it on its way to the title too, whose
     // calc runs it at once: the switch comes first in the calc there.

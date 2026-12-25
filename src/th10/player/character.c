@@ -610,11 +610,6 @@ void Player_StartStage(void)
     Anm_Remove(&player->focus_vm);
 }
 
-void Player_StepSprite(void)
-{
-    Anm_Step(&m_Player.vm);
-}
-
 void Player_TakeSnapshot(PLAYER_SNAPSHOT *const snapshot)
 {
     const PLAYER *const player = &m_Player;

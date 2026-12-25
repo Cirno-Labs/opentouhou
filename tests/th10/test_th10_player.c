@@ -558,22 +558,6 @@ TEST(a_next_stage_keeps_the_place_of_the_player)
     M_Teardown();
 }
 
-TEST(a_stage_end_steps_the_sprite_alone)
-{
-    M_Setup("step_sprite", 0);
-    M_Run((BUTTONS_SAMPLE) {}, 10);
-    const int32_t time = g_Player->vm.time.current;
-    const int32_t state_time = g_Player->state_timer.current;
-    const PLAYER_POINT place = g_Player->fixed_pos;
-    CHECK(time > 0);
-    Player_StepSprite();
-    CHECK_EQ_INT(g_Player->vm.time.current, time + 1);
-    CHECK_EQ_INT(g_Player->state_timer.current, state_time);
-    CHECK_EQ_INT(g_Player->fixed_pos.x, place.x);
-    CHECK_EQ_INT(g_Player->fixed_pos.y, place.y);
-    M_Teardown();
-}
-
 TEST(the_angle_from_a_point_turns_to_the_player)
 {
     M_Setup("angle_from", 0);
