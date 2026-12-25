@@ -809,7 +809,7 @@ TEST(skip_held_runs_four_calcs_a_frame_of_playback)
     Chain_Shutdown();
 }
 
-TEST(a_next_stage_plays_the_cleared_stages_last_inputs)
+TEST(a_cleared_stage_records_and_plays_its_last_inputs)
 {
     Chain_Init();
     // A played stage start spawns the player's option sprites.
@@ -817,26 +817,36 @@ TEST(a_next_stage_plays_the_cleared_stages_last_inputs)
     Session_Reset();
     Session_SetStage(STAGE_1);
     Session_StartGame(0, 0);
-    // Stage 1 records the calcs after its clear too, stage 2 its own.
+    // Stage 1 records 2 calcs, then after its clear the 4 calcs until
+    // stage 2 starts; stage 2 records its own from its start.
     const uint16_t words[] = {
         BUTTONS_MASK_shoot, BUTTONS_MASK_left, BUTTONS_MASK_right,
         BUTTONS_MASK_up,    BUTTONS_MASK_down, BUTTONS_MASK_focus,
     };
     CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
     Replay_StartStage();
-    for (size_t i = 0; i < ARRAY_SIZE(words); i++) {
-        M_RunCalc(words[i]);
-    }
+    M_RunCalc(words[0]);
+    M_RunCalc(words[1]);
+    Session_SetStageCleared(true);
     Session_SetStage(STAGE_2);
     CHECK(Result_Log(Replay_Register(REPLAY_RECORD, nullptr), LOG_LEVEL_ERROR));
+    for (size_t i = 2; i < ARRAY_SIZE(words); i++) {
+        M_RunCalc(words[i]);
+    }
     Replay_StartStage();
     for (int32_t i = 0; i < 3; i++) {
         M_RunCalc(BUTTONS_MASK_bomb);
     }
+    Session_SetStageCleared(false);
     const REPLAY_SAVE_INFO info = { .name = "CLEARED" };
     size_t size = 0;
     uint8_t *const data = M_Save(&info, &size);
     Replay_Discard();
+    REPLAY_FILE *file = nullptr;
+    CHECK(Result_Log(M_LoadBuffer(data, size, &file), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(file->stages[STAGE_1].input_count, ARRAY_SIZE(words));
+    CHECK_EQ_INT(file->stages[STAGE_2].input_count, 3);
+    Replay_Free(file);
     ReplayFiles_Add(M_ROUND_TRIP_PATH, Mem_Dup(data, size), size);
     Allocator_Free(&g_HeapAllocator, data, size);
 
