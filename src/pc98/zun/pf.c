@@ -11,8 +11,7 @@
 #define M_UTF8_NAME_SIZE 37
 #define M_RAW 0xf388
 #define M_RLE 0x9595
-// How far the rolling packer's last token may expand past the logical
-// size. The original stops reading at the size and never sees the rest.
+// The rolling packer's last token can overrun; the original stops at the size.
 #define M_OVERRUN 2
 
 typedef struct {
@@ -159,7 +158,6 @@ static RESULT M_ReadEntry(
         const uint8_t value = Reader_ReadU8(&input) ^ key;
         MUST(Reader_Result(&input));
         out[i] = value;
-        // A repeated byte at the end of the packed range has no count.
         if (value == previous && Reader_Remaining(&input) != 0) {
             repeats = Reader_ReadU8(&input) ^ key;
             MUST(Reader_Result(&input));

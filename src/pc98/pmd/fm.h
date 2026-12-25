@@ -19,13 +19,11 @@ typedef struct {
 } PMD_FM;
 
 // Drives FM parts 0-5, the FM3 extend parts 11-13 and every other part
-// outside SSG. Reset and stop leave the last FM voice to an active effect;
-// reset retains the shared RNG. FM3 slot voices remain silent stubs.
-// Commands retain prior writes on error.
+// outside SSG. Reset and stop leave the last FM voice to an active effect.
+// Commands keep the writes made before an error.
 extern const PMD_PART_KIND g_PmdFmPart;
 
-// Restores the last physical FM voice without rekeying. Program zero can match
-// the bank terminator and read its parameters from retained resident work after
-// the song bytes.
+// Restores the last FM voice, keyed off. work is the resident work area
+// after the song.
 RESULT PmdFm_Restore(
     PMD_FM *fm, const PMD_SONG *song, const uint8_t *work, size_t work_size);

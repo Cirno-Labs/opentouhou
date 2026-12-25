@@ -7,8 +7,8 @@
 // Steps MDRV98's music and effect tracks through their commands on each
 // timer B IRQ.
 
-// Plays music when song is set and effects otherwise, on a private copy of
-// the command bytes that F6/F7 counters modify.
+// Holds a sequence: music when song is set, otherwise effects. The F6 and
+// F7 counters change a private copy of the data.
 typedef struct {
     const MDRV_SONG *song;
     MDRV_TRACK_STATE *tracks;
@@ -40,7 +40,7 @@ void MdrvSequence_StartEffect(
 // Stops a sequence's tracks, keying off their voices when voice is set.
 void MdrvSequence_Stop(MDRV *mdrv, MDRV_SEQUENCE *sequence, bool voice);
 
-// Advances music and effects on one timer B IRQ. Each SSG channel runs its
-// effect before its music, which keeps running but writes no ordinary output
-// while the effect holds the channel.
+// Advances the music and the effects by one timer B IRQ. The effect on an
+// SSG channel runs first. The music of that channel keeps running, silent,
+// while the effect holds it.
 void MdrvSequence_Tick(MDRV *mdrv);

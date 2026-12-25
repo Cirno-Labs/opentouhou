@@ -34,16 +34,16 @@ typedef struct {
 RESULT PmdData_LoadSong(
     READER *reader, const ALLOCATOR *allocator, PMD_SONG **out);
 
-// Loads an OPN EFC bank; shared streams and duplicate instruments retain
-// their file order. Allocator owns the bank after the reader closes.
+// Loads an OPN EFC bank in file order. allocator owns the bank, which
+// outlives the reader.
 RESULT PmdData_LoadEffects(
     READER *reader, const ALLOCATOR *allocator, PMD_EFFECTS **out);
 
 // Returns the parameter bytes of instrument id in bank, or null when the
-// bank lacks it.
+// bank lacks them.
 const uint8_t *PmdData_FindEffectInstrument(
     const PMD_EFFECTS *bank, uint8_t id);
 
 // Returns the parameter bytes of instrument id in song, or null when the
-// song lacks it.
+// song lacks them.
 const uint8_t *PmdData_FindSongInstrument(const PMD_SONG *song, uint8_t id);

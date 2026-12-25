@@ -4,7 +4,6 @@
 
 #include <string.h>
 
-// Bounds the stack: the bottom scene and two pushed over it.
 #define M_DEPTH 3
 
 static const SCENE_STRATEGY *m_Stack[M_DEPTH];

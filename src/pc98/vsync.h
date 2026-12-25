@@ -20,7 +20,7 @@ void VSyncWait_Begin(VSYNC_WAIT *wait, uint64_t edges);
 // Reports whether edges has moved since VSyncWait_Begin.
 bool VSyncWait_IsReady(const VSYNC_WAIT *wait, uint64_t edges);
 
-// Advances one 60 Hz host tick and returns whether a 24 kHz-mode VSync
-// (56.42 Hz) falls due. A zero clock first fires on tick two; keep it
-// across scenes.
+// Advances by one 60 Hz host tick. Returns true when a VSync of the 24 kHz
+// mode (56.42 Hz) falls due. A zeroed clock first fires on tick two. Keep
+// the clock across scenes.
 bool VSync_Advance(VSYNC_CLOCK *clock);

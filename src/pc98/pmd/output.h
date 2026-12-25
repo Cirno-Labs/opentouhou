@@ -7,14 +7,12 @@
 
 typedef struct PMD_OUTPUT PMD_OUTPUT;
 
-// Opens a live mixer input. Requires initialized core audio. Allocates
-// producer storage from allocator; Close releases the mixer input only.
+// Opens a live mixer input. Core audio must be initialized.
 RESULT PmdOutput_Open(const ALLOCATOR *allocator, PMD_OUTPUT **out);
 
-// Advances the driver by frames at 48000 Hz and submits stereo samples.
-// A null output discards samples while advancing the same driver state.
+// Renders frames at 48000 Hz into the mixer. A null output discards them.
 RESULT PmdOutput_Render(PMD_OUTPUT *output, PMD *pmd, size_t frames);
 
-// Releases the mixer input before Audio_Shutdown and allocator teardown.
-// Accepts null.
+// Releases the mixer input. Call it before Audio_Shutdown. It accepts
+// null.
 void PmdOutput_Close(PMD_OUTPUT *output);

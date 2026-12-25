@@ -11,8 +11,8 @@ typedef struct {
     int16_t y;
 } MATH16_VECTOR;
 
-// Sine and cosine scaled by 256, 256 units per turn, positive sine pointing
-// down the screen.
+// Return values scaled by 256, for angles of 256 units a turn. A positive
+// sine points down the screen.
 int16_t Math16_Sin(int32_t angle);
 int16_t Math16_Cos(int32_t angle);
 
@@ -26,26 +26,22 @@ int16_t Math16_PolarY(int16_t center, int16_t length, int32_t angle);
 // Returns the amplitude times the sine, divided toward zero.
 int16_t Math16_Wave(int16_t amplitude, int32_t angle);
 
-// Return the byte angle of a direction, zero for the zero vector. They
-// differ only when a component is INT16_MIN: Math16_AngleAbs32 takes its
-// absolute value in 32 bits, while Math16_AngleAbs16 keeps the original's
-// 16-bit absolute value and signed comparison, which picks an overflowing
-// division; it reports zero divisors and quotient overflow, requires a
-// nonnull out and leaves it unchanged on failure.
+// Return the byte angle of a direction, or zero for the zero vector.
+// Math16_AngleAbs16 keeps 16-bit math for INT16_MIN, and fails on overflow
+// with out unchanged.
 uint8_t Math16_AngleAbs32(int16_t y, int16_t x);
 RESULT Math16_AngleAbs16(int16_t y, int16_t x, uint8_t *out);
 
-// Returns the length times the cosine and sine, as Math16_PolarX and
-// Math16_PolarY around zero.
+// Returns Math16_PolarX and Math16_PolarY around zero.
 MATH16_VECTOR Math16_ToVector(int16_t length, int32_t angle);
 
-// Aims from one point at another, adding the offset to the angle. The
-// differences wrap to words, as the original's 16-bit subtraction does.
+// Aims from one point at another plus offset. The differences wrap to
+// words.
 MATH16_VECTOR Math16_Aim(
     MATH16_VECTOR from, MATH16_VECTOR to, int16_t length, uint8_t offset);
 
-// Rounds the square root to the nearest integer. Negative inputs and
-// inputs above 0x3fff8000 return zero, as in master.lib.
+// Returns the square root rounded to the nearest integer, or zero below 0
+// and above 0x3fff8000.
 int16_t Math16_Sqrt(int32_t value);
 int16_t Math16_Hypot(int16_t x, int16_t y);
 

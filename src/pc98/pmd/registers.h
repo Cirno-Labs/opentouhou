@@ -20,27 +20,16 @@ typedef struct {
     bool enabled;
 } PMD_FM_MODULATION;
 
-// Renders PMD's full-slot FM instrument and level operations into ordered
-// banked YM2608 register writes. Channel 0..5 selects the physical FM voice.
-// Parameter bytes and cached levels use register order: slots 1, 3, 2, 4.
-// Carrier bits use slot 4 at bit 7 through slot 1 at bit 4.
-// Derives behavior from KAJA's published PMD source and the original driver:
-// https://github.com/takamichih/pmdsrc
-//
-// These operations allocate nothing, perform no I/O and establish no timer
-// cadence or synthesis. A null chip discards writes while
-// retaining state changes. Channel masks, music arbitration and scheduling
-// belong to the playback controller.
+// Sets up voice for FM channel 0 to 5. Bytes and levels are in register
+// order, which is slots 1, 3, 2 and 4. A nullptr chip discards the writes
+// but keeps the state.
 void PmdRegisters_Init(PMD_FM_VOICE *voice, uint8_t channel);
 
-// Writes TL/RR 127 for every slot, then an unconditional full-slot key-off.
-// Retains the cached instrument and its original total levels.
+// Silences and keys off every slot, keeping the cached instrument.
 void PmdRegisters_Silence(PMD_FM_VOICE *voice, PMD_CHIP *chip);
 
-// Silences all slots, writes algorithm/feedback and instrument parameters,
-// and caches the four total levels. Writes instrument TL only to modulators;
-// carriers receive their levels through WriteVolume. Requires 25 parameter
-// bytes.
+// Silences the voice, writes the instrument's 25 parameter bytes and caches
+// its four total levels. Carriers get their levels from WriteVolume.
 void PmdRegisters_WriteProgram(
     PMD_FM_VOICE *voice, const uint8_t parameters[PMD_INSTRUMENT_SIZE],
     PMD_CHIP *chip);
@@ -50,17 +39,12 @@ int16_t PmdRegisters_GetLevel(
     const PMD_FM_VOICE *voice, uint8_t volume,
     const PMD_FM_MODULATION modulation[2], uint8_t slot);
 
-// Writes carrier total levels with the raw PMD volume byte. Applies up to
-// two supplied volume modulations in order; nullptr omits both. Each amount
-// uses its signed low byte, with byte saturation before adding instrument
-// TL. Volume zero omits modulation. Slots selects bits 7..4; low bits have
-// no effect. Writes affected slots in order 4, 3, 2, 1. Does not change the
-// cached levels or evolve modulation state. Ignores music fade/volume-down.
+// Writes the carrier levels of the slots from the raw volume and up to two
+// modulations.
 void PmdRegisters_WriteVolume(
     const PMD_FM_VOICE *voice, uint8_t volume,
     const PMD_FM_MODULATION modulation[2], PMD_CHIP *chip);
 
-// Emits an unconditional key transition for all four slots. Rest handling
-// and deciding when a transition is due belong to the playback controller.
+// Key all four slots on or off, whatever their state.
 void PmdRegisters_KeyOn(PMD_FM_VOICE *voice, PMD_CHIP *chip);
 void PmdRegisters_KeyOff(PMD_FM_VOICE *voice, PMD_CHIP *chip);

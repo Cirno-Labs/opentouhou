@@ -11,7 +11,11 @@
 
 typedef struct {
     uint16_t offset;
+
+    // Holds the kind of the track (80 FM, 40 SSG, 20 PCM or 10 rhythm) plus
+    // its channel. A value of 0 disables the track.
     uint8_t channel;
+
     uint8_t reserved;
 } MDRV_TRACK;
 
@@ -27,8 +31,11 @@ typedef struct {
     size_t size;
     const MDRV_TRACK *tracks;
     uint8_t track_count;
+
+    // The song flags. Bit 80 repeats the song.
     uint8_t flags;
     uint8_t metadata_flags;
+
     uint8_t reserved;
     uint16_t hardware;
     uint16_t commands_offset;
@@ -36,43 +43,35 @@ typedef struct {
     uint16_t ssg_offset;
     uint16_t fm_count;
     uint16_t ssg_count;
+
+    // The PCM file name in UTF-8, or nullptr.
     const char *pcm_name;
+
+    // The SPM file name in UTF-8, or nullptr.
     const char *spm_name;
+
+    // The title in UTF-8, or nullptr.
     const char *title;
 } MDRV_SONG;
 
 typedef struct {
     const uint8_t *bytes;
     size_t size;
+
+    // The effects, indexed from 0. The DOS playback API numbers them from 1.
     const MDRV_EFFECT *effects;
     uint16_t effect_count;
     uint16_t ssg_offset;
     uint16_t ssg_count;
+
     uint16_t reserved[5];
 } MDRV_EFFECTS;
 
-// Loads MDRV2 MDT 2.3 songs or MDE 1.0 effects from the entire remaining
-// reader range, up to 65536 bytes. Use a slice to exclude trailing data.
-// All offsets count from the entry position, including in a file slice.
-// Keeps reader open; consumes the record on success. Leaves out empty and
-// allocates nothing from allocator on failure, including file read errors.
-// Allocates one block per asset from allocator, which owns its lifetime.
-// All returned pointers remain valid after the reader closes.
-//
-// Retains immutable command bytes and raw 32-byte FM and 6-byte SSG banks.
-// Does not interpret commands, resolve branches, or play sound. Track starts
-// can share command data; the next initial offset does not bound a stream.
-// A zero track channel disables it even when its offset is nonzero. Channel
-// tags use high bits 80 FM, 40 SSG, 20 PCM, 10 rhythm and low channel bits.
-// Accepts FM channels 0-5, SSG 0-2, PCM 0-3 and rhythm 0. Effects use SSG
-// groups only. Derives bank counts from offsets and the record end; the
-// terminal SSG bank has no declared length.
-// Song flags retain bit 80 repeat; metadata text is decoded from CP932 to
-// UTF-8, with absent fields nullptr. Reserved fields have no native meaning.
-// Effects use zero-based array indices; the DOS playback API uses index + 1.
-// Keep mutable player, loop and channel state separate from these assets.
-// Unlike PmdData_LoadSong, these fill a caller's struct by value, because
-// Mdrv_Create takes the songs as one array.
+// Loads an MDRV2 MDT 2.3 song or an MDE 1.0 effect bank from the rest of
+// reader, at most 65536 bytes. Offsets count from the position of the
+// reader, and a load that succeeds consumes the record. The asset is one
+// block from allocator, which outlives the reader. A failed load allocates
+// nothing.
 RESULT MdrvData_LoadSong(
     READER *reader, const ALLOCATOR *allocator, MDRV_SONG *out);
 RESULT MdrvData_LoadEffects(

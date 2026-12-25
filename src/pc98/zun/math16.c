@@ -110,6 +110,7 @@ uint8_t Math16_AngleAbs32(const int16_t y, const int16_t x)
     return (uint8_t)angle;
 }
 
+// 16-bit abs and compare as retail; INT16_MIN overflows the division.
 RESULT Math16_AngleAbs16(const int16_t y, const int16_t x, uint8_t *const out)
 {
     ASSERT(out != nullptr);

@@ -188,9 +188,6 @@ static RESULT M_Restore(
         FAIL_IF(
             offset + PMD_INSTRUMENT_SIZE > work_size,
             "PMD default restore instrument exceeds work area");
-        // The driver finds ID zero at the bank terminator when an unused
-        // music part has no program. Its parameters continue into resident
-        // work, including retained bytes from a previously loaded song.
         parameters = work + offset;
     }
     FAIL_IF(

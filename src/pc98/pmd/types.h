@@ -8,8 +8,8 @@
 
 typedef struct PMD PMD;
 
-// The music tracks' read positions and the tempo and measure state that
-// pmd/sequence.h steps and the driver holds.
+// Declares the track positions and the tempo and measure state that
+// pmd/sequence.h steps.
 
 #define PMD_SEQUENCE_PART_COUNT 14
 #define PMD_SEQUENCE_WORK_SIZE 65536

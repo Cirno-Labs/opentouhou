@@ -11,7 +11,7 @@
 
 #define LOGO2_PYRO_COUNT 256
 
-// The background and the four firework banks, whose patterns count on
+// Holds the background and four firework banks. Pattern numbers run on
 // from one bank to the next.
 typedef struct {
     PI_IMAGE picture;
@@ -42,20 +42,19 @@ typedef struct {
     // What the last tick drew, in drawing order.
     LOGO2_SPRITE sprites[LOGO2_PYRO_COUNT];
     uint16_t sprite_count;
-    // How many fireworks burst in the last tick; each plays the
-    // explosion sound once.
+    // Counts the fireworks that burst in the last tick. Each plays the
+    // explosion sound.
     uint16_t explosions;
 } LOGO2;
 
 // Puts out every firework.
 void Logo2_Init(LOGO2 *logo);
 
-// Spawns the burst due at frame, drawing on the process RNG, then ages
-// every firework and lists its sprite.
+// Spawns the burst of frame from the process RNG, ages the fireworks and
+// lists their sprites.
 void Logo2_Tick(LOGO2 *logo, const LOGO2_ASSETS *assets, uint16_t frame);
 
-// Loads op/zun00.pi, which must be 640 by 400, and the four four-bit
-// firework banks op/zun02, zun04, zun01 and zun03.bft, at least twenty
-// patterns in all. op/ is where the game mounts its opening archive.
-// Leaves out empty on failure; the allocator keeps partial loads.
+// Loads op/zun00.pi (640 by 400) and the four-bit banks op/zun02, zun04, zun01
+// and zun03.bft, twenty patterns or more. On failure, out is empty and the
+// allocator keeps what was partly loaded.
 RESULT Logo2_Load(VFS *files, const ALLOCATOR *allocator, LOGO2_ASSETS *out);

@@ -1,8 +1,7 @@
 #pragma once
 
-// The title menu: the page that shows, the selection, the idle frame and
-// the gate of each page. Scenes read the view and change the menu only
-// through the functions below; what a row does is up to the scene.
+// Runs the title menu that the games share: its pages, selection, idle
+// frame and key gates. Scenes read g_Menu and decide what a row does.
 
 #include "core/base/types.h"
 
@@ -10,8 +9,7 @@ typedef enum {
     MENU_PAGE_NONE,
     MENU_PAGE_MAIN,
     MENU_PAGE_OPTIONS,
-    // A page that another page opens, such as a music test or a mode
-    // choice.
+    // A page another page opens, such as a music test.
     MENU_PAGE_SUB,
     MENU_PAGE_COUNT,
 } MENU_PAGE;
@@ -19,8 +17,8 @@ typedef enum {
 typedef struct {
     // The page's first update since Menu_Begin has run.
     bool drawn;
-    // The page takes keys. All keys released open the gate, and a key
-    // that the page takes closes it.
+    // Opens once all keys are released. A key that the page takes closes
+    // it.
     bool input_allowed;
 } MENU_GATE;
 
@@ -40,19 +38,18 @@ extern const MENU *const g_Menu;
 // as right, then left.
 #define MENU_ADJUST_BOTH 2
 
-// Reports what one update did. moved_from and chosen are -1 when the
-// selection did not move or no row was chosen.
+// Holds the result of one update. The row fields are -1 when unset.
 typedef struct {
     // The selection before up or down moved it.
     int8_t moved_from;
-    // With up and down taken together, which leave the selection where it
-    // was: the row that up moved to before down moved back; -1 otherwise.
+    // With up and down pressed together, holds the row that up reached
+    // before down moved back.
     int8_t turned_at;
     // The row that confirm chose, after up or down moved the selection.
     int8_t chosen;
     // 1 for right, -1 for left, 0 for neither, or MENU_ADJUST_BOTH.
     int8_t adjust;
-    // The page's first update: the page draws all of its rows.
+    // Set on the first update of the page, which draws every row.
     bool redraw;
     bool cancel;
 } MENU_EVENTS;
@@ -67,19 +64,14 @@ typedef struct {
     // Any of these chooses the selected row.
     uint16_t confirm;
     uint16_t cancel;
-    // The page whose first update and keys leave the idle frame counting;
-    // MENU_PAGE_NONE for none.
+    // The page whose keys do not reset the idle frame, or MENU_PAGE_NONE.
     MENU_PAGE keep_idle;
-    // Returns whether confirm, held from the key that began the first page
-    // after Menu_End, counts only once released; nullptr for never. A page
-    // that follows another one keeps the lock.
+    // Returns whether a confirm held into the first page after Menu_End
+    // waits for its release. nullptr means never. The pages after it keep
+    // the lock.
     bool (*lock_confirm)(void);
-    // Up, down, left and right count on the update that presses them, and
-    // confirm and cancel while they are held. A page's gate holds back only
-    // the moves and the choice of its first update, and any key clears the
-    // idle frame. Left and right keep their last state per page; up and
-    // down keep one for edge_apart_page and one shared by the other pages.
-    // Its pages never suspend.
+    // Takes directions as they are pressed, and confirm and cancel while
+    // they are held, without suspend.
     bool edge_keys;
     MENU_PAGE edge_apart_page;
 } MENU_STRATEGY;
@@ -87,34 +79,22 @@ typedef struct {
 // Sets the game's strategy, which lives until shutdown.
 void Menu_SetStrategy(const MENU_STRATEGY *strategy);
 
-// Shows page with count rows and selection on it. The cursor jumps over
-// the rows whose bits skip sets. input_allowed opens the page's gate at
-// once, so that a key held from before counts. The strategy's keep_idle
-// page keeps the idle frame: neither its first update nor its keys clear
-// it.
+// Shows page with count rows. The rows set in skip are jumped over.
+// input_allowed opens the gate at once, so that a held key counts.
 void Menu_Begin(
     MENU_PAGE page, int8_t count, int8_t selection, uint8_t skip,
     bool input_allowed);
 
-// Runs the shown page for one frame of the game keys, the strategy's bits.
-// The first update clears the idle frame and reports redraw. Up and down
-// move the selection with wrap; a key that the page takes clears the idle
-// frame. Each update ends by adding one to the idle frame.
+// Runs the shown page for one frame of game keys. Up and down wrap around.
 MENU_EVENTS Menu_Update(uint16_t keys);
 
-// Suspends the shown page in the frame of its update, as if the update had
-// stopped before it took the keys and counted the frame: the idle frame
-// and the gate go back to their values from before that step. The page,
-// the selection and the gates stay, and updates change nothing until
+// Freezes the page as it was before its keys. Updates do nothing until
 // Menu_Resume.
 void Menu_Suspend(void);
 
-// Resumes the suspended page. The next update carries on the suspended
-// one: it takes the keys of the resume frame whatever the gate, reports
-// cancel and counts the frame, but moves and chooses nothing. The update
-// after it draws the page again with its gate closed.
+// Resumes the page. The next update reports only cancel, and the one after
+// it redraws the page.
 void Menu_Resume(void);
 
-// Ends the shown page and clears the selection, the idle frame and the
-// gates.
+// Ends the shown page and clears its state.
 void Menu_End(void);

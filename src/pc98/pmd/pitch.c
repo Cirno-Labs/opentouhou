@@ -1,3 +1,5 @@
+// From KAJA's PMD source and driver: https://github.com/takamichih/pmdsrc
+
 #include "pc98/pmd/pitch.h"
 
 #include "core/base/assert.h"

@@ -71,12 +71,12 @@ MDRV_VOICE *MdrvVoice_Get(MDRV *mdrv, const MDRV_TRACK_STATE *track);
 // Effect voices inherit the music SSG voices.
 void MdrvVoice_ResetControls(MDRV *mdrv);
 
-// Runs a voice's periodic work, or only its envelope for an ended music SSG
-// voice.
+// Runs the periodic work of a voice. An SSG music voice that has ended
+// runs only its envelope.
 void MdrvVoice_Clock(MDRV *mdrv, const MDRV_TRACK_STATE *track);
 
-// Selects a program (EB) from its encoded byte, whose low six bits
-// number it in the song's bank.
+// Selects a program (EB). Its low six bits number it in the bank of the
+// song.
 void MdrvVoice_SetProgram(
     MDRV *mdrv, const MDRV_TRACK_STATE *track, uint8_t encoded);
 
@@ -92,8 +92,7 @@ void MdrvVoice_Rest(MDRV *mdrv, const MDRV_TRACK_STATE *track);
 // Keys off the voice, or starts the release of an SSG envelope.
 void MdrvVoice_KeyOff(MDRV *mdrv, const MDRV_TRACK_STATE *track);
 
-// Sets the volume (EC, F4, F5), or for the rhythm track with EC also
-// its drum levels, from the command's parameters p.
+// Sets the volume (EC, F4, F5), and the rhythm drum levels with EC.
 void MdrvVoice_SetVolume(
     MDRV *mdrv, const MDRV_TRACK_STATE *track, uint8_t opcode,
     const uint8_t *p);
@@ -115,6 +114,6 @@ void MdrvVoice_SetDelayNoise(
 void MdrvVoice_SetPan(
     MDRV *mdrv, const MDRV_TRACK_STATE *track, const uint8_t *p);
 
-// Ends a track. An ended effect returns its SSG channel's mixer and noise
-// settings to the music and mutes the channel.
+// Ends a track. An effect mutes its SSG channel and returns it to the
+// music.
 void MdrvVoice_EndTrack(MDRV *mdrv, const MDRV_TRACK_STATE *track);

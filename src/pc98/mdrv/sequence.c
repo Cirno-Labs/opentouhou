@@ -1,8 +1,4 @@
-// Derives the driver from Regulus's MDRV2 3.4f documentation, compiled author
-// examples and an analysis of TH01's driver, with command sizes from
-// HertzDevil's MDT decoder. Contains no driver source or machine code.
-// References: https://www.vector.co.jp/soft/dos/art/se018677.html and
-// https://gist.github.com/HertzDevil/036304c692b0f26b7a9d7cfe1126a0ac
+// Sources as in pc98/mdrv/driver.c; contains no driver source or machine code.
 
 #include "pc98/mdrv/sequence.h"
 
@@ -48,7 +44,6 @@ static void M_ResetTrack(
     };
 }
 
-// Assigns physical channel slots by family ordinal in directory order.
 static uint8_t M_PhysicalChannel(const uint8_t source, uint8_t counts[4])
 {
     for (size_t group = 0; group < sizeof(m_ChannelOrder); group++) {
@@ -125,9 +120,6 @@ static bool M_IsNote(const uint8_t opcode)
     return opcode <= 0x8b && (opcode & 15) <= 11;
 }
 
-// Plays a note (00..8B), rest (90) or portamento (F2), merging same-pitch
-// ties (91). A tie to a different pitch makes the next note legato and keeps
-// this one from keying off at its gate.
 static void M_Duration(
     MDRV *const mdrv, MDRV_SEQUENCE *const sequence,
     MDRV_TRACK_STATE *const track, const uint8_t opcode,
@@ -331,8 +323,6 @@ static void M_Command(
     }
 }
 
-// Runs one clock of a track: its voice's periodic work, the gate countdown,
-// and the commands up to the next note or rest.
 static void M_Advance(
     MDRV *const mdrv, MDRV_SEQUENCE *const sequence,
     MDRV_TRACK_STATE *const track)
@@ -365,7 +355,6 @@ static void M_Advance(
             count = (params[0] & 0x80) != 0 ? 2 : 7;
             M_Range(sequence, offset, (uint32_t)count + 1);
         }
-        // Copy parameters before a shared repeat counter can change them.
         uint8_t copy[7];
         memcpy(copy, params, count);
         track->position += (uint32_t)count + 1;
@@ -392,8 +381,6 @@ static void M_Mask(
     }
 }
 
-// Visits music tracks in directory order and effect tracks from the last
-// slot down.
 static MDRV_TRACK_STATE *M_Track(
     MDRV_SEQUENCE *const sequence, const uint16_t ordinal)
 {
@@ -403,8 +390,6 @@ static MDRV_TRACK_STATE *M_Track(
     return &sequence->tracks[index];
 }
 
-// Clocks the tracks whose channel masked by mask equals group. Music SSG
-// tracks keep their envelope clock after they end.
 static void M_AdvanceGroup(
     MDRV *const mdrv, MDRV_SEQUENCE *const sequence, const uint8_t group,
     const uint8_t mask, const bool idle_ssg)
@@ -469,9 +454,6 @@ static void M_ResetMusicTracks(MDRV_SEQUENCE *const music, const bool active)
     }
 }
 
-// Ends the song after its last track, or restarts it when header flag 80
-// requests repeat. Both cancel the effects and reset the controls, keeping
-// volumes and programs; only the end silences the chip.
 static void M_CompleteMusic(MDRV *const mdrv)
 {
     MDRV_SEQUENCE *const music = &mdrv->music_sequence;
@@ -513,8 +495,6 @@ void MdrvSequence_Tick(MDRV *const mdrv)
         }
         M_Mask(music, channel, owned, false);
         M_AdvanceGroup(mdrv, effects, channel, 0xff, false);
-        // The driver's wrapping effect count, not the live tracks, releases
-        // the music.
         if (effects->effect_counter == 0) {
             M_Mask(music, channel, false, true);
         }

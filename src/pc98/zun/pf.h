@@ -13,12 +13,8 @@ typedef enum {
     PF_KEY_ROLLING, // rolling directory key and a key per member
 } PF_VARIANT;
 
-// Opens a PF archive as a read-only VFS source that owns the archive.
-// Names are complemented CP932, and lookups ignore ASCII case. Contents
-// are XORed with the variant's key and may be packed with master.lib's
-// RLE. PF_KEY_ROLLING has plain CP932 names after directory decryption,
-// 16-bit sizes and per-member keys. Its final RLE token may expand up
-// to two bytes past the logical size; they are dropped.
+// Opens a read-only VFS source that owns the archive. Lookups ignore ASCII
+// case.
 RESULT Pf_Open(
     READER *archive, PF_VARIANT variant, const char *name,
     const ALLOCATOR *allocator, VFS_SOURCE **out);

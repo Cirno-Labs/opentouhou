@@ -8,9 +8,8 @@
 #include "pc98/pmd/ssg_effect.h"
 #include "pc98/pmd/types.h"
 
-// Combines PMD's FM, SSG, rhythm and effect parts over one chip into the
-// driver that pc98/pmd/driver.h exposes. Only the parts and their tests
-// include this header.
+// Combines the parts of PMD over one chip into the driver of
+// pc98/pmd/driver.h. Only the parts and their tests include it.
 
 struct PMD {
     PMD_CHIP chip;

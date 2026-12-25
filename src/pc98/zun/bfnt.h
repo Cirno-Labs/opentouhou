@@ -33,28 +33,24 @@ typedef struct {
     uint16_t image;
 } BFNT_PATTERN_IMAGE;
 
-// Loads BFNT images as one byte per pixel, image after image. Four-bit
-// sprites may carry a palette and keep index 0 transparent; one-bit masks
-// hold 0 and 1.
+// Loads images at one byte per pixel. Index 0 is transparent in four-bit
+// sprites.
 RESULT Bfnt_Load(READER *reader, const ALLOCATOR *allocator, BFNT *out);
 
 // Releases what Bfnt_Load allocated and zeroes bfnt. Accepts a zeroed bfnt.
 void Bfnt_Free(BFNT *bfnt);
 
-// Packs a bank of 256 two-color 16x16 gaiji into rows, bit 15 leftmost.
-// Keeps out unchanged if the bank does not have that geometry.
+// Packs 256 two-color 16x16 gaiji, with bit 15 leftmost. Any other geometry
+// fails.
 RESULT Bfnt_DecodeGaiji(const BFNT *bank, uint16_t out[256][16]);
 
-// Loads four-bit BFNT images into five top-down planes, alpha first.
-// Converts the selected local image range into tiny packets when at most
-// four nonzero colors occur. Retains raw bytes on conversion failure and
-// trailing bytes on success. A nonempty range requires 8, 16 or 32 square
-// images. Retains the optional raw palette without importing it. Leaves
-// out empty on load failure.
+// Loads four-bit images into five top-down planes, alpha first. The
+// tiny_count images from tiny_first become tiny packets, 8, 16 or 32
+// pixels square. The raw palette is kept unimported. On failure, out is
+// empty.
 RESULT Bfnt_LoadPatterns(
     READER *reader, const ALLOCATOR *allocator, uint16_t tiny_first,
     uint16_t tiny_count, BFNT_PATTERN_BANK *out);
 
-// Releases what Bfnt_LoadPatterns allocated and zeroes bank. Accepts a
-// zeroed bank.
+// Releases what Bfnt_LoadPatterns allocated. It accepts a zeroed bank.
 void Bfnt_FreePatterns(BFNT_PATTERN_BANK *bank);

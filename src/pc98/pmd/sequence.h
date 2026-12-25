@@ -15,6 +15,5 @@ void PmdSequence_Stop(PMD *pmd);
 
 void PmdSequence_SetMask(PMD_SEQUENCE *sequence, uint8_t part, uint8_t mask);
 
-// Runs SSG parts before FM parts. Drum takeover precedes slur/glide parsing;
-// inline effects keep the issuing part's mask until dispatch ends.
+// Runs SSG parts before FM parts.
 RESULT PmdSequence_Step(PMD *pmd);

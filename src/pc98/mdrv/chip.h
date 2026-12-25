@@ -14,10 +14,9 @@ void MdrvChip_WriteTrack(
     MDRV *mdrv, const MDRV_TRACK_STATE *track, uint8_t reg, uint8_t value,
     bool raw);
 
-// Keys off every FM voice, dumps the rhythm, mutes the SSG and resets the
-// ADPCM unit.
+// Silences every voice and resets the ADPCM unit.
 void MdrvChip_Silence(MDRV *mdrv);
 
-// Sets the music SSG mixer, centers every FM and rhythm pan and turns off
-// the hardware LFO.
+// Sets the SSG mixer for music, centers all pans and turns off the hardware
+// LFO.
 void MdrvChip_Setup(MDRV *mdrv);

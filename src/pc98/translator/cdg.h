@@ -3,15 +3,13 @@
 #include "core/gfx/types.h"
 #include "core/image.h"
 
-// Redraws CDG/CD2 images from an RGBA image, through a CDG_SHEET that
-// reaches each game's sprite bank. The sheet holds the images side by
-// side, left to right in file order, width * count wide and height high.
+// Redraws CDG/CD2 images from an RGBA image through a CDG_SHEET over the game's
+// sprite bank. The sheet lays the images left to right, width * count wide.
 
 // The color that CDG_SHEET.put takes for a pixel that becomes transparent.
 #define TRANSLATOR_CDG_CLEAR (-1)
 
-// Sets the pixel at x, y of image to color, an index of the sheet's
-// palette, or makes it transparent when color is TRANSLATOR_CDG_CLEAR.
+// Sets pixel x, y to a palette index, or clears it for TRANSLATOR_CDG_CLEAR.
 typedef void TRANSLATOR_CDG_PUT(
     void *context, int32_t image, int32_t x, int32_t y, int32_t color);
 
@@ -25,15 +23,12 @@ typedef struct {
     void *context;
 } CDG_SHEET;
 
-// Pastes source onto sheet with its top left pixel at x, y. On a sheet
-// with an alpha plane, source's alpha replaces the sheet's: a pixel with
-// alpha below 128 becomes transparent. Without one, such a pixel keeps the
-// sheet's pixel. Each other pixel takes the color of sheet->palette
-// nearest to it, the lowest index on a tie. The parts of source outside
-// the sheet are dropped.
+// Pastes source onto sheet at x, y, clipped. The alpha of source replaces
+// an alpha plane. Without one, transparent source pixels keep the pixels
+// of the sheet.
 void TranslatorCdg_Image(
     const CDG_SHEET *sheet, const IMAGE *source, int32_t x, int32_t y);
 
-// Pastes the image edits of the section named path onto sheet, which a
-// loader has just decoded from path, as TranslatorImage_Load does.
+// Calls TranslatorImage_Load for a sheet that a loader has just decoded
+// from path.
 void TranslatorCdg_Edits(const char *path, const CDG_SHEET *sheet);

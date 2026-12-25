@@ -15,7 +15,6 @@ size_t Glyphs_CharacterSize(const char *const text, const size_t size)
     return bytes;
 }
 
-// Loads the glyph of the CP932 character in bytes, which must be one.
 static RESULT M_LoadEncoded(
     const FONT_ROM *const rom, const char *const bytes, const GLYPH_LOADER load,
     GLYPH *const out)

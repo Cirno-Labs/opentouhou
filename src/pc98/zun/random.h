@@ -8,10 +8,8 @@
 
 #define RANDOM_RING_SIZE 256
 
-// The byte that the original keeps right after the ring, which the ring's
-// last word takes as its high byte.
+// The byte after the ring, which the last ring word reads as its high byte.
 typedef enum {
-    // Zero.
     RANDOM_RING_END_ZERO,
     // The cursor, so 255.
     RANDOM_RING_END_CURSOR,
@@ -30,21 +28,12 @@ typedef struct {
     RANDOM_RING_END ring_end;
 } RANDOM_STATE;
 
-// The calls, each declared as RandomState_<name>, which takes the state
-// first, and as Random_<name> on the game's shared state.
-//
-// Init sets the ring end, which Reset keeps; RANDOM_RING_END_ZERO in a
-// zeroed state; a state that only seeds and reads the generator needs no
-// Init. Reset clears the ring and cursor and restores seed 1. Seed
-// keeps the ring and cursor. U15 advances master.lib's generator and returns
-// the upper 15 bits of the new seed; seed 1 is the original's start. Fill
-// fills the ring with low generator bytes in order, from the first byte to
-// the last or back, without resetting its cursor. Rewind moves the cursor
-// back to the ring's first byte. RingU16 returns the ring word at the cursor
-// and advances one byte; as in retail, the last word's high byte is the ring
-// end instead of wrapping. The ranges return a ring value in
-// minimum..maximum; as in retail, equal bounds give the raw value and
-// descending ones wrap.
+// Each call exists as RandomState_<name>, taking the state first, and as
+// Random_<name> on g_Random. A zeroed state has RANDOM_RING_END_ZERO. Reset
+// keeps the ring end and restores seed 1. U15 returns the upper 15 bits of
+// the new seed. RingU16 reads the word at the cursor and advances one byte.
+// As in retail, the range calls return the raw value for equal bounds and
+// wrap descending ones.
 // clang-format off
 #define RANDOM_VOID_CALLS(X)                                              \
     X(void, Init,   (RANDOM_RING_END end),         (end))                 \

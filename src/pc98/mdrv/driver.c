@@ -45,8 +45,6 @@ static void M_Timer(
     }
 }
 
-// Initialization
-
 static void M_ReadSsg(READER *const reader, MDRV_SSG_PROGRAM *const out)
 {
     out->initial = Reader_ReadU8(reader);
@@ -161,8 +159,6 @@ RESULT Mdrv_Create(
     *out = mdrv;
     return OK;
 }
-
-// Controls
 
 void Mdrv_Play(MDRV *const mdrv, const size_t song)
 {

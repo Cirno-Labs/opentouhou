@@ -19,8 +19,8 @@ void PmdChip_Init(
     PMD_CHIP *chip, const ALLOCATOR *allocator, OPNA_TIMER_CALLBACK callback,
     void *context);
 
-// Retains loaded timer intervals across register and prescaler changes.
-// A null chip discards writes for muted FM instrument updates.
+// Keeps the loaded timer intervals across changes. A null chip discards
+// the writes.
 void PmdChip_Write(PMD_CHIP *chip, uint16_t reg, uint8_t value);
 void PmdChip_ReloadTimerB(PMD_CHIP *chip, uint64_t time);
 

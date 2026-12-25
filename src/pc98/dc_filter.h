@@ -5,8 +5,7 @@
 // Removes the DC offset from one channel of the PC-98 sound output with a
 // one-pole high-pass filter.
 
-// Holds one channel's previous input and output. A zeroed filter starts at
-// rest.
+// Holds the filter state of one channel. A zeroed filter starts at rest.
 typedef struct {
     float previous_input;
     float previous_output;
