@@ -133,6 +133,35 @@ TEST(cutscene_spans_take_replaces_deletes_and_inserts)
     M_End();
 }
 
+TEST(a_replacement_with_a_block_places_its_own_colors)
+{
+    M_Begin();
+    CUT_SCRIPT *const script = &m_Assets.cutscene.scripts[0][0];
+    Array_Create(&script->commands, Arena_Allocator(&m_Memory));
+    const CUT_COMMAND_KIND kinds[] = {
+        CUT_TEXT, CUT_TEXT, CUT_LINE, CUT_TEXT, CUT_COLOR, CUT_TEXT, CUT_STOP,
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(kinds); i++) {
+        M_AddCut(script, kinds[i]);
+    }
+    // The block's color takes the place of the span's color 7, which
+    // would otherwise follow the new text.
+    M_Apply(
+        "[op/_ED00.TXT]\n"
+        "line 1  B\n"
+        "  color 2\n"
+        "  text C\n");
+    const CUT_COMMAND_KIND expected[] = {
+        CUT_TEXT, CUT_TEXT, CUT_LINE, CUT_TEXT, CUT_COLOR, CUT_TEXT, CUT_STOP,
+    };
+    CHECK_EQ_INT(script->commands.count, (int32_t)ARRAY_SIZE(expected));
+    for (int32_t i = 0; i < script->commands.count; i++) {
+        CHECK_EQ_INT(script->commands.items[i].kind, expected[i]);
+    }
+    CHECK_EQ_INT(script->commands.items[4].values[0], 2);
+    M_End();
+}
+
 // Replaces the one span of an ending script with line, which holds count
 // glyphs, and returns the script.
 static CUT_SCRIPT *M_LayOutLine(const char *const line, const int32_t count)

@@ -15,7 +15,10 @@
 
 // An edit names the span it changes by the span's key (docs/TRANSLATIONS.md
 // defines both words). Replacing or deleting a span's text removes its
-// glyphs but keeps the other commands among them, such as a color change.
+// glyphs and puts the other commands among them, such as a color change,
+// after the new text. A replacement with a block drops the colors, delays
+// and keys among the glyphs too, as the block places its own; the other
+// commands still come after the new text, and after the block.
 
 // Says what one command does to the spans of a script.
 typedef enum {
@@ -75,6 +78,9 @@ typedef struct {
         void *position, const void *command, char *key, size_t key_size);
     // Tells whether command draws a glyph.
     bool (*is_glyph)(const void *command);
+    // Tells whether command is of a kind that make_command builds, such as
+    // a color change.
+    bool (*is_block_command)(const void *command);
     // Fills command with the command that draws one character, given as
     // its UTF-8 bytes in code_point. For "\n" it fills a line break.
     RESULT (*make_glyph)(

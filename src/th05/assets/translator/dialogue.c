@@ -29,6 +29,12 @@ static bool M_IsGlyph(const void *const command)
     return kind == DIALOGUE_TEXT || kind == DIALOGUE_GAIJI;
 }
 
+static bool M_IsBlockCommand(const void *const command)
+{
+    const DIALOGUE_COMMAND_KIND kind = M_Kind(command);
+    return kind == DIALOGUE_GAIJI || kind == DIALOGUE_KEY;
+}
+
 static TRANSLATOR_STEP M_Step(
     void *const opaque, const void *const command, char *const key,
     const size_t key_size)
@@ -111,6 +117,7 @@ static const TRANSLATOR_SCRIPT_KIND m_Kind = {
     .command_size = sizeof(DIALOGUE_COMMAND),
     .step = M_Step,
     .is_glyph = M_IsGlyph,
+    .is_block_command = M_IsBlockCommand,
     .make_glyph = M_MakeGlyph,
     .make_box = M_MakeBox,
     .make_command = M_MakeCommand,
