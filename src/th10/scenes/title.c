@@ -7,6 +7,7 @@
 #include "th10/menu.h"
 #include "th10/progress.h"
 #include "th10/replay.h"
+#include "th10/scenes/replays.h"
 #include "th10/scenes/scores.h"
 #include "th10/session.h"
 #include "th10/sound.h"
@@ -417,6 +418,9 @@ static void M_Enter(void)
         Menu_Select(M_ENTRY_REPLAY);
         M_SpawnSubmenuFrame();
         M_OpenReplays();
+        // The original runs the replay menu's first calc in this one. The
+        // menu's element, pushed ahead of the title's, has run already.
+        g_SceneReplays.update();
         return;
     }
     if (g_Session->run.difficulty == DIFFICULTY_EXTRA) {
@@ -487,7 +491,9 @@ static CHAIN_STATUS M_Update(void)
     default:
         break;
     }
-    Menu_EndScreen();
+    if (!g_Menu->ran) {
+        Menu_EndScreen();
+    }
     return CHAIN_CONTINUE;
 }
 
