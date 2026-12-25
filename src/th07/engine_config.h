@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/text/translation.h"
 #include "core/vfs/types.h"
 #include "stg/engine_text.h"
 #include "stg/note.h"
@@ -62,6 +63,10 @@ const char *EngineConfig_GetSpellName(int32_t card, const char *original);
 // Loads the engine config from the engine config file of files, as
 // EngineFile_Load does. Call first in init.
 void EngineConfig_Load(VFS *files);
+
+// Reads the table files of translation over the engine config, as
+// docs/TRANSLATIONS.md describes for the game. translation may be nullptr.
+void EngineConfig_ApplyTranslation(const TRANSLATION *translation);
 
 // Releases the engine config. Call last in shutdown.
 void EngineConfig_Free(void);

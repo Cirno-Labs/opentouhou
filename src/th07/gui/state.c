@@ -1,6 +1,7 @@
 #include "th07/gui/state.h"
 
 #include "th07/anm.h"
+#include "th07/assets/translator/apply.h"
 #include "th07/bullet_pool.h"
 #include "th07/buttons.h"
 #include "th07/enemy.h"
@@ -478,6 +479,7 @@ static RESULT M_LoadMsg(const char *const path)
     const RESULT result = Msg_Load(&reader, &m_MsgLimits, &m_Msg);
     Reader_Close(&reader);
     MUST(result, "%s", path);
+    Translator_EditMsg(path, &m_Msg);
     m_Gui.msg.script = GUI_MSG_NONE;
     m_Gui.msg.pc = 0;
     return OK;
