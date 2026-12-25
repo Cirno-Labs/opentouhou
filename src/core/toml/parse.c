@@ -5,8 +5,6 @@
 
 #include <string.h>
 
-// What a name in the tree of tables stands for. TOML forbids defining a
-// table twice, so the tree remembers how each table came to be.
 typedef enum {
     M_NODE_VALUE,
     M_NODE_IMPLICIT, // a table named only on the way to another one
@@ -81,8 +79,6 @@ static void M_SkipBlanks(M_PARSER *const parser)
     }
 }
 
-// Moves past the line break at the position and tells whether there was
-// one: "\n" or "\r\n".
 static bool M_SkipNewline(M_PARSER *const parser)
 {
     const size_t length = M_Peek(parser, 0) == '\r' ? 2 : 1;
@@ -94,8 +90,6 @@ static bool M_SkipNewline(M_PARSER *const parser)
     return true;
 }
 
-// Checks that size bytes of text are UTF-8 without a NUL byte, which TOML
-// forbids too. *line receives the line of the first bad byte.
 static bool M_IsUtf8(const char *const text, const size_t size, int32_t *line)
 {
     *line = 1;
@@ -163,8 +157,6 @@ static void M_AppendUtf8(M_BUFFER *const buffer, const uint32_t code_point)
     }
 }
 
-// Reads the escape after a backslash: \uXXXX and \UXXXXXXXX name a code
-// point, the others one character.
 static RESULT M_Escape(M_PARSER *const parser)
 {
     static const char escapes[][2] = {
@@ -214,8 +206,6 @@ static RESULT M_Escape(M_PARSER *const parser)
     return OK;
 }
 
-// Reads a string into the buffer, NUL terminated: the position is at its
-// first quote. A key takes only the strings on one line.
 static RESULT M_String(M_PARSER *const parser, const bool key)
 {
     parser->buffer.count = 0;
@@ -233,7 +223,6 @@ static RESULT M_String(M_PARSER *const parser, const bool key)
         }
         const char c = M_Peek(parser, 0);
         if (multiline && M_StartsWith(parser, triple)) {
-            // Up to two quotes may stand right before the closing ones.
             size_t quotes = 3;
             while (quotes < 6 && M_Peek(parser, quotes) == quote) {
                 quotes++;
@@ -270,8 +259,6 @@ static RESULT M_String(M_PARSER *const parser, const bool key)
             continue;
         }
         parser->c++;
-        // In a multiline string, a backslash at the end of a line drops the
-        // line break and the blanks around it.
         const char *const after = parser->c;
         M_SkipBlanks(parser);
         if (multiline
@@ -288,7 +275,6 @@ static RESULT M_String(M_PARSER *const parser, const bool key)
     return OK;
 }
 
-// Reads a key, one or more parts joined by dots, into parser->key.
 static RESULT M_Key(M_PARSER *const parser)
 {
     for (int32_t i = 0; i < parser->key.count; i++) {
@@ -391,7 +377,6 @@ static RESULT M_Header(M_PARSER *const parser)
     return OK;
 }
 
-// Defines the key just read in node, as a value, and sets *out to its node.
 static RESULT M_Define(M_PARSER *const parser, M_NODE *node, M_NODE **out)
 {
     for (int32_t i = 0; i < parser->key.count; i++) {
@@ -413,7 +398,6 @@ static RESULT M_Define(M_PARSER *const parser, M_NODE *node, M_NODE **out)
     return OK;
 }
 
-// Reads an integer or tells what else the word at the position is.
 static RESULT M_Number(M_PARSER *const parser, int64_t *const out)
 {
     const char *const start = parser->c;
@@ -494,7 +478,6 @@ static RESULT M_Number(M_PARSER *const parser, int64_t *const out)
     return OK;
 }
 
-// Reads a string, an integer or a boolean.
 static RESULT M_Scalar(M_PARSER *const parser, TOML_VALUE *const value)
 {
     const char c = M_Peek(parser, 0);
@@ -537,7 +520,6 @@ static void M_FreeValue(
 
 static RESULT M_EndLine(M_PARSER *parser);
 
-// Adds value under the parts of path.
 static void M_Add(
     M_PARSER *const parser, const M_PARTS *const path, TOML_VALUE value)
 {
@@ -551,7 +533,6 @@ static void M_Add(
     Array_Append(&parser->values, value);
 }
 
-// Moves past blanks, line breaks and comments, as an array may hold.
 static RESULT M_SkipSpace(M_PARSER *const parser)
 {
     while (true) {
@@ -568,8 +549,6 @@ static RESULT M_ValueAt(
     M_PARSER *parser, M_NODE *node, M_PARTS *path, int32_t item,
     int32_t item_depth);
 
-// Reads the array at the position, under path. Each element is an item:
-// its values take its place in the array.
 static RESULT M_Array(M_PARSER *const parser, M_PARTS *const path)
 {
     parser->c++;
@@ -596,7 +575,6 @@ static RESULT M_Array(M_PARSER *const parser, M_PARTS *const path)
     return OK;
 }
 
-// Reads the inline table at the position into node, under path.
 static RESULT M_InlineTable(
     M_PARSER *const parser, M_NODE *const node, M_PARTS *const path,
     const int32_t item, const int32_t item_depth)
@@ -639,9 +617,6 @@ static RESULT M_InlineTable(
     }
 }
 
-// Reads the value at the position, whose key node is node, under path,
-// and adds the values it holds. item is its place in the array that holds
-// it, whose key has item_depth parts, or -1.
 static RESULT M_ValueAt(
     M_PARSER *const parser, M_NODE *const node, M_PARTS *const path,
     const int32_t item, const int32_t item_depth)
@@ -693,7 +668,6 @@ static RESULT M_KeyValue(M_PARSER *const parser)
     return result;
 }
 
-// Moves past the blanks, the comment and the line break that end a line.
 static RESULT M_EndLine(M_PARSER *const parser)
 {
     M_SkipBlanks(parser);

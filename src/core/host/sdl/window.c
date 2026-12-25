@@ -10,14 +10,11 @@ static SDL_Window *m_Window;
 static SDL_GLContext m_GlContext;
 static bool m_Vsync;
 static bool m_Fullscreen;
-// Holds the window mode asked for: -1 for none, 0 for windowed and 1 for
-// fullscreen.
 static int32_t m_FullscreenRequest = -1;
 
 static void M_SetGlAttributes(void)
 {
 #ifdef __EMSCRIPTEN__
-    // The browser offers WebGL 2, which is OpenGL ES 3.0.
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
@@ -29,7 +26,6 @@ static void M_SetGlAttributes(void)
 #endif
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 #ifdef __APPLE__
-    // macOS offers a 3.3 core context only when it is forward-compatible.
     SDL_GL_SetAttribute(
         SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);
 #endif

@@ -49,8 +49,7 @@ static bool M_ParseInt(const char *const text, int32_t *const out)
     return true;
 }
 
-// Parses text locale-independently: the program never changes the "C"
-// locale that strtof starts in, where '.' is the decimal point.
+// strtof parses in the "C" locale, which the program never changes.
 static bool M_ParseFloat(const char *const text, float *const out)
 {
     if (text[0] == '\0') {
@@ -76,8 +75,6 @@ static int32_t M_FindEnumName(
     return -1;
 }
 
-// Writes the shortest text that strtof reads back as the same bits as
-// value into buffer, which must hold at least 32 bytes.
 static void M_FormatFloat(char *const buffer, const float value)
 {
     uint32_t want;
@@ -129,8 +126,6 @@ void Config_SetDefaults(const CONFIG_SCHEMA *const schema, void *const settings)
     }
 }
 
-// One option's value before its range check: the member that matches
-// the option's type is set, text for CONFIG_ENUM and CONFIG_STRING.
 typedef struct {
     bool boolean;
     int64_t integer;
@@ -138,8 +133,6 @@ typedef struct {
     const char *text;
 } M_VALUE;
 
-// Stores value into the field of option, and returns whether it lies
-// within the option's range.
 static bool M_Store(
     const CONFIG_OPTION *const option, const M_VALUE *const value,
     void *const field)
@@ -182,7 +175,6 @@ static bool M_Store(
     return false;
 }
 
-// Reads text as the type of option into value.
 static bool M_ParseText(
     const CONFIG_OPTION *const option, const char *const text,
     M_VALUE *const value)
@@ -214,7 +206,6 @@ static bool M_ParseText(
     return false;
 }
 
-// Reads json as the type of option into value.
 static bool M_ReadJson(
     const CONFIG_OPTION *const option, const JSON_VALUE *const json,
     M_VALUE *const value)

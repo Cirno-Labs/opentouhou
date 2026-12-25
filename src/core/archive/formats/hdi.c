@@ -44,9 +44,7 @@ typedef struct {
     uint32_t cluster_size;
     uint32_t clusters;
     uint16_t end;
-    // Holds the FAT entry of each cluster, from cluster 0.
     uint16_t *next;
-    // Marks the clusters read as directories, so that a loop fails.
     bool *seen;
 } M_VOLUME;
 
@@ -86,8 +84,6 @@ static RESULT M_ReadDisk(READER *const archive, M_DISK *const disk)
     return OK;
 }
 
-// Finds the first active FAT partition in the table in sector 1, and
-// returns the position of its first sector.
 static RESULT M_FindPartition(
     READER *const archive, const M_DISK *const disk, size_t *const out)
 {
@@ -114,7 +110,6 @@ static RESULT M_FindPartition(
                 && type != M_TYPE_FAT16_LARGE)) {
             continue;
         }
-        // PC-98 partition tables count sectors from 0.
         const uint64_t lba =
             ((uint64_t)cylinder * disk->heads + head) * disk->sectors + sector;
         FAIL_IF(
@@ -210,8 +205,6 @@ static bool M_IsCluster(const M_VOLUME *const volume, const uint32_t cluster)
         && cluster < volume->clusters + M_FIRST_CLUSTER;
 }
 
-// Returns the first count clusters of the chain that starts at first as a
-// record. Mem_Free releases it.
 static RESULT M_ReadChain(
     const M_VOLUME *const volume, const uint32_t first, const uint32_t count,
     HDI_RECORD **const out, size_t *const out_size)
@@ -236,8 +229,6 @@ static RESULT M_ReadChain(
     return OK;
 }
 
-// Reads the directory that starts at cluster first into a new block of
-// *out_size bytes. Mem_Free releases it.
 static RESULT M_ReadDirectoryData(
     READER *const archive, const M_VOLUME *const volume, const uint32_t first,
     uint8_t **const out, size_t *const out_size)
@@ -272,8 +263,6 @@ static RESULT M_ReadDirectoryData(
     return OK;
 }
 
-// Returns the 8.3 name of a directory entry, decoded from CP932 and in
-// lower case. Mem_Free releases it.
 static char *M_Name(const uint8_t *const raw)
 {
     char bytes[13];

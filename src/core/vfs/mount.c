@@ -10,13 +10,11 @@
 
 typedef struct {
     VFS_SOURCE *source;
-    // Holds the normalized directory that the source covers, "" for all.
     char *mount_at;
     int32_t priority;
 } VFS_MOUNT;
 
 typedef struct {
-    // Holds the name as the winning source spells it.
     char *name;
     char *normalized;
     int32_t priority;
@@ -44,9 +42,6 @@ static void M_FreeText(const VFS *const vfs, char *const text)
     Allocator_Free(vfs->allocator, text, strlen(text) + 1);
 }
 
-// Returns the highest-priority mount that covers path and, unless writing,
-// has it, breaking a tie between equal priorities in favor of the one
-// mounted later, or nullptr when none does.
 static const VFS_MOUNT *M_Find(
     const VFS *const vfs, const char *const path, const bool writing)
 {
@@ -151,8 +146,6 @@ bool Vfs_Exists(const VFS *const vfs, const char *const path)
     return found;
 }
 
-// Opens the file at normalized in mount, a mount that has it, and runs the
-// hook over it as Vfs_Open does.
 static RESULT M_OpenFrom(
     VFS *const vfs, const VFS_MOUNT *const mount, const char *const path,
     const char *const normalized, const VFS_MODE mode, READER *const out)
@@ -171,7 +164,6 @@ static RESULT M_OpenFrom(
     return OK;
 }
 
-// Returns whether mount covers normalized and has the file there.
 static bool M_Has(const VFS_MOUNT *const mount, const char *const normalized)
 {
     const char *const below = VfsNormalize_Below(normalized, mount->mount_at);
@@ -193,8 +185,6 @@ RESULT Vfs_Open(
     return result;
 }
 
-// Visits the file at normalized in each mount at priority that has it, in
-// mount order.
 static RESULT M_VisitPriority(
     VFS *const vfs, const char *const path, const char *const normalized,
     const VFS_MODE mode, const int32_t priority,
@@ -222,7 +212,6 @@ RESULT Vfs_OpenEach(
 {
     char *normalized;
     MUST(VfsNormalize_Path(path, vfs->allocator, &normalized), "%s", path);
-    // Holds the priority last visited, below every int32_t at first.
     int64_t visited = INT64_MIN;
     RESULT result = OK;
     while (IS_OK(result)) {
@@ -264,8 +253,6 @@ RESULT Vfs_Write(
         : 0;
     M_FreeText(vfs, normalized);
     FAIL_IF(mount == nullptr, "%s: no writable source covers it", path);
-    // The source makes missing parts in path's case. Both forms have one
-    // length.
     char *spelled;
     MUST(VfsNormalize_PathKeepCase(path, vfs->allocator, &spelled), "%s", path);
     const RESULT result =

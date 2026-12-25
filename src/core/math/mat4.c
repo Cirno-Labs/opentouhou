@@ -62,8 +62,6 @@ MAT4 Mat4_Multiply(const MAT4 *const a, const MAT4 *const b)
 
 MAT4 Mat4_RotationQuaternion(const VEC4 q)
 {
-    // D3DX8 doubles x, y and z first, then takes each diagonal entry from
-    // one as two subtractions.
     const float x2 = q.x * 2.0f;
     const float y2 = q.y * 2.0f;
     const float z2 = q.z * 2.0f;

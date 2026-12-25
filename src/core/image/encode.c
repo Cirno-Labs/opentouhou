@@ -7,11 +7,6 @@
 #include <libavcodec/avcodec.h>
 #include <libswscale/swscale.h>
 
-// Encodes image into a packet with codec_id, converting to pix_fmt through
-// swscale first, and writes the packets the encoder produces to writer. A
-// failure anywhere in here is fatal: there is no RESULT in Image_EncodePng
-// and Image_EncodeJpeg, and the only possible causes are out of memory or a
-// bug in how the encoder is driven, never bad image data.
 static void M_Encode(
     const IMAGE *const image, const enum AVCodecID codec_id,
     const enum AVPixelFormat pix_fmt, const int global_quality,
@@ -86,9 +81,6 @@ void Image_EncodeJpeg(
     const IMAGE *const image, const int32_t quality, WRITER *const writer)
 {
     ASSERT(quality >= 1 && quality <= 100);
-    // FFmpeg's quantizer scale runs from 1 (best) to 31 (worst), the
-    // opposite way around from the quality argument, and FF_QP2LAMBDA
-    // converts a quantizer step into the lambda unit global_quality uses.
     const int qscale = 1 + (100 - quality) * 30 / 99;
     M_Encode(
         image, AV_CODEC_ID_MJPEG, AV_PIX_FMT_YUVJ420P, qscale * FF_QP2LAMBDA,

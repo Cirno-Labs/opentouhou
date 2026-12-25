@@ -6,8 +6,6 @@
 
 #include <string.h>
 
-// Sets the member count from which a merge finds the members of target
-// through a hash map instead of a linear search.
 #define M_INDEX_MIN_COUNT 16
 
 typedef HASH_MAP(const char *, int32_t) MEMBER_INDEX;
@@ -52,7 +50,6 @@ static JSON_VALUE M_Copy(
     return copy;
 }
 
-// Returns the index of the last member of members with the key, or -1.
 static int32_t M_Find(
     const JSON_MEMBER *const members, const int32_t count,
     const MEMBER_INDEX *const index, const char *const key)
@@ -101,8 +98,6 @@ static void M_Merge(
             continue;
         }
 
-        // The block of members grows once, with room for every member of
-        // source that is left, so that new keys never move it again.
         if (!grown) {
             const size_t capacity =
                 (size_t)count + (size_t)(source->object.count - i);

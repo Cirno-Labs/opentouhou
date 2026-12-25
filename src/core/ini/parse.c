@@ -6,8 +6,6 @@
 
 #include <string.h>
 
-// Returns a copy of the size bytes at text from ini's allocator, NUL
-// terminated.
 static char *M_DupRange(
     const INI *const ini, const char *const text, const size_t size)
 {
@@ -17,7 +15,6 @@ static char *M_DupRange(
     return copy;
 }
 
-// Checks that text[0..size) is well-formed UTF-8.
 static RESULT M_ValidateUtf8(const char *const text, const size_t size)
 {
     size_t i = 0;
@@ -60,8 +57,6 @@ static RESULT M_ValidateUtf8(const char *const text, const size_t size)
     return OK;
 }
 
-// Holds the position inside [start, end) of the trimmed, non-whitespace
-// part of a line.
 typedef struct {
     size_t start;
     size_t end;
@@ -78,8 +73,6 @@ static M_TRIMMED M_TrimRange(const char *const text, size_t start, size_t end)
     return (M_TRIMMED) { start, end };
 }
 
-// Classifies one line of text and fills *line, other than its raw and
-// newline fields. line_number is used only for the warnings this logs.
 static void M_ClassifyLine(
     const INI *const ini, const char *const text, const size_t line_start,
     const size_t line_end, const int line_number, char **const section,

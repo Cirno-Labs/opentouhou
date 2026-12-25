@@ -6,13 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-// The CFF layout read here: a header of major version 1 whose third byte
-// is its size, then the Name, Top DICT, String and Global Subr INDEXes.
-// An INDEX is a 16-bit count, then offSize, the byte size of each offset,
-// then count + 1 offsets that count from 1 at the byte before its data.
 #define M_HEADER_SIZE 2
-// DICT operators: two-byte ones are 12 and a second byte, here 1200 plus
-// that byte.
 #define M_ESCAPE(op_) (1200 + (op_))
 #define M_DICT_BLUE_VALUES 6
 #define M_DICT_OTHER_BLUES 7
@@ -29,11 +23,8 @@
 #define M_DICT_STEM_SNAP_V M_ESCAPE(13)
 #define M_DICT_FD_ARRAY M_ESCAPE(36)
 #define M_DICT_FD_SELECT M_ESCAPE(37)
-// The most operands of a DICT operator.
 #define M_MAX_OPERANDS 48
 
-// The items of an INDEX: item i lies at offsets [i] to [i + 1] counted
-// from data.
 typedef struct {
     size_t offsets;
     size_t data;
@@ -41,7 +32,6 @@ typedef struct {
     int32_t offset_size;
 } M_INDEX;
 
-// A Private DICT's values and its local subroutines.
 typedef struct {
     TEXT_CFF_TABLE_PRIVATE values;
     M_INDEX subrs;
@@ -52,8 +42,6 @@ struct TEXT_CFF_TABLE {
     size_t size;
     M_INDEX charstrings;
     M_INDEX global_subrs;
-    // One Private DICT, or one per Font DICT of a CID-keyed font, which
-    // fd_select assigns to the glyphs.
     M_PRIVATE *privates;
     int32_t private_count;
     size_t fd_select;
@@ -75,7 +63,6 @@ static bool M_Fits(
     return at <= table->size && length <= table->size - at;
 }
 
-// Reads the INDEX at at into index and gives the offset after it in end.
 static RESULT M_ReadIndex(
     const TEXT_CFF_TABLE *const table, const size_t at, M_INDEX *const index,
     size_t *const end)
@@ -103,7 +90,6 @@ static RESULT M_ReadIndex(
     return OK;
 }
 
-// Gives the place of item i of index in start and length.
 static RESULT M_GetItem(
     const TEXT_CFF_TABLE *const table, const M_INDEX *const index,
     const int32_t i, size_t *const start, size_t *const length)
@@ -122,7 +108,6 @@ static RESULT M_GetItem(
     return OK;
 }
 
-// Reads a DICT real number, nibbles of BCD, at at and moves at past it.
 static RESULT M_ReadReal(
     const TEXT_CFF_TABLE *const table, size_t *const at, const size_t end,
     double *const out)
@@ -162,9 +147,6 @@ static RESULT M_ReadReal(
     }
 }
 
-// Finds the operator op in the DICT from start to end and gives its first
-// operands, at most max, in values and their count in count. Leaves count
-// at 0 when the DICT lacks op.
 static RESULT M_FindInDict(
     const TEXT_CFF_TABLE *const table, const size_t start, const size_t end,
     const int32_t op, double *const values, const int32_t max,
@@ -215,8 +197,6 @@ static RESULT M_FindInDict(
     return OK;
 }
 
-// Finds an operator of a single operand, and gives fallback when the DICT
-// lacks it.
 static RESULT M_FindNumber(
     const TEXT_CFF_TABLE *const table, const size_t start, const size_t end,
     const int32_t op, const double fallback, double *const out)
@@ -229,8 +209,6 @@ static RESULT M_FindNumber(
     return OK;
 }
 
-// Reads the delta array of operator op, where each value counts from the
-// one before it, into values, at most max.
 static RESULT M_ReadDeltas(
     const TEXT_CFF_TABLE *const table, const size_t start, const size_t end,
     const int32_t op, double *const values, const int32_t max,
@@ -243,7 +221,6 @@ static RESULT M_ReadDeltas(
     return OK;
 }
 
-// Adds the blue zones of operator op to the zones of out.
 static RESULT M_ReadZones(
     const TEXT_CFF_TABLE *const table, const size_t start, const size_t end,
     const int32_t op, TEXT_CFF_TABLE_PRIVATE *const out)
@@ -271,8 +248,6 @@ static RESULT M_ReadWidths(
         &out->snap_count);
 }
 
-// Reads the Private DICT that the Top or Font DICT from start to end
-// points to.
 static RESULT M_ReadPrivate(
     const TEXT_CFF_TABLE *const table, const size_t start, const size_t end,
     M_PRIVATE *const out)
@@ -316,7 +291,6 @@ static RESULT M_ReadPrivate(
     return OK;
 }
 
-// Reads the Font DICTs of a CID-keyed font and their Private DICTs.
 static RESULT M_ReadFontDicts(TEXT_CFF_TABLE *const table, const double at)
 {
     FAIL_IF(at < 0.0, "Invalid CFF FDArray");
@@ -374,8 +348,6 @@ static RESULT M_ReadTable(TEXT_CFF_TABLE *const table)
     return M_ReadFontDicts(table, fd_array);
 }
 
-// Gives the Private DICT of glyph: that of its Font DICT, which FDSelect
-// format 0 or 3 assigns, in a CID-keyed font.
 static RESULT M_GetPrivate(
     const TEXT_CFF_TABLE *const table, const uint32_t glyph,
     const M_PRIVATE **const out)

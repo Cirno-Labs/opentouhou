@@ -10,7 +10,6 @@ struct GFX_TEXTURE {
     int32_t height;
     bool indexed;
     void *handle; // the backend's, nullptr without a backend
-    // Links the live textures.
     GFX_TEXTURE *next;
 };
 

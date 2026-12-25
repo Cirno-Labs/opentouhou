@@ -7,15 +7,14 @@
 // Plays long audio such as music from a buffer that the decoder thread
 // keeps filled ahead of the mixer.
 
-// Copies the path and queues loading and buffering of a paused stream.
-// Performs opening, reading, decoding and format conversion on the worker.
+// Queues the loading and buffering of a paused stream of the file at path.
+// Copies path. The file is opened and decoded on the worker.
 RESULT AudioStream_LoadFile(
     const char *path, const AUDIO_PLAY_OPTIONS *options, AUDIO_STREAM **out);
 
-// Transfers an independently owned reader on success and leaves it empty.
-// Rejects borrowed buffers and slices. Prepares the paused stream on a worker.
-// Requires the reader allocator to remain valid and safe for worker use
-// until Free returns.
+// Loads a paused stream from reader, taking ownership of it on success. The
+// reader must own what it reads, and its allocator must stay valid and
+// thread-safe until AudioStream_Free returns.
 RESULT AudioStream_Load(
     READER *reader, const AUDIO_PLAY_OPTIONS *options, AUDIO_STREAM **out);
 
@@ -26,12 +25,13 @@ RESULT AudioStream_LoadPcm(
     READER *reader, AUDIO_PCM_FORMAT format, const AUDIO_PLAY_OPTIONS *options,
     AUDIO_STREAM **out);
 
-// Returns readiness without waiting. READY means initial buffering is complete.
+// Returns the load state without waiting. READY means the initial
+// buffering is complete.
 AUDIO_LOAD_STATE AudioStream_GetState(const AUDIO_STREAM *stream);
 RESULT AudioStream_GetResult(const AUDIO_STREAM *stream);
 RESULT AudioStream_GetInfo(const AUDIO_STREAM *stream, AUDIO_INFO *out);
 
-// Starts or resumes a ready stream. Reports incomplete preparation.
+// Starts or resumes a ready stream. Reports failure while it is loading.
 RESULT AudioStream_Play(AUDIO_STREAM *stream);
 void AudioStream_SetPaused(AUDIO_STREAM *stream, bool paused);
 
@@ -41,27 +41,27 @@ bool AudioStream_IsFinished(const AUDIO_STREAM *stream);
 RESULT AudioStream_SetVolume(AUDIO_STREAM *stream, float volume);
 RESULT AudioStream_SetPan(AUDIO_STREAM *stream, float pan);
 
-// Reports rates that exceed the stream buffering capacity.
+// Reports failure for a rate that exceeds the stream's buffering capacity.
 RESULT AudioStream_SetPitch(AUDIO_STREAM *stream, float pitch);
 
-// Changes subsequent buffering without discarding audio already queued.
+// Changes the loop for audio not yet buffered.
 RESULT AudioStream_SetLoop(AUDIO_STREAM *stream, AUDIO_LOOP loop);
 
-// Pauses playback and prepares a source position asynchronously.
-// Sets LOADING until ready. Play must explicitly resume playback.
+// Pauses playback and moves to position in the background, setting LOADING
+// until ready. Play resumes playback.
 RESULT AudioStream_Seek(AUDIO_STREAM *stream, uint64_t position);
 
-// Returns the published source sample-frame position, excluding buffered audio.
-// Serves presentation and diagnostics only. Underruns retain this position.
+// Returns the position of the source in sample frames, not counting
+// buffered audio. For display and diagnostics only.
 uint64_t AudioStream_GetPosition(const AUDIO_STREAM *stream);
 
 // Changes volume linearly over seconds of active playback.
 RESULT AudioStream_Fade(
     AUDIO_STREAM *stream, float volume, double seconds, bool stop_after);
 
-// Stops playback and waits for pending reader use to end.
-// Decoder failures stop playback,
-// set FAILED and remain available through GetResult until this call.
+// Stops playback, waits for the reader to be released and frees the
+// stream. A decoder failure stops playback and sets FAILED, with its
+// failure in AudioStream_GetResult until this call.
 void AudioStream_Free(AUDIO_STREAM *stream);
 
 // Decodes ahead for each stream and frees each released one, on the

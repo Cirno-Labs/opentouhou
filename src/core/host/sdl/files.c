@@ -13,8 +13,6 @@
 static FOLDERS m_Folders;
 static VFS *m_Files;
 static VFS *m_UserFiles;
-// Points at the entry of the game's data files that the data folder lacks,
-// or is nullptr.
 static const char *m_MissingDataFile;
 
 RESULT SdlHost_FindFolders(
@@ -34,7 +32,6 @@ static RESULT M_CheckData(const GAME_DESC *const desc)
     const int32_t count = desc->data_file_count;
     const char *const marker = count > 0 ? desc->data_files[0] : nullptr;
     RESULT result = SdlHost_MountData(m_Files, m_Folders.data_dir, marker);
-    // A data folder that cannot be read lacks every file.
     if (!IS_OK(result) && count > 0) {
         m_MissingDataFile = desc->data_files[0];
         return Result_Prefix(result, "%s", m_MissingDataFile);

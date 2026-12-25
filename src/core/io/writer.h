@@ -5,8 +5,7 @@
 #include "core/base/types.h"
 
 // Writes little-endian values, as READER reads them, into a growable buffer
-// or a file. Every file format that the program writes is written field by
-// field through a WRITER, never as a struct lies in memory.
+// or a file, field by field.
 
 // Example:
 // WRITER writer;
@@ -25,9 +24,9 @@
 typedef struct WRITER_FILE WRITER_FILE;
 
 // Holds a destination and a position in it. The fields are private to the
-// Writer_ functions. A WRITER is a plain value, so it can live on the stack.
-// Running out of memory, writing to a closed writer, seeking past the end
-// and taking the buffer of a file writer are fatal.
+// Writer_ functions. Running out of memory is fatal, and so is misuse:
+// writing to a closed writer, seeking past the end, or taking the buffer of
+// a file writer.
 typedef struct {
     uint8_t *data;
     size_t size;
@@ -39,43 +38,38 @@ typedef struct {
     bool failed;
 } WRITER;
 
-// Opens a writer into a new temporary file, "<path>.tmp", that Writer_Close
-// renames to path. The writer keeps the latest written bytes in memory and
-// writes them to the file in blocks, so a crash or a failure leaves the old
-// file or the new one, never a part of the new one. The directory must
-// exist. On failure, the writer is closed.
+// Opens a writer into "<path>.tmp", which Writer_Close renames to path, so
+// a failure leaves the old file or the new one, never a part of the new
+// one. The directory must exist. On failure, the writer is closed.
 RESULT Writer_OpenFile(WRITER *writer, const char *path);
 
 // Opens a writer named name into a growable buffer that the writer owns,
-// with its memory from allocator. It allocates nothing from allocator until
-// the first write.
+// with its memory from allocator. It allocates nothing until the first
+// write.
 void Writer_OpenBuffer(
     WRITER *writer, const ALLOCATOR *allocator, const char *name);
 
 // Hands the bytes of a buffer writer to the caller, and sets *size to their
-// number. Allocator_Free(allocator, data, *size), with the allocator of the
-// writer, releases them. The writer is left as an empty buffer writer with
-// the same allocator and name.
+// number. Allocator_Free(allocator, data, *size), with the writer's
+// allocator, releases them. The writer is left empty, with the same
+// allocator and name.
 uint8_t *Writer_TakeBuffer(WRITER *writer, size_t *size);
 
-// Closes a writer. For a file writer, writes the bytes kept in memory,
-// flushes the temporary file to disk where the platform allows it, and
-// renames it over the target, replacing a file that is there. On failure,
-// the temporary file is removed, the target is unchanged, and the failure is
-// returned. For a buffer writer, releases the bytes that Writer_TakeBuffer
-// did not take, and returns OK. Closing a closed writer does nothing and
-// returns OK.
+// Closes a writer. A file writer flushes the temporary file and renames it
+// over the target; on failure, it removes the temporary file, leaves the
+// target unchanged and returns the failure. A buffer writer releases the
+// bytes that Writer_TakeBuffer did not take. Closing a closed writer does
+// nothing and returns OK.
 RESULT Writer_Close(WRITER *writer);
 
 // Returns the writer's name, which its failure messages use, or nullptr when
-// it has none. A file writer is named by its target path, a buffer writer
-// by the name it is opened with. The writer keeps its own copy of the name,
-// which Writer_Close releases.
+// it has none. A file writer is named by its target path. The writer keeps
+// its own copy of the name.
 const char *Writer_GetName(const WRITER *writer);
 
-// Returns whether the error flag is set. The first failed write of a file
-// writer sets it and records the reason; later writes do nothing and
-// Writer_Close returns the failure. A buffer writer never fails.
+// Returns whether the error flag is set. The first failed write sets it;
+// later writes do nothing and Writer_Close returns the failure. A buffer
+// writer never fails.
 bool Writer_Failed(const WRITER *writer);
 
 // Returns the failure that set the error flag, which names the path and the
@@ -85,9 +79,8 @@ RESULT Writer_Result(const WRITER *writer);
 // Returns the position, which is the offset of the next write.
 size_t Writer_Tell(const WRITER *writer);
 
-// Moves to position, which must not be past the end of the data, such as
-// back to a size or an offset known only after the data it describes. A
-// write that passes the end extends the data.
+// Moves to position, which must not be past the end of the data. A write
+// that passes the end extends the data.
 void Writer_Seek(WRITER *writer, size_t position);
 
 // Write one value at the position and move past it.
@@ -104,9 +97,8 @@ void Writer_WriteI64(WRITER *writer, int64_t value);
 void Writer_WriteF32(WRITER *writer, float value);
 void Writer_WriteF64(WRITER *writer, double value);
 
-// Writes the variable that field points to, with the function above that
-// matches its type. The variable may be const. A pointer to any other type,
-// and a value that is not a pointer, fail to compile.
+// Writes the variable that field points to, with the function that matches
+// its type. The variable may be const.
 //
 // Example:
 // const uint16_t flags = 0x0102;

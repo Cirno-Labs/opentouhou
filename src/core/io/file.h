@@ -6,9 +6,8 @@
 
 #include <stdio.h>
 
-// Queries the file system. Paths are UTF-8 in the platform's form, with '/'
-// separating directories on every platform. On Windows, these, READER and
-// WRITER accept paths longer than the 260 UTF-16 units of MAX_PATH.
+// Queries the file system. Paths are UTF-8, with '/' separating directories
+// on every platform, and may be longer than MAX_PATH on Windows.
 
 // Holds the names of the entries of a directory. Each name is a
 // NUL-terminated UTF-8 string from the allocator of the array.
@@ -41,11 +40,10 @@ RESULT File_Rename(const char *from, const char *to);
 // nothing is a success.
 RESULT File_Remove(const char *path);
 
-// Lists the names of the entries of a directory, without the directory and
-// without "." and "..". The names are sorted byte by byte, so that the order
-// is the same on every platform. The list is prepared with allocator, which
-// also holds the names. On failure, the list is empty. File_FreeList
-// releases the list in both cases.
+// Lists the names of the entries of a directory, without "." and "..",
+// sorted byte by byte. The list and its names come from allocator. On
+// failure, the list is empty. File_FreeList releases the list in both
+// cases.
 RESULT File_ListDir(
     const char *path, const ALLOCATOR *allocator, FILE_LIST *list);
 

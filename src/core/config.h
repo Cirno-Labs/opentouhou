@@ -8,8 +8,8 @@
 #include <stddef.h>
 
 // Declares settings as fields of a plain struct, loads them from the shared
-// INI or a JSON object and saves them to the INI. Each owner declares the
-// struct, a table of CONFIG_OPTIONs and the schema built from it.
+// INI or a JSON object and saves them to the INI, through a table of
+// CONFIG_OPTIONs.
 
 // Example:
 //
@@ -41,9 +41,8 @@
 // Config_Save(&m_Schema, ini, &settings);
 // MUST(Ini_Save(ini, path));
 
-// The C type of a field: bool, int32_t, float, int32_t holding the index
-// of the value's name for CONFIG_ENUM, and char[CONFIG_STRING_SIZE] holding
-// NUL-terminated UTF-8 for CONFIG_STRING.
+// Names the C type of a field. CONFIG_ENUM is an int32_t index into the
+// option's names. CONFIG_STRING is a char[CONFIG_STRING_SIZE] of UTF-8.
 typedef enum {
     CONFIG_BOOL,
     CONFIG_INT,
@@ -60,10 +59,12 @@ typedef struct {
     const char *section;
     const char *key;
     CONFIG_TYPE type;
+
     // The field's position in the settings struct, from offsetof.
     size_t offset;
     union {
         bool boolean;
+
         // Also the default index into range.names for CONFIG_ENUM.
         int32_t integer;
         float real;
@@ -78,6 +79,7 @@ typedef struct {
             float min;
             float max;
         } real;
+
         // A CONFIG_ENUM's names, in index order, ending with nullptr.
         const char *const *names;
     } range;
@@ -86,8 +88,8 @@ typedef struct {
 typedef struct {
     const CONFIG_OPTION *options;
     int32_t count;
-    // The size of the settings struct the options describe, checked
-    // against nothing yet, but kept for a future bounds check.
+
+    // The size of the settings struct.
     size_t size;
 } CONFIG_SCHEMA;
 
@@ -100,18 +102,14 @@ typedef struct {
 // A field the schema does not describe is left untouched.
 void Config_SetDefaults(const CONFIG_SCHEMA *schema, void *settings);
 
-// Sets the defaults, then reads every option's key from ini and parses it
-// into the matching field. Never fails: a value that fails to parse, or
-// that parses outside its range, is a warning naming the section, the key
-// and the value, and the field keeps its default.
+// Sets the defaults, then reads every option's key from ini into its field.
+// Never fails: a value that does not parse or is out of range is a warning,
+// and the field keeps its default.
 void Config_Load(const CONFIG_SCHEMA *schema, const INI *ini, void *settings);
 
-// Sets the defaults, then reads every option from the JSON object root: the
-// member key of root's object member section. Never fails: a missing member
-// keeps the default, and a value of the wrong type or outside its range is
-// a warning naming the section and the key, and the field keeps its
-// default. A bool takes true or false, an int and an enum's index a whole
-// number, a float any number, and an enum or a string a string.
+// Sets the defaults, then reads every option from the JSON object root, at
+// root[section][key]. Never fails: a missing member keeps the default, and
+// a value of the wrong type or out of range is a warning that keeps it too.
 void Config_LoadJson(
     const CONFIG_SCHEMA *schema, const JSON_VALUE *root, void *settings);
 
@@ -120,9 +118,8 @@ void Config_LoadJson(
 void Config_Save(const CONFIG_SCHEMA *schema, INI *ini, const void *settings);
 
 // The rest of this header is the implementation behind the CONFIG_ macros.
-// CONFIG_TYPE_CHECK fails to compile when field's type in type_ is not a
-// pointer-compatible match for c_type_, which is how the macros below catch
-// an option declared with the wrong field.
+// CONFIG_TYPE_CHECK fails to compile when field's type in type_ is not
+// c_type_.
 
 #define CONFIG_TYPE_CHECK(type_, field_, c_type_)                              \
     _Generic(&((type_ *)nullptr)->field_, c_type_ *: (size_t)0)

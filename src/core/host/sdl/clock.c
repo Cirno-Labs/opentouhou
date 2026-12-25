@@ -11,7 +11,6 @@ static CLOCK m_Clock;
 static TICK_RATE m_TickRate;
 static bool m_TickRateMeasured;
 static float m_MeasuredTickRate;
-// Holds the wall clock, in microseconds, from when the host started.
 static uint64_t m_StartUs;
 
 void Clock_Init(CLOCK *const clock, const int rate, const int max_ticks)

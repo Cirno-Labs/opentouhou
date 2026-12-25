@@ -6,8 +6,8 @@
 #include <stdint.h>
 
 // Reads the keyboard, gamepads and joysticks into the game's own input
-// struct, a bool per button and two floats per stick, through a table of
-// INPUT_ACTIONs that maps each field to its default bindings.
+// struct, through a table of INPUT_ACTIONs that maps each field to its
+// default bindings.
 
 // Example:
 // typedef struct {
@@ -54,18 +54,13 @@ typedef enum {
 } INPUT_ACTION_TYPE;
 
 // Identifies a chord of one to INPUT_CHORD_MAX controls of one device kind.
-// The last control is the trigger; the others are modifiers. A control is a
-// key, button, trigger, hat direction, stick direction or stick. The codes
-// are private to core/input; Input_BindingName gives the name.
+// The last control is the trigger; the others are modifiers. The codes are
+// private to core/input; Input_BindingName gives the name.
 //
-// A one-control binding is held while its control is held. A chord becomes
-// held when its trigger goes down while every modifier is held, also when
-// they go down in the same update, and stays held until any of its controls
-// is released. A trigger that goes down before a modifier does not start
-// the chord. While a chord is held, every other binding of every schema
-// whose controls are all in the chord is not held. The keyboard modifiers ctrl,
-// shift, alt and gui are held while their left or right key is held, and
-// match both keys in a chord. A whole stick cannot be part of a chord.
+// A chord is held from when its trigger goes down while every modifier is
+// held, until any of its controls is released. While a chord is held, the
+// bindings of every schema made only of its controls are not held. A whole
+// stick cannot be part of a chord.
 typedef struct {
     INPUT_DEVICE device;
     uint8_t count;
@@ -75,12 +70,13 @@ typedef struct {
 // Describes one action. INPUT_BUTTON and INPUT_STICK fill it in.
 typedef struct {
     INPUT_ACTION_TYPE type;
-    // Sets the INI key, which is the field name. For a stick, the name
-    // without the _x and _y suffixes.
+
+    // Sets the INI key: the field name, without _x and _y for a stick.
     const char *name;
-    // Sets the offset of the bool, or of the stick's x float. The y float
-    // follows the x float.
+
+    // Sets the offset of the bool, or of the stick's x float.
     size_t offset;
+
     // Sets the default bindings per device, in the INI value syntax, or
     // nullptr for none.
     const char *defaults[INPUT_DEVICE_COUNT];
@@ -98,6 +94,7 @@ typedef enum {
 // Describes one clock field. INPUT_CLOCK fills it in.
 typedef struct {
     INPUT_CLOCK_ROLE role;
+
     // Sets the offset of the uint64_t field that holds the microseconds.
     size_t offset;
 } INPUT_CLOCK_FIELD;
@@ -105,21 +102,22 @@ typedef struct {
 typedef struct {
     const INPUT_ACTION *actions;
     size_t count;
+
     // Sets the clock fields that the host fills once per display frame,
-    // before any ticks. nullptr for none.
+    // before any ticks, or nullptr for none.
     const INPUT_CLOCK_FIELD *clocks;
     size_t clock_count;
+
     // Sets the size of the game's input struct.
     size_t size;
+
     // Sets how many players the game has, 1 or 2.
     int32_t players;
 } INPUT_SCHEMA;
 
 // The rest of this header, down to the macros, is the implementation behind
 // INPUT_BUTTON, INPUT_STICK and INPUT_SCHEMA_OF. INPUT_FIELD_CHECK fails to
-// compile when a field's type in type_ is not a pointer-compatible match for
-// c_type_, which is how the macros below catch an action declared over the
-// wrong kind of field.
+// compile when a field's type in type_ is not c_type_.
 
 #define INPUT_FIELD_CHECK(type_, field_, c_type_)                              \
     _Generic(&((type_ *)nullptr)->field_, c_type_ *: (size_t)0)
@@ -145,12 +143,9 @@ typedef struct {
     }
 
 // Declares a stick: the floats field_##_x and field_##_y, each from -1 to 1,
-// with x positive to the right and y positive downward. Inside the
-// deadzone, both are 0. Outside it, the vector is rescaled so that its
-// length goes from 0 at the deadzone edge to 1 at full lean, and never
-// exceeds 1. The values are quantized to steps of 1/32767, so a replay
-// stores them exactly as int16. field_##_y must be declared directly after
-// field_##_x in type_; a gap between them fails to compile.
+// with x positive to the right and y positive downward, 0 inside the
+// deadzone and at most 1 in length. The values are steps of 1/32767, so a
+// replay stores them exactly. field_##_y must directly follow field_##_x.
 #define INPUT_STICK(type_, field_, gamepad_, joystick_)                        \
     {                                                                          \
         .type = INPUT_ACTION_STICK,                                            \

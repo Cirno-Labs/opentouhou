@@ -1,4 +1,3 @@
-// getpid is POSIX, which strict C23 hides.
 #ifndef _WIN32
     #define _POSIX_C_SOURCE 200809L
 #endif
@@ -22,7 +21,6 @@
 struct READER_FILE {
     SDL_IOStream *stream;
 #ifndef _WIN32
-    // Gives the process that opened stream.
     pid_t pid;
 #endif
     char *path;
@@ -35,9 +33,6 @@ struct READER_FILE {
 
 static const uint8_t m_NoData[1];
 
-// Opens the file again in a fork()ed copy of the process that opened it:
-// both streams would share one file offset, so copies that read at once,
-// such as the replay recorder's, would read each other's bytes.
 static bool M_OwnStream(READER_FILE *const file)
 {
 #ifndef _WIN32
@@ -79,8 +74,6 @@ static bool M_ReadStream(
     return read;
 }
 
-// Copies size bytes at offset in the file into buffer, through the block
-// that the file keeps in memory. A read of a block or more bypasses it.
 static bool M_ReadFile(
     READER_FILE *const file, size_t offset, uint8_t *buffer, size_t size)
 {
@@ -118,9 +111,6 @@ static uint64_t M_Absolute(const READER *const reader, const uint64_t position)
     return offset;
 }
 
-// Returns where the part of name to keep starts, so that " in ...<part>"
-// fits in capacity bytes with its terminator: at a '/' when one leaves
-// enough room, else at the first whole UTF-8 code point that does.
 static const char *M_PathTail(const char *const name, const size_t capacity)
 {
     const size_t fixed = strlen(" in ...") + 1;

@@ -10,15 +10,23 @@
 typedef struct {
     // Views whose key two different views of one tick shared.
     int32_t unpaired_views;
+
     // The largest step of a paired camera's eye between two ticks.
     float largest_camera_step;
+
     // Paired quads with a world in both ticks, once per tick.
     int32_t paired_worlds;
-    // Those of them that blend element by element instead of turning,
-    // by cause: a row of zero length, rows that are not orthogonal or a
-    // world that is not affine, and determinants of opposite signs.
+
+    // Paired worlds that blend element by element because a row has zero
+    // length.
     int32_t zero_scale_worlds;
+
+    // Paired worlds that blend element by element because they are sheared
+    // or not affine.
     int32_t sheared_worlds;
+
+    // Paired worlds that blend element by element because their
+    // determinants have opposite signs.
     int32_t flipped_worlds;
 } GFX_PAIR_STATS;
 
@@ -44,33 +52,25 @@ void Gfx_SetPersistentScreen(GFX_KEEP keep);
 // GfxView_GetScreen().
 void Gfx_SetView(const GFX_VIEW *view);
 
-// Draws a quad, vertices in perimeter order, with triangles sharing the
-// edge between vertices 1 and 3, without a texture when texture is nullptr.
-// id identifies the quad across ticks and must be
-// unique within one tick; 0 draws it without blending. A duplicate id is
-// fatal in debug builds; in release builds one of the quads blends against
-// the wrong one for a frame. Interpolation blends vertex positions and
-// colors.
+// Draws a quad, vertices in perimeter order, without a texture when texture
+// is nullptr. id identifies the quad across ticks, for blending, and must
+// be unique within one tick; 0 draws it without blending. A duplicate id
+// is fatal in debug builds. Blending moves the vertex positions and colors.
 void Gfx_DrawQuad(
     const GFX_STATE *state, GFX_TEXTURE *texture, const GFX_VERTEX vertices[4],
     uint64_t id);
 
-// Draws a quad as Gfx_DrawQuad does. Interpolation blends center, scale
-// and rotation of motion instead of the vertex positions, and moves the
-// exact vertices with them, so a rotating sprite keeps its shape.
-// Rotation takes the shorter way round.
+// Draws a quad as Gfx_DrawQuad does, but blends the center, scale and
+// rotation of motion instead of the vertex positions, so a rotating sprite
+// keeps its shape.
 void Gfx_DrawSprite(
     const GFX_STATE *state, GFX_TEXTURE *texture, const GFX_VERTEX vertices[4],
     const GFX_MOTION *motion, uint64_t id);
 
-// Draws a quad as Gfx_DrawQuad does, moved and identified by object. A
-// quad with a world is drawn as Direct3D draws vertices through
-// D3DTS_WORLD: the screen pass projects them by world, view and
-// projection multiplied as DXVK does. Interpolation splits each world into
-// scale, rotation and translation, read as Direct3D composes them (scale,
-// then rotation, then translation, a mirror in the y scale): translation
-// and scale blend linearly, rotation along the shorter arc. A world that
-// does not split so, or whose mirror changes, blends element by element.
+// Draws a quad as Gfx_DrawQuad does, moved by object's world matrix as
+// Direct3D's D3DTS_WORLD moves it, and identified by object. Blending
+// splits the world into scale, rotation and translation; a world that does
+// not split so blends element by element.
 void Gfx_DrawObject(
     const GFX_STATE *state, GFX_TEXTURE *texture, const GFX_VERTEX vertices[4],
     const GFX_OBJECT *object);
@@ -79,8 +79,8 @@ void Gfx_DrawObject(
 // quads and views with the same one in the tick before, for Gfx_Present.
 void Gfx_EndTick(void);
 
-// Keeps every view of the tick being drawn from pairing with the tick
-// before: a scene change or a stage start, where the camera must not blend.
+// Keeps every view of the tick being drawn from blending with the tick
+// before, for a scene change or a stage start.
 void Gfx_CutViews(void);
 
 GFX_PAIR_STATS Gfx_GetPairStats(void);
@@ -98,13 +98,11 @@ RESULT Gfx_SetScreen16Bit(bool on);
 // Returns whether the renderer is started.
 bool Gfx_IsStarted(void);
 
-// Shows the last tick in the window, letterboxed, at its aspect ratio.
-// With interpolate off, scales the tick's logical-screen image. With it
-// on, draws the last tick again at window resolution, with positions and
-// the colors of paired quads blended toward the previous tick by t (0 to
-// 1), so motion is finer than one logical pixel. It uses the textures as they
-// stand after the tick: a texture change made between draws inside one tick can
-// show up to one tick early.
+// Shows the last tick in the window, letterboxed. With interpolate off,
+// scales the logical screen. With it on, draws the last tick again at
+// window resolution, blended toward the previous tick by t, from 0 to 1.
+// A texture change made between draws inside one tick can show one tick
+// early.
 RESULT Gfx_Present(bool interpolate, float t, const GFX_OUTPUT *output);
 
 // Starts drawing on backend for Gfx_InitBackend, with a logical screen of

@@ -1,11 +1,7 @@
-// Parses JSON5 text into a JSON_VALUE tree. The parser is derived from the
-// one in TRX (https://github.com/LostArtefacts/TRX, GPL-3.0), which is
+// The parser is derived from the one in TRX
+// (https://github.com/LostArtefacts/TRX, GPL-3.0), which is
 // derived from json.h by Neil Henning (https://github.com/sheredom/json.h),
 // released into the public domain.
-//
-// The text is parsed twice. The first pass checks it and counts the values,
-// the members, the string bytes and the children of every container. The
-// second pass, which cannot fail, fills one block of exactly that size.
 
 #include "core/json/parse.h"
 
@@ -29,15 +25,11 @@ typedef struct {
     size_t offset;
     int32_t depth;
     bool building;
-    // Holds the child count of every array and object, in the order in which
-    // the containers open. The first pass appends to it and the second pass
-    // reads it from next_count onwards.
     COUNT_ARRAY counts;
     int32_t next_count;
     size_t value_count;
     size_t member_count;
     size_t char_count;
-    // Point to the free part of each region of the block in the second pass.
     JSON_VALUE *values;
     JSON_MEMBER *members;
     char *chars;
@@ -145,9 +137,6 @@ static RESULT M_SkipSpace(PARSER *const parser)
     }
 }
 
-// Returns the length of the UTF-8 sequence at the start of bytes, or 0 if it
-// is not a valid one. Overlong forms, surrogates and code points above
-// U+10FFFF are invalid.
 static size_t M_Utf8Length(const uint8_t *const bytes, const size_t available)
 {
     const uint8_t lead = bytes[0];
@@ -208,8 +197,6 @@ static void M_Emit(
     *size += length;
 }
 
-// Reads the four hex digits of a \u escape that starts at offset, and moves
-// past it. Returns false if the escape is not "\u" and four hex digits.
 static bool M_ReadUnicodeEscape(PARSER *const parser, uint32_t *const unit)
 {
     if (M_Peek(parser, 0) != '\\' || M_Peek(parser, 1) != 'u') {
@@ -292,8 +279,6 @@ static RESULT M_ParseEscape(
     return OK;
 }
 
-// Parses a string in double or single quotes. In the first pass, out is
-// nullptr and only the size is counted.
 static RESULT M_ParseString(
     PARSER *const parser, char *const out, size_t *const size)
 {
@@ -380,8 +365,6 @@ static RESULT M_ParseKey(PARSER *const parser, const char **const key)
     return OK;
 }
 
-// Takes the literal word at the current offset if it is there and is not
-// the start of a longer name.
 static bool M_TakeWord(PARSER *const parser, const char *const word)
 {
     const size_t length = strlen(word);
@@ -394,8 +377,6 @@ static bool M_TakeWord(PARSER *const parser, const char *const word)
     return true;
 }
 
-// Stores a magnitude read from the digits as an int64_t, applying the
-// sign. Returns false if it does not fit.
 static bool M_ToInteger(
     const uint64_t magnitude, const bool negative, int64_t *const integer)
 {
@@ -410,9 +391,6 @@ static bool M_ToInteger(
     return true;
 }
 
-// Adds the decimal or hexadecimal digits at the current offset to
-// magnitude. Sets overflow if magnitude no longer fits in 64 bits. Returns
-// the number of digits.
 static size_t M_TakeDigits(
     PARSER *const parser, const int base, uint64_t *const magnitude,
     bool *const overflow)
@@ -436,8 +414,6 @@ static size_t M_TakeDigits(
     }
 }
 
-// Converts the decimal number from start to the current offset with strtod,
-// which needs a NUL-terminated copy.
 static double M_ConvertDecimal(const PARSER *const parser, const size_t start)
 {
     const size_t length = parser->offset - start;
@@ -540,8 +516,6 @@ static RESULT M_ParseNumber(PARSER *const parser, JSON_VALUE *const out)
 
 static RESULT M_ParseValue(PARSER *parser, JSON_VALUE *out);
 
-// Opens the array or object at the current offset, if the depth allows it.
-// *slot receives the index of its child count in parser->counts.
 static RESULT M_OpenContainer(PARSER *const parser, int32_t *const slot)
 {
     if (parser->depth >= JSON_MAX_DEPTH) {
@@ -586,8 +560,6 @@ static void M_CloseContainer(
     }
 }
 
-// Moves past the ',' after an item, or reports whether the closing bracket
-// follows instead. A ',' before the closing bracket is allowed.
 static RESULT M_NextItem(
     PARSER *const parser, const char close, const char *const expected,
     bool *const closed)

@@ -16,6 +16,7 @@
 typedef struct {
     int32_t width;
     int32_t height;
+
     // Holds 4 bytes per pixel, R, G, B, A, row by row with no padding.
     uint8_t *pixels;
     const ALLOCATOR *allocator;

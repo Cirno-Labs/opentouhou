@@ -9,8 +9,6 @@
 
 static SDL_AudioStream *m_Stream;
 static bool m_AudioInitialized;
-// Receives a copy of every frame handed to SDL when OPENTOUHOU_AUDIO_DUMP
-// names a file: raw interleaved stereo floats, for tools/audio_gaps.
 static SDL_IOStream *m_Dump;
 
 static void M_Output(
@@ -21,10 +19,6 @@ static void M_Output(
     int remaining = additional / (int)(2 * sizeof(float));
     while (remaining > 0) {
         const uint32_t frames = (uint32_t)MIN(remaining, MIX_FRAMES);
-        // The main thread holds the mixer lock only briefly, but a
-        // preempted holder keeps it for a whole time slice. Pushing the
-        // silence of a failed mix then plays as a click, so the mix waits
-        // up to M_MIX_WAIT_NS for the lock before falling back to it.
         bool mixed = AudioBackend_Mix(buffer, frames);
         for (uint64_t waited = 0; !mixed && waited < M_MIX_WAIT_NS;
              waited += M_MIX_RETRY_NS) {

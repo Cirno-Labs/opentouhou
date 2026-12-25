@@ -32,14 +32,8 @@ struct ARCHIVE {
     const ARCHIVE_FORMAT *format;
     READER reader;
     ARCHIVE_TABLE table;
-    // Maps the lookup key of each entry to its index, as the format looks
-    // names up.
     ARCHIVE_INDEX by_key;
-    // Maps each entry that is not a directory to its index, by the path the
-    // VFS source finds it at.
     ARCHIVE_INDEX by_source_path;
-    // Holds the directory that the VFS source covers, or nullptr before
-    // Archive_ToSource.
     char *root;
     const ALLOCATOR *allocator;
 };
@@ -74,8 +68,6 @@ static const READER_SOURCE_FUNCS m_StreamFuncs = {
     .close = M_StreamClose,
 };
 
-// Folds the ASCII letters of text to lower case in place, matching how the
-// VFS normalizes the paths that a source receives.
 static void M_FoldAscii(char *const text)
 {
     for (char *c = text; *c != '\0'; c++) {
@@ -85,8 +77,6 @@ static void M_FoldAscii(char *const text)
     }
 }
 
-// Returns the key that the format looks path up by, as a new string that
-// Mem_Free releases.
 static char *M_Key(const ARCHIVE_LOOKUP lookup, const char *const path)
 {
     if (lookup == ARCHIVE_LOOKUP_PATH) {
@@ -108,8 +98,6 @@ static const char *M_Name(const ARCHIVE *const archive)
     return Reader_GetName(&archive->reader);
 }
 
-// Returns the entry's name below the source's root, or nullptr when the entry
-// is a directory or lies outside the root.
 static const char *M_SourceName(
     const ARCHIVE *const archive, const ARCHIVE_ENTRY *const entry)
 {
@@ -250,8 +238,6 @@ RESULT Archive_Open(
     HashMap_Create(&archive->by_key, allocator);
     HashMap_Create(&archive->by_source_path, allocator);
 
-    // The format reads through a slice, so that a failed read leaves no error
-    // flag on the archive's own reader.
     Reader_Seek(&archive->reader, 0);
     READER whole =
         Reader_Slice(&archive->reader, Reader_Size(&archive->reader));

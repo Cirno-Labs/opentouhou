@@ -7,20 +7,31 @@
 
 #include <stdint.h>
 
-// Scales the screen to the window: square pixels as large as the window
-// allows, a smooth filter, or square pixels at a whole multiple.
+// Scales the screen to the window, with square pixels as large as the
+// window allows, a smooth filter, or square pixels at a whole multiple.
 
 typedef enum {
+    // Square pixels, as large as the window allows.
     SDL_HOST_SCALING_SHARP,
+
+    // A smooth filter.
     SDL_HOST_SCALING_SMOOTH,
+
+    // Square pixels at a whole multiple.
     SDL_HOST_SCALING_INTEGER,
 } SDL_HOST_SCALING;
 
 // Holds the host's own settings, loaded and saved by the SDL host.
 typedef struct {
-    bool fullscreen; // as loaded; core/host/sdl/window holds the live mode
-    bool interpolation; // smooths motion between ticks
-    int32_t scaling; // a SDL_HOST_SCALING
+    // Holds the fullscreen mode as loaded. core/host/sdl/window holds the
+    // live mode.
+    bool fullscreen;
+
+    // Smooths motion between ticks.
+    bool interpolation;
+
+    // A SDL_HOST_SCALING.
+    int32_t scaling;
     int32_t screenshot_resolution;
     int32_t screenshot_format;
     int32_t screenshot_jpeg_quality;
@@ -52,9 +63,9 @@ void SdlHost_CycleScaling(void);
 // hotkey does.
 void SdlHost_ToggleInterpolation(void);
 
-// Asks to save current game settings, host settings and input bindings to
-// config.ini after the tick. Merges edits made on disk while the game ran.
-// Multiple requests in one tick save once. Reports errors through the log.
+// Asks to save the settings and bindings to config.ini after the tick,
+// merged with edits made on disk while the game ran. Several requests in
+// one tick save once. Reports errors through the log.
 void SdlHost_RequestSaveSettings(void);
 
 // Saves the settings if SdlHost_RequestSaveSettings asked for it.

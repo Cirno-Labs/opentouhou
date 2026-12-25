@@ -1,7 +1,5 @@
 #include "core/net/backend.h"
 
-// The browser has no UDP sockets, so every call fails or does nothing.
-
 RESULT NetBackend_Open(intptr_t *const handle, const uint16_t port)
 {
     *handle = 0;

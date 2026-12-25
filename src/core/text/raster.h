@@ -20,10 +20,8 @@ RESULT TextRaster_Glyph(
 bool TextRaster_IsSimple(const FONT *font, const char *text, size_t size);
 
 // Measure and draw text glyph by glyph on GDI's advances, without kerning.
-// Drawing forms the font's ligatures in runs of Latin code points when
-// the text holds a code point that the font lacks, which measuring leaves
-// out, as GDI does. The drawing is wider than the measure where the last
-// glyph's pixels reach past its advance, which GDI draws too.
+// Drawing forms the font's ligatures where the text holds a code point that
+// the font lacks, as GDI does; measuring does not.
 RESULT TextRaster_MeasureSimple(
     const FONT *font, const char *text, size_t size, int32_t *width,
     int32_t *height);

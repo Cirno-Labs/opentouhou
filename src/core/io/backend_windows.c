@@ -31,8 +31,6 @@ static char *M_ToUtf8(const wchar_t *const wide)
     return text;
 }
 
-// Returns the absolute form of path, with '\' as the separator and without
-// "." and "..", or nullptr when Windows cannot make one.
 static char *M_FullPath(const char *const path)
 {
     wchar_t *const wide = M_ToWide(path);
@@ -63,9 +61,6 @@ char *IoBackend_SystemPath(const char *const path)
     if (full == nullptr) {
         return Str_Dup(path);
     }
-    // Removes the separators at the end, except the one of a drive root such
-    // as "C:\", because "\\?\C:" names the volume and not its root
-    // directory.
     size_t length = strlen(full);
     while (length > 3 && full[length - 1] == '\\') {
         full[--length] = '\0';

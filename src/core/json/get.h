@@ -3,14 +3,13 @@
 #include "core/base/types.h"
 #include "core/json/types.h"
 
-// Look up values in a tree. Every lookup accepts nullptr for the value it
-// looks in and then returns nullptr or the fallback, as for a value of the
-// wrong type, so a chain of lookups needs one check, at its end.
+// Looks up values in a tree. Every lookup accepts nullptr for the value it
+// looks in and then returns nullptr or the fallback, so a chain of lookups
+// needs one check, at its end.
 
 // Returns the value of the member with the given key, or nullptr if object
 // is not an object or has no such member. For duplicate keys, the last
-// member wins. The search is linear; a JSON_INDEX makes the lookups in a
-// large object fast.
+// member wins. The search is linear; see JSON_INDEX for large objects.
 //
 // Example, reading the first server from a manifest of the form
 // { "update": { "servers": ["https://...", ...] } }:
@@ -28,10 +27,9 @@ const JSON_VALUE *Json_Get(const JSON_VALUE *object, const char *key);
 const JSON_VALUE *Json_At(const JSON_VALUE *array, int32_t index);
 
 // Return the value of a boolean, an integer, a number or a string, or the
-// fallback for a value of another type. Json_GetInt returns the fallback for
-// a number that is not an integer (see JSON_VALUE), and Json_GetNumber
-// returns integers too, as doubles. Json_GetString returns the
-// NUL-terminated data of the string.
+// fallback for a value of another type. Json_GetInt returns the fallback
+// for a number that is not an integer, and Json_GetNumber returns integers
+// too.
 bool Json_GetBool(const JSON_VALUE *value, bool fallback);
 int64_t Json_GetInt(const JSON_VALUE *value, int64_t fallback);
 double Json_GetNumber(const JSON_VALUE *value, double fallback);

@@ -33,8 +33,6 @@ typedef struct {
     bool verified;
 } ZIP_RECORD;
 
-// Finds the end of central directory record, which lies in the last
-// M_END_SIZE + M_MAX_COMMENT bytes, and returns its position.
 static RESULT M_FindEnd(READER *const archive, size_t *const out)
 {
     const size_t size = Reader_Size(archive);

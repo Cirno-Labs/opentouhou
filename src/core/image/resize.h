@@ -9,10 +9,8 @@
 
 void Image_Resize(IMAGE *image, int32_t width, int32_t height);
 
-// Downsamples quantized pixels as D3DX 8's triangle filter does, with
-// wrapped edges, rounding directly to the destination's channel depth.
-// The result matches D3DX bit for bit, its single-precision sums and
-// truncating conversion included.
+// Downsamples quantized pixels bit for bit as D3DX 8's triangle filter
+// does, with wrapped edges.
 void Image_DownsampleTriangle(
     IMAGE *image, int32_t width, int32_t height, IMAGE_DEPTH source_depth,
     IMAGE_DEPTH destination_depth);

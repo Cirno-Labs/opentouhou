@@ -25,13 +25,16 @@ typedef enum SCENE_EVENT SCENE_EVENT;
 #define SCENE_STACK_DEPTH 3
 
 // Says where one event leads from one scene. Set on and exactly one of
-// the other fields.
+// switch_to, push and pop.
 typedef struct {
     SCENE_EVENT on;
+
     // Replaces every open scene, at the next Scene_Apply.
     SCENE switch_to;
+
     // Opens a scene over this one, inside Scene_Notify.
     SCENE push;
+
     // Closes this scene, inside Scene_Notify.
     bool pop;
 } SCENE_EDGE;
@@ -54,11 +57,15 @@ typedef struct {
     // Indexed by SCENE.
     const SCENE_EDGES *edges;
     int32_t scene_count;
+
     // The scene that the first Scene_Apply begins.
     SCENE first;
-    // Begin scene over the stack, and end the top scene. A game points
-    // them at its family's scene_strategy.
+
+    // Begins scene over the stack. A game points it at its family's
+    // scene_strategy.
     RESULT (*begin_scene)(SCENE scene, SCENE from);
+
+    // Ends the top scene.
     void (*end_scene)(SCENE next);
 } SCENE_FLOW;
 
@@ -72,12 +79,15 @@ typedef enum {
 
 // Shows the open scenes.
 typedef struct {
-    SCENE scenes[SCENE_STACK_DEPTH]; // bottom first
+    // The open scenes, bottom first.
+    SCENE scenes[SCENE_STACK_DEPTH];
     int32_t depth;
+
     // The event that begins or ends a scene; valid in its begin and end.
     SCENE_EVENT event;
-    // The payload of that event, nullptr when it has none; valid in the
-    // begin of the scene it opens.
+
+    // The payload of that event, or nullptr. It is valid in the begin of
+    // the scene that the event opens.
     const void *payload;
     size_t payload_size;
 } SCENE_STACK;

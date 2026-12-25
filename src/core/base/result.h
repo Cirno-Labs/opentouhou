@@ -4,7 +4,7 @@
 #include "core/base/utils.h"
 
 // Names the source position where a failure was raised. Each failure site
-// has one static RESULT_SITE, so a RESULT refers to it by pointer.
+// has one static RESULT_SITE, which a RESULT points to.
 
 typedef struct {
     const char *file;
@@ -13,12 +13,8 @@ typedef struct {
 
 // Holds the outcome of an operation that can fail. A success has no site. A
 // failure has the site where it was raised and a message, which the RESULT
-// owns.
-//
-// FAIL creates a failure and MUST passes one up to the calling function,
-// optionally with context. Every RESULT must reach a consumer, which
-// releases its message: Result_Log logs a failure and Result_Ignore drops
-// it. The compiler warns when a returned RESULT is discarded.
+// owns. Every RESULT must reach Result_Log or Result_Ignore, which release
+// the message.
 typedef struct [[nodiscard]] {
     const RESULT_SITE *site;
     char *message;
@@ -53,9 +49,8 @@ typedef struct [[nodiscard]] {
     } while (0)
 
 // Returns a failed result from the enclosing function. Optional arguments
-// form a printf-style context that is put in front of the message. Nothing
-// else runs between the failure and the return, so the enclosing function
-// must hold no resource that needs release at that point.
+// form a printf-style context that is put in front of the message. The
+// return is immediate, so the function must hold no resource then.
 //
 // Example:
 // MUST(M_ReadHeader(reader), "%s", path);

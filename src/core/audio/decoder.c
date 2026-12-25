@@ -33,7 +33,6 @@ struct AUDIO_DECODER {
     uint32_t pending_frames;
     bool flushing;
     bool finished;
-    // Set for raw PCM, which is read without FFmpeg.
     bool raw;
     uint32_t frame_bytes;
     uint8_t *raw_buffer;
@@ -416,7 +415,6 @@ RESULT AudioDecoder_Seek(AUDIO_DECODER *const decoder, uint64_t position)
             return OK;
         }
     }
-    // Decode from the beginning to preserve codec delay and sample trimming.
     READER *const reader = decoder->reader;
     Reader_Seek(reader, 0);
     AUDIO_DECODER *replacement = nullptr;

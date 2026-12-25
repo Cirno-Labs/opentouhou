@@ -17,9 +17,8 @@ void SdlHost_OpenInput(const INPUT_SCHEMA *schema, const INI *ini);
 // Writes the bindings into ini.
 void SdlHost_SaveInput(INI *ini);
 
-// Reads the devices for the ticks of a display frame: the tick's input
-// with its clock fields, the input of each kind of device, and the presses
-// outside the bindings. Returns the hotkeys that went down.
+// Reads the devices for the ticks of a display frame. Returns the hotkeys
+// that went down.
 SDL_HOST_HOTKEYS SdlHost_SampleInput(void);
 
 // Returns the input of the ticks of the display frame, schema->players
@@ -33,28 +32,23 @@ void SdlHost_ApplyInputRequests(void);
 // Destroys the input.
 void SdlHost_CloseInput(void);
 
-// The functions below let a game read and change the host's input
-// bindings from a tick. The reads give values that the SDL host took before
-// the ticks of the display frame. The requests are queued and applied
-// after the tick, in order, so a tick never sees the host change under
-// it. the SDL host saves the results to config.ini with its own settings.
+// The functions below let a game read and change the host's input bindings
+// from a tick. The reads give values that the SDL host took before the
+// ticks of the display frame. The requests are queued and applied after the
+// tick, in order, so a tick never sees the host change under it. The SDL
+// host saves the results to config.ini with its own settings.
 
 // Returns whether a gamepad or joystick control went down since the tick
-// before, and writes that one control into out. the SDL host reads the pads
-// once per display frame, and only the first tick after a press sees it.
+// before, and writes that one control into out.
 bool SdlHost_GetPadPress(INPUT_BINDING *out);
 
 // Writes into out the input of the game's schema that one kind of device
-// gave, as Input_GetDevice does. the SDL host takes it with the tick's input,
-// before the ticks of the display frame, so every tick of a display frame
-// sees the same values as its input.
+// gave, as Input_GetDevice does.
 void SdlHost_GetDeviceInput(INPUT_DEVICE device, void *out);
 
 // Returns whether a keyboard control went down since the tick before,
 // including keys outside the game's bindings. Writes its chord into out.
-// Keeps a pending press across display frames without ticks; only the
-// first tick sees it. Ordinary triggers replace pending modifier-only or
-// lock-only triggers. Modifier-only presses are included otherwise.
+// A press during display frames without ticks waits for the next tick.
 bool SdlHost_GetKeyPress(INPUT_BINDING *out);
 
 // Writes up to capacity bindings of action, of player (0 for player 1) in

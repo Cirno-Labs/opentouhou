@@ -9,8 +9,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Type 2 charstring operators: two-byte ones are 12 and a second byte,
-// here 1200 plus that byte.
 #define M_ESCAPE(op_) (1200 + (op_))
 #define M_OP_HSTEM 1
 #define M_OP_VSTEM 3
@@ -41,66 +39,28 @@
 #define M_OP_HFLEX1 M_ESCAPE(36)
 #define M_OP_FLEX1 M_ESCAPE(37)
 
-// The limits of Type 2 charstrings: the argument stack, the stem hints
-// and the nesting of subroutine calls.
 #define M_MAX_STACK 48
 #define M_MAX_STEMS 96
 #define M_MASK_BYTES (M_MAX_STEMS / 8)
 #define M_MAX_CALL_DEPTH 10
 
-// A stem hint width of -20 marks a top edge at the hint's position, one of
-// -21 a bottom edge 21 units below it.
 #define M_GHOST_TOP (-20.0)
 #define M_GHOST_BOTTOM (-21.0)
 
-// The fitting below follows the Adobe rasterizer behind GDI's
-// antialiased text. It works in device units, quarter pixels, from font
-// units scaled by scale device units each, a pixel scale rounded to
-// 1/65536 pixel per font unit, times four:
-// - Each point, curve control points too, follows the stems of the hint
-//   mask that was active when its charstring drew it: between two stem
-//   edges linearly, outside all stems with the shift of the nearest edge.
-// - A stem keeps its width, snapped to StemSnapH or StemSnapV when close,
-//   less 1/32 pixel. One that starts below 200 font units puts its lower
-//   edge on a quarter pixel, any other its upper edge, from a centre that
-//   an odd width in whole pixels puts in a pixel's middle.
-// - A horizontal stem edge in a blue zone moves to a whole pixel: that of
-//   the zone's top for a top zone while BlueScale suppresses overshoots,
-//   else that of its flat edge plus the overshoot that BlueShift and
-//   BlueScale leave, in whole pixels.
-// - core/text/cff_flatten splits the curves into lines.
 #define M_DEVICE_PER_PIXEL 4.0
-// A stem narrower than this many font units has no effect.
 #define M_MIN_STEM_WIDTH 4.0
-// A stem edge this close to an edge of a stem fitted before it, in font
-// units, takes that edge's position.
 #define M_MERGE_DISTANCE 2.0
-// A stem that starts below this position, in font units, puts its lower
-// edge on the grid; any other puts its upper edge there.
 #define M_LOW_STEM 200.0
-// The rasterizer narrows each stem by this many device units, and keeps a
-// stem as wide as it is when that lies up to M_WIDTH_RANGE below.
 #define M_WIDTH_MARGIN (8191.0 / 65536.0)
 #define M_WIDTH_RANGE 0.1875
-// A width snaps to the nearer StemSnapH or StemSnapV width when the
-// standard width is at least M_SNAP_MIN_STD device units: one less than
-// M_SNAP_DOWN below it, or one less than M_SNAP_UP above it, or above it
-// within M_SNAP_RATIO times the width over the distance, plus one.
 #define M_SNAP_MIN_STD 6.0
 #define M_SNAP_DOWN (0xae01 / 65536.0)
 #define M_SNAP_UP (0x5701 / 65536.0)
 #define M_SNAP_RATIO (0x5700 / 65536.0)
-// A ghost stem's edge lies this many device units inside its fitted
-// position.
 #define M_GHOST_INSET (4095.0 / 65536.0)
-// The most that BlueScale takes off an overshoot, in device units.
 #define M_OVERSHOOT_PULL (2.0 - 1.0 / 65536.0)
-// The steepest that the map between two stem edges rises, in device units
-// per font unit.
 #define M_MAX_SLOPE (0x2ae14 / 65536.0)
 
-// A stem hint: an edge pair from a to b on the x axis for a vertical stem,
-// on the y axis for a horizontal one, in font units.
 typedef struct {
     double a;
     double b;
@@ -110,13 +70,9 @@ typedef struct {
 typedef enum {
     M_POINT_MOVE,
     M_POINT_LINE,
-    // The three points of a curve: two control points, then its end.
     M_POINT_CURVE,
 } M_POINT_KIND;
 
-// A point of the charstring's outline in font units, and the hint mask
-// active when it was drawn: an index into the glyph's masks, or -1 for
-// all stems.
 typedef struct {
     double x;
     double y;
@@ -128,7 +84,6 @@ struct TEXT_CFF_HINTS {
     TEXT_CFF_TABLE *table;
 };
 
-// The stems and outline of a glyph, as its charstring builds them.
 typedef struct {
     const TEXT_CFF_TABLE *table;
     uint32_t glyph;
@@ -149,8 +104,6 @@ typedef struct {
     bool unsupported;
 } M_GLYPH;
 
-// A fitted stem: its edges in font units, and the positions that fitting
-// gives them, also in font units. A ghost stem has one edge, given twice.
 typedef struct {
     double lo;
     double fitted_lo;
@@ -159,8 +112,6 @@ typedef struct {
     bool in_zone;
 } M_FITTED;
 
-// The fitted stems of one axis for one hint mask, by the middle of their
-// edges, and the edge pairs of all its stems after merging.
 typedef struct {
     M_FITTED stems[M_MAX_STEMS];
     int32_t count;
@@ -168,8 +119,6 @@ typedef struct {
     int32_t merged_count;
 } M_AXIS;
 
-// Maps an axis in font units to device units: a value below edges[i] and
-// not below edges[i - 1] maps to slopes[i] times it plus offsets[i].
 typedef struct {
     double edges[2 * M_MAX_STEMS];
     double slopes[2 * M_MAX_STEMS + 1];
@@ -183,8 +132,6 @@ typedef struct {
     bool built;
 } M_MASK_MAPS;
 
-// The outline that fitting draws, with room for capacity points and
-// contours, from pen.
 typedef struct {
     TEXT_CFF_HINTS_OUTLINE *outline;
     int32_t point_capacity;
@@ -192,9 +139,6 @@ typedef struct {
     TEXT_CFF_FLATTEN_POINT pen;
 } M_DRAWING;
 
-// Drops the glyph's advance width from the bottom of the stack at the
-// first operator that clears it, when that operator has the extra
-// argument.
 static void M_TakeWidth(M_GLYPH *const glyph, const bool extra)
 {
     if (glyph->width_read) {
@@ -224,8 +168,6 @@ static RESULT M_AddStems(M_GLYPH *const glyph, const bool vertical)
     return OK;
 }
 
-// Reads the bytes of a hintmask or cntrmask at at, after the vertical
-// stems that its arguments add, and makes a hintmask the active mask.
 static RESULT M_ReadMask(
     M_GLYPH *const glyph, const uint8_t *const code, const size_t size,
     size_t *const at, const bool hintmask)
@@ -278,8 +220,6 @@ static void M_MoveTo(M_GLYPH *const glyph, const double dx, const double dy)
     glyph->depth = 0;
 }
 
-// Draws lines along the axes in turn, the first one horizontal when
-// horizontal is set.
 static void M_AlternateLines(M_GLYPH *const glyph, bool horizontal)
 {
     for (int32_t i = 0; i < glyph->depth; i++) {
@@ -289,9 +229,6 @@ static void M_AlternateLines(M_GLYPH *const glyph, bool horizontal)
     }
 }
 
-// Draws the curves of hvcurveto, from a horizontal tangent when
-// horizontal is set, or vhcurveto: each one starts on the axis that the
-// one before ends on, and the last may take a fifth argument.
 static void M_AlternateCurves(M_GLYPH *const glyph, bool horizontal)
 {
     const double *const s = glyph->stack;
@@ -310,8 +247,6 @@ static void M_AlternateCurves(M_GLYPH *const glyph, bool horizontal)
     }
 }
 
-// Draws the curves of hhcurveto, along x when horizontal is set, or
-// vvcurveto: an odd first argument bends the first curve's start.
 static void M_ParallelCurves(M_GLYPH *const glyph, const bool horizontal)
 {
     const double *const s = glyph->stack;
@@ -333,8 +268,6 @@ static void M_ParallelCurves(M_GLYPH *const glyph, const bool horizontal)
     }
 }
 
-// Draws the two curves of a flex operator, which a renderer may also
-// draw as a line.
 static RESULT M_Flex(M_GLYPH *const glyph, const int32_t op)
 {
     const double *const s = glyph->stack;
@@ -372,7 +305,6 @@ static RESULT M_Flex(M_GLYPH *const glyph, const int32_t op)
     return OK;
 }
 
-// Pushes the number at code[*at - 1], the byte b0 that starts it.
 static RESULT M_PushNumber(
     M_GLYPH *const glyph, const uint8_t *const code, const size_t size,
     size_t *const at, const uint8_t b0)
@@ -401,8 +333,6 @@ static RESULT M_PushNumber(
     return OK;
 }
 
-// Gives the code of the subroutine whose number is on top of the stack,
-// a global one when global is set.
 static RESULT M_GetSubr(
     M_GLYPH *const glyph, const bool global, const uint8_t **const code,
     size_t *const size)
@@ -417,7 +347,6 @@ static RESULT M_Run(
     M_GLYPH *const glyph, const uint8_t *const code, const size_t size,
     const int32_t depth);
 
-// Runs the operator op, which the stack holds the arguments of.
 static RESULT M_RunOperator(
     M_GLYPH *const glyph, const int32_t op, const uint8_t *const code,
     const size_t size, size_t *const at, const int32_t depth)
@@ -504,7 +433,6 @@ static RESULT M_RunOperator(
         return M_Run(glyph, subr, subr_size, depth + 1);
     case M_OP_ENDCHAR:
         M_TakeWidth(glyph, n == 1 || n == 5);
-        // Four arguments compose the glyph of two others (seac).
         glyph->unsupported = glyph->depth >= 4;
         glyph->ended = true;
         break;
@@ -517,8 +445,6 @@ static RESULT M_RunOperator(
     return OK;
 }
 
-// Runs the charstring or subroutine code until its return or the glyph's
-// end.
 static RESULT M_Run(
     M_GLYPH *const glyph, const uint8_t *const code, const size_t size,
     const int32_t depth)
@@ -544,13 +470,11 @@ static RESULT M_Run(
     return OK;
 }
 
-// Rounds value, in device units, to a whole device unit.
 static double M_RoundDevice(const double value)
 {
     return floor(value + 0.5);
 }
 
-// Rounds value, in device units, to a whole pixel.
 static double M_RoundPixel(const double value)
 {
     return floor((value + 2.0) / M_DEVICE_PER_PIXEL) * M_DEVICE_PER_PIXEL;
@@ -561,9 +485,6 @@ static double M_FloorPixel(const double value)
     return floor(value / M_DEVICE_PER_PIXEL) * M_DEVICE_PER_PIXEL;
 }
 
-// Gives the width in device units, device, of a stem width font units
-// wide, snapped to a snap width of widths that lies close enough: the
-// lower one, unless the upper one is more than twice as close.
 static double M_SnapWidth(
     const TEXT_CFF_TABLE_WIDTHS *const widths, const double width,
     const double device, const double scale)
@@ -596,10 +517,6 @@ static double M_SnapWidth(
     return near ? snapped : device;
 }
 
-// Gives half the width, in font units, that a stem keeps whose half
-// width is half font units, whose width is device device units, and
-// snapped once snapped: snapped rounded to a device unit and narrowed,
-// or its own width when that lies close below it.
 static double M_HalfWidth(
     const double half, const double device, const double snapped,
     const double scale)
@@ -617,11 +534,6 @@ static double M_HalfWidth(
     return kept / scale / 2.0;
 }
 
-// Gives the fitted centre, in device units, of a stem centred at centre,
-// width device units wide, that starts at position in font units and is
-// width_units wide: it puts one edge on the grid from a centre that an
-// odd count of whole pixels puts on a pixel's middle and an even count on
-// a pixel's edge.
 static double M_RoundCentre(
     const double centre, const double width, const double position,
     const double width_units)
@@ -642,9 +554,6 @@ static double M_RoundCentre(
     return base + (M_RoundPixel(edge) - edge);
 }
 
-// Finds the blue zone of a horizontal stem from lo to hi: the first one
-// whose side holds the stem's edge on that side, first exactly, then
-// within BlueFuzz. A ghost stem has only the edge of its own side.
 static const TEXT_CFF_TABLE_ZONE *M_FindZone(
     const TEXT_CFF_TABLE_PRIVATE *const private_dict, const double lo,
     const double hi, const double width_units)
@@ -664,12 +573,6 @@ static const TEXT_CFF_TABLE_ZONE *M_FindZone(
     return nullptr;
 }
 
-// Gives the device position that the edge on the zone's side of a stem
-// from lo to hi moves to. Below the size where BlueScale stops
-// suppressing overshoots, an edge in a top zone moves to the zone's top.
-// Otherwise it moves to the zone's flat edge, and past it by the
-// overshoot in whole pixels, of which BlueScale takes off up to two
-// device units once the overshoot reaches BlueShift font units.
 static double M_FitToZone(
     const TEXT_CFF_TABLE_PRIVATE *const private_dict,
     const TEXT_CFF_TABLE_ZONE *const zone, const double lo, const double hi,
@@ -715,10 +618,6 @@ static double M_FittedMiddle(const M_FITTED *const stem)
     return (stem->fitted_lo + stem->fitted_hi) / 2.0;
 }
 
-// Puts stem, whose middle is middle, in the place of the stem at i of
-// the same fitted middle, whose middle is other, unless that one lies in
-// a blue zone and stem does not, or both or neither do and stem's middle
-// is not above.
 static void M_ReplaceStem(
     M_AXIS *const axis, const int32_t i, const M_FITTED *const stem,
     const double middle, const double other)
@@ -731,10 +630,6 @@ static void M_ReplaceStem(
     axis->stems[i] = *stem;
 }
 
-// Adds stem to axis by its middle. Drops a stem whose middle equals one
-// in axis, or whose fitted middle lies out of order with its
-// neighbours'; one whose fitted middle equals a neighbour's may replace
-// it.
 static void M_AddStem(M_AXIS *const axis, const M_FITTED *const stem)
 {
     const double middle = M_StemMiddle(stem);
@@ -772,9 +667,6 @@ static void M_AddStem(M_AXIS *const axis, const M_FITTED *const stem)
     axis->count++;
 }
 
-// Moves edge onto the edge of pair that lies within M_MERGE_DISTANCE,
-// unless it has merged before, the second edge winning. Returns true
-// when the other edge of the stem has merged too, which ends merging.
 static bool M_MergeEdge(
     double *const edge, bool *const merged, const bool other_merged,
     const double *const pair)
@@ -794,8 +686,6 @@ static bool M_MergeEdge(
     return false;
 }
 
-// Moves the edges a and b of a stem onto the edges of the stems merged
-// before it, then records them.
 static void M_MergeEdges(M_AXIS *const axis, double *const a, double *const b)
 {
     bool merged_a = false;
@@ -811,7 +701,6 @@ static void M_MergeEdges(M_AXIS *const axis, double *const a, double *const b)
     axis->merged[axis->merged_count++] = *b;
 }
 
-// Fits a horizontal stem from lo to hi to zone, adding it to axis.
 static void M_FitToZoneStem(
     const TEXT_CFF_TABLE_PRIVATE *const private_dict,
     const TEXT_CFF_TABLE_ZONE *const zone, const M_STEM *const stem,
@@ -837,7 +726,6 @@ static void M_FitToZoneStem(
     M_AddStem(axis, &(M_FITTED) { lo, centre - half, hi, centre + half, true });
 }
 
-// Fits a stem and adds it to axis, the fitted stems of its axis.
 static void M_FitStem(
     const TEXT_CFF_TABLE_PRIVATE *const private_dict, const M_STEM *const stem,
     const double scale, M_AXIS *const axis)
@@ -881,10 +769,6 @@ static void M_FitStem(
         axis, &(M_FITTED) { lo, centre - half, hi, centre + half, false });
 }
 
-// Builds the map of the fitted stems of axis. Two edges out of order both
-// move to their average, and each fitted position moves by half the
-// distance; a fitted position below the one before it moves up to it.
-// Between such edges the map stays flat.
 static void M_BuildMap(
     const M_AXIS *const axis, const double scale, M_MAP *const map)
 {
@@ -926,7 +810,6 @@ static void M_BuildMap(
     map->offsets[count] = (fitted[count - 1] - edges[count - 1]) * scale;
 }
 
-// Gives the device position of value, in font units, under map.
 static double M_MapValue(
     const M_MAP *const map, const double value, const double scale)
 {
@@ -940,7 +823,6 @@ static double M_MapValue(
     return map->slopes[i] * value + map->offsets[i];
 }
 
-// Gives whether mask holds the stem i: all stems without a mask.
 static bool M_InMask(
     const M_GLYPH *const glyph, const int32_t mask, const int32_t i)
 {
@@ -982,7 +864,6 @@ static void M_AddOutlinePoint(
     drawing->pen = point;
 }
 
-// Ends the contour drawn last, or drops it when it has a single point.
 static void M_EndContour(M_DRAWING *const drawing)
 {
     TEXT_CFF_HINTS_OUTLINE *const outline = drawing->outline;
@@ -1002,8 +883,6 @@ static void M_EndContour(M_DRAWING *const drawing)
     outline->ends[outline->contour_count++] = outline->point_count;
 }
 
-// Gives the 1/65536 device unit at or below the device position of the
-// point, under its hint mask's maps.
 static TEXT_CFF_FLATTEN_POINT M_MapPoint(
     const M_GLYPH *const glyph, const M_POINT *const point,
     M_MASK_MAPS *const maps, const double scale)
@@ -1080,7 +959,6 @@ RESULT TextCffHints_Fit(
         result = M_Run(state, code, length, 0);
     }
     if (IS_OK(result) && !state->unsupported) {
-        // The rasterizer scales by a pixel scale in 16.16 fixed point.
         const double pixel_scale =
             floor(65536.0 * ppem / units_per_em + 0.5) / 65536.0;
         const double scale = M_DEVICE_PER_PIXEL * pixel_scale;

@@ -4,7 +4,6 @@
 
 #include <string.h>
 
-// Returns the number of bytes a width x height RGBA8 image occupies.
 static size_t M_PixelsSize(const int32_t width, const int32_t height)
 {
     return (size_t)width * (size_t)height * 4;
@@ -19,8 +18,6 @@ static bool M_Contains(
         && (int64_t)y + height <= image->height;
 }
 
-// Copies height rows of width pixels from source to target, whose rows are
-// source_width and target_width pixels long.
 static void M_CopyRows(
     uint8_t *const target, const int32_t target_width,
     const uint8_t *const source, const int32_t source_width,
@@ -33,9 +30,6 @@ static void M_CopyRows(
     }
 }
 
-// Repeats the top bits bits times until every bit of an 8-bit value is
-// filled, the way hardware texture samplers expand a low bit depth channel
-// back to 8 bits.
 static uint8_t M_Replicate(const uint32_t value, const int bits)
 {
     uint32_t result = value;
@@ -47,8 +41,6 @@ static uint8_t M_Replicate(const uint32_t value, const int bits)
     return (uint8_t)(result >> (filled - 8));
 }
 
-// Rounds an 8-bit channel to the nearest value at bits bits and expands it
-// back to 8 bits by bit replication.
 static uint8_t M_QuantizeChannel(const uint8_t value, const int bits)
 {
     const uint32_t maximum = (1u << bits) - 1u;

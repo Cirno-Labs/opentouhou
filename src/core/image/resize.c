@@ -29,17 +29,11 @@ static int32_t M_WrapPixel(const int32_t pixel, const int32_t size)
     return wrapped < 0 ? wrapped + size : wrapped;
 }
 
-// One source pixel's share of one destination pixel.
 typedef struct {
     int32_t index;
     float weight;
 } M_TAP;
 
-// The taps of each source pixel along one axis, as D3DX 8 builds them:
-// a triangle one source pixel wide on each side of the pixel's center,
-// integrated over each destination pixel it reaches, in single
-// precision. Indices past either edge wrap. A share of 0.00001 or less
-// is dropped.
 typedef struct {
     M_TAP *taps;
     int32_t *counts;
@@ -50,7 +44,6 @@ static M_TAPS M_BuildTaps(const int32_t source, const int32_t destination)
 {
     const float scale = (float)destination / (float)source;
     const float half = 0.5f / scale;
-    // Each half of a triangle meets at most ceil(scale) + 1 pixels.
     const int32_t stride = 2 * ((int32_t)ceilf(scale) + 1);
     M_TAPS taps = {
         .taps = Mem_AllocArr((size_t)source * stride, sizeof(M_TAP)),
@@ -100,7 +93,6 @@ static void M_FreeTaps(M_TAPS *const taps)
     Mem_Free(taps->counts);
 }
 
-// Rounds a double toward zero to the nearest float.
 static float M_ChopToFloat(const double value)
 {
     float result = (float)value;
@@ -110,8 +102,6 @@ static float M_ChopToFloat(const double value)
     return result;
 }
 
-// Reads a channel as D3DX 8 does: the stored value times the reciprocal
-// of its largest value.
 static float M_UnpackChannel(const uint8_t value, const int32_t bits)
 {
     if (bits == 0) {
@@ -130,8 +120,6 @@ static uint8_t M_PackChannel(
         return 255;
     }
     const uint32_t maximum = (1u << bits) - 1u;
-    // Double precision holds the product of two floats exactly, and the
-    // sum with the bias closely enough to round it toward zero alike.
     const float scaled = M_ChopToFloat((double)value * (double)maximum);
     const float biased = M_ChopToFloat((double)scaled + (double)bias);
     uint32_t packed = (uint32_t)biased;
@@ -191,9 +179,6 @@ static void M_DownsampleTriangle(
         }
         return;
     }
-    // D3DX 8 scatters each source pixel into every destination pixel its
-    // taps reach, source rows in order and pixels left to right, in
-    // single precision.
     M_TAPS columns = M_BuildTaps(image->width, width);
     M_TAPS rows = M_BuildTaps(image->height, height);
     float *const sums =

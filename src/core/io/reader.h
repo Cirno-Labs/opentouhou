@@ -5,8 +5,8 @@
 #include "core/base/types.h"
 
 // Reads little-endian values from memory, a file or a seekable source, field
-// by field, never filling a struct straight from file data. The data is
-// untrusted, so no read is fatal and none leaves the reader's range.
+// by field. The data is untrusted, so no read is fatal and none leaves the
+// reader's range.
 
 // Example:
 // READER reader;
@@ -32,8 +32,7 @@ typedef struct {
 } READER_SOURCE_FUNCS;
 
 // Holds a range of a source and a position in it. The fields are private
-// to the Reader_ functions. A READER is a plain value, so it can live on
-// the stack.
+// to the Reader_ functions.
 typedef struct {
     const uint8_t *data;
     READER_FILE *file;
@@ -48,88 +47,68 @@ typedef struct {
     size_t origin;
     size_t size;
     size_t position;
-    // Holds the message of the first operation that failed, formatted when
-    // it failed, or an empty string while none has failed.
+    // Holds the message of the first failure, or "" while none has failed.
     char error[READER_ERROR_SIZE];
 } READER;
 
 // Prepares a reader over size bytes of data, at position 0, named name. The
-// reader never owns the data, which must stay valid and unchanged while the
-// reader and its slices are in use. A data of nullptr is allowed when size is
-// 0. Reader_Close releases the reader's copy of name.
+// reader keeps its own copy of name. The data must stay valid and unchanged
+// while the reader and its slices are in use. data may be nullptr when size
+// is 0.
 void Reader_OpenBuffer(
     READER *reader, const void *data, size_t size, const char *name);
 
-// Prepares a reader over size bytes of data, at position 0, named name, and
-// gives the reader ownership of data: Reader_Close releases it with
-// allocator. Reader_Borrow works on it like on any buffer reader, but the
-// pointers it returns, and the ranges of any slice taken before the close,
-// stay valid only until Reader_Close runs.
+// Prepares a reader over size bytes of data, at position 0, and takes
+// ownership of data: Reader_Close releases it with allocator. Borrowed
+// pointers and slices stay valid only until Reader_Close.
 void Reader_OpenOwnedBuffer(
     READER *reader, void *data, size_t size, const ALLOCATOR *allocator,
     const char *name);
 
 // Opens a seekable source of size bytes and takes ownership of user.
 // read_at must fill the whole requested range or fail. Reader_Close calls
-// close once. Slices share the source until this reader closes. The source
-// functions must stay valid until then. Reader_Borrow cannot use a source.
+// close once. funcs must stay valid until then.
 void Reader_OpenSource(
     READER *reader, const READER_SOURCE_FUNCS *funcs, void *user, size_t size,
     const char *name);
 
-// Opens a file for reading, at position 0. The reader reads the file in
-// blocks of READER_BUFFER_SIZE bytes as the position reaches them, and never
-// holds the whole file in memory. On failure, the reader is empty, and
-// Reader_Close does nothing.
+// Opens a file for reading, at position 0, without loading it whole. On
+// failure, the reader is empty and Reader_Close does nothing.
 RESULT Reader_OpenFile(READER *reader, const char *path);
 
-// Opens this range at position 0. Files reopen with an independent handle.
-// Views of memory or sources borrow them, so reader must stay valid until
-// the view closes. On failure, out is empty.
+// Opens a second reader over this range, at position 0. A file view has its
+// own handle; any other view borrows from reader, which must stay valid
+// until the view closes. On failure, out is empty.
 RESULT Reader_OpenView(const READER *reader, READER *out);
 
 // Returns whether the reader owns its file, buffer or source.
 bool Reader_IsOwned(const READER *reader);
 
-// Closes the file of a reader that Reader_OpenFile opened, releases the data
-// of a reader that Reader_OpenOwnedBuffer opened, closes an owned source,
-// and releases the name, and
-// leaves the reader empty. The slices of the reader become invalid. The error
-// flag and its message stay unchanged. For an unnamed reader over a buffer
-// that it does not own, and for a slice, does nothing.
+// Releases what the reader owns and leaves it empty. Its slices become
+// invalid. The error flag and its message stay unchanged. Does nothing for
+// a slice.
 void Reader_Close(READER *reader);
 
 // Returns the reader's name, or nullptr when it has none. A file reader is
-// named by its path, a slice by its parent, and a buffer reader by the name
-// it is opened with. Failure messages end with " in <name>"; the parsers
-// that read it can use the name in theirs.
+// named by its path, and a slice by its parent.
 const char *Reader_GetName(const READER *reader);
 
 // Replaces the reader's name with a copy of name, or clears it for nullptr.
-// The reader always keeps its own copy of the name.
 void Reader_SetName(READER *reader, const char *name);
 
-// Returns whether the error flag is set. The first failed read sets it;
-// after it, reads give zeros or nullptr and moves do nothing, so a parser
-// reads its fields unchecked and calls Reader_Result once at the end. Check
-// a value that sizes an allocation or a loop first, here or against
-// Reader_Remaining.
+// Returns whether the error flag is set. The first failure sets it; after
+// it, reads return zeros or nullptr and moves do nothing, so a parser reads
+// its fields unchecked and calls Reader_Result once at the end. Check a value
+// that sizes an allocation or a loop before using it.
 bool Reader_Failed(const READER *reader);
 
-// Returns a failure that names the first failed operation and its offset,
-// such as "read of 4 bytes at 0x1234 past end 0x1230", or OK when the error
-// flag is not set. For a file, an error of the file adds the reason that
-// the platform gives. For a named reader, the message ends with
-// " in <name>". When the name does not fit in READER_ERROR_SIZE, its start
-// is replaced with "...", cut at a '/' where possible, so the file name
-// stays whole. The message was formatted when the operation failed, so it
-// still names the reader after Reader_Close.
+// Returns a failure that names the first failed operation, its offset and
+// the reader's name, or OK when the error flag is not set. The result stays
+// valid after Reader_Close.
 RESULT Reader_Result(const READER *reader);
 
-// Return the position, the size of the range, and the number of bytes from
-// the position to the end of the range. Positions count from the start of
-// the range; offsets in failure messages count from the start of the buffer
-// or the file, also in a slice.
+// Return the position, the size of the range, and the bytes left after the
+// position. Positions count from the start of the range.
 size_t Reader_Tell(const READER *reader);
 size_t Reader_Size(const READER *reader);
 size_t Reader_Remaining(const READER *reader);
@@ -151,14 +130,12 @@ int16_t Reader_ReadI16(READER *reader);
 int32_t Reader_ReadI32(READER *reader);
 int64_t Reader_ReadI64(READER *reader);
 
-// Read an IEEE 754 value stored as its bits. The value has exactly the bits
-// that were read, also for NaN payloads, negative zero and subnormals.
+// Read an IEEE 754 value stored as its bits, NaN payloads included.
 float Reader_ReadF32(READER *reader);
 double Reader_ReadF64(READER *reader);
 
 // Reads a value into the variable that field points to, with the function
-// above that matches its type. A pointer to any other type fails to
-// compile.
+// that matches its type.
 //
 // Example:
 // uint16_t flags;
@@ -185,9 +162,8 @@ void Reader_ReadBytes(READER *reader, void *buffer, size_t size);
 
 // Copies size bytes into a new block from allocator and moves past them.
 // Allocator_Free(allocator, block, size) releases the block. The size is
-// checked against the range before anything is allocated, so a size read
-// from the data cannot cause a large allocation. On failure, returns
-// nullptr and allocates nothing.
+// checked against the range before allocating. On failure, returns nullptr
+// and allocates nothing.
 void *Reader_ReadAlloc(READER *reader, size_t size, const ALLOCATOR *allocator);
 
 // Reads the rest of reader into a new block from allocator, with a NUL after
@@ -197,26 +173,19 @@ char *Reader_ReadCString(
     READER *reader, const ALLOCATOR *allocator, size_t *size);
 
 // Returns a pointer to the next size bytes of the buffer, without copying
-// them, and moves past them. The pointer points into the memory given to
-// Reader_OpenBuffer, so it stays valid for as long as that memory does,
-// independently of the reader. On failure, returns nullptr. A file reader
-// or a source reader has no memory to point into, so borrowing from either
-// is fatal.
+// them, and moves past them. The pointer stays valid as long as the buffer.
+// On failure, returns nullptr; for a file or source reader, a failure is
+// fatal.
 const void *Reader_Borrow(READER *reader, size_t size);
 
 // Returns a reader over the next size bytes, and moves this reader past
-// them. The slice has its own position and error flag, and the name of this
-// reader. A slice of a file reader reads through the file of the reader
-// that Reader_OpenFile opened, and a slice of a named reader shares its
-// name, so either is valid until that reader is closed. A slice needs no
-// Reader_Close of its own. On failure, the slice is empty and has the failure
-// of this reader, so that the result of either one reports it.
+// them. The slice has its own position and error flag, and is valid until
+// this reader closes. It needs no Reader_Close. On failure, the slice is
+// empty and carries this reader's failure.
 READER Reader_Slice(READER *reader, size_t size);
 
 // Narrows reader to size bytes from offset of its range, at position 0.
-// The reader keeps what it owns, so a narrowed file reader can still be
-// handed on as an owned reader. Offsets in failure messages still count
-// from the start of the file. A range past the end is a failure.
+// The reader keeps what it owns. A range past the end is a failure.
 RESULT Reader_Narrow(READER *reader, size_t offset, size_t size);
 
 // The rest of this header is the implementation behind Reader_Read.

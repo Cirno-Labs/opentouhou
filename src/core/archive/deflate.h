@@ -8,11 +8,10 @@
 
 typedef struct DEFLATE_INDEX DEFLATE_INDEX;
 
-// Takes ownership of packed, including on failure. Scans the raw deflate
-// stream and checks its size and CRC-32 only when *index is nullptr, then
-// saves seek checkpoints in *index. Reopens use those immutable checkpoints.
-// Reuse an index only for the same unchanged stream. Both the index and
-// the source of packed must stay valid until out closes.
+// Takes ownership of packed, including on failure. The first open, with
+// *index nullptr, checks the size and CRC-32 and saves seek checkpoints in
+// *index for later opens of the same stream. The index and the source of
+// packed must stay valid until out closes.
 RESULT Deflate_Open(
     READER *packed, size_t size, uint32_t crc, const ALLOCATOR *allocator,
     DEFLATE_INDEX **index, READER *out);

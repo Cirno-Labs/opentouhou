@@ -9,18 +9,16 @@
 
 // The modifier keys go in HID order (ctrl, shift, alt, gui) from
 // KEY_LEFT_MODIFIERS and KEY_RIGHT_MODIFIERS. The generic ones, held while
-// either side is, take codes from KEY_GENERIC_MODIFIERS, past any HID key.
+// either side is, go from KEY_GENERIC_MODIFIERS.
 #define KEY_LEFT_MODIFIERS 0xE0
 #define KEY_RIGHT_MODIFIERS 0xE4
 #define KEY_GENERIC_MODIFIERS 0x100
 #define KEY_MODIFIER_COUNT 4
 
-// Gamepad codes: positions in the standard gamepad layout. GAMEPAD_SOUTH
-// through GAMEPAD_DPAD_RIGHT match the same-numbered bit positions of
-// INPUT_CONTROLLER_STATE.buttons; the sticks
-// match INPUT_CONTROLLER_STATE.axes as axis 0-1 (left stick x, y) and axis
-// 2-3 (right stick x, y); the triggers match axis 4 and axis 5, each from
-// 0 to 1.
+// Gamepad codes: positions in the standard gamepad layout. The buttons
+// match the bits of INPUT_CONTROLLER_STATE.buttons, and the sticks and
+// triggers its axes, as GAMEPAD_AXIS_ numbers them. Each trigger goes from 0
+// to 1.
 typedef enum {
     GAMEPAD_SOUTH,
     GAMEPAD_EAST,
@@ -58,12 +56,9 @@ typedef enum {
 #define GAMEPAD_AXIS_LEFT_TRIGGER 4
 #define GAMEPAD_AXIS_RIGHT_TRIGGER 5
 
-// Joystick codes pack a tag and an index into a uint16_t. JOY_BUTTON holds
-// the button index directly. JOY_HAT_DIR holds hat*4 + direction (0 up, 1
-// down, 2 left, 3 right); Input_GetHatBit gives the bit of
-// INPUT_CONTROLLER_STATE.hats for a direction. JOY_AXIS_DIR holds axis*2 +
-// direction (0 negative, 1 positive), for using an axis as a button. JOY_AXIS
-// holds the axis index, for the whole axis in a stick action.
+// Joystick codes pack a JOY_TAG_ and an index into a uint16_t. A hat
+// direction's index is hat * 4 + direction, and an axis direction's is
+// axis * 2 + direction. JOY_TAG_AXIS is the whole axis, for a stick.
 #define JOY_TAG_BUTTON 0x0000
 #define JOY_TAG_HAT_DIR 0x1000
 #define JOY_TAG_AXIS_DIR 0x2000
@@ -106,8 +101,7 @@ bool Input_IsKeyDown(const uint8_t *keys, uint16_t code);
 void Input_BindingName(
     INPUT_BINDING binding, char out[INPUT_BINDING_NAME_SIZE]);
 
-// Finds the binding with a name, chord or not. Spaces around each part are
-// ignored. Returns false when any part is unknown, when the parts belong to
-// different device kinds, or when there are more than INPUT_CHORD_MAX
-// parts.
+// Finds the binding with a name, chord or not. Returns false when any part
+// is unknown, when the parts belong to different device kinds, or when
+// there are more than INPUT_CHORD_MAX parts.
 bool Input_BindingFromName(const char *name, INPUT_BINDING *out);

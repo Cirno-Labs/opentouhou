@@ -11,14 +11,11 @@
 
 #define RESAMPLER_CHANNELS 2
 #define RESAMPLER_PIECE_FRAMES 1024
-// Holds the source positions of the last input frames. It covers one
-// piece and the filter delay.
 #define RESAMPLER_HISTORY_FRAMES 4096
 #define RESAMPLER_PAD_FRAMES 64
 #define RESAMPLER_PAD_LIMIT 64
 
 struct AUDIO_RESAMPLER {
-    // Null when the source rate is the output rate.
     SwrContext *context;
     uint32_t rate;
     uint64_t input_frames;
@@ -50,7 +47,6 @@ static void M_Reserve(AUDIO_RESAMPLER *const resampler, const uint32_t frames)
     }
 }
 
-// Converts frames input frames and appends the output after total frames.
 static RESULT M_Run(
     AUDIO_RESAMPLER *const resampler, const float *const input,
     const uint32_t frames, uint32_t *const total)
@@ -80,7 +76,6 @@ static RESULT M_Run(
     }
     resampler->input_frames += frames;
     for (uint32_t i = 0; i < count; i++) {
-        // Output frame n plays at source time n * rate / AUDIO_OUTPUT_RATE.
         uint64_t at =
             resampler->output_frames * resampler->rate / AUDIO_OUTPUT_RATE;
         at = MIN(at, resampler->input_frames - 1);
@@ -92,8 +87,6 @@ static RESULT M_Run(
     return OK;
 }
 
-// Pushes the last input frames through the filter with silence. A plain
-// flush of swresample returns nothing for an input shorter than its filter.
 static RESULT M_Flush(AUDIO_RESAMPLER *const resampler, uint32_t *const total)
 {
     const uint64_t end =

@@ -15,62 +15,69 @@
 
 typedef struct {
     // Returns the game's data files: the data folder, read-only, at
-    // priority 0. The game mounts its archives above it, and
-    // the host mounts the files of mods above those.
+    // priority 0, under the game's archives and the mods.
     VFS *(*get_files)(void);
+
     // Returns the files that the game keeps, such as scores and replays:
-    // the user folder, writable, at priority 0, or an empty VFS that
-    // refuses writes when there is no user folder.
+    // the user folder, writable, or an empty VFS that refuses writes when
+    // there is no user folder.
     VFS *(*get_user_files)(void);
-    // Returns the wall clock in milliseconds, from an unspecified start,
-    // for play-time statistics; a game's simulation and RNG never read it.
+
+    // Returns the wall clock in milliseconds, from an unspecified start.
+    // A game's simulation and RNG never read it.
     uint64_t (*get_wall_clock)(void);
+
     // Returns the date and time, in seconds since 1970-01-01 UTC, as time()
-    // does. A replay host returns a fixed date that advances with the ticks
-    // played, so replays show the same dates every run.
+    // does. A replay host returns a fixed date that advances with the ticks.
     int64_t (*get_date)(void);
+
     // Returns whether the host measured the tick rate since the tick
-    // before, and writes the rate, in ticks per second, into out. Only the
-    // first tick after a measurement sees it. The rate is HOST_TICK_RATE at
-    // full speed and falls when the computer cannot keep up.
+    // before, and writes the rate, in ticks per second, into out. The rate
+    // is HOST_TICK_RATE at full speed and falls when the computer cannot
+    // keep up.
     bool (*get_tick_rate)(float *out);
+
     // Writes into out the input of the game's schema that one kind of
-    // device gave, as Input_GetDevice does. Every tick of a display frame
-    // sees the same values as its input.
+    // device gave, as Input_GetDevice does.
     void (*get_device_input)(INPUT_DEVICE device, void *out);
-    // Writes up to capacity bindings of action, of player (0 for player 1)
-    // in the game's input schema, into out, and returns how many the action
-    // has.
+
+    // Writes up to capacity bindings of action, of player (0 for player 1),
+    // into out, and returns how many the action has.
     size_t (*get_bindings)(
         int32_t player, size_t action, INPUT_BINDING *out, size_t capacity);
+
     // Returns whether a keyboard control went down since the tick before,
     // including keys outside the game's bindings. Writes its chord into out.
     bool (*get_key_press)(INPUT_BINDING *out);
+
     // Returns whether a gamepad or joystick control went down since the
     // tick before, and writes that one control into out.
     bool (*get_pad_press)(INPUT_BINDING *out);
+
     // Returns whether the window is fullscreen.
     bool (*is_fullscreen)(void);
-    // Ask to add binding to action of player (0 for player 1) in the game's
-    // input schema, to remove it, and to set the gamepad and joystick bindings
-    // of the game's actions back to the defaults. The requests are queued and
-    // applied after the tick, in order, so a tick never sees the bindings
-    // change under it.
+
+    // Asks to add binding to action of player (0 for player 1). Requests
+    // apply after the tick, in order.
     void (*request_bind)(int32_t player, size_t action, INPUT_BINDING binding);
+
+    // Asks to remove binding from action of player (0 for player 1).
     void (*request_unbind)(
         int32_t player, size_t action, INPUT_BINDING binding);
+
+    // Asks to set the gamepad and joystick bindings back to the defaults.
     void (*request_reset_pad_bindings)(void);
+
     // Asks for the fullscreen or the windowed mode after the tick.
     void (*request_fullscreen)(bool fullscreen);
-    // Asks to save the game's settings, the host's settings and the input
-    // bindings to config.ini after the tick. Several requests in one tick
-    // save once.
+
+    // Asks to save the settings and bindings to config.ini after the tick.
+    // Several requests in one tick save once.
     void (*request_save_settings)(void);
 } HOST;
 
-// Selects the host that every Host_* call goes to. A program's entry calls
-// it once before anything else; the tests call it with g_NullHost or a fake
-// of their own.
+// Selects the host that every Host_* call goes to. A program calls it once
+// before anything else.
 void Host_Use(const HOST *host);
 
 // The calls, each declared as Host_<name>, which calls the entry <field> of

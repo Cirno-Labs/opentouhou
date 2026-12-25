@@ -6,29 +6,21 @@
 
 #include <string.h>
 
-// Bounds the switches of one Scene_Apply: the one that waits and two that
-// scenes ask for as they begin.
 #define M_HOPS 3
 
-// Marks the event of a scene that no event began: the first one.
 #define M_NO_EVENT ((SCENE_EVENT) - 1)
 
 static const SCENE_FLOW *m_Flow;
 static const ALLOCATOR *m_Allocator;
 static SCENE_STACK m_Stack;
 const SCENE_STACK *const g_SceneStack = &m_Stack;
-// The switch that waits for Scene_Apply, SCENE_NONE when none does.
+
 static SCENE m_Switch;
 static SCENE_EVENT m_SwitchEvent;
-// The copy of the payload of the switch that waits, nullptr when it has
-// none.
 static void *m_SwitchPayload;
 static size_t m_SwitchPayloadSize;
-// Set once the first scene has begun, so that an empty stack quits.
 static bool m_Begun;
 
-// Returns the edge that event takes from scene, nullptr when scene has
-// none. switches picks the rows that switch over those that push or pop.
 static const SCENE_EDGE *M_Find(
     const SCENE scene, const SCENE_EVENT event, const bool switches)
 {
@@ -43,7 +35,6 @@ static const SCENE_EDGE *M_Find(
     return nullptr;
 }
 
-// Returns a copy of size bytes of payload, nullptr when size is 0.
 static void *M_Copy(const void *const payload, const size_t size)
 {
     if (size == 0) {
@@ -61,8 +52,6 @@ static void M_Free(void *const copy, const size_t size)
     }
 }
 
-// Begins scene from from with payload in view, then frees payload. The
-// views of the tick do not blend with those of the scene before.
 static RESULT M_Begin(
     const SCENE scene, const SCENE from, void *const payload, const size_t size)
 {
@@ -99,7 +88,6 @@ static void M_Pop(const SCENE_EVENT event)
     m_Flow->end_scene(SCENE_NONE);
 }
 
-// Ends every open scene, top first, and begins to from from with payload.
 static bool M_Switch(
     const SCENE to, const SCENE from, void *const payload, const size_t size)
 {

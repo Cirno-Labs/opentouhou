@@ -38,9 +38,6 @@ static char *M_PutUtf8(char *const output, const uint32_t code_point)
     return output + 3;
 }
 
-// Decodes the UTF-8 sequence at the start of bytes and returns its length,
-// or 0 if it is not valid: truncated, overlong, a surrogate, or beyond
-// U+10FFFF.
 static size_t M_GetUtf8(
     const uint8_t *const bytes, const size_t size, uint32_t *const code_point)
 {

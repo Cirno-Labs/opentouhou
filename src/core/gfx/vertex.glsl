@@ -127,6 +127,8 @@ void main()
     v_color = a_color;
     v_uv = a_uv;
     v_rect = a_rect;
+    // Direct3D's D3DTA_TFACTOR: each byte times the float nearest 1/255,
+    // as DXVK unpacks it, not divided by 255.
     v_factor = floor(a_color * 255.0 + 0.5) * (1.0 / 255.0);
     // u_fog is 0 without fog, 1 per vertex and 2 per pixel. Per vertex
     // clamps the factor before it is interpolated; the fragment shader

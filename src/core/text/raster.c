@@ -15,24 +15,16 @@
 #include <limits.h>
 #include <math.h>
 
-// GDI's antialiased text draws outlines hinted by the font's own
-// instructions, never auto-hinted ones, and never its embedded bitmaps.
 #define M_LOAD_FLAGS                                                           \
     (FT_LOAD_NO_BITMAP | FT_LOAD_NO_AUTOHINT | FT_LOAD_TARGET_NORMAL)
-// A CFF outline loads unhinted, and core/text/cff_hints fits it as GDI
-// does.
 #define M_CFF_LOAD_FLAGS (FT_LOAD_NO_BITMAP | FT_LOAD_NO_HINTING)
 
-// GDI samples each pixel of antialiased text at the centres of a 4 by 4
-// grid, and the count of samples inside the outline is its level.
 #define M_OVERSCALE 4
 
-// The levels of a glyph's pixels, from 0 to 16, width by height.
 typedef struct {
     uint8_t *levels;
     int32_t width;
     int32_t height;
-    // The top left pixel from the origin, y upward.
     int32_t left;
     int32_t top;
 } M_LEVELS;
@@ -52,8 +44,6 @@ static uint8_t M_Coverage(
         : 0;
 }
 
-// Adds to each level the level one pixel to its left, at most 16, as
-// GDI emboldens antialiased text.
 static void M_Embolden(M_LEVELS *const levels)
 {
     for (int32_t y = 0; y < levels->height; y++) {
@@ -70,8 +60,6 @@ typedef struct {
     double y;
 } M_POINT;
 
-// A piece of the outline between two y values, a line or a conic whose y
-// only rises or only falls, in 26.6 pixels. A line ends at p[1].
 typedef struct {
     M_POINT p[3];
     bool conic;
@@ -84,8 +72,6 @@ typedef struct {
     M_POINT pen;
 } M_EDGES;
 
-// Where a sample row meets the outline, from x0 to x1: a crossing adds its
-// direction to the winding of the samples right of it; a touch adds none.
 typedef struct {
     double x0;
     double x1;
@@ -112,7 +98,6 @@ static void M_AddEdge(M_EDGES *const edges, const M_EDGE edge)
     edges->edges[edges->count++] = edge;
 }
 
-// Adds a conic, split where its y turns so that each piece is monotone.
 static void M_AddConic(
     M_EDGES *const edges, const M_POINT a, const M_POINT b, const M_POINT c)
 {
@@ -154,8 +139,6 @@ static int M_ConicTo(
     return 0;
 }
 
-// Approximates a cubic, which TrueType outlines never have, by conics
-// through points of it.
 static int M_CubicTo(
     const FT_Vector *const control1, const FT_Vector *const control2,
     const FT_Vector *const to, void *const user)
@@ -191,8 +174,6 @@ static int M_CubicTo(
     return 0;
 }
 
-// The x where a monotone conic meets the row y, which lies between its
-// ends.
 static double M_ConicX(const M_EDGE *const edge, const double y)
 {
     const M_POINT *const p = edge->p;
@@ -203,7 +184,6 @@ static double M_ConicX(const M_EDGE *const edge, const double y)
     if (fabs(a) < 1e-12) {
         t = -c / b;
     } else {
-        // Of the two roots, the one inside the conic is nearer its middle.
         const double root = sqrt(fmax(b * b - 4.0 * a * c, 0.0));
         const double q = -0.5 * (b + (b < 0.0 ? -root : root));
         const double t0 = q / a;
@@ -215,10 +195,6 @@ static double M_ConicX(const M_EDGE *const edge, const double y)
     return u * u * p[0].x + 2.0 * u * t * p[1].x + t * t * p[2].x;
 }
 
-// Writes where the edge meets the row y and returns 1, or returns 0. A row
-// counts the lower end of an edge and not its upper one, so that a vertex
-// counts once; an upper end on the row, or a flat edge along it, still
-// touches the samples there.
 static int32_t M_Cross(
     const M_EDGE *const edge, const double y, M_CROSSING *const out)
 {
@@ -260,10 +236,6 @@ static int M_CompareCrossings(const void *const a, const void *const b)
     return (x0 > x1) - (x0 < x1);
 }
 
-// Counts the samples of each pixel from x0, y1 that lie inside the edges,
-// by the nonzero rule, or on them, as GDI does: it samples the outline
-// itself at the centres of a 4 by 4 grid, without dropout control. Bold
-// adds a column on the right for M_Embolden.
 static void M_SampleEdges(
     const M_EDGES *const edges, const FT_Pos x0, const FT_Pos y1,
     const int32_t width, const int32_t height, const bool bold,
@@ -301,8 +273,6 @@ static void M_SampleEdges(
     Mem_Free(crossings);
 }
 
-// Sets out to the pixels from x0, y0 to x1, y1, in 26.6 pixels, and
-// samples the edges there.
 static void M_SampleBox(
     const M_EDGES *const edges, const FT_Pos x0, const FT_Pos y0,
     const FT_Pos x1, const FT_Pos y1, const bool bold, M_LEVELS *const out)
@@ -341,8 +311,6 @@ static RESULT M_SampleOutline(
     return OK;
 }
 
-// Samples the lines of a fitted CFF outline, slanted by a third of their
-// height when italic is set.
 static void M_SampleCffOutline(
     const TEXT_CFF_HINTS_OUTLINE *const outline, const bool italic,
     const bool bold, M_LEVELS *const out)
@@ -378,8 +346,6 @@ static void M_SampleCffOutline(
     Mem_Free(edges.edges);
 }
 
-// Quantizes a glyph bitmap to the levels. Bold adds a column on the right
-// for M_Embolden.
 static RESULT M_QuantizeBitmap(
     FT_GlyphSlot const slot, const bool bold, M_LEVELS *const out)
 {
@@ -408,9 +374,6 @@ static RESULT M_QuantizeBitmap(
     return OK;
 }
 
-// Raises each level of a CFF glyph's pixels that a sample covers by one,
-// at most 16, as GDI draws CFF outlines a level brighter than TrueType
-// ones.
 static void M_BrightenCff(M_LEVELS *const levels)
 {
     const size_t count = (size_t)levels->width * (size_t)levels->height;
@@ -421,8 +384,6 @@ static void M_BrightenCff(M_LEVELS *const levels)
     }
 }
 
-// Rasterizes a glyph of the loaded face to white pixels with the levels as
-// alpha. Leaves out nullptr for a glyph without pixels.
 static RESULT M_RenderGlyph(
     const FONT *const font, const uint32_t index, SDL_Surface **const out,
     int32_t *const left, int32_t *const top)
@@ -443,10 +404,6 @@ static RESULT M_RenderGlyph(
     const uint32_t style = TTF_GetFontStyle(Font_GetTtf(font));
     const bool bold = (style & TTF_STYLE_BOLD) != 0
         && (face->style_flags & FT_STYLE_FLAG_BOLD) == 0;
-    // GDI slants a face that has no italic of its own about the baseline
-    // and keeps its advances. The slant of a third is fitted to the
-    // original's frames under Wine: of 1/4, tan 18, 1/3 and tan 20
-    // degrees, 1/3 differed in the fewest pixels.
     const bool italic = (style & TTF_STYLE_ITALIC) != 0
         && (face->style_flags & FT_STYLE_FLAG_ITALIC) == 0;
     M_LEVELS levels = {};
@@ -508,8 +465,6 @@ RESULT TextRaster_Glyph(
     return OK;
 }
 
-// Returns whether c is a printable code point of the Latin script, which
-// GDI shapes with the font's ligatures.
 static bool M_IsLatin(const uint32_t c)
 {
     return (c >= 32 && c <= 126) || (c >= 0xa0 && c <= 0x24f);
@@ -593,20 +548,16 @@ RESULT TextRaster_MeasureSimple(
         FAIL_IF(pen > INT32_MAX, "GDI text exceeds the image limit");
     }
     *width = (int32_t)pen;
-    // GDI draws the glyphs down to the bottom of its own cell.
     const int32_t line = TTF_GetFontHeight(Font_GetTtf(font));
     *height = MAX(line, Font_GetCellBottom(font));
     return OK;
 }
 
-// A glyph that GDI draws: its index in font.
 typedef struct {
     const FONT *font;
     uint32_t index;
 } M_GLYPH;
 
-// Appends the glyphs of run, count glyphs of font, to glyphs, with
-// font's ligatures formed when shaped.
 static void M_AppendRun(
     const FONT *const font, const bool shaped, uint32_t *const run,
     const int32_t count, M_GLYPH *const glyphs, int32_t *const written)
@@ -621,10 +572,6 @@ static void M_AppendRun(
     }
 }
 
-// Returns whether GDI under Wine shapes the size bytes of text in font,
-// which it does only when font lacks one of its code points, such as a
-// full-width space in a Latin line. Text that font draws on its own comes
-// out glyph by glyph, Latin letters included.
 static bool M_IsShaped(
     const FONT *const font, const char *const text, const size_t size)
 {
@@ -639,12 +586,6 @@ static bool M_IsShaped(
     return false;
 }
 
-// Returns the glyphs of the size bytes of text, count of them, as GDI
-// draws them under Wine: the glyph of each code point from the font that
-// has it, and, when the text is shaped (M_IsShaped), the ligatures of
-// each run of Latin code points from one font.
-// GDI measures text without the ligatures: TextRaster_MeasureSimple adds
-// up M_Advance of each code point's own glyph. Mem_Free frees the glyphs.
 static M_GLYPH *M_GetGlyphs(
     const FONT *const font, const char *const text, const size_t size,
     int32_t *const count)
@@ -682,15 +623,12 @@ static M_GLYPH *M_GetGlyphs(
     return glyphs;
 }
 
-// A glyph that GDI draws, rasterized, and its top left pixel on the line.
 typedef struct {
     SDL_Surface *pixels;
     int32_t left;
     int32_t top;
 } M_PLACED;
 
-// Rasterizes the count glyphs on GDI's advances to placed, and gives the
-// column after the rightmost pixel or advance in right.
 static RESULT M_PlaceGlyphs(
     const FONT *const font, const M_GLYPH *const glyphs, const int32_t count,
     M_PLACED *const placed, int32_t *const right)
@@ -716,8 +654,6 @@ static RESULT M_PlaceGlyphs(
     return OK;
 }
 
-// Draws the glyphs of placed onto surface, the brighter pixel where two
-// overlap.
 static void M_DrawPlaced(
     SDL_Surface *const surface, const M_PLACED *const placed,
     const int32_t count)
@@ -759,8 +695,6 @@ RESULT TextRaster_RenderSimple(
     int32_t count = 0;
     M_GLYPH *const glyphs = M_GetGlyphs(font, text, size, &count);
     M_PLACED *const placed = Mem_AllocArrZ((size_t)count, sizeof(M_PLACED));
-    // GDI draws past the last advance where a glyph's pixels reach beyond
-    // it.
     int32_t right = width;
     RESULT result = M_PlaceGlyphs(font, glyphs, count, placed, &right);
     SDL_Surface *surface = nullptr;

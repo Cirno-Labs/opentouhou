@@ -14,7 +14,6 @@ static char *M_Format(const INI *const ini, const char *const fmt, ...)
     return owned;
 }
 
-// Formats a key line. An empty value gives "key =", with no trailing space.
 static char *M_FormatKey(
     const INI *const ini, const char *const key, const char *const value)
 {

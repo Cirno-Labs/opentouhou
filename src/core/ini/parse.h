@@ -7,21 +7,15 @@
 // Parses INI text, from memory or a file, into an INI in memory, and frees
 // what it built.
 
-// Reads path and parses it. A file that does not exist gives an empty INI
-// and OK, so a first run with no settings file works like an empty one.
-// Fails only when the file exists but cannot be read, or its text fails to
-// parse (see Ini_Parse). The INI and everything it owns come from allocator;
-// Ini_Free releases it.
+// Reads path and parses it. A missing file gives an empty INI and OK. Fails
+// when the file cannot be read or its text fails to parse (see Ini_Parse). The
+// INI and everything it owns come from allocator; Ini_Free releases it.
 RESULT Ini_Load(const char *path, const ALLOCATOR *allocator, INI **out);
 
-// Parses size bytes of INI text. "[section]" starts a section and
-// "key = value" sets a key in it, or in the section "" before the first
-// header; ';' and '#' start a comment. The text is UTF-8, after an optional
-// byte order mark. Names and values are trimmed; values have no quotes or
-// escapes and stay on one line. On success, *out is a new INI built from
-// allocator. Fails only when the text is not valid UTF-8; every other
-// problem in the text is a line kept verbatim, written back unchanged and
-// logged as a warning with its line number.
+// Parses size bytes of UTF-8 INI text of "[section]" and "key = value"
+// lines, with ';' and '#' comments. On success, *out is a new INI built
+// from allocator. Fails only when the text is not valid UTF-8; a line that
+// does not parse is kept verbatim and logged as a warning.
 RESULT Ini_Parse(
     const char *text, size_t size, const ALLOCATOR *allocator, INI **out);
 
