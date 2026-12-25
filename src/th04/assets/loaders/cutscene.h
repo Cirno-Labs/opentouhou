@@ -9,6 +9,14 @@
 #include "core/vfs.h"
 #include "pc98/zun/pi.h"
 
+// The text box of a cutscene, in pixels. A row that a word wrap or a long
+// line opens starts at the name column.
+#define CUT_BOX_LEFT 80
+#define CUT_BOX_TOP 320
+#define CUT_BOX_RIGHT 560
+#define CUT_BOX_BOTTOM 384
+#define CUT_NAME_LEFT 144
+
 typedef struct CUTSCENE_DATA CUTSCENE_DATA;
 
 typedef enum {
@@ -77,6 +85,16 @@ typedef struct {
 RESULT CutsceneAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     CUTSCENE_ASSETS *out);
+
+// Returns the width of the word that starts at the command first of
+// script, in pixels: the glyphs that Glyphs_ExtendWord takes, past color
+// changes and delays.
+int32_t CutsceneAssets_GetWordWidth(const CUT_SCRIPT *script, int32_t first);
+
+// Returns the cell that the pen moves past for command: the glyph of a
+// text command that holds one character, and a 16-pixel cell for gaiji and
+// for the two-glyph units of the original scripts.
+const TEXT_GLYPH *CutsceneAssets_GetCell(const CUT_COMMAND *command);
 
 // Moves the pen over script from the top of a box, as loading does, and
 // marks the commands that open a new box. Called again after commands are
