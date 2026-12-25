@@ -1,11 +1,11 @@
+#include "tests/stg/anm_builder.h"
 #include "tests/test.h"
-#include "tests/thcrap/anm_builder.h"
-#include "thcrap/anm_image.h"
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
 #include "core/image.h"
+#include "stg/anm_image.h"
 
 #include <string.h>
 
@@ -21,11 +21,11 @@ static const ANM_BUILDER_SPRITE m_Halves[] = {
 };
 
 typedef struct {
-    THCRAP_ANM_IMAGE images[M_MAX_IMAGES];
+    ANM_IMAGE images[M_MAX_IMAGES];
     int32_t count;
 } M_IMAGES;
 
-static RESULT M_Collect(void *const user, const THCRAP_ANM_IMAGE *const image)
+static RESULT M_Collect(void *const user, const ANM_IMAGE *const image)
 {
     M_IMAGES *const images = user;
     CHECK(images->count < M_MAX_IMAGES);
@@ -44,12 +44,11 @@ static void M_CheckLaid(
     uint8_t *const anm = AnmBuilder_Build(entry, 1, &size);
     M_IMAGES images = {};
     CHECK(Result_Log(
-        ThcrapAnmImage_Visit(anm, size, M_Collect, &images), LOG_LEVEL_ERROR));
+        AnmImage_Visit(anm, size, M_Collect, &images), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(images.count, 1);
     IMAGE layer = Image_Create(width, height, &g_HeapAllocator);
     memcpy(layer.pixels, rgba, (size_t)width * (size_t)height * 4);
-    CHECK(Result_Log(
-        ThcrapAnmImage_Lay(&images.images[0], &layer), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(AnmImage_Lay(&images.images[0], &layer), LOG_LEVEL_ERROR));
     Image_Free(&layer);
     const uint8_t *const pixels = anm + AnmBuilder_GetPixelsOffset(entry);
     for (size_t i = 0; i < entry->pixels_size; i++) {
@@ -197,7 +196,7 @@ TEST(every_embedded_image_is_visited_in_the_order_of_the_entries)
     uint8_t *const anm = AnmBuilder_Build(entries, ARRAY_SIZE(entries), &size);
     M_IMAGES images = {};
     CHECK(Result_Log(
-        ThcrapAnmImage_Visit(anm, size, M_Collect, &images), LOG_LEVEL_ERROR));
+        AnmImage_Visit(anm, size, M_Collect, &images), LOG_LEVEL_ERROR));
     CHECK_EQ_INT(images.count, 2);
     CHECK_EQ_STR(images.images[0].name, "a.png");
     CHECK_EQ_INT(images.images[0].format, M_BGRA8);
@@ -223,9 +222,8 @@ TEST(a_file_cut_short_fails)
     size_t size = 0;
     uint8_t *const anm = AnmBuilder_Build(&entry, 1, &size);
     M_IMAGES images = {};
-    CHECK(!Result_Ignore(
-        ThcrapAnmImage_Visit(anm, size - 1, M_Collect, &images)));
-    CHECK(!Result_Ignore(ThcrapAnmImage_Visit(anm, 4, M_Collect, &images)));
+    CHECK(!Result_Ignore(AnmImage_Visit(anm, size - 1, M_Collect, &images)));
+    CHECK(!Result_Ignore(AnmImage_Visit(anm, 4, M_Collect, &images)));
     CHECK_EQ_INT(images.count, 0);
     Mem_Free(anm);
 }
@@ -242,10 +240,10 @@ TEST(a_sprite_outside_the_file_fails)
     memcpy(anm + ANM_BUILDER_HEADER_SIZE + 4, &outside, sizeof(outside));
     M_IMAGES images = {};
     CHECK(Result_Log(
-        ThcrapAnmImage_Visit(anm, size, M_Collect, &images), LOG_LEVEL_ERROR));
+        AnmImage_Visit(anm, size, M_Collect, &images), LOG_LEVEL_ERROR));
     IMAGE layer = Image_Create(2, 1, &g_HeapAllocator);
     memset(layer.pixels, 0, 2 * 4);
-    CHECK(!Result_Ignore(ThcrapAnmImage_Lay(&images.images[0], &layer)));
+    CHECK(!Result_Ignore(AnmImage_Lay(&images.images[0], &layer)));
     Image_Free(&layer);
     Mem_Free(anm);
 }

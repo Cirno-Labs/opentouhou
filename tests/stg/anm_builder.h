@@ -1,7 +1,7 @@
 #pragma once
 
 // Builds ANM files that embed an image, as th07 to th09 have them, for the
-// thcrap tests.
+// tests of the laying of pictures.
 
 #include "core/base/memory.h"
 #include "core/io/writer.h"

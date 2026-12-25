@@ -233,3 +233,15 @@ test(
   ),
   suite: 'unit',
 )
+
+test(
+  'stg/anm_image',
+  executable(
+    'test_anm_image',
+    'test_anm_image.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, stg_anm_image_lib],
+    dependencies: [core_dep, sdl3],
+  ),
+  suite: 'unit',
+)

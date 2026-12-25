@@ -3,9 +3,12 @@
 #include "core/base/array.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/image.h"
 #include "core/ini.h"
 #include "core/io/reader.h"
 #include "core/vfs.h"
+#include "core/vfs/normalize.h"
+#include "stg/anm_image.h"
 
 #include <string.h>
 
@@ -20,6 +23,9 @@ typedef struct {
     VFS *patches; // each patch folder at "", the highest patch on top
     char *game;
     bool by_last_component;
+    bool embeds_images;
+    VFS *files; // the game's files, which mount this source
+    bool reading_below; // reads a file of files below this source
 } M_SOURCE;
 
 static bool M_Has(const M_IDS *const ids, const char *const id)
@@ -94,12 +100,94 @@ static char *M_FindPath(const M_SOURCE *const source, const char *const path)
     return nullptr;
 }
 
+// Tells whether path names an ANM file whose embedded images the
+// patches' pictures lie over.
+static bool M_LaysImages(const M_SOURCE *const source, const char *const path)
+{
+    return source->embeds_images && Str_EndsWith(path, ".anm");
+}
+
 static bool M_Contains(const VFS_SOURCE *const base, const char *const path)
 {
-    const M_SOURCE *const source = (const M_SOURCE *)base;
+    M_SOURCE *const source = (M_SOURCE *)base;
     char *const found = M_FindPath(source, path);
     Mem_Free(found);
-    return found != nullptr;
+    if (found != nullptr) {
+        return true;
+    }
+    if (source->reading_below || !M_LaysImages(source, path)) {
+        return false;
+    }
+    source->reading_below = true;
+    const bool below = Vfs_Exists(source->files, path);
+    source->reading_below = false;
+    return below;
+}
+
+// Lays the picture of reader over the ANM_IMAGE user.
+static RESULT M_LayPicture(
+    void *const user, [[maybe_unused]] const char *const source_name,
+    READER *const reader)
+{
+    IMAGE layer;
+    MUST(Image_Decode(reader, &g_HeapAllocator, &layer));
+    const RESULT result = AnmImage_Lay(user, &layer);
+    Image_Free(&layer);
+    return result;
+}
+
+// Lays every patch's picture of image's name over image, from the lowest
+// patch up.
+static RESULT M_LayPictures(void *const user, const ANM_IMAGE *const image)
+{
+    const M_SOURCE *const source = user;
+    char *name = nullptr;
+    if (!Result_Ignore(
+            VfsNormalize_Path(image->name, &g_HeapAllocator, &name))) {
+        return OK;
+    }
+    char *const found = M_FindPath(source, name);
+    Mem_Free(name);
+    const RESULT result = found != nullptr
+        ? Vfs_OpenEach(
+              source->patches, found, VFS_IN_MEMORY, M_LayPicture,
+              (void *)image)
+        : OK;
+    Mem_Free(found);
+    return result;
+}
+
+// Opens the ANM file at path, the highest patch's own or else the one below
+// this source, with the patches' pictures laid over the images it embeds.
+// A picture that fails to load is logged, and the file is served with the
+// pictures laid until then.
+static RESULT M_OpenAnm(
+    M_SOURCE *const source, const char *const path, char *const found,
+    READER *const out)
+{
+    READER file;
+    RESULT opened = OK;
+    if (found != nullptr) {
+        opened = Vfs_Open(source->patches, found, VFS_IN_MEMORY, &file);
+    } else {
+        source->reading_below = true;
+        opened = Vfs_Open(source->files, path, VFS_IN_MEMORY, &file);
+        source->reading_below = false;
+    }
+    Mem_Free(found);
+    MUST(opened, "%s", path);
+    const size_t size = Reader_Remaining(&file);
+    uint8_t *const data = Reader_ReadAlloc(&file, size, &g_HeapAllocator);
+    const RESULT read = Reader_Result(&file);
+    Reader_Close(&file);
+    if (!IS_OK(read)) {
+        Mem_Free(data);
+        MUST(read, "%s", path);
+    }
+    const RESULT laid = AnmImage_Visit(data, size, M_LayPictures, source);
+    Result_Log(Result_Prefix(laid, "%s", path), LOG_LEVEL_WARNING);
+    Reader_OpenOwnedBuffer(out, data, size, &g_HeapAllocator, path);
+    return OK;
 }
 
 static RESULT M_Open(
@@ -108,6 +196,9 @@ static RESULT M_Open(
 {
     M_SOURCE *const source = (M_SOURCE *)base;
     char *const found = M_FindPath(source, path);
+    if (M_LaysImages(source, path) && !source->reading_below) {
+        return M_OpenAnm(source, path, found, out);
+    }
     FAIL_IF(found == nullptr, "%s is not in the patches", path);
     const RESULT opened = Vfs_Open(source->patches, found, mode, out);
     Mem_Free(found);
@@ -183,8 +274,8 @@ static RESULT M_MountPatches(
 }
 
 RESULT Overlay_Open(
-    const char *const dir, const char *const game, const bool by_last_component,
-    const char *const ids, VFS_SOURCE **const out)
+    const char *const dir, const OVERLAY_GAME *const game,
+    const char *const ids, VFS *const files, VFS_SOURCE **const out)
 {
     *out = nullptr;
     M_IDS order;
@@ -210,8 +301,10 @@ RESULT Overlay_Open(
     source->base.funcs = &m_SourceFuncs;
     source->base.name = Str_Format("%s (%s)", dir, ids);
     source->patches = patches;
-    source->game = Str_Dup(game);
-    source->by_last_component = by_last_component;
+    source->game = Str_Dup(game->id);
+    source->by_last_component = game->by_last_component;
+    source->embeds_images = game->embeds_images;
+    source->files = files;
     *out = &source->base;
     return OK;
 }

@@ -187,6 +187,7 @@ LAYERS = {
         *TEST_HELPERS,
         "tests/patches/",
         "tests/thcrap/",
+        r"tests/stg/anm_builder\.h$",
     ],
     "tests/replay": [
         "replay/retail/",
