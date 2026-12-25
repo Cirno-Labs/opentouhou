@@ -73,57 +73,45 @@ static const char *M_Format(ARENA *const arena, const char *const fmt, ...)
 static int M_ComparePatches(const void *const a, const void *const b)
 {
     return strcmp(
-        ((const M_PATCH *)a)->entry.id, ((const M_PATCH *)b)->entry.id);
+        ((const M_PATCH *)a)->entry.name, ((const M_PATCH *)b)->entry.name);
 }
 
-static void M_AddPatch(
-    PATCH_SELECTION *const selection, const char *const repo,
-    const char *const name)
+static void M_AddPatch(PATCH_SELECTION *const selection, const char *const name)
 {
     ARENA *const arena = &selection->arena;
     const ALLOCATOR *const allocator = Arena_Allocator(arena);
-    const char *const repo_dir = Path_Join(allocator, selection->dir, repo);
-    const char *const patch_dir = Path_Join(allocator, repo_dir, name);
-    const char *const patch_js_path =
-        Path_Join(allocator, patch_dir, "patch.js");
-    if (!File_Exists(patch_js_path)) {
+    const char *const patch_dir = Path_Join(allocator, selection->dir, name);
+    const char *const manifest_path =
+        Path_Join(allocator, patch_dir, "patch.ini");
+    if (!File_Exists(manifest_path)) {
         return;
     }
     M_PATCH patch = {
         .entry = {
-            .id = M_Format(arena, "%s/%s", repo, name),
+            .name = M_Format(arena, "%s", name),
             .dir = M_Format(arena, "%s/", patch_dir),
         },
     };
-    patch.name = patch.entry.id + strlen(repo) + 1;
     Array_Create(&patch.dependencies, allocator);
-    const JSON_VALUE *const patch_js =
-        Patch_ReadJsonFile(patch_js_path, allocator);
-    if (patch_js != nullptr && patch_js->type != JSON_OBJECT) {
-        LOG_WARNING("%s: not an object", patch_js_path);
-    } else {
-        patch.entry.patch_js = patch_js;
+    const PATCH_MANIFEST *manifest;
+    if (Result_Log(
+            PatchFormat_LoadManifest(manifest_path, name, arena, &manifest),
+            LOG_LEVEL_WARNING)) {
+        patch.entry.manifest = manifest;
     }
-    const char *const title =
-        Json_GetString(Json_Get(patch.entry.patch_js, "title"), "");
-    patch.entry.title = title[0] != '\0' ? title : patch.entry.id;
+    patch.entry.title = patch.entry.manifest != nullptr
+        ? patch.entry.manifest->title
+        : patch.entry.name;
     Array_Append(&selection->patches, patch);
 }
 
 static RESULT M_FindPatches(PATCH_SELECTION *const selection)
 {
-    const ALLOCATOR *const allocator = Arena_Allocator(&selection->arena);
-    FILE_LIST repos;
-    MUST(File_ListDir(selection->dir, allocator, &repos));
-    for (int32_t i = 0; i < repos.count; i++) {
-        const char *const repo_dir =
-            Path_Join(allocator, selection->dir, repos.items[i]);
-        FILE_LIST names;
-        if (Result_Ignore(File_ListDir(repo_dir, allocator, &names))) {
-            for (int32_t j = 0; j < names.count; j++) {
-                M_AddPatch(selection, repos.items[i], names.items[j]);
-            }
-        }
+    FILE_LIST names;
+    MUST(File_ListDir(
+        selection->dir, Arena_Allocator(&selection->arena), &names));
+    for (int32_t i = 0; i < names.count; i++) {
+        M_AddPatch(selection, names.items[i]);
     }
     M_PATCHES *const patches = &selection->patches;
     if (patches->count > 1) {
@@ -134,37 +122,20 @@ static RESULT M_FindPatches(PATCH_SELECTION *const selection)
     return OK;
 }
 
-static int32_t M_FindId(const M_PATCHES *const patches, const char *const id)
+static int32_t M_Find(const M_PATCHES *const patches, const char *const name)
 {
     for (int32_t i = 0; i < patches->count; i++) {
-        if (strcmp(patches->items[i].entry.id, id) == 0) {
+        if (strcmp(patches->items[i].entry.name, name) == 0) {
             return i;
         }
     }
     return -1;
 }
 
-static int32_t M_ResolveDependency(
-    PATCH_SELECTION *const selection, const M_PATCH *const patch,
-    const char *const dependency)
+static bool M_IsLanguage(const M_PATCH *const patch)
 {
-    const M_PATCHES *const patches = &selection->patches;
-    if (strchr(dependency, '/') != nullptr) {
-        return M_FindId(patches, dependency);
-    }
-    const int repo_length = (int)(patch->name - patch->entry.id);
-    const char *const same_repo = M_Format(
-        &selection->arena, "%.*s%s", repo_length, patch->entry.id, dependency);
-    const int32_t found = M_FindId(patches, same_repo);
-    if (found >= 0) {
-        return found;
-    }
-    for (int32_t i = 0; i < patches->count; i++) {
-        if (strcmp(patches->items[i].name, dependency) == 0) {
-            return i;
-        }
-    }
-    return -1;
+    return patch->entry.manifest != nullptr
+        && patch->entry.manifest->language != nullptr;
 }
 
 static void M_ResolveDependencies(PATCH_SELECTION *const selection)
@@ -172,20 +143,13 @@ static void M_ResolveDependencies(PATCH_SELECTION *const selection)
     M_PATCHES *const patches = &selection->patches;
     for (int32_t i = 0; i < patches->count; i++) {
         M_PATCH *const patch = &patches->items[i];
-        const JSON_VALUE *const dependencies =
-            Json_Get(patch->entry.patch_js, "dependencies");
-        const int32_t count =
-            dependencies != nullptr && dependencies->type == JSON_ARRAY
-            ? dependencies->array.count
-            : 0;
+        const PATCH_NAMES *const needs = patch->entry.manifest != nullptr
+            ? &patch->entry.manifest->needs
+            : nullptr;
+        const int32_t count = needs != nullptr ? needs->count : 0;
         for (int32_t j = 0; j < count; j++) {
-            const char *const dependency =
-                Json_GetString(Json_At(dependencies, j), nullptr);
-            if (dependency == nullptr) {
-                continue;
-            }
-            const int32_t found =
-                M_ResolveDependency(selection, patch, dependency);
+            const char *const dependency = needs->items[j];
+            const int32_t found = M_Find(patches, dependency);
             if (found < 0) {
                 if (patch->missing == nullptr) {
                     patch->missing = dependency;
@@ -196,8 +160,8 @@ static void M_ResolveDependencies(PATCH_SELECTION *const selection)
             if (found != i) {
                 M_PATCH *const target = &patches->items[found];
                 target->needed = true;
-                target->needed_by_language = target->needed_by_language
-                    || Patch_IsLanguagePack(patch->entry.id);
+                target->needed_by_language =
+                    target->needed_by_language || M_IsLanguage(patch);
             }
         }
         patch->entry.dependencies = patch->dependencies.items;
@@ -230,17 +194,9 @@ static bool M_IsListed(
 static bool M_SupportsGame(
     const M_PATCH *const patch, const char *const game_id)
 {
-    const JSON_VALUE *const games =
-        Json_Get(patch->entry.patch_js, "supported_games");
-    if (game_id == nullptr || games == nullptr || games->type != JSON_ARRAY) {
-        return true;
-    }
-    for (int32_t i = 0; i < games->array.count; i++) {
-        if (strcmp(Json_GetString(Json_At(games, i), ""), game_id) == 0) {
-            return true;
-        }
-    }
-    return false;
+    const PATCH_NAMES *const games = &patch->entry.manifest->games;
+    return game_id == nullptr || games->count == 0
+        || PatchFormat_HasName(games, game_id);
 }
 
 static bool M_Reaches(
@@ -272,8 +228,8 @@ static void M_MarkStates(
     for (int32_t i = 0; i < patches->count; i++) {
         M_PATCH *const patch = &patches->items[i];
         patch->disabled = M_IsListed(
-            choice->disabled, patch->entry.id, strlen(patch->entry.id));
-        patch->unsupported = patch->entry.patch_js != nullptr
+            choice->disabled, patch->entry.name, strlen(patch->entry.name));
+        patch->unsupported = patch->entry.manifest != nullptr
             && !M_SupportsGame(patch, selection->game_id);
         memset(seen, 0, (size_t)patches->count * sizeof(bool));
         patch->in_cycle = M_Reaches(patches, i, i, seen);
@@ -291,8 +247,8 @@ static const char *M_Blocker(
     const char *blocker = nullptr;
     if (patch->disabled) {
         blocker = "disabled in [patches] disabled";
-    } else if (patch->entry.patch_js == nullptr) {
-        blocker = "cannot read patch.js";
+    } else if (patch->entry.manifest == nullptr) {
+        blocker = "cannot read patch.ini";
     } else if (patch->unsupported) {
         blocker = M_Format(arena, "does not support %s", selection->game_id);
     } else if (patch->missing != nullptr) {
@@ -308,7 +264,7 @@ static const char *M_Blocker(
             &selection->patches.items[dependency_index];
         if (M_Blocker(selection, dependency_index) != nullptr) {
             blocker = M_Format(
-                arena, "needs %s, which %s", dependency->entry.id,
+                arena, "needs %s, which %s", dependency->entry.name,
                 dependency->disabled ? "is disabled" : "cannot load");
         }
     }
@@ -336,12 +292,10 @@ static int32_t M_FindLanguage(
     const M_PATCHES *const patches, const char *const tag,
     const bool *const allowed, int32_t *const disabled)
 {
-    const size_t prefix = strlen(PATCH_LANGUAGE_PREFIX);
     for (int32_t i = 0; i < patches->count; i++) {
         const M_PATCH *const patch = &patches->items[i];
-        if ((allowed == nullptr || allowed[i])
-            && Patch_IsLanguagePack(patch->entry.id)
-            && Patch_LanguageIs(patch->entry.id + prefix, tag)) {
+        if ((allowed == nullptr || allowed[i]) && M_IsLanguage(patch)
+            && Patch_LanguageIs(patch->entry.manifest->language, tag)) {
             if (!patch->disabled) {
                 return i;
             }
@@ -373,7 +327,7 @@ static void M_ChooseByCode(
             selection->language = found;
             selection->language_line = M_Format(
                 arena, "%s ([patches] language = %s)",
-                patches->items[found].entry.id, code);
+                patches->items[found].entry.name, code);
             return;
         }
     }
@@ -381,16 +335,18 @@ static void M_ChooseByCode(
     if (disabled >= 0) {
         selection->language_line = M_Format(
             arena, "original ([patches] language = %s, but %s is disabled)",
-            code, patches->items[disabled].entry.id);
+            code, patches->items[disabled].entry.name);
     } else {
         selection->language_line = M_Format(
             arena,
-            "original ([patches] language = %s, but " PATCH_LANGUAGE_PREFIX
-            "%s is not installed)",
+            "original ([patches] language = %s, but no installed patch has "
+            "the language %s)",
             code, tag_count > 0 ? tags[0] : code);
     }
 }
 
+// Chooses the only top-level language pack, or of several, the first that
+// a preferred locale matches.
 static void M_ChooseByLocale(
     PATCH_SELECTION *const selection, const PATCH_CHOICE *const choice)
 {
@@ -403,7 +359,7 @@ static void M_ChooseByLocale(
     bool any_pack = false;
     for (int32_t i = 0; i < patches->count; i++) {
         const M_PATCH *const patch = &patches->items[i];
-        if (!Patch_IsLanguagePack(patch->entry.id)) {
+        if (!M_IsLanguage(patch)) {
             continue;
         }
         any_pack = true;
@@ -423,7 +379,7 @@ static void M_ChooseByLocale(
         selection->language = only;
         selection->language_line = M_Format(
             arena, "%s (the only installed language)",
-            patches->items[only].entry.id);
+            patches->items[only].entry.name);
         return;
     }
     for (int32_t i = 0; i < choice->locale_count; i++) {
@@ -443,7 +399,7 @@ static void M_ChooseByLocale(
                 selection->language = found;
                 selection->language_line = M_Format(
                     arena, "%s (system language %s)",
-                    patches->items[found].entry.id, code);
+                    patches->items[found].entry.name, code);
                 return;
             }
         }
@@ -474,7 +430,7 @@ static void M_SetRoles(PATCH_SELECTION *const selection)
             patch->entry.role = PATCH_ROLE_LANGUAGE;
         } else if (patch->needed) {
             patch->entry.role = PATCH_ROLE_LIBRARY;
-        } else if (Patch_IsLanguagePack(patch->entry.id)) {
+        } else if (M_IsLanguage(patch)) {
             patch->entry.role = PATCH_ROLE_LANGUAGE;
         } else {
             patch->entry.role = PATCH_ROLE_MOD;
@@ -488,8 +444,7 @@ static int32_t M_OutsideLanguage(
 {
     for (int32_t i = 0; i < closure->count; i++) {
         const int32_t index = closure->items[i];
-        if (!allowed[index]
-            && Patch_IsLanguagePack(patches->items[index].entry.id)) {
+        if (!allowed[index] && M_IsLanguage(&patches->items[index])) {
             return index;
         }
     }
@@ -538,7 +493,7 @@ static void M_Decide(PATCH_SELECTION *const selection)
         if (outside >= 0) {
             mod->held_back = M_Format(
                 arena, "needs %s, outside the chosen language",
-                patches->items[outside].entry.id);
+                patches->items[outside].entry.name);
             continue;
         }
         for (int32_t j = 0; j < closure.count; j++) {
@@ -612,7 +567,7 @@ static const char *M_NeededBy(
         if (needs) {
             text = M_Format(
                 &selection->arena, "%s%s%s", text, text[0] != '\0' ? ", " : "",
-                patch->entry.id);
+                patch->entry.name);
         }
     }
     return text;
@@ -676,7 +631,7 @@ static void M_AppendEntry(char **const text, const M_PATCH *const patch)
 {
     M_Append(
         text, "  %s  %-*s %s\n", patch->entry.load ? "load" : "skip",
-        M_ID_WIDTH, patch->entry.id, patch->entry.reason);
+        M_ID_WIDTH, patch->entry.name, patch->entry.reason);
 }
 
 static void M_AppendTree(
@@ -889,7 +844,8 @@ char *Patch_DescribeSelection(const PATCH_SELECTION *const selection)
     M_Append(&text, "Load order: ");
     for (int32_t i = 0; i < selection->order.count; i++) {
         M_Append(
-            &text, "%s%s", i > 0 ? ", " : "", Patch_GetLoad(selection, i)->id);
+            &text, "%s%s", i > 0 ? ", " : "",
+            Patch_GetLoad(selection, i)->name);
     }
     M_Append(&text, "%s\n", selection->order.count == 0 ? "none" : "");
     return text;

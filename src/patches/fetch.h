@@ -3,7 +3,7 @@
 #include "core/base/result.h"
 #include "core/base/types.h"
 
-// Describes how patches gets the files of a repository network. It
+// Describes how patches gets the files of a patch server. It
 // holds no network code: it calls the PATCH_FETCH_FN that it was given.
 
 // Holds one URL to fetch and, after a PATCH_FETCH_FN, its outcome.

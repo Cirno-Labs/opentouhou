@@ -31,14 +31,14 @@ static void M_CheckPlain(const char *const text, const char *const expected)
 TEST(stringlocs_map_relative_and_absolute_addresses)
 {
     char *const dir = TestDir_Prepare("locations");
-    PatchBuilder_AddPatch(dir, "a/base", "{}");
-    PatchBuilder_AddPatch(dir, "a/lang", "{dependencies: ['base']}");
+    PatchBuilder_AddPatch(dir, "base", "");
+    PatchBuilder_AddPatch(dir, "lang", "needs = base\n");
     PatchBuilder_Write(
-        dir, "a/base/th06/stringlocs.v1.02h.js",
+        dir, "base/th06/stringlocs.v1.02h.js",
         "{Rx6a98c: 'song', rx6b100: 'log', '0x46c440': 'easy', "
         "'[Rx10] + 1': 'expression'}");
     PatchBuilder_Write(
-        dir, "a/lang/stringdefs.js",
+        dir, "lang/stringdefs.js",
         "{song: 'Song: %s', log: 'Log', easy: 'Simple', expression: 'x'}");
     PATCH_STACK *const stack = M_Open(dir);
     PATCH_STRINGS *const strings = Patch_LoadStrings(stack, 0x400000);
@@ -56,11 +56,11 @@ TEST(stringlocs_map_relative_and_absolute_addresses)
 TEST(a_later_patch_translates_over_an_earlier_one)
 {
     char *const dir = TestDir_Prepare("later");
-    PatchBuilder_AddPatch(dir, "a/base", "{}");
-    PatchBuilder_AddPatch(dir, "a/lang", "{dependencies: ['base']}");
-    PatchBuilder_Write(dir, "a/base/th06/stringlocs.js", "{Rx10: 'x'}");
-    PatchBuilder_Write(dir, "a/base/stringdefs.js", "{x: 'base'}");
-    PatchBuilder_Write(dir, "a/lang/stringdefs.js", "{x: 'lang'}");
+    PatchBuilder_AddPatch(dir, "base", "");
+    PatchBuilder_AddPatch(dir, "lang", "needs = base\n");
+    PatchBuilder_Write(dir, "base/th06/stringlocs.js", "{Rx10: 'x'}");
+    PatchBuilder_Write(dir, "base/stringdefs.js", "{x: 'base'}");
+    PatchBuilder_Write(dir, "lang/stringdefs.js", "{x: 'lang'}");
     PATCH_STACK *const stack = M_Open(dir);
     PATCH_STRINGS *const strings = Patch_LoadStrings(stack, 0x400000);
     CHECK_EQ_STR(Patch_TranslateAt(strings, 0x400010, "orig"), "lang");

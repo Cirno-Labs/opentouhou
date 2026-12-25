@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Changed where patches come from: one patch server,
+  https://patches.opentouhou.org/, which holds the translations of
+  thpatch.net. othpatch no longer contacts thpatch.net or
+  any thcrap repository. The server lists its patches in patches.ini;
+  each patch has a patch.ini and a files.txt with the SHA-256 and size
+  of each file.
+- Changed patch names to plain names, such as `en` or `latin`,
+  without a repository. A bare argument is a language code or the name
+  of a patch.
+- Changed updates to replace the patches of the thcrap layout, such as
+  thpatch/lang_en, with the server's patch of the same language or
+  name, and to remove the old folders. othpatch prints a line for each,
+  such as "thpatch/lang_en: removed, replaced by en".
+- Changed `--list` to show only the languages for the games beside
+  othpatch, and the mods that the server has for them, marking the
+  installed ones.
 - Fixed `--help` beside a mistyped option, which reported the mistake
   instead of printing the help.
 

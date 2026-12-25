@@ -91,6 +91,19 @@ TEST(a_script_holds_backend_options_and_writes_none)
     Script_Free(&script);
 }
 
+TEST(a_script_holds_patches_as_mods)
+{
+    SCRIPT script;
+    CHECK(Result_Ignore(M_Read("backend patches en,latin\n", &script)));
+    CHECK_EQ_STR(script.backend_options.mods, "en,latin");
+    const char *key;
+    const char *value;
+    CHECK(Script_GetBackendOption(&script.backend_options, 0, &key, &value));
+    CHECK_EQ_STR(key, "patches");
+    CHECK_EQ_STR(value, "en,latin");
+    Script_Free(&script);
+}
+
 TEST(a_script_holds_mods_after_the_clock)
 {
     SCRIPT script;
@@ -222,6 +235,9 @@ TEST(a_script_rejects_bad_lines)
         "backend cycles 0\n",
         "backend cycles fast\n",
         "backend cycles 1000000\nbackend cycles 1000000\n",
+        "backend patches a/b\n",
+        "backend patches en,\n",
+        "backend patches en\nbackend mods a/b\n",
         "pad 3 32\n",
         "pad 3 x\n",
         "pad 3 1\npad 3 2\n",

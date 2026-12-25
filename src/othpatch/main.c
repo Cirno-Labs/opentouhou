@@ -15,7 +15,7 @@
 #include "core/io/file.h"
 #include "core/os/folders.h"
 
-#define M_DEFAULT_REPO "https://srv.thpatch.net/repo.js"
+#define M_DEFAULT_REPO "https://patches.opentouhou.org/"
 
 // Sets the size of the arena of one run, which holds its strings and the
 // release index.
@@ -25,13 +25,13 @@ static const ARG_OPTION m_Options[] = {
     ARG_STRING_OF(
         APP_ARGS, "patch", name, "<patch>",
         "a language code, such as de or pt-br, or ja for the original "
-        "Japanese; a patch of one repository, such as nmlgc/aero; or the "
-        "patch of the one repository that has it"),
+        "Japanese; or the name of a patch, such as latin"),
     ARG_STRING_OF(
         APP_ARGS, "--remove", remove, "<patch>",
         "remove a patch and the patches that only it needs"),
     ARG_FLAG_OF(
-        APP_ARGS, "--list", list, "list the languages and the installed mods"),
+        APP_ARGS, "--list", list,
+        "list the languages and mods for the game, and the installed mods"),
     ARG_FLAG_OF(
         APP_ARGS, "--update", update, "install new releases without asking"),
     ARG_FLAG_OF(
@@ -44,7 +44,7 @@ static const ARG_OPTION m_Options[] = {
         "for developers: the patches folder"),
     ARG_STRING_OF(
         APP_ARGS, "--repo", repo, "<url>",
-        "for developers: the first repository, " M_DEFAULT_REPO " by default",
+        "for developers: the patch server, " M_DEFAULT_REPO " by default",
         ARG_FALLBACK(M_DEFAULT_REPO)),
     ARG_STRING_OF(
         APP_ARGS, "--releases", releases, "<url>",
@@ -59,7 +59,7 @@ static const ARG_RULE m_Rules[] = {
 
 static const ARG_SCHEMA m_Schema = ARG_SCHEMA_OF(
     "othpatch",
-    "Downloads thcrap patches for the opentouhou games beside othpatch, "
+    "Downloads patches for the opentouhou games beside othpatch, "
     "such as oth06 or oth06.exe, and for the games of the patches that you "
     "have. Then it checks for a newer release of othpatch and of each "
     "game it finds beside it, and asks before it installs one. A renamed "

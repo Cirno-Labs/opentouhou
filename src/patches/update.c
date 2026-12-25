@@ -1,12 +1,11 @@
 #include "patches/update.h"
 
 #include "core/base/string.h"
-#include "core/hash/crc32.h"
+#include "core/hash/sha256.h"
 #include "core/io/file.h"
 #include "core/io/path.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
-#include "core/json/get.h"
 #include "core/json/parse.h"
 
 #include <stdarg.h>
@@ -17,10 +16,11 @@
 // Sets how many files are fetched into memory before they are written.
 #define M_FETCH_BATCH 32
 
-// Sets the largest files.js that an update accepts, and the size of the
-// arena of one update, which holds files.js, its parsed tree and the paths
-// of its files.
+// Sets the largest files.txt that an update accepts.
 #define M_MAX_FILE_LIST_SIZE ((size_t)8 * 1024 * 1024)
+
+// Sets the size of the arena of one update, which holds files.txt and the
+// paths of its files, or files.js for a removal of the old layout.
 #define M_ARENA_SIZE ((size_t)64 * 1024 * 1024)
 
 typedef enum {
@@ -34,7 +34,8 @@ typedef struct {
     const char *path;
     char *file;
     char *part;
-    uint32_t crc;
+    const char *sha256;
+    uint64_t size;
     M_ENTRY_STATE state;
 } M_ENTRY;
 
@@ -66,26 +67,6 @@ static char *M_Format(ARENA *const arena, const char *const fmt, ...)
     return copy;
 }
 
-static bool M_IsSafePath(const char *const path)
-{
-    if (path[0] == '\0' || strchr(path, '\\') != nullptr
-        || strchr(path, ':') != nullptr) {
-        return false;
-    }
-    const char *part = path;
-    while (true) {
-        const size_t length = strcspn(part, "/");
-        if (length == 0 || (length == 1 && part[0] == '.')
-            || (length == 2 && part[0] == '.' && part[1] == '.')) {
-            return false;
-        }
-        if (part[length] == '\0') {
-            return true;
-        }
-        part += length + 1;
-    }
-}
-
 static bool M_IsWanted(
     const char *const path, const char *const *const games,
     const int32_t game_count)
@@ -104,17 +85,20 @@ static bool M_IsWanted(
     return false;
 }
 
-// Returns the URL of path below server, with every byte other than an
-// unreserved byte or '/' percent-escaped.
+// Returns the URL of path below folder, with every byte other than an
+// unreserved byte or '/' percent-escaped, and the SHA-256 of the file as
+// its query.
 static char *M_FileUrl(
-    ARENA *const arena, const char *const server, const char *const path,
-    const uint32_t crc)
+    ARENA *const arena, const char *const folder, const char *const path,
+    const char *const sha256)
 {
     static const char hex[] = "0123456789ABCDEF";
-    const size_t server_length = strlen(server);
-    char *const url = Arena_Alloc(arena, server_length + strlen(path) * 3 + 20);
-    memcpy(url, server, server_length);
-    char *out = url + server_length;
+    const size_t folder_length = strlen(folder);
+    const size_t query_size = sizeof("?sha256=") + SHA256_HEX_SIZE;
+    char *const url =
+        Arena_Alloc(arena, folder_length + strlen(path) * 3 + query_size);
+    memcpy(url, folder, folder_length);
+    char *out = url + folder_length;
     for (const unsigned char *c = (const unsigned char *)path; *c != '\0';
          c++) {
         if ((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z')
@@ -126,29 +110,43 @@ static char *M_FileUrl(
             *out++ = hex[*c & 15];
         }
     }
-    snprintf(out, 20, "?crc32=%08x", crc);
+    snprintf(out, query_size, "?sha256=%s", sha256);
     return url;
 }
 
-static RESULT M_FileCrc(const char *const path, uint32_t *const crc)
+// Returns whether data has size and the SHA-256 sha256.
+static bool M_Matches(
+    const void *const data, const size_t size, const uint64_t expected_size,
+    const char *const sha256)
 {
-    *crc = 0;
-    READER reader;
-    MUST(Reader_OpenFile(&reader, path));
-    uint8_t buffer[65536];
-    uint32_t value = 0;
-    while (Reader_Remaining(&reader) > 0) {
-        const size_t size = MIN(Reader_Remaining(&reader), sizeof(buffer));
-        Reader_ReadBytes(&reader, buffer, size);
-        if (Reader_Failed(&reader)) {
-            break;
-        }
-        value = Crc32_Update(value, buffer, size);
+    if (size != expected_size) {
+        return false;
     }
+    char hex[SHA256_HEX_SIZE];
+    Sha256_ComputeHex(data, size, hex);
+    return strcmp(hex, sha256) == 0;
+}
+
+// Returns whether the file at path has size and the SHA-256 sha256.
+static bool M_FileMatches(
+    const char *const path, const uint64_t size, const char *const sha256)
+{
+    READER reader;
+    if (!File_Exists(path) || !Result_Ignore(Reader_OpenFile(&reader, path))) {
+        return false;
+    }
+    if (Reader_Size(&reader) != size) {
+        Reader_Close(&reader);
+        Result_Ignore(Reader_Result(&reader));
+        return false;
+    }
+    void *const data =
+        Reader_ReadAlloc(&reader, (size_t)size, &g_HeapAllocator);
     Reader_Close(&reader);
-    MUST(Reader_Result(&reader));
-    *crc = value;
-    return OK;
+    const bool matches = Result_Ignore(Reader_Result(&reader))
+        && M_Matches(data, (size_t)size, size, sha256);
+    Mem_Free(data);
+    return matches;
 }
 
 static RESULT M_WriteFile(
@@ -174,47 +172,56 @@ static RESULT M_MakeParent(ARENA *const arena, const char *const path)
     return File_MakeDir(parent);
 }
 
-// Reads files.js into entries, with each file to keep, to fetch or to
-// delete.
+// Reads files.txt into entries, with each file to keep or to fetch, and
+// each file that old, the files.txt installed before, lists and files does
+// not, to delete.
 static RESULT M_ReadEntries(
     ARENA *const arena, const char *const patch_dir,
-    const JSON_VALUE *const files, const char *const *const games,
+    const PATCH_FILE_INFO_LIST *const files,
+    const PATCH_FILE_INFO_LIST *const old, const char *const *const games,
     const int32_t game_count, M_ENTRY_LIST *const entries)
 {
-    FAIL_IF(files->type != JSON_OBJECT, "files.js is not an object");
-    for (int32_t i = 0; i < files->object.count; i++) {
-        const JSON_MEMBER *const member = &files->object.members[i];
-        const JSON_VALUE *const value = member->value;
-        if (!M_IsSafePath(member->key)
-            || !M_IsWanted(member->key, games, game_count)) {
-            continue;
-        }
-        const bool deleted = value->type == JSON_NULL;
-        const int64_t crc = Json_GetInt(value, -1);
-        if (!deleted && (crc < 0 || crc > UINT32_MAX)) {
+    for (int32_t i = 0; i < files->count; i++) {
+        const PATCH_FILE_INFO *const info = &files->items[i];
+        if (!M_IsWanted(info->path, games, game_count)) {
             continue;
         }
         M_ENTRY entry = {
-            .path = member->key,
-            .file = M_Join(arena, patch_dir, member->key),
-            .crc = (uint32_t)crc,
-            .state = deleted ? M_ENTRY_DELETE : M_ENTRY_FETCH,
+            .path = info->path,
+            .file = M_Join(arena, patch_dir, info->path),
+            .sha256 = info->sha256,
+            .size = info->size,
+            .state = M_ENTRY_FETCH,
         };
         entry.part = M_Format(arena, "%s.part", entry.file);
         MUST(File_Remove(entry.part));
-        uint32_t local;
-        if (!deleted && File_Exists(entry.file)
-            && Result_Ignore(M_FileCrc(entry.file, &local))
-            && local == entry.crc) {
+        if (M_FileMatches(entry.file, entry.size, entry.sha256)) {
             entry.state = M_ENTRY_KEEP;
         }
         Array_Append(entries, entry);
     }
+    for (int32_t i = 0; i < old->count; i++) {
+        const char *const path = old->items[i].path;
+        bool listed = false;
+        for (int32_t j = 0; j < files->count && !listed; j++) {
+            listed = strcmp(files->items[j].path, path) == 0;
+        }
+        if (!listed) {
+            M_ENTRY entry = {
+                .path = path,
+                .file = M_Join(arena, patch_dir, path),
+                .state = M_ENTRY_DELETE,
+            };
+            entry.part = M_Format(arena, "%s.part", entry.file);
+            MUST(File_Remove(entry.part));
+            Array_Append(entries, entry);
+        }
+    }
     return OK;
 }
 
-// Takes one batch of fetched files: writes each that has the right CRC-32
-// to its .part file. Keeps the first failure in *first.
+// Takes one batch of fetched files: writes each that has the right size
+// and SHA-256 to its .part file. Keeps the first failure in *first.
 static void M_TakeBatch(
     ARENA *const arena, PATCH_FETCH *const fetches, M_ENTRY **const batch,
     const int32_t count, RESULT *const first)
@@ -224,13 +231,12 @@ static void M_TakeBatch(
         PATCH_FETCH *const fetch = &fetches[i];
         RESULT result = fetch->result;
         fetch->result = OK;
-        if (IS_OK(result)) {
-            const uint32_t crc = Crc32_Compute(fetch->data, fetch->size);
-            if (crc != entry->crc) {
-                result = FAIL(
-                    "%s has the CRC-32 %08x instead of %08x", fetch->url, crc,
-                    entry->crc);
-            }
+        if (IS_OK(result)
+            && !M_Matches(
+                fetch->data, fetch->size, entry->size, entry->sha256)) {
+            result = FAIL(
+                "%s does not have the size and SHA-256 of files.txt",
+                fetch->url);
         }
         if (IS_OK(result)) {
             result = M_MakeParent(arena, entry->part);
@@ -269,12 +275,12 @@ static void M_ReportEnded(void *const context, const PATCH_FETCH *const fetch)
     const PATCH_EVENTS *const events = progress->events;
     const M_ENTRY *const entry = progress->batch[fetch - progress->fetches];
     if (events->file_done != nullptr
-        && Crc32_Compute(fetch->data, fetch->size) == entry->crc) {
+        && M_Matches(fetch->data, fetch->size, entry->size, entry->sha256)) {
         events->file_done(events->user, progress->entry, entry->path);
     }
 }
 
-// Fetches every entry still to fetch, from each server in order.
+// Fetches every entry still to fetch.
 static RESULT M_FetchEntries(
     ARENA *const arena, const PATCH_REMOTE *const patch,
     const PATCH_FETCH_FN fetch, M_PROGRESS *const progress,
@@ -294,28 +300,26 @@ static RESULT M_FetchEntries(
         .context = progress,
     };
     RESULT first = OK;
-    for (int32_t server = 0; server < patch->server_count; server++) {
-        int32_t index = 0;
-        while (true) {
-            M_ENTRY *batch[M_FETCH_BATCH];
-            PATCH_FETCH fetches[M_FETCH_BATCH] = {};
-            int32_t count = 0;
-            for (; index < entries->count && count < M_FETCH_BATCH; index++) {
-                M_ENTRY *const entry = &entries->items[index];
-                if (entry->state == M_ENTRY_FETCH) {
-                    fetches[count].url = M_FileUrl(
-                        arena, patch->servers[server], entry->path, entry->crc);
-                    batch[count++] = entry;
-                }
+    int32_t index = 0;
+    while (true) {
+        M_ENTRY *batch[M_FETCH_BATCH];
+        PATCH_FETCH fetches[M_FETCH_BATCH] = {};
+        int32_t count = 0;
+        for (; index < entries->count && count < M_FETCH_BATCH; index++) {
+            M_ENTRY *const entry = &entries->items[index];
+            if (entry->state == M_ENTRY_FETCH) {
+                fetches[count].url =
+                    M_FileUrl(arena, patch->url, entry->path, entry->sha256);
+                batch[count++] = entry;
             }
-            if (count == 0) {
-                break;
-            }
-            progress->fetches = fetches;
-            progress->batch = batch;
-            fetch(fetches, count, &fetch_progress);
-            M_TakeBatch(arena, fetches, batch, count, &first);
         }
+        if (count == 0) {
+            break;
+        }
+        progress->fetches = fetches;
+        progress->batch = batch;
+        fetch(fetches, count, &fetch_progress);
+        M_TakeBatch(arena, fetches, batch, count, &first);
     }
     int32_t missing = 0;
     for (int32_t i = 0; i < entries->count; i++) {
@@ -333,26 +337,35 @@ static RESULT M_FetchEntries(
     return Result_Prefix(first, "%d files did not arrive", missing);
 }
 
-// Fetches files.js from the first server of the patch that gives it.
+// Fetches the files.txt of the patch and parses it into out.
 static RESULT M_FetchFileList(
     ARENA *const arena, const PATCH_REMOTE *const patch,
-    const PATCH_FETCH_FN fetch, PATCH_FETCH *const out)
+    const PATCH_FETCH_FN fetch, const uint8_t **const text, size_t *const size,
+    PATCH_FILE_INFO_LIST *const out)
 {
-    RESULT last = FAIL("%s has no server", patch->id);
-    for (int32_t i = 0; i < patch->server_count; i++) {
-        Result_Ignore(last);
-        *out = (PATCH_FETCH) {
-            .url = M_Format(arena, "%sfiles.js", patch->servers[i]),
-        };
-        fetch(out, 1, nullptr);
-        last = out->result;
-        out->result = OK;
-        if (IS_OK(last)) {
-            return OK;
-        }
-        PatchFetch_Free(out);
+    PATCH_FETCH list = { .url = M_Format(arena, "%sfiles.txt", patch->url) };
+    fetch(&list, 1, nullptr);
+    const RESULT result = list.result;
+    list.result = OK;
+    if (IS_OK(result) && list.size > M_MAX_FILE_LIST_SIZE) {
+        PatchFetch_Free(&list);
+        return FAIL("files.txt is larger than %zu bytes", M_MAX_FILE_LIST_SIZE);
     }
-    return last;
+    if (!IS_OK(result)) {
+        PatchFetch_Free(&list);
+        return result;
+    }
+    uint8_t *const copy = Arena_Alloc(arena, list.size + 1);
+    if (list.size > 0) {
+        memcpy(copy, list.data, list.size);
+    }
+    *text = copy;
+    *size = list.size;
+    PatchFetch_Free(&list);
+    MUST(
+        PatchFormat_ParseFiles((const char *)copy, *size, arena, out),
+        "files.txt");
+    return OK;
 }
 
 static RESULT M_Update(
@@ -361,33 +374,23 @@ static RESULT M_Update(
     const PATCH_FETCH_FN fetch, M_PROGRESS *const progress,
     PATCH_COUNTS *const counts)
 {
-    const char *const repo_dir = M_Join(arena, dir, patch->repo->id);
-    const char *const patch_dir = M_Join(arena, repo_dir, patch->name);
+    const char *const patch_dir = M_Join(arena, dir, patch->name);
     MUST(File_MakeDir(patch_dir));
-
-    PATCH_FETCH list;
-    MUST(M_FetchFileList(arena, patch, fetch, &list));
-    if (list.size > M_MAX_FILE_LIST_SIZE) {
-        PatchFetch_Free(&list);
-        return FAIL("files.js is larger than %zu bytes", M_MAX_FILE_LIST_SIZE);
+    const uint8_t *list_text;
+    size_t list_size;
+    PATCH_FILE_INFO_LIST files;
+    MUST(M_FetchFileList(arena, patch, fetch, &list_text, &list_size, &files));
+    const char *const list_path = M_Join(arena, patch_dir, "files.txt");
+    PATCH_FILE_INFO_LIST old;
+    if (!File_Exists(list_path)
+        || !Result_Ignore(PatchFormat_LoadFiles(list_path, arena, &old))) {
+        Array_Create(&old, Arena_Allocator(arena));
     }
-    uint8_t *const list_text = Arena_Alloc(arena, list.size);
-    if (list.size > 0) {
-        memcpy(list_text, list.data, list.size);
-    }
-    const size_t list_size = list.size;
-    PatchFetch_Free(&list);
-    JSON_VALUE *files;
-    MUST(
-        Json_Parse(
-            (const char *)list_text, list_size, Arena_Allocator(arena), &files),
-        "files.js");
-
     M_ENTRY_LIST entries;
     Array_Create(&entries, Arena_Allocator(arena));
-    MUST(M_ReadEntries(arena, patch_dir, files, games, game_count, &entries));
+    MUST(M_ReadEntries(
+        arena, patch_dir, &files, &old, games, game_count, &entries));
     MUST(M_FetchEntries(arena, patch, fetch, progress, &entries));
-
     for (int32_t i = 0; i < entries.count; i++) {
         const M_ENTRY *const entry = &entries.items[i];
         if (entry->state == M_ENTRY_ARRIVED) {
@@ -400,13 +403,9 @@ static RESULT M_Update(
             counts->removed++;
         }
     }
+    MUST(M_WriteFile(list_path, list_text, list_size));
     MUST(M_WriteFile(
-        M_Join(arena, repo_dir, "repo.js"), patch->repo->text,
-        patch->repo->size));
-    MUST(M_WriteFile(
-        M_Join(arena, patch_dir, "files.js"), list_text, list_size));
-    MUST(M_WriteFile(
-        M_Join(arena, patch_dir, "patch.js"), patch->text, patch->size));
+        M_Join(arena, patch_dir, "patch.ini"), patch->text, patch->size));
     return OK;
 }
 
@@ -415,18 +414,14 @@ static RESULT M_HasGameFiles(
     const char *const *const games, const int32_t game_count,
     const PATCH_FETCH_FN fetch, bool *const out)
 {
-    PATCH_FETCH list;
-    MUST(M_FetchFileList(arena, patch, fetch, &list));
-    JSON_VALUE *files = nullptr;
-    const RESULT parsed = Json_Parse(
-        (const char *)list.data, list.size, Arena_Allocator(arena), &files);
-    PatchFetch_Free(&list);
-    MUST(parsed, "files.js");
-    FAIL_IF(files->type != JSON_OBJECT, "files.js is not an object");
-    for (int32_t i = 0; i < files->object.count; i++) {
-        const char *const path = files->object.members[i].key;
-        if (strchr(path, '/') != nullptr && M_IsWanted(path, games, game_count)
-            && files->object.members[i].value->type != JSON_NULL) {
+    const uint8_t *text;
+    size_t size;
+    PATCH_FILE_INFO_LIST files;
+    MUST(M_FetchFileList(arena, patch, fetch, &text, &size, &files));
+    for (int32_t i = 0; i < files.count; i++) {
+        const char *const path = files.items[i].path;
+        if (strchr(path, '/') != nullptr
+            && M_IsWanted(path, games, game_count)) {
             *out = true;
             return OK;
         }
@@ -447,6 +442,9 @@ RESULT PatchUpdate_HasGameFiles(
     return result;
 }
 
+// Fetches each file whose size or SHA-256 differs from files.txt into its
+// .part file, and moves the files into place only once all have arrived,
+// so a failed update changes nothing. files.txt and patch.ini come last.
 RESULT PatchUpdate_Patch(
     const char *const dir, const PATCH_REMOTE *const patch,
     const char *const *const games, const int32_t game_count,
@@ -467,55 +465,49 @@ RESULT PatchUpdate_Patch(
     return result;
 }
 
-static RESULT M_ListPatches(
-    ARENA *const arena, const char *const dir, const char *const repo,
-    PATCH_INSTALLED_LIST *const out)
+RESULT PatchUpdate_ListInstalled(
+    const char *const dir, ARENA *const arena, PATCH_NAMES *const out)
 {
-    const char *const repo_dir = M_Join(arena, dir, repo);
-    FILE_LIST names;
-    if (!Result_Ignore(
-            File_ListDir(repo_dir, Arena_Allocator(arena), &names))) {
+    Array_Create(out, Arena_Allocator(arena));
+    if (!File_Exists(dir)) {
         return OK;
     }
+    FILE_LIST names;
+    MUST(File_ListDir(dir, Arena_Allocator(arena), &names));
     for (int32_t i = 0; i < names.count; i++) {
-        const char *const patch_js =
-            M_Join(arena, M_Join(arena, repo_dir, names.items[i]), "patch.js");
-        READER reader;
-        if (!Result_Ignore(Reader_OpenFile(&reader, patch_js))) {
-            continue;
+        const char *const patch_dir = M_Join(arena, dir, names.items[i]);
+        if (File_Exists(M_Join(arena, patch_dir, "patch.ini"))) {
+            Array_Append(out, names.items[i]);
         }
-        const size_t size = Reader_Size(&reader);
-        char *const text = Reader_ReadAlloc(&reader, size, &g_HeapAllocator);
-        Reader_Close(&reader);
-        bool update = true;
-        JSON_VALUE *root;
-        if (Result_Ignore(Reader_Result(&reader))
-            && Result_Ignore(
-                Json_Parse(text, size, Arena_Allocator(arena), &root))) {
-            update = Json_GetBool(Json_Get(root, "update"), true);
-        }
-        Mem_Free(text);
-        Array_Append(
-            out,
-            ((PATCH_INSTALLED) {
-                .id = M_Format(arena, "%s/%s", repo, names.items[i]),
-                .update = update,
-            }));
     }
     return OK;
 }
 
-RESULT PatchUpdate_ListInstalled(
-    const char *const dir, ARENA *const arena, PATCH_INSTALLED_LIST *const out)
+RESULT PatchUpdate_ListOld(
+    const char *const dir, ARENA *const arena, PATCH_NAMES *const out)
 {
     Array_Create(out, Arena_Allocator(arena));
-    FILE_LIST repos;
     if (!File_Exists(dir)) {
         return OK;
     }
+    FILE_LIST repos;
     MUST(File_ListDir(dir, Arena_Allocator(arena), &repos));
     for (int32_t i = 0; i < repos.count; i++) {
-        MUST(M_ListPatches(arena, dir, repos.items[i], out));
+        const char *const repo_dir = M_Join(arena, dir, repos.items[i]);
+        FILE_LIST names;
+        if (!Result_Ignore(
+                File_ListDir(repo_dir, Arena_Allocator(arena), &names))) {
+            continue;
+        }
+        for (int32_t j = 0; j < names.count; j++) {
+            const char *const patch_dir =
+                M_Join(arena, repo_dir, names.items[j]);
+            if (File_Exists(M_Join(arena, patch_dir, "patch.js"))) {
+                Array_Append(
+                    out,
+                    M_Format(arena, "%s/%s", repos.items[i], names.items[j]));
+            }
+        }
     }
     return OK;
 }
@@ -527,16 +519,92 @@ static int M_CompareLength(const void *const a, const void *const b)
     return length_a < length_b ? 1 : length_a > length_b ? -1 : 0;
 }
 
+typedef ARRAY(char *) M_FOLDERS;
+
+// Removes the file path of the patch in patch_dir, with its .part file,
+// and adds the folders above it, up to patch_dir, to folders.
+static RESULT M_RemoveFile(
+    ARENA *const arena, const char *const patch_dir, const char *const path,
+    M_FOLDERS *const folders)
+{
+    if (!PatchFormat_IsSafePath(path)) {
+        return OK;
+    }
+    char *const file = M_Join(arena, patch_dir, path);
+    MUST(File_Remove(file));
+    MUST(File_Remove(M_Format(arena, "%s.part", file)));
+    const size_t root = strlen(file) - strlen(path);
+    for (char *slash = strrchr(file, '/');
+         slash != nullptr && (size_t)(slash - file) > root;
+         slash = strrchr(file, '/')) {
+        *slash = '\0';
+        Array_Append(folders, M_Format(arena, "%s", file));
+    }
+    return OK;
+}
+
+// Removes the record files of a patch, then folders deepest first and
+// patch_dir, each only when it is empty.
+static RESULT M_RemoveFolders(
+    const char *const patch_dir, const char *const *const records,
+    M_FOLDERS *const folders)
+{
+    for (int32_t i = 0; records[i] != nullptr; i++) {
+        MUST(File_Remove(records[i]));
+    }
+    if (folders->count > 1) {
+        qsort(
+            folders->items, (size_t)folders->count, sizeof(folders->items[0]),
+            M_CompareLength);
+    }
+    for (int32_t i = 0; i < folders->count; i++) {
+        Result_Ignore(File_Remove(folders->items[i]));
+    }
+    Result_Ignore(File_Remove(patch_dir));
+    return OK;
+}
+
 static RESULT M_Remove(
+    ARENA *const arena, const char *const dir, const char *const name)
+{
+    const char *const patch_dir = M_Join(arena, dir, name);
+    M_FOLDERS folders;
+    Array_Create(&folders, Arena_Allocator(arena));
+    const char *const list_path = M_Join(arena, patch_dir, "files.txt");
+    PATCH_FILE_INFO_LIST files;
+    if (File_Exists(list_path)
+        && Result_Ignore(PatchFormat_LoadFiles(list_path, arena, &files))) {
+        for (int32_t i = 0; i < files.count; i++) {
+            MUST(M_RemoveFile(arena, patch_dir, files.items[i].path, &folders));
+        }
+    }
+    const char *const records[] = {
+        list_path,
+        M_Join(arena, patch_dir, "patch.ini"),
+        nullptr,
+    };
+    return M_RemoveFolders(patch_dir, records, &folders);
+}
+
+RESULT PatchUpdate_RemovePatch(const char *const dir, const char *const name)
+{
+    ARENA arena;
+    Arena_Create(&arena, "remove", M_ARENA_SIZE);
+    const RESULT result = M_Remove(&arena, dir, name);
+    Arena_Free(&arena);
+    return result;
+}
+
+static RESULT M_RemoveOld(
     ARENA *const arena, const char *const dir, const char *const id)
 {
     const char *const patch_dir = M_Join(arena, dir, id);
-    typedef ARRAY(char *) M_FOLDERS;
     M_FOLDERS folders;
     Array_Create(&folders, Arena_Allocator(arena));
     const char *const files_js = M_Join(arena, patch_dir, "files.js");
     READER reader;
-    if (Result_Ignore(Reader_OpenFile(&reader, files_js))) {
+    if (File_Exists(files_js)
+        && Result_Ignore(Reader_OpenFile(&reader, files_js))) {
         const size_t size = Reader_Size(&reader);
         char *const text =
             Reader_ReadAlloc(&reader, size, Arena_Allocator(arena));
@@ -547,42 +615,33 @@ static RESULT M_Remove(
                 Json_Parse(text, size, Arena_Allocator(arena), &files))
             && files->type == JSON_OBJECT) {
             for (int32_t i = 0; i < files->object.count; i++) {
-                const char *const path = files->object.members[i].key;
-                if (!M_IsSafePath(path)) {
-                    continue;
-                }
-                char *const file = M_Join(arena, patch_dir, path);
-                MUST(File_Remove(file));
-                MUST(File_Remove(M_Format(arena, "%s.part", file)));
-                const size_t root = strlen(file) - strlen(path);
-                for (char *slash = strrchr(file, '/');
-                     slash != nullptr && (size_t)(slash - file) > root;
-                     slash = strrchr(file, '/')) {
-                    *slash = '\0';
-                    Array_Append(&folders, M_Format(arena, "%s", file));
-                }
+                MUST(M_RemoveFile(
+                    arena, patch_dir, files->object.members[i].key, &folders));
             }
         }
     }
-    MUST(File_Remove(files_js));
-    MUST(File_Remove(M_Join(arena, patch_dir, "patch.js")));
-    if (folders.count > 1) {
-        qsort(
-            folders.items, (size_t)folders.count, sizeof(folders.items[0]),
-            M_CompareLength);
+    const char *const records[] = {
+        files_js,
+        M_Join(arena, patch_dir, "patch.js"),
+        nullptr,
+    };
+    MUST(M_RemoveFolders(patch_dir, records, &folders));
+    char *const repo_dir = M_Format(arena, "%s", patch_dir);
+    *strrchr(repo_dir, '/') = '\0';
+    FILE_LIST left;
+    MUST(File_ListDir(repo_dir, Arena_Allocator(arena), &left));
+    if (left.count == 1 && strcmp(left.items[0], "repo.js") == 0) {
+        MUST(File_Remove(M_Join(arena, repo_dir, "repo.js")));
     }
-    for (int32_t i = 0; i < folders.count; i++) {
-        Result_Ignore(File_Remove(folders.items[i]));
-    }
-    Result_Ignore(File_Remove(patch_dir));
+    Result_Ignore(File_Remove(repo_dir));
     return OK;
 }
 
-RESULT PatchUpdate_RemovePatch(const char *const dir, const char *const id)
+RESULT PatchUpdate_RemoveOld(const char *const dir, const char *const id)
 {
     ARENA arena;
     Arena_Create(&arena, "remove", M_ARENA_SIZE);
-    const RESULT result = M_Remove(&arena, dir, id);
+    const RESULT result = M_RemoveOld(&arena, dir, id);
     Arena_Free(&arena);
     return result;
 }

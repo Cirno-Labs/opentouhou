@@ -9,15 +9,15 @@
 #include "core/json/types.h"
 #include "core/vfs/types.h"
 
-// Opens the thcrap patches of a folder in the order they apply (select.h
-// decides which load) and reads their files. A patch is
-// <folder>/<repo>/<patch>/ with its patch.js, and its id is "<repo>/<patch>".
+// Opens the patches of a folder in the order they apply (select.h decides
+// which load) and reads their files. A patch is <folder>/<name>/ with its
+// patch.ini.
 
 // Example:
 // PATCH_STACK *stack;
 // MUST(Patch_OpenStack(dir, "th06", &game, nullptr, &stack));
 // for (int32_t i = 0; i < Patch_GetCount(stack); i++) {
-//     LOG_INFO("%s", Patch_Get(stack, i)->id);
+//     LOG_INFO("%s", Patch_Get(stack, i)->name);
 // }
 // Patch_CloseStack(stack);
 
@@ -59,16 +59,15 @@ typedef struct {
 } PATCH_GAME;
 
 typedef struct {
-    // The id, "<repo>/<patch>".
-    const char *id;
-    // The title from patch.js, or the id when patch.js has none.
+    // The name of the patch.
+    const char *name;
+    // The title from patch.ini, or the name when patch.ini has none.
     const char *title;
     // The directory of the patch, ending with '/'.
     const char *dir;
 } PATCH_INFO;
 
-// Names a font file that the patch.js of a patch lists in its object
-// "fonts", as thcrap's patch_fonts_load takes it.
+// Names a font file that the fonts of a patch's patch.ini list.
 typedef struct {
     const char *name; // the file's name, in lowercase
     const char *path; // the file on disk

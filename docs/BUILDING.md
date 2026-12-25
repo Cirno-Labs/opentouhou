@@ -296,16 +296,12 @@ writes `o<game>-<version>-Web.zip` to `build/packages/` for each game
 with a page, holding `o<game>.html`, `.js` and `.wasm` and the two
 documents.
 
-The page offers English or Japanese before each start and remembers
-the choice. For English, it downloads the English patch and its
-dependencies from the Touhou Patch Center (the constant `ENGLISH` of
-the page names the first repository and the patch), only the files of
-the game and the files every game shares, checks their CRC-32 and keeps
-them in IndexedDB, apart from the user folder. A later start checks
-for updates at most once a day and downloads only the files that
-changed; without network, it uses the cached files. At each start the
-page writes the patches into the patches folder, outside IndexedDB, and
-the language into `config.ini`.
+The page offers English or Japanese before each start and remembers the
+choice. For English, the page downloads the patch `en` and the patches
+it needs from othpatch's server (constant `ENGLISH`), only the game's
+files and the shared ones, checked against `files.txt`. It keeps them in
+IndexedDB, checks for updates at most once a day, and works offline from
+the cache. The server must allow the page's origin with CORS.
 
 FFmpeg supports PNG, MJPEG and BMP images, and WAV, Ogg Vorbis, FLAC and
 MP3 audio. No GPL component is enabled, so its license stays LGPL. curl

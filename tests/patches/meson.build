@@ -1,4 +1,5 @@
-# The tests of the patches: the manager, the selection and the stack.
+# The tests of the patches: their format, the manager, the selection and
+# the stack.
 test(
   'patches/files',
   executable(
@@ -34,7 +35,7 @@ test(
 # directories with a fetch function that reads files. The manager allocates
 # its arena with malloc, which MALLOC_PERTURB_ would fill byte by byte, so
 # the tests turn it off.
-foreach part : ['language', 'manager', 'repo', 'select', 'update']
+foreach part : ['catalog', 'format', 'language', 'manager', 'select', 'update']
   test(
     'patches/' + part,
     executable(

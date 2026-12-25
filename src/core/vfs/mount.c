@@ -244,6 +244,13 @@ static RESULT M_VisitPriority(
         if (mount->priority != priority || !M_Has(vfs, mount, normalized)) {
             continue;
         }
+        VFS_SOURCE *const source = mount->source;
+        if (source->funcs->open_each != nullptr) {
+            const char *const below =
+                VfsNormalize_Below(normalized, mount->mount_at);
+            MUST(source->funcs->open_each(source, below, mode, visit, user));
+            continue;
+        }
         READER file;
         MUST(M_OpenFrom(vfs, mount, path, normalized, mode, &file));
         const RESULT result = visit(user, mount->source->name, &file);

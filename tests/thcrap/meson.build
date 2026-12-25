@@ -1,4 +1,4 @@
-# The tests of the thcrap mod loader: its script jdiffs, and the mods it
+# The tests of the thcrap mod loader: its script jdiffs and the mods it
 # gives a game.
 test(
   'thcrap/script_diff',

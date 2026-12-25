@@ -3,11 +3,8 @@
 #include "core/base/types.h"
 #include "core/io/locale.h"
 
-// Maps language codes, language tags such as "de", "pt_BR" or "zh-Hant",
-// to thpatch's language packs, the patches "thpatch/lang_<code>". Codes
-// compare without regard to ASCII case, and '_' equals '-'.
-
-#define PATCH_LANGUAGE_PREFIX "thpatch/lang_"
+// Matches language codes such as "de", "pt_BR" or "zh-Hant" against the
+// language of a language pack. Codes ignore ASCII case, and '_' equals '-'.
 
 // Stands for the original language, which has no language pack.
 #define PATCH_LANGUAGE_ORIGINAL "ja"
@@ -16,9 +13,6 @@
 #define PATCH_LANGUAGE_TAG_SIZE 32
 
 #define PATCH_LANGUAGE_MAX_TAGS 2
-
-// Returns whether id is the id of a language pack.
-bool Patch_IsLanguagePack(const char *id);
 
 // Writes the tags that code matches into tags, best first, in lowercase
 // and with '-', and returns their number: the full tag, then the primary
@@ -33,8 +27,8 @@ int32_t Patch_GetLanguageTags(
 // for an unknown locale.
 void Patch_GetLocaleCode(LOCALE locale, char code[PATCH_LANGUAGE_TAG_SIZE]);
 
-// Returns whether the code of a language pack, the part of its name after
-// "lang_", is tag. The comparison ignores case, and '_' equals '-'.
+// Returns whether pack_code, the language of a language pack, is tag.
+// The comparison ignores case, and '_' equals '-'.
 bool Patch_LanguageIs(const char *pack_code, const char *tag);
 
 // Returns whether tag, as Patch_GetLanguageTags writes it, stands for the

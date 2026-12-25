@@ -3,7 +3,6 @@
 #include "othpatch/step.h"
 #include "patches/language.h"
 
-#include "core/base/string.h"
 #include "core/base/utils.h"
 #include "core/ini.h"
 #include "core/io/locale.h"
@@ -14,7 +13,7 @@
 #include <ctype.h>
 #include <string.h>
 
-#define M_FALLBACK_LANGUAGE "lang_en"
+#define M_FALLBACK_LANGUAGE "en"
 
 typedef enum {
     M_KIND_SETUP,
@@ -29,7 +28,7 @@ typedef struct {
     // Holds the patch that the heading of M_KIND_INSTALL names.
     const char *target;
     bool headed;
-    // Holds the patches of the first repository.
+    // Holds the sections of patches.ini.
     const PATCH_LISTED *listed;
     int32_t listed_count;
 } M_LANGUAGE;
@@ -54,12 +53,12 @@ static const char m_Unchanged[] =
 
 const char *StepPatches_GetPackCode(const PATCH_LISTED *const pack)
 {
-    return strchr(pack->id, '/') + 1 + strlen(APP_LANGUAGE_PREFIX);
+    return pack->language;
 }
 
 static bool M_IsPack(const PATCH_LISTED *const patch)
 {
-    return Str_StartsWith(strchr(patch->id, '/') + 1, APP_LANGUAGE_PREFIX);
+    return patch->language != nullptr;
 }
 
 int32_t StepPatches_SortPacks(
@@ -78,12 +77,13 @@ int32_t StepPatches_SortPacks(
     return pack_count;
 }
 
-// Returns the patch id of listed, or nullptr when listed has none.
+// Returns the patch name of listed, or nullptr when listed has none.
 static const PATCH_LISTED *M_FindListed(
-    const PATCH_LISTED *const listed, const int32_t count, const char *const id)
+    const PATCH_LISTED *const listed, const int32_t count,
+    const char *const name)
 {
     for (int32_t i = 0; i < count; i++) {
-        if (strcmp(listed[i].id, id) == 0) {
+        if (strcmp(listed[i].name, name) == 0) {
             return &listed[i];
         }
     }
@@ -123,7 +123,7 @@ const char *StepPatches_GetLanguageName(
     const PATCH_LISTED *const pack, ARENA *const arena)
 {
     static const char suffix[] = " language pack";
-    if (pack->title[0] == '\0') {
+    if (strcmp(pack->title, pack->name) == 0) {
         return StepPatches_GetPackCode(pack);
     }
     const size_t size = strlen(pack->title);
@@ -224,10 +224,10 @@ static const char *M_ListCodes(
 static const char *M_GetLabel(
     const PATCH_ENTRY *const patch, ARENA *const arena)
 {
-    if (strcmp(patch->title, patch->id) == 0) {
-        return patch->id;
+    if (strcmp(patch->title, patch->name) == 0) {
+        return patch->name;
     }
-    return Console_Format(arena, "%s (%s)", patch->title, patch->id);
+    return Console_Format(arena, "%s (%s)", patch->title, patch->name);
 }
 
 // Prints the heading of the language section on the first call, and with
@@ -276,7 +276,7 @@ static void M_PrintNoLanguage(
     M_PrintLanguages(language);
 }
 
-static bool M_OpenNetwork(M_LANGUAGE *const language)
+static bool M_OpenRepository(M_LANGUAGE *const language)
 {
     APP_CONTEXT *const run = language->run;
     const RESULT opened = PatchManager_ListPatches(
@@ -293,13 +293,13 @@ static bool M_OpenNetwork(M_LANGUAGE *const language)
 }
 
 // Prints the heading of the section of progress on the first event of an
-// install that names a bare patch, which names the patch by its id.
+// install that names a patch, which gives the patch.
 static void M_HeadPatch(
     M_PROGRESS *const progress, const PATCH_ENTRY *const patch)
 {
     M_LANGUAGE *const language = progress->language;
     if (language != nullptr && !language->headed) {
-        language->target = patch->id;
+        language->target = patch->name;
         M_Head(language);
     }
 }
@@ -356,11 +356,12 @@ static void M_EndPatch(
     APP_CONTEXT *const run = progress->run;
     M_EndBarOf(progress);
     if (run->args->verbose && counts->downloaded == 0 && counts->removed == 0) {
-        fprintf(run->out, "%s: up to date\n", patch->id);
+        fprintf(run->out, "%s: up to date\n", patch->name);
     } else if (run->args->verbose) {
         fprintf(
             run->out, "%s: %d downloaded, %d up to date, %d removed\n",
-            patch->id, counts->downloaded, counts->up_to_date, counts->removed);
+            patch->name, counts->downloaded, counts->up_to_date,
+            counts->removed);
     }
     progress->changed =
         progress->changed || counts->downloaded > 0 || counts->removed > 0;
@@ -372,19 +373,40 @@ static void M_FailPatch(
     M_PROGRESS *const progress = user;
     M_HeadPatch(progress, patch);
     M_EndBarOf(progress);
-    progress->failed = patch->id;
+    progress->failed = patch->name;
     progress->reason = Console_Format(progress->run->arena, "%s", reason);
 }
 
 static void M_KeepPatch(
-    void *const user, const char *const id, const char *const reason)
+    void *const user, const char *const name, const char *const reason)
 {
     const M_PROGRESS *const progress = user;
     if (progress->run->args->verbose) {
         fprintf(
-            progress->run->out, "%s: left as it is, cannot update it: %s\n", id,
-            reason);
+            progress->run->out, "%s: left as it is, cannot update it: %s\n",
+            name, reason);
     }
+}
+
+static void M_RemovePatch(void *const user, const char *const name)
+{
+    M_PROGRESS *const progress = user;
+    M_EndBarOf(progress);
+    fprintf(progress->run->out, "%s: removed\n", name);
+    progress->changed = true;
+}
+
+static void M_ReplacePatch(
+    void *const user, const char *const old, const char *const by)
+{
+    M_PROGRESS *const progress = user;
+    M_EndBarOf(progress);
+    if (by != nullptr) {
+        fprintf(progress->run->out, "%s: removed, replaced by %s\n", old, by);
+    } else {
+        fprintf(progress->run->out, "%s: removed\n", old);
+    }
+    progress->changed = true;
 }
 
 static PATCH_EVENTS M_GetEvents(M_PROGRESS *const progress)
@@ -398,6 +420,8 @@ static PATCH_EVENTS M_GetEvents(M_PROGRESS *const progress)
         .patch_done = M_EndPatch,
         .patch_failed = M_FailPatch,
         .patch_kept = M_KeepPatch,
+        .patch_removed = M_RemovePatch,
+        .patch_replaced = M_ReplacePatch,
     };
 }
 
@@ -484,7 +508,9 @@ static bool M_SaveLanguage(
 static bool M_HasLanguagePack(const PATCH_MANAGER *const manager)
 {
     for (int32_t i = 0; i < PatchManager_GetCount(manager); i++) {
-        if (Patch_IsLanguagePack(PatchManager_Get(manager, i)->id)) {
+        const PATCH_MANIFEST *const manifest =
+            PatchManager_Get(manager, i)->manifest;
+        if (manifest != nullptr && manifest->language != nullptr) {
             return true;
         }
     }
@@ -525,44 +551,32 @@ static bool M_UpdateOriginal(M_LANGUAGE *const language)
 }
 
 // Finds the patch that the language section installs: the language pack
-// of code for a language, or the patch that the argument names. Sets
-// *title to the title of a language pack, or to nullptr for another patch.
+// of code, or of the language pack that code names, for a language, or
+// else the patch that code names. Sets *pack to the language pack, or to
+// nullptr for another patch.
 static bool M_Resolve(
     M_LANGUAGE *const language, const char *const code, const bool system,
-    const char **const id, const char **const title, bool *const matched)
+    const char **const name, const PATCH_LISTED **const pack,
+    bool *const matched)
 {
-    APP_CONTEXT *const run = language->run;
     const PATCH_LISTED *const listed = language->listed;
     const int32_t count = language->listed_count;
-    *title = nullptr;
+    *pack = nullptr;
     *matched = true;
-    if (strchr(code, '/') != nullptr) {
-        *id = code;
-        if (Patch_IsLanguagePack(code)) {
-            const PATCH_LISTED *const pack = M_FindListed(listed, count, code);
-            *title = pack != nullptr
-                ? StepPatches_GetLanguageName(pack, run->arena)
-                : strchr(code, '/') + 1 + strlen(APP_LANGUAGE_PREFIX);
-        }
-        return true;
-    }
-    const PATCH_LISTED *const found =
+    const PATCH_LISTED *found =
         StepPatches_FindLanguageOfCode(listed, count, code);
-    if (found != nullptr) {
-        *id = found->id;
-        *title = StepPatches_GetLanguageName(found, run->arena);
-        return true;
+    if (found == nullptr && !system) {
+        const PATCH_LISTED *const named = M_FindListed(listed, count, code);
+        found = named != nullptr && M_IsPack(named) ? named : nullptr;
     }
-    if (system && count > 0) {
-        const char *const slash = strchr(listed[0].id, '/');
-        *id = Console_Format(
-            run->arena, "%.*s/%s", (int)(slash - listed[0].id), listed[0].id,
-            M_FALLBACK_LANGUAGE);
-        const PATCH_LISTED *const fallback = M_FindListed(listed, count, *id);
+    if (found == nullptr && system) {
+        found =
+            StepPatches_FindLanguageOfCode(listed, count, M_FALLBACK_LANGUAGE);
         *matched = false;
-        *title = fallback != nullptr
-            ? StepPatches_GetLanguageName(fallback, run->arena)
-            : strchr(*id, '/') + 1 + strlen(APP_LANGUAGE_PREFIX);
+    }
+    if (found != nullptr) {
+        *name = found->name;
+        *pack = found;
         return true;
     }
     if (language->kind == M_KIND_UPDATE || system) {
@@ -572,45 +586,41 @@ static bool M_Resolve(
     }
     language->kind = M_KIND_INSTALL;
     language->target = code;
-    *id = code;
+    *name = code;
     return true;
 }
 
 // Installs the language pack of code, or the patch that code names, and
 // updates every installed patch. system tells whether code is the language
-// of the system. The heading of a bare patch name waits for the first
-// event, which gives the id of the patch.
+// of the system. The heading of a patch waits for the first event, so that
+// a name that is no patch lists the languages instead.
 static bool M_Install(
     M_LANGUAGE *const language, const char *const code, const bool system)
 {
     APP_CONTEXT *const run = language->run;
     FILE *const out = run->out;
-    if (!M_OpenNetwork(language)) {
+    if (!M_OpenRepository(language)) {
         return false;
     }
-    const char *id;
-    const char *title;
+    const char *name;
+    const PATCH_LISTED *pack;
     bool matched;
-    if (!M_Resolve(language, code, system, &id, &title, &matched)) {
+    if (!M_Resolve(language, code, system, &name, &pack, &matched)) {
         return false;
     }
-    const bool bare = strchr(id, '/') == nullptr;
-    if (!bare) {
-        language->target = id;
+    if (pack != nullptr) {
         M_Head(language);
-    }
-    if (title != nullptr) {
         fprintf(
             out, "%s: %s\n", system && matched ? "System language" : "Language",
-            title);
+            StepPatches_GetLanguageName(pack, run->arena));
     }
     M_PROGRESS progress = { .run = run, .language = language };
     const PATCH_EVENTS events = M_GetEvents(&progress);
-    const RESULT installed = PatchManager_Install(run->manager, id, &events);
+    const RESULT installed = PatchManager_Install(run->manager, name, &events);
     if (!IS_OK(installed)) {
         M_Head(language);
         M_PrintFailedDownload(&progress, installed);
-        if (bare && !progress.queued) {
+        if (pack == nullptr && !progress.queued) {
             M_PrintLanguages(language);
         }
         return false;
@@ -623,8 +633,7 @@ static bool M_Install(
         M_PrintUpdated(out, progress.changed);
         return true;
     }
-    return M_SaveLanguage(
-        language, strchr(id, '/') + 1 + strlen(APP_LANGUAGE_PREFIX));
+    return M_SaveLanguage(language, pack->language);
 }
 
 static bool M_Run(APP_CONTEXT *const run)
@@ -637,14 +646,8 @@ static bool M_Run(APP_CONTEXT *const run)
         code = StepPatches_ReadLanguage(run);
     }
     language.target = name;
-    if (name == nullptr) {
-        language.kind = code != nullptr ? M_KIND_UPDATE : M_KIND_SETUP;
-    } else {
-        language.kind =
-            strchr(name, '/') != nullptr && !Patch_IsLanguagePack(name)
-            ? M_KIND_INSTALL
-            : M_KIND_SETUP;
-    }
+    language.kind =
+        name == nullptr && code != nullptr ? M_KIND_UPDATE : M_KIND_SETUP;
     if (!IS_OK(opened)) {
         M_Head(&language);
         Console_Fail(

@@ -159,7 +159,7 @@ TEST(the_mods_give_the_engine_config_file)
 {
     M_GAME game;
     M_Begin(&game, "engine_file");
-    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
+    PatchBuilder_AddPatch(game.mods_dir, "one", "");
     CHECK(M_Mount(&game, "th06"));
     CHECK(Vfs_Exists(game.files, ENGINE_FILE_PATH));
     M_End(&game);
@@ -169,8 +169,8 @@ TEST(the_font_files_of_the_patches_are_served_under_opentouhou_fonts)
 {
     M_GAME game;
     M_Begin(&game, "fonts");
-    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{fonts: {'UI.ttf': true}}");
-    PatchBuilder_Write(game.mods_dir, "a/one/ui.ttf", "ttf");
+    PatchBuilder_AddPatch(game.mods_dir, "one", "fonts = UI.ttf\n");
+    PatchBuilder_Write(game.mods_dir, "one/ui.ttf", "ttf");
     CHECK(M_Mount(&game, "th06"));
     size_t size = 0;
     char *const text = M_Read(&game, "opentouhou/fonts/ui.ttf", &size);
@@ -251,8 +251,8 @@ TEST(the_images_of_the_patches_lie_over_an_embedded_image_in_turn)
     M_GAME game;
     M_Begin(&game, "images");
     M_WriteAnm(game.dir, "game/data/ascii/ascii.anm", &m_Entry);
-    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
-    PatchBuilder_AddPatch(game.mods_dir, "a/two", "{}");
+    PatchBuilder_AddPatch(game.mods_dir, "one", "");
+    PatchBuilder_AddPatch(game.mods_dir, "two", "");
     // The lower image: a faint shadow and white in the first sprite, red
     // and clear white in the second.
     static const uint8_t below[] = {
@@ -263,8 +263,8 @@ TEST(the_images_of_the_patches_lie_over_an_embedded_image_in_turn)
     static const uint8_t above[] = {
         0, 0, 255, 0, 0, 0, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0,
     };
-    M_WritePng(&game, "a/one/th08/data/ascii/ascii.png", 4, 1, below);
-    M_WritePng(&game, "a/two/th08/data/ascii/ascii.png", 4, 1, above);
+    M_WritePng(&game, "one/th08/data/ascii/ascii.png", 4, 1, below);
+    M_WritePng(&game, "two/th08/data/ascii/ascii.png", 4, 1, above);
     CHECK(M_Mount(&game, "th08"));
     // The first sprite is the upper image's alone, without the shadow and
     // with blue under its clear pixel; the second stays the lower one's,
@@ -281,11 +281,11 @@ TEST(an_image_lies_over_the_embedded_image_by_its_archive_name)
     M_GAME game;
     M_Begin(&game, "image_name");
     M_WriteAnm(game.dir, "game/data/ascii/ascii.anm", &m_Entry);
-    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
+    PatchBuilder_AddPatch(game.mods_dir, "one", "");
     static const uint8_t image[] = {
         1, 2, 3, 255, 4, 5, 6, 255, 0, 0, 0, 0, 0, 0, 0, 0,
     };
-    M_WritePng(&game, "a/one/th08/ascii.png", 4, 1, image);
+    M_WritePng(&game, "one/th08/ascii.png", 4, 1, image);
     CHECK(M_Mount(&game, "th08"));
     static const uint8_t expected[] = {
         3, 2, 1, 255, 6, 5, 4, 255, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -299,12 +299,12 @@ TEST(the_images_lie_over_the_anm_file_of_a_patch)
     M_GAME game;
     M_Begin(&game, "image_anm");
     PatchBuilder_Write(game.dir, "game/data/title/title.anm", "game");
-    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
-    M_WriteAnm(game.mods_dir, "a/one/th08/data/title/title.anm", &m_Entry);
+    PatchBuilder_AddPatch(game.mods_dir, "one", "");
+    M_WriteAnm(game.mods_dir, "one/th08/data/title/title.anm", &m_Entry);
     static const uint8_t image[] = {
         0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 255, 4, 5, 6, 255,
     };
-    M_WritePng(&game, "a/one/th08/data/ascii/ascii.png", 4, 1, image);
+    M_WritePng(&game, "one/th08/data/ascii/ascii.png", 4, 1, image);
     CHECK(M_Mount(&game, "th08"));
     static const uint8_t expected[] = {
         0, 0, 0, 0, 0, 0, 0, 0, 3, 2, 1, 255, 6, 5, 4, 255,
@@ -319,7 +319,7 @@ TEST(an_anm_file_without_images_of_the_patches_is_the_game_s)
     M_Begin(&game, "image_none");
     M_WriteAnm(game.dir, "game/data/ascii/ascii.anm", &m_Entry);
     PatchBuilder_Write(game.dir, "game/data/ascii/loading.anm", "no ANM file");
-    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
+    PatchBuilder_AddPatch(game.mods_dir, "one", "");
     CHECK(M_Mount(&game, "th08"));
     M_CheckAnm(&game, "data/ascii/ascii.anm", &m_Entry, m_Pixels);
     M_CheckFile(&game, "data/ascii/loading.anm", "no ANM file");
@@ -332,9 +332,9 @@ TEST(an_ending_jdiff_replaces_the_lines_whole)
     M_GAME game;
     M_Begin(&game, "ending");
     PatchBuilder_Write(game.dir, "game/data/end00.end", "A1\r\nA2\r\n@z\r\n");
-    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
+    PatchBuilder_AddPatch(game.mods_dir, "one", "");
     PatchBuilder_Write(
-        game.mods_dir, "a/one/th06/end00.end.jdiff",
+        game.mods_dir, "one/th06/end00.end.jdiff",
         "{'0': {lines: ['The quick brown fox jumps over the lazy dog']}}");
     CHECK(M_Mount(&game, "th06"));
     M_CheckFile(
@@ -349,10 +349,10 @@ TEST(a_patch_file_replaces_the_game_s_file_unless_it_is_ignored)
     M_Begin(&game, "replace");
     PatchBuilder_Write(game.dir, "game/data/end00.end", "game");
     PatchBuilder_Write(game.dir, "game/data/eff01.anm", "game");
-    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
-    PatchBuilder_Write(game.mods_dir, "a/one/th06/end00.end", "patched");
-    PatchBuilder_Write(game.mods_dir, "a/one/th06/front.anm", "patched");
-    PatchBuilder_Write(game.mods_dir, "a/one/th06/eff01.anm", "patched");
+    PatchBuilder_AddPatch(game.mods_dir, "one", "");
+    PatchBuilder_Write(game.mods_dir, "one/th06/end00.end", "patched");
+    PatchBuilder_Write(game.mods_dir, "one/th06/front.anm", "patched");
+    PatchBuilder_Write(game.mods_dir, "one/th06/eff01.anm", "patched");
     CHECK(M_Mount(&game, "th06"));
     M_CheckFile(&game, "data/end00.end", "patched");
     M_CheckFile(&game, "data/front.anm", "patched");
@@ -366,9 +366,9 @@ TEST(a_patch_file_replaces_the_game_s_file_by_its_path)
     M_Begin(&game, "replace_path");
     PatchBuilder_Write(game.dir, "game/data/end00.end", "game");
     PatchBuilder_Write(game.dir, "game/data/eff01.anm", "game");
-    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
-    PatchBuilder_Write(game.mods_dir, "a/one/th07/data/end00.end", "patched");
-    PatchBuilder_Write(game.mods_dir, "a/one/th07/data/eff01.anm", "patched");
+    PatchBuilder_AddPatch(game.mods_dir, "one", "");
+    PatchBuilder_Write(game.mods_dir, "one/th07/data/end00.end", "patched");
+    PatchBuilder_Write(game.mods_dir, "one/th07/data/eff01.anm", "patched");
     CHECK(M_Mount(&game, "th07"));
     M_CheckFile(&game, "data/end00.end", "patched");
     M_CheckFile(&game, "data/eff01.anm", "game");
@@ -382,15 +382,15 @@ TEST(a_patch_file_replaces_a_nested_path_by_its_archive_name)
     // since that is the name th07.dat itself stores it by.
     M_GAME game;
     M_Begin(&game, "replace_nested");
-    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
-    PatchBuilder_Write(game.mods_dir, "a/one/th07/th07logo.jpg", "patched");
-    PatchBuilder_Write(game.mods_dir, "a/one/th09/title00.png", "patched");
+    PatchBuilder_AddPatch(game.mods_dir, "one", "");
+    PatchBuilder_Write(game.mods_dir, "one/th07/th07logo.jpg", "patched");
+    PatchBuilder_Write(game.mods_dir, "one/th09/title00.png", "patched");
     CHECK(M_Mount(&game, "th07"));
     M_CheckFile(&game, "data/title/th07logo.jpg", "patched");
     M_End(&game);
     M_Begin(&game, "replace_nested_th09");
-    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
-    PatchBuilder_Write(game.mods_dir, "a/one/th09/title00.png", "patched");
+    PatchBuilder_AddPatch(game.mods_dir, "one", "");
+    PatchBuilder_Write(game.mods_dir, "one/th09/title00.png", "patched");
     CHECK(M_Mount(&game, "th09"));
     M_CheckFile(&game, "title/title00.png", "patched");
     CHECK(!Vfs_Exists(game.files, "title/title01.png"));
@@ -425,9 +425,9 @@ TEST(a_dialogue_jdiff_is_found_by_its_archive_name)
     TestDir_Write(path, bytes, size);
     Mem_Free(path);
     Mem_Free(bytes);
-    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
+    PatchBuilder_AddPatch(game.mods_dir, "one", "");
     PatchBuilder_Write(
-        game.mods_dir, "a/one/th07/msg1.dat.jdiff", "{'0': {'10_0': ['One']}}");
+        game.mods_dir, "one/th07/msg1.dat.jdiff", "{'0': {'10_0': ['One']}}");
     CHECK(M_Mount(&game, "th07"));
     READER reader;
     CHECK(Result_Log(
@@ -466,7 +466,7 @@ static void M_ParseConfig(const M_GAME *const game)
     Mem_Free(text);
 }
 
-// Writes the patches of a translation of game_id over nmlgc/base_tsa, then
+// Writes the patches of a translation of game_id over base_tsa, then
 // the count / 2 pairs of a path below the mods folder and its text, mounts
 // the mods and parses their engine config file into m_Config.
 static void M_ConvertGame(
@@ -474,9 +474,8 @@ static void M_ConvertGame(
     const char *const *const files, const int32_t count)
 {
     M_Begin(game, name);
-    PatchBuilder_AddPatch(game->mods_dir, "nmlgc/base_tsa", "{}");
-    PatchBuilder_AddPatch(
-        game->mods_dir, "a/tl", "{dependencies: ['nmlgc/base_tsa']}");
+    PatchBuilder_AddPatch(game->mods_dir, "base_tsa", "");
+    PatchBuilder_AddPatch(game->mods_dir, "tl", "needs = base_tsa\n");
     for (int32_t i = 0; i < count; i += 2) {
         PatchBuilder_Write(game->mods_dir, files[i], files[i + 1]);
     }
@@ -542,7 +541,7 @@ static const char *M_GetRow(
 TEST(named_patch_strings_do_not_need_a_retail_address)
 {
     const char *const files[] = {
-        "a/tl/stringdefs.js",
+        "tl/stringdefs.js",
         "{th06_ascii_result_clear: '(Clear)'}",
     };
     M_GAME game;
@@ -563,7 +562,7 @@ TEST(no_translated_string_serves_no_strings_file)
 TEST(translated_strings_are_written_with_escapes)
 {
     const char *const files[] = {
-        "a/tl/stringdefs.js",
+        "tl/stringdefs.js",
         "{th06_ascii_result_clear: 'A\\nB\\\\C #1 '}",
     };
     M_GAME game;
@@ -575,9 +574,9 @@ TEST(translated_strings_are_written_with_escapes)
 TEST(exe_strings_take_their_translation_by_address_as_plain_text)
 {
     const char *const files[] = {
-        "nmlgc/base_tsa/th06/stringlocs.v1.02h.js",
+        "base_tsa/th06/stringlocs.v1.02h.js",
         "{Rx6a98c: 'th06 BGM', Rx6bb98: 'th06 Reimu A'}",
-        "a/tl/stringdefs.js",
+        "tl/stringdefs.js",
         ("{'th06 BGM': '  BGM: %s', "
          "'th06 Reimu A': 'Spirit Sign <b$\"Fantasy Seal\"$>'}"),
     };
@@ -593,11 +592,11 @@ TEST(exe_strings_take_their_translation_by_address_as_plain_text)
 TEST(spell_cards_stages_and_the_theme_are_converted)
 {
     const char *const files[] = {
-        "a/tl/th06/spells.js",
+        "tl/th06/spells.js",
         "{'0': 'Moon Sign \"Moonlight Ray\"', '3': 'Last\\\\one\\n\\t'}",
-        "a/tl/th06/stages.js",
+        "tl/th06/stages.js",
         "{'1': 'Scroll of the Night', '2': ['Extra', 'second line']}",
-        "a/tl/themes.js",
+        "tl/themes.js",
         "{th06_01: 'Title', th06_03: 'Boss 1'}",
     };
     M_GAME game;
@@ -616,7 +615,7 @@ TEST(spell_cards_stages_and_the_theme_are_converted)
 TEST(spell_comments_give_the_owner_and_blank_lines_past_the_comment)
 {
     const char *const files[] = {
-        "a/tl/th06/spellcomments.js",
+        "tl/th06/spellcomments.js",
         ("{'0': {owner: 'Wriggle', comment_1: ['First', 'Second']}, "
          "'1': {owner: 'Rumia', comment_1: ['Only']}, "
          "'2': {owner: 'Mystia'}}"),
@@ -637,11 +636,11 @@ TEST(spell_comments_give_the_owner_and_blank_lines_past_the_comment)
 TEST(music_comments_fill_every_row_and_keep_markup)
 {
     const char *const files[] = {
-        "a/tl/themes.js",
+        "tl/themes.js",
         "{th06_01: 'A Dream More Scarlet than Red'}",
-        "nmlgc/base_tsa/stringdefs.js",
+        "base_tsa/stringdefs.js",
         "{'Music Room Numbered Title': 'No. <r$%2d$99>  %s'}",
-        "a/tl/th06/musiccmt.js",
+        "tl/th06/musiccmt.js",
         "{'1': ['@', 'The title theme.', '<c$centered$x>']}",
     };
     M_GAME game;
@@ -681,9 +680,9 @@ TEST(th10_numbers_its_titles_and_marks_its_notes)
 TEST(the_font_and_notes_come_from_the_settings)
 {
     const char *const files[] = {
-        "nmlgc/base_tsa/global.js",
+        "base_tsa/global.js",
         "{font: 'Global', tlnotes: {fade_ms: 300}}",
-        "a/tl/th06.js",
+        "tl/th06.js",
         "{font: 'Aroania'}",
     };
     M_GAME game;
@@ -703,7 +702,7 @@ TEST(base_tsa_gives_the_game_s_layout)
     CHECK(Json_GetBool(Json_Get(ending, "whole_lines"), false));
     M_EndConvert(&game);
     M_Begin(&game, "no_base_tsa");
-    PatchBuilder_AddPatch(game.mods_dir, "a/tl", "{}");
+    PatchBuilder_AddPatch(game.mods_dir, "tl", "");
     CHECK(M_Mount(&game, "th06"));
     size_t size = 0;
     char *const text = M_Read(&game, ENGINE_FILE_PATH, &size);
@@ -721,10 +720,9 @@ TEST(the_data_folder_s_own_engine_config_overrides_the_mods)
         own, ENGINE_FILE_PATH,
         "{font: 'Own', text_layout: {byte_grid_advance: true}}");
     Mem_Free(own);
-    PatchBuilder_AddPatch(game.mods_dir, "nmlgc/base_tsa", "{}");
-    PatchBuilder_AddPatch(
-        game.mods_dir, "a/tl", "{dependencies: ['nmlgc/base_tsa']}");
-    PatchBuilder_Write(game.mods_dir, "a/tl/th06.js", "{font: 'Aroania'}");
+    PatchBuilder_AddPatch(game.mods_dir, "base_tsa", "");
+    PatchBuilder_AddPatch(game.mods_dir, "tl", "needs = base_tsa\n");
+    PatchBuilder_Write(game.mods_dir, "tl/th06.js", "{font: 'Aroania'}");
     CHECK(M_Mount(&game, "th06"));
     M_ParseConfig(&game);
     CHECK_EQ_STR(Json_GetString(Json_Get(m_Config, "font"), ""), "Own");
@@ -741,9 +739,9 @@ TEST(markup_that_drops_a_conversion_is_written_as_its_plain_text)
     // Strings_Load then keeps the original: the plain text takes other
     // arguments.
     const char *const files[] = {
-        "nmlgc/base_tsa/th06/stringlocs.v1.02h.js",
+        "base_tsa/th06/stringlocs.v1.02h.js",
         "{Rx6a98c: 'th06 BGM'}",
-        "a/tl/stringdefs.js",
+        "tl/stringdefs.js",
         "{'th06 BGM': '<s$%s$> hidden'}",
     };
     M_GAME game;
@@ -770,9 +768,9 @@ TEST(th10_keeps_the_markup_of_its_strings)
 TEST(a_numbered_title_without_its_format_is_the_title_alone)
 {
     const char *const files[] = {
-        "a/tl/themes.js",
+        "tl/themes.js",
         "{th06_02: 'Lunate Elf'}",
-        "a/tl/th06/musiccmt.js",
+        "tl/th06/musiccmt.js",
         "{'2': ['@']}",
     };
     M_GAME game;
@@ -784,7 +782,7 @@ TEST(a_numbered_title_without_its_format_is_the_title_alone)
 TEST(base_tsa_starts_th07_comments_after_the_empty_source_row)
 {
     const char *const files[] = {
-        "a/tl/th07/musiccmt.js",
+        "tl/th07/musiccmt.js",
         "{'1': ['Translated comment']}",
     };
     M_GAME game;
@@ -796,10 +794,9 @@ TEST(base_tsa_starts_th07_comments_after_the_empty_source_row)
     CHECK_EQ_STR(M_GetRow("music_comments", "0", 1), "Translated comment");
     M_EndConvert(&game);
     M_Begin(&game, "music_row_plain");
-    PatchBuilder_AddPatch(game.mods_dir, "a/tl", "{}");
+    PatchBuilder_AddPatch(game.mods_dir, "tl", "");
     PatchBuilder_Write(
-        game.mods_dir, "a/tl/th07/musiccmt.js",
-        "{'1': ['Translated comment']}");
+        game.mods_dir, "tl/th07/musiccmt.js", "{'1': ['Translated comment']}");
     CHECK(M_Mount(&game, "th07"));
     M_ParseConfig(&game);
     CHECK_EQ_STR(M_GetRow("music_comments", "0", 0), "Translated comment");
@@ -838,16 +835,49 @@ TEST(a_stack_loads_the_named_patches_and_their_dependencies_only)
 {
     M_GAME game;
     M_Begin(&game, "stack_only");
-    PatchBuilder_AddPatch(game.mods_dir, "a/base", "{}");
-    PatchBuilder_AddPatch(game.mods_dir, "a/tl", "{dependencies: ['a/base']}");
-    PatchBuilder_AddPatch(game.mods_dir, "a/other", "{}");
-    PatchBuilder_Write(game.mods_dir, "a/base/th06/base.txt", "base");
-    PatchBuilder_Write(game.mods_dir, "a/tl/th06/tl.txt", "tl");
-    PatchBuilder_Write(game.mods_dir, "a/other/th06/other.txt", "other");
-    CHECK(M_MountStack(&game, "a/tl"));
+    PatchBuilder_AddPatch(game.mods_dir, "base", "");
+    PatchBuilder_AddPatch(game.mods_dir, "tl", "needs = base\n");
+    PatchBuilder_AddPatch(game.mods_dir, "other", "");
+    PatchBuilder_Write(game.mods_dir, "base/th06/base.txt", "base");
+    PatchBuilder_Write(game.mods_dir, "tl/th06/tl.txt", "tl");
+    PatchBuilder_Write(game.mods_dir, "other/th06/other.txt", "other");
+    CHECK(M_MountStack(&game, "tl"));
     M_CheckFile(&game, "tl.txt", "tl");
     M_CheckFile(&game, "base.txt", "base");
     CHECK(!Vfs_Exists(game.files, "other.txt"));
+    M_End(&game);
+}
+
+// Appends the text of file to the string *user.
+static RESULT M_AppendCopy(
+    void *const user, [[maybe_unused]] const char *const source_name,
+    READER *const file)
+{
+    char **const texts = user;
+    const size_t size = Reader_Remaining(file);
+    char *const longer = Str_Format(
+        "%s%.*s;", *texts, (int)size, (const char *)Reader_Borrow(file, size));
+    Mem_Free(*texts);
+    *texts = longer;
+    return Reader_Result(file);
+}
+
+TEST(each_patch_of_a_stack_gives_its_copy_of_a_file_from_the_lowest)
+{
+    M_GAME game;
+    M_Begin(&game, "stack_copies");
+    PatchBuilder_AddPatch(game.mods_dir, "base", "");
+    PatchBuilder_AddPatch(game.mods_dir, "tl", "needs = base\n");
+    PatchBuilder_Write(game.mods_dir, "base/th06/strings.toml", "base");
+    PatchBuilder_Write(game.mods_dir, "tl/th06/strings.toml", "tl");
+    CHECK(M_MountStack(&game, "tl"));
+    char *texts = Str_Dup("");
+    CHECK(Result_Log(
+        Vfs_OpenEach(
+            game.files, "strings.toml", VFS_IN_MEMORY, M_AppendCopy, &texts),
+        LOG_LEVEL_ERROR));
+    CHECK_EQ_STR(texts, "base;tl;");
+    Mem_Free(texts);
     M_End(&game);
 }
 
@@ -855,17 +885,8 @@ TEST(a_stack_with_a_missing_patch_fails)
 {
     M_GAME game;
     M_Begin(&game, "stack_missing");
-    PatchBuilder_AddPatch(game.mods_dir, "a/tl", "{}");
-    CHECK(!M_MountStack(&game, "a/tl,a/gone"));
-    M_End(&game);
-}
-
-TEST(a_stack_with_a_bad_id_fails)
-{
-    M_GAME game;
-    M_Begin(&game, "stack_bad_id");
-    PatchBuilder_AddPatch(game.mods_dir, "a/tl", "{}");
-    CHECK(!M_MountStack(&game, "tl"));
+    PatchBuilder_AddPatch(game.mods_dir, "tl", "");
+    CHECK(!M_MountStack(&game, "tl,gone"));
     M_End(&game);
 }
 
@@ -876,9 +897,9 @@ TEST(th09_character_dialogue_jdiff_is_mounted)
     char *const path = Str_Format("%s/game/pl00.msg", game.dir);
     TestDir_Write(path, m_Msg09Fixture, sizeof(m_Msg09Fixture));
     Mem_Free(path);
-    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
+    PatchBuilder_AddPatch(game.mods_dir, "one", "");
     PatchBuilder_Write(
-        game.mods_dir, "a/one/th09/pl00.msg.jdiff",
+        game.mods_dir, "one/th09/pl00.msg.jdiff",
         "{'0': {'10_0': ['Translated']}}");
     CHECK(M_Mount(&game, "th09"));
     size_t size;
@@ -940,11 +961,11 @@ TEST(th10_dialogue_and_ending_jdiffs_patch_their_own_text_ops)
     // An ending's file takes the ending's opcodes, so that the text of a
     // dialogue's opcode is no line there.
     M_WriteGameFile(&game, "e01.msg", m_Th10Dialogue, sizeof(m_Th10Dialogue));
-    PatchBuilder_AddPatch(game.mods_dir, "a/one", "{}");
+    PatchBuilder_AddPatch(game.mods_dir, "one", "");
     const char *const diff = "{'0': {'10_0': ['Translated']}}";
-    PatchBuilder_Write(game.mods_dir, "a/one/th10/st01_00.msg.jdiff", diff);
-    PatchBuilder_Write(game.mods_dir, "a/one/th10/e00.msg.jdiff", diff);
-    PatchBuilder_Write(game.mods_dir, "a/one/th10/e01.msg.jdiff", diff);
+    PatchBuilder_Write(game.mods_dir, "one/th10/st01_00.msg.jdiff", diff);
+    PatchBuilder_Write(game.mods_dir, "one/th10/e00.msg.jdiff", diff);
+    PatchBuilder_Write(game.mods_dir, "one/th10/e01.msg.jdiff", diff);
     CHECK(M_Mount(&game, "th10"));
     M_CheckTranslated(
         &game, "st01_00.msg", m_Th10Dialogue, sizeof(m_Th10Dialogue), 16);

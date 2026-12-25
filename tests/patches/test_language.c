@@ -11,14 +11,6 @@ static LOCALE M_Locale(const char *const language, const char *const country)
     return locale;
 }
 
-TEST(a_language_pack_has_the_thpatch_prefix)
-{
-    CHECK(Patch_IsLanguagePack("thpatch/lang_en"));
-    CHECK(!Patch_IsLanguagePack("thpatch/lang_"));
-    CHECK(!Patch_IsLanguagePack("nmlgc/lang_en"));
-    CHECK(!Patch_IsLanguagePack("thpatch/base"));
-}
-
 TEST(a_code_with_a_region_tries_the_region_first)
 {
     char tags[PATCH_LANGUAGE_MAX_TAGS][PATCH_LANGUAGE_TAG_SIZE];

@@ -369,7 +369,9 @@ def store_key(args: argparse.Namespace, case: Path, cache: dict) -> dict[str, st
             sha_of([dll for dll in dlls if dll.is_file()]),
         )
     exe, dxvk = cache["data"]
-    mods = case_manifest(case).get("backend", "mods", fallback="").strip()
+    manifest = case_manifest(case)
+    mods = manifest.get("backend", "patches", fallback="").strip()
+    mods = mods or manifest.get("backend", "mods", fallback="").strip()
     if mods and mods not in cache:
         files = []
         dirs = patch_dirs(patch_roots(args.patches or ""))

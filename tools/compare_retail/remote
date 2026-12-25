@@ -271,7 +271,7 @@ def check_patches(
 def stage_patches(dst: str, patches: str, pin: str = "") -> str:
     """Returns the shell lines that merge the patches folders of patches,
     joined with ':', into the one folder dst that Windows reads: each
-    patch, <root>/<repo>/<patch>/ with a patch.js, copied whole from the
+    patch, <root>/<id>/ with a patch.ini, copied whole from the
     first folder that has it, as shared/patches.py picks patches. dst is
     merged again when its list of folders changes, or the thpatch-mirror.txt
     pin, so that a copy made from folders that held another tree does not
@@ -292,10 +292,10 @@ def stage_patches(dst: str, patches: str, pin: str = "") -> str:
             f'rm -rf "{tmp}"',
             f'mkdir -p "{tmp}"',
             f"for root in {copies}; do",
-            'for patch_js in "$root"/*/*/patch.js; do',
-            'patch="${patch_js%/patch.js}"',
+            'for patch_ini in "$root"/*/patch.ini; do',
+            'patch="${patch_ini%/patch.ini}"',
             'rel="${patch#"$root"/}"',
-            f'[ -f "$patch_js" ] && [ ! -e "{tmp}/$rel" ] || continue',
+            f'[ -f "$patch_ini" ] && [ ! -e "{tmp}/$rel" ] || continue',
             f'mkdir -p "{tmp}/$rel"',
             f'tar -C "$patch" -cf - . | tar -C "{tmp}/$rel" -xf - '
             "--no-same-permissions --no-same-owner",

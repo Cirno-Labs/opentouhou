@@ -281,18 +281,25 @@ static const char *const m_BackendClocks[] = {
     [BACKEND_CLOCK_PINNED] = "pinned",
 };
 
-// Checks mods: ids "<repo>/<patch>" separated by commas.
-static RESULT M_CheckMods(const char *const mods)
+// Checks the value of the backend key mods or patches: ids separated by
+// commas, "<repo>/<patch>" for mods and without a '/' for patches.
+static RESULT M_CheckMods(const char *const key, const char *const mods)
 {
+    const bool repos = strcmp(key, "mods") == 0;
     const char *id = mods;
     while (true) {
         const char *const end = id + strcspn(id, ",");
         const char *const slash = memchr(id, '/', (size_t)(end - id));
+        const bool bad_repo = slash == nullptr || slash == id
+            || slash + 1 == end
+            || memchr(slash + 1, '/', (size_t)(end - slash - 1)) != nullptr;
         FAIL_IF(
-            slash == nullptr || slash == id || slash + 1 == end
-                || memchr(slash + 1, '/', (size_t)(end - slash - 1)) != nullptr,
+            repos && bad_repo,
             "bad backend mods %s: ids <repo>/<patch> separated by commas",
             mods);
+        FAIL_IF(
+            !repos && (slash != nullptr || end == id),
+            "bad backend patches %s: ids separated by commas", mods);
         if (*end == '\0') {
             return OK;
         }
@@ -304,12 +311,13 @@ RESULT Script_SetBackendOption(
     BACKEND_OPTIONS *const options, const char *const key,
     const char *const value)
 {
-    if (strcmp(key, "mods") == 0) {
-        FAIL_IF(options->mods[0] != '\0', "backend %s is set twice", key);
+    if (strcmp(key, "mods") == 0 || strcmp(key, "patches") == 0) {
         FAIL_IF(
-            strlen(value) >= sizeof(options->mods),
-            "backend mods %s is too long", value);
-        MUST(M_CheckMods(value));
+            options->mods[0] != '\0', "backend mods or patches is set twice");
+        FAIL_IF(
+            strlen(value) >= sizeof(options->mods), "backend %s %s is too long",
+            key, value);
+        MUST(M_CheckMods(key, value));
         strcpy(options->mods, value);
         return OK;
     }
@@ -358,7 +366,7 @@ bool Script_GetBackendOption(
     if (index > 0 || options->mods[0] == '\0') {
         return false;
     }
-    *key = "mods";
+    *key = strchr(options->mods, '/') != nullptr ? "mods" : "patches";
     *value = options->mods;
     return true;
 }

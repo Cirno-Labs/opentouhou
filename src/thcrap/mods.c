@@ -4,6 +4,7 @@
 #include "patches/strings.h"
 #include "thcrap/anm_image.h"
 #include "thcrap/game.h"
+#include "thcrap/overlay.h"
 #include "thcrap/script_diff.h"
 
 #include "core/base/arena.h"
@@ -31,7 +32,7 @@
 #define M_ARENA_CAPACITY (64 * 1024 * 1024)
 #define M_DIFF_ARENA_CAPACITY (16 * 1024 * 1024)
 #define M_FONT_DIR "opentouhou/fonts"
-#define M_BASE_TSA_PATCH "nmlgc/base_tsa"
+#define M_BASE_TSA_PATCH "base_tsa"
 #define M_NUMBERED_TITLE "Music Room Numbered Title"
 #define M_IMAGE_BASE 0x400000 // of every retail executable
 #define M_KEY_SIZE 32
@@ -391,11 +392,11 @@ static void M_MergeDataFile(M_MERGE *const merge, VFS *const files)
     }
 }
 
-// Returns whether nmlgc/base_tsa is in patches.
+// Returns whether base_tsa is in patches.
 static bool M_HasBaseTsa(const PATCH_STACK *const patches)
 {
     for (int32_t i = 0; i < Patch_GetCount(patches); i++) {
-        if (strcmp(Patch_Get(patches, i)->id, M_BASE_TSA_PATCH) == 0) {
+        if (strcmp(Patch_Get(patches, i)->name, M_BASE_TSA_PATCH) == 0) {
             return true;
         }
     }
@@ -930,83 +931,16 @@ RESULT Mods_Open(
     return OK;
 }
 
-// Returns whether ids, separated by commas, list id.
-static bool M_Lists(const char *const ids, const char *const id)
-{
-    const size_t length = strlen(id);
-    for (const char *at = ids; at != nullptr;) {
-        const char *const end = at + strcspn(at, ",");
-        if ((size_t)(end - at) == length && strncmp(at, id, length) == 0) {
-            return true;
-        }
-        at = *end == ',' ? end + 1 : nullptr;
-    }
-    return false;
-}
-
-// Lists, separated by commas, every installed patch of selection that is
-// not a library and not in ids, so that only ids and their dependencies
-// can load. Mem_Free releases it.
-static char *M_ListOthers(
-    const PATCH_SELECTION *const selection, const char *const ids)
-{
-    char *others = Str_Dup("");
-    for (int32_t i = 0; i < Patch_GetEntryCount(selection); i++) {
-        const PATCH_ENTRY *const entry = Patch_GetEntry(selection, i);
-        if (entry->role == PATCH_ROLE_LIBRARY || M_Lists(ids, entry->id)) {
-            continue;
-        }
-        char *const longer = Str_Format(
-            "%s%s%s", others, others[0] != '\0' ? "," : "", entry->id);
-        Mem_Free(others);
-        others = longer;
-    }
-    return others;
-}
-
-// Fails unless each of ids, separated by commas, is in stack.
-static RESULT M_CheckLoaded(
-    const PATCH_STACK *const stack, const char *const dir,
-    const char *const ids)
-{
-    for (const char *at = ids; at != nullptr;) {
-        const size_t length = strcspn(at, ",");
-        bool loaded = false;
-        for (int32_t i = 0; i < Patch_GetCount(stack) && !loaded; i++) {
-            const char *const id = Patch_Get(stack, i)->id;
-            loaded = strlen(id) == length && strncmp(id, at, length) == 0;
-        }
-        FAIL_IF(!loaded, "%.*s of %s does not load", (int)length, at, dir);
-        at = at[length] == ',' ? at + length + 1 : nullptr;
-    }
-    return OK;
-}
-
 RESULT Mods_OpenStack(
     const char *const game_id, const char *const dir, const char *const ids,
-    VFS *const files, VFS_SOURCE **const out)
+    [[maybe_unused]] VFS *const files, VFS_SOURCE **const out)
 {
     *out = nullptr;
     const THCRAP_GAME *const game = ThcrapGame_Find(game_id);
     FAIL_IF(game == nullptr, "%s takes no mods", game_id);
-    PATCH_SELECTION *selection = nullptr;
-    MUST(Patch_Select(dir, game->id, nullptr, &selection));
-    char *const others = M_ListOthers(selection, ids);
-    Patch_FreeSelection(selection);
-    const PATCH_CHOICE choice = { .enabled = true, .disabled = others };
-    const PATCH_GAME patch_game = ThcrapGame_GetPatchGame(game);
-    PATCH_STACK *stack = nullptr;
-    const RESULT opened =
-        Patch_OpenStack(dir, game->id, &patch_game, &choice, &stack);
-    Mem_Free(others);
-    MUST(opened);
-    const RESULT loaded = M_CheckLoaded(stack, dir, ids);
-    if (!IS_OK(loaded)) {
-        Patch_CloseStack(stack);
-        return loaded;
-    }
-    M_CreateSource(stack, game, files, out);
-    return OK;
+    const bool by_last_component = game->names_by_last_component
+        || game->patch_game.layout == PATCH_LAYOUT_FLAT;
+    return Overlay_Open(dir, game->id, by_last_component, ids, out);
 }
 
 RESULT Mods_GetDir(const FOLDERS *const folders, char **const out)

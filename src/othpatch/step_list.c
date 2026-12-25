@@ -1,14 +1,30 @@
 #include "othpatch/context.h"
 #include "othpatch/step.h"
+#include "patches/format.h"
 #include "patches/language.h"
 
 #include <string.h>
 
 static bool M_IsInstalled(
-    const PATCH_MANAGER *const manager, const char *const id)
+    const PATCH_MANAGER *const manager, const char *const name)
 {
     for (int32_t i = 0; i < PatchManager_GetCount(manager); i++) {
-        if (strcmp(PatchManager_Get(manager, i)->id, id) == 0) {
+        if (strcmp(PatchManager_Get(manager, i)->name, name) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Returns whether listed has files for a game of run, or for every game.
+static bool M_IsForGames(
+    const PATCH_LISTED *const listed, const APP_CONTEXT *const run)
+{
+    if (listed->games.count == 0 || run->games.count == 0) {
+        return true;
+    }
+    for (int32_t i = 0; i < run->games.count; i++) {
+        if (PatchFormat_HasName(&listed->games, run->games.items[i])) {
             return true;
         }
     }
@@ -60,6 +76,9 @@ static bool M_List(APP_CONTEXT *const run)
     fprintf(out, "Languages for %s:\n", StepPatches_ListProducts(run));
     bool listed_original = false;
     for (int32_t i = 0; i < pack_count; i++) {
+        if (!M_IsForGames(packs[i], run)) {
+            continue;
+        }
         const char *const pack_code = StepPatches_GetPackCode(packs[i]);
         if (!listed_original
             && strcmp(PATCH_LANGUAGE_ORIGINAL, pack_code) < 0) {
@@ -70,11 +89,29 @@ static bool M_List(APP_CONTEXT *const run)
         }
         M_PrintLanguageLine(
             out, pack_code, StepPatches_GetLanguageName(packs[i], run->arena),
-            in_use == packs[i], M_IsInstalled(run->manager, packs[i]->id));
+            in_use == packs[i], M_IsInstalled(run->manager, packs[i]->name));
     }
     if (!listed_original) {
         M_PrintLanguageLine(
             out, PATCH_LANGUAGE_ORIGINAL, APP_ORIGINAL_TITLE, original, false);
+    }
+
+    int32_t offered = 0;
+    for (int32_t i = 0; i < listed_count; i++) {
+        if (listed[i].language != nullptr || !M_IsForGames(&listed[i], run)) {
+            continue;
+        }
+        if (offered++ == 0) {
+            fprintf(out, "Mods for %s:\n", StepPatches_ListProducts(run));
+        }
+        const char *const mark =
+            M_IsInstalled(run->manager, listed[i].name) ? " (installed)" : "";
+        if (strcmp(listed[i].title, listed[i].name) != 0) {
+            fprintf(
+                out, "  %-8s %s%s\n", listed[i].name, listed[i].title, mark);
+        } else {
+            fprintf(out, "  %s%s\n", listed[i].name, mark);
+        }
     }
 
     int32_t mods = 0;
@@ -86,10 +123,10 @@ static bool M_List(APP_CONTEXT *const run)
         if (mods++ == 0) {
             fputs("Installed mods:\n", out);
         }
-        if (strcmp(entry->title, entry->id) != 0) {
-            fprintf(out, "  %s (%s)\n", entry->title, entry->id);
+        if (strcmp(entry->title, entry->name) != 0) {
+            fprintf(out, "  %s (%s)\n", entry->title, entry->name);
         } else {
-            fprintf(out, "  %s\n", entry->id);
+            fprintf(out, "  %s\n", entry->name);
         }
     }
     if (mods == 0) {

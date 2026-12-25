@@ -17,9 +17,9 @@ RESULT Mods_Open(
     VFS *files, VFS_SOURCE **out);
 
 // Opens the mods ids of the mods folder dir for game game_id, each with the
-// mods that it needs, as one source over files, as Mods_Open does with
-// every other mod of the folder off. ids are "<repo>/<name>" separated by
-// commas. Fails for a game without mods and for an id that does not load.
+// mods that it needs, as one source over files. ids are the names of mods
+// separated by commas. Fails for a game without mods and for an id that
+// does not load.
 RESULT Mods_OpenStack(
     const char *game_id, const char *dir, const char *ids, VFS *files,
     VFS_SOURCE **out);
