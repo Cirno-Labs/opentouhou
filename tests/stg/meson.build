@@ -34,6 +34,21 @@ test(
 )
 
 test(
+  'stg/translator/script',
+  executable(
+    'test_translator_script',
+    'test_translator_script.c',
+    implicit_include_directories: false,
+    link_with: [
+      stg_translator_lib, stg_msg_lib, core_translation_lib, core_vfs_lib,
+      core_io_lib, core_base_lib,
+    ],
+    dependencies: [sdl3],
+  ),
+  suite: 'unit',
+)
+
+test(
   'stg/msg_builder',
   executable(
     'test_msg_builder',

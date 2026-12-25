@@ -30,6 +30,14 @@ stg_msg_lib = static_library(
   dependencies: [core_dep],
 )
 
+stg_translator_lib = static_library(
+  'stg_translator',
+  'translator/script.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+  link_with: [stg_msg_lib, core_translation_lib],
+)
+
 stg_pbg3_lib = static_library(
   'stg_pbg3',
   'archive/pbg3.c',
