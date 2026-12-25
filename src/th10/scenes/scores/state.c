@@ -18,6 +18,7 @@
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/base/utils.h"
+#include "core/host.h"
 #include "core/io/writer.h"
 
 #include <string.h>
@@ -567,7 +568,7 @@ static void M_BeginName(void)
 }
 
 // Enters the run's score into list at the first entry that it reaches,
-// with its continues, stage, the date of th10/saves and a blank name, and
+// with its continues, stage, the host's date and a blank name, and
 // moves the entries below it down. A run that cleared the game, whose
 // entry opens over the title, enters HIGH_SCORE_CLEARED_STAGE as its stage
 // (0x00433230, 0x00423570). The slowdown, which is not measured, is 0.
@@ -590,7 +591,7 @@ static int32_t M_EnterScore(HIGH_SCORE *const list, const bool cleared)
     score->continues = (uint8_t)g_Session->player.continues;
     score->stage =
         (uint8_t)(cleared ? HIGH_SCORE_CLEARED_STAGE : g_Session->run.stage);
-    score->date = Saves_GetDate();
+    score->date = (uint32_t)Host_GetDate();
     score->slowdown = 0.0f;
     memcpy(score->name, m_BlankName, sizeof(score->name));
     return entry;
@@ -845,7 +846,7 @@ static void M_SaveReplay(void)
     }
     const REPLAY_SAVE_INFO info = {
         .name = name,
-        .date = Saves_GetDate(),
+        .date = board->date,
         .cleared = board->over_title,
     };
     char *const path = Saves_GetSlotPath(board->slot.selection);
@@ -899,6 +900,7 @@ static void M_UpdateSlots(void)
     }
     if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         board->cell = 0;
+        board->date = (uint32_t)Host_GetDate();
         M_BeginName();
         const int32_t wait = board->over_title ? 0 : M_ENTRY_WAIT_CALCS;
         M_SetSaveStep(SCORES_SAVE_NAME, wait);

@@ -77,7 +77,7 @@ static RESULT M_Init(void)
     MUST(Game_Init());
     // Seeds the RNG from the clock once, outside the ticks, as the original
     // seeds it at start. Replays restore their own seeds.
-    const time_t now = time(nullptr);
+    const time_t now = (time_t)Host_GetDate();
     const struct tm *const local = localtime(&now);
     const uint32_t date = local != nullptr
         ? (uint32_t)(local->tm_year + 1900) * 10000
@@ -85,7 +85,7 @@ static RESULT M_Init(void)
         : 20000101;
     START_STATE start = {
         .date = date,
-        .rng_seed = (uint16_t)time(nullptr),
+        .rng_seed = (uint16_t)Host_GetDate(),
         .settings = *g_Settings,
     };
     Hook_Call(GAME_EVENT_START, &start);

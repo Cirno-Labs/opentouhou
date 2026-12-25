@@ -22,8 +22,6 @@
 #include "stg/random.h"
 #include "stg/replay_files.h"
 
-#include <time.h>
-
 static bool m_GameInitialized;
 static TRANSLATION *m_Translation;
 
@@ -61,13 +59,12 @@ static RESULT M_Init(void)
     MUST(Anm_InitText(g_EngineConfig->text.font));
     Saves_Load();
     M_KeepDemos();
-    Saves_SetDate((uint32_t)time(nullptr));
     m_GameInitialized = true;
     MUST(Game_Init());
     // Seeds the gameplay RNG from the clock once, outside the ticks, as the
     // original seeds it at start. Replays restore their own seeds.
     START_STATE start = {
-        .rng_seed = (uint16_t)time(nullptr),
+        .rng_seed = (uint16_t)Host_GetDate(),
         .settings = *g_Settings,
     };
     Hook_Call(GAME_EVENT_START, &start);

@@ -35,7 +35,7 @@ static TRANSLATION *m_Translation;
 static void M_SetDate(void)
 {
     char date[9] = "01/01/00";
-    const time_t now = time(nullptr);
+    const time_t now = (time_t)Host_GetDate();
     const struct tm *const local = localtime(&now);
     if (local != nullptr) {
         strftime(date, sizeof(date), "%m/%d/%y", local);
@@ -76,7 +76,7 @@ static RESULT M_Init(void)
     // Seeds the gameplay RNG from the clock once, outside the ticks, as the
     // original seeds it at start. Replays restore their own seeds.
     START_STATE start = {
-        .rng_seed = (uint16_t)time(nullptr),
+        .rng_seed = (uint16_t)Host_GetDate(),
         .settings = *g_Settings,
     };
     Hook_Call(GAME_EVENT_START, &start);
