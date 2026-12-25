@@ -59,11 +59,11 @@ typedef struct {
     int32_t count;
 } GUI_MSG_FILE;
 
-// Reads the dialogue file of stage's route for character into out, which
-// holds no scripts. A missing file, a header or an instruction past the
-// file, an opcode from GUI_MSG_OP_COUNT, fewer argument bytes than the opcode
-// reads, and a text without its NUL or not in CP932 fail and leave out
-// empty.
+// Reads the dialogue file of stage's route for character into out, which holds
+// no scripts, with the edits of the translation applied. A malformed file
+// fails and leaves out empty: a header or an instruction past the file, an
+// unknown opcode, or a text without its NUL or not in CP932. A missing file
+// fails too.
 RESULT GuiMsg_Load(int32_t stage, int32_t character, GUI_MSG_FILE *out);
 
 // Frees the scripts of file and empties it.
