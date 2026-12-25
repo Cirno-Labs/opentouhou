@@ -13,12 +13,11 @@ typedef enum {
     NOTE_VALIGN_BOTTOM,
 } NOTE_VALIGN;
 
-// Holds the "notes" object of a game's engine config, which the game hands
-// to Note_Init. The region is in pixels of the reference
-// resolution, which spans the whole screen; notes show only in a region of
-// positive size that is smaller than it.
+// Holds the "notes" object of a game's engine config. Notes show only in a
+// region of positive size that is smaller than the reference resolution.
 typedef struct {
-    bool enabled; // notes show
+    bool enabled;
+
     // The font weight that replaces the font rule's, or 0 to keep it.
     int32_t font_weight;
     float reference_width;
@@ -27,17 +26,26 @@ typedef struct {
     float region_top;
     float region_width;
     float region_height;
+
     // A font rule, "'Face' height width weight quality", whose face the
     // family of Note_Init replaces, or "" for the default font.
     char font_rule[CONFIG_STRING_SIZE];
-    int32_t outline_radius; // 0 to 15, 2 by default
-    float fade_ms; // 500 by default
-    float read_speed; // UTF-8 bytes a second, 35 by default
-    int32_t valign; // a NOTE_VALIGN, NOTE_VALIGN_BOTTOM by default
+
+    // The outline radius, 0 to 15, 2 by default.
+    int32_t outline_radius;
+
+    // The fade time in milliseconds, 500 by default.
+    float fade_ms;
+
+    // The reading speed in UTF-8 bytes per second, 35 by default.
+    float read_speed;
+
+    // A NOTE_VALIGN, NOTE_VALIGN_BOTTOM by default.
+    int32_t valign;
 } NOTE_CONFIG;
 
-// Lists the options of the "notes" object for a game's engine config
-// schema, where field_ is the game's NOTE_CONFIG member.
+// Lists the options of the "notes" object for a game's engine config schema,
+// where field_ is the game's NOTE_CONFIG member.
 #define NOTE_CONFIG_OPTIONS(type_, field_)                                     \
     CONFIG_BOOL(type_, "notes", "enabled", field_.enabled, false),             \
         CONFIG_INT(                                                            \
@@ -77,34 +85,22 @@ typedef struct {
 // Names the values of NOTE_CONFIG.valign: "top", "center", "bottom".
 extern const char *const g_NoteVAligns[];
 
-// Opens the note font, when config enables notes and gives a region;
-// without both, notes do not show. Call after the text font opens. The
-// font opens as TextFont_Open (stg/text_font.h) opens font, the family
-// that replaces the face of the font rule, or with a nullptr font the face
-// of the font rule, else the default font. Without a font, notes do not
-// show.
+// Opens the note font when config enables notes. Call after the text font
+// opens. font replaces the face of the font rule, and nullptr keeps that
+// face. Without a font, no note shows.
 void Note_Init(const NOTE_CONFIG *config, const char *font);
 
 // Releases the notes and the font. Call before the text font closes.
 void Note_Shutdown(void);
 
-// Shows the translator note of text: from the first U+0014 to the next
-// one or to the end. A text without a note, or with an empty one, changes
+// Shows the translator note of text, from the first U+0014 to the next one
+// or to the end. A text without a note, or with an empty one, changes
 // nothing.
 void Note_Show(const char *text);
 
 // Hides the shown note.
 void Note_Remove(void);
 
-// Draws the shown note over the screen once a tick, after the draw chain.
-// A note starts to fade in on the first call that finds it shown in place
-// of another note or of none.
-//
-// A note is drawn at the reference resolution and scaled to the screen,
-// white with a black outline. Its lines break between words to fit the
-// region's width and are centered; the note is centered in the region and
-// aligned by valign. It fades in over fade_ms and stays until Note_Remove.
-// A note taller than the region scrolls through it in the time that reading
-// its bytes takes, then starts again, counted in ticks of 1000/60
-// milliseconds.
+// Draws the shown note once a tick, after the draw chain, and fades a new
+// note in. A note taller than the region scrolls through it at read_speed.
 void Note_Draw(void);

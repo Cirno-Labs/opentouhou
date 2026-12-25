@@ -8,8 +8,6 @@
 #define M_MIN_MATCH 3
 #define M_OFFSET_BITS 13
 #define M_LENGTH_BITS 4
-// Indexes the tree's root, one past the window positions. Links are window
-// positions, and 0 is no link.
 #define M_ROOT M_WINDOW_SIZE
 
 typedef struct {
@@ -91,10 +89,6 @@ static void M_ReplaceChild(
     tree[old_node].parent = 0;
 }
 
-// Unlinks old_node, which has at most one child, new_node, and links the
-// child to its parent. A new_node of 0 is no child, but node 0 is also
-// window position 0, so its parent is set too, and M_DeleteNode then unlinks
-// node 0 when the window reaches it, as the original does.
 static void M_ReplaceNode(
     ENCODER *const enc, const int32_t old_node, const int32_t new_node)
 {
@@ -134,9 +128,6 @@ static void M_DeleteNode(ENCODER *const enc, const int32_t pos)
     }
 }
 
-// Adds the string at window position pos to the tree. Returns the length of
-// the longest match and sets *match_pos to its position. Of equal lengths,
-// the match found last on the search path wins.
 static int32_t M_InsertNode(
     ENCODER *const enc, const int32_t pos, int32_t *const match_pos)
 {

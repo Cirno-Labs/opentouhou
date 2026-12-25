@@ -18,7 +18,6 @@ bool Msg_IsFinalOp(const uint8_t opcode)
         || opcode == MSG_OP_NEXT_SCENE;
 }
 
-// Returns whether opcode carries a text.
 static bool M_HasText(const uint8_t opcode)
 {
     return opcode == MSG_OP_LINE || opcode == MSG_OP_NAMEPLATE
@@ -95,8 +94,6 @@ static RESULT M_CheckInstr(
     }
 }
 
-// Reads the text of instr from args at offset up to its NUL. A text that
-// fills UINT8_MAX bytes of arguments without a NUL reads on from reader.
 static RESULT M_ReadText(
     READER *const reader, const MSG_LIMITS *const limits,
     const uint8_t *const args, const size_t size, const size_t offset,
@@ -131,8 +128,6 @@ static RESULT M_ReadText(
     return OK;
 }
 
-// Reads the instruction at the position into instr, and moves to the next
-// one. On failure, instr->text may hold a text to release.
 static RESULT M_ReadInstr(
     READER *const reader, const MSG_LIMITS *const limits,
     MSG_INSTR *const instr)
@@ -205,7 +200,6 @@ static RESULT M_ReadInstr(
     return M_CheckInstr(limits, instr);
 }
 
-// Reads the script at offset up to the first instruction it stops on.
 static RESULT M_ReadScript(
     READER *const reader, const MSG_LIMITS *const limits, const size_t offset,
     MSG_SCRIPT *const script)
@@ -262,7 +256,6 @@ RESULT Msg_Load(
     return result;
 }
 
-// Writes the text of instr with its NUL.
 static void M_WriteText(
     WRITER *const writer, const MSG_LIMITS *const limits,
     const MSG_INSTR *const instr)

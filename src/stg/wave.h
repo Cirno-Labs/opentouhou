@@ -5,9 +5,8 @@
 
 #include <stdint.h>
 
-// Checks that reader holds a wave file with a format and a data chunk,
-// and rewinds it. The chunk search stops 8 bytes short of the RIFF size,
-// as the original's does, so an empty last chunk is not found.
+// Checks that reader holds a wave file with a format and a data chunk, and
+// rewinds it. As in the original, the search misses an empty last chunk.
 
 RESULT Wave_Check(READER *reader, const char *path);
 

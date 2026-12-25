@@ -9,7 +9,6 @@
 #define M_MAGIC 0x33474250u
 #define M_MAX_NAME_LENGTH 255
 
-// Holds where the packed data of an entry lies, and its check value.
 typedef struct {
     uint32_t checksum;
     uint32_t data_offset;
@@ -24,7 +23,6 @@ typedef struct {
 
 typedef ARRAY(PBG3_ENTRY) PBG3_ENTRY_ARRAY;
 
-// Reads bits most significant bit first out of a READER.
 typedef struct {
     READER *reader;
     uint32_t byte;
@@ -52,8 +50,6 @@ static uint32_t M_ReadBits(BIT_READER *const br, const int32_t count)
     return value;
 }
 
-// Reads a varint: 2 bits giving the byte count minus 1, then that many
-// bytes, most significant bit first.
 static uint32_t M_ReadVarint(BIT_READER *const br)
 {
     const uint32_t byte_count = M_ReadBits(br, 2) + 1;

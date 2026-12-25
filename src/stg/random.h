@@ -7,6 +7,7 @@
 
 typedef struct {
     uint16_t seed;
+
     // Counts the values generated since the seed was set.
     int32_t generated;
 } RANDOM_STATE;

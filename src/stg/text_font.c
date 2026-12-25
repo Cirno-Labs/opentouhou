@@ -8,8 +8,6 @@
 #define M_FREE_GOTHIC "IPAGothic"
 #define M_FREE_UI_GOTHIC "IPAPGothic"
 
-// Opens family linked with fallback_family, or returns nullptr when family
-// does not open. A missing fallback is left out.
 static FONT *M_OpenLinked(
     const char *const family, const char *const fallback_family,
     const float pixel_height)
@@ -26,8 +24,6 @@ static FONT *M_OpenLinked(
     return font;
 }
 
-// Names a font linked with its fallback, and the free fonts that stand in
-// for both.
 typedef struct {
     const char *family;
     const char *fallback_family;
@@ -35,7 +31,6 @@ typedef struct {
     const char *free_fallback_family;
 } M_PAIR;
 
-// ＭＳ ゴシック linked with MS UI Gothic: the default font.
 static const M_PAIR m_Gothic = {
     .family = M_GOTHIC,
     .fallback_family = M_UI_GOTHIC,
@@ -43,7 +38,6 @@ static const M_PAIR m_Gothic = {
     .free_fallback_family = M_FREE_UI_GOTHIC,
 };
 
-// MS UI Gothic linked with ＭＳ ゴシック: what GDI links a font to.
 static const M_PAIR m_UiGothic = {
     .family = M_UI_GOTHIC,
     .fallback_family = M_GOTHIC,
@@ -51,8 +45,6 @@ static const M_PAIR m_UiGothic = {
     .free_fallback_family = M_FREE_GOTHIC,
 };
 
-// Opens the pair's family linked with its fallback, else the free pair
-// sized em to cell, or returns nullptr when neither opens.
 static FONT *M_OpenPair(const M_PAIR *const pair, const float pixel_height)
 {
     FONT *const font =

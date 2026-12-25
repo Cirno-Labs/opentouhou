@@ -8,8 +8,6 @@
 static struct {
     CHAIN_ELEM calc;
     CHAIN_ELEM draw;
-    // While a run removes an element: the element it goes on to, which
-    // Chain_Remove clears when a deleted callback removes it too.
     CHAIN_ELEM **next;
     CHAIN_ORDER order;
 } m_Chain;
@@ -46,9 +44,6 @@ static RESULT M_Add(
     return result;
 }
 
-// Returns the status that ended the run, or CHAIN_CONTINUE at the end of
-// the list. count is the number of callbacks that ran. CHAIN_RESTART ends
-// the run only when restart is set.
 static CHAIN_STATUS M_Run(
     CHAIN_ELEM *elem, const bool restart, int *const count)
 {
@@ -68,13 +63,8 @@ static CHAIN_STATUS M_Run(
             return status;
         }
         (*count)++;
-        // In the default order, the original also reads the next element
-        // before the removal. When a deleted callback removes and frees that
-        // element too, as ending a recorded game frees the replay, the original
-        // reads the freed element, whose callback and links the removal
-        // cleared, and the run ends there. This run ends there without the
-        // read. A callback that removes elements itself does so before next is
-        // read, and runs never nest: only the frame loops start them.
+        // In the default order, the original also reads the next element before
+        // the removal.
         if (!m_Chain.order.next_first) {
             next = elem->next;
         }

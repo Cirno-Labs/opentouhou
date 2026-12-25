@@ -7,12 +7,8 @@
     #include <xmmintrin.h>
 #endif
 
-// The squared length below which Sse_Vec3Normalize returns zero.
 #define M_MIN_SQUARED_LENGTH 0x1p-46f
 
-// rsqrtss's 12 result bits below the leading one, indexed by the
-// exponent's lowest bit and the top 10 bits of the mantissa. Each entry is
-// 1 / sqrt of its input range's midpoint, rounded to 12 bits.
 static const uint16_t m_RsqrtTable[2048] = {
     0x69f, 0x69c, 0x69a, 0x697, 0x694, 0x691, 0x68e, 0x68c, 0x689, 0x686, 0x683,
     0x680, 0x67e, 0x67b, 0x678, 0x675, 0x673, 0x670, 0x66d, 0x66a, 0x667, 0x665,
@@ -225,7 +221,6 @@ float Sse_Rsqrt(const float x)
     if ((bits & 0x7fffffff) > 0x7f800000) {
         return M_Float(bits | 0x00400000);
     }
-    // A denormal counts as a zero of its sign.
     if (exponent == 0) {
         return M_Float(sign | 0x7f800000);
     }
@@ -250,6 +245,7 @@ VEC3 Sse_Vec3Normalize(const VEC3 v)
     return (VEC3) { k * v.x, k * v.y, k * v.z };
 }
 
+// The original's rcpss bits are Intel's.
 float Sse_Rcp(const float x)
 {
 #if defined(__SSE__)
@@ -281,12 +277,9 @@ void Sse_SinCos(const float angle, float *const sine, float *const cosine)
     };
     const uint32_t sign = M_Bits(angle) & 0x80000000u;
     const float x = M_Float(M_Bits(angle) & 0x7fffffffu);
-    // Adding 2^23 leaves the rounded quadrant in the low bits.
     const float shifted = x * 0x1.45f306p-1f + 0x1p23f;
     const uint32_t quadrant = M_Bits(shifted) & 0x7fffffu;
     const float n = shifted - 0x1p23f;
-    // The sine's lane subtracts the parts in order, the cosine's from the
-    // second on.
     float r[2] = { x, x };
     for (int32_t lane = 0; lane < 2; lane++) {
         for (int32_t i = 0; i < 4; i++) {
@@ -300,7 +293,6 @@ void Sse_SinCos(const float angle, float *const sine, float *const cosine)
         s = s * z[0] + sin_poly[i];
         c = c * z[1] + cos_poly[i];
     }
-    // The cosine's lane ends on the sine lane's square.
     s = s * r[0] + 0.0f;
     c = c * z[0] + 1.0f;
     const uint32_t odd = quadrant & 1;
