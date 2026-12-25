@@ -69,6 +69,9 @@ typedef enum {
     TRANSLATION_EDIT_INSERT_BEFORE,
     TRANSLATION_EDIT_INSERT_AFTER,
     TRANSLATION_EDIT_IMAGE,
+
+    // Replaces the text of a nameplate.
+    TRANSLATION_EDIT_NAME,
 } TRANSLATION_EDIT_KIND;
 
 // One edit in a data file's section. kind says which member of the union
@@ -78,7 +81,7 @@ typedef struct {
     TRANSLATION_EDIT_KIND kind;
     const char *key; // "" for an IMAGE
     union {
-        // REPLACE: the new text, and the block that follows it, empty
+        // REPLACE, NAME: the new text, and the block that follows it, empty
         // unless the line has a block.
         struct {
             const char *text;
@@ -171,6 +174,12 @@ bool Translation_ParseKey(const char *key, int32_t count, int32_t *numbers);
 // nullptr when there is none. When several copies of the translation edit
 // the same unit, the one read last wins. file may be nullptr.
 const TRANSLATION_EDIT *TranslationFile_FindEdit(
+    const TRANSLATION_FILE *file, const char *key);
+
+// Returns the edit of file from the table [names] that replaces the
+// nameplate key, or nullptr when there is none. Of several, the one read
+// last wins. file may be nullptr.
+const TRANSLATION_EDIT *TranslationFile_FindName(
     const TRANSLATION_FILE *file, const char *key);
 
 // Goes through the edits in file that insert a block before the unit

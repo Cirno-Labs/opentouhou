@@ -187,6 +187,7 @@ static TRANSLATION_COMMANDS *M_Block(TRANSLATION_EDIT *const edit)
 {
     switch (edit->kind) {
     case TRANSLATION_EDIT_REPLACE:
+    case TRANSLATION_EDIT_NAME:
         return &edit->replace.commands;
     case TRANSLATION_EDIT_INSERT_BEFORE:
     case TRANSLATION_EDIT_INSERT_AFTER:
@@ -450,6 +451,8 @@ static void M_TextLine(M_READ *const read, const TOML_VALUE *const value)
         kind = TRANSLATION_EDIT_INSERT_BEFORE;
     } else if (strcmp(table, "after") == 0) {
         kind = TRANSLATION_EDIT_INSERT_AFTER;
+    } else if (strcmp(table, "names") == 0) {
+        kind = TRANSLATION_EDIT_NAME;
     } else if (!unit && strcmp(table, "lines") != 0) {
         M_Warn(read, value, "a table that the format lacks");
         return;
@@ -470,7 +473,8 @@ static void M_TextLine(M_READ *const read, const TOML_VALUE *const value)
             read->array = value;
             const char *const key = M_LineKey(read, value, line);
             read->edit = M_AddEdit(read, read->section, kind, key, value);
-            if (kind == TRANSLATION_EDIT_REPLACE) {
+            if (kind == TRANSLATION_EDIT_REPLACE
+                || kind == TRANSLATION_EDIT_NAME) {
                 M_Edit(read, read->edit)->replace.text = "";
                 if (value->item == 0 && value->depth == value->item_depth
                     && value->type == TOML_STRING) {
@@ -497,7 +501,7 @@ static void M_TextLine(M_READ *const read, const TOML_VALUE *const value)
     }
     const char *const text = M_Keep(read->load->translation, value->string);
     const int32_t edit = M_AddEdit(read, read->section, kind, key, value);
-    if (kind == TRANSLATION_EDIT_REPLACE) {
+    if (kind == TRANSLATION_EDIT_REPLACE || kind == TRANSLATION_EDIT_NAME) {
         M_Edit(read, edit)->replace.text = text;
         return;
     }
@@ -802,6 +806,20 @@ const TRANSLATION_EDIT *TranslationFile_FindEdit(
     return found;
 }
 
+const TRANSLATION_EDIT *TranslationFile_FindName(
+    const TRANSLATION_FILE *const file, const char *const key)
+{
+    const TRANSLATION_EDIT *found = nullptr;
+    for (int32_t i = 0; file != nullptr && i < file->edits.count; i++) {
+        const TRANSLATION_EDIT *const edit = &file->edits.items[i];
+        if (edit->kind == TRANSLATION_EDIT_NAME
+            && strcmp(edit->key, key) == 0) {
+            found = edit;
+        }
+    }
+    return found;
+}
+
 const TRANSLATION_EDIT *TranslationFile_NextInsert(
     const TRANSLATION_FILE *const file, const char *const key,
     const TRANSLATION_EDIT_KIND kind, int32_t *const cursor)
@@ -841,6 +859,7 @@ void TranslationEdit_Warn(
         [TRANSLATION_EDIT_INSERT_BEFORE] = "before.",
         [TRANSLATION_EDIT_INSERT_AFTER] = "after.",
         [TRANSLATION_EDIT_IMAGE] = "image ",
+        [TRANSLATION_EDIT_NAME] = "names.",
     };
     const char *const what =
         edit->kind == TRANSLATION_EDIT_IMAGE ? edit->image.path : edit->key;

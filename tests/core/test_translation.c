@@ -376,6 +376,30 @@ TEST(unit_tables_give_a_title_and_rows)
     M_End(&c);
 }
 
+TEST(names_give_nameplate_edits)
+{
+    M_CASE c;
+    M_Begin(&c);
+    M_LoadOne(
+        &c, "msg/msg1.toml",
+        "[lines]\n"
+        "\"0.1.0.0\" = \"Hello\"\n"
+        "[names]\n"
+        "\"0.1.0.0\" = \"Reimu\"\n"
+        "\"0.1.0.1\" = \"Marisa\"\n");
+    const TRANSLATION_FILE *const file =
+        Translation_FindFile(c.translation, "data/msg1.dat");
+    const TRANSLATION_EDIT *const line =
+        TranslationFile_FindEdit(file, "0.1.0.0");
+    CHECK_EQ_STR(line->replace.text, "Hello");
+    const TRANSLATION_EDIT *const name =
+        TranslationFile_FindName(file, "0.1.0.0");
+    CHECK(name->kind == TRANSLATION_EDIT_NAME);
+    CHECK_EQ_STR(name->replace.text, "Reimu");
+    CHECK(TranslationFile_FindName(file, "0.1.0.2") == nullptr);
+    M_End(&c);
+}
+
 TEST(table_files_give_their_whole_keys_as_text)
 {
     M_CASE c;
