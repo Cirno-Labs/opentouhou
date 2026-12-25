@@ -919,6 +919,15 @@ void Replay_StartStage(void)
     playback->fps_cursor = 0;
 }
 
+void Replay_Step(void)
+{
+    if (m_Recording != nullptr) {
+        M_Record(m_Recording);
+    } else if (m_Playback != nullptr) {
+        M_Play(m_Playback);
+    }
+}
+
 bool Replay_HasPlayedStage(void)
 {
     const M_PLAYBACK *const playback = m_Playback;

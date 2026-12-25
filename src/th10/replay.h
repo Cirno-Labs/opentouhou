@@ -140,6 +140,12 @@ RESULT Replay_Register(REPLAY_MODE mode, const char *path);
 // runs 4 calcs a frame. Does nothing without a session.
 void Replay_StartStage(void);
 
+// Runs the priority 11 calc once outside the chain, for the calc that the
+// original runs between a cleared stage's end and the next stage's first:
+// recording takes a calc's buttons, playback plays one input. Does nothing
+// without a session.
+void Replay_Step(void);
+
 // Raised as Replay_StartStage starts, before recording keeps the stage's
 // state; data is nullptr.
 #define REPLAY_EVENT_STAGE_START "replay/stage_start"

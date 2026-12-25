@@ -854,6 +854,10 @@ TEST(a_next_stage_plays_the_cleared_stages_last_inputs)
     M_RunCalc(0);
     CHECK_EQ_INT(g_PlayButtons->word, words[1]);
 
+    // The calc that ends stage 1 plays one input outside the chain.
+    Replay_Step();
+    CHECK_EQ_INT(g_PlayButtons->word, words[2]);
+
     // The cleared stage's last inputs play on into stage 2, one a calc
     // with skip held, without the frame rate, and stage 1's end does not
     // end the replay.
@@ -864,7 +868,7 @@ TEST(a_next_stage_plays_the_cleared_stages_last_inputs)
     const int32_t strings = g_AsciiText->string_count;
     Chain_RunDraw();
     CHECK_EQ_INT(g_AsciiText->string_count, strings);
-    for (size_t i = 2; i < ARRAY_SIZE(words); i++) {
+    for (size_t i = 3; i < ARRAY_SIZE(words); i++) {
         M_RunCalc(BUTTONS_MASK_skip);
         CHECK_EQ_INT(g_PlayButtons->word, words[i]);
         CHECK(!Replay_HasPlayedStage());
