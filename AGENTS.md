@@ -23,6 +23,16 @@ agents.
 
 - Run `prek -a` and `just test` on each commit of a series, not only on
   the last.
+- Before review, reread every comment the change adds against the
+  Comments section of CONTRIBUTING, as someone new to the code would.
+  Agents' comments drift long and dense; cut them back:
+  - A header comment says what the function or type does for its
+    caller, in a few lines. How the code does it goes in the .c, next
+    to that code, or nowhere.
+  - Each struct field gets its own short comment. Never describe the
+    roles of several fields in one sentence.
+  - A sentence lists at most three things. A longer set becomes
+    separate sentences, or a reference to the document that lists it.
 - A port is finished, and ready for release, only when it passes this
   gate:
   - Every menu, stage, boss, playable character, difficulty, practice
