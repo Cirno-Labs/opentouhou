@@ -26,6 +26,7 @@
 typedef enum {
     M_ALIGN_LEFT,
     M_ALIGN_RIGHT,
+    M_ALIGN_RIGHT_BY_WIDTH,
     M_ALIGN_CENTER,
 } M_ALIGN;
 
@@ -117,6 +118,15 @@ static void M_FillTransparent(IMAGE *const surface, int32_t rows)
     }
 }
 
+// Sizes the font for text height pixels high, at twice the size that
+// M_Draw draws on.
+static RESULT M_SetFontSize(const int32_t height, int32_t *const offset_y)
+{
+    const int32_t size = height > M_DEFAULT_HEIGHT ? height : M_DEFAULT_HEIGHT;
+    const int32_t font = size < M_MAX_HEIGHT ? size : M_MAX_HEIGHT;
+    return Font_SetSizeRounded(m_Font, (float)(font * 2 - 2), offset_y);
+}
+
 // Draws text from x of the sprite's rectangle in its texture: at twice the
 // size on the surface, black 2 pixels down and right for the shadow, then
 // scaled down into the rectangle.
@@ -143,9 +153,8 @@ static RESULT M_Draw(
             || x < -16384 || x > 16384,
         "Text rectangle exceeds the texture");
     const int32_t size = height > M_DEFAULT_HEIGHT ? height : M_DEFAULT_HEIGHT;
-    const int32_t font = size < M_MAX_HEIGHT ? size : M_MAX_HEIGHT;
-    int32_t offset_y;
-    MUST(Font_SetSizeRounded(m_Font, (float)(font * 2 - 2), &offset_y));
+    int32_t offset_y = 0;
+    MUST(M_SetFontSize(height, &offset_y));
     TEXT_STYLE style = Text_GetDefaultStyle();
     style.gdi_raster = true;
     IMAGE glyphs;
@@ -199,6 +208,25 @@ static uint32_t M_ByteLength(const char *const text)
     return count;
 }
 
+// Returns the width that text takes in the sprite, as M_Draw draws it at
+// height, or 0 without a font.
+static uint32_t M_MeasureWidth(const char *const text, const int32_t height)
+{
+    int32_t offset_y = 0;
+    if (m_Font == nullptr || !Result_Ignore(M_SetFontSize(height, &offset_y))) {
+        return 0;
+    }
+    TEXT_STYLE style = Text_GetDefaultStyle();
+    style.gdi_raster = true;
+    int32_t width = 0;
+    int32_t tall = 0;
+    if (!Result_Ignore(
+            Text_MeasureMarkup(m_Font, text, &style, &width, &tall))) {
+        return 0;
+    }
+    return (uint32_t)(width / 2);
+}
+
 static RESULT M_Format(
     ANM_VM *const vm, const uint32_t color, const char *const format,
     va_list args, const M_ALIGN align)
@@ -219,6 +247,9 @@ static RESULT M_Format(
     int32_t x = 0;
     if (align == M_ALIGN_RIGHT) {
         const uint32_t width = ((height - 1) * M_ByteLength(text)) >> 1;
+        x = X87_Ftol(sprite->width - (float)width);
+    } else if (align == M_ALIGN_RIGHT_BY_WIDTH) {
+        const uint32_t width = M_MeasureWidth(text, (int32_t)height);
         x = X87_Ftol(sprite->width - (float)width);
     } else if (align == M_ALIGN_CENTER) {
         const uint32_t quarter = ((height - 1) * M_ByteLength(text)) >> 2;
@@ -272,6 +303,17 @@ RESULT Anm_RenderTextRightAligned(
     va_list args;
     va_start(args, format);
     const RESULT result = M_Format(vm, color, format, args, M_ALIGN_RIGHT);
+    va_end(args);
+    return result;
+}
+
+RESULT Anm_RenderTextRightAlignedByWidth(
+    ANM_VM *const vm, const uint32_t color, const char *const format, ...)
+{
+    va_list args;
+    va_start(args, format);
+    const RESULT result =
+        M_Format(vm, color, format, args, M_ALIGN_RIGHT_BY_WIDTH);
     va_end(args);
     return result;
 }

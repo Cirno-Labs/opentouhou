@@ -28,3 +28,9 @@ RESULT Anm_RenderTextRightAligned(
 PRINTF_FORMAT(3, 4)
 RESULT Anm_RenderTextCentered(
     ANM_VM *vm, uint32_t color, const char *format, ...);
+
+// Right aligns text by the width it draws at instead, for text that is
+// not of fixed-width CP932, such as a translated spell card name.
+PRINTF_FORMAT(3, 4)
+RESULT Anm_RenderTextRightAlignedByWidth(
+    ANM_VM *vm, uint32_t color, const char *format, ...);

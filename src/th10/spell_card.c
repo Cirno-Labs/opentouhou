@@ -4,6 +4,7 @@
 #include "th10/bullet_pool.h"
 #include "th10/enemy/ecl/file.h"
 #include "th10/enemy/pool.h"
+#include "th10/engine_config.h"
 #include "th10/game_time.h"
 #include "th10/gui.h"
 #include "th10/player.h"
@@ -118,14 +119,22 @@ static void M_SetRingTime(const int32_t script, const int32_t frames)
     }
 }
 
-// Draws the name, converted from Shift-JIS, into the banner's name sprite.
+// Draws the name into the banner's name sprite: the engine config's,
+// placed by its width, or else the card's own, converted from Shift-JIS.
 static void M_ShowName(void)
 {
     ANM_VM *const vm = Anm_Find(m_Card.banners[1]);
     if (vm == nullptr) {
         return;
     }
-    char *utf8;
+    const char *const translated =
+        EngineConfig_GetSpellName(m_Card.card, nullptr);
+    if (translated != nullptr) {
+        Result_Ignore(Anm_RenderTextRightAlignedByWidth(
+            vm, M_NAME_COLOR, "%s", translated));
+        return;
+    }
+    char *utf8 = nullptr;
     const char *const end = memchr(m_Card.name, 0, sizeof(m_Card.name));
     const size_t length =
         end != nullptr ? (size_t)(end - m_Card.name) : sizeof(m_Card.name);

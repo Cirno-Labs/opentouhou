@@ -116,6 +116,21 @@ TEST(aligned_text_moves_by_its_byte_count)
     M_Teardown();
 }
 
+// "ééé" has no CP932 form, so its byte count is that of its 6 UTF-8
+// bytes, twice the width that its 3 half-width glyphs draw at.
+TEST(text_aligned_by_width_ends_at_the_right_edge)
+{
+    M_Setup();
+    const ANM_SPRITE sprite = M_Sprite();
+    ANM_VM vm = { .sprite_data = &sprite };
+    CHECK(IS_OK(Anm_RenderTextRightAligned(&vm, 0xffffff, "%s", "ééé")));
+    const int32_t by_bytes = M_FirstColumn(M_Image());
+    CHECK(IS_OK(Anm_RenderTextRightAlignedByWidth(&vm, 0xffffff, "%s", "ééé")));
+    const int32_t by_width = M_FirstColumn(M_Image());
+    CHECK(by_bytes >= 0 && by_width > by_bytes && by_width < 128);
+    M_Teardown();
+}
+
 TEST(plain_text_has_no_shadow)
 {
     M_Setup();
