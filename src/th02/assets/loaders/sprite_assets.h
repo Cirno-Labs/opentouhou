@@ -137,9 +137,10 @@ void SpriteAssets_FillDemoBombSlack(
 // Registers the CP932 gaiji font shared by the opening, ending and gameplay.
 RESULT SpriteAssets_LoadGaiji(VFS *files, VFS_MODE mode, TEXT_GLYPH out[256]);
 
-// Loads the score view's two-sprite header bank.
+// Loads the score view's two-sprite header bank, drawn with palette.
 RESULT SpriteAssets_LoadScoreHeader(
-    VFS *files, const ALLOCATOR *allocator, PATTERN_BANK *out);
+    VFS *files, const GFX_COLOR palette[16], const ALLOCATOR *allocator,
+    PATTERN_BANK *out);
 
 // Loads the ending's title bank and palette.
 RESULT SpriteAssets_LoadEndingTitles(

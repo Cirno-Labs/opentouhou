@@ -33,7 +33,7 @@ th02_tests = [
   {'name': 'translator', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep']},
   {'name': 'stage', 'libs': ['core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'fakes': ['background', 'enemy_pool', 'playfield']},
   {'name': 'effect_pool', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'fakes': ['playfield', 'pc98/zun/random']},
-  {'name': 'bomb_assets', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib'], 'deps': ['core_dep'], 'sprites': true},
+  {'name': 'bomb_assets', 'libs': ['core_image_lib', 'core_io_lib', 'core_vfs_lib', 'core_hash_lib', 'test_image_edit_lib'], 'deps': ['core_dep'], 'sprites': true, 'env': {'TEST_DIR': tests_tmp / 'th02' / 'bomb_assets'}},
   {'name': 'font_assets', 'libs': ['core_text_lib', 'core_image_lib', 'core_io_lib'], 'deps': ['sdl3_ttf', 'text_system', 'cc_libm']},
   {'name': 'sound_effects', 'libs': ['core_hash_lib', 'core_io_lib']},
   {'name': 'music_fade', 'libs': ['core_hash_lib', 'core_io_lib'], 'deps': ['core_dep']},
@@ -135,12 +135,11 @@ foreach t : th02_test_builds
   foreach d : t.get('deps', [])
     t_deps += [get_variable(d)]
   endforeach
+  t_env = t.get('env', {})
   if t.get('sprites', false)
-    t_env = {
+    t_env += {
       'TEST_SPRITE_DIR': meson.project_source_root() / 'src' / 'th02' / 'sprites',
     }
-  else
-    t_env = t.get('env', {})
   endif
   t_exe = executable(
     'test_th02_' + t_name,

@@ -1,10 +1,13 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
+#include "tests/test_image_edit.h"
 #include "tests/th02/th02_sprites.h"
 #include "th02/assets/loaders/sprite_assets.h"
 
 #include "core/base/memory.h"
+#include "core/image.h"
 #include "core/io/reader.h"
+#include "pc98/translator/image.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -82,6 +85,19 @@ static FILE_ENTRY M_Payload(
     return (FILE_ENTRY) { path, bytes, offset + size };
 }
 
+// bomb1.bft: a BFNT of eighteen 24 by 24 sprites with a palette, its
+// pixels the payload's.
+static FILE_ENTRY M_BombText(void)
+{
+    FILE_ENTRY entry = M_Payload("bomb1.bft", 80, 5184);
+    memset(entry.bytes, 0, 32);
+    memcpy(entry.bytes, "BFNT\x1a\x83", 6);
+    entry.bytes[8] = 24;
+    entry.bytes[10] = 24;
+    entry.bytes[14] = 17;
+    return entry;
+}
+
 typedef struct {
     uint8_t bytes[128];
     size_t size;
@@ -142,7 +158,7 @@ static SOURCE *M_Source(
     source->fail_index = -1;
     source->files[0] = M_Payload("bombs.bft", 32, 1080);
     source->files[1] = M_Image(type, wrong_size);
-    source->files[2] = M_Payload("bomb1.bft", 80, 5184);
+    source->files[2] = M_BombText();
     return source;
 }
 
@@ -294,4 +310,38 @@ TEST(failures_close_readers_and_free_decoded_images_without_publishing_a_cache)
         CHECK_EQ_INT(pixels.size_errors + readers.size_errors, 0);
         Vfs_Destroy(files);
     }
+}
+
+TEST(the_bomb_text_takes_the_image_edits_of_bomb1_bft)
+{
+    TEST_ALLOCATOR readers;
+    TEST_ALLOCATOR pixels;
+    TestAllocator_Init(&readers);
+    TestAllocator_Init(&pixels);
+    SOURCE *const source = M_Source(&readers, 1, false);
+    VFS *const files = Vfs_Create(&g_HeapAllocator);
+    Vfs_MountSource(files, "", &source->base, 0);
+    CHECK(IS_OK(Vfs_MountDir(files, "", getenv("TEST_SPRITE_DIR"), -1, false)));
+    // Every palette color is the same, so an opaque pixel takes color 1.
+    uint8_t rgba[] = {
+        0,   0,   0,   0, // transparent
+        255, 255, 255, 255, // opaque
+    };
+    const IMAGE image = { .width = 2, .height = 1, .pixels = rgba };
+    TEST_IMAGE_EDIT edit =
+        TestImageEdit_Begin("bomb1", "[BOMB1.BFT]\nimage image.png\n", &image);
+    TranslatorImage_Use(edit.translation, edit.files);
+    BOMB_ASSETS assets;
+    CHECK(Result_Log(
+        SpriteAssets_LoadBomb(files, 1, &pixels.allocator, &assets),
+        LOG_LEVEL_ERROR));
+    TranslatorImage_Use(nullptr, nullptr);
+    TestImageEdit_End(&edit);
+    Vfs_Destroy(files);
+    // The first two pixels of the first sprite were 1 and 3.
+    CHECK_EQ_INT(assets.text[0][0], 0x01);
+    CHECK_EQ_INT(assets.text[0][1], (uint8_t)(1 * 73 + 19));
+    Allocator_Free(&pixels.allocator, assets.illustration.pixels, 384 * 232);
+    CHECK_EQ_INT(pixels.live_blocks, 0);
+    CHECK_EQ_INT(readers.live_blocks, 0);
 }

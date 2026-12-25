@@ -2,6 +2,8 @@
 
 #include "th02/display/video.h"
 
+#include "pc98/translator/pi.h"
+
 #include <string.h>
 
 RESULT Pictures_Load(
@@ -13,6 +15,7 @@ RESULT Pictures_Load(
     const RESULT result = Pi_Load(&reader, allocator, out);
     Reader_Close(&reader);
     MUST(result, "%s", path);
+    TranslatorPi_Edits(path, out);
     return OK;
 }
 
@@ -27,6 +30,9 @@ RESULT Pictures_LoadBackdrop(
     Reader_Close(&reader);
     if (IS_OK(result) && (out->image.width != 256 || out->image.height != 80)) {
         result = FAIL("EYE.PI must be 256 by 80 pixels");
+    }
+    if (IS_OK(result)) {
+        TranslatorPi_Edits("eye.pi", &out->image);
     }
     if (!IS_OK(result)) {
         Pi_Free(&out->image);
@@ -95,6 +101,7 @@ static RESULT M_LoadEnding(
         const RESULT result = Pi_Load(&reader, allocator, &out->images[i]);
         Reader_Close(&reader);
         MUST(result, "%s", m_Images[i].path);
+        TranslatorPi_Edits(m_Images[i].path, &out->images[i]);
         FAIL_IF(
             out->images[i].width != m_Images[i].width
                 || out->images[i].height != m_Images[i].height,
