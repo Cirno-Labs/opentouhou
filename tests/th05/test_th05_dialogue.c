@@ -288,3 +288,35 @@ TEST(a_new_stage_starts_its_script_from_the_top)
     CHECK_EQ_STR(M_Talk(CHARACTER_YUUKA, STAGE_TWO, BOSS_SURVIVOR_NONE), "31a");
     M_Free();
 }
+
+// A box with a letter, a kanji, a second letter and a key wait.
+static const DIALOGUE_COMMAND m_Advances[] = {
+    { .command = { .kind = DIALOGUE_BOX } },
+    {
+        .command = { .kind = DIALOGUE_TEXT },
+        .glyph = { .selector = 'a', .advance = 8 },
+    },
+    {
+        .command = { .kind = DIALOGUE_TEXT },
+        .glyph = { .selector = 0x2422, .advance = 16 },
+    },
+    {
+        .command = { .kind = DIALOGUE_TEXT },
+        .glyph = { .selector = 'b', .advance = 8 },
+    },
+    { .command = { .kind = DIALOGUE_KEY } },
+    { .command = { .kind = DIALOGUE_STOP } },
+};
+
+TEST(text_moves_one_column_past_halfwidth_glyphs_and_two_past_others)
+{
+    M_Init();
+    fake_Assets.dialogue.scripts[0][0] = (DIALOGUE_SCRIPT) {
+        .commands = m_Advances,
+        .count = (int32_t)ARRAY_SIZE(m_Advances),
+    };
+    M_ReachKeyWait();
+    CHECK_EQ_INT(g_Text->codes[20][20], 'a');
+    CHECK_EQ_INT(g_Text->codes[20][23], 'b');
+    M_Free();
+}

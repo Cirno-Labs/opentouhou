@@ -133,28 +133,96 @@ TEST(cutscene_spans_take_replaces_deletes_and_inserts)
     M_End();
 }
 
-TEST(a_long_cutscene_line_opens_a_new_box)
+// Replaces the one span of an ending script with line, which holds count
+// glyphs, and returns the script.
+static CUT_SCRIPT *M_LayOutLine(const char *const line, const int32_t count)
 {
-    M_Begin();
     CUT_SCRIPT *const script = &m_Assets.cutscene.scripts[1][0];
     Array_Create(&script->commands, Arena_Allocator(&m_Memory));
     M_AddCut(script, CUT_TEXT);
     M_AddCut(script, CUT_STOP);
-    // The pen wraps at glyphs 29, 55, 81 and 107; the last wrap is past
-    // the box.
-    char text[160];
-    char line[111];
-    memset(line, 'A', 110);
-    line[110] = '\0';
+    char text[512];
     snprintf(text, sizeof(text), "[op/_ED10.TXT]\nline 0  %s\n", line);
     M_Apply(text);
-    CHECK_EQ_INT(script->commands.count, 111);
+    CHECK_EQ_INT(script->commands.count, count + 1);
+    return script;
+}
+
+// Returns the number of commands in script that open a new box.
+static int32_t M_Boxes(const CUT_SCRIPT *const script)
+{
     int32_t boxes = 0;
     for (int32_t i = 0; i < script->commands.count; i++) {
         boxes += script->commands.items[i].box ? 1 : 0;
     }
-    CHECK_EQ_INT(boxes, 1);
+    return boxes;
+}
+
+TEST(a_long_ascii_cutscene_line_opens_a_new_box)
+{
+    M_Begin();
+    // ASCII moves the pen 8 pixels: the pen wraps at glyphs 59, 111, 163
+    // and 215, and the last wrap is past the box.
+    char line[221];
+    memset(line, 'A', 220);
+    line[220] = '\0';
+    const CUT_SCRIPT *const script = M_LayOutLine(line, 220);
+    CHECK_EQ_INT(M_Boxes(script), 1);
+    CHECK(script->commands.items[215].box);
+    M_End();
+}
+
+TEST(a_long_japanese_cutscene_line_opens_a_new_box)
+{
+    M_Begin();
+    // The pen wraps at glyphs 29, 55, 81 and 107; the last wrap is past
+    // the box.
+    char line[110 * 3 + 1] = "";
+    for (int32_t i = 0; i < 110; i++) {
+        strcat(line, "あ");
+    }
+    const CUT_SCRIPT *const script = M_LayOutLine(line, 110);
+    CHECK_EQ_INT(M_Boxes(script), 1);
     CHECK(script->commands.items[107].box);
+    M_End();
+}
+
+TEST(a_cutscene_word_that_crosses_the_edge_moves_to_the_next_row)
+{
+    M_Begin();
+    // The space after 58 letters ends at 552, where the three letters after
+    // it do not fit, and the row after it starts one glyph earlier than
+    // without the wrap: the long word that follows breaks at glyphs 110 and
+    // 162 and runs past the box at 214, not 215.
+    char line[221];
+    memset(line, 'A', 220);
+    line[58] = ' ';
+    line[62] = ' ';
+    line[220] = '\0';
+    const CUT_SCRIPT *const script = M_LayOutLine(line, 220);
+    CHECK_EQ_INT(CutsceneAssets_GetWordWidth(script, 0), 58 * 8);
+    CHECK_EQ_INT(CutsceneAssets_GetWordWidth(script, 58), 0);
+    CHECK_EQ_INT(M_Boxes(script), 1);
+    CHECK(script->commands.items[214].box);
+    M_End();
+}
+
+TEST(a_cutscene_word_after_japanese_text_moves_to_the_next_row)
+{
+    M_Begin();
+    // 29 kana end at 544, where three letters do not fit. The row after
+    // them starts at glyph 29, and the long word that follows runs past the
+    // box at 184, not 186.
+    char line[29 * 3 + 4 + 160 + 1] = "";
+    for (int32_t i = 0; i < 29; i++) {
+        strcat(line, "あ");
+    }
+    strcat(line, "AAA ");
+    memset(line + strlen(line), 'A', 160);
+    const CUT_SCRIPT *const script = M_LayOutLine(line, 193);
+    CHECK_EQ_INT(CutsceneAssets_GetWordWidth(script, 29), 24);
+    CHECK_EQ_INT(M_Boxes(script), 1);
+    CHECK(script->commands.items[184].box);
     M_End();
 }
 
