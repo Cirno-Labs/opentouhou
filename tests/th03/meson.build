@@ -19,7 +19,7 @@ th03_tests = [
   {'name': 'gameplay', 'main': true, 'fakes': ['audio', 'input', 'program', 'scene']},
   {'name': 'program', 'sources': ['../audio_backend_fake.c'], 'main': true, 'fakes': ['cutscene', 'data', 'ending', 'font_assets', 'game_over', 'gameplay', 'music_room', 'pc98/zun/logo1', 'present', 'saves', 'scene', 'high_scores', 'scenes/high_scores', 'select', 'stage_intro', 'title', 'winner']},
   {'name': 'wait', 'host': false, 'main': true},
-  {'name': 'sprite_assets', 'host': false, 'main': true},
+  {'name': 'sprite_assets', 'host': false, 'main': true, 'libs': ['test_image_edit_lib'], 'env': {'TEST_DIR': tests_tmp / 'th03' / 'sprite_assets'}},
   {'name': 'font_assets', 'host': false, 'main': true},
   {'name': 'patterns', 'host': false, 'main': true},
   {'name': 'video', 'host': false, 'main': true},

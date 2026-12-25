@@ -60,6 +60,8 @@ RESULT EndingAssets_Load(
             out->pictures[i].count != 1 || out->pictures[i].width > 640
                 || out->pictures[i].height > 400,
             "Invalid Staff Roll picture geometry: %s", m_PicturePaths[i]);
+        SpriteAssets_PasteCdg(
+            m_PicturePaths[i], &out->pictures[i], out->palette);
     }
     for (size_t i = 0; i < ARRAY_SIZE(m_Names); i++) {
         const char *const name = g_Strings[m_Names[i]];

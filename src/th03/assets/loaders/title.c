@@ -2,6 +2,8 @@
 
 #include "th03/assets/loaders/pictures.h"
 
+#include "pc98/translator/bfnt.h"
+
 #include <string.h>
 
 static RESULT M_Picture(
@@ -40,6 +42,7 @@ RESULT TitleAssets_Load(
         "Invalid menu window patterns");
     BFNT gaiji;
     MUST(M_Bank(files, "MIKOFT.BFT", allocator, &gaiji));
+    TranslatorBfnt_Edits("MIKOFT.BFT", &gaiji, nullptr);
     MUST(FontAssets_LoadGaiji(&gaiji, out->gaiji));
     MUST(FontAssets_LoadTramGlyph(font, U' ', &out->space));
     return OK;

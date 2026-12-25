@@ -3,6 +3,8 @@
 #include "th03/assets/loaders/pictures.h"
 #include "th03/strings.h"
 
+#include "pc98/translator/bfnt.h"
+
 #include <stdio.h>
 #include <string.h>
 
@@ -129,6 +131,7 @@ RESULT GameplayAssets_Load(
     MUST(M_Bank(files, "ZIKICW.BF2", allocator, 32, 16, 16, 4, &out->rings));
     BFNT gaiji;
     MUST(M_Bank(files, "GAMEFT.BFT", allocator, 16, 16, 256, 1, &gaiji));
+    TranslatorBfnt_Edits("GAMEFT.BFT", &gaiji, nullptr);
     MUST(FontAssets_LoadGaiji(&gaiji, out->gaiji));
     for (uint8_t i = 0; i < 9; i++) {
         const char *const label = g_Strings[m_ResultLabels[i]];

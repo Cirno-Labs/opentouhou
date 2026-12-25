@@ -65,6 +65,8 @@ RESULT WinnerAssets_Load(
     MUST(M_Sprites(files, "LOGO5.CDG", 1, allocator, &out->final_logo));
     MUST(Pictures_LoadPalette(files, "LOGO0.RGB", out->palette[0]));
     MUST(Pictures_LoadPalette(files, "LOGO1.RGB", out->palette[1]));
+    SpriteAssets_PasteCdg("LOGO.CD2", &out->logo, out->palette[0]);
+    SpriteAssets_PasteCdg("LOGO5.CDG", &out->final_logo, out->palette[1]);
     for (size_t character = 0; character < CHARACTER_COUNT; character++) {
         char path[16];
         snprintf(path, sizeof(path), "@%02zuTX.TXT", character);

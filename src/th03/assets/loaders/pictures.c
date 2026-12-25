@@ -1,5 +1,7 @@
 #include "th03/assets/loaders/pictures.h"
 
+#include "pc98/translator/pi.h"
+
 #include <string.h>
 
 RESULT Pictures_Load(
@@ -11,6 +13,7 @@ RESULT Pictures_Load(
     const RESULT result = Pi_Load(&reader, allocator, out);
     Reader_Close(&reader);
     MUST(result, "%s", path);
+    TranslatorPi_Edits(path, out);
     return OK;
 }
 
