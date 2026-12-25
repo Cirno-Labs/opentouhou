@@ -1,7 +1,7 @@
+#include "tests/patches/patch_builder.h"
 #include "tests/test.h"
 #include "tests/thcrap/anm_builder.h"
 #include "tests/thcrap/msg09_fixture.h"
-#include "tests/thcrap/patch_builder.h"
 
 #include "core/base/arena.h"
 #include "core/base/memory.h"

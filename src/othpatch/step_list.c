@@ -1,6 +1,6 @@
 #include "othpatch/context.h"
 #include "othpatch/step.h"
-#include "thcrap/patch/language.h"
+#include "patches/language.h"
 
 #include <string.h>
 

@@ -1,8 +1,8 @@
-#include "thcrap/patch/manager.h"
+#include "patches/manager.h"
 
-#include "thcrap/patch/language.h"
-#include "thcrap/patch/repo.h"
-#include "thcrap/patch/update.h"
+#include "patches/language.h"
+#include "patches/repo.h"
+#include "patches/update.h"
 
 #include "core/base/arena.h"
 #include "core/base/assert.h"

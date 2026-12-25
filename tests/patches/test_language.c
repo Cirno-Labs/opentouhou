@@ -1,5 +1,5 @@
+#include "patches/language.h"
 #include "tests/test.h"
-#include "thcrap/patch/language.h"
 
 #include <stdio.h>
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "thcrap/patch/select.h"
+#include "patches/select.h"
 
 #include "core/base/memory.h"
 #include "core/base/result.h"

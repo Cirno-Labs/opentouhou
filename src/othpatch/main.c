@@ -6,7 +6,7 @@
 #include "othpatch/install.h"
 #include "othpatch/step.h"
 #include "othpatch/version.h"
-#include "thcrap/patch/select.h"
+#include "patches/select.h"
 
 #include "core/args.h"
 #include "core/base/arena.h"

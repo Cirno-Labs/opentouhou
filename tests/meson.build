@@ -152,6 +152,7 @@ test_host_fake = static_library(
 
 subdir('core/host')
 subdir('stg')
+subdir('patches')
 subdir('thcrap')
 subdir('replay')
 subdir('th01')

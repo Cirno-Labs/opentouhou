@@ -9,7 +9,7 @@
 #include "core/os/folders.h"
 
 // Decides which installed patches of a patches folder load, in which
-// order, and why. The folder has the layout that thcrap/patch/stack.h
+// order, and why. The folder has the layout that patches/stack.h
 // describes.
 
 typedef struct PATCH_SELECTION PATCH_SELECTION;
@@ -31,7 +31,7 @@ typedef struct {
 } PATCH_CHOICE;
 
 typedef enum {
-    // A language pack (thcrap/patch/language.h) that no installed patch
+    // A language pack (patches/language.h) that no installed patch
     // depends on, and the chosen language pack.
     PATCH_ROLE_LANGUAGE,
     // A patch that another installed patch depends on. It loads only when a

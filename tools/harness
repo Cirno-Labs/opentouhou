@@ -289,7 +289,7 @@ def installed_patches(roots: list[Path]) -> list[str]:
 def resolve_patch(installed: list[str], name: str, repo: str = "") -> str:
     """Returns the id of the patch that name gives: an id names itself, and
     a bare name the patch of that name in repo, or else in the first
-    repository in byte order that has one, as thcrap/patch/select.h does."""
+    repository in byte order that has one, as patches/select.h does."""
     if "/" in name:
         if name in installed:
             return name
@@ -313,7 +313,7 @@ def resolve_mods(args: argparse.Namespace, mods: str) -> str:
 def load_order(roots: list[Path], mods: str) -> list[str]:
     """Returns the patches that mods load, with their dependencies, in the
     order that they apply: each after its dependencies, ties in byte order
-    of the ids, as thcrap/patch/select.h orders one chosen language."""
+    of the ids, as patches/select.h orders one chosen language."""
     dirs = patch_dirs(roots)
     installed = sorted(dirs)
     needs: dict[str, list[str]] = {}

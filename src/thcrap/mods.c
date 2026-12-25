@@ -1,8 +1,9 @@
 #include "core/mods.h"
 
+#include "patches/stack.h"
+#include "patches/strings.h"
 #include "thcrap/anm_image.h"
 #include "thcrap/game.h"
-#include "thcrap/patch.h"
 #include "thcrap/script_diff.h"
 
 #include "core/base/arena.h"

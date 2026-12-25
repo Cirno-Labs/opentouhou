@@ -1,8 +1,8 @@
 #pragma once
 
 #include "othpatch/game.h"
-#include "thcrap/patch/fetch.h"
-#include "thcrap/patch/manager.h"
+#include "patches/fetch.h"
+#include "patches/manager.h"
 
 #include "core/base/arena.h"
 #include "core/base/result.h"

@@ -1,4 +1,4 @@
-#include "thcrap/patch/language.h"
+#include "patches/language.h"
 
 #include "core/base/string.h"
 

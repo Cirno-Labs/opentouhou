@@ -1,6 +1,6 @@
+#include "patches/select.h"
+#include "tests/patches/patch_builder.h"
 #include "tests/test.h"
-#include "tests/thcrap/patch_builder.h"
-#include "thcrap/patch/select.h"
 
 #include "core/base/memory.h"
 #include "core/base/string.h"

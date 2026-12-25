@@ -1,4 +1,4 @@
-#include "thcrap/patch/update.h"
+#include "patches/update.h"
 
 #include "core/base/string.h"
 #include "core/hash/crc32.h"

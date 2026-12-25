@@ -2,7 +2,7 @@
 
 #include "othpatch/fetch.h"
 #include "othpatch/game.h"
-#include "thcrap/patch/select.h"
+#include "patches/select.h"
 
 // Opens the patch manager for the games whose files to download: the games
 // beside othpatch and the games that an installed patch has a folder for.

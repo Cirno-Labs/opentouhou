@@ -1,7 +1,7 @@
+#include "patches/update.h"
+#include "tests/patches/patch_server.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
-#include "tests/thcrap/patch_server.h"
-#include "thcrap/patch/update.h"
 
 #include "core/base/memory.h"
 #include "core/base/string.h"

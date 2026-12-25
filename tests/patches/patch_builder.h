@@ -1,6 +1,6 @@
 #pragma once
 
-// Builds patches folders for the thcrap/patch tests, in the test directories
+// Builds patches folders for the patches tests, in the test directories
 // of test_dir.h.
 
 #include "tests/test.h"
