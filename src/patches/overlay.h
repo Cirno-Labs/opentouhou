@@ -1,0 +1,30 @@
+#pragma once
+
+#include "core/base/result.h"
+#include "core/vfs/types.h"
+
+// Lays the files of patches over a game's files, as one VFS source. Each
+// patch serves the files in its folder of the game, and its fonts below
+// "opentouhou/fonts".
+
+// Tells how a game's files lie in the patches' folders of the game.
+typedef struct {
+    // Holds the game's id, the name of its patch folders.
+    const char *id;
+
+    // Also finds a game file by the last component of its path, as the
+    // game's patches keep their files flat.
+    bool by_last_component;
+
+    // Lays a patch's picture over the embedded image of the same name in
+    // the game's ANM files, sprite by sprite (stg/anm_image.h).
+    bool embeds_images;
+} OVERLAY_GAME;
+
+// Opens the patches ids of the folder dir, separated by commas, and the
+// patches that they need, as one source over files into *out. A needed patch
+// lies below the patch that needs it. Vfs_OpenEach returns every patch's copy
+// of a file, from the lowest patch up. Fails when a patch has no patch.ini.
+RESULT Overlay_Open(
+    const char *dir, const OVERLAY_GAME *game, const char *ids, VFS *files,
+    VFS_SOURCE **out);

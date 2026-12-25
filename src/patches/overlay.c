@@ -1,4 +1,4 @@
-#include "thcrap/overlay.h"
+#include "patches/overlay.h"
 
 #include "core/base/array.h"
 #include "core/base/memory.h"
@@ -14,18 +14,32 @@
 
 #define M_FONT_DIR "opentouhou/fonts"
 #define M_FONT_PREFIX M_FONT_DIR "/"
-#define M_MAX_DEPTH 16 // of patches that need patches
+// Sets the longest chain of patches that need patches.
+#define M_MAX_DEPTH 16
 
 typedef ARRAY(char *) M_IDS;
 
 typedef struct {
+    // Holds the source that this one extends.
     VFS_SOURCE base;
-    VFS *patches; // each patch folder at "", the highest patch on top
+
+    // Mounts each patch folder at "", the highest patch on top.
+    VFS *patches;
+
+    // Holds the game's id, the name of its patch folders.
     char *game;
+
+    // Copies OVERLAY_GAME's by_last_component.
     bool by_last_component;
+
+    // Copies OVERLAY_GAME's embeds_images.
     bool embeds_images;
-    VFS *files; // the game's files, which mount this source
-    bool reading_below; // reads a file of files below this source
+
+    // Holds the game's files, which mount this source.
+    VFS *files;
+
+    // Tells whether a read of files is going on below this source.
+    bool reading_below;
 } M_SOURCE;
 
 static bool M_Has(const M_IDS *const ids, const char *const id)

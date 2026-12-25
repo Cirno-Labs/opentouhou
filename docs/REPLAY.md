@@ -75,26 +75,26 @@ to what the run would have anyway match the cases that set none, row for
 row.
 
 A run can load patches above the game's files, such as the English
-translation: `--mods en` on a capture, or the script's `backend patches
-IDS` line, names them, and `--patches DIR` gives the folder that holds
-them as `DIR/<id>/` with a `patch.ini`, as othpatch installs them. `DIR`
-may also be a list of folders joined as in `PATH` (with `:`, or `;` on
-Windows): each patch comes whole from the first folder that has its
-`<id>/`, and what a patch needs may sit in another folder. The folders
-are never merged file by file: two
-folders with the same patch give the first one's files only, and the
-mod stack alone lays patches over each other. opentouhou-cases carries
-patches of its own in `patches/`, which go after thpatch's folder, as
-in `--patches ~/thpatch:../opentouhou-cases/patches`. Each patch loads
-with what it needs. The case keeps the ids in `[backend]` as `patches`
-(older cases name thcrap ids `<repo>/<patch>` as `mods`), and
-every replay loads the same patches and fails when `--patches` is
-missing; `$OPENTOUHOU_PATCHES` stands in for it, so that
-`replay::check` replays such cases too. The native backend opens them
-with the port's own mod loader (`Mods_OpenStack` of `core/mods.h`),
-with every other patch of the folder left out; given several folders,
-`tools/harness` hands it one temporary folder of links to the chosen
-patch folders. The
+translation. `--mods en` on a capture, or the script's `backend patches
+IDS` line, names them, each loading with what it needs. `--patches DIR`
+gives the folder that holds them as `DIR/<id>/` with a `patch.ini`, as
+othpatch installs them.
+
+`DIR` may also be a list of folders joined as in `PATH` (with `:`, or
+`;` on Windows). Each patch comes whole from the first folder that has
+its `<id>/`, and what a patch needs may sit in another folder. The
+folders are never merged file by file: the mod stack alone lays patches
+over each other. opentouhou-cases carries patches of its own in
+`patches/`, which go after the main folder, as in
+`--patches ~/patches:../opentouhou-cases/patches`.
+
+The case keeps the ids in `[backend]` as `patches`. Every replay loads
+the same patches and fails when `--patches` is missing;
+`$OPENTOUHOU_PATCHES` stands in for it, so that `replay::check` replays
+such cases too. The native backend opens them with the port's own mod
+loader (`Mods_OpenStack` of `core/mods.h`), with every other patch of
+the folder left out; given several folders, `tools/harness` hands it one
+temporary folder of links to the chosen patch folders. The
 retail backend injects thcrap, from the folder that `--thcrap` or
 `$OPENTOUHOU_THCRAP` gives, into the original before its own DLL, with a
 run configuration that `tools/harness` writes into the output directory
@@ -844,8 +844,9 @@ difficulty and character, once rather than in every row, its
 values. `[backend]` holds the options that a run of the case takes,
 which the harness checks: `clock`, `emulated` (the default, also when
 it is missing) or `pinned`; `cycles`, the fixed cycles per millisecond
-of a dosbox run's emulated CPU (100000 when it is missing); and `mods`,
-the ids of the thcrap patches that the run loads, separated by commas.
+of a dosbox run's emulated CPU (100000 when it is missing); and
+`patches`, the ids of the patches that the run loads, separated by
+commas.
 
 `state.bin` packs the rows into chunks that each decode on their own,
 with a running hash that a replay checks on every row.

@@ -137,7 +137,6 @@ if build_games
   subdir('src/stg')
 endif
 subdir('src/patches')
-subdir('src/thcrap')
 
 if build_games
   subdir('src/pc98')

@@ -1447,20 +1447,20 @@ TEST(a_case_keeps_its_mods_and_needs_their_folder)
         .script = script,
         .case_path = case_path,
         .out_dir = capture_dir,
-        .mods = "thpatch/lang_en",
+        .mods = "en",
         .patches_dir = root,
     };
     CHECK(!M_Run(&port, &capture));
     char *const text = M_ReadEntry(case_path, "case.ini");
-    CHECK(strstr(text, "[backend]\nmods = thpatch/lang_en\n") != nullptr);
+    CHECK(strstr(text, "[backend]\npatches = en\n") != nullptr);
     Mem_Free(text);
 
     char mods[BACKEND_MODS_SIZE] = "";
     CHECK(!M_OpenMods(root, case_path, nullptr, nullptr, mods));
     CHECK(M_OpenMods(root, case_path, nullptr, root, mods));
-    CHECK_EQ_STR(mods, "thpatch/lang_en");
-    CHECK(M_OpenMods(root, case_path, "thpatch/lang_en", root, mods));
-    CHECK(!M_OpenMods(root, case_path, "thpatch/lang_de", root, mods));
+    CHECK_EQ_STR(mods, "en");
+    CHECK(M_OpenMods(root, case_path, "en", root, mods));
+    CHECK(!M_OpenMods(root, case_path, "de", root, mods));
     Mem_Free(capture_dir);
     Mem_Free(case_path);
     Mem_Free(script);
