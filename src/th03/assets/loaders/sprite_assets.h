@@ -3,6 +3,7 @@
 // Decodes CDG sprite banks and MRS portraits into top-down indexed pixels
 // with separate clear and drawing coverage. Original planes stay in the loader.
 
+#include "core/gfx/types.h"
 #include "core/io/reader.h"
 
 typedef struct {
@@ -30,6 +31,13 @@ typedef struct {
 // nothing. MRS alpha drawing skips an entire 32-pixel group with no mask bits.
 RESULT SpriteAssets_LoadCdg(
     READER *reader, const ALLOCATOR *allocator, SPRITE_BANK *out);
+
+// Pastes the image edits of the section named path onto bank, which a
+// loader has just decoded from path and draws with palette, as
+// TranslatorCdg_Edits does. An opaque pixel sets clear, the alpha bit, and
+// takes the nearest color; a transparent pixel unsets clear and takes color 0.
+void SpriteAssets_PasteCdg(
+    const char *path, SPRITE_BANK *bank, const GFX_COLOR palette[16]);
 
 RESULT SpriteAssets_LoadMrs(
     READER *reader, const ALLOCATOR *allocator, SPRITE_BANK *out);

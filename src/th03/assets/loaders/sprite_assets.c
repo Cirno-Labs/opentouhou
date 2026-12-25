@@ -1,5 +1,7 @@
 #include "th03/assets/loaders/sprite_assets.h"
 
+#include "pc98/translator/cdg.h"
+
 #include <string.h>
 
 static RESULT M_Decode(
@@ -93,6 +95,36 @@ RESULT SpriteAssets_LoadMrs(
     MUST(M_Decode(reader, allocator, 6624, true, &bank));
     *out = bank;
     return OK;
+}
+
+static void M_Put(
+    void *const context, const int32_t image, const int32_t x, const int32_t y,
+    const int32_t color)
+{
+    const SPRITE_BANK *const bank = context;
+    // Only loaders paste, before the users of the bank see its pixels.
+    SPRITE_PIXEL *const pixel =
+        (SPRITE_PIXEL *)&bank->pixels
+            [((size_t)image * bank->height + (size_t)y) * bank->width
+             + (size_t)x];
+    pixel->clear = color != TRANSLATOR_CDG_CLEAR;
+    pixel->color = color == TRANSLATOR_CDG_CLEAR ? 0 : (uint8_t)color;
+}
+
+void SpriteAssets_PasteCdg(
+    const char *const path, SPRITE_BANK *const bank,
+    const GFX_COLOR palette[16])
+{
+    const CDG_SHEET sheet = {
+        .width = bank->width,
+        .height = bank->height,
+        .count = bank->count,
+        .transparent = true,
+        .palette = palette,
+        .put = M_Put,
+        .context = bank,
+    };
+    TranslatorCdg_Edits(path, &sheet);
 }
 
 void SpriteAssets_Free(

@@ -99,6 +99,7 @@ th03_lib = static_library(
     pc98_zun_menu_lib,
     pc98_zun_palette_lib,
     pc98_zun_pf_lib,
+    pc98_translator_lib,
     pc98_zun_pi_lib,
     pc98_zun_random_lib,
     core_scene_lib,

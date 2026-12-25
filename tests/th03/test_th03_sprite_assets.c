@@ -1,6 +1,9 @@
 #include "tests/test.h"
 #include "tests/test_allocator.h"
+#include "tests/test_image_edit.h"
 #include "th03/assets/loaders/sprite_assets.h"
+
+#include "pc98/translator/image.h"
 
 TEST(cdg_decodes_bottom_up_planes_and_zero_count_means_one_image)
 {
@@ -32,6 +35,41 @@ TEST(cdg_decodes_bottom_up_planes_and_zero_count_means_one_image)
     SpriteAssets_Free(&bank, &allocator.allocator);
     CHECK_EQ_INT(allocator.live_blocks, 0);
     CHECK_EQ_INT(allocator.size_errors, 0);
+}
+
+TEST(cdg_paste_clears_transparent_pixels_and_sets_the_nearest_color)
+{
+    uint8_t bytes[56] = { 8, 0, 32, 0, 2, 0 };
+    bytes[20] = 0x80;
+    bytes[28] = 0x80;
+    bytes[44] = 0x80;
+    READER reader;
+    Reader_OpenBuffer(&reader, bytes, sizeof(bytes), nullptr);
+    SPRITE_BANK bank;
+    CHECK(
+        Result_Ignore(SpriteAssets_LoadCdg(&reader, &g_HeapAllocator, &bank)));
+    Reader_Close(&reader);
+    uint8_t rgba[] = {
+        0,   0,  0, 0, // transparent
+        250, 10, 0, 255, // nearest to red
+    };
+    const IMAGE image = { .width = 2, .height = 1, .pixels = rgba };
+    TEST_IMAGE_EDIT edit =
+        TestImageEdit_Begin("cdg_paste", "[A.CDG]\nimage image.png\n", &image);
+    GFX_COLOR palette[16] = {};
+    palette[6] = (GFX_COLOR) { 255, 0, 0, 255 };
+    TranslatorImage_Use(edit.translation, edit.files);
+    SpriteAssets_PasteCdg("A.CDG", &bank, palette);
+    TranslatorImage_Use(nullptr, nullptr);
+    SPRITE_PIXEL pixel;
+    CHECK(Result_Ignore(SpriteAssets_GetPixel(&bank, 0, 0, 0, &pixel)));
+    CHECK(!pixel.clear && pixel.active);
+    CHECK_EQ_INT(pixel.color, 0);
+    CHECK(Result_Ignore(SpriteAssets_GetPixel(&bank, 0, 1, 0, &pixel)));
+    CHECK(pixel.clear && pixel.active);
+    CHECK_EQ_INT(pixel.color, 6);
+    SpriteAssets_Free(&bank, &g_HeapAllocator);
+    TestImageEdit_End(&edit);
 }
 
 TEST(mrs_retains_group_visibility_even_when_a_pixel_has_no_mask_bit)

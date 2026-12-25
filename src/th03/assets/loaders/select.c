@@ -2,6 +2,8 @@
 
 #include "th03/assets/loaders/pictures.h"
 
+#include "pc98/translator/bfnt.h"
+
 #include <stdio.h>
 #include <string.h>
 
@@ -36,6 +38,7 @@ RESULT SelectAssets_Load(
         out->names.width != 64 || out->names.height != 16
             || out->names.count != 18 || out->names.bits_per_pixel != 4,
         "Invalid select name patterns");
+    TranslatorBfnt_Edits("CHNAME.BFT", &out->names, out->palette);
     for (size_t i = 0; i < 9; i++) {
         char path[16];
         snprintf(path, sizeof(path), "%02uSL.CD2", (unsigned)i * 2);
