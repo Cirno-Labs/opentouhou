@@ -14,6 +14,28 @@ typedef struct {
     CUTSCENE_SCRIPT script;
 } FIXTURE;
 
+// Holds a script of plain glyphs that draws at once and then waits for a
+// key, so the text stays on page 0.
+typedef struct {
+    CUTSCENE_COMMAND commands[160];
+    int32_t count;
+} M_TEXT_SCRIPT;
+
+static const CUTSCENE_COMMAND m_Letter = {
+    .kind = CUTSCENE_GLYPH,
+    .data.glyph = { .rows = { 0x8000 }, .advance = 8 },
+};
+
+static const CUTSCENE_COMMAND m_Space = {
+    .kind = CUTSCENE_GLYPH,
+    .data.glyph = { .advance = 8 },
+};
+
+static const CUTSCENE_COMMAND m_Kana = {
+    .kind = CUTSCENE_GLYPH,
+    .data.glyph = { .rows = { 0x8000 }, .advance = 16 },
+};
+
 // Returns the music and effect commands sent since M_Begin; a switch
 // counts as its stop, load and start.
 static size_t M_Sounds(void)
@@ -57,6 +79,41 @@ static CUTSCENE_EVENTS M_Edge(FIXTURE *const fixture, const uint16_t keys)
 {
     Wait_VSync();
     return M_Poll(keys);
+}
+
+static void M_BeginText(M_TEXT_SCRIPT *const script)
+{
+    script->count = 0;
+    script->commands[script->count++] =
+        (CUTSCENE_COMMAND) { .kind = CUTSCENE_INTERVAL, .value = 0 };
+    script->commands[script->count++] =
+        (CUTSCENE_COMMAND) { .kind = CUTSCENE_WEIGHT, .value = 0 };
+}
+
+static void M_AddText(
+    M_TEXT_SCRIPT *const script, const CUTSCENE_COMMAND *const glyph,
+    const int32_t count)
+{
+    for (int32_t i = 0; i < count; i++) {
+        CHECK(script->count < (int32_t)ARRAY_SIZE(script->commands));
+        script->commands[script->count++] = *glyph;
+    }
+}
+
+static void M_RunText(FIXTURE *const fixture, M_TEXT_SCRIPT *const script)
+{
+    script->commands[script->count++] =
+        (CUTSCENE_COMMAND) { .kind = CUTSCENE_KEY };
+    script->commands[script->count++] =
+        (CUTSCENE_COMMAND) { .kind = CUTSCENE_END };
+    M_Begin(fixture, script->commands, script->count);
+    CHECK(!M_Poll(0).complete);
+}
+
+// Says whether a glyph's leftmost pixel is set at x, y on page 0.
+static bool M_Inked(const int32_t x, const int32_t y)
+{
+    return g_Video->pages[0][y * 640 + x] != 0;
 }
 
 TEST(page_wait_releases_held_input_and_times_out_before_redrawing)
@@ -291,4 +348,78 @@ TEST(debouncing_does_not_reuse_a_page_confirmation_for_the_next_wait)
         }
     }
     Settings_Set(&saved);
+}
+
+TEST(halfwidth_glyphs_move_the_pen_eight_pixels_and_others_sixteen)
+{
+    M_TEXT_SCRIPT script;
+    M_BeginText(&script);
+    M_AddText(&script, &m_Letter, 2);
+    M_AddText(&script, &m_Kana, 1);
+    M_AddText(&script, &m_Letter, 1);
+    FIXTURE fixture;
+    M_RunText(&fixture, &script);
+    CHECK(M_Inked(80, 320));
+    CHECK(M_Inked(88, 320));
+    CHECK(M_Inked(96, 320));
+    CHECK(!M_Inked(104, 320));
+    CHECK(M_Inked(112, 320));
+    Arena_Free(&fixture.arena);
+}
+
+TEST(a_word_that_crosses_the_edge_moves_to_the_next_row)
+{
+    M_TEXT_SCRIPT script;
+    M_BeginText(&script);
+    M_AddText(&script, &m_Letter, 58);
+    M_AddText(&script, &m_Space, 1);
+    M_AddText(&script, &m_Letter, 3);
+    FIXTURE fixture;
+    M_RunText(&fixture, &script);
+    CHECK(M_Inked(536, 320));
+    CHECK(!M_Inked(552, 320));
+    CHECK(M_Inked(144, 336));
+    CHECK(M_Inked(160, 336));
+    Arena_Free(&fixture.arena);
+}
+
+TEST(a_word_after_japanese_text_moves_to_the_next_row)
+{
+    M_TEXT_SCRIPT script;
+    M_BeginText(&script);
+    M_AddText(&script, &m_Kana, 29);
+    M_AddText(&script, &m_Letter, 3);
+    FIXTURE fixture;
+    M_RunText(&fixture, &script);
+    CHECK(M_Inked(528, 320));
+    CHECK(!M_Inked(544, 320));
+    CHECK(M_Inked(144, 336));
+    Arena_Free(&fixture.arena);
+}
+
+TEST(a_word_longer_than_a_row_breaks_at_the_edge)
+{
+    M_TEXT_SCRIPT script;
+    M_BeginText(&script);
+    M_AddText(&script, &m_Space, 1);
+    M_AddText(&script, &m_Letter, 70);
+    FIXTURE fixture;
+    M_RunText(&fixture, &script);
+    CHECK(M_Inked(88, 320));
+    CHECK(M_Inked(552, 320));
+    CHECK(M_Inked(144, 336));
+    Arena_Free(&fixture.arena);
+}
+
+TEST(japanese_text_wraps_glyph_by_glyph_at_the_edge)
+{
+    M_TEXT_SCRIPT script;
+    M_BeginText(&script);
+    M_AddText(&script, &m_Kana, 31);
+    FIXTURE fixture;
+    M_RunText(&fixture, &script);
+    CHECK(M_Inked(544, 320));
+    CHECK(M_Inked(144, 336));
+    CHECK(!M_Inked(160, 336));
+    Arena_Free(&fixture.arena);
 }
