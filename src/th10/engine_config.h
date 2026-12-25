@@ -37,6 +37,9 @@ void EngineConfig_Load(VFS *files);
 // Releases the engine config. Call last in shutdown.
 void EngineConfig_Free(void);
 
-// Returns the name of spell card card, or original when the config does
-// not name it.
-const char *EngineConfig_GetSpellName(int32_t card, const char *original);
+// Returns the name of spell card card, or else that of base, the card
+// that its script names before the difficulty: the config names the
+// cards of a script that share one name once, by the script's card.
+// Returns original when the config names neither.
+const char *EngineConfig_GetSpellName(
+    int32_t card, int32_t base, const char *original);

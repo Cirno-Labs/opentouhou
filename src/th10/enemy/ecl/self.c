@@ -108,7 +108,8 @@ ECL_STEP EnemyEcl_StartSpell(
         key = (uint8_t)(key + step);
         step = (uint8_t)(step + M_SPELL_NAME_STEP_STEP);
     }
-    int32_t card = EnemyEcl_GetIntArg(enemy, instr, 0);
+    const int32_t base = EnemyEcl_GetIntArg(enemy, instr, 0);
+    int32_t card = base;
     const int32_t difficulty = g_Session->run.difficulty;
     if (instr->opcode == ECL_OP_SPELL_START_DIFFICULTY) {
         card += difficulty;
@@ -117,7 +118,8 @@ ECL_STEP EnemyEcl_StartSpell(
     } else if (instr->opcode == ECL_OP_SPELL_START_DIFFICULTY_2) {
         card += difficulty - 2;
     }
-    SpellCard_Start(card, name, EnemyEcl_GetIntArg(enemy, instr, 1));
+    const int32_t frames = EnemyEcl_GetIntArg(enemy, instr, 1);
+    SpellCard_Start(card, base, name, frames);
     return ECL_STEP_NEXT;
 }
 

@@ -28,13 +28,28 @@ TEST(text_objects_take_their_keys)
 TEST(spell_names_go_by_the_card_number)
 {
     M_Load("{spell_names: {'0': 'First Card', '109': 'Last Card'}}");
-    CHECK_EQ_STR(EngineConfig_GetSpellName(0, "original"), "First Card");
-    CHECK_EQ_STR(EngineConfig_GetSpellName(109, "original"), "Last Card");
-    CHECK_EQ_STR(EngineConfig_GetSpellName(1, "original"), "original");
-    CHECK_EQ_STR(EngineConfig_GetSpellName(110, "original"), "original");
-    CHECK(EngineConfig_GetSpellName(-1, nullptr) == nullptr);
+    CHECK_EQ_STR(EngineConfig_GetSpellName(0, 0, "original"), "First Card");
+    CHECK_EQ_STR(EngineConfig_GetSpellName(109, 109, "original"), "Last Card");
+    CHECK_EQ_STR(EngineConfig_GetSpellName(1, 1, "original"), "original");
+    CHECK_EQ_STR(EngineConfig_GetSpellName(110, 110, "original"), "original");
+    CHECK(EngineConfig_GetSpellName(-1, -1, nullptr) == nullptr);
     EngineConfig_Free();
-    CHECK_EQ_STR(EngineConfig_GetSpellName(0, "original"), "original");
+    CHECK_EQ_STR(EngineConfig_GetSpellName(0, 0, "original"), "original");
+}
+
+// As lang_en does, the config names 10 once for the Easy and Normal
+// cards of a script that names 10, and 12 for its Hard and Lunatic
+// cards; 13 here also has a name of its own.
+TEST(an_unnamed_card_takes_the_name_of_its_scripts_card)
+{
+    M_Load(
+        "{spell_names: {'10': 'Bad Fortune', '12': 'Biorhythm', "
+        "'13': 'Lunatic'}}");
+    CHECK_EQ_STR(EngineConfig_GetSpellName(11, 10, nullptr), "Bad Fortune");
+    CHECK_EQ_STR(EngineConfig_GetSpellName(13, 12, nullptr), "Lunatic");
+    CHECK_EQ_STR(EngineConfig_GetSpellName(12, 12, nullptr), "Biorhythm");
+    CHECK_EQ_STR(EngineConfig_GetSpellName(15, 14, "original"), "original");
+    EngineConfig_Free();
 }
 
 TEST(layout_values_take_their_keys)
