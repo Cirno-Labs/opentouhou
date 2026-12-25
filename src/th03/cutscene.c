@@ -6,9 +6,16 @@
 #include "th03/settings.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/glyphs.h"
 #include "pc98/zun/palette.h"
 
 #include <string.h>
+
+#define CUTSCENE_BOX_LEFT 80
+#define CUTSCENE_BOX_TOP 320
+#define CUTSCENE_BOX_RIGHT 560
+#define CUTSCENE_BOX_BOTTOM 384
+#define CUTSCENE_NAME_LEFT 144
 
 typedef enum {
     CUTSCENE_RUN,
@@ -69,6 +76,14 @@ static const uint16_t m_Masks[4][4] = {
 };
 
 static const CLIP m_Screen = { 0, 0, 639, 399 };
+static const TEXT_GLYPH m_WideCell = { .advance = 16 };
+
+// Returns the cell that the pen moves past for command: the glyph of a
+// glyph command, and a 16-pixel cell for gaiji.
+static const TEXT_GLYPH *M_GetCell(const CUTSCENE_COMMAND *const command)
+{
+    return command->kind == CUTSCENE_GLYPH ? &command->data.glyph : &m_WideCell;
+}
 
 static void M_Snapshot(void)
 {
@@ -92,8 +107,8 @@ static void M_Restore(const uint8_t page)
 
 static void M_ClearText(void)
 {
-    m_Cutscene.x = 80;
-    m_Cutscene.y = 320;
+    m_Cutscene.x = CUTSCENE_BOX_LEFT;
+    m_Cutscene.y = CUTSCENE_BOX_TOP;
     M_Restore(1);
     M_Restore(0);
 }
@@ -134,18 +149,47 @@ static void M_GlyphDelay(const uint16_t keys)
     }
 }
 
-static bool M_Advance(const bool glyph)
+// Returns the width of the word that starts at the command first of
+// script, in pixels: the glyphs that Glyphs_ExtendWord takes, past color
+// changes and delays.
+static int32_t M_GetWordWidth(
+    const CUTSCENE_SCRIPT *const script, const int32_t first)
 {
-    m_Cutscene.x += 16;
-    if (m_Cutscene.x < 560) {
+    int32_t width = 0;
+    for (int32_t i = first; i < script->count; i++) {
+        const CUTSCENE_COMMAND *const command = &script->commands[i];
+        const CUTSCENE_COMMAND_KIND kind = command->kind;
+        if (kind == CUTSCENE_GLYPH) {
+            if (!Glyphs_ExtendWord(&width, M_GetCell(command))) {
+                break;
+            }
+        } else if (kind != CUTSCENE_COLOR && kind != CUTSCENE_DELAY) {
+            break;
+        }
+    }
+    return width;
+}
+
+// Moves the pen past the glyph or gaiji command just drawn, to the next
+// row at the right edge or when the word that follows does not fit before
+// the edge.
+static bool M_Advance(const CUTSCENE_COMMAND *const command)
+{
+    const TEXT_GLYPH *const cell = M_GetCell(command);
+    m_Cutscene.x += cell->advance;
+    const int32_t word = M_GetWordWidth(m_Cutscene.script, m_Cutscene.command);
+    const bool wrap = Glyphs_ShouldWrapAfter(
+        cell, m_Cutscene.x, word, CUTSCENE_NAME_LEFT, CUTSCENE_BOX_RIGHT);
+    if (m_Cutscene.x < CUTSCENE_BOX_RIGHT && !wrap) {
         return false;
     }
     m_Cutscene.y += 16;
-    m_Cutscene.x = 144;
-    if (m_Cutscene.y < 384) {
+    m_Cutscene.x = CUTSCENE_NAME_LEFT;
+    if (m_Cutscene.y < CUTSCENE_BOX_BOTTOM) {
         return false;
     }
     if (!m_Cutscene.fast) {
+        const bool glyph = command->kind == CUTSCENE_GLYPH;
         M_Key(0, glyph ? CUTSCENE_AFTER_GLYPH : CUTSCENE_AFTER_CLEAR);
         return true;
     }
@@ -254,14 +298,14 @@ static void M_Command(
                 &op->data.glyph, 1, m_Cutscene.x, m_Cutscene.y,
                 m_Cutscene.color | (m_Cutscene.weight << 4));
         }
-        if (!M_Advance(true)) {
+        if (!M_Advance(op)) {
             M_GlyphDelay(keys);
         }
         break;
     case CUTSCENE_LINE:
         m_Cutscene.y += 16;
-        m_Cutscene.x = 80;
-        if (m_Cutscene.y < 384) {
+        m_Cutscene.x = CUTSCENE_BOX_LEFT;
+        if (m_Cutscene.y < CUTSCENE_BOX_BOTTOM) {
             break;
         }
         [[fallthrough]];
@@ -345,7 +389,7 @@ static void M_Command(
                 op->data.gaiji[page], 1, m_Cutscene.x, m_Cutscene.y,
                 m_Cutscene.color & 15);
         }
-        M_Advance(false);
+        M_Advance(op);
         break;
     case CUTSCENE_SHAKE:
         m_Cutscene.last = op->value;
@@ -418,8 +462,8 @@ void Cutscene_Begin(const CUTSCENE_SCRIPT *const script)
 {
     memset(&m_Cutscene, 0, sizeof(m_Cutscene));
     m_Cutscene.script = script;
-    m_Cutscene.x = 80;
-    m_Cutscene.y = 320;
+    m_Cutscene.x = CUTSCENE_BOX_LEFT;
+    m_Cutscene.y = CUTSCENE_BOX_TOP;
     m_Cutscene.interval = 1;
     m_Cutscene.color = 15;
     m_Cutscene.weight = 2;
