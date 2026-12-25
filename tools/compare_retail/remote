@@ -218,16 +218,55 @@ def stage_shared(
         'printf "d3d9.enumerateByDisplays = False\\nd3d9.presentInterval = 0\\n" '
         f'> "{win_data}/dxvk.conf"; fi',
     ]
-    for name, src in (("patches", patches), ("thcrap", thcrap)):
-        if src:
-            dst = f"{wsl_win_work}/{name}"
-            lines.append(
-                f'if [ ! -d "{dst}" ]; then rm -rf "{dst}.tmp" && '
-                f'mkdir -p "{dst}.tmp" && tar -C "{src}" -cf - . | '
-                f'tar -C "{dst}.tmp" -xf - --no-same-permissions --no-same-owner '
-                f'&& mv "{dst}.tmp" "{dst}"; fi'
-            )
+    if patches:
+        lines.append(stage_patches(f"{wsl_win_work}/patches", patches))
+    if thcrap:
+        dst = f"{wsl_win_work}/thcrap"
+        lines.append(
+            f'if [ ! -d "{dst}" ]; then rm -rf "{dst}.tmp" && '
+            f'mkdir -p "{dst}.tmp" && tar -C "{thcrap}" -cf - . | '
+            f'tar -C "{dst}.tmp" -xf - --no-same-permissions --no-same-owner '
+            f'&& mv "{dst}.tmp" "{dst}"; fi'
+        )
     return "\n".join(lines)
+
+
+def stage_patches(dst: str, patches: str) -> str:
+    """Returns the shell lines that merge the patches folders of patches,
+    joined with ':', into the one folder dst that Windows reads: each
+    patch, <root>/<repo>/<patch>/ with a patch.js, copied whole from the
+    first folder that has it, as shared/patches.py picks patches. dst is
+    merged again when its list of folders changes. tar copies each patch,
+    as for thcrap: it merges names that differ only in case, such as
+    lang_en's thsd and thSD, where Windows sees one folder, and copes
+    with a read-only mirror."""
+    roots = [root.rstrip("/") for root in patches.split(":") if root]
+    listed = "\\n".join(roots)
+    copies = " ".join(f'"{root}"' for root in roots)
+    tmp = f"{dst}.tmp"
+    want = f'$(printf "{listed}")'
+    # The body runs under the caller's set -e: a failed copy stops it.
+    return "\n".join(
+        [
+            f'if [ "$(cat "{dst}/.roots" 2>/dev/null)" != "{want}" ]; then',
+            f'rm -rf "{tmp}"',
+            f'mkdir -p "{tmp}"',
+            f"for root in {copies}; do",
+            'for patch_js in "$root"/*/*/patch.js; do',
+            'patch="${patch_js%/patch.js}"',
+            'rel="${patch#"$root"/}"',
+            f'[ -f "$patch_js" ] && [ ! -e "{tmp}/$rel" ] || continue',
+            f'mkdir -p "{tmp}/$rel"',
+            f'tar -C "$patch" --mode=u+w -cf - . | tar -C "{tmp}/$rel" -xf - '
+            "--no-same-permissions --no-same-owner",
+            "done",
+            "done",
+            f'printf "{listed}" > "{tmp}/.roots"',
+            f'rm -rf "{dst}"',
+            f'mv "{tmp}" "{dst}"',
+            "fi",
+        ]
+    )
 
 
 def win_path(wsl: str) -> str:
@@ -350,7 +389,10 @@ def main(argv: list[str] | None = None) -> int:
         help="capture-retail: capture current entries again",
     )
     p.add_argument("--timeout", type=int, default=14400)
-    p.add_argument("--patches", help="override wsl_patches_dir from config")
+    p.add_argument(
+        "--patches",
+        help="override wsl_patches_dir from config: folders joined with ':'",
+    )
     p.add_argument("--thcrap", help="override wsl_thcrap_dir from config")
     p.add_argument("--no-sync", action="store_true")
     p.add_argument("--no-build", action="store_true")
@@ -369,9 +411,9 @@ def main(argv: list[str] | None = None) -> int:
     win_py = r["win_python"]
     data_root = r["wsl_data_root"].rstrip("/")
     cases_root = r["wsl_cases_root"].rstrip("/")
-    patches = (
-        args.patches if args.patches is not None else r.get("wsl_patches_dir", "")
-    ).rstrip("/")
+    patches = args.patches
+    if patches is None:
+        patches = r.get("wsl_patches_dir", "")
     thcrap = (
         args.thcrap if args.thcrap is not None else r.get("wsl_thcrap_dir", "")
     ).rstrip("/")
