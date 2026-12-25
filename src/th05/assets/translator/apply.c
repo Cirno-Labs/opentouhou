@@ -20,5 +20,7 @@ RESULT Translator_Apply(
         translation, font, allocator, &assets->music));
     MUST(TranslatorLists_ApplyVerdict(
         translation, font, allocator, assets->verdict.data));
+    MUST(TranslatorLists_ApplyStageTitles(
+        translation, font, allocator, &assets->gameplay));
     return OK;
 }

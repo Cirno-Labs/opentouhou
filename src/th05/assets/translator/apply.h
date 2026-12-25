@@ -25,6 +25,8 @@
 // - music/_music<game>.txt, the music room: a key is "<track>.<line>", a
 //   line of a track's comment.
 // - op/_UDE.TXT, the verdict: a key is the number of a commentary entry.
+// - main/ST0<stage>.STD, the stage scripts: a key is the number of a
+//   title, 0 for the stage's, 1 for its song's and 2 for its boss's song's.
 //
 // Keys count the units of the data file as the game loaded it, so
 // deleting or inserting a unit never shifts the key of another one.

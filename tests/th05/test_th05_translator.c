@@ -302,6 +302,32 @@ TEST(verdict_edits_keep_its_entry_count)
     M_End();
 }
 
+TEST(stage_titles_take_lines_and_deletes)
+{
+    M_Begin();
+    GAMEPLAY_STAGE_ASSETS *const stage = &m_Assets.gameplay.stages[0];
+    stage->script.stage_title = "A";
+    stage->script.stage_song_title = "B";
+    stage->script.boss_song_title = "C";
+    M_Apply(
+        "[main/ST00.STD]\n"
+        "line 2  ABCD\n"
+        "delete 1\n"
+        "after 0\n"
+        "  text D\n"
+        "line 3  past the titles\n");
+    CHECK_EQ_STR(stage->script.stage_title, "A");
+    CHECK_EQ_STR(stage->script.stage_song_title, "");
+    CHECK_EQ_STR(stage->script.boss_song_title, "ABCD");
+    CHECK_EQ_INT(stage->titles.stage.count, 1);
+    CHECK_EQ_INT(stage->titles.stage_song.count, 0);
+    CHECK_EQ_INT(stage->titles.boss_song.count, 4);
+    CHECK_EQ_INT(stage->titles.boss_song_width, 4);
+    M_CheckWarned("a stage title takes no inserts");
+    M_CheckWarned("line 6: line 3 skipped");
+    M_End();
+}
+
 TEST(no_translation_changes_nothing)
 {
     M_Begin();

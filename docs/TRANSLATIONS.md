@@ -67,7 +67,7 @@ The keys of each game, in short:
 | th02 | `<box>.<line>` | entry | `<track>.<line>` | |
 | th03 | span | span | `<track>.<line>` | winner messages: `<message>.<line>` |
 | th04 | `<box>.<line>` | span | `<track>.<line>` | verdict: entry |
-| th05 | `<character>.<box>.<line>` | span | `<track>.<line>` | verdict: entry |
+| th05 | `<character>.<box>.<line>` | span | `<track>.<line>` | verdict, stage titles: entry |
 
 ## Format
 
