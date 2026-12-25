@@ -59,6 +59,11 @@ static uint64_t M_GetWallClock(void)
     return 0;
 }
 
+static int64_t M_GetDate(void)
+{
+    return 0;
+}
+
 static bool M_GetTickRate(float *const out)
 {
     return false;
@@ -172,6 +177,7 @@ const HOST g_NullHost = {
     .get_files = M_GetFiles,
     .get_user_files = M_GetUserFiles,
     .get_wall_clock = M_GetWallClock,
+    .get_date = M_GetDate,
     .get_tick_rate = M_GetTickRate,
     .get_device_input = M_GetDeviceInput,
     .get_bindings = M_GetBindings,

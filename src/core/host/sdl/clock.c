@@ -1,6 +1,7 @@
 #include "core/host/sdl/clock.h"
 
 #include <SDL3/SDL.h>
+#include <time.h>
 
 #define NS_PER_SECOND 1000000000ULL
 #define PERIOD_NS 500000000ULL
@@ -119,4 +120,9 @@ bool SdlHost_GetTickRate(float *const out)
 uint64_t SdlHost_GetWallClock(void)
 {
     return SDL_GetTicksNS() / 1000000;
+}
+
+int64_t SdlHost_GetDate(void)
+{
+    return (int64_t)time(nullptr);
 }

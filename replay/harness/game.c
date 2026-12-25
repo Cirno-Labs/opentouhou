@@ -4,6 +4,13 @@
 
 #include <string.h>
 
+int64_t Game_GetDate(const double frame_rate, const uint64_t frame)
+{
+    const double units = (double)frame * (double)GAME_DATE_UNITS_PER_SECOND;
+    return GAME_DATE_EPOCH * GAME_DATE_UNITS_PER_SECOND
+        + (int64_t)(units / frame_rate);
+}
+
 const char *Game_GetAction(const BINDING *const binding)
 {
     return binding->action != nullptr ? binding->action : binding->name;

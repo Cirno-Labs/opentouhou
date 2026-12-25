@@ -74,6 +74,17 @@ typedef struct {
     bool shows_fps;
 } HARNESS_GAME;
 
+// Gives the date of every run's first frame, 2000-01-01 00:00:00 UTC, in
+// seconds since 1970-01-01 UTC, and the units of Game_GetDate per second.
+#define GAME_DATE_EPOCH INT64_C(946684800)
+#define GAME_DATE_UNITS_PER_SECOND INT64_C(10000000)
+
+// Returns the date at the start of frame, in units of 100 nanoseconds since
+// 1970-01-01 UTC: GAME_DATE_EPOCH plus frame frames of frame_rate. Every
+// backend gives a game this date, so that a replay shows the same dates on
+// each backend and in every run.
+int64_t Game_GetDate(double frame_rate, uint64_t frame);
+
 // Returns the name of the action that binding drives.
 const char *Game_GetAction(const BINDING *binding);
 

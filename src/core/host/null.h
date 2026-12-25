@@ -9,8 +9,9 @@
 #include "core/input.h"
 
 // Gives the game its files, no mods, no input, the schema's default
-// bindings and the windowed mode, no tick rate and a wall clock at 0; mounts
-// no built-in files, adds no fonts and ignores every request but binding ones.
+// bindings and the windowed mode, no tick rate, a wall clock at 0 and the
+// date 1970-01-01 00:00:00 UTC; mounts no built-in files, adds no fonts and
+// ignores every request but binding ones.
 extern const HOST g_NullHost;
 
 // Makes get_files hold data_dir, read-only, as mount_data mounts it, and

@@ -5,6 +5,14 @@ frame for frame. It drives the game with scripted input, samples game
 state after every calc, and takes screenshots on request. Shared code
 knows no game: a game adds one description and one port per backend.
 
+Every run sees the same date and time, on the native and the retail
+backends alike: 2000-01-01 00:00:00 UTC at the first frame, advancing
+with the frames played (`Game_GetDate` in
+[game.h](../replay/harness/game.h)). The time zone is UTC, so the dates
+in score and replay rows match at the same frame on every run. The
+PC-98 games take the date that a case records; under DOSBox, a case
+that records none sees the emulator's date.
+
 ## Running
 
 `tools/harness capture` runs a game with an input script or a person's

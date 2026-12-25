@@ -87,3 +87,7 @@ bool SdlHost_GetTickRate(float *out);
 // Returns the wall clock in milliseconds, from an unspecified start, for
 // play-time statistics; a game's simulation and RNG never read it.
 uint64_t SdlHost_GetWallClock(void);
+
+// Returns the date and time, in seconds since 1970-01-01 UTC, as time()
+// does.
+int64_t SdlHost_GetDate(void);

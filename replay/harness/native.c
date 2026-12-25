@@ -1,3 +1,8 @@
+#ifndef _WIN32
+    // Declares setenv and tzset under -std=c23.
+    #define _POSIX_C_SOURCE 200809L
+#endif
+
 #include "replay/harness/native.h"
 
 #include "replay/harness/draw_dump.h"
@@ -22,7 +27,9 @@
 #include <SDL3/SDL_main.h>
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #define M_ARENA_SIZE (1024 * 1024)
 
@@ -131,6 +138,26 @@ static uint64_t M_GetWallClock(void)
 {
     const double frame_rate = m_Native->port->port.game->frame_rate;
     return (uint64_t)ceil((double)m_Native->frame * 1000.0 / frame_rate);
+}
+
+static int64_t M_GetDate(void)
+{
+    const double frame_rate = m_Native->port->port.game->frame_rate;
+    return Game_GetDate(frame_rate, m_Native->frame)
+        / GAME_DATE_UNITS_PER_SECOND;
+}
+
+// Makes localtime give UTC, as the retail backend's time zone, so that a
+// date breaks down the same on every machine.
+static void M_UseUtc(void)
+{
+#ifdef _WIN32
+    _putenv("TZ=UTC0");
+    _tzset();
+#else
+    setenv("TZ", "UTC0", 1);
+    tzset();
+#endif
 }
 
 static RESULT M_MapButtons(M_NATIVE *const native)
@@ -262,9 +289,11 @@ static RESULT M_Start(M_NATIVE *const native)
     m_Host = g_NullHost;
     m_Host.get_tick_rate = M_GetTickRate;
     m_Host.get_wall_clock = M_GetWallClock;
+    m_Host.get_date = M_GetDate;
     m_Host.get_pad_press = M_GetPadPress;
     m_Host.get_key_press = M_GetKeyPress;
     Host_Use(&m_Host);
+    M_UseUtc();
     MUST(NullHost_OpenFiles(nullptr, nullptr));
     MUST(SdlHost_MountData(
         Host_GetFiles(), run->game_dir,
