@@ -6,6 +6,7 @@
 #include "th04/strings.h"
 
 #include "core/base/assert.h"
+#include "pc98/translator/pi.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/pi.h"
 
@@ -28,6 +29,7 @@ RESULT SelectAssets_Load(
     memset(out, 0, sizeof(*out));
     SELECT_ASSETS assets = {};
     MUST(Pi_LoadFile(files, "op/slb1.pi", allocator, &assets.background));
+    TranslatorPi_Edits("op/slb1.pi", &assets.background);
     FAIL_IF(
         assets.background.width != VIDEO_WIDTH
             || assets.background.height != VIDEO_HEIGHT,

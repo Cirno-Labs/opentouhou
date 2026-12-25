@@ -5,6 +5,7 @@
 #include "th04/display/video.h"
 
 #include "core/base/assert.h"
+#include "pc98/translator/pi.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/pi.h"
 
@@ -22,12 +23,14 @@ RESULT TitleAssets_Load(
     TITLE_ASSETS assets = {};
     for (size_t i = 0; i < ARRAY_SIZE(m_SlideNames); i++) {
         MUST(Pi_LoadFile(files, m_SlideNames[i], allocator, &assets.slides[i]));
+        TranslatorPi_Edits(m_SlideNames[i], &assets.slides[i]);
         FAIL_IF(
             assets.slides[i].width != VIDEO_WIDTH
                 || assets.slides[i].height != 108,
             "Title slide must be 640 by 108: %s", m_SlideNames[i]);
     }
     MUST(Pi_LoadFile(files, "op/op1.pi", allocator, &assets.background));
+    TranslatorPi_Edits("op/op1.pi", &assets.background);
     FAIL_IF(
         assets.background.width != VIDEO_WIDTH
             || assets.background.height != VIDEO_HEIGHT,

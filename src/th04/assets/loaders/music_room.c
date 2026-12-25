@@ -8,6 +8,7 @@
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
+#include "pc98/translator/pi.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/pi.h"
 #include "pc98/zun/random.h"
@@ -69,6 +70,7 @@ RESULT MusicRoomAssets_Load(
     memset(out, 0, sizeof(*out));
     MUSIC_ROOM_ASSETS assets = {};
     MUST(Pi_LoadFile(files, "op/music.pi", allocator, &assets.background));
+    TranslatorPi_Edits("op/music.pi", &assets.background);
     FAIL_IF(
         assets.background.width != VIDEO_WIDTH
             || assets.background.height != VIDEO_HEIGHT,

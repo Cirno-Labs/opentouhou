@@ -8,6 +8,7 @@
 #include "core/base/array.h"
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
+#include "pc98/translator/pi.h"
 #include "pc98/zun/glyphs.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/pi.h"
@@ -267,6 +268,7 @@ static RESULT M_Opcode(CUT_LOADER *const loader, CUT_COMMAND *const command)
                 snprintf(path, sizeof(path), "op/%s", command->name);
                 MUST(Pi_LoadFile(
                     loader->files, path, loader->allocator, &command->picture));
+                TranslatorPi_Edits(path, &command->picture);
                 FAIL_IF(
                     command->picture.width > VIDEO_WIDTH
                         || command->picture.height > VIDEO_HEIGHT,

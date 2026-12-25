@@ -21,6 +21,7 @@
 
 #include "core/base/assert.h"
 #include "core/base/utils.h"
+#include "pc98/translator/bfnt.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
@@ -127,6 +128,7 @@ static RESULT M_Load(
     RESULT result = Bfnt_Load(&reader, &g_HeapAllocator, &gaiji);
     Reader_Close(&reader);
     MUST(result);
+    TranslatorBfnt_Edits("main/GAMEFT.BFT", &gaiji, nullptr);
     result = FontAssets_LoadGaiji(&gaiji, out->gaiji);
     Bfnt_Free(&gaiji);
     MUST(result);
@@ -140,6 +142,7 @@ static RESULT M_Load(
             out->eyes[i].width != 384 || out->eyes[i].height != 176
                 || out->eyes[i].count != 1 || out->eyes[i].layout != CDG_COLORS,
             "Invalid MAIN eye geometry or layout");
+        SpriteAssets_PasteCdg(m_EyePaths[i], &out->eyes[i], out->eye_palette);
     }
     for (size_t i = 0; i < ARRAY_SIZE(out->heroes); i++) {
         MUST(M_LoadPatterns(

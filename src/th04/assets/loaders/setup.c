@@ -5,6 +5,7 @@
 #include "th04/strings.h"
 
 #include "core/base/assert.h"
+#include "pc98/translator/pi.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/pi.h"
 
@@ -60,6 +61,7 @@ RESULT SetupAssets_Load(
     memset(out, 0, sizeof(*out));
     SETUP_ASSETS assets = {};
     MUST(Pi_LoadFile(files, "op/ms.pi", allocator, &assets.picture));
+    TranslatorPi_Edits("op/ms.pi", &assets.picture);
     FAIL_IF(
         assets.picture.width != VIDEO_WIDTH
             || assets.picture.height != VIDEO_HEIGHT,

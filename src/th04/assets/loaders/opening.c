@@ -6,6 +6,7 @@
 #include "th04/session.h"
 
 #include "core/base/assert.h"
+#include "pc98/translator/bfnt.h"
 #include "pc98/zun/math16.h"
 #include "pc98/zun/palette.h"
 
@@ -32,6 +33,7 @@ RESULT OpeningAssets_Load(
     assets.font = font;
     BFNT gaiji = {};
     MUST(M_LoadBank(files, "op/gameft.bft", allocator, &gaiji));
+    TranslatorBfnt_Edits("op/gameft.bft", &gaiji, nullptr);
     MUST(FontAssets_LoadGaiji(&gaiji, assets.gaiji));
     if (!session->options.setup_complete) {
         MUST(SetupAssets_Load(files, font, allocator, &assets.setup));

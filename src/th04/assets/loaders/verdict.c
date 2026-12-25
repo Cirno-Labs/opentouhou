@@ -6,6 +6,7 @@
 
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
+#include "pc98/translator/pi.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/pi.h"
 #include "pc98/zun/random.h"
@@ -31,6 +32,7 @@ static RESULT M_Load(
     VERDICT_DATA *const data = Allocator_AllocZ(allocator, sizeof(*data));
     out->data = data;
     MUST(Pi_LoadFile(files, "op/UDE.PI", allocator, &data->picture));
+    TranslatorPi_Edits("op/UDE.PI", &data->picture);
     FAIL_IF(
         data->picture.width != VIDEO_WIDTH
             || data->picture.height != VIDEO_HEIGHT,

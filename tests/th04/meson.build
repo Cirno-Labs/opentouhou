@@ -63,7 +63,7 @@ th04_tests = [
   {'name': 'audio', 'host': false, 'sources': ['sound.c'], 'fakes': ['audio_output']},
   {'name': 'audio_live', 'host': false, 'sources': th04_audio_live_sources, 'deps': ['sdl3']},
   {'name': 'archives', 'host': false, 'sources': ['../../src/core/host/sdl/data.c'], 'libs': ['zip_builder_lib', 'hdi_builder_lib'], 'env': {'TEST_DIR': tests_tmp / 'th04' / 'archives'}},
-  {'name': 'images', 'host': false},
+  {'name': 'images', 'host': false, 'libs': ['test_image_edit_lib'], 'env': {'TEST_DIR': tests_tmp / 'th04' / 'images'}},
 ]
 
 # Each test's sources beyond its own compile once, into
