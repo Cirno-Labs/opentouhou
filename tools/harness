@@ -15,8 +15,9 @@ last as long as the native backend's and the game's work take no emulated
 time; the case keeps it in [backend] and replays so by itself.
 --mods IDS, or a script's `backend mods IDS` line, loads thcrap patches,
 such as lang_en, with their dependencies above the game's files, from the
-patches folder that --patches or $OPENTOUHOU_PATCHES gives
-(DIR/<repo>/<patch>/). The case keeps the full ids in [backend], and every
+patches folders that --patches or $OPENTOUHOU_PATCHES gives
+(DIR/<repo>/<patch>/, several folders joined as in PATH, the first that
+has a patch winning). The case keeps the full ids in [backend], and every
 replay loads them and needs --patches: the native backend with its own mod
 loader, the retail backend by injecting thcrap from the folder that
 --thcrap gives.
@@ -30,8 +31,10 @@ case.
 """
 
 import argparse
+import atexit
 import configparser
 import contextlib
+import functools
 import io
 import json
 import os
@@ -50,6 +53,7 @@ REPO_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_DIR / "tools"))
 
 from shared import stamps  # noqa: E402
+from shared.patches import patch_dirs, patch_roots  # noqa: E402
 
 BACKENDS = ("native", "retail", "dosbox")
 DOSBOX_IMAGE = "opentouhou-dosbox-x"
@@ -246,13 +250,10 @@ def start(
     return subprocess.run(command, env=env).returncode
 
 
-def installed_patches(root: Path) -> list[str]:
-    """Returns the ids, <repo>/<patch>, of the patches in root, in byte
+def installed_patches(roots: list[Path]) -> list[str]:
+    """Returns the ids, <repo>/<patch>, of the patches in roots, in byte
     order."""
-    return sorted(
-        f"{patch_js.parent.parent.name}/{patch_js.parent.name}"
-        for patch_js in root.glob("*/*/patch.js")
-    )
+    return sorted(patch_dirs(roots))
 
 
 def resolve_patch(installed: list[str], name: str, repo: str = "") -> str:
@@ -273,24 +274,25 @@ def resolve_patch(installed: list[str], name: str, repo: str = "") -> str:
 
 def resolve_mods(args: argparse.Namespace, mods: str) -> str:
     """Returns mods, patch names separated by commas, as full ids."""
-    if args.patches is None:
+    if not args.patches:
         raise SystemExit(f"harness: the mods {mods} need --patches")
     installed = installed_patches(args.patches)
     return ",".join(resolve_patch(installed, name) for name in mods.split(","))
 
 
-def load_order(root: Path, mods: str) -> list[str]:
+def load_order(roots: list[Path], mods: str) -> list[str]:
     """Returns the patches that mods load, with their dependencies, in the
     order that they apply: each after its dependencies, ties in byte order
     of the ids, as thcrap/patch/select.h orders one chosen language."""
-    installed = installed_patches(root)
+    dirs = patch_dirs(roots)
+    installed = sorted(dirs)
     needs: dict[str, list[str]] = {}
     pending = mods.split(",")
     while pending:
         patch_id = pending.pop()
         if patch_id in needs:
             continue
-        patch_js = json.loads((root / patch_id / "patch.js").read_text("utf-8"))
+        patch_js = json.loads((dirs[patch_id] / "patch.js").read_text("utf-8"))
         repo = patch_id.split("/")[0]
         needs[patch_id] = [
             resolve_patch(installed, name, repo)
@@ -321,20 +323,44 @@ def script_mods(script: Path | None) -> str | None:
     return None
 
 
+@functools.cache
+def merged_patches(roots: tuple[Path, ...]) -> Path:
+    """Returns one patches folder that holds the patches of roots: the only
+    root, or a new temporary folder that holds each patch, as a link to
+    the first root that has it or, where links are not allowed, a copy.
+    The backend programs take one folder; the harness makes it once and
+    removes it when it exits."""
+    if len(roots) == 1:
+        return roots[0]
+    merged = Path(tempfile.mkdtemp(prefix="harness-patches-"))
+    atexit.register(shutil.rmtree, merged, True)
+    for patch_id, patch_dir in patch_dirs(list(roots)).items():
+        link = merged / patch_id
+        link.parent.mkdir(exist_ok=True)
+        try:
+            link.symlink_to(patch_dir.resolve(), target_is_directory=True)
+        except OSError:
+            # Windows allows links only in developer mode or as admin.
+            shutil.copytree(patch_dir, link)
+    return merged
+
+
 def mods_argv(args: argparse.Namespace, mods: str | None, out: Path) -> list[str]:
     """Returns the options of a run with mods, full ids, and writes the
     thcrap run configuration of a retail run into out."""
     argv = []
-    if args.patches is not None:
-        argv += ["--patches", program_path(args, args.patches)]
+    if args.patches:
+        merged = merged_patches(tuple(args.patches))
+        argv += ["--patches", program_path(args, merged)]
     if not mods or args.backend != "retail":
         return argv
-    if args.patches is None:
+    if not args.patches:
         raise SystemExit(f"harness: the mods {mods} need --patches")
     if args.thcrap is None:
         raise SystemExit(f"harness: the mods {mods} need --thcrap on retail")
+    dirs = patch_dirs(args.patches)
     archives = [
-        {"archive": program_path(args, args.patches / patch_id) + "\\"}
+        {"archive": program_path(args, dirs[patch_id]) + "\\"}
         for patch_id in load_order(args.patches, mods)
     ]
     config = {"console": False, "dat_dump": False, "patches": archives}
@@ -621,7 +647,8 @@ def check_cases(args: argparse.Namespace) -> int:
                 args.backend,
             ]
             cmd += [] if args.draw else ["--headless"]
-            cmd += ["--patches", str(args.patches)] if args.patches else []
+            if args.patches:
+                cmd += ["--patches", os.pathsep.join(map(str, args.patches))]
             if args.thcrap is not None:
                 cmd += ["--thcrap", str(args.thcrap)]
             proc = subprocess.run(
@@ -733,8 +760,8 @@ def capture_batch(args: argparse.Namespace) -> int:
         ]
         if args.headless or source.suffix == ".rpy":
             cmd.append("--headless")
-        if args.patches is not None:
-            cmd += ["--patches", str(args.patches)]
+        if args.patches:
+            cmd += ["--patches", os.pathsep.join(map(str, args.patches))]
         if args.thcrap is not None:
             cmd += ["--thcrap", str(args.thcrap)]
         with open(log, "w") as stream:
@@ -983,9 +1010,10 @@ def add_backend(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--patches",
-        type=Path,
+        type=patch_roots,
         default=os.environ.get("OPENTOUHOU_PATCHES"),
-        help="the folder of the mods' thcrap patches, DIR/<repo>/<patch>/ "
+        help="the folders of the mods' thcrap patches, DIR/<repo>/<patch>/, "
+        "joined as in PATH, the first that has a patch winning "
         "(default: $OPENTOUHOU_PATCHES)",
     )
     parser.add_argument(
