@@ -5,6 +5,7 @@ import importlib.machinery
 import importlib.util
 import io
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -252,8 +253,10 @@ class HarnessTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             harness.main(argv)
 
-    def write_patch(self, patch_id: str, dependencies: list[str]) -> None:
-        patch = self.dir / "patches" / patch_id
+    def write_patch(
+        self, patch_id: str, dependencies: list[str], root: str = "patches"
+    ) -> None:
+        patch = self.dir / root / patch_id
         patch.mkdir(parents=True)
         (patch / "patch.js").write_text(json.dumps({"dependencies": dependencies}))
 
@@ -263,7 +266,7 @@ class HarnessTest(unittest.TestCase):
         self.write_patch("nmlgc/script_latin", ["base_tsa"])
         self.write_patch("a/base_tsa", [])
         self.write_patch("a/lang_de", [])
-        patches = self.dir / "patches"
+        patches = [self.dir / "patches"]
         installed = harness.installed_patches(patches)
         self.assertEqual(harness.resolve_patch(installed, "lang_en"), "thpatch/lang_en")
         self.assertEqual(harness.resolve_patch(installed, "base_tsa"), "a/base_tsa")
@@ -273,6 +276,36 @@ class HarnessTest(unittest.TestCase):
         )
         with self.assertRaises(SystemExit):
             harness.resolve_patch(installed, "lang_fr")
+
+    def test_patches_come_from_the_first_folder_that_has_them(self) -> None:
+        self.write_patch("opentouhou/fix", ["nmlgc/base_tsa"], root="cases")
+        self.write_patch("nmlgc/base_tsa", [], root="cases")
+        (self.dir / "cases/nmlgc/base_tsa/extra.js").write_text("{}")
+        self.write_patch("nmlgc/base_tsa", [])
+        self.write_patch("thpatch/lang_en", ["nmlgc/base_tsa"])
+        roots = harness.patch_roots(
+            os.pathsep.join([str(self.dir / "patches"), "", str(self.dir / "cases")])
+        )
+        self.assertEqual(roots, [self.dir / "patches", self.dir / "cases"])
+        dirs = harness.patch_dirs(roots)
+        self.assertEqual(dirs["nmlgc/base_tsa"], self.dir / "patches/nmlgc/base_tsa")
+        self.assertEqual(dirs["opentouhou/fix"], self.dir / "cases/opentouhou/fix")
+        self.assertEqual(
+            harness.load_order(roots, "opentouhou/fix,thpatch/lang_en"),
+            ["nmlgc/base_tsa", "opentouhou/fix", "thpatch/lang_en"],
+        )
+        self.assertEqual(harness.merged_patches(tuple(roots[:1])), roots[0])
+        merged = harness.merged_patches(tuple(roots))
+        self.assertEqual(harness.installed_patches([merged]), sorted(dirs))
+        for patch_id, patch_dir in dirs.items():
+            self.assertEqual((merged / patch_id).resolve(), patch_dir.resolve())
+        self.assertFalse((merged / "nmlgc/base_tsa/extra.js").exists())
+        self.assertIs(harness.merged_patches(tuple(roots)), merged)
+        with mock.patch.object(Path, "symlink_to", side_effect=OSError):
+            copied = harness.merged_patches.__wrapped__(tuple(roots))
+        self.assertEqual(harness.installed_patches([copied]), sorted(dirs))
+        self.assertFalse((copied / "nmlgc/base_tsa").is_symlink())
+        self.assertFalse((copied / "nmlgc/base_tsa/extra.js").exists())
 
     def test_a_retail_replay_with_mods_gets_a_thcrap_configuration(self) -> None:
         self.write_patch("thpatch/lang_en", ["nmlgc/base_tsa"])
