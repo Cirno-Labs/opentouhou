@@ -655,7 +655,7 @@ TEST(a_hit_leaves_8_frames_before_the_death)
 }
 
 // Kills the player of a new run of stage 1, in a replay or not, and
-// returns the stage's tips in *count.
+// returns the stage's record in *count.
 static const HINT_TIP *M_DieInStage(const bool in_replay, int32_t *count)
 {
     M_Setup("death_caution", 40);
@@ -667,7 +667,7 @@ static const HINT_TIP *M_DieInStage(const bool in_replay, int32_t *count)
     Player_CheckHit(g_Player->pos, size);
     M_Run((BUTTONS_SAMPLE) {}, 9);
     CHECK_EQ_INT(g_Player->state, PLAYER_DYING);
-    return Hint_GetTips(1, count);
+    return Hint_GetRecords(1, count);
 }
 
 TEST(a_death_adds_a_caution_tip_where_the_player_died)
