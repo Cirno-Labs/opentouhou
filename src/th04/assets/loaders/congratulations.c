@@ -4,6 +4,7 @@
 #include "th04/display/video.h"
 
 #include "core/base/assert.h"
+#include "pc98/translator/pi.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/pi.h"
 
@@ -23,6 +24,7 @@ static RESULT M_Load(
             snprintf(path, sizeof(path), "op/CONG%zu%zu.PI", character, rank);
             PI_IMAGE *const picture = &data->pictures[character][rank];
             MUST(Pi_LoadFile(files, path, allocator, picture));
+            TranslatorPi_Edits(path, picture);
             FAIL_IF(
                 picture->width != VIDEO_WIDTH
                     || picture->height != VIDEO_HEIGHT,

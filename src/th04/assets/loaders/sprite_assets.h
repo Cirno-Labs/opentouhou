@@ -44,6 +44,14 @@ typedef struct {
 RESULT SpriteAssets_LoadCdg(
     READER *reader, const ALLOCATOR *allocator, SPRITE_BANK *out);
 
+// Pastes the image edits of the section named path onto bank, which a
+// loader has just decoded from path and draws with palette, as
+// TranslatorCdg_Edits does. An opaque pixel sets mask and takes the nearest
+// color, or color 0 on a CDG_ALPHA bank; on a bank with a mask, a
+// transparent pixel unsets mask and takes color 0.
+void SpriteAssets_PasteCdg(
+    const char *path, SPRITE_BANK *bank, const GFX_COLOR palette[16]);
+
 // Decodes MPN tiles into count images of 16 by 16 indices and expands the
 // high nibble of each palette channel. Allows trailing bytes.
 RESULT SpriteAssets_LoadTiles(

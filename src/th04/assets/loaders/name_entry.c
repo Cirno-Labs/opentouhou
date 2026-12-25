@@ -8,6 +8,7 @@
 #include "th04/strings.h"
 
 #include "core/base/assert.h"
+#include "pc98/translator/pi.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/pi.h"
 
@@ -18,6 +19,7 @@ static RESULT M_Load(
     const ALLOCATOR *const allocator, NAME_ENTRY_ASSETS *const out)
 {
     MUST(Pi_LoadFile(files, "op/HI01.PI", allocator, &out->background));
+    TranslatorPi_Edits("op/HI01.PI", &out->background);
     FAIL_IF(
         out->background.width != VIDEO_WIDTH
             || out->background.height != VIDEO_HEIGHT,

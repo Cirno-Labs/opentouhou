@@ -6,6 +6,7 @@
 #include "th04/display/video.h"
 
 #include "core/base/assert.h"
+#include "pc98/translator/pi.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/pi.h"
 
@@ -22,6 +23,7 @@ static RESULT M_Load(
         char path[32];
         snprintf(path, sizeof(path), "op/SFF%zu.PI", i + 1);
         MUST(Pi_LoadFile(files, path, allocator, &data->backgrounds[i]));
+        TranslatorPi_Edits(path, &data->backgrounds[i]);
         FAIL_IF(
             data->backgrounds[i].width != VIDEO_WIDTH
                 || data->backgrounds[i].height != VIDEO_HEIGHT,
@@ -46,6 +48,9 @@ static RESULT M_Load(
                     || (member == 0 && bank->layout != CDG_ALPHA_COLORS)
                     || bank->layout == CDG_ALPHA,
                 "Invalid staff sprite: %s", path);
+            const PI_IMAGE *const background =
+                &data->backgrounds[i < 3 ? 0 : 1];
+            SpriteAssets_PasteCdg(path, bank, background->palette);
         }
     }
     return OK;
