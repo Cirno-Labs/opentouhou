@@ -79,6 +79,7 @@ pc98_vsync_lib = static_library(
 
 pc98_translator_lib = static_library(
   'pc98_translator',
+  'translator/bfnt.c',
   'translator/image.c',
   'translator/pi.c',
   implicit_include_directories: false,
