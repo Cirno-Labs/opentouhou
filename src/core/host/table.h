@@ -25,6 +25,10 @@ typedef struct {
     // Returns the wall clock in milliseconds, from an unspecified start,
     // for play-time statistics; a game's simulation and RNG never read it.
     uint64_t (*get_wall_clock)(void);
+    // Returns the date and time, in seconds since 1970-01-01 UTC, as time()
+    // does. A replay host returns a fixed date that advances with the ticks
+    // played, so replays show the same dates every run.
+    int64_t (*get_date)(void);
     // Returns whether the host measured the tick rate since the tick
     // before, and writes the rate, in ticks per second, into out. Only the
     // first tick after a measurement sees it. The rate is HOST_TICK_RATE at
@@ -90,6 +94,7 @@ void Host_Use(const HOST *host);
     X(VFS *, GetFiles, get_files, (), ())                                      \
     X(VFS *, GetUserFiles, get_user_files, (), ())                             \
     X(uint64_t, GetWallClock, get_wall_clock, (), ())                          \
+    X(int64_t, GetDate, get_date, (), ())                                      \
     X(bool, GetTickRate, get_tick_rate, (float *out), (out))                   \
     X(size_t, GetBindings, get_bindings,                                       \
       (int32_t player, size_t action, INPUT_BINDING *out, size_t capacity),    \

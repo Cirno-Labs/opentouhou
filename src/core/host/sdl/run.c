@@ -310,6 +310,7 @@ const HOST g_SdlHost = {
     .get_files = SdlHost_GetFiles,
     .get_user_files = SdlHost_GetUserFiles,
     .get_wall_clock = SdlHost_GetWallClock,
+    .get_date = SdlHost_GetDate,
     .get_tick_rate = SdlHost_GetTickRate,
     .get_device_input = SdlHost_GetDeviceInput,
     .get_bindings = SdlHost_GetBindings,
