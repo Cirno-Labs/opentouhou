@@ -177,6 +177,9 @@ static RESULT M_Start(
         .hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE),
         .hStdError = GetStdHandle(STD_ERROR_HANDLE),
     };
+    // Leaves the game's C runtime the time zone of GetTimeZoneInformation,
+    // which GAMEretail.dll sets to UTC; TZ would override it.
+    SetEnvironmentVariableW(L"TZ", nullptr);
     const bool started = CreateProcessW(
         exe_w, line, nullptr, nullptr, TRUE, CREATE_SUSPENDED, nullptr,
         M_Wide(arena, run->game_dir), &startup, out);
