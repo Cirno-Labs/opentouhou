@@ -330,13 +330,15 @@ static void M_Draw(void)
     Ascii_SetShadow(false);
 }
 
-// Removes the frame of ascii.anm when the scene ends for the game, as
-// the original's title does as it ends; a scene that returns to the title
-// lets the frame's own interrupt play out.
+// Sends the frame of ascii.anm its interrupt 1 when the scene ends for
+// the game, as the original's title does as it ends (0x0042CB60): the
+// frame's leaves fade out over the loading screen. A scene that returns
+// to the title has sent it already.
 static void M_End(const SCENE next)
 {
     if (next != SCENE_NONE) {
-        Anm_Remove(&m_Replays.ascii_frame);
+        Anm_Interrupt(m_Replays.ascii_frame, 1);
+        m_Replays.ascii_frame = 0;
     }
 }
 
