@@ -45,6 +45,11 @@ extern const GUI_DRAW *const g_GuiDraw;
 // its marks, its marker and its timer.
 RESULT Gui_RegisterDraw(void);
 
+// Draws the faith gauge, as long as calcs are left on it: its shadow from
+// at, in shadow_color, and a pixel above and left of it the bar, in
+// bar_color, both two pixels high.
+void Gui_DrawFaithGauge(VEC2 at, uint32_t shadow_color, uint32_t bar_color);
+
 // Removes the draw element.
 void Gui_RemoveDraw(void);
 

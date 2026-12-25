@@ -31,6 +31,7 @@
 #define M_POWER_PER_UNIT 20 // a whole power, 1.00 on screen
 // Sets the width of the faith gauge per calc left on it.
 #define M_FAITH_GAUGE_SCALE 0.2923077f
+#define M_FAITH_GAUGE_HEIGHT 2.0f
 #define M_BOSS_GAUGE_WIDTH 342.0f
 #define M_MARKER_Y 480.0f
 
@@ -130,20 +131,28 @@ static void M_Draw(ANM_VM *const vm)
     Anm_DrawSprite(vm, Render_GetDraw());
 }
 
-// Draws the faith gauge as a white bar over its black shadow, in the
-// alpha of the faith row.
-static void M_DrawFaithGauge(void)
+void Gui_DrawFaithGauge(
+    const VEC2 at, const uint32_t shadow_color, const uint32_t bar_color)
 {
     const int32_t calcs = g_Session->faith.gauge.current;
     if (calcs == 0) {
         return;
     }
+    const float right = (float)calcs * M_FAITH_GAUGE_SCALE + at.x;
+    const VEC2 shadow = { right, at.y + M_FAITH_GAUGE_HEIGHT };
+    Anm_DrawBox(at, shadow, shadow_color);
+    const VEC2 bar_at = { at.x - 1.0f, at.y - 1.0f };
+    const VEC2 bar = { right - 1.0f, shadow.y - 1.0f };
+    Anm_DrawBox(bar_at, bar, bar_color);
+}
+
+// Draws the faith gauge under the play area, in the alpha of the faith
+// row.
+static void M_DrawFaithGauge(void)
+{
     const uint32_t alpha = m_Draw.faith.label.color & 0xff000000u;
-    const float right = (float)calcs * M_FAITH_GAUGE_SCALE + 51.0f;
-    const VEC2 shadow = { right, 463.0f };
-    Anm_DrawBox((VEC2) { 51.0f, 461.0f }, shadow, alpha);
-    const VEC2 bar = { right - 1.0f, 462.0f };
-    Anm_DrawBox((VEC2) { 50.0f, 460.0f }, bar, alpha | 0xffffffu);
+    const VEC2 at = { 51.0f, 461.0f };
+    Gui_DrawFaithGauge(at, alpha, alpha | 0xffffffu);
 }
 
 // Draws the boss's life gauge as a white bar over its black shadow, and

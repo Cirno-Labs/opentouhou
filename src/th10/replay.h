@@ -45,6 +45,10 @@ typedef struct {
     int32_t fps_count;
 } REPLAY_STAGE;
 
+// Draws the faith gauge by the player too: a flag of the original's
+// configuration, which the port's own configuration lacks.
+#define REPLAY_CONFIG_PLAYER_FAITH_GAUGE 0x80u
+
 // Holds a replay file as read, or as Replay_Save writes it.
 typedef struct {
     // Holds the bytes of the plain header between the version and the
@@ -62,6 +66,9 @@ typedef struct {
     // once the run cleared the game.
     int32_t last_stage;
     int32_t continues;
+    // Holds the flags of the configuration that the replay was recorded
+    // with, among them REPLAY_CONFIG_PLAYER_FAITH_GAUGE.
+    uint32_t config_flags;
     // Holds the unpacked body: the summary and the stage records.
     uint8_t *body;
     size_t body_size;
@@ -161,6 +168,13 @@ void Replay_PutStage(const REPLAY_FILE *file);
 // Returns whether playback played every input of its stage; false without
 // playback.
 bool Replay_HasPlayedStage(void);
+
+// Returns whether the configuration that the played replay was recorded
+// with draws the faith gauge by the player: the stage that starts
+// playback takes the replay's configuration in place of the game's
+// (0x00429264), and the later stages take the game's back. False without
+// playback.
+bool Replay_ShowsPlayerFaithGauge(void);
 
 // Writes the recording to writer with info, the session's score and, in
 // each stage, its inputs. As the original does, each save adds the

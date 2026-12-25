@@ -16,6 +16,7 @@
 #include "th10/player/shots.h"
 #include "th10/playfield.h"
 #include "th10/render.h"
+#include "th10/replay.h"
 #include "th10/session.h"
 #include "th10/sound.h"
 #include "th10/spell_card.h"
@@ -34,6 +35,9 @@
 #define M_DRAW_PRIORITY 22
 #define M_BOX_DEPTH 5.0f
 #define M_GRAZE_REACH 24.0f
+// Places the faith gauge's shadow from the player's screen position.
+#define M_FAITH_GAUGE_OFFSET_X (-15.0f)
+#define M_FAITH_GAUGE_OFFSET_Y (-23.0f)
 // The play area that the player's position stays in, in hundredths.
 #define M_MIN_X (-18400)
 #define M_MAX_X 18400
@@ -529,12 +533,29 @@ static CHAIN_STATUS M_Calc(void *const arg)
     return CHAIN_CONTINUE;
 }
 
+// Draws the faith gauge over the player as the one under the play area,
+// a white bar over its half black shadow, while the GUI shows it
+// (0x00426360). Only a replay recorded with the configuration flag draws
+// it.
+static void M_DrawFaithGauge(const PLAYER *const player)
+{
+    if (!Replay_ShowsPlayerFaithGauge() || !Gui_ShowsPlayerGauge()) {
+        return;
+    }
+    const VEC2 at = {
+        floorf(player->vm.pos.x + M_FAITH_GAUGE_OFFSET_X),
+        floorf(player->vm.pos.y + M_FAITH_GAUGE_OFFSET_Y),
+    };
+    Gui_DrawFaithGauge(at, COLOR_ARGB(0x80, 0, 0, 0), COLOR_WHITE);
+}
+
 static CHAIN_STATUS M_Draw(void *const arg)
 {
     PLAYER *const player = &m_Player;
     if (player->state != PLAYER_DYING) {
         player->vm.pos = Playfield_ToScreen(player->pos);
         Anm_DrawSprite(&player->vm, Render_GetDraw());
+        M_DrawFaithGauge(player);
     }
     return CHAIN_CONTINUE;
 }
