@@ -887,6 +887,25 @@ def write_mirror(args: argparse.Namespace) -> int:
     return 0
 
 
+def stage_pin(args: argparse.Namespace) -> int:
+    """Writes a thpatch-mirror.txt for a copy of the pinned patches, such
+    as one staged on a drive that merges names that differ only in case:
+    the commit of the pin args.pin, with each pinned patch's hash as
+    --patches finds it. Check the patches against the pin before copying
+    them; this only lets the copy pass the check of each run."""
+    if not args.patches:
+        raise SystemExit("harness: stage-pin needs --patches")
+    pin = read_mirror(args.pin)
+    dirs = patch_dirs(args.patches)
+    hashes = {
+        patch_id: patch_hash(dirs[patch_id])
+        for patch_id in pin.hashes
+        if patch_id in dirs
+    }
+    args.out.write_text(format_mirror(Mirror(pin.commit, hashes)), "utf-8")
+    return 0
+
+
 def read_manifest(case: Path) -> configparser.ConfigParser:
     manifest = configparser.ConfigParser(inline_comment_prefixes=(";", "#"))
     with zipfile.ZipFile(case) as archive:
@@ -1292,6 +1311,16 @@ def main(argv: list[str] | None = None) -> int:
     add_patches(check_patches_parser)
     add_mirror(check_patches_parser)
     check_patches_parser.set_defaults(run=check_patches)
+
+    stage_pin_parser = verbs.add_parser(
+        "stage-pin", help=f"write the {MIRROR_FILE} of a copy of the patches"
+    )
+    stage_pin_parser.add_argument("pin", type=Path, help=f"the cases' {MIRROR_FILE}")
+    add_patches(stage_pin_parser)
+    stage_pin_parser.add_argument(
+        "--out", type=Path, required=True, help="the file to write"
+    )
+    stage_pin_parser.set_defaults(run=stage_pin)
 
     mirror_parser = verbs.add_parser(
         "thpatch-mirror", help=f"write the cases' {MIRROR_FILE}"

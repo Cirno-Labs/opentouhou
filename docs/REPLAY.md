@@ -106,7 +106,12 @@ cases, such as a copy, is not checked either, unless `--thpatch-mirror`
 or `$OPENTOUHOU_THPATCH_MIRROR` names the file. The mirror needs no
 git: a plain copy of the pinned commit's tree does. `tools/harness
 check-patches CASE...` checks cases alone, and `compare_retail/remote`
-runs it on the WSL side before it stages the patches for Windows. To
+runs it on the WSL side before it stages the patches for Windows. The
+Windows copy merges names that differ only in case, so the remote
+writes it a pin of its own with `tools/harness stage-pin`: the same
+commit, each patch hashed as copied. The check against the mirror is
+the one on the WSL side; the runs on Windows only catch a copy that
+changed after staging. To
 move the pin, check out the new commit in the mirror and write the file
 again with
 
