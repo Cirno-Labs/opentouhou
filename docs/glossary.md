@@ -125,7 +125,7 @@ score, so names avoid it.
 - **Section**: the part of a translation that edits one data file.
 - **Span**: a stretch of a script's text that the game shows without a
   break, up to a line break, a new box or a wait for a key.
-- **Translation**: a `translation.txt` among the game's files, which
-  puts the game's text into another language.
+- **Translation**: the TOML files among the game's files, such as
+  `strings.toml`, that put the game's text into another language.
 - **Unit**: the smallest piece of a data file that a translation can
   change: a span, a line of a box or a line of an entry.

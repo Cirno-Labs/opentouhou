@@ -286,26 +286,27 @@ ECL.
   directory.
 - Our settings live in one INI file per game in the user directory.
 - Each game's text is the `STRINGS` list of `src/thNN/strings.h`, in
-  the code; a mod's `translation.txt` replaces the keys it has (see
+  the code; a mod's `strings.toml` replaces the keys it has (see
   [Translations](#translations)).
 
 ## Translations
 
-A translation is a `translation.txt` among a game's files, which a mod
-ships; [TRANSLATIONS.md](TRANSLATIONS.md) describes its format and the
-words for its parts. `core/text/translation` reads it for every game:
-one section per original data file, named by the path that its loader
-opens, plus a `[strings]` section for the game's own text, whose keys
-are the ids of `src/thNN/strings.h`. The program carries no copy: its
-text has defaults in the code (see
+A translation is a set of TOML files among a game's files, which a
+mod ships; [TRANSLATIONS.md](TRANSLATIONS.md) describes them and the
+words for their parts. `core/text/translation` reads them for every
+game: one section per original data file, from a text file named after
+it or from the images that `images.toml` gives for its path, plus
+`strings.toml` for the game's own text, whose keys are the ids of
+`src/thNN/strings.h`. The program carries no copy: its text has
+defaults in the code (see
 [Data, saves and config](#data-saves-and-config)). Loaders do not read
 translations: they read the original files only.
 
 A game works through its translation in three steps:
 
-1. It reads every copy of `translation.txt` with `Translation_Load`.
+1. It reads every copy of the files with `Translation_Load`.
 2. `Strings_Load` replaces the defaults of the game's strings with the
-   `[strings]` sections, the highest copy winning. This has to happen
+   copies of `strings.toml`, the highest copy winning. This has to happen
    before any loader runs, because loaders copy strings into their
    assets.
 3. After the asset block, `Translator_Apply` edits the loaded assets
@@ -324,7 +325,7 @@ loader's helper to redo work that loading did on the original text,
 such as laying a cutscene's text out in boxes.
 
 A bad edit never stops the game. An edit whose key the data file does
-not have, or a section for a data file that the game never opens, is
+not have, or a file for a data file that the game never opens, is
 skipped with a warning that names the file and line of the
 translation.
 
