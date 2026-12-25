@@ -189,7 +189,7 @@ A game whose text sits in a table rather than in a data file reads a
 table file of the root, such as `music.toml`. Each value is the text
 of the unit that its whole dotted key names; an integer or a boolean
 is kept as its text. A game that reads such a file names it in its
-`apply.h`.
+`apply.h`; th06 names them in `engine_config.h`.
 
 ## Strings
 
