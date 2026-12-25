@@ -19,7 +19,6 @@
 #define M_FRONT_SLOT 6
 #define M_LAYER 15
 #define M_BACKGROUND_SCRIPT 128
-#define M_CAPTURE_SCRIPT 0
 // Names the child of the background that shows the first row as chosen.
 #define M_FIRST_ROW_CHILD 124
 // Name the interrupts of the background.
@@ -98,28 +97,6 @@ static void M_ShowRows(const int32_t row)
     Anm_Interrupt(
         m_GameOver.background, (int16_t)(M_FIRST_ROW_INTERRUPT + row));
     M_SetPhase(M_CHOOSING);
-}
-
-// Copies the play area into the capture sprite, which keeps it behind the
-// menu.
-static void M_StartCapture(void)
-{
-    m_GameOver.capture = Anm_Spawn(
-        ANM_SPAWN_SECONDARY_BACK, ASCII_CAPTURE_SLOT, M_CAPTURE_SCRIPT,
-        M_LAYER);
-    const ANM_VM *const vm = Anm_Find(m_GameOver.capture);
-    if (vm == nullptr || vm->sprite_data == nullptr) {
-        return;
-    }
-    const ANM_SPRITE *const sprite = vm->sprite_data;
-    const GFX_RECT source = { 32, 16, 384, 448 };
-    const GFX_RECT dest = {
-        (int32_t)sprite->x0,
-        (int32_t)sprite->y0,
-        (int32_t)sprite->width,
-        (int32_t)sprite->height,
-    };
-    Anm_RequestScreenCopy(sprite->texture, source, dest);
 }
 
 // Shows the rows once the score entry has closed: with the cursor on
@@ -232,7 +209,7 @@ static void M_Leave(void)
 static RESULT M_Begin(const SCENE from)
 {
     memset(&m_GameOver, 0, sizeof(m_GameOver));
-    M_StartCapture();
+    m_GameOver.capture = Ascii_StartCapture(M_LAYER);
     m_GameOver.background = Anm_Spawn(
         ANM_SPAWN_SECONDARY_BACK, M_FRONT_SLOT, M_BACKGROUND_SCRIPT, M_LAYER);
     Sound_PlayMusic("bgm/th10_17.wav");

@@ -19,6 +19,7 @@
 #define M_LINE_HEIGHT 14.0f
 #define M_SMALL_ADVANCE 7.0f
 #define M_SMALL_LINE_HEIGHT 9.0f
+#define M_CAPTURE_SCRIPT 0 // capture.anm's copy of the play area
 #define M_SHADOW_OFFSET 2.0f
 
 static ASCII_TEXT m_Text;
@@ -299,4 +300,24 @@ void Ascii_AddLateString(const VEC3 pos, const char *const text)
         return;
     }
     M_Fill(&m_Text.late_strings[m_Text.late_string_count++], pos, text);
+}
+
+ANM_ID Ascii_StartCapture(const int32_t layer)
+{
+    const ANM_ID capture = Anm_Spawn(
+        ANM_SPAWN_SECONDARY_BACK, ASCII_CAPTURE_SLOT, M_CAPTURE_SCRIPT, layer);
+    const ANM_VM *const vm = Anm_Find(capture);
+    if (vm == nullptr || vm->sprite_data == nullptr) {
+        return capture;
+    }
+    const ANM_SPRITE *const sprite = vm->sprite_data;
+    const GFX_RECT source = { 32, 16, 384, 448 };
+    const GFX_RECT dest = {
+        (int32_t)sprite->x0,
+        (int32_t)sprite->y0,
+        (int32_t)sprite->width,
+        (int32_t)sprite->height,
+    };
+    Anm_RequestScreenCopy(sprite->texture, source, dest);
+    return capture;
 }
