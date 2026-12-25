@@ -24,13 +24,14 @@ if build_games
   endforeach
   mods_lib = static_library(
     'mods',
-    'anm_image.c',
     'game.c',
     mods_game_sources,
     'mods.c',
     'overlay.c',
     implicit_include_directories: false,
     dependencies: [core_dep],
-    link_with: [patches_stack_lib, thcrap_script_diff_lib, stg_msg_lib],
+    link_with: [
+      patches_stack_lib, thcrap_script_diff_lib, stg_msg_lib, stg_anm_image_lib,
+    ],
   )
 endif

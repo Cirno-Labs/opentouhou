@@ -1,4 +1,4 @@
-#include "thcrap/anm_image.h"
+#include "stg/anm_image.h"
 
 #include "core/base/utils.h"
 #include "core/io/reader.h"
@@ -107,8 +107,7 @@ static uint32_t M_Blend(
 
 // Lays layer over the pixels of image in rect, which is inside image.
 static void M_LayRect(
-    const THCRAP_ANM_IMAGE *const image, const IMAGE *const layer,
-    const M_RECT rect)
+    const ANM_IMAGE *const image, const IMAGE *const layer, const M_RECT rect)
 {
     const int32_t size = M_GetPixelSize(image->format);
     const int32_t bits = M_GetChannelBits(image->format);
@@ -148,8 +147,8 @@ static void M_LayRect(
 // Lays layer over the sprite of image at x, y of width x height pixels.
 // A sprite with a side that is negative or no number is left out.
 static void M_LaySprite(
-    const THCRAP_ANM_IMAGE *const image, const IMAGE *const layer,
-    const float x, const float y, const float width, const float height)
+    const ANM_IMAGE *const image, const IMAGE *const layer, const float x,
+    const float y, const float width, const float height)
 {
     const bool valid = x >= 0.0f && x < M_MAX_SIDE && y >= 0.0f
         && y < M_MAX_SIDE && width >= 0.0f && width < M_MAX_SIDE
@@ -187,7 +186,7 @@ static void M_LaySprite(
 // name_offset, into *image.
 static RESULT M_ReadImage(
     uint8_t *const entry, const size_t size, const uint32_t name_offset,
-    const uint32_t offset, THCRAP_ANM_IMAGE *const image)
+    const uint32_t offset, ANM_IMAGE *const image)
 {
     READER file;
     READER *const reader = &file;
@@ -223,8 +222,8 @@ static RESULT M_ReadImage(
     return OK;
 }
 
-RESULT ThcrapAnmImage_Visit(
-    uint8_t *const anm, const size_t size, const THCRAP_ANM_IMAGE_VISITOR visit,
+RESULT AnmImage_Visit(
+    uint8_t *const anm, const size_t size, const ANM_IMAGE_VISITOR visit,
     void *const user)
 {
     size_t base = 0;
@@ -240,7 +239,7 @@ RESULT ThcrapAnmImage_Visit(
         const uint32_t next = Reader_ReadU32(&reader);
         MUST(Reader_Result(&reader));
         if (image_offset != 0) {
-            THCRAP_ANM_IMAGE image;
+            ANM_IMAGE image;
             MUST(M_ReadImage(
                 anm + base, size - base, name_offset, image_offset, &image));
             MUST(visit(user, &image));
@@ -253,8 +252,7 @@ RESULT ThcrapAnmImage_Visit(
     }
 }
 
-RESULT ThcrapAnmImage_Lay(
-    const THCRAP_ANM_IMAGE *const image, const IMAGE *const layer)
+RESULT AnmImage_Lay(const ANM_IMAGE *const image, const IMAGE *const layer)
 {
     if (M_GetPixelSize(image->format) == 0 || image->width == 0
         || image->height == 0) {

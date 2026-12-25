@@ -2,7 +2,6 @@
 
 #include "patches/stack.h"
 #include "patches/strings.h"
-#include "thcrap/anm_image.h"
 #include "thcrap/game.h"
 #include "thcrap/overlay.h"
 #include "thcrap/script_diff.h"
@@ -21,6 +20,7 @@
 #include "core/text/translation.h"
 #include "core/vfs.h"
 #include "core/vfs/normalize.h"
+#include "stg/anm_image.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -491,7 +491,7 @@ static uint8_t *M_BuildConfig(
 //   ThcrapGame_GetFallback's name;
 // - an ANM file of a game that embeds its images as the file below this
 //   source, a patch's own or the game's, with every patch's image of an
-//   embedded image's name laid over that image, as ThcrapAnmImage_Lay
+//   embedded image's name laid over that image, as AnmImage_Lay
 //   does, in the order in which the patches apply;
 // - a dialogue or ending file with a jdiff as the file below this source
 //   with the jdiff applied;
@@ -749,19 +749,19 @@ static RESULT M_OpenScript(
     return M_OpenWritten(&writer, path, out);
 }
 
-// Lays the image of reader over the THCRAP_ANM_IMAGE user.
+// Lays the image of reader over the ANM_IMAGE user.
 static RESULT M_LayFile(void *const user, READER *const reader)
 {
     IMAGE layer;
     MUST(Image_Decode(reader, &g_HeapAllocator, &layer));
-    const RESULT result = ThcrapAnmImage_Lay(user, &layer);
+    const RESULT result = AnmImage_Lay(user, &layer);
     Image_Free(&layer);
     return result;
 }
 
 // Lays every patch's image of image's name over image, in the order in
 // which the patches apply.
-static RESULT M_LayFiles(void *const user, const THCRAP_ANM_IMAGE *const image)
+static RESULT M_LayFiles(void *const user, const ANM_IMAGE *const image)
 {
     const M_SOURCE *const source = user;
     char *path = nullptr;
@@ -787,7 +787,7 @@ static RESULT M_OpenAnm(
     uint8_t *data = nullptr;
     size_t size = 0;
     MUST(M_ReadBelow(source, path, &data, &size));
-    const RESULT laid = ThcrapAnmImage_Visit(data, size, M_LayFiles, source);
+    const RESULT laid = AnmImage_Visit(data, size, M_LayFiles, source);
     Result_Log(Result_Prefix(laid, "%s", path), LOG_LEVEL_WARNING);
     Reader_OpenOwnedBuffer(out, data, size, &g_HeapAllocator, path);
     return OK;
@@ -933,14 +933,18 @@ RESULT Mods_Open(
 
 RESULT Mods_OpenStack(
     const char *const game_id, const char *const dir, const char *const ids,
-    [[maybe_unused]] VFS *const files, VFS_SOURCE **const out)
+    VFS *const files, VFS_SOURCE **const out)
 {
     *out = nullptr;
     const THCRAP_GAME *const game = ThcrapGame_Find(game_id);
     FAIL_IF(game == nullptr, "%s takes no mods", game_id);
-    const bool by_last_component = game->names_by_last_component
-        || game->patch_game.layout == PATCH_LAYOUT_FLAT;
-    return Overlay_Open(dir, game->id, by_last_component, ids, out);
+    const OVERLAY_GAME overlay = {
+        .id = game->id,
+        .by_last_component = game->names_by_last_component
+            || game->patch_game.layout == PATCH_LAYOUT_FLAT,
+        .embeds_images = game->embeds_images,
+    };
+    return Overlay_Open(dir, &overlay, ids, files, out);
 }
 
 RESULT Mods_GetDir(const FOLDERS *const folders, char **const out)

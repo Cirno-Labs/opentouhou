@@ -30,6 +30,13 @@ stg_msg_lib = static_library(
   dependencies: [core_dep],
 )
 
+stg_anm_image_lib = static_library(
+  'stg_anm_image',
+  'anm_image.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+)
+
 stg_translator_lib = static_library(
   'stg_translator',
   'translator/script.c',
