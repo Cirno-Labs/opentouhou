@@ -78,6 +78,23 @@ static RESULT M_AddText(
     return result;
 }
 
+// Adds each text command of commands, source's block, as a line.
+static RESULT M_AddBlock(
+    const M_EDIT *const edit, M_BOX_LINES *const out,
+    const TRANSLATION_COMMANDS *const commands,
+    const TRANSLATION_EDIT *const source)
+{
+    for (int32_t i = 0; i < commands->count; i++) {
+        const TRANSLATION_COMMAND *const block = &commands->items[i];
+        if (block->kind == TRANSLATION_COMMAND_TEXT) {
+            MUST(M_AddText(edit, out, block->text, source));
+        } else {
+            TranslationCommand_Warn(block, "this file takes only text");
+        }
+    }
+    return OK;
+}
+
 static RESULT M_AddInserts(
     const M_EDIT *const edit, M_BOX_LINES *const out, const char *const key,
     const TRANSLATION_EDIT_KIND kind)
@@ -86,14 +103,7 @@ static RESULT M_AddInserts(
     const TRANSLATION_EDIT *insert =
         TranslationFile_NextInsert(edit->file, key, kind, &cursor);
     while (insert != nullptr) {
-        for (int32_t i = 0; i < insert->commands.count; i++) {
-            const TRANSLATION_COMMAND *const block = &insert->commands.items[i];
-            if (block->kind == TRANSLATION_COMMAND_TEXT) {
-                MUST(M_AddText(edit, out, block->text, insert));
-            } else {
-                TranslationCommand_Warn(block, "this file takes only text");
-            }
-        }
+        MUST(M_AddBlock(edit, out, &insert->commands, insert));
         insert = TranslationFile_NextInsert(edit->file, key, kind, &cursor);
     }
     return OK;
@@ -116,6 +126,7 @@ static RESULT M_EditBox(const M_EDIT *const edit, const uint8_t box)
             }
         } else if (line->kind == TRANSLATION_EDIT_REPLACE) {
             MUST(M_AddText(edit, &edited, line->replace.text, line));
+            MUST(M_AddBlock(edit, &edited, &line->replace.commands, line));
         }
         MUST(M_AddInserts(edit, &edited, key, TRANSLATION_EDIT_INSERT_AFTER));
     }
