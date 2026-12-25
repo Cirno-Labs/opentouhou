@@ -37,15 +37,15 @@
 #define M_PAUSE_FRAME 30
 // The calc of a next stage on which the stage before it gives way.
 #define M_SWITCH_FRAME 30
-// The loading sprite of ascii.anm that a next stage, or the title after
-// a game, shows until it runs, and where.
+// The loading sprite of ascii.anm that a next stage, a retry or the
+// title after a game shows until it runs, and where.
 #define M_LOADING_SCRIPT 6
 // Where a next stage shows it: low in the play area (0x00417C80, next
 // mode 11).
 static const VEC3 m_LoadingPos = { 224.0f, 416.0f, 0.0f };
-// Where the title after a game shows it: at the bottom right of the
-// screen, as the menus do (0x00417C80, next mode 4).
-static const VEC3 m_TitleLoadingPos = { 480.0f, 392.0f, 0.0f };
+// Where a retry or the title after a game shows it: at the bottom right
+// of the screen, as the menus do (0x00417C80, next modes 4, 10 and 13).
+static const VEC3 m_CornerLoadingPos = { 480.0f, 392.0f, 0.0f };
 
 // front.anm's demo sign, which the interface shows over a demo.
 #define M_DEMO_SIGN_SCRIPT 113
@@ -354,7 +354,15 @@ static void M_End(const SCENE to)
     // The original's game shows it on its way to the title too, whose
     // calc runs it at once: the switch comes first in the calc there.
     if (to == SCENE_TITLE) {
-        Ascii_StartLoadingSprite(M_LOADING_SCRIPT, m_TitleLoadingPos);
+        Ascii_StartLoadingSprite(M_LOADING_SCRIPT, m_CornerLoadingPos);
+    }
+    // And before a retry, which the original also starts in a calc of
+    // its own after the one that ends the stage: the sprites run once
+    // more, the loading sprite's first step among them.
+    if (g_SceneStack->event == SCENE_EVENT_RETRY) {
+        Ascii_StartLoadingSprite(M_LOADING_SCRIPT, m_CornerLoadingPos);
+        Anm_UpdateSecondary();
+        Anm_UpdatePrimary();
     }
     if (!g_Session->run.in_demo) {
         Sound_StopMusic();
