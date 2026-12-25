@@ -6,7 +6,7 @@
 #include "core/base/result.h"
 #include "core/text/translation.h"
 
-// Applies the sections of translation.txt for the dialogue scripts
+// Applies the sections of the translation for the dialogue scripts
 // (main/_DM<character><stage>.TXT and main/_DM<character>4B.TXT) to the
 // loaded dialogue.
 

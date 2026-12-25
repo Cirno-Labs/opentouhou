@@ -3,7 +3,7 @@
 #include "core/text/translation.h"
 
 // The text of the game that the player sees, by id. A mod replaces some of
-// it with the [strings] section of its translation.txt, whose keys are the
+// it with the strings.toml of its translation, whose keys are the
 // ids below (core/text/translation.h).
 
 // STRING(id, text): text is the UTF-8 default. A replacement of a format
@@ -91,7 +91,7 @@ typedef enum {
 // Holds the text of each id: its default, or a mod's while it is loaded.
 extern const char *g_Strings[STRING_COUNT];
 
-// Replaces the defaults with the [strings] sections of translation, as
+// Replaces the defaults with the strings of translation, as
 // Translation_LoadStrings does. nullptr keeps the defaults.
 void Strings_Load(const TRANSLATION *translation);
 

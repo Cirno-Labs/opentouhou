@@ -4,10 +4,10 @@
 
 #include "core/base/result.h"
 
-// Applies translation.txt to the assets once they are all loaded.
+// Applies the translation to the assets once they are all loaded.
 
 // th01 takes the sections of its PI pictures, each named by the path that
-// its loader opens. ([strings] is not among them: Strings_Translate
+// its loader opens. (strings.toml is not among them: Strings_Translate
 // applies it earlier, before any loader starts.) docs/TRANSLATIONS.md
 // explains the words used here.
 //

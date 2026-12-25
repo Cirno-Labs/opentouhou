@@ -467,7 +467,7 @@ TEST(ending_loaders_report_missing_and_short_files)
 TEST(a_translated_string_reaches_the_verdict_that_copies_it)
 {
     M_Init();
-    TestStrings_Load("[strings]\nVERDICT_TITLE = ABCD\n");
+    TestStrings_Load("VERDICT_TITLE = 'ABCD'\n");
     VERDICT_ASSETS *const assets = &fake_Assets.verdict;
     CHECK(Result_Ignore(VerdictAssets_Load(
         m_Files, &m_Font, Arena_Allocator(&m_Memory), assets)));

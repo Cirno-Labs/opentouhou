@@ -328,8 +328,8 @@ TEST(the_bomb_text_takes_the_image_edits_of_bomb1_bft)
         255, 255, 255, 255, // opaque
     };
     const IMAGE image = { .width = 2, .height = 1, .pixels = rgba };
-    TEST_IMAGE_EDIT edit =
-        TestImageEdit_Begin("bomb1", "[BOMB1.BFT]\nimage image.png\n", &image);
+    TEST_IMAGE_EDIT edit = TestImageEdit_Begin(
+        "bomb1", "'BOMB1.BFT' = [{path = 'image.png'}]\n", &image);
     TranslatorImage_Use(edit.translation, edit.files);
     BOMB_ASSETS assets;
     CHECK(Result_Log(

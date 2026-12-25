@@ -975,7 +975,7 @@ TEST(options_render_the_translated_help)
         "{text_layout: {"
         "  byte_grid_advance: false, measure_at_sprite_scale: false,"
         "}}");
-    TestStrings_Load("[strings]\nHELP_OPTION_QUIT =\n");
+    TestStrings_Load("HELP_OPTION_QUIT = ''\n");
     TestFonts_UseBuiltin();
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
     M_OpenOptions();

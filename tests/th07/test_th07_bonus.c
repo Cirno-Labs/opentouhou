@@ -268,11 +268,10 @@ TEST(center_title_aligns_the_translated_stage_clear_table)
     TestEngineFile_Load(
         EngineConfig_Load, "{bonus_layout: {center_title: true}}");
     TestStrings_Load(
-        "[strings]\n"
-        "STAGE_CLEAR_TITLE = Complete\n"
-        "CLEAR_STAGE = Stage = %8d\n"
-        "CLEAR_HARD = Hard x1.2\n"
-        "CLEAR_TOTAL = Sum = %8d0\n");
+        "STAGE_CLEAR_TITLE = 'Complete'\n"
+        "CLEAR_STAGE = 'Stage = %8d'\n"
+        "CLEAR_HARD = 'Hard x1.2'\n"
+        "CLEAR_TOTAL = 'Sum = %8d0'\n");
     Ascii_Reset();
     g_SceneBonus.draw();
     const ASCII_STRING *const title = M_FindString("Complete");

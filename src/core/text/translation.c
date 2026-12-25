@@ -5,80 +5,84 @@
 #include "core/base/string.h"
 #include "core/base/utils.h"
 #include "core/io/reader.h"
+#include "core/toml.h"
 #include "core/vfs/mount.h"
 
-#include <stdlib.h>
+#include <inttypes.h>
 #include <string.h>
 
-#define M_INCLUDE_DEPTH 16
+#define M_EXTENSION ".toml"
 
-// One line of a [strings] section. copy is the copy of the file that gave
-// it, counted from 0, the lowest; source and line say where it was written.
+// The folders below the translation's folder that hold a text file per
+// data file.
+static const char *const m_TextFolders[] = { "msg", "end", "text" };
+
+// One line of strings.toml. source and line say where it was written.
 typedef struct {
     const char *key;
     const char *text;
-    int32_t copy;
     const char *source;
     int32_t line;
 } M_STRING;
 
+// Tells what a section holds.
+typedef enum {
+    M_KIND_TEXT, // a text file's edits
+    M_KIND_IMAGES, // the images that images.toml gives under a data path
+    M_KIND_TABLE, // a table file's lines, each a REPLACE
+} M_KIND;
+
+typedef struct {
+    TRANSLATION_FILE file;
+    M_KIND kind;
+    bool used; // whether game code asked for it
+} M_SECTION;
+
 typedef ARRAY(char *) M_TEXTS;
-typedef ARRAY(TRANSLATION_FILE) M_FILES;
+typedef ARRAY(M_SECTION) M_SECTIONS;
 typedef ARRAY(M_STRING) M_STRINGS;
 
 struct TRANSLATION {
     const ALLOCATOR *allocator;
     M_TEXTS texts;
-    M_FILES files;
-    bool *used; // per file: whether game code asked for it
+    M_SECTIONS sections;
     M_STRINGS strings;
 };
 
-// Says which section the statements belong to.
+// Tells what a file of the translation holds.
 typedef enum {
-    M_SECTION_NONE,
-    M_SECTION_SKIPPED, // a section header that was skipped
-    M_SECTION_STRINGS,
-    M_SECTION_FILE,
-} M_SECTION;
+    M_FILE_STRINGS, // strings.toml
+    M_FILE_IMAGES, // images.toml
+    M_FILE_TABLE, // any other file of the root
+    M_FILE_TEXT, // a file of m_TextFolders
+} M_FILE;
 
 typedef struct {
     TRANSLATION *translation;
-    VFS *files;
-    // The source that the root copy came from; includes read from it too.
-    const char *source_name;
-    // The copy being read, counted from 0, the lowest.
-    int32_t copy;
-    // The paths being read, from the root copy down.
-    const char *reading[M_INCLUDE_DEPTH];
-    int32_t depth;
+    const char *path; // the path of the files being read
+    const char *name; // their name without folder and extension
+    M_FILE file;
+    int32_t read; // the number of copies read so far, of every file
 } M_LOAD;
 
+// One copy of a file being read.
 typedef struct {
     M_LOAD *load;
-    const char *path; // the path being read
     const char *where; // path and source, for warnings
-    int32_t line;
-    M_SECTION section;
-    int32_t file; // the TRANSLATION_FILE of M_SECTION_FILE
-    bool in_block; // indented lines add to the last edit
+    int32_t section; // the section that the file's values go to, or -1
+    // The array being read, by its first value, and the edit it adds to.
+    const TOML_VALUE *array;
+    int32_t edit;
 } M_READ;
 
-typedef struct {
-    const M_READ *parent;
-    const char *path;
-    bool found;
-} M_INCLUDE;
-
-// Returns the size of the used flags, with one to spare so that a
-// translation without data files still allocates them.
-static size_t M_UsedSize(const TRANSLATION *const translation)
-{
-    return (size_t)(translation->files.count + 1) * sizeof(bool);
-}
-
-static RESULT M_ReadFile(
-    M_LOAD *load, const M_READ *parent, const char *path, READER *file);
+static const char *const m_CommandNames[] = {
+    [TRANSLATION_COMMAND_TEXT] = "text",
+    [TRANSLATION_COMMAND_BOX] = "box",
+    [TRANSLATION_COMMAND_COLOR] = "color",
+    [TRANSLATION_COMMAND_GAIJI] = "gaiji",
+    [TRANSLATION_COMMAND_DELAY] = "delay",
+    [TRANSLATION_COMMAND_KEY] = "key",
+};
 
 static char *M_Keep(TRANSLATION *const translation, const char *const text)
 {
@@ -87,261 +91,113 @@ static char *M_Keep(TRANSLATION *const translation, const char *const text)
     return copy;
 }
 
-static void M_Warn(
-    const M_READ *const read, const char *const statement,
-    const char *const problem)
+// Keeps text, a buffer that the caller allocated, and releases it.
+static const char *M_KeepFreed(TRANSLATION *const translation, char *const text)
 {
-    LOG_WARNING(
-        "%s, line %d: %s skipped: %s", read->where, read->line, statement,
-        problem);
-}
-
-static bool M_IsBlank(const char c)
-{
-    return c == ' ' || c == '\t';
-}
-
-// Cuts line at its comment and trims its ends, in place.
-static char *M_Trim(char *const line)
-{
-    char *start = line;
-    while (M_IsBlank(*start)) {
-        start++;
-    }
-    char *end = start;
-    for (char *c = start; *c != '\0'; c++) {
-        if (*c == '#' && (c == start || M_IsBlank(c[-1]))) {
-            break;
-        }
-        if (*c == '\\' && c[1] != '\0') {
-            c++;
-        }
-        if (!M_IsBlank(*c)) {
-            end = c + 1;
-        }
-    }
-    *end = '\0';
-    return start;
-}
-
-// Splits the first word off text, in place, and returns the rest with
-// its leading blanks skipped.
-static char *M_SplitWord(char *const text)
-{
-    char *c = text;
-    while (*c != '\0' && !M_IsBlank(*c)) {
-        c++;
-    }
-    if (*c == '\0') {
-        return c;
-    }
-    *c++ = '\0';
-    while (M_IsBlank(*c)) {
-        c++;
-    }
-    return c;
-}
-
-// Splits text at its first '=', in place, trimming the blanks before it,
-// and returns the rest with its leading blanks skipped, or nullptr when
-// text has no '='.
-static char *M_SplitAtEquals(char *const text)
-{
-    char *const equals = strchr(text, '=');
-    if (equals == nullptr) {
-        return nullptr;
-    }
-    char *end = equals;
-    while (end > text && M_IsBlank(end[-1])) {
-        end--;
-    }
-    *end = '\0';
-    char *rest = equals + 1;
-    while (M_IsBlank(*rest)) {
-        rest++;
-    }
-    return rest;
-}
-
-// Tells whether statement starts with the word of a directive.
-static bool M_IsDirective(const char *const statement)
-{
-    static const char *const directives[] = { "include", "game", "language" };
-    const size_t length = strcspn(statement, " \t");
-    for (size_t i = 0; i < ARRAY_SIZE(directives); i++) {
-        const bool match = strlen(directives[i]) == length
-            && strncmp(statement, directives[i], length) == 0;
-        if (match) {
-            return true;
-        }
-    }
-    return false;
-}
-
-// Replaces the escapes of text in place, and tells whether each was one
-// of the format's.
-static bool M_Unescape(char *const text)
-{
-    char *out = text;
-    for (const char *c = text; *c != '\0'; c++) {
-        if (*c != '\\') {
-            *out++ = *c;
-            continue;
-        }
-        c++;
-        switch (*c) {
-        case 'n':
-            *out++ = '\n';
-            break;
-        case 't':
-            *out++ = '\t';
-            break;
-        case 'r':
-            *out++ = '\r';
-            break;
-        case 's':
-            *out++ = ' ';
-            break;
-        case '#':
-        case '\\':
-            *out++ = *c;
-            break;
-        default:
-            return false;
-        }
-    }
-    *out = '\0';
-    return true;
-}
-
-// Returns the directory part of path, with its trailing '/', in a buffer
-// that the caller frees.
-static char *M_Directory(const char *const path)
-{
-    const char *const slash = strrchr(path, '/');
-    const int length = slash != nullptr ? (int)(slash - path + 1) : 0;
-    return Str_Format("%.*s", length, path);
-}
-
-static char *M_Relative(M_READ *const read, const char *const name)
-{
-    char *const directory = M_Directory(read->path);
-    char *const joined = Str_Format("%s%s", directory, name);
-    Mem_Free(directory);
-    char *const kept = M_Keep(read->load->translation, joined);
-    Mem_Free(joined);
+    const char *const kept = M_Keep(translation, text);
+    Mem_Free(text);
     return kept;
 }
 
-static int32_t M_FindFile(
-    const TRANSLATION *const translation, const char *const path)
+static void M_Warn(
+    const M_READ *const read, const TOML_VALUE *const value,
+    const char *const problem)
 {
-    for (int32_t i = 0; i < translation->files.count; i++) {
-        if (Str_EqualIgnoreCase(translation->files.items[i].path, path)) {
+    char *const key = TomlValue_Key(value, 0);
+    LOG_WARNING(
+        "%s, line %d: %s skipped: %s", read->where, value->line, key, problem);
+    Mem_Free(key);
+}
+
+// Returns the key of value from its part first on, up to the parts that
+// name the array that holds it, if any.
+static const char *M_Key(
+    M_READ *const read, const TOML_VALUE *const value, const int32_t first)
+{
+    TOML_VALUE named = *value;
+    if (value->item >= 0) {
+        named.depth = value->item_depth;
+    }
+    return M_KeepFreed(read->load->translation, TomlValue_Key(&named, first));
+}
+
+// Returns whether name ends in M_EXTENSION, in any case.
+static bool M_IsToml(const char *const name)
+{
+    const size_t length = strlen(name);
+    const size_t extension = strlen(M_EXTENSION);
+    return length > extension
+        && Str_EqualIgnoreCase(name + length - extension, M_EXTENSION);
+}
+
+// Returns the part of path after its last '/' or '\\' and before the '.'
+// after that, if any, which the caller releases with Mem_Free.
+static char *M_BaseName(const char *const path)
+{
+    const char *base = path;
+    for (const char *c = path; *c != '\0'; c++) {
+        if (*c == '/' || *c == '\\') {
+            base = c + 1;
+        }
+    }
+    const char *const dot = strrchr(base, '.');
+    const int length = dot != nullptr ? (int)(dot - base) : (int)strlen(base);
+    return Str_Format("%.*s", length, base);
+}
+
+// Returns whether a and b are the same path, in any case, with '\\' as
+// '/'.
+static bool M_SamePath(const char *a, const char *b)
+{
+    for (;; a++, b++) {
+        const char x = *a == '\\' ? '/' : *a;
+        const char y = *b == '\\' ? '/' : *b;
+        const bool same = x == y || (x >= 'A' && x <= 'Z' && x - 'A' + 'a' == y)
+            || (y >= 'A' && y <= 'Z' && y - 'A' + 'a' == x);
+        if (!same) {
+            return false;
+        }
+        if (x == '\0') {
+            return true;
+        }
+    }
+}
+
+static int32_t M_FindSection(
+    const TRANSLATION *const translation, const M_KIND kind,
+    const char *const path)
+{
+    for (int32_t i = 0; i < translation->sections.count; i++) {
+        const M_SECTION *const section = &translation->sections.items[i];
+        if (section->kind == kind && M_SamePath(section->file.path, path)) {
             return i;
         }
     }
     return -1;
 }
 
-static void M_Section(M_READ *const read, char *const statement)
+// Returns the section of kind named path, which it adds when there is none,
+// first named in value.
+static int32_t M_Section(
+    M_READ *const read, const M_KIND kind, const char *const path,
+    const TOML_VALUE *const value)
 {
     TRANSLATION *const translation = read->load->translation;
-    const size_t length = strlen(statement);
-    read->section = M_SECTION_SKIPPED;
-    if (length < 3 || statement[length - 1] != ']') {
-        M_Warn(read, statement, "a section with no name or no ']'");
-        return;
+    const int32_t found = M_FindSection(translation, kind, path);
+    if (found >= 0) {
+        return found;
     }
-    statement[length - 1] = '\0';
-    char *const name = statement + 1;
-    if (strcmp(name, "strings") == 0) {
-        read->section = M_SECTION_STRINGS;
-        return;
-    }
-    for (char *c = name; *c != '\0'; c++) {
-        if (*c == '\\') {
-            *c = '/';
-        }
-    }
-    read->section = M_SECTION_FILE;
-    read->file = M_FindFile(translation, name);
-    if (read->file < 0) {
-        read->file = translation->files.count;
-        TRANSLATION_FILE *const file = Array_AddOne(&translation->files);
-        file->path = M_Keep(translation, name);
-        file->source = read->where;
-        file->line = read->line;
-        Array_Create(&file->edits, translation->allocator);
-    }
-}
-
-static RESULT M_VisitInclude(
-    void *const user, const char *const source_name, READER *const file)
-{
-    M_INCLUDE *const include = user;
-    M_LOAD *const load = include->parent->load;
-    if (include->found || strcmp(source_name, load->source_name) != 0) {
-        return OK;
-    }
-    include->found = true;
-    return M_ReadFile(load, include->parent, include->path, file);
-}
-
-static RESULT M_Include(M_READ *const read, char *const name)
-{
-    M_LOAD *const load = read->load;
-    if (*name == '\0') {
-        M_Warn(read, "include", "no path");
-        return OK;
-    }
-    const char *const path = M_Relative(read, name);
-    for (int32_t i = 0; i < load->depth; i++) {
-        if (Str_EqualIgnoreCase(load->reading[i], path)) {
-            M_Warn(read, path, "an include of a file being read");
-            return OK;
-        }
-    }
-    if (load->depth == M_INCLUDE_DEPTH) {
-        M_Warn(read, path, "includes nested too deep");
-        return OK;
-    }
-    M_INCLUDE include = { read, path, false };
-    if (Vfs_Exists(load->files, path)) {
-        MUST(Vfs_OpenEach(
-            load->files, path, VFS_IN_MEMORY, M_VisitInclude, &include));
-    }
-    if (!include.found) {
-        M_Warn(read, path, "a missing include");
-    }
-    return OK;
-}
-
-static void M_String(M_READ *const read, char *const line)
-{
-    TRANSLATION *const translation = read->load->translation;
-    char *const key = line;
-    char *const text = M_SplitAtEquals(line);
-    if (text == nullptr) {
-        M_Warn(read, line, "no '='");
-        return;
-    }
-    if (*key == '\0') {
-        M_Warn(read, "=", "no key");
-        return;
-    }
-    if (!M_Unescape(text)) {
-        M_Warn(read, key, "an escape that the format lacks");
-        return;
-    }
-    const M_STRING entry = {
-        .key = M_Keep(translation, key),
-        .text = M_Keep(translation, text),
-        .copy = read->load->copy,
-        .source = read->where,
-        .line = read->line,
+    M_SECTION *const section = Array_AddOne(&translation->sections);
+    *section = (M_SECTION) {
+        .file = {
+            .path = M_Keep(translation, path),
+            .source = read->where,
+            .line = value->line,
+        },
+        .kind = kind,
     };
-    Array_Append(&translation->strings, entry);
+    Array_Create(&section->file.edits, translation->allocator);
+    return translation->sections.count - 1;
 }
 
 // Returns edit's block, or nullptr when its kind holds none.
@@ -360,303 +216,399 @@ static TRANSLATION_COMMANDS *M_Block(TRANSLATION_EDIT *const edit)
     return nullptr;
 }
 
-static TRANSLATION_EDIT *M_AddEdit(
-    M_READ *const read, const TRANSLATION_EDIT_KIND kind, const char *const key)
+static TRANSLATION_EDITS *M_Edits(const M_READ *const read, int32_t section)
 {
-    TRANSLATION *const translation = read->load->translation;
-    TRANSLATION_FILE *const file = &translation->files.items[read->file];
-    TRANSLATION_EDIT *const edit = Array_AddOne(&file->edits);
+    return &read->load->translation->sections.items[section].file.edits;
+}
+
+// Adds an edit of kind for key to section, written at value, and returns
+// its index there.
+static int32_t M_AddEdit(
+    M_READ *const read, const int32_t section, const TRANSLATION_EDIT_KIND kind,
+    const char *const key, const TOML_VALUE *const value)
+{
+    TRANSLATION_EDITS *const edits = M_Edits(read, section);
+    TRANSLATION_EDIT *const edit = Array_AddOne(edits);
     memset(edit, 0, sizeof(*edit));
     edit->kind = kind;
-    edit->key = M_Keep(translation, key);
+    edit->key = key;
     edit->source = read->where;
-    edit->line = read->line;
+    edit->line = value->line;
     TRANSLATION_COMMANDS *const block = M_Block(edit);
     if (block != nullptr) {
-        Array_Create(block, translation->allocator);
+        Array_Create(block, read->load->translation->allocator);
     }
-    return edit;
+    return edits->count - 1;
 }
 
-// Reads text, which has no blanks around it, as "X Y": two numbers with
-// blanks between them. Returns false when text is anything else.
-static bool M_ParsePosition(
-    const char *const text, int32_t *const x, int32_t *const y)
+static TRANSLATION_EDIT *M_Edit(const M_READ *const read, const int32_t edit)
 {
-    char *end;
-    const long long first = strtoll(text, &end, 0);
-    if (end == text || !M_IsBlank(*end)) {
-        return false;
-    }
-    const char *const rest = end;
-    const long long second = strtoll(rest, &end, 0);
-    if (end == rest || *end != '\0') {
-        return false;
-    }
-    const bool fits = first >= INT32_MIN && first <= INT32_MAX
-        && second >= INT32_MIN && second <= INT32_MAX;
-    *x = (int32_t)first;
-    *y = (int32_t)second;
-    return fits;
+    return &M_Edits(read, read->section)->items[edit];
 }
 
-static void M_Edit(M_READ *const read, char *const word, char *const rest)
+// Returns whether value is an element of read's array: the next element,
+// or another key of the inline table that is the current one.
+static bool M_InArray(const M_READ *const read, const TOML_VALUE *const value)
 {
-    TRANSLATION *const translation = read->load->translation;
-    if (strcmp(word, "image") == 0) {
-        if (*rest == '\0') {
-            M_Warn(read, word, "no path");
-            return;
-        }
-        char *const position = M_SplitWord(rest);
-        int32_t x = 0;
-        int32_t y = 0;
-        if (*position != '\0' && !M_ParsePosition(position, &x, &y)) {
-            M_Warn(read, position, "a position that is not two numbers");
-            return;
-        }
-        TRANSLATION_EDIT *const edit =
-            M_AddEdit(read, TRANSLATION_EDIT_IMAGE, "");
-        edit->image.path = M_Relative(read, rest);
-        edit->image.x = x;
-        edit->image.y = y;
-        return;
-    }
-    char *const key = rest;
-    char *const text = M_SplitWord(rest);
-    if (*key == '\0') {
-        M_Warn(read, word, "no key");
-        return;
-    }
-    if (strcmp(word, "line") == 0) {
-        if (!M_Unescape(text)) {
-            M_Warn(read, key, "an escape that the format lacks");
-            return;
-        }
-        TRANSLATION_EDIT *const edit =
-            M_AddEdit(read, TRANSLATION_EDIT_REPLACE, key);
-        edit->replace.text = M_Keep(translation, text);
-        read->in_block = true;
-        return;
-    }
-    TRANSLATION_EDIT_KIND kind;
-    if (strcmp(word, "delete") == 0) {
-        kind = TRANSLATION_EDIT_DELETE;
-    } else if (strcmp(word, "after") == 0) {
-        kind = TRANSLATION_EDIT_INSERT_AFTER;
-    } else if (strcmp(word, "before") == 0) {
-        kind = TRANSLATION_EDIT_INSERT_BEFORE;
-    } else {
-        M_Warn(read, word, "a statement that the format lacks");
-        return;
-    }
-    if (*text != '\0') {
-        M_Warn(read, key, "text after the key");
-        return;
-    }
-    M_AddEdit(read, kind, key);
-    read->in_block = kind != TRANSLATION_EDIT_DELETE;
-}
-
-// The name of each block command, as a block writes it.
-static const char *const m_CommandNames[] = {
-    [TRANSLATION_COMMAND_TEXT] = "text",
-    [TRANSLATION_COMMAND_BOX] = "box",
-    [TRANSLATION_COMMAND_COLOR] = "color",
-    [TRANSLATION_COMMAND_GAIJI] = "gaiji",
-    [TRANSLATION_COMMAND_DELAY] = "delay",
-    [TRANSLATION_COMMAND_KEY] = "key",
-};
-
-// Reads text, which has no blanks around it, as one number into *out.
-// Returns false when text is anything else.
-static bool M_ParseNumber(const char *const text, int32_t *const out)
-{
-    if (*text == '\0') {
+    const TOML_VALUE *const array = read->array;
+    if (array == nullptr || value->item < 0
+        || value->item_depth != array->item_depth) {
         return false;
     }
-    char *end;
-    const long long number = strtoll(text, &end, 0);
-    if (*end != '\0' || number < INT32_MIN || number > INT32_MAX) {
-        return false;
+    for (int32_t i = 0; i < value->item_depth; i++) {
+        if (strcmp(value->parts[i], array->parts[i]) != 0) {
+            return false;
+        }
     }
-    *out = (int32_t)number;
     return true;
 }
 
-static void M_Command(M_READ *const read, char *const word, char *const rest)
+// Reads value, a line of strings.toml.
+static void M_String(M_READ *const read, const TOML_VALUE *const value)
+{
+    if (value->depth != 1 || value->item >= 0) {
+        M_Warn(read, value, "a key in a table or a list");
+        return;
+    }
+    if (value->type != TOML_STRING) {
+        M_Warn(read, value, "a value that is not a string");
+        return;
+    }
+    TRANSLATION *const translation = read->load->translation;
+    const M_STRING entry = {
+        .key = M_Keep(translation, value->parts[0]),
+        .text = M_Keep(translation, value->string),
+        .source = read->where,
+        .line = value->line,
+    };
+    Array_Append(&translation->strings, entry);
+}
+
+// Reads value, a field of an image of images.toml: { path = "a.png", x =
+// 1, y = 2 } in the list under the data file's path.
+static void M_Image(M_READ *const read, const TOML_VALUE *const value)
+{
+    if (value->item < 0 || value->item_depth != 1 || value->depth != 2) {
+        M_Warn(read, value, "an image that is not a table in a list");
+        return;
+    }
+    if (!M_InArray(read, value) || value->item != read->array->item) {
+        read->section = M_Section(read, M_KIND_IMAGES, value->parts[0], value);
+        read->array = value;
+        read->edit =
+            M_AddEdit(read, read->section, TRANSLATION_EDIT_IMAGE, "", value);
+    }
+    TRANSLATION_EDIT *const edit = M_Edit(read, read->edit);
+    const char *const field = value->parts[1];
+    if (strcmp(field, "path") == 0 && value->type == TOML_STRING) {
+        // The path is relative to the folder of images.toml.
+        const char *const file = read->load->path;
+        const char *const slash = strrchr(file, '/');
+        const int length = slash != nullptr ? (int)(slash - file + 1) : 0;
+        char *const path = Str_Format("%.*s%s", length, file, value->string);
+        edit->image.path = M_KeepFreed(read->load->translation, path);
+        return;
+    }
+    const bool x = strcmp(field, "x") == 0;
+    if (!x && strcmp(field, "y") != 0) {
+        M_Warn(read, value, "a field that an image lacks");
+        return;
+    }
+    const bool fits = value->type == TOML_INTEGER && value->integer >= INT32_MIN
+        && value->integer <= INT32_MAX;
+    if (!fits) {
+        M_Warn(read, value, "a position that is not a number");
+        return;
+    }
+    *(x ? &edit->image.x : &edit->image.y) = (int32_t)value->integer;
+}
+
+// Drops, with a warning, each image of read's copy that names no path.
+static void M_DropPathless(M_READ *const read)
 {
     TRANSLATION *const translation = read->load->translation;
-    TRANSLATION_FILE *const file = &translation->files.items[read->file];
-    TRANSLATION_EDIT *const edit = &file->edits.items[file->edits.count - 1];
-    const int32_t count = (int32_t)ARRAY_SIZE(m_CommandNames);
-    int32_t kind = 0;
-    while (kind < count && strcmp(word, m_CommandNames[kind]) != 0) {
-        kind++;
+    for (int32_t i = 0; i < translation->sections.count; i++) {
+        TRANSLATION_EDITS *const edits = M_Edits(read, i);
+        for (int32_t j = edits->count - 1; j >= 0; j--) {
+            const TRANSLATION_EDIT *const edit = &edits->items[j];
+            const bool pathless = edit->kind == TRANSLATION_EDIT_IMAGE
+                && edit->image.path == nullptr;
+            if (edit->source == read->where && pathless) {
+                LOG_WARNING(
+                    "%s, line %d: %s skipped: an image with no path",
+                    edit->source, edit->line,
+                    translation->sections.items[i].file.path);
+                Array_OrderedRemove(edits, j);
+            }
+        }
     }
-    if (kind == count) {
-        M_Warn(read, word, "a command that the format lacks");
+}
+
+// Reads value, a line of a table file, as a REPLACE of its whole key with
+// its text: a string as it is, an integer in decimal, a boolean as "true"
+// or "false".
+static void M_TableLine(M_READ *const read, const TOML_VALUE *const value)
+{
+    if (value->item >= 0) {
+        M_Warn(read, value, "a list, which this file does not take");
         return;
     }
-    if (!M_Unescape(rest)) {
-        M_Warn(read, word, "an escape that the format lacks");
-        return;
+    TRANSLATION *const translation = read->load->translation;
+    const char *text = nullptr;
+    switch (value->type) {
+    case TOML_STRING:
+        text = M_Keep(translation, value->string);
+        break;
+    case TOML_INTEGER:
+        text = M_KeepFreed(translation, Str_Format("%" PRId64, value->integer));
+        break;
+    case TOML_BOOLEAN:
+        text = value->boolean ? "true" : "false";
+        break;
     }
+    const char *const key = M_Key(read, value, 0);
+    const int32_t edit =
+        M_AddEdit(read, read->section, TRANSLATION_EDIT_REPLACE, key, value);
+    M_Edit(read, edit)->replace.text = text;
+}
+
+// Adds value, an element of a block or a key of an inline table in it, to
+// the block of read's edit as a command.
+static void M_Command(M_READ *const read, const TOML_VALUE *const value)
+{
     TRANSLATION_COMMAND command = {
-        .kind = (TRANSLATION_COMMAND_KIND)kind,
         .text = "",
         .source = read->where,
-        .line = read->line,
+        .line = value->line,
     };
+    if (value->depth == value->item_depth) {
+        if (value->type != TOML_STRING) {
+            M_Warn(read, value, "a command that is not a string or a table");
+            return;
+        }
+        command.kind = TRANSLATION_COMMAND_TEXT;
+        command.text = M_Keep(read->load->translation, value->string);
+        Array_Append(M_Block(M_Edit(read, read->edit)), command);
+        return;
+    }
+    const int32_t count = (int32_t)ARRAY_SIZE(m_CommandNames);
+    const char *const name = value->parts[value->item_depth];
+    int32_t kind = 0;
+    while (kind < count && strcmp(name, m_CommandNames[kind]) != 0) {
+        kind++;
+    }
+    if (value->depth != value->item_depth + 1 || kind == count) {
+        M_Warn(read, value, "a command that the format lacks");
+        return;
+    }
+    command.kind = (TRANSLATION_COMMAND_KIND)kind;
+    const bool is_true = value->type == TOML_BOOLEAN && value->boolean;
+    const bool is_number = value->type == TOML_INTEGER
+        && value->integer >= INT32_MIN && value->integer <= INT32_MAX;
+    const char *problem = nullptr;
     switch (command.kind) {
     case TRANSLATION_COMMAND_TEXT:
-        command.text = M_Keep(translation, rest);
+        if (value->type != TOML_STRING) {
+            problem = "text takes a string";
+            break;
+        }
+        command.text = M_Keep(read->load->translation, value->string);
         break;
     case TRANSLATION_COMMAND_BOX:
-        if (*rest != '\0') {
-            M_Warn(read, word, "box takes no argument");
-            return;
+        if (!is_true) {
+            problem = "box takes true";
         }
         break;
     case TRANSLATION_COMMAND_COLOR:
     case TRANSLATION_COMMAND_GAIJI:
     case TRANSLATION_COMMAND_DELAY:
-        command.has_number = M_ParseNumber(rest, &command.number);
-        if (!command.has_number) {
-            M_Warn(read, word, "it needs one number");
-            return;
+        if (!is_number) {
+            problem = "it takes a number";
         }
         break;
     case TRANSLATION_COMMAND_KEY:
-        command.has_number = M_ParseNumber(rest, &command.number);
-        if (!command.has_number && *rest != '\0') {
-            M_Warn(read, word, "it takes at most one number");
-            return;
+        if (!is_number && !is_true) {
+            problem = "key takes a number or true";
         }
         break;
     }
-    Array_Append(M_Block(edit), command);
+    if (problem != nullptr) {
+        M_Warn(read, value, problem);
+        return;
+    }
+    command.has_number = is_number;
+    command.number = is_number ? (int32_t)value->integer : 0;
+    Array_Append(M_Block(M_Edit(read, read->edit)), command);
 }
 
-static RESULT M_Directive(M_READ *const read, char *const word, char *rest)
+// Reads value, a line of a text file: under [lines], a string that
+// replaces the unit, false that deletes it, or a block whose first string
+// replaces it and whose other elements follow; under [before] or [after],
+// a block, or a string as a block of one text.
+static void M_TextLine(M_READ *const read, const TOML_VALUE *const value)
 {
-    if (strcmp(word, "include") == 0) {
-        return M_Include(read, rest);
+    const char *const table = value->parts[0];
+    TRANSLATION_EDIT_KIND kind;
+    if (strcmp(table, "lines") == 0) {
+        kind = TRANSLATION_EDIT_REPLACE;
+    } else if (strcmp(table, "before") == 0) {
+        kind = TRANSLATION_EDIT_INSERT_BEFORE;
+    } else if (strcmp(table, "after") == 0) {
+        kind = TRANSLATION_EDIT_INSERT_AFTER;
+    } else {
+        M_Warn(read, value, "a table that the format lacks");
+        return;
     }
-    if (*rest == '\0') {
-        M_Warn(read, word, "no value");
+    const int32_t key_depth =
+        value->item >= 0 ? value->item_depth : value->depth;
+    if (key_depth < 2) {
+        M_Warn(read, value, "no key");
+        return;
     }
-    return OK;
-}
-
-static RESULT M_Statement(M_READ *const read, char *const line)
-{
-    const bool indented = M_IsBlank(line[0]);
-    char *const statement = M_Trim(line);
-    if (*statement == '\0') {
-        return OK;
+    if (value->item >= 0) {
+        if (!M_InArray(read, value)) {
+            read->array = value;
+            read->edit = M_AddEdit(
+                read, read->section, kind, M_Key(read, value, 1), value);
+            if (kind == TRANSLATION_EDIT_REPLACE) {
+                M_Edit(read, read->edit)->replace.text = "";
+                if (value->item == 0 && value->depth == value->item_depth
+                    && value->type == TOML_STRING) {
+                    M_Edit(read, read->edit)->replace.text =
+                        M_Keep(read->load->translation, value->string);
+                    return;
+                }
+            }
+        }
+        M_Command(read, value);
+        return;
     }
-    if (indented && read->in_block) {
-        char *const rest = M_SplitWord(statement);
-        M_Command(read, statement, rest);
-        return OK;
+    read->array = nullptr;
+    const bool is_false = value->type == TOML_BOOLEAN && !value->boolean;
+    if (kind == TRANSLATION_EDIT_REPLACE && is_false) {
+        M_AddEdit(
+            read, read->section, TRANSLATION_EDIT_DELETE, M_Key(read, value, 1),
+            value);
+        return;
     }
-    read->in_block = false;
-    if (indented) {
-        M_Warn(read, statement, "an indented line outside a block");
-        return OK;
+    if (value->type != TOML_STRING) {
+        M_Warn(read, value, "a line that is not a string, false or a list");
+        return;
     }
-    if (statement[0] == '[') {
-        M_Section(read, statement);
-        return OK;
+    const char *const key = M_Key(read, value, 1);
+    const char *const text = M_Keep(read->load->translation, value->string);
+    const int32_t edit = M_AddEdit(read, read->section, kind, key, value);
+    if (kind == TRANSLATION_EDIT_REPLACE) {
+        M_Edit(read, edit)->replace.text = text;
+        return;
     }
-    if (M_IsDirective(statement)) {
-        char *const rest = M_SplitWord(statement);
-        return M_Directive(read, statement, rest);
-    }
-    switch (read->section) {
-    case M_SECTION_NONE:
-        M_SplitWord(statement);
-        M_Warn(read, statement, "a statement outside a section");
-        break;
-    case M_SECTION_SKIPPED:
-        break;
-    case M_SECTION_STRINGS:
-        M_String(read, statement);
-        break;
-    case M_SECTION_FILE: {
-        char *const rest = M_SplitWord(statement);
-        M_Edit(read, statement, rest);
-        break;
-    }
-    }
-    return OK;
-}
-
-// Moves file past the UTF-8 BOM at its position, if one is there.
-static void M_SkipBom(READER *const file)
-{
-    static const uint8_t bom[] = { 0xEF, 0xBB, 0xBF };
-    const size_t bom_size = sizeof(bom);
-    if (Reader_Remaining(file) >= bom_size
-        && memcmp(Reader_Borrow(file, bom_size), bom, bom_size) != 0) {
-        Reader_Seek(file, Reader_Tell(file) - bom_size);
-    }
-}
-
-// Reads file at path, in the section of parent when it is an include.
-static RESULT M_ReadFile(
-    M_LOAD *const load, const M_READ *const parent, const char *const path,
-    READER *const file)
-{
-    char *const where = Str_Format("%s in %s", path, load->source_name);
-    M_READ read = {
-        .load = load,
-        .path = path,
-        .where = M_Keep(load->translation, where),
+    const TRANSLATION_COMMAND command = {
+        .kind = TRANSLATION_COMMAND_TEXT,
+        .text = text,
+        .source = read->where,
+        .line = value->line,
     };
-    if (parent != nullptr) {
-        read.section = parent->section;
-        read.file = parent->file;
-    }
-    Mem_Free(where);
-    M_SkipBom(file);
-    const size_t size = Reader_Remaining(file);
-    char *const text = Mem_Alloc(size + 1);
-    Reader_ReadBytes(file, text, size);
-    text[size] = '\0';
-    load->reading[load->depth++] = path;
-    RESULT result = OK;
-    char *line = text;
-    while (IS_OK(result) && line < text + size) {
-        char *const end = strchr(line, '\n');
-        char *const next = end != nullptr ? end + 1 : text + size;
-        if (end != nullptr) {
-            *end = '\0';
+    Array_Append(M_Block(M_Edit(read, edit)), command);
+}
+
+static void M_ReadValues(M_READ *const read, const TOML *const toml)
+{
+    const M_LOAD *const load = read->load;
+    for (int32_t i = 0; i < toml->count; i++) {
+        const TOML_VALUE *const value = &toml->values[i];
+        if (i == 0 && load->file == M_FILE_TEXT) {
+            read->section = M_Section(read, M_KIND_TEXT, load->name, value);
+        } else if (i == 0 && load->file == M_FILE_TABLE) {
+            read->section = M_Section(read, M_KIND_TABLE, load->name, value);
         }
-        const size_t length = strlen(line);
-        if (length > 0 && line[length - 1] == '\r') {
-            line[length - 1] = '\0';
+        switch (load->file) {
+        case M_FILE_STRINGS:
+            M_String(read, value);
+            break;
+        case M_FILE_IMAGES:
+            M_Image(read, value);
+            break;
+        case M_FILE_TABLE:
+            M_TableLine(read, value);
+            break;
+        case M_FILE_TEXT:
+            M_TextLine(read, value);
+            break;
         }
-        read.line++;
-        result = M_Statement(&read, line);
-        line = next;
     }
-    load->depth--;
-    Mem_Free(text);
-    MUST(result);
-    return Reader_Result(file);
+    if (load->file == M_FILE_IMAGES) {
+        M_DropPathless(read);
+    }
 }
 
 static RESULT M_ReadCopy(
     void *const user, const char *const source_name, READER *const file)
 {
     M_LOAD *const load = user;
-    load->source_name = source_name;
-    const char *const path = load->reading[0];
-    load->depth = 0;
-    const RESULT result = M_ReadFile(load, nullptr, path, file);
-    load->copy++;
+    TRANSLATION *const translation = load->translation;
+    char *const where = Str_Format("%s in %s", load->path, source_name);
+    M_READ read = {
+        .load = load,
+        .where = M_KeepFreed(translation, where),
+        .section = -1,
+    };
+    load->read++;
+    const size_t size = Reader_Remaining(file);
+    const char *const text = Reader_Borrow(file, size);
+    MUST(Reader_Result(file));
+    TOML *toml = nullptr;
+    const RESULT parsed = Toml_Parse(text, size, translation->allocator, &toml);
+    if (!IS_OK(parsed)) {
+        Result_Log(
+            Result_Prefix(parsed, "%s skipped", read.where), LOG_LEVEL_WARNING);
+        return OK;
+    }
+    M_ReadValues(&read, toml);
+    Toml_Free(toml);
+    return OK;
+}
+
+typedef ARRAY(char *) M_NAMES;
+
+static void M_AddName(void *const user, const char *const name)
+{
+    if (M_IsToml(name)) {
+        Array_Append((M_NAMES *)user, Str_Dup(name));
+    }
+}
+
+// Reads every copy of each *.toml file in folder, a path below files,
+// with "" for the root.
+static RESULT M_ReadFolder(
+    M_LOAD *const load, VFS *const files, const char *const folder,
+    const M_FILE file)
+{
+    M_NAMES names;
+    Array_Create(&names, &g_HeapAllocator);
+    Vfs_List(files, folder, M_AddName, &names);
+    RESULT result = OK;
+    for (int32_t i = 0; i < names.count; i++) {
+        char *const path = folder[0] != '\0'
+            ? Str_Format("%s/%s", folder, names.items[i])
+            : Str_Dup(names.items[i]);
+        char *const name = M_BaseName(path);
+        load->path = path;
+        load->name = name;
+        load->file = file;
+        if (file == M_FILE_TABLE && Str_EqualIgnoreCase(name, "strings")) {
+            load->file = M_FILE_STRINGS;
+        } else if (
+            file == M_FILE_TABLE && Str_EqualIgnoreCase(name, "images")) {
+            load->file = M_FILE_IMAGES;
+        }
+        if (IS_OK(result)) {
+            result = Vfs_OpenEach(files, path, VFS_IN_MEMORY, M_ReadCopy, load);
+        }
+        Mem_Free(name);
+        Mem_Free(path);
+        Mem_Free(names.items[i]);
+    }
+    Array_Free(&names);
     return result;
 }
 
@@ -665,27 +617,25 @@ RESULT Translation_Load(
     TRANSLATION **const out)
 {
     *out = nullptr;
-    if (!Vfs_Exists(files, path)) {
-        return OK;
-    }
     TRANSLATION *const translation =
         Allocator_AllocZ(allocator, sizeof(*translation));
     translation->allocator = allocator;
     Array_Create(&translation->texts, allocator);
-    Array_Create(&translation->files, allocator);
+    Array_Create(&translation->sections, allocator);
     Array_Create(&translation->strings, allocator);
-    M_LOAD load = {
-        .translation = translation,
-        .files = files,
-        .reading = { path },
-    };
-    const RESULT result =
-        Vfs_OpenEach(files, path, VFS_IN_MEMORY, M_ReadCopy, &load);
-    if (!IS_OK(result)) {
+    M_LOAD load = { .translation = translation };
+    RESULT result = M_ReadFolder(&load, files, path, M_FILE_TABLE);
+    for (size_t i = 0; IS_OK(result) && i < ARRAY_SIZE(m_TextFolders); i++) {
+        char *const folder = path[0] != '\0'
+            ? Str_Format("%s/%s", path, m_TextFolders[i])
+            : Str_Dup(m_TextFolders[i]);
+        result = M_ReadFolder(&load, files, folder, M_FILE_TEXT);
+        Mem_Free(folder);
+    }
+    if (!IS_OK(result) || load.read == 0) {
         Translation_Free(translation);
         return result;
     }
-    translation->used = Allocator_AllocZ(allocator, M_UsedSize(translation));
     *out = translation;
     return OK;
 }
@@ -696,11 +646,10 @@ void Translation_Free(TRANSLATION *const translation)
         return;
     }
     const ALLOCATOR *const allocator = translation->allocator;
-    for (int32_t i = 0; i < translation->files.count; i++) {
-        TRANSLATION_FILE *const file = &translation->files.items[i];
+    for (int32_t i = 0; i < translation->sections.count; i++) {
+        TRANSLATION_FILE *const file = &translation->sections.items[i].file;
         for (int32_t j = 0; j < file->edits.count; j++) {
-            TRANSLATION_EDIT *const edit = &file->edits.items[j];
-            TRANSLATION_COMMANDS *const block = M_Block(edit);
+            TRANSLATION_COMMANDS *const block = M_Block(&file->edits.items[j]);
             if (block != nullptr) {
                 Array_Free(block);
             }
@@ -712,10 +661,17 @@ void Translation_Free(TRANSLATION *const translation)
         Allocator_Free(allocator, text, strlen(text) + 1);
     }
     Array_Free(&translation->texts);
-    Allocator_Free(allocator, translation->used, M_UsedSize(translation));
-    Array_Free(&translation->files);
+    Array_Free(&translation->sections);
     Array_Free(&translation->strings);
     Allocator_Free(allocator, translation, sizeof(*translation));
+}
+
+// Returns whether path has an extension: a '.' after its last '/'.
+static bool M_HasExtension(const char *const path)
+{
+    const char *const dot = strrchr(path, '.');
+    return dot != nullptr && strchr(dot, '/') == nullptr
+        && strchr(dot, '\\') == nullptr;
 }
 
 const TRANSLATION_FILE *Translation_FindFile(
@@ -724,12 +680,21 @@ const TRANSLATION_FILE *Translation_FindFile(
     if (translation == nullptr) {
         return nullptr;
     }
-    const int32_t index = M_FindFile(translation, path);
+    int32_t index = M_FindSection(translation, M_KIND_IMAGES, path);
+    if (index < 0) {
+        char *const name = M_BaseName(path);
+        index = M_FindSection(translation, M_KIND_TEXT, name);
+        Mem_Free(name);
+    }
+    if (index < 0 && !M_HasExtension(path)) {
+        index = M_FindSection(translation, M_KIND_TABLE, path);
+    }
     if (index < 0) {
         return nullptr;
     }
-    translation->used[index] = true;
-    return &translation->files.items[index];
+    M_SECTION *const section = &translation->sections.items[index];
+    section->used = true;
+    return &section->file;
 }
 
 // Returns the position of key in keys, or -1.
@@ -753,19 +718,12 @@ void Translation_LoadStrings(
     if (translation == nullptr) {
         return;
     }
-    // The copy that gave each text, so that a copy keeps its first line.
-    int32_t *const given = Mem_AllocArr((size_t)count, sizeof(*given));
-    for (int32_t i = 0; i < count; i++) {
-        given[i] = -1;
-    }
     for (int32_t i = 0; i < translation->strings.count; i++) {
         const M_STRING *const entry = &translation->strings.items[i];
         const int32_t index = M_FindKey(keys, count, entry->key);
         const char *problem = nullptr;
         if (index < 0) {
             problem = "a key that the game does not have";
-        } else if (given[index] == entry->copy) {
-            problem = "a key that this copy gave before";
         } else if (!Str_TakesSameArguments(defaults[index], entry->text)) {
             problem = "other printf conversions than the game's text";
         }
@@ -779,9 +737,7 @@ void Translation_LoadStrings(
             Mem_Free((char *)texts[index]);
         }
         texts[index] = Str_Dup(entry->text);
-        given[index] = entry->copy;
     }
-    Mem_Free(given);
 }
 
 void Translation_FreeStrings(
@@ -801,13 +757,13 @@ void Translation_WarnUnused(const TRANSLATION *const translation)
     if (translation == nullptr) {
         return;
     }
-    for (int32_t i = 0; i < translation->files.count; i++) {
-        const TRANSLATION_FILE *const file = &translation->files.items[i];
-        if (!translation->used[i]) {
+    for (int32_t i = 0; i < translation->sections.count; i++) {
+        const M_SECTION *const section = &translation->sections.items[i];
+        if (!section->used) {
             LOG_WARNING(
-                "%s, line %d: [%s] skipped: the game translates no data file "
+                "%s, line %d: %s skipped: the game translates no data file "
                 "by that name",
-                file->source, file->line, file->path);
+                section->file.source, section->file.line, section->file.path);
         }
     }
 }
@@ -885,16 +841,16 @@ void TranslationEdit_Warn(
     const TRANSLATION_EDIT *const edit, const char *const problem)
 {
     static const char *const names[] = {
-        [TRANSLATION_EDIT_REPLACE] = "line",
-        [TRANSLATION_EDIT_DELETE] = "delete",
-        [TRANSLATION_EDIT_INSERT_BEFORE] = "before",
-        [TRANSLATION_EDIT_INSERT_AFTER] = "after",
-        [TRANSLATION_EDIT_IMAGE] = "image",
+        [TRANSLATION_EDIT_REPLACE] = "lines.",
+        [TRANSLATION_EDIT_DELETE] = "lines.",
+        [TRANSLATION_EDIT_INSERT_BEFORE] = "before.",
+        [TRANSLATION_EDIT_INSERT_AFTER] = "after.",
+        [TRANSLATION_EDIT_IMAGE] = "image ",
     };
     const char *const what =
         edit->kind == TRANSLATION_EDIT_IMAGE ? edit->image.path : edit->key;
     LOG_WARNING(
-        "%s, line %d: %s %s skipped: %s", edit->source, edit->line,
+        "%s, line %d: %s%s skipped: %s", edit->source, edit->line,
         names[edit->kind], what, problem);
 }
 

@@ -449,10 +449,9 @@ TEST(table_shows_stored_marks_through_strings_and_measures_the_stage)
     CHECK(Result_Ignore(FontAssets_LoadGlyphs(
         &dash, 1, Arena_Allocator(&f.arena), &f.assets.font)));
     TestStrings_Load(
-        "[strings]\n"
-        "NAME_ENTRY_STAGE_MAKAI = Makai\n"
-        "NAME_ENTRY_ROUTE_NONE = ＿－\n"
-        "NAME_ENTRY_DEFAULT_NAME = －\n");
+        "NAME_ENTRY_STAGE_MAKAI = 'Makai'\n"
+        "NAME_ENTRY_ROUTE_NONE = '＿－'\n"
+        "NAME_ENTRY_DEFAULT_NAME = '－'\n");
     M_Begin(&f, SCENE_ENDING, 9000);
     TestStrings_Load(nullptr);
     const uint8_t *const page = g_Video->pages[0];

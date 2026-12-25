@@ -42,13 +42,16 @@ static void M_CheckWarned(const char *const part)
     rewind(m_Log);
     char *const text = Mem_AllocZ((size_t)size + 1);
     CHECK(fread(text, 1, (size_t)size, m_Log) == (size_t)size);
+    // The stream goes on to take writes, and C wants a seek between a read
+    // and a write: Windows drops the writes without one.
+    fseek(m_Log, 0, SEEK_END);
     CHECK(strstr(text, part) != nullptr);
     Mem_Free(text);
 }
 
-static void M_Apply(const char *const text)
+static void M_Apply(const char *const path, const char *const text)
 {
-    TRANSLATION *const translation = TestStrings_ReadTranslation(text);
+    TRANSLATION *const translation = TestStrings_ReadFile(path, text);
     const ALLOCATOR *const allocator = Arena_Allocator(&m_Memory);
     CHECK(Result_Ignore(Translator_Apply(translation, allocator, &m_Assets)));
     Translation_WarnUnused(translation);
@@ -79,16 +82,17 @@ TEST(script_spans_take_replaces_deletes_and_inserts)
     script->commands = loaded;
     script->count = ARRAY_SIZE(loaded);
     M_Apply(
-        "[@08ED.TXT]\n"
-        "line 0  AB\n"
-        "delete 1\n"
-        "after 0\n"
-        "  color 3\n"
-        "  text C\n"
-        "  picture_select x.pi\n"
-        "before 1\n"
-        "  box\n"
-        "line 9  nowhere\n");
+        "end/@08ED.toml",
+        "[lines]\n"
+        "0 = 'AB'\n"
+        "1 = false\n"
+        "9 = 'nowhere'\n"
+        "\n"
+        "[before]\n"
+        "1 = [{box = true}]\n"
+        "\n"
+        "[after]\n"
+        "0 = [{color = 3}, 'C', {picture_select = 'x.pi'}]\n");
     const CUTSCENE_COMMAND_KIND expected[] = {
         CUTSCENE_GLYPH, CUTSCENE_GLYPH, CUTSCENE_COLOR, CUTSCENE_GLYPH,
         CUTSCENE_LINE,  CUTSCENE_PAGE,  CUTSCENE_COLOR, CUTSCENE_END,
@@ -103,8 +107,8 @@ TEST(script_spans_take_replaces_deletes_and_inserts)
     CHECK_EQ_INT(script->commands[3].data.glyph.rows[0], 'C' << 8);
     CHECK_EQ_INT(script->commands[6].value, 7);
     CHECK_EQ_INT(loaded[0].kind, CUTSCENE_GLYPH);
-    M_CheckWarned("line 7: picture_select skipped");
-    M_CheckWarned("line 10: line 9 skipped: the data file has no such unit");
+    M_CheckWarned("line 10: after.0.picture_select skipped");
+    M_CheckWarned("line 4: lines.9 skipped: the data file has no such unit");
     M_End();
 }
 
@@ -129,12 +133,10 @@ TEST(a_replacement_with_a_block_places_its_own_colors)
     script->commands = loaded;
     script->count = ARRAY_SIZE(loaded);
     M_Apply(
-        "[@00DM0.TXT]\n"
-        "line 0  A\n"
-        "  color 2\n"
-        "  text B\n"
-        "  color 1\n"
-        "line 1  C\n");
+        "msg/@00DM0.toml",
+        "[lines]\n"
+        "0 = ['A', {color = 2}, 'B', {color = 1}]\n"
+        "1 = 'C'\n");
     const CUTSCENE_COMMAND_KIND expected[] = {
         CUTSCENE_GLYPH,  CUTSCENE_COLOR,  CUTSCENE_GLYPH, CUTSCENE_COLOR,
         CUTSCENE_WEIGHT, CUTSCENE_WEIGHT, CUTSCENE_LINE,  CUTSCENE_GLYPH,
@@ -166,23 +168,19 @@ TEST(a_dialogue_script_takes_game_commands_by_name)
     script->commands = loaded;
     script->count = ARRAY_SIZE(loaded);
     M_Apply(
-        "[@02DM1.TXT]\n"
-        "before 0\n"
-        "  color 3\n"
-        "  delay 70000\n"
-        "  music_switch ed.m\n"
-        "  bogus 1\n"
-        "  gaiji 1\n"
-        "  key 5\n");
+        "msg/@02DM1.toml",
+        "[before]\n"
+        "0 = [{color = 3}, {delay = 70000}, {music_switch = 'ed.m'}, {bogus = "
+        "'1'}, {gaiji = 1}, {key = 5}]\n");
     CHECK_EQ_INT(script->count, 3);
     CHECK_EQ_INT(script->commands[0].kind, CUTSCENE_COLOR);
     CHECK_EQ_INT(script->commands[0].value, 3);
     CHECK_EQ_INT(script->commands[1].kind, CUTSCENE_GLYPH);
-    M_CheckWarned("line 4: delay skipped: a number outside 0 to 65535");
-    M_CheckWarned("line 5: music_switch skipped: a command that the format");
-    M_CheckWarned("line 6: bogus skipped");
-    M_CheckWarned("line 7: gaiji skipped: a command that this file does not");
-    M_CheckWarned("line 8: key skipped: key takes no number in this file");
+    M_CheckWarned("line 2: delay skipped: a number outside 0 to 65535");
+    M_CheckWarned("line 2: before.0.music_switch skipped: a command that");
+    M_CheckWarned("line 2: before.0.bogus skipped");
+    M_CheckWarned("line 2: gaiji skipped: a command that this file does not");
+    M_CheckWarned("line 2: key skipped: key takes no number in this file");
     M_End();
 }
 
@@ -191,11 +189,13 @@ TEST(music_room_comments_keep_their_size)
     M_Begin();
     M_Load(m_Assets.music_room.comments[3], MUSIC_ROOM_COMMENT_LINES);
     M_Apply(
-        "[MUSIC.TXT]\n"
-        "line 3.1  A dream\n"
-        "after 3.19\n"
-        "  text Awake\n"
-        "line 19.0  past the tracks\n");
+        "text/MUSIC.toml",
+        "[lines]\n"
+        "'3.1' = 'A dream'\n"
+        "'19.0' = 'past the tracks'\n"
+        "\n"
+        "[after]\n"
+        "'3.19' = 'Awake'\n");
     const FONTS_TEXT *const comment = m_Assets.music_room.comments[3];
     CHECK_EQ_INT(comment[0].count, M_LOADED);
     CHECK_EQ_INT(comment[1].count, 0);
@@ -203,7 +203,7 @@ TEST(music_room_comments_keep_their_size)
     CHECK_EQ_INT(fake_Fonts.text_count, 2);
     CHECK_EQ_STR(fake_Fonts.texts[0], "A dream");
     M_CheckWarned("track 3 keeps its first 20 lines of 21");
-    M_CheckWarned("line 5: line 19.0 skipped");
+    M_CheckWarned("line 3: lines.19.0 skipped");
     M_End();
 }
 
@@ -212,12 +212,14 @@ TEST(winner_message_lines_take_replaces_deletes_and_inserts)
     M_Begin();
     M_Load(m_Assets.winner.messages[0][0], 3);
     M_Apply(
-        "[@00TX.TXT]\n"
-        "line 0.0  I win\n"
-        "after 0.0\n"
-        "  text Again\n"
-        "delete 0.2\n"
-        "line 11.0  past the messages\n");
+        "text/@00TX.toml",
+        "[lines]\n"
+        "'0.0' = 'I win'\n"
+        "'0.2' = false\n"
+        "'11.0' = 'past the messages'\n"
+        "\n"
+        "[after]\n"
+        "'0.0' = 'Again'\n");
     const FONTS_TEXT *const message = m_Assets.winner.messages[0][0];
     CHECK_EQ_INT(message[0].count, 0);
     CHECK_EQ_INT(message[1].count, 0);
@@ -225,7 +227,7 @@ TEST(winner_message_lines_take_replaces_deletes_and_inserts)
     CHECK_EQ_INT(fake_Fonts.text_count, 2);
     CHECK_EQ_STR(fake_Fonts.texts[0], "I win");
     CHECK_EQ_STR(fake_Fonts.texts[1], "Again");
-    M_CheckWarned("line 6: line 11.0 skipped");
+    M_CheckWarned("line 4: lines.11.0 skipped");
     M_End();
 }
 
@@ -234,10 +236,9 @@ TEST(a_replacement_block_adds_lines_to_a_message)
     M_Begin();
     M_Load(m_Assets.winner.messages[1][0], 3);
     M_Apply(
-        "[@01TX.TXT]\n"
-        "line 0.1  I win\n"
-        "  text Again\n"
-        "  color 2\n");
+        "text/@01TX.toml",
+        "[lines]\n"
+        "'0.1' = ['I win', 'Again', {color = 2}]\n");
     const FONTS_TEXT *const message = m_Assets.winner.messages[1][0];
     CHECK_EQ_INT(message[0].count, M_LOADED);
     CHECK_EQ_INT(message[1].count, 0);
@@ -245,7 +246,7 @@ TEST(a_replacement_block_adds_lines_to_a_message)
     CHECK_EQ_INT(fake_Fonts.text_count, 2);
     CHECK_EQ_STR(fake_Fonts.texts[0], "I win");
     CHECK_EQ_STR(fake_Fonts.texts[1], "Again");
-    M_CheckWarned("line 4: color skipped: this file takes only text");
+    M_CheckWarned("line 2: color skipped: this file takes only text");
     M_End();
 }
 

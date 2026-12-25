@@ -7,7 +7,7 @@
 #include "core/base/result.h"
 #include "core/text/translation.h"
 
-// Applies the sections of translation.txt for the fixed lists of lines,
+// Applies the sections of the translation for the fixed lists of lines,
 // the music room comments and the winner messages, to their loaded
 // entries.
 
