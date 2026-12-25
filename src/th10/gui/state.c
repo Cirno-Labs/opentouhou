@@ -903,6 +903,7 @@ void Gui_Remove(void)
     Anm_RemoveFile(GUI_SLOT);
     GuiMsg_Free(&m_Msg);
     m_Gui.msg.script = nullptr;
+    Anm_Free(GUI_LOGO_SLOT);
 }
 
 void Gui_ShowFullPowerBanner(void)
