@@ -94,6 +94,18 @@ void CutsceneAssets_LayOut(CUT_SCRIPT *const script)
 {
 }
 
+const TEXT_GLYPH *CutsceneAssets_GetCell(const CUT_COMMAND *const command)
+{
+    static const TEXT_GLYPH cell = { .advance = 16 };
+    return &cell;
+}
+
+int32_t CutsceneAssets_GetWordWidth(
+    const CUT_SCRIPT *const script, const int32_t first)
+{
+    return 0;
+}
+
 static void M_OpenCutscene(
     const CUTSCENE_ASSETS *assets, const TEXT_GLYPH gaiji[256])
 {

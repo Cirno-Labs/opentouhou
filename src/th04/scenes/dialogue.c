@@ -19,6 +19,7 @@
 #include "core/base/cp932.h"
 #include "core/base/string.h"
 #include "pc98/zun/bfnt.h"
+#include "pc98/zun/glyphs.h"
 #include "pc98/zun/palette.h"
 
 #include <stdio.h>
@@ -227,7 +228,9 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
     case DIALOGUE_TEXT:
         Text_PutText(
             m_Dialogue.x / 8, m_Dialogue.y / 16, &command->text, TEXT_WHITE);
-        m_Dialogue.x = Math16_Wrap(m_Dialogue.x + 16);
+        const uint8_t columns = Glyphs_Columns(&command->text);
+        const int32_t x = m_Dialogue.x + columns * GLYPHS_COLUMN_WIDTH;
+        m_Dialogue.x = Math16_Wrap(x);
         if (g_Input->actions == 0) {
             Wait_Delay(&m_Dialogue.wait, 2);
             m_Dialogue.phase = DIALOGUE_TEXT_WAIT;

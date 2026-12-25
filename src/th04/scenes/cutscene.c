@@ -13,6 +13,7 @@
 #include "core/base/array.h"
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
+#include "pc98/zun/glyphs.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/pi.h"
 
@@ -101,8 +102,8 @@ static void M_Restore(void)
 
 static void M_ClearBox(void)
 {
-    m_Cutscene.x = 80;
-    m_Cutscene.y = 320;
+    m_Cutscene.x = CUT_BOX_LEFT;
+    m_Cutscene.y = CUT_BOX_TOP;
     Video_AccessPage(1);
     M_Restore();
     Video_AccessPage(0);
@@ -144,12 +145,19 @@ static void M_Key(const INPUT_SAMPLE *const sample, const uint16_t timeout)
     M_Poll(sample, CUT_RELEASE);
 }
 
+// Moves the pen past the glyph command just drawn, to the next row at the
+// right edge or when the word that follows does not fit before the edge.
 static void M_Advance(void)
 {
-    m_Cutscene.x += 16;
-    if (m_Cutscene.x >= 560) {
+    const TEXT_GLYPH *const cell = CutsceneAssets_GetCell(m_Cutscene.command);
+    m_Cutscene.x += cell->advance;
+    const int32_t word =
+        CutsceneAssets_GetWordWidth(m_Cutscene.script, m_Cutscene.cursor);
+    const bool wrap = Glyphs_ShouldWrapAfter(
+        cell, m_Cutscene.x, word, CUT_NAME_LEFT, CUT_BOX_RIGHT);
+    if (m_Cutscene.x >= CUT_BOX_RIGHT || wrap) {
         m_Cutscene.y += 16;
-        m_Cutscene.x = 144;
+        m_Cutscene.x = CUT_NAME_LEFT;
     }
 }
 
@@ -544,8 +552,8 @@ static void M_Begin(
                               [session->ending_type - '0'];
     m_Cutscene.gaiji = gaiji;
     m_Cutscene.picture = &m_Cutscene.empty_picture;
-    m_Cutscene.x = 80;
-    m_Cutscene.y = 320;
+    m_Cutscene.x = CUT_BOX_LEFT;
+    m_Cutscene.y = CUT_BOX_TOP;
     m_Cutscene.interval = 1;
     m_Cutscene.color = 15;
     m_Cutscene.weight = 2;

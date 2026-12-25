@@ -633,3 +633,52 @@ TEST(dialogue_scene_starts_the_stage_or_bad_script_and_resumes_main)
     CHECK_EQ_INT(g_Palette->tone, 37);
     M_Free();
 }
+
+TEST(text_moves_one_column_past_halfwidth_glyphs_and_two_past_others)
+{
+    static const TEXT_GLYPH a = { .selector = 'a', .advance = 8 };
+    static const TEXT_GLYPH kanji = { .selector = 0x2422, .advance = 16 };
+    static const TEXT_GLYPH unit[2] = {
+        { .selector = 'c', .advance = 8 },
+        { .selector = 'd', .advance = 8 },
+    };
+    static const TEXT_GLYPH b = { .selector = 'b', .advance = 8 };
+    M_Init();
+    m_OverrideName = "_DM00.TXT";
+    m_OverrideText = "0\\#\\#\\#";
+    M_Load();
+    DIALOGUE_SCRIPT *const script = (DIALOGUE_SCRIPT *)m_Assets.stage[0][0];
+    const FONTS_TEXT texts[] = {
+        { &a, 1 },
+        { &kanji, 1 },
+        { unit, 2 },
+        { &b, 1 },
+    };
+    DIALOGUE_COMMAND edited[ARRAY_SIZE(texts) + 3] = {
+        { .kind = DIALOGUE_BOX },
+    };
+    edited[ARRAY_SIZE(texts) + 1].kind = DIALOGUE_KEY;
+    edited[ARRAY_SIZE(texts) + 2].kind = DIALOGUE_STOP;
+    for (size_t i = 0; i < ARRAY_SIZE(texts); i++) {
+        edited[i + 1] = (DIALOGUE_COMMAND) {
+            .kind = DIALOGUE_TEXT,
+            .text = texts[i],
+        };
+    }
+    DIALOGUE_COMMAND *const original = script->commands;
+    const int32_t count = script->count;
+    script->commands = edited;
+    script->count = (int32_t)ARRAY_SIZE(edited);
+    const INPUT_SAMPLE held = { .shot = true };
+    M_Start(script, &held);
+    for (size_t i = 0; i < 60; i++) {
+        CHECK(!M_Step(&held, true));
+    }
+    CHECK_EQ_INT(g_Text->codes[20][20], 'a');
+    CHECK_EQ_INT(g_Text->codes[20][23], 'c');
+    CHECK_EQ_INT(g_Text->codes[20][24], 'd');
+    CHECK_EQ_INT(g_Text->codes[20][25], 'b');
+    script->commands = original;
+    script->count = count;
+    M_Free();
+}

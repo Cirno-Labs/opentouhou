@@ -8,6 +8,7 @@
 #include "core/base/array.h"
 #include "core/base/assert.h"
 #include "core/base/cp932.h"
+#include "pc98/zun/glyphs.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/pi.h"
 
@@ -29,31 +30,47 @@ typedef struct {
     M_PEN pen;
 } CUT_LOADER;
 
-static const M_PEN m_BoxStart = { .x = 80, .y = 320 };
+static const M_PEN m_BoxStart = { .x = CUT_BOX_LEFT, .y = CUT_BOX_TOP };
 
-// Moves pen past command as the cutscene draws it. A glyph past the last
-// line of the box opens a new box, and a line break below it becomes a
-// box command.
-static void M_MovePen(M_PEN *const pen, CUT_COMMAND *const command)
+static const TEXT_GLYPH m_WideCell = { .advance = 16 };
+
+// Moves pen past command as the cutscene draws it. A glyph moves to the
+// next row at the right edge, or when the word that follows it, word
+// pixels wide, does not fit before the edge. A glyph past the last line of
+// the box opens a new box, and a line break below it becomes a box command.
+static void M_MovePenBefore(
+    M_PEN *const pen, CUT_COMMAND *const command, const int32_t word)
 {
     if (command->kind == CUT_TEXT || command->kind == CUT_GAIJI) {
+        const TEXT_GLYPH *const cell = CutsceneAssets_GetCell(command);
         command->box = false;
-        pen->x += 16;
-        if (pen->x >= 560) {
+        pen->x += cell->advance;
+        const bool wrap = Glyphs_ShouldWrapAfter(
+            cell, pen->x, word, CUT_NAME_LEFT, CUT_BOX_RIGHT);
+        if (pen->x >= CUT_BOX_RIGHT || wrap) {
             pen->y += 16;
-            pen->x = 144;
+            pen->x = CUT_NAME_LEFT;
         }
     } else if (command->kind == CUT_LINE) {
         pen->y += 16;
-        pen->x = 80;
-        if (pen->y >= 384) {
+        pen->x = CUT_BOX_LEFT;
+        if (pen->y >= CUT_BOX_BOTTOM) {
             command->kind = CUT_BOX;
         }
     }
-    if (pen->y >= 384 || command->kind == CUT_BOX) {
+    if (pen->y >= CUT_BOX_BOTTOM || command->kind == CUT_BOX) {
         command->box = true;
         *pen = m_BoxStart;
     }
+}
+
+// Moves pen past command while the script is still loading, before the
+// words that follow it are known: a glyph moves to the next row only at the
+// right edge. CutsceneAssets_LayOut lays out the words once the script is
+// whole.
+static void M_MovePen(M_PEN *const pen, CUT_COMMAND *const command)
+{
+    M_MovePenBefore(pen, command, 0);
 }
 
 static bool M_Separator(const uint8_t value)
@@ -384,11 +401,36 @@ static RESULT M_Load(
     return OK;
 }
 
+int32_t CutsceneAssets_GetWordWidth(
+    const CUT_SCRIPT *const script, const int32_t first)
+{
+    int32_t width = 0;
+    for (int32_t i = first; i < script->commands.count; i++) {
+        const CUT_COMMAND *const command = &script->commands.items[i];
+        const CUT_COMMAND_KIND kind = command->kind;
+        if (kind == CUT_TEXT) {
+            if (!Glyphs_ExtendWord(&width, CutsceneAssets_GetCell(command))) {
+                break;
+            }
+        } else if (kind != CUT_SKIP && kind != CUT_COLOR && kind != CUT_DELAY) {
+            break;
+        }
+    }
+    return width;
+}
+
+const TEXT_GLYPH *CutsceneAssets_GetCell(const CUT_COMMAND *const command)
+{
+    const bool single = command->kind == CUT_TEXT && command->text.count == 1;
+    return single ? &command->text.glyphs[0] : &m_WideCell;
+}
+
 void CutsceneAssets_LayOut(CUT_SCRIPT *const script)
 {
     M_PEN pen = m_BoxStart;
     for (int32_t i = 0; i < script->commands.count; i++) {
-        M_MovePen(&pen, &script->commands.items[i]);
+        const int32_t word = CutsceneAssets_GetWordWidth(script, i + 1);
+        M_MovePenBefore(&pen, &script->commands.items[i], word);
     }
 }
 
