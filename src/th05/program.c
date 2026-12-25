@@ -25,6 +25,7 @@
 #include "core/host.h"
 #include "core/text/translation.h"
 #include "pc98/present.h"
+#include "pc98/translator/image.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
 
@@ -93,6 +94,7 @@ static void M_Shutdown(void)
     memset(&m_Arena, 0, sizeof(m_Arena));
     memset(&m_Program, 0, sizeof(m_Program));
     Strings_Free();
+    TranslatorImage_Use(nullptr, nullptr);
     Translation_Free(m_Translation);
     m_Translation = nullptr;
 }
@@ -144,6 +146,7 @@ static RESULT M_Load(void)
     MUST(Translation_Load(
         Host_GetFiles(), TRANSLATION_PATH, &g_HeapAllocator, &m_Translation));
     Strings_Load(m_Translation);
+    TranslatorImage_Use(m_Translation, Host_GetFiles());
     MUST(Data_MountArchives(Host_GetFiles()));
     MUST(HighScores_Load());
     m_Program.scores_loaded = true;

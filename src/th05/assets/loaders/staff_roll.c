@@ -48,5 +48,12 @@ RESULT StaffRollAssets_Load(
             || out->orb.count < STAFF_ROLL_ORB_CELS
             || out->orb.bits_per_pixel != 4,
         "STF00.BFT must hold four 32 by 32 cels");
+    const GFX_COLOR *const palette =
+        out->orb.has_palette ? out->orb.palette : out->particles.palette;
+    for (size_t i = 0; i < STAFF_ROLL_PICTURES; i++) {
+        char path[32];
+        snprintf(path, sizeof(path), "op/STF%02zu.CDG", i);
+        SpriteAssets_PasteCdg(path, &out->pictures[i], palette);
+    }
     return OK;
 }

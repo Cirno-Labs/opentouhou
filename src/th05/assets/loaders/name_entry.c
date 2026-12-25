@@ -3,6 +3,8 @@
 #include "th05/display/video.h"
 #include "th05/strings.h"
 
+#include "pc98/translator/pi.h"
+
 #include <string.h>
 
 static RESULT M_LoadBank(
@@ -27,6 +29,7 @@ RESULT NameEntryAssets_Load(
 {
     memset(out, 0, sizeof(*out));
     MUST(Pi_LoadFile(files, "op/hi01.pi", allocator, &out->background));
+    TranslatorPi_Edits("op/hi01.pi", &out->background);
     FAIL_IF(
         out->background.width != VIDEO_WIDTH
             || out->background.height != VIDEO_HEIGHT,

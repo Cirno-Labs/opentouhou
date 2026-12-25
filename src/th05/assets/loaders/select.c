@@ -3,6 +3,7 @@
 #include "th05/display/video.h"
 
 #include "core/base/assert.h"
+#include "pc98/translator/pi.h"
 
 #include <string.h>
 
@@ -39,6 +40,7 @@ RESULT SelectAssets_Load(
     memset(out, 0, sizeof(*out));
     SELECT_ASSETS assets = {};
     MUST(Pi_LoadFile(files, "op/slb1.pi", allocator, &assets.background));
+    TranslatorPi_Edits("op/slb1.pi", &assets.background);
     FAIL_IF(
         assets.background.width != VIDEO_WIDTH
             || assets.background.height != VIDEO_HEIGHT,
@@ -52,6 +54,12 @@ RESULT SelectAssets_Load(
         files, "op/sl04.cdg", allocator, 224, 160, false, &assets.locked));
     MUST(M_LoadBank(
         files, "op/slcl.cdg", allocator, 64, 16, true, &assets.cleared));
+    const GFX_COLOR *const palette = assets.background.palette;
+    for (size_t i = 0; i < CHARACTER_COUNT; i++) {
+        SpriteAssets_PasteCdg(m_Portraits[i], &assets.portraits[i], palette);
+    }
+    SpriteAssets_PasteCdg("op/sl04.cdg", &assets.locked, palette);
+    SpriteAssets_PasteCdg("op/slcl.cdg", &assets.cleared, palette);
     *out = assets;
     return OK;
 }
