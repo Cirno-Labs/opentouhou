@@ -1,12 +1,12 @@
 # Translations
 
 A translation puts a game's text into another language without
-touching the original data files. It is a file named `translation.txt`
-that a mod ships among the game's files. At startup the game reads it
-and edits the text of the assets that it has loaded from the original
-files. This document describes that file and the words used for its
-parts. [ARCHITECTURE.md](ARCHITECTURE.md#translations) describes where
-the code reads and applies it.
+touching the original data files. It is a set of TOML files that a mod
+ships among the game's files. At startup the game reads them and edits
+the text of the assets that it has loaded from the original files. This
+document describes those files and the words used for their parts.
+[ARCHITECTURE.md](ARCHITECTURE.md#translations) describes where the
+code reads and applies them.
 
 ## Words
 
@@ -16,9 +16,8 @@ it edits. [Glossary](glossary.md) lists them too.
 - **Data file**: a file of the original game that holds text, such as
   a dialogue script or the music room comments. A data file is named by
   the path that the game's loader opens, such as `op/_music.txt`.
-- **Section**: the part of `translation.txt` that edits one data file.
-  It starts with the data file's path in square brackets and lasts
-  until the next section starts.
+- **Section**: the edits of one data file: its text file, or its
+  images in `images.toml`.
 - **Unit**: the smallest piece of a data file that a translation can
   change: a span of a script, a line of a dialogue box, or a line of an
   entry. Script, span, box and entry are described below.
@@ -27,7 +26,7 @@ it edits. [Glossary](glossary.md) lists them too.
   depends on the data file. Each game's
   `src/thNN/assets/translator/apply.h` lists its data files and the
   shape of their keys.
-- **Edit**: one statement of a section. It replaces the text of a unit,
+- **Edit**: one value of a section. It replaces the text of a unit,
   deletes the unit, inserts commands before or after it, or pastes an
   image onto the data file's picture.
 
@@ -71,182 +70,200 @@ The keys of each game, in short:
 | th04 | `<box>.<line>` | span | `<track>.<line>` | verdict: entry |
 | th05 | `<character>.<box>.<line>` | span | `<track>.<line>` | verdict, stage titles: entry |
 
-## Format
+## Files
 
-The file is UTF-8, with or without a byte order mark, with one
-statement per line. Words are separated by spaces or tabs. A `#` at the
-start of a line, or after a space or tab, starts a comment that runs to
-the end of the line.
+A translation is made of these files, each optional:
 
-Three statements may stand anywhere, inside a section or outside:
+- `strings.toml`, at the root of the game's files: the game's own text
+  (see Strings below).
+- `images.toml`, at the root: the images to paste onto the game's
+  pictures.
+- `msg/<name>.toml`, `end/<name>.toml` and `text/<name>.toml`: the
+  edits of one data file each, its section. A text file belongs to the
+  data file whose name, without its folder and extension, is `<name>`:
+  `msg/_DM00.toml` edits `main/_DM00.TXT`, and `end/_ED000.toml` edits
+  `op/_ED000.TXT`. Case does not matter. The folder only sorts the
+  files: dialogue in `msg`, endings in `end` and the rest in `text`.
+- any other `*.toml` at the root: a table file (see below).
 
-- `game th04` and `language en` say which game and language the file
-  is for. They are for people; the game does not check them.
-- `include dialogue.txt` reads another file at that point, with its
-  path relative to the file that names it. The included file starts in
-  the section that is open; after it, the including file goes on in its
-  own section.
+Each file is TOML 1.0 in UTF-8, without the parts that a translation
+has no use for: arrays in arrays, arrays of tables, floats and dates.
+A file that is not TOML is skipped whole with a warning. A string
+holds its text exactly as written, spaces at either end included. In
+a basic string (`"..."`) TOML's escapes apply, such as `\n` for a line
+break and `\"` for a quote; a literal string (`'...'`) takes every
+character as written.
 
-A line in square brackets starts a section. `[strings]` starts the
-strings section (see below); any other name is the path of a data
-file. Case does not matter in that path, and `\` counts as `/`. A
-section may appear more than once; its edits add up.
+### Text files
 
-These are the edits of a data file's section:
+A text file holds up to three tables, each of which maps keys to
+values:
 
-- `line KEY TEXT` replaces the text of the unit with TEXT. A block may
-  follow it in indented lines, as after `before`: its commands come
-  after TEXT, as part of the unit. In a script, that is how a color
-  change goes into the middle of a span; in a list of lines, each
-  `text` of the block adds one more line.
-- `delete KEY` removes the unit.
-- `before KEY` and `after KEY` insert a block of commands before or
-  after the unit. The block is the indented lines that follow.
-- `image PATH [X Y]` pastes the image at PATH onto the picture that
-  the game loads from the data file, with its top left pixel at column
-  X and row Y (0 0 when left out). PATH is a PNG file among the game's
-  files, usually one of the mod's own, relative to the file that names
-  it; it holds no spaces. The section is named after the data file as
-  the game opens it, folder included, such as `op/slb1.pi` or
-  `ZUN.COM`. A file of several images (a CDG, CD2 or BFT file, or the
-  gaiji) is one sheet: its images side by side, left to right in file
-  order, as tall as one image. Every opaque pixel of the image takes
-  the nearest color of the palette that the game draws the picture
-  with. Transparent pixels depend on the format: a PI picture has no
-  transparency, so there they keep the picture; on a picture that has
-  transparency (CDG, CD2, BFT, gaiji) they make the pixel transparent,
-  which erases text wider than its translation. In th01, the comment
-  of `Translator_Apply` in `assets/translator/apply.h` lists the
-  pictures that take images; in th02 to th05 every picture with text
-  takes them.
+- `[lines]` replaces the text of each unit it names. A string is the
+  new text, and `""` makes the unit blank. `false` deletes the unit. A
+  list is the new text, its first string, followed by a block (see
+  below) whose commands come after the text, as part of the unit. In a
+  script, that is how a color change goes into the middle of a span; in
+  a list of lines, each further string adds one more line.
+- `[before]` inserts a block before the unit.
+- `[after]` inserts a block after the unit.
 
-Everything after the key is the text, with the spaces and tabs at its
-ends dropped. In text, write `\n` for a line break, `\t` for a tab,
-`\r` for a carriage return, `\s` for a space, `\#` for `#` and `\\` for
-a backslash.
+A key with a dot is quoted, `"0.1" = "Hello"`; a key of one number may
+stand bare, `4 = "Hello"`.
 
-A block holds one command per line:
+A block is a string, or a list of strings and commands:
 
-- `text TEXT` adds TEXT. In a script, write `\n` in it to break the
+- a string adds its text. In a script, write `\n` in it to break the
   line.
-- `box` waits for a key and starts a new box.
-- `color N` draws the text after it in color N.
-- `gaiji N` draws gaiji character N.
-- `delay N` waits N frames.
-- `key` waits for a key. `key N` waits for a key, but at most N
-  frames; `key 0` waits as long as it takes.
+- `{box = true}` waits for a key and starts a new box.
+- `{color = N}` draws the text after it in color N.
+- `{gaiji = N}` draws gaiji character N.
+- `{delay = N}` waits N frames.
+- `{key = true}` waits for a key. `{key = N}` waits for a key, but at
+  most N frames; `{key = 0}` waits as long as it takes.
 
-These are all the commands a block may hold; any other name is skipped
-with a warning. Pictures, faces, music and fades stay as the original
-has them. Each kind of script takes only the commands it has, and
-writes `key` in one of the two ways; any other is skipped with a
-warning:
+These are all the commands a block may hold; any other is skipped with
+a warning. Pictures, faces, music and fades stay as the original has
+them. Each kind of script takes only the commands it has, and writes
+`key` in one of the two ways; any other is skipped with a warning:
 
 | Game | Cutscenes and endings | Dialogue |
 |---|---|---|
-| th03 | `color N`, `delay N`, `key` | as cutscenes |
-| th04 | `color N`, `gaiji N`, `delay N`, `key N` | `gaiji N`, `key N` |
-| th05 | `color N`, `gaiji N`, `delay N`, `key N` | `gaiji N`, `key` |
+| th03 | `color`, `delay`, `key = true` | as cutscenes |
+| th04 | `color`, `gaiji`, `delay`, `key = N` | `gaiji`, `key = N` |
+| th05 | `color`, `gaiji`, `delay`, `key = N` | `gaiji`, `key = true` |
+
+### Images
+
+`images.toml` maps the path of a data file, as the game's loader opens
+it, to the images to paste onto the picture that the game loads from
+it:
+
+```toml
+"op/GAMEFT.BFT" = [{path = "images/GAMEFT.png"}]
+"op/slb1.pi" = [{path = "images/slb1_title.png", x = 32, y = 200}]
+```
+
+`path` names a PNG file among the game's files, usually one of the mod's
+own, relative to the folder of `images.toml`. `x` and `y` place its top
+left corner, 0 when left out. A file of several images (a CDG, CD2 or
+BFT file, or the gaiji, `ZUN.COM`) is one sheet: its images side by
+side, left to right in file order, as tall as one image. Every opaque
+pixel of the image takes the nearest color of the palette that the game
+draws the picture with. Transparent pixels depend on the format: a PI
+picture has no transparency, so there they keep the picture; on a
+picture that has transparency (CDG, CD2, BFT, gaiji) they make the pixel
+transparent, which erases text wider than its translation. In th01, the
+comment of `Translator_Apply` in `assets/translator/apply.h` lists the
+pictures that take images; in th02 to th05 every picture with text takes
+them.
+
+### Table files
+
+A game whose text sits in a table rather than in a data file reads a
+table file of the root, such as `music.toml`. Each value is the text
+of the unit that its whole dotted key names; an integer or a boolean
+is kept as its text. A game that reads such a file names it in its
+`apply.h`.
 
 ## Strings
 
-The `[strings]` section holds the game's own text, such as the labels
-of its menus, one line per string: its key, `=`, then its text. The
-keys are the `STRING` ids in `src/thNN/strings.h`, which also holds
-each default text; a translation overrides the keys it gives:
+`strings.toml` holds the game's own text, such as the labels of its
+menus: one key per string. The keys are the `STRING` ids in
+`src/thNN/strings.h`, which also holds each default text:
 
+```toml
+MUSIC_ROOM_TRACK_12 = "Until the Moment I Fall"
+MUSIC_ROOM_TRACK_10 = "   Angel Legend"
 ```
-MUSIC_ROOM_TRACK_12 = Until the Moment I Fall
-MUSIC_ROOM_TRACK_10 = \s\s\sAngel Legend
-```
 
-The spaces and tabs around `=` are dropped, so a space at the start of
-the text is written `\s`. Lining up the `=` of a section is optional.
-The text follows the rules of an edit's text (see above), and may hold
-`=` itself: only the first one separates.
+A key that the game lacks, or a text that takes other printf
+arguments than the default text (`%d`, `%s` and the like), is skipped
+with a warning.
 
-A line with a key that the game lacks, a key that its copy gave
-before, or a text that takes other printf arguments than the default
-text (`%d`, `%s` and the like), is skipped with a warning.
-
-Loaders copy strings into their assets while they load, so this
-section cannot wait until loading is done like the others. The game
-takes its strings before any loader runs. Every other section is
-applied once all assets are loaded.
+Loaders copy strings into their assets while they load, so this file
+cannot wait until loading is done like the others. The game takes its
+strings before any loader runs. Every other file is applied once all
+assets are loaded.
 
 ## Several translations
 
-Each mod may carry a `translation.txt`; the game itself carries none.
-The game reads every copy, from the lowest priority up. When two
-copies replace or delete the same unit, or set the same string, the
-later copy wins. The blocks that two copies insert at the same unit
-are all added, in the order they were read.
+Each mod may carry its own copy of each file; the game itself carries
+none. The game reads every copy, from the lowest priority up, and a
+later copy wins key by key: each key it gives replaces the same key
+of the copies below, and each key it lacks falls through to them.
 
 ## thcrap patches
 
 A thcrap patch can still replace whole files of th01 to th05, such as
 images. Its text patches (`stringdefs.js` and the `.jdiff` files) are
-not read for these games: their text is translated only through
-`translation.txt`.
+not read for these games: their text is translated only through the
+files above.
 
 ## Mistakes
 
 A mistake never stops the game. Each of these is skipped with a warning
 that names the file and line where it was written:
 
-- a line that is not a statement, or a statement with missing words;
-- an include of a file that does not exist, or of a file that is being
-  read already, which would loop;
-- a section for a data file that the game never opens, which usually
-  means a mistyped path;
+- a file that is not TOML, whole;
+- a value of the wrong shape, such as a number where a text goes, a
+  table that a text file does not take, or an image without a `path`;
+- a text file for a data file that the game never opens, which usually
+  means a mistyped name;
 - an edit whose key the data file does not have;
 - a block command that the format lacks or the script does not take,
   or with the wrong numbers;
-- a `[strings]` line with a key that the game lacks or that its copy
-  gave before, or with other printf arguments than the default text.
+- a string with a key that the game lacks, or with other printf
+  arguments than the default text.
 
 A character that the game's font lacks is not skipped: it shows as a
 blank space as wide as a kanji, with a warning.
 
 ## Example
 
-This file translates a little of th04. The music room key is
+These files translate a little of th04. The music room key is
 `<track>.<line>`, the dialogue key `<box>.<line>` and the ending key
 the number of a span.
 
-```
-# English text for th04, a small sample.
-game th04
-language en
+`strings.toml`:
 
-[strings]
-MAIN_MENU_HELP_START = Start the game
-
-[op/_music.txt]
-line 0.1    A cheerful tune for the title screen.
-delete 0.5
-
-[main/_DM00.TXT]
-line 0.0    So this is the dream world?
-after 0.1             # a new box after the second line
-  box
-  text  It looks just like home.
-before 3.0
-  gaiji 2             # a game command: draw gaiji 2
-
-[op/_ED000.TXT]
-line 4    And so the dream came to an end.
-line 5    It was all a
-  color 2
-  text  \sdream
-  color 1
-  text  .
+```toml
+MAIN_MENU_HELP_START = "Start the game"
 ```
 
-The strings section replaces the help line of the main menu's start
-row. The music room section replaces the second line of the first
-track's comment and removes its sixth line. The dialogue section
-replaces the first line of the first box, adds a new box after the
-second line of that box, and draws gaiji 2 before the first line of
-the fourth box. The ending section replaces the fifth span, and the
-sixth with text whose last word is drawn in color 2.
+`text/_music.toml`:
+
+```toml
+[lines]
+"0.1" = "A cheerful tune for the title screen."
+"0.5" = false
+```
+
+`msg/_DM00.toml`:
+
+```toml
+[lines]
+"0.0" = "So this is the dream world?"
+
+[before]
+"3.0" = [{gaiji = 2}]  # a game command: draw gaiji 2
+
+[after]
+"0.1" = [{box = true}, "It looks just like home."]  # a new box
+```
+
+`end/_ED000.toml`:
+
+```toml
+[lines]
+4 = "And so the dream came to an end."
+5 = ["It was all a", {color = 2}, " dream", {color = 1}, "."]
+```
+
+The strings file replaces the help line of the main menu's start row.
+The music room file replaces the second line of the first track's
+comment and removes its sixth line. The dialogue file replaces the
+first line of the first box, draws gaiji 2 before the first line of
+the fourth box, and adds a new box after the second line of the first.
+The ending file replaces the fifth span, and the sixth with text whose
+last word is drawn in color 2.
