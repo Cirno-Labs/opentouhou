@@ -97,7 +97,7 @@ static RESULT M_EditList(
                 out->lines[out->count++] = lines[i];
             }
         } else if (line->kind == TRANSLATION_EDIT_REPLACE) {
-            MUST(M_AddText(edit, out, line->text, line));
+            MUST(M_AddText(edit, out, line->replace.text, line));
         }
         MUST(M_AddInserts(edit, out, key, TRANSLATION_EDIT_INSERT_AFTER));
     }
@@ -220,8 +220,9 @@ static RESULT M_EditStageTitles(
         const TRANSLATION_EDIT *const line =
             TranslationFile_FindEdit(edit->file, key);
         if (line != nullptr) {
-            const char *const text =
-                line->kind == TRANSLATION_EDIT_REPLACE ? line->text : "";
+            const char *const text = line->kind == TRANSLATION_EDIT_REPLACE
+                ? line->replace.text
+                : "";
             *titles[i] = Str_DupWith(edit->allocator, text);
         }
     }

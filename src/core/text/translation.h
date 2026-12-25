@@ -45,8 +45,8 @@ typedef enum {
 } TRANSLATION_COMMAND_KIND;
 
 // One command of a block, the list of commands that a before or after
-// edit adds. source and line say where the command was written, for
-// warnings.
+// edit adds, or that follows the text of a line edit. source and line say
+// where the command was written, for warnings.
 typedef struct {
     TRANSLATION_COMMAND_KIND kind;
     const char *text; // a TEXT command's text, else ""
@@ -73,7 +73,12 @@ typedef struct {
     TRANSLATION_EDIT_KIND kind;
     const char *key; // "" for an IMAGE
     union {
-        const char *text; // REPLACE: the new text
+        // REPLACE: the new text, and the block that follows it, empty
+        // unless the line has a block.
+        struct {
+            const char *text;
+            TRANSLATION_COMMANDS commands;
+        } replace;
         TRANSLATION_COMMANDS commands; // INSERT_BEFORE, INSERT_AFTER: the block
         // IMAGE: the image's path, and where it goes on the data file's
         // picture: the column and row of its top left pixel, 0 0 when the

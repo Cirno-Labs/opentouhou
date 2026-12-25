@@ -44,7 +44,9 @@ a list of entries.
   "Hello", breaks the line, shows "there", opens a new box and shows
   "Bye" has three spans: "Hello", "there" and "Bye". When a span's text
   is replaced or deleted, the commands among its glyphs, such as a
-  color change, stay.
+  color change, stay, after the new text. A replacement with a block
+  (see below) places its own colors, delays and keys: those among the
+  glyphs go, and the others stay after the new text.
 - **Box**: one window of text, which holds a few lines and stays until
   the player presses a key. In th02 and th04 a dialogue key names a box
   and a line in it: `2.1` is the second line of the third box. th05's
@@ -92,7 +94,11 @@ section may appear more than once; its edits add up.
 
 These are the edits of a data file's section:
 
-- `line KEY TEXT` replaces the text of the unit with TEXT.
+- `line KEY TEXT` replaces the text of the unit with TEXT. A block may
+  follow it in indented lines, as after `before`: its commands come
+  after TEXT, as part of the unit. In a script, that is how a color
+  change goes into the middle of a span; in a list of lines, each
+  `text` of the block adds one more line.
 - `delete KEY` removes the unit.
 - `before KEY` and `after KEY` insert a block of commands before or
   after the unit. The block is the indented lines that follow.
@@ -230,6 +236,11 @@ before 3.0
 
 [op/_ED000.TXT]
 line 4    And so the dream came to an end.
+line 5    It was all a
+  color 2
+  text  \sdream
+  color 1
+  text  .
 ```
 
 The strings section replaces the help line of the main menu's start
@@ -237,4 +248,5 @@ row. The music room section replaces the second line of the first
 track's comment and removes its sixth line. The dialogue section
 replaces the first line of the first box, adds a new box after the
 second line of that box, and draws gaiji 2 before the first line of
-the fourth box. The ending section replaces the fifth span.
+the fourth box. The ending section replaces the fifth span, and the
+sixth with text whose last word is drawn in color 2.
