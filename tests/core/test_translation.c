@@ -340,6 +340,42 @@ TEST(text_files_in_each_folder_match_by_base_name)
     M_End(&c);
 }
 
+TEST(unit_tables_give_a_title_and_rows)
+{
+    M_CASE c;
+    M_Begin(&c);
+    M_LoadOne(
+        &c, "text/_music.toml",
+        "[0]\n"
+        "title = \"No.1\"\n"
+        "rows.2 = \"<FM version>\"\n"
+        "rows.3 = false\n"
+        "[12]\n"
+        "title = [\"First\", \"second\"]\n"
+        "rows.x = \"bad\"\n"
+        "name = \"bad\"\n"
+        "[lines]\n"
+        "\"0.4\" = \"as before\"\n");
+    const TRANSLATION_FILE *const file =
+        Translation_FindFile(c.translation, "op/_MUSIC.TXT");
+    CHECK_EQ_INT(file->edits.count, 5);
+    const TRANSLATION_EDIT *const edits = file->edits.items;
+    CHECK_EQ_STR(edits[0].key, "0.0");
+    CHECK_EQ_STR(edits[0].replace.text, "No.1");
+    CHECK_EQ_STR(edits[1].key, "0.2");
+    CHECK_EQ_STR(edits[1].replace.text, "<FM version>");
+    CHECK(edits[2].kind == TRANSLATION_EDIT_DELETE);
+    CHECK_EQ_STR(edits[2].key, "0.3");
+    CHECK_EQ_STR(edits[3].key, "12.0");
+    CHECK_EQ_STR(edits[3].replace.text, "First");
+    CHECK_EQ_INT(edits[3].replace.commands.count, 1);
+    CHECK_EQ_STR(edits[3].replace.commands.items[0].text, "second");
+    CHECK_EQ_STR(edits[4].key, "0.4");
+    M_CheckWarned(&c, "line 7: 12.rows.x skipped: a key that a unit's table");
+    M_CheckWarned(&c, "line 8: 12.name skipped: a key that a unit's table");
+    M_End(&c);
+}
+
 TEST(table_files_give_their_whole_keys_as_text)
 {
     M_CASE c;
@@ -579,8 +615,9 @@ TEST(bad_values_warn_and_are_skipped)
         {
             "strings.toml",
             "KEY = 1\n"
-            "[menu]\n"
-            "KEY = \"in a table\"\n",
+            "LIST = [\"a\"]\n"
+            "[menu.page]\n"
+            "KEY = \"two tables deep\"\n",
         },
         { "end/bad.toml", "[lines]\n0 = 1.5\n" },
         { "music.toml", "1 = [\"a\"]\n" },
@@ -598,7 +635,8 @@ TEST(bad_values_warn_and_are_skipped)
     M_CheckWarned(&c, "line 2: b.pi.x skipped: a position that is not a");
     M_CheckWarned(&c, "line 3: c.pi.size skipped: a field that an image");
     M_CheckWarned(&c, "strings.toml in source, line 1: KEY skipped: a value");
-    M_CheckWarned(&c, "line 3: menu.KEY skipped: a key in a table");
+    M_CheckWarned(&c, "line 2: LIST skipped: a list, which this file");
+    M_CheckWarned(&c, "line 4: menu.page.KEY skipped: a key more than one");
     M_CheckWarned(&c, "end/bad.toml in source skipped: line 2: a float");
     M_CheckWarned(&c, "music.toml in source, line 1: 1 skipped: a list");
     const char *const keys[] = { "KEY" };
@@ -679,5 +717,46 @@ TEST(strings_outlive_the_translation_until_freed)
     CHECK_EQ_STR(strings[0], "Moon");
     Translation_FreeStrings(m_Defaults, M_STRING_COUNT, strings);
     CHECK(strings[0] == m_Defaults[0]);
+    M_End(&c);
+}
+
+TEST(string_keys_match_in_any_case)
+{
+    M_CASE c;
+    M_Begin(&c);
+    const char *strings[M_STRING_COUNT];
+    M_LoadStrings(&c, "title = \"Moon\"\nNote = \"Sun\"\n", nullptr, strings);
+    CHECK_EQ_STR(strings[0], "Moon");
+    CHECK_EQ_STR(strings[2], "Sun");
+    M_CheckNoWarning(&c);
+    Translation_FreeStrings(m_Defaults, M_STRING_COUNT, strings);
+    M_End(&c);
+}
+
+TEST(string_tables_join_their_name_and_key)
+{
+    M_CASE c;
+    M_Begin(&c);
+    M_LoadOne(
+        &c, "strings.toml",
+        "pause = \"Pause\"\n"
+        "\n"
+        "[title]\n"
+        "start = \"Start\"\n"
+        "QUIT  = \"Quit\"\n"
+        "\n"
+        "[title.menu]\n"
+        "music = \"Music\"\n");
+    const char *const keys[] = { "TITLE_START", "TITLE_QUIT", "PAUSE" };
+    const char *const defaults[] = { "start", "quit", "pause" };
+    const char *strings[3];
+    memcpy(strings, defaults, sizeof(defaults));
+    Translation_LoadStrings(c.translation, keys, defaults, 3, strings);
+    CHECK_EQ_STR(strings[0], "Start");
+    CHECK_EQ_STR(strings[1], "Quit");
+    CHECK_EQ_STR(strings[2], "Pause");
+    M_CheckWarned(
+        &c, "strings.toml in source, line 8: title.menu.music skipped: a key");
+    Translation_FreeStrings(defaults, 3, strings);
     M_End(&c);
 }

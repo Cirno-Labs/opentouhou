@@ -135,16 +135,17 @@ void Translation_Free(TRANSLATION *translation);
 const TRANSLATION_FILE *Translation_FindFile(
     const TRANSLATION *translation, const char *path);
 
-// Replaces texts, count of them in the order of keys, with the lines of
-// the copies of strings.toml, from the lowest copy up, so that the highest
-// copy wins. First it sets every entry back to its default, as
-// Translation_FreeStrings does: each entry of texts must be the pointer of
-// its default or a text that this function set. A line is skipped with a
-// warning when keys lacks its key, or when its text has other printf
-// conversions than the default (Str_TakesSameArguments). A replaced entry
-// is a copy of the line's text, so texts outlive translation. A nullptr
-// translation leaves the defaults. The game's Strings_Load is its usual
-// caller.
+// Replaces texts, count of them in the order of keys, with the lines of the
+// copies of strings.toml, from the lowest copy up, so that the highest copy
+// wins. First it sets every entry back to its default, as
+// Translation_FreeStrings does: each entry of texts must be the pointer of its
+// default or a text that this function set. A line's key matches the same key
+// in keys in any case; a line in a table, "[title]" then "start = ...", has the
+// key "title_start". A line is skipped with a warning when keys lacks its key,
+// or when its text has other printf conversions than the default
+// (Str_TakesSameArguments). A replaced entry is a copy of the line's text, so
+// texts outlive translation. A nullptr translation leaves the defaults. The
+// game's Strings_Load is its usual caller.
 void Translation_LoadStrings(
     const TRANSLATION *translation, const char *const *keys,
     const char *const *defaults, int32_t count, const char **texts);
