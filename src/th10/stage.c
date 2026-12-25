@@ -1,6 +1,7 @@
 #include "th10/stage.h"
 
 #include "th10/anm.h"
+#include "th10/d3dx.h"
 #include "th10/frame_timer.h"
 #include "th10/game_time.h"
 #include "th10/render.h"
@@ -779,8 +780,7 @@ static bool M_InView(
             (i & 2) != 0 ? lo.y : hi.y,
             (i & 1) != 0 ? lo.z : hi.z,
         };
-        const VEC3 p = Sse_Vec3Project(
-            corner, &view->viewport, &view->projection, &view->view, &world);
+        const VEC3 p = D3dx_Vec3Project(corner, view, &world);
         if (p.z < 0.0f || p.z > 1.0f) {
             continue;
         }
