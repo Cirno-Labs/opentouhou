@@ -539,7 +539,7 @@
   }
 
   // Walks a network of thcrap repositories breadth-first from url, as far as
-  // a lookup needs, as thcrap/patch/manager.h describes.
+  // a lookup needs, as patches/manager.h describes.
   function openNetwork(url) {
     const repos = [];
     const queue = [url];
@@ -598,7 +598,7 @@
   }
 
   // Adds the patch id to list after its dependencies, as PatchRepo_AddPatch
-  // of thcrap/patch/repo.h does. A bare name prefers the repository preferred.
+  // of patches/repo.h does. A bare name prefers the repository preferred.
   async function addPatch(find, id, preferred, list, adding) {
     const slash = id.indexOf('/');
     const name = id.slice(slash + 1);
@@ -671,7 +671,7 @@
 
   // Returns the files of the English patch and its dependencies that this
   // game needs, as paths below the patches folder in the layout of
-  // thcrap/patch/stack.h, with their data.
+  // patches/stack.h, with their data.
   async function fetchEnglish() {
     setStatus('check');
     const list = [];

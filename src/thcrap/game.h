@@ -1,6 +1,6 @@
 #pragma once
 
-#include "thcrap/patch/stack.h"
+#include "patches/stack.h"
 #include "thcrap/script_diff.h"
 
 #include <stdint.h>

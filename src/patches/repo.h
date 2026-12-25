@@ -1,6 +1,6 @@
 #pragma once
 
-#include "thcrap/patch/fetch.h"
+#include "patches/fetch.h"
 
 #include "core/base/arena.h"
 #include "core/base/array.h"

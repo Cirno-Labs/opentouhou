@@ -1,4 +1,4 @@
-#include "thcrap/patch/repo.h"
+#include "patches/repo.h"
 
 #include "core/base/string.h"
 #include "core/json/get.h"

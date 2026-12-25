@@ -1,6 +1,6 @@
-#include "thcrap/patch/strings.h"
+#include "patches/strings.h"
 
-#include "thcrap/patch/stack.h"
+#include "patches/stack.h"
 
 #include "core/base/arena.h"
 #include "core/base/array.h"

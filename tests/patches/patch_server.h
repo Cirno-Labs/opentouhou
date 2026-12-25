@@ -1,11 +1,11 @@
 #pragma once
 
-// Builds repository networks of file:// URLs for the tests of thcrap/patch
+// Builds repository networks of file:// URLs for the tests of patches
 // and othpatch, in the test directories of test_dir.h, and fetches them
 // without a server.
 
-#include "tests/thcrap/patch_builder.h"
-#include "thcrap/patch/fetch.h"
+#include "patches/fetch.h"
+#include "tests/patches/patch_builder.h"
 
 #include "core/base/memory.h"
 #include "core/base/string.h"

@@ -1,6 +1,7 @@
+#include "patches/stack.h"
+#include "patches/strings.h"
+#include "tests/patches/patch_builder.h"
 #include "tests/test.h"
-#include "tests/thcrap/patch_builder.h"
-#include "thcrap/patch.h"
 
 #include "core/base/memory.h"
 

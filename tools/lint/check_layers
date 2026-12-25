@@ -40,11 +40,12 @@ LAYERS = {
     "src/core": CORE,
     "src/stg": STG,
     "src/pc98": PC98,
-    # The mod loader uses core, without core/host, and stg.
-    "src/thcrap": [r"core/(?!host[/.])", "stg/", "thcrap/"],
-    # othpatch is a program on core, without core/host, and on the patch
-    # selection of the mod loader.
-    "src/othpatch": [r"core/(?!host[/.])", "thcrap/patch/", "othpatch/"],
+    # The patches use core, without core/host.
+    "src/patches": [r"core/(?!host[/.])", "patches/"],
+    # The mod loader uses core, without core/host, stg and the patches.
+    "src/thcrap": [r"core/(?!host[/.])", "stg/", "patches/", "thcrap/"],
+    # othpatch is a program on core, without core/host, and on the patches.
+    "src/othpatch": [r"core/(?!host[/.])", "patches/", "othpatch/"],
     "src/th01": [*PC98_GAME, "th01/"],
     "src/th02": [*PC98_GAME, "th02/"],
     "src/th03": [*PC98_GAME, "th03/"],
@@ -169,19 +170,22 @@ LAYERS = {
     "tests/pc98": [*PC98, *TEST_HELPERS, "tests/pc98/"],
     "tests/othpatch": [
         *CORE,
-        "thcrap/patch/",
+        "patches/",
         "othpatch/",
         *TEST_HELPERS,
         "tests/othpatch/",
-        "tests/thcrap/",
+        "tests/patches/",
     ],
+    "tests/patches": [*CORE, "patches/", *TEST_HELPERS, "tests/patches/"],
     # The tests of the mod loader check its string names against each
     # game's, and use nothing else of a game.
     "tests/thcrap": [
         *STG,
+        "patches/",
         "thcrap/",
         r"th\d\d/strings\.h$",
         *TEST_HELPERS,
+        "tests/patches/",
         "tests/thcrap/",
     ],
     "tests/replay": [

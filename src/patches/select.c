@@ -1,6 +1,6 @@
-#include "thcrap/patch/select.h"
+#include "patches/select.h"
 
-#include "thcrap/patch/language.h"
+#include "patches/language.h"
 
 #include "core/base/arena.h"
 #include "core/base/array.h"

@@ -1,4 +1,4 @@
-#include "thcrap/patch/fetch.h"
+#include "patches/fetch.h"
 
 #include "core/base/memory.h"
 

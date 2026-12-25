@@ -1,8 +1,8 @@
 #pragma once
 
-#include "thcrap/patch/fetch.h"
-#include "thcrap/patch/select.h"
-#include "thcrap/patch/update.h"
+#include "patches/fetch.h"
+#include "patches/select.h"
+#include "patches/update.h"
 
 #include "core/base/result.h"
 #include "core/base/types.h"
