@@ -1,6 +1,7 @@
 #include "th05/assets/translator/lists.h"
 
 #include "core/base/log.h"
+#include "core/base/string.h"
 #include "core/base/utils.h"
 
 #include <stdio.h>
@@ -181,5 +182,68 @@ RESULT TranslatorLists_ApplyVerdict(
         return OK;
     }
     memcpy(data->commentary, lines.lines, sizeof(data->commentary));
+    return OK;
+}
+
+// Warns about each block that file inserts before or after key, which a
+// stage title does not take.
+static void M_WarnInserts(
+    const TRANSLATION_FILE *const file, const char *const key,
+    const TRANSLATION_EDIT_KIND kind)
+{
+    int32_t cursor = -1;
+    const TRANSLATION_EDIT *insert =
+        TranslationFile_NextInsert(file, key, kind, &cursor);
+    while (insert != nullptr) {
+        TranslationEdit_Warn(insert, "a stage title takes no inserts");
+        insert = TranslationFile_NextInsert(file, key, kind, &cursor);
+    }
+}
+
+// Edits the three titles of stage's script as file says, and builds their
+// glyphs again.
+static RESULT M_EditStageTitles(
+    const M_EDIT *const edit, GAMEPLAY_STAGE_ASSETS *const stage)
+{
+    const M_LIST lists[] = { { "", 3 }, {} };
+    TranslationFile_WarnUnknown(edit->file, lists, M_HasLine);
+    const char **const titles[3] = {
+        &stage->script.stage_title,
+        &stage->script.stage_song_title,
+        &stage->script.boss_song_title,
+    };
+    for (int32_t i = 0; i < 3; i++) {
+        char key[4];
+        snprintf(key, sizeof(key), "%d", i);
+        M_WarnInserts(edit->file, key, TRANSLATION_EDIT_INSERT_BEFORE);
+        M_WarnInserts(edit->file, key, TRANSLATION_EDIT_INSERT_AFTER);
+        const TRANSLATION_EDIT *const line =
+            TranslationFile_FindEdit(edit->file, key);
+        if (line != nullptr) {
+            const char *const text =
+                line->kind == TRANSLATION_EDIT_REPLACE ? line->text : "";
+            *titles[i] = Str_DupWith(edit->allocator, text);
+        }
+    }
+    return Transition_LoadTitles(
+        &stage->script, edit->font, edit->allocator, &stage->titles);
+}
+
+RESULT TranslatorLists_ApplyStageTitles(
+    const TRANSLATION *const translation, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, GAMEPLAY_ASSETS *const gameplay)
+{
+    for (size_t stage = 0; stage < ARRAY_SIZE(gameplay->stages); stage++) {
+        char path[32];
+        snprintf(path, sizeof(path), "main/ST0%zu.STD", stage);
+        const M_EDIT edit = {
+            .file = Translation_FindFile(translation, path),
+            .font = font,
+            .allocator = allocator,
+        };
+        if (edit.file != nullptr) {
+            MUST(M_EditStageTitles(&edit, &gameplay->stages[stage]));
+        }
+    }
     return OK;
 }
