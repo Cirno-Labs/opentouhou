@@ -10,6 +10,7 @@
 #include "th10/scenes/gameplay.h"
 #include "th10/scenes/scores.h"
 #include "th10/session.h"
+#include "th10/strings.h"
 
 #include "core/base/log.h"
 #include "core/host.h"
@@ -84,6 +85,17 @@ static bool M_HasCapture(void)
     return false;
 }
 
+// Returns the queued string that shows text, or nullptr.
+static const ASCII_STRING *M_FindString(const char *const text)
+{
+    for (int32_t i = 0; i < g_AsciiText->string_count; i++) {
+        if (strcmp(g_AsciiText->strings[i].text, text) == 0) {
+            return &g_AsciiText->strings[i];
+        }
+    }
+    return nullptr;
+}
+
 static const HIGH_SCORE *M_GetBest(void)
 {
     const SCORE_RECORD *const record = Progress_GetRecord(CHARACTER_REIMU, 0);
@@ -108,6 +120,11 @@ TEST(a_ranking_score_takes_a_name_then_continues)
 {
     M_StartGameOver("game_over_name", 50000000);
     CHECK(Scene_IsOpen(SCENE_SCORE_ENTRY));
+    // The entry over the game draws its text in shadow.
+    const ASCII_STRING *const header =
+        M_FindString(g_Strings[STRING_NAME_ENTRY_HEADER]);
+    CHECK(header != nullptr);
+    CHECK(header->shadow);
     CHECK_EQ_INT(g_ScoresBoard->entry, 0);
     CHECK(M_GetBest()->score != 50000000);
     MenuSetup_Press(m_Shoot);

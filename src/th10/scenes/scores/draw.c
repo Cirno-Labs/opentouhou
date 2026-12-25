@@ -201,8 +201,11 @@ void Scores_DrawEntry(void)
         M_DrawTitleEntry();
         return;
     }
+    // Over the game, as the original's result rows (0x00422660), which
+    // draw all their text in shadow.
     const HIGH_SCORE *const list = board->run_list;
     Ascii_SetInPlayArea(true);
+    Ascii_SetShadow(true);
     Ascii_AddString(
         (VEC3) { M_ENTRY_X, M_ENTRY_HEADER_Y, 0.0f },
         g_Strings[STRING_NAME_ENTRY_HEADER]);
@@ -230,6 +233,7 @@ void Scores_DrawEntry(void)
         pos.y += M_ROW_HEIGHT;
     }
     Ascii_SetColor(COLOR_WHITE);
+    Ascii_SetShadow(false);
     Ascii_SetInPlayArea(false);
 }
 
@@ -382,17 +386,20 @@ static void M_DrawTitleSave(void)
     }
 }
 
-// Queues the replay save over the game over by its step; it leaves at
-// once, with no step of its own.
+// Queues the replay save over the game over by its step, in shadow, as
+// the original's result rows (0x00422660); it leaves at once, with no
+// step of its own.
 static void M_DrawGameOverSave(void)
 {
     const SCORES_BOARD *const board = g_ScoresBoard;
     Ascii_SetInPlayArea(true);
+    Ascii_SetShadow(true);
     if (board->save_step == SCORES_SAVE_SLOTS) {
         M_DrawSlots();
     } else {
         M_DrawSaveName();
     }
+    Ascii_SetShadow(false);
     Ascii_SetInPlayArea(false);
 }
 
