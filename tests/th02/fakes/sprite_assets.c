@@ -90,7 +90,8 @@ RESULT SpriteAssets_LoadGaiji(VFS *files, VFS_MODE mode, TEXT_GLYPH out[256])
 }
 
 RESULT SpriteAssets_LoadScoreHeader(
-    VFS *files, const ALLOCATOR *allocator, PATTERN_BANK *out)
+    VFS *files, const GFX_COLOR palette[16], const ALLOCATOR *allocator,
+    PATTERN_BANK *out)
 {
     Fake_Called("SpriteAssets_LoadScoreHeader");
     return Fake_GetReturn("SpriteAssets_LoadScoreHeader", 0) != 0

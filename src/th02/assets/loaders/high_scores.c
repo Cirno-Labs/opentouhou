@@ -39,10 +39,6 @@ RESULT HighScoresAssets_Load(
     VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, HIGH_SCORES_ASSETS *const assets)
 {
-    PATTERN_BANK bank;
-    MUST(SpriteAssets_LoadScoreHeader(files, allocator, &bank));
-    memcpy(assets->logo, bank.entries, sizeof(assets->logo));
-
     uint8_t colors[16][3];
     Palette_GetDefaultColors(colors);
     READER rgb;
@@ -54,6 +50,10 @@ RESULT HighScoresAssets_Load(
         assets->palette[i] =
             (GFX_COLOR) { colors[i][0], colors[i][1], colors[i][2], 255 };
     }
+    PATTERN_BANK bank;
+    MUST(
+        SpriteAssets_LoadScoreHeader(files, assets->palette, allocator, &bank));
+    memcpy(assets->logo, bank.entries, sizeof(assets->logo));
     // The score view's header. Its zero terminator is part of the field,
     // which reads past zeros.
     const char *const header = g_Strings[STRING_HIGH_SCORES_HEADER];

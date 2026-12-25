@@ -3,6 +3,7 @@
 #include "th02/session.h"
 
 #include "core/base/assert.h"
+#include "pc98/translator/bfnt.h"
 #include "pc98/zun/sprite_sheet.h"
 
 #include <string.h>
@@ -267,6 +268,28 @@ static RESULT M_Bytes(
     return result;
 }
 
+// Loads bomb1.bft, the defense bomb's text, as its packed nibbles.
+static RESULT M_LoadBombText(VFS *const files, uint8_t out[18][288])
+{
+    BFNT font = {};
+    MUST(SpriteAssets_LoadBfnt(
+        files, "bomb1.bft", VFS_STREAM, &g_HeapAllocator, &font));
+    RESULT result = OK;
+    if (font.width != 24 || font.height != 24 || font.count != 18
+        || font.bits_per_pixel != 4) {
+        result = FAIL("bomb1.bft must contain eighteen 24 by 24 sprites");
+    } else {
+        TranslatorBfnt_Edits("bomb1.bft", &font, font.palette);
+        uint8_t *const packed = &out[0][0];
+        for (size_t i = 0; i < 18 * 288; i++) {
+            packed[i] =
+                (uint8_t)(font.pixels[i * 2] << 4 | font.pixels[i * 2 + 1]);
+        }
+    }
+    Bfnt_Free(&font);
+    return result;
+}
+
 static RESULT M_BombLoad(
     VFS *const files, const uint8_t shot_type, BOMB_ASSETS *const out)
 {
@@ -288,8 +311,7 @@ static RESULT M_BombLoad(
         files, "bombs.bft", 32, (uint8_t *)out->transition,
         sizeof(out->transition)));
     if (shot_type == SHOT_TYPE_DEFENSE) {
-        MUST(M_Bytes(
-            files, "bomb1.bft", 80, (uint8_t *)out->text, sizeof(out->text)));
+        MUST(M_LoadBombText(files, out->text));
     }
     MUST(Pictures_Load(
         files, m_BombPaths[shot_type], out->allocator, &out->illustration));
@@ -361,13 +383,15 @@ RESULT SpriteAssets_LoadGaiji(
     BFNT font = {};
     MUST(SpriteAssets_LoadBfnt(
         files, "mikoft.bft", mode, &g_HeapAllocator, &font));
+    TranslatorBfnt_Edits("mikoft.bft", &font, nullptr);
     const RESULT result = FontAssets_LoadGaiji(&font, out);
     Bfnt_Free(&font);
     return result;
 }
 
 RESULT SpriteAssets_LoadScoreHeader(
-    VFS *const files, const ALLOCATOR *const allocator, PATTERN_BANK *const out)
+    VFS *const files, const GFX_COLOR palette[16],
+    const ALLOCATOR *const allocator, PATTERN_BANK *const out)
 {
     BFNT sprites = {};
     MUST(SpriteAssets_LoadBfnt(
@@ -377,6 +401,7 @@ RESULT SpriteAssets_LoadScoreHeader(
         || sprites.bits_per_pixel != 4) {
         result = FAIL("op_h.bft must contain two 64 by 32 sprites");
     } else {
+        TranslatorBfnt_Edits("op_h.bft", &sprites, palette);
         Patterns_Init(out, allocator);
         result = SpriteAssets_AppendPatterns(out, &sprites);
     }
@@ -396,6 +421,7 @@ RESULT SpriteAssets_LoadEndingTitles(
         || title.bits_per_pixel != 4) {
         result = FAIL("endft.bft must contain sixty 16 by 32 sprites");
     } else {
+        TranslatorBfnt_Edits("endft.bft", &title, title.palette);
         Patterns_Init(out, allocator);
         result = SpriteAssets_AppendPatterns(out, &title);
         memcpy(palette, title.palette, sizeof(title.palette));

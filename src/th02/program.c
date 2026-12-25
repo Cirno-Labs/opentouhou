@@ -39,6 +39,7 @@
 #include "pc98/pmd.h"
 #include "pc98/pmd/data.h"
 #include "pc98/present.h"
+#include "pc98/translator/image.h"
 #include "pc98/zun/logo1.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/random.h"
@@ -199,6 +200,7 @@ static RESULT M_Init(void)
     MUST(Translation_Load(
         Host_GetFiles(), TRANSLATION_PATH, &g_HeapAllocator, &m_Translation));
     Strings_Load(m_Translation);
+    TranslatorImage_Use(m_Translation, Host_GetFiles());
     VFS *const files = Host_GetFiles();
     MUST(Data_MountArchive(files));
     Result_Log(M_ImportSettings(files), LOG_LEVEL_WARNING);
@@ -329,6 +331,7 @@ static void M_Shutdown(void)
     Video_Shutdown();
     memset(&m_Assets, 0, sizeof(m_Assets));
     Strings_Free();
+    TranslatorImage_Use(nullptr, nullptr);
     Translation_Free(m_Translation);
     m_Translation = nullptr;
 }
