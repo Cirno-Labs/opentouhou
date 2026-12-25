@@ -1,5 +1,6 @@
 #include "th10/gui/msg.h"
 
+#include "th10/assets/translator/apply.h"
 #include "th10/session.h"
 
 #include "core/base/array.h"
@@ -163,10 +164,18 @@ RESULT GuiMsg_Load(
 {
     memset(out, 0, sizeof(*out));
     const char *const path = Session_GetStageRoute(stage)->msg_paths[character];
+    READER file;
+    MUST(Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &file), "%s", path);
+    const size_t size = Reader_Remaining(&file);
+    size_t edited_size = 0;
+    uint8_t *const edited = Translator_EditMsg(
+        path, Reader_Borrow(&file, size), size, &edited_size);
+    Reader_Close(&file);
     READER reader;
-    MUST(Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
+    Reader_OpenBuffer(&reader, edited, edited_size, nullptr);
     const RESULT result = M_Read(&reader, out);
     Reader_Close(&reader);
+    Mem_Free(edited);
     if (!IS_OK(result)) {
         GuiMsg_Free(out);
     }

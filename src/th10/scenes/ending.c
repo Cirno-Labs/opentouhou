@@ -2,6 +2,7 @@
 
 #include "th10/anm.h"
 #include "th10/ascii.h"
+#include "th10/assets/translator/apply.h"
 #include "th10/buttons.h"
 #include "th10/frame_timer.h"
 #include "th10/game_time.h"
@@ -261,8 +262,12 @@ static RESULT M_LoadFile(const char *const path, ENDING_SCRIPT *const out)
     MUST(Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
     const size_t size = Reader_Remaining(&reader);
     const uint8_t *const data = Reader_Borrow(&reader, size);
-    const RESULT result = Ending_LoadScript(data, size, out);
+    size_t edited_size = 0;
+    uint8_t *const edited =
+        Translator_EditEnding(path, data, size, &edited_size);
     Reader_Close(&reader);
+    const RESULT result = Ending_LoadScript(edited, edited_size, out);
+    Mem_Free(edited);
     MUST(result, "%s", path);
     return OK;
 }
