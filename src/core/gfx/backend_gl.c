@@ -7,9 +7,17 @@
 #include <SDL3/SDL_opengl.h>
 #include <math.h>
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 
 #define M_LOG_SIZE 2048
+
+#ifndef GL_LOWER_LEFT
+    #define GL_LOWER_LEFT 0x8CA1
+#endif
+#ifndef GL_ZERO_TO_ONE
+    #define GL_ZERO_TO_ONE 0x935F
+#endif
 // Indexes the samplers: bit 0 sets repeat, bit 1 the linear filter for
 // textures drawn smaller than their size and bit 2 for larger.
 #define M_SAMPLER_REPEAT 1
@@ -192,6 +200,8 @@ typedef struct {
     // Only with ARB_viewport_array.
     void(APIENTRY *viewport_indexedf)(
         GLuint index, GLfloat x, GLfloat y, GLfloat w, GLfloat h);
+    // Only with OpenGL 4.5 or ARB_clip_control, never on OpenGL ES.
+    void(APIENTRY *clip_control)(GLenum origin, GLenum depth);
 } M_GL;
 
 typedef struct {
@@ -229,6 +239,7 @@ typedef struct {
 typedef struct {
     M_GL gl;
     bool es;
+    bool depth_zero_to_one; // clip-space depth runs from 0 to 1
     GLuint program;
     GLuint vertex_array;
     GLuint vertex_buffer;
@@ -288,16 +299,36 @@ static RESULT M_LoadFunctions(void)
     return OK;
 }
 
+// Loads glClipControl where the context has it: OpenGL 4.5 or
+// ARB_clip_control, never OpenGL ES. Needs the version, so it runs after
+// M_LoadFunctions.
+static void M_LoadClipControl(const char *const version)
+{
+    if (m_Backend.es) {
+        return;
+    }
+    int major = 0;
+    int minor = 0;
+    const bool parsed = sscanf(version, "%d.%d", &major, &minor) == 2;
+    const bool core_45 = parsed && (major > 4 || (major == 4 && minor >= 5));
+    if (core_45 || SDL_GL_ExtensionSupported("GL_ARB_clip_control")) {
+        m_Backend.gl.clip_control =
+            (typeof(m_Backend.gl.clip_control))SDL_GL_GetProcAddress(
+                "glClipControl");
+    }
+}
+
 static RESULT M_CompileShader(
     const GLenum type, const char *const body, GLuint *const out)
 {
     const M_GL *const gl = &m_Backend.gl;
     const char *const sources[] = {
         m_Backend.es ? "#version 300 es\n" : "#version 330 core\n",
+        m_Backend.depth_zero_to_one ? "#define DEPTH_ZERO_TO_ONE\n" : "",
         body,
     };
     const GLuint shader = gl->create_shader(type);
-    gl->shader_source(shader, 2, sources, nullptr);
+    gl->shader_source(shader, 3, sources, nullptr);
     gl->compile_shader(shader);
     GLint compiled = GL_FALSE;
     gl->get_shaderiv(shader, GL_COMPILE_STATUS, &compiled);
@@ -768,6 +799,15 @@ static RESULT M_Init(
         "Cannot load the OpenGL depth clear");
     LOG_INFO(
         "OpenGL %s, %s", version, (const char *)gl->get_string(GL_RENDERER));
+    M_LoadClipControl(version);
+    // Makes clip-space depth run from 0 to 1, as Direct3D's and DXVK's.
+    if (gl->clip_control != nullptr) {
+        gl->clip_control(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
+        m_Backend.depth_zero_to_one = true;
+    }
+    LOG_INFO(
+        "OpenGL depth runs from %s",
+        m_Backend.depth_zero_to_one ? "0 to 1" : "-1 to 1");
     MUST(M_CreateProgram());
     gl->gen_vertex_arrays(1, &m_Backend.vertex_array);
     gl->bind_vertex_array(m_Backend.vertex_array);
