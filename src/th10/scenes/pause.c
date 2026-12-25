@@ -72,18 +72,27 @@ static void M_SetPhase(const M_PHASE phase)
     m_Pause.frames = 0;
 }
 
-static void M_InterruptChild(const int32_t child, const int16_t interrupt)
+// Returns the background's child that runs script child, or nullptr.
+static ANM_VM *M_FindChild(const int32_t child)
 {
     const ANM_FILE *const file = Anm_GetFile(GUI_SLOT);
     ANM_VM *vm = Anm_Find(m_Pause.background);
     if (file == nullptr || child >= file->script_count) {
-        return;
+        return nullptr;
     }
     for (; vm != nullptr; vm = vm->next_child) {
         if (vm->script == &file->scripts[child]) {
-            vm->pending_interrupt = interrupt;
-            return;
+            return vm;
         }
+    }
+    return nullptr;
+}
+
+static void M_InterruptChild(const int32_t child, const int16_t interrupt)
+{
+    ANM_VM *const vm = M_FindChild(child);
+    if (vm != nullptr) {
+        vm->pending_interrupt = interrupt;
     }
 }
 
@@ -250,6 +259,11 @@ static RESULT M_Begin(const SCENE from)
     m_Pause.background = Anm_Spawn(
         ANM_SPAWN_SECONDARY_BACK, GUI_SLOT, M_BACKGROUND_SCRIPT, M_LAYER);
     Anm_Interrupt(m_Pause.background, 3);
+    const ANM_VM *const retry = M_FindChild(M_RETRY_CHILD);
+    if (g_Session->run.in_replay && retry != nullptr) {
+        ANM_ID id = retry->id;
+        Anm_Remove(&id);
+    }
     Sound_PauseMusic();
     Sound_PlayEffect(SOUND_EFFECT_PAUSE);
     m_Pause.game_speed = GameTime_GetSpeed();
