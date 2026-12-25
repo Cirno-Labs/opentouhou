@@ -43,7 +43,10 @@ typedef struct {
 } M_STAGE;
 
 typedef struct {
-    M_STAGE stages[HINT_STAGE_COUNT];
+    M_STAGE stages[HINT_STAGE_COUNT]; // to show
+    // Hold hint_auto.txt's tips and the deaths' cautions, which record
+    // mode writes back; none of them shows in this run.
+    M_STAGE records[HINT_STAGE_COUNT];
     ANM_ID texts[HINT_TEXT_COUNT];
     VEC3 text_pos[HINT_TEXT_COUNT];
     float text_width[HINT_TEXT_COUNT];
@@ -227,9 +230,8 @@ static void M_ReadTip(M_PARSER *const parser, HINT_TIP *const tip)
     }
 }
 
-static void M_AddTip(const int32_t stage, const HINT_TIP *const tip)
+static void M_AddTip(M_STAGE *const list, const HINT_TIP *const tip)
 {
-    M_STAGE *const list = &m_Hint.stages[stage];
     list->tips =
         Mem_ReallocArr(list->tips, (size_t)list->count + 1, sizeof(HINT_TIP));
     list->tips[list->count++] = *tip;
@@ -239,11 +241,13 @@ static void M_FreeTips(void)
 {
     for (int32_t i = 0; i < HINT_STAGE_COUNT; i++) {
         Mem_Free(m_Hint.stages[i].tips);
+        Mem_Free(m_Hint.records[i].tips);
         m_Hint.stages[i] = (M_STAGE) {};
+        m_Hint.records[i] = (M_STAGE) {};
     }
 }
 
-static void M_Parse(M_PARSER *const parser)
+static void M_Parse(M_PARSER *const parser, const bool record)
 {
     int32_t stage = -1;
     int32_t count = 0;
@@ -275,12 +279,15 @@ static void M_Parse(M_PARSER *const parser)
             };
             M_ReadTip(parser, &tip);
             tip.width = (float)strlen(tip.text) * tip.scale * 7.5f;
-            M_AddTip(stage, &tip);
+            M_AddTip(&m_Hint.stages[stage], &tip);
+            if (record) {
+                M_AddTip(&m_Hint.records[stage], &tip);
+            }
         }
     }
 }
 
-void Hint_ReadTips(READER *const reader)
+void Hint_ReadTips(READER *const reader, const bool record)
 {
     const size_t size = Reader_Size(reader);
     char *const text = Mem_Alloc(size + 1);
@@ -289,7 +296,7 @@ void Hint_ReadTips(READER *const reader)
     M_PARSER *const parser = Mem_AllocZ(sizeof(M_PARSER));
     parser->cursor = text;
     parser->end = text + strlen(text);
-    M_Parse(parser);
+    M_Parse(parser, record);
     Mem_Free(parser);
     Mem_Free(text);
 }
@@ -297,6 +304,13 @@ void Hint_ReadTips(READER *const reader)
 const HINT_TIP *Hint_GetTips(const int32_t stage, int32_t *const count)
 {
     const M_STAGE *const list = &m_Hint.stages[stage];
+    *count = list->count;
+    return list->tips;
+}
+
+const HINT_TIP *Hint_GetRecords(const int32_t stage, int32_t *const count)
+{
+    const M_STAGE *const list = &m_Hint.records[stage];
     *count = list->count;
     return list->tips;
 }
@@ -327,7 +341,7 @@ void Hint_AddCaution(const VEC3 pos)
     if (stage <= 0 || stage >= HINT_STAGE_COUNT) {
         return;
     }
-    M_STAGE *const list = &m_Hint.stages[stage];
+    M_STAGE *const list = &m_Hint.records[stage];
     for (int32_t i = 0; i < list->count; i++) {
         if (list->tips[i].remain > 0) {
             list->tips[i].remain--;
@@ -347,7 +361,7 @@ void Hint_AddCaution(const VEC3 pos)
         .remain = M_CAUTION_REMAIN,
         // No width, as in the original: the text never fades.
     };
-    M_AddTip(stage, &tip);
+    M_AddTip(list, &tip);
 }
 
 static void M_StartScale(ANM_VM *const vm, const float scale)
@@ -477,14 +491,14 @@ void Hint_Reset(void)
     memset(&m_Hint, 0, sizeof(m_Hint));
 }
 
-static void M_LoadTips(const char *const path)
+static void M_LoadTips(const char *const path, const bool record)
 {
     READER reader;
     if (!Result_Ignore(
             Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader))) {
         return;
     }
-    Hint_ReadTips(&reader);
+    Hint_ReadTips(&reader, record);
     Reader_Close(&reader);
 }
 
@@ -492,8 +506,8 @@ RESULT Hint_Register(void)
 {
     Hint_Reset();
     if (g_Settings->hints != SETTINGS_HINTS_OFF) {
-        M_LoadTips("hint/hint_auto.txt");
-        M_LoadTips("hint/hint_user.txt");
+        M_LoadTips("hint/hint_auto.txt", true);
+        M_LoadTips("hint/hint_user.txt", false);
     }
     Chain_InitElem(&m_CalcElem, M_Calc, nullptr);
     return Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY);

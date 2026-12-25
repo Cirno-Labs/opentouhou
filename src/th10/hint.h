@@ -6,9 +6,9 @@
 
 #include <stdint.h>
 
-// Shows the stage tips of the hint files, with the options' hints on, and
-// of deaths outside replays: each waits its delay in frames, then shows as
-// text.anm's text, faded around the player.
+// Shows the stage tips of the hint files, with the options' hints on:
+// each waits its delay, then shows as text.anm's text, faded around the
+// player. A death's caution goes to hint_auto.txt's record, never shown.
 
 // Counts the stages of a tip file, from 1, Extra being 7.
 #define HINT_STAGE_COUNT 8
@@ -36,8 +36,8 @@ typedef struct {
     float scale; // from -4 to 4
     float width; // 7.5 pixels a byte, scaled
     uint32_t color; // 0xAARRGGBB, white unless set
-    // The file's Remain: each death in the tip's stage takes one, down to
-    // 0; -1 unless set.
+    // The file's Remain: each death in the tip's stage takes one from its
+    // copy in the record, down to 0; -1 unless set.
     int32_t remain;
 } HINT_TIP;
 
@@ -45,11 +45,17 @@ typedef struct {
 // lines of "Key: value", # comments, a Version of 0.0 (any other drops
 // every tip read so far and ends the file), Stage blocks of Tips ... End
 // entries. A stage outside 1 to 7 or past 255 tips skips its tips.
-void Hint_ReadTips(READER *reader);
+// With record set, as for hint_auto.txt, each tip is also copied to the
+// record.
+void Hint_ReadTips(READER *reader, bool record);
 
 // Returns the tips of stage, from 1, that have not shown, and their count
 // in *count.
 const HINT_TIP *Hint_GetTips(int32_t stage, int32_t *count);
+
+// Returns the record of stage, from 1: the tips read from hint_auto.txt
+// and the cautions added since, and their count in *count.
+const HINT_TIP *Hint_GetRecords(int32_t stage, int32_t *count);
 
 // Clears the tips and the texts.
 void Hint_Reset(void);
@@ -72,10 +78,11 @@ void Hint_CountFrame(void);
 // Counts the stage's frames and its base's from 0, as a stage starts.
 void Hint_ResetFrames(void);
 
-// Takes one from the Remain of each tip of the session's stage that has
-// some left, and adds a "Caution!" tip there at pos: red for 90 frames,
-// due 60 frames before the frame of the stage, or of its base outside
-// start, that is counted now, at least 1, and kept for 30 deaths.
+// Takes one from the Remain of each tip in the record of the session's
+// stage that has some left, and adds a "Caution!" tip to the record at
+// pos: red for 90 frames, due 60 frames before the frame of the stage, or
+// of its base outside start, that is counted now, at least 1, and kept
+// for 30 deaths.
 void Hint_AddCaution(VEC3 pos);
 
 // Counts down the tips of the session's stage, shows those due and fades
