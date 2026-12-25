@@ -156,7 +156,7 @@ static RESULT M_Load(void)
     m_Program.audio_initialized = true;
     Session_Init();
     Session_Announce();
-    Arena_Create(&m_Arena, "TH04 assets", 32 * 1024 * 1024);
+    Arena_Create(&m_Arena, "TH04 assets", 48 * 1024 * 1024);
     m_Program.arena_initialized = true;
     MUST(FontAssets_Load(&m_Assets.font));
     m_Program.font_loaded = true;

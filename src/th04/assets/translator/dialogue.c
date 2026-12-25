@@ -140,6 +140,24 @@ static RESULT M_Edit(
     return OK;
 }
 
+// Edits dialogue, the script in the data file path.
+static RESULT M_EditFile(
+    const TRANSLATION *const translation, const TEXT_FONT *const font,
+    const ALLOCATOR *const allocator, const char *const path,
+    DIALOGUE_SCRIPT *const dialogue)
+{
+    const TRANSLATION_FILE *const file =
+        Translation_FindFile(translation, path);
+    if (file == nullptr) {
+        return OK;
+    }
+    TRANSLATOR_SCRIPT script;
+    TranslatorScript_Begin(&script, file, font, allocator);
+    const RESULT result = M_Edit(&script, dialogue);
+    TranslatorScript_End(&script);
+    return result;
+}
+
 RESULT TranslatorDialogue_Apply(
     const TRANSLATION *const translation, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, DIALOGUE_ASSETS *const assets)
@@ -155,14 +173,9 @@ RESULT TranslatorDialogue_Apply(
             } else {
                 snprintf(path, sizeof(path), "main/_DM%d4B.TXT", character);
             }
-            const TRANSLATION_FILE *const file =
-                Translation_FindFile(translation, path);
-            if (file != nullptr) {
-                TRANSLATOR_SCRIPT script;
-                TranslatorScript_Begin(&script, file, font, allocator);
-                MUST(M_Edit(&script, &assets->data->scripts[character][index]));
-                TranslatorScript_End(&script);
-            }
+            DIALOGUE_SCRIPT *const dialogue =
+                &assets->data->scripts[character][index];
+            MUST(M_EditFile(translation, font, allocator, path, dialogue));
         }
     }
     return OK;
