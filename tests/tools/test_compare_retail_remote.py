@@ -88,5 +88,45 @@ class UnpackScriptTest(unittest.TestCase):
         )
 
 
+@unittest.skipIf(shutil.which("bash") is None, "needs bash")
+class StagePatchesTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.temp)
+        self.dst = self.temp / "patches"
+
+    def stage(self, roots: list[str]) -> None:
+        patches = ":".join(str(self.temp / root) for root in roots)
+        script = "set -euo pipefail\n" + MODULE.stage_patches(str(self.dst), patches)
+        subprocess.run(["bash", "-c", script], check=True)
+
+    def test_each_patch_comes_whole_from_the_first_root_that_has_it(self) -> None:
+        write(self.temp / "thpatch", ["nmlgc/base_tsa/patch.js", "a/lang/patch.js"])
+        write(
+            self.temp / "cases",
+            [
+                "nmlgc/base_tsa/patch.js",
+                "nmlgc/base_tsa/extra.js",
+                "opentouhou/fix/patch.js",
+                "opentouhou/repo.js",
+                "opentouhou/notes/readme.txt",
+            ],
+        )
+        self.stage(["thpatch"])
+        self.assertEqual(
+            files(self.dst), [".roots", "a/lang/patch.js", "nmlgc/base_tsa/patch.js"]
+        )
+        self.stage(["thpatch", "cases"])
+        self.assertEqual(
+            files(self.dst),
+            [
+                ".roots",
+                "a/lang/patch.js",
+                "nmlgc/base_tsa/patch.js",
+                "opentouhou/fix/patch.js",
+            ],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

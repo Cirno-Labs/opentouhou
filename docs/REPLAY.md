@@ -700,6 +700,8 @@ win_python = D:\path\to\python.exe
 wsl_data_root = /path/to/game/data
 wsl_cases_root = /path/to/opentouhou-cases
 # Optional: wsl_git_mirror, wsl_patches_dir, wsl_thcrap_dir, wsl_dxvk_x32
+# wsl_patches_dir may list folders joined with ':'; the remote copies
+# each patch, from the first folder that has it, into one Windows folder.
 # For capture-retail and compare-stored:
 wsl_retail_store = /mnt/c/path/to/retail/store
 

@@ -63,6 +63,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 TOOLS_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TOOLS_DIR))
+
+from shared.patches import patch_dirs, patch_roots  # noqa: E402
+
 TEMPLATE = Path(__file__).resolve().parent / "browser.html"
 KEPT_ONLY = "# kept pairs only: this run predates frames.tsv\n"
 FLAT_PAIR = re.compile(r"(.+)_(\d{6})_(original|port|delta)\.png")
@@ -156,7 +160,7 @@ def lockstep_argv(
         str(ring),
     ]
     if args.patches is not None:
-        argv += ["--patches", str(args.patches)]
+        argv += ["--patches", args.patches]
     if args.shots is not None:
         argv += ["--shots", args.shots]
     if args.dump_draws is not None:
@@ -368,10 +372,11 @@ def store_key(args: argparse.Namespace, case: Path, cache: dict) -> dict[str, st
     mods = case_manifest(case).get("backend", "mods", fallback="").strip()
     if mods and mods not in cache:
         files = []
+        dirs = patch_dirs(patch_roots(args.patches or ""))
         for mod in mods.split(","):
-            if args.patches is not None:
-                root = args.patches / mod.strip()
-                files += sorted(f for f in root.rglob("*") if f.is_file())
+            patch_dir = dirs.get(mod.strip())
+            if patch_dir is not None:
+                files += sorted(f for f in patch_dir.rglob("*") if f.is_file())
         if args.thcrap is not None:
             files.append(args.thcrap / "bin" / "thcrap.dll")
         cache[mods] = f"{mods}@{sha_of([f for f in files if f.is_file()])}"
@@ -438,7 +443,7 @@ def capture_case(
         str(new / "calcs.txt"),
     ]
     if args.patches is not None:
-        argv += ["--patches", str(args.patches)]
+        argv += ["--patches", args.patches]
     if args.thcrap is not None:
         argv += ["--thcrap", str(args.thcrap)]
     env = (
@@ -519,7 +524,7 @@ def stored_case(
         "--system-fonts",
     ]
     if args.patches is not None:
-        argv += ["--patches", str(args.patches)]
+        argv += ["--patches", args.patches]
     if args.native_program is not None:
         argv += ["--program", str(args.native_program)]
     if args.dump_draws is not None:
@@ -945,7 +950,7 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=Path(os.environ.get("OPENTOUHOU_CASES", "../opentouhou-cases")),
     )
-    run_parser.add_argument("--patches", type=Path)
+    run_parser.add_argument("--patches", help="the patches folders, joined as in PATH")
     run_parser.add_argument("--thcrap", type=Path)
     run_parser.add_argument("--tolerance", type=int, default=1)
     run_parser.add_argument("--max-pairs", type=int, default=100)
@@ -999,7 +1004,9 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=Path(os.environ.get("OPENTOUHOU_CASES", "../opentouhou-cases")),
     )
-    capture_parser.add_argument("--patches", type=Path)
+    capture_parser.add_argument(
+        "--patches", help="the patches folders, joined as in PATH"
+    )
     capture_parser.add_argument("--thcrap", type=Path)
     capture_parser.add_argument(
         "--frames",
