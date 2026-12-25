@@ -242,6 +242,9 @@ static void M_Leave(void)
 static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Pause, 0, sizeof(m_Pause));
+    // The original opens the menu in the calc of the press, one before
+    // this, and counts that calc.
+    m_Pause.frames = 1;
     m_Pause.entry_count = g_Session->run.in_replay ? 2 : 3;
     m_Pause.capture = Ascii_StartCapture(M_LAYER);
     m_Pause.background = Anm_Spawn(
