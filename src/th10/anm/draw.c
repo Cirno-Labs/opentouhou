@@ -3,10 +3,10 @@
 #include "th10/anm/lists.h"
 #include "th10/anm/texture.h"
 #include "th10/anm/vm.h"
+#include "th10/d3dx.h"
 
 #include "core/base/color.h"
 #include "core/math/x87.h"
-#include "stg/sse.h"
 
 #include <math.h>
 
@@ -301,9 +301,7 @@ static void M_DrawRotated(const ANM_VM *const vm, const ANM_DRAW *const draw)
 
 static VEC3 M_Project(const VEC3 v, const MAT4 *const world)
 {
-    const GFX_VIEW *const camera = &m_State.camera.view;
-    return Sse_Vec3Project(
-        v, &camera->viewport, &camera->projection, &camera->view, world);
+    return D3dx_Vec3Project(v, &m_State.camera.view, world);
 }
 
 // Writes the corners of vm about its projected position, sized by the

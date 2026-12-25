@@ -1,3 +1,4 @@
+#include "th10/d3dx.h"
 #include "th10/enemy/ecl/vars.h"
 #include "th10/enemy/ecl/vm.h"
 #include "th10/enemy/pool.h"
@@ -6,7 +7,6 @@
 #include "th10/stage.h"
 
 #include "core/math/mat4.h"
-#include "stg/sse.h"
 
 #include <string.h>
 
@@ -19,8 +19,7 @@ static VEC3 M_Project(const VEC3 pos, const float x, const float y)
     Render_Select(RENDER_STAGE_PLAY_AREA);
     const GFX_VIEW *const view = Render_GetWorldView();
     const MAT4 identity = Mat4_Identity();
-    VEC3 out = Sse_Vec3Project(
-        world, &view->viewport, &view->projection, &view->view, &identity);
+    VEC3 out = D3dx_Vec3Project(world, view, &identity);
     out = Playfield_FromScreen(out);
     out.z = 0.0f;
     return out;

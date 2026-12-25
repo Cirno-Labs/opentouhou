@@ -10,6 +10,7 @@ th10_lib = static_library(
   'bomb.c',
   'bullet_pool.c',
   'buttons.c',
+  'd3dx.c',
   'data.c',
   'effect_pool.c',
   'engine_config.c',
