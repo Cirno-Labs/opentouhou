@@ -25,6 +25,7 @@
 #include "core/text/translation.h"
 #include "core/vfs.h"
 #include "pc98/present.h"
+#include "pc98/translator/image.h"
 #include "pc98/zun/logo1.h"
 
 #include <string.h>
@@ -97,10 +98,10 @@ static RESULT M_Init(void)
     MUST(Translation_Load(
         Host_GetFiles(), TRANSLATION_PATH, &g_HeapAllocator, &m_Translation));
     Strings_Load(m_Translation);
+    TranslatorImage_Use(m_Translation, Host_GetFiles());
     Arena_Create(&m_Arena, "TH01 assets", M_ASSET_CAPACITY);
     MUST(M_LoadAssets());
-    MUST(Translator_Apply(
-        m_Translation, Host_GetFiles(), &g_HeapAllocator, &m_Assets));
+    MUST(Translator_Apply(&m_Assets));
     Translation_WarnUnused(m_Translation);
     Video_Init(Arena_Allocator(&m_Arena));
     Text_InitRam();
@@ -172,6 +173,7 @@ static void M_Shutdown(void)
     Video_Shutdown();
     memset(&m_Assets, 0, sizeof(m_Assets));
     Strings_Free();
+    TranslatorImage_Use(nullptr, nullptr);
     Translation_Free(m_Translation);
     m_Translation = nullptr;
 }

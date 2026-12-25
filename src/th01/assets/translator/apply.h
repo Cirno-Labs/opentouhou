@@ -2,10 +2,7 @@
 
 #include "th01/assets/state.h"
 
-#include "core/base/allocator.h"
 #include "core/base/result.h"
-#include "core/text/translation.h"
-#include "core/vfs.h"
 
 // Applies translation.txt to the assets once they are all loaded.
 
@@ -25,10 +22,7 @@
 // These sections take only image edits: each pastes a PNG file onto the
 // picture, at the position that the edit gives.
 
-// Applies translation to assets. Call it once, after every asset is
-// loaded. The images come from files; allocator holds each one while it
-// is pasted. A bad edit is skipped with a warning. Does nothing when
-// translation is nullptr.
-RESULT Translator_Apply(
-    const TRANSLATION *translation, VFS *files, const ALLOCATOR *allocator,
-    PROGRAM_ASSETS *assets);
+// Applies the image edits of the translation that TranslatorImage_Use set to
+// assets. Call it once, after every asset is loaded. A bad edit is skipped
+// with a warning. Does nothing without a translation.
+RESULT Translator_Apply(PROGRAM_ASSETS *assets);
