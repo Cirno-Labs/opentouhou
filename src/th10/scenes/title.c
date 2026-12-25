@@ -494,10 +494,18 @@ static CHAIN_STATUS M_Update(void)
 // Frees title.anm and title_v.anm, as the original's title does when it
 // ends, which also marks the menus' sprites for removal: they run no more
 // calcs, and draw no more effect values, in the scene that comes next.
+// The original switches to the game in a calc of its own (0x004218D0),
+// which runs the sprites that stay, the selects' leaves and the loading
+// sprite among them, once more before the game's first calc; here both
+// are one calc.
 static void M_End(const SCENE next)
 {
     Anm_Free(MENU_ANM_SLOT);
     Anm_Free(MENU_V_ANM_SLOT);
+    if (next == SCENE_GAMEPLAY) {
+        Anm_UpdateSecondary();
+        Anm_UpdatePrimary();
+    }
     m_Title.begun = false;
 }
 

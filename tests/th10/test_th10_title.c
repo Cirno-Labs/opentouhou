@@ -66,13 +66,14 @@ TEST(the_title_frees_its_anm_files_and_their_sprites_as_it_ends)
 {
     MenuSetup_Start("end");
     MenuSetup_OpenMenu();
-    ANM_VM *const menu = Anm_Find(g_Menu->sprites[M_LOGO_SCRIPT]);
-    CHECK(menu != nullptr);
+    const ANM_ID menu = g_Menu->sprites[M_LOGO_SCRIPT];
+    CHECK(Anm_Find(menu) != nullptr);
     CHECK(Anm_GetFile(MENU_ANM_SLOT) != nullptr);
     CHECK(Anm_GetFile(MENU_V_ANM_SLOT) != nullptr);
     g_SceneTitle.end(SCENE_GAMEPLAY);
     CHECK(Anm_GetFile(MENU_ANM_SLOT) == nullptr);
     CHECK(Anm_GetFile(MENU_V_ANM_SLOT) == nullptr);
-    CHECK(menu->removing);
+    // The switch's own calc has run the sprites and let go of the menus'.
+    CHECK(Anm_Find(menu) == nullptr);
     MenuSetup_Stop();
 }
