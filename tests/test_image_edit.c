@@ -11,13 +11,12 @@
 #include <string.h>
 
 TEST_IMAGE_EDIT TestImageEdit_Begin(
-    const char *const name, const char *const translation,
-    const IMAGE *const image)
+    const char *const name, const char *const images, const IMAGE *const image)
 {
     char *const directory = TestDir_Prepare(name);
-    char *const text_path = TestDir_Join(directory, TRANSLATION_PATH);
-    TestDir_Write(text_path, translation, strlen(translation));
-    Mem_Free(text_path);
+    char *const images_path = TestDir_Join(directory, "images.toml");
+    TestDir_Write(images_path, images, strlen(images));
+    Mem_Free(images_path);
     if (image != nullptr) {
         char *const image_path = TestDir_Join(directory, "image.png");
         WRITER writer;

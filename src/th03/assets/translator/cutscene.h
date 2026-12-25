@@ -6,7 +6,7 @@
 #include "core/base/result.h"
 #include "core/text/translation.h"
 
-// Applies the sections of translation.txt for the campaign scripts, the
+// Applies the sections of the translation for the campaign scripts, the
 // dialogue (@<character>DM<part>.TXT) and the endings (@<character>ED.TXT),
 // to the loaded cutscenes.
 

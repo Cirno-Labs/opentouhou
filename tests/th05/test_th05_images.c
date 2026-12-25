@@ -75,8 +75,8 @@ TEST(cdg_paste_clears_transparent_pixels_and_sets_the_nearest_color)
         250, 10, 0, 255, // nearest to red
     };
     const IMAGE image = { .width = 2, .height = 1, .pixels = rgba };
-    TEST_IMAGE_EDIT edit =
-        TestImageEdit_Begin("cdg_paste", "[A.CDG]\nimage image.png\n", &image);
+    TEST_IMAGE_EDIT edit = TestImageEdit_Begin(
+        "cdg_paste", "'A.CDG' = [{path = 'image.png'}]\n", &image);
     GFX_COLOR palette[16] = {};
     palette[6] = (GFX_COLOR) { 255, 0, 0, 255 };
     TranslatorImage_Use(edit.translation, edit.files);

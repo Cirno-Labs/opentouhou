@@ -7,40 +7,45 @@
 
 #include <stdint.h>
 
-// Reads translation.txt, the file that puts a game's text into another
+// Reads a translation, the TOML files that put a game's text into another
 // language, and hands its edits to the game. docs/TRANSLATIONS.md
-// describes the file and the words used here: section, edit, key, unit.
+// describes the files and the words used here: section, edit, key, unit.
 
-// This module only reads the file. A game uses it in three steps, which
+// This module only reads the files. A game uses it in three steps, which
 // docs/ARCHITECTURE.md describes under Translations:
 //
-// 1. Translation_Load reads every copy of the file.
+// 1. Translation_Load reads every copy of the files.
 // 2. The game's Strings_Load replaces the defaults of its strings.h with
-//    the [strings] sections, before any loader runs: loaders copy strings
-//    into their assets.
+//    the lines of strings.toml, before any loader runs: loaders copy
+//    strings into their assets.
 // 3. After the asset block, the game's Translator_Apply, if it has one,
 //    asks Translation_FindFile for the edits of each data file it knows,
 //    and makes them in the loaded structures.
 //
-// A mistake in the file never stops the game: the edit is skipped with a
-// warning that names the file and line where it was written.
+// A mistake in a file never stops the game: the edit, or the whole file
+// when it is not TOML, is skipped with a warning that names the file and
+// line where it was written.
 
-// The translation file, read through the VFS like every other game file.
-// Each mod may carry a copy; the program carries none.
-#define TRANSLATION_PATH "translation.txt"
+// The folder of the translation's files, read through the VFS like every
+// other game file: the root of the game's files. Each mod may carry a copy
+// of each file; the program carries none.
+#define TRANSLATION_PATH ""
+
+// The file of the game's strings, in TRANSLATION_PATH.
+#define TRANSLATION_STRINGS_FILE "strings.toml"
 
 typedef struct TRANSLATION TRANSLATION;
 
 // The commands that a block may add, and nothing else. A script that has
 // no command of some kind skips it with a warning.
 typedef enum {
-    TRANSLATION_COMMAND_TEXT, // "text TEXT": text to add
-    TRANSLATION_COMMAND_BOX, // "box": wait for a key, then a new box
-    TRANSLATION_COMMAND_COLOR, // "color N": draw the text after it in color N
-    TRANSLATION_COMMAND_GAIJI, // "gaiji N": draw gaiji character N
-    TRANSLATION_COMMAND_DELAY, // "delay N": wait N frames
-    // "key" or "key N": wait for a key. Where the script takes N, it waits
-    // at most N frames, and 0 waits as long as it takes.
+    TRANSLATION_COMMAND_TEXT, // a string: text to add
+    TRANSLATION_COMMAND_BOX, // {box = true}: wait for a key, then a new box
+    TRANSLATION_COMMAND_COLOR, // {color = N}: draw the text after it in color N
+    TRANSLATION_COMMAND_GAIJI, // {gaiji = N}: draw gaiji character N
+    TRANSLATION_COMMAND_DELAY, // {delay = N}: wait N frames
+    // {key = true} or {key = N}: wait for a key. Where the script takes N,
+    // it waits at most N frames, and 0 waits as long as it takes.
     TRANSLATION_COMMAND_KEY,
 } TRANSLATION_COMMAND_KIND;
 
@@ -95,8 +100,12 @@ typedef struct {
 
 typedef ARRAY(TRANSLATION_EDIT) TRANSLATION_EDITS;
 
-// All edits of one data file, in the order they were read. source and
-// line say where the section was first named, for warnings.
+// All edits of one data file, in the order they were read: a section.
+// path names it as the translation does: the name of a text file, without
+// its folder and extension, such as "_DM00" for msg/_DM00.toml; the data
+// file's path for the images of images.toml, such as "op/GAMEFT.BFT"; or
+// the name of a table file of the root, such as "music" for music.toml.
+// source and line say where the section was first named, for warnings.
 typedef struct {
     const char *path;
     TRANSLATION_EDITS edits;
@@ -104,9 +113,12 @@ typedef struct {
     int32_t line;
 } TRANSLATION_FILE;
 
-// Reads every copy of path (usually TRANSLATION_PATH) in files, from the
-// lowest up. Sets *out to nullptr when there is none. Fails only when a
-// copy cannot be read; mistakes inside a file are warnings.
+// Reads every copy of each *.toml file in the folder path (usually
+// TRANSLATION_PATH) of files and in its folders msg, end and text, each
+// file from its lowest copy up, so that a later copy overrides the keys it
+// gives and the keys it lacks fall through. Sets *out to nullptr when there
+// is no such file. Fails only when a copy cannot be read; mistakes inside a
+// file are warnings.
 RESULT Translation_Load(
     VFS *files, const char *path, const ALLOCATOR *allocator,
     TRANSLATION **out);
@@ -115,21 +127,24 @@ RESULT Translation_Load(
 void Translation_Free(TRANSLATION *translation);
 
 // Returns the edits for the data file at path, or nullptr when there are
-// none or translation is nullptr. It also marks that section used, so that
-// Translation_WarnUnused does not warn about it.
+// none or translation is nullptr: the images that images.toml gives under
+// path, else the text file named after path without its folder and
+// extension, else, for a path without an extension, the table file of that
+// name. Case does not matter, and '\\' counts as '/'. It also marks that
+// section used, so that Translation_WarnUnused does not warn about it.
 const TRANSLATION_FILE *Translation_FindFile(
     const TRANSLATION *translation, const char *path);
 
 // Replaces texts, count of them in the order of keys, with the lines of
-// the [strings] sections of translation, from the lowest copy up, so that
-// the highest copy wins. First it sets every entry back to its default,
-// as Translation_FreeStrings does: each entry of texts must be the pointer
-// of its default or a text that this function set. A line is skipped with a
-// warning when keys lacks its key, when its copy gave the key before, or when
-// its text has other printf conversions than the default
-// (Str_TakesSameArguments). A replaced entry is a copy of the line's text, so
-// texts outlive translation. A nullptr translation leaves the defaults. The
-// game's Strings_Load is its usual caller.
+// the copies of strings.toml, from the lowest copy up, so that the highest
+// copy wins. First it sets every entry back to its default, as
+// Translation_FreeStrings does: each entry of texts must be the pointer of
+// its default or a text that this function set. A line is skipped with a
+// warning when keys lacks its key, or when its text has other printf
+// conversions than the default (Str_TakesSameArguments). A replaced entry
+// is a copy of the line's text, so texts outlive translation. A nullptr
+// translation leaves the defaults. The game's Strings_Load is its usual
+// caller.
 void Translation_LoadStrings(
     const TRANSLATION *translation, const char *const *keys,
     const char *const *defaults, int32_t count, const char **texts);

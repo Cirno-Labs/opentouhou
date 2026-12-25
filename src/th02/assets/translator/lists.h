@@ -7,7 +7,7 @@
 #include "core/base/result.h"
 #include "core/text/translation.h"
 
-// Applies the sections of translation.txt for the fixed lists of lines,
+// Applies the sections of the translation for the fixed lists of lines,
 // the music room comments and the ending text, to their loaded entries.
 
 // Edits the comment lines of each track as the section for music.txt says.

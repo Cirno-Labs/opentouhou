@@ -413,12 +413,12 @@ TEST(real_program_initializes_public_gameplay_headless_and_with_audio)
     }
 }
 
-TEST(real_program_reads_the_strings_section_of_its_translation)
+TEST(real_program_reads_the_strings_of_its_translation)
 {
     M_Reset();
     char *const directory = TestDir_Prepare("translation");
-    char *const path = TestDir_Join(directory, TRANSLATION_PATH);
-    static const char text[] = "[strings]\nTITLE_START = Start\n";
+    char *const path = TestDir_Join(directory, TRANSLATION_STRINGS_FILE);
+    static const char text[] = "TITLE_START = 'Start'\n";
     TestDir_Write(path, text, sizeof(text) - 1);
     CHECK(IS_OK(Vfs_MountDir(M_GetFiles(), "", directory, 1, true)));
     CHECK(Result_Log(g_GameDesc.init(), LOG_LEVEL_ERROR));

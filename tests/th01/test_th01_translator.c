@@ -75,6 +75,9 @@ static char *M_Warnings(void)
     rewind(m_Log);
     char *const text = Mem_AllocZ((size_t)size + 1);
     CHECK(fread(text, 1, (size_t)size, m_Log) == (size_t)size);
+    // The stream goes on to take writes, and C wants a seek between a read
+    // and a write: Windows drops the writes without one.
+    fseek(m_Log, 0, SEEK_END);
     return text;
 }
 
@@ -85,9 +88,9 @@ static void M_CheckWarned(const char *const part)
     Mem_Free(warnings);
 }
 
-static void M_Apply(const char *const text)
+static void M_Apply(const char *const path, const char *const text)
 {
-    TRANSLATION *const translation = TestStrings_ReadTranslation(text);
+    TRANSLATION *const translation = TestStrings_ReadFile(path, text);
     TranslatorImage_Use(translation, m_Files);
     CHECK(Result_Ignore(Translator_Apply(&m_Assets)));
     TranslatorImage_Use(nullptr, nullptr);
@@ -98,7 +101,9 @@ static void M_Apply(const char *const text)
 TEST(an_image_edit_pastes_onto_the_loaded_picture)
 {
     M_Begin("paste", "title_en.png");
-    M_Apply("[reiiden2.GRP]\nimage title_en.png 1 1\n");
+    M_Apply(
+        "images.toml",
+        "'reiiden2.GRP' = [{path = 'title_en.png', x = 1, y = 1}]\n");
     const uint8_t expected[8] = { 0, 0, 0, 0, 0, 1, 0, 0 };
     CHECK(memcmp(m_Pixels, expected, sizeof(expected)) == 0);
     char *const warnings = M_Warnings();
@@ -110,19 +115,18 @@ TEST(an_image_edit_pastes_onto_the_loaded_picture)
 TEST(an_unknown_file_is_warned_about)
 {
     M_Begin("unknown", "x.png");
-    M_Apply("[NOPE.GRP]\nimage x.png\n");
-    M_CheckWarned("[NOPE.GRP] skipped: the game translates no data file");
+    M_Apply("images.toml", "'NOPE.GRP' = [{path = 'x.png'}]\n");
+    M_CheckWarned("line 1: NOPE.GRP skipped: the game translates no data");
     const uint8_t expected[8] = {};
     CHECK(memcmp(m_Pixels, expected, sizeof(expected)) == 0);
     M_End();
 }
 
-TEST(a_missing_image_and_a_text_edit_are_skipped)
+TEST(a_missing_image_is_skipped)
 {
     M_Begin("missing", nullptr);
-    M_Apply("[REIIDEN2.GRP]\nimage gone.png\nline 0 text\n");
-    M_CheckWarned("line 2: image gone.png skipped: no such image file");
-    M_CheckWarned("line 3: line 0 skipped: this file takes only images");
+    M_Apply("images.toml", "'REIIDEN2.GRP' = [{path = 'gone.png'}]\n");
+    M_CheckWarned("line 1: image gone.png skipped: no such image file");
     const uint8_t expected[8] = {};
     CHECK(memcmp(m_Pixels, expected, sizeof(expected)) == 0);
     M_End();

@@ -238,7 +238,7 @@ TEST(lines_double_as_wide_as_their_measured_text)
     M_Setup(&f, &arena);
     // Two halfwidth cells and a fullwidth one: 32 pixels, where counting
     // three bytes a cell gives 16.
-    TestStrings_Load("[strings]\nROUTE_SELECT_MAKAI = ABＣ\n");
+    TestStrings_Load("ROUTE_SELECT_MAKAI = 'ABＣ'\n");
     Wait_BeginApplication();
     CHECK(Result_Ignore(g_SceneRouteSelect.init()));
     const INPUT_SAMPLE raw = {};

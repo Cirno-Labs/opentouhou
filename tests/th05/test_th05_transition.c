@@ -405,11 +405,11 @@ TEST(survivor_titles_replace_the_boss_song)
 TEST(survivor_titles_of_any_length_load_and_draw)
 {
     char text[2048];
-    int at = snprintf(text, sizeof(text), "[strings]\nSTAGE_MUSIC_YUKI = ");
+    int at = snprintf(text, sizeof(text), "STAGE_MUSIC_YUKI = '");
     for (int i = 0; i < 300; i++) {
         at += snprintf(&text[at], sizeof(text) - (size_t)at, "紅");
     }
-    snprintf(&text[at], sizeof(text) - (size_t)at, "\n");
+    snprintf(&text[at], sizeof(text) - (size_t)at, "'\n");
     TestStrings_Load(text);
     M_PrepareAssets();
     CHECK_EQ_INT(m_Assets.survivor_songs[1].count, 300);

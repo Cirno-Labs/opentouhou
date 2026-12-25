@@ -44,13 +44,16 @@ static void M_CheckWarned(const char *const part)
     rewind(m_Log);
     char *const text = Mem_AllocZ((size_t)size + 1);
     CHECK(fread(text, 1, (size_t)size, m_Log) == (size_t)size);
+    // The stream goes on to take writes, and C wants a seek between a read
+    // and a write: Windows drops the writes without one.
+    fseek(m_Log, 0, SEEK_END);
     CHECK(strstr(text, part) != nullptr);
     Mem_Free(text);
 }
 
-static void M_Apply(const char *const text)
+static void M_Apply(const char *const path, const char *const text)
 {
-    TRANSLATION *const translation = TestStrings_ReadTranslation(text);
+    TRANSLATION *const translation = TestStrings_ReadFile(path, text);
     const ALLOCATOR *const allocator = Arena_Allocator(&m_Memory);
     CHECK(Result_Ignore(Translator_Apply(translation, allocator, &m_Assets)));
     Translation_WarnUnused(translation);
@@ -112,12 +115,14 @@ TEST(dialogue_lines_take_replaces_deletes_and_inserts)
         boxes[i / 2].lines[i % 2] = loaded[i];
     }
     M_Apply(
-        "[stage3.txt]\n"
-        "line 0.0 XY\n"
-        "delete 1.1\n"
-        "after 1.0\n"
-        "  text Z\n"
-        "line 1.5 W\n");
+        "msg/stage3.toml",
+        "[lines]\n"
+        "'0.0' = 'XY'\n"
+        "'1.1' = false\n"
+        "'1.5' = 'W'\n"
+        "\n"
+        "[after]\n"
+        "'1.0' = 'Z'\n");
     CHECK_EQ_INT(boxes[0].lines[0].count, 2);
     CHECK_EQ_INT(boxes[0].lines[0].glyphs[0].full.rows[0], 'X' << 8);
     CHECK_EQ_INT(boxes[0].lines[0].glyphs[1].full.rows[0], 'Y' << 8);
@@ -148,10 +153,12 @@ TEST(dialogue_lines_keep_two_per_box_and_36_bytes)
     boxes[0].lines[0] = loaded[0];
     boxes[0].lines[1] = loaded[1];
     M_Apply(
-        "[stage0.txt]\n"
-        "line 0.0 0123456789012345678901234567890123456789\n"
-        "after 0.0\n"
-        "  text P\n");
+        "msg/stage0.toml",
+        "[lines]\n"
+        "'0.0' = '0123456789012345678901234567890123456789'\n"
+        "\n"
+        "[after]\n"
+        "'0.0' = 'P'\n");
     CHECK_EQ_INT(boxes[0].lines[0].count, 36);
     CHECK_EQ_INT(boxes[0].lines[1].glyphs[0].full.rows[0], 'P' << 8);
     M_CheckWarned("36 bytes");
@@ -167,11 +174,14 @@ TEST(text_that_cp932_lacks_shows_a_blank_cell)
     DIALOGUE_ASSETS *const dialogue = &m_Assets.gameplay.bosses.stages[1];
     *dialogue = (DIALOGUE_ASSETS) { .boxes = boxes, .count = 1 };
     M_Apply(
-        "[stage1.txt]\n"
-        "line 0.0 A\xf0\x9f\x98\x80"
-        "B\n"
-        "[music.txt]\n"
-        "line 0.0 \xf0\x9f\x98\x80\n");
+        "msg/stage1.toml",
+        "[lines]\n"
+        "'0.0' = 'A\xf0\x9f\x98\x80"
+        "B'\n");
+    M_Apply(
+        "text/music.toml",
+        "[lines]\n"
+        "'0.0' = '\xf0\x9f\x98\x80'\n");
     const FONTS_TRAM_TEXT *const line = &boxes[0].lines[0];
     CHECK_EQ_INT(line->count, 3);
     CHECK_EQ_INT(line->glyphs[0].full.rows[0], 'A' << 8);
@@ -189,11 +199,13 @@ TEST(music_room_comments_keep_their_size)
     FONTS_TEXT *const comment = m_Assets.music_room.comments[2];
     M_Load(comment, MUSIC_ROOM_COMMENT_LINES);
     M_Apply(
-        "[music.txt]\n"
-        "line 2.1 A\n"
-        "delete 2.0\n"
-        "after 2.19\n"
-        "  text B\n");
+        "text/music.toml",
+        "[lines]\n"
+        "'2.1' = 'A'\n"
+        "'2.0' = false\n"
+        "\n"
+        "[after]\n"
+        "'2.19' = 'B'\n");
     CHECK_EQ_INT(comment[0].count, 1);
     CHECK_EQ_INT(comment[0].tram.glyphs[0].full.rows[0], 'A' << 8);
     CHECK_EQ_INT(comment[18].count, M_LOADED);
@@ -222,16 +234,15 @@ TEST(dialogue_line_blocks_add_lines)
         boxes[i / 2].lines[i % 2] = loaded[i];
     }
     M_Apply(
-        "[stage3.txt]\n"
-        "line 1.0 X\n"
-        "  color 2\n"
-        "  text Z\n"
-        "delete 1.1\n");
+        "msg/stage3.toml",
+        "[lines]\n"
+        "'1.0' = ['X', {color = 2}, 'Z']\n"
+        "'1.1' = false\n");
     CHECK_EQ_INT(boxes[1].lines[0].count, 1);
     CHECK_EQ_INT(boxes[1].lines[0].glyphs[0].full.rows[0], 'X' << 8);
     CHECK_EQ_INT(boxes[1].lines[1].count, 1);
     CHECK_EQ_INT(boxes[1].lines[1].glyphs[0].full.rows[0], 'Z' << 8);
-    M_CheckWarned("line 3: color skipped: this file takes only text");
+    M_CheckWarned("line 2: color skipped: this file takes only text");
     M_FreeLoaded(&memory, loaded, 4);
     M_End();
 }
@@ -242,9 +253,9 @@ TEST(music_room_line_blocks_add_lines)
     FONTS_TEXT *const comment = m_Assets.music_room.comments[2];
     M_Load(comment, MUSIC_ROOM_COMMENT_LINES);
     M_Apply(
-        "[music.txt]\n"
-        "line 2.0 A\n"
-        "  text B\n");
+        "text/music.toml",
+        "[lines]\n"
+        "'2.0' = ['A', 'B']\n");
     CHECK_EQ_INT(comment[0].count, 1);
     CHECK_EQ_INT(comment[0].tram.glyphs[0].full.rows[0], 'A' << 8);
     CHECK_EQ_INT(comment[1].count, 1);
@@ -267,12 +278,17 @@ TEST(ending_entries_keep_their_count)
     M_Load(first, 2);
     m_Assets.ending.story[0] = (ENDING_TEXT_SCRIPT) { first, 2 };
     M_Apply(
-        "[end2.txt]\n"
-        "line 1 A\n"
-        "[end3.txt]\n"
-        "line 11 T\n"
-        "[end1.txt]\n"
-        "delete 0\n");
+        "end/end2.toml",
+        "[lines]\n"
+        "1 = 'A'\n");
+    M_Apply(
+        "end/end3.toml",
+        "[lines]\n"
+        "11 = 'T'\n");
+    M_Apply(
+        "end/end1.toml",
+        "[lines]\n"
+        "0 = false\n");
     const ENDING_TEXT_SCRIPT *const edited = &m_Assets.ending.story[1];
     CHECK_EQ_INT(edited->count, 3);
     CHECK_EQ_INT(edited->lines[0].count, M_LOADED);
@@ -284,7 +300,7 @@ TEST(ending_entries_keep_their_count)
         CHECK_EQ_INT(verdict->lines[11].tram.glyphs[0].full.rows[0], 'T' << 8);
     }
     CHECK(m_Assets.ending.story[0].lines == first);
-    M_CheckWarned("end1.txt: the edits leave 1 entries instead of 2");
+    M_CheckWarned("end1: the edits leave 1 entries instead of 2");
     M_End();
 }
 

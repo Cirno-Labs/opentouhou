@@ -2,6 +2,7 @@
 
 #include "core/base/memory.h"
 #include "core/base/result.h"
+#include "core/base/string.h"
 #include "core/text/translation.h"
 #include "core/vfs.h"
 
@@ -14,13 +15,14 @@
 
 typedef struct {
     VFS_SOURCE base;
+    const char *path;
     const char *text;
     size_t size;
 } M_SOURCE;
 
 static bool M_Contains(const VFS_SOURCE *const source, const char *const path)
 {
-    return strcmp(path, TRANSLATION_PATH) == 0;
+    return Str_EqualIgnoreCase(path, ((const M_SOURCE *)source)->path);
 }
 
 static RESULT M_Open(
@@ -36,6 +38,12 @@ static void M_List(
     const VFS_SOURCE *const source, const char *const dir,
     void (*const visit)(void *user, const char *name), void *const user)
 {
+    const char *const path = ((const M_SOURCE *)source)->path;
+    const char *const name = strrchr(path, '/');
+    const size_t length = name == nullptr ? 0 : (size_t)(name - path);
+    if (strlen(dir) == length && strncmp(dir, path, length) == 0) {
+        visit(user, name == nullptr ? path : name + 1);
+    }
 }
 
 static void M_Close(VFS_SOURCE *const source)
@@ -50,23 +58,17 @@ static const VFS_SOURCE_FUNCS m_Funcs = {
     .close = M_Close,
 };
 
-static void M_Mount(
-    VFS *const files, const char *const name, const char *const text,
-    const size_t size, const int32_t priority)
-{
-    M_SOURCE *const source = Mem_AllocZ(sizeof(*source));
-    source->base.funcs = &m_Funcs;
-    source->base.name = name;
-    source->text = text;
-    source->size = size;
-    Vfs_MountSource(files, "", &source->base, priority);
-}
-
-TRANSLATION *TestStrings_ReadTranslation(const char *const translation)
+TRANSLATION *TestStrings_ReadFile(
+    const char *const path, const char *const text)
 {
     VFS *const files = Vfs_Create(&g_HeapAllocator);
-    const size_t size = strlen(translation);
-    M_Mount(files, "test", translation, size, 0);
+    M_SOURCE *const source = Mem_AllocZ(sizeof(*source));
+    source->base.funcs = &m_Funcs;
+    source->base.name = "test";
+    source->path = path;
+    source->text = text;
+    source->size = strlen(text);
+    Vfs_MountSource(files, "", &source->base, 0);
     TRANSLATION *loaded = nullptr;
     const RESULT result =
         Translation_Load(files, TRANSLATION_PATH, &g_HeapAllocator, &loaded);
@@ -77,13 +79,13 @@ TRANSLATION *TestStrings_ReadTranslation(const char *const translation)
     return loaded;
 }
 
-void TestStrings_Load(const char *const translation)
+void TestStrings_Load(const char *const strings)
 {
-    if (translation == nullptr) {
+    if (strings == nullptr) {
         Strings_Free();
         return;
     }
-    TRANSLATION *const loaded = TestStrings_ReadTranslation(translation);
+    TRANSLATION *const loaded = TestStrings_ReadFile("strings.toml", strings);
     Strings_Load(loaded);
     Translation_Free(loaded);
 }

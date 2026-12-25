@@ -7,7 +7,7 @@
 #include "core/base/result.h"
 #include "core/text/translation.h"
 
-// Applies the sections of translation.txt for the dialogue boxes
+// Applies the sections of the translation for the dialogue boxes
 // (stage<stage>.txt) to the loaded dialogue.
 
 // Edits the lines of each box of stage's dialogue as the section for

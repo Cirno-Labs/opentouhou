@@ -51,6 +51,9 @@ static char *M_Warnings(void)
     rewind(m_Log);
     char *const text = Mem_AllocZ((size_t)size + 1);
     CHECK(fread(text, 1, (size_t)size, m_Log) == (size_t)size);
+    // The stream goes on to take writes, and C wants a seek between a read
+    // and a write: Windows drops the writes without one.
+    fseek(m_Log, 0, SEEK_END);
     return text;
 }
 
@@ -61,9 +64,9 @@ static void M_CheckWarned(const char *const part)
     Mem_Free(warnings);
 }
 
-static void M_Apply(const char *const text)
+static void M_Apply(const char *const path, const char *const text)
 {
-    TRANSLATION *const translation = TestStrings_ReadTranslation(text);
+    TRANSLATION *const translation = TestStrings_ReadFile(path, text);
     const ALLOCATOR *const allocator = Arena_Allocator(&m_Memory);
     CHECK(Result_Ignore(Translator_Apply(translation, allocator, &m_Assets)));
     Translation_WarnUnused(translation);
@@ -103,17 +106,17 @@ TEST(cutscene_spans_take_replaces_deletes_and_inserts)
         M_AddCut(script, kinds[i]);
     }
     M_Apply(
-        "[op/_ED00.TXT]\n"
-        "line 0  DC\n"
-        "delete 1\n"
-        "after 0\n"
-        "  color 3\n"
-        "  text A\n"
-        "  picture_load x.pi\n"
-        "before 1\n"
-        "  box\n"
-        "line 9  nowhere\n"
-        "[op/none.txt]\n");
+        "end/_ED00.toml",
+        "[lines]\n"
+        "0 = 'DC'\n"
+        "1 = false\n"
+        "9 = 'nowhere'\n"
+        "\n"
+        "[before]\n"
+        "1 = [{box = true}]\n"
+        "\n"
+        "[after]\n"
+        "0 = [{color = 3}, 'A', {picture_load = 'x.pi'}]\n");
     const CUT_COMMAND_KIND expected[] = {
         CUT_TEXT, CUT_TEXT, CUT_COLOR, CUT_TEXT,
         CUT_LINE, CUT_BOX,  CUT_COLOR, CUT_STOP,
@@ -126,10 +129,11 @@ TEST(cutscene_spans_take_replaces_deletes_and_inserts)
     CHECK_EQ_INT(script->commands.items[2].values[0], 3);
     CHECK(script->commands.items[5].box);
     CHECK_EQ_INT(script->commands.items[6].values[0], 7);
-    M_CheckWarned("line 7: picture_load skipped");
-    M_CheckWarned("line 10: line 9 skipped: the data file has no such unit");
+    M_CheckWarned("line 10: after.0.picture_load skipped");
+    M_CheckWarned("line 4: lines.9 skipped: the data file has no such unit");
+    M_Apply("text/none.toml", "[lines]\n0 = 'A'\n");
     M_CheckWarned(
-        "[op/none.txt] skipped: the game translates no data file by that name");
+        "line 2: none skipped: the game translates no data file by that name");
     M_End();
 }
 
@@ -147,10 +151,9 @@ TEST(a_replacement_with_a_block_places_its_own_colors)
     // The block's color takes the place of the span's color 7, which
     // would otherwise follow the new text.
     M_Apply(
-        "[op/_ED00.TXT]\n"
-        "line 1  B\n"
-        "  color 2\n"
-        "  text C\n");
+        "end/_ED00.toml",
+        "[lines]\n"
+        "1 = ['B', {color = 2}, 'C']\n");
     const CUT_COMMAND_KIND expected[] = {
         CUT_TEXT, CUT_TEXT, CUT_LINE, CUT_TEXT, CUT_COLOR, CUT_TEXT, CUT_STOP,
     };
@@ -171,8 +174,8 @@ static CUT_SCRIPT *M_LayOutLine(const char *const line, const int32_t count)
     M_AddCut(script, CUT_TEXT);
     M_AddCut(script, CUT_STOP);
     char text[512];
-    snprintf(text, sizeof(text), "[op/_ED10.TXT]\nline 0  %s\n", line);
-    M_Apply(text);
+    snprintf(text, sizeof(text), "[lines]\n0 = '%s'\n", line);
+    M_Apply("end/_ED10.toml", text);
     CHECK_EQ_INT(script->commands.count, count + 1);
     return script;
 }
@@ -272,18 +275,17 @@ TEST(dialogue_lines_are_keyed_by_character_box_and_line)
     const DIALOGUE_SCRIPT *const second =
         M_SetDialogue(1, marisa, (int32_t)ARRAY_SIZE(marisa));
     M_Apply(
-        "[main/_DM00.TX2]\n"
-        "line 0.0.1  C\n"
-        "before 0.0.0\n"
-        "  gaiji 2\n"
-        "  bogus 1\n"
-        "  gaiji 300\n"
-        "after 0.1.0\n"
-        "  box\n"
-        "  text D\n"
-        "  sprite 5 16 32\n"
-        "line 1.0.0  AB\n"
-        "line 2.0.0  nowhere\n");
+        "msg/_DM00.toml",
+        "[lines]\n"
+        "'0.0.1' = 'C'\n"
+        "'1.0.0' = 'AB'\n"
+        "'2.0.0' = 'nowhere'\n"
+        "\n"
+        "[before]\n"
+        "'0.0.0' = [{gaiji = 2}, {bogus = '1'}, {gaiji = 300}]\n"
+        "\n"
+        "[after]\n"
+        "'0.1.0' = [{box = true}, 'D', {sprite = '5 16 32'}]\n");
     const DIALOGUE_COMMAND_KIND expected[] = {
         DIALOGUE_BOX,  DIALOGUE_GAIJI, DIALOGUE_TEXT, DIALOGUE_LINE,
         DIALOGUE_TEXT, DIALOGUE_KEY,   DIALOGUE_BOX,  DIALOGUE_TEXT,
@@ -297,10 +299,10 @@ TEST(dialogue_lines_are_keyed_by_character_box_and_line)
     CHECK_EQ_INT(first->commands[4].glyph.selector, 'C');
     CHECK_EQ_INT(second->count, 4);
     CHECK_EQ_INT(second->commands[2].glyph.selector, 'B');
-    M_CheckWarned("line 5: bogus skipped");
-    M_CheckWarned("line 6: gaiji skipped: a number outside 0 to 255");
-    M_CheckWarned("line 10: sprite skipped: a command that the format");
-    M_CheckWarned("line 12: line 2.0.0 skipped");
+    M_CheckWarned("line 7: before.0.0.0.bogus skipped");
+    M_CheckWarned("line 7: gaiji skipped: a number outside 0 to 255");
+    M_CheckWarned("line 10: after.0.1.0.sprite skipped: a command that");
+    M_CheckWarned("line 4: lines.2.0.0 skipped");
     M_End();
 }
 
@@ -309,23 +311,31 @@ TEST(music_room_comments_keep_their_size)
     M_Begin();
     m_Assets.music.track_counts[2] = 4;
     M_Apply(
-        "[music/_music2.txt]\n"
-        "line 3.1  ABC\n"
-        "after 3.9\n"
-        "  text D\n"
-        "line 4.0  past the tracks\n");
+        "text/_music2.toml",
+        "[lines]\n"
+        "'3.1' = 'ABC'\n"
+        "'4.0' = 'past the tracks'\n"
+        "\n"
+        "[after]\n"
+        "'3.9' = 'D'\n");
     CHECK_EQ_INT(m_Assets.music.comments[2][3][1].count, 3);
     M_CheckWarned("track 3 keeps its first 10 comment lines of 11");
-    M_CheckWarned("line 5: line 4.0 skipped");
+    M_CheckWarned("line 3: lines.4.0 skipped");
     M_End();
 }
 
 TEST(verdict_edits_keep_its_entry_count)
 {
     M_Begin();
-    M_Apply("[op/_UDE.TXT]\nline 3  AB\n");
+    M_Apply(
+        "text/_UDE.toml",
+        "[lines]\n"
+        "3 = 'AB'\n");
     CHECK_EQ_INT(m_Verdict.commentary[3].count, 2);
-    M_Apply("[op/_UDE.TXT]\ndelete 4\n");
+    M_Apply(
+        "text/_UDE.toml",
+        "[lines]\n"
+        "4 = false\n");
     CHECK_EQ_INT(m_Verdict.commentary[3].count, 2);
     M_CheckWarned("leave 34 commentary entries instead of 35");
     M_End();
@@ -339,12 +349,14 @@ TEST(stage_titles_take_lines_and_deletes)
     stage->script.stage_song_title = "B";
     stage->script.boss_song_title = "C";
     M_Apply(
-        "[main/ST00.STD]\n"
-        "line 2  ABCD\n"
-        "delete 1\n"
-        "after 0\n"
-        "  text D\n"
-        "line 3  past the titles\n");
+        "text/ST00.toml",
+        "[lines]\n"
+        "2 = 'ABCD'\n"
+        "1 = false\n"
+        "3 = 'past the titles'\n"
+        "\n"
+        "[after]\n"
+        "0 = 'D'\n");
     CHECK_EQ_STR(stage->script.stage_title, "A");
     CHECK_EQ_STR(stage->script.stage_song_title, "");
     CHECK_EQ_STR(stage->script.boss_song_title, "ABCD");
@@ -353,7 +365,7 @@ TEST(stage_titles_take_lines_and_deletes)
     CHECK_EQ_INT(stage->titles.boss_song.count, 4);
     CHECK_EQ_INT(stage->titles.boss_song_width, 4);
     M_CheckWarned("a stage title takes no inserts");
-    M_CheckWarned("line 6: line 3 skipped");
+    M_CheckWarned("line 4: lines.3 skipped");
     M_End();
 }
 

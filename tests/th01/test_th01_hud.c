@@ -152,8 +152,7 @@ TEST(message_of_any_length_centers_and_clips)
     // 41 cells of 128 pixels, with a glyph that the cache lacks left out:
     // the 19th cell starts at x=0.
     TestStrings_Load(
-        "[strings]\n"
-        "HUD_HURRY = XXXXXXXXXXXXXXXXXXXXあXXXXXXXXXXXXXXXXXXXXX\n");
+        "HUD_HURRY = 'XXXXXXXXXXXXXXXXXXXXあXXXXXXXXXXXXXXXXXXXXX'\n");
     Hud_PutMessage(g_Strings[STRING_HUD_HURRY]);
     TestStrings_Load(nullptr);
     uint8_t *const pixels = Mem_Alloc(640 * 400);

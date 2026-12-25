@@ -356,15 +356,16 @@ TEST(loaded_titles_follow_dissolve_boundaries_and_original_invalidation)
 TEST(titles_of_any_length_load_and_draw)
 {
     char text[2048];
-    int at = snprintf(text, sizeof(text), "[strings]\nSTAGE_TITLE_1_REIMU = ");
+    int at = snprintf(text, sizeof(text), "STAGE_TITLE_1_REIMU = '");
     for (int i = 0; i < 300; i++) {
         at += snprintf(&text[at], sizeof(text) - (size_t)at, "幻");
     }
-    at += snprintf(&text[at], sizeof(text) - (size_t)at, "\nSTAGE_MUSIC_1 = ");
+    at +=
+        snprintf(&text[at], sizeof(text) - (size_t)at, "'\nSTAGE_MUSIC_1 = '");
     for (int i = 0; i < 300; i++) {
         at += snprintf(&text[at], sizeof(text) - (size_t)at, "W");
     }
-    snprintf(&text[at], sizeof(text) - (size_t)at, "\n");
+    snprintf(&text[at], sizeof(text) - (size_t)at, "'\n");
     TestStrings_Load(text);
     M_PrepareAssets();
     CHECK_EQ_INT(m_Assets.stage_titles[0].count, 300);

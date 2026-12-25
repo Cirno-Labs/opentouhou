@@ -57,6 +57,9 @@ static char *M_Warnings(void)
     rewind(m_Log);
     char *const text = Mem_AllocZ((size_t)size + 1);
     CHECK(fread(text, 1, (size_t)size, m_Log) == (size_t)size);
+    // The stream goes on to take writes, and C wants a seek between a read
+    // and a write: Windows drops the writes without one.
+    fseek(m_Log, 0, SEEK_END);
     return text;
 }
 
@@ -67,9 +70,9 @@ static void M_CheckWarned(const char *const part)
     Mem_Free(warnings);
 }
 
-static void M_Apply(const char *const text)
+static void M_Apply(const char *const path, const char *const text)
 {
-    TRANSLATION *const translation = TestStrings_ReadTranslation(text);
+    TRANSLATION *const translation = TestStrings_ReadFile(path, text);
     const ALLOCATOR *const allocator = Arena_Allocator(&m_Memory);
     CHECK(Result_Ignore(Translator_Apply(translation, allocator, &m_Assets)));
     Translation_WarnUnused(translation);
@@ -94,17 +97,17 @@ TEST(cutscene_spans_take_replaces_deletes_and_inserts)
         M_AddCut(script, kinds[i]);
     }
     M_Apply(
-        "[op/_ED000.TXT]\n"
-        "line 0  DC\n"
-        "delete 1\n"
-        "after 0\n"
-        "  color 3\n"
-        "  text A\n"
-        "  picture_load x.pi\n"
-        "before 1\n"
-        "  box\n"
-        "line 9  nowhere\n"
-        "[op/none.txt]\n");
+        "end/_ED000.toml",
+        "[lines]\n"
+        "0 = 'DC'\n"
+        "1 = false\n"
+        "9 = 'nowhere'\n"
+        "\n"
+        "[before]\n"
+        "1 = [{box = true}]\n"
+        "\n"
+        "[after]\n"
+        "0 = [{color = 3}, 'A', {picture_load = 'x.pi'}]\n");
     const CUT_COMMAND_KIND expected[] = {
         CUT_TEXT, CUT_TEXT, CUT_COLOR, CUT_TEXT,
         CUT_LINE, CUT_BOX,  CUT_COLOR, CUT_STOP,
@@ -117,10 +120,11 @@ TEST(cutscene_spans_take_replaces_deletes_and_inserts)
     CHECK_EQ_INT(script->commands.items[2].values[0], 3);
     CHECK(script->commands.items[5].box);
     CHECK_EQ_INT(script->commands.items[6].values[0], 7);
-    M_CheckWarned("line 7: picture_load skipped");
-    M_CheckWarned("line 10: line 9 skipped: the data file has no such unit");
+    M_CheckWarned("line 10: after.0.picture_load skipped");
+    M_CheckWarned("line 4: lines.9 skipped: the data file has no such unit");
+    M_Apply("text/none.toml", "[lines]\n0 = 'A'\n");
     M_CheckWarned(
-        "[op/none.txt] skipped: the game translates no data file by that name");
+        "line 2: none skipped: the game translates no data file by that name");
     M_End();
 }
 
@@ -138,10 +142,9 @@ TEST(a_replacement_with_a_block_places_its_own_colors)
     // The block's color takes the place of the span's color 7, which
     // would otherwise follow the new text.
     M_Apply(
-        "[op/_ED000.TXT]\n"
-        "line 1  B\n"
-        "  color 2\n"
-        "  text C\n");
+        "end/_ED000.toml",
+        "[lines]\n"
+        "1 = ['B', {color = 2}, 'C']\n");
     const CUT_COMMAND_KIND expected[] = {
         CUT_TEXT, CUT_TEXT, CUT_LINE, CUT_TEXT, CUT_COLOR, CUT_TEXT, CUT_STOP,
     };
@@ -162,8 +165,8 @@ static CUT_SCRIPT *M_LayOutLine(const char *const line, const int32_t count)
     M_AddCut(script, CUT_TEXT);
     M_AddCut(script, CUT_STOP);
     char text[512];
-    snprintf(text, sizeof(text), "[op/_ED101.TXT]\nline 0  %s\n", line);
-    M_Apply(text);
+    snprintf(text, sizeof(text), "[lines]\n0 = '%s'\n", line);
+    M_Apply("end/_ED101.toml", text);
     CHECK_EQ_INT(script->commands.count, count + 1);
     return script;
 }
@@ -262,17 +265,16 @@ TEST(dialogue_lines_are_keyed_by_box_and_line)
     script->count = (int32_t)ARRAY_SIZE(kinds);
     script->capacity = (int32_t)ARRAY_SIZE(m_DialogueCommands);
     M_Apply(
-        "[main/_DM00.TXT]\n"
-        "line 0.1  C\n"
-        "before 0.0\n"
-        "  gaiji 2\n"
-        "  bogus 1\n"
-        "  gaiji 300\n"
-        "after 0.1\n"
-        "  box\n"
-        "  text D\n"
-        "  note A translator note.\n"
-        "  key\n");
+        "msg/_DM00.toml",
+        "[lines]\n"
+        "'0.1' = 'C'\n"
+        "\n"
+        "[before]\n"
+        "'0.0' = [{gaiji = 2}, {bogus = '1'}, {gaiji = 300}]\n"
+        "\n"
+        "[after]\n"
+        "'0.1' = [{box = true}, 'D', {note = 'A translator note.'}, {key = "
+        "true}]\n");
     const DIALOGUE_COMMAND_KIND expected[] = {
         DIALOGUE_BOX,  DIALOGUE_GAIJI, DIALOGUE_TEXT,
         DIALOGUE_LINE, DIALOGUE_TEXT,  DIALOGUE_STOP_WAIT,
@@ -284,10 +286,10 @@ TEST(dialogue_lines_are_keyed_by_box_and_line)
     }
     CHECK_EQ_INT(script->commands[1].parameters[0].value, 2);
     CHECK_EQ_INT(script->commands[6].parameters[0].value, 1);
-    M_CheckWarned("line 5: bogus skipped");
-    M_CheckWarned("line 6: gaiji skipped: a number outside 0 to 255");
-    M_CheckWarned("line 10: note skipped");
-    M_CheckWarned("line 11: key skipped: key needs a number in this file");
+    M_CheckWarned("line 5: before.0.0.bogus skipped");
+    M_CheckWarned("line 5: gaiji skipped: a number outside 0 to 255");
+    M_CheckWarned("line 8: after.0.1.note skipped");
+    M_CheckWarned("line 8: key skipped: key needs a number in this file");
     M_End();
 }
 
@@ -295,23 +297,31 @@ TEST(music_room_comments_keep_their_size)
 {
     M_Begin();
     M_Apply(
-        "[op/_music.txt]\n"
-        "line 0.0  ABC\n"
-        "after 0.19\n"
-        "  text D\n"
-        "line 1.20  past the comment\n");
+        "text/_music.toml",
+        "[lines]\n"
+        "'0.0' = 'ABC'\n"
+        "'1.20' = 'past the comment'\n"
+        "\n"
+        "[after]\n"
+        "'0.19' = 'D'\n");
     CHECK_EQ_INT(m_Assets.music.comments[0][0].count, 3);
     M_CheckWarned("track 0 keeps its first 20 comment lines of 21");
-    M_CheckWarned("line 5: line 1.20 skipped");
+    M_CheckWarned("line 3: lines.1.20 skipped");
     M_End();
 }
 
 TEST(verdict_edits_keep_its_entry_count)
 {
     M_Begin();
-    M_Apply("[op/_UDE.TXT]\nline 3  AB\n");
+    M_Apply(
+        "text/_UDE.toml",
+        "[lines]\n"
+        "3 = 'AB'\n");
     CHECK_EQ_INT(m_Verdict.commentary[3].count, 2);
-    M_Apply("[op/_UDE.TXT]\ndelete 4\n");
+    M_Apply(
+        "text/_UDE.toml",
+        "[lines]\n"
+        "4 = false\n");
     CHECK_EQ_INT(m_Verdict.commentary[3].count, 2);
     M_CheckWarned("leave 25 commentary entries instead of 26");
     M_End();

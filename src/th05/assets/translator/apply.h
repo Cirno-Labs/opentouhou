@@ -6,12 +6,12 @@
 #include "core/base/result.h"
 #include "core/text/translation.h"
 
-// Applies translation.txt to the assets once they are all loaded. Each
+// Applies the translation to the assets once they are all loaded. Each
 // kind of data file, such as the dialogue or the music room, has its own
 // source file in this directory, which edits it.
 
 // th05 takes these sections, each named by the path that its loader opens.
-// ([strings] is not among them: Strings_Load takes it earlier, before
+// (strings.toml is not among them: Strings_Load takes it earlier, before
 // any loader starts.) docs/TRANSLATIONS.md explains the words used here,
 // such as key, unit, span and box.
 //

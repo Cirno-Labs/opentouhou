@@ -6,7 +6,7 @@
 #include "core/base/result.h"
 #include "core/text/translation.h"
 
-// Applies the sections of translation.txt for the ending scripts
+// Applies the sections of the translation for the ending scripts
 // (op/_ED<character><shot><ending>.TXT) to the loaded cutscenes.
 
 // Edits each ending script that translation has a section for, then lays

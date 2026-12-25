@@ -45,13 +45,17 @@ static char *M_Logged(FILE *const log)
     rewind(log);
     char *const text = Mem_AllocZ((size_t)size + 1);
     CHECK(fread(text, 1, (size_t)size, log) == (size_t)size);
+    // The stream goes on to take writes, and C wants a seek between a read
+    // and a write: Windows drops the writes without one.
+    fseek(log, 0, SEEK_END);
     return text;
 }
 
 TEST(load_pastes_each_image_edit_at_its_position)
 {
     TEST_IMAGE_EDIT edit = TestImageEdit_Begin(
-        "position", "[A.PI]\nimage image.png 3 4\n", &m_Image);
+        "position", "'A.PI' = [{path = 'image.png', x = 3, y = 4}]\n",
+        &m_Image);
     TranslatorImage_Use(edit.translation, edit.files);
     PASTES pastes = {};
     TranslatorImage_Load("A.PI", M_Paste, &pastes);
@@ -68,18 +72,18 @@ TEST(load_pastes_each_image_edit_at_its_position)
 
 TEST(load_pastes_nothing_without_a_translation)
 {
-    TEST_IMAGE_EDIT edit =
-        TestImageEdit_Begin("unset", "[A.PI]\nimage image.png\n", &m_Image);
+    TEST_IMAGE_EDIT edit = TestImageEdit_Begin(
+        "unset", "'A.PI' = [{path = 'image.png'}]\n", &m_Image);
     PASTES pastes = {};
     TranslatorImage_Load("A.PI", M_Paste, &pastes);
     CHECK_EQ_INT(pastes.count, 0);
     TestImageEdit_End(&edit);
 }
 
-TEST(load_skips_a_missing_image_and_a_text_edit_with_warnings)
+TEST(load_skips_a_missing_image_with_a_warning)
 {
     TEST_IMAGE_EDIT edit = TestImageEdit_Begin(
-        "skips", "[A.PI]\nimage gone.png\nline 0 text\n", nullptr);
+        "skips", "'A.PI' = [{path = 'gone.png'}]\n", nullptr);
     FILE *const log = tmpfile();
     Log_SetFile(log);
     TranslatorImage_Use(edit.translation, edit.files);
@@ -90,11 +94,8 @@ TEST(load_skips_a_missing_image_and_a_text_edit_with_warnings)
     CHECK_EQ_INT(pastes.count, 0);
     char *const logged = M_Logged(log);
     const char *const missing =
-        "line 2: image gone.png skipped: no such image file";
-    const char *const text =
-        "line 3: line 0 skipped: this file takes only images";
+        "line 1: image gone.png skipped: no such image file";
     CHECK(strstr(logged, missing) != nullptr);
-    CHECK(strstr(logged, text) != nullptr);
     Mem_Free(logged);
     fclose(log);
     TestImageEdit_End(&edit);
