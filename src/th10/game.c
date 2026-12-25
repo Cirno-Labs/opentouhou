@@ -12,6 +12,7 @@
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/gfx.h"
 #include "core/host.h"
 #include "stg/chain.h"
 
@@ -35,6 +36,9 @@ static CHAIN_STATUS M_Buttons(void *const arg)
 
 RESULT Game_Init(void)
 {
+    // Keeps the last tick's screen for Anm_ReadScreenCopy; the draw chain
+    // clears it first.
+    Gfx_SetPersistentScreen(GFX_KEEP_COLOR);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     Chain_SetOrder(&m_ChainOrder);
@@ -69,6 +73,9 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     if (Host_GetTickRate(&tick_rate)) {
         Ascii_SetFrameRate(tick_rate);
     }
+    // A screen copy that the calcs requested holds the last tick's frame.
+    Result_Log(Anm_ReadScreenCopy(), LOG_LEVEL_WARNING);
+    Result_Log(Anm_MakeScreenCopy(), LOG_LEVEL_WARNING);
     Chain_RunDraw();
     return true;
 }

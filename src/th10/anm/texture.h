@@ -47,13 +47,18 @@ RESULT Anm_CopyTextureRect(
     int32_t dest_slot, GFX_RECT dest, int32_t source_slot, GFX_RECT source);
 
 // Requests a copy of source of the screen, scaled to dest of the texture of
-// slot, after the draw and update chains. Returns false while a copy is
-// pending.
+// slot. Returns false while a copy is pending.
 bool Anm_RequestScreenCopy(int32_t slot, GFX_RECT source, GFX_RECT dest);
 
-// Makes the copy that Anm_RequestScreenCopy requested, if any: reads the
-// screen, shrinks it to dest with a dithered triangle filter, or enlarges it
-// with Image_Resize, and updates the texture.
+// Reads the source of the pending copy, if any, from the screen as the last
+// tick left it. The original copies its back buffer after it presents a
+// frame (0x004391F0), and a copy requested in a calc shows the frame drawn
+// before that calc, already in the calc's own frame.
+RESULT Anm_ReadScreenCopy(void);
+
+// Makes the pending copy from what Anm_ReadScreenCopy read, if anything:
+// scales it to dest with a point filter, as D3DX's does, rounds it to the
+// texture's depth and updates the texture.
 RESULT Anm_MakeScreenCopy(void);
 
 // Tells whether a screen copy waits for Anm_MakeScreenCopy.

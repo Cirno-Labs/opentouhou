@@ -17,6 +17,7 @@ typedef struct {
     int32_t slot; // -1 while no copy is pending
     GFX_RECT source;
     GFX_RECT dest;
+    IMAGE screen; // source as Anm_ReadScreenCopy read it, or empty
 } M_PENDING_COPY;
 
 static M_TEXTURE m_Textures[ANM_TEXTURE_COUNT];
@@ -304,27 +305,52 @@ bool Anm_HasScreenCopy(void)
     return m_PendingCopy.slot >= 0;
 }
 
-RESULT Anm_MakeScreenCopy(void)
+// Scales source to width x height as D3DX's point filter does: each pixel
+// takes the source pixel at its scaled top left corner.
+static IMAGE M_PointResize(
+    const IMAGE *const source, const int32_t width, const int32_t height)
 {
-    const M_PENDING_COPY copy = m_PendingCopy;
-    m_PendingCopy.slot = -1;
-    if (copy.slot < 0 || m_Textures[copy.slot].texture == nullptr) {
+    IMAGE image = Image_Create(width, height, source->allocator);
+    for (int32_t y = 0; y < height; y++) {
+        const int32_t from_y = (int32_t)((int64_t)y * source->height / height);
+        for (int32_t x = 0; x < width; x++) {
+            const int32_t from_x =
+                (int32_t)((int64_t)x * source->width / width);
+            const size_t from = (size_t)from_y * source->width + from_x;
+            const size_t to = (size_t)y * width + x;
+            memcpy(&image.pixels[to * 4], &source->pixels[from * 4], 4);
+        }
+    }
+    return image;
+}
+
+RESULT Anm_ReadScreenCopy(void)
+{
+    if (m_PendingCopy.slot < 0 || m_PendingCopy.screen.pixels != nullptr) {
         return OK;
     }
-    FAIL_IF(
-        copy.dest.width <= 0 || copy.dest.height <= 0,
-        "Invalid screen copy rectangle");
-    IMAGE pixels;
-    MUST(Gfx_ReadScreenRect(copy.source, &g_HeapAllocator, &pixels));
-    const IMAGE_DEPTH depth = Anm_GetTextureDepth(copy.slot);
-    if (copy.dest.width <= pixels.width && copy.dest.height <= pixels.height) {
-        Image_DownsampleTriangleDithered(
-            &pixels, copy.dest.width, copy.dest.height, IMAGE_DEPTH_RGB8,
-            depth);
-    } else {
-        Image_Resize(&pixels, copy.dest.width, copy.dest.height);
-        Image_QuantizeDithered(&pixels, depth);
+    return Gfx_ReadScreenRect(
+        m_PendingCopy.source, &g_HeapAllocator, &m_PendingCopy.screen);
+}
+
+RESULT Anm_MakeScreenCopy(void)
+{
+    M_PENDING_COPY copy = m_PendingCopy;
+    memset(&m_PendingCopy, 0, sizeof(m_PendingCopy));
+    m_PendingCopy.slot = -1;
+    if (copy.slot < 0 || copy.screen.pixels == nullptr
+        || m_Textures[copy.slot].texture == nullptr) {
+        Image_Free(&copy.screen);
+        return OK;
     }
+    if (copy.dest.width <= 0 || copy.dest.height <= 0) {
+        Image_Free(&copy.screen);
+        return FAIL("Invalid screen copy rectangle");
+    }
+    IMAGE pixels =
+        M_PointResize(&copy.screen, copy.dest.width, copy.dest.height);
+    Image_Free(&copy.screen);
+    Image_Quantize(&pixels, Anm_GetTextureDepth(copy.slot));
     const RESULT result = Anm_UpdateTexture(copy.slot, copy.dest, &pixels);
     Image_Free(&pixels);
     return result;
