@@ -759,6 +759,30 @@ if build_games
   )
 
   test(
+    'core/text/cff_flatten',
+    executable(
+      'test_text_cff_flatten',
+      'test_text_cff_flatten.c',
+      implicit_include_directories: false,
+      link_with: [core_text_lib, core_base_lib],
+      dependencies: [sdl3_ttf, sdl3, cc_libm],
+    ),
+    suite: 'unit',
+  )
+
+  test(
+    'core/text/cff_hints',
+    executable(
+      'test_text_cff_hints',
+      'test_text_cff_hints.c',
+      implicit_include_directories: false,
+      link_with: [core_text_lib, core_base_lib],
+      dependencies: [sdl3_ttf, sdl3, freetype, cc_libm],
+    ),
+    suite: 'unit',
+  )
+
+  test(
     'core/text/font_rom_cells',
     executable(
       'test_font_rom_cells',
