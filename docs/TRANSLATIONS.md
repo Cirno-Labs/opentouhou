@@ -100,10 +100,19 @@ These are the edits of a data file's section:
   the game loads from the data file, with its top left pixel at column
   X and row Y (0 0 when left out). PATH is a PNG file among the game's
   files, usually one of the mod's own, relative to the file that names
-  it; it holds no spaces. Transparent pixels of the image keep the
-  picture; every other pixel takes the nearest color of the picture's
-  palette. Only th01 applies images so far; the other games skip them
-  with a warning.
+  it; it holds no spaces. The section is named after the data file as
+  the game opens it, folder included, such as `op/slb1.pi` or
+  `ZUN.COM`. A file of several images (a CDG, CD2 or BFT file, or the
+  gaiji) is one sheet: its images side by side, left to right in file
+  order, as tall as one image. Every opaque pixel of the image takes
+  the nearest color of the palette that the game draws the picture
+  with. Transparent pixels depend on the format: a PI picture has no
+  transparency, so there they keep the picture; on a picture that has
+  transparency (CDG, CD2, BFT, gaiji) they make the pixel transparent,
+  which erases text wider than its translation. In th01, the comment
+  of `Translator_Apply` in `assets/translator/apply.h` lists the
+  pictures that take images; in th02 to th05 every picture with text
+  takes them.
 
 Everything after the key is the text, with the spaces and tabs at its
 ends dropped. In text, write `\n` for a line break, `\t` for a tab,
@@ -157,9 +166,7 @@ text (`%d`, `%s` and the like), is skipped with a warning.
 Loaders copy strings into their assets while they load, so this
 section cannot wait until loading is done like the others. The game
 takes its strings before any loader runs. Every other section is
-applied once all assets are loaded. th01's other sections take only
-`image` edits, which redraw its pictures. A game that translates only
-its strings warns about any other section.
+applied once all assets are loaded.
 
 ## Several translations
 
