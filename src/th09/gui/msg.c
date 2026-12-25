@@ -1,6 +1,7 @@
 #include "th09/gui/msg.h"
 
 #include "th09/anm.h"
+#include "th09/assets/translator/apply.h"
 #include "th09/buttons.h"
 #include "th09/game_time.h"
 #include "th09/gui/state.h"
@@ -245,7 +246,22 @@ static RESULT M_LoadFile(const char *const path, M_FILE *const file)
 {
     READER reader;
     MUST(Vfs_Open(Host_GetFiles(), path, VFS_IN_MEMORY, &reader), "%s", path);
-    const RESULT result = M_Parse(&reader, file);
+    const size_t size = Reader_Remaining(&reader);
+    uint8_t *const data = Reader_ReadAlloc(&reader, size, &g_HeapAllocator);
+    RESULT result = Reader_Result(&reader);
+    Reader_Close(&reader);
+    uint8_t *edited = nullptr;
+    size_t edited_size = 0;
+    if (IS_OK(result)) {
+        result = Translator_EditMsg(path, data, size, &edited, &edited_size);
+    }
+    if (data != nullptr) {
+        Allocator_Free(&g_HeapAllocator, data, size);
+    }
+    MUST(result, "%s", path);
+    Reader_OpenOwnedBuffer(
+        &reader, edited, edited_size, &g_HeapAllocator, path);
+    result = M_Parse(&reader, file);
     Reader_Close(&reader);
     if (!IS_OK(result)) {
         M_FreeFile(file);
