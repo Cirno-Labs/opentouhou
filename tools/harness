@@ -20,7 +20,9 @@ patches folders that --patches or $OPENTOUHOU_PATCHES gives
 has a patch winning). The case keeps the full ids in [backend], and every
 replay loads them and needs --patches: the native backend with its own mod
 loader, the retail backend by injecting thcrap from the folder that
---thcrap gives.
+--thcrap gives. A run with mods first checks the patches that it loads
+from thpatch against the cases' thpatch-mirror.txt, and refuses others;
+check-patches checks cases alone, and thpatch-mirror writes the file.
 The exit status is 0 when the run matches, 1 when a state row or a
 compared screenshot differs and 2 on an error.
 attach adds or replaces attachments of a case, such as the recorder's
@@ -53,7 +55,17 @@ REPO_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_DIR / "tools"))
 
 from shared import stamps  # noqa: E402
-from shared.patches import patch_dirs, patch_roots  # noqa: E402
+from shared.patches import (  # noqa: E402
+    MIRROR_FILE,
+    Mirror,
+    find_mirror,
+    format_mirror,
+    mirror_mismatch,
+    patch_dirs,
+    patch_hash,
+    patch_roots,
+    read_mirror,
+)
 
 BACKENDS = ("native", "retail", "dosbox")
 DOSBOX_IMAGE = "opentouhou-dosbox-x"
@@ -345,10 +357,39 @@ def merged_patches(roots: tuple[Path, ...]) -> Path:
     return merged
 
 
+def check_mirror(args: argparse.Namespace, case: Path, mods: str) -> None:
+    """Refuses mods, full ids, unless the patches they load from thpatch
+    are the ones that the cases' thpatch-mirror.txt pins: --thpatch-mirror,
+    or else the one beside the cases' patches/ folder above case, which
+    must exist. A case outside the cases, without --thpatch-mirror, is not
+    checked."""
+    path = args.thpatch_mirror or find_mirror(case)
+    if path is None:
+        print(
+            f"harness: {case} lies outside the cases, "
+            f"so its patches are not checked against a {MIRROR_FILE}",
+            file=sys.stderr,
+        )
+        return
+    if not path.is_file():
+        raise SystemExit(f"harness: the pin of thpatch, {path}, is missing")
+    mirror = read_mirror(path)
+    order = load_order(args.patches, mods)
+    mismatch = mirror_mismatch(mirror, patch_dirs(args.patches), order)
+    if mismatch is not None:
+        raise SystemExit(
+            f"harness: the patches are not thpatch-mirror {mirror.commit}, "
+            f"which {path} pins: {mismatch}"
+        )
+
+
 def mods_argv(args: argparse.Namespace, mods: str | None, out: Path) -> list[str]:
     """Returns the options of a run with mods, full ids, and writes the
-    thcrap run configuration of a retail run into out."""
+    thcrap run configuration of a retail run into out. Refuses patches
+    that differ from the pinned thpatch tree."""
     argv = []
+    if mods and args.patches:
+        check_mirror(args, args.case, mods)
     if args.patches:
         merged = merged_patches(tuple(args.patches))
         argv += ["--patches", program_path(args, merged)]
@@ -651,6 +692,8 @@ def check_cases(args: argparse.Namespace) -> int:
                 cmd += ["--patches", os.pathsep.join(map(str, args.patches))]
             if args.thcrap is not None:
                 cmd += ["--thcrap", str(args.thcrap)]
+            if args.thpatch_mirror is not None:
+                cmd += ["--thpatch-mirror", str(args.thpatch_mirror)]
             proc = subprocess.run(
                 cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
             )
@@ -801,6 +844,47 @@ def shots_argv(args: argparse.Namespace) -> list[str]:
     if shots.startswith("@"):
         shots = "@" + program_path(args, Path(shots[1:]))
     return ["--shots", shots]
+
+
+def case_mods(args: argparse.Namespace, case: Path) -> str | None:
+    """Returns the mods, full ids, of a case file or an input script."""
+    if case.suffix == ".othtc":
+        manifest = read_manifest(case)
+        return manifest["backend"].get("mods") if "backend" in manifest else None
+    mods = script_mods(case)
+    return resolve_mods(args, mods) if mods else None
+
+
+def check_patches(args: argparse.Namespace) -> int:
+    """Checks the patches of each case with mods against the pin."""
+    for case in args.cases:
+        mods = case_mods(args, case)
+        if mods:
+            if not args.patches:
+                raise SystemExit(f"harness: the mods {mods} need --patches")
+            check_mirror(args, case, mods)
+    return 0
+
+
+def write_mirror(args: argparse.Namespace) -> int:
+    """Writes the thpatch-mirror.txt that pins the patches that the cases
+    under args.cases load from the thpatch folder args.pin_root."""
+    if not args.patches:
+        raise SystemExit("harness: thpatch-mirror needs --patches")
+    dirs = patch_dirs(args.patches)
+    pin_root = args.pin_root.resolve()
+    hashes: dict[str, str] = {}
+    for case in sorted(args.cases.rglob("*.othtc")):
+        mods = case_mods(args, case)
+        if not mods:
+            continue
+        for patch_id in load_order(args.patches, mods):
+            if pin_root in dirs[patch_id].resolve().parents:
+                hashes[patch_id] = patch_hash(dirs[patch_id])
+    out = args.out or args.cases / MIRROR_FILE
+    out.write_text(format_mirror(Mirror(args.commit, hashes)), "utf-8")
+    print(f"harness: wrote {out}, {len(hashes)} patches", file=sys.stderr)
+    return 0
 
 
 def read_manifest(case: Path) -> configparser.ConfigParser:
@@ -989,6 +1073,27 @@ def rows(args: argparse.Namespace) -> int:
     return 1 if shown_rows else 0
 
 
+def add_patches(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--patches",
+        type=patch_roots,
+        default=os.environ.get("OPENTOUHOU_PATCHES"),
+        help="the folders of the mods' thcrap patches, DIR/<repo>/<patch>/, "
+        "joined as in PATH, the first that has a patch winning "
+        "(default: $OPENTOUHOU_PATCHES)",
+    )
+
+
+def add_mirror(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--thpatch-mirror",
+        type=Path,
+        default=os.environ.get("OPENTOUHOU_THPATCH_MIRROR"),
+        help=f"the {MIRROR_FILE} to check the patches against, if not the "
+        "one above the case (default: $OPENTOUHOU_THPATCH_MIRROR)",
+    )
+
+
 def add_backend(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--backend", choices=BACKENDS, default="native")
     parser.add_argument(
@@ -1008,14 +1113,8 @@ def add_backend(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="pin a dosbox capture's clock where its script does not say",
     )
-    parser.add_argument(
-        "--patches",
-        type=patch_roots,
-        default=os.environ.get("OPENTOUHOU_PATCHES"),
-        help="the folders of the mods' thcrap patches, DIR/<repo>/<patch>/, "
-        "joined as in PATH, the first that has a patch winning "
-        "(default: $OPENTOUHOU_PATCHES)",
-    )
+    add_patches(parser)
+    add_mirror(parser)
     parser.add_argument(
         "--thcrap",
         type=Path,
@@ -1183,6 +1282,35 @@ def main(argv: list[str] | None = None) -> int:
         "in the output directory",
     )
     replay_parser.set_defaults(run=replay)
+
+    check_patches_parser = verbs.add_parser(
+        "check-patches", help="check the cases' patches against the pin"
+    )
+    check_patches_parser.add_argument(
+        "cases", type=Path, nargs="+", help="case files or input scripts"
+    )
+    add_patches(check_patches_parser)
+    add_mirror(check_patches_parser)
+    check_patches_parser.set_defaults(run=check_patches)
+
+    mirror_parser = verbs.add_parser(
+        "thpatch-mirror", help=f"write the cases' {MIRROR_FILE}"
+    )
+    mirror_parser.add_argument("cases", type=Path, help="the cases' folder")
+    add_patches(mirror_parser)
+    mirror_parser.add_argument(
+        "--pin-root",
+        type=Path,
+        required=True,
+        help="the thpatch mirror's folder among --patches",
+    )
+    mirror_parser.add_argument(
+        "--commit", required=True, help="the mirror's commit in that folder"
+    )
+    mirror_parser.add_argument(
+        "--out", type=Path, help=f"the file to write (default: CASES/{MIRROR_FILE})"
+    )
+    mirror_parser.set_defaults(run=write_mirror)
 
     rows_parser = verbs.add_parser("rows", help="print or compare state rows")
     rows_parser.add_argument("case", type=Path, help="the case file")
