@@ -203,6 +203,55 @@ TEST(music_room_comments_keep_their_size)
     M_End();
 }
 
+TEST(dialogue_line_blocks_add_lines)
+{
+    M_Begin();
+    TEST_ALLOCATOR memory;
+    TestAllocator_Init(&memory);
+    DIALOGUE_BOX boxes[2] = {};
+    DIALOGUE_ASSETS *const dialogue = &m_Assets.gameplay.bosses.stages[3];
+    *dialogue = (DIALOGUE_ASSETS) {
+        .allocator = memory.allocator,
+        .boxes = boxes,
+        .count = 2,
+    };
+    static const char *const texts[4] = { "A", "B", "C", "D" };
+    FONTS_TRAM_TEXT loaded[4];
+    for (size_t i = 0; i < 4; i++) {
+        M_LoadLine(texts[i], &memory.allocator, &loaded[i]);
+        boxes[i / 2].lines[i % 2] = loaded[i];
+    }
+    M_Apply(
+        "[stage3.txt]\n"
+        "line 1.0 X\n"
+        "  color 2\n"
+        "  text Z\n"
+        "delete 1.1\n");
+    CHECK_EQ_INT(boxes[1].lines[0].count, 1);
+    CHECK_EQ_INT(boxes[1].lines[0].glyphs[0].full.rows[0], 'X' << 8);
+    CHECK_EQ_INT(boxes[1].lines[1].count, 1);
+    CHECK_EQ_INT(boxes[1].lines[1].glyphs[0].full.rows[0], 'Z' << 8);
+    M_CheckWarned("line 3: color skipped: this file takes only text");
+    M_FreeLoaded(&memory, loaded, 4);
+    M_End();
+}
+
+TEST(music_room_line_blocks_add_lines)
+{
+    M_Begin();
+    FONTS_TEXT *const comment = m_Assets.music_room.comments[2];
+    M_Load(comment, MUSIC_ROOM_COMMENT_LINES);
+    M_Apply(
+        "[music.txt]\n"
+        "line 2.0 A\n"
+        "  text B\n");
+    CHECK_EQ_INT(comment[0].count, 1);
+    CHECK_EQ_INT(comment[0].tram.glyphs[0].full.rows[0], 'A' << 8);
+    CHECK_EQ_INT(comment[1].count, 1);
+    CHECK_EQ_INT(comment[1].tram.glyphs[0].full.rows[0], 'B' << 8);
+    M_End();
+}
+
 TEST(ending_entries_keep_their_count)
 {
     M_Begin();
