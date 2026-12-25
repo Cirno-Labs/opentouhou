@@ -74,6 +74,7 @@ The keys of each game, in short:
 | th03 | span | span | `<track>.<line>` | winner messages: `<message>.<line>` |
 | th04 | `<box>.<line>` | span | `<track>.<line>` | verdict: entry |
 | th05 | `<character>.<box>.<line>` | span | `<track>.<line>` | verdict, stage titles: entry |
+| th06 to th10 | `<script>.<time>.<box>.<line>` | `<block>.<line>`; th10 as dialogue | `<track>.<line>` | spell cards, stage titles: entry |
 
 ## Files
 
@@ -147,6 +148,9 @@ A block is a string, or a list of strings and commands:
 - `{key = true}` waits for a key. `{key = N}` waits for a key, but at
   most N frames; `{key = 0}` waits as long as it takes.
 
+In th06 to th10, `[lines]` takes only text and `false`; `[before]`
+and `[after]` take nothing.
+
 These are all the commands a block may hold; any other is skipped with
 a warning. Pictures, faces, music and fades stay as the original has
 them. Each kind of script takes only the commands it has, and writes
@@ -183,13 +187,36 @@ comment of `Translator_Apply` in `assets/translator/apply.h` lists the
 pictures that take images; in th02 to th05 every picture with text takes
 them.
 
+In th06 a picture of the patch replaces the whole file of its name. In
+th07 to th10 a PNG named like an image that an ANM file embeds, such
+as `data/ascii/ascii.png`, lies over that image sprite by sprite. Each
+patch's PNG lies over the ones below it, and a fully clear sprite keeps
+their pixels.
+
 ### Table files
 
 A game whose text sits in a table rather than in a data file reads a
 table file of the root, such as `music.toml`. Each value is the text
 of the unit that its whole dotted key names; an integer or a boolean
 is kept as its text. A game that reads such a file names it in its
-`apply.h`; th06 names them in `engine_config.h`.
+`apply.h`; th06 to th10 name them in `engine_config.h`:
+
+- `spells.toml`: `N` names spell card N, counted from 0; th09 counts
+  character × 10 + level. th08 gives each card a table with `name` and
+  `owner`, and its comment in `rows.1` and `rows.2`.
+- `music.toml`: a table per track, counted from 1, with `title` and
+  `rows.M`, the rows of its comment.
+- `stages.toml` (th06): `N` names stage N, counted from 1.
+- `notes.toml`: where and how translator notes show, the part of a line
+  from U+0014 on. Its keys are the fields of `NOTE_CONFIG` in
+  `stg/note.h`; `font` and `valign` take a text, the others a number.
+- `layout.toml`: `latin = true` lays the screens out for Latin
+  letters; `font` names the font that draws the text, one of a patch's
+  font files.
+
+The text of their dialogue and endings keeps thpatch's markup, such as
+the ruby `<ruby$base$top>`, and its translator notes. `strings.toml`
+takes plain text, except in th10, which draws markup there too.
 
 ## Strings
 
@@ -227,10 +254,30 @@ of the copies below, and each key it lacks falls through to them.
 
 ## thcrap patches
 
-A thcrap patch can still replace whole files of th01 to th05, such as
-images. Its text patches (`stringdefs.js` and the `.jdiff` files) are
-not read for these games: their text is translated only through the
-files above.
+The games read no thcrap patch, nor its text formats (`stringdefs.js`
+and the `.jdiff` files). `tools/import_thpatch` in opentouhou-patches
+writes the files above from thpatch's language packs. Each pack becomes
+the patch of its code, with the patches it stands on folded in. The
+pictures that thpatch's Latin script patch lays become the patch
+`latin`, which each pack built on English needs.
+
+The imported packs, by code: aeb, ar, ar-gulf, ar-lb, ar-lol, arz, az,
+bg, ca, ce, cs, de, de-bing, de-flandoor, de-lol, el, en, en-4kids,
+en-alt, en-arr, en-ca, en-deepl, en-gb, en-google, en-literal, en-lol,
+en-preta, en-yoda, eo, es, es-419, es-ar, es-ar-ba, es-ecuador,
+es-hourai, es-ht, es-lol, es-mx, es-neu, es-peru, es-ve, es-ve-lol, fa,
+fi, fr, fr-lol, fr-qc-fo, ga, gl, gsw, he, hi, hr, hu, id, it, ithkuil,
+jv, ka, ko, ku, ky, la, lb, mk, mn, ms, ms-jawi, ms-simple, nb, nl, nn,
+pl, pl-alt, pl-tvp, pnb, pt, pt-br, pt-br-lol, qu, ro, ru, ru-hepburn,
+ru-latin, ru-prereform, sah, sco, sr-literal, sv, th, tl, tokipona, tr
+and tr-lol. `othpatch --list` shows the ones for each game.
+
+These packs are not imported:
+
+- ja and ja-furigana: ja is the original game's own language.
+- sr: it needs `nmglc/twenty_four_hour_clock`, a patch that thpatch
+  does not have.
+- The packs with no files for th06 to th10.
 
 ## Mistakes
 
