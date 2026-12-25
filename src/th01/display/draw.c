@@ -42,7 +42,7 @@ static void M_Fill(
     }
 }
 
-static int32_t M_Measure(
+int32_t Draw_MeasureText(
     const FONTS_TEXT *const font, const char *const text,
     const DRAW_TEXT_STYLE *const style)
 {
@@ -70,7 +70,7 @@ void Draw_Text(
     const FONTS_TEXT *const font, const char *const text, const int32_t left,
     const int32_t top, const uint8_t color, const DRAW_TEXT_STYLE *const style)
 {
-    const int32_t width = M_Measure(font, text, style);
+    const int32_t width = Draw_MeasureText(font, text, style);
     if (width == 0) {
         return;
     }

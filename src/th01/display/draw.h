@@ -20,6 +20,11 @@ typedef struct {
     bool reverse;
 } DRAW_TEXT_STYLE;
 
+// Returns the width in pixels that Draw_Text gives text in style: each
+// glyph's cell, 8 or 16, with style->spacing between cells; 0 for "".
+int32_t Draw_MeasureText(
+    const FONTS_TEXT *font, const char *text, const DRAW_TEXT_STYLE *style);
+
 // Draws UTF-8 text with spacing 0..7 between cells on the drawing page.
 // clear_background fills the extent with index 0; underline draws index 7.
 // Stops before a cell past the right edge, as the original does. Unlike

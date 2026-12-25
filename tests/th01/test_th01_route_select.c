@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "tests/test_strings.h"
 #include "tests/th01/fakes/fake.h"
 #include "tests/th01/fakes/program.h"
 #include "tests/th01/fakes/scene.h"
@@ -15,6 +16,7 @@
 #include "th01/scenes/route_select.h"
 #include "th01/shot_pool.h"
 #include "th01/stage_objects.h"
+#include "th01/strings.h"
 
 #include "core/base/arena.h"
 #include "core/io/reader.h"
@@ -225,6 +227,31 @@ TEST(transparent_scaled_spaces_preserve_backdrop)
     }
     CHECK_EQ_INT(g_Video->drawing_page, 0);
     CHECK(!g_Stage->cleared && !g_Player->is_hit);
+    Arena_Free(&arena);
+}
+
+TEST(lines_double_as_wide_as_their_measured_text)
+{
+    ARENA arena;
+    Arena_Create(&arena, "route", 2 * 1024 * 1024);
+    FIXTURE f;
+    M_Setup(&f, &arena);
+    // Two halfwidth cells and a fullwidth one: 32 pixels, where counting
+    // three bytes a cell gives 16.
+    TestStrings_Load("[strings]\nROUTE_SELECT_MAKAI = ABＣ\n");
+    Wait_BeginApplication();
+    CHECK(Result_Ignore(g_SceneRouteSelect.init()));
+    const INPUT_SAMPLE raw = {};
+    CHECK(!M_Start(&raw));
+    TestStrings_Load(nullptr);
+    const TEXT_GLYPH *const c = FontAssets_FindGlyph(&f.font, 0xff23);
+    for (int32_t y = 0; y < 32; y++) {
+        for (int32_t x = 0; x < 32; x++) {
+            CHECK_EQ_INT(
+                g_Video->pages[0][(250 + y) * VIDEO_WIDTH + 288 + x],
+                (c->rows[y / 2] & (0x8000u >> (x / 2))) != 0 ? 1 : 4);
+        }
+    }
     Arena_Free(&arena);
 }
 
