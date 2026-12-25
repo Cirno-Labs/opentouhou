@@ -13,6 +13,7 @@
 #include "th05/wait.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/glyphs.h"
 #include "pc98/zun/palette.h"
 
 #include <string.h>
@@ -215,7 +216,9 @@ static RESULT M_Command(const INPUT_SAMPLE *const sample)
     case DIALOGUE_TEXT:
         Text_PutGlyph(
             m_Dialogue.column, m_Dialogue.row, &command->glyph, TEXT_WHITE);
-        m_Dialogue.column += 2;
+        const FONTS_TEXT text = { &command->glyph, 1 };
+        const uint8_t columns = Glyphs_Columns(&text);
+        m_Dialogue.column += columns;
         Input_Accumulate(sample);
         if (g_Input->actions == 0) {
             Wait_Delay(&m_Dialogue.wait, 2);

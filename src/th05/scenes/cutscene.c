@@ -10,6 +10,7 @@
 #include "th05/wait.h"
 
 #include "core/base/assert.h"
+#include "pc98/zun/glyphs.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/pi.h"
 
@@ -19,11 +20,6 @@
 // only when the text box flips, through four dissolve masks; the box keeps
 // the backdrop that the last picture or clear snapped.
 
-#define CUT_BOX_LEFT 80
-#define CUT_BOX_TOP 320
-#define CUT_BOX_RIGHT 560
-#define CUT_BOX_BOTTOM 384
-#define CUT_NAME_LEFT 144
 #define CUT_KEY_LEFT 576
 #define CUT_KEY_GAIJI 0x1c
 #define CUT_PICTURE_LEFT 160
@@ -134,10 +130,17 @@ static void M_Key(const uint16_t frames)
     m_Cutscene.phase = CUT_RELEASE;
 }
 
+// Moves the pen past the glyph command just drawn, to the next row at the
+// right edge or when the word that follows does not fit before the edge.
 static void M_Advance(void)
 {
-    m_Cutscene.x += 16;
-    if (m_Cutscene.x >= CUT_BOX_RIGHT) {
+    const TEXT_GLYPH *const cell = CutsceneAssets_GetCell(m_Cutscene.command);
+    m_Cutscene.x += cell->advance;
+    const int32_t word =
+        CutsceneAssets_GetWordWidth(m_Cutscene.script, m_Cutscene.cursor);
+    const bool wrap = Glyphs_ShouldWrapAfter(
+        cell, m_Cutscene.x, word, CUT_NAME_LEFT, CUT_BOX_RIGHT);
+    if (m_Cutscene.x >= CUT_BOX_RIGHT || wrap) {
         m_Cutscene.y += 16;
         m_Cutscene.x = CUT_NAME_LEFT;
     }
