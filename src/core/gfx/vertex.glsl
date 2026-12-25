@@ -69,13 +69,26 @@ float dp4(vec4 p, vec4 column)
     return sum;
 }
 
+// Returns the clip-space z for depth from 0 to 1 at w. DXVK keeps
+// Direct3D's depth from 0 to 1; mapping it to OpenGL's -1 to 1 and back
+// loses a bit, which flips ties of a 16-bit depth test between coplanar
+// quads. With glClipControl's GL_ZERO_TO_ONE the depth passes unchanged.
+float clip_depth(float depth, float w)
+{
+#ifdef DEPTH_ZERO_TO_ONE
+    return depth;
+#else
+    return depth * 2.0 - w;
+#endif
+}
+
 void main()
 {
     vec4 view_position = u_view * vec4(a_position, 1.0);
     vec4 clip = u_projection * view_position;
     gl_Position = vec4(
         clip.xy * u_output.xy + clip.w * u_output.zw,
-        clip.z * 2.0 - clip.w, clip.w);
+        clip_depth(clip.z, clip.w), clip.w);
     if (u_transform == 2) {
         // Projects and places for fog as DXVK does, through WorldViewProj
         // and WorldView.
@@ -96,10 +109,10 @@ void main()
             projected = transform_dp4(p, u_view_projection);
             view_position = transform_dp4(p, u_view);
         }
-        // u_depth maps depth to the viewport's, from -1 to 1.
+        // u_depth maps depth to the viewport's, from 0 to 1.
         float depth = projected.z * u_depth.x + projected.w * u_depth.y;
         gl_Position = vec4(
-            projected.x, -projected.y, depth * 2.0 - projected.w,
+            projected.x, -projected.y, clip_depth(depth, projected.w),
             projected.w);
     }
     if (u_transform == 1) {
