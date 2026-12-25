@@ -9,6 +9,7 @@
 typedef struct FONT FONT;
 typedef struct TTF_Font TTF_Font;
 typedef struct TEXT_LIGATURES TEXT_LIGATURES;
+typedef struct TEXT_CFF_HINTS TEXT_CFF_HINTS;
 
 // Initializes font rasterization. Free every font before shutdown.
 RESULT Font_Init(void);
@@ -74,12 +75,14 @@ void Font_Close(FONT *font);
 
 // Give the other parts of core/text what they draw with: the SDL_ttf font
 // that shapes the text, the FreeType face that rasterizes it as GDI does,
-// the ligatures that GDI's drawing forms with it, or nullptr, the pixels a
+// the ligatures that GDI's drawing forms with it, or nullptr, the stem
+// hints of a font with a CFF table, or nullptr, the pixels a
 // synthetic bold widens each advance by, and the font that gives the code
 // points font lacks, or nullptr.
 TTF_Font *Font_GetTtf(const FONT *font);
 void *Font_GetRasterFace(const FONT *font);
 const TEXT_LIGATURES *Font_GetLigatures(const FONT *font);
+const TEXT_CFF_HINTS *Font_GetCffHints(const FONT *font);
 int32_t Font_GetBoldAdvanceAdjust(const FONT *font);
 const FONT *Font_GetFallback(const FONT *font);
 

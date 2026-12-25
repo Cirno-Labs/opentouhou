@@ -2,6 +2,7 @@
 
 #include "core/base/memory.h"
 #include "core/base/utils.h"
+#include "core/text/cff_hints.h"
 #include "core/text/font.h"
 #include "core/text/ligatures.h"
 
@@ -18,6 +19,9 @@
 // instructions, never auto-hinted ones, and never its embedded bitmaps.
 #define M_LOAD_FLAGS                                                           \
     (FT_LOAD_NO_BITMAP | FT_LOAD_NO_AUTOHINT | FT_LOAD_TARGET_NORMAL)
+// A CFF outline loads unhinted, and core/text/cff_hints fits it as GDI
+// does.
+#define M_CFF_LOAD_FLAGS (FT_LOAD_NO_BITMAP | FT_LOAD_NO_HINTING)
 
 // GDI samples each pixel of antialiased text at the centres of a 4 by 4
 // grid, and the count of samples inside the outline is its level.
@@ -256,48 +260,26 @@ static int M_CompareCrossings(const void *const a, const void *const b)
     return (x0 > x1) - (x0 < x1);
 }
 
-// Counts the samples of each pixel that lie inside the outline, by the
-// nonzero rule, or on it, as GDI does: it samples the outline itself at the
-// centres of a 4 by 4 grid, without dropout control. Bold adds a column on
-// the right for M_Embolden.
-static RESULT M_SampleOutline(
-    FT_GlyphSlot const slot, const bool bold, M_LEVELS *const out)
+// Counts the samples of each pixel from x0, y1 that lie inside the edges,
+// by the nonzero rule, or on them, as GDI does: it samples the outline
+// itself at the centres of a 4 by 4 grid, without dropout control. Bold
+// adds a column on the right for M_Embolden.
+static void M_SampleEdges(
+    const M_EDGES *const edges, const FT_Pos x0, const FT_Pos y1,
+    const int32_t width, const int32_t height, const bool bold,
+    M_LEVELS *const out)
 {
-    FT_Outline *const outline = &slot->outline;
-    FT_BBox box;
-    FT_Outline_Get_CBox(outline, &box);
-    const FT_Pos x0 = box.xMin & -64;
-    const FT_Pos y0 = box.yMin & -64;
-    const FT_Pos x1 = (box.xMax + 63) & -64;
-    const FT_Pos y1 = (box.yMax + 63) & -64;
-    const int32_t width = (int32_t)((x1 - x0) / 64);
-    const int32_t height = (int32_t)((y1 - y0) / 64);
-    *out = (M_LEVELS) { .left = (int32_t)(x0 / 64), .top = (int32_t)(y1 / 64) };
-    if (width == 0 || height == 0) {
-        return OK;
-    }
-    M_EDGES edges = {};
-    const FT_Outline_Funcs funcs = {
-        .move_to = M_MoveTo,
-        .line_to = M_LineTo,
-        .conic_to = M_ConicTo,
-        .cubic_to = M_CubicTo,
-    };
-    if (FT_Outline_Decompose(outline, &funcs, &edges) != 0) {
-        Mem_Free(edges.edges);
-        return FAIL("Cannot rasterize GDI glyph");
-    }
     out->width = width + bold;
     out->height = height;
     out->levels = Mem_AllocArrZ((size_t)out->width, (size_t)height);
     M_CROSSING *const crossings =
-        Mem_AllocArr((size_t)edges.count + 1, sizeof(M_CROSSING));
+        Mem_AllocArr((size_t)edges->count + 1, sizeof(M_CROSSING));
     const double step = 64.0 / M_OVERSCALE;
     for (int32_t row = 0; row < height * M_OVERSCALE; row++) {
         const double y = (double)y1 - step * (row + 0.5);
         int32_t count = 0;
-        for (int32_t i = 0; i < edges.count; i++) {
-            count += M_Cross(&edges.edges[i], y, &crossings[count]);
+        for (int32_t i = 0; i < edges->count; i++) {
+            count += M_Cross(&edges->edges[i], y, &crossings[count]);
         }
         qsort(crossings, (size_t)count, sizeof(M_CROSSING), M_CompareCrossings);
         uint8_t *const levels =
@@ -317,8 +299,83 @@ static RESULT M_SampleOutline(
         }
     }
     Mem_Free(crossings);
+}
+
+// Sets out to the pixels from x0, y0 to x1, y1, in 26.6 pixels, and
+// samples the edges there.
+static void M_SampleBox(
+    const M_EDGES *const edges, const FT_Pos x0, const FT_Pos y0,
+    const FT_Pos x1, const FT_Pos y1, const bool bold, M_LEVELS *const out)
+{
+    const int32_t width = (int32_t)((x1 - x0) / 64);
+    const int32_t height = (int32_t)((y1 - y0) / 64);
+    *out = (M_LEVELS) { .left = (int32_t)(x0 / 64), .top = (int32_t)(y1 / 64) };
+    if (width != 0 && height != 0) {
+        M_SampleEdges(edges, x0, y1, width, height, bold, out);
+    }
+}
+
+static RESULT M_SampleOutline(
+    FT_GlyphSlot const slot, const bool bold, M_LEVELS *const out)
+{
+    FT_Outline *const outline = &slot->outline;
+    FT_BBox box;
+    FT_Outline_Get_CBox(outline, &box);
+    const FT_Pos x0 = box.xMin & -64;
+    const FT_Pos y0 = box.yMin & -64;
+    const FT_Pos x1 = (box.xMax + 63) & -64;
+    const FT_Pos y1 = (box.yMax + 63) & -64;
+    M_EDGES edges = {};
+    const FT_Outline_Funcs funcs = {
+        .move_to = M_MoveTo,
+        .line_to = M_LineTo,
+        .conic_to = M_ConicTo,
+        .cubic_to = M_CubicTo,
+    };
+    if (FT_Outline_Decompose(outline, &funcs, &edges) != 0) {
+        Mem_Free(edges.edges);
+        return FAIL("Cannot rasterize GDI glyph");
+    }
+    M_SampleBox(&edges, x0, y0, x1, y1, bold, out);
     Mem_Free(edges.edges);
     return OK;
+}
+
+// Samples the lines of a fitted CFF outline, slanted by a third of their
+// height when italic is set.
+static void M_SampleCffOutline(
+    const TEXT_CFF_HINTS_OUTLINE *const outline, const bool italic,
+    const bool bold, M_LEVELS *const out)
+{
+    M_EDGES edges = {};
+    M_POINT low = { INFINITY, INFINITY };
+    M_POINT high = { -INFINITY, -INFINITY };
+    int32_t start = 0;
+    for (int32_t i = 0; i < outline->contour_count; i++) {
+        const int32_t end = outline->ends[i];
+        for (int32_t j = start; j < end; j++) {
+            const TEXT_CFF_HINTS_POINT a = outline->points[j];
+            const TEXT_CFF_HINTS_POINT b =
+                outline->points[j + 1 < end ? j + 1 : start];
+            const double slant = italic ? 1.0 / 3.0 : 0.0;
+            const M_POINT p = { (a.x + a.y * slant) * 64.0, a.y * 64.0 };
+            const M_POINT q = { (b.x + b.y * slant) * 64.0, b.y * 64.0 };
+            M_AddEdge(&edges, (M_EDGE) { .p = { p, q } });
+            low = (M_POINT) { fmin(low.x, p.x), fmin(low.y, p.y) };
+            high = (M_POINT) { fmax(high.x, p.x), fmax(high.y, p.y) };
+        }
+        start = end;
+    }
+    if (edges.count == 0) {
+        *out = (M_LEVELS) {};
+        return;
+    }
+    const FT_Pos x0 = (FT_Pos)floor(low.x / 64.0) * 64;
+    const FT_Pos y0 = (FT_Pos)floor(low.y / 64.0) * 64;
+    const FT_Pos x1 = (FT_Pos)ceil(high.x / 64.0) * 64;
+    const FT_Pos y1 = (FT_Pos)ceil(high.y / 64.0) * 64;
+    M_SampleBox(&edges, x0, y0, x1, y1, bold, out);
+    Mem_Free(edges.edges);
 }
 
 // Quantizes a glyph bitmap to the levels. Bold adds a column on the right
@@ -351,6 +408,19 @@ static RESULT M_QuantizeBitmap(
     return OK;
 }
 
+// Raises each level of a CFF glyph's pixels that a sample covers by one,
+// at most 16, as GDI draws CFF outlines a level brighter than TrueType
+// ones.
+static void M_BrightenCff(M_LEVELS *const levels)
+{
+    const size_t count = (size_t)levels->width * (size_t)levels->height;
+    for (size_t i = 0; i < count; i++) {
+        const uint8_t level = levels->levels[i];
+        levels->levels[i] =
+            level != 0 && level < 16 ? (uint8_t)(level + 1) : level;
+    }
+}
+
 // Rasterizes a glyph of the loaded face to white pixels with the levels as
 // alpha. Leaves out nullptr for a glyph without pixels.
 static RESULT M_RenderGlyph(
@@ -359,25 +429,41 @@ static RESULT M_RenderGlyph(
 {
     *out = nullptr;
     FT_Face const face = Font_GetRasterFace(font);
-    FAIL_IF(
-        FT_Load_Glyph(face, index, M_LOAD_FLAGS) != 0, "Cannot load GDI glyph");
+    const TEXT_CFF_HINTS *const hints = Font_GetCffHints(font);
+    const FT_Int32 flags = hints != nullptr ? M_CFF_LOAD_FLAGS : M_LOAD_FLAGS;
+    FAIL_IF(FT_Load_Glyph(face, index, flags) != 0, "Cannot load GDI glyph");
+    const bool cff =
+        hints != nullptr && face->glyph->format == FT_GLYPH_FORMAT_OUTLINE;
+    TEXT_CFF_HINTS_OUTLINE fitted = {};
+    if (cff) {
+        MUST(TextCffHints_Fit(
+            hints, index, face->size->metrics.y_ppem, face->units_per_EM,
+            &fitted));
+    }
     const uint32_t style = TTF_GetFontStyle(Font_GetTtf(font));
     const bool bold = (style & TTF_STYLE_BOLD) != 0
         && (face->style_flags & FT_STYLE_FLAG_BOLD) == 0;
+    // GDI slants a face that has no italic of its own about the baseline
+    // and keeps its advances. The slant of a third is fitted to the
+    // original's frames under Wine: of 1/4, tan 18, 1/3 and tan 20
+    // degrees, 1/3 differed in the fewest pixels.
+    const bool italic = (style & TTF_STYLE_ITALIC) != 0
+        && (face->style_flags & FT_STYLE_FLAG_ITALIC) == 0;
     M_LEVELS levels = {};
-    if (face->glyph->format == FT_GLYPH_FORMAT_OUTLINE) {
-        if ((style & TTF_STYLE_ITALIC) != 0
-            && (face->style_flags & FT_STYLE_FLAG_ITALIC) == 0) {
-            // GDI slants a face that has no italic of its own about the
-            // baseline and keeps its advances. The slant of a third is
-            // fitted to the original's frames under Wine: of 1/4, tan 18,
-            // 1/3 and tan 20 degrees, 1/3 differed in the fewest pixels.
-            const FT_Matrix italic = { 65536, 65536 / 3, 0, 65536 };
-            FT_Outline_Transform(&face->glyph->outline, &italic);
+    if (fitted.point_count > 0) {
+        M_SampleCffOutline(&fitted, italic, bold, &levels);
+        TextCffHints_FreeOutline(&fitted);
+    } else if (face->glyph->format == FT_GLYPH_FORMAT_OUTLINE) {
+        if (italic) {
+            const FT_Matrix slant = { 65536, 65536 / 3, 0, 65536 };
+            FT_Outline_Transform(&face->glyph->outline, &slant);
         }
         MUST(M_SampleOutline(face->glyph, bold, &levels));
     } else {
         MUST(M_QuantizeBitmap(face->glyph, bold, &levels));
+    }
+    if (cff && levels.levels != nullptr) {
+        M_BrightenCff(&levels);
     }
     if (bold) {
         M_Embolden(&levels);

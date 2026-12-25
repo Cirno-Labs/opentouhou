@@ -3,6 +3,7 @@
 #include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
+#include "core/text/cff_hints.h"
 #include "core/text/ligatures.h"
 
 #include <SDL3_ttf/SDL_ttf.h>
@@ -39,6 +40,8 @@ struct FONT {
     // The ligatures that GDI's drawing forms, or nullptr without a GSUB
     // table.
     TEXT_LIGATURES *ligatures;
+    // The stem hints of a CFF table, or nullptr without one that reads.
+    TEXT_CFF_HINTS *cff_hints;
     bool native_bold;
     int32_t bold_advance_adjust;
     // The font that gives the code points font lacks, or nullptr, and
@@ -134,6 +137,25 @@ static RESULT M_LoadLigatures(void *const handle, TEXT_LIGATURES **const out)
         result = FAIL("Cannot read the font's GSUB table");
     } else {
         result = TextLigatures_Load(table, length, out);
+    }
+    Mem_Free(table);
+    return result;
+}
+
+static RESULT M_LoadCffHints(void *const handle, TEXT_CFF_HINTS **const out)
+{
+    *out = nullptr;
+    FT_ULong length = 0;
+    if (FT_Load_Sfnt_Table(handle, TTAG_CFF, 0, nullptr, &length) != 0
+        || length == 0) {
+        return OK;
+    }
+    uint8_t *const table = Mem_Alloc(length);
+    RESULT result = OK;
+    if (FT_Load_Sfnt_Table(handle, TTAG_CFF, 0, table, &length) != 0) {
+        result = FAIL("Cannot read the font's CFF table");
+    } else {
+        result = TextCffHints_Load(table, length, out);
     }
     Mem_Free(table);
     return result;
@@ -411,6 +433,10 @@ RESULT Font_Open(
         Font_Close(font);
         return ligatures;
     }
+    // A CFF table that cannot be read leaves the font without hints, and
+    // its glyphs draw from FreeType's outline unhinted.
+    Result_Log(
+        M_LoadCffHints(font->raster_face, &font->cff_hints), LOG_LEVEL_WARNING);
     const RESULT metrics = M_UpdateBoldAdvance(font);
     if (!IS_OK(metrics)) {
         Font_Close(font);
@@ -569,6 +595,7 @@ void Font_Close(FONT *const font)
     if (font != nullptr) {
         M_CloseFace(font->raster_face);
         TextLigatures_Free(font->ligatures);
+        TextCffHints_Free(font->cff_hints);
         TTF_CloseFont(font->font);
         Font_Close(font->fallback);
         Mem_Free(font);
@@ -588,6 +615,11 @@ void *Font_GetRasterFace(const FONT *const font)
 const TEXT_LIGATURES *Font_GetLigatures(const FONT *const font)
 {
     return font->ligatures;
+}
+
+const TEXT_CFF_HINTS *Font_GetCffHints(const FONT *const font)
+{
+    return font->cff_hints;
 }
 
 float Font_GetAdvanceEm(const FONT *const font)
