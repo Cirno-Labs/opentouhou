@@ -11,12 +11,8 @@
 
 #include <string.h>
 
-// Caps how deep a read-only directory may nest, so that a symbolic link
-// cycle cannot walk forever.
 #define M_MAX_DEPTH 32
 
-// Holds a file of a read-only directory: its path below the directory as
-// the disk spells it, and its disk path.
 typedef struct {
     char *spelled;
     char *disk;
@@ -24,8 +20,6 @@ typedef struct {
 
 typedef HASH_MAP(const char *, M_ENTRY) M_ENTRIES;
 
-// Holds the last path that a writable directory resolved, so that the
-// contains and open of one Vfs_Open walk the disk once.
 typedef struct {
     char *path;
     char *disk;
@@ -35,8 +29,6 @@ typedef struct {
     VFS_SOURCE base;
     char *name;
     const ALLOCATOR *allocator;
-    // Map each file of a read-only directory, in normal form, to its
-    // entry, and list the normal forms in the order found.
     M_ENTRIES entries;
     ARRAY(char *) order;
     bool writable;
@@ -60,8 +52,6 @@ static void M_FreeText(const ALLOCATOR *const allocator, char *const text)
     }
 }
 
-// Returns whether name, as the disk spells it, has normal as its normal
-// form.
 static bool M_Matches(
     const ALLOCATOR *const allocator, const char *const name,
     const char *const normal)
@@ -75,11 +65,6 @@ static bool M_Matches(
     return same;
 }
 
-// Returns the path of the entry of disk_dir whose name is normal in normal
-// form, as the disk spells it, or nullptr. Of several, takes the last in
-// byte order, which normal itself is when the disk has it, so on a
-// case-sensitive file system only a directory without that spelling is
-// listed. Elsewhere the exact name would hide the disk's spelling.
 static char *M_FindEntry(
     const ALLOCATOR *const allocator, const char *const disk_dir,
     const char *const normal)
@@ -107,10 +92,6 @@ static char *M_FindEntry(
     return path;
 }
 
-// Walks path, below the directory, part by part, and sets *out to the disk
-// path it names, or to nullptr when the disk lacks a part. Each part takes
-// the disk's spelling in any case. With create, a missing part takes the
-// spelling that path gives, and each directory on the way is made.
 static RESULT M_Walk(
     const DIR_SOURCE *const dir, const char *const path, const bool create,
     char **const out)
@@ -151,8 +132,6 @@ static RESULT M_Walk(
     return OK;
 }
 
-// Returns the disk path of the directory, or else the file, at path, or
-// nullptr when the disk has none.
 static char *M_Resolve(
     const DIR_SOURCE *const dir, const char *const path, const bool directory)
 {
@@ -176,7 +155,6 @@ static void M_Forget(DIR_SOURCE *const dir)
     dir->last = (M_LAST) {};
 }
 
-// Returns the disk path of the file at path, owned by dir, or nullptr.
 static const char *M_FindFile(
     const DIR_SOURCE *const dir, const char *const path)
 {
@@ -184,7 +162,6 @@ static const char *M_FindFile(
         const M_ENTRY *const entry = HashMap_Get(&dir->entries, path);
         return entry != nullptr ? entry->disk : nullptr;
     }
-    // The cache of the last path changes under the const of a lookup.
     DIR_SOURCE *const cache = (DIR_SOURCE *)dir;
     if (cache->last.path == nullptr || strcmp(cache->last.path, path) != 0) {
         M_Forget(cache);
@@ -239,7 +216,6 @@ static void M_List(
             const char *const normal = dir->order.items[i];
             const char *const name = VfsNormalize_NameBelow(normal, path);
             if (name != nullptr) {
-                // Normal form keeps the length and the separators.
                 const M_ENTRY *const entry = HashMap_Get(&dir->entries, normal);
                 visit(user, entry->spelled + (name - normal));
             }
@@ -346,8 +322,6 @@ static const VFS_SOURCE_FUNCS m_WriteFuncs = {
     .close = M_Close,
 };
 
-// Records each file below disk_dir, at path below the directory, in the
-// entries of dir. Of two files of one normal form, takes the later found.
 static RESULT M_Record(
     DIR_SOURCE *const dir, const char *const disk_dir, const char *const path,
     const int32_t depth)

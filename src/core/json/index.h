@@ -17,12 +17,11 @@
 
 typedef HASH_MAP(const char *, const JSON_VALUE *) JSON_INDEX;
 
-// Prepares an index of the members of object, with its memory and its copies
-// of the keys from allocator. The values point into the tree, which must
-// outlive the index. For duplicate keys, the last member wins, as for
-// Json_Get. When object is nullptr or not an object, the index is empty. A
-// Json_Merge into object afterwards keeps the index valid, but the members
-// that it adds are not in the index. HashMap_Free releases the index.
+// Prepares an index of the members of object, with its memory and its
+// copies of the keys from allocator; HashMap_Free releases it. The values
+// point into the tree, which must outlive the index. For duplicate keys,
+// the last member wins. When object is nullptr or not an object, the index
+// is empty.
 void Json_BuildIndex(
     const JSON_VALUE *object, const ALLOCATOR *allocator, JSON_INDEX *out);
 

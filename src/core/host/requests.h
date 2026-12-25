@@ -5,9 +5,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Queues the binding changes that a game asks of the SDL host during a tick,
-// so that the SDL host applies them only after the tick, and polls the
-// presses outside the bindings for core/host/sdl/input.
+// Queues the binding changes that a game asks for during a tick, for the
+// SDL host to apply after the tick, and polls the presses outside the
+// bindings.
 
 #define HOST_REQUEST_COUNT 64
 
@@ -21,7 +21,9 @@ typedef struct {
     HOST_REQUEST_TYPE type;
     size_t action;
     INPUT_BINDING binding;
-    int32_t player; // the player whose binding changes, 0 for player 1
+
+    // The player whose binding changes, 0 for player 1.
+    int32_t player;
 } HOST_REQUEST;
 
 typedef struct {
@@ -36,11 +38,9 @@ typedef struct {
     INPUT_BINDING pad;
 } HOST_INPUT_PRESSES;
 
-// Polls unbound keyboard and pad presses before ticks. Keeps the first
-// pending press of each kind until a tick consumes the snapshot, preferring
-// an ordinary keyboard trigger over a modifier-only or lock-only trigger.
-// Leaves out a keyboard chord bound to an action of skipped, such as a
-// hotkey.
+// Polls unbound keyboard and pad presses before ticks, keeping the first
+// pending press of each kind until a tick consumes it. Leaves out a
+// keyboard chord bound to an action of skipped, such as a hotkey.
 void HostRequests_PollPresses(
     HOST_INPUT_PRESSES *presses, INPUT_STATE *input,
     const INPUT_SCHEMA *skipped);
@@ -57,7 +57,6 @@ bool HostRequests_ReadPadPress(INPUT_STATE *input, INPUT_BINDING *out);
 void HostRequests_Queue(HOST_REQUESTS *requests, HOST_REQUEST request);
 
 // Applies the queued bindings to the players they name, in order, and
-// empties the queue. The pad reset sets the gamepad and joystick bindings of
-// every action back to the defaults and keeps the keyboard bindings.
+// empties the queue. The pad reset keeps the keyboard bindings.
 void HostRequests_ApplyQueuedBindings(
     HOST_REQUESTS *requests, INPUT_STATE *input, const INPUT_SCHEMA *schema);

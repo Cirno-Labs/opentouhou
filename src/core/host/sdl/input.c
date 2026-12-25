@@ -10,10 +10,7 @@
 
 static const INPUT_SCHEMA *m_Schema;
 static INPUT_STATE *m_Input;
-// Holds m_Schema->players input structs, one after another.
 static void *m_TickInput;
-// Holds the input structs of each device kind, as Input_GetDevice writes
-// them.
 static void *m_DeviceInput[INPUT_DEVICE_COUNT];
 static SDL_HOST_HOTKEYS m_Hotkeys;
 static HOST_INPUT_PRESSES m_Presses;
@@ -42,8 +39,6 @@ void SdlHost_SaveInput(INI *const ini)
     Input_Save(m_Input, ini);
 }
 
-// Writes the schema's clock fields into every player's copy of
-// m_TickInput, by role.
 static void M_FillClocks(void)
 {
     if (m_Schema->clock_count == 0) {

@@ -7,15 +7,11 @@
 // ALLOCATOR. Every use of HASH_MAP is a distinct type, so each pair of
 // types gets one typedef.
 
-// Declares a map struct. The hash has no random seed, so the order of
-// iteration depends only on the keys and the order of the operations. The
-// HashMap_ macros take the key and value types from the map, so one of
-// another type fails to compile, and evaluate each argument once.
-// A char * or const char * key is a NUL-terminated string, which the map
-// copies and owns: keys[i] is the copy. A key of any other type is compared
-// and hashed byte by byte, so a struct key must have no padding bytes.
-// Adding or removing an entry may move the others, which makes pointers to
-// keys and values invalid.
+// Declares a map struct. Iteration order depends only on the keys and the
+// order of the operations. A char * or const char * key is a NUL-terminated
+// string, which the map copies and owns; any other key is compared byte by
+// byte, so a struct key must have no padding. Adding or removing an entry
+// may move the others.
 //
 // Example:
 // typedef HASH_MAP(FONT_KEY, FONT) FONT_CACHE;
@@ -35,8 +31,6 @@
     }
 
 // Prepares an empty map. It allocates nothing until the first entry is put.
-// With an allocator from Arena_Allocator, the map can be part of the
-// simulation state.
 #define HashMap_Create(map_, allocator_)                                       \
     HashMap_CreateImpl(HASH_MAP_IMPL_OF(map_), (allocator_))
 
@@ -55,9 +49,9 @@
 // Returns whether the map contains a key.
 #define HashMap_Contains(map_, key_) (HashMap_Get(map_, key_) != nullptr)
 
-// Returns a pointer to the value of a key, and adds the key with a value
-// filled with zeros if the map does not contain it. An optional bool pointer
-// receives whether the key was there already.
+// Returns a pointer to the value of a key, and adds the key with a zeroed
+// value if the map does not contain it. An optional bool pointer receives
+// whether the key was there already.
 #define HashMap_GetOrPut(map_, key_, ...)                                      \
     ((typeof((map_)->values))HashMap_GetOrPutImpl(                             \
         HASH_MAP_IMPL_OF(map_), HASH_MAP_LAYOUT_OF(map_),                      \
@@ -89,8 +83,7 @@
 #define HashMap_Next(map_, index_)                                             \
     HashMap_NextImpl(HASH_MAP_IMPL_OF(map_), (index_))
 
-// The rest of this header is the generic implementation behind the macros,
-// not meant to be called directly.
+// The rest of this header is the generic implementation behind the macros.
 
 typedef HASH_MAP(void, void) HASH_MAP_IMPL;
 

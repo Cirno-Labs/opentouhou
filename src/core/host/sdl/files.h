@@ -6,9 +6,8 @@
 #include "core/os/folders.h"
 #include "core/vfs/types.h"
 
-// Finds the game's folders and sets up the virtual filesystems a game
-// reads its data from and writes its saves to, and mounts mods over them.
-// The folders follow the rule in src/core/os/folders.h.
+// Finds the game's folders, sets up the virtual filesystems a game reads
+// its data from and writes its saves to, and mounts mods over them.
 
 // Finds the folders of the game game_id from the command line's input, as
 // Folders_Load does.
@@ -36,15 +35,10 @@ void SdlHost_MountMods(const GAME_DESC *desc, const INI *ini);
 // Closes the files and the mods in them, and forgets the folders.
 void SdlHost_CloseFiles(void);
 
-// Returns the game's data files: the data folder, which is the --data
-// argument or the program folder, read-only, at priority 0. The game
-// mounts its archives above it, and the host mounts mods above those.
-// Valid from before init to after shutdown.
+// Returns the game's data files, as HOST's get_files does. Valid from
+// before init to after shutdown.
 VFS *SdlHost_GetFiles(void);
 
-// Returns the files that the game keeps, such as scores and replays: the
-// user folder, which is the --user-dir argument, the program folder's
-// userdata/ in portable mode or the platform's user folder, writable, at
-// priority 0, or an empty VFS that refuses writes when there is no user
-// folder. Valid from before init to after shutdown.
+// Returns the files that the game keeps, as HOST's get_user_files does.
+// Valid from before init to after shutdown.
 VFS *SdlHost_GetUserFiles(void);

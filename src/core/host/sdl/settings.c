@@ -7,12 +7,8 @@
 #include "core/io/path.h"
 
 static const GAME_DESC *m_Desc;
-// Holds config.ini's path, or nullptr when the user directory could not be
-// found.
 static char *m_IniPath;
 static INI *m_Ini;
-// Holds the loaded settings as the game writes them, so that the save can
-// tell which ones changed.
 static INI *m_LoadedSettings;
 static SDL_HOST_SETTINGS m_Settings;
 static bool m_SaveRequested;
@@ -115,8 +111,6 @@ void SdlHost_ToggleInterpolation(void)
     SdlHost_RequestSaveSettings();
 }
 
-// Reads config.ini again so that an edit made while the game ran, such as
-// by another program, stays.
 static void M_SaveSettings(void)
 {
     if (m_IniPath == nullptr || m_LoadedSettings == nullptr) {

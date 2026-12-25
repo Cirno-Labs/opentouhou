@@ -6,17 +6,13 @@
 // release build on Windows has no console. Only the SDL host installs it.
 
 // Returns whether a game program with these environment values shows
-// message boxes: not in a headless run, where $SDL_VIDEODRIVER is
-// "offscreen" or "dummy" or $CI is set and not empty. Each value is nullptr
-// when its variable is not set.
+// message boxes, which a headless run does not. Each value is nullptr when
+// its variable is not set.
 bool Fatal_UsesBox(const char *video_driver, const char *ci);
 
 // Decides from the environment whether game game_id shows message boxes.
-// When it does, sets a fatal handler (Log_SetFatalHandler) that shows each
-// fatal error as an internal error. A box comes after the log line of its
-// error, names the log file when one is open, and holds the main loop's
-// thread until the player closes it; the program then ends, so the box
-// never changes the simulation.
+// When it does, sets a fatal handler that shows each fatal error in a box,
+// after its log line, and ends the program once the player closes it.
 void Fatal_Install(const char *game_id);
 
 // Shows text in a box that says that the game could not start. Does
@@ -27,9 +23,7 @@ void Fatal_ShowStartupError(const char *text);
 // bytes. When log_path is not nullptr, the text ends with a line that
 // names the log file.
 
-// Writes the text for a game data file that the data folder lacks. When
-// macOS translocated the bundle, the text tells how to stop it for the
-// bundle <program_name>.app.
+// Writes the text for a game data file that the data folder lacks.
 void Fatal_FormatMissingData(
     char *out, size_t size, const char *file, const char *data_dir,
     const char *program_name, const char *log_path);

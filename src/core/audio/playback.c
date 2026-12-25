@@ -8,8 +8,6 @@
 
 #include <math.h>
 
-// Holds the decoded frames and info of its sample, which stay fixed while
-// the playback keeps the sample alive.
 struct AUDIO_PLAYBACK {
     AUDIO_PLAYBACK *next;
     AUDIO_SAMPLE *sample;
@@ -34,7 +32,6 @@ static void M_Mix(
     const float *const pcm = playback->pcm;
     const double count = (double)playback->count;
     const AUDIO_LOOP loop = playback->options.loop;
-    // Maps the loop from source frames to the resampled frames.
     const double scale = (double)AUDIO_OUTPUT_RATE / playback->info.sample_rate;
     const double limit =
         loop.enabled ? MIN((double)loop.end * scale, count) : count;

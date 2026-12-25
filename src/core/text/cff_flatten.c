@@ -5,13 +5,9 @@
 #include <math.h>
 #include <stdlib.h>
 
-// A curve wider or taller than this, in 1/65536 device units, splits in
-// halves before it flattens.
 #define M_FLATTEN_SPAN 0x7f0000
-// Flattening splits a curve this many times at most.
 #define M_FLATTEN_DEPTH 5
 
-// A cubic's coordinates on one axis, start, control points and end.
 typedef int32_t M_AXIS[4];
 
 static bool M_RunsOneWay(const M_AXIS a)
@@ -20,8 +16,6 @@ static bool M_RunsOneWay(const M_AXIS a)
         || (a[3] <= a[2] && a[2] <= a[1] && a[1] <= a[0]);
 }
 
-// Gives whether the control points of a lie within tolerance of the
-// thirds of its span, counted three times over.
 static bool M_LiesNearThirds(const M_AXIS a, const int32_t tolerance)
 {
     const int32_t span = abs(a[3] - a[0]);
@@ -34,7 +28,6 @@ static int32_t M_Half(const int32_t a, const int32_t b)
     return (int32_t)floor(((double)a + (double)b) / 2.0);
 }
 
-// Splits the cubic a in halves, first and second.
 static void M_SplitCubic(const M_AXIS a, M_AXIS first, M_AXIS second)
 {
     const int32_t middle = M_Half(a[1], a[2]);
@@ -48,9 +41,6 @@ static void M_SplitCubic(const M_AXIS a, M_AXIS first, M_AXIS second)
     second[0] = first[3];
 }
 
-// Draws the cubic x, y, in 1/256 device units from origin, as lines: it
-// splits the cubic in halves until each runs one way and lies near its
-// thirds, depth times at most. The last line ends at end itself.
 static void M_FlattenSmall(
     const M_AXIS x, const M_AXIS y, const int32_t depth,
     const int32_t tolerance, const TEXT_CFF_FLATTEN_POINT origin,
@@ -77,10 +67,6 @@ static void M_FlattenSmall(
     M_FlattenSmall(x2, y2, depth + 1, tolerance, origin, end, line_to, user);
 }
 
-// Splits a curve 127 device units wide or tall or more in halves first.
-// Then splits each piece in halves, at 1/256 device unit, until the
-// control points of each half run one way and lie near its thirds by
-// flatness, five times at most.
 void TextCffFlatten_Cubic(
     const int32_t x[4], const int32_t y[4], const int32_t flatness,
     TEXT_CFF_FLATTEN_LINE_TO *const line_to, void *const user)
@@ -117,13 +103,11 @@ void TextCffFlatten_Cubic(
 
 int32_t TextCffFlatten_GetFlatness(const int32_t ppem)
 {
-    // The rasterizer counts the lines per em in device units.
     const int64_t lines = (int64_t)ppem * 4 * 65536;
     if (lines <= 8 * 65536) {
         return 0x9000;
     }
     if (lines < 50 * 65536) {
-        // Adds a 42nd of the lines past 8, a fraction with 30 bits.
         return 0x19000 + (int32_t)((lines - 8 * 65536) * 0x1861861 >> 30);
     }
     return 0x19000;

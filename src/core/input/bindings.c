@@ -17,27 +17,19 @@
 
 typedef struct {
     INPUT_BINDING bindings[INPUT_MAX_BINDINGS_PER_ACTION];
-    // Holds whether each chord has started and none of its controls has been
-    // released since.
     bool latched[INPUT_MAX_BINDINGS_PER_ACTION];
-    // Holds whether each binding is held in the last InputBindings_Update,
-    // after suppression by chords.
     bool held[INPUT_MAX_BINDINGS_PER_ACTION];
     size_t count;
 } ACTION_BINDINGS;
 
 typedef struct {
     const INPUT_SCHEMA *schema;
-    // [player][action], flattened as player * schema->count + action.
     ACTION_BINDINGS *bindings;
-    // Holds every player's input struct from the last InputBindings_Update.
     void *output;
 } INPUT_SET;
 
 struct INPUT_BINDINGS {
     const ALLOCATOR *allocator;
-    // Holds the schema of InputBindings_Create first, then those of
-    // InputBindings_AddSchema.
     INPUT_SET sets[INPUT_MAX_SCHEMAS];
     size_t set_count;
 };
@@ -125,9 +117,6 @@ static void M_ClearHeld(ACTION_BINDINGS *const bindings)
     memset(bindings->held, 0, sizeof(bindings->held));
 }
 
-// Parses a comma-separated list of binding names. A name that does not
-// parse, or a chord with a whole stick in it, is fatal in the schema's
-// defaults and a warning in the INI file.
 static void M_ParseBindingList(
     const char *const text, INPUT_DEVICE device, const bool is_default,
     ACTION_BINDINGS *const out)
@@ -492,8 +481,6 @@ static bool M_ChordDown(
     return !M_ControlDown(previous, binding.device, trigger, player, threshold);
 }
 
-// Returns whether a control of a binding stands for a control of a chord:
-// the same code, or a generic keyboard modifier and its left or right key.
 static bool M_ControlMatches(
     const INPUT_DEVICE device, const uint16_t a, const uint16_t b)
 {
@@ -561,9 +548,6 @@ static void M_SuppressInChord(
     }
 }
 
-// Sets whether every button binding of every set is held. Each chord is
-// evaluated first, and every held chord then suppresses the bindings whose
-// controls are all in it.
 static void M_EvaluateBindings(
     INPUT_BINDINGS *const all, const INPUT_READING current,
     const INPUT_READING previous, const float threshold)

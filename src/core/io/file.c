@@ -27,9 +27,6 @@ static bool M_IsSeparator(const char c)
 #endif
 }
 
-// Returns the length of the root at the start of path: the separators of
-// an absolute path, and on Windows also a drive such as "C:" or the server
-// and share of a UNC path such as "//server/share".
 static size_t M_RootLength(const char *const path)
 {
     size_t length = 0;
@@ -96,9 +93,6 @@ RESULT File_GetType(const char *const path, FILE_TYPE *const type)
     return OK;
 }
 
-// Creates each missing parent before the directory, because on Windows
-// SDL_CreateDirectory cannot create the parents of a path in the extended
-// form, such as "\\?\C:\dir".
 RESULT File_MakeDir(const char *const path)
 {
     char *const parent = Str_Dup(path);

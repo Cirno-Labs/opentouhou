@@ -4,9 +4,6 @@
 #include <CoreText/CoreText.h>
 #include <limits.h>
 
-// Returns the URL of the first installed font whose attribute is name,
-// retained, or nullptr. Matching on a mandatory attribute gives no
-// substitutes.
 static CFURLRef M_FindUrl(const CFStringRef attribute, const CFStringRef name)
 {
     const void *keys[] = { attribute };

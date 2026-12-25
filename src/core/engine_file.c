@@ -13,14 +13,11 @@
 #define M_ARENA_CAPACITY (64 * 1024 * 1024)
 #define M_KEY_SIZE 16
 
-// Returns whether value is absent or null, which keeps the original's text.
 static bool M_IsEmpty(const JSON_VALUE *const value)
 {
     return value == nullptr || value->type == JSON_NULL;
 }
 
-// Returns whether value is absent, null or of type, and logs a warning
-// naming name and key when it is not.
 static bool M_Expect(
     const JSON_VALUE *const value, const JSON_TYPE type, const char *const name,
     const char *const key)
@@ -34,8 +31,6 @@ static bool M_Expect(
     return false;
 }
 
-// Returns a copy of the string value, or nullptr for a missing value, null
-// or, with a warning, a value of another type.
 static const char *M_Dup(
     const JSON_VALUE *const value, const char *const name,
     const char *const key)
@@ -90,8 +85,6 @@ static void M_LoadText(
     }
 }
 
-// Returns the tree of ENGINE_FILE_PATH in files, from allocator, or
-// nullptr, with a warning unless files lacks the file.
 static const JSON_VALUE *M_Read(VFS *const files, const ALLOCATOR *allocator)
 {
     if (!Vfs_Exists(files, ENGINE_FILE_PATH)) {

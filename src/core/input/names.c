@@ -11,7 +11,6 @@ typedef struct {
     uint16_t code;
 } NAMED_CODE;
 
-// HID usage ids, usage page 0x07 (keyboard/keypad).
 static const NAMED_CODE m_Keyboard[] = {
     { "a", 0x04 },
     { "b", 0x05 },
@@ -155,9 +154,6 @@ static const NAMED_CODE m_Gamepad[] = {
 
 static const char *const m_HatDirNames[4] = { "up", "down", "left", "right" };
 
-// Maps a hat direction to the bit position backend.h's
-// INPUT_CONTROLLER_STATE.hats uses: bit 0 up, bit 1 right, bit 2 down, bit 3
-// left.
 static const int m_HatBitForDir[4] = { 0, 2, 3, 1 };
 
 static uint16_t M_JoyAxisDir(const int axis, const int dir)
@@ -328,8 +324,6 @@ static bool M_PartFromName(
     return false;
 }
 
-// Returns whether the '+' at plus belongs to the part that starts at start,
-// as in "joy_axis_2+", instead of separating two parts.
 static bool M_PlusEndsPart(const char *const start, const char *const plus)
 {
     static const char prefix[] = "joy_axis_";

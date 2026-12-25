@@ -8,9 +8,7 @@
 // type gets one typedef.
 
 // Declares an array struct. items points to count elements, with room for
-// capacity. Adding elements may move them, which makes pointers to elements
-// invalid. The Array_ macros take the element type from the array, so an
-// item of another type fails to compile, and evaluate each argument once.
+// capacity. Adding elements may move them.
 //
 // Example:
 // typedef ARRAY(SPRITE) SPRITE_ARRAY;
@@ -28,8 +26,7 @@
     }
 
 // Prepares an empty array. It allocates nothing until the first element is
-// added. With an allocator from Arena_Allocator, the array can be part of
-// the simulation state.
+// added.
 #define Array_Create(array_, allocator_)                                       \
     Array_CreateImpl(ARRAY_IMPL_OF(array_), (allocator_))
 
@@ -81,8 +78,8 @@
     Array_OrderedRemoveImpl(                                                   \
         ARRAY_IMPL_OF(array_), ARRAY_ITEM_SIZE(array_), (index_))
 
-// Removes the element at index and moves the last element into its place.
-// This takes constant time but changes the order.
+// Removes the element at index and moves the last element into its place,
+// which changes the order.
 #define Array_SwapRemove(array_, index_)                                       \
     Array_SwapRemoveImpl(                                                      \
         ARRAY_IMPL_OF(array_), ARRAY_ITEM_SIZE(array_), (index_))
@@ -90,8 +87,7 @@
 // Removes every element and keeps the storage.
 #define Array_Clear(array_) ((void)((array_)->count = 0))
 
-// The rest of this header is the generic implementation behind the macros,
-// not meant to be called directly.
+// The rest of this header is the generic implementation behind the macros.
 
 typedef ARRAY(void) ARRAY_IMPL;
 

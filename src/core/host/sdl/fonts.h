@@ -17,8 +17,7 @@ RESULT SdlHost_MountBuiltinFiles(VFS *files);
 // meson.build, if the meson option font packed them into the program.
 RESULT SdlHost_ResetFonts(bool use_system);
 
-// Adds each .ttf, .ttc, .otf and .otc file directly below dir in files, in
-// byte order of their names, as a font, and each .bdf, .bmp and .rom file
-// as a font file under its name. Logs a file that does not add as a warning
-// and leaves it out. A missing dir adds nothing.
+// Adds each font file directly below dir in files, in byte order of their
+// names. Logs a file that does not add as a warning and leaves it out. A
+// missing dir adds nothing.
 void SdlHost_AddFontDir(VFS *files, const char *dir);

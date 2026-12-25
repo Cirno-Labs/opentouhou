@@ -13,11 +13,8 @@
 
 #define M_EXTENSION ".toml"
 
-// The folders below the translation's folder that hold a text file per
-// data file.
 static const char *const m_TextFolders[] = { "msg", "end", "text" };
 
-// One line of strings.toml. source and line say where it was written.
 typedef struct {
     const char *key;
     const char *text;
@@ -25,7 +22,6 @@ typedef struct {
     int32_t line;
 } M_STRING;
 
-// Tells what a section holds.
 typedef enum {
     M_KIND_TEXT, // a text file's edits
     M_KIND_IMAGES, // the images that images.toml gives under a data path
@@ -49,7 +45,6 @@ struct TRANSLATION {
     M_STRINGS strings;
 };
 
-// Tells what a file of the translation holds.
 typedef enum {
     M_FILE_STRINGS, // strings.toml
     M_FILE_IMAGES, // images.toml
@@ -65,12 +60,10 @@ typedef struct {
     int32_t read; // the number of copies read so far, of every file
 } M_LOAD;
 
-// One copy of a file being read.
 typedef struct {
     M_LOAD *load;
     const char *where; // path and source, for warnings
     int32_t section; // the section that the file's values go to, or -1
-    // The array being read, by its first value, and the edit it adds to.
     const TOML_VALUE *array;
     int32_t edit;
 } M_READ;
@@ -91,7 +84,6 @@ static char *M_Keep(TRANSLATION *const translation, const char *const text)
     return copy;
 }
 
-// Keeps text, a buffer that the caller allocated, and releases it.
 static const char *M_KeepFreed(TRANSLATION *const translation, char *const text)
 {
     const char *const kept = M_Keep(translation, text);
@@ -109,8 +101,6 @@ static void M_Warn(
     Mem_Free(key);
 }
 
-// Returns the key of value from its part first on, up to the parts that
-// name the array that holds it, if any.
 static const char *M_Key(
     M_READ *const read, const TOML_VALUE *const value, const int32_t first)
 {
@@ -121,7 +111,6 @@ static const char *M_Key(
     return M_KeepFreed(read->load->translation, TomlValue_Key(&named, first));
 }
 
-// Returns whether name ends in M_EXTENSION, in any case.
 static bool M_IsToml(const char *const name)
 {
     const size_t length = strlen(name);
@@ -130,8 +119,6 @@ static bool M_IsToml(const char *const name)
         && Str_EqualIgnoreCase(name + length - extension, M_EXTENSION);
 }
 
-// Returns the part of path after its last '/' or '\\' and before the '.'
-// after that, if any, which the caller releases with Mem_Free.
 static char *M_BaseName(const char *const path)
 {
     const char *base = path;
@@ -145,8 +132,6 @@ static char *M_BaseName(const char *const path)
     return Str_Format("%.*s", length, base);
 }
 
-// Returns whether a and b are the same path, in any case, with '\\' as
-// '/'.
 static bool M_SamePath(const char *a, const char *b)
 {
     for (;; a++, b++) {
@@ -176,8 +161,6 @@ static int32_t M_FindSection(
     return -1;
 }
 
-// Returns the section of kind named path, which it adds when there is none,
-// first named in value.
 static int32_t M_Section(
     M_READ *const read, const M_KIND kind, const char *const path,
     const TOML_VALUE *const value)
@@ -200,7 +183,6 @@ static int32_t M_Section(
     return translation->sections.count - 1;
 }
 
-// Returns edit's block, or nullptr when its kind holds none.
 static TRANSLATION_COMMANDS *M_Block(TRANSLATION_EDIT *const edit)
 {
     switch (edit->kind) {
@@ -221,8 +203,6 @@ static TRANSLATION_EDITS *M_Edits(const M_READ *const read, int32_t section)
     return &read->load->translation->sections.items[section].file.edits;
 }
 
-// Adds an edit of kind for key to section, written at value, and returns
-// its index there.
 static int32_t M_AddEdit(
     M_READ *const read, const int32_t section, const TRANSLATION_EDIT_KIND kind,
     const char *const key, const TOML_VALUE *const value)
@@ -246,8 +226,6 @@ static TRANSLATION_EDIT *M_Edit(const M_READ *const read, const int32_t edit)
     return &M_Edits(read, read->section)->items[edit];
 }
 
-// Returns whether value is an element of read's array: the next element,
-// or another key of the inline table that is the current one.
 static bool M_InArray(const M_READ *const read, const TOML_VALUE *const value)
 {
     const TOML_VALUE *const array = read->array;
@@ -263,8 +241,6 @@ static bool M_InArray(const M_READ *const read, const TOML_VALUE *const value)
     return true;
 }
 
-// Reads value, a line of strings.toml: a key, alone or in a table of its
-// family, whose name and the key joined by '_' make the string's id.
 static void M_String(M_READ *const read, const TOML_VALUE *const value)
 {
     if (value->item >= 0) {
@@ -292,8 +268,6 @@ static void M_String(M_READ *const read, const TOML_VALUE *const value)
     Array_Append(&translation->strings, entry);
 }
 
-// Reads value, a field of an image of images.toml: { path = "a.png", x =
-// 1, y = 2 } in the list under the data file's path.
 static void M_Image(M_READ *const read, const TOML_VALUE *const value)
 {
     if (value->item < 0 || value->item_depth != 1 || value->depth != 2) {
@@ -309,7 +283,6 @@ static void M_Image(M_READ *const read, const TOML_VALUE *const value)
     TRANSLATION_EDIT *const edit = M_Edit(read, read->edit);
     const char *const field = value->parts[1];
     if (strcmp(field, "path") == 0 && value->type == TOML_STRING) {
-        // The path is relative to the folder of images.toml.
         const char *const file = read->load->path;
         const char *const slash = strrchr(file, '/');
         const int length = slash != nullptr ? (int)(slash - file + 1) : 0;
@@ -331,7 +304,6 @@ static void M_Image(M_READ *const read, const TOML_VALUE *const value)
     *(x ? &edit->image.x : &edit->image.y) = (int32_t)value->integer;
 }
 
-// Drops, with a warning, each image of read's copy that names no path.
 static void M_DropPathless(M_READ *const read)
 {
     TRANSLATION *const translation = read->load->translation;
@@ -352,9 +324,6 @@ static void M_DropPathless(M_READ *const read)
     }
 }
 
-// Reads value, a line of a table file, as a REPLACE of its whole key with
-// its text: a string as it is, an integer in decimal, a boolean as "true"
-// or "false".
 static void M_TableLine(M_READ *const read, const TOML_VALUE *const value)
 {
     if (value->item >= 0) {
@@ -380,8 +349,6 @@ static void M_TableLine(M_READ *const read, const TOML_VALUE *const value)
     M_Edit(read, edit)->replace.text = text;
 }
 
-// Adds value, an element of a block or a key of an inline table in it, to
-// the block of read's edit as a command.
 static void M_Command(M_READ *const read, const TOML_VALUE *const value)
 {
     TRANSLATION_COMMAND command = {
@@ -449,9 +416,6 @@ static void M_Command(M_READ *const read, const TOML_VALUE *const value)
     Array_Append(M_Block(M_Edit(read, read->edit)), command);
 }
 
-// Reads into numbers the unit and line that value, in the table of unit
-// N, names: line 0 for its title, line M for rows.M. Returns false when
-// value's key, of key_depth parts, names neither.
 static bool M_UnitLine(
     const TOML_VALUE *const value, const int32_t key_depth,
     int32_t *const numbers)
@@ -465,9 +429,6 @@ static bool M_UnitLine(
         && Translation_ParseKey(parts[2], 1, &numbers[1]);
 }
 
-// Returns the key of the unit that value edits: "N.M" for line, the unit
-// and line of a unit's table, or its key after the table's name when line
-// is nullptr.
 static const char *M_LineKey(
     M_READ *const read, const TOML_VALUE *const value,
     const int32_t *const line)
@@ -479,11 +440,6 @@ static const char *M_LineKey(
     return M_KeepFreed(read->load->translation, key);
 }
 
-// Reads value, a line of a text file: under [lines], a string that
-// replaces the unit, false that deletes it, or a block whose first string
-// replaces it and whose other elements follow; under [before] or [after],
-// a block, or a string as a block of one text. Under [N], the table of
-// unit N, title and rows.M are lines N.0 and N.M as under [lines].
 static void M_TextLine(M_READ *const read, const TOML_VALUE *const value)
 {
     const char *const table = value->parts[0];
@@ -620,8 +576,6 @@ static void M_AddName(void *const user, const char *const name)
     }
 }
 
-// Reads every copy of each *.toml file in folder, a path below files,
-// with "" for the root.
 static RESULT M_ReadFolder(
     M_LOAD *const load, VFS *const files, const char *const folder,
     const M_FILE file)
@@ -709,7 +663,6 @@ void Translation_Free(TRANSLATION *const translation)
     Allocator_Free(allocator, translation, sizeof(*translation));
 }
 
-// Returns whether path has an extension: a '.' after its last '/'.
 static bool M_HasExtension(const char *const path)
 {
     const char *const dot = strrchr(path, '.');
@@ -740,7 +693,6 @@ const TRANSLATION_FILE *Translation_FindFile(
     return &section->file;
 }
 
-// Returns the position of key in keys, in any case, or -1.
 static int32_t M_FindKey(
     const char *const *const keys, const int32_t count, const char *const key)
 {

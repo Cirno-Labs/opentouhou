@@ -26,7 +26,6 @@
 #define M_BDF_MAX_BBX 64
 
 struct FONT_ROM {
-    // Takes JIS rows 0x29 and 0x2a and 0x2b21 from the ANK cells (BDF).
     bool borrows_ank_rows;
     uint16_t half[256][M_CELL_ROWS];
     uint16_t full[M_JIS_COUNT][M_JIS_COUNT][M_CELL_ROWS];
@@ -162,7 +161,6 @@ static RESULT M_ReadAnex86(READER *const reader, FONT_ROM *const rom)
     return Reader_Result(reader);
 }
 
-// Parses count integers from text and points rest past them.
 static bool M_ParseInts(
     const char *text, int32_t *const values, const int32_t count,
     const char **const rest)
@@ -246,7 +244,6 @@ static void M_PutBdfGlyph(
     memcpy(cell, glyph->rows, sizeof(glyph->rows));
 }
 
-// Places one BITMAP row of glyph at its BBX offset within the cell.
 static RESULT M_ReadBdfRow(
     const M_BDF_FONT *const font, M_BDF_GLYPH *const glyph,
     const char *const text, const char *const name, const int32_t line)
@@ -527,7 +524,6 @@ bool FontRom_Glyph(
     if (size != 2) {
         return false;
     }
-    // Shift-JIS packs two JIS rows into each lead byte.
     int32_t first = ((lead >= 0xE0 ? lead - 0x40 : lead) - 0x81) * 2 + 0x21;
     int32_t second;
     if (trail >= 0x9F) {

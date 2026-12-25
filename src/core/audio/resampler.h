@@ -15,9 +15,9 @@ RESULT AudioResampler_Create(uint32_t rate, AUDIO_RESAMPLER **out);
 void AudioResampler_Destroy(AUDIO_RESAMPLER *resampler);
 
 // Takes frames source frames that start at source frame position and
-// returns the output frames that are complete, each with the source frame
-// it plays. A null input flushes the filter, after which only Reset
-// accepts more input. The output stays valid until the next call.
+// returns the complete output frames, each with the source frame it plays.
+// A null input flushes the filter. The output stays valid until the next
+// call.
 RESULT AudioResampler_Convert(
     AUDIO_RESAMPLER *resampler, const float *input, uint32_t frames,
     uint64_t position, const float **out, const uint64_t **positions,

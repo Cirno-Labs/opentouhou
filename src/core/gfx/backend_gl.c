@@ -18,14 +18,10 @@
 #ifndef GL_ZERO_TO_ONE
     #define GL_ZERO_TO_ONE 0x935F
 #endif
-// Indexes the samplers: bit 0 sets repeat, bit 1 the linear filter for
-// textures drawn smaller than their size and bit 2 for larger.
 #define M_SAMPLER_REPEAT 1
 #define M_SAMPLER_LINEAR_MIN 2
 #define M_SAMPLER_LINEAR_MAG 4
 #define M_SAMPLER_COUNT 8
-// Lays out the object table: 5 RGBA32F texels per record, 204 records and
-// 4 texels of padding per row, as vertex.glsl reads it.
 #define M_TABLE_WIDTH 1024
 #define M_RECORD_TEXELS 5
 #define M_RECORDS_PER_ROW 204
@@ -34,8 +30,6 @@
 static_assert(sizeof(GFX_PASS_OBJECT) == M_RECORD_TEXELS * 4 * sizeof(float));
 static_assert(GFX_PASS_OBJECT_LIMIT % M_RECORDS_PER_ROW == 0);
 
-// Lists the OpenGL functions the backend loads, by their name after "gl",
-// the field that holds them, their return type, then their parameters.
 #define M_GL_FUNCTIONS(FUNCTION)                                               \
     FUNCTION(GetString, get_string, const GLubyte *, GLenum name)              \
     FUNCTION(GetError, get_error, GLenum, void)                                \
@@ -197,10 +191,8 @@ typedef struct {
 #undef M_GL_FIELD
     void(APIENTRY *clear_depth)(GLdouble depth);
     void(APIENTRY *clear_depthf)(GLfloat depth);
-    // Only with ARB_viewport_array.
     void(APIENTRY *viewport_indexedf)(
         GLuint index, GLfloat x, GLfloat y, GLfloat w, GLfloat h);
-    // Only with OpenGL 4.5 or ARB_clip_control, never on OpenGL ES.
     void(APIENTRY *clip_control)(GLenum origin, GLenum depth);
 } M_GL;
 
@@ -246,8 +238,6 @@ typedef struct {
     GLuint index_buffer;
     GLuint rect_buffer;
     GLuint number_buffer;
-    // Holds the records of the screen pass's quads with a world, rows rows
-    // high, of which the first uploaded records are current.
     GLuint table;
     int32_t table_rows;
     int32_t uploaded;
@@ -263,7 +253,6 @@ typedef struct {
     GFX_PASS pass;
     GFX_PASS_OUTPUT pass_output;
     uint32_t *indices;
-    // Holds each vertex's texel rect: min u, min v, max u, max v.
     float (*rects)[4];
 } M_BACKEND;
 
@@ -299,9 +288,6 @@ static RESULT M_LoadFunctions(void)
     return OK;
 }
 
-// Loads glClipControl where the context has it: OpenGL 4.5 or
-// ARB_clip_control, never OpenGL ES. Needs the version, so it runs after
-// M_LoadFunctions.
 static void M_LoadClipControl(const char *const version)
 {
     if (m_Backend.es) {
@@ -457,8 +443,6 @@ static RESULT M_CreateTarget(
     return OK;
 }
 
-// Creates the screen or output target at the screen depth. Without 16-bit
-// support, warns once and turns the depth back to 32-bit.
 static RESULT M_CreateScreenTarget(
     M_TARGET *const target, const int32_t width, const int32_t height)
 {
@@ -488,8 +472,6 @@ static void M_ClearColor(const GFX_COLOR color)
         color.red / 255.0f, color.green / 255.0f, color.blue / 255.0f, 1.0f);
 }
 
-// Clears target to border, and rect of it to clear. Leaves the scissor
-// test off.
 static void M_ClearTarget(
     const M_TARGET *const target, const GFX_RECT rect, const GFX_COLOR border,
     const GFX_COLOR clear)
@@ -519,8 +501,6 @@ static RESULT M_EnsureOutput(const int32_t width, const int32_t height)
     return M_CreateScreenTarget(&m_Backend.output, width, height);
 }
 
-// Copies the output target to the window. The targets are top-down and
-// the window is bottom-up, so the copy flips it.
 static void M_ShowOutput(void)
 {
     const M_GL *const gl = &m_Backend.gl;
@@ -561,9 +541,6 @@ static void M_EnsureIndices(const int32_t quads)
     m_Backend.index_quads = capacity;
 }
 
-// Sets out to the span of four texture coordinates on one axis of a
-// texture size texels long, from the center of the first texel it covers
-// to the center of the last, and returns false when the span tiles.
 static bool M_SpanTexels(
     const float coordinates[4], const int32_t size, float *const out_low,
     float *const out_high)
@@ -574,15 +551,9 @@ static bool M_SpanTexels(
         low = MIN(low, coordinates[i]);
         high = MAX(high, coordinates[i]);
     }
-    // A quad tiles when its UVs cross from one copy of the texture into the
-    // next.
     if (floorf(low) < ceilf(high) - 1.0f) {
         return false;
     }
-    // A span that starts half a texel in, as the originals' sprites often
-    // do, keeps its first and last texels whole. The slack keeps an edge
-    // that rounding moved off a texel boundary from taking the texel past
-    // it.
     const float texels = (float)size;
     const float slack = 1.0f / 1024.0f;
     const float first = (floorf(low * texels + slack) + 0.5f) / texels;
@@ -593,9 +564,6 @@ static bool M_SpanTexels(
     return true;
 }
 
-// Sets each vertex's texel rect for a batch. The window pass magnifies, so
-// it keeps each quad that does not tile inside its texels; elsewhere the
-// rect is unbounded.
 static void M_SetRects(
     const GFX_BATCH *const batch, const GFX_VERTEX *const vertices,
     float (*const rects)[4])
@@ -633,8 +601,6 @@ static void M_SetRects(
     }
 }
 
-// Scissors to view's rect, mapped from logical-screen pixels to the
-// output target.
 static void M_SetScissor(const GFX_PASS_VIEW *const view)
 {
     const M_GL *const gl = &m_Backend.gl;
@@ -654,11 +620,6 @@ static void M_SetScissor(const GFX_PASS_VIEW *const view)
         (GLsizei)MAX(y1 - y0, 0));
 }
 
-// Maps the positions of a view as DXVK does. The shader takes those of a
-// pre-transformed view to the viewport's NDC with the extent and offset
-// below, and projects the others with view_projection; the viewport, moved
-// by half a pixel or by the view's offset, places them. Without float
-// viewports, the map goes straight to the target, the offset included.
 static void M_SetViewport(const GFX_PASS_VIEW *const view)
 {
     const M_GL *const gl = &m_Backend.gl;
@@ -759,7 +720,6 @@ static void M_SetState(const GFX_STATE *const state, GFX_TEXTURE *const texture)
         texture != nullptr ? GfxTexture_GetHandle(texture) : nullptr;
     const bool textured = handle != nullptr;
     gl->uniform_1i(at->textured, textured ? 1 : 0);
-    // Only an indexed texture has a palette.
     const bool indexed = textured && handle->palette != 0;
     gl->uniform_1i(at->indexed, indexed ? 1 : 0);
     gl->active_texture(GL_TEXTURE1);
@@ -767,9 +727,6 @@ static void M_SetState(const GFX_STATE *const state, GFX_TEXTURE *const texture)
     gl->bind_sampler(1, m_Backend.samplers[0]);
     gl->active_texture(GL_TEXTURE0);
     gl->bind_texture(GL_TEXTURE_2D, textured ? handle->pixels : 0);
-    // The output's filter samples what the window pass magnifies, as when it
-    // scales the screen, so a sprite's edge never blends with the texels
-    // past it. Indexed textures always sample their nearest index.
     const bool smooth = !indexed && m_Backend.pass == GFX_PASS_WINDOW
         && m_Backend.pass_output.filter == GFX_FILTER_LINEAR;
     const bool linear = !indexed && state->filter == GFX_FILTER_LINEAR;
@@ -778,8 +735,6 @@ static void M_SetState(const GFX_STATE *const state, GFX_TEXTURE *const texture)
         | (linear || smooth ? M_SAMPLER_LINEAR_MIN : 0)
         | (linear_mag ? M_SAMPLER_LINEAR_MAG : 0);
     gl->bind_sampler(0, m_Backend.samplers[sampler]);
-    // Smooth scaling filters the window pass by alpha, so that the color of
-    // a transparent texel never shows at the edge of what is drawn.
     gl->uniform_1i(at->premultiplied, smooth ? 1 : 0);
     gl->uniform_1i(at->repeat, state->repeat ? 1 : 0);
 }
@@ -800,7 +755,6 @@ static RESULT M_Init(
     LOG_INFO(
         "OpenGL %s, %s", version, (const char *)gl->get_string(GL_RENDERER));
     M_LoadClipControl(version);
-    // Makes clip-space depth run from 0 to 1, as Direct3D's and DXVK's.
     if (gl->clip_control != nullptr) {
         gl->clip_control(GL_LOWER_LEFT, GL_ZERO_TO_ONE);
         m_Backend.depth_zero_to_one = true;
@@ -1034,7 +988,6 @@ static void M_BeginPass(
             rect.x + rect.width, rect.y + rect.height, GL_COLOR_BUFFER_BIT,
             output->filter == GFX_FILTER_LINEAR ? GL_LINEAR : GL_NEAREST);
         if (keep == GFX_KEEP_COLOR_AND_DEPTH) {
-            // Depth copies only from the nearest sample.
             gl->blit_framebuffer(
                 0, 0, history->width, history->height, rect.x, rect.y,
                 rect.x + rect.width, rect.y + rect.height, GL_DEPTH_BUFFER_BIT,
@@ -1053,8 +1006,6 @@ static void M_BeginPass(
         2.0f * output->offset_y / target->height - 1.0f);
 }
 
-// Uploads the rows of the object table that hold records not uploaded yet,
-// growing it first to hold every record of the tick.
 static void M_UploadRecords(const GFX_PASS_OBJECTS *const objects)
 {
     if (objects->count <= m_Backend.uploaded) {
@@ -1085,8 +1036,6 @@ static void M_UploadRecords(const GFX_PASS_OBJECTS *const objects)
     m_Backend.uploaded = objects->count;
 }
 
-// Gives the vertices from first on, count of them, their record numbers,
-// or 0 when objects is nullptr.
 static void M_SetNumbers(
     const GFX_PASS_OBJECTS *const objects, const int32_t first,
     const int32_t count)

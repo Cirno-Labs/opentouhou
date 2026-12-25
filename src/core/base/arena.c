@@ -34,8 +34,6 @@ static void M_AllocatorFree(
 void Arena_Create(
     ARENA *const arena, const char *const name, const size_t capacity)
 {
-    // Mem_Alloc leaves the block uninitialized, so the pages of the region
-    // are not touched until a block reaches them.
     *arena = (ARENA) {
         .name = name,
         .base = Mem_Alloc(capacity),

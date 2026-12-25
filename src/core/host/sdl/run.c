@@ -64,9 +64,6 @@ static const ARG_OPTION m_Options[] = {
         ARG_STANDALONE),
 };
 
-// Prepares stdout for printing. On Windows, a release build has no console
-// of its own, so stdout goes to the console of the host that started it,
-// unless stdout already goes to a pipe or a file.
 static void M_OpenStdout(void)
 {
 #ifdef _WIN32
@@ -79,7 +76,6 @@ static void M_OpenStdout(void)
 #endif
 }
 
-// Prints the help, the mode and the folders to stdout.
 static void M_PrintHelp(
     const ARG_SCHEMA *const schema, const FOLDERS *const folders)
 {
@@ -103,7 +99,6 @@ static void M_PrintHelp(
     Mem_Free(mods_dir);
 }
 
-// Prints "<game id> <version>" to stdout.
 static void M_PrintVersion(const GAME_DESC *const desc)
 {
     M_OpenStdout();
@@ -111,8 +106,6 @@ static void M_PrintVersion(const GAME_DESC *const desc)
     fflush(stdout);
 }
 
-// Starts the program. Sets *done when the command line asks only for the
-// usage or the version, which are then printed.
 static RESULT M_Init(const int argc, char *const argv[], bool *const done)
 {
     SdlHost_StartClock();
@@ -221,8 +214,6 @@ SDL_HOST_STATUS SdlHost_Init(
 }
 
 #ifdef __EMSCRIPTEN__
-// Quits the game as closing its window does; the web page's Exit button
-// calls it.
 EMSCRIPTEN_KEEPALIVE void SdlHost_RequestQuit(void)
 {
     SDL_Event event = { .type = SDL_EVENT_QUIT };
@@ -280,7 +271,6 @@ SDL_HOST_STATUS SdlHost_Iterate(void)
     SdlHost_SwapWindow();
 
 #ifndef __EMSCRIPTEN__
-    // The browser calls SDL_AppIterate once per animation frame itself.
     if (!SdlHost_HasVsync()) {
         SDL_DelayNS(SdlHost_GetNsUntilNextTick());
     }
@@ -301,7 +291,6 @@ void SdlHost_Quit(void)
     SdlHost_CloseWindow();
     LogFile_Close();
 #ifdef __EMSCRIPTEN__
-    // Lets the web page take over once the game is over.
     emscripten_run_script("globalThis.opentouhouQuit?.()");
 #endif
 }

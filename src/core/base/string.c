@@ -6,7 +6,6 @@
 #include <stdio.h>
 #include <string.h>
 
-// Holds what a conversion takes from the arguments.
 typedef struct {
     char length[4];
     char conversion;
@@ -18,8 +17,6 @@ static char M_ToLowerAscii(const char c)
     return c >= 'A' && c <= 'Z' ? (char)(c - 'A' + 'a') : c;
 }
 
-// Reads the conversion after the '%' at *p into *out and moves *p past it.
-// Returns false for a malformed conversion.
 static bool M_ReadConversion(const char **const p, M_CONVERSION *const out)
 {
     const char *c = *p;
@@ -59,8 +56,6 @@ static bool M_ReadConversion(const char **const p, M_CONVERSION *const out)
     return true;
 }
 
-// Moves *p to the next conversion and reads it into *out. Returns 1 for a
-// conversion, 0 at the end of the format and -1 for a malformed conversion.
 static int M_NextConversion(const char **const p, M_CONVERSION *const out)
 {
     while (true) {

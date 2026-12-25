@@ -4,11 +4,8 @@
 
 #include <windows.h>
 
-// GetFontData takes table tags in little-endian order.
 #define M_TAG_TTCF 0x66637474
 
-// Resolves family through GDI, which knows the localized names that the
-// registry's list of installed fonts lacks.
 RESULT FontRegistry_AddSystemFont(const char *const family)
 {
     FAIL_IF(family == nullptr, "Missing font family");

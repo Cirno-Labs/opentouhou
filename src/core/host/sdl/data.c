@@ -50,8 +50,6 @@ static bool M_IsImage(const char *const name)
     return size >= 4 && Str_EqualIgnoreCase(name + size - 4, ".hdi");
 }
 
-// Returns the directory of the shallowest entry whose last component is
-// marker, or nullptr when there is none.
 static char *M_FindMarker(
     const ARCHIVE *const archive, const char *const marker)
 {
@@ -78,7 +76,6 @@ static char *M_FindMarker(
     return out;
 }
 
-// Replaces *archive, a zip, with the .hdi that it holds, when it holds one.
 static RESULT M_OpenHeldImage(const char *const path, ARCHIVE **const archive)
 {
     const ARCHIVE_ENTRY *image = nullptr;

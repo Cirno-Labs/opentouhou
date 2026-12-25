@@ -31,7 +31,6 @@ static const char *M_FileName(const char *const path)
     return name;
 }
 
-// Returns path with one separator at its end.
 static char *M_AsDir(const char *const path)
 {
     const size_t length = strlen(path);
@@ -41,8 +40,6 @@ static char *M_AsDir(const char *const path)
     return Str_Format("%s" M_SEPARATOR, path);
 }
 
-// Returns the .AppImage file that holds the executable, or nullptr outside
-// an AppImage.
 static const char *M_AppImageOf(const FOLDERS_INPUT *const input)
 {
 #ifdef __linux__
@@ -70,8 +67,6 @@ static char *M_ProgramDirOf(const FOLDERS_INPUT *const input)
         return nullptr;
     }
     char *const dir = M_AsDir(input->exe_dir);
-    // SDL gives the Resources folder of an application bundle, and the
-    // executable sits in its MacOS folder.
     static const char *const suffixes[] = {
         ".app/Contents/Resources/",
         ".app/Contents/MacOS/",

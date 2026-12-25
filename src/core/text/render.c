@@ -10,10 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Caps the parameters of a markup command that the layout reads: the
-// command, the text and the column.
 #define M_MAX_PARAMS 3
-// Starts a translator note, which runs to the end of the text.
 #define M_NOTE_START '\x14'
 
 static void M_SetFace(const FONT *const font, const uint32_t face)
@@ -102,8 +99,6 @@ static void M_Composite(
     }
 }
 
-// Holds one piece of a line of markup: text drawn at x in the faces face,
-// or, when draw is false, a piece that only moves the pen.
 typedef struct {
     const char *text;
     size_t size;
@@ -120,8 +115,6 @@ typedef struct {
     size_t size;
 } M_PARAM;
 
-// Holds the laid out pieces of a line of markup and its size without the
-// shadow.
 typedef struct {
     M_PIECES pieces;
     int32_t width;
@@ -129,9 +122,6 @@ typedef struct {
     bool plain;
 } M_LAYOUT;
 
-// Splits the markup at text, which starts with '<', into its parameters,
-// "<a$b$...>". Returns its size, or 0 when text does not
-// start a markup with at least two parameters and a closing '>'.
 static size_t M_MatchMarkup(
     const char *const text, const size_t size, M_PARAM *const params,
     int32_t *const count)
@@ -193,9 +183,6 @@ static RESULT M_MeasurePiece(
     return OK;
 }
 
-// Places a command in its column: the column ends at
-// the width of the third parameter, or of the text without one, and l, c
-// and r align the text in it. s draws nothing and gives no width.
 static RESULT M_PlaceCommand(
     const FONT *const font, const TEXT_STYLE *const style,
     M_LAYOUT *const layout, const M_PARAM *const params, const int32_t count,
@@ -259,8 +246,6 @@ static RESULT M_Layout(
     const size_t size = note != nullptr ? (size_t)(note - text) : strlen(text);
     int32_t pen = 0;
     size_t i = 0;
-    // The text between two commands is one piece, so that it is measured
-    // and drawn as one string.
     const char *run_start = nullptr;
     int32_t run_pen = 0;
     int32_t run_piece = -1;
@@ -335,7 +320,6 @@ static RESULT M_DrawPieces(
     return OK;
 }
 
-// Returns the size of the laid out line with the shadow of style.
 static RESULT M_LayoutSize(
     const M_LAYOUT *const layout, const TEXT_STYLE *const style,
     int32_t *const width, int32_t *const height)
@@ -492,22 +476,16 @@ RESULT Text_RenderMarkup(
     return OK;
 }
 
-// GDI's 17 grayscale levels of glyph coverage.
 static const uint8_t m_Intensities[17] = {
     0,   77,  104, 124, 140, 154, 167, 178, 189,
     199, 208, 217, 225, 233, 240, 248, 255,
 };
 
-// Widens a channel of the given bits to eight by repeating its bits.
 static uint8_t M_Expand(const int32_t value, const int32_t bits)
 {
     return (uint8_t)((value << (8 - bits)) | (value >> (2 * bits - 8)));
 }
 
-// GDI's weights, out of 256, of the brighter color at each level of
-// glyph coverage when it paints text on a 16-bit surface. At level n the
-// text color weighs m_Weights[n] where it is the brighter color, and the
-// surface's color m_Weights[16 - n] where that is brighter.
 static const int16_t m_Weights[17] = {
     0,   77,  105, 125, 141, 155, 168, 180, 190,
     200, 209, 218, 226, 234, 241, 249, 256,

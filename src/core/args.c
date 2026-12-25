@@ -11,7 +11,6 @@
 
 #define M_WIDTH 79
 #define M_HELP_COLUMN_MAX 28
-// Holds "tables[i]" for any int i.
 #define M_TABLE_NAME_SIZE (sizeof("tables[]") + sizeof("-2147483648"))
 
 typedef struct {
@@ -20,16 +19,12 @@ typedef struct {
     size_t indent;
 } M_LINE;
 
-// An option of any table of the schema, and the struct that it fills.
 typedef struct {
     const ARG_OPTION *option;
     char *out;
-    // Its index in the schema's tables, or -1 for the schema's own options.
     int table;
 } M_ENTRY;
 
-// The options and rules of every table of a schema, in the order of the
-// help.
 typedef struct {
     const ARG_SCHEMA *schema;
     M_ENTRY *entries;
@@ -60,8 +55,6 @@ static const char *M_Metavar(const ARG_OPTION *const option)
     return option->metavar != nullptr ? option->metavar : "<value>";
 }
 
-// Returns the name that messages use: the option's name, or the metavar of
-// a positional argument.
 static const char *M_Label(const ARG_OPTION *const option)
 {
     if (M_IsPositional(option) && option->metavar != nullptr) {
@@ -85,7 +78,6 @@ static bool M_ParseInt(const char *const text, int32_t *const out)
     return true;
 }
 
-// Returns a name or short name that both options have, or nullptr.
 static const char *M_Clash(
     const ARG_OPTION *const option, const ARG_OPTION *const other)
 {
@@ -102,8 +94,6 @@ static const char *M_Clash(
     return nullptr;
 }
 
-// Names a table in fatal messages: "the schema" for its own options, or
-// "tables[i]".
 static const char *M_TableName(
     const int table, char (*const name)[M_TABLE_NAME_SIZE])
 {
@@ -114,8 +104,6 @@ static const char *M_TableName(
     return *name;
 }
 
-// Fails fatally when the option of table shares a name or short name with
-// --help or an option before it.
 static void M_CheckNames(
     const M_PARSE *const parse, const ARG_OPTION *const option, const int table)
 {
@@ -139,8 +127,6 @@ static void M_CheckNames(
     }
 }
 
-// Fails fatally unless a pointer and its count agree, as when a bare array
-// goes to ARG_SCHEMA_OF or ARG_TABLE_OF in place of ARG_RULES or ARG_TABLES.
 static void M_CheckCount(
     const ARG_SCHEMA *const schema, const int table, const char *const field,
     const void *const pointer, const size_t count)
@@ -179,8 +165,6 @@ static void M_AddTable(
     }
 }
 
-// Lists the options and rules of every table of schema, the first filling
-// out, which may be nullptr unless filling.
 static void M_Collect(
     M_PARSE *const parse, const ARG_SCHEMA *const schema, void *const out,
     const bool filling)
@@ -294,8 +278,6 @@ static int M_FindOption(const M_PARSE *const parse, const char *const arg)
     return -1;
 }
 
-// Returns the first positional argument that takes another value: one not
-// given yet, or a list.
 static int M_FindPositional(const M_PARSE *const parse)
 {
     for (size_t i = 0; i < parse->count; i++) {
@@ -340,7 +322,6 @@ static const char *M_RuleLabel(
     return M_Label(parse->entries[M_FindNamed(parse, name)].option);
 }
 
-// Fails when more than one option of rule was given.
 static RESULT M_CheckExclusive(
     const M_PARSE *const parse, const ARG_RULE *const rule, const size_t count)
 {
@@ -360,8 +341,6 @@ static RESULT M_CheckExclusive(
     return OK;
 }
 
-// Writes the labels of the options of rule from first on into names, as
-// "a, b or c".
 static void M_ListNames(
     const M_PARSE *const parse, const ARG_RULE *const rule, const size_t first,
     const size_t count, char *const names, const size_t size)
@@ -404,7 +383,6 @@ static RESULT M_CheckOneOf(
     return Args_Fail(parse->schema, "give %s", names);
 }
 
-// Fails when the first option of rule was given without any other.
 static RESULT M_CheckRequiresAny(
     const M_PARSE *const parse, const ARG_RULE *const rule, const size_t count)
 {
@@ -434,9 +412,8 @@ static RESULT M_CheckRequires(
     return OK;
 }
 
-// Checks the required options and the rules. Every name of every rule is
-// looked up, also when the check passes, so that a wrong name is fatal on
-// every command line that gets this far.
+// Every rule name is looked up, also when the check passes, so that a wrong
+// name fails.
 static RESULT M_Check(const M_PARSE *const parse)
 {
     const ARG_SCHEMA *const schema = parse->schema;
@@ -474,8 +451,6 @@ static RESULT M_Check(const M_PARSE *const parse)
     return OK;
 }
 
-// Starts a word of length bytes: indents a new line, wraps a full one,
-// or puts a space after the previous word.
 static void M_StartWord(M_LINE *const line, const size_t length)
 {
     if (line->column == 0) {
@@ -493,7 +468,6 @@ static void M_StartWord(M_LINE *const line, const size_t length)
     line->column += length;
 }
 
-// Prints text word by word, wrapped to M_WIDTH, and ends the line.
 static void M_Text(M_LINE *const line, const char *text)
 {
     while (*text != '\0') {
@@ -515,7 +489,6 @@ static void M_Text(M_LINE *const line, const char *text)
     fputc('\n', line->out);
 }
 
-// Returns the length of the label that M_PrintLabel prints.
 static size_t M_LabelLength(
     const ARG_OPTION *const option, const bool with_short_name)
 {
@@ -532,7 +505,6 @@ static size_t M_LabelLength(
     return length;
 }
 
-// Prints "-s, --name <value>", or the metavar of a positional argument.
 static void M_PrintLabel(
     FILE *const out, const ARG_OPTION *const option, const bool with_short_name)
 {
@@ -601,8 +573,6 @@ static bool M_IsHelp(const char *const arg)
     return strcmp(arg, "--help") == 0 || strcmp(arg, "-h") == 0;
 }
 
-// Reads argv into parse->out and sets *help, up to the first usage error,
-// whose argument *stop gets.
 static RESULT M_ParseArgs(
     M_PARSE *const parse, const int argc, char *const argv[], bool *const help,
     int *const stop)
@@ -640,7 +610,6 @@ static RESULT M_ParseArgs(
     return OK;
 }
 
-// Returns whether a standalone option was given.
 static bool M_GivenStandalone(const M_PARSE *const parse)
 {
     for (size_t i = 0; i < parse->count; i++) {
@@ -662,7 +631,6 @@ RESULT Args_Parse(
     int stop = argc;
     RESULT result = M_ParseArgs(&parse, argc, argv, help, &stop);
     if (!IS_OK(result)) {
-        // --help wins over a usage error before or after it.
         for (int i = stop + 1; i < argc && !*help; i++) {
             *help = M_IsHelp(argv[i]);
         }

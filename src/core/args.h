@@ -7,9 +7,9 @@
 #include <stdint.h>
 #include <stdio.h>
 
-// Parses a command line against a schema: options that fill the fields of
-// the caller's struct, and rules between options that the parse checks.
-// Every usage error reads "<program>: <message> (see --help)".
+// Parses a command line against a schema of options, which fill the fields
+// of the caller's struct, and rules between them. Every usage error reads
+// "<program>: <message> (see --help)".
 
 // Example:
 //
@@ -59,11 +59,14 @@ typedef enum {
 typedef struct {
     // "--game", or "cases" for a positional argument.
     const char *name;
+
     // "-v", or nullptr.
     const char *short_name;
     ARG_TYPE type;
+
     // The field's position in the args struct, from offsetof.
     size_t offset;
+
     // What the field holds when the option is not given.
     union {
         const char *string;
@@ -72,8 +75,9 @@ typedef struct {
     const char *metavar;
     const char *help;
     bool required;
-    // Given, the required options and the rules go unchecked, as with
-    // --help: for an option such as --version that does not run the program.
+
+    // Skips the required options and the rules when given, as --help does,
+    // for an option such as --version.
     bool standalone;
 } ARG_OPTION;
 
@@ -90,14 +94,14 @@ typedef enum {
 
 typedef struct {
     ARG_RULE_TYPE type;
+
     // Option names, ended by nullptr or the array's end.
     const char *options[4];
 } ARG_RULE;
 
-// Another table of options, which write the fields of *out during the
-// parse, and of rules between its options and the schema's others. out
-// must be valid for any table with options, live through the parse and be
-// read only after it. A zero ARG_TABLE has no options.
+// Holds a further table of options, which fill the fields of *out, and of
+// rules that may name any option of the schema. out must stay valid
+// through the parse. A zero ARG_TABLE has no options.
 typedef struct {
     const ARG_OPTION *options;
     size_t option_count;
@@ -107,9 +111,8 @@ typedef struct {
 } ARG_TABLE;
 
 // Holds a program's command line. The options of every table come after
-// the schema's own in the help, and the rules of any table may name any
-// option. Each name and short name, --help and -h included, belongs to one
-// option only: a schema that breaks this is fatal at the parse.
+// the schema's own in the help. Each name, --help and -h included, belongs
+// to one option only; a schema that breaks this is fatal at the parse.
 typedef struct {
     const char *program;
     const char *summary;
@@ -123,8 +126,7 @@ typedef struct {
 } ARG_SCHEMA;
 
 // Builds the ARG_TABLE of an ARG_OPTION table and the struct it fills.
-// Extra designators go last, such as ARG_RULES: a bare rules array there is
-// an excess initializer, an error with Clang but only a warning with GCC.
+// Extra designators, such as ARG_RULES, go last.
 #define ARG_TABLE_OF(options_, out_, ...)                                      \
     { .options = (options_),                                                   \
       .option_count = ARRAY_SIZE(options_),                                    \
@@ -132,7 +134,7 @@ typedef struct {
       __VA_ARGS__ }
 
 // Builds the ARG_SCHEMA of a program from its ARG_OPTION table. Extra
-// designators go last, such as ARG_RULES and ARG_TABLES.
+// designators, such as ARG_RULES and ARG_TABLES, go last.
 #define ARG_SCHEMA_OF(program_, summary_, options_, ...)                       \
     { .program = (program_),                                                   \
       .summary = (summary_),                                                   \
@@ -147,12 +149,10 @@ typedef struct {
     .tables = (tables_), .table_count = ARRAY_SIZE(tables_)
 
 // Fills *out and each table's out from argv[1] on (fallbacks first) and
-// checks the rules. Sets *help when --help or -h is given in place of an
-// option: the other arguments are still read, so the options given with it
-// take effect, but their usage errors, the required options and the rules
-// are not checked. A standalone option, such as --version, skips the same
-// checks, but its usage errors still fail.
-// Prints nothing: the RESULT carries the usage error.
+// checks the rules. Sets *help when --help or -h is given; the other
+// options still take effect, but usage errors, required options and rules
+// go unchecked. A standalone option skips the same checks but still fails
+// on its own usage errors. Prints nothing.
 RESULT Args_Parse(
     const ARG_SCHEMA *schema, int argc, char *const argv[], void *out,
     bool *help);
@@ -165,8 +165,7 @@ RESULT Args_Fail(const ARG_SCHEMA *schema, const char *format, ...);
 void Args_PrintHelp(const ARG_SCHEMA *schema, FILE *out);
 
 // The rest of this header is the implementation behind the ARG_ macros. Each
-// macro takes extra designators last, such as ARG_REQUIRED, ARG_SHORT and
-// ARG_FALLBACK.
+// macro takes extra designators last, such as ARG_REQUIRED or ARG_SHORT.
 // ARG_TYPE_CHECK fails to compile when the field's type is not c_type_.
 
 #define ARG_REQUIRED .required = true

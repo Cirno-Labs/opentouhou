@@ -44,33 +44,34 @@
 // ...
 // EngineFile_Free(&m_FileSchema, &config);
 
-// Describes one text member of the file. With count 0 the member is one
-// string. Otherwise it is an object of count entries, keyed by "<n>"
-// from 0; with lines, each entry is an array of up to lines strings. An
-// entry is nullptr in the config struct where the file lacks it or holds
-// null.
+// Describes one text member of the file. An entry the file lacks or holds
+// as null is nullptr in the config struct.
 typedef struct {
     const char *name;
-    // The position of the member's first entry in the config struct, a
-    // const char *, from offsetof.
+
+    // The position of the member's first const char * in the config
+    // struct, from offsetof.
     size_t offset;
+
+    // 0 for a single string, or the number of entries in an object keyed
+    // by "<n>" from 0.
     int32_t count;
+
+    // 0 for string entries, or the most strings in each entry's array.
     int32_t lines;
 } ENGINE_FILE_TEXT;
 
 typedef struct {
-    // The options of the file: an option is the member key of the file's
-    // object member section, as Config_LoadJson reads it.
+    // The options, read from the file as Config_LoadJson reads them.
     const CONFIG_SCHEMA *options;
     const ENGINE_FILE_TEXT *texts;
     int32_t text_count;
 } ENGINE_FILE_SCHEMA;
 
 // Releases the texts of config, sets the defaults of its options, then
-// reads ENGINE_FILE_PATH of files into it. Never fails: without the file
-// the config holds the defaults and no text. A file that cannot be read
-// or parsed, and a value of the wrong type or out of range, are warnings,
-// and keep the default.
+// reads ENGINE_FILE_PATH of files into it. Never fails: a missing or
+// unreadable file, and a bad value, keep the defaults, the latter two with
+// a warning.
 void EngineFile_Load(
     const ENGINE_FILE_SCHEMA *schema, VFS *files, void *config);
 

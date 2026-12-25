@@ -8,11 +8,10 @@
 // Normalizes VFS paths, the names that a game opens its files by, so that
 // every source finds a file under one spelling.
 
-// Normalizes a VFS path into *out, a new string from allocator that
-// Allocator_Free(allocator, *out, strlen(*out) + 1) releases. '\\' becomes
-// '/', ASCII letters are lowercased, and repeated or leading '/' are
-// dropped. A path with a ".." component, or an absolute path such as
-// "C:/windows", is a FAIL, and *out is left at nullptr.
+// Normalizes a VFS path into *out, with '/' separators, lowercase ASCII and
+// no repeated or leading '/'. *out is a new string from allocator that
+// Allocator_Free(allocator, *out, strlen(*out) + 1) releases. A path with a
+// ".." component, or an absolute one, is a FAIL, and *out stays nullptr.
 RESULT VfsNormalize_Path(
     const char *path, const ALLOCATOR *allocator, char **out);
 

@@ -16,50 +16,36 @@
 typedef struct {
     uint64_t id;
     int32_t view;
-    // Indexes the quad's world in the tick's objects, M_NONE without one.
     int32_t object;
     bool has_motion;
     GFX_MOTION motion;
     bool has_uv_scroll;
     VEC2 uv_scroll;
-    // Whether the quad's texture coordinates wrap, as its state's repeat.
     bool repeat;
-    // Indexes the same quad in the tick before, M_NONE when it has none.
     int32_t partner;
 } M_QUAD;
 
-// Says whether a world splits into scale, rotation and translation, or why
-// not.
 typedef enum {
     M_SPLIT_OK,
     M_SPLIT_ZERO_SCALE,
     M_SPLIT_SHEAR,
 } M_SPLIT;
 
-// A world split as scale, then rotation, then translation. A mirror is a
-// negative y scale.
 typedef struct {
     VEC3 scale;
-    // A unit quaternion: x, y, z the vector part, w the scalar.
     VEC4 rotation;
     VEC3 translation;
 } M_POSE;
 
-// Holds a quad's world, its vertex positions in the world's space, and how
-// the world blends with its partner's.
 typedef struct {
     MAT4 world;
     VEC3 local[4];
     M_SPLIT split;
     M_POSE pose;
-    // Whether the world turns from its partner's instead of blending
-    // element by element, and the partner's rotation on the shorter side.
     bool turns;
     VEC4 turned_from;
 } M_OBJECT;
 
-// Identifies a camera across ticks: its id and where it draws. Has no
-// padding, because the map hashes it byte by byte.
 typedef struct {
     uint32_t id;
     VIEWPORT viewport;
@@ -70,21 +56,16 @@ typedef struct {
 
 static_assert(sizeof(M_VIEW_KEY) == 10 * sizeof(uint32_t));
 
-// Gives the first view of a tick with a key, and whether another view with
-// that key differs from it, which keeps every view with the key unpaired.
 typedef struct {
     int32_t view;
     bool shared;
 } M_KEY_VIEWS;
 
-// Counts the keys of one view id in a tick and gives a view of the last.
 typedef struct {
     int32_t count;
     int32_t view;
 } M_ID_VIEWS;
 
-// A clear command, positioned among the tick's batches by at_batch: it
-// happens after the first at_batch batches of the tick have drawn.
 typedef struct {
     int32_t at_batch;
     int32_t view;
@@ -115,11 +96,8 @@ typedef struct {
     M_QUAD_INDEX quad_ids;
     M_VIEW_INDEX view_keys;
     M_VIEW_ID_INDEX view_ids;
-    // Indexes the same view in the tick before, M_NONE when it has none.
     M_PARTNER_ARRAY view_partners;
     M_OBJECT_ARRAY objects;
-    // Gives each vertex its quad's record number for the backend, and the
-    // records from number 1 on.
     M_NUMBER_ARRAY numbers;
     M_RECORD_ARRAY records;
     GFX_COLOR clear;
@@ -128,7 +106,6 @@ typedef struct {
     bool cut;
 } M_TICK;
 
-// A texture freed while the last tick may still draw it.
 typedef struct {
     GFX_TEXTURE *texture;
     void *handle;
@@ -157,7 +134,6 @@ typedef struct {
 
 static M_FRONTEND m_Frontend;
 static GFX_PAIR_STATS m_PairStats;
-// Holds the depth asked for, which outlives a restart.
 static bool m_Screen16Bit;
 
 static M_TICK *M_Current(void)
@@ -278,8 +254,6 @@ static bool M_SameState(const GFX_STATE *const a, const GFX_STATE *const b)
         && a->repeat == b->repeat && a->filter == b->filter;
 }
 
-// Returns a times b as DXVK's Matrix4 product makes it: each sum starts
-// from its first product and adds the others in order, unfused.
 static MAT4 M_MultiplyDxvk(const MAT4 *const a, const MAT4 *const b)
 {
     MAT4 result;
@@ -295,8 +269,6 @@ static MAT4 M_MultiplyDxvk(const MAT4 *const a, const MAT4 *const b)
     return result;
 }
 
-// Returns projection with its projected positions moved by x and y pixels
-// of viewport.
 static MAT4 M_OffsetProjection(
     const MAT4 *const projection, const VIEWPORT *const viewport, const float x,
     const float y)
@@ -312,8 +284,6 @@ static MAT4 M_OffsetProjection(
     return shifted;
 }
 
-// Folds the viewport of view into its projection, so that the projection
-// maps to logical-screen pixels and depth from 0 to 1.
 static GFX_PASS_VIEW M_PassView(const GFX_VIEW *const view)
 {
     const VIEWPORT *const viewport = &view->viewport;
@@ -369,9 +339,6 @@ static void M_AddView(M_TICK *const tick, const GFX_VIEW *const view)
     Array_Append(&tick->views, *view);
 }
 
-// Returns the number of a new record of the current tick for a quad with
-// world in the current view, or 0 when the backend draws it with the world
-// applied.
 static uint32_t M_AddRecord(M_TICK *const tick, const MAT4 *const world)
 {
     const GFX_VIEW *const view = &tick->views.items[m_Frontend.view];
@@ -474,8 +441,6 @@ static M_VIEW_KEY M_KeyOf(const GFX_VIEW *const view)
     };
 }
 
-// Indexes the views of tick by key and by id, and counts the views whose
-// key another view of the tick shares with different content.
 static void M_IndexViews(M_TICK *const tick)
 {
     for (int32_t i = 0; i < tick->views.count; i++) {
@@ -508,9 +473,6 @@ static void M_IndexViews(M_TICK *const tick)
     }
 }
 
-// Returns the view of previous that view pairs with, or M_NONE: the view
-// with its key, else the only key of its id when the id has one key in
-// both ticks.
 static int32_t M_FindViewPartner(
     const M_TICK *const current, const M_TICK *const previous,
     const GFX_VIEW *const view)
@@ -533,8 +495,6 @@ static int32_t M_FindViewPartner(
     return views->shared ? M_NONE : views->view;
 }
 
-// Returns where the eye of a camera's view matrix is: the inverse of its
-// rotation applied to minus its translation.
 static VEC3 M_Eye(const MAT4 *const view)
 {
     float eye[3] = {};
@@ -560,8 +520,6 @@ static void M_MeasureCameraStep(
     }
 }
 
-// Returns the unit quaternion of rotation matrix rows, the inverse of
-// Mat4_RotationQuaternion.
 static VEC4 M_Quaternion(const float rows[3][3])
 {
     const float trace = rows[0][0] + rows[1][1] + rows[2][2];
@@ -611,13 +569,8 @@ static float M_RowDot(const float a[3], const float b[3])
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
-// Splits world into pose, as the games build it: the rows of its upper
-// 3x3 are the rotation's rows times the scale, a mirror goes into the y
-// scale, and the last row is the translation.
 static M_SPLIT M_SplitWorld(const MAT4 *const world, M_POSE *const pose)
 {
-    // The longest a row of a vanished axis, and the largest cosine between
-    // two rows that still counts as a right angle.
     const float zero_length = 1e-6f;
     const float skew = 1e-3f;
     if (world->m[0][3] != 0.0f || world->m[1][3] != 0.0f
@@ -666,8 +619,6 @@ static float M_QuaternionDot(const VEC4 a, const VEC4 b)
     return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
 }
 
-// Decides how the world of current blends with that of its partner
-// previous, and counts the pair by how.
 static void M_PairWorld(M_OBJECT *const current, const M_OBJECT *const previous)
 {
     m_PairStats.paired_worlds++;
@@ -685,8 +636,6 @@ static void M_PairWorld(M_OBJECT *const current, const M_OBJECT *const previous)
         m_PairStats.flipped_worlds++;
         return;
     }
-    // Fixes the direction for every frame of the interval: at exactly half
-    // a turn the dot is zero and both frames keep the same sign.
     VEC4 from = previous->pose.rotation;
     if (M_QuaternionDot(from, current->pose.rotation) < 0.0f) {
         from = (VEC4) { -from.x, -from.y, -from.z, -from.w };
@@ -695,8 +644,6 @@ static void M_PairWorld(M_OBJECT *const current, const M_OBJECT *const previous)
     current->turned_from = from;
 }
 
-// Pairs each view and quad of current with the same one in previous, or
-// with none.
 static void M_Pair(M_TICK *const current, const M_TICK *const previous)
 {
     M_IndexViews(current);
@@ -741,7 +688,6 @@ static float M_Lerp(const float a, const float b, const float t)
     return a + (b - a) * t;
 }
 
-// Rounds half up, as lroundf does for these values, without its call.
 static uint8_t M_BlendChannel(const uint8_t a, const uint8_t b, const float t)
 {
     return (uint8_t)(M_Lerp(a, b, t) + 0.5f);
@@ -817,8 +763,6 @@ static float M_Ratio(const float to, const float from)
     return from != 0.0f ? to / from : 1.0f;
 }
 
-// Moves the vertices of a sprite from motion current to the blend of
-// previous and current: v' = C_t + R(a_t - a) S(s_t / s) (v - C).
 static void M_BlendSprite(
     GFX_VERTEX vertices[4], const GFX_MOTION *const previous,
     const GFX_MOTION *const current, const float t)
@@ -843,7 +787,6 @@ static void M_BlendSprite(
     }
 }
 
-// Sets positions to those of quad index of tick in its view's space.
 static void M_ViewPositions(
     const M_TICK *const tick, const int32_t index, VEC3 positions[4])
 {
@@ -860,14 +803,11 @@ static void M_ViewPositions(
     }
 }
 
-// Returns the rotation t of the way from from to to along the arc between
-// them, both unit quaternions with a dot of 0 or more.
 static VEC4 M_Slerp(const VEC4 from, const VEC4 to, const float t)
 {
     const float dot = M_QuaternionDot(from, to);
     float a = 1.0f - t;
     float b = t;
-    // Nearly parallel: the line between them is the arc.
     if (dot < 0.9995f) {
         const float angle = acosf(dot);
         const float sine = sinf(angle);
@@ -884,8 +824,6 @@ static VEC4 M_Slerp(const VEC4 from, const VEC4 to, const float t)
     return (VEC4) { q.x / length, q.y / length, q.z / length, q.w / length };
 }
 
-// Returns the world between those of previous and current: the poses
-// blended when current turns, else the elements.
 static MAT4 M_BlendedWorld(
     const M_OBJECT *const previous, const M_OBJECT *const current,
     const float t)
@@ -920,8 +858,6 @@ static MAT4 M_BlendedWorld(
     return world;
 }
 
-// Moves the vertices of a quad with a world to the blend of the worlds of
-// previous and current.
 static void M_BlendWorld(
     GFX_VERTEX vertices[4], const M_OBJECT *const previous,
     const M_OBJECT *const current, const float t)
@@ -932,16 +868,12 @@ static void M_BlendWorld(
     }
 }
 
-// Returns the step of a scroll from from to to; across a wrap, the
-// nearest whole repeat.
 static float M_ScrollStep(const float from, const float to, const bool repeat)
 {
     const float step = to - from;
     return repeat ? step - roundf(step) : step;
 }
 
-// Moves the texture coordinates of quad back along its scroll from
-// previous, by the part of the tick that t has not reached.
 static void M_BlendScroll(
     GFX_VERTEX vertices[4], const VEC2 *const previous,
     const M_QUAD *const quad, const float t)
@@ -1122,7 +1054,6 @@ GFX_VIEW GfxView_OffsetPixels(
     return shifted;
 }
 
-// Gives the backend the asked depth, outside a tick.
 static RESULT M_ApplyScreenDepth(void)
 {
     if (m_Frontend.screen_16bit == m_Screen16Bit) {

@@ -8,8 +8,6 @@
 #include <libswscale/swscale.h>
 #include <string.h>
 
-// Returns the codec the data's magic bytes name, or AV_CODEC_ID_NONE when
-// none of the three known ones matches.
 static enum AVCodecID M_DetectCodec(
     const uint8_t *const data, const size_t size)
 {
@@ -29,7 +27,6 @@ static enum AVCodecID M_DetectCodec(
     return AV_CODEC_ID_NONE;
 }
 
-// Fills out with an empty image. Image_Free on it does nothing.
 static void M_Empty(IMAGE *const out, const ALLOCATOR *const allocator)
 {
     *out = (IMAGE) { .allocator = allocator };

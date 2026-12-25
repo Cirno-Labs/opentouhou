@@ -14,8 +14,6 @@ typedef struct {
     int x;
     int32_t adjust;
     int32_t shift;
-    // How far SDL_ttf lowered the line of the cluster to fit the glyphs
-    // that rise above the base font's ascent.
     int32_t rise;
     bool has_glyph;
 } M_CLUSTER;
@@ -81,8 +79,6 @@ static void M_Close(M_RUN *const run)
     Mem_Free(run->clusters);
 }
 
-// Lays text out in run. With gdi, the run reaches down to the bottom of
-// GDI's cell, which GDI draws the glyphs into.
 static RESULT M_Open(
     const FONT *const font, const char *const text, const size_t size,
     const bool gdi, M_RUN *const run)
@@ -125,7 +121,6 @@ static RESULT M_Open(
         cluster->adjust += M_Adjust(font, op->copy.glyph_font);
         cluster->has_glyph = true;
     }
-    // Spaces have a shaped advance but no bitmap operation.
     for (int32_t i = 0; i < run->count; i++) {
         M_CLUSTER *const cluster = &run->clusters[i];
         if (cluster->has_glyph) {
@@ -228,10 +223,6 @@ static RESULT M_Render(
             dest.x += cluster->shift + offset_x;
             dest.y += offset_y;
             if (gdi) {
-                // SDL_ttf lowers a line whose glyphs rise above the base
-                // font's ascent and puts a fallback glyph on the fallback's
-                // own baseline. GDI places each linked font by its link and
-                // lets glyphs rise past the top of the line.
                 dest.y -= cluster->rise + TTF_GetFontAscent(op->copy.glyph_font)
                     - TTF_GetFontAscent(Font_GetTtf(run->font));
                 dest.y += Font_GetFallbackDrop(run->font, font);

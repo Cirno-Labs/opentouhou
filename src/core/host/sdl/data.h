@@ -12,11 +12,8 @@
 // a new string that Mem_Free releases.
 char *SdlHost_FindDataRoot(const ARCHIVE *archive);
 
-// Mounts path read-only at the root of files: a directory as it is, and a
-// regular file as a zip or an .hdi, or a zip that holds one .hdi, from below
-// the directory that holds marker (such as "reiiden.cfg"), or
-// SdlHost_FindDataRoot's root when marker is nullptr or no entry matches it.
-// A file that starts with a zip signature is a zip; any other is an .hdi.
-// marker matches the last component of an entry's name with ASCII letters
-// of either case equal, and the shallowest match wins.
+// Mounts path read-only at the root of files: a directory as it is, or a
+// file as a zip, an .hdi or a zip that holds one .hdi. In an archive, the
+// root is the shallowest directory that holds marker, such as
+// "reiiden.cfg", or else SdlHost_FindDataRoot's root.
 RESULT SdlHost_MountData(VFS *files, const char *path, const char *marker);

@@ -9,14 +9,9 @@
 
 typedef struct TEXT_LIGATURES TEXT_LIGATURES;
 
-// Reads the ligature lookups of gsub, the bytes of a GSUB table, and keeps
-// a copy of them: those of type 4, also behind an extension (type 7), of
-// the five features for the script latn, or DFLT without it, in its
-// default language system. Other lookup types form nothing, so a lookup
-// without a ligature subtable stays as an empty lookup, and lookup flags
-// are not read: no glyph is skipped while matching. A cut or garbage
-// table forms nothing where it is cut or garbled: its reads past the end
-// give 0, which matches no glyph.
+// Reads and copies the ligature lookups of gsub, the bytes of a GSUB table,
+// for the script latn or DFLT in its default language system. A cut or
+// garbage table forms nothing where it is cut or garbled.
 RESULT TextLigatures_Load(
     const uint8_t *gsub, size_t size, TEXT_LIGATURES **out);
 

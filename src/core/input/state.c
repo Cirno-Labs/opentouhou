@@ -27,7 +27,6 @@ struct INPUT_STATE {
     const ALLOCATOR *allocator;
     INPUT_BACKEND *backend;
     INPUT_BINDINGS *bindings;
-    // Holds the schema of Input_Create.
     const INPUT_SCHEMA *schema;
     float stick_threshold;
     float stick_deadzone;
@@ -37,8 +36,6 @@ struct INPUT_STATE {
     size_t connected_count;
     size_t next_connection_order;
     INPUT_DEVICES last_devices;
-    // Holds the devices of the last Input_Update, to find when a trigger
-    // goes down.
     uint8_t polled_keys[32];
     INPUT_CONTROLLER_STATE polled_controllers[INPUT_MAX_CONTROLLERS];
     size_t polled_controller_count;
@@ -242,8 +239,6 @@ static void M_TrackControllers(
     }
 }
 
-// Sets the player of each controller of devices into players, for a
-// reading of the bindings.
 static INPUT_READING M_Reading(
     const INPUT_STATE *const input, const INPUT_DEVICES *const devices,
     int32_t players[INPUT_MAX_CONTROLLERS])
@@ -409,8 +404,6 @@ static bool M_LastPressedKey(
     return true;
 }
 
-// Builds the chord that ends with trigger and starts with the other held
-// controls, which held lists in ascending code order.
 static INPUT_BINDING M_ControllerChord(
     const INPUT_DEVICE device, const uint16_t *const held,
     const size_t held_count, const uint16_t trigger)

@@ -7,9 +7,6 @@
 #define M_FIRST_CAPACITY 4
 #define M_EXACT_INTEGER 9007199254740992.0 // 2^53
 
-// Returns room for one more item after count items of size bytes: items
-// while its capacity lasts, or a copy with twice the capacity. The
-// capacity is M_FIRST_CAPACITY, then doubles each time count reaches it.
 static void *M_Grow(
     void *const items, const int32_t count, const size_t size,
     const ALLOCATOR *const allocator)

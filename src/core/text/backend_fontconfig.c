@@ -2,10 +2,6 @@
 
 #include <SDL3/SDL.h>
 
-// Loads fontconfig when the system has it, so that the game runs without
-// it and the build needs none of its headers. The declarations follow
-// fontconfig's stable ABI.
-
 #define M_FC_FAMILY "family"
 #define M_FC_FULLNAME "fullname"
 #define M_FC_FILE "file"
@@ -76,10 +72,6 @@ static RESULT M_Load(void)
     return OK;
 }
 
-// Returns the file of the first installed font whose object is text, and
-// whose style is style when it is not nullptr, as a new string that
-// SDL_free releases, or nullptr. fontconfig's list matches names without
-// substitutes.
 static char *M_FindFile(
     const char *const object, const char *const text, const char *const style)
 {
@@ -115,7 +107,6 @@ RESULT FontRegistry_AddSystemFont(const char *const family)
 {
     FAIL_IF(family == nullptr, "Missing font family");
     MUST(M_Load());
-    // Prefers the Regular face, whose file has the family name.
     char *path = M_FindFile(M_FC_FAMILY, family, "Regular");
     if (path == nullptr) {
         path = M_FindFile(M_FC_FAMILY, family, nullptr);

@@ -25,8 +25,6 @@ struct INPUT_BACKEND {
     INPUT_CONTROLLER_STATE states[INPUT_MAX_CONTROLLERS];
 };
 
-// Maps a GAMEPAD_CODE button (see names.h) to the SDL_GamepadButton that
-// reports it. The two enums use different orders.
 static const SDL_GamepadButton m_GamepadButtonForCode[] = {
     [GAMEPAD_SOUTH] = SDL_GAMEPAD_BUTTON_SOUTH,
     [GAMEPAD_EAST] = SDL_GAMEPAD_BUTTON_EAST,
@@ -117,8 +115,6 @@ static void M_OpenJoystick(
     snprintf(open->name, sizeof(open->name), "%s", name != nullptr ? name : "");
 }
 
-// Drops every open controller whose id is not in ids, and opens every
-// gamepad in gamepad_ids and every id in joystick_ids that is not open yet.
 static void M_SyncControllers(
     INPUT_BACKEND *const backend, const SDL_JoystickID *const gamepad_ids,
     const int gamepad_count, const SDL_JoystickID *const joystick_ids,

@@ -28,8 +28,6 @@ static const char *M_GetFileName(const char *const path)
     return name;
 }
 
-// Formats a message into buffer, or into a new heap block when buffer is
-// too small. A format that fails gives fmt unchanged.
 static char *M_Format(char *const buffer, const char *const fmt, va_list args)
 {
     va_list measure_args;
@@ -40,7 +38,6 @@ static char *M_Format(char *const buffer, const char *const fmt, va_list args)
         snprintf(buffer, M_BUFFER_SIZE, "%s", fmt);
         return buffer;
     }
-    // The log cannot use core/base/memory, which logs its own failures.
     if (length >= M_BUFFER_SIZE) {
         char *const large = malloc((size_t)length + 1);
         if (large != nullptr) {

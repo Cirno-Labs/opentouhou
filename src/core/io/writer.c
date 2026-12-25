@@ -12,10 +12,6 @@
 #define M_MIN_CAPACITY 64
 #define M_FILE_BUFFER_SIZE 65536
 
-// Holds the open temporary file of a file writer, and the block of it that
-// is kept in memory: the bytes from buffer_start, which are written to the
-// file before another block is started. The system paths reach the file
-// system.
 struct WRITER_FILE {
     SDL_IOStream *stream;
     char *system_path;
@@ -72,8 +68,6 @@ static void M_Flush(WRITER *const writer)
     file->buffer_length = 0;
 }
 
-// Writes into the block in memory. A position outside the block, or one
-// that would leave a gap in it, starts a new block there.
 static void M_WriteFile(WRITER *const writer, const uint8_t *data, size_t size)
 {
     WRITER_FILE *const file = writer->file;

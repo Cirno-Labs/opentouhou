@@ -16,9 +16,6 @@ static uint64_t M_HashBytes(const void *const data, const size_t size)
         hash ^= bytes[i];
         hash *= 1099511628211ULL;
     }
-    // FNV-1a leaves its low bits depending only on the low bits of each
-    // byte, and the table index is the low bits. The MurmurHash3 finalizer
-    // mixes every bit into them.
     hash ^= hash >> 33;
     hash *= 0xFF51AFD7ED558CCDULL;
     hash ^= hash >> 33;
@@ -131,8 +128,6 @@ static void M_FreeKey(
 
 static void M_Grow(HASH_MAP_IMPL *const map, const HASH_MAP_LAYOUT layout)
 {
-    // The map grows at three quarters full, so that a probe for a missing
-    // key always reaches an empty slot quickly.
     if ((int64_t)(map->count + 1) * 4 <= (int64_t)map->capacity * 3) {
         return;
     }
@@ -219,9 +214,6 @@ bool HashMap_RemoveImpl(
     }
     M_FreeKey(map, layout, hole);
 
-    // Moves back each later entry of the probe run whose home slot is not
-    // between the hole and the entry, so that no probe meets the hole before
-    // it reaches its key.
     const uint64_t mask = (uint64_t)map->capacity - 1;
     for (uint64_t i = ((uint64_t)hole + 1) & mask; map->hashes[i] != M_EMPTY;
          i = (i + 1) & mask) {

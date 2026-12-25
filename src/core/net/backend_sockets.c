@@ -1,4 +1,3 @@
-// getaddrinfo is POSIX, which strict C23 hides.
 #ifndef _WIN32
     #define _POSIX_C_SOURCE 200809L
 #endif
@@ -19,9 +18,6 @@
 #endif
 
 #include <string.h>
-
-// The BSD socket calls, which POSIX and Winsock share apart from their
-// start, their errors and how they close a socket or stop it blocking.
 
 #ifdef _WIN32
 typedef SOCKET M_SOCKET;
@@ -66,8 +62,6 @@ static bool M_WouldBlock(const int error)
 #endif
 }
 
-// Returns whether error reports the ICMP port unreachable of an earlier
-// datagram: the peer is not listening yet, which later datagrams retry.
 static bool M_WasRefused(const int error)
 {
 #ifdef _WIN32

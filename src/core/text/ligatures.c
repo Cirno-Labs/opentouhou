@@ -9,39 +9,21 @@
     (((uint32_t)(a) << 24) | ((uint32_t)(b) << 16) | ((uint32_t)(c) << 8)      \
      | (uint32_t)(d))
 
-// The GSUB layout read here: big-endian 16-bit fields, and offsets from
-// the start of the structure that holds them. A list is a 16-bit count
-// and then its items. The header holds the version (1.0) and the offsets
-// of the script, feature and lookup lists.
 #define M_HEADER_SCRIPTS 4
 #define M_HEADER_FEATURES 6
 #define M_HEADER_LOOKUPS 8
-// The script and feature lists hold records of a tag and an offset.
 #define M_RECORD_SIZE 6
 #define M_RECORD_OFFSET 4
-// A script starts with the offset of its default language system, which
-// holds a lookup order and a required feature before its feature list.
 #define M_LANG_SYS_FEATURES 4
-// A feature holds the offset of its parameters before its lookup list.
 #define M_FEATURE_LOOKUPS 2
-// A lookup holds its type and flags before its list of subtables.
 #define M_LOOKUP_SUBTABLES 4
 #define M_LOOKUP_LIGATURE 4
 #define M_LOOKUP_EXTENSION 7
-// An extension holds its format (1), the type it wraps and a 32-bit
-// offset of the wrapped subtable.
 #define M_EXTENSION_TYPE 2
 #define M_EXTENSION_OFFSET 4
-// A ligature subtable holds its format (1) and the offset of its coverage
-// before the list of its ligature sets, one per covered glyph. A set is a
-// list of ligatures, and a ligature holds its glyph before the list of
-// its components, whose count includes the covered first one that the
-// list leaves out.
 #define M_LIGATURES_COVERAGE 2
 #define M_LIGATURES_SETS 4
 #define M_LIGATURE_COMPONENTS 2
-// A coverage holds its format before a list of glyphs, in format 1, or of
-// ranges of a first glyph, a last glyph and the first glyph's index.
 #define M_COVERAGE_GLYPHS 1
 #define M_COVERAGE_RANGES 2
 #define M_COVERAGE_LIST 2
@@ -49,7 +31,6 @@
 #define M_RANGE_LAST 2
 #define M_RANGE_INDEX 4
 
-// The features that Wine shapes Latin text with, in its order.
 static const uint32_t m_Features[] = {
     M_TAG('l', 'o', 'c', 'l'), M_TAG('c', 'c', 'm', 'p'),
     M_TAG('r', 'l', 'i', 'g'), M_TAG('l', 'i', 'g', 'a'),
@@ -59,17 +40,12 @@ static const uint32_t m_Features[] = {
 struct TEXT_LIGATURES {
     uint8_t *table;
     size_t size;
-    // The offsets of the ligature subtables in the table, lookup by
-    // lookup: lookup i owns the subtables from lookup_ends[i - 1], or 0,
-    // to lookup_ends[i].
     uint32_t *subtables;
     int32_t subtable_count;
     int32_t *lookup_ends;
     int32_t lookup_count;
 };
 
-// Reads the big-endian numbers of the table. A read past its end gives 0,
-// which matches no glyph.
 static uint32_t M_U16(const TEXT_LIGATURES *const ligatures, const size_t at)
 {
     if (at > ligatures->size || ligatures->size - at < 2) {
@@ -84,21 +60,17 @@ static uint32_t M_U32(const TEXT_LIGATURES *const ligatures, const size_t at)
     return (M_U16(ligatures, at) << 16) | M_U16(ligatures, at + 2);
 }
 
-// Reads item i of the list of 16-bit items at list.
 static uint32_t M_Item(
     const TEXT_LIGATURES *const ligatures, const size_t list, const uint32_t i)
 {
     return M_U16(ligatures, list + 2 + (size_t)i * 2);
 }
 
-// Returns the offset of record i of the record list at list.
 static size_t M_Record(const size_t list, const uint32_t i)
 {
     return list + 2 + (size_t)i * M_RECORD_SIZE;
 }
 
-// Returns the offset of the default language system of the script tag in
-// the script list at list, or 0.
 static size_t M_FindLangSys(
     const TEXT_LIGATURES *const ligatures, const size_t list,
     const uint32_t tag)
@@ -124,7 +96,6 @@ static void M_AddSubtable(TEXT_LIGATURES *const ligatures, const size_t at)
     ligatures->subtables[ligatures->subtable_count++] = (uint32_t)at;
 }
 
-// Adds the ligature subtables of the lookup at lookup as one lookup.
 static void M_AddLookup(TEXT_LIGATURES *const ligatures, const size_t lookup)
 {
     const uint32_t type = M_U16(ligatures, lookup);
@@ -204,8 +175,6 @@ RESULT TextLigatures_Load(
     return OK;
 }
 
-// Returns the coverage index of glyph in the coverage table at coverage,
-// or -1.
 static int32_t M_Cover(
     const TEXT_LIGATURES *const ligatures, const size_t coverage,
     const uint32_t glyph)
@@ -231,8 +200,6 @@ static int32_t M_Cover(
     return -1;
 }
 
-// Forms the first ligature of the subtable at subtable that starts at
-// glyphs[at]: puts it there and returns the count of its components, or 0.
 static int32_t M_Form(
     const TEXT_LIGATURES *const ligatures, const size_t subtable,
     uint32_t *const glyphs, const int32_t at, const int32_t count)

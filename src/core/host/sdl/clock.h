@@ -4,13 +4,12 @@
 
 #include <stdint.h>
 
-// Paces the game's ticks against the wall clock and measures their rate:
-// the counters CLOCK and TICK_RATE, and the host's own clock, which
-// core/host/sdl/run advances once per display frame.
+// Paces the game's ticks against the wall clock and measures their rate,
+// for the host's own clock, which core/host/sdl/run advances once per
+// display frame.
 
-// Converts wall-clock time into a whole number of fixed-length ticks.
-// Time is kept in nanoseconds multiplied by the tick rate, so a rate that
-// does not divide one second, such as 60 Hz, accumulates no rounding error.
+// Converts wall-clock time into a whole number of fixed-length ticks,
+// without rounding error at any rate. The fields are private.
 
 typedef struct {
     uint64_t rate;
@@ -21,7 +20,8 @@ typedef struct {
 } CLOCK;
 
 // Measures how many ticks run per second of wall time, over periods of at
-// least half a second, as the original games measure their frame rate.
+// least half a second, as the original games measure their frame rate. The
+// fields are private.
 
 typedef struct {
     uint64_t start_ns;
@@ -30,8 +30,8 @@ typedef struct {
 } TICK_RATE;
 
 // Prepares a clock for rate ticks per second. One call to Clock_Advance
-// returns at most max_ticks; the time beyond that is dropped, so that the
-// game slows down instead of trying to catch up without end.
+// returns at most max_ticks and drops the time beyond, so the game slows
+// down instead of catching up.
 void Clock_Init(CLOCK *clock, int rate, int max_ticks);
 
 // Returns how many ticks are due at time now_ns. The first call starts the
@@ -43,9 +43,7 @@ uint64_t Clock_NsUntilNextTick(const CLOCK *clock);
 
 // Adds ticks that run at time now_ns. Returns whether half a second or
 // more passed since the period started, and then writes the ticks per
-// second of the period into rate and starts the next period. The first
-// call starts the first period. Time that goes backwards starts a new
-// period.
+// second of the period into rate and starts the next period.
 bool TickRate_Add(
     TICK_RATE *meter, int32_t ticks, uint64_t now_ns, float *rate);
 
@@ -54,8 +52,7 @@ bool TickRate_Add(
 void SdlHost_StartClock(void);
 
 // Runs the game at rate ticks per second instead of HOST_TICK_RATE, from
-// now on. A lower rate plays the game slowly, so that the interpolation
-// between ticks shows on any screen.
+// now on, such as slowly to show the blending between ticks.
 void SdlHost_SetTickRate(int rate);
 
 // Returns how many ticks are due now, as Clock_Advance counts them, and
@@ -77,15 +74,11 @@ uint64_t SdlHost_GetNsUntilNextTick(void);
 uint64_t SdlHost_GetStartTime(void);
 
 // Returns whether the SDL host measured the tick rate since the tick before,
-// and writes the rate, in ticks per second, into out. the SDL host counts the
-// ticks of each period of half a second or more, outside the ticks, and
-// only the first tick after a measurement sees it. The rate is
-// HOST_TICK_RATE at full speed and falls when the computer cannot keep up,
-// because the SDL host drops the ticks that it cannot catch up.
+// and writes the rate, in ticks per second, into out, as HOST's
+// get_tick_rate does.
 bool SdlHost_GetTickRate(float *out);
 
-// Returns the wall clock in milliseconds, from an unspecified start, for
-// play-time statistics; a game's simulation and RNG never read it.
+// Returns the wall clock in milliseconds, from an unspecified start.
 uint64_t SdlHost_GetWallClock(void);
 
 // Returns the date and time, in seconds since 1970-01-01 UTC, as time()

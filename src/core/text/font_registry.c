@@ -11,7 +11,6 @@
 
 #include <string.h>
 
-// Reads a big-endian number of bytes bytes.
 static uint32_t M_ReadBe(const uint8_t *const data, const int32_t bytes)
 {
     uint32_t value = 0;
@@ -54,9 +53,7 @@ static struct {
     bool use_system;
     M_FILE_ARRAY files;
     M_FACE_MAP faces;
-    // The families that the system was asked for.
     M_FAMILY_SET asked;
-    // The font files that FONT cannot open, by lowercase name.
     M_FILE_MAP named;
 } m_Registry;
 
@@ -105,8 +102,6 @@ static void M_PutUtf8(char **const out, const uint32_t code)
     *out = p;
 }
 
-// Converts UTF-16BE to UTF-8, or returns nullptr for a NUL or an unpaired
-// surrogate.
 static char *M_DecodeUtf16(const uint8_t *const data, const size_t size)
 {
     char *const text = Mem_Alloc(size / 2 * 3 + 1);
@@ -130,8 +125,6 @@ static char *M_DecodeUtf16(const uint8_t *const data, const size_t size)
     return text;
 }
 
-// Returns the UTF-8 text of a name record, or nullptr for an encoding that
-// is not read.
 static char *M_DecodeName(
     const uint32_t platform, const uint32_t encoding, const uint8_t *const data,
     const size_t size)
@@ -161,8 +154,6 @@ static char *M_DecodeName(
     return nullptr;
 }
 
-// Returns the table of the face at offset with tag, and its size, or
-// nullptr.
 static const uint8_t *M_FindTable(
     const uint8_t *const data, const size_t size, const size_t offset,
     const char *const tag, size_t *const length)
@@ -187,10 +178,6 @@ static const uint8_t *M_FindTable(
     return nullptr;
 }
 
-// Adds the names of the face whose table directory starts at offset. Only
-// a Regular face, by its OS/2 selection flags or its subfamily name, adds
-// its family names, so that a family opens its Regular face; every face
-// adds its full names.
 static void M_ReadFaceNames(
     const uint8_t *const data, const size_t size, const size_t offset,
     const int32_t face, M_NAME_ARRAY *const names)
@@ -258,7 +245,6 @@ static void M_FreeNames(M_NAME_ARRAY *const names)
     Array_Free(names);
 }
 
-// Reads the names of every face of the font in data.
 static RESULT M_ReadNames(
     const char *const source, const uint8_t *const data, const size_t size,
     M_NAME_ARRAY *const names)
@@ -285,8 +271,6 @@ static RESULT M_ReadNames(
     return OK;
 }
 
-// Adds data, which the registry then owns, under names. A name that an
-// added font has changes hands only with override.
 static void M_Commit(
     const char *const source, uint8_t *const data, const size_t size,
     M_NAME_ARRAY *const names, const bool override)
@@ -298,8 +282,6 @@ static void M_Commit(
         bool found;
         M_FACE *const face =
             HashMap_GetOrPut(&m_Registry.faces, names->items[i].key, &found);
-        // The first face of a file with a name keeps it, as the regular
-        // face comes first in a collection.
         if (!found || (override && face->file != file)) {
             face->file = file;
             face->face = names->items[i].face;

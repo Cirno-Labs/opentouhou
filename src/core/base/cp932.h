@@ -20,8 +20,6 @@ RESULT Cp932_Decode(const char *bytes, size_t size, char **utf8);
 // represent is a failure.
 RESULT Cp932_Encode(const char *utf8, size_t size, char **bytes);
 
-// Converts size bytes of text that is either UTF-8 or CP932 to UTF-8. Bytes
-// that are valid UTF-8 are copied; any other bytes convert as CP932 does.
-// Game text that a mod replaces with UTF-8 reads this way.
-// CP932 text that happens to be valid UTF-8 is read as UTF-8.
+// Converts size bytes of text that is either UTF-8 or CP932 to UTF-8.
+// Valid UTF-8 is copied, and any other bytes convert as CP932.
 RESULT Cp932_DecodeText(const char *bytes, size_t size, char **utf8);

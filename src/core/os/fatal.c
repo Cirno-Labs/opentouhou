@@ -71,8 +71,6 @@ void Fatal_FormatMissingData(
     const char *const data_dir, const char *const program_name,
     const char *const log_path)
 {
-    // macOS starts a downloaded bundle from a random read-only copy under
-    // this folder until its quarantine attribute is removed.
     if (strstr(data_dir, "/AppTranslocation/") != nullptr) {
         snprintf(
             out, size,

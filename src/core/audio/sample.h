@@ -9,10 +9,10 @@
 
 RESULT AudioSample_LoadFile(const char *path, AUDIO_SAMPLE **out);
 
-// Transfers an independently owned reader on success and leaves it empty.
-// Rejects borrowed buffers and slices. Reads and decodes on a worker.
-// Requires the reader allocator to remain valid and safe for worker use
-// until loading completes or Free returns.
+// Loads a sample from reader on a worker, taking ownership of it on
+// success and leaving it empty. The reader must own what it reads, and its
+// allocator must stay valid and thread-safe until loading completes or Free
+// returns.
 RESULT AudioSample_Load(READER *reader, AUDIO_SAMPLE **out);
 
 // Returns readiness without waiting. READY means the entire sample is decoded.

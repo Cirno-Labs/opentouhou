@@ -89,7 +89,6 @@ RESULT Image_DecodeJpeg(
     state->decoder.err = jpeg_std_error(&state->error.manager);
     state->error.manager.error_exit = M_Error;
     state->error.manager.output_message = M_Quiet;
-    // Keep mutable decoder state on the heap across libjpeg's longjmp.
     if (setjmp(state->error.jump) != 0) {
         const RESULT result =
             FAIL("failed to decode JPEG: %s", state->error.message);
