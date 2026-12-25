@@ -4,6 +4,7 @@
 #include "th05/strings.h"
 
 #include "core/base/assert.h"
+#include "pc98/translator/pi.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -47,6 +48,7 @@ static RESULT M_LoadPicture(
     char path[32];
     snprintf(path, sizeof(path), "op/EXED%02u.PI", (unsigned)number);
     MUST(Pi_LoadFile(files, path, allocator, picture));
+    TranslatorPi_Edits(path, picture);
     FAIL_IF(
         picture->width != VIDEO_WIDTH || picture->height != VIDEO_HEIGHT,
         "All-cast picture must be 640 by 400: %s", path);

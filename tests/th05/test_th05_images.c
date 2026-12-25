@@ -1,7 +1,9 @@
 #include "tests/test.h"
+#include "tests/test_image_edit.h"
 #include "th05/assets/loaders/sprite_assets.h"
 
 #include "core/base/arena.h"
+#include "pc98/translator/image.h"
 
 static void M_Word(uint8_t *const bytes, const size_t at, const uint16_t value)
 {
@@ -64,6 +66,40 @@ TEST(cdg_layouts_orientation_and_lifetime)
         CHECK(bank.pixels[64 + 32 + 1].mask);
         Arena_Free(&memory);
     }
+}
+
+TEST(cdg_paste_clears_transparent_pixels_and_sets_the_nearest_color)
+{
+    uint8_t rgba[] = {
+        0,   0,  0, 0, // transparent
+        250, 10, 0, 255, // nearest to red
+    };
+    const IMAGE image = { .width = 2, .height = 1, .pixels = rgba };
+    TEST_IMAGE_EDIT edit =
+        TestImageEdit_Begin("cdg_paste", "[A.CDG]\nimage image.png\n", &image);
+    GFX_COLOR palette[16] = {};
+    palette[6] = (GFX_COLOR) { 255, 0, 0, 255 };
+    TranslatorImage_Use(edit.translation, edit.files);
+    for (uint8_t layout = 0; layout <= 2; layout++) {
+        ARENA memory;
+        Arena_Create(&memory, "TH05 test", 64 * 1024 * 1024);
+        uint8_t bytes[96];
+        const size_t size = M_Cdg(bytes, layout);
+        READER reader;
+        Reader_OpenBuffer(&reader, bytes, size, nullptr);
+        SPRITE_BANK bank;
+        CHECK(Result_Ignore(
+            SpriteAssets_LoadCdg(&reader, Arena_Allocator(&memory), &bank)));
+        Reader_Close(&reader);
+        SpriteAssets_PasteCdg("A.CDG", &bank, palette);
+        CHECK_EQ_INT(bank.pixels[0].mask, layout == CDG_COLORS);
+        CHECK_EQ_INT(bank.pixels[0].color, layout == CDG_COLORS ? 1 : 0);
+        CHECK(bank.pixels[1].mask);
+        CHECK_EQ_INT(bank.pixels[1].color, layout == CDG_ALPHA ? 0 : 6);
+        Arena_Free(&memory);
+    }
+    TranslatorImage_Use(nullptr, nullptr);
+    TestImageEdit_End(&edit);
 }
 
 TEST(cdg_truncation_and_invalid_geometry_allocate_nothing)

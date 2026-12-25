@@ -1,7 +1,9 @@
 #include "th05/assets/loaders/font_assets.h"
 
 #include "core/base/cp932.h"
+#include "core/base/memory.h"
 #include "core/text/font_registry.h"
+#include "pc98/translator/bfnt.h"
 
 #include <string.h>
 
@@ -178,13 +180,28 @@ RESULT FontAssets_LoadGaiji(READER *const zun_com, TEXT_GLYPH out[256])
     uint8_t bytes[M_GAIJI_BYTES] = {};
     Reader_ReadBytes(zun_com, bytes, sizeof(bytes));
     MUST(Reader_Result(zun_com));
+    uint8_t *const pixels = Mem_Alloc(M_GAIJI_BYTES * 8);
+    for (size_t i = 0; i < M_GAIJI_BYTES * 8; i++) {
+        pixels[i] = (bytes[i / 8] >> (7 - i % 8)) & 1;
+    }
+    BFNT glyphs = {
+        .width = 16,
+        .height = 16,
+        .count = 256,
+        .bits_per_pixel = 1,
+        .pixels = pixels,
+    };
+    TranslatorBfnt_Edits(FONT_ASSETS_GAIJI_FILE, &glyphs, nullptr);
     for (size_t glyph = 0; glyph < 256; glyph++) {
         memset(&out[glyph], 0, sizeof(out[glyph]));
         for (size_t row = 0; row < 16; row++) {
-            const uint8_t *const pair = &bytes[(glyph * 16 + row) * 2];
-            out[glyph].rows[row] = (uint16_t)((pair[0] << 8) | pair[1]);
+            const uint8_t *const from = &pixels[(glyph * 16 + row) * 16];
+            for (size_t x = 0; x < 16; x++) {
+                out[glyph].rows[row] |= (uint16_t)(from[x] << (15 - x));
+            }
         }
         out[glyph].advance = 16;
     }
+    Mem_Free(pixels);
     return OK;
 }

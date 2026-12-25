@@ -134,6 +134,7 @@ static RESULT M_Load(
         out->eye.width != 288 || out->eye.height != 130 || out->eye.count != 1
             || out->eye.layout != CDG_COLORS,
         "Invalid MAIN eye geometry or layout");
+    SpriteAssets_PasteCdg("main/EYE.CDG", &out->eye, out->eye_palette);
     for (CHARACTER character = CHARACTER_REIMU; character < CHARACTER_COUNT;
          character++) {
         BFNT_PATTERN_BANK *const hero = &out->heroes[character];

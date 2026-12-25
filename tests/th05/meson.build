@@ -28,7 +28,7 @@ th05_tests = [
   {'name': 'font_assets', 'host': false},
   {'name': 'high_scores'},
   {'name': 'hud', 'host': false},
-  {'name': 'images', 'host': false},
+  {'name': 'images', 'host': false, 'libs': ['test_image_edit_lib'], 'env': {'TEST_DIR': tests_tmp / 'th05' / 'images'}},
   {'name': 'input', 'host': false},
   {'name': 'palette', 'host': false},
   {'name': 'performance', 'host': false},
