@@ -12,7 +12,9 @@
 
 #include <string.h>
 
-#define M_CALC_PRIORITY 1
+// Is the original's menu task's (0x00422A90): after the secondary sprites
+// step, so that what the menu sends them shows from the next calc.
+#define M_CALC_PRIORITY 9
 // Is front.anm's slot, as th10/loading loads it.
 #define M_FRONT_SLOT 6
 #define M_LAYER 15
@@ -25,6 +27,7 @@
 #define M_CONFIRM_INTERRUPT 2
 #define M_ROWS_INTERRUPT 3
 #define M_FIRST_ROW_INTERRUPT 7
+#define M_CLOSE_INTERRUPT 1
 #define M_RESULT_BGM 17
 
 #define M_WAIT_FRAMES 10
@@ -44,7 +47,6 @@ typedef enum {
     M_CHOOSING,
     M_SAVING, // while the replay save is open
     M_LEAVING,
-    M_LEFT, // for the calc after the rows close
 } M_PHASE;
 
 typedef struct {
@@ -53,6 +55,7 @@ typedef struct {
     int32_t row; // an M_ROW
     ANM_ID capture;
     ANM_ID background;
+    bool continues; // a continue for M_End to count; M_Begin clears it
 } M_GAME_OVER;
 
 static M_GAME_OVER m_GameOver;
@@ -192,21 +195,31 @@ static void M_UpdateSaving(void)
     M_SetPhase(M_CHOOSING);
 }
 
-// Plays the stage again. A continue after the run's first stage counts.
+// Plays the stage again. A continue after the run's first stage counts,
+// as the stage starts: the original counts it in the main mode that the
+// menu sets.
 static void M_Continue(void)
 {
     SCENE_EVENT_START_ARGS start = g_Gameplay->start;
-    if (g_Session->run.stage != start.stage) {
-        Session_Continue();
-    }
+    m_GameOver.continues = g_Session->run.stage != start.stage;
     start.stage = g_Session->run.stage;
     Scene_NotifyWith(SCENE_EVENT_RETRY, &start, sizeof(start));
 }
 
-// Moves on to the chosen row's scene, a calc after the rows close. The
-// original's menu sets the main mode then, and its main task, which runs
-// first in a calc, switches to it as the next calc begins; here the game
-// over runs ahead of the scene switch, which applies its event at once.
+// Closes the rows as the original does (0x00423510): the background and
+// the capture take their close interrupt and fade out over the scene that
+// comes next, rather than going at once.
+static void M_Close(void)
+{
+    Anm_Interrupt(m_GameOver.background, M_CLOSE_INTERRUPT);
+    Anm_Interrupt(m_GameOver.capture, M_CLOSE_INTERRUPT);
+    m_GameOver.background = 0;
+    m_GameOver.capture = 0;
+}
+
+// Moves on to the chosen row's scene as the rows close. The original's
+// menu sets the main mode then, and its main task, which runs first in a
+// calc, switches to it as the next calc begins, as the scene switch does.
 static void M_Leave(void)
 {
     if (m_GameOver.row == M_CONTINUE) {
@@ -259,15 +272,10 @@ static CHAIN_STATUS M_Update(void)
         break;
     case M_LEAVING:
         if (m_GameOver.frames >= M_LEAVE_FRAMES) {
-            Anm_Remove(&m_GameOver.background);
-            Anm_Remove(&m_GameOver.capture);
-            M_SetPhase(M_LEFT);
-            return CHAIN_CONTINUE;
+            M_Close();
+            M_Leave();
         }
         break;
-    case M_LEFT:
-        M_Leave();
-        return CHAIN_CONTINUE;
     }
     m_GameOver.frames++;
     return CHAIN_CONTINUE;
@@ -277,6 +285,9 @@ static void M_End(const SCENE to)
 {
     Anm_Remove(&m_GameOver.background);
     Anm_Remove(&m_GameOver.capture);
+    if (m_GameOver.continues) {
+        Session_Continue();
+    }
 }
 
 const SCENE_STRATEGY g_SceneGameOver = {
