@@ -24,6 +24,18 @@ static bool M_IsGlyph(const void *const command)
     return kind == CUTSCENE_GLYPH || kind == CUTSCENE_GAIJI;
 }
 
+static bool M_IsBlockCommand(const void *const command)
+{
+    switch (((const CUTSCENE_COMMAND *)command)->kind) {
+    case CUTSCENE_COLOR:
+    case CUTSCENE_DELAY:
+    case CUTSCENE_KEY:
+        return true;
+    default:
+        return false;
+    }
+}
+
 static bool M_EndsSpan(const CUTSCENE_COMMAND_KIND kind)
 {
     switch (kind) {
@@ -113,6 +125,7 @@ static const TRANSLATOR_SCRIPT_KIND m_Kind = {
     .command_size = sizeof(CUTSCENE_COMMAND),
     .step = M_Step,
     .is_glyph = M_IsGlyph,
+    .is_block_command = M_IsBlockCommand,
     .make_glyph = M_MakeGlyph,
     .make_box = M_MakeBox,
     .make_command = M_MakeCommand,
