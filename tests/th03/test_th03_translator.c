@@ -108,6 +108,53 @@ TEST(script_spans_take_replaces_deletes_and_inserts)
     M_End();
 }
 
+TEST(a_replacement_with_a_block_places_its_own_colors)
+{
+    M_Begin();
+    static const CUTSCENE_COMMAND loaded[] = {
+        { .kind = CUTSCENE_GLYPH },
+        { .kind = CUTSCENE_COLOR, .value = 2 },
+        { .kind = CUTSCENE_WEIGHT, .value = 3 },
+        { .kind = CUTSCENE_GLYPH },
+        { .kind = CUTSCENE_COLOR, .value = 1 },
+        { .kind = CUTSCENE_WEIGHT, .value = 2 },
+        { .kind = CUTSCENE_GLYPH },
+        { .kind = CUTSCENE_LINE },
+        { .kind = CUTSCENE_GLYPH },
+        { .kind = CUTSCENE_COLOR, .value = 4 },
+        { .kind = CUTSCENE_GLYPH },
+        { .kind = CUTSCENE_END },
+    };
+    CUTSCENE_SCRIPT *const script = &m_Assets.cutscenes.dialogue[0][0];
+    script->commands = loaded;
+    script->count = ARRAY_SIZE(loaded);
+    M_Apply(
+        "[@00DM0.TXT]\n"
+        "line 0  A\n"
+        "  color 2\n"
+        "  text B\n"
+        "  color 1\n"
+        "line 1  C\n");
+    const CUTSCENE_COMMAND_KIND expected[] = {
+        CUTSCENE_GLYPH,  CUTSCENE_COLOR,  CUTSCENE_GLYPH, CUTSCENE_COLOR,
+        CUTSCENE_WEIGHT, CUTSCENE_WEIGHT, CUTSCENE_LINE,  CUTSCENE_GLYPH,
+        CUTSCENE_COLOR,  CUTSCENE_END,
+    };
+    CHECK_EQ_INT(script->count, (int32_t)ARRAY_SIZE(expected));
+    for (int32_t i = 0; i < script->count; i++) {
+        CHECK_EQ_INT(script->commands[i].kind, expected[i]);
+    }
+    CHECK_EQ_INT(script->commands[0].data.glyph.rows[0], 'A' << 8);
+    CHECK_EQ_INT(script->commands[1].value, 2);
+    CHECK_EQ_INT(script->commands[2].data.glyph.rows[0], 'B' << 8);
+    CHECK_EQ_INT(script->commands[3].value, 1);
+    CHECK_EQ_INT(script->commands[4].value, 3);
+    CHECK_EQ_INT(script->commands[5].value, 2);
+    CHECK_EQ_INT(script->commands[7].data.glyph.rows[0], 'C' << 8);
+    CHECK_EQ_INT(script->commands[8].value, 4);
+    M_End();
+}
+
 TEST(a_dialogue_script_takes_game_commands_by_name)
 {
     M_Begin();
@@ -179,6 +226,26 @@ TEST(winner_message_lines_take_replaces_deletes_and_inserts)
     CHECK_EQ_STR(fake_Fonts.texts[0], "I win");
     CHECK_EQ_STR(fake_Fonts.texts[1], "Again");
     M_CheckWarned("line 6: line 11.0 skipped");
+    M_End();
+}
+
+TEST(a_replacement_block_adds_lines_to_a_message)
+{
+    M_Begin();
+    M_Load(m_Assets.winner.messages[1][0], 3);
+    M_Apply(
+        "[@01TX.TXT]\n"
+        "line 0.1  I win\n"
+        "  text Again\n"
+        "  color 2\n");
+    const FONTS_TEXT *const message = m_Assets.winner.messages[1][0];
+    CHECK_EQ_INT(message[0].count, M_LOADED);
+    CHECK_EQ_INT(message[1].count, 0);
+    CHECK_EQ_INT(message[2].count, 0);
+    CHECK_EQ_INT(fake_Fonts.text_count, 2);
+    CHECK_EQ_STR(fake_Fonts.texts[0], "I win");
+    CHECK_EQ_STR(fake_Fonts.texts[1], "Again");
+    M_CheckWarned("line 4: color skipped: this file takes only text");
     M_End();
 }
 
