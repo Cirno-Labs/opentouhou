@@ -95,6 +95,12 @@
     STRING(NAME_ENTRY_RANK_10, "修　業　者")                                   \
     STRING(NAME_ENTRY_STAGE_MAKAI, "魔界")                                     \
     STRING(NAME_ENTRY_STAGE_JIGOKU, "地獄")                                    \
+    STRING(NAME_ENTRY_ROUTE_SHRINE, "社")                                      \
+    STRING(NAME_ENTRY_ROUTE_MAKAI, "魔")                                       \
+    STRING(NAME_ENTRY_ROUTE_JIGOKU, "地")                                      \
+    STRING(NAME_ENTRY_ROUTE_CLEAR, "完")                                       \
+    STRING(NAME_ENTRY_ROUTE_NONE, "無")                                        \
+    STRING(NAME_ENTRY_DEFAULT_NAME, "東方★靈異伝　　")                         \
     STRING(NAME_ENTRY_SPACE, "SP")                                             \
     STRING(NAME_ENTRY_END, "終")                                               \
     STRING(ENDING_BAD_CAPTION, "Try to 'No continue'!!")                       \

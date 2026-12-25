@@ -1,15 +1,19 @@
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/test_strings.h"
 #include "tests/th01/fakes/program.h"
 #include "tests/th01/fakes/scene.h"
 #include "tests/th01/th01_session.h"
 #include "tests/th01/th01_wait.h"
+#include "th01/assets/loaders/font_assets.h"
 #include "th01/assets/loaders/saves.h"
 #include "th01/black_out.h"
+#include "th01/display/video.h"
 #include "th01/high_scores.h"
 #include "th01/input.h"
 #include "th01/scenes/ending.h"
 #include "th01/scenes/name_entry.h"
+#include "th01/strings.h"
 #include "th01/wait.h"
 
 #include "core/base/arena.h"
@@ -432,5 +436,41 @@ TEST(gameover_entry_names_the_route_from_the_stage)
     CHECK_EQ_STR(entry->route, "社");
     CHECK_EQ_INT(entry->stage, 5);
     CHECK_EQ_INT(entry->score, 9000);
+    M_Free(&f);
+}
+
+TEST(table_shows_stored_marks_through_strings_and_measures_the_stage)
+{
+    FIXTURE f;
+    M_Init(&f, "marks");
+    // The font holds only a solid "－"; every other cell stays blank.
+    TEXT_GLYPH dash = { .code_point = 0xff0d, .width = 16 };
+    memset(dash.rows, 0xff, sizeof(dash.rows));
+    CHECK(Result_Ignore(FontAssets_LoadGlyphs(
+        &dash, 1, Arena_Allocator(&f.arena), &f.assets.font)));
+    TestStrings_Load(
+        "[strings]\n"
+        "NAME_ENTRY_STAGE_MAKAI = Makai\n"
+        "NAME_ENTRY_ROUTE_NONE = ＿－\n"
+        "NAME_ENTRY_DEFAULT_NAME = －\n");
+    M_Begin(&f, SCENE_ENDING, 9000);
+    TestStrings_Load(nullptr);
+    const uint8_t *const page = g_Video->pages[0];
+    // Row 0 is the new entry, in color 3; row 1 a default entry, in color
+    // 7. Each column sits in the middle of a cell.
+    const int32_t new_row = 72 * VIDEO_WIDTH;
+    const int32_t default_row = 88 * VIDEO_WIDTH;
+    const int32_t old_dash = 566; // where a 4-letter stage put the dash
+    const int32_t moved_dash = 570; // after the 5 letters of "Makai"
+    const int32_t name = 148; // the name's first cell
+    const int32_t default_dash = 564; // after a two-digit stage
+    const int32_t route_first = 580; // "＿": blank in this font
+    const int32_t route_second = 596; // "－"
+    CHECK(page[new_row + old_dash] != 3);
+    CHECK_EQ_INT(page[new_row + moved_dash], 3);
+    CHECK_EQ_INT(page[default_row + name], 7);
+    CHECK_EQ_INT(page[default_row + default_dash], 7);
+    CHECK(page[default_row + route_first] != 7);
+    CHECK_EQ_INT(page[default_row + route_second], 7);
     M_Free(&f);
 }

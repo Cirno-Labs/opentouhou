@@ -55,8 +55,8 @@ static void M_Defaults(HIGH_SCORE_LIST *const list)
 {
     *list = (HIGH_SCORE_LIST) {};
     for (int32_t i = 0; i < HIGH_SCORE_LIST_SIZE; i++) {
-        strcpy(list->entries[i].name, "東方★靈異伝　　");
-        strcpy(list->entries[i].route, "無");
+        strcpy(list->entries[i].name, SCORE_DEFAULT_NAME);
+        strcpy(list->entries[i].route, SCORE_ROUTE_NONE);
         list->entries[i].score = (HIGH_SCORE_LIST_SIZE - i) * 100;
         list->entries[i].stage = (int16_t)(HIGH_SCORE_LIST_SIZE - i);
     }
