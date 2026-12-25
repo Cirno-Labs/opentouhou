@@ -921,6 +921,25 @@ TEST(marisa_b_lasers_stay_out_while_firing)
     M_Teardown();
 }
 
+TEST(marisa_b_options_start_on_the_player)
+{
+    M_SetupShotType("marisa_b_start", CHARACTER_MARISA, 1, 20, nullptr);
+    M_Run((BUTTONS_SAMPLE) {}, 61);
+    Session_SetPower(40);
+    Player_RefreshPower();
+    const PLAYER_POINT player = g_Player->fixed_pos;
+    const PLAYER_OPTION *const option = &g_Player->options[1];
+    CHECK_EQ_INT(option->pos.x, player.x);
+    CHECK_EQ_INT(option->pos.y, player.y);
+    CHECK_EQ_INT(option->target.x, player.x + option->offset.x);
+    CHECK_EQ_INT(option->target.y, player.y + option->offset.y);
+    // The next move puts it on its target at once.
+    M_Run((BUTTONS_SAMPLE) {}, 1);
+    CHECK_EQ_INT(option->pos.x, player.x + option->offset.x);
+    CHECK_EQ_INT(option->pos.y, player.y + option->offset.y);
+    M_Teardown();
+}
+
 TEST(marisa_c_options_stay_while_focused)
 {
     M_SetupShotType("marisa_c", CHARACTER_MARISA, 2, 20, nullptr);

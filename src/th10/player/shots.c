@@ -388,7 +388,9 @@ static PLAYER_POINT M_AddPoints(const PLAYER_POINT a, const PLAYER_POINT b)
     return (PLAYER_POINT) { a.x + b.x, a.y + b.y };
 }
 
-// Places option at its offset for the focus, from the row of its count.
+// Aims option at its offset for the focus, from the row of its count.
+// Reimu's options start there; Marisa B's start on the player, which a
+// laser pinned to the option follows until the next move.
 static void M_PlaceOption(
     PLAYER *const player, PLAYER_OPTION *const option, const int32_t row)
 {
@@ -397,8 +399,9 @@ static void M_PlaceOption(
         M_ScaleRow(&player->shot_type.options_focused[row]);
     const PLAYER_POINT *const offset =
         player->focused ? &option->offset_focused : &option->offset;
-    option->pos = M_AddPoints(player->fixed_pos, *offset);
-    option->target = option->pos;
+    option->target = M_AddPoints(player->fixed_pos, *offset);
+    const bool on_player = M_IsShotType(CHARACTER_MARISA, 1);
+    option->pos = on_player ? player->fixed_pos : option->target;
 }
 
 // Places option on the position history, for Player_TrailOption. While
