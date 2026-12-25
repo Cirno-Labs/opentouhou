@@ -344,10 +344,20 @@ static void M_String(M_READ *const read, char *const line)
     Array_Append(&translation->strings, entry);
 }
 
-static bool M_IsInsert(const TRANSLATION_EDIT_KIND kind)
+// Returns edit's block, or nullptr when its kind holds none.
+static TRANSLATION_COMMANDS *M_Block(TRANSLATION_EDIT *const edit)
 {
-    return kind == TRANSLATION_EDIT_INSERT_BEFORE
-        || kind == TRANSLATION_EDIT_INSERT_AFTER;
+    switch (edit->kind) {
+    case TRANSLATION_EDIT_REPLACE:
+        return &edit->replace.commands;
+    case TRANSLATION_EDIT_INSERT_BEFORE:
+    case TRANSLATION_EDIT_INSERT_AFTER:
+        return &edit->commands;
+    case TRANSLATION_EDIT_DELETE:
+    case TRANSLATION_EDIT_IMAGE:
+        break;
+    }
+    return nullptr;
 }
 
 static TRANSLATION_EDIT *M_AddEdit(
@@ -361,8 +371,9 @@ static TRANSLATION_EDIT *M_AddEdit(
     edit->key = M_Keep(translation, key);
     edit->source = read->where;
     edit->line = read->line;
-    if (M_IsInsert(kind)) {
-        Array_Create(&edit->commands, translation->allocator);
+    TRANSLATION_COMMANDS *const block = M_Block(edit);
+    if (block != nullptr) {
+        Array_Create(block, translation->allocator);
     }
     return edit;
 }
@@ -424,7 +435,8 @@ static void M_Edit(M_READ *const read, char *const word, char *const rest)
         }
         TRANSLATION_EDIT *const edit =
             M_AddEdit(read, TRANSLATION_EDIT_REPLACE, key);
-        edit->text = M_Keep(translation, text);
+        edit->replace.text = M_Keep(translation, text);
+        read->in_block = true;
         return;
     }
     TRANSLATION_EDIT_KIND kind;
@@ -523,7 +535,7 @@ static void M_Command(M_READ *const read, char *const word, char *const rest)
         }
         break;
     }
-    Array_Append(&edit->commands, command);
+    Array_Append(M_Block(edit), command);
 }
 
 static RESULT M_Directive(M_READ *const read, char *const word, char *rest)
@@ -688,8 +700,9 @@ void Translation_Free(TRANSLATION *const translation)
         TRANSLATION_FILE *const file = &translation->files.items[i];
         for (int32_t j = 0; j < file->edits.count; j++) {
             TRANSLATION_EDIT *const edit = &file->edits.items[j];
-            if (M_IsInsert(edit->kind)) {
-                Array_Free(&edit->commands);
+            TRANSLATION_COMMANDS *const block = M_Block(edit);
+            if (block != nullptr) {
+                Array_Free(block);
             }
         }
         Array_Free(&file->edits);

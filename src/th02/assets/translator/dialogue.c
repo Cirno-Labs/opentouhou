@@ -115,7 +115,7 @@ static RESULT M_EditBox(const M_EDIT *const edit, const uint8_t box)
                 edited.lines[edited.count++] = lines->lines[i];
             }
         } else if (line->kind == TRANSLATION_EDIT_REPLACE) {
-            MUST(M_AddText(edit, &edited, line->text, line));
+            MUST(M_AddText(edit, &edited, line->replace.text, line));
         }
         MUST(M_AddInserts(edit, &edited, key, TRANSLATION_EDIT_INSERT_AFTER));
     }

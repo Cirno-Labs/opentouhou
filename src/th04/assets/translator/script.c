@@ -154,7 +154,7 @@ RESULT TranslatorScript_Edit(
             const bool replaced =
                 line != nullptr && line->kind == TRANSLATION_EDIT_REPLACE;
             if (IS_OK(result) && replaced) {
-                result = M_AddText(&edit, line->text);
+                result = M_AddText(&edit, line->replace.text);
             }
         } else if (step == TRANSLATOR_STEP_END) {
             const char *const key = keys->items[keys->count - 1].text;

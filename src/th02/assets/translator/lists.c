@@ -96,7 +96,7 @@ static RESULT M_EditList(
                 out->lines[out->count++] = lines[i];
             }
         } else if (line->kind == TRANSLATION_EDIT_REPLACE) {
-            MUST(M_AddText(edit, out, line->text, line));
+            MUST(M_AddText(edit, out, line->replace.text, line));
         }
         MUST(M_AddInserts(edit, out, key, TRANSLATION_EDIT_INSERT_AFTER));
     }

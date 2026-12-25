@@ -183,6 +183,7 @@ TEST(sections_give_strings_and_edits)
         "TITLE=\\sTwo\\nlines \\# \\\\\r\n"
         "[OP\\_MUSIC.TXT]\n"
         "line 0.2    The title theme.\n"
+        "  color 3\n"
         "delete 3.4\n"
         "after 4\n"
         "  box\n"
@@ -210,7 +211,9 @@ TEST(sections_give_strings_and_edits)
     const TRANSLATION_EDIT *const edits = file->edits.items;
     CHECK(edits[0].kind == TRANSLATION_EDIT_REPLACE);
     CHECK_EQ_STR(edits[0].key, "0.2");
-    CHECK_EQ_STR(edits[0].text, "The title theme.");
+    CHECK_EQ_STR(edits[0].replace.text, "The title theme.");
+    CHECK_EQ_INT(edits[0].replace.commands.count, 1);
+    CHECK_EQ_INT(edits[0].replace.commands.items[0].number, 3);
     CHECK(edits[1].kind == TRANSLATION_EDIT_DELETE);
     CHECK(edits[2].kind == TRANSLATION_EDIT_INSERT_AFTER);
     CHECK_EQ_INT(edits[2].commands.count, 4);
@@ -278,9 +281,9 @@ TEST(includes_read_from_the_same_source)
     const TRANSLATION_FILE *const file =
         Translation_FindFile(c.translation, "op/x.txt");
     CHECK_EQ_INT(file->edits.count, 3);
-    CHECK_EQ_STR(file->edits.items[1].text, "low b");
-    CHECK_EQ_STR(TranslationFile_FindEdit(file, "0")->text, "high");
-    CHECK_EQ_STR(TranslationFile_FindEdit(file, "1")->text, "low b");
+    CHECK_EQ_STR(file->edits.items[1].replace.text, "low b");
+    CHECK_EQ_STR(TranslationFile_FindEdit(file, "0")->replace.text, "high");
+    CHECK_EQ_STR(TranslationFile_FindEdit(file, "1")->replace.text, "low b");
     M_End(&c);
 }
 
@@ -326,7 +329,7 @@ TEST(stacked_copies_let_the_last_line_win_and_inserts_add_up)
     insert = TranslationFile_NextInsert(file, "0", after, &cursor);
     CHECK_EQ_STR(insert->commands.items[0].text, "high added");
     CHECK(TranslationFile_NextInsert(file, "0", after, &cursor) == nullptr);
-    CHECK_EQ_STR(TranslationFile_FindEdit(file, "1")->text, "kept");
+    CHECK_EQ_STR(TranslationFile_FindEdit(file, "1")->replace.text, "kept");
     CHECK(TranslationFile_FindEdit(file, "2") == nullptr);
     char *const warnings = M_Warnings(&c);
     CHECK_EQ_STR(warnings, "");
