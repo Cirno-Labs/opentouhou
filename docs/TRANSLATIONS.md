@@ -111,6 +111,23 @@ values:
 A key with a dot is quoted, `"0.1" = "Hello"`; a key of one number may
 stand bare, `4 = "Hello"`.
 
+A file whose units are lines of numbered entries, such as the music
+room's comments, may give each entry a table of its own instead: in
+`[N]`, `title` is line `N.0` and `rows.M` is line `N.M`, and each takes
+what `[lines]` takes. These two files say the same:
+
+```toml
+[3]
+title = "No.4  <Bad Apple!!>"
+rows.2 = " <FM version>"
+```
+
+```toml
+[lines]
+"3.0" = "No.4  <Bad Apple!!>"
+"3.2" = " <FM version>"
+```
+
 A block is a string, or a list of strings and commands:
 
 - a string adds its text. In a script, write `\n` in it to break the
@@ -170,12 +187,19 @@ is kept as its text. A game that reads such a file names it in its
 
 `strings.toml` holds the game's own text, such as the labels of its
 menus: one key per string. The keys are the `STRING` ids in
-`src/thNN/strings.h`, which also holds each default text:
+`src/thNN/strings.h`, in any case; that file also holds each default
+text. A table groups the ids that share a first word: its name and each
+key in it, joined by `_`, make the id. Tables go one level deep:
 
 ```toml
-MUSIC_ROOM_TRACK_12 = "Until the Moment I Fall"
-MUSIC_ROOM_TRACK_10 = "   Angel Legend"
+pause = "Pause"
+
+[music]
+room_track_10 = "   Angel Legend"
+room_track_12 = "Until the Moment I Fall"
 ```
+
+gives `PAUSE`, `MUSIC_ROOM_TRACK_10` and `MUSIC_ROOM_TRACK_12`.
 
 A key that the game lacks, or a text that takes other printf
 arguments than the default text (`%d`, `%s` and the like), is skipped
@@ -221,22 +245,23 @@ blank space as wide as a kanji, with a warning.
 
 ## Example
 
-These files translate a little of th04. The music room key is
-`<track>.<line>`, the dialogue key `<box>.<line>` and the ending key
-the number of a span.
+These files translate a little of th04. The music room takes a table
+per track, the dialogue key is `<box>.<line>` and the ending key the
+number of a span.
 
 `strings.toml`:
 
 ```toml
-MAIN_MENU_HELP_START = "Start the game"
+[main]
+menu_help_start = "Start the game"
 ```
 
 `text/_music.toml`:
 
 ```toml
-[lines]
-"0.1" = "A cheerful tune for the title screen."
-"0.5" = false
+[0]
+rows.1 = "A cheerful tune for the title screen."
+rows.5 = false
 ```
 
 `msg/_DM00.toml`:

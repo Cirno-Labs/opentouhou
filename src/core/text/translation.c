@@ -263,11 +263,16 @@ static bool M_InArray(const M_READ *const read, const TOML_VALUE *const value)
     return true;
 }
 
-// Reads value, a line of strings.toml.
+// Reads value, a line of strings.toml: a key, alone or in a table of its
+// family, whose name and the key joined by '_' make the string's id.
 static void M_String(M_READ *const read, const TOML_VALUE *const value)
 {
-    if (value->depth != 1 || value->item >= 0) {
-        M_Warn(read, value, "a key in a table or a list");
+    if (value->item >= 0) {
+        M_Warn(read, value, "a list, which this file does not take");
+        return;
+    }
+    if (value->depth > 2) {
+        M_Warn(read, value, "a key more than one table deep");
         return;
     }
     if (value->type != TOML_STRING) {
@@ -275,8 +280,11 @@ static void M_String(M_READ *const read, const TOML_VALUE *const value)
         return;
     }
     TRANSLATION *const translation = read->load->translation;
+    char *const key = value->depth == 2
+        ? Str_Format("%s_%s", value->parts[0], value->parts[1])
+        : Str_Dup(value->parts[0]);
     const M_STRING entry = {
-        .key = M_Keep(translation, value->parts[0]),
+        .key = M_KeepFreed(translation, key),
         .text = M_Keep(translation, value->string),
         .source = read->where,
         .line = value->line,
@@ -441,21 +449,52 @@ static void M_Command(M_READ *const read, const TOML_VALUE *const value)
     Array_Append(M_Block(M_Edit(read, read->edit)), command);
 }
 
+// Reads into numbers the unit and line that value, in the table of unit
+// N, names: line 0 for its title, line M for rows.M. Returns false when
+// value's key, of key_depth parts, names neither.
+static bool M_UnitLine(
+    const TOML_VALUE *const value, const int32_t key_depth,
+    int32_t *const numbers)
+{
+    const char *const *const parts = value->parts;
+    numbers[1] = 0;
+    if (key_depth == 2) {
+        return strcmp(parts[1], "title") == 0;
+    }
+    return key_depth == 3 && strcmp(parts[1], "rows") == 0
+        && Translation_ParseKey(parts[2], 1, &numbers[1]);
+}
+
+// Returns the key of the unit that value edits: "N.M" for line, the unit
+// and line of a unit's table, or its key after the table's name when line
+// is nullptr.
+static const char *M_LineKey(
+    M_READ *const read, const TOML_VALUE *const value,
+    const int32_t *const line)
+{
+    if (line == nullptr) {
+        return M_Key(read, value, 1);
+    }
+    char *const key = Str_Format("%d.%d", line[0], line[1]);
+    return M_KeepFreed(read->load->translation, key);
+}
+
 // Reads value, a line of a text file: under [lines], a string that
 // replaces the unit, false that deletes it, or a block whose first string
 // replaces it and whose other elements follow; under [before] or [after],
-// a block, or a string as a block of one text.
+// a block, or a string as a block of one text. Under [N], the table of
+// unit N, title and rows.M are lines N.0 and N.M as under [lines].
 static void M_TextLine(M_READ *const read, const TOML_VALUE *const value)
 {
     const char *const table = value->parts[0];
-    TRANSLATION_EDIT_KIND kind;
-    if (strcmp(table, "lines") == 0) {
-        kind = TRANSLATION_EDIT_REPLACE;
-    } else if (strcmp(table, "before") == 0) {
+    TRANSLATION_EDIT_KIND kind = TRANSLATION_EDIT_REPLACE;
+    int32_t numbers[2];
+    const bool unit = Translation_ParseKey(table, 1, &numbers[0]);
+    if (strcmp(table, "before") == 0) {
         kind = TRANSLATION_EDIT_INSERT_BEFORE;
     } else if (strcmp(table, "after") == 0) {
         kind = TRANSLATION_EDIT_INSERT_AFTER;
-    } else {
+    } else if (!unit && strcmp(table, "lines") != 0) {
         M_Warn(read, value, "a table that the format lacks");
         return;
     }
@@ -465,11 +504,16 @@ static void M_TextLine(M_READ *const read, const TOML_VALUE *const value)
         M_Warn(read, value, "no key");
         return;
     }
+    if (unit && !M_UnitLine(value, key_depth, numbers)) {
+        M_Warn(read, value, "a key that a unit's table lacks");
+        return;
+    }
+    const int32_t *const line = unit ? numbers : nullptr;
     if (value->item >= 0) {
         if (!M_InArray(read, value)) {
             read->array = value;
-            read->edit = M_AddEdit(
-                read, read->section, kind, M_Key(read, value, 1), value);
+            const char *const key = M_LineKey(read, value, line);
+            read->edit = M_AddEdit(read, read->section, kind, key, value);
             if (kind == TRANSLATION_EDIT_REPLACE) {
                 M_Edit(read, read->edit)->replace.text = "";
                 if (value->item == 0 && value->depth == value->item_depth
@@ -484,18 +528,17 @@ static void M_TextLine(M_READ *const read, const TOML_VALUE *const value)
         return;
     }
     read->array = nullptr;
-    const bool is_false = value->type == TOML_BOOLEAN && !value->boolean;
-    if (kind == TRANSLATION_EDIT_REPLACE && is_false) {
-        M_AddEdit(
-            read, read->section, TRANSLATION_EDIT_DELETE, M_Key(read, value, 1),
-            value);
-        return;
-    }
-    if (value->type != TOML_STRING) {
+    const bool deletes = kind == TRANSLATION_EDIT_REPLACE
+        && value->type == TOML_BOOLEAN && !value->boolean;
+    if (!deletes && value->type != TOML_STRING) {
         M_Warn(read, value, "a line that is not a string, false or a list");
         return;
     }
-    const char *const key = M_Key(read, value, 1);
+    const char *const key = M_LineKey(read, value, line);
+    if (deletes) {
+        M_AddEdit(read, read->section, TRANSLATION_EDIT_DELETE, key, value);
+        return;
+    }
     const char *const text = M_Keep(read->load->translation, value->string);
     const int32_t edit = M_AddEdit(read, read->section, kind, key, value);
     if (kind == TRANSLATION_EDIT_REPLACE) {
@@ -697,12 +740,12 @@ const TRANSLATION_FILE *Translation_FindFile(
     return &section->file;
 }
 
-// Returns the position of key in keys, or -1.
+// Returns the position of key in keys, in any case, or -1.
 static int32_t M_FindKey(
     const char *const *const keys, const int32_t count, const char *const key)
 {
     for (int32_t i = 0; i < count; i++) {
-        if (strcmp(keys[i], key) == 0) {
+        if (Str_EqualIgnoreCase(keys[i], key)) {
             return i;
         }
     }
