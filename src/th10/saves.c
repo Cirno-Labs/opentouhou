@@ -46,7 +46,6 @@ typedef struct {
     SCORE_FILE score;
     SAVED_REPLAY replays[SAVED_REPLAY_SLOT_COUNT];
     bool scan_requested;
-    uint32_t date;
 } M_SAVES;
 
 static const CRYPT_KEY m_Key = { 0xac, 0x35, 0x10, 0 };
@@ -573,16 +572,6 @@ void Saves_ScanReplays(void)
         m_Saves.scan_requested = false;
         M_ScanReplays();
     }
-}
-
-void Saves_SetDate(const uint32_t date)
-{
-    m_Saves.date = date;
-}
-
-uint32_t Saves_GetDate(void)
-{
-    return m_Saves.date;
 }
 
 const SAVED_REPLAY *Saves_GetSlot(const int32_t slot)

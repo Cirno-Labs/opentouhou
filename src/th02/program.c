@@ -129,7 +129,7 @@ static void M_PrepareInput(void *const input)
     }
     if (raw->date == 0) {
         raw->date = 19000101;
-        const time_t now = time(nullptr);
+        const time_t now = (time_t)Host_GetDate();
         const struct tm *const local = localtime(&now);
         if (local != nullptr) {
             raw->date = (uint32_t)(local->tm_year + 1900) * 10000

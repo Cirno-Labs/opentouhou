@@ -303,7 +303,7 @@ static void M_DrawSaveName(void)
     }
     const VEC3 grid_pos = { M_GRID_X, M_GRID_Y, 0.0f };
     M_DrawName((VEC3) { M_SAVE_NAME_X, y, 0.0f }, grid_pos);
-    const time_t date = Saves_GetDate();
+    const time_t date = board->date;
     const struct tm *const local = localtime(&date);
     Ascii_AddFormat(
         (VEC3) { M_SLOTS_X, y, 0.0f }, g_Strings[STRING_REPLAY_SAVE_CURSOR],
@@ -354,7 +354,7 @@ static void M_DrawTitleName(void)
         const float settled = M_TITLE_SLOTS_Y + (float)slot * M_SLOT_HEIGHT;
         pos.y += left * (settled - M_TITLE_NAME_Y) * 0.1f;
     }
-    const time_t date = Saves_GetDate();
+    const time_t date = board->date;
     const struct tm *const local = localtime(&date);
     const int32_t cleared = STRING_STAGE_SHORT_ALL - STRING_STAGE_SHORT_TEST;
     Ascii_AddFormat(

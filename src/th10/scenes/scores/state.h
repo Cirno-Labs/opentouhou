@@ -83,6 +83,7 @@ typedef struct {
     // clear.
     bool over_title;
     SCORES_WRAP slot; // the numbered replay slot under the cursor
+    uint32_t date; // seconds since 1970, as the slot was chosen
 } SCORES_BOARD;
 
 extern const SCORES_BOARD *const g_ScoresBoard;
