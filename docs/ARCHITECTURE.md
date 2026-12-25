@@ -246,6 +246,9 @@ pc98/scene_strategy
 pc98/vsync    the 24 kHz-mode VSync cadence on the host clock
 pc98/present  the graphics layer under the text layer, drawn to the
               screen
+pc98/translator
+              a translation's image edits pasted onto Pi pictures,
+              BFNT sprites and CDG sprites
 pc98/zun      master.lib and ZUN code the games share: 16-bit math,
               random numbers and the ring of their bytes, Pi images,
               BFNT sprites, PF archives, the logo, the palette and its
