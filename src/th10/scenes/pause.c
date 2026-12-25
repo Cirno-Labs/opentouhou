@@ -1,6 +1,7 @@
 #include "th10/scenes/pause.h"
 
 #include "th10/anm.h"
+#include "th10/ascii.h"
 #include "th10/buttons.h"
 #include "th10/game_time.h"
 #include "th10/gui.h"
@@ -12,7 +13,10 @@
 
 #include <string.h>
 
-#define M_CALC_PRIORITY 1
+// Is the original's menu task's (0x00422A90), which also runs the game
+// over: after the scene element, so that what the menu asks for applies
+// as the next calc begins.
+#define M_CALC_PRIORITY 9
 #define M_LAYER 15 // of the menu's sprites
 #define M_BACKGROUND_SCRIPT 121 // the menu's background in front.anm
 #define M_QUIT_CHILD 116 // the background's child that confirms a return
@@ -56,6 +60,7 @@ typedef struct {
     int32_t answer; // an M_ANSWER
     int32_t entry_count;
     ANM_ID background;
+    ANM_ID capture;
     float game_speed; // which the game takes again as it resumes
 } M_PAUSE;
 
@@ -101,10 +106,21 @@ static int32_t M_MoveCursor(
     return moved;
 }
 
+// Sends the background and the capture their close interrupt, as the
+// original does (0x00409E50): they fade out on their own, over the scene
+// that comes next, rather than going at once.
+static void M_FadeOut(void)
+{
+    Anm_Interrupt(m_Pause.background, M_CLOSE_INTERRUPT);
+    Anm_Interrupt(m_Pause.capture, M_CLOSE_INTERRUPT);
+    m_Pause.background = 0;
+    m_Pause.capture = 0;
+}
+
 static void M_Close(const int32_t entry)
 {
     m_Pause.entry = entry;
-    Anm_Interrupt(m_Pause.background, M_CLOSE_INTERRUPT);
+    M_FadeOut();
     M_SetPhase(M_CLOSING);
 }
 
@@ -145,6 +161,10 @@ static void M_UpdateMenu(void)
     if (Buttons_IsPressed(BUTTONS_MASK_retry)) {
         Sound_PlayEffect(SOUND_EFFECT_OK);
         M_InterruptChild(M_RETRY_CHILD, M_CHOSEN_INTERRUPT);
+        // The original fades the capture out at once here, and the
+        // background only as it leaves.
+        Anm_Interrupt(m_Pause.capture, M_CLOSE_INTERRUPT);
+        m_Pause.capture = 0;
         m_Pause.entry = M_RETRY;
         M_SetPhase(M_CLOSING);
     }
@@ -202,7 +222,7 @@ static void M_UpdateAnswer(void)
 // Leaves the menu for its entry.
 static void M_Leave(void)
 {
-    Anm_Remove(&m_Pause.background);
+    M_FadeOut();
     switch (m_Pause.entry) {
     case M_RETRY:
         Scene_NotifyWith(
@@ -223,6 +243,7 @@ static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Pause, 0, sizeof(m_Pause));
     m_Pause.entry_count = g_Session->run.in_replay ? 2 : 3;
+    m_Pause.capture = Ascii_StartCapture(M_LAYER);
     m_Pause.background = Anm_Spawn(
         ANM_SPAWN_SECONDARY_BACK, GUI_SLOT, M_BACKGROUND_SCRIPT, M_LAYER);
     Anm_Interrupt(m_Pause.background, 3);
@@ -266,6 +287,7 @@ static CHAIN_STATUS M_Update(void)
 static void M_End(const SCENE to)
 {
     Anm_Remove(&m_Pause.background);
+    Anm_Remove(&m_Pause.capture);
 }
 
 const SCENE_STRATEGY g_ScenePause = {

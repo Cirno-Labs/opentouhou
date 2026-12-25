@@ -100,3 +100,7 @@ void Ascii_AddFormatSmall(VEC3 pos, const char *format, ...);
 // Queues text at pos on the late queue, which has no small font and no
 // shadow.
 void Ascii_AddLateString(VEC3 pos, const char *text);
+
+// Spawns capture.anm's sprite at layer and copies the play area into it,
+// which keeps the frozen stage behind the pause and the game over menus.
+ANM_ID Ascii_StartCapture(int32_t layer);
