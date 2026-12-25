@@ -42,8 +42,6 @@ static RESULT M_UnpackTable(
     return OK;
 }
 
-// Returns the key of the file kind that data starts with, or nullptr when
-// data is not encrypted.
 static const CRYPT_KEY *M_FindFileKey(
     const PBGZ_FILE_KEYS *const keys, const uint8_t *const data,
     const size_t size)

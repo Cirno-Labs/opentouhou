@@ -17,10 +17,8 @@
 #define M_NAME_ALIGN 4
 
 static const CRYPT_KEY m_HeaderKey = { 0x1b, 0x37, M_HEADER_SIZE, 16 };
-// Covers the whole table, whatever its size.
 static const CRYPT_KEY m_TableKey = { 0x3e, 0x9b, 128, INT32_MAX };
 
-// Holds where the stored data of an entry lies and which key it takes.
 typedef struct {
     uint32_t data_offset;
     uint32_t data_size;
@@ -35,7 +33,6 @@ typedef struct {
 
 typedef ARRAY(M_ENTRY) M_ENTRY_ARRAY;
 
-// Returns the index of the key of the entry named by length bytes of name.
 static uint8_t M_FindKey(const uint8_t *const name, const size_t length)
 {
     uint8_t sum = 0;
@@ -73,7 +70,6 @@ static RESULT M_ReadEntries(
         uint32_t size = 0;
         Reader_Read(table, &data_offset);
         Reader_Read(table, &size);
-        // Skips a value that the original never reads.
         Reader_Skip(table, 4);
         if (Reader_Failed(table)) {
             Mem_Free(name);
@@ -122,8 +118,6 @@ static RESULT M_AddEntries(
     return result;
 }
 
-// Returns the size bytes at offset of archive, which Mem_Free releases, or
-// nullptr when they run past its end.
 static uint8_t *M_ReadStored(
     READER *const archive, const uint32_t offset, const uint32_t size)
 {
@@ -137,8 +131,6 @@ static uint8_t *M_ReadStored(
     return stored;
 }
 
-// Unpacks the stored bytes of encrypted, decrypted with key, into out,
-// which holds exactly size bytes.
 static RESULT M_Unpack(
     const uint8_t *const encrypted, const size_t stored_size,
     const CRYPT_KEY *const key, uint8_t *const out, const size_t size)

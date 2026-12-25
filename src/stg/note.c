@@ -17,7 +17,6 @@
 #define M_TICKS_PER_SECOND 60u
 #define M_FACE_SIZE 64
 #define M_MAX_OUTLINE_RADIUS 15
-// Holds the height of the System font, which GDI draws without a font.
 #define M_DEFAULT_FONT_HEIGHT 16
 #define M_MAX_FONT_HEIGHT 4096
 #define M_BOLD_WEIGHT 700
@@ -53,9 +52,6 @@ static uint32_t m_Ticks; // since the shown note started to fade in
 
 const char *const g_NoteVAligns[] = { "top", "center", "bottom", nullptr };
 
-// Copies the argument of a font rule at text into arg: up to a space, or
-// between single quotes. Returns
-// text advanced to the next argument.
 static const char *M_ReadArg(
     const char *text, char *const arg, const size_t arg_size)
 {
@@ -87,8 +83,6 @@ static int32_t M_ReadNumber(const char *const arg)
     return (int32_t)value;
 }
 
-// Opens the font of the font rule, or of no rule. A positive height is a
-// cell height, as in GDI; a negative one is taken as a cell height too.
 static RESULT M_LoadFont(const char *const rule)
 {
     char face[M_FACE_SIZE] = "";
@@ -157,10 +151,6 @@ static size_t M_SkipWord(const char *const text, size_t at, const size_t end)
     return at;
 }
 
-// Breaks the paragraph from start to end into lines at spaces, as GDI's
-// DrawText does with DT_WORDBREAK but for its breaks between Japanese
-// characters: each line takes as many words as fit in the region width,
-// and at least one. The spaces at a break belong to no line.
 static RESULT M_BreakParagraph(
     const char *const text, size_t start, const size_t end,
     M_LINE_ARRAY *const lines)
@@ -204,9 +194,6 @@ static RESULT M_BreakLines(const M_NOTE *const note, M_LINE_ARRAY *const lines)
     }
 }
 
-// Copies the coverage of the glyphs of line to coverage, a width-wide
-// buffer, at x, y. The glyphs are clipped to the text, which ends at
-// right and bottom.
 static RESULT M_RenderLine(
     const M_NOTE *const note, const M_LINE *const line, uint8_t *const coverage,
     const int32_t width, const int32_t right, const int32_t bottom,
@@ -238,9 +225,6 @@ static RESULT M_RenderLine(
     return OK;
 }
 
-// Turns coverage into the note's pixels: the color is
-// the coverage of white text on black, and the alpha is the largest
-// coverage within the outline radius.
 static void M_Outline(const uint8_t *const coverage, IMAGE *const image)
 {
     const int32_t radius = m_Config.outline_radius;
@@ -331,7 +315,6 @@ static void M_DrawNote(const M_NOTE *const note, const uint32_t age)
     if (texture_height > height) {
         const float ms_per_byte = 1000.0f / m_Config.read_speed;
         const uint32_t read_ms = (uint32_t)(ms_per_byte * (float)note->size);
-        // Divides the time per row as integers.
         const float ms_per_row = (float)(read_ms / (uint32_t)texture_height);
         float scroll = 0.0f;
         if (ms_per_row > 0.0f) {
@@ -391,7 +374,6 @@ void Note_Init(const NOTE_CONFIG *const config, const char *const font)
     const char *const rule =
         m_Config.font_rule[0] != '\0' ? m_Config.font_rule : nullptr;
     if (fits) {
-        // Opening the text font has warned of a missing font.
         m_Enabled = Result_Log(M_LoadFont(rule), LOG_LEVEL_INFO);
     }
     Array_Create(&m_Notes, &g_HeapAllocator);

@@ -3,9 +3,6 @@
 #include <math.h>
 #include <string.h>
 
-// Finds chunk id among the chunks at start. The search stops when the
-// sizes of the chunks passed add up to limit exactly. Otherwise limit wraps
-// below zero, and the search runs on to the end of the file.
 static bool M_FindChunk(
     READER *const reader, const size_t start, uint32_t limit,
     const char *const id)

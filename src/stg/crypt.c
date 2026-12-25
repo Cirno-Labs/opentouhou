@@ -4,10 +4,6 @@
 
 #include <string.h>
 
-// Moves one block of block_size bytes between plain order and the
-// cipher's order, xoring each byte with the growing key. The cipher order
-// takes the bytes at block_size - 1, block_size - 3, ... first, then those
-// at block_size - 2, block_size - 4, ...
 static void M_ShuffleBlock(
     const uint8_t *const in, uint8_t *const out, const int32_t block_size,
     uint8_t *const key, const uint8_t step, const bool decrypt)

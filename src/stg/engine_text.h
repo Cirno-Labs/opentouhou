@@ -4,14 +4,11 @@
 
 #include <stdint.h>
 
-// Declares the text that replaces a game's original text in its engine
-// config (core/engine_file.h), for the games with spell cards, stages and
-// a music room, and reads it.
+// Declares the text that replaces a game's spell card, stage and music room
+// text in its engine config (core/engine_file.h).
 
 // Example:
-//
 // typedef ENGINE_TEXT(64, 7) ENGINE_CONFIG_TEXT;
-//
 // static const ENGINE_FILE_TEXT m_Texts[] = {
 //     ENGINE_TEXT_FILE_TEXTS(ENGINE_CONFIG, text),
 // };
@@ -19,25 +16,20 @@
 // const char *name = EngineText_Get(
 //     config.text.spell_names, 64, card, original);
 
-// Holds the number of music room tunes whose text the engine config can
-// replace, and of the lines of a spell card's comment and of a tune's
-// comment.
+// Hold the number of tunes whose text the config can replace, and the
+// number of lines in a spell card's comment and in a tune's comment.
 #define ENGINE_TEXT_TUNE_COUNT 32
 #define ENGINE_TEXT_SPELL_COMMENT_LINES 2
 #define ENGINE_TEXT_COMMENT_ROWS 8
 
-// Holds "font" and the text that replaces the original's, in the markup
-// of core/text/render.h, for a game with spell_count_ spell cards and
-// stage_count_ stages. An entry is nullptr where the original's text
-// stays.
+// Holds "font", the family of the text font, and the text that replaces
+// the original's, in the markup of core/text/render.h, for a game with
+// spell_count_ spell cards and stage_count_ stages. An entry is nullptr
+// where the original's text stays.
 //
-// - font: "font", the family of the text font
-// - spell_names, spell_owners: "spell_names" and "spell_owners" "<card>",
-//   from 0
-// - spell_comments: "spell_comments" "<card>", an array of lines
-// - stage_names: "stage_names" "<stage>", from 1
-// - music_titles: "music_titles" "<tune>", from 0
-// - music_comments: "music_comments" "<tune>", an array of rows
+// Each array holds the entries of the key of the same name, indexed by
+// card, stage or tune. Cards and tunes count from 0, and stages from 1.
+// spell_comments and music_comments hold an array of lines per entry.
 #define ENGINE_TEXT(spell_count_, stage_count_)                                \
     struct {                                                                   \
         const char *font;                                                      \
@@ -61,14 +53,14 @@
         ENGINE_FILE_INDEXED(type_, "music_titles", field_.music_titles),       \
         ENGINE_FILE_LINES(type_, "music_comments", field_.music_comments)
 
-// Returns entry index of the count entries, or original where index is out
-// of range or the entry is nullptr.
+// Returns entry index of the count entries. Returns original when index is
+// out of range or the entry is nullptr.
 const char *EngineText_Get(
     const char *const *entries, int32_t count, int32_t index,
     const char *original);
 
-// Returns line line of entry index of the count entries of lines lines
-// each, or original where index or line is out of range or the line is
+// Returns line line of entry index, for entries of lines lines each.
+// Returns original when index or line is out of range or the line is
 // nullptr.
 const char *EngineText_GetLine(
     const char *const *entries, int32_t count, int32_t lines, int32_t index,

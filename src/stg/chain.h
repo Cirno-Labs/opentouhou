@@ -4,8 +4,8 @@
 
 #include <stdint.h>
 
-// Runs the games' per-frame update and draw callbacks in priority order,
-// letting elements add, remove or reorder themselves mid-run.
+// Runs the per-frame update and draw callbacks in priority order. Elements
+// may add, remove or reorder themselves mid-run.
 
 // Tells the update chain what to do after a callback.
 
@@ -28,8 +28,10 @@ typedef enum {
 
 typedef struct CHAIN_ELEM {
     CHAIN_STATUS (*callback)(void *arg);
+
     // Called when the element is added. A failure is returned by the add.
     RESULT (*added)(void *arg);
+
     // Called once when the element is removed.
     void (*deleted)(void *arg);
     void *arg;
@@ -41,21 +43,21 @@ typedef struct CHAIN_ELEM {
 // Raised after each calc pass, including before a restart; data is nullptr.
 #define CHAIN_EVENT_CALC_END "chain/calc_end"
 
-// The game has one update chain and one draw chain. Each lists elements
-// by priority, lower first; by default, an element added at an existing
-// priority runs after the elements already there.
+// The game has one update chain and one draw chain, each ordered by
+// priority, lower first. By default, a new element runs after the elements
+// already at its priority.
 
-// Picks how the chains order their elements. The zero value is the
-// default order.
+// Picks how the chains order their elements. The zero value is the default.
 typedef struct {
     // Adds an element ahead of the elements already at its priority.
     bool add_ahead;
+
     // Calls added before the element is linked in.
     bool added_first;
-    // Reads the element that follows the running one before its callback
-    // runs: an element that the callback adds right after the running one
-    // waits for the next run, and the run goes on past a running element
-    // that removes itself.
+
+    // Reads the next element before the callback runs. An element added
+    // right after the running one then waits for the next run, and the
+    // running element can remove itself.
     bool next_first;
 } CHAIN_ORDER;
 
@@ -82,5 +84,5 @@ CHAIN_RUN Chain_RunCalc(void);
 // Runs the draw chain. CHAIN_RESTART counts as CHAIN_CONTINUE there.
 void Chain_RunDraw(void);
 
-// Removes every element: the update chain's first, in order.
+// Removes every element, those of the update chain first.
 void Chain_Shutdown(void);

@@ -4,11 +4,8 @@
 
 #include <string.h>
 
-// Bounds the stack: the bottom scene, one pushed over it and a menu over
-// that.
 #define M_DEPTH 3
 
-// Holds a scene on the stack and the elements that run it.
 typedef struct {
     const SCENE_STRATEGY *strategy;
     SCENE from;
@@ -23,8 +20,6 @@ typedef struct {
 static M_RUNNING m_Stack[M_DEPTH];
 static int32_t m_Depth;
 
-// Removes a scene that ended in its own update as the update returns, so
-// that the calc goes on past it.
 static CHAIN_STATUS M_Update(void *const arg)
 {
     M_RUNNING *const running = arg;

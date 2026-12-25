@@ -7,30 +7,23 @@
 // Reads ZUN's PBGZ archives, PBG4 with ciphers on top, as an
 // ARCHIVE_FORMAT.
 
-// The header is the magic and PBG4's three values, encrypted with
-// stg/crypt and offset by constants; the table is encrypted, then
-// LZSS-packed PBG4 records (Pbg4_AddEntries). Lookup, names and open
-// checks are PBG4's. An entry whose unpacked data starts with "edz" and
-// the letter of one of the game's PBGZ_FILE_KEYS has the rest encrypted
-// with that letter's key; it reads as the decrypted rest and 4 zero bytes,
-// so its size stays the table's.
+// Lookup, names and open checks work as in PBG4. An entry that starts with
+// "edz" and the letter of one of the game's PBGZ_FILE_KEYS reads decrypted
+// with the key of that letter, followed by 4 zero bytes, so that its size
+// stays the one in the table.
 //
 // Example:
 // static const PBGZ_FILE_KEYS m_FileKeys = { ... };
 // static const ARCHIVE_FORMAT m_Format = PBGZ_FORMAT(&m_FileKeys);
-// READER file;
-// MUST(Vfs_Open(vfs, "th08.dat", VFS_STREAM, &file));
-// ARCHIVE *archive;
-// MUST(Archive_Open(&m_Format, &file, &g_HeapAllocator, &archive));
-// Vfs_MountSource(vfs, "", Archive_ToSource(archive, ""), 11);
+// Then open and mount it as the PBG3 example in stg/archive/pbg3.h does.
 
 #define PBGZ_FILE_KEY_COUNT 8
 
-// Holds the key of each kind of encrypted entry, by the letter after its
-// "edz". The letters and the keys are the game's own.
+// The game's key for each letter after an entry's "edz".
 typedef struct {
     struct {
         char letter;
+
         CRYPT_KEY key;
     } kinds[PBGZ_FILE_KEY_COUNT];
 } PBGZ_FILE_KEYS;
@@ -48,7 +41,7 @@ typedef struct {
 // Reads the table of a PBGZ archive, as PBGZ_FORMAT's read_table.
 RESULT Pbgz_ReadTable(READER *archive, ARCHIVE_TABLE *table);
 
-// Reads an entry and decrypts it with the PBGZ_FILE_KEYS in keys, as
+// Reads an entry of a PBGZ archive into out, decrypting it with keys, as
 // PBGZ_FORMAT's read_entry.
 RESULT Pbgz_ReadEntry(
     READER *archive, const void *keys, const void *data, uint8_t *out,

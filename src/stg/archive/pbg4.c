@@ -10,7 +10,6 @@
 
 #define M_MAGIC 0x34474250u
 
-// Holds where the packed data of an entry lies.
 typedef struct {
     uint32_t data_offset;
     uint32_t data_size;
@@ -48,7 +47,6 @@ static RESULT M_ReadEntries(
         uint32_t decoded_size;
         Reader_Read(table, &data_offset);
         Reader_Read(table, &decoded_size);
-        // Skips the checksum, which the original never checks.
         Reader_Skip(table, 4);
         if (Reader_Failed(table)) {
             Mem_Free(name);

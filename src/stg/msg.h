@@ -6,9 +6,8 @@
 
 #include <stdint.h>
 
-// Reads and writes MSG dialogue scripts (data/msg*.dat): a script count,
-// the offset of each script, then the instructions of each script, each
-// its frame (u16), its opcode (u8), its argument size (u8) and its arguments.
+// Reads and writes MSG dialogue scripts (data/msg*.dat). A file holds the
+// offset of each script, then the instructions of each script.
 
 #define MSG_SIDE_COUNT 2 // the player and the boss
 #define MSG_LINE_COUNT 2
@@ -40,22 +39,31 @@ typedef enum {
     MSG_OP_START_CHOICE = 22, // starts the script of the picked choice
 } MSG_OP;
 
-// Holds one dialogue instruction. Opcodes 1, 2, 3, 5 and 8 use who: 0 is
-// the player and 1 the boss, and opcode 5 takes 2 and 3 for the lines.
-// index is the script or sprite of opcodes 1 and 2, the line of opcodes 3
-// and 8, and the interrupt of opcode 5. value holds the argument of
-// opcodes 4, 7, 13, 18 and 21. Opcodes 15 and 17 put the speaker in who
-// and the sprites in sprites, opcode 17 only sprites[0]. removes_note marks a
-// text that started with MSG_REMOVES_NOTE, which Msg_Load strips: the drawing
-// code hides a shown translator note at that line.
+// Holds one dialogue instruction.
 typedef struct {
     int32_t time;
     uint8_t opcode;
+
+    // Holds the side for opcodes 1, 2, 3, 5 and 8: 0 is the player and 1
+    // the boss. Opcode 5 also takes 2 and 3 for the lines. Opcodes 15 and
+    // 17 put the speaker here.
     int16_t who;
+
+    // Holds the script or sprite of opcodes 1 and 2, the line of opcodes 3
+    // and 8, or the interrupt of opcode 5.
     int16_t index;
+
+    // The argument of opcodes 4, 7, 13, 18 and 21.
     int32_t value;
+
+    // The sprites of opcode 15, or only sprites[0] for opcode 17.
     int32_t sprites[MSG_PORTRAIT_COUNT];
-    char *text; // the text of a line or nameplate instruction, in UTF-8
+
+    // The text of a line or nameplate instruction, in UTF-8.
+    char *text;
+
+    // Set when the text started with MSG_REMOVES_NOTE, which hides a shown
+    // translator note.
     bool removes_note;
 } MSG_INSTR;
 
@@ -76,27 +84,28 @@ typedef struct {
 typedef struct {
     uint8_t last_op;
     int32_t song_count;
-    bool song_stops; // a song of -1 stops the music
-    int32_t side_count; // the portraits
-    int32_t interrupt_count; // the portraits, then the lines
-    uint8_t text_key; // each byte of a text is stored xor this
+
+    // Whether a song of -1 stops the music.
+    bool song_stops;
+
+    int32_t side_count;
+
+    // The portraits, then the lines.
+    int32_t interrupt_count;
+
+    // Each byte of a text is stored xored with this.
+    uint8_t text_key;
 } MSG_LIMITS;
 
 // Reads a dialogue file into out. Each script runs to its first opcode 0,
-// 10 or 11. A header or an instruction past the file, fewer argument bytes
-// than the opcode reads, an opcode above limits->last_op, a text without
-// its NUL or not in CP932, and a side, a line or a song out of range fail
-// and leave out empty. A text that fills 255 bytes of arguments without a
-// NUL is longer than its argument size can tell: it runs on to its NUL, and
-// the next instruction starts there.
+// 10 or 11. A malformed file or a value out of range fails the read and
+// leaves out empty. A text that fills 255 argument bytes without a NUL runs
+// on to its NUL.
 RESULT Msg_Load(READER *reader, const MSG_LIMITS *limits, MSG_FILE *out);
 
-// Writes file as Msg_Load reads it with limits, of which only text_key
-// counts: each text in UTF-8, after MSG_REMOVES_NOTE when removes_note
-// marks it. Msg_Load fills MSG_INSTR, and the games read only that, so the
-// bytes it skips are dropped: the padding after the one-byte arguments of
-// opcodes 5, 13 and 18, the argument of opcode 9 and the bytes after a
-// text's NUL. In the retail files of th06, th07 and th08 all of them are 0.
+// Writes file in the format that Msg_Load reads with limits, of which only
+// text_key counts. The bytes that Msg_Load skips are dropped; the retail
+// files hold 0 there.
 void Msg_Write(const MSG_FILE *file, const MSG_LIMITS *limits, WRITER *writer);
 
 void Msg_Free(MSG_FILE *file);

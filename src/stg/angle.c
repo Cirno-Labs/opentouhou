@@ -3,8 +3,7 @@
 #include "core/math/common.h"
 #include "core/math/x87.h"
 
-// The turns after which the loops of Angle_AddNormalize, and of
-// Angle_AddNormalizeWide, stop: the original's test is turns++ > limit.
+// The original's test is turns++ > limit.
 #define M_TURN_LIMIT 16
 #define M_WIDE_TURN_LIMIT 32
 
