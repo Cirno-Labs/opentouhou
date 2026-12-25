@@ -20,6 +20,19 @@ static bool M_IsGlyph(const void *const command)
     return kind == CUT_TEXT || kind == CUT_GAIJI;
 }
 
+static bool M_IsBlockCommand(const void *const command)
+{
+    switch (((const CUT_COMMAND *)command)->kind) {
+    case CUT_COLOR:
+    case CUT_GAIJI:
+    case CUT_DELAY:
+    case CUT_KEY:
+        return true;
+    default:
+        return false;
+    }
+}
+
 static TRANSLATOR_STEP M_Step(
     void *const opaque, const void *const command, char *const key,
     const size_t key_size)
@@ -100,6 +113,7 @@ static const TRANSLATOR_SCRIPT_KIND m_Kind = {
     .command_size = sizeof(CUT_COMMAND),
     .step = M_Step,
     .is_glyph = M_IsGlyph,
+    .is_block_command = M_IsBlockCommand,
     .make_glyph = M_MakeGlyph,
     .make_box = M_MakeBox,
     .make_command = M_MakeCommand,
