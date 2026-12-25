@@ -24,7 +24,7 @@
 #include <string.h>
 
 // Loads thcrap patches as a game's mods: their files under the game's own
-// names, a translation.txt of the strings they translate, and an engine config
+// names, a strings.toml of the strings they translate, and an engine config
 // file of the rest: other text, the font, notes and nmlgc/base_tsa's layout.
 
 #define M_ARENA_CAPACITY (64 * 1024 * 1024)
@@ -74,57 +74,46 @@ static const char *M_GetText(const JSON_VALUE *const object, const char *key)
     return Json_GetString(value, nullptr);
 }
 
-// Writes one line of the [strings] section of a TRANSLATION_PATH: key, " = "
-// and text as plain text, in the escapes of that format. A '#' and the
-// spaces at the ends of the text are escaped too, so that it reads back
-// whole.
+// Writes one line of TRANSLATION_STRINGS_FILE: key, " = " and text as plain
+// text, in a TOML basic string.
 static void M_WriteEntry(
     WRITER *const writer, const char *const key, const char *const text)
 {
     char *const plain = Patch_PlainText(text);
-    const size_t length = strlen(plain);
-    size_t first = 0;
-    while (first < length && plain[first] == ' ') {
-        first++;
-    }
-    size_t last = length;
-    while (last > first && plain[last - 1] == ' ') {
-        last--;
-    }
     Writer_WriteBytes(writer, key, strlen(key));
-    Writer_WriteBytes(writer, " = ", 3);
-    for (size_t i = 0; i < length; i++) {
-        const char c = plain[i];
-        if (c == ' ' && (i < first || i >= last)) {
-            Writer_WriteBytes(writer, "\\s", 2);
-        } else if (c == '#') {
-            Writer_WriteBytes(writer, "\\#", 2);
-        } else if (c == '\n') {
+    Writer_WriteBytes(writer, " = \"", 4);
+    for (const char *c = plain; *c != '\0'; c++) {
+        if (*c == '"' || *c == '\\') {
+            Writer_WriteU8(writer, '\\');
+            Writer_WriteU8(writer, (uint8_t)*c);
+        } else if (*c == '\n') {
             Writer_WriteBytes(writer, "\\n", 2);
-        } else if (c == '\t') {
+        } else if (*c == '\t') {
             Writer_WriteBytes(writer, "\\t", 2);
-        } else if (c == '\r') {
+        } else if (*c == '\r') {
             Writer_WriteBytes(writer, "\\r", 2);
-        } else if (c == '\\') {
-            Writer_WriteBytes(writer, "\\\\", 2);
+        } else if ((uint8_t)*c < 0x20 || *c == 0x7f) {
+            char escape[7];
+            snprintf(escape, sizeof(escape), "\\u%04X", (uint8_t)*c);
+            Writer_WriteBytes(writer, escape, 6);
         } else {
-            Writer_WriteU8(writer, (uint8_t)c);
+            Writer_WriteU8(writer, (uint8_t)*c);
         }
     }
-    Writer_WriteU8(writer, '\n');
+    Writer_WriteBytes(writer, "\"\n", 2);
     Mem_Free(plain);
 }
 
-// Returns the TRANSLATION_PATH of the mods, size bytes from the heap: a
-// [strings] section with, per string name, the text of stringlocs.js or
-// stringdefs.js, as plain text, for the strings that strings translates.
+// Returns the TRANSLATION_STRINGS_FILE of the mods, size bytes from the heap:
+// per string name, the text of stringlocs.js or stringdefs.js, as plain text,
+// for the strings that strings translates. Returns nullptr when strings
+// translates none, so that the source serves no such file.
 static uint8_t *M_BuildStrings(
     const THCRAP_GAME *const game, const PATCH_STRINGS *const strings,
     size_t *const size)
 {
     WRITER writer;
-    Writer_OpenBuffer(&writer, &g_HeapAllocator, TRANSLATION_PATH);
-    Writer_WriteBytes(&writer, "[strings]\n", 10);
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, TRANSLATION_STRINGS_FILE);
     for (int32_t i = 0; i < game->string_count; i++) {
         const THCRAP_STRING *const string = &game->strings[i];
         const char *const text = string->key != nullptr
@@ -134,8 +123,12 @@ static uint8_t *M_BuildStrings(
             M_WriteEntry(&writer, string->name, text);
         }
     }
-    uint8_t *const bytes = Writer_TakeBuffer(&writer, size);
+    uint8_t *bytes = Writer_TakeBuffer(&writer, size);
     Result_Ignore(Writer_Close(&writer));
+    if (bytes != nullptr && *size == 0) {
+        Allocator_Free(&g_HeapAllocator, bytes, *size);
+        bytes = nullptr;
+    }
     return bytes;
 }
 
@@ -487,7 +480,8 @@ static uint8_t *M_BuildConfig(
 //   with the jdiff applied;
 // - each font file of the patches below M_FONT_DIR, the last of a name;
 // - ENGINE_FILE_PATH as M_BuildConfig built it;
-// - TRANSLATION_PATH as M_BuildStrings built it.
+// - TRANSLATION_STRINGS_FILE as M_BuildStrings built it, when it holds a
+// string.
 typedef struct {
     VFS_SOURCE base;
     VFS_SOURCE *patch_files; // from Patch_CreateSource
@@ -496,7 +490,7 @@ typedef struct {
     VFS *files; // the VFS that mounts this source
     uint8_t *config;
     size_t config_size;
-    uint8_t *texts; // TRANSLATION_PATH
+    uint8_t *texts; // TRANSLATION_STRINGS_FILE, or nullptr
     size_t texts_size;
     bool reading_below; // M_ReadBelow is reading the file below
 } M_SOURCE;
@@ -615,11 +609,18 @@ static bool M_ExistsBelow(M_SOURCE *const source, const char *const path)
     return exists;
 }
 
+// Tells whether path is the TRANSLATION_STRINGS_FILE that source builds.
+static bool M_ServesStrings(
+    const M_SOURCE *const source, const char *const path)
+{
+    return source->texts != nullptr
+        && strcmp(path, TRANSLATION_STRINGS_FILE) == 0;
+}
+
 static bool M_Contains(const VFS_SOURCE *const base, const char *const path)
 {
     M_SOURCE *const source = (M_SOURCE *)base;
-    return strcmp(path, ENGINE_FILE_PATH) == 0
-        || strcmp(path, TRANSLATION_PATH) == 0
+    return strcmp(path, ENGINE_FILE_PATH) == 0 || M_ServesStrings(source, path)
         || M_FindName(source, path) != nullptr
         || M_FindDiffName(source, path) != nullptr
         || M_FindFont(source, path) != nullptr
@@ -801,7 +802,7 @@ static RESULT M_Open(
         Reader_OpenBuffer(out, source->config, source->config_size, path);
         return OK;
     }
-    if (strcmp(path, TRANSLATION_PATH) == 0) {
+    if (M_ServesStrings(source, path)) {
         Reader_OpenBuffer(out, source->texts, source->texts_size, path);
         return OK;
     }
@@ -828,6 +829,9 @@ static void M_List(
 {
     const M_SOURCE *const source = (const M_SOURCE *)base;
     source->patch_files->funcs->list(source->patch_files, dir, visit, user);
+    if (dir[0] == '\0' && source->texts != nullptr) {
+        visit(user, TRANSLATION_STRINGS_FILE);
+    }
     if (strcmp(dir, M_FONT_DIR) != 0) {
         return;
     }
