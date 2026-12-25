@@ -42,5 +42,20 @@ RESULT Glyphs_LoadText(
     const FONT_ROM *rom, const char *text, GLYPH_LOADER load,
     const ALLOCATOR *allocator, GLYPH_TEXT *out);
 
-// Returns the width of text in 8-pixel columns, at most 255.
+// The width of a text column, in pixels.
+#define GLYPHS_COLUMN_WIDTH 8
+
+// Returns the width of text in columns, at most 255.
 uint8_t Glyphs_Columns(const GLYPH_TEXT *text);
+
+// Says whether glyph is part of a word: a halfwidth glyph with ink. If it
+// is, adds its advance to *width. A blank glyph such as a space ends a word.
+// Text boxes wrap words whole and fullwidth text glyph by glyph.
+bool Glyphs_ExtendWord(int32_t *width, const GLYPH *glyph);
+
+// Says whether the pen moves to the next row after glyph, at x, before a word
+// word pixels wide. It does when glyph ends a word, x is short of right, and
+// the word crosses right but fits between left and right. A longer word
+// breaks where it reaches right.
+bool Glyphs_ShouldWrapAfter(
+    const GLYPH *glyph, int32_t x, int32_t word, int32_t left, int32_t right);

@@ -2,6 +2,7 @@
 
 #include "core/base/cp932.h"
 #include "core/base/memory.h"
+#include "core/base/utils.h"
 
 #include <string.h>
 
@@ -77,7 +78,37 @@ uint8_t Glyphs_Columns(const GLYPH_TEXT *const text)
 {
     unsigned columns = 0;
     for (int32_t i = 0; i < text->count; i++) {
-        columns += text->glyphs[i].advance / 8;
+        columns += text->glyphs[i].advance / GLYPHS_COLUMN_WIDTH;
     }
     return columns < UINT8_MAX ? (uint8_t)columns : UINT8_MAX;
+}
+
+static bool M_IsWordPart(const GLYPH *const glyph)
+{
+    if (glyph->advance != GLYPHS_COLUMN_WIDTH) {
+        return false;
+    }
+    for (size_t y = 0; y < ARRAY_SIZE(glyph->rows); y++) {
+        if (glyph->rows[y] != 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool Glyphs_ExtendWord(int32_t *const width, const GLYPH *const glyph)
+{
+    if (!M_IsWordPart(glyph)) {
+        return false;
+    }
+    *width += glyph->advance;
+    return true;
+}
+
+bool Glyphs_ShouldWrapAfter(
+    const GLYPH *const glyph, const int32_t x, const int32_t word,
+    const int32_t left, const int32_t right)
+{
+    return !M_IsWordPart(glyph) && x < right && x + word > right
+        && word <= right - left;
 }
