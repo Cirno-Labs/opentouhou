@@ -2,6 +2,7 @@
 
 #include "th06/anm.h"
 #include "th06/ascii.h"
+#include "th06/assets/translator/apply.h"
 #include "th06/buttons.h"
 #include "th06/engine_config.h"
 #include "th06/progress.h"
@@ -173,8 +174,13 @@ static RESULT M_LoadScript(const char *const path, ENDING_SCRIPT *const out)
     const RESULT result = Reader_Result(&reader);
     Reader_Close(&reader);
     if (IS_OK(result)) {
+        size_t edited_size = 0;
+        uint8_t *const edited =
+            Translator_EditEnding(path, data, size, &edited_size);
         Ending_LoadScript(
-            data, size, g_EngineConfig->ending_layout.whole_lines, out);
+            edited, edited_size, g_EngineConfig->ending_layout.whole_lines,
+            out);
+        Mem_Free(edited);
     }
     if (data != nullptr) {
         Allocator_Free(&g_HeapAllocator, data, size);

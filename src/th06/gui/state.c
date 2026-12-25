@@ -2,6 +2,7 @@
 
 #include "th06/anm.h"
 #include "th06/ascii.h"
+#include "th06/assets/translator/apply.h"
 #include "th06/buttons.h"
 #include "th06/effect_pool.h"
 #include "th06/engine_config.h"
@@ -140,6 +141,7 @@ static RESULT M_LoadMsg(const char *const path)
     const RESULT result = Msg_Load(&reader, &m_MsgLimits, &m_Msg);
     Reader_Close(&reader);
     MUST(result, "%s", path);
+    Translator_EditMsg(path, &m_Msg);
     m_Gui.msg.script = -1;
     m_Gui.msg.pc = 0;
     return OK;
