@@ -77,6 +77,14 @@ pc98_vsync_lib = static_library(
   dependencies: [core_dep],
 )
 
+pc98_translator_lib = static_library(
+  'pc98_translator',
+  'translator/image.c',
+  'translator/pi.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+)
+
 pc98_zun_bfnt_lib = static_library(
   'pc98_zun_bfnt',
   'zun/bfnt.c',
@@ -122,7 +130,6 @@ pc98_zun_pf_lib = static_library(
 pc98_zun_pi_lib = static_library(
   'pc98_zun_pi',
   'zun/pi.c',
-  'zun/pi_paste.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
 )

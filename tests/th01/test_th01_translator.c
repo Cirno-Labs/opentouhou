@@ -7,7 +7,9 @@
 #include "core/base/memory.h"
 #include "core/image.h"
 #include "core/io/writer.h"
+#include "core/text/translation.h"
 #include "core/vfs/mount.h"
+#include "pc98/translator/image.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -86,8 +88,9 @@ static void M_CheckWarned(const char *const part)
 static void M_Apply(const char *const text)
 {
     TRANSLATION *const translation = TestStrings_ReadTranslation(text);
-    CHECK(Result_Ignore(
-        Translator_Apply(translation, m_Files, &g_HeapAllocator, &m_Assets)));
+    TranslatorImage_Use(translation, m_Files);
+    CHECK(Result_Ignore(Translator_Apply(&m_Assets)));
+    TranslatorImage_Use(nullptr, nullptr);
     Translation_WarnUnused(translation);
     Translation_Free(translation);
 }
@@ -118,7 +121,7 @@ TEST(a_missing_image_and_a_text_edit_are_skipped)
 {
     M_Begin("missing", nullptr);
     M_Apply("[REIIDEN2.GRP]\nimage gone.png\nline 0 text\n");
-    M_CheckWarned("line 2: image  skipped: no such image file");
+    M_CheckWarned("line 2: image gone.png skipped: no such image file");
     M_CheckWarned("line 3: line 0 skipped: this file takes only images");
     const uint8_t expected[8] = {};
     CHECK(memcmp(m_Pixels, expected, sizeof(expected)) == 0);
@@ -128,8 +131,7 @@ TEST(a_missing_image_and_a_text_edit_are_skipped)
 TEST(no_translation_changes_nothing)
 {
     M_Begin("none", nullptr);
-    CHECK(Result_Ignore(
-        Translator_Apply(nullptr, m_Files, &g_HeapAllocator, &m_Assets)));
+    CHECK(Result_Ignore(Translator_Apply(&m_Assets)));
     const uint8_t expected[8] = {};
     CHECK(memcmp(m_Pixels, expected, sizeof(expected)) == 0);
     M_End();

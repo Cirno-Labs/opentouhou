@@ -63,6 +63,11 @@ test_fonts_lib = static_library(
   implicit_include_directories: false,
   dependencies: [sdl3],
 )
+test_image_edit_lib = static_library(
+  'test_image_edit_lib',
+  'test_image_edit.c',
+  implicit_include_directories: false,
+)
 test_json_lib = static_library(
   'test_json_lib',
   'test_json.c',

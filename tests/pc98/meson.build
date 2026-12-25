@@ -11,7 +11,8 @@ pc98_tests = {
   'glyphs': pc98_zun_glyphs_lib,
   'pf': pc98_zun_pf_lib,
   'pi': pc98_zun_pi_lib,
-  'pi_paste': pc98_zun_pi_lib,
+  'translator_image': pc98_translator_lib,
+  'translator_pi': pc98_translator_lib,
   'sprite_sheet': pc98_zun_sprite_sheet_lib,
   'pmd_data': pc98_pmd_lib,
   'pmd_effect': pc98_pmd_lib,
@@ -31,7 +32,7 @@ foreach part, part_lib : pc98_tests
       'test_pc98_' + part,
       'test_pc98_' + part + '.c',
       implicit_include_directories: false,
-      link_with: [test_lib, part_lib],
+      link_with: [test_lib, test_image_edit_lib, part_lib],
       dependencies: [core_dep, test_deps]
         + (part in ['mdrv_data', 'sprite_sheet', 'pmd_data'] ? [sdl3] : []),
     ),

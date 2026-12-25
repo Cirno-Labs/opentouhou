@@ -878,9 +878,11 @@ void TranslationEdit_Warn(
         [TRANSLATION_EDIT_INSERT_AFTER] = "after",
         [TRANSLATION_EDIT_IMAGE] = "image",
     };
+    const char *const what =
+        edit->kind == TRANSLATION_EDIT_IMAGE ? edit->image.path : edit->key;
     LOG_WARNING(
         "%s, line %d: %s %s skipped: %s", edit->source, edit->line,
-        names[edit->kind], edit->key, problem);
+        names[edit->kind], what, problem);
 }
 
 void TranslationCommand_Warn(

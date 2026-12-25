@@ -1,27 +1,15 @@
-#include "pc98/zun/pi_paste.h"
+#include "pc98/translator/pi.h"
 
-#include "core/base/utils.h"
+#include "pc98/translator/image.h"
 
-static uint8_t M_NearestColor(
-    const PI_IMAGE *const image, const uint8_t *const rgb)
+static void M_Paste(
+    void *const target, const IMAGE *const source, const int32_t x,
+    const int32_t y)
 {
-    const GFX_COLOR *const palette = image->palette;
-    uint8_t nearest = 0;
-    int32_t nearest_distance = INT32_MAX;
-    for (int32_t i = 0; i < (int32_t)ARRAY_SIZE(image->palette); i++) {
-        const int32_t red = palette[i].red - rgb[0];
-        const int32_t green = palette[i].green - rgb[1];
-        const int32_t blue = palette[i].blue - rgb[2];
-        const int32_t distance = red * red + green * green + blue * blue;
-        if (distance < nearest_distance) {
-            nearest = (uint8_t)i;
-            nearest_distance = distance;
-        }
-    }
-    return nearest;
+    TranslatorPi_Image(target, source, x, y);
 }
 
-void PiPaste_Image(
+void TranslatorPi_Image(
     PI_IMAGE *const image, const IMAGE *const source, const int32_t x,
     const int32_t y)
 {
@@ -42,7 +30,13 @@ void PiPaste_Image(
                 continue;
             }
             const size_t to = (size_t)to_row * (size_t)image->width + to_column;
-            image->pixels[to] = M_NearestColor(image, rgba);
+            image->pixels[to] =
+                TranslatorImage_NearestColor(image->palette, 0, rgba);
         }
     }
+}
+
+void TranslatorPi_Edits(const char *const path, PI_IMAGE *const image)
+{
+    TranslatorImage_Load(path, M_Paste, image);
 }
