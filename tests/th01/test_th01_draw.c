@@ -290,9 +290,12 @@ TEST(measurement_uses_source_cells_and_excludes_the_final_gap)
     M_Setup(&arena);
     const FONTS_TEXT font = M_Font(Arena_Allocator(&arena));
     for (int32_t spacing = 0; spacing <= 7; spacing++) {
+        const DRAW_TEXT_STYLE style = { .spacing = spacing };
+        CHECK_EQ_INT(
+            Draw_MeasureText(&font, "AあＡｱ　", &style), 64 + 4 * spacing);
+        CHECK_EQ_INT(Draw_MeasureText(&font, "", &style), 0);
+        CHECK_EQ_INT(Draw_MeasureText(&font, "A", &style), 8);
         CHECK_EQ_INT(M_Measure(&font, "AあＡｱ　", spacing), 64 + 4 * spacing);
-        CHECK_EQ_INT(M_Measure(&font, "", spacing), 0);
-        CHECK_EQ_INT(M_Measure(&font, "A", spacing), 8);
     }
     Arena_Free(&arena);
 }
