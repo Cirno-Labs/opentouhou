@@ -59,6 +59,7 @@ typedef struct {
     // The rate that the frame rate counter shows, once it has one.
     float frame_rate;
     bool shows_frame_rate;
+    bool hides_frame_rate; // the ending runs: the original's mode 14
 } ASCII_TEXT;
 
 extern const ASCII_TEXT *const g_AsciiText;
@@ -86,6 +87,11 @@ void Ascii_SetShadow(bool shadow);
 // Sets the rate that the frame rate counter at the bottom right shows from
 // the next draw on.
 void Ascii_SetFrameRate(float rate);
+
+// Hides the frame rate counter from the next draw on, or shows it again:
+// the original draws none in its ending, from the calc that sets its mode
+// 14 to the one that leaves it.
+void Ascii_HideFrameRate(bool hidden);
 
 // Queues text at pos on the main queue, in the normal font. Ignored once
 // the queue is full.

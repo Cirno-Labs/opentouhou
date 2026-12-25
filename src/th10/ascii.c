@@ -146,7 +146,7 @@ static CHAIN_STATUS M_LateDraw(void *const arg)
 static CHAIN_STATUS M_DrawFps(void *const arg)
 {
     ASCII_TEXT *const text = arg;
-    if (!text->active || !text->shows_frame_rate) {
+    if (!text->active || !text->shows_frame_rate || text->hides_frame_rate) {
         return CHAIN_CONTINUE;
     }
     const float rate = text->frame_rate;
@@ -264,6 +264,11 @@ void Ascii_SetFrameRate(const float rate)
 {
     m_Text.frame_rate = rate;
     m_Text.shows_frame_rate = true;
+}
+
+void Ascii_HideFrameRate(const bool hidden)
+{
+    m_Text.hides_frame_rate = hidden;
 }
 
 void Ascii_AddString(const VEC3 pos, const char *const text)

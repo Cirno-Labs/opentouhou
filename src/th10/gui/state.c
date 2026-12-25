@@ -1,5 +1,6 @@
 #include "th10/gui/state.h"
 
+#include "th10/ascii.h"
 #include "th10/buttons.h"
 #include "th10/enemy/ecl/file.h"
 #include "th10/enemy/pool.h"
@@ -862,6 +863,7 @@ GUI_RESULT Gui_Update(void)
     GUI_RESULT result = {};
     if (m_Gui.ending.pending && ++m_Gui.ending.frames == M_ENDING_DELAY) {
         Scene_Notify(SCENE_EVENT_GAME_CLEAR);
+        Ascii_HideFrameRate(true);
     }
     Gui_StepPanel(m_Gui.displayed_score);
     M_RunBossBar();

@@ -467,6 +467,7 @@ static CHAIN_STATUS M_Update(void)
         ending->ended = true;
         const bool replay = g_Session->run.in_replay;
         Scene_Notify(replay ? SCENE_EVENT_DONE : SCENE_EVENT_ENTER_NAME);
+        Ascii_HideFrameRate(false);
         return CHAIN_CONTINUE;
     }
     ending->frames++;
@@ -527,6 +528,7 @@ static void M_End(const SCENE to)
     memset(ending->sprites, 0, sizeof(ending->sprites));
     Ending_FreeScript(&ending->script);
     ScreenEffect_Freeze(false);
+    Ascii_HideFrameRate(false);
 }
 
 const SCENE_STRATEGY g_SceneEnding = {
