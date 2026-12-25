@@ -153,8 +153,9 @@ RESULT TranslatorCutscene_Apply(
                         &assets->data->scripts[character][shot][ending];
                     TRANSLATOR_SCRIPT script;
                     TranslatorScript_Begin(&script, file, font, allocator);
-                    MUST(M_Edit(&script, cutscene));
+                    const RESULT result = M_Edit(&script, cutscene);
                     TranslatorScript_End(&script);
+                    MUST(result);
                 }
             }
         }

@@ -141,6 +141,16 @@ static bool M_HasKey(const void *const structure, const char *const key)
     return false;
 }
 
+// Appends the items of from to out, growing out by exactly their count so
+// that an arena keeps no spare room, and frees from.
+static void M_MoveInto(
+    ARRAY_IMPL *const out, ARRAY_IMPL *const from, const size_t item_size)
+{
+    Array_EnsureCapacityImpl(out, item_size, out->count + from->count);
+    Array_AppendSliceImpl(out, item_size, from->items, from->count);
+    Array_FreeImpl(from, item_size);
+}
+
 void TranslatorScript_Begin(
     TRANSLATOR_SCRIPT *const script, const TRANSLATION_FILE *const file,
     const TEXT_FONT *const font, const ALLOCATOR *const allocator)
@@ -150,7 +160,7 @@ void TranslatorScript_Begin(
         .font = font,
         .allocator = allocator,
     };
-    Array_Create(&script->keys, allocator);
+    Array_Create(&script->keys, &g_HeapAllocator);
 }
 
 RESULT TranslatorScript_Edit(
@@ -158,7 +168,9 @@ RESULT TranslatorScript_Edit(
     void *const position, const void *const commands, const int32_t count,
     ARRAY_IMPL *const out)
 {
-    const M_EDIT edit = { .kind = kind, .script = script, .out = out };
+    ARRAY_IMPL edited;
+    Array_CreateImpl(&edited, &g_HeapAllocator);
+    const M_EDIT edit = { .kind = kind, .script = script, .out = &edited };
     const TRANSLATION_EDIT_KIND before = TRANSLATION_EDIT_INSERT_BEFORE;
     const TRANSLATION_EDIT_KIND after = TRANSLATION_EDIT_INSERT_AFTER;
     TRANSLATOR_KEYS *const keys = &script->keys;
@@ -189,9 +201,10 @@ RESULT TranslatorScript_Edit(
             line = nullptr;
         }
         if (line == nullptr || !M_Drops(kind, line, command)) {
-            Array_AppendSliceImpl(out, kind->command_size, command, 1);
+            Array_AppendSliceImpl(&edited, kind->command_size, command, 1);
         }
     }
+    M_MoveInto(out, &edited, kind->command_size);
     return result;
 }
 
