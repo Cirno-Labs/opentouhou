@@ -28,9 +28,11 @@ agents.
   Agents' comments drift long and dense; cut them back:
   - A header comment says what the function or type does for its
     caller, in a few lines. How the code does it goes in the .c, next
-    to that code, or nowhere.
-  - Each struct field gets its own short comment. Never describe the
-    roles of several fields in one sentence.
+    to that code. Detail a maintainer needs, such as a format or an
+    ordering rule, moves there rather than being deleted.
+  - A field that needs a comment gets its own, above it. Never
+    describe the roles of several fields in one sentence, and never
+    add a comment that only restates a field's name.
   - A sentence lists at most three things. A longer set becomes
     separate sentences, or a reference to the document that lists it.
 - A port is finished, and ready for release, only when it passes this
