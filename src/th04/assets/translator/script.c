@@ -74,6 +74,31 @@ static void M_AddGameCommand(
     }
 }
 
+// Adds the commands of block, as the edit's script writes them.
+static RESULT M_AddBlock(
+    const M_EDIT *const edit, const void *const position,
+    const TRANSLATION_COMMANDS *const block)
+{
+    for (int32_t i = 0; i < block->count; i++) {
+        const TRANSLATION_COMMAND *const command = &block->items[i];
+        switch (command->kind) {
+        case TRANSLATION_COMMAND_TEXT:
+            MUST(M_AddText(edit, command->text));
+            break;
+        case TRANSLATION_COMMAND_BOX:
+            M_AddBox(edit, position);
+            break;
+        case TRANSLATION_COMMAND_COLOR:
+        case TRANSLATION_COMMAND_GAIJI:
+        case TRANSLATION_COMMAND_DELAY:
+        case TRANSLATION_COMMAND_KEY:
+            M_AddGameCommand(edit, command);
+            break;
+        }
+    }
+    return OK;
+}
+
 // Adds the blocks of the inserts of kind at key, in the order they were
 // read.
 static RESULT M_AddInserts(
@@ -85,26 +110,24 @@ static RESULT M_AddInserts(
     const TRANSLATION_EDIT *insert =
         TranslationFile_NextInsert(file, key, kind, &cursor);
     while (insert != nullptr) {
-        for (int32_t i = 0; i < insert->commands.count; i++) {
-            const TRANSLATION_COMMAND *const block = &insert->commands.items[i];
-            switch (block->kind) {
-            case TRANSLATION_COMMAND_TEXT:
-                MUST(M_AddText(edit, block->text));
-                break;
-            case TRANSLATION_COMMAND_BOX:
-                M_AddBox(edit, position);
-                break;
-            case TRANSLATION_COMMAND_COLOR:
-            case TRANSLATION_COMMAND_GAIJI:
-            case TRANSLATION_COMMAND_DELAY:
-            case TRANSLATION_COMMAND_KEY:
-                M_AddGameCommand(edit, block);
-                break;
-            }
-        }
+        MUST(M_AddBlock(edit, position, &insert->commands));
         insert = TranslationFile_NextInsert(file, key, kind, &cursor);
     }
     return OK;
+}
+
+// Tells whether the edit line of a span drops command: it drops glyphs, and
+// also color, delay and key commands when the line has a block.
+static bool M_Drops(
+    const TRANSLATOR_SCRIPT_KIND *const kind,
+    const TRANSLATION_EDIT *const line, const void *const command)
+{
+    if (kind->is_glyph(command)) {
+        return true;
+    }
+    const bool block = line->kind == TRANSLATION_EDIT_REPLACE
+        && line->replace.commands.count > 0;
+    return block && kind->is_block_command(command);
 }
 
 static bool M_HasKey(const void *const structure, const char *const key)
@@ -155,13 +178,17 @@ RESULT TranslatorScript_Edit(
                 line != nullptr && line->kind == TRANSLATION_EDIT_REPLACE;
             if (IS_OK(result) && replaced) {
                 result = M_AddText(&edit, line->replace.text);
+                if (IS_OK(result)) {
+                    result =
+                        M_AddBlock(&edit, position, &line->replace.commands);
+                }
             }
         } else if (step == TRANSLATOR_STEP_END) {
             const char *const key = keys->items[keys->count - 1].text;
             result = M_AddInserts(&edit, position, key, after);
             line = nullptr;
         }
-        if (line == nullptr || !kind->is_glyph(command)) {
+        if (line == nullptr || !M_Drops(kind, line, command)) {
             Array_AppendSliceImpl(out, kind->command_size, command, 1);
         }
     }
