@@ -208,6 +208,7 @@ def stage_shared(
     patches: str,
     thcrap: str,
     pin: str = "",
+    src: str = "",
 ) -> str:
     win_data = f"{wsl_win_work}/data/{data_subdir}"
     lines = [
@@ -220,7 +221,19 @@ def stage_shared(
         f'> "{win_data}/dxvk.conf"; fi',
     ]
     if patches:
-        lines.append(stage_patches(f"{wsl_win_work}/patches", patches, pin))
+        win_patches = f"{wsl_win_work}/patches"
+        lines.append(stage_patches(win_patches, patches, pin))
+        if pin:
+            # The copy merges names that differ only in case, such as
+            # lang_en's thsd and thSD, so the runs on Windows check it
+            # against a pin of their own, written once check_patches has
+            # checked the folders it came from.
+            out = f"{wsl_win_work}/thpatch-mirror.txt"
+            lines.append(
+                f'if [ -f "{pin}" ]; then python3 "{src}/tools/harness" '
+                f'stage-pin "{pin}" --patches "{win_patches}" --out "{out}"; '
+                f'else rm -f "{out}"; fi'
+            )
     if thcrap:
         dst = f"{wsl_win_work}/thcrap"
         lines.append(
@@ -504,7 +517,14 @@ def main(argv: list[str] | None = None) -> int:
         run_wsl(host, distro, check)
     pin = f"{cases_root}/thpatch-mirror.txt"
     shared = stage_shared(
-        wsl_win_work, data_root, data_subdir, dxvk, patches, thcrap, pin
+        wsl_win_work,
+        data_root,
+        data_subdir,
+        dxvk,
+        patches,
+        thcrap,
+        pin=pin,
+        src=wsl_src,
     )
     run_wsl(host, distro, with_flock(shared_lock, shared))
 
