@@ -68,7 +68,7 @@ static M_CASE M_PrepareBeside(
     test.server_url = TestDir_FileUrl(test.server);
     test.patches = TestDir_Join(test.dir, "patches");
     test.program = TestDir_Join(test.dir, "program");
-    test.repo = Str_Format("%s/thpatch/repo.js", test.server_url);
+    test.repo = Server_Url(test.server);
     test.releases = Str_Format("%s/releases.json", test.server_url);
     test.game_entries = Str_Dup("{\"version\": \"0.1.0\", \"files\": {}}");
     test.othpatch_entries = Str_Dup("{\"version\": \"0.1.0\", \"files\": {}}");
@@ -86,67 +86,62 @@ static M_CASE M_Prepare(const char *const name)
     return M_PrepareBeside(name, "oth06");
 }
 
-// Writes <root>/<repo>/<patch>/patch.js with a title and the given
-// members after it, such as "\"dependencies\": [\"base\"]", or none.
+// Writes <root>/<patch>/patch.ini with a title and the given lines after
+// it, such as "needs = base\n", or none.
 static void M_AddTitledPatch(
-    const char *const root, const char *const repo, const char *const patch,
-    const char *const title, const char *const members)
+    const char *const root, const char *const patch, const char *const title,
+    const char *const lines)
 {
-    char *const text = Str_Format(
-        "{\"id\": \"%s\", \"title\": \"%s\"%s%s}", patch, title,
-        members[0] != '\0' ? ", " : "", members);
-    char *const path = Str_Format("%s/%s/patch.js", repo, patch);
+    char *const text = Str_Format("title = %s\n%s", title, lines);
+    char *const path = Str_Format("%s/patch.ini", patch);
     PatchBuilder_Write(root, path, text);
     Mem_Free(path);
     Mem_Free(text);
 }
 
-// Writes the files.js of a patch with one file per entry of files, each
+// Writes the files.txt of a patch with one file per entry of files, each
 // "<path>" with the path as its contents, and writes the files.
 static void M_AddFiles(
-    const char *const root, const char *const repo, const char *const patch,
+    const char *const root, const char *const patch,
     const char *const *const files, const int count)
 {
     char *list = Str_Dup("");
     for (int i = 0; i < count; i++) {
         char *const entry = Server_Entry(files[i], files[i]);
-        char *const longer =
-            Str_Format("%s%s%s", list, i > 0 ? ", " : "", entry);
+        char *const longer = Str_Format("%s%s", list, entry);
         Mem_Free(entry);
         Mem_Free(list);
         list = longer;
-        Server_AddFile(root, repo, patch, files[i], files[i]);
+        Server_AddFile(root, patch, files[i], files[i]);
     }
-    char *const text = Str_Format("{%s}", list);
-    Server_AddFile(root, repo, patch, "files.js", text);
-    Mem_Free(text);
+    Server_AddFile(root, patch, "files.txt", list);
     Mem_Free(list);
 }
 
-// Adds the network of a thpatch with two language packs, of one file each,
-// that depend on a base patch of two files in another repository.
-static void M_AddNetwork(const M_CASE *const test)
+// Adds to the server two language packs, of one file each, that need its
+// base patch of two files.
+static void M_AddRepo(const M_CASE *const test)
 {
-    const char *const neighbors[] = { "nmlgc" };
-    Server_AddRepo(
-        test->server, "thpatch", neighbors, 1,
-        "\"lang_en\": \"English language pack\", \"lang_de\": \"German "
-        "language pack\", \"tool\": \"\"");
-    Server_AddRepo(test->server, "nmlgc", nullptr, 0, "\"base\": \"\"");
-    const char *const packs[] = { "lang_en", "lang_de" };
+    Server_AddIndex(
+        test->server,
+        "[en]\ntitle = English language pack\nlanguage = en\n"
+        "[de]\ntitle = German language pack\nlanguage = de\n"
+        "[tool]\n[base]\n");
+    const char *const packs[] = { "en", "de" };
     const char *const titles[] = { "English", "German" };
     for (int i = 0; i < 2; i++) {
-        M_AddTitledPatch(
-            test->server, "thpatch", packs[i], titles[i],
-            "\"dependencies\": [\"nmlgc/base\"]");
-        char *const file = Str_Format("th06/%s.jdiff", packs[i]);
+        char *const lines =
+            Str_Format("language = %s\nneeds = base\n", packs[i]);
+        M_AddTitledPatch(test->server, packs[i], titles[i], lines);
+        Mem_Free(lines);
+        char *const file = Str_Format("th06/lang_%s.jdiff", packs[i]);
         const char *const files[] = { file };
-        M_AddFiles(test->server, "thpatch", packs[i], files, 1);
+        M_AddFiles(test->server, packs[i], files, 1);
         Mem_Free(file);
     }
-    M_AddTitledPatch(test->server, "nmlgc", "base", "Base patch", "");
+    M_AddTitledPatch(test->server, "base", "Base patch", "");
     const char *const files[] = { "base.js", "th06/base.js" };
-    M_AddFiles(test->server, "nmlgc", "base", files, 2);
+    M_AddFiles(test->server, "base", files, 2);
 }
 
 // Runs othpatch with --dir, --repo and --releases of the test before the
@@ -272,7 +267,7 @@ static M_CASE M_PreparePortable(const char *const name)
 {
     M_CASE test = M_Prepare(name);
     M_MakePortable(&test);
-    M_AddNetwork(&test);
+    M_AddRepo(&test);
     return test;
 }
 
@@ -294,11 +289,11 @@ TEST(language_code_sets_up_the_pack_and_its_dependencies)
         "Setting up the language...\n"
         "Patches folder: %2$s\n"
         "Language: German\n"
-        "German (thpatch/lang_de): 1 file\n"
-        "Base patch (nmlgc/base): 2 files\n"
+        "German (de): 1 file\n"
+        "Base patch (base): 2 files\n"
         "Saved language = de to %1$s\n" M_OTHPATCH_SECTION M_ALL_DONE);
-    CHECK(Server_Exists(test.patches, "thpatch/lang_de/th06/lang_de.jdiff"));
-    CHECK(Server_Exists(test.patches, "nmlgc/base/patch.js"));
+    CHECK(Server_Exists(test.patches, "de/th06/lang_de.jdiff"));
+    CHECK(Server_Exists(test.patches, "base/patch.ini"));
     M_CheckConfig(&test, "[patches]\nlanguage = de\n");
     M_Close(&test);
 }
@@ -323,14 +318,14 @@ TEST(later_run_downloads_what_changed)
     M_CASE test = M_PreparePortable("later_changed");
     CHECK_EQ_INT(M_Run(&test, 1, "en"), 0);
     const char *const files[] = { "base.js", "th06/base.js", "new.js" };
-    M_AddFiles(test.server, "nmlgc", "base", files, 3);
+    M_AddFiles(test.server, "base", files, 3);
     CHECK_EQ_INT(M_Run(&test, 0), 0);
     M_CheckAll(
         &test,
         "Updating the language...\n"
         "Patches folder: %2$s\n"
         "Language: English\n"
-        "Base patch (nmlgc/base): 1 file\n" M_OTHPATCH_SECTION M_ALL_DONE);
+        "Base patch (base): 1 file\n" M_OTHPATCH_SECTION M_ALL_DONE);
     M_Close(&test);
 }
 
@@ -344,11 +339,11 @@ TEST(terminal_redraws_the_bars_in_place)
         "Setting up the language...\n"
         "Patches folder: %2$s\n"
         "Language: English\n"
-        "\rEnglish (thpatch/lang_en) [....................] 0/1 file"
-        "\rEnglish (thpatch/lang_en) [####################] 1/1 file\n"
-        "\rBase patch (nmlgc/base)   [....................] 0/2 files"
-        "\rBase patch (nmlgc/base)   [##########..........] 1/2 files"
-        "\rBase patch (nmlgc/base)   [####################] 2/2 files\n"
+        "\rEnglish (en)      [....................] 0/1 file"
+        "\rEnglish (en)      [####################] 1/1 file\n"
+        "\rBase patch (base) [....................] 0/2 files"
+        "\rBase patch (base) [##########..........] 1/2 files"
+        "\rBase patch (base) [####################] 2/2 files\n"
         "Saved language = en to %1$s\n" M_OTHPATCH_SECTION M_ALL_DONE);
     M_Close(&test);
 }
@@ -363,24 +358,24 @@ TEST(ansi_terminal_shows_the_files_under_their_patch)
         "Setting up the language...\n"
         "Patches folder: %2$s\n"
         "Language: English\n"
-        "\x1b[2KEnglish (thpatch/lang_en) [....................] 0/1 file\n"
-        "\x1b[1A\x1b[2KEnglish (thpatch/lang_en) [....................] 0/1 "
+        "\x1b[2KEnglish (en)      [....................] 0/1 file\n"
+        "\x1b[1A\x1b[2KEnglish (en)         [....................] 0/1 "
         "file\n"
-        "\x1b[2K  th06/lang_en.jdiff      [####################] 18/18 B\n"
-        "\x1b[2A\x1b[2KEnglish (thpatch/lang_en) [####################] 1/1 "
+        "\x1b[2K  th06/lang_en.jdiff [####################] 18/18 B\n"
+        "\x1b[2A\x1b[2KEnglish (en)         [####################] 1/1 "
         "file\n"
         "\x1b[2K\n\x1b[1A"
-        "\x1b[2KBase patch (nmlgc/base)   [....................] 0/2 files\n"
-        "\x1b[1A\x1b[2KBase patch (nmlgc/base)   [....................] 0/2 "
+        "\x1b[2KBase patch (base) [....................] 0/2 files\n"
+        "\x1b[1A\x1b[2KBase patch (base) [....................] 0/2 "
         "files\n"
-        "\x1b[2K  base.js                 [####################] 7/7 B\n"
-        "\x1b[2A\x1b[2KBase patch (nmlgc/base)   [##########..........] 1/2 "
+        "\x1b[2K  base.js         [####################] 7/7 B\n"
+        "\x1b[2A\x1b[2KBase patch (base) [##########..........] 1/2 "
         "files\n"
         "\x1b[2K\n\x1b[1A"
-        "\x1b[1A\x1b[2KBase patch (nmlgc/base)   [##########..........] 1/2 "
+        "\x1b[1A\x1b[2KBase patch (base) [##########..........] 1/2 "
         "files\n"
-        "\x1b[2K  th06/base.js            [####################] 12/12 B\n"
-        "\x1b[2A\x1b[2KBase patch (nmlgc/base)   [####################] 2/2 "
+        "\x1b[2K  th06/base.js    [####################] 12/12 B\n"
+        "\x1b[2A\x1b[2KBase patch (base) [####################] 2/2 "
         "files\n"
         "\x1b[2K\n\x1b[1A"
         "Saved language = en to %1$s\n" M_OTHPATCH_SECTION M_ALL_DONE);
@@ -390,13 +385,13 @@ TEST(ansi_terminal_shows_the_files_under_their_patch)
 TEST(game_beside_othpatch_is_downloaded)
 {
     M_CASE test = M_PrepareBeside("beside", "oth06.AppImage");
-    M_AddNetwork(&test);
+    M_AddRepo(&test);
     const char *const files[] = { "th06/lang_en.jdiff", "th07/lang_en.jdiff" };
-    M_AddFiles(test.server, "thpatch", "lang_en", files, 2);
+    M_AddFiles(test.server, "en", files, 2);
     CHECK_EQ_INT(M_Run(&test, 1, "en"), 0);
-    M_CheckOutput(&test, "English (thpatch/lang_en): 1 file\n");
-    CHECK(Server_Exists(test.patches, "thpatch/lang_en/th06/lang_en.jdiff"));
-    CHECK(!Server_Exists(test.patches, "thpatch/lang_en/th07"));
+    M_CheckOutput(&test, "English (en): 1 file\n");
+    CHECK(Server_Exists(test.patches, "en/th06/lang_en.jdiff"));
+    CHECK(!Server_Exists(test.patches, "en/th07"));
     M_Close(&test);
 }
 
@@ -404,27 +399,27 @@ TEST(game_bundle_beside_othpatch_is_downloaded)
 {
     M_CASE test =
         M_PrepareBeside("beside_bundle", "oth06.app/Contents/MacOS/oth06");
-    M_AddNetwork(&test);
+    M_AddRepo(&test);
     CHECK_EQ_INT(M_Run(&test, 1, "en"), 0);
-    CHECK(Server_Exists(test.patches, "thpatch/lang_en/th06/lang_en.jdiff"));
+    CHECK(Server_Exists(test.patches, "en/th06/lang_en.jdiff"));
     M_Close(&test);
 }
 
 TEST(game_in_the_patches_folder_is_downloaded)
 {
     M_CASE test = M_PrepareBeside("downloaded", nullptr);
-    M_AddNetwork(&test);
-    PatchBuilder_Write(test.patches, "mine/local/patch.js", "{}");
-    PatchBuilder_Write(test.patches, "mine/local/th06/old.txt", "");
+    M_AddRepo(&test);
+    PatchBuilder_Write(test.patches, "local/patch.ini", "");
+    PatchBuilder_Write(test.patches, "local/th06/old.txt", "");
     CHECK_EQ_INT(M_Run(&test, 1, "en"), 0);
-    CHECK(Server_Exists(test.patches, "thpatch/lang_en/th06/lang_en.jdiff"));
+    CHECK(Server_Exists(test.patches, "en/th06/lang_en.jdiff"));
     M_Close(&test);
 }
 
 TEST(failure_without_a_game_fails_the_section)
 {
     M_CASE test = M_PrepareBeside("no_game", "the_game");
-    M_AddNetwork(&test);
+    M_AddRepo(&test);
     CHECK_EQ_INT(M_Run(&test, 1, "en"), 1);
     M_CheckAll(
         &test,
@@ -432,7 +427,7 @@ TEST(failure_without_a_game_fails_the_section)
         "Patches folder: %2$s\n"
         "There is no opentouhou game beside othpatch.\n" M_OTHPATCH_SECTION
             M_SOMETHING_FAILED);
-    CHECK(!Server_Exists(test.patches, "thpatch"));
+    CHECK(!Server_Exists(test.patches, "base"));
     M_Close(&test);
 }
 
@@ -458,8 +453,8 @@ TEST(first_run_sets_the_language_of_the_system)
         "Setting up the language...\n"
         "Patches folder: %2$s\n"
         "System language: English\n"
-        "English (thpatch/lang_en): 1 file\n"
-        "Base patch (nmlgc/base): 2 files\n"
+        "English (en): 1 file\n"
+        "Base patch (base): 2 files\n"
         "Saved language = en to %1$s\n" M_OTHPATCH_SECTION M_ALL_DONE
         "\n"
         "To use another language, run othpatch with its code, such as "
@@ -510,7 +505,7 @@ TEST(first_run_on_a_japanese_system_sets_the_original)
         "Patches folder: %2$s\n"
         "System language: original Japanese\n");
     M_CheckConfig(&test, "[patches]\nlanguage = ja\n");
-    CHECK(!Server_Exists(test.patches, "thpatch"));
+    CHECK(!Server_Exists(test.patches, "base"));
     M_Close(&test);
 }
 #endif
@@ -520,15 +515,15 @@ TEST(language_switch_keeps_the_other_pack)
     M_CASE test = M_PreparePortable("switch");
     CHECK_EQ_INT(M_Run(&test, 1, "de"), 0);
     CHECK_EQ_INT(M_Run(&test, 1, "en"), 0);
-    CHECK(Server_Exists(test.patches, "thpatch/lang_de/patch.js"));
-    CHECK(Server_Exists(test.patches, "thpatch/lang_en/patch.js"));
+    CHECK(Server_Exists(test.patches, "de/patch.ini"));
+    CHECK(Server_Exists(test.patches, "en/patch.ini"));
     M_CheckConfig(&test, "[patches]\nlanguage = en\n");
     M_CheckAll(
         &test,
         "Setting up the language...\n"
         "Patches folder: %2$s\n"
         "Language: English\n"
-        "English (thpatch/lang_en): 1 file\n"
+        "English (en): 1 file\n"
         "Saved language = en to %1$s\n" M_OTHPATCH_SECTION M_ALL_DONE);
     M_Close(&test);
 }
@@ -548,14 +543,13 @@ TEST(no_name_keeps_the_language_of_config_ini)
 TEST(language_change_keeps_a_pack_that_a_patch_needs)
 {
     M_CASE test = M_PreparePortable("removal_bug");
-    Server_AddPatch(
-        test.server, "thpatch", "tool", "\"dependencies\": [\"lang_en\"]");
-    Server_AddFile(test.server, "thpatch", "tool", "files.js", "{}");
-    CHECK_EQ_INT(M_Run(&test, 1, "thpatch/tool"), 0);
-    CHECK(Server_Exists(test.patches, "thpatch/lang_en/patch.js"));
+    Server_AddPatch(test.server, "tool", "needs = en\n");
+    Server_AddFile(test.server, "tool", "files.txt", "");
+    CHECK_EQ_INT(M_Run(&test, 1, "tool"), 0);
+    CHECK(Server_Exists(test.patches, "en/patch.ini"));
     CHECK_EQ_INT(M_Run(&test, 1, "de"), 0);
-    CHECK(Server_Exists(test.patches, "thpatch/lang_en/patch.js"));
-    CHECK(Server_Exists(test.patches, "thpatch/tool/patch.js"));
+    CHECK(Server_Exists(test.patches, "en/patch.ini"));
+    CHECK(Server_Exists(test.patches, "tool/patch.ini"));
     M_Close(&test);
 }
 
@@ -617,7 +611,7 @@ TEST(original_language_downloads_nothing)
         "Language: original Japanese\n"
         "Saved language = ja to %1$s\n" M_OTHPATCH_SECTION M_ALL_DONE);
     M_CheckConfig(&test, "[patches]\nlanguage = ja\n");
-    CHECK(!Server_Exists(test.patches, "thpatch"));
+    CHECK(!Server_Exists(test.patches, "base"));
     M_Close(&test);
 }
 
@@ -634,7 +628,7 @@ TEST(original_language_keeps_the_packs)
         "Saved language = ja to %1$s\n"
         "The other language packs stay installed, so switching back "
         "downloads nothing.\n" M_OTHPATCH_SECTION M_ALL_DONE);
-    CHECK(Server_Exists(test.patches, "thpatch/lang_de/patch.js"));
+    CHECK(Server_Exists(test.patches, "de/patch.ini"));
     CHECK_EQ_INT(M_Run(&test, 0), 0);
     M_CheckAll(
         &test,
@@ -653,8 +647,7 @@ TEST(unknown_language_lists_the_codes)
         &test,
         "Installing baboon...\n"
         "Patches folder: %2$s\n"
-        "Could not install baboon: no repository in the network has a patch "
-        "baboon.\n"
+        "Could not install baboon: the patch server has no patch baboon.\n"
         "Languages for oth06: de, en, ja (original)\n" M_OTHPATCH_SECTION
             M_SOMETHING_FAILED);
     CHECK(M_ReadConfig(&test) == nullptr);
@@ -680,70 +673,63 @@ TEST(language_without_files_for_the_game_fails)
 {
     M_CASE test = M_PreparePortable("no_game_files");
     const char *const files[] = { "th07/msg1.dat.jdiff" };
-    M_AddFiles(test.server, "thpatch", "lang_de", files, 1);
+    M_AddFiles(test.server, "de", files, 1);
     CHECK_EQ_INT(M_Run(&test, 1, "de"), 1);
     M_CheckOutput(
         &test,
         "Setting up the language...\n"
         "Patches folder: %2$s\n"
         "Language: German\n"
-        "German (thpatch/lang_de) has no files for oth06.\n");
+        "German (de) has no files for oth06.\n");
     CHECK(M_ReadConfig(&test) == nullptr);
-    CHECK(!Server_Exists(test.patches, "thpatch"));
+    CHECK(!Server_Exists(test.patches, "base"));
     M_Close(&test);
 }
 
-TEST(bare_name_of_two_repositories_is_ambiguous)
+TEST(name_with_a_repository_fails)
 {
-    M_CASE test = M_Prepare("ambiguous");
-    const char *const neighbors[] = { "nmlgc" };
-    Server_AddRepo(
-        test.server, "thpatch", neighbors, 1,
-        "\"lang_en\": \"English\", \"tool\": \"\"");
-    Server_AddRepo(test.server, "nmlgc", nullptr, 0, "\"tool\": \"\"");
-    CHECK_EQ_INT(M_Run(&test, 1, "tool"), 1);
+    M_CASE test = M_PreparePortable("other_repository");
+    CHECK_EQ_INT(M_Run(&test, 1, "nmlgc/base"), 1);
     M_CheckOutput(
         &test,
-        "Installing tool...\n"
+        "Installing nmlgc/base...\n"
         "Patches folder: %2$s\n"
-        "2 repositories have a patch tool: thpatch/tool, nmlgc/tool. Name "
-        "one as <repo>/<patch>.\n");
+        "Could not install nmlgc/base: the patch server has no patch "
+        "nmlgc/base.\n");
+    CHECK(!Server_Exists(test.patches, "nmlgc"));
     M_Close(&test);
 }
 
-TEST(bare_name_of_one_repository_installs_it)
+TEST(name_installs_the_patch)
 {
     M_CASE test = M_PreparePortable("bare_name");
     CHECK_EQ_INT(M_Run(&test, 1, "base"), 0);
     M_CheckAll(
         &test,
-        "Installing nmlgc/base...\n"
+        "Installing base...\n"
         "Patches folder: %2$s\n"
-        "Base patch (nmlgc/base): 2 files\n"
-        "Installed nmlgc/base.\n" M_OTHPATCH_SECTION M_ALL_DONE);
-    CHECK(Server_Exists(test.patches, "nmlgc/base/patch.js"));
+        "Base patch (base): 2 files\n"
+        "Installed base.\n" M_OTHPATCH_SECTION M_ALL_DONE);
+    CHECK(Server_Exists(test.patches, "base/patch.ini"));
     M_Close(&test);
 }
 
-// Adds thpatch/tool, a mod that needs nmlgc/base and thpatch/own, and
+// Adds tool, a mod that needs base and own, and
 // installs English and the mod.
 static void M_InstallTool(M_CASE *const test)
 {
-    M_AddNetwork(test);
-    const char *const neighbors[] = { "nmlgc" };
-    Server_AddRepo(
-        test->server, "thpatch", neighbors, 1,
-        "\"lang_en\": \"English\", \"lang_de\": \"German\", \"tool\": "
-        "\"\", \"own\": \"\"");
-    M_AddTitledPatch(
-        test->server, "thpatch", "tool", "Tool",
-        "\"dependencies\": [\"nmlgc/base\", \"own\"]");
+    M_AddRepo(test);
+    Server_AddIndex(
+        test->server,
+        "[en]\ntitle = English\nlanguage = en\n[de]\ntitle = German\nlanguage "
+        "= de\n[tool]\n[own]\n[base]\n");
+    M_AddTitledPatch(test->server, "tool", "Tool", "needs = base own\n");
     const char *const files[] = { "tool.js" };
-    M_AddFiles(test->server, "thpatch", "tool", files, 1);
-    M_AddTitledPatch(test->server, "thpatch", "own", "Own", "");
-    Server_AddFile(test->server, "thpatch", "own", "files.js", "{}");
+    M_AddFiles(test->server, "tool", files, 1);
+    M_AddTitledPatch(test->server, "own", "Own", "");
+    Server_AddFile(test->server, "own", "files.txt", "");
     CHECK_EQ_INT(M_Run(test, 1, "en"), 0);
-    CHECK_EQ_INT(M_Run(test, 1, "thpatch/tool"), 0);
+    CHECK_EQ_INT(M_Run(test, 1, "tool"), 0);
 }
 
 TEST(mod_installs_with_what_it_needs)
@@ -753,10 +739,10 @@ TEST(mod_installs_with_what_it_needs)
     M_InstallTool(&test);
     M_CheckAll(
         &test,
-        "Installing thpatch/tool...\n"
+        "Installing tool...\n"
         "Patches folder: %2$s\n"
-        "Tool (thpatch/tool): 1 file\n"
-        "Installed thpatch/tool.\n" M_OTHPATCH_SECTION M_ALL_DONE);
+        "Tool (tool): 1 file\n"
+        "Installed tool.\n" M_OTHPATCH_SECTION M_ALL_DONE);
     M_CheckConfig(&test, "[patches]\nlanguage = en\n");
     M_Close(&test);
 }
@@ -769,13 +755,13 @@ TEST(remove_keeps_the_dependencies_that_others_need)
     CHECK_EQ_INT(M_Run(&test, 2, "--remove", "tool"), 0);
     M_CheckAll(
         &test,
-        "Removing thpatch/tool...\n"
+        "Removing tool...\n"
         "Patches folder: %2$s\n"
-        "Removed thpatch/tool and 1 patch that only it needed.\n");
-    CHECK(!Server_Exists(test.patches, "thpatch/tool"));
-    CHECK(!Server_Exists(test.patches, "thpatch/own"));
-    CHECK(Server_Exists(test.patches, "nmlgc/base/patch.js"));
-    CHECK(Server_Exists(test.patches, "thpatch/lang_en/patch.js"));
+        "Removed tool and 1 patch that only it needed.\n");
+    CHECK(!Server_Exists(test.patches, "tool"));
+    CHECK(!Server_Exists(test.patches, "own"));
+    CHECK(Server_Exists(test.patches, "base/patch.ini"));
+    CHECK(Server_Exists(test.patches, "en/patch.ini"));
     M_Close(&test);
 }
 
@@ -784,13 +770,13 @@ TEST(remove_of_a_patch_that_nothing_needs_names_it_alone)
     M_CASE test = M_PreparePortable("remove_alone");
     CHECK_EQ_INT(M_Run(&test, 1, "en"), 0);
     CHECK_EQ_INT(M_Run(&test, 1, "de"), 0);
-    CHECK_EQ_INT(M_Run(&test, 3, "--verbose", "--remove", "lang_de"), 0);
+    CHECK_EQ_INT(M_Run(&test, 3, "--verbose", "--remove", "de"), 0);
     M_CheckAll(
         &test,
-        "Removing thpatch/lang_de...\n"
+        "Removing de...\n"
         "Patches folder: %2$s\n"
-        "thpatch/lang_de: removed\n"
-        "Removed thpatch/lang_de.\n");
+        "de: removed\n"
+        "Removed de.\n");
     M_Close(&test);
 }
 
@@ -799,13 +785,13 @@ TEST(remove_fails_for_a_patch_that_another_needs)
     M_CASE test = M_Prepare("remove_needed");
     M_MakePortable(&test);
     M_InstallTool(&test);
-    CHECK_EQ_INT(M_Run(&test, 2, "--remove", "nmlgc/base"), 1);
+    CHECK_EQ_INT(M_Run(&test, 2, "--remove", "base"), 1);
     M_CheckAll(
         &test,
-        "Removing nmlgc/base...\n"
+        "Removing base...\n"
         "Patches folder: %2$s\n"
-        "thpatch/lang_en needs nmlgc/base. Remove thpatch/lang_en first.\n");
-    CHECK(Server_Exists(test.patches, "nmlgc/base/patch.js"));
+        "en needs base. Remove en first.\n");
+    CHECK(Server_Exists(test.patches, "base/patch.ini"));
     CHECK_EQ_INT(M_Run(&test, 2, "--remove", "nothing"), 1);
     M_CheckAll(
         &test,
@@ -816,31 +802,15 @@ TEST(remove_fails_for_a_patch_that_another_needs)
     M_Close(&test);
 }
 
-TEST(remove_of_a_bare_name_of_two_patches_is_ambiguous)
-{
-    M_CASE test = M_Prepare("remove_ambiguous");
-    PatchBuilder_Write(test.patches, "a/tool/patch.js", "{}");
-    PatchBuilder_Write(test.patches, "b/tool/patch.js", "{}");
-    CHECK_EQ_INT(M_Run(&test, 2, "--remove", "tool"), 1);
-    M_CheckAll(
-        &test,
-        "Removing tool...\n"
-        "Patches folder: %2$s\n"
-        "2 installed patches are tool: a/tool, b/tool. Name one as "
-        "<repo>/<patch>.\n");
-    M_Close(&test);
-}
-
 TEST(run_updates_installed_patches)
 {
     M_CASE test = M_PreparePortable("installed");
-    M_AddTitledPatch(test.server, "thpatch", "tool", "Tool", "");
+    M_AddTitledPatch(test.server, "tool", "Tool", "");
     const char *const files[] = { "tool.js" };
-    M_AddFiles(test.server, "thpatch", "tool", files, 1);
+    M_AddFiles(test.server, "tool", files, 1);
     CHECK_EQ_INT(M_Run(&test, 1, "tool"), 0);
-    M_CheckOutput(&test, "Installing thpatch/tool...\n");
-    Server_AddFile(
-        test.server, "thpatch", "tool", "files.js", "{\"tool.js\": null}");
+    M_CheckOutput(&test, "Installing tool...\n");
+    Server_AddFile(test.server, "tool", "files.txt", "");
     CHECK_EQ_INT(M_Run(&test, 2, "--verbose", "en"), 0);
     M_CheckAll(
         &test,
@@ -848,38 +818,51 @@ TEST(run_updates_installed_patches)
         "Patches folder: %2$s\n"
         "config.ini of oth06: %1$s\n"
         "Language: English\n"
-        "English (thpatch/lang_en): 1 file\n"
-        "thpatch/lang_en: 1 downloaded, 0 up to date, 0 removed\n"
-        "Base patch (nmlgc/base): 2 files\n"
-        "nmlgc/base: 2 downloaded, 0 up to date, 0 removed\n"
-        "thpatch/tool: 0 downloaded, 0 up to date, 1 removed\n"
+        "English (en): 1 file\n"
+        "en: 1 downloaded, 0 up to date, 0 removed\n"
+        "Base patch (base): 2 files\n"
+        "base: 2 downloaded, 0 up to date, 0 removed\n"
+        "tool: 0 downloaded, 0 up to date, 1 removed\n"
         "Saved language = en to %1$s\n" M_OTHPATCH_SECTION M_ALL_DONE);
-    PatchBuilder_Write(
-        test.patches, "thpatch/tool/patch.js", "{\"update\": false}");
-    PatchBuilder_Write(test.patches, "thpatch/tool/tool.js", "changed");
-    CHECK_EQ_INT(M_Run(&test, 1, "--verbose"), 0);
-    M_CheckOutput(
-        &test,
-        "Language: English\n"
-        "thpatch/lang_en: up to date\n"
-        "nmlgc/base: up to date\n"
-        "Everything was already up to date.\n");
-    M_CheckNoOutput(&test, "thpatch/tool");
-    char *const kept = Server_Read(test.patches, "thpatch/tool/tool.js");
-    CHECK_EQ_STR(kept, "changed");
-    Mem_Free(kept);
     M_Close(&test);
 }
 
-TEST(run_keeps_installed_patches_that_the_network_lacks)
+TEST(run_keeps_installed_patches_that_the_repository_lacks)
 {
     M_CASE test = M_PreparePortable("unknown_installed");
-    PatchBuilder_Write(test.patches, "mine/local/patch.js", "{}");
+    PatchBuilder_Write(test.patches, "local/patch.ini", "");
     CHECK_EQ_INT(M_Run(&test, 1, "en"), 0);
-    M_CheckNoOutput(&test, "mine/local");
+    M_CheckNoOutput(&test, "local");
     CHECK_EQ_INT(M_Run(&test, 2, "--verbose", "en"), 0);
-    M_CheckOutput(&test, "mine/local: left as it is, cannot update it: ");
-    CHECK(Server_Exists(test.patches, "mine/local/patch.js"));
+    M_CheckOutput(&test, "local: left as it is, cannot update it: ");
+    CHECK(Server_Exists(test.patches, "local/patch.ini"));
+    M_Close(&test);
+}
+
+TEST(update_replaces_the_old_layout)
+{
+    M_CASE test = M_PreparePortable("replace_old");
+    PatchBuilder_Write(
+        test.patches, "thpatch/lang_en/patch.js",
+        "{\"dependencies\": [\"nmlgc/old\"]}");
+    PatchBuilder_Write(test.patches, "thpatch/lang_en/files.js", "{}");
+    PatchBuilder_Write(test.patches, "thpatch/repo.js", "{}");
+    PatchBuilder_Write(test.patches, "nmlgc/old/patch.js", "{}");
+    PatchBuilder_Write(test.patches, "nmlgc/old/files.js", "{}");
+    PatchBuilder_Write(
+        test.program, "userdata/config.ini", "[patches]\nlanguage = en\n");
+    CHECK_EQ_INT(M_Run(&test, 0), 0);
+    M_CheckOutput(
+        &test,
+        "Language: English\n"
+        "English (en): 1 file\n"
+        "Base patch (base): 2 files\n"
+        "nmlgc/old: removed\n"
+        "thpatch/lang_en: removed, replaced by en\n");
+    M_CheckOutput(&test, M_ALL_DONE);
+    CHECK(Server_Exists(test.patches, "en/th06/lang_en.jdiff"));
+    CHECK(!Server_Exists(test.patches, "thpatch"));
+    CHECK(!Server_Exists(test.patches, "nmlgc"));
     M_Close(&test);
 }
 
@@ -893,6 +876,9 @@ TEST(list_prints_the_languages_and_the_mods)
         "  de       German\n"
         "  en       English\n"
         "  ja       original Japanese\n"
+        "Mods for oth06:\n"
+        "  base\n"
+        "  tool\n"
         "Installed mods: none\n");
     M_InstallTool(&test);
     CHECK_EQ_INT(M_Run(&test, 1, "de"), 0);
@@ -903,15 +889,40 @@ TEST(list_prints_the_languages_and_the_mods)
         "  de       German (in use)\n"
         "  en       English (installed)\n"
         "  ja       original Japanese\n"
+        "Mods for oth06:\n"
+        "  base (installed)\n"
+        "  own (installed)\n"
+        "  tool (installed)\n"
         "Installed mods:\n"
-        "  Tool (thpatch/tool)\n");
+        "  Tool (tool)\n");
     CHECK_EQ_INT(M_Run(&test, 1, "ja"), 0);
     CHECK_EQ_INT(M_Run(&test, 1, "--list"), 0);
     M_CheckOutput(&test, "  ja       original Japanese (in use)\n");
     M_Close(&test);
 }
 
-TEST(failure_of_the_first_repository_fails_the_section)
+TEST(list_shows_only_the_patches_for_the_game)
+{
+    M_CASE test = M_PreparePortable("list_game");
+    Server_AddIndex(
+        test.server,
+        "[en]\ntitle = English\nlanguage = en\n"
+        "[fr]\ntitle = French\nlanguage = fr\ngames = th07\n"
+        "[cheat]\ntitle = Cheats\ngames = th06 th07\n"
+        "[far]\ngames = th07\n");
+    CHECK_EQ_INT(M_Run(&test, 1, "--list"), 0);
+    CHECK_EQ_STR(
+        test.output,
+        "Languages for oth06:\n"
+        "  en       English\n"
+        "  ja       original Japanese\n"
+        "Mods for oth06:\n"
+        "  cheat    Cheats\n"
+        "Installed mods: none\n");
+    M_Close(&test);
+}
+
+TEST(failure_of_the_repository_fails_the_section)
 {
     M_CASE test = M_Prepare("no_repo");
     CHECK_EQ_INT(M_Run(&test, 1, "en"), 1);
@@ -930,13 +941,14 @@ TEST(failure_of_the_first_repository_fails_the_section)
 TEST(failure_of_a_missing_patch_names_it)
 {
     M_CASE test = M_PreparePortable("missing_patch");
-    CHECK_EQ_INT(M_Run(&test, 1, "thpatch/gone"), 1);
+    CHECK_EQ_INT(M_Run(&test, 1, "gone"), 1);
     M_CheckAll(
         &test,
-        "Installing thpatch/gone...\n"
+        "Installing gone...\n"
         "Patches folder: %2$s\n"
-        "Could not install thpatch/gone: repository thpatch has no patch "
-        "gone.\n" M_OTHPATCH_SECTION M_SOMETHING_FAILED);
+        "Could not install gone: the patch server has no patch gone.\n"
+        "Languages for oth06: de, en, ja (original)\n" M_OTHPATCH_SECTION
+            M_SOMETHING_FAILED);
     M_Close(&test);
 }
 
@@ -944,16 +956,15 @@ TEST(failure_of_a_missing_dependency_names_it)
 {
     M_CASE test = M_PreparePortable("missing_dependency");
     M_AddTitledPatch(
-        test.server, "thpatch", "lang_en", "English",
-        "\"dependencies\": [\"nmlgc/gone\"]");
+        test.server, "en", "English", "language = en\nneeds = gone\n");
     CHECK_EQ_INT(M_Run(&test, 1, "en"), 1);
     M_CheckOutput(
         &test,
         "Setting up the language...\n"
         "Patches folder: %2$s\n"
         "Language: English\n"
-        "Could not install thpatch/lang_en: dependency nmlgc/gone of "
-        "thpatch/lang_en: repository nmlgc has no patch gone.\n");
+        "Could not install en: en needs gone: the patch server has no "
+        "patch gone.\n");
     M_Close(&test);
 }
 
@@ -961,23 +972,22 @@ TEST(failure_of_a_download_keeps_the_files)
 {
     M_CASE test = M_PreparePortable("download_failure");
     CHECK_EQ_INT(M_Run(&test, 1, "en"), 0);
-    Server_AddFile(
-        test.server, "thpatch", "lang_de", "th06/lang_de.jdiff", "x");
+    Server_AddFile(test.server, "de", "th06/lang_de.jdiff", "x");
     CHECK_EQ_INT(M_Run(&test, 1, "de"), 1);
     M_CheckOutput(
         &test,
         "Setting up the language...\n"
         "Patches folder: %2$s\n"
         "Language: German\n"
-        "German (thpatch/lang_de): 0/1 file\n"
-        "Could not download thpatch/lang_de: 1 files did not arrive: ");
+        "German (de): 0/1 file\n"
+        "Could not download de: 1 files did not arrive: ");
     M_CheckOutput(
         &test,
         ".\nYour files are unchanged. Run othpatch again "
         "later.\n" M_OTHPATCH_SECTION M_SOMETHING_FAILED);
     M_CheckNoOutput(&test, "Saved language");
     M_CheckConfig(&test, "[patches]\nlanguage = en\n");
-    CHECK(!Server_Exists(test.patches, "thpatch/lang_de/patch.js"));
+    CHECK(!Server_Exists(test.patches, "de/patch.ini"));
     M_Close(&test);
 }
 
@@ -1150,7 +1160,7 @@ static M_CASE M_PrepareUpdate(
     const char *const released)
 {
     M_CASE test = M_PrepareBeside(name, nullptr);
-    M_AddNetwork(&test);
+    M_AddRepo(&test);
     M_WriteGame(&test, installed);
     char digest[SHA256_HEX_SIZE];
     M_WritePackage(&test, released, "0.5.0", digest);
@@ -1354,26 +1364,23 @@ TEST(game_without_a_release_skips_the_upgrade_but_downloads_its_patches)
     FakeProgram_Write(
         test.program, th99_path + strlen(test.program) + 1, "th99 0.1.0\n", 0);
     Arena_Free(&arena);
-    const char *const neighbors[] = { "nmlgc" };
-    Server_AddRepo(
-        test.server, "thpatch", neighbors, 1,
-        "\"lang_en\": \"English language pack\"");
-    Server_AddRepo(test.server, "nmlgc", nullptr, 0, "\"base\": \"\"");
+    Server_AddIndex(
+        test.server,
+        "[en]\ntitle = English language pack\nlanguage = en\n[base]\n");
     M_AddTitledPatch(
-        test.server, "thpatch", "lang_en", "English",
-        "\"dependencies\": [\"nmlgc/base\"]");
+        test.server, "en", "English", "language = en\nneeds = base\n");
     const char *const lang_files[] = {
         "th06/lang_en.jdiff",
         "th99/lang_en.jdiff",
     };
-    M_AddFiles(test.server, "thpatch", "lang_en", lang_files, 2);
-    M_AddTitledPatch(test.server, "nmlgc", "base", "Base patch", "");
+    M_AddFiles(test.server, "en", lang_files, 2);
+    M_AddTitledPatch(test.server, "base", "Base patch", "");
     const char *const base_files[] = { "base.js" };
-    M_AddFiles(test.server, "nmlgc", "base", base_files, 1);
+    M_AddFiles(test.server, "base", base_files, 1);
     CHECK_EQ_INT(M_Run(&test, 2, "--update", "en"), 0);
     M_CheckOutput(&test, "There is no release of oth99 yet.\n" M_ALL_DONE);
-    CHECK(Server_Exists(test.patches, "thpatch/lang_en/th06/lang_en.jdiff"));
-    CHECK(Server_Exists(test.patches, "thpatch/lang_en/th99/lang_en.jdiff"));
+    CHECK(Server_Exists(test.patches, "en/th06/lang_en.jdiff"));
+    CHECK(Server_Exists(test.patches, "en/th99/lang_en.jdiff"));
     M_CheckGame(&test, "0.2.0");
     M_Close(&test);
 }
@@ -1381,7 +1388,7 @@ TEST(game_without_a_release_skips_the_upgrade_but_downloads_its_patches)
 TEST(failed_check_fails_each_section_but_not_the_patches)
 {
     M_CASE test = M_PrepareBeside("update_offline", nullptr);
-    M_AddNetwork(&test);
+    M_AddRepo(&test);
     Mem_Free(test.releases);
     test.releases = Str_Format("%s/missing.json", test.server_url);
     M_WriteGame(&test, "0.1.0");
@@ -1485,7 +1492,7 @@ static void M_WriteOthpatchRelease(
 TEST(newer_othpatch_release_is_installed)
 {
     M_CASE test = M_Prepare("self_update");
-    M_AddNetwork(&test);
+    M_AddRepo(&test);
     M_WriteOthpatchRelease(&test, "0.2.0", "othpatch 0.2.0", nullptr);
     CHECK_EQ_INT(M_Run(&test, 1, "en"), 0);
     M_CheckOutput(
@@ -1511,7 +1518,7 @@ TEST(newer_othpatch_release_is_installed)
 TEST(declined_othpatch_release_is_kept)
 {
     M_CASE test = M_Prepare("self_declined");
-    M_AddNetwork(&test);
+    M_AddRepo(&test);
     M_WriteOthpatchRelease(&test, "0.2.0", "othpatch 0.2.0", nullptr);
     test.answer = "n\n";
     CHECK_EQ_INT(M_Run(&test, 1, "en"), 0);
@@ -1527,7 +1534,7 @@ TEST(declined_othpatch_release_is_kept)
 TEST(same_othpatch_release_is_up_to_date)
 {
     M_CASE test = M_Prepare("self_same");
-    M_AddNetwork(&test);
+    M_AddRepo(&test);
     M_WriteOthpatchRelease(&test, "0.2.0", "othpatch 0.2.0", nullptr);
     test.version = "0.2.0";
     CHECK_EQ_INT(M_Run(&test, 2, "--update", "en"), 0);
@@ -1542,7 +1549,7 @@ TEST(same_othpatch_release_is_up_to_date)
 TEST(othpatch_digest_mismatch_fails_the_update)
 {
     M_CASE test = M_Prepare("self_digest");
-    M_AddNetwork(&test);
+    M_AddRepo(&test);
     M_WriteOthpatchRelease(
         &test, "0.2.0", "othpatch 0.2.0",
         "0000000000000000000000000000000000000000000000000000000000000000");

@@ -28,11 +28,11 @@
     Mem_Free(full);
 }
 
-// Writes root/<id>/patch.js with the given text.
+// Writes root/<name>/patch.ini with the given text.
 [[maybe_unused]] static void PatchBuilder_AddPatch(
-    const char *const root, const char *const id, const char *const patch_js)
+    const char *const root, const char *const name, const char *const patch_ini)
 {
-    char *const path = Str_Format("%s/patch.js", id);
-    PatchBuilder_Write(root, path, patch_js);
+    char *const path = Str_Format("%s/patch.ini", name);
+    PatchBuilder_Write(root, path, patch_ini);
     Mem_Free(path);
 }

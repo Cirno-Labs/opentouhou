@@ -36,13 +36,13 @@ static void M_Log(M_CASE *const test, const char *const fmt, ...)
 static void M_Started(
     void *const user, const PATCH_ENTRY *const patch, const int32_t files)
 {
-    M_Log(user, "started %s (%s) %d", patch->id, patch->title, files);
+    M_Log(user, "started %s (%s) %d", patch->name, patch->title, files);
 }
 
 static void M_FileDone(
     void *const user, const PATCH_ENTRY *const patch, const char *const file)
 {
-    M_Log(user, "file %s %s", patch->id, file);
+    M_Log(user, "file %s %s", patch->name, file);
 }
 
 static void M_Done(
@@ -50,30 +50,36 @@ static void M_Done(
     const PATCH_COUNTS *const counts)
 {
     M_Log(
-        user, "done %s %d %d %d", patch->id, counts->downloaded,
+        user, "done %s %d %d %d", patch->name, counts->downloaded,
         counts->up_to_date, counts->removed);
 }
 
 static void M_Failed(
     void *const user, const PATCH_ENTRY *const patch, const char *const reason)
 {
-    M_Log(user, "failed %s: %s", patch->id, reason);
+    M_Log(user, "failed %s: %s", patch->name, reason);
 }
 
 static void M_Queued(void *const user, const PATCH_ENTRY *const patch)
 {
-    M_Log(user, "queued %s", patch->id);
+    M_Log(user, "queued %s", patch->name);
 }
 
 static void M_Kept(
-    void *const user, const char *const id, const char *const reason)
+    void *const user, const char *const name, const char *const reason)
 {
-    M_Log(user, "kept %s", id);
+    M_Log(user, "kept %s", name);
 }
 
-static void M_Removed(void *const user, const char *const id)
+static void M_Removed(void *const user, const char *const name)
 {
-    M_Log(user, "removed %s", id);
+    M_Log(user, "removed %s", name);
+}
+
+static void M_Replaced(
+    void *const user, const char *const old, const char *const by)
+{
+    M_Log(user, "replaced %s by %s", old, by != nullptr ? by : "nothing");
 }
 
 static PATCH_EVENTS M_Events(M_CASE *const test)
@@ -87,52 +93,47 @@ static PATCH_EVENTS M_Events(M_CASE *const test)
         .patch_failed = M_Failed,
         .patch_kept = M_Kept,
         .patch_removed = M_Removed,
+        .patch_replaced = M_Replaced,
     };
 }
 
-// Adds the patch name to the repository repo of the server, with members
-// for patch.js and one file below th06/.
+// Adds the patch name to the server, with the given lines for patch.ini
+// and one file below th06/.
 static void M_AddPatch(
-    const M_CASE *const test, const char *const repo, const char *const name,
-    const char *const members)
+    const M_CASE *const test, const char *const name, const char *const lines)
 {
-    Server_AddPatch(test->server, repo, name, members);
+    Server_AddPatch(test->server, name, lines);
     char *const file = Str_Format("th06/%s.txt", name);
     char *const entry = Server_Entry(file, name);
-    char *const files = Str_Format("{%s}", entry);
-    Server_AddFile(test->server, repo, name, "files.js", files);
-    Server_AddFile(test->server, repo, name, file, name);
-    Mem_Free(files);
+    Server_AddFile(test->server, name, "files.txt", entry);
+    Server_AddFile(test->server, name, file, name);
     Mem_Free(entry);
     Mem_Free(file);
 }
 
-// Prepares a server with the repository "thpatch", whose patch tool needs lib
-// and lang_en, and the repository "b", a neighbor of "thpatch" that has a tool
-// too.
+static void M_Open(M_CASE *const test)
+{
+    char *const url = Server_Url(test->server);
+    test->manager =
+        PatchManager_Open(test->patches, url, m_Games, 1, Server_Fetch);
+    Mem_Free(url);
+}
+
+// Prepares a server whose patch tool needs lib and en, the English
+// language pack.
 static M_CASE M_Prepare(const char *const name)
 {
     M_CASE test = { .dir = TestDir_Prepare(name), .log = Str_Dup("") };
     test.server = TestDir_Join(test.dir, "server");
     test.patches = TestDir_Join(test.dir, "patches");
-    const char *const neighbors[] = { "b" };
-    Server_AddRepo(
-        test.server, "thpatch", neighbors, 1,
-        "\"tool\": \"\", \"lib\": \"\", \"lang_en\": \"English\", \"own\": "
-        "\"\"");
-    Server_AddRepo(test.server, "b", nullptr, 0, "\"tool\": \"\"");
-    M_AddPatch(
-        &test, "thpatch", "tool", "\"dependencies\": [\"lib\", \"lang_en\"]");
-    M_AddPatch(&test, "thpatch", "lib", "");
-    M_AddPatch(&test, "thpatch", "lang_en", "");
-    M_AddPatch(&test, "thpatch", "own", "");
-    M_AddPatch(&test, "b", "tool", "");
-    char *const server_url = TestDir_FileUrl(test.server);
-    char *const url = Str_Format("%s/thpatch/", server_url);
-    test.manager =
-        PatchManager_Open(test.patches, url, m_Games, 1, Server_Fetch);
-    Mem_Free(url);
-    Mem_Free(server_url);
+    Server_AddIndex(
+        test.server,
+        "[tool]\n[lib]\n[en]\ntitle = English\nlanguage = en\n[own]\n");
+    M_AddPatch(&test, "tool", "needs = lib en\n");
+    M_AddPatch(&test, "lib", "");
+    M_AddPatch(&test, "en", "language = en\n");
+    M_AddPatch(&test, "own", "");
+    M_Open(&test);
     return test;
 }
 
@@ -165,66 +166,48 @@ TEST(install_brings_the_patch_and_what_it_needs)
     const PATCH_EVENTS events = M_Events(&test);
     CHECK_EQ_INT(PatchManager_GetCount(test.manager), 0);
     CHECK(Result_Log(
-        PatchManager_Install(test.manager, "thpatch/tool", &events),
-        LOG_LEVEL_ERROR));
+        PatchManager_Install(test.manager, "tool", &events), LOG_LEVEL_ERROR));
     M_CheckLog(
         &test,
-        "queued thpatch/tool\n"
-        "queued thpatch/lang_en\n"
-        "queued thpatch/lib\n"
-        "started thpatch/tool (Patch tool) 1\n"
-        "file thpatch/tool th06/tool.txt\n"
-        "done thpatch/tool 1 0 0\n"
-        "started thpatch/lang_en (Patch lang_en) 1\n"
-        "file thpatch/lang_en th06/lang_en.txt\n"
-        "done thpatch/lang_en 1 0 0\n"
-        "started thpatch/lib (Patch lib) 1\n"
-        "file thpatch/lib th06/lib.txt\n"
-        "done thpatch/lib 1 0 0\n");
-    CHECK(Server_Exists(test.patches, "thpatch/tool/th06/tool.txt"));
+        "queued tool\n"
+        "queued en\n"
+        "queued lib\n"
+        "started tool (Patch tool) 1\n"
+        "file tool th06/tool.txt\n"
+        "done tool 1 0 0\n"
+        "started en (Patch en) 1\n"
+        "file en th06/en.txt\n"
+        "done en 1 0 0\n"
+        "started lib (Patch lib) 1\n"
+        "file lib th06/lib.txt\n"
+        "done lib 1 0 0\n");
+    CHECK(Server_Exists(test.patches, "tool/th06/tool.txt"));
+    CHECK(Server_Exists(test.patches, "tool/patch.ini"));
+    CHECK(Server_Exists(test.patches, "tool/files.txt"));
     CHECK_EQ_INT(PatchManager_GetCount(test.manager), 3);
-    CHECK_EQ_STR(PatchManager_Get(test.manager, 2)->id, "thpatch/tool");
+    CHECK_EQ_STR(PatchManager_Get(test.manager, 2)->name, "tool");
     CHECK_EQ_STR(PatchManager_Get(test.manager, 2)->title, "Patch tool");
     M_Close(&test);
 }
 
-TEST(install_of_a_bare_name_of_two_repositories_names_each)
+TEST(install_of_an_unknown_patch_fails)
 {
-    M_CASE test = M_Prepare("ambiguous");
+    M_CASE test = M_Prepare("unknown");
+    Server_AddPatch(test.server, "own", "needs = gone\n");
     const PATCH_EVENTS events = M_Events(&test);
-    M_CheckFailure(
-        PatchManager_Install(test.manager, "tool", &events),
-        "2 repositories have a patch tool: thpatch/tool, b/tool. Name one as "
-        "<repo>/<patch>");
-    CHECK(Result_Log(
-        PatchManager_Install(test.manager, "own", &events), LOG_LEVEL_ERROR));
-    CHECK(Server_Exists(test.patches, "thpatch/own/patch.js"));
-    M_CheckFailure(
-        PatchManager_Install(test.manager, "thpatch/gone", &events),
-        "could not install thpatch/gone: repository thpatch has no patch gone");
     M_CheckFailure(
         PatchManager_Install(test.manager, "gone", &events),
-        "could not install gone: no repository in the network has a patch "
-        "gone");
-    M_Close(&test);
-}
-
-TEST(install_names_the_full_id_of_a_bare_name)
-{
-    M_CASE test = M_Prepare("bare_dependency");
-    Server_AddPatch(
-        test.server, "thpatch", "own", "\"dependencies\": [\"b/gone\"]");
-    const PATCH_EVENTS events = M_Events(&test);
+        "could not install gone: the patch server has no patch gone");
     M_CheckFailure(
         PatchManager_Install(test.manager, "own", &events),
-        "could not install thpatch/own: dependency b/gone of thpatch/own: "
-        "repository b has no patch gone");
+        "could not install own: own needs gone: the patch server has no "
+        "patch gone");
     M_CheckLog(&test, "");
-    CHECK(!Server_Exists(test.patches, "thpatch"));
+    CHECK(!Server_Exists(test.patches, "own"));
     M_Close(&test);
 }
 
-TEST(list_patches_lists_the_first_repository_in_order)
+TEST(list_patches_lists_the_server_in_order)
 {
     M_CASE test = M_Prepare("list");
     const PATCH_LISTED *listed;
@@ -233,17 +216,18 @@ TEST(list_patches_lists_the_first_repository_in_order)
         PatchManager_ListPatches(test.manager, &listed, &count),
         LOG_LEVEL_ERROR));
     CHECK_EQ_INT(count, 4);
-    CHECK_EQ_STR(listed[0].id, "thpatch/lang_en");
+    CHECK_EQ_STR(listed[0].name, "en");
     CHECK_EQ_STR(listed[0].title, "English");
-    CHECK_EQ_STR(listed[1].id, "thpatch/lib");
-    CHECK_EQ_STR(listed[1].title, "");
-    CHECK_EQ_STR(listed[2].id, "thpatch/own");
-    CHECK_EQ_STR(listed[3].id, "thpatch/tool");
-    CHECK(!Server_Exists(test.patches, "thpatch"));
+    CHECK_EQ_STR(listed[0].language, "en");
+    CHECK_EQ_STR(listed[1].name, "lib");
+    CHECK_EQ_STR(listed[1].title, "lib");
+    CHECK_EQ_STR(listed[2].name, "own");
+    CHECK_EQ_STR(listed[3].name, "tool");
+    CHECK(!Server_Exists(test.patches, "en"));
     M_Close(&test);
 }
 
-TEST(list_patches_fails_without_the_first_repository)
+TEST(list_patches_fails_without_the_server)
 {
     M_CASE test = M_Prepare("list_none");
     PatchManager_Close(test.manager);
@@ -262,20 +246,17 @@ TEST(list_patches_fails_without_the_first_repository)
 TEST(install_of_a_language_pack_without_game_files_fails)
 {
     M_CASE test = M_Prepare("no_game_files");
-    char *const entry = Server_Entry("th07/lang_en.txt", "x");
-    char *const files = Str_Format("{%s}", entry);
-    Server_AddFile(test.server, "thpatch", "lang_en", "files.js", files);
-    Mem_Free(files);
+    char *const entry = Server_Entry("th07/en.txt", "x");
+    Server_AddFile(test.server, "en", "files.txt", entry);
     Mem_Free(entry);
     const PATCH_EVENTS events = M_Events(&test);
     M_CheckFailure(
-        PatchManager_Install(test.manager, "thpatch/lang_en", &events),
-        "Patch lang_en (thpatch/lang_en) has no files for oth06");
+        PatchManager_Install(test.manager, "en", &events),
+        "Patch en (en) has no files for oth06");
     M_CheckLog(&test, "");
-    CHECK(!Server_Exists(test.patches, "thpatch"));
+    CHECK(!Server_Exists(test.patches, "en"));
     CHECK(Result_Log(
-        PatchManager_Install(test.manager, "thpatch/own", &events),
-        LOG_LEVEL_ERROR));
+        PatchManager_Install(test.manager, "own", &events), LOG_LEVEL_ERROR));
     M_Close(&test);
 }
 
@@ -283,27 +264,22 @@ TEST(install_reports_the_patch_that_failed)
 {
     M_CASE test = M_Prepare("failed");
     char *const entry = Server_Entry("th06/missing.txt", "x");
-    char *const files = Str_Format("{%s}", entry);
-    Server_AddFile(test.server, "thpatch", "lib", "files.js", files);
-    Mem_Free(files);
+    Server_AddFile(test.server, "lib", "files.txt", entry);
     Mem_Free(entry);
     const PATCH_EVENTS events = M_Events(&test);
-    const RESULT result =
-        PatchManager_Install(test.manager, "thpatch/tool", &events);
+    const RESULT result = PatchManager_Install(test.manager, "tool", &events);
     CHECK(!IS_OK(result));
     CHECK(Str_StartsWith(
-        result.message,
-        "could not download thpatch/lib: 1 files did not "
-        "arrive: "));
+        result.message, "could not download lib: 1 files did not arrive: "));
     Result_Ignore(result);
     CHECK(
         strstr(
             test.log,
-            "started thpatch/lib (Patch lib) 1\n"
-            "failed thpatch/lib: 1 files did not arrive: ")
+            "started lib (Patch lib) 1\n"
+            "failed lib: 1 files did not arrive: ")
         != nullptr);
-    CHECK(strstr(test.log, "done thpatch/lib") == nullptr);
-    CHECK(!Server_Exists(test.patches, "thpatch/lib/patch.js"));
+    CHECK(strstr(test.log, "done lib") == nullptr);
+    CHECK(!Server_Exists(test.patches, "lib/patch.ini"));
     M_Close(&test);
 }
 
@@ -311,42 +287,79 @@ TEST(update_skips_what_this_manager_updated_and_keeps_the_unknown)
 {
     M_CASE test = M_Prepare("update");
     const PATCH_EVENTS events = M_Events(&test);
-    PatchBuilder_Write(test.patches, "mine/local/patch.js", "{}");
-    PatchBuilder_Write(
-        test.patches, "thpatch/off/patch.js", "{\"update\": false}");
+    PatchBuilder_Write(test.patches, "local/patch.ini", "");
     CHECK(Result_Log(
-        PatchManager_Install(test.manager, "thpatch/lib", &events),
-        LOG_LEVEL_ERROR));
+        PatchManager_Install(test.manager, "lib", &events), LOG_LEVEL_ERROR));
     M_CheckLog(
         &test,
-        "queued thpatch/lib\n"
-        "kept mine/local\n"
-        "started thpatch/lib (Patch lib) 1\n"
-        "file thpatch/lib th06/lib.txt\n"
-        "done thpatch/lib 1 0 0\n");
+        "queued lib\n"
+        "kept local\n"
+        "started lib (Patch lib) 1\n"
+        "file lib th06/lib.txt\n"
+        "done lib 1 0 0\n");
     CHECK(Result_Log(
         PatchManager_Update(test.manager, &events), LOG_LEVEL_ERROR));
-    M_CheckLog(&test, "kept mine/local\n");
+    M_CheckLog(&test, "kept local\n");
     PatchManager_Close(test.manager);
-    char *const server_url = TestDir_FileUrl(test.server);
-    char *const url = Str_Format("%s/thpatch/repo.js", server_url);
-    test.manager =
-        PatchManager_Open(test.patches, url, m_Games, 1, Server_Fetch);
-    Mem_Free(url);
-    Mem_Free(server_url);
+    M_Open(&test);
     CHECK(Result_Log(
         PatchManager_Update(test.manager, &events), LOG_LEVEL_ERROR));
     M_CheckLog(
-        &test, "kept mine/local\nqueued thpatch/lib\ndone thpatch/lib 0 1 0\n");
+        &test,
+        "kept local\n"
+        "queued lib\n"
+        "done lib 0 1 0\n");
     M_Close(&test);
 }
 
-TEST(update_without_a_patch_that_updates_fetches_nothing)
+// Installs, in the old layout, the language pack thpatch/lang_en, which
+// needs nmlgc/base, and nmlgc/own.
+static void M_AddOld(const M_CASE *const test)
+{
+    PatchBuilder_Write(
+        test->patches, "thpatch/lang_en/patch.js",
+        "{\"dependencies\": [\"nmlgc/base\"]}");
+    PatchBuilder_Write(
+        test->patches, "thpatch/lang_en/files.js", "{\"th06/old.txt\": 1}");
+    PatchBuilder_Write(test->patches, "thpatch/lang_en/th06/old.txt", "old");
+    PatchBuilder_Write(test->patches, "thpatch/repo.js", "{}");
+    PatchBuilder_Write(test->patches, "nmlgc/base/patch.js", "{}");
+    PatchBuilder_Write(test->patches, "nmlgc/own/patch.js", "{}");
+    PatchBuilder_Write(test->patches, "nmlgc/repo.js", "{}");
+}
+
+TEST(update_replaces_the_old_layout)
+{
+    M_CASE test = M_Prepare("replace");
+    M_AddOld(&test);
+    const PATCH_EVENTS events = M_Events(&test);
+    CHECK(Result_Log(
+        PatchManager_Update(test.manager, &events), LOG_LEVEL_ERROR));
+    M_CheckLog(
+        &test,
+        "queued own\n"
+        "queued en\n"
+        "started own (Patch own) 1\n"
+        "file own th06/own.txt\n"
+        "done own 1 0 0\n"
+        "started en (Patch en) 1\n"
+        "file en th06/en.txt\n"
+        "done en 1 0 0\n"
+        "replaced nmlgc/base by nothing\n"
+        "replaced nmlgc/own by own\n"
+        "replaced thpatch/lang_en by en\n");
+    CHECK(Server_Exists(test.patches, "en/patch.ini"));
+    CHECK(Server_Exists(test.patches, "own/patch.ini"));
+    CHECK(!Server_Exists(test.patches, "thpatch"));
+    CHECK(!Server_Exists(test.patches, "nmlgc"));
+    CHECK_EQ_INT(PatchManager_GetCount(test.manager), 2);
+    M_Close(&test);
+}
+
+TEST(update_without_installed_patches_fetches_nothing)
 {
     M_CASE test = M_Prepare("update_none");
     const PATCH_EVENTS events = M_Events(&test);
-    PatchBuilder_Write(
-        test.patches, "thpatch/off/patch.js", "{\"update\": false}");
     PatchManager_Close(test.manager);
     test.manager = PatchManager_Open(
         test.patches, "file:///nowhere/", m_Games, 1, Server_Fetch);
@@ -361,23 +374,20 @@ TEST(remove_takes_what_only_it_needs_but_no_language_pack)
     M_CASE test = M_Prepare("remove");
     const PATCH_EVENTS events = M_Events(&test);
     CHECK(Result_Log(
-        PatchManager_Install(test.manager, "thpatch/tool", &events),
-        LOG_LEVEL_ERROR));
+        PatchManager_Install(test.manager, "tool", &events), LOG_LEVEL_ERROR));
     Mem_Free(test.log);
     test.log = Str_Dup("");
     M_CheckFailure(
-        PatchManager_Remove(test.manager, "thpatch/lib", &events),
-        "thpatch/tool needs thpatch/lib");
+        PatchManager_Remove(test.manager, "lib", &events), "tool needs lib");
     M_CheckFailure(
-        PatchManager_Remove(test.manager, "thpatch/gone", &events),
-        "there is no installed patch thpatch/gone");
+        PatchManager_Remove(test.manager, "gone", &events),
+        "there is no installed patch gone");
     CHECK(Result_Log(
-        PatchManager_Remove(test.manager, "thpatch/tool", &events),
-        LOG_LEVEL_ERROR));
-    M_CheckLog(&test, "removed thpatch/lib\nremoved thpatch/tool\n");
-    CHECK(!Server_Exists(test.patches, "thpatch/tool"));
-    CHECK(!Server_Exists(test.patches, "thpatch/lib/patch.js"));
-    CHECK(Server_Exists(test.patches, "thpatch/lang_en/patch.js"));
+        PatchManager_Remove(test.manager, "tool", &events), LOG_LEVEL_ERROR));
+    M_CheckLog(&test, "removed lib\nremoved tool\n");
+    CHECK(!Server_Exists(test.patches, "tool"));
+    CHECK(!Server_Exists(test.patches, "lib/patch.ini"));
+    CHECK(Server_Exists(test.patches, "en/patch.ini"));
     CHECK_EQ_INT(PatchManager_GetCount(test.manager), 1);
     M_Close(&test);
 }

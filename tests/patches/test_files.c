@@ -76,11 +76,11 @@ TEST(a_patch_file_replaces_the_game_file_in_patch_order)
     char *const dir = TestDir_Prepare("overlay");
     PatchBuilder_Write(dir, "data/data/msg1.dat", "original");
     PatchBuilder_Write(dir, "data/data/msg2.dat", "original 2");
-    PatchBuilder_AddPatch(dir, "patches/a/base", "{}");
-    PatchBuilder_AddPatch(dir, "patches/a/top", "{dependencies: ['base']}");
-    PatchBuilder_Write(dir, "patches/a/base/th06/msg1.dat", "base");
-    PatchBuilder_Write(dir, "patches/a/top/th06/MSG1.DAT", "top");
-    PatchBuilder_Write(dir, "patches/a/base/th06/msg3.dat", "new");
+    PatchBuilder_AddPatch(dir, "patches/base", "");
+    PatchBuilder_AddPatch(dir, "patches/top", "needs = base\n");
+    PatchBuilder_Write(dir, "patches/base/th06/msg1.dat", "base");
+    PatchBuilder_Write(dir, "patches/top/th06/MSG1.DAT", "top");
+    PatchBuilder_Write(dir, "patches/base/th06/msg3.dat", "new");
 
     char *const data = TestDir_Join(dir, "data");
     char *const patches = TestDir_Join(dir, "patches");
@@ -102,15 +102,15 @@ TEST(a_patch_file_replaces_the_game_file_in_patch_order)
 TEST(a_build_specific_name_beats_the_plain_one_in_the_same_patch)
 {
     char *const dir = TestDir_Prepare("build");
-    PatchBuilder_AddPatch(dir, "a/base", "{}");
-    PatchBuilder_AddPatch(dir, "a/top", "{dependencies: ['base']}");
-    PatchBuilder_Write(dir, "a/base/th06/msg1.dat", "base plain");
-    PatchBuilder_Write(dir, "a/base/th06/msg1.v1.02h.dat", "base build");
-    PatchBuilder_Write(dir, "a/base/th06/msg2.V1.02H.dat", "base build 2");
-    PatchBuilder_Write(dir, "a/top/th06/msg2.dat", "top plain");
-    PatchBuilder_Write(dir, "a/base/th06/msg3.v1.00.dat", "other build");
-    PatchBuilder_Write(dir, "a/base/th06/end", "plain");
-    PatchBuilder_Write(dir, "a/base/th06/end.v1.02h", "build");
+    PatchBuilder_AddPatch(dir, "base", "");
+    PatchBuilder_AddPatch(dir, "top", "needs = base\n");
+    PatchBuilder_Write(dir, "base/th06/msg1.dat", "base plain");
+    PatchBuilder_Write(dir, "base/th06/msg1.v1.02h.dat", "base build");
+    PatchBuilder_Write(dir, "base/th06/msg2.V1.02H.dat", "base build 2");
+    PatchBuilder_Write(dir, "top/th06/msg2.dat", "top plain");
+    PatchBuilder_Write(dir, "base/th06/msg3.v1.00.dat", "other build");
+    PatchBuilder_Write(dir, "base/th06/end", "plain");
+    PatchBuilder_Write(dir, "base/th06/end.v1.02h", "build");
     PATCH_STACK *const stack = M_Open(dir, PATCH_LAYOUT_FLAT);
     VFS *const vfs = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(vfs, "", Patch_CreateSource(stack, &g_HeapAllocator), 0);
@@ -127,9 +127,9 @@ TEST(a_build_specific_name_beats_the_plain_one_in_the_same_patch)
 TEST(the_flat_layout_finds_a_file_by_its_last_component)
 {
     char *const dir = TestDir_Prepare("flat");
-    PatchBuilder_AddPatch(dir, "a/p", "{}");
-    PatchBuilder_Write(dir, "a/p/th06/title00.jpg", "flat");
-    PatchBuilder_Write(dir, "a/p/th06/data/nested.jpg", "nested");
+    PatchBuilder_AddPatch(dir, "p", "");
+    PatchBuilder_Write(dir, "p/th06/title00.jpg", "flat");
+    PatchBuilder_Write(dir, "p/th06/data/nested.jpg", "nested");
     PATCH_STACK *const stack = M_Open(dir, PATCH_LAYOUT_FLAT);
     VFS *const vfs = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(vfs, "", Patch_CreateSource(stack, &g_HeapAllocator), 0);
@@ -143,9 +143,9 @@ TEST(the_flat_layout_finds_a_file_by_its_last_component)
 TEST(the_paths_layout_finds_a_file_by_its_path)
 {
     char *const dir = TestDir_Prepare("paths");
-    PatchBuilder_AddPatch(dir, "a/p", "{}");
-    PatchBuilder_Write(dir, "a/p/th06/data/Front/front.anm", "deep");
-    PatchBuilder_Write(dir, "a/p/th06/front.anm", "top");
+    PatchBuilder_AddPatch(dir, "p", "");
+    PatchBuilder_Write(dir, "p/th06/data/Front/front.anm", "deep");
+    PatchBuilder_Write(dir, "p/th06/front.anm", "top");
     PATCH_STACK *const stack = M_Open(dir, PATCH_LAYOUT_PATHS);
     VFS *const vfs = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(vfs, "", Patch_CreateSource(stack, &g_HeapAllocator), 0);
@@ -160,9 +160,9 @@ TEST(the_paths_layout_finds_a_file_by_its_path)
 TEST(ignored_and_jdiff_files_are_not_overlaid)
 {
     char *const dir = TestDir_Prepare("not_overlaid");
-    PatchBuilder_AddPatch(dir, "a/p", "{}");
-    PatchBuilder_Write(dir, "a/p/th06/front.png", "image");
-    PatchBuilder_Write(dir, "a/p/th06/msg1.dat.jdiff", "{}");
+    PatchBuilder_AddPatch(dir, "p", "");
+    PatchBuilder_Write(dir, "p/th06/front.png", "image");
+    PatchBuilder_Write(dir, "p/th06/msg1.dat.jdiff", "{}");
     PATCH_STACK *const stack = M_Open(dir, PATCH_LAYOUT_FLAT);
     VFS *const vfs = Vfs_Create(&g_HeapAllocator);
     Vfs_MountSource(vfs, "", Patch_CreateSource(stack, &g_HeapAllocator), 0);
@@ -186,11 +186,11 @@ static void M_CollectPath(void *const user, const char *const path)
 TEST(the_source_lists_each_overlaid_file_once)
 {
     char *const dir = TestDir_Prepare("list");
-    PatchBuilder_AddPatch(dir, "a/base", "{}");
-    PatchBuilder_AddPatch(dir, "a/top", "{dependencies: ['base']}");
-    PatchBuilder_Write(dir, "a/base/th06/msg1.dat", "x");
-    PatchBuilder_Write(dir, "a/top/th06/msg1.dat", "x");
-    PatchBuilder_Write(dir, "a/top/th06/front.png", "x");
+    PatchBuilder_AddPatch(dir, "base", "");
+    PatchBuilder_AddPatch(dir, "top", "needs = base\n");
+    PatchBuilder_Write(dir, "base/th06/msg1.dat", "x");
+    PatchBuilder_Write(dir, "top/th06/msg1.dat", "x");
+    PatchBuilder_Write(dir, "top/th06/front.png", "x");
     PATCH_STACK *const stack = M_Open(dir, PATCH_LAYOUT_FLAT);
     VFS_SOURCE *const source = Patch_CreateSource(stack, &g_HeapAllocator);
     char *joined = Str_Dup("");
@@ -213,12 +213,12 @@ static void M_Dump(
 TEST(json_files_merge_in_patch_order_with_the_build_last)
 {
     char *const dir = TestDir_Prepare("json");
-    PatchBuilder_AddPatch(dir, "a/base", "{}");
-    PatchBuilder_AddPatch(dir, "a/top", "{dependencies: ['base']}");
-    PatchBuilder_Write(dir, "a/base/stringdefs.js", "{a: 'base', b: 'base'}");
-    PatchBuilder_Write(dir, "a/base/stringdefs.v1.02h.js", "{b: 'build'}");
-    PatchBuilder_Write(dir, "a/top/stringdefs.js", "{a: 'top', c: {d: 1}}");
-    PatchBuilder_Write(dir, "a/top/th06/spells.js", "{'0': 'Moon'}");
+    PatchBuilder_AddPatch(dir, "base", "");
+    PatchBuilder_AddPatch(dir, "top", "needs = base\n");
+    PatchBuilder_Write(dir, "base/stringdefs.js", "{a: 'base', b: 'base'}");
+    PatchBuilder_Write(dir, "base/stringdefs.v1.02h.js", "{b: 'build'}");
+    PatchBuilder_Write(dir, "top/stringdefs.js", "{a: 'top', c: {d: 1}}");
+    PatchBuilder_Write(dir, "top/th06/spells.js", "{'0': 'Moon'}");
     PATCH_STACK *const stack = M_Open(dir, PATCH_LAYOUT_FLAT);
     ARENA arena;
     Arena_Create(&arena, "test", 1 << 20);
@@ -248,13 +248,13 @@ TEST(json_files_merge_in_patch_order_with_the_build_last)
 TEST(the_settings_merge_the_game_over_global)
 {
     char *const dir = TestDir_Prepare("settings");
-    PatchBuilder_AddPatch(dir, "a/base", "{}");
-    PatchBuilder_AddPatch(dir, "a/top", "{dependencies: ['base']}");
-    PatchBuilder_Write(dir, "a/base/global.js", "{font: 'G', a: 1}");
-    PatchBuilder_Write(dir, "a/base/th06.js", "{font: 'Base'}");
-    PatchBuilder_Write(dir, "a/top/global.js", "{font: 'Top', b: 2}");
-    PatchBuilder_Write(dir, "a/top/th06.v1.02h.js", "{c: 3}");
-    PatchBuilder_Write(dir, "a/top/th07.js", "{font: 'Other'}");
+    PatchBuilder_AddPatch(dir, "base", "");
+    PatchBuilder_AddPatch(dir, "top", "needs = base\n");
+    PatchBuilder_Write(dir, "base/global.js", "{font: 'G', a: 1}");
+    PatchBuilder_Write(dir, "base/th06.js", "{font: 'Base'}");
+    PatchBuilder_Write(dir, "top/global.js", "{font: 'Top', b: 2}");
+    PatchBuilder_Write(dir, "top/th06.v1.02h.js", "{c: 3}");
+    PatchBuilder_Write(dir, "top/th07.js", "{font: 'Other'}");
     PATCH_STACK *const stack = M_Open(dir, PATCH_LAYOUT_FLAT);
     ARENA arena;
     Arena_Create(&arena, "test", 1 << 20);
@@ -272,8 +272,8 @@ TEST(the_settings_merge_the_game_over_global)
 TEST(the_settings_of_a_game_alone_are_its_file)
 {
     char *const dir = TestDir_Prepare("settings_game");
-    PatchBuilder_AddPatch(dir, "a/only", "{}");
-    PatchBuilder_Write(dir, "a/only/th06.js", "{font: 'Game'}");
+    PatchBuilder_AddPatch(dir, "only", "");
+    PatchBuilder_Write(dir, "only/th06.js", "{font: 'Game'}");
     PATCH_STACK *const stack = M_Open(dir, PATCH_LAYOUT_FLAT);
     ARENA arena;
     Arena_Create(&arena, "test", 1 << 20);
@@ -290,10 +290,10 @@ TEST(the_settings_of_a_game_alone_are_its_file)
 TEST(a_broken_json_file_is_left_out_of_the_merge)
 {
     char *const dir = TestDir_Prepare("json_broken");
-    PatchBuilder_AddPatch(dir, "a/base", "{}");
-    PatchBuilder_AddPatch(dir, "a/top", "{dependencies: ['base']}");
-    PatchBuilder_Write(dir, "a/base/themes.js", "{a: 1}");
-    PatchBuilder_Write(dir, "a/top/themes.js", "{a: ");
+    PatchBuilder_AddPatch(dir, "base", "");
+    PatchBuilder_AddPatch(dir, "top", "needs = base\n");
+    PatchBuilder_Write(dir, "base/themes.js", "{a: 1}");
+    PatchBuilder_Write(dir, "top/themes.js", "{a: ");
     PATCH_STACK *const stack = M_Open(dir, PATCH_LAYOUT_FLAT);
     ARENA arena;
     Arena_Create(&arena, "test", 1 << 20);
@@ -310,12 +310,12 @@ TEST(a_broken_json_file_is_left_out_of_the_merge)
 TEST(a_diff_merges_the_jdiff_of_the_game_file)
 {
     char *const dir = TestDir_Prepare("diff");
-    PatchBuilder_AddPatch(dir, "a/base", "{}");
-    PatchBuilder_AddPatch(dir, "a/top", "{dependencies: ['base']}");
+    PatchBuilder_AddPatch(dir, "base", "");
+    PatchBuilder_AddPatch(dir, "top", "needs = base\n");
     PatchBuilder_Write(
-        dir, "a/base/th06/msg1.dat.jdiff", "{'0': {'1_0': ['a', 'b']}}");
+        dir, "base/th06/msg1.dat.jdiff", "{'0': {'1_0': ['a', 'b']}}");
     PatchBuilder_Write(
-        dir, "a/top/th06/msg1.v1.02h.dat.jdiff", "{'0': {'2_0': ['c']}}");
+        dir, "top/th06/msg1.v1.02h.dat.jdiff", "{'0': {'2_0': ['c']}}");
     PATCH_STACK *const stack = M_Open(dir, PATCH_LAYOUT_FLAT);
     ARENA arena;
     Arena_Create(&arena, "test", 1 << 20);
@@ -354,13 +354,13 @@ static RESULT M_Refuse(void *const user, READER *const)
 TEST(visiting_a_file_reads_every_copy_in_patch_order)
 {
     char *const dir = TestDir_Prepare("visit");
-    PatchBuilder_AddPatch(dir, "a/base", "{}");
-    PatchBuilder_AddPatch(dir, "a/top", "{dependencies: ['base']}");
-    PatchBuilder_Write(dir, "a/base/th06/face.bmp", "base");
-    PatchBuilder_Write(dir, "a/top/th06/face.bmp", "top plain");
-    PatchBuilder_Write(dir, "a/top/th06/face.v1.02h.bmp", "top build");
-    PatchBuilder_Write(dir, "a/base/th06/face.png", "ignored");
-    PatchBuilder_Write(dir, "a/base/th06/msg1.dat", "msg");
+    PatchBuilder_AddPatch(dir, "base", "");
+    PatchBuilder_AddPatch(dir, "top", "needs = base\n");
+    PatchBuilder_Write(dir, "base/th06/face.bmp", "base");
+    PatchBuilder_Write(dir, "top/th06/face.bmp", "top plain");
+    PatchBuilder_Write(dir, "top/th06/face.v1.02h.bmp", "top build");
+    PatchBuilder_Write(dir, "base/th06/face.png", "ignored");
+    PatchBuilder_Write(dir, "base/th06/msg1.dat", "msg");
     PATCH_STACK *const stack = M_Open(dir, PATCH_LAYOUT_FLAT);
     char text[128] = {};
     CHECK(

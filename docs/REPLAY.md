@@ -74,19 +74,20 @@ through every stage and on into the ending. Cases that set every field
 to what the run would have anyway match the cases that set none, row for
 row.
 
-A run can load thcrap patches above the game's files, such as the
-English translation: `--mods lang_en` on a capture, or the script's
-`backend mods IDS` line, names them, and `--patches DIR` gives the
-folder that holds them as `DIR/<repo>/<patch>/`, such as a copy of the
-thpatch mirror. `DIR` may also be a list of folders joined as in `PATH`
-(with `:`, or `;` on Windows): each patch comes whole from the first
-folder that has its `<repo>/<patch>/`, and a patch's dependencies may
-sit in another folder. The folders are never merged file by file: two
+A run can load patches above the game's files, such as the English
+translation: `--mods en` on a capture, or the script's `backend patches
+IDS` line, names them, and `--patches DIR` gives the folder that holds
+them as `DIR/<id>/` with a `patch.ini`, as othpatch installs them. `DIR`
+may also be a list of folders joined as in `PATH` (with `:`, or `;` on
+Windows): each patch comes whole from the first folder that has its
+`<id>/`, and what a patch needs may sit in another folder. The folders
+are never merged file by file: two
 folders with the same patch give the first one's files only, and the
 mod stack alone lays patches over each other. opentouhou-cases carries
 patches of its own in `patches/`, which go after thpatch's folder, as
 in `--patches ~/thpatch:../opentouhou-cases/patches`. Each patch loads
-with its dependencies. The case keeps the full ids in `[backend]`, and
+with what it needs. The case keeps the ids in `[backend]` as `patches`
+(older cases name thcrap ids `<repo>/<patch>` as `mods`), and
 every replay loads the same patches and fails when `--patches` is
 missing; `$OPENTOUHOU_PATCHES` stands in for it, so that
 `replay::check` replays such cases too. The native backend opens them
@@ -97,8 +98,8 @@ patch folders. The
 retail backend injects thcrap, from the folder that `--thcrap` or
 `$OPENTOUHOU_THCRAP` gives, into the original before its own DLL, with a
 run configuration that `tools/harness` writes into the output directory
-as `thcrap.js`: the patches in the order that they apply, each after its
-dependencies. thcrap goes first so that the DLL's import hooks sit above
+as `thcrap.js`: the patches in the order that they apply, each after
+what it needs. thcrap goes first so that the DLL's import hooks sit above
 thcrap's and the overlay still takes every file call. thcrap runs
 offline: the run configuration names local folders, and the launcher
 never starts thcrap's updater. Cases with mods carry the suffix `_en`
@@ -114,7 +115,7 @@ file beside the nearest `patches/` folder above the case, refuses to
 run without it, hashes the pinned patches of its load order as `--patches`
 resolves them, and refuses to run when one differs, naming the pinned
 commit and the folder. Patches that the file does not list, such as the
-cases' own `patches/opentouhou/`, are not checked. A case outside the
+cases' own `patches/fix/`, are not checked. A case outside the
 cases, such as a copy, is not checked either, unless `--thpatch-mirror`
 or `$OPENTOUHOU_THPATCH_MIRROR` names the file. The mirror needs no
 git: a plain copy of the pinned commit's tree does. `tools/harness

@@ -65,7 +65,9 @@ RESULT Vfs_Open(VFS *vfs, const char *path, VFS_MODE mode, READER *out);
 // Opens path in every mounted source that has it, from the lowest priority
 // up (between equal priorities, in mount order), as Vfs_Open does in mode,
 // and passes each file to visit with the source's name. The READER is
-// closed after visit returns. A path that no source has visits nothing and
+// closed after visit returns. A source with several copies of path
+// (open_each) passes each of them, from its lowest up, without the hook of
+// Vfs_SetHook. A path that no source has visits nothing and
 // succeeds; the first failure, of an open or of visit, stops and is
 // returned.
 RESULT Vfs_OpenEach(

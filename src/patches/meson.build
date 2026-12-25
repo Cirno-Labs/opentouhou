@@ -1,7 +1,7 @@
-# The patches of the games: installing and updating them from their
-# repositories, choosing which load, and stacking their files over a game's
-# own data. The folder that holds the patches of every game is named here,
-# for the manager and for the web page of a game.
+# The patches of the games: installing and updating them from the patch
+# server, choosing which load, and stacking their files over a game's own
+# data. The folder that holds the patches of every game is named here, for
+# the manager and for the web page of a game.
 mods_dir = 'patches'
 
 # The manager and the selection need core/base, core/hash, core/io,
@@ -9,15 +9,16 @@ mods_dir = 'patches'
 # core/vfs.
 patches_lib = static_library(
   'patches',
+  'catalog.c',
   'fetch.c',
+  'format.c',
   'language.c',
   'manager.c',
-  'repo.c',
   'select.c',
   'update.c',
   implicit_include_directories: false,
   c_args: ['-DPATCH_DIR_NAME="' + mods_dir + '"'],
-  link_with: [core_ini_lib, core_os_lib],
+  link_with: [core_hash_lib, core_ini_lib, core_os_lib],
   dependencies: [sdl3],
 )
 

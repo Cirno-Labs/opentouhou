@@ -28,6 +28,7 @@ if build_games
     'game.c',
     mods_game_sources,
     'mods.c',
+    'overlay.c',
     implicit_include_directories: false,
     dependencies: [core_dep],
     link_with: [patches_stack_lib, thcrap_script_diff_lib, stg_msg_lib],

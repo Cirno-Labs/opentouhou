@@ -101,16 +101,16 @@ class StagePatchesTest(unittest.TestCase):
         subprocess.run(["bash", "-c", "set -euo pipefail\n" + lines], check=True)
 
     def test_a_new_pin_stages_the_patches_again(self) -> None:
-        write(self.temp / "thpatch", ["a/lang/patch.js"])
+        write(self.temp / "thpatch", ["en/patch.ini"])
         pin = self.temp / "thpatch-mirror.txt"
         pin.write_text("commit 1\n")
         self.stage(["thpatch"], str(pin))
-        (self.dst / "a/lang/stale.js").write_text("{}")
+        (self.dst / "en/stale.js").write_text("{}")
         self.stage(["thpatch"], str(pin))
-        self.assertIn("a/lang/stale.js", files(self.dst))
+        self.assertIn("en/stale.js", files(self.dst))
         pin.write_text("commit 2\n")
         self.stage(["thpatch"], str(pin))
-        self.assertEqual(files(self.dst), [".roots", "a/lang/patch.js"])
+        self.assertEqual(files(self.dst), [".roots", "en/patch.ini"])
 
     def test_the_patches_are_checked_against_the_pin_before_staging(self) -> None:
         write(self.temp / "cases/th10", ["x.othtc"])
@@ -139,30 +139,25 @@ class StagePatchesTest(unittest.TestCase):
         )
 
     def test_each_patch_comes_whole_from_the_first_root_that_has_it(self) -> None:
-        write(self.temp / "thpatch", ["nmlgc/base_tsa/patch.js", "a/lang/patch.js"])
+        write(self.temp / "thpatch", ["base_tsa/patch.ini", "en/patch.ini"])
         write(
             self.temp / "cases",
             [
-                "nmlgc/base_tsa/patch.js",
-                "nmlgc/base_tsa/extra.js",
-                "opentouhou/fix/patch.js",
-                "opentouhou/repo.js",
-                "opentouhou/notes/readme.txt",
+                "base_tsa/patch.ini",
+                "base_tsa/extra.js",
+                "fix/patch.ini",
+                "patches.ini",
+                "notes/readme.txt",
             ],
         )
         self.stage(["thpatch"])
         self.assertEqual(
-            files(self.dst), [".roots", "a/lang/patch.js", "nmlgc/base_tsa/patch.js"]
+            files(self.dst), [".roots", "base_tsa/patch.ini", "en/patch.ini"]
         )
         self.stage(["thpatch", "cases"])
         self.assertEqual(
             files(self.dst),
-            [
-                ".roots",
-                "a/lang/patch.js",
-                "nmlgc/base_tsa/patch.js",
-                "opentouhou/fix/patch.js",
-            ],
+            [".roots", "base_tsa/patch.ini", "en/patch.ini", "fix/patch.ini"],
         )
 
 

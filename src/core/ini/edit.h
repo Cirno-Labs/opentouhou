@@ -18,6 +18,12 @@ const char *Ini_Get(const INI *ini, const char *section, const char *key);
 // nullptr past the last one. The pointer is owned by ini.
 const char *Ini_GetKey(const INI *ini, const char *section, size_t index);
 
+// Returns the name of the index-th section, in the order of their first
+// headers, or nullptr past the last one. A section with several headers
+// counts once. The section "" before the first header does not count. The
+// pointer is owned by ini.
+const char *Ini_GetSection(const INI *ini, size_t index);
+
 // Sets the value of key in section to a copy of value. An existing key's
 // line is rewritten as "key = value"; a new key is added after the last key
 // of its section, and a new section is added at the end of the file,

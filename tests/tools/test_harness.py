@@ -256,70 +256,71 @@ class HarnessTest(unittest.TestCase):
             harness.main(argv)
 
     def write_patch(
-        self, patch_id: str, dependencies: list[str], root: str = "patches"
+        self, patch_id: str, needs: list[str], root: str = "patches"
     ) -> None:
         patch = self.dir / root / patch_id
         patch.mkdir(parents=True)
-        (patch / "patch.js").write_text(json.dumps({"dependencies": dependencies}))
+        (patch / "patch.ini").write_text(
+            f"title = {patch_id}\nneeds = {' '.join(needs)}\n"
+        )
 
-    def test_mods_load_after_their_dependencies(self) -> None:
-        self.write_patch("thpatch/lang_en", ["base_tsa", "nmlgc/script_latin"])
-        self.write_patch("nmlgc/base_tsa", [])
-        self.write_patch("nmlgc/script_latin", ["base_tsa"])
-        self.write_patch("a/base_tsa", [])
-        self.write_patch("a/lang_de", [])
+    def test_patches_load_after_what_they_need(self) -> None:
+        self.write_patch("en", ["base_tsa", "script_latin"])
+        self.write_patch("script_latin", ["base_tsa"])
+        self.write_patch("base_tsa", [])
+        self.write_patch("de", [])
+        (self.dir / "patches/notes").mkdir()
         patches = [self.dir / "patches"]
         installed = harness.installed_patches(patches)
-        self.assertEqual(harness.resolve_patch(installed, "lang_en"), "thpatch/lang_en")
-        self.assertEqual(harness.resolve_patch(installed, "base_tsa"), "a/base_tsa")
+        self.assertEqual(installed, ["base_tsa", "de", "en", "script_latin"])
+        self.assertEqual(harness.resolve_patch(installed, "en"), "en")
         self.assertEqual(
-            harness.load_order(patches, "thpatch/lang_en"),
-            ["a/base_tsa", "nmlgc/base_tsa", "nmlgc/script_latin", "thpatch/lang_en"],
+            harness.load_order(patches, "en"), ["base_tsa", "script_latin", "en"]
         )
         with self.assertRaises(SystemExit):
-            harness.resolve_patch(installed, "lang_fr")
+            harness.resolve_patch(installed, "fr")
+        with self.assertRaises(SystemExit) as raised:
+            harness.resolve_patch(installed, "thpatch/lang_en")
+        self.assertIn("thcrap", str(raised.exception))
 
     def test_patches_come_from_the_first_folder_that_has_them(self) -> None:
-        self.write_patch("opentouhou/fix", ["nmlgc/base_tsa"], root="cases")
-        self.write_patch("nmlgc/base_tsa", [], root="cases")
-        (self.dir / "cases/nmlgc/base_tsa/extra.js").write_text("{}")
-        self.write_patch("nmlgc/base_tsa", [])
-        self.write_patch("thpatch/lang_en", ["nmlgc/base_tsa"])
+        self.write_patch("fix", ["base_tsa"], root="cases")
+        self.write_patch("base_tsa", [], root="cases")
+        (self.dir / "cases/base_tsa/extra.js").write_text("{}")
+        self.write_patch("base_tsa", [])
+        self.write_patch("en", ["base_tsa"])
         roots = harness.patch_roots(
             os.pathsep.join([str(self.dir / "patches"), "", str(self.dir / "cases")])
         )
         self.assertEqual(roots, [self.dir / "patches", self.dir / "cases"])
         dirs = harness.patch_dirs(roots)
-        self.assertEqual(dirs["nmlgc/base_tsa"], self.dir / "patches/nmlgc/base_tsa")
-        self.assertEqual(dirs["opentouhou/fix"], self.dir / "cases/opentouhou/fix")
-        self.assertEqual(
-            harness.load_order(roots, "opentouhou/fix,thpatch/lang_en"),
-            ["nmlgc/base_tsa", "opentouhou/fix", "thpatch/lang_en"],
-        )
+        self.assertEqual(dirs["base_tsa"], self.dir / "patches/base_tsa")
+        self.assertEqual(dirs["fix"], self.dir / "cases/fix")
+        self.assertEqual(harness.load_order(roots, "fix,en"), ["base_tsa", "en", "fix"])
         self.assertEqual(harness.merged_patches(tuple(roots[:1])), roots[0])
         merged = harness.merged_patches(tuple(roots))
         self.assertEqual(harness.installed_patches([merged]), sorted(dirs))
         for patch_id, patch_dir in dirs.items():
             self.assertEqual((merged / patch_id).resolve(), patch_dir.resolve())
-        self.assertFalse((merged / "nmlgc/base_tsa/extra.js").exists())
+        self.assertFalse((merged / "base_tsa/extra.js").exists())
         self.assertIs(harness.merged_patches(tuple(roots)), merged)
         with mock.patch.object(Path, "symlink_to", side_effect=OSError):
             copied = harness.merged_patches.__wrapped__(tuple(roots))
         self.assertEqual(harness.installed_patches([copied]), sorted(dirs))
-        self.assertFalse((copied / "nmlgc/base_tsa").is_symlink())
-        self.assertFalse((copied / "nmlgc/base_tsa/extra.js").exists())
+        self.assertFalse((copied / "base_tsa").is_symlink())
+        self.assertFalse((copied / "base_tsa/extra.js").exists())
 
     def write_cases(self, mods: str) -> Path:
         """Writes a cases folder with patches/, a case with mods and the
         pin of the thpatch folder patches/ beside it; returns the case."""
-        self.write_patch("thpatch/lang_en", ["nmlgc/base_tsa"])
-        self.write_patch("nmlgc/base_tsa", [])
-        self.write_patch("opentouhou/fix", [], root="cases/patches")
+        self.write_patch("en", ["base_tsa"])
+        self.write_patch("base_tsa", [])
+        self.write_patch("fix", [], root="cases/patches")
         case = self.dir / "cases/th06/c.othtc"
         case.parent.mkdir(parents=True)
         with zipfile.ZipFile(case, "w") as archive:
             archive.writestr(
-                "case.ini", f"[case]\ngame = th06\n[backend]\nmods = {mods}\n"
+                "case.ini", f"[case]\ngame = th06\n[backend]\npatches = {mods}\n"
             )
         argv = ["thpatch-mirror", str(self.dir / "cases"), "--commit", "3de0589"]
         argv += ["--pin-root", str(self.dir / "patches"), "--patches"]
@@ -332,13 +333,13 @@ class HarnessTest(unittest.TestCase):
         return case
 
     def test_a_patch_hash_covers_each_file_and_its_path(self) -> None:
-        self.write_patch("thpatch/lang_en", [])
-        patch = self.dir / "patches/thpatch/lang_en"
+        self.write_patch("en", [])
+        patch = self.dir / "patches/en"
         (patch / "th06").mkdir()
         (patch / "th06/msg.js").write_text("{}")
         lines = sorted(
             f"{name}\t{hashlib.sha256((patch / name).read_bytes()).hexdigest()}\n"
-            for name in ("patch.js", "th06/msg.js")
+            for name in ("patch.ini", "th06/msg.js")
         )
         expected = hashlib.sha256("".join(lines).encode()).hexdigest()
         self.assertEqual(harness.patch_hash.__wrapped__(patch), expected)
@@ -346,7 +347,7 @@ class HarnessTest(unittest.TestCase):
         self.assertNotEqual(harness.patch_hash.__wrapped__(patch), expected)
 
     def test_the_pin_sits_beside_the_cases_patches_folder(self) -> None:
-        case = self.write_cases("thpatch/lang_en")
+        case = self.write_cases("en")
         mirror = self.dir / "cases" / harness.MIRROR_FILE
         self.assertEqual(harness.find_mirror(case), mirror)
         (self.dir / "patches").rename(self.dir / "thpatch")
@@ -358,28 +359,28 @@ class HarnessTest(unittest.TestCase):
             harness.main(argv)
         self.assertIn("is missing", str(raised.exception))
 
-    def test_the_pin_lists_the_thpatch_patches_that_the_cases_load(self) -> None:
-        self.write_cases("opentouhou/fix,thpatch/lang_en")
+    def test_the_pin_lists_the_pinned_patches_that_the_cases_load(self) -> None:
+        self.write_cases("fix,en")
         mirror = harness.read_mirror(self.dir / "cases" / harness.MIRROR_FILE)
         self.assertEqual(mirror.commit, "3de0589")
-        self.assertEqual(sorted(mirror.hashes), ["nmlgc/base_tsa", "thpatch/lang_en"])
+        self.assertEqual(sorted(mirror.hashes), ["base_tsa", "en"])
 
     def test_a_case_with_mods_checks_its_patches_against_the_pin(self) -> None:
-        case = self.write_cases("opentouhou/fix,thpatch/lang_en")
+        case = self.write_cases("fix,en")
         roots = os.pathsep.join(
             [str(self.dir / "cases/patches"), str(self.dir / "patches")]
         )
         argv = ["check-patches", str(case), "--patches", roots]
         self.assertEqual(harness.main(argv), 0)
-        (self.dir / "cases/patches/opentouhou/fix/new.js").write_text("{}")
+        (self.dir / "cases/patches/fix/new.js").write_text("{}")
         harness.patch_hash.cache_clear()
         self.assertEqual(harness.main(argv), 0)
-        (self.dir / "patches/nmlgc/base_tsa/patch.js").write_text("{} ")
+        (self.dir / "patches/base_tsa/patch.ini").write_text("title = x\n")
         harness.patch_hash.cache_clear()
         with self.assertRaises(SystemExit) as raised:
             harness.main(argv)
         self.assertIn("3de0589", str(raised.exception))
-        self.assertIn("nmlgc/base_tsa differs", str(raised.exception))
+        self.assertIn("base_tsa differs", str(raised.exception))
         outside = self.dir / "c.othtc"
         case.rename(outside)
         (self.dir / "patches").rename(self.dir / "thpatch")
@@ -393,8 +394,8 @@ class HarnessTest(unittest.TestCase):
         self.assertIn("not checked", log.getvalue())
 
     def test_a_retail_replay_with_mods_gets_a_thcrap_configuration(self) -> None:
-        self.write_patch("thpatch/lang_en", ["nmlgc/base_tsa"])
-        self.write_patch("nmlgc/base_tsa", [])
+        self.write_patch("en", ["base_tsa"])
+        self.write_patch("base_tsa", [])
         # The case sits beside patches/, as among the cases, with no pins.
         (self.dir / harness.MIRROR_FILE).write_text("commit 3de0589\n")
         commands = []
@@ -406,7 +407,7 @@ class HarnessTest(unittest.TestCase):
         program = self.dir / "th06retail.exe"
         program.write_bytes(b"")
         out = self.dir / "out"
-        manifest = {"case": {"game": "th06"}, "backend": {"mods": "thpatch/lang_en"}}
+        manifest = {"case": {"game": "th06"}, "backend": {"patches": "en"}}
         argv = ["replay", str(self.dir / "c.othtc"), "--data", str(self.dir)]
         argv += ["--out", str(out), "--backend", "retail", "--program", str(program)]
         argv += ["--patches", str(self.dir / "patches"), "--thcrap", str(self.dir)]
@@ -419,7 +420,7 @@ class HarnessTest(unittest.TestCase):
         config = json.loads((out / "thcrap.js").read_text())
         archives = [patch["archive"] for patch in config["patches"]]
         self.assertTrue(archives[0].endswith("base_tsa\\"))
-        self.assertTrue(archives[1].endswith("lang_en\\"))
+        self.assertTrue(archives[1].endswith("en\\"))
         self.assertIn("--thcrap-config", commands[0])
 
     def test_a_replay_passes_its_draw_dump_frame_to_the_program(self) -> None:

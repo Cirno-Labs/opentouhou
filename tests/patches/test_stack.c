@@ -40,7 +40,7 @@ static char *M_Order(const PATCH_STACK *const stack)
     char *order = Str_Dup("");
     for (int32_t i = 0; i < Patch_GetCount(stack); i++) {
         char *const next = Str_Format(
-            "%s%s%s", order, i == 0 ? "" : ",", Patch_Get(stack, i)->id);
+            "%s%s%s", order, i == 0 ? "" : ",", Patch_Get(stack, i)->name);
         Mem_Free(order);
         order = next;
     }
@@ -74,122 +74,97 @@ TEST(dependencies_apply_first)
 {
     char *const dir = TestDir_Prepare("dependencies");
     PatchBuilder_AddPatch(
-        dir, "thpatch/lang_en",
-        "{dependencies: ['nmlgc/base_tsa', 'nmlgc/script_latin']}");
-    PatchBuilder_AddPatch(dir, "nmlgc/script_latin", "{dependencies: ['zz']}");
-    PatchBuilder_AddPatch(dir, "nmlgc/zz", "{}");
-    PatchBuilder_AddPatch(dir, "nmlgc/base_tsa", "{}");
-    M_CheckOrder(
-        dir, "nmlgc/base_tsa,nmlgc/zz,nmlgc/script_latin,thpatch/lang_en",
-        nullptr);
+        dir, "en", "language = en\nneeds = base_tsa script_latin\n");
+    PatchBuilder_AddPatch(dir, "script_latin", "needs = zz\n");
+    PatchBuilder_AddPatch(dir, "zz", "");
+    PatchBuilder_AddPatch(dir, "base_tsa", "");
+    M_CheckOrder(dir, "base_tsa,zz,script_latin,en", nullptr);
     Mem_Free(dir);
 }
 
-TEST(unrelated_patches_apply_in_id_order)
+TEST(unrelated_patches_apply_in_name_order)
 {
-    char *const dir = TestDir_Prepare("id_order");
-    PatchBuilder_AddPatch(dir, "a/x", "{}");
-    PatchBuilder_AddPatch(dir, "a-b/y", "{}");
-    PatchBuilder_AddPatch(dir, "B/z", "{}");
-    M_CheckOrder(dir, "B/z,a-b/y,a/x", nullptr);
-    Mem_Free(dir);
-}
-
-TEST(a_bare_dependency_prefers_the_same_repository)
-{
-    char *const dir = TestDir_Prepare("bare_same_repo");
-    PatchBuilder_AddPatch(dir, "a/base", "{dependencies: ['c/later']}");
-    PatchBuilder_AddPatch(dir, "c/later", "{}");
-    PatchBuilder_AddPatch(dir, "b/base", "{}");
-    PatchBuilder_AddPatch(dir, "b/top", "{dependencies: ['base']}");
-    M_CheckOrder(dir, "b/base,b/top,c/later,a/base", nullptr);
-    Mem_Free(dir);
-}
-
-TEST(a_bare_dependency_falls_back_to_the_first_repository)
-{
-    char *const dir = TestDir_Prepare("bare_other_repo");
-    PatchBuilder_AddPatch(dir, "z/top", "{dependencies: ['base']}");
-    PatchBuilder_AddPatch(dir, "m/base", "{dependencies: ['n/other']}");
-    PatchBuilder_AddPatch(dir, "n/other", "{}");
-    PatchBuilder_AddPatch(dir, "y/base", "{}");
-    M_CheckOrder(dir, "n/other,m/base,y/base,z/top", nullptr);
+    char *const dir = TestDir_Prepare("name_order");
+    PatchBuilder_AddPatch(dir, "b", "");
+    PatchBuilder_AddPatch(dir, "a-b", "");
+    PatchBuilder_AddPatch(dir, "B", "");
+    M_CheckOrder(dir, "B,a-b,b", nullptr);
     Mem_Free(dir);
 }
 
 TEST(a_missing_dependency_leaves_out_the_patch_and_its_dependents)
 {
     char *const dir = TestDir_Prepare("missing_dependency");
-    PatchBuilder_AddPatch(dir, "a/needs", "{dependencies: ['a/gone']}");
-    PatchBuilder_AddPatch(dir, "a/top", "{dependencies: ['needs']}");
-    PatchBuilder_AddPatch(dir, "a/fine", "{}");
-    M_CheckOrder(dir, "a/fine", nullptr);
+    PatchBuilder_AddPatch(dir, "needs", "needs = gone\n");
+    PatchBuilder_AddPatch(dir, "top", "needs = needs\n");
+    PatchBuilder_AddPatch(dir, "fine", "");
+    M_CheckOrder(dir, "fine", nullptr);
     Mem_Free(dir);
 }
 
 TEST(a_disabled_patch_leaves_out_its_dependents)
 {
     char *const dir = TestDir_Prepare("disabled");
-    PatchBuilder_AddPatch(dir, "a/base", "{}");
-    PatchBuilder_AddPatch(dir, "a/top", "{dependencies: ['base']}");
-    PatchBuilder_AddPatch(dir, "a/other", "{}");
-    M_CheckOrder(dir, "a/other", "a/base");
+    PatchBuilder_AddPatch(dir, "base", "");
+    PatchBuilder_AddPatch(dir, "top", "needs = base\n");
+    PatchBuilder_AddPatch(dir, "other", "");
+    M_CheckOrder(dir, "other", "base");
     Mem_Free(dir);
 }
 
 TEST(a_patch_for_other_games_is_left_out)
 {
     char *const dir = TestDir_Prepare("supported_games");
-    PatchBuilder_AddPatch(dir, "a/th07_only", "{supported_games: ['th07']}");
-    PatchBuilder_AddPatch(dir, "a/both", "{supported_games: ['th07', 'th06']}");
-    PatchBuilder_AddPatch(dir, "a/any", "{}");
-    M_CheckOrder(dir, "a/any,a/both", nullptr);
+    PatchBuilder_AddPatch(dir, "th07_only", "games = th07\n");
+    PatchBuilder_AddPatch(dir, "both", "games = th07 th06\n");
+    PatchBuilder_AddPatch(dir, "any", "");
+    M_CheckOrder(dir, "any,both", nullptr);
     Mem_Free(dir);
 }
 
-TEST(a_broken_patch_js_is_left_out)
+TEST(a_broken_patch_ini_is_left_out)
 {
     char *const dir = TestDir_Prepare("broken");
-    PatchBuilder_AddPatch(dir, "a/broken", "{dependencies: [");
-    PatchBuilder_AddPatch(dir, "a/array", "[]");
-    PatchBuilder_AddPatch(dir, "a/top", "{dependencies: ['broken']}");
-    PatchBuilder_AddPatch(dir, "a/fine", "{}");
-    M_CheckOrder(dir, "a/fine", nullptr);
+    PatchBuilder_AddPatch(dir, "broken", "needs = ../up\n");
+    PatchBuilder_AddPatch(dir, "array", "fonts = ../x\n");
+    PatchBuilder_AddPatch(dir, "top", "needs = broken\n");
+    PatchBuilder_AddPatch(dir, "fine", "");
+    M_CheckOrder(dir, "fine", nullptr);
     Mem_Free(dir);
 }
 
 TEST(a_dependency_cycle_is_left_out)
 {
     char *const dir = TestDir_Prepare("cycle");
-    PatchBuilder_AddPatch(dir, "a/one", "{dependencies: ['two']}");
-    PatchBuilder_AddPatch(dir, "a/two", "{dependencies: ['one']}");
-    PatchBuilder_AddPatch(dir, "a/self", "{dependencies: ['self']}");
-    PatchBuilder_AddPatch(dir, "a/after", "{dependencies: ['one']}");
-    PatchBuilder_AddPatch(dir, "a/fine", "{}");
-    M_CheckOrder(dir, "a/fine", nullptr);
+    PatchBuilder_AddPatch(dir, "one", "needs = two\n");
+    PatchBuilder_AddPatch(dir, "two", "needs = one\n");
+    PatchBuilder_AddPatch(dir, "self", "needs = self\n");
+    PatchBuilder_AddPatch(dir, "after", "needs = one\n");
+    PatchBuilder_AddPatch(dir, "fine", "");
+    M_CheckOrder(dir, "fine", nullptr);
     Mem_Free(dir);
 }
 
-TEST(a_directory_without_patch_js_is_not_a_patch)
+TEST(a_directory_without_patch_ini_is_not_a_patch)
 {
     char *const dir = TestDir_Prepare("not_a_patch");
     PatchBuilder_Write(dir, "a/empty/th06/msg1.dat", "x");
     PatchBuilder_Write(dir, "loose.txt", "x");
-    PatchBuilder_AddPatch(dir, "a/real", "{}");
-    M_CheckOrder(dir, "a/real", nullptr);
+    PatchBuilder_AddPatch(dir, "real", "");
+    M_CheckOrder(dir, "real", nullptr);
     Mem_Free(dir);
 }
 
 TEST(the_info_holds_the_title_and_directory)
 {
     char *const dir = TestDir_Prepare("info");
-    PatchBuilder_AddPatch(dir, "a/titled", "{title: 'English language pack'}");
-    PatchBuilder_AddPatch(dir, "a/untitled", "{}");
+    PatchBuilder_AddPatch(dir, "titled", "title = English language pack\n");
+    PatchBuilder_AddPatch(dir, "untitled", "");
     PATCH_STACK *const stack = M_Open(dir, nullptr);
     CHECK_EQ_INT(Patch_GetCount(stack), 2);
     CHECK_EQ_STR(Patch_Get(stack, 0)->title, "English language pack");
-    CHECK_EQ_STR(Patch_Get(stack, 1)->title, "a/untitled");
-    char *const expected = Str_Format("%s/a/titled/", dir);
+    CHECK_EQ_STR(Patch_Get(stack, 1)->title, "untitled");
+    char *const expected = Str_Format("%s/titled/", dir);
     CHECK_EQ_STR(Patch_Get(stack, 0)->dir, expected);
     Mem_Free(expected);
     Patch_CloseStack(stack);
@@ -199,11 +174,9 @@ TEST(the_info_holds_the_title_and_directory)
 TEST(the_fonts_of_a_patch_are_listed_by_their_lowercase_names)
 {
     char *const dir = TestDir_Prepare("patch_fonts");
-    PatchBuilder_AddPatch(
-        dir, "a/fonts",
-        "{fonts: {'UI.ttf': false, 'gone.ttf': true, 'font.rom': true}}");
-    PatchBuilder_Write(dir, "a/fonts/ui.TTF", "ttf");
-    PatchBuilder_Write(dir, "a/fonts/FONT.ROM", "rom");
+    PatchBuilder_AddPatch(dir, "fonts", "fonts = UI.ttf gone.ttf font.rom\n");
+    PatchBuilder_Write(dir, "fonts/ui.TTF", "ttf");
+    PatchBuilder_Write(dir, "fonts/FONT.ROM", "rom");
     PATCH_STACK *const stack = M_Open(dir, nullptr);
     CHECK_EQ_INT(Patch_GetFontCount(stack), 2);
     const PATCH_FONT *const ui = Patch_GetFont(stack, 0);

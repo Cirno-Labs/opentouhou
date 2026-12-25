@@ -1,7 +1,5 @@
 #include "patches/language.h"
 
-#include "core/base/string.h"
-
 #include <stdio.h>
 #include <string.h>
 
@@ -21,12 +19,6 @@ static bool M_IsAny(const char *const text, const char *const *const list)
         }
     }
     return false;
-}
-
-bool Patch_IsLanguagePack(const char *const id)
-{
-    return Str_StartsWith(id, PATCH_LANGUAGE_PREFIX)
-        && id[strlen(PATCH_LANGUAGE_PREFIX)] != '\0';
 }
 
 int32_t Patch_GetLanguageTags(

@@ -16,7 +16,6 @@
 // arguments and runs the steps of a command (step.h), context.c opens the
 // patch manager, and console.c prints.
 
-#define APP_LANGUAGE_PREFIX "lang_"
 #define APP_ORIGINAL_TITLE "original Japanese"
 
 typedef struct {
@@ -133,7 +132,8 @@ void Console_ReceiveBytes(
     void *context, const PATCH_FETCH *fetch, size_t received, size_t expected);
 void Console_EndBytes(CONSOLE_BAR *bar, bool arrived);
 
-// Returns the code of the language pack pack, the name after "lang_".
+// Returns the code of the language pack pack, its language in
+// patches.ini. pack must be a language pack.
 const char *StepPatches_GetPackCode(const PATCH_LISTED *pack);
 
 // Returns the language packs of the count patches of listed, in byte
@@ -147,9 +147,10 @@ int32_t StepPatches_SortPacks(
 const PATCH_LISTED *StepPatches_FindLanguageOfCode(
     const PATCH_LISTED *listed, int32_t count, const char *code);
 
-// Returns the name of the language of pack: its title in repo.js without a
-// trailing " language pack", or the code of the pack when repo.js gives no
-// title. The string comes from arena when the title is cut.
+// Returns the name of the language of pack: its title in patches.ini
+// without a trailing " language pack", or the code of the pack when
+// patches.ini gives no title. The string comes from arena when the title is
+// cut.
 const char *StepPatches_GetLanguageName(const PATCH_LISTED *pack, ARENA *arena);
 
 // Returns whether the language code name is the original Japanese.

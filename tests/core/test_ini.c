@@ -107,6 +107,16 @@ TEST(get_key_lists_the_keys_of_one_section_in_order)
     Ini_Free(ini);
 }
 
+TEST(get_section_lists_each_section_once_in_order)
+{
+    const char *const text = "x=0\n[a]\nx=1\n[b]\ny=2\n[A]\nz=3\n";
+    INI *const ini = M_Parse(&g_HeapAllocator, text);
+    CHECK_EQ_STR(Ini_GetSection(ini, 0), "a");
+    CHECK_EQ_STR(Ini_GetSection(ini, 1), "b");
+    CHECK(Ini_GetSection(ini, 2) == nullptr);
+    Ini_Free(ini);
+}
+
 TEST(section_and_key_names_compare_without_case)
 {
     const char *const text = "[Video]\nWidth=640\n";

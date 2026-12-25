@@ -82,11 +82,11 @@ static const ARG_OPTION m_Options[] = {
         "launcher writes into dosbox-x.conf"),
     ARG_STRING_OF(
         M_ARGS, "--mods", mods, "<ids>",
-        "a capture loads these thcrap patches where its script does not say, "
-        "ids <repo>/<patch> separated by commas"),
+        "a capture loads these patches where its script does not say, ids "
+        "separated by commas"),
     ARG_STRING_OF(
         M_ARGS, "--patches", patches_dir, "<dir>",
-        "the folder of the patches of the mods, <dir>/<repo>/<patch>/"),
+        "the folder of the patches of the mods, <dir>/<id>/"),
     ARG_STRING_OF(
         M_ARGS, "--thcrap", thcrap_dir, "<dir>",
         "a retail run's thcrap folder, which holds bin/thcrap.dll"),

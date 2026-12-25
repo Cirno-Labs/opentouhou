@@ -305,7 +305,9 @@ static RESULT M_ResolveBackendOptions(DRIVER *const driver)
     }
     if (run->mods != nullptr) {
         if (options.mods[0] == '\0') {
-            MUST(Script_SetBackendOption(&options, "mods", run->mods));
+            const char *const key =
+                strchr(run->mods, '/') != nullptr ? "mods" : "patches";
+            MUST(Script_SetBackendOption(&options, key, run->mods));
         }
         FAIL_IF(
             strcmp(options.mods, run->mods) != 0,

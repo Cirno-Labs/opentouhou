@@ -135,24 +135,20 @@ static void M_FreeFiles(PATCH_FILES *const files)
     HashMap_Free(files);
 }
 
-// Records the font files of the patch.js object "fonts", as thcrap's
-// patch_fonts_load takes them. Only the keys matter. A file that the patch
-// lacks is left out, with a warning.
+// Records the font files that the patch.ini of the patch lists. A file
+// that the patch lacks is left out, with a warning.
 static void M_AddFonts(
     PATCH_STACK *const stack, const PATCH *const patch,
     const PATCH_ENTRY *const entry)
 {
-    const JSON_VALUE *const fonts = Json_Get(entry->patch_js, "fonts");
-    if (fonts == nullptr || fonts->type != JSON_OBJECT) {
-        return;
-    }
-    for (int32_t i = 0; i < fonts->object.count; i++) {
-        char *const key = Str_Dup(fonts->object.members[i].key);
+    const PATCH_NAMES *const fonts = &entry->manifest->fonts;
+    for (int32_t i = 0; i < fonts->count; i++) {
+        char *const key = Str_Dup(fonts->items[i]);
         Str_ToLower(key);
         const PATCH_FILE *const file = HashMap_Get(&patch->root, key);
         if (file == nullptr) {
             LOG_WARNING(
-                "The patch %s has no font file %s", patch->info.id, key);
+                "The patch %s has no font file %s", patch->info.name, key);
             Mem_Free(key);
             continue;
         }
@@ -171,8 +167,8 @@ static void M_AddPatch(PATCH_STACK *const stack, const PATCH_ENTRY *const entry)
     PATCH *const patch = &stack->patches[stack->count++];
     *patch = (PATCH) {
         .info = {
-            .id = entry->id,
-            .title = Json_GetString(Json_Get(entry->patch_js, "title"), entry->id),
+            .name = entry->name,
+            .title = entry->title,
             .dir = entry->dir,
         },
     };
@@ -201,7 +197,7 @@ static void M_AddPatch(PATCH_STACK *const stack, const PATCH_ENTRY *const entry)
     }
     if (ignored > 0) {
         LOG_INFO(
-            "The patch %s has %d files that are not used yet", patch->info.id,
+            "The patch %s has %d files that are not used yet", patch->info.name,
             ignored);
     }
 }

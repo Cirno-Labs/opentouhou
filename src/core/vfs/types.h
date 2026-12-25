@@ -41,6 +41,9 @@ typedef struct VFS_SOURCE VFS_SOURCE;
 // which keeps the case that the game gave, with size bytes of data. close
 // releases the source itself, along with anything it holds. remove, when
 // present, removes a normalized file name; an absent file succeeds.
+// open_each, when present, opens every copy of path that the source holds,
+// from the lowest up, and passes each to visit as Vfs_OpenEach does; a
+// source without it holds one copy of each file, which open opens.
 typedef struct {
     bool (*contains)(const VFS_SOURCE *source, const char *path);
     RESULT (*open)(
@@ -52,6 +55,10 @@ typedef struct {
         VFS_SOURCE *source, const char *path, const void *data, size_t size);
     void (*close)(VFS_SOURCE *source);
     RESULT (*remove)(VFS_SOURCE *source, const char *path);
+    RESULT (*open_each)(
+        VFS_SOURCE *source, const char *path, VFS_MODE mode,
+        RESULT (*visit)(void *user, const char *source_name, READER *file),
+        void *user);
 } VFS_SOURCE_FUNCS;
 
 // The part every source implementation shares. A source embeds this as its

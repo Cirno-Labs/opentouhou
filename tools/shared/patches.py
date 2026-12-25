@@ -1,15 +1,17 @@
-"""Folders of thcrap patches, as the harness and compare_retail read them.
+"""Folders of patches, as the harness and compare_retail read them.
 
-A patches folder holds each patch as <root>/<repo>/<patch>/ with a
-patch.js. Several folders are joined with os.pathsep, as in PATH, and
-each patch id comes whole from the first folder that has it: files are
-never merged across folders, which is the mod stack's job.
+A patches folder holds each patch as <root>/<id>/ with a patch.ini, as
+othpatch installs them (docs/othpatch). Several folders are joined with
+os.pathsep, as in PATH, and each patch id comes whole from the first
+folder that has it: files are never merged across folders, which is the
+mod stack's job.
 
 The cases' thpatch-mirror.txt, beside their patches/ folder, pins the
 thpatch tree that the cases were captured against: the mirror's commit
 and, for each thpatch patch that a case loads, a hash of its files.
 """
 
+import configparser
 import functools
 import hashlib
 import os
@@ -20,8 +22,8 @@ from pathlib import Path
 MIRROR_FILE = "thpatch-mirror.txt"
 MIRROR_HEADER = """\
 # The thpatch tree that the cases with mods were captured against: the
-# commit of the thpatch mirror, then a line for each patch <repo>/<patch>
-# that a case loads from it, with the sha256 of the sorted lines
+# commit of the thpatch mirror, then a line for each patch id that a case
+# loads from it, with the sha256 of the sorted lines
 # "PATH<TAB>SHA256" of every file in the patch's folder, PATH relative to
 # it with '/'. tools/harness thpatch-mirror writes this file and every run
 # with mods checks it (docs/REPLAY.md).
@@ -34,14 +36,22 @@ def patch_roots(text: str) -> list[Path]:
 
 
 def patch_dirs(roots: list[Path]) -> dict[str, Path]:
-    """Returns the folder of each patch, by id <repo>/<patch>, in the first
-    of roots that has one."""
+    """Returns the folder of each patch, by id, in the first of roots that
+    has one."""
     dirs: dict[str, Path] = {}
     for root in roots:
-        for patch_js in root.glob("*/*/patch.js"):
-            patch_id = f"{patch_js.parent.parent.name}/{patch_js.parent.name}"
-            dirs.setdefault(patch_id, patch_js.parent)
+        for patch_ini in root.glob("*/patch.ini"):
+            dirs.setdefault(patch_ini.parent.name, patch_ini.parent)
     return dirs
+
+
+def patch_needs(patch_dir: Path) -> list[str]:
+    """Returns the ids that the needs key of the patch.ini of patch_dir
+    lists, separated by spaces."""
+    ini = configparser.ConfigParser(interpolation=None, strict=False)
+    text = (patch_dir / "patch.ini").read_text("utf-8")
+    ini.read_string("[patch]\n" + text)
+    return ini.get("patch", "needs", fallback="").split()
 
 
 @functools.cache

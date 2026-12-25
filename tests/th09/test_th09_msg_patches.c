@@ -28,8 +28,7 @@ TEST(every_retail_character_message_file_accepts_its_translation)
     VFS *const files = Host_GetFiles();
     VFS_SOURCE *source = nullptr;
     CHECK(Result_Log(
-        Mods_OpenStack("th09", mods, "thpatch/lang_en", files, &source),
-        LOG_LEVEL_ERROR));
+        Mods_OpenStack("th09", mods, "en", files, &source), LOG_LEVEL_ERROR));
     CHECK(source != nullptr);
     Vfs_MountSource(files, "", source, 20);
     char *const path = Str_Format("%s/th09.dat", dir);

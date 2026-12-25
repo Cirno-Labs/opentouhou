@@ -96,7 +96,7 @@ typedef struct {
     // set them, or nullptr. A script that sets others fails the run.
     const char *mods;
     // Gives the folder that holds the patches of the mods, as
-    // <patches_dir>/<repo>/<patch>/, or nullptr. A run with mods needs it.
+    // <patches_dir>/<id>/, or nullptr. A run with mods needs it.
     const char *patches_dir;
     // Gives a retail run's thcrap folder and the thcrap run configuration
     // that lists the patches of the mods, which the launcher injects

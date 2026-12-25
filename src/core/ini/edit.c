@@ -55,6 +55,20 @@ static LINE M_MakeBlankLine(const INI *const ini)
     };
 }
 
+// Returns whether a header before line names the section of line.
+static bool M_IsRepeated(const INI *const ini, const int32_t line)
+{
+    for (int32_t i = 0; i < line; i++) {
+        const LINE *const earlier = &ini->lines.items[i];
+        if (earlier->kind == LINE_SECTION
+            && IniStruct_NamesEqual(
+                earlier->name, ini->lines.items[line].name)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 const char *Ini_Get(
     const INI *const ini, const char *const section, const char *const key)
 {
@@ -78,6 +92,19 @@ const char *Ini_GetKey(
         if (line->kind == LINE_KEY && IniStruct_NamesEqual(line->name, section)
             && seen++ == index) {
             return line->key;
+        }
+    }
+    return nullptr;
+}
+
+const char *Ini_GetSection(const INI *const ini, const size_t index)
+{
+    size_t seen = 0;
+    for (int32_t i = 0; i < ini->lines.count; i++) {
+        const LINE *const line = &ini->lines.items[i];
+        if (line->kind == LINE_SECTION && !M_IsRepeated(ini, i)
+            && seen++ == index) {
+            return line->name;
         }
     }
     return nullptr;
