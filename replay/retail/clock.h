@@ -20,8 +20,11 @@ typedef struct {
 // frame once the queue ran empty.
 // QueryPerformanceFrequency reports 1,000,000 per second. With real_time,
 // Clock_Advance also waits until the frame clock's time since the first
-// frame has passed in real time, so that a person plays at frame_rate. Returns
-// whether module imports either clock.
+// frame has passed in real time, so that a person plays at frame_rate.
+// GetSystemTimeAsFileTime, GetSystemTime and GetLocalTime give the date of
+// Game_GetDate at the frame clock's frame, and GetTimeZoneInformation gives
+// UTC. Returns whether module imports timeGetTime or
+// QueryPerformanceCounter.
 bool Clock_Install(
     HMODULE module, double frame_rate, const CLOCK_RANGE *pacing, size_t count,
     bool real_time);

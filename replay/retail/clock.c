@@ -1,5 +1,6 @@
 #include "replay/retail/clock.h"
 
+#include "replay/harness/game.h"
 #include "replay/retail/iat.h"
 
 #include <math.h>
@@ -14,6 +15,10 @@
 // counting off frames once the time passes 2^29 ms, six days after boot,
 // and its first frame never ends.
 #define M_START_MS (60 * 60 * 1000)
+
+// Gives 1970-01-01 00:00:00 UTC as a FILETIME, in units of 100 nanoseconds
+// since 1601-01-01 UTC.
+#define M_FILETIME_1970 INT64_C(116444736000000000)
 
 // Holds the clocks; the hooked imports take no context.
 static struct {
@@ -67,6 +72,29 @@ static BOOL WINAPI M_QueryPerformanceCounter(LARGE_INTEGER *const count)
     return TRUE;
 }
 
+static void WINAPI M_GetSystemTimeAsFileTime(FILETIME *const out)
+{
+    const int64_t date = Game_GetDate(m_Clock.frame_rate, m_Clock.frames);
+    const uint64_t time = (uint64_t)(M_FILETIME_1970 + date);
+    out->dwLowDateTime = (DWORD)time;
+    out->dwHighDateTime = (DWORD)(time >> 32);
+}
+
+// Gives the date in UTC, which is the local time too, as the time zone
+// is UTC.
+static void WINAPI M_GetSystemTime(SYSTEMTIME *const out)
+{
+    FILETIME time;
+    M_GetSystemTimeAsFileTime(&time);
+    FileTimeToSystemTime(&time, out);
+}
+
+static DWORD WINAPI M_GetTimeZoneInformation(TIME_ZONE_INFORMATION *const out)
+{
+    *out = (TIME_ZONE_INFORMATION) {};
+    return TIME_ZONE_ID_UNKNOWN;
+}
+
 // Under Wine every peek is a round trip to wineserver, and a pacing loop
 // peeks many times per frame.
 static BOOL WINAPI M_PeekMessageA(
@@ -116,6 +144,18 @@ bool Clock_Install(
             module, "KERNEL32.dll", "QueryPerformanceFrequency",
             (uintptr_t)M_QueryPerformanceFrequency, &original);
     }
+    Iat_Patch(
+        module, "KERNEL32.dll", "GetSystemTimeAsFileTime",
+        (uintptr_t)M_GetSystemTimeAsFileTime, &original);
+    Iat_Patch(
+        module, "KERNEL32.dll", "GetSystemTime", (uintptr_t)M_GetSystemTime,
+        &original);
+    Iat_Patch(
+        module, "KERNEL32.dll", "GetLocalTime", (uintptr_t)M_GetSystemTime,
+        &original);
+    Iat_Patch(
+        module, "KERNEL32.dll", "GetTimeZoneInformation",
+        (uintptr_t)M_GetTimeZoneInformation, &original);
     if (Iat_Patch(
             module, "USER32.dll", "PeekMessageA", (uintptr_t)M_PeekMessageA,
             &original)) {
