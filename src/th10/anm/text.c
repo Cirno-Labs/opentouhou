@@ -42,6 +42,19 @@ static GFX_COLOR M_Color(const uint32_t color, const uint8_t alpha)
     };
 }
 
+// The transparent color that the plain text's surface starts filled with:
+// the original packs color's high byte as red and its low byte as blue,
+// the other way round from the text's own color.
+static GFX_COLOR M_FillColor(const uint32_t color)
+{
+    return (GFX_COLOR) {
+        (uint8_t)(color >> 16),
+        (uint8_t)(color >> 8),
+        (uint8_t)color,
+        0,
+    };
+}
+
 static uint8_t *M_Pixel(IMAGE *const image, const int32_t x, const int32_t y)
 {
     return image->pixels + ((size_t)y * (size_t)image->width + (size_t)x) * 4;
@@ -161,7 +174,7 @@ static RESULT M_Draw(
     MUST(Text_RenderMarkup(m_Font, text, &style, &g_HeapAllocator, &glyphs));
     IMAGE surface =
         Image_Create(M_SURFACE_WIDTH, M_SURFACE_HEIGHT, &g_HeapAllocator);
-    M_Fill(&surface, plain ? M_Color(color, 0) : M_Color(0, 0));
+    M_Fill(&surface, plain ? M_FillColor(color) : M_Color(0, 0));
     if (glyphs.pixels != nullptr) {
         if (!plain) {
             const GFX_COLOR black = { 0, 0, 0, 255 };
