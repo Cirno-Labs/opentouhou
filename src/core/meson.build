@@ -197,11 +197,18 @@ core_engine_file_lib = static_library(
   link_with: [core_config_lib, core_json_lib, core_vfs_lib],
 )
 
+# core/toml needs core/base only.
+core_toml_lib = static_library(
+  'core_toml',
+  'toml/parse.c',
+  implicit_include_directories: false,
+)
+
 core_translation_lib = static_library(
   'core_translation',
   'text/translation.c',
   implicit_include_directories: false,
-  link_with: [core_vfs_lib],
+  link_with: [core_toml_lib, core_vfs_lib],
 )
 
 # core/text's font registry asks the system for installed fonts through

@@ -524,6 +524,18 @@ if build_games
   )
 
   test(
+    'core/toml',
+    executable(
+      'test_toml',
+      'test_toml.c',
+      implicit_include_directories: false,
+      link_with: [core_toml_lib, core_base_lib],
+      dependencies: [test_deps],
+    ),
+    suite: 'unit',
+  )
+
+  test(
     'core/text/translation',
     executable(
       'test_translation',
