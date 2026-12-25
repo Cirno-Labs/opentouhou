@@ -13,8 +13,8 @@ The program plays as the original game does, and your scores and
 replays keep the format of the original. Beyond the original, it has:
 
 - Native packages for Windows, Linux and macOS.
-- English and other languages from thpatch.net, and mods, through
-  othpatch, which also keeps the game up to date.
+- Translations and mods through othpatch, which also keeps the game
+  up to date.
 - Smooth motion between the 60 Hz steps of the game on faster
   displays.
 - Rebindable keys, gamepad and joystick buttons.
@@ -213,32 +213,31 @@ and key settings, and the options of the game.
 - [screenshot] resolution: native (the default) or window. format: png
   (the default) or jpg. jpeg_quality: 1 to 100, 90 by default.
 - [patches] enabled: set it to false to turn off all patches.
-  disabled: patch ids to leave out, separated by commas, for example
-  thpatch/lang_de. language: the code of the language pack to use, for
-  example de, or ja for the original game without a translation.
+  disabled: the names of patches to leave out, separated by commas.
+  language: the code of the language pack to use, as othpatch --list
+  shows it, or ja for the original game without a translation.
 
 
 Translations and updates
 ------------------------
 
-The program applies the thcrap patches in the patches folder:
+The program applies the patches in the patches folder:
 
 - Windows: %APPDATA%\opentouhou\patches\
 - Linux: ~/.local/share/opentouhou/patches/
 - macOS: ~/Library/Application Support/opentouhou/patches/
 - Portable mode: patches/ beside the program
 
-The patches folder has the layout of the repos/ folder of thcrap, so a
-copy of that folder works: one folder per repository, and in it one
-folder per patch. The program uses one language pack and every other
-patch that no patch needs, each with the patches that it needs. The
-language is [patches] language. Without it, the program uses the only
+The patches folder holds one folder per patch, as othpatch installs
+them. The program uses one language pack and every other patch that no
+patch needs, each with the patches that it needs. The language is
+[patches] language. Without it, the program uses the only
 language pack, or of several, the one for the language of your system.
 oth08.log tells which patches apply and why.
 
 Keep othpatch beside the game, under its supplied name. It downloads
-thpatch.net translations and updates your installed patches. Restart
-the game to use changed patches.
+translations from patches.opentouhou.org and updates your installed
+patches. Restart the game to use changed patches.
 
 On the first run it selects your system language. Later runs keep your
 selection and update your patches:
@@ -247,25 +246,26 @@ selection and update your patches:
 
 Choose another language, or return to the original Japanese:
 
-    othpatch en
+    othpatch <code>
     othpatch ja
 
 This sets [patches] language in config.ini; other language packs stay
 installed. With a custom --user-dir, set language = <code> under
 [patches] in that config.ini yourself.
 
-List available languages and installed mods:
+List the languages and mods available for the game, and the installed
+mods:
 
     othpatch --list
 
-Install a mod by repository and patch id, or remove it:
+Install a mod by its name, or remove it:
 
-    othpatch nmlgc/aero
-    othpatch --remove nmlgc/aero
+    othpatch <name>
+    othpatch --remove <name>
 
-A bare patch id works if only one repository has it. Installation gets
-the required dependencies; removal also removes dependencies that only
-that mod needs. If another patch needs the mod, remove that patch first.
+Installation gets the required dependencies; removal also removes
+dependencies that only that mod needs. If another patch needs the mod,
+remove that patch first.
 
 Each normal run also checks for newer releases of the games beside it
 and of othpatch, and asks before installing them. To accept available
@@ -293,7 +293,7 @@ Credits
 - Cirno Labs: the matching decompilation of the original game on which
   this port is based.
   https://github.com/Cirno-Labs/th08
-- thpatch.net community: translations in the patch format of thcrap.
+- thpatch.net community: the translations that othpatch downloads.
 - SDL, SDL_ttf, FreeType, HarfBuzz, FFmpeg, libjpeg-turbo, zlib, curl
   and Mbed TLS: libraries.
 - IPAGothic and IPAPGothic: the bundled fonts, IPA fonts by the IPA.

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Changed the patches to the ones that othpatch installs from
+  https://patches.opentouhou.org/. The game no longer reads thcrap
+  patches.
 - Fixed Japanese letters whose shapes differed slightly from the
   original's.
 

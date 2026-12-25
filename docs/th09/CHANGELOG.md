@@ -1,5 +1,11 @@
 # th09 changelog
 
+## Unreleased
+
+- Changed the patches to the ones that othpatch installs from
+  https://patches.opentouhou.org/. The game no longer reads thcrap
+  patches.
+
 ## 1.0.0 (2026-12-22)
 
 - Added th09, compatible with original-format replays.
