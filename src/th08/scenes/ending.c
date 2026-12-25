@@ -2,6 +2,7 @@
 
 #include "th08/anm.h"
 #include "th08/ascii.h"
+#include "th08/assets/translator/apply.h"
 #include "th08/buttons.h"
 #include "th08/progress.h"
 #include "th08/scene.h"
@@ -147,7 +148,11 @@ static RESULT M_LoadScript(const char *const path, ENDING_SCRIPT *const out)
     const RESULT result = Reader_Result(&reader);
     Reader_Close(&reader);
     if (IS_OK(result)) {
-        Ending_LoadScript(data, size, out);
+        size_t edited_size = 0;
+        uint8_t *const edited =
+            Translator_EditEnding(path, data, size, &edited_size);
+        Ending_LoadScript(edited, edited_size, out);
+        Mem_Free(edited);
     }
     if (data != nullptr) {
         Allocator_Free(&g_HeapAllocator, data, size);
