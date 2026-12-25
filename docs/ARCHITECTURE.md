@@ -48,7 +48,8 @@ src/stg/       what the shooting games share beyond core
 src/pc98/      PC-98 audio chips, music formats, driver playback and
                the scene stack
 src/thXX/      one directory per game
-src/thcrap/    the thcrap adapter: patches as mods of th01-th10
+src/patches/   the patches: install, update, choose, and lay them
+               over a game's files as its mods
 src/othpatch/  the patch downloader and updater, a program on core
 ```
 
@@ -57,9 +58,10 @@ src/othpatch/  the patch downloader and updater, a program on core
 - `stg` depends on `core`. A game depends on `core` and `stg`. othpatch
   depends on `core`, but not on `core/host`. Games never depend on each
   other.
-- `thcrap` depends on `core` and `stg` and defines `Mods_Open` of
-  `core/mods.h`. Only `src/othpatch` includes it too, and no other
-  directory under `src/` except `src/othpatch` names thcrap or patches.
+- `patches` depends on `core`, and its mod loader on `stg`; the loader
+  defines `Mods_Open` of `core/mods.h`. Only `src/othpatch` includes
+  `patches` too, and no other directory under `src/` names thcrap or
+  patches.
 - Code moves into `stg` when a second game needs it, not before.
 - `pc98` depends only on `core`. Games can depend on `pc98`; `core`,
   and `stg` never depend on it. Game-specific audio controls and

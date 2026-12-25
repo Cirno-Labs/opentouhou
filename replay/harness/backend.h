@@ -49,7 +49,8 @@ typedef struct {
 //         [--stop-at-first] [--cycles N] [MODS]
 //
 // MODS is [--patches DIR] [--thcrap DIR --thcrap-config FILE]: where the
-// run finds the thcrap patches of its mods (Driver_Mods).
+// run finds the patches of its mods (Driver_Mods), and for a retail run
+// the thcrap that loads them into the original game.
 //
 // FRAMES is a list such as 21345 or 0,100,every:300, or @FILE, a file of
 // such items separated by commas or white space, with '#' comments.

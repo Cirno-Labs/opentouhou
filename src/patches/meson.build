@@ -1,5 +1,5 @@
 # The patches of the games: installing and updating them from the patch
-# server, choosing which load, and stacking their files over a game's own
+# server, choosing which load, and laying their files over a game's own
 # data. The folder that holds the patches of every game is named here, for
 # the manager and for the web page of a game.
 mods_dir = 'patches'
@@ -22,14 +22,18 @@ patches_lib = static_library(
   dependencies: [sdl3],
 )
 
+# The games whose web pages offer the English patch.
+mods_games = ['th06', 'th07', 'th08', 'th09', 'th10']
+
 if build_games
-  # The stack needs core/base, core/io, core/vfs, core/json and core/text.
-  patches_stack_lib = static_library(
-    'patches_stack',
-    'stack.c',
-    'strings.c',
+  # Defines core/mods.h, the patches as the mods of a game. Every game
+  # executable links it.
+  mods_lib = static_library(
+    'mods',
+    'mods.c',
+    'overlay.c',
     implicit_include_directories: false,
-    link_with: [patches_lib, core_text_lib],
-    dependencies: [sdl3],
+    dependencies: [core_dep],
+    link_with: [patches_lib, stg_anm_image_lib],
   )
 endif

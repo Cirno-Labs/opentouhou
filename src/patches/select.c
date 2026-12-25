@@ -12,8 +12,6 @@
 #include "core/ini/edit.h"
 #include "core/io/file.h"
 #include "core/io/path.h"
-#include "core/io/reader.h"
-#include "core/json.h"
 
 #include <stdarg.h>
 #include <stdlib.h>
@@ -673,31 +671,6 @@ static bool M_IsWord(const char *const text, const char *const *const words)
         }
     }
     return false;
-}
-
-JSON_VALUE *Patch_ReadJsonFile(
-    const char *const path, const ALLOCATOR *const allocator)
-{
-    READER reader;
-    if (!Result_Log(Reader_OpenFile(&reader, path), LOG_LEVEL_WARNING)) {
-        return nullptr;
-    }
-    const size_t size = Reader_Size(&reader);
-    char *const text = Reader_ReadAlloc(&reader, size, &g_HeapAllocator);
-    const RESULT read_result = Reader_Result(&reader);
-    Reader_Close(&reader);
-    JSON_VALUE *value = nullptr;
-    if (Result_Log(read_result, LOG_LEVEL_WARNING)) {
-        const RESULT result = Json_Parse(text, size, allocator, &value);
-        if (!IS_OK(result)) {
-            LOG_WARNING("%s: %s", path, result.message);
-            Result_Ignore(result);
-        }
-    }
-    if (text != nullptr) {
-        Allocator_Free(&g_HeapAllocator, text, size);
-    }
-    return value;
 }
 
 RESULT Patch_GetDir(const FOLDERS *const folders, char **const out)

@@ -12,9 +12,9 @@ directory that LAYERS lacks.
 core serves every game, so a name in its code (not a comment or a string)
 names no game either: no th06_ or Th06 as a word part.
 
-Only src/thcrap and the programs on it know thcrap and its patches: a line
-of src/core, src/stg, src/pc98 or a game, comments included, names
-neither. Vendored code is exempt.
+Only src/patches and the programs on it know the patches: a line of
+src/core, src/stg, src/pc98 or a game, comments included, names neither
+them nor thcrap. Vendored code is exempt.
 """
 
 import re
@@ -40,10 +40,8 @@ LAYERS = {
     "src/core": CORE,
     "src/stg": STG,
     "src/pc98": PC98,
-    # The patches use core, without core/host.
-    "src/patches": [r"core/(?!host[/.])", "patches/"],
-    # The mod loader uses core, without core/host, stg and the patches.
-    "src/thcrap": [r"core/(?!host[/.])", "stg/", "patches/", "thcrap/"],
+    # The patches use core, without core/host, and their mod loader stg.
+    "src/patches": [r"core/(?!host[/.])", "stg/", "patches/"],
     # othpatch is a program on core, without core/host, and on the patches.
     "src/othpatch": [r"core/(?!host[/.])", "patches/", "othpatch/"],
     "src/th01": [*PC98_GAME, "th01/"],
@@ -176,17 +174,11 @@ LAYERS = {
         "tests/othpatch/",
         "tests/patches/",
     ],
-    "tests/patches": [*CORE, "patches/", *TEST_HELPERS, "tests/patches/"],
-    # The tests of the mod loader check its string names against each
-    # game's, and use nothing else of a game.
-    "tests/thcrap": [
+    "tests/patches": [
         *STG,
         "patches/",
-        "thcrap/",
-        r"th\d\d/strings\.h$",
         *TEST_HELPERS,
         "tests/patches/",
-        "tests/thcrap/",
         r"tests/stg/anm_builder\.h$",
     ],
     "tests/replay": [
@@ -256,7 +248,7 @@ INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]*)"')
 WORD_RE = re.compile(r"\b[A-Za-z_]\w*\b")
 # A game as a word part of a name: th06_, TH06, g_Th06, initTh06.
 GAME_RE = re.compile(r"(?:^|_)(?i:th)\d\d(?!\d)|(?<=[a-z])T[hH]\d\d(?!\d)")
-# thcrap and its patches, as a line outside the mod loader may not name them.
+# thcrap and the patches, as a line outside src/patches may not name them.
 MODS_RE = re.compile(
     r"[Tt]hcrap|THCRAP|thpatch|base_tsa|jdiff|PATCH"
     r"|(^|[^A-Za-z])[Pp]atch(es|ed|ing)?([^a-z]|$)"

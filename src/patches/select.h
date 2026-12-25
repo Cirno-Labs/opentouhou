@@ -7,7 +7,6 @@
 #include "core/base/types.h"
 #include "core/ini/types.h"
 #include "core/io/locale.h"
-#include "core/json/types.h"
 #include "core/os/folders.h"
 
 // Decides which installed patches of a patches folder load, in which
@@ -83,11 +82,6 @@ RESULT Patch_FindDir(const FOLDERS_INPUT *input, char **out);
 
 // Returns "language", "library" or "mod".
 const char *Patch_GetRoleName(PATCH_ROLE role);
-
-// Reads the JSON file at path, such as a patch's stringdefs.js, into a tree
-// from allocator. Returns nullptr, with a log line, when the file does not read
-// or parse.
-JSON_VALUE *Patch_ReadJsonFile(const char *path, const ALLOCATOR *allocator);
 
 // Selects the patches of dir for the game game_id, or for every game when
 // game_id is nullptr. A nullptr choice enables every patch with no language

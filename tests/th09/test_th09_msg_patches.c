@@ -1,4 +1,5 @@
 #include "tests/test.h"
+#include "th09/assets/translator/apply.h"
 #include "th09/data.h"
 #include "th09/gui/msg.h"
 #include "th09/session.h"
@@ -10,6 +11,7 @@
 #include "core/host/null.h"
 #include "core/io/reader.h"
 #include "core/mods.h"
+#include "core/text/translation.h"
 #include "core/vfs.h"
 
 #include <stdio.h>
@@ -31,6 +33,12 @@ TEST(every_retail_character_message_file_accepts_its_translation)
         Mods_OpenStack("th09", mods, "en", files, &source), LOG_LEVEL_ERROR));
     CHECK(source != nullptr);
     Vfs_MountSource(files, "", source, 20);
+    TRANSLATION *translation = nullptr;
+    CHECK(Result_Log(
+        Translation_Load(
+            files, TRANSLATION_PATH, &g_HeapAllocator, &translation),
+        LOG_LEVEL_ERROR));
+    Translator_Init(translation);
     char *const path = Str_Format("%s/th09.dat", dir);
     READER reader;
     CHECK(Result_Log(Reader_OpenFile(&reader, path), LOG_LEVEL_ERROR));
@@ -50,14 +58,13 @@ TEST(every_retail_character_message_file_accepts_its_translation)
         uint8_t *original = nullptr;
         CHECK(Result_Log(
             Archive_Read(archive, entry, &original), LOG_LEVEL_ERROR));
+        const size_t size = ArchiveEntry_GetSize(entry);
+        uint8_t *edited = nullptr;
+        size_t edited_size = 0;
         CHECK(Result_Log(
-            Vfs_Open(files, name, VFS_IN_MEMORY, &reader), LOG_LEVEL_ERROR));
-        const size_t size = Reader_Remaining(&reader);
-        uint8_t *const patched =
-            Reader_ReadAlloc(&reader, size, &g_HeapAllocator);
-        Reader_Close(&reader);
-        if (size != ArchiveEntry_GetSize(entry)
-            || memcmp(original, patched, size) != 0) {
+            Translator_EditMsg(name, original, size, &edited, &edited_size),
+            LOG_LEVEL_ERROR));
+        if (edited_size != size || memcmp(original, edited, size) != 0) {
             translated++;
         }
         int character = -1;
@@ -71,7 +78,7 @@ TEST(every_retail_character_message_file_accepts_its_translation)
         Session_SetCharacter(SIDE_P2, (CHARACTER)character);
         CHECK(Result_Log(Gui_LoadMsg(), LOG_LEVEL_ERROR));
         Gui_FreeMsg();
-        Mem_Free(patched);
+        Mem_Free(edited);
         Mem_Free(original);
         count++;
     }
@@ -80,5 +87,7 @@ TEST(every_retail_character_message_file_accepts_its_translation)
     printf(
         "TH09 messages: %d files loaded, %d translated\n", count, translated);
     Archive_Close(archive);
+    Translator_Free();
+    Translation_Free(translation);
     NullHost_CloseFiles();
 }

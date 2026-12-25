@@ -104,33 +104,27 @@ TEST(a_script_holds_patches_as_mods)
     Script_Free(&script);
 }
 
-TEST(a_script_holds_mods_after_the_clock)
+TEST(a_script_holds_patches_after_the_clock)
 {
     SCRIPT script;
-    CHECK(Result_Ignore(M_Read(
-        "backend mods thpatch/lang_en,a/b\nbackend clock pinned\n", &script)));
-    CHECK_EQ_STR(script.backend_options.mods, "thpatch/lang_en,a/b");
+    CHECK(Result_Ignore(
+        M_Read("backend patches en\nbackend clock pinned\n", &script)));
     const char *key;
     const char *value;
     CHECK(Script_GetBackendOption(&script.backend_options, 0, &key, &value));
     CHECK_EQ_STR(key, "clock");
     CHECK(Script_GetBackendOption(&script.backend_options, 1, &key, &value));
-    CHECK_EQ_STR(key, "mods");
-    CHECK_EQ_STR(value, "thpatch/lang_en,a/b");
+    CHECK_EQ_STR(key, "patches");
+    CHECK_EQ_STR(value, "en");
     CHECK(!Script_GetBackendOption(&script.backend_options, 2, &key, &value));
-    Script_Free(&script);
-    CHECK(Result_Ignore(M_Read("backend mods a/b\n", &script)));
-    CHECK(Script_GetBackendOption(&script.backend_options, 0, &key, &value));
-    CHECK_EQ_STR(key, "mods");
-    CHECK(!Script_GetBackendOption(&script.backend_options, 1, &key, &value));
     Script_Free(&script);
 }
 
-TEST(a_script_holds_cycles_between_the_clock_and_mods)
+TEST(a_script_holds_cycles_between_the_clock_and_patches)
 {
     SCRIPT script;
     CHECK(Result_Ignore(M_Read(
-        "backend mods a/b\nbackend cycles 01000000\nbackend clock pinned\n",
+        "backend patches en\nbackend cycles 01000000\nbackend clock pinned\n",
         &script)));
     CHECK_EQ_STR(script.backend_options.cycles, "1000000");
     const char *key;
@@ -141,7 +135,7 @@ TEST(a_script_holds_cycles_between_the_clock_and_mods)
     CHECK_EQ_STR(key, "cycles");
     CHECK_EQ_STR(value, "1000000");
     CHECK(Script_GetBackendOption(&script.backend_options, 2, &key, &value));
-    CHECK_EQ_STR(key, "mods");
+    CHECK_EQ_STR(key, "patches");
     CHECK(!Script_GetBackendOption(&script.backend_options, 3, &key, &value));
     Script_Free(&script);
 }
@@ -227,17 +221,13 @@ TEST(a_script_rejects_bad_lines)
         "backend clock frozen\n",
         "backend clock\n",
         "backend clock pinned\nbackend clock pinned\n",
-        "backend mods lang_en\n",
-        "backend mods a/b,\n",
-        "backend mods a/b/c\n",
-        "backend mods /b\n",
-        "backend mods a/b\nbackend mods a/b\n",
+        "backend mods en\n",
         "backend cycles 0\n",
         "backend cycles fast\n",
         "backend cycles 1000000\nbackend cycles 1000000\n",
         "backend patches a/b\n",
         "backend patches en,\n",
-        "backend patches en\nbackend mods a/b\n",
+        "backend patches en\nbackend patches en\n",
         "pad 3 32\n",
         "pad 3 x\n",
         "pad 3 1\npad 3 2\n",

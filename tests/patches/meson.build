@@ -1,36 +1,5 @@
 # The tests of the patches: their format, the manager, the selection and
-# the stack.
-test(
-  'patches/files',
-  executable(
-    'test_patch_files',
-    'test_files.c',
-    implicit_include_directories: false,
-    link_with: [
-      patches_stack_lib, core_json_lib, core_vfs_lib, core_io_lib, core_base_lib,
-      test_json_lib,
-    ],
-    dependencies: [sdl3],
-  ),
-  env: {'TEST_DIR': tests_tmp / 'patch_files'},
-  suite: 'unit',
-)
-
-test(
-  'patches/strings',
-  executable(
-    'test_patch_strings',
-    'test_strings.c',
-    implicit_include_directories: false,
-    link_with: [
-      patches_stack_lib, core_json_lib, core_vfs_lib, core_io_lib, core_base_lib,
-    ],
-    dependencies: [sdl3],
-  ),
-  env: {'TEST_DIR': tests_tmp / 'patch_strings'},
-  suite: 'unit',
-)
-
+# the mods that they give a game.
 # The tests of the manager read repository networks from their own
 # directories with a fetch function that reads files. The manager allocates
 # its arena with malloc, which MALLOC_PERTURB_ would fill byte by byte, so
@@ -56,18 +25,17 @@ foreach part : ['catalog', 'format', 'language', 'manager', 'select', 'update']
   )
 endforeach
 
+# Opens the patches of a mods folder in the test directory as a game's
+# mods.
 test(
-  'patches/stack',
+  'patches/mods',
   executable(
-    'test_patch_stack',
-    'test_stack.c',
+    'test_patch_mods',
+    'test_mods.c',
     implicit_include_directories: false,
-    link_with: [
-      patches_stack_lib, core_json_lib, core_vfs_lib, core_io_lib, core_base_lib,
-    ],
-    dependencies: [sdl3],
+    link_with: [test_lib, mods_lib],
+    dependencies: [core_dep, sdl3],
   ),
-  env: {'TEST_DIR': tests_tmp / 'patch_stack'},
+  env: {'TEST_DIR': tests_tmp / 'patch_mods'},
   suite: 'unit',
 )
-
