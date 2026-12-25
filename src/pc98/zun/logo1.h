@@ -32,20 +32,18 @@ typedef struct {
     uint8_t visible_page;
 } LOGO1;
 
-// Clears the visible 640x400 area of both index pages; draws to page 0
-// and shows page 1.
+// Clears the 640x400 area of both pages, then draws to page 0 and shows
+// page 1.
 void Logo1_Init(LOGO1 *logo, uint8_t *const pages[2]);
 
-// Advances one VSync. Each update spans two VSyncs and flips the pages.
-// sprites holds sixteen 64x16 index images, index 0 transparent. Returns
-// false when the fade ends.
+// Advances by one VSync; an update spans two and flips the pages. sprites
+// are sixteen 64x16 images, with index 0 transparent. Returns false when
+// the fade ends.
 bool Logo1_Tick(LOGO1 *logo, uint8_t *const pages[2], const uint8_t *sprites);
 
 // Fades the upper four bits of each color by the logo's tone.
 void Logo1_FadePalette(
     const LOGO1 *logo, const GFX_COLOR source[16], GFX_COLOR out[16]);
 
-// Loads the logo's sixteen 64x16 sprites and their palette from TOUHOU.DAT,
-// the launcher file that th01, th02 and th03 share. Allocates the pixels
-// from allocator.
+// Loads the sixteen 64x16 sprites and palette from TOUHOU.DAT (th01 to th03).
 RESULT Logo1_Load(VFS *files, const ALLOCATOR *allocator, BFNT *out);

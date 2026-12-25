@@ -20,18 +20,15 @@ typedef struct {
     const ALLOCATOR *allocator; // holds pixels
 } PI_IMAGE;
 
-// Loads a 16-color Pi image as row-major indices, including the ZN variant,
-// whose palette holds four-bit components. transparent is the embedded color
-// key or -1; x and y are zero without a position, and a file without a
-// palette gets the producer's default palette. Stops at an unknown extension
-// record.
+// Loads a 16-color Pi, or the ZN variant with a four-bit palette, as
+// row-major indices. transparent is the color key or -1. Without a palette,
+// the default palette of the producer applies.
 RESULT Pi_Load(READER *reader, const ALLOCATOR *allocator, PI_IMAGE *out);
 
-// Loads a Pi picture as Pi_Load does and closes the file. Leaves out empty
-// on failure.
+// Runs Pi_Load on a file, which it closes. On failure, out is empty.
 RESULT Pi_LoadFile(
     VFS *files, const char *path, const ALLOCATOR *allocator, PI_IMAGE *out);
 
-// Releases what Pi_Load or Pi_LoadFile allocated and zeroes image. Accepts
-// a zeroed image.
+// Releases what Pi_Load or Pi_LoadFile allocated. It accepts a zeroed
+// image.
 void Pi_Free(PI_IMAGE *image);

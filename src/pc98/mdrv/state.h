@@ -7,9 +7,8 @@
 #include "pc98/mdrv/voice.h"
 #include "pc98/opna.h"
 
-// Combines the chip, the voices and the music and effect sequences into
-// the driver that pc98/mdrv/driver.h exposes. Only the parts and their
-// tests include this header.
+// Combines the chip, voices and sequences into the driver of
+// pc98/mdrv/driver.h. Only the parts and their tests include it.
 
 // Holds a song with its FM and SSG programs decoded.
 typedef struct {

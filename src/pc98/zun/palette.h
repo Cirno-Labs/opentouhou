@@ -7,8 +7,8 @@
 // The 16-color analog palette and the tone it shows at: palette files,
 // the stock colors, and the fades that step the tone toward black or white.
 
-// How Palette_Show writes the colors: as they are, or as one gray level
-// per color, or its inverse, for the monochrome LCD of some machines.
+// Picks how Palette_Show writes colors: as they are, in gray, or in
+// inverted gray for mono LCDs.
 typedef enum {
     PALETTE_ANALOG,
     PALETTE_MONOCHROME,
@@ -43,8 +43,7 @@ typedef struct {
 typedef void PALETTE_SET_DAC(
     uint8_t index, uint8_t red, uint8_t green, uint8_t blue);
 
-// Binds the palette to set_dac, which showing writes through, and sets
-// the stock colors, analog output and tone without showing them.
+// Binds showing to set_dac and resets the palette without showing it.
 void Palette_Bind(PALETTE_SET_DAC *set_dac);
 
 // Sets the stock colors, analog output and tone again without showing them.
@@ -54,8 +53,8 @@ void Palette_GetDefaultColors(uint8_t colors[16][3]);
 // Imports all eight channel bits and ignores alpha.
 void Palette_Import(const GFX_COLOR colors[16]);
 
-// Loads a palette file of exactly 16 four-bit RGB triplets, expanded to
-// eight bits. Leaves out unchanged on failure.
+// Loads 16 four-bit RGB triplets as 8-bit colors. On failure, out is
+// unchanged.
 RESULT Palette_LoadFile(VFS *files, const char *path, GFX_COLOR out[16]);
 
 // Shows the palette at tone clamped to 0..200.
@@ -68,8 +67,7 @@ void Palette_SetToneQuiet(int16_t tone);
 // Sets one color's channels without showing them.
 void Palette_SetColor(uint8_t index, uint8_t red, uint8_t green, uint8_t blue);
 
-// Sets the output without showing it. The monochrome levels keep the original's
-// channel weights.
+// Sets the output without showing it.
 void Palette_SetOutput(PALETTE_OUTPUT output);
 
 // Starts a fade, showing its first tone at the next edge.

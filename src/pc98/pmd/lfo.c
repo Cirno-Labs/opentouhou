@@ -1,10 +1,9 @@
+// From KAJA's PMD source and driver: https://github.com/takamichih/pmdsrc
+
 #include "pc98/pmd/lfo.h"
 
 #include <string.h>
 
-// Advances KAJA PMD's shared 15-bit generator and scales its state by
-// limit / 32767. Returns 0..limit inclusive. Accepts any initial seed word;
-// stores a 15-bit seed after the first call. A zero limit still advances.
 static uint16_t M_Random(uint16_t *const seed, const uint16_t limit)
 {
     *seed = (uint16_t)(((uint32_t)*seed * 259 + 3) & 0x7fff);

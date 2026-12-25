@@ -37,10 +37,7 @@ static RESULT M_Frame(PMD_SSG_EFFECTS *const effects, const uint16_t position)
     return OK;
 }
 
-// KAJA's PMD driver effect table (effect.inc, bigeffec=0 build), the SSG
-// drum/effect table that the shipped PMD.COM build carries at
-// DGROUP+0x2cb8: 40 entries of priority byte + 2-byte relative offset,
-// followed by their 11-byte sweep frame blocks terminated by 0xff.
+// KAJA's PMD SSG drum and effect table (effect.inc, bigeffec=0).
 static const uint8_t m_Table[941] = {
     0x01, 0x78, 0x00, 0x01, 0x8f, 0x00, 0x01, 0x9b, 0x00, 0x01, 0xb2, 0x00,
     0x01, 0xc9, 0x00, 0x01, 0xe0, 0x00, 0x01, 0xec, 0x00, 0x01, 0xf8, 0x00,
@@ -184,6 +181,7 @@ RESULT PmdSsgEffect_Play(PMD_SSG_EFFECTS *const effects, const uint8_t id)
     return OK;
 }
 
+// Counts and periods wrap as bytes and words.
 RESULT PmdSsgEffect_Step(PMD_SSG_EFFECTS *const effects)
 {
     if (effects->priority == 0) {

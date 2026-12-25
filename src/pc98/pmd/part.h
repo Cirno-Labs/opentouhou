@@ -39,8 +39,8 @@ typedef struct {
     uint8_t mode;
     uint8_t stage;
     uint8_t level;
-    // Shares rate bytes with the normal envelope; counters 0/2/3 retain
-    // their initial attack, decay and release rates.
+    // Shared with the envelope. Counters 0, 2 and 3 keep their initial
+    // rates.
     uint8_t rates[4];
     uint8_t counters[4];
     uint8_t sustain;
@@ -68,9 +68,9 @@ typedef struct {
     bool partial_slots;
 } PMD_PART;
 
-// Holds the steps that FM and SSG parts both take, so that the sequence
-// picks a part's kind once and calls through it. parts is the PMD_FM or
-// PMD_SSG that the kind drives, and part is the sequence part index.
+// Holds the steps that FM and SSG parts share, so that the sequence picks
+// the kind of a part once. parts is the PMD_FM or PMD_SSG that a step
+// drives, and part is the index of the part in the sequence.
 typedef struct {
     void (*init)(
         void *parts, PMD_CONTROL *control, PMD_CHIP *chip, PMD_BOARD board);

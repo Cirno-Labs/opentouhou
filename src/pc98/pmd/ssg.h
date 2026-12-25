@@ -15,8 +15,6 @@ typedef struct {
     bool effect_active;
 } PMD_SSG;
 
-// Drives SSG parts 6-8, sharing driver control and the chip register
-// shadow with FM and percussion. Init ignores the board. Reset and stop
-// retain DAC levels and leave SSG3 to an active effect. Noise writes wait
-// until effect_id bit 7 is set, as after termination. Commands never fail.
+// Drives SSG parts 6 to 8. Their commands never fail, and SSG3 stays with
+// an active effect.
 extern const PMD_PART_KIND g_PmdSsgPart;

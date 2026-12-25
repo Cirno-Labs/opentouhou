@@ -170,8 +170,6 @@ static RESULT M_Decode(READER *const reader, PI_IMAGE *const image)
             distance = image->width + 1;
             break;
         }
-        // The horizontal predictor keeps its four-byte identity even when
-        // a solid pair shortens the actual copy distance to two bytes.
         const size_t prediction = position == 0 ? 4 : distance;
         if (prediction == previous_prediction) {
             do {

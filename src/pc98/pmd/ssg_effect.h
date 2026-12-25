@@ -37,17 +37,14 @@ RESULT PmdSsgEffect_LoadTable(PMD_SSG_EFFECT_BANK *out);
 void PmdSsgEffect_Init(
     PMD_SSG_EFFECTS *effects, const PMD_SSG_EFFECT_BANK *bank, PMD_CHIP *chip);
 
-// Sets the requested ID and replaces an equal or lower priority effect.
-// Rejected lower-priority requests still update ID, as in PMD. Accepted
-// requests emit their first frame immediately. Does not arbitrate music
-// masks or emulate PPSDRV corrections. Invalid IDs change nothing.
+// Requests effect id. It replaces an effect of equal or lower priority and
+// writes its first frame at once. A rejected request still sets the ID, as
+// in PMD. An invalid id changes nothing.
 RESULT PmdSsgEffect_Play(PMD_SSG_EFFECTS *effects, uint8_t id);
 
-// Advances one explicit Timer A call: countdown, next frame or tone/noise
-// sweeps. Counts and periods wrap as bytes/words. Success allocates nothing
-// and performs no I/O. Inactive calls do nothing.
+// Runs one Timer A call of the effect, if there is one. It allocates
+// nothing.
 RESULT PmdSsgEffect_Step(PMD_SSG_EFFECTS *effects);
 
-// Always writes volume zero and disables SSG3 tone/noise, then clears
-// priority and sets ID to FF. Retains countdown and sweep work.
+// Silences SSG3, clears the priority and sets the ID to FF.
 void PmdSsgEffect_Stop(PMD_SSG_EFFECTS *effects);

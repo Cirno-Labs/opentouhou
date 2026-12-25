@@ -9,64 +9,56 @@
 
 typedef struct PMD PMD;
 
-// One sequence part's current note, as PMD's work area holds it.
+// Holds the current note of one part.
 typedef struct {
-    uint8_t note; // octave in bits 7..4, semitone in 3..0; 0xff at rest
-    uint8_t remaining; // ticks left in the note
-    uint8_t gate; // the remaining count at which the key goes off
+    // The octave in bits 7..4 and the semitone in 3..0, or 0xff at rest.
+    uint8_t note;
+
+    // The ticks left in the note.
+    uint8_t remaining;
+
+    // The remaining count at which the key goes off.
+    uint8_t gate;
 } PMD_PART_NOTE;
 
-// Plays PMD 4.8 songs and effects at 48000 Hz. Board 26 has three FM
-// voices and SSG drums; board 86 and YMF288 have six FM voices and rhythm.
-// YMF288 omits OPNA ADPCM control writes.
-// Effects borrow the last physical FM voice.
-// Loads the first Timer B interval from initial_timer_b, then selects
-// the idle value 200 without reloading that interval.
-// Malformed playback data is fatal. Unlike Mdrv_Create, it takes no
-// songs: PMD holds one song at a time, which Pmd_SetSong swaps in.
+// Plays PMD 4.8 songs and effects at 48000 Hz on board, the effects on the
+// last FM voice. initial_timer_b is the first Timer B interval. Malformed
+// data is fatal. Songs come through Pmd_SetSong.
 RESULT Pmd_Create(
     const PMD_EFFECTS *effects, PMD_BOARD board, uint8_t initial_timer_b,
     const ALLOCATOR *allocator, PMD **out);
 
-// Replaces song data without stopping playback. Stop first when changing
-// songs outside an original driver sequence that loads while playing.
+// Swaps the song while it plays. Stop first, unless the original loads the
+// song while playing.
 void Pmd_SetSong(PMD *pmd, const PMD_SONG *song);
 
-// Replaces resident EFC bytes without restarting music, effects or timers.
-// Copies the bank and retains the driver allocator for later size changes.
+// Replaces the resident effect bank (copied) without restarting anything.
 RESULT Pmd_LoadEffects(PMD *pmd, const PMD_EFFECTS *effects);
 
 void Pmd_Start(PMD *pmd);
 void Pmd_Stop(PMD *pmd);
 
-// Steps the fade attenuation by speed every eight Timer A ticks, as PMD's
-// fade call does: a positive speed fades out to silence and a negative one
-// fades in to full volume. Unlike Mdrv_Fade, the argument is a step size,
-// because PMD fades by a step per fixed interval.
+// Steps the fade by speed every eight Timer A ticks. A positive speed
+// fades out.
 void Pmd_Fade(PMD *pmd, int8_t speed);
 
-// Retains the cumulative measure count after stopping playback.
+// The cumulative measure count, kept after playback stops.
 uint16_t Pmd_GetMeasure(const PMD *pmd);
 
 // Reads part 0..5 (FM) or 6..8 (SSG) of the sequence.
 PMD_PART_NOTE Pmd_GetPartNote(const PMD *pmd, uint8_t part);
 
 // Renders frames as Opna_Render does, without clipping or DC removal. A
-// null output discards the frames. Malformed song data is fatal.
+// nullptr output discards the frames.
 void Pmd_Render(PMD *pmd, OPNA_FRAME *output, size_t frames);
 
-// Services timers before a command or measure query between PCM samples.
-// Uses Opna_AdvanceTo's absolute time and unfinished-sample preconditions.
+// Services timers up to time, under Opna_AdvanceTo's preconditions.
 void Pmd_AdvanceTo(PMD *pmd, uint64_t time);
 
-// Plays a zero-based effect of the bank, borrowing the last physical FM
-// voice while masked music keeps advancing. Restores music at stop; the
-// next note boundary resumes keys. Inline masks apply after dispatch.
-// Unlike Mdrv_PlayEffect, it returns a RESULT: an effect outside the bank,
-// a failed driver or bad effect data fails the call, and the caller
-// decides, where MDRV98 treats a bad effect as fatal.
+// Plays a bank effect, counted from 0, on the last FM voice. The music it
+// masks keeps running and is heard again after it. Fails for an effect
+// outside the bank or for bad data.
 RESULT Pmd_PlayEffect(PMD *pmd, uint8_t effect);
 
-// Returns the chip's next timer time as Opna_GetNextTimerTime does, in
-// fifths of a chip cycle, or UINT64_MAX when both timers are off.
+// Returns Opna_GetNextTimerTime for the chip of the driver.
 uint64_t Pmd_GetNextTimerTime(const PMD *pmd);

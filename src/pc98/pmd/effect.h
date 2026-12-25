@@ -26,33 +26,23 @@ typedef struct {
     bool ended;
 } PMD_EFFECT_PLAYER;
 
-// Retains mutable loop bytes across triggers. Channel selects a physical
-// FM voice; upper-bank voices apply EC pan commands.
+// Sets up player on an FM channel. Loop bytes that commands change persist.
 RESULT PmdEffect_Init(
     PMD_EFFECT_PLAYER *player, const PMD_EFFECTS *bank,
     const ALLOCATOR *allocator, PMD_CHIP *chip, uint8_t channel);
 
-// Replaces bank bytes without changing playback, channel state or the chip.
-// Reuses same-size storage; Init's allocator must remain valid for resizing.
-// Rejects invalid bank extents before changing the player.
+// Replaces the bank without touching playback or the chip. The allocator
+// given to Init must still be valid. An invalid bank changes nothing.
 RESULT PmdEffect_Load(PMD_EFFECT_PLAYER *player, const PMD_EFFECTS *bank);
 
-// Stops a current effect before replacing its channel state with defaults
-// and an initial one-step countdown. Retains command mutations, shared RNG
-// and the driver tie flag across triggers. Invalid IDs change nothing.
+// Stops the current effect and starts id. An invalid id changes nothing.
 RESULT PmdEffect_Play(PMD_EFFECT_PLAYER *player, uint8_t id);
 
-// Silences an active voice and stops its sequence. Inactive calls emit
-// nothing. Retains cached channel data, command work, RNG and tie flag.
-// Does not restore interrupted music parts or change timer registers.
+// Silences an active effect without restoring the music it cut.
 void PmdEffect_Stop(PMD_EFFECT_PLAYER *player);
 
-// Advances one explicit effect-engine step and emits ordered register
-// writes, including pre-note key-off and terminal modulation before silence.
-// timer_delta supplies the wrapping Timer A counter difference for extended
-// LFOs. fade_refresh requests the driver's extra level rewrite; it does not
-// attenuate effects. Neither input establishes a real timer cadence.
-// On invalid data, stops with silence and sets failed; prior writes remain.
-// Leaves music arbitration, synthesis and device output to the driver.
+// Runs one step of the effect. timer_delta is the wrapping difference of
+// the Timer A counter, and fade_refresh asks for the extra level rewrite of
+// the driver. Invalid data stops the effect in silence and sets failed.
 RESULT PmdEffect_Step(
     PMD_EFFECT_PLAYER *player, uint8_t timer_delta, bool fade_refresh);

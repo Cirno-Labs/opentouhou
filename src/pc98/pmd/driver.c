@@ -80,8 +80,6 @@ static void M_SetEffectMask(PMD *const pmd, const uint8_t part)
 {
     if (pmd->dispatching && pmd->dispatch_part == part
         && pmd->sequence.parts[part].mask == 0) {
-        // Inline effects do not switch their issuing part's current parser
-        // branch. Apply its mask after dispatch, or at an explicit mask change.
         pmd->deferred_masks |= (uint16_t)(1u << part);
     } else {
         PmdSequence_SetMask(
@@ -156,7 +154,6 @@ static void M_Timer(
     if ((Opna_ReadPort(chip, 0) & (1u << timer)) == 0) {
         return;
     }
-    // A shared IRQ acknowledges coincident timers once, then handles B first.
     if (timer == 0 && pmd->chip.next_b == time) {
         pmd->pending_a = true;
         return;

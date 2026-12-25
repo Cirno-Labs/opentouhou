@@ -1,8 +1,4 @@
-// Derives the driver from Regulus's MDRV2 3.4f documentation, compiled author
-// examples and an analysis of TH01's driver, with command sizes from
-// HertzDevil's MDT decoder. Contains no driver source or machine code.
-// References: https://www.vector.co.jp/soft/dos/art/se018677.html and
-// https://gist.github.com/HertzDevil/036304c692b0f26b7a9d7cfe1126a0ac
+// Sources as in pc98/mdrv/driver.c; contains no driver source or machine code.
 
 #include "pc98/mdrv/voice.h"
 
@@ -24,7 +20,6 @@ static const uint16_t m_SsgPitch[12] = {
 static uint8_t M_Channel(const MDRV_TRACK_STATE *const track)
 {
     if (track->channel == 0x10) {
-        // Retain the IRQ index after the PCM slot.
         return 4;
     }
     return (track->channel & 0x80) != 0 //
@@ -159,7 +154,6 @@ static void M_Volume(
     }
 }
 
-// Writes the pitch of an FM voice, a rhythm portamento or an SSG voice.
 static void M_Pitch(
     MDRV *const mdrv, const MDRV_TRACK_STATE *const track,
     const MDRV_VOICE *const voice)

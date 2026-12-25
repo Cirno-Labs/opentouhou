@@ -8,19 +8,12 @@ static MENU m_Menu;
 static const MENU_STRATEGY *m_Strategy;
 static int8_t m_Count;
 static uint8_t m_Skip;
-// Holds confirm from the key that began the menu until it is released. A
-// page that follows another one keeps the lock.
 static bool m_ConfirmLocked;
-// The page leaves the idle frame counting through its keys.
 static bool m_KeepIdle;
-// The gate that the page's first update sets.
 static bool m_Allowed;
 static bool m_Resumed;
-// The gate and idle frame from before the last update took its keys.
 static bool m_UntakenAllowed;
 static uint16_t m_UntakenIdle;
-// With edge_keys: the keys of the last update, up and down by M_VerticalSlot
-// and left and right by page.
 static uint16_t m_HeldVertical[MENU_PAGE_COUNT];
 static uint16_t m_HeldSide[MENU_PAGE_COUNT];
 
@@ -93,8 +86,6 @@ static void M_Take(
     }
 }
 
-// Returns the keys of mask that are down now and were not in the last
-// update, and keeps them as the last update's.
 static uint16_t M_Pressed(
     uint16_t *const held, const uint16_t keys, const uint16_t mask)
 {
