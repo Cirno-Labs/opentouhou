@@ -1,5 +1,7 @@
 #include "tests/test.h"
 #include "tests/th10/th10_menu_setup.h"
+#include "th10/anm.h"
+#include "th10/ascii.h"
 #include "th10/menu.h"
 #include "th10/player.h"
 #include "th10/progress.h"
@@ -67,6 +69,21 @@ static void M_StartGameOver(const char *const case_name, const int32_t points)
     MenuSetup_Run(2 * M_WAIT_TICKS);
 }
 
+// Tells whether a VM of the secondary list runs the capture, the copy of
+// the play area behind the game over.
+static bool M_HasCapture(void)
+{
+    const ANM_SCRIPT *const script =
+        &Anm_GetFile(ASCII_CAPTURE_SLOT)->scripts[0];
+    const ANM_VM *vm = Anm_GetLayer(ANM_LAYER_SECONDARY);
+    for (; vm != nullptr; vm = vm->next_in_layer) {
+        if (vm->script == script) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static const HIGH_SCORE *M_GetBest(void)
 {
     const SCORE_RECORD *const record = Progress_GetRecord(CHARACTER_REIMU, 0);
@@ -111,6 +128,8 @@ TEST(a_ranking_score_takes_a_name_then_continues)
     CHECK(!Scene_IsOpen(SCENE_GAME_OVER));
     CHECK(Scene_IsOpen(SCENE_GAMEPLAY));
     CHECK_EQ_INT(g_Gameplay->timer.current, 1);
+    // The capture fades out over the stage, by its script.
+    CHECK(M_HasCapture());
     CHECK_EQ_INT(g_Session->player.lives, 2);
     CHECK_EQ_INT(g_Session->player.continues, 0);
     MenuSetup_Stop();
