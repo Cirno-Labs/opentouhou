@@ -77,6 +77,13 @@ TEST(lines_lose_their_translator_note_marks)
     GuiMsg_Free(&file);
 }
 
+TEST(cutting_the_note_marks_keeps_the_markup_between_them)
+{
+    char text[] = "\x15<ts$Reimu>Morning\x14Note";
+    GuiMsg_CutNoteMarks(text);
+    CHECK_EQ_STR(text, "<ts$Reimu>Morning");
+}
+
 TEST(marisa_reads_her_own_file)
 {
     TH10_MSG_BUILDER b;

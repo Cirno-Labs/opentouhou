@@ -5,6 +5,7 @@
 #include "th10/buttons.h"
 #include "th10/frame_timer.h"
 #include "th10/game_time.h"
+#include "th10/gui.h"
 #include "th10/progress.h"
 #include "th10/scene.h"
 #include "th10/screen_effect.h"
@@ -126,6 +127,9 @@ static RESULT M_ReadText(
     if (ended) {
         const size_t length = (size_t)text.count - 1;
         result = Cp932_DecodeText((const char *)text.items, length, out);
+    }
+    if (IS_OK(result) && ended && line) {
+        GuiMsg_CutNoteMarks(*out);
     }
     Array_Free(&text);
     FAIL_IF(!ended, "the text runs past its instruction");

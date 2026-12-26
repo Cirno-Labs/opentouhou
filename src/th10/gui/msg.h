@@ -68,3 +68,7 @@ RESULT GuiMsg_Load(int32_t stage, int32_t character, GUI_MSG_FILE *out);
 
 // Frees the scripts of file and empties it.
 void GuiMsg_Free(GUI_MSG_FILE *file);
+
+// Cuts the translator note marks of a line out of text: a leading
+// U+0015, which hides the shown note, and the note from U+0014 on.
+void GuiMsg_CutNoteMarks(char *text);
