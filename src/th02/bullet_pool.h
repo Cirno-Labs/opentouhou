@@ -26,8 +26,8 @@ typedef enum {
     BULLET_MOTION_SINGLE = 0xff,
 } BULLET_MOTION;
 
-// The spawn pattern given to BulletPool_AddPellets, or the sprite motion given
-// to BulletPool_AddSprites for motion<0x80.
+// A BulletPool_AddPellets pattern, or a BulletPool_AddSprites motion below
+// 0x80.
 typedef enum {
     BULLET_FAN2 = 1,
     BULLET_FAN2_MEDIUM,
@@ -90,8 +90,7 @@ typedef struct {
 // Clears the bullet pool and spawn state, once per MAIN process.
 void BulletPool_Init(void);
 
-// Frees every slot at stage start. Keeps slot history, the spawn's
-// slow_cycle and the RNG.
+// Frees every slot at stage start, keeping slot history, slow_cycle and RNG.
 void BulletPool_BeginStage(int8_t difficulty);
 
 // Fires pellets of a pattern aimed at player+(12,20); as in retail, a full
@@ -106,16 +105,15 @@ void BulletPool_AddSprites(
     uint8_t back, int16_t left, int16_t top, uint8_t angle, uint8_t motion,
     int16_t image, int16_t speed);
 
-// Invalidates the tiles under the bullets, then frees removed slots; as in
-// retail, negative tops alias other tiles.
+// Invalidates the tiles under the bullets, then frees removed slots. Negative
+// tops reach into the tile array.
 void BulletPool_Invalidate(void);
 
 // Invalidates, then marks every bullet removed; a repeated call frees the
 // previous call's removals.
 void BulletPool_RemoveAll(void);
 
-// Moves and draws the bullets; as in retail, hits set player.hit without
-// testing protection or bombing.
+// Moves and draws bullets; hits set player.hit ignoring protection and bombs.
 void BulletPool_Update(
     uint32_t frame, const PATTERN_BANK *patterns, const BULLET_IMAGES *images);
 

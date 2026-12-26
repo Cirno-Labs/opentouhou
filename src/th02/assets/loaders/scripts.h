@@ -1,8 +1,7 @@
 #pragma once
 
 // The game's scripts and labels, decoded once as text RAM text or glyph
-// masks: the pause menu's five lines, the bonus labels, the dialogue boxes
-// and portraits, both baked into MAIN.EXE and read from the data folder.
+// masks, from MAIN.EXE and the data folder.
 
 #include "th02/assets/loaders/font_assets.h"
 #include "th02/assets/loaders/tiles.h"

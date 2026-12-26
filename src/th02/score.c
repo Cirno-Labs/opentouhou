@@ -20,8 +20,6 @@ static int32_t M_Threshold(const uint16_t index)
     if (index < ARRAY_SIZE(m_Thresholds)) {
         return m_Thresholds[index];
     }
-    // The next two reads span the live extend index, reset value and the
-    // first HUD divisor. Their word alignment differs from these C fields.
     const uint32_t reset = (uint32_t)m_Score.reset_unknown;
     const uint32_t threshold = index == 6 //
         ? (reset << 16) | m_Score.extends

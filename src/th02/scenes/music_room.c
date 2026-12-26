@@ -30,7 +30,6 @@ typedef struct {
     int8_t angular_velocity;
 } MUSIC_POLYGON;
 
-// Pixel X, Q12.4 Y and velocity of each polygon, kept across visits.
 typedef struct {
     MUSIC_POLYGON polygons[MUSIC_POLYGON_COUNT];
     bool initialized;
@@ -73,7 +72,6 @@ typedef struct {
 
 static MUSIC_ROOM m_Room;
 
-// Holds the frame wait between steps.
 static WAIT m_Wait;
 
 static MUSIC_ROOM_RENDER_STATE m_Render;
@@ -309,8 +307,6 @@ static void M_Play(void)
     m_Room.playing = m_Room.selection;
 }
 
-// Runs one frame for keys, which hold through the comments and the exit
-// release, as in retail.
 static M_EVENTS M_Step(const uint16_t keys)
 {
     if (m_Room.phase == MUSIC_ROOM_DONE) {
@@ -409,7 +405,6 @@ static void M_Update(void)
     }
 }
 
-// Resets the playing track and the polygons, which outlive each visit.
 static void M_Reset(void)
 {
     memset(&m_Room, 0, sizeof(m_Room));

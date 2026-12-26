@@ -157,8 +157,6 @@ static PAUSE_RESULT M_Step(const uint16_t keys)
     return PAUSE_FRAME;
 }
 
-// Runs the menu from pause_keys until it waits for a frame or closes; a
-// close resumes the stage and pops the menu.
 static void M_Run(uint16_t pause_keys)
 {
     const uint16_t keys = Input_Sense(g_InputSample);

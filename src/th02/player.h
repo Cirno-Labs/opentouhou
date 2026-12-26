@@ -47,17 +47,13 @@ extern const MISS *const g_PlayerMiss;
 // setup keep weapon and animation history.
 void Player_Init(void);
 
-// Resets the player for shot type 0..2 at stage start and after a
-// continue, placing it at (208,336) on both pages and keeping power,
-// cadence and slots; type zero keeps the second maximum.
+// Resets for shot type 0..2 at stage start or continue; keeps power and slots.
 void Player_BeginStage(uint8_t type);
 
-// Invalidates the tiles under the player and both options, even below
-// option power.
+// Invalidates the tiles under the player and both options, even at low power.
 void Player_Invalidate(bool reduce_effects);
 
-// Moves, fires and bombs for keys, with retail's diagonal precedence and
-// signed speed quirks.
+// Moves, fires and bombs for keys, with retail's diagonal and speed quirks.
 void Player_Control(uint16_t keys);
 
 // Runs and draws one player frame.
@@ -89,6 +85,5 @@ void Player_SyncPositionY(uint8_t page);
 // Places page's option below-left of the player, for boss intros.
 void Player_PlaceOption(uint8_t page);
 
-// Draws the player into a boss scene with both type-A options, whatever
-// the shot and power.
+// Draws the player into a boss scene with both type-A options.
 void Player_DrawScene(const PATTERN_BANK *patterns);

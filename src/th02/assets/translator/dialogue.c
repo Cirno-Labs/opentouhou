@@ -7,12 +7,9 @@
 #include <stdio.h>
 #include <string.h>
 
-// The lines of a box, and the bytes of a line that the box shows.
 #define M_LINES 2
 #define M_LINE_BYTES 36
 
-// Holds the lines of a box while it is edited, with room for the lines
-// that inserts add past its two. Only two are kept in the end.
 #define M_ROOM 16
 
 typedef struct {
@@ -27,8 +24,6 @@ typedef struct {
     int32_t count;
 } M_BOX_LINES;
 
-// Says whether key names a line of one of the boxes of the dialogue at
-// structure.
 static bool M_HasLine(const void *const structure, const char *const key)
 {
     const DIALOGUE_ASSETS *const dialogue = structure;
@@ -37,8 +32,6 @@ static bool M_HasLine(const void *const structure, const char *const key)
         && numbers[1] < M_LINES;
 }
 
-// Returns how many of the first size bytes of CP932 text end on a whole
-// character.
 static size_t M_Fit(const char *const bytes, const size_t size)
 {
     size_t offset = 0;
@@ -78,7 +71,6 @@ static RESULT M_AddText(
     return result;
 }
 
-// Adds each text command of commands, source's block, as a line.
 static RESULT M_AddBlock(
     const M_EDIT *const edit, M_BOX_LINES *const out,
     const TRANSLATION_COMMANDS *const commands,
@@ -109,7 +101,6 @@ static RESULT M_AddInserts(
     return OK;
 }
 
-// Edits the lines of box, keyed "<box>.<line>", as edit's file says.
 static RESULT M_EditBox(const M_EDIT *const edit, const uint8_t box)
 {
     DIALOGUE_BOX *const lines = &edit->dialogue->boxes[box];

@@ -25,8 +25,7 @@ typedef struct {
 
 extern const BOMB *const g_Bomb;
 
-// Resets the bomb state, once per process; stage changes and bombs keep
-// the animation history.
+// Resets the bomb once per process; later stages keep the animation history.
 void Bomb_Init(void);
 
 // Clears only the active flag and the stage bomb count.
@@ -39,9 +38,9 @@ bool Bomb_Activate(void);
 // Invalidates the tiles under the previous circle frame.
 void Bomb_Invalidate(const BOMB_ASSETS *assets);
 
-// Runs one bomb frame. Unless fix_transition_overread, transition_tail must
-// hold the 72 bytes retail reads past its transition table. Returns
-// whether the bomb ended.
+// Runs one bomb frame; returns whether it ended. Unless
+// fix_transition_overread, transition_tail holds the 72 bytes retail reads past
+// its table.
 bool Bomb_Update(
     const BOMB_ASSETS *assets, uint8_t *slowdown, bool reduce_effects,
     const uint8_t *transition_tail, bool fix_transition_overread);

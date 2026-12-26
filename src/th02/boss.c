@@ -266,7 +266,6 @@ void Boss_DrawExplosion(
     }
 }
 
-// The common talk flow's own phases; a custom talk never visits these.
 typedef enum {
     BOSS_TALK_EXTRA_ENTER,
     BOSS_TALK_INTRO,
@@ -389,7 +388,6 @@ static bool M_TalkUpdate(
     return ready;
 }
 
-// Prepares the dialogue with a one-VSync wait; returns true when ready.
 static bool M_PrepareTalk(const PATTERN_BANK *const patterns)
 {
     if (m_Flow.prepared) {
@@ -435,9 +433,6 @@ static const BOSS_OPPONENT *M_GetOpponent(const uint8_t stage)
     return m_Opponents[stage];
 }
 
-// Runs the stage's pre- or post-fight dialogue through its opponent's talk
-// hooks; returns true when done. Skips the dialogue when its stage text or
-// opponent is missing.
 static bool M_UpdateTalk(const bool post, const INPUT_SAMPLE *const input)
 {
     PATTERN_BANK *const patterns = m_Fight.patterns;

@@ -37,7 +37,6 @@ static const STRING m_Modes[] = {
     STRING_OPTION_MUSIC_MIDI,
 };
 
-// Holds the frame wait between steps.
 static WAIT m_Wait;
 
 static void M_TextShadow(
@@ -178,7 +177,6 @@ static void M_Reset(void)
     }
 }
 
-// Runs one frame for keys; returns whether the menu quit.
 static bool M_Step(const uint16_t keys)
 {
     const MENU_EVENTS menu = Menu_Update(keys);
@@ -206,8 +204,6 @@ static bool M_Step(const uint16_t keys)
     return menu.chosen == 6 || menu.cancel;
 }
 
-// Waits out the main menu's frame first, as the menu ran the options
-// within its own loop.
 static RESULT M_Begin(SCENE)
 {
     memset(&m_Wait, 0, sizeof(m_Wait));

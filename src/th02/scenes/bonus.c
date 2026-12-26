@@ -63,7 +63,6 @@ static void M_DrawRow(
     Text_PutNumber(22, y, 5, value, TEXT_WHITE, true);
 }
 
-// Draws the total with six digits in normal play or seven in Extra.
 static void M_DrawMultiply(
     const BONUS_ASSETS *const assets, const int16_t points,
     const int32_t sum_x10, const int32_t total_x10, const uint8_t digits)
@@ -174,12 +173,10 @@ static RESULT M_Begin(SCENE)
     m_Bonus.waits = session->stage < STAGE_3 || extra ? 2 : 1;
     M_Grant(&g_Assets->gameplay.bonus, &run, extra);
     M_Wait(g_InputSample);
-    // Up is the mask the release/press wait senses.
     Stage_SetKeys(GAME_KEY_UP);
     return OK;
 }
 
-// Marks the Extra clear and pops with the ending as the next stage.
 static void M_EndExtra(void)
 {
     HighScores_MarkClear(g_Session->shot_type, true);
@@ -188,7 +185,6 @@ static void M_EndExtra(void)
     Scene_Notify(SCENE_EVENT_DONE);
 }
 
-// Begins the next stage once the leave wipe ends, then pops.
 static void M_Leave(void)
 {
     if (!Hud_UpdateWipe(&m_Bonus.leave)) {

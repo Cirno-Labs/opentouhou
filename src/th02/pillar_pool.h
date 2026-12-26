@@ -9,8 +9,7 @@
 // Clears the pillars, once per run.
 void PillarPool_Init(void);
 
-// Frees every slot at stage start, enabling pillars on stages 3 and 5;
-// keeps payloads and the current position.
+// Frees every slot and enables pillars on stages 3 and 5, keeping payloads.
 void PillarPool_BeginStage(uint8_t stage);
 
 // Enables the pillars, keeping their state.

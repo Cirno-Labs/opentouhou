@@ -3,8 +3,7 @@
 #include "core/base/types.h"
 
 typedef struct {
-    // Signed, unlike the other games' scores: the high score lists compare
-    // it signed.
+    // Signed: the high score lists compare it signed.
     int32_t value;
     int32_t delta;
     int32_t highest;
@@ -28,13 +27,12 @@ void Score_Init(void);
 // remainder's low byte, keeping the current score when greater.
 void Score_InitHighest(int32_t stored_score);
 
-// Counts the extend thresholds value has reached; as in retail, two past
-// the table alias adjacent state, so value must stay below the last
-// (1111490560 when reset_unknown is zero or 40000).
+// Counts the extend thresholds value has reached. Two past the table alias
+// adjacent state, so value stays below 1111490560 (reset_unknown 0 or 40000).
 void Score_InitExtends(void);
 
-// Adds delta to value with 32-bit wrap and clears delta and transferred,
-// granting no extends.
+// Adds delta to value with a 32-bit wrap and clears delta and transferred.
+// Does not count extends.
 void Score_Commit(void);
 
 // Clears only value, delta and transferred and sets reset_unknown to 40000.
@@ -69,8 +67,7 @@ void Score_UseBomb(void);
 // Adds points to delta with 32-bit wrap, as a boss or an enemy awards them.
 void Score_AddPoints(uint32_t points);
 
-// Adds points to value with 32-bit wrap, as Mima's and Sigma's direct
-// awards do.
+// Adds points to value with 32-bit wrap (Mima's and Sigma's direct awards).
 void Score_AddBonus(uint32_t points);
 
 // Sets value for a run's start or a stage clear, keeping delta.
@@ -79,6 +76,6 @@ void Score_Set(int32_t value);
 // Clears delta for a stage or Extra clear, keeping value.
 void Score_ClearDelta(void);
 
-// Adds shot damage to delta's low word, without carry into the high word,
-// as retail's hit test does.
+// Adds shot damage to the low word of delta without carry, as the original's
+// hit test does.
 void Score_AddDamage(int16_t damage);

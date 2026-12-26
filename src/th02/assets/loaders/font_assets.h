@@ -1,8 +1,7 @@
 #pragma once
 
-// The font choice: the first PC-98 font ROM dump that the user supplies,
-// else the built-in BDF pair, for text RAM and graphics text. CP932 text
-// resolves into glyph masks on load, for Draw_Text and Text_PutText.
+// The font: the first PC-98 font ROM dump the user supplies, else the built-in
+// BDF pair. CP932 text resolves into glyph masks on load.
 
 #include "core/io/reader.h"
 #include "core/text/font_rom.h"
@@ -17,9 +16,8 @@ typedef struct TEXT_GLYPH {
     uint8_t advance;
 } TEXT_GLYPH;
 
-// A text RAM glyph of a CP932 field: its cells as the hardware shows the
-// codes that the original stores, the cells of its lead byte alone for a
-// partial reveal, and the field offset past its bytes.
+// The text RAM glyph at one position of a CP932 field. It holds the whole
+// glyph, the lead byte alone for a partial reveal, and the offset after it.
 typedef struct {
     TEXT_GLYPH full;
     TEXT_GLYPH partial;
@@ -44,19 +42,16 @@ RESULT FontAssets_Load(TEXT_FONT *font);
 
 void FontAssets_Free(TEXT_FONT *font);
 
-// Converts UTF-8 text to CP932. A character that CP932 or font lacks
-// becomes a blank fullwidth space, with a warning. Returns a new string
-// that Mem_Free releases.
+// Converts UTF-8 to CP932; missing characters become a fullwidth space, with a
+// warning. Mem_Free releases the result.
 char *FontAssets_EncodeText(const TEXT_FONT *font, const char *text);
 
-// Renders UTF-8 text with font's graphics cells, encoded as
-// FontAssets_EncodeText does.
+// Renders UTF-8 text with the font's graphics cells.
 RESULT FontAssets_LoadText(
     const TEXT_FONT *font, const char *text, const ALLOCATOR *allocator,
     FONTS_TEXT *out);
 
-// Reads a CP932 text field, all of it even past zero, rendering each
-// glyph with font as FontAssets_LoadText does.
+// Reads a whole CP932 text field, even past zero, rendering each glyph.
 RESULT FontAssets_ReadGlyphs(
     READER *reader, size_t byte_size, const TEXT_FONT *font,
     const ALLOCATOR *allocator, FONTS_TEXT *out);
@@ -72,6 +67,5 @@ RESULT FontAssets_ReadTramText(
 RESULT FontAssets_LoadTramGlyph(
     const TEXT_FONT *font, uint32_t code_point, TEXT_GLYPH *out);
 
-// Resolves the 256 two-color 16x16 gaiji in a decoded BFNT bank.
-// Keeps out unchanged if the bank does not have the required geometry.
+// Resolves a BFNT bank's 256 16x16 gaiji; leaves out unchanged on bad geometry.
 RESULT FontAssets_LoadGaiji(const BFNT *bank, TEXT_GLYPH out[256]);

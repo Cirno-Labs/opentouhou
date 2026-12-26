@@ -21,8 +21,7 @@ typedef struct {
     TEXT_GLYPH dates[HIGH_SCORES_DATE_GLYPHS];
 } HIGH_SCORES_ASSETS;
 
-// Loads the score view's header sprites, op_h.rgb palette, and text and
-// date glyphs in font.
+// Loads the header sprites, op_h.rgb palette, and text and date glyphs.
 RESULT HighScoresAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     HIGH_SCORES_ASSETS *out);

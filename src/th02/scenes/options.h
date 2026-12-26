@@ -5,6 +5,5 @@
 
 #include "th02/scene.h"
 
-// Runs the options page of the menu over the title, and pops itself on
-// Quit.
+// Runs the options page over the title, popping itself on Quit.
 extern const SCENE_STRATEGY g_SceneOptions;

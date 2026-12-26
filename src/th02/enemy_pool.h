@@ -43,25 +43,22 @@ typedef struct {
 // Clears the enemy pool, once per MAIN process.
 void EnemyPool_Init(void);
 
-// Frees every slot and resets the spawn line at stage start, keeping the
-// count and slot payloads.
+// Frees every slot and resets the spawn line, keeping count and payloads.
 void EnemyPool_BeginStage(void);
 
-// Spawns at most one row, when rows reaches it exactly, even while the
-// midboss suppresses its spawns.
+// Spawns the enemies whose row equals rows, even while the midboss suppresses
+// spawns.
 void EnemyPool_Spawn(
     const STAGE_DATA *data, uint8_t back, int16_t rows, uint8_t midboss_active);
 
-// Invalidates the tiles under the enemies, frees removed slots and
-// recounts.
+// Invalidates under the enemies, frees removed slots and recounts.
 void EnemyPool_Invalidate(void);
 
 // Marks every enemy removed and clears count.
 void EnemyPool_RemoveAll(void);
 
-// Runs and draws the enemies' 64-byte scripts, with scrolled the pixels
-// the stage scrolled this frame; as in retail, shots hit a 32x32 box
-// whatever the sprite size.
+// Runs and draws the enemies; scrolled is this frame's scroll in pixels. Shots
+// hit a 32x32 box whatever the sprite size.
 void EnemyPool_Update(
     uint8_t scrolled, const STAGE_DATA *data, const PATTERN_BANK *patterns,
     uint32_t frame, uint8_t difficulty, uint8_t bomb_frame_mask);

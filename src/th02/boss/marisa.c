@@ -484,7 +484,6 @@ static void M_BitClear(const int bit)
     uint16_t offset = (uint16_t)((int32_t)rows * 80 + left);
     while (true) {
         for (unsigned col = 0; col < 6; col++) {
-            // Charging aliases the contiguous B/R/G address ranges.
             Draw_MaskByte(base + offset, 255, 0);
             offset++;
         }
@@ -1524,8 +1523,6 @@ static BOSS_RESULT M_Update(
     return BOSS_RUNNING;
 }
 
-// Stage 4's pre-fight dialogue reveals Marisa and Mima together, so it
-// runs as a custom talk instead of the common flow.
 typedef enum {
     MARISA_TALK_ENTER,
     MARISA_TALK_INTRO,

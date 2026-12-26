@@ -42,7 +42,6 @@ RESULT SpriteAssets_AppendPatterns(
     return OK;
 }
 
-// Loads a BFNT and appends it to a bank, keeping its palette when it has one.
 static RESULT M_AppendBfnt(
     VFS *const files, const char *const path, PATTERN_BANK *const bank,
     GFX_COLOR palette[16], bool *const has_palette)
@@ -268,7 +267,6 @@ static RESULT M_Bytes(
     return result;
 }
 
-// Loads bomb1.bft, the defense bomb's text, as its packed nibbles.
 static RESULT M_LoadBombText(VFS *const files, uint8_t out[18][288])
 {
     BFNT font = {};

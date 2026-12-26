@@ -19,7 +19,6 @@ typedef struct {
     PICTURE_VIEW flash[TITLE_FLASH_COUNT];
 } TITLE_ASSETS;
 
-// Loads the title; a failure leaves assets cleared and the allocator group
-// to its owner.
+// Loads the title; failure clears assets and leaves the group to its owner.
 RESULT TitleAssets_Load(
     VFS *files, const ALLOCATOR *allocator, TITLE_ASSETS *out);

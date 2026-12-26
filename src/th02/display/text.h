@@ -1,8 +1,7 @@
 #pragma once
 
-// Text RAM: the PC-98's 80x25 text layer over the graphics, its writes,
-// blink, console, and the gaiji glyphs and numbers it shows. Cells hold
-// resolved half-cell masks; each write preserves neighboring cells.
+// Text RAM: the PC-98's 80x25 text layer over the graphics, with blink, console
+// and gaiji. Each write preserves neighboring cells.
 
 #include "th02/assets/loaders/font_assets.h"
 
@@ -46,8 +45,7 @@ extern const TEXT_DISPLAY *const g_Text;
 
 #define TEXT_CONSOLE_DEFAULT_ATTRIBUTE TEXT_WHITE
 
-// Gaiji: the 256 user-defined 16x16 glyphs that the game loads into the
-// text RAM font and shows like the font's own glyphs.
+// Gaiji: the 256 user-defined 16x16 glyphs loaded into the text RAM font.
 
 // The glyphs that the game draws by ID, named by where it uses them; runs
 // of glyphs give their first, and the comment says how many follow.
@@ -74,8 +72,7 @@ typedef enum {
 
 // clang-format on
 
-// Resolves a code point that the gaiji lack to a glyph of the full font;
-// returns false if the font lacks it too.
+// Resolves a code point from the full font; returns false if it lacks it too.
 typedef bool (*TEXT_FALLBACK)(uint32_t code_point, TEXT_GLYPH *glyph);
 
 // Clears text RAM, restarts the blink and shows the layer.
@@ -86,8 +83,7 @@ void Text_SetVisible(bool visible);
 // Fills the visible layer with blank masks and attribute.
 void Text_Clear(uint16_t attribute);
 
-// Writes a two-cell gaiji from the current bank. Cells run on across rows
-// and stores past the visible layer are dropped.
+// Writes a two-cell gaiji; cells run across rows and drop past the layer.
 void Text_PutGaiji(
     uint16_t column, uint16_t row, uint8_t glyph, uint16_t attribute);
 
@@ -95,24 +91,21 @@ void Text_PutGaiji(
 void Text_PutGaijiText(
     uint16_t column, uint16_t row, const uint8_t *glyphs, uint16_t attribute);
 
-// Sets the fallback that labels take a character outside the gaiji from;
-// without one, such a character draws blank.
+// Sets the fallback for labels; without one, non-gaiji characters draw blank.
 void Text_SetFallback(TEXT_FALLBACK fallback);
 
-// Decodes the next UTF-8 character of a label into the glyph that draws it:
-// ' ', '0' to '9' and 'A' to 'Z' from gaiji, any other from the fallback.
-// Returns the bytes read, or zero at the end of text.
+// Decodes a label's next UTF-8 character into its glyph: digits, A-Z and space
+// from gaiji, others from the fallback. Returns the bytes read, zero at the
+// end.
 size_t Text_NextLabelGlyph(
     const char *text, const TEXT_GLYPH gaiji[256], TEXT_GLYPH *glyph);
 
-// Writes a label of any length from the current bank, two cells a
-// character, and returns the column after it.
+// Writes a label, two cells a character; returns the column after it.
 uint16_t Text_PutLabel(
     uint16_t column, uint16_t row, const char *text, uint16_t attribute);
 
-// Writes the glyphs of the first source_bytes bytes of text, a wide glyph
-// cut short by its lead byte's cells. Unlike th04's, it takes a byte count,
-// as th02's dialogue reveals each line byte by byte.
+// Writes the glyphs of text's first source_bytes bytes; a wide glyph cut short
+// shows its lead byte's cells.
 void Text_PutText(
     uint16_t column, uint16_t row, const FONTS_TRAM_TEXT *text,
     uint16_t source_bytes, uint16_t attribute);
@@ -129,15 +122,13 @@ void Text_FillAttributes(
 // Sets the DOS console's attribute and homes its cursor.
 void Text_InitConsole(uint8_t attribute);
 
-// Clears the visible cells with the console's attribute and homes its
-// cursor.
+// Clears the visible cells with the console's attribute; homes the cursor.
 void Text_ClearConsole(void);
 
 // Sets the gaiji bank that later gaiji writes take their masks from.
 void Text_SetGaiji(const TEXT_GLYPH gaiji[256]);
 
-// Advances the 128-edge blink cycle, 32 hidden and 96 visible, on each
-// physical VSync, even while text is hidden.
+// Advances the blink cycle (32 hidden, 96 visible edges) every physical VSync.
 void Text_AdvanceBlink(void);
 
 // Sets the blink from the physical display clock.
@@ -147,9 +138,8 @@ void Text_SampleClock(uint64_t microseconds);
 // as in hardware, underlines reach four pixels into the next cell.
 void Text_Scanout(uint8_t *pixels, size_t stride);
 
-// Draws the last digits of value, up to eight, without leading zeros; the
-// last digit shows even when zero if show_zero is set. As in retail,
-// negative values pick raw gaiji.
+// Draws the last up to eight digits of value without leading zeros; show_zero
+// shows a zero last digit. Negative values pick raw gaiji.
 void Text_PutNumber(
     uint16_t column, uint16_t row, uint8_t digits, int32_t value,
     uint8_t attribute, bool show_zero);

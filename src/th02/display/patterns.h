@@ -37,6 +37,6 @@ RESULT Patterns_Put(
 // format, which ordinary blitters cannot draw.
 RESULT Patterns_ConvertTiny(PATTERN_BANK *bank, uint16_t slot);
 
-// Removes a slot; removing the last one also moves the cursor back past
-// empty slots.
+// Removes a slot; removing the last also moves the cursor back past empty
+// slots.
 RESULT Patterns_Cancel(PATTERN_BANK *bank, uint16_t slot);

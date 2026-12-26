@@ -25,8 +25,6 @@
 
 #include <string.h>
 
-// Each recorded demo holds 7000 input words and plays from frame 18 of
-// its stage until live input or the closing fade.
 #define DEMO_PLAY_COUNT (DEMO_INPUT_COUNT - 50)
 
 typedef struct {
@@ -73,7 +71,6 @@ typedef struct {
     STAGE_EVENT wait;
 } STAGE_LOOP;
 
-// Says which steps of the stage frame run.
 typedef struct {
     bool enemy_updates; // until the boss fight
     bool after_tile_effect; // the weather; stage 4's stops at its boss
@@ -156,8 +153,6 @@ static void M_BeginLoop(void)
     Background_ClearPageLines();
 }
 
-// Each tick phase returns STAGE_RUNNING to run the next phase in the same
-// step, or the event that ends the step.
 static STAGE_EVENT M_BeginTick(void)
 {
     const SESSION *const session = g_Session;

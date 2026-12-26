@@ -106,7 +106,6 @@ static void M_Credits(void)
     Video_CopyPage(0);
 }
 
-// Starts the 18-frame title flash, requesting the pillar effect first.
 static TITLE_FLASH_EVENTS M_BeginFlash(
     const PICTURE_VIEW images[TITLE_FLASH_COUNT])
 {
@@ -116,7 +115,6 @@ static TITLE_FLASH_EVENTS M_BeginFlash(
     return (TITLE_FLASH_EVENTS) { .force_effect = AUDIO_EFFECT_PILLAR };
 }
 
-// Advances the flash one frame; completion restores page zero.
 static TITLE_FLASH_EVENTS M_AdvanceFlash(void)
 {
     TITLE_FLASH_EVENTS events = { .force_effect = AUDIO_EFFECT_NONE };
@@ -338,8 +336,6 @@ static TITLE_MENU_EVENTS M_MenuSuspend(const TITLE_MENU_ACTION action)
     };
 }
 
-// Starts the demo once the menu has idled past 640 frames before this
-// one counted.
 static TITLE_MENU_EVENTS M_MenuFinish(TITLE_MENU_EVENTS events)
 {
     if (g_Menu->idle_frame > 641) {
@@ -506,20 +502,16 @@ static TITLE_MENU_EVENTS M_MenuEvents(
         return (TITLE_MENU_EVENTS) {};
     }
     if (events.action == TITLE_MENU_SCORES) {
-        // The score browse runs as its own scene and begins this one again.
         m_Opening.program.phase = M_PHASE_SCORES;
         return events;
     } else if (events.action == TITLE_MENU_MUSIC) {
-        // So does the music room.
         m_Opening.program.phase = M_PHASE_MUSIC;
         return events;
     } else if (events.action == TITLE_MENU_OPTIONS) {
         if (!events.quit) {
-            // The options run pushed over the menu and wait out its frame.
             m_Opening.program.phase = M_PHASE_OPTIONS;
             return events;
         }
-        // A Cancel on the same frame quits before the options open.
         events.action = TITLE_MENU_NONE;
     } else if (events.action != TITLE_MENU_NONE) {
         m_Opening.program.phase = M_PHASE_SUSPENDED;
@@ -544,7 +536,6 @@ static TITLE_MENU_EVENTS M_Resume(const uint16_t keys)
     return M_MenuEvents(M_MenuResume(keys), keys);
 }
 
-// Shows page 0 unsplit, as OP begins.
 static void M_BeginDisplay(void)
 {
     Video_SetSplit(400, 0, 0);
@@ -575,8 +566,6 @@ static TITLE_MENU_EVENTS M_Run(const uint16_t keys)
     }
     if (m_Opening.program.phase == M_PHASE_OPTIONS) {
         if (!Scene_IsOpen(SCENE_OPTIONS)) {
-            // The options popped: the menu shows again at their row and
-            // waits out their last frame.
             Menu_Begin(
                 MENU_PAGE_MAIN, 6, 3, m_Menu.extra_unlocked ? 0 : 1u << 1,
                 false);
@@ -593,7 +582,6 @@ static TITLE_MENU_EVENTS M_Run(const uint16_t keys)
         return (TITLE_MENU_EVENTS) { .quit = true };
     }
     if (m_Opening.program.phase == M_PHASE_START) {
-        // The select runs pushed over the title and starts the game.
         m_Opening.program.phase = M_PHASE_SUSPENDED;
         Scene_Notify(SCENE_EVENT_OPEN_SELECT);
         return (TITLE_MENU_EVENTS) {};
@@ -631,7 +619,6 @@ static void M_Clear(void)
     m_Opening.high_scores = g_HighScores;
 }
 
-// Starts the demo that the menu chose, then MAIN or MAINE.
 static void M_StartDemo(const TITLE_MENU_EVENTS *const events)
 {
     Session_BeginDemo(g_Settings, events->demo);
@@ -644,7 +631,6 @@ static void M_StartDemo(const TITLE_MENU_EVENTS *const events)
             : SCENE_EVENT_START);
 }
 
-// Acts on what the menu handed over.
 static void M_Handle(const TITLE_MENU_EVENTS *const menu)
 {
     if (menu->quit) {
@@ -670,7 +656,6 @@ static RESULT M_Begin(const SCENE from)
         const TITLE_MENU_EVENTS menu = M_Resume(0);
         M_Handle(&menu);
     } else if (from == SCENE_HIGH_SCORES) {
-        // After a demo, the browse began OP before it showed the scores.
         Video_ShowPage(0);
         Video_AccessPage(0);
         M_RunScreen();

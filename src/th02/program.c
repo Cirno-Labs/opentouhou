@@ -102,9 +102,6 @@ static RESULT M_LoadAssets(VFS *const files)
     return Data_LoadMusic(files, Arena_Allocator(&m_Arena), &m_Assets.music);
 }
 
-// Fills in the live wall clock and the local date when the input has
-// none. Only the real program enables this, so tests, replays and
-// captures keep AudioClock inactive and the date unspecified.
 static void M_PrepareInput(void *const input)
 {
     if (!m_Program.live_clock_enabled) {
@@ -147,8 +144,6 @@ static RESULT M_ImportSettings(VFS *const files)
     return OK;
 }
 
-// Names the program that runs scene; the name entry runs in the one that
-// leads to it.
 static PROGRAM_KIND M_Kind(const SCENE scene)
 {
     switch (scene) {
@@ -166,9 +161,6 @@ static PROGRAM_KIND M_Kind(const SCENE scene)
     }
 }
 
-// Enters the program that runs the scene beginning after from. Clears the
-// VSync counters when the program changes, or after the launcher's logo, as
-// each executable starts them anew.
 static void M_Enter(const SCENE from)
 {
     const PROGRAM_KIND program = M_Kind(g_SceneStack->scenes[0]);
@@ -178,7 +170,6 @@ static void M_Enter(const SCENE from)
     m_Program.program = program;
 }
 
-// Draws a label's character that the gaiji lack from the full font.
 static bool M_LabelFallback(const uint32_t code_point, TEXT_GLYPH *const glyph)
 {
     const TEXT_FONT *const font = &m_Assets.font;
@@ -266,7 +257,6 @@ static bool M_Update(const void *const input)
     if (!Scene_Update()) {
         return false;
     }
-    // The launcher hides text while its logo runs.
     Text_SetVisible(!Scene_IsOpen(SCENE_LOGO));
     Audio_End();
     if (Audio_Failed()) {

@@ -11,7 +11,6 @@ static const char *const m_ShotSelectImages[] = {
     "ts3.pi",
 };
 
-// The descriptions, prompt, Extra note and cleared mark, in field order.
 static const STRING m_Shots[] = {
     STRING_SELECT_MOBILITY_1,   STRING_SELECT_MOBILITY_2,
     STRING_SELECT_MOBILITY_3,   STRING_SELECT_DEFENSE_1,

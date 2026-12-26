@@ -17,11 +17,8 @@
 
 #include <string.h>
 
-// Gameplay holds while bonus or game over runs over it, and resumes the
-// tick after it pops.
 static bool m_Held;
 
-// Starts the session's first stage, or its demo.
 static void M_Start(void)
 {
     const PROGRAM_ASSETS *const assets = g_Assets;
@@ -42,7 +39,6 @@ static void M_Start(void)
     m_Held = false;
 }
 
-// Closes the run for MAINE and hands over to the ending.
 static void M_Ending(const bool extra)
 {
     const SESSION *const session = g_Session;
@@ -65,8 +61,6 @@ static void M_Ending(const bool extra)
     Scene_Notify(SCENE_EVENT_GAME_CLEAR);
 }
 
-// Runs the stage until it pauses or waits for a frame; the pause scene
-// pushed over it runs first in the next ticks.
 static GAMEPLAY_RESULT M_RunStage(void)
 {
     if (Scene_IsOpen(SCENE_PAUSE)) {
@@ -103,7 +97,6 @@ static void M_UpdatePlay(void)
     }
 }
 
-// Only the Extra bonus pops into the ending.
 static void M_UpdateHeld(void)
 {
     const GAMEPLAY_RESULT result = Gameplay_GetResult();

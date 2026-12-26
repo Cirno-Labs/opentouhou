@@ -11,8 +11,6 @@
 
 #include <string.h>
 
-// Reads CP932 for text into a text RAM field, with the zero terminator
-// as part of the field when terminated.
 static RESULT M_LoadText(
     const char *const text, const bool terminated, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, FONTS_TRAM_TEXT *const out)
@@ -54,8 +52,6 @@ RESULT HighScoresAssets_Load(
     MUST(
         SpriteAssets_LoadScoreHeader(files, assets->palette, allocator, &bank));
     memcpy(assets->logo, bank.entries, sizeof(assets->logo));
-    // The score view's header. Its zero terminator is part of the field,
-    // which reads past zeros.
     const char *const header = g_Strings[STRING_HIGH_SCORES_HEADER];
     MUST(M_LoadText(header, true, font, allocator, &assets->header));
     for (size_t i = 0; i < ARRAY_SIZE(m_ShotTypes); i++) {

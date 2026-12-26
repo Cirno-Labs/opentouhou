@@ -53,8 +53,8 @@ typedef struct {
     const STAGE_LINE *lines;
 } STAGE_DATA;
 
-// Loads stage data, with declared and stored rows apart: stage 3 declares
-// four rows more than it stores, and they stay absent.
+// Loads stage data; stage 3 declares four rows more than it stores, left
+// absent.
 RESULT StageAssets_Load(
     READER *reader, const ALLOCATOR *allocator, STAGE_DATA *out);
 

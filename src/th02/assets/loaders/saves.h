@@ -43,8 +43,7 @@ typedef struct {
 // lists 0..2, and Extra clears are bits 0..2 of list 3.
 void Saves_GetClears(const HIGH_SCORES *high_scores, CLEARS *out);
 
-// Marks a clear in the clear markers: a normal clear sets its shot type's
-// marker, and an Extra clear sets its shot type's bit in list 3.
+// Marks a clear for a shot type. An Extra clear sets its bit in list 3.
 void Saves_MarkClear(HIGH_SCORES *high_scores, uint8_t shot_type, bool extra);
 
 // Loads the user's HUUHI.DAT, or imports the original's while no
@@ -56,7 +55,6 @@ RESULT Saves_LoadHighScores(
 // Writes HUUHI.DAT to the user files, replacing it atomically.
 RESULT Saves_SaveHighScores(VFS *user_files, const HIGH_SCORES *high_scores);
 
-// Imports the original settings read-only when config.ini is absent; an
-// empty config.ini counts as present.
+// Imports the original settings read-only unless config.ini exists, even empty.
 RESULT Saves_ImportSettings(
     VFS *original_files, const VFS *user_files, SETTINGS *settings);

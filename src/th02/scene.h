@@ -50,8 +50,7 @@ typedef void (*SCENE_ENTER)(SCENE from);
 // edges and begins first. enter runs before each scene begins.
 RESULT Scene_Register(SCENE first, SCENE_ENTER enter);
 
-// Updates the open scenes, then applies the switch that they asked for;
-// returns false when the program quits.
+// Updates open scenes, then applies their switch; false when the program quits.
 bool Scene_Update(void);
 
 // Ends the open scenes, top first, each as if it closed.

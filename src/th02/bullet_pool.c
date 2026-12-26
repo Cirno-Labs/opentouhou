@@ -101,8 +101,6 @@ static bool M_Outside(const int16_t left, const int16_t top)
     return left < 24 || left > 416 || top < 0 || top > 383;
 }
 
-// Tunes speed by performance and difficulty; returns true to skip the spawn, as
-// Easy does every other slow bullet. Other slow speeds clamp to 16.
 static bool M_Tune(int16_t *const speed)
 {
     const int16_t product = Math16_Wrap(*speed * g_Performance->value);
@@ -132,8 +130,6 @@ static void M_Layers(const uint8_t multiplier)
     m_Spawn.layers = (uint8_t)(m_Spawn.base_layers * multiplier);
 }
 
-// Steps to the next layer at half speed, +8 on Lunatic; returns false at
-// the last layer, or below speed 16, which keeps the lowered speed.
 static bool M_NextLayer(
     int16_t *const layer, int16_t *const index, int16_t *const speed)
 {
@@ -152,8 +148,6 @@ static bool M_NextLayer(
     return true;
 }
 
-// Returns bullet index's direction in a pattern, drawing random angle then
-// speed and wrapping as retail does, even past the fan tables.
 static BULLET_DIRECTION M_Direction(
     const int16_t pattern, const int16_t index, const uint8_t angle,
     const int16_t speed)

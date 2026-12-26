@@ -53,7 +53,6 @@ RESULT Tiles_LoadSheet(
     return OK;
 }
 
-// Loads a map, skipping its unchecked ten-byte header.
 static RESULT M_LoadMap(
     READER *const reader, const ALLOCATOR *const allocator, MAP *const out)
 {

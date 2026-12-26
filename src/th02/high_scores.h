@@ -12,20 +12,17 @@ extern const HIGH_SCORES *const g_HighScores;
 // Loads the high scores, with no write queued.
 RESULT HighScores_Load(void);
 
-// Returns the high scores for a name entry to change; queue the write with
+// Returns the high scores for a name entry to change; then
 // HighScores_QueueSave.
 HIGH_SCORES *HighScores_Edit(void);
 
 // Queues a write of the high scores for the next HighScores_FlushSaves.
 void HighScores_QueueSave(void);
 
-// Marks a clear as Saves_MarkClear does and saves it at the next
-// HighScores_FlushSaves. Unlike th04's, takes extra: th02 keeps the Extra
-// clears as bits of list 3, not in an Extra list of their own.
+// Marks a clear as Saves_MarkClear does; HighScores_FlushSaves saves it.
 void HighScores_MarkClear(SHOT_TYPE_ID shot_type, bool extra);
 
-// Writes HUUHI.DAT to the user files when the high scores changed since the
-// last write.
+// Writes HUUHI.DAT when the high scores changed since the last write.
 RESULT HighScores_FlushSaves(void);
 
 // Returns internal_score * 10 + continues with 32-bit wrap, the units of the

@@ -162,7 +162,6 @@ static void M_ViewEnd(void)
     Draw_ClipReset();
 }
 
-// Shows the scores for duration+1 frames and a 20-frame hold.
 static void M_BeginView(
     const HIGH_SCORES *const high_scores, const SETTINGS *const settings,
     const HIGH_SCORES_ASSETS *const assets, const uint16_t duration)
@@ -175,7 +174,6 @@ static void M_BeginView(
     M_ViewBegin(high_scores, settings, assets);
 }
 
-// Runs one frame; after a clear poll, the next nonzero mask exits.
 static HIGH_SCORES_VIEW_EVENTS M_UpdateView(const uint16_t keys)
 {
     if (m_Viewer.phase == HIGH_SCORES_VIEW_DONE) {
@@ -211,7 +209,6 @@ static HIGH_SCORES_VIEW_EVENTS M_UpdateView(const uint16_t keys)
     return (HIGH_SCORES_VIEW_EVENTS) { .wait_frames = 20 };
 }
 
-// Holds the view's frame wait.
 static WAIT m_Wait;
 
 static void M_Step(void)
@@ -245,7 +242,6 @@ static void M_Update(void)
     }
 }
 
-// Loads the high scores once, for this scene and the name entry.
 static RESULT M_Init(void)
 {
     return HighScores_Load();

@@ -5,6 +5,5 @@
 
 #include "th02/scene.h"
 
-// Runs after the title's start sound and wait, and switches the title to
-// gameplay, or to the ending for a session at STAGE_ENDING.
+// Switches the title to gameplay, or to the ending for a STAGE_ENDING session.
 extern const SCENE_STRATEGY g_SceneSelect;
