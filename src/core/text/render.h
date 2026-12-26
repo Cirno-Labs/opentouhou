@@ -30,6 +30,10 @@ typedef struct {
     // Draws as GDI does, with its outlines, grayscale coverage, rounded
     // font sizing and cell height.
     bool gdi_raster;
+    // Ends an empty markup column this far from the start of the line, at
+    // the edge of the surface that the line is drawn on; 0 makes an empty
+    // column as wide as its text.
+    int32_t line_width;
 } TEXT_STYLE;
 
 // Returns opaque white text at its natural width, without a shadow.
@@ -57,10 +61,11 @@ RESULT Text_MeasureMarkup(
 // command is "<flags$text$column>", where the column is optional. The flags
 // b, i and u select bold, italic and underlined faces. The flags l, c and r
 // align the text in a column as wide as the column text, which is measured
-// but never drawn. The flag s draws nothing and takes no width. A '<'
-// without a complete command is text, and text from U+0014 on is left out.
-// Owns the returned image through allocator. Leaves out empty on failure
-// or for an empty line.
+// but never drawn, or to the style's line_width when the column is
+// empty. The flag s draws nothing and takes no width. A '<' without a
+// complete command is text, and text from U+0014 on is left out. Owns the
+// returned image through allocator. Leaves out empty on failure or for an
+// empty line.
 RESULT Text_RenderMarkup(
     const FONT *font, const char *text, const TEXT_STYLE *style,
     const ALLOCATOR *allocator, IMAGE *out);

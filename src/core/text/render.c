@@ -204,6 +204,8 @@ static RESULT M_PlaceCommand(
         };
         MUST(M_MeasurePiece(font, style, layout, &column));
         column_end = *pen + column.width;
+    } else if (count > 2 && style->line_width > 0) {
+        column_end = style->line_width;
     }
     int32_t x = *pen;
     bool aligned = false;
