@@ -57,8 +57,8 @@ typedef struct {
     bool combo_enabled;
 } PLAYER;
 
-// Keeps the suspended bomb branch. Zero-initialize before its first use.
-// The field belongs to the Player_ functions; never copy a pending token.
+// The suspended bomb branch. Zero it before first use, and never copy a
+// pending token.
 typedef struct {
     bool pending;
 } PLAYER_BOMB_CONTINUATION;
@@ -66,8 +66,7 @@ typedef struct {
 // What a player update leaves to gameplay.
 typedef enum {
     PLAYER_UPDATE_DONE,
-    // The bomb key armed a bomb for the next update; raise the pellet speed
-    // by one.
+    // The bomb key armed a bomb for the next update; raise the pellet speed.
     PLAYER_UPDATE_BOMB_PRESSED,
     // A bomb operation is pending: run it, then Player_FinishBombUpdate with
     // its result before the next update.
@@ -133,12 +132,11 @@ void Player_SetBombs(int16_t count);
 // Gains one bomb; the caller keeps the cap and redraws the HUD.
 void Player_GainBomb(void);
 
-// Validates all actor image dimensions/counts before ticks. Images remain
-// immutable and belong to the caller's grouped asset lifetime.
+// Validates the actor images before ticks; they stay the caller's.
 RESULT Player_ValidateSprites(const PLAYER_SPRITES *sprites);
 
-// Resets action state and consumes input.bomb, keeping hit, invincibility
-// and bombs.
+// Resets action state, consuming input.bomb; keeps hit, invincibility and
+// bombs.
 void Player_Reset(int32_t difficulty);
 void Player_MoveAndClamp(int16_t delta);
 

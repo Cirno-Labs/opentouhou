@@ -5,7 +5,6 @@
 #include "core/host.h"
 
 static HIGH_SCORES m_HighScores;
-// The user files of the load, which the writes go to.
 static VFS *m_UserFiles;
 
 const HIGH_SCORES *const g_HighScores = &m_HighScores;

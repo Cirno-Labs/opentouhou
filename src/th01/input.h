@@ -75,16 +75,14 @@ typedef enum {
 // Holds the sample that the current tick runs with.
 extern const INPUT_SAMPLE *const g_InputSample;
 
-// Stores the sample of this tick, which the scenes read through
-// g_InputSample.
+// Stores this tick's sample for g_InputSample.
 void Input_Store(const INPUT_SAMPLE *sample);
 
 // Updates the gameplay flags, and in debug mode the memory-screen flags; bomb
 // stays set until consumed. Returns whether Return was pressed while paused.
 bool Input_SenseGame(const INPUT_SAMPLE *raw, bool debug);
 
-// Senses the ending's arrows, Z/X, Return and Escape, without keypad, debug
-// keys or bomb double taps.
+// Senses the ending's arrows, Z/X, Return and Escape only.
 void Input_SenseEnding(const INPUT_SAMPLE *raw);
 
 // Clears every flag, count and history.
@@ -96,19 +94,16 @@ void Input_ClearGame(void);
 // Clears only horizontal, shot and ok, keeping the repeat history.
 void Input_ClearMenu(void);
 
-// Clears the flag of one press after it took effect. The flag is set again
-// only when its physical source changes.
+// Clears a press's flag after it took effect, until its source changes again.
 void Input_Consume(INPUT_PRESS press);
 
-// Sets shot and ok as held, so that a wait for both ends when either key
-// changes.
+// Holds shot and ok, so a wait for both ends when either changes.
 void Input_HoldConfirm(void);
 
 // Advances the signed 16-bit bomb window after a gameplay frame.
 void Input_AdvanceBombFrame(void);
 
-// Returns the held menu keys as GAME_KEY_* bits, the arrows together with
-// the keypad's.
+// Returns the held menu keys as GAME_KEY_* bits, keypad merged with arrows.
 uint16_t Input_Sense(const INPUT_SAMPLE *sample);
 
 // Pushes the bomb window past its edge, so no double tap bombs for frames.

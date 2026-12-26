@@ -11,7 +11,6 @@
 
 typedef ARRAY(TEXT_GLYPH) GLYPH_ARRAY;
 
-// DOSBox-X's order, then the built-in Shinonome 16.
 static const char *const m_FontCandidates[][2] = {
     { "FONT.ROM", nullptr },
     { "NEC.BMP", nullptr },
@@ -42,7 +41,6 @@ static int M_Compare(const void *const first, const void *const second)
     return (a > b) - (a < b);
 }
 
-// Appends the code points of text, each with its cell width.
 static RESULT M_Append(const char *const text, GLYPH_ARRAY *const glyphs)
 {
     const size_t size = strlen(text);
@@ -61,7 +59,6 @@ static RESULT M_Append(const char *const text, GLYPH_ARRAY *const glyphs)
     return OK;
 }
 
-// Sorts the glyphs and drops repeated code points.
 static void M_Unique(GLYPH_ARRAY *const glyphs)
 {
     if (glyphs->count > 1) {

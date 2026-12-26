@@ -14,8 +14,7 @@ typedef struct {
 RESULT Interleave_LoadAssets(
     VFS *files, const ALLOCATOR *allocator, INTERLEAVE_ASSETS **out);
 
-// Combines 8x8 mask mask_id (0..9) into page 0: set bits keep page 0,
-// cleared bits take page 1. Rounds left down to eight.
+// Combines mask 0..9 into page 0: set bits keep it, cleared bits take page 1.
 void Interleave_Put8(
     const INTERLEAVE_ASSETS *assets, int16_t left, int16_t top,
     uint8_t mask_id);

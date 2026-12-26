@@ -41,7 +41,6 @@ typedef struct {
 
 static ROUTE_SELECT m_Selection;
 
-// The width in pixels that Video_CopyDoubled rounds down to.
 #define M_COPY_CELL 16
 
 static const ROUTE_LINE m_Lines[] = {
@@ -85,10 +84,8 @@ static void M_Draw(const ROUTE_SELECT_ASSETS *const assets)
     M_Palette(0);
     for (int32_t line = 0; line < 5; line++) {
         const char *const text = g_Strings[m_Lines[line].text];
-        // The copy rounds its width down to whole cells, so this rounds up.
         const int32_t measured = Draw_MeasureText(assets->font, text, &style);
         const int32_t cells = (measured + M_COPY_CELL - 1) / M_COPY_CELL;
-        // The clamp keeps a long translation on the screen.
         const int32_t room = (VIDEO_WIDTH - m_Lines[line].left) / 2;
         const int16_t width = (int16_t)MIN(cells * M_COPY_CELL, room);
         Video_CopyDoubled(
@@ -99,8 +96,6 @@ static void M_Draw(const ROUTE_SELECT_ASSETS *const assets)
     Sprite_PtnPut(assets->stage, ORB_FIRST_IMAGE, -1, 128, 250);
 }
 
-// Polls input only at completed fifty-count or five-count waits; a held
-// confirm and the paused-Return shot still count.
 static bool M_Resume(
     const ROUTE_SELECT_ASSETS *const assets, const INPUT_SAMPLE *const raw)
 {
@@ -155,7 +150,6 @@ static bool M_Resume(
     }
 }
 
-// Reuses count1 at once for the initial fifty-count wait.
 static bool M_Start(
     const ROUTE_SELECT_ASSETS *const assets, const INPUT_SAMPLE *const raw)
 {

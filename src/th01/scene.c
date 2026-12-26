@@ -87,7 +87,6 @@ RESULT Scene_Register(const SCENE first, const SCENE_ENTER enter)
 
 bool Scene_Update(void)
 {
-    // A pushed scene holds the ones under it.
     SceneStrategy_Update(true);
     return Scene_Apply() != SCENE_APPLY_QUIT;
 }

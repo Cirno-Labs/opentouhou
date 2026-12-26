@@ -1,8 +1,7 @@
 #pragma once
 
-// Plays the songs of the MDT files and the sound effects of ZIGOKU.MDE on
-// one MDRV driver, and sends its music and effects to the Music and
-// Effects groups.
+// Plays the MDT songs and ZIGOKU.MDE effects on one MDRV driver, into the Music
+// and Effects groups.
 
 #include "th01/assets/loaders/data.h"
 
@@ -43,11 +42,8 @@ typedef struct {
 
 extern const MUSIC *const g_Music;
 
-// Creates the driver over the songs and effects, which it borrows, and,
-// while core audio is open, the live output; without one, Audio_Advance
-// advances the driver silently. Allocates from allocator, whose group
-// must outlive Audio_ShutdownDriver. Unlike th04's, takes the songs and
-// effects already loaded: th01 plays them on MDRV, not PMD.
+// Creates the driver over the borrowed songs and effects; allocator's group
+// must outlive Audio_ShutdownDriver.
 RESULT Audio_InitDriver(
     const ALLOCATOR *allocator, const MDRV_SONG *songs, size_t song_count,
     const MDRV_EFFECTS *effects);
@@ -55,17 +51,14 @@ RESULT Audio_InitDriver(
 // Releases the live output and drops the driver, before Audio_Shutdown.
 void Audio_ShutdownDriver(void);
 
-// Advances the driver to elapsed nanoseconds from the sampled host origin
-// at 48000 Hz and submits the new samples through a 20 Hz DC blocker per
-// group and channel, unclipped. Accepts repeated times; rejects
-// decreasing times.
+// Advances the driver to elapsed ns from the sampled host origin and submits
+// the samples. Repeated times are fine; decreasing ones fail.
 RESULT Audio_Advance(uint64_t elapsed_nanoseconds);
 
 // Selects the song that Audio_StartSong and Audio_ForceStartSong play.
 void Audio_LoadSong(MUSIC_ID song);
 
-// Ignored while the session's music setting is off. Fades out at speed
-// 1..127.
+// Ignored while the music setting is off. Fades out at speed 1..127.
 void Audio_StartSong(void);
 void Audio_FadeSong(int8_t speed);
 void Audio_StopSong(void);

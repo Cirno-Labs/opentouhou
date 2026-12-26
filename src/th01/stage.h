@@ -1,8 +1,7 @@
 #pragma once
 
-// The current stage of the run: frame, boss and card flip cycle, and the flags
-// that carry a stage clear into the next stage, changed through the verbs.
-// The stage time is g_StageTimer's (stage_timer.c).
+// The current stage of the run: frame, boss, card flip cycle and the flags a
+// clear carries into the next stage. The stage time is g_StageTimer's.
 
 #include "th01/assets/loaders/sprite_assets.h"
 #include "th01/boss.h"
@@ -33,12 +32,10 @@ typedef struct {
 
 extern const STAGE_STATE *const g_Stage;
 
-// Zeroes the stage and the Orb composite for a new world, with
-// first_stage set.
+// Zeroes the stage and Orb composite for a new world, with first_stage set.
 void Stage_Init(void);
 
-// Starts a run's gameplay. Draw flip_cycle once per gameplay begin as
-// Random_U15() % 60, not at each stage change.
+// Starts a run's gameplay; flip_cycle is Random_U15() % 60, drawn once per run.
 void Stage_BeginRun(uint8_t flip_cycle);
 
 // Enters a stage with its boss, or BOSS_NONE.
@@ -65,8 +62,7 @@ void Stage_MarkFirstStage(void);
 // Marks the stage as cleared.
 void Stage_Clear(void);
 
-// Moves on from a cleared stage; after a boss, the next one is drawn as a
-// first stage.
+// Moves on from a cleared stage; after a boss, the next one counts as first.
 void Stage_Advance(void);
 
 // Marks the game as cleared after the final boss.
@@ -75,8 +71,7 @@ void Stage_FinishGame(void);
 // Validates all ten cached halfwidth score digits before simulation.
 RESULT Stage_ValidateScoreFont(const FONTS_TEXT *font);
 
-// Hit-tests the cards against the Orb and bomb and starts their flips,
-// updating score, combo and HUD. Cards are tested even inside portals.
+// Hit-tests cards against Orb and bomb, even inside portals, and starts flips.
 void Stage_HitTestCards(void);
 
 // Animates the cards and their score popups. Clearing the last card sets

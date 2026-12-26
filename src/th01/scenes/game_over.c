@@ -41,7 +41,6 @@ static struct {
     bool clipped[5];
     uint8_t selection;
     uint16_t continue_frame;
-    // Ignores confirm until released, with fix_debouncing.
     bool locked;
 } m_GameOver;
 
@@ -74,7 +73,6 @@ static void M_BeginContinue(void)
     M_Menu();
     Input_ClearGame();
     Session_Continue(g_Score->value);
-    // Restores the resident's lives; the live count stays until the re-exec.
     Session_ResetResidentLives();
     PelletPool_SpeedLower(-2, -5);
     m_GameOver.continue_frame = 0;
@@ -87,8 +85,6 @@ static void M_Animate(void)
     const PTN *const miko = &g_Assets->gameplay.miko;
     Video_SetScroll((int16_t)(400 - m_GameOver.frame % 2 * 8));
     const int32_t frame = m_GameOver.frame;
-    // Model the clipped-flag overread through the adjacent top and left
-    // arrays. The caller's nonzero saved BP suppresses frame 15.
     const bool restore = frame < 5 //
         ? !m_GameOver.clipped[frame]
         : frame < 10 //
@@ -162,7 +158,6 @@ static bool M_ContinueDelay(void)
     return true;
 }
 
-// Runs one step and returns whether the tick goes on in Game Over.
 static bool M_Step(void)
 {
     switch (m_GameOver.phase) {
@@ -227,7 +222,6 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
-// Enters Continue in the tick name entry pops.
 static void M_Update(void)
 {
     if (m_GameOver.phase == M_SCORING) {

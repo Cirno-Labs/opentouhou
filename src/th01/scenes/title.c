@@ -133,7 +133,6 @@ static void M_MainMenu(void)
     }
     Session_AdvanceFrame();
     Input_ClearIntro();
-    // Cancel wins over the options.
     if (events.cancel || events.chosen == 3) {
         m_Title.phase = M_QUIT_BEGIN;
     } else if (events.chosen == 2) {
@@ -156,8 +155,6 @@ static void M_ExitFade(void)
     Scene_Notify(SCENE_EVENT_START);
 }
 
-// After the menu loop's last VSync, OP clears both pages and removes its
-// counter interrupt before the shutdown palette fade.
 static void M_Quit(void)
 {
     if (m_Title.phase == M_QUIT_BEGIN) {
@@ -217,8 +214,6 @@ static RESULT M_Begin(const SCENE from)
     Input_ClearIntro();
     Audio_LoadSong(MUSIC_REIMU);
     Audio_ForceStartSong();
-    // OP starts after a program switch, unless the logo ran first: count
-    // the VSync that the switch latched.
     if (from == SCENE_LOGO) {
         Wait_ResetFrame();
     } else {
@@ -229,7 +224,6 @@ static RESULT M_Begin(const SCENE from)
 
 static void M_Update(void)
 {
-    // The fade's final delay(10) resumes on the next host tick.
     if (m_Title.phase == M_QUIT_DONE) {
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
         return;

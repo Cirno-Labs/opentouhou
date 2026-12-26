@@ -15,9 +15,8 @@ typedef struct {
     FONTS_TEXT font;
 } NAME_ENTRY_ASSETS;
 
-// Loads GAME_O.GRP and the static glyphs and those of the names and routes
-// in high_scores from font. Storage belongs to allocator and must outlive the
-// score scene.
+// Loads GAME_O.GRP and the glyphs of its text and the high scores' names. Keep
+// the allocator's storage until the score scene ends.
 RESULT NameEntryAssets_Load(
     VFS *files, const TEXT_FONT *font, const HIGH_SCORES *high_scores,
     const ALLOCATOR *allocator, NAME_ENTRY_ASSETS *out);

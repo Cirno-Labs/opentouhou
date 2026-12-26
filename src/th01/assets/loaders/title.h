@@ -15,8 +15,7 @@ typedef struct {
     FONTS_TEXT font;
 } TITLE_ASSETS;
 
-// Decodes the images and caches the menu glyphs from font into allocator.
-// Discard the whole allocation group on failure.
+// Loads the images and menu glyphs; discard the group on failure.
 RESULT TitleAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     TITLE_ASSETS *out);

@@ -20,6 +20,6 @@ FINITE Finite_Negate(FINITE value);
 FINITE Finite_Half(FINITE value);
 double Finite_ToDouble(FINITE value);
 
-// Truncates toward zero, then wraps to signed 16 bits. Requires a magnitude
-// below 2^63, the original integer conversion helper's finite domain.
+// Truncates toward zero and wraps to 16 bits. The magnitude must be below
+// 2^63.
 int16_t Finite_ToPixel(FINITE value);

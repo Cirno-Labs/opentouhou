@@ -95,8 +95,7 @@ void Orb_SetVelocityX(ORB_VELOCITY_X velocity);
 // Stores the position as the previous one, which the next frame erases.
 void Orb_KeepPosition(void);
 
-// Advances the main-loop force counter, including while in a portal.
-// Call before the composite, rather than as part of its motion phase.
+// Advances the force counter, even in a portal; call it before the composite.
 void Orb_AdvanceForceFrame(void);
 
 // Stores the gravity velocity clamped to +/-16 and returns the unclamped

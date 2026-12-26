@@ -12,8 +12,7 @@
 #define SCORE_NAME_SIZE 65
 #define SCORE_FILE_SIZE 247
 
-// The bytes that a high score stores for its default name and its route
-// marks, which the name entry shows through strings.
+// The stored default name and route marks, shown through strings.
 #define SCORE_DEFAULT_NAME "東方★靈異伝　　"
 #define SCORE_ROUTE_SHRINE "社"
 #define SCORE_ROUTE_MAKAI "魔"
@@ -40,11 +39,11 @@ typedef struct {
 
 // The state of a difficulty's user file.
 typedef enum {
-    // Holds the list.
+    // The file holds the list as it is now.
     HIGH_SCORE_FILE_SAVED,
-    // Missing, or behind a change of the list.
+    // The file is missing or older than the list.
     HIGH_SCORE_FILE_UNSAVED,
-    // Failed to load; never written.
+    // The file failed to load and is never written.
     HIGH_SCORE_FILE_BROKEN,
 } HIGH_SCORE_FILE_STATE;
 
@@ -54,13 +53,12 @@ typedef struct {
 } HIGH_SCORES;
 
 // Inserts entry before equal scores and returns its place, or
-// HIGH_SCORE_LIST_SIZE when it does not qualify. The name must encode to
-// sixteen CP932 bytes.
+// HIGH_SCORE_LIST_SIZE if it misses. Its name encodes to 16 CP932 bytes.
 int32_t Saves_InsertHighScore(HIGH_SCORE_LIST *list, const HIGH_SCORE *entry);
 
-// Loads each difficulty from user_files, else original_files, else defaults;
-// never writes original_files. A list without a user file is unsaved; an
-// invalid user file is reported and broken.
+// Loads each difficulty from user_files, else original_files, else defaults. A
+// missing user file leaves the list unsaved, and an invalid one marks it
+// broken.
 RESULT Saves_LoadHighScores(
     VFS *original_files, VFS *user_files, HIGH_SCORES *out);
 

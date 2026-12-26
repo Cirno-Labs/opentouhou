@@ -12,8 +12,7 @@ typedef struct {
     uint8_t width;
 } TEXT_GLYPH;
 
-// Holds glyphs sorted by Unicode scalar value. Halfwidth glyphs occupy bits
-// 15 through 8 of each row; fullwidth glyphs occupy the whole row.
+// Sorted by code point; halfwidth glyphs use bits 15 through 8 of each row.
 typedef struct {
     const TEXT_GLYPH *glyphs;
     int32_t count;
@@ -23,17 +22,17 @@ typedef struct {
     FONT_ROM *rom;
 } TEXT_FONT;
 
-// Decodes one UTF-8 scalar of up to size bytes, mapping C0/C1 controls to
-// the halfwidth space. Returns its length, or 0 if it is invalid.
+// Decodes one UTF-8 scalar, reading control characters as a space. Returns
+// its length, or 0.
 size_t FontAssets_DecodeChar(
     const char *text, size_t size, uint32_t *code_point);
 
 // Returns the cell width of a code point: 8 pixels for ASCII and halfwidth
-// kana, else 16.
+// kana, and 16 for everything else.
 uint8_t FontAssets_GetCellWidth(uint32_t code_point);
 
-// Finds a cached Unicode scalar, or returns nullptr. C0/C1 controls map to
-// the halfwidth space.
+// Finds a cached glyph, reading control characters as a space. Returns
+// nullptr when the glyph is not cached.
 const TEXT_GLYPH *FontAssets_FindGlyph(
     const FONTS_TEXT *font, uint32_t code_point);
 
@@ -42,21 +41,18 @@ const TEXT_GLYPH *FontAssets_FindGlyph(
 RESULT FontAssets_Load(TEXT_FONT *font);
 void FontAssets_Free(TEXT_FONT *font);
 
-// Copies and sorts bitmap glyphs, which need unique code points and the
-// cell width of each: 8 pixels for ASCII and halfwidth kana, else 16.
+// Copies and sorts glyphs. Each needs a unique code point and the right width.
 RESULT FontAssets_LoadGlyphs(
     const TEXT_GLYPH *glyphs, int32_t count, const ALLOCATOR *allocator,
     FONTS_TEXT *out);
 
-// Caches the distinct code points of a UTF-8 string with their cells from
-// font. A code point without a cell is cached blank, with a warning.
+// Caches the glyphs of a UTF-8 string. A glyph that the font lacks is cached
+// blank, with a warning.
 RESULT FontAssets_LoadText(
     const TEXT_FONT *font, const char *text, const ALLOCATOR *allocator,
     FONTS_TEXT *out);
 
-// Caches as FontAssets_LoadText does the code points of text and of every
-// string in g_Strings, so that the game's text, translated or not, finds
-// each of its glyphs in the full font.
+// Caches the glyphs of text and of every string in g_Strings.
 RESULT FontAssets_LoadGameText(
     const TEXT_FONT *font, const char *text, const ALLOCATOR *allocator,
     FONTS_TEXT *out);

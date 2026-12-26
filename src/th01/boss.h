@@ -33,14 +33,11 @@ typedef struct {
     int8_t phase;
 } BOSS_STATE;
 
-// What a battle call did. WAIT suspends the owning world until the next
-// call; the other values ran the call, and the fight's end ones are for the
-// caller to apply to the stage.
+// What a battle call did; WAIT suspends the world until the next call.
 typedef enum {
     BOSS_WAIT,
     BOSS_RUNNING,
-    // A regular defeat: the stage is cleared, and the player is marked hit
-    // to leave it.
+    // A regular defeat: the stage clears and the player is marked hit to leave.
     BOSS_DEFEATED,
     // The final boss is beaten and the game is cleared.
     BOSS_GAME_CLEARED,
@@ -54,8 +51,7 @@ typedef struct {
     uint64_t host_tick;
 } BOSS_CONTEXT;
 
-// One boss's lifecycle, with its own assets that gameplay never reads.
-// Optional operations are nullptr.
+// One boss's lifecycle and its own assets; optional operations are nullptr.
 typedef struct {
     size_t assets_size;
     RESULT (*load_assets)(VFS *files, const ALLOCATOR *allocator, void *out);
@@ -151,13 +147,11 @@ typedef struct {
     int16_t height_minus_shot;
 } BOSS_SHOT_HITBOX;
 
-// Raised after the active boss sets its HP, at setup and on resume; data is
-// the int16_t HP, which a subscriber may change.
+// Raised when the active boss sets its HP; subscribers may change the int16_t
+// value.
 #define BOSS_EVENT_SETUP "boss/setup"
 
-// Points to the active boss's own state, selected by its setup. The actor
-// retains and writes this storage across fights. Boss_Init clears the
-// selection.
+// The active boss's own state, selected by its setup; lives across fights.
 extern const BOSS_STATE *const *const g_Boss;
 
 // Clears the active boss selection for a new gameplay run.
@@ -228,8 +222,7 @@ void BossEntity_Erase(
 void BossEntity_RestorePut(
     const BOSS_ENTITY *entity, int16_t left, int16_t top, int16_t image);
 
-// Requires row in 0..height-1. Restored lines rotate the mask word but shift
-// signed RGB words arithmetically, retaining the source's edge artifacts.
+// Requires row in 0..height-1; keeps the original's edge artifacts.
 void BossEntity_PutLine(
     const BOSS_ENTITY *entity, int16_t left, int16_t top, int16_t image,
     int16_t row);
@@ -251,16 +244,14 @@ void BossEntity_LockedMovePut(
     BOSS_ENTITY *entity, int16_t delta_x, int16_t delta_y, int16_t lock_frames,
     bool restore);
 
-// BOSS_ANIMATION draws from the animation bank with the entity's sprite
-// checks and drawing, so its functions live here under their own prefix.
+// BOSS_ANIMATION shares the entity's sprite drawing, so its functions live
+// here.
 
-// Borrows word-aligned BOS assets into an animation slot, as
-// BossEntity_Bind does for the entity slots.
+// Borrows word-aligned BOS assets into an animation slot, as BossEntity_Bind.
 RESULT BossAnimation_Bind(
     BOSS_ANIMATION *animation, uint8_t slot, const BOS *sprites);
 
-// Uses the normalized coverage of animation-bank assets without modifying
-// their alpha. Unlike entity Put, ORs RGB even for transparent whole words.
+// ORs RGB even for transparent whole words, unlike BossEntity_Put.
 void BossAnimation_Put(const BOSS_ANIMATION *animation);
 
 RESULT BossDefeat_CheckSprites(const PTN *miko);
@@ -275,9 +266,8 @@ bool BossDefeat_Resume(
     BOSS_DEFEAT *defeat, const COLORS *post_defeat, const PTN *miko,
     const int16_t *origin_top);
 
-// Applies Orb and bomb hits: flashes, decrements HP, reflects
-// the Orb and adds hit_score. Shots hit even during invincibility.
-// Capture boss_palette before battle: flashing changes saved and the DAC.
+// Applies Orb and bomb hits, even while invincible, and adds hit_score. Capture
+// boss_palette before the battle, as the hit flash changes it and the DAC.
 void BossHit_Update(
     BOSS_HIT *hit, int16_t *hp, const COLORS *boss_palette,
     const uint8_t *flash_colors, uint8_t flash_count, int16_t hit_score,

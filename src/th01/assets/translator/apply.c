@@ -10,8 +10,6 @@ typedef struct {
 
 RESULT Translator_Apply(PROGRAM_ASSETS *const assets)
 {
-    // The pictures that keep the path of their loader. The stage
-    // backgrounds take the paths that the stage groups name.
     PI_IMAGE *const sheets = assets->ending.sheets;
     const M_PICTURE pictures[] = {
         { "REIIDEN2.grp", &assets->title.title },

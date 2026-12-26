@@ -74,9 +74,7 @@ static const MUSIC_ID m_Songs[M_TRACK_COUNT] = {
 static M_PHASE m_Phase;
 static int32_t m_Wait;
 static int32_t m_Track;
-// The music mode that played as the options began.
 static int32_t m_MusicMode;
-// Holds the music test's confirm from its last update.
 static bool m_ConfirmLocked;
 
 const int32_t *const g_MusicTestTrack = &m_Track;
@@ -165,7 +163,6 @@ static void M_Horizontal(const int32_t delta)
     M_Choice(menu->selection, 15);
 }
 
-// Shows the page of phase, or of the phase that its wait leads to.
 static void M_Enter(const M_PHASE phase)
 {
     m_Phase = phase;
@@ -235,7 +232,6 @@ static void M_Wait(void)
             }
         }
         m_Wait = 15;
-        // Finish the menu loop's frame_delay(1) before its longer wait.
         Wait_ResetFrame();
         return;
     }
@@ -255,7 +251,6 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
-// Pops on the tick after its wait, so that the main menu runs that tick.
 static void M_Update(void)
 {
     if (!Wait_TickEdge()) {

@@ -16,8 +16,8 @@ typedef struct {
     FONTS_TEXT font;
 } ENDING_ASSETS;
 
-// Loads all ending sheets, the score background and glyphs from font.
-// Discard the allocator group on failure.
+// Loads the ending sheets, score background and glyphs; discard the group on
+// failure.
 RESULT EndingAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     ENDING_ASSETS *out);

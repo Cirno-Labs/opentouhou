@@ -2,8 +2,8 @@
 
 #include "th01/settings.h"
 
-// Raised when a new run starts from the opening, after its session begins;
-// data is the SESSION, which a subscriber may change.
+// Raised when a run starts from the opening; subscribers may change the
+// SESSION.
 #define PROGRAM_EVENT_START "program/start"
 
 #define SESSION_HISTORY_COUNT 4
@@ -31,8 +31,7 @@ typedef struct {
     uint32_t frame_rand;
     // Retains the last life-exit checkpoint for the ending RNG seed.
     uint32_t exit_rand;
-    // High score list leader and live HUD maximum; highest_score tracks the
-    // run.
+    // The top score of the high score list, which the HUD raises live.
     uint32_t table_high_score;
     uint32_t high_score;
     int32_t continues_total;
@@ -54,10 +53,9 @@ extern const SESSION *const g_Session;
 // Zeroes the session.
 void Session_Init(void);
 
-// Starts a credit with the current settings and the frame_rand that the
-// opening counted. Start clears run history; Continue keeps stage, route
-// and histories but clears score. Call Session_Init once before the first
-// Start.
+// Starts a credit with the settings and the opening's frame_rand; Continue
+// keeps stage, route and histories but clears score. Session_Init must run
+// first.
 void Session_Begin(SESSION_BEGIN begin, const SETTINGS *settings);
 
 // Maps the current stage and route to one of seven cached stage groups.
@@ -76,12 +74,10 @@ void Session_StoreResidentLives(void);
 // Sets the resident lives to the starting lives of the settings.
 void Session_ResetResidentLives(void);
 
-// Prepares the stage restart after Continue: clears the point value, sets
-// the pellet speed and restores the lives from the resident lives.
+// Prepares the restart after Continue: point value, pellet speed and lives.
 void Session_Restart(int16_t pellet_speed);
 
-// Counts one Continue, raises the highest score to score and clears the
-// score.
+// Counts a Continue, raises the highest score to score and clears the score.
 void Session_Continue(uint32_t score);
 
 // Clears the score, the highest score and the Continue counts.
@@ -99,8 +95,7 @@ void Session_ChooseRoute(uint8_t route);
 // Sets frame_rand to seed, as the opening starts.
 void Session_Reseed(uint32_t seed);
 
-// Counts a frame of the opening or the run into frame_rand, wrapping at
-// 2^32.
+// Counts a frame into frame_rand, wrapping at 2^32.
 void Session_AdvanceFrame(void);
 
 // Keeps frame_rand as the seed of the ending.
@@ -122,8 +117,7 @@ void Session_SetTableHighScore(uint32_t score);
 // Shows the leader of the high score list as the high score.
 void Session_ShowTableHighScore(void);
 
-// Raises the point value by 1000 below 10000 and by 10000 above, up to
-// 65530.
+// Raises the point value by 1000 below 10000, else 10000, up to 65530.
 void Session_RaisePointValue(void);
 void Session_ClearPointValue(void);
 

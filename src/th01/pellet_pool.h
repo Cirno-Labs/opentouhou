@@ -82,9 +82,9 @@ void PelletPool_Init(void);
 // The count can go negative and does not report pool occupancy.
 void PelletPool_EraseAndResetMoving(void);
 
-// Spawns a group into free slots, in Q12.4 speeds and integer-pixel positions.
-// Rejects groups outside [-8,639] by [56,400], whose velocities the original
-// reads uninitialized.
+// Spawns a group into free slots (Q12.4 speeds, pixel positions). Rejects
+// groups outside [-8,639] by [56,400], whose velocities retail reads
+// uninitialized.
 void PelletPool_AddGroup(
     int32_t difficulty, int16_t left, int16_t top, PELLET_GROUP group,
     int16_t speed);
@@ -108,12 +108,10 @@ void PelletPool_SpawnWithCloud(bool cloud);
 // Clears the destroyed-pellet score once the caller adds it.
 void PelletPool_ClearDestroyScore(void);
 
-// Draws and tests every other moving pellet per frame, alternating, until
-// PelletPool_Init.
+// Draws and tests every other moving pellet per frame until PelletPool_Init.
 void PelletPool_Interlace(void);
 
-// Moves pellets, updates shots once, then draws pellets and tests the Orb
-// and player. Run it as the Orb composite's pellets_update, after its wait;
-// never update shots separately.
+// Moves pellets, updates shots once, then draws and tests the Orb and player.
+// Run it as the composite's pellets_update; never update shots separately.
 void PelletPool_UpdateAndRender(
     const PELLET_ASSETS *assets, const PTN *stage_sprites);

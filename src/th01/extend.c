@@ -9,11 +9,8 @@
 
 #include "pc98/zun/math16.h"
 
-// Holds the extend threshold index.
 static int16_t m_Next;
 
-// Reconstructs the threshold from the signed resident score bits: signed
-// division by 400000 plus one, wrapped to 16 bits.
 void Extend_Reset(const uint32_t score)
 {
     const int64_t signed_score =
@@ -21,8 +18,6 @@ void Extend_Reset(const uint32_t score)
     m_Next = Math16_Wrap((int32_t)(signed_score / 400000 + 1));
 }
 
-// Advances the threshold and reports whether the score reached the wrapped
-// 32-bit product of the signed threshold index and 400000.
 static bool M_Step(const uint32_t score)
 {
     const uint32_t threshold = (uint32_t)(int32_t)m_Next * UINT32_C(400000);

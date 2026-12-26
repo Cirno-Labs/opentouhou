@@ -36,7 +36,6 @@
 
 #include <string.h>
 
-// The run's state.
 typedef struct {
     VSYNC_WAIT wait;
     bool wait_for_shot;
@@ -48,8 +47,6 @@ typedef struct {
     INVINCIBILITY invincibility;
 } GAMEPLAY;
 
-// What one step of the stage start tells the life: WAIT ends the tick;
-// RUNNING and DONE let it go on, and DONE means the life begins next.
 typedef enum {
     GAMEPLAY_STAGE_START_WAIT,
     GAMEPLAY_STAGE_START_RUNNING,
@@ -93,7 +90,6 @@ static uint8_t m_TitleFrame;
 static GAMEPLAY_LIFE_PHASE m_LifePhase;
 static GAMEPLAY_LIFE_PHASE m_AfterPlayer;
 
-// Names the event that the black-out notifies as it ends.
 static SCENE_EVENT m_BlackOutEvent;
 
 const PTN *Gameplay_StageSprites(void)
@@ -108,20 +104,17 @@ void Gameplay_SyncSession(void)
         g_Score->value, g_Player->remaining_bombs, g_PelletPool->speed);
 }
 
-// Returns the opponent of the boss of the stage, or nullptr without a boss.
 static const BOSS_OPPONENT *M_Boss(void)
 {
     const BOSS boss = g_Stage->boss;
     return boss == BOSS_NONE ? nullptr : Boss_GetOpponent(boss);
 }
 
-// Returns the loaded assets of the boss of the stage.
 static const void *M_BossAssets(void)
 {
     return m_Assets->bosses[g_Stage->boss];
 }
 
-// Returns the boss context.
 static BOSS_CONTEXT M_BossContext(
     const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
@@ -134,7 +127,6 @@ static BOSS_CONTEXT M_BossContext(
     };
 }
 
-// Calls call with the boss assets and a fresh context and returns its result.
 static bool M_BossCall(
     bool (*const call)(const void *assets, const BOSS_CONTEXT *ctx),
     const INPUT_SAMPLE *const raw, const uint64_t host_tick)
@@ -143,7 +135,6 @@ static bool M_BossCall(
     return call(M_BossAssets(), &ctx);
 }
 
-// Copies video page from to video page to.
 static void M_CopyPage(const int32_t from, const int32_t to)
 {
     memcpy(g_Video->pages[to], g_Video->pages[from], VIDEO_PAGE_SIZE);
@@ -277,14 +268,11 @@ static void M_StageReady(void)
     Stage_Ready();
 }
 
-// Enters the stage start at its first step.
 static void M_BeginStageStart(void)
 {
     m_StagePhase = GP_STAGE_BEGIN;
 }
 
-// Runs one step of the stage start: the stage and boss setup, the
-// entrances and the stage title.
 static GAMEPLAY_STAGE_START M_StepStageStart(
     const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
@@ -467,7 +455,6 @@ static void M_PlayerBegin(const GAMEPLAY_LIFE_PHASE after)
     m_LifePhase = after;
 }
 
-// Begins game_switch_binary's black-out, after which the next scene starts.
 static void M_BeginBlackOut(const SCENE_EVENT event)
 {
     m_BlackOutEvent = event;
@@ -475,7 +462,6 @@ static void M_BeginBlackOut(const SCENE_EVENT event)
     m_LifePhase = GP_LIFE_BLACK_OUT;
 }
 
-// Enters the stage start, which the life steps run before the life begins.
 static void M_BeginStage(void)
 {
     M_BeginStageStart();
@@ -507,7 +493,6 @@ static void M_RecordVictory(void)
     Session_RaiseHighest(g_Score->value);
 }
 
-// Runs the first step of the life exit and returns whether the tick goes on.
 static bool M_Exit(void)
 {
     if (!Wait_EdgeReady(&m_Gameplay.wait)) {
@@ -539,7 +524,6 @@ static bool M_Exit(void)
     return true;
 }
 
-// Runs one step of the life and returns whether the tick goes on.
 static bool M_StepLife(const INPUT_SAMPLE *const raw, const uint64_t host_tick)
 {
     switch (m_LifePhase) {

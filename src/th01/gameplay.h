@@ -22,8 +22,7 @@ void Gameplay_Reset(void);
 void Gameplay_Begin(
     bool keep_music, const INPUT_SAMPLE *input, uint64_t host_tick);
 
-// Advances one host tick with raw input. A program switch first fades to
-// black over sixteen VSyncs, counters stopped.
+// Advances one tick; a program switch first fades to black over 16 VSyncs.
 void Gameplay_Update(const INPUT_SAMPLE *input, uint64_t host_tick);
 
 // Clears the run and leaves the stage.

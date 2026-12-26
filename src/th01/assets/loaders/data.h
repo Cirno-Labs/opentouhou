@@ -33,15 +33,13 @@ typedef struct {
     MDRV_SONG songs[MUSIC_SONG_COUNT];
 } MUSIC_ASSETS;
 
-// Opens the canonical UTF-8 archive name, with a literal CP932 fallback
-// for POSIX data folders, and mounts it above loose files.
+// Mounts the archive above loose files, falling back to its CP932 name.
 RESULT Data_MountArchive(VFS *files);
 
 // Loads every song, ST0.MDT to IRIS.MDT, into the allocator.
 RESULT Data_LoadMusic(
     VFS *files, const ALLOCATOR *allocator, MUSIC_ASSETS *out);
 
-// Loads the effect bank ZIGOKU.MDE into the allocator. Unlike th02's, fills
-// MDRV_EFFECTS: th01's effects play on MDRV, not PMD.
+// Loads ZIGOKU.MDE into the allocator; unlike th02's, it plays on MDRV.
 RESULT Data_LoadEffects(
     VFS *files, const ALLOCATOR *allocator, MDRV_EFFECTS *out);

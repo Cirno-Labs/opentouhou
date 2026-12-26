@@ -21,8 +21,7 @@ void Score_Set(uint32_t value);
 // Adds points to value, wrapping in unsigned 32 bits.
 void Score_AddPoints(uint32_t points);
 
-// Counts one more flipped card, wrapping at 16 bits, and raises the
-// maximum combo.
+// Counts a flipped card, wrapping at 16 bits, and raises the max combo.
 void Score_AddCombo(void);
 
 // Breaks the card combo.

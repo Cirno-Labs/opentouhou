@@ -37,8 +37,8 @@ bool Bonus_ResumeRowTransition(const COLORS *target);
 // Clears stage and total bonus state for a new gameplay session.
 void Bonus_Init(void);
 
-// Loads the stage box mask from bonusbox.bmp into caller asset storage;
-// leaves out null on error.
+// Loads the stage box mask of bonusbox.bmp into caller storage; out is null on
+// error.
 RESULT Bonus_LoadStageAssets(
     VFS *files, const ALLOCATOR *allocator, BONUS_STAGE_ASSETS **out);
 
@@ -48,14 +48,12 @@ RESULT Bonus_LoadFont(
 RESULT Bonus_ValidateStageAssets(
     const BONUS_STAGE_ASSETS *assets, const FONTS_TEXT *font);
 
-// Starts the bonus for ordinary stage 1..20, not a multiple of five.
-// Keep the bindings and resources stable until done.
+// Starts the bonus for a non-boss stage 1..20; keep its bindings until done.
 bool Bonus_BeginStage(
     const BONUS_STAGE_ASSETS *stage, const FONTS_TEXT *font,
     int16_t stage_number, const INPUT_SAMPLE *raw);
 
-// Resumes the bonus screen; returns true when the player confirms.
-// Confirmation ends on key release, not press.
+// Resumes the bonus; true when the player confirms, on key release.
 bool Bonus_Resume(
     const BONUS_STAGE_ASSETS *stage, const FONTS_TEXT *font,
     const INPUT_SAMPLE *raw);
@@ -73,8 +71,8 @@ bool Bonus_BeginTotal(
     const BONUS_TOTAL_ASSETS *assets, int16_t stage_number,
     const INPUT_SAMPLE *raw, uint64_t host_tick);
 
-// Resumes the total screen; returns true when the player confirms.
-// Advance only VSync and audio while the world is suspended.
+// Resumes the total and returns true on confirmation. Advance only VSync and
+// audio until then.
 bool Bonus_ResumeTotal(
     const BONUS_TOTAL_ASSETS *assets, const INPUT_SAMPLE *raw,
     uint64_t host_tick);
