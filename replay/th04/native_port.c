@@ -151,6 +151,13 @@ static void M_Hook(void *const context, DRIVER *const driver)
     native->driver = driver;
 }
 
+// The original's saves: the DOSBox runs delete them.
+static const char *const m_AbsentFiles[] = {
+    "MIKO.CFG",
+    "GENSOU.SCR",
+    nullptr,
+};
+
 int main(int argc, char **argv)
 {
     TH04_NATIVE native = {};
@@ -166,6 +173,7 @@ int main(int argc, char **argv)
         .prepare_input = M_PrepareInput,
         .hook = M_Hook,
         .configure = M_Configure,
+        .absent_files = m_AbsentFiles,
     };
     const HOOK_SUBSCRIPTION hooks[] = {
         { PROGRAM_EVENT_VSYNC, M_VSync, &native },

@@ -59,6 +59,10 @@ static M_INPUT m_Seen[M_FRAMES][2];
 static char m_Pads[M_FRAMES][INPUT_BINDING_NAME_SIZE];
 // Holds the name of the key press that each frame's tick saw, or "".
 static char m_Keys[M_FRAMES][INPUT_BINDING_NAME_SIZE];
+// The port's absent_files for the next capture, and a file that M_Capture
+// puts among the data, or nullptr.
+static const char *const *m_AbsentFiles;
+static const char *m_DataFile;
 
 static RESULT M_Init(void)
 {
@@ -129,6 +133,11 @@ static int M_Capture(
     char *const case_path = TestDir_Join(root, "two.othtc");
     char *const out = TestDir_Join(root, "out");
     TestDir_Write(script, text, strlen(text));
+    if (m_DataFile != nullptr) {
+        char *const data_file = TestDir_Join(root, m_DataFile);
+        TestDir_Write(data_file, "x", 1);
+        Mem_Free(data_file);
+    }
     m_Game.bindings = bindings;
     m_Game.binding_count = binding_count;
     m_Frame = 0;
@@ -143,6 +152,7 @@ static int M_Capture(
         },
         .game = &m_Desc,
         .hook = M_Hook,
+        .absent_files = m_AbsentFiles,
     };
     char *argv[] = {
         "two",  "capture", case_path, "--data",     root,    "--script",
@@ -204,4 +214,17 @@ TEST(a_key_going_down_is_pressed_once)
     CHECK_EQ_STR(m_Keys[1], "");
     CHECK_EQ_STR(m_Keys[2], "");
     CHECK_EQ_STR(m_Keys[3], "e");
+}
+
+TEST(data_holding_an_absent_file_fails_the_run)
+{
+    static const char *const absent[] = { "SAVE.DAT", nullptr };
+    m_AbsentFiles = absent;
+    m_DataFile = "SAVE.DAT";
+    const int status = M_Capture(
+        "native_absent", m_PlayersScript, m_Bindings, ARRAY_SIZE(m_Bindings));
+    m_AbsentFiles = nullptr;
+    m_DataFile = nullptr;
+    CHECK_EQ_INT(status, 2);
+    CHECK_EQ_INT(m_Frame, 0);
 }

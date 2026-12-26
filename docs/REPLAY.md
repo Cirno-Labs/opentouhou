@@ -25,6 +25,11 @@ programs that the tool starts.
 A capture replaces its destination only after the backend succeeds and
 writes a nonempty case file. A failed capture keeps an existing case.
 
+th04 and th05 run on data without the original's saves, `MIKO.CFG` and
+`GENSOU.SCR`, such as a disk image that never held them: the DOSBox
+runs delete them before the game starts, and the native port refuses
+data that holds them.
+
 A capture can stage files among the game's, such as a replay in a replay
 slot, and the case keeps them, so every replay starts from the same
 files. A capture with `--shots FRAMES --out DIR` also saves screenshots

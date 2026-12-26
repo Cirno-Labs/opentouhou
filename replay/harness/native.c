@@ -298,6 +298,13 @@ static RESULT M_Start(M_NATIVE *const native)
     MUST(SdlHost_MountData(
         Host_GetFiles(), run->game_dir,
         port->game->data_file_count > 0 ? port->game->data_files[0] : nullptr));
+    for (const char *const *name = port->absent_files;
+         name != nullptr && *name != nullptr; name++) {
+        FAIL_IF(
+            Vfs_Exists(Host_GetFiles(), *name),
+            "%s holds %s; run the case on data without the original's saves",
+            run->game_dir, *name);
+    }
     MUST(SdlHost_MountBuiltinFiles(Host_GetFiles()));
     MUST(M_MountMods(native));
     MUST(SdlHost_ResetFonts(run->system_fonts));

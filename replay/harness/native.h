@@ -10,6 +10,10 @@
 typedef struct {
     PORT port;
     const GAME_DESC *game;
+    // Files that the game's data must not hold, ending in nullptr, or
+    // nullptr: the original's saves, which the DOSBox runs delete before
+    // the game starts.
+    const char *const *absent_files;
     // Changes the game's settings after Native_Main sets their defaults and
     // before the game starts, or nullptr.
     void (*configure)(void *context);
