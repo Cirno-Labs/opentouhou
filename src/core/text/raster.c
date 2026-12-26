@@ -3,6 +3,7 @@
 #include "core/base/memory.h"
 #include "core/base/utils.h"
 #include "core/text/cff_hints.h"
+#include "core/text/cff_scan.h"
 #include "core/text/font.h"
 #include "core/text/ligatures.h"
 
@@ -14,6 +15,7 @@
 
 #include <limits.h>
 #include <math.h>
+#include <string.h>
 
 #define M_LOAD_FLAGS                                                           \
     (FT_LOAD_NO_BITMAP | FT_LOAD_NO_AUTOHINT | FT_LOAD_TARGET_NORMAL)
@@ -315,35 +317,65 @@ static void M_SampleCffOutline(
     const TEXT_CFF_HINTS_OUTLINE *const outline, const bool italic,
     const bool bold, M_LEVELS *const out)
 {
-    M_EDGES edges = {};
-    M_POINT low = { INFINITY, INFINITY };
-    M_POINT high = { -INFINITY, -INFINITY };
-    int32_t start = 0;
-    for (int32_t i = 0; i < outline->contour_count; i++) {
-        const int32_t end = outline->ends[i];
-        for (int32_t j = start; j < end; j++) {
-            const TEXT_CFF_HINTS_POINT a = outline->points[j];
-            const TEXT_CFF_HINTS_POINT b =
-                outline->points[j + 1 < end ? j + 1 : start];
-            const double slant = italic ? 1.0 / 3.0 : 0.0;
-            const M_POINT p = { (a.x + a.y * slant) * 64.0, a.y * 64.0 };
-            const M_POINT q = { (b.x + b.y * slant) * 64.0, b.y * 64.0 };
-            M_AddEdge(&edges, (M_EDGE) { .p = { p, q } });
-            low = (M_POINT) { fmin(low.x, p.x), fmin(low.y, p.y) };
-            high = (M_POINT) { fmax(high.x, p.x), fmax(high.y, p.y) };
-        }
-        start = end;
-    }
-    if (edges.count == 0) {
-        *out = (M_LEVELS) {};
+    *out = (M_LEVELS) {};
+    if (outline->point_count == 0) {
         return;
     }
-    const FT_Pos x0 = (FT_Pos)floor(low.x / 64.0) * 64;
-    const FT_Pos y0 = (FT_Pos)floor(low.y / 64.0) * 64;
-    const FT_Pos x1 = (FT_Pos)ceil(high.x / 64.0) * 64;
-    const FT_Pos y1 = (FT_Pos)ceil(high.y / 64.0) * 64;
-    M_SampleBox(&edges, x0, y0, x1, y1, bold, out);
-    Mem_Free(edges.edges);
+    const double slant = italic ? 1.0 / 3.0 : 0.0;
+    double low_x = INFINITY;
+    double low_y = INFINITY;
+    double high_x = -INFINITY;
+    double high_y = -INFINITY;
+    for (int32_t i = 0; i < outline->point_count; i++) {
+        const TEXT_CFF_HINTS_POINT p = outline->points[i];
+        low_x = fmin(low_x, p.x + p.y * slant);
+        high_x = fmax(high_x, p.x + p.y * slant);
+        low_y = fmin(low_y, p.y);
+        high_y = fmax(high_y, p.y);
+    }
+    int32_t x0 = (int32_t)floor(low_x);
+    int32_t y0 = (int32_t)floor(low_y);
+    int32_t x1 = (int32_t)ceil(high_x);
+    int32_t y1 = (int32_t)ceil(high_y);
+    if (x1 == x0 || y1 == y0) {
+        return;
+    }
+    // Dropout control may turn on a subpixel just past the outline.
+    const TEXT_CFF_SCAN_BOX box = {
+        x0 - 1,
+        y1 + 1,
+        x1 - x0 + 2,
+        y1 - y0 + 2,
+    };
+    uint8_t *const counts =
+        Mem_AllocArrZ((size_t)box.width, (size_t)box.height);
+    TextCffScan_Count(outline, slant, box, counts);
+    for (int32_t y = 0; y < box.height; y++) {
+        for (int32_t x = 0; x < box.width; x++) {
+            if (counts[(size_t)y * (size_t)box.width + (size_t)x] != 0) {
+                x0 = MIN(x0, box.left + x);
+                x1 = MAX(x1, box.left + x + 1);
+                y0 = MIN(y0, box.top - y - 1);
+                y1 = MAX(y1, box.top - y);
+            }
+        }
+    }
+    *out = (M_LEVELS) {
+        .levels = Mem_AllocArrZ((size_t)(x1 - x0 + bold), (size_t)(y1 - y0)),
+        .width = x1 - x0 + bold,
+        .height = y1 - y0,
+        .left = x0,
+        .top = y1,
+    };
+    for (int32_t y = 0; y < out->height; y++) {
+        const uint8_t *const row = counts
+            + (size_t)(box.top - y1 + y) * (size_t)box.width
+            + (size_t)(x0 - box.left);
+        memcpy(
+            out->levels + (size_t)y * (size_t)out->width, row,
+            (size_t)(x1 - x0));
+    }
+    Mem_Free(counts);
 }
 
 static RESULT M_QuantizeBitmap(

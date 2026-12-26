@@ -228,6 +228,7 @@ core_text_lib = static_library(
   'core_text',
   'text/cff_flatten.c',
   'text/cff_hints.c',
+  'text/cff_scan.c',
   'text/cff_table.c',
   'text/font.c',
   'text/font_registry.c',
