@@ -251,6 +251,9 @@ static void M_EndStage(void)
     }
     BulletPool_Remove();
     if (!cleared) {
+        // The bullet manager's destructor ends every VM of bullet.anm, the
+        // effects included (0x00405F70).
+        BulletPool_Reset();
         Player_Remove();
         Stage_Remove();
     }
