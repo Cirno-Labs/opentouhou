@@ -14,7 +14,6 @@
 #include "host.h"
 
 #include <dlfcn.h>
-#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -50,7 +49,7 @@ static uint32_t m_Fired = M_NO_SITE;
 static Bitu m_FiredCount = 0;
 static bool m_RegsSet = false;
 static bool m_Halted = false;
-static pic_tickindex_t m_HaltUntil = 0;
+static uint64_t m_HaltUntil = 0;
 static bool m_Quit = false;
 static int m_Status = 0;
 static bool m_InStart = false;
@@ -176,11 +175,19 @@ static bool M_VsyncPending(void)
     return PIC_IRQRequested(2);
 }
 
+// Returns the emulated time in microseconds, in integers: a float clock
+// rounds a time on a whole microsecond either way, by the build.
+static uint64_t M_Microseconds(void)
+{
+    const uint64_t cycles = (uint64_t)PIC_TickIndexND();
+    return (uint64_t)PIC_Ticks * 1000 + cycles * 1000 / (uint64_t)CPU_CycleMax;
+}
+
 // Waits as HLT_Decode does, and also ends the wait at the deadline.
 static Bits M_HaltDecode(void)
 {
     if (reg_eip != cpu.hlt.eip || SegValue(cs) != cpu.hlt.cs
-        || PIC_FullIndex() >= m_HaltUntil) {
+        || M_Microseconds() >= m_HaltUntil) {
         cpudecoder = cpu.hlt.old_decoder;
         m_Fired = M_NO_SITE;
     } else {
@@ -192,7 +199,7 @@ static Bits M_HaltDecode(void)
 
 static void M_Halt(uint64_t deadline)
 {
-    m_HaltUntil = (pic_tickindex_t)deadline / 1000.0;
+    m_HaltUntil = deadline;
     m_Halted = true;
 }
 
@@ -234,7 +241,7 @@ static uint64_t M_Now(void)
     if (g_HarnessPinned && cpudecoder == &CPU_Core_Normal_Run) {
         M_TakeBack();
     }
-    return (uint64_t)floor(PIC_FullIndex() * 1000.0);
+    return M_Microseconds();
 }
 
 static bool M_Mount(
