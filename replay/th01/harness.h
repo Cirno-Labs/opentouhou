@@ -31,6 +31,15 @@ enum { TH01_START_FIELDS(TH01_START_ENUM) TH01_START_COUNT };
     X(memory_enter, 0x1000)                                                    \
     X(memory_leave, 0x2000)
 
+// Names the original's saves, upper-case 8.3, which every run, on either
+// side, hides from the game unless its case stages them.
+#define TH01_SAVES(X)                                                          \
+    X("REIIDEN.CFG")                                                           \
+    X("REYHIES.DAT")                                                           \
+    X("REYHINO.DAT")                                                           \
+    X("REYHIHA.DAT")                                                           \
+    X("REYHILU.DAT")
+
 // Gives id "th01", version "1.10", 60 frames per second, the 640 by 400
 // screen and draw_frames 1, since every frame shows whole pages.
 extern const HARNESS_GAME g_Th01Harness;

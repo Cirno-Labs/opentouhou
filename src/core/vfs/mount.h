@@ -42,6 +42,12 @@ RESULT Vfs_MountDir(
     VFS *vfs, const char *mount_at, const char *path, int32_t priority,
     bool writable);
 
+// Hides path from Vfs_Exists, Vfs_Open, Vfs_OpenEach and Vfs_List in every
+// source mounted at priority or below, whether mounted before or after; a
+// higher-priority source that has the file still serves it. Writes and
+// removals ignore it. Does nothing for a path that Vfs_Open rejects.
+void Vfs_Hide(VFS *vfs, const char *path, int32_t priority);
+
 // Returns whether a lookup for path would find a file.
 bool Vfs_Exists(const VFS *vfs, const char *path);
 

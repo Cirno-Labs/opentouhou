@@ -79,6 +79,10 @@ static void M_Hook(void *const context, DRIVER *const driver)
     native->buttons = Driver_Buttons(driver, 0);
 }
 
+#define M_SAVE(name) name,
+static const char *const m_Private[] = { TH01_SAVES(M_SAVE) };
+#undef M_SAVE
+
 int main(int argc, char **argv)
 {
     TH01_NATIVE native = {};
@@ -93,6 +97,8 @@ int main(int argc, char **argv)
             .file_count = ARRAY_SIZE(g_Th01Files),
         },
         .game = &g_GameDesc,
+        .private_paths = m_Private,
+        .private_count = ARRAY_SIZE(m_Private),
         .configure = M_Configure,
         .hook = M_Hook,
     };

@@ -24,14 +24,23 @@ typedef ARRAY(M_LISTED) M_LISTED_ARRAY;
 
 typedef struct {
     const VFS *vfs;
+    const char *dir;
     int32_t priority;
     M_LISTED_ARRAY *listed;
 } M_LIST_VISIT;
 
 typedef ARRAY(VFS_MOUNT) VFS_MOUNT_ARRAY;
 
+typedef struct {
+    char *normalized;
+    int32_t priority;
+} M_HIDDEN;
+
+typedef ARRAY(M_HIDDEN) M_HIDDEN_ARRAY;
+
 struct VFS {
     VFS_MOUNT_ARRAY mounts;
+    M_HIDDEN_ARRAY hidden;
     VFS_HOOK hook;
     void *hook_context;
     const ALLOCATOR *allocator;
@@ -40,6 +49,31 @@ struct VFS {
 static void M_FreeText(const VFS *const vfs, char *const text)
 {
     Allocator_Free(vfs->allocator, text, strlen(text) + 1);
+}
+
+// Returns whether Vfs_Hide hides the normalized path in sources mounted at
+// priority.
+static bool M_IsHidden(
+    const VFS *const vfs, const char *const normalized, const int32_t priority)
+{
+    for (int32_t i = 0; i < vfs->hidden.count; i++) {
+        const M_HIDDEN *const hidden = &vfs->hidden.items[i];
+        if (priority <= hidden->priority
+            && strcmp(hidden->normalized, normalized) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool M_Has(
+    const VFS *const vfs, const VFS_MOUNT *const mount,
+    const char *const normalized)
+{
+    const char *const below = VfsNormalize_Below(normalized, mount->mount_at);
+    return below != nullptr
+        && mount->source->funcs->contains(mount->source, below)
+        && !M_IsHidden(vfs, normalized, mount->priority);
 }
 
 static const VFS_MOUNT *M_Find(
@@ -52,9 +86,9 @@ static const VFS_MOUNT *M_Find(
         if (below == nullptr) {
             continue;
         }
-        const bool missing = writing
+        const bool missing = writing //
             ? mount->source->funcs->write == nullptr
-            : !mount->source->funcs->contains(mount->source, below);
+            : !M_Has(vfs, mount, path);
         if (missing) {
             continue;
         }
@@ -95,6 +129,7 @@ VFS *Vfs_Create(const ALLOCATOR *const allocator)
 {
     VFS *const vfs = Allocator_AllocZ(allocator, sizeof(*vfs));
     Array_Create(&vfs->mounts, allocator);
+    Array_Create(&vfs->hidden, allocator);
     vfs->allocator = allocator;
     return vfs;
 }
@@ -107,6 +142,10 @@ void Vfs_Destroy(VFS *const vfs)
         M_FreeText(vfs, vfs->mounts.items[i].mount_at);
     }
     Array_Free(&vfs->mounts);
+    for (int32_t i = 0; i < vfs->hidden.count; i++) {
+        M_FreeText(vfs, vfs->hidden.items[i].normalized);
+    }
+    Array_Free(&vfs->hidden);
     Allocator_Free(vfs->allocator, vfs, sizeof(*vfs));
 }
 
@@ -131,6 +170,22 @@ RESULT Vfs_MountDir(
     MUST(VfsDirSource_Create(path, writable, vfs->allocator, &source));
     Vfs_MountSource(vfs, mount_at, source, priority);
     return OK;
+}
+
+void Vfs_Hide(VFS *const vfs, const char *const path, const int32_t priority)
+{
+    char *normalized;
+    const RESULT result = VfsNormalize_Path(path, vfs->allocator, &normalized);
+    if (!IS_OK(result)) {
+        Result_Ignore(result);
+        return;
+    }
+    Array_Append(
+        &vfs->hidden,
+        ((M_HIDDEN) {
+            .normalized = normalized,
+            .priority = priority,
+        }));
 }
 
 bool Vfs_Exists(const VFS *const vfs, const char *const path)
@@ -164,13 +219,6 @@ static RESULT M_OpenFrom(
     return OK;
 }
 
-static bool M_Has(const VFS_MOUNT *const mount, const char *const normalized)
-{
-    const char *const below = VfsNormalize_Below(normalized, mount->mount_at);
-    return below != nullptr
-        && mount->source->funcs->contains(mount->source, below);
-}
-
 RESULT Vfs_Open(
     VFS *const vfs, const char *const path, const VFS_MODE mode,
     READER *const out)
@@ -193,7 +241,7 @@ static RESULT M_VisitPriority(
 {
     for (int32_t i = 0; i < vfs->mounts.count; i++) {
         const VFS_MOUNT *const mount = &vfs->mounts.items[i];
-        if (mount->priority != priority || !M_Has(mount, normalized)) {
+        if (mount->priority != priority || !M_Has(vfs, mount, normalized)) {
             continue;
         }
         READER file;
@@ -220,7 +268,7 @@ RESULT Vfs_OpenEach(
             const VFS_MOUNT *const mount = &vfs->mounts.items[i];
             const int64_t priority = mount->priority;
             if (priority > visited && priority < next
-                && M_Has(mount, normalized)) {
+                && M_Has(vfs, mount, normalized)) {
                 next = priority;
             }
         }
@@ -293,6 +341,17 @@ static void M_ListVisit(void *const user, const char *const name)
             VfsNormalize_Path(name, visit->vfs->allocator, &normalized))) {
         return;
     }
+    if (visit->vfs->hidden.count > 0) {
+        char *const path = visit->dir[0] == '\0'
+            ? Str_Dup(normalized)
+            : Str_Format("%s/%s", visit->dir, normalized);
+        const bool hidden = M_IsHidden(visit->vfs, path, visit->priority);
+        Mem_Free(path);
+        if (hidden) {
+            M_FreeText(visit->vfs, normalized);
+            return;
+        }
+    }
     M_LISTED_ARRAY *const listed = visit->listed;
     for (int32_t i = 0; i < listed->count; i++) {
         M_LISTED *const entry = &listed->items[i];
@@ -339,6 +398,7 @@ void Vfs_List(
         }
         M_LIST_VISIT state = {
             .vfs = vfs,
+            .dir = normalized,
             .priority = mount->priority,
             .listed = &listed,
         };

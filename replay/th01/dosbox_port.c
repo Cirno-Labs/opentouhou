@@ -49,9 +49,9 @@ static const DOSBOX_KEY m_Keys[] = {
     { M_memory_leave, 0x37, 0 },
 };
 
-static const char *const m_Private[] = {
-    "REIIDEN.CFG", "REYHIES.DAT", "REYHINO.DAT", "REYHIHA.DAT", "REYHILU.DAT",
-};
+#define M_SAVE(name) name,
+static const char *const m_Private[] = { TH01_SAVES(M_SAVE) };
+#undef M_SAVE
 
 static TH01_DOSBOX m_Th01;
 

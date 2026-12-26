@@ -147,6 +147,10 @@ typedef struct {
     // Gives the game's data files; the first marks its directory inside a
     // disk image, as the native backend mounts it.
     const GAME_DESC *desc;
+    // Lists paths in the game's data that the session hides, such as saves,
+    // so that it starts without the player's, as the native backend does.
+    const char *const *private_paths;
+    size_t private_count;
     // Gives the bot.ini that maps roles to buttons, relative to the
     // checkout.
     const char *bot_ini;
