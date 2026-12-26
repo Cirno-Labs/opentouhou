@@ -7,12 +7,13 @@
 #include <stdint.h>
 
 // Edits the ANM files of th06 to th10 as the anm/<name>.toml files of
-// translations say (docs/TRANSLATIONS.md): sprite rectangles, script
-// instructions, and the size and picture of each entry's image.
+// translations say (docs/TRANSLATIONS.md): sprites, script instructions,
+// and the size, picture and pieces of each entry's image.
 
 typedef struct TRANSLATOR_ANM TRANSLATOR_ANM;
 
-// Opens the picture at path, a game file, into *out.
+// Opens the picture at path, a game file as the game would open it, into
+// *out.
 typedef RESULT (*TRANSLATOR_ANM_OPEN_PICTURE)(
     void *user, const char *path, IMAGE *out);
 

@@ -291,3 +291,23 @@ void AnmImage_Paint(const ANM_IMAGE *const image, const IMAGE *const picture)
             image, picture, (M_RECT) { 0, 0, image->width, image->height });
     }
 }
+
+void AnmImage_Paste(
+    const ANM_IMAGE *const image, const IMAGE *const picture, const int32_t x,
+    const int32_t y)
+{
+    const int32_t size = M_GetPixelSize(image->format);
+    const int32_t right = MIN(x + picture->width, image->width);
+    const int32_t bottom = MIN(y + picture->height, image->height);
+    for (int32_t to_y = MAX(y, 0); to_y < bottom && size != 0; to_y++) {
+        for (int32_t to_x = MAX(x, 0); to_x < right; to_x++) {
+            const size_t from = (size_t)(to_y - y) * (size_t)picture->width
+                + (size_t)(to_x - x);
+            const size_t to =
+                (size_t)to_y * (size_t)image->width + (size_t)to_x;
+            const uint32_t pixel =
+                M_Convert(&picture->pixels[from * 4], image->format);
+            M_WritePixel(&image->pixels[to * (size_t)size], size, pixel);
+        }
+    }
+}

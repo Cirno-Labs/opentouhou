@@ -72,6 +72,88 @@ static RESULT M_Store(
     return OK;
 }
 
+static int32_t M_PixelSize(const ANM_TEXTURE_FORMAT format)
+{
+    switch (format) {
+    case ANM_TEXTURE_RGBA8:
+        return 4;
+    case ANM_TEXTURE_RGB8:
+        return 3;
+    default:
+        return 2;
+    }
+}
+
+static uint8_t M_Expand(const uint32_t value, const int32_t bits)
+{
+    return (uint8_t)((value << (8 - bits)) | (value >> (bits * 2 - 8)));
+}
+
+static void M_ReadPixel(
+    READER *const reader, const ANM_TEXTURE_FORMAT format, uint8_t *const pixel)
+{
+    uint32_t value;
+    switch (format) {
+    case ANM_TEXTURE_RGBA8:
+    case ANM_TEXTURE_RGB8:
+        pixel[2] = Reader_ReadU8(reader);
+        pixel[1] = Reader_ReadU8(reader);
+        pixel[0] = Reader_ReadU8(reader);
+        pixel[3] = format == ANM_TEXTURE_RGBA8 ? Reader_ReadU8(reader) : 255;
+        break;
+    case ANM_TEXTURE_A1R5G5B5:
+        value = Reader_ReadU16(reader);
+        pixel[0] = M_Expand(value >> 10 & 0x1f, 5);
+        pixel[1] = M_Expand(value >> 5 & 0x1f, 5);
+        pixel[2] = M_Expand(value & 0x1f, 5);
+        pixel[3] = (uint8_t)((value >> 15) * 255);
+        break;
+    case ANM_TEXTURE_R5G6B5:
+        value = Reader_ReadU16(reader);
+        pixel[0] = M_Expand(value >> 11, 5);
+        pixel[1] = M_Expand(value >> 5 & 0x3f, 6);
+        pixel[2] = M_Expand(value & 0x1f, 5);
+        pixel[3] = 255;
+        break;
+    default:
+        value = Reader_ReadU16(reader);
+        pixel[0] = (uint8_t)((value >> 8 & 0xf) * 17);
+        pixel[1] = (uint8_t)((value >> 4 & 0xf) * 17);
+        pixel[2] = (uint8_t)((value & 0xf) * 17);
+        pixel[3] = (uint8_t)((value >> 12) * 17);
+        break;
+    }
+}
+
+static RESULT M_CreateTextureFromImage(
+    const int32_t slot, READER *const reader, const ANM_TEXTURE_FORMAT format)
+{
+    ASSERT(slot >= 0 && slot < ANM_TEXTURE_COUNT);
+    Reader_Skip(reader, 6);
+    const ANM_TEXTURE_FORMAT source =
+        (ANM_TEXTURE_FORMAT)Reader_ReadI16(reader);
+    const int32_t width = Reader_ReadI16(reader);
+    const int32_t height = Reader_ReadI16(reader);
+    Reader_Skip(reader, 4);
+    MUST(Reader_Result(reader));
+    FAIL_IF(
+        source < ANM_TEXTURE_RGBA8 || source > ANM_TEXTURE_A4R4G4B4,
+        "ANM image format %d is not supported", source);
+    FAIL_IF(width <= 0 || height <= 0, "Invalid ANM image dimensions");
+    FAIL_IF(
+        (uint64_t)width * (uint64_t)height * (uint64_t)M_PixelSize(source)
+            > Reader_Remaining(reader),
+        "ANM image pixels run past the file");
+    IMAGE image = Image_Create(width, height, &g_HeapAllocator);
+    for (int64_t i = 0; i < (int64_t)width * height; i++) {
+        M_ReadPixel(reader, source, &image.pixels[i * 4]);
+    }
+    M_Quantize(&image, source);
+    M_Quantize(&image, format);
+    return M_Store(
+        slot, &image, format == ANM_TEXTURE_DEFAULT ? source : format);
+}
+
 RESULT Anm_LoadTexture(
     const int32_t slot, const char *const path, const ANM_TEXTURE_FORMAT format,
     const uint32_t color_key)
@@ -190,7 +272,19 @@ RESULT Anm_ReadTexture(READER *const reader, const int32_t slot)
     const uint32_t name_offset = Reader_ReadU32(reader);
     Reader_Skip(reader, 4);
     const uint32_t alpha_offset = Reader_ReadU32(reader);
+    Reader_Skip(reader, 8);
+    // th06's own files embed no image; an edited one may, in place of
+    // the image's files.
+    const uint32_t image_offset = Reader_ReadU32(reader);
+    const bool has_image = Reader_ReadU8(reader) != 0;
     MUST(Reader_Result(reader));
+    if (image_offset != 0 && has_image) {
+        FAIL_IF(
+            image_offset >= Reader_Size(reader),
+            "ANM image is outside the file");
+        Reader_Seek(reader, image_offset);
+        return M_CreateTextureFromImage(slot, reader, format);
+    }
     if (name_offset == 0) {
         return OK;
     }
