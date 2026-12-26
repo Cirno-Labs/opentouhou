@@ -79,7 +79,7 @@ static RESULT M_MeasureRow(
     MUST(Font_SetSizeRounded(m_Font, (float)font_height * 2.0f, &offset_y));
     const TEXT_STYLE style = M_Style();
     int32_t height;
-    MUST(Text_MeasureMarkup(m_Font, text, &style, width, &height));
+    MUST(Text_MeasureMarkup(m_Font, text, &style, nullptr, width, &height));
     return OK;
 }
 
@@ -199,7 +199,8 @@ RESULT Anm_RenderTextToTextureIndex(
     MUST(Font_SetSizeRounded(m_Font, (float)height * 2.0f, &offset_y));
     const TEXT_STYLE style = M_Style();
     IMAGE glyphs;
-    MUST(Text_RenderMarkup(m_Font, text, &style, &g_HeapAllocator, &glyphs));
+    MUST(Text_RenderMarkup(
+        m_Font, text, &style, nullptr, &g_HeapAllocator, &glyphs));
     IMAGE surface = Image_Create(surface_width, 64, &g_HeapAllocator);
     if (shadow != UINT32_MAX) {
         Text_StampGdi(

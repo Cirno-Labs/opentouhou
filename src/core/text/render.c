@@ -10,7 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define M_MAX_PARAMS 3
+#define M_MAX_PARAMS 16
 #define M_NOTE_START '\x14'
 
 static void M_SetFace(const FONT *const font, const uint32_t face)
@@ -116,6 +116,13 @@ typedef struct {
 } M_PARAM;
 
 typedef struct {
+    TEXT_TABS *tabs;
+    int32_t pen;
+    int32_t tab;
+    bool last;
+} M_LINE;
+
+typedef struct {
     M_PIECES pieces;
     int32_t width;
     int32_t height;
@@ -183,10 +190,70 @@ static RESULT M_MeasurePiece(
     return OK;
 }
 
+static RESULT M_FindColumnEnd(
+    const FONT *const font, const TEXT_STYLE *const style,
+    M_LAYOUT *const layout, const M_PARAM *const params, const int32_t count,
+    const M_PIECE *const piece, const M_LINE *const line, int32_t *const end)
+{
+    const int32_t pen = line->pen;
+    const TEXT_TABS *const tabs = line->tabs;
+    const int32_t stops = tabs != nullptr ? tabs->count : 0;
+    *end = pen + piece->width;
+    if (count > 2 && params[2].size > 0) {
+        M_PIECE column = {
+            .text = params[2].start,
+            .size = params[2].size,
+            .face = piece->face,
+        };
+        MUST(M_MeasurePiece(font, style, layout, &column));
+        *end = pen + column.width;
+    } else if (count > 2) {
+        if (style->line_width > 0) {
+            *end = style->line_width;
+        }
+    } else if (line->tab < stops) {
+        *end = tabs->stops[line->tab];
+    } else if (stops > 0 && line->last && style->line_width > 0) {
+        *end = style->line_width;
+    }
+    return OK;
+}
+
+static RESULT M_SetTabStop(
+    const FONT *const font, const TEXT_STYLE *const style,
+    M_LAYOUT *const layout, const M_PARAM *const params, const int32_t count,
+    const M_PIECE *const piece, const M_LINE *const line, int32_t *const end)
+{
+    int32_t widest = piece->width;
+    for (int32_t i = 2; i < count; i++) {
+        M_PIECE column = {
+            .text = params[i].start,
+            .size = params[i].size,
+            .face = piece->face,
+        };
+        MUST(M_MeasurePiece(font, style, layout, &column));
+        if (column.width > widest) {
+            widest = column.width;
+        }
+    }
+    *end = line->pen + widest;
+    TEXT_TABS *const tabs = line->tabs;
+    if (tabs != nullptr && line->tab < TEXT_TAB_STOP_COUNT) {
+        while (tabs->count < line->tab) {
+            tabs->stops[tabs->count++] = 0;
+        }
+        tabs->stops[line->tab] = *end;
+        if (tabs->count <= line->tab) {
+            tabs->count = line->tab + 1;
+        }
+    }
+    return OK;
+}
+
 static RESULT M_PlaceCommand(
     const FONT *const font, const TEXT_STYLE *const style,
     M_LAYOUT *const layout, const M_PARAM *const params, const int32_t count,
-    int32_t *const pen)
+    M_LINE *const line)
 {
     M_PIECE piece = {
         .text = params[1].start,
@@ -195,25 +262,21 @@ static RESULT M_PlaceCommand(
         .draw = true,
     };
     MUST(M_MeasurePiece(font, style, layout, &piece));
-    int32_t column_end = *pen + piece.width;
-    if (count > 2 && params[2].size > 0) {
-        M_PIECE column = {
-            .text = params[2].start,
-            .size = params[2].size,
-            .face = piece.face,
-        };
-        MUST(M_MeasurePiece(font, style, layout, &column));
-        column_end = *pen + column.width;
-    } else if (count > 2 && style->line_width > 0) {
-        column_end = style->line_width;
-    }
-    int32_t x = *pen;
+    int32_t column_end;
+    MUST(M_FindColumnEnd(
+        font, style, layout, params, count, &piece, line, &column_end));
+    int32_t x = line->pen;
     bool aligned = false;
     for (size_t i = 0; i < params[0].size; i++) {
         switch (params[0].start[i]) {
         case 's':
             column_end = x;
             piece.draw = false;
+            aligned = true;
+            break;
+        case 't':
+            MUST(M_SetTabStop(
+                font, style, layout, params, count, &piece, line, &column_end));
             aligned = true;
             break;
         case 'l':
@@ -233,20 +296,22 @@ static RESULT M_PlaceCommand(
     }
     piece.x = x;
     Array_Append(&layout->pieces, piece);
-    *pen = x + (aligned ? column_end - x : piece.width);
+    line->pen = x + (aligned ? column_end - x : piece.width);
+    line->tab += aligned;
     return OK;
 }
 
 static RESULT M_Layout(
     const FONT *const font, const char *const text,
-    const TEXT_STYLE *const style, M_LAYOUT *const layout)
+    const TEXT_STYLE *const style, TEXT_TABS *const tabs,
+    M_LAYOUT *const layout)
 {
     *layout = (M_LAYOUT) {};
     Array_Create(&layout->pieces, &g_HeapAllocator);
     FAIL_IF(text == nullptr || style == nullptr, "Invalid text or style");
     const char *const note = strchr(text, M_NOTE_START);
     const size_t size = note != nullptr ? (size_t)(note - text) : strlen(text);
-    int32_t pen = 0;
+    M_LINE line = { .tabs = tabs };
     size_t i = 0;
     const char *run_start = nullptr;
     int32_t run_pen = 0;
@@ -260,7 +325,8 @@ static RESULT M_Layout(
         if (matched > 0) {
             run_start = nullptr;
             run_piece = -1;
-            MUST(M_PlaceCommand(font, style, layout, params, count, &pen));
+            line.last = i + matched >= size;
+            MUST(M_PlaceCommand(font, style, layout, params, count, &line));
             i += matched;
             continue;
         }
@@ -269,7 +335,7 @@ static RESULT M_Layout(
             next != nullptr ? (size_t)(next - text) - i : size - i;
         if (run_start == nullptr) {
             run_start = text + i;
-            run_pen = pen;
+            run_pen = line.pen;
         }
         i += run;
         M_PIECE piece = {
@@ -283,12 +349,12 @@ static RESULT M_Layout(
             run_piece = layout->pieces.count;
             Array_Append(&layout->pieces, piece);
         }
-        pen = run_pen + piece.width;
+        line.pen = run_pen + piece.width;
     }
     layout->plain = note == nullptr && layout->pieces.count == 1
         && layout->pieces.items[0].text == text
         && layout->pieces.items[0].size == size;
-    int32_t right = pen;
+    int32_t right = line.pen;
     for (int32_t j = 0; j < layout->pieces.count; j++) {
         const M_PIECE *const piece = &layout->pieces.items[j];
         if (piece->draw && piece->x + piece->width > right) {
@@ -417,12 +483,13 @@ RESULT Text_Render(
 
 RESULT Text_MeasureMarkup(
     const FONT *const font, const char *const text,
-    const TEXT_STYLE *const style, int32_t *const width, int32_t *const height)
+    const TEXT_STYLE *const style, TEXT_TABS *const tabs, int32_t *const width,
+    int32_t *const height)
 {
     *width = 0;
     *height = 0;
     M_LAYOUT layout;
-    RESULT result = M_Layout(font, text, style, &layout);
+    RESULT result = M_Layout(font, text, style, tabs, &layout);
     if (IS_OK(result)) {
         result = layout.plain //
             ? Text_Measure(font, text, style, width, height)
@@ -434,13 +501,13 @@ RESULT Text_MeasureMarkup(
 
 RESULT Text_RenderMarkup(
     const FONT *const font, const char *const text,
-    const TEXT_STYLE *const style, const ALLOCATOR *const allocator,
-    IMAGE *const out)
+    const TEXT_STYLE *const style, TEXT_TABS *const tabs,
+    const ALLOCATOR *const allocator, IMAGE *const out)
 {
     *out = (IMAGE) {};
     FAIL_IF(allocator == nullptr, "Missing text image allocator");
     M_LAYOUT layout;
-    RESULT result = M_Layout(font, text, style, &layout);
+    RESULT result = M_Layout(font, text, style, tabs, &layout);
     int32_t width = 0;
     int32_t height = 0;
     if (IS_OK(result) && layout.plain) {

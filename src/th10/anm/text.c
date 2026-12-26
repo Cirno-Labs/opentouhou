@@ -28,6 +28,9 @@ typedef enum {
 } M_ALIGN;
 
 static FONT *m_Font;
+// The tab stops of the layout markup, which the English endings set in
+// their first lines and which hold for the whole process.
+static TEXT_TABS m_Tabs;
 
 static GFX_COLOR M_Color(const uint32_t color, const uint8_t alpha)
 {
@@ -156,7 +159,8 @@ static RESULT M_Draw(
     // An empty markup column reaches the surface's edge.
     style.line_width = M_SURFACE_WIDTH;
     IMAGE glyphs;
-    MUST(Text_RenderMarkup(m_Font, text, &style, &g_HeapAllocator, &glyphs));
+    MUST(Text_RenderMarkup(
+        m_Font, text, &style, &m_Tabs, &g_HeapAllocator, &glyphs));
     IMAGE surface =
         Image_Create(M_SURFACE_WIDTH, M_SURFACE_HEIGHT, &g_HeapAllocator);
     M_Fill(&surface, plain ? M_FillColor(color) : M_Color(0, 0));
@@ -216,7 +220,7 @@ static uint32_t M_MeasureWidth(const char *const text, const int32_t height)
     int32_t width = 0;
     int32_t tall = 0;
     if (!Result_Ignore(
-            Text_MeasureMarkup(m_Font, text, &style, &width, &tall))) {
+            Text_MeasureMarkup(m_Font, text, &style, &m_Tabs, &width, &tall))) {
         return 0;
     }
     return (uint32_t)(width / 2);
@@ -279,6 +283,7 @@ void Anm_ShutdownText(void)
 {
     Font_Close(m_Font);
     m_Font = nullptr;
+    memset(&m_Tabs, 0, sizeof(m_Tabs));
     Font_Shutdown();
 }
 
