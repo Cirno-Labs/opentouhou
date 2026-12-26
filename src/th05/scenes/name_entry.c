@@ -22,11 +22,8 @@ typedef enum {
     NAME_ENTRY_START,
     NAME_ENTRY_FADE_IN,
     NAME_ENTRY_EDIT,
-    // A chosen glyph waits for the previous ball at its name position.
     NAME_ENTRY_SPAWN_WAIT,
-    // Every ball flies straight home before the save.
     NAME_ENTRY_COMMIT,
-    // input_wait_for_change(0).
     NAME_ENTRY_KEY,
     NAME_ENTRY_FADE_OUT,
     NAME_ENTRY_COMPLETE,
@@ -35,14 +32,12 @@ typedef enum {
 typedef enum {
     BALL_FREE,
     BALL_CLOUD,
-    // Writes the glyph into the name on arrival.
     BALL_FLOAT,
     BALL_SPLASH,
     BALL_DONE,
     BALL_REMOVE,
 } BALL_PHASE;
 
-// A glyph on its way to the name, in Q12.4 screen coordinates.
 typedef struct {
     BALL_PHASE phase;
     uint8_t glyph;
@@ -62,8 +57,6 @@ typedef struct {
 #define M_END 0xd5
 #define M_CLOUD_SIZE 32
 #define M_BALL_SIZE 16
-// Cels of MAINE's one super pattern list: SCNUM's twenty digits, then
-// SCTM0's four clouds and four splashes, then SCTM1's four balls.
 #define M_CLOUD_CEL 20
 #define M_SPLASH_CEL 24
 #define M_BALL_CEL 28
@@ -87,7 +80,6 @@ static struct {
     INPUT_KEY_WAIT key;
     BALL balls[HIGH_SCORE_NAME_LENGTH];
     uint16_t input_lock;
-    // The keys of the press whose glyph waits in NAME_ENTRY_SPAWN_WAIT.
     uint16_t pending_keys;
     int16_t column;
     int16_t row;
@@ -95,16 +87,12 @@ static struct {
     uint8_t place;
     uint8_t rank;
     uint8_t repeat;
-    // The page the next flip shows.
     uint8_t page;
     bool flip;
-    // The commit's frame with every ball home has run.
     bool committed;
     bool failed;
 } m_NameEntry;
 
-// Finds the top left of a place's name in a character's quarter of the
-// screen; the first place has 8 more pixels below it.
 static void M_Origin(
     const CHARACTER character, const uint8_t place, int16_t *const x,
     int16_t *const y)
@@ -173,8 +161,6 @@ static RESULT M_Table(const CHARACTER character)
     return OK;
 }
 
-// Restores the edited name's field from the snapshot and draws the name,
-// the cursor's glyph and the frame around the row.
 static RESULT M_Name(void)
 {
     const HIGH_SCORE_LIST *const list = &g_HighScores->first;
@@ -218,9 +204,6 @@ static void M_Cel(const int16_t left, const int16_t top, const int cel)
     }
 }
 
-// Turns a floating ball toward its target: straight onto it within 2
-// units, by 1 within 16 while speeding up, else by a sixteenth of the
-// difference while slowing down.
 static void M_Steer(BALL *const ball)
 {
     const int16_t dy = (int16_t)(ball->target.y - ball->position.y);
@@ -246,8 +229,6 @@ static void M_Steer(BALL *const ball)
     }
 }
 
-// Moves a floating ball, bouncing off the screen edges, and returns its
-// cel's top left.
 static void M_Float(
     BALL *const ball, const uint8_t index, int16_t *const left,
     int16_t *const top)
@@ -289,8 +270,6 @@ static void M_Float(
     }
 }
 
-// Erases every ball from the snapshot, redraws the name, then moves and
-// draws the balls.
 static RESULT M_Balls(void)
 {
     for (size_t i = 0; i < HIGH_SCORE_NAME_LENGTH; i++) {
@@ -333,7 +312,6 @@ static RESULT M_Balls(void)
                 top = (int16_t)(ball->position.y / 16 - M_CLOUD_SIZE / 2);
                 break;
             }
-            // The ball starts moving on this frame, keeping its count.
             ball->phase = BALL_FLOAT;
             [[fallthrough]];
         case BALL_FLOAT:
@@ -357,8 +335,6 @@ static RESULT M_Balls(void)
     return OK;
 }
 
-// Ends a frame: updates the effects and the balls, then waits a frame
-// before the pages flip.
 static RESULT M_Frame(void)
 {
     Audio_UpdateEffects();
@@ -384,8 +360,6 @@ static void M_Alphabet(const uint16_t attribute)
         m_Alphabet[row * M_COLUMNS + column], attribute);
 }
 
-// Sends the ball at a name position away, as do Backspace and the left
-// arrow for the cursor's ball and the one before it.
 static void M_Remove(const uint8_t index)
 {
     if (m_NameEntry.balls[index].phase != BALL_FREE) {
@@ -405,8 +379,6 @@ static void M_Back(void)
     Audio_PlayEffect(AUDIO_EFFECT_HIT);
 }
 
-// Starts the chosen glyph's ball as a cloud over its key, aimed at random,
-// once the previous ball at the cursor is gone.
 static void M_Spawn(void)
 {
     BALL *const ball = &m_NameEntry.balls[m_NameEntry.name_cursor];
@@ -430,8 +402,6 @@ static void M_Spawn(void)
     ball->target.y = (int16_t)(y * 16 + 8 * 16);
 }
 
-// Moves the cursor after a glyph; the last position jumps the keyboard
-// cursor to End.
 static void M_AfterSpawn(void)
 {
     if (m_NameEntry.name_cursor == HIGH_SCORE_NAME_LENGTH - 1) {
@@ -445,7 +415,6 @@ static void M_AfterSpawn(void)
     }
 }
 
-// Sends every ball still on its way straight home at speed 6.
 static void M_Commit(void)
 {
     Audio_PlayEffect(AUDIO_EFFECT_ITEM);
@@ -465,7 +434,6 @@ static void M_Commit(void)
     m_NameEntry.phase = NAME_ENTRY_COMMIT;
 }
 
-// Handles Bomb and Cancel after a press, then latches its keys.
 static void M_Finish(const uint16_t keys)
 {
     if ((keys & GAME_KEY_BOMB) != 0) {
@@ -507,8 +475,6 @@ static void M_Move(const uint16_t keys)
     Audio_PlayEffect(AUDIO_EFFECT_SHOT);
 }
 
-// Handles a press of Shot or OK on the keyboard; returns false when the
-// press ends the edit or waits for a ball.
 static bool M_Choose(const uint16_t keys)
 {
     const int16_t index = m_NameEntry.row * M_COLUMNS + m_NameEntry.column;
@@ -582,7 +548,6 @@ static RESULT M_SpawnWait(void)
     return M_Frame();
 }
 
-// Clears the text and fades out.
 static void M_Release(void)
 {
     Text_Clear(0);
@@ -590,8 +555,6 @@ static void M_Release(void)
     m_NameEntry.phase = NAME_ENTRY_FADE_OUT;
 }
 
-// Counts the balls before each frame and ends after a frame that began
-// with none.
 static RESULT M_CommitStep(void)
 {
     if (m_NameEntry.committed) {
@@ -652,7 +615,6 @@ static RESULT M_Start(void)
     return OK;
 }
 
-// Draws the name on both pages and the keyboard, then starts the edit.
 static RESULT M_Open(const INPUT_SAMPLE *const sample)
 {
     MUST(M_Name());

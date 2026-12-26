@@ -11,7 +11,6 @@
 
 #include <string.h>
 
-// The stage whose scroll the bomb never stops or resumes.
 #define FIXED_STAGE 5
 
 static struct {
@@ -51,9 +50,6 @@ static RESULT M_Load(
     return OK;
 }
 
-// Lowers the dream gauge by one, down to 1, on every second frame while
-// the boss fills its HP or without a boss, and on every fourth otherwise;
-// redraws it either way.
 static void M_DecayDream(const uint8_t boss_phase)
 {
     const uint8_t frame = m_Bomb.view.frame;
@@ -129,6 +125,7 @@ uint8_t Bomb_Start(void)
     return m_Bomb.strategy->invincibility;
 }
 
+// The bombs keep the original's drawing faults.
 BOMB_FRAME_RESULT Bomb_UpdateAndDraw(
     const uint16_t stage_frame, const uint16_t scroll_line,
     const MATH16_VECTOR player, const uint8_t boss_phase)

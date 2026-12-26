@@ -5,13 +5,6 @@
 
 #include "pc98/zun/random.h"
 
-// The Stage 1 midboss: it waits out the HP fill at its spawn point, then
-// orbits it ever wider as it loses HP, firing pellet spreads and blue
-// balls. Keeps the original's quirks: its two approach phases only test
-// shots for sound and last 64 frames each, the orbit radius takes the HP
-// loss in 16 bits before scaling it, and the spread angle lives in the
-// boss's angle byte.
-
 enum {
     STAGE1_HP = 1000,
     STAGE1_SPRITE = 204,
@@ -57,7 +50,6 @@ static void M_Pattern(
     BulletPool_Add(input->player, false, false, player_hit);
 }
 
-// Orbits the spawn point at the radius in velocity.x.
 static void M_Orbit(MIDBOSS_ACTOR *const actor)
 {
     actor->previous = actor->current;

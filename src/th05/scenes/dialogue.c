@@ -18,11 +18,6 @@
 
 #include <string.h>
 
-// Runs a TX2 script as the original's dialog_animate: the boxes fade in
-// over three 12-frame steps, faces come after two frames, each character
-// waits two frames unless a key is held, and a box's end waits for a key
-// to be released and pressed again, without a timeout.
-
 typedef enum {
     DIALOGUE_IDLE,
     DIALOGUE_BOX_WAIT,
@@ -31,13 +26,11 @@ typedef enum {
     DIALOGUE_FACE_DRAW,
     DIALOGUE_TEXT_WAIT,
     DIALOGUE_FADING,
-    // input_wait_for_change(0).
     DIALOGUE_KEY_WAIT,
     DIALOGUE_POST_WAIT,
     DIALOGUE_DONE,
 } DIALOGUE_PHASE;
 
-// Text cells of each side's box and pixels of its face: player, boss.
 static const uint8_t m_TextLeft[2] = { 20, 6 };
 static const uint8_t m_TextTop[2] = { 20, 12 };
 static const int16_t m_FaceLeft[2] = { 32, 288 };
@@ -296,10 +289,6 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-// Starts one dialogue call on the displayed page; a new stage's script
-// starts from its beginning, the same one resumes after its last stop.
-// Stage 4's survivor replaces the stage's script with hers, as the
-// original's load of _DM08.TX2 or _DM09.TX2 does.
 static void M_Start(void)
 {
     const SESSION *const session = g_Session;

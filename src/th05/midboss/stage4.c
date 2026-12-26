@@ -7,15 +7,6 @@
 
 #include <string.h>
 
-// The Stage 4 midboss: it descends for 192 frames without taking damage,
-// then runs sixteen patterns in turn, random clouds, spiral rings and
-// sweeping aimed stacks, each charged at frame 16, fired from frame 48 to
-// 80 and ended at 96, with a vanish between them that flickers out, jumps
-// to a random spot in 64..320 x 64..96 and flickers back in. Keeps the
-// original's quirks: the entrance tests shots only for their sound, the
-// midboss cannot be hurt and draws white from the vanish's first frame to
-// its last, and after the sixteenth pattern it explodes without a bonus.
-
 enum {
     STAGE4_HP = 1100,
     STAGE4_STILL = 208,
@@ -25,7 +16,6 @@ enum {
     STAGE4_V_BLUE = 116,
 };
 
-// The patterns in the original's order; the vanish runs between the others.
 typedef enum {
     STAGE4_VANISH,
     STAGE4_CLOUDS,
@@ -40,7 +30,6 @@ static struct {
     int16_t center_x;
 } m_Attack;
 
-// Charges at frame 16 with sound 8 and the cast sprite.
 static void M_Charge(
     MIDBOSS_ACTOR *const actor, BULLET_TEMPLATE *const template)
 {
@@ -51,14 +40,12 @@ static void M_Charge(
     actor->sprite = STAGE4_CAST;
 }
 
-// Reports a volley frame: every cadence frames from 48 to 80.
 static bool M_Volley(const MIDBOSS_ACTOR *const actor, const int16_t cadence)
 {
     return actor->phase_frame >= 48 && actor->phase_frame <= 80
         && actor->phase_frame % cadence == 0;
 }
 
-// Ends the pattern at frame 96 and starts the vanish.
 static void M_Finish(MIDBOSS_ACTOR *const actor)
 {
     if (actor->phase_frame >= 96) {
@@ -151,8 +138,6 @@ static void M_Stacks(
     M_Finish(actor);
 }
 
-// Flickers by frame*2 pixels around center_x, to the side the stage
-// frame's parity picks, with the steps above 20 halved.
 static void M_Flicker(
     MIDBOSS_ACTOR *const actor, int16_t frame, const uint16_t stage_frame)
 {
@@ -165,8 +150,6 @@ static void M_Flicker(
         : Math16_Wrap(m_Attack.center_x - offset);
 }
 
-// Vanishes from frame 16 to 47, jumps at 48 and returns by frame 80;
-// reports the return.
 static bool M_Vanish(MIDBOSS_ACTOR *const actor, const uint16_t stage_frame)
 {
     if (actor->phase_frame < 16) {
@@ -196,7 +179,6 @@ static bool M_Vanish(MIDBOSS_ACTOR *const actor, const uint16_t stage_frame)
     return true;
 }
 
-// Runs the pattern or the vanish; reports the sixteenth vanish's end.
 static bool M_Pattern(
     MIDBOSS_ACTOR *const actor, const BOSS_INPUT *const input,
     bool *const player_hit)

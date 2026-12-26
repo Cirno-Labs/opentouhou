@@ -8,14 +8,9 @@
 
 #include <string.h>
 
-// Reimu: six trails of eight stars bounce down the playfield between two
-// white columns, each dropping growing circles. Star positions are screen
-// Q12.4; the heads carry the velocities.
-
 #define TRAILS 6
 #define NODES 8
 
-// The first frame of the stars, and the last one that drops circles.
 #define FIRST_FRAME 32
 #define LAST_CIRCLE_FRAME 112
 
@@ -28,15 +23,11 @@ static STAR m_Stars[TRAILS * NODES];
 
 static const CLIP m_Screen = { 0, 0, 639, 399 };
 
-// Returns node i, reading the stray word pair past the stars.
 static MATH16_VECTOR M_Node(const BOMB_DRAW *const draw, const size_t i)
 {
     return i < TRAILS * NODES ? m_Stars[i].position : draw->stray;
 }
 
-// Places the heads at random and aims them down. Each head is copied into
-// seven nodes as it should be, but from node 7 + 4 * trail down, so the
-// copies overwrite the next trail's nodes and miss the trail's own.
 static void M_InitStars(void)
 {
     for (size_t i = 0; i < TRAILS; i++) {
@@ -62,9 +53,6 @@ static void M_DrawStar(
         position.y / 16, 0, planes, true);
 }
 
-// Shifts each trail by one node, moves its head and bounces it off the
-// columns, wraps it past the bottom and draws every second node. Trail i
-// drops a circle on stage frames i modulo 8 at node 8 * i + 14.
 static void M_UpdateStars(const BOMB_DRAW *const draw)
 {
     if (draw->frame == FIRST_FRAME) {

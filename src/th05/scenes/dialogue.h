@@ -11,6 +11,5 @@ void Dialogue_Begin(const DIALOGUE_ASSETS *assets);
 void Dialogue_End(void);
 
 // Runs the session's stage dialogue up to its next stop, then closes and
-// resumes gameplay. The boss's arrival runs the first part and its
-// departure the next.
+// resumes gameplay.
 extern const SCENE_STRATEGY g_SceneDialogue;

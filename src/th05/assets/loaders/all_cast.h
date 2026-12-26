@@ -21,8 +21,7 @@ typedef struct {
 } ALL_CAST_ASSETS;
 
 // Loads the pictures the roll shows and the glyphs of its credit lines.
-// Fails on a picture other than 640 by 400. The allocator keeps all
-// storage, including partial loads.
+// Fails on a picture other than 640 by 400.
 RESULT AllCastAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     ALL_CAST_ASSETS *out);

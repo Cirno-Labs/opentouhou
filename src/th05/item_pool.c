@@ -16,11 +16,6 @@
 
 #include <string.h>
 
-// Items keep th04's slots, motion and splashes in a 40-slot pool. Point
-// items score by their height against a line that the dream gauge moves
-// down, power items past full power fill the gauge, and collecting an
-// item no longer doubles its points while pulling.
-
 #define ITEM_COUNT 40
 #define ITEM_INVALIDATE_COUNT 32
 #define SPLASH_COUNT 8
@@ -74,7 +69,6 @@ static const uint8_t m_Drops[64] = {
     1, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 0, 3,
 };
 
-// Indexed by the overflow count 1..42 after its increase.
 static const uint16_t m_OverflowScores[OVERFLOW_MAX + 1] = {
     1,   1,   2,   3,   4,    5,    6,    7,    8,    9,    10,
     20,  30,  40,  50,  60,   70,   80,   90,   100,  150,  200,
@@ -82,7 +76,6 @@ static const uint16_t m_OverflowScores[OVERFLOW_MAX + 1] = {
     800, 850, 900, 950, 1000, 1050, 1100, 1200, 1250, 1280,
 };
 
-// Point item values at full dream, by rank.
 static const uint16_t m_FullDreamScores[5] = {
     6000, 10000, 15000, 20000, 40000,
 };

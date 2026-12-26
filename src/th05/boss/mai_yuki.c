@@ -17,28 +17,6 @@
 #include <stddef.h>
 #include <string.h>
 
-// Mai and Yuki, the Stage 4 pair. They share 9000 HP, fly together and
-// fire their own patterns at once: ten first patterns, five with Mai's
-// tracking laser and 21 final ones, skipping ahead when their HP drops
-// below 5500 and 2250. The one that falls first, or Mai when the final
-// patterns run out, explodes; the survivor talks and fights alone through
-// four waves, Yuki with snowballs that only sound when shot, Mai with a
-// laser cycle and snowballs that break and fire back.
-//
-// Keeps the original's quirks: the player touches Mai but never Yuki in
-// the pair fight; Yuki's damage keeps only its low byte; after each of
-// Mai's patterns Yuki charges for one more frame; a phase's HP gate is
-// only tested after its patterns, so a pair that times out its final
-// patterns loses Mai without a bonus; the snowballs share the custom slots
-// byte for byte with the curve bullets, so Yuki's first snow cross without
-// a snow fan before it starts at the last curve bullet's angle, a curve
-// bullet still flying at the takeover reads as a free snowball, freezes
-// with its trail and gives up its slot to the next snowball, and Yuki's
-// snowballs take revenge and HP from bytes no one writes; Yuki's snow fan
-// tunes its template on each of its 32 charge frames; Mai's laser cycle
-// skips ahead in the frame count that times it out after 5000; and the
-// stray node of Reimu's bomb reads the pair flight's directions.
-
 enum {
     MY_PHASE_SETUP = 0,
     MY_PHASE_READY = 1,
@@ -67,7 +45,6 @@ enum {
     MY_CF_ND = BULLET_CLOUD_FORWARDS | BULLET_NO_DECELERATE,
 };
 
-// The solo phases after the survivor's HP fill and entrance.
 enum {
     SOLO_ENTRANCE = 2,
     SOLO_WAVE_1 = 3,
@@ -79,8 +56,6 @@ enum {
     SOLO_WAVE_4 = 9,
 };
 
-// The pair's patterns and the survivors' solo patterns, in the original's
-// order.
 typedef enum {
     MAI_CROSSES,
     MAI_TURNING_FAN,
@@ -131,8 +106,6 @@ typedef struct {
 typedef bool (*MY_PATTERN_FN)(MY_FRAME *frame);
 typedef void (*MY_LASER_FN)(MY_FRAME *frame);
 
-// The pair's pattern banks, picked by the low two bits of the pattern
-// count; Mai's final bank holds four of its eight entries.
 static const uint8_t m_MaiFirst[4] = {
     MAI_CROSSES,
     MAI_SWEEPING_PELLETS,
@@ -168,8 +141,6 @@ static const uint8_t m_YukiFinal[4] = {
     YUKI_SMALL_STACKS,
 };
 
-// The survivors' banks, picked by the parity of the pattern count, or for
-// Yuki's last wave by the count modulo 5.
 static const uint8_t m_YukiWave1[2] = { SOLO_RING_SWEEP, SOLO_RANDOM_SPREADS };
 
 static const uint8_t m_YukiWave2[2] = { SOLO_RANDOM_RINGS, SOLO_SNOW_FAN };
@@ -220,8 +191,6 @@ static void M_Tune(MY_FRAME *const frame)
     frame->bullet = g_BulletPool->template;
 }
 
-// Sets the template's spawn, group, pattern and origin 8 pixels above
-// center.
 static void M_Aimed(
     MY_FRAME *const frame, const uint8_t spawn, const uint8_t group,
     const uint8_t pattern, const MATH16_VECTOR center)
@@ -247,7 +216,6 @@ static uint8_t M_Random(const uint16_t mask)
     return (uint8_t)(Random_RingU16() & mask);
 }
 
-// Gathers a charge around center, frame frames into it.
 static void M_Gather(const MATH16_VECTOR center, const int16_t frame)
 {
     GATHER_TEMPLATE gather = g_BulletPool->gather_template;
@@ -261,8 +229,6 @@ static int16_t M_Frame(const MY_FRAME *const frame)
     return frame->fight->state.phase_frame;
 }
 
-// Flies one of the pair a frame of a 48-frame random flight, as
-// Boss_FlyRandom does but faster and with its own vertical direction.
 static bool M_FlyOne(
     BOSS_STATE *const state, const int16_t frame, uint8_t *const direction)
 {
@@ -307,8 +273,6 @@ static bool M_FlyOne(
     return false;
 }
 
-// Flies both, Mai first, and reports Yuki's flight ending. Their
-// directions are the word that Reimu's last star trail reads.
 static bool M_FlyPair(BOSS_FIGHT *const fight, const int16_t frame)
 {
     BOSS_MAI_YUKI *const my = &fight->mai_yuki;
@@ -320,7 +284,6 @@ static bool M_FlyPair(BOSS_FIGHT *const fight, const int16_t frame)
     return done;
 }
 
-// Runs an explosion at Yuki by moving Mai there for the call.
 static void M_ExplodeYuki(BOSS_FIGHT *const fight, const BOSS_EXPLOSION kind)
 {
     const MATH16_VECTOR mai = fight->state.current;
@@ -333,8 +296,6 @@ static void M_ExplodeYuki(BOSS_FIGHT *const fight, const BOSS_EXPLOSION kind)
     fight->state.current = mai;
 }
 
-// Hits Yuki with the shots within 24 pixels, playing effect on damage,
-// and returns the damage.
 static uint16_t M_HitYuki(
     const MY_FRAME *const frame, const AUDIO_EFFECT effect)
 {
@@ -346,8 +307,6 @@ static uint16_t M_HitYuki(
     }
     return damage;
 }
-
-// Mai's patterns in the pair fight.
 
 static bool M_MaiCrosses(MY_FRAME *const frame)
 {
@@ -419,8 +378,6 @@ static bool M_MaiSmallFan(MY_FRAME *const frame)
     return M_Frame(frame) == 128;
 }
 
-// Aims a laser from frame 48, grows it on 80 and turns it a step towards
-// the player every fourth frame until 144, then every eighth, up to 160.
 static bool M_MaiTrackingLaser(MY_FRAME *const frame)
 {
     const int16_t now = M_Frame(frame);
@@ -452,9 +409,6 @@ static bool M_MaiTrackingLaser(MY_FRAME *const frame)
     return false;
 }
 
-// Four-bullet rings every fourth frame from frame 48 that turn by step,
-// which reverses every 16th frame with a jump of 16..23 back for Mai and
-// forward for Yuki.
 static void M_ReversingRing(
     MY_FRAME *const frame, const MATH16_VECTOR center, const uint8_t pattern,
     uint8_t *const angle, int8_t *const step, const bool mai)
@@ -489,8 +443,6 @@ static bool M_MaiReversingRings(MY_FRAME *const frame)
     return M_Frame(frame) == 256;
 }
 
-// A curve bullet on frames 48 and 96, aimed a quarter turn away from the
-// other one.
 static void M_Curve(
     MY_FRAME *const frame, const MATH16_VECTOR center, const uint8_t color,
     const bool left)
@@ -515,8 +467,6 @@ static bool M_MaiCurves(MY_FRAME *const frame)
     M_Curve(frame, fight->state.current, 9, left);
     return M_Frame(frame) == 128;
 }
-
-// Yuki's patterns in the pair fight, which never end on their own.
 
 static bool M_YukiAimedFan(MY_FRAME *const frame)
 {
@@ -651,8 +601,6 @@ static const MY_PATTERN_FN m_PairPatterns[] = {
     [YUKI_CURVES] = M_YukiCurves,
 };
 
-// Charges each for 48 frames, Mai sounding on frame 32, then runs their
-// patterns until Mai's ends.
 static void M_UpdatePatterns(MY_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -680,8 +628,6 @@ static void M_UpdatePatterns(MY_FRAME *const frame)
     }
 }
 
-// Picks the next patterns after a flight; reports the final patterns
-// running out.
 static bool M_NextPatterns(BOSS_FIGHT *const fight)
 {
     BOSS_STATE *const state = &fight->state;
@@ -703,9 +649,6 @@ static bool M_NextPatterns(BOSS_FIGHT *const fight)
     return false;
 }
 
-// Flies both between patterns, 16 frames after Mai's last one, or 64 for
-// the HP gates' patterns 9 and 14, which clear the bullets and explode on
-// frame 16. Returns 1 when Mai falls to the final patterns running out.
 static uint8_t M_Reposition(BOSS_FIGHT *const fight)
 {
     BOSS_STATE *const state = &fight->state;
@@ -728,7 +671,6 @@ static uint8_t M_Reposition(BOSS_FIGHT *const fight)
     return M_NextPatterns(fight) ? 1 : 0;
 }
 
-// Returns 1 when Mai falls, 2 when Yuki does, 0 otherwise.
 static uint8_t M_HitPair(MY_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -776,7 +718,6 @@ static void M_UpdateCombat(MY_FRAME *const frame)
     }
 }
 
-// The fallen one explodes small on frame 16 and big on 32.
 static void M_ExplodeSmall(BOSS_FIGHT *const fight, BOSS_UPDATE *const out)
 {
     BOSS_STATE *const state = &fight->state;
@@ -835,9 +776,6 @@ static void M_ExplodeBig(MY_FRAME *const frame, uint8_t *const slowdown)
     }
 }
 
-// Hands the fight to the survivor on the first frame, Mai taking Yuki's
-// place when Yuki survives, and stops the frame for her dialogue; reports
-// whether it did.
 static bool M_HandOver(BOSS_FIGHT *const fight, BOSS_UPDATE *const out)
 {
     BOSS_STATE *const state = &fight->state;
@@ -857,7 +795,6 @@ static bool M_HandOver(BOSS_FIGHT *const fight, BOSS_UPDATE *const out)
     return true;
 }
 
-// Ends a pair frame with the curve bullets and the pair's HP bar.
 static void M_EndPairFrame(MY_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -926,8 +863,6 @@ static void M_UpdatePair(
     M_EndPairFrame(frame);
 }
 
-// Finishes the handover frame after the survivor's dialogue: her phases
-// start over with her own HP.
 static void M_EndHandOver(MY_FRAME *const frame)
 {
     BOSS_STATE *const state = &frame->fight->state;
@@ -937,8 +872,6 @@ static void M_EndHandOver(MY_FRAME *const frame)
     state->hp = MY_SURVIVOR_HP;
     M_EndPairFrame(frame);
 }
-
-// The snowballs.
 
 static void M_AddBall(BOSS_FIGHT *const fight)
 {
@@ -969,8 +902,6 @@ static void M_ResetBalls(BOSS_FIGHT *const fight)
     }
 }
 
-// Breaks a snowball: it slows to a quarter, adds 550 points and, with
-// revenge above Y 240, fires the bullet template from where it broke.
 static void M_BreakBall(MY_FRAME *const frame, BOSS_BALL *const ball)
 {
     ball->flag++;
@@ -986,9 +917,6 @@ static void M_BreakBall(MY_FRAME *const frame, BOSS_BALL *const ball)
     Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
 }
 
-// Moves the snowballs, frees those 16 pixels off the playfield, hits the
-// player within 8 pixels and lets shots damage the snow; broken ones decay
-// through four cels, one every fourth frame.
 static void M_UpdateBalls(MY_FRAME *const frame)
 {
     const BOSS_INPUT *const input = frame->input;
@@ -1039,7 +967,6 @@ static void M_UpdateBalls(MY_FRAME *const frame)
     }
 }
 
-// Adds a snowball, then turns the template by delta.
 static void M_AddBallTurn(BOSS_FIGHT *const fight, const uint8_t delta)
 {
     M_AddBall(fight);
@@ -1047,7 +974,6 @@ static void M_AddBallTurn(BOSS_FIGHT *const fight, const uint8_t delta)
         (uint8_t)(fight->balls.template.angle + delta);
 }
 
-// Moves a survivor by a random flight while repeating patterns.
 static void M_Pursue(
     BOSS_FIGHT *const fight, const int16_t frame, const int16_t offset)
 {
@@ -1062,8 +988,6 @@ static bool M_Finish(BOSS_STATE *const state)
     state->mode = 0;
     return true;
 }
-
-// Yuki's solo patterns.
 
 static bool M_SoloRingSweep(MY_FRAME *const frame)
 {
@@ -1267,8 +1191,6 @@ static bool M_SoloVectorStacks(MY_FRAME *const frame)
     return false;
 }
 
-// Accelerating random bullets every fourth frame, under random flights
-// from frame 128.
 static void M_SoloSpeedup(MY_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -1296,9 +1218,6 @@ static void M_SoloSpeedup(MY_FRAME *const frame)
     }
 }
 
-// Mai's solo patterns.
-
-// Eight two-bullet spreads every 16 frames, each wider and faster.
 static void M_WideningFans(MY_FRAME *const frame)
 {
     frame->bullet.spread_delta = 12;
@@ -1311,7 +1230,6 @@ static void M_WideningFans(MY_FRAME *const frame)
     Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
 }
 
-// Ends a pattern at end, or pursues from the third on.
 static bool M_EndOrPursue(
     BOSS_FIGHT *const fight, const int16_t now, const int16_t end)
 {
@@ -1380,7 +1298,6 @@ static bool M_SoloTurningStacks(MY_FRAME *const frame)
     return M_EndOrPursue(fight, now, 192);
 }
 
-// Sets the snowball template for Mai's breakable snow.
 static void M_Snow(
     BOSS_FIGHT *const fight, const uint8_t speed, const int16_t hp)
 {
@@ -1562,10 +1479,6 @@ static const MY_PATTERN_FN m_SoloPatterns[] = {
     [SOLO_LASER_BOUNCE] = M_SoloLaserBounce,
 };
 
-// The patterns that Mai's laser cycle fires from its second turn on,
-// each from its own frame 0 to 128 of the 256.
-
-// Sets a cloud template for a laser cycle pattern.
 static void M_CycleTemplate(
     MY_FRAME *const frame, const uint8_t group, const uint8_t spread)
 {
@@ -1624,9 +1537,6 @@ static void M_LaserSnow(MY_FRAME *const frame, const int16_t cycle)
     }
 }
 
-// rank + 5 lasers around Mai that turn ever faster, slow, grow, flip
-// direction and shrink every 256 frames, under a pattern from frame 288
-// and random flights from 544.
 static void M_LaserCycle(MY_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -1712,10 +1622,6 @@ static void M_LaserCycle(MY_FRAME *const frame)
     }
 }
 
-// The survivor's shared phases.
-
-// A survivor's HP, its end in the first wave, sprites, snowball and
-// defeat bonus.
 typedef struct {
     int16_t hp;
     int16_t end_hp;
@@ -1738,8 +1644,6 @@ static const SOLO_SHAPE *M_Shape(const BOSS_FIGHT *const fight)
     return fight->mai_yuki.survivor == BOSS_SURVIVOR_MAI ? &m_Mai : &m_Yuki;
 }
 
-// Fills the survivor's HP over 64 frames, waits 64 more, then flies to the
-// center and reports arriving there with her attack sprites.
 static bool M_SoloEntrance(MY_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -1792,9 +1696,6 @@ static bool M_SoloEntrance(MY_FRAME *const frame)
     return true;
 }
 
-// Runs a wave: a solo pattern, then a reposition that counts it and picks
-// the next from bank by the count's parity, until limit. Returns whether
-// the wave ends, by count or by HP, adding the bonus on the latter.
 static bool M_SoloWave(
     MY_FRAME *const frame, const bool reposition, const uint8_t limit,
     const uint8_t bank[2])
@@ -1821,15 +1722,12 @@ static bool M_SoloWave(
     return true;
 }
 
-// Flies to x, y while shots hit; reports arriving.
 static bool M_SoloApproach(MY_FRAME *const frame, const int16_t y)
 {
     Boss_Hit(frame->fight, frame->input, frame->player_hit);
     return Boss_FlyTowards(frame->fight, (MATH16_VECTOR) { 192 * 16, y });
 }
 
-// Explodes the survivor and clears her snowballs; bonus says whether she
-// fell to shots.
 static void M_SoloDefeat(BOSS_FIGHT *const fight, const bool bonus)
 {
     BOSS_STATE *const state = &fight->state;
@@ -2103,8 +2001,6 @@ static RESULT M_DrawBackground(
     return Boss_DrawOpaqueBackground(fight, 96, 72, 1, 9, tiles);
 }
 
-// Draws one of the pair, animating the fire sprite and flashing white on
-// damage.
 static RESULT M_DrawOne(
     const BFNT_PATTERN_IMAGE patterns[256], const int16_t left,
     const int16_t top, uint16_t pattern, const uint8_t damage,
@@ -2185,7 +2081,6 @@ static RESULT M_DrawForeground(
     return OK;
 }
 
-// Draws the live snowballs, unscrolled, damaged snow in its white cels.
 static RESULT M_DrawBalls(
     BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256])
 {
@@ -2231,8 +2126,6 @@ static RESULT M_DrawCustom(
     return OK;
 }
 
-// Fills the 56 rows above and below the 256-pixel backdrop and the 64
-// columns on its sides in color.
 static void M_FillBackdrop(const uint8_t color)
 {
     const CLIP screen = { 0, 0, 639, 399 };

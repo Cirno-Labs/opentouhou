@@ -14,8 +14,6 @@
 
 #include <string.h>
 
-// What each stage's setup gives its midboss: the strategy, the start
-// frame, position, velocity, HP and sprite.
 typedef struct {
     const MIDBOSS_STRATEGY *strategy;
     uint16_t frame;
@@ -254,9 +252,6 @@ RESULT Midboss_DrawPattern(
     FAIL_IF(pattern >= 256, "Unowned midboss pattern %u", pattern);
     const BFNT_PATTERN_IMAGE image = patterns[pattern];
     if (image.bank == nullptr) {
-        // Stage 1's midboss puts patterns 208 to 215, which only later
-        // stages register; master.lib puts nothing for a pattern without
-        // a size.
         return OK;
     }
     FAIL_IF(

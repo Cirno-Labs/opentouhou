@@ -43,8 +43,7 @@ typedef enum {
     BOSS_TILES_ALL,
 } BOSS_TILES;
 
-// The shapes of the small explosion; the big one is always a circle. A
-// third small explosion overwrites the second, as in the original.
+// The shapes of the small explosion; the big one is always a circle.
 typedef enum {
     BOSS_EXPLOSION_NONE = -1,
     BOSS_EXPLOSION_CIRCLE,
@@ -116,10 +115,7 @@ typedef struct {
 } BOSS_LOUISE;
 
 // One of Alice's two puppets: flag 0 is absent, 1 active, and from 2 on
-// it counts the frames of its explosion. The angle and radius place it on
-// its entrance spiral, and the radius later sizes its beam charge circle.
-// It flies from current to target, then runs its pattern, whose frame
-// pattern_frame counts.
+// it counts the frames of its explosion.
 typedef struct {
     uint8_t flag;
     uint8_t angle;
@@ -147,12 +143,10 @@ typedef struct {
     uint8_t charge_angle;
 } BOSS_ALICE;
 
-// One of Mai's or Yuki's snowballs: flag 0 is free, 1 flying and 2
-// decaying. The sprite is the first of four animation cels; snowballs from
-// global pattern 212 take damage, the others only sound. A nonzero revenge
-// fires back when broken, damaged is nonzero once hit. Laid out as the
-// original's 26-byte custom slot, so a ball reads the bytes that a curve
-// bullet head left in its slot.
+// One of Mai's or Yuki's snowballs, laid out as the original's 26-byte
+// custom slot, so a ball reads the bytes that a curve bullet head left in
+// its slot. flag is 0 when free, 1 flying and 2 decaying. Snowballs from
+// global pattern 212 take damage, the others only sound.
 typedef struct {
     uint8_t flag;
     uint8_t angle;
@@ -207,12 +201,7 @@ typedef enum {
     BOSS_CUSTOM_BALLS,
 } BOSS_CUSTOM_KIND;
 
-// Mai's and Yuki's state: their patterns in the pair fight and the
-// survivor's solo pattern, the survivor, whether her dialogue holds the
-// handover frame, the custom bullets that are drawn, and the pair flight's next
-// vertical direction for each, 0 any, 1 up and 2 down. The angles and steps
-// belong to the patterns that name them; the lasers are those of Mai's solo
-// laser cycle, which turn by laser_speed sixteenths per frame.
+// Mai's and Yuki's state.
 typedef struct {
     uint8_t mai_pattern;
     uint8_t yuki_pattern;
@@ -237,10 +226,7 @@ typedef struct {
     int16_t laser_fraction;
 } BOSS_MAI_YUKI;
 
-// One of Yumeko's swords: flag 0 is free, 1 flying and 2 decaying. It
-// spins for twirl frames before it flies, then shows its direction's
-// sprite; decay_frame counts the frames of the decay cels. Laid out as the
-// original's 26-byte custom slot.
+// One of Yumeko's swords: flag 0 is free, 1 flying and 2 decaying.
 typedef struct {
     uint8_t flag;
     uint8_t angle;
@@ -276,12 +262,7 @@ typedef struct {
 } BOSS_SWORD_SLOTS;
 
 // Yumeko's state, kept in the original's shared boss bytes 0, 1 and 12 to
-// 15, which her patterns reuse: the pattern that runs, whether swords
-// draw, the sword and laser intervals and the volley window of her
-// stationary patterns, the round that counts their speed-up or the sweep's
-// steps, and two angles: the paired volleys' aims, the spreads' circle
-// angles, the fan's mirroring, the sweep's side and spacing, and the final
-// ring's angle and count.
+// 15, which her patterns reuse.
 typedef struct {
     uint8_t pattern;
     bool swords_drawn;
@@ -295,8 +276,7 @@ typedef struct {
 
 // One of Shinki's 32 by 32 orbs: flag 0 is free, 1 a shrinking cloud of
 // cloud_radius, 2 flying and 3 decaying, which decay_frame counts. age
-// counts up and is never reset. Laid out as the original's 26-byte custom
-// slot, which curve bullets share: a curve bullet head reads as a cloud.
+// counts up and is never reset.
 typedef struct {
     uint8_t flag;
     uint8_t unused_1;
@@ -343,8 +323,7 @@ typedef struct {
 } BOSS_PARTICLE;
 
 // A line of a boss background and the 19 positions it had before, newest
-// first; a line spans radius on both sides of its center at angle. The
-// whole set moves vertically by velocity_y.
+// first; a line spans radius on both sides of its center at angle.
 typedef struct {
     MATH16_VECTOR centers[20];
     int16_t velocity_y;
@@ -352,15 +331,7 @@ typedef struct {
     uint8_t angles[20];
 } BOSS_LINE_SET;
 
-// Shinki's state: the pattern that runs, the wave of her first two phases,
-// which the Devil reuses as its lasers' turning flag, whether orbs draw and
-// the float's direction. The interval, ring turn, wing tone and wing frame
-// belong to the patterns that name them; the spreads and lasers to the
-// Devil, which grows its lasers when laser_delay reaches 64; the red and
-// pellet angles to the final rings. The frame is the stage frame of the
-// last update. The rest belongs to her background: its particles, its two
-// line sets and how often they zoomed out, its line frame and whether its
-// lines, rising particles and smoke have started.
+// Shinki's state.
 typedef struct {
     uint8_t pattern;
     uint8_t wave;
@@ -390,14 +361,7 @@ typedef struct {
     BOSS_LINE_SET line_sets[2];
 } BOSS_SHINKI;
 
-// Alice's Extra state: the pattern that runs, the wave 0..3 of her four
-// regular and charge pairs, the final fan's palette step, the turn and step
-// that the fire wave fans and the spiral share, and the byte that her
-// patterns share as a turn direction or an angle, which carries over from
-// one pattern to the next. The fixed laser fan's next slot, the spiral's
-// X, the fire wave fans' aim origin and the first pattern of the overlay
-// drawn over her. The hexagram's lines and turn: 0 before its first frame,
-// 1 clockwise and 2 counterclockwise.
+// Alice's Extra state.
 typedef struct {
     uint8_t pattern;
     uint8_t wave;
@@ -413,10 +377,7 @@ typedef struct {
     BOSS_LINE_SET hexagram;
 } BOSS_EX_ALICE;
 
-// One fight's state. The sprites are those that random flights show
-// going left, going right and standing; a random flight that starts right
-// of the middle picks only four angles, as in the original. Alice's Extra
-// fight counts down bomb_invincibility, which bombs reload to 39.
+// One fight's state.
 typedef struct {
     BOSS_STATE state;
     BOSS_STATE partner;
@@ -468,12 +429,8 @@ typedef struct {
     uint8_t page;
 } BOSS_INPUT;
 
-// What a boss frame asks of gameplay: the departure's operations, a
-// palette change, the defeat, the end of bombing after the kill cels, the
-// player's invincibility frames, zero for none, and the survivor whose
-// dialogue, _DM08.TX2 for Mai and _DM09.TX2 for Yuki, and song title,
-// Judas Kiss for Mai and Crimson Dead!! for Yuki, interrupt the frame:
-// the next Boss_Update finishes it.
+// What a boss frame asks of gameplay; invincibility frames are zero for
+// none.
 typedef struct {
     TRANSITION_STEP departure;
     bool palette_changed;
@@ -534,14 +491,9 @@ extern const BOSS_OPPONENT g_BossExAlice;
 // The runner's state, valid between Begin and End.
 extern const BOSS *const g_Boss;
 
-// Loads a stage's boss files: STnn.BMT, STnnBK.CDG and STnn.BB for
-// Stages 1..5, both backdrops and the masks for Stage 6, and for Extra
-// ST06.BMT with Stage 4's masks, as the original does. Also loads the
-// dialogue's STnn.BB1.. in its order, with the tiny packets that the fights
-// convert at their start: Stage 4's snowballs in BB3, global patterns
-// 212..227, Stage 5's swords in BB2, global patterns 193..228, and Stage
-// 6's orbs in BB4, global patterns 200..207. The
-// allocator keeps all storage, including partial loads.
+// Loads a stage's boss files: STnn.BMT, STnnBK.CDG and STnn.BB for Stages
+// 1..5, both backdrops and the masks for Stage 6, and for Extra ST06.BMT
+// with Stage 4's masks.
 RESULT Boss_Load(
     VFS *files, STAGE stage, const ALLOCATOR *allocator, BOSS_ASSETS *out);
 
@@ -572,9 +524,6 @@ int16_t Boss_GetPhaseFrame(void);
 int32_t Boss_GetHp(void);
 
 // Runs one frame of the fight, or finishes a suspended departure frame.
-// Preserves incoming homing, hit and slowdown except where the fight
-// writes them. Errors permit only End. The player touches the boss within
-// 16 pixels of its center on both axes, testing Y first.
 RESULT Boss_Update(
     const BOSS_INPUT *input, MATH16_VECTOR *homing, bool *player_hit,
     uint8_t *slowdown, BOSS_UPDATE *out);
@@ -598,8 +547,7 @@ RESULT Boss_DrawCustomBullets(
     const BFNT_PATTERN_IMAGE patterns[256], int16_t color);
 
 // Hits the boss with the shots and the bomb, playing effect 4 on damage,
-// and the player if it touches the boss. Reports the HP at or below the
-// phase's end.
+// and the player if it touches the boss.
 bool Boss_Hit(BOSS_FIGHT *fight, const BOSS_INPUT *input, bool *player_hit);
 
 // Hit without damage, playing effect 10 when a shot hits.
@@ -634,8 +582,7 @@ void Boss_UpdateDefeat(
     MATH16_VECTOR *homing, uint8_t *slowdown, BOSS_UPDATE *out);
 
 // Flies one frame of a random 28-frame flight that started frame frames
-// ago, picking its angle on frame 0; negative frames wait. Reports the
-// flight's end.
+// ago, picking its angle on frame 0; negative frames wait.
 bool Boss_FlyRandom(BOSS_FIGHT *fight, int16_t frame);
 
 // Keeps random flights inside left..right and top..bottom, in Q12.4;
@@ -687,8 +634,6 @@ void Boss_AddFirewave(int16_t amplitude, bool right);
 // Moves the fire waves down 4 pixels and hits the player inside one.
 void Boss_UpdateFirewaves(MATH16_VECTOR player, bool *player_hit);
 
-// Draws the fire waves' bands and their edge sprites. The original fills
-// the bands in whatever color the GRCG holds: the first in color, each
-// later one in the last packet color of the edge drawn before it.
+// Draws the fire waves' bands and their edge sprites.
 RESULT Boss_DrawFirewaves(
     const BFNT_PATTERN_IMAGE patterns[256], uint8_t color);

@@ -36,7 +36,6 @@ typedef enum {
     LABEL_COUNT,
 } LABEL;
 
-// The black keys of two octaves, repeated across each of their rows.
 static const uint8_t m_BlackKeys[7] = {
     0x3b, 0x83, 0xbb, 0x83, 0xb8, 0x3b, 0xb8,
 };
@@ -59,8 +58,6 @@ static const uint8_t m_RowLabels[6][3] = {
     { LABEL_F, LABEL_M, LABEL_5 }, { LABEL_S, LABEL_S, LABEL_G },
 };
 
-// Each semitone's left pixel within its octave; sharps sit halfway
-// between the white keys.
 static const uint8_t m_NoteLeft[12] = {
     0, 2, 4, 6, 8, 12, 14, 16, 18, 20, 22, 24,
 };
@@ -70,7 +67,6 @@ static const bool m_Sharp[12] = {
     true,  false, true,  false, true,  false,
 };
 
-// The pressed key's dots in the black keys' band, left-aligned.
 static const uint8_t m_PressedTop[12] = {
     0xc0, 0xc0, 0x40, 0xc0, 0x60, 0xc0, 0xc0, 0x40, 0xc0, 0x40, 0xc0, 0x60,
 };
@@ -80,8 +76,6 @@ static struct {
     uint8_t previous[M_FM_PARTS];
 } m_Piano;
 
-// Writes color to the dots of mask, as the GRCG's read-modify-write mode
-// does for one byte.
 static void M_Put(
     const uint32_t offset, const uint8_t mask, const uint8_t color)
 {

@@ -8,14 +8,6 @@
 
 #include <string.h>
 
-// The Stage 2 midboss: it descends for 256 frames without taking damage,
-// then orbits a center that sways between X 128 and 256 on a radius that
-// breathes between 1 and 64 pixels, firing red stacks and random pellets,
-// and below 400 HP fires blue stacks while it heads for (192, 64). Keeps
-// the original's quirks: the center's sway speed is a byte that wraps as a
-// signed one, and the last phase flies at a sixteenth of a pixel per frame,
-// so it barely moves.
-
 enum {
     STAGE2_HP = 1400,
     STAGE2_STILL = 202,

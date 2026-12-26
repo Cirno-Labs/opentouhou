@@ -13,16 +13,6 @@
 
 #include <string.h>
 
-// Alice, the Stage 3 boss: four waves of charged patterns between random
-// flights while her two puppets fly and fire on their own, the first three
-// waves each followed by the puppets' beam, then the puppets' rings under
-// her final spread. Keeps the original's quirks: the damage that she takes
-// before her first wave and between waves carries into the next one, which
-// then ends on its first hit test, with its bonus; every puppet that falls
-// costs her 300 HP; and when she falls, her puppets skip their explosion
-// and fly back in from the top while she explodes small, costing her 300 HP
-// each once more.
-
 enum {
     ALICE_HP = 9600,
     ALICE_PHASE_OPENING = 2,
@@ -52,7 +42,6 @@ enum {
     PUPPET_EXPLOSION = 4,
 };
 
-// The beam's phases, as the puppets draw them.
 typedef enum {
     ALICE_BEAM_NONE,
     ALICE_BEAM_CIRCLES,
@@ -85,7 +74,6 @@ typedef struct {
     bool *player_hit;
 } ALICE_FRAME;
 
-// The three patterns that each wave picks from.
 static const uint8_t m_Waves[4][3] = {
     { ALICE_OPENING, ALICE_RING_STACK, ALICE_SPREAD_STACK },
     { ALICE_RING_STACK, ALICE_SPREAD_STACK, ALICE_PAIRED_STACKS },
@@ -93,7 +81,6 @@ static const uint8_t m_Waves[4][3] = {
     { ALICE_LASER_FAN, ALICE_PAIRED_STACKS, ALICE_ROTATING_RING },
 };
 
-// The patterns that a puppet picks after one ends.
 static const uint8_t m_PuppetPatterns[4] = {
     PUPPET_INITIAL,
     PUPPET_SPREAD,
@@ -117,7 +104,6 @@ static BULLET_TEMPLATE M_Tune(const BULLET_TEMPLATE *const template)
     return g_BulletPool->template;
 }
 
-// Gathers the charge from frame 40 until frame 64.
 static void M_Gather(BOSS_STATE *const state)
 {
     const uint16_t frame = (uint16_t)(state->phase_frame - 40);
@@ -128,7 +114,6 @@ static void M_Gather(BOSS_STATE *const state)
     }
 }
 
-// Returns to the random flight on frame 96.
 static void M_Finish(BOSS_STATE *const state)
 {
     if (state->phase_frame == 96) {
@@ -137,7 +122,6 @@ static void M_Finish(BOSS_STATE *const state)
     }
 }
 
-// 32 bullets of random speeds around her, blue and pellets in turn.
 static void M_Opening(const ALICE_FRAME *const frame)
 {
     BOSS_STATE *const state = &frame->fight->state;
@@ -166,7 +150,6 @@ static void M_Opening(const ALICE_FRAME *const frame)
     Audio_PlayEffect(AUDIO_EFFECT_VOLLEY);
 }
 
-// One aimed volley of stacks on frame 64.
 static void M_Stack(
     const ALICE_FRAME *const frame, const BULLET_TEMPLATE *const volley)
 {
@@ -195,7 +178,6 @@ static void M_Stack(
     M_Finish(state);
 }
 
-// Three aimed lasers 16 apart and 20 blue bullets of random speeds.
 static void M_LaserFan(const ALICE_FRAME *const frame)
 {
     BOSS_STATE *const state = &frame->fight->state;
@@ -238,7 +220,6 @@ static void M_LaserFan(const ALICE_FRAME *const frame)
     state->sprite = ALICE_STAY;
 }
 
-// Two aimed stacks every fourth frame, mirrored and turning by 5.
 static void M_PairedStacks(const ALICE_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -268,7 +249,6 @@ static void M_PairedStacks(const ALICE_FRAME *const frame)
     M_Finish(state);
 }
 
-// A ring of 20 red bullets every fourth frame, turning by 2.
 static void M_RotatingRing(const ALICE_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -337,7 +317,6 @@ static void M_RunPattern(const ALICE_FRAME *const frame)
     }
 }
 
-// A downward spread of 13 red bullets every 32 frames.
 static void M_FinalSpread(const ALICE_FRAME *const frame)
 {
     BULLET_TEMPLATE template = g_BulletPool->template;
@@ -357,7 +336,6 @@ static void M_FinalSpread(const ALICE_FRAME *const frame)
     Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
 }
 
-// Fires one puppet volley of pellets from the puppet.
 static void M_FirePuppet(
     const ALICE_FRAME *const frame, const BOSS_PUPPET *const puppet,
     const uint8_t group, const uint8_t speed, const uint8_t spread,
@@ -376,8 +354,6 @@ static void M_FirePuppet(
     M_Fire(frame, &template);
 }
 
-// Runs a puppet's pattern from its frame 32, with a shrinking circle on
-// frame 16; reports its end.
 static bool M_RunPuppetPattern(
     const ALICE_FRAME *const frame, BOSS_PUPPET *const puppet)
 {
@@ -449,8 +425,6 @@ static bool M_RunPuppetPattern(
     return true;
 }
 
-// Moves a coordinate a 32nd of the way to its target, a quarter when that
-// rounds to zero, and then onto it.
 static void M_Settle(int16_t *const position, const int16_t target)
 {
     const int16_t distance = Math16_Wrap(target - *position);
@@ -469,8 +443,6 @@ static bool M_Settled(const BOSS_PUPPET *const puppet)
         && puppet->current.y == puppet->target.y;
 }
 
-// Moves or runs a live puppet, then hits the player and takes damage
-// unless the beam fires.
 static void M_UpdateLivePuppet(
     const ALICE_FRAME *const frame, BOSS_PUPPET *const puppet)
 {
@@ -515,8 +487,6 @@ static void M_UpdateLivePuppet(
     }
 }
 
-// Explodes a fallen puppet for eight cels of four frames, then brings it
-// back from the top at the cost of 300 of Alice's HP.
 static void M_UpdateFallenPuppet(
     BOSS_FIGHT *const fight, BOSS_PUPPET *const puppet)
 {
@@ -547,7 +517,6 @@ static void M_UpdatePuppets(const ALICE_FRAME *const frame)
     }
 }
 
-// Spirals both puppets in towards X 96 and 288 at Y 96.
 static void M_EnterPuppets(BOSS_ALICE *const alice)
 {
     static const int16_t centers[2] = { 96 * 16, 288 * 16 };
@@ -580,7 +549,6 @@ static void M_StartPuppets(BOSS_ALICE *const alice)
     }
 }
 
-// Sends both puppets to X left and right at Y top and gives them a pattern.
 static void M_PlacePuppets(
     BOSS_ALICE *const alice, const int16_t left, const int16_t right,
     const int16_t top, const PUPPET_PATTERN pattern)
@@ -591,10 +559,6 @@ static void M_PlacePuppets(
     alice->puppets[1].pattern = (uint8_t)pattern;
 }
 
-// Charges both settled puppets, then fires the beam from the left one
-// to the right one: it reflects the shots that it hits and hits the
-// player 128 pixels right of the left puppet and from 4 above it to 3
-// below, while Alice fires aimed stacks every 16 frames of the window.
 static void M_Beam(const ALICE_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -673,7 +637,6 @@ static void M_Beam(const ALICE_FRAME *const frame)
     Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
 }
 
-// Ends a phase with a small explosion and a clear, and starts the next.
 static void M_EndPhase(BOSS_FIGHT *const fight)
 {
     BulletPool_Clear();
@@ -682,8 +645,6 @@ static void M_EndPhase(BOSS_FIGHT *const fight)
     fight->state.phase_frame = 0;
 }
 
-// Flies at random between 24 charged patterns from the wave's three, and
-// ends at the wave's HP with a bonus or after the last flight.
 static void M_UpdateWave(const ALICE_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -727,7 +688,6 @@ static void M_UpdateWave(const ALICE_FRAME *const frame)
     alice->beam_frame = 0;
 }
 
-// Flies to X 192 at Y 64, taking damage, and starts the next phase there.
 static void M_Approach(const ALICE_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -739,7 +699,6 @@ static void M_Approach(const ALICE_FRAME *const frame)
     Boss_Hit(fight, frame->input, frame->player_hit);
 }
 
-// Places the puppets at Y 128 with full HP.
 static void M_HoldPuppets(
     BOSS_ALICE *const alice, const int16_t left, const int16_t right,
     const PUPPET_PATTERN pattern)
@@ -749,7 +708,6 @@ static void M_HoldPuppets(
     alice->puppets[1].hp = PUPPET_HP;
 }
 
-// Fires the beam for 600 frames, then sends the puppets apart.
 static void M_UpdateBeam(const ALICE_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -918,8 +876,6 @@ static RESULT M_DrawBackground(
     return Boss_DrawOpaqueBackground(fight, 32, 221, 1, 15, tiles);
 }
 
-// Draws the puppets bobbing by up to 8 pixels, their charge circles and
-// the line or the sprites of the beam between them.
 static RESULT M_DrawPuppets(
     const BOSS_ALICE *const alice, const BFNT_PATTERN_IMAGE patterns[256],
     const uint16_t frame)
@@ -1001,7 +957,6 @@ static RESULT M_DrawForeground(
     return Boss_DrawExplosions(patterns, palette_changed);
 }
 
-// Fills the 205 rows above the backdrop in color.
 static void M_FillBackdrop(const uint8_t color)
 {
     Draw_BackdropRows(16, 205, color);

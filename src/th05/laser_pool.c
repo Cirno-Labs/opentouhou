@@ -78,8 +78,6 @@ static void M_ShootOut(LASER *const laser)
     }
 }
 
-// Steps 12 by 12 pixel boxes from the end of the ray to its start, 16
-// pixels apart, comparing unsigned 16-bit offsets as the original does.
 static bool M_Hits(const LASER *const laser, const MATH16_VECTOR player)
 {
     int16_t distance = laser->end;
@@ -96,9 +94,6 @@ static bool M_Hits(const LASER *const laser, const MATH16_VECTOR player)
     return false;
 }
 
-// Builds the ray's four corners in screen pixels, offsetting the start and
-// end on the counterclockwise edge by the span between both edges, and
-// fills what of it is on the playfield. Returns whether nothing is.
 static bool M_Ray(const LASER *const laser, const uint8_t color)
 {
     const int16_t half = (int16_t)(laser->width << 3);

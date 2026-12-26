@@ -7,8 +7,6 @@
 #include <stdio.h>
 #include <string.h>
 
-// Holds the lines of a list while it is edited, with room for the lines
-// that inserts add past its size.
 #define M_ROOM 64
 
 typedef struct {
@@ -22,15 +20,11 @@ typedef struct {
     int32_t count;
 } M_LINES;
 
-// Gives the keys of one list: "<prefix><line>" for each line from 0 up to
-// count.
 typedef struct {
     const char *prefix;
     int32_t count;
 } M_LIST;
 
-// Says whether key names a line of one of the lists, which end with a
-// list whose prefix is nullptr.
 static bool M_HasLine(const void *const structure, const char *const key)
 {
     const M_LIST *const lists = structure;
@@ -59,7 +53,6 @@ static RESULT M_AddText(
     return FontAssets_LoadText(edit->font, text, edit->allocator, line);
 }
 
-// Adds each text command of commands, source's block, as a line.
 static RESULT M_AddBlock(
     const M_EDIT *const edit, M_LINES *const out,
     const TRANSLATION_COMMANDS *const commands,
@@ -90,7 +83,6 @@ static RESULT M_AddInserts(
     return OK;
 }
 
-// Writes the count lines at lines, keyed by prefix and edited, into out.
 static RESULT M_EditList(
     const M_EDIT *const edit, const char *const prefix,
     const FONTS_TEXT *const lines, const int32_t count, M_LINES *const out)
@@ -115,7 +107,6 @@ static RESULT M_EditList(
     return OK;
 }
 
-// Edits the comments of one game's tracks, comments[track], as file says.
 static RESULT M_EditComments(
     const M_EDIT *const edit, const int32_t tracks,
     FONTS_TEXT comments[][MUSIC_ROOM_COMMENT_LINES])
@@ -196,8 +187,6 @@ RESULT TranslatorLists_ApplyVerdict(
     return OK;
 }
 
-// Warns about each block that file inserts before or after key, which a
-// stage title does not take.
 static void M_WarnInserts(
     const TRANSLATION_FILE *const file, const char *const key,
     const TRANSLATION_EDIT_KIND kind)
@@ -211,8 +200,6 @@ static void M_WarnInserts(
     }
 }
 
-// Edits the three titles of stage's script as file says, and builds their
-// glyphs again.
 static RESULT M_EditStageTitles(
     const M_EDIT *const edit, GAMEPLAY_STAGE_ASSETS *const stage)
 {

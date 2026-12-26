@@ -24,8 +24,7 @@ typedef struct {
     uint8_t bytes[CURVE_BULLET_CELS][128];
 } CURVE_BULLET_SPRITES;
 
-// What bosses set before adding a curve bullet. Speed is in Q4.4 pixels
-// per frame; only the low byte of color reaches the trail. Laid out as the
+// What bosses set before adding a curve bullet. Laid out as the
 // original's 26-byte custom slot, so that other views of the boss's slots
 // share its bytes; the unused ones are never written.
 typedef struct {
@@ -40,8 +39,7 @@ typedef struct {
 } CURVE_BULLET_TEMPLATE;
 
 // A curve bullet's head. Add skips a slot whose state is not free and
-// never resets its age; Update frees the state with its trail. Laid out as
-// the original's 26-byte custom slot, like the template.
+// never resets its age; Update frees the state with its trail.
 typedef struct {
     uint8_t state;
     uint8_t angle;
@@ -71,8 +69,7 @@ RESULT CurveBullets_Load(VFS *files, CURVE_BULLET_SPRITES *out);
 // until End.
 void CurveBullets_Begin(const CURVE_BULLET_SPRITES *sprites);
 
-// Stops the pool and frees every trail. Only this and Update free one, so
-// trails still live when a boss falls carry over into the next stage.
+// Stops the pool and frees every trail.
 void CurveBullets_End(void);
 
 // Starts a decelerating curve bullet from the template in the first slot
@@ -80,15 +77,13 @@ void CurveBullets_End(void);
 // origin. Drops the request when no slot is free.
 void CurveBullets_Add(CURVE_BULLET_SLOTS *slots);
 
-// Moves the live curve bullets on the stage frame: shifts each trail by
-// one node, frees the bullet once the trail's last node leaves the
-// playfield by half a cel, moves the head, changes its speed by a
-// sixteenth of a pixel, two on odd frames while speeding up, and turns
-// it towards player. Sets player_hit when a trail node behind the
-// first one comes within 6 pixels of player on both axes, or the moved
-// head within 8, without checking invincibility. Speeds and the turn
-// divisor wrap as bytes: a template speed of 0 decelerates on from 255,
-// and a speed of 224 while speeding up divides by zero, which is fatal.
+// Moves the live curve bullets on the stage frame, turning them towards
+// the player, and frees those whose trail has left the playfield. Sets
+// player_hit when a trail node behind the first comes within 6 pixels of
+// the player on both axes, or the head within 8, without checking
+// invincibility. Speeds wrap as bytes: a template speed of 0 decelerates
+// on from 255, and a speed of 224 while speeding up divides by zero,
+// which is fatal.
 void CurveBullets_Update(
     CURVE_BULLET_SLOTS *slots, MATH16_VECTOR player, uint16_t frame,
     bool *player_hit);

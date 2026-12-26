@@ -1,9 +1,5 @@
 #include "th05/shot_pool.h"
 
-// Reimu: a forward fan, with homing amulets from the options.
-
-// Fans out the forward shots: shot left_i restarts the fan at first, and
-// each shot turns it by step.
 static uint8_t M_Forward(
     SHOT *const shot, const uint8_t i, const uint8_t left_i,
     const uint8_t first, const uint8_t step, const uint8_t angle)
@@ -12,7 +8,6 @@ static uint8_t M_Forward(
     return (uint8_t)((i == left_i ? first : angle) + step);
 }
 
-// Sends the outer option shots at fixed angles.
 static uint8_t M_SpreadConstant(
     SHOT *const shot, const uint8_t i, const uint8_t left_i)
 {
@@ -21,8 +16,6 @@ static uint8_t M_SpreadConstant(
     return left ? 0xb8 : 0xc8;
 }
 
-// Sends the outer option shots at random angles. Without the main shots,
-// the right one ends the volley.
 static uint8_t M_SpreadRandom(
     SHOT *const shot, uint8_t *const i, const uint8_t left_i,
     const bool with_main)
@@ -110,7 +103,6 @@ static void M_Level4(const uint8_t cycle)
     }
 }
 
-// Levels 5 and 6.
 static void M_Level5(const uint8_t cycle)
 {
     uint8_t i = ShotPool_CountVolley(cycle, SHOT_EVERY_6, SHOT_EVERY_9, 3, 2);

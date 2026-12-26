@@ -8,14 +8,6 @@
 #include "core/base/assert.h"
 #include "pc98/zun/random.h"
 
-// Louise, the Stage 2 boss: blue spreads and red stacks between bouncing
-// flights, mirrored fans, then sweeping lasers and turning rings, then
-// aimed pellet fans. Keeps the original's quirks: the red stacks spawn
-// without their cloud, as every frame resets the spawn type that only
-// their charge frame sets; and the pauses before her fans and her pellets
-// take damage towards the end of the phase after them, which then ends on
-// its first frame, with its bonus.
-
 enum {
     LOUISE_HP = 4400,
     LOUISE_PHASE_SPREADS = 2,
@@ -31,8 +23,6 @@ enum {
     LOUISE_RED = 84,
 };
 
-// What a charged pattern does on a frame: nothing yet, its setup on frame
-// 32, firing, or its end.
 typedef enum {
     LOUISE_CHARGE_WAIT,
     LOUISE_CHARGE_SETUP,
@@ -46,7 +36,6 @@ typedef struct {
     bool *player_hit;
 } LOUISE_FRAME;
 
-// The red stacks' count and speed step at each rank.
 static const uint8_t m_RedStack[4][2] = {
     { 10, 5 },
     { 12, 5 },
@@ -69,8 +58,6 @@ static BULLET_TEMPLATE M_Tune(const BULLET_TEMPLATE *const template)
     return g_BulletPool->template;
 }
 
-// Bounces inside X 48..336 and Y 48..96 in a random direction picked on
-// frame 1; reports frame end.
 static bool M_Bounce(
     BOSS_FIGHT *const fight, const int16_t speed, const int16_t end)
 {
@@ -89,7 +76,6 @@ static bool M_Bounce(
     return state->phase_frame >= end;
 }
 
-// Gathers from frame 16, sets up on frame 32 and fires until end.
 static LOUISE_CHARGE_STEP M_Charge(BOSS_FIGHT *const fight, const int16_t end)
 {
     BOSS_STATE *const state = &fight->state;
@@ -118,8 +104,6 @@ static void M_EndCharge(BOSS_FIGHT *const fight)
     fight->state.sprite = LOUISE_STILL;
 }
 
-// Two blue spreads in opposite directions every second frame, turning by 7
-// and speeding up by 4 per volley.
 static void M_BlueSpreads(const LOUISE_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -160,7 +144,6 @@ static void M_BlueSpreads(const LOUISE_FRAME *const frame)
     BulletPool_SetTemplate(&template);
 }
 
-// A red stack every second frame, turning by 8 against the blue spreads.
 static void M_RedStacks(const LOUISE_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -196,8 +179,6 @@ static void M_RedStacks(const LOUISE_FRAME *const frame)
     }
 }
 
-// Eight groups of four pellets every 32 frames, the group's angle mirrored
-// across axis and turned around both times, 8 apart and 5 slower each.
 static void M_MirroredFans(const LOUISE_FRAME *const frame)
 {
     const int16_t phase_frame = frame->fight->state.phase_frame;
@@ -228,8 +209,6 @@ static void M_MirroredFans(const LOUISE_FRAME *const frame)
     BulletPool_SetTemplate(&template);
 }
 
-// A shoot-out laser every fourth frame, sweeping by 10 from angle 0xf0
-// down to 0x80, or mirrored from 0x90 up to 0x00.
 static void M_SweepingLasers(const LOUISE_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -265,8 +244,6 @@ static void M_SweepingLasers(const LOUISE_FRAME *const frame)
     LaserPool_SetTemplate(&laser);
 }
 
-// One aimed ring stack of red bullets that decelerate and turn once by a
-// random eighth of a circle.
 static void M_TurningRings(const LOUISE_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -300,8 +277,6 @@ static void M_TurningRings(const LOUISE_FRAME *const frame)
     M_Fire(frame, &template, true);
 }
 
-// An aimed fan of 32 pellets every 32 frames, turned alternately by 0x1f
-// and -0x1f off the player.
 static void M_AimedPellets(const LOUISE_FRAME *const frame)
 {
     const int16_t phase_frame = frame->fight->state.phase_frame;
@@ -322,7 +297,6 @@ static void M_AimedPellets(const LOUISE_FRAME *const frame)
     Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
 }
 
-// Counts a pattern after a flight; reports the phase's timeout at limit.
 static bool M_CountPattern(BOSS_STATE *const state, const uint8_t limit)
 {
     state->phase_frame = 0;
@@ -330,7 +304,6 @@ static bool M_CountPattern(BOSS_STATE *const state, const uint8_t limit)
     return state->phase_state >= limit;
 }
 
-// Ends an attack phase that fell to shots with a bonus, or timed out.
 static void M_EndPhase(
     BOSS_FIGHT *const fight, const bool timed_out, const BOSS_EXPLOSION kind,
     const int16_t end_hp)
@@ -414,7 +387,6 @@ static void M_UpdatePellets(const LOUISE_FRAME *const frame)
     state->phase = BOSS_PHASE_EXPLODE_SMALL;
 }
 
-// Waits 64 frames, taking damage, then fires.
 static void M_UpdatePause(const LOUISE_FRAME *const frame)
 {
     BOSS_STATE *const state = &frame->fight->state;
@@ -532,7 +504,6 @@ static RESULT M_DrawForeground(
     return Boss_DrawExplosions(patterns, palette_changed);
 }
 
-// Fills the 176 rows below the backdrop in color.
 static void M_FillBackdrop(const uint8_t color)
 {
     Draw_BackdropRows(208, 176, color);

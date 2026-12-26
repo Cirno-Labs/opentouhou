@@ -81,7 +81,6 @@ static RESULT M_ParseStage(
     }
 }
 
-// Decodes the three CP932 titles at starts into one block from allocator.
 static RESULT M_DecodeTitles(
     const uint8_t *const bytes, const size_t starts[3],
     const ALLOCATOR *const allocator, STAGE_SCRIPT *const stage)
@@ -281,7 +280,6 @@ void Scripts_FreeText(SCRIPT_TEXT *const text, const ALLOCATOR *const allocator)
     memset(text, 0, sizeof(*text));
 }
 
-// The kinds of the commands with one byte parameter, by opcode.
 static const DIALOGUE_COMMAND_KIND m_DialogueKinds[13] = {
     [0x02] = DIALOGUE_FACE,
     [0x09] = DIALOGUE_WHITE_OUT,
@@ -289,8 +287,6 @@ static const DIALOGUE_COMMAND_KIND m_DialogueKinds[13] = {
     [0x0c] = DIALOGUE_GAIJI,
 };
 
-// Decodes one command at *at, or nothing for an ignored byte; box tells
-// whether a text box is open.
 static RESULT M_DialogueCommand(
     const uint8_t *const bytes, const size_t end, size_t *const at,
     bool *const box, SCRIPT_COMMAND *const out, bool *const decoded)
@@ -370,7 +366,6 @@ static RESULT M_DialogueCommand(
     return OK;
 }
 
-// Decodes bytes[first, end) into out, or only counts with out nullptr.
 static RESULT M_DialogueCommands(
     const uint8_t *const bytes, const size_t first, const size_t end,
     SCRIPT_COMMAND *const out, int32_t *const count)

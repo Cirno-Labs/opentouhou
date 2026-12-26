@@ -42,8 +42,7 @@ void Hud_End(void);
 // Returns the result of Hud_DrawDream.
 bool Hud_Draw(const HUD_VALUES *values);
 
-// Converts eight raw digits per row, high score first. Wraps gaiji IDs to
-// bytes and stops each string at its first zero glyph.
+// Converts eight raw digits per row, high score first.
 void Hud_DrawScores(const uint8_t score[8], const uint8_t high_score[8]);
 
 // Draws one icon per life after the current one, or the count past five.
@@ -57,8 +56,7 @@ void Hud_DrawBombs(uint8_t bombs);
 void Hud_DrawPointItems(uint8_t stage_count, uint16_t extend_count);
 
 // Draws the dream bar, 16 units per cell. Returns true when the value
-// reached 128 from below since the last dream draw. That event earns the
-// DreamBonus Max popup and a bullet clear of at least 20 frames.
+// reached 128 from below since the last dream draw.
 bool Hud_DrawDream(uint8_t dream);
 
 // Draws the stage's graze count.
@@ -69,5 +67,4 @@ void Hud_DrawGraze(uint16_t count);
 void Hud_DrawPower(uint8_t power, uint8_t shot_level);
 
 // Raises the displayed HP by one or drops it immediately to the target.
-// Retains the displayed value across stage changes until End.
 void Hud_UpdateHp(int16_t current, int16_t maximum);

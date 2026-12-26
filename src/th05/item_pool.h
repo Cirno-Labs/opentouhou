@@ -66,10 +66,9 @@ void ItemPool_SetDream(uint8_t dream);
 // dream items and automatic drops into power items.
 void ItemPool_SetPull(bool active);
 
-// Requests the next automatic drop or adds a concrete item 0..6. Only every
-// second request drops an item; the 64-entry drop table repeats after 128
-// requests, even when the pool is full. Adds a splash only when an item is
-// allocated; the splash cursor advances even when its slot is busy.
+// Requests the next automatic drop or adds a concrete item 0..6. Only
+// every second request drops an item; the 64-entry drop table repeats
+// after 128 requests, even when the pool is full.
 void ItemPool_Add(MATH16_VECTOR position, ITEM_KIND kind);
 
 // Adds a point item at every position of the bullet pool's point_drops, in

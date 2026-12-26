@@ -13,12 +13,8 @@
 // translation says. A TRANSLATOR_SCRIPT_KIND supplies what differs between
 // kinds of script, such as which commands start and end a span.
 
-// An edit names the span it changes by the span's key (docs/TRANSLATIONS.md
-// defines both words). Replacing or deleting a span's text removes its
-// glyphs and puts the other commands among them, such as a color change,
-// after the new text. A replacement with a block drops the colors, delays
-// and keys among the glyphs too, as the block places its own; the other
-// commands still come after the new text, and after the block.
+// An edit names the span it changes by the span's key
+// (docs/TRANSLATIONS.md defines both words).
 
 // Says what one command does to the spans of a script.
 typedef enum {
@@ -37,10 +33,7 @@ typedef struct {
 typedef ARRAY(TRANSLATOR_KEY) TRANSLATOR_KEYS;
 
 // Keeps what the edit of one data file's scripts needs from script to
-// script. It remembers the key of every span met, so that it can warn at
-// the end about edits whose key no script has. A data file may hold several
-// scripts, such as one for each character, and they share one
-// TRANSLATOR_SCRIPT.
+// script.
 typedef struct {
     const TRANSLATION_FILE *file;
     const TEXT_FONT *font;
@@ -52,28 +45,14 @@ typedef struct {
 #define TRANSLATOR_BOX_COMMANDS 2
 
 // The functions that read and build the commands of one kind of script,
-// such as a cutscene or a dialogue. TranslatorScript_Edit does not know
-// the command type, so it works through these.
-//
-// As the edit walks through a script, it keeps track of where it is: in
-// a dialogue, the open box and the line in it; in a cutscene, how many
-// spans have begun. Each kind keeps that in a position struct of its own.
-// The caller sets it up for the start of the script and passes it to step
-// and make_box.
-//
-// The make functions build the commands that an edit adds. Each one fills
-// commands that the caller has already zeroed.
+// such as a cutscene or a dialogue, for TranslatorScript_Edit, which does
+// not know the command type.
 typedef struct {
     size_t command_size; // the size of one command of this kind
     // Takes the next command of the script and moves position past it.
-    // Returns:
-    // - TRANSLATOR_STEP_BEGIN when the command starts a span, and writes
-    //   the span's key to key;
-    // - TRANSLATOR_STEP_END when it ends the open span;
-    // - TRANSLATOR_STEP_NONE otherwise.
-    // In a dialogue, for example, the command that opens box 2 sets
-    // position to line 0 of box 2, and the next glyph begins the span
-    // "2.0".
+    // Returns TRANSLATOR_STEP_BEGIN when the command starts a span,
+    // writing the span's key to key, TRANSLATOR_STEP_END when it ends the
+    // open span, and TRANSLATOR_STEP_NONE otherwise.
     TRANSLATOR_STEP (*step)(
         void *position, const void *command, char *key, size_t key_size);
     // Tells whether command draws a glyph.
@@ -86,9 +65,7 @@ typedef struct {
     RESULT (*make_glyph)(
         const TRANSLATOR_SCRIPT *script, const char *code_point, void *command);
     // Fills commands with what a "box" in a block stands for at position,
-    // and returns how many, at most TRANSLATOR_BOX_COMMANDS. In a dialogue, for
-    // example, that is a wait for a key and then a new box on the side of the
-    // open one.
+    // and returns how many, at most TRANSLATOR_BOX_COMMANDS.
     int32_t (*make_box)(const void *position, void *commands);
     // Fills command with the script's command for block, a color, gaiji,
     // delay or key command. Returns false, with a warning about block, when
@@ -101,16 +78,12 @@ void TranslatorScript_Begin(
     TRANSLATOR_SCRIPT *script, const TRANSLATION_FILE *file,
     const TEXT_FONT *font, const ALLOCATOR *allocator);
 
-// Writes the count commands of a loaded script, edited as script's section
-// says, to out, an array of kind's commands. position must be set up for
-// the start of the script. Keys always refer to the script as loaded, so
-// deleting or inserting never shifts which span another key names.
-// A bad block command is skipped with a warning. Fails only when a glyph
-// cannot be built.
+// Writes the count commands of a loaded script to out, edited as the
+// script's section says. out is an array of commands of that kind, and
+// position must be set up for the start of the script.
 RESULT TranslatorScript_Edit(
     const TRANSLATOR_SCRIPT_KIND *kind, TRANSLATOR_SCRIPT *script,
     void *position, const void *commands, int32_t count, ARRAY_IMPL *out);
 
-// Ends the edit of the data file's scripts. Warns about each edit whose key
-// named no span in them, and about each image edit.
+// Ends the edit of the data file's scripts.
 void TranslatorScript_End(TRANSLATOR_SCRIPT *script);

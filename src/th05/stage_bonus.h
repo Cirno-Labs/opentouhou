@@ -19,7 +19,6 @@ typedef struct {
 } STAGE_BONUS_ASSETS;
 
 // Resolves the compiled bonus labels. Borrows no font data after loading.
-// The allocator keeps all storage, including partial loads.
 RESULT StageBonus_Load(
     const TEXT_FONT *font, const ALLOCATOR *allocator, STAGE_BONUS_ASSETS *out);
 
@@ -27,14 +26,12 @@ RESULT StageBonus_Load(
 // bonuses.
 void StageBonus_Begin(void);
 
-// Draws the ordinary clear bonus and adds it to the score. Requires active
-// Items, Bullets and Score. Voids the bonus when the boss's final phase was
-// not defeated. No Bomb also requires No Miss, as in the original.
+// Draws the ordinary clear bonus and adds it to the score. Requires
+// active Items, Bullets and Score.
 void StageBonus_AwardClear(
     const STAGE_BONUS_ASSETS *assets, uint8_t rank, bool boss_defeated);
 
 // Draws the all-clear bonus after Stage 6 and Extra, disabling further
-// extends first. Keeps the original's word arithmetic for the lives, which
-// underflows at zero.
+// extends first.
 void StageBonus_AwardAllClear(
     const STAGE_BONUS_ASSETS *assets, uint8_t rank, bool boss_defeated);

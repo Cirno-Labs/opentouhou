@@ -60,10 +60,6 @@ void EffectPool_StartShake(int16_t frames);
 // Sets the offset that the next ApplyShake moves the page by.
 void EffectPool_SetShakeOffset(MATH16_VECTOR offset);
 
-// Runs once per admitted frame after overlays. Advances the signed timer,
-// moves the physical page X then Y, retains vacated strips, and invalidates
-// backgrounds for two frames. Moves left offsets twice. Moves Y only within
-// the playfield rows while the background does not scroll. Retains
-// horizontal border spill and wrapped hidden-tail writes. Clears applied
-// offsets without moving TRAM.
+// Runs once per admitted frame after overlays: advances the shake timer,
+// moves the page by the shake and invalidates backgrounds for two frames.
 void EffectPool_ApplyShake(uint32_t frame);

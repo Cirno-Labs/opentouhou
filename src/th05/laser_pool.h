@@ -74,8 +74,7 @@ void LaserPool_ResetStage(void);
 void LaserPool_SetTemplate(const LASER_TEMPLATE *value);
 
 // Starts a 6-pixel shoot-out laser in the first free slot, 8 pixels out
-// along the template's angle, at the speed tuned for performance. Queues
-// effect 5. Drops the request when all slots are in use.
+// along the template's angle, at the speed tuned for performance.
 void LaserPool_Add(void);
 
 // Starts a 1-pixel fixed laser in slot that grows to the template's
@@ -102,15 +101,13 @@ void LaserPool_SetAngle(uint8_t slot, uint8_t angle);
 // Shrinks a laser and then lets it wait to grow again from age zero.
 void LaserPool_Rewind(uint8_t slot);
 
-// Moves, grows and shrinks the lasers after the player and shots. While
-// clearing, shoot-out lasers decay at half speed. Queues effect 6 when a
-// fixed laser starts growing. Returns whether a shoot-out or active fixed
-// laser touches the player, through 12 by 12 boxes every 16 pixels along
-// it, without checking invincibility.
+// Moves, grows and shrinks the lasers after the player and shots. Returns
+// whether a shoot-out or active fixed laser touches the player, through
+// 12 by 12 boxes every 16 pixels along it, without checking
+// invincibility.
 bool LaserPool_Update(MATH16_VECTOR player, bool clearing);
 
-// Draws after the boss's custom bullets, in the GRCG's replacing mode:
-// a colored ray with a white core and a disc at the origin while the ray
-// starts there, or a decaying laser's two edges. Frees lasers whose ray
-// misses the playfield.
+// Draws after the boss's custom bullets, in the GRCG's replacing mode: a
+// colored ray with a white core and a disc at the origin while the ray
+// starts there, or a decaying laser's two edges.
 void LaserPool_Draw(void);

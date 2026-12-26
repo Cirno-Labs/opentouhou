@@ -19,7 +19,6 @@ typedef enum {
     VERDICT_START,
     VERDICT_FADE_IN,
     VERDICT_COMMENTARY,
-    // input_wait_for_change(0).
     VERDICT_KEY,
     VERDICT_FADE_OUT,
     VERDICT_COMPLETE,
@@ -40,7 +39,6 @@ static struct {
     INPUT_KEY_WAIT key;
 } m_Verdict;
 
-// Drains ready work through the next original wait; returns completion.
 static bool M_Update(const INPUT_SAMPLE *const sample)
 {
     while (true) {

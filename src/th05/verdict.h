@@ -15,10 +15,8 @@ typedef struct {
 
 // Draws the labels, the run's figures and the skill on the accessed page,
 // completes the session's stage time when the run reached an ending and
-// seeds the generator with the session's seed. Keeps the comment lines for
-// Verdict_DrawComments. ZUN quirk: the second line is never record 34, which
-// the original picks for a good or Extra ending without six misses when
-// resident byte 12 is 15 or more; ZUN.COM clears it and no EXE writes it.
+// seeds the generator with the session's seed. The second line is never
+// record 34, as ZUN.COM clears the resident byte that picks it.
 void Verdict_Draw(const VERDICT_LAYOUT *layout);
 
 // Draws the comment lines the last Verdict_Draw chose, at its layout;

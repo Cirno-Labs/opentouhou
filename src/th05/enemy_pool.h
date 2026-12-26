@@ -36,28 +36,19 @@ void EnemyPool_ResetPool(void);
 // updates remain valid.
 void EnemyPool_DropStageScripts(void);
 
-// Adds the first free slot. Requires a registered script and item wire byte
-// 0..6, 0xfe for none or 0xff for the next automatic drop. Randomizes X
-// equal to 999*16, then Y equal to 999*16, only after allocation. Retains
-// the slot's other bullet template fields. A full pool consumes no
-// randomness.
+// Adds the first free slot. Requires a registered script and item wire
+// byte 0..6, 0xfe for none or 0xff for the next automatic drop.
+// After allocation, an X of 999*16 is randomized, then a Y of 999*16.
 void EnemyPool_Add(
     uint8_t script, MATH16_VECTOR origin, uint8_t item, uint8_t subtype);
 
-// Runs each complete VM and its synchronous actor calls in slot order, then
-// raises the dream gauge by one on frames that are a multiple of its
-// interval, while any enemy was targetable. Resets homing to
-// (-15984,-15984), then targets the lowest damageable enemy on the
-// playfield; preserves incoming hit. bomb and frame go to ShotPool_Hit;
-// frame is the stage frame. Errors preserve preceding effects and permit
-// only End afterward. Rejects unknown and truncated instructions before
-// executing them, and detects nonyielding control cycles.
-//
-// Keeps the original's quirks: turn opcodes 7 and 8 take their drift form
-// from the low byte of the new Y velocity, so each may run with the other's
-// operands and length; 31 repeats 22, 51 repeats 50, 54 skips the
-// first-frame velocity of 3; a subtype skip adds in 8 bits; an enemy its
-// script removes still takes that frame's collision and shot tests.
+// Runs each VM and its actor calls in slot order, then raises the dream
+// gauge by one on frames that are a multiple of its interval while any
+// enemy was targetable. Resets homing to (-15984,-15984), then targets
+// the lowest damageable enemy on the playfield; keeps the incoming hit. bomb
+// and frame go to ShotPool_Hit; frame is the stage frame. After an error
+// only End may follow. Unknown and truncated instructions and control
+// cycles that never yield fail before they run.
 RESULT EnemyPool_Update(
     MATH16_VECTOR player, const SHOT_BOMB *bomb, uint16_t frame,
     MATH16_VECTOR *homing, bool *player_hit);
@@ -66,9 +57,6 @@ RESULT EnemyPool_Update(
 // first-frame enemies.
 void EnemyPool_Invalidate(void);
 
-// Borrows the current global image bindings for this call. Advances source
-// cels before current-position clipping and clears damage only after its
-// white draw. Fails at a zero animation divisor or unregistered image,
-// retaining preceding draws/mutations and permitting only End afterward.
+// Borrows the current global image bindings for this call.
 RESULT EnemyPool_Draw(
     const BFNT_PATTERN_IMAGE patterns[256], bool scroll_active);

@@ -1,9 +1,5 @@
 #include "th05/shot_pool.h"
 
-// Mima: fast option shots every third frame, with main shots ahead.
-
-// One option shot: the option's side, how much further out it starts,
-// and its velocity.
 typedef struct {
     int8_t side;
     uint8_t distance;
@@ -54,7 +50,6 @@ static const OPTION_SHOT m_Options9[] = {
 static const uint8_t m_Angles9[] = { 0xb8, 0xc0, 0xc0, 0xc8 };
 static const int16_t m_Offsets9[] = { 0, -128, 128, 0 };
 
-// Sends shot i of the option shots, counted from 1.
 static void M_Option(
     SHOT *const shot, const OPTION_SHOT *const options, const uint8_t i,
     const uint8_t damage)
@@ -66,7 +61,6 @@ static void M_Option(
     shot->damage = damage;
 }
 
-// Puts the main shots of levels 3 and 4 8 pixels left and right.
 static void M_Pair(SHOT *const shot, const bool left)
 {
     shot->position.x = Math16_Wrap(shot->position.x + (left ? -128 : 128));
@@ -132,7 +126,6 @@ static void M_Level4(const uint8_t cycle)
     }
 }
 
-// Levels 5 to 8: a fan of three main shots.
 static void M_Fan(
     const uint8_t cycle, const OPTION_SHOT *const options,
     const uint8_t option_count)

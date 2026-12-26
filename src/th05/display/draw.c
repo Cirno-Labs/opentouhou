@@ -26,7 +26,6 @@ typedef struct {
     int64_t step;
 } POLYGON_EDGE;
 
-// The dissolve masks of the title's fade-in, four rows each.
 static const uint16_t m_PictureMasks[4][4] = {
     { 0x0000, 0x1111, 0x0000, 0x4444 },
     { 0x8888, 0x1111, 0x2222, 0x4444 },
@@ -34,7 +33,6 @@ static const uint16_t m_PictureMasks[4][4] = {
     { 0xeeee, 0x7777, 0xbbbb, 0xdddd },
 };
 
-// The point number glyphs: ten digits, then "×" and "2".
 static const uint8_t m_PointDigits[12][8] = {
     { 0x00, 0x38, 0x44, 0x82, 0x82, 0x82, 0x44, 0x38 },
     { 0x00, 0x00, 0x00, 0x06, 0x7e, 0x00, 0x00, 0x00 },
@@ -50,7 +48,6 @@ static const uint8_t m_PointDigits[12][8] = {
     { 0x3c, 0x46, 0x46, 0x06, 0x3c, 0x60, 0xc1, 0xff },
 };
 
-// The eight spark cels, one byte per row.
 static const uint8_t m_Sparks[8][8] = {
     { 0x10, 0x10, 0x10, 0x1f, 0xf8, 0x08, 0x08, 0x08 },
     { 0x40, 0x21, 0x12, 0x1c, 0x38, 0x48, 0x84, 0x02 },
@@ -62,7 +59,6 @@ static const uint8_t m_Sparks[8][8] = {
     { 0x3c, 0x42, 0x81, 0x99, 0x99, 0x81, 0x42, 0x3c },
 };
 
-// The compiled pellet: its eight rows and the lower half's shading.
 static const uint8_t m_PelletTop[8] = {
     0x3c, 0x7e, 0xff, 0xff, 0xff, 0xff, 0x7e, 0x3c,
 };
@@ -181,9 +177,6 @@ static void M_Span(
     }
 }
 
-// Where the edge through a point, moving by along and across towards the
-// previous point, crosses the clip line at edge: a signed 32-bit product
-// truncated by the 16-bit step, as IMUL and IDIV do.
 static int16_t M_Cross(
     const int16_t edge, const int16_t from, const int16_t along,
     const int16_t across, const int16_t base)
@@ -267,9 +260,6 @@ static uint8_t M_ClipEdgesX(MATH16_VECTOR *const points, uint8_t read)
     return count;
 }
 
-// Clips in place as master.lib's polygon clip does with one buffer for its
-// source and destination: the vertical pass writes down from the buffer's
-// end, the horizontal pass reads that and writes up from its start.
 static uint8_t M_ClipPolygon(MATH16_VECTOR *const points, const uint8_t count)
 {
     int16_t left = points[count - 1].x;
@@ -377,8 +367,6 @@ typedef struct {
     uint8_t color;
 } SUPER;
 
-// Writes the picture's rows; mask covers 16 pixels from the aligned left,
-// bits 7..0 the left byte, and is chosen per row.
 static void M_Picture(
     const PI_IMAGE *const picture, const int16_t left, const int16_t top,
     const int16_t cel)

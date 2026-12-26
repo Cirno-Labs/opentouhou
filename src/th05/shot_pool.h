@@ -22,9 +22,7 @@ typedef enum {
     SHOT_EVERY_18 = 8,
 } SHOT_CYCLE;
 
-// How a shot steers after it leaves. Homing shots turn to the target for
-// 16 frames. Missiles speed up upwards by 1/4 pixel each frame; the left
-// one bends right and the right one left by 1/16 pixel each frame.
+// How a shot steers after it leaves.
 typedef enum {
     SHOT_STRAIGHT,
     SHOT_HOMING,

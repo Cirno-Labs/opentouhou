@@ -20,7 +20,6 @@ typedef struct {
     BFNT orb;
 } STAFF_ROLL_ASSETS;
 
-// Loads the pictures and both banks. Fails on banks with other cel sizes
-// or fewer cels. The allocator keeps all storage, including partial loads.
+// Loads the pictures and both banks.
 RESULT StaffRollAssets_Load(
     VFS *files, const ALLOCATOR *allocator, STAFF_ROLL_ASSETS *out);

@@ -33,11 +33,10 @@ typedef struct {
     SPRITE_BANK boss_faces[STAGE_EXTRA + 1];
 } DIALOGUE_ASSETS;
 
-// Preloads every script, glyph and face sheet: _DM00.TX2 to _DM06.TX2, one
-// a stage, and _DM08.TX2 (Mai) and _DM09.TX2 (Yuki) of the Stage 4
+// Preloads every script, glyph and face sheet: _DM00.TX2 to _DM06.TX2,
+// one a stage, and _DM08.TX2 (Mai) and _DM09.TX2 (Yuki) of the Stage 4
 // survivors. Requires 128 by 128 faces with alpha, and bank loads of the
-// script's own stage, STnn.BB1 to STnn.BB4. The allocator keeps all
-// storage, including partial loads.
+// script's own stage, STnn.BB1 to STnn.BB4.
 RESULT DialogueAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     DIALOGUE_ASSETS *out);

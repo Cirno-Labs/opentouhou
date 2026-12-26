@@ -17,10 +17,8 @@ RESULT FontAssets_Load(TEXT_FONT *font);
 
 void FontAssets_Free(TEXT_FONT *font);
 
-// Resolves one UTF-8 character through direct ANK or full-width JIS cells.
-// Rows use bit 15 for the leftmost pixel; advance is 8 or 16. Keeps masks
-// unstyled. selector is a native ANK byte or JIS word. Graphics ANK word
-// effects and address aliases belong to display.
+// Resolves one UTF-8 character through direct ANK or full-width JIS
+// cells.
 RESULT FontAssets_LoadGlyph(
     const TEXT_FONT *font, const char *character, TEXT_GLYPH *out);
 

@@ -86,8 +86,7 @@ typedef struct {
 } CUTSCENE_ASSETS;
 
 // Loads all twelve ending scripts with their pictures and glyphs. Fails
-// on a script past 8192 bytes or without a stop command. The allocator
-// keeps all storage, including partial loads.
+// on a script past 8192 bytes or without a stop command.
 RESULT CutsceneAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     CUTSCENE_ASSETS *out);
@@ -103,6 +102,5 @@ int32_t CutsceneAssets_GetWordWidth(const CUT_SCRIPT *script, int32_t first);
 const TEXT_GLYPH *CutsceneAssets_GetCell(const CUT_COMMAND *command);
 
 // Moves the pen over script from the top of a box, as loading does, and
-// marks the commands that open a new box. Called again after commands are
-// added or removed, it lets a line that now runs past the box open one.
+// marks the commands that open a new box.
 void CutsceneAssets_LayOut(CUT_SCRIPT *script);

@@ -222,7 +222,6 @@ static bool M_ExplosionVisible(const MATH16_VECTOR point)
         && point.x < 392 * 16;
 }
 
-// Draws both options; returns the GRCG color they leave, from color.
 static uint8_t M_DrawOptions(const bool scroll_active, const uint8_t color)
 {
     const int16_t left = Math16_ToPixel(m_Player.view.options.x);
@@ -360,6 +359,7 @@ void Player_Invalidate(void)
         Background_Invalidate(m_Player.previous_options, 64, 16);
         return;
     }
+    // Halved as unsigned here but as signed in the draw, as in the original.
     uint16_t radius = (uint16_t)(m_Player.explosion_radius - 112);
     uint8_t angle = m_Player.explosion_angle - 8;
     for (size_t i = 0; i < 8; i++, angle += 64) {

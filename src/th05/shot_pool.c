@@ -19,7 +19,6 @@
 #define HIT_FRAMES_PER_CEL 3
 #define HIT_FRAMES (HIT_CELS * HIT_FRAMES_PER_CEL)
 #define CYCLE_FRAMES 18
-// The clock value that skips the next UpdateFire, press or not.
 #define BLOCKED 255
 #define HOMING_FRAMES 16
 #define NO_TARGET (-15984)
@@ -36,8 +35,6 @@ typedef enum {
     SHOT_REMOVE,
 } SHOT_FLAG;
 
-// A shot that hit: it slows to a sixth and shows four cels of three
-// frames each.
 typedef struct {
     uint8_t age;
     uint8_t pattern;
@@ -53,7 +50,6 @@ typedef struct {
 
 typedef struct {
     SHOT_POWER power;
-    // One record more than the pool: Add may take the one past the end.
     SHOT slots[SHOT_CAPACITY + 1];
     SHOT_HIT hits[HIT_CAPACITY];
     SHOT_ALIVE_ENTRY alive[SHOT_CAPACITY];
@@ -79,7 +75,6 @@ static const SHOT_POOL_STRATEGY *const m_Strategies[CHARACTER_COUNT] = {
     [CHARACTER_YUUKA] = &g_ShotPoolYuuka,
 };
 
-// Bomb damage every fourth frame, by character.
 static const uint8_t m_BombDamage[CHARACTER_COUNT] = { 3, 4, 15, 3 };
 static const MATH16_VECTOR m_Velocities[256] = {
     { 192, 0 },     { 192, 4 },     { 192, 9 },     { 191, 14 },
@@ -152,7 +147,6 @@ static SHOT_POOL m_Shots;
 
 const SHOT_POWER *const g_ShotPower = &m_Shots.power;
 
-// Returns the clock's cycle bits for its frame, or 0 between volleys.
 static uint8_t M_Cycle(const uint8_t time)
 {
     switch (time) {
@@ -171,7 +165,6 @@ static uint8_t M_Cycle(const uint8_t time)
     }
 }
 
-// Levels 0 and 1: one straight shot, aimed at random from level 1.
 static void M_FireCommon(const uint8_t level, const uint8_t cycle)
 {
     if ((cycle & SHOT_EVERY_6) == 0) {
@@ -227,8 +220,6 @@ static void M_Steer(SHOT *const shot, const MATH16_VECTOR homing)
     }
 }
 
-// Moves a position by its velocity and reports whether it stays within
-// 8 pixels of the playfield.
 static bool M_Move(
     MATH16_VECTOR *const position, MATH16_VECTOR *const previous,
     const MATH16_VECTOR velocity)
@@ -240,7 +231,6 @@ static bool M_Move(
         && position->y < 6016;
 }
 
-// Turns a shot into a hit sprite, unless the next sprite still shows.
 static void M_AddHit(SHOT *const shot)
 {
     SHOT_HIT *const hit = &m_Shots.hits[m_Shots.hit_cursor];
@@ -297,7 +287,6 @@ static uint16_t M_HitShots(
     return damage;
 }
 
-// Scales damage by four fifths, in 16 bits.
 static uint16_t M_FourFifths(const uint16_t damage)
 {
     return (uint16_t)(damage * 4u) / 5;

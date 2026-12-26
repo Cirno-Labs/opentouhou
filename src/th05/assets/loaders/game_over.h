@@ -7,7 +7,6 @@ typedef struct {
     FONTS_TEXT erase;
 } GAME_OVER_ASSETS;
 
-// Resolves the erase text. The allocator keeps all storage, including
-// partial loads.
+// Resolves the erase text.
 RESULT GameOverAssets_Load(
     const TEXT_FONT *font, const ALLOCATOR *allocator, GAME_OVER_ASSETS *out);

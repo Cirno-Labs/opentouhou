@@ -36,11 +36,6 @@
 
 #include <string.h>
 
-// Runs MAIN: stage setup behind the eye catch, then the frame loop, one
-// stage after another. The boss trigger and the boss's departure hand over
-// to the dialogue scene, which demos skip; the departures after Stage 6
-// and the Extra Stage fade out into MAINE's ending.
-
 typedef enum {
     GAMEPLAY_RUNNING,
     GAMEPLAY_OUT_OF_LIVES,
@@ -77,7 +72,6 @@ typedef enum {
 
 static struct {
     const GAMEPLAY_ASSETS *assets;
-    // The recording a demo plays from.
     const DEMO_DATA *demo;
     PLAYER_ASSETS player_assets;
     BFNT_PATTERN_IMAGE patterns[256];
@@ -114,12 +108,10 @@ static const MUSIC_ID m_Songs[STAGE_EXTRA + 1] = {
     MUSIC_ST04, MUSIC_ST05, MUSIC_ST06,
 };
 
-// A stage demo ends four frames before its recording does.
 #define M_DEMO_END_FRAME 4996
 
 static const TEXT_GLYPH m_Space = { .selector = ' ', .advance = 8 };
 
-// The keys that a demo's recording replaces; any other key ends it.
 static const uint16_t m_MovementKeys = GAME_KEY_UP | GAME_KEY_DOWN
     | GAME_KEY_LEFT | GAME_KEY_RIGHT | GAME_KEY_UP_LEFT | GAME_KEY_UP_RIGHT
     | GAME_KEY_DOWN_LEFT | GAME_KEY_DOWN_RIGHT;
@@ -173,7 +165,6 @@ static void M_ClearPages(void)
     }
 }
 
-// The original's per-stage reset of the counters, pools and HUD.
 static void M_ResetStage(void)
 {
     ShotPool_ResetPool();
@@ -238,7 +229,6 @@ static RESULT M_Begin(const GAMEPLAY_ASSETS *const assets)
             Text_PutGlyph(column, row, &m_Space, TEXT_BLACK | TEXT_REVERSE);
         }
     }
-    // Stage demos play Lunatic, the Extra demo the Extra Stage.
     const bool extra_demo = demo == SESSION_DEMO_COUNT;
     const bool extra = session->stage == STAGE_EXTRA || extra_demo;
     uint8_t rank = (uint8_t)session->options.rank;
@@ -306,16 +296,12 @@ static RESULT M_StartStage(void)
             assets->bombs[character].patterns, GAMEPLAY_BOMB_FIRST));
     }
     MUST(M_AppendPatterns(&current->patterns, GAMEPLAY_STAGE_FIRST));
-    // The stage's boss setup registers its BMT, the boss's sprites, next.
-    // Stage 6 has none.
     if (current->boss.intro.count != 0) {
         MUST(M_AppendPatterns(&current->boss.intro, m_Gameplay.pattern_count));
     }
     Midboss_StartStage(m_Gameplay.stage);
     Boss_Reset();
     Boss_StartStage(&current->boss, m_Gameplay.counters.rank);
-    // Stage 6 loads no tiles: Stage 5's stay, and Shinki's backdrop covers
-    // them from the first frame, bombing or not.
     const TILE_IMAGES *tiles = &current->tiles;
     if (m_Gameplay.stage == STAGE_SIX) {
         tiles = &assets->stages[STAGE_FIVE].tiles;
@@ -402,8 +388,6 @@ static SHOT_BOMB M_Bomb(void)
     return (SHOT_BOMB) { .frame = g_Bomb->frame, .player = g_Player->position };
 }
 
-// The midboss's and the boss's view of the frame; page is the page that the
-// frame draws to.
 static BOSS_INPUT M_BossInput(const SHOT_BOMB *const bomb)
 {
     return (BOSS_INPUT) {
@@ -415,8 +399,6 @@ static BOSS_INPUT M_BossInput(const SHOT_BOMB *const bomb)
     };
 }
 
-// Updates the player. Losing the last life suspends the frame here for
-// Game Over, which a continue resumes with the shots.
 static void M_UpdatePlayer(void)
 {
     const bool was_bombing = g_Bomb->active;
@@ -432,8 +414,6 @@ static void M_UpdatePlayer(void)
     }
 }
 
-// Updates the actors after the player in the original's order, from the
-// shots through the enemies.
 static RESULT M_UpdateActors(void)
 {
     GAMEPLAY *const counters = &m_Gameplay.counters;
@@ -460,8 +440,6 @@ static RESULT M_UpdateActors(void)
     return result;
 }
 
-// Applies a departure frame's operations; reports whether the frame goes
-// on to the items.
 static RESULT M_Depart(const BOSS_UPDATE *const update, bool *const done)
 {
     const TRANSITION_STEP step = update->departure;
@@ -522,8 +500,6 @@ static RESULT M_Depart(const BOSS_UPDATE *const update, bool *const done)
     return OK;
 }
 
-// Runs the boss's frame and applies what it asks of the player and the
-// stage.
 static RESULT M_Boss(void)
 {
     const SHOT_BOMB bomb = M_Bomb();
@@ -545,7 +521,6 @@ static RESULT M_Boss(void)
     bool done = false;
     MUST(M_Depart(&update, &done));
     if (update.survivor != BOSS_SURVIVOR_NONE) {
-        // The boss runs again after the dialogue to finish the frame.
         m_Gameplay.event = GAMEPLAY_DIALOGUE_SURVIVOR;
         Scene_Notify(SCENE_EVENT_DIALOGUE);
     } else if (done) {
@@ -620,7 +595,6 @@ static void M_StartStageSetup(void)
     M_ResetStage();
     M_Hud();
     Palette_SetTone(0);
-    // Centered as a 288x176 image, whatever size the file gives.
     Draw_OpaqueSprite(&m_Gameplay.assets->eye, 0, 80, 112);
     Fade_Begin(&m_Gameplay.fade, PALETTE_FADE_FROM_BLACK, 1);
 }
@@ -635,7 +609,6 @@ static void M_ShowStage(void)
     Video_AccessPage(1);
     Video_ShowPage(0);
     Background_DrawAll();
-    // Stage demos keep OP's song.
     const uint8_t demo = g_Session->demo;
     if (demo == 0 || demo == SESSION_DEMO_COUNT) {
         Audio_LoadSong(m_Songs[m_Gameplay.stage]);
@@ -649,7 +622,6 @@ static void M_ShowStage(void)
     Wait_Delay(&m_Gameplay.wait, 1);
 }
 
-// Hands the stage over to its boss once the pre-boss dialogue is done.
 static void M_ActivateBoss(void)
 {
     m_Gameplay.std_active = false;
@@ -658,9 +630,6 @@ static void M_ActivateBoss(void)
     Transition_StartBossTitle();
 }
 
-// Demos skip the pre-boss dialogue. Only the Extra demo is long enough to
-// get there: it loads what _DM06.TX2 would have and goes on with the
-// second half of its recording from frame 0.
 static RESULT M_SkipDialogueBeforeBoss(void)
 {
     MUST(Gameplay_ClearStagePatterns());
@@ -674,9 +643,6 @@ static RESULT M_SkipDialogueBeforeBoss(void)
     return OK;
 }
 
-// Replaces the frame's input with the demo's while only movement keys are
-// held. Any other key, or a stage demo's end, fades out back to OP; the
-// Extra demo plays to the end of its recording.
 static void M_PlayDemo(void)
 {
     const uint8_t demo = g_Session->demo;
@@ -697,7 +663,6 @@ static void M_PlayDemo(void)
     m_Gameplay.phase = GAMEPLAY_DEMO_FADE;
 }
 
-// Flips the pages and advances the frame after the frame's wait.
 static void M_EndFrame(void)
 {
     GAMEPLAY *const counters = &m_Gameplay.counters;

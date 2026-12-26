@@ -10,8 +10,7 @@
 // (op/_ED<ending><character>.TXT) to the loaded cutscenes.
 
 // Edits each ending script that translation has a section for, then lays
-// the script out again, so that a longer line opens a new box. New glyphs
-// and commands go to allocator.
+// the script out again, so that a longer line opens a new box.
 RESULT TranslatorCutscene_Apply(
     const TRANSLATION *translation, const TEXT_FONT *font,
     const ALLOCATOR *allocator, CUTSCENE_ASSETS *assets);

@@ -7,7 +7,6 @@ typedef struct {
     FONTS_TEXT blank_row;
 } PAUSE_ASSETS;
 
-// Resolves the blank row. The allocator keeps all storage, including
-// partial loads.
+// Resolves the blank row.
 RESULT PauseAssets_Load(
     const TEXT_FONT *font, const ALLOCATOR *allocator, PAUSE_ASSETS *out);

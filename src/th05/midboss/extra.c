@@ -7,15 +7,6 @@
 
 #include <string.h>
 
-// The Extra midboss: it dashes in from the top, then dashes twenty times
-// in a fixed order of directions, attacking after each dash: turning
-// accelerating rings and random clouds in turn, and below 1000 HP only
-// decelerating spreads that turn aside, which a 10-unit bonus and a bullet
-// clear announce. Keeps the original's quirks: the entrance dash starts on
-// its second frame, so it skips the dash sound, the random clouds fire only
-// on frames that draw to page 1, and the dash that ends the twentieth
-// attack still takes damage before the midboss explodes without a bonus.
-
 enum {
     EXTRA_HP = 3000,
     EXTRA_ATTACK = 220,
@@ -35,7 +26,6 @@ static struct {
     uint8_t ring_turn;
 } m_Attack;
 
-// The dash directions, by the count of dashes modulo 8.
 static const uint8_t m_DashAngles[8] = {
     0x10, 0x70, 0x80, 0x80, 0x90, 0xf0, 0x00, 0x00,
 };
@@ -48,7 +38,6 @@ static void M_Fire(
     BulletPool_Add(input->player, special, false, player_hit);
 }
 
-// Waits for frame 112, the entrance's end.
 static bool M_Wait(
     const MIDBOSS_ACTOR *const actor, const BOSS_INPUT *const input,
     bool *const player_hit)
@@ -124,15 +113,11 @@ static bool M_Spreads(
     return actor->phase_frame >= 128;
 }
 
-// The attacks by half and by dash count parity.
 static const EXTRA_PATTERN m_Patterns[2][2] = {
     { M_Rings, M_Clouds },
     { M_Spreads, M_Spreads },
 };
 
-// Runs a dash that starts at frame 0: the wind-up from -8, 30 frames of
-// flight at angle, slowing down, then the attack, which reports the dash's
-// end from frame 40.
 static bool M_Dash(
     MIDBOSS_ACTOR *const actor, int16_t frame, const BOSS_INPUT *const input,
     bool *const player_hit)
@@ -169,8 +154,6 @@ static bool M_Dash(
     return m_Attack.pattern(actor, input, player_hit);
 }
 
-// Below 1000 HP, switches to the second half once, with a bonus and a
-// bullet clear.
 static void M_SecondHalf(const MIDBOSS_ACTOR *const actor)
 {
     if (m_Attack.second_half != 0 || actor->hp >= 1000) {

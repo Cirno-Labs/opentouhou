@@ -5,9 +5,6 @@
 
 #include <string.h>
 
-// Loads MAIN's pattern banks, eye catch, stage data and the assets of the
-// gameplay owners.
-
 static const char *const m_HeroPaths[CHARACTER_COUNT] = {
     "main/REIMU.BFT",
     "main/MARI.BFT",
@@ -27,7 +24,6 @@ static const char *const m_BombPaths[2] = {
     "main/BOMB3.BFT",
 };
 
-// Stage 6 reuses Stage 5's patterns and draws no tiles.
 static const char *const m_StagePatternPaths[STAGE_EXTRA + 1] = {
     "main/ST00.BFT", "main/ST01.BFT", "main/ST02.BFT", "main/ST03.BFT",
     "main/ST04.BFT", "main/ST04.BFT", "main/ST06.BFT",
@@ -48,8 +44,6 @@ static const char *const m_ScriptPaths[STAGE_EXTRA + 1] = {
     "main/ST04.STD", "main/ST05.STD", "main/ST06.STD",
 };
 
-// The demos in their order; DEMO5.REC is the second half of the Extra
-// demo, which the pre-boss dialogue reads.
 static const char *const m_DemoPaths[SESSION_DEMO_COUNT] = {
     "main/DEMO0.REC", "main/DEMO1.REC", "main/DEMO2.REC",
     "main/DEMO3.REC", "main/DEMO4.REC",
@@ -68,7 +62,6 @@ static RESULT M_LoadPatterns(
     return result;
 }
 
-// Joins two 16 by 16 banks into one, as consecutive global patterns.
 static RESULT M_JoinSmall(
     const BFNT_PATTERN_BANK *const first, const BFNT_PATTERN_BANK *const second,
     const ALLOCATOR *const allocator, BFNT_PATTERN_BANK *const out)

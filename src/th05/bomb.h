@@ -108,7 +108,6 @@ void Bomb_Begin(const BOMB_ASSETS *assets, CHARACTER character);
 void Bomb_End(void);
 
 // Stops the bomb for stage 0..6. Stage 5 never touches the scroll.
-// Retains the frame and every effect's state.
 void Bomb_ResetStage(uint8_t stage);
 
 // Sets the word pair that Reimu's last star trail reads past its stars:
@@ -122,22 +121,11 @@ void Bomb_SetStrayNode(MATH16_VECTOR value);
 // Requires an inactive bomb.
 uint8_t Bomb_Start(void);
 
-// Updates and draws at the original point after stage drawing. Changes
-// Video scroll synchronously. Apply the returned scroll before the next
-// actor; OR palette_changed into the later palette-show latch. boss_phase
-// is the boss's phase, 0 while it fills its HP or without a boss; the
-// dream gauge drains twice as fast then. Background is ignored while
-// inactive.
-//
-// Keeps the original's quirks: the last star trail of Reimu's bomb drops
-// its circles at a word pair past the stars (Bomb_SetStrayNode), and the
-// other trails drop theirs at the next trail's sixth node, 32 pixels right
-// of and 32 below where it is drawn; her stars' first frame copies each
-// head into the wrong nodes, so trails start broken. Mima's bomb seeds a
-// circle before it clears them on its second frame, and draws the stale
-// ones of the bomb before; Yuuka's ring starts at the angle where the bomb
-// before left it. Reimu's and Yuuka's bombs leave the effect circles in
-// color 9 after they end.
+// Updates and draws the bomb, after the stage is drawn. Changes the Video
+// scroll at once: apply the returned scroll before the next actor, and OR
+// palette_changed into the later palette-show latch. boss_phase is the
+// boss's phase, 0 while it fills its HP or without a boss; the dream
+// gauge drains twice as fast then. background is ignored while inactive.
 BOMB_FRAME_RESULT Bomb_UpdateAndDraw(
     uint16_t stage_frame, uint16_t scroll_line, MATH16_VECTOR player,
     uint8_t boss_phase);

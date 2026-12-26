@@ -6,9 +6,6 @@
 #include "th05/scenes/dialogue.h"
 #include "th05/session.h"
 
-// Runs MAIN's stages between selection or the title's demo timeout and
-// the return to OP.
-
 static void M_Update(void)
 {
     if (!Result_Log(Gameplay_Update(g_InputSample), LOG_LEVEL_ERROR)) {
@@ -33,8 +30,6 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
-// Ends MAIN and hands its run to the session when the flow leaves it for
-// OP or MAINE; a shutdown leaves MAIN's processes to the program.
 static void M_End(const SCENE next)
 {
     if (next != SCENE_OPENING && next != SCENE_ENDING) {

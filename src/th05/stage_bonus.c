@@ -13,9 +13,6 @@
 
 #include <string.h>
 
-// Draws the bonus tallies over the darkened playfield and adds them to the
-// score. Scores count in units of ten points, as everywhere in MAIN.
-
 static const STRING m_Labels[] = {
     STRING_BONUS_STAGE,       STRING_BONUS_DREAM,     STRING_BONUS_GRAZE,
     STRING_BONUS_POINT_ITEMS, STRING_BONUS_NO_MISS,   STRING_BONUS_NO_BOMB,
@@ -40,7 +37,6 @@ static const uint8_t m_AllHeading[] = {
     0x5c, 0x5d, 0x5e, 0x5f, 0x60, 0x61, 0x62, 0x63, 0x64,
 };
 
-// The miss and bomb counts at the previous bonus.
 static struct {
     uint8_t misses;
     uint8_t bombs_used;
@@ -124,8 +120,6 @@ static void M_Modify(
     }
 }
 
-// Compares the run's misses and bombs with the previous bonus's and shows
-// the bonuses that apply.
 static void M_Darken(
     const STAGE_BONUS_ASSETS *const assets, bool *const no_miss,
     bool *const no_bomb)

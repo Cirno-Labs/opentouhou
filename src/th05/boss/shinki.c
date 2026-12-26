@@ -14,29 +14,6 @@
 
 #include <string.h>
 
-// Shinki, the Stage 6 boss: two waves of up to 16 patterns between random
-// flights, the six lasers that become her wings, two wing phases of orb
-// rain and spread walls with curve bullets, the purple wings, aimed orbs
-// with mirrored spreads, the Devil's four columns and lasers, and the final
-// rings. Orbs start as a shrinking white cloud, hit the player within 8
-// pixels and decay when they do or when bullets clear. Her background
-// zooms lines into a corridor for the first waves, spins them at her wings'
-// sides with falling and then rising particles, and ends on the second
-// backdrop with rising smoke; the first wing phases turn color 0 blue, the
-// later ones red. Keeps the original's quirks: the wing lasers take the
-// laser template's width and color that Stage 5 leaves; the purple wings'
-// charge sound never plays; the final rings' orbs keep the template speed
-// that an earlier phase left; while the player bombs, the third and fourth
-// wing phases lose 1 HP a frame instead of the damage and cannot end by
-// HP; the Devil uses the wave as its lasers' turning flag, so a fall to
-// shots before the lasers turn restarts the Devil's phase end as if it came
-// from the third wing phase; the final phase keeps the 16-frame flash's
-// frames, so its timeout falls 3000 frames after the flash began and loses
-// the defeat bonus; the float and the Devil's laser delay are never reset.
-// The curve bullets share the orbs' slots, so a curve bullet head moves as
-// a cloud and the curve template's color and speed become the orb
-// template's sprite and speed.
-
 enum {
     SHINKI_HP = 22800,
     SHINKI_PHASE_EARLY_1 = 2,
@@ -93,13 +70,11 @@ typedef struct {
     BOSS_UPDATE *out;
 } SHINKI_FRAME;
 
-// The two patterns that each early wave alternates between.
 static const uint8_t m_EarlyPatterns[2][2] = {
     { SHINKI_CURVED_RINGS, SHINKI_DUAL_SPEED_RINGS },
     { SHINKI_RANDOM_KUNAI, SHINKI_DENSE_STACKS },
 };
 
-// The wing hitbox's half width for Reimu, Marisa, Mima and Yuuka.
 static const int16_t m_WingRadii[CHARACTER_COUNT] = {
     50 * 16,
     35 * 16,
@@ -149,20 +124,17 @@ static BULLET_TEMPLATE M_Tune(const BULLET_TEMPLATE *const template)
     return g_BulletPool->template;
 }
 
-// A random speed of minimum plus up to range - 1, range a power of two.
 static uint8_t M_RandomSpeed(const uint8_t minimum, const uint8_t range)
 {
     return (uint8_t)(minimum + (Random_RingU16() & (range - 1)));
 }
 
-// A random X across the 256-pixel wings.
 static int16_t M_WingX(const BOSS_STATE *const state)
 {
     const uint16_t offset = Random_RingU16() % (256 * 16);
     return Math16_Wrap(offset + state->current.x - 128 * 16);
 }
 
-// A random Y in the top two thirds of the 96-pixel wings.
 static int16_t M_WingY(const BOSS_STATE *const state)
 {
     const uint16_t offset = Random_RingU16() % (96 * 16 / 3 * 2);
@@ -175,10 +147,6 @@ static void M_SetTone(const SHINKI_FRAME *const frame, const int16_t tone)
     frame->out->palette_changed = true;
 }
 
-// The orbs.
-
-// Adds an orb from the template as a 48-pixel cloud in the first free
-// slot, at the speed tuned for performance.
 static void M_AddOrb(BOSS_FIGHT *const fight)
 {
     const BOSS_ORB_TEMPLATE *const template = &fight->orbs.template;
@@ -197,10 +165,6 @@ static void M_AddOrb(BOSS_FIGHT *const fight)
     }
 }
 
-// Shrinks the clouds by 2 pixels a frame until they are smaller than an
-// orb, then moves the orbs, frees those that leave the playfield by half
-// their size, and hits the player within 8 pixels. Hit or cleared orbs
-// decay at half their speed through four cels, one every fourth frame.
 static void M_UpdateOrbs(const SHINKI_FRAME *const frame)
 {
     const MATH16_VECTOR player = frame->input->player;
@@ -253,10 +217,6 @@ static void M_UpdateOrbs(const SHINKI_FRAME *const frame)
     }
 }
 
-// The first two waves' patterns.
-
-// Fires 16-way rings every 4 frames for 28 frames, each faster than the
-// last and turned two steps further to a random side.
 static bool M_CurvedRings(const SHINKI_FRAME *const frame)
 {
     BOSS_SHINKI *const shinki = &frame->fight->shinki;
@@ -283,8 +243,6 @@ static bool M_CurvedRings(const SHINKI_FRAME *const frame)
     return phase_frame == SHINKI_PATTERN_START + 28;
 }
 
-// Fires a slow and a fast 16-way ring from a random point within 32
-// pixels of her, at the rank's interval for 64 frames.
 static bool M_DualSpeedRings(const SHINKI_FRAME *const frame)
 {
     BOSS_SHINKI *const shinki = &frame->fight->shinki;
@@ -312,8 +270,6 @@ static bool M_DualSpeedRings(const SHINKI_FRAME *const frame)
     return state->phase_frame == SHINKI_PATTERN_START + 64;
 }
 
-// Fires random blue arrows and vectors from 16 pixels left and right of
-// her every other frame while she flies.
 static bool M_RandomKunai(const SHINKI_FRAME *const frame)
 {
     const int16_t phase_frame = frame->fight->state.phase_frame;
@@ -339,7 +295,6 @@ static bool M_RandomKunai(const SHINKI_FRAME *const frame)
         frame->fight, (int16_t)(phase_frame - SHINKI_PATTERN_START - 32));
 }
 
-// Fires aimed 2-way stacks of blue balls every 4 frames while she flies.
 static bool M_DenseStacks(const SHINKI_FRAME *const frame)
 {
     const int16_t phase_frame = frame->fight->state.phase_frame;
@@ -378,8 +333,6 @@ static bool M_RunEarlyPattern(const SHINKI_FRAME *const frame)
     }
 }
 
-// Charges for 32 frames, setting a red ring template that nothing fires,
-// then runs the pattern until it ends.
 static void M_ChargeAndRun(const SHINKI_FRAME *const frame)
 {
     BOSS_STATE *const state = &frame->fight->state;
@@ -406,8 +359,6 @@ static void M_ChargeAndRun(const SHINKI_FRAME *const frame)
     Audio_PlayEffect(AUDIO_EFFECT_GATHER);
 }
 
-// Runs up to 16 patterns between random flights; a hit ends the wave with
-// a bonus, the sixteenth flight without a hit test.
 static void M_UpdateEarly(const SHINKI_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -444,11 +395,6 @@ static void M_UpdateEarly(const SHINKI_FRAME *const frame)
     shinki->wave++;
 }
 
-// The wings.
-
-// Sweeps six lasers out of her into her wings, flashing the palette, then
-// spreads 50 blue balls from the wings and shows them, flashing for eight
-// frames. Reports the end, after which the lasers stop.
 static bool M_WingPreparation(const SHINKI_FRAME *const frame)
 {
     static const uint8_t angles[6] = { 0x50, 0x48, 0x40, 0x40, 0x38, 0x30 };
@@ -515,9 +461,6 @@ static bool M_WingPreparation(const SHINKI_FRAME *const frame)
     return false;
 }
 
-// Drops blue orbs from random points near the top every 8 frames and fires
-// aimed 5-way spreads from random points of the wings every 24, from frame
-// 129 on.
 static void M_WingRain(const SHINKI_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -553,9 +496,6 @@ static void M_WingRain(const SHINKI_FRAME *const frame)
     M_Fire(frame, &bullet, false, false);
 }
 
-// Fires two 6-way spreads every 8 frames of a cycle of the rank's length,
-// walls to the left and right, and a curve bullet right, down or left at
-// the start of each cycle, from frame 128 on.
 static void M_SpreadWalls(const SHINKI_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -593,8 +533,6 @@ static void M_SpreadWalls(const SHINKI_FRAME *const frame)
     Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
 }
 
-// Shakes her for frames 160..191, then turns the wings purple and spreads
-// 16 purple orbs from them. Reports the end at frame 200.
 static bool M_TurnPurple(const SHINKI_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -622,9 +560,6 @@ static bool M_TurnPurple(const SHINKI_FRAME *const frame)
     return state->phase_frame == 200;
 }
 
-// Fires an aimed purple orb at the rank's interval, and every 4 frames
-// mirrored 3-way red spreads from both wing tips whose angle swings back
-// and forth, from frame 129 on.
 static void M_AimedOrbs(const SHINKI_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -669,10 +604,6 @@ static void M_AimedOrbs(const SHINKI_FRAME *const frame)
     Audio_PlayEffect(AUDIO_EFFECT_VOLLEY);
 }
 
-// The Devil.
-
-// Fires one spread from each of the four 64-pixel columns of the wings,
-// right to left, from 96 pixels right of her.
 static void M_FireColumns(
     const SHINKI_FRAME *const frame, BULLET_TEMPLATE *const bullet,
     const uint8_t angles[4])
@@ -686,8 +617,6 @@ static void M_FireColumns(
     }
 }
 
-// Spawns the four column lasers, right to left, once her HP falls to 5600
-// or at frame 1800.
 static void M_AddDevilLasers(const SHINKI_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -707,9 +636,6 @@ static void M_AddDevilLasers(const SHINKI_FRAME *const frame)
     Boss_AddSmallExplosion(fight, BOSS_EXPLOSION_CIRCLE);
 }
 
-// Fires the red spreads every 4 frames from frame 192: first single
-// bullets that open outwards, then 3-way spreads that swing, with pellets
-// back up and aimed purple orbs at the rank's interval.
 static void M_DevilSpreads(const SHINKI_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -785,10 +711,6 @@ static void M_DevilSpreads(const SHINKI_FRAME *const frame)
     Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
 }
 
-// Grows the lasers 64 frames after they spawn, waits for the outer spread
-// to swing back to 0x30, then turns them every 8 frames between 0x38 and
-// 0x41. Once her HP falls to 3800 or at frame 2500, the first turn
-// shortens the orb interval.
 static void M_DevilLasers(const SHINKI_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -875,9 +797,6 @@ static void M_RunWingPattern(const SHINKI_FRAME *const frame)
     }
 }
 
-// The final phase.
-
-// Adds an orb 64 pixels out at the template's angle.
 static void M_AddOrbAround(BOSS_FIGHT *const fight)
 {
     BOSS_ORB_TEMPLATE *const orb = &fight->orbs.template;
@@ -885,7 +804,6 @@ static void M_AddOrbAround(BOSS_FIGHT *const fight)
     M_AddOrb(fight);
 }
 
-// Fires a 12-way ring of pattern at angle, 2 pixels a frame.
 static void M_FinalRing(
     const SHINKI_FRAME *const frame, const uint8_t angle, const uint8_t pattern)
 {
@@ -899,10 +817,6 @@ static void M_FinalRing(
     M_Fire(frame, &bullet, false, false);
 }
 
-// From frame 128, adds opposed orbs every 8 frames, turning 8 steps each
-// time, at the speed that an earlier phase left. From frame 256 fires red
-// 12-way rings in the first half of every 256 frames, and from 512 pellet
-// rings in the second; from 720 flies every 128 frames.
 static void M_FinalRings(const SHINKI_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -940,8 +854,6 @@ static void M_FinalRings(const SHINKI_FRAME *const frame)
     }
 }
 
-// Floats up and down every fourth frame, a sixteenth of a pixel faster
-// each time, turning at a pixel a frame.
 static void M_Float(const SHINKI_FRAME *const frame)
 {
     BOSS_STATE *const state = &frame->fight->state;
@@ -959,7 +871,6 @@ static void M_Float(const SHINKI_FRAME *const frame)
     state->current.y = Math16_Wrap(state->current.y + state->velocity.y);
 }
 
-// Brightens color 0's blue up to 0x80, a step every 16 frames.
 static void M_TurnBlue(const SHINKI_FRAME *const frame)
 {
     const uint8_t *const color = g_Palette->colors[0];
@@ -972,8 +883,6 @@ static void M_TurnBlue(const SHINKI_FRAME *const frame)
     frame->out->palette_changed = true;
 }
 
-// Darkens color 0's blue a step every 8 frames; once it is gone and red is
-// set, brightens red up to 0x80, a step every 16 frames.
 static void M_TurnRed(const SHINKI_FRAME *const frame, const bool red)
 {
     const uint8_t *const color = g_Palette->colors[0];
@@ -990,7 +899,6 @@ static void M_TurnRed(const SHINKI_FRAME *const frame, const bool red)
     }
 }
 
-// Runs the wing rain and spread walls; a hit or frame 3000 ends each.
 static void M_UpdateWings(const SHINKI_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -1014,8 +922,6 @@ static void M_UpdateWings(const SHINKI_FRAME *const frame)
     }
 }
 
-// Runs the aimed orbs and the Devil; a hit or frame 3000 ends each, and a
-// bomb takes 1 HP a frame instead of the damage.
 static void M_UpdateLateWings(const SHINKI_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -1048,7 +954,6 @@ static void M_UpdateLateWings(const SHINKI_FRAME *const frame)
     }
 }
 
-// Fills her HP, invincible, for 192 frames.
 static void M_UpdateHpFill(const SHINKI_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -1077,7 +982,6 @@ static void M_UpdateHpFill(const SHINKI_FRAME *const frame)
     Boss_SetBombingBackground(BOSS_BACKGROUND_SHINKI);
 }
 
-// Shows the entrance masks for 64 frames, turning color 0 black halfway.
 static void M_UpdateEntrance(const SHINKI_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -1224,9 +1128,6 @@ static RESULT M_Update(
     return OK;
 }
 
-// The background.
-
-// Draws a particle's 16 by 16 cel as a one-bit pattern in color.
 static RESULT M_DrawParticle(
     const BFNT_PATTERN_IMAGE patterns[256], const uint16_t pattern,
     const int16_t left, const int16_t top, const uint8_t color)
@@ -1249,8 +1150,6 @@ static RESULT M_DrawParticle(
     return OK;
 }
 
-// Moves the active particles and draws those inside the playfield, aging
-// them; the others return to their origin at age 0.
 static RESULT M_DrawParticles(
     BOSS_SHINKI *const shinki, const BFNT_PATTERN_IMAGE patterns[256],
     const uint8_t color)
@@ -1306,8 +1205,6 @@ static void M_DrawLine(
     Draw_Line(&m_Playfield, screen_from, screen_to, color);
 }
 
-// Draws the particles in color 8, then of each line set its lines 18 and
-// 12 in color 8, 6 in color 9 and the newest in white.
 static RESULT M_DrawParticlesAndLines(
     BOSS_SHINKI *const shinki, const BFNT_PATTERN_IMAGE patterns[256])
 {
@@ -1324,7 +1221,6 @@ static RESULT M_DrawParticlesAndLines(
     return OK;
 }
 
-// Moves lines 0..17 of a set to 1..18.
 static void M_ShiftLines(BOSS_LINE_SET *const set)
 {
     for (size_t i = 18; i > 0; i--) {
@@ -1334,10 +1230,6 @@ static void M_ShiftLines(BOSS_LINE_SET *const set)
     }
 }
 
-// Sets up the corridor once: both line sets at the center, and every
-// particle inactive. Then starts a particle from the center every fourth
-// frame, at a random angle and 2 to 6 pixels a frame, and in phase 3 spins
-// the newest lines, turning every second zoom-out.
 static void M_UpdateCorridor(BOSS_FIGHT *const fight)
 {
     BOSS_SHINKI *const shinki = &fight->shinki;
@@ -1377,8 +1269,6 @@ static void M_UpdateCorridor(BOSS_FIGHT *const fight)
     }
 }
 
-// The corridor: lines that zoom out from the center and particles that
-// fly out of it.
 static RESULT M_DrawCorridor(
     BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256])
 {
@@ -1400,11 +1290,6 @@ static RESULT M_DrawCorridor(
     return M_DrawParticlesAndLines(shinki, patterns);
 }
 
-// Moves the newest line of both sets by their velocity, shrinks it to 96
-// pixels and sways it 64 pixels sideways in mirrored directions, turning
-// it. While falling, the velocity drops a sixteenth of a pixel every
-// fourth frame down to -14 pixels; otherwise it rises on odd frames up to
-// 14.
 static void M_SwayLines(
     BOSS_SHINKI *const shinki, const bool falling, const uint16_t frame)
 {
@@ -1434,7 +1319,6 @@ static void M_SwayLines(
     shinki->line_frame++;
 }
 
-// Moves every line of both sets down by delta.
 static void M_PushLines(BOSS_SHINKI *const shinki, const int16_t delta)
 {
     for (size_t i = 0; i < 2; i++) {
@@ -1445,8 +1329,6 @@ static void M_PushLines(BOSS_SHINKI *const shinki, const int16_t delta)
     }
 }
 
-// The wings' first background: lines at both sides of her that rise to Y
-// 80 and stack there, and particles that fall from random points.
 static RESULT M_DrawFalling(
     BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256],
     const uint16_t frame)
@@ -1492,9 +1374,6 @@ static RESULT M_DrawFalling(
     return M_DrawParticlesAndLines(shinki, patterns);
 }
 
-// The later wings' background: the lines fall back between Y 80 and 304,
-// and the particles rise, restarting at the bottom once the first one
-// does.
 static RESULT M_DrawRising(
     BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256],
     const uint16_t frame)
@@ -1522,8 +1401,6 @@ static RESULT M_DrawRising(
     return M_DrawParticlesAndLines(shinki, patterns);
 }
 
-// The final background: the second backdrop at the bottom, black above,
-// and smoke particles in color 6 that rise from its top edge and fade.
 static RESULT M_DrawSmoke(
     BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256])
 {
@@ -1582,8 +1459,6 @@ static RESULT M_DrawBackground(
     return M_DrawSmoke(fight, patterns);
 }
 
-// The foreground.
-
 static RESULT M_DrawForeground(
     BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256],
     [[maybe_unused]] const uint16_t frame, bool *const palette_changed)
@@ -1613,7 +1488,6 @@ static RESULT M_DrawForeground(
     return Boss_DrawExplosions(patterns, palette_changed);
 }
 
-// Draws the orbs, their clouds as white discs, then the curve bullets.
 static RESULT M_DrawCustom(
     BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256],
     [[maybe_unused]] const int16_t color)
@@ -1653,7 +1527,6 @@ static RESULT M_DrawCustom(
     return OK;
 }
 
-// Fills the rows above and below the backdrop in color.
 static void M_FillBackdrop(const uint8_t color)
 {
     Draw_BackdropRows(16, 104, color);

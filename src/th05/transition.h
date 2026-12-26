@@ -111,14 +111,12 @@ typedef struct {
 extern const TRANSITION *const g_Transition;
 
 // Reads 2048 bytes from TXT1.BB and 1024 from TXT2.BB in the main
-// namespace, allowing trailing data, and resolves the blank row. The
-// allocator keeps all storage, including partial loads.
+// namespace, allowing trailing data, and resolves the blank row.
 RESULT Transition_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     TRANSITION_ASSETS *out);
 
-// Resolves the three titles of a stage script. The allocator keeps all
-// storage, including partial loads.
+// Resolves the three titles of a stage script.
 RESULT Transition_LoadTitles(
     const STAGE_SCRIPT *script, const TEXT_FONT *font,
     const ALLOCATOR *allocator, TRANSITION_TITLES *out);
@@ -129,8 +127,7 @@ void Transition_Begin(void);
 // Stops the overlays and forgets the borrowed assets.
 void Transition_End(void);
 
-// Borrows assets and titles until replacement or End. Selects entry and
-// disables the popup while retaining all process clocks and popup payload.
+// Borrows assets and titles until replacement or End.
 void Transition_StartStage(
     const TRANSITION_ASSETS *assets, const TRANSITION_TITLES *titles,
     STAGE stage);
@@ -153,14 +150,10 @@ void Transition_ClearText(void);
 // the graphics below them.
 void Transition_CoverText(void);
 
-// Starts the fade out of the stage. Shares the entry clock, leaving it at
-// 72 after entry completes.
+// Starts the fade out of the stage.
 void Transition_StartLeave(void);
 
-// Updates TRAM once per admitted frame. Demo completion writes the
-// nine-glyph yellow blinking marker; ordinary completion starts titles.
-// The Extra demo shows its titles, so it passes demo as false. Uses the
-// current background scroll line for title masks when active.
+// Updates TRAM once per admitted frame.
 OVERLAY_EVENT Transition_UpdateOverlay(bool demo, bool scroll_active);
 
 // Invalidates title rows at the original tile-invalidation point.
@@ -172,21 +165,15 @@ void Transition_ShowPopup(TRANSITION_POPUP popup);
 // Sets the points that the bonus popup shows.
 void Transition_SetBonus(uint32_t points);
 
-// Updates the popup separately, after the foreground overlay. New requests
-// from the later score update wait until the following foreground pass.
+// Updates the popup separately, after the foreground overlay.
 void Transition_UpdatePopup(void);
 
 // Begins an already selected departure on the boss's first frame after the
 // explosion, which is departure frame 1. Boss dispatch selects the route.
 void Transition_BeginDeparture(DEPARTURE_ROUTE route);
 
-// Returns the operations for gameplay to apply in order. Frame 0 only
-// sets the tone; frame 1 adds the graze and starts dialogue, except after
-// Stage 6. A blocked call repeats neither. FADE means the song fade at
-// speed 10; NEXT_STAGE includes the following one-frame wait. End events
-// return before incrementing the clock or resetting homing.
+// Returns the operations for gameplay to apply in order.
 TRANSITION_STEP Transition_UpdateDeparture(void);
 
-// Resumes after dialogue or the next-stage wait returns. The next update
-// finishes the suspended frame.
+// Resumes after dialogue or the next-stage wait returns.
 void Transition_ResumeDeparture(void);

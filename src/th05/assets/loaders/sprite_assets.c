@@ -76,7 +76,6 @@ static void M_Put(
     const int32_t color)
 {
     const SPRITE_BANK *const bank = context;
-    // Only loaders paste, before the users of the bank see its pixels.
     SPRITE_PIXEL *const pixel =
         (SPRITE_PIXEL *)&bank->pixels
             [((size_t)image * bank->height + (size_t)y) * bank->width

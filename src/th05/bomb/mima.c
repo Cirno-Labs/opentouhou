@@ -6,17 +6,11 @@
 
 #include <string.h>
 
-// Mima: her portrait sits in a blue frame cut by a white gap, while a
-// ring around it shrinks and discs fly in to its center, a new one every
-// fourth frame in eight slots. Disc positions are screen pixels.
-
 #define CIRCLES 8
 
-// The center that the ring and the discs close in on.
 #define CENTER_X 224
 #define CENTER_Y 117
 
-// The X of a free slot.
 #define NONE (-999)
 
 typedef struct {
@@ -30,10 +24,6 @@ static CIRCLE m_Circles[CIRCLES];
 static const CLIP m_Screen = { 0, 0, 639, 399 };
 static const CLIP m_Playfield = { 32, 16, 415, 383 };
 
-// Frees every slot on frame 1, after frame 0 seeded slot 4. Every fourth
-// frame seeds its slot at distance 256; each disc then moves to its
-// distance from the center at its angle, is drawn at half that radius
-// and closes in by 16.
 static void M_UpdateCircles(const BOMB_DRAW *const draw)
 {
     if (draw->frame == 1) {
@@ -65,8 +55,6 @@ static void M_UpdateCircles(const BOMB_DRAW *const draw)
     }
 }
 
-// Fills the frame in color 1: two bands above and below the portrait and
-// a column on each side, with a white gap through the bands.
 static void M_DrawBackdrop(void)
 {
     Draw_Band(336, 1);
@@ -77,7 +65,6 @@ static void M_DrawBackdrop(void)
     Draw_BoxFill(&m_Screen, 208, 16, 239, 63, 15);
 }
 
-// Lines the gap in the bands with two colors.
 static void M_DrawGapEdges(void)
 {
     static const int16_t columns[4] = { 209, 238, 208, 239 };

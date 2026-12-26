@@ -10,12 +10,8 @@
 
 #include <string.h>
 
-// Runs MAIN's pause menu. Unlike TH04's, it waits at the end only for
-// CANCEL to be released.
-
 typedef enum {
     PAUSE_INITIAL_RELEASE,
-    // input_wait_for_change(0) in the menu.
     PAUSE_MENU,
     PAUSE_FINAL_RELEASE,
     PAUSE_COMPLETE,
@@ -50,8 +46,6 @@ static void M_Labels(void)
         m_Pause.selected != 0 ? TEXT_WHITE | TEXT_UNDERLINE : TEXT_YELLOW);
 }
 
-// Borrows assets until End.
-// Requires End before another Begin. Performs no input polling at entry.
 static void M_Begin(const PAUSE_ASSETS *const assets)
 {
     ASSERT(m_Pause.assets == nullptr);
@@ -59,11 +53,6 @@ static void M_Begin(const PAUSE_ASSETS *const assets)
     m_Pause.assets = assets;
 }
 
-// Drains ready work through the next original wait or completion. The menu
-// senses keys afresh on each VSync edge without clearing either counter.
-// Raw release polls use Wait_Ticks. Q skips final release and text erasure.
-// Retains the result and last input after completion. Changes no actors or
-// audio; the parent services resident time throughout.
 static PAUSE_RESULT M_Update(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Pause.assets != nullptr);
@@ -97,13 +86,10 @@ static PAUSE_RESULT M_Update(const INPUT_SAMPLE *const sample)
             }
             Text_PutGaijiText(26, 12, m_Title, sizeof(m_Title), TEXT_YELLOW);
             M_Labels();
-            // The first wait's release spin senses what this one just did.
             Input_StartKeyWait(&m_Pause.key, true);
             m_Pause.phase = PAUSE_MENU;
             return PAUSE_WAIT;
         }
-        // The spin also sees a frame's keys once a press was sensed from
-        // them.
         if (!Input_StepKeyWait(&m_Pause.key, sample, true)) {
             return PAUSE_WAIT;
         }
@@ -128,7 +114,6 @@ static PAUSE_RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-// Drops borrows without erasing text or changing input, clocks or audio.
 static void M_End(void)
 {
     memset(&m_Pause, 0, sizeof(m_Pause));

@@ -20,10 +20,9 @@
 
 #include <string.h>
 
-// MAIN's Game Over: the playfield fades behind gaiji cells, a bold G slides
-// in and the title appears, then the continue menu offers the run's three
-// credits. A continue enters the score as a Continue entry in turbo mode and
-// resets resources and score; a refusal hands the run to MAINE.
+// MAIN's Game Over: the playfield fades behind gaiji cells, a bold G
+// slides in and the title appears, then the continue menu offers the
+// run's three credits.
 
 typedef enum {
     GAME_OVER_START,
@@ -222,8 +221,6 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             M_Delay();
             return OK;
         case GAME_OVER_KEY:
-            // input_wait_for_change(0) after the title; the VSyncs pile up
-            // in count1.
             if (!Input_StepKeyWait(&m_GameOver.key, sample, false)) {
                 return OK;
             }
@@ -231,7 +228,6 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
             M_Menu();
             break;
         case GAME_OVER_MENU: {
-            // input_reset_sense_held() senses afresh after each delay.
             Input_KeepSample(sample);
             const uint16_t keys = g_Input->actions;
             bool confirmed = false;
@@ -274,8 +270,6 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-// Borrows the suspended MAIN owners and assets until End. Extra and a run
-// without credits skip Continue.
 static void M_Begin(const GAME_OVER_ASSETS *const assets)
 {
     ASSERT(m_GameOver.assets == nullptr);
@@ -283,10 +277,6 @@ static void M_Begin(const GAME_OVER_ASSETS *const assets)
     m_GameOver.assets = assets;
 }
 
-// Drains ready work through the next original wait or route. Saves Continue
-// before resetting its resources and score. CONTINUE resumes the same MAIN
-// call; SCORE replaces MAIN. Retains preceding effects on
-// failure and permits only End. The parent services resident audio time.
 static RESULT M_Step(
     const INPUT_SAMPLE *const sample, GAME_OVER_RESULT *const result)
 {
@@ -299,7 +289,6 @@ static RESULT M_Step(
     return status;
 }
 
-// Drops borrows without erasing text or changing actors, input or clocks.
 static void M_End(void)
 {
     memset(&m_GameOver, 0, sizeof(m_GameOver));

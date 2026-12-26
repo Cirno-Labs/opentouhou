@@ -165,8 +165,6 @@ static void M_Submenu(void)
     M_Drop(&m_Choice);
 }
 
-// Steps the wait for a key change: spins on release, sensing each tick
-// once, then senses a press after each VSync edge, with no timeout.
 static void M_InputWait(
     const SETUP_PHASE phase, const INPUT_SAMPLE *const sample)
 {

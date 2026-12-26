@@ -6,7 +6,6 @@
 
 static VIDEO m_Video;
 static uint8_t *m_Pages[2];
-// The background snapshot's visible rows.
 static uint8_t *m_Snapshot;
 
 static const ALLOCATOR *m_Allocator;
@@ -153,7 +152,6 @@ void Video_WriteBits(
         memset(pixels, bits & 15, 8);
         return;
     }
-    // Stops after the last bit set, as most masks of a line have one.
     uint8_t rest = mask;
     for (size_t bit = 0; rest != 0; bit++, rest = (uint8_t)(rest << 1)) {
         if ((rest & 0x80u) != 0) {

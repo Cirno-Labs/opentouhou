@@ -26,8 +26,7 @@ void Video_Shutdown(void);
 void Video_AccessPage(uint8_t page);
 void Video_ShowPage(uint8_t page);
 
-// Clamps scrolling to 400 rows. A zero-length first GDC run keeps its
-// starting address, exposing the hidden tail before wrapping the plane.
+// Clamps scrolling to 400 rows.
 void Video_ScrollUp(uint16_t line);
 
 // Clears the drawing page's visible rows without changing its hidden tail.
@@ -45,12 +44,9 @@ void Video_CopyRect(
 // bgimage_snap does.
 void Video_Snap(void);
 
-// Copies the snapshot back onto the drawing page in whole 16-pixel words,
-// as bgimage_put_rect_16 does: from the word that holds left, as many
-// words as (left % 16 + width) / 16, one more when left is not on a word
-// edge, for height rows. Word addresses wrap at 64 KiB; words past the
-// plane are skipped and the hidden tail gets zero, where the original
-// writes the next plane's tail and reads past its snapshot.
+// Copies the snapshot back onto the drawing page in whole 16-pixel words:
+// from the word that holds left, as many words as (left % 16 + width) /
+// 16, one more when left is not on a word edge, for height rows.
 void Video_RestoreRect16(
     int16_t left, int16_t top, int16_t width, int16_t height);
 
@@ -70,13 +66,11 @@ void Video_WriteBits(uint32_t index, uint8_t mask, uint8_t keep, uint8_t bits);
 // The two runs must not overlap.
 void Video_CopyPixels(uint32_t destination, uint32_t source, size_t count);
 
-// Reads or replaces eight dots in one of four 32768-byte planes. Bit 7 is
-// leftmost; plane order is blue, red, green, intensity.
+// Reads or replaces eight dots in one of four 32768-byte planes.
 uint8_t Video_ReadPlaneByte(uint8_t page, uint8_t plane, uint16_t offset);
 void Video_WritePlaneByte(uint8_t plane, uint16_t offset, uint8_t bits);
 
 // Reads visible indexed graphics without changing page storage or state.
-// Copies the displayed palette into palette.
 void Video_Scanout(uint8_t *pixels, size_t stride, GFX_COLOR palette[16]);
 
 // Expands four-bit channels into eight-bit RGB.
