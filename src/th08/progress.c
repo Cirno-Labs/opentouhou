@@ -19,23 +19,17 @@
 #define M_PLAY_STATS_VERSION 2
 #define M_MAX_PLAYS 999999
 #define M_ALL_DIFFICULTIES 6
-// The main difficulties, Easy to Lunatic, and the teams count for the
-// checks of what is open.
 #define M_MAIN_DIFFICULTY_COUNT 4
 #define M_TEAM_COUNT 4
 #define M_ENDING_BGM 0x12
 #define M_STAFF_BGM 0x13
-// The lists of spell cards by difficulty, Easy to Extra. A card in none of
-// them is a Last Word.
 #define M_CARD_LIST_COUNT 5
 #define M_LAST_SPELL_COUNT 43
 
 static PROGRESS m_Progress;
 const PROGRESS *const g_Progress = &m_Progress;
 
-// Holds the spell cards as the game started.
 static SPELL_CARD_HISTORY m_SavedSpellCards[SPELL_CARD_COUNT];
-// Holds the high score lists that Progress_Save writes.
 static HIGH_SCORE_LIST m_Lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
 
 static const int16_t m_EasyCards[] = {
@@ -80,21 +74,15 @@ static const struct {
     { m_ExtraCards, ARRAY_SIZE(m_ExtraCards) },
 };
 
-// The Last Spells: the 43 cards the original lists as such.
 static const int16_t m_LastSpells[M_LAST_SPELL_COUNT] = {
     10,  11,  12,  29,  30,  31,  51,  52,  53,  74,  75,  76,  97,  98,  99,
     116, 117, 118, 143, 144, 145, 146, 171, 172, 173, 174, 175, 176, 177, 178,
     179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 204,
 };
 
-// Hold the wall clock milliseconds that the play and run times measure
-// from. Zero is stopped: it measures from the wall clock's start. The play
-// time is stopped outside play; the run time is stopped at first, so it
-// counts from the wall clock's start, which comes as the program starts.
 static uint64_t m_PlayStart;
 static uint64_t m_RunStart;
 
-// Returns the milliseconds from start to now, and sets start to now.
 static uint64_t M_Measure(uint64_t *const start, const uint64_t now)
 {
     const uint64_t elapsed = now - *start;
@@ -108,9 +96,6 @@ static SPELL_CARD_HISTORY *M_Card(const int32_t index)
     return &m_Progress.spell_cards[index];
 }
 
-// Copies text, encoded as CP932, into size bytes of out with its NUL, as
-// strcpy does: the bytes after the NUL keep what they held. Text that does
-// not fit is cut.
 static void M_StoreText(
     uint8_t *const out, const size_t size, const char *const text)
 {
@@ -127,7 +112,6 @@ static void M_StoreText(
     Mem_Free(bytes);
 }
 
-// Returns the sum of the name bytes up to the NUL.
 static uint32_t M_NameSum(const SPELL_CARD_HISTORY *const card)
 {
     uint32_t sum = 0;
@@ -148,7 +132,6 @@ static uint32_t M_CountSum(const SPELL_CARD_HISTORY *const card)
     return sum;
 }
 
-// Clears the counts when the checksum does not match the name and counts.
 static void M_Check(SPELL_CARD_HISTORY *const card)
 {
     if (card->checksum != (uint8_t)(M_NameSum(card) + M_CountSum(card))) {
@@ -180,8 +163,6 @@ static void M_CountPlayUp(int32_t *const count)
     }
 }
 
-// Adds delta milliseconds to hours, minutes, seconds and milliseconds, the
-// same way for the run time and the played time.
 static void M_AddElapsed(
     uint32_t *const hours, uint32_t *const minutes, uint32_t *const seconds,
     uint32_t *const milliseconds, uint64_t delta)
@@ -207,7 +188,6 @@ static void M_AddElapsed(
     }
 }
 
-// Returns whether every card from first to last was attempted.
 static bool M_WereAttempted(const int32_t first, const int32_t last)
 {
     for (int32_t card = first; card <= last; card++) {
@@ -230,8 +210,6 @@ static bool M_WasPracticeCaptured(const int32_t card)
     return M_Card(card)->practice_captures[SCORE_ALL_SHOTS] != 0;
 }
 
-// Returns whether clears has a bit of mark on Easy, Normal, Hard or
-// Lunatic.
 static bool M_HasMainClear(const uint16_t *const clears, const uint16_t mark)
 {
     for (int32_t d = 0; d < M_MAIN_DIFFICULTY_COUNT; d++) {
@@ -453,7 +431,6 @@ void Progress_AddSpellCardAttempt(
     M_Seal(card);
 }
 
-// Copies text, encoded as CP932, into size bytes of out, padded with zeros.
 static void M_StoreNote(
     uint8_t *const out, const size_t size, const char *const text)
 {

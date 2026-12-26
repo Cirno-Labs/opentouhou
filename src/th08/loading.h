@@ -21,13 +21,10 @@ void Loading_Stop(void);
 // after the calc that a load left waiting.
 void Loading_Step(void);
 
-// Steps the sprites as the calcs that the original's load of a scene
-// takes, calcs of them counting the one that switched the scene, and
-// then as the calc that sees the scene loaded, which takes a stop that
-// came during the load. The first of the calcs stepped the sprites before
-// the switch started them, in its Loading_Step. While the sprites show,
-// that last calc waits for a Loading_Stop later in this calc, as the
-// title's after its info screens, or for the next Loading_Step.
+// Steps the sprites for calcs calls, the calcs that the original's load
+// of a scene takes counting the one that switched the scene, then once as
+// the calc that sees the scene loaded, which takes a stop that came
+// during the load.
 void Loading_RunLoadCalcs(int32_t calcs);
 
 // Steps the sprites as the calc that sees a scene loaded, if a stop came
@@ -36,7 +33,5 @@ void Loading_RunLoadCalcs(int32_t calcs);
 void Loading_FinishLoad(void);
 
 // Draws the sprites again, for a scene that has just copied a surface to
-// the back buffer. The original batches the sprites' quads at priority 2
-// and sends the batch only at the next element's first change of state,
-// after such a copy, so the copy goes under them.
+// the back buffer.
 void Loading_DrawOverCopy(void);

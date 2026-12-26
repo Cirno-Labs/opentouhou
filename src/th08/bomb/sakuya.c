@@ -24,10 +24,6 @@
 #define M_COLOR_HIT COLOR_ARGB(0xff, 0xff, 0x80, 0xff)
 #define M_COLOR_FLASH COLOR_ARGB(0x20, 0x80, 0x80, 0xff)
 
-// Holds how a bomb throws its knives: count of them, two every 2 frames
-// from frame 20 to throw_end, in a ring of ring_count, each with a hitbox
-// dealing damage. Last Word knives flash the screen on some hits and burst
-// in a ring as they aim.
 typedef struct {
     bool last_word;
     int32_t count;
@@ -61,7 +57,6 @@ static const M_KNIVES m_LastWordKnives = {
     .tint = 0x80202080u,
 };
 
-// Grows a ring of 12 segments by 8 every frame.
 static bool M_UpdateAimRing(EFFECT *const effect)
 {
     effect->radius += 8.0f;
@@ -70,8 +65,6 @@ static bool M_UpdateAimRing(EFFECT *const effect)
     return true;
 }
 
-// Throws knife i from 24 out of the player, with a hit area and a hitbox
-// of radius 32.
 static void M_Throw(
     BOMB *const bomb, const M_KNIVES *const knives, const int32_t i)
 {
@@ -85,7 +78,6 @@ static void M_Throw(
     knife->angle = angle;
     knife->speed = Random_F32InRange(1.0f) + 0.5f;
     knife->speed_step = Random_F32InRange(0.1f) + 0.03f;
-    // Draws below 1, so every knife spins the negative way.
     knife->acceleration.x =
         Random_U16InRange(1) != 0 ? 0.15707964f : -0.15707964f;
     X87_SinCosScale(
@@ -107,9 +99,6 @@ static void M_EndAreas(BOMB_PART *const knife)
     knife->hitbox = nullptr;
 }
 
-// Flies knife i out, spins it in place from its frame 30 to 70, then sends
-// it at the homing target at speed 14. Its areas follow it until its first
-// hit, which bursts it, or its frame 120.
 static void M_Move(
     BOMB *const bomb, const M_KNIVES *const knives, const int32_t i)
 {
@@ -164,8 +153,6 @@ static void M_Move(
     Timer_TickAt(&knife->timer, GameTime_GetSpeed());
 }
 
-// Throws the knives in a ring from the player, two every 2 frames, and
-// slows the player to half. Stops at a knife that is still flying.
 static void M_Update(BOMB *const bomb, const M_KNIVES *const knives)
 {
     const int32_t frame = bomb->timer.current;
@@ -203,7 +190,6 @@ static void M_Start(BOMB *const bomb)
     Sound_PlayEffect(SOUND_EFFECT_POWER_0);
 }
 
-// Throws a ring of 96 knives that spin, then fly at the homing target.
 static void M_UpdateBomb(BOMB *const bomb)
 {
     if (Bomb_IsStarting(bomb)) {
@@ -213,7 +199,6 @@ static void M_UpdateBomb(BOMB *const bomb)
     M_Update(bomb, &m_BombKnives);
 }
 
-// Throws 128 knives, in two rings of 64, that burst in rings as they aim.
 static void M_UpdateLastWord(BOMB *const bomb)
 {
     if (Bomb_IsStarting(bomb)) {
@@ -224,7 +209,6 @@ static void M_UpdateLastWord(BOMB *const bomb)
     M_Update(bomb, &m_LastWordKnives);
 }
 
-// Draws the first 96 knives, turned along their angles.
 static void M_Draw(
     BOMB *const bomb, const M_KNIVES *const knives, const ANM_DRAW *const draw)
 {

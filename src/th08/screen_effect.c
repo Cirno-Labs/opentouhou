@@ -132,8 +132,6 @@ static CHAIN_STATUS M_Flash(void *const arg)
         }
         Timer_Set(&effect->timer, 0);
     }
-    // Ticks after the restart too, so each flash after the first starts
-    // a frame in.
     Timer_TickAt(&effect->timer, GameTime_GetSpeed());
     return CHAIN_CONTINUE;
 }
@@ -157,8 +155,6 @@ static void M_SetShake(const float shake)
     Anm_SetShake(x, y);
 }
 
-// Ends without clearing the offset; the next calc and th08/ascii's draw
-// clear it.
 static CHAIN_STATUS M_Shake(void *const arg)
 {
     M_EFFECT *const effect = arg;

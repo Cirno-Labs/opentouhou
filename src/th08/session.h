@@ -6,8 +6,7 @@
 // power, graze, items, gauge, time orbs, night clock, rank and choices),
 // read through g_Session and changed only through the verbs below.
 
-// Names the playable characters. The solo shot type of a character is
-// SHOT_TYPE_REIMU plus its value.
+// Names the playable characters.
 typedef enum {
     CHARACTER_REIMU = 0,
     CHARACTER_YUKARI = 1,
@@ -151,7 +150,6 @@ typedef struct {
         // at the start of the next calc.
         bool out_of_lives;
         // A stage is open and neither the pause nor the continue menu is.
-        // Only the gameplay scene writes it.
         bool playing;
         int32_t stage_frames; // the calcs that the stage has played
         bool in_replay;
@@ -192,9 +190,7 @@ typedef struct {
         // card, may still bomb.
         bool deathbomb_freeze;
         bool frozen; // time stops; set by ECL_FUNC_SET_FROZEN
-        // Is set to SESSION_LAST_SPELL_RUNNING by opcode 176. Outside
-        // SESSION_LAST_SPELL_NONE, the life and death callbacks of the
-        // practised card keep their subroutines.
+        // Is set to SESSION_LAST_SPELL_RUNNING by opcode 176.
         SESSION_LAST_SPELL last_spell;
         // Lets the player's shots hit bosses[0] anywhere: set by opcode
         // 176 on stages 6A and 6B and for some practised cards.
@@ -217,8 +213,7 @@ void Session_StartGame(uint8_t lives, bool slowdown);
 
 // Zeroes the score, the frames, the continues and the totals, sets the
 // high score to 100000, the point item value by difficulty and the first
-// extend at 100 point items, or at 200 from Extra. From Extra and in
-// practice, clears score_disabled.
+// extend at 100 point items, or at 200 from Extra.
 void Session_ResetScore(void);
 
 // Sets the rank and its bounds for the difficulty.
@@ -281,8 +276,7 @@ void Session_ShowScore(void);
 void Session_SetHighScore(uint32_t high, uint8_t continues);
 
 // Each adds to its count, then draws two random numbers as the original's
-// checksum update does. The deaths and bombs used also count for the
-// stage.
+// checksum update does.
 void Session_AddLives(int32_t lives);
 void Session_AddBombs(int32_t bombs);
 void Session_AddPower(int32_t power);
@@ -311,9 +305,7 @@ void Session_AddRank(int32_t amount);
 // Takes amount hundredths from the rank, down to rank.min.
 void Session_SubRank(int32_t amount);
 
-// Adds amount to the gauge, kept between gauge.min and gauge.max. While
-// the player's bomb runs, only a forced add changes it. The sum wraps to
-// 16 bits before the bounds apply, as in the original.
+// Adds amount to the gauge, kept between gauge.min and gauge.max.
 void Session_AddGauge(int32_t amount, bool force);
 
 void Session_SetGauge(int16_t value);
@@ -327,8 +319,7 @@ void Session_CountGaugeFrame(void);
 
 // Adds amount time orbs, then draws two random numbers as the checksum
 // update does. A loss of more than there are clears them without the
-// draws. A gain also raises the point item value by 10 for each two
-// orbs, with the odd one counted when time_orbs_collected is odd.
+// draws.
 void Session_AddTimeOrbs(int32_t amount);
 
 // Moves the night clock on by amount steps.
@@ -353,8 +344,7 @@ void Session_SetPowerItemCombo(int8_t combo);
 // Counts a point item for the stage and the game.
 void Session_AddPointItem(void);
 
-// Counts count grazes for the stage and the game. Each count stops once
-// it reaches its cap, which the last add may pass.
+// Counts count grazes for the stage and the game.
 void Session_AddGraze(int32_t count);
 
 // Sets the point items total that wins the next extend.

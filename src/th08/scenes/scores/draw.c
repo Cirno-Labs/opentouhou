@@ -29,12 +29,10 @@ static const STRING m_DifficultyNames[SCORE_DIFFICULTY_COUNT] = {
     STRING_RESULT_DIFFICULTY_EXTRA,
 };
 
-// Marks the difficulty of the last attempt at a spell card.
 static const char *const m_DifficultyLetters[SCORE_DIFFICULTY_COUNT] = {
     "E", "N", "H", "L", "-",
 };
 
-// Gives the number that the high scores show for each STAGE_NUMBER.
 static const int32_t m_StageNumbers[M_STAGE_NUMBER_COUNT] = {
     1, 2, 3, 4, 4, 5, 6, 6, 1, 1, 1,
 };
@@ -49,9 +47,6 @@ static void M_DrawSprite(const ANM_VM *const vm, const uint32_t part)
     Anm_DrawUnrotated(vm, &draw);
 }
 
-// Returns the list of difficulty and shot. The original indexes its lists
-// as one array, so a shot past the end of a row reaches into the next
-// difficulty. Returns nullptr outside the array.
 static const HIGH_SCORE_LIST *M_List(
     const SCORES_BOARD *const board, const int32_t difficulty,
     const int32_t shot)

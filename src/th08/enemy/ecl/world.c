@@ -22,7 +22,6 @@
 #define M_FULL_POWER 128.0f
 #define M_CLOCK_STEPS 12
 
-// Selects how a follower takes its place by its leader.
 typedef enum {
     M_FOLLOW_AT, // at the spawn's position
     M_FOLLOW_RELATIVE, // at the spawn's position from abs_pos
@@ -48,8 +47,6 @@ static void M_SetTurns(ENEMY *const enemy, const int16_t turns[6])
     enemy->flags.facing = ENEMY_FACING_UNSET;
 }
 
-// Starts script word 1 on sprite word 0 of the vms, or frees the sprite
-// for a negative script, with the anm that use_stage_anm selects.
 static void M_StartSpriteScript(
     ENEMY *const enemy, const ECL_INSTR *const instr)
 {
@@ -77,7 +74,6 @@ static ENEMY *M_LastFollower(ENEMY *const enemy)
     return last;
 }
 
-// Starts the aura that follows the youkai state on enemy, at pos.
 static void M_StartAura(ENEMY *const enemy, const int32_t type, const VEC3 pos)
 {
     EFFECT *const aura =
@@ -90,10 +86,6 @@ static void M_StartAura(ENEMY *const enemy, const int32_t type, const VEC3 pos)
     enemy->attached_effect = aura;
 }
 
-// Spawns a follower of enemy with the subroutine of word 0, never a
-// variable, at words 1 and 2 and the life, item and score of words 3 to
-// 5. A follower follows the youkai state, is not shootable, and joins
-// the end of the leader's list. A dead or released leader spawns none.
 static void M_SpawnFollower(
     ENEMY *const enemy, const ECL_INSTR *const instr, const M_FOLLOW follow)
 {
@@ -145,9 +137,6 @@ static void M_SpawnFollower(
     Sound_PlayEffectAt(SOUND_EFFECT_OPTION, enemy->move.pos.x);
 }
 
-// Spawns with the subroutine of word 0, never a variable, at words 1 to 3
-// and the life, item and score of words 4 to 6, with the variables of the
-// running context.
 static void M_Spawn(
     ENEMY *const enemy, const ECL_INSTR *const instr, const VEC3 base)
 {
@@ -167,7 +156,6 @@ static void M_Spawn(
         instr->args[0].i, pos, life, item, score, &enemy->script.current->vars);
 }
 
-// Returns a random point within 64 of the enemy on each axis.
 static VEC3 M_ScatterPos(const ENEMY *const enemy)
 {
     VEC3 pos = enemy->move.pos;
@@ -185,7 +173,6 @@ ECL_STEP EnemyEcl_StartScript(
     return ECL_STEP_NEXT;
 }
 
-// Sets the turning scripts to the six from word 0.
 ECL_STEP EnemyEcl_SetTurnsFrom(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -211,8 +198,6 @@ ECL_STEP EnemyEcl_SetTurns(
     return ECL_STEP_NEXT;
 }
 
-// Starts a sprite script with the anm the enemy used so far for opcode
-// 57, and with the stage's for opcode 61; both then keep their anm.
 ECL_STEP EnemyEcl_StartSpriteScript(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -239,7 +224,6 @@ ECL_STEP EnemyEcl_InterruptScript(
     return ECL_STEP_NEXT;
 }
 
-// Interrupts sprite word 0 with word 1, neither of them a variable.
 ECL_STEP EnemyEcl_InterruptSpriteScript(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -271,7 +255,6 @@ ECL_STEP EnemyEcl_SetDrawList(
     return ECL_STEP_NEXT;
 }
 
-// Sets the trail from words 0 to 3, word 0 never a variable.
 ECL_STEP EnemyEcl_SetTrail(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -282,8 +265,6 @@ ECL_STEP EnemyEcl_SetTrail(
     return ECL_STEP_NEXT;
 }
 
-// Starts the aura of word 0 that follows the youkai state, ending the
-// one before.
 ECL_STEP EnemyEcl_SetAura(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -295,8 +276,6 @@ ECL_STEP EnemyEcl_SetAura(
     return ECL_STEP_NEXT;
 }
 
-// Adds an orbit effect around the axis of words 1 to 3 that widens to
-// the radius of word 4, none of them variables.
 ECL_STEP EnemyEcl_AddOrbit(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -357,12 +336,9 @@ ECL_STEP EnemyEcl_ReadUnused(
     return ECL_STEP_NEXT;
 }
 
-// Spawns count effects of type in the color that word 2 names, read as a
-// variable without its mask bit.
 ECL_STEP EnemyEcl_SpawnEffect(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    // The arguments evaluate in the order of the decompilation.
     const int32_t type = EnemyEcl_GetIntArg(enemy, instr, 0);
     const int32_t count = EnemyEcl_GetIntArg(enemy, instr, 1);
     const int32_t color = *EnemyEcl_GetIntVar(enemy, instr, 2);
@@ -374,7 +350,6 @@ ECL_STEP EnemyEcl_SpawnEffect(
 ECL_STEP EnemyEcl_SpawnMovingEffect(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    // The arguments evaluate in the order of the decompilation.
     const VEC3 velocity = {
         EnemyEcl_GetFloatArg(enemy, instr, 3),
         EnemyEcl_GetFloatArg(enemy, instr, 4),
@@ -396,8 +371,6 @@ ECL_STEP EnemyEcl_DropItem(
     return ECL_STEP_NEXT;
 }
 
-// Drops word 0 items around the enemy: below full power a big power item
-// then power items, else point items.
 ECL_STEP EnemyEcl_DropItems(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -467,7 +440,6 @@ ECL_STEP EnemyEcl_HideClock(
     return ECL_STEP_NEXT;
 }
 
-// Moves the night clock on by one step, up to the end of the night.
 ECL_STEP EnemyEcl_AdvanceClock(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {

@@ -11,8 +11,6 @@
 #define M_NO_ITEM 6
 #define M_BAT_INTERRUPT 2
 
-// Holds how a bomb runs: the player's speed once the bats gather, the
-// final width of its rings, and the frame its bats return to their places.
 typedef struct {
     float speed_scale;
     float ring_width;
@@ -31,7 +29,6 @@ static const M_BATS m_LastWordBats = {
     .back = 279,
 };
 
-// Holds where each bat sits around the player.
 static const VEC3 m_BatOffsets[M_BAT_COUNT] = {
     { -32.0f, 0.0f, 0.0f },
     { 0.0f, -32.0f, 0.0f },
@@ -39,8 +36,6 @@ static const VEC3 m_BatOffsets[M_BAT_COUNT] = {
     { 32.0f, 0.0f, 0.0f },
 };
 
-// Keeps where each bat circled as the bomb starts, and holds the player
-// still.
 static void M_Start(BOMB *const bomb)
 {
     Sound_PlayEffect(SOUND_EFFECT_GUN);
@@ -52,7 +47,6 @@ static void M_Start(BOMB *const bomb)
     bomb->speed_scale = 0.0f;
 }
 
-// Eases the bats in to their places around the player over 60 frames.
 static void M_Gather(BOMB *const bomb)
 {
     float t = Timer_GetFloat(&bomb->timer) / (float)M_GATHER_FRAMES;
@@ -65,7 +59,6 @@ static void M_Gather(BOMB *const bomb)
     }
 }
 
-// Holds the bats in their places around the player.
 static void M_Hold(const BOMB *const bomb)
 {
     for (int32_t i = 0; i < M_BAT_COUNT; i++) {
@@ -74,8 +67,6 @@ static void M_Hold(const BOMB *const bomb)
     }
 }
 
-// Clears a circle of 96 around the player, sends a wavy ring out every 10
-// frames and, while she fires, clears a cross 96 wide through her.
 static void M_Clear(BOMB *const bomb, const M_BATS *const bats)
 {
     if (Bomb_HasTickedEvery(bomb, M_RING_INTERVAL)) {
@@ -88,8 +79,6 @@ static void M_Clear(BOMB *const bomb, const M_BATS *const bats)
     }
 }
 
-// Gathers the bats, then speeds the player up and lets the shot type fire
-// its bomb table until the bats return.
 static void M_Update(BOMB *const bomb, const M_BATS *const bats)
 {
     if (bomb->timer.current < M_GATHER_FRAMES) {

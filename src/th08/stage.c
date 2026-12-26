@@ -24,9 +24,7 @@
 #include <string.h>
 
 #define M_ANM_SLOT 4
-// stgNbg.anm's sprites and scripts are numbered from here.
 #define M_FIRST_SPRITE 0x400
-// text.anm's script that runs the color scale.
 #define M_COLOR_SCALE_SCRIPT 0x721
 #define M_RING_SCRIPT 0xb
 #define M_RING_LATER_SCRIPT 0xc
@@ -52,7 +50,6 @@ const STAGE *const g_Stage = &m_Stage;
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
 static CHAIN_ELEM m_Draw2Elem;
-// The fog that the first draw sets up for all four layers.
 static GFX_FOG m_Fog;
 static uint32_t m_ViewId = ANM_VIEW_STAGE;
 
@@ -159,8 +156,6 @@ static RESULT M_ReadObject(
     return OK;
 }
 
-// Checks that the script stops on its last instruction and that every jump
-// lands in it.
 static RESULT M_CheckScript(void)
 {
     const STAGE_INSTR *const script = m_Stage.data.script;
@@ -246,7 +241,6 @@ static RESULT M_Parse(READER *const reader)
     return M_CheckScript();
 }
 
-// Starts a VM for each quad, at its script, and points the quad at it.
 static void M_StartSprites(void)
 {
     m_Stage.data.sprites =
@@ -300,7 +294,6 @@ static void M_Release(void)
     m_Stage.data = (typeof(m_Stage.data)) {};
 }
 
-// Scales each channel of color by that of scale, 0x100 for 1.
 static uint32_t M_ScaleColor(const uint32_t color, const uint32_t scale)
 {
     uint32_t scaled = 0;
@@ -353,8 +346,6 @@ static void M_StepObjects(void)
     }
 }
 
-// Restarts the script after the label that script.label names. A label
-// the script lacks stays set, so that the next wait passes.
 static void M_GoToLabel(void)
 {
     for (int32_t i = 0; i < m_Stage.data.script_count; i++) {
@@ -381,8 +372,6 @@ static void M_StartFade(
     m_Stage.camera.ease[fade] = ease;
 }
 
-// Starts layer at the script of instr, or hides layer hidden for a negative
-// script.
 static void M_StartLayer(
     const int32_t layer, const int32_t hidden, const STAGE_INSTR *const instr)
 {
@@ -395,8 +384,6 @@ static void M_StartLayer(
     }
 }
 
-// Runs the instruction at script.index, which is due. Returns false for a
-// wait that holds.
 static bool M_RunInstr(const STAGE_INSTR *const instr)
 {
     STAGE_CAMERA *const current = &m_Stage.camera.current;
@@ -547,8 +534,6 @@ static bool M_RunInstr(const STAGE_INSTR *const instr)
     return true;
 }
 
-// Runs the instructions due at the current frame. Returns the one it
-// stopped at: the clock holds while that one is a wait, due or not.
 static const STAGE_INSTR *M_RunScript(void)
 {
     while (true) {
@@ -571,8 +556,6 @@ static const STAGE_INSTR *M_RunScript(void)
     }
 }
 
-// Advances fade on its timer and returns its eased fraction. The fade
-// ends on the update after its timer reaches its frames.
 static float M_FadeFraction(const STAGE_FADE fade)
 {
     TIMER *const time = &m_Stage.camera.time[fade];
@@ -699,7 +682,6 @@ static bool M_LayersShown(void)
     return m_Stage.spell_card.state <= 1 && !Gui_IsLoadingShown();
 }
 
-// Returns the squared distance that objects draw within on stage.
 static float M_DrawDistance(const int32_t stage)
 {
     if (stage == STAGE_5) {
@@ -730,15 +712,12 @@ static GFX_VIEW M_FixedView(void)
     };
 }
 
-// Returns where the stage camera's eye is: offset from eye.
 static VEC3 M_Eye(void)
 {
     const STAGE_CAMERA *const camera = &m_Stage.camera.current;
     return Vec3_Add(camera->offset, camera->eye);
 }
 
-// Builds the stage camera's view. The offset moves the eye, not the point
-// that it looks at.
 static GFX_VIEW M_BuildStageView(void)
 {
     const STAGE_CAMERA *const camera = &m_Stage.camera.current;
@@ -753,8 +732,6 @@ static GFX_VIEW M_BuildStageView(void)
     };
 }
 
-// Returns whether the box of object at instance lies in front of the
-// camera and near enough.
 static bool M_ObjectVisible(
     const STAGE_OBJECT *const object, const STAGE_INSTANCE *const instance)
 {
@@ -774,7 +751,6 @@ static bool M_ObjectVisible(
     return distance <= range && distance >= 80.0f;
 }
 
-// Returns where the sprite quad of instance draws vm, before projection.
 static VEC3 M_QuadPos(
     const ANM_VM *const vm, const STAGE_QUAD *const quad,
     const STAGE_INSTANCE *const instance)
@@ -787,7 +763,6 @@ static VEC3 M_QuadPos(
     };
 }
 
-// Returns origin, moved to pos, projected to the screen through view.
 static VEC3 M_Project(
     const GFX_VIEW *const view, const VEC3 origin, const VEC3 pos)
 {
@@ -799,8 +774,6 @@ static VEC3 M_Project(
         origin, &view->viewport, &view->projection, &view->view, &matrix);
 }
 
-// Returns how far into the fog distance lies: below the fog, distance
-// itself, else the fraction from near to far.
 static float M_FogDepth(const float distance)
 {
     const STAGE_FOG *const fog = &m_Stage.fog.current;
@@ -810,9 +783,6 @@ static float M_FogDepth(const float distance)
     return distance;
 }
 
-// Returns whether a projected sprite whose position before projection is
-// pos sparkles where it draws, at center: as auto_rotate 0x12 and the like
-// do while they show in front of the fog's near plane.
 static bool M_Sparkles(
     const ANM_VM *const vm, const VEC3 pos, const VEC3 center)
 {
@@ -826,7 +796,6 @@ static bool M_Sparkles(
     return center.z >= 0.0f && center.z <= 1.0f && near > depth;
 }
 
-// Returns where the ends of line quad of instance are, before projection.
 static void M_LineEnds(
     const STAGE_QUAD *const quad, const STAGE_INSTANCE *const instance,
     VEC3 *const start, VEC3 *const end)
@@ -836,9 +805,6 @@ static void M_LineEnds(
     *end = Vec3_Sub(Vec3_Add(quad->end, instance->pos), camera);
 }
 
-// Sets out to the direction on screen from a to b, scaled to a length of 1
-// across the screen. Returns false, with out unscaled, when the two are
-// too close to scale it.
 static bool M_Direction(const VEC3 a, const VEC3 b, VEC3 *const out)
 {
     *out = Vec3_Sub(b, a);
@@ -850,8 +816,6 @@ static bool M_Direction(const VEC3 a, const VEC3 b, VEC3 *const out)
     return true;
 }
 
-// Records the sparkles where the draw of the layers finds them, when an
-// update ran since the last draw.
 static void M_FindSparkles(void)
 {
     memset(m_Stage.sparkles.pos, 0, 0x10 * sizeof(m_Stage.sparkles.pos[0]));
@@ -901,8 +865,6 @@ static void M_FindSparkles(void)
     }
 }
 
-// Returns the angle of a shake's sway: from -pi through one turn over
-// period frames.
 static float M_ShakeAngle(const int32_t period)
 {
     return Timer_GetFloat(&m_Stage.camera.shake.time) * MATH_PI * 2.0f
@@ -949,8 +911,6 @@ static void M_Shake(void)
     }
 }
 
-// Starts the ring of stage 6B, then restarts or interrupts it at labels 1
-// to 4 of the stage script, keeping its movement and its color.
 static void M_RunRing(void)
 {
     if (m_Stage.ring == nullptr) {
@@ -986,9 +946,6 @@ static void M_RunRing(void)
     }
 }
 
-// Spawns a sparkle at each of the first sparkle positions every third
-// update from M_SPARKLE_START, or from the start in spell card practice,
-// before the spell card shows.
 static void M_SpawnSparkles(void)
 {
     const int32_t frames = m_Stage.frames;
@@ -1051,7 +1008,6 @@ static CHAIN_STATUS M_Update(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Builds the stage camera's view and sets its right vector.
 static GFX_VIEW M_StageView(void)
 {
     STAGE_CAMERA *const camera = &m_Stage.camera.current;
@@ -1069,8 +1025,6 @@ static GFX_COLOR M_Rgba(const uint32_t color)
     };
 }
 
-// Returns color faded depth of the way into the fog's color, and its alpha
-// faded out as far.
 static uint32_t M_FadeIntoFog(const uint32_t color, const float depth)
 {
     const uint32_t fog = m_Stage.fog.current.color;
@@ -1086,9 +1040,6 @@ static uint32_t M_FadeIntoFog(const uint32_t color, const float depth)
     return faded | (uint32_t)alpha << 24;
 }
 
-// Draws vm at its position projected through the stage camera, sized
-// along the view's x axis and faded by hand into the fog. Projects origin,
-// not the position itself: see M_DrawLine.
 static void M_DrawProjected(
     ANM_VM *const vm, const STAGE_QUAD *const quad, const GFX_VIEW *const view,
     const VEC3 origin, const uint32_t part)
@@ -1128,9 +1079,6 @@ static void M_DrawProjected(
     vm->color = color;
 }
 
-// Sets a pair of vertices of a line quad: at pos, half wide across the
-// screen, in the sprite's color faded into the fog. Past the fog, the pair
-// keeps the color of end of the line quad before, but clear.
 static void M_PlaceLineEnd(
     const ANM_VM *const vm, const GFX_VIEW *const view, const VEC3 origin,
     const VEC3 pos, const float width, const int32_t end,
@@ -1158,10 +1106,6 @@ static void M_PlaceLineEnd(
     pair[1].color = kept[1];
 }
 
-// Draws a line quad: a strip from its start to its end, its width at
-// each end projected across the screen. Projects origin at each end, and
-// leaves in it the strip's direction on screen, which the original's
-// later projections of the layer then project in place of the origin.
 static void M_DrawLine(
     const ANM_VM *const vm, const STAGE_QUAD *const quad,
     const STAGE_INSTANCE *const instance, const GFX_VIEW *const view,
@@ -1207,12 +1151,9 @@ static void M_DrawLine(
     Anm_DrawStrip(vm, vertices, 4, &draw);
 }
 
-// The colors that the original's line vertices hold when its first draw
-// starts: left on its stack by an earlier call. The last is a pointer
-// that varies, taken as 0. Its second draw starts with zeros.
+// The colors that the original's line vertices hold when its first draw starts.
 static const uint32_t m_FirstLineColors[4] = { 0x180, 0x10, 0x1, 0x0 };
 
-// Sets the colors that line quads keep past the fog.
 static void M_ResetLineColors(const uint32_t colors[4])
 {
     memcpy(m_Stage.fog.line_colors, colors, sizeof(m_Stage.fog.line_colors));
@@ -1269,8 +1210,6 @@ static void M_DrawLayer(const int32_t layer)
     }
 }
 
-// Returns the fog color modulated by tint: red, green and blue only,
-// though the sprites' modulation scales alpha too.
 static uint32_t M_ModulateFog(const uint32_t color, const uint32_t tint)
 {
     uint32_t modulated = color & 0xff000000u;
@@ -1285,8 +1224,6 @@ static uint32_t M_ModulateFog(const uint32_t color, const uint32_t tint)
     return modulated;
 }
 
-// Clears the play area to the clear color, blending one that is not
-// opaque over it, and clears the depth.
 static void M_Clear(void)
 {
     const uint32_t color = m_Stage.clear_color;

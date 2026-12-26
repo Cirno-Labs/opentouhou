@@ -26,7 +26,6 @@
 #include <string.h>
 
 #define M_CALC_PRIORITY 4
-// The info screens run where the original's App calc adds the title.
 #define M_INFO_CALC_PRIORITY 0
 #define M_DRAW_PRIORITY 3
 #define M_TITLE_SLOT 0x14
@@ -41,8 +40,6 @@
 
 #define M_SKIP_INFO (BUTTONS_MASK_ok | BUTTONS_MASK_bomb)
 
-// The options and the select run pushed over the title while it is in
-// their state; M_STATE_LEAVE removes the title.
 typedef enum {
     M_STATE_TITLE,
     M_STATE_OPTIONS,
@@ -56,7 +53,6 @@ static const M_STATE m_ReturnStates[] = {
     [MENU_RETURN_LEAVE] = M_STATE_LEAVE,
 };
 
-// Names the entries of the title menu.
 typedef enum {
     M_ENTRY_START,
     M_ENTRY_EXTRA_START,
@@ -69,7 +65,6 @@ typedef enum {
     M_ENTRY_QUIT,
 } M_ENTRY;
 
-// Names the steps of the states. Each state starts at M_SUB_ENTER.
 typedef enum {
     M_SUB_ENTER = 0,
     M_SUB_MENU = 1,
@@ -80,7 +75,6 @@ typedef enum {
     M_SUB_REPLAY_LEAVE = 4,
 } M_SUB_STATE;
 
-// Names the info screens, in the order the title shows them.
 typedef enum {
     M_INFO_EXTRA,
     M_INFO_FINAL_A,
@@ -103,22 +97,15 @@ typedef struct {
     int32_t replay_stage;
     int32_t replay_scan;
     ANM_VM card_name; // the spell card name of the chosen replay
-    // Holds the info screens still to show, and the frames of the one shown.
     bool infos[M_INFO_COUNT];
     int32_t info;
     int32_t info_frames;
-    // Holds the previous button word of the calc that added the title. The
-    // info screens never update it, as the original reads the buttons alone.
     uint16_t info_previous;
-    // Holds the scene that the title began from.
     SCENE from;
     bool added;
 } M_TITLE;
 
-// Runs one screen of the title, for each state that the screen spans.
 typedef struct {
-    // Runs the calc of the state. CHAIN_REMOVE leaves the title before the
-    // sprites step.
     CHAIN_STATUS (*update)(M_TITLE *title);
 } M_SCREEN_STRATEGY;
 
@@ -129,7 +116,6 @@ static const char *const m_DemoPaths[TITLE_DEMO_COUNT] = {
     "demo/demorpy3.rpy",
 };
 
-// By demo, the calc on which the demo fades out.
 static const int32_t m_DemoFadeFrames[TITLE_DEMO_COUNT] = {
     6000,
     4800,
@@ -168,8 +154,6 @@ static const char *const m_StageNames[STAGE_COUNT] = {
 static M_TITLE m_Title;
 static CHAIN_ELEM m_InfoElem;
 static int32_t m_DemoIndex; // the demo played last
-// Holds, by info screen, whether its content was open when the title last
-// came up.
 static bool m_InfoWasOpen[M_INFO_COUNT];
 
 static const char *M_Name(
@@ -205,7 +189,6 @@ static bool M_IsEntryOpen(const int32_t entry)
     }
 }
 
-// Shows the entry at the cursor chosen and the locked entries dark.
 static void M_ShowEntries(const M_TITLE *const title)
 {
     Menu_ShowChoice(1, M_ENTRIES, title->cursor);
@@ -241,8 +224,6 @@ static CHAIN_STATUS M_Count(M_TITLE *const title)
     return CHAIN_CONTINUE;
 }
 
-// Quits after a file failed to load. The original removes the title and
-// leaves the game in no scene.
 static CHAIN_STATUS M_FailLoad(const RESULT result)
 {
     Result_Log(result, LOG_LEVEL_ERROR);
@@ -250,7 +231,6 @@ static CHAIN_STATUS M_FailLoad(const RESULT result)
     return CHAIN_REMOVE;
 }
 
-// Copies path into start. Returns false when it is too long.
 static bool M_SetReplayPath(
     SCENE_EVENT_START_ARGS *const start, const char *const path)
 {
@@ -302,12 +282,10 @@ static void M_Push(
     M_TITLE *const title, const M_STATE state, const SCENE_EVENT event)
 {
     M_SetState(title, state);
-    // The scene starts from the cursor and sets the return as it pops.
     Menu_SetReturn(MENU_RETURN_NONE, title->cursor);
     Scene_Notify(event);
 }
 
-// Opens the select of the title menu's entry at the cursor.
 static void M_OpenSelect(M_TITLE *const title)
 {
     Menu_Interrupt(5);
@@ -315,7 +293,6 @@ static void M_OpenSelect(M_TITLE *const title)
     M_Push(title, M_STATE_SELECT, SCENE_EVENT_OPEN_SELECT);
 }
 
-// Opens the spell card practice and turns it on in the session.
 static void M_OpenSpellSelect(M_TITLE *const title)
 {
     Session_SetPractice(true);
@@ -334,8 +311,6 @@ static void M_OpenReplays(M_TITLE *const title)
     Menu_InterruptHelp(2);
 }
 
-// Runs the title menu's entry at the cursor. Sets stay when the title menu
-// stays and its calc goes on.
 static CHAIN_STATUS M_ConfirmTitleEntry(M_TITLE *const title, bool *const stay)
 {
     *stay = false;
@@ -378,8 +353,6 @@ static CHAIN_STATUS M_ConfirmTitleEntry(M_TITLE *const title, bool *const stay)
         title->input_lockout = 0;
         title->sub_state = M_SUB_OPEN_OPTIONS;
         title->state_frames = 0;
-        // Counts the frames once more, as the original runs the options'
-        // calc here.
         M_Count(title);
         break;
     case M_ENTRY_QUIT:
@@ -481,13 +454,10 @@ static CHAIN_STATUS M_UpdateTitleMenu(M_TITLE *const title)
 
 static CHAIN_STATUS M_UpdateTitle(M_TITLE *const title)
 {
-    // The original's sequence of the title screen: the entry, the menu, and
-    // the fade out of quitting or opening the options.
     switch (title->sub_state) {
     case M_SUB_ENTER: {
         const CHAIN_STATUS status = M_EnterTitle(title);
         if (status != CHAIN_CONTINUE || title->sub_state == M_SUB_ENTER) {
-            // The original returns 1 from the switch to another state.
             return status == CHAIN_AGAIN ? CHAIN_CONTINUE : status;
         }
         return M_UpdateTitleMenu(title);
@@ -533,8 +503,6 @@ static void M_CopyReplays(M_TITLE *const title)
     title->replay_scan = Saves_GetReplayScan();
 }
 
-// Marks the playback choice at the cursor. A spell card replay has no
-// third choice.
 static void M_ChoosePlayback(M_TITLE *const title)
 {
     for (int32_t i = 0; i < 2; i++) {
@@ -555,8 +523,6 @@ static void M_MarkReplay(M_TITLE *const title, const int16_t interrupt)
         17;
 }
 
-// Renders the spell card name of the chosen replay, as the original does
-// for every replay that it opens.
 static void M_RenderCardName(M_TITLE *const title)
 {
     const REPLAY_SUMMARY *const summary =
@@ -653,8 +619,6 @@ static void M_UpdateReplayStage(M_TITLE *const title)
     }
 }
 
-// Sets the session up to play the replay at path from stage and notifies
-// SCENE_EVENT_START. choice is the replay menu's playback choice.
 static RESULT M_SetUpReplay(
     const REPLAY_SUMMARY *const summary, const char *const path,
     const int32_t stage, const int32_t choice)
@@ -700,8 +664,6 @@ static CHAIN_STATUS M_UpdateReplayPlayback(M_TITLE *const title)
 
 static CHAIN_STATUS M_UpdateReplays(M_TITLE *const title)
 {
-    // A list that opened before the scan of the replay directory takes the
-    // scanned list once it arrives.
     if (title->replay_scan != Saves_GetReplayScan()) {
         M_CopyReplays(title);
         if (title->cursor >= title->replay_count) {
@@ -709,8 +671,6 @@ static CHAIN_STATUS M_UpdateReplays(M_TITLE *const title)
         }
         title->replay_cursor = title->cursor;
     }
-    // The original's sequence of the replay screen: the fade in, the list,
-    // the stage pick, the playback choice, and the way back.
     switch (title->sub_state) {
     case M_SUB_ENTER:
         if (title->input_lockout == 0) {
@@ -758,8 +718,6 @@ static CHAIN_STATUS M_UpdateReplays(M_TITLE *const title)
 
 static RESULT M_FinishAdded(M_TITLE *title);
 
-// Moves on to the next info screen to show, or returns false after the
-// last.
 static bool M_NextInfo(M_TITLE *const title)
 {
     while (title->info < M_INFO_COUNT && !title->infos[title->info]) {
@@ -774,10 +732,6 @@ static bool M_NextInfo(M_TITLE *const title)
     return true;
 }
 
-// Runs the info screens. The original shows them inside the calc that adds
-// the title, so what the title starts after the last screen runs in that
-// same calc: the fade in, then the title's first update. No other calc
-// runs while a screen shows.
 static CHAIN_STATUS M_CalcInfo(void *const arg)
 {
     M_TITLE *const title = &m_Title;
@@ -809,8 +763,6 @@ static CHAIN_STATUS M_UpdateLeave(M_TITLE *const title)
 
 static CHAIN_STATUS M_UpdatePushed(M_TITLE *const title)
 {
-    // A scene that popped in this calc asked for the state that runs from
-    // the next calc, or for leaving in this one.
     if (g_Menu->return_to == MENU_RETURN_NONE) {
         return CHAIN_CONTINUE;
     }
@@ -863,8 +815,6 @@ static CHAIN_STATUS M_Update(void)
     return status;
 }
 
-// Draws the info screen with its fades, whose alpha wraps to a byte as in
-// the original.
 static void M_DrawInfo(const M_TITLE *const title)
 {
     Anm_CopySurfaceToBackBuffer(0, 0, 0, 0, 0);
@@ -884,7 +834,6 @@ static void M_SetRowColor(const bool chosen, const uint32_t other)
     Ascii_SetColor(chosen ? COLOR_WHITE : other);
 }
 
-// Draws the spell card name a row below the score of a spell card replay.
 static void M_DrawCardName(const M_TITLE *const title)
 {
     ANM_VM vm = title->card_name;
@@ -990,8 +939,6 @@ static void M_Draw(void)
     }
 }
 
-// Runs the part of the original's InitTitleScene after the info screens,
-// and its loading thread.
 static RESULT M_FinishAdded(M_TITLE *const title)
 {
     title->state = M_STATE_TITLE;

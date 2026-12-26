@@ -179,12 +179,8 @@ typedef struct {
     // Stage 6B's ring, which waits for labels 1 to 4 of the stage script.
     EFFECT *ring;
 
-    // Holds where the sprites that sparkle were drawn, in screen pixels.
-    // The update spawns EFFECT_STAGE_SPARKLE at the first 12 of them every
-    // third update from update 700, or from the start in spell card
-    // practice. Each draw zeroes the first 16 and, when an update ran
-    // since the last draw (record), finds them again; the updates of a
-    // frame that runs several reuse those of the draw before them.
+    // Holds where the sprites that sparkle were drawn, in screen pixels,
+    // for the EFFECT_STAGE_SPARKLE spawns of the update.
     struct {
         VEC3 pos[0x20];
         int32_t count;
@@ -219,9 +215,6 @@ typedef struct {
         int32_t frames;
         TIMER time;
         // Hold the colors that the last line quad gave its 4 vertices.
-        // The original builds each line quad in the same vertices, and a
-        // pair past the fog's far plane only clears its alpha, keeping
-        // the colors of the one before.
         uint32_t line_colors[4];
     } fog;
 
@@ -251,10 +244,8 @@ typedef struct {
 extern const STAGE *const g_Stage;
 
 // Adds the update element (priority 8) and the draw elements (priorities
-// 6 and 7). Adding loads the files of g_Session->run.stage, the spell card
-// practice's data file in that practice. A data file with a quad list or
-// a script that runs past its end, or a jump out of the script, fails the
-// add.
+// 6 and 7). A data file with a quad list or a script that runs past its
+// end, or a jump out of the script, fails the add.
 RESULT Stage_Register(void);
 
 // Removes the three elements and releases the stage's files.

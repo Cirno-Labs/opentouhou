@@ -5,15 +5,12 @@
 // Runs full-screen fades, play area flashes, the sprite shakes and the
 // fade of the loading screen, each in its own chain elements.
 
-// Fades the whole screen in from color over duration frames. As every
-// effect but the shakes, adds an update element (priority 3) and a draw
-// element, removed when it ends, and counts frames at the game speed.
+// Fades the whole screen in from color over duration frames.
 void ScreenEffect_FadeIn(int32_t duration, uint32_t color);
 
 // Moves every sprite drawn at random, by from pixels at the start down to
-// to pixels at the end, over duration frames. Leaves its last offset set.
-// Adds an update element only. A frozen frame must skip it, drawing no
-// random numbers (the freeze arrives with the player).
+// to pixels at the end, over duration frames. A frozen frame must skip
+// it, drawing no random numbers (the freeze arrives with the player).
 void ScreenEffect_Shake(int32_t duration, int32_t from, int32_t to);
 
 // Moves every sprite drawn at random by up to amplitude pixels, rising over
@@ -23,8 +20,7 @@ void ScreenEffect_Shake(int32_t duration, int32_t from, int32_t to);
 void ScreenEffect_ShakeRamp(
     int32_t amplitude, int32_t rise, int32_t hold, int32_t fall);
 
-// Fades the play area out to color over duration frames. Holds still while
-// the pause or the continue menu is open.
+// Fades the play area out to color over duration frames.
 void ScreenEffect_FadeOut(int32_t duration, uint32_t color);
 
 // Fades the whole screen out to color over duration frames, as

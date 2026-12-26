@@ -26,8 +26,6 @@
 
 // Selects one of the pattern functions that an enemy script calls once
 // (opcode 136) or sets as the frame function of its state (opcode 137).
-// Scripts pick them by number, so the numbers are fixed. Each function
-// receives the instruction that selected it.
 typedef enum {
     ECL_FUNC_NONE = -1,
     // Sets the alpha and radius of the ring of the ASCII layer from ints 0
@@ -94,8 +92,7 @@ typedef struct {
     float to;
     float tangent_from;
     float tangent_to;
-    // Holds the file's float operand. One that names no float variable
-    // takes the values itself.
+    // Holds the file's float operand.
     float var;
     bool active;
 } ECL_INTERP;
@@ -164,8 +161,7 @@ typedef enum {
     // Drops the items and keeps the enemy as it is.
     ENEMY_DEATH_DROP = 2,
     // Leaves the enemy 1 life, stops its damage, hides the boss bar and
-    // makes a PLAYER_ALIVE player invulnerable for 90 frames. The death
-    // mode becomes ENEMY_DEATH_REMOVE.
+    // makes a PLAYER_ALIVE player invulnerable for 90 frames.
     ENEMY_DEATH_SURVIVE = 3,
 } ENEMY_DEATH;
 
@@ -193,8 +189,7 @@ typedef enum {
     ENEMY_DRAW_HIGH = 2, // priority 11, with list 3
 } ENEMY_DRAW_LIST;
 
-// Holds the flags of an enemy. Scripts set each bool from the lowest bit
-// of an int argument, and death from its low 3 bits.
+// Holds the flags of an enemy.
 typedef struct {
     ENEMY_MOVE move;
     ENEMY_EASE ease;
@@ -202,14 +197,12 @@ typedef struct {
     bool mirrored; // mirrors the horizontal movement
     bool active;
     bool shootable; // touching the player costs it 10 life
-    // Lets the shots lower its life. Boss petals drift towards bosses[0]
-    // while it is set.
+    // Lets the shots lower its life.
     bool takes_damage;
     // Not drawn, touched or shot; the orbit effects hide with it.
     bool hidden;
     bool hit_by_shots; // Player_CalcDamage tests it
     // Grazes the player every sixth frame, and touching it costs no life.
-    // A bonus clear drops an ITEM_STAR from it.
     bool grazeable;
     bool boss; // shown in the boss bar
     bool clamp_pos; // keeps pos within move.bounds_min and bounds_max
@@ -254,11 +247,9 @@ typedef struct {
 typedef struct ENEMY {
     ANM_VM vm;
     // Hold the extra sprites that scripts start: vms[0] under vm, vms[1]
-    // over it, turned the opposite way. A sprite is unused while its
-    // script_index is negative, and becomes unused when its script ends.
+    // over it, turned the opposite way.
     ANM_VM vms[ENEMY_SPRITE_COUNT];
-    // Holds the color of vm between updates. The update puts it back into
-    // vm before each step of the script and saves it again after.
+    // Holds the color of vm between updates.
     uint32_t color;
     int32_t index; // the slot in g_EnemyPool->enemies
 
@@ -313,8 +304,7 @@ typedef struct ENEMY {
     } move;
 
     VEC3 hitbox_size;
-    // Is also tested while its x is above 0. Outside a bomb, it adds its
-    // damage / 1.7, or / 6.5 for the Ghost Team and Yuyuko.
+    // Is also tested while its x is above 0.
     VEC3 extra_hitbox_size;
     int32_t life;
     int32_t max_life;
@@ -322,8 +312,7 @@ typedef struct ENEMY {
     int32_t last_damage;
     // While above 0, a boss takes a ninth of the damage and others none.
     TIMER invulnerable_timer;
-    // Counts the damage towards a time orb (Player_CalcDamage). Spawns
-    // start it at the player's damage_per_time_orb.
+    // Counts the damage towards a time orb (Player_CalcDamage).
     int32_t time_orb_damage;
 
     struct {
@@ -349,8 +338,7 @@ typedef struct ENEMY {
     } shots;
 
     // Start subroutines when the life falls below one of life, or when
-    // timer reaches time. Negative life or time means none. The boss timer
-    // shows the seconds to time.
+    // timer reaches time.
     struct {
         int32_t life[ENEMY_LIFE_CALLBACK_COUNT];
         int32_t life_sub[ENEMY_LIFE_CALLBACK_COUNT];
@@ -362,8 +350,7 @@ typedef struct ENEMY {
         int32_t phase_life;
         int32_t phase_seconds_left;
         // Says how near the life is to the next callback, or to 0: 0 far
-        // to 3 near. The boss marker flashes faster and the hit sound
-        // changes from 2.
+        // to 3 near.
         uint8_t proximity;
     } callbacks;
 
@@ -379,8 +366,7 @@ typedef struct ENEMY {
         int32_t power_items; // ITEM_POINT instead at full power
     } death;
 
-    // Link the enemies that share their damage with a leader. A leader
-    // has no leader and a next follower; its followers list it as leader.
+    // Link the enemies that share their damage with a leader.
     struct {
         struct ENEMY *leader;
         struct ENEMY *prev;
@@ -417,8 +403,7 @@ typedef struct ENEMY {
     } orbits;
 
     // Holds the positions of the enemy in the last count updates, newest
-    // first. Every step-th box is drawn, and every sixth below
-    // contact_count touches the player.
+    // first.
     struct {
         uint8_t flags; // ENEMY_TRAIL_FLAG
         int16_t count;
@@ -478,10 +463,10 @@ RESULT EnemyPool_Register(void);
 void EnemyPool_Remove(void);
 
 // Spawns an enemy at pos in the first free slot and starts subroutine
-// sub, and runs its first frame. A life of 0 or more replaces the
-// script's; a score of 0 or more replaces it. Item is as death.item,
-// truncated to a byte. Returns a spare enemy that never runs when no slot
-// is free, and the enemy, inactive, when its script ends in that frame.
+// sub, and runs its first frame. A life or score of 0 or more replaces
+// the script's; item is as death.item, truncated to a byte. Returns a
+// spare enemy that never runs when no slot is free, and the enemy,
+// inactive, when its script ends in that frame.
 ENEMY *EnemyPool_Spawn(
     int32_t sub, VEC3 pos, int32_t life, int32_t item, int32_t score,
     bool mirrored);
@@ -509,12 +494,8 @@ void Enemy_FreeThreads(ENEMY *enemy);
 void Enemy_Despawn(ENEMY *enemy);
 
 // Breaks up the followers of enemy and takes it out of its own leader's
-// list. With collect, each follower pops its count, opens a hit area,
-// bursts time orbs (more for a human alone, fewer for a youkai alone, a
-// third of the count during a bomb), drops a time orb unless a boss
-// fights outside a spell card, and plays a death sound; enemy then pops
-// followers.count twice as large and bursts twice as many orbs. A
-// follower collected costs the gauge a twelfth and drops a time orb.
+// list. With collect, each follower dies as if shot, popping its count
+// and dropping time orbs.
 void Enemy_ReleaseFollowers(ENEMY *enemy, bool collect);
 
 // Takes enemy out of its leader's list.

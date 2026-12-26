@@ -110,9 +110,7 @@ typedef struct {
 void Player_ResetShots(PLAYER *player);
 
 // Switches a team's options on a change of focus: focusing starts its
-// focused options anew, unfocusing sends them leaving. The Ghost Team then
-// starts its unfocused option, with the position history of player reset
-// to its position.
+// focused options anew, unfocusing sends them leaving.
 void Player_SwitchOptions(PLAYER *player, bool focused);
 
 // Runs the options and their scripts, and counts their frames.
@@ -121,21 +119,18 @@ void Player_UpdateOptions(PLAYER *player);
 // Starts the fire timer of player from 0 unless it runs.
 void Player_StartFiring(PLAYER *player);
 
-// Runs the fire timer from the 20th frame of the stage, firing on each new
-// frame except during a bomb of the Magic Team, Marisa or Alice; restarts
-// it while the shot button is held outside a dialogue once it stops after
-// 20 frames, and stops it while dying or respawning. The dissolve bomb
-// holds the timer as it is.
+// Runs the fire timer from the 20th frame of the stage, firing on each
+// new frame except during a bomb of the Magic Team, Marisa or Alice;
+// restarts it while the shot button is held outside a dialogue once it
+// stops after 20 frames, and stops it while dying or respawning.
 void Player_UpdateFiring(PLAYER *player);
 
 // Moves the bullets through their behaviors, except during the deathbomb
-// freeze. Lasers run down their timers here, and let go of their bullets
-// in a dialogue, a bomb or a death.
+// freeze.
 void Player_UpdateShots(PLAYER *player);
 
 // Draws the bullets in state, in the play area: flying ones with their
-// trails, hit ones through Anm_DrawSprite. Shots fired from a side shot at
-// SESSION_GAUGE_HIGH1 draw red.
+// trails, hit ones through Anm_DrawSprite.
 void Player_DrawShots(
     PLAYER *player, PLAYER_BULLET_STATE state, const ANM_DRAW *draw);
 
@@ -143,20 +138,11 @@ void Player_DrawShots(
 void Player_DrawOptions(PLAYER *player, const ANM_DRAW *draw);
 
 // Returns the damage that the shots and the bomb hitboxes of player deal
-// this frame to the box of size centered on pos, an enemy, and nothing
-// before the state timer has ticked, which leaves *hit_by_bomb unchanged.
-// Each shot that touches the box deals its damage, or a fifth of it (at
-// least 1) during a bomb; a hit behavior may skip the hit. Lasers deal it
-// on even frames and never stop; piercing shots keep hitting at full
-// speed; passing shots fly on; other shots stop, slowed to an eighth.
-// Bomb hitboxes deal theirs on the frames of their interval, up to their
-// max_damage, sparking every 4th hit but for those of trail lasers. The
-// sum grows by 6% at SESSION_GAUGE_HIGH1. *damage_taken, the enemy's
-// count towards a time orb, drops by player's damage_per_time_orb while
-// it reaches it at each hitting shot, each drop leaving a time orb at the
-// shot of a side shot at SESSION_GAUGE_LOW1, then grows by the shots'
-// damage, at most 50. Sets *hit_by_bomb to whether a bomb hitbox touched it
-// while a bomb runs.
+// this frame to the box of size centered on pos, an enemy; nothing before
+// the state timer has ticked, which leaves *hit_by_bomb unchanged.
+// *damage_taken is the enemy's count towards a time orb: it drops by
+// damage_per_time_orb each time it reaches it, then grows by the shots'
+// damage, at most 50.
 int32_t Player_CalcShotDamage(
     PLAYER *player, VEC3 pos, VEC3 size, int32_t *damage_taken,
     bool *hit_by_bomb);

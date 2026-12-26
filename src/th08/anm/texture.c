@@ -44,9 +44,6 @@ static void M_Quantize(IMAGE *const image, const ANM_TEXTURE_FORMAT format)
     Image_Quantize(image, M_Depth(format));
 }
 
-// Decodes the image at path into out. An image without pixels of its own
-// that are not opaque takes color_key, unless it is 0; own_alpha tells
-// which.
 static RESULT M_Decode(
     const char *const path, const uint32_t color_key, IMAGE *const out,
     bool *const own_alpha)

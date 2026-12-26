@@ -46,9 +46,6 @@
 #define M_SPAWN_ITEM (-2)
 #define M_SPAWN_SCORE 10
 
-// Hold the squares of the three zone bounces: the play area's center,
-// with the second variant's squares wider and the third's lower and
-// wider still.
 static const BULLET_ZONES m_Zones = {
     .inner_min = { 124.117744f, 140.11774f },
     .inner_max = { 259.88226f, 275.88226f },
@@ -124,10 +121,6 @@ static void M_BounceOffSides(ENEMY *const enemy, const ECL_INSTR *const instr)
     }
 }
 
-// Draws the band between the twin effects' squares, whose half sides are
-// their radii over the square root of 2, with the first two spell
-// backgrounds again behind a depth mask: the first mirrored both ways, the
-// second turning the other way, both tinted.
 static void M_DrawTwinEffects(const ANM_DRAW *const draw)
 {
     const EFFECT *const first = EffectPool_GetReserved(M_TWIN_SLOT);
@@ -168,9 +161,6 @@ static void M_DrawTwinEffects(const ANM_DRAW *const draw)
     Anm_Draw(&turned, &behind);
 }
 
-// Spawns the two effects of type in the reserved slots of the twin
-// effects, the second on script, and draws the band between them over the
-// spell card background.
 static void M_StartTwinEffects(
     const ENEMY *const enemy, const EFFECT_TYPE type, const int32_t script)
 {
@@ -222,10 +212,6 @@ static void M_BounceBullets3(ENEMY *const enemy, const ECL_INSTR *const instr)
     BulletPool_BounceAtZones(&m_Zones3);
 }
 
-// Numbers the followers of the leader of enemy that share its ints2[2] in
-// their ints2[1], and pulls enemy's circle angle towards its share of the
-// circle behind the first of them. ints[5] tells that the count changed,
-// ints[6] holds it and ints[7] counts the calls.
 static void M_KeepFormation(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
     ECL_VARS *const vars = M_Vars(enemy);
@@ -278,9 +264,6 @@ static void M_KeepFormation(ENEMY *const enemy, const ECL_INSTR *const instr)
         Angle_AddNormalize(enemy->move.circle.angle, diff);
 }
 
-// Tests the player against a beam of height from origin, floats 0 and 1
-// back from from, along the sprite's angle; and every 12 frames of the
-// callbacks' timer, a narrower one of graze_height that grazes.
 static void M_Beam(
     const ENEMY *const enemy, const VEC3 from, const float height,
     const float graze_height)
@@ -322,8 +305,6 @@ static void M_FlashAndShake(ENEMY *const enemy, const ECL_INSTR *const instr)
     ScreenEffect_ShakeRamp(4, 120, 190, 60);
 }
 
-// Sets halted on every follower after enemy and sends interrupt to the
-// first two spell backgrounds.
 static void M_HaltFollowers(
     ENEMY *const enemy, const bool halted, const int16_t interrupt)
 {
@@ -364,8 +345,6 @@ static void M_Shake(ENEMY *const enemy, const ECL_INSTR *const instr)
     ScreenEffect_ShakeRamp(16, 20, 20, 20);
 }
 
-// Starts 60 frames in ints2[2] of each follower after enemy that has none
-// and is within 64 pixels of a marked bullet, giving it enemy's ints[7].
 static void M_MarkNearFollowers(
     ENEMY *const enemy, const ECL_INSTR *const instr)
 {
@@ -431,8 +410,6 @@ static void M_SetFrozen(ENEMY *const enemy, const ECL_INSTR *const instr)
     Stage_InterruptSpellBackgrounds(frozen ? 2 : 1);
 }
 
-// Spawns subroutine ints2[2] at each marked bullet, with floats[0] set to
-// its angle, and unmarks it.
 static void M_BulletsToEnemies(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
     ECL_VARS *const vars = M_Vars(enemy);

@@ -22,15 +22,11 @@
 #define M_ROW_COUNT 10
 #define M_KEY_CONFIG_ROW_COUNT 12
 #define M_VOLUME_STEP 4
-// A volume row repeats once left or right is held this long.
 #define M_VOLUME_HOLD_FRAMES 30
-// A volume row plays its preview sound effect every this many calcs.
 #define M_VOLUME_PREVIEW_FRAMES 50
 #define M_VOLUME_PREVIEW_SOUND SOUND_EFFECT_TIMEOUT
-// Lives choices open past 5 after this many plays, and past 6 after twice.
 #define M_LIVES_PLAYS 30
 
-// Names the rows of the options.
 typedef enum {
     M_ROW_LIVES,
     M_ROW_COLOR,
@@ -44,7 +40,6 @@ typedef enum {
     M_ROW_QUIT,
 } M_ROW;
 
-// Numbers the options' sprites, after the title menu's.
 typedef enum {
     M_SPRITE_ROWS = 0x0a,
     M_SPRITE_LIVES = 0x14,
@@ -64,7 +59,6 @@ typedef enum {
     M_STATE_KEY_CONFIG,
 } M_STATE;
 
-// Names the steps of the states. Each state starts at M_SUB_ENTER.
 typedef enum {
     M_SUB_ENTER,
     M_SUB_MENU,
@@ -75,8 +69,6 @@ typedef struct {
     INPUT_BINDING binding;
 } M_PAD_BUTTON;
 
-// Holds the rows of the pad button configuration, in the original's order:
-// shoot, bomb, focus, skip, menu, up, down, left, right.
 typedef struct {
     M_PAD_BUTTON buttons[M_KEY_ROW_COUNT];
 } M_MAPPING;
@@ -89,22 +81,14 @@ typedef struct {
     int32_t input_lockout;
     int32_t menu_idle_frames;
     M_MAPPING mapping;
-    // Holds the rows that the bindings had when the screen opened or when
-    // the defaults were chosen, and whether they were.
     M_MAPPING committed;
     bool reset_pad;
-    // Holds the window mode that the options show: 0 for fullscreen, 1 for
-    // windowed.
     int32_t pending_windowed;
-    // Holds the color depth that the options opened with.
     int32_t saved_color;
 } M_OPTIONS;
 
-// Runs one page of the options.
 typedef struct {
-    // Shows the page on its first frame, at M_SUB_ENTER, before update.
     void (*begin)(M_OPTIONS *options);
-    // Moves the cursor and takes the choice each frame.
     CHAIN_STATUS (*update)(M_OPTIONS *options);
 } M_PAGE_STRATEGY;
 
@@ -114,10 +98,6 @@ static const BUTTONS_ACTION m_KeyActions[M_KEY_ROW_COUNT] = {
     BUTTONS_ACTION_down,  BUTTONS_ACTION_left, BUTTONS_ACTION_right,
 };
 
-// Names the gamepad buttons that the configuration assigns, so that it
-// shows each as a number, as the original shows its pad's button numbers.
-// The default buttons come first, in the order of the original's default
-// numbers: shoot 0, bomb 1, focus 2, skip 3, menu 4.
 static const char *const m_GamepadButtons[] = {
     "south",
     "east",
@@ -172,8 +152,6 @@ static void M_ShowHelp(M_OPTIONS *const options)
     options->prev_cursor = options->cursor;
 }
 
-// Steps value through count choices and wraps at either end. A value past
-// the last steps down from where it is, as in the original.
 static void M_CycleSetting(
     int32_t *const value, const int32_t count, const int32_t step)
 {
@@ -190,21 +168,17 @@ static void M_ToggleSetting(bool *const value)
     *value = !*value;
 }
 
-// Shows vm opaque, or fully transparent.
 static void M_SetAlpha(ANM_VM *const vm, const bool shown)
 {
     vm->color = (vm->color & 0x00ffffff) | (shown ? 0xff000000 : 0);
 }
 
-// Returns the plays of every difficulty and shot, as the original reads
-// them unsigned.
 static uint32_t M_TotalPlays(void)
 {
     const PLAY_STATS *const stats = &g_Progress->play_stats;
     return (uint32_t)stats->counts[PLAY_STATS_DIFFICULTY_COUNT - 1].plays[0];
 }
 
-// Returns the lives choices: 5, then 6 and 7 as the plays grow.
 static int32_t M_LivesCount(void)
 {
     const uint32_t plays = M_TotalPlays();
@@ -218,8 +192,6 @@ static int32_t M_LivesCount(void)
     return count;
 }
 
-// Changes the option at the cursor by step. Returns whether the row has a
-// choice; the volume rows change apart.
 static bool M_ChangeOption(M_OPTIONS *const options, const int32_t step)
 {
     SETTINGS settings = *g_Settings;
@@ -249,7 +221,6 @@ static bool M_ChangeOption(M_OPTIONS *const options, const int32_t step)
     return true;
 }
 
-// Adds step to volume, from 0 to 100.
 static void M_StepVolume(int32_t *const volume, const int32_t step)
 {
     *volume += step;
@@ -260,9 +231,6 @@ static void M_StepVolume(int32_t *const volume, const int32_t step)
     }
 }
 
-// Changes the volume at the cursor: by 4 on a press, then by 1 on that
-// press and each calc once held for 30 calcs. Left goes first, as in the
-// original.
 static void M_UpdateVolume(const M_OPTIONS *const options)
 {
     SETTINGS settings = *g_Settings;
@@ -292,7 +260,6 @@ static void M_UpdateVolume(const M_OPTIONS *const options)
     Settings_Set(&settings);
 }
 
-// Shows volume as up to three digits from first, and the percent after.
 static void M_ShowVolume(const int32_t first, const int32_t volume)
 {
     ANM_VM *const vm = Menu_GetSprite(first);
@@ -308,7 +275,6 @@ static void M_ShowVolume(const int32_t first, const int32_t volume)
     Menu_SetSprite(&vm[3], 0);
 }
 
-// Shows the lives choices, and hides those not open yet.
 static void M_ShowLives(void)
 {
     Menu_ShowChoice(M_SPRITE_LIVES, 7, g_Settings->lives);
@@ -321,7 +287,6 @@ static void M_ShowLives(void)
     }
 }
 
-// Puts back the settings of the reset row.
 static void M_ResetSettings(void)
 {
     SETTINGS settings = *g_Settings;
@@ -337,12 +302,9 @@ static CHAIN_STATUS M_LeaveOptions(M_OPTIONS *const options)
 {
     Menu_SetReturn(MENU_RETURN_MENU, 7);
     Sound_PlayEffect(SOUND_EFFECT_CANCEL);
-    // The original restarts to change the window mode. the SDL host changes
-    // it after the tick instead.
     if (options->pending_windowed != (Host_IsFullscreen() ? 0 : 1)) {
         Host_RequestFullscreen(options->pending_windowed == 0);
     }
-    // The original restarts for a new color depth too.
     if (g_Settings->color != options->saved_color) {
         Result_Log(
             Gfx_SetScreen16Bit(g_Settings->color == SETTINGS_COLOR_16),
@@ -425,8 +387,6 @@ static CHAIN_STATUS M_OptionsUpdate(M_OPTIONS *const options)
     return M_Count(options);
 }
 
-// Returns the number that the configuration shows for a pad button, from
-// 0 to 99, or -1 for a binding that it cannot show.
 static int32_t M_PadNumber(const INPUT_BINDING binding)
 {
     if (binding.device == INPUT_DEVICE_KEYBOARD || binding.count != 1) {
@@ -447,8 +407,8 @@ static int32_t M_PadNumber(const INPUT_BINDING binding)
     return -1;
 }
 
-// Tells whether two rows show the same button: the original has one pad,
-// so a gamepad and a joystick button of one number are the same.
+// The original has one pad, so a gamepad and a joystick button of one number
+// match.
 static bool M_SameButton(
     const M_PAD_BUTTON *const a, const M_PAD_BUTTON *const b)
 {
@@ -482,8 +442,6 @@ static M_MAPPING M_CurrentMapping(void)
     return mapping;
 }
 
-// Returns the rows of the default bindings of g_InputSchema: the gamepad's
-// first button, or else the joystick's.
 static M_MAPPING M_DefaultMapping(void)
 {
     M_MAPPING mapping = {};
@@ -520,8 +478,6 @@ static M_MAPPING M_DefaultMapping(void)
     return mapping;
 }
 
-// Gives every row that shows button the replacement, as the original's
-// ReassignButton does. Unlike th06's, it spares no row.
 static void M_ReassignButton(
     M_OPTIONS *const options, const M_PAD_BUTTON *const button,
     const M_PAD_BUTTON replacement)
@@ -533,8 +489,6 @@ static void M_ReassignButton(
     }
 }
 
-// Asks the SDL host for the bindings that make the rows true: the pad defaults
-// first when they were chosen, then each row that changed.
 static void M_CommitMapping(const M_OPTIONS *const options)
 {
     if (options->reset_pad) {
@@ -555,8 +509,6 @@ static void M_CommitMapping(const M_OPTIONS *const options)
     }
 }
 
-// Shows a row's button as two digits on vm and the sprite after it, or
-// hides both when the row has none.
 static void M_ShowButtonDigits(ANM_VM *const vm, const M_PAD_BUTTON *button)
 {
     const int32_t number = button->bound ? M_PadNumber(button->binding) : -1;
@@ -595,8 +547,6 @@ static void M_KeyConfigBegin(M_OPTIONS *const options)
         Menu_Interrupt(4);
         Menu_ShowChoice(
             M_SPRITE_KEY_ROWS, M_KEY_CONFIG_ROW_COUNT, options->cursor);
-        // The original also unbinds the pad's up and down while the
-        // screen is open, so that they move the cursor only.
         options->mapping = M_CurrentMapping();
         options->committed = options->mapping;
         options->reset_pad = false;
@@ -616,8 +566,6 @@ static CHAIN_STATUS M_KeyConfigUpdate(M_OPTIONS *const options)
     M_ShowMapping(options);
     Menu_ShowChoice(
         M_SPRITE_SHOOT_FOCUSES, 2, g_Settings->shoot_focuses ? 1 : 0);
-    // the SDL host reports a press once, as the original assigns a held
-    // button once.
     INPUT_BINDING pressed;
     if (Host_GetPadPress(&pressed) && M_PadNumber(pressed) >= 0
         && options->cursor < M_KEY_ROW_COUNT) {
@@ -627,7 +575,6 @@ static CHAIN_STATUS M_KeyConfigUpdate(M_OPTIONS *const options)
         *row = button;
         Sound_PlayEffect(SOUND_EFFECT_OK);
     }
-    // Left and right in one calc toggle twice.
     if (options->cursor == 9) {
         SETTINGS settings = *g_Settings;
         if (Buttons_IsPressed(BUTTONS_MASK_left)) {

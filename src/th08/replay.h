@@ -30,7 +30,6 @@ typedef struct {
 // Holds the game's state at the start of a stage, then the stage's frames.
 typedef struct {
     // Holds the score at the end of this stage, in units of ten points.
-    // The next stage restores it.
     int32_t score;
     int32_t point_items_total;
     int32_t graze_total;
@@ -57,9 +56,7 @@ typedef struct {
 
 // Holds a replay file: a plain header, the rest of the header with each
 // stage's state, frames and frame rates compressed with LZSS, then the
-// "USER" text section. A file that Replay_Load reads, Replay_Write writes
-// back byte for byte: the bytes of unknown meaning and the user section
-// are kept as read.
+// "USER" text section.
 typedef struct {
     // Holds 1 once SaveReplay wrote the replay. Some retail replays hold 2.
     uint8_t saved;
@@ -138,8 +135,7 @@ typedef enum {
     REPLAY_SPEED_FAST,
 } REPLAY_SPEED;
 
-// Holds how a replay plays back. Slow playback drops calcs to follow the
-// frame rate that the replay was recorded at.
+// Holds how a replay plays back.
 typedef struct {
     REPLAY_SPEED speed;
     int16_t fps; // the recorded frame rate, kept from replay to replay
@@ -149,10 +145,8 @@ typedef struct {
 extern const REPLAY_PLAYBACK *const g_ReplayPlayback;
 
 // Reads, decrypts, decompresses and validates an original-format replay.
-// Allocates *out on success; leaves it nullptr on failure. Rejects a replay
-// recorded with scores disabled, as the original does, and one in the
-// format with a random seed per frame, which no saved replay uses. Keeps
-// the executable identity without checking it.
+// Allocates *out on success; leaves it nullptr on failure. Keeps the
+// executable identity without checking it.
 RESULT Replay_Load(READER *reader, REPLAY_FILE **out);
 
 // Writes file as an original-format replay: lays out its stages and frame
@@ -171,14 +165,8 @@ void Replay_Summarize(const REPLAY_FILE *file, REPLAY_SUMMARY *out);
 // session. Playback sets the buttons that gameplay acts on at priority 6,
 // with key repeat stepped on them, and restarts the calc chain at 18 on 2
 // calcs of 3 during skippable dialogue and 4 of 5 during fast playback
-// without a boss. Recording restarts the count of random numbers at 7 and
-// keeps the buttons at 17, which also makes them the buttons that gameplay
-// acts on. Neither plays or records once the stage clear starts, but
-// recording keeps three more frames. On registration, recording keeps the score
-// in the last stage recorded before, then the game's state in a new stage;
-// playback puts the stage's state back into the game, with the score of the
-// stage before. Playback loads path on the first registration and fails without
-// the stage.
+// without a boss. Playback loads path on the first registration and fails
+// without the stage.
 RESULT Replay_Register(REPLAY_MODE mode, const char *path);
 
 // Appends the empty frame that ends a recorded stage, and two words, when
@@ -187,11 +175,9 @@ RESULT Replay_Register(REPLAY_MODE mode, const char *path);
 void Replay_EndStage(void);
 
 // Ends the stage being recorded and writes the recording to writer, with
-// the score and info, and without a user section. Draws three values from
-// the gameplay RNG when it writes. Writes nothing for a recording in slow
-// mode, or for one made with another config than the current one outside
-// practice and Extra. Then releases the session, also a playback session,
-// also when the write fails. Leaves writer open.
+// the score and info. Writes nothing for a recording in slow mode, or one
+// made with another config than the current one outside practice and
+// Extra. Then releases the session, also when the write fails.
 RESULT Replay_Save(WRITER *writer, const REPLAY_SAVE_INFO *info);
 
 // Releases the session without saving.

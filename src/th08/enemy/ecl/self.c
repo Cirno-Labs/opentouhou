@@ -18,8 +18,6 @@
 #define M_PROGRESS_PER_LIFE 1800
 #define M_BAR_BOSSES 4
 
-// Practised cards from Last Word 0x8f to 0x92 and 0xab to 0xbe: their
-// last spells hit the boss anywhere.
 #define M_PRACTICE_ANYWHERE_FIRST 0x8f
 #define M_PRACTICE_ANYWHERE_LAST 0x92
 #define M_PRACTICE_ANYWHERE2_FIRST 0xab
@@ -30,8 +28,6 @@ static bool M_Bit(const int32_t value)
     return (value & 1) != 0;
 }
 
-// Tells whether the script may change the callbacks and death of the
-// card: not during the last spell of a spell card practice.
 static bool M_CanSetCallbacks(void)
 {
     return !g_Session->run.in_spell_card_practice
@@ -77,8 +73,6 @@ ECL_STEP EnemyEcl_SetExtraHitbox(
     return ECL_STEP_NEXT;
 }
 
-// Sets six flags from the bits of word 0: 1 not hit by shots, 2 not
-// shootable, 4 no damage, 8 hidden, 0x10 stays off screen, 0x20 undying.
 ECL_STEP EnemyEcl_SetFlags(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -92,8 +86,6 @@ ECL_STEP EnemyEcl_SetFlags(
     return ECL_STEP_NEXT;
 }
 
-// Sets the flags of the bits of word 0 as opcode 79 reads them, and
-// leaves the others. The attached effect shows color2 while shootable.
 ECL_STEP EnemyEcl_AddFlags(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -120,7 +112,6 @@ ECL_STEP EnemyEcl_AddFlags(
     return ECL_STEP_NEXT;
 }
 
-// Clears the flags of the bits of word 0 as opcode 79 reads them.
 ECL_STEP EnemyEcl_RemoveFlags(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -154,8 +145,6 @@ ECL_STEP EnemyEcl_SetEmitsEffect(
     return ECL_STEP_NEXT;
 }
 
-// Calls subroutine word 1, never a variable, in the running context of
-// boss word 0, to resume after the boss's next instruction.
 ECL_STEP EnemyEcl_CallBoss(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -177,8 +166,6 @@ ECL_STEP EnemyEcl_InterruptBoss(
     return ECL_STEP_NEXT;
 }
 
-// Starts the spell card numbered by the high word of word 0, with the
-// portrait in its low word and the bonus in word 1.
 ECL_STEP EnemyEcl_StartSpellCard(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -197,8 +184,6 @@ ECL_STEP EnemyEcl_EndSpellCard(
     return ECL_STEP_NEXT;
 }
 
-// Fixes the spell card's ring by bit 0 of int 0, or moves it to floats 1
-// to 3 and lets it follow the boss again when int 0 is 0.
 ECL_STEP EnemyEcl_SetSpellCircle(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -215,7 +200,6 @@ ECL_STEP EnemyEcl_SetSpellCircle(
     return ECL_STEP_NEXT;
 }
 
-// Holds the spell card's bonus by bit 0 of int 0.
 ECL_STEP EnemyEcl_FreezeSpellBonus(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -231,7 +215,6 @@ ECL_STEP EnemyEcl_SetKeepSpellCard(
     return ECL_STEP_NEXT;
 }
 
-// Sets interrupt word 1 to subroutine word 0.
 ECL_STEP EnemyEcl_SetInterrupt(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -242,9 +225,6 @@ ECL_STEP EnemyEcl_SetInterrupt(
     return ECL_STEP_NEXT;
 }
 
-// Makes the enemy boss word 0, with the boss bar for boss 0; a negative
-// word releases its boss slot, the bar and its marker, and fades its
-// orbits out.
 ECL_STEP EnemyEcl_SetBoss(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -292,8 +272,6 @@ ECL_STEP EnemyEcl_SetDeathSub(
     return ECL_STEP_NEXT;
 }
 
-// Sets the life, its maximum and the phase's life; boss 0 clears the
-// sections of its bar.
 ECL_STEP EnemyEcl_SetLife(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -318,7 +296,6 @@ ECL_STEP EnemyEcl_SetBossSection(
 {
     const int32_t index = EnemyEcl_GetIntArg(enemy, instr, 0);
     ASSERT(index >= 0 && index < GUI_BOSS_SECTION_COUNT);
-    // The two fractions evaluate in the order of the decompilation.
     const float end =
         (float)EnemyEcl_GetIntArg(enemy, instr, 1) / (float)enemy->max_life;
     const float start =
@@ -342,8 +319,6 @@ ECL_STEP EnemyEcl_SetCallbackTimer(
     return ECL_STEP_NEXT;
 }
 
-// Sets life callback word 0 at life word 1 with subroutine word 2. In the
-// last spell of a practice only the life changes.
 ECL_STEP EnemyEcl_SetLifeCallback(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -357,9 +332,6 @@ ECL_STEP EnemyEcl_SetLifeCallback(
     return ECL_STEP_NEXT;
 }
 
-// Sets the time callback at time word 0 with subroutine word 1, and
-// restarts the callback timer. In the last spell of a practice only the
-// time changes.
 ECL_STEP EnemyEcl_SetTimeCallback(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -371,8 +343,6 @@ ECL_STEP EnemyEcl_SetTimeCallback(
     return ECL_STEP_NEXT;
 }
 
-// Makes the time callback run the death subroutine, and restarts the
-// callback timer.
 ECL_STEP EnemyEcl_DeathSubOnTimer(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -381,8 +351,6 @@ ECL_STEP EnemyEcl_DeathSubOnTimer(
     return ECL_STEP_NEXT;
 }
 
-// Sets the death effect from byte 0 and the particle color from byte 1;
-// nothing reads byte 2.
 ECL_STEP EnemyEcl_SetDeathEffects(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -405,7 +373,6 @@ ECL_STEP EnemyEcl_SetNoCallStack(
     return ECL_STEP_NEXT;
 }
 
-// Sets grazeable from byte 0, and moves the enemy to the high draw list.
 ECL_STEP EnemyEcl_SetGrazeable(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -436,8 +403,6 @@ ECL_STEP EnemyEcl_SetIntangibleInBomb(
     return ECL_STEP_NEXT;
 }
 
-// Starts a last spell: the boss is halted by bombs, and is hit anywhere
-// on stages 6A and 6B, or in the practice of some cards.
 ECL_STEP EnemyEcl_StartLastSpell(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {

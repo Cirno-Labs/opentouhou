@@ -56,9 +56,7 @@ typedef struct {
         // Sets how long a wait runs before the shoot button ends it: 30
         // once a wait ran out, 8 once the button ended one.
         int32_t min_wait_frames;
-        // Holds the releases that the script grants the timeline. The
-        // timeline does not wait while it is above 0. Counts down each
-        // frame.
+        // Holds the releases that the script grants the timeline.
         uint32_t timeline_release;
         bool skippable; // the skip button fast-forwards the script
         int32_t speaker; // the portrait whose colours MSG_OP_TEXT takes
@@ -100,8 +98,7 @@ typedef struct {
     ANM_VM lives_bombs_overlay; // over the lives and bombs in a Last Spell
     ANM_VM difficulty;
 
-    // Holds the screen between stages. Each sprite shows while it is not
-    // negative.
+    // Holds the screen between stages.
     struct {
         ANM_VM icon;
         ANM_VM caption;
@@ -160,12 +157,8 @@ typedef struct {
 extern const GUI *const g_Gui;
 
 // Adds the update element (priority 15), which runs calc; calc runs
-// Gui_Update and applies its result. Adding loads the dialogue file of
-// g_Session->run.stage and run.character (none in spell card practice)
-// and the stage's text ANM. Except on the next stage, it also resets
-// g_Gui and loads front.anm, times.anm and the character's loading ANM;
-// on the next stage, it lays the loading bar over the play area. A
-// missing file or a dialogue file that Msg_Load rejects fails the add.
+// Gui_Update and applies its result. A missing file or a dialogue file
+// that Msg_Load rejects fails the add.
 RESULT Gui_Register(CHAIN_STATUS (*calc)(void *arg));
 
 // Runs the interface and the dialogue script for a frame. Returns what
@@ -177,15 +170,9 @@ GUI_RESULT Gui_Update(void);
 void Gui_Remove(void);
 
 // Starts dialogue script index of the dialogue file, or the one that
-// replaces it: script 10 of stage 5 picks the ending by the clears of
-// the shot type (3 once it opens the Extra stage, 2 once it cleared Final
-// A, else 1; 1 after a continue), and script 6 and later of stage 6B a
-// shorter one once 12 steps of the night have passed. A
-// negative index or one past the file is fatal, as it crashes the
-// original. Starting turns the bullets into items, kills the enemies
-// but the bosses (EnemyPool_ClearForBonus, for no bonus) and collects
-// every item; while the dialogue runs, the items keep flying to the player
-// unless it is dying.
+// replaces it: script 10 of stage 5 picks the ending by the clears of the
+// shot type, and script 6 and later of stage 6B a shorter one once 12
+// steps of the night have passed.
 void Gui_StartMsg(int32_t index);
 
 // Returns whether a dialogue runs.

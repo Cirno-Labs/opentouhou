@@ -20,7 +20,6 @@
 
 #include <string.h>
 
-// Holds a tune as the file stores it, in CP932.
 typedef struct {
     uint8_t path[MUSIC_ROOM_PATH_SIZE];
     uint8_t title[MUSIC_ROOM_ROW_BYTES];
@@ -39,12 +38,10 @@ typedef struct {
 #define M_LIST_ROWS 10
 #define M_FIRST_SPRITE 0x900
 #define M_FIRST_TITLE_SPRITE 0x901
-// text.anm's scripts, numbered from 0x700.
 #define M_FIRST_COMMENT_SCRIPT 0x70a
 #define M_PLAYING_SCRIPT 0x711
 #define M_TITLE_PARTS 0x100
 #define M_COMMENT_PARTS 0x200
-// The rows of a comment appear on state frames 10 to 22, one each second.
 #define M_FIRST_COMMENT_FRAME 10
 #define M_COMMENT_FRAME_STEP 2
 
@@ -90,8 +87,6 @@ static bool M_IsBreak(const uint8_t c)
     return c == '\n' || c == '\r';
 }
 
-// Copies the bytes up to the line break into out, at most size - 1 of
-// them. Returns false when the data ends first.
 static bool M_CopyLine(
     M_TEXT *const text, uint8_t *const out, const size_t size)
 {
@@ -108,7 +103,6 @@ static bool M_CopyLine(
     return true;
 }
 
-// Skips line breaks. Returns false when the data ends first.
 static bool M_SkipBreaks(M_TEXT *const text)
 {
     while (M_IsBreak(M_Current(text))) {
@@ -120,7 +114,6 @@ static bool M_SkipBreaks(M_TEXT *const text)
     return true;
 }
 
-// Reads the tune after its '@'. Returns false when the data ends.
 static bool M_ReadTune(M_TEXT *const text, M_RAW_TUNE *const tune)
 {
     if (!M_CopyLine(text, tune->path, sizeof(tune->path)) || !M_SkipBreaks(text)
@@ -170,7 +163,6 @@ static void M_Convert(const M_RAW_TUNE *const raw, MUSIC_ROOM_TUNE *const out)
     }
 }
 
-// Returns comment row of the tune at the cursor, or its translation.
 static const char *M_GetComment(const M_ROOM *const room, const int32_t row)
 {
     const char *const translated =
@@ -181,7 +173,6 @@ static const char *M_GetComment(const M_ROOM *const room, const int32_t row)
     return room->tunes[room->cursor].comment[row];
 }
 
-// Sends interrupt 1 to the title under the cursor and 2 to the others.
 static void M_HighlightCursor(M_ROOM *const room)
 {
     for (int32_t i = 0; i < MUSIC_ROOM_TUNE_COUNT; i++) {
@@ -190,8 +181,6 @@ static void M_HighlightCursor(M_ROOM *const room)
     }
 }
 
-// Highlights the tune at the cursor and hides the comment, which then shows
-// again a row a frame.
 static void M_MoveCursor(M_ROOM *const room)
 {
     M_HighlightCursor(room);
@@ -213,8 +202,6 @@ static void M_RenderRow(ANM_VM *const vm, const char *const row)
     }
 }
 
-// Shows the comment row of the tune at the cursor that state_frames is
-// due for: its own text once it played or is heard, else the warning.
 static void M_ShowCommentRow(M_ROOM *const room)
 {
     const int32_t frames = room->state_frames - M_FIRST_COMMENT_FRAME;
@@ -249,7 +236,6 @@ static void M_Play(M_ROOM *const room)
         LOG_LEVEL_WARNING);
 }
 
-// Returns whether the room leaves.
 static bool M_UpdateList(M_ROOM *const room)
 {
     if (Buttons_IsRepeated(BUTTONS_MASK_up)) {
@@ -292,8 +278,6 @@ static bool M_UpdateList(M_ROOM *const room)
     if (Buttons_IsPressed(BUTTONS_MASK_retry) && room->tune_count != 0) {
         Sound_PlayMusic(room->tunes[room->playing].path);
     }
-    // Counts on top of M_Update's count, so the list's frames run two to a
-    // calc.
     room->state_frames++;
     return false;
 }
@@ -382,7 +366,6 @@ static void M_Draw(void)
     M_DrawSprite(&now_playing, M_COMMENT_PARTS + MUSIC_ROOM_COMMENT_ROWS);
 }
 
-// Returns the title of tune that the engine config gives, or the tune's.
 static const char *M_GetTitle(const M_ROOM *const room, const int32_t tune)
 {
     const char *const title = g_EngineConfig->text.music_titles[tune];

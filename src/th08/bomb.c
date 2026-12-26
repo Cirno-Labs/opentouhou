@@ -28,7 +28,6 @@
 static BOMB m_Bomb;
 const BOMB *const g_Bomb = &m_Bomb;
 
-// Holds the strategies of each shot type: the human's, then the youkai's.
 static const BOMB_STRATEGY *const m_Strategies[SHOT_TYPE_COUNT][2] = {
     [SHOT_TYPE_BARRIER_TEAM] = { &g_BombReimu, &g_BombYukari },
     [SHOT_TYPE_MAGIC_TEAM] = { &g_BombMarisa, &g_BombAlice },
@@ -44,8 +43,6 @@ static const BOMB_STRATEGY *const m_Strategies[SHOT_TYPE_COUNT][2] = {
     [SHOT_TYPE_YUYUKO] = { &g_BombYuyuko, &g_BombYuyuko },
 };
 
-// Returns the strategy of the running bomb, or nullptr for the dissolve
-// bomb.
 static const BOMB_STRATEGY *M_Strategy(void)
 {
     if (m_Bomb.dissolve) {
@@ -56,7 +53,6 @@ static const BOMB_STRATEGY *M_Strategy(void)
     return m_Strategies[character][m_Bomb.youkai ? 1 : 0];
 }
 
-// Returns the hooks of the running bomb.
 static const BOMB_HOOKS *M_Hooks(void)
 {
     const BOMB_STRATEGY *const strategy = M_Strategy();
@@ -104,8 +100,6 @@ static BOMB_RESULT M_Start(const VEC3 player_pos, const VEC3 target)
     return M_Result();
 }
 
-// Ends the Last Spell, kills every boss, which also lets its followers go
-// and the bomb no longer halts it, and flashes the play area white.
 static void M_EndDissolve(void)
 {
     Session_SetLastSpell(SESSION_LAST_SPELL_NONE);
@@ -198,7 +192,6 @@ bool Bomb_IsStarting(const BOMB *const bomb)
     return Bomb_HasTickedTo(bomb, 0);
 }
 
-// Starts the interpolation of kind over the 30 frames of a fading ring.
 static void M_StartInterp(
     ANM_VM *const vm, const ANM_INTERP kind, const ANM_EASE ease)
 {
@@ -207,8 +200,6 @@ static void M_StartInterp(
     vm->interp_ease[kind] = (uint8_t)ease;
 }
 
-// Returns the channel at shift of tint, faded in from 0x80 over 60 frames
-// to frames.
 static uint32_t M_FadeChannel(
     const uint32_t tint, const int32_t shift, const int32_t frames)
 {

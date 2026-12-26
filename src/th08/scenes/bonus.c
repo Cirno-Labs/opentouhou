@@ -12,25 +12,15 @@
 #include <string.h>
 
 #define M_CALC_PRIORITY 1
-// The original's game manager draws here and holds the draws after it.
 #define M_HOLD_PRIORITY 5
 #define M_CLOCK_END 12
 
-// Names the steps of the scene. The draws of the stage stop once the
-// first calc has decided.
 typedef enum {
-    // the first calc marks the stage cleared and picks where it leads
     M_DECIDING,
-    // the event goes out in the next calc
     M_LEAVING_NEXT_CALC,
-    // the event goes out on a press of shoot or confirm
     M_WAITING_FOR_OK,
-    // the next calc stands for the original's load of the next stage: the
-    // event goes out with shoot or confirm down in it
     M_HOLDING_LOAD,
-    // the load missed the press, and the event goes out on one
     M_WAITING_AFTER_LOAD,
-    // the event went out
     M_LEFT,
 } M_STATE;
 
@@ -42,7 +32,6 @@ typedef struct {
 static M_BONUS m_Bonus;
 static CHAIN_ELEM m_HoldElem;
 
-// Moves the replay on to the next stage it holds, or ends it.
 static SCENE_EVENT M_NextReplayStage(void)
 {
     for (int32_t stage = g_Session->run.stage + 1; stage < STAGE_COUNT;
@@ -55,11 +44,6 @@ static SCENE_EVENT M_NextReplayStage(void)
     return SCENE_EVENT_REPLAY_END;
 }
 
-// Marks the stage cleared, picks where it leads and returns the next
-// step, M_LEFT to leave in this calc: a stage before 6A starts at once
-// on a press in this calc, and else holds the draws for the load. A
-// practice and the end of the night wait for a press; a final stage
-// leaves in the next calc.
 static M_STATE M_Decide(void)
 {
     Progress_MarkStageCleared();
@@ -105,9 +89,6 @@ static M_STATE M_Decide(void)
     return M_LEAVING_NEXT_CALC;
 }
 
-// Sends the event out. The original's game manager stops drawing the
-// stage from the calc that picks the next scene, so the screen keeps the
-// last frame, which the next stage's loading bar copies.
 static void M_Leave(void)
 {
     m_Bonus.state = M_LEFT;
@@ -126,10 +107,6 @@ static RESULT M_Begin(const SCENE from)
     return Chain_AddDraw(&m_HoldElem, M_HOLD_PRIORITY);
 }
 
-// Ends the hold of the next stage's load if shoot or confirm is down,
-// reading the buttons anew: the original's load clears them, so a held
-// one counts. It runs before the scene flow applies a switch, so that
-// the next stage starts in this calc.
 static void M_BeginCalc(void)
 {
     if (m_Bonus.state != M_HOLDING_LOAD) {

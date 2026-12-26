@@ -16,9 +16,8 @@ RESULT Anm_InitText(const char *family);
 void Anm_ShutdownText(void);
 
 // Formats text into the rows of the VM's sprite and sets shown. Right and
-// centered text use the CP932 byte count and font width for original text.
-// Translated text uses half the measured width, rounded down, and the
-// padding that translations were laid out for.
+// centered text use the CP932 byte count and font width for original
+// text.
 PRINTF_FORMAT(4, 5)
 RESULT Anm_RenderText(
     ANM_VM *vm, uint32_t color, uint32_t shadow, const char *format, ...);

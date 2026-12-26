@@ -64,8 +64,7 @@ typedef enum {
 extern const INPUT_SCHEMA g_InputSchema;
 
 // Holds a frame's buttons, as the original derives them from the raw
-// input. Gameplay acts on play_word, which the replay sets from the live
-// word or from the recording.
+// input.
 typedef struct {
     uint16_t word;
     uint16_t previous_word;
@@ -80,14 +79,10 @@ typedef struct {
 // Holds the buttons of the current calc.
 extern const BUTTONS *const g_Buttons;
 
-// Stores the sample the host read for this tick, from Game_Tick. The
-// scene's calc later turns it into held and pressed buttons with
-// Buttons_Update.
+// Stores the sample the host read for this tick, from Game_Tick.
 void Buttons_Latch(const BUTTONS_SAMPLE *input);
 
-// Reads input into the word, then steps the repeat. With the shoot_focuses
-// setting, a pad's held shoot also focuses, from the gamepad and joystick
-// input of Host_GetDeviceInput.
+// Reads input into the word, then steps the repeat.
 void Buttons_Update(void);
 
 // Adds the buttons of input to the word, without a new previous word or

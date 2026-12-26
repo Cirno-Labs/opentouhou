@@ -54,7 +54,6 @@ static RESULT M_MountArchive(const char *const name, const int32_t priority)
     return OK;
 }
 
-// Checks the header of thbgm.dat: "ZWAV", version 1, game version 0x800.
 static RESULT M_CheckMusic(void)
 {
     READER file;

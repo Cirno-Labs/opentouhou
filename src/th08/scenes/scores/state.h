@@ -93,26 +93,21 @@ typedef struct {
 
 extern const SCORES_BOARD *const g_ScoresBoard;
 
-// Holds the glyphs of the name entry grid, 16 to a row. The last two cells
-// stand for a space and for the end of the name.
+// Holds the glyphs of the name entry grid, 16 to a row.
 extern const char g_ScoresNameAlphabet[SCORES_ALPHABET_SIZE + 1];
 
 // Opens the score browser at calc priority 0x10 and draw priority 0x12.
-// Loads the high score lists and the last name of score.dat as it begins,
-// and saves score.dat as it ends, with two draws from the gameplay RNG.
 // Reports failure when an image fails to load.
 extern const SCENE_STRATEGY g_SceneScoreBrowse;
 
 // Opens the name entry after a game as g_SceneScoreBrowse opens, or after
-// a practice keeps a better practice score and opens the replay save menu.
-// A game in a replay or with the score disabled names no score and puts
-// back its spell cards. Throws the run's replay away as it ends.
+// a practice keeps a better practice score and opens the replay save
+// menu.
 extern const SCENE_STRATEGY g_SceneScoreEntry;
 
 // Returns the slowdown of the run in percent, from the frame counts of
 // th08/saves.
 float Scores_GetSlowdown(void);
 
-// Returns the position that the next byte of a name goes to. A cursor at
-// the end of the name replaces the last byte.
+// Returns the position that the next byte of a name goes to.
 int32_t Scores_GetNamePosition(void);

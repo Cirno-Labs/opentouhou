@@ -19,10 +19,6 @@
 #define M_BOMB_RING_SCRIPT (EFFECT_FIRST_SCRIPT + 0x58) // plus the ring
 #define M_LAST_WORD_RING_SCRIPT (EFFECT_FIRST_SCRIPT + 0x5c) // plus the ring
 
-// Holds how a ring closes: over frames, from radius 192 plus spread per
-// ring to minus depth plus spread per ring, at which frame it leaves its
-// four hitboxes dealing 60 for hitbox_frames, every interval frames, and
-// its four hit areas for area_frames.
 typedef struct {
     int32_t segments;
     float width;
@@ -36,7 +32,6 @@ typedef struct {
     bool shake;
 } M_RING;
 
-// Holds the angle that each ring starts from.
 static const float m_RingAngles[M_RING_COUNT] = {
     MATH_QUARTER_PI,
     MATH_PI_RATIO(3, 8),
@@ -71,7 +66,6 @@ static const M_RING m_LastWordRing = {
     .shake = true,
 };
 
-// Returns the ring of the running bomb that effect is, from 0.
 static int32_t M_RingIndex(const EFFECT *const effect)
 {
     for (int32_t i = 0; i < M_RING_COUNT - 1; i++) {
@@ -82,8 +76,6 @@ static int32_t M_RingIndex(const EFFECT *const effect)
     return M_RING_COUNT - 1;
 }
 
-// Lays four boxes along the square in the ring, turned along its sides,
-// each a hitbox dealing 60 and a hit area.
 static void M_Strike(const EFFECT *const effect, const M_RING *const ring)
 {
     if (ring->shake) {
@@ -111,7 +103,6 @@ static void M_Strike(const EFFECT *const effect, const M_RING *const ring)
     }
 }
 
-// Closes the ring in to the player, then strikes.
 static bool M_UpdateRing(EFFECT *const effect, const M_RING *const ring)
 {
     const int32_t index = M_RingIndex(effect);
@@ -143,7 +134,6 @@ static bool M_UpdateLastWordRing(EFFECT *const effect)
     return M_UpdateRing(effect, &m_LastWordRing);
 }
 
-// Spawns ring i at pos as a ring with the update of the bomb.
 static EFFECT *M_SpawnRing(
     BOMB *const bomb, const int32_t i, const VEC3 pos,
     bool (*const update)(EFFECT *effect), const M_RING *const ring)
@@ -158,9 +148,6 @@ static EFFECT *M_SpawnRing(
     return effect;
 }
 
-// Starts a ring at the player every 10 frames, with a hit area of radius
-// 100 for area_frames (Last Word: some 40) and a hitbox dealing 70 every
-// 5 frames for 40.
 static void M_AddRing(
     BOMB *const bomb, const int32_t i, const VEC3 pos,
     bool (*const update)(EFFECT *effect), const M_RING *const ring,
@@ -178,8 +165,6 @@ static void M_AddRing(
     bomb->parts[i].pos = bomb->player_pos;
 }
 
-// Closes four rings in on the player, one every 10 frames, each striking
-// with four hitboxes along a square 40 frames after it starts.
 static void M_UpdateBomb(BOMB *const bomb)
 {
     if (Bomb_IsStarting(bomb)) {
@@ -205,8 +190,6 @@ static void M_DrawBomb(BOMB *const bomb, const ANM_DRAW *const draw)
     Bomb_Tint(bomb, 0x80404040u);
 }
 
-// Closes four wider rings in, turning, each striking 50 frames after it
-// starts, around a core and halo at the player's start.
 static void M_UpdateLastWord(BOMB *const bomb)
 {
     BOMB_PART *const core = &bomb->parts[0];

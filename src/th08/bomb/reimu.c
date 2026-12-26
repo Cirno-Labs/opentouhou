@@ -29,14 +29,11 @@
 #define M_EFFECT_SEAL_RING ((EFFECT_TYPE)55)
 #define M_COLOR_SHOCKWAVE COLOR_ARGB(0xff, 0x40, 0x40, 0xff)
 
-// Holds the colors of the seals of the Last Word, by 20 frames of it.
 static const uint32_t m_SealColors[7] = {
     0x8fffffffu, 0x8f0000ffu, 0x8fff00ffu, 0x8fff0000u,
     0x8fffff00u, 0x8f00ff00u, 0x8f00ffffu,
 };
 
-// Fans 16 orbs out from the player, each with a hit area of radius 96 and
-// a hitbox of radius 64 dealing 5 every other frame, at most 200.
 static void M_StartOrbs(BOMB *const bomb)
 {
     EffectPool_Spawn(EFFECT_SHOCKWAVE, bomb->player_pos, 1, M_COLOR_SHOCKWAVE);
@@ -60,7 +57,6 @@ static void M_StartOrbs(BOMB *const bomb)
     Sound_PlayEffect(SOUND_EFFECT_GUN);
 }
 
-// Turns an orb about where it started, at radius homing_speed.
 static void M_Circle(BOMB_PART *const orb, const int32_t i)
 {
     orb->angle =
@@ -74,9 +70,6 @@ static void M_Circle(BOMB_PART *const orb, const int32_t i)
     orb->velocity = Vec3_Sub(orb->pos, old);
 }
 
-// Bursts an orb: its areas end, a hit area grows around the player and a
-// hitbox of radius 64 grows around the orb, dealing damage every interval
-// frames up to max_damage.
 static void M_Burst(
     BOMB_PART *const orb, const VEC3 player_pos, const int32_t damage,
     const float growth, const int32_t frames, const int32_t interval,
@@ -96,8 +89,6 @@ static void M_Burst(
     ScreenEffect_Shake(16, 8, 0);
 }
 
-// Steers an orb towards the homing target, or the player without one, at
-// a speed from 1 to 10.
 static void M_Home(const BOMB *const bomb, BOMB_PART *const orb)
 {
     const VEC3 target =
@@ -127,9 +118,6 @@ static void M_FollowOrb(BOMB_PART *const orb)
     orb->hitbox->y = orb->pos.y;
 }
 
-// Spins the orbs out for 40 frames, then homes them in on the target,
-// clearing a circle of 128 around each. An orb bursts once it dealt 200,
-// or 30 frames before the end, into a hitbox dealing 500 every 4 frames.
 static void M_UpdateBomb(BOMB *const bomb)
 {
     TIMER *const timer = &bomb->timer;
@@ -208,8 +196,6 @@ static void M_DrawBomb(BOMB *const bomb, const ANM_DRAW *const draw)
     M_DrawParts(bomb, M_ORB_COUNT, draw);
 }
 
-// Drops a seal every 20 frames on the homing target, or at random without
-// one, with a growing hitbox dealing 400 every other frame.
 static void M_DropSeal(BOMB *const bomb)
 {
     BOMB_PART *const seal = &bomb->parts[bomb->spawn_count + M_SEAL_FIRST_PART];
@@ -237,9 +223,6 @@ static void M_DropSeal(BOMB *const bomb)
     ScreenEffect_Flash(8, 1, color);
 }
 
-// Spins the orbs out from the player, odd ones slower, for the whole Last
-// Word; each bursts in turn from 40 frames before the end. From frame 40
-// on, seals drop every 20 frames.
 static void M_UpdateLastWord(BOMB *const bomb)
 {
     TIMER *const timer = &bomb->timer;

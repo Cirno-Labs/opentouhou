@@ -26,33 +26,22 @@
 #include <string.h>
 
 #define M_CALC_PRIORITY 2
-// Draws after the title, whose draw copies the background over the screen,
-// as the original draws the state after the title's sprites. Pushed over
-// the title, the menu joins the chain after it at the same priority.
 #define M_DRAW_PRIORITY 3
-// A menu takes input from this calc of its state on.
 #define M_INPUT_FROM 8
-// The title menu's entry of the spell card practice.
 #define M_TITLE_ENTRY 2
 #define M_LIST_COUNT 10
-// The list of the Last Words, after the stages.
 #define M_LIST_LAST_WORDS 9
 #define M_PAGE 15
 #define M_DETAIL_COUNT 7
-// Counts the cards met in a game, which leaves out the Last Words.
 #define M_GAME_CARD_COUNT SPELL_CARD_FIRST_LAST_WORD
-// The gauges fill over this many calcs.
 #define M_RATE_FRAMES 50
 #define M_FAN_VERTEX_COUNT 0x40
 #define M_DIM 0x60
-// text.anm's sprites, numbered from 0x700.
 #define M_DETAIL_SPRITE (0x700 + 0x15)
 #define M_TEXT_BYTES 0x80
 #define M_LAST_WORD_COUNT (SPELL_CARD_COUNT - SPELL_CARD_FIRST_LAST_WORD)
-// The first card that m_Conditions holds.
 #define M_FIRST_CONDITION (SPELL_CARD_FIRST_LAST_WORD - 1)
 
-// Numbers title01.anm's sprites that the practice uses.
 typedef enum {
     M_SPRITE_ARROW_LEFT = 0x8a,
     M_SPRITE_ARROW_RIGHT = 0x8b,
@@ -60,8 +49,6 @@ typedef enum {
     M_SPRITE_RATE = 0x90,
 } M_SPRITE;
 
-// Names the texts that the practice renders: a row of the card list for
-// each card of the page, then the headers.
 typedef enum {
     M_TEXT_STAGE_HEADER = 0,
     M_TEXT_RATE_HEADER = 1,
@@ -70,7 +57,6 @@ typedef enum {
     M_TEXT_COUNT,
 } M_TEXT;
 
-// Names the original's states 15, 16 and 17.
 typedef enum {
     M_STATE_RETURN,
     M_STATE_LISTS,
@@ -90,27 +76,20 @@ typedef struct {
     int32_t cursor;
     int32_t state_frames;
     int32_t input_lockout;
-    // Walks back to the card list, as after a practice.
     bool returning;
     int32_t page;
-    // Counts down while the details of a new card show line by line.
     int32_t detail_timer;
-    // The capture rates that the gauges show: in practice for the shot and
-    // in games for the shot, then both for every shot.
     float shown_rates[4];
     ANM_VM texts[M_TEXT_COUNT];
     ANM_VM details[M_DETAIL_COUNT];
-    // Holds the blend of the gauges.
     ANM_VM fan;
 } M_SPELL_SELECT;
 
-// Holds the cards of a stage list: count cards from first.
 typedef struct {
     int16_t first;
     int16_t count;
 } M_LIST;
 
-// Holds a line of the condition of a Last Word, and the cards it names.
 typedef struct {
     STRING format;
     int16_t cards[5];
@@ -184,7 +163,6 @@ static const M_CONDITION m_Conditions[] = {
 };
 // clang-format on
 
-// By Last Word, the stage that its practice plays.
 static const int8_t m_LastWordStages[M_LAST_WORD_COUNT] = {
     STAGE_1,     STAGE_2,  STAGE_3,     STAGE_5,  STAGE_6A, STAGE_6B,
     STAGE_EXTRA, STAGE_5,  STAGE_EXTRA, STAGE_4A, STAGE_4B, STAGE_4A,
@@ -213,15 +191,12 @@ static CHAIN_STATUS M_Count(M_SPELL_SELECT *const select)
     return CHAIN_CONTINUE;
 }
 
-// Steps the menu before the practice runs again in this calc, as the
-// original's title calc does.
 static CHAIN_STATUS M_Again(void)
 {
     Menu_Step();
     return CHAIN_AGAIN;
 }
 
-// Pops itself and the title after a file failed to load, which quits.
 static CHAIN_STATUS M_FailLoad(const RESULT result)
 {
     Result_Log(result, LOG_LEVEL_ERROR);
@@ -235,7 +210,6 @@ static const SPELL_CARD_HISTORY *M_History(const int32_t card)
     return &g_Progress->spell_cards[card];
 }
 
-// Returns card index of the list that the session's stage names.
 static int32_t M_Card(const int32_t index)
 {
     return m_Lists[g_Session->run.stage].first + index;
@@ -246,8 +220,6 @@ static int32_t M_CardCount(void)
     return m_Lists[g_Session->run.stage].count;
 }
 
-// Returns the mark of a row: "@" when count reaches total, "*" when
-// count_all does, else " ".
 static const char *M_Mark(
     const int32_t count, const int32_t count_all, const int32_t total)
 {
@@ -257,14 +229,11 @@ static const char *M_Mark(
     return count_all >= total ? "*" : " ";
 }
 
-// Sets the red, green and blue of vm's color to value.
 static void M_SetGrey(ANM_VM *const vm, const uint8_t value)
 {
     vm->color = (vm->color & 0xff000000) | COLOR_ARGB(0, value, value, value);
 }
 
-// Sets vm up to show sprite, white, with its top left corner at its
-// position, and with the font of the text that it renders.
 static void M_InitText(ANM_VM *const vm, const int32_t sprite)
 {
     Anm_ClearVm(vm);
@@ -290,7 +259,6 @@ static void M_DrawText(const ANM_VM *const vm)
     Anm_DrawUnrotated(vm, &draw);
 }
 
-// Copies the CP932 text of size bytes, up to its NUL, into out as UTF-8.
 static void M_DecodeText(
     const uint8_t *const bytes, const size_t size, char out[M_TEXT_BYTES])
 {
@@ -310,9 +278,6 @@ static void M_Render(ANM_VM *const vm, const char *const text)
     Result_Log(Anm_RenderText(vm, 0xffffff, 0, "%s", text), LOG_LEVEL_WARNING);
 }
 
-// Renders the names of the cards of the page into the rows, dark: the
-// name once any shot attempted the card, a welcome for a Last Word that
-// is open, and marks otherwise.
 static void M_RenderPage(M_SPELL_SELECT *const select)
 {
     const int32_t count = M_CardCount();
@@ -328,7 +293,6 @@ static void M_RenderPage(M_SPELL_SELECT *const select)
             char name[M_TEXT_BYTES];
             const SPELL_CARD_HISTORY *const history = M_History(card);
             M_DecodeText(history->name, sizeof(history->name), name);
-            // Hides the translator note at each card that shows its name.
             Note_Remove();
             M_Render(vm, EngineConfig_GetSpellName(card, name));
         } else if (
@@ -347,7 +311,6 @@ static void M_Highlight(M_SPELL_SELECT *const select)
     M_SetGrey(&select->texts[select->cursor - select->page * M_PAGE], 0xff);
 }
 
-// Writes the number of card, from 1, as three full-width digits into out.
 static void M_FormatNumber(char out[M_TEXT_BYTES], const int32_t card)
 {
     const int32_t number = card + 1;
@@ -356,7 +319,6 @@ static void M_FormatNumber(char out[M_TEXT_BYTES], const int32_t card)
         m_FullWidthDigits[number / 10 % 10], m_FullWidthDigits[number % 10]);
 }
 
-// Renders a line of the condition of a Last Word into vm.
 static void M_RenderCondition(ANM_VM *const vm, const M_CONDITION *const line)
 {
     const int16_t *const cards = line->cards;
@@ -367,9 +329,6 @@ static void M_RenderCondition(ANM_VM *const vm, const M_CONDITION *const line)
         LOG_LEVEL_WARNING);
 }
 
-// Renders a note line of the card into vm: the condition of a Last Word
-// not met yet, the note of a card captured in practice or its translation,
-// else marks.
 static void M_RenderNote(
     ANM_VM *const vm, const int32_t card, const int32_t line,
     const uint8_t *const note)
@@ -420,9 +379,6 @@ static void M_RenderCounts(ANM_VM *const vm, const int32_t card)
     Result_Log(result, LOG_LEVEL_WARNING);
 }
 
-// Renders the details of the card at the cursor: all of them as the list
-// opens, and after a move one line at a time as the timer counts down,
-// showing them all at once with the last line.
 static void M_UpdateDetails(M_SPELL_SELECT *const select)
 {
     const bool all = select->sub_state == M_SUB_BEGIN;
@@ -499,8 +455,6 @@ static void M_UpdateDetails(M_SPELL_SELECT *const select)
     }
 }
 
-// Runs the original's character select of the spell card practice, which
-// only the way back from a practice reaches and leaves in its first calc.
 static CHAIN_STATUS M_ReturnBegin(M_SPELL_SELECT *const select)
 {
     select->cursor = g_Session->run.character;
@@ -535,7 +489,7 @@ static void M_BeginLists(M_SPELL_SELECT *const select)
     M_InitText(&texts[M_TEXT_RATE_HEADER], MENU_FIRST_RESULT_TEXT_SPRITE + 3);
     M_Render(&texts[M_TEXT_RATE_HEADER], g_Strings[STRING_SPELL_RATE_HEADER]);
     // The original sets the corner of the rate header twice and never the
-    // one of the rate, which shows centered.
+    // rate's.
     Anm_ClearVm(&texts[M_TEXT_RATE]);
     Anm_ResetVm(&texts[M_TEXT_RATE]);
     Anm_SetSprite(&texts[M_TEXT_RATE], MENU_FIRST_SPRITE + M_SPRITE_RATE);
@@ -599,8 +553,6 @@ static CHAIN_STATUS M_ListsUpdate(M_SPELL_SELECT *const select)
     return M_Count(select);
 }
 
-// Goes back to the title's Spell Practice. Like the original, it leaves
-// the spell card practice on until the title starts something else.
 static CHAIN_STATUS M_ListsEnd(M_SPELL_SELECT *const select)
 {
     if (select->state_frames >= 20) {
@@ -655,9 +607,6 @@ static CHAIN_STATUS M_CardsBegin(M_SPELL_SELECT *const select)
     return M_Count(select);
 }
 
-// Moves the cursor a page left or right through count cards, as the
-// original does: left from the first page goes to the last card, and right
-// from the last page goes back to the first.
 static void M_TurnPage(M_SPELL_SELECT *const select, const int32_t count)
 {
     if (Buttons_IsRepeated(BUTTONS_MASK_left)) {
@@ -680,8 +629,6 @@ static void M_TurnPage(M_SPELL_SELECT *const select, const int32_t count)
     }
 }
 
-// Returns whether card may be practised: once any shot attempted it, and
-// a Last Word also once open.
 static bool M_IsOpen(const int32_t card)
 {
     return Progress_WasAttempted(card)
@@ -689,7 +636,6 @@ static bool M_IsOpen(const int32_t card)
             && Progress_IsSpellCardSeen(card));
 }
 
-// Starts the practice of card. A Last Word plays on its stage on Normal.
 static CHAIN_STATUS M_StartPractice(const int32_t card)
 {
     Sound_PlayEffect(SOUND_EFFECT_OK);
@@ -777,8 +723,6 @@ static CHAIN_STATUS M_Update(void)
     return M_Count(select);
 }
 
-// Draws gauge n: a fan of diameter around center, filled by arc from 0 to
-// 1 clockwise from the top.
 static void M_DrawFan(
     const int32_t n, const VEC3 center, const uint32_t color, const float arc,
     const float diameter)
@@ -797,13 +741,10 @@ static void M_DrawFan(
         angle = Angle_AddNormalize(angle, 0.1013417f * arc);
     }
     ANM_DRAW draw = M_ScreenDraw();
-    // Each gauge's quads take their own parts of the shared VM.
     draw.part = (uint32_t)n * M_FAN_VERTEX_COUNT;
     Anm_DrawColoredFan(&m_SpellSelect.fan, vertices, M_FAN_VERTEX_COUNT, &draw);
 }
 
-// Moves the rate shown toward rate over the first calcs of the input,
-// keeps it and returns it.
 static float M_ShowRate(
     M_SPELL_SELECT *const select, const int32_t index, float rate)
 {
@@ -816,8 +757,6 @@ static float M_ShowRate(
     return rate;
 }
 
-// Draws two gauges at center, the practice rate around the game rate, and
-// their percents at the two text positions.
 static void M_DrawGauges(
     M_SPELL_SELECT *const select, const int32_t first, const VEC3 center,
     const float diameter, const uint32_t color, const VEC3 percent,
@@ -841,9 +780,6 @@ static void M_DrawGauges(
         COLOR_ARGB(0x80, 0xc0, 0xc0, 0x80));
 }
 
-// Draws the stage lists: for each list, its captures in practice by the
-// shot and by every shot, the cards that every shot met and the cards, the
-// totals below, and the gauges of the capture rates.
 static void M_DrawLists(M_SPELL_SELECT *const select)
 {
     Ascii_SetColor(COLOR_WHITE);
@@ -924,10 +860,6 @@ static void M_DrawLists(M_SPELL_SELECT *const select)
         total_game_all);
 }
 
-// Draws the cards of the page: the number marked "@" once the shot
-// captured it in practice and "*" once any shot did, the name, and the
-// captures and attempts of the shot in practice and in games. Then the
-// details of the card at the cursor.
 static void M_DrawCards(M_SPELL_SELECT *const select)
 {
     Ascii_SetColor(COLOR_WHITE);
@@ -987,8 +919,6 @@ static void M_Draw(void)
     }
 }
 
-// Opens the stage lists, or after a practice the way back to the card
-// list.
 static RESULT M_Begin(const SCENE from)
 {
     M_SPELL_SELECT *const select = &m_SpellSelect;

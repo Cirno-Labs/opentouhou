@@ -13,8 +13,7 @@
 
 #define ITEM_COUNT 0x830
 
-// Selects the sprite of an item and what collecting it does. Enemy
-// scripts and hit areas select a type by number, so the numbers are fixed.
+// Selects the sprite of an item and what collecting it does.
 typedef enum {
     ITEM_POWER = 0,
     ITEM_POINT = 1, // scores more the higher it is collected
@@ -38,8 +37,7 @@ typedef enum {
     // falls. The player's death drops these.
     ITEM_THROWN = 2,
     // Rises at a random sideways drift, and flies to the player once it
-    // stops rising or the shot timer is below 0. Falls instead while the
-    // player is dying.
+    // stops rising or the shot timer is below 0.
     ITEM_RISING = 3,
     // Rises as ITEM_RISING, scaled by the item speed of the shot type, and
     // is not collected until it stops rising and flies to the player.
@@ -90,15 +88,12 @@ void ItemPool_Reset(void);
 
 // Moves the active items and collects those that touch the collect box,
 // from the first item, or from the item after the one that asked for a
-// clear. An item is pulled in above the item line of the shot type at full
-// power, while focused, or for Marisa alone or with Alice.
+// clear.
 ITEM_RESULT ItemPool_Update(void);
 
 // Drops an item of type at pos in the next free slot, and appends it to
-// the active items. At full power, power and big power items drop as
-// ITEM_POWER_POINT. Does nothing outside x -64 to 448, when no slot is
-// free, or for a time orb whose first slot is taken. An ITEM_RISING or
-// ITEM_BURST item drops falling while the player is dying.
+// the active items. Does nothing outside x -64 to 448, when no slot is
+// free, or for a time orb whose first slot is taken.
 void ItemPool_Spawn(VEC3 pos, ITEM_TYPE type, ITEM_STATE state);
 
 // Keeps collected time orbs from moving the gauge for frames of item

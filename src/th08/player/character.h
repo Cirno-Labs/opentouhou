@@ -71,8 +71,7 @@ typedef struct PLAYER {
     VEC3 history[PLAYER_HISTORY_COUNT]; // the positions it moved to, newest
                                         // first
 
-    // Holds the boxes that enemy bullets and items test. The sizes are
-    // half sizes: a box runs from pos - size to pos + size.
+    // Holds the boxes that enemy bullets and items test.
     struct {
         VEC3 hitbox_size;
         VEC3 graze_size;
@@ -101,8 +100,7 @@ typedef struct PLAYER {
     } move;
 
     // Set while the youkai of the team is in front, clear while the human
-    // is. Holding Focus for 7 frames puts the youkai in front, releasing it
-    // for 7 the human; a character alone keeps its own.
+    // is.
     bool youkai;
 
     struct {
@@ -111,8 +109,7 @@ typedef struct PLAYER {
         // the frames of PLAYER_INVULNERABLE.
         TIMER timer;
         // Counts down the frames left to bomb: while dying, the death
-        // happens at 0. Alive, the window of the shot type, which a bomb
-        // needs.
+        // happens at 0.
         int32_t bomb_window;
         int32_t respawn_clear_frames; // of clearing every bullet, from 60
         int32_t bomb_cooldown;
@@ -128,7 +125,6 @@ typedef struct PLAYER {
     } state;
 
     // Holds the ITEM_TYPE of the hit area that the last hit test touched.
-    // The hit tests set it to 6 first.
     int32_t clear_item;
 
     PLAYER_AREA bomb_hitboxes[PLAYER_AREA_COUNT];
@@ -202,11 +198,7 @@ void Player_Reset(void);
 
 // Adds the update element (priority 9), which runs calc, and the draw
 // elements (priorities 9 and 10), and resets g_Player. calc runs
-// Player_UpdateState, applies its result and runs Player_UpdateMove. Adding
-// loads both shot types of g_Session->run.character, and fails when one
-// does not load. It loads the sprites of the character, except on the next
-// stage, which keeps them, sets up the gauge, and places the player at the
-// bottom of the play area, respawning.
+// Player_UpdateState, applies its result and runs Player_UpdateMove.
 RESULT Player_Register(CHAIN_STATUS (*calc)(void *arg));
 
 // Runs the first step of the player update: the areas, the bomb cooldown,
@@ -220,8 +212,7 @@ PLAYER_RESULT Player_UpdateState(void);
 // gauge is in a far zone.
 void Player_UpdateMove(void);
 
-// Removes the three elements and releases the shot types. Releases the
-// sprites of the character, except in the scenes that keep them.
+// Removes the three elements and releases the shot types.
 void Player_Remove(void);
 
 // Returns the angle from pos to the player, or pi / 2 when they coincide.
@@ -248,9 +239,9 @@ PLAYER_CONTACT Player_CheckHitIgnoringAreas(VEC3 pos, VEC3 size);
 PLAYER_CONTACT Player_CheckGraze(VEC3 pos, VEC3 size);
 
 // Tests a laser: the box of size centered on pos, turned by angle around
-// origin. A touch of the hitbox kills the player when it is PLAYER_ALIVE.
-// Otherwise, with can_graze, a box within 48 pixels of the hitbox grazes
-// it, except while the player is dying or respawning.
+// origin. A touch of the hitbox kills the player when it is PLAYER_ALIVE;
+// otherwise, with can_graze, a box within 48 pixels of the hitbox grazes
+// it.
 void Player_CheckLaserHit(
     VEC3 pos, VEC3 size, VEC3 origin, float angle, bool can_graze);
 
