@@ -25,9 +25,9 @@ typedef RESULT (*GLYPH_LOADER)(
 // Returns the byte length of the UTF-8 character at text, at most size.
 size_t Glyphs_CharacterSize(const char *text, size_t size);
 
-// Loads one UTF-8 character through load. A character that CP932 or the
-// font lacks, or a bad byte, loads a blank fullwidth space (0x2121, advance
-// 16) with a warning.
+// Loads one UTF-8 character through load, one that CP932 lacks as its
+// fallback cell (FontRom_Encode). A character that neither has, or a bad
+// byte, loads a blank fullwidth space (0x2121, advance 16) with a warning.
 void Glyphs_LoadCharacter(
     const FONT_ROM *rom, const char *character, size_t size, GLYPH_LOADER load,
     GLYPH *out);

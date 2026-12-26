@@ -18,13 +18,13 @@ RESULT FontAssets_Load(TEXT_FONT *font);
 void FontAssets_Free(TEXT_FONT *font);
 
 // Resolves one UTF-8 character through direct ANK or full-width JIS
-// cells.
+// cells, or a letter that CP932 lacks to its 8-pixel fallback cell.
 RESULT FontAssets_LoadGlyph(
     const TEXT_FONT *font, const char *character, TEXT_GLYPH *out);
 
-// Resolves UTF-8 text during loading. A character that CP932 or the font
-// lacks loads as a blank fullwidth space, with a warning. Leaves out empty
-// on failure.
+// Resolves UTF-8 text during loading. A character that neither CP932 nor
+// the fallback has loads as a blank fullwidth space, with a warning.
+// Leaves out empty on failure.
 RESULT FontAssets_LoadText(
     const TEXT_FONT *font, const char *text, const ALLOCATOR *allocator,
     FONTS_TEXT *out);

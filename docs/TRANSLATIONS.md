@@ -240,7 +240,10 @@ that names the file and line where it was written:
 - a string with a key that the game lacks, or with other printf
   arguments than the default text.
 
-A character that the game's font lacks is not skipped: it shows as a
+In th01-th05, letters that CP932 lacks from Latin-1, Latin
+Extended-A, the Romanian comma-below letters, Ə and ə, and the euro
+sign draw from a bundled fallback font, 8 pixels wide. Any other
+character that the game's font lacks is not skipped: it shows as a
 blank space as wide as a kanji, with a warning.
 
 ## Example

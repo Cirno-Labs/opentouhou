@@ -216,6 +216,8 @@ Credits
   and Mbed TLS: libraries.
 - Shinonome 16 (東雲フォント): the bundled text font, by Yasuyuki
   Furukawa and the /efont/ project.
+- ETL Unicode 16, by Naoto Takahashi and the ETL font collection: the
+  bundled font for letters that the PC-98 font lacks.
 - Regulus: MDRV2 and its documentation; HertzDevil: the MDT decoder.
 - libvgm contributors, including Jarek Burczynski, Tatsuyuki Satoh,
   Couriersud and Hiromitsu Shioya: the OPNA sound cores.

@@ -535,7 +535,7 @@ TEST(code_points_without_a_cell_are_cached_blank)
     Arena_Create(&arena, "blank glyphs", 4096);
     FONTS_TEXT font;
     CHECK(IS_OK(FontAssets_LoadText(
-        &text_font, "ⅰé亜", Arena_Allocator(&arena), &font)));
+        &text_font, "ⅰɐ亜", Arena_Allocator(&arena), &font)));
     CHECK_EQ_INT(font.count, 3);
     for (int32_t i = 0; i < font.count; i++) {
         CHECK_EQ_INT(font.glyphs[i].width, 16);
@@ -599,12 +599,20 @@ TEST(rom_load_validation_does_not_allocate_from_the_caller)
     Arena_Free(&arena);
 }
 
+TEST(fallback_letters_are_half_width)
+{
+    CHECK_EQ_INT(FontAssets_GetCellWidth(U'é'), 8);
+    CHECK_EQ_INT(FontAssets_GetCellWidth(U'ș'), 8);
+    CHECK_EQ_INT(FontAssets_GetCellWidth(U'§'), 16);
+    CHECK_EQ_INT(FontAssets_GetCellWidth(U'ɐ'), 16);
+}
+
 TEST(utf8_scalars_include_two_and_four_byte_code_points)
 {
     ARENA arena;
     M_Setup(&arena);
     const TEXT_GLYPH glyphs[] = {
-        { .code_point = 0xa3, .width = 16, .rows = { 0x8001 } },
+        { .code_point = 0x3b1, .width = 16, .rows = { 0x8001 } },
         { .code_point = 0x1f600, .width = 16, .rows = { 0x4002 } },
         { .code_point = 0x10ffff, .width = 16, .rows = { 0x2004 } },
     };
@@ -612,7 +620,7 @@ TEST(utf8_scalars_include_two_and_four_byte_code_points)
     CHECK(IS_OK(
         FontAssets_LoadGlyphs(glyphs, 3, Arena_Allocator(&arena), &font)));
     const DRAW_TEXT_STYLE style = {};
-    const char text[] = "\xc2\xa3\xf0\x9f\x98\x80\xf4\x8f\xbf\xbf";
+    const char text[] = "\xce\xb1\xf0\x9f\x98\x80\xf4\x8f\xbf\xbf";
     CHECK_EQ_INT(M_Measure(&font, text, 0), 48);
     Draw_Text(&font, text, 10, 10, 10, &style);
     M_Row(0, 10, 10, 16, 0x8001, 10, 3);

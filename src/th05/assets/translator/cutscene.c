@@ -2,9 +2,9 @@
 
 #include "th05/assets/translator/script.h"
 
-#include "core/base/cp932.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
+#include "core/text/font_rom.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -63,7 +63,7 @@ static RESULT M_MakeGlyph(
     }
     cut->kind = CUT_TEXT;
     char *bytes;
-    if (Result_Ignore(Cp932_Encode(code_point, strlen(code_point), &bytes))) {
+    if (Result_Ignore(FontRom_Encode(code_point, strlen(code_point), &bytes))) {
         if (strlen(bytes) == 2) {
             cut->code = (uint16_t)((uint8_t)bytes[0] << 8 | (uint8_t)bytes[1]);
         }

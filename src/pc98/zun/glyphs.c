@@ -32,7 +32,7 @@ void Glyphs_LoadCharacter(
     const GLYPH_LOADER load, GLYPH *const out)
 {
     char *bytes = nullptr;
-    const RESULT encoded = Cp932_Encode(character, size, &bytes);
+    const RESULT encoded = FontRom_Encode(character, size, &bytes);
     if (Result_Log(encoded, LOG_LEVEL_WARNING)) {
         const RESULT loaded = M_LoadEncoded(rom, bytes, load, out);
         Mem_Free(bytes);

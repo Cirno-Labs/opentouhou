@@ -58,7 +58,7 @@ static uint16_t M_Segment(const uint16_t row)
 static uint16_t M_Code(const TEXT_GLYPH *const glyph)
 {
     ASSERT(glyph->advance == 8 || glyph->advance == 16);
-    return glyph->advance == 8 //
+    return glyph->selector <= 0xff
         ? glyph->selector
         : (uint16_t)(((glyph->selector & 255) << 8)
                      | ((glyph->selector >> 8) - 0x20));

@@ -43,7 +43,7 @@ static RESULT M_ReadField(
     RESULT result = Reader_Result(reader);
     if (IS_OK(result)) {
         char *utf8 = nullptr;
-        result = Cp932_Decode((const char *)bytes, size, &utf8);
+        result = FontRom_Decode((const char *)bytes, size, &utf8);
         Mem_Free(utf8);
     }
     for (size_t offset = 0; IS_OK(result) && offset < size; count++) {
@@ -103,6 +103,14 @@ static void M_TramGlyph(
     if (rows == nullptr) {
         return;
     }
+    // A fallback letter takes one cell, as in th04 and th05.
+    if (FontRom_IsFallback(jis)) {
+        out->advance = 8;
+        for (size_t y = 0; y < 16; y++) {
+            out->rows[y] = rows[y] & 0xff00;
+        }
+        return;
+    }
     const uint8_t row = code & 127;
     const bool half = row >= 9 && row < 12;
     for (size_t y = 0; y < 16; y++) {
@@ -132,6 +140,10 @@ static void M_ResolveTram(
         FONTS_TRAM_GLYPH *const glyph = &glyphs[i];
         M_TramGlyph(rom, full, wide, &glyph->full);
         M_TramGlyph(rom, partial, wide, &glyph->partial);
+        // A fallback letter has no half-typed form.
+        if (wide && glyph->full.advance == 8) {
+            glyph->partial = glyph->full;
+        }
         glyph->source_end = (uint16_t)offset;
     }
     *out = (FONTS_TRAM_TEXT) { glyphs, (int32_t)field->count };
@@ -197,7 +209,8 @@ static RESULT M_ResolveGraphics(
         const uint16_t jis = M_GraphicsJis(bytes);
         offset += Cp932_IsLeadByte(bytes[0]) ? 2 : 1;
         CACHED_GLYPH *const glyph = &cached[i];
-        glyph->wide = !(jis >= 0x2921 && jis <= 0x2b7e);
+        glyph->wide =
+            !(jis >= 0x2921 && jis <= 0x2b7e) && !FontRom_IsFallback(jis);
         const uint16_t selector = M_GraphicsSelector(jis);
         MUST(M_GraphicsRows(font, selector, glyph->rows));
         if (!glyph->wide) {
@@ -291,7 +304,7 @@ char *FontAssets_EncodeText(const TEXT_FONT *const font, const char *const text)
             bytes++;
         }
         char *encoded = nullptr;
-        const RESULT result = Cp932_Encode(&text[offset], bytes, &encoded);
+        const RESULT result = FontRom_Encode(&text[offset], bytes, &encoded);
         const char *glyph = blank;
         if (Result_Log(result, LOG_LEVEL_WARNING)) {
             if (font->rom == nullptr || M_HasGraphicsCell(font->rom, encoded)) {

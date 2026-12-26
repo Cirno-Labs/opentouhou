@@ -2,6 +2,7 @@
 #include "th05/assets/loaders/font_assets.h"
 
 #include "core/base/arena.h"
+#include "core/base/memory.h"
 #include "core/text/font_registry.h"
 
 #include <string.h>
@@ -243,6 +244,41 @@ TEST(bdf_fallback_after_invalid_rom)
     CHECK_EQ_INT(glyph.advance, 8);
     CHECK(Result_Ignore(FontAssets_LoadTramGlyph(&font, 'A', &glyph)));
     CHECK_EQ_INT(glyph.rows[0], 0xa500);
+    FontAssets_Free(&font);
+    FontRegistry_Reset(false);
+}
+
+// A ROM of blank cells with a fallback font that draws only U+0142.
+static TEXT_FONT M_FallbackFont(void)
+{
+    static const char fallback[] =
+        "STARTFONT 2.1\nSTARTPROPERTIES 4\nPIXEL_SIZE 16\n"
+        "FONT_ASCENT 14\nFONT_DESCENT 2\n"
+        "CHARSET_REGISTRY \"ISO10646\"\nENDPROPERTIES\n"
+        "CHARS 1\nSTARTCHAR lslash\nENCODING 322\nBBX 8 2 0 0\n"
+        "BITMAP\n42\n81\nENDCHAR\nENDFONT\n";
+    FontRegistry_Reset(false);
+    uint8_t *const bytes = Mem_AllocZ(288768);
+    FontRegistry_AddFile("FONT.ROM", "synthetic blank ROM", bytes, 288768);
+    Mem_Free(bytes);
+    FontRegistry_AddFile(
+        "etl16-latin.bdf", "synthetic fallback", fallback,
+        sizeof(fallback) - 1);
+    TEXT_FONT font;
+    CHECK(Result_Ignore(FontAssets_Load(&font)));
+    return font;
+}
+
+TEST(fallback_letters_are_half_width)
+{
+    TEXT_FONT font = M_FallbackFont();
+    TEXT_GLYPH glyph;
+    CHECK(Result_Ignore(FontAssets_LoadGlyph(&font, "ł", &glyph)));
+    CHECK_EQ_INT(glyph.advance, 8);
+    CHECK_EQ_INT(glyph.rows[12], 0x4200);
+    CHECK(Result_Ignore(FontAssets_LoadTramGlyph(&font, U'ł', &glyph)));
+    CHECK_EQ_INT(glyph.advance, 8);
+    CHECK_EQ_INT(glyph.rows[13], 0x8100);
     FontAssets_Free(&font);
     FontRegistry_Reset(false);
 }

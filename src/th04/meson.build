@@ -152,6 +152,7 @@ games += {
     'fonts': [
       'fonts/shnmk16.bdf',
       'fonts/shnm8x16r.bdf',
+      'fonts/etl16-latin.bdf',
     ],
     'link_with': [th04_main_lib, th04_lib],
   },

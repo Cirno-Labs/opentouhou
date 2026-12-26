@@ -4,7 +4,7 @@
 #include "th05/strings.h"
 
 #include "core/base/assert.h"
-#include "core/base/cp932.h"
+#include "core/text/font_rom.h"
 #include "pc98/translator/pi.h"
 
 #include <stdio.h>
@@ -127,7 +127,7 @@ static RESULT M_Comments(
                 continue;
             }
             char *utf8;
-            MUST(Cp932_Decode(
+            MUST(FontRom_Decode(
                 (const char *)text, strlen((const char *)text), &utf8));
             FONTS_TEXT *const out = &assets->comments[game][track][line];
             const RESULT loaded =

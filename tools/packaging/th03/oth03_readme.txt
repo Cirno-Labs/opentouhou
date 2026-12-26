@@ -226,6 +226,8 @@ Credits
   and Mbed TLS: libraries used by the game and updater.
 - Shinonome 16 (東雲フォント): the bundled text font, by Yasuyuki
   Furukawa and the /efont/ project.
+- ETL Unicode 16, by Naoto Takahashi and the ETL font collection: the
+  bundled font for letters that the PC-98 font lacks.
 - KAJA: PMD and its documentation.
 - libvgm contributors, including Jarek Burczynski, Tatsuyuki Satoh,
   Couriersud and Hiromitsu Shioya: the OPNA sound cores and recreated

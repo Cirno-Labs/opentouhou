@@ -7,7 +7,7 @@
 #include "th04/strings.h"
 
 #include "core/base/assert.h"
-#include "core/base/cp932.h"
+#include "core/text/font_rom.h"
 #include "pc98/translator/pi.h"
 #include "pc98/zun/palette.h"
 #include "pc98/zun/pi.h"
@@ -51,7 +51,7 @@ static RESULT M_Comments(
                 continue;
             }
             char *utf8;
-            MUST(Cp932_Decode(
+            MUST(FontRom_Decode(
                 (const char *)text, strlen((const char *)text), &utf8));
             const RESULT loaded = FontAssets_LoadText(
                 font, utf8, allocator, &assets->comments[track][line]);
