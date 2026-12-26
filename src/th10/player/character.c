@@ -35,10 +35,8 @@
 #define M_DRAW_PRIORITY 22
 #define M_BOX_DEPTH 5.0f
 #define M_GRAZE_REACH 24.0f
-// Places the faith gauge's shadow from the player's screen position.
 #define M_FAITH_GAUGE_OFFSET_X (-15.0f)
 #define M_FAITH_GAUGE_OFFSET_Y (-23.0f)
-// The play area that the player's position stays in, in hundredths.
 #define M_MIN_X (-18400)
 #define M_MAX_X 18400
 #define M_MIN_Y 3200
@@ -47,13 +45,9 @@
 #define M_RESPAWN_Y 48000
 #define M_RESPAWN_RISE 8000 // over the 60 frames of the respawn
 #define M_RESPAWN_FRAMES 60
-// The respawn clears a circle growing from 64 by a 60th of 1024 a frame
-// for 30 frames, a quarter of it even of countdown bullets, then all.
 #define M_RESPAWN_CLEAR_FRAMES 30
 #define M_RESPAWN_CLEAR_RADIUS 64.0
 #define M_RESPAWN_CLEAR_GROWTH 17.066668f
-// The first 30 frames alive, after a respawn or a stage start, clear
-// every bullet but those whose countdown runs.
 #define M_ALIVE_CLEAR_FRAMES 30
 #define M_HIT_FRAMES 8
 #define M_DYING_FRAMES 30
@@ -66,8 +60,6 @@
 #define M_BOMB_FAITH 3000
 #define M_FOCUS_FRAMES 4
 #define M_OPTION_EASE 30
-// Numbers Marisa C among the shot types of both characters, as the
-// original tests the run's character and shot type by number.
 #define M_MARISA_C (CHARACTER_MARISA * SHOT_TYPE_COUNT + 2)
 #define M_RANK_FRAMES 60
 #define M_DEATH_RANK (-1024)
@@ -83,8 +75,6 @@
 #define M_HIT_SPARK_SCRIPT 0x163
 #define M_HIT_SPARK_COUNT 32
 
-// Hold the sizes and the item speed of each character, which replace the
-// shot type file's.
 typedef struct {
     float hitbox_size;
     float collect_size;
@@ -108,22 +98,16 @@ static CHAIN_ELEM m_DrawElem;
 
 const PLAYER *const g_Player = &m_Player;
 
-// Returns whether any enemy lives, which the stage's script keeps doing
-// while it runs: the player focuses only then.
 static bool M_HasEnemies(void)
 {
     return g_EnemyPool->count != 0;
 }
 
-// Returns whether the player may fire and raise the rank: enemies live
-// and no dialogue runs.
 static bool M_IsPlaying(void)
 {
     return !Gui_IsMsgRunning() && M_HasEnemies();
 }
 
-// Returns whether the run plays Marisa C, whose options stop while
-// focused and for 30 frames after.
 static bool M_IsMarisaC(void)
 {
     const int32_t character = g_Session->run.character;
@@ -157,8 +141,6 @@ static VEC3 M_HalfSize(const float size)
     return (VEC3) { size * 0.5f, size * 0.5f, M_BOX_DEPTH };
 }
 
-// Shifts the position history back by one, keeping the entries past the
-// options' reach equal to the last one in it.
 static void M_ShiftHistory(PLAYER *const player)
 {
     const int32_t reach = player->option_count * 8;
@@ -181,8 +163,6 @@ static void M_SpawnHitEffect(const int32_t script, const VEC3 screen)
     }
 }
 
-// Returns whether a touch of the hitbox can hit the player: outside a
-// dialogue, while respawning or alive.
 static bool M_CanBeHit(const PLAYER *const player)
 {
     return !Gui_IsMsgRunning()
@@ -190,8 +170,6 @@ static bool M_CanBeHit(const PLAYER *const player)
             || player->state == PLAYER_ALIVE);
 }
 
-// Starts the window to bomb after a hit, with its effects and sound, and
-// loses the spell card's capture.
 static void M_Hit(PLAYER *const player)
 {
     player->state = PLAYER_HIT;
@@ -207,8 +185,6 @@ static void M_Hit(PLAYER *const player)
     SpellCard_LoseCapture();
 }
 
-// Takes a life, ends the options, loses the spell card's capture, starts
-// dying and, outside replays, adds a caution tip where the player died.
 static void M_Die(PLAYER *const player)
 {
     Session_LoseLife();
@@ -230,8 +206,6 @@ static void M_Die(PLAYER *const player)
     Session_AddRank(M_DEATH_RANK);
 }
 
-// Starts a bomb with 1.00 of power or more and the bomb button held, unless
-// one runs, and pays 1.00 of power for it. Returns whether it started.
 static bool M_TryBomb(PLAYER *const player)
 {
     if (g_Bomb->running || g_Session->player.power / M_POWER_PER_BOMB == 0
@@ -303,8 +277,6 @@ static PLAYER_POINT M_Step(const PLAYER *const player)
     }
 }
 
-// Starts the sprite's lean scripts: 1 and 2 into and out of a left turn,
-// 3 and 4 for the right.
 static void M_Lean(PLAYER *const player, const int32_t step_x)
 {
     const int32_t last_x = player->last_step.x;
@@ -487,8 +459,6 @@ static void M_UpdateDamageSources(PLAYER *const player)
     }
 }
 
-// Counts down the invulnerable frames, flashing the sprite blue on every
-// third frame.
 static void M_UpdateInvulnerable(PLAYER *const player)
 {
     FRAME_TIMER *const timer = &player->invulnerable_timer;
@@ -533,10 +503,6 @@ static CHAIN_STATUS M_Calc(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Draws the faith gauge over the player as the one under the play area,
-// a white bar over its half black shadow, while the GUI shows it
-// (0x00426360). Only a replay recorded with the configuration flag draws
-// it.
 static void M_DrawFaithGauge(const PLAYER *const player)
 {
     if (!Replay_ShowsPlayerFaithGauge() || !Gui_ShowsPlayerGauge()) {
@@ -665,7 +631,6 @@ void Player_RestoreSnapshot(const PLAYER_SNAPSHOT *const snapshot)
         option->target = snapshot->options[PLAYER_OPTION_TARGET][i];
         option->pos = snapshot->options[PLAYER_OPTION_POS][i];
         option->offset = snapshot->options[PLAYER_OPTION_OFFSET][i];
-        // Marisa C's focused place is its target, as the original restores.
         const PLAYER_OPTION_POINT focused =
             marisa_c ? PLAYER_OPTION_TARGET : PLAYER_OPTION_OFFSET_FOCUSED;
         option->offset_focused = snapshot->options[focused][i];
@@ -718,8 +683,8 @@ PLAYER_CONTACT Player_CheckLaserHit(
     float sin_x = 0.0f;
     float cos_y = 0.0f;
     float sin_y = 0.0f;
-    // Rounds each product once, as fsin and fcos feed the fmuls at full
-    // precision in the original (0x004267F0).
+    // Rounds each product once, as the original's x87 code keeps full
+    // precision.
     X87_SinCosScale(-angle, offset.x, &cos_x, &sin_x);
     X87_SinCosScale(-angle, offset.y, &cos_y, &sin_y);
     const VEC3 turned = { cos_x - sin_y, sin_x + cos_y, offset.z };

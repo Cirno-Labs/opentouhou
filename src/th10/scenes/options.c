@@ -15,24 +15,17 @@
 
 #define M_CALC_PRIORITY 6
 
-// title.anm's scripts: the option menu, the key configuration and the
-// arrows beside the title menu.
 #define M_OPTIONS_SCRIPT 1
 #define M_KEYS_SCRIPT 2
 #define M_LEFT_SCRIPT 0x5a
 #define M_RIGHT_SCRIPT 0x5b
-// The children of the option menu's sprite: the two labels of the hints,
-// and the hundreds, tens and ones of each volume, drawn twice over.
 #define M_HINT_CHILD 0x1f
 #define M_BGM_DIGITS_CHILD 0x25
 #define M_BGM_LIT_DIGITS_CHILD 0x29
 #define M_SE_DIGITS_CHILD 0x2d
 #define M_SE_LIT_DIGITS_CHILD 0x31
-// The children of the key configuration's sprite: the tens and ones of
-// each row's button, drawn twice over.
 #define M_KEY_DIGITS_CHILD 67
 #define M_KEY_LIT_DIGITS_CHILD 77
-// title.anm's sprites: the digits from 0, and the lit digits from 0.
 #define M_DIGIT_SPRITE 0x33
 #define M_LIT_DIGIT_SPRITE 0x3d
 
@@ -54,7 +47,6 @@
 #define M_BGM_DEFAULT 100
 #define M_SE_DEFAULT 80
 
-// Names the phases of both screens.
 typedef enum {
     M_PHASE_ENTER = 0,
     M_PHASE_OPEN = 1,
@@ -72,7 +64,6 @@ typedef enum {
     M_ROW_COUNT,
 } M_ROW;
 
-// Names the rows of the key configuration after its buttons.
 typedef enum {
     M_KEY_ROW_DEFAULTS = 5,
     M_KEY_ROW_QUIT = 6,
@@ -86,15 +77,12 @@ typedef struct {
     INPUT_BINDING binding;
 } M_PAD_BUTTON;
 
-// Holds the pad buttons of the key configuration, in the original's order:
-// shoot, bomb, focus, pause, skip.
 typedef struct {
     M_PAD_BUTTON buttons[M_BUTTON_COUNT];
 } M_MAPPING;
 
 typedef struct {
     M_MAPPING mapping;
-    // Holds the buttons that the bindings had when the screen opened.
     M_MAPPING committed;
 } M_OPTIONS;
 
@@ -103,10 +91,6 @@ static const BUTTONS_ACTION m_KeyActions[M_BUTTON_COUNT] = {
     BUTTONS_ACTION_menu,  BUTTONS_ACTION_skip,
 };
 
-// Names the gamepad buttons that the configuration assigns, so that it
-// shows each as a number, as the original shows its pad's button numbers.
-// The default buttons come first, in the order of the original's default
-// numbers: shoot 0, bomb 1, focus 2, pause 3, skip 4.
 static const char *const m_GamepadButtons[] = {
     "south",
     "east",
@@ -121,7 +105,6 @@ static const char *const m_GamepadButtons[] = {
     "right_stick_press",
 };
 
-// The two hint labels of each hint mode.
 static const int32_t m_HintSprites[][2] = {
     [SETTINGS_HINTS_OFF] = { 0x2e, 0x2f },
     [SETTINGS_HINTS_ON] = { 0x30, 0x31 },
@@ -130,7 +113,6 @@ static const int32_t m_HintSprites[][2] = {
 
 static M_OPTIONS m_Options;
 
-// Returns whether the timer reached a new multiple of interval.
 static bool M_AtInterval(const int32_t interval)
 {
     const FRAME_TIMER *const timer = &g_Menu->timer;
@@ -161,8 +143,6 @@ static void M_ShowHints(void)
     M_SetSprite(M_OPTIONS_SCRIPT, M_HINT_CHILD + 1, sprites[1]);
 }
 
-// Shows volume on the three digits from child, in the digits from sprite,
-// without the leading zeros.
 static void M_ShowVolume(
     const int32_t child, const int32_t sprite, const int32_t volume)
 {
@@ -192,7 +172,6 @@ static void M_SetVolumes(const int32_t bgm, const int32_t se)
     M_ShowVolumes();
 }
 
-// Steps hints one mode back or forward, wrapping.
 static void M_StepHints(const int32_t delta)
 {
     SETTINGS settings = *g_Settings;
@@ -203,7 +182,6 @@ static void M_StepHints(const int32_t delta)
     Sound_PlayEffect(M_SE_MOVE);
 }
 
-// Lowers a volume by a step, to 0 below a step.
 static int32_t M_Lower(const int32_t volume)
 {
     return volume < M_VOLUME_STEP ? 0 : volume - M_VOLUME_STEP;
@@ -227,8 +205,6 @@ static void M_Leave(const int32_t sound)
     Menu_SetPhase(M_PHASE_LEAVE);
 }
 
-// Steps the row at the cursor by delta: the hints one mode, a volume one
-// step.
 static void M_StepRow(const int32_t delta)
 {
     const int32_t bgm = g_Settings->bgm_volume;
@@ -248,8 +224,6 @@ static void M_StepRow(const int32_t delta)
     }
 }
 
-// Plays the sound effect volume's preview, and takes left and right: both
-// in one calc step back, then forward.
 static void M_ChangeRow(void)
 {
     if (g_Menu->cursor.selection == M_ROW_SE_VOLUME
@@ -347,8 +321,6 @@ static void M_UpdateOptions(void)
     }
 }
 
-// Returns the number that the configuration shows for a pad button, from
-// 0 to 99, or -1 for a binding that it cannot show.
 static int32_t M_PadNumber(const INPUT_BINDING binding)
 {
     if (binding.device == INPUT_DEVICE_KEYBOARD || binding.count != 1) {
@@ -369,8 +341,8 @@ static int32_t M_PadNumber(const INPUT_BINDING binding)
     return -1;
 }
 
-// Tells whether two rows show the same button: the original has one pad,
-// so a gamepad and a joystick button of one number are the same.
+// The original has one pad, so a gamepad and a joystick button of one number
+// match.
 static bool M_SameButton(
     const M_PAD_BUTTON *const a, const M_PAD_BUTTON *const b)
 {
@@ -398,8 +370,6 @@ static M_MAPPING M_CurrentMapping(void)
     return mapping;
 }
 
-// Asks the host for the bindings that make the rows true, for each row that
-// changed since the screen opened.
 static void M_CommitMapping(void)
 {
     for (size_t i = 0; i < M_BUTTON_COUNT; i++) {
@@ -417,8 +387,6 @@ static void M_CommitMapping(void)
     }
 }
 
-// Shows a row's button on the two digits from child, or hides both when
-// the row has none.
 static void M_ShowButton(const int32_t child, const M_PAD_BUTTON *button)
 {
     const int32_t number = button->bound ? M_PadNumber(button->binding) : -1;
@@ -439,15 +407,12 @@ static void M_ShowMapping(void)
     }
 }
 
-// Shows the buttons that the bindings had when the screen opened.
 static void M_RevertMapping(void)
 {
     m_Options.mapping = m_Options.committed;
     M_ShowMapping();
 }
 
-// Gives the row at the cursor the pressed button, and the button it had to
-// each other row that showed the pressed one.
 static void M_AssignButton(const M_PAD_BUTTON button)
 {
     M_PAD_BUTTON *const row =

@@ -131,11 +131,9 @@ typedef enum {
 
 static uint32_t m_PresentationGeneration;
 static RANDOM_STATE m_EffectRandom;
-// Holds 1 while a full_speed VM steps, and the VMs it starts with it.
 static float m_ForcedSpeed;
 static ANM_STAGE_VIEW m_StageView;
 
-// The angle between two spokes of a ring, 2 pi / 31.
 #define M_RING_STEP 0.20268340408802032f
 
 const RANDOM_STATE *const g_EffectRandom = &m_EffectRandom;
@@ -185,8 +183,6 @@ void Anm_RenewPresentation(ANM_VM *const vm)
     vm->presentation_generation = ++m_PresentationGeneration;
 }
 
-// Zeroes all of vm, as the original does for a missing script. The strip
-// and the ring are the port's allocations, so they are freed first.
 static void M_Clear(ANM_VM *const vm)
 {
     Mem_Free(vm->strip);
@@ -198,9 +194,6 @@ static void M_Clear(ANM_VM *const vm)
     Anm_RenewPresentation(vm);
 }
 
-// The reset that both the original's VM reset (0x00401de0) and its script
-// change (0x0043e8b0) do: white, no interpolation running, and its low flag
-// word set to visible, shown and rotation_changed alone.
 static void M_ResetLook(ANM_VM *const vm)
 {
     vm->color = COLOR_WHITE;
@@ -237,7 +230,7 @@ void Anm_InitVm(ANM_VM *const vm)
     vm->scale_y = 1.0f;
     vm->matrix = Mat4_Identity();
     vm->time.previous = -999999;
-    // The original's reset (0x00401de0) clears its flag 0x40000000 too.
+    // The original's reset clears its flag 0x40000000 too.
     vm->game_random = true;
 }
 
@@ -251,8 +244,8 @@ void Anm_ChangeScript(
     }
     vm->script_index = (int16_t)script;
     vm->file = slot;
-    // The original takes a horizontal flip, not a vertical one, back out of
-    // the scale before the reset, and starts the script hidden.
+    // The original takes a horizontal flip, not a vertical one, out of the
+    // scale.
     if (vm->flip_x) {
         vm->scale_x = -vm->scale_x;
     }
@@ -387,7 +380,6 @@ static float M_Float(
     return M_IsVar(instr, n) ? M_FloatValue(vm, value) : value;
 }
 
-// Returns the variable that args[0] names, or args[0] itself.
 static int32_t *M_IntDest(ANM_VM *const vm, ANM_INSTR *const instr)
 {
     const int32_t value = instr->args[0].i;
@@ -478,7 +470,6 @@ static bool M_CompareFloat(const int16_t op, const float a, const float b)
     }
 }
 
-// Returns whether the comparison jump instr is taken.
 static bool M_Compare(const ANM_VM *const vm, const ANM_INSTR *const instr)
 {
     if ((instr->opcode - M_OP_JUMP_EQ_INT) % 2 != 0) {
@@ -545,8 +536,6 @@ float Anm_Ease(const int32_t mode, const float elapsed, const float end)
     }
 }
 
-// Advances the interpolator's timer and returns whether it reached its
-// end, which stops it.
 static bool M_InterpReachedEnd(
     FRAME_TIMER *const timer, int32_t *const end_time, const float speed)
 {
@@ -607,9 +596,6 @@ static void M_StepFloat(
     }
 }
 
-// Steps an integer interpolator. A color's (three components) truncates
-// each term, as the original's integer vector does; alpha's (one)
-// truncates only the sum.
 static void M_StepInt(
     ANM_INTERP_INT *const interp, const int32_t count, int32_t *const out,
     const float speed)
@@ -684,8 +670,6 @@ static void M_StartFloat(
     FrameTimer_Reset(&interp->timer);
 }
 
-// Starts a color or alpha interpolator. Alpha2 keeps its tangents, as the
-// original's does.
 static void M_StartInt(
     ANM_INTERP_INT *const interp, const int32_t end_time, const int32_t mode,
     const int32_t *const start, const int32_t *const goal, const int32_t count,
@@ -731,8 +715,6 @@ static float M_ScrollWrap(float scroll)
     return scroll;
 }
 
-// Finds the label of vm's pending interrupt and jumps to it. Returns false
-// when the script has none.
 static bool M_TakeInterrupt(ANM_VM *const vm)
 {
     const ANM_SCRIPT *const script = vm->script;
@@ -775,8 +757,6 @@ typedef enum {
     M_ENDED, // ends the script
 } M_FLOW;
 
-// Returns a float from -1 up to 1 from the game's generator, made the way
-// the ring makes it: two steps, and the second's word as both halves.
 static float M_RingF32Signed(void)
 {
     Random_U16();
@@ -785,7 +765,6 @@ static float M_RingF32Signed(void)
     return (float)value * (1.0f / 2147483648.0f) - 1.0f;
 }
 
-// Moves the spokes of vm's ring by their drifts and scrolls its texture.
 static void M_AdvanceRing(ANM_VM *const vm)
 {
     ANM_RING *const ring = vm->ring;
@@ -818,14 +797,12 @@ static void M_AdvanceRing(ANM_VM *const vm)
         ring->radii[i - 1] += ring->drifts[i - 1];
         X87_SinCosScale(
             angle, ring->radii[i - 1], &vertex->pos.x, &vertex->pos.y);
-        // z keeps its last value, so it gains at.z every frame.
         vertex->pos = Vec3_Add(vertex->pos, at);
         angle += M_RING_STEP;
     }
     vertices[ANM_RING_SPOKES + 1] = vertices[1];
 }
 
-// Builds vm's ring: 3 draws from the game's generator, then 2 per spoke.
 static void M_InitRing(ANM_VM *const vm)
 {
     Mem_Free(vm->ring);
@@ -1303,7 +1280,6 @@ static M_FLOW M_Run(ANM_VM *const vm, ANM_INSTR *const instr, const float speed)
         vm->flag_27 = (instr->args[0].i & 1) != 0;
         break;
     case M_OP_RANDOM_SOURCE:
-        // The original's flag 0x40000000: set, the VM draws effect values.
         vm->game_random = (instr->args[0].i & 1) == 0;
         break;
     default:
@@ -1318,8 +1294,6 @@ static M_FLOW M_Run(ANM_VM *const vm, ANM_INSTR *const instr, const float speed)
     return M_NEXT;
 }
 
-// Builds the strip's vertices around pos + offset: two at each angle, the
-// last pair repeating the first at the final v to close the seam.
 static void M_BuildStrip(ANM_VM *const vm)
 {
     const int32_t count = vm->int_vars[0];
@@ -1445,8 +1419,6 @@ bool Anm_Step(ANM_VM *const vm)
     if (vm->paused) {
         return false;
     }
-    // A full-speed VM runs everything it starts in its step at full speed
-    // too, as the original sets the game's speed for the whole step.
     const float saved_speed = m_ForcedSpeed;
     if (vm->full_speed) {
         m_ForcedSpeed = 1.0f;

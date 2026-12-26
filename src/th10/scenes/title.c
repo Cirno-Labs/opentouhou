@@ -26,8 +26,6 @@
 #define M_LOADING_FRAMES 300
 #define M_LAYER 15
 
-// title.anm's scripts: the title menu's entries, the logo, the prompt
-// and the frame of the menus.
 #define M_MENU_SCRIPT 0
 #define M_LOGO_SCRIPT 88
 #define M_PROMPT_SCRIPT 90
@@ -36,16 +34,11 @@
 #define M_RIGHT_SCRIPT 0x5b
 #define M_V_SCRIPT 0
 
-// The interrupts of the title menu's sprite: the entry at the cursor shows
-// with M_ENTRY_SHOWN plus its index, the one entered with M_ENTRY_OPENED
-// plus its index.
 #define M_ENTRY_OPENED 0x11
 #define M_ENTRY_SHOWN 7
 #define M_CHOSEN 6
 #define M_FADE 7
 #define M_RESTART 3
-// Shows the frame of the menus as the submenus have it, with the logo at
-// the bottom left, at once.
 #define M_FRAME_SUBMENU 9
 
 #define M_IDLE_DEMO_CALCS 900
@@ -55,7 +48,6 @@
 #define M_SE_CANCEL 11
 #define M_SE_MOVE 12
 
-// The ANM files whose sprites the title clears as it enters.
 static const int32_t m_ClearedSlots[] = { 6, 7, 2, 3, 0 };
 
 static const char *const m_DemoPaths[TITLE_DEMO_COUNT] = {
@@ -65,7 +57,6 @@ static const char *const m_DemoPaths[TITLE_DEMO_COUNT] = {
     "demo/demo0.rpy",
 };
 
-// Names the title menu's entries.
 typedef enum {
     M_ENTRY_START,
     M_ENTRY_EXTRA,
@@ -78,7 +69,6 @@ typedef enum {
     M_ENTRY_COUNT,
 } M_ENTRY;
 
-// Names the phases of the opening and the title menu.
 typedef enum {
     M_PHASE_ENTER = 0,
     M_PHASE_OPEN = 1,
@@ -86,7 +76,6 @@ typedef enum {
     M_PHASE_LEAVE = 4,
 } M_PHASE;
 
-// Names the screen that a title opens with.
 typedef enum {
     M_OPEN_OPENING,
     M_OPEN_MENU,
@@ -95,15 +84,11 @@ typedef enum {
 typedef struct {
     bool begun;
     bool started; // the update runs
-    // Set for the first calc of a later title, which the update skips:
-    // the original's loading thread hands it on in the calc after.
     bool held;
     bool after_score; // begun for the name entry that follows a clear
     ANM_ID background; // title_v.anm's sprite
 } M_TITLE;
 
-// Holds what lasts from one title to the next, as the original keeps it in
-// the game's globals.
 typedef struct {
     M_OPEN open;
     int32_t idle_calcs;
@@ -115,8 +100,6 @@ typedef struct {
 static M_TITLE m_Title;
 static M_IDLE m_Idle;
 
-// Counts the calcs without input at the opening and the title menu and
-// starts a demo after M_IDLE_DEMO_CALCS of them.
 static void M_CountIdle(void)
 {
     if (g_Menu->screen != MENU_SCREEN_OPENING
@@ -201,7 +184,6 @@ static void M_UpdateOpening(void)
     }
 }
 
-// Shows the entry at the cursor on the title menu's sprite.
 static void M_ShowEntry(void)
 {
     Menu_InterruptNow(M_MENU_SCRIPT, M_RESTART);
@@ -241,7 +223,6 @@ static void M_ChooseEntry(void)
     Menu_SetPhase(M_PHASE_LEAVE);
 }
 
-// Opens the difficulty select, from Normal when the last run was Extra.
 static void M_OpenDifficulty(const bool practice)
 {
     Session_SetPractice(practice);
@@ -269,8 +250,6 @@ static void M_OpenReplaySave(void)
     Scene_Notify(SCENE_EVENT_OPEN_REPLAY_SAVE);
 }
 
-// Opens the name entry over the title, which leaves the title at the
-// replay save as it closes.
 static void M_OpenNameEntry(void)
 {
     Menu_SetScreen(MENU_SCREEN_NAME_ENTRY);
@@ -379,18 +358,12 @@ static void M_UpdateMenu(void)
     }
 }
 
-// Spawns the frame of the menus as a submenu entered straight from a game
-// has it (0x0042CDF0).
 static void M_SpawnSubmenuFrame(void)
 {
     Menu_Spawn(M_FRAME_SCRIPT);
     Menu_Interrupt(M_FRAME_SCRIPT, M_FRAME_SUBMENU);
 }
 
-// Clears the loading screen's sprites, starts the title music unless a
-// demo ended or the name entry opens, and opens the opening, the replay
-// browser once a replay ended, the name entry after a clear, or
-// the title menu.
 static void M_Enter(void)
 {
     for (size_t i = 0; i < ARRAY_SIZE(m_ClearedSlots); i++) {
@@ -418,8 +391,7 @@ static void M_Enter(void)
         Menu_Select(M_ENTRY_REPLAY);
         M_SpawnSubmenuFrame();
         M_OpenReplays();
-        // The original runs the replay menu's first calc in this one. The
-        // menu's element, pushed ahead of the title's, has run already.
+        // The original runs the replay menu's first calc in this one.
         g_SceneReplays.update();
         return;
     }
@@ -462,7 +434,6 @@ static CHAIN_STATUS M_Update(void)
         m_Title.held = false;
         return CHAIN_CONTINUE;
     }
-    // The name entry over the title steps the screen's timer itself.
     if (!m_Title.started || g_Menu->ran || Scene_IsOpen(SCENE_SCORE_ENTRY)) {
         return CHAIN_CONTINUE;
     }
@@ -481,8 +452,6 @@ static CHAIN_STATUS M_Update(void)
         Scene_Notify(SCENE_EVENT_SHUTDOWN);
         break;
     case MENU_SCREEN_REPLAY_SAVE:
-        // The name entry left the screen here as it closed; it opens a calc
-        // later, once this update stepped the timer.
         if (g_Menu->phase == SCORES_SAVE_PHASE_OPEN
             && g_Menu->timer.current > 0) {
             M_OpenReplaySave();
@@ -497,13 +466,6 @@ static CHAIN_STATUS M_Update(void)
     return CHAIN_CONTINUE;
 }
 
-// Frees title.anm and title_v.anm, as the original's title does when it
-// ends, which also marks the menus' sprites for removal: they run no more
-// calcs, and draw no more effect values, in the scene that comes next.
-// The original switches to the game in a calc of its own (0x004218D0),
-// which runs the sprites that stay, the selects' leaves and the loading
-// sprite among them, once more before the game's first calc; here both
-// are one calc.
 static void M_End(const SCENE next)
 {
     Anm_Free(MENU_ANM_SLOT);
@@ -529,7 +491,6 @@ void Title_Poll(void)
         || Loading_GetFrames() < M_LOADING_FRAMES) {
         return;
     }
-    // Also marks the loading screen's sprite of sig.anm for removal.
     Anm_Free(M_SIG_SLOT);
     m_Title.started = true;
     Hook_Call(TITLE_EVENT_START, nullptr);

@@ -88,8 +88,6 @@ uint16_t Buttons_GetKeyPress(void)
     return m_KeyPress;
 }
 
-// Moves word into buttons as the previous word's successor, then steps
-// the held counts, repeats, and pressed and released buttons.
 static void M_Step(BUTTONS *const buttons, const uint16_t word)
 {
     buttons->previous_word = buttons->word;

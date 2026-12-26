@@ -20,8 +20,6 @@
 #define M_OPTION_COUNT 4
 #define M_POWER_PER_LEVEL 20
 
-// Resolve the callback numbers of the shots. Number 0 is no callback in
-// each table.
 static const SHOT_ON_FIRE m_OnFire[] = {
     nullptr,
     Player_TargetBullet,
@@ -33,8 +31,6 @@ static const SHOT_ON_UPDATE m_OnUpdate[] = {
     Player_PinLaserToOption,
 };
 
-// Holds the numbers of the third callback, which nothing calls, and of
-// the hit callbacks: each number names no callback.
 static const SHOT_ON_HIT m_OnHit[] = {
     nullptr,
 };

@@ -43,7 +43,6 @@
 #define M_MARKER_FADE 32.0f
 #define M_SOUND_COLLECT 20
 #define M_SOUND_POWER_UP 29
-// The colours of the popups that collected items show.
 #define M_POPUP_WHITE 0xffffffffu
 #define M_POPUP_YELLOW 0xffffff00u
 #define M_POPUP_PALE_YELLOW 0xffffff40u // a dash for a new power level
@@ -75,7 +74,6 @@ static void M_Start(ITEM *const item, const VEC3 pos)
     FrameTimer_Reset(&item->timer);
 }
 
-// Starts the flash of a converted item at pos.
 static void M_Flash(const int32_t script, const VEC3 pos)
 {
     Anm_SpawnAt(
@@ -93,7 +91,6 @@ static ITEM *M_FindFree(void)
     return nullptr;
 }
 
-// Returns the type that an item of type drops as at full power.
 static ITEM_TYPE M_AtFullPower(const ITEM_TYPE type)
 {
     switch (type) {
@@ -182,7 +179,6 @@ void ItemPool_DropDeathItems(const VEC3 pos)
     }
 }
 
-// Turns the power items into ITEM_SMALL_FAITH, thrown up where they were.
 static void M_ConvertPowerItems(void)
 {
     for (int32_t i = 0; i < ITEM_COUNT; i++) {
@@ -214,7 +210,6 @@ static void M_Move(ITEM *const item)
     item->pos.z += item->velocity.z * speed;
 }
 
-// Pulls the item down. Returns whether it stopped rising.
 static bool M_Fall(ITEM *const item)
 {
     item->velocity.y += GameTime_GetSpeed() * M_GRAVITY;
@@ -227,8 +222,6 @@ static void M_StartSeeking(ITEM *const item)
     item->state = ITEM_SEEKING;
 }
 
-// Flies the item to the player, faster each frame, and lets it fall where
-// it is once the player is hit.
 static void M_Seek(ITEM *const item)
 {
     const float dx = g_Player->pos.x - item->pos.x;
@@ -247,7 +240,6 @@ static void M_Seek(ITEM *const item)
     }
 }
 
-// Moves the item. Returns false once it left the bottom of the play area.
 static bool M_MoveItem(ITEM *const item)
 {
     switch (item->state) {
@@ -290,8 +282,6 @@ static bool M_MoveItem(ITEM *const item)
     }
 }
 
-// Returns the score of a point item: in full (faith * 10) above the line
-// at y 144, down to 5000 less than half of it at the bottom.
 static int32_t M_PointValue(int32_t *const rank)
 {
     const int32_t faith = g_Session->faith.value;
@@ -308,9 +298,6 @@ static int32_t M_PointValue(int32_t *const rank)
     return value - value % 10;
 }
 
-// Adds amount to the power and refreshes the options on a new level. Power
-// that goes past full shows the full power banner; power that lands on full
-// exactly shows none. Returns whether the power filled.
 static bool M_AddPower(
     const ITEM *const item, const int32_t amount, const int32_t rank)
 {
@@ -345,7 +332,6 @@ static int32_t M_FaithValue(void)
     }
 }
 
-// Gives what the item gives. Returns whether the power filled.
 static bool M_Collect(const ITEM *const item)
 {
     const float speed = GameTime_GetSpeed();
@@ -421,7 +407,6 @@ static bool M_IsAttracted(const ITEM *const item)
     return M_IsInBox(item->pos, box);
 }
 
-// Runs the item for a frame. Returns whether the power filled.
 static bool M_UpdateItem(ITEM *const item)
 {
     if (item->state == ITEM_WAITING) {
@@ -476,8 +461,8 @@ static void M_DrawItem(ITEM *const item)
 {
     ANM_VM *const vm = &item->vm;
     vm->pos = Playfield_ToScreen(item->pos);
-    // The original (0x0041b8e0) tests for the sprite after the one it sets,
-    // so it sets the sprite, and below the line the full alpha, every frame.
+    // The original tests the sprite after the one it sets, so this runs every
+    // frame.
     if (vm->pos.y >= M_MARKER_LINE) {
         const int32_t sprite = M_FIRST_SPRITE + item->sprite_type;
         if (vm->sprite != sprite + 1) {
@@ -485,8 +470,8 @@ static void M_DrawItem(ITEM *const item)
             vm->color |= 0xff000000u;
         }
     } else {
-        // The original fades by the distance below the line, which is
-        // negative: the alpha takes the low byte of a negative number.
+        // The alpha takes the low byte of a negative distance, as in the
+        // original.
         const float distance = vm->pos.y - M_MARKER_LINE;
         vm->pos.y = M_MARKER_Y;
         const uint32_t alpha = distance < M_MARKER_FADE

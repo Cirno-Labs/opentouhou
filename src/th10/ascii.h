@@ -76,7 +76,7 @@ void Ascii_Activate(void);
 void Ascii_StartLoadingSprite(int32_t script, VEC3 pos);
 
 // Sends interrupt 1 to the loading screen's sprite and its children, which
-// fade it out and delete it, and forgets its id (0x00409e50).
+// fade it out and delete it, and forgets its id.
 void Ascii_StopLoadingSprite(void);
 
 void Ascii_SetColor(uint32_t color);
@@ -93,8 +93,7 @@ void Ascii_SetFrameRate(float rate);
 // 14 to the one that leaves it.
 void Ascii_HideFrameRate(bool hidden);
 
-// Queues text at pos on the main queue, in the normal font. Ignored once
-// the queue is full.
+// Queues text at pos on the main queue, in the normal font.
 void Ascii_AddString(VEC3 pos, const char *text);
 PRINTF_FORMAT(2, 3)
 void Ascii_AddFormat(VEC3 pos, const char *format, ...);

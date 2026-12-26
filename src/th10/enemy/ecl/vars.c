@@ -27,7 +27,6 @@ static bool M_IsVar(const ECL_INSTR *const instr, const int32_t n)
     return (instr->param_mask & (1u << n)) != 0;
 }
 
-// Returns the word at offset of the frame of the active VM of enemy.
 static void *M_FrameWord(ENEMY *const enemy, const int32_t offset)
 {
     ECL_STACK *const stack = M_Stack(enemy);
@@ -41,7 +40,6 @@ static int32_t M_Difficulty(void)
     return g_Session->run.difficulty;
 }
 
-// Returns where boss 0 is, which must be set.
 static VEC3 M_BossPos(void)
 {
     const ENEMY *const boss = g_EnemyPool->bosses[0];
@@ -49,8 +47,7 @@ static VEC3 M_BossPos(void)
     return boss->final.pos;
 }
 
-// Returns the script of the enemy's sprite 0, which must be set: the
-// original reads it without a check (0x004121A8).
+// Sprite 0 must be set: the original reads it without a check.
 static int32_t M_SpriteScript(const ENEMY *const enemy)
 {
     const ANM_VM *const vm = Anm_Find(enemy->sprites[0]);
@@ -274,7 +271,6 @@ int32_t EnemyEcl_GetIntArg(
     if (value != M_POP) {
         return M_ReadInt(enemy, value);
     }
-    // Returns n when the stack is empty.
     int32_t word = n;
     EnemyEcl_StackPopInt(enemy->script.active, &word);
     return word;
@@ -350,8 +346,6 @@ float *EnemyEcl_GetFloatVar(
     return &enemy->float_vars[var - ECL_VAR_F0];
 }
 
-// Pushes the tag word of type, of which only the low byte is set, and
-// value, unless the stack has no room for value.
 static void M_PushTagged(ECL_VM *const vm, const char type, const void *value)
 {
     ECL_STACK *const stack = &vm->stack;
@@ -396,15 +390,12 @@ void EnemyEcl_StackPushWord(ECL_VM *const vm, const int32_t value)
     stack->sp += 4;
 }
 
-// Pops the word and its tag, and returns the tag, or 0 when the stack is
-// empty.
 static char M_PopTagged(ECL_VM *const vm, int32_t *const word)
 {
     if (!EnemyEcl_StackPopWord(vm, word)) {
         return 0;
     }
     ECL_STACK *const stack = &vm->stack;
-    // A word without its tag would read below the stack.
     ASSERT(stack->sp >= 4);
     stack->sp -= 4;
     return (char)stack->data[stack->sp];

@@ -50,10 +50,8 @@ RESULT Anm_CopyTextureRect(
 // slot. Returns false while a copy is pending.
 bool Anm_RequestScreenCopy(int32_t slot, GFX_RECT source, GFX_RECT dest);
 
-// Reads the source of the pending copy, if any, from the screen as the last
-// tick left it. The original copies its back buffer after it presents a
-// frame (0x004391F0), and a copy requested in a calc shows the frame drawn
-// before that calc, already in the calc's own frame.
+// Reads the source of the pending copy, if any, from the screen as the
+// last tick left it.
 RESULT Anm_ReadScreenCopy(void);
 
 // Makes the pending copy from what Anm_ReadScreenCopy read, if anything:

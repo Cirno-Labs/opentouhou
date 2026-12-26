@@ -62,7 +62,6 @@ typedef struct {
     int32_t pc;
     FRAME_TIMER timer; // the frame of the script
     FRAME_TIMER wait; // the frames left of a wait
-    // The skip button runs to the next instruction; opcode 11 ends that.
     bool skippable;
     bool staff_roll;
     bool seen; // the ending was seen before this run
@@ -82,7 +81,6 @@ const char *const g_EndingPaths[ENDING_COUNT] = {
 
 static M_ENDING m_Ending;
 
-// Returns the bytes of arguments that opcode reads.
 static size_t M_GetArgsSize(const ENDING_OP opcode)
 {
     switch (opcode) {
@@ -108,10 +106,6 @@ static size_t M_GetArgsSize(const ENDING_OP opcode)
     }
 }
 
-// Decodes the size bytes of args up to their NUL into *out: a line is
-// stored as the dialogue's are, each byte xor a key that starts at 0x77
-// and grows by a step, which starts at 7 and grows by 0x10 a byte; a path
-// is stored plain.
 static RESULT M_ReadText(
     const uint8_t *const args, const size_t size, const bool line,
     char **const out)
@@ -138,13 +132,11 @@ static RESULT M_ReadText(
     return result;
 }
 
-// Returns whether value is from 0 below count.
 static bool M_InRange(const int32_t value, const int32_t count)
 {
     return value >= 0 && value < count;
 }
 
-// Fails when the instruction names a sprite or a slot past the ending's.
 static RESULT M_CheckArgs(const ENDING_INSTR *const instr)
 {
     const int32_t first = instr->args[0];
@@ -165,8 +157,6 @@ static RESULT M_CheckArgs(const ENDING_INSTR *const instr)
     }
 }
 
-// Reads the instruction at the position into instr, and moves to the next
-// one. On failure, instr->text may hold a text to release.
 static RESULT M_ReadInstr(READER *const reader, ENDING_INSTR *const instr)
 {
     const size_t start = Reader_Tell(reader);
@@ -208,7 +198,6 @@ static RESULT M_ReadInstr(READER *const reader, ENDING_INSTR *const instr)
     return OK;
 }
 
-// Reads the first script of the file up to its opcode 0.
 static RESULT M_Read(READER *const reader, ENDING_SCRIPT *const out)
 {
     const int32_t count = Reader_ReadI32(reader);
@@ -261,7 +250,6 @@ void Ending_FreeScript(ENDING_SCRIPT *const script)
     *script = (ENDING_SCRIPT) {};
 }
 
-// Reads the ending file at path into out.
 static RESULT M_LoadFile(const char *const path, ENDING_SCRIPT *const out)
 {
     *out = (ENDING_SCRIPT) {};
@@ -275,7 +263,6 @@ static RESULT M_LoadFile(const char *const path, ENDING_SCRIPT *const out)
     return OK;
 }
 
-// Writes text on line in color.
 static void M_SetLine(
     const int32_t line, const uint32_t color, const char *const text)
 {
@@ -287,8 +274,6 @@ static void M_SetLine(
     Result_Log(Anm_RenderText(vm, color, "%s", text), LOG_LEVEL_WARNING);
 }
 
-// Writes text on the next line and shows it. The first line of a page
-// writes a space on all five and hides them first, as the original does.
 static void M_AddLine(const char *const text)
 {
     M_ENDING *const ending = &m_Ending;
@@ -303,9 +288,6 @@ static void M_AddLine(const char *const text)
     ending->line = (ending->line + 1) % M_LINE_COUNT;
 }
 
-// Returns whether the wait at instr holds the script: until the shoot or
-// confirm button or its frames pass, or every 6 frames with the skip
-// button held once the ending was seen before.
 static bool M_Wait(const ENDING_INSTR *const instr)
 {
     M_ENDING *const ending = &m_Ending;
@@ -344,8 +326,6 @@ static void M_PlayMusic(const char *const path)
     Progress_MarkBgmHeard(ending ? M_ENDING_BGM : M_STAFF_BGM);
 }
 
-// Starts the staff roll of path, as the original's opcode 12 clears the
-// state: the sprites shown stay until their slot is freed.
 static RESULT M_StartStaffRoll(const char *const path)
 {
     M_ENDING *const ending = &m_Ending;
@@ -367,8 +347,6 @@ static RESULT M_StartStaffRoll(const char *const path)
     return OK;
 }
 
-// Runs the instructions whose frame the timer reached, then ticks it, as
-// the original's ending script does.
 static M_STEP M_Run(void)
 {
     M_ENDING *const ending = &m_Ending;
@@ -479,8 +457,6 @@ static CHAIN_STATUS M_Update(void)
     return CHAIN_CONTINUE;
 }
 
-// Returns the ending of the run: the shot's good one after a clear without
-// continues above Easy, else its bad one; marks it seen.
 static int32_t M_Choose(M_ENDING *const ending)
 {
     const int32_t character = g_Session->run.character;

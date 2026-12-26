@@ -31,28 +31,16 @@
 #define M_CALC_PRIORITY 10
 #define M_MAIN_SUB "main"
 
-// The calc from which faith drains, outside bosses.
 #define M_FAITH_DECAY_FRAME 90
-// The calc from which the pause opens.
 #define M_PAUSE_FRAME 30
-// The calc of a next stage on which the stage before it gives way.
 #define M_SWITCH_FRAME 30
-// The loading sprite of ascii.anm that a next stage, a retry or the
-// title after a game shows until it runs, and where.
 #define M_LOADING_SCRIPT 6
-// Where a next stage shows it: low in the play area (0x00417C80, next
-// mode 11).
 static const VEC3 m_LoadingPos = { 224.0f, 416.0f, 0.0f };
-// Where a retry or the title after a game shows it: at the bottom right
-// of the screen, as the menus do (0x00417C80, next modes 4, 10 and 13).
 static const VEC3 m_CornerLoadingPos = { 480.0f, 392.0f, 0.0f };
 
-// front.anm's demo sign, which the interface shows over a demo.
 #define M_DEMO_SIGN_SCRIPT 113
 #define M_DEMO_SIGN_LAYER 15
 
-// The calc at which a demo fades out to black, over M_DEMO_FADE_CALCS
-// calcs at draw priority M_DEMO_FADE_PRIORITY, and the calc that ends it.
 #define M_DEMO_FADE_CALC 2940
 #define M_DEMO_FADE_CALCS 60
 #define M_DEMO_FADE_PRIORITY 43
@@ -63,9 +51,6 @@ static ANM_ID m_DemoSign;
 
 const GAMEPLAY *const g_Gameplay = &m_Gameplay;
 
-// Sets up the counters of a new game: Extra plays on its difficulty, and
-// the best entry of the shot's list on that difficulty is the high score.
-// Outside replays, counts the play in the shot's record.
 static void M_NewGame(void)
 {
     if (g_Session->run.stage == STAGE_EXTRA) {
@@ -82,14 +67,6 @@ static void M_NewGame(void)
     }
 }
 
-// Loads the stage in its loading order: the game's counters, which a next
-// stage keeps but for the high score that its score raises, the replay's
-// recording or playback, the background, the effects, the bomb, the player,
-// the bullets, the items, the lasers, the enemies, the spell card, the
-// interface and its popups, the hints and the demo sign, then stops the
-// title's music outside demos. A next stage keeps the player, the items,
-// the lasers, the interface, its popups and the hints of the stage before,
-// and loads the interface's files of the stage.
 static RESULT M_StartStage(void)
 {
     GameTime_Resume();
@@ -139,8 +116,6 @@ static RESULT M_StartStage(void)
     return OK;
 }
 
-// Counts the hints' frames from 0, starts the stage's inputs and spawns the
-// enemy that runs the stage's main subroutine at the origin.
 static void M_SpawnMain(void)
 {
     Hint_ResetFrames();
@@ -156,8 +131,6 @@ static void M_PlayMusic(void)
     Progress_MarkBgmHeard(route->bgm[0]);
 }
 
-// Ends a demo on a live wake button and at M_DEMO_END_CALC, after its
-// fade out.
 static void M_RunDemo(void)
 {
     if ((g_Buttons->word & BUTTONS_MASK_wake) != 0) {
@@ -170,12 +143,6 @@ static void M_RunDemo(void)
     }
 }
 
-// Runs the stage's first calc: sets the player up for the stage, which
-// leaves it alive where it stands, spawns the enemy that runs the stage's
-// main subroutine at the origin, shows the stage's captions, starts the
-// stage's song and ends the loading sprite. A next stage instead starts
-// the fade from the background before it and ends the spell card's
-// caption, and the stage before it plays on until M_SWITCH_FRAME.
 static void M_StartFirstCalc(void)
 {
     if (m_Gameplay.switching) {
@@ -192,12 +159,6 @@ static void M_StartFirstCalc(void)
     Ascii_StopLoadingSprite();
 }
 
-// Starts a next stage at M_SWITCH_FRAME, as the first calc starts any
-// other: clears the bullets and the bullet.anm effects of the stage
-// before, sets the player up for the stage, clears the enemies, the items
-// and the lasers, spawns the main enemy, shows
-// the stage's captions, starts the song, ends the loading sprite and
-// counts the calcs from 0 again.
 static void M_EndSwitch(void)
 {
     m_Gameplay.switching = false;
@@ -225,7 +186,7 @@ static CHAIN_STATUS M_Update(void)
     }
     if (Scene_IsOpen(SCENE_PAUSE)) {
         // The original's game calc climbs the score shown while paused,
-        // and shows it (0x00417040).
+        // and shows it.
         Gui_UpdateScore();
         Gui_StepScore(g_Gui->displayed_score);
         return CHAIN_STOP;
@@ -250,7 +211,6 @@ static CHAIN_STATUS M_Update(void)
     }
     Gui_UpdateScore();
     const float speed = GameTime_GetSpeed();
-    // The faith holds while a boss is up or a dialogue runs (0x00418190).
     if (g_EnemyPool->bosses[0] == nullptr && !Gui_IsMsgRunning()
         && m_Gameplay.timer.current >= M_FAITH_DECAY_FRAME) {
         Session_DecayFaith(speed);
@@ -260,8 +220,6 @@ static CHAIN_STATUS M_Update(void)
     return CHAIN_CONTINUE;
 }
 
-// Writes the session up for the run that start describes: a demo plays
-// its replay too.
 static void M_Start(const SCENE_EVENT_START_ARGS *const start)
 {
     Session_SetReplay(start->kind != SCENE_EVENT_START_GAME);
@@ -272,11 +230,6 @@ static void M_Start(const SCENE_EVENT_START_ARGS *const start)
     memcpy(m_Gameplay.replay_path, start->replay_path, size);
 }
 
-// Removes the stage's modules. A cleared stage keeps those that the next
-// stage goes on with: the replay, whose recording or playback goes on into
-// it, the player, the items, which it clears, the lasers, the interface,
-// its popups and the hints, and its background, which fades out as the
-// next stage starts.
 static void M_EndStage(void)
 {
     const bool cleared = g_Session->run.stage_cleared;
@@ -302,8 +255,6 @@ static void M_EndStage(void)
         Stage_Remove();
     }
     Bomb_Remove();
-    // A cleared run keeps its recording for the replay save after the
-    // score entry.
     const SCENE_EVENT event = g_SceneStack->event;
     const bool to_score =
         event == SCENE_EVENT_GAME_CLEAR || event == SCENE_EVENT_ENTER_NAME;
@@ -315,8 +266,6 @@ static void M_EndStage(void)
     Anm_Remove(&m_DemoSign);
 }
 
-// Starts the run of the start event's payload, or after a cleared stage
-// the next stage of the run.
 static RESULT M_Begin(const SCENE from)
 {
     if (g_SceneStack->event != SCENE_EVENT_NEXT_STAGE) {
@@ -335,10 +284,6 @@ static RESULT M_Begin(const SCENE from)
     return started;
 }
 
-// Ends the stage, which a cleared one has moved on to the next stage
-// already, and shows the loading sprite for that stage. Stops the music,
-// but for a demo's: the title's music plays on, as the title does not
-// restart it.
 static void M_End(const SCENE to)
 {
     const bool cleared = g_SceneStack->event == SCENE_EVENT_NEXT_STAGE;
@@ -346,26 +291,15 @@ static void M_End(const SCENE to)
     M_EndStage();
     if (cleared) {
         Ascii_StartLoadingSprite(M_LOADING_SCRIPT, m_LoadingPos);
-        // The original ends the stage in a calc of its own, before the next
-        // stage's first, which runs what the stage keeps in their order:
-        // the sprites, the loading sprite among them, the replay, which
-        // plays or records one input, the background, the player, who
-        // moves, and the primary sprites (0x0041FF80, 0x00417C80); here
-        // both are one calc.
         Anm_UpdateSecondary();
         Replay_Step();
         Stage_Step();
         Player_Update();
         Anm_UpdatePrimary();
     }
-    // The original's game shows it on its way to the title too, whose
-    // calc runs it at once: the switch comes first in the calc there.
     if (to == SCENE_TITLE) {
         Ascii_StartLoadingSprite(M_LOADING_SCRIPT, m_CornerLoadingPos);
     }
-    // And before a retry, which the original also starts in a calc of
-    // its own after the one that ends the stage: the sprites run once
-    // more, the loading sprite's first step among them.
     if (g_SceneStack->event == SCENE_EVENT_RETRY) {
         Ascii_StartLoadingSprite(M_LOADING_SCRIPT, m_CornerLoadingPos);
         Anm_UpdateSecondary();

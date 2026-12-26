@@ -31,9 +31,7 @@ typedef union {
     float f;
 } ANM_ARG;
 
-// One parsed ANM script instruction. Jump targets are instruction indices
-// instead of byte offsets: args[0] of opcode 4, args[1] of opcode 5 and
-// args[2] of opcodes 28 to 39.
+// One parsed ANM script instruction.
 typedef struct {
     int16_t opcode;
     int16_t time;
@@ -41,9 +39,7 @@ typedef struct {
     ANM_ARG args[ANM_INSTR_ARG_COUNT];
 } ANM_INSTR;
 
-// Holds a script's instructions up to and including its end marker. As in
-// the original, VMs share them and write into them: a destination argument
-// that names no variable is written in place.
+// Holds a script's instructions up to and including its end marker.
 typedef struct {
     ANM_INSTR *instrs;
     int32_t count;
@@ -62,16 +58,14 @@ typedef struct {
 } ANM_FILE;
 
 // Loads the file at path into slot: a chain of version 4 ANMs, each with
-// its own texture, ANM_SLOT_TEXTURE(slot, n) for the nth. A failed load
-// leaves slot empty.
+// its own texture, ANM_SLOT_TEXTURE(slot, n) for the nth.
 RESULT Anm_Load(int32_t slot, const char *path);
 
 // Like Anm_Load, unless slot holds a file already: then keeps that file.
 RESULT Anm_LoadCached(int32_t slot, const char *path);
 
 // Marks the VMs that run the file in slot for removal, as Anm_RemoveFile,
-// and releases the file, its textures, sprites and scripts. The marked VMs
-// are not drawn, and the next update of their list removes them.
+// and releases the file, its textures, sprites and scripts.
 void Anm_Free(int32_t slot);
 
 // Returns the file in slot, or nullptr when slot is out of range or empty.

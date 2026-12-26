@@ -110,9 +110,8 @@ typedef struct ENEMY {
     int32_t main_script;
     int32_t facing_script; // the first of sprite 0's turning scripts
     int32_t facing; // -1 left, 0 still, 1 right
-    // The scripts that sprite 0 swaps to as a bomb starts and back to as it
-    // stops, while ENEMY_FLAG_COVERABLE is set. The swap also makes them
-    // the first of the turning scripts.
+    // The scripts that sprite 0 swaps to as a bomb starts and back to as
+    // it stops, while ENEMY_FLAG_COVERABLE is set.
     int32_t covered_script;
     int32_t uncovered_script;
     VEC2 visible_size; // sprite 0's, for leaving the play area
@@ -180,8 +179,7 @@ typedef struct {
 extern const ENEMY_POOL *const g_EnemyPool;
 
 // Loads the ECL files of stage (EnemyEcl_Load) and adds the update
-// element (priority 18), with no enemies. It adds no draw element: the
-// enemies' sprites draw in the layers of the ANM lists.
+// element (priority 18), with no enemies.
 RESULT EnemyPool_Register(int32_t stage);
 
 // Removes the element; its removal frees the enemies, their sprites and
@@ -193,18 +191,15 @@ void EnemyPool_Remove(void);
 void EnemyPool_Reset(void);
 
 // Spawns an enemy at the end of the list, running subroutine sub at the
-// rank bit of the difficulty, and runs its first frame at once: the update
-// that comes to it next skips it. Returns the enemy.
+// rank bit of the difficulty, and runs its first frame at once. Returns
+// the enemy.
 ENEMY *EnemyPool_Spawn(const ENEMY_SPAWN *spawn, int32_t sub);
 
-// Makes enemy, or nullptr for none, the boss at index. Boss 0 shows on the
-// interface.
+// Makes enemy, or nullptr for none, the boss at index.
 void EnemyPool_AssignBoss(int32_t index, ENEMY *enemy);
 
 // Kills every enemy with its death effect, but no sound or drops: each
-// leaves the list at its next update. Intangible, invincible and spared
-// enemies and bosses live on unless swept. Then counts a frame of the
-// pool's, as an update does.
+// leaves the list at its next update.
 void EnemyPool_KillAll(void);
 
 // Shows or hides sprite slot of enemy, and the children of its VM unless

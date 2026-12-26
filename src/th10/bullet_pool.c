@@ -39,30 +39,24 @@
 #define M_PLAY_BOTTOM 448.0f
 #define M_PLAY_WIDTH 384.0f
 #define M_PLAY_HEIGHT 448.0f
-// The play area test's top edge, above the area's own.
 #define M_LEAVE_TOP -64.0f
 
-// The bullet.anm scripts of each type, the first of its colors.
 static const int32_t m_FirstScript[BULLET_TYPE_COUNT] = {
     0,   64,  80,  96,  112, 128, 144, 160, 176, 192, 208, 224, 275, 283,
     291, 299, 307, 347, 373, 315, 323, 331, 339, 240, 48,  374, 243,
 };
 
-// The sides of each type's hitbox.
 static const float m_HitboxSize[BULLET_TYPE_COUNT] = {
     4.0f, 6.0f,  6.0f, 4.0f,  4.0f, 4.0f, 4.0f, 4.0f, 4.0f,
     0.0f, 4.0f,  6.0f, 10.0f, 8.0f, 8.0f, 8.0f, 8.0f, 28.0f,
     6.0f, 10.0f, 8.0f, 8.0f,  8.0f, 6.0f, 4.0f, 6.0f, 4.0f,
 };
 
-// The draw pass of each type.
 static const int32_t m_Layer[BULLET_TYPE_COUNT] = {
     5, 3, 3, 4, 4, 4, 3, 4, 4, 4, 4, 3, 1, 2,
     2, 2, 2, 0, 2, 2, 2, 1, 2, 3, 5, 2, 4,
 };
 
-// Picks each type's cancel script: by color from 17 on (0), from
-// m_CancelByColor (1), none (2), or 29 (3) or 19 (4).
 static const int32_t m_CancelKind[BULLET_TYPE_COUNT] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1,
     1, 1, 1, 2, 3, 1, 1, 1, 1, 0, 0, 4, 0,
@@ -122,8 +116,6 @@ static void M_SpawnEffect(const int32_t script, const VEC3 pos)
         Playfield_ToScreen(pos));
 }
 
-// Returns whether a box of width and height at pos is outside the play
-// area, whose top lies at top.
 static bool M_IsOutside(
     const VEC3 pos, const float width, const float height, const float top)
 {
@@ -179,14 +171,11 @@ static void M_FireChild(BULLET *const bullet, const BULLET_COMMAND *command)
     BulletPool_FirePattern(&shooter);
 }
 
-// Returns whether bullet is flying or spawning, which the clears act on.
 static bool M_IsCancellable(const BULLET *const bullet)
 {
     return bullet->state == BULLET_FLYING || bullet->state == BULLET_SPAWNING;
 }
 
-// Cancels bullet, unless it is not flying or spawning: in the play area
-// it plays its cancel script and fades, outside it is freed.
 static void M_Cancel(BULLET *const bullet)
 {
     if (!M_IsCancellable(bullet)) {
@@ -204,7 +193,6 @@ static void M_Cancel(BULLET *const bullet)
     FrameTimer_Reset(&bullet->timer);
 }
 
-// Starts the commands of bullet from next_command, as far as they go.
 static void M_RunCommands(BULLET *const bullet)
 {
     while (bullet->next_command < BULLET_COMMAND_COUNT) {
@@ -370,7 +358,6 @@ static void M_StepCurve(BULLET *const bullet, const float speed)
     FrameTimer_Tick(&bullet->curve.timer, speed);
 }
 
-// Runs the turn of flag, one of BULLET_FLAG_TURN*.
 static void M_StepTurn(BULLET *const bullet, const uint32_t flag, float speed)
 {
     FRAME_TIMER *const timer = &bullet->turn.timer;
@@ -532,7 +519,6 @@ static void M_TestPlayer(BULLET *const bullet)
     }
 }
 
-// Runs a frame of bullet. Returns false once it is to be freed.
 static bool M_Tick(BULLET *const bullet)
 {
     if (bullet->removed) {
@@ -681,8 +667,6 @@ void BulletPool_ResetShooter(BULLET_SHOOTER *const shooter)
         BULLET_FLAG_START_FAST | BULLET_FLAG_SPAWN_1 | BULLET_FLAG_SOUND;
 }
 
-// Returns the next free bullet from next_free on, or nullptr when the pool
-// is full.
 static BULLET *M_FindFree(void)
 {
     BULLET *bullet = m_Pool.next_free;
@@ -774,8 +758,6 @@ static int32_t M_CancelScript(const int16_t type, const int16_t color)
     }
 }
 
-// Fires the bullet of a cell of shooter. Returns false when the pool is
-// full.
 static bool M_FireCell(
     const BULLET_SHOOTER *const shooter, const int32_t column,
     const int32_t row, const float aim)
@@ -790,8 +772,7 @@ static bool M_FireCell(
         speed = shooter->speed1 - drop / shooter->rows;
     }
     const float angle = M_CellAngle(shooter, column, row, aim, &speed);
-    // The original keeps the countdown of the slot's last bullet, which
-    // the clears that spare countdown bullets then see.
+    // The original keeps the countdown of the slot's last bullet.
     const int32_t countdown = bullet->countdown;
     memset(bullet, 0, sizeof(*bullet));
     bullet->countdown = countdown;
@@ -868,8 +849,6 @@ void BulletPool_ClearAllButCountdown(void)
     }
 }
 
-// Cancels the bullets that touch a circle at pos of radius, dropping an
-// item for each in the play area with to_items.
 static void M_ClearCircle(
     const VEC3 pos, const float radius, const bool to_items,
     const bool spare_countdown)
@@ -915,8 +894,6 @@ void BulletPool_SetClearRect(const VEC3 center, const VEC3 size)
     m_Pool.clear_size = size;
 }
 
-// Frees the bullets whose boxes touch the clear rectangle, each with the
-// clear effect, and with items an ITEM_CANCEL.
 static void M_ClearRect(const bool items)
 {
     const VEC3 half = Vec3_Scale(m_Pool.clear_size, 0.5f);

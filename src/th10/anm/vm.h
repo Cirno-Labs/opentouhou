@@ -64,8 +64,7 @@ typedef enum {
     ANM_BLEND_REPLACE,
 } ANM_BLEND;
 
-// Picks the draw of a VM (draw.h). The projected modes go through the
-// camera that Anm_SetCamera set.
+// Picks the draw of a VM (draw.h).
 typedef enum {
     ANM_DRAW_MODE_UNROTATED = 0, // with rounded edges
     ANM_DRAW_MODE_ROTATED = 1, // as UNROTATED_NO_ROUND without z rotation
@@ -114,10 +113,9 @@ typedef struct {
     float unused_speed;
 } ANM_RING;
 
-// The stage camera as the stage published it last: variables 10016-10018
-// read its position and 10019-10021 its direction, VMs that follow the
-// scroll move by its scroll step every frame, and the faded draws measure
-// from its position.
+// Holds the stage camera as the stage published it last. ANM variables
+// 10016-10021 read it, VMs that follow the scroll move by its scroll step,
+// and the faded draws measure from its position.
 typedef struct {
     VEC3 position;
     VEC3 direction; // normalized
@@ -218,8 +216,7 @@ struct ANM_VM {
     ANM_VM_CALLBACK on_draw; // runs before each draw from a layer
     uint8_t font_width;
     uint8_t font_height;
-    // Identifies one presentation lifetime. Exclude it from simulation hashes
-    // and saves.
+    // Identifies one presentation lifetime.
     uint32_t presentation_generation;
 };
 
@@ -249,7 +246,6 @@ void Anm_SetStageView(const ANM_STAGE_VIEW *view);
 const ANM_STAGE_VIEW *Anm_GetStageView(void);
 
 // Renews the presentation identity after copying a VM or teleporting it.
-// Does not change animation state or consume random values.
 void Anm_RenewPresentation(ANM_VM *vm);
 
 // Sets vm up as new, keeping its pos_offset and layer: white, unscaled, shown
@@ -290,17 +286,15 @@ void Anm_StepInterp(
     ANM_INTERP_FLOAT *interp, int32_t count, float *out, float speed);
 
 // Returns how far an interpolator in mode is after elapsed of its end
-// frames, from 0 to 1, as the original's easing table: the elapsed
-// fraction for the modes that are no curve.
+// frames, from 0 to 1.
 float Anm_Ease(int32_t mode, float elapsed, float end);
 
 // Shows sprite of vm's file on vm. Changes nothing when the file is not
 // loaded or has no such sprite.
 void Anm_SetSprite(ANM_VM *vm, int32_t sprite);
 
-// Shows sprite of the file in slot on vm, which takes that file
-// (0x0043e5a0). Changes nothing when the file is not loaded or has no such
-// sprite.
+// Shows sprite of the file in slot on vm, which takes that file. Changes
+// nothing when the file is not loaded or has no such sprite.
 void Anm_SetSpriteFrom(ANM_VM *vm, int32_t slot, int32_t sprite);
 
 // Runs vm's script for one frame at GameTime_GetSpeed, unless paused is

@@ -11,7 +11,6 @@
 
 #include <math.h>
 
-// Operands above this set their component; the others leave it.
 #define M_UNSET -999999.0
 
 static bool M_IsSet(const float value)
@@ -29,7 +28,6 @@ static float M_Normalize(const float angle)
     return Angle_AddNormalizeWide(angle, 0.0f);
 }
 
-// Turns angle as the enemy's mirror image does, about the vertical.
 static float M_Mirror(const float angle)
 {
     return M_Normalize(MATH_HALF_PI - M_Normalize(angle - MATH_HALF_PI));
@@ -42,8 +40,6 @@ static VEC3 M_BossPos(void)
     return boss->final.pos;
 }
 
-// Moves the motion to x, y, operands 0 and 1, ends its orbit and moves
-// the enemy there at once.
 ECL_STEP EnemyEcl_MovePos(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -62,8 +58,6 @@ ECL_STEP EnemyEcl_MovePos(
     return ECL_STEP_NEXT;
 }
 
-// Sets the angle and speed of the motion, operands 0 and 1, the angle
-// mirrored about the vertical for a mirrored enemy, and ends its orbit.
 ECL_STEP EnemyEcl_MoveVel(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -106,8 +100,6 @@ ECL_STEP EnemyEcl_MoveToBoss(
     return ECL_STEP_NEXT;
 }
 
-// Moves the centre of the motion's orbit to operands 0 and 1. Then the
-// absolute motion of either opcode moves to boss 0.
 ECL_STEP EnemyEcl_MoveOrigin(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -125,9 +117,6 @@ ECL_STEP EnemyEcl_MoveOrigin(
     return ECL_STEP_NEXT;
 }
 
-// Eases the motion from where it is to x, y, operands 2 and 3, over
-// operand 0 frames along mode 1, an ANM_EASE, at z 0, and ends its orbit.
-// An unset operand keeps that coordinate.
 ECL_STEP EnemyEcl_MovePosTime(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -150,8 +139,6 @@ ECL_STEP EnemyEcl_MovePosTime(
     return ECL_STEP_NEXT;
 }
 
-// Starts the heading of the motion from its angle and speed to angle and
-// speed, so as to turn the short way, and ends its orbit.
 static void M_StartHeading(
     ENEMY *const enemy, const bool absolute, const int32_t end_time,
     const ANM_EASE mode, float from_angle, const float from_speed,
@@ -172,10 +159,6 @@ static void M_StartHeading(
     M_Motion(enemy, absolute)->orbit = false;
 }
 
-// Eases the angle and speed of the motion to operands 2 and 3 over operand
-// 0 frames along mode 1, the angle mirrored for a mirrored enemy. An unset
-// operand keeps that value. With ANM_EASE_ADD, the operands are the steps
-// added every frame instead, unset ones 0 and the angle not mirrored.
 ECL_STEP EnemyEcl_MoveVelTime(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -201,11 +184,6 @@ ECL_STEP EnemyEcl_MoveVelTime(
     return ECL_STEP_NEXT;
 }
 
-// Sets the motion off at speed operand 2, slowing to 0 over operand 0
-// frames along mode 1, at a random angle: away from the side of the bounds
-// (ecl SET_BOUNDS) that the enemy is in the outer quarter of, else towards
-// the player's side, and down or up out of the outer quarters of their
-// height.
 ECL_STEP EnemyEcl_MoveRandom(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -241,9 +219,6 @@ ECL_STEP EnemyEcl_MoveRandom(
     return ECL_STEP_NEXT;
 }
 
-// Sets the motion orbiting: its angle, its turn per frame, its radius and
-// the radius's step per frame, operands 0 to 3. An unset operand keeps that
-// value. The centre is where the motion is, unless it already orbits.
 ECL_STEP EnemyEcl_MoveCircle(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -272,10 +247,6 @@ ECL_STEP EnemyEcl_MoveCircle(
     return ECL_STEP_NEXT;
 }
 
-// Sets the motion orbiting around where it is, and eases its angle and
-// turn to operands 2 and 3, and its radius and the radius's step to
-// operands 4 and 5, over operand 0 frames along mode 1. An unset operand
-// keeps that value.
 ECL_STEP EnemyEcl_MoveCircleTime(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {

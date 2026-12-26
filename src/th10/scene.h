@@ -60,7 +60,6 @@ typedef enum : int32_t {
 } SCENE_EVENT_START_KIND;
 
 // Says how gameplay starts a run; the payload of SCENE_EVENT_START.
-// Numbers Extra after the six stages of the main game.
 #define SCENE_STAGE_EXTRA 7
 
 typedef struct {
@@ -73,7 +72,6 @@ typedef struct {
 extern const SCENE_FLOW g_SceneFlow;
 
 // Runs the init of every scene, starts the driver on g_SceneFlow and adds
-// the main element at calc priority 1, which shows the loading screen and,
-// once that is done, applies the driver's switches: first it leaves a
-// replay whose player is out of lives, or opens the game over for one.
+// the main element at calc priority 1, which shows the loading screen and
+// then applies the driver's switches.
 RESULT Scene_Register(void);

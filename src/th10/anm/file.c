@@ -15,7 +15,6 @@
 #define M_INSTR_HEADER_SIZE 8
 #define M_VERSION 4
 
-// The opcodes whose arguments the loader changes.
 typedef enum {
     M_OP_END = -1,
     M_OP_JUMP = 4,
@@ -24,7 +23,6 @@ typedef enum {
     M_OP_JUMP_GE_FLOAT = 39,
 } M_OP;
 
-// Entries a failed load did not reach stay empty.
 static ANM_FILE m_Files[ANM_FILE_COUNT];
 
 static int32_t M_JumpArg(const int16_t opcode)
@@ -41,8 +39,6 @@ static int32_t M_JumpArg(const int16_t opcode)
     return -1;
 }
 
-// Returns the instruction's size, or 0 when it is malformed. The end
-// marker's size field is unused.
 static size_t M_ReadInstr(READER *const reader, ANM_INSTR *const instr)
 {
     memset(instr, 0, sizeof(*instr));
@@ -107,8 +103,6 @@ static RESULT M_ParseScript(
     return result;
 }
 
-// Reads the ANM of reader as texture n of file, its sprites and scripts
-// from the counts *sprites and *scripts on, and advances both.
 static RESULT M_Parse(
     READER *const reader, ANM_FILE *const file, const int32_t n,
     int32_t *const sprites, int32_t *const scripts)
@@ -178,9 +172,6 @@ static RESULT M_Parse(
     return OK;
 }
 
-// Returns the offset of the next ANM of the chain after the one at base,
-// or 0 after the last, with its sprite and script counts added to sprites
-// and scripts.
 static RESULT M_Next(
     READER *const file, const size_t base, size_t *const next,
     int32_t *const sprites, int32_t *const scripts)
@@ -192,7 +183,6 @@ static RESULT M_Next(
     const int32_t offset = Reader_ReadI32(file);
     MUST(Reader_Result(file));
     FAIL_IF(sprite_count < 0 || script_count < 0, "bad header");
-    // Checked before the chain's tables are allocated from the counts.
     FAIL_IF(
         4 * (uint64_t)sprite_count + 8 * (uint64_t)script_count
             > Reader_Size(file) - base,

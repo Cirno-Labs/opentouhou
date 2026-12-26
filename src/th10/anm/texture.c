@@ -45,9 +45,6 @@ static void M_Quantize(IMAGE *const image, const ANM_TEXTURE_FORMAT format)
     Image_Quantize(image, M_Depth(format));
 }
 
-// Decodes the image at path into out. An image without pixels of its own
-// that are not opaque takes color_key, unless it is 0; own_alpha tells
-// which.
 static RESULT M_Decode(
     const char *const path, const uint32_t color_key, IMAGE *const out,
     bool *const own_alpha)
@@ -146,9 +143,6 @@ static RESULT M_ReadName(
     return OK;
 }
 
-// Creates texture slot at the ANM's width and height and reads the image
-// at reader into its top left corner: an image smaller than the texture
-// leaves the rest of it blank.
 static RESULT M_CreateTextureFromImage(
     const int32_t slot, READER *const reader, const ANM_TEXTURE_FORMAT format,
     const int32_t texture_width, const int32_t texture_height)
@@ -305,8 +299,6 @@ bool Anm_HasScreenCopy(void)
     return m_PendingCopy.slot >= 0;
 }
 
-// Scales source to width x height as D3DX's point filter does: each pixel
-// takes the source pixel at its scaled top left corner.
 static IMAGE M_PointResize(
     const IMAGE *const source, const int32_t width, const int32_t height)
 {

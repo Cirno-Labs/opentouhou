@@ -25,14 +25,11 @@
 #define M_COMMENT_FILE "musiccmt.txt"
 #define M_TITLE_MUSIC "bgm/th10_02.wav"
 
-// title.anm's scripts: the room's frame and its backdrop, the arrows beside
-// the title menu, the first tune row and the title logo.
 #define M_FRAME_SCRIPT 95
 #define M_BACKDROP_SCRIPT 103
 #define M_LEFT_SCRIPT 0x5a
 #define M_RIGHT_SCRIPT 0x5b
 #define M_FIRST_ROW_SCRIPT 173
-// ascii.anm's script under the frame, and text.anm's first comment row.
 #define M_ASCII_FRAME_SCRIPT 8
 #define M_FIRST_COMMENT_SCRIPT 39
 
@@ -56,7 +53,6 @@
 #define M_ROW_Y 96.0f
 #define M_ROW_HEIGHT 20.0f
 #define M_SELECTED_SHIFT 4.0f
-// A row closer than this to its place slides there; a farther one jumps.
 #define M_SLIDE_DISTANCE 40.0f
 
 typedef enum {
@@ -66,7 +62,6 @@ typedef enum {
     M_PHASE_LEAVE = 3,
 } M_PHASE;
 
-// Holds a tune as the file stores it, in CP932.
 typedef struct {
     uint8_t path[MUSIC_ROOM_PATH_SIZE];
     uint8_t title[MUSIC_ROOM_ROW_BYTES];
@@ -85,15 +80,12 @@ typedef struct {
     int32_t list_top; // the tune of the first row shown
     int32_t shown_tune; // the tune whose comment shows
     int32_t comment_row; // the next comment row to show
-    // The tune at the cursor is not heard yet and shows the warning, so
-    // the next confirm plays it.
     bool warned;
     ANM_ID ascii_frame;
     ANM_ID rows[MUSIC_ROOM_TUNE_COUNT];
     ANM_ID comment[MUSIC_ROOM_COMMENT_ROWS];
 } M_ROOM;
 
-// The rows of the warning for a tune not heard yet; -1 marks a blank row.
 static const int32_t m_WarningRows[MUSIC_ROOM_COMMENT_ROWS] = {
     -1,
     STRING_MUSIC_ROOM_UNHEARD_1,
@@ -120,8 +112,6 @@ static void M_SkipBreaks(M_TEXT *const text)
     }
 }
 
-// Copies the line into out, cut to size - 1 bytes, and skips the breaks
-// after it. Leaves out as it is when the data ends before a break.
 static void M_ExtractLine(
     M_TEXT *const text, uint8_t *const out, const size_t size)
 {
@@ -181,10 +171,6 @@ static void M_Convert(const M_RAW_TUNE *const raw, MUSIC_ROOM_TUNE *const out)
     }
 }
 
-// Places the row of tune at pos and moves pos down a row. The row shows
-// among the ten from the list top, and at the cursor it is lit and 4
-// pixels to the left. It moves to its place over 4 calcs, or with jump set
-// jumps there from far away.
 static void M_PlaceRow(const int32_t tune, VEC3 *const pos, const bool jump)
 {
     ANM_VM *const vm = Anm_Find(m_Room.rows[tune]);
@@ -227,7 +213,6 @@ static void M_ShowRowText(const int32_t tune)
     Result_Log(result, LOG_LEVEL_WARNING);
 }
 
-// Shows the next comment row of the tune chosen last, every other calc.
 static void M_ShowCommentRow(void)
 {
     const int32_t row = m_Room.comment_row;
@@ -273,8 +258,6 @@ static bool M_Load(void)
     return Result_Log(result, LOG_LEVEL_WARNING);
 }
 
-// Opens the room and loads its tunes. Returns false when musiccmt.txt
-// does not load.
 static bool M_Open(void)
 {
     Menu_SetCount(6);
@@ -303,8 +286,6 @@ static bool M_Open(void)
     return true;
 }
 
-// Adds the rows of two more tunes, each sliding in from where its script
-// starts it.
 static void M_AddRows(void)
 {
     const int32_t calc = g_Menu->timer.current;
@@ -323,8 +304,6 @@ static void M_AddRows(void)
     }
 }
 
-// Keeps the cursor among the ten rows shown and moves every row to its
-// place.
 static void M_Scroll(void)
 {
     const int32_t selection = g_Menu->cursor.selection;
@@ -340,9 +319,6 @@ static void M_Scroll(void)
     }
 }
 
-// Hides the comment and shows the tune at the cursor's from its first row.
-// Plays the tune when it was heard or warned about, and otherwise stops the
-// music and warns.
 static void M_Choose(void)
 {
     for (int32_t row = 0; row < MUSIC_ROOM_COMMENT_ROWS; row++) {
@@ -391,7 +367,6 @@ static void M_Browse(void)
     }
 }
 
-// Returns to the title menu with the title music.
 static void M_Close(void)
 {
     Menu_Release(M_BACKDROP_SCRIPT);

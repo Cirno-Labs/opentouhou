@@ -38,21 +38,15 @@
 #define M_RESET_ANM_SLOTS 4 // of the listed files, as the original retires
 #define M_HIT_SOUND_FRAMES 4
 #define M_HIT_FLASH_COLOR 0xff0000ffu // sprite 0's color2 on a hit
-// Divides the damage of shots while the player is dying or respawning.
 #define M_WEAK_SHOT_DIVISOR 5
-// Divides the damage that a boss takes during a spell card, to at least 1.
 #define M_SPELL_CARD_DIVISOR 5
-// Sound a boss's hit while the life above its next interrupt is below
-// these, out of a spell card and in one.
 #define M_BOSS_HIT_LIFE 900
 #define M_SPELL_CARD_HIT_LIFE 300
 #define M_SECONDS_MAX 99 // that the boss's timer shows
 #define M_TIME_OUT_FAITH 3000 // taken when an interrupt runs on the timer
-// The death effect of an enemy that is no fairy, a bullet.anm script.
 #define M_DEATH_SCRIPT 0x167
 #define M_FAIRY_FILE 1 // the ecl/file.h file of the fairies' sprites
 
-// The steps from the first turning script to the one of each turn.
 enum {
     M_TURN_FROM_LEFT_TO_STILL = 3,
     M_TURN_TO_LEFT = 1,
@@ -60,7 +54,6 @@ enum {
     M_TURN_FROM_RIGHT_TO_STILL = 4,
 };
 
-// Picks the death effect of a fairy by the script of its main sprite.
 typedef struct {
     int32_t main_scripts[3];
     int32_t death_script;
@@ -84,7 +77,6 @@ static void M_SnapToHundredths(VEC3 *const pos)
     pos->y = floorf(pos->y * 100.0f) * 0.01f;
 }
 
-// Sets the velocity from the angle and speed, or turns the orbit.
 static void M_Steer(ENEMY_MOTION *const motion)
 {
     if (!motion->orbit) {
@@ -98,8 +90,6 @@ static void M_Steer(ENEMY_MOTION *const motion)
     motion->angle = Angle_AddNormalizeWide(motion->speed, motion->angle);
 }
 
-// Steps the heading and the orbit of motion, then sets its velocity from
-// the path or steers it.
 static void M_Move(
     ENEMY_MOTION *const motion, ANM_INTERP_FLOAT *const heading,
     ANM_INTERP_FLOAT *const orbit, ANM_INTERP_FLOAT *const path,
@@ -138,7 +128,6 @@ static void M_Advance(ENEMY_MOTION *const motion)
     M_SnapToHundredths(&motion->pos);
 }
 
-// Keeps final within the limit box, and abs where that puts it.
 static void M_Limit(ENEMY *const enemy)
 {
     VEC3 *const pos = &enemy->final.pos;
@@ -179,7 +168,6 @@ static int32_t M_TurnStep(const int32_t from, const int32_t to)
     }
 }
 
-// Starts the turning script of sprite 0 when the movement turns.
 static void M_Face(ENEMY *const enemy)
 {
     int32_t facing = 0;
@@ -194,14 +182,12 @@ static void M_Face(ENEMY *const enemy)
     const int32_t step = M_TurnStep(enemy->facing, facing);
     enemy->facing = facing;
     ANM_VM *const vm = Anm_Find(enemy->sprites[0]);
-    // The original (0x0040dc80) forgets a sprite 0 that is gone here too.
+    // The original forgets a sprite 0 that is gone here too.
     if (vm != nullptr) {
         Anm_ChangeScript(vm, vm->file, enemy->facing_script + step);
     }
 }
 
-// Puts the following sprites, and the children of those that are no
-// child, at the enemy, in screen pixels unless it is unscrolled.
 static void M_MoveSprites(ENEMY *const enemy)
 {
     VEC3 pos = enemy->final.pos;
@@ -217,8 +203,6 @@ static void M_MoveSprites(ENEMY *const enemy)
     }
 }
 
-// Starts script of the ANM slot at pos, behind the other VMs of the
-// primary list.
 static void M_SpawnEffect(
     const int32_t slot, const int32_t script, const VEC3 pos)
 {
@@ -226,7 +210,6 @@ static void M_SpawnEffect(
         ANM_SPAWN_PRIMARY_BACK, slot, script, 0, Playfield_ToScreen(pos));
 }
 
-// Returns 32 random bits: the second of two draws, in both halves.
 static uint32_t M_RandomDoubledU16(void)
 {
     Random_U16();
@@ -234,9 +217,6 @@ static uint32_t M_RandomDoubledU16(void)
     return (word << 16) | word;
 }
 
-// Scatters the counted drops around pos, each on the ellipse of spread at
-// half to all of its size, turning about a quarter turn from one to the
-// next, and clears the counts.
 static void M_ScatterDrops(ENEMY_DROPS *const drops, const VEC3 pos)
 {
     float angle = Random_F32Signed() * MATH_PI;
@@ -269,8 +249,6 @@ static void M_ScatterDrops(ENEMY_DROPS *const drops, const VEC3 pos)
     memset(drops->counts, 0, sizeof(drops->counts));
 }
 
-// Plays the death of enemy: its sound and effect, and its drops; the faith
-// gauge holds a while.
 static void M_Die(ENEMY *const enemy)
 {
     const VEC3 pos = enemy->final.pos;
@@ -285,12 +263,6 @@ static void M_Die(ENEMY *const enemy)
     Session_HoldFaith(M_DEATH_FAITH_HOLD, GameTime_GetSpeed());
 }
 
-// Returns the subroutine of the interrupt that is due, or -1 for none: the
-// first bound one once the life has fallen to its life, or else the first
-// bound one with a time once the timer has reached it, which shows the
-// seconds left until then. A due interrupt sets the life to its own and
-// restarts the timer; one due on the timer takes faith and marks the enemy
-// timed out.
 static int32_t M_DueInterrupt(ENEMY *const enemy)
 {
     for (int32_t i = 0; i < ENEMY_INTERRUPT_COUNT; i++) {
@@ -329,8 +301,6 @@ static int32_t M_DueInterrupt(ENEMY *const enemy)
     return -1;
 }
 
-// Starts the script of enemy over at the subroutine of the interrupt that
-// is due, if any, without its children. Returns whether one was due.
 static bool M_Interrupt(ENEMY *const enemy)
 {
     const int32_t sub = M_DueInterrupt(enemy);
@@ -342,9 +312,6 @@ static bool M_Interrupt(ENEMY *const enemy)
     return true;
 }
 
-// Takes the damage of the player's shots on the hitbox; an interrupt that
-// the damage makes due runs at once. Returns false when the enemy dies of
-// it or its script ends.
 static bool M_TakeShots(ENEMY *const enemy)
 {
     const VEC3 size = { enemy->hit_size.x, enemy->hit_size.y, 0.0f };
@@ -378,8 +345,6 @@ static bool M_TakeShots(ENEMY *const enemy)
     return true;
 }
 
-// Marks enemy lost to the homing shots while its flags keep it from them,
-// and makes it their target when they have none.
 static void M_OfferTarget(ENEMY *const enemy)
 {
     const uint32_t untargeted = ENEMY_FLAG_NO_HIT | ENEMY_FLAG_INTANGIBLE
@@ -390,9 +355,6 @@ static void M_OfferTarget(ENEMY *const enemy)
     }
 }
 
-// Returns whether a hit on enemy sounds that its next interrupt is near:
-// a boss below M_BOSS_HIT_LIFE above it, or M_SPELL_CARD_HIT_LIFE in a
-// spell card whose bonus is not frozen.
 static bool M_IsNearInterrupt(const ENEMY *const enemy)
 {
     if (!(enemy->flags & ENEMY_FLAG_BOSS)) {
@@ -405,12 +367,10 @@ static bool M_IsNearInterrupt(const ENEMY *const enemy)
         && enemy->life_to_interrupt < M_SPELL_CARD_HIT_LIFE;
 }
 
-// Sounds a hit and flashes sprite 0 in M_HIT_FLASH_COLOR for a frame, at
-// most once every M_HIT_SOUND_FRAMES frames.
 static void M_FlashHit(ENEMY *const enemy)
 {
     ANM_VM *const vm = Anm_Find(enemy->sprites[0]);
-    // The original (0x0040dc80) forgets a sprite 0 that is gone here too.
+    // The original forgets a sprite 0 that is gone here too.
     if (vm == nullptr) {
         enemy->sprites[0] = 0;
     }
@@ -433,9 +393,6 @@ static void M_FlashHit(ENEMY *const enemy)
     }
 }
 
-// Puts sprite 0 on its covered script, and keeps the player's shots off the
-// enemy, while a bomb runs; puts it back on the script it had once the bomb
-// stops.
 static void M_Cover(ENEMY *const enemy)
 {
     const uint32_t covered = ENEMY_FLAG_COVERED | ENEMY_FLAG_NO_HIT;
@@ -451,16 +408,12 @@ static void M_Cover(ENEMY *const enemy)
     }
     enemy->facing_script = script;
     ANM_VM *const vm = Anm_Find(enemy->sprites[0]);
-    // The original (0x0040dc80) forgets a sprite 0 that is gone here too.
+    // The original forgets a sprite 0 that is gone here too.
     if (vm != nullptr) {
         Anm_ChangeScript(vm, vm->file, script);
     }
 }
 
-// Runs a frame of enemy, unless it has run this frame: it moves, runs its
-// script, takes the player's shots and touches the player. Returns false
-// when the enemy leaves: its script ended, it died, or it left the play
-// area after it had been in it.
 static bool M_Tick(ENEMY *const enemy)
 {
     if (enemy->flags & ENEMY_FLAG_TICKED) {
@@ -535,8 +488,6 @@ static bool M_Tick(ENEMY *const enemy)
     return true;
 }
 
-// Puts enemy in boss slot index, or empties the slot for nullptr. Boss 0
-// shows on the interface.
 static void M_AssignBoss(const int32_t index, ENEMY *const enemy)
 {
     m_Pool.bosses[index] = enemy;
@@ -578,8 +529,6 @@ static void M_Unlink(ENEMY *const enemy, ENEMY *const before)
     m_Pool.count--;
 }
 
-// Shows the life of boss 0 on the interface, and its marker while it can
-// be hit.
 static void M_UpdateBoss(void)
 {
     const ENEMY *const boss = m_Pool.bosses[0];
@@ -630,9 +579,6 @@ static void M_Deleted(void *const arg)
     EnemyEcl_Free();
 }
 
-// Sets the death that the first frame of enemy leads to: a boss drops the
-// boss power items, the sound alternates with each spawn, and a fairy's
-// effect has the color of its sprite.
 static void M_SetDeath(ENEMY *const enemy)
 {
     if (enemy->flags & ENEMY_FLAG_BOSS) {

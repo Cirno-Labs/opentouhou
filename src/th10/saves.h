@@ -11,8 +11,7 @@
 #include <stdint.h>
 
 // Keeps scoreth10.dat and the numbered replays in memory, so a tick never
-// opens a file, and reads and writes scoreth10.dat's format. Files go
-// through Host_GetUserFiles, after the tick that saved or asked for them.
+// opens a file, and reads and writes scoreth10.dat's format.
 
 // Counts the records of scoreth10.dat: one per shot, character *
 // SHOT_TYPE_COUNT + shot type, then one for every shot together.
@@ -115,10 +114,7 @@ typedef struct {
     SCORE_SETTINGS settings;
 } SCORE_FILE;
 
-// Reads scoreth10.dat and the numbered replays into memory. A missing
-// file counts as empty, as does an invalid replay. The original also reads
-// up to 25 files that match replay/th10_ud????.rpy, which its menu never
-// shows; they are not read.
+// Reads scoreth10.dat and the numbered replays into memory.
 void Saves_Load(void);
 
 // Writes the files that the simulation saved since the last call. Reports
@@ -129,9 +125,7 @@ RESULT Saves_Write(void);
 // Releases the files in memory and drops the saves not written.
 void Saves_Free(void);
 
-// Asks for a scan of the numbered replays after the tick; the replay menu
-// asks as it opens, as the original reads them then, and th10/main.c runs
-// the scan after that tick.
+// Asks for a scan of the numbered replays after the tick.
 void Saves_RequestReplayScan(void);
 
 // Reads the numbered replays again when a tick asked for it.
@@ -144,18 +138,14 @@ const SAVED_REPLAY *Saves_GetSlot(int32_t slot);
 // of SCENE_EVENT_START_ARGS takes it. Mem_Free releases it.
 char *Saves_GetSlotPath(int32_t slot);
 
-// Replaces the replay at path, as the replay path of SCENE_EVENT_START_ARGS
-// names it, with the size bytes of data, and takes data, a block from
-// g_HeapAllocator. Playback and the replay menu read the new bytes at
-// once, also in a numbered slot that was empty. Only a path in replay/ is
-// written to Host_GetUserFiles.
+// Replaces the replay at path, as the replay path of
+// SCENE_EVENT_START_ARGS names it, with the size bytes of data, and takes
+// data, a block from g_HeapAllocator.
 void Saves_PutReplayFile(const char *path, uint8_t *data, size_t size);
 
-// Fills records and settings with the defaults of a new file
-// (Saves_ResetScoreFile) and draws the random words of settings from the
-// gameplay RNG, then reads scoreth10.dat, as the simulation last saved it
-// or as it was read, over them as Saves_ReadScoreFile does. Keeps the
-// flags of its header for Saves_PutScoreRecords. Logs a failure to read.
+// Fills records and settings with the defaults of a new file, then reads
+// scoreth10.dat over them as Saves_ReadScoreFile does. Keeps the flags of
+// its header for Saves_PutScoreRecords. Logs a failure to read.
 void Saves_LoadScoreRecords(
     SCORE_RECORD records[SCORE_SHOT_SLOT_COUNT], SCORE_SETTINGS *settings);
 
@@ -166,10 +156,9 @@ void Saves_PutScoreRecords(
     const SCORE_RECORD records[SCORE_SHOT_SLOT_COUNT],
     const SCORE_SETTINGS *settings);
 
-// Fills file with the defaults of a new file: in each record, the ten
-// high scores of each difficulty, "--------" on stage 1 from 1,000,000
-// down to 100,000, and each spell card's index and difficulty; a blank
-// last name and random words of 0.
+// Fills file with the defaults of a new file: the default high scores,
+// each spell card's index and difficulty, a blank last name and random
+// words of 0.
 void Saves_ResetScoreFile(SCORE_FILE *file);
 
 // Returns the number of spell cards of difficulty.
@@ -178,12 +167,11 @@ int32_t Saves_CountSpellCards(int32_t difficulty);
 // Returns the difficulty of spell card card, from 0.
 int32_t Saves_GetSpellCardDifficulty(int32_t card);
 
-// Reads a score file into file: removes the cipher of stg/crypt, unpacks
-// the records with LZSS and copies each record whose version, checksum and
-// size are right over the one of file. Reports failure, and sets the
-// flags to those of a new file, when the magic or the version does not
-// match, when a record has an unknown tag or when one reaches past the
-// data. The records copied before the failure stay, as in the original.
+// Reads a score file into file, over the records it already holds.
+// Reports failure, and sets the flags to those of a new file, when the
+// magic or the version does not match, when a record has an unknown tag
+// or when one reaches past the data. The records copied before the
+// failure stay.
 RESULT Saves_ReadScoreFile(READER *reader, SCORE_FILE *file);
 
 // Writes file as the original saves it: the header, then each record with

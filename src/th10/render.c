@@ -18,9 +18,6 @@
 #define M_FAR 1800.0f
 #define M_DEFAULT_FOV MATH_PI_RATIO(1, 6)
 
-// A draw element of the ANM layers: the layer that it draws, the stage
-// that it selects first, or -1 to draw through the one selected last, and
-// whether it drops the shake first.
 typedef struct {
     int16_t priority;
     int32_t layer;
@@ -28,7 +25,6 @@ typedef struct {
     bool unshaken;
 } M_LAYER_DRAW;
 
-// Layers 17 and 18 are drawn by the modules that use them.
 static const M_LAYER_DRAW m_LayerDraws[] = {
     { 9, 0, -1, false },
     { 11, 1, -1, false },
@@ -196,8 +192,6 @@ static CHAIN_STATUS M_DrawLayer(void *const arg)
 {
     const M_LAYER_DRAW *const layer = arg;
     if (layer->unshaken) {
-        // The original clears the shake and the sprites' origin, so that
-        // this layer and the rest of the frame stand still.
         m_State.shake = (VEC2) {};
         m_State.cameras[RENDER_STAGE_PLAY_AREA].origin = (VEC2) {};
         Render_Select(m_State.selected);

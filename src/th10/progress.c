@@ -6,7 +6,6 @@
 
 #include <string.h>
 
-// The counts at which a record's plays and played calcs stop.
 #define M_PLAY_COUNT_MAX 99999
 #define M_PLAY_FRAMES_MAX 215999999
 #define M_SPELL_COUNT_MAX 99999
@@ -16,8 +15,6 @@ static bool m_Loaded;
 
 const PROGRESS *const g_Progress = &m_Progress;
 
-// Returns the history of spell card card in the record of character and
-// shot type, or with all set in the record of all shots.
 static SPELL_CARD_HISTORY *M_GetSpellCard(
     const int32_t character, const int32_t shot_type, const int32_t card,
     const bool all)

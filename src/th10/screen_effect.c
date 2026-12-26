@@ -53,8 +53,6 @@ static void M_Deleted(void *const arg)
     Mem_Free(effect);
 }
 
-// Fills the effect's area with color, its alpha bits or'd with the
-// effect's alpha.
 static void M_Fill(const M_EFFECT *const effect, const uint32_t color)
 {
     const GFX_RECT rect = effect->area == M_AREA_PLAY
@@ -70,7 +68,6 @@ static CHAIN_STATUS M_Draw(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Draws a flash, whose color holds its start alpha, without that alpha.
 static CHAIN_STATUS M_DrawFlash(void *const arg)
 {
     const M_EFFECT *const effect = arg;
@@ -159,7 +156,6 @@ static CHAIN_STATUS M_Dim(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Returns amount, -amount or 0, as pick modulo 3 says.
 static float M_ShakeAxis(const float amount, const uint32_t pick)
 {
     switch (pick % 3) {
@@ -172,8 +168,6 @@ static float M_ShakeAxis(const float amount, const uint32_t pick)
     }
 }
 
-// Returns the pick of the linear shake: two values of the game's
-// generator, the second in both halves.
 static uint32_t M_LinearPick(void)
 {
     Random_U16();
@@ -201,8 +195,6 @@ static CHAIN_STATUS M_Shake(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Tells whether a game runs and is not paused. th10 has no game scene, so
-// none ever runs.
 static bool M_GameRuns(void)
 {
     return false;
@@ -241,8 +233,6 @@ static CHAIN_STATUS M_ShakeRamp(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Starts an effect that runs update and, unless draw_priority is negative,
-// draw.
 static void M_StartDrawn(
     CHAIN_STATUS (*const update)(void *), CHAIN_STATUS (*const draw)(void *),
     const int16_t draw_priority, const M_EFFECT *const setup)

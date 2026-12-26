@@ -4,8 +4,7 @@
 #include "core/base/result.h"
 
 // Mounts th10's data files into Host_GetFiles: th10.dat above the data
-// directory. The host mounts the mods above them. Callers open files with
-// Vfs_Open on Host_GetFiles, VFS_STREAM for thbgm.dat.
+// directory.
 
 // Describes th10.dat: THA1 with th10's keys.
 extern const ARCHIVE_FORMAT g_DataFormat;

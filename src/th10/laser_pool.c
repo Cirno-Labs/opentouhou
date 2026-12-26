@@ -45,8 +45,6 @@
 #define M_BOUNCES                                                              \
     (BULLET_FLAG_BOUNCE_ALL | BULLET_FLAG_BOUNCE | BULLET_FLAG_BOUNCE_SIDES)
 
-// The bullet.anm scripts of each type, the first of its colors, as
-// bullet_pool's.
 static const int32_t m_FirstScript[] = {
     0,   64,  80,  96,  112, 128, 144, 160, 176, 192, 208, 224, 275, 283,
     291, 299, 307, 347, 373, 315, 323, 331, 339, 240, 48,  374, 243,
@@ -71,9 +69,6 @@ static bool M_IsOutside(const VEC3 pos, const float margin_x, float margin_y)
         || pos.y + margin_y <= M_PLAY_TOP || pos.y - margin_y >= M_PLAY_BOTTOM;
 }
 
-// Starts script on vm and runs its first frame, drawn turned, with
-// additive blending with additive. A beam sprite stands on its bottom edge,
-// centered across.
 static void M_StartSprite(
     ANM_VM *const vm, const int32_t script, const bool additive,
     const bool beam)
@@ -107,7 +102,6 @@ static void M_Unlink(LASER *const laser)
     Mem_Free(laser);
 }
 
-// Spawns script of bullet.anm at pos in the play area.
 static void M_SpawnEffect(const int32_t script, const VEC3 pos)
 {
     Anm_SpawnAt(
@@ -115,8 +109,6 @@ static void M_SpawnEffect(const int32_t script, const VEC3 pos)
         Playfield_ToScreen(pos));
 }
 
-// Holds the area of a cut: a rectangle from low to high, or a circle at
-// center of radius_squared.
 typedef struct {
     bool circle;
     VEC3 low;
@@ -145,8 +137,6 @@ static bool M_CutCovers(const M_CUT *const cut, const VEC3 point)
         && !(point.y < cut->low.y) && !(point.y > cut->high.y);
 }
 
-// Returns whether a piece starts at done of a laser length long; a line
-// laser's last piece may end at its end.
 static bool M_HasPiece(const bool line, const float done, const float length)
 {
     if (line) {
@@ -155,9 +145,6 @@ static bool M_HasPiece(const bool line, const float done, const float length)
     return done + M_CANCEL_STEP / 2.0f < length;
 }
 
-// Marks in cut_pieces the pieces of laser that cut covers, laying their
-// cancel sprites and items. Sets *count to the pieces tested and *step to
-// the step from one to the next, and returns how many were cut.
 static int32_t M_MarkPieces(
     const LASER *const laser, const M_CUT *const cut, const bool items,
     bool cut_pieces[M_CUT_PIECE_COUNT], int32_t *const count, VEC3 *const step)
@@ -190,8 +177,6 @@ static int32_t M_MarkPieces(
     return hits;
 }
 
-// Returns the end of the run of pieces from *cursor whose cut is cut,
-// and moves *cursor there.
 static int32_t M_SkipRun(
     const bool cut_pieces[M_CUT_PIECE_COUNT], const int32_t count,
     int32_t *const cursor, const bool cut)
@@ -204,9 +189,6 @@ static int32_t M_SkipRun(
     return run;
 }
 
-// Spawns the uncut runs from cursor on as line lasers: from spawn, or
-// with spawn nullptr as a beam's pieces at speed 8 that fly as far as the
-// beam would have reached.
 static void M_SpawnPieces(
     const LASER *const laser, const LASER_SPAWN *const spawn,
     const bool cut_pieces[M_CUT_PIECE_COUNT], const int32_t count,
@@ -242,16 +224,13 @@ static void M_SpawnPieces(
     }
 }
 
-// Sets a cut laser's max_length and its spawn's, for its bounces,
-// together: the original keeps one value for both.
+// The original keeps one max_length for a cut laser and its spawn.
 static void M_SetCutMaxLength(LASER *const laser, const float max_length)
 {
     laser->max_length = max_length;
     laser->spawn.max_length = max_length;
 }
 
-// Cuts a line laser: it keeps its first whole run, with max_length short
-// by what was cut off, and spawns the others.
 static int32_t M_CutLine(
     LASER *const laser, const M_CUT *const cut, const bool items)
 {
@@ -297,8 +276,6 @@ static int32_t M_CutLine(
     return hits;
 }
 
-// Cuts a beam: it keeps its first run unless that is cut, and the others
-// fly off as line lasers.
 static int32_t M_CutBeam(
     LASER *const laser, const M_CUT *const cut, const bool items)
 {
@@ -335,9 +312,6 @@ static int32_t M_CutLaser(
     return M_CutBeam(laser, cut, items);
 }
 
-// Tests the player against the band of laser from a tenth of its length,
-// 0.8 of its length long and hit_width wide. A hit cuts the laser where
-// the player is; a graze shows and sounds every 5 frames of its timer.
 static void M_TestPlayer(LASER *const laser, const float hit_width)
 {
     const VEC3 start =
@@ -356,7 +330,6 @@ static void M_TestPlayer(LASER *const laser, const float hit_width)
     }
 }
 
-// Stretches the sprite over the laser and runs both sprites a frame.
 static void M_StepSprites(LASER *const laser)
 {
     ANM_VM *const vm = &laser->sprite;
@@ -381,7 +354,6 @@ static float M_AngleTo(const VEC3 from, const VEC3 to)
     return X87_Atan2(dy, dx);
 }
 
-// Plays the commands' sound as a behavior after the first command starts.
 static void M_PlayStartSound(const int32_t index)
 {
     if (index != 0) {
@@ -389,8 +361,6 @@ static void M_PlayStartSound(const int32_t index)
     }
 }
 
-// Starts the commands of a line laser from next_command, as far as they
-// go.
 static void M_RunCommands(LASER *const laser)
 {
     while (laser->next_command < BULLET_COMMAND_COUNT) {
@@ -527,7 +497,6 @@ static void M_StepTurn(LASER *const laser, const float speed)
     FrameTimer_Tick(timer, speed);
 }
 
-// Spawns the bounce of laser from head along angle.
 static void M_SpawnBounce(
     LASER *const laser, const VEC3 head, const float angle)
 {
@@ -563,7 +532,6 @@ static void M_StepBounce(LASER *const laser)
     laser->running &= ~(uint32_t)M_BOUNCES;
 }
 
-// Runs the behaviors of a line laser.
 static void M_StepBehaviors(LASER *const laser, const float speed)
 {
     if (laser->running & BULLET_FLAG_ACCELERATE) {
@@ -584,7 +552,6 @@ static void M_StepBehaviors(LASER *const laser, const float speed)
     }
 }
 
-// Runs a frame of a line laser. Returns false once it is to be freed.
 static bool M_TickLine(LASER *const laser, const float speed)
 {
     M_RunCommands(laser);
@@ -623,7 +590,6 @@ static bool M_TickLine(LASER *const laser, const float speed)
     return true;
 }
 
-// Moves a beam on to its next state once its timer reaches frames.
 static bool M_BeamDone(LASER *const laser, const int32_t frames)
 {
     if (laser->timer.current < frames) {
@@ -633,7 +599,6 @@ static bool M_BeamDone(LASER *const laser, const int32_t frames)
     return true;
 }
 
-// Runs a frame of a beam. Returns false once it is to be freed.
 static bool M_TickBeam(LASER *const laser, const float speed)
 {
     if (laser->length < laser->max_length) {
@@ -817,7 +782,6 @@ int32_t LaserPool_Spawn(const LASER_SPAWN *const spawn)
         laser->velocity = M_Polar(laser->angle, laser->speed);
     } else {
         laser->state = LASER_WAITING;
-        // A beam grows 8 a frame and starts 2 wide; scripts change both.
         laser->speed = 8.0f;
         laser->width = 2.0f;
         laser->velocity = spawn->velocity;
@@ -841,9 +805,6 @@ LASER *LaserPool_Find(const int32_t id)
     return nullptr;
 }
 
-// Cancels laser: lays cancel sprites every 12 along it, a beam's only in
-// the play area, each dropping an item there with items, and removes it.
-// Returns how many it laid.
 static int32_t M_Cancel(LASER *const laser, const bool items)
 {
     const VEC3 half = M_Polar(laser->angle, M_CANCEL_STEP / 2.0f);
@@ -875,8 +836,6 @@ static int32_t M_Cancel(LASER *const laser, const bool items)
     return count;
 }
 
-// Cancels the laser of id, if there is one. Returns how many cancel
-// sprites it laid.
 static int32_t M_CancelId(const int32_t id, const bool items)
 {
     LASER *const laser = LaserPool_Find(id);
@@ -902,9 +861,6 @@ void LaserPool_FreeAll(void)
     }
 }
 
-// Returns whether laser is not removed, which the original's cancels and
-// cuts of every laser skip: a laser that a cancel removed, but not one
-// that a cut or LaserPool_FreeAll left fading.
 static bool M_IsLive(const LASER *const laser)
 {
     return laser->state != LASER_REMOVED;

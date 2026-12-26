@@ -44,8 +44,6 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_OPEN_REPLAYS, .push = SCENE_REPLAYS },
         { .on = SCENE_EVENT_OPEN_SCORES, .push = SCENE_SCORES },
         { .on = SCENE_EVENT_OPEN_REPLAY_SAVE, .push = SCENE_REPLAY_SAVE },
-        // The name entry after a clear, a screen of the original's title
-        // in its mode 15.
         { .on = SCENE_EVENT_ENTER_NAME, .push = SCENE_SCORE_ENTRY },
         { .on = SCENE_EVENT_START, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT },
@@ -62,21 +60,15 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_RETRY, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_NEXT_STAGE, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_ABORT_GAME, .switch_to = SCENE_TITLE },
-        // An Extra clear brings up the title for the name entry.
         { .on = SCENE_EVENT_ENTER_NAME, .switch_to = SCENE_TITLE },
-        // A stage 6 clear: the original's GUI update (0x00414900) sets
-        // mode 14 120 frames after it.
         { .on = SCENE_EVENT_GAME_CLEAR, .switch_to = SCENE_ENDING },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE }),
     [SCENE_PAUSE] =
         SCENE_EDGES_OF({ .on = SCENE_EVENT_RESUME_GAME, .pop = true }),
     [SCENE_ENDING] = SCENE_EDGES_OF(
-        // The original's ending (0x0040b9f0) sets mode 15 as its script
-        // ends: the title with the name entry.
         { .on = SCENE_EVENT_ENTER_NAME, .switch_to = SCENE_TITLE },
         { .on = SCENE_EVENT_DONE, .switch_to = SCENE_TITLE }),
     [SCENE_GAME_OVER] = SCENE_EDGES_OF(
-        // The original enters the name over gameplay, in its mode 7.
         { .on = SCENE_EVENT_ENTER_SCORE, .push = SCENE_SCORE_ENTRY },
         { .on = SCENE_EVENT_OPEN_REPLAY_SAVE, .push = SCENE_REPLAY_SAVE }),
     [SCENE_SCORE_ENTRY] = SCENE_EDGES_OF(
@@ -86,8 +78,6 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
 };
 
-// Names the modes of the main element: the boot, the loading screen, then
-// the scenes.
 typedef enum {
     M_MODE_BOOT,
     M_MODE_LOADING,
@@ -97,8 +87,6 @@ typedef enum {
 static M_MODE m_Mode;
 static CHAIN_ELEM m_Elem;
 
-// Reports failure for a scene that is not ported yet, which leaves the game
-// in no scene and quits.
 static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 {
     FAIL_IF(m_Scenes[scene] == nullptr, "scene %d is not ported", scene);
@@ -124,8 +112,6 @@ static CHAIN_STATUS M_Calc(void *const arg)
         break;
     }
     Menu_BeginCalc();
-    // The original leaves a replay, or opens the game over, as the calc
-    // after the last life is lost begins.
     if (Scene_IsOpen(SCENE_GAMEPLAY) && g_Player->out_of_lives) {
         if (g_Session->run.in_replay) {
             Scene_Notify(SCENE_EVENT_ABORT_GAME);

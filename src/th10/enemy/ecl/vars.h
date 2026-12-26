@@ -8,8 +8,7 @@
 
 // Names the enemy's variables, which an operand that is a variable
 // (ECL_INSTR) names with its negative values other than -1. One that the
-// port cannot read yet fails the run. The I and F ones are its four int and
-// four float variables; F reads as the ints truncated, I as floats.
+// port cannot read yet fails the run.
 typedef enum {
     ECL_VAR_RANDOM_U32 = -10000,
     ECL_VAR_RANDOM_UNIT = -9999,
@@ -65,7 +64,6 @@ int32_t EnemyEcl_GetIntArg(ENEMY *enemy, const ECL_INSTR *instr, int32_t n);
 float EnemyEcl_GetFloatArg(ENEMY *enemy, const ECL_INSTR *instr, int32_t n);
 
 // Return value, or the variable it names when it is operand n of instr.
-// Unlike the reads above, a -1 that finds the stack empty reads as -1.
 int32_t EnemyEcl_GetIntOperand(
     ENEMY *enemy, const ECL_INSTR *instr, int32_t value, int32_t n);
 float EnemyEcl_GetFloatOperand(
@@ -86,8 +84,8 @@ float EnemyEcl_LerpRankFloat(float low, float high);
 void EnemyEcl_StackPushInt(ECL_VM *vm, int32_t value);
 void EnemyEcl_StackPushFloat(ECL_VM *vm, float value);
 
-// Pop a tagged value from the stack of vm, converted to the type read:
-// an 'f' to an int truncates, an 'i' to a float rounds. An empty stack
+// Pop a tagged value from the stack of vm, converted to the type read: an
+// 'f' to an int truncates, an 'i' to a float rounds. An empty stack
 // leaves *out unchanged.
 void EnemyEcl_StackPopInt(ECL_VM *vm, int32_t *out);
 void EnemyEcl_StackPopFloat(ECL_VM *vm, float *out);

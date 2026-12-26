@@ -19,11 +19,9 @@
 // its arguments that holds the length of the subroutine name it carries,
 // or -1. A name is a length word and that many bytes, NUL-padded. The
 // VM's own opcodes, 0 to 87, come first, then the enemy's, 0x100 and up.
-// The binary operators pop the right operand first and push the result;
-// the comparisons push an int. DECREMENT pushes a variable's value, then
-// stores it less 1. The _ABS opcodes act on the absolute motion, the _REL
-// ones on the relative motion that adds to it, and the _NO_BOSS spawns do
-// nothing while boss 0 is set.
+// The _ABS opcodes act on the absolute motion, the _REL ones on the
+// relative motion that adds to it, and the _NO_BOSS spawns do nothing
+// while boss 0 is set.
 // clang-format off
 #define ECL_OPS(X)                                                    \
     X(NOP,                    0,   Nop,             -1)               \
@@ -224,10 +222,7 @@ typedef union {
     float f;
 } ECL_ARG;
 
-// Holds one instruction. Bit n of param_mask marks operand n as a
-// variable: a non-negative value is a byte offset into the running VM's
-// stack frame, -1 pops the scratch stack, and other negative values name
-// the enemy's variables (ecl/vars.h). Instructions stay writable.
+// Holds one instruction.
 typedef struct {
     int32_t time;
     int16_t opcode;
@@ -250,15 +245,9 @@ typedef struct {
     int32_t count;
 } ECL_SUB;
 
-// Loads stageNN.ecl for stage and every file it includes, and the ANM files
-// it lists into slots ECL_ANM_SLOT_FIRST_LISTED and up. A file whose
-// magic is not SCPT, whose version is not 1, whose tables or
-// instructions run past its end, that holds an opcode that is not an
-// ECL_OP, that jumps to a place that is not an instruction of its
-// subroutine, or that names a subroutine no loaded file has, fails the
-// load; an empty name names none. Names are looked up in one table
-// sorted by name, with a later file's name placed
-// before an equal earlier one.
+// Loads stageNN.ecl for stage and every file it includes, and the ANM
+// files it lists into slots ECL_ANM_SLOT_FIRST_LISTED and up. A malformed
+// file, or a call to a subroutine that no loaded file has, fails the load.
 RESULT EnemyEcl_Load(int32_t stage);
 
 // Frees what EnemyEcl_Load loaded.

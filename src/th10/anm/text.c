@@ -14,13 +14,10 @@
 #include <stdio.h>
 #include <string.h>
 
-// Retail's GDI surface, which all text is drawn on first at twice its size.
 #define M_SURFACE_WIDTH 1024
 #define M_SURFACE_HEIGHT 64
-// The bits of each color channel of the surface's A4R4G4B4.
 #define M_SURFACE_BITS 4
 #define M_DEFAULT_HEIGHT 17
-// The largest of the original's fonts, which taller text uses.
 #define M_MAX_HEIGHT 31
 
 typedef enum {
@@ -42,9 +39,6 @@ static GFX_COLOR M_Color(const uint32_t color, const uint8_t alpha)
     };
 }
 
-// The transparent color that the plain text's surface starts filled with:
-// the original packs color's high byte as red and its low byte as blue,
-// the other way round from the text's own color.
 static GFX_COLOR M_FillColor(const uint32_t color)
 {
     return (GFX_COLOR) {
@@ -60,8 +54,6 @@ static uint8_t *M_Pixel(IMAGE *const image, const int32_t x, const int32_t y)
     return image->pixels + ((size_t)y * (size_t)image->width + (size_t)x) * 4;
 }
 
-// Fills the surface with color, transparent, as the plain text's surface
-// starts; the shadowed text's starts black.
 static void M_Fill(IMAGE *const surface, const GFX_COLOR color)
 {
     for (int32_t y = 0; y < surface->height; y++) {
@@ -75,9 +67,6 @@ static void M_Fill(IMAGE *const surface, const GFX_COLOR color)
     }
 }
 
-// Cuts the first rows of the surface to the atlas's A4R4G4B4, then gives
-// each transparent pixel there half the mean color of its opaque
-// neighbours, as the original does before scaling the text down.
 static void M_FillTransparent(IMAGE *const surface, int32_t rows)
 {
     rows = rows < surface->height ? rows : surface->height;
@@ -106,7 +95,6 @@ static void M_FillTransparent(IMAGE *const surface, int32_t rows)
                     continue;
                 }
                 const uint8_t *const other = M_Pixel(surface, nx, ny);
-                // Rows below the cut keep 8 bits, and are transparent.
                 if (ny >= rows || other[3] == 0) {
                     continue;
                 }
@@ -131,8 +119,6 @@ static void M_FillTransparent(IMAGE *const surface, int32_t rows)
     }
 }
 
-// Sizes the font for text height pixels high, at twice the size that
-// M_Draw draws on.
 static RESULT M_SetFontSize(const int32_t height, int32_t *const offset_y)
 {
     const int32_t size = height > M_DEFAULT_HEIGHT ? height : M_DEFAULT_HEIGHT;
@@ -140,9 +126,6 @@ static RESULT M_SetFontSize(const int32_t height, int32_t *const offset_y)
     return Font_SetSizeRounded(m_Font, (float)(font * 2 - 2), offset_y);
 }
 
-// Draws text from x of the sprite's rectangle in its texture: at twice the
-// size on the surface, black 2 pixels down and right for the shadow, then
-// scaled down into the rectangle.
 static RESULT M_Draw(
     const ANM_SPRITE *const sprite, const int32_t x, const int32_t height,
     const uint32_t color, const char *const text, const bool plain)
@@ -208,8 +191,6 @@ static RESULT M_Draw(
     return result;
 }
 
-// Counts the bytes of text in the original's CP932, or of its UTF-8 when
-// it has no CP932 form.
 static uint32_t M_ByteLength(const char *const text)
 {
     char *bytes;
@@ -221,8 +202,6 @@ static uint32_t M_ByteLength(const char *const text)
     return count;
 }
 
-// Returns the width that text takes in the sprite, as M_Draw draws it at
-// height, or 0 without a font.
 static uint32_t M_MeasureWidth(const char *const text, const int32_t height)
 {
     int32_t offset_y = 0;

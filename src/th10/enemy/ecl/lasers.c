@@ -5,7 +5,6 @@
 
 #include <string.h>
 
-// Returns where shooter 0 of enemy fires from.
 static VEC3 M_ShotPos(const ENEMY *const enemy)
 {
     VEC3 pos = enemy->final.pos;
@@ -14,10 +13,6 @@ static VEC3 M_ShotPos(const ENEMY *const enemy)
     return pos;
 }
 
-// Spawns a line laser from shooter 0: the type and color, operands 0 and
-// 1, then the angle, speed, length, maximum length, distance and width,
-// 2 to 7. The _EX opcodes give it the commands of shooter 0. LASER_LINE
-// and LASER_LINE_EX draw it with additive blending.
 ECL_STEP EnemyEcl_LaserLine(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -43,12 +38,6 @@ ECL_STEP EnemyEcl_LaserLine(
     return ECL_STEP_NEXT;
 }
 
-// Spawns a beam from shooter 0 and stores its id in int variable operand
-// 0, when it is one: the type and color, operands 1 and 2, the angle,
-// length and maximum length, 3 to 5, the frames it waits, grows, holds and
-// shrinks, 6 to 9, and its width, 10. LASER_BEAM and LASER_BEAM_EX draw
-// it with additive blending; the other flags of operand 11 are not run
-// yet. The _EX opcodes act as the others, as beams run no commands.
 ECL_STEP EnemyEcl_LaserBeam(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -75,8 +64,6 @@ ECL_STEP EnemyEcl_LaserBeam(
     return ECL_STEP_NEXT;
 }
 
-// Sets the position, or with SET_LASER_VECTOR the velocity, of the laser
-// of id operand 0 to operands 1 and 2, if it is there.
 ECL_STEP EnemyEcl_SetLaserVector(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -92,9 +79,6 @@ ECL_STEP EnemyEcl_SetLaserVector(
     return ECL_STEP_NEXT;
 }
 
-// Sets a value of the laser of id operand 0 to operand 1, if it is there:
-// the speed (SET_LASER_48), width (SET_LASER_44), angle (SET_LASER_3C) or
-// turn speed (SET_LASER_440).
 ECL_STEP EnemyEcl_SetLaserValue(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -120,7 +104,6 @@ ECL_STEP EnemyEcl_SetLaserValue(
     return ECL_STEP_NEXT;
 }
 
-// Frees every laser at the next update, with no cancel sprites.
 ECL_STEP EnemyEcl_FreeLasers(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {

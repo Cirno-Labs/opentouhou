@@ -8,9 +8,8 @@
 
 #include <stdint.h>
 
-// Runs the enemy bullets: fires the patterns of enemy scripts, runs the
-// commands of each bullet, moves them, tests them against the player and
-// clears them, into items for some clears. Lasers run in laser_pool.
+// Runs the enemy bullets: fires the patterns of enemy scripts, moves the
+// bullets and clears them. Lasers run in laser_pool.
 
 #define BULLET_COUNT 2000
 #define BULLET_TYPE_COUNT 27
@@ -18,11 +17,7 @@
 #define BULLET_LAYER_COUNT 6 // the draw passes, drawn from 0
 #define BULLET_ANM_SLOT 7 // bullet.anm, as EFFECT_POOL_SLOT
 
-// Selects how BulletPool_FirePattern aims the bullets of a pattern. Enemy
-// scripts select a mode by number, so the numbers are fixed. A fan spreads
-// its columns by angle2 around angle1. A ring spaces its columns evenly
-// around a circle from angle1 and turns each row by angle2. Each row is
-// slower than the row before it, from speed1 towards speed2.
+// Selects how BulletPool_FirePattern aims the bullets of a pattern.
 typedef enum {
     BULLET_AIM_FAN_AT_PLAYER = 0,
     BULLET_AIM_FAN = 1,
@@ -35,14 +30,11 @@ typedef enum {
     BULLET_AIM_RANDOM = 8, // a random angle and speed, as in 6 and 7
 } BULLET_AIM;
 
-// Names the commands of a bullet, one bit each, which are also the bits of
-// the behaviors that run. A bullet starts its commands in order (see
-// BULLET_COMMAND); the running behaviors all run each frame, in the order
-// START_FAST, ACCELERATE, CURVE, TURN, TURN_TO, TURN_AT_PLAYER, the
-// bounces, HOME and WAIT, and the wraps after the move. args, frames and
-// count are the fields of the command. A command only flag acts at once
-// and starts nothing. An angle of -990 or less is the bullet's own, and
-// one of 990 or more aims at the player.
+// Names the commands of a bullet, one bit each; the same bits mark the
+// behaviors that run. args, frames and count are the fields of the
+// command. A command only flag acts at once and starts nothing. An angle
+// of -990 or less is the bullet's own, and one of 990 or more aims at the
+// player.
 typedef enum : uint32_t {
     // Starts 5 faster and slows to its speed over 16 frames.
     BULLET_FLAG_START_FAST = 0x1,
@@ -50,16 +42,14 @@ typedef enum : uint32_t {
     BULLET_FLAG_SPAWN_1 = 0x2,
     BULLET_FLAG_SPAWN_2 = 0x4,
     BULLET_FLAG_SPAWN_3 = 0x8,
-    // Adds args[0] along angle args[1] to the velocity, and args[0] to the
-    // speed, for `frames` frames. Plays the bullet's sound as it starts,
-    // unless it is the first command.
+    // Adds args[0] along angle args[1] to the velocity, and args[0] to
+    // the speed, for `frames` frames.
     BULLET_FLAG_ACCELERATE = 0x10,
     // Adds args[0] to the speed and args[1] to the angle each frame, for
     // `frames` frames. Plays the sound as BULLET_FLAG_ACCELERATE does.
     BULLET_FLAG_CURVE = 0x20,
     // Turns by args[0] every `frames` frames, `count` times, each time
-    // taking speed args[1], or its speed when that is -999 or less. The
-    // speed falls towards 0 between two turns. Each turn plays the sound.
+    // taking speed args[1], or its speed when that is -999 or less.
     BULLET_FLAG_TURN = 0x40,
     // Is like BULLET_FLAG_TURN, but aims at the player turned by args[0].
     BULLET_FLAG_TURN_AT_PLAYER = 0x80,
@@ -68,8 +58,7 @@ typedef enum : uint32_t {
     // Posts the shooter's sound, panned, when the pattern fires.
     BULLET_FLAG_SOUND = 0x200,
     // Bounces off the edges of the play area `frames` times, taking speed
-    // args[0] unless that is -990 or less. Every frame outside plays the
-    // sound.
+    // args[0] unless that is -990 or less.
     BULLET_FLAG_BOUNCE_ALL = 0x400,
     // Is like BULLET_FLAG_BOUNCE_ALL, but not off the bottom.
     BULLET_FLAG_BOUNCE = 0x800,
@@ -93,11 +82,7 @@ typedef enum : uint32_t {
     BULLET_FLAG_WRAP_X = 0x100000,
     BULLET_FLAG_WRAP_Y = 0x200000,
     // Command only: fires a fan aimed at the player from the bullet, with
-    // the commands of the bullet. Bit 31 of `frames` cancels the bullet
-    // after it, bits 8 to 15 hold the color, 0 to 7 the first command;
-    // count gives the columns and args speed1 and speed2. The next command
-    // gives the rows in `frames`, the flags in `count`, and angle1 and
-    // angle2 in args.
+    // the commands of the bullet.
     BULLET_FLAG_FIRE = 0x400000,
     // Command only: sets the turns done of BULLET_FLAG_TURN* to `frames`;
     // starts the next command at once.
@@ -114,8 +99,7 @@ typedef enum : uint32_t {
 } BULLET_FLAG;
 
 // Holds one step of a bullet's behavior, started when the steps before it
-// have started. A step that is not concurrent waits until no behavior
-// runs. A flag of 0 ends the steps.
+// have started. A flag of 0 ends the steps.
 typedef struct {
     float args[2];
     int32_t frames;
@@ -207,9 +191,8 @@ typedef struct BULLET {
     } wrap;
 } BULLET;
 
-// Holds what a pattern fires: rows rows of columns bullets each. aim gives
-// angle1, angle2, speed1 and speed2 their meaning (see BULLET_AIM). An
-// enemy's shooters start from BulletPool_ResetShooter.
+// Holds what a pattern fires: rows rows of columns bullets each. aim
+// gives angle1, angle2, speed1 and speed2 their meaning (see BULLET_AIM).
 typedef struct {
     int16_t type;
     int16_t color;
@@ -248,8 +231,7 @@ RESULT BulletPool_Register(void);
 void BulletPool_Remove(void);
 
 // Frees every bullet without its cancel, and marks each VM that runs
-// bullet.anm for removal, the effects of the stage before too, as the
-// original's reset at the start of a stage does (0x00405ed0).
+// bullet.anm for removal, the effects of the stage before included.
 void BulletPool_Reset(void);
 
 // Sets shooter up as a script's RESET_SHOOTER does: one bullet at speed 2,

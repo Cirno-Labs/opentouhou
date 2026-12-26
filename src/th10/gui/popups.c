@@ -16,8 +16,6 @@
 #define M_WRAP 0x2d0
 #define M_FRAMES 60
 #define M_DASH_GLYPH 10
-// Numbers the sprites of ascii.anm that show digit 0 as a popup starts,
-// after 52 frames and after 56 frames.
 #define M_GLYPH_SPRITE 0xc4
 #define M_FADING_GLYPH_SPRITE 0xcf
 #define M_FADED_GLYPH_SPRITE 0xd9
@@ -50,7 +48,6 @@ static CHAIN_STATUS M_Update(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Returns the alpha of a popup at pos: fainter as the player comes near.
 static uint32_t M_GetAlpha(const VEC3 pos)
 {
     const float dx = g_Player->pos.x - pos.x;
@@ -76,8 +73,6 @@ static int32_t M_GetSprite(const GUI_POPUP *const popup, const uint8_t glyph)
     return M_FADED_GLYPH_SPRITE + glyph;
 }
 
-// Draws popup's digits from the highest, spread apart over its first
-// frames.
 static void M_DrawPopup(const GUI_POPUP *const popup)
 {
     float advance = M_ADVANCE;

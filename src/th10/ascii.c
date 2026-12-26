@@ -30,8 +30,6 @@ static CHAIN_ELEM m_DrawElem;
 static CHAIN_ELEM m_LateDrawElem;
 static CHAIN_ELEM m_FpsDrawElem;
 
-// The frame rate counter's place, and the rates below which it turns blue
-// and then pale blue.
 static const VEC3 m_FpsPos = { 590.0f, 470.0f, 0.0f };
 #define M_FPS_LOW 30.0f
 #define M_FPS_FAIR 40.0f
@@ -48,8 +46,6 @@ static CHAIN_STATUS M_Calc(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Selects the render stage of string, if it differs from the one that
-// in_play_area says is selected.
 static void M_SelectStage(
     const ASCII_STRING *const string, bool *const in_play_area)
 {
@@ -69,9 +65,6 @@ static void M_DrawGlyph(
     Anm_DrawSprite(glyph, Render_GetDraw());
 }
 
-// Draws strings, count of them, glyph by glyph. A '\n' starts a new line;
-// a ' ' only advances. Selects the screen's render stage again at the end
-// when the last string was in the play area, as the original does.
 static void M_DrawStrings(
     ASCII_TEXT *const text, const ASCII_STRING *const strings,
     const int32_t count, const bool rounded_when_unscaled)
@@ -142,7 +135,6 @@ static CHAIN_STATUS M_LateDraw(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Queues the frame rate in the small font, colored by how low it is.
 static CHAIN_STATUS M_DrawFps(void *const arg)
 {
     ASCII_TEXT *const text = arg;
@@ -232,7 +224,6 @@ void Ascii_SetShadow(const bool shadow)
     m_Text.shadow = shadow;
 }
 
-// Fills string with text, at pos, in what the next string takes.
 static ASCII_STRING *M_Fill(
     ASCII_STRING *const string, const VEC3 pos, const char *const text)
 {
@@ -247,8 +238,6 @@ static ASCII_STRING *M_Fill(
     return string;
 }
 
-// Queues text on the main queue; returns its string, or nullptr when the
-// queue is full.
 static ASCII_STRING *M_Add(const VEC3 pos, const char *const text)
 {
     if (m_Text.string_count >= ASCII_STRING_COUNT) {

@@ -42,8 +42,6 @@
 #define M_FADE_FRAMES 30 // of the fade out, and of the fade in after the wait
 #define M_WAIT_FRAMES 60 // of the fade in timer, while the stage waits
 
-// Holds the elements of a stage's background, and whether its ANM file
-// holds its slot.
 typedef struct {
     CHAIN_ELEM calc;
     CHAIN_ELEM draw_back;
@@ -51,8 +49,6 @@ typedef struct {
     bool loaded;
 } M_ELEMS;
 
-// Holds each stage's background at [stage & 1], as the ANM slots do, so
-// that a stage and the one before it can run at once.
 static STAGE m_Stages[2];
 
 const STAGE *g_Stage = &m_Stages[0];
@@ -66,8 +62,6 @@ static uint8_t M_Byte(const float value)
     return (uint8_t)(int64_t)value;
 }
 
-// Returns the fog with these channels and its color packed from them, as
-// the original's fog constructor that each of its operations goes through.
 static STAGE_FOG M_Fog(
     const float near, const float far, const float blue, const float green,
     const float red, const float alpha)
@@ -190,8 +184,6 @@ static RESULT M_ReadInstances(
     return OK;
 }
 
-// Returns the index of the instruction that starts at byte offset of the
-// script, or -1.
 static int32_t M_FindInstr(
     const STAGE *const stage, const size_t *const offsets, const size_t offset)
 {
@@ -203,8 +195,6 @@ static int32_t M_FindInstr(
     return -1;
 }
 
-// Turns the jumps' byte offsets into instruction indices, and checks that
-// the script cannot run past its last instruction.
 static RESULT M_CheckScript(STAGE *const stage, const size_t *const offsets)
 {
     const int32_t count = stage->data.script_count;
@@ -307,7 +297,6 @@ static RESULT M_Parse(
     return M_ReadScript(stage, reader, script);
 }
 
-// Frees the strip and the ring that vm's script may have built.
 static void M_FreeVm(ANM_VM *const vm)
 {
     Mem_Free(vm->strip);
@@ -319,7 +308,6 @@ static M_ELEMS *M_GetElems(const STAGE *const stage)
     return &m_Elems[stage - m_Stages];
 }
 
-// Removes the elements of stage and releases its files.
 static void M_Release(STAGE *const stage)
 {
     M_ELEMS *const elems = M_GetElems(stage);
@@ -366,8 +354,6 @@ static RESULT M_Load(STAGE *const stage, const int32_t number)
     return OK;
 }
 
-// Sets the camera up as the original's stage does, keeping the play area
-// camera's field of view and fog.
 static void M_SetUpCamera(STAGE *const stage)
 {
     const RENDER_CAMERA *const play_area =
@@ -388,7 +374,6 @@ static void M_SetUpCamera(STAGE *const stage)
 RESULT Stage_Load(const int32_t number)
 {
     STAGE *const stage = &m_Stages[number & 1];
-    // A stage still loaded stays to fade out; the one before it goes.
     m_Faded = m_Current != stage ? m_Current : nullptr;
     for (int32_t i = 0; i < 2; i++) {
         if (&m_Stages[i] != m_Faded) {
@@ -408,7 +393,6 @@ RESULT Stage_Load(const int32_t number)
     return OK;
 }
 
-// Resets vm and starts script of the stage's ANM file on it, at the origin.
 static void M_StartSprite(
     STAGE *const stage, ANM_VM *const vm, const int32_t script)
 {
@@ -430,8 +414,6 @@ static void M_StartQuads(STAGE *const stage)
     }
 }
 
-// Steps the sprites of each object that still animates, until all of an
-// object's have ended.
 static void M_StepObjects(STAGE *const stage)
 {
     for (int32_t i = 0; i < stage->data.object_count; i++) {
@@ -451,8 +433,6 @@ static void M_StepObjects(STAGE *const stage)
     }
 }
 
-// Advances the timer of a move that runs, and returns whether that ended
-// it.
 static bool M_MoveEnded(FRAME_TIMER *const timer, int32_t *const frames)
 {
     if (*frames <= 0) {
@@ -467,8 +447,6 @@ static bool M_MoveEnded(FRAME_TIMER *const timer, int32_t *const frames)
     return true;
 }
 
-// Returns the Hermite weights of the start, the goal and the two tangents
-// at the timer's fraction of frames.
 static void M_Hermite(
     const FRAME_TIMER *const timer, const int32_t frames, float h[4])
 {
@@ -479,7 +457,6 @@ static void M_Hermite(
     h[3] = (t - 1.0f) * t * t;
 }
 
-// Steps move by one update and returns where it is.
 static VEC3 M_StepMove(STAGE_MOVE *const move)
 {
     if (M_MoveEnded(&move->timer, &move->frames)) {
@@ -510,7 +487,6 @@ static VEC3 M_StepMove(STAGE_MOVE *const move)
     }
 }
 
-// Steps move by one update and returns the fog where it is.
 static STAGE_FOG M_StepFogMove(STAGE_FOG_MOVE *const move)
 {
     if (M_MoveEnded(&move->timer, &move->frames)) {
@@ -550,7 +526,6 @@ static VEC3 M_ArgVec3(const STAGE_INSTR *const instr, const int32_t first)
     };
 }
 
-// Starts move from start along instr's frames, mode and goal.
 static void M_StartMove(
     STAGE_MOVE *const move, const VEC3 start, const STAGE_INSTR *const instr)
 {
@@ -561,7 +536,6 @@ static void M_StartMove(
     FrameTimer_Reset(&move->timer);
 }
 
-// Starts move from start along instr's Hermite curve.
 static void M_StartHermite(
     STAGE_MOVE *const move, const VEC3 start, const STAGE_INSTR *const instr)
 {
@@ -645,8 +619,6 @@ static void M_RunInstr(STAGE *const stage, const STAGE_INSTR *const instr)
     }
 }
 
-// Runs the instructions whose time has come, then ticks the script's
-// clock, which a STOP holds.
 static void M_RunScript(STAGE *const stage)
 {
     while (true) {
@@ -683,7 +655,6 @@ static void M_Sway(STAGE *const stage)
     }
 }
 
-// Advances the moves that the script started, and the sway.
 static void M_Move(STAGE *const stage)
 {
     STAGE_CAMERA *const camera = &stage->camera;
@@ -699,8 +670,6 @@ static void M_Move(STAGE *const stage)
     M_Sway(stage);
 }
 
-// Copies the camera and the fog into the play area's render stage, which
-// the ANM VMs read the stage view and the distance fade from.
 static void M_Publish(const STAGE *const stage)
 {
     const STAGE_CAMERA *const camera = &stage->camera;
@@ -722,8 +691,6 @@ static void M_Publish(const STAGE *const stage)
     Anm_SetDistanceFade(stage->fog.near, stage->fog.far, stage->fog.color);
 }
 
-// Returns whether stage waits to fade in: it neither updates nor sets its
-// camera up.
 static bool M_IsWaiting(const STAGE *const stage)
 {
     return stage->fade.state == STAGE_FADE_IN
@@ -751,8 +718,6 @@ static CHAIN_STATUS M_Update(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Returns whether the box of object, moved to pos, lies near enough to
-// the eye and projects into the play area.
 static bool M_InView(
     const STAGE *const stage, const STAGE_OBJECT *const object, const VEC3 pos)
 {
@@ -799,9 +764,6 @@ static bool M_InView(
         && min_y <= 464.0f;
 }
 
-// Draws the quads of the objects on layer that are in view, placing and
-// sizing the projected ones. A quad's place goes into its sprite's offset,
-// so that the script's own position, such as a sway, moves it from there.
 static void M_DrawLayer(STAGE *const stage, const int32_t layer, ANM_DRAW draw)
 {
     for (int32_t i = 0; i < stage->data.instance_count; i++) {
@@ -845,9 +807,6 @@ static GFX_COLOR M_Rgb(const uint32_t color)
     };
 }
 
-// Selects the play area through the stage camera and returns its draw.
-// After a camera cut, the tick's views do not blend with the tick before,
-// whose camera stood elsewhere.
 static ANM_DRAW M_Select(STAGE *const stage)
 {
     if (stage->camera.cut) {
@@ -855,8 +814,8 @@ static ANM_DRAW M_Select(STAGE *const stage)
         stage->camera.cut = false;
     }
     M_Publish(stage);
-    // The shake moves the sprites of the play area, not its views, as the
-    // original's draws (0x00402850, 0x00402ca0) copy it into the camera.
+    // The shake moves the play area's sprites, not its views, as in the
+    // original.
     Render_GetCamera(RENDER_STAGE_PLAY_AREA)->origin = Render_GetShake();
     Render_Select(RENDER_STAGE_PLAY_AREA);
     ANM_DRAW draw = *Render_GetDraw();
@@ -864,9 +823,6 @@ static ANM_DRAW M_Select(STAGE *const stage)
     return draw;
 }
 
-// Starts the fade in of stage once its timer drops below 30: fades the
-// play area in from black and shows the objects. The objects hide until
-// then.
 static void M_StartFadeIn(STAGE *const stage)
 {
     if (stage->fade.state != STAGE_FADE_IN) {
@@ -881,8 +837,6 @@ static void M_StartFadeIn(STAGE *const stage)
     FrameTimer_Set(&stage->fade.timer, 1);
 }
 
-// Counts the fade timer down by a frame. At 0, the fade ends: a stage that
-// faded out is done, and a stage that faded in runs on as any other.
 static void M_StepFade(STAGE *const stage)
 {
     FRAME_TIMER *const timer = &stage->fade.timer;
@@ -897,10 +851,6 @@ static void M_StepFade(STAGE *const stage)
     stage->fade.state = out ? STAGE_FADE_DONE : STAGE_FADE_NONE;
 }
 
-// Clears the depth and the play area to the fog's color, or to black while
-// the stage fades in, then, unless the objects are hidden, draws the
-// backdrops flat and object layers 0 to 7 through the camera. A stage that
-// waits to fade in clears nothing.
 static CHAIN_STATUS M_DrawBack(void *const arg)
 {
     STAGE *const stage = arg;
@@ -944,9 +894,6 @@ static CHAIN_STATUS M_DrawBack(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Draws ANM layer 17 in fog over everything, layer 18 without fog, then
-// object layers 8 to 11 unless the objects are hidden, and counts the fade
-// timer down. A stage that waits to fade in draws no ANM layers.
 static CHAIN_STATUS M_DrawFront(void *const arg)
 {
     STAGE *const stage = arg;

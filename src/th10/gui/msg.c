@@ -21,7 +21,6 @@
 
 typedef ARRAY(uint8_t) M_BYTES;
 
-// Returns the bytes of arguments that opcode reads.
 static size_t M_GetArgsSize(const GUI_MSG_OP opcode)
 {
     switch (opcode) {
@@ -39,8 +38,6 @@ static size_t M_GetArgsSize(const GUI_MSG_OP opcode)
     }
 }
 
-// Cuts the translator note marks out of text: a leading M_REMOVES_NOTE,
-// and the note from M_NOTE_MARK on.
 static void M_CutNoteMarks(char *const text)
 {
     char *const note = strchr(text, M_NOTE_MARK);
@@ -52,9 +49,6 @@ static void M_CutNoteMarks(char *const text)
     }
 }
 
-// Decodes the text of args up to its NUL: each byte is stored xor a key
-// that starts at 0x77 and grows by a step, which starts at 7 and grows by
-// 0x10 a byte.
 static RESULT M_ReadText(
     const uint8_t *const args, const size_t size, GUI_MSG_INSTR *const instr)
 {
@@ -84,8 +78,6 @@ static RESULT M_ReadText(
     return result;
 }
 
-// Reads the instruction at the position into instr, and moves to the next
-// one. On failure, instr->text may hold a text to release.
 static RESULT M_ReadInstr(READER *const reader, GUI_MSG_INSTR *const instr)
 {
     const size_t start = Reader_Tell(reader);
@@ -121,7 +113,6 @@ static RESULT M_ReadInstr(READER *const reader, GUI_MSG_INSTR *const instr)
     }
 }
 
-// Reads the script at offset up to its GUI_MSG_OP_END.
 static RESULT M_ReadScript(
     READER *const reader, const size_t offset, GUI_MSG_SCRIPT *const script)
 {

@@ -25,8 +25,6 @@ static M_STATE m_State = {
     .blend = GFX_BLEND_ALPHA,
 };
 
-// The quad that the 3D draws scale to the sprite, in strip order: top
-// left, top right, bottom left, bottom right.
 static const VEC3 m_Quad[4] = {
     { -128.0f, -128.0f, 0.0f },
     { 128.0f, -128.0f, 0.0f },
@@ -46,7 +44,6 @@ static GFX_COLOR M_Unpack(const uint32_t color)
     };
 }
 
-// Returns the color vm draws in, before any modulation.
 static uint32_t M_RawColor(const ANM_VM *const vm)
 {
     return vm->use_color2 ? vm->color2 : vm->color;
@@ -70,7 +67,6 @@ static uint32_t M_Modulate(const uint32_t color)
     return modulated;
 }
 
-// Returns the blend of vm: blend modes 2 and 3 keep the one set last.
 static GFX_BLEND M_Blend(const ANM_VM *const vm)
 {
     if (vm->blend_mode == ANM_BLEND_ALPHA) {
@@ -93,7 +89,6 @@ static bool M_Visible(const ANM_VM *const vm)
         && Anm_GetTexture(vm->sprite_data->texture) != nullptr;
 }
 
-// Returns the id of quad n of a draw of vm, or 0 when it does not blend.
 static uint64_t M_Id(
     const ANM_VM *const vm, const ANM_DRAW *const draw, const uint32_t n)
 {
@@ -103,7 +98,6 @@ static uint64_t M_Id(
     return ((uint64_t)vm->presentation_generation << 32) | (draw->part + n);
 }
 
-// Returns where vm is: its position, offset and origin summed.
 static VEC3 M_Position(const ANM_VM *const vm)
 {
     return (VEC3) {
@@ -113,8 +107,6 @@ static VEC3 M_Position(const ANM_VM *const vm)
     };
 }
 
-// Draws the quad of positions (strip order) with colors, through world
-// when it is not nullptr.
 static void M_Record(
     const ANM_VM *const vm, const ANM_DRAW *const draw,
     const GFX_VIEW *const view, const VEC3 positions[4],
@@ -133,8 +125,6 @@ static void M_Record(
         .depth_test = draw->depth_test,
         .depth_write = draw->depth_write,
         .alpha_ref = ANM_ALPHA_REF,
-        // The original colors its quads drawn through D3DTS_WORLD with
-        // D3DTA_TFACTOR.
         .factor_color = world != nullptr,
         .repeat = true,
         .filter = M_Filter(vm),
@@ -151,9 +141,6 @@ static void M_Record(
     Gfx_DrawObject(&state, texture, vertices, &object);
 }
 
-// Moves positions by the camera's origin, rounds their edges to pixels
-// when round is set, and draws them unless they are outside the viewport.
-// colors is nullptr for vm's color.
 static void M_Submit(
     const ANM_VM *const vm, const ANM_DRAW *const draw, VEC3 positions[4],
     const bool round, const GFX_COLOR *const colors, GFX_MOTION *const motion)
@@ -214,8 +201,6 @@ static void M_Submit(
         uv1, nullptr, motion);
 }
 
-// Returns the left (x) or top (y) edge of a span of size anchored at
-// position, relative to it, as ANM_ANCHOR says.
 static float M_AnchorStart(const uint8_t anchor, const float size)
 {
     switch (anchor) {
@@ -228,8 +213,6 @@ static float M_AnchorStart(const uint8_t anchor, const float size)
     }
 }
 
-// Writes the corners of a w by h sprite anchored at center, turned by the
-// angle of sine and cosine.
 static void M_Corners(
     const ANM_VM *const vm, VEC3 positions[4], const float w, const float h,
     const float sine, const float cosine, const VEC3 center)
@@ -247,8 +230,6 @@ static void M_Corners(
     }
 }
 
-// Draws modes 0 and 2. Mode 0 floors a centered edge and rounds the
-// others; mode 2 takes its z from the origin's y, as the original does.
 static void M_DrawUnrotated(
     const ANM_VM *const vm, const ANM_DRAW *const draw, const bool round)
 {
@@ -304,9 +285,6 @@ static VEC3 M_Project(const VEC3 v, const MAT4 *const world)
     return D3dx_Vec3Project(v, &m_State.camera.view, world);
 }
 
-// Writes the corners of vm about its projected position, sized by the
-// projected length of the camera's right vector. Returns false when the
-// projected depth is outside 0 to 1.
 static bool M_ProjectCenter(const ANM_VM *const vm, VEC3 positions[4])
 {
     const VEC3 at = M_Position(vm);
@@ -344,8 +322,6 @@ static MAT4 M_Rotation(const int32_t axis, const float angle)
     return rotation;
 }
 
-// Rebuilds vm's draw matrix from its matrix, scale and rotation after
-// either changed.
 static void M_RefreshDrawMatrix(ANM_VM *const vm)
 {
     if (!vm->scale_changed && !vm->rotation_changed) {
@@ -365,8 +341,6 @@ static void M_RefreshDrawMatrix(ANM_VM *const vm)
     vm->rotation_changed = false;
 }
 
-// Projects vm's anchored quad through its draw matrix into positions, and
-// returns the world matrix it went through.
 static MAT4 M_ProjectQuad(ANM_VM *const vm, VEC3 positions[4])
 {
     M_RefreshDrawMatrix(vm);
@@ -389,7 +363,6 @@ static MAT4 M_ProjectQuad(ANM_VM *const vm, VEC3 positions[4])
     return world;
 }
 
-// Returns the fraction of the distance fade at distance, 0 up to near.
 static float M_Fade(const float distance)
 {
     if (m_State.fade_near >= distance) {
@@ -399,7 +372,6 @@ static float M_Fade(const float distance)
     return (m_State.fade_near - distance) / span;
 }
 
-// Moves the RGB of color toward the fade color by fade, keeping its alpha.
 static uint32_t M_FadeRgb(const uint32_t color, const float fade)
 {
     uint32_t faded = color & 0xff000000u;
@@ -458,8 +430,6 @@ static void M_DrawProjected3DFaded(ANM_VM *const vm, const ANM_DRAW *const draw)
     M_Submit(vm, draw, positions, false, colors, nullptr);
 }
 
-// Returns how far the world draw moves a quad of half size half for
-// anchor: the other way from the 2D draws.
 static float M_WorldShift(const uint8_t anchor, const float half)
 {
     switch (anchor) {
@@ -472,8 +442,6 @@ static float M_WorldShift(const uint8_t anchor, const float half)
     }
 }
 
-// Draws vm's quad through the camera's matrices, as the original draws it
-// through D3DTS_WORLD.
 static void M_DrawWorld(ANM_VM *const vm, const ANM_DRAW *const draw)
 {
     M_RefreshDrawMatrix(vm);
@@ -499,7 +467,6 @@ static void M_DrawWorld(ANM_VM *const vm, const ANM_DRAW *const draw)
     M_Record(vm, draw, &view, m_Quad, colors, uv0, uv1, &world, nullptr);
 }
 
-// Draws the strip that the script built, its positions in screen pixels.
 static void M_DrawStrip(const ANM_VM *const vm, const ANM_DRAW *const draw)
 {
     const int32_t count = vm->int_vars[0] * 2;
@@ -516,10 +483,8 @@ static void M_DrawStrip(const ANM_VM *const vm, const ANM_DRAW *const draw)
         .filter = M_Filter(vm),
     };
     GFX_TEXTURE *const texture = Anm_GetTexture(vm->sprite_data->texture);
-    // The vertices' texture coordinates include vm's scroll.
     const VEC2 uv_scroll = { vm->uv_scroll_x, vm->uv_scroll_y };
     Gfx_SetView(&draw->view);
-    // Each quad is two triangles of the strip, in perimeter order.
     for (int32_t i = 0; i + 4 <= count; i += 2) {
         GFX_VERTEX quad[4];
         for (int32_t c = 0; c < 4; c++) {
@@ -538,7 +503,6 @@ static void M_DrawStrip(const ANM_VM *const vm, const ANM_DRAW *const draw)
     }
 }
 
-// Draws vm's ring as a triangle fan around its first vertex.
 static void M_DrawRing(const ANM_VM *const vm, const ANM_DRAW *const draw)
 {
     const ANM_SPRITE *const sprite = vm->sprite_data;
@@ -560,8 +524,6 @@ static void M_DrawRing(const ANM_VM *const vm, const ANM_DRAW *const draw)
     const ANM_VERTEX *const vertices = vm->ring->vertices;
     const int32_t count = ANM_RING_SPOKES + 2;
     Gfx_SetView(&draw->view);
-    // Each quad is two triangles of the fan, split along the diagonal
-    // from the center, so the fan keeps its shape where it is not convex.
     for (int32_t i = 1; i + 1 < count; i += 2) {
         const int32_t last = i + 2 < count ? i + 2 : i + 1;
         const int32_t corners[4] = { i, 0, last, i + 1 };
