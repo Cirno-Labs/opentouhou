@@ -152,6 +152,29 @@ static uint8_t *M_Anex86(void)
 }
 
 // Returns row of the cell of code_point, which must have one.
+static const char m_BdfFallback[] =
+    "STARTFONT 2.1\n"
+    "STARTPROPERTIES 4\n"
+    "PIXEL_SIZE 16\n"
+    "FONT_ASCENT 14\n"
+    "FONT_DESCENT 2\n"
+    "CHARSET_REGISTRY \"ISO10646\"\n"
+    "ENDPROPERTIES\n"
+    "CHARS 2\n"
+    "STARTCHAR lslash\n"
+    "ENCODING 322\n"
+    "BBX 8 2 0 0\n"
+    "BITMAP\n"
+    "42\n81\n"
+    "ENDCHAR\n"
+    "STARTCHAR A\n"
+    "ENCODING 65\n"
+    "BBX 8 1 0 0\n"
+    "BITMAP\n"
+    "FF\n"
+    "ENDCHAR\n"
+    "ENDFONT\n";
+
 static uint16_t M_Row(
     const FONT_ROM *const rom, const uint32_t code_point, const int32_t row,
     const uint8_t width)
@@ -423,6 +446,79 @@ TEST(code_points_without_a_cell)
         CHECK_EQ_INT(rows[0], 0);
     }
     FontRom_Free(rom);
+}
+
+TEST(fallback_fills_letters_that_cp932_lacks)
+{
+    char *const full = Str_Format("%s%s", m_BdfFullHeader, m_BdfFullGlyphs);
+    FONT_ROM *const rom = M_ReadBdf(full, m_BdfHalf);
+    Mem_Free(full);
+    uint16_t rows[16];
+    uint8_t width;
+    CHECK(!FontRom_Glyph(rom, U'ł', rows, &width));
+    READER reader;
+    Reader_OpenBuffer(
+        &reader, m_BdfFallback, strlen(m_BdfFallback), "fallback.bdf");
+    CHECK(IS_OK(FontRom_ReadFallback(rom, &reader)));
+    Reader_Close(&reader);
+    CHECK_EQ_INT(M_Row(rom, U'ł', 12, 8), 0x4200);
+    CHECK_EQ_INT(M_Row(rom, U'ł', 13, 8), 0x8100);
+    CHECK(M_Blank(rom, U'é'));
+    CHECK(M_Blank(rom, 'A'));
+    CHECK_EQ_INT(M_Row(rom, U'あ', 7, 16), 0x1234);
+    // U+0142 is fallback cell 162: JIS 2E 65, CP932 87 E3.
+    const uint16_t *const cell = FontRom_Cell(rom, 0x2e65, true);
+    CHECK_EQ_INT(cell[12], 0x4200);
+    CHECK(FontRom_IsFallback(0x2e65));
+    CHECK(FontRom_IsFallback(0x2c21));
+    CHECK(FontRom_IsFallback(0x2f4b));
+    CHECK(!FontRom_IsFallback(0x2f4c));
+    CHECK(FontRom_IsFallback(0x2e21));
+    CHECK(!FontRom_IsFallback(0x2d21));
+    CHECK(!FontRom_IsFallback(0x2b21));
+    CHECK(!FontRom_IsFallback(0x3021));
+    CHECK(FontRom_IsFallbackLetter(U'ł'));
+    CHECK(!FontRom_IsFallbackLetter(U'§'));
+    CHECK(!FontRom_IsFallbackLetter('A'));
+    CHECK(!FontRom_IsFallbackLetter(U'あ'));
+    char *bytes;
+    CHECK(IS_OK(FontRom_Encode("ał\xc2\xa7", 5, &bytes)));
+    CHECK(strcmp(bytes, "a\x87\xe3\x81\x98") == 0);
+    char *text;
+    CHECK(IS_OK(FontRom_Decode(bytes, strlen(bytes), &text)));
+    CHECK(strcmp(text, "ał\xc2\xa7") == 0);
+    Mem_Free(text);
+    Mem_Free(bytes);
+    CHECK(IS_OK(FontRom_Encode("ș", 2, &bytes)));
+    CHECK(strcmp(bytes, "\x88\x66") == 0);
+    Mem_Free(bytes);
+    CHECK(!Result_Ignore(FontRom_Encode("\xe2\x82\xab", 3, &bytes)));
+    CHECK(!Result_Ignore(FontRom_Encode("a\xff", 2, &bytes)));
+    CHECK(!Result_Ignore(FontRom_Encode("\xc5", 1, &bytes)));
+    CHECK(!Result_Ignore(FontRom_Encode("\xf0\x9f\x98\x80", 4, &bytes)));
+    CHECK(!Result_Ignore(FontRom_Decode("a\x86", 2, &text)));
+    FontRom_Free(rom);
+}
+
+TEST(load_adds_the_fallback_font_from_the_registry)
+{
+    FontRegistry_Reset(false);
+    char *const full = Str_Format("%s%s", m_BdfFullHeader, m_BdfFullGlyphs);
+    FontRegistry_AddFile("full.bdf", "test", full, strlen(full));
+    Mem_Free(full);
+    FONT_ROM *rom = nullptr;
+    CHECK(IS_OK(FontRom_Load("full.bdf", nullptr, &rom)));
+    uint16_t rows[16];
+    uint8_t width;
+    CHECK(!FontRom_Glyph(rom, U'ł', rows, &width));
+    FontRom_Free(rom);
+
+    FontRegistry_AddFile(
+        "etl16-latin.bdf", "test", m_BdfFallback, strlen(m_BdfFallback));
+    CHECK(IS_OK(FontRom_Load("full.bdf", nullptr, &rom)));
+    CHECK_EQ_INT(M_Row(rom, U'ł', 12, 8), 0x4200);
+    FontRom_Free(rom);
+    FontRegistry_Reset(false);
 }
 
 TEST(open_finds_the_file_in_the_registry_and_tells_its_format)
