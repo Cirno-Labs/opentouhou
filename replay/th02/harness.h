@@ -43,6 +43,12 @@ enum { TH02_START_FIELDS(M_START) TH02_START_COUNT };
     A(extra_group_7, skip_logo_7, 0x2000000)                                   \
     A(logo_aliases, skip_logo_7, 0x4000000)
 
+// Names the original's saves, upper-case 8.3, which every run, on either
+// side, hides from the game unless its case stages them.
+#define TH02_SAVES(X)                                                          \
+    X("HUUMA.CFG")                                                             \
+    X("HUUHI.DAT")
+
 extern const HARNESS_GAME g_Th02Harness;
 
 // Hashes both 640 by 400 color-index pages for vram_hash, leaving out the

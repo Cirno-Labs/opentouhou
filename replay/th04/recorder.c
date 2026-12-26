@@ -351,6 +351,10 @@ static void M_Unload(void)
     }
 }
 
+#define M_SAVE(name) name,
+static const char *const m_Private[] = { TH04_SAVES(M_SAVE) };
+#undef M_SAVE
+
 int main(int argc, char **argv)
 {
     const RECORDER_GAME game = {
@@ -358,6 +362,8 @@ int main(int argc, char **argv)
         .input_schema = &g_InputSchema,
         .harness = &g_Th04Harness,
         .desc = &g_GameDesc,
+        .private_paths = m_Private,
+        .private_count = ARRAY_SIZE(m_Private),
         .bot_ini = "replay/th04/bot.ini",
         .max_frames = 400000,
         .scenes = m_Scenes,

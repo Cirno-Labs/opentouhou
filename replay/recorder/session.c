@@ -52,6 +52,10 @@ static RESULT M_Load(RECORDER_SESSION *const s)
         desc->data_file_count > 0 ? desc->data_files[0] : nullptr;
     MUST(NullHost_OpenFiles(nullptr, nullptr));
     MUST(SdlHost_MountData(Host_GetFiles(), s->files.data, marker));
+    for (size_t i = 0; i < s->game->private_count; i++) {
+        Vfs_Hide(
+            Host_GetFiles(), s->game->private_paths[i], SDLHOST_DATA_PRIORITY);
+    }
     if (s->added_count > 0) {
         VFS_SOURCE *const source =
             Staged_CreateSource(s->added, s->added_count);

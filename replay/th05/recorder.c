@@ -14,7 +14,6 @@
 #include "core/base/utils.h"
 #include "core/host.h"
 #include "core/host/sdl/fonts.h"
-#include "core/vfs.h"
 
 #include <string.h>
 
@@ -185,11 +184,6 @@ static M_PROGRESS m_Progress;
 static RESULT M_Load(const RECORDER_SESSION *const session)
 {
     m_Session = session;
-    FAIL_IF(
-        Vfs_Exists(Host_GetFiles(), "MIKO.CFG")
-            || Vfs_Exists(Host_GetFiles(), "GENSOU.SCR"),
-        "use a clean read-only data view without MIKO.CFG or GENSOU.SCR; "
-        "leave the original files unchanged");
     MUST(SdlHost_MountBuiltinFiles(Host_GetFiles()));
     MUST(SdlHost_ResetFonts(false));
     Settings_Reset();
@@ -393,6 +387,10 @@ static void M_Unload(void)
     }
 }
 
+#define M_SAVE(name) name,
+static const char *const m_Private[] = { TH05_SAVES(M_SAVE) };
+#undef M_SAVE
+
 int main(int argc, char **argv)
 {
     const RECORDER_GAME game = {
@@ -400,6 +398,8 @@ int main(int argc, char **argv)
         .input_schema = &g_InputSchema,
         .harness = &g_Th05Harness,
         .desc = &g_GameDesc,
+        .private_paths = m_Private,
+        .private_count = ARRAY_SIZE(m_Private),
         .bot_ini = "replay/th05/bot.ini",
         .max_frames = 400000,
         .stages = m_Stages,

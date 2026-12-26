@@ -298,6 +298,10 @@ static RESULT M_Start(M_NATIVE *const native)
     MUST(SdlHost_MountData(
         Host_GetFiles(), run->game_dir,
         port->game->data_file_count > 0 ? port->game->data_files[0] : nullptr));
+    for (size_t i = 0; i < port->private_count; i++) {
+        Vfs_Hide(
+            Host_GetFiles(), port->private_paths[i], SDLHOST_DATA_PRIORITY);
+    }
     MUST(SdlHost_MountBuiltinFiles(Host_GetFiles()));
     MUST(M_MountMods(native));
     MUST(SdlHost_ResetFonts(run->system_fonts));

@@ -10,6 +10,10 @@
 typedef struct {
     PORT port;
     const GAME_DESC *game;
+    // Lists paths in the game's data that a run hides, such as saves, so
+    // that it starts without the player's. A staged file still shows.
+    const char *const *private_paths;
+    size_t private_count;
     // Changes the game's settings after Native_Main sets their defaults and
     // before the game starts, or nullptr.
     void (*configure)(void *context);

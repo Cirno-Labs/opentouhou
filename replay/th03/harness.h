@@ -47,6 +47,12 @@ enum { TH03_START_FIELDS(M_START) TH03_START_COUNT };
 
 // Samples cover process counters, resident options and characters, sensed
 // keyboard masks and clock metadata, stage, lives, credits and winner.
+// Names the original's saves, upper-case 8.3, which every run, on either
+// side, hides from the game unless its case stages them.
+#define TH03_SAVES(X)                                                          \
+    X("YUME.CFG")                                                              \
+    X("YUME.NEM")
+
 // MAIN observations include frame counters, RNG, round wins, both player
 // positions, health, gauges, Bomb stocks, Hyper flags and live scores.
 // Complete frames are compared separately. Individual attack and enemy pools
@@ -76,8 +82,8 @@ extern const HARNESS_GAME g_Th03Harness;
 // Reference profile 5 also installs the staged yume.ref as YUME.NEM in
 // the image's copy-on-write layer before startup. Cases supply identical
 // generated scores in yume.ref and native yume.nem so both games use the
-// same name entry thresholds and roster. Profile 4 leaves the original
-// image scores unchanged.
+// same name entry thresholds and roster. Profile 4 stages no scores, so
+// the game starts without saves, as every run hides the image's.
 uint32_t Th03_ReferenceProfile(const STAGED_FILE *files, size_t count);
 
 void Th03_ApplyStart(const START_VALUE *starts, size_t count, SESSION *session);

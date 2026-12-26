@@ -151,6 +151,10 @@ static void M_Hook(void *const context, DRIVER *const driver)
     native->driver = driver;
 }
 
+#define M_SAVE(name) name,
+static const char *const m_Private[] = { TH04_SAVES(M_SAVE) };
+#undef M_SAVE
+
 int main(int argc, char **argv)
 {
     TH04_NATIVE native = {};
@@ -163,6 +167,8 @@ int main(int argc, char **argv)
             .seed = M_Seed,
         },
         .game = &g_GameDesc,
+        .private_paths = m_Private,
+        .private_count = ARRAY_SIZE(m_Private),
         .prepare_input = M_PrepareInput,
         .hook = M_Hook,
         .configure = M_Configure,

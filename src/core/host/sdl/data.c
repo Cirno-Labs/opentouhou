@@ -125,7 +125,7 @@ RESULT SdlHost_MountData(
 {
     FILE_TYPE type;
     if (!IS_OK(File_GetType(path, &type)) || type != FILE_TYPE_FILE) {
-        return Vfs_MountDir(files, "", path, 0, false);
+        return Vfs_MountDir(files, "", path, SDLHOST_DATA_PRIORITY, false);
     }
     ARCHIVE *archive;
     MUST(M_OpenFile(path, &archive));
@@ -133,7 +133,8 @@ RESULT SdlHost_MountData(
     if (root == nullptr) {
         root = SdlHost_FindDataRoot(archive);
     }
-    Vfs_MountSource(files, "", Archive_ToSource(archive, root), 0);
+    Vfs_MountSource(
+        files, "", Archive_ToSource(archive, root), SDLHOST_DATA_PRIORITY);
     Mem_Free(root);
     return OK;
 }

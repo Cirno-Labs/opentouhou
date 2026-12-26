@@ -456,3 +456,78 @@ TEST(open_each_visits_from_the_lowest_priority_up_in_mount_order)
     Vfs_Destroy(vfs);
     CHECK_EQ_INT(test.live_blocks, 0);
 }
+
+static void M_JoinNames(void *const user, const char *const name)
+{
+    char *const joined = user;
+    strcat(joined, name);
+    strcat(joined, ";");
+}
+
+TEST(a_hidden_path_skips_the_sources_at_or_below_its_priority)
+{
+    TEST_ALLOCATOR test;
+    TestAllocator_Init(&test);
+    VFS *const vfs = Vfs_Create(&test.allocator);
+    const FAKE_ENTRY data[] = {
+        { "save.dat", "data", 4, true },
+        { "keep.dat", "keep", 4, true },
+    };
+    const FAKE_ENTRY low[] = { { "save.dat", "low", 3, true } };
+    Vfs_MountSource(
+        vfs, "", M_CreateFake(&test.allocator, "data", data, 2, nullptr), 0);
+    Vfs_Hide(vfs, "Save.dat", 0);
+    Vfs_MountSource(
+        vfs, "", M_CreateFake(&test.allocator, "low", low, 1, nullptr), -1);
+
+    CHECK(!Vfs_Exists(vfs, "SAVE.DAT"));
+    CHECK(Vfs_Exists(vfs, "KEEP.DAT"));
+    READER reader;
+    const RESULT result = Vfs_Open(vfs, "save.dat", VFS_STREAM, &reader);
+    CHECK(!IS_OK(result));
+    Result_Ignore(result);
+    M_EACH each = { .fail_at = -1 };
+    CHECK(Result_Log(
+        Vfs_OpenEach(vfs, "save.dat", VFS_IN_MEMORY, M_VisitEach, &each),
+        LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(each.count, 0);
+    char listed[64] = "";
+    Vfs_List(vfs, "", M_JoinNames, listed);
+    CHECK_EQ_STR(listed, "keep.dat;");
+
+    Vfs_Destroy(vfs);
+    CHECK_EQ_INT(test.live_blocks, 0);
+}
+
+TEST(a_higher_priority_source_still_serves_a_hidden_path)
+{
+    TEST_ALLOCATOR test;
+    TestAllocator_Init(&test);
+    VFS *const vfs = Vfs_Create(&test.allocator);
+    const FAKE_ENTRY data[] = { { "dir/save.dat", "data", 4, true } };
+    const FAKE_ENTRY staged[] = { { "dir/save.dat", "staged", 6, true } };
+    Vfs_MountSource(
+        vfs, "", M_CreateFake(&test.allocator, "data", data, 1, nullptr), 0);
+    Vfs_Hide(vfs, "dir\\SAVE.DAT", 0);
+    Vfs_MountSource(
+        vfs, "", M_CreateFake(&test.allocator, "staged", staged, 1, nullptr),
+        1);
+
+    READER reader;
+    CHECK(Result_Log(
+        Vfs_Open(vfs, "dir/save.dat", VFS_IN_MEMORY, &reader),
+        LOG_LEVEL_ERROR));
+    CHECK(M_ReadsAs(&reader, "staged"));
+    Reader_Close(&reader);
+    M_EACH each = { .fail_at = -1 };
+    CHECK(Result_Log(
+        Vfs_OpenEach(vfs, "dir/save.dat", VFS_IN_MEMORY, M_VisitEach, &each),
+        LOG_LEVEL_ERROR));
+    CHECK_EQ_STR(each.seen, "staged");
+    char listed[64] = "";
+    Vfs_List(vfs, "dir", M_JoinNames, listed);
+    CHECK_EQ_STR(listed, "save.dat;");
+
+    Vfs_Destroy(vfs);
+    CHECK_EQ_INT(test.live_blocks, 0);
+}

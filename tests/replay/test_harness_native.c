@@ -7,6 +7,7 @@
 #include "core/host.h"
 #include "core/input/names.h"
 #include "core/input/schema.h"
+#include "core/vfs.h"
 
 #include <string.h>
 
@@ -59,9 +60,18 @@ static M_INPUT m_Seen[M_FRAMES][2];
 static char m_Pads[M_FRAMES][INPUT_BINDING_NAME_SIZE];
 // Holds the name of the key press that each frame's tick saw, or "".
 static char m_Keys[M_FRAMES][INPUT_BINDING_NAME_SIZE];
+// The port's private_paths for the next capture, and a file that M_Capture
+// puts among the data, or nullptr.
+static const char *const *m_Private;
+static size_t m_PrivateCount;
+static const char *m_DataFile;
+// Holds whether the game found m_DataFile in its data as it started.
+static bool m_SawDataFile;
 
 static RESULT M_Init(void)
 {
+    m_SawDataFile =
+        m_DataFile != nullptr && Vfs_Exists(Host_GetFiles(), m_DataFile);
     return OK;
 }
 
@@ -129,6 +139,11 @@ static int M_Capture(
     char *const case_path = TestDir_Join(root, "two.othtc");
     char *const out = TestDir_Join(root, "out");
     TestDir_Write(script, text, strlen(text));
+    if (m_DataFile != nullptr) {
+        char *const data_file = TestDir_Join(root, m_DataFile);
+        TestDir_Write(data_file, "x", 1);
+        Mem_Free(data_file);
+    }
     m_Game.bindings = bindings;
     m_Game.binding_count = binding_count;
     m_Frame = 0;
@@ -143,6 +158,8 @@ static int M_Capture(
         },
         .game = &m_Desc,
         .hook = M_Hook,
+        .private_paths = m_Private,
+        .private_count = m_PrivateCount,
     };
     char *argv[] = {
         "two",  "capture", case_path, "--data",     root,    "--script",
@@ -204,4 +221,26 @@ TEST(a_key_going_down_is_pressed_once)
     CHECK_EQ_STR(m_Keys[1], "");
     CHECK_EQ_STR(m_Keys[2], "");
     CHECK_EQ_STR(m_Keys[3], "e");
+}
+
+TEST(a_private_path_in_the_data_is_hidden_from_the_game)
+{
+    static const char *const private_paths[] = { "save.dat" };
+    m_DataFile = "SAVE.DAT";
+    CHECK_EQ_INT(
+        M_Capture(
+            "native_shown", m_PlayersScript, m_Bindings,
+            ARRAY_SIZE(m_Bindings)),
+        0);
+    CHECK(m_SawDataFile);
+    m_Private = private_paths;
+    m_PrivateCount = ARRAY_SIZE(private_paths);
+    const int status = M_Capture(
+        "native_private", m_PlayersScript, m_Bindings, ARRAY_SIZE(m_Bindings));
+    m_Private = nullptr;
+    m_PrivateCount = 0;
+    m_DataFile = nullptr;
+    CHECK_EQ_INT(status, 0);
+    CHECK_EQ_INT(m_Frame, M_FRAMES);
+    CHECK(!m_SawDataFile);
 }

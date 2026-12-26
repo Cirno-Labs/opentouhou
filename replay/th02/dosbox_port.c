@@ -119,7 +119,9 @@ static const DOSBOX_KEY m_Keys[] = {
     { M_q, 0x10, 'q' },
 };
 
-static const char *const m_Private[] = { "HUUMA.CFG", "HUUHI.DAT" };
+#define M_SAVE(name) name,
+static const char *const m_Private[] = { TH02_SAVES(M_SAVE) };
+#undef M_SAVE
 
 static uint8_t M_Byte(const uint16_t segment, const uint16_t offset)
 {

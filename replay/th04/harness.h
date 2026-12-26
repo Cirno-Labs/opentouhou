@@ -27,6 +27,12 @@ enum { TH04_CALC_FIELDS(M_COLUMN) TH04_COLUMN_COUNT };
     X(q, 0x2000u)                                                              \
     X(focus, 0x4000u)
 
+// Names the original's saves, upper-case 8.3, which every run, on either
+// side, hides from the game unless its case stages them.
+#define TH04_SAVES(X)                                                          \
+    X("MIKO.CFG")                                                              \
+    X("GENSOU.SCR")
+
 #define TH04_CLOCK_FRAME 1
 #define TH04_CLOCK_ORIGIN 2
 #define TH04_CLOCK_SCANOUT 3
