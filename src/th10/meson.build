@@ -103,9 +103,18 @@ th10_main_lib = static_library(
   ],
 )
 
+th10_sources = [files('entry.c')]
+if host_machine.system() == 'windows'
+  th10_sources += import('windows').compile_resources(
+    'th10.rc',
+    args: ['--include-dir', meson.current_build_dir()],
+    depends: th10_version,
+  )
+endif
+
 games += {
   'th10': {
-    'sources': [files('entry.c')],
+    'sources': th10_sources,
     'fonts': [
       'fonts/ipag.ttf',
       'fonts/ipagp.ttf',
