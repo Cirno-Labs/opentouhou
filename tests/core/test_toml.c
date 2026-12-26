@@ -4,6 +4,7 @@
 #include "core/base/memory.h"
 #include "core/toml.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -206,6 +207,42 @@ TEST(integers_and_booleans)
     M_Free(&test, toml);
 }
 
+TEST(floats)
+{
+    TEST_ALLOCATOR test;
+    TOML *const toml = M_Parse(
+        &test,
+        "a = 1.5\n"
+        "b = -0.5\n"
+        "c = 1e3\n"
+        "d = 6.25E-2\n"
+        "e = 1_000.000_5\n"
+        "f = -inf\n"
+        "g = nan\n");
+    CHECK(toml != nullptr);
+    CHECK_EQ_INT(toml->count, 7);
+    const double expected[] = {
+        1.5, -0.5, 1000.0, 0.0625, 1000.0005, -HUGE_VAL,
+    };
+    for (int32_t i = 0; i < 6; i++) {
+        CHECK_EQ_INT(toml->values[i].type, TOML_FLOAT);
+        CHECK(toml->values[i].floating == expected[i]);
+    }
+    CHECK(isnan(toml->values[6].floating));
+    M_Free(&test, toml);
+}
+
+TEST(malformed_floats_are_failures)
+{
+    CHECK_EQ_STR(M_Error("f = .5\n"), "line 1: a value that TOML lacks");
+    CHECK_EQ_STR(M_Error("f = 5.\n"), "line 1: a value that TOML lacks");
+    CHECK_EQ_STR(M_Error("f = 1e\n"), "line 1: a value that TOML lacks");
+    CHECK_EQ_STR(M_Error("f = 1.2.3\n"), "line 1: a value that TOML lacks");
+    CHECK_EQ_STR(M_Error("f = 01.5\n"), "line 1: a number with a leading zero");
+    CHECK_EQ_STR(
+        M_Error("f = 1_.5\n"), "line 1: a '_' that is not between digits");
+}
+
 TEST(a_byte_order_mark_and_crlf_are_read)
 {
     TEST_ALLOCATOR test;
@@ -292,15 +329,6 @@ TEST(what_this_reader_does_not_take_names_its_line)
     CHECK_EQ_STR(
         M_Error("[[t]]\n"),
         "line 1: an array of tables, which this reader does not take");
-    CHECK_EQ_STR(
-        M_Error("f = 1.5\n"),
-        "line 1: a float, which this reader does not take");
-    CHECK_EQ_STR(
-        M_Error("f = 1e3\n"),
-        "line 1: a float, which this reader does not take");
-    CHECK_EQ_STR(
-        M_Error("f = -inf\n"),
-        "line 1: a float, which this reader does not take");
     CHECK_EQ_STR(
         M_Error("d = 1979-05-27\n"),
         "line 1: a date, which this reader does not take");
