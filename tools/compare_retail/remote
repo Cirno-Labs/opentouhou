@@ -297,8 +297,9 @@ def stage_patches(dst: str, patches: str, pin: str = "") -> str:
             'rel="${patch#"$root"/}"',
             f'[ -f "$patch_js" ] && [ ! -e "{tmp}/$rel" ] || continue',
             f'mkdir -p "{tmp}/$rel"',
-            f'tar -C "$patch" --mode=u+w -cf - . | tar -C "{tmp}/$rel" -xf - '
+            f'tar -C "$patch" -cf - . | tar -C "{tmp}/$rel" -xf - '
             "--no-same-permissions --no-same-owner",
+            f'chmod -R u+w "{tmp}/$rel"',
             "done",
             "done",
             f'printf \'%s\' "$want" > "{tmp}/.roots"',
