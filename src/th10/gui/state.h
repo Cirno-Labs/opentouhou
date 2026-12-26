@@ -128,7 +128,8 @@ void Gui_EndStage(void);
 
 // Loads the interface of a next stage after Gui_EndStage: the logo ANM
 // and the dialogue file of g_Session's stage, counts the stage's frames
-// from 0 and forgets the last boss timer (0x00413a20).
+// from 0, forgets the last boss timer and shows the score without its
+// climb (0x00413a20).
 RESULT Gui_LoadStage(void);
 
 // Spawns the captions of a stage on layer 15, as the stage's first calc
