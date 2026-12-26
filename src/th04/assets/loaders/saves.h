@@ -18,9 +18,8 @@
 #define HIGH_SCORE_NO_ENTRY 255
 #define HIGH_SCORE_GAIJI_ZERO 0xa0
 
-// One list in its stored layout: encoded on disk and after Saves_EncodeList,
-// plain after Saves_DecodeList. Names, scores and stages hold gaiji bytes;
-// scores have their least significant digit first.
+// One list in its stored layout: encoded on disk and after
+// Saves_EncodeList, plain after Saves_DecodeList.
 typedef struct {
     uint8_t keys[2];
     uint16_t checksum;
@@ -33,9 +32,7 @@ typedef struct {
 } HIGH_SCORE_LIST;
 
 // GENSOU.SCR as read, trailing bytes included. Shorter than
-// HIGH_SCORE_FILE_SIZE counts as missing. Unlike th01's to th03's
-// HIGH_SCORES, it keeps the encoded bytes: th04 decodes one list at a
-// time from them.
+// HIGH_SCORE_FILE_SIZE counts as missing.
 typedef struct {
     uint8_t *bytes;
     size_t size;
@@ -70,18 +67,16 @@ uint16_t Saves_DecodeList(HIGH_SCORE_LIST *list);
 // clear marker the original recreation writes. Keeps the other bytes.
 void Saves_ResetList(HIGH_SCORE_LIST *list);
 
-// Copies a name through its first NUL, which may lie in later fields of the
-// list's stored layout. Excludes the NUL from length. Fails if the list ends
-// first, leaving length and out[0] zero.
+// Copies a name through its first NUL, which may lie in later fields of
+// the list's stored layout. Excludes the NUL from length. Fails if the
+// list ends first, leaving length and out[0] zero.
 RESULT Saves_GetName(
     const HIGH_SCORE_LIST *list, uint8_t place,
     uint8_t out[HIGH_SCORE_LIST_BYTES], size_t *length);
 
-// Inserts a score before equal ones, comparing stored digits after signed
-// gaiji subtraction, with a dotted name. Shifts only eight name bytes,
-// keeping row terminators. Returns HIGH_SCORE_NO_ENTRY without change when
-// the score is below the last place. Unlike th01's, it takes the score as
-// the digits the list stores, with the stage and ending each place keeps.
+// Inserts a score, as the digits the list stores, before equal ones, with
+// a dotted name. Returns HIGH_SCORE_NO_ENTRY without change when the
+// score is below the last place.
 uint8_t Saves_InsertHighScore(
     HIGH_SCORE_LIST *list, const uint8_t digits[HIGH_SCORE_DIGITS], STAGE stage,
     END_SEQUENCE end);

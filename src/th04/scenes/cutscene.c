@@ -145,8 +145,6 @@ static void M_Key(const INPUT_SAMPLE *const sample, const uint16_t timeout)
     M_Poll(sample, CUT_RELEASE);
 }
 
-// Moves the pen past the glyph command just drawn, to the next row at the
-// right edge or when the word that follows does not fit before the edge.
 static void M_Advance(void)
 {
     const TEXT_GLYPH *const cell = CutsceneAssets_GetCell(m_Cutscene.command);
@@ -536,8 +534,6 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-// Borrows assets and gaiji until End.
-// Requires active MAINE audio and initialized graphics and palette.
 static void M_Begin(
     const CUTSCENE_ASSETS *const assets, const TEXT_GLYPH gaiji[256])
 {
@@ -560,10 +556,6 @@ static void M_Begin(
     M_Snapshot();
 }
 
-// Drains ready work through the next original wait or completion. Keeps
-// picture metadata after pixel release. Reports unowned effect, CGROM,
-// pixel and enabled non-fade driver aliases only at their actual use.
-// Failure retains preceding effects and permits only End.
 static RESULT M_Step(const INPUT_SAMPLE *const sample, bool *const complete)
 {
     ASSERT(m_Cutscene.assets != nullptr);

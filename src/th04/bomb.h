@@ -57,10 +57,8 @@ void Bomb_ResetStage(void);
 // Requires an inactive bomb and a filled shared random ring before drawing.
 void Bomb_Start(void);
 
-// Updates and draws at the original point after stage background rendering.
-// Changes Video scroll synchronously. Apply returned scroll before the next
-// actor; OR palette_changed into the later palette-show latch. Background
-// CAPTURED keeps the captured selector; CURRENT selects the latest desired
-// selector. Background is ignored while inactive. Retains hidden star writes.
+// Updates and draws after the stage background. Apply the returned scroll
+// before the next actor, and OR palette_changed into the later
+// palette-show latch.
 BOMB_FRAME_RESULT Bomb_UpdateAndDraw(
     uint16_t stage_frame, uint16_t scroll_line);

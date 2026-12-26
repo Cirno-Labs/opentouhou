@@ -97,6 +97,5 @@ int32_t CutsceneAssets_GetWordWidth(const CUT_SCRIPT *script, int32_t first);
 const TEXT_GLYPH *CutsceneAssets_GetCell(const CUT_COMMAND *command);
 
 // Moves the pen over script from the top of a box, as loading does, and
-// marks the commands that open a new box. Called again after commands are
-// added or removed, it lets a line that now runs past the box open one.
+// marks the commands that open a new box.
 void CutsceneAssets_LayOut(CUT_SCRIPT *script);

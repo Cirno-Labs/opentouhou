@@ -35,8 +35,6 @@ static struct {
     CONGRATULATIONS_PHASE phase;
 } m_Congratulations;
 
-// Borrows assets until End. Preserves
-// inherited text RAM and font state. The parent owns Extra's entry tone.
 static void M_Begin(const CONGRATULATIONS_ASSETS *const assets)
 {
     const SESSION *const session = g_Session;
@@ -50,8 +48,6 @@ static void M_Begin(const CONGRATULATIONS_ASSETS *const assets)
         &assets->data->pictures[session->character][rank];
 }
 
-// Drains the picture, fade and paired release/press wait. Returns sticky
-// completion after the final blackout. Services no device clock.
 static bool M_Update(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Congratulations.assets != nullptr);

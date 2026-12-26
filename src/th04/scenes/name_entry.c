@@ -349,8 +349,6 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-// Borrows assets and gaiji until End. Requires
-// active MAINE Audio/HighScores owners. The parent owns the entry delay.
 static void M_Begin(
     const NAME_ENTRY_ASSETS *const assets, const TEXT_GLYPH gaiji[256])
 {
@@ -364,11 +362,6 @@ static void M_Begin(
         session->stage == STAGE_EXTRA ? 4 : (uint8_t)session->options.rank;
 }
 
-// Drains ready work through the next original wait or completion. Saves the
-// partial name on Cancel and saves unranked entries before acknowledgement.
-// Skips individual unowned numeral lookups after WORD scaling; preserves
-// owned aliases and stored bytes. Retains preceding effects on failure and
-// permits only End. The parent services resident audio time.
 static RESULT M_Step(const INPUT_SAMPLE *const sample, bool *const complete)
 {
     ASSERT(m_NameEntry.assets != nullptr);

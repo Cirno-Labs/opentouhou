@@ -49,9 +49,7 @@ void ItemPool_ResetDreamCount(void);
 void ItemPool_LoseDream(void);
 void ItemPool_SetPull(bool active);
 
-// Requests the next automatic drop or adds a concrete item 0..6. Advances
-// the automatic drop cycle even when the pool is full; retains previous
-// position on allocation. Adds a splash only when an item is allocated.
+// Requests the next automatic drop or adds a concrete item 0..6.
 void ItemPool_Add(MATH16_VECTOR position, ITEM_KIND kind);
 
 // Adds up to five miss drops with the original discarded random draws.

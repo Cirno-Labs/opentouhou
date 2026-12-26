@@ -13,8 +13,6 @@ typedef struct {
 } HIGH_SCORES_ASSETS;
 
 // Loads HI01 into the caller's OP arena. Leaves out empty on failure;
-// release the arena to discard partial allocations. Unlike th02's and
-// th03's, it takes no font: th04's scores screen draws its text as
-// gaiji.
+// release the arena to discard partial allocations.
 RESULT HighScoresAssets_Load(
     VFS *files, const ALLOCATOR *allocator, HIGH_SCORES_ASSETS *out);

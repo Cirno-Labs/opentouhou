@@ -125,7 +125,6 @@ static void M_Flash(void)
     M_Monochrome();
 }
 
-// Returns whether the reveal completed.
 static bool M_Reveal(void)
 {
     if (m_Title.reveal == REVEAL_FADE) {
@@ -219,7 +218,6 @@ static RESULT M_Menu(void)
         case MAIN_MENU_NONE:
             break;
         }
-        // A screen that closes at once leaves the title on top again.
         if (!Scene_IsOpen(m_Title.foreign)) {
             MainMenu_Return(g_Input->actions);
             return M_Menu();
@@ -241,10 +239,6 @@ static RESULT M_Menu(void)
     return OK;
 }
 
-// Drains ready work at the last serviced sound/VSync time. Samples only at
-// original input requests. Holds while a screen is pushed over it, and
-// resumes the menu on the shared latch that screen left, without another
-// reset or sample.
 static RESULT M_Run(const INPUT_SAMPLE *const sample)
 {
     while (true) {

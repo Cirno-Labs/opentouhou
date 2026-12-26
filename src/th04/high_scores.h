@@ -29,9 +29,8 @@ void HighScores_Free(void);
 void HighScores_BeginProcess(PROGRAM_KIND program);
 void HighScores_EndProcess(void);
 
-// OP: decodes both lists of a rank. Checks the whole first checksum and the
-// low byte of the second. Returns true when that failed and all ten lists
-// were recreated, which also decodes second again.
+// OP: decodes both lists of a rank. Returns true when their checksums fail
+// and all ten lists are recreated; the recreation decodes second once more.
 bool HighScores_LoadRanking(uint8_t rank);
 
 // OP: scans the ranks until a recreation, keeping masks of 3 or less and the
@@ -39,17 +38,15 @@ bool HighScores_LoadRanking(uint8_t rank);
 void HighScores_ReadClearData(void);
 
 // MAIN and MAINE: decodes the list of a character and rank into first, or
-// recreates all ten and returns true. Recreation keeps the unused scratch
-// bytes; MAIN draws one key word, OP and MAINE two.
+// recreates all ten and returns true.
 bool HighScores_LoadList(CHARACTER character, uint8_t rank);
 
 // Returns the scratch lists for a name entry to change; queue the write with
 // HighScores_QueueSave.
 HIGH_SCORES *HighScores_Edit(void);
 
-// Encodes the loaded list into the file now, drawing its keys, and queues a
-// write for the next HighScores_FlushSaves. MAINE rekeys all ten lists with
-// 22 draws and leaves first holding the encoded last list.
+// Encodes the loaded list into the file now, drawing its keys, and queues
+// a write for the next HighScores_FlushSaves.
 void HighScores_QueueSave(void);
 
 // MAINE: adds a shot's bit to the loaded list's clear mask, replacing a mask

@@ -10,8 +10,7 @@
 // (main/_DM<character><stage>.TXT and main/_DM<character>4B.TXT) to the
 // loaded dialogue.
 
-// Edits each dialogue script that translation has a section for. New
-// glyphs and commands go to allocator.
+// Edits each dialogue script that translation has a section for.
 RESULT TranslatorDialogue_Apply(
     const TRANSLATION *translation, const TEXT_FONT *font,
     const ALLOCATOR *allocator, DIALOGUE_ASSETS *assets);

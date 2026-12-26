@@ -8,8 +8,8 @@
 // Performs no input polling or asset I/O.
 void Dialogue_Begin(const DIALOGUE_ASSETS *assets);
 
-// Drops borrows before Gameplay_End, then assets/font/arena release. Does
-// not erase text or change session, audio processes, clock or shared input.
+// Drops the borrowed assets. Call it before Gameplay_End, and before the
+// assets, font and arena are released.
 void Dialogue_End(void);
 
 // Runs the session's stage dialogue, or its bad-ending dialogue when it is

@@ -78,21 +78,16 @@ typedef struct {
 
 extern const BULLET_POOL *const g_BulletPool;
 
-// Starts MAIN with rank 0..4 and its resolved turbo setting. Borrows 16 by
-// 16, 32 by 32 and raw 32 by 48 hero banks until End. Banks cover global
-// patterns 28..115, 4..27 and 0..2 respectively. Ordinary tiny draws require
-// patterns 0..2 or 28 upwards within the supplied banks; clouds use 20..27.
-// Validate script patterns and directional cels before use. Unknown group
-// bytes retain the original pool-filling behavior.
+// Starts MAIN with rank 0..4 and its resolved turbo setting. Borrows the
+// 16 by 16, 32 by 32 and raw 32 by 48 hero banks until End; they cover
+// global patterns 28..115, 4..27 and 0..2.
 void BulletPool_Begin(
     uint8_t rank, bool turbo, const BFNT_PATTERN_BANK *small_patterns,
     const BFNT_PATTERN_BANK *large_patterns,
     const BFNT_PATTERN_BANK *hero_patterns);
 void BulletPool_End(void);
 
-// Clears the active pools, zap and graze. Retains the pellet cache, clear
-// time and bullet templates. Resets Gather velocity, radius, point count,
-// color and angle delta to stage defaults while retaining its center.
+// Clears the active pools, zap and graze.
 void BulletPool_ResetStage(void);
 void BulletPool_SetTemplate(const BULLET_TEMPLATE *value);
 
@@ -103,9 +98,8 @@ void BulletPool_SetSpecialControl(uint8_t value);
 void BulletPool_TuneTemplate(void);
 
 // Spawns synchronously, preserving incoming player_hit and updating it on
-// near-player clipping even with a full pool. Reports a zero-count ring at
-// its actual division attempt, after preceding effects and partial entity
-// initialization. Failure retains template changes and permits only End.
+// near-player clipping even with a full pool. Reports a zero-count ring
+// after its preceding effects; failure permits only End.
 RESULT BulletPool_Add(
     MATH16_VECTOR player, bool special, bool fixed_speed, bool *player_hit);
 
@@ -113,8 +107,7 @@ void BulletPool_Clear(void);
 void BulletPool_SetClearTime(uint8_t frames);
 void BulletPool_SetZap(uint8_t value);
 
-// Updates bullets before enemies. Preserves incoming hit and slowdown;
-// writes slowdown 2 only at the source threshold and frame parity.
+// Updates bullets before enemies.
 void BulletPool_Update(
     MATH16_VECTOR player, uint8_t invincibility, uint16_t frame,
     bool scroll_active, bool *player_hit, uint8_t *slowdown);
@@ -132,7 +125,6 @@ RESULT BulletPool_UpdateGathers(MATH16_VECTOR player, bool *player_hit);
 
 void BulletPool_Invalidate(void);
 
-// Draws once after each Update. The top pellet pass overwrites the cached
-// coordinates for the bottom pass; another Draw requires another Update.
+// Draws once after each Update.
 void BulletPool_Draw(bool scroll_active);
 void BulletPool_DrawGathers(bool scroll_active);

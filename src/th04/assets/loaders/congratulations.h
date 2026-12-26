@@ -17,7 +17,7 @@ typedef struct {
     const CONGRATULATIONS_DATA *data;
 } CONGRATULATIONS_ASSETS;
 
-// Preloads both characters' five rank pictures. The allocator
-// keeps all storage, including partial loads.
+// Preloads both characters' five rank pictures. The allocator keeps all
+// storage, including partial loads.
 RESULT CongratulationsAssets_Load(
     VFS *files, const ALLOCATOR *allocator, CONGRATULATIONS_ASSETS *out);

@@ -94,7 +94,6 @@ static RESULT M_ReadPrefix(
     return Reader_Result(&reader);
 }
 
-// Counts the text columns of text, saturating at UINT8_MAX.
 static RESULT M_Load(
     VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, TRANSITION_ASSETS *const out)

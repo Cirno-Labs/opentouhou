@@ -309,9 +309,6 @@ void MusicRoom_EndProcess(void)
     memset(&m_Process, 0, sizeof(m_Process));
 }
 
-// Borrows assets until End. Preserves process-local track
-// and polygon motion across visits. Requires an active music-room process
-// and initialized sound, video, text RAM and palette.
 static void M_Begin(const MUSIC_ROOM_ASSETS *const assets)
 {
     ASSERT(m_Music.assets == nullptr && m_Process.active);
@@ -340,10 +337,6 @@ static void M_Begin(const MUSIC_ROOM_ASSETS *const assets)
     }
 }
 
-// Drains ready work through the next original wait; returns whether the
-// room completed. Preserves the control sample through comment animation
-// and services no device clock. Loads no assets. Leaves the final blackout
-// for the parent to restore OP1 and the main menu.
 static bool M_Step(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Music.assets != nullptr);

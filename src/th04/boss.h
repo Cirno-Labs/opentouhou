@@ -277,14 +277,8 @@ extern const BOSS_OPPONENT g_BossGengetsu;
 extern const BOSS_OPPONENT g_BossMugetsu;
 extern const BOSS *const g_Boss;
 
-// Loads the Stage 1..6 first 2048 mask bytes. Extra loads both sisters'
-// masks and colors-only backdrops, without an intro bank. Stages 1..5 load a
-// colors-only backdrop, and Stages 1..4 also load an intro bank.
-// Stage 4 owns both opponent backdrops.
-// Allows trailing mask bytes. Retains the intro
-// palette without importing it. Game imports it at the original setup
-// load point, before StartStage's Stage 1 overrides. The allocator keeps
-// all storage, including partial loads.
+// Loads the masks, backdrops and intro banks of the stage, both sisters'
+// for Extra.
 RESULT Boss_Load(
     VFS *files, STAGE stage, const ALLOCATOR *allocator, BOSS_ASSETS *out);
 
@@ -295,18 +289,12 @@ void Boss_End(void);
 // Clears only the first 32 custom slots; retains the 33rd backing slot.
 void Boss_ResetPool(void);
 
-// Disables update/foreground dispatch. Clears phase, mode, phase_state,
-// phase_frame, velocity, damage and the small explosion alive flags;
-// sets timed_out. Retains positions, HP, sprite, angle, end_hp, extra
-// bytes, custom slots, big explosion, case state and desired bomb renderer.
+// Disables update/foreground dispatch.
 void Boss_Reset(void);
 
-// Installs stage setup after Reset, borrowing assets until replacement or
-// End. Retains unspecified state. Stage 1 sets palette zero's R/G quietly.
-// Selects the opposite character on Stage 4. Requires matching assets,
-// rank 0..3, or rank 4 for Extra, and a valid player character.
-// Stage 6 accepts empty image banks
-// and clears the previous backdrop borrow while retaining its fill callback.
+// Installs the stage setup after Reset, borrowing assets until
+// replacement or End. Requires matching assets, rank 0..3, or rank 4 for
+// Extra, and a valid player character.
 void Boss_StartStage(const BOSS_ASSETS *assets, uint8_t rank, CHARACTER player);
 
 // Enables update/foreground dispatch after pre-boss dialogue. Returns the
@@ -320,42 +308,26 @@ uint8_t Boss_GetPhase(void);
 // Begin..End.
 int32_t Boss_GetHp(void);
 
-// Runs one update or finishes the suspended departure continuation without
-// rerunning the case prefix. Preserves incoming homing/hit/slowdown except
-// where the source writes them. Commit outputs and departure operations
-// immediately. Errors retain preceding effects and permit only End.
-// Transition alone advances departure time; mirrors its clock into the
-// actor after every step, including blocked and resumed steps. Rejects
-// a nonterminating mode selection only after a rejected draw revisits
-// the initial random-ring cursor. Retains each draw/mode store and allows
-// a successful candidate on the final wrap.
-// Requires rank 0..3 for ordinary stages, or rank 4 for Extra.
-// Returns the Gengetsu title after the suspended Mugetsu call, without an
-// update of the new controller. Its foreground is already selected.
-// Reports defeated only for BONUS and ALL_CLEAR departure events.
-// OR palette_changed into the pending palette-show latch.
+// Runs one update, or finishes a suspended departure. Requires rank 0..3
+// for ordinary stages, or rank 4 for Extra. Returns the Gengetsu title
+// after the suspended Mugetsu call. Errors keep earlier effects and
+// permit only End.
 RESULT Boss_Update(
     const BOSS_INPUT *input, MATH16_VECTOR *homing, bool *player_hit,
     uint8_t *slowdown, BOSS_UPDATE *out);
 
-// Resumes after the real dialogue or next-stage wait returns. The next
-// Update completes the suspended call before running another case prefix.
-// Mugetsu's dialogue return installs Gengetsu, retaining shared actors,
-// shield and case state; its first update waits until the next iteration.
+// Resumes after the real dialogue or next-stage wait returns.
 void Boss_ResumeDeparture(void);
 
 // Uses the selected renderer's code identity with current actor, assets
-// and backdrop-fill dispatch. NONE completes drawing here. INVALIDATE
-// requests Game's full tiles_render actor-invalidation chain; ALL requests
-// the complete tile restore. Elly's own invalidation precedes that request.
+// and backdrop-fill dispatch.
 RESULT Boss_DrawBackground(
     BOSS_BACKGROUND background, const BFNT_PATTERN_IMAGE patterns[256],
     BOSS_TILES *tiles, bool *palette_changed);
 
-// Borrows current pattern bindings. Advances explosions and palette tone
-// at the original late draw point. ORs actual changes into palette_changed.
-// Reports missing patterns or invalid primitive arguments at their use;
-// retains preceding effects and permits only End after failure.
+// Borrows current pattern bindings. Reports missing patterns or invalid
+// primitive arguments at their use; retains preceding effects and permits
+// only End after failure.
 RESULT Boss_DrawForeground(
     const BFNT_PATTERN_IMAGE patterns[256], uint16_t frame,
     bool *palette_changed);
@@ -372,8 +344,7 @@ void Boss_UpdateDefeat(
     BOSS_FIGHT *fight, const BOSS_INPUT *input, MATH16_VECTOR *homing,
     uint8_t *slowdown, BOSS_UPDATE *out);
 
-// Retains the selection across Reset and Activate. Game selects TILES_ALL
-// explicitly at the stage_runtime_init point.
+// Retains the selection across Reset and Activate.
 void Boss_SetBombingBackground(BOSS_BACKGROUND background);
 void Boss_DrawBackdrop(int16_t left, int16_t top, uint8_t color);
 
@@ -385,9 +356,7 @@ void Boss_FillOpponentBackdrop(uint8_t color);
 // Wraps the WORD mask cursor; reports offsets outside the owned bank.
 RESULT Boss_DrawEntrance(int16_t cel);
 
-// Resolves the current binding at use. TRAIL ORs alpha into blue/intensity
-// while retaining red/green. Reports missing patterns or unsupported
-// primitive geometry before that draw, retaining preceding effects.
+// Resolves the current binding at use.
 RESULT Boss_DrawPattern(
     const BFNT_PATTERN_IMAGE patterns[256], uint16_t pattern, int16_t left,
     int16_t top, BOSS_PATTERN kind);

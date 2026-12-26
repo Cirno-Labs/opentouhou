@@ -18,8 +18,7 @@
 #define TEXT_YELLOW 0xc1
 #define TEXT_WHITE 0xe1
 
-// Holds the text layer. Unlike th02's and th03's, it keeps raw text RAM
-// words, as th04 writes them with the original's segment arithmetic.
+// Holds the text layer.
 typedef struct {
     uint16_t codes[TEXT_ROWS][TEXT_COLUMNS];
     uint16_t attributes[TEXT_ROWS][TEXT_COLUMNS];
@@ -43,11 +42,7 @@ void Text_SetGaiji(const TEXT_GLYPH gaiji[256]);
 void Text_Clear(uint16_t attribute);
 void Text_SetVisible(bool visible);
 
-// Writes native selector words with original segment/WORD cursor arithmetic.
-// Single glyphs interleave attribute/character stores; strings write all
-// character words before the attribute span. Glyphs come from FontAssets_Load*.
-// Unlike th02's, Text_PutGaijiText stops at a count rather than at a zero
-// byte, as th04 writes leading runs of longer glyph rows.
+// Glyphs come from FontAssets_Load*.
 void Text_PutGlyph(
     uint16_t column, uint16_t row, const TEXT_GLYPH *glyph, uint16_t attribute);
 void Text_PutText(

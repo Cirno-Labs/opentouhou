@@ -18,9 +18,7 @@ RESULT TranslatorLists_ApplyMusicRoom(
     const TRANSLATION *translation, const TEXT_FONT *font,
     const ALLOCATOR *allocator, MUSIC_ROOM_ASSETS *music);
 
-// Edits the commentary entries as the section for op/_UDE.TXT says. The
-// verdict picks entries by their number, so edits that change how many
-// there are keep the original entries, with a warning.
+// Edits the commentary entries as the section for op/_UDE.TXT says.
 RESULT TranslatorLists_ApplyVerdict(
     const TRANSLATION *translation, const TEXT_FONT *font,
     const ALLOCATOR *allocator, VERDICT_DATA *data);

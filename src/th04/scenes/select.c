@@ -268,12 +268,6 @@ static void M_Poll(const INPUT_SAMPLE *const sample)
     Wait_Delay(&m_Select.wait, 1);
 }
 
-// Borrows assets and SL portraits until End. Copies
-// clear flags. Requires Session_PrepareSelection and two 256 by 244 COLORS
-// portraits. Derives Extra from the prepared stage.
-// Starts with a closed input gate, matching enabled original sound effects.
-// With effects off, the original uses an uninitialized stack byte; this
-// deterministic replacement requires release before the first action.
 static void M_Begin(
     const SELECT_ASSETS *const assets, const SPRITE_BANK *const portraits,
     const uint8_t cleared[2][5])
@@ -305,9 +299,6 @@ static void M_Begin(
     M_CharacterBegin();
 }
 
-// Drains ready work through the next original wait or completion. Samples
-// only at input requests and preserves the raw mask across page swaps.
-// Publishes the loadout before the final fade without replacing OP.
 static SELECT_EVENTS M_Update(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Select.assets != nullptr);

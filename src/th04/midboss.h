@@ -62,28 +62,24 @@ void Midboss_Reset(void);
 // retaining unspecified state without an implicit Reset.
 void Midboss_StartStage(STAGE stage);
 
-// Stores zero without changing dispatch. Equality at wrapped frame zero
-// can still activate the selected variant.
+// Stores zero without changing dispatch.
 void Midboss_ClearStartFrame(void);
 
 // Checks equality without catch-up. Null variants on Stages 5/6 still
 // become active and invalidate at frame 60000.
 void Midboss_Activate(uint16_t frame);
 
-// Runs complete updates and synchronous real actor calls. Preserves incoming
-// hit and homing except where the source writes them. Commit both outputs
-// immediately on return, before any later actor. Errors retain preceding
-// effects and permit only End afterward.
+// Runs complete updates and synchronous real actor calls. Commit both
+// outputs on return, before any later actor. Errors permit only End
+// afterward.
 RESULT Midboss_Update(
     MATH16_VECTOR player, bool bombing, bool scroll_active, uint16_t frame,
     MATH16_VECTOR *homing, bool *player_hit);
 void Midboss_Invalidate(void);
 
-// Borrows current bindings for this call. Clears damage and advances the
-// defeat angle at their original late draw points, including repeated calls.
-// Reports missing patterns, an unowned Stage 2 sprite selection or a
-// single-wrap row outside 0..399 at its actual use. Retains preceding
-// mutations and permits only End afterward.
+// Borrows current bindings for this call. Reports missing patterns, an
+// unowned Stage 2 sprite selection or a row outside 0..399 at use; after
+// that, only End is allowed.
 RESULT Midboss_Draw(
     const BFNT_PATTERN_IMAGE patterns[256], uint16_t frame, bool scroll_active);
 

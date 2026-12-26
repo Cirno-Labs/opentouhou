@@ -26,8 +26,7 @@ void Video_Shutdown(void);
 void Video_AccessPage(uint8_t page);
 void Video_ShowPage(uint8_t page);
 
-// Clamps scrolling to 400 rows. A zero-length first GDC run keeps its
-// starting address, exposing the hidden tail before wrapping the plane.
+// Clamps scrolling to 400 rows.
 void Video_ScrollUp(uint16_t line);
 
 // Clears the drawing page's visible rows without changing its hidden tail.
@@ -63,7 +62,6 @@ uint8_t Video_ReadPlaneByte(uint8_t page, uint8_t plane, uint16_t offset);
 void Video_WritePlaneByte(uint8_t plane, uint16_t offset, uint8_t bits);
 
 // Reads visible indexed graphics without changing page storage or state.
-// Copies the displayed palette into palette.
 void Video_Scanout(uint8_t *pixels, size_t stride, GFX_COLOR palette[16]);
 
 // Expands four-bit channels into eight-bit RGB.

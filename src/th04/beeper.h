@@ -12,12 +12,11 @@ void Beeper_Shutdown(void);
 // Rejects input above 65534 bytes or an already full bank before mutation.
 RESULT Beeper_Read(READER *reader);
 
-// Starts signed one-based effect IDs. Rejection leaves playback unchanged;
-// the original sound-control owner ignores this rejection for empty banks.
-// Retriggering retains the IRQ phase.
+// Starts an effect by its signed, one-based ID. A rejected ID leaves
+// playback unchanged.
 RESULT Beeper_Play(int16_t effect);
 
-// Advances PIT interrupts and samples mode 3 at 48000 Hz, at each sample's
-// end. Uses host gain +/-8192. Null output advances the same clock silently.
-// Splitting a render into blocks preserves state and samples.
+// Advances PIT interrupts and samples mode 3 at 48000 Hz, at each
+// sample's end. Uses host gain +/-8192. Null output advances the same
+// clock silently.
 void Beeper_Render(int16_t *out, size_t frames);

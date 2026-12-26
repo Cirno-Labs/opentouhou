@@ -21,7 +21,6 @@ void PointNumberPool_Update(void);
 void PointNumberPool_Invalidate(void);
 
 // Draws the cached list and records widths for subsequent invalidation.
-// Uses the current scroll line when active, including overwritten slots.
 // Requires nonzero, bounded digits in each cached slot. Update the list
 // after clearing the pool and before drawing it.
 void PointNumberPool_Draw(bool scroll_active);

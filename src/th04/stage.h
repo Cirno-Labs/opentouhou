@@ -5,14 +5,13 @@
 // Runs the STD wave schedule: each wave adds its enemies on the stage frame
 // it names.
 
-// Validates a nonempty schedule, then binds Enemies to the same script and
-// starts its first wave. Requires active Enemies. Borrows immutable data
-// until replacement or End; failure leaves the scheduler inactive. Does not
-// clear the enemy pool. Leaves Scripts_LoadStage's representation unchanged.
+// Validates a nonempty schedule, then binds Enemies to the same script
+// and starts its first wave. Requires active Enemies. Borrows immutable
+// data until replacement or End; failure leaves the scheduler inactive.
+// Does not clear the enemy pool.
 RESULT Stage_Begin(const STAGE_SCRIPT *script);
 
-// Drops only the scheduler borrow. Enemies retain their separate bytecode
-// borrow until DropStageScripts, StartStage or End on that owner.
+// Drops only the scheduler borrow.
 void Stage_End(void);
 
 // Disables scheduling while retaining its cursor and data borrow.

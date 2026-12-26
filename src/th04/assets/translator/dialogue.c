@@ -7,8 +7,6 @@
 #include <stdio.h>
 #include <string.h>
 
-// Where the edit is in a dialogue script: which box is open and which
-// line of it. A span's key is "<box>.<line>".
 typedef struct {
     int32_t box; // the box so far, from 0, or -1 before the first
     int32_t line; // the line within the box
@@ -73,7 +71,6 @@ static RESULT M_MakeGlyph(
         script->font, code_point, script->allocator, &dialogue->text);
 }
 
-// Fills a wait for a key, then a new box on the side of the current one.
 static int32_t M_MakeBox(const void *const opaque, void *const commands)
 {
     const M_POSITION *const position = opaque;
@@ -140,7 +137,6 @@ static RESULT M_Edit(
     return OK;
 }
 
-// Edits dialogue, the script in the data file path.
 static RESULT M_EditFile(
     const TRANSLATION *const translation, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, const char *const path,
@@ -165,7 +161,6 @@ RESULT TranslatorDialogue_Apply(
     const int32_t scripts = ARRAY_SIZE(assets->data->scripts[0]);
     for (int32_t character = 0; character < CHARACTER_COUNT; character++) {
         for (int32_t index = 0; index < scripts; index++) {
-            // The last script of each character is the bad ending's.
             char path[32];
             if (index < scripts - 1) {
                 snprintf(

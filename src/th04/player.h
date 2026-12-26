@@ -45,12 +45,10 @@ void Player_MarkHit(void);
 void Player_SetBombDisabled(bool disabled);
 void Player_SetInvincibility(uint8_t frames);
 
-// Updates motion, firing, options, bomb startup and miss state in order.
-// Requires active Shots, Items, Bomb, Bullets and Performance owners. Commit
-// the Shots tail to its owners on every return or yield, before other
-// consumers. OR the palette fact into the later palette-show latch. GAME_OVER
-// yields after the completed update; resume the same Game frame at Shots only
-// if the real scene returns. Successful process replacement ends MAIN instead.
+// Updates the player for one frame. Requires the Shots, Items and Bomb
+// owners active, as well as Bullets and Performance. The caller commits
+// the Shots tail to its owners on every return or yield. GAME_OVER yields
+// after the update; a successful process replacement ends MAIN instead.
 PLAYER_UPDATE Player_Update(
     INPUT_FRAME input, MATH16_VECTOR homing, SHOT_TAIL_VALUES *tail);
 void Player_Invalidate(void);

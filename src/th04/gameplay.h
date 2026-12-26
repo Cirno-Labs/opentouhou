@@ -32,30 +32,21 @@ typedef struct {
 
 extern const GAMEPLAY *const g_Gameplay;
 
-// Binds fresh MAIN owners and starts resumable source stage setup. Eye
-// fades and counted waits run through Update without blocking Begin.
-// Borrows assets until End.
-// Requires Session's actual MAIN process handoff, the program clock, the
-// active application audio driver, application HighScores, Video and
-// text services. Owns MAIN's Audio and HighScores processes and Score.
-// Does not enter MAIN twice or restart these owners on a stage/Continue.
-// Fresh resident entry is Stage 1 or Extra; demos start from Stage 1 and
-// then select their recorded stage. Stages 2..6 are reached within this
-// MAIN lifetime. Extra starts its own MAIN process and runs both sisters.
+// Binds fresh MAIN owners and starts the stage setup, which Update
+// resumes. Borrows assets until End. Requires Session's MAIN process
+// handoff, the program clock and the audio driver, as well as HighScores,
+// Video and text services. Owns MAIN's Audio and HighScores processes and
+// Score.
 RESULT Gameplay_Begin(const GAMEPLAY_ASSETS *assets);
 
-// Drains ready work through the next original wait or scene request.
-// Samples input only at source requests, preserves whole-frame actor and
-// late-draw order, and performs no asset I/O. Pushes suspended calls and
-// requests process replacements through the scene stack. A failed update
-// retains preceding effects and permits only End.
+// Drains ready work through the next wait or scene request, without asset
+// I/O. A failed update keeps earlier effects and permits only End.
 RESULT Gameplay_Update(const INPUT_SAMPLE *sample);
 
 // Copies the current run's statistics before MAIN ends.
 void Gameplay_GetStatistics(RUN_STATISTICS *out);
 
-// Resumes after Pause using the shared latch left by that screen. Quit
-// finishes the suspended iteration before emitting ABORT_GAME.
+// Resumes after Pause using the shared latch left by that screen.
 void Gameplay_ResumePause(bool quit);
 
 // Resumes only an accepted Continue that returns to the same MAIN call,
@@ -63,17 +54,14 @@ void Gameplay_ResumePause(bool quit);
 // Successful replacement ends MAIN and must never call this operation.
 void Gameplay_ResumeGameOver(void);
 
-// Resumes after the real dialogue returns. Pre-boss return activates
-// selected dispatch and title at the original call point. Post-boss return
-// continues the same Boss call and awards its returned defeated fact.
-// Installs the source two-pass full-tile normal background; pre-boss
-// activation immediately replaces it. Bomb background calls consume no pass.
-// Bad-ending dialogue publishes ENDING without resuming the boss or actors.
+// Resumes after the dialogue returns: before a boss it starts the boss,
+// after one it continues the Boss call and awards its defeat. A
+// bad-ending dialogue publishes ENDING without resuming the boss or
+// actors.
 void Gameplay_ResumeDialogue(void);
 
-// Changes the shared stage bindings at suspended scene points. Clear retains
-// the common first 128 images. Append retains its quiet palette import and
-// reports invalid geometry or capacity before changing bindings.
+// Changes the shared stage bindings at suspended scene points. Clear
+// retains the common first 128 images.
 void Gameplay_ClearStagePatterns(void);
 RESULT Gameplay_AppendPatterns(const BFNT_PATTERN_BANK *bank);
 

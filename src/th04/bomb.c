@@ -20,9 +20,6 @@ typedef struct {
     uint8_t speed;
 } BOMB_STAR;
 
-// One character's Bomb: its files, its colors, and how its stars start,
-// re-enter the field and which circles it adds while the portrait shows.
-// init_star runs after the star's random center is drawn.
 typedef struct {
     const char *mask_path;
     const char *picture_path;
@@ -48,8 +45,6 @@ static struct {
 const BOMB *const g_Bomb = &m_Bomb.view;
 
 static const CLIP m_Screen = { 0, 0, 639, 399 };
-
-// Reimu: stars rise along both sides; circles orbit the field's center.
 
 static void M_InitStarReimu(BOMB_STAR *const star)
 {
@@ -85,9 +80,6 @@ static void M_AddCirclesReimu(const uint8_t frame, const uint16_t stage_frame)
         },
         true);
 }
-
-// Marisa: stars stream in from the left and the bottom; circles sweep
-// across the field and up.
 
 static void M_InitStarMarisa(BOMB_STAR *const star)
 {

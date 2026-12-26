@@ -89,13 +89,10 @@ typedef struct {
     DIALOGUE_DATA *data;
 } DIALOGUE_ASSETS;
 
-// Preloads all normal, Extra and bad-ending dialogue commands, portraits,
-// pattern banks and glyphs. Uses canonical CP932 encoding of bounded UTF-8
-// scripts and retains two-byte text units and original input poll points.
-// Resolves resource names from at most twelve CP932 bytes to UTF-8.
-// Requires 128 by 128 alpha/color portraits within six player, four normal
-// boss or three Extra slots. The allocator keeps all storage, including
-// partial loads.
+// Preloads the commands, portraits, pattern banks and glyphs of every
+// normal, Extra and bad-ending dialogue. Requires 128 by 128 portraits
+// within the player and boss slots. The allocator keeps all storage,
+// including partial loads.
 RESULT DialogueAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     DIALOGUE_ASSETS *out);

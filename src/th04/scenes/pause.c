@@ -53,8 +53,6 @@ static void M_Poll(const INPUT_SAMPLE *const sample, const PAUSE_PHASE phase)
     m_Pause.phase = phase;
 }
 
-// Borrows assets until End.
-// Requires End before another Begin. Performs no input polling at entry.
 static void M_Begin(const PAUSE_ASSETS *const assets)
 {
     ASSERT(m_Pause.assets == nullptr);
@@ -62,11 +60,6 @@ static void M_Begin(const PAUSE_ASSETS *const assets)
     m_Pause.assets = assets;
 }
 
-// Drains ready work through the next original wait or completion. Uses
-// paired release/press observations across each menu delay. Raw release
-// polls use Wait_Ticks without clearing either counter. Q skips final release
-// and text erasure. Retains the result and last input after completion.
-// Changes no actors or audio; the parent services resident time throughout.
 static PAUSE_RESULT M_Update(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Pause.assets != nullptr);
@@ -133,7 +126,6 @@ static PAUSE_RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-// Drops borrows without erasing text or changing input, clocks or audio.
 static void M_End(void)
 {
     memset(&m_Pause, 0, sizeof(m_Pause));

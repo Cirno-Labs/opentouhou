@@ -81,9 +81,8 @@ typedef struct {
 
 extern const TRANSITION *const g_Transition;
 
-// Reads 2048 bytes from TXT.BB and 1024 from TXT2.BB in the main namespace,
-// allowing trailing data. Resolves compiled title text once. The
-// allocator keeps all storage, including partial loads.
+// Reads 2048 bytes from TXT.BB and 1024 from TXT2.BB in the main
+// namespace, allowing trailing data.
 RESULT Transition_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     TRANSITION_ASSETS *out);
@@ -91,8 +90,7 @@ RESULT Transition_Load(
 void Transition_Begin(void);
 void Transition_End(void);
 
-// Borrows assets until replacement or End. Selects entry and
-// disables the popup while retaining all process clocks and popup payload.
+// Borrows assets until replacement or End.
 void Transition_StartStage(
     const TRANSITION_ASSETS *assets, STAGE stage, CHARACTER character);
 
@@ -106,9 +104,7 @@ void Transition_CoverText(void);
 // Shares the entry clock, leaving it at 72 after entry completes.
 void Transition_StartLeave(void);
 
-// Updates TRAM once per admitted frame. Demo completion writes the original
-// nine-glyph yellow blinking marker; ordinary completion starts titles.
-// Uses the current background scroll line for title masks when active.
+// Updates TRAM once per admitted frame.
 OVERLAY_EVENT Transition_UpdateOverlay(bool demo, bool scroll_active);
 
 // Invalidates title rows at the original tile-invalidation point.
@@ -118,20 +114,17 @@ void Transition_InvalidateTitles(void);
 void Transition_ShowPopup(TRANSITION_POPUP popup);
 void Transition_SetBonus(uint32_t points);
 
-// Updates the popup separately, after the foreground overlay. New requests
-// from the later score update wait until the following foreground pass.
+// Updates the popup separately, after the foreground overlay.
 void Transition_UpdatePopup(void);
 
 // Begins an already selected departure. Boss/campaign dispatch owns Stage 5
 // bad endings and Mugetsu's handoff, before selecting these clock routes.
 void Transition_BeginDeparture(DEPARTURE_ROUTE route);
 
-// Returns owned-state operations for gameplay to apply in order. Tone and
-// graze precede dialogue; a blocked call repeats neither. FADE means the
-// song fade at speed 10; NEXT_STAGE includes the following one-frame wait.
-// End events return before incrementing the clock or resetting homing.
+// Returns owned-state operations for gameplay to apply in order. FADE
+// means the song fade at speed 10; NEXT_STAGE includes the following
+// one-frame wait.
 TRANSITION_STEP Transition_UpdateDeparture(void);
 
-// Resumes after dialogue or the next-stage wait returns. The next update
-// finishes the suspended frame. Extra's dialogue return keeps homing.
+// Resumes after dialogue or the next-stage wait returns.
 void Transition_ResumeDeparture(void);

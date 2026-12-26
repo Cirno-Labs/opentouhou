@@ -294,8 +294,6 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     }
 }
 
-// Borrows the suspended MAIN owners and assets until
-// End. Stage Six returns BAD_ENDING before drawing; Extra skips Continue.
 static void M_Begin(const GAME_OVER_ASSETS *const assets)
 {
     ASSERT(m_GameOver.assets == nullptr);
@@ -303,10 +301,6 @@ static void M_Begin(const GAME_OVER_ASSETS *const assets)
     m_GameOver.assets = assets;
 }
 
-// Drains ready work through the next original wait or route. Saves Continue
-// before resetting its resources and score. CONTINUE resumes the same MAIN
-// call; SCORE and BAD_ENDING replace MAIN. Retains preceding effects on
-// failure and permits only End. The parent services resident audio time.
 static RESULT M_Step(
     const INPUT_SAMPLE *const sample, GAME_OVER_RESULT *const result)
 {
@@ -319,7 +313,6 @@ static RESULT M_Step(
     return status;
 }
 
-// Drops borrows without erasing text or changing actors, input or clocks.
 static void M_End(void)
 {
     memset(&m_GameOver, 0, sizeof(m_GameOver));

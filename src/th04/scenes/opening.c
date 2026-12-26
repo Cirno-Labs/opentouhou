@@ -34,9 +34,6 @@ static RESULT M_StartSound(void)
     return OK;
 }
 
-// Ends MAINE's audio and saves processes when MAINE ran, then clears
-// VRAM, and text unless from gameplay, resets the palette and restarts
-// the clock.
 static void M_Return(const SCENE from)
 {
     if (from != SCENE_GAMEPLAY) {

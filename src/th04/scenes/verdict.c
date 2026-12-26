@@ -291,8 +291,6 @@ static bool M_Draw(void)
     return false;
 }
 
-// Borrows assets and gaiji until End. Publishes
-// completion frames and reseeds the bonus at their original drawing phases.
 static void M_Begin(
     const VERDICT_ASSETS *const assets, const TEXT_GLYPH gaiji[256])
 {
@@ -302,9 +300,6 @@ static void M_Begin(
     m_Verdict.gaiji = gaiji;
 }
 
-// Drains ready work through the next original wait. Retains raw score bytes,
-// WORD/DWORD arithmetic and gaiji string termination. Returns completion,
-// which remains set until End. Services no device clock.
 static bool M_Update(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Verdict.assets != nullptr);

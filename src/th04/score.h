@@ -23,8 +23,7 @@ extern const SCORE *const g_Score;
 // failure and permits End; updates require a successful Begin.
 RESULT Score_Begin(CHARACTER character, uint8_t rank);
 
-// Discards pending points without draining them. Stage changes retain
-// score state; only process replacement ends it.
+// Discards pending points without draining them.
 void Score_End(void);
 
 // Increments the continues digit and clears points, pending deltas and
@@ -40,10 +39,9 @@ void Score_Add(uint32_t points);
 // Queues the selected rank's graze reward.
 void Score_AddGraze(void);
 
-// Drains one frame's pending points and draws both scores. Returns REACHED
-// after raising performance and consuming one extend threshold, even at
-// the life cap. For lives at most 99, gameplay must immediately increment
-// lives, raise bullet-clear time to at least 20 frames, draw lives, show
-// Extend, then queue effect 7. Delta zero returns NONE before drawing or
-// checking thresholds. Never flushes stage residue.
+// Drains one frame's pending points and draws both scores. Returns
+// REACHED after consuming one extend threshold, even at the life cap. For
+// lives at most 99, gameplay must then grant the extend: a life, a bullet
+// clear of at least 20 frames, the Extend label and effect 7. A zero delta
+// returns NONE before drawing.
 SCORE_EXTEND_RESULT Score_UpdateAndDraw(void);

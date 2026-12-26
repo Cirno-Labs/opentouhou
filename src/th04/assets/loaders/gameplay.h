@@ -38,11 +38,9 @@ typedef struct {
     DEMO_DATA demos[4];
 } GAMEPLAY_ASSETS;
 
-// Preloads immutable MAIN resources for both characters, all seven stages,
-// all rank-selected eyes and four recorded demo banks.
-// Retains raw palette metadata and borrows font. Performs no
-// runtime palette import, process initialization or random draws.
-// The allocator keeps all storage, including partial loads.
+// Preloads the immutable MAIN resources: both characters, all seven stages
+// and the four recorded demo banks. Borrows font. The allocator keeps all
+// storage, including partial loads.
 RESULT GameplayAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     GAMEPLAY_ASSETS *out);
