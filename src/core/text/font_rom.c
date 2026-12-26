@@ -27,6 +27,7 @@
 
 struct FONT_ROM {
     bool borrows_ank_rows;
+    bool has_fallback;
     uint16_t half[256][M_CELL_ROWS];
     uint16_t full[M_JIS_COUNT][M_JIS_COUNT][M_CELL_ROWS];
 };
@@ -40,6 +41,7 @@ typedef struct {
     int32_t pixel_size;
     char registry[32];
     bool checked;
+    bool fallback;
 } M_BDF_FONT;
 
 typedef struct {
@@ -58,6 +60,20 @@ static const char *const m_FullRegistries[] = {
 };
 
 static const char *const m_HalfRegistries[] = { "JISX0201.1976" };
+static const char *const m_FallbackRegistries[] = { "ISO10646" };
+
+// The font for the letters that CP932 lacks, after any font ROM.
+static const char m_FallbackFile[] = "etl16-latin.bdf";
+
+// The code points of the fallback cells, in cell order: Latin-1, Latin
+// Extended-A, the schwa, Romanian's comma-below letters and the euro sign.
+static const uint32_t m_FallbackRanges[][2] = {
+    { 0x00A0, 0x017F }, { 0x018F, 0x018F }, { 0x0218, 0x021B },
+    { 0x0259, 0x0259 }, { 0x20AC, 0x20AC },
+};
+
+// The JIS rows of the fallback cells, which CP932 leaves empty.
+static const uint8_t m_FallbackRows[] = { 0x2C, 0x2E, 0x2F };
 
 static const char *M_Name(const READER *const reader)
 {
@@ -74,6 +90,98 @@ static uint16_t *M_FullCell(
     FONT_ROM *const rom, const int32_t first, const int32_t second)
 {
     return rom->full[first - M_JIS_FIRST][second - M_JIS_FIRST];
+}
+
+static bool M_FallbackJis(const uint32_t code_point, uint16_t *const jis)
+{
+    uint32_t cell = 0;
+    for (size_t i = 0; i < ARRAY_SIZE(m_FallbackRanges); i++) {
+        const uint32_t first = m_FallbackRanges[i][0];
+        const uint32_t last = m_FallbackRanges[i][1];
+        if (code_point >= first && code_point <= last) {
+            cell += code_point - first;
+            const uint32_t row = m_FallbackRows[cell / M_JIS_COUNT];
+            *jis = (uint16_t)(row << 8 | (M_JIS_FIRST + cell % M_JIS_COUNT));
+            return true;
+        }
+        cell += last - first + 1;
+    }
+    return false;
+}
+
+// Gives the code point of the fallback cell jis, or returns false.
+static bool M_FallbackCodePoint(const uint16_t jis, uint32_t *const code_point)
+{
+    const int32_t second = jis & 0xFF;
+    uint32_t cell = UINT32_MAX;
+    for (size_t i = 0; i < ARRAY_SIZE(m_FallbackRows); i++) {
+        if (jis >> 8 == m_FallbackRows[i] && M_IsJis(second)) {
+            cell = (uint32_t)(i * M_JIS_COUNT + second - M_JIS_FIRST);
+        }
+    }
+    for (size_t i = 0; i < ARRAY_SIZE(m_FallbackRanges); i++) {
+        const uint32_t first = m_FallbackRanges[i][0];
+        const uint32_t count = m_FallbackRanges[i][1] - first + 1;
+        if (cell < count) {
+            *code_point = first + cell;
+            return true;
+        }
+        cell -= count;
+    }
+    return false;
+}
+
+// Gives the JIS word of the CP932 character lead, trail.
+static uint16_t M_Jis(const uint8_t lead, const uint8_t trail)
+{
+    int32_t first = ((lead >= 0xE0 ? lead - 0x40 : lead) - 0x81) * 2 + 0x21;
+    int32_t second;
+    if (trail >= 0x9F) {
+        first++;
+        second = trail - 0x7E;
+    } else {
+        second = trail - (trail >= 0x80 ? 0x20 : 0x1F);
+    }
+    return (uint16_t)(first << 8 | (second & 0xFF));
+}
+
+// Converts a code point from U+00A0 to U+FFFF to CP932, or returns false.
+static bool M_Cp932(const uint32_t code_point, char **const bytes)
+{
+    const bool two_bytes = code_point < 0x800;
+    const char utf8[] = {
+        (char)(two_bytes ? 0xC0 | code_point >> 6 : 0xE0 | code_point >> 12),
+        (char)(0x80 | ((two_bytes ? code_point : code_point >> 6) & 0x3F)),
+        (char)(0x80 | (code_point & 0x3F)),
+    };
+    return Result_Ignore(Cp932_Encode(utf8, two_bytes ? 2 : 3, bytes));
+}
+
+// Decodes the one- to three-byte UTF-8 character at text, or returns 0.
+static size_t M_DecodeUtf8(
+    const char *const text, const size_t size, uint32_t *const code_point)
+{
+    const uint8_t *const bytes = (const uint8_t *)text;
+    size_t length = 0;
+    if (bytes[0] < 0x80) {
+        length = 1;
+    } else if ((bytes[0] & 0xE0) == 0xC0) {
+        length = 2;
+    } else if ((bytes[0] & 0xF0) == 0xE0) {
+        length = 3;
+    }
+    if (length == 0 || length > size) {
+        return 0;
+    }
+    uint32_t value = length == 1 ? bytes[0] : bytes[0] & (0x7F >> length);
+    for (size_t i = 1; i < length; i++) {
+        if ((bytes[i] & 0xC0) != 0x80) {
+            return 0;
+        }
+        value = value << 6 | (bytes[i] & 0x3F);
+    }
+    *code_point = value;
+    return length;
 }
 
 static RESULT M_ReadT98(READER *const reader, FONT_ROM *const rom)
@@ -228,7 +336,14 @@ static void M_PutBdfGlyph(
     const M_BDF_GLYPH *const glyph)
 {
     uint16_t *cell;
-    if (font->cell_width == 8) {
+    uint16_t jis;
+    if (font->fallback) {
+        if (glyph->encoding < 0
+            || !M_FallbackJis((uint32_t)glyph->encoding, &jis)) {
+            return;
+        }
+        cell = M_FullCell(rom, jis >> 8, jis & 0xFF);
+    } else if (font->cell_width == 8) {
         if (glyph->encoding < 0 || glyph->encoding > 0xFF) {
             return;
         }
@@ -376,6 +491,7 @@ static RESULT M_ReadBdf(
         .cell_width = cell_width,
         .registries = registries,
         .registry_count = registry_count,
+        .fallback = registries == m_FallbackRegistries,
     };
     size_t size;
     char *const text = Reader_ReadCString(reader, &g_HeapAllocator, &size);
@@ -423,6 +539,21 @@ RESULT FontRom_ReadBdf(
     return M_Finish(result, rom, out);
 }
 
+// Adds the fallback font's cells to rom when the registry has the file.
+static RESULT M_LoadFallback(FONT_ROM *const rom)
+{
+    const char *const name = m_FallbackFile;
+    const void *data;
+    size_t size;
+    FAIL_IF(
+        !FontRegistry_FindFile(name, &data, &size), "No font file %s", name);
+    READER reader;
+    Reader_OpenBuffer(&reader, data, size, name);
+    const RESULT result = FontRom_ReadFallback(rom, &reader);
+    Reader_Close(&reader);
+    return result;
+}
+
 RESULT FontRom_Load(
     const char *const name, const char *const half, FONT_ROM **const out)
 {
@@ -456,12 +587,78 @@ RESULT FontRom_Load(
         result = FAIL("%s: unknown font format", name);
     }
     Reader_Close(&reader);
+    if (IS_OK(result)) {
+        Result_Log(M_LoadFallback(*out), LOG_LEVEL_INFO);
+    }
     return result;
+}
+
+RESULT FontRom_ReadFallback(FONT_ROM *const rom, READER *const bdf)
+{
+    MUST(M_ReadBdf(bdf, rom, 8, m_FallbackRegistries, 1));
+    rom->has_fallback = true;
+    return OK;
 }
 
 void FontRom_Free(FONT_ROM *const rom)
 {
     Mem_Free(rom);
+}
+
+bool FontRom_IsFallback(const uint16_t jis)
+{
+    uint32_t code_point;
+    return M_FallbackCodePoint(jis, &code_point);
+}
+
+bool FontRom_IsFallbackLetter(const uint32_t code_point)
+{
+    uint16_t jis;
+    if (!M_FallbackJis(code_point, &jis)) {
+        return false;
+    }
+    char *bytes;
+    if (!M_Cp932(code_point, &bytes)) {
+        return true;
+    }
+    Mem_Free(bytes);
+    return false;
+}
+
+RESULT FontRom_Encode(
+    const char *const utf8, const size_t size, char **const bytes)
+{
+    *bytes = nullptr;
+    char *const out = Mem_Alloc(size * 2 + 1);
+    size_t at = 0;
+    for (size_t i = 0; i < size;) {
+        uint32_t code_point = 0;
+        const size_t length = M_DecodeUtf8(&utf8[i], size - i, &code_point);
+        char *encoded;
+        uint16_t jis;
+        if (length != 0
+            && Result_Ignore(Cp932_Encode(&utf8[i], length, &encoded))) {
+            const size_t encoded_size = strlen(encoded);
+            memcpy(&out[at], encoded, encoded_size);
+            at += encoded_size;
+            Mem_Free(encoded);
+        } else if (length != 0 && M_FallbackJis(code_point, &jis)) {
+            const int32_t first = jis >> 8;
+            const int32_t second = jis & 0xFF;
+            const int32_t lead =
+                (first + 1) / 2 + (first <= 0x5E ? 0x70 : 0xB0);
+            const int32_t odd = second + (second >= 0x60 ? 0x20 : 0x1F);
+            out[at++] = (char)lead;
+            out[at++] = (char)((first & 1) != 0 ? odd : second + 0x7E);
+        } else {
+            Mem_Free(out);
+            return Cp932_Encode(utf8, size, bytes);
+        }
+        i += length;
+    }
+    out[at] = '\0';
+    *bytes = out;
+    return OK;
 }
 
 const uint16_t *FontRom_Cell(
@@ -507,15 +704,18 @@ bool FontRom_Glyph(
         || (code_point >= 0xD800 && code_point <= 0xDFFF)) {
         return false;
     }
-    const bool two_bytes = code_point < 0x800;
-    const char utf8[] = {
-        (char)(two_bytes ? 0xC0 | code_point >> 6 : 0xE0 | code_point >> 12),
-        (char)(0x80 | ((two_bytes ? code_point : code_point >> 6) & 0x3F)),
-        (char)(0x80 | (code_point & 0x3F)),
-    };
     char *bytes;
-    if (!Result_Ignore(Cp932_Encode(utf8, two_bytes ? 2 : 3, &bytes))) {
-        return false;
+    if (!M_Cp932(code_point, &bytes)) {
+        uint16_t jis;
+        if (!rom->has_fallback || !M_FallbackJis(code_point, &jis)) {
+            return false;
+        }
+        memcpy(
+            rows,
+            rom->full[(jis >> 8) - M_JIS_FIRST][(jis & 0xFF) - M_JIS_FIRST],
+            sizeof(uint16_t) * M_CELL_ROWS);
+        *width = 8;
+        return true;
     }
     const size_t size = strlen(bytes);
     const int32_t lead = (uint8_t)bytes[0];
@@ -539,4 +739,41 @@ bool FontRom_Glyph(
         rows, rom->full[first - M_JIS_FIRST][second - M_JIS_FIRST],
         sizeof(uint16_t) * M_CELL_ROWS);
     return true;
+}
+
+RESULT FontRom_Decode(
+    const char *const bytes, const size_t size, char **const utf8)
+{
+    *utf8 = nullptr;
+    char *const out = Mem_Alloc(size * 3 + 1);
+    size_t at = 0;
+    for (size_t i = 0; i < size;) {
+        const uint8_t lead = (uint8_t)bytes[i];
+        const size_t length = Cp932_IsLeadByte(lead) && i + 1 < size ? 2 : 1;
+        uint32_t code_point;
+        char *decoded;
+        if (length == 2
+            && M_FallbackCodePoint(
+                M_Jis(lead, (uint8_t)bytes[i + 1]), &code_point)) {
+            if (code_point < 0x800) {
+                out[at++] = (char)(0xC0 | code_point >> 6);
+            } else {
+                out[at++] = (char)(0xE0 | code_point >> 12);
+                out[at++] = (char)(0x80 | (code_point >> 6 & 0x3F));
+            }
+            out[at++] = (char)(0x80 | (code_point & 0x3F));
+        } else if (Result_Ignore(Cp932_Decode(&bytes[i], length, &decoded))) {
+            const size_t decoded_size = strlen(decoded);
+            memcpy(&out[at], decoded, decoded_size);
+            at += decoded_size;
+            Mem_Free(decoded);
+        } else {
+            Mem_Free(out);
+            return Cp932_Decode(bytes, size, utf8);
+        }
+        i += length;
+    }
+    out[at] = '\0';
+    *utf8 = out;
+    return OK;
 }
