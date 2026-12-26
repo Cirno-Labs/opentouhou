@@ -127,6 +127,7 @@ const THCRAP_GAME g_ThcrapGameTh10 = {
     .interface_anm_count = ARRAY_SIZE(m_InterfaceAnms),
     .strings = m_Strings,
     .string_count = ARRAY_SIZE(m_Strings),
+    .strings_keep_markup = true,
     .base_tsa_config = m_BaseTsaConfig,
     .music_title_format = "Music Room Numbered Title",
     .music_note_format = "Music Room Note Title",

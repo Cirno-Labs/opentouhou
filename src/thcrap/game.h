@@ -33,6 +33,9 @@ typedef struct {
     bool embeds_images;
     const THCRAP_STRING *strings;
     int32_t string_count;
+    // Keeps thcrap's layout markup in the strings, for a game that draws
+    // them as markup (core/text/render.h); the others get plain text.
+    bool strings_keep_markup;
     // The engine config JSON text that lays the game's text out as
     // nmlgc/base_tsa's executable patches do, or nullptr for none.
     const char *base_tsa_config;

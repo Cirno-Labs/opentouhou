@@ -752,6 +752,21 @@ TEST(markup_that_drops_a_conversion_is_written_as_its_plain_text)
     M_EndConvert(&game);
 }
 
+TEST(th10_keeps_the_markup_of_its_strings)
+{
+    const char *const files[] = {
+        "nmlgc/base_tsa/th10/stringlocs.v1.00a.js",
+        "{Rx6edf8: 'th10 spoiler'}",
+        "a/tl/stringdefs.js",
+        "{'th10 spoiler': '<c$** Not yet played **$>'}",
+    };
+    M_GAME game;
+    M_ConvertGame(&game, "th10", "th10_markup", files, 4);
+    CHECK_EQ_STR(
+        M_GetString("MUSIC_ROOM_UNHEARD_1"), "\"<c$** Not yet played **$>\"");
+    M_EndConvert(&game);
+}
+
 TEST(a_numbered_title_without_its_format_is_the_title_alone)
 {
     const char *const files[] = {
