@@ -1,5 +1,10 @@
 # th08 changelog
 
+## Unreleased
+
+- Fixed Japanese letters whose shapes differed slightly from the
+  original's.
+
 ## 1.1.0 (2026-12-22)
 
 - Added F3 to switch between sharp, smooth and integer scaling.
