@@ -107,14 +107,19 @@ th10_sources = [files('entry.c')]
 if host_machine.system() == 'windows'
   th10_sources += import('windows').compile_resources(
     'th10.rc',
-    args: ['--include-dir', meson.current_build_dir()],
+    args: ['--include-dir', meson.current_build_dir(),
+           '--include-dir', meson.project_source_root() / 'tools/packaging/th10'],
     depends: th10_version,
+    depend_files: files('../../tools/packaging/th10/icon.ico'),
   )
 endif
 
 games += {
   'th10': {
     'sources': th10_sources,
+    'title': '東方風神録',
+    'title_en': 'Touhou 10',
+    'subtitle_en': 'Mountain of Faith',
     'fonts': [
       'fonts/ipag.ttf',
       'fonts/ipagp.ttf',
