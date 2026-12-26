@@ -797,7 +797,8 @@ policy.
 - [dosbox.h](../replay/dosbox/dosbox.h): the dosbox backend, `GAMEdosbox`
   and `GAMEdosbox.so`, for an original PC-98 DOS game in a patched
   DOSBox-X ([hook.h](../replay/dosbox/hook.h)). `tools/harness --backend
-  dosbox` runs it in a container of `opentouhou-dosbox-x`.
+  dosbox` runs it in a container of the image that
+  `tools/docker/dosbox_tag` names.
 
 ## Cases
 
