@@ -64,19 +64,12 @@ void Player_UpdateFiring(PLAYER *player);
 // down the laser timers, and moves the bullets through their behaviors.
 void Player_UpdateShots(PLAYER *player);
 
-// Draws the bullets in state, in the play area. Flying bullets also draw
-// their trails.
+// Draws the bullets in state, in the play area.
 void Player_DrawShots(
     PLAYER *player, PLAYER_BULLET_STATE state, const ANM_DRAW *draw);
 
 // Returns the damage that the shots and the damage boxes of player deal
-// this frame to the box of size centered on pos, an enemy, and nothing
-// before its state timer has ticked, which leaves *hit_by_bomb
-// unchanged. Each shot that touches the box deals its damage, or a
-// third of it (at least 1) during a bomb; a hit behavior may skip the
-// hit. Lasers deal it on even frames and never stop; piercing shots
-// keep hitting at full speed; other shots stop, slowed to an eighth.
-// Every 4th hit of a damage box bursts a spark. Sets *hit_by_bomb to
-// whether a damage box touched it while a bomb runs.
+// this frame to the box of size centered on pos, an enemy; nothing before
+// its state timer has ticked, which leaves *hit_by_bomb unchanged.
 int32_t Player_CalcShotDamage(
     PLAYER *player, VEC3 pos, VEC3 size, bool *hit_by_bomb);

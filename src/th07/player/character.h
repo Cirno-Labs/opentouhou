@@ -50,8 +50,7 @@ typedef enum {
     PLAYER_CONTACT_CLEARED = 2, // a clear area
 } PLAYER_CONTACT;
 
-// Holds a box of the trail laser that damages enemies. The box is unused
-// while size.x is 0 or less.
+// Holds a box of the trail laser that damages enemies.
 typedef struct {
     VEC3 pos;
     VEC3 size;
@@ -64,8 +63,7 @@ typedef struct PLAYER {
     ANM_VM option_vms[PLAYER_OPTION_COUNT];
     VEC3 pos;
 
-    // Holds the boxes that enemy bullets and items test. The sizes are
-    // half sizes: a box runs from pos - size to pos + size.
+    // Holds the boxes that enemy bullets and items test.
     struct {
         VEC3 hitbox_size;
         VEC3 graze_size;
@@ -92,8 +90,7 @@ typedef struct PLAYER {
         // Counts the frames of the death and the respawn, and counts down
         // the frames of PLAYER_INVULNERABLE and PLAYER_IN_BORDER.
         TIMER timer;
-        // Counts down the frames left to bomb while dying. The death
-        // happens at 0.
+        // Counts down the frames left to bomb while dying.
         int32_t bomb_window;
         int32_t respawn_clear_frames; // of clearing every bullet, from 60
         TIMER border_length; // the timer when the Border started
@@ -132,8 +129,7 @@ typedef struct PLAYER {
     bool target_found;
 
     // The player update clears the boxes at the start of each frame, and
-    // the trail laser sets those that act in that frame. Enemies test them
-    // after the damage boxes of the bomb.
+    // the trail laser sets those that act in that frame.
     PLAYER_LASER_BOX laser_boxes[PLAYER_LASER_BOX_COUNT];
 
     // Hold the effects that follow the player: while focused, through a
@@ -167,13 +163,9 @@ typedef struct {
 
 extern const PLAYER *const g_Player;
 
-// Adds the update element (priority 8), which runs calc, and the draw elements
-// (priorities 6 and 8), and resets g_Player. calc runs Player_UpdateState,
-// applies its result and runs Player_UpdateMove. Adding loads both shot types
-// of g_Session->run.shot_index, and fails when one does not load. It loads the
-// sprites of the character, except on the next stage, which keeps them. It then
-// places the player at the bottom of the play area, respawning, which starts
-// the Border when the cherry plus is full.
+// Adds the update element (priority 8), which runs calc, and the draw
+// elements (priorities 6 and 8), and resets g_Player. calc runs
+// Player_UpdateState, applies its result and runs Player_UpdateMove.
 RESULT Player_Register(CHAIN_STATUS (*calc)(void *arg));
 
 // Runs the first step of the player update: the bomb, the
@@ -186,32 +178,26 @@ PLAYER_RESULT Player_UpdateState(void);
 // state timers. A shot ends with its sprite script, which is simulation.
 void Player_UpdateMove(void);
 
-// Removes the three elements and releases the shot types. Releases the
-// sprites of the character, except in the scenes that keep them.
+// Removes the three elements and releases the shot types.
 void Player_Remove(void);
 
 // Returns the angle from pos to the player, or pi / 2 when they coincide.
 float Player_GetAngleFrom(VEC3 pos);
 
 // Tests the box of size centered on pos, an enemy bullet or an enemy.
-// Returns PLAYER_CONTACT_CLEARED when the box touches a clear area, and
-// sets clear_item to its item, else PLAYER_CONTACT_BOX when it touches the
-// hitbox, else PLAYER_CONTACT_NONE. A touch of the hitbox marks
-// REPLAY_EVENT_HIT, breaks a running Border, and kills the player when it
-// is PLAYER_ALIVE, but returns PLAYER_CONTACT_BOX in every state.
+// Returns PLAYER_CONTACT_CLEARED when the box touches a clear area,
+// setting clear_item to its item, else PLAYER_CONTACT_BOX when it touches
+// the hitbox, in every state, else PLAYER_CONTACT_NONE.
 PLAYER_CONTACT Player_CheckHit(VEC3 pos, VEC3 size);
 
 // Is like Player_CheckHit, with the box grown by 20 on each side, and
-// grazes instead of killing. The clear areas test the box before it grows.
-// A touch of the hitbox returns PLAYER_CONTACT_NONE while the player is
-// dying or respawning.
+// grazes instead of killing. A touch of the hitbox returns
+// PLAYER_CONTACT_NONE while the player is dying or respawning.
 PLAYER_CONTACT Player_CheckGraze(VEC3 pos, VEC3 size);
 
 // Tests a laser: the box of size centered on pos, turned by angle around
-// origin. A touch of the hitbox marks REPLAY_EVENT_HIT, breaks a running
-// Border, and kills the player when it is PLAYER_ALIVE. Otherwise, with
-// can_graze, a box within 48 pixels of the hitbox grazes it, except while
-// the player is dying or respawning.
+// origin. A touch hits the player; otherwise, with can_graze, a box within
+// 48 pixels of the hitbox grazes it.
 void Player_CheckLaserHit(
     VEC3 pos, VEC3 size, VEC3 origin, float angle, bool can_graze);
 
@@ -219,9 +205,7 @@ void Player_CheckLaserHit(
 // while the player is alive, invulnerable or in the Border.
 bool Player_TouchesCollectBox(VEC3 pos, VEC3 size);
 
-// Starts the Border for 540 frames. During a bomb, a dialogue, a respawn,
-// invulnerability, or a death past the bomb window, it is left pending
-// instead; a death within the window breaks it at once.
+// Starts the Border for 540 frames.
 void Player_StartBorder(void);
 
 // Ends the Border: adds 10000 to the cherry and its maximum, scores 10

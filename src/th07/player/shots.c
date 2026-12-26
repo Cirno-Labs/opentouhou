@@ -76,9 +76,6 @@ static bool M_FirePlain(
     return true;
 }
 
-// Returns whether the laser entry of shot is free while the options are in
-// state options. A laser of another shot in the entry is interrupted, and
-// the entry freed for the next frame.
 static bool M_TakeLaser(
     PLAYER *const player, const SHOT *const shot, const PLAYER_OPTIONS options)
 {
@@ -229,8 +226,6 @@ static void M_Home(
     }
 }
 
-// Cuts the laser of bullet short during a dialogue or a bomb, and returns
-// whether its time ran out, which frees the bullet.
 static bool M_RunLaser(PLAYER *const player, PLAYER_BULLET *const bullet)
 {
     PLAYER_LASER *const laser = &player->shots.lasers[bullet->laser];
@@ -241,7 +236,6 @@ static bool M_RunLaser(PLAYER *const player, PLAYER_BULLET *const bullet)
         && laser->timer.current > M_LASER_CUT_FRAMES) {
         Timer_Set(&laser->timer, M_LASER_CUT_FRAMES);
     }
-    // The entry is freed even when another bullet holds it.
     if (laser->timer.current <= 0) {
         Timer_Set(&laser->timer, 0);
         laser->bullet = nullptr;
@@ -254,8 +248,6 @@ static bool M_RunLaser(PLAYER *const player, PLAYER_BULLET *const bullet)
     return false;
 }
 
-// Keeps a laser on its option, reaching to the top of the play area. The
-// laser then still moves by its velocity in the frame.
 static bool M_HoldLaser(PLAYER *const player, PLAYER_BULLET *const bullet)
 {
     if (M_RunLaser(player, bullet)) {
@@ -273,8 +265,6 @@ static bool M_HoldLaser(PLAYER *const player, PLAYER_BULLET *const bullet)
     return false;
 }
 
-// Keeps a trail laser on the player, reaching to the top of the play area,
-// and sets a damage box at each point of its trail.
 static bool M_HoldTrailLaser(PLAYER *const player, PLAYER_BULLET *const bullet)
 {
     if (M_RunLaser(player, bullet)) {
@@ -304,7 +294,6 @@ static bool M_HoldTrailLaser(PLAYER *const player, PLAYER_BULLET *const bullet)
     return false;
 }
 
-// Returns whether the bullet is freed.
 static bool M_Move(PLAYER *const player, PLAYER_BULLET *const bullet)
 {
     switch (bullet->shot->move) {
@@ -334,8 +323,6 @@ static void M_SetVelocity(
     X87_SinCosScale(angle, speed, &bullet->velocity.x, &bullet->velocity.y);
 }
 
-// Grows a shot on its first hit and sends it upwards at angle. Its angle
-// stays the one it was fired at.
 static void M_Linger(PLAYER_BULLET *const bullet, const float angle)
 {
     switch (bullet->vm.script_index) {
@@ -384,7 +371,6 @@ static void M_Linger(PLAYER_BULLET *const bullet, const float angle)
     }
 }
 
-// Returns whether the hit is skipped.
 static bool M_Hit(
     PLAYER *const player, PLAYER_BULLET *const bullet, const VEC3 pos)
 {
@@ -447,12 +433,10 @@ static void M_DrawTrail(PLAYER_BULLET *const bullet, const ANM_DRAW *const draw)
         (bullet->vm.color & 0x00ffffffu) | ((uint32_t)alpha << 24);
 }
 
-// A shot that does not fire leaves its bullet for the next shot.
 static void M_FireShots(PLAYER *const player, const int32_t frame)
 {
     const SHOT_TYPE *const shot_type =
         player->move.focused ? &player->shot_type_focused : &player->shot_type;
-    // Player_ReadShotType makes sure that a table goes past full power.
     const int32_t power = X87_Ftol(g_Session->player.power);
     int32_t level = 0;
     while (level < shot_type->table_count - 1
@@ -562,7 +546,6 @@ void Player_UpdateShots(PLAYER *const player)
         }
         bullet->pos.x += GameTime_GetSpeed() * bullet->velocity.x;
         bullet->pos.y += GameTime_GetSpeed() * bullet->velocity.y;
-        // A shot freed here still runs its script and timer this frame.
         if (!M_IsLaser(bullet->kind)
             && !Playfield_IsInArea(
                 bullet->pos.x, bullet->pos.y, bullet->vm.sprite_data->width,

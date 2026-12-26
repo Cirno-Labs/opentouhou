@@ -18,9 +18,6 @@
 #define M_HIGHLIGHT COLOR_ARGB(0xff, 0xff, 0x80, 0x80)
 #define M_DIM COLOR_ARGB(0x80, 0x80, 0x80, 0x80)
 
-// The menu shows two lines, yes and no, and the number of continues left
-// in sprite 4. The background draws as part 6 and the counter's first draw
-// as part 7.
 #define M_YES_SPRITE 2
 #define M_COUNTER_SPRITE 4
 #define M_SPRITE_COUNT 5
@@ -62,7 +59,6 @@ static void M_Hide(ANM_VM *const sprites)
     }
 }
 
-// Highlights yes or no, and dims the other.
 static void M_Highlight(ANM_VM *const sprites, const bool on_yes)
 {
     ANM_VM *const yes = &sprites[M_YES_SPRITE];
@@ -73,7 +69,6 @@ static void M_Highlight(ANM_VM *const sprites, const bool on_yes)
     no->pos_offset = on_yes ? (VEC3) {} : m_Raised;
 }
 
-// Returns false when a copy is already pending.
 static bool M_StartBackground(ANM_VM *const background)
 {
     Anm_StartScript(background, 0x724);
@@ -97,7 +92,6 @@ static bool M_StartBackground(ANM_VM *const background)
     return true;
 }
 
-// Leaves the game over for scene with the score shown in full.
 static void M_Leave(const SCENE_EVENT event)
 {
     Session_SetOutOfLives(false);
@@ -120,10 +114,6 @@ typedef enum {
     M_OPEN_CHOOSE,
 } M_OPENING;
 
-// Starts the sprites on the first calc. Returns M_OPEN_WAIT when the
-// background copy has to wait for the next calc, M_OPEN_SHOWN once 8 calcs
-// have passed, and otherwise moves the cursor to no, which retail runs as
-// yes on that calc.
 static M_OPENING M_Open(M_MENU *const menu)
 {
     if (menu->state_frames == 0) {
@@ -154,7 +144,6 @@ static M_OPENING M_Open(M_MENU *const menu)
     return M_OPEN_CHOOSE;
 }
 
-// Runs yes, which continues, or no when on_yes is false.
 static void M_OnChoice(M_MENU *const menu, const bool on_yes)
 {
     M_Highlight(menu->sprites, on_yes);
@@ -177,7 +166,6 @@ static void M_OnChoice(M_MENU *const menu, const bool on_yes)
     }
 }
 
-// Closes the menu.
 static void M_Close(M_MENU *const menu)
 {
     menu->state = M_OPEN;
@@ -188,9 +176,6 @@ static void M_Close(M_MENU *const menu)
 
 static RESULT M_Begin(const SCENE from)
 {
-    // Unlike the original, which keeps them between game overs, the yes
-    // and no offsets start at zero, so while the screen copy is pending
-    // they may draw one frame unraised.
     memset(&m_Menu, 0, sizeof(m_Menu));
     return OK;
 }

@@ -21,10 +21,8 @@ typedef enum {
 } SETTINGS_COLOR;
 
 // The window mode and the pad button mapping are the host's [video]
-// fullscreen and [input] bindings, which the title's options change through
-// the host; the pad axis thresholds are core's [input] settings. The frame
-// skip and the option flags of the original's configuration tool are not
-// ported.
+// fullscreen and [input] bindings, which the title's options change
+// through the host; the pad axis thresholds are core's [input] settings.
 typedef struct {
     int32_t lives; // the lives a game starts with, from 0 to 4
     int32_t bombs; // the bombs a game starts with, from 0 to 3
@@ -32,16 +30,14 @@ typedef struct {
     // is Extra and 5 Phantasm.
     int32_t difficulty;
     int32_t music; // a SETTINGS_MUSIC
-    // A SETTINGS_COLOR: the screen's color depth. It applies in both window
-    // modes; the original's applies in fullscreen only.
+    // A SETTINGS_COLOR: the screen's color depth.
     int32_t color;
     bool sound; // plays sound effects
     // Shows the frame rate outside ending scenes.
     bool show_fps;
     // Focuses while a pad holds shoot.
     bool shoot_focuses;
-    // Slows the game down where many bullets show. Such a game saves no
-    // score and no replay.
+    // Slows the game down where many bullets show.
     bool slowdown;
     // How many visual effects draw, from 0 to 2.
     int32_t effects_quality;

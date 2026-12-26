@@ -41,15 +41,11 @@ typedef struct {
 // Holds the pattern function of each ECL_FUNC (ecl/patterns.c).
 extern const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT];
 
-// Starts subroutine sub on state at its frame 0. Keeps the variables, the
-// frame function, the curves and the timed call mark of state.
+// Starts subroutine sub on state at its frame 0.
 void EnemyEcl_StartSub(ECL_STATE *state, int16_t sub);
 
-// Runs a frame of the script of enemy: a pending interrupt or a due
-// periodic call, the instructions due unless opcode 45's wait holds them,
-// the movement and, while the enemy has life, the timed shots, the sprite
-// direction, the frame function and the curves; then boss 0's spell card
-// bonus. Returns ECL_RUN_DELETE once the script ends.
+// Runs a frame of the script of enemy. Returns ECL_RUN_DELETE once the
+// script ends.
 ECL_RUN EnemyEcl_RunEnemy(ENEMY *enemy);
 
 // Declares the handler of each opcode of ECL_OPS (ecl/file.h).

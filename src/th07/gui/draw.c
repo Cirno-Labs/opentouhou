@@ -69,8 +69,6 @@ static ANM_DRAW M_ScreenDraw(const ANM_VIEW view)
     return draw;
 }
 
-// Ids of the gradient quads, so that they blend between ticks. ANM
-// sprites take ids from 1 << 32 up.
 enum {
     M_BOX_ID = 1,
     M_POWER_ID,
@@ -79,7 +77,6 @@ enum {
     M_BOSS_LIFE_ID = M_BOSS_SECTION_ID + GUI_BOSS_SECTION_COUNT,
 };
 
-// Fills a rectangle of screen pixels with colors at its corners.
 static void M_Gradient(
     const float x0, const float y0, const float x1, const float y1,
     const float depth, const uint32_t left_top, const uint32_t right_top,
@@ -100,7 +97,6 @@ static void M_Gradient(
         nullptr, vertices, id);
 }
 
-// Draws a bar that is light at its top and dark at its bottom.
 static void M_Bar(
     const float x0, const float y0, const float x1, const float y1,
     const uint32_t light, const uint32_t dark, const uint64_t id)
@@ -108,7 +104,6 @@ static void M_Bar(
     M_Gradient(x0, y0, x1, y1, 0.0f, light, light, dark, dark, id);
 }
 
-// Draws vm moved by its pos_offset.
 static void M_DrawOffset(const ANM_VM *const vm, const ANM_DRAW *const draw)
 {
     ANM_VM moved = *vm;
@@ -129,7 +124,6 @@ static void M_DrawMsg(void)
     ANM_DRAW draw = M_ScreenDraw(ANM_VIEW_PLAY_AREA);
     draw.interpolate = true;
     Anm_DrawUnrotated(&g_Gui->msg.portraits[0], &draw);
-    // Only the boss's portrait moves by its offset.
     M_DrawOffset(&g_Gui->msg.portraits[1], &draw);
     const float x = g_Playfield->area.x;
     M_Gradient(
@@ -140,8 +134,6 @@ static void M_DrawMsg(void)
     for (int32_t i = 0; i < MSG_LINE_COUNT; i++) {
         Anm_DrawUnrotated(&g_Gui->msg.lines[i], &draw);
     }
-    // With nameplates_reversed, the two nameplate lines (name and title)
-    // render in the opposite order.
     const bool reversed = g_EngineConfig->gui_layout.nameplates_reversed;
     for (int32_t i = 0; i < MSG_LINE_COUNT; i++) {
         Anm_DrawUnrotated(
@@ -150,8 +142,6 @@ static void M_DrawMsg(void)
     }
 }
 
-// Draws digit with place as its part: the digits share one VM, and
-// each place blends with itself between ticks.
 static void M_DrawDigit(
     ANM_VM *const vm, const int32_t digit, const uint32_t place,
     const ANM_DRAW *const draw)
@@ -162,8 +152,6 @@ static void M_DrawDigit(
     Anm_DrawUnrotated(vm, &placed);
 }
 
-// Draws count, up to 99, after a gap of gap pixels: its tens unless 0,
-// then its units, in places place and place + 1.
 static void M_DrawCount(
     ANM_VM *const vm, const float gap, int32_t count, const uint32_t place,
     const ANM_DRAW *const draw)
@@ -179,8 +167,6 @@ static void M_DrawCount(
     M_DrawDigit(vm, count % 10, place + 1, draw);
 }
 
-// Draws the bonus of the running spell card, then its captures and its
-// attempts.
 static void M_DrawSpellScore(const ANM_DRAW *const draw)
 {
     ANM_VM *const digit = &m_Draw.spell_score_digit;
@@ -222,8 +208,6 @@ static void M_DrawBossBar(const ANM_DRAW *const draw)
     for (int32_t i = 0; i < GUI_BOSS_SECTION_COUNT; i++) {
         const float start = g_Gui->boss.sections[i].start;
         const float end = g_Gui->boss.sections[i].end;
-        // A section at start 0 is unused; one past the shown health is
-        // not drawn.
         if (start == 0.0f || end >= shown) {
             continue;
         }
@@ -327,8 +311,6 @@ static void M_HudSprite(
     draw->part++;
 }
 
-// Draws score, nine digits from 100000000 at a smaller scale, and the
-// continues after it.
 static void M_DrawScore(
     const float y, const uint32_t score, const uint8_t continues)
 {
@@ -341,8 +323,6 @@ static void M_DrawScore(
     }
     Ascii_SetScale(1.0f, 0.9f);
     Ascii_AddFormat(pos, "%.9d", (int32_t)score);
-    // Nine digits 14 wide at the 0.9 scale; the product is one ulp below
-    // 113.4f.
     pos.x += 126.0f * 0.9f;
     Ascii_AddFormat(pos, "%1d", continues);
     Ascii_SetScale(1.0f, 1.0f);
@@ -426,7 +406,6 @@ static void M_DrawNoticeText(
     Ascii_AddString(pos, text);
 }
 
-// Draws text at the narrow style of the Border notices.
 static void M_DrawNarrow(
     const VEC3 pos, const char *const base, const char *const text,
     const float offset)
@@ -540,8 +519,6 @@ static void M_UpdateBossBar(void)
         } else {
             m_Draw.boss_bar_alpha = 0;
         }
-        // The bar still waits at the stop of its shown state until the
-        // interrupt runs, so a shown bar hides on the frame it leaves.
         if (bar->stopped) {
             m_Draw.boss_bar = GUI_BOSS_BAR_HIDDEN;
             m_Draw.boss_health_shown = 0.0f;

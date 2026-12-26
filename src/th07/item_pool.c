@@ -37,8 +37,6 @@
 #define M_LEVEL_UP_COLOR COLOR_ARGB(0xff, 0xff, 0xc0, 0xa0)
 #define M_CHERRY_COLOR COLOR_ARGB(0xff, 0xff, 0x40, 0x40)
 
-// Holds the score of a power item collected at full power, by
-// power_item_combo.
 static const int32_t m_PowerItemBonus[] = {
     10,   20,   30,   40,   50,   60,    70,    80,    90,    100,  200,
     300,  400,  500,  600,  700,  800,   900,   1000,  2000,  3000, 4000,
@@ -51,12 +49,8 @@ static const int32_t m_PowerLevels[] = {
 
 static ITEM m_Items[ITEM_COUNT];
 static int32_t m_Next;
-// Holds the slot of the item that asked for a bullet clear while
-// m_ClearAsked is set. The item stays active until the update goes on
-// after the clear, so that the clear's items cannot take its slot.
 static bool m_ClearAsked;
 static int32_t m_ClearSlot;
-// Hold the state of the whole update, across a clear.
 static int32_t m_Amount;
 static bool m_Collected;
 
@@ -83,7 +77,6 @@ static void M_ConvertPowerItems(const int32_t except)
             continue;
         }
         if (item->type == ITEM_POWER || item->type == ITEM_BIG_POWER) {
-            // A thrown item loses where it dropped, so it jumps.
             if (item->velocity.y > M_RISE_SPEED) {
                 item->velocity = (VEC3) { 0.0f, M_RISE_SPEED, 0.0f };
             }
@@ -94,8 +87,6 @@ static void M_ConvertPowerItems(const int32_t except)
     }
 }
 
-// Fills the power and turns the power items but the one in slot into
-// cherry items. Returns whether the bullets clear: outside a spell card.
 static bool M_FillPower(const int32_t slot)
 {
     Session_SetPower((float)M_FULL_POWER);
@@ -105,7 +96,6 @@ static bool M_FillPower(const int32_t slot)
     return !g_Session->fight.spell_card;
 }
 
-// Returns whether the bullets clear as the power fills.
 static bool M_AddPower(
     const ITEM *const item, const int32_t slot, const int32_t amount)
 {
@@ -132,9 +122,6 @@ static bool M_AddPower(
     return clear;
 }
 
-// Adds one to power_item_combo, up to the last bonus, and returns its
-// bonus. The comparison is unsigned, so a negative combo also takes the
-// last bonus.
 static int32_t M_AddCombo(void)
 {
     Session_SetPowerItemCombo((int8_t)(g_Session->player.power_item_combo + 1));
@@ -175,9 +162,6 @@ static bool M_CollectBigPower(
     return M_AddPower(item, slot, 8);
 }
 
-// Returns the score of a point item at its height: full above the item
-// line or when pulled in by the Border, else 100 less per whole pixel
-// below the line.
 static int32_t M_PointValue(const ITEM *const item)
 {
     const float line = g_Player->shot_type.item_line;
@@ -241,12 +225,10 @@ static void M_CollectPoint(const ITEM *const item, int32_t *const amount)
     Ascii_AddPopup(item->pos, *amount, M_PointColor(item));
     Session_AddScore(*amount);
     Session_AddPointItem();
-    // Adds rank by a fixed line, unlike the score.
     Session_AddRank(item->pos.y < M_RANK_LINE ? 10 : 3);
     if (g_Session->player.extends < 0) {
         return;
     }
-    // Wins every extend that the total reaches, not only the next.
     while (true) {
         Session_SetNextExtend(M_NextExtendItems(g_Session->player.extends));
         if (g_Session->player.point_items_total
@@ -258,8 +240,6 @@ static void M_CollectPoint(const ITEM *const item, int32_t *const amount)
     }
 }
 
-// Returns whether the bullets clear: even during a spell card, unlike for
-// a power item.
 static bool M_CollectFullPower(const ITEM *const item, const int32_t slot)
 {
     const bool clear = M_Power() < M_FULL_POWER;
@@ -282,8 +262,6 @@ static int32_t M_GrazeValue(void)
     return amount <= 0 ? 10 : amount;
 }
 
-// Scores by the start of the bomb but adds cherry by its run, and adds the
-// cherry of odd slots in a bomb without the plus.
 static void M_CollectStar(
     const ITEM *const item, const int32_t slot, int32_t *const amount)
 {
@@ -328,9 +306,6 @@ static void M_CollectBossStar(const ITEM *const item, int32_t *const amount)
     Player_AddCherry(*amount);
 }
 
-// Collects the item in slot. amount holds the last amount that a collect
-// of this update set, as the original keeps it across items.
-// Returns whether item filled the power in a way that clears the bullets.
 static bool M_Collect(
     const ITEM *const item, const int32_t slot, int32_t *const amount)
 {
@@ -389,7 +364,6 @@ static bool M_IsPulled(const ITEM *const item)
 static void M_Pull(ITEM *const item)
 {
     if (g_Player->state.value == PLAYER_RESPAWNING) {
-        // Drops the item from a slow rise, at its sideways speed.
         item->velocity.y = M_RISE_SPEED;
         item->state = ITEM_FALLING;
         return;
@@ -404,8 +378,6 @@ static void M_Pull(ITEM *const item)
     }
 }
 
-// Moves item and returns false when it fell out of the bottom of the play
-// area, which frees it.
 static bool M_Move(ITEM *const item)
 {
     item->pos =
@@ -423,7 +395,6 @@ static bool M_Move(ITEM *const item)
     return true;
 }
 
-// Moves item for this frame. Returns false when it fell out.
 static bool M_Update(ITEM *const item)
 {
     if (item->state == ITEM_THROWN) {
@@ -435,7 +406,6 @@ static bool M_Update(ITEM *const item)
             item->pos = Vec3_Add(to, from);
             return true;
         }
-        // Lands as a falling item, unlike th06's, which stays thrown.
         if (item->timer.current == M_THROW_FRAMES) {
             item->velocity = (VEC3) {};
             item->state = ITEM_FALLING;

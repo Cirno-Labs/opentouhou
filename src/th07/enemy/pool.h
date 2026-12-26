@@ -21,8 +21,6 @@
 
 // Selects one of the pattern functions that an enemy script calls once
 // (opcode 121) or sets as the frame function of its state (opcode 122).
-// Scripts pick them by number, so the numbers are fixed. Each function
-// receives word 1 of the instruction that selected it.
 typedef enum {
     ECL_FUNC_NONE = -1,
     // Takes the position, velocity and angle of boss arg.
@@ -73,14 +71,12 @@ typedef struct {
     float to;
     float tangent_from;
     float tangent_to;
-    // Holds the file's float operand. One that names no float variable
-    // takes the values itself.
+    // Holds the file's float operand.
     float var;
     bool active;
 } ECL_INTERP;
 
-// Holds where one enemy is in its script. A call or an interrupt saves
-// the whole state.
+// Holds where one enemy is in its script.
 typedef struct {
     int16_t sub;
     int32_t pc;
@@ -90,8 +86,7 @@ typedef struct {
     ECL_VARS vars;
     TIMER wait; // holds the instructions while above 0 (opcode 45)
     ECL_INTERP interps[ECL_INTERP_COUNT];
-    // Is set by the timed call of opcode 144. Its return copies vars to
-    // the periodic vars of the enemy.
+    // Is set by the timed call of opcode 144.
     bool in_timed_call;
 } ECL_STATE;
 
@@ -135,8 +130,7 @@ typedef enum {
     // Drops the item and keeps the enemy as it is.
     ENEMY_DEATH_DROP = 2,
     // Leaves the enemy 1 life, stops its damage, hides the boss bar and
-    // marks REPLAY_EVENT_ENEMY_GONE. The death mode becomes
-    // ENEMY_DEATH_REMOVE.
+    // marks REPLAY_EVENT_ENEMY_GONE.
     ENEMY_DEATH_SURVIVE = 3,
 } ENEMY_DEATH;
 
@@ -164,8 +158,7 @@ typedef enum {
     ENEMY_DRAW_HIGH = 2, // priority 7, with list 3 (opcode 136)
 } ENEMY_DRAW_LIST;
 
-// Holds the flags of an enemy. Scripts set each bool from the lowest bit
-// of an int argument, and death from its low 3 bits.
+// Holds the flags of an enemy.
 typedef struct {
     ENEMY_MOVE move;
     ENEMY_EASE ease;
@@ -178,7 +171,6 @@ typedef struct {
     bool hidden; // not drawn, not damaged and not killed
     bool hit_by_shots; // Player_CalcDamage tests it
     // Grazes the player every sixth frame, and touching it costs no life.
-    // A bonus clear drops an ITEM_STAR from it.
     bool grazeable;
     bool boss; // shown in the boss bar
     bool clamp_pos; // keeps pos within move.bounds_min and bounds_max
@@ -210,12 +202,9 @@ typedef struct {
 typedef struct ENEMY {
     ANM_VM vm;
     // Hold the extra sprites that scripts start: vms[0] under vm, vms[1]
-    // over it, turned the opposite way. A sprite is unused while its
-    // script_index is negative, and becomes unused when its script ends.
+    // over it, turned the opposite way.
     ANM_VM vms[ENEMY_SPRITE_COUNT];
-    // Holds the color of vm between updates. The update puts it back into
-    // vm before each step of the script and saves it again after, so a
-    // color that the enemy script gives vm before the step is lost.
+    // Holds the color of vm between updates.
     uint32_t color;
 
     struct {
@@ -259,8 +248,7 @@ typedef struct ENEMY {
     } move;
 
     VEC3 hitbox_size;
-    // Is also tested while its x is above 0. Outside a bomb, it adds its
-    // damage / 2.5.
+    // Is also tested while its x is above 0.
     VEC3 extra_hitbox_size;
     int32_t life;
     int32_t max_life;
@@ -288,8 +276,7 @@ typedef struct ENEMY {
     } shots;
 
     // Start subroutines when the life falls below one of life, or when
-    // timer reaches time. Negative life or time means none. The boss timer
-    // shows the seconds to time.
+    // timer reaches time.
     struct {
         int32_t life[ENEMY_LIFE_CALLBACK_COUNT];
         int32_t life_sub[ENEMY_LIFE_CALLBACK_COUNT];
@@ -334,8 +321,7 @@ typedef struct ENEMY {
     } orbits;
 
     // Holds the positions of the enemy in the last count updates, newest
-    // first. Every step-th box is drawn, and every sixth below
-    // contact_count touches the player.
+    // first.
     struct {
         uint8_t flags; // ENEMY_TRAIL_FLAG
         int16_t count;
@@ -372,9 +358,7 @@ typedef struct {
         ENEMY_SPELL state;
         // Is cleared by a bomb, a death and the timer callback.
         bool capturable;
-        // Is set, at each bomb, to whether a spell card runs. During a
-        // spell card, a bomb deals its damage / 2.5 while this is set and
-        // none otherwise.
+        // Is set, at each bomb, to whether a spell card runs.
         bool bombed;
         int32_t index;
         int32_t bonus; // falls by bonus_step every second (ECL)
@@ -399,13 +383,7 @@ typedef struct {
 extern const ENEMY_POOL *const g_EnemyPool;
 
 // Adds the update element (priority 10) and the draw elements (priorities
-// 5 and 7), and resets g_EnemyPool. Adding loads stgNenm.anm of
-// g_Session->run.stage (1 to 8), then draws the drop counter and the
-// drop index from g_Random in that order, ends the spell card and moves the
-// boss markers to -999. The update moves the enemies, damages them with
-// the player's shots and bomb, and runs their trails and the player's
-// homing and aim targets; timers, movement and hit tests run at
-// GameTime_GetSpeed.
+// 5 and 7), and resets g_EnemyPool.
 RESULT EnemyPool_Register(void);
 
 // Removes the three elements, releases the enemy sprites and moves the
@@ -420,17 +398,16 @@ void EnemyPool_Free(void);
 
 // Spawns an enemy at pos in the first free slot, starts subroutine sub
 // and runs its first frame. A life of 0 or more replaces the script's
-// before the first frame only; a score of 0 or more replaces it after.
-// Item is as death.item, truncated to a byte. If the first frame ends the
-// script, the slot is freed and returned anyway. Returns a spare enemy
-// that never runs when no slot is free.
+// before the first frame, a score of 0 or more after it; item is as
+// death.item. If the first frame ends the script, the slot
+// is freed and returned anyway. Returns a spare enemy that never runs
+// when no slot is free.
 ENEMY *EnemyPool_Spawn(
     int32_t sub, VEC3 pos, int32_t life, int32_t item, int32_t score,
     bool mirrored);
 
 // Spawns as EnemyPool_Spawn, unmirrored, with the variables vars from the
-// start of the subroutine. A life of 0 or more is set both before and
-// after the first frame.
+// start of the subroutine.
 ENEMY *EnemyPool_SpawnWithVars(
     int32_t sub, VEC3 pos, int32_t life, int32_t item, int32_t score,
     const ECL_VARS *vars);
@@ -442,11 +419,8 @@ void Enemy_ClampPos(ENEMY *enemy);
 // Makes the orbit effects of enemy fade out and forgets them.
 void Enemy_FadeOutOrbits(ENEMY *enemy);
 
-// Kills every active enemy except the bosses, and starts the death
-// subroutine of those that cannot be shot. Each grazeable enemy, and every
-// sixth box of its trail, drops a homing ITEM_STAR and pops a bonus that
-// starts at 2000 and grows by 30 up to max_bonus, yellow from max_bonus.
-// Returns start plus the bonuses.
+// Kills every active enemy except the bosses, popping a bonus of up to
+// max_bonus for each grazeable one. Returns start plus the bonuses.
 int32_t EnemyPool_ClearForBonus(int32_t max_bonus, int32_t start);
 
 // Starts spell card index, worth bonus if captured, its bonus falling to

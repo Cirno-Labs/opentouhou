@@ -15,8 +15,7 @@
 #define EFFECT_COUNT 400
 #define EFFECT_RESERVED_COUNT 8
 
-// Selects what an effect shows and how it moves. Enemy scripts pick types
-// by number too, so the numbers are fixed.
+// Selects what an effect shows and how it moves.
 typedef enum {
     EFFECT_EXPLOSION = 0,
     EFFECT_EXPLOSION_SPIN = 1,
@@ -67,8 +66,7 @@ typedef struct {
 } EFFECT;
 
 // Adds the update element (priority 11) and the draw element (priority
-// 9). Adding loads the effect sprites of g_Session->run.stage, from
-// data/eff01.anm to eff08.anm, and sets the stage's spell background count.
+// 9).
 RESULT EffectPool_Register(void);
 
 // Removes both elements and releases the effect sprites.
@@ -99,6 +97,5 @@ void EffectPool_StartPetalsFalling(void);
 // Sets the scale of each channel of the effect colors (opcode 140).
 void EffectPool_SetColorScale(float red, float green, float blue, float alpha);
 
-// Draws the petals, as the stage's draw does after the stage. Effects
-// quality 0 and 1 draw none.
+// Draws the petals, as the stage's draw does after the stage.
 void EffectPool_DrawPetals(void);

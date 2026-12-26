@@ -36,8 +36,6 @@ static void M_SpawnKnifeEffect(BOMB *const bomb)
     Sound_PlayEffect(SOUND_EFFECT_POWER_0);
 }
 
-// Throws knife i from 24 out of where the bomb started, at a random angle,
-// speed, speed step and turn.
 static void M_ThrowKnife(BOMB *const bomb, const int32_t i)
 {
     BOMB_PART *const knife = &bomb->parts[i];
@@ -46,7 +44,6 @@ static void M_ThrowKnife(BOMB *const bomb, const int32_t i)
     knife->angle = Random_F32() * MATH_TWO_PI - MATH_PI;
     knife->speed = Random_F32() * 6.0f + 5.5f;
     knife->speed_step = Random_F32() * 0.1f + 0.1f;
-    // acceleration.x holds the turn of each call.
     knife->acceleration.x = Random_F32() * 0.06283186f - 0.031415927f;
     X87_SinCosScale(
         knife->angle, 24.0f, &knife->velocity.x, &knife->velocity.y);
@@ -55,8 +52,6 @@ static void M_ThrowKnife(BOMB *const bomb, const int32_t i)
     bomb->damage_boxes[i].damage_dealt = 0;
 }
 
-// Turns and speeds knife i up, and moves its box and clear circle with it
-// until it has dealt 30 damage. Frees it outside the play area.
 static void M_MoveKnife(BOMB *const bomb, const int32_t i)
 {
     BOMB_PART *const knife = &bomb->parts[i];
@@ -83,8 +78,6 @@ static void M_MoveKnife(BOMB *const bomb, const int32_t i)
     Anm_Step(&knife->vms[0]);
 }
 
-// Throws knives in all directions from where the bomb started, from frame
-// 60 to frame 120.
 static void M_SakuyaA(BOMB *const bomb)
 {
     if (Bomb_EndIfOver(bomb)) {
@@ -102,7 +95,6 @@ static void M_SakuyaA(BOMB *const bomb)
         Bomb_SetDrain(bomb, 6000, 0.28f);
         M_SpawnKnifeEffect(bomb);
     }
-    // Throws, moves and turns the knives on each call, not each frame.
     if (bomb->timer.current >= 60) {
         int32_t remaining = M_KNIVES_PER_CALL;
         for (int32_t i = 0; i < M_KNIFE_COUNT; i++) {
@@ -117,7 +109,6 @@ static void M_SakuyaA(BOMB *const bomb)
     Bomb_FinishFrame(bomb);
 }
 
-// Throws knife i from 24 out of the player, one of a ring of 96.
 static void M_ThrowDollKnife(BOMB *const bomb, const int32_t i)
 {
     BOMB_PART *const knife = &bomb->parts[i];
@@ -126,7 +117,6 @@ static void M_ThrowDollKnife(BOMB *const bomb, const int32_t i)
     knife->angle = (float)i * MATH_TWO_PI / 96.0f - MATH_PI;
     knife->speed = Random_F32() * 1.0f + 0.5f;
     knife->speed_step = Random_F32() * 0.1f + 0.03f;
-    // Draws below 1, so every knife spins the negative way.
     knife->acceleration.x =
         Random_U16InRange(1) != 0 ? 0.15707964f : -0.15707964f;
     X87_SinCosScale(
@@ -137,9 +127,6 @@ static void M_ThrowDollKnife(BOMB *const bomb, const int32_t i)
     bomb->damage_boxes[i].damage_dealt = 0;
 }
 
-// Flies knife i out, spins it in place from its frame 30 to 70, then sends
-// it at the homing target at speed 14. Its box acts until its first hit,
-// which bursts it.
 static void M_MoveDollKnife(BOMB *const bomb, const int32_t i)
 {
     BOMB_PART *const knife = &bomb->parts[i];
@@ -179,8 +166,6 @@ static void M_MoveDollKnife(BOMB *const bomb, const int32_t i)
     Timer_TickAt(&knife->timer, GameTime_GetSpeed());
 }
 
-// Throws a ring of 96 knives from the player, two every 2 frames from frame
-// 20, and slows the player.
 static void M_SakuyaAFocused(BOMB *const bomb)
 {
     const TIMER *const timer = &bomb->timer;
@@ -209,7 +194,6 @@ static void M_SakuyaAFocused(BOMB *const bomb)
                 M_ThrowDollKnife(bomb, i);
             }
         }
-        // Restarts on each call, not each frame.
         Sound_PlayEffect(SOUND_EFFECT_POWER_1);
         ScreenEffect_Shake(120, 4, 1);
     }
@@ -221,9 +205,6 @@ static void M_SakuyaAFocused(BOMB *const bomb)
     Bomb_FinishFrame(bomb);
 }
 
-// Stops every enemy bullet at frames 0, 60 and 120, puts four sprites in
-// the corners around the center, hits the whole play area every 4 frames,
-// and speeds the player up. Clears the play area as it ends.
 static void M_SakuyaB(BOMB *const bomb)
 {
     const TIMER *const timer = &bomb->timer;
@@ -263,7 +244,6 @@ static void M_SakuyaB(BOMB *const bomb)
             part->velocity.z = 0.0f;
         }
     }
-    // Acts on the frames that are multiples of 4, unlike the other bombs.
     if (timer->current >= 30 && Timer_HasTicked(timer)
         && timer->current % 4 == 0) {
         BOMB_DAMAGE_BOX *const box = &bomb->damage_boxes[0];
@@ -287,16 +267,12 @@ static void M_SakuyaB(BOMB *const bomb)
     Bomb_FinishFrame(bomb);
 }
 
-// Sends two sprites out from the player that are pulled back to it, each
-// trailing its last 32 positions. Stops every enemy bullet at frames 40 and
-// 100, speeds the player up, and clears the play area as it ends.
 static void M_SakuyaBFocused(BOMB *const bomb)
 {
     BOMB_PART *const first = &bomb->parts[0];
     if (Bomb_EndIfOver(bomb)) {
         bomb->speed_scale = 1.0f;
         Bomb_AddClearCircle(bomb->player_pos, 800.0f, 0.0f, 0, ITEM_STAR);
-        // Overwrites the first clear area, whichever bomb set it.
         BOMB_CLEAR_AREA *const area = &bomb->clear_areas[0];
         area->x = 192.0f;
         area->y = 224.0f;
@@ -326,7 +302,6 @@ static void M_SakuyaBFocused(BOMB *const bomb)
         Sound_PlayEffect(SOUND_EFFECT_SPARK);
         Bomb_SetDrain(bomb, 6000, 0.29f);
     }
-    // Acts on each call, not each frame.
     Bomb_AddClearCircle(first->pos, 96.0f, 0.0f, 0, ITEM_STAR);
     BOMB_DAMAGE_BOX *const box = &bomb->damage_boxes[0];
     box->pos.x = first->pos.x;
@@ -373,7 +348,6 @@ static void M_DrawSakuyaA(BOMB *const bomb, const ANM_DRAW *const draw)
         }
         ANM_VM *const vm = &knife->vms[0];
         Bomb_Turn(vm, Angle_AddNormalize(knife->angle, MATH_HALF_PI));
-        // Leaves out the play area's offset, unlike the focused bomb.
         vm->pos = knife->pos;
         vm->pos.z = 0.0f;
         Anm_Draw(vm, draw);
@@ -394,8 +368,6 @@ static void M_DrawSakuyaAFocused(BOMB *const bomb, const ANM_DRAW *const draw)
     }
 }
 
-// Draws each square at its stored position, moved into the play area and
-// back.
 static void M_DrawSakuyaB(BOMB *const bomb, const ANM_DRAW *const draw)
 {
     for (int32_t i = 0; i < M_SQUARE_COUNT; i++) {
@@ -411,7 +383,6 @@ static void M_DrawSakuyaB(BOMB *const bomb, const ANM_DRAW *const draw)
     }
 }
 
-// Draws each square, then every fourth position of its trail, fading out.
 static void M_DrawSakuyaBFocused(BOMB *const bomb, const ANM_DRAW *const draw)
 {
     ANM_DRAW trail = *draw;

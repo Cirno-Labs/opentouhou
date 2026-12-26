@@ -49,8 +49,7 @@ typedef struct {
     TIMER timer;
 } BOMB_PART;
 
-// Holds a box of the bomb that damages enemies. The box is unused while
-// size.x is 0 or less.
+// Holds a box of the bomb that damages enemies.
 typedef struct {
     VEC3 pos;
     VEC3 size;
@@ -77,8 +76,7 @@ typedef struct {
 // and speed_scale returns to 1 in the frame that the bomb stops.
 typedef struct {
     bool invulnerable;
-    // Sets the invulnerable timer of the player as the bomb starts. The
-    // timer runs on after the bomb stops.
+    // Sets the invulnerable timer of the player as the bomb starts.
     int32_t invulnerable_frames;
     float speed_scale; // of the movement
     // Makes star items score a flat 100 instead of the graze value.
@@ -127,22 +125,17 @@ extern const BOMB *const g_Bomb;
 void Bomb_Reset(void);
 
 // Starts the bomb of g_Session->run.shot_index, the focused one with
-// focused, and runs its first frame, as Bomb_Update does. Unlike th06's,
-// the original has a focused bomb for each shot type.
+// focused, and runs its first frame, as Bomb_Update does.
 BOMB_RESULT Bomb_Start(bool focused, VEC3 player_pos, VEC3 target);
 
 // Takes the cherry drain on a frame that the bomb timer ticks, then runs
 // the bomb for a frame, with the player at player_pos and the homing
-// target at target, whose x is -100 or less when there is none. On its
-// first frame, the bomb shows its name with Gui_ShowBombName, collects
-// every item, and sets its duration and its cherry drain. When the
-// duration is over, it ends the name and stops. Returns what the bomb asks
-// of the player in this frame.
+// target at target, whose x is -100 or less when there is none. Returns
+// what the bomb asks of the player in this frame.
 BOMB_RESULT Bomb_Update(VEC3 player_pos, VEC3 target);
 
 // Clears the sizes of the damage boxes, frees the clear areas whose
-// frames ran out, and grows the circles of the others. The clear areas also
-// hold those of a Border break.
+// frames ran out, and grows the circles of the others.
 void Bomb_ClearAreas(void);
 
 // Returns the damage that the damage boxes deal this frame to the enemy
@@ -156,9 +149,8 @@ void Bomb_AddClearCircle(
     VEC3 pos, float radius, float growth, int32_t frames, ITEM_TYPE item);
 
 // Tints the stage over the first and last 60 frames of the running bomb,
-// then places its sprites in the play area, with the player at player_pos,
-// and draws them with draw. Unlike th06's, the original draws the bomb in
-// the player's drawing pass, so draw comes from the caller.
+// then places its sprites in the play area, with the player at
+// player_pos, and draws them with draw.
 void Bomb_Draw(VEC3 player_pos, const ANM_DRAW *draw);
 
 // Shows the name of the running bomb, for a strategy's first frame.

@@ -47,9 +47,7 @@ typedef struct {
         int32_t pc; // the next instruction of script
         TIMER timer;
         int32_t wait_frames; // since the last line of text showed
-        // Holds the releases that the script grants the timeline. The
-        // timeline does not wait while it is above 0. Counts down each
-        // frame.
+        // Holds the releases that the script grants the timeline.
         uint32_t timeline_release;
         bool skippable; // the skip button fast-forwards the script
         ANM_VM portraits[MSG_SIDE_COUNT];
@@ -88,8 +86,7 @@ typedef struct {
         ANM_VM spell_name;
     } banners;
 
-    // Holds the screens between stages. Each sprite shows while it is not
-    // negative.
+    // Holds the screens between stages.
     struct {
         ANM_VM icon;
         ANM_VM caption;
@@ -118,19 +115,14 @@ typedef struct {
 extern const GUI *const g_Gui;
 
 // Adds the update element (priority 13), which runs calc; gui/draw.h adds
-// the draw element. calc runs Gui_Update and applies its result. Adding
-// loads the portraits, the titles and the dialogue file of
-// g_Session->run.stage, 1 to 8. Except on the next stage, it also resets
-// g_Gui and loads the interface, the portraits of the character and the
-// loading screen. On the next stage, it keeps them, copies the play area
-// into the snapshot and lays the tiles out. Another stage, a missing file
-// or a dialogue file that Msg_Load rejects fails the add.
+// the draw element. calc runs Gui_Update and applies its result. Another
+// stage, a missing file or a dialogue file that Msg_Load rejects fails
+// the add.
 RESULT Gui_Register(CHAIN_STATUS (*calc)(void *arg));
 
 // Runs the interface and the dialogue script for a frame, sprite scripts
-// and timers at the game speed. Returns what the script asks of the scene.
-// A dialogue holds the enemy timeline, stops the player from shooting and
-// bombing, ends the Border, collects the items, and ends the stage.
+// and timers at the game speed. Returns what the script asks of the
+// scene.
 GUI_RESULT Gui_Update(void);
 
 // Shows the caption of the loading screen and follows the script that
@@ -138,17 +130,12 @@ GUI_RESULT Gui_Update(void);
 // next_stage.
 void Gui_ShowNextStage(void);
 
-// Removes the update element and releases the stage's files. Outside the three
-// scenes that keep the interface, also releases the rest and ends the
-// dialogue.
+// Removes the update element and releases the stage's files.
 void Gui_Remove(void);
 
-// Starts dialogue script index of the dialogue file. Does nothing when the
-// file has no such script. Turns the bullets into items, clears the
-// enemies without a bonus and collects the items. An index that is a
-// multiple of 10 shows the stage boss's art; on stages 6 to 8 it also sets
-// the spell card background and makes the cleared bullets ITEM_BOSS_STAR.
-// A negative index is fatal, as it crashes the original.
+// Starts dialogue script index of the dialogue file; does nothing when
+// the file has no such script. Turns the bullets into items, clears the
+// enemies without a bonus and collects the items.
 void Gui_StartMsg(int32_t index);
 
 // Returns whether a dialogue runs, GUI_MSG_TO_NEXT_STAGE included.
@@ -163,16 +150,14 @@ bool Gui_IsMsgSkippable(void);
 // script waits at a stop. The stage background is not drawn then.
 bool Gui_IsLoadingShown(void);
 
-// Shows the name of the bomb with portrait sprite. Name is used only
-// during the call.
+// Shows the name of the bomb with portrait sprite.
 void Gui_ShowBombName(int32_t sprite, const char *name);
 
 // Makes the name of the bomb and its bar leave.
 void Gui_EndBombName(void);
 
 // Shows the name of a spell card with its score bar and, unless sprite is
-// negative, portrait sprite 0x4ad + sprite. Name is used only during the
-// call.
+// negative, portrait sprite 0x4ad + sprite.
 void Gui_ShowSpellCardName(int32_t sprite, const char *name);
 
 // Makes the name of the spell card, its bar and its score bar leave.

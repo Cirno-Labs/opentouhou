@@ -37,7 +37,6 @@
 #define M_FORMAT_VERSION 30
 #define M_CHECKSUM_START 0x3f000318u
 #define M_CONFIG_SCORE_DISABLED 0x25
-// SaveReplay packs the data from a buffer of 1 MiB.
 #define M_MAX_DATA_SIZE 0x100000
 
 typedef struct {
@@ -54,8 +53,6 @@ typedef struct {
 #define M_RESTART_PRIORITY 17
 #define M_DRAW_PRIORITY 14
 #define M_FPS_FRAMES 30
-// The port runs at the rate the original aims for and keeps no clock
-// streak, so recording stores 60 without the fast clock bit.
 #define M_RECORD_FPS 60
 #define M_CONFIG_LIVES 0x1c
 #define M_CONFIG_SLOWDOWN 0x25
@@ -155,9 +152,6 @@ static RESULT M_Decompress(
     return OK;
 }
 
-// Returns where the region at offset ends: at the next stage or frame rate
-// region, or at the end of the data. SaveReplay writes every stage, then
-// every frame rate region, so the last stage ends at the first frame rates.
 static size_t M_RegionEnd(const M_LAYOUT *const layout, const uint32_t offset)
 {
     size_t end = layout->size;
@@ -327,10 +321,6 @@ static void M_WriteStage(WRITER *const writer, const REPLAY_STAGE *const stage)
     }
 }
 
-// Writes the header and every present slot's stage and frame rates, as
-// SaveReplay lays out the data before it is compressed. Leaves the
-// checksum and compressedSize fields zero, for M_Encode to fill once the
-// data is compressed.
 static RESULT M_Write(WRITER *const writer, const REPLAY_FILE *const file)
 {
     const uint8_t *const random = file->random;
@@ -429,9 +419,6 @@ static RESULT M_Write(WRITER *const writer, const REPLAY_FILE *const file)
     return Writer_Result(writer);
 }
 
-// Compresses the data M_Write lays out, then seals it: fills the
-// compressedSize and checksum fields and encrypts everything from the key
-// on, the inverse of M_Decrypt and M_Decompress.
 static RESULT M_Encode(const REPLAY_FILE *const file, WRITER *const out)
 {
     WRITER plain;
@@ -477,7 +464,6 @@ static RESULT M_Encode(const REPLAY_FILE *const file, WRITER *const out)
     return Writer_Result(out);
 }
 
-// Extra and Phantasm share slot 7.
 static int32_t M_Slot(void)
 {
     return g_Session->run.stage >= STAGE_EXTRA //
@@ -522,11 +508,6 @@ static bool M_BombPressed(const REPLAY_FRAME *const frames, const int32_t i)
         && !Buttons_DecodeWord(frames[i - 1].buttons).bomb;
 }
 
-// Returns whether more bombs of file start on the frame of their press
-// than on the frame after, where the original records them. Such a file
-// comes from the original with VsyncPatch rev4, which has gameplay act on
-// the buttons in the calc that reads them and skips each stage's first
-// recorded calc.
 static bool M_HasEarlyEvents(const REPLAY_FILE *const file)
 {
     int32_t early = 0;
@@ -536,7 +517,6 @@ static bool M_HasEarlyEvents(const REPLAY_FILE *const file)
         if (stage == nullptr) {
             continue;
         }
-        // The first and the last two frames hold uninitialized events.
         for (int32_t i = 2; i < stage->frame_count - 2; i++) {
             if ((stage->frames[i].events & REPLAY_EVENT_BOMB) == 0) {
                 continue;
@@ -596,10 +576,8 @@ static RESULT M_PlayAdded(void *const arg)
         Player_StartBorder();
     }
     session = *g_Session;
-    // The original puts the replay's whole configuration in place.
     session.run.start_lives = file->config[M_CONFIG_LIVES];
     session.run.score_disabled = file->config[M_CONFIG_SLOWDOWN] != 0;
-    // Unlike th06's, th07's seed change leaves generated counting.
     Random_RestoreSeed(stage->rng_seed);
     session.stats.spell_cards_captured = stage->spell_cards;
     session.player.extends = stage->point_extends;
@@ -614,18 +592,12 @@ static RESULT M_PlayAdded(void *const arg)
     return OK;
 }
 
-// Builds the th07.cfg-shaped config the original records, as
-// replay/th07/launcher.c's M_WriteConfig does for the same bytes: the
-// shipped key mapping and the pad thresholds, which the port does not
-// keep per-game, and the settings it does keep, with lives at
-// M_CONFIG_LIVES and score_disabled at M_CONFIG_SLOWDOWN.
 static void M_BuildConfig(
     uint8_t config[M_CONFIG_SIZE], const uint8_t lives,
     const bool score_disabled)
 {
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, "replay config");
-    // Shoot, bomb, focus, menu, up, down, left, right, skip.
     const int16_t buttons[] = { 0, 1, 2, 4, -1, -1, -1, -1, 3 };
     for (size_t i = 0; i < ARRAY_SIZE(buttons); i++) {
         Writer_Write(&writer, &buttons[i]);
@@ -679,8 +651,8 @@ static RESULT M_RecordAdded(void *const arg)
             file->config, g_Session->run.start_lives,
             g_Session->run.score_disabled);
     } else if (replay->file->stages[stage_number - 1] != nullptr) {
-        // Stage n's previous slot is n - 1, so Phantasm (stage 8) writes
-        // into its own slot, as the original does.
+        // Stage n's previous slot is n - 1, so Phantasm writes into its own
+        // slot.
         replay->file->stages[stage_number - 1]->score =
             (int32_t)g_Session->score.value;
     }
@@ -760,8 +732,6 @@ static CHAIN_STATUS M_Record(void *const arg)
         (REPLAY_FRAME) { g_Buttons->word, replay->events };
     stage->frame_count = replay->cursor + 1;
     if (replay->frame % M_FPS_FRAMES == 0) {
-        // Each sample also writes the byte after it, which the next
-        // sample overwrites.
         file->fps[slot] = M_Grow(
             file->fps[slot], &replay->fps_capacities[slot],
             replay->fps_cursor + 2, 1);
@@ -787,8 +757,6 @@ static CHAIN_STATUS M_Play(void *const arg)
     if (replay->cursor < stage->frame_count) {
         const REPLAY_FRAME *const frame = &stage->frames[replay->cursor];
         Buttons_Play(frame->buttons);
-        // VsyncPatch's original also reads the buttons while paused: take
-        // the buttons held on resume as held the calc before.
         if (replay->early_events && (frame->events & REPLAY_EVENT_PAUSE) != 0) {
             Buttons_HoldPlay();
         }
@@ -801,8 +769,6 @@ static CHAIN_STATUS M_Play(void *const arg)
         }
         Buttons_Play(0);
     }
-    // Each sample restores the byte after the current one, the rate 30
-    // calcs later. Past the last byte the rate stays.
     if (replay->frame % M_FPS_FRAMES == 0) {
         if (replay->fps_cursor + 1 < file->fps_counts[slot]) {
             m_Playback.fps = file->fps[slot][replay->fps_cursor + 1] & 0x7f;
@@ -853,9 +819,6 @@ static int32_t M_ClearLowWord(const int32_t value)
     return (int32_t)((uint32_t)value & 0xffff0000u);
 }
 
-// Clears the buttons word of frame index of slot where the original finds
-// it in the loaded file: past a slot's frames come the next present
-// slot's header, then that slot's frames.
 static void M_ClearButtons(REPLAY_FILE *const file, int32_t slot, int32_t index)
 {
     REPLAY_STAGE *stage = file->stages[slot];
@@ -914,8 +877,6 @@ static void M_ClearButtons(REPLAY_FILE *const file, int32_t slot, int32_t index)
     stage->frames[index].buttons = 0;
 }
 
-// Returns whether file was recorded with the current config, which the
-// original asks only outside practice, Extra and Phantasm.
 static bool M_HasCurrentConfig(const REPLAY_FILE *const file)
 {
     uint8_t config[M_CONFIG_SIZE];
@@ -925,8 +886,6 @@ static bool M_HasCurrentConfig(const REPLAY_FILE *const file)
         || memcmp(config, file->config, M_CONFIG_SIZE) == 0;
 }
 
-// Sets the score of the current slot and of the file, then writes file to
-// path with new keys drawn from the gameplay RNG.
 static RESULT M_WriteFile(REPLAY_FILE *const file, WRITER *const writer)
 {
     file->stages[M_Slot()]->score = (int32_t)g_Session->score.value;
@@ -1051,16 +1010,12 @@ void Replay_EndStage(void)
     const int32_t slot = M_Slot();
     if (replay->mode == REPLAY_PLAY) {
         if (replay->fix_desync) {
-            // A stage of the original with VsyncPatch rev4 ends on the calc
-            // before its last frame, the original's a calc earlier.
             const REPLAY_STAGE *const stage = replay->file->stages[slot];
             if (stage->frame_count - replay->cursor == 1) {
                 replay->early_events = true;
             }
             return;
         }
-        // The original closes a played stage too, in the loaded file: one
-        // that ran a calc long clears the low word of the next score.
         replay->cursor++;
         M_ClearButtons(replay->file, slot, replay->cursor);
         return;

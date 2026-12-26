@@ -52,9 +52,6 @@ static void M_SetBossMarker(const int32_t index, const int16_t interrupt)
 ECL_STEP EnemyEcl_StartSpellCard(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    // The name is translated only where it is drawn. The spell card
-    // history keeps the ECL's name, because the score file checks its
-    // bytes.
     Gui_ShowSpellCardName(
         EnemyEcl_GetArgShort(instr, 0),
         EngineConfig_GetSpellName(EnemyEcl_GetArgShort(instr, 1), instr->text));
@@ -166,7 +163,6 @@ ECL_STEP EnemyEcl_SetBossSection(
 {
     const int32_t index = EnemyEcl_GetIntArg(enemy, instr, 0);
     ASSERT(index >= 0 && index < GUI_BOSS_SECTION_COUNT);
-    // The two fractions evaluate in the order of the decompilation.
     const float end =
         (float)EnemyEcl_GetIntArg(enemy, instr, 1) / (float)enemy->max_life;
     const float start =

@@ -64,7 +64,6 @@ static bool M_Visible(const ANM_VM *const vm)
         && Anm_GetTexture(vm->sprite_data->slot) != nullptr;
 }
 
-// Returns the id of quad n of a draw of vm, or 0 when it does not blend.
 static uint64_t M_Id(
     const ANM_VM *const vm, const ANM_DRAW *const draw, const uint32_t n)
 {
@@ -75,8 +74,6 @@ static uint64_t M_Id(
     return ((uint64_t)vm->presentation_generation << 32) | (draw->part + n);
 }
 
-// positions are in strip order: top left, top right, bottom left, bottom
-// right.
 static void M_Record(
     const ANM_VM *const vm, const ANM_DRAW *const draw,
     const GFX_VIEW *const view, const VEC3 positions[4], const VEC2 uv0,
@@ -95,8 +92,6 @@ static void M_Record(
         .depth_test = draw->depth_test,
         .depth_write = draw->depth_write && !vm->z_write_off,
         .alpha_ref = ANM_ALPHA_REF,
-        // The original colors its quads drawn through D3DTS_WORLD with
-        // D3DTA_TFACTOR.
         .factor_color = world != nullptr,
         .repeat = true,
         .filter = GFX_FILTER_LINEAR,
@@ -182,7 +177,6 @@ static void M_Unrotated(
     M_DrawQuad(vm, draw, positions, round, nullptr);
 }
 
-// Rotates the other way from th06.
 static VEC3 M_RotatePoint(
     const float x, const float y, const float sine, const float cosine,
     const float cx, const float cy, const float z)
@@ -457,7 +451,6 @@ void Anm_Draw3D(ANM_VM *const vm, const ANM_DRAW *const draw)
         vm->size_matrix.m[1][1] + uv0.y,
     };
     const GFX_VIEW view = GfxView_OffsetPixels(M_Camera(), 0.5f, 0.5f);
-    // The original draws this quad through D3DTS_WORLD.
     M_Record(vm, draw, &view, m_Quad, uv0, uv1, &world, nullptr);
 }
 
@@ -478,13 +471,10 @@ void Anm_DrawStrip(
         .filter = GFX_FILTER_LINEAR,
     };
     GFX_TEXTURE *const texture = Anm_GetTexture(vm->sprite_data->slot);
-    // The callers' texture coordinates include vm's scroll.
     const VEC2 uv_scroll = { vm->uv_scroll_x, vm->uv_scroll_y };
-    // The original gives strips as pre-transformed vertices.
     GFX_VIEW view = draw->view;
     view.pretransformed = true;
     Gfx_SetView(&view);
-    // Each quad is two triangles of the strip, in perimeter order.
     for (int32_t i = 0; i + 4 <= count; i += 2) {
         GFX_VERTEX quad[4];
         for (int32_t c = 0; c < 4; c++) {

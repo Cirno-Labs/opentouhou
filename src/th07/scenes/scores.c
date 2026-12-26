@@ -90,14 +90,10 @@ typedef struct {
     int32_t saved_spell_page;
     int32_t replay_slot;
     int32_t char_index;
-    // Moves with up and down over the spell cards: the shot whose histories
-    // they show, SCORE_ALL_SHOTS for every shot.
     int32_t spell_shot;
     int32_t shown_spell_shot;
     bool spell_rows_sliding;
-    // Holds the shot whose name text_sprites[0] shows, or -1 to render it.
     int32_t shot;
-    // Holds the spell card page that text_sprites show, or -1 to render it.
     int32_t spell_page;
     int32_t difficulty; // the menu item whose list is shown
     int32_t unlock_progress;
@@ -109,8 +105,6 @@ typedef struct {
     ANM_VM text_sprites[M_TEXT_SPRITE_COUNT];
     ANM_VM divider;
     HIGH_SCORE_LIST scores[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
-    // Points at the entry being named in its list, or at entry when it
-    // ranks below the tenth.
     HIGH_SCORE *named;
     HIGH_SCORE entry;
     LAST_NAME last_name;
@@ -119,20 +113,14 @@ typedef struct {
     uint32_t replay_score;
 } M_BOARD;
 
-// Runs one page of the board, for each state that the page spans.
 typedef struct {
-    // Runs the calc of the state. CHAIN_REMOVE leaves the board before the
-    // sprites step.
     CHAIN_STATUS (*update)(M_BOARD *board);
 } M_PAGE_STRATEGY;
 
-// Holds the glyphs of the name entry grid, 16 to a row. The last two cells
-// stand for a space and for the end of the name.
 static const char m_NameAlphabet[M_ALPHABET_SIZE + 1] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ.,:;_@abcdefghijklmnopqrstuvwxyz+-/*=%"
     "0123456789#!?'\"$(){}[]<>&\\|~^ --";
 
-// Names the shots by shot index, then every shot.
 static const STRING m_ShotNames[M_SPELL_SHOT_COUNT] = {
     STRING_SHOT_NAME_REIMU_A,  STRING_SHOT_NAME_REIMU_B,
     STRING_SHOT_NAME_MARISA_A, STRING_SHOT_NAME_MARISA_B,
@@ -159,9 +147,6 @@ static const STRING m_StatLabels[4] = {
     STRING_STATS_RETRIES_LABEL,
 };
 
-// Formats the rows of m_StatLabels with the Phantasm column. Untranslated, as
-// resultscreen.cpp never exposes this seventh column through a translatable
-// format string of its own.
 static const char *const m_StatRowFormats[4] = {
     "クリア回数  　　 %6d %6d %6d %6d %6d %6d %6d",
     "コンティニュー   %6d %6d %6d %6d %6d %6d %6d",
@@ -196,8 +181,6 @@ static float M_Slowdown(void)
     return (1.0f - rate) * 100.0f;
 }
 
-// Copies the NUL-terminated name at source, as the original's strcpy
-// does, cut to fit size bytes.
 static void M_CopyName(
     uint8_t *const dest, const size_t size, const uint8_t *const source,
     const size_t source_size)
@@ -210,7 +193,6 @@ static void M_CopyName(
     dest[length] = 0;
 }
 
-// Returns -1 for up and 1 for down when the value moved, else 0.
 static int32_t M_MoveVertical(int32_t *const value, const int32_t count)
 {
     if (Buttons_IsRepeated(BUTTONS_MASK_up)) {
@@ -232,7 +214,6 @@ static int32_t M_MoveVertical(int32_t *const value, const int32_t count)
     return 0;
 }
 
-// Moves the name entry cursor over the grid, skipping the empty cells.
 static void M_MoveCharIndex(M_BOARD *const board)
 {
     if (Buttons_IsRepeated(BUTTONS_MASK_up)) {
@@ -276,15 +257,11 @@ static void M_MoveCharIndex(M_BOARD *const board)
     }
 }
 
-// Returns the position that the next byte of a name goes to. A cursor
-// at the end of the name replaces the last byte.
 static int32_t M_NamePosition(const M_BOARD *const board)
 {
     return board->cursor >= M_NAME_LENGTH ? M_NAME_LENGTH - 1 : board->cursor;
 }
 
-// Writes the chosen byte at the cursor. Returns false for the end
-// mark, which writes nothing.
 static bool M_TypeByte(M_BOARD *const board, uint8_t *const name)
 {
     const int32_t position = M_NamePosition(board);
@@ -309,8 +286,6 @@ static void M_AdvanceNameCursor(M_BOARD *const board)
     Sound_PlayEffect(SOUND_EFFECT_OK);
 }
 
-// Moves the cursor back and blanks both the byte there and the one
-// where the cursor was.
 static void M_EraseNameByte(M_BOARD *const board, uint8_t *const name)
 {
     const int32_t position = M_NamePosition(board);
@@ -654,8 +629,6 @@ static CHAIN_STATUS M_UpdateStatistics(M_BOARD *const board)
     return CHAIN_CONTINUE;
 }
 
-// Highlights the menu item at the cursor, and hides Phantasm and moves the
-// items below it up while it is closed. Returns whether it is open.
 static bool M_HighlightMenu(M_BOARD *const board)
 {
     for (int32_t i = 0; i < M_MENU_ITEM_COUNT; i++) {
@@ -748,7 +721,6 @@ static void M_UpdateMenu(M_BOARD *const board)
     }
 }
 
-// Goes back to the menu and opens it in the same calc.
 static void M_ReturnToMenu(M_BOARD *const board, int32_t *const saved)
 {
     Sound_PlayEffect(SOUND_EFFECT_CANCEL);
@@ -760,9 +732,6 @@ static void M_ReturnToMenu(M_BOARD *const board, int32_t *const saved)
     M_OpenMenu(board);
 }
 
-// Counts the button sequence that marks every stage cleared: three presses
-// of up, two of cheat, two of down and three of quit, with focus or skip
-// held. The next calc applies it.
 static void M_UpdateUnlock(M_BOARD *const board)
 {
     if ((g_Buttons->word & (BUTTONS_MASK_focus | BUTTONS_MASK_skip)) == 0) {
@@ -838,7 +807,6 @@ static void M_RenderSpellCards(M_BOARD *const board)
             if (Result_Log(
                     Cp932_DecodeText((const char *)card->name, length, &name),
                     LOG_LEVEL_WARNING)) {
-                // Hides the translator note at each card that shows its name.
                 Note_Remove();
                 // The original formats the name as printf does, so "%%"
                 // shows as "%".
@@ -888,8 +856,6 @@ static CHAIN_STATUS M_UpdateSpellCards(M_BOARD *const board)
     return CHAIN_CONTINUE;
 }
 
-// Renders a shot's name and its counts by difficulty, then the totals.
-// Leaves out Phantasm while it is closed.
 static void M_RenderCounts(
     ANM_VM *const vm, const char *const label,
     const int32_t counts[PLAY_STATS_DIFFICULTY_COUNT])
@@ -907,11 +873,6 @@ static void M_RenderCounts(
     Result_Log(Anm_RenderText(vm, 0xffffff, 0, "%s", text), LOG_LEVEL_WARNING);
 }
 
-// Renders one of the clear/continue/practice/retries rows. row is the
-// label plus its six non-Phantasm counts as one translatable format
-// string, matching resultscreen.cpp's sprintf for the row; row_phantasm is
-// the row with its untranslated seventh column, for while Phantasm is
-// open.
 static void M_RenderStatRow(
     ANM_VM *const vm, const char *const row, const char *const row_phantasm,
     const int32_t counts[PLAY_STATS_DIFFICULTY_COUNT])
@@ -975,7 +936,6 @@ static void M_RenderPlayStats(M_BOARD *const board)
         vm++;
         pos.y += 17.0f;
         vm->pos = pos;
-        // The rows count the plays of each shot, then those of every shot.
         const int32_t column = i < SCORE_SHOT_COUNT ? i + 1 : 0;
         int32_t plays[PLAY_STATS_DIFFICULTY_COUNT];
         for (int32_t d = 0; d < PLAY_STATS_DIFFICULTY_COUNT; d++) {
@@ -1001,7 +961,6 @@ static void M_RenderPlayStats(M_BOARD *const board)
     }
 }
 
-// Opens the menu once the play statistics have closed.
 static CHAIN_STATUS M_UpdatePlayStats(M_BOARD *const board)
 {
     switch (board->state) {
@@ -1102,7 +1061,6 @@ static const M_PAGE_STRATEGY m_PlayStatsPage = {
     .update = M_UpdatePlayStats,
 };
 
-// M_STATE_PRACTICE has no page: M_Begin leaves it for the replay prompt.
 static const M_PAGE_STRATEGY *const m_Pages[] = {
     [M_STATE_OPEN_MENU] = &m_MenuPage,
     [M_STATE_MENU] = &m_MenuPage,
@@ -1155,9 +1113,6 @@ static void M_DrawSprite(const ANM_VM *const vm, const uint32_t part)
     Anm_DrawUnrotated(vm, &draw);
 }
 
-// Returns the list of difficulty and shot. The original indexes its lists
-// as one array, so a shot past the end of a row reaches into the next
-// difficulty. Returns nullptr outside the array.
 static const HIGH_SCORE_LIST *M_List(
     const M_BOARD *const board, const int32_t difficulty, const int32_t shot)
 {
@@ -1476,7 +1431,6 @@ static RESULT M_LoadGraphics(M_BOARD *const board)
     return OK;
 }
 
-// Counts the spell cards captured by each shot and by every shot.
 static void M_CountCaptures(M_BOARD *const board)
 {
     for (int32_t i = 0; i < M_SPELL_SHOT_COUNT; i++) {
@@ -1546,7 +1500,6 @@ static void M_End(const SCENE to)
     Anm_FreeSurface(0);
 }
 
-// Throws the replay of the run away after the board has ended.
 static void M_EndEntry(const SCENE to)
 {
     M_End(to);

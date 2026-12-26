@@ -37,8 +37,6 @@ static GAMEPLAY m_Gameplay;
 
 const GAMEPLAY *const g_Gameplay = &m_Gameplay;
 
-// Runs the player in its slot of the update chain, and applies what it
-// asks of the bullets and items between its two steps.
 static CHAIN_STATUS M_CalcPlayer(void *const arg)
 {
     const PLAYER_RESULT result = Player_UpdateState();
@@ -58,8 +56,6 @@ static CHAIN_STATUS M_CalcPlayer(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Runs the items and the bullets in the bullets' slot of the update
-// chain, clearing the bullets whenever the items ask for it.
 static CHAIN_STATUS M_CalcBullets(void *const arg)
 {
     while (ItemPool_Update().clear_bullets) {
@@ -71,7 +67,6 @@ static CHAIN_STATUS M_CalcBullets(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Draws the items between the lasers and the bullets.
 static CHAIN_STATUS M_DrawBullets(void *const arg)
 {
     BulletPool_DrawLasers();
@@ -80,7 +75,6 @@ static CHAIN_STATUS M_DrawBullets(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Writes the replay being played to path again if its score changed.
 static void M_ResaveReplay(const char *const path)
 {
     WRITER writer;
@@ -97,9 +91,6 @@ static void M_ResaveReplay(const char *const path)
     }
 }
 
-// Goes on from a stage whose dialogue ended: shows the whole score, then
-// enters the score in practice and after Extra, shows the loading screen
-// of the next stage, or ends the replay or the game.
 static void M_LeaveStage(void)
 {
     Session_ShowScore();
@@ -134,9 +125,6 @@ static void M_LeaveStage(void)
     }
 }
 
-// Runs the interface in its slot of the update chain: begins the next
-// stage, opens the stage clear bonus and ends the stage as the dialogue
-// asks.
 static CHAIN_STATUS M_CalcGui(void *const arg)
 {
     const GUI_RESULT result = Gui_Update();
@@ -154,8 +142,6 @@ static CHAIN_STATUS M_CalcGui(void *const arg)
 
 static RESULT M_NewGame(void)
 {
-    // The original allocates a block of random size, then fills its
-    // checksum keys.
     Random_U32InRange(0xffff);
     const int32_t cherry_offset = (int32_t)Random_U32InRange(100000) + 6543;
     for (int32_t i = 0; i < 29; i++) {
@@ -186,8 +172,6 @@ static RESULT M_NewGame(void)
     return OK;
 }
 
-// Starts the stage: a new game unless the stage before was cleared, the
-// replay to play or the one to record, and the stage's modules.
 static RESULT M_StartStage(void)
 {
     Session_UpdateShotIndex();
@@ -210,7 +194,6 @@ static RESULT M_StartStage(void)
         replay_failed = !Result_Log(
             Replay_Register(REPLAY_PLAY, m_Gameplay.replay_path),
             LOG_LEVEL_ERROR);
-        // The draws count in generated, but the seed goes back.
         const uint16_t seed = g_Random->seed;
         Session_DrawChecksumKeys();
         Random_RestoreSeed(seed);
@@ -239,8 +222,6 @@ static RESULT M_StartStage(void)
     }
     Session_PrepareStage();
     m_Gameplay.calc_dropped = false;
-    // Keeps a stage that begins again with a replay that failed to load:
-    // the original switches scenes at most twice in a frame.
     if (replay_failed && g_SceneStack->event != SCENE_EVENT_NEXT_STAGE
         && g_SceneStack->event != SCENE_EVENT_RETRY) {
         Scene_Notify(SCENE_EVENT_ABORT_GAME);
@@ -248,8 +229,6 @@ static RESULT M_StartStage(void)
     return OK;
 }
 
-// Ends the stage: removes its modules, ends the replay stage and stops
-// counting the play time.
 static void M_EndStage(void)
 {
     Sound_StopMusic();
@@ -268,8 +247,6 @@ static void M_EndStage(void)
     Session_SetStageFrames(0);
 }
 
-// Drops calcs of a slow replay so that it plays at the frame rate it was
-// recorded at.
 static bool M_DropsSlowPlayback(void)
 {
     if (!g_Session->run.in_replay
@@ -285,7 +262,6 @@ static bool M_DropsSlowPlayback(void)
         || (fps >= 40 && fps < 50 && frames % 6 == 0);
 }
 
-// Returns whether the demo ended.
 static bool M_RunDemo(void)
 {
     if (Buttons_IsPressed(BUTTONS_MASK_any)) {
@@ -304,7 +280,6 @@ static bool M_RunDemo(void)
     return false;
 }
 
-// Drops calcs in slow mode, more of them the more bullets show.
 static bool M_DropsSlowMode(void)
 {
     m_Gameplay.calc_dropped = false;
@@ -335,8 +310,6 @@ static CHAIN_STATUS M_Update(void)
             Sound_PauseMusic();
         }
         Sound_PlayEffect(SOUND_EFFECT_PAUSE);
-        // Retail behaviour is unchecked here: a replay that the player
-        // pauses adds its time too.
         Progress_AddPlayTime();
     }
     Playfield_Update();
@@ -359,8 +332,6 @@ static CHAIN_STATUS M_Update(void)
     return CHAIN_CONTINUE;
 }
 
-// Writes the session and the replay or demo up for the run that start
-// describes.
 static void M_Start(const SCENE_EVENT_START_ARGS *const start)
 {
     Session_SetReplay(start->kind != SCENE_EVENT_START_GAME);
@@ -397,8 +368,6 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
-// Ends the stage. A retry starts again from stage 1, or from the stage
-// being played in a practice and in Extra and Phantasm.
 static void M_End(const SCENE to)
 {
     const SCENE_EVENT event = g_SceneStack->event;

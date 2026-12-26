@@ -22,9 +22,6 @@
 
 static const VEC3 m_Raised = { -4.0f, -4.0f, 0.0f };
 
-// The pause menu shows a title and the lines resume, quit and retry, then
-// a question with yes and no, then the difficulty and the practice and
-// unscored marks.
 #define M_PAUSE_RESUME_LINE 1
 #define M_PAUSE_QUIT_LINE 2
 #define M_PAUSE_RETRY_LINE 3
@@ -87,7 +84,6 @@ static void M_Hide(ANM_VM *const sprites, const int32_t count)
     }
 }
 
-// Returns false when a copy is already pending.
 static bool M_StartBackground(ANM_VM *const background)
 {
     Anm_StartScript(background, 0x724);
@@ -153,7 +149,6 @@ static void M_StartClose(M_PAUSE_MENU *const menu, const M_PAUSE_STATE state)
     menu->state_frames = 0;
 }
 
-// Returns false when the background copy has to wait for the next calc.
 static bool M_OpenPause(M_PAUSE_MENU *const menu)
 {
     for (int32_t i = 0; i < M_PAUSE_VM_COUNT; i++) {
@@ -182,7 +177,6 @@ static bool M_OpenPause(M_PAUSE_MENU *const menu)
     return true;
 }
 
-// Moves the cursor to up_state on up and to down_state on down.
 static void M_MoveLine(
     M_PAUSE_MENU *const menu, const M_PAUSE_STATE up_state,
     const M_PAUSE_STATE down_state)
@@ -215,7 +209,6 @@ static void M_OnResume(M_PAUSE_MENU *const menu)
     }
 }
 
-// Opens the question of confirm_state from the line chosen.
 static void M_Ask(M_PAUSE_MENU *const menu, const M_PAUSE_STATE confirm_state)
 {
     Sound_PlayEffect(SOUND_EFFECT_OK);
@@ -252,7 +245,6 @@ static void M_OnRetry(M_PAUSE_MENU *const menu)
     }
 }
 
-// Runs yes of the question to quit, or to retry when retry is set.
 static void M_OnYes(M_PAUSE_MENU *const menu, const bool retry)
 {
     M_HighlightConfirm(menu->sprites, M_PAUSE_YES_SPRITE, true);
@@ -272,7 +264,6 @@ static void M_OnYes(M_PAUSE_MENU *const menu, const bool retry)
     }
 }
 
-// Runs no of the question to quit, or to retry when retry is set.
 static void M_OnNo(M_PAUSE_MENU *const menu, const bool retry)
 {
     M_HighlightConfirm(menu->sprites, M_PAUSE_YES_SPRITE, false);
@@ -400,7 +391,6 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
-// Runs the pause menu and pops the scene once it is closed.
 static CHAIN_STATUS M_Update(void)
 {
     M_UpdatePause(&m_Pause);

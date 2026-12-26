@@ -29,14 +29,7 @@ typedef struct {
 extern const SCENE_STRATEGY g_SceneMusicRoom;
 
 // Parses the tunes of reader into tunes and sets *count to their number.
-// Reports failure only when the reader fails. Each tune starts with a line
-// "@path", then a title line and comment lines. The original takes the line
-// break after the title as the first comment row, so the first row is
-// always empty and the next seven lines fill the others. Text that follows
-// them belongs to no tune. The original stores at most 32 tunes and writes
-// longer fields past their buffers; the port stops at 32 tunes and cuts a
-// field at its buffer: 63 bytes of a path, 33 of a title and 65 of a
-// comment row.
+// Reports failure only when the reader fails.
 RESULT MusicRoom_ReadComments(
     READER *reader, MUSIC_ROOM_TUNE tunes[MUSIC_ROOM_TUNE_COUNT],
     int32_t *count);
