@@ -53,7 +53,6 @@
 #define M_LOW_STEM 200.0
 #define M_WIDTH_MARGIN (8191.0 / 65536.0)
 #define M_WIDTH_RANGE 0.1875
-#define M_SNAP_MIN_STD 6.0
 #define M_SNAP_DOWN (0xae01 / 65536.0)
 #define M_SNAP_UP (0x5701 / 65536.0)
 #define M_SNAP_RATIO (0x5700 / 65536.0)
@@ -489,13 +488,14 @@ static double M_SnapWidth(
     const TEXT_CFF_TABLE_WIDTHS *const widths, const double width,
     const double device, const double scale)
 {
-    if (widths->snap_count < 2 || widths->standard * scale < M_SNAP_MIN_STD) {
-        return device;
-    }
+    // Without StemSnapH or StemSnapV, the standard width is the one
+    // width to snap to, at every size.
+    const bool standard = widths->snap_count == 0 && widths->standard > 0.0;
+    const int32_t count = standard ? 1 : widths->snap_count;
     double lower = -1.0;
     double upper = -1.0;
-    for (int32_t i = 0; i < widths->snap_count; i++) {
-        const double snap = widths->snaps[i];
+    for (int32_t i = 0; i < count; i++) {
+        const double snap = standard ? widths->standard : widths->snaps[i];
         if (snap == width) {
             return device;
         }
@@ -507,6 +507,9 @@ static double M_SnapWidth(
     }
     const bool up =
         upper >= 0.0 && (lower < 0.0 || (upper - width) * 2.0 < width - lower);
+    if (!up && lower < 0.0) {
+        return device;
+    }
     const double snapped = (up ? upper : lower) * scale;
     if (snapped < device) {
         return device - snapped < M_SNAP_DOWN ? snapped : device;
