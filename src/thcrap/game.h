@@ -39,6 +39,14 @@ typedef struct {
     // The music room comment row that the first row of musiccmt.js fills
     // with nmlgc/base_tsa in the stack; 0 in most games.
     int32_t base_tsa_comment_row;
+    // The string id that formats a translated music room title from its
+    // number and title, as nmlgc/base_tsa's music_title breakpoint does,
+    // or nullptr for the bare title. Without the string in the patches the
+    // title stays bare.
+    const char *music_title_format;
+    // The string id that formats a "@" row of musiccmt.js from the tune's
+    // number and title, or nullptr for "Music Room Numbered Title".
+    const char *music_note_format;
     // The format of the game's dialogue files, for their jdiffs, or
     // nullptr for a game without them.
     const THCRAP_MSG_FORMAT *msg_format;
