@@ -190,7 +190,7 @@ class HarnessTest(unittest.TestCase):
         self.assertIn(f"{out}:{out}", command)
         self.assertIn(f"{case.parent}:{case.parent}:ro", command)
         self.assertIn(f"{program.parent}:{program.parent}:ro", command)
-        image = command.index(harness.DOSBOX_IMAGE)
+        image = command.index(harness.dosbox_image())
         self.assertEqual(command[image + 1 : image + 3], [str(program), "replay"])
         self.assertTrue(out.is_dir())
 
