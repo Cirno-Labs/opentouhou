@@ -113,6 +113,26 @@ TEST(a_script_holds_mods_after_the_clock)
     Script_Free(&script);
 }
 
+TEST(a_script_holds_cycles_between_the_clock_and_mods)
+{
+    SCRIPT script;
+    CHECK(Result_Ignore(M_Read(
+        "backend mods a/b\nbackend cycles 01000000\nbackend clock pinned\n",
+        &script)));
+    CHECK_EQ_STR(script.backend_options.cycles, "1000000");
+    const char *key;
+    const char *value;
+    CHECK(Script_GetBackendOption(&script.backend_options, 0, &key, &value));
+    CHECK_EQ_STR(key, "clock");
+    CHECK(Script_GetBackendOption(&script.backend_options, 1, &key, &value));
+    CHECK_EQ_STR(key, "cycles");
+    CHECK_EQ_STR(value, "1000000");
+    CHECK(Script_GetBackendOption(&script.backend_options, 2, &key, &value));
+    CHECK_EQ_STR(key, "mods");
+    CHECK(!Script_GetBackendOption(&script.backend_options, 3, &key, &value));
+    Script_Free(&script);
+}
+
 TEST(a_script_holds_pad_buttons_and_writes_them_back)
 {
     SCRIPT script;
@@ -199,6 +219,9 @@ TEST(a_script_rejects_bad_lines)
         "backend mods a/b/c\n",
         "backend mods /b\n",
         "backend mods a/b\nbackend mods a/b\n",
+        "backend cycles 0\n",
+        "backend cycles fast\n",
+        "backend cycles 1000000\nbackend cycles 1000000\n",
         "pad 3 32\n",
         "pad 3 x\n",
         "pad 3 1\npad 3 2\n",

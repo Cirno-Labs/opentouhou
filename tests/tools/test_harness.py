@@ -445,6 +445,30 @@ class HarnessTest(unittest.TestCase):
         index = command.index("--dump-draws")
         self.assertEqual(command[index + 1], "1616")
 
+    def test_cycles_pass_from_the_case_or_script_to_the_program(self) -> None:
+        commands = []
+
+        def run(command, env=None):
+            commands.append(command)
+            return mock.Mock(returncode=0)
+
+        program = self.dir / "th02dosbox"
+        program.touch()
+        manifest = {"case": {"game": "th02"}, "backend": {"cycles": "1000000"}}
+        argv = ["replay", str(self.dir / "c.othtc"), "--data", str(self.dir)]
+        argv += ["--out", str(self.dir / "out"), "--program", str(program)]
+        with (
+            mock.patch.object(harness, "read_manifest", return_value=manifest),
+            mock.patch.object(harness.subprocess, "run", run),
+        ):
+            self.assertEqual(harness.main(argv), 0)
+        index = commands[0].index("--cycles")
+        self.assertEqual(commands[0][index + 1], "1000000")
+        script = self.dir / "s.txt"
+        script.write_text("frames 9\nbackend cycles 2000  # fast\n")
+        self.assertEqual(harness.script_backend(script, "cycles"), "2000")
+        self.assertIsNone(harness.script_backend(script, "mods"))
+
     def test_a_check_replays_each_case_on_its_backend(self) -> None:
         program = self.dir / "th04dosbox"
         program.touch()

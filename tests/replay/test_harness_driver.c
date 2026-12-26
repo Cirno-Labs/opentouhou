@@ -1467,6 +1467,76 @@ TEST(a_case_keeps_its_mods_and_needs_their_folder)
     Mem_Free(root);
 }
 
+// Returns whether run opens.
+static bool M_Opens(const RUN *const run)
+{
+    M_GAME game = {};
+    const PORT port = {
+        .game = &g_TestGame,
+        .context = &game,
+        .sample = M_Sample,
+        .idle = M_Idle,
+        .seed = M_Seed,
+    };
+    DRIVER *driver;
+    const bool opened =
+        Result_Ignore(Driver_Open(&port, run, "native", &driver));
+    if (opened) {
+        bool differs;
+        CHECK(Result_Ignore(Driver_Close(driver, false, &differs)));
+    }
+    return opened;
+}
+
+TEST(a_case_keeps_its_cycles_and_runs_only_at_them)
+{
+    char *const root = TestDir_Prepare("driver_cycles");
+    char *const script = TestDir_Join(root, "fast.txt");
+    char *const case_path = TestDir_Join(root, "fast.othtc");
+    char *const capture_dir = TestDir_Join(root, "capture");
+    char *const replay_dir = TestDir_Join(root, "replay");
+    M_WriteText(root, "fast.txt", "frames 2\nbackend cycles 1000000\n");
+    M_GAME game = {};
+    const PORT port = {
+        .game = &g_TestGame,
+        .context = &game,
+        .sample = M_Sample,
+        .idle = M_Idle,
+        .seed = M_Seed,
+    };
+    RUN capture = {
+        .role = RUN_CAPTURE,
+        .zip_level = 2,
+        .game_dir = root,
+        .script = script,
+        .case_path = case_path,
+        .out_dir = capture_dir,
+    };
+    CHECK(!M_Opens(&capture));
+    capture.cycles = "1000000";
+    CHECK(!M_Run(&port, &capture));
+    char *const text = M_ReadEntry(case_path, "case.ini");
+    CHECK(strstr(text, "[backend]\ncycles = 1000000\n") != nullptr);
+    Mem_Free(text);
+
+    RUN replay = {
+        .role = RUN_REPLAY,
+        .game_dir = root,
+        .case_path = case_path,
+        .out_dir = replay_dir,
+    };
+    CHECK(!M_Opens(&replay));
+    replay.cycles = "100000";
+    CHECK(!M_Opens(&replay));
+    replay.cycles = "1000000";
+    CHECK(M_Opens(&replay));
+    Mem_Free(replay_dir);
+    Mem_Free(capture_dir);
+    Mem_Free(case_path);
+    Mem_Free(script);
+    Mem_Free(root);
+}
+
 // Runs eight frames and returns the ones that draw, one bit each.
 static uint32_t M_DrawFrames(const PORT *const port, const RUN *const run)
 {

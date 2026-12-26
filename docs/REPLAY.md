@@ -581,6 +581,13 @@ checks:
   pinned by itself; a native replay ignores it. `tools/harness --backend
   dosbox --pinned-clock` pins a capture whose script does not say, and
   fails for a script or case that sets the clock otherwise.
+- A script's `backend cycles N` line runs the emulated CPU at N fixed
+  cycles per millisecond in place of `dosbox-x.conf`'s 100000, such as
+  1000000 for a fast machine. The capture writes `cycles = N` into the
+  case's `[backend]`; `tools/harness` hands it to the backend program as
+  `--cycles N`, whose launcher writes it into its copy of
+  `dosbox-x.conf`, and a run whose `--cycles` differs from the case's or
+  script's fails.
 
 The PC-98 dosbox backends use a generated Anex86 BMP from Shinonome 16
 as their emulated BIOS font. This selects the same free font environment
@@ -835,8 +842,9 @@ difficulty and character, once rather than in every row, its
 `[preconditions]` the staging steps in order, and `[start]` the start
 values. `[backend]` holds the options that a run of the case takes,
 which the harness checks: `clock`, `emulated` (the default, also when
-it is missing) or `pinned`, and `mods`, the ids of the thcrap patches
-that the run loads, separated by commas.
+it is missing) or `pinned`; `cycles`, the fixed cycles per millisecond
+of a dosbox run's emulated CPU (100000 when it is missing); and `mods`,
+the ids of the thcrap patches that the run loads, separated by commas.
 
 `state.bin` packs the rows into chunks that each decode on their own,
 with a running hash that a replay checks on every row.

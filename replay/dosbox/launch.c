@@ -85,11 +85,12 @@ static RESULT M_CheckOut(const RUN *const run)
     return OK;
 }
 
-// Writes the configuration of the run: dosbox-x.conf, then the autoexec
-// section.
+// Writes the configuration of the run: dosbox-x.conf, the cycles when they
+// are set ("" when not), then the autoexec section.
 static RESULT M_WriteConfig(
     const DOSBOX_PROGRAM *const program, const char *const base,
-    const char *const path, const char *const font, const bool live)
+    const char *const path, const char *const font, const char *const cycles,
+    const bool live)
 {
     READER reader;
     MUST(Reader_OpenFile(&reader, base));
@@ -105,8 +106,14 @@ static RESULT M_WriteConfig(
     }
     if (IS_OK(result)) {
         fwrite(text, 1, size, file);
+        if (live || cycles[0] != '\0') {
+            fprintf(file, "\n[cpu]\n");
+        }
+        if (cycles[0] != '\0') {
+            fprintf(file, "cycles = fixed %s\n", cycles);
+        }
         if (live) {
-            fprintf(file, "\n[cpu]\nturbo = false\n");
+            fprintf(file, "turbo = false\n");
         }
         if (font != nullptr) {
             fprintf(
@@ -165,11 +172,16 @@ static RESULT M_Launch(
         ? Path_Join(allocator, exe_dir, program->font)
         : nullptr;
     FAIL_IF(font != nullptr && !File_Exists(font), "Missing font %s", font);
+    BACKEND_OPTIONS options = {};
+    if (run->cycles != nullptr) {
+        MUST(Script_SetBackendOption(&options, "cycles", run->cycles));
+    }
 
     char dir[] = "/tmp/dosbox-XXXXXX";
     FAIL_IF(mkdtemp(dir) == nullptr, "cannot make a temporary directory");
     const char *const config = Path_Join(allocator, dir, M_CONFIG);
-    RESULT result = M_WriteConfig(program, base, config, font, run->live);
+    RESULT result =
+        M_WriteConfig(program, base, config, font, options.cycles, run->live);
     if (IS_OK(result)) {
         const char **const args =
             Arena_AllocArrZ(arena, (size_t)argc + 7, sizeof(char *));

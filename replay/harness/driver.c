@@ -287,7 +287,7 @@ static RESULT M_CheckWork(DRIVER *const driver)
 
 // Takes the backend options of the case, or of a capture's script, with
 // --pinned-clock pinning a clock and --mods setting mods that they leave
-// unset.
+// unset, and checks that --cycles gives the cycles that they set.
 static RESULT M_ResolveBackendOptions(DRIVER *const driver)
 {
     const RUN *const run = driver->run;
@@ -312,6 +312,16 @@ static RESULT M_ResolveBackendOptions(DRIVER *const driver)
             "--mods %s: the %s runs with mods %s", run->mods,
             run->role == RUN_REPLAY ? "case" : "script", options.mods);
     }
+    BACKEND_OPTIONS cycles = {};
+    if (run->cycles != nullptr) {
+        MUST(Script_SetBackendOption(&cycles, "cycles", run->cycles));
+    }
+    FAIL_IF(
+        strcmp(options.cycles, cycles.cycles) != 0,
+        "--cycles %s: the %s sets cycles %s",
+        run->cycles != nullptr ? run->cycles : "missing",
+        run->role == RUN_REPLAY ? "case" : "script",
+        options.cycles[0] != '\0' ? options.cycles : "none");
     FAIL_IF(
         options.mods[0] != '\0' && run->patches_dir == nullptr,
         "the %s runs with mods %s: give their folder with --patches",
