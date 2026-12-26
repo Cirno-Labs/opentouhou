@@ -41,8 +41,8 @@ typedef struct {
     FONTS_TEXT results[9];
 } GAMEPLAY_ASSETS;
 
-// Loads the battle banks for all eighteen palette selections. The
-// allocator keeps all storage, including partial loads.
+// Loads the battle banks for all eighteen palette selections. The allocator
+// keeps all storage, including partial loads.
 RESULT GameplayAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     GAMEPLAY_ASSETS *out);

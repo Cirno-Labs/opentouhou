@@ -662,7 +662,6 @@ void Gameplay_Update(void)
         return;
     }
     if (m_Gameplay.result == M_QUIT) {
-        // A demo quits on its end or a key; a battle only from the pause.
         Scene_Notify(
             g_Session->demo != 0 ? SCENE_EVENT_DONE : SCENE_EVENT_ABORT_GAME);
         return;

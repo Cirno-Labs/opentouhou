@@ -25,7 +25,6 @@ typedef struct {
 
 static BOMBS m_Bombs;
 
-// Each character's Bomb, indexed by character.
 static const BOMB_STRATEGY *const m_Strategies[CHARACTER_COUNT] = {
     [CHARACTER_REIMU] = &g_BombReimu,
     [CHARACTER_MIMA] = &g_BombMima,

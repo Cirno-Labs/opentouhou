@@ -23,24 +23,11 @@
 //   track's comment.
 // - @<character>TX.TXT, the winner messages: a key is "<message>.<line>",
 //   a line of one of the character's messages.
-//
-// Keys count the units of the data file as the game loaded it, so
-// deleting or inserting a unit never shifts the key of another one.
-//
-// The translator encodes new text with the game's font. A character
-// that the font lacks shows as a blank space as wide as a kanji,
-// with a warning.
-//
-// In the scripts, "box" in an inserted block waits for a key and
-// starts a new box, and "\n" in text breaks the line. Of the game's own
-// commands, a block may add only those that shape text: color, gaiji,
-// delay and key, where the script has them, written as "color 3".
-// docs/TRANSLATIONS.md lists them per game.
 
-// Applies translation to assets. Call it once, after every asset is
-// loaded. New text and commands go to allocator. A bad edit is skipped
-// with a warning; fails only when new text cannot be built. Does nothing
-// when translation is nullptr.
+// Applies the translation to the assets. A bad edit is skipped with a
+// warning, and the call fails only when new text cannot be built. Does
+// nothing when translation is nullptr. Call it once, after every asset is
+// loaded. New text and commands come from allocator.
 RESULT Translator_Apply(
     const TRANSLATION *translation, const ALLOCATOR *allocator,
     PROGRAM_ASSETS *assets);

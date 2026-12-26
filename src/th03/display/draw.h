@@ -32,10 +32,9 @@ void Draw_BoxFill(
 void Draw_Line(
     const CLIP *clip, MATH16_VECTOR from, MATH16_VECTOR to, uint8_t color);
 
-// Draws an outline with a physical center and clip, and a horizontal pixel
-// radius. Halves each generated vertical offset in 200-line mode.
-// Radius zero draws nothing. A clipped lower half excludes the clip's
-// bottom row; clipping classification uses the unscaled radius.
+// Draws an outline with a physical center and clip, and a horizontal
+// pixel radius. Halves each generated vertical offset in 200-line mode.
+// Radius zero draws nothing.
 void Draw_Circle(
     const CLIP *clip, MATH16_VECTOR center, uint16_t radius, uint8_t color);
 void Draw_Triangle(
@@ -57,8 +56,7 @@ void Draw_Trapezoid(
     const CLIP *clip, int16_t y1, int16_t left1, int16_t right1, int16_t y2,
     int16_t left2, int16_t right2, uint8_t color);
 
-// Truncates X toward zero to a byte boundary, clears the sprite's covered
-// pixels, then ORs its color bits into the destination.
+// Truncates X to a byte boundary and ORs the sprite over cleared pixels.
 void Draw_Sprite(
     const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top);
 
@@ -71,19 +69,14 @@ void Draw_FlippedSprite(
     const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top);
 
 // Floors X to eight pixels and logical battle Y to a physical row.
-// Alpha skips inactive groups; altered opaque draws set blue where the
-// source mask is clear.
 void Draw_Portrait(
     const SPRITE_BANK *bank, int16_t left, int16_t top, bool alpha,
     bool altered, bool flip);
 
-// Clips whole 16-pixel columns horizontally when clip is nonnull, with
-// an edge equal to the right bound also dropping a column. Converts
-// logical battle Y to physical rows;
-// clips source rows to 200 and ignores vertical clip bounds. Overflow at
-// the right edge carries into adjacent stored rows. Negative X is clipped.
-// Negative monochrome keeps source colors.
-// Word mask bits 7..0 cover the left byte, 15..8 the right byte.
+// Clips whole 16-pixel columns horizontally when clip is nonnull, and
+// negative X always. Converts logical battle Y to physical rows and clips
+// source rows to 200. Word mask bits 7..0 cover the left byte, 15..8 the
+// right byte.
 void Draw_BattleSprite(
     const SPRITE_VIEW *sprite, const CLIP *clip, int16_t left, int16_t top,
     int16_t monochrome, DRAW_BLEND blend, uint16_t mask);
@@ -96,13 +89,12 @@ void Draw_Picture(
     const PI_IMAGE *picture, int16_t left, int16_t top, bool interlaced);
 
 // Draws resolved graphics text. Effects bits 0..3 select color, 4..5
-// weight and 6..8 extra spacing. Weight truncates at the 16-bit glyph edge.
+// weight and 6..8 extra spacing.
 void Draw_Text(
     const TEXT_GLYPH *glyphs, size_t count, int16_t left, int16_t top,
     uint16_t effects);
 
-// Draws the compiled four-row pellet at a physical Y, with original
-// preshift and signed-word offset clipping.
+// Draws the compiled four-row pellet at a physical Y.
 void Draw_Pellet(int16_t left, int16_t top, uint8_t cel);
 
 // Writes a digit from the score font compiled into MAIN.

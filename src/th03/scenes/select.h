@@ -5,10 +5,9 @@
 
 #include "th03/scene.h"
 
-// Resets the character select when the opening starts again, including input
-// locks and curves.
+// Resets the character select when the opening starts again.
 void Select_Init(void);
 
-// Runs the story or versus character select the title's session chose, then
-// begins the stage intro; a versus cancel returns to the title.
+// Runs the character select the title chose; a versus cancel returns to the
+// title.
 extern const SCENE_STRATEGY g_SceneSelect;

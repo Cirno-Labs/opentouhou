@@ -18,7 +18,7 @@ typedef struct {
     BFNT names;
 } SELECT_ASSETS;
 
-// Loads both portrait palettes and the character select panels before
-// simulation. The allocator keeps partial loads.
+// Loads both portrait palettes and the character select panels. The
+// allocator keeps all storage, including partial loads.
 RESULT SelectAssets_Load(
     VFS *files, const ALLOCATOR *allocator, SELECT_ASSETS *out);

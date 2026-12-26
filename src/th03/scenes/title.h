@@ -11,8 +11,7 @@
 extern const SCENE_STRATEGY g_SceneTitle;
 
 // Starts OP.EXE again: resets the character select, the Music Room and the
-// title's started flag, then begins the title, or the versus character select a
-// finished match returns to.
+// title.
 extern const SCENE_STRATEGY g_SceneOpening;
 
 // The keys and rules of the title's menus, which the scene sets up.

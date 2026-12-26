@@ -35,7 +35,6 @@ typedef struct {
     PALETTE_FADE fade;
     VSYNC_WAIT edge;
     bool both_cpu;
-    // The input the battle resumes with.
     INPUT_FRAME input;
 } PAUSE;
 
@@ -132,7 +131,6 @@ static void M_Sense(const M_EVENTS events)
     }
 }
 
-// The battle keeps each input it reads, so the kept input is its last.
 static RESULT M_Begin(SCENE)
 {
     const SESSION *const session = g_Session;

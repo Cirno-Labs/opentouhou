@@ -5,6 +5,5 @@
 
 #include "th03/scene.h"
 
-// Offers a continue after a lost story: resumes the stage or returns to
-// the opening.
+// Offers a continue after a lost story.
 extern const SCENE_STRATEGY g_SceneGameOver;

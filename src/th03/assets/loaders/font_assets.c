@@ -36,7 +36,6 @@ void FontAssets_Free(TEXT_FONT *const font)
     font->rom = nullptr;
 }
 
-// Converts a CP932 pair to its JIS X 0208 word.
 static uint16_t M_Jis(const uint8_t lead, const uint8_t trail)
 {
     uint16_t row = (lead - (lead < 0xa0 ? 0x81 : 0xc1)) * 2 + 0x21;
@@ -50,8 +49,6 @@ static uint16_t M_Jis(const uint8_t lead, const uint8_t trail)
     return (row << 8) | column;
 }
 
-// Loads a character through the graphics selectors: a pair by its JIS
-// word, and a single byte by the halfwidth cells of JIS rows 0x29 to 0x2b.
 static RESULT M_LoadEncoded(
     const FONT_ROM *const rom, const uint8_t lead, const uint8_t trail,
     const bool wide, TEXT_GLYPH *const out)

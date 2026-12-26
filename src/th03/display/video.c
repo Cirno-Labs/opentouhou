@@ -106,7 +106,6 @@ void Video_FillPixels(
 
 void Video_KeepPlanes(const uint8_t keep)
 {
-    // Four words a step, which runs faster in an unoptimized build.
     static_assert(VIDEO_VISIBLE_SIZE % 32 == 0);
     uint8_t *const page = m_Pages[m_Video.drawing_page];
     const uint64_t mask = (keep & 15) * UINT64_C(0x0101010101010101);

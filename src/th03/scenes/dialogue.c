@@ -9,7 +9,6 @@
 
 #include "core/base/assert.h"
 
-// The first step keeps the input it reads even when the script ends.
 static void M_Play(const SCENE_EVENT next, const bool first)
 {
     const CUTSCENE_EVENTS events = Cutscene_Update(g_Input);

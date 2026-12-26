@@ -31,8 +31,7 @@ extern const VIDEO *const g_Video;
 // Allocates zeroed pages from allocator, including the hidden tails.
 void Video_Init(const ALLOCATOR *allocator);
 
-// Clears the state. The pages stay with the allocator that Video_Init
-// took.
+// Clears the state; Video_Init's allocator keeps the pages.
 void Video_Shutdown(void);
 
 void Video_AccessPage(uint8_t page);
@@ -56,20 +55,17 @@ void Video_CopyRect(
 // Writes indexed bits through display operations; index includes the tail.
 void Video_WritePixel(uint32_t index, uint8_t keep, uint8_t bits);
 
-// Writes count pixels from index in one color, as Video_WritePixel(index
-// + x, 0, color) on each one does.
+// Writes count pixels from index in one color, as Video_WritePixel(index + x,
+// 0, color) on each one does.
 void Video_FillPixels(uint32_t index, size_t count, uint8_t color);
 
-// Keeps only the planes keep of every visible pixel of the drawing page,
-// as Video_WritePixel(index, keep, 0) on each one does.
+// Keeps only the planes keep of every visible pixel of the drawing page.
 void Video_KeepPlanes(uint8_t keep);
 
 // Reads the completed visible graphics without advancing any state.
-// Copies the displayed palette into palette.
 void Video_Scanout(uint8_t *pixels, size_t stride, GFX_COLOR palette[16]);
 
-// Gives write access to both pages, for the launcher logo's direct
-// stores.
+// Gives write access to both pages, for the launcher logo.
 uint8_t *const *Video_WritablePages(void);
 
 // Replaces the displayed palette, independent of stored color indices.

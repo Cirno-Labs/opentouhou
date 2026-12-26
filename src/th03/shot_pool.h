@@ -12,7 +12,6 @@ void ShotPool_Init(void);
 void ShotPool_BeginRound(void);
 
 // Adds one, two or four pairs at center, taking the first free slots.
-// Plays no sound and adds none of Reimu Hyper's extra amulets.
 void ShotPool_Add(uint8_t player, MATH16_VECTOR center, uint8_t pairs);
 void ShotPool_Update(void);
 

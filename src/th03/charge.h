@@ -23,8 +23,7 @@ typedef struct {
     bool resume_shooting;
 } CHARGE_RESULT;
 
-// Where one player's charge attacks draw: the field clip, the result
-// frame and the foreground shift.
+// Where one player's charge attacks draw.
 typedef struct {
     CLIP clip;
     uint8_t player;
@@ -71,8 +70,7 @@ extern const CHARGE_STRATEGY g_ChargeYumemi;
 // Resets all charge state for a new battle; character IDs are zero-based.
 void Charge_Init(const uint8_t characters[2]);
 
-// Clears only Reimu, Mima, Marisa and Ellen slot flags. Keeps controller
-// bytes, shared cadence, payloads and the other five families.
+// Clears only Reimu, Mima, Marisa and Ellen slot flags.
 void Charge_BeginRound(void);
 
 // Adds the selected family at center.
@@ -87,7 +85,6 @@ void Charge_EndHyper(uint8_t player);
 
 // Advances one player's family and its effects on charge/firing state.
 // boss is the transformed target point, or null for enemy targeting.
-// Ordinary family updates emit at most one sound.
 CHARGE_RESULT Charge_Update(
     uint8_t player, MATH16_VECTOR center, const MATH16_VECTOR *boss);
 
@@ -97,8 +94,8 @@ CHARGE_HIT Charge_Hit(
     uint8_t player, MATH16_VECTOR center, MATH16_VECTOR radius,
     uint16_t result_frame, int16_t foreground_shift);
 
-// Draws one player's charge attacks from the character's shot sheet
-// (16.PI) and extra-attack sheet (EX.PI), without changing state.
+// Draws one player's charge attacks from the character's shot sheet (16.PI) and
+// extra-attack sheet (EX.PI), without changing state.
 void Charge_Draw(
     uint8_t player, const PI_IMAGE *normal, const PI_IMAGE *extra,
     uint16_t result_frame, int16_t foreground_shift);

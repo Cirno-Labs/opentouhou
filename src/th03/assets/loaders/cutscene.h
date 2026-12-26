@@ -69,8 +69,6 @@ typedef struct {
 } CUTSCENE_ASSETS;
 
 // Decodes campaign scripts into commands and glyph masks before playback.
-// Picture commands point into the preloaded images and gaiji into the
-// opening bank, so both stay loaded during playback.
 RESULT CutsceneAssets_Load(
     VFS *files, const TEXT_FONT *font, const TEXT_GLYPH gaiji[256],
     const ALLOCATOR *allocator, CUTSCENE_ASSETS *out);

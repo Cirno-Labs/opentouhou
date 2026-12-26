@@ -6,8 +6,7 @@
 // it with the strings.toml of its translation, whose keys are the
 // ids below (core/text/translation.h).
 
-// STRING(id, text): text is the UTF-8 default. A replacement of a format
-// string keeps its conversions.
+// STRING(id, text): text is the UTF-8 default.
 #define STRINGS(STRING)                                                        \
     STRING(BONUS_MAX_COMBO, "ＭＡＸ　Ｃｏｍｂｏ　　　×")                       \
     STRING(BONUS_GAUGE_ATTACKS, "ゲージアタック回数　　　×")                   \
@@ -91,8 +90,7 @@ typedef enum {
 // Holds the text of each id: its default, or a mod's while it is loaded.
 extern const char *g_Strings[STRING_COUNT];
 
-// Replaces the defaults with the strings of translation, as
-// Translation_LoadStrings does. nullptr keeps the defaults.
+// Replaces the defaults with the strings of translation; nullptr keeps them.
 void Strings_Load(const TRANSLATION *translation);
 
 // Sets every entry of g_Strings back to its default.

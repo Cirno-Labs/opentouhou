@@ -202,8 +202,6 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
     }
 }
 
-// Returns the event that ends the winner screen; makes the next opponent
-// player one.
 static SCENE_EVENT M_Next(void)
 {
     const SESSION *const session = g_Session;
@@ -237,7 +235,6 @@ static void M_Update(void)
     }
 }
 
-// The final dialogue and the ending follow a battle without the winner.
 static RESULT M_Begin(const SCENE from)
 {
     const SESSION *const session = g_Session;

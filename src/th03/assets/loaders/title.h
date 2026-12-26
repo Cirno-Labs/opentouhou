@@ -17,7 +17,6 @@ typedef struct {
 } TITLE_ASSETS;
 
 // Loads title pictures, menu window patterns and resolved text masks.
-// Allocates all storage from allocator.
 RESULT TitleAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     TITLE_ASSETS *out);

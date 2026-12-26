@@ -21,28 +21,22 @@ void Combat_Init(void);
 // Frees fireballs while preserving payloads, chains and shared query state.
 void Combat_BeginRound(void);
 
-// Tests the pellet's inclusive six-pixel radius against all explosions in
-// enemy then fireball slot order. Applies score, gauge, combo and fireball
-// effects before continuing the scan, even after an earlier match.
+// Tests the pellet's inclusive six-pixel radius against all explosions.
 bool Combat_CheckPellet(
     uint8_t player, MATH16_VECTOR center, const PLAYFIELD_FRAME *frame);
 
-// Advances fireballs after enemy updates. Only falling fireballs are
-// cleared by Bombs; crossing to the other field skips collision this tick.
+// Advances fireballs after enemy updates.
 void Combat_UpdateFireballs(const bool bombs[2]);
 
-// Tests spawned enemies below the top edge in reverse slot order. Each
-// hit consumes shots, then chain explosions, then charge and even-frame
-// Bomb damage, and spends one health step or kills. A kill applies the
-// chain's rewards: a direct kill starts a chain, an explosion kill
-// extends the hit chain. Damage all starts explosions without rewards.
+// Tests spawned enemies below the top edge against shots, chain
+// explosions and Bomb damage. A kill applies the chain's rewards, while a
+// hit from damage_all starts explosions without rewards.
 void Combat_HitEnemies(const COMBAT_INPUT *input);
 
 // Tests falling fireballs in reverse slot order at the battle draw point.
 void Combat_HitFireballs(const COMBAT_INPUT *input);
 
-// Draws fireballs from the enemy sheet (EN2.PI) and explosions from the
-// stage enemy picture (ENEMYxx.PI), without field clipping.
+// Draws fireballs and explosions, without field clipping.
 void Combat_DrawFireballs(
     const PI_IMAGE *enemy, const PI_IMAGE *frame,
     const int16_t foreground_shift[2]);

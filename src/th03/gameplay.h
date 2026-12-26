@@ -9,7 +9,7 @@
 
 #include "pc98/zun/pi.h"
 
-// Holds the counters of the battle that runs.
+// Holds the counters of the running battle.
 typedef struct {
     uint32_t frame;
     uint16_t result_frame;
@@ -22,9 +22,9 @@ extern const GAMEPLAY *const g_Gameplay;
 // Starts a battle that uses the assets and the session until it ends.
 RESULT Gameplay_Begin(const GAMEPLAY_ASSETS *assets, const PI_IMAGE *enemy);
 
-// Resumes all work up to the next original wait, including update-only
-// iterations, and keeps the input it reads. Pushes the pause and holds
-// until Gameplay_Resume; requests the winner or, on a quit, the opening.
+// Resumes all work up to the next original wait. Pushes the pause and
+// holds until Gameplay_Resume; requests the winner or, on a quit, the
+// opening.
 void Gameplay_Update(void);
 
 // Continues the iteration a pause interrupted, with the last input the

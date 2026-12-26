@@ -71,7 +71,6 @@ static uint16_t M_Pad(const INPUT_SAMPLE *const sample)
         | (sample->pad_right ? GAME_KEY_RIGHT : 0);
 }
 
-// Returns Player 2's keypad directions, which the single group shares.
 static uint16_t M_Keypad(const INPUT_SAMPLE *const sample)
 {
     return (sample->p2_up ? GAME_KEY_UP : 0)

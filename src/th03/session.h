@@ -25,10 +25,9 @@ typedef enum {
     CHARACTER_COUNT,
 } CHARACTER;
 
-// Names the stages, as session.stage holds them. Story mode fights six
-// random opponents, the decisive battle in STAGE_7, then Chiyuri and
-// Yumemi. A cleared story ends with STAGE_CLEAR, which high scores
-// keep; STAGE_NONE marks a score screen opened only to view the scores.
+// Names the stages, as session.stage holds them. A cleared story ends
+// with STAGE_CLEAR, which high scores keep; STAGE_NONE marks a score
+// screen opened only to view the scores.
 typedef enum {
     STAGE_1 = 0,
     STAGE_2 = 1,
@@ -71,8 +70,7 @@ typedef struct {
     bool show_scores;
     bool fast_title;
     bool characters_unlocked;
-    // The launcher logo has run; set at start, the program begins at the
-    // opening.
+    // The launcher logo has run; the program then begins at the opening.
     bool logo_shown;
 } SESSION;
 
@@ -119,8 +117,7 @@ void Session_ResetCharacters(void);
 // character; palette is the bank the ID is in now.
 void Session_SwitchPalette(uint8_t player, uint8_t palette);
 
-// Flips fast_title and returns its previous value, so the title
-// alternates between its full and its fast entrance.
+// Flips fast_title and returns its previous value.
 bool Session_FlipFastTitle(void);
 
 void Session_SetWinner(uint8_t winner);
@@ -128,8 +125,7 @@ void Session_AddLife(void);
 void Session_LoseLife(void);
 void Session_UseCredit(void);
 
-// Steps back one stage and restores two lives to replay it after a
-// continue.
+// Steps back one stage and restores two lives after a continue.
 void Session_Continue(void);
 
 // Cycles the difficulty by delta through its four values.

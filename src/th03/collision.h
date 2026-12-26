@@ -25,10 +25,8 @@ void Collision_MarkColumn(uint8_t player, MATH16_VECTOR top, uint16_t height);
 void Collision_MarkSlope(
     uint8_t player, int16_t left, int16_t right, uint8_t width);
 
-// Reports the containing eight-tile column and scan rectangle's top,
-// leaving position untouched on a miss. Wide left-edge scans retain their
-// gameplay-relevant palette, math and runtime aliases for the reference
-// DOS profile. Tone is the simulation's current palette tone.
+// Reports the containing eight-tile column and the scan rectangle's top,
+// leaving position untouched on a miss.
 bool Collision_Query(
     uint8_t player, MATH16_VECTOR center, uint16_t size, int16_t tone,
     MATH16_VECTOR *position);

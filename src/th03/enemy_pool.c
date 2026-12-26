@@ -28,7 +28,6 @@ typedef struct {
     uint8_t cursors[2];
     uint8_t alive[2];
     uint8_t speed;
-    // The formation marker that CPU aiming and character targeting share.
     uint8_t target_formation;
 } M_ENEMIES;
 
@@ -255,7 +254,6 @@ static bool M_Run(ENEMY *const enemy, const MATH16_VECTOR player)
             ASSERT(false);
             return true;
         }
-        // Round the two divisions independently.
         const int16_t threshold =
             (duration / 2) * 3 - (m_Enemies.speed * duration) / 6;
         if (threshold <= enemy->instruction_frame) {

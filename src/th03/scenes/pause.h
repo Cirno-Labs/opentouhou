@@ -6,6 +6,5 @@
 void Pause_Init(void);
 
 // Runs the pause over the battle: release gates, then Q quits and cancel
-// resumes; a CPU/CPU battle fades out and quits instead. Either way the
-// battle finishes its interrupted iteration.
+// resumes; a CPU/CPU battle fades out and quits instead.
 extern const SCENE_STRATEGY g_ScenePause;

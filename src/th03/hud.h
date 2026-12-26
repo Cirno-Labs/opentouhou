@@ -34,8 +34,7 @@ void Hud_DrawGauges(const PI_IMAGE *enemy, uint16_t result_frame);
 // Writes the story life symbols from right to left without clearing old cells.
 void Hud_DrawLives(const TEXT_GLYPH gaiji[256], uint8_t lives);
 
-// Starts the banner and resets warning phases; number is the zero-based
-// story stage or round. Keeps warning brightness and pulse direction.
+// Starts the banner; number is the zero-based story stage or round.
 void Hud_BeginRound(SESSION_MODE mode, uint8_t number);
 
 // Reports whether formations must wait for the round banner.
@@ -68,9 +67,7 @@ void Hud_UpdateWarning(
 // Draws the loss banner and the winner's bouncing banner from LOSE.BF2.
 void Hud_DrawDefeat(const BFNT *patterns, uint8_t loser, uint16_t result_frame);
 
-// Starts the cover that closes over sixteen drawn frames. Starting a round
-// resets its frame and midpoint but keeps the uncover chosen at the
-// previous midpoint.
+// Starts the cover that closes over sixteen drawn frames.
 void Hud_BeginCover(void);
 void Hud_UpdateTransition(void);
 bool Hud_IsCovered(void);

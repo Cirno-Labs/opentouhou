@@ -38,9 +38,6 @@ typedef struct {
     uint8_t player;
 } GAUGE_UPDATE;
 
-// One character's Gauge attack. init sets the pattern up on the attack's
-// first frame; update runs it on every later frame until M_Finish, and
-// the frame counter steps after it.
 typedef struct {
     void (*init)(PATTERN *pattern, uint8_t level, BULLET_TYPE type);
     void (*update)(
@@ -92,8 +89,6 @@ static void M_Finish(const GAUGE_UPDATE *const update)
     Palette_SetColor(other, color->red, color->green, color->blue);
 }
 
-// Reimu: aimed fans from the field's corners and rings beside them.
-
 static void M_InitReimu(
     PATTERN *const pattern, const uint8_t level, const BULLET_TYPE type)
 {
@@ -136,8 +131,6 @@ static void M_UpdateReimu(
     }
 }
 
-// Mima: a sweeping fan from one side, with rings between.
-
 static void M_InitMima(
     PATTERN *const pattern, const uint8_t level, const BULLET_TYPE type)
 {
@@ -177,8 +170,6 @@ static void M_UpdateMima(
     }
 }
 
-// Marisa: slowing bullet trains from alternating sides, walking down.
-
 static void M_InitMarisa(
     PATTERN *const pattern, const uint8_t level, const BULLET_TYPE type)
 {
@@ -216,8 +207,6 @@ static void M_UpdateMarisa(
         M_Finish(update);
     }
 }
-
-// Ellen: aimed rings spreading along the top, then rings down the sides.
 
 static void M_InitEllen(
     PATTERN *const pattern, const uint8_t level, const BULLET_TYPE type)
@@ -269,8 +258,6 @@ static void M_UpdateEllen(
     }
 }
 
-// Kotohime: one Extra detonation, read back through Gauge_GetExtraPattern.
-
 static void M_InitKotohime(
     PATTERN *const pattern, const uint8_t level, const BULLET_TYPE type)
 {
@@ -291,8 +278,6 @@ static void M_UpdateKotohime(
         M_Finish(update);
     }
 }
-
-// Kana: two mirrored streams that sway along the top.
 
 static void M_InitKana(
     PATTERN *const pattern, const uint8_t level, const BULLET_TYPE type)
@@ -327,8 +312,6 @@ static void M_UpdateKana(
         M_Finish(update);
     }
 }
-
-// Rikako: aimed shots from both top corners, their angles sweeping.
 
 static void M_InitRikako(
     PATTERN *const pattern, const uint8_t level, const BULLET_TYPE type)
@@ -365,9 +348,6 @@ static void M_UpdateRikako(
         M_Finish(update);
     }
 }
-
-// Chiyuri: aimed pairs that walk in from the edges. It ends on the frame
-// count after this frame's step, not before it.
 
 static void M_InitChiyuri(
     PATTERN *const pattern, const uint8_t level, const BULLET_TYPE type)
@@ -406,8 +386,6 @@ static void M_UpdateChiyuri(
         M_Finish(update);
     }
 }
-
-// Yumemi: aimed rings from six fixed points, each announced first.
 
 static void M_InitYumemi(
     PATTERN *const pattern, const uint8_t level, const BULLET_TYPE type)

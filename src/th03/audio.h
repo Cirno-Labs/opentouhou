@@ -53,8 +53,7 @@ void Audio_SwitchSong(MUSIC_ID song);
 // Applies each options toggle in call order, restarting the loaded song.
 void Audio_RestartMusic(bool on);
 
-// Fades at speed 1..127. Fade completion uses the sampled clock, including
-// Timer A overflows before the next whole audio sample.
+// Fades at speed 1..127.
 void Audio_FadeSong(int8_t speed);
 bool Audio_IsSongFaded(void);
 
@@ -68,8 +67,8 @@ void Audio_InitEffects(PMD *pmd);
 // Clears the pending priority and hold time without stopping the voice.
 void Audio_ResetEffects(void);
 
-// Selects an effect; equal priority restarts its hold. AUDIO_EFFECT_NONE
-// is the silent result of attack owners. Playback starts in UpdateEffects.
+// Selects an effect; equal priority restarts its hold. Playback starts in
+// UpdateEffects.
 void Audio_PlayEffect(AUDIO_EFFECT id);
 void Audio_UpdateEffects(void);
 

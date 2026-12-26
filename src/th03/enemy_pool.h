@@ -37,12 +37,10 @@ typedef struct {
 
 extern const ENEMY_POOL *const g_EnemyPool;
 
-// Selects the player's enemy target: the smallest active formation index
-// in physical slot order. Returns the default point on a miss or clipped
-// aim; a clipped aim keeps the selected index, a miss marks 255. A nonnull
-// boss is the already transformed boss point; it bypasses enemy clipping
-// and marks 254. CPU aiming and character targeting share the marker, and a
-// dodge that does not select a target retains it.
+// Selects the player's enemy target, the smallest active formation index
+// in slot order, and marks it. Returns the default point on a miss, which
+// marks 255, or a clipped aim. A nonnull boss is the transformed boss
+// point; it bypasses clipping and marks 254.
 MATH16_VECTOR EnemyPool_SelectTarget(uint8_t player, const MATH16_VECTOR *boss);
 
 // Returns the current formation marker and clears it to zero.
@@ -53,8 +51,7 @@ uint8_t EnemyPool_TakeFormation(void);
 // pointer to them.
 RESULT EnemyPool_Begin(const FORMATIONS *formations);
 
-// Frees slots without clearing their payloads; rebuilds formation rings
-// with direct RNG draws, excluding formation 1 first on retries.
+// Frees slots and rebuilds formation rings with direct RNG draws.
 void EnemyPool_BeginRound(bool retry);
 
 // Spawns for empty playfields, left then right, unless intro_active.
@@ -78,6 +75,5 @@ void EnemyPool_Explode(uint8_t index, uint8_t chain);
 // Spends one explosion use after a successful combat overlap.
 void EnemyPool_AdvanceExplosion(uint8_t index);
 
-// Draws spawned enemies and explosions from the selected 640x192 ENEMY picture,
-// with each player's foreground displacement. Leaves simulation unchanged.
+// Draws spawned enemies and explosions, without changing state.
 void EnemyPool_Draw(const PI_IMAGE *enemy, const int16_t foreground_shift[2]);

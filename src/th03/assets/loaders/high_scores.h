@@ -19,8 +19,7 @@ typedef struct {
     GFX_COLOR palette[16];
 } HIGH_SCORES_ASSETS;
 
-// Loads the high score list background, difficulty pictures and bitmap
-// alphabet. Character labels are resolved from authored Unicode while loading.
+// Loads the high score background, difficulty pictures and alphabet.
 RESULT HighScoresAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     HIGH_SCORES_ASSETS *out);
