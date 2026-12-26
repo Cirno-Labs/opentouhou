@@ -701,10 +701,11 @@ static CHAIN_STATUS M_Play(void *const arg)
         }
         Buttons_Play(input[0], input[1], input[2]);
         playback->cursor++;
-        // The original reads on past the samples; the rate stays here.
-        if (playback->fps_cursor < stage->fps_count) {
-            playback->fps = stage->fps[playback->fps_cursor];
-        }
+        // The original reads on past the samples, into the heap past the
+        // replay; the port reads the zeros found there.
+        playback->fps = playback->fps_cursor < stage->fps_count
+            ? stage->fps[playback->fps_cursor]
+            : 0;
         if (playback->frame % M_FPS_FRAMES == 0) {
             playback->fps_cursor++;
         }
