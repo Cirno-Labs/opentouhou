@@ -1,0 +1,296 @@
+#include "tests/test.h"
+
+#include "core/base/memory.h"
+#include "core/image.h"
+#include "core/io/writer.h"
+#include "stg/translator/anm.h"
+
+#include <string.h>
+
+#define M_BGRA8 1
+#define M_HEADER_SIZE 64
+
+// Offsets in the file that M_Build writes.
+#define M_SPRITE_AT 76
+#define M_SCRIPT_AT 96
+#define M_NAME_AT 116
+#define M_IMAGE_AT 120
+#define M_SECOND_AT 144
+
+// Writes an ANM file of two entries of version. The first has a sprite at
+// (1, 2, 3, 4), a script of a wait of 7 frames then the end, and a 2 x 1
+// BGRA8 image. The second has only one sprite, at (5, 6, 7, 8).
+static uint8_t *M_Build(const uint32_t version, size_t *const size)
+{
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    const uint32_t first[16] = {
+        1,
+        1,
+        0,
+        2,
+        1,
+        M_BGRA8,
+        0,
+        M_NAME_AT,
+        0,
+        0,
+        version,
+        0,
+        version != 0 ? M_IMAGE_AT : 0,
+        1,
+        M_SECOND_AT,
+        0,
+    };
+    for (int32_t i = 0; i < 16; i++) {
+        Writer_WriteU32(&writer, first[i]);
+    }
+    Writer_WriteU32(&writer, M_SPRITE_AT);
+    Writer_WriteU32(&writer, 0);
+    Writer_WriteU32(&writer, M_SCRIPT_AT);
+    Writer_WriteU32(&writer, 0);
+    const float rect[4] = { 1, 2, 3, 4 };
+    Writer_WriteBytes(&writer, rect, sizeof(rect));
+    if (version == 0) {
+        // A wait: time, opcode, argument size, one argument, then the end.
+        const uint8_t script[] = { 0, 0, 5, 4, 7, 0, 0, 0, 0, 0, 0, 0 };
+        Writer_WriteBytes(&writer, script, sizeof(script));
+        Writer_WriteBytes(&writer, (const uint8_t[8]) {}, 8);
+    } else {
+        // The end's size field says 0, as in some of the games' files.
+        const uint8_t script[] = {
+            5, 0, 12, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0xff, 0xff, 0, 0, 0, 0, 0, 0,
+        };
+        Writer_WriteBytes(&writer, script, sizeof(script));
+    }
+    Writer_WriteBytes(&writer, "a\0\0", 4);
+    Writer_WriteBytes(&writer, "THTX", 4);
+    Writer_WriteU16(&writer, 0);
+    Writer_WriteU16(&writer, M_BGRA8);
+    Writer_WriteU16(&writer, 2);
+    Writer_WriteU16(&writer, 1);
+    Writer_WriteU32(&writer, 8);
+    Writer_WriteBytes(&writer, (const uint8_t[8]) {}, 8);
+    const uint32_t second[16] = { 1, 0, 0, 2, 1, M_BGRA8, 0, 0, 0, 0, version };
+    for (int32_t i = 0; i < 16; i++) {
+        Writer_WriteU32(&writer, second[i]);
+    }
+    Writer_WriteU32(&writer, M_HEADER_SIZE + 4);
+    const float other[5] = { 0, 5, 6, 7, 8 };
+    Writer_WriteBytes(&writer, other, sizeof(other));
+    uint8_t *const bytes = Writer_TakeBuffer(&writer, size);
+    Result_Ignore(Writer_Close(&writer));
+    return bytes;
+}
+
+static uint32_t M_U32(const uint8_t *const at)
+{
+    uint32_t value;
+    memcpy(&value, at, sizeof(value));
+    return value;
+}
+
+static float M_F32(const uint8_t *const at)
+{
+    float value;
+    memcpy(&value, at, sizeof(value));
+    return value;
+}
+
+static RESULT M_OpenPicture(
+    [[maybe_unused]] void *const user, const char *const path, IMAGE *const out)
+{
+    CHECK_EQ_STR(path, "anm/a.png");
+    *out = Image_Create(3, 1, &g_HeapAllocator);
+    memset(out->pixels, 0xff, 12);
+    return OK;
+}
+
+// Applies text to the file of version and returns the result.
+static uint8_t *M_Apply(
+    const uint32_t version, const char *const text, size_t *const size)
+{
+    size_t anm_size = 0;
+    uint8_t *const anm = M_Build(version, &anm_size);
+    TRANSLATOR_ANM *const edit = TranslatorAnm_Create();
+    TranslatorAnm_Read(edit, text, strlen(text), "anm/test.toml");
+    uint8_t *out = nullptr;
+    const RESULT result = TranslatorAnm_Apply(
+        edit, anm, anm_size, M_OpenPicture, nullptr, &out, size);
+    CHECK(Result_Log(result, LOG_LEVEL_ERROR));
+    TranslatorAnm_Free(edit);
+    Mem_Free(anm);
+    return out;
+}
+
+TEST(no_edit_keeps_the_file)
+{
+    size_t size = 0;
+    uint8_t *const anm = M_Build(2, &size);
+    size_t out_size = 0;
+    uint8_t *const out = M_Apply(2, "", &out_size);
+    CHECK_EQ_INT(out_size, size);
+    CHECK(memcmp(out, anm, size) == 0);
+    Mem_Free(out);
+    Mem_Free(anm);
+}
+
+TEST(sprites_are_counted_across_entries)
+{
+    size_t size = 0;
+    uint8_t *const out =
+        M_Apply(2, "[sprites]\n1 = [10, 20.5, 30, 40]\n", &size);
+    CHECK(M_F32(out + M_SPRITE_AT + 4) == 1.0f);
+    CHECK(M_F32(out + M_SECOND_AT + M_HEADER_SIZE + 8) == 10.0f);
+    CHECK(M_F32(out + M_SECOND_AT + M_HEADER_SIZE + 12) == 20.5f);
+    Mem_Free(out);
+}
+
+TEST(arguments_of_the_same_size_are_written_in_place)
+{
+    size_t size = 0;
+    uint8_t *const out = M_Apply(2, "[scripts]\n\"0.0\" = [-0.5]\n", &size);
+    CHECK_EQ_INT(M_U32(out + M_HEADER_SIZE + 8), M_SCRIPT_AT);
+    CHECK(M_F32(out + M_SCRIPT_AT + 8) == -0.5f);
+    Mem_Free(out);
+}
+
+TEST(a_longer_script_moves_to_the_end_of_its_entry)
+{
+    size_t size = 0;
+    const char *const text =
+        "[scripts]\n"
+        "\"0.0\" = {time = 3, op = 9, args = [1, 2]}\n";
+    uint8_t *const out = M_Apply(2, text, &size);
+    const uint32_t moved = M_SECOND_AT;
+    const uint32_t second = moved + 16 + 8;
+    CHECK_EQ_INT(M_U32(out + M_HEADER_SIZE + 8), moved);
+    CHECK_EQ_INT(M_U32(out + 56), second);
+    CHECK_EQ_INT(out[moved], 9);
+    CHECK_EQ_INT(out[moved + 2], 16);
+    CHECK_EQ_INT(out[moved + 4], 3);
+    CHECK_EQ_INT(M_U32(out + moved + 12), 2);
+    CHECK_EQ_INT(M_U32(out + moved + 16) & 0xffff, 0xffff);
+    CHECK(M_F32(out + second + M_HEADER_SIZE + 8) == 5.0f);
+    Mem_Free(out);
+}
+
+TEST(an_instruction_keeps_the_fields_an_edit_leaves_out)
+{
+    size_t size = 0;
+    uint8_t *const out = M_Apply(2, "[scripts]\n\"0.0\" = {time = 3}\n", &size);
+    CHECK_EQ_INT(M_U32(out + M_HEADER_SIZE + 8), M_SCRIPT_AT);
+    CHECK_EQ_INT(out[M_SCRIPT_AT], 5);
+    CHECK_EQ_INT(out[M_SCRIPT_AT + 2], 12);
+    CHECK_EQ_INT(out[M_SCRIPT_AT + 4], 3);
+    CHECK_EQ_INT(M_U32(out + M_SCRIPT_AT + 8), 7);
+    Mem_Free(out);
+}
+
+TEST(an_end_keeps_its_size)
+{
+    size_t size = 0;
+    uint8_t *const out = M_Apply(2, "[scripts]\n\"0.1\" = {time = 5}\n", &size);
+    CHECK_EQ_INT(M_U32(out + M_HEADER_SIZE + 8), M_SCRIPT_AT);
+    CHECK_EQ_INT(out[M_SCRIPT_AT + 12], 0xff);
+    CHECK_EQ_INT(out[M_SCRIPT_AT + 16], 5);
+    Mem_Free(out);
+}
+
+TEST(empty_args_drop_the_arguments)
+{
+    size_t size = 0;
+    uint8_t *const out =
+        M_Apply(0, "[scripts]\n\"0.0\" = {args = []}\n", &size);
+    const uint32_t moved = M_U32(out + M_HEADER_SIZE + 8);
+    CHECK_EQ_INT(moved, M_SECOND_AT);
+    CHECK_EQ_INT(out[moved + 2], 5);
+    CHECK_EQ_INT(out[moved + 3], 0);
+    Mem_Free(out);
+}
+
+TEST(an_instruction_can_be_deleted_and_added)
+{
+    size_t size = 0;
+    const char *const text =
+        "[scripts]\n"
+        "\"0.0\" = false\n"
+        "\"0.2\" = {time = 5, op = 15}\n";
+    uint8_t *const out = M_Apply(0, text, &size);
+    const uint32_t moved = M_U32(out + M_HEADER_SIZE + 8);
+    CHECK_EQ_INT(moved, M_SECOND_AT);
+    CHECK_EQ_INT(out[moved + 2], 0);
+    CHECK_EQ_INT(out[moved + 4], 5);
+    CHECK_EQ_INT(out[moved + 6], 15);
+    Mem_Free(out);
+}
+
+TEST(a_picture_replaces_the_image_at_its_size)
+{
+    size_t size = 0;
+    const char *const text =
+        "[images]\n"
+        "0 = {width = 4, height = 2, path = \"anm/a.png\"}\n";
+    uint8_t *const out = M_Apply(2, text, &size);
+    CHECK_EQ_INT(M_U32(out + 12), 4);
+    CHECK_EQ_INT(M_U32(out + 16), 2);
+    const uint32_t image = M_U32(out + 48);
+    CHECK_EQ_INT(image, M_SECOND_AT);
+    CHECK(memcmp(out + image, "THTX", 4) == 0);
+    CHECK_EQ_INT(out[image + 8], 3);
+    CHECK_EQ_INT(M_U32(out + image + 12), 12);
+    CHECK_EQ_INT(out[image + 16 + 11], 0xff);
+    CHECK_EQ_INT(M_U32(out + 56), image + 16 + 12);
+    Mem_Free(out);
+}
+
+TEST(a_later_file_replaces_the_edits_of_the_same_unit)
+{
+    size_t anm_size = 0;
+    uint8_t *const anm = M_Build(2, &anm_size);
+    TRANSLATOR_ANM *const edit = TranslatorAnm_Create();
+    const char *const lower =
+        "[sprites]\n0 = [9, 9, 9, 9]\n[scripts]\n\"0.0\" = {time = 3}\n";
+    const char *const upper =
+        "[sprites]\n0 = [2, 2, 2, 2]\n[scripts]\n\"0.0\" = [8]\n";
+    TranslatorAnm_Read(edit, lower, strlen(lower), "lower.toml");
+    TranslatorAnm_Read(edit, upper, strlen(upper), "upper.toml");
+    CHECK(!TranslatorAnm_IsEmpty(edit));
+    uint8_t *out = nullptr;
+    size_t size = 0;
+    const RESULT result = TranslatorAnm_Apply(
+        edit, anm, anm_size, M_OpenPicture, nullptr, &out, &size);
+    CHECK(Result_Log(result, LOG_LEVEL_ERROR));
+    CHECK(M_F32(out + M_SPRITE_AT + 4) == 2.0f);
+    CHECK_EQ_INT(out[M_SCRIPT_AT + 4], 3);
+    CHECK_EQ_INT(M_U32(out + M_SCRIPT_AT + 8), 8);
+    TranslatorAnm_Free(edit);
+    Mem_Free(anm);
+    Mem_Free(out);
+}
+
+TEST(bad_edits_are_skipped)
+{
+    TRANSLATOR_ANM *const edit = TranslatorAnm_Create();
+    const char *const text =
+        "[sprites]\n0 = [1, 2]\nx = [1, 2, 3, 4]\n"
+        "[scripts]\n\"0.0\" = true\n\"0.1\" = {time = 1.5, wait = 1}\n"
+        "[other]\na = 1\n";
+    TranslatorAnm_Read(edit, text, strlen(text), "bad.toml");
+    CHECK(TranslatorAnm_IsEmpty(edit));
+    TranslatorAnm_Free(edit);
+}
+
+TEST(a_file_cut_short_fails)
+{
+    size_t size = 0;
+    uint8_t *const anm = M_Build(2, &size);
+    TRANSLATOR_ANM *const edit = TranslatorAnm_Create();
+    uint8_t *out = nullptr;
+    size_t out_size = 0;
+    const RESULT result = TranslatorAnm_Apply(
+        edit, anm, 40, M_OpenPicture, nullptr, &out, &out_size);
+    CHECK(!Result_Log(result, LOG_LEVEL_DEBUG));
+    TranslatorAnm_Free(edit);
+    Mem_Free(anm);
+}

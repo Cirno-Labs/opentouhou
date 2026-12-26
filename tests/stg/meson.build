@@ -235,6 +235,18 @@ test(
 )
 
 test(
+  'stg/translator/anm',
+  executable(
+    'test_translator_anm',
+    'test_translator_anm.c',
+    implicit_include_directories: false,
+    link_with: [test_lib, stg_translator_lib],
+    dependencies: [core_dep, sdl3],
+  ),
+  suite: 'unit',
+)
+
+test(
   'stg/anm_image',
   executable(
     'test_anm_image',

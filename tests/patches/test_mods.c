@@ -261,22 +261,51 @@ TEST(an_image_lies_over_the_embedded_image_by_its_archive_name)
     M_End(&game);
 }
 
-TEST(the_images_lie_over_the_anm_file_of_a_patch)
+TEST(the_anm_file_of_a_patch_replaces_the_game_s)
 {
     M_GAME game;
     M_Begin(&game, "image_anm");
-    PatchBuilder_Write(game.dir, "game/data/title/title.anm", "game");
+    M_WriteAnm(game.dir, "game/data/title/title.anm", &m_Entry);
     PatchBuilder_AddPatch(game.mods_dir, "one", "");
-    M_WriteAnm(game.mods_dir, "one/th08/data/title/title.anm", &m_Entry);
+    static const uint8_t own[] = {
+        7, 7, 7, 255, 8, 8, 8, 255, 0, 0, 0, 0, 0, 0, 0, 0,
+    };
+    ANM_BUILDER_ENTRY patched = m_Entry;
+    patched.pixels = own;
+    M_WriteAnm(game.mods_dir, "one/th08/data/title/title.anm", &patched);
     static const uint8_t image[] = {
         0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 255, 4, 5, 6, 255,
     };
     M_WritePng(&game, "one/th08/data/ascii/ascii.png", 4, 1, image);
     CHECK(M_Mount(&game, "th08"));
     static const uint8_t expected[] = {
-        0, 0, 0, 0, 0, 0, 0, 0, 3, 2, 1, 255, 6, 5, 4, 255,
+        7, 7, 7, 255, 8, 8, 8, 255, 3, 2, 1, 255, 6, 5, 4, 255,
     };
     M_CheckAnm(&game, "data/title/title.anm", &m_Entry, expected);
+    M_End(&game);
+}
+
+TEST(the_edits_of_every_patch_apply_to_an_anm_file)
+{
+    M_GAME game;
+    M_Begin(&game, "image_edits");
+    M_WriteAnm(game.dir, "game/data/title/title.anm", &m_Entry);
+    PatchBuilder_AddPatch(game.mods_dir, "one", "");
+    PatchBuilder_AddPatch(game.mods_dir, "two", "needs = one");
+    PatchBuilder_Write(
+        game.mods_dir, "one/th08/anm/title.toml",
+        "[sprites]\n0 = [9, 9, 9, 9]\n1 = [0, 0, 4, 1]\n");
+    PatchBuilder_Write(
+        game.mods_dir, "two/th08/anm/title.toml",
+        "[sprites]\n0 = [1, 0, 1, 1]\n");
+    CHECK(M_Mount(&game, "th08"));
+    static const ANM_BUILDER_SPRITE sprites[] = {
+        { 1.0f, 0.0f, 1.0f, 1.0f },
+        { 0.0f, 0.0f, 4.0f, 1.0f },
+    };
+    ANM_BUILDER_ENTRY edited = m_Entry;
+    edited.sprites = sprites;
+    M_CheckAnm(&game, "data/title/title.anm", &edited, m_Pixels);
     M_End(&game);
 }
 

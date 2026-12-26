@@ -9,6 +9,7 @@
 #include "core/vfs.h"
 #include "core/vfs/normalize.h"
 #include "stg/anm_image.h"
+#include "stg/translator/anm.h"
 
 #include <string.h>
 
@@ -114,22 +115,42 @@ static char *M_FindPath(const M_SOURCE *const source, const char *const path)
     return nullptr;
 }
 
-// Tells whether path names an ANM file whose embedded images the
-// patches' pictures lie over.
-static bool M_LaysImages(const M_SOURCE *const source, const char *const path)
+static bool M_IsAnm(const char *const path)
 {
-    return source->embeds_images && Str_EndsWith(path, ".anm");
+    return Str_EndsWith(path, ".anm");
+}
+
+// Returns the path of the patches' edits of the ANM file at path, or
+// nullptr when no patch has one. Mem_Free releases it.
+static char *M_FindEdits(const M_SOURCE *const source, const char *const path)
+{
+    const char *const slash = strrchr(path, '/');
+    const char *const name = slash != nullptr ? slash + 1 : path;
+    const int length = (int)(strlen(name) - strlen(".anm"));
+    char *const edits =
+        Str_Format("%s/anm/%.*s.toml", source->game, length, name);
+    if (Vfs_Exists(source->patches, edits)) {
+        return edits;
+    }
+    Mem_Free(edits);
+    return nullptr;
 }
 
 static bool M_Contains(const VFS_SOURCE *const base, const char *const path)
 {
     M_SOURCE *const source = (M_SOURCE *)base;
+    const bool anm = M_IsAnm(path);
+    if (anm && source->reading_below) {
+        return false;
+    }
     char *const found = M_FindPath(source, path);
     Mem_Free(found);
-    if (found != nullptr) {
-        return true;
+    if (found != nullptr || !anm) {
+        return found != nullptr;
     }
-    if (source->reading_below || !M_LaysImages(source, path)) {
+    char *const edits = M_FindEdits(source, path);
+    Mem_Free(edits);
+    if (edits == nullptr && !source->embeds_images) {
         return false;
     }
     source->reading_below = true;
@@ -171,35 +192,100 @@ static RESULT M_LayPictures(void *const user, const ANM_IMAGE *const image)
     return result;
 }
 
-// Opens the ANM file at path, the highest patch's own or else the one below
-// this source, with the patches' pictures laid over the images it embeds.
-// A picture that fails to load is logged, and the file is served with the
-// pictures laid until then.
+// Adds the edits of reader to the TRANSLATOR_ANM user.
+static RESULT M_ReadEdits(
+    void *const user, const char *const source_name, READER *const reader)
+{
+    const size_t size = Reader_Remaining(reader);
+    char *const text = Reader_ReadAlloc(reader, size, &g_HeapAllocator);
+    const RESULT read = Reader_Result(reader);
+    if (IS_OK(read)) {
+        TranslatorAnm_Read(user, text, size, source_name);
+    }
+    Mem_Free(text);
+    return read;
+}
+
+// Opens the picture at the game path path from the highest patch.
+static RESULT M_OpenPicture(
+    void *const user, const char *const path, IMAGE *const out)
+{
+    const M_SOURCE *const source = user;
+    char *const found = M_FindPath(source, path);
+    FAIL_IF(found == nullptr, "%s is not in the patches", path);
+    READER file;
+    const RESULT opened =
+        Vfs_Open(source->patches, found, VFS_IN_MEMORY, &file);
+    Mem_Free(found);
+    MUST(opened);
+    const RESULT decoded = Image_Decode(&file, &g_HeapAllocator, out);
+    Reader_Close(&file);
+    return decoded;
+}
+
+// Applies every patch's edits of the ANM file at path to its size bytes
+// at *data, from the lowest patch up, replacing *data. Failures are logged,
+// and *data then stays as it was.
+static void M_EditAnm(
+    M_SOURCE *const source, const char *const path, uint8_t **const data,
+    size_t *const size)
+{
+    char *const found = M_FindEdits(source, path);
+    if (found == nullptr) {
+        return;
+    }
+    TRANSLATOR_ANM *const edit = TranslatorAnm_Create();
+    const RESULT read =
+        Vfs_OpenEach(source->patches, found, VFS_IN_MEMORY, M_ReadEdits, edit);
+    Mem_Free(found);
+    uint8_t *edited = nullptr;
+    size_t edited_size = 0;
+    RESULT applied = OK;
+    if (IS_OK(read) && !TranslatorAnm_IsEmpty(edit)) {
+        applied = TranslatorAnm_Apply(
+            edit, *data, *size, M_OpenPicture, source, &edited, &edited_size);
+    }
+    TranslatorAnm_Free(edit);
+    Result_Log(Result_Prefix(read, "%s", path), LOG_LEVEL_WARNING);
+    Result_Log(Result_Prefix(applied, "%s", path), LOG_LEVEL_WARNING);
+    if (edited != nullptr) {
+        Mem_Free(*data);
+        *data = edited;
+        *size = edited_size;
+    }
+}
+
+// Opens the ANM file at path, the highest patch's own copy or else the
+// one below this source, with the patches' edits applied, then their
+// pictures laid over the images it embeds.
 static RESULT M_OpenAnm(
-    M_SOURCE *const source, const char *const path, char *const found,
-    READER *const out)
+    M_SOURCE *const source, const char *const path, READER *const out)
 {
     READER file;
+    char *const found = M_FindPath(source, path);
     RESULT opened = OK;
     if (found != nullptr) {
         opened = Vfs_Open(source->patches, found, VFS_IN_MEMORY, &file);
+        Mem_Free(found);
     } else {
         source->reading_below = true;
         opened = Vfs_Open(source->files, path, VFS_IN_MEMORY, &file);
         source->reading_below = false;
     }
-    Mem_Free(found);
     MUST(opened, "%s", path);
-    const size_t size = Reader_Remaining(&file);
-    uint8_t *const data = Reader_ReadAlloc(&file, size, &g_HeapAllocator);
+    size_t size = Reader_Remaining(&file);
+    uint8_t *data = Reader_ReadAlloc(&file, size, &g_HeapAllocator);
     const RESULT read = Reader_Result(&file);
     Reader_Close(&file);
     if (!IS_OK(read)) {
         Mem_Free(data);
         MUST(read, "%s", path);
     }
-    const RESULT laid = AnmImage_Visit(data, size, M_LayPictures, source);
-    Result_Log(Result_Prefix(laid, "%s", path), LOG_LEVEL_WARNING);
+    M_EditAnm(source, path, &data, &size);
+    if (source->embeds_images) {
+        const RESULT laid = AnmImage_Visit(data, size, M_LayPictures, source);
+        Result_Log(Result_Prefix(laid, "%s", path), LOG_LEVEL_WARNING);
+    }
     Reader_OpenOwnedBuffer(out, data, size, &g_HeapAllocator, path);
     return OK;
 }
@@ -209,10 +295,11 @@ static RESULT M_Open(
     READER *const out)
 {
     M_SOURCE *const source = (M_SOURCE *)base;
-    char *const found = M_FindPath(source, path);
-    if (M_LaysImages(source, path) && !source->reading_below) {
-        return M_OpenAnm(source, path, found, out);
+    if (M_IsAnm(path)) {
+        FAIL_IF(source->reading_below, "%s is not in the patches", path);
+        return M_OpenAnm(source, path, out);
     }
+    char *const found = M_FindPath(source, path);
     FAIL_IF(found == nullptr, "%s is not in the patches", path);
     const RESULT opened = Vfs_Open(source->patches, found, mode, out);
     Mem_Free(found);
@@ -225,7 +312,7 @@ static RESULT M_OpenEach(
     void *const user)
 {
     M_SOURCE *const source = (M_SOURCE *)base;
-    char *const found = M_FindPath(source, path);
+    char *const found = M_IsAnm(path) ? nullptr : M_FindPath(source, path);
     FAIL_IF(found == nullptr, "%s is not in the patches", path);
     const RESULT opened =
         Vfs_OpenEach(source->patches, found, mode, visit, user);

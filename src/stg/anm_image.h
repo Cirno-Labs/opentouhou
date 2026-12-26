@@ -43,3 +43,11 @@ RESULT AnmImage_Visit(
 // last has neither clear pixels nor blending. Fails at a sprite outside
 // the file.
 RESULT AnmImage_Lay(const ANM_IMAGE *image, const IMAGE *layer);
+
+// Returns the bytes of a pixel of format, or 0 for a format that pictures
+// do not lie over.
+int32_t AnmImage_GetPixelSize(uint16_t format);
+
+// Writes picture over image from its top left corner, converted to image's
+// format, as AnmImage_Lay does for one sprite the size of image.
+void AnmImage_Paint(const ANM_IMAGE *image, const IMAGE *picture);
