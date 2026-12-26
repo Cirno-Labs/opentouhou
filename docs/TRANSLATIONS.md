@@ -90,10 +90,13 @@ A translation is made of these files, each optional:
   `msg/_DM00.toml` edits `main/_DM00.TXT`, and `end/_ED000.toml` edits
   `op/_ED000.TXT`. Case does not matter. The folder only sorts the
   files: dialogue in `msg`, endings in `end` and the rest in `text`.
+- `anm/<name>.toml`, in th06 to th10: the edits of the ANM file
+  `<name>.anm`, wherever it lies (see ANM files below).
 - any other `*.toml` at the root: a table file (see below).
 
 Each file is TOML 1.0 in UTF-8, without the parts that a translation
-has no use for: arrays in arrays, arrays of tables, floats and dates.
+has no use for: arrays in arrays, arrays of tables and dates. Floats
+are only for ANM files; elsewhere they are skipped with a warning.
 A file that is not TOML is skipped whole with a warning. A string
 holds its text exactly as written, spaces at either end included. In
 a basic string (`"..."`) TOML's escapes apply, such as `\n` for a line
@@ -192,6 +195,40 @@ th07 to th10 a PNG named like an image that an ANM file embeds, such
 as `data/ascii/ascii.png`, lies over that image sprite by sprite. Each
 patch's PNG lies over the ones below it, and a fully clear sprite keeps
 their pixels.
+
+### ANM files
+
+A patch may carry a whole ANM file, which replaces the game's own, or
+`anm/<name>.toml`, which lists what changes in the highest patch's copy
+or else the game's. Sprites and scripts are
+counted from 0 in file order, across all the file's entries, and
+instructions from 0 within their script:
+
+```toml
+[sprites]
+12 = [0, 64, 256, 16]          # x, y, width and height
+
+[scripts]
+"3.5" = [-0.5, 2]              # the arguments of instruction 5 of script 3
+"3.6" = {time = 30, op = 9}    # its time and opcode; its arguments stay
+"3.7" = false                  # deletes the instruction
+"3.8" = {op = 1, args = []}    # adds an instruction past the script's end
+
+[images]
+0 = {width = 512, height = 256, path = "anm/text0.png"}
+```
+
+An integer argument is a 32-bit integer, a float one a 32-bit float.
+The fields of an instruction are `time`, `op`, `mask` (from th07 on)
+and `args`; an edit changes those it names and keeps the others.
+Instructions numbered past the end of a script add new ones, in order;
+they need `op`, and the fields they leave out are 0. An entry of
+`[images]` sets the size of the entry (`width` and `height`); `path`,
+from th07 on, replaces the image that the entry embeds with that PNG
+among the game's files, at the PNG's size and in the image's format.
+Each patch's edits replace those of the patches below it, unit by unit,
+and field by field in an instruction. The pictures of Images
+above then lie over the edited file.
 
 ### Table files
 

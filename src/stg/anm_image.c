@@ -278,3 +278,16 @@ RESULT AnmImage_Lay(const ANM_IMAGE *const image, const IMAGE *const layer)
     }
     return OK;
 }
+
+int32_t AnmImage_GetPixelSize(const uint16_t format)
+{
+    return M_GetPixelSize(format);
+}
+
+void AnmImage_Paint(const ANM_IMAGE *const image, const IMAGE *const picture)
+{
+    if (M_GetPixelSize(image->format) != 0) {
+        M_LayRect(
+            image, picture, (M_RECT) { 0, 0, image->width, image->height });
+    }
+}

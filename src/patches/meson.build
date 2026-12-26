@@ -34,6 +34,6 @@ if build_games
     'overlay.c',
     implicit_include_directories: false,
     dependencies: [core_dep],
-    link_with: [patches_lib, stg_anm_image_lib],
+    link_with: [patches_lib, stg_translator_lib, stg_anm_image_lib],
   )
 endif
