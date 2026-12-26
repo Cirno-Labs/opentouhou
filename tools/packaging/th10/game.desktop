@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Touhou 10: Mountain of Faith
+Name[ja]=東方風神録 ~ Mountain of Faith
+Comment=Runs the original game's data on opentouhou
+Exec=oth10
+Icon=th10
+Categories=Game;ArcadeGame;
+Terminal=false
