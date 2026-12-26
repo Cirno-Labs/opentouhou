@@ -555,6 +555,45 @@ static void M_BrightenCff(M_LEVELS *const levels)
     }
 }
 
+static RESULT M_LoadHinted(FT_Face const face, const uint32_t index)
+{
+    // GDI scales font units to 1/64 pixels rounding halves up, FreeType
+    // away from zero: each hinted point of a TrueType outline moves by the
+    // difference, zero but at a tie below zero. A whole scale has no ties.
+    const FT_Fixed scale[2] = {
+        face->size->metrics.x_scale,
+        face->size->metrics.y_scale,
+    };
+    FT_Vector *units = nullptr;
+    int32_t count = 0;
+    if (((scale[0] | scale[1]) & 0xffff) != 0
+        && FT_Load_Glyph(face, index, FT_LOAD_NO_SCALE | FT_LOAD_NO_BITMAP) == 0
+        && face->glyph->format == FT_GLYPH_FORMAT_OUTLINE
+        && M_IsQuadratic(&face->glyph->outline)) {
+        count = face->glyph->outline.n_points;
+        units = Mem_AllocArr((size_t)count, sizeof(*units));
+        memcpy(
+            units, face->glyph->outline.points, (size_t)count * sizeof(*units));
+    }
+    const bool loaded = FT_Load_Glyph(face, index, M_LOAD_FLAGS) == 0;
+    const FT_Outline *const hinted = &face->glyph->outline;
+    if (loaded && units != nullptr && hinted->n_points == count) {
+        for (int32_t i = 0; i < count; i++) {
+            FT_Vector *const at = &hinted->points[i];
+            FT_Pos *const point[2] = { &at->x, &at->y };
+            const FT_Pos unit[2] = { units[i].x, units[i].y };
+            for (int32_t axis = 0; axis < 2; axis++) {
+                const int64_t product = (int64_t)unit[axis] * scale[axis];
+                const FT_Pos up = (FT_Pos)((product + 0x8000) >> 16);
+                *point[axis] += up - FT_MulFix(unit[axis], scale[axis]);
+            }
+        }
+    }
+    Mem_Free(units);
+    FAIL_IF(!loaded, "Cannot load GDI glyph");
+    return OK;
+}
+
 static RESULT M_RenderGlyph(
     const FONT *const font, const uint32_t index, SDL_Surface **const out,
     int32_t *const left, int32_t *const top)
@@ -562,8 +601,12 @@ static RESULT M_RenderGlyph(
     *out = nullptr;
     FT_Face const face = Font_GetRasterFace(font);
     const TEXT_CFF_HINTS *const hints = Font_GetCffHints(font);
-    const FT_Int32 flags = hints != nullptr ? M_CFF_LOAD_FLAGS : M_LOAD_FLAGS;
-    FAIL_IF(FT_Load_Glyph(face, index, flags) != 0, "Cannot load GDI glyph");
+    if (hints != nullptr) {
+        const bool loaded = FT_Load_Glyph(face, index, M_CFF_LOAD_FLAGS) == 0;
+        FAIL_IF(!loaded, "Cannot load GDI glyph");
+    } else {
+        MUST(M_LoadHinted(face, index));
+    }
     const bool cff =
         hints != nullptr && face->glyph->format == FT_GLYPH_FORMAT_OUTLINE;
     TEXT_CFF_HINTS_OUTLINE fitted = {};
