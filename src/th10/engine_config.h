@@ -13,6 +13,12 @@ typedef struct {
     bool enemy_lines_left;
 } ENGINE_CONFIG_GUI_LAYOUT;
 
+// Holds "scores_layout": how the player data draws.
+typedef struct {
+    // The spell card rows start at the left of their line, not centered.
+    bool spell_rows_left;
+} ENGINE_CONFIG_SCORES_LAYOUT;
+
 // Holds the number of spell cards and stages whose text the engine config
 // can replace.
 #define ENGINE_CONFIG_SPELL_COUNT 110
@@ -24,6 +30,7 @@ typedef ENGINE_TEXT(ENGINE_CONFIG_SPELL_COUNT, ENGINE_CONFIG_STAGE_COUNT)
 // Holds the engine config, one part per member of the JSON object.
 typedef struct {
     ENGINE_CONFIG_GUI_LAYOUT gui_layout;
+    ENGINE_CONFIG_SCORES_LAYOUT scores_layout;
     ENGINE_CONFIG_TEXT text;
 } ENGINE_CONFIG;
 
