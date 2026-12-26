@@ -86,7 +86,7 @@ static RESULT M_Measure(
     MUST(Font_SetSizeRounded(m_Font, (float)(font_height * 2 - 2), &offset_y));
     const TEXT_STYLE style = M_Style(font_height > 8);
     int32_t height;
-    MUST(Text_MeasureMarkup(m_Font, text, &style, width, &height));
+    MUST(Text_MeasureMarkup(m_Font, text, &style, nullptr, width, &height));
     return OK;
 }
 
@@ -135,7 +135,8 @@ static RESULT M_RenderTextToTextureIndex(
     MUST(Font_SetSizeRounded(m_Font, (float)(font * 2 - 2), &offset_y));
     const TEXT_STYLE style = M_Style(large);
     IMAGE glyphs;
-    MUST(Text_RenderMarkup(m_Font, text, &style, &g_HeapAllocator, &glyphs));
+    MUST(Text_RenderMarkup(
+        m_Font, text, &style, nullptr, &g_HeapAllocator, &glyphs));
     IMAGE surface =
         Image_Create(M_SURFACE_WIDTH, M_SURFACE_HEIGHT, &g_HeapAllocator);
     if (glyphs.pixels != nullptr) {

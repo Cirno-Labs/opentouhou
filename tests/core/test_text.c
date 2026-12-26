@@ -886,8 +886,8 @@ TEST(synthetic_bold_moves_glyphs_without_scaling_their_pixels)
     CHECK(IS_OK(Text_Render(font, "I", &style, &g_HeapAllocator, &single)));
     CHECK(IS_OK(Text_Render(font, "I I", &style, &g_HeapAllocator, &repeated)));
     style.face = 0;
-    CHECK(IS_OK(
-        Text_RenderMarkup(font, "<b$I I>", &style, &g_HeapAllocator, &markup)));
+    CHECK(IS_OK(Text_RenderMarkup(
+        font, "<b$I I>", &style, nullptr, &g_HeapAllocator, &markup)));
     CHECK_EQ_INT(markup.width, repeated.width);
     CHECK_EQ_INT(markup.height, repeated.height);
     CHECK(
@@ -945,7 +945,8 @@ static int32_t M_Width(const FONT *const font, const char *const text)
     const TEXT_STYLE style = Text_GetDefaultStyle();
     int32_t width;
     int32_t height;
-    CHECK(IS_OK(Text_MeasureMarkup(font, text, &style, &width, &height)));
+    CHECK(IS_OK(
+        Text_MeasureMarkup(font, text, &style, nullptr, &width, &height)));
     return width;
 }
 
@@ -984,7 +985,7 @@ TEST(a_line_without_markup_renders_as_plain_text)
     CHECK(
         IS_OK(Text_Render(font, "霊夢 <b>", &style, &g_HeapAllocator, &plain)));
     CHECK(IS_OK(Text_RenderMarkup(
-        font, "霊夢 <b>", &style, &g_HeapAllocator, &markup)));
+        font, "霊夢 <b>", &style, nullptr, &g_HeapAllocator, &markup)));
     CHECK_EQ_INT(markup.width, plain.width);
     CHECK_EQ_INT(markup.height, plain.height);
     CHECK(
@@ -996,7 +997,8 @@ TEST(a_line_without_markup_renders_as_plain_text)
     int32_t height;
     int32_t plain_width;
     int32_t plain_height;
-    CHECK(IS_OK(Text_MeasureMarkup(font, "霊夢 <b>", &style, &width, &height)));
+    CHECK(IS_OK(Text_MeasureMarkup(
+        font, "霊夢 <b>", &style, nullptr, &width, &height)));
     CHECK(IS_OK(
         Text_Measure(font, "霊夢 <b>", &style, &plain_width, &plain_height)));
     CHECK_EQ_INT(width, plain_width);
@@ -1020,7 +1022,7 @@ TEST(center_aligns_the_text_in_its_column)
     IMAGE image;
     IMAGE alone;
     CHECK(IS_OK(Text_RenderMarkup(
-        font, "<c$Rumia$Youkai of the Dusk>", &style, &g_HeapAllocator,
+        font, "<c$Rumia$Youkai of the Dusk>", &style, nullptr, &g_HeapAllocator,
         &image)));
     CHECK(IS_OK(Text_Render(font, "Rumia", &style, &g_HeapAllocator, &alone)));
     CHECK_EQ_INT(
@@ -1041,7 +1043,8 @@ TEST(right_aligns_the_text_at_the_column_end)
     IMAGE image;
     IMAGE alone;
     CHECK(IS_OK(Text_RenderMarkup(
-        font, "<r$Reimu:$12345678>", &style, &g_HeapAllocator, &image)));
+        font, "<r$Reimu:$12345678>", &style, nullptr, &g_HeapAllocator,
+        &image)));
     CHECK(IS_OK(Text_Render(font, "Reimu:", &style, &g_HeapAllocator, &alone)));
     CHECK_EQ_INT(M_FirstInk(&image), column - text + M_FirstInk(&alone));
     Image_Free(&alone);
@@ -1059,17 +1062,85 @@ TEST(an_empty_column_ends_at_the_line_width)
     style.line_width = 200;
     int32_t width;
     int32_t height;
-    CHECK(
-        IS_OK(Text_MeasureMarkup(font, "<c$Rumia$>", &style, &width, &height)));
+    CHECK(IS_OK(Text_MeasureMarkup(
+        font, "<c$Rumia$>", &style, nullptr, &width, &height)));
     CHECK_EQ_INT(width, 200);
     IMAGE image;
     IMAGE alone;
     CHECK(IS_OK(Text_RenderMarkup(
-        font, "<c$Rumia$>", &style, &g_HeapAllocator, &image)));
+        font, "<c$Rumia$>", &style, nullptr, &g_HeapAllocator, &image)));
     CHECK(IS_OK(Text_Render(font, "Rumia", &style, &g_HeapAllocator, &alone)));
     CHECK_EQ_INT(M_FirstInk(&image), 100 - text / 2 + M_FirstInk(&alone));
     Image_Free(&alone);
     Image_Free(&image);
+    Font_Close(font);
+    M_Shutdown();
+}
+
+// Returns the width of text measured with style and tabs.
+static int32_t M_TabbedWidth(
+    const FONT *const font, const char *const text,
+    const TEXT_STYLE *const style, TEXT_TABS *const tabs)
+{
+    int32_t width;
+    int32_t height;
+    CHECK(IS_OK(Text_MeasureMarkup(font, text, style, tabs, &width, &height)));
+    return width;
+}
+
+TEST(a_tab_stop_holds_between_lines)
+{
+    FONT *const font = M_OpenMarkupFont();
+    const int32_t reimu = M_Width(font, "Reimu  ");
+    const int32_t marisa = M_Width(font, "Marisa  ");
+    const int32_t stop = reimu > marisa ? reimu : marisa;
+    TEXT_TABS tabs = {};
+    TEXT_STYLE style = Text_GetDefaultStyle();
+    style.line_width = 400;
+    CHECK_EQ_INT(
+        M_TabbedWidth(font, "<ts$Reimu  $Marisa  >Morning", &style, &tabs),
+        M_Width(font, "Morning"));
+    CHECK_EQ_INT(tabs.count, 1);
+    CHECK_EQ_INT(tabs.stops[0], stop);
+    // A column without a third parameter ends at the tab stop.
+    CHECK_EQ_INT(
+        M_TabbedWidth(font, "<l$>x", &style, &tabs), stop + M_Width(font, "x"));
+    CHECK_EQ_INT(M_TabbedWidth(font, "<r$Reimu  >", &style, &tabs), stop);
+    // Past the last tab stop, a command that ends the line reaches the
+    // line width.
+    CHECK_EQ_INT(M_TabbedWidth(font, "<l$>a<r$b>", &style, &tabs), 400);
+    const int32_t pen = stop + M_Width(font, " ");
+    const int32_t text = M_Width(font, "Rumia");
+    IMAGE image;
+    IMAGE alone;
+    CHECK(IS_OK(Text_RenderMarkup(
+        font, "<l$> <c$Rumia$>", &style, &tabs, &g_HeapAllocator, &image)));
+    CHECK(IS_OK(Text_Render(font, "Rumia", &style, &g_HeapAllocator, &alone)));
+    CHECK_EQ_INT(
+        M_FirstInk(&image),
+        pen + (400 - pen) / 2 - text / 2 + M_FirstInk(&alone));
+    Image_Free(&alone);
+    Image_Free(&image);
+    // Without tab stops, the column is the text itself.
+    CHECK_EQ_INT(
+        M_TabbedWidth(font, "<l$>x", &style, nullptr), M_Width(font, "x"));
+    CHECK_EQ_INT(M_TabbedWidth(font, "<r$Reimu  >", &style, nullptr), reimu);
+    Font_Close(font);
+    M_Shutdown();
+}
+
+TEST(a_tab_stop_past_the_set_ones_fills_the_gap_with_zeros)
+{
+    FONT *const font = M_OpenMarkupFont();
+    TEXT_TABS tabs = {};
+    const TEXT_STYLE style = Text_GetDefaultStyle();
+    const int32_t pen = M_Width(font, "a") + M_Width(font, "b");
+    const int32_t end = pen + M_Width(font, "xx");
+    CHECK_EQ_INT(M_TabbedWidth(font, "<l$a><l$b><t$xx>", &style, &tabs), end);
+    CHECK_EQ_INT(tabs.count, 3);
+    CHECK_EQ_INT(tabs.stops[0], 0);
+    CHECK_EQ_INT(tabs.stops[1], 0);
+    CHECK_EQ_INT(tabs.stops[2], end);
     Font_Close(font);
     M_Shutdown();
 }
@@ -1099,7 +1170,7 @@ TEST(a_spacer_draws_nothing)
     const TEXT_STYLE style = Text_GetDefaultStyle();
     IMAGE image;
     CHECK(IS_OK(Text_RenderMarkup(
-        font, "<s$hidden>", &style, &g_HeapAllocator, &image)));
+        font, "<s$hidden>", &style, nullptr, &g_HeapAllocator, &image)));
     CHECK(image.pixels == nullptr);
     Font_Close(font);
     M_Shutdown();

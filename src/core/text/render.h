@@ -17,6 +17,15 @@ typedef enum {
     TEXT_FACE_UNDERLINE = 1 << 2,
 } TEXT_FACE;
 
+// Caps the tab stops of a TEXT_TABS.
+#define TEXT_TAB_STOP_COUNT 8
+
+// Tab stops that t commands set; a caller keeps one, zeroed, for all lines.
+typedef struct {
+    int32_t stops[TEXT_TAB_STOP_COUNT];
+    int32_t count;
+} TEXT_TABS;
+
 typedef struct {
     float width_scale;
 
@@ -51,24 +60,34 @@ RESULT Text_Render(
     const ALLOCATOR *allocator, IMAGE *out);
 
 // Measures one UTF-8 line of layout markup, including the shadow,
-// as Text_RenderMarkup draws it. A line without markup measures as
-// Text_Measure measures it.
+// as Text_RenderMarkup draws it, and sets the line's tab stops in tabs as
+// rendering does. A line without markup measures as Text_Measure
+// measures it.
 RESULT Text_MeasureMarkup(
-    const FONT *font, const char *text, const TEXT_STYLE *style, int32_t *width,
-    int32_t *height);
+    const FONT *font, const char *text, const TEXT_STYLE *style,
+    TEXT_TABS *tabs, int32_t *width, int32_t *height);
 
 // Renders one UTF-8 line of layout markup to straight-alpha RGBA8. A
-// command is "<flags$text$column>", where the column is optional. The flags
-// b, i and u select bold, italic and underlined faces. The flags l, c and r
-// align the text in a column as wide as the column text, which is measured
-// but never drawn, or to the style's line_width when the column is
-// empty. The flag s draws nothing and takes no width. A '<' without a
-// complete command is text, and text from U+0014 on is left out. Owns the
-// returned image through allocator. Leaves out empty on failure or for an
-// empty line.
+// command is "<flags$text$column...>":
+// - b, i and u select bold, italic and underlined faces.
+// - l, c and r align the text in its column.
+// - t sets the next tab stop at the widest of its text and columns.
+// - s draws nothing and takes no width.
+// A column ends:
+// - at the width of the column text, which is measured but never drawn;
+// - at the style's line_width, when the column text is empty;
+// - at the next tab stop, without a column;
+// - at line_width, without a column, past the last tab stop, for the last
+//   command of the line;
+// - at the end of the text, without a column or tab stops.
+// Each l, c, r, t or s command moves on to the next tab stop. Measuring
+// and rendering a line both set its stops in tabs, which may be nullptr
+// for none. A '<' without a complete command is text, and text from
+// U+0014 on is left out. Owns the returned image through allocator.
+// Leaves out empty on failure or for an empty line.
 RESULT Text_RenderMarkup(
     const FONT *font, const char *text, const TEXT_STYLE *style,
-    const ALLOCATOR *allocator, IMAGE *out);
+    TEXT_TABS *tabs, const ALLOCATOR *allocator, IMAGE *out);
 
 // Converts normalized glyph coverage to GDI's white-on-black intensity
 // on a surface with eight bits per color channel.
