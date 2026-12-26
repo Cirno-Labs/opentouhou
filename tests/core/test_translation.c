@@ -643,7 +643,7 @@ TEST(bad_values_warn_and_are_skipped)
             "[menu.page]\n"
             "KEY = \"two tables deep\"\n",
         },
-        { "end/bad.toml", "[lines]\n0 = 1.5\n" },
+        { "end/bad.toml", "[lines]\n0 = 01\n" },
         { "music.toml", "1 = [\"a\"]\n" },
     };
     M_Mount(&c, "source", 0, files, 5);
@@ -661,7 +661,7 @@ TEST(bad_values_warn_and_are_skipped)
     M_CheckWarned(&c, "strings.toml in source, line 1: KEY skipped: a value");
     M_CheckWarned(&c, "line 2: LIST skipped: a list, which this file");
     M_CheckWarned(&c, "line 4: menu.page.KEY skipped: a key more than one");
-    M_CheckWarned(&c, "end/bad.toml in source skipped: line 2: a float");
+    M_CheckWarned(&c, "end/bad.toml in source skipped: line 2: a number with");
     M_CheckWarned(&c, "music.toml in source, line 1: 1 skipped: a list");
     const char *const keys[] = { "KEY" };
     const char *const defaults[] = { "default" };

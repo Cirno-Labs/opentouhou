@@ -3,6 +3,8 @@
 #include "core/base/array.h"
 #include "core/base/string.h"
 
+#include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 typedef enum {
@@ -398,7 +400,74 @@ static RESULT M_Define(M_PARSER *const parser, M_NODE *node, M_NODE **out)
     return OK;
 }
 
-static RESULT M_Number(M_PARSER *const parser, int64_t *const out)
+// Reads the float of the text from start to end, as TOML writes one: an
+// integer part, then a fraction, an exponent or both; or inf or nan.
+static RESULT M_Float(
+    M_PARSER *const parser, const char *const start, const char *const end,
+    TOML_VALUE *const value)
+{
+    char copy[64];
+    size_t length = 0;
+    const char *c = start;
+    if (*c == '+' || *c == '-') {
+        copy[length++] = *c++;
+    }
+    value->type = TOML_FLOAT;
+    if (end - c == 3 && memcmp(c, "inf", 3) == 0) {
+        value->floating = start[0] == '-' ? -HUGE_VAL : HUGE_VAL;
+        return OK;
+    }
+    if (end - c == 3 && memcmp(c, "nan", 3) == 0) {
+        value->floating = NAN;
+        return OK;
+    }
+    if (c + 1 < end && c[0] == '0' && c[1] >= '0' && c[1] <= '9') {
+        return M_FAIL(parser, "a number with a leading zero");
+    }
+    // Each part is digits with '_' between them; part counts the parts read.
+    int32_t part = 0;
+    bool digit_before = false;
+    for (; c <= end; c++) {
+        const bool last = c == end;
+        if (!last && *c >= '0' && *c <= '9') {
+            digit_before = true;
+        } else if (!last && *c == '_') {
+            if (!digit_before || c + 1 >= end || c[1] < '0' || c[1] > '9') {
+                return M_FAIL(parser, "a '_' that is not between digits");
+            }
+            continue;
+        } else if (!digit_before) {
+            return M_FAIL(parser, "a value that TOML lacks");
+        } else if (!last && *c == '.' && part == 0) {
+            digit_before = false;
+            part = 1;
+        } else if (!last && (*c == 'e' || *c == 'E') && part < 2) {
+            digit_before = false;
+            part = 2;
+            if (c + 1 < end && (c[1] == '+' || c[1] == '-')) {
+                copy[length++] = 'e';
+                c++;
+            }
+        } else if (!last) {
+            return M_FAIL(parser, "a value that TOML lacks");
+        }
+        if (last) {
+            break;
+        }
+        if (length + 2 > sizeof(copy)) {
+            return M_FAIL(
+                parser, "a float of more than %zu characters",
+                sizeof(copy) - 2);
+        }
+        copy[length++] = *c;
+    }
+    copy[length] = '\0';
+    // strtod parses in the "C" locale, which the program never changes.
+    value->floating = strtod(copy, nullptr);
+    return OK;
+}
+
+static RESULT M_Number(M_PARSER *const parser, TOML_VALUE *const value)
 {
     const char *const start = parser->c;
     while (M_IsBare(M_Peek(parser, 0)) || M_Peek(parser, 0) == '+'
@@ -425,12 +494,15 @@ static RESULT M_Number(M_PARSER *const parser, int64_t *const out)
     if (!word && (c == end || *c < '0' || *c > '9')) {
         return M_FAIL(parser, "a value that TOML lacks");
     }
-    if (word || dot || exponent) {
-        return M_FAIL(parser, "a float, which this reader does not take");
+    bool dash = false;
+    for (const char *at = c; at < end; at++) {
+        dash = dash || (*at == '-' && at[-1] != 'e' && at[-1] != 'E');
     }
-    const bool dash = memchr(c, '-', (size_t)(end - c)) != nullptr;
     if (dash || memchr(start, ':', length) != nullptr) {
         return M_FAIL(parser, "a date, which this reader does not take");
+    }
+    if (word || dot || exponent) {
+        return M_Float(parser, start, end, value);
     }
     if (prefixed && sign) {
         return M_FAIL(parser, "a sign before a hex, octal or binary number");
@@ -474,7 +546,8 @@ static RESULT M_Number(M_PARSER *const parser, int64_t *const out)
     if (!digit_before) {
         return M_FAIL(parser, "a value that TOML lacks");
     }
-    *out = negative ? (int64_t)(0 - number) : (int64_t)number;
+    value->type = TOML_INTEGER;
+    value->integer = negative ? (int64_t)(0 - number) : (int64_t)number;
     return OK;
 }
 
@@ -498,8 +571,7 @@ static RESULT M_Scalar(M_PARSER *const parser, TOML_VALUE *const value)
             return OK;
         }
     }
-    value->type = TOML_INTEGER;
-    return M_Number(parser, &value->integer);
+    return M_Number(parser, value);
 }
 
 static void M_FreeValue(

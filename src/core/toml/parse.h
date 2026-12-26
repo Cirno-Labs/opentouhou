@@ -12,6 +12,7 @@ typedef enum {
     TOML_STRING,
     TOML_INTEGER,
     TOML_BOOLEAN,
+    TOML_FLOAT,
 } TOML_TYPE;
 
 // Holds one value under its whole key: the parts of the table header that
@@ -30,6 +31,7 @@ typedef struct {
         const char *string;
         int64_t integer;
         bool boolean;
+        double floating;
     };
 
     // The line of the value, counted from 1.
@@ -56,7 +58,7 @@ typedef struct {
 // Line breaks in multiline strings come out as "\n".
 //
 // Takes the part of TOML 1.0 that hand-written data needs. Arrays of
-// arrays, arrays of tables, floats and dates are failures.
+// arrays, arrays of tables and dates are failures.
 RESULT Toml_Parse(
     const char *text, size_t size, const ALLOCATOR *allocator, TOML **out);
 
