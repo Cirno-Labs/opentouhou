@@ -343,9 +343,10 @@ every run and warns about it.
 `just replay::dosbox-x` pulls the DOSBox-X image from GHCR or builds it
 when it is absent. `tools/docker/dosbox_tag` names it from the Dockerfile,
 patch and hook sources, so changes to any build input select a new image.
-The recipe also tags it `opentouhou-dosbox-x` for the replay tools. The
-DOSBox-X workflow checks the hooks on pull requests and publishes the
-image after a change lands on main. Its registry owner follows the
+`tools/harness` runs that named image; the recipe also tags it
+`opentouhou-dosbox-x` for its own test recipes. The DOSBox-X workflow
+checks the hooks on pull requests and publishes the image after a change
+lands on main. Its registry owner follows the
 repository owner, as the build images do.
 
 ## macOS
