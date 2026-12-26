@@ -8,21 +8,10 @@
 // demo that starts after 900 calcs without input. The options and the
 // selects are pushed over it.
 
-// Counts the demo replays, which the title plays in turn. Playback reads
-// them from th07/replay's store, so the program keeps them there before
-// the first tick.
+// Counts the demo replays, which the title plays in turn.
 #define TITLE_DEMO_COUNT 3
 
-// Runs the title at calc priority 3 and draw priority 0. The title opens
-// the replay menu after a replay, and the title menu otherwise, as in the
-// original. The options and the select, pushed over it, run their calc at
-// priority 2, before the title steps the menu (th07/menu.h).
-//
-// The replay menu asks for a scan of the replay directory
-// (th07/saves.h) as it opens, which runs after that tick.
-// The menu shows the files of the previous scan until then. When it comes
-// back from another scene, the title draws the original's loading screen
-// over the last frame of that scene, in the calc that switches.
+// Runs the title at calc priority 3 and draw priority 0.
 extern const SCENE_STRATEGY g_SceneTitle;
 
 // Returns whether the title rests at the title menu, ready for input, or

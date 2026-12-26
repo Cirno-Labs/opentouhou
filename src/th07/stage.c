@@ -42,7 +42,6 @@ const STAGE *const g_Stage = &m_Stage;
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
 static CHAIN_ELEM m_Draw2Elem;
-// The fog that the first draw sets up for all four layers.
 static GFX_FOG m_Fog;
 static uint32_t m_ViewId = ANM_VIEW_STAGE;
 
@@ -123,8 +122,6 @@ static RESULT M_ReadObject(
     return OK;
 }
 
-// Checks that the script stops on its last instruction, that every jump
-// lands in it and that every keyframe has a keyframe after it.
 static RESULT M_CheckScript(void)
 {
     const STAGE_INSTR *const script = m_Stage.data.script;
@@ -217,7 +214,6 @@ static RESULT M_Parse(READER *const reader)
     return M_CheckScript();
 }
 
-// Starts a VM for each quad, at its script, and points the quad at it.
 static void M_StartSprites(void)
 {
     m_Stage.data.sprites =
@@ -312,8 +308,6 @@ static void M_StepObjects(void)
     }
 }
 
-// Restarts the script after the label that script.label names. A label
-// the script lacks stays set, so that the next wait passes.
 static void M_GoToLabel(void)
 {
     for (int32_t i = 0; i < m_Stage.data.script_count; i++) {
@@ -351,8 +345,6 @@ static void M_StartLayer(ANM_VM *const vm, const STAGE_INSTR *const instr)
     }
 }
 
-// Runs the instruction at script.index, which is due. Returns false for a
-// wait that holds.
 static bool M_RunInstr(const STAGE_INSTR *const instr)
 {
     STAGE_CAMERA *const current = &m_Stage.camera.current;
@@ -497,8 +489,6 @@ static bool M_RunInstr(const STAGE_INSTR *const instr)
     return true;
 }
 
-// Runs the instructions due at the current frame. Returns the one it
-// stopped at: the clock holds while that one is a wait, due or not.
 static const STAGE_INSTR *M_RunScript(void)
 {
     while (true) {
@@ -521,8 +511,6 @@ static const STAGE_INSTR *M_RunScript(void)
     }
 }
 
-// Advances fade on its timer and returns its eased fraction. The fade
-// ends on the update after its timer reaches its frames.
 static float M_FadeFraction(const STAGE_FADE fade)
 {
     TIMER *const time = &m_Stage.camera.time[fade];
@@ -697,7 +685,6 @@ static GFX_VIEW M_FixedView(void)
     };
 }
 
-// Builds the stage camera's view and sets its right vector.
 static GFX_VIEW M_StageView(void)
 {
     STAGE_CAMERA *const camera = &m_Stage.camera.current;
@@ -724,8 +711,6 @@ static GFX_COLOR M_Rgba(const uint32_t color)
     };
 }
 
-// Returns whether the box of object at instance lies in front of the
-// camera and near enough.
 static bool M_ObjectVisible(
     const STAGE_OBJECT *const object, const STAGE_INSTANCE *const instance)
 {
@@ -745,8 +730,6 @@ static bool M_ObjectVisible(
     return distance <= range && distance >= 60.0f;
 }
 
-// Draws vm at its position projected through the stage camera, sized
-// along the view's x axis and faded by hand into the fog.
 static void M_DrawProjected(
     ANM_VM *const vm, const STAGE_QUAD *const quad, const GFX_VIEW *const view,
     const uint32_t part)
@@ -853,8 +836,6 @@ static bool M_LayersShown(void)
     return m_Stage.spell_card.state <= 1 && !Gui_IsLoadingShown();
 }
 
-// Returns the fog color modulated by tint: red, green and blue only,
-// though the sprites' modulation scales alpha too.
 static uint32_t M_ModulateFog(const uint32_t color, const uint32_t tint)
 {
     uint32_t modulated = color & 0xff000000u;

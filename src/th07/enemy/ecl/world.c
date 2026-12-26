@@ -97,7 +97,6 @@ ECL_STEP EnemyEcl_Spawn(
     if (relative) {
         pos = Vec3_Add(pos, enemy->move.pos);
     }
-    // The arguments evaluate in the order of the decompilation.
     const int32_t life = EnemyEcl_GetIntArg(enemy, instr, 4);
     const int32_t item = EnemyEcl_GetIntArg(enemy, instr, 5);
     const int32_t score = EnemyEcl_GetIntArg(enemy, instr, 6);
@@ -172,8 +171,6 @@ ECL_STEP EnemyEcl_SetSpriteRotation(
 ECL_STEP EnemyEcl_SetTrail(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    // The original also fills the strip vertices for ENEMY_TRAIL_STRIP,
-    // which the draw fills again before it reads them.
     enemy->trail.flags = (uint8_t)instr->args[0].i;
     enemy->trail.count = (int16_t)EnemyEcl_GetIntArg(enemy, instr, 1);
     enemy->trail.contact_count = (int16_t)EnemyEcl_GetIntArg(enemy, instr, 2);
@@ -184,7 +181,6 @@ ECL_STEP EnemyEcl_SetTrail(
 ECL_STEP EnemyEcl_SpawnEffect(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    // The arguments evaluate in the order of the decompilation.
     const int32_t type = EnemyEcl_GetIntArg(enemy, instr, 0);
     const int32_t count = EnemyEcl_GetIntArg(enemy, instr, 1);
     const int32_t color = *EnemyEcl_GetIntVar(enemy, instr, 2);

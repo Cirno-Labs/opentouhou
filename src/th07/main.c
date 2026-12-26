@@ -47,8 +47,6 @@ static void M_SetDate(void)
     Saves_SetDate(date);
 }
 
-// Keeps the demo replays of the title for playback, as the saves keep the
-// user's replays. The original plays no demo whose file is missing.
 static void M_KeepDemos(void)
 {
     for (int32_t i = 0; i < TITLE_DEMO_COUNT; i++) {
@@ -92,8 +90,6 @@ static RESULT M_Init(void)
     Progress_LoadPlayStats();
     m_GameInitialized = true;
     MUST(Game_Init());
-    // Seeds the gameplay RNG from the clock once, outside the ticks, as the
-    // original seeds it at start. Replays restore their own seeds.
     START_STATE start = {
         .rng_seed = (uint16_t)Host_GetDate(),
         .settings = *g_Settings,
@@ -128,7 +124,6 @@ static bool M_Tick(const void *const input)
 static void M_Shutdown(void)
 {
     if (m_GameInitialized) {
-        // The original saves score.dat as it exits.
         Progress_Save();
         Game_Shutdown();
         m_GameInitialized = false;

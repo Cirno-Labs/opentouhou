@@ -87,8 +87,6 @@ static M_SLOT *M_GetSlot(const int32_t sprite)
     return nullptr;
 }
 
-// Loads image into its texture slot. Reports failure when the image does
-// not load or its size is not a whole number of rows and columns.
 static RESULT M_LoadImage(const M_IMAGE *const image, M_SLOT *const slot)
 {
     MUST(Anm_LoadTexture(
@@ -154,8 +152,6 @@ static void M_Commit(M_SLOT *const slot, const bool replace)
     slot->replaced = replace;
 }
 
-// Replaces the nameplate's name and title images together or neither,
-// as retail shows a speaker's name and title together.
 static void M_CommitAll(void)
 {
     const bool both = M_WouldReplace(M_GetSlot(M_BOSS_TITLE))
@@ -194,8 +190,6 @@ void Gui_ShowStageImages(const int32_t stage)
     if (stage >= STAGE_5) {
         row += 2;
     } else if (stage == STAGE_4) {
-        // The three Prismriver sisters have separate rows. Their portrait
-        // sprites occupy three entries each, starting at 0x4ad.
         row += (g_Gui->msg.portraits[1].sprite - 0x4ad) / 3;
     }
     M_GetSlot(M_BOSS_TITLE)->shown_row = row;

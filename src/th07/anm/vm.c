@@ -111,8 +111,6 @@ typedef enum {
 
 #define M_VAR_FIRST 10000
 
-// Owns its scripts, so a VM keeps running one after the table forgets it.
-// Entries a failed load did not reach are -1 or empty scripts.
 typedef struct {
     bool loaded;
     int32_t count; // slots of the chain; 0 past its first slot
@@ -148,8 +146,6 @@ static int32_t M_JumpArg(const int16_t opcode)
     return -1;
 }
 
-// Returns the instruction's size, or 0 when it is malformed. The end
-// marker's size field is unused.
 static size_t M_ReadInstr(READER *const reader, ANM_INSTR *const instr)
 {
     *instr = (ANM_INSTR) {};
@@ -214,7 +210,6 @@ static RESULT M_ParseScript(
     return result;
 }
 
-// Sets advance to one more than the highest sprite or script number.
 static RESULT M_Parse(
     READER *const reader, const int32_t slot, const int32_t first_sprite,
     int32_t *const advance)
@@ -321,7 +316,6 @@ static RESULT M_Parse(
     return OK;
 }
 
-// Sets end to the slot after the last one reached.
 static RESULT M_LoadChain(
     READER *const file, const int32_t slot, int32_t first_sprite,
     int32_t *const end)
@@ -624,8 +618,6 @@ static float M_Float(
         : instr->args[n].f;
 }
 
-// Without a variable, writes go to the argument in the script, which every
-// VM running the script shares.
 static int32_t *M_IntVar(
     ANM_VM *const vm, ANM_INSTR *const instr, const int32_t n)
 {
@@ -648,8 +640,7 @@ static float *M_FloatVar(
     return value;
 }
 
-// Wrap as the original's 32-bit arithmetic does. Division by 0 and
-// INT32_MIN / -1 fault in the original; they give 0 and INT32_MIN.
+// Wrap as the original's 32-bit arithmetic does.
 static int32_t M_Add(const int32_t a, const int32_t b)
 {
     return (int32_t)((uint32_t)a + (uint32_t)b);
@@ -678,7 +669,6 @@ static int32_t M_Mod(const int32_t a, const int32_t b)
     return b == 0 || b == -1 ? 0 : a % b;
 }
 
-// Reproduce the CRT's acos and atan on the x87.
 static float M_Acos(const float x)
 {
     return X87_Atan2(X87_Sqrt(1.0f - x * x), x);
@@ -728,14 +718,11 @@ static bool M_Compare(
     }
 }
 
-// Returns whether instr is the label of interrupt.
 static bool M_IsLabel(const ANM_INSTR *const instr, const int32_t interrupt)
 {
     return instr->opcode == M_OP_LABEL && instr->args[0].i == interrupt;
 }
 
-// Jumps past the interrupt's label, or else the last -1 label. Returns
-// false, holding script_time, when there is neither.
 static bool M_Interrupt(ANM_VM *const vm)
 {
     const ANM_INSTR *const instrs = vm->script->instrs;
@@ -810,8 +797,6 @@ static float M_Scroll(float scroll, const float add)
     return scroll;
 }
 
-// Returns false when the script waits for the next frame. Each instruction
-// moves pc itself.
 static bool M_Run(ANM_VM *const vm, ANM_INSTR *const instr)
 {
     switch (instr->opcode) {
@@ -971,7 +956,6 @@ static bool M_Run(ANM_VM *const vm, ANM_INSTR *const instr)
     case M_OP_EASE_COLOR: {
         M_StartInterp(
             vm, ANM_INTERP_COLOR, M_Int(vm, instr, 0), instr->args[1].i);
-        // Red is the low byte, the other way from opcode 9.
         const uint32_t rgb = (uint32_t)instr->args[2].i;
         vm->color_from =
             (vm->color_from & 0xff000000u) | (vm->color & 0xffffffu);
@@ -1272,7 +1256,6 @@ bool Anm_Step(ANM_VM *const vm)
         vm->scale_changed = true;
         vm->rotation_changed = true;
     }
-    // Scrolls by a whole step each tick, whatever the game speed.
     vm->uv_scroll_x = M_Scroll(vm->uv_scroll_x, vm->uv_scroll_speed_x);
     vm->uv_scroll_y = M_Scroll(vm->uv_scroll_y, vm->uv_scroll_speed_y);
     Timer_TickAt(&vm->script_time, speed);

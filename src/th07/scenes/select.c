@@ -34,7 +34,6 @@ typedef enum {
     M_STATE_EXTRA_SHOT,
 } M_STATE;
 
-// Names the steps of the states. Each state starts at M_SUB_BEGIN.
 typedef enum {
     M_SUB_BEGIN,
     M_SUB_UPDATE,
@@ -48,19 +47,12 @@ typedef struct {
     int32_t cursor;
     int32_t state_frames;
     int32_t input_lockout;
-    // Walks back to the practice stage select, as after a practice.
     bool returning;
 } M_SELECT;
 
-// Runs one menu of the select, the same for its normal, practice and Extra
-// states, one hook per sub-state.
 typedef struct {
-    // Shows the menu on its first frame, at M_SUB_BEGIN.
     CHAIN_STATUS (*begin)(M_SELECT *select);
-    // Moves the cursor and takes the choice each frame, at M_SUB_UPDATE.
     CHAIN_STATUS (*update)(M_SELECT *select);
-    // Waits out the way back to the title at M_SUB_END, which only the
-    // difficulty menu reaches; without it the frames are only counted.
     CHAIN_STATUS (*end)(M_SELECT *select);
 } M_MENU_STRATEGY;
 
@@ -87,16 +79,12 @@ static CHAIN_STATUS M_Count(M_SELECT *const select)
     return CHAIN_CONTINUE;
 }
 
-// Steps the menu before the select runs again in this calc, as the
-// original's title calc does.
 static CHAIN_STATUS M_Again(void)
 {
     Menu_Step();
     return CHAIN_AGAIN;
 }
 
-// Pops itself and the title after a file failed to load, which quits. The
-// original removes the title and leaves the game in no scene.
 static CHAIN_STATUS M_FailLoad(const RESULT result)
 {
     Result_Log(result, LOG_LEVEL_ERROR);
@@ -148,8 +136,6 @@ static bool M_ShotOpen(const int32_t shot)
     }
 }
 
-// Moves the cursor on to the next open entry, as the original's loops do.
-// The selects open only with one entry open; the count stops a hang anyway.
 static void M_SkipLocked(
     M_SELECT *const select, const int32_t count, bool (*const open)(int32_t))
 {
@@ -161,8 +147,6 @@ static void M_SkipLocked(
     }
 }
 
-// Shows or hides the five sprites of a character: its two shot types, its
-// portrait and two more.
 static void M_ShowCharacter(
     M_SELECT *const select, const int32_t character, const bool visible)
 {
@@ -185,8 +169,6 @@ static void M_ShowCharacters(M_SELECT *const select, const bool visible)
     }
 }
 
-// Sends 9 to the chosen character's sprites and 8 to the others'. clear
-// also makes the others transparent.
 static void M_ChooseCharacter(M_SELECT *const select, const bool clear)
 {
     for (int32_t character = 0; character < CHARACTER_COUNT; character++) {
@@ -377,7 +359,6 @@ static CHAIN_STATUS M_CharacterUpdate(M_SELECT *const select)
     return M_Count(select);
 }
 
-// Shows the chosen character's portrait and shot types.
 static void M_ShowShots(M_SELECT *const select)
 {
     const int32_t character = g_Session->run.character;
@@ -501,8 +482,6 @@ static CHAIN_STATUS M_PracticeStageUpdate(M_SELECT *const select)
     if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
         Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         select->cursor = g_Session->run.shot_type;
-        // The original goes back to the shot select of a normal start,
-        // which still starts a practice.
         M_SetState(select, M_STATE_SHOT);
         M_ShowCharacters(select, true);
         return M_Again();
@@ -600,8 +579,6 @@ static void M_Draw(void)
     }
 }
 
-// Opens the difficulty select of the title menu's entry: start, Extra
-// start or practice start.
 static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Select, 0, sizeof(m_Select));

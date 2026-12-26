@@ -33,7 +33,6 @@ static const char *const m_Paths[9] = {
     "data/ecldata8.ecl",
 };
 
-// Holds the number of argument words that each opcode reads.
 static const uint8_t m_WordsRead[ECL_OP_COUNT] = {
     0, 0, 2, 3, 2, 2, 2, 3, 2, 3, 2,  2,  3, 3, 3, 3, 3, 1, 1,  3, 3, 3, 3, 3,
     2, 2, 5, 8, 4, 4, 4, 4, 4, 4, 4,  4,  4, 4, 4, 4, 1, 1, 0,  3, 3, 1, 3, 3,
@@ -56,7 +55,6 @@ static bool M_IsJump(const int16_t opcode)
             && opcode <= ECL_OP_JUMP_GREATER_EQUAL_FLOAT);
 }
 
-// Returns the word that holds the byte offset of a jump.
 static int32_t M_JumpWord(const int16_t opcode)
 {
     return opcode <= ECL_OP_LOOP ? 1 : 3;
@@ -108,8 +106,6 @@ static bool M_IsOpcode(const int16_t opcode)
     }
 }
 
-// Reads the instruction at the position into instr, and moves to the next
-// one.
 static RESULT M_ReadInstr(READER *const reader, ECL_INSTR *const instr)
 {
     const size_t start = Reader_Tell(reader);
@@ -149,8 +145,6 @@ static RESULT M_ReadInstr(READER *const reader, ECL_INSTR *const instr)
     return OK;
 }
 
-// Parses the subroutine at offset up to its end, and turns the byte
-// offset of each jump into an instruction index.
 static RESULT M_ParseSub(
     READER *const reader, const size_t offset, ECL_SUB *const sub)
 {
@@ -196,8 +190,6 @@ static RESULT M_ParseSub(
     return result;
 }
 
-// Returns whether word index of instr is a constant that names no
-// subroutine. A negative constant passes when none may be negative.
 static bool M_NamesNoSub(
     const ECL_INSTR *const instr, const int32_t index, const bool none)
 {
@@ -239,7 +231,6 @@ static RESULT M_CheckInstr(const ECL_INSTR *const instr)
         break;
     case ECL_OP_CALL_FUNC:
     case ECL_OP_SET_FRAME_FUNC:
-        // A negative function of opcode 122 clears the frame function.
         FAIL_IF(
             M_IsConstant(instr, 0)
                 && (arg0 >= ECL_FUNC_COUNT
@@ -270,9 +261,6 @@ static RESULT M_CheckSubs(void)
     return OK;
 }
 
-// Reads the timeline entry at the position into entry, and moves to the
-// next one. An entry holds only the argument bytes that its size gives it;
-// the others are zero. The terminator needs only its time.
 static RESULT M_ReadEntry(READER *const reader, ECL_TIMELINE_ENTRY *const entry)
 {
     const size_t start = Reader_Tell(reader);

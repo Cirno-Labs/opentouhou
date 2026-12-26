@@ -265,8 +265,6 @@ static void M_DrawPopup(
     }
 }
 
-// Draws count digits of value from the place of div, leading zeros
-// blank, step pixels apart.
 static void M_DrawSummaryNumber(
     ASCII_TEXT *const text, int32_t value, int32_t div, const int32_t count,
     const float step, ANM_DRAW *const draw)
@@ -432,8 +430,6 @@ void Ascii_SetFrameRate(const float rate)
     snprintf(
         m_AsciiText.frame_rate, sizeof(m_AsciiText.frame_rate), "%.02ffps",
         (double)rate);
-    // The original formats the replay's rate only while one plays, so the
-    // first one shows none until the next measurement.
     if (g_Session->run.in_replay && g_Session->run.playing) {
         snprintf(
             m_AsciiText.replay_rate, sizeof(m_AsciiText.replay_rate), "%2d",
@@ -512,9 +508,6 @@ void Ascii_AddString(const VEC3 pos, const char *const text)
         .scale_x = m_AsciiText.scale_x,
         .scale_y = m_AsciiText.scale_y,
         .in_arena = m_AsciiText.in_arena,
-        // The original keeps the highlight only under color-add emulation
-        // or without color blending, and LoadConfig always turns the
-        // emulation on.
         .highlight = m_AsciiText.highlight,
     };
 }

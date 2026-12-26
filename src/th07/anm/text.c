@@ -16,10 +16,8 @@
 #include <stdio.h>
 #include <string.h>
 
-// Retail's GDI surface, which all text is drawn on first.
 #define M_SURFACE_WIDTH 1024
 #define M_SURFACE_HEIGHT 64
-// The bits of each color channel of the surface's A1R5G5B5.
 #define M_SURFACE_BITS 5
 
 static FONT *m_Font;
@@ -47,8 +45,6 @@ static uint8_t M_Expand5(const int32_t value)
     return (uint8_t)((value << 3) | (value >> 2));
 }
 
-// Keeps only the text of the first count pixels in memory order, darkened
-// along a gradient (lighter when light is set), and clears the rest.
 static void M_Shade(IMAGE *const surface, const int32_t count, const bool light)
 {
     const int32_t total = count * 2;

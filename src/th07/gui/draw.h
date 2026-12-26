@@ -59,9 +59,7 @@ void Gui_StartHud(void);
 // stage starts.
 void Gui_StartStageBars(void);
 
-// Steps the HUD sprites a frame. While no dialogue runs, the boss bar
-// appears while g_Gui->boss.present and leaves after it, and its shown
-// health follows g_Gui->boss.health.
+// Steps the HUD sprites a frame.
 void Gui_StepHud(void);
 
 // Steps the bars of the bomb and spell card names a frame.

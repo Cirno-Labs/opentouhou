@@ -90,9 +90,7 @@ void Menu_InterruptHelp(int16_t interrupt);
 
 // Sets where the title goes as the scene pushed over it pops, and the
 // cursor that it goes on with: the title runs to from its next calc, or
-// for MENU_RETURN_LEAVE leaves in this one. The title sets
-// MENU_RETURN_NONE with its own cursor as it pushes a scene, which starts
-// from that cursor.
+// for MENU_RETURN_LEAVE leaves in this one.
 void Menu_SetReturn(MENU_RETURN to, int32_t cursor);
 
 // Sets whether the title came back from a practice.

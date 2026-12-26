@@ -11,17 +11,12 @@
 
 #include <string.h>
 
-// Places the calc and the draw just before th07/gui, where the original
-// adds the bonus and draws its text.
 #define M_CALC_PRIORITY 12
 #define M_DRAW_PRIORITY 11
 
 typedef struct {
     bool added;
-    // Kept from the last stage into the next one, and shown on the calc
-    // that pushes the bonus; in tens of points.
     int32_t total;
-    // Taken as the bonus is pushed.
     int32_t point_items;
     int32_t cherry;
     int32_t graze;
@@ -39,8 +34,6 @@ static int32_t M_Wrap(const int64_t value)
     return (int32_t)(uint32_t)(uint64_t)value;
 }
 
-// After stage 6, and after stage 6 itself outside practice and outside a
-// replay that does not hold stage 5.
 static bool M_CountsLivesAndBombs(void)
 {
     return g_Session->run.stage >= STAGE_EXTRA
@@ -76,9 +69,6 @@ static void M_AddBonus(void)
     default:
         break;
     }
-    // The penalty for starting with more lives applies on every
-    // difficulty and in practice, though the stage clear text shows it
-    // only below Extra and outside practice.
     switch (g_Session->run.start_lives) {
     case 3:
         bonus = M_Wrap((int64_t)bonus * 5) / 10;

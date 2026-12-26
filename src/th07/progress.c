@@ -22,20 +22,12 @@
 static PROGRESS m_Progress;
 const PROGRESS *const g_Progress = &m_Progress;
 
-// Holds the spell cards as the game started.
 static SPELL_CARD_HISTORY m_SavedSpellCards[SPELL_CARD_COUNT];
-// Holds the high score lists that Progress_Save writes.
 static HIGH_SCORE_LIST m_Lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
 
-// Hold the wall clock milliseconds that the play and run times measure
-// from. Zero is stopped: it measures from the wall clock's start. The play
-// time is stopped outside play; the run time is stopped at first, so it
-// counts from the wall clock's start, which comes as the program starts.
 static uint64_t m_PlayStart;
 static uint64_t m_RunStart;
 
-// Returns the milliseconds since start, and sets start to now. A wall clock
-// that went backward measures from its start.
 static uint64_t M_Measure(uint64_t *const start)
 {
     const uint64_t now = Host_GetWallClock();
@@ -68,7 +60,6 @@ static void M_StoreName(SPELL_CARD_HISTORY *const card, const char *const name)
     Mem_Free(bytes);
 }
 
-// Returns the sum of the name bytes up to the NUL.
 static uint32_t M_NameSum(const SPELL_CARD_HISTORY *const card)
 {
     uint32_t sum = 0;
@@ -87,7 +78,6 @@ static uint32_t M_CountSum(const SPELL_CARD_HISTORY *const card)
     return sum;
 }
 
-// Clears the counts when the checksum does not match the name and counts.
 static void M_Check(SPELL_CARD_HISTORY *const card)
 {
     if (card->checksum != (uint8_t)(M_NameSum(card) + M_CountSum(card))) {
@@ -116,8 +106,6 @@ static void M_CountPlayUp(int32_t *const count)
     }
 }
 
-// Adds delta milliseconds to hours, minutes, seconds and milliseconds, the
-// same way for the run time and the played time.
 static void M_AddElapsed(
     uint32_t *const hours, uint32_t *const minutes, uint32_t *const seconds,
     uint32_t *const milliseconds, uint64_t delta)

@@ -12,8 +12,6 @@
 
 #include <string.h>
 
-// The original has 0x80 sound buffers, of which the sound table fills the
-// first SOUND_EFFECT_COUNT.
 #define M_SLOT_COUNT 0x80
 
 static SOUND_EVENTS m_SoundEvents = { .queue = { -1, -1, -1, -1, -1 } };
@@ -30,8 +28,6 @@ const SOUND_EVENTS *const g_SoundEvents = &m_SoundEvents;
 #define M_FADE_DEPTH 5000
 #define M_FADE_FRAMES_PER_SECOND 60.0f
 
-// Holds an entry of the sound table: its file in m_Files and its volume
-// in hundredths of a decibel.
 typedef struct {
     int32_t file;
     int16_t volume;
@@ -81,8 +77,6 @@ static const M_SOUND m_Sounds[SOUND_EFFECT_COUNT] = {
 
 static M_PLAYER m_Player;
 
-// Writes path into out with "wav" over the three bytes after its last
-// dot. A path without a dot, or one that does not fit, gives false.
 static bool M_WavePath(const char *const path, char *const out)
 {
     const size_t length = strlen(path);

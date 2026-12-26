@@ -83,15 +83,8 @@ static RESULT M_BeginScene(const SCENE scene, const SCENE from)
     return SceneStrategy_Begin(m_Scenes[scene], from);
 }
 
-// Merges the buttons of a dropped calc into the next one. Opens the
-// continue menu at the start of the calc after a death sets the flag, so
-// that a stage clear in the frame of the death comes first and its bonus is
-// added once the menu closes. The notify does nothing while the menu is
-// open. Then applies the switch that the last calc asked for.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
-    // Each calc starts unmodulated, as the original's App::OnUpdate makes
-    // it, so a tint kept past its last stage draw ends with that frame.
     Anm_ResetColorModulation();
     if (!g_Gameplay->calc_dropped) {
         Buttons_Update();

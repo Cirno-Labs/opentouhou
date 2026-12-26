@@ -95,7 +95,6 @@ typedef struct {
         // at the start of the next calc.
         bool out_of_lives;
         // A stage is open and neither the pause nor the continue menu is.
-        // Only the gameplay scene writes it.
         bool playing;
         int32_t stage_frames; // the calcs that the stage has played
         bool in_replay;
@@ -153,7 +152,6 @@ void Session_ResetRank(void);
 void Session_ResetStats(void);
 
 // Sets the cherry maximum for the difficulty and, from Extra, the cherry.
-// In practice, raises the maximum by the stage and fills the cherry.
 void Session_SetUpCherry(void);
 
 // Sets shot_index from the character and the shot type.
@@ -178,8 +176,7 @@ void Session_EndScore(void);
 // Continues the game: counts the continue into the shown and real score
 // and restores the start lives and the given bombs with no power, graze,
 // point items, extends or cherry, with the checksum update after the
-// lives and after the power. Unlike th06's, it takes the bombs: they come
-// from the player's shot type, which the session does not know.
+// lives and after the power.
 void Session_Continue(float bombs);
 
 // Adds points to the score, which counts tens, and drops the remainder.
@@ -188,8 +185,7 @@ void Session_AddScore(int32_t points);
 // Shows the whole score at once.
 void Session_ShowScore(void);
 
-// Sets the high score the run plays against. Unlike th06's, it also takes
-// the continues of that score, which th07's score file keeps.
+// Sets the high score the run plays against.
 void Session_SetHighScore(uint32_t high, uint8_t continues);
 
 // Each adds to its count, then draws two random numbers as the original's

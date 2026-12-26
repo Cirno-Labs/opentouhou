@@ -9,8 +9,6 @@ static void M_StartAngleMove(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
     const float angle =
         Angle_AddNormalize(EnemyEcl_GetFloatArg(enemy, instr, 2), 0.0f);
-    // Each product rounds once: the trig result stays at extended
-    // precision into the first multiply.
     float x;
     float y;
     float speed = EnemyEcl_GetFloatArg(enemy, instr, 3);

@@ -24,7 +24,6 @@
 #define M_SPARK_SPRITES 4
 #define M_SPARK_FIRST_SCRIPT 0x408
 
-// Places one drawing pass of the focused Marisa A stars.
 typedef struct {
     int32_t trail; // -1 for the star itself
     float z;
@@ -37,8 +36,6 @@ static const M_STAR_PASS m_StarPasses[] = {
     { 7, 0.34f, 1.3f },
 };
 
-// Sends eight stars out from the player. Their boxes act two frames in
-// three.
 static void M_MarisaA(BOMB *const bomb)
 {
     if (Bomb_EndIfOver(bomb)) {
@@ -105,9 +102,6 @@ static void M_LaunchMilkyWayStar(BOMB *const bomb, const int32_t i)
     bomb->damage_boxes[i].damage_dealt = 0;
 }
 
-// Launches a star every 6 frames, 24 in all, that falls back and then
-// rises off the top, and slows the player. A star's box stops after 80
-// damage; its clear circle stays.
 static void M_MarisaAFocused(BOMB *const bomb)
 {
     TIMER *const timer = &bomb->timer;
@@ -162,11 +156,6 @@ static void M_MarisaAFocused(BOMB *const bomb)
     Bomb_FinishFrame(bomb);
 }
 
-// Turns three lasers around the player, one way when the bomb started left
-// of the center and the other way otherwise, faster as the bomb runs, and
-// slows the player. Each laser carries six boxes along its sprite.
-// Places vm half its sprite's height along angle from origin. The CRT's
-// cosf and sinf leave their result unrounded for the first multiply.
 static void M_PlaceAlong(ANM_VM *const vm, const VEC3 origin, const float angle)
 {
     float x = 0.0f;
@@ -236,8 +225,6 @@ static void M_MarisaB(BOMB *const bomb)
     Bomb_FinishFrame(bomb);
 }
 
-// Fires a beam from the player to the top of the play area, and slows the
-// player. Its box acts three frames in four.
 static void M_MarisaBFocused(BOMB *const bomb)
 {
     BOMB_PART *const part = &bomb->parts[0];
@@ -280,8 +267,6 @@ static void M_MarisaBFocused(BOMB *const bomb)
     Bomb_FinishFrame(bomb);
 }
 
-// Draws each star three times, the trail behind it; the third draw moves
-// twice before it draws, as th06's does.
 static void M_DrawMarisaA(BOMB *const bomb, const ANM_DRAW *const draw)
 {
     ANM_DRAW trail = *draw;
@@ -338,8 +323,6 @@ static void M_DrawMarisaAFocused(BOMB *const bomb, const ANM_DRAW *const draw)
     }
 }
 
-// Places vm half its sprite's height along angle from the player, turned
-// along it.
 static void M_PlaceBeam(BOMB *const bomb, ANM_VM *const vm, const float angle)
 {
     M_PlaceAlong(vm, bomb->player_pos, angle);

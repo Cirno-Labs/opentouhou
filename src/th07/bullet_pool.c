@@ -37,10 +37,8 @@
 #define M_LASER_ORIGIN_SPRITE 0x292
 #define M_LASER_GROW_FRAMES 30
 #define M_LASER_GRAZE_INTERVAL 12
-// The flying sprites that slowing the game down swaps for its slow sprite.
 #define M_SLOW_FIRST_SPRITE 0x260
 #define M_SLOW_SPRITE 0x26f
-// The bullet type that the bullets turned at a laser take.
 #define M_LASER_TURN_TYPE 5
 #define M_LASER_MAX_START 640.0f
 
@@ -60,8 +58,6 @@ static const int32_t m_TypeScripts[BULLET_TYPE_COUNT][M_SCRIPT_COUNT] = {
     { 680, 682, 682, 682, 681 },
 };
 
-// Hold the sprite offsets of the colors, for sprites up to 16 high and up
-// to 32 high.
 static const int32_t m_ColorOffsets16[] = {
     0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 4, 4, 0,
 };
@@ -76,8 +72,6 @@ const BULLET_POOL *const g_BulletPool = &m_Bullets;
 static LASER m_SpareLaser;
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
-// Holds the drops of the last call. ITEM_COUNT spawns in a row fill every
-// free item slot, so a later drop would find none.
 static ITEM_DROP m_Drops[ITEM_COUNT];
 static int32_t m_DropCount;
 
@@ -106,7 +100,6 @@ static BULLET_DROPS M_GetDrops(void)
     return (BULLET_DROPS) { m_Drops, m_DropCount };
 }
 
-// Returns v / f as D3DX does: multiplied by the reciprocal of f.
 static VEC3 M_Div(const VEC3 v, const float f)
 {
     return Vec3_Scale(v, 1.0f / f);
@@ -134,8 +127,6 @@ static void M_Free(BULLET *const bullet)
     Timer_Set(&bullet->graze_timer, 0);
 }
 
-// Copies src over dst, unless dst runs the same script and the script of
-// src has ended, which keeps the sprite of the bullet's last use.
 static void M_CopySprite(ANM_VM *const dst, const ANM_VM *const src)
 {
     if (dst->script_index != src->script_index || M_IsRunning(src)) {
@@ -144,9 +135,6 @@ static void M_CopySprite(ANM_VM *const dst, const ANM_VM *const src)
     Anm_RenewPresentation(dst);
 }
 
-// Shows the sprite of src in color on dst, a spawn or fade sprite of
-// bullet, unless dst shows src's sprite plus color already. The height of
-// the flying sprite selects the offsets.
 static void M_SetColorSprite(
     const BULLET *const bullet, ANM_VM *const dst, const ANM_VM *const src,
     const int32_t color)
@@ -178,8 +166,6 @@ static BULLET *M_FindFree(void)
     return nullptr;
 }
 
-// Returns the angle of the bullet at column col and row row, and sets
-// *speed to its speed.
 static float M_Aim(
     const BULLET_SHOOTER *const shooter, const int32_t col, const int32_t row,
     const float aim_angle, float *const speed)
@@ -246,8 +232,6 @@ static void M_PlaySound(const BULLET *const bullet)
     }
 }
 
-// Starts the commands of bullet from next_command on, up to the first
-// that starts a behavior or has to wait.
 static void M_RunCommands(BULLET *const bullet)
 {
     for (; bullet->next_command < BULLET_COMMAND_COUNT;
@@ -321,7 +305,6 @@ static void M_RunCommands(BULLET *const bullet)
     }
 }
 
-// Returns whether a bullet was free for it.
 static bool M_Spawn(
     const BULLET_SHOOTER *const shooter, const BULLET_SPRITES *const type,
     const int32_t col, const int32_t row, const float aim_angle)
@@ -345,7 +328,6 @@ static bool M_Spawn(
     bullet->angle = Angle_AddNormalize(angle, 0.0f);
     bullet->pos = shooter->pos;
     bullet->pos.z = 0.1f;
-    // Takes the angle before it is normalized.
     M_SetVelocity(&bullet->velocity, angle, speed * GameTime_GetSpeed());
     bullet->color = shooter->color;
     bullet->pattern_state = 0;
@@ -379,7 +361,6 @@ static bool M_Spawn(
     bullet->running = 0;
     bullet->next_command = 0;
     M_RunCommands(bullet);
-    // Fades only after the commands ran.
     if (m_Bullets.clear_frames != 0
         && (bullet->flags & BULLET_FLAG_RESIST_CLEAR) == 0) {
         bullet->state = BULLET_FADING;
@@ -435,8 +416,6 @@ static void M_Curve(BULLET *const bullet)
     Timer_TickAt(&bullet->curve.timer, GameTime_GetSpeed());
 }
 
-// Runs the turn of flag. The turns share their state, so each running
-// turn ticks the same timer.
 static void M_Turn(BULLET *const bullet, const BULLET_FLAG flag)
 {
     float speed;
@@ -524,7 +503,6 @@ static void M_RunBehaviors(BULLET *const bullet)
     }
 }
 
-// Returns false when the bullet left the play area for good.
 static bool M_TestBounds(BULLET *const bullet)
 {
     const uint16_t turns = BULLET_FLAG_TURN | BULLET_FLAG_TURN_AT_PLAYER
@@ -576,8 +554,6 @@ static void M_TestPlayer(BULLET *const bullet)
     }
 }
 
-// Moves a flying bullet. Returns false when it left the play area for
-// good, which frees it.
 static bool M_Fly(BULLET *const bullet)
 {
     M_RunCommands(bullet);
@@ -598,7 +574,6 @@ static bool M_Fly(BULLET *const bullet)
     return true;
 }
 
-// Runs bullet for this frame. Returns false when it is freed.
 static bool M_UpdateBullet(BULLET *const bullet)
 {
     switch (bullet->state) {
@@ -626,8 +601,6 @@ static bool M_UpdateBullet(BULLET *const bullet)
     }
 }
 
-// Tests laser against the player: the box of size centered on pos, in the
-// frame of the laser.
 static void M_HitLaser(
     const LASER *const laser, const VEC3 pos, const VEC3 size)
 {
@@ -636,8 +609,6 @@ static void M_HitLaser(
         laser->timer.current % M_LASER_GRAZE_INTERVAL == 0);
 }
 
-// Sets the alpha of the beam from the timer over start_frames. The ending
-// uses start_frames too, so the beam fades in again as it ends.
 static void M_FadeLaser(LASER *const laser)
 {
     int32_t alpha = X87_Ftol(
@@ -648,8 +619,6 @@ static void M_FadeLaser(LASER *const laser)
     laser->beam.color = (uint32_t)alpha << 24;
 }
 
-// Runs laser for this frame. Returns false when it ended, which skips the
-// rest of its frame.
 static bool M_UpdateLaser(LASER *const laser)
 {
     laser->end_offset = GameTime_GetSpeed() * laser->speed + laser->end_offset;
@@ -703,7 +672,6 @@ static bool M_UpdateLaser(LASER *const laser)
         Timer_Set(&laser->timer, 0);
         laser->state = LASER_FIRING;
         laser->shown_width = laser->width;
-        // Tests the player a second time in the frame that starts firing.
         [[fallthrough]];
     case LASER_FIRING:
         M_HitLaser(laser, center, size);
@@ -742,7 +710,6 @@ static bool M_UpdateLaser(LASER *const laser)
     return true;
 }
 
-// Draws the glow at the start of laser, with sine and cosine of its angle.
 static void M_DrawOrigin(
     LASER *const laser, const float sine, const float cosine,
     const ANM_DRAW *const draw)
@@ -886,16 +853,12 @@ static void M_Deleted(void *const arg)
     }
 }
 
-// Clears m_Bullets with memset: a compound literal of its size goes through
-// the stack, which overflows Windows' 1 MB.
 static void M_Reset(void)
 {
     memset(&m_Bullets, 0, sizeof(m_Bullets));
     m_Bullets.clear_item = ITEM_STAR;
 }
 
-// Ends laser, which is not ending yet. Drops a clear item at its
-// position with at_origin, and every 32 pixels along it with along.
 static void M_EndLaser(
     LASER *const laser, const bool at_origin, const bool along)
 {
@@ -922,8 +885,6 @@ static void M_EndLaser(
     }
 }
 
-// Clears every bullet that is not fading, and ends every laser, except
-// those with LASER_FLAG_RESIST_CLEAR unless all_lasers.
 static void M_ClearAll(const bool to_items, const bool all_lasers)
 {
     m_DropCount = 0;
@@ -970,8 +931,6 @@ static void M_SetLaserTurnSprites(BULLET *const bullet)
         &bullet->sprites.flying, bullet->sprites.flying.sprite + bullet->color);
 }
 
-// Returns whether point, turned by the angle of sin and cos around origin,
-// lies in the box of size around center. Only x and y count.
 static bool M_IsInTurnedBox(
     const VEC3 point, const VEC3 center, const VEC3 size, const VEC3 origin,
     const float sin, const float cos)
@@ -987,7 +946,6 @@ static bool M_IsInTurnedBox(
     return !(x > high_x || x < low_x || y > high_y || y < low_y);
 }
 
-// Returns the middle of the beam of laser.
 static VEC3 M_LaserMiddle(const LASER *const laser)
 {
     const float length = laser->end_offset - laser->start_offset;
@@ -998,8 +956,6 @@ static VEC3 M_LaserMiddle(const LASER *const laser)
     };
 }
 
-// Sets command index of bullet and adds its flag to the flags. The
-// commands start over from the first.
 static void M_SetCommand(
     BULLET *const bullet, const int32_t index, const BULLET_COMMAND command)
 {
@@ -1036,7 +992,6 @@ BULLET_DROPS BulletPool_Update(void)
     for (int32_t i = 0; i < BULLET_SIZE_CLASS_COUNT; i++) {
         m_Bullets.draw_lists[i] = nullptr;
     }
-    // Walks bullet 0 first, then the rest from the last down.
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet =
             &m_Bullets.bullets[i == 0 ? 0 : BULLET_COUNT - i];
@@ -1148,7 +1103,6 @@ LASER *BulletPool_SpawnLaser(const BULLET_SHOOTER *const shooter)
         laser->end_frames = shooter->laser.end_frames;
         laser->hit_start_frame = shooter->laser.hit_start_frame;
         laser->end_hit_frames = shooter->laser.end_hit_frames;
-        // Keeps shown_width from the slot's last laser.
         laser->hide_origin_while_starting = false;
         laser->state = laser->start_frames == 0 ? LASER_FIRING : LASER_STARTING;
         return laser;
@@ -1273,8 +1227,7 @@ void Bullet_Free(const BULLET *const bullet)
 
 void BulletPool_Spin(const int32_t which)
 {
-    // The other colors keep the angle of the bullet before; the original
-    // reads it uninitialized when no bullet came before.
+    // The other colors keep the angle of the bullet before, as in the original.
     float angle = 0.0f;
     bool has_angle = false;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
@@ -1329,7 +1282,6 @@ void BulletPool_TurnAtLaserEdges(const int32_t frame)
 {
     for (int32_t li = 0; li < LASER_COUNT; li++) {
         const LASER *const laser = &m_Bullets.lasers[li];
-        // Only lasers 0 and 1 can match.
         if (!laser->active || frame % 2 != li || laser->state >= LASER_ENDING) {
             continue;
         }
@@ -1415,8 +1367,6 @@ void BulletPool_DeflectOffLasers(const int32_t frame)
             }
             M_SetLaserTurnSprites(bullet);
             bullet->angle = X87_Atan2(bullet->velocity.y, bullet->velocity.x);
-            // Unlike the turn at a laser's edge, not scaled by the game
-            // speed.
             X87_SinCosScale(
                 bullet->angle, bullet->speed, &bullet->velocity.x,
                 &bullet->velocity.y);

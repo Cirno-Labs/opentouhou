@@ -15,17 +15,12 @@
 
 #define M_INTERP_HERMITE 7
 
-// Hold the shared variables 10037 to 10044. They last across loads.
 static int32_t m_SharedInts[4];
 static float m_SharedFloats[4];
 
-// Hold the values that variables 10016 and 10017 point at. A write to
-// either goes on to the session.
 static int32_t m_Difficulty;
 static int32_t m_Rank;
 
-// Holds a copy of the player position for variables 10021 to 10023. A
-// store to them changes the copy only.
 static VEC3 m_PlayerPos;
 
 static float M_Length(const VEC3 v)
@@ -38,8 +33,6 @@ static ECL_VARS *M_Vars(ENEMY *const enemy)
     return &enemy->script.state.vars;
 }
 
-// Returns the value of operand id: a variable, truncated when it holds a
-// float, or another value from 10000 on; any other id is its own value.
 static int32_t M_GetInt(ENEMY *const enemy, const int32_t id)
 {
     const ECL_VARS *const vars = M_Vars(enemy);
@@ -142,9 +135,6 @@ static int32_t M_GetInt(ENEMY *const enemy, const int32_t id)
     }
 }
 
-// Returns the int variable that operand names, or operand itself when it
-// names none or when bit is not negative and clear in mask. This table
-// names fewer variables than M_GetInt reads.
 static int32_t *M_ResolveInt(
     ENEMY *const enemy, int32_t *const operand, const uint16_t mask,
     const int32_t bit)
@@ -189,8 +179,6 @@ static int32_t *M_ResolveInt(
     return operand;
 }
 
-// Returns the value of float operand id as M_GetInt does, with its own
-// list of ids; 10055, 10056 and 10060 draw random floats.
 static float M_GetFloat(ENEMY *const enemy, const float id)
 {
     const ECL_VARS *const vars = M_Vars(enemy);
@@ -300,7 +288,6 @@ static float M_GetFloat(ENEMY *const enemy, const float id)
     }
 }
 
-// Returns the float variable that operand names, as M_ResolveInt does.
 static float *M_ResolveFloat(
     ENEMY *const enemy, float *const operand, const uint16_t mask,
     const int32_t bit)
@@ -387,8 +374,6 @@ static void M_SetFloatArg(
     *M_GetFloatVar(enemy, instr, n) = value;
 }
 
-// Returns a random angle turned away from the edges of the bounds that
-// enemy is near.
 static float M_PickAngleInBounds(const ENEMY *const enemy)
 {
     float angle;
@@ -423,8 +408,6 @@ static float M_PickAngleInBounds(const ENEMY *const enemy)
     return angle;
 }
 
-// Moves the variable of interp to t along its curve. The original
-// resolves the ends and the tangents as operands again each frame.
 static void M_RunInterp(
     ENEMY *const enemy, ECL_INTERP *const interp, const float t)
 {
@@ -820,7 +803,6 @@ ECL_STEP EnemyEcl_RandomAngleInBounds(
 ECL_STEP EnemyEcl_Polar(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    // The second pair of operands is read after the first store.
     float x;
     float y;
     float angle = EnemyEcl_GetFloatArg(enemy, instr, 2);

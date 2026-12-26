@@ -20,7 +20,6 @@
 #define M_HEADER_SIZE 0x1c
 #define M_FILE_VERSION 0xb
 #define M_VERSION 1
-// LoadScoreDat unpacks the chunks into a block of this size.
 #define M_MAX_DATA_SIZE 0xa0000
 #define M_TH7K_MAGIC 0x4b374854
 #define M_CLEAR_MAGIC 0x44524c43
@@ -42,7 +41,6 @@
 #define M_REPLAY_DIR "replay"
 #define M_PENDING_COUNT 2
 
-// Walks the chunks of a score file as the original's loaders do.
 typedef struct {
     const SCORE_FILE *file;
     int32_t position;
@@ -64,7 +62,6 @@ typedef struct {
     SAVES_CLOCK clock;
     SAVED_REPLAY slots[SAVED_REPLAY_SLOT_COUNT];
     SAVED_REPLAY user[SAVED_REPLAY_USER_COUNT];
-    // Counts the scans of the replay directory.
     int32_t scan;
     bool scan_requested;
 } M_SAVES;
@@ -99,8 +96,6 @@ static M_CHUNKS M_FirstChunk(const SCORE_FILE *const file)
     return chunks;
 }
 
-// Reads the header of the chunk at the position into chunks. Returns
-// false once the scan ends or the header reaches past the data.
 static bool M_ReadChunk(M_CHUNKS *const chunks)
 {
     if (chunks->left <= 0
@@ -121,9 +116,6 @@ static void M_NextChunk(M_CHUNKS *const chunks)
     chunks->position += chunks->size;
 }
 
-// Prepares a reader over the size bytes of the chunk when the
-// chunk has magic and version 1. Returns false otherwise, and sets *past
-// when the chunk reaches past the data.
 static bool M_Record(
     const M_CHUNKS *const chunks, const uint32_t magic, const int32_t size,
     READER *const out, bool *const past)
@@ -158,8 +150,6 @@ static void M_WriteHeader(
     Writer_WriteBytes(writer, header->reserved, sizeof(header->reserved));
 }
 
-// Sets the magic, sizes and version that the original sets before it
-// copies a chunk.
 static CHUNK_HEADER M_Header(
     const CHUNK_HEADER *const header, const uint32_t magic, const uint16_t size)
 {
@@ -206,9 +196,6 @@ static uint16_t M_Checksum(const uint8_t *const data, const int32_t size)
     return checksum;
 }
 
-// Returns whether every chunk lies in the data with a size, and a TH7K
-// chunk of version 1 is among them, as the original's check after
-// unpacking finds.
 static bool M_HasValidChunks(const SCORE_FILE *const file)
 {
     bool found = false;
@@ -695,9 +682,6 @@ void Saves_WriteScoreFile(
     const int32_t size = M_HEADER_SIZE + (int32_t)packed_size;
     uint8_t *const data = Allocator_Alloc(&g_HeapAllocator, (size_t)size);
     memset(data, 0, M_HEADER_SIZE);
-    // The original copies the header of the file it loaded, and with it
-    // the in-memory pointer to its score list at 0xc; the port keeps the
-    // loaded file's bytes there instead.
     if (previous->data != nullptr) {
         data[0] = previous->data[0];
         data[7] = previous->data[7];
@@ -776,8 +760,6 @@ static void M_FreePending(M_PENDING *const pending)
     memset(pending, 0, sizeof(*pending));
 }
 
-// Queues the write of data to path, in Host_GetUserFiles, in place of a
-// write to the same path still queued. Takes path and data.
 static void M_Queue(char *const path, uint8_t *const data, const size_t size)
 {
     M_PENDING *target = nullptr;
@@ -803,8 +785,6 @@ static void M_Queue(char *const path, uint8_t *const data, const size_t size)
     target->size = size;
 }
 
-// Reads the replay of size bytes of data into out, and keeps the bytes for
-// playback when the replay is valid.
 static void M_ReadReplay(
     const uint8_t *const data, const size_t size, const char *const path,
     const char *const label, SAVED_REPLAY *const out)
@@ -847,8 +827,6 @@ static void M_ReadFile(
     }
 }
 
-// Returns whether name matches th7_ud????.rpy, ignoring the case of ASCII
-// letters as Windows does.
 static bool M_IsUserReplay(const char *const name)
 {
     const char *const pattern = "th7_ud????.rpy";
@@ -1041,13 +1019,11 @@ static SAVED_REPLAY *M_FindReplay(const char *const path)
     return nullptr;
 }
 
-// Returns whether path names a file of the replay directory.
 static bool M_IsInReplayDir(const char *const path)
 {
     return strncmp(path, M_REPLAY_DIR "/", strlen(M_REPLAY_DIR) + 1) == 0;
 }
 
-// Returns the number of the replay slot at path, or -1.
 static int32_t M_FindSlot(const char *const path)
 {
     for (int32_t i = 0; i < SAVED_REPLAY_SLOT_COUNT; i++) {

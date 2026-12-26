@@ -11,14 +11,9 @@
 #define ECL_ARG_COUNT 16
 #define ECL_SPELL_CARD_COUNT 141
 
-// Lists the opcodes: the name, the number and the handler of each,
-// which ecl/vm.h declares as EnemyEcl_<handler>. Opcodes 0, 127 and
-// 141 do nothing. A file with an opcode that is not in this list fails
-// the load. LOOP decrements a counter and jumps while it is above 0. 59
-// to 61 move in one mode for a number of frames. 64 to 72 fire with
-// each BULLET_AIM in order. READ_UNUSED reads a value that nothing
-// uses. POLAR sets x and y from an angle and a distance.
-// RANDOM_SIDE_ANGLE picks an angle toward the side of the player.
+// Lists the opcodes: the name, the number and the handler of each, which
+// ecl/vm.h declares as EnemyEcl_<handler>. A file with an opcode that is
+// not in this list fails the load.
 // clang-format off
 #define ECL_OPS(X)                                               \
     X(NOP,                         0,    Nop)                    \
@@ -206,13 +201,7 @@ typedef union {
     float f;
 } ECL_ARG;
 
-// Holds one parsed instruction. Normally bit n of param_mask marks word n
-// as a variable. For opcodes 64 to 72, bits 0 and 1 are the two halves of
-// word 0 (sprite, color), then bits 2 to 7 are words 1 to 6. For 82 and
-// 83, bit 1 is the high half of word 0 (color), then bit n + 1 is word n.
-// Instructions stay writable: an operand that names no variable is
-// written into the instruction itself, which every enemy on that
-// subroutine shares.
+// Holds one parsed instruction.
 typedef struct {
     int32_t time;
     int16_t opcode;
@@ -234,9 +223,7 @@ typedef struct {
 // entries do nothing while a boss is present. A spawn without its own
 // values gives the enemy the life and score of its subroutine and an item
 // from the drop table. A random spawn places the enemy at random in the
-// player area on each axis whose position is -990 or less. The mirrored
-// spawns 2 and 3 mirror the enemy before its first frame, 6 and 7 after
-// it.
+// player area on each axis whose position is -990 or less.
 typedef enum {
     ECL_TIMELINE_SPAWN = 0,
     ECL_TIMELINE_SPAWN_DEFAULT = 1,
@@ -259,8 +246,7 @@ typedef struct {
     int16_t opcode; // ECL_TIMELINE_OP
     int16_t arg; // the subroutine of a spawn
     union {
-        // A negative life or score is the subroutine's own. The item is
-        // as in EnemyPool_Spawn.
+        // A negative life or score is the subroutine's own.
         struct {
             VEC3 pos;
             int32_t life;
@@ -276,14 +262,10 @@ typedef struct {
     } args;
 } ECL_TIMELINE_ENTRY;
 
-// Loads the enemy script file of g_Session->run.stage. A file whose
-// header, subroutine table, timelines or instructions run past its end,
-// that has an opcode that is not an ECL_OP, whose instruction is shorter
-// than its opcode reads, that jumps to a
-// position that is not an instruction of its subroutine, that names a
-// subroutine, pattern function or curve it does not have, or whose spell
-// card has no CP932 name in its 48 bytes or a number past the last card,
-// fails the load.
+// Loads the enemy script file of g_Session->run.stage. A file with data
+// past its end, an opcode that is not an ECL_OP, a jump or reference to
+// something it does not have, or a spell card without a CP932 name fails
+// the load.
 RESULT EnemyEcl_Load(void);
 
 // Frees the file loaded by EnemyEcl_Load.

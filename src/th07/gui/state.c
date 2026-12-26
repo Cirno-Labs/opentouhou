@@ -72,7 +72,6 @@
 #define M_SPELL_BONUS_POPUP_FRAMES 280
 
 #define M_PATH_SIZE 32
-// Tells how a frame of the dialogue script ended.
 typedef enum {
     M_RUN_ENDED,
     M_RUN_WAITING, // the next instruction is not due yet
@@ -126,8 +125,6 @@ static GFX_RECT M_SpriteRect(const int32_t sprite)
     };
 }
 
-// Copies the art of sprite in the second texture of front.anm to where
-// sprite 0x609 shows it.
 static void M_ShowArt(const int32_t sprite)
 {
     Result_Log(
@@ -137,7 +134,6 @@ static void M_ShowArt(const int32_t sprite)
         LOG_LEVEL_WARNING);
 }
 
-// Requests the copy of the play area into the snapshot's sprite.
 static void M_RequestSnapshot(void)
 {
     if (!Gfx_IsStarted()) {
@@ -215,8 +211,6 @@ static void M_UpdateInterface(void)
     M_UpdatePopup(&m_Gui.popups.spell_bonus, M_SPELL_BONUS_POPUP_FRAMES, false);
 }
 
-// Starts the portrait script or sprite of instr. Retail reads the width of
-// the new sprite at once, so a script or sprite without one crashes it.
 static void M_ShowPortrait(const MSG_INSTR *const instr)
 {
     ANM_VM *const portrait = &m_Gui.msg.portraits[instr->who];
@@ -265,9 +259,6 @@ static void M_ShowLine(const MSG_INSTR *const instr)
     m_Gui.msg.wait_frames = 0;
 }
 
-// Returns whether the wait of instr holds the script this frame. The
-// shoot button ends it only after 12 frames, and only on the frame it is
-// pressed.
 static bool M_Waits(const MSG_INSTR *const instr)
 {
     if (M_SkipHeld()
@@ -404,7 +395,6 @@ static void M_RunMsg(GUI_RESULT *const result)
             &m_Gui.msg.timer,
             m_Msg.scripts[m_Gui.msg.script].instrs[m_Gui.msg.pc].time);
     }
-    // Ends a pending Border too, which then awards its bonus.
     if (g_Player->border_state != PLAYER_BORDER_NONE) {
         Player_EndBorder();
     }
@@ -471,8 +461,6 @@ static RESULT M_LoadInterface(void)
     return OK;
 }
 
-// Starts the transition from the last stage: the snapshot of its play
-// area breaks up into tiles.
 static void M_StartTransition(void)
 {
     M_HideInterface();
@@ -561,7 +549,6 @@ static void M_Release(void)
         Anm_Free(0x1a);
         Anm_Free(0x1b);
         Anm_Free(M_FRONT_TEXTURE_SLOT);
-        // The original frees the dialogue state, so no dialogue runs.
         m_Gui.msg.script = GUI_MSG_NONE;
     }
 }
@@ -733,7 +720,6 @@ void Gui_ShowSpellCardName(const int32_t sprite, const char *const name)
         ANM_VM *const portrait = &gui->banners.spell_portrait;
         Anm_StartScript(portrait, M_SPELL_PORTRAIT_SCRIPT);
         Anm_SetSprite(portrait, sprite + M_BOSS_PORTRAIT_SPRITE);
-        // Retail reads the width at once and crashes without a sprite.
         ASSERT(portrait->sprite_data != nullptr);
         if (portrait->sprite_data->width > 256.0f) {
             portrait->pos_offset.x = -288.0f;

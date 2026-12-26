@@ -74,7 +74,6 @@
 static PLAYER m_Player;
 const PLAYER *const g_Player = &m_Player;
 
-// Holds the update element and the two draw elements of the player.
 typedef struct {
     CHAIN_ELEM calc;
     CHAIN_ELEM draw;
@@ -146,8 +145,6 @@ static void M_EndEffect(EFFECT **const effect)
     }
 }
 
-// Breaks the Border: the player is invulnerable for 40 frames, and a
-// circle around it clears the bullets.
 static void M_BreakBorder(void)
 {
     PLAYER *const player = &m_Player;
@@ -185,8 +182,6 @@ static void M_BreakBorder(void)
     Replay_MarkEvent(REPLAY_EVENT_BORDER_BROKEN);
 }
 
-// Sets clear_item and returns true when the box touches a clear area. A
-// circle tests only the center of the box.
 static bool M_TouchesClearArea(const VEC3 pos, const VEC3 size)
 {
     VEC3 min;
@@ -258,8 +253,6 @@ static void M_Die(void)
     Sound_PlayEffect(SOUND_EFFECT_PLAYER_DEATH);
 }
 
-// Marks the hit, then breaks a running Border or kills a live player.
-// Returns whether the player was neither in the Border nor alive.
 static bool M_Hit(void)
 {
     Replay_MarkEvent(REPLAY_EVENT_HIT);
@@ -293,8 +286,6 @@ static void M_EndFocusAura(void)
     }
 }
 
-// Turns a slide or fan back to state, from where the other one was, and
-// starts or ends the focus aura with it.
 static void M_TurnOptions(const PLAYER_OPTIONS state)
 {
     TIMER *const timer = &m_Player.options.timer;
@@ -307,7 +298,6 @@ static void M_TurnOptions(const PLAYER_OPTIONS state)
     }
 }
 
-// Moves a slide in one frame on, setting the options' offset.
 static void M_SlideIn(float *const side_x, float *const side_y)
 {
     TIMER *const timer = &m_Player.options.timer;
@@ -321,7 +311,6 @@ static void M_SlideIn(float *const side_x, float *const side_y)
     }
 }
 
-// Moves a slide out one frame on, setting the options' offset.
 static void M_SlideOut(float *const side_x, float *const side_y)
 {
     TIMER *const timer = &m_Player.options.timer;
@@ -336,8 +325,6 @@ static void M_SlideOut(float *const side_x, float *const side_y)
     }
 }
 
-// Slides the options in beside the player while focused, and out while
-// not.
 static void M_SlideOptions(void)
 {
     TIMER *const timer = &m_Player.options.timer;
@@ -388,7 +375,6 @@ static void M_SlideOptions(void)
     m_Player.options.pos[1].y += side_y;
 }
 
-// Returns 24 pixels along the aim angle turned by offset.
 static VEC3 M_Along(const float offset)
 {
     VEC3 along = {};
@@ -397,8 +383,6 @@ static VEC3 M_Along(const float offset)
     return along;
 }
 
-// Places the options of a fan at t, from beside the player (0) to the
-// spread either side of the aim angle (1).
 static void M_FanAt(const float t)
 {
     const VEC3 side = M_Along(MATH_HALF_PI);
@@ -414,7 +398,6 @@ static void M_FanAt(const float t)
     m_Player.options.pos[0].y += spread.y;
 }
 
-// Moves a fan one frame on, out while spreading and back otherwise.
 static void M_Fan(const bool spreading)
 {
     TIMER *const timer = &m_Player.options.timer;
@@ -427,8 +410,6 @@ static void M_Fan(const bool spreading)
     }
 }
 
-// Fans Sakuya B's options out along the aim angle while focused, and back
-// beside the player while not.
 static void M_FanOptions(void)
 {
     TIMER *const timer = &m_Player.options.timer;
@@ -480,8 +461,6 @@ static void M_FanOptions(void)
     }
 }
 
-// Turns the aim angle against the horizontal move, within 54 degrees of
-// straight up, and back up while still.
 static void M_Aim(void)
 {
     float *const angle = &m_Player.shots.aim_angle;
@@ -503,7 +482,6 @@ static void M_Aim(void)
     }
 }
 
-// Starts the turning script on a change of the horizontal move.
 static void M_Turn(const float dx)
 {
     const float last_x = m_Player.move.last_x;
@@ -519,9 +497,6 @@ static void M_Turn(const float dx)
     }
 }
 
-// Moves the player by the direction held, at the game speed, then the
-// options, and fires and aims while the shot button is held. Up wins over
-// down, and right over left.
 static void M_HandleInput(void)
 {
     PLAYER *const player = &m_Player;
@@ -598,9 +573,6 @@ static void M_UpdateAreas(void)
     }
 }
 
-// Replaces the bomb aura with a spell circle that shrinks over the
-// invulnerable frames, turning the other way. The old aura stops but keeps
-// its slot.
 static void M_StartBombAura(void)
 {
     PLAYER *const player = &m_Player;
@@ -621,7 +593,6 @@ static void M_StartBombAura(void)
     player->effects.bomb_aura = effect;
 }
 
-// Applies what the bomb asks of the player in the current frame.
 static void M_ApplyBomb(const BOMB_RESULT result)
 {
     PLAYER *const player = &m_Player;
@@ -652,8 +623,6 @@ static void M_StartBomb(void)
     }
 }
 
-// Ends the Border on the bomb button, starts a pending one, and runs or
-// starts a bomb.
 static void M_UpdateBomb(PLAYER_RESULT *const result)
 {
     PLAYER *const player = &m_Player;
@@ -738,10 +707,6 @@ static void M_UpdateRespawning(void)
     }
 }
 
-// Waits out the bomb window, which breaks a running Border, and takes the
-// life when it closes, then shrinks the player away. Returns whether the
-// respawn starts in the same frame: false when no life is left, which
-// opens the continue menu.
 static bool M_UpdateDying(PLAYER_RESULT *const result)
 {
     PLAYER *const player = &m_Player;
@@ -791,8 +756,6 @@ static bool M_UpdateDying(PLAYER_RESULT *const result)
     return true;
 }
 
-// Blinks the player red and tints the stage through the Border, fading
-// the tint in over its first 30 frames and out over its last 30.
 static void M_ShowBorder(void)
 {
     const int32_t frames = m_Player.state.timer.current;
@@ -830,8 +793,6 @@ static void M_UpdateInvulnerable(void)
     }
 }
 
-// Runs the plus down with the Border's frames left, and ends the Border
-// when they run out.
 static void M_UpdateInBorder(void)
 {
     PLAYER *const player = &m_Player;
@@ -869,8 +830,6 @@ static void M_UpdateState(PLAYER_RESULT *const result)
     }
 }
 
-// Clears the targets for the enemy update, and hides the cherry summary
-// while the player is under it, in the bottom left corner.
 static void M_ResetTargets(void)
 {
     PLAYER *const player = &m_Player;
@@ -953,7 +912,6 @@ static CHAIN_STATUS M_Draw(void *const arg)
             }
         }
     }
-    // The draw blinks and tints too, as the original does.
     if (player->state.value == PLAYER_IN_BORDER
         && player->state.timer.current > 0) {
         M_ShowBorder();

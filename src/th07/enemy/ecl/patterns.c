@@ -183,8 +183,6 @@ static void M_FansBackFromBullets(ENEMY *const enemy, const int32_t arg)
                 .frames = 130,
                 .flag = BULLET_FLAG_STAY_OUTSIDE,
             });
-        // The flags below drop the command's flag again, except for arg 0
-        // and on Lunatic, so that the command does not run.
         if (arg == 0) {
             shooter.flags = BULLET_FLAG_STAY_OUTSIDE | BULLET_FLAG_SPAWN_1;
         } else if (arg == 1) {
@@ -242,15 +240,11 @@ static void M_SlowDown(ENEMY *const enemy, const int32_t arg)
 static void M_EndSlowDown(ENEMY *const enemy, const int32_t arg)
 {
     BulletPool_EndSlowDown();
-    // The original sets a flag of the app for a speed 1 / arg below 1,
-    // which no script asks for.
     ASSERT(arg == 0 || arg == 1);
     GameTime_Resume();
     Stage_InterruptSpellBackgrounds(1);
 }
 
-// Fires count bullets around bullet, each of one of three small types at
-// random in its color from colors, speeding up from 0.1.
 static void M_Burst(
     BULLET_SHOOTER *const shooter, const BULLET *const bullet,
     const int32_t count, const int16_t colors[3], const bool alternate_spawn,
@@ -428,8 +422,6 @@ static void M_BurstTallBulletsFixed(ENEMY *const enemy, const int32_t arg)
     }
 }
 
-// Fires from each tall bullet above y 320 that does not turn: columns slow
-// bullets in variant 0, or one fast one that turns at the player once.
 static void M_FireFromTall(
     const int32_t variant, const int16_t colors[2], const int16_t color_from,
     const int16_t columns, const int32_t turn_frames, const float turn_speed)

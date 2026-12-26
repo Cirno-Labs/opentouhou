@@ -13,8 +13,7 @@
 
 #define ITEM_COUNT 0x44c
 
-// Selects the sprite of an item and what collecting it does. Enemy
-// scripts select a type by number, so the numbers are fixed.
+// Selects the sprite of an item and what collecting it does.
 typedef enum {
     ITEM_POWER = 0,
     ITEM_POINT = 1, // scores more the higher it is collected
@@ -76,11 +75,7 @@ const ITEM *ItemPool_GetSlots(void);
 void ItemPool_Reset(void);
 
 // Moves the items and collects those that touch the collect box, from the
-// first item, or from the item after the one that asked for a clear. Items
-// move at GameTime_GetSpeed. Collecting changes the score, the power, the
-// cherry, the bombs, the lives and the rank; point items also win extends.
-// The player pulls items in during the Border, and above its shot type's
-// item line at full power or in Extra and Phantasm.
+// first item, or from the item after the one that asked for a clear.
 ITEM_RESULT ItemPool_Update(void);
 
 // Drops an item of type at pos in the first free slot from the one after

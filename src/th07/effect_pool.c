@@ -41,8 +41,6 @@ typedef struct {
     bool (*update)(EFFECT *effect);
 } M_TYPE;
 
-// Lists the effect files of one stage: the first goes to M_FIRST_SLOT,
-// the extra one, if any, to extra_slot with its own script.
 typedef struct {
     int32_t spell_backgrounds;
     const char *path;
@@ -66,13 +64,10 @@ static const M_STAGE_EFFECTS m_StageEffects[] = {
 static EFFECT m_Effects[M_RUN_COUNT + 1];
 static int32_t m_Next;
 static M_DRAW_LIST m_Lists[M_LIST_COUNT];
-// The original's constructor sets it to 1 and every reset zeroes it, so
-// EFFECT_PETAL draws transparent.
 static float m_ColorScale[4];
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
 
-// Returns v / f as D3DX does: multiplied by the reciprocal of f.
 static VEC3 M_Div(const VEC3 v, const float f)
 {
     return Vec3_Scale(v, 1.0f / f);
@@ -141,8 +136,6 @@ static void M_SetPetalSprite(EFFECT *const effect)
     effect->vm.color |= 0xffffffu;
 }
 
-// Shows the petal sprite as often as the cherry is full. The cherry counts
-// from its offset, but the percentage divides by the whole maximum.
 static void M_RollPetalSprite(EFFECT *const effect)
 {
     int32_t percent = g_Session->cherry.value - g_Session->cherry.offset;
@@ -181,8 +174,6 @@ static void M_InitPetal(EFFECT *const effect)
     M_RollPetalSprite(effect);
 }
 
-// Starts a petal that circles the camera's view at velocity.x frames a
-// radian.
 static void M_InitPetalCircling(EFFECT *const effect, const bool rising)
 {
     effect->true_pos.x = Random_F32() * 160.0f - 80.0f;
@@ -259,8 +250,6 @@ static bool M_Move(EFFECT *const effect)
     return true;
 }
 
-// Circles origin at radius about axis, at angle, flattened in z. Once
-// fade_out is set, fades out and grows over 16 frames, then ends.
 static bool M_Orbit(EFFECT *const effect)
 {
     const VEC3 n = Vec3_Normalize(effect->axis);
@@ -268,8 +257,6 @@ static bool M_Orbit(EFFECT *const effect)
     const float c = X87_Cos(effect->angle);
     effect->rotation = (VEC4) { n.x * s, n.y * s, n.z * s, c };
     const MAT4 m = Mat4_RotationQuaternion(effect->rotation);
-    // The cross product of n and (0, 0, 1), written out as the original
-    // does.
     VEC3 v = {
         n.y * 1.0f - n.z * 0.0f,
         n.z * 0.0f - n.x * 1.0f,
@@ -296,13 +283,11 @@ static bool M_Orbit(EFFECT *const effect)
     return true;
 }
 
-// Places the effect distance along axis from origin.
 static void M_Along(EFFECT *const effect, const float distance)
 {
     effect->pos = Vec3_Add(Vec3_Scale(effect->axis, distance), effect->origin);
 }
 
-// Ends a petal that leaves the stage camera's view or reaches z 0.
 static bool M_Petal(EFFECT *const effect)
 {
     const STAGE_CAMERA *const camera = &g_Stage->camera.current;
@@ -338,7 +323,6 @@ static bool M_Diverge(EFFECT *const effect)
     return true;
 }
 
-// Bursts out 128 along axis from origin over 90 frames, slowing down.
 static bool M_Burst(EFFECT *const effect)
 {
     float f = Timer_GetFloat(&effect->timer) / 90.0f;
@@ -521,7 +505,6 @@ static void M_Deleted(void *const arg)
     }
 }
 
-// Starts effect as type, with the order of the original's spawn functions.
 static void M_Start(
     EFFECT *const effect, const EFFECT_TYPE type, const VEC3 pos,
     const VEC3 velocity, const bool z_write_off, const uint32_t color)
@@ -639,8 +622,8 @@ void EffectPool_SetColorScale(
 
 void EffectPool_DrawPetals(void)
 {
-    // Quality 1 draws none either: the original stops at the first odd
-    // petal count, which is that of the first petal.
+    // Quality 1 draws none either, as the original stops at the first odd petal
+    // count.
     if (g_Settings->effects_quality <= 1) {
         return;
     }

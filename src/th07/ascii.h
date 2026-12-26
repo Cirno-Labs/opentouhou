@@ -71,13 +71,10 @@ typedef struct {
 extern const ASCII_TEXT *const g_AsciiText;
 
 // Adds the update element at priority 1 and draw elements at 16 and 11.
-// Loads the ASCII font and the capture sprites, then initializes the state
-// and starts the summary, boss marker and bomb icon scripts.
 RESULT Ascii_Register(void);
 
-// Clears strings, menus and popups, then resets the drawing style and glyphs.
-// Keeps the summary, boss markers, demo icon and capture_background, and
-// sends summary_interrupt to the summary again.
+// Clears strings, menus and popups, then resets the drawing style and
+// glyphs.
 void Ascii_Reset(void);
 
 // Updates the frame rate shown at the bottom of the screen.
@@ -96,8 +93,7 @@ PRINTF_FORMAT(2, 3)
 void Ascii_AddFormat(VEC3 pos, const char *format, ...);
 
 // Starts a popup at pos in play-area pixels in the next of the 720
-// ordinary slots. Negative values show one minus sign. Popups move up for
-// 61 frames of unpaused calcs at the game speed.
+// ordinary slots.
 void Ascii_AddPopup(VEC3 pos, int32_t value, uint32_t color);
 
 // Starts a popup in the next of the three reserved slots.

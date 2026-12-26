@@ -22,14 +22,12 @@
 static BOMB m_Bomb;
 const BOMB *const g_Bomb = &m_Bomb;
 
-// Holds the bombs of each character, by shot_type * 2 + focused.
 static const BOMB_STRATEGY *const m_Bombs[CHARACTER_COUNT] = {
     g_BombReimu,
     g_BombMarisa,
     g_BombSakuya,
 };
 
-// Returns the bomb of the run's shot type and the bomb's focus.
 static const BOMB_STRATEGY *M_Strategy(void)
 {
     const int32_t character = g_Session->run.shot_index / SHOT_TYPE_COUNT;
@@ -99,7 +97,6 @@ void Bomb_SetDrain(BOMB *const bomb, int32_t minimum, const float share)
     bomb->drain = drain < minimum ? minimum : drain;
 }
 
-// Returns the first free clear area, else the last.
 static BOMB_CLEAR_AREA *M_FreeClearArea(BOMB *const bomb)
 {
     BOMB_CLEAR_AREA *area = bomb->clear_areas;

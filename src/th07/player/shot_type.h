@@ -48,8 +48,7 @@ typedef enum {
     SHOT_KIND_TRAIL_LASER = 5,
 } SHOT_KIND;
 
-// Holds one shot of a power level. A laser keeps its frames (a trail laser
-// its trail length) in interval, and its entry of the lasers in phase.
+// Holds one shot of a power level.
 typedef struct {
     int16_t interval;
     int16_t phase;
@@ -95,12 +94,8 @@ typedef struct {
     SHOT_TABLE *tables;
 } SHOT_TYPE;
 
-// Reads a shot type file into *out, which Player_FreeShotType frees. Fails
-// on an offset outside the file, a table without shots or without its closing
-// shot (interval < 0), an index outside its enum, an option above 2, a laser
-// entry above 2, a trail longer than 16, a plain interval of 0, a laser move
-// without a laser fire from an option, or no table past full power (128);
-// *out is then empty.
+// Reads a shot type file into *out, which Player_FreeShotType frees.
+// Fails on a malformed file, leaving *out empty.
 RESULT Player_ReadShotType(READER *reader, SHOT_TYPE *out);
 
 // Reads the shot type file at path through th07/data.

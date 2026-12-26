@@ -63,13 +63,11 @@ typedef struct {
     size_t cursor;
 } M_ENDING;
 
-// By shot, the script of the ending without continues.
 static const char *const m_GoodEndingPaths[SCORE_SHOT_COUNT] = {
     "data/end00.end", "data/end01.end", "data/end10.end",
     "data/end11.end", "data/end20.end", "data/end21.end",
 };
 
-// By character, the script of the ending with continues.
 static const char *const m_BadEndingPaths[3] = {
     "data/end00b.end",
     "data/end10b.end",
@@ -78,7 +76,6 @@ static const char *const m_BadEndingPaths[3] = {
 
 static M_ENDING m_Ending;
 
-// Returns the number of bytes before the first NUL, at most size.
 static size_t M_Length(const uint8_t *const bytes, const size_t size)
 {
     size_t length = 0;
@@ -178,7 +175,6 @@ static RESULT M_Load(M_ENDING *const ending, const char *const path)
     return OK;
 }
 
-// Reads a number as atoi does, then moves past it and the NULs after it.
 static int32_t M_ReadInt(M_ENDING *const ending)
 {
     size_t at = ending->cursor;
@@ -206,7 +202,6 @@ static int32_t M_ReadInt(M_ENDING *const ending)
     return (int32_t)(negative ? -value : value);
 }
 
-// Copies the NUL-ended path at offset into out.
 static void M_ReadPath(
     const M_ENDING *const ending, const size_t offset, char out[M_PATH_SIZE])
 {
@@ -243,8 +238,6 @@ static void M_ClearScripts(M_ENDING *const ending)
     }
 }
 
-// Returns whether any of the six shots cleared difficulty 0 to 3, with or
-// without continues, as the original's "@F" check does.
 static bool M_AnyClear(void)
 {
     for (int32_t shot = 0; shot < SCORE_SHOT_COUNT; shot++) {
@@ -268,8 +261,6 @@ static void M_StartFade(M_ENDING *const ending, const M_FADE type)
     ending->fade_duration = M_ReadInt(ending);
 }
 
-// Shows the whole text line at start on sprites[ending->line], as the
-// original's RenderText + SetPendingInterrupt(1) pair does.
 static void M_ShowLine(M_ENDING *const ending, const size_t start)
 {
     if (ending->line < 0 || ending->line >= M_SPRITE_COUNT) {
@@ -285,8 +276,6 @@ static void M_ShowLine(M_ENDING *const ending, const size_t start)
     vm->pending_interrupt = 1;
 }
 
-// Runs the command after an '@'. Returns false when the script ends, and
-// sets *wait when the script waits.
 static bool M_RunCommand(M_ENDING *const ending, bool *const wait)
 {
     char path[M_PATH_SIZE];
@@ -329,8 +318,6 @@ static bool M_RunCommand(M_ENDING *const ending, bool *const wait)
         if (M_AnyClear()) {
             ending->can_skip = true;
         }
-        // The original goes on into @R, so a loaded script's first line
-        // begins over sprites that were just cleared.
         M_ClearScripts(ending);
         break;
     case 'R':
@@ -388,7 +375,6 @@ static bool M_RunCommand(M_ENDING *const ending, bool *const wait)
     return true;
 }
 
-// Ends the text line: shows it, then starts the wait after it.
 static void M_EndLine(
     M_ENDING *const ending, const size_t start, const bool had_text)
 {
@@ -408,7 +394,6 @@ static void M_EndLine(
     ending->line++;
 }
 
-// Runs the script until it waits, as the original's RunScript does.
 static M_STEP M_RunScript(M_ENDING *const ending)
 {
     if (ending->wait_timer.current > 0) {
@@ -459,10 +444,6 @@ static M_STEP M_RunScript(M_ENDING *const ending)
                 M_EndLine(ending, start, had_text);
                 goto done;
             }
-            // The original reads text two bytes (one CP932 code) at
-            // a time into a fixed buffer with no bound check; the port
-            // keeps only the line's start and lets Ending_GetScriptLine
-            // decode the whole line at once.
             had_text = true;
             ending->cursor += 2;
         }
@@ -496,8 +477,6 @@ static CHAIN_STATUS M_Update(void)
     }
 }
 
-// Steps the fade and returns its color. Fades in clear themselves when
-// they end; fades out keep their last color.
 static uint32_t M_StepFade(M_ENDING *const ending)
 {
     const bool done = ending->fade_timer >= ending->fade_duration;
@@ -568,8 +547,6 @@ static void M_Draw(void)
     }
 }
 
-// Returns the good or bad ending's path for the character and shot being
-// played.
 static const char *M_ScriptPath(void)
 {
     if (g_Session->stats.continues_used != 0) {

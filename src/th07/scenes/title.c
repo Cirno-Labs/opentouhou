@@ -32,8 +32,6 @@
 
 #define M_SKIP_SPLASH (BUTTONS_MASK_ok | BUTTONS_MASK_bomb)
 
-// The options and the select run pushed over the title while it is in
-// their state; M_STATE_LEAVE removes the title.
 typedef enum {
     M_STATE_TITLE,
     M_STATE_OPTIONS,
@@ -47,7 +45,6 @@ static const M_STATE m_ReturnStates[] = {
     [MENU_RETURN_LEAVE] = M_STATE_LEAVE,
 };
 
-// Names the steps of the states. Each state starts at M_SUB_ENTER.
 typedef enum {
     M_SUB_ENTER = 0,
     M_SUB_MENU = 1,
@@ -74,18 +71,12 @@ typedef struct {
     int32_t replay_scan;
     bool splash;
     int32_t splash_frames;
-    // Holds the previous button word of the calc that opened the splash.
-    // The splash never updates it, as the original reads the buttons alone.
     uint16_t splash_previous;
-    // Holds the scene that the title began from.
     SCENE from;
     bool added;
 } M_TITLE;
 
-// Runs one screen of the title, for each state that the screen spans.
 typedef struct {
-    // Runs the calc of the state. CHAIN_REMOVE leaves the title before the
-    // sprites step.
     CHAIN_STATUS (*update)(M_TITLE *title);
 } M_SCREEN_STRATEGY;
 
@@ -95,7 +86,6 @@ static const char *const m_DemoPaths[TITLE_DEMO_COUNT] = {
     "data/demo/demorpy2.rpy",
 };
 
-// By demo, the calc on which the demo fades out.
 static const int32_t m_DemoFadeFrames[TITLE_DEMO_COUNT] = { 8100, 7020, 4620 };
 
 static const STRING m_TitleHelp[] = {
@@ -160,8 +150,6 @@ static CHAIN_STATUS M_Count(M_TITLE *const title)
     return CHAIN_CONTINUE;
 }
 
-// Quits after a file failed to load. The original removes the title and
-// leaves the game in no scene.
 static CHAIN_STATUS M_FailLoad(const RESULT result)
 {
     Result_Log(result, LOG_LEVEL_ERROR);
@@ -169,7 +157,6 @@ static CHAIN_STATUS M_FailLoad(const RESULT result)
     return CHAIN_REMOVE;
 }
 
-// Copies path into start. Returns false when it is too long.
 static bool M_SetReplayPath(
     SCENE_EVENT_START_ARGS *const start, const char *const path)
 {
@@ -223,12 +210,10 @@ static void M_Push(
     M_TITLE *const title, const M_STATE state, const SCENE_EVENT event)
 {
     M_SetState(title, state);
-    // The scene starts from the cursor and sets the return as it pops.
     Menu_SetReturn(MENU_RETURN_NONE, title->cursor);
     Scene_Notify(event);
 }
 
-// Opens the select of the title menu's entry at the cursor.
 static void M_OpenSelect(M_TITLE *const title)
 {
     Menu_Interrupt(5);
@@ -244,8 +229,6 @@ static void M_OpenReplays(M_TITLE *const title)
     Menu_InterruptHelp(2);
 }
 
-// Runs the title menu's entry at the cursor. Sets stay when the title menu
-// stays and its calc goes on.
 static CHAIN_STATUS M_ConfirmTitleEntry(M_TITLE *const title, bool *const stay)
 {
     *stay = false;
@@ -279,8 +262,6 @@ static CHAIN_STATUS M_ConfirmTitleEntry(M_TITLE *const title, bool *const stay)
         title->input_lockout = 0;
         title->sub_state = M_SUB_OPEN_OPTIONS;
         title->state_frames = 0;
-        // Counts the frames once more, as the original runs the options'
-        // calc here.
         M_Count(title);
         break;
     case 7:
@@ -371,13 +352,10 @@ static CHAIN_STATUS M_UpdateTitleMenu(M_TITLE *const title)
 
 static CHAIN_STATUS M_UpdateTitle(M_TITLE *const title)
 {
-    // The original's sequence of the title screen: the entry, the menu, and
-    // the fade out of quitting or opening the options.
     switch (title->sub_state) {
     case M_SUB_ENTER: {
         const CHAIN_STATUS status = M_EnterTitle(title);
         if (status != CHAIN_CONTINUE) {
-            // The original returns 1 from the switch to another state.
             return status == CHAIN_AGAIN ? CHAIN_CONTINUE : status;
         }
         return M_UpdateTitleMenu(title);
@@ -506,9 +484,6 @@ static void M_UpdateReplayStage(M_TITLE *const title)
     }
 }
 
-// Sets the session up to play the replay at path from stage, from 0 for
-// stage 1, and notifies SCENE_EVENT_START. A Phantasm replay always starts at
-// stage 8. speed is the replay menu's choice.
 static RESULT M_SetUpReplay(
     const REPLAY_SUMMARY *const summary, const char *const path,
     const int32_t stage, const REPLAY_SPEED speed)
@@ -554,8 +529,6 @@ static CHAIN_STATUS M_UpdateReplayPlayback(M_TITLE *const title)
 
 static CHAIN_STATUS M_UpdateReplays(M_TITLE *const title)
 {
-    // A list that opened before the scan of the replay directory takes the
-    // scanned list once it arrives.
     if (title->replay_scan != Saves_GetReplayScan()) {
         M_CopyReplays(title);
         if (title->cursor >= title->replay_count) {
@@ -563,8 +536,6 @@ static CHAIN_STATUS M_UpdateReplays(M_TITLE *const title)
         }
         title->replay_cursor = title->cursor;
     }
-    // The original's sequence of the replay screen: the fade in, the list,
-    // the stage pick, the playback speed, and the way back.
     switch (title->sub_state) {
     case M_SUB_ENTER:
         if (title->input_lockout == 0) {
@@ -638,8 +609,6 @@ static CHAIN_STATUS M_UpdateLeave(M_TITLE *const title)
 
 static CHAIN_STATUS M_UpdatePushed(M_TITLE *const title)
 {
-    // A scene that popped in this calc asked for the state that runs from
-    // the next calc, or for leaving in this one.
     if (g_Menu->return_to == MENU_RETURN_NONE) {
         return CHAIN_CONTINUE;
     }
@@ -678,9 +647,6 @@ static CHAIN_STATUS M_Update(void)
     M_TITLE *const title = &m_Title;
     if (title->splash) {
         const CHAIN_STATUS status = M_UpdateSplash(title);
-        // The original runs the splash inside the calc that adds the
-        // title, so the title's first update follows the splash's last
-        // frame in the same calc.
         if (title->splash || status != CHAIN_CONTINUE) {
             return status;
         }
@@ -785,7 +751,6 @@ static void M_Draw(void)
     Menu_Draw();
 }
 
-// Runs the part of the original's InitTitleScene after the Phantasm splash.
 static RESULT M_FinishAdded(M_TITLE *const title)
 {
     title->state = M_STATE_TITLE;

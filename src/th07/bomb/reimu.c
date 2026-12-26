@@ -29,7 +29,6 @@
 #define M_EFFECT_SPARKS ((EFFECT_TYPE)(EFFECT_PARTICLE + 2))
 #define M_COLOR_SHOCKWAVE COLOR_ARGB(0xff, 0x40, 0x40, 0xff)
 
-// Holds the widths and heights of the barriers of Reimu B.
 static const VEC2 m_BarrierSizes[M_BARRIER_COUNT] = {
     { 62.0f, 448.0f },
     { 384.0f, 62.0f },
@@ -46,7 +45,6 @@ static void M_StepOrb(BOMB_PART *const orb)
     }
 }
 
-// Bursts orb i into a 256 box and a growing clear circle.
 static void M_BurstOrb(
     BOMB *const bomb, const int32_t i, const float radius, const float growth,
     const int32_t frames)
@@ -85,9 +83,6 @@ static void M_StartOrbScripts(BOMB_PART *const orb)
     }
 }
 
-// Fans an orb out every 6 frames from frame 12, turning away from the side
-// that the bomb started on. Each orb slows down, flies back and bursts once
-// its speed falls below -10.
 static void M_ReimuA(BOMB *const bomb)
 {
     TIMER *const timer = &bomb->timer;
@@ -108,8 +103,6 @@ static void M_ReimuA(BOMB *const bomb)
         bomb->start_pos = bomb->player_pos;
         Bomb_SetDrain(bomb, 4000, 0.2f);
     }
-    // Launches 12 orbs, though only the first 8 move: parts 8 to 11 start
-    // their scripts, reset their boxes and queue a sound.
     if (Timer_HasTicked(timer) && timer->current >= 8 && timer->current < 80
         && timer->current % 6 == 0) {
         const int32_t i = (timer->current - 8) / 6;
@@ -140,7 +133,6 @@ static void M_ReimuA(BOMB *const bomb)
                 M_BurstOrb(bomb, i, 64.0f, 4.2666669f, 30);
                 orb->velocity = (VEC3) {};
             }
-            // Replaces the burst box of this frame.
             if (Timer_HasTicked(timer)) {
                 M_SetOrbBox(bomb, i);
             }
@@ -174,9 +166,6 @@ static void M_LaunchHomingOrb(BOMB *const bomb, const int32_t i)
     Sound_PlayEffect(SOUND_EFFECT_GUN);
 }
 
-// Steers a flying orb to the homing target, or to the player when there
-// is none, and bursts it after 100 damage or in the last 30 frames. A burst
-// orb keeps its velocity.
 static void M_SteerOrb(BOMB *const bomb, const int32_t i)
 {
     BOMB_PART *const orb = &bomb->parts[i];
@@ -204,9 +193,6 @@ static void M_SteerOrb(BOMB *const bomb, const int32_t i)
     }
 }
 
-// Launches a homing orb every 16 frames from frame 80 to frame 176, into
-// parts 1 to 7, and slows the player. Frame 64 would launch into part 0,
-// which stays unused.
 static void M_ReimuAFocused(BOMB *const bomb)
 {
     TIMER *const timer = &bomb->timer;
@@ -228,8 +214,6 @@ static void M_ReimuAFocused(BOMB *const bomb)
         Bomb_SetDrain(bomb, 5000, 0.22f);
         bomb->speed_scale = 0.6f;
     }
-    // Has no tick test: below full speed, an orb launches again, with a new
-    // angle, on every call of its frame.
     if (timer->current >= 60 && timer->current < 180
         && timer->current % 16 == 0) {
         const int32_t i = (timer->current - 60) / 16;
@@ -257,9 +241,6 @@ static void M_ReimuAFocused(BOMB *const bomb)
     Timer_TickAt(timer, GameTime_GetSpeed());
 }
 
-// Keeps two vertical and two horizontal barriers through where the player
-// started the bomb. On the odd frames the clear areas and boxes follow the
-// sprites; on the even frames the clear areas stay on the player.
 static void M_ReimuB(BOMB *const bomb)
 {
     if (Bomb_EndIfOver(bomb)) {
@@ -312,8 +293,6 @@ static void M_ReimuB(BOMB *const bomb)
     Bomb_FinishFrame(bomb);
 }
 
-// Keeps a double boundary around where the player started the bomb, and
-// slows the player. Its box acts on every call.
 static void M_ReimuBFocused(BOMB *const bomb)
 {
     BOMB_PART *const part = &bomb->parts[0];

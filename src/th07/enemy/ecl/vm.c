@@ -18,22 +18,14 @@
 #define M_HIDDEN_SPELL_CARDS 0x76
 #define M_STAGE_EXTRA 7
 
-// Runs instr, the instruction at *pc of enemy. Sets *pc to the target of
-// a jump.
 typedef ECL_STEP (*M_HANDLER)(ENEMY *enemy, ECL_INSTR *instr, int32_t *pc);
 
-// Returns the slot of the call stack at depth. A depth of -1 is the
-// running state itself, which the stack follows in memory in the
-// original; a return at depth 0 reaches it.
 static ECL_STATE *M_StackSlot(ENEMY *const enemy, const int32_t depth)
 {
     ASSERT(depth >= -1 && depth < ENEMY_STACK_DEPTH);
     return depth < 0 ? &enemy->script.state : &enemy->script.stack[depth];
 }
 
-// Saves the state to resume at next, when the enemy keeps a call stack,
-// and starts the pending interrupt. Unlike a call, an interrupt counts its
-// depth also without a call stack.
 static void M_Interrupt(ENEMY *const enemy, const int32_t next)
 {
     ECL_STATE *const state = &enemy->script.state;
@@ -64,7 +56,6 @@ static void M_Call(ENEMY *const enemy, const int32_t next, const int16_t sub)
     }
 }
 
-// Starts the periodic call when it is due. Returns whether it started.
 static bool M_StartPeriodic(ENEMY *const enemy)
 {
     if (enemy->script.periodic.sub < 0) {
@@ -124,7 +115,6 @@ static bool M_CompareFloats(const int16_t opcode, const float a, const float b)
     }
 }
 
-// Jumps to the target of instr at time.
 static ECL_STEP M_JumpAt(
     ENEMY *const enemy, const ECL_INSTR *const instr, const int32_t time,
     int32_t *const pc)
@@ -265,7 +255,6 @@ ECL_STEP EnemyEcl_Wait(
 ECL_STEP EnemyEcl_Loop(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    // The count of a constant operand lives in the instruction.
     const int32_t count = *EnemyEcl_GetIntVar(enemy, instr, 2);
     EnemyEcl_SetIntArg(enemy, instr, 2, EnemyEcl_WrapInt((int64_t)count - 1));
     if (EnemyEcl_GetIntArg(enemy, instr, 2) <= 0) {
@@ -309,8 +298,6 @@ ECL_STEP EnemyEcl_CallSub(
     return ECL_STEP_RESTART;
 }
 
-// Returns from a call or an interrupt. The depth goes down also without a
-// call stack.
 ECL_STEP EnemyEcl_Return(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -389,8 +376,6 @@ ECL_RUN EnemyEcl_RunEnemy(ENEMY *const enemy)
 restart:
     pc = state->pc;
     if (enemy->script.pending_interrupt >= 0) {
-        // The saved state resumes after the instruction due next, so a
-        // pending interrupt skips it.
         M_Interrupt(enemy, pc + 1);
         goto restart;
     }

@@ -303,7 +303,6 @@ ECL_STEP EnemyEcl_HideLaserOrigin(
 ECL_STEP EnemyEcl_TestLaser(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    // Nothing reads the result of the test.
     M_GetLaser(enemy, EnemyEcl_GetIntArg(enemy, instr, 0));
     return ECL_STEP_NEXT;
 }

@@ -62,7 +62,6 @@ static RESULT M_ReadShot(READER *const reader, SHOT *const shot)
     FAIL_IF(
         shot->option > M_OPTION_COUNT, "shot option %u is unknown",
         shot->option);
-    // Kinds 1 and 2 act as plain shots, and fire 1 as fire 0.
     shot->kind = kind < SHOT_KIND_PIERCING ? SHOT_KIND_PLAIN : (SHOT_KIND)kind;
     shot->fire = fire == 1 ? SHOT_FIRE_PLAIN : (SHOT_FIRE)fire;
     shot->move = (SHOT_MOVE)move;
@@ -78,7 +77,6 @@ static RESULT M_ReadShot(READER *const reader, SHOT *const shot)
     FAIL_IF(
         shot->fire == SHOT_FIRE_TRAIL_LASER && shot->interval > M_TRAIL_LENGTH,
         "trail of %d is too long", shot->interval);
-    // A laser move holds the option that a laser fire gives the bullet.
     FAIL_IF(
         shot->move == SHOT_MOVE_LASER
             && (shot->option == 0

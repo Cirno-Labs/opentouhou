@@ -58,7 +58,6 @@
 #define M_STRIP_ANGLE_EPSILON 0.00001f
 #define M_AIMING_CHARACTER 2
 
-// The spawn opcodes of the timelines combine three bits.
 #define M_SPAWN_DEFAULT 1
 #define M_SPAWN_MIRRORED 2
 #define M_SPAWN_RANDOM 4
@@ -72,8 +71,6 @@ static const uint8_t m_ItemDrops[M_DROP_COUNT] = {
 };
 
 static ENEMY m_Template;
-// Is returned by the spawns when every slot is in use. The update never
-// runs it, but the timelines still mark it mirrored.
 static ENEMY m_Spare;
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawLowElem;
@@ -131,8 +128,6 @@ static void M_ResetRankGrowth(ENEMY *const enemy)
     enemy->shots.rank_rows_high = 0;
 }
 
-// Resets what a callback or a death subroutine starts from: no periodic
-// call, the shooter of a new enemy, the rank growth and the call stack.
 static void M_ResetScript(ENEMY *const enemy)
 {
     enemy->script.periodic.sub = -1;
@@ -180,7 +175,6 @@ static void M_SpawnEntry(const ECL_TIMELINE_ENTRY *const entry)
     if (random) {
         pos = M_RandomPos(pos);
     }
-    // The random mirrored spawns mirror after the first frame.
     const bool mirror_first = mirrored && !random;
     ENEMY *const enemy = (bits & M_SPAWN_DEFAULT) != 0
         ? EnemyPool_Spawn(entry->arg, pos, -1, -1, -1, mirror_first)
@@ -198,8 +192,6 @@ static ENEMY *M_GetBoss(const int32_t index)
     return m_Enemies.bosses[index];
 }
 
-// Runs one entry of a timeline on its frame. Returns whether the timeline
-// waits at the entry.
 static bool M_RunEntry(const ECL_TIMELINE_ENTRY *const entry)
 {
     switch ((ECL_TIMELINE_OP)entry->opcode) {
@@ -238,9 +230,6 @@ static bool M_RunEntry(const ECL_TIMELINE_ENTRY *const entry)
     return false;
 }
 
-// Runs the entries of timeline index due on this frame and skips the ones
-// whose frame has passed. An entry that waits holds the frame count back,
-// so the entry runs again on the next frame.
 static void M_RunTimeline(const int32_t index)
 {
     const ECL_TIMELINE_ENTRY *const timeline = EnemyEcl_GetTimeline(index);
@@ -311,7 +300,6 @@ static void M_KillAll(void)
     }
 }
 
-// Returns whether a life callback started.
 static bool M_CheckLifeCallback(ENEMY *const enemy)
 {
     for (int32_t i = 0; i < ENEMY_LIFE_CALLBACK_COUNT; i++) {
@@ -331,7 +319,6 @@ static bool M_CheckLifeCallback(ENEMY *const enemy)
     return false;
 }
 
-// Returns whether the timer callback started.
 static bool M_CheckTimeCallback(ENEMY *const enemy)
 {
     if (enemy->flags.boss && enemy->boss_index == 0) {
@@ -360,15 +347,11 @@ static bool M_CheckTimeCallback(ENEMY *const enemy)
     if (!enemy->flags.keep_spell_card) {
         m_Enemies.spell_card.bonus = 0;
         m_Enemies.spell_card.capturable = false;
-        // Counts up rather than setting ENEMY_SPELL_TIMED_OUT, so a second
-        // timeout in one spell card goes past it.
         if (m_Enemies.spell_card.state != ENEMY_SPELL_NONE) {
             m_Enemies.spell_card.state =
                 (ENEMY_SPELL)(m_Enemies.spell_card.state + 1);
         }
         BulletPool_ClearAllAndKeptLasers();
-        // Takes a quarter of the cherry, less its last digit, from the
-        // value with its offset.
         const int32_t cherry =
             g_Session->cherry.value - g_Session->cherry.offset;
         int32_t lost = X87_Ftol((float)cherry * 0.25f);
@@ -414,8 +397,6 @@ static void M_CheckContacts(ENEMY *const enemy)
     }
 }
 
-// Returns the cherry points that damage hurt scores: by the stage, more on
-// a boss while unfocused.
 static int32_t M_CherryPoints(const ENEMY *const enemy, const int32_t hurt)
 {
     const int32_t stage = g_Session->run.stage;
@@ -434,8 +415,6 @@ static int32_t M_CherryPoints(const ENEMY *const enemy, const int32_t hurt)
     return points;
 }
 
-// Cuts the damage of shot index 0 on stages 4 to 6 for enemies that are
-// not bosses.
 static int32_t M_CutShotDamage(const ENEMY *const enemy, int32_t hurt)
 {
     const int32_t stage = g_Session->run.stage;
@@ -448,9 +427,6 @@ static int32_t M_CutShotDamage(const ENEMY *const enemy, int32_t hurt)
     return hurt;
 }
 
-// Divides the damage of a frame during a spell card: a shot deals a
-// seventh, a bomb its damage / 2.5 once the player bombed during it and
-// nothing before. Damage that the division takes to 0 deals 1.
 static int32_t M_SpellCardDamage(const int32_t hurt, const bool by_bomb)
 {
     if (!by_bomb) {
@@ -473,7 +449,6 @@ static void M_ApplyDamage(ENEMY *const enemy, int32_t hurt, const bool by_bomb)
     if ((enemy->flags.boss || !g_Player->move.focused) && !Player_IsBombing()) {
         int32_t points = M_CherryPoints(enemy, hurt);
         if (g_Session->run.shot_index == 0) {
-            // Odd frames take 20 and 30 points down to 10 and 20.
             if ((points == 20 || points == 30)
                 && (enemy->callbacks.timer.current & 1) != 0) {
                 points -= 10;
@@ -512,9 +487,6 @@ static bool M_InAimWindow(const VEC3 pos)
     return angle >= M_AIM_MIN && angle <= M_AIM_MAX;
 }
 
-// Sets the homing and aim targets of the player: a boss nearer the player
-// in x than the target, else the lowest enemy. Character 2 aims only at
-// enemies 60 to 120 degrees above the player.
 static void M_UpdateTargets(const ENEMY *const enemy)
 {
     const VEC3 pos = enemy->move.pos;
@@ -548,9 +520,6 @@ static void M_UpdateTargets(const ENEMY *const enemy)
     }
 }
 
-// Applies the contact with the player and the damage of the shots and the
-// bomb, and sets the targets. Returns whether the enemy took damage, and
-// sets *by_bomb to whether the bomb hit it.
 static bool M_TakeDamage(ENEMY *const enemy, bool *const by_bomb)
 {
     if (enemy->flags.shootable && enemy->flags.contact_damage) {
@@ -564,7 +533,6 @@ static bool M_TakeDamage(ENEMY *const enemy, bool *const by_bomb)
     int32_t hurt =
         Player_CalcDamage(enemy->move.pos, enemy->hitbox_size, by_bomb);
     if (enemy->extra_hitbox_size.x > 0.0f) {
-        // The second test sets *by_bomb again.
         const int32_t extra = Player_CalcDamage(
             enemy->move.pos, enemy->extra_hitbox_size, by_bomb);
         if (!*by_bomb) {
@@ -618,7 +586,6 @@ static void M_Die(ENEMY *const enemy, const int32_t slot, const bool by_bomb)
         enemy->flags.death = ENEMY_DEATH_REMOVE;
         Gui_HideBoss();
         Replay_MarkEvent(REPLAY_EVENT_ENEMY_GONE);
-        // Spawns the effect three times here, and once more below.
         if (enemy->death.effect >= 0) {
             for (int32_t i = 0; i < 3; i++) {
                 M_SpawnDeathEffect(enemy);
@@ -733,8 +700,6 @@ static bool M_IsInPlayArea(const ENEMY *const enemy, const VEC3 pos)
     return Playfield_IsInArea(pos.x, pos.y, sprite->width, sprite->height);
 }
 
-// Returns whether the enemy left the play area after it came on screen:
-// with a trail, only once the end of the trail left it too.
 static bool M_HasLeft(const ENEMY *const enemy)
 {
     if (!enemy->flags.on_screen || enemy->flags.stays_off_screen
@@ -762,8 +727,6 @@ static void M_MoveTrail(ENEMY *const enemy)
     };
 }
 
-// Runs the script and moves the enemy until no callback starts. Returns
-// false once the enemy is gone.
 static bool M_RunScript(ENEMY *const enemy)
 {
     do {
@@ -817,10 +780,8 @@ static void M_StepSprites(ENEMY *const enemy)
     }
 }
 
-// Updates enemy in slot. *hit carries over from the enemy before.
 static void M_UpdateEnemy(ENEMY *const enemy, const int32_t slot, bool *hit)
 {
-    // A halted enemy flashes by the hit of the enemy updated before it.
     if (enemy->flags.halted_by_bomb
         && (Player_IsBombing() || g_Player->state.value != PLAYER_ALIVE)) {
         Timer_SubAt(&enemy->callbacks.timer, 1, GameTime_GetSpeed());
@@ -884,8 +845,6 @@ static CHAIN_STATUS M_Update(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Returns the lower of angles a and b plus the fraction t of the shorter of
-// their direct and wrapped distances.
 static float M_LerpAngle(float a, const float b, const float t)
 {
     float diff;
@@ -940,7 +899,6 @@ static uint8_t M_FadeAlpha(
     return (uint8_t)(alpha - alpha * box / enemy->trail.count);
 }
 
-// Draws copies of the main sprite on every step-th box of the trail.
 static void M_DrawTrailCopies(
     ENEMY *const enemy, const VEC2 scale, const uint32_t color, ANM_DRAW draw)
 {
@@ -967,8 +925,6 @@ static void M_DrawTrailCopies(
     }
 }
 
-// Writes the pair of strip vertices of trail box index across the trail
-// at angle, half the sprite's height (by scale_y) to each side.
 static void M_WriteStripPair(
     const ENEMY *const enemy, ANM_STRIP_VERTEX *const out, const int32_t index,
     const float angle, const float scale_y, const uint32_t color, const float u)
@@ -990,7 +946,6 @@ static void M_WriteStripPair(
             | (uint32_t)M_FadeAlpha(enemy, color, index) << 24;
     }
     const VEC3 pos = enemy->trail.boxes[index].pos;
-    // The play area's corner is fixed at 32, 16, whatever the shake does.
     out[0] = (ANM_STRIP_VERTEX) {
         {
             cosine * width - sine * height + 32.0f + pos.x,
@@ -1011,8 +966,6 @@ static void M_WriteStripPair(
     };
 }
 
-// Draws the trail as one strip through every step-th box up to the first
-// box off the trail.
 static void M_DrawTrailStrip(
     ENEMY *const enemy, const VEC2 scale, const uint32_t color, ANM_DRAW draw)
 {
@@ -1044,7 +997,6 @@ static void M_DrawTrailStrip(
             : M_LerpAngle(boxes[i - 1].angle, boxes[i].angle, 0.5f);
         if ((enemy->trail.flags & ENEMY_TRAIL_NARROW) != 0 && i > 0
             && i + step < count) {
-            // Compares with the box at step, not the one after this box.
             const float next =
                 M_LerpAngle(boxes[i + step - 1].angle, boxes[step].angle, 0.5f);
             if (fabsf(last_angle - angle) < M_STRIP_ANGLE_EPSILON
@@ -1191,9 +1143,6 @@ static ENEMY *M_FreeSlot(void)
     return nullptr;
 }
 
-// Starts sub on a free slot from the template, with vars when not null,
-// and runs its first frame. Returns the enemy, or nullptr when the script
-// ended in that frame.
 static ENEMY *M_Spawn(
     ENEMY *const enemy, const int32_t sub, const VEC3 pos, const int32_t life,
     const int32_t item, const ECL_VARS *const vars)
@@ -1304,7 +1253,6 @@ void Enemy_FadeOutOrbits(ENEMY *const enemy)
     enemy->orbits.count = 0;
 }
 
-// Drops a homing ITEM_STAR at pos and pops *bonus, then grows it.
 static int32_t M_PopBonus(
     const VEC3 pos, int32_t *const bonus, const int32_t max_bonus)
 {
@@ -1321,7 +1269,6 @@ static int32_t M_PopBonus(
 int32_t EnemyPool_ClearForBonus(const int32_t max_bonus, const int32_t start)
 {
     int32_t total = start;
-    // Starts at 2000 even when max_bonus is lower.
     int32_t bonus = M_CLEAR_BONUS_START;
     for (int32_t i = 0; i < ENEMY_COUNT; i++) {
         ENEMY *const enemy = &m_Enemies.enemies[i];

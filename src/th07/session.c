@@ -20,7 +20,6 @@ static const struct {
     { 16, 10, 32 }, { 16, 15, 16 }, { 16, 15, 16 },
 };
 
-// By difficulty, from Easy to Phantasm, then by stage in a practice.
 static const int32_t m_CherryMaxes[] = {
     200000, 200000, 250000, 300000, 400000, 400000,
 };
