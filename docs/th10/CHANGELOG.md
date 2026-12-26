@@ -1,6 +1,6 @@
 # th10 changelog
 
-## Unreleased
+## 1.0.0 (2026-12-26)
 
 - Added th10, compatible with original-format replays.
 - Added native packages for Windows, Linux and macOS.
