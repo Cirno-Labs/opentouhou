@@ -539,6 +539,53 @@ TEST(gdi_raster_uses_quantized_glyph_coverage)
     M_Shutdown();
 }
 
+// Renders text with GDI's raster and the given lead.
+static IMAGE M_RenderLead(
+    FONT *const font, const char *const text, const int32_t lead)
+{
+    TEXT_STYLE style = Text_GetDefaultStyle();
+    style.gdi_raster = true;
+    style.lead = lead;
+    IMAGE image;
+    CHECK(IS_OK(Text_Render(font, text, &style, &g_HeapAllocator, &image)));
+    return image;
+}
+
+TEST(gdi_lead_keeps_the_ink_left_of_the_pen)
+{
+    M_Init();
+    size_t size;
+    uint8_t *const data = TestFonts_Read(TEST_FONT_UI_GOTHIC, &size);
+    CHECK(IS_OK(FontRegistry_Add("font with a j", data, size)));
+    Mem_Free(data);
+    FONT *font = nullptr;
+    CHECK(IS_OK(FontRegistry_Open("IPAPGothic", 48, &font)));
+    // IPAPGothic's j reaches left of its pen.
+    const int32_t lead = 4;
+    IMAGE clipped = M_RenderLead(font, "j", 0);
+    IMAGE kept = M_RenderLead(font, "j", lead);
+    CHECK_EQ_INT(kept.width, clipped.width + lead);
+    CHECK_EQ_INT(kept.height, clipped.height);
+    int32_t before = 0;
+    for (int32_t row = 0; row < kept.height; row++) {
+        for (int32_t column = 0; column < kept.width; column++) {
+            const size_t at = (size_t)row * (size_t)kept.width + column;
+            const uint8_t alpha = kept.pixels[at * 4 + 3];
+            if (column < lead) {
+                before += alpha != 0;
+                continue;
+            }
+            const size_t from = (size_t)row * (size_t)clipped.width + column;
+            CHECK_EQ_INT(alpha, clipped.pixels[(from - lead) * 4 + 3]);
+        }
+    }
+    CHECK(before > 0);
+    Image_Free(&kept);
+    Image_Free(&clipped);
+    Font_Close(font);
+    M_Shutdown();
+}
+
 // Gives the first and last rows with ink in image and the leftmost inked
 // column of each.
 static void M_FindInkRows(

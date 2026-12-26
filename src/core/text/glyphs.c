@@ -269,11 +269,12 @@ RESULT TextGlyphs_Measure(
 
 RESULT TextGlyphs_Render(
     const FONT *const font, const char *const text, const size_t size,
-    const bool gdi, SDL_Surface **const out)
+    const bool gdi, SDL_Surface **const out, int32_t *const left)
 {
     *out = nullptr;
+    *left = 0;
     if (gdi && TextRaster_IsSimple(font, text, size)) {
-        return TextRaster_RenderSimple(font, text, size, out);
+        return TextRaster_RenderSimple(font, text, size, out, left);
     }
     if (!gdi && !M_NeedsAdjustment(font)) {
         SDL_Surface *const rendered = TTF_RenderText_Blended(
