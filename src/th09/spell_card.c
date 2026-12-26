@@ -25,12 +25,10 @@
 #define M_HOLD_FRAMES 30
 #define M_ATTACK_FRAMES 0xc0
 #define M_ITEM_GAUGE_COST 500
-// front.anm's, by side for the banner.
 #define M_BANNER_SCRIPT (GUI_FRONT_SPRITE + 0x12)
 #define M_FIRST_LEVEL_SCRIPT (GUI_FRONT_SPRITE + 0x1e)
 #define M_DIGIT_SPRITE (GUI_FRONT_SPRITE + 0x19)
 #define M_KIND_SPRITE (GUI_FRONT_SPRITE + 0x15)
-// text.anm's, numbered from 0x700, by side.
 #define M_NAME_SPRITE 0x704
 #define M_NAME_COLOR 0xfffffe
 #define M_NAME_DROP 10.0f // below the banner
@@ -45,7 +43,6 @@ static M_ELEMS m_Elems[SIDE_SHARED];
 
 const SPELL_CARD *const g_SpellCards = m_Cards;
 
-// By SPELL_CARD_LEVEL: the life and the score of the enemy that starts it.
 static const struct {
     int32_t life;
     int32_t score;
@@ -65,7 +62,6 @@ static SIDE_ID M_Side(const SPELL_CARD *const card)
     return (SIDE_ID)(card - m_Cards);
 }
 
-// Starts the banner with the name of the last attack started.
 static void M_ShowBanner(SPELL_CARD *const card)
 {
     const SIDE_ID side = M_Side(card);
@@ -91,7 +87,6 @@ static void M_ShowBanner(SPELL_CARD *const card)
     Mem_Free(name);
 }
 
-// Spawns the enemy of the attack in slot, which the character ECL places.
 static void M_StartSlot(
     SPELL_CARD *const card, SPELL_CARD_SLOT *const slot,
     const SPELL_CARD_LEVEL level)
@@ -173,8 +168,6 @@ static CHAIN_STATUS M_Draw(void *const arg)
     ANM_VM *const banner = &card->banner;
     if (banner->visible) {
         M_DrawPlaced(banner, side, &draw);
-        // The name takes the banner's look, as the original copies its
-        // flags.
         ANM_VM *const name = &card->banner_name;
         name->pos = banner->pos;
         name->pos.y += M_NAME_DROP;

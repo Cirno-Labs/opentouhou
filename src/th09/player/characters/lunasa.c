@@ -6,12 +6,6 @@
 #include "core/math/common.h"
 #include "stg/random.h"
 
-// Lunasa's part of the player (pl15): a focus cross of two bands, up and
-// down and across the play area, and an extra attack that fires at the
-// player.
-
-// Returns whether pos is within the focus effect's radius across or up or
-// down.
 static bool M_IsNear(const SIDE_ID side, const VEC3 pos)
 {
     const PLAYER *const player = &g_Players[side];
@@ -27,7 +21,6 @@ typedef struct {
     EX_ATTACK_FLIGHT flight;
 } M_VIOLIN;
 
-// Type 26: lands at random on the lower half of the other side.
 static bool M_InitViolin(EX_ATTACK *const attack)
 {
     M_VIOLIN *const violin = ExAttack_Alloc(attack, 1, sizeof(*violin));
@@ -42,8 +35,6 @@ static bool M_InitViolin(EX_ATTACK *const attack)
     return true;
 }
 
-// Flies in for 90 frames, waits 20, then fires a speeding ring of one at
-// the player every 3 frames until it has been there 50 frames.
 static bool M_UpdateViolin(EX_ATTACK *const attack)
 {
     M_VIOLIN *const violin = attack->data;

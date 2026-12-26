@@ -28,8 +28,6 @@ static ENEMY_TIMELINE m_Timelines[SIDE_SHARED];
 
 const ENEMY_TIMELINE *const g_EnemyTimelines = m_Timelines;
 
-// Holds the shared order: a timeline in the low seven bits, and whether
-// it runs mirrored.
 static uint8_t m_Order[ENEMY_TIMELINE_ORDER_COUNT];
 
 static bool M_IsSpawn(const int16_t opcode)
@@ -57,8 +55,6 @@ static bool M_HasItems(const int16_t opcode)
         || opcode == ENEMY_TIMELINE_SPAWN_ITEMS_MIRRORED;
 }
 
-// Fills the arguments of entry from the words of the file, in the layout
-// of its opcode.
 static void M_ReadEntryArgs(
     READER *const args, ENEMY_TIMELINE_ENTRY *const entry)
 {
@@ -95,9 +91,6 @@ static void M_ReadEntryArgs(
     entry->args.spawn.score = Reader_ReadI32(args);
 }
 
-// Reads the entry at the position into entry, and moves to the next one.
-// An entry holds only the argument bytes that its size gives it; the others
-// are zero. The terminator needs only its time.
 static RESULT M_ReadEntry(
     READER *const reader, ENEMY_TIMELINE_ENTRY *const entry,
     const int16_t sub_count)
@@ -175,7 +168,6 @@ static RESULT M_Parse(READER *const reader, ENEMY_TIMELINE *const timeline)
     return OK;
 }
 
-// Starts the timeline that the next entry of the order names.
 static void M_StartNext(ENEMY_TIMELINE *const timeline)
 {
     const uint8_t order = m_Order[timeline->order_index++];
@@ -201,7 +193,6 @@ RESULT EnemyTimeline_Load(const SIDE_ID side)
     if (side == SIDE_P1) {
         EnemyTimeline_Shuffle();
     }
-    // The first timeline takes no mirror from the order.
     timeline->entries =
         timeline->timelines[m_Order[timeline->order_index++] & M_ORDER_INDEX];
     Timer_Set(&timeline->delay, M_DELAY);
@@ -235,8 +226,6 @@ void EnemyTimeline_Reset(const SIDE_ID side)
     if (side == SIDE_P1) {
         EnemyTimeline_Shuffle();
     }
-    // A round starts the order's first timeline with the mirror the last
-    // one left.
     timeline->order_index = 0;
     timeline->entries = timeline->timelines[m_Order[0] & M_ORDER_INDEX];
     timeline->index = 0;
@@ -263,7 +252,6 @@ static void M_Spawn(
     }
 }
 
-// Waits for signal, and takes every copy of it. Returns whether it waits.
 static bool M_WaitSignal(ENEMY_TIMELINE *const timeline, const int32_t signal)
 {
     int32_t count = 0;
@@ -276,8 +264,6 @@ static bool M_WaitSignal(ENEMY_TIMELINE *const timeline, const int32_t signal)
     return count == 0;
 }
 
-// Runs one entry of side's timeline on its frame. Returns whether the
-// timeline waits at the entry.
 static bool M_RunEntry(
     const SIDE_ID side, ENEMY_TIMELINE *const timeline,
     const ENEMY_TIMELINE_ENTRY *const entry)
@@ -286,7 +272,6 @@ static bool M_RunEntry(
     const int32_t arg = entry->args.other.arg;
     switch ((ENEMY_TIMELINE_OP)entry->opcode) {
     case ENEMY_TIMELINE_OPEN_CONTINUE:
-        // session: mark the continue menu as open.
         return false;
     case ENEMY_TIMELINE_SPAWN:
     case ENEMY_TIMELINE_SPAWN_ALSO:
@@ -335,8 +320,6 @@ static bool M_RunEntry(
     return false;
 }
 
-// Runs the entries due on this frame and skips the ones whose frame has
-// passed. Clears entries once the timeline ends.
 static void M_Run(const SIDE_ID side, ENEMY_TIMELINE *const timeline)
 {
     if (Gui_IsMsgRunning()) {
@@ -366,7 +349,6 @@ static void M_Run(const SIDE_ID side, ENEMY_TIMELINE *const timeline)
         }
         timeline->index++;
     }
-    // session: timeline_speed stays 1, so the timelines tick as frames.
     Timer_AddAt(time, 1, GameTime_GetSpeed());
 }
 

@@ -16,10 +16,8 @@
 #include <stdio.h>
 #include <string.h>
 
-// Retail's GDI surface, which all text is drawn on first.
 #define M_SURFACE_WIDTH 1024
 #define M_SURFACE_HEIGHT 64
-// The bits of each color channel of the surface's A1R5G5B5.
 #define M_SURFACE_BITS 5
 
 static FONT *m_Font;
@@ -46,8 +44,6 @@ static uint8_t M_Expand5(const int32_t value)
     return (uint8_t)((value << 3) | (value >> 2));
 }
 
-// Keeps only the text of the first count pixels in memory order, and clears
-// the rest. With light set, darkens the text along a gradient.
 static void M_Shade(IMAGE *const surface, const int32_t count, const bool light)
 {
     const int32_t total = count * 2;
@@ -122,7 +118,6 @@ static RESULT M_RenderTextToTextureIndex(
     }
     font_height = font_height > 0 ? font_height : 15;
     dest_height = dest_height > 0 ? dest_height : 15;
-    // Draws text 8 pixels high or less unscaled, 8 by 8.
     const bool large = font_height > 8;
     const int32_t font = large ? X87_Ftol((float)font_height * scale_x) : 8;
     const int32_t dest = large ? X87_Ftol((float)dest_height * scale_y) : 8;
@@ -174,8 +169,7 @@ static RESULT M_RenderTextToTextureIndex(
             M_SURFACE_BITS);
     }
     Image_Free(&glyphs);
-    // Retail shades a span of the surface's memory, not a rectangle: as
-    // wide as the text for large text, and the whole surface for small.
+    // Retail shades a span of the surface's memory, not a rectangle.
     const int32_t span_width = large ? width * 2 : M_SURFACE_WIDTH;
     const int64_t span = (int64_t)span_width * (font * 2 + 6);
     M_Shade(
@@ -184,7 +178,6 @@ static RESULT M_RenderTextToTextureIndex(
             ? (int32_t)span
             : M_SURFACE_WIDTH * M_SURFACE_HEIGHT,
         shadow == UINT32_MAX);
-    // Large text takes two more pixels each way.
     const int32_t margin = large ? 2 : 0;
     const int32_t source_width = width * 2 + margin < M_SURFACE_WIDTH
         ? width * 2 + margin

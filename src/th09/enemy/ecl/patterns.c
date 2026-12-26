@@ -8,8 +8,6 @@
 #include "core/math/common.h"
 #include "core/math/x87.h"
 
-// Starts extra attack kind at pos on the enemy's side, sent by the other
-// side.
 static void M_SendExAttack(
     const SIDE_ID side, const int32_t kind, const VEC3 pos)
 {
@@ -46,8 +44,6 @@ static void M_SendExAttack10(ENEMY *const enemy, const ECL_INSTR *const instr)
     M_SendExAttack(enemy->side, 10, pos);
 }
 
-// Starts a stream of kind at the script's second floats, heading at its
-// first float.
 static void M_SendStream(const ENEMY *const enemy, const int32_t kind)
 {
     const ECL_VARS *const vars = &enemy->script.current->vars;
@@ -66,8 +62,6 @@ static void M_SendExAttack12(ENEMY *const enemy, const ECL_INSTR *const instr)
     M_SendStream(enemy, 12);
 }
 
-// Starts three of type 22, each landing 64 from pos at 72, 90 and 108
-// degrees and falling at that angle.
 static void M_SendExAttack22(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
     static const float angles[3] = {
@@ -95,7 +89,6 @@ static void M_SendExAttack24(ENEMY *const enemy, const ECL_INSTR *const instr)
     M_SendExAttack(enemy->side, 24, enemy->move.pos);
 }
 
-// Freezes both sides while word 1, never a variable, is set.
 static void M_SetFrozen(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
     const bool frozen = instr->args[1].i != 0;
@@ -106,8 +99,6 @@ static void M_SetFrozen(ENEMY *const enemy, const ECL_INSTR *const instr)
     }
 }
 
-// Scatters the bullets of both sides, to speed up again by the script's
-// first float.
 static void M_ScatterBullets(
     ENEMY *const enemy, [[maybe_unused]] const ECL_INSTR *const instr)
 {

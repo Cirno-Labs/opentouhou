@@ -20,13 +20,11 @@
 #define M_INTERRUPT_COUNT 0x20
 #define M_LIFE_CALLBACK_COUNT 4
 
-// Holds the subroutines of one file.
 typedef struct {
     ECL_SUB *subs;
     int32_t count;
 } M_FILE;
 
-// Holds the number of argument words that each opcode reads.
 static const uint8_t m_WordsRead[ECL_OP_COUNT] = {
     [2] = 1,   [4] = 2,    [5] = 3,    [6] = 2,   [7] = 2,   [8] = 2,
     [9] = 2,   [10] = 2,   [11] = 2,   [12] = 2,  [13] = 2,  [14] = 2,
@@ -56,7 +54,6 @@ static const uint8_t m_WordsRead[ECL_OP_COUNT] = {
     [183] = 1, [185] = 1,  [187] = 1,
 };
 
-// Marks the opcodes of ECL_OPS.
 static const bool m_IsOp[ECL_OP_COUNT] = {
 #define M_ENTRY(name, value, handler) [value] = true,
     ECL_OPS(M_ENTRY)
@@ -72,7 +69,6 @@ static bool M_IsJump(const int16_t opcode)
             && opcode <= ECL_OP_JUMP_GREATER_EQUAL_FLOAT);
 }
 
-// Returns the word that holds the byte offset of a jump.
 static int32_t M_JumpWord(const int16_t opcode)
 {
     return opcode <= ECL_OP_LOOP ? 1 : 3;
@@ -88,8 +84,6 @@ static void M_FreeFile(M_FILE *const file)
     file->count = 0;
 }
 
-// Reads the instruction at the position into instr, and moves to the next
-// one.
 static RESULT M_ReadInstr(READER *const reader, ECL_INSTR *const instr)
 {
     const size_t start = Reader_Tell(reader);
@@ -127,8 +121,6 @@ static RESULT M_ReadInstr(READER *const reader, ECL_INSTR *const instr)
     return OK;
 }
 
-// Parses the subroutine at offset up to its end, and turns the byte
-// offset of each jump into an instruction index.
 static RESULT M_ParseSub(
     READER *const reader, const size_t offset, ECL_SUB *const sub)
 {
@@ -176,8 +168,6 @@ static bool M_IsConstant(const ECL_INSTR *const instr, const int32_t index)
     return (instr->param_mask & (1u << index)) == 0;
 }
 
-// Returns whether word index of instr is a constant that names no
-// subroutine of file. A negative constant, which names none, passes.
 static bool M_NamesNoSub(
     const SIDE_ID side, const ECL_FILE file, const ECL_INSTR *const instr,
     const int32_t index)
@@ -187,7 +177,6 @@ static bool M_NamesNoSub(
         && !EnemyEcl_IsSub(side, file, value);
 }
 
-// Returns whether word index of instr is a constant outside 0 to count - 1.
 static bool M_IsOutside(
     const ECL_INSTR *const instr, const int32_t index, const int32_t count)
 {
@@ -195,9 +184,6 @@ static bool M_IsOutside(
     return M_IsConstant(instr, index) && (value < 0 || value >= count);
 }
 
-// Checks what instr of file names. Threads, interrupts and the death
-// subroutine start in enemy.ecl and the spawns in the character's file,
-// whichever file names them.
 static RESULT M_CheckInstr(
     const SIDE_ID side, const ECL_FILE file, const ECL_INSTR *const instr)
 {
@@ -249,7 +235,6 @@ static RESULT M_CheckInstr(
             arg0);
         break;
     case ECL_OP_SET_FRAME_FUNC:
-        // A negative function clears the frame function.
         FAIL_IF(
             M_IsConstant(instr, 0) && arg0 >= ECL_FUNC_COUNT,
             "it names function %d", arg0);

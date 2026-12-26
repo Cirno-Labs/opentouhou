@@ -74,7 +74,6 @@ const char *const g_EndingPaths[ENDING_COUNT] = {
 
 static M_ENDING m_Ending;
 
-// Returns the number of bytes before the first NUL, at most size.
 static size_t M_Length(const uint8_t *const bytes, const size_t size)
 {
     size_t length = 0;
@@ -168,7 +167,6 @@ static RESULT M_Load(M_ENDING *const ending, const char *const path)
     return OK;
 }
 
-// Reads a number as atoi does, then moves past it and the NULs after it.
 static int32_t M_ReadInt(M_ENDING *const ending)
 {
     size_t at = ending->cursor;
@@ -196,7 +194,6 @@ static int32_t M_ReadInt(M_ENDING *const ending)
     return (int32_t)(negative ? -value : value);
 }
 
-// Copies the NUL-ended path at offset into out.
 static void M_ReadPath(
     const M_ENDING *const ending, const size_t offset, char out[M_PATH_SIZE])
 {
@@ -231,8 +228,6 @@ static bool M_SkipPressed(const M_ENDING *const ending)
         || (ending->can_skip && M_SkipHeld());
 }
 
-// Zeroes the script numbers, as the original's "@R" does; the scripts run
-// on.
 static void M_ClearScripts(M_ENDING *const ending)
 {
     for (int32_t i = 0; i < M_SPRITE_COUNT; i++) {
@@ -240,8 +235,6 @@ static void M_ClearScripts(M_ENDING *const ending)
     }
 }
 
-// Steps the fade. Fades in clear themselves when they end; fades out keep
-// their last color.
 static void M_StepFade(M_ENDING *const ending)
 {
     const bool done = ending->fade_timer >= ending->fade_duration;
@@ -278,8 +271,6 @@ static void M_StepFade(M_ENDING *const ending)
     }
 }
 
-// Starts a fade over half the frames that the script gives, and takes its
-// first step.
 static void M_StartFade(M_ENDING *const ending, const M_FADE type)
 {
     ending->cursor++;
@@ -289,8 +280,6 @@ static void M_StartFade(M_ENDING *const ending, const M_FADE type)
     M_StepFade(ending);
 }
 
-// Shows the whole text line at start on sprites[ending->line], as the
-// original's RenderText + SetPendingInterrupt(1) pair does.
 static void M_ShowLine(M_ENDING *const ending, const size_t start)
 {
     if (ending->line < 0 || ending->line >= M_SPRITE_COUNT) {
@@ -305,10 +294,6 @@ static void M_ShowLine(M_ENDING *const ending, const size_t start)
     vm->pending_interrupt = 1;
 }
 
-// Loads the staff sprites and the script at path, then zeroes the script
-// numbers, as the original's "@F" goes on into "@R". The command's line
-// skip then skips the loaded script's first line. Returns false when the
-// script fails to load.
 static bool M_LoadStaff(M_ENDING *const ending, const char *const path)
 {
     Anm_Free(ANM_SLOT_STAFF);
@@ -321,16 +306,12 @@ static bool M_LoadStaff(M_ENDING *const ending, const char *const path)
     return true;
 }
 
-// Stops the music and plays the piece with id, as the original's "@m"
-// does with the byte after the letter.
 static void M_PlayMusic(const int32_t id)
 {
     Sound_StopMusic();
     Menu_PlayMusic(id);
 }
 
-// Runs the command after an '@'. Returns false when the script ends, and
-// sets *wait when the script waits.
 static bool M_RunCommand(M_ENDING *const ending, bool *const wait)
 {
     char path[M_PATH_SIZE];
@@ -427,9 +408,6 @@ static bool M_RunCommand(M_ENDING *const ending, bool *const wait)
     return true;
 }
 
-// Ends the text line: shows it, then starts the wait after it. Without the
-// OK button held, the minimum of the wait is the fast delay, where th07's
-// is the delay.
 static void M_EndLine(
     M_ENDING *const ending, const size_t start, const bool had_text)
 {
@@ -448,8 +426,6 @@ static void M_EndLine(
     ending->line++;
 }
 
-// Runs the script until it waits, as the original's RunScript does. The
-// fade steps first, on every run.
 static M_STEP M_RunScript(M_ENDING *const ending)
 {
     M_StepFade(ending);
@@ -554,8 +530,6 @@ static void M_Draw(void)
     }
 }
 
-// Returns how many of the characters from CHARACTER_REIMU to last have a
-// story clear.
 static int32_t M_CountCleared(const int32_t last)
 {
     int32_t count = 0;
@@ -567,7 +541,6 @@ static int32_t M_CountCleared(const int32_t last)
     return count;
 }
 
-// Opens character in the story once a story met it as an opponent.
 static void M_OpenStoryIfMet(const int32_t character)
 {
     if (Progress_GetClears(character, PLAY_STATS_MATCHES_MET) != 0) {
@@ -575,8 +548,6 @@ static void M_OpenStoryIfMet(const int32_t character)
     }
 }
 
-// Opens the characters that the story clears earn, as the original's
-// ending does.
 static void M_OpenCharacters(void)
 {
     if (M_CountCleared(CHARACTER_REISEN) >= 2) {
@@ -610,8 +581,6 @@ static void M_OpenCharacters(void)
     }
 }
 
-// Counts P1's clear in the story and the Extra story, then opens what the
-// clears earn.
 static void M_Record(void)
 {
     const SESSION_MODE mode = g_Session->run.mode;
@@ -628,7 +597,6 @@ static RESULT M_Begin(const SCENE from)
     Ending_FreeScript(&ending->script);
     memset(ending, 0, sizeof(*ending));
     ending->line_delay = 8;
-    // ascii: hides the frame rate until the ending ends.
     for (int32_t i = 0; i < M_SHOWN_SPRITES; i++) {
         ANM_VM *const vm = &ending->sprites[i];
         Anm_StartScriptAtOrigin(vm, M_FIRST_TEXT_SCRIPT + i);

@@ -7,22 +7,14 @@
 #include "core/math/x87.h"
 #include "stg/angle.h"
 
-// Sakuya's part of the player (pl02): a laser that trails damage down the
-// play area, knives that stand still and turn to the orb target, the focus
-// arc, and extra attacks that throw knives across both play areas.
-
 #define M_LASER_FRAMES 30
 #define M_LASER_TRAIL 15 // its damage boxes, at every other point
 #define M_TRAIL_END -999.0f
 #define M_AIM_FRAME 30
 #define M_LEFT_OF_PLAY_AREA -144.0f
 
-// The frames left of each side's laser, which every laser bullet of the
-// side counts down.
 static int32_t m_LaserFrames[SIDE_SHARED];
 
-// Fires the laser on the shot's frame for 30 frames, keeping its x offset
-// in velocity.z, with an empty trail.
 static bool M_FireLaser(
     const SIDE_ID side, PLAYER_BULLET *const bullet, const int32_t frame,
     const SHOT *const shot)
@@ -42,9 +34,6 @@ static bool M_FireLaser(
     return true;
 }
 
-// Keeps the laser on the player, reaching to the top, with its trail
-// falling behind it and a 4 by 448 SPELL box at every other trail point
-// while the side's laser runs. Returns whether it ended.
 static bool M_UpdateLaser(const SIDE_ID side, PLAYER_BULLET *const bullet)
 {
     if (m_LaserFrames[side] <= 0) {
@@ -73,8 +62,6 @@ static bool M_UpdateLaser(const SIDE_ID side, PLAYER_BULLET *const bullet)
     return false;
 }
 
-// Draws the laser's sprite at each point of its trail, twice trail_length
-// of them up to the end, fading out along it.
 static void M_DrawLaser(const SIDE_ID side, PLAYER_BULLET *const bullet)
 {
     const ANM_DRAW draw = Playfield_GetDraw(side);
@@ -95,7 +82,6 @@ static void M_DrawLaser(const SIDE_ID side, PLAYER_BULLET *const bullet)
     bullet->vm.color = color;
 }
 
-// Fires a knife on the shot's frame, standing still at the shot's angle.
 static bool M_FireKnife(
     const SIDE_ID side, PLAYER_BULLET *const bullet, const int32_t frame,
     const SHOT *const shot)
@@ -110,8 +96,6 @@ static bool M_FireKnife(
     return true;
 }
 
-// On frame 30, sends a flying knife at the orb target turned by its angle,
-// or straight up while the target is left of the play area.
 static bool M_UpdateKnife(const SIDE_ID side, PLAYER_BULLET *const bullet)
 {
     if (bullet->state != PLAYER_BULLET_FLYING
@@ -142,8 +126,6 @@ typedef struct {
     VEC3 trail[32]; // where it was, newest first
 } M_KNIVES;
 
-// Moves the trail on by attack's pos and sets the four trailing sprites on
-// its points 6, 12, 18 and 24.
 static void M_DragTrail(EX_ATTACK *const attack, M_KNIVES *const knives)
 {
     for (int32_t i = 31; i > 0; i--) {
@@ -173,8 +155,6 @@ static void M_StartKnives(
     }
 }
 
-// Type 3: five sprites that fly across the screen at the other player at
-// 3.5, with a type 4 that follows them on the other side.
 static bool M_InitKnives(EX_ATTACK *const attack)
 {
     M_KNIVES *const knives = ExAttack_Alloc(attack, 5, sizeof(*knives));
@@ -193,9 +173,6 @@ static bool M_InitKnives(EX_ATTACK *const attack)
     return true;
 }
 
-// From frame 30 flies on until the end of its trail leaves the screen, or
-// until a clearing area of the other side takes it, its trail's point 12
-// or its point 24.
 static bool M_UpdateKnives(EX_ATTACK *const attack)
 {
     M_KNIVES *const knives = attack->data;
@@ -226,7 +203,6 @@ static bool M_UpdateKnives(EX_ATTACK *const attack)
     return true;
 }
 
-// Type 4: type 3's twin on the other side, from the same screen position.
 static bool M_InitShadowKnives(EX_ATTACK *const attack)
 {
     M_KNIVES *const knives = ExAttack_Alloc(attack, 5, sizeof(*knives));
@@ -242,9 +218,6 @@ static bool M_InitShadowKnives(EX_ATTACK *const attack)
     return true;
 }
 
-// Moves as type 3 does, as five circles of 12 on its trail from frame 30,
-// until type 3's trail point 24 leaves the screen, or type 3 ends or is
-// taken.
 static bool M_UpdateShadowKnives(EX_ATTACK *const attack)
 {
     M_KNIVES *const knives = attack->data;

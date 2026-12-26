@@ -9,9 +9,8 @@
 
 #include <stdint.h>
 
-// Runs short-lived effects drawn with ANM scripts, in three pools: one for
-// each play area and one for the effects that cross both. Effects draw from
-// the gameplay generator as they start, so they are part of the simulation.
+// Runs short-lived effects drawn with ANM scripts, in three pools: one
+// for each play area and one for the effects that cross both.
 
 // etama.anm's scripts and sprites, in slot ANM_SLOT_BULLET, are numbered
 // from this. ascii.anm's sprites, from 0, end below it.
@@ -25,9 +24,7 @@
 // The most segments a ring draws.
 #define EFFECT_RING_SEGMENT_COUNT 0x80
 
-// Selects what an effect shows and how it moves. Scripts pick types by
-// number too, so the numbers are fixed. The types that are not named only
-// run their script.
+// Selects what an effect shows and how it moves.
 typedef enum {
     // Carries a bullet that the player of side from cleared along a curve
     // across the screen to its target, then fires it there on the other
@@ -44,9 +41,8 @@ typedef enum {
     EFFECT_PLAYER_AURA = 7, // follows its side's player
     EFFECT_MOVE_OUT = 11, // starts 256 out at angle velocity.x; 12 too
     // The focus areas of the characters follow their side's player, and
-    // the players test what lies in them through radius, angle and spread.
-    // A circle of radius, which grows to its size: 10, 18, 24, 25 and 33
-    // each at its own pace, 25 raised 1.5 radii above the player.
+    // the players test what lies in them through radius, angle and
+    // spread.
     EFFECT_FOCUS_CIRCLE = 10,
     EFFECT_FOCUS_CONE = 16, // up the play area, its spread across growing
     // A sector of radius 160 and of spread up to pi / 2 about angle, which
@@ -135,8 +131,7 @@ typedef struct EFFECT {
 
 // Adds the update element of side's pool at priority 0x13 + side, 0x15
 // for SIDE_SHARED too as in the original, and its draw element at the
-// same priority, or at 0x1e for SIDE_SHARED. Clears the pool. Adding
-// loads etama.anm when it is not loaded yet.
+// same priority, or at 0x1e for SIDE_SHARED.
 RESULT EffectPool_Register(SIDE_ID side);
 
 // Removes both elements of side's pool.

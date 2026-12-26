@@ -33,7 +33,6 @@ static CHAIN_ELEM m_DrawElem;
 static CHAIN_ELEM m_DrawElem2;
 static CHAIN_ELEM m_FrameRateElem;
 
-// The last rate measured, which outlives the text as the original's does.
 static char m_FrameRate[32];
 
 static void M_TickPopups(ASCII_POPUP *const popups)
@@ -109,12 +108,9 @@ static CHAIN_STATUS M_Draw(void *const arg)
     ASCII_TEXT *const text = arg;
     M_DrawStrings(text);
     M_ClearStrings(text);
-    // session: the pause and third menus draw here.
     return CHAIN_CONTINUE;
 }
 
-// Returns the alpha of a popup at pos: 0xd0, falling to 0x50 as the
-// side's player comes within 64 pixels and staying there within 32.
 static uint8_t M_PopupAlpha(const SIDE_ID side, const VEC3 pos)
 {
     const float dx = g_Players[side].pos.x - pos.x;
@@ -165,7 +161,6 @@ static CHAIN_STATUS M_Draw2(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Queues the rate in the current style while a match plays.
 static CHAIN_STATUS M_DrawFrameRate(void *const arg)
 {
     if (g_Settings->show_fps && g_Session->run.playing

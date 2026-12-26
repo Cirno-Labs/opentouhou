@@ -23,7 +23,6 @@
 #define M_SHARED_DRAW_PRIORITY 0x1e
 #define M_BASE_PRIORITY 0x13
 #define M_PLAY_AREA_Z 0.08f
-// Parts between one effect's fans and strips, of at most 32 quads each.
 #define M_PART_STRIDE 0x20
 #define M_SIDE_SLOTS (EFFECT_SIDE_COUNT + EFFECT_SIDE_RESERVED_COUNT + 1)
 #define M_SHARED_SLOTS (EFFECT_SHARED_COUNT + EFFECT_SHARED_RESERVED_COUNT + 1)
@@ -31,9 +30,7 @@
 typedef struct {
     int32_t script; // in etama.anm
     void (*init)(EFFECT *effect);
-    // Returns false to end the effect.
     bool (*update)(EFFECT *effect);
-    // Draws the effect in place of its sprite.
     void (*draw)(EFFECT *effect, const ANM_DRAW *draw);
 } M_TYPE;
 
@@ -42,7 +39,6 @@ typedef struct {
     int32_t count;
     int32_t reserved_count;
     int32_t next;
-    // The active effects in slot order, as the last update found them.
     EFFECT *drawn[M_SHARED_SLOTS];
     int32_t drawn_count;
     CHAIN_ELEM calc;
@@ -105,9 +101,6 @@ static bool M_Ring(EFFECT *const effect)
     return true;
 }
 
-// Sets the positions of a ring's vertex pair: at angle, radius outer out
-// and inner in, or with outer_y and inner_y the y radii of an ellipse
-// turned by turn.
 static void M_PlaceRingPair(
     const EFFECT *const effect, ANM_STRIP_VERTEX *const pair, const float angle,
     const float outer, const float inner, const float *const outer_y,
@@ -132,8 +125,6 @@ static void M_PlaceRingPair(
     }
 }
 
-// Sets the colors and texture coordinates of count vertices: the sprite's
-// v runs down the strip and its u across it.
 static void M_FillRingStrip(
     const ANM_VM *const vm, ANM_STRIP_VERTEX *const vertices,
     const int32_t count)
@@ -208,14 +199,11 @@ static void M_DrawRing(EFFECT *const effect, const ANM_DRAW *const draw)
     Anm_DrawStrip(&effect->vm, vertices, count, draw);
 }
 
-// Returns the side that a sent effect of type comes from.
 static SIDE_ID M_SentFrom(const int8_t type)
 {
     return (SIDE_ID)((type - EFFECT_SEND_BULLET) % 2);
 }
 
-// Sets tangent to a random direction, 64 to 320 long. The original draws
-// the length first, as it evaluates arguments from the right.
 static void M_RandomTangent(VEC3 *const tangent)
 {
     const float length = Random_F32InRange(256.0f) + 64.0f;
@@ -233,7 +221,6 @@ static void M_InitSend(EFFECT *const effect)
     effect->send.frames = Random_F32InRange(100.0f) + 60.0f;
 }
 
-// Moves a sent effect along its curve. Returns false once the curve ends.
 static bool M_FollowCurve(EFFECT *const effect)
 {
     const float frames = Timer_GetFloat(&effect->timer);
@@ -255,8 +242,6 @@ static bool M_FollowCurve(EFFECT *const effect)
     return true;
 }
 
-// Fires the bullet that a sent effect carries at its target, aimed at the
-// player there two times in three, else falling.
 static void M_FireSentBullet(const EFFECT *const effect)
 {
     const EFFECT_SEND *const load = &effect->send.load;
@@ -324,8 +309,6 @@ static bool M_SendBullet(EFFECT *const effect)
     return false;
 }
 
-// Lands the spirit that a sent effect carries at its target once the
-// curve ends, as an enemy of its subroutine and level.
 static bool M_SendSpirit(EFFECT *const effect)
 {
     if (M_FollowCurve(effect)) {
@@ -338,8 +321,6 @@ static bool M_SendSpirit(EFFECT *const effect)
     return false;
 }
 
-// The colors of the focus areas: their center and rim, or the middle and
-// edges of a band.
 #define M_FOCUS_CENTER 0x40600040
 #define M_FOCUS_RIM 0x70600040
 #define M_SECTOR_CENTER 0x30600040
@@ -349,7 +330,6 @@ static bool M_SendSpirit(EFFECT *const effect)
 #define M_PETAL_RADIUS 24.0f
 #define M_PETAL_COUNT 6
 
-// How much each focus area's radius grows a frame, and up to what.
 typedef struct {
     float step;
     float max;
@@ -370,7 +350,6 @@ static const M_GROWTH m_Growths[EFFECT_TYPE_COUNT] = {
     [37] = { 0.5f, 8.0f },
 };
 
-// The petals' turns from the first, a sixth of a turn apart.
 static const float m_PetalTurns[M_PETAL_COUNT - 1] = {
     MATH_PI_RATIO(1, 3), MATH_PI_RATIO(2, 3), MATH_PI,
     MATH_PI_RATIO(4, 3), MATH_PI_RATIO(5, 3),
@@ -402,8 +381,6 @@ static void M_InitFocusCone(EFFECT *const effect)
     effect->spread = 0.01f;
 }
 
-// Returns the angle that faces away from the last move of the player of
-// side.
 static float M_AwayFromMove(const SIDE_ID side)
 {
     return Angle_AddNormalize(g_Players[side].move.angle, MATH_PI);
@@ -450,7 +427,6 @@ static void M_InitFocusFlash(EFFECT *const effect)
     effect->radius = 640.0f;
 }
 
-// Grows the radius by the type's growth and follows the player.
 static void M_Grow(EFFECT *const effect)
 {
     const M_GROWTH *const growth = &m_Growths[effect->type];
@@ -460,8 +436,6 @@ static void M_Grow(EFFECT *const effect)
     M_FollowPlayer(effect);
 }
 
-// Turns the angle by share of the shorter way to face away from the
-// player's last move.
 static void M_TurnAway(EFFECT *const effect, const float share)
 {
     const float target = M_AwayFromMove(effect->side);
@@ -539,8 +513,6 @@ static bool M_FocusPetals(EFFECT *const effect)
     return true;
 }
 
-// Leans the pentagram towards -2pi / 3 or -pi / 3 as the player moves left
-// or right, and back up while the player does not move across.
 static bool M_FocusPentagram(EFFECT *const effect)
 {
     M_Grow(effect);
@@ -565,14 +537,12 @@ static bool M_FocusFlash(EFFECT *const effect)
     return true;
 }
 
-// Returns a vertex at pos in side's play area.
 static ANM_FAN_VERTEX M_FanVertex(
     const SIDE_ID side, const VEC3 pos, const uint32_t color)
 {
     return (ANM_FAN_VERTEX) { Playfield_ToScreen(side, pos), color };
 }
 
-// Returns a vertex at angle, distance out from center.
 static ANM_FAN_VERTEX M_RimVertex(
     const SIDE_ID side, const VEC3 center, const float angle,
     const float distance, const uint32_t color)
@@ -582,8 +552,6 @@ static ANM_FAN_VERTEX M_RimVertex(
     return M_FanVertex(side, Vec3_Add(pos, center), color);
 }
 
-// Fills count + 1 vertices with a fan of count rim vertices around center,
-// from angle on in steps of step.
 static void M_FillCircleFan(
     const SIDE_ID side, ANM_FAN_VERTEX *const vertices, const VEC3 center,
     const float radius, float angle, const float step, const int32_t count)
@@ -609,8 +577,6 @@ static void M_DrawFocusCircle(EFFECT *const effect, const ANM_DRAW *const draw)
     Anm_DrawColoredFan(&effect->vm, vertices, count + 1, draw);
 }
 
-// Draws a fan from 432 above the effect down to a half circle of radius
-// 448, squeezed across by spread.
 static void M_DrawFocusCone(EFFECT *const effect, const ANM_DRAW *const draw)
 {
     ANM_FAN_VERTEX vertices[0x21];
@@ -648,8 +614,6 @@ static void M_DrawFocusSector(EFFECT *const effect, const ANM_DRAW *const draw)
     Anm_DrawColoredFan(&effect->vm, vertices, count + 1, draw);
 }
 
-// Fills count / 2 rim vertices from angle on, around center, and returns
-// the angle after them.
 static float M_FillArc(
     const EFFECT *const effect, ANM_FAN_VERTEX *const vertices,
     const VEC3 center, float angle, const float step)
@@ -668,9 +632,6 @@ static float M_FillArc(
     return angle;
 }
 
-// Draws two arcs of span each, centered offset radii either side of the
-// effect across its angle, the first starting start past the angle and the
-// second gap after the first ends.
 static void M_DrawTwinArcs(
     const EFFECT *const effect, const ANM_DRAW *const draw, const float span,
     const float start, const float offset, const float gap)
@@ -735,14 +696,11 @@ static void M_DrawFocusPetals(EFFECT *const effect, const ANM_DRAW *const draw)
     }
 }
 
-// Returns the inner corner of a pentagram between the points from and to.
 static VEC3 M_InnerCorner(const VEC3 from, const VEC3 to)
 {
     return Vec3_Add(Vec3_Scale(Vec3_Sub(from, to), 1.0f / M_GOLDEN), to);
 }
 
-// Draws a pentagram of radius about the effect, a point at its angle, as a
-// fan from the center through its points and inner corners.
 static void M_DrawFocusPentagram(
     EFFECT *const effect, const ANM_DRAW *const draw)
 {
@@ -766,9 +724,6 @@ static void M_DrawFocusPentagram(
     Anm_DrawColoredFan(&effect->vm, vertices, 12, draw);
 }
 
-// Fills 6 vertices with a band: across from x - radius to x + radius when
-// across, else down from y - radius to y + radius, over the whole play
-// area, faint in the middle.
 static void M_FillBand(
     const EFFECT *const effect, ANM_FAN_VERTEX *const vertices,
     const bool across)
@@ -807,8 +762,6 @@ static void M_DrawFocusBand(EFFECT *const effect, const ANM_DRAW *const draw)
     }
 }
 
-// Opens the disc to 64 over 50 frames, easing out, then shakes the rings
-// out further each frame for 30 frames and ends.
 static bool M_Impact(EFFECT *const effect)
 {
     if (!effect->impact.fading) {
@@ -829,8 +782,6 @@ static bool M_Impact(EFFECT *const effect)
     return effect->timer.current < 30;
 }
 
-// Draws the red disc, then its first ring, or all four once it fades. Each
-// ring goes on round from where the one before ended.
 static void M_DrawImpact(EFFECT *const effect, const ANM_DRAW *const draw)
 {
     const float step = 0.2026834f;

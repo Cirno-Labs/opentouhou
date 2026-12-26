@@ -19,11 +19,7 @@
 #define M_MAGIC_1 '9'
 #define M_VERSION 1
 #define M_HELLO_PERIOD 30
-// Holds the frames of input kept per side; the sides run at most the
-// delay and the redundancy apart.
 #define M_FRAMES 128
-// Holds the checks kept per side: 16 seconds of them, so that a stall
-// does not drop one before the other side's arrives.
 #define M_CHECKS 16
 
 typedef struct {
@@ -34,8 +30,6 @@ typedef struct {
 typedef struct {
     UDP_SOCKET *socket;
     bool hosting;
-    // The setup has been exchanged: the host has sent it, or the guest
-    // has taken it. Only then do READY and INPUT count.
     bool set_up;
     bool ready;
     bool running;
@@ -48,7 +42,6 @@ typedef struct {
     int32_t polls; // since the last packet from the other side
     int32_t frame; // the lockstep's next frame
     int32_t sent; // the newest frame of local input sent
-    // The frame each slot holds, or -1, and its buttons, by side.
     int32_t frames[2][M_FRAMES];
     uint16_t words[2][M_FRAMES];
     M_CHECK own[M_CHECKS];
@@ -75,8 +68,6 @@ NETWORK_ARGS g_NetworkArgs;
 const ARG_TABLE g_NetworkOptions =
     ARG_TABLE_OF(m_Options, &g_NetworkArgs, ARG_RULES(m_Rules));
 
-// Packets
-
 static void M_PutU16(uint8_t *const out, const uint16_t value)
 {
     out[0] = (uint8_t)value;
@@ -99,8 +90,6 @@ static uint32_t M_GetU32(const uint8_t *const data)
     return M_GetU16(data) | (uint32_t)M_GetU16(data + 2) << 16;
 }
 
-// Returns the bytes of a packet of type after its header, with count
-// inputs.
 static size_t M_BodySize(const NETWORK_PACKET_TYPE type, const int32_t count)
 {
     switch (type) {
@@ -204,8 +193,6 @@ RESULT Network_DecodePacket(
     return OK;
 }
 
-// Settings
-
 RESULT Network_GetConfig(
     const SETTINGS_NETPLAY *const netplay, const NETWORK_ARGS *const args,
     NETWORK_CONFIG *const out)
@@ -247,14 +234,11 @@ int32_t Network_GetDelay(const int32_t sync_frames)
     return 60 / sync_frames - 1;
 }
 
-// Connection
-
 static void M_Send(const NETWORK_PACKET *const packet)
 {
     uint8_t data[NETWORK_PACKET_MAX];
     const size_t size = Network_EncodePacket(packet, data);
     if (Udp_HasPeer(m_Network.socket)) {
-        // UDP loses datagrams anyway; the protocol resends what matters.
         Result_Log(Udp_Send(m_Network.socket, data, size), LOG_LEVEL_WARNING);
     }
 }
@@ -315,7 +299,6 @@ void Network_Close(void)
     memset(&m_Network, 0, sizeof(m_Network));
 }
 
-// Takes the setup as the guest: the other side of the host's.
 static void M_TakeSetup(const NETWORK_PACKET *const packet)
 {
     const SIDE_ID local = packet->side == SIDE_P1 ? SIDE_P2 : SIDE_P1;
@@ -343,7 +326,6 @@ static void M_TakeInput(const NETWORK_PACKET *const packet)
         if (frame < m_Network.frame) {
             break;
         }
-        // Would take the slot of a nearer frame.
         if (frame >= m_Network.frame + M_FRAMES) {
             continue;
         }
@@ -352,8 +334,6 @@ static void M_TakeInput(const NETWORK_PACKET *const packet)
     }
 }
 
-// Compares a check with the other side's of the same frame, once both are
-// in.
 static void M_CompareChecks(void)
 {
     for (int32_t i = 0; i < M_CHECKS; i++) {
@@ -398,7 +378,6 @@ static void M_Take(const NETWORK_PACKET *const packet)
         m_Network.ready = m_Network.ready || m_Network.set_up;
         break;
     case NETWORK_PACKET_INPUT:
-        // Stands for a READY that was lost.
         if (m_Network.set_up) {
             m_Network.ready = true;
             M_TakeInput(packet);
@@ -431,7 +410,6 @@ void Network_Poll(void)
         NET_ADDRESS from = {};
         const RESULT received =
             Udp_Receive(m_Network.socket, data, sizeof(data), &size, &from);
-        // A failed receive is a lost datagram, which UDP allows for.
         if (!Result_Log(received, LOG_LEVEL_WARNING) || size == 0) {
             break;
         }
@@ -440,7 +418,6 @@ void Network_Poll(void)
         if (!Result_Log(decoded, LOG_LEVEL_WARNING)) {
             continue;
         }
-        // The host plays whoever sends the first valid HELLO.
         if (!Udp_HasPeer(m_Network.socket)) {
             if (packet.type != NETWORK_PACKET_HELLO) {
                 continue;
@@ -492,8 +469,6 @@ const int32_t *Network_GetCharges(void)
 {
     return m_Network.charges;
 }
-
-// Lockstep
 
 void Network_Start(void)
 {
@@ -560,7 +535,6 @@ bool Network_Step(const uint16_t local, uint16_t *const buttons)
 {
     const int32_t frame = m_Network.frame;
     const int32_t delay = Network_GetDelay(m_Network.sync_frames);
-    // Sends again while waiting, in case the last packet was lost.
     Network_SendInput(frame + delay, local);
     if (m_Network.failed || !Network_ReceiveInput(frame, buttons)) {
         return false;

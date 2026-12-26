@@ -7,13 +7,8 @@
 #include "core/math/x87.h"
 #include "stg/random.h"
 
-// Komachi's part of the player (pl12): shots aimed at the orb target, the
-// focus circle, and an extra attack that fires a spiral.
-
 #define M_LEFT_OF_PLAY_AREA -144.0f
 
-// Fires the shot on its frame at the orb target turned by the shot's
-// angle, or straight up while the target is left of the play area.
 static bool M_FireAimed(
     const SIDE_ID side, PLAYER_BULLET *const bullet, const int32_t frame,
     const SHOT *const shot)
@@ -37,14 +32,12 @@ typedef struct {
     int32_t state;
     VEC3 velocity;
     EX_ATTACK_FLIGHT flight;
-    // The speed and angle of the next ring, and the angle's turn after it.
     float speed;
     float angle;
     float angle_step;
     int32_t count; // of the rings fired
 } M_SPIRAL;
 
-// Type 20: lands at random on the upper half of the other side.
 static bool M_InitSpiral(EX_ATTACK *const attack)
 {
     M_SPIRAL *const spiral = ExAttack_Alloc(attack, 1, sizeof(*spiral));
@@ -62,9 +55,6 @@ static bool M_InitSpiral(EX_ATTACK *const attack)
     return true;
 }
 
-// Flies in for 90 frames and hides, then every other frame for 30 frames
-// fires a ring of 8 there, each faster and turned on, in three colors in
-// turn.
 static bool M_UpdateSpiral(EX_ATTACK *const attack)
 {
     M_SPIRAL *const spiral = attack->data;

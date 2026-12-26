@@ -22,19 +22,14 @@
 
 static CHAIN_ELEM m_DrawElem;
 static CHAIN_ELEM m_SideDrawElems[SIDE_SHARED];
-// Holds the blend that the text box draws with: none.
 static const ANM_VM m_Box;
 
-// Orders the portraits that are not mirrored, back to front, while P1 or
-// P2 speaks, story face 2 speaks, or story face 3 does.
 static const int32_t m_PortraitOrders[3][6] = {
     { 6, 7, 4, 5, 0, 1 },
     { 6, 7, 0, 1, 4, 5 },
     { 4, 5, 0, 1, 6, 7 },
 };
 
-// Draws a copy of vm at the screen position of its pos_offset in side's
-// play area, plus origin, which the original writes into vm itself.
 static void M_DrawPlaced(
     const ANM_VM *const vm, const SIDE_ID side, const VEC3 origin,
     const ANM_DRAW *const draw, const bool rotated)
@@ -131,7 +126,6 @@ static void M_DrawRound(const ANM_DRAW *const draw)
     const ANM_VM *const sprites = g_Gui->round.sprites;
     const VEC3 origin = {};
     const bool scored = g_Gui->round.state == GUI_ROUND_SCORED;
-    // The side sprites blend in their play areas' draws; this one too.
     ANM_DRAW shared = *draw;
     shared.interpolate = true;
     Anm_DrawUnrotated(&sprites[0], &shared);
@@ -169,7 +163,6 @@ static void M_DrawClock(void)
         (int)g_Session->story.round + 1, minutes, seconds);
 }
 
-// The corners of each play area's outline, as a closed strip.
 static const VEC2 m_OutlineCorners[2][5] = {
     // clang-format off
     { { 15.0f, 15.0f }, { 15.0f, 464.0f }, { 304.0f, 464.0f },
@@ -200,7 +193,6 @@ static CHAIN_STATUS M_Draw(void *const arg)
     for (int32_t i = 0; i < GUI_FRAME_SPRITE_COUNT; i++) {
         Anm_DrawUnrotated(&g_Gui->frame[i], &draw);
     }
-    // The markers follow the bosses and the portraits slide: both blend.
     ANM_DRAW moving = draw;
     moving.interpolate = true;
     Anm_DrawUnrotated(&g_Gui->enemy_markers[0], &moving);
@@ -275,7 +267,6 @@ static void M_DrawWipe(
                 .color = { .alpha = 255 },
             };
         }
-        // Repeating the last vertex makes the quad's second triangle empty.
         quad[3] = quad[2];
         Gfx_DrawQuad(&state, nullptr, quad, 0);
     }
@@ -285,7 +276,6 @@ static CHAIN_STATUS M_DrawSide(void *const arg)
 {
     const GUI_SIDE *const gui = arg;
     const SIDE_ID side = (SIDE_ID)(gui - g_GuiSides);
-    // Stops the side's shake: the sprites drawn after the gauges hold still.
     Playfield_SetShake(side, (VEC2) {});
     const ANM_DRAW draw = Playfield_GetDraw(side);
     const VEC3 none = {};

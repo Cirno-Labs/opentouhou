@@ -8,12 +8,6 @@
 #include "stg/random.h"
 #include "stg/timer.h"
 
-// Tewi's part of the player (pl08): a focus circle beside the player, and
-// extra attacks that drift down.
-
-// Returns whether pos is within the focus effect's radius of a point
-// sqrt(3) / 2 radii from the player, at a right angle to the effect's
-// angle, on the side away from pos.
 static bool M_IsNear(const SIDE_ID side, const VEC3 pos)
 {
     const PLAYER *const player = &g_Players[side];
@@ -38,8 +32,6 @@ typedef struct {
     EX_ATTACK_FLIGHT flight;
 } M_HOP;
 
-// Type 16, from the combo: lands at random on the top of the other side,
-// away from its edges.
 static bool M_InitHop(EX_ATTACK *const attack)
 {
     M_HOP *const hop = ExAttack_Alloc(attack, 1, sizeof(*hop));
@@ -54,8 +46,6 @@ static bool M_InitHop(EX_ATTACK *const attack)
     return true;
 }
 
-// Type 23, from an enemy: lands where it starts on its second frame, its
-// timer past the flight.
 static bool M_InitNearHop(EX_ATTACK *const attack)
 {
     M_HOP *const hop = ExAttack_Alloc(attack, 1, sizeof(*hop));
@@ -69,9 +59,6 @@ static bool M_InitNearHop(EX_ATTACK *const attack)
     return true;
 }
 
-// Flies in for 90 frames, waits 20, then falls drifting away from the
-// middle and back off the edges as a circle of 13, until it reaches the
-// bottom or a clearing area takes it.
 static bool M_UpdateHop(EX_ATTACK *const attack)
 {
     M_HOP *const hop = attack->data;

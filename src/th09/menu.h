@@ -98,8 +98,7 @@ void Menu_HideHelp(void);
 void Menu_InterruptHelp(int16_t interrupt);
 
 // Sets where the title goes as the scene pushed over it pops, and the
-// cursor that it goes on with. The title sets MENU_RETURN_NONE with its
-// own cursor as it pushes a scene, which starts from that cursor.
+// cursor that it goes on with.
 void Menu_SetReturn(MENU_RETURN to, int32_t cursor);
 
 // Plays the piece of music with id and marks it heard, as the original's

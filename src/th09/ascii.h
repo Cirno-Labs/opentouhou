@@ -57,8 +57,7 @@ typedef struct {
 extern const ASCII_TEXT *const g_AsciiText;
 
 // Adds the update element at priority 1 and draw elements at 0x22, 0x17
-// and, for the frame rate, 0x1f. Loads the ASCII font and the capture
-// sprites, then initializes the state.
+// and, for the frame rate, 0x1f.
 RESULT Ascii_Register(void);
 
 // Clears the strings and P1's popups, as the original does (P2's stay),
@@ -83,10 +82,8 @@ void Ascii_AddString(VEC3 pos, const char *text);
 PRINTF_FORMAT(2, 3)
 void Ascii_AddFormat(VEC3 pos, const char *format, ...);
 
-// Starts a popup at pos in the play area of side, SIDE_P1 or SIDE_P2, in
-// the next of 100 slots that the two sides share the count of. Negative
-// values show one minus sign. Popups move up for 61 frames at the game
-// speed.
+// Starts a popup at pos in the play area of side, SIDE_P1 or SIDE_P2. The
+// popup takes the next of 100 slots, whose counter the two sides share.
 void Ascii_AddPopup(SIDE_ID side, VEC3 pos, int32_t value, uint32_t color);
 
 // Scales the strings queued next.

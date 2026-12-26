@@ -33,8 +33,6 @@
 static bool m_GameInitialized;
 static TRANSLATION *m_Translation;
 
-// Keeps the demo replays of the title for playback, as the saves keep the
-// user's replays. The title plays no demo whose file is missing.
 static void M_KeepDemos(void)
 {
     for (int32_t i = 0; i < TITLE_DEMO_COUNT; i++) {
@@ -75,8 +73,6 @@ static RESULT M_Init(void)
     Session_Reset();
     m_GameInitialized = true;
     MUST(Game_Init());
-    // Seeds the RNG from the clock once, outside the ticks, as the original
-    // seeds it at start. Replays restore their own seeds.
     const time_t now = (time_t)Host_GetDate();
     const struct tm *const local = localtime(&now);
     const uint32_t date = local != nullptr

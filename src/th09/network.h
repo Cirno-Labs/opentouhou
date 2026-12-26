@@ -2,7 +2,6 @@
 
 // Plays a match over the network in lockstep, as the original's Network:
 // both programs step each frame on both sides' input, a few frames late.
-// Our own protocol over UDP; not the original's DirectPlay.
 
 #include "th09/settings.h"
 #include "th09/side.h"
@@ -37,9 +36,7 @@ typedef enum {
     NETWORK_PACKET_COUNT,
 } NETWORK_PACKET_TYPE;
 
-// Holds a packet decoded. HELLO carries charge; SETUP seed, sync_frames,
-// side (the host's) and charge; INPUT frame, count and inputs, newest
-// first; CHECK frame and checksum.
+// Holds a decoded packet.
 typedef struct {
     NETWORK_PACKET_TYPE type;
     uint16_t seed;
@@ -98,16 +95,13 @@ RESULT Network_DecodePacket(
 // browser's cannot.
 bool Network_IsAvailable(void);
 
-// Starts hosting or joining as config says. Network_Poll then sets up the
-// match with the other side.
+// Starts hosting or joining as config says.
 RESULT Network_Open(const NETWORK_CONFIG *config);
 
 // Tells the other side and closes the connection. Does nothing when closed.
 void Network_Close(void);
 
-// Handles the packets that arrived and sends what the setup needs. Each
-// tick calls it while the network is open. The host plays the sender of
-// the first valid HELLO and ignores everyone else.
+// Handles the packets that arrived and sends what the setup needs.
 void Network_Poll(void);
 
 bool Network_IsOpen(void);

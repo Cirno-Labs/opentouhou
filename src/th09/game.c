@@ -31,9 +31,6 @@ RESULT Game_Init(void)
     return Ascii_Register();
 }
 
-// Runs the network's tick: ends a failed match, and in lockstep replaces
-// both players' input with the sides' of this frame. Returns false when
-// the frame waits for the other side.
 static bool M_StepNetwork(
     const BUTTONS_SAMPLE input[BUTTONS_PLAYER_COUNT],
     BUTTONS_SAMPLE played[BUTTONS_PLAYER_COUNT])
@@ -82,8 +79,6 @@ bool Game_Tick(const BUTTONS_SAMPLE input[BUTTONS_PLAYER_COUNT])
     if (run == CHAIN_RUN_QUIT) {
         return false;
     }
-    // The original measures in its draw chain, after the frame's calcs, so
-    // a replay shows the rate its calcs just read.
     float tick_rate;
     if (Host_GetTickRate(&tick_rate)) {
         Ascii_SetFrameRate(tick_rate);

@@ -20,7 +20,6 @@
 
 #include <string.h>
 
-// The world files' sprites and scripts are numbered from here.
 #define M_FIRST_SPRITE 0x400
 #define M_CALC_PRIORITY 8
 #define M_DRAW_PRIORITY 6
@@ -36,8 +35,6 @@
 #define M_FROZEN_TINT COLOR_ARGB(0x40, 0x30, 0x30, 0x30)
 #define M_NO_TINT COLOR_ARGB(0x00, 0x80, 0x80, 0x80)
 
-// A side's chain elements and the fog that its first draw sets up for all
-// four layers.
 typedef struct {
     CHAIN_ELEM calc;
     CHAIN_ELEM draw;
@@ -50,22 +47,13 @@ static STAGE m_Stages[SIDE_SHARED];
 const STAGE *const g_Stages = m_Stages;
 
 static M_ELEMS m_Elems[SIDE_SHARED];
-// The colors that the last line quad gave its 4 vertices. The original
-// builds each line quad in the same vertices on its stack, and a pair past
-// the fog's far plane only clears its alpha, keeping the colors before.
 static uint32_t m_LineColors[4];
-// What the original's line vertices hold when a side's first stage draw
-// starts: left on its stack by an earlier call. Its second starts with
-// zeros.
+// What the original's line vertices hold when a side's first stage draw starts.
 static const uint32_t m_FirstLineColors[4] = { 0x10, 0x1, 0xf81203, 0x800000 };
 
-// The layers' depth test, shared by both sides: P2's layers 2 and 3 draw
-// after P1's second draw has turned it off.
 static GFX_DEPTH_TEST m_DepthTest = GFX_DEPTH_ALWAYS;
-// The ANM file in ANM_SLOT_STAGE, which the second side finds loaded.
 static const char *m_AnmPath;
 
-// The ANM and data files of each stage.
 static const char *const m_Paths[][2] = {
     { "world01.anm", "world01.std" },  { "world00.anm", "world00.std" },
     { "world03.anm", "world03.std" },  { "world04.anm", "world04.std" },
@@ -153,8 +141,6 @@ static RESULT M_ReadObject(
     return OK;
 }
 
-// Checks that the script stops on its last instruction and that every jump
-// lands in it.
 static RESULT M_CheckScript(const STAGE *const stage)
 {
     const STAGE_INSTR *const script = stage->data.script;
@@ -240,7 +226,6 @@ static RESULT M_Parse(STAGE *const stage, READER *const reader)
     return M_CheckScript(stage);
 }
 
-// Starts a VM for each quad, at its script, and points the quad at it.
 static void M_StartSprites(STAGE *const stage)
 {
     stage->data.sprites =
@@ -258,8 +243,6 @@ static void M_StartSprites(STAGE *const stage)
     }
 }
 
-// Loads the ANM file of index, unless the other side has, and the data
-// file.
 static RESULT M_Load(STAGE *const stage, const int32_t index)
 {
     const char *const anm_path = m_Paths[index][0];
@@ -278,8 +261,6 @@ static RESULT M_Load(STAGE *const stage, const int32_t index)
     return OK;
 }
 
-// Releases the data and the shared ANM file, which the other side's
-// release finds gone.
 static void M_Release(STAGE *const stage)
 {
     Anm_Free(ANM_SLOT_STAGE);
@@ -324,8 +305,6 @@ static void M_StepObjects(STAGE *const stage)
     }
 }
 
-// Restarts the script after the label that script.label names. A label
-// the script lacks stays set, so that the next wait passes.
 static void M_GoToLabel(STAGE *const stage)
 {
     for (int32_t i = 0; i < stage->data.script_count; i++) {
@@ -352,8 +331,6 @@ static void M_StartFade(
     stage->camera.ease[fade] = ease;
 }
 
-// Starts layer at the script of instr, or hides layer hidden for a negative
-// script.
 static void M_StartLayer(
     STAGE *const stage, const int32_t layer, const int32_t hidden,
     const STAGE_INSTR *const instr)
@@ -366,8 +343,6 @@ static void M_StartLayer(
     }
 }
 
-// Runs the instruction at script.index, which is due. Returns false for a
-// wait that holds.
 static bool M_RunInstr(STAGE *const stage, const STAGE_INSTR *const instr)
 {
     STAGE_CAMERA *const current = &stage->camera.current;
@@ -513,9 +488,6 @@ static bool M_RunInstr(STAGE *const stage, const STAGE_INSTR *const instr)
     return true;
 }
 
-// Runs the instructions due at the current frame, up to a jump. Returns
-// the one it stopped at: the clock holds while that one is a wait, due or
-// not.
 static const STAGE_INSTR *M_RunScript(STAGE *const stage)
 {
     while (true) {
@@ -537,8 +509,6 @@ static const STAGE_INSTR *M_RunScript(STAGE *const stage)
     }
 }
 
-// Advances fade on its timer and returns its eased fraction. The fade
-// ends on the update after its timer reaches its frames.
 static float M_FadeFraction(STAGE *const stage, const STAGE_FADE fade)
 {
     TIMER *const time = &stage->camera.time[fade];
@@ -661,7 +631,6 @@ static void M_FadeFog(STAGE *const stage)
     }
 }
 
-// Returns the squared distance that objects draw within on stage.
 static float M_DrawDistance(const int32_t stage)
 {
     switch (stage) {
@@ -697,15 +666,12 @@ static GFX_VIEW M_FixedView(const SIDE_ID side)
     };
 }
 
-// Returns where the stage camera's eye is: offset from eye.
 static VEC3 M_Eye(const STAGE *const stage)
 {
     const STAGE_CAMERA *const camera = &stage->camera.current;
     return Vec3_Add(camera->offset, camera->eye);
 }
 
-// Builds the stage camera's view and sets its right vector. The offset
-// moves the eye, not the point that it looks at.
 static GFX_VIEW M_StageView(STAGE *const stage)
 {
     STAGE_CAMERA *const camera = &stage->camera.current;
@@ -722,7 +688,6 @@ static GFX_VIEW M_StageView(STAGE *const stage)
     };
 }
 
-// Sets side's cameras and makes camera the one that 3D sprites go through.
 static GFX_VIEW M_UseCamera(STAGE *const stage, const ANM_CAMERA camera)
 {
     const SIDE_ID side = M_Side(stage);
@@ -736,9 +701,6 @@ static GFX_VIEW M_UseCamera(STAGE *const stage, const ANM_CAMERA camera)
     return view;
 }
 
-// Returns whether the box of object at instance lies in front of the
-// camera and near enough. Both sides test against P1's camera, as the
-// original does.
 static bool M_ObjectVisible(
     const STAGE *const stage, const STAGE_OBJECT *const object,
     const STAGE_INSTANCE *const instance)
@@ -759,7 +721,6 @@ static bool M_ObjectVisible(
     return distance <= range && distance >= 80.0f;
 }
 
-// Returns where the sprite quad of instance draws vm, before projection.
 static VEC3 M_QuadPos(
     const STAGE *const stage, const ANM_VM *const vm,
     const STAGE_QUAD *const quad, const STAGE_INSTANCE *const instance)
@@ -772,7 +733,6 @@ static VEC3 M_QuadPos(
     };
 }
 
-// Returns origin, moved to pos, projected to the screen through view.
 static VEC3 M_Project(
     const GFX_VIEW *const view, const VEC3 origin, const VEC3 pos)
 {
@@ -784,8 +744,6 @@ static VEC3 M_Project(
         origin, &view->viewport, &view->projection, &view->view, &matrix);
 }
 
-// Returns how far into the fog distance lies: below the fog, distance
-// itself, else the fraction from near to far.
 static float M_FogDepth(const STAGE *const stage, const float distance)
 {
     const STAGE_FOG *const fog = &stage->fog.current;
@@ -811,7 +769,6 @@ static float M_ScaledSin(const float angle, const float scale)
     return sin;
 }
 
-// Returns cos(angle) * scale, rounded once.
 static float M_ScaledCos(const float angle, const float scale)
 {
     float cos = 0.0f;
@@ -859,7 +816,6 @@ static void M_Shake(STAGE *const stage)
     }
 }
 
-// Counts the flash down, tinting the stage while it runs.
 static void M_RunFlash(STAGE *const stage)
 {
     if (stage->flash.mode == STAGE_FLASH_NONE) {
@@ -937,8 +893,6 @@ static GFX_COLOR M_Rgba(const uint32_t color)
     };
 }
 
-// Returns color faded depth of the way into the fog's color, and its alpha
-// faded out as far.
 static uint32_t M_FadeIntoFog(
     const STAGE *const stage, const uint32_t color, const float depth)
 {
@@ -955,9 +909,6 @@ static uint32_t M_FadeIntoFog(
     return faded | (uint32_t)alpha << 24;
 }
 
-// Draws vm at its position projected through the stage camera, sized
-// along the view's x axis and faded by hand into the fog. Projects origin,
-// not the position itself: see M_DrawLine.
 static void M_DrawProjected(
     const STAGE *const stage, ANM_VM *const vm, const STAGE_QUAD *const quad,
     const GFX_VIEW *const view, const VEC3 origin, const uint32_t part)
@@ -995,9 +946,6 @@ static void M_DrawProjected(
     vm->color = color;
 }
 
-// Sets a pair of vertices of a line quad: at pos, half wide across the
-// screen, in the sprite's color faded into the fog. Past the far plane
-// the pair keeps the colors in kept, made clear.
 static void M_PlaceLineEnd(
     const STAGE *const stage, const ANM_VM *const vm,
     const GFX_VIEW *const view, const VEC3 origin, const VEC3 pos,
@@ -1025,10 +973,6 @@ static void M_PlaceLineEnd(
     pair[1].color = kept[1];
 }
 
-// Draws a line quad: a strip from its start to its end, its width at
-// each end projected across the screen. Projects origin at each end, and
-// leaves in it the strip's direction on screen, which the original's
-// later projections of the layer then project in place of the origin.
 static void M_DrawLine(
     const STAGE *const stage, const ANM_VM *const vm,
     const STAGE_QUAD *const quad, const STAGE_INSTANCE *const instance,
@@ -1130,7 +1074,6 @@ static void M_DrawLayer(STAGE *const stage, const int32_t layer)
     }
 }
 
-// Returns color modulated by tint, channel by channel: alpha too, or not.
 static uint32_t M_Modulate(
     const uint32_t color, const uint32_t tint, const bool alpha)
 {
@@ -1147,9 +1090,6 @@ static uint32_t M_Modulate(
     return modulated;
 }
 
-// Clears the play area to the fog color, or blends the fog color over the
-// screen's play area while the clear color is not opaque but set, and
-// clears the depth.
 static void M_Clear(const STAGE *const stage, const bool modulate)
 {
     const SIDE_ID side = M_Side(stage);
@@ -1166,8 +1106,8 @@ static void M_Clear(const STAGE *const stage, const bool modulate)
         return;
     }
     if (stage->clear_color != 0) {
-        // The original's rectangle, 32, 16 to 416, 464, is the play area of
-        // th08: it reaches past P1's viewport into P2's.
+        // The original's rectangle is th08's play area and reaches into P2's
+        // viewport.
         const int32_t left = (int32_t)viewport->x;
         const int32_t right = (int32_t)(viewport->x + viewport->width);
         const int32_t x0 = left > 32 ? left : 32;
@@ -1270,7 +1210,6 @@ static RESULT M_Added(void *const arg)
         .far = 500.0f,
         .color = COLOR_ARGB(0xff, 0x00, 0x00, 0x00),
     };
-    // The cameras start as the original's App sets them up for each match.
     STAGE_CAMERA *const camera = &stage->camera.current;
     camera->eye = (VEC3) { 0.0f, 0.0f, 1000.0f };
     camera->at = (VEC3) { 0.0f, 0.0f, 0.0f };

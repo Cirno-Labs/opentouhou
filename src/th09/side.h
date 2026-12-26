@@ -4,8 +4,7 @@
 // module keeps its state per side, and its calls take the side.
 
 // P1 and P2 add a module's chain elements at its base priority plus the
-// side. Shared elements take a fixed priority of their own: base + 2
-// would fall on another module's base.
+// side.
 typedef enum {
     SIDE_P1,
     SIDE_P2,

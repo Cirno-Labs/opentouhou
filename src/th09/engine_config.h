@@ -16,9 +16,8 @@ typedef struct {
     bool measure_at_sprite_scale;
 } ENGINE_CONFIG_TEXT_LAYOUT;
 
-// Holds the number of spell cards and stages whose text the engine
-// config can replace. A spell card's number is its sender's character
-// times 10 plus its SPELL_CARD_LEVEL. Story mode has 9 stages.
+// Holds the number of spell cards and stages whose text the engine config
+// can replace.
 #define ENGINE_CONFIG_SPELL_COUNT 160
 #define ENGINE_CONFIG_STAGE_COUNT 9
 

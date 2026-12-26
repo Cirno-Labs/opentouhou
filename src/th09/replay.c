@@ -39,7 +39,6 @@
 #define M_MAX_DATA_SIZE 0x1000000
 #define M_PLAY_PRIORITY 6
 #define M_SKIP_PRIORITY 0x1b
-// Playback runs dialogue at three calcs a frame.
 #define M_SKIP_PERIOD 3
 #define M_STREAM_REGION_COUNT (SIDE_COUNT * REPLAY_ROUND_COUNT)
 #define M_REGION_COUNT (M_STREAM_REGION_COUNT + REPLAY_ROUND_COUNT)
@@ -126,9 +125,6 @@ static RESULT M_Decompress(
     return OK;
 }
 
-// Returns the offset of region, counted in the order that SaveReplay
-// writes the regions: the streams of each side by round, then the frame
-// rates by round. An absent region is 0.
 static uint32_t M_RegionOffset(
     const M_LAYOUT *const layout, const int32_t region)
 {
@@ -139,9 +135,6 @@ static uint32_t M_RegionOffset(
     return layout->streams[side][region % REPLAY_ROUND_COUNT];
 }
 
-// Finds where region starts and ends: at the next present region in the
-// order of SaveReplay, or at the end of the data. A region with no bytes
-// starts where the next one does.
 static RESULT M_FindRegion(
     const M_LAYOUT *const layout, const int32_t region, READER *const reader,
     READER *const out)
@@ -236,8 +229,6 @@ static RESULT M_ReadName(READER *const reader, REPLAY_FILE *const file)
     return OK;
 }
 
-// Returns whether a round has any of its parts, and checks that it has
-// all of them.
 static RESULT M_HasRound(
     const M_LAYOUT *const layout, const int32_t i, bool *const present)
 {
@@ -351,8 +342,6 @@ static void M_WriteStream(
     }
 }
 
-// Encodes the name as SaveReplay stores it: over the first four bytes of
-// "NO NAME", which stay past a shorter name's terminator.
 static RESULT M_EncodeName(
     const REPLAY_FILE *const file, uint8_t out[M_NAME_SIZE])
 {
@@ -370,8 +359,6 @@ static RESULT M_EncodeName(
     return OK;
 }
 
-// Adds size bytes to *offset, at which a region starts, and reports
-// failure when the offsets would leave their range.
 static RESULT M_Place(
     size_t *const offset, const size_t size, uint32_t *const out)
 {
@@ -383,10 +370,6 @@ static RESULT M_Place(
     return OK;
 }
 
-// Writes the header and every present round's streams and frame rates,
-// as SaveReplay lays out the data before it is compressed. Leaves the
-// size, checksum and compressedSize fields zero, for M_Encode to fill
-// once the data is compressed.
 static RESULT M_Write(WRITER *const writer, const REPLAY_FILE *const file)
 {
     const uint8_t *const random = file->random;
@@ -479,10 +462,6 @@ static RESULT M_Write(WRITER *const writer, const REPLAY_FILE *const file)
     return Writer_Result(writer);
 }
 
-// Compresses the data M_Write lays out, then seals it: fills the size,
-// compressedSize and checksum fields and encrypts everything from
-// compressedSize on, the inverse of M_Decrypt and M_Decompress. Appends
-// the user section.
 static RESULT M_Encode(const REPLAY_FILE *const file, WRITER *const out)
 {
     WRITER plain;
@@ -748,7 +727,6 @@ static CHAIN_STATUS M_Record(void *const arg)
         round->fps[record->fps_base + record->chunk_fps++] = fps;
     }
     record->chunk_frames++;
-    // SaveReplay drops the partial FPS sample of each 3598-frame chunk.
     round->fps_count = record->fps_base + record->chunk_frames / 30;
     if (record->chunk_frames == M_RECORD_CHUNK_FRAMES) {
         record->fps_base = round->fps_count;
@@ -832,7 +810,6 @@ static RESULT M_RecordUser(REPLAY_FILE *const file, const char *const name)
     return Writer_Close(&writer);
 }
 
-// Holds the playback session.
 typedef struct {
     char *path;
     REPLAY_FILE *file;
@@ -858,9 +835,6 @@ static RESULT M_LoadFile(M_REPLAY *const replay)
     return OK;
 }
 
-// Puts the round at the session's story round into the session, with the
-// opponents of the story's earlier rounds as met, and the charge settings
-// of the config that the replay recorded.
 static RESULT M_PlayAdded(void *const arg)
 {
     M_REPLAY *const replay = arg;
@@ -920,8 +894,6 @@ static RESULT M_PlayAdded(void *const arg)
     return OK;
 }
 
-// Returns the word of side's stream at the current frame. The original
-// reads on into whatever follows the stream; this reads 0.
 static uint16_t M_Word(M_REPLAY *const replay, const SIDE_ID side)
 {
     const REPLAY_STREAM *const stream = &replay->round->streams[side];
@@ -935,8 +907,6 @@ static uint16_t M_Word(M_REPLAY *const replay, const SIDE_ID side)
     return 0;
 }
 
-// Plays the round's streams into the match's buttons: P1's, P2's and the
-// system input's, which the dialogue reads.
 static CHAIN_STATUS M_Play(void *const arg)
 {
     M_REPLAY *const replay = arg;
@@ -950,7 +920,6 @@ static CHAIN_STATUS M_Play(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Runs the calc chain again on two calcs of three while dialogue runs.
 static CHAIN_STATUS M_Skip(void *const arg)
 {
     const M_REPLAY *const replay = arg;

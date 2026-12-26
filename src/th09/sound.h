@@ -18,9 +18,7 @@
 #define SOUND_SIDE_PAN 500
 #define SOUND_PATH_SIZE 256
 
-// Names the sound effects by their index in the sound table. ECL scripts,
-// bullets and the shot tables give these indices as numbers. The UNUSED
-// ones lost their th08 sound and play the player shot.
+// Names the sound effects by their index in the sound table.
 typedef enum {
     SOUND_EFFECT_PLAYER_SHOT = 0,
     SOUND_EFFECT_PLAYER_SHOT_QUIET = 1,
@@ -102,10 +100,9 @@ typedef enum {
 typedef struct {
     // Holds the sound effects to play, in order, and -1 after the last.
     int32_t queue[SOUND_QUEUE_SIZE];
-    // Hold the sum and the number of the pans that each queued sound
-    // effect was queued with, up to SOUND_PAN_LIMIT of them. A pan counts
-    // hundredths of a decibel that the left channel loses when positive and
-    // the right channel when negative, as DirectSound's.
+    // Hold the sum and the number of the pans that each queued sound effect
+    // was queued with, up to SOUND_PAN_LIMIT of them, in DirectSound's
+    // hundredths of a decibel.
     int32_t pan_sums[SOUND_QUEUE_SIZE];
     int32_t pan_counts[SOUND_QUEUE_SIZE];
     SOUND_MUSIC_CHANGE music;
@@ -163,11 +160,9 @@ extern const SOUND_EVENTS *const g_SoundEvents;
 void Sound_Reset(void);
 
 // Queues sound effect sound with a pan of 0, or adds that pan to the
-// sound when it is queued already; it plays at the average pan, from the
-// start again if it plays already. While g_Settings->sound is off, queued
-// effects wait and play once it is on. A full queue ignores a new sound. An
-// index from SOUND_EFFECT_COUNT to 0x7f takes a place in the queue and
-// plays nothing; a negative index or a larger one is ignored.
+// sound when it is queued already; it plays at the average pan. An index
+// from SOUND_EFFECT_COUNT to 0x7f takes a place in the queue and plays
+// nothing; a negative index or a larger one is ignored.
 void Sound_PlayEffect(int32_t sound);
 
 // Queues sound effect sound as Sound_PlayEffect does, with the pan of
@@ -179,35 +174,27 @@ void Sound_PlayEffectAt(int32_t sound, float x);
 // DirectSound pan in hundredths of a decibel, as SOUND_SIDE_PAN.
 void Sound_PlayEffectPanned(int32_t sound, int32_t pan);
 
-// Asks for the track named as path with "wav" over the three bytes
-// after its last dot, which replaces the music that plays and its fade,
-// and drops a fade, pause or resume asked for earlier in the tick. A path
+// Asks for the track named as path with "wav" over the three bytes after
+// its last dot, which replaces the music that plays and its fade. A path
 // without a dot, or one that does not fit in SOUND_PATH_SIZE, is ignored.
-// A track plays its first loop_end bytes, then repeats loop_start to
-// loop_end; a loop_end of 0 plays nothing. With g_Settings->music off,
-// the music functions change nothing.
+// With g_Settings->music off, the music functions change nothing.
 void Sound_PlayMusic(const char *path);
 
 // Asks for the music to stop, and drops a fade, pause or resume asked for
 // earlier in the tick.
 void Sound_StopMusic(void);
 
-// Ask for the music to pause or to resume where it is. The later call in
-// a tick wins.
+// Ask for the music to pause or to resume where it is.
 void Sound_PauseMusic(void);
 void Sound_ResumeMusic(void);
 
 // Asks for the music to fade out over seconds, down by 50 dB, and then
-// stop. A fade moves linearly in decibels per tick, also while paused, and
-// replaces the fade that runs. The seconds stretch by 1 / GameTime_GetSpeed
-// while the game runs slow, and are cut to whole seconds. After
-// Sound_StopMusic in the same tick, does nothing.
+// stop. After Sound_StopMusic in the same tick, does nothing.
 void Sound_FadeOutMusic(float seconds);
 
 // Ask for the music to fade over seconds, cut to whole ticks: in from
-// 100 dB down, starting the climb at 50 dB down; down by 10 dB from where
-// it is; up from 10 dB down. In and up stop one step short of full
-// volume. After Sound_StopMusic in the same tick, do nothing.
+// silence, down by 10 dB, or up from 10 dB down. After Sound_StopMusic in
+// the same tick, do nothing.
 void Sound_FadeInMusic(float seconds);
 void Sound_FadeDownMusic(float seconds);
 void Sound_FadeUpMusic(float seconds);
@@ -227,19 +214,15 @@ void Sound_FreeBgmList(SOUND_BGM_LIST *list);
 // last '/' or '\', or 0 when no track has that name.
 int32_t Sound_FindBgmTrack(const SOUND_BGM_LIST *list, const char *path);
 
-// Loads the sound effects (the archive's wave files, AUDIO_GROUP_EFFECTS)
-// and the track list (bgm/thbgm.fmt, AUDIO_GROUP_MUSIC); MIDI is not
-// ported. Without an initialized
-// core/audio, reports failure, and every other function does nothing but
-// clear the events. When a sound effect file is missing or is not a wave
-// file, plays no sound effect at all; when the track list cannot be read,
-// plays no music. Either reports failure.
+// Loads the sound effects (AUDIO_GROUP_EFFECTS) and the track list
+// (bgm/thbgm.fmt, AUDIO_GROUP_MUSIC); MIDI is not ported. Without an
+// initialized core/audio, reports failure, and every other function does
+// nothing but clear the events. A missing sound effect turns off all
+// sound effects, an unreadable track list all music; either reports
+// failure.
 RESULT Sound_Init(void);
 
-// Plays the events of the tick that ran and clears them: steps the fade,
-// applies the music change, the fade and the pause asked for and a
-// changed g_Settings->bgm_volume, and plays the queued sound effects.
-// Music starts once its first audio is ready.
+// Plays the events of the tick that ran and clears them.
 void Sound_Update(void);
 
 // Stops the music and releases the sound effects and the track list.

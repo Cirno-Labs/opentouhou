@@ -11,9 +11,7 @@
 // Counts the demo replays.
 #define TITLE_DEMO_COUNT 3
 
-// Runs the title at calc priority 4 and draw priority 3. The original
-// loads the title on a second thread behind a loading screen; the port
-// loads it at once.
+// Runs the title at calc priority 4 and draw priority 3.
 extern const SCENE_STRATEGY g_SceneTitle;
 
 // Returns the path of demo index in th09.dat, which the replay files must

@@ -116,8 +116,7 @@ typedef enum {
     // Drops and keeps the enemy as it is.
     ENEMY_DEATH_DROP = 2,
     // Leaves the enemy 1 life and stops its damage, and makes a
-    // PLAYER_ALIVE player invulnerable for 90 frames. The death mode
-    // becomes ENEMY_DEATH_REMOVE.
+    // PLAYER_ALIVE player invulnerable for 90 frames.
     ENEMY_DEATH_SURVIVE = 3,
 } ENEMY_DEATH;
 
@@ -145,8 +144,7 @@ typedef enum {
     ENEMY_DRAW_HIGH = 2, // priority 0x11 + side, with list 3
 } ENEMY_DRAW_LIST;
 
-// Holds the flags of an enemy. Scripts set each bool from the lowest bit
-// of an int argument, and death from its low 3 bits.
+// Holds the flags of an enemy.
 typedef struct {
     ENEMY_MOVE move;
     ENEMY_EASE ease;
@@ -189,12 +187,9 @@ typedef struct {
     // target.
     bool lead;
     // The level of the boss attack it belongs to, 1 to 3, or 0; level 1
-    // and 2 enemies run on while the side is frozen. EnemyPool_HasBoss
-    // looks for level 3.
+    // and 2 enemies run on while the side is frozen.
     uint8_t attack_level;
-    // The level of a spirit, 1 to 7, or 0 for none. Spirits take damage
-    // their own way and, killed by shots, send a stronger spirit to the
-    // other side.
+    // The level of a spirit, 1 to 7, or 0 for none.
     uint8_t spirit;
     // Holds an item for the side that kills it: one of the rank's pairs.
     bool item_carrier;
@@ -213,11 +208,9 @@ typedef struct {
 typedef struct ENEMY {
     ANM_VM vm;
     // Hold the extra sprites that scripts start: vms[0] under vm, vms[1]
-    // over it, turned the opposite way. A sprite is unused while its
-    // script_index is negative, and becomes unused when its script ends.
+    // over it, turned the opposite way.
     ANM_VM vms[ENEMY_SPRITE_COUNT];
-    // Holds the color of vm between updates. The update puts it back into
-    // vm before each step of the script and saves it again after.
+    // Holds the color of vm between updates.
     uint32_t color;
     SIDE_ID side;
     int32_t index; // the slot in its side's enemies
@@ -359,8 +352,7 @@ typedef struct ENEMY {
     } orbits;
 
     // Holds the positions of the enemy in the last count updates, newest
-    // first. Every step-th box is drawn, and every sixth below
-    // contact_count touches the player.
+    // first.
     struct {
         uint8_t flags; // ENEMY_TRAIL_FLAG
         int16_t count;
@@ -409,11 +401,8 @@ typedef struct {
 // The enemies of SIDE_P1 and SIDE_P2.
 extern const ENEMY_POOL *const g_EnemyPools;
 
-// Adds side's update element (priority 0xa + side) and draw elements
-// (0xa + side and 0x11 + side), and resets the side's pool. Adding loads
-// the enemy ANM of the stage into ANM_SLOT_ENEMY unless the other side
-// did, the scripts (EnemyEcl_Load) and the timelines (EnemyTimeline_Load), in
-// that order, and sets burst_frames by side's character.
+// Adds side's update element (priority 0xa + side) and draw elements (0xa
+// + side and 0x11 + side), and resets the side's pool.
 RESULT EnemyPool_Register(SIDE_ID side);
 
 // Removes side's three elements; their removal frees the threads, the
@@ -426,9 +415,9 @@ void EnemyPool_Reset(SIDE_ID side);
 
 // Spawns an enemy of side at pos in the first free slot and starts
 // subroutine sub of file, mirrored if mirrored, and runs its first frame.
-// A life of 0 or more replaces the script's; a score of 0 or more replaces
-// it. Returns the side's spare enemy when no slot is free, and the enemy,
-// inactive, when its script ends in that frame.
+// A life or score of 0 or more replaces the script's. Returns the side's
+// spare enemy when no slot is free, and the enemy, inactive, when its
+// script ends in that frame.
 ENEMY *EnemyPool_Spawn(
     SIDE_ID side, ECL_FILE file, int32_t sub, VEC3 pos, int32_t life,
     int32_t item, int32_t score, bool mirrored);
@@ -443,10 +432,9 @@ ENEMY *EnemyPool_SpawnWithVars(
 // does every 10000 of its gauge.
 void EnemyPool_SpawnItemCarriers(int32_t item);
 
-// Spawns a spirit of level on side at pos, as a spirit sent by the other
-// side lands: subroutine sub of enemy.ecl, aimed at the player one time in
-// 5 (in 4 against Mystia), else straight down, give or take a little.
-// Nothing spawns while the round is decided or side has 10 spirits.
+// Spawns a spirit of level on side at pos running subroutine sub of
+// enemy.ecl, as a spirit sent by the other side lands. Nothing spawns
+// while the round is decided or side has 10 spirits.
 void EnemyPool_SpawnSpirit(
     SIDE_ID side, int32_t sub, int32_t level, VEC3 pos, float acceleration);
 
@@ -475,8 +463,7 @@ void Enemy_FreeThreads(ENEMY *enemy);
 // its orbits, and ends its callbacks and threads.
 void Enemy_Despawn(ENEMY *enemy);
 
-// Kills every active enemy of side but the bosses and the undying ones and
-// starts its death subroutine. Each grazeable enemy, and every sixth box
-// of its trail, pops a bonus that starts at 2000 and grows by 30 up to
-// max_bonus, yellow from max_bonus. Returns start plus the bonuses.
+// Kills every active enemy of side but the bosses and the undying ones
+// and starts its death subroutine. Each bonus starts at 2000 and grows by
+// 30 up to max_bonus. Returns start plus the bonuses.
 int32_t EnemyPool_ClearForBonus(SIDE_ID side, int32_t max_bonus, int32_t start);

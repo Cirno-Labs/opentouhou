@@ -43,8 +43,6 @@ void EnemyEcl_FireShot(ENEMY *const enemy, const ECL_INSTR *const instr)
     BulletPool_FirePattern(enemy->side, BULLET_SET_SCRIPT, shooter);
 }
 
-// Fires instr from a living enemy, or keeps it for the interval under
-// hold_fire.
 ECL_STEP EnemyEcl_Fire(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -59,8 +57,6 @@ ECL_STEP EnemyEcl_Fire(
     return ECL_STEP_NEXT;
 }
 
-// Sets the interval, with the timer at 0 or, for opcode 106, at a random
-// point of it.
 ECL_STEP EnemyEcl_SetInterval(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -127,28 +123,22 @@ ECL_STEP EnemyEcl_SetShotCommand(
 ECL_STEP EnemyEcl_ClearBullets(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    // bullet_pool: turns side's bullets into items.
     return ECL_STEP_NEXT;
 }
 
 ECL_STEP EnemyEcl_DeleteBullets(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    // bullet_pool: clears side's bullets without items.
     return ECL_STEP_NEXT;
 }
 
 ECL_STEP EnemyEcl_ClearBulletsInCircle(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    // bullet_pool: turns side's bullets within word 0 of abs_pos into
-    // items. The radius is read here, as its operand may draw.
     EnemyEcl_GetFloatArg(enemy, instr, 0);
     return ECL_STEP_NEXT;
 }
 
-// Posts word 0 as the shooter's sound, or none when it is negative, and
-// word 1 as the sound of its bullets.
 ECL_STEP EnemyEcl_SetShotSound(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -163,7 +153,6 @@ ECL_STEP EnemyEcl_SetShotSound(
     return ECL_STEP_NEXT;
 }
 
-// Sets how the shots would grow with the rank; th09 no longer reads it.
 ECL_STEP EnemyEcl_SetRankGrowth(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -178,7 +167,6 @@ ECL_STEP EnemyEcl_SetRankGrowth(
     return ECL_STEP_NEXT;
 }
 
-// Sets the square of a least shot distance, which th09 no longer reads.
 ECL_STEP EnemyEcl_SetMinShotDistance(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -187,8 +175,6 @@ ECL_STEP EnemyEcl_SetMinShotDistance(
     return ECL_STEP_NEXT;
 }
 
-// Spawns a laser into the slot of laser_index. The type is word 0's low
-// half as it is; words 10 to 12 are never variables.
 ECL_STEP EnemyEcl_SpawnLaser(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -276,7 +262,6 @@ ECL_STEP EnemyEcl_AimLaser(
     return ECL_STEP_NEXT;
 }
 
-// Moves a laser to words 1 to 3 from abs_pos.
 ECL_STEP EnemyEcl_MoveLaser(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -326,7 +311,6 @@ ECL_STEP EnemyEcl_SetLaserOffsets(
     return ECL_STEP_NEXT;
 }
 
-// Sets ints2[2] of the running context to whether a laser is active.
 ECL_STEP EnemyEcl_TestLaser(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {

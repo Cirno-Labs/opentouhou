@@ -8,13 +8,9 @@
 #include "stg/random.h"
 #include "stg/timer.h"
 
-// Aya's part of the player (pl10): shots that curl either way as they
-// slow down, the focus arc, and extra attacks that dive at the player.
-
 #define M_CURL 0.07853982f // pi / 40 a frame
 #define M_SLOWING 0.96f
 
-// Turns the bullet by turn and slows it down.
 static void M_Curl(PLAYER_BULLET *const bullet, const float turn)
 {
     const float angle = Angle_AddNormalize(bullet->angle, turn);
@@ -45,12 +41,10 @@ typedef struct {
     float heading;
     float speed;
     bool bounced; // off a side, which it does once
-    // Where it was and its headings, newest first.
     VEC3 positions[16];
     float headings[16];
 } M_GUST;
 
-// Type 18, from the combo: lands at random on the top of the other side.
 static bool M_InitGust(EX_ATTACK *const attack)
 {
     M_GUST *const gust = ExAttack_Alloc(attack, 4, sizeof(*gust));
@@ -65,8 +59,6 @@ static bool M_InitGust(EX_ATTACK *const attack)
     return true;
 }
 
-// Type 24, from an enemy: lands where it starts on its second frame, its
-// timer past the flight.
 static bool M_InitNearGust(EX_ATTACK *const attack)
 {
     M_GUST *const gust = ExAttack_Alloc(attack, 4, sizeof(*gust));
@@ -80,10 +72,6 @@ static bool M_InitNearGust(EX_ATTACK *const attack)
     return true;
 }
 
-// Flies in for 90 frames, then heads for the other player, speeding up,
-// three sprites trailing on its 2nd, 4th and 6th last positions. From
-// frame 20 a circle of 12 ahead of it hits; it bounces off a side once,
-// until it leaves the bottom or a clearing area takes it.
 static bool M_UpdateGust(EX_ATTACK *const attack)
 {
     M_GUST *const gust = attack->data;

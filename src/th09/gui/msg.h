@@ -9,8 +9,7 @@
 #include <stdint.h>
 
 // Runs the match dialogue: the MSG scripts of the characters' files, in
-// which both sides' portraits speak. A script also brings the players in
-// and scores the round. Timers run at the game speed.
+// which both sides' portraits speak.
 
 #define GUI_MSG_NONE -1
 #define GUI_MSG_LINE_COUNT 2
@@ -70,8 +69,7 @@ typedef struct {
     // Counts up from 1 while the text box opens; 0 before the script
     // opens it.
     int32_t box_frames;
-    // Holds the releases that the script grants the timelines. Counts
-    // down each frame.
+    // Holds the releases that the script grants the timelines.
     uint32_t timeline_release;
     bool skippable; // the skip button fast-forwards the script
     bool text_box_shown;
@@ -99,8 +97,7 @@ void Gui_FreeMsg(void);
 void Gui_StartMsg(SIDE_ID side, int32_t index);
 
 // Starts a script of side's file drawn by weight among the ten for the
-// other side's character, else among scripts 210 to 219, else 210. Each
-// draw takes a number from the gameplay generator.
+// other side's character, else among scripts 210 to 219, else 210.
 void Gui_StartRandomMsg(SIDE_ID side);
 
 // Runs the dialogue up to the current frame and steps its sprites.

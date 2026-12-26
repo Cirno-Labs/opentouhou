@@ -7,14 +7,9 @@
 #include "stg/angle.h"
 #include "stg/random.h"
 
-// Medicine's part of the player (pl11): a pentagram for the focus area,
-// and an extra attack that slows the other player.
-
 #define M_POINT_TURN MATH_PI_RATIO(2, 5) // a fifth of a turn
 #define M_GOLDEN 1.618f
 
-// Returns whether p is left of the line from a to b, or on it. The cross
-// product is summed in double, as the original sums it on the x87.
 static bool M_IsLeftOf(const VEC3 p, const VEC3 a, const VEC3 b)
 {
     const double py = p.y;
@@ -30,16 +25,11 @@ static bool M_IsInTriangle(
     return M_IsLeftOf(p, a, b) && M_IsLeftOf(p, b, c) && M_IsLeftOf(p, c, a);
 }
 
-// Returns the inner corner on the line from the point from to the point
-// to, 1 / 1.618 of the way back from to.
 static VEC3 M_InnerCorner(const VEC3 from, const VEC3 to)
 {
     return Vec3_Add(Vec3_Scale(Vec3_Sub(from, to), 1.0f / M_GOLDEN), to);
 }
 
-// Returns whether pos is within the pentagram whose points lie the focus
-// effect's radius from the player, the first at the effect's angle: in one
-// of three triangles from a point to the far inner corners.
 static bool M_IsNear(const SIDE_ID side, const VEC3 pos)
 {
     const PLAYER *const player = &g_Players[side];
@@ -66,13 +56,11 @@ typedef struct {
     VEC3 velocity;
     EX_ATTACK_FLIGHT flight;
     EX_ATTACK_DISC disc;
-    // How fast its texture scrolls; the original scrolls both ways by
-    // scroll_u.
+    // The original scrolls both ways by scroll_u.
     float scroll_u;
     float scroll_v;
 } M_POISON;
 
-// Type 19: lands at random on the lower part of the other side as a disc.
 static bool M_InitPoison(EX_ATTACK *const attack)
 {
     M_POISON *const poison = ExAttack_Alloc(attack, 1, sizeof(*poison));
@@ -90,8 +78,6 @@ static bool M_InitPoison(EX_ATTACK *const attack)
     return true;
 }
 
-// Scrolls each texture coordinate of disc by scroll, and every one of them
-// by a whole texture when one falls below 0.
 static void M_Scroll(EX_ATTACK_DISC *const disc, const float scroll)
 {
     for (int32_t i = 0; i < 0x21; i++) {
@@ -110,9 +96,6 @@ static void M_Scroll(EX_ATTACK_DISC *const disc, const float scroll)
     }
 }
 
-// Flies in for 90 frames and lands hidden as the disc, its texture
-// scrolling and its rim wobbling. From frame 20 to 300 it slows the other
-// player to 0.4 within 64. It ends once its sprite hides.
 static bool M_UpdatePoison(EX_ATTACK *const attack)
 {
     M_POISON *const poison = attack->data;

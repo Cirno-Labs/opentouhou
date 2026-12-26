@@ -36,8 +36,6 @@ ECL_STEP EnemyEcl_SetExtraHitbox(
     return ECL_STEP_NEXT;
 }
 
-// Sets six flags from the bits of word 0: 1 not hit by shots, 2 not
-// shootable, 4 no damage, 8 hidden, 0x10 stays off screen, 0x20 undying.
 ECL_STEP EnemyEcl_SetFlags(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -51,8 +49,6 @@ ECL_STEP EnemyEcl_SetFlags(
     return ECL_STEP_NEXT;
 }
 
-// Sets the flags of the bits of word 0 as opcode 79 reads them, and
-// leaves the others.
 ECL_STEP EnemyEcl_AddFlags(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -78,7 +74,6 @@ ECL_STEP EnemyEcl_AddFlags(
     return ECL_STEP_NEXT;
 }
 
-// Clears the flags of the bits of word 0 as opcode 79 reads them.
 ECL_STEP EnemyEcl_RemoveFlags(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -104,8 +99,6 @@ ECL_STEP EnemyEcl_RemoveFlags(
     return ECL_STEP_NEXT;
 }
 
-// Calls subroutine word 1, never a variable, in the running context of
-// boss word 0, to resume after the boss's next instruction.
 ECL_STEP EnemyEcl_CallBoss(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -136,7 +129,6 @@ ECL_STEP EnemyEcl_SetKeepSpellCard(
     return ECL_STEP_NEXT;
 }
 
-// Sets interrupt word 1 to subroutine word 0.
 ECL_STEP EnemyEcl_SetInterrupt(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -147,8 +139,6 @@ ECL_STEP EnemyEcl_SetInterrupt(
     return ECL_STEP_NEXT;
 }
 
-// Makes the enemy boss word 0; a negative word releases its boss slot and
-// fades its orbits out.
 ECL_STEP EnemyEcl_SetBoss(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -158,14 +148,12 @@ ECL_STEP EnemyEcl_SetBoss(
         EnemyPool_SetBoss(enemy->side, index, enemy);
         enemy->flags.boss = true;
         enemy->boss_index = (uint8_t)EnemyEcl_GetIntArg(enemy, instr, 0);
-        // ascii: the boss's marker gets interrupt 1.
         enemy->shots.min_distance_sq = 0.0f;
         return ECL_STEP_NEXT;
     }
     ASSERT(enemy->boss_index < ENEMY_BOSS_COUNT);
     EnemyPool_SetBoss(enemy->side, enemy->boss_index, nullptr);
     enemy->flags.boss = false;
-    // ascii: the boss's marker gets interrupt 2, and moves out of sight.
     Enemy_FadeOutOrbits(enemy);
     return ECL_STEP_NEXT;
 }
@@ -185,7 +173,6 @@ ECL_STEP EnemyEcl_SetDeathSub(
     return ECL_STEP_NEXT;
 }
 
-// Sets the life, its maximum and the phase's life.
 ECL_STEP EnemyEcl_SetLife(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -209,7 +196,6 @@ ECL_STEP EnemyEcl_SetCallbackTimer(
     return ECL_STEP_NEXT;
 }
 
-// Sets life callback word 0 at life word 1 with subroutine word 2.
 ECL_STEP EnemyEcl_SetLifeCallback(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -220,8 +206,6 @@ ECL_STEP EnemyEcl_SetLifeCallback(
     return ECL_STEP_NEXT;
 }
 
-// Sets the time callback at time word 0 with subroutine word 1, and
-// restarts the callback timer.
 ECL_STEP EnemyEcl_SetTimeCallback(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -231,8 +215,6 @@ ECL_STEP EnemyEcl_SetTimeCallback(
     return ECL_STEP_NEXT;
 }
 
-// Makes the time callback run the death subroutine, and restarts the
-// callback timer.
 ECL_STEP EnemyEcl_DeathSubOnTimer(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -241,7 +223,6 @@ ECL_STEP EnemyEcl_DeathSubOnTimer(
     return ECL_STEP_NEXT;
 }
 
-// Sets the death effect from byte 0, and two bytes that nothing reads.
 ECL_STEP EnemyEcl_SetDeathEffects(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -265,7 +246,6 @@ ECL_STEP EnemyEcl_SetNoCallStack(
     return ECL_STEP_NEXT;
 }
 
-// Sets grazeable from byte 0, and moves the enemy to the high draw list.
 ECL_STEP EnemyEcl_SetGrazeable(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -305,9 +285,6 @@ ECL_STEP EnemyEcl_SetAttackLevel(
     return ECL_STEP_NEXT;
 }
 
-// Shows the name of the side's boss attack that waits for it; a boss of
-// level 3 also starts its spell card on the stage, with the sprites from
-// the other side's character's ANM.
 ECL_STEP EnemyEcl_StartBossAttack(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {

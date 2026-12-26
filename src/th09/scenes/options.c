@@ -22,15 +22,12 @@
 #define M_MAPPING_ROW_COUNT 9
 #define M_SHOWN_ROW_COUNT 5
 #define M_VOLUME_STEP 4
-// A volume row plays its preview sound effect every this many calcs.
 #define M_VOLUME_PREVIEW_FRAMES 50
 #define M_VOLUME_PREVIEW_SOUND SOUND_EFFECT_UNUSED_29
-// The title menu's entry that the options go back to.
 #define M_OPTION_ENTRY 6
 #define M_LIT_COLOR COLOR_WHITE
 #define M_DIM_COLOR COLOR_ARGB(0xff, 0x60, 0x60, 0x60)
 
-// Names the rows of the options.
 typedef enum {
     M_ROW_LIVES,
     M_ROW_COLOR,
@@ -43,8 +40,6 @@ typedef enum {
     M_ROW_QUIT,
 } M_ROW;
 
-// Names the rows of the key config. The button rows run from shoot to
-// menu.
 typedef enum {
     M_KEY_ROW_SIDE,
     M_KEY_ROW_DEVICE,
@@ -55,7 +50,6 @@ typedef enum {
     M_KEY_ROW_QUIT,
 } M_KEY_ROW;
 
-// Numbers the menu's sprites that the options use.
 typedef enum {
     M_SPRITE_ROWS = 0x09,
     M_SPRITE_LIVES = 0x12,
@@ -77,7 +71,6 @@ typedef enum {
     M_STATE_KEY_CONFIG,
 } M_STATE;
 
-// Names the steps of the states. Each state starts at M_SUB_ENTER.
 typedef enum {
     M_SUB_ENTER,
     M_SUB_MENU,
@@ -88,9 +81,6 @@ typedef struct {
     INPUT_BINDING binding;
 } M_PAD_BUTTON;
 
-// Holds a side's rows of the key config, in the original's order: shoot,
-// bomb, focus, skip, menu, which it shows, then up, down, left, right,
-// which a pressed button also takes from.
 typedef struct {
     M_PAD_BUTTON buttons[M_MAPPING_ROW_COUNT];
 } M_MAPPING;
@@ -101,24 +91,15 @@ typedef struct {
     int32_t cursor;
     int32_t prev_cursor;
     int32_t input_lockout;
-    // The side that the key config shows.
     SIDE_ID key_side;
-    // By side: the rows shown, and those that the bindings had as the key
-    // config opened.
     M_MAPPING mappings[2];
     M_MAPPING committed[2];
-    // Holds the window mode that the options show: 0 for fullscreen, 1 for
-    // windowed.
     int32_t pending_windowed;
-    // Holds the color depth that the options opened with.
     int32_t saved_color;
 } M_OPTIONS;
 
-// Runs one page of the options.
 typedef struct {
-    // Shows the page on its first frame, at M_SUB_ENTER, before update.
     void (*begin)(M_OPTIONS *options);
-    // Moves the cursor and takes the choice each frame.
     CHAIN_STATUS (*update)(M_OPTIONS *options);
 } M_PAGE_STRATEGY;
 
@@ -128,9 +109,6 @@ static const BUTTONS_ACTION m_KeyActions[M_MAPPING_ROW_COUNT] = {
     BUTTONS_ACTION_down,  BUTTONS_ACTION_left, BUTTONS_ACTION_right,
 };
 
-// Names the gamepad buttons that the key config assigns, in the order of
-// their codes, so that it shows each as a number, as the original shows its
-// pad's button numbers.
 static const char *const m_GamepadButtons[] = {
     "south",
     "east",
@@ -190,8 +168,6 @@ static void M_ShowHelp(M_OPTIONS *const options)
     options->prev_cursor = options->cursor;
 }
 
-// Steps value through count choices and wraps at either end. A value past
-// the last steps down from where it is, as in the original.
 static void M_CycleSetting(
     int32_t *const value, const int32_t count, const int32_t step)
 {
@@ -209,7 +185,6 @@ static void M_SetVariant(const int32_t index, const int32_t variant)
     Anm_SetSprite(vm, vm->base_sprite + variant);
 }
 
-// Shows the sprite at index opaque and visible, or transparent and hidden.
 static void M_Show(const int32_t index, const bool shown)
 {
     ANM_VM *const vm = Menu_GetSprite(index);
@@ -217,7 +192,6 @@ static void M_Show(const int32_t index, const bool shown)
     vm->visible = shown;
 }
 
-// Shows the choices of the rows that have them.
 static void M_ShowChoices(const M_OPTIONS *const options)
 {
     Menu_ShowChoice(M_SPRITE_LIVES, 3, g_Settings->lives);
@@ -226,8 +200,6 @@ static void M_ShowChoices(const M_OPTIONS *const options)
     Menu_ShowChoice(M_SPRITE_WINDOW, 2, options->pending_windowed);
 }
 
-// Changes the choice of the row at the cursor by step, and shows it.
-// Returns whether the row has a choice; the volume rows change apart.
 static bool M_ChangeOption(M_OPTIONS *const options, const int32_t step)
 {
     SETTINGS settings = *g_Settings;
@@ -258,7 +230,6 @@ static bool M_ChangeOption(M_OPTIONS *const options, const int32_t step)
     return true;
 }
 
-// Adds step to volume, from 0 to 100.
 static void M_StepVolume(int32_t *const volume, const int32_t step)
 {
     *volume += step;
@@ -269,8 +240,6 @@ static void M_StepVolume(int32_t *const volume, const int32_t step)
     }
 }
 
-// Changes the volume at the cursor by 5 on a press: by 4, then by 1. Left
-// goes first, as in the original. A hold changes nothing more.
 static void M_UpdateVolume(const M_OPTIONS *const options)
 {
     SETTINGS settings = *g_Settings;
@@ -294,8 +263,6 @@ static void M_UpdateVolume(const M_OPTIONS *const options)
     Settings_Set(&settings);
 }
 
-// Shows the hundreds and the tens of volume from first, hiding a leading
-// zero.
 static void M_ShowLeadingDigits(const int32_t first, const int32_t volume)
 {
     if (volume >= 100) {
@@ -308,8 +275,6 @@ static void M_ShowLeadingDigits(const int32_t first, const int32_t volume)
     M_Show(first + 1, volume >= 10);
 }
 
-// Shows the volumes. The original sets neither the ones nor the percent of
-// the sound effect volume.
 static void M_ShowVolumes(void)
 {
     M_ShowLeadingDigits(M_SPRITE_BGM_VOLUME, g_Settings->bgm_volume);
@@ -318,7 +283,6 @@ static void M_ShowVolumes(void)
     M_ShowLeadingDigits(M_SPRITE_SE_VOLUME, g_Settings->se_volume);
 }
 
-// Puts back the settings of the reset row, and shows the choices.
 static void M_ResetSettings(const M_OPTIONS *const options)
 {
     SETTINGS settings = *g_Settings;
@@ -334,8 +298,6 @@ static CHAIN_STATUS M_LeaveOptions(M_OPTIONS *const options)
 {
     Menu_SetReturn(MENU_RETURN_MENU_NOW, M_OPTION_ENTRY);
     Sound_PlayEffect(SOUND_EFFECT_CANCEL);
-    // The original restarts for a new window mode or color depth. The SDL
-    // host changes the window after the tick instead.
     if (options->pending_windowed != (Host_IsFullscreen() ? 0 : 1)) {
         Host_RequestFullscreen(options->pending_windowed == 0);
     }
@@ -411,8 +373,6 @@ static CHAIN_STATUS M_OptionsUpdate(M_OPTIONS *const options)
     return M_Count(options);
 }
 
-// Returns the number that the key config shows for a pad button, from 0 to
-// 99, or -1 for a binding that it cannot show.
 static int32_t M_PadNumber(const INPUT_BINDING binding)
 {
     if (binding.device == INPUT_DEVICE_KEYBOARD || binding.count != 1) {
@@ -433,8 +393,8 @@ static int32_t M_PadNumber(const INPUT_BINDING binding)
     return -1;
 }
 
-// Tells whether two rows show the same button: the original has one pad,
-// so a gamepad and a joystick button of one number are the same.
+// The original has one pad, so a gamepad and a joystick button of one number
+// match.
 static bool M_SameButton(
     const M_PAD_BUTTON *const a, const M_PAD_BUTTON *const b)
 {
@@ -466,8 +426,6 @@ static M_MAPPING M_CurrentMapping(const SIDE_ID side)
     return mapping;
 }
 
-// Gives every row of mapping that shows button the replacement, as the
-// original's ReassignButton does.
 static void M_ReassignButton(
     M_MAPPING *const mapping, const M_PAD_BUTTON *const button,
     const M_PAD_BUTTON replacement)
@@ -479,7 +437,6 @@ static void M_ReassignButton(
     }
 }
 
-// Asks the SDL host for the bindings that make both sides' rows true.
 static void M_CommitMappings(const M_OPTIONS *const options)
 {
     for (SIDE_ID side = SIDE_P1; side <= SIDE_P2; side++) {
@@ -501,8 +458,6 @@ static void M_CommitMappings(const M_OPTIONS *const options)
     }
 }
 
-// Shows a row's button as two digits on the sprite at index and the one
-// after it, or hides both when the row has none.
 static void M_ShowButtonDigits(
     const int32_t index, const M_PAD_BUTTON *const button)
 {
@@ -532,8 +487,6 @@ static bool M_IsKeyboard(const int32_t device)
     return device >= SETTINGS_DEVICE_KEYBOARD;
 }
 
-// Dims the button rows and their digits while the side plays on a
-// keyboard.
 static void M_DimButtonRows(const M_OPTIONS *const options)
 {
     const int32_t device = g_Settings->devices[options->key_side];
@@ -546,7 +499,6 @@ static void M_DimButtonRows(const M_OPTIONS *const options)
     }
 }
 
-// Shows the side, its device and its charge choice.
 static void M_ShowSide(const M_OPTIONS *const options)
 {
     const SIDE_ID side = options->key_side;
@@ -557,8 +509,6 @@ static void M_ShowSide(const M_OPTIONS *const options)
     M_DimButtonRows(options);
 }
 
-// Returns whether a side may use device while the other side uses other:
-// not the same pad, and no two choices that share keyboard keys.
 static bool M_DevicesFit(const int32_t device, const int32_t other)
 {
     switch (other) {
@@ -575,7 +525,6 @@ static bool M_DevicesFit(const int32_t device, const int32_t other)
     }
 }
 
-// Steps the side's device by step to the next that fits the other side's.
 static void M_StepDevice(const M_OPTIONS *const options, const int32_t step)
 {
     const SIDE_ID side = options->key_side;
@@ -601,7 +550,6 @@ static void M_ToggleCharge(const M_OPTIONS *const options)
     Menu_ShowEntryFrame(settings.charges[side], M_SPRITE_FOCUS_ROW);
 }
 
-// Changes the choice of the key config's row at the cursor by step.
 static void M_ChangeKeyOption(M_OPTIONS *const options, const int32_t step)
 {
     switch (options->cursor) {
@@ -621,9 +569,6 @@ static void M_ChangeKeyOption(M_OPTIONS *const options, const int32_t step)
     Sound_PlayEffect(SOUND_EFFECT_SELECT);
 }
 
-// Gives a pad button that went down to the button row at the cursor, on a
-// side that plays on a pad. The SDL host reports a press once, as the
-// original assigns a held button once.
 static void M_AssignPressed(M_OPTIONS *const options)
 {
     const SIDE_ID side = options->key_side;
@@ -646,8 +591,6 @@ static void M_AssignPressed(M_OPTIONS *const options)
     Sound_PlayEffect(SOUND_EFFECT_OK);
 }
 
-// Puts back the side's rows as the key config opened with them, and its
-// device and charge choice.
 static void M_ResetSide(M_OPTIONS *const options)
 {
     const SIDE_ID side = options->key_side;
@@ -696,7 +639,6 @@ static CHAIN_STATUS M_KeyConfigUpdate(M_OPTIONS *const options)
     const int32_t moved =
         Menu_MoveCursor(&options->cursor, M_KEY_CONFIG_ROW_COUNT);
     if (moved != 0) {
-        // A side on a keyboard skips the button rows.
         if (M_IsKeyboard(g_Settings->devices[options->key_side])) {
             while (options->cursor >= M_KEY_ROW_SHOOT
                    && options->cursor <= M_KEY_ROW_MENU) {
@@ -737,7 +679,6 @@ void Options_Preview(void)
         Menu_ShowChoice(M_SPRITE_ROWS, M_ROW_COUNT, cursor);
     }
     Menu_ShowHelp(cursor);
-    // The title shows the lives over five sprites, the color's among them.
     Menu_ShowChoice(M_SPRITE_LIVES, 5, g_Settings->lives);
     Menu_ShowChoice(M_SPRITE_COLOR, 2, g_Settings->color);
     Menu_ShowChoice(M_SPRITE_MUSIC, 3, g_Settings->music);
@@ -770,8 +711,6 @@ static CHAIN_STATUS M_Update(void)
     return page->update(options);
 }
 
-// Opens the options at the title menu's cursor, which the title set to 0,
-// with the key config on P1.
 static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Options, 0, sizeof(m_Options));

@@ -10,8 +10,7 @@
 #include <stdint.h>
 
 // Keeps score.dat and the replays of the replay directory in memory, so a
-// tick never opens a file. Every file is read and written through
-// Host_GetUserFiles, in the original format, after the tick that saved it.
+// tick never opens a file.
 
 #define SAVED_REPLAY_SLOT_COUNT 25
 #define SAVED_REPLAY_USER_COUNT 25
@@ -41,8 +40,7 @@ typedef struct {
     REPLAY_SUMMARY summary;
 } SAVED_REPLAY;
 
-// Holds a score-file chunk header. Serialization reads and writes each
-// field separately.
+// Holds a score-file chunk header.
 typedef struct {
     uint32_t magic;
     uint16_t size;
@@ -112,9 +110,7 @@ typedef struct {
     int32_t clears[SCORE_CHARACTER_COUNT][PLAY_STATS_CLEAR_SLOT_COUNT];
 } PLAY_STATS;
 
-// Holds the header and the unpacked chunks of a score file. A zeroed
-// SCORE_FILE is the empty file that the original makes when score.dat is
-// missing or invalid.
+// Holds the header and the unpacked chunks of a score file.
 typedef struct {
     uint8_t *data;
     int32_t size;
@@ -134,11 +130,8 @@ typedef enum {
     SAVES_CHUNK_COUNT,
 } SAVES_CHUNK;
 
-// Reads score.dat and replay/th9_01.rpy to replay/th9_25.rpy. A missing or
-// invalid file counts as empty. Also reads the first 25 files of replay/
-// whose names match th9_ud????.rpy, in byte order, as the original reads
-// the first 25 that Windows lists. A replay's path is its path in
-// Host_GetUserFiles, spelled as listed.
+// Reads score.dat, replay/th9_01.rpy to replay/th9_25.rpy and the first
+// 25 files of replay/ whose names match th9_ud????.rpy.
 void Saves_Load(void);
 
 // Writes the files that the simulation saved since the last call. Reports
@@ -149,10 +142,8 @@ RESULT Saves_Write(void);
 // Releases the files in memory and drops the saves not written.
 void Saves_Free(void);
 
-// Replaces the replay at path, as playback opens it, with the size bytes of
-// data, and takes data, a block from g_HeapAllocator. Playback and the replay
-// menu read the new bytes at once, also in a numbered slot that was empty. Only
-// a path in replay/ is written to Host_GetUserFiles.
+// Replaces the replay at path, as playback opens it, with the size bytes
+// of data, and takes data, a block from g_HeapAllocator.
 void Saves_PutReplayFile(const char *path, uint8_t *data, size_t size);
 
 // Asks for a scan of the replay directory after the tick, as the replay
@@ -180,20 +171,9 @@ const char *Saves_GetDate(void);
 // it. Mem_Free releases it.
 char *Saves_GetSlotPath(int32_t slot);
 
-// Reads a score file: removes the block cipher of stg/crypt, then the
-// running XOR key, checks the header and unpacks the chunks with LZSS.
-// Reports failure when the file is shorter than its header, when its
-// checksum, header size or version does not match, when it does not
-// unpack, when a chunk header reaches past the data or has size 0, or
-// when no TH9K chunk of version 1 is found. *out is then empty.
-// Saves_FreeScoreFile releases *out in both cases. The game version chunk
-// is kept without the check of the executable that the original makes.
-//
-// Each Load function below scans the chunks as the original does,
-// separately and in file order, and stops where the original stops. It
-// also stops at an index out of range for its array and at a chunk that
-// reaches past the data, where the original writes or reads out of
-// bounds.
+// Reads a score file into *out. Reports failure for a short, corrupt or
+// unknown file, or when no TH9K chunk of version 1 is found; *out is then
+// empty. Saves_FreeScoreFile releases *out in both cases.
 RESULT Saves_LoadScoreFile(READER *reader, SCORE_FILE *out);
 
 // Releases the bytes of file and leaves it empty.
@@ -205,14 +185,13 @@ void Saves_ResetHighScores(
     HIGH_SCORE_LIST *list, int32_t character, int32_t difficulty);
 
 // Inserts entry before the first entry whose score is not higher, so that
-// a tie places entry first, and drops the last entry. Sets the rank of
-// every entry that moved. Returns the place of entry, from 0. A place of
-// HIGH_SCORE_LIST_SIZE leaves list unchanged.
+// a tie places entry first, and drops the last entry. Returns the place
+// of entry, from 0; a place of HIGH_SCORE_LIST_SIZE leaves list
+// unchanged.
 int32_t Saves_InsertHighScore(HIGH_SCORE_LIST *list, const HIGH_SCORE *entry);
 
 // Fills lists with the defaults, then copies each high score of version 2
-// of file over the entry of its character, difficulty and rank. The last
-// copy of a place wins.
+// of file over the entry of its character, difficulty and rank.
 void Saves_LoadHighScoreLists(
     const SCORE_FILE *file,
     HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_CHARACTER_COUNT]);
@@ -226,12 +205,7 @@ bool Saves_LoadLastName(const SCORE_FILE *file, LAST_NAME *name);
 void Saves_LoadPlayStats(const SCORE_FILE *file, PLAY_STATS *stats);
 
 // Writes a packed and encrypted score file: the header, a TH9K chunk, the
-// three chunks of order, and a game version chunk. The high scores are
-// every entry of every list, by character, difficulty and rank. Keeps
-// the header bytes that the original copies from previous, the score file
-// loaded before. key and random are the original's two draws from the
-// gameplay RNG. The game version chunk holds the size and checksum of
-// the 1.50a executable.
+// three chunks of order, and a game version chunk.
 void Saves_WriteScoreFile(
     WRITER *writer, const SCORE_FILE *previous,
     const HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_CHARACTER_COUNT],
@@ -252,10 +226,8 @@ const SAVED_REPLAY *Saves_GetSlot(int32_t slot);
 // which the replay menu lists after the slots.
 const SAVED_REPLAY *Saves_GetUserReplay(int32_t index);
 
-// Replaces score.dat with one written from lists and progress. Draws the
-// order of the chunks from the gameplay RNG as the original does, one
-// draw of three until each chunk has come, then the file's key and random
-// byte.
+// Replaces score.dat with one written from lists and progress, drawing
+// its chunk order and key from the gameplay RNG.
 void Saves_PutHighScoreLists(
     const HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_CHARACTER_COUNT],
     const SAVES_PROGRESS *progress);

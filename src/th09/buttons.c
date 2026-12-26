@@ -28,13 +28,10 @@ const BUTTONS *const g_SystemMatchButtons = &m_SystemMatch;
 
 static BUTTONS_SAMPLE m_Input[BUTTONS_PLAYER_COUNT];
 
-// Set while a replay plays the match's buttons.
 static bool m_Playing;
 
-// Set while P1 and P2 read what both players hold.
 static bool m_Joined;
 
-// Set by side from Buttons_Clear until its next update.
 static bool m_Cleared[SIDE_COUNT];
 
 static uint16_t M_Read(const SIDE_ID side)
@@ -84,8 +81,6 @@ void Buttons_Latch(const BUTTONS_SAMPLE input[BUTTONS_PLAYER_COUNT])
     }
 }
 
-// Steps buttons on word: its held counts, repeats, and pressed and released
-// buttons.
 static void M_Step(BUTTONS *const buttons, const uint16_t word)
 {
     buttons->previous_word = buttons->word;

@@ -18,7 +18,6 @@
 
 #include <string.h>
 
-// Holds a tune as the file stores it, in CP932.
 typedef struct {
     uint8_t path[MUSIC_ROOM_PATH_SIZE];
     uint8_t title[MUSIC_ROOM_ROW_BYTES];
@@ -32,20 +31,15 @@ typedef struct {
 } M_TEXT;
 
 #define M_CALC_PRIORITY 2
-// Draws after the title, as the original draws the state over the menu.
 #define M_DRAW_PRIORITY 4
 #define M_OPEN_FRAMES 8
 #define M_LIST_ROWS 10
-// The menu's sprite of the first title; the original hides the titles up
-// to the 30th as the list scrolls.
 #define M_FIRST_TITLE 0x9f
 #define M_HIDDEN_TITLES 30
-// text.anm's scripts, numbered from 0x700.
 #define M_FIRST_COMMENT_SCRIPT 0x706
 #define M_COMMENT_SPRITES 8
 #define M_PLAYING_PART (MENU_SPRITE_COUNT + 1)
 #define M_FIRST_COMMENT_PART (MENU_SPRITE_COUNT + 2)
-// The title menu's entry that the room goes back to.
 #define M_MUSIC_ROOM_ENTRY 5
 
 typedef enum {
@@ -83,8 +77,6 @@ static bool M_IsBreak(const uint8_t c)
     return c == '\n' || c == '\r';
 }
 
-// Copies the bytes up to the line break into out, at most size - 1 of
-// them. Returns false when the data ends first.
 static bool M_CopyLine(
     M_TEXT *const text, uint8_t *const out, const size_t size)
 {
@@ -101,7 +93,6 @@ static bool M_CopyLine(
     return true;
 }
 
-// Skips line breaks. Returns false when the data ends first.
 static bool M_SkipBreaks(M_TEXT *const text)
 {
     while (M_IsBreak(M_Current(text))) {
@@ -113,7 +104,6 @@ static bool M_SkipBreaks(M_TEXT *const text)
     return true;
 }
 
-// Reads the tune after its '@'. Returns false when the data ends.
 static bool M_ReadTune(M_TEXT *const text, M_RAW_TUNE *const tune)
 {
     if (!M_CopyLine(text, tune->path, sizeof(tune->path)) || !M_SkipBreaks(text)
@@ -164,8 +154,6 @@ static void M_Convert(const M_RAW_TUNE *const raw, MUSIC_ROOM_TUNE *const out)
     }
 }
 
-// Returns comment row of the tune that plays, its translation, or the
-// warning for a tune not heard yet.
 static const char *M_GetComment(const M_ROOM *const room, const int32_t row)
 {
     if (g_Progress->play_stats.bgm_heard[room->playing] == 0) {
@@ -183,7 +171,6 @@ static const char *M_GetComment(const M_ROOM *const room, const int32_t row)
     return room->tunes[room->playing].comment[row];
 }
 
-// Pops itself and the title after a file failed to load, which quits.
 static CHAIN_STATUS M_FailLoad(const RESULT result)
 {
     Result_Log(result, LOG_LEVEL_ERROR);
@@ -205,7 +192,6 @@ static RESULT M_LoadTunes(M_ROOM *const room)
     return OK;
 }
 
-// Lights the title at the cursor and shows the ten from list_top.
 static void M_ShowList(const M_ROOM *const room)
 {
     for (int32_t i = 0; i < room->tune_count; i++) {
@@ -282,8 +268,6 @@ static CHAIN_STATUS M_Enter(M_ROOM *const room)
     return CHAIN_AGAIN;
 }
 
-// Shows comment row of the tune that plays on the even calcs from 2 to 16
-// after it started.
 static void M_ShowCommentRow(M_ROOM *const room)
 {
     const int32_t lockout = room->input_lockout;
@@ -397,8 +381,6 @@ static void M_DrawSprite(const ANM_VM *const vm, const uint32_t part)
     Anm_DrawUnrotated(vm, &draw);
 }
 
-// Draws the title of the tune that plays in white below the list, then
-// its comment.
 static void M_Draw(void)
 {
     const M_ROOM *const room = &m_Room;

@@ -11,9 +11,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Runs the extra attacks that one side sends to the other, from a combo or
-// from the script of an enemy. Most fly across the screen, then land and
-// act on the target's play area. The characters own the types.
+// Runs the extra attacks that one side sends to the other, from a combo
+// or from the script of an enemy.
 
 #define EX_ATTACK_COUNT 0x100
 #define EX_ATTACK_TYPE_COUNT 27
@@ -99,8 +98,7 @@ typedef struct {
 extern const EX_ATTACK_STATE *const g_ExAttacks;
 
 // Adds the update element (priority 0xe) and the draw elements (0x10 for
-// the play areas, 0x1d for the screen). Adding sets each side's limit by
-// its character and the difficulty, and clears the attacks.
+// the play areas, 0x1d for the screen).
 RESULT ExAttack_Register(void);
 
 // Removes the three elements and frees the attacks.
@@ -135,8 +133,7 @@ float ExAttack_DrawVelocity(VEC3 *velocity, float speed);
 void ExAttack_DrawTangents(EX_ATTACK_FLIGHT *flight);
 
 // Sets flight's start from attack's pos in the camera's play area and its
-// end from its landing on the target's play area. Leaves the sender's view
-// the camera.
+// end from its landing on the target's play area.
 void ExAttack_AimFlight(const EX_ATTACK *attack, EX_ATTACK_FLIGHT *flight);
 
 // Moves attack along flight for frames frames. Past them, lands it at

@@ -6,11 +6,6 @@
 #include "core/math/common.h"
 #include "stg/random.h"
 
-// Marisa's part of the player (pl01): a focus area that opens upwards,
-// and an extra attack that lands an enemy at the bottom.
-
-// Returns whether pos is above the player, within a parabola about it that
-// the focus effect's spread widens, and at least 14 across.
 static bool M_IsNear(const SIDE_ID side, const VEC3 pos)
 {
     const PLAYER *const player = &g_Players[side];
@@ -34,7 +29,6 @@ typedef struct {
     EX_ATTACK_FLIGHT flight;
 } M_DROP;
 
-// Type 2: lands at random on the bottom of the other side.
 static bool M_InitDrop(EX_ATTACK *const attack)
 {
     M_DROP *const drop = ExAttack_Alloc(attack, 1, sizeof(*drop));
@@ -49,8 +43,6 @@ static bool M_InitDrop(EX_ATTACK *const attack)
     return true;
 }
 
-// Flies in for 90 frames, then spawns subroutine 8 of the character's
-// enemies there, its first float -pi / 2.
 static bool M_UpdateDrop(EX_ATTACK *const attack)
 {
     M_DROP *const drop = attack->data;

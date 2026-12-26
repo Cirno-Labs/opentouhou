@@ -5,9 +5,6 @@
 #include "stg/random.h"
 #include "stg/timer.h"
 
-// Cirno's part of the player (pl05): the focus circle, her combo, and
-// extra attacks that fall as icicles.
-
 typedef struct {
     int32_t state;
     VEC3 velocity;
@@ -15,8 +12,6 @@ typedef struct {
     EX_ATTACK_FLIGHT flight;
 } M_ICICLE;
 
-// Type 5, from the combo: lands at the top of the other side, near its
-// player.
 static bool M_InitIcicle(EX_ATTACK *const attack)
 {
     M_ICICLE *const icicle = ExAttack_Alloc(attack, 1, sizeof(*icicle));
@@ -31,8 +26,6 @@ static bool M_InitIcicle(EX_ATTACK *const attack)
     return true;
 }
 
-// Type 10, from an enemy: lands where it starts on its second frame, its
-// timer past the flight, and falls drifting a little sideways.
 static bool M_InitDroppedIcicle(EX_ATTACK *const attack)
 {
     M_ICICLE *const icicle = ExAttack_Alloc(attack, 1, sizeof(*icicle));
@@ -47,8 +40,6 @@ static bool M_InitDroppedIcicle(EX_ATTACK *const attack)
     return true;
 }
 
-// Flies in for 40 frames, waits 12, then falls as a 6 by 32 box, at up to
-// 4.5, until it leaves the bottom or a clearing area takes it.
 static bool M_UpdateIcicle(EX_ATTACK *const attack)
 {
     M_ICICLE *const icicle = attack->data;

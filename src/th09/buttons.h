@@ -64,8 +64,7 @@ typedef enum {
 } BUTTONS_MASK;
 
 // Holds the number of players whose samples the host reads, P1 and P2,
-// each with the bindings of its own [input] sections. The keyboard's
-// defaults go to P1 only.
+// each with the bindings of its own [input] sections.
 #define BUTTONS_PLAYER_COUNT 2
 
 extern const INPUT_SCHEMA g_InputSchema;
