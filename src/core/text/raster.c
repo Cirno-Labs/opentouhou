@@ -23,6 +23,11 @@
 #define M_CFF_LOAD_FLAGS (FT_LOAD_NO_BITMAP | FT_LOAD_NO_HINTING)
 
 #define M_OVERSCALE 4
+// How far GDI's synthetic italic shifts a row right per row above the
+// baseline, measured from GDI on Windows: its PostScript rasterizer
+// slants CFF outlines less than its TrueType one slants quadratic ones.
+#define M_CFF_SLANT 0.177
+#define M_TRUETYPE_SLANT (1.0 / 3.0)
 
 typedef struct {
     uint8_t *levels;
@@ -460,7 +465,7 @@ static void M_SampleCffOutline(
     if (outline->point_count == 0) {
         return;
     }
-    const double slant = italic ? 1.0 / 3.0 : 0.0;
+    const double slant = italic ? M_CFF_SLANT : 0.0;
     double low_x = INFINITY;
     double low_y = INFINITY;
     double high_x = -INFINITY;
@@ -626,7 +631,9 @@ static RESULT M_RenderGlyph(
         TextCffHints_FreeOutline(&fitted);
     } else if (face->glyph->format == FT_GLYPH_FORMAT_OUTLINE) {
         if (italic) {
-            const FT_Matrix slant = { 65536, 65536 / 3, 0, 65536 };
+            const double share = cff ? M_CFF_SLANT : M_TRUETYPE_SLANT;
+            const FT_Fixed shift = (FT_Fixed)(share * 65536);
+            const FT_Matrix slant = { 65536, shift, 0, 65536 };
             FT_Outline_Transform(&face->glyph->outline, &slant);
         }
         MUST(M_SampleOutline(face->glyph, bold, &levels));
