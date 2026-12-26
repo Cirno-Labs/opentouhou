@@ -656,6 +656,28 @@ TEST(music_comments_fill_every_row_and_keep_markup)
     M_EndConvert(&game);
 }
 
+TEST(th10_numbers_its_titles_and_marks_its_notes)
+{
+    const char *const files[] = {
+        "a/tl/themes.js",
+        "{th10_02: 'A God That Misses People'}",
+        "nmlgc/base_tsa/stringdefs.js",
+        ("{'Music Room Numbered Title': 'No. <r$%2d$99>  %s', "
+         "'Music Room Note Title': '<t$♪><ls$%d> %s'}"),
+        "a/tl/th10/musiccmt.js",
+        "{'2': ['@', 'The first stage theme.']}",
+    };
+    M_GAME game;
+    M_ConvertGame(&game, "th10", "th10_music", files, 6);
+    CHECK_EQ_STR(
+        M_Get("music_titles", "1"), "No. <r$ 2$99>  A God That Misses People");
+    CHECK_EQ_STR(
+        M_GetRow("music_comments", "1", 0),
+        "<t$♪><ls$2> A God That Misses People");
+    CHECK_EQ_STR(M_GetRow("music_comments", "1", 1), "The first stage theme.");
+    M_EndConvert(&game);
+}
+
 TEST(the_font_and_notes_come_from_the_settings)
 {
     const char *const files[] = {

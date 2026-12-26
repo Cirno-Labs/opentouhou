@@ -50,9 +50,6 @@ static const char *const m_NoteNumbers[] = {
 // Name the text members of the same setting that keep their names.
 static const char *const m_NoteStrings[] = { "font", "valign" };
 
-// Holds the format of a numbered title when patches give none.
-static const char m_DefaultNumberedTitle[] = "%d %s";
-
 // Adds the member "<n>" of object with text.
 static void M_PutAt(
     JSON_VALUE *const object, const int32_t n, const char *const text,
@@ -197,23 +194,7 @@ static const char *M_GetTheme(
     return Json_GetString(Json_Get(themes, key), nullptr);
 }
 
-// Adds "music_titles" "<tune>", from 0: the theme of track tune + 1 in
-// themes.js.
-static void M_PutTitles(
-    JSON_VALUE *const config, const THCRAP_GAME *const game,
-    const JSON_VALUE *const themes, const ALLOCATOR *const allocator)
-{
-    JSON_VALUE *const titles =
-        Json_Put(config, "music_titles", Json_NewObject(allocator), allocator);
-    for (int32_t tune = 0; tune < M_TUNE_COUNT; tune++) {
-        const char *const theme = M_GetTheme(themes, game, tune + 1);
-        if (theme != nullptr) {
-            M_PutAt(titles, tune, theme, allocator);
-        }
-    }
-}
-
-// Holds what M_PutComments reads.
+// Holds what M_PutTitles and M_PutComments read.
 typedef struct {
     const THCRAP_GAME *game;
     const JSON_VALUE *themes; // themes.js
@@ -222,6 +203,42 @@ typedef struct {
     int32_t first_row;
 } M_COMMENTS;
 
+// Returns a new string of title in the string format_id, given the tune's
+// number and title, or of the bare title when the patches lack it.
+static char *M_FormatTitle(
+    const PATCH_STRINGS *const strings, const char *const format_id,
+    const int32_t tune, const char *const title)
+{
+    if (format_id == nullptr) {
+        return Str_Dup(title);
+    }
+    const char *const format = Patch_Translate(strings, format_id, nullptr);
+    if (format == nullptr) {
+        return Str_Dup(title);
+    }
+    return Str_Format(format, tune + 1, title);
+}
+
+// Adds "music_titles" "<tune>", from 0: the theme of track tune + 1 in
+// themes.js, in the game's music_title_format.
+static void M_PutTitles(
+    JSON_VALUE *const config, const M_COMMENTS *const from,
+    const ALLOCATOR *const allocator)
+{
+    JSON_VALUE *const titles =
+        Json_Put(config, "music_titles", Json_NewObject(allocator), allocator);
+    for (int32_t tune = 0; tune < M_TUNE_COUNT; tune++) {
+        const char *const theme =
+            M_GetTheme(from->themes, from->game, tune + 1);
+        if (theme != nullptr) {
+            char *const shown = M_FormatTitle(
+                from->strings, from->game->music_title_format, tune, theme);
+            M_PutAt(titles, tune, shown, allocator);
+            Mem_Free(shown);
+        }
+    }
+}
+
 // Adds "music_comments" from musiccmt.js. Its rows fill the tune's comment
 // rows from first_row on; the rows above are null and keep the original
 // text.
@@ -229,9 +246,9 @@ static void M_PutComments(
     JSON_VALUE *const config, const M_COMMENTS *const from,
     const ALLOCATOR *const allocator)
 {
-    const char *const format = Patch_Translate(
-        from->strings, M_NUMBERED_TITLE, m_DefaultNumberedTitle);
-    const bool numbered = format != m_DefaultNumberedTitle;
+    const char *const note_format = from->game->music_note_format != nullptr
+        ? from->game->music_note_format
+        : M_NUMBERED_TITLE;
     JSON_VALUE *const all = Json_Put(
         config, "music_comments", Json_NewObject(allocator), allocator);
     for (int32_t tune = 0; tune < M_TUNE_COUNT; tune++) {
@@ -255,14 +272,9 @@ static void M_PutComments(
             const JSON_VALUE *const value =
                 Json_At(rows, row - from->first_row);
             const char *const text = Json_GetString(value, "");
-            char *shown = nullptr;
-            if (strcmp(text, "@") != 0) {
-                shown = Str_Dup(text);
-            } else if (numbered) {
-                shown = Str_Format(format, tune + 1, title);
-            } else {
-                shown = Str_Dup(title);
-            }
+            char *const shown = strcmp(text, "@") != 0
+                ? Str_Dup(text)
+                : M_FormatTitle(from->strings, note_format, tune, title);
             Json_Add(shown_rows, Json_NewString(shown, allocator), allocator);
             Mem_Free(shown);
         }
@@ -444,7 +456,7 @@ static uint8_t *M_BuildConfig(
         .strings = strings,
         .first_row = has_base_tsa ? game->base_tsa_comment_row : 0,
     };
-    M_PutTitles(config, game, comments.themes, allocator);
+    M_PutTitles(config, &comments, allocator);
     M_PutComments(config, &comments, allocator);
     M_PutNotes(config, Json_Get(settings, "tlnotes"), allocator);
 
