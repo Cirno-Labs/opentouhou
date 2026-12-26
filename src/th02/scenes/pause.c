@@ -9,9 +9,18 @@
 #include "th02/wait.h"
 
 #include "core/base/assert.h"
+#include "core/base/utils.h"
 #include "pc98/zun/palette.h"
 
 #include <string.h>
+
+// The original draws the heading from column 18 of row 12 and erases it
+// with m_Blank, columns 18 to 39. The port centres the heading on column 28
+// and also erases the cells of a longer translated heading.
+#define M_HEADING_CENTRE 28
+#define M_HEADING_ROW 12
+#define M_HEADING_BLANK_LEFT 18
+#define M_HEADING_BLANK_RIGHT 40
 
 typedef enum {
     PAUSE_INPUT,
@@ -41,7 +50,6 @@ typedef enum {
     PAUSE_PROMPT,
     PAUSE_NO_TEXT,
     PAUSE_YES_TEXT,
-    PAUSE_HEADING,
     PAUSE_BLANK,
 } PAUSE_DRAW_KIND;
 
@@ -55,12 +63,25 @@ static void M_Draw(
 {
     const PAUSE_ASSETS *const assets = &g_Assets->gameplay.pause;
     ASSERT(kind >= PAUSE_RESUME_TEXT && kind <= PAUSE_BLANK);
-    if (kind < PAUSE_HEADING) {
+    if (kind < PAUSE_BLANK) {
         Text_PutText(x, y, &assets->labels[kind], UINT16_MAX, attribute);
     } else {
-        const char *const heading = g_Strings[STRING_PAUSE_TITLE];
-        const char *const text = kind == PAUSE_HEADING ? heading : m_Blank;
-        Text_PutLabel(x, y, text, attribute);
+        Text_PutLabel(x, y, m_Blank, attribute);
+    }
+}
+
+static void M_DrawHeading(const bool shown, const uint16_t attribute)
+{
+    const char *const heading = g_Strings[STRING_PAUSE_TITLE];
+    const uint16_t cells = Text_MeasureLabel(heading);
+    const uint16_t left = M_HEADING_CENTRE - MIN(cells / 2, M_HEADING_CENTRE);
+    if (shown) {
+        Text_PutLabel(left, M_HEADING_ROW, heading, attribute);
+        return;
+    }
+    const uint16_t right = MAX(M_HEADING_BLANK_RIGHT, left + cells);
+    for (uint16_t x = MIN(left, M_HEADING_BLANK_LEFT); x < right; x += 2) {
+        Text_PutLabel(x, M_HEADING_ROW, " ", attribute);
     }
 }
 
@@ -89,9 +110,7 @@ static void M_ClearPrompt(void)
 static PAUSE_RESULT M_Step(const uint16_t keys)
 {
     if (m_Pause.phase == PAUSE_SHOW) {
-        M_Draw(
-            (m_Pause.frame & 63u) < 50 ? PAUSE_HEADING : PAUSE_BLANK, 18, 12,
-            0xe1);
+        M_DrawHeading((m_Pause.frame & 63u) < 50, 0xe1);
         m_Pause.phase = PAUSE_READ;
         return PAUSE_INPUT;
     }
@@ -125,7 +144,7 @@ static PAUSE_RESULT M_Step(const uint16_t keys)
         if (keys == 0) {
             Palette_SetTone(100);
             m_Pause.keys = 0;
-            M_Draw(PAUSE_BLANK, 18, 12, TEXT_WHITE);
+            M_DrawHeading(false, TEXT_WHITE);
             M_ClearPrompt();
             return PAUSE_RESUME;
         }
