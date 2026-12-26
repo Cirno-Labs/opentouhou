@@ -24,8 +24,8 @@ void Performance_Init(int8_t difficulty);
 // frame increment, before Score_Update.
 void Performance_Advance(uint32_t stage_frame);
 
-// Lowers the value by two with word wrap, down to -6; values above two drop
-// to zero.
+// Lowers the value by two, down to -6, with a 16-bit wrap. Values above two
+// drop to zero.
 void Performance_ApplyMissPenalty(void);
 
 // Adds an item's weight with byte wrap.
@@ -35,8 +35,7 @@ void Performance_AddCollection(uint8_t weight);
 // removal and effect 13.
 void Performance_CommitCollection(void);
 
-// Counts an item lost off the bottom, with the skill penalty on every
-// sixteenth.
+// Counts an item lost off the bottom; every sixteenth costs skill.
 void Performance_CountDrop(void);
 
 // Returns the skill score with signed-word wrap, clamping item_skill to

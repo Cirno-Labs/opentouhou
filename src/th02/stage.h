@@ -1,8 +1,8 @@
 #pragma once
 
-// The current stage: world state and scroll, the phases from scrolling
-// through the boss fight to the clear, and the stage and music titles. Its
-// tiles, sprites and eye backdrop are background.c's and assets/sprites.c's.
+// The current stage: world state, scroll, the phases from scrolling to the
+// clear, and the titles. background.c and assets/sprites.c own its tiles and
+// sprites.
 
 #include "th02/assets/loaders/scripts.h"
 #include "th02/assets/loaders/sprite_assets.h"
@@ -41,10 +41,8 @@ extern const STAGE_STATE *const g_Stage;
 // Clears the stage state, once per run.
 void Stage_Init(void);
 
-// Begins stage 0..5: clears world and scroll, sets slowdown 1, the scroll
-// rules and the midboss row, resets the hazards but keeps their payloads,
-// and starts the titles, keeping titles bound until the stage ends. Demos
-// show no music title.
+// Begins stage 0..5 and its titles, bound until the stage ends. Keeps the
+// hazards' payloads; demos show no music title.
 void Stage_Begin(
     const STAGE_TITLE_ASSETS *titles, uint8_t stage, bool demo,
     bool reduce_effects);
@@ -76,20 +74,16 @@ void Stage_SetMidbossActive(bool active);
 // Advances the world frame counter by one.
 void Stage_AdvanceFrame(void);
 
-// Moves from SCROLL to ENTER once the scroll reaches the end of the map:
-// sets progression 1 and blacks out color 0 on stage 2. Returns whether
-// it moved.
+// Moves from SCROLL to ENTER at the map's end; returns whether it moved.
 bool Stage_EnterBoss(void);
 
-// Moves from ENTER to FIGHT once the boss is in: removes the enemies and
-// stops tile cycling.
+// Moves from ENTER to FIGHT: removes the enemies and stops tile cycling.
 void Stage_FightBoss(void);
 
 // Sets the progression from the boss result, or zero outside the fight.
 void Stage_SetProgression(uint8_t progression);
 
-// Moves from FIGHT to LEAVE once progression reaches 2, blacking out color
-// 0 on stage 2.
+// Moves from FIGHT to LEAVE at progression 2, blacking out color 0 on stage 2.
 void Stage_LeaveBoss(void);
 
 // Moves from LEAVE to DONE once the defeat dialogue ends.

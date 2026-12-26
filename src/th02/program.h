@@ -13,9 +13,8 @@
 // Raised before each reference VSync; data is nullptr.
 #define PROGRAM_EVENT_VSYNC "program/vsync"
 
-// Names the original's executable that runs: OP for the title and its
-// menus, MAIN for a run, MAINE for the ending and its name entry
-// (PROGRAM_ENDING).
+// The original's executable that runs: OP for the menus, MAIN for a run, MAINE
+// for the ending and name entry.
 typedef enum {
     PROGRAM_OPENING,
     PROGRAM_MAIN,
@@ -31,7 +30,6 @@ extern const GAME_DESC g_GameDesc;
 // Reports whether a tick or shutdown failed since initialization.
 bool Program_Failed(void);
 
-// Lets each tick sample the live wall clock and local
-// date instead of leaving them to the caller. Only the real program's
-// entry point calls this; a test, a replay or a capture never does.
+// Lets ticks sample the live clock and date; only the real entry point calls
+// this.
 void Program_EnableLiveClock(void);

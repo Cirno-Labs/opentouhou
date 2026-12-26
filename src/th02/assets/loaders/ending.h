@@ -34,8 +34,7 @@ typedef struct {
     ENDING_TEXT_SCRIPT verdict[ENDING_STORY_COUNT];
 } ENDING_ASSETS;
 
-// Loads the ending; a failure leaves out cleared and the allocator group to
-// its owner.
+// Loads the ending; failure clears out and leaves the group to its owner.
 RESULT EndingAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     ENDING_ASSETS *out);

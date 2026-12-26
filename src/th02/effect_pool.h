@@ -1,8 +1,8 @@
 #pragma once
 
-// Sparks, the ring of 64 dot or sprite particles that bombs and hits spawn,
-// and the stage weather: stage 1's storm sparks, stage 2's rain, stage 3's
-// color vortex, stage 4's portal reveal and stages 1 and 2's lightning.
+// Sparks, the ring of 64 dot or sprite particles that bombs and hits spawn, and
+// the stage weather: storm sparks, rain, the color vortex, portal reveal and
+// lightning.
 
 #include "th02/assets/loaders/sprite_assets.h"
 #include "th02/display/draw.h"
@@ -14,8 +14,8 @@ void EffectPool_InitSparks(void);
 // Sets the horizontal drift applied to sparks.
 void EffectPool_SetSparkDrift(int16_t acceleration_x);
 
-// Adds sparks to the ring of 64, overwriting active ones; the cursor
-// advances even for counts that add none.
+// Adds sparks to the ring of 64, overwriting; the cursor advances even for
+// none.
 void EffectPool_AddSparks(
     uint8_t back, int16_t left, uint16_t top, int16_t speed, int16_t count,
     bool as_sprite);
@@ -29,8 +29,7 @@ void EffectPool_UpdateSparks(const SPARK_IMAGES *images);
 // Initializes weather and particles, once per run.
 void EffectPool_InitWeather(void);
 
-// Reseeds every spark slot, sets the spark interval and age limit, resets
-// the vortex timer and selects the stage's weather at stage entry.
+// Reseeds the sparks, resets the vortex and selects the stage's weather.
 void EffectPool_BeginStage(uint8_t stage, bool reduce_effects);
 
 // Invalidates the tiles under the weather particles.

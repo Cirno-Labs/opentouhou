@@ -202,7 +202,6 @@ static void M_BeginText(
     text->holds = 20;
 }
 
-// Keeps retail's counter resets on zero frames and fast-forward delays.
 static ENDING_TEXT_EVENT M_StepText(
     ENDING_TEXT *const text, const INPUT_SAMPLE *const sample)
 {
@@ -343,7 +342,6 @@ static bool M_StepRotation(ENDING_ROTATION *const rotation)
     return false;
 }
 
-// Even an empty row takes three ten-frame waits.
 static void M_BeginReveal(
     ENDING_REVEAL *const reveal, const ENDING_REVEAL_MASKS *const masks,
     const int16_t left, const int16_t top, const uint16_t columns)
@@ -413,7 +411,6 @@ static void M_DrawCredits(
     }
 }
 
-// Skill 77 has its own title.
 static void M_DrawVerdictRow(
     const ENDING_LABELS *const labels, const ENDING_TEXT_SCRIPT *const titles,
     const TEXT_GLYPH *const gaiji, const SESSION *const session,
@@ -1274,8 +1271,6 @@ static void M_Clear(void)
     M_InitVerdict();
 }
 
-// Starts the ending at stage 127; it unlocks Extra after a clear without
-// continues, and the Extra ending needs all normal clears.
 static void M_Open(
     const ENDING_ASSETS *const assets, const SESSION *const session,
     const bool extra_unlocked)
@@ -1303,7 +1298,6 @@ static void M_Open(
     Wait_Delay(&m_Ending.wait, 100);
 }
 
-// Runs the ending, paced by music progression or counted waits.
 static bool M_Run(
     const INPUT_SAMPLE *const input, const bool music_active,
     const uint16_t measure)

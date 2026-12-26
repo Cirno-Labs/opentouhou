@@ -1,8 +1,7 @@
 #pragma once
 
-// Keeps PMD rendering in step with each frame's measured samples. Owns
-// song changes, fades and huuma.efc effect priorities. Effects are named
-// by their game events; shared sounds list the other events.
+// Keeps PMD rendering in step with each frame's measured samples. Owns song
+// changes, fades and huuma.efc effect priorities.
 
 #include "th02/assets/loaders/data.h"
 #include "th02/input.h"
@@ -33,8 +32,7 @@ typedef enum {
 
 // clang-format on
 
-// Begins a tick with its measured samples, valid during the tick; without
-// them the tick takes the fixed interval.
+// Begins a tick with its measured samples, or the fixed interval without them.
 void Audio_Begin(const INPUT_TIME_SAMPLE *samples, size_t count);
 
 void Audio_End(void);
@@ -49,8 +47,7 @@ void Audio_InitMusic(
 
 void Audio_LoadSong(MUSIC_ID song);
 
-// Starts the loaded song, or stops the music while it is off or nothing
-// is loaded.
+// Starts the loaded song, or stops the music while off or nothing is loaded.
 void Audio_StartSong(void);
 void Audio_StopSong(void);
 
@@ -68,8 +65,7 @@ uint16_t Audio_GetSongMeasure(void);
 
 bool Audio_IsMusicOn(void);
 
-// Stops the song and restarts it unless on is false, as the options menu
-// does when the music setting changes.
+// Stops the song and restarts it if on, as the options music setting does.
 void Audio_RestartMusic(bool on);
 
 // Binds the driver; nullptr disables FM effects but not music.

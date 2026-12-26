@@ -43,8 +43,7 @@ extern const ITEM_POOL *const g_ItemPool;
 // Clears the item state, once per MAIN process.
 void ItemPool_Init(void);
 
-// Frees every slot and resets the point numbers at stage start, keeping
-// payloads, drop cycles, overflow and performance.
+// Frees every slot and resets point numbers, keeping payloads and drop state.
 void ItemPool_BeginStage(uint8_t difficulty);
 
 // Adds an item; a full bank still uses up big-power overrides, and at five
@@ -65,8 +64,7 @@ void ItemPool_ResetOverflow(void);
 // player.current.x, not left; all big power items after the last life.
 void ItemPool_Drop(int16_t left, int16_t top, bool last_life);
 
-// Invalidates the tiles under the items, frees removed slots and
-// invalidates the point numbers.
+// Invalidates under the items and point numbers, freeing removed slots.
 void ItemPool_Invalidate(void);
 
 // Moves, collects and draws the items; requires overflow 0..42.

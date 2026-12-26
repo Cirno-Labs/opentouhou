@@ -221,7 +221,6 @@ static void M_Update(void)
     }
 }
 
-// Resumes at the continue prompt back from the name entry.
 static RESULT M_Begin(SCENE)
 {
     if (m_GameOver.phase == GAME_OVER_REGISTER) {
@@ -238,7 +237,6 @@ static RESULT M_Begin(SCENE)
     return OK;
 }
 
-// Keeps the state for the return from the name entry.
 static void M_End(const SCENE next)
 {
     if (next != SCENE_NAME_ENTRY) {

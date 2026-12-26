@@ -1,8 +1,7 @@
 #pragma once
 
-// The scrolling tile background: the tiles on screen, which ones sprites
-// covered and need redrawing, the strip scrolling in from the map, the
-// files they come from, and the stage's page scroll and its eye backdrop.
+// The scrolling tile background: the tiles on screen and their dirty marks, the
+// map strip scrolling in, and the stage's page scroll and eye backdrop.
 
 #include "th02/assets/loaders/pictures.h"
 #include "th02/assets/loaders/tiles.h"
@@ -42,8 +41,8 @@ typedef struct {
     uint16_t count;
 } TILE_SCROLL_MAP;
 
-// The stage's page scroll: how far it has moved, how fast, and which
-// lines each page shows.
+// The stage's page scroll, with its distance, speed and the lines of each
+// page.
 typedef struct {
     int16_t previous;
     int16_t page_lines[2];
@@ -77,33 +76,26 @@ void Background_SetMode(TILE_MODE mode);
 // Marks every tile dirty for the next RepaintDirty.
 void Background_MarkAll(void);
 
-// Starts a stage: sets image mode, clears only redraw_all, sets map row 23
-// and line zero, keeping the dirty state, the copy parameters and the
-// pending row, then binds the map's sections, order and count and writes
-// all 100 tile sources, blank past the loaded count, where the original
-// copies whatever follows its tile buffer. Requires disabled charging.
+// Starts a stage in image mode at map row 23 and binds the map. Writes all 100
+// tile sources, blank past the loaded count. Requires disabled charging.
 void Background_BeginStage(
     const MAP *map, const uint8_t *order, uint16_t count, const MPN *tiles);
 
-// Marks the tiles under a rectangle dirty. Like retail, indices in
-// [-602,624] past the array alias the adjacent fields; the wrapped bottom
-// must stay below 32752.
+// Marks the tiles under a rectangle dirty. Indices in [-602,624] outside the
+// array write the adjacent fields, and the wrapped bottom stays below 32752.
 void Background_Mark(
     int16_t scroll, int16_t left, int16_t top, int16_t width, int16_t height);
 
-// Redraws dirty tiles, or all when redraw_all is exactly one, then clears
-// the flags, even in disabled mode.
+// Redraws dirty tiles (all when redraw_all is exactly 1) and clears the flags.
 void Background_RepaintDirty(void);
 
 // Redraws the playfield from the cache in image mode, else clears it.
 void Background_RepaintAll(void);
 
-// Restores tile intensity, keeping destination bits 0..2; requires image or
-// disabled mode.
+// Restores tile intensity, keeping bits 0..2; requires image or disabled mode.
 void Background_RestoreIntensity(void);
 
-// Returns the source of an image: IDs 0..99 are stage tiles; higher IDs
-// read the copy parameters, pending row and cache bytes, as retail does.
+// Returns an image's source; IDs over 99 read unrelated state, as retail does.
 uint16_t Background_GetSource(uint8_t image);
 
 // Sets a tile in the ring at index [-1,sizeof(TILE_CACHE)-2] and draws it
@@ -111,8 +103,7 @@ uint16_t Background_GetSource(uint8_t image);
 void Background_SetTile(
     uint8_t front, uint8_t back, int16_t left, int16_t top, uint8_t image);
 
-// Shows a stage's first screen: fills the cache from the map, copies it
-// onto page 1 directly, then redraws it from the cache onto page 0.
+// Shows a stage's first screen from the map on both pages.
 void Background_ShowStage(void);
 
 // Zeroes the page scroll, for a new stage.
@@ -121,8 +112,7 @@ void Background_ClearPages(void);
 // Clears the row-change flag after the stage has consumed it.
 void Background_ClearRowChange(void);
 
-// Zeroes the playfield's scroll line and the page scroll's address,
-// keeping the page scroll's other fields.
+// Zeroes the scroll line and page scroll address, keeping other page fields.
 void Background_RewindPages(void);
 
 // Clears only the page scroll's per-page lines.
@@ -141,8 +131,7 @@ void Background_StopCycling(void);
 // when negative. Requires a nonzero interval while enabled.
 void Background_AdvanceScroll(void);
 
-// Copies the new rows at the current speed, even when it differs from the
-// distance moved.
+// Copies new rows at the current speed, even if it differs from the distance.
 void Background_FinishScroll(void);
 
 // Draws the stage's eye backdrop and applies its palette, ignoring the

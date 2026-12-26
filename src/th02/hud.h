@@ -1,8 +1,7 @@
 #pragma once
 
-// The HUD and the text-RAM pieces around it: the counters in the column on
-// the right, gaiji numbers, the panel they assemble into, and the
-// playfield's wipes.
+// The HUD and its text-RAM pieces: the right column's counters, gaiji numbers
+// and the playfield's wipes.
 
 #include "th02/wait.h"
 
@@ -15,8 +14,8 @@ typedef struct {
     bool complete;
 } HUD_WIPE;
 
-// Draws the score; as in retail, negative or oversized scores pick raw
-// gaiji, and the continues cell stays separate.
+// Draws the score. Odd values pick raw gaiji, and the continues cell is drawn
+// separately.
 void Hud_DrawScore(uint16_t y, int32_t value);
 
 // Draws the lives; as in retail, negative counts blank the cells before
@@ -24,8 +23,8 @@ void Hud_DrawScore(uint16_t y, int32_t value);
 void Hud_DrawLives(int8_t value);
 void Hud_DrawBombs(int8_t value);
 
-// Draws power 0..83 and returns its shot level; zero shows a full first
-// segment and 80..83 show MAX.
+// Draws power 0..83 and returns its shot level. Power 0 shows a full segment
+// and 80 or more shows MAX.
 uint8_t Hud_DrawPower(uint8_t power);
 
 // Draws the HUD around the score's counters for difficulty 0..4 and

@@ -370,7 +370,6 @@ static void M_ByteBox(
     uint16_t offset = (uint16_t)((int32_t)rows * 80 + left);
     while (true) {
         for (uint32_t col = 0; col < width; col++) {
-            // RMW aliases the contiguous B/R/G address ranges.
             Draw_MaskByte(base + offset, 255, color);
             offset++;
         }
@@ -1163,8 +1162,6 @@ static BOSS_RESULT M_Update(
     return BOSS_RUNNING;
 }
 
-// Stage 6's bare white room: no ordinary intro box, so the talk flow clears
-// the tile background and selects Sigma's patterns before her reveal.
 static void M_TalkSelectPatterns(
     PATTERN_BANK *const patterns, const BOSS_ASSETS *const assets,
     const int bank)

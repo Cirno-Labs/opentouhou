@@ -97,8 +97,6 @@ static void M_Advance(const uint64_t time)
         return;
     }
     const uint64_t elapsed = time - m_AudioClock.origin;
-    // Timer A runs on the time itself, not on whole samples: the volume
-    // query sees an overflow due a fraction of a sample earlier.
     const uint64_t units = elapsed / 1000 * (48 * M_SAMPLE_PERIOD)
         + elapsed % 1000 * (48 * M_SAMPLE_PERIOD) / 1000;
     if (units > m_AudioClock.faded) {

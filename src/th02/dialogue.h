@@ -88,15 +88,14 @@ void Dialogue_BeginSummon(
     DIALOGUE_SUMMON *summon, const PATTERN_BANK *patterns,
     void (*draw)(const PATTERN_BANK *patterns));
 
-// Runs the summon, 150 one-frame then ten three-frame waits; returns true
-// when done. A late counter sample does not catch up missed waits.
+// Runs the summon; true when done. Late counter samples do not catch up waits.
 bool Dialogue_UpdateSummon(DIALOGUE_SUMMON *summon);
 
 // Blanks the box's two text lines.
 void Dialogue_Wipe(const DIALOGUE_SEQUENCE *sequence);
 
-// Writes continues 1..99 into the box; single digits keep the tens field,
-// as in retail.
+// Writes continues 1..99 into the box. A single digit leaves the tens field
+// as it was.
 void Dialogue_WriteContinues(
     DIALOGUE_RENDER *render, uint8_t box, const FONTS_TRAM_GLYPH digits[10],
     uint16_t continues);
@@ -120,12 +119,10 @@ void Dialogue_BeginBare(
     const DIALOGUE_ASSETS *assets, DIALOGUE_RUNTIME *runtime,
     const uint8_t *faces, uint8_t count);
 
-// Slides a completed part out; disabled tiles stay black until Update is
-// done.
+// Slides a completed part out; disabled tiles stay black until Update is done.
 void Dialogue_SlideOut(DIALOGUE_SEQUENCE *sequence);
 
-// Starts the next part after a completed one, keeping the box cursor, page
-// and pending tile restoration.
+// Starts the next part, keeping the box cursor, page and pending tile restore.
 void Dialogue_NextPart(
     DIALOGUE_SEQUENCE *sequence, const uint8_t *faces, uint8_t count);
 
@@ -134,8 +131,7 @@ void Dialogue_BeginIntro(
     DIALOGUE_SEQUENCE *sequence, const PATTERN_BANK *patterns,
     const DIALOGUE_ASSETS *assets, DIALOGUE_RUNTIME *runtime, uint8_t stage);
 
-// Continues the introduction, keeping its box cursor, front page and
-// pending tile restoration.
+// Continues the introduction, keeping its box cursor, page and tile restore.
 void Dialogue_Continue(
     DIALOGUE_SEQUENCE *sequence, const DIALOGUE_SCRIPTS *scripts,
     uint8_t stage);

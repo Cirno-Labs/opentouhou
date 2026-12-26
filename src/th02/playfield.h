@@ -24,8 +24,7 @@ typedef struct {
     int16_t scroll;
 } PLAYFIELD_PAGES;
 
-// The current back and front pages and the scroll line, which everything
-// drawn on the playfield reads.
+// The current pages and scroll line, which all playfield drawing reads.
 extern const PLAYFIELD_PAGES *const g_PlayfieldPages;
 
 // Zeroes the pages and the scroll line, for a new run or stage.

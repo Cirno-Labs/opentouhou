@@ -36,7 +36,6 @@ static void M_FreeText(
 static RESULT M_LoadPause(
     const TEXT_FONT *const font, PAUSE_ASSETS *const assets)
 {
-    // The pause labels in PAUSE_DRAW_KIND order.
     static const STRING labels[] = {
         STRING_PAUSE_RESUME,  STRING_PAUSE_QUIT,     STRING_PAUSE_QUIT_PROMPT,
         STRING_PAUSE_QUIT_NO, STRING_PAUSE_QUIT_YES,
@@ -209,9 +208,6 @@ RESULT Scripts_LoadDialogue(
     return result;
 }
 
-// Box counts and portrait IDs per dialogue script, then the stage face
-// lists that the generic tables do not index. Retail stores stage 4's IDs
-// as words; every value fits a byte.
 static const uint8_t m_Counts[12] = { 16, 8, 22, 11, 8, 3, 16, 4, 0, 0, 22, 6 };
 static const uint8_t m_Faces[12][22] = {
     { 0, 96, 51, 96, 9, 96, 0, 96, 99, 99, 48, 12, 99, 99, 6, 99 },
@@ -254,7 +250,6 @@ static const uint8_t m_Stage5NoContinue[17] = {
 static const uint8_t m_Stage5FormContinued[5] = { 105, 105, 6, 105, 57 };
 static const uint8_t m_Stage5FormNoContinue[4] = { 108, 6, 108, 12 };
 
-// The full-width digits 0 to 9 in Shift-JIS.
 static const uint8_t m_DigitCodes[10][2] = {
     { 0x82, 0x4f }, { 0x82, 0x50 }, { 0x82, 0x51 }, { 0x82, 0x52 },
     { 0x82, 0x53 }, { 0x82, 0x54 }, { 0x82, 0x55 }, { 0x82, 0x56 },
@@ -382,7 +377,6 @@ RESULT Scripts_LoadEndingVerdict(
     return OK;
 }
 
-// The ending's labels in ENDING_LABEL order.
 static const STRING m_EndingLabels[ENDING_LABEL_COUNT] = {
     STRING_ENDING_VERSION,
     STRING_ENDING_CREDITS_TITLE,
@@ -464,8 +458,6 @@ static FONTS_TRAM_TEXT *M_TitleField(
                 : &assets->music_blank;
 }
 
-// Returns the CP932 byte length of text, which sets the half-width count
-// of a stage title.
 static RESULT M_EncodedSize(const char *const text, size_t *const out)
 {
     char *bytes;

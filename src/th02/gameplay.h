@@ -18,8 +18,8 @@ typedef enum {
     GAMEPLAY_ENDING,
 } GAMEPLAY_RESULT;
 
-// A paused frame holds gameplay until Gameplay_Resume; keys are the ones
-// the pause menu opens with.
+// Holds gameplay until Gameplay_Resume; keys are what the pause menu opens
+// with.
 typedef struct {
     GAMEPLAY_RESULT result;
     bool paused;
@@ -30,9 +30,8 @@ typedef struct {
 // slack that a demo leaves for the next game.
 void Gameplay_Init(const TEXT_GLYPH *bomb_glyph);
 
-// Starts a run; keep the assets alive until done. high_score is the best
-// high score of the difficulty, as stored. Builds the bomb tail that the
-// transition reads without the bomb overread fix.
+// Starts a run; keep the assets alive until done. high_score is the
+// difficulty's stored best. Builds the bomb tail the transition reads.
 void Gameplay_Begin(
     const GAMEPLAY_ASSETS *assets, const DEMO_RECORD *demo, int32_t high_score,
     bool fix_bomb_transition_overread);
@@ -46,16 +45,14 @@ void Gameplay_BeginStage(
 // Ends the continue screen; session.score is in name entry units.
 void Gameplay_EndCredit(bool resume);
 
-// Runs one frame after Wait_VSync. ENDING follows the final boss's
-// dialogue; Extra returns CLEAR and shows its ending after the bonus.
-// Stops at a pause request with paused set.
+// Runs one frame after Wait_VSync. Extra returns CLEAR and shows its ending
+// after the bonus. Stops at a pause request with paused set.
 GAMEPLAY_EVENTS Gameplay_Update(const INPUT_SAMPLE *input);
 
 // Returns the result Gameplay_Update gives, without running a frame.
 GAMEPLAY_RESULT Gameplay_GetResult(void);
 
-// Continues the frame a pause interrupted with the keys the pause left; a
-// quit finishes that frame before the run ends.
+// Continues a paused frame with the pause's keys; a quit finishes that frame.
 void Gameplay_Resume(bool quit, uint16_t keys);
 
 // Drops the borrowed session and assets.

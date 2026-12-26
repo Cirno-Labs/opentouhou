@@ -75,8 +75,7 @@ RESULT Pictures_Load(
 RESULT Pictures_LoadBackdrop(
     VFS *files, const ALLOCATOR *allocator, STAGE_BACKDROP *out);
 
-// Loads the ending images with up to 48 palette bytes, short files
-// included.
+// Loads the ending images with up to 48 palette bytes, short files included.
 RESULT Pictures_LoadEnding(
     VFS *files, const ALLOCATOR *allocator, ENDING_IMAGES *out);
 

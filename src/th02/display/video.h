@@ -1,8 +1,7 @@
 #pragma once
 
-// The PC-98 graphics VRAM: two 640x400 pages of four bit planes, an access
-// page for drawing and a display page for the screen, with the hidden bytes
-// past row 400 kept. docs/PC98.md describes the model.
+// The PC-98 graphics VRAM: two 640x400 pages of four planes, one for drawing
+// and one shown. docs/PC98.md describes the model.
 
 #include "core/base/memory.h"
 #include "core/gfx/types.h"
@@ -13,9 +12,8 @@
 #define VIDEO_PLANE_SIZE 32768
 #define VIDEO_PAGE_SIZE (VIDEO_PLANE_SIZE * 8)
 
-// The clip rectangle that drawing stays inside, in inclusive screen
-// pixels. Most draws clip only vertically or not at all, as in the
-// original; each function's doc says which.
+// The clip rectangle in inclusive screen pixels. Most draws clip only
+// vertically or not at all; each says which.
 typedef struct {
     int16_t left;
     int16_t top;
@@ -32,20 +30,17 @@ typedef struct {
     uint16_t first_address;
     uint16_t second_address;
     GFX_COLOR palette[16];
-    // The pixels of the word that the last Video_CopyWord read, as an even
-    // destination takes them.
+    // The word the last Video_CopyWord read, as an even destination takes it.
     uint8_t copy_latch[16];
 } VIDEO;
 
-// The pages and the other fields change only through the Video_ and Draw_
-// calls.
+// Changes only through the Video_ and Draw_ calls.
 extern const VIDEO *const g_Video;
 
 // Allocates the pages, which live until shutdown.
 void Video_Init(const ALLOCATOR *allocator);
 
-// Clears the state. The pages stay with the allocator that Video_Init
-// took.
+// Clears the state; Video_Init's allocator keeps the pages.
 void Video_Shutdown(void);
 
 // Selects the drawing page by its low bit.
@@ -73,39 +68,34 @@ void Video_PutImage8(
 // only their blue and red bits, which land in the red and green planes.
 void Video_PutTile16(const uint8_t *pixels, int16_t left, int16_t top);
 
-// Copies a rectangle from source_page into the drawing page as if through
-// a buffer; both stay inside the visible area.
+// Copies a visible rectangle of source_page into the drawing page,
+// overlap-safe.
 void Video_CopyRect(
     uint8_t source_page, int16_t source_left, int16_t source_top, int16_t width,
     int16_t height, int16_t left, int16_t top);
 
-// Copies a 16-pixel word between byte offsets of the drawing page: the
-// destination keeps its bits in keep and takes the source's bits in take.
-// An odd distance swaps the two bytes, as word-aligned VRAM access does.
+// Copies a 16-pixel word within the drawing page, keeping the destination's
+// keep bits and taking the source's take bits. An odd distance swaps the bytes.
 void Video_CopyWord(
     uint16_t destination, uint16_t source, uint8_t keep, uint8_t take);
 
-// Writes copy_latch to a byte offset of the drawing page, as any write does
-// while the EGC copies.
+// Writes copy_latch to a byte offset of the drawing page.
 void Video_WriteCopyLatch(uint16_t destination);
 
 // Restores the set pixels of a 16x16 mask from page 1 to page 0.
 void Video_RestoreMask16(const uint16_t rows[16], int16_t left, int16_t top);
 
-// Sets a pixel of the drawing page, by its index in the page, to its bits
-// in keep plus bits.
+// Sets a drawing-page pixel to its old bits masked by keep, plus bits.
 void Video_WritePixel(uint32_t index, uint8_t keep, uint8_t bits);
 
-// Writes count pixels from index in one color, as Video_WritePixel(index
-// + x, 0, color) on each one does.
+// Writes count pixels from index in one color.
 void Video_FillPixels(uint32_t index, size_t count, uint8_t color);
 
 // Sets each of the eight pixels from index whose bit is set in mask, bit
 // 7 for the leftmost, to the low four bits of (pixel & keep) | bits.
 void Video_WriteBits(uint32_t index, uint8_t mask, uint8_t keep, uint8_t bits);
 
-// Reads or replaces eight dots in one of four 32768-byte planes. Bit 7 is
-// leftmost; plane order is blue, red, green, intensity.
+// Reads or replaces eight dots of a 32768-byte plane. Bit 7 is the leftmost.
 uint8_t Video_ReadPlaneByte(uint8_t page, uint8_t plane, uint16_t offset);
 void Video_WritePlaneByte(uint8_t plane, uint16_t offset, uint8_t bits);
 
@@ -116,12 +106,10 @@ void Video_SetSplit(
 // Scrolls the display up to line, at most 400.
 void Video_ScrollUp(uint16_t line);
 
-// Renders the visible pages, wrapping within each plane.
-// Copies the displayed palette into palette.
+// Renders the visible pages and copies the displayed palette into palette.
 void Video_Scanout(uint8_t *pixels, size_t stride, GFX_COLOR palette[16]);
 
-// Gives write access to both pages, for the launcher logo's direct
-// stores.
+// Gives write access to both pages, for the launcher logo.
 uint8_t *const *Video_WritablePages(void);
 
 // Replaces all 16 DAC colors.

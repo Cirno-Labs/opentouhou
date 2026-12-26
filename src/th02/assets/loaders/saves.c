@@ -38,8 +38,6 @@ static uint8_t M_StageSum(const HIGH_SCORE_LIST *const list)
     return sum;
 }
 
-// Fills the factory lists, names of six bullet glyphs dated 1900-01-01,
-// with no clears.
 static void M_DefaultHighScores(HIGH_SCORES *const high_scores)
 {
     memset(high_scores, 0, sizeof(*high_scores));
@@ -58,7 +56,6 @@ static void M_DefaultHighScores(HIGH_SCORES *const high_scores)
     }
 }
 
-// Reads one chunk, checking its checksums but not its field ranges.
 static RESULT M_ReadChunk(READER *const reader, HIGH_SCORE_LIST *const out)
 {
     MUST(Reader_Result(reader));
@@ -156,7 +153,6 @@ static RESULT M_WriteChunk(
     return Writer_Result(writer);
 }
 
-// Reads all five chunks, Extra included; failure leaves out unchanged.
 static RESULT M_ReadHighScores(READER *const reader, HIGH_SCORES *const out)
 {
     HIGH_SCORES high_scores = {};

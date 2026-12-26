@@ -9,9 +9,6 @@
 
 #include <string.h>
 
-// The graphics charger (GRCG): each write sets the enabled planes of the
-// masked pixels to their tiles. Every tile here is all ones or all zeros,
-// so the pixels get the same bits.
 typedef struct {
     uint8_t disabled_planes;
     uint8_t bits;
@@ -1028,7 +1025,6 @@ static void M_Gaiji(
 {
     for (size_t y = 0; y < 16; y++) {
         const uint16_t start = (uint16_t)(offset + y * 80);
-        // The row spans three bytes from start, the first shifted right.
         const uint32_t bits = (uint32_t)rows[y] << (8 - shift);
         for (size_t byte = 0; byte < 3; byte++) {
             const uint8_t mask = (uint8_t)(bits >> (16 - byte * 8));

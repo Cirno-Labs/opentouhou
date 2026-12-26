@@ -4,7 +4,6 @@
 
 static HIGH_SCORES m_HighScores;
 
-// The high scores changed since they were last written.
 static bool m_SavePending;
 
 const HIGH_SCORES *const g_HighScores = &m_HighScores;

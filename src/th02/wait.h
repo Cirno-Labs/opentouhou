@@ -1,8 +1,7 @@
 #pragma once
 
-// VSync counters, and the waits that span frames built on them: a number
-// of VSyncs, the next VSync, a key, a palette fade or a song measure,
-// checked each frame until they end.
+// VSync counters and the multi-frame waits built on them: VSyncs, a key, a
+// palette fade or a song measure.
 
 #include "pc98/vsync.h"
 #include "pc98/zun/palette.h"
@@ -44,9 +43,8 @@ typedef struct {
     bool music;
 } WAIT;
 
-// The original's VSync interrupt handler's counters, cleared with the
-// application or the program; edges is a serial of display edges that
-// only the application clears, as it does the host phase.
+// Clears the VSync counters for a new application. Only this call clears the
+// display edge serial and the host phase.
 void Wait_BeginApplication(void);
 
 // Clears the program's counters, keeping the edge serial and host phase.
@@ -65,8 +63,7 @@ uint16_t Wait_Frames(void);
 // Captures the current edge serial.
 void Wait_BeginEdge(VSYNC_WAIT *wait);
 
-// Reports whether a VSync has come since Wait_BeginEdge, whatever the
-// counters hold.
+// Reports whether a VSync has come since Wait_BeginEdge, whatever the counters.
 bool Wait_EdgeReady(const VSYNC_WAIT *wait);
 
 // Clears the pending wait, leaving both interrupt counters.
@@ -78,12 +75,11 @@ void Wait_Delay(WAIT *wait, uint16_t frames);
 // Waits for count1 to change, without clearing it.
 void Wait_Edge(WAIT *wait);
 
-// Waits for a key release, then a press, sampling every second VSync;
-// key is whether the wait key is held now.
+// Waits for a key release then press, every second VSync; key is the held
+// state.
 void Wait_Key(WAIT *wait, bool key);
 
-// Starts the same key wait stepped by Wait_StepKey instead, without
-// touching the VSync counters.
+// The same key wait, stepped by Wait_StepKey; leaves the VSync counters alone.
 void Wait_KeyFrames(WAIT *wait, bool key);
 
 // Steps a Wait_KeyFrames wait by one frame; returns true once it ends.
@@ -99,10 +95,9 @@ void Wait_Measure(
 // Reports whether the wait is over; a zeroed wait is.
 bool Wait_Ready(WAIT *wait);
 
-// Reports whether a key wait is over, as Wait_Ready does for the other
-// kinds; key is whether the wait key is held now.
+// Reports whether a key wait is done; key is whether the wait key is held now.
 bool Wait_KeyReady(WAIT *wait, bool key);
 
-// Reports whether a measure wait is over, as Wait_Ready does for the other
-// kinds; measure is the song's current measure.
+// Reports whether a measure wait is done; measure is the song's current
+// measure.
 bool Wait_MeasureReady(WAIT *wait, uint16_t measure);

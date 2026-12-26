@@ -37,8 +37,6 @@ static void M_Protect(void)
     }
 }
 
-// Draws a body or tiny option sprite at position plus scroll, which wraps
-// to a word and drops 400 once.
 static void M_PutPlayer(
     const PATTERN_BANK *const patterns, const ENTITY_POINT position,
     const int16_t scroll, const uint16_t sprite, const bool tiny)

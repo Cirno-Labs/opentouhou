@@ -17,7 +17,6 @@
 
 #include <string.h>
 
-// The text RAM column of the dialogue box lines.
 #define M_TEXT_COLUMN 14
 
 typedef enum {
@@ -102,8 +101,6 @@ static void M_BeginBox(
     M_Wipe(render);
 }
 
-// As in retail, text reveals two bytes at a time, four face-only steps end
-// each box, and confirming waits for its own release then press.
 static DIALOGUE_RESULT M_UpdateBox(
     DIALOGUE *const dialogue, const INPUT_SAMPLE *const sample)
 {

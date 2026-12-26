@@ -43,8 +43,7 @@ typedef struct {
     bool has_palette;
 } SIGMA_ASSETS;
 
-// Each landed boss adds its own bank by value here (as e.g. MARISA_ASSETS
-// marisa;), once its asset type exists.
+// Each landed boss adds its own bank by value here.
 typedef struct {
     DIALOGUE_ASSETS stages[STAGE_COUNT];
     DIALOGUE_SCRIPTS scripts;
@@ -93,8 +92,7 @@ RESULT SpriteAssets_LoadBfnt(
     VFS *files, const char *path, VFS_MODE mode, const ALLOCATOR *allocator,
     BFNT *out);
 
-// Appends a BFNT's images to a bank; when the bank fills, those already
-// added stay.
+// Appends a BFNT's images to a bank; when it fills, the added ones stay.
 RESULT SpriteAssets_AppendPatterns(PATTERN_BANK *bank, const BFNT *sprites);
 
 // Loads Marisa's banks; the allocator must free individually.
@@ -120,11 +118,9 @@ RESULT SpriteAssets_LoadBomb(
     VFS *files, uint8_t shot_type, const ALLOCATOR *allocator,
     BOMB_ASSETS *out);
 
-// Fills out with the original's 16th bomb mask, read past bombs.bft's 15:
-// block slack, the next block's header (its segment as in the harness's
-// DOSBox-X, 876 paragraphs lower in a demo) and two gaiji backup glyphs,
-// both text RAM's ANK 0x56 in glyph. The slack holds what the previous
-// program left in that memory.
+// Fills out with the 16th bomb mask that the original reads past the 15 in
+// bombs.bft. It holds memory slack, the next block's header and two copies
+// of the ANK 0x56 glyph from text RAM.
 void SpriteAssets_BuildBombTail(
     const TEXT_GLYPH *glyph, bool demo, const uint8_t slack[BOMB_TAIL_SLACK],
     uint8_t out[BOMB_TAIL_SIZE]);

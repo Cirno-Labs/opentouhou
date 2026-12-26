@@ -40,7 +40,6 @@ typedef enum {
     SHOT_SELECT_COMPLETE,
 } SHOT_SELECT_WAIT;
 
-// Names what the scene waits for between steps.
 typedef enum {
     M_FADE_IN,
     M_CHOOSE,
@@ -227,7 +226,6 @@ static SHOT_SELECT_WAIT M_Finish(void)
     return M_Frame(SHOT_SELECT_TAIL);
 }
 
-// Starts input on the middle choice after the black-in fade.
 static void M_BeginInput(void)
 {
     m_Select.keys = m_Select.input_locked = m_Select.input_delay = 0;
@@ -236,7 +234,6 @@ static void M_BeginInput(void)
     m_Select.right_animation = false;
 }
 
-// Runs one loop for keys.
 static SHOT_SELECT_WAIT M_Choose(const uint16_t keys)
 {
     ASSERT(m_Select.selection >= 0 && m_Select.selection < 3);
@@ -348,8 +345,6 @@ static void M_Step(const uint16_t keys)
     }
 }
 
-// Draws the selection with the mode's clear flags and starts the
-// black-in fade.
 static RESULT M_Begin(SCENE)
 {
     Session_FinishStart(g_Settings);

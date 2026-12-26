@@ -4,7 +4,6 @@
 
 #include <string.h>
 
-// The DOS console as the game leaves it in text RAM.
 typedef struct {
     uint8_t attribute;
     uint8_t cursor_column;
@@ -19,8 +18,6 @@ static TEXT_FALLBACK m_Fallback;
 const TEXT_DISPLAY *const g_Text = &m_Text;
 const TEXT_GLYPH *const g_TextGaiji = m_Gaiji;
 
-// Writes a half-cell at index cells from the top left, dropping cells past
-// the visible layer.
 static void M_Put(
     const size_t index, const uint16_t rows[16], const bool right,
     const uint16_t attribute)
@@ -44,8 +41,6 @@ static void M_PutGlyph(
     }
 }
 
-// The gaiji ID of a code point, or zero if the gaiji lack it. The bold
-// font swaps N and M, so N maps to 0xb6.
 static uint8_t M_GaijiId(const uint32_t code)
 {
     if (code == ' ') {
@@ -61,7 +56,6 @@ static uint8_t M_GaijiId(const uint32_t code)
     return (uint8_t)(GAIJI_LETTER_A + (letter - 'A'));
 }
 
-// Decodes one UTF-8 character; a byte that starts none reads as itself.
 static size_t M_Decode(const char *const text, uint32_t *const out)
 {
     const uint8_t first = (uint8_t)text[0];
@@ -238,10 +232,6 @@ void Text_AdvanceBlink(void)
 
 void Text_SampleClock(const uint64_t microseconds)
 {
-    // The 21.0526 MHz dot clock scans 848 by 440 dots per refresh. The text
-    // GDC counts blink refreshes from power-on and no code resets the count,
-    // so its lead on time zero, PMD's start, is boot timing: the 355 DEMO
-    // PLAY edges of demo_cycle put it at 15598 to 15753 microseconds.
     const uint64_t time = microseconds + 15676;
     const uint64_t frames = time / 1865600000ULL * 105263ULL
         + time % 1865600000ULL * 105263ULL / 1865600000ULL;

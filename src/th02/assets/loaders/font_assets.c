@@ -13,7 +13,6 @@ typedef struct {
     bool wide;
 } CACHED_GLYPH;
 
-// A CP932 field up to its first zero.
 typedef struct {
     uint8_t *bytes;
     size_t size;
@@ -28,8 +27,6 @@ static const char *const m_FontFiles[][2] = {
     { "shnmk16.bdf", "shnm8x16r.bdf" },
 };
 
-// Reads byte_size bytes and counts the glyphs before the first zero,
-// failing on bytes that do not decode as CP932.
 static RESULT M_ReadField(
     READER *const reader, const size_t byte_size, FIELD *const out)
 {
@@ -65,8 +62,6 @@ static RESULT M_ReadField(
     return OK;
 }
 
-// The text RAM code word that the original stores for a CP932 pair: the
-// JIS column in the high byte and the row minus 0x20 in the low one.
 static uint16_t M_TramCode(const uint8_t lead, const uint8_t trail)
 {
     uint16_t value = ((uint16_t)(uint8_t)(lead * 2u) << 8) | trail;
@@ -88,10 +83,6 @@ static uint16_t M_AnkRow(
     return rows != nullptr ? rows[y] & 0xff00 : 0;
 }
 
-// Resolves the cells that text RAM shows for word, and for a wide word
-// word | 0x80 after it, with nothing to their left. A wide word with a
-// zero column reads as two ANK bytes. JIS rows 0x29 to 0x2b show their
-// left half in both cells.
 static void M_TramGlyph(
     const FONT_ROM *const rom, const uint16_t word, const bool wide,
     TEXT_GLYPH *const out)
@@ -176,8 +167,6 @@ static uint16_t M_Jis(const uint8_t lead, const uint8_t trail)
     return (row << 8) | column;
 }
 
-// The JIS code that the graphics font shows for the CP932 character at
-// bytes.
 static uint16_t M_GraphicsJis(const uint8_t *const bytes)
 {
     const uint8_t first = bytes[0];
@@ -220,7 +209,6 @@ static RESULT M_ResolveGraphics(
     return OK;
 }
 
-// Says whether rom has a graphics cell for the CP932 character at bytes.
 static bool M_HasGraphicsCell(const FONT_ROM *const rom, const char *bytes)
 {
     const uint16_t jis = M_GraphicsJis((const uint8_t *)bytes);

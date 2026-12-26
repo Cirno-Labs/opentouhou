@@ -104,8 +104,7 @@ static void M_CopyLines(
     M_CopyRows(destination, source, height, mode);
 }
 
-// Retail clears with the EGC still copying, which overrides the GRCG: each
-// row takes the last word a tile copy read, not color 0.
+// Retail clears with the EGC still copying, which overrides the GRCG.
 static void M_Black(const uint16_t destination)
 {
     M_CheckWords(destination, 16);
@@ -295,8 +294,6 @@ void Background_BeginStage(
     M_SetSources(tiles);
 }
 
-// Copies one scrolled row at speed pixels; returns true at the map's end.
-// The last image at X=16 takes copy_height's high byte, as retail does.
 static bool M_Scroll(const uint8_t speed)
 {
     const int16_t screen_line = g_PlayfieldPages->scroll;

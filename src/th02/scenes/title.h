@@ -17,13 +17,10 @@ typedef enum {
     TITLE_MENU_DEMO,
 } TITLE_MENU_ACTION;
 
-// Runs OP: begin(from) starts the title sequence, or resumes the menu
-// from the score browse or the music room.
+// Runs OP; begin(from) resumes the menu from the score browse or music room.
 extern const SCENE_STRATEGY g_SceneTitle;
 
-// Starts OP again after MAIN or MAINE: resets the display and the title's
-// state, then begins the title, or the score browse that a demo returns
-// to.
+// Restarts OP after MAIN or MAINE, at the title or a demo's score browse.
 extern const SCENE_STRATEGY g_SceneOpening;
 
 // The keys and rules of the title's menus, which the scene sets up.

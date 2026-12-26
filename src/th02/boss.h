@@ -29,19 +29,16 @@ typedef struct {
     uint8_t angle;
 } BOSS_STATE;
 
-// Raised when a boss phase starts, after the damage counter is cleared; data
-// is a BOSS_PHASE_EVENT whose damage subscribers may set.
+// Raised at each boss phase start; subscribers may change its damage.
 #define BOSS_EVENT_PHASE "boss/phase"
 
-// Holds the damage counter, which a subscriber may change, and the smallest
-// damage that defeats the boss or advances its phase.
+// The damage counter, which subscribers may change, and the defeat threshold.
 typedef struct {
     int16_t *damage;
     int16_t threshold;
 } BOSS_PHASE_EVENT;
 
-// The banks that one fight runs with, from Boss_BeginFight to its
-// Boss_EndFight.
+// The banks one fight runs with, from Boss_BeginFight to Boss_EndFight.
 typedef struct {
     PATTERN_BANK *patterns;
     const BOSS_ASSETS *assets;
@@ -65,30 +62,23 @@ typedef enum {
     BOSS_TALK_MUSIC_AFTER,
 } BOSS_TALK_MUSIC;
 
-// One stage's common talk flow. With place set, the pre-fight dialogue
-// opens with the stage's intro box, places the boss, draws its reveal in a
-// white fade and continues the script; without, it runs the script alone.
-// The talk's keys go to the stage after each update.
+// One stage's common talk flow; with place set it also places and reveals the
+// boss. The talk's keys go to the stage after each update.
 typedef struct {
-    // One-time setup before the first box of the pre-fight dialogue runs
-    // (Meira forces her entrance sprite here).
+    // One-time setup before the pre-fight dialogue's first box.
     void (*prepare)(BOSS_STATE *boss);
     void (*place)(BOSS_STATE *boss);
     // Draws the reveal; required with place.
     void (*draw_scene)(const BOSS_STATE *boss, const PATTERN_BANK *patterns);
-    // Swaps in a boss's own combat bank before its reveal (Sigma, from the
-    // extra background phase below); bank is the boss's own bank selector,
-    // meaningless to a boss that ignores it.
+    // Swaps in the boss's own combat bank before its reveal.
     void (*select_patterns)(
         PATTERN_BANK *patterns, const BOSS_ASSETS *assets, int bank);
-    // Disables the tile background and selects patterns before the intro
-    // box (Sigma's bare white room); requires place.
+    // Disables the tile background before the intro box; requires place.
     bool extra_background;
     BOSS_TALK_MUSIC music;
 } BOSS_TALK_HOOKS;
 
-// A boss's own pre- and post-fight dialogue, run instead of the common
-// flow. The keys go to the stage after each update, as in the common flow.
+// A boss's own pre- and post-fight dialogue, run instead of the common flow.
 typedef struct {
     void (*begin)(
         BOSS_TALK *talk, BOSS_STATE *boss, const BOSS_FIGHT *fight, bool post);
@@ -102,13 +92,12 @@ typedef struct {
 typedef struct {
     // Resets the boss's state, once at program start.
     void (*init)(void);
-    // Starts the fight after the pre-fight dialogue; places the boss itself
-    // when the stage has no dialogue text.
+    // Starts the fight; places the boss when the stage has no dialogue text.
     void (*begin)(BOSS_STATE *boss, const BOSS_FIGHT *fight);
     void (*invalidate)(BOSS_STATE *boss, bool reduce_effects);
     BOSS_RESULT (*update)(BOSS_STATE *boss, const BOSS_FIGHT *fight);
-    // Runs the boss's mid-fight dialogue (Mima's form change) while its
-    // update returns BOSS_WAIT, and returns the fight's result instead.
+    // Runs mid-fight dialogue (Mima's form change) while update returns
+    // BOSS_WAIT.
     BOSS_RESULT (*transition)(
         BOSS_TALK *talk, BOSS_STATE *boss, const BOSS_FIGHT *fight,
         const INPUT_SAMPLE *input);
@@ -123,28 +112,22 @@ typedef struct {
     const BOSS_TALK_CUSTOM *custom_talk;
 } BOSS_OPPONENT;
 
-// Stage 1's boss: a sweep-and-fire pattern, then a pillar barrage; shares
-// her sprite bank with the stage 1 midboss.
+// Stage 1's boss; shares her sprite bank with the stage 1 midboss.
 extern const BOSS_OPPONENT g_BossRika;
 
-// Stage 2's boss: four opening sweeps, a trailing-flower pattern, then a
-// closing burst; shares her sprite bank with the stage 2 midboss.
+// Stage 2's boss; shares her sprite bank with the stage 2 midboss.
 extern const BOSS_OPPONENT g_BossMeira;
 
-// Stage 3's boss: four elemental stones circling and firing in turn, then
-// a closing joint attack; has no stage 3 midboss of its own.
+// Stage 3's boss: four elemental stones, without a midboss of their own.
 extern const BOSS_OPPONENT g_BossStones;
 
-// Stage 4's boss: a bit-circling witch whose pre-fight dialogue reveals
-// Mima alongside her; has her own stage 4 midboss.
+// Stage 4's boss, with Mima revealed beside her; has her own midboss.
 extern const BOSS_OPPONENT g_BossMarisa;
 
-// Stage 5's boss: four forms separated by a scripted change, then a final
-// attack after a losing continue or the true ending's form change.
+// Stage 5's boss; a losing continue or the true ending adds a final attack.
 extern const BOSS_OPPONENT g_BossMima;
 
-// Stage 6's boss: a bare white room with a four-phase circling attack and
-// her own stage 6 midboss tiles.
+// Stage 6's boss, in a bare white room; has her own midboss tiles.
 extern const BOSS_OPPONENT g_BossSigma;
 
 // Clears only the phase frame, damage, defeat and hit-flash flags.
@@ -153,8 +136,8 @@ void Boss_ResetState(BOSS_STATE *boss);
 // Clears a damage counter, then raises BOSS_EVENT_PHASE.
 void Boss_ResetDamage(int16_t *damage, int16_t threshold);
 
-// Returns the shot damage inside the box and adds it times multiplier to
-// total, wrapping to a signed word.
+// Returns the shot damage inside the box and adds it, times multiplier, to
+// total, which wraps.
 int16_t Boss_Hit(
     int16_t *total, int16_t left, int16_t top, int16_t width, int16_t height,
     int16_t multiplier, uint8_t bomb_frame_mask);
@@ -175,8 +158,8 @@ void Boss_DrawFlash(
     const PATTERN_BANK *patterns, int16_t sprite, ENTITY_POINT position,
     uint8_t parts, uint8_t height);
 
-// Draws explosion frame 0..57; others draw nothing. Frame zero's side
-// clearing ignores X clipping, as retail does.
+// Draws explosion frame 0..57; other frames draw nothing. Frame 0 ignores
+// horizontal clipping.
 void Boss_DrawExplosion(
     const PATTERN_BANK *patterns, uint8_t angle, int16_t center_x,
     int16_t center_y, int16_t frame);
@@ -184,33 +167,28 @@ void Boss_DrawExplosion(
 // Initializes the boss state and every landed boss, once per MAIN process.
 void Boss_InitFight(void);
 
-// Starts the stage's boss with fight, which stays bound until
-// Boss_EndFight returns true. Returns true at once when the stage's boss
-// hasn't landed yet.
+// Starts the stage's boss, bound to fight until Boss_EndFight returns true.
+// Returns true at once when the stage's boss hasn't landed yet.
 bool Boss_BeginFight(const BOSS_FIGHT *fight, const INPUT_SAMPLE *input);
 
 // Invalidates the background under the stage's boss.
 void Boss_InvalidateFight(uint8_t stage, bool reduce_effects);
 
-// Runs one boss frame; WAIT suspends the stage until the boss resumes.
-// Finishes at once when the stage's boss hasn't landed yet.
+// Runs one boss frame; finishes at once when the stage's boss hasn't landed.
 BOSS_RESULT Boss_Update(const INPUT_SAMPLE *input);
 
-// Runs the post-fight dialogue, if any, without awarding again; returns
-// true when done.
+// Runs any post-fight dialogue without awarding again; true when done.
 bool Boss_EndFight(const INPUT_SAMPLE *input);
 
 // Reports whether the stage has a landed midboss.
 bool Boss_HasMidboss(uint8_t stage);
 
-// Invalidates the background under the midboss; returns whether it is
-// active.
+// Invalidates under the midboss; returns whether it is active.
 bool Boss_InvalidateMidboss(uint8_t stage);
 
 // Runs one midboss frame.
 void Boss_UpdateMidboss(
     const PATTERN_BANK *patterns, uint8_t stage, uint8_t difficulty);
 
-// Clears the dialogue cursors, the entrance state and the damage, phase and
-// defeat state at stage entry.
+// Clears the dialogue, entrance, damage and phase state at stage entry.
 void Boss_BeginStage(void);

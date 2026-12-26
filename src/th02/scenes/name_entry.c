@@ -55,7 +55,6 @@ typedef struct {
     HIGH_SCORES_ENTRY_PHASE phase;
 } HIGH_SCORES_ENTRY_MENU;
 
-// Names what the name entry follows.
 typedef enum {
     NAME_ENTRY_GAMEOVER,
     NAME_ENTRY_ENDING, // returns to the title
@@ -324,8 +323,6 @@ static HIGH_SCORES_ENTRY_EVENTS M_Complete(void)
     return events;
 }
 
-// Starts the name entry for a run's score and date; a score that does not
-// qualify only waits for release and press.
 static void M_BeginEntry(
     HIGH_SCORE_LIST *const list, const HIGH_SCORES_RUN *const run,
     const NAME_ENTRY_CONTEXT context, const INPUT_SAMPLE *const input)
@@ -341,7 +338,6 @@ static void M_BeginEntry(
     }
 }
 
-// Runs one frame; a completed entry requests save_section once.
 static HIGH_SCORES_ENTRY_EVENTS M_UpdateEntry(const INPUT_SAMPLE *const input)
 {
     while (true) {

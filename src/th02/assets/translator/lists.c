@@ -6,8 +6,6 @@
 #include <stdio.h>
 #include <string.h>
 
-// Holds the lines of a list while it is edited, with room for the lines
-// that inserts add past its size: an ending has up to 100 entries.
 #define M_ROOM 128
 
 typedef struct {
@@ -21,15 +19,11 @@ typedef struct {
     int32_t count;
 } M_LINES;
 
-// Gives the keys of one list: "<prefix><line>" for each line from 0 up to
-// count.
 typedef struct {
     const char *prefix;
     int32_t count;
 } M_LIST;
 
-// Says whether key names a line of one of the lists, which end with a
-// list whose prefix is nullptr.
 static bool M_HasLine(const void *const structure, const char *const key)
 {
     const M_LIST *const lists = structure;
@@ -58,7 +52,6 @@ static RESULT M_AddText(
     return FontAssets_LoadText(edit->font, text, edit->allocator, line);
 }
 
-// Adds each text command of commands, source's block, as a line.
 static RESULT M_AddBlock(
     const M_EDIT *const edit, M_LINES *const out,
     const TRANSLATION_COMMANDS *const commands,
@@ -89,7 +82,6 @@ static RESULT M_AddInserts(
     return OK;
 }
 
-// Writes the count lines at lines, keyed by prefix and edited, into out.
 static RESULT M_EditList(
     const M_EDIT *const edit, const char *const prefix,
     const FONTS_TEXT *const lines, const int32_t count, M_LINES *const out)
@@ -114,9 +106,6 @@ static RESULT M_EditList(
     return OK;
 }
 
-// Edits the MUSIC_ROOM_TRACK_COUNT lists of MUSIC_ROOM_COMMENT_LINES lines
-// at comments, the list of each track keyed "<track>.<line>", as edit's
-// file says.
 static RESULT M_EditComments(
     const M_EDIT *const edit, FONTS_TEXT *const comments)
 {
@@ -163,7 +152,6 @@ RESULT TranslatorLists_ApplyMusicRoom(
     return M_EditComments(&edit, &music->comments[0][0]);
 }
 
-// Says whether key names an entry of the script at structure.
 static bool M_HasEntry(const void *const structure, const char *const key)
 {
     const ENDING_TEXT_SCRIPT *const script = structure;
@@ -171,9 +159,6 @@ static bool M_HasEntry(const void *const structure, const char *const key)
     return Translation_ParseKey(key, 1, &entry) && entry < script->count;
 }
 
-// Edits the entries of script, keyed by their numbers, as edit's file
-// says. The scenes take the entries by their places, so the edits are
-// skipped, with a warning, when they change the count.
 static RESULT M_EditScript(
     const M_EDIT *const edit, ENDING_TEXT_SCRIPT *const script)
 {
@@ -194,7 +179,6 @@ static RESULT M_EditScript(
     return OK;
 }
 
-// The data files of the endings' story text, by ending.
 static const char *const m_StoryPaths[ENDING_STORY_COUNT] = {
     "end1.txt",
     "end2.txt",

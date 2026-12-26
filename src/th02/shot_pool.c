@@ -34,7 +34,6 @@ typedef struct {
     OPTION_SHOT (*option)(uint8_t level, uint8_t index);
 } SHOT_STRATEGY;
 
-// The player that ShotPool_Fire fires from.
 typedef struct {
     uint8_t type;
     ENTITY_POINT body;

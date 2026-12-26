@@ -1,7 +1,7 @@
 #pragma once
 
-// The input that one frame samples: the PC-98 key groups the game reads,
-// the keys it maps them to, the date and the clock samples.
+// The input that one frame samples: the PC-98 key groups, the keys they map to,
+// the date and the clock samples.
 
 #include "core/input/schema.h"
 
@@ -23,8 +23,7 @@ typedef enum {
     INPUT_TIME_KIND_COUNT,
 } INPUT_TIME_KIND;
 
-// The remaining keys sit in ranges of their own above the kinds' keys,
-// which case scripts store as numbers, so the values never change.
+// Keys above the kinds' range; case scripts store them, so they never change.
 
 // The frame's scanout, once per frame.
 #define INPUT_TIME_SCANOUT_KEY 65536
@@ -75,9 +74,8 @@ typedef struct {
     bool ok;
     // The quit key, which only sets GAME_KEY_QUIT; no scene acts on it.
     bool quit;
-    // The letter and digit keys of BIOS groups 0, 3 and 5, which end a wait
-    // and skip the logo. An action holds at most eight keys, so each group
-    // has its own.
+    // BIOS groups 0, 3 and 5's letter and digit keys, which end a wait and skip
+    // the logo; one per group, as an action holds at most eight keys.
     bool advance_0;
     bool advance_3;
     bool advance_5;
@@ -85,8 +83,7 @@ typedef struct {
     bool keypad_down;
     bool keypad_left;
     bool keypad_right;
-    // The other keys of BIOS groups 1, 2, 4, 6 and 7, which only skip the
-    // logo.
+    // The other keys of BIOS groups 1, 2, 4, 6 and 7, which only skip the logo.
     bool skip_logo_1;
     bool skip_logo_2;
     bool skip_logo_4;
@@ -94,14 +91,9 @@ typedef struct {
     bool skip_logo_7;
     // Local date as YYYYMMDD.
     uint32_t date;
-    // The frame's clock samples: the host times, within the frame, at which
-    // it reached its audio points, from the host or a replay. Valid until
-    // the tick returns. On the PC-98 the music plays on PMD's own timer, so
-    // which part of a song a frame meets depends on how long the frames
-    // before it took; a DOSBox-X capture records these times and a replay
-    // hands them back, so that music and effects start on the same audio
-    // sample as in the capture. Live play fills only the frame and scanout
-    // times. The music wait and the text layer's timing read them as well.
+    // The host times at which the frame reached its audio points, valid until
+    // the tick returns. Replays hand back a capture's times so audio starts on
+    // the same sample; live play fills only frame and scanout.
     const INPUT_TIME_SAMPLE *clocks;
     size_t clock_count;
 } INPUT_SAMPLE;
@@ -111,12 +103,10 @@ extern const INPUT_SCHEMA g_InputSchema;
 // Holds the sample that the current tick runs with.
 extern const INPUT_SAMPLE *const g_InputSample;
 
-// Stores the sample of this tick, which the scenes read through
-// g_InputSample.
+// Stores this tick's sample for g_InputSample.
 void Input_Store(const INPUT_SAMPLE *sample);
 
-// Returns the key mask, keeping contradictory bits; shot and alt_shot both
-// shoot.
+// Returns the key mask, keeping contradictory bits; alt_shot also shoots.
 uint16_t Input_Sense(const INPUT_SAMPLE *sample);
 
 // Reports a key that skips the logo; keypad directions do not.

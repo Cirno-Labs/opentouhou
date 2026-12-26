@@ -1,21 +1,19 @@
 #pragma once
 
-// The run's state that the original hands from program to program through
-// its resident segment: difficulty, stage, score, power, lives, bombs and the
-// continues used, set up for a new game or an Extra start.
+// The run's state that the original hands between programs in its resident
+// segment: difficulty, stage, score and the rest, set up for a new game or an
+// Extra start.
 
 #include "th02/audio.h"
 #include "th02/settings.h"
 
 #define SESSION_EXTRA_DIFFICULTY 4
 
-// Raised after shot selection, before MAIN or MAINE starts; data is the
-// SESSION, which a subscriber may change.
+// Raised before MAIN or MAINE starts; subscribers may change the SESSION data.
 #define PROGRAM_EVENT_START "program/start"
 
-// Names the stages, as session.stage holds them. The main game ends after
-// STAGE_5. The ending runs as STAGE_ENDING, which high scores keep for a
-// clear.
+// Stages as session.stage holds them. The ending runs as STAGE_ENDING, which
+// high scores keep for a clear.
 typedef enum {
     STAGE_1 = 0,
     STAGE_2 = 1,
@@ -101,8 +99,7 @@ SESSION_EVENTS Session_BeginDemo(const SETTINGS *settings, uint8_t demo);
 // Sets the demo's stage, shot and frame 18.
 void Session_ConfigureDemo(void);
 
-// Fills the MAIN entry from the start counters, not the remaining ones,
-// with zero power raised to one.
+// Fills the MAIN entry from the start counters, with zero power raised to one.
 void Session_EnterMain(SESSION_ENTRY *entry);
 
 void Session_ChooseShot(uint8_t shot);
@@ -118,8 +115,7 @@ void Session_AdvanceStage(void);
 // Moves to STAGE_ENDING after the final boss or the Extra bonus.
 void Session_FinishStory(void);
 
-// Keeps the higher of the score and the highest score, and counts the
-// continue.
+// Keeps the higher of score and highest score, and counts the continue.
 void Session_Continue(void);
 
 // Keeps a run's score, in name entry units, and the lives and bombs left.
@@ -135,6 +131,5 @@ void Session_SetSkill(int16_t skill);
 
 void Session_SetReduceEffects(bool reduce);
 
-// Clears reduced effects and sets the reserved field the options reset
-// sets.
+// Clears reduced effects and sets the options reset's reserved field.
 void Session_ResetOptions(void);

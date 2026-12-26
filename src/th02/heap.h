@@ -16,10 +16,8 @@ void Heap_LoadStage(const STAGE_ASSETS *stage, const PATTERN_BANK *patterns);
 
 void Heap_End(void);
 
-// Frees slots 128 and up and reallocates them for patterns, as retail's
-// stage-local pattern bank does; a no-op outside a run.
+// Frees and reallocates slots 128 and up for patterns; a no-op outside a run.
 void Heap_SelectPatterns(const PATTERN_BANK *patterns);
 
-// Copies the other page through 32000 scratch bytes; fails, changing
-// nothing, when they are not free.
+// Copies the other page via 32000 scratch bytes; fails unchanged without them.
 RESULT Heap_CopyPage(uint8_t destination);
