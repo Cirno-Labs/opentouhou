@@ -153,6 +153,8 @@ static RESULT M_Draw(
     MUST(M_SetFontSize(height, &offset_y));
     TEXT_STYLE style = Text_GetDefaultStyle();
     style.gdi_raster = true;
+    // An empty markup column reaches the surface's edge.
+    style.line_width = M_SURFACE_WIDTH;
     IMAGE glyphs;
     MUST(Text_RenderMarkup(m_Font, text, &style, &g_HeapAllocator, &glyphs));
     IMAGE surface =
@@ -210,6 +212,7 @@ static uint32_t M_MeasureWidth(const char *const text, const int32_t height)
     }
     TEXT_STYLE style = Text_GetDefaultStyle();
     style.gdi_raster = true;
+    style.line_width = M_SURFACE_WIDTH;
     int32_t width = 0;
     int32_t tall = 0;
     if (!Result_Ignore(
