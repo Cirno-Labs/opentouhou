@@ -97,9 +97,23 @@ static float M_F32(const uint8_t *const at)
     return value;
 }
 
+// Opens anm/a.png, 3 x 1 white pixels; the entry's file a, 2 x 1 opaque
+// pixels of 10, 20, 30; or anm/p.png, one pixel of 1, 2, 3 and alpha 4.
 static RESULT M_OpenPicture(
     [[maybe_unused]] void *const user, const char *const path, IMAGE *const out)
 {
+    if (strcmp(path, "a") == 0) {
+        *out = Image_Create(2, 1, &g_HeapAllocator);
+        const uint8_t pixels[8] = { 10, 20, 30, 255, 10, 20, 30, 255 };
+        memcpy(out->pixels, pixels, sizeof(pixels));
+        return OK;
+    }
+    if (strcmp(path, "anm/p.png") == 0) {
+        *out = Image_Create(1, 1, &g_HeapAllocator);
+        const uint8_t pixel[4] = { 1, 2, 3, 4 };
+        memcpy(out->pixels, pixel, sizeof(pixel));
+        return OK;
+    }
     CHECK_EQ_STR(path, "anm/a.png");
     *out = Image_Create(3, 1, &g_HeapAllocator);
     memset(out->pixels, 0xff, 12);
@@ -241,6 +255,55 @@ TEST(a_picture_replaces_the_image_at_its_size)
     CHECK_EQ_INT(M_U32(out + image + 12), 12);
     CHECK_EQ_INT(out[image + 16 + 11], 0xff);
     CHECK_EQ_INT(M_U32(out + 56), image + 16 + 12);
+    Mem_Free(out);
+}
+
+TEST(a_piece_is_written_over_the_image_as_it_is)
+{
+    size_t size = 0;
+    const char *const text = "[pieces]\n0 = [{path = \"anm/p.png\", x = 1}]\n";
+    uint8_t *const out = M_Apply(2, text, &size);
+    const uint8_t pixels[8] = { 0, 0, 0, 0, 3, 2, 1, 4 };
+    CHECK(memcmp(out + M_IMAGE_AT + 16, pixels, sizeof(pixels)) == 0);
+    Mem_Free(out);
+}
+
+TEST(a_piece_over_files_embeds_their_image)
+{
+    size_t size = 0;
+    const char *const text = "[pieces]\n0 = [{path = \"anm/p.png\"}]\n";
+    uint8_t *const out = M_Apply(0, text, &size);
+    const uint32_t image = M_U32(out + 48);
+    CHECK_EQ_INT(image, M_SECOND_AT);
+    CHECK_EQ_INT(out[52], 1);
+    CHECK(memcmp(out + image, "THTX", 4) == 0);
+    CHECK_EQ_INT(out[image + 6], M_BGRA8);
+    CHECK_EQ_INT(out[image + 8], 2);
+    CHECK_EQ_INT(out[image + 10], 1);
+    const uint8_t pixels[8] = { 3, 2, 1, 4, 30, 20, 10, 255 };
+    CHECK(memcmp(out + image + 16, pixels, sizeof(pixels)) == 0);
+    CHECK_EQ_INT(M_U32(out + 56), image + 16 + 8);
+    Mem_Free(out);
+}
+
+TEST(pieces_of_every_file_are_laid)
+{
+    size_t anm_size = 0;
+    uint8_t *const anm = M_Build(2, &anm_size);
+    TRANSLATOR_ANM *const edit = TranslatorAnm_Create();
+    const char *const lower = "[pieces]\n0 = [{path = \"anm/p.png\"}]\n";
+    const char *const upper = "[pieces]\n0 = [{path = \"anm/p.png\", x = 1}]\n";
+    TranslatorAnm_Read(edit, lower, strlen(lower), "lower.toml");
+    TranslatorAnm_Read(edit, upper, strlen(upper), "upper.toml");
+    uint8_t *out = nullptr;
+    size_t size = 0;
+    const RESULT result = TranslatorAnm_Apply(
+        edit, anm, anm_size, M_OpenPicture, nullptr, &out, &size);
+    CHECK(Result_Log(result, LOG_LEVEL_ERROR));
+    const uint8_t pixels[8] = { 3, 2, 1, 4, 3, 2, 1, 4 };
+    CHECK(memcmp(out + M_IMAGE_AT + 16, pixels, sizeof(pixels)) == 0);
+    TranslatorAnm_Free(edit);
+    Mem_Free(anm);
     Mem_Free(out);
 }
 

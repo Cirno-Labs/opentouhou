@@ -51,3 +51,9 @@ int32_t AnmImage_GetPixelSize(uint16_t format);
 // Writes picture over image from its top left corner, converted to image's
 // format, as AnmImage_Lay does for one sprite the size of image.
 void AnmImage_Paint(const ANM_IMAGE *image, const IMAGE *picture);
+
+// Writes picture over image with its top left corner at x, y, converted to
+// image's format: each pixel as it is, the clear ones too. The part outside
+// image is left out.
+void AnmImage_Paste(
+    const ANM_IMAGE *image, const IMAGE *picture, int32_t x, int32_t y);

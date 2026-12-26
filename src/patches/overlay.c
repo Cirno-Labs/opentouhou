@@ -206,18 +206,27 @@ static RESULT M_ReadEdits(
     return read;
 }
 
-// Opens the picture at the game path path from the highest patch.
+// Opens the picture at the game path path from the highest patch, or else
+// from below.
 static RESULT M_OpenPicture(
     void *const user, const char *const path, IMAGE *const out)
 {
-    const M_SOURCE *const source = user;
-    char *const found = M_FindPath(source, path);
-    FAIL_IF(found == nullptr, "%s is not in the patches", path);
+    M_SOURCE *const source = user;
+    char *name = nullptr;
+    MUST(VfsNormalize_Path(path, &g_HeapAllocator, &name));
+    char *const found = M_FindPath(source, name);
     READER file;
-    const RESULT opened =
-        Vfs_Open(source->patches, found, VFS_IN_MEMORY, &file);
-    Mem_Free(found);
-    MUST(opened);
+    RESULT opened;
+    if (found != nullptr) {
+        opened = Vfs_Open(source->patches, found, VFS_IN_MEMORY, &file);
+        Mem_Free(found);
+    } else {
+        source->reading_below = true;
+        opened = Vfs_Open(source->files, name, VFS_IN_MEMORY, &file);
+        source->reading_below = false;
+    }
+    Mem_Free(name);
+    MUST(opened, "%s", path);
     const RESULT decoded = Image_Decode(&file, &g_HeapAllocator, out);
     Reader_Close(&file);
     return decoded;

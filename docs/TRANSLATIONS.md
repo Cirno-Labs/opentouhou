@@ -216,6 +216,9 @@ instructions from 0 within their script:
 
 [images]
 0 = {width = 512, height = 256, path = "anm/text0.png"}
+
+[pieces]
+1 = [{path = "anm/front-1-0.png", x = 64, y = 240}]
 ```
 
 An integer argument is a 32-bit integer, a float one a 32-bit float.
@@ -226,9 +229,17 @@ they need `op`, and the fields they leave out are 0. An entry of
 `[images]` sets the size of the entry (`width` and `height`); `path`,
 from th07 on, replaces the image that the entry embeds with that PNG
 among the game's files, at the PNG's size and in the image's format.
-Each patch's edits replace those of the patches below it, unit by unit,
-and field by field in an instruction. The pictures of Images
-above then lie over the edited file.
+An entry of `[pieces]` lists PNGs among the game's files that are
+written over the entry's image, in order, each with its top left corner
+at `x` and `y` (0 when left out): every pixel as it is, converted to
+the image's format, clear ones too. An entry that embeds no image, as
+in th06, gets the image of its files embedded first, as the game would
+load them. Each patch's edits replace those of the patches below it,
+unit by unit, and field by field in an instruction; pieces add up, the
+lowest patch's first. A piece's PNG, like any file of a patch, comes
+from the highest patch that has its path, so each patch of a stack
+keeps its pieces under paths of its own. The pictures of Images above
+then lie over the edited file.
 
 ### Table files
 

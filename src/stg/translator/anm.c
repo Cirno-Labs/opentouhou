@@ -16,10 +16,15 @@
 #define M_SCRIPT_COUNT 4
 #define M_WIDTH 12
 #define M_HEIGHT 16
+#define M_COLOR_KEY 24
+#define M_NAME_OFFSET 28
+#define M_ALPHA_OFFSET 36
 #define M_VERSION 40
 #define M_IMAGE_OFFSET 48
+#define M_HAS_IMAGE 52
 #define M_NEXT_OFFSET 56
 #define M_THTX_HEADER_SIZE 16
+#define M_THTX_BGRA8 1
 #define M_V0_END 0
 #define M_V0_KEEP 15
 #define M_END 0xffff
@@ -69,10 +74,21 @@ typedef struct {
     M_WHERE where;
 } M_IMAGE_EDIT;
 
+// A picture laid over an entry's image with its top left corner at x, y.
+typedef struct {
+    int32_t entry;
+    int32_t piece;
+    int32_t x;
+    int32_t y;
+    const char *path;
+    M_WHERE where;
+} M_PIECE_EDIT;
+
 struct TRANSLATOR_ANM {
     ARRAY(M_SPRITE_EDIT) sprites;
     ARRAY(M_INSTR_EDIT) instrs;
     ARRAY(M_IMAGE_EDIT) images;
+    ARRAY(M_PIECE_EDIT) pieces;
     ARRAY(char *) strings;
 };
 
@@ -113,6 +129,7 @@ TRANSLATOR_ANM *TranslatorAnm_Create(void)
     Array_Create(&edit->sprites, &g_HeapAllocator);
     Array_Create(&edit->instrs, &g_HeapAllocator);
     Array_Create(&edit->images, &g_HeapAllocator);
+    Array_Create(&edit->pieces, &g_HeapAllocator);
     Array_Create(&edit->strings, &g_HeapAllocator);
     return edit;
 }
@@ -131,6 +148,7 @@ void TranslatorAnm_Free(TRANSLATOR_ANM *const edit)
     Array_Free(&edit->sprites);
     Array_Free(&edit->instrs);
     Array_Free(&edit->images);
+    Array_Free(&edit->pieces);
     Array_Free(&edit->strings);
     Mem_Free(edit);
 }
@@ -138,7 +156,7 @@ void TranslatorAnm_Free(TRANSLATOR_ANM *const edit)
 bool TranslatorAnm_IsEmpty(const TRANSLATOR_ANM *const edit)
 {
     return edit->sprites.count == 0 && edit->instrs.count == 0
-        && edit->images.count == 0;
+        && edit->images.count == 0 && edit->pieces.count == 0;
 }
 
 static bool M_ToFloat(const TOML_VALUE *const value, float *const out)
@@ -208,6 +226,18 @@ static M_IMAGE_EDIT *M_FindImage(
     for (int32_t i = 0; i < edit->images.count; i++) {
         if (edit->images.items[i].entry == entry) {
             return &edit->images.items[i];
+        }
+    }
+    return nullptr;
+}
+
+static M_PIECE_EDIT *M_FindPiece(
+    const TRANSLATOR_ANM *const edit, const int32_t *const numbers)
+{
+    for (int32_t i = 0; i < edit->pieces.count; i++) {
+        M_PIECE_EDIT *const found = &edit->pieces.items[i];
+        if (found->entry == numbers[0] && found->piece == numbers[1]) {
+            return found;
         }
     }
     return nullptr;
@@ -317,6 +347,44 @@ static void M_ReadInstr(
     instr->given |= given;
 }
 
+// Reads a field of a piece, a table in the list of an entry's pieces.
+static void M_ReadPiece(
+    TRANSLATOR_ANM *const edit, const TOML_VALUE *const value,
+    const M_WHERE where)
+{
+    int32_t numbers[2];
+    if (!Translation_ParseKey(value->parts[1], 1, numbers)) {
+        M_Warn(where, "a pieces key is one number");
+        return;
+    }
+    if (value->depth != 3 || value->item < 0 || value->item_depth != 2) {
+        M_Warn(where, "pieces take a list of tables of path, x and y");
+        return;
+    }
+    numbers[1] = value->item;
+    M_PIECE_EDIT *piece = M_FindPiece(edit, numbers);
+    if (piece == nullptr) {
+        piece = Array_AddOne(&edit->pieces);
+        *piece = (M_PIECE_EDIT) {
+            .entry = numbers[0],
+            .piece = numbers[1],
+            .where = where,
+        };
+    }
+    const char *const field = value->parts[2];
+    if (strcmp(field, "path") == 0 && value->type == TOML_STRING) {
+        piece->path = M_Keep(edit, value->string);
+        return;
+    }
+    const bool side = strcmp(field, "x") == 0 || strcmp(field, "y") == 0;
+    int32_t number = 0;
+    if (!side || !M_ToInt(value, &number) || number < 0) {
+        M_Warn(where, "a piece takes a path, an x and a y");
+        return;
+    }
+    *(field[0] == 'x' ? &piece->x : &piece->y) = number;
+}
+
 static void M_ReadImage(
     TRANSLATOR_ANM *const edit, const TOML_VALUE *const value,
     const M_WHERE where)
@@ -379,7 +447,8 @@ static void M_Overlay(M_INSTR_EDIT *const to, M_INSTR_EDIT *const from)
 }
 
 // Moves the edits of from into edit, each replacing the edit of its unit;
-// an instruction edit replaces only the fields it names.
+// an instruction edit replaces only the fields it names, and pieces add to
+// those before them.
 static void M_Merge(TRANSLATOR_ANM *const edit, TRANSLATOR_ANM *const from)
 {
     for (int32_t i = 0; i < from->sprites.count; i++) {
@@ -408,6 +477,14 @@ static void M_Merge(TRANSLATOR_ANM *const edit, TRANSLATOR_ANM *const from)
         const M_IMAGE_EDIT *const image = &from->images.items[i];
         M_IMAGE_EDIT *const found = M_FindImage(edit, image->entry);
         *(found != nullptr ? found : Array_AddOne(&edit->images)) = *image;
+    }
+    for (int32_t i = 0; i < from->pieces.count; i++) {
+        const M_PIECE_EDIT *const piece = &from->pieces.items[i];
+        if (piece->path == nullptr) {
+            M_Warn(piece->where, "a piece takes a path");
+            continue;
+        }
+        *Array_AddOne(&edit->pieces) = *piece;
     }
     Array_AppendSlice(&edit->strings, from->strings.items, from->strings.count);
     from->instrs.count = 0;
@@ -440,6 +517,8 @@ void TranslatorAnm_Read(
             M_ReadInstr(read, value, where);
         } else if (strcmp(table, "images") == 0) {
             M_ReadImage(read, value, where);
+        } else if (strcmp(table, "pieces") == 0) {
+            M_ReadPiece(read, value, where);
         } else {
             M_Warn(where, "a table that anm files lack");
         }
@@ -694,6 +773,23 @@ static RESULT M_EditScripts(
     return result;
 }
 
+// Opens the picture at path for edits at where, warning when it fails.
+static bool M_Open(
+    const char *const path, const M_WHERE where,
+    const TRANSLATOR_ANM_OPEN_PICTURE open_picture, void *const user,
+    IMAGE *const out)
+{
+    const RESULT opened = open_picture(user, path, out);
+    if (!IS_OK(opened)) {
+        Result_Log(
+            Result_Prefix(
+                opened, "%s, line %d: picture skipped", where.source,
+                where.line),
+            LOG_LEVEL_WARNING);
+    }
+    return IS_OK(opened);
+}
+
 static void M_EditPicture(
     const M_IMAGE_EDIT *const image, const uint8_t *const entry,
     const M_ENTRY *const info, const size_t start,
@@ -713,13 +809,7 @@ static void M_EditPicture(
         return;
     }
     IMAGE picture;
-    const RESULT opened = open_picture(user, image->path, &picture);
-    if (!IS_OK(opened)) {
-        Result_Log(
-            Result_Prefix(
-                opened, "%s, line %d: picture skipped", image->where.source,
-                image->where.line),
-            LOG_LEVEL_WARNING);
+    if (!M_Open(image->path, image->where, open_picture, user, &picture)) {
         return;
     }
     const uint32_t pixels_size = (uint32_t)picture.width
@@ -744,6 +834,142 @@ static void M_EditPicture(
     };
     AnmImage_Paint(&target, &picture);
     Image_Free(&picture);
+}
+
+// Returns the name at offset of the size bytes of entry, or nullptr.
+static const char *M_GetName(
+    const uint8_t *const entry, const size_t size, const uint32_t offset)
+{
+    if (offset == 0 || offset >= size
+        || memchr(entry + offset, '\0', size - offset) == nullptr) {
+        return nullptr;
+    }
+    return (const char *)entry + offset;
+}
+
+// Reads the image that the entry's files give as the games load them: the
+// colours, clear where they match the colour key, and the alpha from the
+// second file unless the first has its own.
+static bool M_ReadFiles(
+    const uint8_t *const entry, const M_ENTRY *const info, const M_WHERE where,
+    const TRANSLATOR_ANM_OPEN_PICTURE open_picture, void *const user,
+    IMAGE *const out)
+{
+    const char *const name =
+        M_GetName(entry, info->size, M_GetU32(entry + M_NAME_OFFSET));
+    if (name == nullptr || name[0] == '@') {
+        M_Warn(where, "the entry has no image to lay pieces over");
+        return false;
+    }
+    if (!M_Open(name, where, open_picture, user, out)) {
+        return false;
+    }
+    if (Image_IsOpaque(out)) {
+        const uint32_t key = M_GetU32(entry + M_COLOR_KEY);
+        if (key != 0) {
+            Image_ColorKey(out, key & 0xffffff);
+        }
+        const char *const alpha =
+            M_GetName(entry, info->size, M_GetU32(entry + M_ALPHA_OFFSET));
+        IMAGE second;
+        if (alpha != nullptr
+            && M_Open(alpha, where, open_picture, user, &second)) {
+            const RESULT merged = Image_AlphaFrom(out, &second);
+            Image_Free(&second);
+            Result_Log(Result_Prefix(merged, "%s", alpha), LOG_LEVEL_WARNING);
+        }
+    }
+    return true;
+}
+
+// Embeds the image of the entry's files at the end of out, in BGRA8, for an
+// entry that embeds none.
+static bool M_EmbedFiles(
+    const uint8_t *const entry, const M_ENTRY *const info, const size_t start,
+    const M_WHERE where, const TRANSLATOR_ANM_OPEN_PICTURE open_picture,
+    void *const user, M_BYTES *const out)
+{
+    IMAGE files;
+    if (!M_ReadFiles(entry, info, where, open_picture, user, &files)) {
+        return false;
+    }
+    const uint32_t count = (uint32_t)files.width * (uint32_t)files.height;
+    uint8_t header[M_THTX_HEADER_SIZE] = { 'T', 'H', 'T', 'X' };
+    M_PutU16(header + 6, M_THTX_BGRA8);
+    M_PutU16(header + 8, (uint16_t)files.width);
+    M_PutU16(header + 10, (uint16_t)files.height);
+    M_PutU32(header + 12, count * 4);
+    M_Align(out);
+    const size_t at = (size_t)out->count;
+    M_PutU32(out->items + start + M_IMAGE_OFFSET, (uint32_t)(at - start));
+    out->items[start + M_HAS_IMAGE] = 1;
+    Array_AppendSlice(out, header, sizeof(header));
+    for (uint32_t i = 0; i < count; i++) {
+        const uint8_t *const rgba = &files.pixels[(size_t)i * 4];
+        const uint8_t bgra[4] = { rgba[2], rgba[1], rgba[0], rgba[3] };
+        Array_AppendSlice(out, bgra, sizeof(bgra));
+    }
+    Image_Free(&files);
+    return true;
+}
+
+// Lays the pieces of the image of the entry index over it, in their order:
+// over the image that the entry embeds, else over that of its files, which
+// it then embeds.
+static void M_EditPieces(
+    const TRANSLATOR_ANM *const edit, const int32_t index,
+    const uint8_t *const entry, const M_ENTRY *const info, const size_t start,
+    const TRANSLATOR_ANM_OPEN_PICTURE open_picture, void *const user,
+    M_BYTES *const out)
+{
+    const M_PIECE_EDIT *first = nullptr;
+    for (int32_t i = 0; i < edit->pieces.count && first == nullptr; i++) {
+        if (edit->pieces.items[i].entry == index) {
+            first = &edit->pieces.items[i];
+        }
+    }
+    if (first == nullptr) {
+        return;
+    }
+    if (M_GetU32(out->items + start + M_IMAGE_OFFSET) == 0
+        && !M_EmbedFiles(
+            entry, info, start, first->where, open_picture, user, out)) {
+        return;
+    }
+    const size_t offset = start + M_GetU32(out->items + start + M_IMAGE_OFFSET);
+    if (offset + M_THTX_HEADER_SIZE > (size_t)out->count) {
+        M_Warn(first->where, "the entry's image runs past the file");
+        return;
+    }
+    uint16_t format;
+    uint16_t width;
+    uint16_t height;
+    memcpy(&format, out->items + offset + 6, sizeof(format));
+    memcpy(&width, out->items + offset + 8, sizeof(width));
+    memcpy(&height, out->items + offset + 10, sizeof(height));
+    const ANM_IMAGE image = {
+        .pixels = out->items + offset + M_THTX_HEADER_SIZE,
+        .width = width,
+        .height = height,
+        .format = format,
+    };
+    const size_t pixels_size =
+        (size_t)width * height * (size_t)AnmImage_GetPixelSize(format);
+    if (pixels_size == 0
+        || offset + M_THTX_HEADER_SIZE + pixels_size > (size_t)out->count) {
+        M_Warn(first->where, "the entry's image takes no pieces");
+        return;
+    }
+    for (int32_t i = 0; i < edit->pieces.count; i++) {
+        const M_PIECE_EDIT *const piece = &edit->pieces.items[i];
+        IMAGE picture;
+        if (piece->entry == index
+            && M_Open(
+                piece->path, piece->where, open_picture, user, &picture)) {
+            AnmImage_Paste(&image, &picture, piece->x, piece->y);
+            Image_Free(&picture);
+        }
+    }
 }
 
 static RESULT M_EditEntry(
@@ -781,6 +1007,7 @@ static RESULT M_EditEntry(
     if (image != nullptr && image->path != nullptr) {
         M_EditPicture(image, entry, info, start, open_picture, user, out);
     }
+    M_EditPieces(edit, index, entry, info, start, open_picture, user, out);
     return OK;
 }
 
@@ -804,6 +1031,11 @@ static void M_WarnUnknown(
     for (int32_t i = 0; i < edit->images.count; i++) {
         if (edit->images.items[i].entry >= entries->count) {
             M_Warn(edit->images.items[i].where, "the file has no such entry");
+        }
+    }
+    for (int32_t i = 0; i < edit->pieces.count; i++) {
+        if (edit->pieces.items[i].entry >= entries->count) {
+            M_Warn(edit->pieces.items[i].where, "the file has no such entry");
         }
     }
 }
