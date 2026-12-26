@@ -19,11 +19,9 @@ typedef struct {
     FONTS_TEXT comments[MUSIC_ROOM_TRACK_COUNT][MUSIC_ROOM_COMMENT_LINES];
 } MUSIC_ROOM_ASSETS;
 
-// Loads MUSIC and resolves compiled titles and all comments in the OP arena.
-// Truncates each 40-byte comment line at byte 38 before CP932 conversion.
-// Skips semicolon-prefixed comment lines except the title. Requires at least
-// 22 complete 800-byte tracks. Leaves out empty on failure; release the arena
-// to discard partial allocations.
+// Loads MUSIC and resolves its titles and comments in the OP arena.
+// Requires at least 22 complete 800-byte tracks. Leaves out empty on
+// failure; release the arena to discard partial allocations.
 RESULT MusicRoomAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     MUSIC_ROOM_ASSETS *out);

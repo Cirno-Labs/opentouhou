@@ -62,7 +62,6 @@ const PROGRAM_KIND *const g_ProgramKind = &m_Program.program;
 static void M_Shutdown(void)
 {
     Scene_Shutdown();
-    // The processes that outlive their scenes end here.
     Dialogue_End();
     Gameplay_End();
     if (m_Program.program == PROGRAM_ENDING) {
@@ -110,7 +109,6 @@ static RESULT M_ImportSettings(void)
     return OK;
 }
 
-// Names the program that runs scene; every scene after MAIN runs in MAINE.
 static PROGRAM_KIND M_Kind(const SCENE scene)
 {
     switch (scene) {
@@ -123,8 +121,6 @@ static PROGRAM_KIND M_Kind(const SCENE scene)
     }
 }
 
-// Enters the program that runs the bottom scene, restarting the clock
-// when the program changes.
 static void M_Enter(const SCENE from)
 {
     const PROGRAM_KIND program = M_Kind(g_SceneStack->scenes[0]);
@@ -222,7 +218,6 @@ static RESULT M_Init(void)
     return result;
 }
 
-// Returns whether the bottom or the top scene changed since before.
 static bool M_Moved(const SCENE_STACK *const before)
 {
     const SCENE_STACK *const now = g_SceneStack;
@@ -284,10 +279,6 @@ static RESULT M_Advance(const INPUT_SAMPLE *const sample, bool *const quit)
 
 static void M_SampleBlink(const uint64_t microseconds)
 {
-    // The 21.0526 MHz dot clock scans 848 by 440 dots per refresh. The text
-    // GDC counts blink refreshes from power-on and no code resets the count,
-    // so its lead on time zero, PMD's start, is boot timing: the 293 DEMO
-    // PLAY edges of demo_normal_cycle put it at 40568 to 41449 microseconds.
     const uint64_t time = microseconds + 41008;
     const uint64_t frames = time / 1865600000ULL * 105263ULL
         + time % 1865600000ULL * 105263ULL / 1865600000ULL;

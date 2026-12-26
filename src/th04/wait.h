@@ -77,9 +77,8 @@ uint64_t Wait_HostTicks(void);
 // Waits frames VSyncs; clears count1 even for zero frames.
 void Wait_Delay(WAIT *wait, uint16_t frames);
 
-// Waits for the next VSync. Chooses IRQ-counter or physical-edge waiting at
-// entry, without resetting either counter. Changing IRQ ownership does not
-// change this choice.
+// Waits for the next VSync. Chooses IRQ-counter or physical-edge waiting
+// at entry, without resetting either counter.
 void Wait_Edge(WAIT *wait);
 
 // Waits ticks host ticks, edge or not: a raw key loop that spins without

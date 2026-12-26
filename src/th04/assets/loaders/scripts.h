@@ -59,16 +59,13 @@ typedef struct {
     size_t size;
 } SCRIPT_TEXT;
 
-// Loads bounded STD order, speeds, bytecode and scheduled spawns. Keeps
-// original offsets relative to file byte 3. Treats the wave marker as opaque.
-// Scheduling and bytecode execution belong to the stage and enemy systems.
-// Leaves out empty on failure; all spans survive closing reader.
+// Loads the STD order, speeds, bytecode and scheduled spawns, checking their
+// bounds. Leaves out empty on failure; the spans outlive the reader.
 RESULT Scripts_LoadStage(
     READER *reader, const ALLOCATOR *allocator, STAGE_SCRIPT *out);
 
-// Loads MAP sections and decodes visible VRAM addresses into tile indices.
-// Ignores the eight storage-only words in each row. Leaves out empty on
-// failure.
+// Loads the MAP sections and decodes visible VRAM addresses into tile
+// indices. Leaves out empty on failure.
 RESULT Scripts_LoadMap(
     READER *reader, const ALLOCATOR *allocator, STAGE_MAP *out);
 
@@ -80,8 +77,7 @@ RESULT Scripts_LoadDemo(
     READER *reader, const ALLOCATOR *allocator, DEMO_DATA *out);
 
 // Converts at most 65535 CP932 bytes to NUL-terminated UTF-8. Rejects NUL
-// bytes and invalid encoding; preserves commands and names as text.
-// Command execution belongs to the cutscene and ending systems.
+// bytes and invalid encoding.
 RESULT Scripts_LoadText(
     READER *reader, const ALLOCATOR *allocator, SCRIPT_TEXT *out);
 

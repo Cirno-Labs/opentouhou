@@ -27,18 +27,15 @@ typedef struct {
 extern const MENU_STRATEGY g_MainMenu;
 
 // Borrows assets, the OP1 background and session until End.
-// Keeps the active raw palette and DAC. Starts separate main/options gates.
 void MainMenu_Begin(
     const MAIN_MENU_ASSETS *assets, const PI_IMAGE *background,
     bool extra_unlocked);
 
-// Processes one merged action mask in original order. Reports the page
-// chosen before processing in main_iteration, even when changing pages.
-// Requires Return before another Update after a foreign action, and End
-// after failure. The parent synchronizes native settings from the session.
+// Processes one merged action mask in original order. Requires Return
+// before another Update after a foreign action, and End after failure.
+// The parent synchronizes native settings from the session.
 RESULT MainMenu_Update(uint16_t keys, MAIN_MENU_EVENTS *out);
 
 // Resumes the suspended foreign call with its last action latch.
-// Scores continues Cancel/release handling; other screens return early.
 void MainMenu_Return(uint16_t returned_keys);
 void MainMenu_End(void);

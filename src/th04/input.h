@@ -77,7 +77,5 @@ void Input_KeepSample(const INPUT_SAMPLE *sample);
 // Adds the sample's keys to the latch and replaces its focus.
 void Input_Accumulate(const INPUT_SAMPLE *sample);
 
-// Clears the latch. Each original executable has fresh key_det/shiftkey
-// BSS: pushed calls share the latch, and only a process replacement
-// clears it before startup.
+// Clears the latch.
 void Input_Clear(void);

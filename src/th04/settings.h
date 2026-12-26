@@ -30,10 +30,8 @@ void Settings_Load(const INI *ini);
 // Saves the settings to config.ini.
 void Settings_Save(INI *ini);
 
-// Imports MIKO.CFG into settings only while native config.ini is absent. Keeps
-// rank FF as pending setup with typed rank 1. Missing, short or invalid records
-// use the original factory options and request setup. Ignores DOS process
-// metadata and trailing bytes. Keeps the fixes. I/O failure leaves settings
-// unchanged. Writes no files.
+// Imports MIKO.CFG into settings only while native config.ini is absent.
+// I/O failure leaves settings unchanged. Missing, short or invalid
+// records use the original factory options and request setup.
 RESULT Settings_ImportOriginal(
     VFS *original_files, const VFS *user_files, SETTINGS *settings);

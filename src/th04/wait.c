@@ -6,9 +6,7 @@ static VSYNC_CLOCK m_Clock;
 static VSYNC_COUNTERS m_VSync;
 const VSYNC_COUNTERS *const g_WaitVSync = &m_VSync;
 
-// Host ticks since the application began.
 static uint64_t m_Ticks;
-// The program has installed its VSync handler.
 static bool m_Installed;
 
 void Wait_BeginApplication(void)

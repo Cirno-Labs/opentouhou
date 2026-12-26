@@ -28,17 +28,13 @@ void Draw_StageVerticalLine(
     int16_t x, int16_t top, int16_t bottom, uint8_t color);
 
 // Fills inclusive rounded bounds with WORD midpoint and clip arithmetic.
-// Sorts endpoints and clamps radius to both half extents. Requires a
-// nonempty clip contained in the visible 640 by 400 screen.
+// Requires a nonempty clip contained in the visible 640 by 400 screen.
 void Draw_RoundBoxFill(
     const CLIP *clip, int16_t left, int16_t top, int16_t right, int16_t bottom,
     uint16_t radius, uint8_t color);
 
-// ORs color into a convex polygon using clipped Q16 edge steps and half-pixel
-// rounding. Requires 3..10 vertices and a copy of vertex zero at points[count].
-// Clips to the visible page and preserves hidden storage. WORD-overflow
-// geometry outside the Music Room's coordinate range is unverified. Unlike
-// th02's and th03's, it takes no blend, as th04's routine only ORs.
+// ORs color into a convex polygon, clipped to the visible page. Requires
+// 3..10 vertices and a copy of vertex zero at points[count].
 void Draw_Polygon(const MATH16_VECTOR *points, uint8_t count, uint8_t color);
 void Draw_Line(
     const CLIP *clip, MATH16_VECTOR from, MATH16_VECTOR to, uint8_t color);
@@ -48,7 +44,6 @@ void Draw_Circle(
     const CLIP *clip, MATH16_VECTOR center, uint16_t radius, uint8_t color);
 
 // Draws ordered stage-clipped spans, retaining WORD radius arithmetic.
-// Unlike th02's, it takes no clip, as th04's routine clips to the stage.
 void Draw_CircleFill(MATH16_VECTOR center, uint16_t radius, uint8_t color);
 void Draw_StageLine(int16_t left, int16_t right, int16_t y, uint8_t color);
 void Draw_StagePoint(MATH16_VECTOR point, uint8_t color);
@@ -78,10 +73,9 @@ void Draw_SpritePlane(
     const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t source_plane, uint8_t color);
 
-// ORs a source plane into one destination plane, preserving the other three.
-// Floors X to bytes and rolls the destination within 400 physical rows.
-// Unlike th02's, both plane draws take a SPRITE_BANK image, and this one a
-// destination plane rather than a color.
+// ORs a source plane into one destination plane, preserving the other
+// three. Floors X to bytes and rolls the destination within 400 physical
+// rows.
 void Draw_SpriteRollPlane(
     const SPRITE_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t source_plane, uint8_t destination_plane);
@@ -91,7 +85,6 @@ void Draw_SpriteRollPlane(
 void Draw_Pattern(const BFNT *bank, uint16_t image, int16_t left, int16_t top);
 
 // Draws nonzero BFNT colors clipped to the visible drawing page.
-// Preserves hidden VRAM, the displayed page and the palette.
 void Draw_ClippedPattern(
     const BFNT *bank, uint16_t image, int16_t left, int16_t top);
 
@@ -105,8 +98,7 @@ void Draw_TinyPattern(
 
 // Draws packed five-plane bytes, including any converted packet prefix.
 // Requires image < count. Rolls at row 400 when roll is set, requiring
-// top -255..399. Negative rows retain their WORD addresses and plane aliases;
-// only bottom overflow rolls. Retains source cursors and address carry.
+// top -255..399.
 void Draw_PackedPattern(
     const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     bool roll);
@@ -124,22 +116,16 @@ void Draw_PackedTinyPattern(
 void Draw_PackedLargePattern(
     const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top);
 
-// Scales raw color planes through inclusive stage-clipped stamps, ignoring
-// alpha and skipping color zero. Requires image<count, nonnull bytes,
-// width 8..2040/multiple8 and height 1..255. Retains WORD source cursors,
-// positions and zoom-1 endpoints; zero zoom stamps reversed bounds.
-// Defines unowned source bytes as zero.
+// Scales raw color planes, clipped to the stage, skipping color zero.
+// Requires image < count and nonnull bytes, a width of 8..2040 in
+// multiples of 8 and a height of 1..255.
 void Draw_PackedZoomPattern(
     const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint16_t zoom);
 
-// Paints one packed source plane in a color through the super kernel.
-// Requires image < count and plane 0..4. Rolls at row 400 when roll is set,
-// requiring top -255..399 without normalizing negative rows.
-// Nonrolling draws retain unsigned WORD X/8, WORD row addresses and
-// physical plane aliases, including hidden page tails. Plane zero paints
-// raw alpha without reading color planes.
-// Uses the low four color bits.
+// Paints one packed source plane in the low four bits of color. Requires
+// image < count and plane 0..4. With roll, rolls at row 400 and requires
+// top -255..399. Plane zero paints raw alpha.
 void Draw_PackedPatternMask(
     const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t plane, uint8_t color, bool roll);
@@ -152,38 +138,29 @@ void Draw_OrPackedPatternMask(
     const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t source_plane, uint8_t destination_mask, bool roll);
 
-// Draws raw packed planes with a sine displacement on each row. Requires
-// image < count, width 16..2032 in multiples of 16 and height 1..96.
-// Retains signed X alignment and WORD cursors without clipping or rolling.
-// Alternates amplitude when the original length's high byte is nonzero.
-// Reports division by zero before writing pixels when length is zero.
+// Draws raw packed planes with a sine displacement on each row, without
+// clipping. Requires image < count, a width of 16..2032 in multiples of
+// 16 and a height of 1..96. Reports division by zero before writing
+// pixels when length is zero.
 RESULT Draw_PackedWave(
     const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     int16_t length, int8_t amplitude, uint16_t phase);
 
 // Copies indexed Pi pixels with byte-aligned X and rolling physical Y.
-// WORD mask bits 7..0 select the left byte, 15..8 the right byte. Unlike
-// th03's, it takes a mask rather than an interlace flag, as th04's routine
-// masks bytes instead of skipping rows.
 void Draw_Picture(
     const PI_IMAGE *picture, int16_t left, int16_t top, uint16_t mask);
 void Draw_Quarter(
     const PI_IMAGE *picture, uint16_t quarter, int16_t left, int16_t top,
     uint16_t mask);
 
-// Draws loaded glyphs through the WORD effects kernel. ANK starts in AL;
-// spacing and address cursors retain their original WORD aliases. The
-// original leaves the dots a weight adds left of a byte-aligned ANK glyph 15
-// pixels to its right; fix_bold draws them left of the glyph instead. Unlike
-// th02's and th03's, it takes color, effect and spacing apart, as th04's
-// kernel picks one of eight effects rather than weight bits.
+// Draws loaded glyphs with color, effect and spacing. fix_bold draws the
+// dots that a weight adds left of a byte-aligned ANK glyph, where the
+// original leaves them 15 pixels to its right.
 void Draw_Text(
     const TEXT_GLYPH *glyphs, size_t count, int16_t left, int16_t top,
     uint8_t color, uint8_t effect, uint16_t spacing, bool fix_bold);
 
-// Draws count gaiji step pixels apart. Unlike th02's, it stops at a count
-// rather than at a zero byte, as th04 draws single glyphs and fixed-length
-// names with it.
+// Draws count gaiji step pixels apart.
 void Draw_GaijiString(
     const TEXT_GLYPH *gaiji, int16_t left, int16_t top, int16_t step,
     const uint8_t *glyphs, size_t count, uint8_t color);
@@ -192,9 +169,7 @@ void Draw_GaijiString(
 void Draw_PointDigit(int16_t left, int16_t top, uint8_t glyph, uint8_t color);
 void Draw_Spark(int16_t left, int16_t top, uint8_t cel, uint8_t color);
 
-// Draws the compiled pellet mask as Draw_Spark does. Unlike th03's, it takes
-// a color and a mask half rather than a cel, as th04's pellets share one
-// mask in any color.
+// Draws the compiled pellet mask as Draw_Spark does.
 void Draw_Pellet(int16_t left, int16_t top, bool bottom, uint8_t color);
 
 // Draws all eight rows of the compiled pellet mask in one color. Requires

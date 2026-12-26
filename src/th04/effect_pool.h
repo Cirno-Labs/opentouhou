@@ -44,8 +44,6 @@ void EffectPool_DrawCircles(void);
 void EffectPool_StartShake(int16_t frames);
 void EffectPool_SetShakeOffset(MATH16_VECTOR offset);
 
-// Runs once per admitted frame after overlays. Advances the signed timer,
-// moves the physical page X then Y, retains vacated strips, and invalidates
-// backgrounds for two frames. Retains horizontal border spill and wrapped
-// hidden-tail writes. Clears applied offsets without moving TRAM.
+// Runs once per admitted frame after overlays. Clears applied offsets
+// without moving TRAM.
 void EffectPool_ApplyShake(uint32_t frame);

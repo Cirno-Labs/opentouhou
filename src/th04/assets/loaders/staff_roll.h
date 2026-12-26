@@ -17,7 +17,7 @@ typedef struct {
     const STAFF_ROLL_DATA *data;
 } STAFF_ROLL_ASSETS;
 
-// Preloads two backgrounds and nine independently sized sprite pairs.
-// The allocator keeps all storage, including partial loads.
+// Preloads two backgrounds and nine independently sized sprite pairs. The
+// allocator keeps all storage, including partial loads.
 RESULT StaffRollAssets_Load(
     VFS *files, const ALLOCATOR *allocator, STAFF_ROLL_ASSETS *out);

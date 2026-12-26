@@ -425,9 +425,6 @@ void Dialogue_Begin(const DIALOGUE_ASSETS *const assets)
     m_Dialogue.assets = assets;
 }
 
-// Starts one dialogue call on the displayed page. Resumes the current script
-// cursor when reused; replacing it discards that cursor. Retains text cursor,
-// speaker, numeric default and Extra's byte exit counter across calls.
 static void M_Start(const DIALOGUE_SCRIPT *const script)
 {
     ASSERT(m_Dialogue.assets != nullptr && !m_Dialogue.failed);
@@ -460,11 +457,6 @@ static void M_Start(const DIALOGUE_SCRIPT *const script)
     memset(&m_Dialogue.wait, 0, sizeof(m_Dialogue.wait));
 }
 
-// Drains ready work through the next original wait or completion. Uses the
-// shared live numeric default and exact reset/sense pairs. Retains completion
-// until Start or End. Failure retains preceding effects and permits only End.
-// Resolves absolute CDG aliases within loaded portrait bindings. Reports
-// aliases to unrelated Gameplay CDGs as unsupported.
 static RESULT M_Step(const INPUT_SAMPLE *const sample, bool *const complete)
 {
     ASSERT(m_Dialogue.assets != nullptr && !m_Dialogue.failed);

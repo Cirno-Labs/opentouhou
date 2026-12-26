@@ -10,13 +10,11 @@ void SparkPool_End(void);
 void SparkPool_ResetStage(void);
 
 // Draws 96 direct RNG bytes into angle low bytes, then clears only the
-// allocation cursor's low byte. Keeps this separate from pool clearing so
-// stage initialization can refill the shared ring and seed item drops first.
+// allocation cursor's low byte.
 void SparkPool_SeedAngles(void);
 
-// Attempts consecutive ring slots, consuming shared-ring RNG only for free
-// slots. Count zero makes 65536 attempts. Clips centers outside the inclusive
-// playfield before touching the cursor or RNG.
+// Attempts consecutive ring slots, consuming shared-ring RNG only for
+// free slots. Count zero makes 65536 attempts.
 void SparkPool_AddRandom(MATH16_VECTOR center, int16_t radius, uint16_t count);
 
 // Uses a WORD numerator decremented by 256, retaining its wrap and attempt

@@ -412,8 +412,6 @@ static void M_Update(void)
     }
 }
 
-// Borrows assets until End. Requires active audio
-// and initialized graphics and palette. Polls no input.
 static void M_Begin(const STAFF_ROLL_ASSETS *const assets)
 {
     ASSERT(m_Staff.assets == nullptr && assets->data != nullptr);
@@ -421,10 +419,6 @@ static void M_Begin(const STAFF_ROLL_ASSETS *const assets)
     m_Staff.assets = assets;
 }
 
-// Drains ready work through the next source wait; returns whether the
-// roll completed. Preserves inherited dissolve counters and freed-slot
-// dimensions. Skips only source reads outside each 32000-byte snapshot
-// plane, preserving destination bits. Services no device clock.
 static bool M_Step(void)
 {
     ASSERT(m_Staff.assets != nullptr);

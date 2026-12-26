@@ -13,7 +13,6 @@ static const char *const m_FontFiles[][2] = {
     { "shnmk16.bdf", "shnm8x16r.bdf" },
 };
 
-// Loads a character through direct ANK or fullwidth JIS cells.
 static RESULT M_LoadEncoded(
     const FONT_ROM *const rom, const uint8_t lead, const uint8_t trail,
     const bool wide, TEXT_GLYPH *const out)

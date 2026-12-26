@@ -29,7 +29,6 @@ static const STRING m_Tracks[MUSIC_ROOM_TRACK_COUNT] = {
     STRING_MUSIC_ROOM_TRACK_21, STRING_MUSIC_ROOM_TRACK_22,
 };
 
-// The blank row between the tracks and the choice that leaves the room.
 static const char m_Blank[] = "                                  ";
 
 static RESULT M_Comments(

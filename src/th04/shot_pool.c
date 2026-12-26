@@ -40,8 +40,6 @@ typedef struct {
     uint16_t index;
 } SHOT_ALIVE_ENTRY;
 
-// One volley of main shots: the player's and options' centers, the
-// homing target, if any, and the angle of the fan's next shot.
 typedef struct {
     MATH16_VECTOR player;
     MATH16_VECTOR options;
@@ -51,10 +49,6 @@ typedef struct {
     bool target;
 } SHOT_VOLLEY;
 
-// One shot type's main shots. pattern is the sprite of the single shot
-// below level 2. From level 2 up, prepare (optional) runs first, count
-// sizes the volley and sets its first angle, and shoot places each shot
-// as remaining counts down.
 typedef struct {
     int16_t pattern;
     void (*prepare)(const SHOT_VOLLEY *volley);
@@ -333,8 +327,6 @@ static void M_FireLaser(
     }
 }
 
-// Reimu's volleys gain extra shots on every second or third volley,
-// counted from the first volley of each press.
 static bool M_ReimuExtra(const bool restart, const uint8_t divisor)
 {
     if (restart && m_Shots.time == 18) {
@@ -344,8 +336,6 @@ static bool M_ReimuExtra(const bool restart, const uint8_t divisor)
     m_Shots.reimu_cycle++;
     return extra;
 }
-
-// Reimu A: the main fan and homing side shots.
 
 static uint8_t M_CountReimuA(SHOT_VOLLEY *const volley)
 {
@@ -411,8 +401,6 @@ static void M_ShootReimuA(
     }
 }
 
-// Reimu B: the main fan and spreading side shots.
-
 static uint8_t M_CountReimuB(SHOT_VOLLEY *const volley)
 {
     const uint8_t level = volley->level;
@@ -474,8 +462,6 @@ static void M_ShootReimuB(
     shot->damage = level == 2 ? 10 : 9;
 }
 
-// Marisa A: the main fan, with the options firing the laser.
-
 static void M_PrepareMarisaA(const SHOT_VOLLEY *const volley)
 {
     M_FireLaser(volley->level, volley->player, volley->options);
@@ -505,8 +491,6 @@ static void M_ShootMarisaA(
         shot->damage = level <= 7 ? 8 : 7;
     }
 }
-
-// Marisa B: the main fan and side shots.
 
 static uint8_t M_CountMarisaB(SHOT_VOLLEY *const volley)
 {

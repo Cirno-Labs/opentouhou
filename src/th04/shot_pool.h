@@ -21,8 +21,8 @@ void ShotPool_Begin(
     const BFNT_PATTERN_BANK *small_patterns);
 void ShotPool_End(void);
 
-// Clears the 68 active slots. Retains the cached hit list, clocks and tail.
-// Rebuild the list with Update before using it after this reset.
+// Clears the 68 active slots. Rebuild the list with Update before using
+// it after this reset.
 void ShotPool_ResetPool(void);
 
 // Clears trigger time and laser time/style, retaining other laser fields.
@@ -41,20 +41,16 @@ uint16_t ShotPool_AddOverflow(uint8_t amount);
 // Limits the laser to 33 frames when the player is hit.
 void ShotPool_LimitLaser(void);
 
-// Advances the 18/12/6 trigger and runs a whole firing call. Returns whether
-// to post effect 1 immediately. Uses the previous option/homing positions;
-// homing Y -15984 denotes no target. Imports and returns live background
-// aliases reached by allocation past the active pool. Commit tail to its
-// real owners on every Player return or yield, before the next consumer.
-// Keeps the private tail between stages; never updates phantom allocations.
+// Advances the 18/12/6 trigger and runs a whole firing call. Returns
+// whether to post effect 1 at once. Uses the previous option and homing
+// positions; homing Y -15984 means no target.
 bool ShotPool_UpdateFire(
     bool pressed, MATH16_VECTOR player, MATH16_VECTOR options,
     MATH16_VECTOR homing, SHOT_TAIL_VALUES *tail);
 
 void ShotPool_Update(MATH16_VECTOR options);
 
-// Tests the cached positions without rechecking flags. Emits hit sparks
-// inside the collision loop and adds the accumulated damage to Score.
+// Tests the cached positions without rechecking flags.
 uint16_t ShotPool_Hit(
     MATH16_VECTOR center, MATH16_VECTOR radius, bool against_boss, bool bombing,
     uint16_t frame);

@@ -22,7 +22,7 @@ typedef struct {
 // Starts a fade with an initial IRQ-counter or GDC-edge wait.
 void Fade_Begin(FADE *fade, PALETTE_FADE_KIND kind, int16_t speed);
 
-// Resumes admitted waits and shows 18 palettes, six tones apart. Keeps a
-// local tone independent of other palette writes. Nonpositive speed finishes
-// after the initial alignment wait. Returns true when finished.
+// Resumes admitted waits and shows 18 palettes, six tones apart. Returns
+// true when finished. Nonpositive speed finishes after the initial
+// alignment wait.
 bool Fade_Update(FADE *fade);

@@ -30,8 +30,6 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
-// Ends MAIN and hands its run to the session when the flow leaves it for
-// OP or MAINE; a shutdown leaves MAIN's processes to the program.
 static void M_End(const SCENE next)
 {
     if (next != SCENE_OPENING && next != SCENE_ENDING) {

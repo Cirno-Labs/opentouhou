@@ -9,7 +9,6 @@ typedef struct {
     ARRAY_IMPL *out;
 } M_EDIT;
 
-// Returns the size of the UTF-8 code point that starts at text.
 static size_t M_CodePointSize(const char *const text)
 {
     const uint8_t lead = (uint8_t)text[0];
@@ -74,7 +73,6 @@ static void M_AddGameCommand(
     }
 }
 
-// Adds the commands of block, as the edit's script writes them.
 static RESULT M_AddBlock(
     const M_EDIT *const edit, const void *const position,
     const TRANSLATION_COMMANDS *const block)
@@ -99,8 +97,6 @@ static RESULT M_AddBlock(
     return OK;
 }
 
-// Adds the blocks of the inserts of kind at key, in the order they were
-// read.
 static RESULT M_AddInserts(
     const M_EDIT *const edit, const void *const position, const char *const key,
     const TRANSLATION_EDIT_KIND kind)
@@ -116,8 +112,6 @@ static RESULT M_AddInserts(
     return OK;
 }
 
-// Tells whether the edit line of a span drops command: it drops glyphs, and
-// also color, delay and key commands when the line has a block.
 static bool M_Drops(
     const TRANSLATOR_SCRIPT_KIND *const kind,
     const TRANSLATION_EDIT *const line, const void *const command)
@@ -141,8 +135,6 @@ static bool M_HasKey(const void *const structure, const char *const key)
     return false;
 }
 
-// Appends the items of from to out, growing out by exactly their count so
-// that an arena keeps no spare room, and frees from.
 static void M_MoveInto(
     ARRAY_IMPL *const out, ARRAY_IMPL *const from, const size_t item_size)
 {

@@ -6,8 +6,7 @@
 // it with the strings.toml of its translation, whose keys are the
 // ids below (core/text/translation.h).
 
-// STRING(id, text): text is the UTF-8 default. A replacement of a format
-// string keeps its conversions.
+// STRING(id, text): text is the UTF-8 default.
 #define STRINGS(STRING)                                                        \
     STRING(MAIN_MENU_HELP_START, "ゲームを開始します")                         \
     STRING(MAIN_MENU_HELP_EXTRA_START, "エキストラステージを開始します")       \

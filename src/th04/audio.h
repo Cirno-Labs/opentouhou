@@ -74,17 +74,13 @@ typedef struct {
 extern const AUDIO *const g_Audio;
 
 // Loads immutable sound resources from op/ and main/ and installs one
-// resident driver. Keeps the physical board independent of arrangements.
-// Bootstraps with op/miko EFC before the first process reload.
-// Live output requires initialized core audio. Failure releases resources.
+// resident driver. Live output requires initialized core audio. Failure
+// releases resources.
 RESULT Audio_InitDriver(
     VFS *files, PMD_BOARD board, bool clock8, bool live_output);
 void Audio_ShutdownDriver(void);
 
-// Requires OPENING as the first process. Creates process-local controls and a
-// fresh beeper. Loads miko effects for OP and MAIN; MAINE keeps its beeper
-// empty. Retains the resident driver, loaded song and application clock across
-// process changes.
+// Requires OPENING as the first process.
 RESULT Audio_BeginProcess(PROGRAM_KIND program, const SETTINGS *settings);
 void Audio_EndProcess(void);
 
@@ -127,8 +123,6 @@ uint16_t Audio_GetSongMeasure(void);
 void Audio_ResetEffects(void);
 
 // Queues supported IDs 0..16 when effects are enabled; NONE does nothing.
-// Equal priority restarts the hold. Update issues the request and advances
-// its BYTE frame.
 void Audio_PlayEffect(AUDIO_EFFECT id);
 void Audio_UpdateEffects(void);
 

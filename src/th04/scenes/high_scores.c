@@ -251,9 +251,6 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     return OK;
 }
 
-// Borrows pictures, OP gaiji and the SCNUM/HI_M banks until End. Starts at
-// configured_rank after the entry blackout. Requires OP's active HighScores
-// process and initialized sound, video and palette.
 static void M_Begin(
     const HIGH_SCORES_ASSETS *const assets,
     const PI_IMAGE *const menu_background, const TEXT_GLYPH gaiji[256],
@@ -275,12 +272,6 @@ static void M_Begin(
     m_Scores.configured_rank = configured_rank;
 }
 
-// Drains ready work through the next original wait or completion. Loads
-// ranking sections through HighScores; recreation may write the user score
-// file.
-// Preserves the sampled mask across both directional fades. Stops names at
-// a NUL within their packed section and fails if none exists. Ignores sprite
-// indices outside the twenty owned SUPER patterns. Requires End on failure.
 static RESULT M_Step(const INPUT_SAMPLE *const sample, bool *const complete)
 {
     ASSERT(m_Scores.assets != nullptr);

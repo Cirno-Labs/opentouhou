@@ -12,8 +12,6 @@
 #define PROGRAM_EVENT_VSYNC "program/vsync"
 
 // The program that runs now, which the scene driver's enter hook sets.
-// Unlike th02's and th03's, PROGRAM_KIND is declared in the session, as
-// audio and the high scores begin a process per program.
 extern const PROGRAM_KIND *const g_ProgramKind;
 
 extern const GAME_DESC g_GameDesc;

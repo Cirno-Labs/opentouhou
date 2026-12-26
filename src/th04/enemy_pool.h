@@ -22,10 +22,9 @@ void EnemyPool_End(void);
 void EnemyPool_StartStage(const STAGE_SCRIPT *script);
 void EnemyPool_ResetPool(void);
 
-// Drops bytecode-read authority while retaining metadata, slots and counters.
-// A subsequent ordinary VM fetch fails; free, killed and kill-animation
-// updates remain valid. Bounded stock-stage checks do not prove that every
-// possible player trajectory has no ordinary enemies at the drop point.
+// Stops the enemies from reading bytecode, keeping their metadata, slots
+// and counters. A later ordinary VM fetch fails, while free, killed and
+// kill-animation updates still work.
 void EnemyPool_DropStageScripts(void);
 
 // Adds the first free slot. Requires a registered script and item wire byte
@@ -33,20 +32,18 @@ void EnemyPool_DropStageScripts(void);
 // Retains unspecified slot fields. A full pool consumes no randomness.
 void EnemyPool_Add(uint8_t script, MATH16_VECTOR origin, uint8_t item);
 
-// Runs each complete VM and its synchronous actor calls in slot order.
-// Resets homing to (-15984,-15984) and preserves incoming hit. Commit both
-// outputs immediately on return, before any later actor. Errors preserve
-// preceding effects and permit only End afterward. Rejects unknown/truncated
-// instructions and unowned targets before executing that instruction.
-// Detects nonyielding control cycles without an instruction-count budget.
+// Runs each VM and its actor calls in slot order. Resets homing to
+// (-15984,-15984) and keeps the incoming hit; the caller commits both on
+// return, before any later actor. Rejects unknown or truncated
+// instructions and unowned targets. Errors keep earlier effects and
+// permit only End.
 RESULT EnemyPool_Update(
     MATH16_VECTOR player, bool bombing, uint16_t frame, MATH16_VECTOR *homing,
     bool *player_hit);
 void EnemyPool_Invalidate(void);
 
-// Borrows the current global image bindings for this call. Advances source
-// cels before current-position clipping and clears damage only after its
-// white draw. Fails at a zero animation divisor or unregistered image,
-// retaining preceding draws/mutations and permitting only End afterward.
+// Borrows the current global image bindings for this call. Fails at a
+// zero animation divisor or unregistered image, permitting only End
+// afterward.
 RESULT EnemyPool_Draw(
     const BFNT_PATTERN_IMAGE patterns[256], bool scroll_active);

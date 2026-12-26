@@ -98,7 +98,6 @@ void Session_MarkLogoShown(void);
 void Session_CompleteStartup(uint32_t seed, bool logo_shown);
 
 // Publishes selection's stage and credit resources while OP stays active.
-// Preserves the previous shot, demo state and process generator.
 void Session_PrepareSelection(bool extra);
 
 // Publishes the selected loadout before selection's final fade.
@@ -128,8 +127,7 @@ void Session_EndGameplay(
     const RUN_STATISTICS *statistics, END_SEQUENCE sequence);
 void Session_ReturnToOpening(const RUN_STATISTICS *statistics);
 
-// Seeds the verdict when it begins, not when MAINE begins. Score-only
-// and Extra name entry use MAINE's initial process seed until then.
+// Seeds the verdict when it begins, not when MAINE begins.
 void Session_BeginVerdict(void);
 void Session_CompleteVerdict(uint16_t stage_frames);
 void Session_EndEnding(void);

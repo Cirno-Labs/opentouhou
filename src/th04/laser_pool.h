@@ -15,8 +15,7 @@ typedef struct {
 void LaserPool_Begin(void);
 void LaserPool_End(void);
 
-// Clears slot flags, retaining their other fields. Resets template frame,
-// flag, radius and speed to their initial values; retains its other fields.
+// Clears slot flags, retaining their other fields.
 void LaserPool_ResetStage(void);
 
 // Replaces only the fields supplied by boss producers. Uses physical-pixel

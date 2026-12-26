@@ -40,12 +40,10 @@ typedef struct {
 
 extern const BACKGROUND *const g_Background;
 
-// Uploads up to 100 tiles to both physical pages. Borrows stage/map data
-// until End or DropStreams; decoded tiles may be freed after upload.
-// Selects the stage's draw callback. Clears stage state on failure. Begin
-// and End retain the mask color and carpet counters. Stage 5 Begin resets
-// star positions; End retains them. Borrows stage_sprites until End;
-// Stage 5 requires one 96x80 colors-only image.
+// Uploads up to 100 tiles to both physical pages and selects the stage's
+// draw callback. Borrows the stage map data and stage_sprites until End.
+// Stage 5 requires one 96x80 colors-only image. Clears the stage state on
+// failure.
 RESULT Background_Begin(
     STAGE stage, const STAGE_SCRIPT *script, const STAGE_MAP *map,
     const TILE_IMAGES *tiles, const SPRITE_BANK *stage_sprites);
@@ -56,27 +54,22 @@ void Background_ResetStageEffects(void);
 
 // Copies the mask color, Yuuka background state/fade and first 12 shapes
 // across the shot allocation boundary. Get before Player_Update and Set
-// after every return, including Game Over. Retains the other shapes and
-// background animation state. Applies throughout MAIN.
+// after every return, including Game Over.
 void Background_GetShotTail(SHOT_TAIL_VALUES *tail);
 void Background_SetShotTail(const SHOT_TAIL_VALUES *tail);
 
-// Draws Yuuka's final-stage backdrop, advancing its retained animation.
-// Borrows masks and patterns for this call and ORs the palette-show fact.
-// Reports unowned patterns, masks, checkerboard descriptors or clip calls
-// at use, retaining earlier state and pixel changes. Requires only End
-// after failure. Begin/End retain the animation; ResetStageEffects clears it.
-// An unselected clip leaves motion unchanged. Mono drawing consumes the
-// first 32 bytes of the bound raw packet, including larger sprite packets.
+// Draws Yuuka's final-stage backdrop and advances its animation, which
+// ResetStageEffects clears. Borrows masks and patterns for this call and
+// ORs the palette-show fact. Reports unowned patterns, masks or clip
+// calls at use; after a failure, only End is allowed.
 RESULT Background_DrawYuuka6(
     uint8_t boss_phase, int16_t boss_frame, const TRANSITION_MASKS *masks,
     const BFNT_PATTERN_IMAGE patterns[256], bool *palette_changed);
 
 // Runs the selected stage effect after Gather and before Bomb drawing.
-// Freezes stars during boss phases 1..253; scroll_active selects their origin.
-// Retains current-page pixels while changing the ring and dirty flags.
-// Reports missing table entries or tiles at use, retaining earlier writes.
-// Requires only End after failure.
+// scroll_active selects the origin of the stars, which freeze during boss
+// phases 1..253. Reports missing table entries or tiles at use; after a
+// failure, only End is allowed.
 RESULT Background_DrawStage(
     uint16_t frame, uint8_t boss_phase, bool scroll_active);
 
@@ -89,8 +82,7 @@ void Background_DropStreams(void);
 void Background_SetSpeed(uint8_t speed);
 void Background_SetDisplayLine(uint16_t line);
 
-// Retains the complete byte; mask drawing uses its low four bits. Set zero
-// once at fresh MAIN entry, before the first stage begins.
+// Retains the complete byte; mask drawing uses its low four bits.
 void Background_SetMaskColor(uint8_t color);
 
 // Replaces a ring entry from playfield Q12.4 coordinates, rounding down to
@@ -116,9 +108,5 @@ void Background_DrawAll(void);
 void Background_InvalidateMask(const TRANSITION_MASKS *masks, uint8_t cel);
 void Background_DrawMask(const TRANSITION_MASKS *masks, uint8_t cel);
 
-// Runs after actor drawing and waiting, before flipping pages. Prepares the
-// current page's origin, advances STD/MAP and copies revealed physical rows.
-// Preserves the initial speed chunk length and the previous-advance GDC gate.
-// Splits a tail copy at only one tile boundary, retaining source-bank spill
-// and destination writes into the hidden tail or plane aliases afterward.
+// Runs after actor drawing and waiting, before flipping pages.
 void Background_Update(bool scroll_active);

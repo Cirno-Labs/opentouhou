@@ -16,7 +16,6 @@
 #include <stdio.h>
 #include <string.h>
 
-// Holds where the next glyph of a cutscene box goes, in pixels.
 typedef struct {
     int16_t x;
     int16_t y;
@@ -35,10 +34,6 @@ static const M_PEN m_BoxStart = { .x = CUT_BOX_LEFT, .y = CUT_BOX_TOP };
 
 static const TEXT_GLYPH m_WideCell = { .advance = 16 };
 
-// Moves pen past command as the cutscene draws it. A glyph moves to the
-// next row at the right edge, or when the word that follows it, word
-// pixels wide, does not fit before the edge. A glyph past the last line of
-// the box opens a new box, and a line break below it becomes a box command.
 static void M_MovePenBefore(
     M_PEN *const pen, CUT_COMMAND *const command, const int32_t word)
 {
@@ -65,10 +60,6 @@ static void M_MovePenBefore(
     }
 }
 
-// Moves pen past command while the script is still loading, before the
-// words that follow it are known: a glyph moves to the next row only at the
-// right edge. CutsceneAssets_LayOut lays out the words once the script is
-// whole.
 static void M_MovePen(M_PEN *const pen, CUT_COMMAND *const command)
 {
     M_MovePenBefore(pen, command, 0);
