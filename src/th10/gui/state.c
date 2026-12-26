@@ -815,6 +815,8 @@ RESULT Gui_LoadStage(void)
 {
     MUST(M_LoadStage());
     FrameTimer_Reset(&m_Gui.timer);
+    m_Gui.boss.seconds = -1;
+    m_Gui.boss.shown_seconds = -1;
     Gui_SetProgress(0);
     return OK;
 }
