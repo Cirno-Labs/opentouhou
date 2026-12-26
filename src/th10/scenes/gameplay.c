@@ -268,6 +268,8 @@ static void M_EndStage(void)
 
 static RESULT M_Begin(const SCENE from)
 {
+    // The original's new game lets the screen effects run (0x00417870).
+    ScreenEffect_Freeze(false);
     if (g_SceneStack->event != SCENE_EVENT_NEXT_STAGE) {
         Session_SetStageCleared(false);
         ASSERT(g_SceneStack->payload != nullptr);
@@ -286,6 +288,8 @@ static RESULT M_Begin(const SCENE from)
 
 static void M_End(const SCENE to)
 {
+    // Ends the fade to the ending at its next update (0x00417C80).
+    ScreenEffect_Freeze(true);
     const bool cleared = g_SceneStack->event == SCENE_EVENT_NEXT_STAGE;
     Session_SetStageCleared(cleared);
     M_EndStage();

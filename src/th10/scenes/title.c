@@ -9,6 +9,7 @@
 #include "th10/replay.h"
 #include "th10/scenes/replays.h"
 #include "th10/scenes/scores.h"
+#include "th10/screen_effect.h"
 #include "th10/session.h"
 #include "th10/sound.h"
 
@@ -421,6 +422,7 @@ static RESULT M_Begin(const SCENE from)
     Menu_Clear();
     MUST(Anm_LoadCached(MENU_ANM_SLOT, "title.anm"));
     MUST(Anm_LoadCached(MENU_V_ANM_SLOT, "title_v.anm"));
+    ScreenEffect_Freeze(false);
     m_Title.begun = true;
     m_Title.started = from != SCENE_NONE;
     m_Title.held = m_Title.started;
