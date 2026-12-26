@@ -71,12 +71,13 @@ static const char *M_GetText(const JSON_VALUE *const object, const char *key)
     return Json_GetString(value, nullptr);
 }
 
-// Writes one line of TRANSLATION_STRINGS_FILE: key, " = " and text as plain
-// text, in a TOML basic string.
+// Writes one line of TRANSLATION_STRINGS_FILE: key, " = " and text, as
+// plain text unless markup is kept, in a TOML basic string.
 static void M_WriteEntry(
-    WRITER *const writer, const char *const key, const char *const text)
+    WRITER *const writer, const char *const key, const char *const text,
+    const bool keep_markup)
 {
-    char *const plain = Patch_PlainText(text);
+    char *const plain = keep_markup ? Str_Dup(text) : Patch_PlainText(text);
     Writer_WriteBytes(writer, key, strlen(key));
     Writer_WriteBytes(writer, " = \"", 4);
     for (const char *c = plain; *c != '\0'; c++) {
@@ -102,9 +103,10 @@ static void M_WriteEntry(
 }
 
 // Returns the TRANSLATION_STRINGS_FILE of the mods, size bytes from the heap:
-// per string name, the text of stringlocs.js or stringdefs.js, as plain text,
-// for the strings that strings translates. Returns nullptr when strings
-// translates none, so that the source serves no such file.
+// per string name, the text of stringlocs.js or stringdefs.js, as plain text
+// unless the game keeps markup, for the strings that strings translates.
+// Returns nullptr when strings translates none, so that the source serves no
+// such file.
 static uint8_t *M_BuildStrings(
     const THCRAP_GAME *const game, const PATCH_STRINGS *const strings,
     size_t *const size)
@@ -117,7 +119,8 @@ static uint8_t *M_BuildStrings(
             ? Patch_Translate(strings, string->key, nullptr)
             : Patch_TranslateAt(strings, string->address, nullptr);
         if (text != nullptr) {
-            M_WriteEntry(&writer, string->name, text);
+            M_WriteEntry(
+                &writer, string->name, text, game->strings_keep_markup);
         }
     }
     uint8_t *bytes = Writer_TakeBuffer(&writer, size);
