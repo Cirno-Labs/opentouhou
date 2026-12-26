@@ -19,6 +19,7 @@
 // - M_GLYPH_CURVE: a curve from 0, 0 to 100, 100.
 // - M_GLYPH_OVERSHOOT: a horizontal stem from -8 to 52, in the bottom
 //   zone from -10 to 0, 8 units past its flat edge.
+// - M_GLYPH_STANDARD: a horizontal stem from 300 to 375, near StdHW 80.
 // - M_GLYPH_SEAC: an accented glyph composed of two others.
 // - M_GLYPH_CUT: a charstring cut inside a number.
 enum {
@@ -30,6 +31,7 @@ enum {
     M_GLYPH_WIDTH,
     M_GLYPH_CURVE,
     M_GLYPH_OVERSHOOT,
+    M_GLYPH_STANDARD,
     M_GLYPH_SEAC,
     M_GLYPH_CUT,
     M_GLYPH_COUNT,
@@ -178,11 +180,14 @@ static M_TABLE M_BuildTable(void)
         [M_GLYPH_OVERSHOOT] = M_CHARSTRING(
             -8, 60, M_OP(M_HSTEM), 0, -8, M_OP(M_RMOVETO), 0, 60,
             M_OP(M_RLINETO), M_OP(M_ENDCHAR)),
+        [M_GLYPH_STANDARD] = M_CHARSTRING(
+            300, 75, M_OP(M_HSTEM), 0, 300, M_OP(M_RMOVETO), 0, 75,
+            M_OP(M_RLINETO), M_OP(M_ENDCHAR)),
         [M_GLYPH_SEAC] = M_CHARSTRING(0, 0, 0, 65, 97, M_OP(M_ENDCHAR)),
         [M_GLYPH_CUT] = { { 28, 1 }, 2 },
     };
     M_PutIndex(&table, glyphs, M_GLYPH_COUNT);
-    // The Private DICT: BlueValues -10 0 500 510 and the local
+    // The Private DICT: BlueValues -10 0 500 510, StdHW 80 and the local
     // subroutines after it.
     const size_t private_start = table.size;
     M_PatchDictInt(&table, private_at, (int32_t)private_start);
@@ -191,6 +196,8 @@ static M_TABLE M_BuildTable(void)
         M_PutDictInt(&table, blues[i]);
     }
     M_Put(&table, 6, 1);
+    M_PutDictInt(&table, 80);
+    M_Put(&table, 10, 1);
     const size_t subrs = M_PutDictInt(&table, 0);
     M_Put(&table, 19, 1);
     const int32_t size = (int32_t)(table.size - private_start);
@@ -285,6 +292,19 @@ TEST(blue_scale_takes_off_an_overshoot_of_blue_shift_units)
     CHECK_EQ_INT(outline.point_count, 2);
     M_CheckNear(outline.points[0].y, 0.0155);
     M_CheckNear(outline.points[1].y, 4.4843);
+    TextCffHints_FreeOutline(&outline);
+}
+
+TEST(a_stem_near_std_hw_takes_its_width_without_stem_snap_h)
+{
+    // 75 units are 2.998 quarter pixels, 0.2 short of StdHW's 3.198: the
+    // stem takes that width, which moves its rounded centre down by 0.1
+    // quarter pixel, then narrows to 2.875 quarter pixels.
+    TEXT_CFF_HINTS_OUTLINE outline;
+    CHECK(IS_OK(M_Fit(M_GLYPH_STANDARD, M_PPEM, &outline)));
+    CHECK_EQ_INT(outline.point_count, 2);
+    M_CheckNear(outline.points[0].y, 3.2409);
+    M_CheckNear(outline.points[1].y, 3.9596);
     TextCffHints_FreeOutline(&outline);
 }
 
