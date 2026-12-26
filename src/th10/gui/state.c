@@ -817,6 +817,7 @@ RESULT Gui_LoadStage(void)
     FrameTimer_Reset(&m_Gui.timer);
     m_Gui.boss.seconds = -1;
     m_Gui.boss.shown_seconds = -1;
+    m_Gui.displayed_score = g_Session->score.value;
     Gui_SetProgress(0);
     return OK;
 }
