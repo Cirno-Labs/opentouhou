@@ -13,6 +13,9 @@ typedef enum {
     TOML_INTEGER,
     TOML_BOOLEAN,
     TOML_FLOAT,
+
+    // An empty array, which has no items to give.
+    TOML_EMPTY_ARRAY,
 } TOML_TYPE;
 
 // Holds one value under its whole key: the parts of the table header that

@@ -346,6 +346,9 @@ static void M_TableLine(M_READ *const read, const TOML_VALUE *const value)
     case TOML_FLOAT:
         M_Warn(read, value, "a float, which this file does not take");
         return;
+    case TOML_EMPTY_ARRAY:
+        M_Warn(read, value, "a list, which this file does not take");
+        return;
     }
     const char *const key = M_Key(read, value, 0);
     const int32_t edit =

@@ -627,6 +627,14 @@ static RESULT M_Array(M_PARSER *const parser, M_PARTS *const path)
     int32_t item = 0;
     while (true) {
         MUST(M_SkipSpace(parser));
+        if (M_Peek(parser, 0) == ']' && item == 0) {
+            const TOML_VALUE value = {
+                .type = TOML_EMPTY_ARRAY,
+                .line = parser->line,
+                .item = -1,
+            };
+            M_Add(parser, path, value);
+        }
         if (M_Peek(parser, 0) == ']') {
             break;
         }
