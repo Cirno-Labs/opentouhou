@@ -90,6 +90,8 @@ void Render_Reset(void)
     m_State.shake = (VEC2) {};
     m_State.fog = false;
     Render_Select(RENDER_STAGE_SCREEN);
+    // ANM variables read this camera until a stage publishes its own.
+    Anm_SetStageView(&(ANM_STAGE_VIEW) { .position = play_area->position });
 }
 
 RENDER_CAMERA *Render_GetCamera(const RENDER_STAGE stage)

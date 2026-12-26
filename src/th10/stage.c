@@ -363,6 +363,8 @@ static void M_SetUpCamera(STAGE *const stage)
         .direction = { 0.0f, 300.0f, 600.0f },
         .up = { 0.0f, 1.0f, 0.0f },
         .fov = play_area->fov,
+        // Kept from the camera published last, until the first update.
+        .scroll_step = Anm_GetStageView()->scroll_step,
         .cut = true,
     };
     stage->fog = M_FogFromColor(
