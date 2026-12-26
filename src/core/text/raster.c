@@ -6,6 +6,7 @@
 #include "core/text/cff_scan.h"
 #include "core/text/font.h"
 #include "core/text/ligatures.h"
+#include "core/text/tt_scan.h"
 
 #include <SDL3_ttf/SDL_ttf.h>
 #include <ft2build.h>
@@ -65,7 +66,18 @@ typedef struct {
 typedef struct {
     M_POINT p[3];
     bool conic;
+    // GDI's crossings of a TrueType spline piece, one per subpixel row from
+    // first_row, in 1/64 subpixels; without them the curve is sampled.
+    int32_t first_row;
+    int32_t row_count;
+    int32_t *xs;
 } M_EDGE;
+
+typedef struct {
+    int32_t x;
+    int32_t y;
+    bool on;
+} M_SPLINE_POINT;
 
 typedef struct {
     M_EDGE *edges;
@@ -197,6 +209,15 @@ static double M_ConicX(const M_EDGE *const edge, const double y)
     return u * u * p[0].x + 2.0 * u * t * p[1].x + t * t * p[2].x;
 }
 
+static double M_PieceX(const M_EDGE *const edge, const double y)
+{
+    const double row = (y * M_OVERSCALE - 32.0) / 64.0 - edge->first_row;
+    if (row >= 0.0 && row < edge->row_count) {
+        return edge->xs[(int32_t)row] / (double)M_OVERSCALE;
+    }
+    return M_ConicX(edge, y);
+}
+
 static int32_t M_Cross(
     const M_EDGE *const edge, const double y, M_CROSSING *const out)
 {
@@ -221,6 +242,8 @@ static int32_t M_Cross(
         x = start.x;
     } else if (y == end.y) {
         x = end.x;
+    } else if (edge->xs != nullptr) {
+        x = M_PieceX(edge, y);
     } else if (edge->conic) {
         x = M_ConicX(edge, y);
     } else {
@@ -287,6 +310,117 @@ static void M_SampleBox(
     }
 }
 
+static M_POINT M_Subpixels(const int32_t x, const int32_t y)
+{
+    return (M_POINT) { x / (double)M_OVERSCALE, y / (double)M_OVERSCALE };
+}
+
+static void M_AddPiece(
+    void *const user, const int32_t points[6], const int32_t first_row,
+    const int32_t row_count, const int32_t *const xs)
+{
+    M_EDGES *const edges = user;
+    const M_POINT a = M_Subpixels(points[0], points[1]);
+    const M_POINT b = M_Subpixels(points[2], points[3]);
+    const M_POINT c = M_Subpixels(points[4], points[5]);
+    if (xs == nullptr) {
+        M_AddEdge(edges, (M_EDGE) { .p = { a, c } });
+        return;
+    }
+    const size_t size = (size_t)(row_count > 0 ? row_count : 1);
+    int32_t *const copy = Mem_AllocArr(size, sizeof(int32_t));
+    memcpy(copy, xs, (size_t)row_count * sizeof(int32_t));
+    const M_EDGE edge = {
+        .p = { a, b, c },
+        .conic = true,
+        .first_row = first_row,
+        .row_count = row_count,
+        .xs = copy,
+    };
+    M_AddEdge(edges, edge);
+}
+
+static bool M_IsQuadratic(const FT_Outline *const outline)
+{
+    for (int32_t i = 0; i < outline->n_points; i++) {
+        if (FT_CURVE_TAG(outline->tags[i]) == FT_CURVE_TAG_CUBIC) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static int32_t M_CollectContour(
+    const FT_Outline *const outline, const int32_t start, const int32_t end,
+    M_SPLINE_POINT *const points)
+{
+    // At 4 x 4 subpixels the on-curve point that two off-curve points in
+    // a row imply between them stays exact.
+    int32_t count = 0;
+    for (int32_t i = start; i < end; i++) {
+        const int32_t next = i + 1 < end ? i + 1 : start;
+        const FT_Vector a = outline->points[i];
+        const FT_Vector b = outline->points[next];
+        const bool a_on = FT_CURVE_TAG(outline->tags[i]) == FT_CURVE_TAG_ON;
+        const bool b_on = FT_CURVE_TAG(outline->tags[next]) == FT_CURVE_TAG_ON;
+        points[count++] = (M_SPLINE_POINT) {
+            .x = (int32_t)a.x * M_OVERSCALE,
+            .y = (int32_t)a.y * M_OVERSCALE,
+            .on = a_on,
+        };
+        if (!a_on && !b_on) {
+            points[count++] = (M_SPLINE_POINT) {
+                .x = (int32_t)(a.x + b.x) * (M_OVERSCALE / 2),
+                .y = (int32_t)(a.y + b.y) * (M_OVERSCALE / 2),
+                .on = true,
+            };
+        }
+    }
+    return count;
+}
+
+static void M_WalkContour(
+    const M_SPLINE_POINT *const points, const int32_t count,
+    M_EDGES *const edges)
+{
+    // A contour of only off-curve points starts at the point implied
+    // between its first two, as FreeType's does.
+    int32_t first = 0;
+    while (first < count && !points[first].on) {
+        first++;
+    }
+    for (int32_t k = 0; first < count && k < count;) {
+        const M_SPLINE_POINT a = points[(first + k) % count];
+        const M_SPLINE_POINT b = points[(first + k + 1) % count];
+        if (b.on) {
+            const M_POINT from = M_Subpixels(a.x, a.y);
+            const M_POINT to = M_Subpixels(b.x, b.y);
+            M_AddEdge(edges, (M_EDGE) { .p = { from, to } });
+            k++;
+            continue;
+        }
+        const M_SPLINE_POINT c = points[(first + k + 2) % count];
+        const int32_t spline[6] = { a.x, a.y, b.x, b.y, c.x, c.y };
+        TextTtScan_Spline(spline, M_AddPiece, edges);
+        k += 2;
+    }
+}
+
+static void M_DecomposeQuadratic(
+    const FT_Outline *const outline, M_EDGES *const edges)
+{
+    const size_t size = (size_t)outline->n_points * 2 + 1;
+    M_SPLINE_POINT *const points = Mem_AllocArr(size, sizeof(*points));
+    int32_t start = 0;
+    for (int32_t contour = 0; contour < outline->n_contours; contour++) {
+        const int32_t end = outline->contours[contour] + 1;
+        const int32_t count = M_CollectContour(outline, start, end, points);
+        M_WalkContour(points, count, edges);
+        start = end;
+    }
+    Mem_Free(points);
+}
+
 static RESULT M_SampleOutline(
     FT_GlyphSlot const slot, const bool bold, M_LEVELS *const out)
 {
@@ -304,11 +438,16 @@ static RESULT M_SampleOutline(
         .conic_to = M_ConicTo,
         .cubic_to = M_CubicTo,
     };
-    if (FT_Outline_Decompose(outline, &funcs, &edges) != 0) {
+    if (M_IsQuadratic(outline)) {
+        M_DecomposeQuadratic(outline, &edges);
+    } else if (FT_Outline_Decompose(outline, &funcs, &edges) != 0) {
         Mem_Free(edges.edges);
         return FAIL("Cannot rasterize GDI glyph");
     }
     M_SampleBox(&edges, x0, y0, x1, y1, bold, out);
+    for (int32_t i = 0; i < edges.count; i++) {
+        Mem_Free(edges.edges[i].xs);
+    }
     Mem_Free(edges.edges);
     return OK;
 }

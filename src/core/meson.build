@@ -237,6 +237,7 @@ core_text_lib = static_library(
   'text/raster.c',
   'text/glyphs.c',
   'text/render.c',
+  'text/tt_scan.c',
   text_backend,
   implicit_include_directories: false,
   dependencies: [sdl3_ttf, sdl3, freetype, text_system, cc_libm],

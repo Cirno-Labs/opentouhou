@@ -461,6 +461,57 @@ TEST(gdi_raster_draws_latin_runs_with_ligatures)
     M_Shutdown();
 }
 
+// Turns every point of the glyph index of the font in data off-curve.
+static void M_TakeOffCurve(uint8_t *const data, const uint32_t index)
+{
+    const uint8_t *const head = M_Table(data, "head");
+    const uint8_t *const loca = M_Table(data, "loca");
+    uint8_t *const glyf = M_Table(data, "glyf");
+    CHECK(head != nullptr && loca != nullptr && glyf != nullptr);
+    const bool long_loca = head[51] != 0;
+    const uint32_t offset = long_loca
+        ? TestFonts_ReadU32Be(loca + index * 4)
+        : (uint32_t)(loca[index * 2] << 8 | loca[index * 2 + 1]) * 2;
+    uint8_t *const glyph = glyf + offset;
+    const int32_t contours = glyph[0] << 8 | glyph[1];
+    CHECK(contours > 0 && contours < 0x8000);
+    const uint8_t *const last = glyph + 10 + (contours - 1) * 2;
+    const int32_t points = (last[0] << 8 | last[1]) + 1;
+    const uint8_t *const length = glyph + 10 + contours * 2;
+    uint8_t *flag = glyph + 12 + contours * 2 + (length[0] << 8 | length[1]);
+    for (int32_t point = 0; point < points;) {
+        *flag &= (uint8_t)~0x01;
+        const bool repeat = (*flag & 0x08) != 0;
+        point += 1 + (repeat ? flag[1] : 0);
+        flag += repeat ? 2 : 1;
+    }
+}
+
+TEST(gdi_raster_draws_contours_of_only_off_curve_points)
+{
+    M_Init();
+    FONT *plain = nullptr;
+    CHECK(IS_OK(M_Open(30, &plain)));
+    const uint32_t o = M_GlyphIndex(plain, 'O');
+    size_t size;
+    uint8_t *const data = M_ReadFont(&size);
+    M_TakeOffCurve(data, o);
+    FONT *const font = M_OpenData(data, size, 30);
+    // Each contour of O turns into a rounder one through the points
+    // implied between its off-curve points, and still draws.
+    IMAGE image = M_RenderGdi(font, "O");
+    size_t visible = 0;
+    for (int32_t i = 0; i < image.width * image.height; i++) {
+        visible += image.pixels[(size_t)i * 4 + 3] != 0;
+    }
+    CHECK(visible > 50);
+    Image_Free(&image);
+    Font_Close(font);
+    Font_Close(plain);
+    Mem_Free(data);
+    M_Shutdown();
+}
+
 TEST(gdi_raster_uses_quantized_glyph_coverage)
 {
     M_Init();
