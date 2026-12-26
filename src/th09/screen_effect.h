@@ -15,8 +15,7 @@ void ScreenEffect_FadeIn(int32_t duration, uint32_t color);
 
 // Moves the sprites of side's view at random, by from pixels at the start
 // down to to pixels at the end, over duration frames, through
-// Playfield_SetShake. Leaves its last offset set. Adds an update element
-// only.
+// Playfield_SetShake.
 void ScreenEffect_Shake(
     SIDE_ID side, int32_t duration, int32_t from, int32_t to);
 
@@ -24,7 +23,6 @@ void ScreenEffect_Shake(
 void ScreenEffect_FadeOutScreen(int32_t duration, uint32_t color);
 
 // Starts the 300-frame white fade of the final dialogue and remembers it.
-// The ending and the title finish the last fade started this way.
 void ScreenEffect_StartDialogueFade(void);
 
 // Finishes the remembered dialogue fade, as the ending and title do:
@@ -37,8 +35,6 @@ void ScreenEffect_EndDialogueFade(void);
 void ScreenEffect_StartLoadingFade(bool play_areas);
 
 // Lightens the loading fade from half black over 8 frames, then ends it.
-// The alpha drops below 0 after 4 frames and wraps, as in the original, so
-// that the fade darkens again for its last 4 frames.
 void ScreenEffect_EndLoadingFade(void);
 
 // Ends the fade-outs and shakes that run, or that start, while frames are

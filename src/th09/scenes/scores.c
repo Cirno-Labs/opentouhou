@@ -16,14 +16,11 @@
 
 #define M_CALC_PRIORITY 2
 #define M_DRAW_PRIORITY 0
-// The tables list the first 14 characters, as the story select does.
 #define M_LISTED_COUNT 14
 #define M_STORY_COUNT 14
 #define M_OPEN_FRAMES 8
 #define M_FADE_FRAMES 30
-// The title menu's entry that the tables go back to.
 #define M_RESULT_ENTRY 4
-// Numbers the menu's sprites of the characters' names, two apart.
 #define M_NAMES 0x3c
 #define M_CHEAT_LENGTH 10
 
@@ -35,12 +32,10 @@ typedef enum {
 typedef struct {
     M_SUB_STATE sub_state;
     int32_t input_lockout;
-    // The entry of m_Characters at the cursor, and its character.
     int32_t cursor;
     int32_t character;
 } M_SCORES;
 
-// Holds a table's place, its title and the colour of its title.
 typedef struct {
     float x;
     float y;
@@ -48,7 +43,6 @@ typedef struct {
     uint32_t rgb;
 } M_TABLE;
 
-// The characters in the order the tables list them.
 static const int8_t m_Characters[SCORE_CHARACTER_COUNT] = {
     0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 9, 12, 13, 0, 0,
 };
@@ -66,7 +60,6 @@ static const STRING m_RankNames[HIGH_SCORE_LIST_SIZE] = {
     STRING_RESULT_RANK_4TH, STRING_RESULT_RANK_5TH,
 };
 
-// Holds the buttons of the code, each pressed alone.
 static const uint16_t m_Cheat[M_CHEAT_LENGTH] = {
     BUTTONS_MASK_cheat,      BUTTONS_MASK_cheat,      BUTTONS_MASK_cheat,
     BUTTONS_MASK_unlock_end, BUTTONS_MASK_unlock_end, BUTTONS_MASK_unlock_end,
@@ -75,11 +68,8 @@ static const uint16_t m_Cheat[M_CHEAT_LENGTH] = {
 };
 
 static M_SCORES m_Scores;
-// Counts the buttons of the code pressed so far, kept while the game runs,
-// as the original's.
 static int32_t m_CheatProgress;
 
-// Pops itself and the title after a file failed to load, which quits.
 static CHAIN_STATUS M_FailLoad(const RESULT result)
 {
     Result_Log(result, LOG_LEVEL_ERROR);
@@ -89,7 +79,6 @@ static CHAIN_STATUS M_FailLoad(const RESULT result)
     return CHAIN_CONTINUE;
 }
 
-// Shows count entries from first, stride apart, with interrupts 18 and 17.
 static void M_SelectEntry(
     const int32_t chosen, const int32_t first, const int32_t count,
     const int32_t stride)
@@ -104,8 +93,6 @@ static void M_SelectEntry(
     vm->pending_interrupt = 17;
 }
 
-// Opens every character to play against, in the story and in the Extra
-// story.
 static void M_OpenAll(void)
 {
     for (int32_t i = 0; i < SCORE_CHARACTER_COUNT; i++) {
@@ -117,7 +104,6 @@ static void M_OpenAll(void)
     }
 }
 
-// Counts a button of the code, or starts over on any other press.
 static void M_UpdateCheat(void)
 {
     const uint16_t pressed = g_Buttons[SIDE_SHARED].pressed;
@@ -133,9 +119,6 @@ static void M_UpdateCheat(void)
     }
 }
 
-// Moves the cursor among the listed characters, onto one that the story or
-// the Extra story opened. The original reads both lists by the entry, not
-// by its character.
 static void M_MoveCursor(M_SCORES *const scores)
 {
     const int32_t moved = Menu_MoveCursorLR(&scores->cursor, M_LISTED_COUNT);

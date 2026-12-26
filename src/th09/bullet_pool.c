@@ -33,14 +33,11 @@
 // The wraps keep th08's play area, from 0 to 384 wide.
 #define M_WRAP_WIDTH 384.0f
 #define M_PLAY_HEIGHT 448.0f
-// How long BulletPool_Scatter holds the bullets and then speeds them up,
-// and the color it gives the small ones.
 #define M_SCATTER_FRAMES 60
 #define M_SCATTER_COLOR 15
-// The original compares the sprite height to 16.0f: <= to recolor, and
-// its bit pattern for equality to turn a bullet to type 0.
+// The original compares the sprite height to 16.0f, by bit pattern for
+// equality.
 #define M_SCATTER_SMALL_HEIGHT 16.0f
-// The other side keeps the color of types from this sprite on.
 #define M_SCATTER_UNCOLORED_SPRITE (EFFECT_FIRST_SCRIPT + 0x157)
 
 #define M_TURNS                                                                \
@@ -61,7 +58,6 @@ typedef struct {
     SIDE_ID side;
 } M_ELEMS;
 
-// Hold the scripts of each type, from etama.anm's first.
 static const int32_t m_TypeScripts[M_SET_UP_TYPE_COUNT][M_SCRIPT_COUNT] = {
     { 0, 18, 19, 20, 15 },   { 1, 21, 22, 23, 16 },   { 2, 21, 22, 23, 16 },
     { 3, 21, 22, 23, 16 },   { 4, 21, 22, 23, 16 },   { 5, 21, 22, 23, 16 },
@@ -73,8 +69,6 @@ static const int32_t m_TypeScripts[M_SET_UP_TYPE_COUNT][M_SCRIPT_COUNT] = {
     { 106, 21, 22, 23, 16 }, { 107, 24, 24, 24, 17 },
 };
 
-// Hold the sprite offsets of the colors, for sprites up to 16 high and up
-// to 32 high.
 static const int32_t m_ColorOffsets16[] = {
     0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 4, 4, 0,
 };
@@ -95,7 +89,6 @@ static const float m_SpawnDivisors[BULLET_SPAWN_SPRITE_COUNT] = {
     3.0f,
 };
 
-// The first slot and the size of each set.
 static const int32_t m_SetFirst[BULLET_SET_COUNT] = { 0, BULLET_ATTACK_COUNT };
 static const int32_t m_SetCount[BULLET_SET_COUNT] = {
     BULLET_ATTACK_COUNT,
@@ -119,7 +112,6 @@ static SIDE_ID M_SideOf(const BULLET *const bullet)
     return bullet >= m_Pools[SIDE_P2].bullets ? SIDE_P2 : SIDE_P1;
 }
 
-// Returns v / f as D3DX does: multiplied by the reciprocal of f.
 static VEC3 M_Div(const VEC3 v, const float f)
 {
     return Vec3_Scale(v, 1.0f / f);
@@ -147,9 +139,6 @@ static void M_CopySprite(ANM_VM *const dst, const ANM_VM *const src)
     Anm_RenewPresentation(dst);
 }
 
-// Shows the sprite of src in color on dst, a spawn or fade sprite of
-// bullet, unless dst shows src's sprite plus color already. The height of
-// the flying sprite selects the offsets.
 static void M_SetColorSprite(
     const BULLET *const bullet, ANM_VM *const dst, const ANM_VM *const src,
     const int32_t color)
@@ -169,7 +158,6 @@ static void M_SetColorSprite(
     }
 }
 
-// Returns the first free bullet of set on side, or nullptr.
 static BULLET *M_FindFree(BULLET_POOL *const pool, const BULLET_SET set)
 {
     BULLET *const first = &pool->bullets[m_SetFirst[set]];
@@ -181,9 +169,6 @@ static BULLET *M_FindFree(BULLET_POOL *const pool, const BULLET_SET set)
     return nullptr;
 }
 
-// Returns the angle of the bullet at column col and row row, and sets
-// *speed to its speed. Each term is added on its own, in the original's
-// order, so that the float roundings match.
 static float M_Aim(
     const BULLET_SHOOTER *const shooter, const int32_t col, const int32_t row,
     const float aim_angle, float *const speed)
@@ -265,8 +250,6 @@ static void M_SetType(
         &bullet->sprites.flying, bullet->sprites.flying.sprite + color);
 }
 
-// Fires the pattern of the BULLET_FLAG_FIRE command at next_command and of
-// the command after it. Returns whether the bullet fades after it.
 static bool M_FireFromBullet(BULLET *const bullet)
 {
     ASSERT(bullet->next_command + 1 < BULLET_COMMAND_COUNT);
@@ -294,8 +277,6 @@ static bool M_FireFromBullet(BULLET *const bullet)
     return (bits & 0x80000000u) != 0;
 }
 
-// Starts the commands of bullet from next_command on, up to the first
-// that starts a behavior or has to wait.
 static void M_RunCommands(BULLET *const bullet)
 {
     while (bullet->next_command < BULLET_COMMAND_COUNT) {
@@ -386,7 +367,6 @@ static void M_RunCommands(BULLET *const bullet)
             if (!M_FireFromBullet(bullet)) {
                 continue;
             }
-            // Fades, and skips the command after the pair.
             bullet->state = BULLET_FADING;
             break;
         default:
@@ -419,7 +399,6 @@ static void M_Spawn(
     bullet->sent_count = shooter->sent_count;
     bullet->pos = shooter->pos;
     bullet->pos.z = 0.1f;
-    // Takes the angle before it is normalized.
     M_SetVelocity(&bullet->velocity, angle, GameTime_GetSpeed() * speed);
     bullet->pattern_state = 0;
     M_CopySprite(&bullet->sprites.flying, &type->flying);
@@ -501,8 +480,6 @@ static void M_Curve(BULLET *const bullet)
     Timer_TickAt(&bullet->curve.timer, GameTime_GetSpeed());
 }
 
-// Runs the turn of flag. The turns share their state, so each running
-// turn ticks the same timer.
 static void M_Turn(BULLET *const bullet, const BULLET_FLAG flag)
 {
     float speed;
@@ -570,7 +547,6 @@ static void M_Bounce(BULLET *const bullet)
     }
 }
 
-// Counts down timer, or stops flag once it is out.
 static void M_CountDown(
     BULLET *const bullet, TIMER *const timer, const BULLET_FLAG flag)
 {
@@ -635,7 +611,6 @@ static void M_RunBehaviors(BULLET *const bullet)
     }
 }
 
-// Returns false when the bullet left the play area for good.
 static bool M_TestBounds(BULLET *const bullet)
 {
     if (M_IsInArea(bullet)) {
@@ -653,8 +628,6 @@ static bool M_TestBounds(BULLET *const bullet)
     return true;
 }
 
-// Grazes the bullet, lets the hit areas clear it, or hands it to the
-// player. A grazing bullet tests the hit areas a second time.
 static void M_TestPlayer(const SIDE_ID side, BULLET *const bullet)
 {
     const bool resists = (bullet->flags & BULLET_FLAG_RESIST_CLEAR) != 0;
@@ -685,8 +658,6 @@ static void M_TestPlayer(const SIDE_ID side, BULLET *const bullet)
     Player_AddThreat(side, bullet->pos, size, bullet);
 }
 
-// Moves a flying bullet. Returns false when it left the play area for
-// good, which frees it.
 static bool M_Fly(const SIDE_ID side, BULLET *const bullet)
 {
     M_RunCommands(bullet);
@@ -709,7 +680,6 @@ static bool M_Fly(const SIDE_ID side, BULLET *const bullet)
     return true;
 }
 
-// Runs bullet for this frame. Returns false when it is freed.
 static bool M_UpdateBullet(const SIDE_ID side, BULLET *const bullet)
 {
     switch (bullet->state) {
@@ -736,8 +706,6 @@ static bool M_UpdateBullet(const SIDE_ID side, BULLET *const bullet)
     }
 }
 
-// Sets the alpha of the beam from the timer over start_frames. The ending
-// uses start_frames too, so the beam fades in again as it ends.
 static void M_FadeLaser(LASER *const laser)
 {
     int32_t alpha = X87_Ftol(
@@ -748,8 +716,6 @@ static void M_FadeLaser(LASER *const laser)
     laser->beam.color = (uint32_t)alpha << 24;
 }
 
-// Runs laser for this frame and hands it to the player while it hits.
-// Returns false when it ended, which skips the rest of its frame.
 static bool M_UpdateLaser(const SIDE_ID side, LASER *const laser)
 {
     laser->end_offset = GameTime_GetSpeed() * laser->speed + laser->end_offset;
@@ -800,8 +766,6 @@ static bool M_UpdateLaser(const SIDE_ID side, LASER *const laser)
         Timer_Set(&laser->timer, 0);
         laser->state = LASER_FIRING;
         laser->base_width = laser->width;
-        // Hands the player the beam a second time in the frame that starts
-        // firing.
         [[fallthrough]];
     case LASER_FIRING:
         Player_AddThreatTurned(side, center, size, laser->pos, laser->angle);
@@ -853,7 +817,6 @@ static CHAIN_STATUS M_Calc(void *const arg)
     const M_ELEMS *const elems = arg;
     const SIDE_ID side = elems->side;
     BULLET_POOL *const pool = M_Get(side);
-    // pause: nothing runs while the match holds.
     if (Session_IsHeld()) {
         return CHAIN_CONTINUE;
     }
@@ -897,7 +860,6 @@ static CHAIN_STATUS M_Calc(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Draws the glow at the start of laser, with sine and cosine of its angle.
 static void M_DrawOrigin(
     const SIDE_ID side, LASER *const laser, const float sine,
     const float cosine, const ANM_DRAW *const draw)
@@ -982,8 +944,6 @@ static CHAIN_STATUS M_Draw(void *const arg)
             M_DrawBullet(side, bullet, &draw);
         }
     }
-    // effect_pool: draw side's effects of the second list, which draw with
-    // the bullets.
     return CHAIN_CONTINUE;
 }
 
@@ -1076,7 +1036,6 @@ static RESULT M_Added(void *const arg)
     return OK;
 }
 
-// Fades the bullet of side whose threat killed the player.
 static void M_Struck(void *const arg, void *const data)
 {
     const M_ELEMS *const elems = arg;
@@ -1234,7 +1193,6 @@ void BulletPool_DoubleNear(
     }
 }
 
-// Stops bullet and turns it to a random angle, with no commands left.
 static void M_Stop(BULLET *const bullet)
 {
     bullet->speed = 0.0f;
@@ -1248,7 +1206,6 @@ static void M_Stop(BULLET *const bullet)
     }
 }
 
-// Sets command index of bullet and adds its flag to the flags.
 static void M_SetCommand(
     BULLET *const bullet, const int32_t index, const BULLET_COMMAND command)
 {
@@ -1256,8 +1213,6 @@ static void M_SetCommand(
     bullet->flags |= command.flag;
 }
 
-// Gives bullet the commands, from index on, that hold it and then speed
-// it up by speed along its angle.
 static void M_HoldThenAccelerate(
     BULLET *const bullet, const int32_t index, const float speed)
 {
@@ -1274,7 +1229,6 @@ static void M_HoldThenAccelerate(
     M_SetCommand(bullet, index + 1, accelerate);
 }
 
-// Recolors bullet if it is small and recolor is set, then stops it.
 static void M_Scatter(BULLET *const bullet, const bool recolor)
 {
     const ANM_VM *const flying = &bullet->sprites.flying;

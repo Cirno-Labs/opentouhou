@@ -10,12 +10,6 @@
 #include "stg/random.h"
 #include "stg/timer.h"
 
-// Reisen's part of the player (pl04): a focus circle beside the player,
-// and extra attacks that burst near the other player.
-
-// Returns whether pos is within the focus effect's radius of a point half
-// a radius from the player, at a right angle to the effect's angle, on the
-// side away from pos.
 static bool M_IsNear(const SIDE_ID side, const VEC3 pos)
 {
     const PLAYER *const player = &g_Players[side];
@@ -41,8 +35,6 @@ typedef struct {
     float offsets[4][32]; // of the points of its four rings
 } M_BURST;
 
-// Type 14, from the combo: lands at random on the top of the other side,
-// to fall about straight down.
 static bool M_InitBurst(EX_ATTACK *const attack)
 {
     M_BURST *const burst = ExAttack_Alloc(attack, 1, sizeof(*burst));
@@ -60,8 +52,6 @@ static bool M_InitBurst(EX_ATTACK *const attack)
     return true;
 }
 
-// Type 22, from an enemy: lands where the send aims, to fall at its
-// heading. Leaves the target's view the camera.
 static bool M_InitAimedBurst(EX_ATTACK *const attack)
 {
     M_BURST *const burst = ExAttack_Alloc(attack, 1, sizeof(*burst));
@@ -77,11 +67,6 @@ static bool M_InitAimedBurst(EX_ATTACK *const attack)
     return true;
 }
 
-// Flies in for 90 frames, then falls until it leaves the bottom, a
-// clearing area takes it or it comes within 96 of the player. There it
-// hides and bursts into a disc that opens toward 64 for 30 frames, hitting
-// at 0.8 of its radius until a clearing area takes it, then its rings
-// scatter for 30 frames.
 static bool M_UpdateBurst(EX_ATTACK *const attack)
 {
     M_BURST *const burst = attack->data;
@@ -147,7 +132,6 @@ static bool M_UpdateBurst(EX_ATTACK *const attack)
     }
 }
 
-// Returns the screen vertex at radius along angle from the attack.
 static ANM_FAN_VERTEX M_RimVertex(
     const EX_ATTACK *const attack, const float angle, const float radius,
     const uint32_t color)
@@ -158,8 +142,6 @@ static ANM_FAN_VERTEX M_RimVertex(
     return (ANM_FAN_VERTEX) { Playfield_ToScreen(attack->layer, pos), color };
 }
 
-// Once burst, draws a disc of the radius, red, and four rings about it
-// pushed out by their offsets, fading over 30 frames as they scatter.
 static void M_DrawBurst(EX_ATTACK *const attack, const ANM_DRAW *const draw)
 {
     const M_BURST *const burst = attack->data;
@@ -184,7 +166,6 @@ static void M_DrawBurst(EX_ATTACK *const attack, const ANM_DRAW *const draw)
         angle += step;
     }
     attack->vms[0].color = COLOR_WHITE;
-    // The disc and rings blend as parts of vms[0], after its own sprite.
     ANM_DRAW part_draw = *draw;
     part_draw.part = draw->part + 1;
     Anm_DrawColoredFan(&attack->vms[0], vertices, 0x21, &part_draw);

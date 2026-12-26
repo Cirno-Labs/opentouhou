@@ -7,17 +7,12 @@
 #include "stg/random.h"
 #include "stg/timer.h"
 
-// Youmu's part of the player (pl03): a slash that rises from the player,
-// slowing it, and clears and damages a widening box above it, and an
-// extra attack that lies in wait near the other player.
-
 #define M_SLASH_SPEED -24.0f
 #define M_SLOW 0.5f
 #define M_SLOW_FRAMES 15
 #define M_TRAIL_END -999.0f
 #define M_DRAWN_POINTS 4
 
-// Fires the slash on the shot's frame, rising at 24, and slows the player.
 static bool M_FireSlash(
     const SIDE_ID side, PLAYER_BULLET *const bullet, const int32_t frame,
     const SHOT *const shot)
@@ -32,10 +27,6 @@ static bool M_FireSlash(
     return true;
 }
 
-// Keeps the slash on the player, raised by its velocity, which falls by 1
-// a frame, and lets the player move freely after 15 frames. While it
-// flies, starts a DAMAGE box and a CLEAR box above it for this frame that
-// widen with its age.
 static bool M_UpdateSlash(const SIDE_ID side, PLAYER_BULLET *const bullet)
 {
     bullet->pos = g_Players[side].pos;
@@ -55,9 +46,6 @@ static bool M_UpdateSlash(const SIDE_ID side, PLAYER_BULLET *const bullet)
     return false;
 }
 
-// Draws the bullet where it is once for each of the first four points of
-// its trail up to its end, shrinking and brightening from a quarter of its
-// red, green and alpha; blue stays. It keeps the last scale.
 static void M_DrawAfterimages(const SIDE_ID side, PLAYER_BULLET *const bullet)
 {
     const ANM_DRAW draw = Playfield_GetDraw(side);
@@ -80,7 +68,6 @@ static void M_DrawAfterimages(const SIDE_ID side, PLAYER_BULLET *const bullet)
     bullet->vm.color = color;
 }
 
-// Passes over what it hits.
 static bool M_PassOn(
     [[maybe_unused]] const SIDE_ID side,
     [[maybe_unused]] PLAYER_BULLET *const bullet, [[maybe_unused]] VEC3 pos)
@@ -93,8 +80,6 @@ typedef struct {
     EX_ATTACK_FLIGHT flight;
 } M_MINE;
 
-// Type 13: lands within 128 of the other side's player, kept inside the
-// play area and above its bottom.
 static bool M_InitMine(EX_ATTACK *const attack)
 {
     M_MINE *const mine = ExAttack_Alloc(attack, 1, sizeof(*mine));
@@ -117,9 +102,6 @@ static bool M_InitMine(EX_ATTACK *const attack)
     return true;
 }
 
-// Flies in for 180 frames, then sits there shedding effect 9 every other
-// frame, from frame 20 a circle of 14, until a clearing area takes it or
-// 300 frames pass.
 static bool M_UpdateMine(EX_ATTACK *const attack)
 {
     M_MINE *const mine = attack->data;

@@ -9,12 +9,7 @@
 // Names th09's scenes and the events that move between them, and runs the
 // scene driver on g_SceneFlow, which holds the scenes and their edges.
 
-// Names a scene. The original runs the title, its selects, options, music
-// room, replay menu and high score tables as states of one object; the
-// port pushes the selects, the options, the tables, the replay menu and
-// the music room over the title. The original's g_App.scene numbers also
-// steps between matches (3 the next story stage, 10 a retry, 11 and 13 a
-// restart); the port sends those as events.
+// Names a scene.
 enum SCENE : int32_t {
     SCENE_TITLE = 1,
     SCENE_GAMEPLAY,

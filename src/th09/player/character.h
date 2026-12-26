@@ -46,8 +46,7 @@ typedef enum {
     PLAYER_WAITING = 5,
 } PLAYER_STATE;
 
-// Names how a hit area acts. CLEAR and the kinds after it clear the enemy
-// bullets that they touch; DAMAGE and SPELL hurt the enemies.
+// Names how a hit area acts.
 typedef enum {
     PLAYER_AREA_DAMAGE = 0,
     PLAYER_AREA_CLEAR = 1,
@@ -59,8 +58,7 @@ typedef enum {
 } PLAYER_AREA_KIND;
 
 // A circle while radius is set, else a width by height box, half sizes,
-// turned by angle. It waits delay frames, then each frame its sizes grow
-// and frames_left counts down; it ends at 0.
+// turned by angle.
 typedef struct {
     float x;
     float y;
@@ -130,8 +128,6 @@ typedef struct PLAYER_OPTION {
 
 // Holds the combo: hits close together count up and raise value, which
 // the bonus keeps; the bonus goes to the score as bonus_timer runs out.
-// Hits with points send particles to the other side as points pass their
-// thresholds.
 typedef struct {
     int32_t count;
     int32_t max_count;
@@ -160,8 +156,7 @@ typedef struct {
     // Runs as a combo hit with points counts; it spends the points that
     // send its extra attacks.
     void (*combo)(SIDE_ID side, VEC3 pos, PLAYER_COMBO *combo);
-    // Returns whether pos is in the focus area, for the enemies. The focus
-    // is on.
+    // Returns whether pos is in the focus area, for the enemies.
     bool (*is_near)(SIDE_ID side, VEC3 pos);
     // How fast an enemy that the focus holds rises once held 120 frames,
     // as it drifts sideways at random; 0 stops it instead.
@@ -367,11 +362,8 @@ typedef struct {
 // The players of SIDE_P1 and SIDE_P2.
 extern const PLAYER *const g_Players;
 
-// Adds side's update element (priority 0xf + side) and draw elements
-// (0xc + side and 0xe + side), played by strategy. Adding loads the
-// sprites of side's character into ANM_SLOT_PLAYER(side) and its shot
-// type, and resets the player for a round, which draws from the gameplay
-// generator.
+// Adds side's update element (priority 0xf + side) and draw elements (0xc
+// + side and 0xe + side), played by strategy.
 RESULT Player_Register(SIDE_ID side, const PLAYER_STRATEGY *strategy);
 
 // Removes side's three elements, which frees the sprites and the shot type
@@ -432,16 +424,11 @@ PLAYER_CONTACT Player_CheckLaserHit(
 bool Player_TouchesNearBox(SIDE_ID side, VEC3 pos, VEC3 size);
 
 // Returns whether a threat of this frame touches a size box at pos, the
-// circles grown by margin, as the CPU tests the spots it may move to. None
-// does unless the player is alive and no release guard runs. Leaves the
-// hitbox's corners at the box tested.
+// circles grown by margin, as the CPU tests the spots it may move to.
 bool Player_CheckThreatsAt(SIDE_ID side, VEC3 pos, VEC3 size, float margin);
 
-// Tests an enemy bullet at pos against side's clearing areas, in start
-// order. A SEND area passes over a bullet with a look whose sprite is set,
-// and sends any other with a look to the other side as a particle, which
-// fills the gauge and counts a combo. Returns PLAYER_CONTACT_CLEARED or
-// PLAYER_CONTACT_NONE.
+// Tests an enemy bullet at pos against side's clearing areas. Returns
+// PLAYER_CONTACT_CLEARED or PLAYER_CONTACT_NONE.
 PLAYER_CONTACT Player_CheckHitAreas(
     SIDE_ID side, VEC3 pos, const PLAYER_BULLET_LOOK *look);
 
@@ -451,7 +438,6 @@ PLAYER_CONTACT Player_CheckGraze(
     SIDE_ID side, VEC3 pos, VEC3 size, const PLAYER_BULLET_LOOK *look);
 
 // Start a hit area on side at pos for frames_left frames after delay.
-// Boxes take full sizes.
 PLAYER_AREA *Player_AddArea(
     SIDE_ID side, PLAYER_AREA_KIND kind, VEC3 pos, float width, float height,
     int32_t damage, int32_t frames_left, int32_t delay);
@@ -459,10 +445,9 @@ PLAYER_AREA *Player_AddAreaCircle(
     SIDE_ID side, PLAYER_AREA_KIND kind, VEC3 pos, float radius, float growth,
     int32_t damage, int32_t frames_left, int32_t delay);
 
-// Returns the damage that side's bullets and damage areas deal to an enemy
-// of size at pos. The bullets' share goes to *bullet_damage and the SPELL
-// areas' is added to *spell_damage. The bullets that hit turn to their hit
-// script.
+// Returns the damage that side's bullets and damage areas deal to an
+// enemy of size at pos. The bullets' share goes to *bullet_damage and the
+// SPELL areas' is added to *spell_damage.
 int32_t Player_CalcDamage(
     SIDE_ID side, VEC3 pos, VEC3 size, int32_t *bullet_damage,
     int32_t *spell_damage);
@@ -474,10 +459,7 @@ void Player_AddCombo(
     int32_t value);
 
 // Hand side's player a threat for this frame: a box of size at pos, one
-// turned by angle about origin, or a circle of radius. Boxes take full sizes.
-// Its update tests them in the order they came, while it is alive and its
-// release guard is out, and drops them all. The first that touches the hitbox
-// kills the player. Past PLAYER_THREAT_COUNT, threats are ignored.
+// turned by angle about origin, or a circle of radius.
 void Player_AddThreat(SIDE_ID side, VEC3 pos, VEC3 size, void *tag);
 void Player_AddThreatTurned(
     SIDE_ID side, VEC3 pos, VEC3 size, VEC3 origin, float angle);
@@ -504,8 +486,7 @@ void Player_OfferTarget(SIDE_ID side, VEC3 pos);
 void Player_SetInvulnerable(SIDE_ID side, int32_t frames);
 
 // Fires shot into bullet: from the player or its option, at the shot's
-// angle and speed, with its sound and script. The fire callbacks call it
-// and change the bullet after.
+// angle and speed, with its sound and script.
 void Player_FireShot(SIDE_ID side, PLAYER_BULLET *bullet, const SHOT *shot);
 
 // Fires the shots of side's shot table table that fire on frame.

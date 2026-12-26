@@ -14,16 +14,14 @@
 // for each SIDE_ID: P1, P2 and the system input in SIDE_SHARED.
 
 // Identify retail th09.exe 1.50a, so its replays carry the size and
-// checksum that ZUN's exe checks before accepting them. Never checked on
-// read.
+// checksum that ZUN's exe checks before accepting them.
 #define EXE_SIZE ((uint32_t)685056)
 #define EXE_CHECKSUM ((uint32_t)0xabee4c8f)
 
 #define REPLAY_ROUND_COUNT 10
 #define REPLAY_CONFIG_SIZE 0xcc
 
-// The original's th09.cfg as a replay records it. Only the charge
-// settings take part in playback.
+// The original's th09.cfg as a replay records it.
 typedef struct {
     uint8_t reserved_00[0xb4];
     uint8_t charges[2]; // by side: 1 charges, any other value moves slowly
@@ -37,15 +35,12 @@ typedef struct {
 } REPLAY_FRAME;
 
 // Holds the state of one side at the start of a round, then the frames of
-// its input. Only P1's stream holds the stage, the stage choice, the
-// extends and the RNG seed that playback uses; the system input's stream
-// holds only the seed.
+// its input.
 typedef struct {
     uint32_t score;
     uint16_t rng_seed;
     uint8_t character;
-    // Is nonzero for a side that the CPU plays. Recording leaves the
-    // frames of such a side 0.
+    // Is nonzero for a side that the CPU plays.
     uint8_t cpu;
     uint8_t lives;
     int8_t stage_choice; // a character, or a SESSION_STAGE_* choice
@@ -66,11 +61,7 @@ typedef struct {
     int32_t fps_count;
 } REPLAY_ROUND;
 
-// Holds a replay file: a plain header, the rest of the header with each
-// round's streams and frame rates compressed with LZSS, then the "USER"
-// text section. A file that Replay_Load reads, Replay_Write writes back
-// byte for byte: the bytes of unknown meaning and the user section are
-// kept as read.
+// Holds a replay file.
 typedef struct {
     // Holds 1 once SaveReplay wrote the replay.
     uint8_t saved;
@@ -135,11 +126,9 @@ typedef enum {
 // it.
 RESULT Replay_Load(READER *reader, REPLAY_FILE **out);
 
-// Writes file as an original-format replay: lays out the streams of every
-// round by side, then the frame rates, compresses them with Lzss_Encode,
-// then stores the checksum and encrypts the body with the key in
-// file->random. Reports failure when the name is longer than eight CP932
-// bytes.
+// Writes file as an original-format replay, compressed and encrypted with
+// the key in file->random. Reports failure when the name is longer than
+// eight CP932 bytes.
 RESULT Replay_Write(WRITER *writer, const REPLAY_FILE *file);
 
 // Releases a file returned by Replay_Load. Accepts nullptr.
@@ -148,14 +137,9 @@ void Replay_Free(REPLAY_FILE *file);
 // Fills out from file.
 void Replay_Summarize(const REPLAY_FILE *file, REPLAY_SUMMARY *out);
 
-// Starts playback, or moves it on to the session's next round. Loads path
-// from the replay files on the first registration, then puts the round at
-// the session's story round into the session: the characters and who
-// plays them, the stage, the difficulty, the lives and scores, and the RNG
-// seed. Each calc that a match plays, at priority 6, the round's streams
-// of P1 and P2 become their buttons. Fails without the file or the round.
-// REPLAY_RECORD latches inputs at priority 7 and records at 0x1a; path is
-// unused. It retains each round until Replay_Discard.
+// Starts playback, or moves it on to the session's next round. Fails
+// without the file or the round. REPLAY_RECORD latches inputs at priority
+// 7, records at 0x1a and ignores path.
 RESULT Replay_Register(REPLAY_MODE mode, const char *path);
 
 // Ends recording or playback and frees its file. Does nothing without a

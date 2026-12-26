@@ -51,8 +51,6 @@ static RESULT M_ReadShot(
     return OK;
 }
 
-// Reads the shots at offset up to the one whose frame is below 0, which
-// may be the first.
 static RESULT M_ReadTable(
     READER *const reader, const uint32_t offset,
     const SHOT_CALLBACKS *const callbacks, SHOT_TABLE *const table)
@@ -99,8 +97,8 @@ static RESULT M_Read(READER *const reader, SHOT_TYPE *const shot_type)
     for (int32_t i = 0; i < 3; i++) {
         shot_type->spell_names[i][SHOT_TYPE_SPELL_NAME_SIZE - 1] = '\0';
     }
-    // The original multiplies fsin's result before rounding it, on its
-    // loading thread, whose x87 keeps 53 bits: in double, rounded once.
+    // The original multiplies fsin's result before rounding it, with 53-bit x87
+    // precision.
     const double diagonal = sin((double)MATH_QUARTER_PI);
     shot_type->speed_diagonal = (float)(diagonal * shot_type->speed);
     shot_type->speed_diagonal_focused =

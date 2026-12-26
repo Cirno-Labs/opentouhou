@@ -15,9 +15,7 @@ int32_t EnemyEcl_GetIntOperand(
 float EnemyEcl_GetFloatOperand(
     ENEMY *enemy, const ECL_INSTR *instr, float value, uint16_t bit);
 
-// Return word n of instr, read through the variable it names. Where
-// two operands of an opcode can both draw from the RNG, the handlers read
-// them in the order of the decompilation.
+// Return word n of instr, read through the variable it names.
 int32_t EnemyEcl_GetIntArg(ENEMY *enemy, const ECL_INSTR *instr, int32_t n);
 float EnemyEcl_GetFloatArg(ENEMY *enemy, const ECL_INSTR *instr, int32_t n);
 
@@ -51,5 +49,4 @@ float EnemyEcl_ApplyEase(int32_t ease, float t);
 
 // Copies the call arguments of side's file into vars. Operands 10061 to
 // 10068 name those of enemy.ecl, so the character's file's stay zero.
-// They last across loads.
 void EnemyEcl_CopyCallArgs(SIDE_ID side, ECL_FILE file, ECL_VARS *vars);

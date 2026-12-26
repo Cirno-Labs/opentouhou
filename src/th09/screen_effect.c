@@ -108,7 +108,6 @@ static CHAIN_STATUS M_FadeOut(void *const arg)
     if (effect->timer.current >= effect->duration) {
         return CHAIN_REMOVE;
     }
-    // session: holds still while the pause or the continue menu is open.
     Timer_TickAt(&effect->timer, GameTime_GetSpeed());
     return CHAIN_CONTINUE;
 }
@@ -128,8 +127,6 @@ static float M_ShakeAxis(const float shake)
 static CHAIN_STATUS M_Shake(void *const arg)
 {
     M_EFFECT *const effect = arg;
-    // Holds still, drawing no random numbers, while the side is frozen or
-    // held.
     if (g_Session->match.frozen[effect->side] || Session_IsHeld()) {
         return CHAIN_CONTINUE;
     }

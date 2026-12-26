@@ -8,14 +8,8 @@
 #include "core/math/common.h"
 #include "stg/random.h"
 
-// Lyrica's part of the player (pl06): shots fired from the effect in the
-// side's reserved slot 5 or while it does not run, a focus band that
-// reaches up and down the play area, and an extra attack that bursts into
-// bullets.
-
 #define M_EFFECT_SLOT 5
 
-// Starts the effect that the other shots fire from. It fires no bullet.
 static bool M_FireEffect(
     const SIDE_ID side, [[maybe_unused]] PLAYER_BULLET *const bullet,
     const int32_t frame, const SHOT *const shot)
@@ -28,7 +22,6 @@ static bool M_FireEffect(
     return false;
 }
 
-// Fires the shot on its frame while the effect does not run.
 static bool M_FireUnlessEffect(
     const SIDE_ID side, PLAYER_BULLET *const bullet, const int32_t frame,
     const SHOT *const shot)
@@ -41,7 +34,6 @@ static bool M_FireUnlessEffect(
     return true;
 }
 
-// Fires the shot on its frame from the effect, straight up at its speed.
 static bool M_FireFromEffect(
     const SIDE_ID side, PLAYER_BULLET *const bullet, const int32_t frame,
     const SHOT *const shot)
@@ -57,7 +49,6 @@ static bool M_FireFromEffect(
     return true;
 }
 
-// Returns whether pos is within the focus effect's radius across.
 static bool M_IsNear(const SIDE_ID side, const VEC3 pos)
 {
     const PLAYER *const player = &g_Players[side];
@@ -72,7 +63,6 @@ typedef struct {
     EX_ATTACK_FLIGHT flight;
 } M_BURST;
 
-// Type 15: lands at random on the middle of the other side.
 static bool M_InitBurst(EX_ATTACK *const attack)
 {
     M_BURST *const burst = ExAttack_Alloc(attack, 1, sizeof(*burst));
@@ -87,8 +77,6 @@ static bool M_InitBurst(EX_ATTACK *const attack)
     return true;
 }
 
-// Flies in for 90 frames, then after 20 fires a ring of 8 speeding bullets
-// at a random angle, and again offset in color 4, and ends.
 static bool M_UpdateBurst(EX_ATTACK *const attack)
 {
     M_BURST *const burst = attack->data;

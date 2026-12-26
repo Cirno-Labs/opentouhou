@@ -122,8 +122,6 @@ typedef enum {
 #define M_VAR_RANDOM_UNIT 11
 #define M_VAR_RANDOM_SIGNED_UNIT 12
 
-// Owns its scripts, so a VM keeps running one after the table forgets it.
-// Entries a failed load did not reach are -1 or empty scripts.
 typedef struct {
     bool loaded;
     int32_t texture_count;
@@ -159,8 +157,6 @@ static int32_t M_JumpArg(const int16_t opcode)
     return -1;
 }
 
-// Returns the instruction's size, or 0 when it is malformed. The end
-// marker's size field is unused.
 static size_t M_ReadInstr(READER *const reader, ANM_INSTR *const instr)
 {
     *instr = (ANM_INSTR) {};
@@ -225,9 +221,6 @@ static RESULT M_ParseScript(
     return result;
 }
 
-// Sets advance to one more than the highest sprite or script number.
-// Reads the ANM of reader as texture n of slot, its sprites and scripts
-// from the counts sprites and scripts on.
 static RESULT M_Parse(
     READER *const reader, const int32_t slot, const int32_t n,
     const int32_t first_sprite, int32_t *const sprites, int32_t *const scripts)
@@ -312,9 +305,6 @@ static RESULT M_Parse(
     return OK;
 }
 
-// Returns the offset of the next ANM of the chain after the one at base,
-// or 0 after the last, with its sprite and script counts added to sprites
-// and scripts.
 static RESULT M_Next(
     READER *const file, const size_t base, size_t *const next,
     int32_t *const sprites, int32_t *const scripts)
@@ -326,7 +316,6 @@ static RESULT M_Next(
     const int32_t offset = Reader_ReadI32(file);
     MUST(Reader_Result(file));
     FAIL_IF(sprite_count < 0 || script_count < 0, "bad header");
-    // Checked before the chain's tables are allocated from the counts.
     FAIL_IF(
         4 * (uint64_t)sprite_count + 8 * (uint64_t)script_count
             > Reader_Size(file) - base,
@@ -709,8 +698,6 @@ static float M_Float(
         : instr->args[n].f;
 }
 
-// Without a variable, writes go to the argument in the script, which every
-// VM running the script shares.
 static int32_t *M_IntVar(
     ANM_VM *const vm, ANM_INSTR *const instr, const int32_t n)
 {
@@ -733,8 +720,7 @@ static float *M_FloatVar(
     return value;
 }
 
-// Wrap as the original's 32-bit arithmetic does. Division by 0 and
-// INT32_MIN / -1 fault in the original; they give 0 and INT32_MIN.
+// Wrap as the original's 32-bit arithmetic does.
 static int32_t M_Add(const int32_t a, const int32_t b)
 {
     return (int32_t)((uint32_t)a + (uint32_t)b);
@@ -763,7 +749,6 @@ static int32_t M_Mod(const int32_t a, const int32_t b)
     return b == 0 || b == -1 ? 0 : a % b;
 }
 
-// Reproduce the CRT's acos and atan on the x87.
 static float M_Acos(const float x)
 {
     return X87_Atan2(X87_Sqrt(1.0f - x * x), x);
@@ -813,14 +798,11 @@ static bool M_Compare(
     }
 }
 
-// Returns whether instr is the label of interrupt.
 static bool M_IsLabel(const ANM_INSTR *const instr, const int32_t interrupt)
 {
     return instr->opcode == M_OP_LABEL && instr->args[0].i == interrupt;
 }
 
-// Jumps past the interrupt's label, or else the last -1 label. Returns
-// false, holding script_time, when there is neither.
 static bool M_Interrupt(ANM_VM *const vm)
 {
     const ANM_INSTR *const instrs = vm->script->instrs;
@@ -902,7 +884,6 @@ static uint32_t M_WithAlpha(const uint32_t color, const int32_t alpha)
     return (color & 0xffffffu) | ((uint32_t)alpha & 0xffu) << 24;
 }
 
-// Replaces the red, green and blue of color with args first to first + 2.
 static uint32_t M_WithRgb(
     const uint32_t color, const ANM_VM *const vm, const ANM_INSTR *const instr,
     const int32_t first)
@@ -913,8 +894,6 @@ static uint32_t M_WithRgb(
     return (color & 0xff000000u) | r << 16 | g << 8 | b;
 }
 
-// Returns false when the script waits for the next frame. Each instruction
-// moves pc itself.
 static bool M_Run(ANM_VM *const vm, ANM_INSTR *const instr)
 {
     switch (instr->opcode) {
@@ -1416,7 +1395,6 @@ bool Anm_Step(ANM_VM *const vm)
         vm->scale_changed = true;
         vm->rotation_changed = true;
     }
-    // Scrolls by a whole step each tick, whatever the game speed.
     vm->uv_scroll_x = M_Scroll(vm->uv_scroll_x, vm->uv_scroll_speed_x);
     vm->uv_scroll_y = M_Scroll(vm->uv_scroll_y, vm->uv_scroll_speed_y);
     Timer_TickAt(&vm->script_time, speed);

@@ -19,15 +19,8 @@
 // Lists the opcodes: the name, the number and the handler of each, which
 // ecl/vm.h declares as EnemyEcl_<handler>. Opcodes 0 and 3 do nothing. A
 // file with an opcode that is not in this list fails the load. The
-// _ASSIGN arithmetic stores into word 0 from word 0 and word 1, the others
-// from words 1 and 2. LOOP decrements a counter and jumps while it is above
-// 0. The _CHARACTER_ sprite opcodes take their scripts from the other
-// side's character's ANM. SET_FLAGS sets the six flags of ADD_FLAGS and
-// REMOVE_FLAGS at once. 96 to 104 fire with each BULLET_AIM in order. The
-// spawns start subroutines of the character's file. READ_UNUSED reads a
-// value that nothing uses. POLAR_NORMALIZED sets x and y from an angle,
-// normalized first, and a distance; POLAR sets y and x. RANDOM_SIDE_ANGLE
-// picks an angle toward the side of the player.
+// _CHARACTER_ sprite opcodes take their scripts from the ANM of the other
+// side's character. Opcodes 96 to 104 fire with each BULLET_AIM in order.
 // clang-format off
 #define ECL_OPS(X)                                                 \
     X(NOP,                           0,    Nop)                    \
@@ -224,8 +217,7 @@ typedef enum {
     ECL_FILE_COUNT,
 } ECL_FILE;
 
-// Selects the function that opcodes 136 and 137 run. The EX_ATTACK ones
-// send that extra attack to the other side.
+// Selects the function that opcodes 136 and 137 run.
 typedef enum {
     ECL_FUNC_NONE = -1,
     ECL_FUNC_EX_ATTACK_1 = 0,
@@ -253,12 +245,7 @@ typedef union {
 } ECL_ARG;
 
 // Holds one parsed instruction. Normally bit n of param_mask marks word n
-// as a variable. For opcodes 96 to 104, bits 0 and 1 are the two halves of
-// word 0 (sprite, color), then bits 2 to 7 are words 1 to 6. For 114 and
-// 115, bit 1 is the high half of word 0 (color), then bit n + 1 is word n.
-// Instructions stay writable: an operand that names no variable is
-// written into the instruction itself, which every enemy on that
-// subroutine shares.
+// as a variable; opcodes 96 to 104, 114 and 115 split word 0 in halves.
 typedef struct {
     int32_t time;
     int16_t opcode;
@@ -276,12 +263,7 @@ typedef struct {
 } ECL_SUB;
 
 // Loads side's two files: enemy.ecl and the other side's character's. A
-// file whose version is not 0x900, whose header, subroutine table or
-// instructions run past its end, that has an opcode that is not an
-// ECL_OP, whose instruction is shorter than its opcode reads, that jumps
-// to a position that is not an instruction of its subroutine, or that
-// names a subroutine, thread, function or curve it does not have, fails
-// the load. The timelines of enemy.ecl are enemy/timeline.h's.
+// malformed file fails the load.
 RESULT EnemyEcl_Load(SIDE_ID side);
 
 // Frees side's files.

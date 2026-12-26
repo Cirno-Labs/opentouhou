@@ -227,10 +227,8 @@ typedef struct {
 extern const STAGE *const g_Stages;
 
 // Adds side's update element (priority 8 + side) and draw elements
-// (priorities 6 + side and 8 + side). Adding loads the files of
-// g_Session->match.stage; the sides share its ANM file. A data file with a
-// quad list or a script that runs past its end, or a jump out of the
-// script, fails the add. side is SIDE_P1 or SIDE_P2.
+// (priorities 6 + side and 8 + side). A malformed data file fails the
+// add. side is SIDE_P1 or SIDE_P2.
 RESULT Stage_Register(SIDE_ID side);
 
 // Removes side's three elements and releases its files.

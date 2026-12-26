@@ -14,9 +14,6 @@
 
 #define M_HIGHLIGHT COLOR_ARGB(0xff, 0xff, 0x80, 0x80)
 #define M_DIM COLOR_ARGB(0xff, 0x50, 0x50, 0x50)
-// The story's menu shows ascii.anm's scripts 8 to 12: a title, yes, no,
-// a frame and the continues left, sprite 0x78 less those used. Extra's
-// shows scripts 0x11 to 0x13.
 #define M_YES_SPRITE 1
 #define M_CREDITS_SPRITE 4
 #define M_SPRITE_COUNT 5
@@ -28,7 +25,6 @@
 #define M_CLOSE_FRAMES 20
 #define M_CALC_PRIORITY 1
 #define M_DRAW_PRIORITY 0x22
-// The original plays effect 0 as the cursor moves.
 #define M_MOVE_SOUND SOUND_EFFECT_PLAYER_SHOT
 
 typedef enum {
@@ -63,7 +59,6 @@ static void M_Hide(ANM_VM *const sprites)
     }
 }
 
-// Leaves the match for event from the gameplay below.
 static void M_Leave(const SCENE_EVENT event)
 {
     Scene_Notify(SCENE_EVENT_DONE);
@@ -89,7 +84,6 @@ static void M_Open(M_MENU *const menu)
     menu->state_frames = 0;
 }
 
-// Highlights yes or no, dims the other, and moves the cursor or chooses.
 static void M_Choose(M_MENU *const menu, const bool on_yes)
 {
     ANM_VM *const yes = &menu->sprites[M_YES_SPRITE];
@@ -114,7 +108,6 @@ static void M_Choose(M_MENU *const menu, const bool on_yes)
     }
 }
 
-// Continues the story's round, or restarts Extra from its first stage.
 static void M_Continue(M_MENU *const menu)
 {
     menu->state = M_OPEN;
@@ -127,7 +120,6 @@ static void M_Continue(M_MENU *const menu)
     M_Hide(menu->sprites);
     Session_Continue(g_Settings->lives);
     Sound_StopMusic();
-    // sound: play the loaded song again from its start.
     Gui_ResetRound();
     Scene_Notify(SCENE_EVENT_DONE);
 }
@@ -145,13 +137,9 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
-// Ends the calc on the menu's last frame, as the match stays held then;
-// gameplay sees the menu closed and holds that frame too.
 static CHAIN_STATUS M_Update(void)
 {
     M_MENU *const menu = &m_Menu;
-    // title: the original opens the title's state 14 after a game, and
-    // the title itself after a replay.
     if (g_Session->run.in_replay
         || g_Session->sides[SIDE_P1].continues_used >= M_MAX_CONTINUES) {
         M_Leave(

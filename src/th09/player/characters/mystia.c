@@ -8,12 +8,6 @@
 #include "stg/random.h"
 #include "stg/timer.h"
 
-// Mystia's part of the player (pl07): a focus circle above her, and a
-// combo whose attacks cost spirit points too, and extra attacks that cross
-// the play area firing rings.
-
-// Returns whether pos is within the focus effect's radius of a point 1.5
-// radii above the player.
 static bool M_IsNear(const SIDE_ID side, const VEC3 pos)
 {
     const PLAYER *const player = &g_Players[side];
@@ -33,9 +27,6 @@ typedef struct {
     EX_ATTACK_FLIGHT flight;
 } M_BIRD;
 
-// Type 6, from the combo: lands on the left or right edge of the other
-// side at a random height, heading across within 30 degrees and turning by
-// up to 3/4 degree a frame.
 static bool M_InitSwoop(EX_ATTACK *const attack)
 {
     M_BIRD *const bird = ExAttack_Alloc(attack, 1, sizeof(*bird));
@@ -57,9 +48,6 @@ static bool M_InitSwoop(EX_ATTACK *const attack)
     return true;
 }
 
-// Types 7 to 9 from an enemy: land on their second frame, their timer past
-// the flight, on the left or right of the other side at y, heading across,
-// at a random side for type 7, on the left for 9 and on the right for 8.
 static void M_InitAcross(EX_ATTACK *const attack, const int32_t at, float y)
 {
     M_BIRD *const bird = ExAttack_Alloc(attack, 1, sizeof(*bird));
@@ -94,8 +82,6 @@ static bool M_InitRingsLeft(EX_ATTACK *const attack)
     return true;
 }
 
-// Types 11 and 12, from an enemy: land where they start on their second
-// frame, their timer past the flight, heading at the send's heading.
 static bool M_InitStream(EX_ATTACK *const attack)
 {
     M_BIRD *const bird = ExAttack_Alloc(attack, 1, sizeof(*bird));
@@ -113,8 +99,6 @@ static bool M_InitStream(EX_ATTACK *const attack)
     return true;
 }
 
-// Fires columns bullets of type in color, aimed by aim at angle: still for
-// 80 frames, then speeding up for 120 by accel.
 static void M_Fire(
     const EX_ATTACK *const attack, const int16_t type, const BULLET_AIM aim,
     const int16_t columns, const float angle, const float accel,
@@ -147,7 +131,6 @@ static bool M_Ticks(const TIMER *const timer, const int32_t every)
     return Timer_HasTicked(timer) && timer->current % every == 0;
 }
 
-// Type 6 fires two bullets along its heading every 20 - rank / 8 frames.
 static void M_FireSwoop(EX_ATTACK *const attack, M_BIRD *const bird)
 {
     const int32_t rank = g_Session->rank.value;
@@ -158,8 +141,6 @@ static void M_FireSwoop(EX_ATTACK *const attack, M_BIRD *const bird)
     }
 }
 
-// Types 7 to 9 fire a turning ring by the sender's shot level every
-// 10 - difficulty frames; type 7 a second too, of type 0, mirrored.
 static void M_FireRing(
     EX_ATTACK *const attack, M_BIRD *const bird, const bool mirrored)
 {
@@ -188,9 +169,6 @@ static void M_FireOneRing(EX_ATTACK *const attack, M_BIRD *const bird)
     M_FireRing(attack, bird, false);
 }
 
-// Types 11 and 12 fire one bullet every 10 frames, of types 0 and 6 in
-// turn, by the sender's base shot level: 11 along the spin, 12 along the
-// heading while the spin turns.
 static void M_FireStream(
     EX_ATTACK *const attack, M_BIRD *const bird, const bool along_spin)
 {
@@ -216,9 +194,6 @@ static void M_FireHeadingStream(EX_ATTACK *const attack, M_BIRD *const bird)
     M_FireStream(attack, bird, false);
 }
 
-// Flies in for 90 frames, waits 20, then crosses the side at its heading
-// at 1.5, firing, until it leaves the side or a clearing area takes it.
-// Type 6 turns its heading as it goes.
 static bool M_UpdateBird(
     EX_ATTACK *const attack, void (*fire)(EX_ATTACK *, M_BIRD *),
     const bool turns)

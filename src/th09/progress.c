@@ -9,22 +9,15 @@
 #define M_PLAY_STATS_SIZE 0x1fc
 #define M_PLAY_STATS_VERSION 3
 #define M_MAX_COUNT 999999
-// The characters open from the start, in matches and in the story.
 #define M_FIRST_OPEN_COUNT 5
-// The difficulties whose clears Progress_GetClears or's together.
 #define M_MAIN_DIFFICULTY_COUNT 4
 
 static PROGRESS m_Progress;
 const PROGRESS *const g_Progress = &m_Progress;
 
-// Hold the wall clock milliseconds that the play and run times measure
-// from. Zero measures from the wall clock's start. The run time is at
-// zero at first, so it counts from the wall clock's start, which comes as
-// the program starts.
 static uint64_t m_PlayStart;
 static uint64_t m_RunStart;
 
-// Returns the milliseconds from start to now, and sets start to now.
 static uint64_t M_Measure(uint64_t *const start, const uint64_t now)
 {
     const uint64_t elapsed = now - *start;
@@ -32,8 +25,6 @@ static uint64_t M_Measure(uint64_t *const start, const uint64_t now)
     return elapsed;
 }
 
-// Adds delta milliseconds to hours, minutes, seconds and milliseconds, the
-// same way for the run time and the played time.
 static void M_AddElapsed(
     uint32_t *const hours, uint32_t *const minutes, uint32_t *const seconds,
     uint32_t *const milliseconds, uint64_t delta)

@@ -60,8 +60,7 @@ typedef struct {
     // Mark where the opponent's enemy is under each play area.
     ANM_VM enemy_markers[2];
 
-    // Hold the outline of each play area. It flashes in color on odd
-    // frames while frames counts down, as a player dies.
+    // Hold the outline of each play area.
     struct {
         uint32_t color;
         int32_t frames;
@@ -118,10 +117,7 @@ extern const GUI *const g_Gui;
 extern const GUI_SIDE *const g_GuiSides;
 
 // Adds the update element (priority 0x16), which runs calc; calc runs
-// Gui_Update and applies its result. Adding loads front.anm, the
-// dialogue (Gui_LoadMsg) and, for P1 playing Lyrica in the story's last
-// round, the story faces, and starts the first round's dialogue. A
-// missing file fails the add.
+// Gui_Update and applies its result. A missing file fails the add.
 RESULT Gui_Register(CHAIN_STATUS (*calc)(void *arg));
 
 // Steps the interface and the dialogue a frame and moves the end of the
@@ -138,13 +134,11 @@ RESULT Gui_RegisterSide(SIDE_ID side);
 void Gui_RemoveSide(SIDE_ID side);
 
 // Starts the round again, as the original's GameManager::ResetRound: the
-// session's round, the interface with the round's dialogue, and every
-// side's stage, player, bullets, effects and enemies, then the shared
-// effects.
+// session's round, the interface and every side's stage, player, bullets,
+// effects and enemies.
 void Gui_ResetRound(void);
 
-// Counts a round won by side and decides the round. Once side has won the
-// match, starts the win and lose signs.
+// Counts a round won by side and decides the round.
 void Gui_CountRoundWin(SIDE_ID side);
 
 // Scores the winner's bonus and adds it to its score, as the dialogue
@@ -159,7 +153,6 @@ void Gui_ShowSong(int32_t song);
 
 // Places side's marker under its play area at the opponent's enemy at
 // pos, fainter as side's player is nearer; hides it off the play area.
-// Makes side's view the camera.
 void Gui_ShowEnemyMarker(SIDE_ID side, VEC3 pos);
 
 // Starts both sides' sign that the round starts.

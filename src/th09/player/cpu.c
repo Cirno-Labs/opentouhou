@@ -12,51 +12,32 @@
 
 #include <string.h>
 
-// Plays a side for the CPU: it moves to the first spot, by its region of
-// the play area, that no threat touches, else towards a drop or the enemy
-// to shoot, and bombs, focuses and charges by its level's timers.
-
 #define M_HISTORY_COUNT 8
 #define M_REGION_COUNT 12
 #define M_ORDER_COUNT 10
 #define M_TIER_COUNT 3
 #define M_SIDESTEP_FRAMES 8
 #define M_LEVEL_COUNT 71
-// The other side's idle combo frames up to which the guard counts, and
-// past which a CPU done dodging dodges again.
 #define M_GUARD_IDLE_FRAMES 360
 #define M_DODGE_IDLE_FRAMES 300
-// The frames between taps of shoot while enemies are out, and otherwise.
 #define M_FIRE_FRAMES 10
 #define M_FIRE_FRAMES_IDLE 30
-// The spirits on the side from which the CPU focuses.
 #define M_FOCUS_SPIRITS 4
 
-// The direction 0 to 8 of PLAYER's move, by bit 0x10 up to 0x80 of the
-// buttons, as M_Delta reads them.
 #define M_UP BUTTONS_MASK_up
 #define M_DOWN BUTTONS_MASK_down
 #define M_LEFT BUTTONS_MASK_left
 #define M_RIGHT BUTTONS_MASK_right
 
-// A level of the CPU, by the session's CPU level. Each timer's seconds are
-// by the lives left: 10 and up, 2 and up, then fewer.
 typedef struct {
-    // How long the CPU bombs or releases its charge when no spot is clear.
-    // In the extra it is invulnerable meanwhile, and the other side shows
-    // the countdown.
     int32_t guard_seconds[3];
-    // How long it dodges, before it only heads for its target.
     int32_t dodge_seconds[3];
     int32_t rank; // the session's CPU rank
 } M_LEVEL;
 
 typedef struct {
     TIMER frames; // the frames played; spaces out the taps of shoot
-    // Set while the gauge has reached release: shoot is held to charge.
     bool charging;
-    // The buttons of the last directions, newest first; steps only moves
-    // on while no sidestep runs.
     uint16_t moves[M_HISTORY_COUNT];
     uint16_t steps[M_HISTORY_COUNT];
     int32_t sidestep; // frames left of a sidestep
@@ -80,15 +61,11 @@ static const uint16_t m_Buttons[9] = {
     M_DOWN | M_RIGHT,
 };
 
-// The two sidesteps of each direction, which the CPU draws between.
 static const int32_t m_Sidesteps[2][9] = {
     { 0, 3, 4, 2, 2, 6, 5, 8, 7 },
     { 0, 4, 3, 1, 1, 7, 8, 5, 6 },
 };
 
-// The directions tried, in order, by region: four columns at x -96, 0 and
-// 96, in three rows above y 192, above 288 and below. Column 1 takes the
-// last direction.
 static const int32_t m_Orders[M_REGION_COUNT][M_ORDER_COUNT] = {
     { 0, 0, 4, 6, 8, 1, 5, 3, 7, 2 }, { 0, 0, 1, 6, 5, 4, 3, 8, 7, 2 },
     { 0, 0, 1, 5, 6, 3, 4, 7, 8, 2 }, { 0, 0, 3, 5, 7, 1, 6, 4, 8, 2 },
@@ -98,8 +75,6 @@ static const int32_t m_Orders[M_REGION_COUNT][M_ORDER_COUNT] = {
     { 0, 0, 3, 4, 2, 7, 8, 7, 8, 2 }, { 0, 0, 3, 7, 7, 2, 8, 4, 8, 2 },
 };
 
-// Levels 0 to 59 are the matches' and the story's by difficulty, 60 holds
-// on for good, and 61 to 70 are the extra's.
 static const M_LEVEL m_Levels[M_LEVEL_COUNT] = {
     { { 0, 0, 0 }, { 0, 5, 10 }, 3 },
     { { 0, 0, 0 }, { 0, 6, 10 }, 3 },
@@ -174,8 +149,6 @@ static const M_LEVEL m_Levels[M_LEVEL_COUNT] = {
     { { 70, 30, 120 }, { 10, 15, 0 }, 0 },
 };
 
-// The boxes tested around each spot, widest first, and how far the circles
-// grow for each; the last box is the hitbox.
 static const VEC3 m_Sizes[M_TIER_COUNT - 1] = {
     { 28.0f, 28.0f, 0.0f },
     { 10.0f, 10.0f, 0.0f },
@@ -192,7 +165,6 @@ static const M_LEVEL *M_GetLevel(const SIDE_ID side)
     return &m_Levels[level];
 }
 
-// Returns the timer's seconds by the player's lives.
 static int32_t M_GetSeconds(const int32_t seconds[3], const int32_t lives)
 {
     if (lives >= 10) {
@@ -206,8 +178,6 @@ static bool M_HasTickedEvery(const TIMER *const timer, const int32_t frames)
     return Timer_HasTicked(timer) && timer->current % frames == 0;
 }
 
-// Returns the move of direction, as the player's own but without its
-// angle.
 static VEC3 M_Delta(
     const PLAYER *const player, const int32_t direction, const bool focused)
 {
@@ -261,7 +231,6 @@ static float M_Clamp(const float value, const float min, const float size)
     return value > size + min ? size + min : value;
 }
 
-// Returns where a move of direction takes side's player, in the play area.
 static VEC3 M_Spot(
     const SIDE_ID side, const int32_t direction, const bool focused)
 {
@@ -274,8 +243,6 @@ static VEC3 M_Spot(
     return spot;
 }
 
-// Returns whether the spot of direction is clear with a size box, the
-// circles grown by margin.
 static bool M_IsClearWith(
     const SIDE_ID side, const int32_t direction, const bool focused,
     const VEC3 size, const float margin)
@@ -292,7 +259,6 @@ static VEC3 M_GetSize(const SIDE_ID side, const int32_t tier)
     return m_Sizes[tier];
 }
 
-// Returns whether the spot of direction is clear with the box of tier.
 static bool M_IsClear(
     const SIDE_ID side, const int32_t direction, const bool focused,
     const int32_t tier)
@@ -320,9 +286,6 @@ static int32_t M_GetRegion(const VEC3 pos)
     return region;
 }
 
-// Counts the guard while the other side's combo has been idle for at most
-// M_GUARD_IDLE_FRAMES, then the dodge. The extra holds the player invulnerable
-// for the guard and shows its countdown on the other side.
 static void M_UpdateTimers(
     M_CPU *const cpu, const SIDE_ID side, const M_LEVEL *const level,
     const bool extra)
@@ -357,9 +320,6 @@ static void M_UpdateTimers(
     }
 }
 
-// Looks for a clear spot: the sidestep's first, then by the region's
-// order with ever smaller boxes, unfocused at last. Returns the tier of
-// the box that was clear, or -1 with direction at the last one tried.
 static int32_t M_FindSpot(
     M_CPU *const cpu, const SIDE_ID side, PLAYER_INPUT *const input,
     int32_t *const direction)
@@ -394,8 +354,6 @@ static int32_t M_FindSpot(
     }
 }
 
-// Sidesteps when the last six moves went one way, if the sidestep is
-// clear with the next smaller box.
 static int32_t M_Sidestep(
     M_CPU *const cpu, const SIDE_ID side, const bool focused,
     const int32_t direction, int32_t tier)
@@ -416,10 +374,6 @@ static int32_t M_Sidestep(
     return sidestep;
 }
 
-// Returns where the CPU heads with nothing to dodge: the drop, else 128
-// below the enemy to shoot, or at y 400 for a boss of level 3 or an item
-// carrier. x is -1000 for nowhere. Moving back and forth mirrors x and
-// draws a new y.
 static VEC3 M_GetTarget(const M_CPU *const cpu, const SIDE_ID side)
 {
     const PLAYER *const player = &g_Players[side];
@@ -447,9 +401,6 @@ static VEC3 M_GetTarget(const M_CPU *const cpu, const SIDE_ID side)
     return target;
 }
 
-// Returns the buttons that head for the target: diagonally across, up
-// while it is above and the player is below y 48, if that spot is clear
-// with the second box, ungrown; else those of direction.
 static uint16_t M_HeadFor(
     const SIDE_ID side, const bool focused, const int32_t direction,
     const VEC3 target)
@@ -498,8 +449,6 @@ static void M_Start(const SIDE_ID side, const float release)
     M_Reset(side);
 }
 
-// Bombs, or releases a ready charge, when no spot is clear, until the
-// guard is over. Returns whether it released, which ends the frame.
 static bool M_Defend(
     M_CPU *const cpu, const SIDE_ID side, PLAYER_INPUT *const input)
 {
@@ -517,8 +466,6 @@ static bool M_Defend(
     return false;
 }
 
-// Releases the charge at the release gauge, drawing the next one from 100
-// to 400; holds shoot to charge meanwhile.
 static void M_Charge(
     M_CPU *const cpu, const SIDE_ID side, PLAYER_INPUT *const input)
 {
@@ -534,8 +481,6 @@ static void M_Charge(
     }
 }
 
-// Taps shoot every 10 frames while enemies are out, else every 30, when
-// the target is a boss of level 3 or an item carrier or no hit area runs.
 static void M_Fire(
     const M_CPU *const cpu, const SIDE_ID side, PLAYER_INPUT *const input)
 {

@@ -234,7 +234,6 @@ static RESULT M_EditName(const bool replay)
             if (replay) {
                 return M_SaveReplay();
             }
-            // SaveScoreDat precedes copying the edited name to LAST_NAME.
             Progress_Save();
             if (m_Entry.rank < HIGH_SCORE_LIST_SIZE) {
                 Progress_SetLastName(m_Entry.name);
@@ -344,8 +343,6 @@ static void M_UpdateOverwrite(void)
 
 static void M_UpdateMatch(void)
 {
-    // Marks the cursor's item before reading the buttons, so a move shows
-    // on the next frame.
     if (m_Entry.state == M_MATCH_MENU) {
         for (int32_t i = 0; i < M_MATCH_SPRITES; i++) {
             ANM_VM *const vm = &m_Entry.match_sprites[i];
@@ -559,8 +556,6 @@ static RESULT M_Begin(const SCENE from)
         Chain_InitElem(&m_MatchDraw, M_DrawMatch, nullptr);
         return Chain_AddDraw(&m_MatchDraw, 0x22);
     }
-    // The title opens this scene in its calc at priority 4. Its own
-    // element, at priority 1, starts running from the next calc.
     return M_Step();
 }
 

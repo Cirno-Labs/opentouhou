@@ -9,8 +9,7 @@
 #include <stdint.h>
 
 // Runs the boss attacks that land on each side: the enemies that the
-// other side's character sends from its ECL, and their banner. Each start
-// holds both sides for a moment (g_Session->match.held).
+// other side's character sends from its ECL, and their banner.
 
 #define SPELL_CARD_NAME_SIZE 0x80
 // The levels and kind sprites of the banner.
@@ -75,11 +74,8 @@ RESULT SpellCard_Register(SIDE_ID side);
 void SpellCard_Remove(SIDE_ID side);
 
 // Starts the boss attack of level on side, sent by the other side's
-// player: names it from that player's shot type, spawns subroutine level
-// of the character ECL and shows the banner with the sender's level,
-// which it then raises. A boss starts nothing while side has one; while
-// the sender has one, it ends that boss. Tints both stages, shows the
-// sender's attack faces and holds both sides until side's frames pass 30.
+// player, as subroutine level of the character ECL. A boss starts nothing
+// while side has one; while the sender has one, it ends that boss.
 void SpellCard_Start(SIDE_ID side, SPELL_CARD_LEVEL level);
 
 // Has the name that waits in side's slot below the boss, or in its boss

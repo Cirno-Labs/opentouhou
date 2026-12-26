@@ -25,14 +25,10 @@
 #define M_IDLE_FRAMES 1500
 #define M_ENTRIES 8
 #define M_FIRST_ENTRY 1
-// The Extra entry is open once the Extra story of this character is.
 #define M_EXTRA_CHARACTER 12
 #define M_LOCKED_COLOR COLOR_ARGB(0x30, 0x90, 0x80, 0x40)
 #define M_LOCKED_MENU_COLOR COLOR_ARGB(0xb0, 0xb0, 0xb0, 0x40)
 
-// Names the original's states that the title runs or returns from. The
-// selects and the options run pushed over the title while it is in their
-// state; M_STATE_LEAVE removes the title.
 typedef enum {
     M_STATE_BOOT,
     M_STATE_TITLE,
@@ -51,7 +47,6 @@ static const M_STATE m_ReturnStates[] = {
     [MENU_RETURN_LEAVE] = M_STATE_LEAVE,
 };
 
-// Names the entries of the title menu.
 typedef enum {
     M_ENTRY_START,
     M_ENTRY_EXTRA_START,
@@ -63,7 +58,6 @@ typedef enum {
     M_ENTRY_QUIT,
 } M_ENTRY;
 
-// Names the steps of the title menu.
 typedef enum {
     M_SUB_ENTER,
     M_SUB_MENU,
@@ -80,8 +74,6 @@ typedef struct {
     int32_t state_frames;
     int32_t input_lockout;
     int32_t idle_frames;
-    // Set after a replay that the replay menu started, to open that menu
-    // again as the title menu shows.
     bool to_replays;
     bool to_score_entry;
     bool to_match_select;
@@ -125,8 +117,6 @@ static CHAIN_STATUS M_Count(M_TITLE *const title)
     return CHAIN_CONTINUE;
 }
 
-// Quits after a file failed to load. The original removes the title and
-// leaves the game in no scene.
 static CHAIN_STATUS M_FailLoad(const RESULT result)
 {
     Result_Log(result, LOG_LEVEL_ERROR);
@@ -138,13 +128,10 @@ static void M_Push(
     M_TITLE *const title, const M_STATE state, const SCENE_EVENT event)
 {
     M_SetState(title, state);
-    // The scene starts from the cursor and sets the return as it pops.
     Menu_SetReturn(MENU_RETURN_NONE, title->cursor);
     Scene_Notify(event);
 }
 
-// Opens the select of the title menu's entry at the cursor: the story,
-// the Extra story or the match select. Each side starts with 10 lives.
 static void M_OpenSelect(M_TITLE *const title)
 {
     Sound_PlayEffect(SOUND_EFFECT_OK);
@@ -154,9 +141,6 @@ static void M_OpenSelect(M_TITLE *const title)
     Session_SetLives(SIDE_P2, 10);
 }
 
-// Starts the next demo, a match on Lunatic, and leaves the title. The
-// replay sets who plays each side. Returns false when the demo's file is
-// missing, which the original finds only as the match loads.
 static bool M_StartDemo(M_TITLE *const title)
 {
     const char *const path = m_DemoPaths[m_DemoIndex];
@@ -238,8 +222,6 @@ static CHAIN_STATUS M_EnterTitle(M_TITLE *const title)
     return CHAIN_AGAIN;
 }
 
-// Runs the title menu's entry at the cursor. Returns CHAIN_AGAIN when the
-// title menu stays and its calc goes on.
 static CHAIN_STATUS M_ConfirmTitleEntry(M_TITLE *const title)
 {
     switch (title->cursor) {
@@ -367,8 +349,6 @@ static CHAIN_STATUS M_UpdateTitle(M_TITLE *const title)
 
 static CHAIN_STATUS M_UpdatePushed(M_TITLE *const title)
 {
-    // A scene that popped in this calc asked for the state that runs from
-    // the next calc, or for leaving in this one.
     if (g_Menu->return_to == MENU_RETURN_NONE) {
         return CHAIN_CONTINUE;
     }
@@ -377,7 +357,6 @@ static CHAIN_STATUS M_UpdatePushed(M_TITLE *const title)
     }
     title->cursor = g_Menu->cursor;
     M_SetState(title, m_ReturnStates[g_Menu->return_to]);
-    // The original's options run the title menu in the calc they leave.
     if (g_Menu->return_to == MENU_RETURN_MENU_NOW) {
         return M_UpdateTitle(title);
     }
@@ -423,16 +402,12 @@ static RESULT M_Init(void)
     return OK;
 }
 
-// Runs the original's InitTitleScene and its loading thread.
 static RESULT M_Begin(const SCENE from)
 {
     M_TITLE *const title = &m_Title;
     memset(title, 0, sizeof(*title));
     Menu_Clear();
     GameTime_Resume();
-    // After a replay or a demo the sides take their first characters
-    // again, and after a replay of the replay menu the title opens that
-    // menu.
     if (g_Session->run.in_replay) {
         Session_SetCharacter(SIDE_P1, CHARACTER_REIMU);
         Session_SetCharacter(SIDE_P2, CHARACTER_MARISA);

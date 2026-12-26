@@ -14,6 +14,5 @@ typedef struct {
     SHOT_HIT hit[SHOT_HIT_COUNT];
 } SHOT_CALLBACKS;
 
-// Fills out with the callbacks of every character. A shot type may name
-// the callbacks of another character than its own.
+// Fills out with the callbacks of every character.
 void Player_GatherShotCallbacks(SHOT_CALLBACKS *out);

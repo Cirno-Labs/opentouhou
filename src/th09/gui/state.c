@@ -48,7 +48,6 @@ const GUI_SIDE *const g_GuiSides = m_Sides;
 
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_SideElems[SIDE_SHARED];
-// The gui index of the song that plays, which the update shows.
 static int32_t m_PlayingSong;
 static bool m_StoryFaces;
 
@@ -72,7 +71,6 @@ static bool M_InStory(void)
     return g_Session->run.mode != SESSION_MODE_MATCH;
 }
 
-// Starts the round's dialogue and clears its end.
 static void M_ResetRound(void)
 {
     const int32_t played = g_Session->match.rounds_played;
@@ -184,11 +182,9 @@ static void M_ResetSide(const SIDE_ID side)
     }
 }
 
-// Starts the next round, in the order of the original's round reset.
 void Gui_ResetRound(void)
 {
     Session_ResetRound();
-    // The popup slots start over at 0 for both sides.
     Ascii_Reset();
     M_ResetRound();
     ExAttack_Reset();
@@ -253,7 +249,6 @@ static void M_StartRoundDialogue(void)
     }
 }
 
-// Returns where the match goes once the dialogue after it ends.
 static GUI_NEXT M_EndMatch(void)
 {
     if (!M_InStory()) {
@@ -338,7 +333,6 @@ void Gui_CountRoundWin(const SIDE_ID side)
     m_Gui.round.next_round = false;
 }
 
-// Returns value times points, or 9999990 once value passes cap.
 static int32_t M_Bonus(
     const int32_t value, const int32_t cap, const int32_t points)
 {
@@ -373,12 +367,10 @@ void Gui_ScoreRoundBonus(void)
         + m_Gui.round.bonus.level_2_attacks + m_Gui.round.bonus.level_3_attacks
         + m_Gui.round.bonus.story_lives;
     if (M_InStory() && side == SIDE_P1) {
-        // progress: open the play record of P2's character.
         if (last_round) {
             M_Start(&m_Gui.round.sprites[4], 0x40);
             Session_StopExtends();
         }
-        // The story played with extra lives scores no bonus.
         if (g_Settings->lives > 0
             && g_Session->run.mode == SESSION_MODE_STORY) {
             M_Start(&m_Gui.round.sprites[5], 0x41);
@@ -414,8 +406,6 @@ void Gui_ShowEnemyMarker(const SIDE_ID side, const VEC3 pos)
     marker->pos = (VEC3) { Playfield_ToScreen(side, pos).x, 472.0f, 0.0f };
 }
 
-// Shows value's digits from the highest on count sprites, from sprite
-// digit.
 static void M_ShowDigits(
     ANM_VM *const vms, const int32_t count, int32_t value, const int32_t digit)
 {

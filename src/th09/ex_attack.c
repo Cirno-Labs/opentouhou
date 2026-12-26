@@ -21,8 +21,6 @@
 #define M_Z 0.06f
 #define M_DISC_STEP 0.2026834f
 
-// Where each type lives: the character, and its index in the character's
-// ex_attacks.
 typedef struct {
     int8_t character;
     int8_t index;
@@ -45,8 +43,6 @@ static const M_OWNER m_Owners[EX_ATTACK_TYPE_COUNT] = {
     { CHARACTER_LUNASA, 0 },
 };
 
-// A side's limit is base + per_difficulty * difficulty, by its character.
-// Lunasa's per_difficulty is the word after the original's table.
 static const int32_t m_LimitBases[CHARACTER_COUNT] = {
     9, 8, 11, 20, 15, 25, 9, 9, 10, 10, 20, 10, 9, 10, 10, 10,
 };
@@ -156,8 +152,6 @@ float ExAttack_DrawVelocity(VEC3 *const velocity, const float speed)
     return angle;
 }
 
-// Sets v to a random length up to 192 at a random angle. The original
-// draws the length first, as it evaluates arguments from the right.
 static void M_DrawTangent(VEC3 *const v)
 {
     const float length = Random_F32InRange(192.0f);
@@ -287,7 +281,6 @@ void ExAttack_DrawDisc(
         };
     }
     vertices[EX_ATTACK_DISC_POINTS] = vertices[1];
-    // Blends as parts of vm after its own sprite.
     ANM_DRAW fan_draw = *draw;
     fan_draw.part = draw->part + 1;
     Anm_DrawFan(vm, vertices, EX_ATTACK_DISC_POINTS + 1, &fan_draw);
@@ -354,7 +347,6 @@ static CHAIN_STATUS M_Draw([[maybe_unused]] void *const arg)
 
 static CHAIN_STATUS M_DrawScreen([[maybe_unused]] void *const arg)
 {
-    // The attacks fly across the screen: they blend, as on the sides.
     ANM_DRAW draw = Anm_GetScreenDraw();
     draw.interpolate = true;
     M_DrawLayer(SIDE_SHARED, &draw);

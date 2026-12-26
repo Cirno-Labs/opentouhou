@@ -65,8 +65,7 @@ enum : int32_t {
     SESSION_STAGE_RANDOM = -2, // the stage of a random open character
 };
 
-// Describes an opponent of the story, or the stage of a match. A list of
-// them ends with a negative round.
+// Describes an opponent of the story, or the stage of a match.
 typedef struct {
     int16_t round; // the story round it plays in; SESSION_MATCH_ROUND
     int16_t stage;
@@ -119,8 +118,7 @@ typedef struct {
         // start of the next calc. It holds the match.
         bool out_of_lives;
         bool paused;
-        // A match is loaded and has not ended. Only the gameplay scene
-        // writes it.
+        // A match is loaded and has not ended.
         bool playing;
         // The game was continued: since its first stage loaded, and since
         // the stage being played loaded.
@@ -215,21 +213,15 @@ void Session_SetCpuRank(int32_t rank);
 // Sets the story round; a new game starts at 0.
 void Session_SetRound(int32_t round);
 
-// Starts a stage: clears the round's holds and counters, sets the rank's
-// tier to 2, empties its item gauge and clock and needs 2 wins in a match,
-// else 1. A game that keeps its resources moves the story on a round; one
-// that loads them, and every replay, forgets the opponents met.
+// Starts a stage, which takes 2 wins in a match and 1 in the story.
 void Session_StartStage(bool loads);
 
 // Starts a new game's counters: zeroes both sides' stats and gives P1 the
 // story's lives, extra_lives + 2, or none outside the story.
 void Session_StartGame(int32_t extra_lives);
 
-// Picks the stage and P2's character. In the story it draws an opponent
-// of the round from P1's character's list by weight, one not met yet, and
-// counts it met; in a match the stage of the choice, drawing a side for
-// SESSION_STAGE_EITHER and an open character for SESSION_STAGE_RANDOM.
-// Sets the CPU levels for the round.
+// Picks the stage and P2's character: in the story an opponent of the
+// round not met yet, in a match the stage of the choice.
 void Session_PickOpponent(void);
 
 // Zeroes P2's stats, as each story stage does after its pick.

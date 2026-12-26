@@ -20,8 +20,6 @@ static void M_SetTurns(ENEMY *const enemy, const int16_t turns[6])
     enemy->flags.facing = ENEMY_FACING_UNSET;
 }
 
-// Starts script word 1 on sprite word 0 of the vms, or frees the sprite
-// for a negative script, with the ANM that use_character_anm selects.
 static void M_StartSpriteScript(
     ENEMY *const enemy, const ECL_INSTR *const instr)
 {
@@ -49,7 +47,6 @@ ECL_STEP EnemyEcl_StartScript(
     return ECL_STEP_NEXT;
 }
 
-// Sets the turning scripts to the six from word 0.
 ECL_STEP EnemyEcl_SetTurnsFrom(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -77,8 +74,6 @@ ECL_STEP EnemyEcl_SetTurns(
     return ECL_STEP_NEXT;
 }
 
-// Starts a sprite script with the ANM the enemy used so far for opcode
-// 57, and with the character's for opcode 61; both then keep their ANM.
 ECL_STEP EnemyEcl_StartSpriteScript(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -107,7 +102,6 @@ ECL_STEP EnemyEcl_InterruptScript(
     return ECL_STEP_NEXT;
 }
 
-// Interrupts sprite word 0 with word 1, neither of them a variable.
 ECL_STEP EnemyEcl_InterruptSpriteScript(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -139,7 +133,6 @@ ECL_STEP EnemyEcl_SetDrawList(
     return ECL_STEP_NEXT;
 }
 
-// Sets the trail from words 0 to 3, word 0 never a variable.
 ECL_STEP EnemyEcl_SetTrail(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -150,8 +143,6 @@ ECL_STEP EnemyEcl_SetTrail(
     return ECL_STEP_NEXT;
 }
 
-// Counts one more orbit effect, which th09 never starts, widening to the
-// radius of word 4, never a variable.
 ECL_STEP EnemyEcl_AddOrbit(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -161,10 +152,6 @@ ECL_STEP EnemyEcl_AddOrbit(
     return ECL_STEP_NEXT;
 }
 
-// Spawns from a living enemy with subroutine word 0 of the character's
-// file, never a variable, at words 1 to 3 (from pos for opcode 94) and the
-// life, item and score of words 4 to 6, with the variables of the running
-// context.
 ECL_STEP EnemyEcl_Spawn(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -195,7 +182,6 @@ ECL_STEP EnemyEcl_ClearEnemies(
     return ECL_STEP_NEXT;
 }
 
-// Reads a value that nothing reads, as opcode 163 does.
 ECL_STEP EnemyEcl_HoldTimeline(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -210,12 +196,9 @@ ECL_STEP EnemyEcl_ReadUnused(
     return ECL_STEP_NEXT;
 }
 
-// Spawns count effects of type in the color that word 2 names, read as a
-// variable without its mask bit.
 ECL_STEP EnemyEcl_SpawnEffect(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    // The arguments evaluate in the order of the decompilation.
     const int32_t type = EnemyEcl_GetIntArg(enemy, instr, 0);
     const int32_t count = EnemyEcl_GetIntArg(enemy, instr, 1);
     const int32_t color = *EnemyEcl_GetIntVar(enemy, instr, 2);
@@ -228,7 +211,6 @@ ECL_STEP EnemyEcl_SpawnEffect(
 ECL_STEP EnemyEcl_SpawnMovingEffect(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    // The arguments evaluate in the order of the decompilation.
     const VEC3 velocity = {
         EnemyEcl_GetFloatArg(enemy, instr, 3),
         EnemyEcl_GetFloatArg(enemy, instr, 4),
@@ -273,7 +255,6 @@ ECL_STEP EnemyEcl_SetStageLabel(
     return ECL_STEP_NEXT;
 }
 
-// Adds 1800 to a count of the session that nothing reads.
 ECL_STEP EnemyEcl_AddUnusedTime(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {

@@ -21,7 +21,6 @@
 #define M_DRAW_PRIORITY 0
 #define M_OPEN_FRAMES 8
 #define M_MOVE_FRAMES 10
-// The title menu's entry that the menu goes back to.
 #define M_REPLAY_ENTRY 3
 #define M_LIT_COLOR COLOR_WHITE
 #define M_DIM_COLOR COLOR_ARGB(0xff, 0x80, 0x80, 0x80)
@@ -39,15 +38,12 @@ typedef enum {
 typedef struct {
     M_SUB_STATE sub_state;
     int32_t input_lockout;
-    // The replay or the round at the cursor, and the replay whose rounds
-    // M_SUB_ROUNDS lists.
     int32_t cursor;
     int32_t chosen;
 } M_REPLAYS;
 
 static M_REPLAYS m_Replays;
 
-// Returns the replay at index of the list: the slots, then the user files.
 static const SAVED_REPLAY *M_GetReplay(const int32_t index)
 {
     if (index < SAVED_REPLAY_SLOT_COUNT) {
@@ -56,8 +52,7 @@ static const SAVED_REPLAY *M_GetReplay(const int32_t index)
     return Saves_GetUserReplay(index - SAVED_REPLAY_SLOT_COUNT);
 }
 
-// Returns entry index of the count strings from first, or "" past them,
-// where the original reads past its table.
+// Past the table, where the original reads on, this returns "".
 static const char *M_GetName(
     const STRING first, const int32_t count, const int32_t index)
 {
@@ -67,7 +62,6 @@ static const char *M_GetName(
     return g_Strings[first + index];
 }
 
-// Pops itself and the title after a file failed to load, which quits.
 static CHAIN_STATUS M_FailLoad(const RESULT result)
 {
     Result_Log(result, LOG_LEVEL_ERROR);
@@ -89,8 +83,6 @@ static void M_MoveCursor(M_REPLAYS *const replays, const int32_t step)
     }
 }
 
-// Moves the cursor by one with up and down, and by a column with left and
-// right, each on its own, as the original's.
 static void M_MoveListCursor(M_REPLAYS *const replays)
 {
     const int32_t column = SAVED_REPLAY_SLOT_COUNT;
@@ -108,7 +100,6 @@ static void M_MoveListCursor(M_REPLAYS *const replays)
     }
 }
 
-// Lists the rounds of the replay at the cursor, from its first.
 static void M_ChooseReplay(M_REPLAYS *const replays)
 {
     const SAVED_REPLAY *const replay = M_GetReplay(replays->cursor);
@@ -142,7 +133,6 @@ static CHAIN_STATUS M_UpdateList(M_REPLAYS *const replays)
     return CHAIN_AGAIN;
 }
 
-// By the replay's kind of match: whether the CPU plays P1 and P2.
 static const bool m_MatchCpus[SESSION_MATCH_COUNT][2] = {
     [SESSION_MATCH_HUMAN_VS_HUMAN] = { false, false },
     [SESSION_MATCH_HUMAN_VS_COM] = { false, true },
@@ -151,10 +141,6 @@ static const bool m_MatchCpus[SESSION_MATCH_COUNT][2] = {
     [SESSION_MATCH_NETPLAY] = { false, false },
 };
 
-// Plays round cursor of the chosen replay in its mode, with the sides
-// played as its kind of match says, and leaves the menu with the title.
-// The round's streams then set the rest. A kind past the known ones
-// leaves who plays each side as it was, as in the original.
 static void M_PlayRound(const M_REPLAYS *const replays)
 {
     const SAVED_REPLAY *const replay = M_GetReplay(replays->chosen);
@@ -181,7 +167,6 @@ static void M_PlayRound(const M_REPLAYS *const replays)
     Scene_Notify(SCENE_EVENT_DONE);
 }
 
-// Moves the cursor among the rounds present, wrapping.
 static void M_UpdateRounds(M_REPLAYS *const replays)
 {
     const REPLAY_SUMMARY *const summary =
@@ -220,8 +205,6 @@ static CHAIN_STATUS M_Update(void)
             Menu_Interrupt(22);
             replays->cursor = 0;
             Menu_HideHelp();
-            // The original reads the replay directory here; the list
-            // shows the scan once it arrives after this tick.
             Saves_RequestReplayScan();
         }
         if (replays->input_lockout >= M_OPEN_FRAMES) {
@@ -243,8 +226,6 @@ static CHAIN_STATUS M_Update(void)
     return CHAIN_CONTINUE;
 }
 
-// Adds the line of replay index at pos: its slot or the four characters of
-// its file's name, its name and its date.
 static void M_AddReplayLine(const VEC3 pos, const int32_t index)
 {
     const SAVED_REPLAY *const replay = M_GetReplay(index);
@@ -279,8 +260,6 @@ static void M_DrawList(const M_REPLAYS *const replays)
     }
 }
 
-// Adds the mode of summary centred on the screen at y, with its
-// difficulty, or its kind of match and difficulty.
 static void M_AddMode(const REPLAY_SUMMARY *const summary, const float y)
 {
     const char *const difficulty = M_GetName(
@@ -312,8 +291,6 @@ static void M_AddMode(const REPLAY_SUMMARY *const summary, const float y)
     Ascii_AddString(pos, text);
 }
 
-// Draws the chosen replay's line moving up over ten calcs, its mode and
-// the characters of its rounds.
 static void M_DrawRounds(const M_REPLAYS *const replays)
 {
     const int32_t slot = replays->chosen;

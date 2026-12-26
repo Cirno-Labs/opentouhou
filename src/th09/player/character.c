@@ -30,7 +30,6 @@
 #define M_DRAW2_PRIORITY 0xe
 #define M_SPARE PLAYER_AREA_COUNT
 #define M_ENTRY_FRAMES 30
-// The etama.anm script of the drop of kind 0; the others follow.
 #define M_DROP_SCRIPT (EFFECT_FIRST_SCRIPT + 0x46)
 #define M_DEATH_FRAMES 60
 #define M_FOCUS_EFFECT 7
@@ -38,8 +37,6 @@
 #define M_RESERVED_FOCUS_CHARACTER 2
 #define M_LEVEL_MAX 16
 
-// The original's per-character tables at 0x4a19d0 to 0x4a1bd0, one
-// entry per file in characters/.
 const PLAYER_CHARACTER *const g_PlayerCharacters[16] = {
     [CHARACTER_REIMU] = &g_PlayerCharacterReimu,
     [CHARACTER_MARISA] = &g_PlayerCharacterMarisa,
@@ -59,8 +56,6 @@ const PLAYER_CHARACTER *const g_PlayerCharacters[16] = {
     [CHARACTER_LUNASA] = &g_PlayerCharacterLunasa,
 };
 
-// The speed of the bullets that attacks and drops send, by difficulty: so
-// much per rank, plus a base.
 static const float m_AttackSpeeds[DIFFICULTY_COUNT][2] = {
     { 0.04f, 0.9f }, { 0.05f, 1.1f }, { 0.08f, 1.3f },
     { 0.11f, 1.3f }, { 0.04f, 1.6f },
@@ -101,14 +96,11 @@ static int32_t M_Frames(const TIMER *const timer)
     return timer->current;
 }
 
-// Hit areas
-
 static void M_ResetArea(PLAYER_AREA *const area)
 {
     *area = (PLAYER_AREA) { .damage_interval = 1 };
 }
 
-// Takes the last free area, or the spare when one is left.
 static PLAYER_AREA *M_AllocArea(
     PLAYER *const player, const VEC3 pos, const int32_t frames_left,
     const int32_t delay)
@@ -156,7 +148,6 @@ PLAYER_AREA *Player_AddAreaCircle(
     return area;
 }
 
-// Returns whether the area ends this frame.
 static bool M_StepArea(PLAYER_AREA *const area)
 {
     if (area->delay > 0) {
@@ -170,9 +161,6 @@ static bool M_StepArea(PLAYER_AREA *const area)
     return area->frames_left <= 0;
 }
 
-// Runs the areas in use, freeing those that end. The spare runs too and
-// ends the list while it is active, except while it waits: then the end
-// of the list stays as it was.
 static void M_UpdateAreas(PLAYER *const player)
 {
     int32_t i = 0;
@@ -185,7 +173,6 @@ static void M_UpdateAreas(PLAYER *const player)
         area->active = false;
         player->areas.free[player->areas.free_count] = area;
         player->areas.free_count++;
-        // The list ends with nullptr, which moves up too.
         for (int32_t j = i; player->areas.active[j] != nullptr; j++) {
             player->areas.active[j] = player->areas.active[j + 1];
         }
@@ -207,9 +194,6 @@ static void M_UpdateAreas(PLAYER *const player)
     }
 }
 
-// Turns in by +angle into out, as Rotate2D (0x42af40): Angle_Rotate2D by
-// -angle up to rounding. cos stays unrounded into its multiplies and sin
-// is rounded first. out may be in: the new y then uses the new x.
 static void M_Turn2D(VEC3 *const out, const VEC3 *const in, const float angle)
 {
     const float s = X87_Sin(angle);
@@ -243,8 +227,6 @@ static bool M_AreaTouches(const PLAYER_AREA *const area, const VEC3 pos)
     return !(min_x > pos.x || max_x < pos.x || min_y > pos.y || max_y < pos.y);
 }
 
-// Returns pos in the camera's play area on the screen, moved by up to
-// scatter each way.
 static VEC3 M_ScatterOnScreen(const VEC3 pos, const float scatter)
 {
     VEC3 at = Playfield_ToScreen(g_Playfield->camera, pos);
@@ -254,8 +236,6 @@ static VEC3 M_ScatterOnScreen(const VEC3 pos, const float scatter)
     return at;
 }
 
-// Returns a random point of the top 128 rows of a play area, where sent
-// effects go.
 static VEC3 M_RandomTarget(void)
 {
     VEC3 target = {};
@@ -264,7 +244,6 @@ static VEC3 M_RandomTarget(void)
     return target;
 }
 
-// Sends a cleared bullet with look to the other side and counts it.
 static void M_SendBullet(
     PLAYER *const player, const SIDE_ID side, const VEC3 pos,
     const PLAYER_BULLET_LOOK *const look)
@@ -289,8 +268,6 @@ static void M_SendBullet(
     Session_AddScore(side, 50);
 }
 
-// CheckHitAreas differs from the original's by 32 bytes in the decomp, all
-// layout: the asm takes the same branches in the same order.
 PLAYER_CONTACT Player_CheckHitAreas(
     const SIDE_ID side, const VEC3 pos, const PLAYER_BULLET_LOOK *const look)
 {
@@ -339,8 +316,6 @@ PLAYER_CONTACT Player_CheckGraze(
     return PLAYER_CONTACT_BOX;
 }
 
-// Gauge
-
 void Player_AddGauge(const SIDE_ID side, const float amount)
 {
     PLAYER *const player = M_Get(side);
@@ -368,7 +343,6 @@ void Player_SubGauge(const SIDE_ID side, const float amount)
     }
 }
 
-// Clears around the player for frames, with the boss attack of level.
 static void M_StartClearCircle(PLAYER *const player, const int32_t level)
 {
     static const int32_t frames[3] = { 0x30, 0x40, 0x80 };
@@ -386,9 +360,6 @@ static void M_StartClearCircle(PLAYER *const player, const int32_t level)
         side, (EFFECT_TYPE)(13 + level), player->pos, 1, COLOR_WHITE);
 }
 
-// Starts the boss attack of level on the other side and clears around the
-// player.
-// Returns whether a boss of level 3 runs on the side other than side.
 static bool M_OtherHasBoss(const SIDE_ID side)
 {
     const SIDE_ID other = side == SIDE_P1 ? SIDE_P2 : SIDE_P1;
@@ -403,8 +374,6 @@ static void M_StartBossAttack(PLAYER *const player, const int32_t level)
     M_StartClearCircle(player, level);
 }
 
-// Combo
-
 static uint32_t M_ComboColor(const int32_t value)
 {
     if (value >= 300000) {
@@ -416,8 +385,6 @@ static uint32_t M_ComboColor(const int32_t value)
     return COLOR_WHITE;
 }
 
-// Sends a spirit of level 1 from pos to the other side, while it has
-// fewer than 25.
 static void M_SendSpirit(const SIDE_ID side, const VEC3 pos, const int32_t rank)
 {
     const SIDE_ID other = side == SIDE_P1 ? SIDE_P2 : SIDE_P1;
@@ -433,9 +400,6 @@ static void M_SendSpirit(const SIDE_ID side, const VEC3 pos, const int32_t rank)
         Random_F32InRange(0.5f) * 0.016666668f + (float)rank * 0.0016666667f;
 }
 
-// Starts boss attacks on the other side as the combo's value passes
-// 500000: level 3, and the boss too while none runs there; 300000: the
-// boss while none runs there; 100000: the boss.
 static void M_SendComboAttacks(
     const SIDE_ID side, const int32_t before, const int32_t value)
 {
@@ -495,8 +459,6 @@ void Player_AddCombo(
         if (player->character->combo != nullptr) {
             player->character->combo(side, pos, combo);
         }
-        // Each threshold passed sends a spirit or a bullet to the other
-        // side.
         const int32_t rank = g_Session->rank.value;
         while (combo->spirit_points >= 60 - rank * 3 / 2) {
             M_SendSpirit(side, pos, rank);
@@ -564,8 +526,6 @@ static void M_UpdateCombo(const SIDE_ID side, PLAYER_COMBO *const combo)
     }
 }
 
-// Drops
-
 void Player_AddDrop(const SIDE_ID side, const int32_t kind, const VEC3 pos)
 {
     if (g_Gui->round.state != GUI_ROUND_PLAYING) {
@@ -620,8 +580,6 @@ void Player_SetInvulnerable(const SIDE_ID side, const int32_t frames)
     player->state.value = PLAYER_INVULNERABLE;
 }
 
-// Sends rank + 10 + difficulty * 2 bullets to the other side from around
-// the player, each 2 frames after the one before.
 static void M_SendDropBullets(const PLAYER *const player, const SIDE_ID side)
 {
     const int32_t difficulty = g_Session->run.difficulty;
@@ -694,8 +652,6 @@ static void M_UpdateDrops(PLAYER *const player, const SIDE_ID side)
         player->drop_y = 400.0f - (400.0f - drop->pos.y) * 0.5f;
     }
 }
-
-// Tests
 
 float Player_GetAngleFrom(const SIDE_ID side, const VEC3 pos)
 {
@@ -787,8 +743,6 @@ PLAYER_CONTACT Player_CheckLaserHit(
     return PLAYER_CONTACT_GRAZE;
 }
 
-// Shots
-
 void Player_FireShot(
     const SIDE_ID side, PLAYER_BULLET *const bullet, const SHOT *const shot)
 {
@@ -814,8 +768,6 @@ void Player_FireShot(
     bullet->hit_blue = false;
 }
 
-// Fires the shots of table on frame into the free bullets: each bullet
-// takes the first shot from the last one tried that fires.
 static void M_FireShots(
     PLAYER *const player, const int32_t frame, const int32_t table)
 {
@@ -885,8 +837,6 @@ static void M_UpdateBullets(PLAYER *const player, const SIDE_ID side)
     }
 }
 
-// The bullets that hit stop and turn to their hit script; an exploding one
-// starts a damage circle at the first bullet, as the original does.
 static int32_t M_BulletDamage(
     PLAYER *const player, const SIDE_ID side, const VEC3 pos,
     const VEC3 enemy_min, const VEC3 enemy_max)
@@ -998,14 +948,12 @@ int32_t Player_CalcDamage(
     return damage;
 }
 
-// Starts a boss attack by the charge, which releases with 100 or more.
 static void M_ReleaseCharge(PLAYER *const player, const SIDE_ID side)
 {
     if (player->shots.charge >= 100.0f) {
         player->shots.charging = true;
         Timer_Set(&player->shots.charge_shot, 0);
         Timer_Set(&player->state.release_guard, 8);
-        // The top level needs no boss of level 3 on the other side.
         if (player->shots.charge >= 400.0f && !M_OtherHasBoss(side)) {
             M_StartBossAttack(player, 2);
             Player_SubGauge(side, 300.0f);
@@ -1025,7 +973,6 @@ static void M_ReleaseCharge(PLAYER *const player, const SIDE_ID side)
     }
 }
 
-// Raises the charge while it is held. Returns whether it releases.
 static bool M_HoldCharge(PLAYER *const player, const SIDE_ID side)
 {
     const float speed = GameTime_GetSpeed();
@@ -1054,7 +1001,6 @@ static bool M_HoldCharge(PLAYER *const player, const SIDE_ID side)
     return false;
 }
 
-// Starts the shot table as shoot is pressed, after a cooldown of 3.
 static void M_PressShoot(PLAYER *const player)
 {
     TIMER *const shot = &player->shots.shot;
@@ -1099,10 +1045,6 @@ static void M_RunShotTables(PLAYER *const player)
     }
 }
 
-// UpdateShotInput differs from the original's by 13 bytes in the decomp,
-// all layout: the asm takes the same branches in the same order. With the
-// charge setting, shoot fires and focus charges; else holding shoot
-// charges.
 static void M_UpdateShotInput(PLAYER *const player, const SIDE_ID side)
 {
     const PLAYER_INPUT *const input = &player->input;
@@ -1127,9 +1069,6 @@ static void M_UpdateShotInput(PLAYER *const player, const SIDE_ID side)
     M_RunShotTables(player);
 }
 
-// Movement
-
-// Returns the direction and the move angle of held.
 static int32_t M_Direction(const uint16_t held)
 {
     const uint16_t up = BUTTONS_MASK_up;
@@ -1160,7 +1099,6 @@ static int32_t M_Direction(const uint16_t held)
     return held & right ? 4 : 0;
 }
 
-// Sets the move of direction at speed and diagonal, and its angle.
 static VEC2 M_Delta(
     PLAYER *const player, const int32_t direction, const float speed,
     const float diagonal)
@@ -1338,8 +1276,6 @@ static void M_Move(PLAYER *const player, const SIDE_ID side)
     }
 }
 
-// States
-
 void Player_SetState(const SIDE_ID side, const PLAYER_STATE state)
 {
     M_Get(side)->state.value = state;
@@ -1386,8 +1322,6 @@ void Player_EndCombo(const SIDE_ID side)
     M_EndCombo(side, &M_Get(side)->combo);
 }
 
-// Spends a gauge of 200 or more on the boss attack that it holds. At 400,
-// a boss of level 3 on the other side starts level 1 and keeps 100.
 static void M_SpendGauge(PLAYER *const player, const SIDE_ID side)
 {
     const float gauge = player->shots.gauge;
@@ -1412,11 +1346,9 @@ void Player_Die(const SIDE_ID side)
     }
     PLAYER *const player = M_Get(side);
     Sound_PlayEffectAt(SOUND_EFFECT_PLAYER_DEATH, player->pos.x);
-    // The rank's tier, plus the CPU level's rank for a CPU side.
     const int32_t loss = g_Session->rank.tier
         + (g_Session->run.cpu[side] ? g_Session->rank.cpu : 0);
     if (player->state.lives <= 1) {
-        // Tewi spends a gauge of 200 or more in place of losing.
         const bool tewi = g_Session->run.characters[side] == CHARACTER_TEWI;
         if (tewi && player->shots.gauge >= 200.0f) {
             M_SpendGauge(player, side);
@@ -1445,14 +1377,10 @@ void Player_Die(const SIDE_ID side)
     player->strategy->reset(side);
 }
 
-// Blows the player along its last move, slowing for 60 frames and fading,
-// then gives the gauge back by the lives and clears around the player.
 static void M_UpdateDying(PLAYER *const player, const SIDE_ID side)
 {
     const float frames = Timer_GetFloat(&player->state.timer);
     if (frames < (float)M_DEATH_FRAMES) {
-        // As D3DX's vector operators: scaled by the frames left, then by
-        // 1 / 20, which the division multiplies with.
         const VEC3 scaled =
             Vec3_Scale(player->move.delta, (float)M_DEATH_FRAMES - frames);
         player->pos = Vec3_Add(player->pos, Vec3_Scale(scaled, 1.0f / 20.0f));
@@ -1472,7 +1400,6 @@ static void M_UpdateDying(PLAYER *const player, const SIDE_ID side)
         side, PLAYER_AREA_SPELL, player->pos, 16.0f, 20.0f, 10, 8, 0);
 }
 
-// Brings the player in from below over 30 frames, stretched and fading in.
 static void M_UpdateRespawning(PLAYER *const player, const SIDE_ID side)
 {
     player->state.respawn_guard = 60;
@@ -1540,7 +1467,6 @@ static void M_UpdateInvulnerable(PLAYER *const player)
     }
 }
 
-// A press of bomb starts the boss attack that the gauge holds, using it.
 static void M_UpdateSpellInput(PLAYER *const player, const SIDE_ID side)
 {
     if (g_Gui->round.state != GUI_ROUND_PLAYING
@@ -1550,8 +1476,6 @@ static void M_UpdateSpellInput(PLAYER *const player, const SIDE_ID side)
     }
     M_SpendGauge(player, side);
 }
-
-// Threats
 
 static PLAYER_THREAT *M_NextThreat(PLAYER *const player)
 {
@@ -1645,7 +1569,6 @@ bool Player_CheckThreatsAt(
     return touched;
 }
 
-// Kills the player on the first threat that touches its hitbox.
 static void M_TestThreats(PLAYER *const player, const SIDE_ID side)
 {
     if (player->state.value != PLAYER_ALIVE
@@ -1672,8 +1595,6 @@ static CHAIN_STATUS M_Update(void *const arg)
     const M_ELEMS *const elems = arg;
     const SIDE_ID side = elems->side;
     PLAYER *const player = &m_Players[side];
-    // pause: nothing runs while the match holds. characters: a frozen
-    // side runs on for Sakuya.
     if (Session_IsHeld()) {
         return CHAIN_CONTINUE;
     }
@@ -1765,9 +1686,6 @@ static void M_DrawBullets(
     }
 }
 
-// Draws side's flying shots, the player and its drops. A player out of
-// lives draws only its shots once the round's end shows, and the continue
-// menu hides every player while it holds the match.
 static CHAIN_STATUS M_Draw(void *const arg)
 {
     const M_ELEMS *const elems = arg;
@@ -1860,8 +1778,6 @@ void Player_Reset(const SIDE_ID side)
     memset(player->drops, 0, sizeof(player->drops));
 }
 
-// Loads the sprites and the shot type of side's character, takes the shot
-// type's boxes and the character's values, and resets.
 static RESULT M_Added(void *const arg)
 {
     M_ELEMS *const elems = arg;

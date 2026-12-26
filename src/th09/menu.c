@@ -13,7 +13,6 @@
 
 #include <string.h>
 
-// text.anm's scripts, numbered from 0x700.
 #define M_HELP_SCRIPT 0x705
 
 static MENU m_Menu;
@@ -72,8 +71,6 @@ void Menu_StepSprites(void)
     }
 }
 
-// Steps cursor by step through count entries, from the last to the first
-// and back.
 static int32_t M_Step(
     int32_t *const cursor, const int32_t count, const int32_t step)
 {
@@ -209,8 +206,6 @@ void Menu_PlayMusic(const int32_t id)
         return;
     }
     Sound_PlayMusic(piece->path);
-    // The music room learns the song, unless the music is off or a
-    // replay or the demo plays it.
     const bool watched = g_Session->run.in_replay || g_Session->run.in_demo;
     if (g_Settings->music != SETTINGS_MUSIC_OFF && !watched) {
         Progress_MarkBgmHeard(piece->heard);

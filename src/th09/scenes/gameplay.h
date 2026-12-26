@@ -16,14 +16,8 @@ typedef struct {
 
 extern const GAMEPLAY *const g_Gameplay;
 
-// Runs the match at calc priority 2. Its begin loads the stage in
-// sequence, with the random draws of the original's loading thread in
-// their order: a new game unless it came from the next stage or a retry,
-// the opponent, the interface, then per side the stage, the player, the
-// bullets, the effects, the enemies, the spell card and the side's
-// interface, then the shared effects and the extra attacks, and the rank.
-// A module that fails to load removes the match's modules again and fails
-// the begin.
+// Runs the match at calc priority 2. A module that fails to load removes
+// the match's modules again and fails the begin.
 extern const SCENE_STRATEGY g_SceneGameplay;
 
 // Clears what a match keeps, once as the program starts.

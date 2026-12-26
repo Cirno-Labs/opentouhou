@@ -21,14 +21,11 @@ extern const PROGRESS *const g_Progress;
 void Progress_Reset(void);
 
 // Loads the high scores, the last name and the play statistics of
-// score.dat, as the game does when it starts. Play statistics that the
-// file lacks start with the first piece of music heard and the first five
-// characters open in matches and in the story.
+// score.dat, as the game does when it starts.
 void Progress_Load(void);
 
 // Saves score.dat from the progress, after adding the run time as
-// Progress_AddRunTime does. Draws the order of the chunks, the file's key
-// and its random byte from the gameplay RNG.
+// Progress_AddRunTime does.
 void Progress_Save(void);
 
 // Inserts entry into the high score list of its character and difficulty

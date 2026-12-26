@@ -6,16 +6,10 @@
 #include "stg/random.h"
 #include "stg/timer.h"
 
-// Reimu's part of the player (pl00): orbs that home in on the orb target,
-// the focus circle, and extra attacks that fall bouncing off the sides.
-
 #define M_HOMING_FROM 40
 #define M_NO_TARGET -900.0f
 #define M_MAX_SPEED 10.0f
 
-// From frame 40 on, on the frames its timer ticks, steers a flying orb to
-// the orb target by up to a quarter of its speed, at 1 to 10, or speeds it
-// up by a third up to 10 without a target. Turns it to its velocity.
 static bool M_UpdateOrb(const SIDE_ID side, PLAYER_BULLET *const bullet)
 {
     const VEC3 target = g_Players[side].orb_target;
@@ -60,7 +54,6 @@ typedef struct {
     EX_ATTACK_FLIGHT flight;
 } M_DROP;
 
-// Type 0, from the combo: lands at random on the top of the other side.
 static bool M_InitDrop(EX_ATTACK *const attack)
 {
     M_DROP *const drop = ExAttack_Alloc(attack, 1, sizeof(*drop));
@@ -75,9 +68,6 @@ static bool M_InitDrop(EX_ATTACK *const attack)
     return true;
 }
 
-// Type 1, from an enemy: lands near where it starts after 90 frames. The
-// original takes the landing's y from the x too, and places both ends in
-// the camera's play area.
 static bool M_InitNearDrop(EX_ATTACK *const attack)
 {
     M_DROP *const drop = ExAttack_Alloc(attack, 1, sizeof(*drop));
@@ -96,8 +86,6 @@ static bool M_InitNearDrop(EX_ATTACK *const attack)
     return true;
 }
 
-// Flies in for 90 frames, waits 20, then falls bouncing off the sides as a
-// circle of 18 until it leaves the bottom or a clearing area takes it.
 static bool M_UpdateDrop(EX_ATTACK *const attack)
 {
     M_DROP *const drop = attack->data;

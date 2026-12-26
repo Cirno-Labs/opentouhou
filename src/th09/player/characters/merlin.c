@@ -6,11 +6,6 @@
 #include "core/math/common.h"
 #include "stg/random.h"
 
-// Merlin's part of the player (pl14): a focus band that reaches across the
-// play area, a combo that spends less than it needs, and an extra attack
-// that fires curving bullets.
-
-// Returns whether pos is within the focus effect's radius up or down.
 static bool M_IsNear(const SIDE_ID side, const VEC3 pos)
 {
     const PLAYER *const player = &g_Players[side];
@@ -25,7 +20,6 @@ typedef struct {
     EX_ATTACK_FLIGHT flight;
 } M_HORN;
 
-// Type 25: lands at random on the top of the other side.
 static bool M_InitHorn(EX_ATTACK *const attack)
 {
     M_HORN *const horn = ExAttack_Alloc(attack, 1, sizeof(*horn));
@@ -40,8 +34,6 @@ static bool M_InitHorn(EX_ATTACK *const attack)
     return true;
 }
 
-// Flies in for 90 frames, waits 20, then fires a bullet down that curves a
-// little every 3 frames until it has been there 60 frames.
 static bool M_UpdateHorn(EX_ATTACK *const attack)
 {
     M_HORN *const horn = attack->data;

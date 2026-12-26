@@ -34,7 +34,6 @@
 #define M_RANDOM_FIRST 210
 #define M_RANDOM_COUNT 10
 #define M_FACE_COUNT 4
-// Story faces' scripts and sprites, for P1 playing Lyrica in the last round.
 #define M_STORY_FACE_SPRITE 0x680
 #define M_STORY_FACE_SECOND_SPRITE 6
 #define M_FACE_SECOND_SPRITE 9
@@ -75,8 +74,6 @@ static const uint32_t m_TextColors[M_FACE_COUNT] = {
     0x00d8ffff,
 };
 
-// By CHARACTER: the first sprite and the first script of the faces in the
-// character's ANM.
 static const int32_t m_FaceSprites[CHARACTER_COUNT] = {
     42, 42, 45, 45, 38, 41, 41, 43, 40, 42, 40, 40, 41, 44, 34, 41,
 };
@@ -85,14 +82,10 @@ static const int32_t m_FaceScripts[CHARACTER_COUNT] = {
     15, 15, 24, 15, 15, 15, 14, 17, 20, 20, 18, 17, 17, 19, 14, 14,
 };
 
-// Steps the portraits in this order, the first sprites of two faces
-// before their second ones.
 static const int32_t m_StepOrder[GUI_MSG_PORTRAIT_COUNT] = {
     0, 2, 1, 3, 4, 6, 5, 7,
 };
 
-// Decodes the text at args: each byte is stored xor a key that starts at
-// 0x77 and grows by 7, 23, 39 and so on.
 static RESULT M_ReadText(
     const uint8_t *const args, const size_t size, M_INSTR *const instr)
 {
@@ -205,7 +198,6 @@ static void M_FreeFile(M_FILE *const file)
     memset(file, 0, sizeof(*file));
 }
 
-// Reads a script from offset up to and with its GUI_MSG_OP_END.
 static RESULT M_ReadScript(
     READER *const reader, const uint32_t offset, M_SCRIPT *const script)
 {
@@ -334,8 +326,6 @@ void Gui_StartMsg(const SIDE_ID side, const int32_t index)
     M_Start(side, index);
 }
 
-// Draws a script among count from first by weight. Returns -1 when the
-// draw passes every script.
 static int32_t M_Draw(
     const M_FILE *const file, const int32_t first, const int32_t count)
 {
@@ -377,8 +367,6 @@ static bool M_SkipHeld(void)
         && (g_SystemMatchButtons->word & BUTTONS_MASK_skip) != 0;
 }
 
-// Maps a face of the script to the screen: faces 0 and 1 swap in a script
-// of P2's file.
 static int32_t M_Face(const int32_t who)
 {
     if (who >= 2 || m_Msg.side == SIDE_P1) {
@@ -492,7 +480,6 @@ static void M_PlaySong(const int32_t id)
         Sound_StopMusic();
         return;
     }
-    // A match plays its stage's song in place of the script's.
     const bool match = g_Session->run.mode == SESSION_MODE_MATCH;
     const int32_t song = match ? g_Session->story.opponent->bgm : id;
     Menu_PlayMusic(song);
@@ -519,7 +506,6 @@ typedef enum {
     M_RUN_HALTED, // the timer stops at the instruction
 } M_RUN;
 
-// Runs a frame of a wait. Returns whether the wait ended.
 static bool M_Wait(const int32_t frames)
 {
     if (M_SkipHeld()) {
@@ -541,7 +527,6 @@ static bool M_Wait(const int32_t frames)
     return false;
 }
 
-// Returns the first script of P2's nameplate.
 static int32_t M_NameplateScript(void)
 {
     const int32_t character = g_Session->run.characters[SIDE_P2];

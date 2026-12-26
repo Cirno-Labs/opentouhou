@@ -17,11 +17,9 @@
 #define ENEMY_TIMELINE_ORDER_COUNT 0x100
 #define ENEMY_SIGNAL_COUNT 4
 
-// Selects what an entry of a timeline does on its frame. The spawns place
-// the enemy at the entry's x, at a random x from x_min to x_max, or
-// anywhere in the play area, mirrored while the timeline is. The _MIRRORED
-// ones mirror the timeline from then on. A negative life or score gives
-// the enemy those of its subroutine. 6, 7 and 9 do nothing in th09.
+// Selects what an entry of a timeline does on its frame. A negative life
+// or score gives the enemy those of its subroutine. 6, 7 and 9 do nothing
+// in th09.
 typedef enum {
     ENEMY_TIMELINE_SPAWN = 0,
     ENEMY_TIMELINE_SPAWN_ALSO = 1, // as SPAWN
@@ -89,12 +87,9 @@ typedef struct {
 // The timelines of SIDE_P1 and SIDE_P2.
 extern const ENEMY_TIMELINE *const g_EnemyTimelines;
 
-// Loads side's timelines from enemy.ecl. A file whose version is not
-// 0x900, that has no timeline or more than ENEMY_TIMELINE_COUNT, whose
-// header or timelines run past its end, or that spawns a subroutine past
-// its last fails the load. SIDE_P1's load shuffles the order (as
-// EnemyTimeline_Shuffle); then the side waits 200 frames before the first
-// timeline of the order.
+// Loads side's timelines from enemy.ecl. A malformed file fails the load.
+// SIDE_P1's load shuffles the order (as EnemyTimeline_Shuffle); then the
+// side waits 200 frames before the first timeline of the order.
 RESULT EnemyTimeline_Load(SIDE_ID side);
 
 // Frees side's timelines.
@@ -108,9 +103,6 @@ void EnemyTimeline_Shuffle(void);
 // as a round starts. SIDE_P1's shuffles the order first.
 void EnemyTimeline_Reset(SIDE_ID side);
 
-// Runs side's timeline, or between two starts the next of the order when
-// may_start. The timeline waits while dialogue runs and while the delay
-// counts down, then runs the entries due on this frame on the difficulty
-// and skips the ones whose frame has passed. An entry that waits holds the
-// frame count back, so it runs again on the next frame.
+// Runs side's current timeline. When none runs and may_start is true, it
+// starts the next timeline of the order.
 void EnemyTimeline_Update(SIDE_ID side, bool may_start);

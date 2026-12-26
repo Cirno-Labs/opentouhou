@@ -8,9 +8,7 @@
 
 #include <string.h>
 
-// The characters with a story: their opponent lists.
 #define M_STORY_CHARACTER_COUNT 14
-// Counts the characters that a random match stage may pick from.
 #define M_RANDOM_STAGE_COUNT 14
 #define M_MAX_SCORE 999999999u
 #define M_MAX_SCORE_STEP 0x8d55eu
@@ -25,11 +23,6 @@
 static SESSION m_Session;
 const SESSION *const g_Session = &m_Session;
 
-// Holds each story character's opponents, then the stage of a match by
-// the character whose stage it is. The CPU's levels go by difficulty and
-// story round: the first when P1 has lost no life and used no continue,
-// the others by the rounds played, the last after a continue; in a match
-// by difficulty alone.
 static const SESSION_OPPONENT m_StoryOpponents0[] = {
     { 0, 4, 5, 50, 51, 52, 7, 128 },
     { 0, 6, 7, 70, 71, 72, 9, 96 },
@@ -399,9 +392,6 @@ static const int32_t m_StoryCpuLevels[DIFFICULTY_COUNT][SESSION_MATCH_ROUND]
 
 static const int32_t m_MatchCpuLevels[DIFFICULTY_COUNT] = { 10, 30, 50, 60, 0 };
 
-// Returns column of the story's CPU levels for the difficulty and the
-// round. The original reads its table flat: a column past the row's 5
-// reads on into the next rows, and past the last into m_MatchCpuLevels.
 static int32_t M_GetStoryCpuLevel(const int32_t column)
 {
     const int32_t row =
@@ -435,7 +425,6 @@ static void M_ResetState(void)
     m_Session.rank.cpu = 0;
 }
 
-// Returns what the item gauge gains a frame: more as the round goes on.
 static int32_t M_GetItemGaugeGain(const uint32_t frames)
 {
     if (frames < 1800) {
@@ -503,8 +492,6 @@ static const SESSION_OPPONENT *M_FindMatchStage(const int32_t character)
     return it->round >= 0 ? it : m_MatchStages;
 }
 
-// Returns the character of a random open stage. Counts the open ones
-// among the first 14 but picks among all 16.
 static int32_t M_PickRandomStage(void)
 {
     const uint8_t *const open = g_Progress->play_stats.versus_open;

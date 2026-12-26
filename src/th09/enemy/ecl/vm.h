@@ -34,18 +34,11 @@ typedef struct {
 extern const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT];
 
 // Starts subroutine sub of file on state at its frame 0, or does nothing
-// when sub is negative. Keeps the variables, the frame function and the
-// curves of state.
+// when sub is negative.
 void EnemyEcl_StartSub(ECL_STATE *state, ECL_FILE file, int16_t sub);
 
-// Runs a frame of the scripts of enemy: in its main context, then in each
-// thread, a pending interrupt, the instructions due unless opcode 2's wait
-// holds them and, while the enemy has life, the frame function and the
-// curves. Then come the movement and, while the enemy has life, the timed
-// shots and the sprite's turns. An instruction is due when its difficulty
-// mask has every bit of ECL_DIFFICULTY_MASK and of
-// script.difficulty_mask_extra. Returns ECL_RUN_DELETE once the script
-// ends.
+// Runs a frame of the scripts of enemy, its threads included, then its
+// movement. Returns ECL_RUN_DELETE once the script ends.
 ECL_RUN EnemyEcl_RunEnemy(ENEMY *enemy);
 
 // Calls sub of the running context's file in the running context of

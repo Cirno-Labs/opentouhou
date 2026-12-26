@@ -7,21 +7,14 @@
 #include "stg/angle.h"
 #include "stg/random.h"
 
-// Yuuka's part of the player (pl09): a focus circle with six petals
-// around it, and an extra attack that falls as a flower.
-
 #define M_PETAL_COUNT 6
 #define M_PETAL_RADIUS 24.0f
 
-// The petals' turns from the effect's angle, a sixth of a turn apart.
 static const float m_PetalTurns[M_PETAL_COUNT] = {
     0.0f,    MATH_PI_RATIO(1, 3), MATH_PI_RATIO(2, 3),
     MATH_PI, MATH_PI_RATIO(4, 3), MATH_PI_RATIO(5, 3),
 };
 
-// Returns whether pos is within the focus effect's radius of the player
-// or, no further out than 24 beyond it, within 24 of one of the petals
-// there, the first at the effect's angle.
 static bool M_IsNear(const SIDE_ID side, const VEC3 pos)
 {
     const PLAYER *const player = &g_Players[side];
@@ -58,7 +51,6 @@ typedef struct {
     int32_t variant; // of the four sprites, picked as it lands
 } M_FLOWER;
 
-// Type 17: lands at random on the top of the other side.
 static bool M_InitFlower(EX_ATTACK *const attack)
 {
     M_FLOWER *const flower = ExAttack_Alloc(attack, 1, sizeof(*flower));
@@ -74,9 +66,6 @@ static bool M_InitFlower(EX_ATTACK *const attack)
     return true;
 }
 
-// Flies in for 90 frames and lands as one of four sprites, waits 20, then
-// falls as a circle, of 28 for the first two and 18 for the others, until
-// it leaves the bottom or a clearing area takes it.
 static bool M_UpdateFlower(EX_ATTACK *const attack)
 {
     M_FLOWER *const flower = attack->data;

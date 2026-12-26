@@ -74,22 +74,14 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
 
 static CHAIN_ELEM m_Elem;
 
-// Reports failure for a scene that is not ported yet, which leaves the game
-// in no scene and quits.
 static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 {
     FAIL_IF(m_Scenes[scene] == nullptr, "scene %d is not ported", scene);
     return SceneStrategy_Begin(m_Scenes[scene], from);
 }
 
-// Reads the three inputs, then applies the switch that the last calc asked
-// for.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
-    // Each calc starts unmodulated and unshaken, as the original's
-    // App::OnUpdate makes it, so a tint kept past its last stage draw ends
-    // with that frame, and a shake that ends among calcs that share a draw
-    // leaves no offset behind.
     Anm_ResetColorModulation();
     for (SIDE_ID side = 0; side < SIDE_COUNT; side++) {
         Playfield_SetShake(side, (VEC2) {});

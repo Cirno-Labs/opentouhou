@@ -26,17 +26,14 @@
 
 #define M_CALC_PRIORITY 2
 #define M_HOLD_PRIORITY 5
-// The demo fades out on this calc and ends 120 calcs later.
 #define M_DEMO_FADE_FRAME 6000
 #define M_DEMO_FADE_FRAMES 120
 
-// By whether the CPU plays the side.
 static const PLAYER_STRATEGY *const m_Strategies[2] = {
     &g_PlayerHuman,
     &g_PlayerCpu,
 };
 
-// The players' shot levels that each match starts with, by difficulty.
 static const int32_t m_PlayerLevels[DIFFICULTY_COUNT] = { 1, 1, 4, 8, 10 };
 
 static GAMEPLAY m_Gameplay;
@@ -45,9 +42,6 @@ static CHAIN_ELEM m_HoldElem;
 
 const GAMEPLAY *const g_Gameplay = &m_Gameplay;
 
-// Picks the opponent with the seed that the match records. A replay
-// starts its playback, or moves it on to the next round, first, which
-// restores the round's seed and its session.
 static RESULT M_PickOpponent(void)
 {
     if (!g_Session->run.in_replay) {
@@ -60,15 +54,10 @@ static RESULT M_PickOpponent(void)
     return OK;
 }
 
-// Starts the stage's counters: a new game's when it loads its resources,
-// else the next stage's, with the extend that P1's score has reached. A
-// new game ends the replay that played before.
 static RESULT M_StartStage(const bool loads)
 {
     Session_StartStage(loads);
     m_Gameplay.demo_frames = 0;
-    // saves: the high score entry takes today's date.
-    // A match over the network plays each side's own charge setting.
     const bool networked = Network_IsRunning();
     Session_SetCharges(networked ? Network_GetCharges() : g_Settings->charges);
     if (loads) {
@@ -86,7 +75,6 @@ static RESULT M_StartStage(const bool loads)
     return OK;
 }
 
-// Writes the session up for the match that start describes.
 static void M_Start(const SCENE_EVENT_START_ARGS *const start)
 {
     Session_SetReplay(start->kind != SCENE_EVENT_START_GAME);
@@ -99,7 +87,6 @@ static void M_Start(const SCENE_EVENT_START_ARGS *const start)
     memcpy(m_Gameplay.replay_path, start->replay_path, size);
 }
 
-// Returns whether the demo ended.
 static bool M_RunDemo(void)
 {
     if (Buttons_IsPressed(SIDE_SHARED, BUTTONS_MASK_any)) {
@@ -117,15 +104,11 @@ static bool M_RunDemo(void)
     return false;
 }
 
-// The original's game manager stops the draws from the calc that leaves
-// the match, so the screen keeps the match's last frame until the next
-// scene draws.
 static CHAIN_STATUS M_HoldDraw(void *const arg)
 {
     return Scene_IsSwitching() ? CHAIN_STOP : CHAIN_CONTINUE;
 }
 
-// Removes the match's modules, in the order that they were added.
 static void M_RemoveModules(void)
 {
     Chain_Remove(&m_HoldElem);
@@ -145,7 +128,6 @@ static void M_RemoveModules(void)
     Gui_RemoveDraw();
 }
 
-// Runs the interface and moves the match on where it says.
 static CHAIN_STATUS M_CalcGui(void *const arg)
 {
     switch (Gui_Update()) {
@@ -185,12 +167,9 @@ static void M_BeginCalc(void)
 
 static CHAIN_STATUS M_Update(void)
 {
-    // A replay's remaining fast-forward calcs keep the finished match;
-    // the original applies its scene change at the next display frame.
     if (m_MatchOver && g_Session->run.in_replay) {
         return CHAIN_STOP;
     }
-    // sound: the first calc after loading plays the match's music.
     if (!g_Session->run.in_demo && !g_Session->run.out_of_lives
         && !g_Session->run.paused
         && Buttons_IsPressed(SIDE_SHARED, BUTTONS_MASK_menu)) {
@@ -202,7 +181,6 @@ static CHAIN_STATUS M_Update(void)
     if (g_Session->run.in_demo && M_RunDemo()) {
         return CHAIN_STOP;
     }
-    // The continue menu holds the match, on its last calc too.
     if (g_Session->run.out_of_lives) {
         Session_SetOutOfLives(Scene_IsOpen(SCENE_GAME_OVER));
         return CHAIN_STOP;
@@ -239,18 +217,11 @@ static RESULT M_Begin(const SCENE from)
     if (from == SCENE_TITLE) {
         ScreenEffect_StartLoadingFade(false);
     }
-    // game: the loading sprites show over the screen.
     Chain_InitElem(&m_HoldElem, M_HoldDraw, nullptr);
     RESULT result = Chain_AddDraw(&m_HoldElem, M_HOLD_PRIORITY);
     if (IS_OK(result)) {
         result = M_StartStage(loads);
     }
-    // The interface loads, then per side, in side order: stage, player,
-    // bullets, effects (0x100, 7), enemies, spell card, the side's
-    // interface. Then the shared effects (0x320, 1) and the extra attacks.
-    // A module that fails to load removes the match's modules again and
-    // fails the begin. The original loads both players' sprites before
-    // the sides; the player loads its side's as it registers.
     if (IS_OK(result)) {
         result = Gui_Register(M_CalcGui);
     }
@@ -300,7 +271,6 @@ static RESULT M_Begin(const SCENE from)
     }
     ScreenEffect_EndLoadingFade();
     ScreenEffect_StopFor(2);
-    // Outside a match of two humans, both sides read the system input.
     const bool humans = g_Session->run.mode == SESSION_MODE_MATCH
         && !g_Session->run.cpu[SIDE_P1] && !g_Session->run.cpu[SIDE_P2];
     Buttons_SetJoined(!humans);
@@ -308,7 +278,6 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
-// Ends the match: shows the whole score and records what it played.
 static void M_End(const SCENE to)
 {
     Session_EndScore();
@@ -318,9 +287,6 @@ static void M_End(const SCENE to)
     Buttons_SetJoined(false);
     Session_SetOutOfLives(false);
     Ascii_ClearPopups();
-    // saves: fill the high score entry from P1's score and character.
-    // Remove the modules that the begin loaded, then play the sounds
-    // still queued. A match that frees its resources ends its replay.
     M_RemoveModules();
     if (to != SCENE_GAMEPLAY) {
         if (g_Session->run.in_replay

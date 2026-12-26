@@ -8,9 +8,6 @@
 #include "stg/angle.h"
 #include "stg/random.h"
 
-// Eiki's part of the player (pl13): the focus circle, and an extra attack
-// that doubles the other side's bullets.
-
 typedef struct {
     int32_t state;
     VEC3 velocity;
@@ -19,7 +16,6 @@ typedef struct {
     float turn; // of the disc's texture
 } M_MIRROR;
 
-// Type 21: lands at random 128 to 256 down the other side as a disc.
 static bool M_InitMirror(EX_ATTACK *const attack)
 {
     M_MIRROR *const mirror = ExAttack_Alloc(attack, 1, sizeof(*mirror));
@@ -36,9 +32,6 @@ static bool M_InitMirror(EX_ATTACK *const attack)
     return true;
 }
 
-// Flies in for 90 frames and lands hidden as the disc, its texture turning
-// and its rim wobbling, doubling the bullets of the other side within 32.
-// It ends once its sprite hides.
 static bool M_UpdateMirror(EX_ATTACK *const attack)
 {
     M_MIRROR *const mirror = attack->data;
