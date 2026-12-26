@@ -211,10 +211,13 @@ static CHAIN_STATUS M_Update(void)
         }
         break;
     case M_SCORING:
-        if (m_GameOver.frames >= M_WAIT_FRAMES) {
+        // The original's menu opens the entry itself in the calc that its
+        // timer reaches M_WAIT_FRAMES (0x004236F0, mode 7). The entry
+        // pushed here begins as the next calc begins, ahead of this menu.
+        if (m_GameOver.frames >= M_WAIT_FRAMES - 1) {
             M_SetPhase(M_ENTERING);
             Scene_Notify(SCENE_EVENT_ENTER_SCORE);
-            M_ShowBackground(g_ScoresBoard->entry < 0);
+            M_ShowBackground(!Scores_ReachesEntry());
             return CHAIN_CONTINUE;
         }
         break;

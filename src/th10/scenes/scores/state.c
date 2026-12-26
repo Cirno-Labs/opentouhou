@@ -542,14 +542,23 @@ static void M_BeginName(void)
     }
 }
 
-static int32_t M_EnterScore(HIGH_SCORE *const list, const bool cleared)
+static int32_t M_FindEntry(const HIGH_SCORE *const list)
 {
+    if (g_Session->run.practice) {
+        return -1;
+    }
     int32_t entry = 0;
     while (entry < HIGH_SCORE_LIST_SIZE
            && list[entry].score > g_Session->score.value) {
         entry++;
     }
-    if (entry >= HIGH_SCORE_LIST_SIZE) {
+    return entry < HIGH_SCORE_LIST_SIZE ? entry : -1;
+}
+
+static int32_t M_EnterScore(HIGH_SCORE *const list, const bool cleared)
+{
+    const int32_t entry = M_FindEntry(list);
+    if (entry < 0) {
         return -1;
     }
     memmove(
@@ -584,6 +593,14 @@ static void M_OpenNameEntry(void)
     Menu_Spawn(M_DIFFICULTY_SCRIPT + g_Session->run.difficulty);
 }
 
+bool Scores_ReachesEntry(void)
+{
+    const int32_t shot =
+        g_Session->run.character * SHOT_TYPE_COUNT + g_Session->run.shot_type;
+    const SCORE_RECORD *const record = &g_Progress->records[shot];
+    return M_FindEntry(record->high_scores[g_Session->run.difficulty]) >= 0;
+}
+
 static RESULT M_BeginEntry(const SCENE from)
 {
     SCORES_BOARD *const board = &m_Board;
@@ -607,10 +624,8 @@ static RESULT M_BeginEntry(const SCENE from)
     board->over_title = !Scene_IsOpen(SCENE_GAME_OVER);
     if (g_Session->run.practice) {
         Progress_KeepPracticeScore();
-        board->entry = -1;
-    } else {
-        board->entry = M_EnterScore(board->run_list, board->over_title);
     }
+    board->entry = M_EnterScore(board->run_list, board->over_title);
     M_BeginName();
     if (board->over_title) {
         M_OpenNameEntry();

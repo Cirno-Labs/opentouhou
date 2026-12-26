@@ -97,6 +97,10 @@ extern const char g_ScoresNameGrid[SCORES_CELL_COUNT + 1];
 // difficulty. Cancel returns to the title menu.
 extern const SCENE_STRATEGY g_SceneScores;
 
+// Returns whether the run's score enters the high score list of its shot
+// and difficulty, by the rule the score entry enters it with.
+bool Scores_ReachesEntry(void);
+
 // Runs the score entry at calc priority 1 and draw priority 46.
 extern const SCENE_STRATEGY g_SceneScoreEntry;
 
