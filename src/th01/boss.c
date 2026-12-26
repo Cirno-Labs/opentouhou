@@ -256,9 +256,6 @@ static uint16_t M_SourceWord(
     return value;
 }
 
-// Restores the 16 pixels at offset on page 0 from page 1 and puts the
-// sprite's word over them, as M_Full's planar reads and writes do when
-// both bytes lie in the first 32000 of each plane.
 static void M_RestoreWord(
     const BOS *const sprites, const int16_t image, const int32_t word,
     const uint16_t offset)

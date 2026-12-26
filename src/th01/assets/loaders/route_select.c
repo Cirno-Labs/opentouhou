@@ -4,7 +4,6 @@
 #include "th01/display/draw.h"
 #include "th01/orb.h"
 
-// The code points of the five route labels.
 static const char m_CodePoints[] =
     "　へ地獄界魔！１ＡＣＤＥＬＮＯＲＳＵａｃｄｅｇｉｌｎｏｒｔｕｘ";
 
@@ -30,7 +29,6 @@ RESULT RouteSelectAssets_Validate(const ROUTE_SELECT_ASSETS *const assets)
             || assets->makai->layouts.stages == nullptr
             || assets->jigoku->layouts.stages == nullptr,
         "Missing cached route groups");
-    // Every route label uses three-byte UTF-8 fullwidth scalars.
     for (const uint8_t *p = (const uint8_t *)m_CodePoints; *p != 0; p += 3) {
         const uint32_t cp = ((uint32_t)(p[0] & 15) << 12)
             | ((uint32_t)(p[1] & 63) << 6) | (p[2] & 63);

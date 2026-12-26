@@ -1,8 +1,7 @@
 #pragma once
 
-// The sprite sheets in th01's own formats: HPTN 32 by 32 sheets, BOS
-// sprites with alpha, GRCG monochrome GRC sprites, the HGRF HUD mask, and
-// the pellet and cloud masks from the built-in sprite sheets.
+// The sprite sheets in th01's own formats: HPTN, BOS, GRC and HGRF, plus the
+// pellet and cloud masks.
 
 #include "core/gfx/types.h"
 #include "core/io/reader.h"
@@ -48,18 +47,16 @@ typedef struct {
     uint8_t clouds[2][16][2];
 } PELLET_ASSETS;
 
-// Loads 1..64 HPTN sprites as 32 by 32 index images, keeping index 15 for
-// drawing to treat as transparent.
+// Loads 1..64 HPTN sprites as 32x32 index images; index 15 is transparent.
 RESULT SpriteAssets_LoadPtn(
     READER *reader, const ALLOCATOR *allocator, PTN *out);
 
-// Loads 1..255 BOS sprites as raw B,R,G,E index images, with coverage where
-// the file alpha bit is zero. Keeps the color outside coverage.
+// Loads 1..255 BOS sprites as raw B, R, G, E index images, with coverage
+// where the file's alpha bit is zero.
 RESULT SpriteAssets_LoadBos(
     READER *reader, const ALLOCATOR *allocator, BOS *out);
 
-// Loads 1..8 GRCG monochrome sprites as coverage images; drawing picks the
-// color. Discards the file palette.
+// Loads 1..8 GRCG sprites as coverage images; drawing picks the color.
 RESULT SpriteAssets_LoadGrc(
     READER *reader, const ALLOCATOR *allocator, GRC *out);
 
@@ -67,7 +64,6 @@ RESULT SpriteAssets_LoadGrc(
 RESULT SpriteAssets_LoadGrf(
     READER *reader, const ALLOCATOR *allocator, GRF *out);
 
-// Loads pellet.bmp in eight pre-shifted copies and the clouds of pellet_c.bmp
-// from the caller's grouped allocator; leaves out null on failure.
+// Loads the pre-shifted pellets and the clouds; out is null on failure.
 RESULT SpriteAssets_LoadPellets(
     VFS *files, const ALLOCATOR *allocator, PELLET_ASSETS **out);

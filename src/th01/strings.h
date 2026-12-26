@@ -172,8 +172,7 @@ typedef enum {
 // Holds the text of each id: its default, or a mod's while it is loaded.
 extern const char *g_Strings[STRING_COUNT];
 
-// Replaces the defaults with the strings of translation, as
-// Translation_LoadStrings does. nullptr keeps the defaults.
+// Replaces the defaults from translation; nullptr keeps them.
 void Strings_Load(const TRANSLATION *translation);
 
 // Sets every entry of g_Strings back to its default.

@@ -18,7 +18,6 @@
 #include <string.h>
 
 #define ENDING_OPERATION_CAPACITY 4096
-// The lines of the end result screen, difficulty to route total.
 #define ENDING_RESULT_LINE_COUNT 9
 
 typedef enum {

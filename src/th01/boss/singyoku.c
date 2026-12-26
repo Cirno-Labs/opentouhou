@@ -362,7 +362,6 @@ static bool M_Entrance(void)
     }
 }
 
-// Runs again with SINGYOKU_ROUTE only after route selection popped.
 static bool M_Death(const PTN *const miko)
 {
     if (m_Singyoku.pending == SINGYOKU_DEFEAT) {

@@ -19,6 +19,5 @@ void ParticlePool_Reset(void);
 // Resets the alive flags and spawn settings, keeping motion history.
 void ParticlePool_Init(void);
 
-// Spawns, moves and draws the particles; origin is 0..7.
-// Keeps the original's first-cycle writes past slot 39.
+// Runs the particles for origin 0..7, with the original's writes past slot 39.
 void ParticlePool_UpdateAndRender(PARTICLES_ORIGIN origin, uint8_t color);

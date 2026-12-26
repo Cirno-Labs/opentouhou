@@ -294,7 +294,6 @@ static void M_Toggle(
     M_Lock(assets, miko, close | open);
     *frame = Math16_Wrap(*frame + 1);
     if (*frame % 10 != 0) {
-        // Colors_Set below replaces the saved colors with the stage ones.
         COLORS stage = *g_StageColors;
         if (dec < 3 && g_Colors->saved.colors[15][dec] > 0) {
             stage.colors[15][dec] = M_Byte(stage.colors[15][dec] - 1);

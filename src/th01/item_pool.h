@@ -15,8 +15,7 @@ RESULT ItemPool_LoadFont(
 // Validates immutable sprites and every required glyph before updates.
 RESULT ItemPool_ValidateAssets(const PTN *sprites, const FONTS_TEXT *font);
 
-// Adds at the first free slot using current card coordinates, without RNG.
-// A full pool ignores the request.
+// Adds an item at the first free slot, without RNG; a full pool ignores it.
 void ItemPool_Add(int16_t left, int16_t top, bool bomb);
 
 // Clears the item flags, keeping the shared point value.
@@ -25,6 +24,6 @@ void ItemPool_Reset(void);
 // Draws visible falling/bouncing sprites, bombs before points.
 void ItemPool_Render(const PTN *sprites);
 
-// Updates and draws all bomb items, then all point items; run it after the
-// player update. Popups show the live point value, as in the original.
+// Updates and draws bombs, then points, after the player; popups show the live
+// value.
 void ItemPool_UpdateAndRender(const PTN *sprites, const FONTS_TEXT *font);

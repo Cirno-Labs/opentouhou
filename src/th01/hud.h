@@ -6,19 +6,16 @@
 
 #include "core/base/memory.h"
 
-// Caches fullwidth numerals, separate ASCII stage, difficulty and timer
-// glyphs, and every glyph of g_Strings, from font.
+// Caches the HUD's numerals, label glyphs and every g_Strings glyph from font.
 RESULT Hud_LoadFont(
     const TEXT_FONT *font, const ALLOCATOR *allocator, FONTS_TEXT *out);
 RESULT Hud_ValidateAssets(
     const GRF *mask, const PTN *sprites, const FONTS_TEXT *font);
 
-// Allocates the HUD's background snapshots in a caller-owned arena.
-// Initialize once per main scene.
+// Allocates the HUD's background snapshots; initialize once per main scene.
 void Hud_Init(const ALLOCATOR *allocator);
 
-// Selects the HUD mask, the stage sprites for the life and bomb icons and
-// the font. The selection persists across Hud_Reset.
+// Selects the HUD mask, icon sprites and font, kept across Hud_Reset.
 void Hud_Load(const GRF *mask, const PTN *sprites, const FONTS_TEXT *font);
 
 // Forgets the previously drawn values and keeps the snapshot storage.
@@ -33,8 +30,8 @@ void Hud_BombsPut(int16_t bombs, int16_t previous);
 // Redraws the changed digits of score, high score and combo on both pages.
 void Hud_ScoreAndCombo(uint32_t score, int16_t combo);
 
-// Snapshots the stage label from the current page, draws it, then copies
-// the 16-pixel row from page 0 to page 1 and finishes on drawing page 0.
+// Snapshots and draws the stage label, copying its row to page 1; ends on page
+// 0.
 void Hud_SnapStage(void);
 
 // Draws difficulty and restores/redraws the stage label on page 1 then page 0.
@@ -53,12 +50,10 @@ void Hud_Redraw(
     bool first_stage, int16_t bombs, uint16_t time, uint32_t score,
     int16_t combo);
 
-// Draws a centered red text line of any length; a glyph that the HUD's
-// cache lacks is left out.
+// Draws a centered red text line; glyphs the HUD cache lacks are left out.
 void Hud_PutMessage(const char *text);
 
-// Allocates the HP bar's background cells in a caller-owned arena.
-// Keep them alive across boss phases.
+// Allocates the HP bar's background cells; keep them across boss phases.
 void Hud_InitHp(const ALLOCATOR *allocator);
 
 // Selects red, striped and white HP sections without changing snapshots.

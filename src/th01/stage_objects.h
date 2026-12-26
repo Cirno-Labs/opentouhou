@@ -48,8 +48,7 @@ typedef struct {
 
 extern const STAGE_OBJECTS *const g_StageObjects;
 
-// Prepares storage for every cell of a normalized layout.
-// Keep the allocator's group alive across all stages.
+// Prepares storage for a normalized layout; keep the group alive across stages.
 void StageObjects_Prepare(const ALLOCATOR *allocator);
 
 // Instantiates as Init does, in storage from Prepare, without allocating.
@@ -60,21 +59,18 @@ void StageObjects_InitPrepared(
 // Clears the selected group for a new gameplay session.
 void StageObjects_InitGroup(void);
 
-// Selects a loaded group's layouts, without reading files or resetting
-// actors.
+// Selects a loaded group's layouts, without files or actor resets.
 void StageObjects_ActivateGroup(const STAGE_GROUP *group);
 
 // Initializes prepared stage objects from the selected group's layouts.
 void StageObjects_BeginGroupStage(
     int16_t stage_id, bool first_in_group, const PTN *sprites);
 
-// Validates immutable sprites before initialization. Ordinary layouts need
-// 32 images; boss slot 4 accepts the reduced seven-image stage set.
+// Validates the sprites: 32 images, or seven for boss slot 4.
 RESULT StageObjects_ValidateSprites(const PTN *sprites, int16_t stage_id);
 
-// Instantiates the stage's cards and obstacles, drawing them at once for
-// first_in_group and otherwise starting the one-card-per-frame entrance.
-// Allocates from a stage-lifetime group; release it between stages.
+// Creates the cards and obstacles, drawn at once for first_in_group, else one
+// per frame. Free the stage group between stages.
 void StageObjects_Init(
     const STAGE_DATA *data, int16_t stage_id, bool first_in_group,
     const ALLOCATOR *allocator, const PTN *sprites);
@@ -82,14 +78,12 @@ void StageObjects_Init(
 // Runs the entrance until the next frame delay; returns true when complete.
 bool StageObjects_ResumeEntrance(const PTN *sprites);
 
-// Redraws a 32x32 square as its background snapshot plus the object's
-// opaque pixels; NONE restores only the snapshot.
+// Redraws a square from its snapshot plus the object; NONE restores only.
 void StageObjects_PutBackgroundAndObject(
     const PTN *sprites, int16_t left, int16_t top, int32_t image, int32_t slot);
 void StageObjects_PutAllBackgrounds(void);
 
-// Copies obstacles, then cards, from page 0 to page 1. Leaves drawing
-// on page 0 after any copy. Zero-object/boss calls preserve selectors.
+// Copies obstacles, then cards, to page 1, ending on page 0.
 void StageObjects_CopyToBackground(void);
 int32_t StageObjects_CardImage(uint8_t hp, int16_t frame);
 

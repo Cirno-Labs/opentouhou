@@ -1,13 +1,11 @@
 #pragma once
 
-// th01's own palette: sixteen colors of signed four-bit components, their
-// saved and resource copies, and fades that step the colors themselves,
-// unlike the eight-bit colors under a tone of pc98/zun/palette.
+// th01's own palette: sixteen colors of signed four-bit components, their saved
+// and resource copies, and fades that step the colors themselves.
 
 #include "th01/display/video.h"
 
-// Holds signed RGB components in the original's four-bit domain, in R, G, B
-// order. Saved and resource colors normally hold 0 through 15.
+// Signed four-bit RGB; saved and resource colors normally hold 0 through 15.
 typedef struct {
     int8_t colors[16][3];
 } COLORS;
@@ -32,16 +30,15 @@ typedef struct {
     uint8_t remaining;
 } COLORS_FADE;
 
-// The one live palette, shared by every scene, and the colors that a boss
-// hit flash or a fade restores in gameplay.
+// The live palette and the colors a hit flash or fade restores.
 extern const COLORS_STATE *const g_Colors;
 extern const COLORS *const g_StageColors;
 
 // Sets the colors that a boss hit flash or a fade restores.
 void Colors_SetStage(const COLORS *colors);
 
-// Sets the stock saved palette, an empty resource palette and tone 100,
-// leaving the DAC and the stage colors unchanged.
+// Sets the stock saved colors, empty resource colors and tone 100. Leaves the
+// DAC alone.
 void Colors_Init(void);
 
 // Quantizes eight-bit resource channels to their upper nibble. Ignores alpha.
@@ -60,16 +57,14 @@ void Colors_SetQuiet(const COLORS *colors);
 void Colors_SetResource(const COLORS *colors);
 void Colors_ImportResource(const GFX_COLOR colors[16]);
 
-// Shows a raw solid color without changing saved or resource colors. Masks
-// components to four bits instead of clamping.
+// Shows a raw solid color, masking components to four bits; saves nothing.
 void Colors_ShowSolid(int32_t red, int32_t green, int32_t blue);
 
 // Moves saved components one unit toward target, then clamps and shows them.
 // With only_brighten, components above target stay unchanged.
 void Colors_StepTo(const COLORS *target, bool only_brighten);
 
-// Applies tone 0 (black) to 200 (white), 100 unchanged, to entries 1..15
-// and shows all saved colors.
+// Applies tone 0 (black) to 200 (white) to entries 1..15 and shows the colors.
 void Colors_SetTone(int16_t tone);
 
 // Shows the resource palette directly, or applies its persistent ending tone.
@@ -79,6 +74,5 @@ void Colors_ShowResource(bool use_tone);
 // OUT fades from the saved colors at the start; IN toward the live ones.
 void Colors_BeginFade(COLORS_FADE *fade, COLORS_FADE_KIND kind);
 
-// Applies and shows one step of fade, and returns false once all steps are
-// done.
+// Applies and shows one fade step; returns false once all are done.
 bool Colors_FadeStep(COLORS_FADE *fade);

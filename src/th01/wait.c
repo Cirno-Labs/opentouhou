@@ -10,7 +10,6 @@ static VSYNC_CLOCK m_Clock;
 static VSYNC_COUNTERS m_VSync;
 const VSYNC_COUNTERS *const g_WaitVSync = &m_VSync;
 
-// Host ticks since the application began.
 static uint64_t m_Ticks;
 static bool m_Masked;
 static bool m_TickEdge;

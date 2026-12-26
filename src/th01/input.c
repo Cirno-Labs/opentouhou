@@ -46,7 +46,6 @@ const INPUT_SAMPLE *const g_InputSample = &m_Sample;
 static INPUT_FRAME m_Input;
 const INPUT_FRAME *const g_Input = &m_Input;
 
-// A key latched since the opening last cleared the key buffer.
 static bool m_IntroPressed;
 
 static bool M_ChangedPair(

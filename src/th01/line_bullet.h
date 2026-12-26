@@ -2,8 +2,8 @@
 
 #include "th01/player.h"
 
-// Draws a line as Video_Line does and sets is_hit when its right/bottom
-// endpoint lies in the player; the clipped line never changes the test.
+// Draws a line. Sets is_hit when its unclipped right or bottom end lies inside
+// the player.
 void LineBullet_PutAndHitTest(
     int16_t left, int16_t top, int16_t right, int16_t bottom, uint8_t color);
 void LineBullet_PutPatternedAndHitTest(

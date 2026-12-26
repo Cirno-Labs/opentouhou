@@ -10,8 +10,8 @@ bool Transition_BeginDiagonal(
     const COLORS *target, const INTERLEAVE_ASSETS *assets, uint16_t step_ms,
     uint64_t host_tick);
 
-// Uses monotonic 60 Hz host serials and fractional credit so 130 delays of
-// 40 ms finish after 312 ticks, with repeated serials inert.
+// Advances the sweep by monotonic 60 Hz host serials, so that 130 delays of
+// 40 ms take 312 ticks. A repeated serial does nothing.
 bool Transition_Advance(
     const COLORS *target, const INTERLEAVE_ASSETS *assets, uint64_t host_tick);
 

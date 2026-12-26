@@ -37,9 +37,6 @@ typedef struct {
 
 typedef struct {
     BONUS_RUN run;
-    // Accumulates across the stage bonuses leading up to a total; Bonus_Resume
-    // and Bonus_ResumeTotal clear it on confirmation. Bonus_BeginStage resets
-    // only run, so this survives between stage bonus runs.
     uint32_t score_bonus;
 } BONUS;
 

@@ -6,7 +6,6 @@ RESULT OptionsAssets_Load(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     OPTIONS_ASSETS *const out)
 {
-    // The code points of the labels, values and track titles of both pages.
     static const char code_points[] =
         " 0123456789ACDEFGHIKLMNOPRSTUYacdefghilnoprstvy"
         "　いくざそでとなのばまもれろアイスリ伝使倒刀剣士天太奇女小巫幽怪方星"

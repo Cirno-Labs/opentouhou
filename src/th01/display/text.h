@@ -1,8 +1,7 @@
 #pragma once
 
-// Text RAM: the PC-98's 80x25 text layer over the graphics, kept as one
-// palette index per pixel, and the 16-times enlarged glyphs that th01 shows
-// in it.
+// Text RAM: the PC-98's 80x25 text layer, kept as one palette index per pixel,
+// and the 16-times enlarged glyphs th01 shows in it.
 
 #include "th01/display/draw.h"
 
@@ -25,9 +24,8 @@
 #define TEXT_WHITE         0xe1
 // clang-format on
 
-// Holds a 640x400 text layer over graphics: index 0 is transparent and
-// 1 through 8 are the hardware colors in B, R, G bit order. Unlike th02's,
-// it holds pixels, as th01 draws 16-times enlarged glyphs into it.
+// A 640x400 text layer over graphics: index 0 is transparent, 1..8 the hardware
+// colors in B, R, G bit order.
 typedef struct {
     uint8_t *pixels;
     bool visible;
@@ -40,8 +38,7 @@ void Text_InitRam(void);
 void Text_ShutdownRam(void);
 void Text_SetVisible(bool visible);
 
-// Fills the layer with the color of attribute, or with transparency when
-// attribute lacks TEXT_VISIBLE.
+// Fills the layer with attribute's color, or transparency without TEXT_VISIBLE.
 void Text_Clear(uint16_t attribute);
 
 // Sets the attributes of ordered visible cells.
@@ -55,8 +52,8 @@ void Text_PutLine16(
     const TEXT_GLYPH *const *glyphs, int32_t count, uint16_t foreground,
     uint16_t background);
 
-// Fills the layer with black and shows graphics through a fullwidth glyph
-// at (192,80).
+// Fills the layer black, showing graphics through a fullwidth glyph at
+// (192,80).
 void Text_PutKanji16Reverse(const TEXT_GLYPH *glyph);
 
 // Reads transparent zero or digital colors 1..8.

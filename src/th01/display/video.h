@@ -17,8 +17,7 @@ typedef struct {
     int16_t scroll_top;
 } VIDEO;
 
-// The video state. The pixels behind pages stay writable: they are the
-// framebuffer that the drawing code writes.
+// The video state; the pages stay writable as the drawing framebuffer.
 extern const VIDEO *const g_Video;
 
 // Views row-major indices 0 through 15, with optional per-pixel coverage
@@ -33,8 +32,8 @@ typedef struct {
     int32_t key;
 } VIDEO_IMAGE;
 
-// Views one byte of coverage per pixel, laid out as VIDEO_IMAGE. Nonzero
-// bytes draw the supplied color.
+// One coverage byte per pixel, laid out as VIDEO_IMAGE; nonzero draws the
+// color.
 typedef struct {
     const uint8_t *pixels;
     int32_t width;
@@ -45,8 +44,7 @@ typedef struct {
 // Allocates zeroed pages and selects page 0 with an opaque black DAC.
 void Video_Init(const ALLOCATOR *allocator);
 
-// Clears the state. The pages stay with the allocator that Video_Init
-// took.
+// Clears the state; Video_Init's allocator keeps the pages.
 void Video_Shutdown(void);
 
 void Video_AccessPage(uint8_t page);
@@ -76,18 +74,15 @@ void Video_LinePatterned(
 // Keeps the original's off-by-one final row and 16-bit address aliasing.
 void Video_LineErase(int32_t x1, int32_t y1, int32_t x2, int32_t y2);
 
-// Draws a half-open source rectangle with its origin at (x, y) on the
-// drawing page, clipped to both the source view and the screen.
+// Draws a half-open source rectangle at (x, y), clipped to the source and
+// screen.
 void Video_Blit(
     const VIDEO_IMAGE *image, GFX_RECT source, int32_t x, int32_t y);
 void Video_Mask(
     const VIDEO_MASK *mask, GFX_RECT source, int32_t x, int32_t y,
     uint8_t color);
 
-// Copies between pages with the mapping and clipping of Video_Blit. Overlap
-// behaves as if all source pixels were read before any writes. Unlike
-// th02's to th04's, it takes a destination page, as th01 copies into either
-// page while drawing to the other.
+// Copies between pages with Video_Blit's mapping and clipping, overlap-safe.
 void Video_CopyRect(
     uint8_t source_page, int16_t source_left, int16_t source_top, int16_t width,
     int16_t height, uint8_t destination_page, int16_t left, int16_t top);
@@ -107,20 +102,17 @@ void Video_CopyDoubled(
 // clipping of Video_Blit, leaving the bytes of off-screen pixels unchanged.
 void Video_Read(uint8_t page, GFX_RECT source, uint8_t *pixels, int32_t stride);
 
-// Sets a raw DAC entry, masking each component to four bits. Expands each
-// nibble by 17 for display and forces alpha to 255, including for index 0.
+// Sets a DAC entry from 4-bit components, shown as nibble * 17 with alpha 255.
 void Video_SetDac(uint8_t index, uint8_t red, uint8_t green, uint8_t blue);
 
-// Sets the DAC from the upper four bits of each channel, ignoring alpha.
-// palette may alias g_Video->palette.
+// Sets the DAC from the upper four bits of each channel. The palette may be
+// g_Video's own.
 void Video_SetPalette(const GFX_COLOR palette[16]);
 
-// Sets the display row origin modulo 400: presentation shows row
-// (screen_y + scroll_top) modulo 400 of visible_page.
+// Sets the display row origin: screen row y shows page row (y + top) % 400.
 void Video_SetScroll(int16_t top);
 
-// Reads the completed visible graphics without advancing any state.
-// Copies the displayed palette into palette.
+// Reads the visible graphics and copies the displayed palette into palette.
 void Video_Scanout(uint8_t *pixels, size_t stride, GFX_COLOR palette[16]);
 
 // Toggles plane_bit (1, 2, 4 or 8) in a 32 by 32 square on the drawing page.

@@ -14,6 +14,5 @@ typedef struct {
 // Starts the fade and masks the VSync counters.
 void BlackOut_Begin(BLACK_OUT *black_out);
 
-// Steps the fade at each VSync edge. Returns true after the last step, when
-// the switch follows at once.
+// Steps at each VSync edge; true after the last step, when the switch follows.
 bool BlackOut_Tick(BLACK_OUT *black_out);

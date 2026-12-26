@@ -16,7 +16,6 @@
 
 #include <string.h>
 
-// One fullwidth letter of the table in UTF-8, and its NUL.
 #define M_LETTER_SIZE 4
 
 typedef enum {
@@ -79,7 +78,6 @@ static const STRING m_Headers[] = {
     STRING_NAME_ENTRY_HEADER_STAGE,
 };
 
-// The strings that show the route marks a high score stores.
 static const struct {
     const char *mark;
     STRING text;
@@ -103,7 +101,6 @@ static void M_Utf8(const uint32_t code_point, char out[M_LETTER_SIZE])
     out[3] = '\0';
 }
 
-// Returns the text of a cell of the table, writing a letter's to letter.
 static const char *M_Cell(
     const int32_t row, const int32_t column, char letter[M_LETTER_SIZE])
 {
@@ -140,7 +137,6 @@ static void M_TableText(
     Draw_Text(&m_Assets->font, text, left, top, color, &style);
 }
 
-// The style of the table's cells, which M_TableWidth measures.
 static const DRAW_TEXT_STYLE m_Bold = { .weight = DRAW_TEXT_BOLD };
 
 static int32_t M_TableWidth(const char *const text)
@@ -148,8 +144,6 @@ static int32_t M_TableWidth(const char *const text)
     return Draw_MeasureText(&m_Assets->font, text, &m_Bold);
 }
 
-// Returns the text that shows a stored name: the default name's string for
-// the default name, which no entry can type, and the name itself otherwise.
 static const char *M_NameText(const char *const name)
 {
     return strcmp(name, SCORE_DEFAULT_NAME) == 0
@@ -246,8 +240,6 @@ static void M_Initial(void)
             i == m_NameEntry.place ? "＿＿＿＿＿＿＿＿" : M_NameText(e->name),
             144, top, color, DRAW_TEXT_BOLD, false, false);
         M_EntryScore(e->score, 7, 352, top, color, DRAW_TEXT_BLACK);
-        // The dash follows the stage, two cells or a wider string, and the
-        // route follows the dash.
         int32_t dash_left = 560;
         if (e->stage < 40) {
             M_EntryScore(e->stage, 2, 528, top, color, DRAW_TEXT_BOLD);
@@ -285,8 +277,6 @@ static void M_Initial(void)
     m_NameEntry.phase = NAME_ENTRY_ENTRY_INPUT;
 }
 
-// Ends the entry and syncs the session's high score leader; returns to Game
-// Over, or after the ending begins the switch back to OP.
 static void M_Finish(void)
 {
     HighScores_SyncSession();

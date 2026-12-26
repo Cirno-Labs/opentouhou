@@ -2211,7 +2211,6 @@ static void M_BeginTransform(const SARIEL_ASSETS *const assets)
     Random_Seed(g_Session->frame_rand);
     Audio_FadeSong(1);
     Video_AccessPage(1);
-    // The absent BOSS6.GRP leaves the previous image and palette intact.
     M_Color(assets, 15, 0, 0, 0);
     m_Sariel.boss_palette = g_Colors->saved;
     M_CopyOther(assets);

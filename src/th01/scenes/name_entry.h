@@ -7,6 +7,5 @@
 // and ends the run; completion queues a save drained at the tick end.
 extern const SCENE_STRATEGY g_SceneNameEntry;
 
-// Applies one already-sensed source input, in direction/shot/strike order.
-// Returns true for Enter. Exposed for exhaustive grid and input checks.
+// Applies one sensed input; true for Enter. Exposed for tests.
 bool NameEntry_OnInput(void);

@@ -199,7 +199,6 @@ RESULT SpriteAssets_LoadGrf(
     Reader_Skip(reader, 54);
     MUST(Reader_Result(reader));
     FAIL_IF(memcmp(magic, "HGRF", 4) != 0, "Invalid GRF signature");
-    // Fan translations write spaces (0x2020) as the plane sizes.
     const size_t remaining = Reader_Remaining(reader);
     READER stream =
         Reader_Slice(reader, blue_size < remaining ? blue_size : remaining);

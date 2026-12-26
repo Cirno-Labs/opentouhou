@@ -101,7 +101,6 @@ static bool M_Poll(const bool quit)
     }
 }
 
-// Runs one step and returns whether the tick goes on in the pause.
 static bool M_Step(void)
 {
     switch (m_Pause.phase) {

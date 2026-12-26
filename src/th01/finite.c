@@ -47,7 +47,6 @@ static FINITE M_Round(WIDE value, int32_t exponent, const bool negative)
     if ((value.hi | value.lo) == 0) {
         return (FINITE) { 0, 0, negative };
     }
-    // Keep three low rounding bits below a normalized 64-bit significand.
     while (value.hi > 7) {
         value = M_Right(value, 1);
         exponent++;

@@ -13,8 +13,7 @@ typedef struct {
 // Clears all laser slots for a new gameplay session.
 void ShootoutLaserPool_Init(void);
 
-// Loads all eight widths and pre-shifts from laser_s.bmp into the caller's
-// grouped asset allocator; leaves out null on error.
+// Loads laser_s.bmp's widths and shifts; out is null on error.
 RESULT ShootoutLaserPool_LoadAssets(
     VFS *files, const ALLOCATOR *allocator, SHOOTOUT_LASERS_ASSETS **out);
 
@@ -30,6 +29,5 @@ void ShootoutLaserPool_Update(
     int32_t slot, const SHOOTOUT_LASERS_ASSETS *assets);
 void ShootoutLaserPool_UpdateAll(const SHOOTOUT_LASERS_ASSETS *assets);
 
-// Erases and kills the first count (0..10) lasers.
-// Restores from the original's truncated low-16-bit start coordinates.
+// Erases the first count (0..10) lasers from truncated 16-bit starts.
 void ShootoutLaserPool_EraseAndReset(int32_t count);

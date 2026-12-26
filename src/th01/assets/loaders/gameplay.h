@@ -39,8 +39,8 @@ typedef struct {
     MDRV_EFFECTS effects;
 } GAMEPLAY_ASSETS;
 
-// Loads and validates every stage group, boss and music before simulation.
-// Retain the allocator group with the assets, also on failure.
+// Loads and validates every stage group, boss and song. The allocator group
+// keeps the storage, also on failure.
 RESULT GameplayAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     GAMEPLAY_ASSETS *out);

@@ -104,7 +104,6 @@ static void M_Popup(
         : item->left > 600 //
             ? 600
             : item->left;
-    // The point wrapper expands its nominal 40-pixel width to 48 pixels.
     Sprite_Restore16(left, item->top, bomb ? 32 : 48, 16);
     if (bomb && item->flag == ITEM_COLLECTED) {
         Sprite_Restore16(
