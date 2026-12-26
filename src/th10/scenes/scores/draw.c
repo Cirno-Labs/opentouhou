@@ -177,7 +177,6 @@ static void M_DrawTitleEntry(void)
     Ascii_SetColor(COLOR_WHITE);
     M_DrawName((VEC3) { M_TITLE_ENTRY_NAME_X, name_y, 0.0f }, grid_pos);
     Ascii_SetColor(COLOR_WHITE);
-    Ascii_SetShadow(false);
 }
 
 void Scores_DrawEntry(void)
@@ -358,10 +357,12 @@ static void M_DrawTitleSave(void)
     if (phase == SCORES_SAVE_PHASE_SLOTS) {
         Ascii_SetShadow(true);
         M_DrawTitleSlots();
-        Ascii_SetShadow(false);
     } else if (phase == SCORES_SAVE_PHASE_NAME) {
         M_DrawTitleName();
+    } else {
+        return;
     }
+    Ascii_SetShadow(false);
 }
 
 static void M_DrawGameOverSave(void)
