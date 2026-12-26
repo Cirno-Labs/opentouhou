@@ -38,17 +38,6 @@ static size_t M_GetArgsSize(const GUI_MSG_OP opcode)
     }
 }
 
-static void M_CutNoteMarks(char *const text)
-{
-    char *const note = strchr(text, M_NOTE_MARK);
-    if (note != nullptr) {
-        *note = '\0';
-    }
-    if (text[0] == M_REMOVES_NOTE) {
-        memmove(text, text + 1, strlen(text));
-    }
-}
-
 static RESULT M_ReadText(
     const uint8_t *const args, const size_t size, GUI_MSG_INSTR *const instr)
 {
@@ -71,7 +60,7 @@ static RESULT M_ReadText(
             Cp932_DecodeText((const char *)text.items, length, &instr->text);
     }
     if (IS_OK(result) && instr->text != nullptr) {
-        M_CutNoteMarks(instr->text);
+        GuiMsg_CutNoteMarks(instr->text);
     }
     Array_Free(&text);
     FAIL_IF(!ended, "the text runs past its instruction");
@@ -183,4 +172,15 @@ RESULT GuiMsg_Load(
     }
     MUST(result, "%s", path);
     return OK;
+}
+
+void GuiMsg_CutNoteMarks(char *const text)
+{
+    char *const note = strchr(text, M_NOTE_MARK);
+    if (note != nullptr) {
+        *note = '\0';
+    }
+    if (text[0] == M_REMOVES_NOTE) {
+        memmove(text, text + 1, strlen(text));
+    }
 }
