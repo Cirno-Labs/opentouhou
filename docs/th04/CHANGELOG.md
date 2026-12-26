@@ -6,6 +6,8 @@
   smoothing between frames on a 60 Hz or 30 Hz screen.
 - Added translations: a mod may carry a `translation.txt` that puts the
   game's menus, dialogue, endings and music room into another language.
+- Added a font for the letters that the PC-98 font lacks, such as ł, ő
+  or ș, so that translations may use them.
 
 ## 1.1.0 (2026-12-14)
 

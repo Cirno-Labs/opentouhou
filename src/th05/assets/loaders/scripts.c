@@ -1,6 +1,6 @@
 #include "th05/assets/loaders/scripts.h"
 
-#include "core/base/cp932.h"
+#include "core/text/font_rom.h"
 
 #include <string.h>
 
@@ -90,7 +90,7 @@ static RESULT M_DecodeTitles(
     RESULT result = OK;
     for (size_t i = 0; i < 3 && IS_OK(result); i++) {
         const char *const title = (const char *)bytes + starts[i];
-        result = Cp932_Decode(title, strlen(title), &titles[i]);
+        result = FontRom_Decode(title, strlen(title), &titles[i]);
         size += IS_OK(result) ? strlen(titles[i]) + 1 : 0;
     }
     if (IS_OK(result)) {
@@ -260,7 +260,7 @@ RESULT Scripts_LoadText(
         return result;
     }
     char *text = nullptr;
-    result = Cp932_Decode(bytes, size, &text);
+    result = FontRom_Decode(bytes, size, &text);
     Mem_Free(bytes);
     MUST(result);
     const size_t length = strlen(text);

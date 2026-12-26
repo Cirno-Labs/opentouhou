@@ -19,8 +19,9 @@ RESULT FontAssets_Load(TEXT_FONT *font);
 void FontAssets_Free(TEXT_FONT *font);
 
 // Resolves one UTF-8 code point to a font cell that advances 8 pixels
-// when half-width and 16 when full-width. A code point that CP932 or the
-// font lacks resolves to a blank full-width cell, with a warning.
+// when half-width and 16 when full-width, a letter that CP932 lacks to its
+// fallback cell. A code point that neither has resolves to a blank
+// full-width cell, with a warning.
 RESULT FontAssets_LoadGlyph(
     const TEXT_FONT *font, const char *code_point, TEXT_GLYPH *out);
 

@@ -4,8 +4,8 @@
 #include "th03/session.h"
 
 #include "core/base/array.h"
-#include "core/base/cp932.h"
 #include "core/base/string.h"
+#include "core/text/font_rom.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -296,7 +296,7 @@ static RESULT M_Parse(
             const char bytes[2] = { (char)value, (char)Reader_ReadU8(reader) };
             MUST(Reader_Result(reader));
             char *text;
-            MUST(Cp932_Decode(bytes, sizeof(bytes), &text));
+            MUST(FontRom_Decode(bytes, sizeof(bytes), &text));
             command.kind = CUTSCENE_GLYPH;
             const RESULT result =
                 FontAssets_LoadGlyph(loader->font, text, &command.data.glyph);

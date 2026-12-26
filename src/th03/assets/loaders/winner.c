@@ -3,8 +3,8 @@
 #include "th03/assets/loaders/pictures.h"
 #include "th03/session.h"
 
-#include "core/base/cp932.h"
 #include "core/base/memory.h"
+#include "core/text/font_rom.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -46,7 +46,7 @@ static RESULT M_Messages(
                 length--;
             }
             char *text;
-            MUST(Cp932_Decode(bytes, length, &text));
+            MUST(FontRom_Decode(bytes, length, &text));
             const RESULT result =
                 FontAssets_LoadText(font, text, allocator, &out[message][line]);
             Mem_Free(text);

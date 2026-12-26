@@ -87,7 +87,8 @@ static void M_Copy(const FONT_ROM *const rom, TEXT_GLYPH *const glyph)
 
 uint8_t FontAssets_GetCellWidth(const uint32_t value)
 {
-    return value < 0x80 || (value >= 0xff61 && value <= 0xff9f) ? 8 : 16;
+    const bool half = value < 0x80 || (value >= 0xff61 && value <= 0xff9f);
+    return half || FontRom_IsFallbackLetter(value) ? 8 : 16;
 }
 
 size_t FontAssets_DecodeChar(

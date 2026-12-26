@@ -34,7 +34,7 @@ static RESULT M_LoadEncoded(
     FAIL_IF(rows == nullptr, "Unsupported font selector");
     memcpy(out->rows, rows, sizeof(out->rows));
     out->selector = selector;
-    out->advance = wide ? 16 : 8;
+    out->advance = wide && !FontRom_IsFallback(selector) ? 16 : 8;
     return OK;
 }
 
@@ -68,7 +68,7 @@ RESULT FontAssets_LoadGlyph(
     memset(out, 0, sizeof(*out));
     FAIL_IF(font->rom == nullptr, "Invalid text font");
     char *bytes;
-    MUST(Cp932_Encode(character, strlen(character), &bytes));
+    MUST(FontRom_Encode(character, strlen(character), &bytes));
     const size_t size = strlen(bytes);
     if (size != 1 && (size != 2 || !Cp932_IsLeadByte((uint8_t)bytes[0]))) {
         Mem_Free(bytes);
@@ -113,7 +113,9 @@ RESULT FontAssets_LoadTramGlyph(
     }
     TEXT_GLYPH glyph;
     MUST(FontAssets_LoadGlyph(font, text, &glyph));
-    FAIL_IF(!half && glyph.advance != 16, "Unsupported text RAM character");
+    FAIL_IF(
+        !half && glyph.advance != 16 && !FontRom_IsFallback(glyph.selector),
+        "Unsupported text RAM character");
     *out = glyph;
     return OK;
 }

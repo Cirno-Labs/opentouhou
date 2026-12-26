@@ -5,7 +5,7 @@
 #include "th02/strings.h"
 
 #include "core/base/assert.h"
-#include "core/base/cp932.h"
+#include "core/text/font_rom.h"
 
 #include <string.h>
 
@@ -14,7 +14,7 @@ static RESULT M_Text(
     const ALLOCATOR *const allocator, FONTS_TRAM_TEXT *const out)
 {
     char *bytes;
-    MUST(Cp932_Encode(text, strlen(text), &bytes));
+    MUST(FontRom_Encode(text, strlen(text), &bytes));
     const size_t size = strlen(bytes);
     READER reader;
     Reader_OpenBuffer(&reader, (const uint8_t *)bytes, size, nullptr);
@@ -405,7 +405,7 @@ static RESULT M_Graphics(
     const ALLOCATOR *const allocator, FONTS_TEXT *const out)
 {
     char *bytes;
-    MUST(Cp932_Encode(text, strlen(text), &bytes));
+    MUST(FontRom_Encode(text, strlen(text), &bytes));
     const size_t size = strlen(bytes);
     READER reader;
     Reader_OpenBuffer(&reader, (const uint8_t *)bytes, size, nullptr);
@@ -461,7 +461,7 @@ static FONTS_TRAM_TEXT *M_TitleField(
 static RESULT M_EncodedSize(const char *const text, size_t *const out)
 {
     char *bytes;
-    MUST(Cp932_Encode(text, strlen(text), &bytes));
+    MUST(FontRom_Encode(text, strlen(text), &bytes));
     *out = strlen(bytes);
     Mem_Free(bytes);
     return OK;

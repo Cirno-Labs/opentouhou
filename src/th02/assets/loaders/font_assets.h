@@ -58,7 +58,8 @@ RESULT FontAssets_ReadGlyphs(
 
 // Reads a CP932 field of up to 65535 bytes, all of it even past zero, into
 // text RAM glyphs up to its first zero. Keeps noncanonical selectors; text
-// RAM shows JIS rows 0x29 to 0x2b by their left half in both cells.
+// RAM shows JIS rows 0x29 to 0x2b by their left half in both cells, and a
+// fallback letter in one cell, whole even when half typed.
 RESULT FontAssets_ReadTramText(
     READER *reader, size_t byte_size, const TEXT_FONT *font,
     const ALLOCATOR *allocator, FONTS_TRAM_TEXT *out);

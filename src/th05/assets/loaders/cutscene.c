@@ -3,7 +3,7 @@
 #include "th05/display/video.h"
 
 #include "core/base/array.h"
-#include "core/base/cp932.h"
+#include "core/text/font_rom.h"
 #include "pc98/translator/pi.h"
 #include "pc98/zun/glyphs.h"
 
@@ -124,7 +124,7 @@ static RESULT M_Name(CUT_LOADER *const loader, char out[37])
     }
     FAIL_IF(length == 0, "Empty cutscene resource name");
     char *text;
-    MUST(Cp932_Decode(bytes, length, &text));
+    MUST(FontRom_Decode(bytes, length, &text));
     memcpy(out, text, strlen(text) + 1);
     Mem_Free(text);
     return OK;
@@ -342,7 +342,7 @@ static RESULT M_CompileText(
     };
     MUST(Reader_Result(&loader->reader));
     char *text;
-    MUST(Cp932_Decode(unit, sizeof(unit), &text));
+    MUST(FontRom_Decode(unit, sizeof(unit), &text));
     const RESULT result = FontAssets_LoadText(
         loader->font, text, loader->allocator, &command->text);
     Mem_Free(text);

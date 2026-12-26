@@ -65,7 +65,8 @@ static RESULT M_LoadEncoded(
     if (rows == nullptr) {
         return FAIL("The font ROM has no cell for JIS %04X", jis);
     }
-    const bool half = jis >= 0x2921 && jis <= 0x2b7e;
+    const bool half =
+        (jis >= 0x2921 && jis <= 0x2b7e) || FontRom_IsFallback(jis);
     out->selector = jis;
     out->advance = half ? 8 : 16;
     for (size_t y = 0; y < 16; y++) {

@@ -1,8 +1,8 @@
 #include "th05/assets/loaders/dialogue.h"
 
-#include "core/base/cp932.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/text/font_rom.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -42,7 +42,7 @@ static RESULT M_Glyph(
     const TEXT_FONT *const font, const uint8_t text[2], TEXT_GLYPH *const out)
 {
     char *utf8 = nullptr;
-    MUST(Cp932_Decode((const char *)text, 2, &utf8));
+    MUST(FontRom_Decode((const char *)text, 2, &utf8));
     const RESULT result = FontAssets_LoadGlyph(font, utf8, out);
     Mem_Free(utf8);
     return result;

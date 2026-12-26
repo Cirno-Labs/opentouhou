@@ -6,6 +6,8 @@
   smoothing between frames on a 60 Hz or 30 Hz screen.
 - Added translations of the menus and other strings: a mod may carry a
   `translation.txt` that replaces them.
+- Added a font for the letters that the PC-98 font lacks, such as ł, ő
+  or ș, so that translations may use them.
 - Fixed quitting from the title menu, which closed the game at once
   instead of stopping the music and fading to black as the original
   does.

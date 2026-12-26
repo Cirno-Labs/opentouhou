@@ -144,6 +144,7 @@ games += {
     'fonts': [
       'fonts/shnmk16.bdf',
       'fonts/shnm8x16r.bdf',
+      'fonts/etl16-latin.bdf',
     ],
     'builtin_dir': meson.current_source_dir() / 'sprites',
     'builtins': th01_sprites,

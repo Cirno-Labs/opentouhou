@@ -1,6 +1,6 @@
 #include "th04/assets/loaders/scripts.h"
 
-#include "core/base/cp932.h"
+#include "core/text/font_rom.h"
 
 #include <string.h>
 
@@ -214,7 +214,7 @@ RESULT Scripts_LoadText(
         return result;
     }
     char *text;
-    result = Cp932_Decode(bytes, size, &text);
+    result = FontRom_Decode(bytes, size, &text);
     Mem_Free(bytes);
     MUST(result);
     const size_t length = strlen(text);

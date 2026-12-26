@@ -7,7 +7,7 @@
 
 #include "core/base/array.h"
 #include "core/base/assert.h"
-#include "core/base/cp932.h"
+#include "core/text/font_rom.h"
 #include "pc98/translator/pi.h"
 #include "pc98/zun/glyphs.h"
 #include "pc98/zun/palette.h"
@@ -131,7 +131,7 @@ static RESULT M_Name(CUT_LOADER *const loader, char out[37])
     }
     FAIL_IF(length == 0, "Empty cutscene resource name");
     char *text;
-    MUST(Cp932_Decode(bytes, length, &text));
+    MUST(FontRom_Decode(bytes, length, &text));
     memcpy(out, text, strlen(text) + 1);
     Mem_Free(text);
     return OK;
@@ -326,7 +326,7 @@ static RESULT M_Compile(CUT_LOADER *const loader, CUT_SCRIPT *const script)
             };
             MUST(Reader_Result(&loader->reader));
             char *text;
-            MUST(Cp932_Decode(unit, sizeof(unit), &text));
+            MUST(FontRom_Decode(unit, sizeof(unit), &text));
             const RESULT result = FontAssets_LoadText(
                 loader->font, text, loader->allocator, &command->text);
             Mem_Free(text);
@@ -351,7 +351,7 @@ static RESULT M_LoadScript(
     Reader_Close(&reader);
     MUST(result);
     char *bytes;
-    result = Cp932_Encode(source.text, source.size, &bytes);
+    result = FontRom_Encode(source.text, source.size, &bytes);
     Scripts_FreeText(&source, &g_HeapAllocator);
     MUST(result);
     const size_t size = strlen(bytes);

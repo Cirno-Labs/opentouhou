@@ -4,7 +4,7 @@
 #include "th05/strings.h"
 
 #include "core/base/assert.h"
-#include "core/base/cp932.h"
+#include "core/text/font_rom.h"
 #include "pc98/translator/pi.h"
 #include "pc98/zun/pi.h"
 
@@ -56,7 +56,7 @@ static RESULT M_Load(
             length++;
         }
         char *text;
-        MUST(Cp932_Decode((const char *)records[i], length, &text));
+        MUST(FontRom_Decode((const char *)records[i], length, &text));
         const RESULT result =
             FontAssets_LoadText(font, text, allocator, &data->commentary[i]);
         Mem_Free(text);

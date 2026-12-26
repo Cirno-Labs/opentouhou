@@ -144,3 +144,45 @@ TEST(missing_fonts_and_unsupported_graphics_selectors_fail_explicitly)
     FontRegistry_Reset(false);
     Arena_Free(&arena);
 }
+
+// A ROM of blank cells with a fallback font that draws only U+0142.
+static TEXT_FONT M_FallbackFont(void)
+{
+    static const char fallback[] =
+        "STARTFONT 2.1\nSTARTPROPERTIES 4\nPIXEL_SIZE 16\n"
+        "FONT_ASCENT 14\nFONT_DESCENT 2\n"
+        "CHARSET_REGISTRY \"ISO10646\"\nENDPROPERTIES\n"
+        "CHARS 1\nSTARTCHAR lslash\nENCODING 322\nBBX 8 2 0 0\n"
+        "BITMAP\n42\n81\nENDCHAR\nENDFONT\n";
+    FontRegistry_Reset(false);
+    uint8_t *const bytes = Mem_AllocZ(288768);
+    FontRegistry_AddFile("FONT.ROM", "synthetic blank ROM", bytes, 288768);
+    Mem_Free(bytes);
+    FontRegistry_AddFile(
+        "etl16-latin.bdf", "synthetic fallback", fallback,
+        sizeof(fallback) - 1);
+    TEXT_FONT font;
+    CHECK(Result_Ignore(FontAssets_Load(&font)));
+    return font;
+}
+
+TEST(fallback_letters_take_one_cell)
+{
+    TEXT_FONT font = M_FallbackFont();
+    ARENA arena;
+    Arena_Create(&arena, "fallback text", 8192);
+    FONTS_TEXT text;
+    CHECK(Result_Ignore(
+        FontAssets_LoadText(&font, "ł", Arena_Allocator(&arena), &text)));
+    CHECK_EQ_INT(text.count, 1);
+    CHECK_EQ_INT(text.glyphs[0].advance, 8);
+    CHECK_EQ_INT(text.glyphs[0].rows[12], 0x4200);
+    const FONTS_TRAM_GLYPH *const tram = &text.tram.glyphs[0];
+    CHECK_EQ_INT(tram->full.advance, 8);
+    CHECK_EQ_INT(tram->full.rows[13], 0x8100);
+    CHECK_EQ_INT(tram->partial.advance, 8);
+    CHECK_EQ_INT(tram->source_end, 2);
+    Arena_Free(&arena);
+    FontAssets_Free(&font);
+    FontRegistry_Reset(false);
+}

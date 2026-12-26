@@ -3183,6 +3183,16 @@ embed them and redistribute them. They all come with no warranty
 whatsoever.
 
 
+ETL Unicode 16 — Public Domain
+
+ETL Unicode 16, etl16-unicode of 2000-02-18 as efont-unicode-bdf 0.4.2
+distributes it, based on Naoto Takahashi's ETL font collection, is in the
+public domain. etl16-latin holds its 8x16 cells for U+00A0 to U+017F,
+U+018F, U+0259 and U+20AC, and for U+0218 to U+021B made from its cedilla
+letters with a comma in place of the cedilla, which draw the letters that
+the PC-98 font lacks.
+
+
 TH02 source and sound-core notices
 ==================================
 

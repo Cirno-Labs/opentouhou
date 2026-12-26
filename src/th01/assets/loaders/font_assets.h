@@ -28,7 +28,7 @@ size_t FontAssets_DecodeChar(
     const char *text, size_t size, uint32_t *code_point);
 
 // Returns the cell width of a code point: 8 pixels for ASCII and halfwidth
-// kana, and 16 for everything else.
+// kana and the fallback font's letters, and 16 for everything else.
 uint8_t FontAssets_GetCellWidth(uint32_t code_point);
 
 // Finds a cached glyph, reading control characters as a space. Returns
