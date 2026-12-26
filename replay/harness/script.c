@@ -313,6 +313,15 @@ RESULT Script_SetBackendOption(
         strcpy(options->mods, value);
         return OK;
     }
+    if (strcmp(key, "cycles") == 0) {
+        FAIL_IF(options->cycles[0] != '\0', "backend %s is set twice", key);
+        uint32_t cycles;
+        FAIL_IF(
+            !Str_ParseU32(value, &cycles) || cycles == 0,
+            "bad backend cycles %s: a positive number", value);
+        snprintf(options->cycles, sizeof(options->cycles), "%" PRIu32, cycles);
+        return OK;
+    }
     FAIL_IF(strcmp(key, "clock") != 0, "unknown backend option %s", key);
     FAIL_IF(
         options->clock != BACKEND_CLOCK_UNSET, "backend %s is set twice", key);
@@ -334,6 +343,14 @@ bool Script_GetBackendOption(
         if (index == 0) {
             *key = "clock";
             *value = m_BackendClocks[options->clock];
+            return true;
+        }
+        index--;
+    }
+    if (options->cycles[0] != '\0') {
+        if (index == 0) {
+            *key = "cycles";
+            *value = options->cycles;
             return true;
         }
         index--;

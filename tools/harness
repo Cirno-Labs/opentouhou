@@ -9,10 +9,13 @@ with --against, compares them with an earlier run's. --headless draws
 nothing, and --fast draws only the frames just before each screenshot.
 --backend dosbox runs a PC-98 original in the patched DOSBox-X of the
 image that tools/docker/dosbox_tag names, which `just replay::dosbox-x`
-builds; outside that image, the run starts a container of it. A script's `backend clock
-pinned` line, or --pinned-clock for a script without one, makes its frames
-last as long as the native backend's and the game's work take no emulated
-time; the case keeps it in [backend] and replays so by itself.
+builds; outside that image, the run starts a container of it. A
+script's `backend clock pinned` line, or --pinned-clock for a script
+without one, makes its frames last as long as the native backend's and
+the game's work take no emulated time; the case keeps it in [backend]
+and replays so by itself. A script's `backend cycles N` line runs the
+emulated CPU at N fixed cycles per millisecond in place of 100000; the
+case keeps it too.
 --mods IDS, or a script's `backend mods IDS` line, loads thcrap patches,
 such as lang_en, with their dependencies above the game's files, from the
 patches folders that --patches or $OPENTOUHOU_PATCHES gives
@@ -339,13 +342,13 @@ def load_order(roots: list[Path], mods: str) -> list[str]:
     return order
 
 
-def script_mods(script: Path | None) -> str | None:
-    """Returns the mods of the script's `backend mods` line, or None."""
+def script_backend(script: Path | None, key: str) -> str | None:
+    """Returns the value of the script's `backend KEY` line, or None."""
     if script is None:
         return None
     for line in script.read_text("utf-8").splitlines():
         fields = line.split("#")[0].split()
-        if fields[:2] == ["backend", "mods"] and len(fields) == 3:
+        if fields[:2] == ["backend", key] and len(fields) == 3:
             return fields[2]
     return None
 
@@ -505,8 +508,11 @@ def capture(args: argparse.Namespace) -> int:
         if mods is not None:
             mods = resolve_mods(args, mods)
             argv += ["--mods", mods]
-        mods = mods or script_mods(args.script)
+        mods = mods or script_backend(args.script, "mods")
         argv += mods_argv(args, mods, Path(out))
+        cycles = script_backend(args.script, "cycles")
+        if cycles is not None:
+            argv += ["--cycles", cycles]
         status = start(args, args.game, argv, Path(out))
         if status != 0:
             return status
@@ -866,7 +872,7 @@ def case_mods(args: argparse.Namespace, case: Path) -> str | None:
     if case.suffix == ".othtc":
         manifest = read_manifest(case)
         return manifest["backend"].get("mods") if "backend" in manifest else None
-    mods = script_mods(case)
+    mods = script_backend(case, "mods")
     return resolve_mods(args, mods) if mods else None
 
 
@@ -934,6 +940,8 @@ def replay(args: argparse.Namespace) -> int:
     argv = common_argv(args, "replay", args.out)
     backend = manifest["backend"] if "backend" in manifest else {}
     argv += mods_argv(args, backend.get("mods"), args.out)
+    if "cycles" in backend:
+        argv += ["--cycles", backend["cycles"]]
     if args.fast:
         argv.append("--fast")
     if args.system_fonts:

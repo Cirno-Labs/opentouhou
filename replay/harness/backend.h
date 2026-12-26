@@ -40,12 +40,13 @@ typedef struct {
 //
 //     PROGRAM capture CASE --data DIR --out DIR (--script FILE | --live)
 //         [--file FILE=PATH]... [--note TEXT] [--headless | --shots FRAMES]
-//         [--pinned-clock] [--mods IDS] [MODS]
+//         [--pinned-clock] [--cycles N] [--mods IDS] [MODS]
 //     PROGRAM replay CASE --data DIR --out DIR [--shots FRAMES]
-//         [--against DIR] [--headless | --fast] [--pinned-clock] [MODS]
+//         [--against DIR] [--headless | --fast] [--pinned-clock]
+//         [--cycles N] [MODS]
 //     PROGRAM replay CASE --data DIR --out DIR --ring FILE
 //         [--ring-out DIR] [--tolerance N] [--max-pairs N]
-//         [--stop-at-first] [MODS]
+//         [--stop-at-first] [--cycles N] [MODS]
 //
 // MODS is [--patches DIR] [--thcrap DIR --thcrap-config FILE]: where the
 // run finds the thcrap patches of its mods (Driver_Mods).
@@ -87,6 +88,10 @@ typedef struct {
     // not set backend clock. A script or case that sets it otherwise
     // fails the run.
     bool pinned_clock;
+    // Gives the cycles (BACKEND_OPTIONS) that the case or script sets, or
+    // nullptr for one that sets none. The dosbox launcher runs the
+    // emulator at them, and a run whose case or script sets others fails.
+    const char *cycles;
     // Gives the mods (BACKEND_OPTIONS) of a capture whose script does not
     // set them, or nullptr. A script that sets others fails the run.
     const char *mods;

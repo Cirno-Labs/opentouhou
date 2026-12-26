@@ -23,6 +23,7 @@ typedef struct {
     bool system_fonts;
     bool live;
     bool pinned_clock;
+    const char *cycles;
     const char *mods;
     const char *patches_dir;
     const char *thcrap_dir;
@@ -75,6 +76,10 @@ static const ARG_OPTION m_Options[] = {
     ARG_FLAG_OF(
         M_ARGS, "--pinned-clock", pinned_clock,
         "a capture pins a dosbox run's clock where its script does not say"),
+    ARG_STRING_OF(
+        M_ARGS, "--cycles", cycles, "<n>",
+        "the cycles that the case or script sets, which a dosbox run's "
+        "launcher writes into dosbox-x.conf"),
     ARG_STRING_OF(
         M_ARGS, "--mods", mods, "<ids>",
         "a capture loads these thcrap patches where its script does not say, "
@@ -240,6 +245,7 @@ RESULT Run_Parse(
         .system_fonts = args.system_fonts,
         .live = args.live,
         .pinned_clock = args.pinned_clock,
+        .cycles = args.cycles,
         .mods = args.mods,
         .patches_dir = args.patches_dir,
         .thcrap_dir = args.thcrap_dir,

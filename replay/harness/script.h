@@ -60,14 +60,19 @@ typedef enum {
     BACKEND_CLOCK_PINNED,
 } BACKEND_CLOCK;
 
+#define BACKEND_CYCLES_SIZE 11
 #define BACKEND_MODS_SIZE 256
 
 // Holds the backend options of a script's backend lines or of case.ini's
-// [backend]. Keys: clock, and mods, the thcrap patches that the run loads
-// above the game's files: ids "<repo>/<patch>" separated by commas, each
-// loading with its dependencies. mods is "" when it is not set.
+// [backend]. Keys: clock; cycles, the emulated CPU speed of a dosbox run
+// as DOSBox-X's fixed cycles per millisecond, a positive decimal that
+// the run otherwise takes from dosbox-x.conf (100000); and mods, the
+// thcrap patches that the run loads above the game's files: ids
+// "<repo>/<patch>" separated by commas, each loading with its
+// dependencies. cycles and mods are "" when they are not set.
 typedef struct {
     BACKEND_CLOCK clock;
+    char cycles[BACKEND_CYCLES_SIZE];
     char mods[BACKEND_MODS_SIZE];
 } BACKEND_OPTIONS;
 

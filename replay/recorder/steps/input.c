@@ -27,6 +27,7 @@ static RESULT M_CheckScript(
             || script->fps.count != 0 || script->dates.count != 0
             || script->clocks.count != 0 || script->starts.count != 0
             || script->backend_options.clock != BACKEND_CLOCK_UNSET
+            || script->backend_options.cycles[0] != '\0'
             || script->backend_options.mods[0] != '\0',
         "input accepts only frames and input lines");
     FAIL_IF(
