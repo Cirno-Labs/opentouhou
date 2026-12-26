@@ -20,8 +20,6 @@
 #define M_SLOW 0.2f
 #define M_SPREAD 0.20943952f // between the beam's sprites
 
-// Starts the five sprites of the beam from script on, and slows the
-// player while the screen shakes.
 static void M_StartBeam(BOMB *const bomb, const int32_t script)
 {
     BOMB_PART *const beam = &bomb->parts[0];
@@ -31,9 +29,6 @@ static void M_StartBeam(BOMB *const bomb, const int32_t script)
     }
 }
 
-// Clears the play area across the player's height and strikes it with
-// two boxes, on three frames of every four: one 128 wide above the player
-// dealing 12, and one across the play area dealing side_damage.
 static void M_Spark(BOMB *const bomb, const int32_t side_damage)
 {
     if (!Timer_HasTicked(&bomb->timer) || bomb->timer.current % 4 == 0) {
@@ -53,7 +48,6 @@ static void M_Spark(BOMB *const bomb, const int32_t side_damage)
     hitbox->laser = true;
 }
 
-// Fires a beam up from the player, slowing her to a fifth.
 static void M_UpdateBomb(BOMB *const bomb)
 {
     if (Bomb_IsStarting(bomb)) {
@@ -67,8 +61,6 @@ static void M_UpdateBomb(BOMB *const bomb)
     Anm_StepVms(bomb->parts[0].vms, M_BEAM_SPRITE_COUNT);
 }
 
-// Fans the five sprites of the beam up from the player, each turned along
-// its angle and moved half its width out.
 static void M_DrawBeam(BOMB *const bomb, const ANM_DRAW *const draw)
 {
     Bomb_Tint(bomb, 0x80404040u);
@@ -92,8 +84,6 @@ static void M_DrawBeam(BOMB *const bomb, const ANM_DRAW *const draw)
     }
 }
 
-// Fires a stronger beam, sending a ring out from the player every 10
-// frames.
 static void M_UpdateLastWord(BOMB *const bomb)
 {
     if (Bomb_IsStarting(bomb)) {

@@ -19,24 +19,17 @@
 #include <string.h>
 
 #define M_CALC_PRIORITY 2
-// Draws after the title, whose draw copies the background over the screen,
-// as the original draws the state after the title's sprites. Pushed over
-// the title, the menu joins the chain after it at the same priority.
 #define M_DRAW_PRIORITY 3
-// A menu takes input from this calc of its state on.
 #define M_INPUT_FROM 8
 #define M_TEAM_COUNT 4
 #define M_PRACTICE_STAGE_COUNT 8
 
-// Numbers the select's sprites, after the title menu's.
 typedef enum {
     M_SPRITE_DIFFICULTIES = 0x83, // Easy to Lunatic, then Extra
     M_SPRITE_EXTRA = 0x87,
     M_SPRITE_PRACTICE_SCORES = 0x8d, // 96 below the header
 } M_SPRITE;
 
-// Numbers title01.anm's sprites of the clears that the character select
-// shows for the team at the cursor.
 typedef enum {
     M_CLEAR_MARK_FINAL_A = 0x91,
     M_CLEAR_MARK_BOTH = 0x92,
@@ -54,7 +47,6 @@ typedef enum {
     M_STATE_EXTRA_CHARACTER,
 } M_STATE;
 
-// Names the steps of the states. Each state starts at M_SUB_BEGIN.
 typedef enum {
     M_SUB_BEGIN,
     M_SUB_UPDATE,
@@ -68,21 +60,13 @@ typedef struct {
     int32_t cursor;
     int32_t state_frames;
     int32_t input_lockout;
-    // Walks back to the practice stage select, as after a practice.
     bool returning;
-    // Shows the clears of the team at the cursor.
     ANM_VM clear_mark;
 } M_SELECT;
 
-// Runs one menu of the select, the same for its normal, practice and Extra
-// states, one hook per sub-state.
 typedef struct {
-    // Shows the menu on its first frame, at M_SUB_BEGIN.
     CHAIN_STATUS (*begin)(M_SELECT *select);
-    // Moves the cursor and takes the choice each frame, at M_SUB_UPDATE.
     CHAIN_STATUS (*update)(M_SELECT *select);
-    // Waits out the way back to the title at M_SUB_END, which only the
-    // difficulty menu reaches; without it the frames are only counted.
     CHAIN_STATUS (*end)(M_SELECT *select);
 } M_MENU_STRATEGY;
 
@@ -109,16 +93,12 @@ static CHAIN_STATUS M_Count(M_SELECT *const select)
     return CHAIN_CONTINUE;
 }
 
-// Steps the menu before the select runs again in this calc, as the
-// original's title calc does.
 static CHAIN_STATUS M_Again(void)
 {
     Menu_Step();
     return CHAIN_AGAIN;
 }
 
-// Pops itself and the title after a file failed to load, which quits. The
-// original removes the title and leaves the game in no scene.
 static CHAIN_STATUS M_FailLoad(const RESULT result)
 {
     Result_Log(result, LOG_LEVEL_ERROR);
@@ -127,7 +107,6 @@ static CHAIN_STATUS M_FailLoad(const RESULT result)
     return CHAIN_CONTINUE;
 }
 
-// Starts the game that the session holds.
 static CHAIN_STATUS M_StartPlay(void)
 {
     Session_SetReplay(false);
@@ -150,8 +129,6 @@ static M_STATE M_SelectState(const M_STATE normal, const M_STATE practice)
     return g_Session->run.in_practice ? practice : normal;
 }
 
-// Returns the shots that the character select offers: the teams, and the
-// characters alone once every team opens the Extra stage.
 static void M_HighlightDifficulty(const M_SELECT *const select)
 {
     Menu_ShowChoice(M_SPRITE_DIFFICULTIES, 4, select->cursor);
@@ -174,7 +151,6 @@ static CHAIN_STATUS M_DifficultyBegin(M_SELECT *const select)
                 return M_FailLoad(result);
             }
         }
-        // th08 has no Phantasm: the Extra difficulty is the one choice.
         if (!extra) {
             Menu_Interrupt(7);
             select->cursor = g_Settings->difficulty;
@@ -226,7 +202,6 @@ static CHAIN_STATUS M_DifficultyUpdate(M_SELECT *const select)
     return M_Count(select);
 }
 
-// Goes back to the title's Start, Extra Start or Practice Start.
 static CHAIN_STATUS M_DifficultyEnd(M_SELECT *const select)
 {
     const bool extra = M_IsExtraState(select->state);
@@ -317,7 +292,6 @@ static bool M_HasCleared(
     return (cleared[difficulty] & 1 << stage) != 0;
 }
 
-// Returns whether the shot cleared stage on Easy, Normal, Hard or Lunatic.
 static bool M_HasClearedMain(const uint16_t *const cleared, const int32_t stage)
 {
     for (int32_t difficulty = 0; difficulty < DIFFICULTY_EXTRA; difficulty++) {
@@ -328,8 +302,6 @@ static bool M_HasClearedMain(const uint16_t *const cleared, const int32_t stage)
     return false;
 }
 
-// Returns the clear mark of the shot at the cursor on the select's
-// difficulty, or -1 for none.
 static int32_t M_ClearMark(const M_SELECT *const select)
 {
     const CLEARS *const clears = &g_Progress->clears[select->cursor];
@@ -353,8 +325,6 @@ static int32_t M_ClearMark(const M_SELECT *const select)
     return -1;
 }
 
-// Draws the clear mark of the shot at the cursor, as the original's
-// DrawCharacterMenu does once the character select takes input.
 static void M_DrawClearMark(M_SELECT *const select)
 {
     if (select->input_lockout <= M_INPUT_FROM) {
@@ -378,9 +348,6 @@ static void M_DrawClearMark(M_SELECT *const select)
     Anm_DrawUnrotated(vm, &draw);
 }
 
-// Returns the stages that the practice offers as bits: the stages the
-// shot reached on the difficulty, the first stage at least, and both
-// stage 4s once Final B is cleared.
 static uint16_t M_PracticeStages(void)
 {
     const CLEARS *const clears = &g_Progress->clears[g_Session->run.character];
@@ -441,8 +408,6 @@ static CHAIN_STATUS M_PracticeStageUpdate(M_SELECT *const select)
     return M_Count(select);
 }
 
-// Draws the practice score and the plays of each stage beside the
-// practice stage select: the open stages grey, the others dark.
 static void M_DrawPracticeScores(const M_SELECT *const select)
 {
     Ascii_SetColor(COLOR_WHITE);
@@ -526,8 +491,6 @@ static void M_Draw(void)
     }
 }
 
-// Opens the difficulty select of the title menu's entry: start, Extra
-// start or practice start, or the practice's after a practice.
 static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Select, 0, sizeof(m_Select));

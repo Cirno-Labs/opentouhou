@@ -61,7 +61,6 @@ static GFX_COLOR M_Color(const ANM_VM *const vm)
     };
 }
 
-// Returns the blend of vm: blend modes 2 and 3 keep the one set last.
 static GFX_BLEND M_Blend(const ANM_VM *const vm)
 {
     if (vm->blend_mode == ANM_BLEND_ALPHA) {
@@ -79,7 +78,6 @@ static bool M_Visible(const ANM_VM *const vm)
         && Anm_GetTexture(vm->sprite_data->texture) != nullptr;
 }
 
-// Returns the id of quad n of a draw of vm, or 0 when it does not blend.
 static uint64_t M_Id(
     const ANM_VM *const vm, const ANM_DRAW *const draw, const uint32_t n)
 {
@@ -90,8 +88,6 @@ static uint64_t M_Id(
     return ((uint64_t)vm->presentation_generation << 32) | (draw->part + n);
 }
 
-// positions are in strip order: top left, top right, bottom left, bottom
-// right.
 static void M_Record(
     const ANM_VM *const vm, const ANM_DRAW *const draw,
     const GFX_VIEW *const view, const VEC3 positions[4], const VEC2 uv0,
@@ -110,8 +106,6 @@ static void M_Record(
         .depth_test = draw->depth_test,
         .depth_write = draw->depth_write && !vm->z_write_off,
         .alpha_ref = ANM_ALPHA_REF,
-        // The original colors its quads drawn through D3DTS_WORLD with
-        // D3DTA_TFACTOR.
         .factor_color = world != nullptr,
         .repeat = true,
         .filter = GFX_FILTER_LINEAR,
@@ -195,7 +189,6 @@ static void M_Unrotated(
     M_DrawQuad(vm, draw, positions, round, nullptr);
 }
 
-// Rotates the other way from th06.
 static VEC3 M_RotatePoint(
     const float x, const float y, const float sine, const float cosine,
     const float cx, const float cy, const float z)
@@ -230,7 +223,6 @@ static MAT4 M_Rotation(const int32_t axis, const float angle)
     MAT4 rotation = Mat4_Identity();
     float sine = 0.0f;
     float cosine = 0.0f;
-    // D3DX8 rotates about x and y with SSE code, about z with fsincos.
     if (axis == 2) {
         X87_SinCos(angle, &sine, &cosine);
     } else {
@@ -446,8 +438,6 @@ void Anm_DrawRotatedNoRound(const ANM_VM *const vm, const ANM_DRAW *const draw)
     }
 }
 
-// Projects vm's position to center and its half size to size. Returns false
-// when the projected depth is outside 0 to 1.
 static bool M_ProjectCenter(
     const ANM_VM *const vm, VEC3 *const center, VEC2 *const size)
 {
@@ -535,7 +525,6 @@ void Anm_Draw3D(ANM_VM *const vm, const ANM_DRAW *const draw)
         vm->size_matrix.m[1][1] + uv0.y,
     };
     const GFX_VIEW view = GfxView_OffsetPixels(M_Camera(), 0.5f, 0.5f);
-    // The original draws this quad through D3DTS_WORLD.
     M_Record(vm, draw, &view, m_Quad, uv0, uv1, &world, nullptr);
 }
 
@@ -556,10 +545,8 @@ void Anm_DrawStrip(
         .filter = GFX_FILTER_LINEAR,
     };
     GFX_TEXTURE *const texture = Anm_GetTexture(vm->sprite_data->texture);
-    // The callers' texture coordinates include vm's scroll.
     const VEC2 uv_scroll = { vm->uv_scroll_x, vm->uv_scroll_y };
     Gfx_SetView(&draw->view);
-    // Each quad is two triangles of the strip, in perimeter order.
     for (int32_t i = 0; i + 4 <= count; i += 2) {
         GFX_VERTEX quad[4];
         for (int32_t c = 0; c < 4; c++) {
@@ -594,8 +581,6 @@ void Anm_DrawColoredFan(
         .alpha_ref = ANM_ALPHA_REF,
     };
     Gfx_SetView(&draw->view);
-    // Each quad is two triangles of the fan, split along the diagonal
-    // from the center, so a fan that is not convex keeps its shape.
     for (int32_t i = 1; i + 1 < count; i += 2) {
         const int32_t last = i + 2 < count ? i + 2 : i + 1;
         const int32_t corners[4] = { i, 0, last, i + 1 };
@@ -628,7 +613,6 @@ void Anm_DrawColoredStrip(
         .alpha_ref = ANM_ALPHA_REF,
     };
     Gfx_SetView(&draw->view);
-    // Each quad is two triangles of the strip, in perimeter order.
     for (int32_t i = 0; i + 4 <= count; i += 2) {
         GFX_VERTEX quad[4];
         for (int32_t c = 0; c < 4; c++) {

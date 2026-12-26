@@ -30,8 +30,7 @@ typedef struct {
     bool depth_write;
     // Blends between ticks, matched by presentation generation and part.
     bool interpolate;
-    // Distinguishes repeated draws of one VM within a tick. Quad n of a
-    // strip or fan takes part + n.
+    // Distinguishes repeated draws of one VM within a tick.
     uint32_t part;
 } ANM_DRAW;
 
@@ -70,13 +69,10 @@ void Anm_DrawBox(VEC2 min, VEC2 max, uint32_t color);
 // vector.
 void Anm_SetCameras(const GFX_VIEW *fixed, const GFX_VIEW *stage, VEC3 right);
 
-// Makes camera the one that projected and 3D sprites go through. Setting up
-// the stage camera also takes its right vector, which sizes projected
-// sprites from then on, through either camera.
+// Makes camera the one that projected and 3D sprites go through.
 void Anm_SetCamera(ANM_CAMERA camera);
 
-// Records camera, or -1 for none, as the one the last 3D sprite set up. A
-// 3D sprite sets up its camera only when it differs from this one.
+// Records camera, or -1 for none, as the one the last 3D sprite set up.
 void Anm_SetLastCamera(int32_t camera);
 
 // Scales each channel of the colors sprites are drawn in by the channel
@@ -108,7 +104,6 @@ void Anm_DrawUnrotated(const ANM_VM *vm, const ANM_DRAW *draw);
 void Anm_DrawNoRound(const ANM_VM *vm, const ANM_DRAW *draw);
 
 // Draws a sprite at its 3D position projected through the current camera.
-// Skips it when its projected depth is outside 0 to 1.
 void Anm_DrawProjected(const ANM_VM *vm, const ANM_DRAW *draw);
 
 // Draws as Anm_DrawProjected, after callback has moved the projected
@@ -121,8 +116,6 @@ void Anm_DrawProjectedWithCallback(
 void Anm_DrawProjected3D(ANM_VM *vm, const ANM_DRAW *draw);
 
 // Draws the VM's quad in 3D through the camera that stage_camera picks.
-// Like Anm_DrawProjected3D, refreshes the VM's draw matrix after a scale or
-// rotation change, so the VM is not const.
 void Anm_Draw3D(ANM_VM *vm, const ANM_DRAW *draw);
 
 // Draws count vertices as a triangle strip with the texture and blending

@@ -35,7 +35,6 @@
 #define M_CONFIG_SCORE_DISABLED 0x25
 #define M_NAME_SIZE 9
 #define M_SLOTS 9
-// SaveReplay packs the data from a buffer of 4 MiB.
 #define M_MAX_DATA_SIZE 0x400000
 
 #define M_PLAY_PRIORITY 6
@@ -43,8 +42,6 @@
 #define M_RECORD_PRIORITY 17
 #define M_RESTART_PRIORITY 18
 #define M_FPS_FRAMES 30
-// The port runs at the rate the original aims for and keeps no clock
-// streak, so recording stores 60 without the fast clock bit.
 #define M_RECORD_FPS 60
 #define M_FRAMES_AFTER_CLEAR 3
 #define M_CONFIG_LIVES 0x1c
@@ -129,9 +126,6 @@ static RESULT M_Decompress(
     return OK;
 }
 
-// Returns where the region at offset ends: at the next stage or frame rate
-// region, or at the end of the data. SaveReplay writes every stage, then
-// every frame rate region, so the last stage ends at the first frame rates.
 static size_t M_RegionEnd(const M_LAYOUT *const layout, const uint32_t offset)
 {
     size_t end = layout->image_size;
@@ -337,8 +331,6 @@ static void M_WriteStage(WRITER *const writer, const REPLAY_STAGE *const stage)
     }
 }
 
-// Encodes the name as SaveReplay stores it: over the first four bytes of
-// "NO NAME", which stay past a shorter name's terminator.
 static RESULT M_EncodeName(
     const REPLAY_FILE *const file, uint8_t out[M_NAME_SIZE])
 {
@@ -356,10 +348,6 @@ static RESULT M_EncodeName(
     return OK;
 }
 
-// Writes the header and every present slot's stage and frame rates, as
-// SaveReplay lays out the data before it is compressed. Leaves the
-// checksum and compressedSize fields zero, for M_Encode to fill once the
-// data is compressed.
 static RESULT M_Write(WRITER *const writer, const REPLAY_FILE *const file)
 {
     const uint8_t *const random = file->random;
@@ -462,10 +450,6 @@ static RESULT M_Write(WRITER *const writer, const REPLAY_FILE *const file)
     return Writer_Result(writer);
 }
 
-// Compresses the data M_Write lays out, then seals it: fills the size,
-// compressedSize and checksum fields and encrypts everything from
-// compressedSize on, the inverse of M_Decrypt and M_Decompress. Appends
-// the user section.
 static RESULT M_Encode(const REPLAY_FILE *const file, WRITER *const out)
 {
     WRITER plain;
@@ -606,8 +590,6 @@ static REPLAY_PLAYBACK m_Playback;
 
 const REPLAY_PLAYBACK *const g_ReplayPlayback = &m_Playback;
 
-// Returns whether the stage clear started, from which on neither playback
-// nor recording, past three frames, goes on.
 static bool M_IsStageClearing(void)
 {
     return g_Gui->stage_clear.shown != 0;
@@ -637,7 +619,6 @@ static RESULT M_Load(M_REPLAY *const replay)
     return OK;
 }
 
-// Returns the last stage present before the current one, or nullptr.
 static REPLAY_STAGE *M_EarlierStage(const REPLAY_FILE *const file)
 {
     REPLAY_STAGE *earlier = nullptr;
@@ -682,7 +663,6 @@ static RESULT M_PlayAdded(void *const arg)
     replay->cursor = 0;
     session.player.power_item_combo = (int8_t)stage->power_item_combo;
     session.player.max_point_value = stage->max_point_value;
-    // The original puts the replay's whole configuration in place.
     session.run.start_lives = file->config[M_CONFIG_LIVES];
     session.run.score_disabled = file->config[M_CONFIG_SCORE_DISABLED] != 0;
     session.stats.spell_cards_captured = stage->spell_cards;
@@ -703,17 +683,11 @@ static RESULT M_PlayAdded(void *const arg)
     return OK;
 }
 
-// Builds the th08.cfg-shaped config the original records, as
-// replay/th08/retail_port.c's m_Config holds the same bytes: the shipped
-// pad mapping and thresholds, which the port does not keep per game, and
-// the settings it does keep, with lives at M_CONFIG_LIVES and slowdown at
-// M_CONFIG_SCORE_DISABLED.
 static void M_BuildConfig(
     uint8_t config[M_CONFIG_SIZE], const uint8_t lives, const bool slowdown)
 {
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, "replay config");
-    // Shoot, bomb, focus, menu, up, down, left, right, skip.
     const int16_t buttons[] = { 0, 1, 2, 4, -1, -1, -1, -1, 3 };
     for (size_t i = 0; i < ARRAY_SIZE(buttons); i++) {
         Writer_WriteI16(&writer, buttons[i]);
@@ -747,8 +721,6 @@ static void M_BuildConfig(
     Result_Ignore(Writer_Close(&writer));
 }
 
-// Returns whether shot cleared stage without continues on Easy, Normal,
-// Hard or Lunatic.
 static bool M_HasCleared(const int32_t shot, const int32_t stage)
 {
     const uint16_t *const cleared = g_Progress->clears[shot].no_continues;
@@ -760,8 +732,6 @@ static bool M_HasCleared(const int32_t shot, const int32_t stage)
     return false;
 }
 
-// Returns 2 once shot cleared 6B or for a character alone, 1 once it
-// cleared 6A, else 0.
 static uint8_t M_ClearLevel(const int32_t shot)
 {
     if (shot >= M_TEAM_COUNT || M_HasCleared(shot, STAGE_6B)) {
@@ -844,7 +814,6 @@ static RESULT M_RecordAdded(void *const arg)
     return OK;
 }
 
-// Restarts the count of random numbers for the calc.
 static CHAIN_STATUS M_Start(void *const arg)
 {
     Random_ResetGenerated();
@@ -877,8 +846,6 @@ static CHAIN_STATUS M_Record(void *const arg)
     stage->frames[replay->cursor] = (REPLAY_FRAME) { g_Buttons->word };
     stage->frame_count = replay->cursor + 1;
     if (replay->frame % M_FPS_FRAMES == 0) {
-        // Each sample also writes the byte after it, which the next
-        // sample overwrites.
         file->fps[slot] = M_Grow(
             file->fps[slot], &replay->fps_capacities[slot],
             replay->fps_cursor + 2, 1);
@@ -912,8 +879,6 @@ static CHAIN_STATUS M_Play(void *const arg)
         }
         Buttons_Play(0);
     }
-    // Each sample restores the byte after the current one, the rate 30
-    // calcs later. Past the last byte the rate stays.
     if (replay->frame % M_FPS_FRAMES == 0) {
         if (replay->fps_cursor + 1 < file->fps_counts[slot]) {
             const uint8_t fps = file->fps[slot][replay->fps_cursor + 1];
@@ -953,8 +918,6 @@ static void M_Deleted(void *const arg)
     m_Replay = nullptr;
 }
 
-// Returns whether file was recorded with the current config, which the
-// original asks only outside practice and Extra.
 static bool M_HasCurrentConfig(const REPLAY_FILE *const file)
 {
     uint8_t config[M_CONFIG_SIZE];
@@ -964,8 +927,6 @@ static bool M_HasCurrentConfig(const REPLAY_FILE *const file)
         || memcmp(config, file->config, M_CONFIG_SIZE) == 0;
 }
 
-// Fills in what SaveReplay stores as it writes file, with new keys drawn
-// from the gameplay RNG, then writes it.
 static RESULT M_WriteFile(
     REPLAY_FILE *const file, const int32_t slot,
     const REPLAY_SAVE_INFO *const info, WRITER *const writer)
@@ -1040,9 +1001,6 @@ void Replay_EndStage(void)
         stage->frames[i] = (REPLAY_FRAME) {};
     }
     stage->frames[replay->cursor] = (REPLAY_FRAME) {};
-    // The original sets the end of the session's stage, which a stage
-    // clear already moved on: only a stage that ends without one keeps
-    // the empty frame, and two words after it.
     if (g_Session->run.stage == replay->slot) {
         stage->frame_count = replay->cursor + 3;
     }

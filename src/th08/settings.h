@@ -28,16 +28,14 @@ typedef struct {
     // Extra. 5 is th07's Phantasm, which no menu of th08 sets.
     int32_t difficulty;
     int32_t music; // a SETTINGS_MUSIC
-    // A SETTINGS_COLOR: the screen's color depth. It applies in both window
-    // modes; the original's applies in fullscreen only.
+    // A SETTINGS_COLOR: the screen's color depth.
     int32_t color;
     bool sound; // plays sound effects
     // Shows the frame rate outside ending scenes.
     bool show_fps;
     // Focuses while a pad holds shoot.
     bool shoot_focuses;
-    // Slows the game down where many bullets show. Such a game saves no
-    // score and no replay.
+    // Slows the game down where many bullets show.
     bool slowdown;
     // How many visual effects draw, from 0 to 2.
     int32_t effects_quality;
@@ -57,10 +55,7 @@ void Settings_Set(const SETTINGS *settings);
 // Sets the difficulty that the difficulty select starts on.
 void Settings_SetDifficulty(int32_t difficulty);
 
-// Loads the settings from config.ini, as Config_Load does. The window mode
-// and pad buttons are the host's [video] fullscreen and [input] bindings,
-// which the options change through the host; pad axis thresholds are core's.
-// The configuration tool's frame skip and option flags are not ported.
+// Loads the settings from config.ini, as Config_Load does.
 void Settings_Load(const INI *ini);
 
 // Saves the settings to config.ini.

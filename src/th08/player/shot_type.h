@@ -56,8 +56,7 @@ typedef enum {
     SHOT_KIND_PASSING = 6, // flies on unchanged when it hits
 } SHOT_KIND;
 
-// Holds one shot of a power level. A laser keeps its trail length in
-// interval and its entry of the lasers in phase.
+// Holds one shot of a power level.
 typedef struct {
     int16_t interval;
     int16_t phase;

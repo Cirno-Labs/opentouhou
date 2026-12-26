@@ -23,11 +23,7 @@
 // The most segments a ring draws.
 #define EFFECT_RING_SEGMENT_COUNT 0x80
 
-// Selects what an effect shows and how it moves. Enemy scripts pick types
-// by number too, so the numbers are fixed. The types that are not named
-// only run their script, but for rings 36 and 37, which this module does
-// not run, and the bombs' rings (EFFECT_BOMB_RING), whose update the bomb
-// sets.
+// Selects what an effect shows and how it moves.
 typedef enum {
     EFFECT_EXPLOSION = 0,
     EFFECT_EXPLOSION_SPIN = 1,
@@ -107,8 +103,7 @@ typedef struct EFFECT {
 } EFFECT;
 
 // Adds the update element (priority 13) and the draw element (priority
-// 12). Adding loads the stage's effect sprites into slot 9, those of the
-// Last Spell in its practice, and sets the stage's spell backgrounds.
+// 12).
 RESULT EffectPool_Register(void);
 
 // Removes both elements and releases the stage's effect sprites.
@@ -153,8 +148,7 @@ void EffectPool_OffsetPetals(VEC3 offset);
 // Draws the ring of a ring effect, as the stage draws its own.
 void EffectPool_DrawRing(const EFFECT *effect);
 
-// Draws the petals, as the stage's draw does after its layers. Effects
-// quality 0 and 1 draw none.
+// Draws the petals, as the stage's draw does after its layers.
 void EffectPool_DrawPetals(void);
 
 // Draws the effects that draw with the bullets, as the bullets' draw does.

@@ -20,8 +20,6 @@
 
 #define M_HIGHLIGHT COLOR_ARGB(0xff, 0xff, 0x80, 0x80)
 #define M_DIM COLOR_ARGB(0xff, 0x50, 0x50, 0x50)
-// The menu shows a title, yes and no, and the step of the night in sprite
-// 3, which a continue advances. The background draws as part 4.
 #define M_YES_SPRITE 1
 #define M_CLOCK_SPRITE 3
 #define M_SPRITE_COUNT 4
@@ -68,15 +66,12 @@ static void M_Hide(ANM_VM *const sprites)
     }
 }
 
-// Returns whether the menu continues the game. In spell card practice and
-// in Extra, yes plays the stage again and the menu hides the clock.
 static bool M_Continues(void)
 {
     return !g_Session->run.in_spell_card_practice
         && g_Session->run.difficulty < DIFFICULTY_EXTRA;
 }
 
-// Returns whether a card practice keeps its song through a retry.
 static bool M_KeepsSong(void)
 {
     const GUI_PRACTICE_SONG *const song = Gui_GetPracticeSong();
@@ -84,7 +79,6 @@ static bool M_KeepsSong(void)
         && !song->restarts;
 }
 
-// Highlights yes or no, and dims the other.
 static void M_Highlight(ANM_VM *const sprites, const bool on_yes)
 {
     ANM_VM *const yes = &sprites[M_YES_SPRITE];
@@ -95,7 +89,6 @@ static void M_Highlight(ANM_VM *const sprites, const bool on_yes)
     no->pos_offset = on_yes ? (VEC3) {} : m_Raised;
 }
 
-// Returns false when a copy is already pending.
 static bool M_StartBackground(ANM_VM *const background)
 {
     Anm_StartScript(background, ASCII_CAPTURE_SPRITE);
@@ -120,7 +113,6 @@ static bool M_StartBackground(ANM_VM *const background)
     return true;
 }
 
-// Leaves the game over for event with the score shown in full.
 static void M_Leave(const SCENE_EVENT event)
 {
     m_Menu.left = true;
@@ -130,7 +122,6 @@ static void M_Leave(const SCENE_EVENT event)
     Scene_Notify(SCENE_EVENT_DONE);
 }
 
-// Closes the menu.
 static void M_Close(M_MENU *const menu)
 {
     menu->state = M_OPEN;
@@ -148,8 +139,6 @@ static void M_Continue(void)
     Progress_StartPlayTime();
 }
 
-// Plays the stage again, keeping the song of a card practice that keeps
-// it.
 static void M_Retry(void)
 {
     m_Menu.left = true;
@@ -172,11 +161,6 @@ typedef enum {
     M_OPEN_CHOOSE,
 } M_OPENING;
 
-// Starts the sprites on the first calc, or ends the game once the night
-// is nearly over. Returns M_OPEN_WAIT when the background copy has to wait
-// for the next calc, M_OPEN_SHOWN once 8 calcs have passed, and otherwise
-// moves the cursor: to no, or to yes in a card practice that missed its
-// card.
 static M_OPENING M_Open(M_MENU *const menu)
 {
     if (menu->state_frames == 0) {
@@ -215,8 +199,6 @@ static M_OPENING M_Open(M_MENU *const menu)
     return M_OPEN_CHOOSE;
 }
 
-// Runs yes, which continues or retries, or no when on_yes is false.
-// Returns false when the menu left the game.
 static bool M_OnChoice(M_MENU *const menu, const bool on_yes)
 {
     M_Highlight(menu->sprites, on_yes);
@@ -247,8 +229,6 @@ static bool M_OnChoice(M_MENU *const menu, const bool on_yes)
     return true;
 }
 
-// Runs the continue: the night moves on a step, then the menu closes.
-// Returns false once it closed.
 static bool M_RunContinue(M_MENU *const menu)
 {
     if (menu->state_frames == 15) {
@@ -270,9 +250,6 @@ static bool M_RunContinue(M_MENU *const menu)
     return false;
 }
 
-// Stops the draws after it in the calc that left the game, as the
-// original's game manager does once the scene changes. The play area
-// keeps the last frame.
 static CHAIN_STATUS M_HoldDraw(void *const arg)
 {
     if (m_Menu.left) {

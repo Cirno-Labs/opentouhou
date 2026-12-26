@@ -15,16 +15,11 @@
 
 #define M_INTERP_HERMITE 7
 
-// Holds the shared call arguments 10061 to 10068. They last across loads.
 static ECL_CALL_ARGS m_CallArgs;
 
-// Hold the values that variables 10040 and 10041 point at. A write to
-// either goes on to the session.
 static int32_t m_Difficulty;
 static int32_t m_Rank;
 
-// Holds a copy of the player position for variables 10045 to 10047. A
-// store to them changes the copy only.
 static VEC3 m_PlayerPos;
 
 static ECL_VARS *M_Vars(ENEMY *const enemy)
@@ -38,8 +33,6 @@ static float M_Length(const VEC3 v)
     return X87_Sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
 }
 
-// Returns the number of followers of the list that enemy leads or follows
-// in.
 static int32_t M_CountFollowers(const ENEMY *const enemy)
 {
     const ENEMY *leader = enemy->followers.leader;
@@ -54,8 +47,6 @@ static int32_t M_CountFollowers(const ENEMY *const enemy)
     return count;
 }
 
-// Returns 2 when the time orbs, with those that the capture adds and the
-// time orb items on screen, reach the stage's quota, else 0.
 static int32_t M_TimeOrbsReached(void)
 {
     int32_t items = 0;
@@ -70,8 +61,6 @@ static int32_t M_TimeOrbsReached(void)
     return orbs < g_Session->night.time_orbs_needed ? 0 : 2;
 }
 
-// Returns whether the spell card can still be captured, or once it ended,
-// whether it was.
 static int32_t M_SpellCardCapture(void)
 {
     if (g_SpellCard->active) {
@@ -80,8 +69,6 @@ static int32_t M_SpellCardCapture(void)
     return g_SpellCard->captured ? 1 : 0;
 }
 
-// Returns the value of an operand that both M_GetInt and M_GetFloat read
-// as an int, or sets *found to false.
 static int32_t M_GetSharedInt(
     ENEMY *const enemy, const int32_t id, bool *const found)
 {
@@ -140,8 +127,6 @@ static int32_t M_GetSharedInt(
     }
 }
 
-// Returns the value of an operand that both M_GetInt and M_GetFloat read
-// as a float, or sets *found to false.
 static float M_GetSharedFloat(
     ENEMY *const enemy, const int32_t id, bool *const found)
 {
@@ -216,8 +201,6 @@ static float M_GetSharedFloat(
     }
 }
 
-// Returns the value of operand id: a variable, truncated when it holds a
-// float, or another value from 10000 on; any other id is its own value.
 static int32_t M_GetInt(ENEMY *const enemy, const int32_t id)
 {
     if (id == 10098) {
@@ -235,9 +218,6 @@ static int32_t M_GetInt(ENEMY *const enemy, const int32_t id)
     return found ? X87_Ftol(f) : id;
 }
 
-// Returns the int variable that operand names, or operand itself when it
-// names none or when bit is not negative and clear in mask. This table
-// names fewer variables than M_GetInt reads.
 static int32_t *M_ResolveInt(
     ENEMY *const enemy, int32_t *const operand, const uint16_t mask,
     const int32_t bit)
@@ -281,9 +261,6 @@ static int32_t *M_ResolveInt(
     }
 }
 
-// Returns the value of float operand id as M_GetInt does, with its own
-// list of ids: 10082 draws a random angle, and the moves' deltas are
-// read as well.
 static float M_GetFloat(ENEMY *const enemy, const float id)
 {
     const int32_t n = X87_Ftol(id);
@@ -308,8 +285,6 @@ static float M_GetFloat(ENEMY *const enemy, const float id)
     return found ? f : id;
 }
 
-// Returns the float variable that operand names, as M_ResolveInt does.
-// Variables 10042 to 10044 name the position relative to its origin.
 static float *M_ResolveFloat(
     ENEMY *const enemy, float *const operand, const uint16_t mask,
     const int32_t bit)
@@ -392,8 +367,6 @@ static float *M_GetFloatVar(
     return M_ResolveFloat(enemy, &instr->args[n].f, instr->param_mask, n);
 }
 
-// Moves the variable of interp to t along its curve. The original
-// resolves the ends and the tangents as operands again each frame.
 static void M_RunInterp(
     ENEMY *const enemy, ECL_INTERP *const interp, const float t)
 {
@@ -422,8 +395,6 @@ static int32_t M_Divide(const int32_t a, const int32_t b, const bool modulo)
     return modulo ? a % b : a / b;
 }
 
-// Returns a op b for the int opcode op of ECL_OP_ADD_*_INT to
-// ECL_OP_MOD_*_INT, whose operation is opcode - first.
 static int32_t M_ArithInt(const int32_t op, const int32_t a, const int32_t b)
 {
     switch (op) {
@@ -626,7 +597,6 @@ ECL_STEP EnemyEcl_RandomSignFloat(
     return ECL_STEP_NEXT;
 }
 
-// Stores into word 0 its own value op word 1.
 ECL_STEP EnemyEcl_ArithAssignInt(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -637,8 +607,6 @@ ECL_STEP EnemyEcl_ArithAssignInt(
     return ECL_STEP_NEXT;
 }
 
-// Stores into word 0 its own value op word 1. The modulo reads word 0
-// through its operand rather than as a variable.
 ECL_STEP EnemyEcl_ArithAssignFloat(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -739,7 +707,6 @@ ECL_STEP EnemyEcl_PolarNormalized(
     const float angle =
         Angle_AddNormalize(EnemyEcl_GetFloatArg(enemy, instr, 2), 0.0f);
     const float radius = EnemyEcl_GetFloatArg(enemy, instr, 3);
-    // fcos and fsin stay unrounded into the multiply.
     float x = 0.0f;
     float y = 0.0f;
     X87_SinCosScale(angle, radius, &x, &y);
@@ -759,8 +726,6 @@ ECL_STEP EnemyEcl_Distance(
     return ECL_STEP_NEXT;
 }
 
-// Reads word 1 as an operand of the boss that word 2 selects, when bit 1
-// of the mask is set. The original has no check for a missing boss.
 ECL_STEP EnemyEcl_GetBossInt(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -775,8 +740,6 @@ ECL_STEP EnemyEcl_GetBossInt(
     return ECL_STEP_NEXT;
 }
 
-// Reads word 1 as GetBossInt does, as a float, and does nothing when the
-// boss is missing.
 ECL_STEP EnemyEcl_GetBossFloat(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -796,8 +759,6 @@ ECL_STEP EnemyEcl_GetBossFloat(
 ECL_STEP EnemyEcl_Polar(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    // The second pair of operands is read after the first store. fsin and
-    // fcos stay unrounded into the multiply.
     float x = 0.0f;
     float y = 0.0f;
     X87_SinCosScale(

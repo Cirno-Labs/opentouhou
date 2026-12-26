@@ -60,7 +60,6 @@ static const char *const m_StagePaths[] = {
     [STAGE_EXTRA] = "eff08.anm",
 };
 
-// The Last Spells' effects, from card M_LAST_SPELL_CARD on.
 static const char *const m_LastSpellPaths[] = {
     "eff09sk.anm", "eff09ym.anm", "eff09al.anm",
     "eff09rm.anm", "eff09yy.anm", "eff09yk.anm",
@@ -77,7 +76,6 @@ static VEC3 M_Neg(const VEC3 v)
     return (VEC3) { -v.x, -v.y, -v.z };
 }
 
-// Returns v / f as D3DX does: multiplied by the reciprocal of f.
 static VEC3 M_Div(const VEC3 v, const float f)
 {
     return Vec3_Scale(v, 1.0f / f);
@@ -88,7 +86,6 @@ static float M_RandomAngle(void)
     return Random_F32InRange(MATH_TWO_PI) - MATH_PI;
 }
 
-// Scales each channel of color by that of scale, 0x100 for 1.
 static uint32_t M_ScaleColor(const uint32_t color, const uint32_t scale)
 {
     uint32_t scaled = 0;
@@ -169,8 +166,6 @@ static void M_InitPetal(EFFECT *const effect)
     effect->vm.rotation.x = Random_F32InRange(0.031415928f) - 0.015707964f;
 }
 
-// Starts a boss petal scattered spread_y up and down from drop_y, falling
-// at step_y, or at velocity.y when step_y is not given.
 static void M_InitBossPetalAt(
     EFFECT *const effect, const float spread_y, const float drop_y,
     const float *const step_y)
@@ -193,7 +188,6 @@ static void M_InitBossPetalAt(
     effect->acceleration =
         Vec3_Scale(effect->acceleration, GameTime_GetSpeed());
     effect->draw_list = 1;
-    // The boss's position, and the drift that the draw adds.
     effect->vm.pos_offset.x = M_BOSS_PETAL_NONE;
     effect->vm.move_from.x = 0.0f;
     effect->vm.move_to = (VEC3) {};
@@ -247,8 +241,6 @@ static bool M_Move(EFFECT *const effect)
     return true;
 }
 
-// Circles origin at radius about axis, at angle, at z 0. Once fade_out is
-// set, fades out and grows over 16 frames, then ends.
 static bool M_Orbit(EFFECT *const effect)
 {
     const VEC3 n = Sse_Vec3Normalize(effect->axis);
@@ -256,8 +248,6 @@ static bool M_Orbit(EFFECT *const effect)
     const float c = X87_Cos(effect->angle);
     effect->rotation = (VEC4) { n.x * s, n.y * s, n.z * s, c };
     const MAT4 m = Mat4_RotationQuaternion(effect->rotation);
-    // The cross product of n and (0, 0, 1), written out as the original
-    // does.
     VEC3 v = {
         n.y * 1.0f - n.z * 0.0f,
         n.z * 0.0f - n.x * 1.0f,
@@ -285,7 +275,6 @@ static bool M_Orbit(EFFECT *const effect)
     return true;
 }
 
-// Places the effect distance along axis from origin.
 static void M_Along(EFFECT *const effect, const float distance)
 {
     effect->pos = Vec3_Add(Vec3_Scale(effect->axis, distance), effect->origin);
@@ -304,7 +293,6 @@ static bool M_ConvergeSlow(EFFECT *const effect)
     return true;
 }
 
-// Bursts out 128 along axis from origin over 90 frames, slowing down.
 static bool M_Burst(EFFECT *const effect)
 {
     float f = Timer_GetFloat(&effect->timer) / 90.0f;
@@ -324,8 +312,6 @@ static bool M_FollowPlayer(EFFECT *const effect)
     return true;
 }
 
-// Moves a petal along its step. Returns false once it leaves the stage
-// camera's view.
 static bool M_Fall(EFFECT *const effect)
 {
     const STAGE_CAMERA *const camera = &g_Stage->camera.current;
@@ -336,7 +322,6 @@ static bool M_Fall(EFFECT *const effect)
     return !(Vec3_Dot(camera->dir, v) < 0.94f);
 }
 
-// Ends a petal that leaves the stage camera's view or reaches z 0.
 static bool M_Petal(EFFECT *const effect)
 {
     if (!M_Fall(effect)) {
@@ -348,8 +333,6 @@ static bool M_Petal(EFFECT *const effect)
     return effect->pos.z < 0.0f;
 }
 
-// Eases a boss petal's drift center a tenth of the way to boss 0, from
-// the boss itself the first time, while the boss takes damage.
 static void M_FollowBoss(EFFECT *const effect)
 {
     const ENEMY *const boss = g_EnemyPool->bosses[0];
@@ -437,7 +420,6 @@ static bool M_RingAtSprite(EFFECT *const effect)
     return true;
 }
 
-// The types missing here, 36, 37, 41 to 46 and 48, are the bombs' rings.
 static const M_TYPE m_Types[] = {
     [EFFECT_EXPLOSION] = { 28, nullptr, nullptr },
     [EFFECT_EXPLOSION_SPIN] = { 29, nullptr, nullptr },
@@ -560,9 +542,6 @@ static CHAIN_STATUS M_Update(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Sets the positions of a ring's vertex pair: at angle, radius outer out
-// and inner in, or with outer_y and inner_y the y radii of an ellipse
-// turned by turn.
 static void M_PlaceRingPair(
     const EFFECT *const effect, ANM_STRIP_VERTEX *const pair, const float angle,
     const float outer, const float inner, const float *const outer_y,
@@ -589,8 +568,6 @@ static void M_PlaceRingPair(
     }
 }
 
-// Sets the colors and texture coordinates of count vertices: the sprite's
-// v runs down the strip and its u across it.
 static void M_FillRingStrip(
     const ANM_VM *const vm, ANM_STRIP_VERTEX *const vertices,
     const int32_t count)
@@ -649,8 +626,6 @@ static CHAIN_STATUS M_Draw(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Drifts a boss petal's drawn position towards the boss, faster and faster,
-// and away from the player, while play runs.
 static void M_DriftBossPetal(ANM_VM *const vm, VEC3 *const center)
 {
     if (!Scene_IsOpen(SCENE_PAUSE) && !g_Session->run.out_of_lives) {
@@ -711,8 +686,6 @@ static void M_Deleted(void *const arg)
     Anm_Free(M_STAGE_SLOT);
 }
 
-// Starts a cleared effect as type, with the order of the original's spawn
-// functions.
 static void M_Start(
     EFFECT *const effect, const EFFECT_TYPE type, const VEC3 pos,
     const VEC3 velocity, const bool z_write_off, const uint32_t color)
@@ -914,8 +887,8 @@ void EffectPool_DrawRing(const EFFECT *const effect)
 
 void EffectPool_DrawPetals(void)
 {
-    // Quality 1 draws none either: the original stops at the first odd
-    // petal count, which is that of the first petal.
+    // Quality 1 draws none either, as the original stops at the first odd petal
+    // count.
     if (g_Settings->effects_quality <= 1) {
         return;
     }

@@ -12,7 +12,6 @@
 #define M_ROOM_WIDTH 384.0f
 #define M_EASE_MASK 7
 
-// Sets the move by angle and speed, untimed.
 static void M_SetMotion(
     ENEMY *const enemy, const float angle, const float speed)
 {
@@ -23,14 +22,10 @@ static void M_SetMotion(
     Timer_Set(&enemy->move.timer, 0);
 }
 
-// Moves for word 0 frames at angle, word speed_arg of instr giving the
-// speed, from abs_pos as the decompilation has it.
 static void M_MoveAngleTimed(
     ENEMY *const enemy, const ECL_INSTR *const instr, const float angle,
     const int32_t speed_arg)
 {
-    // Each product rounds once: the trig result stays at extended
-    // precision into the first multiply.
     float x = 0.0f;
     float y = 0.0f;
     float speed = EnemyEcl_GetFloatArg(enemy, instr, speed_arg);
@@ -50,8 +45,6 @@ static void M_MoveAngleTimed(
     enemy->flags.move = ENEMY_MOVE_TO;
 }
 
-// Moves as M_MoveAngleTimed at the angle of word 2 and the speed of word
-// 3, mirrored.
 static void M_MoveAngle(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
     const float angle =
@@ -62,7 +55,6 @@ static void M_MoveAngle(ENEMY *const enemy, const ECL_INSTR *const instr)
     }
 }
 
-// Turns angle away from the top and bottom edges of the bounds.
 static float M_AwayFromEdges(const ENEMY *const enemy, float angle)
 {
     if (enemy->move.pos.y < enemy->move.bounds_min.y + M_EDGE_MARGIN
@@ -76,7 +68,6 @@ static float M_AwayFromEdges(const ENEMY *const enemy, float angle)
     return angle;
 }
 
-// Moves at angle with the speed of word 2, for word 0 frames or untimed.
 static void M_MoveRandom(
     ENEMY *const enemy, const ECL_INSTR *const instr, const float angle)
 {
@@ -108,8 +99,6 @@ ECL_STEP EnemyEcl_SetPos(
     return ECL_STEP_NEXT;
 }
 
-// Moves to the point of words 2 and 3, measured from abs_pos and started
-// at pos as the decompilation has it.
 ECL_STEP EnemyEcl_MoveTo(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -154,9 +143,6 @@ ECL_STEP EnemyEcl_MoveAngle(
     return ECL_STEP_NEXT;
 }
 
-// Picks a random angle towards the player's side, turned away from the
-// bounds' sides and edges. Near the right side, an angle in the lower
-// right quarter becomes pi minus the angle the enemy moved at.
 ECL_STEP EnemyEcl_RandomAngleInBounds(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -184,9 +170,6 @@ ECL_STEP EnemyEcl_RandomAngleInBounds(
     return ECL_STEP_NEXT;
 }
 
-// Picks a random angle, three times in four towards the wider side of a
-// room 384 wide around the player, else any angle; turned away from the
-// bounds' edges.
 ECL_STEP EnemyEcl_RandomAngleToRoom(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -224,7 +207,6 @@ ECL_STEP EnemyEcl_AimAtPlayer(
     return ECL_STEP_NEXT;
 }
 
-// Moves as opcode 66, aimed at the player while untimed.
 ECL_STEP EnemyEcl_MoveAtPlayer(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -273,7 +255,6 @@ ECL_STEP EnemyEcl_MoveCircle(
     return ECL_STEP_NEXT;
 }
 
-// Circles around pos from radius 0.
 ECL_STEP EnemyEcl_MoveCircleHere(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {

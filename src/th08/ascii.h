@@ -23,8 +23,7 @@
 #define ASCII_CAPTURE_SLOT 3
 #define ASCII_CAPTURE_SPRITE 0x724
 
-// Names how a boss marker is drawn. The flashing states show the bright
-// sprite once every 8, 4 or 2 frames and draw as normal between.
+// Names how a boss marker is drawn.
 typedef enum : uint8_t {
     ASCII_BOSS_MARKER_NORMAL,
     ASCII_BOSS_MARKER_DIMMED, // in red
@@ -62,8 +61,7 @@ typedef struct {
     ANM_VM digit;
     ANM_VM number_digit;
     // Shows the gauge between human and youkai: the frame, the marks of
-    // its bounds and the needle at its value. The gauge in percent and the
-    // point item value are drawn through summary_digit.
+    // its bounds and the needle at its value.
     ANM_VM summary;
     ANM_VM summary_min;
     ANM_VM summary_max;
@@ -109,13 +107,9 @@ typedef struct {
 extern const ASCII_TEXT *const g_AsciiText;
 
 // Adds the update element at priority 1 and draw elements at 20 and 14.
-// Loads the ASCII font and the capture sprites, then initializes the state
-// and starts the summary, boss marker and bomb icon scripts.
 RESULT Ascii_Register(void);
 
 // Clears strings and popups, then resets the drawing style and glyphs.
-// Keeps the summary, boss markers, demo icon, next_number_popup and
-// capture_background.
 void Ascii_Reset(void);
 
 // Starts the summary, boss marker and bomb icon scripts again, with the
@@ -123,9 +117,7 @@ void Ascii_Reset(void);
 void Ascii_StartScripts(void);
 
 // Steps the demo icon and the frame counter calcs times, as the update
-// element does in the original's calcs that load a scene. The popups that
-// they tick and the scripts that they step are those that the load
-// clears and starts again at its end.
+// element does in the original's calcs that load a scene.
 void Ascii_RunLoadCalcs(int32_t calcs);
 
 // Updates the frame rate shown at the bottom of the screen.
@@ -159,18 +151,15 @@ PRINTF_FORMAT(2, 3)
 int32_t Ascii_AddFormatLen(VEC3 pos, const char *format, ...);
 
 // Starts a popup at pos in play-area pixels in the next of the 720
-// ordinary slots. Negative values show one minus sign. Popups move up for
-// 61 frames of unpaused calcs at the game speed, drawn in the current text
-// scale.
+// ordinary slots.
 void Ascii_AddPopup(VEC3 pos, int32_t value, uint32_t color);
 
 // Starts a popup in the next of the three reserved slots.
 void Ascii_AddPopup2(VEC3 pos, int32_t value, uint32_t color);
 
 // Starts a number popup at pos in play-area pixels, in the next of 128
-// slots, in the current text scale: glyph 13, count, and when value is
-// above 0 glyph 14, value and glyph 15. Number popups stay in place for 91
-// frames.
+// slots and in the current text scale. It shows glyph 13 and count. When
+// value is above 0, glyph 14, value and glyph 15 follow.
 void Ascii_AddNumberPopup(
     VEC3 pos, int32_t count, int32_t value, uint32_t color);
 

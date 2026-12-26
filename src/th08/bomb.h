@@ -49,8 +49,7 @@ typedef struct {
 
 // Holds what the bomb asks of the player in the current frame.
 typedef struct {
-    // Sets the invulnerable timer of the player as the bomb starts. The
-    // timer runs on after the bomb stops.
+    // Sets the invulnerable timer of the player as the bomb starts.
     int32_t invulnerable_frames;
     // Scales the movement; returns to 1 in the frame that the bomb stops.
     float speed_scale;
@@ -128,8 +127,7 @@ void Bomb_Reset(void);
 
 // Starts the bomb of the youkai of the team of g_Session->run.character
 // with youkai, else of the human, or that character's Last Word with
-// last_word, and runs its first frame, as Bomb_Update does. A character
-// alone has the same bombs on both sides.
+// last_word, and runs its first frame, as Bomb_Update does.
 BOMB_RESULT Bomb_Start(
     bool youkai, bool last_word, VEC3 player_pos, VEC3 target);
 
@@ -137,24 +135,18 @@ BOMB_RESULT Bomb_Start(
 BOMB_RESULT Bomb_StartDissolve(VEC3 player_pos, VEC3 target);
 
 // Runs the bomb for a frame, with the player at player_pos and the homing
-// target at target, whose x is -100 or less when there is none. Stops the
-// bomb instead once its duration is over. Either way, moves the gauge
-// 26000 over the duration towards the side of the bomb. The dissolve bomb
-// moves no gauge; as it stops, it ends the Last Spell, kills every boss
-// and releases its followers, and flashes the play area white. Returns
+// target at target, whose x is -100 or less when there is none. Returns
 // what the bomb asks of the player in this frame.
 BOMB_RESULT Bomb_Update(VEC3 player_pos, VEC3 target);
 
-// Places the sprites of the running bomb in the play area, with the player
-// at player_pos, and draws them with draw. The original draws the bomb in
-// the player's drawing pass, so draw comes from the caller.
+// Places the sprites of the running bomb in the play area, with the
+// player at player_pos, and draws them with draw.
 void Bomb_Draw(VEC3 player_pos, const ANM_DRAW *draw);
 
-// Sets the duration of the bomb and the invulnerable frames of the player,
-// for a strategy's first frame. Shows the bomb's name on the bomb banner,
-// with the character's portrait and the Last Word's sprite for a Last
-// Word, and the dissolve bomb's without a portrait. Frees every part,
-// collects every item and keeps the player position as start_pos.
+// Sets the duration of the bomb and the invulnerable frames of the
+// player, for a strategy's first frame. Shows the bomb's name on the bomb
+// banner, with the character's portrait and the Last Word's sprite for a
+// Last Word, and the dissolve bomb's without a portrait.
 void Bomb_SetUp(BOMB *bomb, int32_t duration, int32_t invulnerable_frames);
 
 // Returns whether the bomb's timer ticked to frame this frame.
@@ -173,9 +165,6 @@ void Bomb_Tint(const BOMB *bomb, uint32_t tint);
 
 // Starts a fading ring of 32 segments with waves at the player, in
 // reserved effect slot 4 plus spawn_count % 4, on script unless it is 0.
-// Over 30 frames its radius and y radius ease out to to, its width grows
-// from width to width_to, and it turns red and fades out. Counts it in
-// spawn_count and plays the laser sound.
 void Bomb_StartFadingRing(
     BOMB *bomb, int32_t script, float waves, VEC3 to, float width,
     float width_to);

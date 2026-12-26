@@ -14,9 +14,6 @@
 #include "stg/chain.h"
 #include "stg/note.h"
 
-// The calcs that the loading sprites run while the original loads at
-// start-up, before the first calc that the cases count. The original's
-// count depends on the machine; the replay harness holds it at this one.
 #define M_STARTUP_LOAD_CALCS 30000
 
 RESULT Game_Init(void)
@@ -44,8 +41,6 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     if (run == CHAIN_RUN_QUIT) {
         return false;
     }
-    // The original measures in its draw chain, after the frame's calcs, so
-    // a replay shows the rate its calcs just read.
     float tick_rate;
     if (Host_GetTickRate(&tick_rate)) {
         Saves_CountFrames(tick_rate);

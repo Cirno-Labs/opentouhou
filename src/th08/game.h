@@ -19,8 +19,7 @@ typedef struct {
 
 RESULT Game_Init(void);
 
-// Runs one tick with input: the update chain, then the draw chain. A
-// reset tears the game down and starts it again from boot. Returns false
-// when the game quits.
+// Runs one tick with input: the update chain, then the draw chain.
+// Returns false when the game quits.
 bool Game_Tick(const BUTTONS_SAMPLE *input);
 void Game_Shutdown(void);

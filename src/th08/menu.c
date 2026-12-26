@@ -11,16 +11,11 @@
 
 #include <string.h>
 
-// text.anm's scripts, numbered from 0x700.
 #define M_HELP_SCRIPT 0x709
-// Numbers the sprites of the characters that the selects show.
 #define M_CHARACTER_SPRITES 0x6f
 #define M_CHARACTER_SPRITES_END 0x83
 #define M_TEAM_COUNT 4
 
-// By shot, the sprites that show it: the portrait, the two characters,
-// and the one in front, or -1 for none. A team shows both characters; a
-// character alone shows itself in front of its partner.
 static const int32_t m_ShotSprites[SHOT_TYPE_COUNT][4] = {
     { 0x77, 0x6f, 0x70, -1 }, { 0x78, 0x72, 0x71, -1 },
     { 0x79, 0x73, 0x74, -1 }, { 0x7a, 0x76, 0x75, -1 },

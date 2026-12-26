@@ -33,8 +33,7 @@ typedef struct {
     ANM_VM tiles[GUI_TILE_COUNT]; // break the play area of the last stage up
     int32_t tiles_running; // the tiles whose scripts have not ended
     // Counts the frames left that draw the whole HUD, the original's
-    // g_App.redrawFrames. The frames between draw, over the screen kept,
-    // only the scores and the rows whose counters below run.
+    // g_App.redrawFrames.
     int32_t redraw_frames;
     // Count the frames left that draw each row again.
     int32_t lives_frames; // the original's livesChanged
@@ -85,9 +84,7 @@ void Gui_RedrawTimeOrbs(int32_t frames);
 // Hides the boss bar at once, as each stage starts.
 void Gui_HideBossBar(void);
 
-// Steps the HUD sprites a frame. While no dialogue runs, the boss bar
-// appears while g_Gui->boss.present and leaves after it, and its shown
-// health follows g_Gui->boss.health.
+// Steps the HUD sprites a frame.
 void Gui_StepHud(void);
 
 // Starts the tiles that break the play area of the last stage up.

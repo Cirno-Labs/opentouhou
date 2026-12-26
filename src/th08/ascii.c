@@ -27,8 +27,6 @@
 #define M_CALC_PRIORITY 1
 #define M_DRAW_PRIORITY 20
 #define M_DRAW2_PRIORITY 14
-// The original's DrawFps (0x00446f53) measures again once half a second
-// passed since its last measurement.
 #define M_MEASURE_MS 500
 
 #define M_NUMBER_SPRITE 0x88
@@ -43,8 +41,6 @@ static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
 static CHAIN_ELEM m_DrawElem2;
 
-// DrawFps's timer: the time of its last measurement, in milliseconds,
-// and whether a calc dropped in slow mode skips it.
 static struct {
     bool started;
     bool skip;
@@ -78,8 +74,6 @@ static void M_AddPopup(
     popup->pos.y += g_Playfield->area.y;
 }
 
-// Starts a number popup; a brief one ends after 3 frames and sits right of
-// pos by 3.5 pixels a glyph.
 static void M_AddNumberPopup(
     const VEC3 pos, int32_t count, int32_t value, const uint32_t color,
     const bool brief)
@@ -187,7 +181,6 @@ static void M_TickPopups(
     }
 }
 
-// Starts the demo icon's script in a demo and steps it, else stops it.
 static void M_StepDemoIcon(ASCII_TEXT *const text)
 {
     if (g_Session->run.in_demo) {
@@ -255,7 +248,6 @@ static void M_DrawBossMarkers(ASCII_TEXT *const text, const ANM_DRAW *draw)
             Anm_SetAlpha(marker, 0xff);
             M_SetRgb(marker, 0xff, 0xff, 0xff);
         } else {
-            // Fades towards 0x60 as the player comes within 64 pixels.
             const float distance =
                 fabsf(marker->pos.x - 32.0f - g_Player->pos.x);
             M_SetRgb(marker, 0xff, 0xff, 0xff);
@@ -320,9 +312,6 @@ static void M_ClearStrings(ASCII_TEXT *const text)
     text->string_count = 0;
 }
 
-// Tells whether DrawFps measures now, half a second after its last
-// measurement, and moves its timer on when it does. A clock that went
-// back starts the timer again.
 static bool M_Measures(void)
 {
     if (m_Measure.skip) {
@@ -343,7 +332,6 @@ static bool M_Measures(void)
 static CHAIN_STATUS M_Draw(void *const arg)
 {
     ASCII_TEXT *const text = arg;
-    // A measurement in a frame that draws shows the replay's recorded rate.
     if (M_Measures() && g_Session->run.in_replay && g_Session->run.playing) {
         snprintf(
             text->replay_rate, sizeof(text->replay_rate), "%2d",
@@ -384,8 +372,6 @@ static CHAIN_STATUS M_Draw(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Fades a popup from 0xd0 to 0x50 as the player comes within 64 pixels of
-// it, through 32 pixels.
 static uint8_t M_GetPopupAlpha(const ASCII_POPUP *const popup)
 {
     const float dx = g_Player->pos.x - popup->pos.x;
@@ -458,8 +444,6 @@ static void M_DrawPercentDigit(
     text->summary_digit.pos.x += advance;
 }
 
-// Draws value in hundredths at pos: a minus, the whole part, a point, two
-// smaller decimals, then a percent sign. Shows 100.00 for 10000 and more.
 static void M_DrawPercent(
     ASCII_TEXT *const text, const VEC3 pos, const int32_t value,
     const uint32_t color, ANM_DRAW *const draw)
@@ -566,9 +550,6 @@ static void M_DrawSummary(ASCII_TEXT *const text, ANM_DRAW *const draw)
     }
 }
 
-// Darkens the play area outside a square of ring_radius around the player,
-// from the top and bottom strips' full width and the sides' between them,
-// and draws the ring on its edge.
 static void M_DrawRing(ASCII_TEXT *const text, ANM_DRAW *draw)
 {
     const PLAY_RECT *const area = &g_Playfield->area;
@@ -799,9 +780,6 @@ void Ascii_AddString(const VEC3 pos, const char *const text)
         .scale_x = m_AsciiText.scale_x,
         .scale_y = m_AsciiText.scale_y,
         .in_arena = m_AsciiText.in_arena,
-        // The original keeps the highlight only under color-add emulation
-        // or without color blending, and LoadConfig always turns the
-        // emulation on.
         .highlight = m_AsciiText.highlight,
     };
 }

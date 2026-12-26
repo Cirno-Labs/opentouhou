@@ -41,8 +41,6 @@
 #define M_FRONT_SPRITE 0x600
 #define M_FRONT_ART_TARGET 10
 #define M_LOADING_SLOT 0xc
-// The HUD redraws whole for 60 frames as a stage's load ends, and for at
-// least 8 while the skip button is held.
 #define M_LOAD_REDRAW_FRAMES 60
 #define M_SKIP_REDRAW_FRAMES 8
 #define M_LOADING_SCRIPT 0x640
@@ -56,14 +54,12 @@
 #define M_NOTICE_POPUP_FRAMES 180
 #define M_SPELL_BONUS_POPUP_FRAMES 280
 #define M_SPELL_FAILED GUI_NOTICE_SPELL_BONUS_FAILED
-// Tells how a frame of the dialogue script ended.
 typedef enum {
     M_RUN_ENDED,
     M_RUN_WAITING, // the next instruction is not due yet
     M_RUN_HALTED, // an instruction holds the script and its timer
 } M_RUN;
 
-// Tells how a frame of a dialogue wait ended.
 typedef enum {
     M_WAIT_HELD,
     M_WAIT_RAN_OUT,
@@ -96,8 +92,6 @@ static const char *const m_TextPaths[STAGE_COUNT] = {
     "stg5txt.anm", "stg6txt.anm", "stg7txt.anm", "stg8txt.anm",
 };
 
-// Names the dialogue file of each stage and team; a character alone takes
-// their team's.
 static const char *const m_MsgPaths[STAGE_COUNT][4] = {
     { "msg1a.dat", "msg1b.dat", "msg1c.dat", "msg1d.dat" },
     { "msg2a.dat", "msg2b.dat", "msg2c.dat", "msg2d.dat" },
@@ -134,9 +128,6 @@ static const MSG_LIMITS m_MsgLimits = {
 static MSG_FILE m_Msg;
 static CHAIN_ELEM m_CalcElem;
 
-// Returns whether the interface stays loaded: into the next stage, and
-// through a retry in a practice or in Extra, which breaks the last play
-// area up into tiles. A retry of the main game loads it anew.
 static bool M_KeepsInterface(void)
 {
     const bool stays = g_Session->run.in_practice
@@ -162,8 +153,6 @@ static GFX_RECT M_SpriteRect(const int32_t sprite)
     };
 }
 
-// Copies the art of sprite of front.anm's second texture to where sprite
-// 10 shows it.
 static void M_ShowArt(const int32_t sprite)
 {
     Result_Log(
@@ -175,7 +164,6 @@ static void M_ShowArt(const int32_t sprite)
         LOG_LEVEL_WARNING);
 }
 
-// Requests the copy of the play area into the loading bar's sprite.
 static void M_CaptureBar(void)
 {
     if (!Gfx_IsStarted()) {
@@ -227,7 +215,6 @@ static uint8_t M_Alpha(const ANM_VM *const vm)
     return (uint8_t)(vm->color >> 24);
 }
 
-// Fades the clock to 0x40 while the player is near it, and back.
 static void M_FadeClock(void)
 {
     const uint8_t alpha = M_Alpha(&m_Gui.clock);
@@ -285,8 +272,6 @@ static int32_t M_StageClearTotal(void)
     }
 }
 
-// Counts the night's time on the stage clear screen up to its end; the
-// shoot or skip button counts four times as fast.
 static void M_CountTime(GUI_RESULT *const result)
 {
     if (g_Session->run.stage < STAGE_6A && m_Gui.stage_clear.counted != 0
@@ -346,8 +331,6 @@ static void M_UpdateInterface(GUI_RESULT *const result)
     M_CountTime(result);
 }
 
-// Makes portrait who speak: the one in front steps back, to the other
-// side's place when the speaker changes sides.
 static void M_SetSpeaker(const int32_t who)
 {
     GUI *const gui = &m_Gui;
@@ -370,8 +353,6 @@ static void M_SetFace(const int32_t who, const int32_t sprite)
         &m_Gui.msg.portraits[who], SpellCard_FaceSprite(who) + sprite);
 }
 
-// Starts the portrait script or sprite of instr. Retail reads the width of
-// the new sprite at once, so a script or sprite without one crashes it.
 static void M_ShowPortrait(const MSG_INSTR *const instr)
 {
     ANM_VM *const portrait = &m_Gui.msg.portraits[instr->who];
@@ -432,8 +413,6 @@ static void M_WriteText(const MSG_INSTR *const instr)
     m_Gui.msg.next_line++;
 }
 
-// Runs a frame of a wait of frames. The shoot button ends it once
-// min_frames have passed, on the frame it is pressed.
 static M_WAIT M_Waits(const int32_t frames, const int32_t min_frames)
 {
     if (M_Pressed(BUTTONS_MASK_shoot) && m_Gui.msg.wait_frames >= min_frames) {
@@ -448,8 +427,6 @@ static M_WAIT M_Waits(const int32_t frames, const int32_t min_frames)
     return M_WAIT_HELD;
 }
 
-// Lets the up and down buttons pick a choice line, and returns whether
-// the choice holds the script this frame.
 static bool M_Chooses(const int32_t frames)
 {
     GUI *const gui = &m_Gui;
@@ -854,9 +831,6 @@ void Gui_Remove(void)
     Chain_Remove(&m_CalcElem);
 }
 
-// Picks the ending dialogue after stage 5, script 1 to 3, and keeps
-// whether it leads to 6B as the clear level. Without continues, the clears
-// of the shot type pick it, or in a replay those it was recorded with.
 static int32_t M_PickEnding(void)
 {
     const int32_t shot = g_Session->run.character;
@@ -876,8 +850,6 @@ static int32_t M_PickEnding(void)
     return level + 1;
 }
 
-// Picks the script that replaces index: the ending dialogue after stage
-// 5, and the short one late in the night on stage 6B.
 static int32_t M_PickScript(const int32_t index)
 {
     const int32_t stage = g_Session->run.stage;
@@ -1046,8 +1018,6 @@ void Gui_ShowBossSection(
     m_Gui.boss.sections[index].color = color;
 }
 
-// Returns the sprite of front.anm's second texture that holds the name of
-// the stage's boss, or -1 for a practised card that keeps the name there.
 static int32_t M_PickBossName(void)
 {
     const bool practice = g_Session->run.in_spell_card_practice;

@@ -16,11 +16,8 @@
 #define M_DIFFICULTY_EXTRA 4
 #define M_EXTRA_MASK 0xf
 
-// Runs instr, the instruction at *pc of enemy. Sets *pc to the target of
-// a jump.
 typedef ECL_STEP (*M_HANDLER)(ENEMY *enemy, ECL_INSTR *instr, int32_t *pc);
 
-// Tells how a context ended its frame.
 typedef enum {
     M_CONTEXT_DONE,
     M_CONTEXT_DELETE,
@@ -36,8 +33,6 @@ static uint8_t M_DifficultyMask(void)
     return (uint8_t)(1 << difficulty);
 }
 
-// Saves the running context to resume at next and starts the pending
-// interrupt in the main context, which the running call stack keeps.
 static void M_Interrupt(ENEMY *const enemy, const int32_t next)
 {
     enemy->script.current->pc = next;
@@ -90,7 +85,6 @@ static bool M_CompareFloats(const int16_t opcode, const float a, const float b)
     }
 }
 
-// Jumps to the target of instr at time.
 static ECL_STEP M_JumpAt(
     ENEMY *const enemy, const ECL_INSTR *const instr, const int32_t time,
     int32_t *const pc)
@@ -107,7 +101,6 @@ static void M_RunPattern(
     g_EnemyEclPatterns[func].run(enemy, instr);
 }
 
-// Counts down the duration of a move by angle or around a circle.
 static void M_CountDownMove(ENEMY *const enemy)
 {
     if (enemy->move.duration > 0) {
@@ -251,7 +244,6 @@ ECL_STEP EnemyEcl_Wait(
 ECL_STEP EnemyEcl_Loop(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    // The count of a constant operand lives in the instruction.
     const int32_t count = *EnemyEcl_GetIntVar(enemy, instr, 2);
     EnemyEcl_SetIntArg(enemy, instr, 2, EnemyEcl_WrapInt((int64_t)count - 1));
     if (EnemyEcl_GetIntArg(enemy, instr, 2) <= 0) {
@@ -295,8 +287,6 @@ ECL_STEP EnemyEcl_CallSub(
     return ECL_STEP_RESTART;
 }
 
-// Returns from a call. Below the bottom of the stack, frees the running
-// thread and goes back to the main context.
 ECL_STEP EnemyEcl_Return(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -325,8 +315,6 @@ ECL_STEP EnemyEcl_InterruptSub(
     return ECL_STEP_RESTART;
 }
 
-// Starts subroutine word 1 in thread word 0 with the variables of the
-// running context, or only frees the thread for a negative subroutine.
 ECL_STEP EnemyEcl_StartThread(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -386,15 +374,12 @@ static const M_HANDLER m_Handlers[ECL_OP_COUNT] = {
 #undef M_ENTRY
 };
 
-// Runs the instructions of the running context that are due this frame.
 static M_CONTEXT M_RunContext(ENEMY *const enemy)
 {
     int32_t pc;
 restart:
     pc = enemy->script.current->pc;
     if (enemy->script.pending_interrupt >= 0) {
-        // The saved context resumes after the instruction due next, so a
-        // pending interrupt skips it.
         M_Interrupt(enemy, pc + 1);
         goto restart;
     }
@@ -434,10 +419,6 @@ restart:
     return M_CONTEXT_DONE;
 }
 
-// Ends the frame of the running context: its frame function and its
-// curves while the enemy has life, the depth it keeps and its time. A
-// curve that moves the enemy turns the move into a velocity, which also
-// takes back what the frame function moved.
 static void M_FinishContext(ENEMY *const enemy, const int32_t thread)
 {
     ECL_STATE *const state = enemy->script.current;
@@ -462,8 +443,6 @@ static void M_FinishContext(ENEMY *const enemy, const int32_t thread)
     Timer_TickAt(&state->timer, GameTime_GetSpeed());
 }
 
-// Makes the first thread after thread the running context. Returns its
-// index, or ECL_THREAD_COUNT when none is left.
 static int32_t M_NextThread(ENEMY *const enemy, const int32_t thread)
 {
     for (int32_t i = thread + 1; i < ECL_THREAD_COUNT; i++) {

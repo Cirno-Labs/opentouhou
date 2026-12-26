@@ -46,7 +46,6 @@
 #define M_ALPHABET_END 0x5f
 #define M_CLEAR_STAGE 99
 
-// Names the interrupts of the sprites of result00.anm.
 #define M_HIDE 1
 #define M_LEAVE 2
 #define M_SHOW_PANEL 3
@@ -57,18 +56,13 @@
 #define M_SHOT_LEFT 0x18
 #define M_SHOT_ENTERED 0x19
 
-// Holds a column of choices: its first sprite, its number of items and the
-// calcs that it takes to open.
 typedef struct {
     int32_t first;
     int32_t count;
     int32_t open_frames;
 } M_ITEMS;
 
-// Runs one page of the board, for each state that the page spans.
 typedef struct {
-    // Runs the calc of the state. CHAIN_REMOVE leaves the board before the
-    // sprites step.
     CHAIN_STATUS (*update)(SCORES_BOARD *board);
 } M_PAGE_STRATEGY;
 
@@ -98,7 +92,6 @@ static const M_ITEMS m_SpellShotItems = {
     6,
 };
 
-// Names the shots, then every shot.
 static const STRING m_ShotNames[SCORE_SHOT_SLOT_COUNT] = {
     STRING_SHOT_NAME_BARRIER_TEAM, STRING_SHOT_NAME_MAGIC_TEAM,
     STRING_SHOT_NAME_SCARLET_TEAM, STRING_SHOT_NAME_GHOST_TEAM,
@@ -128,7 +121,6 @@ static void M_InterruptItems(
     }
 }
 
-// Sends on to the item at the cursor and off to the others.
 static void M_HighlightItems(
     SCORES_BOARD *const board, const M_ITEMS *const items, const int16_t on,
     const int16_t off)
@@ -153,8 +145,6 @@ static bool M_RecordsNoScore(void)
     return g_Session->run.score_disabled || g_Session->run.in_replay;
 }
 
-// Copies the NUL-terminated name at source, as the original's strcpy
-// does, cut to fit size bytes.
 static void M_CopyName(
     uint8_t *const dest, const size_t size, const uint8_t *const source,
     const size_t source_size)
@@ -167,8 +157,6 @@ static void M_CopyName(
     dest[length] = 0;
 }
 
-// Moves value through count by the repeated up and down, wrapping.
-// Returns -1 when it moved up, 1 when down, else 0.
 static int32_t M_MoveVertical(int32_t *const value, const int32_t count)
 {
     if (Buttons_IsRepeated(BUTTONS_MASK_up)) {
@@ -212,9 +200,6 @@ static bool M_MoveCursorHorizontal(
     return false;
 }
 
-// Opens a column of choices: steps each item through its opening, then
-// highlights the item at the cursor. Then moves the cursor over the column.
-// Returns whether the column takes input in this calc.
 static bool M_RunItems(SCORES_BOARD *const board, const M_ITEMS *const items)
 {
     if (board->sub_state == 0) {
@@ -238,7 +223,6 @@ static bool M_RunItems(SCORES_BOARD *const board, const M_ITEMS *const items)
     return true;
 }
 
-// Moves the name entry cursor over the grid, skipping the empty cells.
 static void M_MoveCharIndex(SCORES_BOARD *const board)
 {
     if (Buttons_IsRepeated(BUTTONS_MASK_up)) {
@@ -282,8 +266,6 @@ static void M_MoveCharIndex(SCORES_BOARD *const board)
     }
 }
 
-// Writes the chosen byte at the cursor. Returns false for the end
-// mark, which writes nothing.
 static bool M_TypeByte(SCORES_BOARD *const board, uint8_t *const name)
 {
     const int32_t position = Scores_GetNamePosition();
@@ -307,8 +289,6 @@ static void M_AdvanceNameCursor(SCORES_BOARD *const board)
     }
 }
 
-// Moves the cursor back and blanks both the byte there and the one
-// where the cursor was.
 static void M_EraseNameByte(SCORES_BOARD *const board, uint8_t *const name)
 {
     const int32_t position = Scores_GetNamePosition();
@@ -437,8 +417,6 @@ static void M_HighlightChoice(SCORES_BOARD *const board)
     no->color = (no->color & 0xff000000) | (first ? 0x606060 : 0xff6060);
 }
 
-// Opens the name of the replay in slot replay_slot, from the start of the
-// grid, or from its end mark once score.dat holds a last name.
 static void M_OpenReplayName(SCORES_BOARD *const board)
 {
     M_Interrupt(board, 0x11);
@@ -531,8 +509,6 @@ static void M_SaveReplay(const SCORES_BOARD *const board)
     Mem_Free(name);
 }
 
-// Asks whether to save the replay, ten calcs after it opens, or says that
-// the run cannot save one.
 static void M_UpdateReplayPrompt(SCORES_BOARD *const board)
 {
     if (board->frame == 10) {
@@ -647,7 +623,6 @@ static CHAIN_STATUS M_UpdateReplaySaving(SCORES_BOARD *const board)
     return CHAIN_CONTINUE;
 }
 
-// Shows the run's statistics, and opens the replay prompt once they close.
 static CHAIN_STATUS M_UpdateStatistics(SCORES_BOARD *const board)
 {
     ANM_VM *const panel = &board->sprites[SCORES_STATISTICS_SPRITE];
@@ -713,9 +688,6 @@ static CHAIN_STATUS M_UpdateMenu(SCORES_BOARD *const board)
     return CHAIN_CONTINUE;
 }
 
-// Counts the button sequence that marks every stage cleared: four presses
-// of right, one of left, two of cheat and three of quit, with focus or skip
-// held. A later calc with focus or skip held applies it.
 static void M_UpdateUnlock(SCORES_BOARD *const board)
 {
     if ((g_Buttons->word & (BUTTONS_MASK_focus | BUTTONS_MASK_skip)) == 0) {
@@ -879,8 +851,6 @@ static CHAIN_STATUS M_UpdateSpellShot(SCORES_BOARD *const board)
     return CHAIN_CONTINUE;
 }
 
-// Renders the name of the spell card in a row: its name once a game met
-// it, else marks.
 static void M_RenderSpellName(ANM_VM *const vm, const int32_t card)
 {
     const SPELL_CARD_HISTORY *const history = &g_Progress->spell_cards[card];
@@ -899,7 +869,6 @@ static void M_RenderSpellName(ANM_VM *const vm, const int32_t card)
     if (Result_Log(
             Cp932_DecodeText((const char *)history->name, length, &name),
             LOG_LEVEL_WARNING)) {
-        // Hides the translator note at each card that shows its name.
         Note_Remove();
         Result_Log(
             Anm_RenderText(
@@ -966,7 +935,6 @@ static CHAIN_STATUS M_UpdateSpellCards(SCORES_BOARD *const board)
     return CHAIN_CONTINUE;
 }
 
-// Renders a row of counts by difficulty, then total.
 static void M_RenderCounts(
     ANM_VM *const vm, const char *const format,
     const int32_t counts[PLAY_STATS_DIFFICULTY_COUNT], const int32_t total)
@@ -1015,7 +983,6 @@ static void M_RenderPlayStats(SCORES_BOARD *const board)
         vm++;
         pos.y += 17.0f;
         vm->pos = pos;
-        // The rows count the plays of each shot, then those of every shot.
         const int32_t column = i < SCORE_SHOT_COUNT ? i + 1 : 0;
         Result_Log(
             Anm_RenderText(
@@ -1061,7 +1028,6 @@ static void M_FadeStats(SCORES_BOARD *const board, const uint8_t alpha)
     }
 }
 
-// Opens the menu in the same calc once the play statistics have closed.
 static CHAIN_STATUS M_UpdatePlayStats(SCORES_BOARD *const board)
 {
     switch (board->state) {
@@ -1217,8 +1183,6 @@ static RESULT M_LoadGraphics(SCORES_BOARD *const board)
     return OK;
 }
 
-// Fills the lists of spell cards: by difficulty, in order, then every
-// card.
 static void M_ListSpellCards(SCORES_BOARD *const board)
 {
     for (int32_t card = 0; card < SPELL_CARD_COUNT; card++) {
@@ -1232,8 +1196,6 @@ static void M_ListSpellCards(SCORES_BOARD *const board)
     board->spell_list_sizes[M_ALL_SPELL_CARDS] = SPELL_CARD_COUNT;
 }
 
-// Counts the spell cards of each list that each shot and every shot
-// captured, in a game or in spell card practice.
 static void M_CountCaptures(SCORES_BOARD *const board)
 {
     for (int32_t list = 0; list < SCORES_SPELL_LIST_COUNT; list++) {
@@ -1255,7 +1217,6 @@ static void M_CountCaptures(SCORES_BOARD *const board)
     }
 }
 
-// Keeps the practice score of the stage, as a practice that ends does.
 static RESULT M_KeepPracticeScore(void)
 {
     const int32_t stage = g_Session->run.stage;

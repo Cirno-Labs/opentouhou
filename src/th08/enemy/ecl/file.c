@@ -24,7 +24,6 @@
 #define M_INTERRUPT_COUNT 0x20
 #define M_LIFE_CALLBACK_COUNT 4
 
-// Places one text of opcode 122: its first word, its size and its key.
 typedef struct {
     int32_t word;
     size_t size;
@@ -47,7 +46,6 @@ static const char *const m_PracticePaths[STAGE_COUNT] = {
     [STAGE_EXTRA] = "ecldata8sp.ecl",
 };
 
-// Holds the file of each Last Word, from SPELL_CARD_FIRST_LAST_WORD on.
 static const char *const
     m_LastWordPaths[SPELL_CARD_COUNT - SPELL_CARD_FIRST_LAST_WORD] = {
         "ecldata1sp.ecl",  "ecldata2sp.ecl",  "ecldata3sp.ecl",
@@ -84,7 +82,6 @@ static const uint8_t m_WordsRead[ECL_OP_COUNT] = {
 };
 // clang-format on
 
-// Holds the texts of opcode 122 in the order of the fields of ECL_INSTR.
 static const M_TEXT m_Texts[4] = {
     { 2, 48, 0xaa },
     { 14, 48, 0xbb },
@@ -104,7 +101,6 @@ static bool M_IsJump(const int16_t opcode)
             && opcode <= ECL_OP_JUMP_GREATER_EQUAL_FLOAT);
 }
 
-// Returns the word that holds the byte offset of a jump.
 static int32_t M_JumpWord(const int16_t opcode)
 {
     return opcode <= ECL_OP_LOOP ? 1 : 3;
@@ -143,8 +139,6 @@ static void M_FreeSubs(void)
     m_SubCount = 0;
 }
 
-// Reads the texts of the spell card at start. The name must end within
-// its bytes; the other texts end at their size when they do not.
 static RESULT M_ReadTexts(
     READER *const reader, const size_t start, ECL_INSTR *const instr)
 {
@@ -174,8 +168,6 @@ static RESULT M_ReadTexts(
     return OK;
 }
 
-// Reads the instruction at the position into instr, and moves to the next
-// one.
 static RESULT M_ReadInstr(READER *const reader, ECL_INSTR *const instr)
 {
     const size_t start = Reader_Tell(reader);
@@ -215,8 +207,6 @@ static RESULT M_ReadInstr(READER *const reader, ECL_INSTR *const instr)
     return OK;
 }
 
-// Parses the subroutine at offset up to its end, and turns the byte
-// offset of each jump into an instruction index.
 static RESULT M_ParseSub(
     READER *const reader, const size_t offset, ECL_SUB *const sub)
 {
@@ -267,15 +257,12 @@ static bool M_IsConstant(const ECL_INSTR *const instr, const int32_t index)
     return (instr->param_mask & (1u << index)) == 0;
 }
 
-// Returns whether word index of instr is a constant that names no
-// subroutine. A negative constant, which names none, passes.
 static bool M_NamesNoSub(const ECL_INSTR *const instr, const int32_t index)
 {
     const int32_t value = instr->args[index].i;
     return M_IsConstant(instr, index) && value >= 0 && !EnemyEcl_IsSub(value);
 }
 
-// Returns whether word index of instr is a constant outside 0 to count - 1.
 static bool M_IsOutside(
     const ECL_INSTR *const instr, const int32_t index, const int32_t count)
 {
@@ -333,7 +320,6 @@ static RESULT M_CheckInstr(const ECL_INSTR *const instr)
             "it names pattern function %d", arg0);
         break;
     case ECL_OP_SET_FRAME_FUNC:
-        // A negative function clears the frame function.
         FAIL_IF(
             M_IsConstant(instr, 0) && arg0 >= ECL_FUNC_COUNT,
             "it names pattern function %d", arg0);
@@ -369,8 +355,6 @@ static bool M_IsSpawn(const int16_t opcode)
         || opcode == ECL_TIMELINE_SPAWN_ALWAYS;
 }
 
-// Fills the arguments of entry from the words of the file, in the layout
-// of its opcode.
 static void M_ReadEntryArgs(READER *const args, ECL_TIMELINE_ENTRY *const entry)
 {
     if (!M_IsSpawn(entry->opcode)) {
@@ -407,9 +391,6 @@ static void M_ReadEntryArgs(READER *const args, ECL_TIMELINE_ENTRY *const entry)
     entry->args.spawn.score = Reader_ReadI32(args);
 }
 
-// Reads the timeline entry at the position into entry, and moves to the
-// next one. An entry holds only the argument bytes that its size gives it;
-// the others are zero. The terminator needs only its time.
 static RESULT M_ReadEntry(READER *const reader, ECL_TIMELINE_ENTRY *const entry)
 {
     const size_t start = Reader_Tell(reader);

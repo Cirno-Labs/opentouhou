@@ -49,7 +49,6 @@ typedef struct {
     ANM_VM sprites[M_SPRITE_COUNT];
     ENDING_SCRIPT script;
     bool can_skip;
-    // What can_skip becomes when "@F" loads the next script.
     bool next_can_skip;
     TIMER timer;
     TIMER line_timer;
@@ -87,7 +86,6 @@ const char *const g_EndingFinalBPaths[SHOT_TYPE_COUNT] = {
 
 static M_ENDING m_Ending;
 
-// Returns the number of bytes before the first NUL, at most size.
 static size_t M_Length(const uint8_t *const bytes, const size_t size)
 {
     size_t length = 0;
@@ -181,7 +179,6 @@ static RESULT M_Load(M_ENDING *const ending, const char *const path)
     return OK;
 }
 
-// Reads a number as atoi does, then moves past it and the NULs after it.
 static int32_t M_ReadInt(M_ENDING *const ending)
 {
     size_t at = ending->cursor;
@@ -209,7 +206,6 @@ static int32_t M_ReadInt(M_ENDING *const ending)
     return (int32_t)(negative ? -value : value);
 }
 
-// Copies the NUL-ended path at offset into out.
 static void M_ReadPath(
     const M_ENDING *const ending, const size_t offset, char out[M_PATH_SIZE])
 {
@@ -239,8 +235,6 @@ static bool M_SkipPressed(const M_ENDING *const ending)
         || (ending->can_skip && (g_Buttons->word & BUTTONS_MASK_skip) != 0);
 }
 
-// Zeroes the script numbers, as the original's "@R" does; the scripts run
-// on.
 static void M_ClearScripts(M_ENDING *const ending)
 {
     for (int32_t i = 0; i < M_SPRITE_COUNT; i++) {
@@ -256,8 +250,6 @@ static void M_StartFade(M_ENDING *const ending, const M_FADE type)
     ending->fade_duration = M_ReadInt(ending);
 }
 
-// Shows the whole text line at start on sprites[ending->line], as the
-// original's RenderText + SetPendingInterrupt(1) pair does.
 static void M_ShowLine(M_ENDING *const ending, const size_t start)
 {
     if (ending->line < 0 || ending->line >= M_SPRITE_COUNT) {
@@ -272,8 +264,6 @@ static void M_ShowLine(M_ENDING *const ending, const size_t start)
     vm->pending_interrupt = 1;
 }
 
-// Runs the command after an '@'. Returns false when the script ends, and
-// sets *wait when the script waits.
 static bool M_RunCommand(M_ENDING *const ending, bool *const wait)
 {
     char path[M_PATH_SIZE];
@@ -373,9 +363,6 @@ static bool M_RunCommand(M_ENDING *const ending, bool *const wait)
     return true;
 }
 
-// Ends the text line: shows it, then starts the wait after it. Without the
-// OK button held, the minimum of the wait is the fast delay, where th07's
-// is the delay.
 static void M_EndLine(
     M_ENDING *const ending, const size_t start, const bool had_text)
 {
@@ -394,7 +381,6 @@ static void M_EndLine(
     ending->line++;
 }
 
-// Runs the script until it waits, as the original's RunScript does.
 static M_STEP M_RunScript(M_ENDING *const ending)
 {
     if (ending->wait_timer.current > 0) {
@@ -476,8 +462,6 @@ static CHAIN_STATUS M_Update(void)
     }
 }
 
-// Steps the fade and returns its color. Fades in clear themselves when
-// they end; fades out keep their last color.
 static uint32_t M_StepFade(M_ENDING *const ending)
 {
     const bool done = ending->fade_timer >= ending->fade_duration;
@@ -539,8 +523,6 @@ static void M_Draw(void)
     }
 }
 
-// Returns the script for the character: the bad ending without a clear,
-// else the good ending of the final stage played.
 static const char *M_ScriptPath(void)
 {
     const int32_t character = g_Session->run.character;
@@ -553,8 +535,6 @@ static const char *M_ScriptPath(void)
     return g_EndingFinalBPaths[character];
 }
 
-// Records the clear, or takes the bad ending's skip mark, and sets whether
-// the ending can be skipped.
 static void M_Record(M_ENDING *const ending)
 {
     const int32_t character = g_Session->run.character;

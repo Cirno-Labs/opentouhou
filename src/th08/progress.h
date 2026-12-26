@@ -18,8 +18,7 @@ typedef struct {
     SPELL_CARD_HISTORY spell_cards[SPELL_CARD_COUNT];
     LAST_WORDS last_words;
     PLAY_STATS play_stats;
-    // Holds the score entry of the game being played. The result screen
-    // fills in the rest when it enters the score.
+    // Holds the score entry of the game being played.
     HIGH_SCORE entry;
 } PROGRESS;
 
@@ -32,13 +31,9 @@ void Progress_Reset(void);
 // Spells of score.dat, as the title does when it starts.
 void Progress_LoadTitleProgress(void);
 
-// Loads the progress as a new game starts: empties the spell cards, then
-// sets the session's high score and its continues to the best of the shot
-// and difficulty, and loads the spell cards, the clears and the practice
-// scores of score.dat. Keeps the spell cards for Progress_RestoreSpellCards
-// and starts the score entry with the shot and difficulty. In a practice,
-// sets the high score to the practice score of the stage, counts the play
-// of that practice score and marks the shot practised, in replays too.
+// Loads the progress as a new game starts: the session's high score and
+// continues from the best of the shot and difficulty, and the spell
+// cards, clears and practice scores of score.dat.
 void Progress_LoadGameProgress(void);
 
 // Loads the play statistics of score.dat, or empty ones, as the game does
@@ -49,17 +44,12 @@ void Progress_LoadPlayStats(void);
 // as the result screen does outside a game.
 void Progress_Load(void);
 
-// Saves score.dat as the result screen does when a game starts and when
-// the game ends: sums the totals as Progress_SumTotals does, then writes
-// the progress with the high scores and the last name of the file. While
-// the session's score is disabled, the spell cards of the file replace
-// those of the progress first. Draws the file's key and random byte from
-// the gameplay RNG.
+// Saves score.dat, as the result screen does when a game starts and when
+// it ends.
 void Progress_Save(void);
 
 // Saves score.dat from lists, last_name and the progress, after adding
-// the run time as Progress_AddRunTime does. Draws the file's key and
-// random byte from the gameplay RNG.
+// the run time as Progress_AddRunTime does.
 void Progress_SaveHighScoreLists(
     const HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
     const LAST_NAME *last_name);
@@ -71,17 +61,14 @@ void Progress_MarkStageCleared(void);
 
 // Marks a clear of the Extra stage by the session's shot outside replays,
 // as the original's stage end does: CLEAR_FINAL_A without continues for
-// the shot, and with continues for every shot. Counts a clear of the
-// difficulty but not of the totals.
+// the shot, and with continues for every shot.
 void Progress_MarkExtraCleared(void);
 
 // Marks a clear of the game by shot on difficulty at final stage stage,
-// for the shot and for every shot, as the ending does: CLEAR_FINAL_B for
-// stage 6B and CLEAR_FINAL_A for any other. A clear with continues marks
-// only the clear with continues. Counts a clear of the difficulty and of
-// the totals, and marks the ending's two pieces of music heard. Returns
-// whether the shot had the same clear, with continues as the run had them,
-// on Easy, Normal, Hard or Lunatic before.
+// for the shot and for every shot: CLEAR_FINAL_B for stage 6B,
+// CLEAR_FINAL_A for any other; a clear with continues marks only that.
+// Returns whether the shot had the same clear, with continues as the run
+// had them, on Easy, Normal, Hard or Lunatic before.
 bool Progress_MarkCleared(
     int32_t shot, int32_t difficulty, int32_t stage, bool continued);
 
@@ -99,21 +86,17 @@ void Progress_KeepPracticeScore(
     int32_t shot, int32_t stage, int32_t difficulty, uint32_t score);
 
 // Starts an attempt at spell card index by the session's shot, outside
-// replays: stores the CP932 name and comment as the original's strcpy
-// does, and resets the counts when the card's checksum does not match.
-// Then counts the attempt for the shot and for every shot, up to 9999, in
-// the counts of spell card practice while the session practises a spell
-// card, and stores the session's difficulty. Text that does not fit is cut
-// at 47 bytes, where the original overflows.
+// replays: stores its CP932 name and comment, cut at 47 bytes, resets the
+// counts when the card's checksum does not match, and counts the attempt,
+// up to 9999, in the practice counts while the session practises a spell
+// card.
 void Progress_AddSpellCardAttempt(
     int32_t index, const char *name, const char *comment);
 
 // Counts a capture of spell card index with bonus by the session's shot,
-// outside replays, for the shot and for every shot: the best bonus and the
-// captures, up to 9999, in the counts of spell card practice while the
-// session practises a spell card. There it also stores note and note2 as
-// CP932, cut at 63 bytes and padded with zeros. Stores the session's
-// difficulty and counts the capture in the score entry.
+// outside replays: the best bonus and the captures, up to 9999, in the
+// practice counts while the session practises a spell card, where it also
+// stores note and note2 as CP932, cut at 63 bytes.
 void Progress_AddSpellCardCapture(
     int32_t index, int32_t bonus, const char *note, const char *note2);
 
@@ -147,14 +130,11 @@ void Progress_AddRunTime(void);
 // Starts measuring the played time from now, without adding.
 void Progress_StartPlayTime(void);
 
-// Adds the time since the played time last started or added to the
-// played time, in replays too. A wall clock that went backward measures
-// from its start.
+// Adds the time since the played time last started or added to the played
+// time, in replays too.
 void Progress_AddPlayTime(void);
 
-// Outside replays, adds the played time as Progress_AddPlayTime does. Then
-// stops measuring it, so that the next add counts from the wall clock's
-// start.
+// Outside replays, adds the played time as Progress_AddPlayTime does.
 void Progress_StopPlayTime(void);
 
 // Returns whether shot opens the Extra stage: a team that cleared Final B

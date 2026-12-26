@@ -10,18 +10,9 @@
 
 #define ECL_ARG_COUNT 16
 
-// Lists the opcodes: the name, the number and the handler of each,
-// which ecl/vm.h declares as EnemyEcl_<handler>. Opcodes 0, 3, 84 and 85
-// do nothing. A file with an opcode that is not in this list fails the
-// load. The _ASSIGN arithmetic stores into word 0 from word 0 and word 1,
-// the others from words 1 and 2. LOOP decrements a counter and jumps
-// while it is above 0. The _STAGE_ sprite opcodes take their scripts from
-// the stage's enemy ANM. SET_FLAGS sets the six flags of ADD_FLAGS and
-// REMOVE_FLAGS at once. The followers of SPAWN_FOLLOWER take the youkai
-// state of the player. 96 to 104 fire with each BULLET_AIM in order.
-// READ_UNUSED reads a value that nothing uses. POLAR sets x and y from an
-// angle and a distance, POLAR_NORMALIZED with the angle normalized first.
-// RANDOM_SIDE_ANGLE picks an angle toward the side of the player.
+// Lists the opcodes: the name, the number and the handler of each, which
+// ecl/vm.h declares as EnemyEcl_<handler>. A file with an opcode that is
+// not in this list fails the load.
 // clang-format off
 #define ECL_OPS(X)                                             \
     X(NOP,                        0,    Nop)                   \
@@ -233,12 +224,7 @@ typedef union {
 } ECL_ARG;
 
 // Holds one parsed instruction. Normally bit n of param_mask marks word n
-// as a variable. For opcodes 96 to 104, bits 0 and 1 are the two halves of
-// word 0 (sprite, color), then bits 2 to 7 are words 1 to 6. For 114 and
-// 115, bit 1 is the high half of word 0 (color), then bit n + 1 is word n.
-// Instructions stay writable: an operand that names no variable is
-// written into the instruction itself, which every enemy on that
-// subroutine shares.
+// as a variable; opcodes 96 to 104, 114 and 115 split word 0 in halves.
 typedef struct {
     int32_t time;
     int16_t opcode;
@@ -264,10 +250,7 @@ typedef struct {
 
 // Selects what an entry of a timeline does on its frame. The spawns but
 // ECL_TIMELINE_SPAWN_ALWAYS do nothing while a boss is present or while
-// opcode 175 holds the timelines. A spawn with a negative life or score
-// gives the enemy those of its subroutine, and item -1 one from the drop
-// table. The random spawns place the enemy at a random x: from x_min to
-// x_max, or anywhere in the player area.
+// opcode 175 holds the timelines.
 typedef enum {
     ECL_TIMELINE_SPAWN = 0,
     ECL_TIMELINE_SPAWN_MIRRORED = 1,
@@ -320,13 +303,9 @@ typedef struct {
 
 // Loads the enemy script file of the session: the stage's, the stage's
 // own in spell card practice, or the character's for a Last Word. A file
-// whose version is not 0x800, whose header, subroutine table, timelines
-// or instructions run past its end, that has an opcode that is not an
-// ECL_OP, whose instruction is shorter than its opcode reads, that jumps
-// to a position that is not an instruction of its subroutine, that names
-// a subroutine, thread, pattern function or curve it does not have, or
-// whose spell card has no CP932 name in its 48 bytes or a number past the
-// last card, fails the load.
+// with another version than 0x800, data past its end, an opcode that is
+// not an ECL_OP, a jump or reference to something it does not have, or a
+// spell card without a CP932 name fails the load.
 RESULT EnemyEcl_Load(void);
 
 // Frees the file loaded by EnemyEcl_Load.

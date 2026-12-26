@@ -83,36 +83,22 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
 
 static CHAIN_ELEM m_Elem;
 
-// Reports failure for a scene that is not ported yet, which leaves the game
-// in no scene and quits.
 static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 {
     FAIL_IF(m_Scenes[scene] == nullptr, "scene %d is not ported", scene);
     return SceneStrategy_Begin(m_Scenes[scene], from);
 }
 
-// The calcs that the original's load of the title takes, each reading
-// the buttons. The count depends on the machine: on the one the th08
-// cases come from it is 83 to 115, which leave a held button on the same
-// repeat phase.
 #define M_TITLE_LOAD_CALCS 83
 
-// The calcs that the original's load took before this calc, as
-// Scene_SetLoadCalcs set them, or -1.
 static int32_t m_LoadCalcs = -1;
 
-// Runs the scene flow's part of a calc, in the order of the original's calc.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
     const int32_t load_calcs = m_LoadCalcs;
     m_LoadCalcs = -1;
-    // Each calc starts unshaken and unmodulated, also one that a replay's
-    // skip restarts, so a shake that ends there leaves the frame unshaken
-    // and a tint kept past its last stage draw ends with that frame.
     Anm_SetShake(0.0f, 0.0f);
     Anm_ResetColorModulation();
-    // The original shows the title's info screens inside one calc, which
-    // steps the loading sprites no further.
     if (!Title_IsSplashing()) {
         Loading_Step();
     }
@@ -124,16 +110,11 @@ static CHAIN_STATUS M_Calc(void *const arg)
     if (g_Session->run.out_of_lives) {
         Scene_Notify(SCENE_EVENT_OUT_OF_LIVES);
     }
-    // Lets a scene leave on this calc's buttons, before the switch clears
-    // them.
     SceneStrategy_BeginCalc();
     switch (Scene_Apply()) {
     case SCENE_APPLY_NOTHING:
         break;
     case SCENE_APPLY_SWITCHED:
-        // The original loads a stage on a thread, in a calc of its own, and
-        // the title on every calc of its load, so a held button comes back
-        // held and repeating.
         if (Scene_IsOpen(SCENE_GAMEPLAY)) {
             Buttons_Load(1);
         } else if (Scene_IsOpen(SCENE_TITLE)) {
@@ -152,8 +133,6 @@ static CHAIN_STATUS M_Calc(void *const arg)
     case SCENE_APPLY_RESET:
         return CHAIN_RESET;
     }
-    // A load's calcs step the demo icon and the interface's frame counter
-    // with or without a switch.
     if (load_calcs > 0) {
         Ascii_RunLoadCalcs(load_calcs);
     }

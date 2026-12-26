@@ -18,7 +18,6 @@
 #define M_DIM_FRAMES 60
 #define M_DIM COLOR_ARGB(0x80, 0x40, 0x40, 0x40)
 
-// Starts the red ring that widens out from the player.
 static void M_StartRing(const VEC3 pos, const bool practice)
 {
     EFFECT *const effect =
@@ -39,8 +38,6 @@ static void M_StartRing(const VEC3 pos, const bool practice)
     effect->ring.waves = 6.0f;
 }
 
-// Holds the player still for 120 frames, 40 in spell card practice, while
-// the bosses take no shots.
 static void M_Update(BOMB *const bomb)
 {
     if (!Bomb_IsStarting(bomb)) {
@@ -61,7 +58,6 @@ static void M_Update(BOMB *const bomb)
     }
 }
 
-// Dims the play area, then lightens it again from frame 60 on.
 static void M_Draw(BOMB *const bomb, const ANM_DRAW *const draw)
 {
     const int32_t frame = bomb->timer.current;

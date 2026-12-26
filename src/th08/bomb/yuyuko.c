@@ -24,8 +24,6 @@
 #define M_SWARM_END 200
 #define M_SWARM_INTERVAL 20
 
-// Holds a flock of 16 butterflies: their script, how far they turn and
-// how much faster they fly out each frame.
 typedef struct {
     int32_t script;
     float turn;
@@ -39,10 +37,6 @@ static const M_FLOCK m_Flocks[M_FLOCK_COUNT] = {
     { PLAYER_FIRST_SCRIPT + 0x13, -0.015707964f, 1.5f },
 };
 
-// Releases butterfly from the player on script, with a hitbox and a hit
-// area of radius that follow it for 500 frames, the hitbox dealing damage
-// up to max_damage. Its speed is the distance it flew out, along its
-// angle.
 static void M_Release(
     const BOMB *const bomb, BOMB_PART *const butterfly, const int32_t script,
     const float radius, const int32_t damage, const int32_t max_damage)
@@ -59,9 +53,6 @@ static void M_Release(
     butterfly->speed = 0.0f;
 }
 
-// Releases four flocks of butterflies in rings from the player, turning
-// as they fly out, slows the player and shakes the screen for
-// shake_frames from shake.
 static void M_Start(
     BOMB *const bomb, const int32_t shake_frames, const int32_t shake)
 {
@@ -90,9 +81,6 @@ static void M_End(BOMB_PART *const butterfly)
     butterfly->hit_area->active = false;
 }
 
-// Moves each butterfly out from where it started by acceleration.x and
-// speed_step, its areas following it, until it is 500 out or its script
-// ends.
 static void M_Fly(BOMB *const bomb)
 {
     for (int32_t i = 0; i < BOMB_PART_COUNT; i++) {
@@ -123,8 +111,6 @@ static void M_Fly(BOMB *const bomb)
     }
 }
 
-// Releases up to 16 large butterflies into free parts, each at the angle
-// of its part's index from a random turn, flying out 8 faster each frame.
 static void M_Swarm(BOMB *const bomb)
 {
     const float base = Random_F32SignedInRange(MATH_PI);
@@ -144,8 +130,6 @@ static void M_Swarm(BOMB *const bomb)
     ScreenEffect_Flash(8, 1, 0xe0f0f0f0u);
 }
 
-// Tints the stage and draws the first count butterflies, each turned the
-// way it flies.
 static void M_Draw(
     BOMB *const bomb, const int32_t count, const uint32_t tint,
     const ANM_DRAW *const draw)
@@ -179,8 +163,6 @@ static void M_DrawBomb(BOMB *const bomb, const ANM_DRAW *const draw)
     M_Draw(bomb, M_DRAWN_BOMB_COUNT, 0x80404040u, draw);
 }
 
-// Is the bomb, with a swarm of large butterflies every 20 frames from
-// frame 60 to 200.
 static void M_UpdateLastWord(BOMB *const bomb)
 {
     if (Bomb_IsStarting(bomb)) {

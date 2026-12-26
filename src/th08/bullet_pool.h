@@ -20,11 +20,7 @@
 #define BULLET_COMMAND_COUNT 18
 #define BULLET_SIZE_CLASS_COUNT 6
 
-// Selects how BulletPool_FirePattern aims the bullets of a pattern. Enemy
-// scripts select a mode by number, so the numbers are fixed. A fan spreads
-// its columns by angle2 around angle1. A ring spaces its columns evenly
-// around a circle from angle1 and turns each row by angle2. Each row is
-// slower than the row before it, from speed1 towards speed2.
+// Selects how BulletPool_FirePattern aims the bullets of a pattern.
 typedef enum {
     BULLET_AIM_FAN_AT_PLAYER = 0, // also aims a laser at the player
     BULLET_AIM_FAN = 1,
@@ -37,12 +33,8 @@ typedef enum {
     BULLET_AIM_RANDOM = 8, // a random angle and speed, as in 6 and 7
 } BULLET_AIM;
 
-// Selects the extra behaviors of a bullet, one bit each. A bullet runs
-// only the commands whose flag it has; they start in order (see
-// BULLET_COMMAND). The running behaviors all run each frame, in the
-// order START_FAST, ACCELERATE, CURVE, TURN, TURN_TO, TURN_AT_PLAYER, the
-// bounces, WRAP_X, WRAP_Y and WAIT. The fields of the command hold their
-// values. A command only flag acts at once and starts nothing.
+// Selects the extra behaviors of a bullet, one bit each. A command only
+// flag acts at once and starts nothing.
 typedef enum {
     // Starts 5 faster and slows to its speed over 16 frames.
     BULLET_FLAG_START_FAST = 0x1,
@@ -51,17 +43,15 @@ typedef enum {
     BULLET_FLAG_SPAWN_1 = 0x2,
     BULLET_FLAG_SPAWN_2 = 0x4,
     BULLET_FLAG_SPAWN_3 = 0x8,
-    // Adds args[0] along angle args[1] to the velocity for `frames` frames.
-    // An angle of -990 or less is the angle of the bullet. Plays the sound
-    // of the bullet as it starts, unless it is the first command.
+    // Adds args[0] along angle args[1] to the velocity for `frames`
+    // frames. An angle of -990 or less is the angle of the bullet.
     BULLET_FLAG_ACCELERATE = 0x10,
     // Adds args[0] to the speed and args[1] to the angle each frame, for
     // `frames` frames. Plays the sound as BULLET_FLAG_ACCELERATE does.
     BULLET_FLAG_CURVE = 0x20,
     // Turns by args[0] every `frames` frames, `count` times, each time
-    // taking speed args[1], or the speed it started with when that is -999
-    // or less. The speed falls towards 0 between two turns. Each turn plays
-    // the sound of the bullet.
+    // taking speed args[1], or the speed it started with when that is
+    // -999 or less.
     BULLET_FLAG_TURN = 0x40,
     // Is like BULLET_FLAG_TURN, but aims at the player turned by args[0].
     BULLET_FLAG_TURN_AT_PLAYER = 0x80,
@@ -70,9 +60,7 @@ typedef enum {
     // Posts the sound of the shooter, panned, when the pattern fires.
     BULLET_FLAG_SOUND = 0x200,
     // Bounces off the edges of the play area `frames` times, taking speed
-    // args[0], or keeping its own when that is negative. Every frame
-    // outside counts as one bounce, and each bounce plays the sound of the
-    // bullet.
+    // args[0], or keeping its own when that is negative.
     BULLET_FLAG_BOUNCE = 0x400,
     // Is like BULLET_FLAG_BOUNCE, but the bottom edge does not turn the
     // bullet.
@@ -94,16 +82,11 @@ typedef enum {
     // Marks the bullet for the ECL patterns that act on marked bullets.
     BULLET_FLAG_MARKED = 0x100000,
     // Wraps the bullet from one side of the play area to the other for
-    // `frames` frames, left and right or top and bottom. Both share the
-    // count.
+    // `frames` frames, left and right or top and bottom.
     BULLET_FLAG_WRAP_X = 0x400000,
     BULLET_FLAG_WRAP_Y = 0x800000,
     // Command only: fires a pattern from the bullet, with the commands of
-    // the bullet. Bit 31 of `frames` fades the bullet after it, bits 24 to
-    // 30 hold the BULLET_AIM, 16 to 23 the type, 8 to 15 the color and 0 to
-    // 7 the first command. count gives the columns and args speed1 and
-    // speed2. The next command gives the rows in `frames`, the flags in
-    // `count`, and angle1 and angle2 in args.
+    // the bullet.
     BULLET_FLAG_FIRE = 0x1000000,
 } BULLET_FLAG;
 
@@ -117,9 +100,8 @@ typedef enum {
     LASER_FLAG_RESIST_CLEAR = 0x4,
 } LASER_FLAG;
 
-// Holds one step of a bullet's behavior, started when the steps before
-// it have started. A step that is not concurrent waits until no
-// behavior runs. A flag of 0 ends the steps.
+// Holds one step of a bullet's behavior, started when the steps before it
+// have started. A flag of 0 ends the steps.
 typedef struct {
     float args[2];
     int32_t frames;
@@ -167,8 +149,7 @@ typedef struct BULLET {
     // 0x80; otherwise counts down outside and frees at 0.
     uint16_t out_of_bounds_frames;
     bool grazed; // once set, the bullet is tested only for hits
-    // Set when the bullet touched a hit area while it spawned. It drops
-    // the item of the area as it starts to fly, and flies on.
+    // Set when the bullet touched a hit area while it spawned.
     bool spawned_in_area;
     bool harmless; // skips the tests against the player; ECL sets it
     struct BULLET *next_drawn; // only drawing reads it
@@ -218,9 +199,7 @@ typedef struct BULLET {
     } wrap;
 } BULLET;
 
-// Holds what a pattern fires: rows rows of columns bullets each. Aim
-// gives angle1, angle2, speed1 and speed2 their meaning (see BULLET_AIM).
-// A pattern made on the fly starts from BulletPool_ResetShooter.
+// Holds what a pattern fires: rows rows of columns bullets each.
 typedef struct {
     int16_t type;
     int16_t color;
@@ -259,8 +238,6 @@ typedef enum {
 } LASER_STATE;
 
 // Holds a beam from pos along angle, between start_offset and end_offset.
-// Each frame the end moves out by speed. Once the beam is max_length
-// long, the start follows.
 typedef struct {
     ANM_VM beam; // only drawing reads it
     ANM_VM origin; // the glow at the start; only drawing reads it
@@ -276,8 +253,7 @@ typedef struct {
     int32_t start_frames;
     int32_t hit_start_frame; // the frame of LASER_STARTING that starts to hit
     int32_t duration_frames; // the length of LASER_FIRING
-    // Holds the length of LASER_ENDING. With 0, the laser ends after it
-    // fires.
+    // Holds the length of LASER_ENDING.
     int32_t end_frames;
     int32_t end_hit_frames; // how long the ending beam still hits
     bool active;
@@ -298,8 +274,7 @@ typedef struct {
 } BULLET_POOL;
 
 // Holds two nested squares about center for BulletPool_BounceAtZones,
-// each by its edges and its half size. A previous position tests the
-// outer square from prev_outer_min_x instead of outer_min.x.
+// each by its edges and its half size.
 typedef struct {
     VEC2 inner_min;
     VEC2 inner_max;
@@ -314,26 +289,15 @@ typedef struct {
 extern const BULLET_POOL *const g_BulletPool;
 
 // Adds the update element (priority 14) and the draw element (priority
-// 13), and resets g_BulletPool and the items. The update runs the items,
-// with the bullet clears they ask for, then the bullets and lasers; the
-// draw draws the items, the lasers, the bullets and the effects that draw
-// with them (EffectPool_DrawNear). The update stops through the deathbomb
-// freeze, which tints the draw red. Each update walks bullet 0 first, then
-// the rest from the last down; the bullets draw by size class, each class
-// in the reverse of that walk. The sprite scripts of a bullet are part of
-// the simulation: its size comes from its sprite, and its spawn and fade
-// states end with their scripts. Adding loads etama.anm, except on the next
-// stage, which keeps it, and sets the bullet types up from it.
+// 13), and resets g_BulletPool and the items.
 RESULT BulletPool_Register(void);
 
-// Removes both elements and zeroes g_BulletPool. Releases etama.anm,
-// except in the scenes that keep it.
+// Removes both elements and zeroes g_BulletPool.
 void BulletPool_Remove(void);
 
 // Fires the pattern of shooter into free bullets, aimed at the player in
-// the modes that aim. Stops at the first bullet that finds no free slot,
-// and posts the sound with BULLET_FLAG_SOUND. Does nothing, the sound
-// included, while BULLET_COUNT bullets were in play at the last update.
+// the modes that aim. Does nothing, the sound included, while
+// BULLET_COUNT bullets were in play at the last update.
 void BulletPool_FirePattern(const BULLET_SHOOTER *shooter);
 
 // Starts a laser from shooter in the first free slot. Returns the laser,
@@ -343,7 +307,6 @@ void BulletPool_FirePattern(const BULLET_SHOOTER *shooter);
 LASER *BulletPool_SpawnLaser(const BULLET_SHOOTER *shooter);
 
 // Makes every bullet that is not fading fade out, and every laser end.
-// A bullet in a hit area turns into the item of the area instead.
 void BulletPool_ClearAll(void);
 
 // Turns every bullet that is not fading into an ITEM_STAR, or into the item
@@ -352,13 +315,11 @@ void BulletPool_ClearAll(void);
 // was not ending yet.
 void BulletPool_ClearAllToItems(void);
 
-// Makes every bullet fade out and every laser end. Each bullet, fading
-// ones too, drops a homing star, or the item of the hit area it is in, and
-// scores a bonus shown as a popup: 2000 for the first, then 20 more for
-// each next one, capped at max_bonus from the second one on. With
-// to_items, each laser that was not ending yet drops a star at its
-// position and every 32 pixels along it. Returns the total, which the
-// caller adds to the score.
+// Makes every bullet fade out and every laser end, each dropping items,
+// and scores a bonus per bullet: 2000 for the first, then 20 more for
+// each next one, capped at max_bonus from the second on. With to_items,
+// lasers also drop stars along their length. Returns the
+// total, which the caller adds to the score.
 int32_t BulletPool_ClearAllWithBonus(int32_t max_bonus, bool to_items);
 
 // Turns every bullet within radius of pos that is not fading into an
@@ -381,18 +342,14 @@ void Bullet_Free(const BULLET *bullet);
 // Clears flags from the BULLET_FLAG flags of bullet.
 void Bullet_ClearFlags(const BULLET *bullet, uint32_t flags);
 
-// Bounces each bullet whose zone (inside the inner square, between the
-// squares, or outside) differs from that of its position one velocity
-// back: reverses its velocity and turns its angle by pi, and scales its
-// position about center from one square to the other, out across the
-// inner square and in across the outer one. A bounced bullet skips the
-// next two calls, counted in pattern_state.
+// Bounces each bullet that crossed a square of zones in its last move:
+// reverses it and scales its position about center from one square to the
+// other.
 void BulletPool_BounceAtZones(const BULLET_ZONES *zones);
 
 // Toggles each bullet with a flag of mask between its sprite and its
 // sprite 0x10 on, which is harmless, added, unturned and flies at angle
-// and speed; back, it flies again at its own angle and speed. Speeds are
-// scaled by GameTime_GetSpeed.
+// and speed; back, it flies again at its own angle and speed.
 void BulletPool_ToggleMarked(uint32_t mask, float angle, float speed);
 
 // Cycles each bullet with a flag of mask through three steps: as

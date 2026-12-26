@@ -63,8 +63,6 @@ static RESULT M_ReadShot(READER *const reader, SHOT *const shot)
         option < 0 || option > M_OPTION_COUNT, "shot option %d is unknown",
         option);
     shot->option = (uint8_t)option;
-    // Kinds 1 and 2 act as plain shots, fire 3 as fire 2 and move 2 as
-    // move 0.
     shot->kind = kind < SHOT_KIND_PIERCING ? SHOT_KIND_PLAIN : (SHOT_KIND)kind;
     shot->fire = fire == 3 ? SHOT_FIRE_PLAIN_NO_BOMB : (SHOT_FIRE)fire;
     shot->move = move == 2 ? SHOT_MOVE_NONE : (SHOT_MOVE)move;

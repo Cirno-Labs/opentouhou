@@ -26,9 +26,6 @@
 
 #include <string.h>
 
-// Runs the spell card manager (spellcard.cpp), which th07 spread over its
-// enemies, interface and stage.
-
 #define M_CALC_PRIORITY 12
 #define M_DRAW_PRIORITY 15
 #define M_BACKGROUND_SLOT 0xf
@@ -41,8 +38,6 @@
 #define M_TIME_ORB_ITEMS 7 // dropped at most on each side per frame
 #define M_FIRST_LAST_WORD_FACE 0xd6
 
-// Lists the bosses' faces of each stage, the second for its last boss when
-// it has two.
 static const char *const m_BossFacePaths[STAGE_COUNT][2] = {
     [STAGE_1] = { "face_st01.anm", nullptr },
     [STAGE_2] = { "face_st02.anm", nullptr },
@@ -55,7 +50,6 @@ static const char *const m_BossFacePaths[STAGE_COUNT][2] = {
     [STAGE_EXTRA] = { "face_st08m.anm", "face_st08.anm" },
 };
 
-// Lists the faces of each team, human then youkai.
 static const char *const m_TeamFacePaths[4][2] = {
     { "face_rm00.anm", "face_yk00.anm" },
     { "face_mr00.anm", "face_al00.anm" },
@@ -63,8 +57,6 @@ static const char *const m_TeamFacePaths[4][2] = {
     { "face_ym00.anm", "face_yy00.anm" },
 };
 
-// Lists the faces of the Last Words from M_FIRST_LAST_WORD_FACE on that
-// stage 4A practises, nullptr where the stage's own shows.
 static const char *const m_LastWordFacePaths[] = {
     nullptr,         nullptr,         "face_sksp.anm", "face_ymsp.anm",
     "face_alsp.anm", "face_rssp.anm", "face_yysp.anm", "face_yksp.anm",
@@ -99,7 +91,6 @@ static RESULT M_LoadFace(const int32_t face, const char *const path)
     return Anm_Load(M_FACE_SLOT(face), path, GUI_FACE_FIRST_SPRITE(face));
 }
 
-// Returns the boss face of the practised card, or nullptr for none.
 static const char *M_PracticeFacePath(const int32_t stage)
 {
     switch (stage) {
@@ -169,7 +160,6 @@ static RESULT M_LoadFaces(void)
     return OK;
 }
 
-// Stops the script of vm and hides it.
 static void M_Hide(ANM_VM *const vm)
 {
     vm->script = nullptr;
@@ -227,8 +217,6 @@ static void M_Deleted(void *const arg)
     Chain_Remove(&m_DrawElem);
 }
 
-// Starts a move of vm's x and y from from to to over frames. A ring reads
-// its radius from x and its y radius or wave from y.
 static void M_StartMove(
     ANM_VM *const vm, const int32_t frames, const ANM_EASE ease,
     const VEC2 from, const VEC2 to)
@@ -242,7 +230,6 @@ static void M_StartMove(
     vm->move_to.y = to.y;
 }
 
-// Starts a scaling of vm's width from from to to over frames.
 static void M_StartScale(
     ANM_VM *const vm, const int32_t frames, const float from, const float to)
 {
@@ -253,7 +240,6 @@ static void M_StartScale(
     vm->scale_to.x = to;
 }
 
-// Pays the bonus and the time orbs of the last capture.
 static void M_PayBonus(SPELL_CARD *const sc)
 {
     Gui_ShowSpellCardBonus(sc->captured_bonus);
@@ -272,8 +258,6 @@ static void M_ShowSpellName(
         Anm_StartScript(&spell->portrait, first);
         Anm_SetSprite(&spell->portrait, first + face);
     }
-    // The spell card starts the bomb banner's glow and frame, with the
-    // scripts of the spell card's.
     Anm_StartScript(&bomb->glow, M_BACKGROUND_SPRITE + 1);
     Anm_SetSprite(&bomb->glow, M_BACKGROUND_SPRITE + sprite);
     Anm_StartScript(&bomb->frame, M_BACKGROUND_SPRITE + 3);
@@ -302,7 +286,6 @@ static void M_ShowSpellName(
     Gui_RedrawHud(2);
 }
 
-// Starts the ring around the boss, which closes in from 256 out.
 static void M_StartEffect(SPELL_CARD *const sc)
 {
     const bool last_spell =
@@ -398,9 +381,6 @@ void SpellCard_EndName(void)
     }
 }
 
-// Returns the time orbs that a capture adds: 1000 within the first
-// seventh of the time limit, falling to 100 at 3 seconds left, or 700 for
-// a boss that keeps its spell card.
 static int32_t M_TimeOrbBonus(const SPELL_CARD *const sc)
 {
     if (sc->enemy->flags.keep_spell_card) {
@@ -430,8 +410,6 @@ static void M_Capture(SPELL_CARD *const sc)
     Session_DrawChecksumKeys();
 }
 
-// Hands the ring over to capture_effect, which widens it to 256 and
-// closes it in onto the player.
 static void M_StartCaptureEffect(SPELL_CARD *const sc)
 {
     EFFECT *const effect = sc->effect;
@@ -601,8 +579,6 @@ int32_t SpellCard_FaceSprite(const int32_t face)
     return GUI_FACE_FIRST_SPRITE(swapped ? face ^ 1 : face);
 }
 
-// Fades the name out while the player is under it, in the top right
-// corner, and back in after.
 static void M_FadeName(SPELL_CARD *const sc)
 {
     uint32_t alpha = sc->name_color >> 24;
@@ -616,7 +592,6 @@ static void M_FadeName(SPELL_CARD *const sc)
     sc->name_color = (sc->name_color & 0x00ffffffu) | alpha << 24;
 }
 
-// Runs the ring around the boss and lowers the bonus.
 static void M_UpdateActive(SPELL_CARD *const sc)
 {
     ENEMY *const enemy = sc->enemy;
@@ -660,7 +635,6 @@ static void M_UpdateActive(SPELL_CARD *const sc)
         effect->angle, last_spell ? -0.031415928f : 0.015707964f);
 }
 
-// Drops up to M_TIME_ORB_ITEMS time orbs at angle on the ring, 128 out.
 static void M_DropTimeOrbs(
     const EFFECT *const effect, const float angle, const int32_t count)
 {
@@ -692,8 +666,6 @@ static void M_DropTimeOrbPair(SPELL_CARD *const sc)
     }
 }
 
-// Closes the ring of the capture in onto the player, dropping the time
-// orbs on the way, and pays the bonus as it ends.
 static void M_UpdateCapture(SPELL_CARD *const sc)
 {
     EFFECT *effect = sc->capture_effect;
@@ -761,13 +733,10 @@ static CHAIN_STATUS M_Update(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Draws digit with its sprite of ascii.anm and place as its part: the
-// digits share one VM, and each place blends with itself between ticks.
 static void M_DrawDigit(
     ANM_VM *const vm, const int32_t digit, const uint32_t place,
     const ANM_DRAW *const draw)
 {
-    // Keeps the presentation that a new sprite renews, so places pair.
     const uint32_t generation = vm->presentation_generation;
     Anm_SetSprite(vm, M_DIGIT_SPRITE + digit);
     vm->presentation_generation = generation;
@@ -776,9 +745,6 @@ static void M_DrawDigit(
     Anm_DrawUnrotated(vm, &placed);
 }
 
-// Draws count, up to 999, without leading zeros, from vm's position on,
-// leaving the place of each zero not drawn, in places place to place + 2.
-// started carries over whether a digit was drawn.
 static void M_DrawCount(
     ANM_VM *const vm, int32_t count, bool *const started, const uint32_t place,
     const ANM_DRAW *const draw)
@@ -800,14 +766,11 @@ static void M_DrawCount(
     M_DrawDigit(vm, count % 10, place + 2, draw);
 }
 
-// The parts of the score's places: the bonus has 8, each count 3.
 enum {
     M_CAPTURES_PLACE = 8,
     M_ATTEMPTS_PLACE = M_CAPTURES_PLACE + 3,
 };
 
-// Draws the bonus, then the captures and attempts of the session's shot,
-// on the score bar.
 static void M_DrawScore(const SPELL_CARD *const sc, const ANM_DRAW *const draw)
 {
     const SPELL_CARD_SPELL_BANNER *const spell = &sc->spell_banner;

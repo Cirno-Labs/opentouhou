@@ -37,19 +37,16 @@ static bool m_DemoLeft; // set in the calc that leaves a demo
 
 const GAMEPLAY *const g_Gameplay = &m_Gameplay;
 
-// Holds the music room's piece of the song that each stage starts with.
 static const int32_t m_StageBgms[STAGE_COUNT] = {
     1, 3, 5, 7, 7, 10, 12, 12, 16,
 };
 
-// Marks a calc dropped in slow mode, which skips DrawFps's measurement.
 static void M_SetCalcDropped(const bool dropped)
 {
     m_Gameplay.calc_dropped = dropped;
     Ascii_SkipMeasure(dropped);
 }
 
-// Runs the player in its slot of the update chain.
 static CHAIN_STATUS M_CalcPlayer(void *const arg)
 {
     const PLAYER_RESULT result = Player_UpdateState();
@@ -60,8 +57,6 @@ static CHAIN_STATUS M_CalcPlayer(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Runs the interface in its slot of the update chain, and opens the stage
-// end once the dialogue or the stage clear screen ends the stage.
 static CHAIN_STATUS M_CalcGui(void *const arg)
 {
     if (Gui_Update().stage_ended) {
@@ -70,8 +65,6 @@ static CHAIN_STATUS M_CalcGui(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Draws the random numbers of the original's stats checksum keys: 16
-// integers, 9 floats, then 5 integers.
 static void M_DrawStatsChecksumKeys(void)
 {
     for (int32_t i = 0; i < 16; i++) {
@@ -87,8 +80,6 @@ static void M_DrawStatsChecksumKeys(void)
 
 static RESULT M_NewGame(void)
 {
-    // The original allocates a block of random size, then fills its
-    // checksum keys.
     Random_U32InRange(0xffff);
     M_DrawStatsChecksumKeys();
     Session_StartGame((uint8_t)g_Settings->lives, g_Settings->slowdown);
@@ -114,8 +105,6 @@ static RESULT M_NewGame(void)
     return OK;
 }
 
-// Returns the power that a practice starts the stage with: by the stage,
-// or in spell card practice by the card.
 static float M_GetPracticePower(void)
 {
     if (g_Session->run.in_spell_card_practice) {
@@ -132,9 +121,6 @@ static float M_GetPracticePower(void)
     }
 }
 
-// Starts the spell backgrounds from script 2 in a card practice on
-// stage 6A, 6B or Extra, as the boss dialogue does in a game, but for the
-// listed cards, which keep those of the stage start.
 static void M_UsePracticeSpellBackgrounds(void)
 {
     if (!g_Session->run.in_spell_card_practice) {
@@ -160,8 +146,6 @@ static void M_UsePracticeSpellBackgrounds(void)
     }
 }
 
-// Plays the song that the stage starts with, or the practised card's.
-// After a retry, a card whose song does not start again keeps it.
 static void M_PlayMusic(void)
 {
     if (!g_Session->run.in_spell_card_practice) {
@@ -181,11 +165,6 @@ static void M_PlayMusic(void)
     }
 }
 
-// Starts the stage: a new game unless the stage before was cleared, the
-// replay's stage, then the stage's modules, the recording and the music.
-// Last, holds the screen effects for two counts and ends the loading
-// fade, as the end of the original's loading thread does. Sets
-// *replay_failed when the replay or its stage fails to load.
 static RESULT M_StartStage(bool *const replay_failed)
 {
     Session_UpdateShotIndex();
@@ -208,7 +187,6 @@ static RESULT M_StartStage(bool *const replay_failed)
         *replay_failed = !Result_Log(
             Replay_Register(REPLAY_PLAY, m_Gameplay.replay_path),
             LOG_LEVEL_ERROR);
-        // The draws count in generated, but the seed goes back.
         const uint16_t seed = g_Random->seed;
         Session_DrawChecksumKeys();
         Random_RestoreSeed(seed);
@@ -242,9 +220,6 @@ static RESULT M_StartStage(bool *const replay_failed)
     return OK;
 }
 
-// Ends the stage: stops the music unless a card practice starts again
-// with its song, removes the stage's modules, ends the recorded stage,
-// stops counting the play time and holds the screen effects for a count.
 static void M_EndStage(void)
 {
     if (!g_Session->run.in_spell_card_practice || !g_Session->run.retried) {
@@ -270,7 +245,6 @@ static void M_EndStage(void)
     ScreenEffect_StopFor(1);
 }
 
-// Returns whether the demo ended.
 static bool M_RunDemo(void)
 {
     if (Buttons_IsPressed(BUTTONS_MASK_any)) {
@@ -291,8 +265,6 @@ static bool M_RunDemo(void)
     return false;
 }
 
-// Drops calcs of a slow replay so that it plays at the frame rate it was
-// recorded at.
 static bool M_DropsSlowPlayback(void)
 {
     if (!g_Session->run.in_replay
@@ -308,7 +280,6 @@ static bool M_DropsSlowPlayback(void)
         || (fps >= 40 && fps < 50 && frames % 6 == 0);
 }
 
-// Drops calcs in slow mode, more of them the more bullets show.
 static bool M_DropsSlowMode(void)
 {
     M_SetCalcDropped(false);
@@ -327,8 +298,6 @@ static bool M_DropsSlowMode(void)
     return false;
 }
 
-// Opens the pause. The checksum update counts its draws in generated, but
-// the seed goes back.
 static void M_Pause(void)
 {
     Scene_Notify(SCENE_EVENT_PAUSE);
@@ -369,7 +338,6 @@ static CHAIN_STATUS M_Update(void)
     return CHAIN_CONTINUE;
 }
 
-// Writes the session and the demo up for the run that start describes.
 static void M_Start(const SCENE_EVENT_START_ARGS *const start)
 {
     Session_SetReplay(start->kind != SCENE_EVENT_START_GAME);
@@ -390,8 +358,6 @@ static void M_Start(const SCENE_EVENT_START_ARGS *const start)
     }
 }
 
-// The original's game manager stops drawing from the calc that leaves a
-// demo, so the screen keeps the demo's last frame until the title draws.
 static CHAIN_STATUS M_HoldDraw(void *const arg)
 {
     return m_DemoLeft ? CHAIN_STOP : CHAIN_CONTINUE;
@@ -430,8 +396,6 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
-// Ends the stage. A retry starts again from stage 1, but in a practice
-// and in Extra from the stage being played.
 static void M_End(const SCENE to)
 {
     Chain_Remove(&m_HoldElem);

@@ -20,7 +20,6 @@
 #include <stdint.h>
 #include <string.h>
 
-// The scripts and sprites of the items in etama.anm, from its first.
 #define M_FIRST_SCRIPT (EFFECT_FIRST_SCRIPT + 0x3d)
 #define M_FIRST_SPRITE (EFFECT_FIRST_SCRIPT + 0xac)
 #define M_FIRST_MARKER (EFFECT_FIRST_SCRIPT + 0xb6)
@@ -55,7 +54,6 @@ static const int32_t m_PowerLevels[] = {
     8, 24, 48, 80, 128, 999,
 };
 
-// Hold the point items total of each extend, after the last by 500 each.
 static const int32_t m_ExtendItems[] = {
     100, 250, 500, 800, 1100, 9999,
 };
@@ -69,13 +67,8 @@ static const int32_t m_ExtendItemsExtra[] = {
 static ITEM_POOL m_Items;
 const ITEM_POOL *const g_ItemPool = &m_Items;
 
-// Holds the item that asked for a bullet clear, which stays active until
-// the update goes on after the clear, so that the clear's items cannot take
-// its slot.
 static ITEM *m_ClearItem;
-// Holds the pickup sound of the whole update, across a clear.
 static int32_t m_PickupSound;
-// Counts down the frames that collected time orbs leave the gauge alone.
 static TIMER m_GaugeHold;
 
 static int32_t M_Power(void)
@@ -138,8 +131,6 @@ static void M_FillPower(void)
     Session_DrawChecksumKeys();
 }
 
-// Adds amount power. Returns whether the bullets clear as the power fills:
-// outside a spell card.
 static bool M_AddPower(const ITEM *const item, const int32_t amount)
 {
     int32_t level = 0;
@@ -169,9 +160,6 @@ static bool M_AddPower(const ITEM *const item, const int32_t amount)
     return clear;
 }
 
-// Returns the score of a point item at its height: full above the item
-// line, else half of it, less a thousandth of it per whole pixel below the
-// line.
 static int32_t M_PointValue(const ITEM *const item)
 {
     const int32_t max = g_Session->player.max_point_value;
@@ -212,8 +200,6 @@ static void M_AddLifeOrBomb(void)
     Session_AddRank(200);
 }
 
-// Scores the point value, doubled at SESSION_GAUGE_LOW1, and wins every
-// extend that the point items total reaches.
 static void M_CollectPoint(ITEM *const item)
 {
     const int32_t max = g_Session->player.max_point_value;
@@ -244,7 +230,6 @@ static void M_CollectPoint(ITEM *const item)
     Session_DrawChecksumKeys();
 }
 
-// Scores a tenth of the point value, doubled at SESSION_GAUGE_LOW1.
 static void M_CollectPowerPoint(ITEM *const item)
 {
     int32_t max = g_Session->player.max_point_value / 10;
@@ -261,8 +246,6 @@ static void M_CollectPowerPoint(ITEM *const item)
     }
 }
 
-// Returns whether the bullets clear: even during a spell card, unlike for
-// a power item.
 static bool M_CollectFullPower(const ITEM *const item)
 {
     const bool clear = M_Power() < M_FULL_POWER;
@@ -292,8 +275,6 @@ static void M_CollectStar(const ITEM *const item)
     Session_AddScore(amount);
 }
 
-// Scores by the point items, adds a time orb and moves the gauge towards
-// the youkai while focused, else towards the human.
 static void M_CollectTimeOrb(const ITEM *const item)
 {
     int32_t amount = 100;
@@ -322,8 +303,6 @@ static void M_CollectTimeOrb(const ITEM *const item)
     }
 }
 
-// Collects item. Returns whether it filled the power in a way that clears
-// the bullets.
 static bool M_Collect(ITEM *const item)
 {
     switch (item->type) {
@@ -389,9 +368,6 @@ static bool M_IsPulled(const ITEM *const item)
             || character == SHOT_TYPE_MARISA);
 }
 
-// Moves item for this frame at speed, the item speed of the shot type at
-// the game speed. Returns whether to test the collect box, to skip it, or
-// that the item fell out of the bottom of the play area, which frees it.
 static M_STEP M_Move(ITEM *const item, const float speed)
 {
     const float game_speed = GameTime_GetSpeed();
@@ -425,7 +401,6 @@ static M_STEP M_Move(ITEM *const item, const float speed)
         if (item->velocity.y <= 0.0f) {
             return M_STEP_SKIP;
         }
-        // Moves a second time in this frame, as homing.
         item->state = ITEM_HOMING;
         if (M_IsDying()) {
             M_DropWhileDying(item);

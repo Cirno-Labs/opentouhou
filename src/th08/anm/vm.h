@@ -38,9 +38,7 @@ typedef union {
     float f;
 } ANM_ARG;
 
-// One parsed ANM script instruction. Jump targets are instruction indices
-// instead of byte offsets: args[0] of opcode 4, args[1] of opcode 5 and
-// args[2] of opcodes 67 to 78.
+// One parsed ANM script instruction.
 typedef struct {
     int16_t opcode;
     int16_t time;
@@ -48,8 +46,7 @@ typedef struct {
     ANM_ARG args[ANM_INSTR_ARG_COUNT];
 } ANM_INSTR;
 
-// Holds a script's instructions up to and including its end marker. As in
-// the original, VMs share them, so opcode 5's loop counter is shared too.
+// Holds a script's instructions up to and including its end marker.
 typedef struct {
     ANM_INSTR *instrs;
     int32_t count;
@@ -77,8 +74,7 @@ typedef enum {
     ANM_INTERP_COUNT,
 } ANM_INTERP;
 
-// Picks the destination blend. The original leaves the blend it set last
-// for 2 and 3.
+// Picks the destination blend.
 typedef enum {
     ANM_BLEND_ALPHA,
     ANM_BLEND_ADD,
@@ -179,8 +175,7 @@ typedef struct {
     uint8_t font_width;
     uint8_t font_height;
 
-    // Identifies one presentation lifetime. Exclude it from simulation hashes
-    // and saves.
+    // Identifies one presentation lifetime.
     uint32_t presentation_generation;
 } ANM_VM;
 
@@ -192,8 +187,8 @@ void Anm_Shutdown(void);
 
 // Loads the file at path into slot: a chain of version 3 ANMs, each with
 // its own texture, ANM_SLOT_TEXTURE(slot, n) for the nth. Numbers the
-// chain's sprites in order from first_sprite, and its scripts the same,
-// as the original's per-file tables. A failed load leaves slot empty.
+// chain's sprites and scripts in order from first_sprite. A failed load
+// leaves slot empty.
 RESULT Anm_Load(int32_t slot, const char *path, int32_t first_sprite);
 
 // Releases the file in slot, its textures, sprites and scripts.
@@ -213,7 +208,6 @@ const ANM_SPRITE *Anm_GetSpriteEntry(int32_t index);
 void Anm_SetSpriteEntry(int32_t index, const ANM_SPRITE *sprite);
 
 // Renews the presentation identity after copying a VM or teleporting it.
-// Does not change animation state or consume random values.
 void Anm_RenewPresentation(ANM_VM *vm);
 
 // Sets vm up as new: zeroed, with no sprite.

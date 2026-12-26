@@ -18,10 +18,6 @@
 #define M_EFFECT_FLARE EFFECT_RING_FULL
 #define M_EFFECT_BURST (EFFECT_BOMB_RING + 4)
 
-// Holds when a doll bursts: at burst, ringed four times from bursts on
-// every 10 frames, flashing color at flash, hidden from hide and back
-// beside the player at back. The Last Word's burst sends rings to the
-// corners instead of shaking the screen.
 typedef struct {
     bool last_word;
     int32_t burst;
@@ -52,13 +48,10 @@ static const M_DOLL m_LastWordDoll = {
     .back = 229,
 };
 
-// Holds the colors of the rings that gather on the doll, every 4 frames
-// from frame 60.
 static const uint32_t m_FlareColors[] = {
     0xffffffffu, 0xffffd0d0u, 0xffffb0b0u, 0xffff8080u, 0xffff4040u,
 };
 
-// Holds the colors of the rings that follow the burst, every 10 frames.
 static const uint32_t m_BurstColors[] = {
     0xffffffffu,
     0xffffd0d0u,
@@ -66,8 +59,6 @@ static const uint32_t m_BurstColors[] = {
     0xffff0000u,
 };
 
-// Holds where the Last Word's burst sends a ring to each corner, and in
-// which color.
 static const struct {
     VEC3 pos;
     uint32_t color;
@@ -78,16 +69,12 @@ static const struct {
     { { 320.0f, 96.0f, 0.0f }, 0xff00f0f0u },
 };
 
-// Returns the frames into the ring that effect is, eased out from 0 to 1
-// over 40 frames, and beyond.
 static float M_Spread(const EFFECT *const effect)
 {
     const float left = 1.0f - Timer_GetFloat(&effect->timer) / 40.0f;
     return 1.0f - left * left;
 }
 
-// Widens a ring of 64 segments with 5 waves out to radius 256, then
-// stretches it.
 static bool M_UpdateWavyRing(EFFECT *const effect)
 {
     const float t = M_Spread(effect);
@@ -104,8 +91,6 @@ static bool M_UpdateWavyRing(EFFECT *const effect)
     return true;
 }
 
-// Widens an ellipse turned by turn out to radius 256 by 128, then
-// thickens it.
 static bool M_UpdateEllipse(EFFECT *const effect, const float turn)
 {
     const float t = M_Spread(effect);
@@ -132,7 +117,6 @@ static bool M_UpdateLeftEllipse(EFFECT *const effect)
     return M_UpdateEllipse(effect, -MATH_QUARTER_PI);
 }
 
-// Widens an octagon out to radius 192.
 static bool M_UpdateOctagon(EFFECT *const effect)
 {
     effect->radius = 192.0f * M_Spread(effect);
@@ -146,8 +130,6 @@ static void M_SpawnOctagon(const VEC3 pos, const uint32_t color)
     EffectPool_Spawn(M_EFFECT_BURST, pos, 1, color)->update = M_UpdateOctagon;
 }
 
-// Flies the doll from from to the middle of the play area over 60 frames,
-// spinning, with a hit area and a hitbox dealing 40 of radius 32 on it.
 static void M_Carry(
     const BOMB *const bomb, PLAYER_OPTION *const doll, const VEC3 from)
 {
@@ -160,7 +142,6 @@ static void M_Carry(
     Player_AddBombHitboxCircle(doll->pos, 32.0f, 0.0f, 40, 0);
 }
 
-// Bursts the doll in three rings.
 static void M_Burst(const PLAYER_OPTION *const doll)
 {
     Sound_PlayEffect(SOUND_EFFECT_SHOT_0_ALT);
@@ -172,8 +153,6 @@ static void M_Burst(const PLAYER_OPTION *const doll)
         M_UpdateLeftEllipse;
 }
 
-// Strikes from the doll with a growing hit area and a hitbox dealing 70
-// every 5 frames for 110.
 static void M_Strike(const PLAYER_OPTION *const doll)
 {
     Player_AddHitAreaCircle(doll->pos, 1.0f, 5.0f, 110, M_NO_ITEM);
@@ -182,8 +161,6 @@ static void M_Strike(const PLAYER_OPTION *const doll)
     hitbox->damage_interval = 5;
 }
 
-// Holds the doll in the middle after its flight, gathering rings on it,
-// bursting it, and sending it back to the player at the end.
 static void M_Hold(
     BOMB *const bomb, PLAYER_OPTION *const doll, const M_DOLL *const plan)
 {
@@ -239,8 +216,6 @@ static void M_Update(
     }
 }
 
-// Flies the doll to the middle of the play area, where it bursts in rings
-// at frame 90.
 static void M_UpdateBomb(BOMB *const bomb)
 {
     PLAYER_OPTION *const doll = Player_GetBombOption(0);
@@ -258,8 +233,6 @@ static void M_DrawBomb(BOMB *const bomb, const ANM_DRAW *const draw)
     Bomb_Tint(bomb, 0x80404040u);
 }
 
-// Flies the doll from the player to the middle, where it bursts at frame
-// 120 and sends a ring to each corner.
 static void M_UpdateLastWord(BOMB *const bomb)
 {
     PLAYER_OPTION *const doll = Player_GetBombOption(0);
@@ -271,8 +244,6 @@ static void M_UpdateLastWord(BOMB *const bomb)
     M_Update(bomb, &m_LastWordDoll, doll);
 }
 
-// Tints the stage blue, whitening the play area from frame 90 to 120 and
-// keeping it pale to 220.
 static void M_DrawLastWord(BOMB *const bomb, const ANM_DRAW *const draw)
 {
     const GFX_RECT area = { 32, 16, 384, 448 };

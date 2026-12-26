@@ -35,7 +35,6 @@
 #define M_SCRIPT_FROM_LEFT (PLAYER_FIRST_SCRIPT + 2)
 #define M_SCRIPT_TURN_RIGHT (PLAYER_FIRST_SCRIPT + 3)
 #define M_SCRIPT_FROM_RIGHT (PLAYER_FIRST_SCRIPT + 4)
-// The youkai's scripts, or the human's focused ones, follow the same way.
 #define M_SCRIPT_YOUKAI (PLAYER_FIRST_SCRIPT + 5)
 #define M_DEATH_FRAMES 30
 #define M_DEATH_POWER_ITEMS 5 // the power items of a death, or full power ones
@@ -75,7 +74,6 @@
 static PLAYER m_Player;
 const PLAYER *const g_Player = &m_Player;
 
-// Holds the update element and the two draw elements of the player.
 typedef struct {
     CHAIN_ELEM calc;
     CHAIN_ELEM draw;
@@ -112,7 +110,6 @@ static bool M_IsTeam(void)
     return g_Session->run.character < SHOT_TYPE_REIMU;
 }
 
-// A youkai alone plays as the youkai of its team.
 static bool M_IsSoloYoukai(void)
 {
     return !M_IsTeam() && (g_Session->run.character & 1) != 0;
@@ -165,8 +162,6 @@ static void M_ResetArea(PLAYER_AREA *const area)
     area->damage_interval = 1;
 }
 
-// Takes the first free area of the first 0xbf, or the last, and starts it
-// at pos.
 static PLAYER_AREA *M_AddArea(
     PLAYER_AREA *const areas, const VEC3 pos, const int32_t frames_left)
 {
@@ -206,8 +201,6 @@ static bool M_TouchesArea(const PLAYER_AREA *const area, const VEC3 pos)
     return !(min_x > pos.x || max_x < pos.x || min_y > pos.y || max_y < pos.y);
 }
 
-// Sets clear_item and returns true when pos touches a hit area, which
-// counts the hit.
 static bool M_TouchesHitArea(const VEC3 pos)
 {
     for (int32_t i = 0; i < PLAYER_AREA_COUNT; i++) {
@@ -221,9 +214,6 @@ static bool M_TouchesHitArea(const VEC3 pos)
     return false;
 }
 
-// Grazes at pos. Against a boss at SESSION_GAUGE_HIGH1, a team or Youmu
-// drops a time orb there, and in a spell card two more for a bullet, or
-// one for a youkai alone.
 static void M_Graze(const VEC3 pos, const bool laser)
 {
     if (!g_Session->fight.bomb) {
@@ -259,8 +249,6 @@ static void M_Graze(const VEC3 pos, const bool laser)
     }
 }
 
-// Starts the ring of the bomb window, which shrinks from 128 to 8 over the
-// window and runs through the deathbomb freeze.
 static void M_StartLastWordRing(void)
 {
     PLAYER *const player = &m_Player;
@@ -283,9 +271,6 @@ static void M_StartLastWordRing(void)
     player->effects.last_word = effect;
 }
 
-// Opens the bomb window of a hit: 6 frames a bomb, 7 more once the time
-// orbs reach the quota, at most 15, doubled up to 30 in a spell card and
-// times 9 / 5 for the Barrier Team, Reimu and Yukari. Without bombs, 2.
 static int32_t M_BombWindow(void)
 {
     int32_t frames = M_Bombs() * 6;
@@ -309,10 +294,6 @@ static int32_t M_BombWindow(void)
     return frames;
 }
 
-// Starts the death and its bomb window. In a Last Spell, the window lasts
-// 2 frames and ends in the dissolve bomb. Else the gauge empties, and with
-// bombs left, the player shows white and the ring of the window runs; in
-// a spell card, play freezes through it.
 static void M_Die(void)
 {
     PLAYER *const player = &m_Player;
@@ -340,7 +321,6 @@ static void M_Die(void)
     }
 }
 
-// Kills a live player, which lets the items that fly to it fall again.
 static void M_Hit(void)
 {
     if (m_Player.state.value != PLAYER_ALIVE) {
@@ -367,8 +347,6 @@ static void M_EndFocusAura(void)
     m_Player.effects.focus = nullptr;
 }
 
-// Switches focus: a team turns its sprite to the youkai's scripts or back,
-// sparking when focus held 4 frames before, and the focus aura follows.
 static void M_Focus(const bool focused)
 {
     PLAYER *const player = &m_Player;
@@ -392,8 +370,6 @@ static void M_Focus(const bool focused)
     Timer_Set(&player->gauge.shift, 0);
 }
 
-// Counts the frames that focus holds and switches the character in front
-// after 7; a character alone stays in front.
 static void M_UpdateFocus(const bool focused)
 {
     PLAYER *const player = &m_Player;
@@ -411,8 +387,6 @@ static void M_UpdateFocus(const bool focused)
     }
 }
 
-// Picks the direction as the original does: the diagonals first, then
-// down over up and left over right.
 static int32_t M_Direction(const BUTTONS_SAMPLE *const held)
 {
     if (held->up && held->left) {
@@ -473,7 +447,6 @@ static VEC3 M_Step(const int32_t direction, const bool focused)
     }
 }
 
-// Starts the turning scripts from first, those of the human or the youkai.
 static void M_Turn(const float dx, const int32_t first)
 {
     const float last_x = m_Player.move.last_x;
@@ -523,7 +496,6 @@ static void M_Move(const VEC3 step)
     player->box.collect_max = Vec3_Add(player->pos, player->box.collect_size);
 }
 
-// Returns the step back to the middle by the zone of the gauge.
 static int32_t M_DriftStep(void)
 {
     if (Session_IsGaugeAt(SESSION_GAUGE_HIGH1)) {
@@ -544,10 +516,6 @@ static int32_t M_DriftStep(void)
     return 5;
 }
 
-// While firing, after a pause of as many frames as it idled, moves the
-// gauge towards the side in front by a fifteenth of the frames it shifted,
-// at most 21. Without firing, ends the shift after 4 idle frames and drifts
-// back to the middle after 30, snapping to 0 within 9.
 static void M_DriftGauge(void)
 {
     PLAYER *const player = &m_Player;
@@ -586,7 +554,6 @@ static bool M_IsGaugeFull(void)
         || Session_IsGaugeAt(SESSION_GAUGE_HIGH1);
 }
 
-// Keeps the spell circle on the player while the gauge is in a far zone.
 static void M_ShowGaugeFull(void)
 {
     PLAYER *const player = &m_Player;
@@ -602,9 +569,6 @@ static void M_ShowGaugeFull(void)
     }
 }
 
-// Moves the player by the direction held at the game speed, switches
-// focus and runs the options, then fires while the shot button is held
-// outside a dialogue and drifts the gauge.
 static void M_HandleInput(void)
 {
     PLAYER *const player = &m_Player;
@@ -629,7 +593,6 @@ static void M_HandleInput(void)
     }
 }
 
-// Runs the areas down and grows them, ending those whose frames run out.
 static void M_UpdateAreas(PLAYER_AREA *const areas)
 {
     for (int32_t i = 0; i < PLAYER_AREA_COUNT; i++) {
@@ -647,12 +610,6 @@ static void M_UpdateAreas(PLAYER_AREA *const areas)
     }
 }
 
-// Ends the bomb window: the life goes, with a tenth of the time orbs, at
-// most 500, and the items of a death drop where the player is. With a life
-// left, a sixteenth of the power goes, or all of it at 16 or less, a big
-// power item, five power items and for Marisa's team, Sakuya or Remilia a
-// bomb item with a bomb left drop, and the collected items fall again. With
-// none left, all the power goes and five full power items drop.
 static void M_EndBombWindow(void)
 {
     PLAYER *const player = &m_Player;
@@ -730,10 +687,6 @@ static void M_UpdateRespawning(void)
     }
 }
 
-// Runs the bomb window, which costs 15 time orbs a frame, and takes the
-// life when it closes, then shrinks the player away. Returns whether the
-// respawn starts in the same frame: false when no life is left, which opens
-// the continue menu.
 static bool M_UpdateDying(PLAYER_RESULT *const result)
 {
     PLAYER *const player = &m_Player;
@@ -781,8 +734,6 @@ static bool M_UpdateDying(PLAYER_RESULT *const result)
     return true;
 }
 
-// Clears every bullet for 60 frames after a respawn, through a hit area
-// over the whole play area, and blinks the player red while invulnerable.
 static void M_UpdateInvulnerable(void)
 {
     PLAYER *const player = &m_Player;
@@ -811,9 +762,6 @@ static void M_UpdateInvulnerable(void)
     }
 }
 
-// Replaces the bomb aura with a spell circle that shrinks over the
-// invulnerable frames, turning the other way. The old aura stops but keeps
-// its slot.
 static void M_StartBombAura(void)
 {
     PLAYER *const player = &m_Player;
@@ -834,7 +782,6 @@ static void M_StartBombAura(void)
     player->effects.bomb_aura = effect;
 }
 
-// Applies what the bomb asks of the player in the current frame.
 static void M_ApplyBomb(const BOMB_RESULT result)
 {
     PLAYER *const player = &m_Player;
@@ -848,8 +795,6 @@ static void M_ApplyBomb(const BOMB_RESULT result)
     }
 }
 
-// Takes the bombs of a bomb: one, or up to two for a Last Word, or all of
-// them for a forced one.
 static void M_TakeBombs(const bool last_word, const bool forced)
 {
     if (!last_word) {
@@ -862,9 +807,6 @@ static void M_TakeBombs(const bool last_word, const bool forced)
     Session_AddBombsUsed(1);
 }
 
-// Starts the bomb of the character in front, or, while the bomb window of
-// a death runs, the Last Word of the character behind, which ends the
-// window's ring and freeze. Forced, the Last Word takes all the bombs.
 static BOMB_RESULT M_StartCharacterBomb(const bool forced)
 {
     PLAYER *const player = &m_Player;
@@ -878,9 +820,6 @@ static BOMB_RESULT M_StartCharacterBomb(const bool forced)
     return Bomb_Start(youkai, last_word, player->pos, player->homing_target);
 }
 
-// Starts a bomb: in a Last Spell the dissolve bomb, which takes no bomb,
-// else the character's. Forced as the window of a hit in a Last Spell
-// closes.
 static void M_StartBomb(const bool forced)
 {
     PLAYER *const player = &m_Player;
@@ -905,10 +844,6 @@ static void M_StartBomb(const bool forced)
     }
 }
 
-// Runs the bomb, or starts one on the bomb button with a bomb left, the
-// bomb window open and the cooldown over, outside a dialogue. Spell card
-// practice and a Last Spell allow no bomb, and buzz as the button goes
-// down. A hit in a Last Spell starts one as its window reaches 1.
 static void M_UpdateBomb(void)
 {
     PLAYER *const player = &m_Player;
@@ -948,8 +883,6 @@ static void M_UpdateBomb(void)
     M_StartBomb(false);
 }
 
-// Clears the targets for the enemy update, and hides the summary while the
-// player is under it, in the bottom left corner.
 static void M_ResetTargets(void)
 {
     PLAYER *const player = &m_Player;

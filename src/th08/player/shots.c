@@ -60,9 +60,6 @@
 #define M_COLOR_UNFOCUSED_OPTION COLOR_ARGB(0xff, 0x80, 0xff, 0xff)
 #define M_GHOST_TEAM_UNFOCUSED 12 // the row of m_OptionKinds
 
-// The options of each character, by index: rows 0 to 3 those of the teams
-// focused, 4 to 11 those of the characters alone, 12 the Ghost Team's
-// unfocused.
 static const PLAYER_OPTION_KIND m_OptionKinds[13][PLAYER_OPTION_COUNT] = {
     { PLAYER_OPTION_HOMING },
     { PLAYER_OPTION_FRONT },
@@ -89,8 +86,6 @@ static const PLAYER_OPTION_KIND m_OptionKinds[13][PLAYER_OPTION_COUNT] = {
     { PLAYER_OPTION_NONE, PLAYER_OPTION_NONE, PLAYER_OPTION_TRAILING },
 };
 
-// The points beside the player that circling options circle, by index, and
-// the angles they start at and turn by.
 static const VEC3 m_CircleOffsets[PLAYER_OPTION_COUNT] = {
     { -30.0f, -16.0f, 0.0f },
     { -10.0f, -32.0f, 0.0f },
@@ -112,8 +107,6 @@ static const float m_CircleTurns[PLAYER_OPTION_COUNT] = {
     -0.02617994f,
 };
 
-// The angles that trailing options turn to by the direction of the player,
-// from 1.
 static const float m_DirectionAngles[8] = {
     MATH_HALF_PI,     -MATH_HALF_PI,        0.0f,
     MATH_PI,          MATH_QUARTER_PI,      MATH_PI_RATIO(3, 4),
@@ -138,8 +131,6 @@ static void M_Box(
     max->x = size.x * 0.5f + pos.x;
     max->y = size.y * 0.5f + pos.y;
 }
-
-// Options
 
 static void M_StartOption(
     PLAYER_OPTION *const option, const PLAYER_OPTION_KIND kind,
@@ -170,7 +161,6 @@ static void M_LeaveOption(PLAYER_OPTION *const option)
     }
 }
 
-// Fades a leaving option out and turns it off after 16 frames.
 static void M_RunLeaving(PLAYER_OPTION *const option)
 {
     if (option->timer.current == 0) {
@@ -204,7 +194,6 @@ static void M_Face(PLAYER_OPTION *const option, const int32_t facing)
     }
 }
 
-// Eases a homing option's velocity to a sixteenth of the way to target.
 static void M_EaseOption(PLAYER_OPTION *const option, const VEC3 target)
 {
     VEC3 accel = Vec3_Sub(target, option->pos);
@@ -217,10 +206,6 @@ static void M_EaseOption(PLAYER_OPTION *const option, const VEC3 target)
     }
 }
 
-// Eases a homing option 96 above the player, at least at y 32, and turns
-// its sprite the way it drifts. Once it has run 10 frames, it chases the
-// homing enemy while the player fires; otherwise the homing enemy is
-// forgotten.
 static void M_RunHoming(PLAYER *const player, PLAYER_OPTION *const option)
 {
     VEC3 target = player->pos;
@@ -244,8 +229,6 @@ static void M_RunHoming(PLAYER *const player, PLAYER_OPTION *const option)
     }
 }
 
-// Eases a homing option to 32 below the homing enemy, at least at y 32,
-// until the enemy goes or the player stops firing.
 static void M_ChaseEnemy(PLAYER *const player, PLAYER_OPTION *const option)
 {
     if (player->homing_enemy != nullptr) {
@@ -306,7 +289,6 @@ static void M_UpdateFront(PLAYER *const player, PLAYER_OPTION *const option)
     }
 }
 
-// Starts a circling option on its point beside the player.
 static void M_StartCircling(PLAYER *const player, PLAYER_OPTION *const option)
 {
     Anm_StartScript(&option->vm, M_OPTION_SCRIPT_CIRCLING);
@@ -360,8 +342,6 @@ static void M_UpdateFollowingCircling(
     EffectPool_Spawn(M_EFFECT_OPTION_TRAIL, option->pos, 1, M_COLOR_SWIRL);
 }
 
-// Turns the angle of a trailing option towards the way the player moves:
-// at once from more than a quarter turn away, else by 7% of the way.
 static void M_TurnToMove(PLAYER *const player, PLAYER_OPTION *const option)
 {
     const int32_t direction = player->move.direction;
@@ -414,7 +394,6 @@ static void M_UpdateTrailing(
         return;
     }
     option->vm.color = COLOR_WHITE;
-    // Standing still keeps the angle, and spawns no trail.
     if (player->move.direction == 0) {
         return;
     }
@@ -541,8 +520,6 @@ void Player_DrawOptions(PLAYER *const player, const ANM_DRAW *const draw)
     }
 }
 
-// Firing
-
 static void M_FireShot(
     PLAYER *const player, PLAYER_BULLET *const bullet, const SHOT *const shot)
 {
@@ -579,9 +556,6 @@ static void M_Turn(
     bullet->angle = angle;
 }
 
-// Fires the laser of shot's entry while it is free, unless the player
-// bombs or the shots hit the boss anywhere. A laser of another shot
-// in the entry is interrupted, and the entry freed for the next frame.
 static bool M_FireLaser(
     PLAYER *const player, PLAYER_BULLET *const bullet, const SHOT *const shot)
 {
@@ -673,10 +647,6 @@ static bool M_Fire(
     return true;
 }
 
-// Fires the table of the power into free bullets. A shot that does not
-// fire leaves its bullet for the next shot.
-// Returns whether Remilia's bomb runs past its frame 60, when it fires
-// the shot type's seventh table, or its eighth for her Last Word.
 static bool M_FiresBombTable(void)
 {
     const uint8_t character = g_Session->run.character;
@@ -686,8 +656,6 @@ static bool M_FiresBombTable(void)
         && g_Bomb->timer.current >= M_BOMB_TABLE_FRAME;
 }
 
-// Returns the table of shot_type to fire: the bomb's, else the first whose
-// maximum power is above the player's.
 static int32_t M_TableLevel(const SHOT_TYPE *const shot_type)
 {
     if (M_FiresBombTable()) {
@@ -695,7 +663,6 @@ static int32_t M_TableLevel(const SHOT_TYPE *const shot_type)
         ASSERT(level < shot_type->table_count);
         return level;
     }
-    // Player_ReadShotType makes sure that a table goes past full power.
     const int32_t power = X87_Ftol(g_Session->player.power);
     int32_t level = 0;
     while (level < shot_type->table_count - 1
@@ -777,10 +744,6 @@ void Player_UpdateFiring(PLAYER *const player)
     }
 }
 
-// Moving
-
-// Steers to the homing target for 40 frames at up to 10, or speeds up to
-// 10 without one.
 static void M_Steer(PLAYER *const player, PLAYER_BULLET *const bullet)
 {
     const VEC3 target = player->homing_target;
@@ -826,11 +789,6 @@ static bool M_CutsLasers(void)
         || g_Session->fight.boss_hit_anywhere;
 }
 
-// Runs a laser down, cut to 20 frames in a dialogue, a bomb or while the
-// shots hit the boss anywhere, and twice as fast below 100. Returns
-// whether it ran out, which frees the bullet and the entry. The laser
-// keeps to its x offset and stretches to the top unless the player is
-// dying.
 static bool M_HoldLaser(PLAYER *const player, PLAYER_BULLET *const bullet)
 {
     PLAYER_LASER *const laser = &player->shots.lasers[bullet->laser];
@@ -840,7 +798,6 @@ static bool M_HoldLaser(PLAYER *const player, PLAYER_BULLET *const bullet)
     if (M_CutsLasers() && laser->timer.current > M_LASER_CUT_FRAMES) {
         Timer_Set(&laser->timer, M_LASER_CUT_FRAMES);
     }
-    // The entry is freed even when another bullet holds it.
     if (laser->timer.current <= 0) {
         Timer_Set(&laser->timer, 0);
         laser->bullet = nullptr;
@@ -865,11 +822,6 @@ static bool M_HoldLaser(PLAYER *const player, PLAYER_BULLET *const bullet)
     return false;
 }
 
-// Keeps a trail laser on the first option, reaching to the top of the play
-// area, with a bomb hitbox at every other point of its trail. A trail laser
-// whose entry went to another shot, or cut by the fire timer, a dialogue,
-// a death, a bomb or the boss hit anywhere, lets go of its entry and flies
-// on. It goes with its option.
 static bool M_HoldTrailLaser(PLAYER *const player, PLAYER_BULLET *const bullet)
 {
     PLAYER_LASER *const laser = &player->shots.lasers[bullet->laser];
@@ -904,7 +856,6 @@ static bool M_HoldTrailLaser(PLAYER *const player, PLAYER_BULLET *const bullet)
     return false;
 }
 
-// Returns whether the bullet is freed.
 static bool M_Move(PLAYER *const player, PLAYER_BULLET *const bullet)
 {
     switch (bullet->move) {
@@ -949,7 +900,6 @@ void Player_UpdateShots(PLAYER *const player)
         }
         bullet->pos.x += GameTime_GetSpeed() * bullet->velocity.x;
         bullet->pos.y += GameTime_GetSpeed() * bullet->velocity.y;
-        // A shot freed here still runs its script and timer this frame.
         if (!M_IsLaser(bullet->kind)
             && !Playfield_IsInArea(
                 bullet->pos.x, bullet->pos.y, bullet->vm.sprite_data->width,
@@ -963,11 +913,6 @@ void Player_UpdateShots(PLAYER *const player)
     }
 }
 
-// Drawing
-
-// Draws every other point of a trail laser's trail, the first at the
-// bullet's alpha and the others from three quarters of it fading by half
-// along the trail.
 static void M_DrawTrail(PLAYER_BULLET *const bullet, const ANM_DRAW *const draw)
 {
     const uint8_t saved = (uint8_t)(bullet->vm.color >> 24);
@@ -1026,10 +971,6 @@ void Player_DrawShots(
     }
 }
 
-// Hitting
-
-// Grows a lingering shot on its first hit and sends it upwards at angle.
-// Its angle stays the one it was fired at.
 static void M_Linger(PLAYER_BULLET *const bullet, const float angle)
 {
     float size = 0.0f;
@@ -1065,7 +1006,6 @@ static void M_Spark(PLAYER *const player, const int32_t hits, const VEC3 pos)
     }
 }
 
-// Returns whether the hit is skipped.
 static bool M_Hit(
     PLAYER *const player, PLAYER_BULLET *const bullet, const VEC3 pos)
 {
@@ -1103,7 +1043,6 @@ static bool M_Hit(
     }
 }
 
-// Stops a shot that hit, unless it is a laser or passes.
 static void M_StopShot(PLAYER_BULLET *const bullet)
 {
     if (M_IsLaser(bullet->kind) || bullet->kind == SHOT_KIND_PASSING) {

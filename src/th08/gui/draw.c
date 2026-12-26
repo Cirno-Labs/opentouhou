@@ -54,8 +54,6 @@ static const uint32_t m_TimerColors[] = {
     COLOR_ARGB(0x00, 0xff, 0x40, 0x40),
 };
 
-// The rows of values under the score: Player, Spell, Power, Graze, Point
-// and Time.
 static const float m_ItemRows[] = {
     88.0f, 104.0f, 136.0f, 152.0f, 168.0f, 184.0f,
 };
@@ -66,7 +64,6 @@ static const STRING m_Ranks[] = {
     STRING_STAGE_CLEAR_EXTRA, STRING_STAGE_CLEAR_PHANTASM,
 };
 
-// The penalties of 3 to 6 lives a game starts with.
 static const STRING m_Penalties[] = {
     STRING_STAGE_CLEAR_PENALTY_3,
     STRING_STAGE_CLEAR_PENALTY_4,
@@ -92,8 +89,6 @@ static ANM_DRAW M_ScreenDraw(const ANM_VIEW view)
     return draw;
 }
 
-// Ids of the gradient quads, so that they blend between ticks. ANM
-// sprites take ids from 1 << 32 up.
 enum {
     M_BOX_ID = 1,
     M_POWER_ID,
@@ -102,7 +97,6 @@ enum {
     M_BOSS_LIFE_ID = M_BOSS_SECTION_ID + GUI_BOSS_SECTION_COUNT,
 };
 
-// Fills a rectangle of screen pixels with colors at its corners.
 static void M_Gradient(
     const float x0, const float y0, const float x1, const float y1,
     const float depth, const uint32_t left_top, const uint32_t right_top,
@@ -123,7 +117,6 @@ static void M_Gradient(
         nullptr, vertices, id);
 }
 
-// Draws a bar that is light at its top and dark at its bottom.
 static void M_Bar(
     const float x0, const float y0, const float x1, const float y1,
     const uint32_t light, const uint32_t dark, const uint64_t id)
@@ -131,7 +124,6 @@ static void M_Bar(
     M_Gradient(x0, y0, x1, y1, 0.0f, light, light, dark, dark, id);
 }
 
-// Formats minutes from midnight as the clock of the night shows them.
 static void M_AddTime(VEC3 pos, const int32_t minutes)
 {
     const int32_t hours = minutes / 60;
@@ -142,8 +134,6 @@ static void M_AddTime(VEC3 pos, const int32_t minutes)
         minutes % 60);
 }
 
-// Draws the share of the stage's gauge frames that frames is, in percent
-// with two decimals.
 static void M_DrawGaugeShare(
     const VEC3 pos, const STRING format, const int32_t frames)
 {
@@ -153,7 +143,6 @@ static void M_DrawGaugeShare(
     Ascii_AddFormat(pos, g_Strings[format], whole, hundredths);
 }
 
-// Draws the night's bonuses for the final stages.
 static void M_DrawFinalBonuses(VEC3 *const cursor)
 {
     cursor->y += 16.0f;
@@ -270,7 +259,6 @@ static void M_DrawMsg(void)
         : 48.0f;
     ANM_DRAW draw = M_ScreenDraw(ANM_VIEW_PLAY_AREA);
     draw.interpolate = true;
-    // Each side draws its portrait in front last.
     const ANM_VM *const portraits = g_Gui->msg.portraits;
     for (int32_t i = 0; i < MSG_PORTRAIT_COUNT; i += 2) {
         const bool second_behind = portraits[i].pos.z >= portraits[i + 1].pos.z;
@@ -304,8 +292,6 @@ static void M_DrawBossBar(const ANM_DRAW *const draw)
     for (int32_t i = 0; i < GUI_BOSS_SECTION_COUNT; i++) {
         const float start = g_Gui->boss.sections[i].start;
         const float end = g_Gui->boss.sections[i].end;
-        // A section at start 0 is unused; one past the shown health is
-        // not drawn.
         if (start == 0.0f || end >= shown) {
             continue;
         }
@@ -347,7 +333,6 @@ static void M_DrawBossBar(const ANM_DRAW *const draw)
     Ascii_AddFormat((VEC3) { 384.0f, 16.0f, 0.0f }, "%.2d", shown_seconds);
     Ascii_SetColor(COLOR_WHITE);
     m_Draw.boss_seconds_drawn = seconds;
-    // The first boss's followers, and its count, under its name.
     const ENEMY *const boss = g_EnemyPool->bosses[0];
     if (!Scene_IsOpen(SCENE_PAUSE) && !g_Session->run.out_of_lives
         && !g_Session->fight.deathbomb_freeze && boss != nullptr) {
@@ -371,7 +356,6 @@ static void M_DrawBanners(void)
     Anm_Draw(&g_Gui->clock, &draw);
     if (g_Gui->loading.icon.sprite >= 0) {
         Anm_DrawUnrotated(&g_Gui->loading.icon, &draw);
-        // The 3D draws refresh a VM's matrix, so they draw copies.
         ANM_VM bar = g_Gui->loading.bar;
         Anm_DrawProjected3D(&bar, &draw);
         for (int32_t i = 0; i < GUI_LOADING_TRAIL_COUNT; i++) {
@@ -410,7 +394,6 @@ static void M_HudSprite(
     draw->part++;
 }
 
-// Draws score, nine digits, and its continues, up to 9, after it.
 static void M_DrawScore(
     const float y, const uint32_t score, const uint8_t continues)
 {
@@ -420,8 +403,6 @@ static void M_DrawScore(
     Ascii_AddFormat(pos, "%1d", continues > 9 ? 9 : continues);
 }
 
-// Draws count, a half-width slash and of, as the point items and the time
-// orbs show them.
 static void M_DrawFraction(const float y, const int32_t count, const int32_t of)
 {
     VEC3 pos = { 488.0f, y, 0.0f };
@@ -433,8 +414,6 @@ static void M_DrawFraction(const float y, const int32_t count, const int32_t of)
     Ascii_AddFormat(pos, "%d", of);
 }
 
-// Draws the backgrounds of the values: the two scores, the rows whose
-// counters run and the corner under the frame rate.
 static void M_DrawHudItems(ANM_DRAW *const draw)
 {
     for (size_t i = 0; i < 2; i++) {
@@ -454,7 +433,6 @@ static void M_DrawHudItems(ANM_DRAW *const draw)
     M_HudSprite(M_FRAME_ITEM, 512.0f, 464.0f, M_FRAME_ITEM_Z, draw);
 }
 
-// Draws the frame around the play area and its labels.
 static void M_DrawHudFrame(ANM_DRAW *const draw)
 {
     for (float y = 0.0f; y < 464.0f; y += 32.0f) {
@@ -477,9 +455,6 @@ static void M_DrawHudFrame(ANM_DRAW *const draw)
     Anm_DrawUnrotated(&g_Gui->difficulty, draw);
 }
 
-// Tells whether the whole HUD draws this frame: while the frame's script
-// runs, for the redraw frames and on every frame when the engine config
-// asks for it.
 static bool M_RedrawsHud(void)
 {
     const ANM_VM *const side = &m_Draw.sprites[M_FRAME_SIDE];
@@ -487,7 +462,6 @@ static bool M_RedrawsHud(void)
         || m_Draw.redraw_frames != 0 || g_EngineConfig->gui_layout.redraw_hud;
 }
 
-// Draws count icons of the HUD sprite icon along the row at y.
 static void M_DrawIcons(
     ANM_DRAW *const draw, const int32_t icon, const float y, const float count)
 {
@@ -498,7 +472,6 @@ static void M_DrawIcons(
     }
 }
 
-// Draws the power bar and its value.
 static void M_DrawPower(void)
 {
     const int32_t power = X87_Ftol(g_Session->player.power);
@@ -525,9 +498,6 @@ static void M_CountDown(int32_t *const frames)
     }
 }
 
-// Draws the HUD as the original does. It keeps the screen, so a frame that
-// does not draw the whole HUD draws only the scores and the rows whose
-// counters run over it, and what else lands on the sidebar builds up.
 static void M_DrawHud(void)
 {
     Playfield_SetViewport(true);
@@ -589,9 +559,6 @@ static void M_DrawHud(void)
     M_CountDown(&m_Draw.time_orbs_frames);
 }
 
-// Adds text at pos. With center_notices and a base, centers it on base's
-// center there moved by offset, measured at 13 pixels a glyph at the
-// current scale.
 static void M_DrawNoticeText(
     VEC3 pos, const char *const base, const char *const text,
     const float offset)
@@ -605,7 +572,6 @@ static void M_DrawNoticeText(
     Ascii_AddString(pos, text);
 }
 
-// Draws text at the narrow style of the later notices.
 static void M_DrawNarrow(
     const VEC3 pos, const char *const base, const char *const text,
     const float offset)
@@ -728,8 +694,6 @@ static void M_UpdateBossBar(void)
         } else {
             m_Draw.boss_bar_alpha = 0;
         }
-        // The bar still waits at the stop of its shown state until the
-        // interrupt runs, so a shown bar hides on the frame it leaves.
         if (bar->stopped) {
             m_Draw.boss_bar = GUI_BOSS_BAR_HIDDEN;
             m_Draw.boss_health_shown = 0.0f;

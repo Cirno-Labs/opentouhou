@@ -5,8 +5,6 @@
 #include <string.h>
 
 #define M_SCORE_MAX 999999999
-// Sets the time orb quota from Extra on. The original reads past the end
-// of its quota table into the rank table, whose first value this is.
 #define M_EXTRA_TIME_ORBS_NEEDED 10
 
 static SESSION m_Session;
@@ -21,7 +19,6 @@ static const struct {
     { 8, 8, 12 },  { 16, 15, 16 }, { 16, 15, 16 },
 };
 
-// By stage slot, then by difficulty from Easy to Lunatic.
 static const int32_t m_TimeOrbsNeeded[STAGE_COUNT][4] = {
     { 2000, 2500, 2700, 3000 },
     { 6500, 7200, 7200, 7200 },
@@ -34,12 +31,10 @@ static const int32_t m_TimeOrbsNeeded[STAGE_COUNT][4] = {
     { 0, 0, 0, 0 },
 };
 
-// By difficulty, from Easy to Extra.
 static const int32_t m_MaxPointValues[] = {
     60000, 100000, 200000, 300000, 300000,
 };
 
-// The slot that follows stage 3, by shot type.
 static const int32_t m_FourthStages[SHOT_TYPE_COUNT] = {
     STAGE_4B, STAGE_4A, STAGE_4A, STAGE_4B, STAGE_4B, STAGE_4B,
     STAGE_4A, STAGE_4A, STAGE_4A, STAGE_4A, STAGE_4B, STAGE_4B,

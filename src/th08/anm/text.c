@@ -16,10 +16,8 @@
 #include <stdio.h>
 #include <string.h>
 
-// Retail's GDI surface, which all text is drawn on first.
 #define M_SURFACE_WIDTH 1024
 #define M_SURFACE_HEIGHT 64
-// The bits of each color channel of the surface's A1R5G5B5.
 #define M_SURFACE_BITS 5
 
 static FONT *m_Font;
@@ -34,8 +32,7 @@ static GFX_COLOR M_Color(const uint32_t color)
     };
 }
 
-// The original draws large text semibold, which the port draws bold, and
-// small text regular.
+// The original draws large text semibold, which the port draws bold.
 static TEXT_STYLE M_Style(const bool large)
 {
     TEXT_STYLE style = Text_GetDefaultStyle();
@@ -49,8 +46,6 @@ static uint8_t M_Expand5(const int32_t value)
     return (uint8_t)((value << 3) | (value >> 2));
 }
 
-// Keeps only the text of the first count pixels in memory order, darkened
-// along a gradient (lighter when light is set), and clears the rest.
 static void M_Shade(IMAGE *const surface, const int32_t count, const bool light)
 {
     const int32_t total = count * 2;
@@ -125,7 +120,6 @@ static RESULT M_RenderTextToTextureIndex(
     }
     font_height = font_height > 0 ? font_height : 15;
     dest_height = dest_height > 0 ? dest_height : 15;
-    // Draws text 8 pixels high or less unscaled, 8 by 8.
     const bool large = font_height > 8;
     const int32_t font = large ? X87_Ftol((float)font_height * scale_x) : 8;
     const int32_t dest = large ? X87_Ftol((float)dest_height * scale_y) : 8;
