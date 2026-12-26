@@ -43,6 +43,10 @@ typedef struct {
     // the edge of the surface that the line is drawn on; 0 makes an empty
     // column as wide as its text.
     int32_t line_width;
+    // Blank columns that rendering puts before the start of the line, to
+    // keep the ink that GDI draws left of the pen; measuring leaves them
+    // out. 0 clips that ink at the image's edge.
+    int32_t lead;
 } TEXT_STYLE;
 
 // Returns opaque white text at its natural width, without a shadow.

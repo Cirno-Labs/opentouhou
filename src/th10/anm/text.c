@@ -19,6 +19,9 @@
 #define M_SURFACE_BITS 4
 #define M_DEFAULT_HEIGHT 17
 #define M_MAX_HEIGHT 31
+// Room left of the pen for the ink that GDI keeps there: the original draws
+// the shadow at 2x + 2 (0x00437DB0), so a J's tail lands inside the DIB.
+#define M_LEAD 16
 
 typedef enum {
     M_ALIGN_LEFT,
@@ -158,6 +161,7 @@ static RESULT M_Draw(
     style.gdi_raster = true;
     // An empty markup column reaches the surface's edge.
     style.line_width = M_SURFACE_WIDTH;
+    style.lead = M_LEAD;
     IMAGE glyphs;
     MUST(Text_RenderMarkup(
         m_Font, text, &style, &m_Tabs, &g_HeapAllocator, &glyphs));
@@ -168,11 +172,11 @@ static RESULT M_Draw(
         if (!plain) {
             const GFX_COLOR black = { 0, 0, 0, 255 };
             Text_StampGdi(
-                &surface, &glyphs, x * 2 + 2, offset_y + 2, black,
+                &surface, &glyphs, x * 2 + 2 - M_LEAD, offset_y + 2, black,
                 M_SURFACE_BITS);
         }
         Text_StampGdi(
-            &surface, &glyphs, x * 2, offset_y, M_Color(color, 255),
+            &surface, &glyphs, x * 2 - M_LEAD, offset_y, M_Color(color, 255),
             M_SURFACE_BITS);
     }
     Image_Free(&glyphs);

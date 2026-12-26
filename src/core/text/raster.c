@@ -907,9 +907,10 @@ static void M_DrawPlaced(
 
 RESULT TextRaster_RenderSimple(
     const FONT *const font, const char *const text, const size_t size,
-    SDL_Surface **const out)
+    SDL_Surface **const out, int32_t *const left)
 {
     *out = nullptr;
+    *left = 0;
     int32_t width = 0;
     int32_t height = 0;
     MUST(TextRaster_MeasureSimple(font, text, size, &width, &height));
@@ -918,9 +919,19 @@ RESULT TextRaster_RenderSimple(
     M_PLACED *const placed = Mem_AllocArrZ((size_t)count, sizeof(M_PLACED));
     int32_t right = width;
     RESULT result = M_PlaceGlyphs(font, glyphs, count, placed, &right);
+    int32_t start = 0;
+    for (int32_t i = 0; i < count; i++) {
+        if (placed[i].pixels != nullptr && placed[i].left < start) {
+            start = placed[i].left;
+        }
+    }
+    for (int32_t i = 0; i < count; i++) {
+        placed[i].left -= start;
+    }
     SDL_Surface *surface = nullptr;
     if (IS_OK(result)) {
-        surface = SDL_CreateSurface(right, height, SDL_PIXELFORMAT_RGBA32);
+        surface =
+            SDL_CreateSurface(right - start, height, SDL_PIXELFORMAT_RGBA32);
         if (surface == nullptr) {
             result = FAIL("Cannot create GDI text pixels: %s", SDL_GetError());
         }
@@ -937,5 +948,6 @@ RESULT TextRaster_RenderSimple(
         return result;
     }
     *out = surface;
+    *left = start;
     return OK;
 }

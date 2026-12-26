@@ -99,6 +99,20 @@ static void M_Composite(
     }
 }
 
+// Composites source, which begins left from the pen's start, with the pen
+// at x.
+static void M_CompositeRun(
+    IMAGE *const destination, const SDL_Surface *const source,
+    const int32_t left, const float width_scale, const int32_t x,
+    const int32_t y, const GFX_COLOR color)
+{
+    const double width = ceil(source->w * (double)width_scale);
+    if (width <= INT32_MAX) {
+        const int32_t start = (int32_t)lround(left * (double)width_scale);
+        M_Composite(destination, source, (int32_t)width, x + start, y, color);
+    }
+}
+
 typedef struct {
     const char *text;
     size_t size;
@@ -377,12 +391,12 @@ static RESULT M_DrawPieces(
         }
         M_SetFace(font, piece->face);
         SDL_Surface *surface;
+        int32_t left;
         MUST(TextGlyphs_Render(
-            font, piece->text, piece->size, style->gdi_raster, &surface));
-        const double width = ceil(surface->w * (double)style->width_scale);
-        if (width <= INT32_MAX) {
-            M_Composite(image, surface, (int32_t)width, x + piece->x, y, color);
-        }
+            font, piece->text, piece->size, style->gdi_raster, &surface,
+            &left));
+        M_CompositeRun(
+            image, surface, left, style->width_scale, x + piece->x, y, color);
         SDL_DestroySurface(surface);
     }
     return OK;
@@ -433,6 +447,16 @@ RESULT Text_Measure(
     return OK;
 }
 
+// Checks that the style's lead fits before a line of the given width.
+static RESULT M_CheckLead(const TEXT_STYLE *const style, const int32_t width)
+{
+    FAIL_IF(style->lead < 0, "Negative text lead");
+    FAIL_IF(
+        (int64_t)width + style->lead > INT32_MAX,
+        "Text lead exceeds the image limit");
+    return OK;
+}
+
 RESULT Text_Render(
     const FONT *const font, const char *const text,
     const TEXT_STYLE *const style, const ALLOCATOR *const allocator,
@@ -446,20 +470,24 @@ RESULT Text_Render(
     if (width == 0 || height == 0) {
         return OK;
     }
+    MUST(M_CheckLead(style, width));
     SDL_Surface *surface;
+    int32_t left;
     MUST(TextGlyphs_Render(
-        font, text, strlen(text), style->gdi_raster, &surface));
+        font, text, strlen(text), style->gdi_raster, &surface, &left));
     const bool shadow = style->shadow.alpha != 0;
     const int32_t shadow_x = shadow ? style->shadow_x : 0;
     const int32_t shadow_y = shadow ? style->shadow_y : 0;
-    const int32_t origin_x = shadow_x < 0 ? -shadow_x : 0;
+    const int32_t origin_x = style->lead + (shadow_x < 0 ? -shadow_x : 0);
     const int32_t origin_y = shadow_y < 0 ? -shadow_y : 0;
-    const double glyph_width = ceil(surface->w * (double)style->width_scale);
+    const double scale = style->width_scale;
+    const double glyph_width = ceil((surface->w + left) * scale);
     if (!isfinite(glyph_width) || glyph_width > INT32_MAX) {
         SDL_DestroySurface(surface);
         return FAIL("Rendered text exceeds the image limit");
     }
-    const int64_t full_width = (int64_t)glyph_width + llabs(shadow_x);
+    const int64_t full_width =
+        (int64_t)glyph_width + llabs(shadow_x) + style->lead;
     const int64_t full_height = (int64_t)surface->h + llabs(shadow_y);
     if (full_width > INT32_MAX || full_height > INT32_MAX
         || full_width * full_height > INT32_MAX / 4) {
@@ -469,12 +497,12 @@ RESULT Text_Render(
     IMAGE image =
         Image_Create((int32_t)full_width, (int32_t)full_height, allocator);
     if (shadow) {
-        M_Composite(
-            &image, surface, (int32_t)glyph_width, origin_x + shadow_x,
+        M_CompositeRun(
+            &image, surface, left, style->width_scale, origin_x + shadow_x,
             origin_y + shadow_y, style->shadow);
     }
-    M_Composite(
-        &image, surface, (int32_t)glyph_width, origin_x, origin_y,
+    M_CompositeRun(
+        &image, surface, left, style->width_scale, origin_x, origin_y,
         style->color);
     SDL_DestroySurface(surface);
     *out = image;
@@ -517,14 +545,18 @@ RESULT Text_RenderMarkup(
     if (IS_OK(result)) {
         result = M_LayoutSize(&layout, style, &width, &height);
     }
+    if (IS_OK(result)) {
+        result = M_CheckLead(style, width);
+    }
     if (!IS_OK(result) || width == 0 || height == 0) {
         Array_Free(&layout.pieces);
         return result;
     }
+    width += style->lead;
     IMAGE image = Image_Create(width, height, allocator);
     const bool shadow = style->shadow.alpha != 0;
     const int32_t origin_x =
-        shadow && style->shadow_x < 0 ? -style->shadow_x : 0;
+        style->lead + (shadow && style->shadow_x < 0 ? -style->shadow_x : 0);
     const int32_t origin_y =
         shadow && style->shadow_y < 0 ? -style->shadow_y : 0;
     if (shadow) {
