@@ -834,6 +834,7 @@ void Gui_EndCaption(void)
 void Gui_Remove(void)
 {
     Chain_Remove(&m_CalcElem);
+    M_RemoveMsgSprites();
     Anm_RemoveFile(GUI_SLOT);
     GuiMsg_Free(&m_Msg);
     m_Gui.msg.script = nullptr;
