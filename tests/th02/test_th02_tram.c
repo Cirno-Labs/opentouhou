@@ -469,6 +469,13 @@ TEST(labels_put_n_before_m)
     }
 }
 
+TEST(labels_measure_two_cells_a_character)
+{
+    CHECK_EQ_INT(Text_MeasureLabel(""), 0);
+    CHECK_EQ_INT(Text_MeasureLabel("PAUSE MENU"), 20);
+    CHECK_EQ_INT(Text_MeasureLabel("MENÚ あ"), 12);
+}
+
 TEST(labels_of_any_length_draw_other_characters_from_the_fallback)
 {
     Text_InitRam();
