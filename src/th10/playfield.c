@@ -8,8 +8,8 @@ static const PLAYFIELD m_Playfield = {
 
 const PLAYFIELD *const g_Playfield = &m_Playfield;
 
-// Where play-area 0, 0 lands on the screen. Both differences are exact,
-// so adding them matches the original's single addition of 224 and 16.
+// Both differences are exact, so adding them matches the original's one
+// addition.
 static VEC2 M_Origin(void)
 {
     return (VEC2) {

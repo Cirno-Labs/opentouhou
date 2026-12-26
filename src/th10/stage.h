@@ -177,31 +177,24 @@ typedef struct {
 
     struct {
         STAGE_FADE state;
-        // Counts down one a draw: from 30 as the stage fades out, from 60
-        // as it waits to fade in. The update waits while it is 60 or more,
-        // the camera waits too, and the objects hide while it is 30 or
-        // more.
+        // Counts down by one each draw: from 30 while the stage fades out,
+        // and from 60 while it waits to fade in.
         FRAME_TIMER timer;
     } fade;
 } STAGE;
 
 // Points at the loaded stage, in one of two slots, so it moves at each
-// load. The stage before it, the faded stage, fades out in the other ANM
-// slot.
+// load.
 extern const STAGE *g_Stage;
 
-// Loads stageNN.std for stage and the ANM file that it names, into slot 4
-// for even stages and 5 for odd ones, and sets the camera up, keeping the
-// play area camera's field of view and fog. A stage still loaded stays to
-// fade out. A data file with a quad list, an instance list or a script
-// that runs past its end, or a jump that lands outside its instructions,
-// fails the load.
+// Loads stageNN.std for stage and the ANM file that it names, and sets the
+// camera up, keeping the play area camera's field of view and fog. A stage
+// still loaded stays to fade out. A malformed data file fails the load.
 RESULT Stage_Load(int32_t stage);
 
-// Starts a sprite at the script of each quad and the stage script at its
-// first instruction, and adds the update element (priority 12) and the
-// draw elements (priorities 7 and 10), as the original does at the first
-// update of the game after its loading.
+// Starts a sprite at the script of each quad and the stage script, and
+// adds the update element (priority 12) and the draw elements (priorities
+// 7 and 10).
 RESULT Stage_Register(void);
 
 // Starts the switch from the faded stage to the loaded one: fades the play

@@ -16,9 +16,6 @@
 #define M_DRAW_PRIORITY 3
 #define M_LAYER 15
 
-// title.anm's scripts: the frame, the help lines, the difficulties of the
-// main game and of Extra, the characters, the shot types of each
-// character, and the practice stages with each character's portrait.
 #define M_FRAME_SCRIPT 94
 #define M_LEFT_SCRIPT 0x5a
 #define M_RIGHT_SCRIPT 0x5b
@@ -30,16 +27,12 @@
 #define M_SHOT_SCRIPT 150
 #define M_PRACTICE_SCRIPT 106
 #define M_PRACTICE_CHARACTER_SCRIPT 107
-// The children of the selects' sprites: the chosen difficulty, Extra's,
-// each character's portrait and name, the clear marks and the chosen shot
-// types, by character.
 #define M_DIFFICULTY_CHILD 0x6d
 #define M_EXTRA_CHILD 0x71
 #define M_PORTRAIT_CHILD 0x79
 #define M_NAME_CHILD 0x7b
 #define M_CLEAR_CHILD 0x8a
 #define M_SHOT_CHILD 0x7e
-// ascii.anm's script of the frame behind the selects.
 #define M_ASCII_FRAME_SCRIPT 8
 #define M_LOADING_SCRIPT 6
 
@@ -67,7 +60,6 @@
 #define M_COLOR_LOCKED COLOR_ARGB(0xff, 0xdf, 0xdf, 0xdf)
 #define M_COLOR_ROW COLOR_ARGB(0xff, 0x80, 0x80, 0x80)
 
-// Names the phases of each select.
 typedef enum {
     M_PHASE_ENTER = 0,
     M_PHASE_OPEN = 1,
@@ -78,13 +70,9 @@ typedef enum {
 
 typedef struct {
     ANM_ID frame; // ascii.anm's frame
-    // The practice stage at the cursor when the select last closed, kept
-    // from one select to the next.
     int32_t practice_stage;
 } M_SELECT;
 
-// Holds the two other shot types of each shot type, in the order that the
-// Extra select moves the cursor to them.
 static const int32_t m_OtherShotTypes[SHOT_TYPE_COUNT][2] = {
     { 1, 2 },
     { 0, 2 },
@@ -102,7 +90,6 @@ static void M_InterruptChild(
     }
 }
 
-// Hides a clear mark, with its children unless it is a child itself.
 static void M_HideChild(const int32_t parent, const int32_t script)
 {
     ANM_VM *const vm = Menu_FindChild(parent, script);
@@ -119,7 +106,6 @@ static void M_HideChild(const int32_t parent, const int32_t script)
     }
 }
 
-// Starts the sprite of script anew and shows the entry at the cursor.
 static void M_RestartSprite(const int32_t script)
 {
     Menu_Release(script);
@@ -140,7 +126,6 @@ static bool M_IsExtra(void)
     return g_Session->run.difficulty >= DIFFICULTY_EXTRA;
 }
 
-// Starts stage, from 1 to 6 or SCENE_STAGE_EXTRA.
 static void M_Launch(const int32_t stage)
 {
     Menu_Push();
@@ -223,8 +208,6 @@ static void M_UpdateDifficulty(void)
     }
 }
 
-// Disables a character in Extra when none of its shot types cleared the
-// game, moving the cursor to the other one.
 static void M_LockCharacters(void)
 {
     for (int32_t c = 0; c < CHARACTER_COUNT; c++) {
@@ -302,9 +285,6 @@ static void M_UpdateCharacter(void)
     }
 }
 
-// Disables the shot types in Extra that did not clear the game, moving
-// the cursor off them: to the first other that cleared, else to the last
-// other.
 static void M_LockShotTypes(void)
 {
     const bool *const cleared =
@@ -494,9 +474,6 @@ static uint32_t M_PracticeColor(const int32_t stage, const bool open)
     return blink ? M_COLOR_BLINK : M_COLOR_PICKED;
 }
 
-// Queues the six practice stages beside the character's portrait, each
-// with its best practice score once it is open, from the 10th calc in
-// which the cursor moves; the stage at the cursor blinks after the confirm.
 static void M_Draw(void)
 {
     if (g_Menu->screen != MENU_SCREEN_PRACTICE_STAGE
@@ -530,10 +507,6 @@ static void M_Draw(void)
     Ascii_SetShadow(false);
 }
 
-// Sends the frame of ascii.anm its interrupt 1 when the scene ends for
-// the game, as the original's title does as it ends (0x0042CB60): the
-// frame's leaves fade out over the loading screen. A scene that returns
-// to the title has sent it already.
 static void M_End(const SCENE next)
 {
     if (next != SCENE_NONE) {

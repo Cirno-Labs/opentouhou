@@ -9,11 +9,7 @@
 // Runs the ending of the e*.msg scripts and, after a good one, the staff
 // roll of staff.msg: pictures, text lines, music and fades.
 
-// An ending file is laid out as a dialogue file (th10/dialogue) with one
-// script: a script count, an offset and a flags word per script, then
-// the instructions of the first script up to its opcode 0, each with its
-// frame (u16), its opcode (u8), its argument size (u8) and its arguments.
-// The opcodes are the ending's own.
+// Names the ending's own opcodes.
 typedef enum : uint8_t {
     ENDING_OP_END = 0,
     ENDING_OP_TEXT = 3, // the next of the five lines
@@ -58,22 +54,13 @@ typedef struct {
 // shot type), plus CHARACTER_COUNT * SHOT_TYPE_COUNT for the good ending.
 extern const char *const g_EndingPaths[ENDING_COUNT];
 
-// Runs the ending of g_Session's run at calc priority 28: its good ending
-// after a clear without continues above Easy, else its bad one. Marks it
-// seen with Progress_MarkEnding. When the ending was seen before, the
-// skip button runs its script to the next instruction, and passes its
-// waits every 6 frames, until its music fades; when a good ending was
-// seen before, the skip button runs the staff roll twelve times a frame.
-// Once the script ends, notifies SCENE_EVENT_ENTER_NAME, or
-// SCENE_EVENT_DONE in a replay. Reports failure when the script does not
+// Runs the ending of g_Session's run at calc priority 28 and marks it
+// seen with Progress_MarkEnding. Reports failure when the script does not
 // read.
 extern const SCENE_STRATEGY g_SceneEnding;
 
-// Reads the ending file of the size bytes of data. A header or an
-// instruction past the data, an opcode from ENDING_OP_COUNT, fewer
-// argument bytes than the opcode reads, a sprite or slot past the
-// ending's, a text without its NUL or not in CP932, and a script without
-// its opcode 0 fail and leave out empty.
+// Reads the ending file of the size bytes of data. A malformed file fails
+// the read and leaves out empty.
 RESULT Ending_LoadScript(const void *data, size_t size, ENDING_SCRIPT *out);
 
 // Releases a script and leaves it empty.

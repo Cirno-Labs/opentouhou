@@ -10,9 +10,6 @@
 
 #include <string.h>
 
-// Returns where the position x, y from a 3D enemy at pos starts an enemy
-// of the play area: its point in the stage's space projected through the
-// play area camera.
 static VEC3 M_Project(const VEC3 pos, const float x, const float y)
 {
     const VEC3 world = { pos.x + x, pos.y + y, pos.z };
@@ -25,12 +22,6 @@ static VEC3 M_Project(const VEC3 pos, const float x, const float y)
     return out;
 }
 
-// Spawns the enemy that runs the subroutine instr names, with the
-// spawner's I and F variables. Its position after the name, operands 1
-// and 2, adds to the spawner's unless the opcode is an _ABS one; a plain
-// SPAWN from a 3D enemy projects it (M_Project). A _3D opcode spawns a 3D
-// enemy at operands 1 to 3, the first two moved by the stage camera's
-// position. Life, score and item follow the position.
 ECL_STEP EnemyEcl_Spawn(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {

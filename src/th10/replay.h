@@ -7,9 +7,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Reads, writes and records original-format replays ("t10r" version 5): a
-// plain header, a body packed with LZSS and encrypted twice (the run's
-// summary, each stage's record and inputs), then "USER" text sections.
+// Reads, writes and records original-format replays ("t10r" version 5),
+// and plays them back into the game.
 
 typedef enum {
     REPLAY_RECORD = 0,
@@ -31,11 +30,8 @@ typedef struct {
     int32_t score; // at the stage start, in units of ten points
     int32_t continues; // at the stage start
     const uint8_t *record; // REPLAY_STAGE_RECORD_SIZE bytes, as read
-    // Hold the stage's data, its input records of REPLAY_INPUT_SIZE and the
-    // frame rate samples after them, and the inputs that the record counts,
-    // which can be more than the data holds: the original's save adds the
-    // count to the one saved before, so a run saved twice counts its
-    // inputs twice, and its playback reads on past the data.
+    // Points at the stage's input records of REPLAY_INPUT_SIZE, with the
+    // frame rate samples after them.
     const uint8_t *inputs;
     size_t data_size;
     int32_t input_count;
@@ -51,9 +47,8 @@ typedef struct {
 
 // Holds a replay file as read, or as Replay_Save writes it.
 typedef struct {
-    // Holds the bytes of the plain header between the version and the
-    // sizes, as read: the end of the packed data, recounted on write, and
-    // the input capacity that the original stores, 0x100.
+    // Holds the plain header bytes between the version and the sizes, as
+    // read.
     uint8_t header[0x16];
     char name[25]; // UTF-8, decoded from up to eight CP932 bytes
     uint32_t date; // seconds since 1970
@@ -90,8 +85,7 @@ typedef struct {
     int32_t continues;
     bool stages[REPLAY_STAGE_SLOTS]; // whether each stage number is held
     // Hold the score, in units of ten points, and the continues at the end
-    // of each stage held: those at the start of the next stage, or those
-    // of the run after stage 6, Extra or the last stage held.
+    // of each stage held.
     int32_t stage_scores[REPLAY_STAGE_SLOTS];
     int32_t stage_continues[REPLAY_STAGE_SLOTS];
 } REPLAY_SUMMARY;
@@ -108,9 +102,8 @@ typedef struct {
 
 // Reads, decrypts and unpacks an original-format replay. Allocates *out
 // on success; leaves it nullptr on failure. Reports failure for another
-// magic or version, as the original does, and for sizes or stage records
-// that reach past the data. Indexes the stage records as the original
-// does: all of them, but only six when the summary counts eight or more.
+// magic or version, and for sizes or stage records that reach past the
+// data.
 RESULT Replay_Load(READER *reader, REPLAY_FILE **out);
 
 // Releases a file returned by Replay_Load. Accepts nullptr.
@@ -119,38 +112,22 @@ void Replay_Free(REPLAY_FILE *file);
 // Fills out from file.
 void Replay_Summarize(const REPLAY_FILE *file, REPLAY_SUMMARY *out);
 
-// Writes file as an original-format replay: packs its body with
-// Lzss_Encode, encrypts it with both passes, writes the plain header with
-// the new sizes, then the two "USER" sections that the original writes:
-// the run's info as text, made from the summary, and the comment notice.
-// Reads only the header and the body. Reports failure for a body shorter
-// than the summary or a name that is not CP932 text.
+// Writes file as an original-format replay, from its header and body.
+// Reports failure for a body shorter than the summary or a name that is
+// not CP932 text.
 RESULT Replay_Write(WRITER *writer, const REPLAY_FILE *file);
 
 // Starts recording or playback, or sets up the next stage of the active
-// session. Clears the play buttons. Recording keeps the state of the new
-// stage: the stage number and the gameplay RNG's seed, whose count of
-// generated values restarts. Playback reads path, kept by ReplayFiles, on
-// the first registration, and fails without it or without the stage; it
-// puts the stage's state into the game: the replay's character, shot type
-// and difficulty, the RNG's seed with a new count, and the stage's score,
-// power, faith and its gauge, lives, rank, continues and the extends that
-// the score gave.
+// session. Playback reads path, kept by ReplayFiles, on the first
+// registration, and fails without it or without the stage.
 RESULT Replay_Register(REPLAY_MODE mode, const char *path);
 
-// Starts the stage's inputs, as its first calc starts. Recording keeps the
-// game's counters in the stage and records from that calc on: at priority
-// 11, each calc's play buttons, which it takes from the live ones, and
-// every 30 calcs the frame rate. Playback sets the play buttons at
-// priority 11 to each recorded calc's, then to none once they run out,
-// and from then on shows the recorded frame rate; while skip is held it
-// runs 4 calcs a frame. Does nothing without a session.
+// Starts the stage's inputs, as its first calc starts. Does nothing
+// without a session.
 void Replay_StartStage(void);
 
-// Runs the priority 11 calc once outside the chain, for the calc that the
-// original runs between a cleared stage's end and the next stage's first:
-// recording takes a calc's buttons, playback plays one input. Does nothing
-// without a session.
+// Runs one replay calc outside the chain, for the calc between a cleared
+// stage's end and the next stage's first. Does nothing without a session.
 void Replay_Step(void);
 
 // Raised as Replay_StartStage starts, before recording keeps the stage's
@@ -158,29 +135,20 @@ void Replay_Step(void);
 #define REPLAY_EVENT_STAGE_START "replay/stage_start"
 
 // Puts the state of the session's stage in file into the game, as
-// playback does at the stage's first calc, and leaves recording on: the
-// player's place, its history, options and focus, and the stage's state
-// that playback puts at registration: the RNG's seed with a new count, the
-// score, power, faith and its gauge, lives, rank, continues and the extends
-// that the score gave. Does nothing when file lacks the stage.
+// playback does at the stage's first calc, and leaves recording on. Does
+// nothing when file lacks the stage.
 void Replay_PutStage(const REPLAY_FILE *file);
 
 // Returns whether playback played every input of its stage; false without
 // playback.
 bool Replay_HasPlayedStage(void);
 
-// Returns whether the configuration that the played replay was recorded
-// with draws the faith gauge by the player: the stage that starts
-// playback takes the replay's configuration in place of the game's
-// (0x00429264), and the later stages take the game's back. False without
-// playback.
+// Returns whether the played replay's configuration draws the faith gauge
+// by the player. False without playback.
 bool Replay_ShowsPlayerFaithGauge(void);
 
-// Writes the recording to writer with info, the session's score and, in
-// each stage, its inputs. As the original does, each save adds the
-// stages' input counts to those that the stage records already hold, so
-// a second save of one recording reads past its inputs. Writes nothing
-// without a recording. Leaves writer open and the recording running.
+// Writes the recording to writer with info, the session's score and each
+// stage's inputs. Writes nothing without a recording.
 RESULT Replay_Save(WRITER *writer, const REPLAY_SAVE_INFO *info);
 
 // Stops adding inputs to the recording, which Replay_Save can still write

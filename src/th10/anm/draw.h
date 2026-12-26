@@ -21,8 +21,7 @@ typedef struct {
     bool depth_write;
     // Blends between ticks, matched by presentation generation and part.
     bool interpolate;
-    // Distinguishes repeated draws of one VM within a tick. Quad n of a
-    // strip takes part + n.
+    // Distinguishes repeated draws of one VM within a tick.
     uint32_t part;
 } ANM_DRAW;
 
@@ -66,11 +65,7 @@ void Anm_SetColorModulation(uint32_t color);
 
 void Anm_ResetColorModulation(void);
 
-// Draws vm with the draw that its draw_mode picks. Skips a hidden or
-// transparent vm and, but for the strip and the world quad, one outside
-// draw's viewport. Draws a ring even when hidden, without depth writes, as
-// the original draws it from its draw callback. Refreshes vm's draw matrix
-// after a scale or rotation change, so vm is not const.
+// Draws vm with the draw that its draw_mode picks.
 void Anm_DrawSprite(ANM_VM *vm, const ANM_DRAW *draw);
 
 // Runs each on_draw callback, then Anm_DrawSprite, for every VM of layer

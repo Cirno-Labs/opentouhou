@@ -11,8 +11,7 @@
 #include <stdint.h>
 
 // Runs the player: its movement in hundredths of a pixel, focus, bombs,
-// death, its items and the window to bomb after a hit, respawn,
-// invulnerability and the circles that damage enemies.
+// death and respawn, and the circles that damage enemies.
 
 // Holds the character's ANM file: pl00.anm for Reimu, pl01.anm for Marisa.
 #define PLAYER_ANM_SLOT 8
@@ -145,33 +144,27 @@ void Player_Reset(void);
 
 // Loads the character's ANM file and the shot type of the run, adds the
 // update element (calc priority 16) and the draw element (draw priority
-// 22), and places the player at the bottom of the play area, alive, with
-// the options of its power. Fails when a file does not load.
+// 22), and places the player at the bottom of the play area.
 RESULT Player_Register(void);
 
-// Starts the player on a next stage, as the original's stage start does:
-// the player keeps its place, its power and its options, comes back alive,
-// sets its timers back but for the invulnerability, and drops the hitbox
-// marker.
+// Starts the player on a next stage: the player keeps its place, its
+// power and its options, comes back alive and drops the hitbox marker.
 void Player_StartStage(void);
 
 // Keeps the player's state in snapshot, as a recording does at a stage
 // start.
 void Player_TakeSnapshot(PLAYER_SNAPSHOT *snapshot);
 
-// Puts the player back to snapshot, as a replay does at a stage start
-// (0x0042A450): moves it there, refreshes its options from the power and
-// places them, Marisa C's focused place on its target, then starts the
-// player on the stage again.
+// Puts the player back to snapshot, as a replay does at a stage start,
+// then starts the player on the stage again.
 void Player_RestoreSnapshot(const PLAYER_SNAPSHOT *snapshot);
 
 // Removes both elements and the focus marker, and frees the shot type and
 // the ANM file, which ends the VMs of the bullets and the options.
 void Player_Remove(void);
 
-// Runs the player for one frame: its state, then its damage sources, its
-// invulnerability, its sprite and boxes, its timers, the rank that rises
-// every 60 frames, the fire cycle and the bullets.
+// Runs the player for one frame, its shots and the rank that rises every
+// 60 frames included.
 void Player_Update(void);
 
 // Tests the box of size centered on pos, an enemy bullet. Returns

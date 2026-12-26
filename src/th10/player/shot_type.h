@@ -6,9 +6,8 @@
 
 #include <stdint.h>
 
-// Reads th10's shot type files (.sht): a shot type's speeds, the places of
-// its options and its shots by power level, unfocused and focused. The shots
-// name their behaviors by number, which a table of callbacks resolves.
+// Reads th10's shot type files (.sht): a shot type's speeds, the places
+// of its options and its shots by power level, unfocused and focused.
 
 // Counts the power levels, from no option to four.
 #define SHOT_LEVEL_COUNT 5
@@ -38,8 +37,7 @@ typedef enum : uint8_t {
     SHOT_KIND_LASER = 3,
 } SHOT_KIND;
 
-// Holds one shot of a power level. It fires on the frames of the fire cycle
-// where frame % period is phase.
+// Holds one shot of a power level.
 typedef struct {
     int8_t period;
     int8_t phase;
@@ -71,8 +69,7 @@ typedef struct {
     float y;
 } SHOT_OPTION_PLACE;
 
-// Holds a shot type. The file's hitbox and item sizes are left out: the
-// character's own replace them as the player starts.
+// Holds a shot type.
 typedef struct {
     float speed;
     float speed_focused;
@@ -88,11 +85,8 @@ typedef struct {
     SHOT_LIST lists_focused[SHOT_LEVEL_COUNT];
 } SHOT_TYPE;
 
-// Reads a shot type file into *out, which Player_FreeShotType frees. Fails
-// unless the file has 10 lists, on a list outside the file or without its
-// closing shot (period < 0), a period of 0, an option above 4, a
-// callback number outside its table, or a shot of the player that follows
-// an option; *out is then empty.
+// Reads a shot type file into *out, which Player_FreeShotType frees. A
+// malformed file fails the read and leaves *out empty.
 RESULT Player_ReadShotType(READER *reader, SHOT_TYPE *out);
 
 // Reads the shot type file at path through th10/data.

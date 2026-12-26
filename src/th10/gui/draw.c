@@ -21,15 +21,12 @@
 #define M_FAITH_SCRIPT 51
 #define M_TIMER_SCRIPT 80
 #define M_MARKER_SCRIPT 0 // of ascii.anm
-// Numbers the sprites of digit 0 in front.anm: of the score, continues and
-// power, and of faith.
 #define M_DIGIT_SPRITE 8
 #define M_FAITH_DIGIT_SPRITE 0x1e
 #define M_NINTH_DIGIT_INTERRUPT 4
 #define M_FAITH_SHOWN_INTERRUPT 2
 #define M_FAITH_DIMMED_INTERRUPT 3
 #define M_POWER_PER_UNIT 20 // a whole power, 1.00 on screen
-// Sets the width of the faith gauge per calc left on it.
 #define M_FAITH_GAUGE_SCALE 0.2923077f
 #define M_FAITH_GAUGE_HEIGHT 2.0f
 #define M_BOSS_GAUGE_WIDTH 342.0f
@@ -63,8 +60,6 @@ static void M_ShowPower(void)
     M_SetDigit(&m_Draw.power[3], hundredths % 10);
 }
 
-// Dims the faith row while the player stands under it, and shows it again
-// once the player leaves a wider box.
 static void M_DimFaith(void)
 {
     const VEC3 pos = g_Player->pos;
@@ -102,8 +97,6 @@ static void M_StepFaith(void)
     Anm_Step(&m_Draw.faith.trailer);
 }
 
-// Shows value in row's digits, from the ones up; the digits past the
-// highest show 0.
 static void M_ShowRow(GUI_SCORE_ROW *const row, int32_t value)
 {
     for (int32_t i = 0; i < GUI_SCORE_DIGITS; i++) {
@@ -146,8 +139,6 @@ void Gui_DrawFaithGauge(
     Anm_DrawBox(bar_at, bar, bar_color);
 }
 
-// Draws the faith gauge under the play area, in the alpha of the faith
-// row.
 static void M_DrawFaithGauge(void)
 {
     const uint32_t alpha = m_Draw.faith.label.color & 0xff000000u;
@@ -155,8 +146,6 @@ static void M_DrawFaithGauge(void)
     Gui_DrawFaithGauge(at, alpha, alpha | 0xffffffu);
 }
 
-// Draws the boss's life gauge as a white bar over its black shadow, and
-// each mark over it up to the gauge, in the mark's color.
 static void M_DrawBossGauge(void)
 {
     const float gauge = g_Gui->boss.gauge;
@@ -179,8 +168,6 @@ static void M_DrawBossGauge(void)
     }
 }
 
-// Draws the marker under boss 0 while it is marked, and its timer while
-// one runs.
 static void M_DrawBoss(void)
 {
     if (!g_Gui->boss.present) {

@@ -12,16 +12,11 @@
 
 #include <string.h>
 
-// Is the original's menu task's (0x00422A90): after the secondary sprites
-// step, so that what the menu sends them shows from the next calc.
 #define M_CALC_PRIORITY 9
-// Is front.anm's slot, as th10/loading loads it.
 #define M_FRONT_SLOT 6
 #define M_LAYER 15
 #define M_BACKGROUND_SCRIPT 128
-// Names the child of the background that shows the first row as chosen.
 #define M_FIRST_ROW_CHILD 124
-// Name the interrupts of the background.
 #define M_CHOSEN_INTERRUPT 6
 #define M_CONFIRM_INTERRUPT 2
 #define M_ROWS_INTERRUPT 3
@@ -80,7 +75,6 @@ static void M_InterruptChild(const int32_t child, const int16_t interrupt)
     }
 }
 
-// Shows or hides the background and its children.
 static void M_ShowBackground(const bool visible)
 {
     ANM_VM *vm = Anm_Find(m_GameOver.background);
@@ -89,7 +83,6 @@ static void M_ShowBackground(const bool visible)
     }
 }
 
-// Shows the rows with the cursor on row.
 static void M_ShowRows(const int32_t row)
 {
     m_GameOver.row = row;
@@ -99,8 +92,6 @@ static void M_ShowRows(const int32_t row)
     M_SetPhase(M_CHOOSING);
 }
 
-// Shows the rows once the score entry has closed: with the cursor on
-// continue when it entered the score, else on return to title.
 static void M_UpdateEntering(void)
 {
     if (Scene_IsOpen(SCENE_SCORE_ENTRY)) {
@@ -158,8 +149,6 @@ static void M_UpdateChoosing(void)
     }
 }
 
-// Shows the rows again once the replay save has closed, with the cursor
-// still on save replay. They take input from the next calc on.
 static void M_UpdateSaving(void)
 {
     if (Scene_IsOpen(SCENE_REPLAY_SAVE)) {
@@ -172,9 +161,6 @@ static void M_UpdateSaving(void)
     M_SetPhase(M_CHOOSING);
 }
 
-// Plays the stage again. A continue after the run's first stage counts,
-// as the stage starts: the original counts it in the main mode that the
-// menu sets.
 static void M_Continue(void)
 {
     SCENE_EVENT_START_ARGS start = g_Gameplay->start;
@@ -183,9 +169,6 @@ static void M_Continue(void)
     Scene_NotifyWith(SCENE_EVENT_RETRY, &start, sizeof(start));
 }
 
-// Closes the rows as the original does (0x00423510): the background and
-// the capture take their close interrupt and fade out over the scene that
-// comes next, rather than going at once.
 static void M_Close(void)
 {
     Anm_Interrupt(m_GameOver.background, M_CLOSE_INTERRUPT);
@@ -194,9 +177,6 @@ static void M_Close(void)
     m_GameOver.capture = 0;
 }
 
-// Moves on to the chosen row's scene as the rows close. The original's
-// menu sets the main mode then, and its main task, which runs first in a
-// calc, switches to it as the next calc begins, as the scene switch does.
 static void M_Leave(void)
 {
     if (m_GameOver.row == M_CONTINUE) {

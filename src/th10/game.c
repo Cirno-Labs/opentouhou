@@ -18,8 +18,6 @@
 
 #define M_BUTTONS_PRIORITY 0
 
-// Orders the chains as th10's task lists do: an element goes ahead of
-// those at its priority, and its added runs before it is linked in.
 static const CHAIN_ORDER m_ChainOrder = {
     .add_ahead = true,
     .added_first = true,
@@ -36,8 +34,6 @@ static CHAIN_STATUS M_Buttons(void *const arg)
 
 RESULT Game_Init(void)
 {
-    // Keeps the last tick's screen for Anm_ReadScreenCopy; the draw chain
-    // clears it first.
     Gfx_SetPersistentScreen(GFX_KEEP_COLOR);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
@@ -68,12 +64,10 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     if (run == CHAIN_RUN_QUIT) {
         return false;
     }
-    // The original measures in its draw chain, after the frame's calcs.
     float tick_rate;
     if (Host_GetTickRate(&tick_rate)) {
         Ascii_SetFrameRate(tick_rate);
     }
-    // A screen copy that the calcs requested holds the last tick's frame.
     Result_Log(Anm_ReadScreenCopy(), LOG_LEVEL_WARNING);
     Result_Log(Anm_MakeScreenCopy(), LOG_LEVEL_WARNING);
     Chain_RunDraw();

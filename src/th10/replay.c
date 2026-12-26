@@ -40,21 +40,13 @@
 #define M_USER_INFO 0
 #define M_USER_COMMENT 1
 
-// Hold the offsets of the plain header's fields in REPLAY_FILE.header,
-// which starts after the version.
 #define M_HEADER_PACKED_END 0x6
 #define M_HEADER_CAPACITY 0xa
 
-// Hold the calc priority of recording, the calcs between frame rate
-// samples and the rate that each sample stores.
 #define M_RECORD_PRIORITY 11
 #define M_FPS_FRAMES 30
 #define M_RECORD_FPS 60
 
-// Hold the calc priorities of playback and of its fast-forward, the calcs
-// that a frame runs while skip is held, and the draw priority of the
-// recorded frame rate, where it shows and the rates below which it turns
-// red and pale.
 #define M_PLAY_PRIORITY 11
 #define M_SKIP_PRIORITY 27
 #define M_SKIP_CALCS 4
@@ -62,7 +54,6 @@
 #define M_FPS_LOW 30
 #define M_FPS_FAIR 50
 
-// Hold the offsets of the summary's fields.
 #define M_SUMMARY_DATE 0xc
 #define M_SUMMARY_CONFIG 0x14
 #define M_CONFIG_SIZE 0x34
@@ -76,7 +67,6 @@
 #define M_SUMMARY_LAST_STAGE 0x5c
 #define M_SUMMARY_CONTINUES 0x60
 
-// Hold the offsets of a stage record's fields.
 #define M_STAGE_RNG_SEED 0x2
 #define M_STAGE_INPUT_COUNT 0x4
 #define M_STAGE_DATA_SIZE 0x8
@@ -94,7 +84,6 @@
 #define M_STAGE_FOCUSED 0x1bc
 #define M_POINT_SIZE 8 // x and y, each an int32_t
 
-// The body's two cipher passes, undone in this order.
 static const CRYPT_KEY m_Keys[] = {
     { 0xaa, 0xe1, 0x400, 0 },
     { 0x3d, 0x7a, 0x80, 0 },
@@ -292,7 +281,6 @@ static void M_PutPoint(
     M_PutI32(data, at + 4, point.y);
 }
 
-// Keeps the player's state at the stage start in a stage record.
 static void M_PutPlayer(uint8_t *const record)
 {
     PLAYER_SNAPSHOT snapshot;
@@ -311,7 +299,6 @@ static void M_PutPlayer(uint8_t *const record)
     M_PutI32(record, M_STAGE_FOCUSED, snapshot.focused);
 }
 
-// Puts the player back to its state at the stage start in a stage record.
 static void M_RestorePlayer(const uint8_t *const record)
 {
     PLAYER_SNAPSHOT snapshot;
@@ -330,9 +317,6 @@ static void M_RestorePlayer(const uint8_t *const record)
     Player_RestoreSnapshot(&snapshot);
 }
 
-// Finds the first and last stage numbers of the stage records in the body
-// of file, as the original's save counts them from the stages it holds. A
-// first stage of 0 stays unset, as in the original.
 static void M_FindStageRange(
     const REPLAY_FILE *const file, int32_t *const first, int32_t *const last)
 {
@@ -359,7 +343,6 @@ static void M_FindStageRange(
     }
 }
 
-// Appends the stage line of the run's info: the stages held, or the clear.
 static void M_PrintStages(
     WRITER *const text, const REPLAY_FILE *const file, const int32_t first,
     const int32_t last)
@@ -381,7 +364,6 @@ static void M_PrintStages(
     Writer_WriteBytes(text, line, strlen(line));
 }
 
-// Writes the run's info, the text of the first "USER" section, in UTF-8.
 static RESULT M_PrintInfo(WRITER *const text, const REPLAY_FILE *const file)
 {
     const uint8_t *const body = file->body;
@@ -435,8 +417,6 @@ static RESULT M_PrintInfo(WRITER *const text, const REPLAY_FILE *const file)
     return OK;
 }
 
-// Writes a "USER" section of kind holding the CP932 form of utf8 and a
-// NUL, padded with zeros to whole words.
 static RESULT M_WriteUser(
     WRITER *const writer, const uint8_t kind, const char *const utf8,
     const size_t size)
@@ -515,9 +495,6 @@ RESULT Replay_Write(WRITER *const writer, const REPLAY_FILE *const file)
     return Writer_Result(writer);
 }
 
-// Holds a stage being recorded: its record, then its input records and
-// frame rate samples, which the original keeps in pages and writes in
-// this order.
 typedef struct {
     uint8_t record[REPLAY_STAGE_RECORD_SIZE];
     uint8_t *inputs;
@@ -528,16 +505,6 @@ typedef struct {
     int32_t fps_capacity;
 } M_STAGE;
 
-// Which stage's inputs a recording or a playback takes. A stage records
-// the calcs after its clear until the next stage's calc 30, where the
-// original's Replay::FinishStage (0x0042A450) moves the replay on, so a
-// next stage records into the cleared one, or plays the inputs left in
-// it, until then. The port moves on at Replay_StartStage, which the
-// gameplay calc runs in that same calc, ahead of the replay's calc: from
-// the registration until then the inputs go on in the cleared stage and
-// the frame, which paces the frame rate samples and skip, counts on from
-// it, as the original's do; the switch's calc takes the next stage's
-// first input.
 typedef enum {
     M_INPUTS_NONE, // no stage takes inputs: playback releases the buttons
     M_INPUTS_CLEARED, // the cleared stage's last inputs go on
@@ -555,8 +522,6 @@ typedef struct {
 
 static M_RECORDING *m_Recording;
 
-// Holds the original's default pad buttons of shoot, bomb, focus, menu,
-// the four directions and skip.
 static const int16_t m_PadButtons[] = { 0, 1, 2, 3, -1, -1, -1, -1, 4 };
 
 static void *M_Grow(
@@ -570,9 +535,6 @@ static void *M_Grow(
     return Mem_ReallocArr(items, (size_t)*capacity, size);
 }
 
-// Writes the original's configuration block, which the summary mirrors,
-// from the settings. The port has no window or frame skip setting: it
-// stores a window and no skip.
 static void M_BuildConfig(uint8_t *const out)
 {
     WRITER writer;
@@ -652,8 +614,6 @@ static CHAIN_STATUS M_Record(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Starts the recording: the run's choices and the configuration in the
-// summary.
 static RESULT M_StartRecording(void)
 {
     M_RECORDING *const recording = Mem_AllocZ(sizeof(M_RECORDING));
@@ -669,9 +629,6 @@ static RESULT M_StartRecording(void)
     return Chain_AddCalc(&recording->calc, M_RECORD_PRIORITY);
 }
 
-// Keeps the state of a new stage in the recording. A stage reached by a
-// clear records on into the cleared stage until it starts; stage_cleared
-// holds only then, as M_PlayStage tells.
 static RESULT M_RecordStage(void)
 {
     const int32_t slot = g_Session->run.stage;
@@ -690,7 +647,6 @@ static RESULT M_RecordStage(void)
     return OK;
 }
 
-// Starts the stage's inputs in the recording.
 static void M_StartRecordedStage(M_RECORDING *const recording)
 {
     recording->inputs = M_INPUTS_STAGE;
@@ -711,7 +667,6 @@ static void M_StartRecordedStage(M_RECORDING *const recording)
     recording->frame = 0;
 }
 
-// Holds a replay being played: its file and the stage whose inputs play.
 typedef struct {
     REPLAY_FILE *file;
     M_INPUTS inputs;
@@ -720,9 +675,6 @@ typedef struct {
     int32_t cursor; // the next input record of the stage
     int32_t fps_cursor; // the frame rate sample shown
     uint8_t fps; // the recorded frame rate shown
-    // Holds whether the game runs on the replay's configuration: only the
-    // stage that started playback does, as each later stage's game takes
-    // the game's own back (0x00417A60).
     bool replay_config;
     CHAIN_ELEM calc;
     CHAIN_ELEM skip;
@@ -763,10 +715,6 @@ static CHAIN_STATUS M_Play(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Runs the chain again from its start on 3 calcs of 4 while skip is held.
-// Neither this nor M_DrawFps runs before the stage plays: the original
-// pauses both from a cleared stage's end until the next stage's 30th calc
-// (0x00417C80, 0x0042A450).
 static CHAIN_STATUS M_Skip(void *const arg)
 {
     const M_PLAYBACK *const playback = arg;
@@ -780,7 +728,6 @@ static CHAIN_STATUS M_Skip(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Queues the recorded frame rate, colored by how low it is.
 static CHAIN_STATUS M_DrawFps(void *const arg)
 {
     const M_PLAYBACK *const playback = arg;
@@ -807,7 +754,6 @@ static void M_PlaybackDeleted(void *const arg)
     m_Playback = nullptr;
 }
 
-// Reads the replay kept for path and starts playing it.
 static RESULT M_StartPlayback(const char *const path)
 {
     FAIL_IF(path == nullptr, "replay path is missing");
@@ -834,10 +780,6 @@ static RESULT M_StartPlayback(const char *const path)
     return Chain_AddDraw(&playback->draw, M_FPS_DRAW_PRIORITY);
 }
 
-// Puts the stage's state into session as the playback branch of
-// Replay::BeginStage does (0x0042A6A0): the score, power, faith with the
-// calcs left on its gauge, lives, rank, continues and the extends that the
-// score gave. The caller seeds the RNG.
 static void M_PutStageState(
     SESSION *const session, const REPLAY_STAGE *const stage)
 {
@@ -852,12 +794,6 @@ static void M_PutStageState(
     session->player.extends = M_I32At(record, M_STAGE_EXTENDS);
 }
 
-// Puts the state of the session's stage in the replay into the game. A
-// stage reached by a clear plays the cleared stage's last inputs until it
-// starts. stage_cleared holds only then: the gameplay scene clears it on
-// every other start, a retry, a continue and a new run among them, and
-// discards the playback with the stage, as the original's gameplay end
-// clears the flag and frees its replay but on a next stage (0x00417C80).
 static RESULT M_PlayStage(M_PLAYBACK *const playback)
 {
     const bool cleared = g_Session->run.stage_cleared;
@@ -889,10 +825,6 @@ RESULT Replay_Register(const REPLAY_MODE mode, const char *const path)
         Buttons_ClearPlay();
         MUST(mode == REPLAY_PLAY ? M_StartPlayback(path) : M_StartRecording());
     } else if (m_Playback != nullptr) {
-        // Only a cleared stage registers again over playback: a replay
-        // has no retry and leaves on its last life. The next stage's game
-        // takes the game's configuration back (0x00417A60) and keeps the
-        // replay manager.
         m_Playback->replay_config = false;
     }
     if (m_Playback != nullptr) {
@@ -965,7 +897,6 @@ bool Replay_HasPlayedStage(void)
         >= playback->file->stages[playback->slot].input_count;
 }
 
-// Writes the summary's name: its CP932 bytes, padded with spaces to eight.
 static RESULT M_PutName(uint8_t *const summary, const char *const name)
 {
     char *bytes = nullptr;

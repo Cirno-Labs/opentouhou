@@ -23,8 +23,6 @@ static const VEC3 m_AsciiPos = { 480.0f, 392.0f, 0.0f };
 
 typedef struct {
     ANM_ID sig;
-    // Each counts 1 once its file loaded, and 2 once the draw started its
-    // sprite.
     int32_t sig_state;
     int32_t ascii_state;
     int32_t frames;

@@ -2,9 +2,8 @@
 
 #include <stdint.h>
 
-// Counts frames as one float total, as the original's FrameTimer, where
-// stg/timer keeps an int count plus a fraction. `current` is the whole
-// part, `previous` the count before the last tick or set.
+// Counts frames as one float total, as the original's FrameTimer does.
+// stg/timer keeps an int count and a fraction instead.
 typedef struct {
     int32_t previous;
     int32_t current;

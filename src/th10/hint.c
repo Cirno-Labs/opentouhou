@@ -19,18 +19,14 @@
 
 #define M_CALC_PRIORITY 25
 #define M_LINE_SIZE 4096
-// Is text.anm's slot, as th10/ascii loads it.
 #define M_TEXT_SLOT 0
 #define M_LAYER 0
-// Name the first text scripts of the small and the large texts.
 #define M_SMALL_SCRIPT 2
 #define M_LARGE_SCRIPT 12
 #define M_SCALE_FRAMES 8
 #define M_FADE_REACH 32.0f
 #define M_DEFAULT_TIME 300
 #define M_TEXT_COLOR COLOR_ARGB(0x00, 0xff, 0xff, 0xff)
-// Describe the tip that a death adds: it comes M_CAUTION_LEAD frames
-// before the death's frame.
 #define M_CAUTION_TEXT "Caution!"
 #define M_CAUTION_LEAD 60
 #define M_CAUTION_TIME 90
@@ -44,8 +40,6 @@ typedef struct {
 
 typedef struct {
     M_STAGE stages[HINT_STAGE_COUNT]; // to show
-    // Hold hint_auto.txt's tips and the deaths' cautions, which record
-    // mode writes back; none of them shows in this run.
     M_STAGE records[HINT_STAGE_COUNT];
     ANM_ID texts[HINT_TEXT_COUNT];
     VEC3 text_pos[HINT_TEXT_COUNT];
@@ -59,7 +53,6 @@ typedef struct {
 static M_HINT m_Hint;
 static CHAIN_ELEM m_CalcElem;
 
-// Name the bases a tip waits for, by number.
 static const char *const m_BaseNames[] = {
     "start",        "converse_1",   "converse_2",   "converse_3",
     "converse_4",   "converse_5",   "mboss_1",      "mboss_2",
@@ -81,7 +74,6 @@ static const char *const m_BaseNames[] = {
 
 static const char *const m_AlignNames[] = { "center", "left", "right" };
 
-// Returns the number of name in names, or 0.
 static int32_t M_FindName(
     const char *const name, const char *const *const names, const int32_t count)
 {
@@ -120,8 +112,6 @@ typedef struct {
     char value[M_LINE_SIZE]; // kept from the last line with a colon
 } M_PARSER;
 
-// Reads the next line that is not empty without its comment, and splits
-// it at its first colon. Returns false at the end of the text.
 static bool M_ReadLine(M_PARSER *const parser)
 {
     parser->line[0] = '\0';
@@ -184,7 +174,6 @@ static void M_ReadColor(char *const value, HINT_TIP *const tip)
     tip->color = (tip->color & 0xff000000u) | red << 16 | g << 8 | b;
 }
 
-// Reads the lines of a Tips entry up to its End.
 static void M_ReadTip(M_PARSER *const parser, HINT_TIP *const tip)
 {
     while (M_ReadLine(parser)) {
@@ -381,7 +370,6 @@ static uint8_t M_FontSize(const float scale)
     return scale <= 2.0f ? (uint8_t)(scale * 15.0f) : 30;
 }
 
-// Shows tip in the place of the oldest text.
 static void M_Show(HINT_TIP *const tip)
 {
     const int32_t slot = m_Hint.next_text;
@@ -424,7 +412,6 @@ static void M_Show(HINT_TIP *const tip)
     vm->int_vars[1] = (int32_t)(tip->color >> 24);
 }
 
-// Counts the tips of stage down and shows those due, in their order.
 static void M_ShowDue(M_STAGE *const list)
 {
     int32_t kept = 0;
@@ -442,7 +429,6 @@ static void M_ShowDue(M_STAGE *const list)
     list->count = kept;
 }
 
-// Fades the text of slot where the player stands behind it.
 static void M_Fade(const int32_t slot, const VEC3 player)
 {
     ANM_VM *const vm = Anm_Find(m_Hint.texts[slot]);

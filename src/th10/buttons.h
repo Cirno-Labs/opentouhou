@@ -109,8 +109,7 @@ extern const BUTTONS *const g_Buttons;
 // from the live buttons or from the recording.
 extern const BUTTONS *const g_PlayButtons;
 
-// Stores the sample the host read for this tick, from Game_Tick. The
-// scene's calc later turns it into buttons with Buttons_Update.
+// Stores the sample the host read for this tick, from Game_Tick.
 void Buttons_Latch(const BUTTONS_SAMPLE *input);
 
 // Stores the keyboard press the host gave this tick (none if nullptr),
@@ -129,9 +128,8 @@ void Buttons_Update(void);
 // steps them as Buttons_Update steps the live ones, as recording does.
 void Buttons_TakeLive(void);
 
-// Sets the play buttons to a recorded calc's, the previous word to the
-// last play word, as playback does; leaves the held counts and repeats.
-// Takes the pressed and released words too, as th10 replays store both.
+// Sets the play buttons to a recorded calc's, as playback does, with the
+// pressed and released words that th10 replays store.
 void Buttons_Play(uint16_t word, uint16_t pressed, uint16_t released);
 
 // Zeroes the play buttons, as a replay starts.

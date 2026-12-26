@@ -13,9 +13,6 @@
 
 #include <string.h>
 
-// Is the original's menu task's (0x00422A90), which also runs the game
-// over: after the scene element, so that what the menu asks for applies
-// as the next calc begins.
 #define M_CALC_PRIORITY 9
 #define M_LAYER 15 // of the menu's sprites
 #define M_BACKGROUND_SCRIPT 121 // the menu's background in front.anm
@@ -72,7 +69,6 @@ static void M_SetPhase(const M_PHASE phase)
     m_Pause.frames = 0;
 }
 
-// Returns the background's child that runs script child, or nullptr.
 static ANM_VM *M_FindChild(const int32_t child)
 {
     const ANM_FILE *const file = Anm_GetFile(GUI_SLOT);
@@ -96,8 +92,6 @@ static void M_InterruptChild(const int32_t child, const int16_t interrupt)
     }
 }
 
-// Moves the cursor by the up and down buttons, wrapping, and shows it.
-// Returns the new entry.
 static int32_t M_MoveCursor(
     const int32_t entry, const int32_t count, const int16_t first_interrupt)
 {
@@ -115,9 +109,6 @@ static int32_t M_MoveCursor(
     return moved;
 }
 
-// Sends the background and the capture their close interrupt, as the
-// original does (0x00409E50): they fade out on their own, over the scene
-// that comes next, rather than going at once.
 static void M_FadeOut(void)
 {
     Anm_Interrupt(m_Pause.background, M_CLOSE_INTERRUPT);
@@ -133,7 +124,6 @@ static void M_Close(const int32_t entry)
     M_SetPhase(M_CLOSING);
 }
 
-// Resumes on the menu button, in the menu and the question.
 static bool M_Escapes(void)
 {
     if (!Buttons_IsPressed(BUTTONS_MASK_menu)) {
@@ -170,8 +160,6 @@ static void M_UpdateMenu(void)
     if (Buttons_IsPressed(BUTTONS_MASK_retry)) {
         Sound_PlayEffect(SOUND_EFFECT_OK);
         M_InterruptChild(M_RETRY_CHILD, M_CHOSEN_INTERRUPT);
-        // The original fades the capture out at once here, and the
-        // background only as it leaves.
         Anm_Interrupt(m_Pause.capture, M_CLOSE_INTERRUPT);
         m_Pause.capture = 0;
         m_Pause.entry = M_RETRY;
@@ -228,7 +216,6 @@ static void M_UpdateAnswer(void)
     M_Close(m_Pause.entry);
 }
 
-// Leaves the menu for its entry.
 static void M_Leave(void)
 {
     M_FadeOut();

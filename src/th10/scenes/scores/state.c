@@ -28,9 +28,6 @@
 #define M_LAYER 15
 #define M_TEXT_SLOT 0
 
-// title.anm's scripts: the frame of the title's menus, the arrows beside
-// the title menu, the screen's backdrop, the character and shot names, the
-// difficulty names, the four arrows and the headings.
 #define M_FRAME_SCRIPT 94
 #define M_LEFT_SCRIPT 0x5a
 #define M_RIGHT_SCRIPT 0x5b
@@ -42,7 +39,6 @@
 #define M_SHOT_RIGHT_SCRIPT 169
 #define M_DIFFICULTY_UP_SCRIPT 170
 #define M_DIFFICULTY_DOWN_SCRIPT 171
-// ascii.anm's script under the frame, and text.anm's first spell card row.
 #define M_ASCII_FRAME_SCRIPT 8
 #define M_FIRST_LINE_SCRIPT 23
 
@@ -54,8 +50,6 @@
 #define M_SE_UNLOCK_ALL 44
 #define M_SE_REPLAY_SAVED 44
 
-// The shot whose Extra page reads the unlock sequence, the calcs that it
-// waits for its next key, and the buttons that restart it.
 #define M_UNLOCK_SHOT 2
 #define M_UNLOCK_CALCS 300
 #define M_UNLOCK_RESET_MASK 0x160b
@@ -69,11 +63,7 @@
 
 #define M_ENTRY_CALC_PRIORITY 1
 #define M_ENTRY_DRAW_PRIORITY 46
-// Counts the calcs that the score entry and each step of the replay save
-// wait before they take input.
 #define M_ENTRY_WAIT_CALCS 10
-// title.anm's script of the replay save over the title, the calcs that
-// its slot list waits as it opens and those that it takes to close.
 #define M_REPLAY_SAVE_SCRIPT 105
 #define M_TITLE_OPEN_CALCS 7
 #define M_TITLE_LEAVE_CALCS 6
@@ -82,8 +72,6 @@
 #define M_NAME_ENTRY_MUSIC "bgm/th10_17.wav"
 #define M_NAME_ENTRY_BGM 17
 
-// title.anm's scripts that the screen shows while it is open, and hides
-// when it closes, besides the shot and difficulty names.
 static const int32_t m_FixedScripts[] = {
     M_SHOT_LEFT_SCRIPT,
     M_SHOT_RIGHT_SCRIPT,
@@ -110,13 +98,9 @@ static SCORES_BOARD m_Board;
 
 const SCORES_BOARD *const g_ScoresBoard = &m_Board;
 
-// Counts the keys of m_UnlockKeys typed so far, and the calcs since the
-// last one. They outlast the screen, as the original's do.
 static int32_t m_UnlockTyped;
 static int32_t m_UnlockCalcs;
 
-// The keys that open every practice stage, typed on the spell record of
-// Extra's third shot: IDONTDRINKBEERTOENDING, as keyboard codes.
 static const uint16_t m_UnlockKeys[] = {
     0x0c, 0x07, 0x12, 0x11, 0x17, 0x07, 0x15, 0x0c, 0x11, 0x0e, 0x05,
     0x08, 0x08, 0x15, 0x17, 0x12, 0x08, 0x11, 0x07, 0x0c, 0x11, 0x0a,
@@ -132,7 +116,6 @@ static void M_Advance(SCORES_WRAP *const cursor, const int32_t delta)
     }
 }
 
-// Clamps entry to the last of cursor's entries, as the original selects.
 static void M_Select(SCORES_WRAP *const cursor, const int32_t entry)
 {
     cursor->selection = cursor->count != 0 && entry >= cursor->count
@@ -140,7 +123,6 @@ static void M_Select(SCORES_WRAP *const cursor, const int32_t entry)
         : entry;
 }
 
-// Counts the summary page and the pages of ten spell cards of difficulty.
 static int32_t M_CountPages(const int32_t difficulty)
 {
     const int32_t cards = Saves_CountSpellCards(difficulty);
@@ -172,8 +154,6 @@ static void M_Open(void)
     }
 }
 
-// Returns the name of card as the record keeps it, padded with spaces to
-// M_CARD_NAME_WIDTH CP932 bytes. Mem_Free releases it.
 static char *M_HistoryName(const SPELL_CARD_HISTORY *const card)
 {
     char bytes[SPELL_CARD_NAME_BYTES + M_CARD_NAME_WIDTH] = {};
@@ -193,9 +173,6 @@ static char *M_HistoryName(const SPELL_CARD_HISTORY *const card)
     return name;
 }
 
-// Returns the name of spell card card as a page lists it, the engine
-// config's or else that of met, padded with spaces to M_CARD_NAME_WIDTH
-// bytes, of CP932 for met's. Mem_Free releases it.
 static char *M_CardName(const int32_t card, const SPELL_CARD_HISTORY *const met)
 {
     const char *const translated =
@@ -231,9 +208,6 @@ static RESULT M_RenderCard(ANM_VM *const vm, const int32_t card)
     return result;
 }
 
-// Draws the spell cards of the page and difficulty into the page's lines,
-// the name of a card met on any shot, the captures and attempts of the
-// shot picked, and blanks the lines past the last card.
 static void M_ListCards(void)
 {
     const int32_t difficulty = m_Board.difficulty.selection;
@@ -357,8 +331,6 @@ static void M_Leave(void)
     }
 }
 
-// Returns whether code is a key whose DirectInput scan code is below
-// DIK_SPACE's, which the original's sequence watches.
 static bool M_IsWatchedKey(const uint16_t code)
 {
     return (code >= 0x04 && code <= 0x2b) || (code >= 0x2d && code <= 0x31)
@@ -366,10 +338,6 @@ static bool M_IsWatchedKey(const uint16_t code)
         || code == 0xe1 || code == 0xe2 || code == 0xe5;
 }
 
-// Follows the unlock sequence through the keys pressed this calc: the
-// next key moves it on, any other watched key or a game button starts it
-// over, and so do M_UNLOCK_CALCS calcs without its next key. The calc
-// after its last key opens every stage.
 static void M_TypeUnlock(void)
 {
     if (Buttons_IsPressed(M_UNLOCK_RESET_MASK)) {
@@ -410,7 +378,6 @@ static void M_Browse(void)
     }
 }
 
-// Returns to the title menu.
 static void M_Close(void)
 {
     Menu_Release(M_BACKDROP_SCRIPT);
@@ -470,8 +437,6 @@ static int32_t M_WrapCell(const int32_t cell)
     return (cell % SCORES_CELL_COUNT + SCORES_CELL_COUNT) % SCORES_CELL_COUNT;
 }
 
-// Moves the cursor while an arrow repeats, wrapping within the grid and,
-// for left and right, within the row. Returns the new cell.
 static int32_t M_MoveCell(const int32_t cell)
 {
     int32_t moved = cell;
@@ -496,8 +461,6 @@ static int32_t M_MoveCell(const int32_t cell)
     return moved;
 }
 
-// Types character after the name, or over its last character once it is
-// full. A name that fills up moves the cursor to end.
 static void M_TypeName(const uint8_t character)
 {
     SCORES_BOARD *const board = &m_Board;
@@ -518,9 +481,6 @@ static void M_EraseName(void)
     m_Board.name[m_Board.length] = ' ';
 }
 
-// Moves the cursor by the arrows. Ok types the cursor's cell, a letter or
-// a space in place of the last one once the name is full; cancel and back
-// remove the last one. Returns whether ok chose end.
 static bool M_UpdateName(void)
 {
     SCORES_BOARD *const board = &m_Board;
@@ -551,8 +511,6 @@ static bool M_UpdateName(void)
     return false;
 }
 
-// Starts the name from the last name typed. The cursor starts on the first
-// cell, or on end when that name is not blank.
 static void M_BeginName(void)
 {
     SCORES_BOARD *const board = &m_Board;
@@ -567,12 +525,6 @@ static void M_BeginName(void)
     }
 }
 
-// Enters the run's score into list at the first entry that it reaches,
-// with its continues, stage, the host's date and a blank name, and
-// moves the entries below it down. A run that cleared the game, whose
-// entry opens over the title, enters HIGH_SCORE_CLEARED_STAGE as its stage
-// (0x00433230, 0x00423570). The slowdown, which is not measured, is 0.
-// Returns the entry, or -1 when the score reaches none.
 static int32_t M_EnterScore(HIGH_SCORE *const list, const bool cleared)
 {
     int32_t entry = 0;
@@ -597,8 +549,6 @@ static int32_t M_EnterScore(HIGH_SCORE *const list, const bool cleared)
     return entry;
 }
 
-// Opens the name entry over the title: its music, the title's frame, the
-// entry's page and the run's character, shot and difficulty.
 static void M_OpenNameEntry(void)
 {
     Sound_PlayMusic(M_NAME_ENTRY_MUSIC);
@@ -651,7 +601,6 @@ static RESULT M_BeginEntry(const SCENE from)
     return OK;
 }
 
-// Writes the name typed on the run's entry and as the last name.
 static void M_KeepName(void)
 {
     SCORES_BOARD *const board = &m_Board;
@@ -660,8 +609,6 @@ static void M_KeepName(void)
     memcpy(board->last_name.name, board->name, sizeof(board->last_name.name));
 }
 
-// Closes the name entry over the title and leaves the title's screen at
-// the replay save, which the title opens in the next calc.
 static void M_CloseNameEntry(void)
 {
     const int32_t character = g_Session->run.character;
@@ -675,10 +622,6 @@ static void M_CloseNameEntry(void)
     Scene_Notify(SCENE_EVENT_DONE);
 }
 
-// Runs the name entry over the title after the ending, as the original's
-// title screen does: it takes input once its timer passes
-// M_TITLE_OPEN_CALCS - 1, and closes M_TITLE_LEAVE_CALCS after the name
-// is confirmed, or after ok or cancel when the score reached no entry.
 static void M_UpdateNameEntry(void)
 {
     SCORES_BOARD *const board = &m_Board;
@@ -703,7 +646,6 @@ static void M_UpdateNameEntry(void)
         break;
     case SCORES_NAME_LEAVE:
         if (g_Menu->timer.current >= M_TITLE_LEAVE_CALCS) {
-            // The title steps the replay save's timer from here on.
             M_CloseNameEntry();
             return;
         }
@@ -712,8 +654,6 @@ static void M_UpdateNameEntry(void)
     Menu_EndScreen();
 }
 
-// Closes the entry: back to the game over below it, which offers the
-// continue.
 static void M_CloseEntry(void)
 {
     Scene_Notify(SCENE_EVENT_RESUME_GAME);
@@ -755,15 +695,12 @@ const SCENE_STRATEGY g_SceneScoreEntry = {
     .draw_priority = M_ENTRY_DRAW_PRIORITY,
 };
 
-// Gives the phase of the original's replay save over the title for each
-// step.
 static const SCORES_SAVE_PHASE m_SavePhases[] = {
     [SCORES_SAVE_SLOTS] = SCORES_SAVE_PHASE_SLOTS,
     [SCORES_SAVE_NAME] = SCORES_SAVE_PHASE_NAME,
     [SCORES_SAVE_LEAVE] = SCORES_SAVE_PHASE_LEAVE,
 };
 
-// Shows the step's phase on the title's screen.
 static void M_ShowSavePhase(void)
 {
     if (m_Board.over_title) {
@@ -782,7 +719,6 @@ static void M_SetSaveStep(const SCORES_SAVE_STEP step, const int32_t wait)
 static RESULT M_BeginReplaySave(const SCENE from)
 {
     SCORES_BOARD *const board = &m_Board;
-    // The name entry's frame stays until the replay save closes.
     const ANM_ID ascii_frame = board->ascii_frame;
     memset(board, 0, sizeof(*board));
     memcpy(
@@ -801,22 +737,18 @@ static RESULT M_BeginReplaySave(const SCENE from)
         board->over_title ? M_TITLE_OPEN_CALCS : M_ENTRY_WAIT_CALCS;
     M_SetSaveStep(SCORES_SAVE_SLOTS, wait);
     if (board->over_title) {
-        // Until the wait passes.
         Menu_SetPhase(SCORES_SAVE_PHASE_WAIT);
     }
     Saves_RequestReplayScan();
     return OK;
 }
 
-// Returns to the slot list, which over the title takes input at once.
 static void M_OpenSlots(void)
 {
     const int32_t wait = m_Board.over_title ? 0 : M_ENTRY_WAIT_CALCS;
     M_SetSaveStep(SCORES_SAVE_SLOTS, wait);
 }
 
-// Closes the replay save over the title: drops the run's recording,
-// starts the title music and returns to the title menu.
 static void M_CloseOverTitle(void)
 {
     Menu_Release(M_REPLAY_SAVE_SCRIPT);
@@ -833,8 +765,6 @@ static void M_CloseOverTitle(void)
     Scene_Notify(SCENE_EVENT_DONE);
 }
 
-// Saves the run's replay into the slot under the cursor, under the name
-// typed.
 static void M_SaveReplay(void)
 {
     const SCORES_BOARD *const board = &m_Board;
@@ -866,8 +796,6 @@ static void M_SaveReplay(void)
     Mem_Free(name);
 }
 
-// Leaves the slot list: back to the game over at once, or out of the
-// title's screen over M_TITLE_LEAVE_CALCS.
 static void M_LeaveSlots(void)
 {
     Sound_PlayEffect(SOUND_EFFECT_CANCEL);
@@ -878,8 +806,6 @@ static void M_LeaveSlots(void)
     }
 }
 
-// Moves the cursor over the slots. Ok opens the name; cancel leaves, and
-// over the title it is read before ok.
 static void M_UpdateSlots(void)
 {
     SCORES_BOARD *const board = &m_Board;
@@ -912,10 +838,6 @@ static void M_UpdateSlots(void)
     }
 }
 
-// Types the cursor's cell as the score entry does. End saves the replay;
-// back and cancel remove the last character, and cancel on an empty name
-// returns to the slots. The sounds of back and of an empty cancel differ
-// over the title, as in the original.
 static void M_UpdateReplayName(void)
 {
     SCORES_BOARD *const board = &m_Board;
@@ -970,7 +892,6 @@ static CHAIN_STATUS M_UpdateReplaySave(void)
 {
     SCORES_BOARD *const board = &m_Board;
     const bool waiting = board->frames < board->wait;
-    // Every wait and the slide of the name's row fit in this count.
     if (board->frames < M_ENTRY_WAIT_CALCS) {
         board->frames++;
     }

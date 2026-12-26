@@ -8,9 +8,8 @@
 
 #include <stdint.h>
 
-// Runs the side panel (score, high score, lives, power and faith with its
-// gauge) and the frame around the play area, from g_Session, and the
-// stage's dialogue scripts.
+// Runs the side panel and the frame around the play area, from g_Session,
+// and the stage's dialogue scripts.
 
 #define GUI_SLOT 6 // front.anm
 #define GUI_LOGO_SLOT 0x1c // the stage's logo ANM
@@ -35,8 +34,7 @@ typedef struct {
 typedef struct {
     bool shown;
     float x; // in the play area
-    // Holds the life left above the next interrupt's. The marker blinks
-    // faster as it falls.
+    // Holds the life that boss 0 has left before its next interrupt.
     int32_t life_to_interrupt;
     bool spell_card; // a spell card is active
     int32_t pace; // counts up as the marker blinks faster, from 0 to 3
@@ -64,10 +62,9 @@ typedef struct {
         bool skippable; // the skip button fast-forwards the script
         bool second_line_next; // GUI_MSG_OP_TEXT writes the second line next
         GUI_MSG_SIDE speaker; // whose color and place the lines take
-        // Holds the script after the last one started, or what an
-        // enemy's script set, or 0 once a script ended or a stage loaded,
-        // as the original's 0x00474c84: the boss bar picks its name from
-        // it, the Extra stage its spell backgrounds.
+        // Holds the number of the script after the last one started, or the
+        // number that an enemy's script set. It is 0 once a script has
+        // ended or a stage has loaded.
         int32_t progress;
         ANM_ID portraits[GUI_MSG_SIDE_COUNT];
         ANM_ID text_box;
@@ -90,9 +87,9 @@ typedef struct {
         bool dimmed; // Gui_Update: the player stands under the name
         GUI_BOSS_MARKER marker; // Gui_ShowBossMarker, Gui_HideBossMarker
     } boss;
-    // The spell card's bonus caption with its digits from the highest, the
-    // caption of a failed card, or the stage clear's, which a next stage
-    // keeps, all in the original's 0x9e14.
+    // Holds the bonus caption of a spell card, the caption of a failed card
+    // or the stage clear caption. The next stage keeps the stage clear
+    // caption.
     ANM_ID caption;
     ANM_ID bonus_digits[GUI_BONUS_DIGITS];
     // A clear of stage 6 outside replays fades the screen out and counts
@@ -111,25 +108,16 @@ typedef struct {
 
 extern const GUI *const g_Gui;
 
-// Adds the update element (priority 24), which runs Gui_Update. Adding
-// loads front.anm, the stage's logo ANM and the dialogue file of
-// g_Session's stage and character and sets up the panel from g_Session. A
-// missing file or a dialogue file that GuiMsg_Load rejects fails the add.
+// Adds the update element (priority 24), which runs Gui_Update. A missing
+// file or a dialogue file that GuiMsg_Load rejects fails the add.
 RESULT Gui_Register(void);
 
 // Lets the score shown climb to the score a frame, which raises the high
-// score once past it and gives the extends that it reaches outside
-// practice. The gameplay runs it in its update (priority 10), before the
-// player and the enemies score that frame, as the original's (0x00418190)
-// does.
+// score and gives the extends outside practice.
 void Gui_UpdateScore(void);
 
-// Counts a frame of the wait after a stage 6 clear, which goes on to the
-// ending 120 frames after the clear. Then steps the panel a frame: shows
-// the lives, power, faith and the score shown. Then runs the dialogue
-// script for a frame, from the instruction whose frame its timer reached:
-// a wait holds it until the shoot or confirm button, or the skip button of
-// a skippable script. Once the script ends, removes its sprites. Returns
+// Steps the panel and the dialogue script a frame, and the wait after a
+// stage 6 clear, which goes on to the ending after 120 frames. Returns
 // what the script asks of the stage.
 GUI_RESULT Gui_Update(void);
 
@@ -138,29 +126,22 @@ GUI_RESULT Gui_Update(void);
 // rest stays for the next stage.
 void Gui_EndStage(void);
 
-// Loads the interface of a next stage after Gui_EndStage: the logo ANM and
-// the dialogue file of g_Session's stage, and counts the stage's frames
-// from 0. The score, the panel and the stage clear caption go on. Fails as
-// Gui_Register does.
+// Loads the interface of a next stage after Gui_EndStage: the logo ANM
+// and the dialogue file of g_Session's stage, and counts the stage's
+// frames from 0.
 RESULT Gui_LoadStage(void);
 
 // Spawns the captions of a stage on layer 15, as the stage's first calc
-// does (0x00413bc0 from 0x00418190): the frame around the play area once
-// for the run, the stage logo (a practice run spawns a caption instead),
-// the first stage's caption outside replays before any continue, the
-// difficulty caption, which blinks at the top of the play area unless a
-// cleared stage led to this one (the original's word 0x00491fc4, which
-// only its next stage mode clears), and the difficulty label.
+// does: the frame around the play area, the stage logo and the difficulty
+// captions.
 void Gui_StartStage(void);
 
 // Sends the caption, and its children, interrupt 1, which ends it, as a
 // next stage starts: the stage clear's, or a spell card's.
 void Gui_EndCaption(void);
 
-// Removes the update element, every sprite of front.anm, the frame
-// among them, as the original's interface does as it goes (0x004145f0),
-// and frees the dialogue file and the stage's logo ANM, whose captions
-// end with it.
+// Removes the update element and every sprite of front.anm, and frees the
+// dialogue file and the stage's logo ANM.
 void Gui_Remove(void);
 
 // Starts script index of the dialogue file, with its two text lines, and
@@ -176,7 +157,7 @@ void Gui_SetProgress(int32_t progress);
 bool Gui_IsMsgRunning(void);
 
 // Returns whether the faith gauge over the player may show: no boss is
-// up, no dialogue runs and no menu is open over gameplay (0x00426360).
+// up, no dialogue runs and no menu is open over gameplay.
 bool Gui_ShowsPlayerGauge(void);
 
 // Shows the full power banner in place of the last banner.
@@ -199,8 +180,6 @@ void Gui_ShowBossSection(int32_t index, float ratio, int32_t color);
 void Gui_ShowBossSeconds(int32_t seconds);
 
 // Shows the boss's name, gauge and timer for a new boss 0 at full health.
-// Gui_Update then fills the gauge, shows the name and the stars of its
-// lives, runs its timer and moves its marker.
 void Gui_ShowBoss(void);
 
 // Shows no boss 0: Gui_Update lets the name go and empties the gauge and
@@ -210,9 +189,9 @@ void Gui_HideBoss(void);
 // Shows the life of boss 0, as a fraction of its full life.
 void Gui_ShowBossHealth(float health);
 
-// Shows the marker under boss 0 at x in the play area. It blinks faster as
-// life_to_interrupt, the life left above the next interrupt's, falls, on
-// the thresholds of a spell card while spell_card is set.
+// Shows the marker under boss 0 at x in the play area. It blinks faster
+// as life_to_interrupt, the life boss 0 has left before its next
+// interrupt, falls. spell_card selects the thresholds of a spell card.
 void Gui_ShowBossMarker(float x, int32_t life_to_interrupt, bool spell_card);
 
 // Hides the marker under boss 0.
@@ -223,5 +202,4 @@ void Gui_HideBossMarker(void);
 void Gui_ShowSpellCardBonus(int32_t bonus);
 
 // Shows the caption of a failed spell card in place of the last caption.
-// Takes no last_spell flag: the game has no last spells.
 void Gui_ShowSpellFailedPopup(void);

@@ -23,7 +23,6 @@
 #define M_RECORD_HEADER_SIZE 0xc
 #define M_RECORD_SIZE 0x437c
 #define M_SETTINGS_SIZE 0x448
-// Starts the bytes that a record's checksum sums: its size and the rest.
 #define M_CHECKSUM_START 8
 #define M_DEFAULT_TOP_SCORE 1000000
 #define M_DEFAULT_SCORE_STEP 100000
@@ -36,13 +35,9 @@ typedef struct {
 } M_PENDING;
 
 typedef struct {
-    // Holds scoreth10.dat as the simulation last saved it, or as it was
-    // read.
     uint8_t *data;
     size_t size;
     M_PENDING pending[M_PENDING_COUNT];
-    // Holds the records as Saves_LoadScoreRecords read them or
-    // Saves_PutScoreRecords wrote them, under the flags of the file.
     SCORE_FILE score;
     SAVED_REPLAY replays[SAVED_REPLAY_SLOT_COUNT];
     bool scan_requested;
@@ -53,7 +48,6 @@ static const CRYPT_KEY m_Key = { 0xac, 0x35, 0x10, 0 };
 static const char m_DefaultName[HIGH_SCORE_NAME_BYTES] = "--------";
 static const char m_BlankName[HIGH_SCORE_NAME_BYTES] = "        ";
 
-// Holds the difficulty of each spell card.
 static const int8_t m_SpellDifficulty[SPELL_CARD_COUNT] = {
     2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3,
     0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1,
@@ -143,8 +137,6 @@ static uint32_t M_Checksum(const uint8_t *const record, const uint32_t size)
     return sum;
 }
 
-// Copies the record at data over its place in file when its version,
-// checksum and size are right. Returns whether its tag is known.
 static bool M_ReadSection(
     const uint8_t *const data, const uint32_t size, SCORE_FILE *const file)
 {
@@ -301,7 +293,6 @@ static void M_WriteSettings(WRITER *const writer, const SCORE_SETTINGS *in)
     Writer_WriteBytes(writer, in->reserved_446, sizeof(in->reserved_446));
 }
 
-// Sets the size and the checksum of the record of size bytes at record.
 static void M_SealRecord(uint8_t *const record, const uint32_t size)
 {
     memcpy(record + M_CHECKSUM_START, &size, sizeof(size));
@@ -403,7 +394,6 @@ int32_t Saves_GetSpellCardDifficulty(const int32_t card)
     return m_SpellDifficulty[card];
 }
 
-// Fills out from the replay in data, and keeps data for playback.
 static void M_ReadReplay(
     const char *const path, const uint8_t *const data, const size_t size,
     SAVED_REPLAY *const out)
@@ -425,7 +415,6 @@ static void M_ReadReplay(
     Replay_Free(file);
 }
 
-// Reads the replay at path in the user's files into out.
 static void M_ReadReplayFile(const char *const path, SAVED_REPLAY *const out)
 {
     VFS *const files = Host_GetUserFiles();
@@ -476,8 +465,6 @@ static void M_FreePending(M_PENDING *const pending)
     memset(pending, 0, sizeof(*pending));
 }
 
-// Queues the write of data to path, in Host_GetUserFiles, in place of a
-// write to the same path still queued. Takes path and data.
 static void M_Queue(char *const path, uint8_t *const data, const size_t size)
 {
     M_PENDING *target = nullptr;
@@ -584,13 +571,11 @@ char *Saves_GetSlotPath(const int32_t slot)
     return Str_Format(M_REPLAY_DIR "/th10_%.2d.rpy", slot + 1);
 }
 
-// Returns whether path names a file of the replay directory.
 static bool M_IsInReplayDir(const char *const path)
 {
     return strncmp(path, M_REPLAY_DIR "/", strlen(M_REPLAY_DIR) + 1) == 0;
 }
 
-// Returns the numbered slot at path, or -1.
 static int32_t M_FindSlot(const char *const path)
 {
     for (int32_t i = 0; i < SAVED_REPLAY_SLOT_COUNT; i++) {

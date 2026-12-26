@@ -9,8 +9,7 @@
 #include <stdint.h>
 
 // Fires, moves and hits with the shots of the player (player/character.h)
-// from its shot type, and places the options by power. The bullets draw
-// as ANM VMs of the character's file, in layer PLAYER_SHOT_LAYER.
+// from its shot type, and places the options by power.
 
 #define PLAYER_BULLET_COUNT 128
 #define PLAYER_OPTION_COUNT 4
@@ -60,8 +59,7 @@ typedef struct PLAYER_OPTION PLAYER_OPTION;
 // set and before it eases there.
 typedef void (*PLAYER_OPTION_UPDATE)(PLAYER *player, PLAYER_OPTION *option);
 
-// Holds an option. It eases each frame towards the player's position plus
-// its offset, by 30% of the way.
+// Holds an option.
 struct PLAYER_OPTION {
     bool active;
     PLAYER_POINT target;
@@ -82,11 +80,8 @@ struct PLAYER_OPTION {
 // enemy update chose, unless it is more than 224 to either side.
 void Player_TargetBullet(PLAYER *player, PLAYER_BULLET *bullet, int32_t frame);
 
-// Steers a flying homing bullet. With a target it turns a fifth of the way
-// to it each frame; in its first 120 frames it slows by 0.3 (to 4) while
-// the target is 45 degrees or more off and speeds up by 0.1 (to 16) within
-// 15 degrees, later it speeds up by 0.2 a frame. Without a target it speeds
-// up by 0.1, to 16. Drops a target that is lost.
+// Steers a flying homing bullet towards its target, turning a fifth of
+// the way each frame and changing speed between 4 and 16.
 void Player_SteerHomingBullet(PLAYER *player, PLAYER_BULLET *bullet);
 
 // Places a laser fired from an option at that option's position plus the
@@ -94,9 +89,7 @@ void Player_SteerHomingBullet(PLAYER *player, PLAYER_BULLET *bullet);
 void Player_PinLaserToOption(PLAYER *player, PLAYER_BULLET *bullet);
 
 // Makes option trail the player's position history, eight entries per
-// option. Unfocused, it sits on the history and keeps its offset from the
-// player; focused, it holds that offset and redraws the eight entries up to
-// it as a straight line from the option before it.
+// option. Focused, it holds its offset from the player.
 void Player_TrailOption(PLAYER *player, PLAYER_OPTION *option);
 
 // Keeps option where it was as the player focuses, until the focus ends,
@@ -106,8 +99,6 @@ void Player_HoldOptionOnFocus(PLAYER *player, PLAYER_OPTION *option);
 // Gives the player one option per 1.00 of power, at most four, placed by
 // the shot type's rows for that count, and starts their glow at full
 // power. Ends the glow below full power and the options past the count.
-// Marisa A's options start on the position history and trail it; Marisa
-// C's keep their place while focused, also as they start.
 void Player_RefreshOptions(PLAYER *player);
 
 // Moves the active options towards the player's position plus their
@@ -123,16 +114,10 @@ void Player_MoveOptions(PLAYER *player);
 void Player_UpdateFiring(PLAYER *player);
 
 // Moves the bullets, runs their update callbacks and keeps their VMs on
-// them. Frees a bullet whose VM ended, and a flying one that left the
-// play area 10 frames or more after it fired. Ends the lasers of options
-// that are gone, and every laser once the fire cycle stops.
+// them.
 void Player_UpdateShots(PLAYER *player);
 
 // Returns the damage that the bullets, the bomb and the damage sources of
-// player deal to the box of size centered on pos, an enemy, and 0 before
-// the state timer has ticked this frame. A bullet that touches the box
-// below the top of the play area deals its damage and starts its hit
-// script, slowed to an eighth, except a laser, which deals it every fourth
-// frame and flies on; a splash bullet also starts a damage source of a
-// third of its damage. Adds (damage / 10 + 10) / 10 to the score.
+// player deal to an enemy, the box of size centered on pos. Returns 0
+// before the state timer has ticked this frame.
 int32_t Player_CalcShotDamage(PLAYER *player, VEC3 pos, VEC3 size);

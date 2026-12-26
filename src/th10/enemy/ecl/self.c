@@ -10,20 +10,14 @@
 
 #include <string.h>
 
-// The difficulties that pick an operand of the SELECT_BY_DIFFICULTY
-// opcodes; Extra takes Lunatic's.
 #define M_DIFFICULTY_OPERANDS 4
-// Is the rank from which SELECT_BY_RANK_3 picks its last operand.
 #define M_RANK_HIGH 0x200
 
-// Place the name of the SPELL_START opcodes, in bytes from the first
-// operand, and give the key it is XORed with.
 #define M_SPELL_NAME_AT 16
 #define M_SPELL_NAME_KEY 0x77
 #define M_SPELL_NAME_STEP 7
 #define M_SPELL_NAME_STEP_STEP 0x10
 
-// Returns the operand that the difficulty picks, from operand 1.
 static int32_t M_DifficultyOperand(void)
 {
     const int32_t difficulty = g_Session->run.difficulty;
@@ -33,8 +27,6 @@ static int32_t M_DifficultyOperand(void)
     return M_DIFFICULTY_OPERANDS;
 }
 
-// Sets the size of the box against the player's shots, or with opcode
-// SET_CONTACT_BOX the one against the player, to operands 0 and 1.
 ECL_STEP EnemyEcl_SetHitbox(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -46,8 +38,6 @@ ECL_STEP EnemyEcl_SetHitbox(
     return ECL_STEP_NEXT;
 }
 
-// Keeps the enemy within the box of centre operands 0 and 1 and size 2
-// and 3, or with opcode CLEAR_BOUNDS lets it go.
 ECL_STEP EnemyEcl_SetBounds(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -63,8 +53,6 @@ ECL_STEP EnemyEcl_SetBounds(
     return ECL_STEP_NEXT;
 }
 
-// Sets the life, the full life and the life left above the next interrupt
-// to operand 0, and clears the marks of the boss's life gauge.
 ECL_STEP EnemyEcl_SetLife(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -75,8 +63,6 @@ ECL_STEP EnemyEcl_SetLife(
     return ECL_STEP_NEXT;
 }
 
-// Marks the boss's life gauge, mark operand 0, at life operand 1 of the
-// full life, in color operand 2.
 ECL_STEP EnemyEcl_SetBossSection(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -88,11 +74,6 @@ ECL_STEP EnemyEcl_SetBossSection(
     return ECL_STEP_NEXT;
 }
 
-// Starts spell card operand 0, for the difficulty with the
-// SPELL_START_DIFFICULTY opcodes, with a time limit of operand 1. The name
-// follows the four operands, operand 3 bytes of it, each XORed with a key
-// that starts at 0x77 and climbs by a step that starts at 7 and climbs by
-// 16.
 ECL_STEP EnemyEcl_StartSpell(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -144,7 +125,6 @@ ECL_STEP EnemyEcl_StopSpellRing(
     return ECL_STEP_NEXT;
 }
 
-// Shows operand 0 as the boss's lives.
 ECL_STEP EnemyEcl_SetBossLives(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -152,8 +132,6 @@ ECL_STEP EnemyEcl_SetBossLives(
     return ECL_STEP_NEXT;
 }
 
-// Makes the enemy boss operand 0, or for a negative operand gives up the
-// boss slot it holds.
 ECL_STEP EnemyEcl_SetBoss(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -171,7 +149,6 @@ ECL_STEP EnemyEcl_SetBoss(
     return ECL_STEP_NEXT;
 }
 
-// Restarts the timer that the interrupts count on.
 ECL_STEP EnemyEcl_ResetTimer(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -179,9 +156,6 @@ ECL_STEP EnemyEcl_ResetTimer(
     return ECL_STEP_NEXT;
 }
 
-// Binds interrupt operand 0 at life operand 1 and time operand 2 to the
-// subroutine the instruction names, for both; a negative life unbinds it
-// and keeps the rest.
 ECL_STEP EnemyEcl_SetInterrupt(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -197,8 +171,6 @@ ECL_STEP EnemyEcl_SetInterrupt(
     return ECL_STEP_NEXT;
 }
 
-// Makes interrupt operand 0 run the subroutine the instruction names when
-// it comes due on the timer.
 ECL_STEP EnemyEcl_SetTimeCallback(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -216,9 +188,6 @@ ECL_STEP EnemyEcl_SetInvulnerableTimer(
     return ECL_STEP_NEXT;
 }
 
-// Sets ENEMY_FLAG_COVERABLE from bit 0 of operand 0, the covered script
-// from operand 1 and the script to swap back to from the main one, and
-// clears ENEMY_FLAG_COVERED.
 ECL_STEP EnemyEcl_SetCoveredScript(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -239,7 +208,6 @@ ECL_STEP EnemyEcl_SetContactTimer(
     return ECL_STEP_NEXT;
 }
 
-// Sets ENEMY_FLAG_UNTARGETED to bit 0 of operand 0.
 ECL_STEP EnemyEcl_SetUntargeted(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -251,8 +219,6 @@ ECL_STEP EnemyEcl_SetUntargeted(
     return ECL_STEP_NEXT;
 }
 
-// Sets the flags of operand 0, or with opcode CLEAR_FLAGS clears them.
-// The sprites hide while the enemy is intangible and show again after.
 ECL_STEP EnemyEcl_SetFlags(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -271,8 +237,6 @@ ECL_STEP EnemyEcl_SetFlags(
     return ECL_STEP_NEXT;
 }
 
-// Sets the variable of operand 0 to operand 1 on Easy, 2 on Normal, 3 on
-// Hard and 4 on Lunatic and Extra.
 ECL_STEP EnemyEcl_SelectByDifficulty(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -287,8 +251,6 @@ ECL_STEP EnemyEcl_SelectByDifficulty(
     return ECL_STEP_NEXT;
 }
 
-// Sets the variable of operand 0 to operand operand, both of the opcode's
-// type.
 static void M_Select(
     ENEMY *const enemy, const ECL_INSTR *const instr, const int32_t operand)
 {
@@ -303,9 +265,6 @@ static void M_Select(
     }
 }
 
-// Sets the variable of operand 0 to operand 2 from rank 512 up. Below it
-// reads operand 0, the variable itself, as the original does, so the
-// variable keeps its value.
 ECL_STEP EnemyEcl_SelectByRank3(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -313,9 +272,6 @@ ECL_STEP EnemyEcl_SelectByRank3(
     return ECL_STEP_NEXT;
 }
 
-// Sets the variable of operand 0 to operand 4 from rank 600 up, 3 from
-// 200, 2 from -200 and 1 from -400. Below that it reads operand 0, the
-// variable itself, as the original does.
 ECL_STEP EnemyEcl_SelectByRank5(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -334,8 +290,6 @@ ECL_STEP EnemyEcl_SelectByRank5(
     return ECL_STEP_NEXT;
 }
 
-// Sets the variable of operand 0 to between operand 1, at rank -1024, and
-// operand 2, at rank 1024, by rank.
 ECL_STEP EnemyEcl_LerpByRank(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -352,8 +306,6 @@ ECL_STEP EnemyEcl_LerpByRank(
     return ECL_STEP_NEXT;
 }
 
-// Returns the drop that item type stands for: a boss drops the boss power
-// items for the power items.
 static int32_t M_DropType(const ENEMY *const enemy, const int32_t type)
 {
     if (!(enemy->flags & ENEMY_FLAG_BOSS)) {
@@ -372,7 +324,6 @@ ECL_STEP EnemyEcl_ClearExtraDrops(
     return ECL_STEP_NEXT;
 }
 
-// Sets the count of the drops of item type operand 0 to operand 1.
 ECL_STEP EnemyEcl_AddExtraDrop(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -397,7 +348,6 @@ ECL_STEP EnemyEcl_DropItems(
     return ECL_STEP_NEXT;
 }
 
-// Sets the main drop to item type operand 0.
 ECL_STEP EnemyEcl_SetMainDrop(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {

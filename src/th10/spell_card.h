@@ -58,17 +58,11 @@ void SpellCard_Remove(void);
 
 // Starts spell card card named name, in Shift-JIS, with a time limit of
 // frames, around boss 0. base is the card that the script names before
-// its difficulty, for the engine config's name. Counts the attempt in
-// the progress outside replays, shows the banner and plays its sound,
-// starts the ring and the stage's spell background, and sets the bonus
-// from g_Session's stage and faith. Boss 0 must be set.
+// its difficulty, for the engine config's name. Boss 0 must be set.
 void SpellCard_Start(
     int32_t card, int32_t base, const char *name, int32_t frames);
 
-// Ends the active spell card, its banner and its ring, and shows the
-// stage's objects again. A capture adds a tenth of the bonus to the score,
-// shows the bonus caption, counts the capture in the progress outside
-// replays and plays its sound; a lost card shows the failed caption.
+// Ends the active spell card.
 void SpellCard_End(void);
 
 // Loses the capture and the bonus, and hides the bonus digits but the

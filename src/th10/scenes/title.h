@@ -3,8 +3,7 @@
 #include "th10/scene.h"
 
 // Runs the title: the opening, the title menu and the demo that starts
-// after 900 calcs without input. The menus that the title menu opens are
-// pushed over it and share its state (th10/menu.h).
+// after 900 calcs without input.
 
 // Raised at the start of the calc in which the title first runs, before
 // the calc chain; data is nullptr.
@@ -13,15 +12,8 @@
 // Counts the demo replays, which the title plays in turn.
 #define TITLE_DEMO_COUNT 4
 
-// Runs the title at calc priority 6. It loads title.anm and title_v.anm as
-// it begins. The first title waits for Title_Poll; a later one runs from
-// its second calc and opens the title menu, or the replay menu over it
-// once a replay ended. After 900 calcs without a button of
-// BUTTONS_MASK_wake at the opening or the title menu, it starts the next
-// demo of ReplayFiles from its first stage, on its character, shot type
-// and difficulty, and skips one that is missing or fails to load. The title
-// after a demo restores the difficulty and reopens the opening or the title
-// menu that it left.
+// Runs the title at calc priority 6. After 900 calcs without a button of
+// BUTTONS_MASK_wake, it starts the next demo of ReplayFiles.
 extern const SCENE_STRATEGY g_SceneTitle;
 
 // Starts the first title, at the start of a calc, once the loading screen

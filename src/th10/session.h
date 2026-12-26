@@ -4,9 +4,8 @@
 
 #include <stdint.h>
 
-// Holds the choices and counters of the run (score, lives, power that pays
-// for bombs, faith that drains once its gauge runs out, continues, rank)
-// and its stages' files, read through g_Session.
+// Holds the choices and counters of the run and its stages' files, read
+// through g_Session.
 
 // Names the playable characters.
 typedef enum : int32_t {
@@ -28,8 +27,7 @@ typedef enum : int32_t {
     DIFFICULTY_COUNT = 5,
 } DIFFICULTY;
 
-// Names the stages, as run.stage holds them. Stage 0 is the original's
-// default route, which no menu starts.
+// Names the stages, as run.stage holds them.
 typedef enum : int32_t {
     STAGE_1 = 1,
     STAGE_2 = 2,
@@ -78,9 +76,7 @@ typedef struct {
         int32_t continues; // up to 9
         int32_t extends; // the extends that the score gave
     } player;
-    // Raises the point items' value. While the gauge has calcs on it,
-    // faith holds; once it ran out, each calc drains decay from faith,
-    // down to SESSION_FAITH_MIN.
+    // Raises the point items' value.
     struct {
         int32_t value; // in units of ten
         int32_t decay;

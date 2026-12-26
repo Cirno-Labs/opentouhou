@@ -45,8 +45,6 @@
 #define M_HISTORY_MAX 99
 #define M_BONUS_MAX 99999999
 #define M_BONUS_LIMIT 100000000
-// The frames from which the stage's objects hide, the bonus falls, the
-// banner fades under the player and the capture can be lost.
 #define M_HIDE_FRAME 60
 #define M_FALL_FRAME 300
 #define M_DIM_FRAME 120
@@ -57,12 +55,8 @@
 #define M_SHOWN_INTERRUPT 2
 #define M_END_INTERRUPT 1
 #define M_RING_FOLLOW 0.05f
-// The progress from which the Extra stage's boss shows its second
-// background.
 #define M_EXTRA_PROGRESS 24
 
-// Holds the scripts of the stage's enemy ANM file that a card starts: the
-// background, its caption, -1 for none, and the effect over them.
 typedef struct {
     int32_t background;
     int32_t caption;
@@ -76,11 +70,8 @@ static const M_STAGE_SCRIPTS m_StageScripts[STAGE_COUNT] = {
     [STAGE_EXTRA] = { 27, 28, 30 },
 };
 
-// Holds the Extra stage's scripts before M_EXTRA_PROGRESS.
 static const M_STAGE_SCRIPTS m_ExtraFirstScripts = { 38, -1, 40 };
 
-// Holds the effect of stage 1's cards from the third on, and how many
-// cards come before it.
 #define M_STAGE_1_LATER_EFFECT 14
 #define M_STAGE_1_EARLY_CARDS 2
 
@@ -96,7 +87,6 @@ static ANM_ID M_Spawn(const int32_t slot, const int32_t script)
     return Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, slot, script, M_LAYER);
 }
 
-// Moves the ring and its children to pos in the play area.
 static void M_MoveRing(void)
 {
     ANM_VM *const vm = Anm_Find(m_Card.ring);
@@ -106,8 +96,6 @@ static void M_MoveRing(void)
     Anm_PlaceAt(vm, Playfield_ToScreen(m_Card.ring_pos));
 }
 
-// Sets variable M_RING_TIME_VAR of the ring's VM that runs script, itself
-// or a child, to frames.
 static void M_SetRingTime(const int32_t script, const int32_t frames)
 {
     for (ANM_VM *vm = Anm_Find(m_Card.ring); vm != nullptr;
@@ -119,9 +107,6 @@ static void M_SetRingTime(const int32_t script, const int32_t frames)
     }
 }
 
-// Draws the name into the banner's name sprite: the engine config's for
-// the card or base, placed by its width, or else the card's own,
-// converted from Shift-JIS.
 static void M_ShowName(const int32_t base)
 {
     ANM_VM *const vm = Anm_Find(m_Card.banners[1]);
@@ -158,7 +143,6 @@ static const M_STAGE_SCRIPTS *M_GetStageScripts(void)
     return &m_StageScripts[stage];
 }
 
-// Starts the stage's spell background, its caption and its effect.
 static void M_StartBackground(void)
 {
     const M_STAGE_SCRIPTS *const scripts = M_GetStageScripts();
@@ -178,8 +162,6 @@ static void M_StartBackground(void)
     M_Spawn(slot, effect);
 }
 
-// Fades the banner and the digits while the player stands under the
-// banner, and shows them again once the player leaves a wider band.
 static void M_Dim(void)
 {
     int16_t interrupt = 0;
@@ -209,8 +191,6 @@ static void M_SetDigit(ANM_VM *const vm, const int32_t digit)
     Anm_SetSprite(vm, M_DIGIT_SPRITE + digit);
 }
 
-// Shows the bonus while the capture holds, or else the sprite of a lost
-// bonus.
 static void M_StepBonus(void)
 {
     if (!m_Card.capture) {
@@ -229,8 +209,6 @@ static void M_StepBonus(void)
     }
 }
 
-// Shows the captures and the attempts of the card in the history of the
-// player's shot, each up to 99.
 static void M_StepHistory(void)
 {
     const SCORE_RECORD *const record =
@@ -247,7 +225,6 @@ static void M_StepHistory(void)
     }
 }
 
-// Moves the ring a 20th of the way to boss 0.
 static void M_FollowBoss(void)
 {
     const ENEMY *const boss = g_EnemyPool->bosses[0];
@@ -261,9 +238,6 @@ static void M_FollowBoss(void)
     M_MoveRing();
 }
 
-// Runs a frame of the active card: hides the stage's objects after a
-// second, lets the bonus fall after five, and steps the banner, the
-// digits and the ring.
 static CHAIN_STATUS M_Update(void *const arg)
 {
     if (!m_Card.active) {

@@ -19,7 +19,6 @@
 #define M_ECLI_MAGIC 0x494C4345 // ECLI
 #define M_FILE_COUNT 32
 
-// Holds one loaded file as words, which the names and arguments point into.
 typedef struct {
     ECL_ARG *words;
     int32_t size;
@@ -27,14 +26,12 @@ typedef struct {
 
 static M_FILE m_Files[M_FILE_COUNT];
 static int32_t m_FileCount;
-// Holds a subroutine and where its body is.
 typedef struct {
     ECL_SUB sub;
     int32_t file;
     int32_t offset;
 } M_ENTRY;
 
-// The subroutines, sorted by name.
 static M_ENTRY *m_Subs;
 static int32_t m_SubCount;
 static ECL_INSTR *m_Instrs;
@@ -42,7 +39,6 @@ static int32_t m_InstrCount;
 static int32_t m_AnmSlots[ECL_ANM_FILE_COUNT];
 static int32_t m_AnmCount; // the listed files loaded
 
-// Holds the name word of each opcode plus 1, 0 for none.
 static const int8_t m_NameWords[ECL_OP_COUNT] = {
 #define M_OP(name, value, handler, name_word) [value] = name_word + 1,
     ECL_OPS(M_OP)
@@ -60,7 +56,6 @@ static const char *M_Text(const M_FILE *const file, const int32_t offset)
     return (const char *)file->words + offset;
 }
 
-// Returns whether a NUL ends the text at offset before the file does.
 static bool M_IsText(const M_FILE *const file, const int32_t offset)
 {
     return offset >= 0 && offset < file->size
@@ -73,9 +68,6 @@ static int32_t M_Word(const M_FILE *const file, const int32_t offset)
     return file->words[offset / 4].i;
 }
 
-// Inserts the subroutines of a file into the table: the first file's in
-// its order, a later file's each before the first entry whose name is not
-// below its own.
 static void M_AddSubs(
     const M_FILE *const file, const int32_t *const offsets,
     const char *const *const names, const int32_t count)
@@ -106,8 +98,6 @@ static void M_AddSubs(
 
 static RESULT M_LoadFile(const char *path);
 
-// Loads the ANM files of an ANIM chunk, then the files of the ECLI chunk
-// after it. A chunk without ANIM first holds neither.
 static RESULT M_LoadChunks(const M_FILE *const file, const int32_t end)
 {
     int32_t at = M_HEADER_SIZE;
@@ -124,7 +114,6 @@ static RESULT M_LoadChunks(const M_FILE *const file, const int32_t end)
         const int32_t slot = ECL_ANM_SLOT_FIRST_LISTED + i;
         MUST(Anm_LoadCached(slot, M_Text(file, at)), "%s", M_Text(file, at));
         m_AnmSlots[i + 1] = slot;
-        // An included file may list fewer files: the count keeps them all.
         if (m_AnmCount < i + 1) {
             m_AnmCount = i + 1;
         }
@@ -200,8 +189,6 @@ static RESULT M_LoadFile(const char *const path)
     return Result_Prefix(M_Register(file), "%s", path);
 }
 
-// Returns the end of the subroutine body at start in file: the next body
-// of the file, or the file's end.
 static int32_t M_BodyEnd(const int32_t file, const int32_t start)
 {
     int32_t end = m_Files[file].size;
@@ -248,8 +235,6 @@ static RESULT M_ReadInstr(
     return OK;
 }
 
-// Resolves the name an instruction carries in word name_word. An empty
-// name names none.
 static RESULT M_ResolveName(ECL_INSTR *const instr, const int32_t name_word)
 {
     FAIL_IF(

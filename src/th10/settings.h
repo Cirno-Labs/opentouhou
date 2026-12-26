@@ -31,8 +31,7 @@ typedef enum {
 
 typedef struct {
     int32_t music; // a SETTINGS_MUSIC
-    // A SETTINGS_COLOR: the screen's color depth. It applies in both window
-    // modes; the original's applies in fullscreen only.
+    // A SETTINGS_COLOR: the screen's color depth.
     int32_t color;
     bool sound; // plays sound effects
     // Shows the frame rate.
@@ -51,10 +50,7 @@ void Settings_Reset(void);
 // Replaces every setting.
 void Settings_Set(const SETTINGS *settings);
 
-// Loads the settings from config.ini, as Config_Load does. The window mode
-// and pad buttons are the host's [video] fullscreen and [input] bindings;
-// pad axis thresholds are core's. The configuration tool's frame skip and
-// slow mode are not ported.
+// Loads the settings from config.ini, as Config_Load does.
 void Settings_Load(const INI *ini);
 
 // Saves the settings to config.ini.

@@ -24,8 +24,7 @@ typedef enum : int32_t {
     HINT_ALIGN_RIGHT = 2,
 } HINT_ALIGN;
 
-// Holds a tip. Its delay counts down while its base is 0 (start) or the
-// one Hint_SetBase set.
+// Holds a tip.
 typedef struct {
     VEC3 pos; // on the screen
     char text[HINT_TEXT_SIZE];
@@ -41,12 +40,8 @@ typedef struct {
     int32_t remain;
 } HINT_TIP;
 
-// Adds the tips of a tip file to the stages', as the original reads it:
-// lines of "Key: value", # comments, a Version of 0.0 (any other drops
-// every tip read so far and ends the file), Stage blocks of Tips ... End
-// entries. A stage outside 1 to 7 or past 255 tips skips its tips.
-// With record set, as for hint_auto.txt, each tip is also copied to the
-// record.
+// Adds the tips of a tip file to the stages. With record set, as for
+// hint_auto.txt, each tip is also copied to the record.
 void Hint_ReadTips(READER *reader, bool record);
 
 // Returns the tips of stage, from 1, that have not shown, and their count
@@ -79,10 +74,8 @@ void Hint_CountFrame(void);
 void Hint_ResetFrames(void);
 
 // Takes one from the Remain of each tip in the record of the session's
-// stage that has some left, and adds a "Caution!" tip to the record at
-// pos: red for 90 frames, due 60 frames before the frame of the stage, or
-// of its base outside start, that is counted now, at least 1, and kept
-// for 30 deaths.
+// stage that has some left, and adds a red "Caution!" tip to the record
+// at pos, due shortly before the frame counted now.
 void Hint_AddCaution(VEC3 pos);
 
 // Counts down the tips of the session's stage, shows those due and fades

@@ -11,8 +11,6 @@
 #define M_EFFECT_LAYER 6
 #define M_ALT_SCRIPT 5 // after the first turning script
 
-// Starts script of the enemy's file as its sprite slot; sprite 0 sets
-// the size that leaving the play area goes by, with its axes swapped.
 static void M_StartSprite(
     ENEMY *const enemy, const int32_t slot, const int32_t script)
 {
@@ -38,8 +36,6 @@ ECL_STEP EnemyEcl_SelectAnm(
     return ECL_STEP_NEXT;
 }
 
-// Starts sprite operand 0 on script 1, or only removes it for a negative
-// script. Reads operand 1 again for each use.
 ECL_STEP EnemyEcl_SetSprite(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -58,8 +54,6 @@ ECL_STEP EnemyEcl_SetSprite(
     return ECL_STEP_NEXT;
 }
 
-// Starts sprite operand 0 on script 1, which for sprite 0 is also the
-// first of the turning scripts.
 ECL_STEP EnemyEcl_SetMainSprite(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -88,10 +82,6 @@ ECL_STEP EnemyEcl_SetSpriteAlt(
     return ECL_STEP_NEXT;
 }
 
-// Starts script operand 1 of file operand 0 as an effect apart from the
-// enemy, in front of the other VMs or, with opcode EFFECT_BACK_AT, behind
-// them. Except with opcode EFFECT, it starts offset to the enemy's
-// position, and with EFFECT_ROTATED turned by operand 2.
 ECL_STEP EnemyEcl_Effect(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {

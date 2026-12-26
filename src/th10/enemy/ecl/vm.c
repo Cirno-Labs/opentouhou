@@ -30,14 +30,12 @@ static uint32_t M_Wrap(const int64_t value)
     return (uint32_t)value;
 }
 
-// Returns the word of the stack of vm at offset.
 static int32_t *M_StackWord(ECL_VM *const vm, const int32_t offset)
 {
     ASSERT(offset >= 0 && offset + 4 <= ECL_STACK_SIZE);
     return (int32_t *)&vm->stack.data[offset];
 }
 
-// Returns the VM of script whose id is id, the root's included, or nullptr.
 static ECL_VM *M_FindChild(ECL_SCRIPT *const script, const int32_t id)
 {
     for (ECL_VM *vm = &script->root; vm != nullptr; vm = vm->next) {
@@ -48,14 +46,11 @@ static ECL_VM *M_FindChild(ECL_SCRIPT *const script, const int32_t id)
     return nullptr;
 }
 
-// Returns the VM of the child that operand 0 of instr names, or nullptr.
 static ECL_VM *M_ChildArg(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
     return M_FindChild(&enemy->script, EnemyEcl_GetIntArg(enemy, instr, 0));
 }
 
-// Leaves the frame open on the stack: back to its base, with the base it
-// replaced.
 static void M_PopFrame(ECL_STACK *const stack)
 {
     const int32_t base = stack->base;
@@ -66,8 +61,6 @@ static void M_PopFrame(ECL_STACK *const stack)
     stack->sp = base;
 }
 
-// Calls with the arguments read from the active VM after skip words and
-// the name: a child gets the active VM's rank.
 static void M_SpawnChild(
     ENEMY *const enemy, ECL_INSTR *const instr, const int32_t id,
     const int32_t skip)
@@ -94,9 +87,6 @@ ECL_STEP EnemyEcl_Delete(
     return ECL_STEP_END;
 }
 
-// Leaves the frame. On an empty stack, or back at a record of no caller,
-// the VM ends; else it goes back to the caller's time and on after its
-// call.
 ECL_STEP EnemyEcl_Return(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -124,8 +114,6 @@ ECL_STEP EnemyEcl_CallSub(
     return ECL_STEP_JUMP;
 }
 
-// Jumps to the target at the time of word 1; JUMP_ZERO and JUMP_NOT_ZERO
-// first pop the condition.
 ECL_STEP EnemyEcl_Jump(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -145,8 +133,6 @@ ECL_STEP EnemyEcl_JumpIf(
     return EnemyEcl_Jump(enemy, vm, instr);
 }
 
-// Spawns a child: SPAWN_CHILD with id -1, SPAWN_CHILD_ID with the id after
-// the name, operand 1.
 ECL_STEP EnemyEcl_SpawnChild(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -162,13 +148,11 @@ ECL_STEP EnemyEcl_SpawnChild(
     return ECL_STEP_NEXT;
 }
 
-// Ends the child, which is freed when it next runs.
 ECL_STEP EnemyEcl_KillChild(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
     ECL_VM *const child = M_ChildArg(enemy, instr);
     if (child != nullptr) {
-        // A VM that ends itself would go on running.
         ASSERT(child != vm);
         child->pc = -1;
     }
@@ -195,8 +179,6 @@ ECL_STEP EnemyEcl_SetChildState(
     return ECL_STEP_NEXT;
 }
 
-// Ends every child, the running one too, which goes on to its next
-// instruction.
 ECL_STEP EnemyEcl_KillChildren(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -204,13 +186,10 @@ ECL_STEP EnemyEcl_KillChildren(
          child = child->next) {
         child->pc = -1;
     }
-    // A child that ends itself would go on running.
     ASSERT(vm == &enemy->script.root);
     return ECL_STEP_NEXT;
 }
 
-// Reads the operands that a %d or %f of the format names, and prints
-// nothing.
 ECL_STEP EnemyEcl_DebugPrint(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -239,7 +218,6 @@ ECL_STEP EnemyEcl_DebugPrint(
     return ECL_STEP_NEXT;
 }
 
-// Opens a frame of operand 0 bytes, unless the stack has no room for it.
 ECL_STEP EnemyEcl_StackAlloc(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -314,7 +292,6 @@ ECL_STEP EnemyEcl_BinaryInt(
         result = (int32_t)M_Wrap((int64_t)a * b);
         break;
     case ECL_OP_DIV_INT:
-        // The division would fault on these.
         ASSERT(b != 0 && !(a == INT32_MIN && b == -1));
         result = a / b;
         break;
@@ -360,7 +337,6 @@ ECL_STEP EnemyEcl_BinaryInt(
     return ECL_STEP_NEXT;
 }
 
-// Pushes a float for the arithmetic and an int for the comparisons.
 ECL_STEP EnemyEcl_BinaryFloat(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -416,8 +392,6 @@ ECL_STEP EnemyEcl_UnaryInt(
     return ECL_STEP_NEXT;
 }
 
-// NOT_FLOAT pushes an int. NEGATE_FLOAT negates the float's word as an
-// int, which does not give the float's negation.
 ECL_STEP EnemyEcl_UnaryFloat(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -454,7 +428,6 @@ ECL_STEP EnemyEcl_Decrement(
     return ECL_STEP_NEXT;
 }
 
-// Sets variables 0 and 1 to the point at angle operand 2 and radius 3.
 ECL_STEP EnemyEcl_Polar(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -484,8 +457,6 @@ ECL_STEP EnemyEcl_Wait(
     return ECL_STEP_NEXT;
 }
 
-// Waits as ECL_OP_WAIT does, for the operand of the difficulty: 0 to 3,
-// Lunatic's for Extra.
 ECL_STEP EnemyEcl_WaitByDifficulty(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -494,7 +465,6 @@ ECL_STEP EnemyEcl_WaitByDifficulty(
     return ECL_STEP_NEXT;
 }
 
-// Sets variable 0 to the squared length of operands 1 and 2.
 ECL_STEP EnemyEcl_LengthSquared(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -504,7 +474,6 @@ ECL_STEP EnemyEcl_LengthSquared(
     return ECL_STEP_NEXT;
 }
 
-// Sets variable 0 to the angle from point 0-1 to point 2-3.
 ECL_STEP EnemyEcl_Angle(
     ENEMY *const enemy, ECL_VM *const vm, ECL_INSTR *const instr)
 {
@@ -529,8 +498,6 @@ void EnemyEcl_Call(
         EnemyEcl_StackPushWord(vm, 0);
         at = 12;
     }
-    // The record of argument n is at word n * 2 - 1 after the name, the
-    // skipped words and their operands.
     int32_t word = instr->args[0].i / 4 + 1 + skip;
     for (int32_t n = skip + 1; n < instr->arg_count; n++, word += 2, at += 4) {
         ASSERT(word + 1 < instr->word_count);
@@ -557,8 +524,6 @@ void EnemyEcl_Call(
         memcpy(M_StackWord(vm, at), &value, sizeof(value));
     }
     if (old != 0) {
-        // Takes the base word below the frame from the top of the stack,
-        // which the operands may have popped.
         int32_t base = 0;
         EnemyEcl_StackPopWord(vm, &base);
         stack->sp = old;
@@ -599,7 +564,6 @@ void EnemyEcl_FreeChildren(ECL_SCRIPT *const script)
     script->root.next = nullptr;
 }
 
-// Runs the instructions of vm that are due. Returns false once vm ends.
 static bool M_RunVm(ENEMY *const enemy, ECL_VM *const vm, const float speed)
 {
     if (vm->pc < 0) {
@@ -644,7 +608,6 @@ ECL_RUN EnemyEcl_RunEnemy(ENEMY *const enemy)
         ECL_VM *const next = vm->next;
         script->active = vm;
         if (!M_RunVm(enemy, vm, speed)) {
-            // A child spawned this frame went before vm.
             ECL_VM *before = &script->root;
             while (before->next != vm) {
                 before = before->next;

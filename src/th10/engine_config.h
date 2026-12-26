@@ -13,9 +13,8 @@ typedef struct {
     bool enemy_lines_left;
 } ENGINE_CONFIG_GUI_LAYOUT;
 
-// Holds the number of spell cards and stages whose text the engine
-// config can replace. A spell card's number is its number in the score
-// file, from 0. The stages are 1 to 6 and the Extra.
+// Holds the number of spell cards and stages whose text the engine config
+// can replace.
 #define ENGINE_CONFIG_SPELL_COUNT 110
 #define ENGINE_CONFIG_STAGE_COUNT 7
 

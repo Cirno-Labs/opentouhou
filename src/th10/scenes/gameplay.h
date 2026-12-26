@@ -4,8 +4,7 @@
 #include "th10/scene.h"
 
 // Runs a stage: loads it and its modules, counts its calcs on a float
-// timer, drains faith and plays its music. So far the background, the
-// player, the interface and the hints load: no enemies.
+// timer, drains faith and plays its music.
 
 // Holds what the stage scene keeps while it runs.
 typedef struct {
@@ -21,25 +20,7 @@ typedef struct {
 
 extern const GAMEPLAY *const g_Gameplay;
 
-// Runs the stage at calc priority 10. From its 30th calc on, outside demos,
-// the menu button opens the pause, which freezes the stage but for the
-// score shown, which climbs on. A player out of lives freezes it too, and
-// the scene driver then opens the game over. A next stage starts at its
-// 30th calc: until then, the stage before it fades out and its player and
-// lasers play on, and the pause stays closed.
-// Its end shows ascii.anm's loading sprite on the way to a next stage or
-// the title. Its begin loads the stage in
-// sequence, as the original's loading thread does: a new game's counters,
-// the replay's recording or playback, the background, the effects, the
-// player, the interface and the hints, then the music. A replay's playback
-// ends once the stage played all its inputs, which hands back to the title;
-// the stage clear and the game over, which end it in the original, are not
-// ported yet. A demo plays its replay under the title's music with
-// front.anm's demo sign, which the interface shows in the original. It ends
-// on a live button of BUTTONS_MASK_wake, as its inputs run out, or at calc
-// 3000 after a fade out from calc 2940. A recorded run that ends in a clear
-// stops its recording and keeps it for the replay save after the score
-// entry.
+// Runs the stage at calc priority 10.
 extern const SCENE_STRATEGY g_SceneGameplay;
 
 // Clears what the scene keeps, once as the program starts.

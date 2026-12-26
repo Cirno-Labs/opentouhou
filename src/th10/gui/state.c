@@ -29,11 +29,9 @@
 #define M_EXTEND_SCRIPT 75
 #define M_FIRST_STAGE_SCRIPT 79
 #define M_DIFFICULTY_CAPTION_SCRIPT 102
-// Moves the difficulty caption to the top of the play area, where it blinks.
 #define M_DIFFICULTY_CAPTION_INTERRUPT 3
 #define M_DIFFICULTY_SCRIPT 107
 #define M_SCORE_STEP_MAX 0x8d55e
-// Shows the ninth digit once a row reaches it, in units of ten.
 #define M_NINTH_DIGIT_SCORE 100000000
 #define M_HIGH_SCORE_FRAME 20
 #define M_TEXT_BOX_SCRIPT 0x5a
@@ -60,11 +58,8 @@
 #define M_FAILED_SCRIPT 72
 #define M_BONUS_DIGIT_SCRIPT 39
 #define M_DIGIT_SPRITE 8
-// The progress from which a stage's boss shows its own name in place of
-// the midboss's.
 #define M_BOSS_PROGRESS 0x18
 #define M_DEFAULT_NAME_SCRIPT 0x85
-// The interrupts of the name, the stars and the timer.
 #define M_LEAVE_INTERRUPT 1
 #define M_SHOWN_INTERRUPT 2
 #define M_DIMMED_INTERRUPT 3
@@ -76,8 +71,6 @@
 #define M_MARKER_FADE (-2.984375f)
 #define M_MARKER_EDGE 192.0f
 
-// Hold the scores, in units of ten, that give the next extend, outside and
-// in the Extra stage. The last of each is out of reach.
 static const int32_t m_ExtendScores[] = {
     2000000, 4000000, 8000000, 15000000, 1000000000,
 };
@@ -88,9 +81,6 @@ static const int32_t m_ExtraExtendScores[] = {
     1000000000,
 };
 
-// Names the two children of a portrait that show its face, by their
-// scripts, and the sprites of face 0 on each: of the player's file for the
-// player, of M_BOSS_FILE for the boss.
 typedef struct {
     int16_t scripts[2];
     int32_t sprites[2];
@@ -111,18 +101,13 @@ static const M_FACE m_BossFaces[STAGE_EXTRA + 1] = {
     [STAGE_EXTRA] = { { 33, 36 }, { 0x44, 0x4d } },
 };
 
-// Holds the face of the Extra stage's boss from its second script.
 static const M_FACE m_ExtraLaterFace = { { 24, 27 }, { 0x2e, 0x37 } };
 
-// Numbers the scripts of the boss's title in M_BOSS_FILE.
 static const int32_t m_BossTitleScripts[STAGE_EXTRA + 1] = {
     [STAGE_1] = 0x0d, [STAGE_2] = 0x10, [STAGE_3] = 0x14,     [STAGE_4] = 0x15,
     [STAGE_5] = 0x0e, [STAGE_6] = 0x23, [STAGE_EXTRA] = 0x1d,
 };
 
-// Hold the points of each life and of each unit of power that a clear of
-// the game or of Extra gives, by difficulty. Extra counts the lives and
-// the power as Lunatic does in the main game, but more power.
 static const int32_t m_ClearLifeBonuses[DIFFICULTY_COUNT] = {
     [DIFFICULTY_EASY] = 20000000,  [DIFFICULTY_NORMAL] = 25000000,
     [DIFFICULTY_HARD] = 35000000,  [DIFFICULTY_LUNATIC] = 40000000,
@@ -135,7 +120,6 @@ static const int32_t m_ClearPowerBonuses[DIFFICULTY_COUNT] = {
     [DIFFICULTY_EXTRA] = 400000,
 };
 
-// Places the lines of each speaker, and colors them.
 static const VEC3 m_LinePositions[GUI_MSG_SIDE_COUNT] = {
     { 8.0f, 0.0f, 0.0f },
     { 24.0f, 0.0f, 0.0f },
@@ -146,8 +130,6 @@ static const uint32_t m_LineColors[GUI_MSG_SIDE_COUNT] = {
     0xff8088ffu,
 };
 
-// Hold the scripts of the bosses' names in front.anm: the midboss's and
-// the boss's of each stage, 0 for no name.
 static const int32_t m_BossNameScripts[STAGE_COUNT][2] = {
     [STAGE_1] = { 0x85, 0x86 },     [STAGE_2] = { 0, 0x87 },
     [STAGE_3] = { 0, 0x88 },        [STAGE_4] = { 0x89, 0x8a },
@@ -155,9 +137,6 @@ static const int32_t m_BossNameScripts[STAGE_COUNT][2] = {
     [STAGE_EXTRA] = { 0x8c, 0x8d },
 };
 
-// Hold the lives left above the next interrupt below which the marker
-// blinks faster, out of a spell card and in one, at each pace; past the
-// last it blinks slowly again once the life climbs above it.
 static const int32_t m_MarkerLives[2][3] = {
     { 700, 400, 200 },
     { 2000, 1000, 400 },
@@ -198,8 +177,6 @@ static void M_ClimbScore(void)
     }
 }
 
-// Raises the high score to the score shown once past it, and shows the
-// ninth digit of either row as it reaches it.
 static void M_KeepHighScore(void)
 {
     if (g_Session->score.high < m_Gui.displayed_score) {
@@ -222,9 +199,6 @@ static void M_ShowBanner(const int32_t script)
     m_Gui.banner = Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, script, M_LAYER);
 }
 
-// Gives an extend once the score shown reaches the next extend score,
-// outside practice. Below the most lives, an extend plays its sound and
-// shows its banner.
 static void M_Extend(void)
 {
     if (g_Session->run.practice) {
@@ -259,7 +233,6 @@ static void M_Hide(ANM_ID *const id)
     *id = 0;
 }
 
-// Writes text on line, in the speaker's color.
 static void M_SetLine(const int32_t line, const char *const text)
 {
     ANM_VM *const vm = Anm_Find(m_Gui.msg.lines[line]);
@@ -291,8 +264,6 @@ static void M_Focus(const GUI_MSG_SIDE speaker)
     m_Gui.msg.second_line_next = false;
 }
 
-// Writes text as the next line: the first after clearing both, then the
-// second.
 static void M_AddLine(const char *const text)
 {
     if (!m_Gui.msg.second_line_next) {
@@ -309,7 +280,6 @@ static void M_AddLine(const char *const text)
     }
 }
 
-// Shows face on the children of the portrait of side that show it.
 static void M_SetFace(
     const GUI_MSG_SIDE side, const M_FACE *const face, const int32_t value)
 {
@@ -353,8 +323,6 @@ static void M_ShowBoss(void)
     }
 }
 
-// Plays the boss's song and shows its title from the stage's logo ANM
-// (0x00415E90).
 static void M_PlayBossMusic(void)
 {
     const SESSION_STAGE_ROUTE *const route = Session_GetRoute();
@@ -363,9 +331,6 @@ static void M_PlayBossMusic(void)
     M_Spawn(GUI_LOGO_SLOT, M_BOSS_MUSIC_SCRIPT);
 }
 
-// Returns whether the wait at instr holds the script: until the shoot or
-// confirm button, the skip button of a skippable script, or its frames
-// pass.
 static bool M_Wait(const GUI_MSG_INSTR *const instr)
 {
     if (m_Gui.msg.wait.current <= 0) {
@@ -387,8 +352,6 @@ static bool M_Wait(const GUI_MSG_INSTR *const instr)
     return false;
 }
 
-// Removes the dialogue's portraits, text box, lines and boss title, as
-// the original frees its running dialogue (0x004136C0).
 static void M_RemoveMsgSprites(void)
 {
     Anm_Remove(&m_Gui.msg.portraits[GUI_MSG_SIDE_PLAYER]);
@@ -406,8 +369,6 @@ static void M_EndMsg(void)
     M_RemoveMsgSprites();
 }
 
-// Gives the bonus of a clear of the game or of Extra: 1000 points for
-// each unit of faith, then the lives and the power by difficulty.
 static void M_AddGameClearBonus(void)
 {
     const int32_t difficulty = g_Session->run.difficulty;
@@ -418,14 +379,6 @@ static void M_AddGameClearBonus(void)
     Session_AddPoints(g_Session->player.power * power_bonus);
 }
 
-// Clears the stage, as GUI_MSG_OP_STAGE_CLEAR asks. Outside Extra, marks
-// the stage cleared, which opens its practice. A practice ends there, back
-// to the title. Stage 6 and Extra give their bonus; a replay then ends
-// there too. Outside replays they count the clear: stage 6 fades the
-// screen out and goes on to the ending M_ENDING_DELAY frames later, and
-// Extra to the name entry. Any other stage shows the stage clear caption
-// and moves the run on to the next stage at once, which gameplay starts
-// at its next calc.
 static void M_ClearStage(void)
 {
     GUI *const gui = &m_Gui;
@@ -460,8 +413,6 @@ static void M_ClearStage(void)
     Session_AdvanceStage();
 }
 
-// Runs instr. Returns whether the script goes on to the next instruction
-// in this frame.
 static bool M_RunInstr(const GUI_MSG_INSTR *const instr, GUI_RESULT *result)
 {
     const int32_t stage = g_Session->run.stage;
@@ -636,8 +587,6 @@ static void M_InterruptBossName(const int16_t interrupt)
     Anm_Interrupt(m_Gui.boss.name, interrupt);
 }
 
-// Fades the name and the stars while the player stands under them, and
-// shows them again once the player leaves a wider box.
 static void M_DimBossName(void)
 {
     const VEC3 pos = g_Player->pos;
@@ -662,8 +611,6 @@ static int32_t M_BossNameScript(void)
     return m_BossNameScripts[stage][boss ? 1 : 0];
 }
 
-// Fills the gauge towards the boss's health, fades its name, and shows its
-// name and a star for each of its lives.
 static void M_ShowBossBar(void)
 {
     const float health = m_Gui.boss.health;
@@ -694,7 +641,6 @@ static void M_ShowBossBar(void)
     }
 }
 
-// Lets the name leave and empties the gauge and its marks.
 static void M_HideBoss(void)
 {
     if (m_Gui.boss.name != 0) {
@@ -707,9 +653,6 @@ static void M_HideBoss(void)
     }
 }
 
-// Shows the seconds left on the timer as they change. The digits change
-// color at 10 seconds and 5 seconds, with a sound each second, and back
-// when the seconds climb.
 static void M_RunTimer(void)
 {
     const int32_t seconds = m_Gui.boss.seconds;
@@ -735,8 +678,6 @@ static void M_RunTimer(void)
     m_Gui.boss.shown_seconds = seconds;
 }
 
-// Steps the marker under the boss. It blinks faster as the life above the
-// next interrupt falls, and fades while the player is under it.
 static void M_RunMarker(void)
 {
     GUI_BOSS_MARKER *const marker = &m_Gui.boss.marker;
@@ -764,7 +705,6 @@ static void M_RunMarker(void)
     Gui_StepMarker(interrupt, marker->x, alpha);
 }
 
-// Shows the bar of a boss outside a dialogue; a dialogue hides it.
 static void M_RunBossBar(void)
 {
     if (m_Gui.boss.present && m_Gui.msg.script == nullptr) {
@@ -774,7 +714,6 @@ static void M_RunBossBar(void)
     }
 }
 
-// Steps the timer of a boss outside a dialogue, and its marker.
 static void M_RunBoss(void)
 {
     if (!m_Gui.boss.present) {
@@ -792,13 +731,6 @@ static CHAIN_STATUS M_Update(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Spawns the captions of a stage start on the layer of the interface: the
-// frame around the play area once for the run (a next stage keeps it), the
-// stage logo but in a demo, the first stage's caption outside replays
-// before any continue (0x00413bc0), the difficulty caption at the top of
-// the play area but after a cleared stage, and the difficulty label. In
-// a demo the original spawns front.anm's script 113 in place of the logo,
-// the sign that gameplay shows.
 static void M_SpawnCaptions(void)
 {
     const bool cleared = g_Session->run.stage_cleared;
@@ -827,8 +759,6 @@ static void M_SpawnCaptions(void)
     Anm_Spawn(ANM_SPAWN_PRIMARY_BACK, GUI_SLOT, difficulty, M_LAYER);
 }
 
-// Loads the parts of the interface that the session's stage owns: its logo
-// ANM and its dialogue file.
 static RESULT M_LoadStage(void)
 {
     const char *const logo = Session_GetRoute()->logo_anm_path;

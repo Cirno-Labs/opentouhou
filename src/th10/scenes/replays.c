@@ -20,8 +20,6 @@
 #define M_DRAW_PRIORITY 3
 #define M_LAYER 15
 
-// title.anm's scripts: the frame of the title's menus, the replay menu and
-// the arrows beside the title menu; ascii.anm's script under the frame.
 #define M_FRAME_SCRIPT 94
 #define M_MENU_SCRIPT 101
 #define M_LEFT_SCRIPT 0x5a
@@ -71,10 +69,8 @@ typedef struct {
 
 static M_REPLAYS m_Replays;
 
-// Holds the slot launched last, where the cursor opens next time.
 static int32_t m_LastSlot;
 
-// Holds the label of each stage row, Stage 1 to Extra.
 static const STRING m_StageLabels[M_STAGE_ROWS] = {
     STRING_STAGE_1, STRING_STAGE_2, STRING_STAGE_3,          STRING_STAGE_4,
     STRING_STAGE_5, STRING_STAGE_6, STRING_DIFFICULTY_EXTRA,
@@ -102,7 +98,6 @@ static void M_Open(void)
     Menu_SetPhase(M_PHASE_OPEN);
 }
 
-// Returns to the title menu.
 static void M_Close(void)
 {
     Menu_Release(M_MENU_SCRIPT);
@@ -116,8 +111,6 @@ static void M_Close(void)
     Scene_Notify(SCENE_EVENT_DONE);
 }
 
-// Shows the stages of the replay at the cursor, the ones it lacks
-// skipped, with the cursor on the first one it holds.
 static void M_OpenStages(void)
 {
     m_Replays.picked = g_Menu->cursor.selection;
@@ -137,7 +130,6 @@ static void M_OpenStages(void)
     Menu_MoveCursorBy(1);
 }
 
-// Starts the picked replay from the picked stage.
 static void M_Launch(void)
 {
     const SAVED_REPLAY *const replay = Saves_GetSlot(m_Replays.picked);
@@ -246,7 +238,6 @@ static const char *M_StageName(const REPLAY_SUMMARY *const summary)
     return g_Strings[STRING_STAGE_SHORT_TEST + stage];
 }
 
-// Queues the row of the replay in slot at pos.
 static void M_AddReplayRow(const VEC3 pos, const int32_t slot)
 {
     const SAVED_REPLAY *const replay = Saves_GetSlot(slot);
@@ -279,8 +270,6 @@ static void M_DrawSlots(void)
     }
 }
 
-// Queues the picked replay's row, which slides from its place in the
-// list to the top, then the score at the end of each stage it holds.
 static void M_DrawStages(void)
 {
     const int32_t picked = m_Replays.picked;
@@ -310,9 +299,6 @@ static void M_DrawStages(void)
     }
 }
 
-// Queues the rows of the slots while the cursor moves over them, and the
-// stages of the picked replay while the cursor moves over those, the row
-// at the cursor in yellow.
 static void M_Draw(void)
 {
     if (g_Menu->screen != MENU_SCREEN_REPLAYS
@@ -330,10 +316,6 @@ static void M_Draw(void)
     Ascii_SetShadow(false);
 }
 
-// Sends the frame of ascii.anm its interrupt 1 when the scene ends for
-// the game, as the original's title does as it ends (0x0042CB60): the
-// frame's leaves fade out over the loading screen. A scene that returns
-// to the title has sent it already.
 static void M_End(const SCENE next)
 {
     if (next != SCENE_NONE) {

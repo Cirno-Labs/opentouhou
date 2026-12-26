@@ -2,13 +2,9 @@
 
 #include <string.h>
 
-// The calcs that faith drains by at least, once it drains.
 #define M_FAITH_DECAY_MIN 18
-// The drain while an enemy is open to the player's shots.
 #define M_FAITH_DECAY_SLOW 1
-// The drain that each stage starts with.
 #define M_FAITH_DECAY_START 9
-// The power that a game starting past stage 1 has: 4.00.
 #define M_LATE_START_POWER 80
 #define M_START_LIVES 2
 #define M_PRACTICE_LIVES 9
@@ -299,8 +295,6 @@ void Session_Extend(void)
 void Session_LoseLife(void)
 {
     m_Session.player.lives--;
-    // Multiplies the third by 10 and divides it again, wrapping as a 32-bit
-    // product.
     const int32_t third = (m_Session.faith.value - SESSION_FAITH_MIN) / -3;
     m_Session.faith.value += (int32_t)((uint32_t)third * 10u) / 10;
     if (m_Session.faith.value < SESSION_FAITH_MIN) {

@@ -13,8 +13,7 @@
 #define ANM_LAYER_COUNT 19
 #define ANM_LAYER_SECONDARY ANM_LAYER_COUNT
 
-// Picks a list and an end of it for Anm_Spawn. The secondary list is
-// updated and drawn apart from the primary one.
+// Picks a list and an end of it for Anm_Spawn.
 typedef enum {
     ANM_SPAWN_PRIMARY_BACK,
     ANM_SPAWN_PRIMARY_FRONT,

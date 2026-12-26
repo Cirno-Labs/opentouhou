@@ -13,8 +13,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-// The original has 0x80 sound buffers, of which the sound table fills the
-// first SOUND_EFFECT_COUNT.
 #define M_SLOT_COUNT 0x80
 
 static SOUND_EVENTS m_SoundEvents = {
@@ -38,8 +36,6 @@ const SOUND_EVENTS *const g_SoundEvents = &m_SoundEvents;
 #define M_VOLUME_FLOOR (-5000)
 #define M_PAN_SCALE (1000.0f / 192.0f)
 
-// Holds an entry of the sound table: its file in m_Files and its volume
-// in hundredths of a decibel.
 typedef struct {
     int32_t file;
     int16_t volume;
@@ -53,8 +49,6 @@ typedef struct {
     SOUND_BGM_LIST tracks;
     AUDIO_STREAM *music;
     bool music_starting;
-    // Holds the music's volume in hundredths of a decibel, before the
-    // scaling by g_Settings->bgm_volume, and the bgm_volume it applies.
     int32_t music_volume;
     int32_t bgm_volume;
     SOUND_FADE_CHANGE fading;
@@ -90,8 +84,6 @@ static const M_SOUND m_Sounds[SOUND_EFFECT_COUNT] = {
 
 static M_PLAYER m_Player;
 
-// Writes path into out with "wav" over the three bytes after its last
-// dot. A path without a dot, or one that does not fit, gives false.
 static bool M_WavePath(const char *const path, char *const out)
 {
     const size_t length = strlen(path);
@@ -220,8 +212,6 @@ static void M_FreeMusic(void)
     m_Player.music_starting = false;
 }
 
-// Scales volume, in hundredths of a decibel, by percent on a curve of the
-// given power: 1 - (1 - percent / 100) ^ power of the way up from -5000.
 static int32_t M_ScaleVolume(
     const int32_t volume, const int32_t percent, const int32_t power)
 {
@@ -237,8 +227,6 @@ static int32_t M_ScaleVolume(
     return X87_Ftol(scaled) + M_VOLUME_FLOOR;
 }
 
-// Converts a DirectSound pan to core/audio's: the channel that the pan
-// lowers keeps the gain of the pan's size.
 static float M_ConvertPan(const int32_t pan)
 {
     const int32_t loss = MIN(abs(pan), -M_VOLUME_MIN);

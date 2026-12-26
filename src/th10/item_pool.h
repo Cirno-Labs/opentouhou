@@ -20,8 +20,7 @@
 
 // Selects what collecting an item does. Each type plays script 374 plus
 // its number in bullet.anm, except the boss power items, which have
-// scripts of their own. Enemy scripts drop items by number, so the numbers
-// are fixed.
+// scripts of their own.
 typedef enum {
     ITEM_POWER = 1,
     ITEM_POINT = 2, // scores more the higher it is collected
@@ -75,8 +74,7 @@ typedef struct {
 
 extern const ITEM_POOL *const g_ItemPool;
 
-// Removes every item. The next cancel item takes the slot after the last
-// one still, as in the stage before.
+// Removes every item.
 void ItemPool_Reset(void);
 
 // Clears the pool, the next cancel slot included, and adds the update element
@@ -87,12 +85,7 @@ RESULT ItemPool_Register(void);
 void ItemPool_Remove(void);
 
 // Drops an item of type at pos, x kept within the play area, moving at
-// speed along angle, its VM colored color. At full power, power items drop
-// as ITEM_SMALL_FAITH and boss power items as ITEM_FULL_POWER_POINT. An
-// ITEM_CANCEL item takes the next cancel slot and waits there before it
-// launches, longer the more cancel items dropped since the last update;
-// it is lost when the slot is taken. Other types take the first free slot,
-// or are lost when none is free.
+// speed along angle, its VM colored color.
 void ItemPool_Spawn(
     VEC3 pos, ITEM_TYPE type, uint32_t color, float angle, float speed);
 
@@ -100,13 +93,8 @@ void ItemPool_Spawn(
 // top of the play area, the second, fourth and sixth big.
 void ItemPool_DropDeathItems(VEC3 pos);
 
-// Moves the items and collects those in the player's collect box. A
-// falling item flies to the player while it is above the collect line
-// (y 128) and can be hit, or while a bomb runs; one in its attract box
-// flies to it at a third of the speed. Filling the power turns the power items
-// into ITEM_SMALL_FAITH.
+// Moves the items and collects those in the player's collect box.
 void ItemPool_Update(void);
 
-// Records the items. One above the top of the play area shows as a marker
-// at its top.
+// Records the items.
 void ItemPool_Draw(void);

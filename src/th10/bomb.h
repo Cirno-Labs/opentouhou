@@ -12,11 +12,8 @@
 // sprite of bullet.anm rising from the player that damages the enemies and
 // cancels the bullets and lasers in its radius while its script runs.
 
-// Holds a character's bomb: its script of bullet.anm, how far it rises a
-// frame and the damage it deals to a boss outside its radius. th08's bombs
-// need code of their own per character; th10's differ only in this data.
-// The original's bombs draw nothing of their own: their sprites draw in
-// the layers of the ANM lists.
+// Holds a character's bomb: its script of bullet.anm, how far it rises per
+// frame and the damage it deals to a boss outside its radius.
 typedef struct {
     int32_t script;
     float rise;
@@ -64,10 +61,8 @@ void Bomb_Remove(void);
 // rank. Does nothing while a bomb runs.
 BOMB_RESULT Bomb_Start(VEC3 player_pos);
 
-// Runs the bomb for a frame: once its sprite is gone it stops; else it
-// rises at the character's speed, or at 0.5 in some of the last spell
-// cards, takes its radius from the sprite's y scale and cancels the
-// bullets and lasers within it, into items outside a spell card.
+// Runs the bomb for a frame: it rises, and cancels the bullets and lasers
+// within its radius, into items outside a spell card.
 BOMB_RESULT Bomb_Update(void);
 
 // Returns the damage the running bomb deals this frame to an enemy at

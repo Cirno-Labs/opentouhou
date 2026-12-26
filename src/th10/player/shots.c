@@ -27,14 +27,10 @@
 #define M_TARGET_REACH 224.0f
 #define M_FREE_FRAME 10
 #define M_MIN_OPTION_EASE 30
-// Counts the history entries between two trailing options.
 #define M_TRAIL_LENGTH 8
-// The interrupts that a held option's VM takes as it holds and lets go.
 #define M_HOLD_INTERRUPT 3
 #define M_RELEASE_INTERRUPT 6
 
-// Gives the first option row of each option count, into the shot type's
-// rows.
 static const int32_t m_FirstOptionRow[PLAYER_OPTION_COUNT + 1] = {
     0, 0, 1, 3, 6,
 };
@@ -64,7 +60,6 @@ static void M_Move(PLAYER_BULLET *const bullet)
     bullet->pos.z += bullet->velocity.z;
 }
 
-// Turns vm with the bullet when its script asks for it.
 static void M_TurnVm(ANM_VM *const vm, const float angle)
 {
     if (vm != nullptr && vm->flag_27) {
@@ -73,7 +68,6 @@ static void M_TurnVm(ANM_VM *const vm, const float angle)
     }
 }
 
-// Places the VM that id names and its children at pos in the play area.
 static void M_PlaceVm(const ANM_ID id, const VEC3 pos)
 {
     ANM_VM *const vm = Anm_Find(id);
@@ -155,8 +149,6 @@ static bool M_IsOutside(const VEC3 pos, const ANM_VM *const vm)
         || pos.y + margin_y <= 0.0f || pos.y - margin_y >= M_PLAY_AREA_HEIGHT;
 }
 
-// Ends a flying laser: its scripts fade out and its firing point may fire
-// again.
 static void M_EndLaser(PLAYER *const player, PLAYER_BULLET *const bullet)
 {
     Anm_Interrupt(bullet->vm, 1);
@@ -235,8 +227,6 @@ static void M_HitWithBullet(PLAYER *const player, PLAYER_BULLET *const bullet)
     bullet->speed *= 0.125f;
 }
 
-// Returns the damage of bullet to the box from min to max of an enemy at
-// pos, and runs what its hit does.
 static int32_t M_CalcBulletDamage(
     PLAYER *const player, PLAYER_BULLET *const bullet, const VEC3 pos,
     const VEC3 min, const VEC3 max)
@@ -358,7 +348,6 @@ void Player_PinLaserToOption(PLAYER *const player, PLAYER_BULLET *const bullet)
     bullet->pos.z = option.z;
 }
 
-// Restarts the full power glow of each of the four options.
 static void M_StartFullPowerGlow(PLAYER *const player)
 {
     const int32_t script = M_FULL_POWER_SCRIPT + g_Session->run.shot_type;
@@ -388,9 +377,6 @@ static PLAYER_POINT M_AddPoints(const PLAYER_POINT a, const PLAYER_POINT b)
     return (PLAYER_POINT) { a.x + b.x, a.y + b.y };
 }
 
-// Aims option at its offset for the focus, from the row of its count.
-// Reimu's options start there; Marisa B's start on the player, which a
-// laser pinned to the option follows until the next move.
 static void M_PlaceOption(
     PLAYER *const player, PLAYER_OPTION *const option, const int32_t row)
 {
@@ -404,9 +390,6 @@ static void M_PlaceOption(
     option->pos = on_player ? player->fixed_pos : option->target;
 }
 
-// Places option on the position history, for Player_TrailOption. While
-// focused, it keeps the offset it trails at, and a new option takes the
-// focused row's (the first) or the one of the option before it.
 static void M_PlaceTrailOption(
     PLAYER *const player, PLAYER_OPTION *const option, const int32_t row)
 {
@@ -426,8 +409,6 @@ static void M_PlaceTrailOption(
     option->pos = player->history[first];
 }
 
-// Places option at its unfocused offset, for Player_HoldOptionOnFocus. An
-// option that is out while focused keeps its place.
 static void M_PlaceHeldOption(
     PLAYER *const player, PLAYER_OPTION *const option, const int32_t row)
 {

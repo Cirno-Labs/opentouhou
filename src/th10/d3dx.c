@@ -4,9 +4,6 @@
 
 #include <stdint.h>
 
-// Returns a * b as d3dx9_31's SSE D3DXMatrixMultiply does: rows 0 and 3
-// add the first two products and the last two, then the two sums; rows 1
-// and 2 sum the four products from the first on.
 static MAT4 M_MatrixMultiply(const MAT4 *const a, const MAT4 *const b)
 {
     MAT4 result;

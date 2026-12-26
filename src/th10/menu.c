@@ -20,8 +20,6 @@ static bool M_IsDisabled(const MENU_CURSOR *const cursor, const int32_t entry)
     return false;
 }
 
-// Moves the cursor one entry back while a button of back repeats and one
-// forward while a button of forward repeats, and returns whether it moved.
 static bool M_MoveByButtons(const uint16_t back, const uint16_t forward)
 {
     MENU_CURSOR *const cursor = &m_Menu.cursor;

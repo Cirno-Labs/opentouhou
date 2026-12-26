@@ -50,13 +50,10 @@
 #define M_TITLE_GRID_Y 360.0f
 #define M_TITLE_ENTRY_NAME_X 84.0f
 #define M_TITLE_ENTRY_DIM COLOR_ARGB(0xff, 0x40, 0x40, 0x40)
-// Name the glyphs of the font that show space, back and end.
 #define M_SPACE_GLYPH 0x81
 #define M_BACK_GLYPH 0x7f
 #define M_END_GLYPH 0x80
 
-// Holds the name of each stage of a score, as 0x0047471c holds them: the
-// Extra shares its name with the difficulty.
 static const STRING m_StageNames[] = {
     STRING_STAGE_TEST,        STRING_STAGE_1,          STRING_STAGE_2,
     STRING_STAGE_3,           STRING_STAGE_4,          STRING_STAGE_5,
@@ -71,8 +68,6 @@ static const char *M_GetStageName(const int32_t stage)
     return g_Strings[m_StageNames[index]];
 }
 
-// Queues the rows of list, each shaded by its place, or with highlight
-// white and the others dark when it names a row.
 static void M_DrawRows(const HIGH_SCORE *const list, const int32_t highlight)
 {
     VEC3 pos = { M_ROW_X, M_ROW_Y, 0.0f };
@@ -137,8 +132,6 @@ void Scores_Draw(void)
     Ascii_SetShadow(false);
 }
 
-// Queues the name with the cursor after it at pos, and the grid from
-// grid_pos.
 static void M_DrawName(const VEC3 pos, const VEC3 grid_pos)
 {
     const SCORES_BOARD *const board = g_ScoresBoard;
@@ -171,10 +164,6 @@ static void M_DrawName(const VEC3 pos, const VEC3 grid_pos)
     }
 }
 
-// Queues the name entry over the title, as the original's (0x00433230):
-// the rows of the run's list in the player data screen's form, the run's
-// white and the others dark, then the name and the grid. Like the
-// original, it shows nothing while the screen opens or leaves.
 static void M_DrawTitleEntry(void)
 {
     const SCORES_BOARD *const board = g_ScoresBoard;
@@ -201,8 +190,6 @@ void Scores_DrawEntry(void)
         M_DrawTitleEntry();
         return;
     }
-    // Over the game, as the original's result rows (0x00422660), which
-    // draw all their text in shadow.
     const HIGH_SCORE *const list = board->run_list;
     Ascii_SetInPlayArea(true);
     Ascii_SetShadow(true);
@@ -289,9 +276,6 @@ static void M_DrawSlots(void)
     }
 }
 
-// Queues the name and the grid, and the row of the run that the replay
-// holds, in the slot's place, which slides to the play area's middle by
-// whole calcs of the save's own count, as the original's (0x00422660).
 static void M_DrawSaveName(void)
 {
     const SCORES_BOARD *const board = g_ScoresBoard;
@@ -313,7 +297,6 @@ static void M_DrawSaveName(void)
         M_GetShortStageName(g_Session->run.stage));
 }
 
-// Queues the slots as the title's replay menu shows them.
 static void M_DrawTitleSlots(void)
 {
     const SCORES_BOARD *const board = g_ScoresBoard;
@@ -340,9 +323,6 @@ static void M_DrawTitleSlots(void)
     }
 }
 
-// Queues the row of the cleared run in the slot's place, which slides to
-// the middle of the screen by the phase's timer, which the title already
-// stepped in this calc, then, once there, the name and the grid.
 static void M_DrawTitleName(void)
 {
     const SCORES_BOARD *const board = g_ScoresBoard;
@@ -372,8 +352,6 @@ static void M_DrawTitleName(void)
     M_DrawName((VEC3) { M_TITLE_NAME_X, M_TITLE_NAME_Y, 0.0f }, grid_pos);
 }
 
-// Queues the replay save over the title by the title's phase, as the
-// original's (0x00433b30): nothing while it waits or leaves.
 static void M_DrawTitleSave(void)
 {
     const int32_t phase = g_Menu->phase;
@@ -386,9 +364,6 @@ static void M_DrawTitleSave(void)
     }
 }
 
-// Queues the replay save over the game over by its step, in shadow, as
-// the original's result rows (0x00422660); it leaves at once, with no
-// step of its own.
 static void M_DrawGameOverSave(void)
 {
     const SCORES_BOARD *const board = g_ScoresBoard;

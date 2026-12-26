@@ -29,8 +29,6 @@ static bool M_InPool(const ANM_VM *const vm)
     return vm >= &m_State->pool[0] && vm < &m_State->pool[ANM_POOL_SIZE];
 }
 
-// Takes the next free VM of the pool, or a new one from the heap when the
-// next two are in use.
 static ANM_VM *M_Allocate(void)
 {
     int32_t slot = m_State->next_free;
@@ -88,8 +86,6 @@ static void M_Register(ANM_VM *const vm, const ANM_SPAWN spawn)
     vm->id = M_NextId();
 }
 
-// Starts script of the file in slot on a new VM at pos, drawing from the
-// game's generator when game_random is set. Returns its id.
 static ANM_ID M_Spawn(
     const ANM_SPAWN spawn, const int32_t slot, const int32_t script,
     const int32_t layer, const VEC3 pos, const bool game_random)
@@ -97,8 +93,7 @@ static ANM_ID M_Spawn(
     ANM_VM *const vm = M_Allocate();
     vm->layer = layer;
     vm->game_random = game_random;
-    // The original places a spawned VM by its offset, as every later move
-    // of it from outside its script does.
+    // The original places a spawned VM by its offset.
     vm->pos = (VEC3) {};
     vm->origin = (VEC3) {};
     vm->script_index = (int16_t)script;
@@ -121,7 +116,6 @@ ANM_ID Anm_SpawnAt(
     const ANM_SPAWN spawn, const int32_t slot, const int32_t script,
     const int32_t layer, const VEC3 pos)
 {
-    // The original loads these through a reset that clears the effect flag.
     return M_Spawn(spawn, slot, script, layer, pos, true);
 }
 
@@ -187,8 +181,6 @@ void Anm_Remove(ANM_ID *const id)
     }
 }
 
-// Sends interrupt to the VM that id names and its children, as
-// Anm_Interrupt, stepping each when step is set.
 static void M_Interrupt(
     const ANM_ID id, const int16_t interrupt, const bool step)
 {
@@ -283,8 +275,6 @@ static void M_RemoveVm(ANM_VM *const vm)
     Mem_Free(vm);
 }
 
-// Lists vm last in its layer when the layer lies from first to last, or
-// in first when the list has the one layer.
 static void M_ListInLayer(
     ANM_VM *const vm, ANM_VM **const tails, const int32_t first,
     const int32_t last)
@@ -302,9 +292,6 @@ static void M_ListInLayer(
     tails[layer] = vm;
 }
 
-// Steps the list from head and lists its VMs in layers from first to last,
-// each in the layer that its step leaves it in, so that a layer
-// instruction moves the VM in the frame that runs it.
 static void M_UpdateList(
     ANM_VM *const head, const int32_t first, const int32_t last)
 {
