@@ -29,7 +29,6 @@ static int32_t m_Next;
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
 
-// Returns v / f as D3DX does: multiplied by the reciprocal of f.
 static VEC3 M_Div(const VEC3 v, const float f)
 {
     return Vec3_Scale(v, 1.0f / f);
@@ -52,8 +51,6 @@ static bool M_Move(EFFECT *const effect)
     return true;
 }
 
-// Picks a random drift on the first frame that slows to a stop over 19
-// frames, as particles do.
 static bool M_Drift(EFFECT *const effect)
 {
     if (M_IsFirstFrame(effect)) {
@@ -65,8 +62,6 @@ static bool M_Drift(EFFECT *const effect)
     return M_Move(effect);
 }
 
-// Picks a faster random drift on the first frame that slows to a stop
-// over 20 frames, as bomb sparks do.
 static bool M_DriftFast(EFFECT *const effect)
 {
     if (M_IsFirstFrame(effect)) {
@@ -78,8 +73,6 @@ static bool M_DriftFast(EFFECT *const effect)
     return M_Move(effect);
 }
 
-// Circles origin at radius about axis, at angle, flattened in z. Once
-// fade_out is set, fades out and grows over 16 frames, then ends.
 static bool M_Orbit(EFFECT *const effect)
 {
     VEC3 n = Vec3_Normalize(effect->axis);
@@ -87,8 +80,6 @@ static bool M_Orbit(EFFECT *const effect)
     const float c = X87_Cos(effect->angle);
     effect->rotation = (VEC4) { n.x * s, n.y * s, n.z * s, c };
     const MAT4 m = Mat4_RotationQuaternion(effect->rotation);
-    // The cross product of n and (0, 0, 1), written out as the original
-    // does.
     VEC3 v = {
         n.y * 1.0f - n.z * 0.0f,
         n.z * 0.0f - n.x * 1.0f,
@@ -115,8 +106,6 @@ static bool M_Orbit(EFFECT *const effect)
     return true;
 }
 
-// Picks a random direction on the first frame, then comes in along it
-// from 256 pixels away to where it started over frames frames.
 static bool M_Converge(EFFECT *const effect, const float frames)
 {
     if (M_IsFirstFrame(effect)) {

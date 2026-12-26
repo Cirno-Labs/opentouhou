@@ -16,13 +16,11 @@
 static BOMB m_Bomb;
 const BOMB *const g_Bomb = &m_Bomb;
 
-// Holds the bombs of each character, by shot type.
 static const BOMB_STRATEGY *const m_Bombs[CHARACTER_COUNT] = {
     g_BombReimu,
     g_BombMarisa,
 };
 
-// Returns the bomb of the run's character and shot type.
 static const BOMB_STRATEGY *M_Strategy(void)
 {
     const int32_t character = g_Session->run.character;

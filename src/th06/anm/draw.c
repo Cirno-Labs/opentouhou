@@ -27,8 +27,6 @@ static bool M_Visible(const ANM_VM *const vm)
         && Anm_GetTexture(vm->sprite_data->slot) != nullptr;
 }
 
-// Draws vertices, given in strip order (top left, top right, bottom left,
-// bottom right), as a sprite when motion is not nullptr.
 static void M_Record(
     const ANM_VM *const vm, const ANM_DRAW *const context,
     const VEC3 positions[4], const MAT4 *const world,
@@ -52,7 +50,6 @@ static void M_Record(
         .depth_test = context->depth_test,
         .depth_write = context->depth_write && !vm->z_write_off,
         .alpha_ref = ANM_ALPHA_REF,
-        // The original colors its sprites with D3DTA_TFACTOR.
         .factor_color = true,
         .repeat = true,
         .filter = GFX_FILTER_LINEAR,
@@ -72,8 +69,6 @@ static void M_Record(
     Gfx_DrawObject(&state, texture, vertices, &object);
 }
 
-// Returns draw taking positions as the original's pre-transformed
-// vertices, which it gives in screen pixels with centers at integers.
 static ANM_DRAW M_Pretransformed(const ANM_DRAW *const draw)
 {
     ANM_DRAW screen = *draw;
@@ -158,7 +153,6 @@ static void M_World(
         world.m[3][1] -= rounded ? half : fabsf(half);
     }
     world.m[3][2] = vm->pos.z;
-    // The original draws this quad through D3DTS_WORLD.
     const VEC3 positions[4] = {
         { -128.0f, -128.0f, 0.0f },
         { 128.0f, -128.0f, 0.0f },

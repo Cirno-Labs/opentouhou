@@ -19,12 +19,7 @@
 #define BULLET_TYPE_COUNT 10
 #define BULLET_SPAWN_SPRITE_COUNT 3
 
-// Selects how BulletPool_FirePattern aims the bullets of a pattern. Enemy
-// scripts select a mode by number (opcodes 67 to 75), so the numbers are
-// fixed. A fan spreads its columns by angle2 around angle1. A ring spaces
-// its columns evenly around a circle from angle1 and turns each row by
-// angle2. Each row is slower than the row before it, from speed1 towards
-// speed2.
+// Selects how BulletPool_FirePattern aims the bullets of a pattern.
 typedef enum {
     BULLET_AIM_FAN_AT_PLAYER = 0, // also aims a laser at the player
     BULLET_AIM_FAN = 1,
@@ -37,15 +32,9 @@ typedef enum {
     BULLET_AIM_RANDOM = 8, // a random angle and speed, as in 6 and 7
 } BULLET_AIM;
 
-// Selects the extra behaviors of a bullet or laser, one bit each. A
-// bullet runs at most one of START_FAST, ACCELERATE and CURVE, tested in
-// that order. It runs at most one of the turns and bounces, tested in the
-// order TURN, TURN_TO, TURN_AT_PLAYER, BOUNCE, BOUNCE_NO_BOTTOM. The
-// ex_floats and ex_ints of the shooter hold their values.
+// Selects the extra behaviors of a bullet or laser, one bit each.
 typedef enum {
-    // Starts 5 faster and slows to its speed over 16 frames. A laser with
-    // this flag fades in over its start instead of widening, and fades in
-    // again over the same frames as it ends instead of narrowing.
+    // Starts 5 faster and slows to its speed over 16 frames.
     BULLET_FLAG_START_FAST = 0x1,
     // Plays spawn sprite 1, 2 or 3 first, at 1/2, 1/2.5 or 1/3 of the
     // velocity.
@@ -111,8 +100,7 @@ typedef struct {
         int32_t frames;
     } change;
 
-    // Holds the values of the turn and bounce flags. A bounce uses only
-    // speed, count and max.
+    // Holds the values of the turn and bounce flags.
     struct {
         float angle;
         float speed;
@@ -131,9 +119,7 @@ typedef struct {
     bool grazed; // once set, the bullet is tested only for hits
 } BULLET;
 
-// Holds what a pattern fires: rows rows of columns bullets each. Aim
-// gives angle1, angle2, speed1 and speed2 their meaning (see BULLET_AIM).
-// A pattern made on the fly starts zeroed.
+// Holds what a pattern fires: rows rows of columns bullets each.
 typedef struct {
     int16_t type;
     int16_t color;
@@ -142,11 +128,7 @@ typedef struct {
     float angle2;
     float speed1;
     float speed2;
-    // Hold the values of the flags (see BULLET_FLAG). For a laser,
-    // ex_floats hold the start offset, the end offset, the maximum length
-    // and the width; ex_ints hold the frames of the start, of the firing
-    // and of the end, and the frame of the start at which it starts to
-    // hit.
+    // Hold the values of the flags (see BULLET_FLAG).
     float ex_floats[4];
     int32_t ex_ints[4];
     uint32_t laser_end_hit_frames;
@@ -164,8 +146,6 @@ typedef enum {
 } LASER_STATE;
 
 // Holds a beam from pos along angle, between start_offset and end_offset.
-// Each frame the end moves out by speed. Once the beam is max_length
-// long, the start follows.
 typedef struct {
     ANM_VM beam; // only drawing reads it
     ANM_VM origin; // the glow at the start; only drawing reads it
@@ -179,8 +159,7 @@ typedef struct {
     int32_t start_frames;
     int32_t hit_start_frame; // the frame of LASER_STARTING that starts to hit
     int32_t duration_frames; // the length of LASER_FIRING
-    // Holds the length of LASER_ENDING. With 0, the laser ends after it
-    // fires.
+    // Holds the length of LASER_ENDING.
     int32_t end_frames;
     int32_t end_hit_frames; // how long the ending beam still hits
     bool active;
@@ -196,8 +175,7 @@ typedef struct {
 } BULLET_POOL;
 
 // Holds the items that a call leaves, in the order the bullets cleared,
-// for ItemPool_SpawnDrops. The drops stay valid until the next call into the
-// bullets.
+// for ItemPool_SpawnDrops.
 typedef struct [[nodiscard]] {
     const ITEM_DROP *drops;
     int32_t count;
@@ -205,17 +183,12 @@ typedef struct [[nodiscard]] {
 
 extern const BULLET_POOL *const g_BulletPool;
 
-// Adds the update element (priority 11), which runs calc, and the draw
-// element (priority 9), which runs draw, and resets g_BulletPool. calc runs
-// the items, the bullet clears they ask for and BulletPool_Update; draw runs
-// BulletPool_DrawLasers, the items and BulletPool_DrawBullets. Adding loads the
-// bullet sprites, except in a next stage, which keeps them. It then sets
-// the bullet types up from the sprites.
+// Adds the update element (priority 11) and the draw element (priority
+// 9), which run calc and draw, and resets g_BulletPool.
 RESULT BulletPool_Register(
     CHAIN_STATUS (*calc)(void *arg), CHAIN_STATUS (*draw)(void *arg));
 
-// Removes both elements. Releases the bullet sprites, except in
-// a next stage.
+// Removes both elements.
 void BulletPool_Remove(void);
 
 // Moves the bullets and lasers and tests them against the player. Returns
@@ -240,16 +213,12 @@ LASER *BulletPool_SpawnLaser(const BULLET_SHOOTER *shooter);
 void BulletPool_ClearAll(void);
 
 // Turns every bullet that is not fading into a star item (ITEM_STAR).
-// Ends every laser, and drops a star item every 32 pixels along each
-// laser that was not ending yet. Returns the star items.
+// Returns the star items.
 BULLET_DROPS BulletPool_ClearAllToItems(void);
 
-// Makes every bullet fade out and every laser end, and scores each
-// bullet, fading ones too: 2000 for the first, then 10 more for each next
-// one, capped at max_bonus from the second one on.
-// Adds the total to the score and shows it with Gui_ShowBonusPopup. With
-// to_items, also drops the star items of BulletPool_ClearAllToItems, plus one
-// at the position of each laser. Returns the star items.
+// Makes every bullet fade out and every laser end, and adds a bonus for
+// the bullets to the score, capped by max_bonus. With to_items, also
+// drops star items, and returns them.
 BULLET_DROPS BulletPool_ClearAllWithBonus(int32_t max_bonus, bool to_items);
 
 // Returns whether the flying sprite of bullet is 30 pixels high or more.
@@ -273,7 +242,5 @@ void BulletPool_SwirlStopped(VEC3 center, float base);
 void BulletPool_ScatterStopped(void);
 
 // Around every large bullet, starts the small stopped bullets within 64
-// accelerating away from center, bent towards the direction of the large
-// one, and moves them to the next color. Returns the count of large
-// bullets.
+// moving away from center. Returns the count of large bullets.
 int32_t BulletPool_BurstAroundLarge(VEC3 center);

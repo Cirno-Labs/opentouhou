@@ -14,9 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
-// The cell height that text opens at, before each row sets its own.
 #define M_FONT_HEIGHT 30.0f
-// The bits of each color channel of the surface's A1R5G5B5.
 #define M_SURFACE_BITS 5
 
 static FONT *m_Font;
@@ -44,7 +42,6 @@ static uint8_t M_Expand5(const int32_t value)
     return (uint8_t)((value << 3) | (value >> 2));
 }
 
-// Shades a span in memory order, including the RGB of transparent pixels.
 static void M_Shade(IMAGE *const surface, const int32_t count)
 {
     for (int32_t i = 0; i < surface->width * surface->height; i++) {
@@ -70,7 +67,6 @@ static void M_Shade(IMAGE *const surface, const int32_t count)
     }
 }
 
-// Measures text as a row of font_height draws it, at the doubled size.
 static RESULT M_MeasureRow(
     const char *const text, const int32_t font_height, int32_t *const width)
 {

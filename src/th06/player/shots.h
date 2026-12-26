@@ -20,8 +20,7 @@ typedef enum {
     // Steers to homing_target for its first 40 frames, or speeds up to
     // 10 when there is none.
     PLAYER_BULLET_HOMING = 1,
-    // Accelerates upwards. It keeps hitting after its first hit, with a
-    // quarter of the damage and a larger size each time.
+    // Accelerates upwards.
     PLAYER_BULLET_RISING = 2,
     // Stays on its option and reaches to the top of the play area, while
     // its entry of laser_timers runs.
@@ -66,10 +65,7 @@ void Player_UpdateShots(PLAYER *player);
 void Player_DrawShots(PLAYER *player, PLAYER_BULLET_STATE state);
 
 // Returns the damage that the shots of player and the bomb deal this
-// frame to the box of size centered on pos, an enemy. Each shot that
-// touches the box deals its damage, or a third of it (at least 1) during
-// a bomb. A straight or homing shot then stops; a rising shot keeps
-// going, weaker.
-// Sets *hit_by_bomb to whether a box of a running bomb touched it.
+// frame to the box of size centered on pos, an enemy. Sets *hit_by_bomb
+// when a running bomb touched it.
 int32_t Player_CalcShotDamage(
     PLAYER *player, VEC3 pos, VEC3 size, bool *hit_by_bomb);

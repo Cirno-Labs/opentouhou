@@ -12,7 +12,6 @@
 
 #include <string.h>
 
-// Tells where an operand points.
 typedef enum {
     M_OPERAND_INT = 0, // a variable that holds an int
     M_OPERAND_FLOAT = 1, // a variable that holds a float
@@ -20,9 +19,6 @@ typedef enum {
     M_OPERAND_VALUE = 3, // the operand itself
 } M_OPERAND;
 
-// Hold the values that operands -10013, -10014, -10018 to -10021, -10023
-// and -10025 point at. An increment of -10013 or -10014 goes on to the
-// session.
 static int32_t m_Difficulty;
 static int32_t m_Rank;
 static VEC3 m_PlayerPos;
@@ -54,8 +50,6 @@ static void M_StoreFloat(void *const ref, const float value)
     memcpy(ref, &value, sizeof(value));
 }
 
-// Returns where operand points: one of the variables -10001 to -10025, or
-// operand itself. Sets *type, when type is not nullptr.
 static void *M_Resolve(
     ENEMY *const enemy, void *const operand, M_OPERAND *const type)
 {
@@ -147,8 +141,6 @@ static void *M_Resolve(
     return ref;
 }
 
-// Resolves a float operand: its value truncated to an int names the
-// variable. A float operand that names an int variable reads its bits.
 static void *M_ResolveFloat(
     ENEMY *const enemy, void *const operand, M_OPERAND *const type)
 {
@@ -218,8 +210,6 @@ void EnemyEcl_StoreVar(ENEMY *const enemy, int32_t dst, void *const src)
     }
 }
 
-// Sets variable word 0 to word 1 op word 2, as ints or as floats by the
-// type of word 0.
 ECL_STEP EnemyEcl_Arith(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -378,8 +368,6 @@ ECL_STEP EnemyEcl_GetZ(
     return ECL_STEP_NEXT;
 }
 
-// Writes the int bits of the operand whatever it names: a float, a
-// read-only value, or the argument of the instruction itself.
 ECL_STEP EnemyEcl_Increment(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {

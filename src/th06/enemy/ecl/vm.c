@@ -13,8 +13,6 @@
 
 #define M_MAX_DEPTH 7
 
-// Runs instr, the instruction at *pc of enemy. Sets *pc to the target of
-// a jump.
 typedef ECL_STEP (*M_HANDLER)(ENEMY *enemy, ECL_INSTR *instr, int32_t *pc);
 
 static void M_SinCosScale(VEC3 *const v, const float angle, const float radius)
@@ -22,17 +20,12 @@ static void M_SinCosScale(VEC3 *const v, const float angle, const float radius)
     X87_SinCosScale(angle, radius, &v->x, &v->y);
 }
 
-// Returns the slot of the call stack at depth. A depth of -1 is the
-// running state itself, as the stack follows it in memory in the
-// original; a return at depth 0 reaches it.
 static ECL_STATE *M_StackSlot(ENEMY *const enemy, const int32_t depth)
 {
     ASSERT(depth >= -1 && depth < ENEMY_STACK_DEPTH);
     return depth < 0 ? &enemy->script.state : &enemy->script.stack[depth];
 }
 
-// Runs pattern function func with arg, or with nullptr as the frame
-// function.
 static void M_RunPattern(
     ENEMY *const enemy, const ECL_FUNC func, const int32_t *const arg)
 {
@@ -42,10 +35,6 @@ static void M_RunPattern(
     g_EnemyEclPatterns[func].run(enemy, arg);
 }
 
-// Saves the state at next, when the enemy keeps a call stack, and starts
-// sub. A call counts its depth only with a call stack; an interrupt
-// counts it in every case. Neither counts past M_MAX_DEPTH, so a deeper
-// one overwrites the last slot.
 static void M_Call(
     ENEMY *const enemy, const int32_t next, const int16_t sub,
     const bool is_interrupt)
@@ -62,9 +51,6 @@ static void M_Call(
     }
 }
 
-// Starts the pending interrupt. The state saved for the return resumes
-// after the instruction at pc, so a pending interrupt skips the
-// instruction that was due next.
 static void M_Interrupt(ENEMY *const enemy, const int32_t pc)
 {
     const int32_t index = enemy->script.pending_interrupt;
@@ -96,7 +82,6 @@ static bool M_Compare(const ECL_OP op, const int32_t compare)
     }
 }
 
-// Returns -1, 0 or 1 as x is less than, equal to or greater than y.
 static int32_t M_OrderInts(const int32_t x, const int32_t y)
 {
     return x == y ? 0 : (x < y ? -1 : 1);
@@ -189,7 +174,6 @@ ECL_STEP EnemyEcl_Nop(
     return ECL_STEP_NEXT;
 }
 
-// Jumps to the target of instr at the time in word 0.
 ECL_STEP EnemyEcl_Jump(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -271,8 +255,6 @@ ECL_STEP EnemyEcl_CallIf(
     return EnemyEcl_CallSub(enemy, instr, pc);
 }
 
-// Pops the stack also without a call stack, which then restores what
-// an earlier call saved.
 ECL_STEP EnemyEcl_Return(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {

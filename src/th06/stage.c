@@ -105,8 +105,6 @@ static RESULT M_ReadObject(
     return OK;
 }
 
-// Checks that the script stops on its last instruction and that every
-// keyframe has a keyframe after it, which the camera moves towards.
 static RESULT M_CheckScript(void)
 {
     const STAGE_INSTR *const script = m_Stage.data.script;
@@ -194,7 +192,6 @@ static RESULT M_Parse(READER *const reader)
     return M_CheckScript();
 }
 
-// Starts a VM for each quad, at its script, and points the quad at it.
 static void M_StartSprites(void)
 {
     m_Stage.data.sprites =
@@ -290,9 +287,6 @@ static void M_PushFog(void)
     Playfield_SetFog(M_GetFog(1000.0f, 2000.0f));
 }
 
-// Runs the script instructions due at the current frame. Returns the one
-// it stopped at, or the next keyframe after one it passed, as the
-// original does: the camera and the clock look at that one.
 static const STAGE_INSTR *M_RunScript(void)
 {
     while (true) {
@@ -542,8 +536,6 @@ static void M_DrawLayer(const int32_t layer)
                 vm->scale_x = (right.x - origin.x) / width;
                 vm->scale_y = vm->scale_x;
                 vm->pos = origin;
-                // DXVK maps a pre-transformed depth through the viewport's
-                // depth range too, which puts these behind the floor.
                 ANM_DRAW screen = Playfield_GetScreenDraw();
                 screen.interpolate = true;
                 screen.part = draw.part;

@@ -31,10 +31,7 @@ typedef struct {
     int32_t frames;
 } M_SELECT;
 
-// Runs one menu of the select. Unlike th07's, it has no begin or end hook:
-// the original opens each menu from the one it leaves.
 typedef struct {
-    // Moves the cursor and takes the choice each frame.
     CHAIN_STATUS (*update)(M_SELECT *select);
 } M_MENU_STRATEGY;
 
@@ -45,8 +42,6 @@ static int32_t M_Shot(void)
     return g_Session->run.character * 2 + g_Session->run.shot_type;
 }
 
-// Returns the number of practice stages: the stages cleared, at most six,
-// and five on Easy, which ends at the fifth.
 static int32_t M_PracticeStages(void)
 {
     const int32_t cleared =
@@ -180,8 +175,6 @@ static CHAIN_STATUS M_CharacterUpdate(M_SELECT *const select)
     if (select->frames < 30) {
         return CHAIN_CONTINUE;
     }
-    // Left moves the cursor forward and right moves it back. A locked
-    // character on the left skips the check of right in that calc.
     bool skip_right = false;
     if (Buttons_IsRepeated(BUTTONS_MASK_left)) {
         select->cursor = (select->cursor + 1) % 2;
@@ -230,8 +223,6 @@ static CHAIN_STATUS M_CharacterUpdate(M_SELECT *const select)
     return CHAIN_CONTINUE;
 }
 
-// Starts a game from the selects and leaves the title. The Extra stage and
-// practice always start with two lives and three bombs.
 static CHAIN_STATUS M_StartGame(void)
 {
     Session_SetLives((int8_t)g_Settings->lives);
@@ -395,9 +386,6 @@ static void M_Draw(void)
     M_DrawPracticeScores(&m_Select);
 }
 
-// Loads the selects over the title screen and opens the difficulty
-// select, or after a failed load pops itself and the title, which quits,
-// as the original does.
 static RESULT M_Begin(const SCENE from)
 {
     const RESULT result = M_LoadSelectResources();

@@ -27,7 +27,6 @@
 
 #define M_CALC_PRIORITY 4
 
-// Holds what a run keeps from stage to stage.
 static struct {
     int32_t demo_frames;
     int32_t demo_fade_frame; // the calc on which the demo fades out
@@ -42,8 +41,6 @@ static void M_NewGame(void)
     Session_ResetRank();
 }
 
-// Runs the player in its slot of the update chain, and applies what it
-// asks of the bullets and items between its two steps.
 static CHAIN_STATUS M_CalcPlayer(void *const arg)
 {
     const PLAYER_RESULT result = Player_UpdateState();
@@ -60,8 +57,6 @@ static CHAIN_STATUS M_CalcPlayer(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Runs the items and the bullets in the bullets' slot of the update
-// chain, clearing the bullets whenever the items ask for it.
 static CHAIN_STATUS M_CalcBullets(void *const arg)
 {
     if (GameTime_IsFrozen()) {
@@ -76,7 +71,6 @@ static CHAIN_STATUS M_CalcBullets(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Draws the items between the lasers and the bullets.
 static CHAIN_STATUS M_DrawBullets(void *const arg)
 {
     BulletPool_DrawLasers();
@@ -85,9 +79,6 @@ static CHAIN_STATUS M_DrawBullets(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Goes on from a stage whose dialogue ended: shows the whole score, then
-// enters the score in practice and after Extra, plays the next stage, or
-// ends the replay or the game.
 static void M_LeaveStage(void)
 {
     Session_ShowScore();
@@ -108,8 +99,6 @@ static void M_LeaveStage(void)
     }
 }
 
-// Runs the interface in its slot of the update chain, and opens the stage
-// clear bonus and ends the stage as the dialogue asks.
 static CHAIN_STATUS M_CalcGui(void *const arg)
 {
     const GUI_RESULT result = Gui_Update();
@@ -122,8 +111,6 @@ static CHAIN_STATUS M_CalcGui(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Starts the stage: a new game unless the stage before was cleared, the
-// replay to play or the one to record, and the stage's modules.
 static RESULT M_StartStage(void)
 {
     if (!g_Session->run.stage_cleared) {
@@ -168,7 +155,6 @@ static RESULT M_StartStage(void)
     return OK;
 }
 
-// Ends the stage: removes its modules and ends the replay stage.
 static void M_EndStage(void)
 {
     if (!g_Session->run.in_demo) {
@@ -217,8 +203,6 @@ static CHAIN_STATUS M_Update(void)
     return CHAIN_CONTINUE;
 }
 
-// Writes the session and the replay or demo up for the run that start
-// describes.
 static void M_Start(const SCENE_EVENT_START_ARGS *const start)
 {
     Session_SetReplay(start->kind != SCENE_EVENT_START_GAME);

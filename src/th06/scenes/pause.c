@@ -13,8 +13,6 @@
 #define M_HIGHLIGHT COLOR_ARGB(0xff, 0xff, 0x80, 0x80)
 #define M_DIM COLOR_ARGB(0x80, 0x80, 0x80, 0x80)
 
-// The pause menu shows a title, resume and quit, then a question, yes and
-// no.
 #define M_PAUSE_SPRITE_COUNT 6
 #define M_PAUSE_MAIN_COUNT 3
 #define M_PAUSE_RESUME_SPRITE 1
@@ -71,7 +69,6 @@ static void M_Hide(ANM_VM *const sprites, const int32_t count)
     }
 }
 
-// Highlights sprites[first] or sprites[first + 1], and dims the other.
 static void M_Highlight(
     ANM_VM *const sprites, const int32_t first, const bool on_first)
 {

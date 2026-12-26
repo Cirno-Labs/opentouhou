@@ -17,8 +17,6 @@
 #define M_BEAM_FIRST_SCRIPT 0x408
 #define M_BEAM_SPEED_SCALE 0.3f
 
-// Sends eight stars out from the player. Their boxes act two frames in
-// three.
 static void M_MarisaA(BOMB *const bomb)
 {
     if (Bomb_EndIfOver(bomb)) {
@@ -63,8 +61,6 @@ static void M_MarisaA(BOMB *const bomb)
     Bomb_FinishFrame(bomb);
 }
 
-// Fires a beam from the player to the top of the play area, and slows
-// the player while it runs. Its box acts three frames in four.
 static void M_MarisaB(BOMB *const bomb)
 {
     if (Bomb_EndIfOver(bomb)) {

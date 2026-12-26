@@ -34,7 +34,6 @@
 #define M_REPLAY_DIR "replay"
 #define M_PENDING_COUNT 2
 
-// Walks the chunks of a score file as the original's loaders do.
 typedef struct {
     const SCORE_FILE *file;
     int32_t position;
@@ -56,7 +55,6 @@ typedef struct {
     SAVED_REPLAY user[SAVED_REPLAY_USER_COUNT];
     M_PENDING pending[M_PENDING_COUNT];
     SAVES_CLOCK clock;
-    // Counts the scans of the replay directory.
     int32_t scan;
     bool scan_requested;
 } M_SAVES;
@@ -94,8 +92,6 @@ static M_CHUNKS M_FirstChunk(const SCORE_FILE *const file)
     return chunks;
 }
 
-// Reads the header of the chunk at the position into chunks. Returns
-// false once the scan ends.
 static bool M_ReadChunk(M_CHUNKS *const chunks)
 {
     if (chunks->left <= 0 || chunks->position < 0
@@ -116,8 +112,6 @@ static void M_NextChunk(M_CHUNKS *const chunks)
     chunks->position += chunks->size;
 }
 
-// Prepares a reader over the size bytes of the chunk. Returns
-// false when the chunk reaches past the data.
 static bool M_Record(
     const M_CHUNKS *const chunks, const int32_t size, READER *const out)
 {
@@ -156,9 +150,6 @@ static uint16_t M_U16At(const SCORE_FILE *const file, const int32_t position)
     return Reader_ReadU16(&reader);
 }
 
-// Returns whether the original's search finds a TH6K chunk. After each
-// chunk it subtracts the size of the chunk it moves to, not the size of the
-// chunk it leaves.
 static bool M_HasTh6k(const SCORE_FILE *const file)
 {
     int32_t position = M_I32At(file, 8);
@@ -642,8 +633,6 @@ static void M_Queue(char *const path, uint8_t *const data, const size_t size)
     *target = (M_PENDING) { path, data, size };
 }
 
-// Reads the replay of size bytes of data into out, and keeps the bytes for
-// playback when the replay is valid.
 static void M_ReadReplay(
     const uint8_t *const data, const size_t size, const char *const name,
     const char *const label, SAVED_REPLAY *const out)
@@ -696,8 +685,6 @@ static void M_ReadFile(
     }
 }
 
-// Returns whether name matches th6_ud????.rpy, ignoring the case of ASCII
-// letters as Windows does.
 static bool M_IsUserReplay(const char *const name)
 {
     const char *const pattern = "th6_ud????.rpy";
@@ -733,8 +720,6 @@ static void M_ReadUserReplays(void)
     Vfs_List(Host_GetUserFiles(), M_REPLAY_DIR, M_ReadUserReplay, &found);
 }
 
-// Forgets the replays read before, then reads the numbered slots and the
-// user replays of the replay directory.
 static void M_ScanReplays(void)
 {
     SAVED_REPLAY *const lists[] = { m_Saves.slots, m_Saves.user };

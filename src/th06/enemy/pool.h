@@ -19,10 +19,6 @@
 
 // Selects one of the pattern functions that an enemy script calls once
 // (opcode 121) or sets as the frame function of its state (opcode 122).
-// Scripts select a function by number, so the numbers are fixed. Only the
-// functions marked "frame" run as a frame function. A frame function runs
-// without an opcode, so one that reads the argument of opcode 121 (0, 1,
-// 4, 7, 13 and 16) is fatal as a frame function.
 typedef enum {
     ECL_FUNC_NONE = -1,
     ECL_FUNC_FREEZE_BULLETS = 0, // stops the bullets, or sends them drifting
@@ -45,8 +41,7 @@ typedef enum {
     ECL_FUNC_COUNT = 17,
 } ECL_FUNC;
 
-// Holds where one enemy is in its script. A call or an interrupt saves
-// the whole state on the stack of the enemy.
+// Holds where one enemy is in its script.
 typedef struct {
     int16_t sub; // the subroutine that runs
     int32_t pc; // the next instruction of sub
@@ -93,7 +88,6 @@ typedef enum {
     // Drops the item and keeps the enemy as it is.
     ENEMY_DEATH_DROP = 2,
     // Leaves the enemy 1 life, stops its damage and hides the boss bar.
-    // The death mode becomes ENEMY_DEATH_REMOVE.
     ENEMY_DEATH_SURVIVE = 3,
 } ENEMY_DEATH;
 
@@ -105,8 +99,7 @@ typedef enum {
     ENEMY_FACING_UNSET = 0xff, // set by opcode 98
 } ENEMY_FACING;
 
-// Holds the flags of an enemy. Scripts set each bool from the lowest bit
-// of an int argument, and death from its low 3 bits.
+// Holds the flags of an enemy.
 typedef struct {
     ENEMY_MOVE move;
     ENEMY_EASE ease;
@@ -131,13 +124,9 @@ typedef struct {
 
 typedef struct ENEMY {
     ANM_VM vm;
-    // Hold the extra sprites that scripts start. A sprite is unused while
-    // its script_index is negative, and becomes unused when its script
-    // ends.
+    // Hold the extra sprites that scripts start.
     ANM_VM vms[ENEMY_SPRITE_COUNT];
-    // Holds the color of vm between updates. The update puts it back into
-    // vm before each step of the script and saves it again after, so a
-    // color that the enemy script gives vm before the step is lost.
+    // Holds the color of vm between updates.
     uint32_t color;
 
     struct {
@@ -188,8 +177,7 @@ typedef struct ENEMY {
     } shots;
 
     // Start subroutines when the life falls below life or when timer
-    // reaches time. Negative life or time means none. The boss timer
-    // shows the seconds to time.
+    // reaches time.
     struct {
         int32_t life;
         int32_t life_sub;
@@ -263,10 +251,8 @@ typedef struct {
         // Is cleared when the player dies or bombs, and when the timer
         // callback starts.
         bool capturable;
-        // Is set, at each bomb, to whether a spell card runs. It stays set
-        // after the spell card ends, until the next bomb. During a spell
-        // card, the bomb deals a third of its damage while this is set and
-        // none otherwise.
+        // Is set, at each bomb, to whether a spell card runs. It stays
+        // set after the spell card ends, until the next bomb.
         bool bombed;
         int32_t index;
         int32_t bonus;
@@ -281,9 +267,7 @@ typedef struct {
 extern const ENEMY_POOL *const g_EnemyPool;
 
 // Adds the update element (priority 9) and the draw element (priority 6),
-// and resets g_EnemyPool. Adding loads the enemy sprites of
-// g_Session->run.stage and draws the first drop counter and drop index
-// from g_Random.
+// and resets g_EnemyPool.
 RESULT EnemyPool_Register(void);
 
 // Removes both elements and releases the enemy sprites.
@@ -296,9 +280,9 @@ RESULT EnemyPool_Load(void);
 void EnemyPool_Free(void);
 
 // Spawns an enemy at pos in the first free slot, starts subroutine sub
-// and runs its first frame. A life or score of 0 or more replaces the
-// script's. Item is as death.item, truncated to a byte. Returns the
-// enemy, or a spare enemy that never runs when no slot is free.
+// and runs its first frame. Returns the enemy, or a spare enemy that
+// never runs when no slot is free. A life or score of 0 or more replaces
+// the script's; item is as death.item.
 ENEMY *EnemyPool_Spawn(
     int32_t sub, VEC3 pos, int16_t life, int16_t item, int32_t score);
 

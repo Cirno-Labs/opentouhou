@@ -22,12 +22,9 @@ float EnemyEcl_LerpRankFloat(float low, float high);
 int32_t EnemyEcl_LerpRank(int32_t low, int32_t high);
 
 // Return the value of an operand: a variable it names, or the operand
-// itself. A float operand names a variable by its value truncated to an
-// int, and reads the bits of an int variable.
+// itself.
 int32_t EnemyEcl_GetIntOperand(ENEMY *enemy, void *operand);
 float EnemyEcl_GetFloatOperand(ENEMY *enemy, void *operand);
 
-// Copies the bits of operand src into variable dst. A src that names a
-// variable is read through it, even when it is a computed value whose
-// bits happen to name one.
+// Copies the bits of operand src into variable dst.
 void EnemyEcl_StoreVar(ENEMY *enemy, int32_t dst, void *src);

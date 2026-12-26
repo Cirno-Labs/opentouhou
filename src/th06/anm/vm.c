@@ -54,10 +54,6 @@ typedef enum {
     M_OP_Z_WRITE_OFF = 31,
 } M_OP;
 
-// One loaded ANM file. It owns its scripts, so a VM keeps running one
-// after the script table forgets it, and it records the table entries it
-// set, for Anm_Free. Entries a failed load did not reach are -1, or a
-// script without instructions.
 typedef struct {
     int32_t sprite_count;
     int32_t *sprites;
@@ -89,9 +85,6 @@ static bool M_IsEnd(const uint8_t opcode)
     return opcode == M_OP_END || opcode == M_OP_KEEP;
 }
 
-// Reads the instruction at the reader's position into instr and returns
-// its size in bytes, or 0 when it runs past the file or its arguments are
-// not 0 to 16 whole words.
 static size_t M_ReadInstr(READER *const reader, ANM_INSTR *const instr)
 {
     *instr = (ANM_INSTR) {};
@@ -107,8 +100,6 @@ static size_t M_ReadInstr(READER *const reader, ANM_INSTR *const instr)
     return Reader_Failed(reader) ? 0 : 4 + (size_t)args_size;
 }
 
-// Parses the script at offset up to its end instruction, and turns each
-// jump's byte offset into an instruction index.
 static RESULT M_ParseScript(
     READER *const reader, const size_t offset, ANM_SCRIPT *const script)
 {
@@ -152,8 +143,6 @@ static RESULT M_ParseScript(
     return result;
 }
 
-// Parses the file in reader into slot, filling the sprite and script
-// tables as it goes. On failure, slot holds what was filled so far.
 static RESULT M_Parse(
     READER *const reader, const int32_t slot, const int32_t first_sprite)
 {
@@ -265,8 +254,8 @@ void Anm_Free(const int32_t slot)
             m_State->sprites[loaded->sprites[i]] = (ANM_SPRITE) { .slot = -1 };
         }
     }
-    // Forgets the table entries even when another file has since loaded
-    // over the same script numbers, as the original does.
+    // Forgets the entries even when another file has since loaded over them, as
+    // the original.
     for (int32_t i = 0; i < loaded->script_count; i++) {
         if (loaded->script_numbers[i] >= 0) {
             m_State->scripts[loaded->script_numbers[i]] = nullptr;
@@ -440,10 +429,6 @@ void Anm_StartScriptAtOrigin(ANM_VM *const vm, const int32_t script)
     Anm_StartScript(vm, script);
 }
 
-// Clears the pending interrupt and the stop, and finds the label for the
-// interrupt, or else the -1 label, before the script's end. Sets *pc past
-// the label and returns true, or holds script_time and returns false
-// when there is neither.
 static bool M_HandleInterrupt(
     ANM_VM *const vm, int32_t *const pc, const float speed)
 {

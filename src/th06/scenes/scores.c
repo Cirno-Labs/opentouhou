@@ -76,8 +76,6 @@ typedef struct {
     ANM_VM sprites[M_SPRITE_COUNT];
     ANM_VM text_sprites[M_TEXT_SPRITE_COUNT];
     HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT];
-    // Points at the entry being named in its list, or at entry when it
-    // ranks below the tenth.
     HIGH_SCORE *named;
     HIGH_SCORE entry;
     SAVED_REPLAY slots[SAVED_REPLAY_SLOT_COUNT];
@@ -85,15 +83,10 @@ typedef struct {
     uint32_t replay_score;
 } M_BOARD;
 
-// Runs one page of the board, for each state that the page spans.
 typedef struct {
-    // Runs the calc of the state. CHAIN_REMOVE leaves the board before the
-    // sprites step.
     CHAIN_STATUS (*update)(M_BOARD *board);
 } M_PAGE_STRATEGY;
 
-// Holds the glyphs of the name entry grid, 16 to a row, as CP932 bytes.
-// The last two cells stand for a space and for the end of the name.
 static const uint8_t m_NameAlphabet[M_ALPHABET_SIZE + 1] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ.,:;\xa5@abcdefghijklmnopqrstuvwxyz+-/*=%"
     "0123456789(){}[]<>#!?'\"$      --";
@@ -127,8 +120,6 @@ static void M_Interrupt(M_BOARD *const board, const int16_t interrupt)
     }
 }
 
-// Renders the names of the two shot types of the character, centered, or
-// at the left of their rows with shot_name_align = left.
 static void M_RenderShotNames(M_BOARD *const board)
 {
     for (int32_t i = 0; i < 2; i++) {
@@ -162,7 +153,6 @@ static void M_MoveCursorVertical(M_BOARD *const board, const int32_t count)
     }
 }
 
-// Returns whether the cursor moved. Left takes precedence over right.
 static bool M_MoveCursorHorizontal(M_BOARD *const board, const int32_t count)
 {
     if (Buttons_IsRepeated(BUTTONS_MASK_left)) {
@@ -184,7 +174,6 @@ static bool M_MoveCursorHorizontal(M_BOARD *const board, const int32_t count)
     return false;
 }
 
-// Moves the name entry cursor over the grid, skipping the empty cells.
 static void M_MoveCharIndex(M_BOARD *const board)
 {
     if (Buttons_IsRepeated(BUTTONS_MASK_up)) {
@@ -228,8 +217,6 @@ static void M_MoveCharIndex(M_BOARD *const board)
     }
 }
 
-// Returns the position that the next byte of a name goes to. A cursor
-// at the end of the name replaces the last byte.
 static int32_t M_NamePosition(const M_BOARD *const board)
 {
     return board->cursor >= M_NAME_LENGTH ? M_NAME_LENGTH - 1 : board->cursor;
@@ -246,10 +233,6 @@ static void M_AdvanceNameCursor(M_BOARD *const board)
     Sound_PlayEffect(SOUND_EFFECT_OK);
 }
 
-// Moves the cursor back and writes a space where the cursor was, as the
-// original does. The byte before the cursor therefore stays until a new
-// byte replaces it, except at the end of the name, where the last byte is
-// cleared.
 static void M_EraseNameByte(M_BOARD *const board, uint8_t *const name)
 {
     const int32_t position = M_NamePosition(board);
@@ -447,12 +430,9 @@ static void M_SaveReplay(M_BOARD *const board)
 static void M_UpdateReplayPrompt(M_BOARD *const board)
 {
     if (board->frame == 60) {
-        // Continued games cannot be saved. The original also refuses a
-        // game speed below full speed, which the port never runs at.
         const int16_t interrupt =
             g_Session->stats.continues_used != 0 ? 0xc : 9;
-        // The original starts at the second sprite and runs one past the
-        // last, onto the first text sprite, which never runs a script.
+        // The original starts at the second sprite and runs one past the last.
         for (int32_t i = 1; i < M_SPRITE_COUNT; i++) {
             board->sprites[i].pending_interrupt = interrupt;
         }
@@ -662,9 +642,6 @@ static void M_ReturnToMenu(M_BOARD *const board, int32_t *const saved)
     board->cursor = board->difficulty;
 }
 
-// Counts the button sequence that marks every stage cleared: five presses
-// of unlock_start, two of quit and three of unlock_end, with focus or skip
-// held. The next calc applies it.
 static void M_UpdateUnlock(M_BOARD *const board)
 {
     if ((g_Buttons->word & (BUTTONS_MASK_focus | BUTTONS_MASK_skip)) == 0) {
@@ -725,7 +702,6 @@ static CHAIN_STATUS M_UpdateSpellCards(M_BOARD *const board)
                 break;
             }
             const SPELL_CARD_HISTORY *const card = &g_Progress->spell_cards[i];
-            // Hides the translator note at each card that shows its name.
             if (card->attempts != 0) {
                 Note_Remove();
             }
@@ -862,9 +838,6 @@ static void M_DrawSprite(const ANM_VM *const vm, const uint32_t part)
     Anm_DrawUnrotated(vm, &draw);
 }
 
-// Returns the list of difficulty and shot. The original indexes its lists
-// as one array, so a shot past the end of a row reaches into the next
-// difficulty. Returns nullptr outside the array.
 static const HIGH_SCORE_LIST *M_List(
     const M_BOARD *const board, const int32_t difficulty, const int32_t shot)
 {
@@ -880,8 +853,6 @@ static void M_AddEntry(VEC3 pos, const HIGH_SCORE *const entry)
     char name[9];
     memcpy(name, entry->name, sizeof(name) - 1);
     name[8] = 0;
-    // With entry_columns, the name, a 10-digit score at 0.9 width and the
-    // stage or clear label draw as three strings.
     if (g_EngineConfig->scores_layout.entry_columns) {
         Ascii_AddString(pos, name);
         const float scale = g_AsciiText->scale_x;
@@ -1176,8 +1147,6 @@ static RESULT M_LoadGraphics(M_BOARD *const board)
     return OK;
 }
 
-// Opens the score browser, or after a game the name entry or the practice
-// score.
 static RESULT M_Begin(const bool entry)
 {
     M_BOARD *const board = &m_Board;
@@ -1235,7 +1204,6 @@ static void M_End(const SCENE to)
     Anm_FreeSurface(0);
 }
 
-// Throws the replay of the run away after the board has ended.
 static void M_EndEntry(const SCENE to)
 {
     M_End(to);

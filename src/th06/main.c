@@ -43,8 +43,6 @@ static void M_SetDate(void)
     Saves_SetDate(date);
 }
 
-// Keeps the demo replay of the title for playback, as the saves keep the
-// user's replays.
 static RESULT M_KeepDemo(void)
 {
     READER reader;
@@ -73,8 +71,6 @@ static RESULT M_Init(void)
     Result_Log(M_KeepDemo(), LOG_LEVEL_WARNING);
     m_GameInitialized = true;
     MUST(Game_Init());
-    // Seeds the gameplay RNG from the clock once, outside the ticks, as the
-    // original seeds it at start. Replays restore their own seeds.
     START_STATE start = {
         .rng_seed = (uint16_t)Host_GetDate(),
         .settings = *g_Settings,

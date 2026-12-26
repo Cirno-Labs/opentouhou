@@ -25,9 +25,6 @@ static const int32_t m_SpellCardBonuses[ECL_SPELL_CARD_COUNT] = {
 ECL_STEP EnemyEcl_StartSpellCard(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
-    // The name is translated only where it is drawn. The spell card
-    // history keeps the ECL's name, because the score file checks its
-    // bytes.
     const int32_t index = EnemyEcl_GetArgShort(instr, 1);
     ASSERT(index >= 0 && index < ECL_SPELL_CARD_COUNT);
     Gui_ShowSpellCardName(

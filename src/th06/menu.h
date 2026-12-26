@@ -54,17 +54,14 @@ int32_t Menu_MoveCursor(int32_t *cursor, int32_t count);
 
 // Shows whether vm, entry index, is the choice at cursor: by sprite_offset
 // and the alpha of selected_color when it is, and else by the alpha of
-// color. th06 marks one entry per call, as its original does; th07 marks a
-// whole menu with Menu_ShowChoice.
+// color.
 void Menu_ShowEntry(
     ANM_VM *vm, int32_t index, int32_t cursor, uint32_t selected_color,
     uint32_t color, int32_t sprite_offset);
 
 // Sets where the title goes as the scene pushed over it pops, and the
 // cursor that it goes on with: the title runs to from its next calc, or
-// for MENU_RETURN_LEAVE leaves in this one. The title sets
-// MENU_RETURN_NONE with its own cursor as it pushes a scene, which starts
-// from that cursor.
+// for MENU_RETURN_LEAVE leaves in this one.
 void Menu_SetReturn(MENU_RETURN to, int32_t cursor);
 
 // Steps the sprites that have a texture, as the title's calc does after its

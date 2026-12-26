@@ -51,7 +51,6 @@ static const uint32_t m_TimerColors[] = {
 };
 
 static const int32_t m_HudLabels[] = { 5, 0, 1, 3, 4, 2 };
-// The rows of the GUI_HUD_VALUE values.
 static const float m_ValueRows[] = { 122, 146, 186, 206, 226 };
 
 static GFX_COLOR M_DrawColor(const uint32_t color)
@@ -72,8 +71,6 @@ static ANM_DRAW M_ScreenDraw(const ANM_VIEW view)
     return draw;
 }
 
-// Ids of the gradient quads, so that they blend between ticks. ANM
-// sprites take ids from 1 << 32 up.
 enum {
     M_BOX_ID = 1,
     M_POWER_ID,
@@ -99,8 +96,6 @@ static void M_Gradient(
         nullptr, vertices, id);
 }
 
-// Returns the width of a dialogue line: the width of the sprite that the
-// script of the first line shows first, which is 256 in the original.
 static float M_LineWidth(void)
 {
     const ANM_SCRIPT *const script = Anm_GetScript(GUI_LINE_SCRIPT);
@@ -153,11 +148,6 @@ static void M_DrawMsg(void)
     }
 }
 
-// Draws a bomb or spell card name and its bar with the "gui_layout" key
-// banner_crop. The name row is cropped to the bar width less 16 pixels from
-// its left edge. The crop moves by the texture width less half the crop
-// width: to the right for a spell card name, and to the left for a bomb
-// name. The bar ends at the right edge of the crop.
 static void M_DrawCroppedBanner(
     ANM_VM *const bar, const ANM_VM *const name, const float bar_width,
     const bool spell, const ANM_DRAW *const draw)
@@ -263,8 +253,6 @@ static void M_HudSprite(const int32_t index, const float x, const float y)
     Anm_DrawUnrotated(vm, &draw);
 }
 
-// Starts a redraw of each value that changed since it was last drawn.
-// An extend redraws the lives even when they stay at 8.
 static void M_MarkChangedValues(void)
 {
     const int32_t values[GUI_HUD_VALUE_COUNT] = {
@@ -313,7 +301,6 @@ static void M_DrawHudFrame(void)
     }
 }
 
-// Draws the lives, bombs and power that are due a redraw.
 static void M_DrawHudValues(void)
 {
     ANM_VM *const sprites = m_Draw.sprites;
@@ -353,7 +340,6 @@ static void M_DrawHud(void)
 {
     ANM_VM *const sprites = m_Draw.sprites;
     ANM_DRAW draw = M_ScreenDraw(ANM_VIEW_PLAY_AREA);
-    // The enemy label slides in and the health bar shrinks: both blend.
     draw.interpolate = true;
     if (g_Gui->msg.script < 0
         && (int32_t)g_Gui->boss.present + (int32_t)m_Draw.boss_bar > 0) {
@@ -385,7 +371,6 @@ static void M_DrawHud(void)
     }
     Playfield_SetViewport(true);
     M_MarkChangedValues();
-    // The frame also draws while its script runs.
     const ANM_VM *const frame = &sprites[M_FRAME_SIDE];
     const bool scripted = frame->script != nullptr && frame->pc >= 0;
     if (scripted || m_Draw.frame_frames > 0) {
@@ -489,8 +474,6 @@ static void M_UpdateBossBar(void)
             m_Draw.boss_bar = GUI_BOSS_BAR_APPEARING;
             m_Draw.boss_bar_alpha = 0;
         } else {
-            // A bar that leaves when a boss comes back counts as shown
-            // once its leaving script ends.
             if (Anm_Step(bar)) {
                 m_Draw.boss_bar = GUI_BOSS_BAR_SHOWN;
             }

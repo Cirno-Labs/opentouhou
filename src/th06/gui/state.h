@@ -29,9 +29,7 @@ typedef struct {
         int32_t pc; // the next instruction of script
         TIMER timer;
         int32_t wait_frames; // since the last line of text showed
-        // Holds the releases that the script grants the timeline. The
-        // timeline does not wait while it is above 0. Counts down each
-        // frame.
+        // Holds the releases that the script grants the timeline.
         uint32_t timeline_release;
         bool skippable; // the skip button fast-forwards the script
         ANM_VM portraits[MSG_SIDE_COUNT];
@@ -66,8 +64,7 @@ typedef struct {
         float spell_width;
     } banners;
 
-    // Holds the loading screen between stages. It shows while its sprite
-    // is not negative.
+    // Holds the loading screen between stages.
     ANM_VM loading;
 
     struct {
@@ -89,15 +86,7 @@ typedef struct {
 extern const GUI *const g_Gui;
 
 // Adds the update element (priority 12), which runs calc; gui/draw.h adds
-// the draw element. calc runs Gui_Update and applies its result. Adding loads
-// the portraits and the dialogue file of g_Session->run.stage. Outside a next
-// stage, it also resets g_Gui and loads the interface, the loading screen and
-// the portraits of the character. In a next stage, it keeps them and lets the
-// loading screen leave. A dialogue file fails the add when a script runs past
-// the file, an instruction has fewer arguments than its opcode reads, a text is
-// neither UTF-8 nor CP932, or an instruction names a side, a line or a song out
-// of range. A line with a translator note shows the note, and a line marked
-// MSG_REMOVES_NOTE hides the shown one.
+// the draw element. Reports failure when the dialogue file is malformed.
 RESULT Gui_Register(CHAIN_STATUS (*calc)(void *arg));
 
 // Runs the interface and the dialogue script for a frame, unless game time
@@ -110,9 +99,7 @@ GUI_RESULT Gui_Update(void);
 void Gui_Remove(void);
 
 // Starts dialogue script index of the dialogue file. Does nothing when
-// the file has no such script. Script 0 or 10 on stage 6 or 7 also loads
-// the effect sprites of that stage, and on stage 7 a third portrait of
-// the boss. A failed load is logged.
+// the file has no such script.
 void Gui_StartMsg(int32_t index);
 bool Gui_IsMsgRunning(void);
 
@@ -132,8 +119,7 @@ void Gui_ShowBombName(int32_t sprite, const char *name);
 void Gui_EndBombName(void);
 
 // Shows the name of a spell card with portrait sprite 0x4a8 + sprite.
-// Name stays in use until the next call. Hides the shown translator note
-// first.
+// Name stays in use until the next call.
 void Gui_ShowSpellCardName(int32_t sprite, const char *name);
 
 // Makes the name of the spell card leave.

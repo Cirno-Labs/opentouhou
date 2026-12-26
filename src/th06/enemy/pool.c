@@ -37,7 +37,6 @@
 #define M_ORBIT_TURN 0.031415928f
 #define M_DROP_COUNT 0x20
 
-// The spawn opcodes of the timeline combine three bits.
 #define M_SPAWN_DEFAULT 1
 #define M_SPAWN_MIRRORED 2
 #define M_SPAWN_RANDOM 4
@@ -67,8 +66,6 @@ static const M_ANM_PATHS m_AnmPaths[M_STAGE_COUNT] = {
 };
 
 static ENEMY m_Template;
-// Is returned by EnemyPool_Spawn when every slot is in use. The update never
-// runs it, but the timeline still marks it mirrored.
 static ENEMY m_Spare;
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
@@ -151,8 +148,6 @@ static ENEMY *M_GetBoss(const int32_t index)
     return m_Enemies.bosses[index];
 }
 
-// Runs one entry of the timeline on its frame. Returns whether the
-// timeline waits at the entry.
 static bool M_RunEntry(const ECL_TIMELINE_ENTRY *const entry)
 {
     switch ((ECL_TIMELINE_OP)entry->opcode) {
@@ -197,10 +192,6 @@ static bool M_RunEntry(const ECL_TIMELINE_ENTRY *const entry)
     return false;
 }
 
-// Runs the entries of the timeline due on this frame and skips the ones
-// whose frame has passed. An entry that waits holds the frame count
-// back, so the entry runs again on the next frame; the frame does not
-// count as progress then.
 static void M_RunTimeline(void)
 {
     const ECL_TIMELINE_ENTRY *const timeline = EnemyEcl_GetTimeline();
@@ -292,8 +283,6 @@ static void M_CheckTimeCallback(ENEMY *const enemy)
     Timer_Set(&enemy->callbacks.timer, 0);
     if (!enemy->flags.keep_spell_card) {
         m_Enemies.spell_card.capturable = false;
-        // Counts up rather than setting ENEMY_SPELL_TIMED_OUT, so a second
-        // timeout in one spell card goes past it.
         if (m_Enemies.spell_card.state != ENEMY_SPELL_NONE) {
             m_Enemies.spell_card.state =
                 (ENEMY_SPELL)(m_Enemies.spell_card.state + 1);
@@ -305,9 +294,6 @@ static void M_CheckTimeCallback(ENEMY *const enemy)
     enemy->script.depth = 0;
 }
 
-// Divides the damage of a frame during a spell card: a shot deals a
-// seventh, a bomb a third once the player bombed during it and nothing
-// before. Damage that the division takes to 0 deals 1.
 static int32_t M_SpellCardDamage(const int32_t hurt, const bool by_bomb)
 {
     int32_t divisor = 7;
@@ -323,8 +309,6 @@ static int32_t M_SpellCardDamage(const int32_t hurt, const bool by_bomb)
     return hurt != 0 ? 1 : 0;
 }
 
-// Applies the contact with the player and the damage of the shots and the
-// bomb. Returns whether the bomb hit the enemy.
 static bool M_TakeDamage(ENEMY *const enemy)
 {
     bool by_bomb = false;

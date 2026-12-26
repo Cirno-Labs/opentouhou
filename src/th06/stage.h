@@ -16,8 +16,7 @@
 
 #define STAGE_SONG_COUNT 4
 
-// Selects what a stage script instruction does at its frame. Any other
-// opcode ends the script.
+// Selects what a stage script instruction does at its frame.
 typedef enum {
     STAGE_OP_KEYFRAME = 0, // the camera passes args; frame -1 holds it there
     STAGE_OP_FOG = 1, // args: the color's bits, near, far
@@ -120,9 +119,8 @@ typedef struct {
 extern const STAGE *const g_Stage;
 
 // Adds the update element (priority 6) and the draw elements (priorities
-// 3 and 4). Adding loads the files of g_Session->run.stage. A data
-// file with an offset, a quad list or a script that runs past its end,
-// or a keyframe with no keyframe after it, fails the add.
+// 3 and 4). A data file with an offset, a quad list or a script that runs
+// past its end, or a keyframe with no keyframe after it, fails the add.
 RESULT Stage_Register(void);
 
 // Removes the three elements and releases the stage's files.

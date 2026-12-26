@@ -116,17 +116,15 @@ typedef struct {
     uint8_t font_width;
     uint8_t font_height;
 
-    // Identifies one presentation lifetime. Exclude it from simulation hashes
-    // and saves.
+    // Identifies one presentation lifetime.
     uint32_t presentation_generation;
 } ANM_VM;
 
 // Renews the presentation identity after copying a VM or teleporting it.
-// Does not change animation state or consume random values.
 void Anm_RenewPresentation(ANM_VM *vm);
 
-// Sets up empty sprite, script and file tables. They and every file
-// Anm_Load parses come from allocator. Opcode 16 draws from g_Random.
+// Sets up empty sprite, script and file tables. The tables and parsed
+// files come from allocator; opcode 16 draws from g_Random.
 void Anm_Init(const ALLOCATOR *allocator);
 
 // Releases every file and the tables.
@@ -134,13 +132,8 @@ void Anm_Shutdown(void);
 
 // Releases slot, then loads the ANM file at path into it, numbering its
 // sprites and scripts from first_sprite. Reports failure, naming path,
-// when the file cannot be read, when a sprite or script number does not
-// fit the tables, or when a script is malformed: an instruction runs past
-// the file, has more than 16 bytes of arguments, or jumps to a position
-// that is not an instruction. A failed load leaves slot empty. An image
-// with pixels of its own that are not opaque takes neither the color key
-// nor the alpha mask. Hides the shown translator note, as each .anm and
-// .std file that loads does; th06 loads each .std file after an .anm file.
+// when the file cannot be read, a number does not fit the tables, or a
+// script is malformed; a failed load leaves slot empty.
 RESULT Anm_Load(int32_t slot, const char *path, int32_t first_sprite);
 
 // Releases the ANM file loaded into slot. Does nothing when slot is not
@@ -177,15 +170,12 @@ void Anm_ResetVm(ANM_VM *vm);
 void Anm_SetSprite(ANM_VM *vm, int32_t sprite);
 
 // Resets vm and starts script on it, running its first frame at once.
-// With no script loaded at that number, vm runs no script.
 void Anm_StartScript(ANM_VM *vm, int32_t script);
 
 // Like Anm_StartScript, after zeroing pos and pos_offset and setting
 // font_width and font_height to 15.
 void Anm_StartScriptAtOrigin(ANM_VM *vm, int32_t script);
 
-// Runs vm's script for this frame: the instructions due (jumping to a
-// pending interrupt's label first), then the rotation, scale, alpha and
-// position interpolations they started. Returns true once the script has
-// ended (opcode 0 or 15), without running the interpolations that frame.
+// Runs vm's script for this frame. Returns true once the script has
+// ended, without running the interpolations that frame.
 bool Anm_Step(ANM_VM *vm);

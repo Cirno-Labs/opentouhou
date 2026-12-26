@@ -13,7 +13,6 @@ const PLAYFIELD *const g_Playfield = &m_Playfield;
 
 static const PLAY_RECT m_Area = { 32.0f, 16.0f, 384.0f, 448.0f };
 
-// Sets the camera matrices, shifted by offset unless it is null.
 static void M_SetCamera(const VEC3 *const offset)
 {
     const VIEWPORT *const viewport = &m_Playfield.viewport;
