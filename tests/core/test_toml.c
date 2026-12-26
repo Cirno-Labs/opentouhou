@@ -275,7 +275,7 @@ TEST(array_elements_are_items_in_order)
         "]\n"
         "e = []\n");
     CHECK(toml != nullptr);
-    CHECK_EQ_INT(toml->count, 4);
+    CHECK_EQ_INT(toml->count, 5);
     CHECK_EQ_STR(M_Key(toml, 0), "t.a");
     CHECK_EQ_INT(toml->values[0].item, 0);
     CHECK_EQ_INT(toml->values[0].item_depth, 2);
@@ -288,6 +288,9 @@ TEST(array_elements_are_items_in_order)
     CHECK_EQ_INT(toml->values[2].line, 4);
     CHECK_EQ_INT(toml->values[3].item, 2);
     CHECK_EQ_INT(toml->values[3].integer, 7);
+    CHECK_EQ_STR(M_Key(toml, 4), "t.e");
+    CHECK_EQ_INT(toml->values[4].type, TOML_EMPTY_ARRAY);
+    CHECK_EQ_INT(toml->values[4].item, -1);
     M_Free(&test, toml);
 }
 
