@@ -8,6 +8,9 @@ static const CONFIG_OPTION m_Options[] = {
     CONFIG_BOOL(
         ENGINE_CONFIG, "gui_layout", "enemy_lines_left",
         gui_layout.enemy_lines_left, false),
+    CONFIG_BOOL(
+        ENGINE_CONFIG, "scores_layout", "spell_rows_left",
+        scores_layout.spell_rows_left, false),
 };
 
 static const CONFIG_SCHEMA m_Schema =

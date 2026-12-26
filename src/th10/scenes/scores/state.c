@@ -185,6 +185,18 @@ static char *M_CardName(const int32_t card, const SPELL_CARD_HISTORY *const met)
     return M_HistoryName(met);
 }
 
+// Draws a card's row text centered in its line, or from the left when the
+// engine config says so.
+static RESULT M_RenderCardRow(
+    ANM_VM *const vm, const uint32_t color, char *const text)
+{
+    const RESULT result = g_EngineConfig->scores_layout.spell_rows_left
+        ? Anm_RenderText(vm, color, "%s", text)
+        : Anm_RenderTextCentered(vm, color, "%s", text);
+    Mem_Free(text);
+    return result;
+}
+
 static RESULT M_RenderCard(ANM_VM *const vm, const int32_t card)
 {
     const int32_t shot = g_Menu->cursor.selection;
@@ -194,18 +206,19 @@ static RESULT M_RenderCard(ANM_VM *const vm, const int32_t card)
     const SPELL_CARD_HISTORY *const met =
         &g_Progress->records[SCORE_ALL_SHOTS].spell_cards[card];
     if (met->attempts == 0) {
-        return Anm_RenderTextCentered(
-            vm, M_COLOR_UNMET, g_Strings[STRING_RESULT_SPELL_UNKNOWN], card + 1,
-            history->captures, history->attempts);
+        char *const text = Str_Format(
+            g_Strings[STRING_RESULT_SPELL_UNKNOWN], card + 1, history->captures,
+            history->attempts);
+        return M_RenderCardRow(vm, M_COLOR_UNMET, text);
     }
     char *const name = M_CardName(card, met);
     const uint32_t color =
         history->captures != 0 ? M_COLOR_CAPTURED : M_COLOR_MET;
-    const RESULT result = Anm_RenderTextCentered(
-        vm, color, g_Strings[STRING_RESULT_SPELL], card + 1,
-        name != nullptr ? name : "", history->captures, history->attempts);
+    char *const text = Str_Format(
+        g_Strings[STRING_RESULT_SPELL], card + 1, name != nullptr ? name : "",
+        history->captures, history->attempts);
     Mem_Free(name);
-    return result;
+    return M_RenderCardRow(vm, color, text);
 }
 
 static void M_ListCards(void)
