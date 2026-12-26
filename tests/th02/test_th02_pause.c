@@ -10,6 +10,7 @@
 #include "th02/input.h"
 #include "th02/program.h"
 #include "th02/scenes/pause.h"
+#include "th02/strings.h"
 
 #include "core/base/arena.h"
 
@@ -149,6 +150,27 @@ TEST(pause_draws_cached_labels_and_distinct_heading_and_blank_widths)
             CHECK_EQ_INT(g_Palette->colors[color][channel], 255);
         }
     }
+    Arena_Free(&fixture.arena);
+}
+
+TEST(a_longer_heading_is_centred_and_erased_in_full)
+{
+    FIXTURE fixture;
+    M_Init(&fixture);
+    const char *const heading = g_Strings[STRING_PAUSE_TITLE];
+    g_Strings[STRING_PAUSE_TITLE] = "PAUSE MENU ééé";
+    CHECK_EQ_INT(M_Open(0), M_OPEN);
+    CHECK_EQ_INT(TestTram_Code(12 * 80 + 13), 0xa5);
+    CHECK_EQ_INT(TestTram_Code(12 * 80 + 14), 0x3957);
+    for (int frame = 1; frame < 50; frame++) {
+        CHECK_EQ_INT(M_Poll(0), M_OPEN);
+    }
+    CHECK_EQ_INT(M_Poll(GAME_KEY_CANCEL), M_OPEN);
+    CHECK_EQ_INT(TestTram_Code(12 * 80 + 13), 0xa5);
+    CHECK_EQ_INT(TestTram_Code(12 * 80 + 14), 0x4f57);
+    CHECK_EQ_INT(TestTram_Code(12 * 80 + 41), 0xcf57);
+    CHECK_EQ_INT(TestTram_Code(12 * 80 + 42), 0xa5);
+    g_Strings[STRING_PAUSE_TITLE] = heading;
     Arena_Free(&fixture.arena);
 }
 
