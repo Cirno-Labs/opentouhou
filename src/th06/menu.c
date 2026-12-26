@@ -68,7 +68,6 @@ void Menu_StartSprites(
     }
 }
 
-// Up takes precedence over down.
 int32_t Menu_MoveCursor(int32_t *const cursor, const int32_t count)
 {
     int32_t moved = 0;
@@ -91,8 +90,6 @@ int32_t Menu_MoveCursor(int32_t *const cursor, const int32_t count)
     return moved;
 }
 
-// The highlights take the original's path for its default color add
-// emulation: precolored sprites in white instead of tints.
 void Menu_ShowEntry(
     ANM_VM *const vm, const int32_t index, const int32_t cursor,
     const uint32_t selected_color, const uint32_t color,

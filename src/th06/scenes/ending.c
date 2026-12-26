@@ -66,7 +66,6 @@ typedef struct {
 
 static M_ENDING m_Ending;
 
-// Returns the number of bytes before the first NUL, at most size.
 static size_t M_Length(const uint8_t *const bytes, const size_t size)
 {
     size_t length = 0;
@@ -98,8 +97,6 @@ static bool M_IsBreak(const uint8_t c)
     return c == '\n' || c == '\r';
 }
 
-// Returns the end of the half that starts at start: the byte after up to
-// 32 bytes of pairs, or the command or line break that ends it first.
 static size_t M_HalfEnd(const ENDING_SCRIPT *const script, const size_t start)
 {
     size_t end = start;
@@ -209,7 +206,6 @@ static RESULT M_Load(M_ENDING *const ending, const char *const path)
     return OK;
 }
 
-// Reads a number as atoi does, then moves past it and the NULs after it.
 static int32_t M_ReadInt(M_ENDING *const ending)
 {
     size_t at = ending->cursor;
@@ -237,7 +233,6 @@ static int32_t M_ReadInt(M_ENDING *const ending)
     return (int32_t)(negative ? -value : value);
 }
 
-// Copies the NUL-ended path at offset into out.
 static void M_ReadPath(
     const M_ENDING *const ending, const size_t offset, char out[M_PATH_SIZE])
 {
@@ -267,7 +262,6 @@ static bool M_SkipPressed(const M_ENDING *const ending)
         || (ending->can_skip && (g_Buttons->word & BUTTONS_MASK_skip) != 0);
 }
 
-// Shows the half of start, whose bytes are text, on the sprite of the line.
 static void M_ShowHalf(
     M_ENDING *const ending, const int32_t half, const size_t start,
     const uint8_t *const text, const int32_t length)
@@ -278,8 +272,6 @@ static void M_ShowHalf(
     }
     ANM_VM *const vm = &ending->sprites[index];
     Anm_StartScript(vm, M_FIRST_TEXT_SCRIPT + index);
-    // A half that a command interrupts collects bytes from two places, so
-    // it has no half converted at load and converts here.
     const char *const loaded = ending->cursor - start == (size_t)length
         ? Ending_GetScriptHalf(&ending->script, start)
         : nullptr;
@@ -302,8 +294,6 @@ static void M_ShowHalf(
     Mem_Free(converted);
 }
 
-// Shows the whole text line at the cursor on the first sprite of the line,
-// and moves the cursor to the NUL or line break that ends it.
 static void M_ShowLine(M_ENDING *const ending)
 {
     const size_t start = ending->cursor;
@@ -355,8 +345,6 @@ static void M_StartFade(M_ENDING *const ending, const M_FADE type)
     ending->fade_duration = M_ReadInt(ending);
 }
 
-// Runs the command after an '@'. Returns false when the script ends, and
-// sets *wait when the script waits.
 static bool M_RunCommand(
     M_ENDING *const ending, bool *const wait, int32_t *const length,
     int32_t *const half)
@@ -462,7 +450,6 @@ static bool M_RunCommand(
     return true;
 }
 
-// Ends the text line: shows its last half and starts the wait after it.
 static void M_EndLine(
     M_ENDING *const ending, const int32_t half, const size_t start,
     const uint8_t *const text, const int32_t length)
@@ -483,7 +470,6 @@ static void M_EndLine(
     ending->line++;
 }
 
-// Runs the script until it waits, as the original's RunScript does.
 static M_STEP M_RunScript(M_ENDING *const ending)
 {
     if (ending->wait_timer.current > 0) {
@@ -586,8 +572,6 @@ static CHAIN_STATUS M_Update(void)
     }
 }
 
-// Steps the fade and returns its color. Fades in clear themselves when
-// they end; fades out keep their last color.
 static uint32_t M_StepFade(M_ENDING *const ending)
 {
     const bool done = ending->fade_timer >= ending->fade_duration;

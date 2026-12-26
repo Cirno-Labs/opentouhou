@@ -69,8 +69,7 @@ typedef struct {
 } REPLAY_SAVE_INFO;
 
 // Reads, decrypts and validates an original-format replay. Allocates *out
-// on success; leaves it nullptr on failure. Keeps terminal entries after
-// the first end marker because stage finalization can run twice.
+// on success; leaves it nullptr on failure.
 RESULT Replay_Load(READER *reader, REPLAY_FILE **out);
 
 // Releases a file returned by Replay_Load. Accepts nullptr.
@@ -82,32 +81,24 @@ void Replay_Summarize(const REPLAY_FILE *file, REPLAY_SUMMARY *out);
 // Stores the name, date and slowdown of info in file, the slowdown as a
 // percent from 0 to 100. Reports failure, and leaves file as it was, when
 // the name or date is missing, the date is not eight ASCII bytes, or the
-// name is longer than eight CP932 bytes. th07 has no counterpart: its save
-// info carries the slowdown itself, where th06's carries the achieved and
-// expected frames that this turns into the slowdown.
+// name is longer than eight CP932 bytes.
 RESULT Replay_Prepare(const REPLAY_SAVE_INFO *info, REPLAY_FILE *file);
 
-// Writes file as an original-format replay. Stores file->random in the
-// header, then the checksum, and encrypts the body with the key in
-// file->random. Reports failure when the name is longer than eight CP932
-// bytes.
+// Writes file as an original-format replay. Reports failure when the name
+// is longer than eight CP932 bytes.
 RESULT Replay_Write(WRITER *writer, const REPLAY_FILE *file);
 
 // Starts recording or playback, or initializes the next stage of the
-// active session. Playback loads path on the first registration, restores
-// each stage before gameplay starts and replaces the gameplay buttons at
-// priority 5; skippable dialogue restarts the calc chain at 16. Recording
-// samples button changes at priority 15.
+// active session.
 RESULT Replay_Register(REPLAY_MODE mode, const char *path);
 
 // Appends the stage's terminal entries in recording and playback.
 void Replay_EndStage(void);
 
 // Finalizes and writes the recording, then releases the session. A
-// playback session is released without writing. Leaves writer open.
-// Invalid save metadata leaves the recording active. A write failure
-// releases it after reporting failure. Draws four values from the gameplay
-// RNG when writing a recording.
+// playback session is released without writing. A write failure releases
+// it after reporting failure. Leaves writer open; writing a recording
+// draws four values from the gameplay RNG.
 RESULT Replay_Save(WRITER *writer, const REPLAY_SAVE_INFO *info);
 
 // Releases the session without saving.

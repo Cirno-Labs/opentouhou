@@ -80,10 +80,6 @@ static RESULT M_BeginScene(const SCENE scene, const SCENE from)
     return SceneStrategy_Begin(m_Scenes[scene], from);
 }
 
-// Opens the continue menu at the start of the calc after a death sets the
-// flag, so that a stage clear in the frame of the death comes first and its
-// bonus is added once the menu closes. The notify does nothing while the
-// menu is open. Then applies the switch that the last calc asked for.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
     Buttons_Update();

@@ -32,8 +32,6 @@ static RESULT M_MountArchive(const char *const name, const int32_t priority)
 
 RESULT Data_Mount(void)
 {
-    // All six archives mount at once: only ver0102.dat appears in more
-    // than one of them, so a game file never needs a specific archive.
     for (size_t i = 0; i < ARRAY_SIZE(g_DataArchives); i++) {
         MUST(M_MountArchive(g_DataArchives[i], (int32_t)(16 - i)));
     }

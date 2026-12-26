@@ -41,9 +41,6 @@ static void M_Quantize(IMAGE *const image, const ANM_TEXTURE_FORMAT format)
     Image_Quantize(image, M_Depth(format));
 }
 
-// Decodes the image at path into out. An image without pixels of its own
-// that are not opaque takes color_key, unless it is 0; own_alpha tells
-// which.
 static RESULT M_Decode(
     const char *const path, const uint32_t color_key, IMAGE *const out,
     bool *const own_alpha)
@@ -295,8 +292,6 @@ void Anm_CopySurfaceToBackBuffer(
     }
 }
 
-// Replaces the texture of slot with rectangle of the screen as drawn so
-// far, shrunk to the texture with a dithered triangle filter.
 static RESULT M_CopyBackBuffer(const int32_t slot, const GFX_RECT rectangle)
 {
     ASSERT(slot >= 0 && slot < ANM_TEXTURE_COUNT);

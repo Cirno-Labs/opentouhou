@@ -81,7 +81,6 @@ typedef struct {
         // at the start of the next calc.
         bool out_of_lives;
         // A stage is open and neither the pause nor the continue menu is.
-        // Only the gameplay scene writes it.
         bool playing;
         int32_t stage_frames; // the calcs that the stage has played
         bool stage_cleared; // play reaches the stage by clearing the one before

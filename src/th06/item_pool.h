@@ -10,8 +10,7 @@
 
 #define ITEM_COUNT 0x200
 
-// Selects the sprite of an item and what collecting it does. Enemy
-// scripts select a type by number, so the numbers are fixed.
+// Selects the sprite of an item and what collecting it does.
 typedef enum {
     ITEM_POWER = 0,
     ITEM_POINT = 1, // scores more the higher it is collected

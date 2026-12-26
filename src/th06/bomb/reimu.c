@@ -25,7 +25,6 @@
 #define M_PILLAR_FIRST_SCRIPT 0x489
 #define M_COLOR_SHOCKWAVE COLOR_ARGB(0xff, 0x40, 0x40, 0xff)
 
-// Holds the widths and heights of the pillars of Reimu B.
 static const VEC2 m_PillarSizes[M_PILLAR_COUNT] = {
     { 62.0f, 448.0f },
     { 384.0f, 62.0f },
@@ -70,8 +69,6 @@ static void M_BurstOrb(BOMB *const bomb, const int32_t i)
     ScreenEffect_Shake(16, 8, 0);
 }
 
-// Steers a flying orb to the homing target, or to the player when there
-// is none, and bursts it after 100 damage or in the last 30 frames.
 static void M_SteerOrb(BOMB *const bomb, const int32_t i)
 {
     BOMB_PART *const orb = &bomb->parts[i];
@@ -109,8 +106,6 @@ static void M_SteerOrb(BOMB *const bomb, const int32_t i)
     }
 }
 
-// Launches an orb every 16 frames from frame 80 to frame 176, into parts
-// 1 to 7. Frame 64 would launch into part 0, which stays unused.
 static void M_ReimuA(BOMB *const bomb)
 {
     TIMER *const timer = &bomb->timer;
@@ -165,10 +160,6 @@ static void M_ReimuA(BOMB *const bomb)
     Timer_Tick(timer);
 }
 
-// Keeps two vertical and two horizontal pillars through where the player
-// started the bomb. The boxes follow the sprites on the odd frames only.
-// The clear areas keep their sizes on the even frames too, so they stay
-// at the places of the frame before.
 static void M_ReimuB(BOMB *const bomb)
 {
     if (Bomb_EndIfOver(bomb)) {

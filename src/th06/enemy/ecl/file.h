@@ -11,11 +11,9 @@
 #define ECL_ARG_COUNT 16
 #define ECL_SPELL_CARD_COUNT 0x40
 
-// Lists the opcodes: the name, the number and the handler of each,
-// which ecl/vm.h declares as EnemyEcl_<handler>. Opcodes 0 and 127 do
-// nothing. A file with an opcode that is not in this list fails the
-// load. LOOP decrements a counter and jumps while it is above 0. 67 to
-// 75 fire with each BULLET_AIM in order.
+// Lists the opcodes: the name, the number and the handler of each, which
+// ecl/vm.h declares as EnemyEcl_<handler>. A file with an opcode that is
+// not in this list fails the load.
 // clang-format off
 #define ECL_OPS(X)                                               \
     X(NOP,                         0,    Nop)                    \
@@ -172,8 +170,7 @@ typedef union {
 enum { ECL_OP_COUNT = sizeof(ECL_OP_SIZES) };
 
 // Holds one parsed instruction. args holds the argument words as the file
-// stores them. Operands are resolved from them, and opcodes 18 and 19
-// write through an operand that names no variable into args itself.
+// stores them.
 typedef struct {
     int32_t time;
     int16_t opcode;
@@ -191,11 +188,7 @@ typedef struct {
 } ECL_SUB;
 
 // Selects what an entry of the timeline does on its frame. The spawn
-// entries do nothing while a boss is present. A spawn without its own
-// values gives the enemy the life and score of its subroutine and an item
-// from the drop table. A random spawn places the enemy at random in the
-// player area on each axis whose position is -990 or less. A mirrored
-// spawn mirrors the enemy after its first frame.
+// entries do nothing while a boss is present.
 typedef enum {
     ECL_TIMELINE_SPAWN = 0,
     ECL_TIMELINE_SPAWN_DEFAULT = 1,
@@ -220,8 +213,7 @@ typedef struct {
     int16_t opcode; // ECL_TIMELINE_OP
     int16_t arg; // the subroutine of a spawn
     union {
-        // A negative life or score is the subroutine's own. The item is
-        // as in EnemyPool_Spawn.
+        // A negative life or score is the subroutine's own.
         struct {
             VEC3 pos;
             int16_t life;
@@ -237,11 +229,8 @@ typedef struct {
     } args;
 } ECL_TIMELINE_ENTRY;
 
-// Loads the enemy script file of g_Session->run.stage. A file whose
-// subroutine table, timeline or instructions run past its end, that has an
-// opcode that is not an ECL_OP, that names a subroutine it does not have,
-// that jumps to a position that is not an instruction, or whose spell card
-// names are not CP932 text, fails the load.
+// Loads the enemy script file of g_Session->run.stage. Reports failure
+// when the file is malformed.
 RESULT EnemyEcl_Load(void);
 
 // Frees the file loaded by EnemyEcl_Load.

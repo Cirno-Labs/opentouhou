@@ -11,8 +11,7 @@
 #define SOUND_QUEUE_SIZE 3
 #define SOUND_PATH_SIZE 256
 
-// Names the sound effects by their index in the sound table. ECL scripts
-// and the player's shot tables give these indices as numbers.
+// Names the sound effects by their index in the sound table.
 typedef enum {
     SOUND_EFFECT_PLAYER_SHOT = 0,
     SOUND_EFFECT_PLAYER_SHOT_QUIET = 1,
@@ -73,22 +72,12 @@ extern const SOUND_EVENTS *const g_SoundEvents;
 void Sound_Reset(void);
 
 // Queues sound effect sound, unless it is queued already or the queue is
-// full. An index from SOUND_EFFECT_COUNT to 0x7f takes a place in the queue and
-// plays nothing; a negative index or a larger one is ignored. Each entry of
-// the sound table plays one wave file of data/wav at its own volume, in
-// AUDIO_GROUP_EFFECTS; an entry queued again while it plays starts again
-// from the beginning.
+// full. An index from SOUND_EFFECT_COUNT to 0x7f takes a place in the
+// queue and plays nothing; a negative index or a larger one is ignored.
 void Sound_PlayEffect(int32_t sound);
 
 // Asks for the music at path, which replaces the music that plays, and
-// drops a fade asked for earlier in the tick. A path that does not fit in
-// SOUND_PATH_SIZE is ignored. The music streams in AUDIO_GROUP_MUSIC from
-// the wave file at path with the extension "wav": "bgm/th06_01.mid" plays
-// "bgm/th06_01.wav". The .pos file with the same name holds the loop as two
-// 32-bit sample frame positions, start and end: the music plays up to the
-// end, then repeats from the start. Without a .pos file, the whole file
-// repeats. MIDI music is not ported: a configuration that selects MIDI in
-// the original plays these wave files instead.
+// drops a fade asked for earlier in the tick.
 void Sound_PlayMusic(const char *path);
 
 // Asks for the music to stop, and drops a fade asked for earlier in the
@@ -101,16 +90,12 @@ void Sound_StopMusic(void);
 void Sound_FadeOutMusic(float seconds);
 
 // Loads the sound effects. Without an initialized core/audio, reports
-// failure, and every other function does nothing but clear the events.
-// When a sound effect file is missing or is not a wave file, reports
-// failure and plays no sound effect at all, but the music still plays.
+// failure, and every other function does nothing but clear the events. An
+// unreadable sound effect also reports failure and mutes all effects; the
+// music still plays.
 RESULT Sound_Init(void);
 
-// Plays the events of the tick that ran, then clears them: steps the fade,
-// applies the music change and the fade asked for, and plays the queued
-// sound effects. Music starts once its first audio is ready.
-// g_Settings->sound off plays no effects and starts no music;
-// g_Settings->music off starts, stops and fades no music, as in the original.
+// Plays the events of the tick that ran, then clears them.
 void Sound_Update(void);
 
 // Stops the music and releases the sound effects.

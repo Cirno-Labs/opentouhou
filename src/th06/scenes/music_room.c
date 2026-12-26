@@ -19,7 +19,6 @@
 
 #define M_ROW_SIZE 0x42
 
-// Holds a tune as the file stores it, in CP932.
 typedef struct {
     uint8_t path[MUSIC_ROOM_PATH_SIZE];
     uint8_t title[MUSIC_ROOM_TITLE_BYTES];
@@ -71,8 +70,6 @@ static bool M_IsBreak(const uint8_t c)
     return c == '\n' || c == '\r';
 }
 
-// Copies the bytes up to the line break into out, at most size - 1 of
-// them. Returns false when the data ends first.
 static bool M_CopyLine(
     M_TEXT *const text, uint8_t *const out, const size_t size)
 {
@@ -89,7 +86,6 @@ static bool M_CopyLine(
     return true;
 }
 
-// Skips line breaks. Returns false when the data ends first.
 static bool M_SkipBreaks(M_TEXT *const text)
 {
     while (M_IsBreak(M_Current(text))) {
@@ -101,7 +97,6 @@ static bool M_SkipBreaks(M_TEXT *const text)
     return true;
 }
 
-// Reads the tune after its '@'. Returns false when the data ends.
 static bool M_ReadTune(M_TEXT *const text, M_RAW_TUNE *const tune)
 {
     if (!M_CopyLine(text, tune->path, sizeof(tune->path)) || !M_SkipBreaks(text)
@@ -154,17 +149,12 @@ static void M_Convert(const M_RAW_TUNE *const raw, MUSIC_ROOM_TUNE *const out)
     }
 }
 
-// Shows the comment of the tune that plays, two sprites to a row, the
-// second only when its half of the row has text.
 static void M_ShowComment(M_ROOM *const room)
 {
     const MUSIC_ROOM_TUNE *const tune = &room->tunes[room->playing];
     for (int32_t i = 0; i < M_COMMENT_SPRITES; i++) {
         ANM_VM *const vm = &room->comment[i];
         const char *half = tune->comment[i / 2][i % 2];
-        // A translated row draws whole on both sprites of its row, the
-        // second one 247 pixels to the left, so that it shows the part that
-        // the first one cuts off.
         const char *const translated =
             g_EngineConfig->text.music_comments[room->playing][i / 2];
         if (translated != nullptr) {
@@ -198,7 +188,6 @@ static void M_ShowComment(M_ROOM *const room)
     }
 }
 
-// Returns whether the music room leaves.
 static bool M_UpdateList(M_ROOM *const room)
 {
     if (Buttons_IsPressed(BUTTONS_MASK_up)) {
@@ -237,16 +226,12 @@ static CHAIN_STATUS M_Update(void)
     const M_STATE old_state = room->state;
     switch (room->state) {
     case M_STATE_INTRO:
-        // The list takes input from the calc after the change, as the
-        // original's intro handler reports no change.
         if (room->state_frames >= 8) {
             room->state = M_STATE_LIST;
         }
         break;
     case M_STATE_LIST:
         if (M_UpdateList(room)) {
-            // The queued switch applies in the next calc. Keep this frame's
-            // background and draw until then, as the original does.
             return CHAIN_CONTINUE;
         }
         break;
@@ -314,7 +299,6 @@ static void M_InitSprite(ANM_VM *const vm, const int32_t sprite)
     Anm_SetSprite(vm, sprite);
 }
 
-// Returns the title of tune that the engine config gives, or the tune's.
 static const char *M_GetTitle(const M_ROOM *const room, const int32_t tune)
 {
     const char *const title = g_EngineConfig->text.music_titles[tune];

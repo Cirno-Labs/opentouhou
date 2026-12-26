@@ -16,8 +16,7 @@
 #define EFFECT_ANM_SLOT 11
 #define EFFECT_FIRST_SPRITE 0x2b3
 
-// Selects what an effect shows and how it moves. Enemy scripts pick types
-// by number too, so the numbers are fixed.
+// Selects what an effect shows and how it moves.
 typedef enum {
     EFFECT_EXPLOSION = 0,
     EFFECT_EXPLOSION_SPIN = 1,

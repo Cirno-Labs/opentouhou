@@ -38,8 +38,7 @@ typedef struct {
 // Holds the pattern function of each ECL_FUNC (ecl/patterns.c).
 extern const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT];
 
-// Starts subroutine sub on state at its frame 0. Keeps the variables, the
-// comparison and the frame function of state.
+// Starts subroutine sub on state at its frame 0.
 void EnemyEcl_StartSub(ECL_STATE *state, int16_t sub);
 
 // Runs a frame of the script of enemy: the instructions due, including

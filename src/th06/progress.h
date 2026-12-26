@@ -26,11 +26,8 @@ void Progress_Reset(void);
 // when it starts.
 void Progress_LoadTitleProgress(void);
 
-// Loads the progress as a new game starts. Fills each spell card with
-// bytes from the gameplay RNG, as the original's uninitialized memory,
-// then loads the spell cards, the clears and the practice scores of
-// score.dat. Sets the session's high score to the best of the shot and
-// difficulty, or in a practice to the practice score of the stage.
+// Loads the progress of score.dat as a new game starts, drawing from the
+// gameplay RNG.
 void Progress_LoadGameProgress(void);
 
 // Loads the spell cards, the clears and the practice scores of score.dat.
@@ -41,8 +38,7 @@ void Progress_Load(void);
 bool Progress_MarkCleared(int32_t shot, int32_t difficulty, bool continued);
 
 // Raises the clears of the session's shot and difficulty to the stage
-// before the session's stage, outside replays. A run that used continues
-// raises only the clears with continues.
+// before the session's stage, outside replays.
 void Progress_MarkStageReached(void);
 
 // Marks every stage of every difficulty cleared by every shot, with and
@@ -53,11 +49,8 @@ void Progress_ClearAllStages(void);
 void Progress_KeepPracticeScore(
     int32_t shot, int32_t stage, int32_t difficulty, uint32_t score);
 
-// Starts an attempt at spell card index, outside replays: stores the CP932
-// name as the original's strcpy does, and resets the attempts and captures
-// when the byte sum of the name differs from the stored one. Then stores
-// bonus and counts the attempt, up to 9999. A name that does not fit the
-// card is cut at 35 bytes, where the original overflows.
+// Starts an attempt at spell card index, outside replays: stores the name
+// and bonus and counts the attempt, up to 9999.
 void Progress_AddSpellCardAttempt(
     int32_t index, const char *name, int32_t bonus);
 
@@ -66,8 +59,7 @@ void Progress_AddSpellCardAttempt(
 void Progress_AddSpellCardCapture(int32_t index);
 
 // Returns whether shot opens the Extra stage: a clear of Normal, Hard or
-// Lunatic without continues. A clear of Easy and a clear with continues do
-// not count.
+// Lunatic without continues.
 bool Progress_IsExtraUnlocked(int32_t shot);
 
 // Returns whether any shot opens the Extra stage.

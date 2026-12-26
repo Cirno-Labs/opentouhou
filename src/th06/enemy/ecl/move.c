@@ -39,9 +39,6 @@ ECL_STEP EnemyEcl_MoveTo(
     return ECL_STEP_NEXT;
 }
 
-// Moves at the angle and speed of the enemy over a duration. The angle is
-// resolved as a float operand, so an angle that truncates to a variable
-// number reads that variable.
 ECL_STEP EnemyEcl_MoveTime(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -59,8 +56,6 @@ ECL_STEP EnemyEcl_MoveTime(
     return ECL_STEP_NEXT;
 }
 
-// Picks a random angle and turns it away from the edges of the bounds
-// that the enemy is near.
 ECL_STEP EnemyEcl_RandomAngleInBounds(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {
@@ -91,8 +86,6 @@ ECL_STEP EnemyEcl_RandomAngleInBounds(
     return ECL_STEP_NEXT;
 }
 
-// Resolves each component in place, so a component that names a
-// component of the position reads the value just copied into it.
 ECL_STEP EnemyEcl_SetPos(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *const pc)
 {

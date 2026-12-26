@@ -13,16 +13,8 @@
 // tick never opens a file. Every file is read and written through
 // Host_GetUserFiles, in the original format, after the tick that saved it.
 
-// Reads and writes score.dat, the original's score file: a 20-byte header,
-// then chunks of high scores, clears, spell card histories and
-// practice scores. Every byte from the third on is stored XORed with a key
-// that runs over the bytes before it.
-//
-// Each Load function scans the chunks as the original does, separately
-// and in file order, and stops where the original stops: at an index out
-// of range for its array. A chunk of size 0, or one that reaches past
-// the data, also ends a scan, where the original reads out of bounds or
-// never ends.
+// Reads and writes score.dat, the original's score file of high scores,
+// clears, spell card histories and practice scores.
 
 #define SAVED_REPLAY_SLOT_COUNT 15
 #define SAVED_REPLAY_USER_COUNT 45
@@ -44,8 +36,7 @@
 typedef struct {
     char date[9]; // the local date, as MM/DD/YY
     // Count the frames that ran and the frames that were due during play,
-    // as Saves_CountFrames adds them. The slowdown that the result
-    // screen shows and replays store comes from them.
+    // as Saves_CountFrames adds them.
     float achieved_frames;
     float expected_frames;
 } SAVES_CLOCK;
@@ -61,8 +52,7 @@ typedef struct {
     REPLAY_SUMMARY summary;
 } SAVED_REPLAY;
 
-// Holds a score-file chunk header. Serialization reads and writes each
-// field separately.
+// Holds a score-file chunk header.
 typedef struct {
     uint32_t magic;
     uint16_t size;
@@ -87,8 +77,7 @@ typedef struct {
     uint16_t captures;
 } SPELL_CARD_HISTORY;
 
-// Holds the stages cleared by one shot, by difficulty. A value of 99
-// means the game was cleared.
+// Holds the stages cleared by one shot, by difficulty.
 typedef struct {
     CHUNK_HEADER header;
     uint8_t without_continues[5];
@@ -107,9 +96,8 @@ typedef struct {
     uint8_t reserved;
 } PRACTICE_SCORE;
 
-// Holds one entry of a high score list. name holds eight CP932 bytes and a
-// NUL. The ASCII font draws text byte by byte, so these bytes are also the
-// glyphs that the result screen shows. stage is 99 for a cleared game.
+// Holds one entry of a high score list. name holds eight CP932 bytes and
+// a NUL.
 typedef struct {
     // Is HIGH_SCORE_MAGIC for a saved score, or HIGH_SCORE_DEFAULT_MAGIC
     // for the defaults that fill a list and that are never saved.
@@ -124,8 +112,7 @@ typedef struct {
     uint8_t name[9];
 } HIGH_SCORE;
 
-// Holds the decrypted bytes of a score file. A zeroed SCORE_FILE is the
-// empty file that the original makes when score.dat is missing or invalid.
+// Holds the decrypted bytes of a score file.
 typedef struct {
     uint8_t *data;
     int32_t size;
@@ -148,12 +135,8 @@ typedef struct {
         *practice)[SCORE_STAGE_COUNT][SCORE_PRACTICE_DIFFICULTY_COUNT];
 } SAVES_PROGRESS;
 
-// Reads score.dat and replay/th6_01.rpy to replay/th6_15.rpy. A missing or
-// invalid file counts as empty. Also reads the first 45 files of replay/
-// whose names match th6_ud????.rpy, in byte order, as the original reads
-// the first 45 that Windows lists. A replay's path is its path in
-// Host_GetUserFiles, spelled as listed. Whole replay files go to
-// th06/replay's store, which playback reads.
+// Reads score.dat and replay/th6_01.rpy to replay/th6_15.rpy; a missing
+// or invalid file counts as empty.
 void Saves_Load(void);
 
 // Writes the files that the simulation saved since the last call. Reports
@@ -185,11 +168,9 @@ int32_t Saves_ListReplays(SAVED_REPLAY out[SAVED_REPLAY_COUNT]);
 // Sets the date that the next ticks read, as MM/DD/YY.
 void Saves_SetDate(const char *date);
 
-// Adds one measurement of the tick rate, in ticks per second, to the frame
-// counts while g_Session->run.playing is set, as the original's frame
-// rate display does every half second. The frames due grow by 60. The
-// frames that ran grow by 60 above 54 ticks per second, by 48 above 42, by
-// 36 above 30 and by 30 below.
+// Adds one measurement of the tick rate, in ticks per second, to the
+// frame counts while g_Session->run.playing is set, as the original's
+// frame rate display does every half second.
 void Saves_CountFrames(float tick_rate);
 
 // Sets the frame counts to 0, as a new game starts.
@@ -209,8 +190,8 @@ void Saves_FreeScoreFile(SCORE_FILE *file);
 void Saves_ResetHighScores(HIGH_SCORE_LIST *list, int32_t difficulty);
 
 // Inserts entry before the first entry whose score is not higher, so that
-// a tie places entry first. Returns the place of entry, from 0. A place of
-// HIGH_SCORE_LIST_SIZE leaves list unchanged.
+// a tie places entry first. Returns the place of entry, from 0. A place
+// of HIGH_SCORE_LIST_SIZE leaves list unchanged.
 int32_t Saves_InsertHighScore(HIGH_SCORE_LIST *list, const HIGH_SCORE *entry);
 
 // Inserts the high scores of shot and difficulty from file into list, in
@@ -234,22 +215,15 @@ void Saves_LoadSpellCards(
 void Saves_LoadClears(const SCORE_FILE *file, CLEARS clears[SCORE_SHOT_COUNT]);
 
 // Sets every practice score to 0, then copies the practice scores of file
-// over them. The original indexes its array by shot * 24 + stage * 4 +
-// difficulty and admits difficulty 4 and stage 6, so such a practice score
-// lands in a neighboring entry. A practice score whose index is past the array
-// is skipped.
+// over them at the original's indices.
 void Saves_LoadPractice(
     const SCORE_FILE *file,
     PRACTICE_SCORE practice[SCORE_SHOT_COUNT][SCORE_STAGE_COUNT]
                            [SCORE_PRACTICE_DIFFICULTY_COUNT]);
 
-// Writes an encrypted score file: the header, a TH6K chunk, the saved
-// entries among the first ten of each list by difficulty and shot, the
-// clears, the spell card histories with the CATK magic and the
-// practice scores that are not 0. Sets the sizes, versions and indices of
-// the chunks as the original does. Keeps the two header bytes that the
-// original copies from previous, the score file loaded before. key and
-// random are the original's two draws from the gameplay RNG.
+// Writes an encrypted score file of the saved entries, keeping the two
+// header bytes of previous, the score file loaded before. key and random
+// are two draws from the gameplay RNG.
 void Saves_WriteScoreFile(
     WRITER *writer, const SCORE_FILE *previous,
     const HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
@@ -269,8 +243,7 @@ const SAVED_REPLAY *Saves_GetSlot(int32_t slot);
 // bytes of data, and takes data, a block from g_HeapAllocator.
 void Saves_PutReplayFile(const char *path, uint8_t *data, size_t size);
 
-// Returns the path of numbered replay slot slot, from 0. Mem_Free
-// releases it.
+// Returns the path of numbered replay slot slot, from 0.
 char *Saves_GetSlotPath(int32_t slot);
 
 // Returns the date and the frame counts.
@@ -281,8 +254,7 @@ void Saves_LoadHighScoreLists(
     const SCORE_FILE *file,
     HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT]);
 
-// Replaces score.dat with one written from lists and progress. Draws the
-// file's key and random byte from the gameplay RNG.
+// Replaces score.dat with one written from lists and progress.
 void Saves_PutHighScoreLists(
     const HIGH_SCORE_LIST lists[SCORE_DIFFICULTY_COUNT][SCORE_SHOT_COUNT],
     const SAVES_PROGRESS *progress);

@@ -22,7 +22,6 @@
 #define M_NO_TARGET -100.0f
 #define M_EFFECT_SHOT_HIT ((EFFECT_TYPE)(EFFECT_PARTICLE + 1))
 
-// Tells M_FireShots what happened to a shot of the power level.
 typedef enum {
     M_FIRE_FIRED = 0,
     M_FIRE_FIRED_LAST = 1,
@@ -47,7 +46,6 @@ static bool M_Overlap(
         || a_max.y < b_min.y);
 }
 
-// Makes a rising shot weaker and larger after a hit.
 static void M_Weaken(PLAYER_BULLET *const bullet)
 {
     bullet->damage = (int16_t)(bullet->damage / 4);
@@ -125,9 +123,6 @@ static M_FIRE M_FireShot(
     return last ? M_FIRE_FIRED_LAST : M_FIRE_FIRED;
 }
 
-// Fires the shots of the power level for frame of the burst, each into
-// the next free bullet. A shot that does not fire leaves the bullet for
-// the next shot. When the bullets run out, the shots left do not fire.
 static void M_FireShots(PLAYER *const player, const int32_t frame)
 {
     int32_t index = 0;
@@ -188,8 +183,6 @@ static void M_Home(const PLAYER *const player, PLAYER_BULLET *const bullet)
     }
 }
 
-// Keeps a laser on its option, reaching from the top of the play area.
-// The laser then still moves by its velocity in the frame.
 static void M_HoldLaser(const PLAYER *const player, PLAYER_BULLET *const bullet)
 {
     const int32_t frames = player->shots.laser_timers[bullet->laser].current;
@@ -263,7 +256,6 @@ void Player_UpdateShots(PLAYER *const player)
         bullet->pos.x += bullet->velocity.x;
         bullet->pos.y += bullet->velocity.y;
         bullet->vm.pos = bullet->pos;
-        // A shot freed here still runs its script and timer this frame.
         if (bullet->type != PLAYER_BULLET_LASER
             && !Playfield_IsInArea(
                 bullet->pos.x, bullet->pos.y, bullet->vm.sprite_data->width,

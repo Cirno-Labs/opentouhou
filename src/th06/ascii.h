@@ -57,9 +57,6 @@ typedef struct {
 extern const ASCII_TEXT *const g_AsciiText;
 
 // Adds the update element at priority 1 and draw elements at 15 and 10.
-// Loads the ASCII fonts and capture sprites, then initializes the state.
-// Draws record glyphs and popups into the supplied frame; framebuffer
-// capture and its background scripts are disabled headless.
 RESULT Ascii_Register(void);
 
 // Clears strings, menus and popups, then resets the drawing style and glyphs.
@@ -93,8 +90,7 @@ void Ascii_AddString(VEC3 pos, const char *text);
 PRINTF_FORMAT(2, 3)
 void Ascii_AddFormat(VEC3 pos, const char *format, ...);
 
-// Starts a popup in the next of the 512 ordinary slots. Negative values
-// show one minus sign. Popups move up for 61 unpaused calcs.
+// Starts a popup in the next of the 512 ordinary slots.
 void Ascii_AddPopup(VEC3 pos, int32_t value, uint32_t color);
 
 // Starts a popup in the next of the three reserved slots.

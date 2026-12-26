@@ -20,19 +20,14 @@ typedef enum {
     SETTINGS_COLOR_16 = 1,
 } SETTINGS_COLOR;
 
-// Holds the ported settings. Not ported: the frame skip, and the option
-// flags of the original's configuration tool: color add emulation, vertex
-// buffers, 16-bit textures, back buffer clears, frame items, Gouraud
-// shading, depth tests, the 60-frame mode, color blending, the reference
-// rasterizer, fog and DirectInput.
+// Holds the ported settings.
 typedef struct {
     int32_t lives; // the lives a game starts with, from 0 to 4
     int32_t bombs; // the bombs a game starts with, from 0 to 3
     // The difficulty that the difficulty select starts on, from 0 to 4.
     int32_t difficulty;
     int32_t music; // a SETTINGS_MUSIC
-    // A SETTINGS_COLOR: the screen's color depth. It applies in both window
-    // modes; the original's applies in fullscreen only.
+    // A SETTINGS_COLOR: the screen's color depth.
     int32_t color;
     // Plays sound effects, and music unless music is SETTINGS_MUSIC_OFF.
     bool sound;
@@ -51,9 +46,7 @@ void Settings_Set(const SETTINGS *settings);
 // Sets the difficulty that the difficulty select starts on.
 void Settings_SetDifficulty(int32_t difficulty);
 
-// Loads the settings from config.ini, as Config_Load does. The window mode
-// and pad buttons are the host's [video] fullscreen and [input] bindings,
-// which the options change through the host; pad axis thresholds are core's.
+// Loads the settings from config.ini, as Config_Load does.
 void Settings_Load(const INI *ini);
 
 // Saves the settings to config.ini.

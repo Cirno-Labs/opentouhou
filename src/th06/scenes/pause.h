@@ -6,6 +6,5 @@
 // priority 15.
 extern const SCENE_STRATEGY g_ScenePause;
 
-// Returns whether the menu has drawn since it opened. The original counts
-// the pause as opening until then.
+// Returns whether the menu has drawn since it opened.
 bool Pause_IsDrawn(void);

@@ -75,8 +75,6 @@ static bool M_IsOpcode(const int16_t opcode)
     }
 }
 
-// Reads the instruction at the position into instr, and moves to the
-// next one.
 static RESULT M_ReadInstr(READER *const reader, ECL_INSTR *const instr)
 {
     const size_t start = Reader_Tell(reader);
@@ -121,8 +119,6 @@ static bool M_IsJump(const int16_t opcode)
         || (opcode >= ECL_OP_JUMP_LESS && opcode <= ECL_OP_JUMP_NOT_EQUAL);
 }
 
-// Parses the subroutine at offset up to its end, and turns the byte
-// offset of each jump into an instruction index.
 static RESULT M_ParseSub(
     READER *const reader, const size_t offset, ECL_SUB *const sub)
 {
@@ -168,8 +164,6 @@ static RESULT M_ParseSub(
     return result;
 }
 
-// Returns whether value, a subroutine that may be negative for none,
-// names a subroutine of the file.
 static bool M_IsSubOrNone(const int32_t value)
 {
     return value < 0 || EnemyEcl_IsSub((int16_t)value);
@@ -209,9 +203,6 @@ static RESULT M_CheckSubs(void)
     return OK;
 }
 
-// Reads the timeline entry at the position into entry, and moves to the
-// next one. An entry holds only the argument bytes that its size gives it;
-// the others are zero.
 static RESULT M_ReadTimelineEntry(
     READER *const reader, ECL_TIMELINE_ENTRY *const entry)
 {

@@ -1,7 +1,5 @@
 #include "th06/strings.h"
 
-// Each default is one array, so that an entry of g_Strings that holds it
-// is the same pointer as in m_Defaults.
 #define M_TEXT(id_, text_) static const char m_Text##id_[] = text_;
 #define M_DEFAULT(id_, text_) [STRING_##id_] = m_Text##id_,
 #define M_NAME(id_, text_) [STRING_##id_] = #id_,

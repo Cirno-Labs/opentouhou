@@ -21,17 +21,12 @@ static const int32_t m_ShotTypeValues[2][2][3] = {
     { { 1, 4, 0 }, { 4, 2, 3 } },
 };
 
-// Holds the star of ECL_FUNC_STAR_PATTERN: its corners, and where its
-// center moves from and to. It lasts across loads.
 static struct {
     float angles[6];
     VEC3 from;
     VEC3 to;
 } m_Star;
 
-// Returns the argument of a pattern function, opcode 121's second word.
-// A frame function has no instruction, so a function that reads it is
-// fatal there.
 static int32_t M_FuncArg(const int32_t *const arg)
 {
     ASSERT(arg != nullptr);
@@ -68,9 +63,6 @@ static void M_ShootFromRandomPoint(ENEMY *const enemy, const int32_t *const arg)
     BulletPool_FirePattern(shooter);
 }
 
-// Every sixth frame until int_vars[2] reaches int_vars[3], fires five
-// patterns from points on a star of radius float_vars[3], whose center
-// moves from the enemy towards where the player was.
 static void M_StarPattern(ENEMY *const enemy, const int32_t *const arg)
 {
     ECL_STATE *const state = &enemy->script.state;
@@ -146,8 +138,6 @@ static void M_FreezeOrSendOff(ENEMY *const enemy, const int32_t *const arg)
     enemy->script.state.int_vars[2] = 0;
 }
 
-// Every ninth frame, fires a fan of nine bullets from an arc to one side
-// of the enemy, the side alternating, on the way towards the player.
 static void M_SideArcFans(ENEMY *const enemy, const int32_t *const arg)
 {
     ECL_STATE *const state = &enemy->script.state;
@@ -211,9 +201,6 @@ static void M_SpawnSpark(const VEC3 pos, const int32_t k)
     effect->acceleration = Vec3_Scale(back, 1.0f / 120.0f);
 }
 
-// While the enemy is shown, spawns pairs of sparks on a turning circle
-// around it, more often as sparks.timer counts up. Releases the orbits of
-// a hidden enemy.
 static void M_SparkCircle(ENEMY *const enemy, const int32_t *const arg)
 {
     if (enemy->flags.hidden) {
@@ -249,9 +236,6 @@ static void M_SparkCircle(ENEMY *const enemy, const int32_t *const arg)
     Timer_Tick(&enemy->sparks.timer);
 }
 
-// From two rings of eight points around the enemy, turning opposite ways,
-// fires lasers (argument 0) or the shooter of the enemy outwards, three
-// times.
 static void M_TwoRingShots(ENEMY *const enemy, const int32_t *const arg)
 {
     const int32_t mode = M_FuncArg(arg);
@@ -308,8 +292,6 @@ static void M_TwoRingShots(ENEMY *const enemy, const int32_t *const arg)
     }
 }
 
-// Fires one bullet in a random direction from every large bullet, and
-// counts them in int_vars[3]. The bullets it fires are tested too.
 static void M_ShootFromLargeBullets(
     ENEMY *const enemy, const int32_t *const arg)
 {
@@ -342,8 +324,6 @@ static void M_SwirlStoppedBullets(ENEMY *const enemy, const int32_t *const arg)
     BulletPool_SwirlStopped(enemy->move.pos, base);
 }
 
-// Is like M_SwirlStoppedBullets, each bullet accelerating in a random
-// direction. It draws the base angle of the swirl all the same.
 static void M_ScatterStoppedBullets(
     ENEMY *const enemy, const int32_t *const arg)
 {
@@ -352,8 +332,6 @@ static void M_ScatterStoppedBullets(
     BulletPool_ScatterStopped();
 }
 
-// Runs M_SparkCircle while the enemy has life. A bomb makes the enemy
-// unable to be shot until 60 frames after it ends.
 static void M_SparksAndBombShield(ENEMY *const enemy, const int32_t *const arg)
 {
     if (enemy->life <= 0) {
@@ -393,10 +371,6 @@ static void M_ShootFromLasers(ENEMY *const enemy, const int32_t *const arg)
     }
 }
 
-// Every sixth frame of int_vars[3], fires a copy of the shooter from
-// points on a circle of radius float_vars[3] around the center of the
-// play area, from angle float_vars[2], each aimed outwards and turned by
-// float_vars[1].
 static void M_ArenaCircleShots(ENEMY *const enemy, const int32_t *const arg)
 {
     ECL_STATE *const state = &enemy->script.state;
@@ -441,10 +415,6 @@ static void M_ShootAlongLasers(ENEMY *const enemy, const int32_t *const arg)
     }
 }
 
-// Around every large bullet, starts the small stopped bullets within 64
-// accelerating away from the enemy, bent towards the direction of the
-// large one, and moves them to the next color. Then runs
-// M_SparksAndBombShield, and counts the large bullets in int_vars[3].
 static void M_BurstAroundLargeBullets(
     ENEMY *const enemy, const int32_t *const arg)
 {
@@ -453,10 +423,6 @@ static void M_BurstAroundLargeBullets(
     enemy->script.state.int_vars[3] = count;
 }
 
-// Sets values that follow the life of the enemy, which counts as 0 from
-// frame 7200 of callbacks.timer: with argument 0, float_vars[3] and
-// int_vars[5]; else a random point in float_vars[2] and float_vars[3], in
-// a box that widens as the life falls.
 static void M_FollowLife(ENEMY *const enemy, const int32_t *const arg)
 {
     ECL_STATE *const state = &enemy->script.state;

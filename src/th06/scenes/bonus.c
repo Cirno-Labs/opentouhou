@@ -9,15 +9,11 @@
 
 #include <stddef.h>
 
-// Places the calc and the draw just before th06/gui, where the original
-// adds the bonus and draws its text.
 #define M_CALC_PRIORITY 11
 #define M_DRAW_PRIORITY 10
 
 typedef struct {
     bool added;
-    // Kept from the last stage into the next one, and shown on the calc
-    // that pushes the bonus.
     int32_t total;
 } M_BONUS;
 
@@ -65,9 +61,6 @@ static void M_AddBonus(void)
     default:
         break;
     }
-    // The penalty for starting with more lives applies on every
-    // difficulty and in practice, though the stage clear text shows it
-    // only below the extra difficulty and outside practice.
     switch (g_Session->run.start_lives) {
     case 3:
         bonus = M_Wrap((int64_t)bonus * 5) / 10;

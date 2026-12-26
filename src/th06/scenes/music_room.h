@@ -21,11 +21,8 @@ typedef struct {
     char path[MUSIC_ROOM_PATH_SIZE]; // as the data names it, such as
                                      // "bgm/th06_01.mid"
     char title[MUSIC_ROOM_TITLE_BYTES * 3]; // UTF-8
-    // Holds the two halves of each comment row in UTF-8: 32 CP932 bytes
-    // each, the second only when the row is longer, split by bytes before
-    // the conversion as the original splits them. A half that does not
-    // convert, such as one that splits a two-byte code, is empty. A half
-    // that is valid UTF-8 loads as UTF-8.
+    // Holds the two halves of each comment row in UTF-8, 32 CP932 bytes
+    // each. A half that does not convert is empty.
     char comment[MUSIC_ROOM_COMMENT_ROWS][2][MUSIC_ROOM_HALF_BYTES * 3 + 1];
 } MUSIC_ROOM_TUNE;
 
@@ -35,14 +32,7 @@ typedef struct {
 extern const SCENE_STRATEGY g_SceneMusicRoom;
 
 // Parses the tunes of reader into tunes and sets *count to their number.
-// Reports failure only when the reader fails. Each tune starts with a line
-// "@path", then a title line and comment lines. The original takes the line
-// break after the title as the first comment row, so the first row is
-// always empty and the next seven lines fill the others. Text that follows
-// them belongs to no tune. The original stores at most 32 tunes and writes
-// longer fields past their buffers; the port stops at 32 tunes and cuts a
-// field at its buffer: 63 bytes of a path, 33 of a title and 65 of a
-// comment row.
+// Reports failure only when the reader fails.
 RESULT MusicRoom_ReadComments(
     READER *reader, MUSIC_ROOM_TUNE tunes[MUSIC_ROOM_TUNE_COUNT],
     int32_t *count);

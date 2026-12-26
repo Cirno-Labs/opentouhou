@@ -11,8 +11,6 @@
 
 #include <string.h>
 
-// The original has 0x80 sound buffers, of which the sound table fills the
-// first SOUND_EFFECT_COUNT.
 #define M_SLOT_COUNT 0x80
 
 static SOUND_EVENTS m_SoundEvents = { .queue = { -1, -1, -1 } };
@@ -21,11 +19,8 @@ const SOUND_EVENTS *const g_SoundEvents = &m_SoundEvents;
 #define M_FILE_COUNT 26
 #define M_FADE_DEPTH 5000
 #define M_FADE_FRAMES_PER_SECOND 60.0f
-// Turns a position of a .pos file into bytes, as for 16-bit stereo audio.
 #define M_POS_BYTES 4
 
-// Holds an entry of the sound table: its file in m_Files and its volume
-// in hundredths of a decibel.
 typedef struct {
     int32_t file;
     int16_t volume;
@@ -33,7 +28,6 @@ typedef struct {
 
 typedef struct {
     uint16_t block_align;
-    // Holds the size of the data chunk, cut to what the file holds.
     uint32_t data_size;
 } M_WAVE;
 
@@ -73,9 +67,6 @@ static const M_SOUND m_Sounds[SOUND_EFFECT_COUNT] = {
 
 static M_PLAYER m_Player;
 
-// Finds chunk id among the chunks at start. The search stops when the
-// sizes of the chunks passed add up to limit exactly. Otherwise limit wraps
-// below zero, and the search runs on to the end of the file.
 static bool M_FindChunk(
     READER *const reader, const size_t start, uint32_t limit,
     const char *const id, uint32_t *const size)
@@ -98,8 +89,6 @@ static bool M_FindChunk(
     return false;
 }
 
-// Checks that reader holds a wave file with a format and a data chunk,
-// and leaves it at position 0.
 static RESULT M_ReadWave(
     READER *const reader, const char *const path, M_WAVE *const out)
 {
@@ -110,8 +99,6 @@ static RESULT M_ReadWave(
     Reader_ReadBytes(reader, tag, sizeof(tag));
     FAIL_IF(memcmp(tag, "WAVE", 4) != 0, "%s is not a wave file", path);
     const size_t start = Reader_Tell(reader);
-    // The limit is 8 bytes short of the chunks after the WAVE tag, so an
-    // empty chunk at the end of the file is not found.
     const uint32_t limit = riff_size - 12;
     uint32_t size;
     FAIL_IF(
@@ -168,9 +155,6 @@ static RESULT M_SetExtension(
     return OK;
 }
 
-// Reads the loop of the music from the .pos file at path. A missing or
-// short file, and a position outside the audio, leave the loop over the
-// whole file at that end.
 static AUDIO_LOOP M_ReadLoop(const char *const path, const M_WAVE *const wave)
 {
     const uint64_t frames = wave->data_size / wave->block_align;

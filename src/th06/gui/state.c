@@ -51,7 +51,6 @@
 #define M_BONUS_POPUP_FRAMES 250
 #define M_FULL_POWER_POPUP_FRAMES 180
 #define M_SPELL_BONUS_POPUP_FRAMES 280
-// Tells how a frame of the dialogue script ended.
 typedef enum {
     M_RUN_ENDED,
     M_RUN_WAITING, // the next instruction is not due yet
@@ -103,8 +102,6 @@ static const MSG_LIMITS m_MsgLimits = {
 static MSG_FILE m_Msg;
 static CHAIN_ELEM m_CalcElem;
 
-// Returns the name of stage, 1 to ENGINE_CONFIG_STAGE_COUNT, that the
-// engine config gives, or original.
 static const char *M_GetStageName(
     const int32_t stage, const char *const original)
 {
@@ -115,9 +112,6 @@ static const char *M_GetStageName(
     return name != nullptr ? name : original;
 }
 
-// Returns the title of the song of stage, or original. song 0 is the
-// stage's theme and 1 its boss theme, which are the tracks stage * 2 and
-// stage * 2 + 1.
 static const char *M_GetSongName(
     const int32_t stage, const int32_t song, const char *const original)
 {
@@ -222,9 +216,6 @@ static void M_ShowLine(const MSG_INSTR *const instr)
     m_Gui.msg.wait_frames = 0;
 }
 
-// Returns whether the wait of instr holds the script this frame. The
-// shoot button ends it only after 8 frames, and only on the frame it is
-// pressed.
 static bool M_Waits(const MSG_INSTR *const instr)
 {
     if (M_SkipHeld()
@@ -609,11 +600,6 @@ bool Gui_IsLoadingShown(void)
     return m_Gui.loading.sprite >= 0 && m_Gui.loading.stopped;
 }
 
-// Returns the width of the bar under a banner name: the name as
-// Anm_MeasureText measures it at height 15, and 16 pixels more. With
-// banner_crop, the name takes whole pixels, rounded down, and
-// banner_name_width_extra more, up to the texture width of its sprite. A name
-// of whole pixels draws its crop of the row one texel to one pixel.
 static float M_BannerWidth(const ANM_VM *const vm, const char *const name)
 {
     float width;

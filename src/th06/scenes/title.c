@@ -28,8 +28,6 @@
 #define M_IDLE_FRAMES 720
 #define M_DEMO_FADE_FRAME 3600 // the calc on which the demo fades out
 
-// The options and the select run pushed over the title while it is in
-// M_STATE_PUSHED; M_STATE_LEAVE removes the title.
 typedef enum {
     M_STATE_START,
     M_STATE_WAIT_FOR_KEY,
@@ -64,10 +62,7 @@ typedef struct {
     bool added;
 } M_TITLE;
 
-// Runs one screen of the title, for each state that the screen spans.
 typedef struct {
-    // Runs the calc of the state. CHAIN_REMOVE leaves the title before the
-    // sprites step.
     CHAIN_STATUS (*update)(M_TITLE *title);
 } M_SCREEN_STRATEGY;
 
@@ -97,8 +92,6 @@ static const M_STATE m_ReturnStates[] = {
 };
 
 static M_TITLE m_Title;
-// Remembers that the first title played its music. The original plays it
-// on the first start only after its three-second wait.
 static bool m_MusicStarted;
 
 static RESULT M_LoadTitleResources(M_TITLE *const title)
@@ -127,7 +120,6 @@ static RESULT M_LoadReplayResources(M_TITLE *const title)
     return OK;
 }
 
-// Quits after a file failed to load, as the original does.
 static CHAIN_STATUS M_FailLoad(const RESULT result)
 {
     Result_Log(result, LOG_LEVEL_ERROR);
@@ -156,7 +148,6 @@ static CHAIN_STATUS M_StartTitle(M_TITLE *const title)
     return CHAIN_CONTINUE;
 }
 
-// Returns whether the title still waits for its key.
 static bool M_WaitForKey(M_TITLE *const title)
 {
     const uint16_t opening = BUTTONS_MASK_ok | BUTTONS_MASK_bomb
@@ -192,12 +183,10 @@ static void M_OpenScreen(M_TITLE *const title, const M_STATE state)
 static void M_Push(M_TITLE *const title, const SCENE_EVENT event)
 {
     title->state = M_STATE_PUSHED;
-    // The scene starts from the cursor and sets the return as it pops.
     Menu_SetReturn(MENU_RETURN_NONE, title->cursor);
     Scene_Notify(event);
 }
 
-// Fades the black of M_OpenScreen out over the frames it faded in.
 static void M_FadeOut(M_TITLE *const title)
 {
     title->fade_from_color = 0;
@@ -290,14 +279,11 @@ static void M_UpdateTitleMenu(M_TITLE *const title)
         title->cursor = 7;
         Sound_PlayEffect(SOUND_EFFECT_CANCEL);
     }
-    // The options open after quit and cancel, which may still change the
-    // state and the cursor.
     if (title->state == M_STATE_PUSHED) {
         M_Push(title, SCENE_EVENT_OPEN_OPTIONS);
     }
 }
 
-// Copies path into start. Returns false when it is too long.
 static bool M_SetReplayPath(
     SCENE_EVENT_START_ARGS *const start, const char *const path)
 {
@@ -344,8 +330,6 @@ static void M_ListReplays(M_TITLE *const title)
 
 static void M_UpdateReplayList(M_TITLE *const title)
 {
-    // A list that opened before the scan of the replay directory, as the
-    // one after a replay does, takes the scanned list once it arrives.
     if (title->replay_scan != Saves_GetReplayScan()) {
         M_CopyReplays(title);
         if (title->cursor >= title->replay_count) {
@@ -390,9 +374,6 @@ static void M_UpdateReplayList(M_TITLE *const title)
     }
 }
 
-// Sets the session up to play the replay at path from stage, from 0 for
-// stage 1, and notifies SCENE_EVENT_START. The lives and bombs come from the
-// first stage of the replay, not from stage.
 static RESULT M_SetUpReplay(
     const REPLAY_SUMMARY *const summary, const char *const path,
     const int32_t stage)
@@ -450,7 +431,6 @@ static CHAIN_STATUS M_UpdateReplayStage(M_TITLE *const title)
     return CHAIN_CONTINUE;
 }
 
-// Notifies event after 60 frames.
 static CHAIN_STATUS M_Leave(const int32_t frames, const SCENE_EVENT event)
 {
     if (frames < 60) {
@@ -460,8 +440,6 @@ static CHAIN_STATUS M_Leave(const int32_t frames, const SCENE_EVENT event)
     return CHAIN_REMOVE;
 }
 
-// Closes the black of the select or the replays and starts the title
-// again at the 36th frame.
 static void M_CloseScreen(M_TITLE *const title)
 {
     if (title->state_frames == 36) {
@@ -477,8 +455,6 @@ static CHAIN_STATUS M_UpdateLeave(M_TITLE *const title)
 
 static CHAIN_STATUS M_UpdatePushed(M_TITLE *const title)
 {
-    // A scene that popped in this calc asked for the state that runs from
-    // the next calc, or for leaving in this one.
     if (g_Menu->return_to == MENU_RETURN_NONE) {
         return CHAIN_CONTINUE;
     }
@@ -493,8 +469,6 @@ static CHAIN_STATUS M_UpdatePushed(M_TITLE *const title)
 
 static CHAIN_STATUS M_UpdateTitle(M_TITLE *const title)
 {
-    // The original's sequence of the title screen: loading, the wait for a
-    // key, the menu, and the fade out of an entry that leaves.
     switch (title->state) {
     case M_STATE_START:
         if (M_StartTitle(title) == CHAIN_REMOVE) {
@@ -540,8 +514,6 @@ static CHAIN_STATUS M_UpdateTitle(M_TITLE *const title)
 
 static CHAIN_STATUS M_UpdateReplays(M_TITLE *const title)
 {
-    // The original's sequence of the replay screen: the list opens after the
-    // fade in, a replay leads to its stage pick, and the black closes.
     switch (title->state) {
     case M_STATE_OPEN_REPLAYS:
         if (title->state_frames == 60) {
@@ -572,7 +544,6 @@ static CHAIN_STATUS M_UpdateSelect(M_TITLE *const title)
         M_CloseScreen(title);
         return CHAIN_CONTINUE;
     }
-    // The select opens at the 60th frame, over a black screen.
     if (title->state_frames != 60) {
         return CHAIN_CONTINUE;
     }
@@ -713,7 +684,6 @@ static void M_Draw(void)
     }
 }
 
-// Opens the title menu, or with replays the replay menu.
 static RESULT M_Begin(const SCENE from, const bool replays)
 {
     M_TITLE *const title = &m_Title;
@@ -761,8 +731,6 @@ static RESULT M_Begin(const SCENE from, const bool replays)
     }
     Session_SetDemo(false);
     title->added = true;
-    // A first calc of the title can take the opening key at once, and the
-    // replay menu loads on its first calc.
     title->state_frames = 60;
     return OK;
 }
@@ -778,7 +746,6 @@ static void M_End(const SCENE to)
     title->added = false;
 }
 
-// Begins at the replay menu after a replay, as th06's original does.
 static RESULT M_BeginMenu(const SCENE from)
 {
     return M_Begin(from, g_SceneStack->event == SCENE_EVENT_REPLAY_END);

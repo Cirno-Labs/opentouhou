@@ -72,12 +72,9 @@ typedef struct {
     uint16_t word;
     uint16_t previous_word;
     int32_t held_frames;
-    // Holds whether focus shares a gamepad or joystick binding with shoot.
-    // Buttons_Update then gives pad focus as the original gives it for one
-    // pad button mapped to both: the pad's shoot counts its calcs held in
-    // shot_held_frames, up to 16, and focuses from the 8th; a release takes
-    // 8 off a count above 8 and sets a lower one to 0. Keyboard focus stays
-    // immediate.
+    // Holds whether focus shares a gamepad or joystick binding with
+    // shoot. Pad focus then comes after shoot is held for 8 frames;
+    // keyboard focus stays immediate.
     bool shared_focus;
     int32_t shot_held_frames;
 } BUTTONS;
@@ -85,9 +82,7 @@ typedef struct {
 // Holds the buttons of the current calc.
 extern const BUTTONS *const g_Buttons;
 
-// Stores the sample the host read for this tick, from Game_Tick. The
-// scene's calc later turns it into held and pressed buttons with
-// Buttons_Update.
+// Stores the sample the host read for this tick, from Game_Tick.
 void Buttons_Latch(const BUTTONS_SAMPLE *input);
 
 // Sets shared_focus from the bindings that Host_GetBindings gives.

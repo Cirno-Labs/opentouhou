@@ -17,9 +17,7 @@ typedef enum {
     GUI_BOSS_BAR_LEAVING = 3,
 } GUI_BOSS_BAR;
 
-// The values on the right of the HUD. The screen keeps them between
-// frames, and each is drawn again only in the frame it changes and the
-// next, as the original's double-buffered HUD does.
+// The values on the right of the HUD.
 typedef enum {
     GUI_HUD_LIVES,
     GUI_HUD_BOMBS,
@@ -78,7 +76,5 @@ void Gui_RedrawHudValue(GUI_HUD_VALUE value);
 // stage starts.
 void Gui_StartStageBars(void);
 
-// Steps the HUD sprites a frame. While no dialogue runs, the boss bar
-// appears while g_Gui->boss.present and leaves after it, and its shown
-// health follows g_Gui->boss.health.
+// Steps the HUD sprites a frame.
 void Gui_StepHud(void);

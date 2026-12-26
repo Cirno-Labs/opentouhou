@@ -27,15 +27,11 @@ typedef enum {
     M_STATE_KEY_CONFIG,
 } M_STATE;
 
-// Holds a pad button that a row of the key configuration shows.
 typedef struct {
     bool bound;
     INPUT_BINDING binding;
 } M_PAD_BUTTON;
 
-// Holds the rows of the key configuration, in the original's order,
-// which is also the order of the first actions of g_InputSchema: shoot,
-// bomb, focus, menu, up, down, left, right, skip.
 typedef struct {
     M_PAD_BUTTON buttons[M_MAPPING_COUNT];
 } M_MAPPING;
@@ -45,28 +41,15 @@ typedef struct {
     int32_t cursor;
     int32_t frames;
     M_MAPPING mapping;
-    // Holds the rows that the bindings had when the screen opened or when
-    // the defaults were chosen, and whether they were.
     M_MAPPING committed;
     bool reset_pad;
-    // Holds the window mode that the options show: 0 for fullscreen, 1 for
-    // windowed.
     int32_t pending_windowed;
 } M_OPTIONS;
 
-// Runs one page of the options. Unlike th07's, it has no begin hook: the
-// original opens each page from the one it leaves.
 typedef struct {
-    // Moves the cursor and takes the choice each frame.
     CHAIN_STATUS (*update)(M_OPTIONS *options);
 } M_PAGE_STRATEGY;
 
-// Names the gamepad buttons that the configuration assigns, so that it
-// shows each as a number, as the original shows its pad's button numbers.
-// The default buttons come first, in the order of the original's default
-// numbers: shoot 0, bomb 1, focus 2, skip 3, menu 4. The d-pad is left out:
-// like the sticks and the hats, it moves the cursor only, as the pad's
-// directions do in the original.
 static const char *const m_GamepadButtons[] = {
     "south",
     "east",
@@ -83,15 +66,11 @@ static const char *const m_GamepadButtons[] = {
 
 static M_OPTIONS m_Options;
 
-// Returns the window mode as the original's windowed setting: 0 for
-// fullscreen, 1 for windowed.
 static int32_t M_CurrentWindowed(void)
 {
     return Host_IsFullscreen() ? 0 : 1;
 }
 
-// Returns the number that the configuration shows for a pad button, from
-// 0 to 99, or -1 for a binding that it cannot show.
 static int32_t M_PadNumber(const INPUT_BINDING binding)
 {
     if (binding.device == INPUT_DEVICE_KEYBOARD || binding.count != 1) {
@@ -112,8 +91,6 @@ static int32_t M_PadNumber(const INPUT_BINDING binding)
     return -1;
 }
 
-// Tells whether two rows show the same button: the original has one pad,
-// so a gamepad and a joystick button of one number are the same.
 static bool M_SameButton(
     const M_PAD_BUTTON *const a, const M_PAD_BUTTON *const b)
 {
@@ -121,7 +98,6 @@ static bool M_SameButton(
         && (!a->bound || M_PadNumber(a->binding) == M_PadNumber(b->binding));
 }
 
-// Returns the first pad button of bindings that the configuration can show.
 static M_PAD_BUTTON M_FirstPadButton(
     const INPUT_BINDING *const bindings, const size_t count)
 {
@@ -148,8 +124,6 @@ static M_MAPPING M_CurrentMapping(void)
     return mapping;
 }
 
-// Returns the rows of the default bindings of g_InputSchema: the gamepad's
-// first button, or else the joystick's.
 static M_MAPPING M_DefaultMapping(void)
 {
     M_MAPPING mapping = {};
@@ -182,9 +156,6 @@ static M_MAPPING M_DefaultMapping(void)
     return mapping;
 }
 
-// Gives every row that shows button the replacement, as the original's
-// ReassignButton does. keep_shared spares the shoot and focus rows, which
-// may share a button.
 static void M_ReassignButton(
     M_OPTIONS *const options, const M_PAD_BUTTON *const button,
     const M_PAD_BUTTON replacement, const bool keep_shared)
@@ -199,9 +170,6 @@ static void M_ReassignButton(
     }
 }
 
-// Asks the SDL host for the bindings that make the rows true: the pad defaults
-// first when they were chosen, then each row that changed. Sets the
-// shared focus of the buttons by the shoot and focus rows.
 static void M_CommitMapping(const M_OPTIONS *const options)
 {
     if (options->reset_pad) {
@@ -227,9 +195,6 @@ static void M_CommitMapping(const M_OPTIONS *const options)
             &buttons[BUTTONS_ACTION_shoot], &buttons[BUTTONS_ACTION_focus]));
 }
 
-// Returns the rows that the Default row sets: shot and focus on shot's
-// default button, bomb on its default, the rest unbound, as the original's
-// table { 0, 1, 0, -1, ... }.
 static M_MAPPING M_ResetMapping(void)
 {
     const M_MAPPING defaults = M_DefaultMapping();
@@ -312,7 +277,6 @@ static void M_ChangeOption(M_OPTIONS *const options, const int32_t step)
     Settings_Set(&settings);
 }
 
-// Puts back the settings of the reset row.
 static void M_ResetSettings(void)
 {
     SETTINGS settings = *g_Settings;
@@ -377,8 +341,6 @@ static CHAIN_STATUS M_OptionsUpdate(M_OPTIONS *const options)
         Menu_Interrupt(5);
         options->cursor = 0;
         Sound_PlayEffect(SOUND_EFFECT_OK);
-        // The original also unbinds the pad's up and down while the screen
-        // is open, so that they move the cursor only.
         options->mapping = M_CurrentMapping();
         options->committed = options->mapping;
         options->reset_pad = false;
@@ -391,12 +353,9 @@ static CHAIN_STATUS M_OptionsUpdate(M_OPTIONS *const options)
     case 8:
         Menu_Interrupt(2);
         Sound_PlayEffect(SOUND_EFFECT_CANCEL);
-        // The original restarts to change the window mode. the SDL host
-        // changes it after the tick instead.
         if (options->pending_windowed != M_CurrentWindowed()) {
             Host_RequestFullscreen(options->pending_windowed == 0);
         }
-        // The original restarts for a new color depth too.
         Result_Log(
             Gfx_SetScreen16Bit(g_Settings->color == SETTINGS_COLOR_16),
             LOG_LEVEL_WARNING);
@@ -495,8 +454,6 @@ static CHAIN_STATUS M_Update(void)
     return status;
 }
 
-// Opens the options at the menu's cursor. The calc that opens them counts
-// as their first frame, as the title counts it.
 static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Options, 0, sizeof(m_Options));

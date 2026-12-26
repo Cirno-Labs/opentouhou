@@ -131,7 +131,6 @@ static void M_Die(void)
     }
 }
 
-// Moves a slide in one frame on, setting the options' offset.
 static void M_SlideIn(float *const side_x, float *const side_y)
 {
     TIMER *const timer = &m_Player.options.timer;
@@ -145,7 +144,6 @@ static void M_SlideIn(float *const side_x, float *const side_y)
     }
 }
 
-// Moves a slide out one frame on, setting the options' offset.
 static void M_SlideOut(float *const side_x, float *const side_y)
 {
     TIMER *const timer = &m_Player.options.timer;
@@ -160,7 +158,6 @@ static void M_SlideOut(float *const side_x, float *const side_y)
     }
 }
 
-// Turns a slide back to state, from where the other one was.
 static void M_TurnSlide(const PLAYER_OPTIONS state)
 {
     TIMER *const timer = &m_Player.options.timer;
@@ -168,8 +165,6 @@ static void M_TurnSlide(const PLAYER_OPTIONS state)
     Timer_Set(timer, M_OPTION_SLIDE_FRAMES - timer->current);
 }
 
-// Moves the options with the player, and slides them in while focused
-// and out otherwise.
 static void M_MoveOptions(void)
 {
     TIMER *const timer = &m_Player.options.timer;
@@ -225,7 +220,6 @@ static void M_MoveOptions(void)
     m_Player.options.pos[1].y += side_y;
 }
 
-// Starts the turning script on a change of the horizontal move.
 static void M_Turn(const float dx)
 {
     const float last_x = m_Player.move.last_x;
@@ -241,8 +235,6 @@ static void M_Turn(const float dx)
     }
 }
 
-// Moves the player by the direction held. Up wins over down, and right
-// over left.
 static void M_Move(void)
 {
     const BUTTONS_SAMPLE *const held = &g_Buttons->held;
@@ -295,7 +287,6 @@ static void M_Move(void)
     }
 }
 
-// Applies what the bomb asks of the player in the current frame.
 static void M_ApplyBomb(const BOMB_RESULT result)
 {
     PLAYER *const player = &m_Player;
@@ -361,9 +352,6 @@ static void M_UpdateRespawning(void)
     }
 }
 
-// Waits out the bomb window, which drops the items when it closes, then
-// shrinks the player away. At the end, it starts the respawn at once, or
-// opens the continue menu without starting it when no life is left.
 static void M_UpdateDying(PLAYER_RESULT *const result)
 {
     PLAYER *const player = &m_Player;
@@ -513,9 +501,6 @@ static CHAIN_STATUS M_Draw2(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-// Starts the player respawning with its timer past the end, so the first
-// update makes it invulnerable at once and clears the bullets for 90
-// frames.
 static RESULT M_Added(void *const arg)
 {
     PLAYER *const player = &m_Player;

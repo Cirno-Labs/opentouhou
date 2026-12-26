@@ -38,8 +38,6 @@ typedef struct {
     ANM_SCRIPT script;
 } M_SLOT;
 
-// Holds the scripts for the song title and the boss nameplates in
-// its text images. The float arguments are IEEE 754 bit patterns.
 static const ANM_INSTR m_SongScript[] = {
     { 0, 1, { 1 } },
     { 0, 23, {} },
@@ -97,8 +95,6 @@ static M_SLOT *M_GetSlot(const int32_t sprite)
     return nullptr;
 }
 
-// Loads image into its texture slot. Reports failure when the image does
-// not load or its size is not a whole number of rows and columns.
 static RESULT M_LoadImage(const M_IMAGE *const image, M_SLOT *const slot)
 {
     MUST(Anm_LoadTexture(
@@ -166,7 +162,6 @@ static void M_Commit(M_SLOT *const slot, const bool replace)
     slot->replaced = replace;
 }
 
-// Replaces the boss title and the boss name together or neither.
 static void M_CommitAll(void)
 {
     const bool boss = M_WouldReplace(M_GetSlot(M_BOSS_TITLE))

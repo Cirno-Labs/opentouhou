@@ -27,15 +27,12 @@
 #define M_MAX_BOMBS 8
 #define M_MAX_LIVES 8
 
-// Holds the score of a point item on one difficulty.
 typedef struct {
     int32_t high; // collected above the line
     int32_t base; // collected at the line, less step a pixel below it
     int32_t step;
 } M_POINT_VALUE;
 
-// Holds the score of a power item collected at full power, by
-// power_item_combo.
 static const int32_t m_PowerItemBonus[] = {
     10,   20,   30,   40,   50,   60,    70,    80,    90,    100,  200,
     300,  400,  500,  600,  700,  800,   900,   1000,  2000,  3000, 4000,
@@ -56,16 +53,10 @@ static const M_POINT_VALUE m_PointValues[] = {
 
 static ITEM m_Items[ITEM_COUNT];
 static int32_t m_Next;
-// Holds the slot of the item that asked for a bullet clear while
-// m_ClearAsked is set. The item stays active until the update goes on
-// after the clear, so that the clear's items cannot take its slot.
 static bool m_ClearAsked;
 static int32_t m_ClearSlot;
 static bool m_Collected; // over the whole update, across a clear
 
-// Adds count to power_item_combo, up to the last bonus, and returns its
-// bonus. The comparison is unsigned, so a negative combo also takes the
-// last bonus.
 static int32_t M_AddCombo(const int32_t count)
 {
     Session_SetPowerItemCombo(
@@ -77,7 +68,6 @@ static int32_t M_AddCombo(const int32_t count)
     return m_PowerItemBonus[g_Session->player.power_item_combo];
 }
 
-// Returns whether the power became full, which clears the bullets.
 static bool M_AddPower(const VEC3 pos, const int32_t amount)
 {
     int32_t level = 0;
@@ -123,8 +113,6 @@ static bool M_CollectPower(const VEC3 pos)
     return full;
 }
 
-// Leaves power_item_combo as it is below full power, and changes no rank,
-// unlike a small power item.
 static bool M_CollectBigPower(const VEC3 pos)
 {
     if (g_Session->player.power >= M_FULL_POWER) {
@@ -138,8 +126,6 @@ static bool M_CollectBigPower(const VEC3 pos)
     return M_AddPower(pos, 8);
 }
 
-// Scores by the whole pixel of the height, but adds rank by the exact
-// height.
 static void M_CollectPoint(const VEC3 pos)
 {
     const int32_t difficulty = g_Session->run.difficulty;
@@ -160,7 +146,6 @@ static void M_CollectPoint(const VEC3 pos)
     Session_AddRank(pos.y < M_COLLECT_LINE ? 30 : 3);
 }
 
-// Returns whether item filled the power, which clears the bullets.
 static bool M_Collect(const ITEM *const item)
 {
     bool full = false;
@@ -219,8 +204,6 @@ static void M_Home(ITEM *const item)
     item->state = ITEM_HOMING;
 }
 
-// Moves item and returns false when it fell out of the bottom of the play
-// area, which frees it.
 static bool M_Move(ITEM *const item)
 {
     item->pos = Vec3_Add(item->pos, item->velocity);
@@ -237,11 +220,10 @@ static bool M_Move(ITEM *const item)
     return true;
 }
 
-// Moves item for this frame. Returns false when it fell out.
 static bool M_Update(ITEM *const item)
 {
-    // A thrown item stays thrown after it lands, so it falls and never
-    // homes at full power. Only ItemPool_CollectAll makes it home.
+    // A thrown item stays thrown after it lands, so it falls and never homes at
+    // full power.
     if (item->state == ITEM_THROWN) {
         if (item->timer.current < M_THROW_FRAMES) {
             const float t = (float)item->timer.current / (float)M_THROW_FRAMES;

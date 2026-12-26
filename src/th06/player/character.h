@@ -47,8 +47,7 @@ typedef struct PLAYER {
     // Holds the run's shot type, set when the player is created.
     const SHOT_TYPE *shot_type;
 
-    // Holds the boxes that enemy bullets and items test. The sizes are
-    // half sizes: a box runs from pos - size to pos + size.
+    // Holds the boxes that enemy bullets and items test.
     struct {
         VEC3 hitbox_size;
         VEC3 graze_size;
@@ -59,8 +58,7 @@ typedef struct PLAYER {
     } box;
 
     struct {
-        // Hold the speeds of the shot type. The diagonal speeds are the
-        // straight speeds divided by sqrtf(2).
+        // Hold the speeds of the shot type.
         float speed;
         float speed_focused;
         float speed_diagonal;
@@ -77,11 +75,7 @@ typedef struct PLAYER {
         // Counts the frames of the death and the respawn, and counts down
         // the frames of PLAYER_INVULNERABLE.
         TIMER timer;
-        // Lets a bomb start while it is not 0. It is 8 at the start of a
-        // game and 6 after a respawn, and holds while the player is alive.
-        // While the player is dying it counts down, which makes it the
-        // window for a bomb after a hit, and the death happens at 0. It is
-        // 0 while respawning.
+        // Lets a bomb start while it is not 0.
         int32_t bomb_window;
         // Holds the frames left of clearing every bullet after a respawn.
         int32_t respawn_clear_frames;
@@ -126,10 +120,7 @@ typedef struct {
 extern const PLAYER *const g_Player;
 
 // Adds the update element (priority 7), which runs calc, and the draw
-// elements (priorities 5 and 7), and resets g_Player. calc runs
-// Player_UpdateState, applies its result and runs Player_UpdateMove. Adding
-// loads the sprites of the character, except in a next stage, which keeps them.
-// It then places the player at the bottom of the play area, respawning.
+// elements (priorities 5 and 7), and resets g_Player.
 RESULT Player_Register(CHAIN_STATUS (*calc)(void *arg));
 
 // Runs the first step of the player update, unless game time is frozen: the
@@ -142,8 +133,7 @@ PLAYER_RESULT Player_UpdateState(void);
 // the player by the input, then moves its shots and fires.
 void Player_UpdateMove(void);
 
-// Removes the three elements. Releases the sprites of the character,
-// except in a next stage.
+// Removes the three elements.
 void Player_Remove(void);
 
 // Returns the angle from pos to the player, or pi / 2 when they coincide.
@@ -152,11 +142,9 @@ float Player_GetAngleFrom(VEC3 pos);
 // Returns the angle from the player to pos, or pi / 2 when they coincide.
 float Player_GetAngleTo(VEC3 pos);
 
-// Tests the box of size centered on pos, an enemy bullet or an enemy.
-// Returns PLAYER_CONTACT_CLEARED when the box touches a clear area, else
-// PLAYER_CONTACT_BOX when it touches the hitbox, else
-// PLAYER_CONTACT_NONE. A touch of the hitbox kills the player when it is
-// PLAYER_ALIVE, but returns PLAYER_CONTACT_BOX in every state.
+// Tests the box of size centered on pos, an enemy bullet or an enemy,
+// against the clear areas, then the hitbox. A touch of the hitbox kills the
+// player when it is PLAYER_ALIVE.
 PLAYER_CONTACT Player_CheckHit(VEC3 pos, VEC3 size);
 
 // Is like Player_CheckHit, with the box grown by 20 on each side, and
@@ -165,9 +153,8 @@ PLAYER_CONTACT Player_CheckHit(VEC3 pos, VEC3 size);
 PLAYER_CONTACT Player_CheckGraze(VEC3 pos, VEC3 size);
 
 // Tests a laser: the box of size centered on pos, turned by angle around
-// origin. A touch of the hitbox kills the player when it is
-// PLAYER_ALIVE. Otherwise, with can_graze, a box within 48 pixels of the
-// hitbox grazes it, except while the player is dying or respawning.
+// origin. A touch kills the player; otherwise, with can_graze, a box
+// within 48 pixels of the hitbox grazes it.
 void Player_CheckLaserHit(
     VEC3 pos, VEC3 size, VEC3 origin, float angle, bool can_graze);
 

@@ -23,8 +23,7 @@
 #define BOMB_SHAKE_FRAME 60
 
 // Holds one of the parts that a bomb moves: the orbs of Reimu A, the
-// pillars of Reimu B, the stars of Marisa A. For an orb of Reimu A, state
-// is 1 while it flies; from 2 it counts the frames of its burst up to 30.
+// pillars of Reimu B, the stars of Marisa A.
 typedef struct {
     int32_t state;
     float speed;
@@ -32,8 +31,7 @@ typedef struct {
     VEC3 velocity;
 } BOMB_PART;
 
-// Holds a box of the bomb that damages enemies. The box is unused while
-// size.x is 0 or less.
+// Holds a box of the bomb that damages enemies.
 typedef struct {
     VEC3 pos;
     VEC3 size;
@@ -55,8 +53,7 @@ typedef struct {
 // and speed_scale returns to 1 in the frame that the bomb stops.
 typedef struct {
     bool invulnerable;
-    // Sets the invulnerable timer of the player as the bomb starts. The
-    // timer runs on after the bomb stops.
+    // Sets the invulnerable timer of the player as the bomb starts.
     int32_t invulnerable_frames;
     float speed_scale; // of the movement
 } BOMB_RESULT;
@@ -102,12 +99,8 @@ void Bomb_Reset(void);
 // Bomb_Update does.
 BOMB_RESULT Bomb_Start(VEC3 player_pos, VEC3 target);
 
-// Runs the bomb of the shot type for a frame while it runs, with the
-// player at player_pos and the homing target at target, whose x is -100
-// or less when there is none. On its first frame, the bomb shows its name
-// with Gui_ShowBombName, collects every item and sets its duration. When
-// the duration is over, it ends the name and stops. Returns what the bomb
-// asks of the player in this frame.
+// Runs the bomb for a frame, with the homing target at target (x -100 or
+// less without one). Returns what the bomb asks of the player this frame.
 BOMB_RESULT Bomb_Update(VEC3 player_pos, VEC3 target);
 
 // Clears the sizes of the damage boxes and clear areas. A bomb that sets

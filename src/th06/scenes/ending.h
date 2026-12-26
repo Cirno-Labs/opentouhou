@@ -13,13 +13,8 @@
 
 #define ENDING_HALF_BYTES 0x20
 
-// Holds an ending script of data/end*.end. A script is CP932 text. A line
-// that starts with '@' is a command; its arguments are decimal numbers or
-// paths, each ended by NUL bytes. Any other line is text, which shows two
-// bytes at a time in halves of 32 bytes, two halves to a screen line. The
-// original splits by bytes, so the script splits the CP932 bytes and
-// converts each half that can start in the script to UTF-8 when it loads.
-// A half that does not convert is empty.
+// Holds an ending script of data/end*.end, CP932 text split into halves
+// of 32 bytes that load as UTF-8. A half that does not convert is empty.
 typedef struct {
     uint8_t *data;
     size_t size;
@@ -31,21 +26,12 @@ typedef struct {
     bool whole_lines;
 } ENDING_SCRIPT;
 
-// Runs the ending at calc priority 3 and draw priority 1. Records the
-// clear of the shot and difficulty and loads the staff sprites and the
-// script: the bad ending of the character after Easy or a continue, else the
-// good ending of the shot. Reports failure when a file fails to load.
-// Once a clear of the same shot and difficulty was recorded before, or a
-// script loaded with "@F" finds any clear, the skip button runs the script
-// and the sprites up to five times a calc. The fade steps once a draw. A
-// script that runs past its last byte ends there, where the original reads on.
+// Runs the ending at calc priority 3 and draw priority 1. Reports failure
+// when a file fails to load.
 extern const SCENE_STRATEGY g_SceneEnding;
 
 // Prepares a script over a copy of the size bytes of data, with whole
-// lines or with halves of 32 bytes. With whole lines, a line is one half,
-// from its start to its NUL or line break, and text that is valid UTF-8
-// loads as UTF-8; its markup and translator notes stay for
-// Anm_RenderText to lay out.
+// lines or with halves of 32 bytes.
 void Ending_LoadScript(
     const void *data, size_t size, bool whole_lines, ENDING_SCRIPT *out);
 
@@ -53,7 +39,5 @@ void Ending_LoadScript(
 void Ending_FreeScript(ENDING_SCRIPT *script);
 
 // Returns the UTF-8 text of the half that starts at offset, or nullptr
-// where no half starts. Halves start at the start of the script, after a
-// line break or a NUL, and after a full half. With whole lines, a half
-// starts only at the start of a text line.
+// where no half starts.
 const char *Ending_GetScriptHalf(const ENDING_SCRIPT *script, size_t offset);

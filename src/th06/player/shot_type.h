@@ -9,9 +9,7 @@
 
 #define SHOT_TABLE_COUNT 9
 
-// Holds one shot of a power level. A shot fires on the frames of the
-// burst where frame % interval is phase. A laser instead fires when its
-// entry phase of laser_timers is 0, and sets it to interval.
+// Holds one shot of a power level.
 typedef struct {
     int16_t interval;
     int16_t phase;

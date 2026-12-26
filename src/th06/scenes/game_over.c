@@ -14,8 +14,6 @@
 #define M_HIGHLIGHT COLOR_ARGB(0xff, 0xff, 0x80, 0x80)
 #define M_DIM COLOR_ARGB(0x80, 0x80, 0x80, 0x80)
 
-// The menu shows two lines, yes and no, and then draws the number of
-// continues left in sprite 4. The background draws as part 6.
 #define M_SPRITE_COUNT 4
 #define M_YES_SPRITE 2
 #define M_COUNTER_SPRITE 4
@@ -50,7 +48,6 @@ static void M_Interrupt(ANM_VM *const sprites, const int16_t interrupt)
     }
 }
 
-// Highlights yes or no, and dims the other.
 static void M_Highlight(ANM_VM *const sprites, const bool on_yes)
 {
     ANM_VM *const on = &sprites[on_yes ? M_YES_SPRITE : M_YES_SPRITE + 1];
@@ -71,9 +68,6 @@ static bool M_Moved(void)
         || Buttons_IsPressed(BUTTONS_MASK_down);
 }
 
-// Starts the sprites on the first calc. Returns false once 8 calcs have
-// passed; otherwise moves the cursor to no, which retail draws as yes on
-// that calc.
 static bool M_Open(M_MENU *const menu)
 {
     if (menu->state_frames == 0) {
@@ -128,7 +122,6 @@ static void M_OnNo(M_MENU *const menu)
     }
 }
 
-// Leaves the game over for request with the score shown in full.
 static void M_Leave(const SCENE_EVENT event)
 {
     Session_SetOutOfLives(false);
