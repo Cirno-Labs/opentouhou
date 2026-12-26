@@ -81,16 +81,13 @@ void Boss_Init(const uint8_t characters[2]);
 // Clears target visibility, retaining the fight, patterns and previous choice.
 void Boss_BeginRound(void);
 
-// Launches or reverses a boss attack, advances one player's fight and
-// marks the boss in the opponent's collision map.
+// Launches or reverses a boss attack and advances one player's fight.
 void Boss_Update(uint8_t player, const BOSS_INPUT *input);
 
 // Returns the retained transformed target only while visible in this field.
 const MATH16_VECTOR *Boss_GetTarget(uint8_t player);
 
-// Draws one player's boss from its extra-attack sheet (EX.PI) and the
-// enemy sheet (EN2.PI), then advances the animation, explosion rewards
-// and Boss release, which change only when a frame is drawn.
+// Draws one player's boss and advances what changes only on drawn frames.
 void Boss_Draw(
     uint8_t player, const PI_IMAGE *extra, const PI_IMAGE *frame,
     const BOSS_INPUT *input);

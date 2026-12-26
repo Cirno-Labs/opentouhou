@@ -38,8 +38,8 @@ typedef struct {
     PMD_EFFECTS *effects;
 } MUSIC_ASSETS;
 
-// Mounts both archives only after both directories validate. The VFS keeps
-// their readers; a failed mount leaves its namespace unchanged.
+// Mounts both archives only after both directories validate. The VFS
+// keeps their readers; a failed mount leaves its namespace unchanged.
 RESULT Data_MountArchives(VFS *files);
 
 // Loads all songs and effects; partial allocations stay with the allocator.

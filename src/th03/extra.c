@@ -17,7 +17,6 @@ typedef struct {
 
 static EXTRAS m_Extras;
 
-// Each character's Extra attacks, indexed by character.
 static const EXTRA_STRATEGY *const m_Strategies[CHARACTER_COUNT] = {
     [CHARACTER_REIMU] = &g_ExtraReimu,
     [CHARACTER_MIMA] = &g_ExtraMima,

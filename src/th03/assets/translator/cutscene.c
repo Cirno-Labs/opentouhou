@@ -10,8 +10,6 @@
 
 typedef ARRAY(CUTSCENE_COMMAND) COMMAND_ARRAY;
 
-// Where the edit is in a campaign script: how many spans have begun. A
-// span's key is its number.
 typedef struct {
     int32_t spans; // the spans begun so far
     bool open; // a span has begun and not ended
@@ -131,8 +129,6 @@ static const TRANSLATOR_SCRIPT_KIND m_Kind = {
     .make_command = M_MakeCommand,
 };
 
-// Edits the script that the data file path holds, if translation has a
-// section for it.
 static RESULT M_EditFile(
     const TRANSLATION *const translation, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, const char *const path,

@@ -44,8 +44,7 @@ extern const GAUGES *const g_Gauges;
 // Resets both gauges for a new battle; character IDs are zero-based.
 void Gauge_Init(const uint8_t characters[2]);
 
-// Resets routing, current attacks and warnings at round start. Retains
-// pending requests and panic history; levels are already tuned for the round.
+// Resets routing, current attacks and warnings at round start.
 void Gauge_BeginRound(const uint8_t levels[2], uint8_t boss_level);
 
 // Requests a Boss attack/reversal or defensive Gauge attack from combo

@@ -15,8 +15,7 @@ typedef struct {
     FONTS_TEXT messages[9][11][3];
 } WINNER_ASSETS;
 
-// Loads winner logos, palettes and fixed-width message blocks. Decodes
-// external CP932 text into native text masks.
+// Loads winner logos, palettes and fixed-width message blocks.
 RESULT WinnerAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     WINNER_ASSETS *out);

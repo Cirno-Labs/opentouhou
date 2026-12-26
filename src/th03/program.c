@@ -160,8 +160,6 @@ static PROGRAM_KIND M_Kind(const SCENE scene)
     }
 }
 
-// Starts the original program the current scene runs in when it differs
-// from from's: resets the clock and the kept input.
 static void M_Enter(const SCENE from)
 {
     const PROGRAM_KIND program = M_Kind(g_SceneStack->scenes[0]);
@@ -172,8 +170,6 @@ static void M_Enter(const SCENE from)
     m_Program.program = program;
 }
 
-// OP.EXE runs its first screen in the tick it starts, so the opening hands
-// over before the tick's own scene update.
 static bool M_Start(void)
 {
     const SCENE first = g_Session->logo_shown ? SCENE_OPENING : SCENE_LOGO;

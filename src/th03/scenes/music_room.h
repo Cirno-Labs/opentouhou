@@ -7,6 +7,5 @@
 // Resets the selected track and animation when the opening starts again.
 void MusicRoom_Init(void);
 
-// Runs the room from the title, keeping the last track and polygon motion
-// between visits, then returns to the title.
+// Runs the room from the title, keeping the last track between visits.
 extern const SCENE_STRATEGY g_SceneMusicRoom;

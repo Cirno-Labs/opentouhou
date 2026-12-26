@@ -8,10 +8,6 @@
 
 #include <string.h>
 
-// Dodges in the first safety frames of each movement frame count, then
-// approaches its target. Player keeps hit and weapon state; Collision
-// retains the last hit.
-
 typedef struct {
     const MATH16_VECTOR *boss_target;
     uint16_t result_frame;
@@ -357,10 +353,6 @@ static void M_ResetFrame(const uint8_t player)
     m_States[player].frame = 0;
 }
 
-// Advances one unlocked step, including its frame increment, real movement
-// and collision queries, then spends a requested Bomb. The shared target
-// marker sets the shot cadence; a hit or a charge threshold the gauge
-// passes overrides the incoming keys.
 static uint16_t M_Control(
     const uint8_t player, uint16_t keys, const PLAYER_INPUT *const input,
     PLAYER_ACTION *const action)

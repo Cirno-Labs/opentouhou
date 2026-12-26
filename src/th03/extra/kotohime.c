@@ -15,7 +15,6 @@ static void M_Ring(
     BulletPool_SetType(pattern.type);
     BulletPool_SetCount(pattern.count);
     uint8_t speed = 16;
-    // Add retains its changes to the shared angle.
     for (uint8_t i = 0; i < count; i++) {
         BulletPool_SetSpeed(speed);
         Extra_AddBullets(owner, input);
@@ -108,8 +107,6 @@ static void M_Draw(
     }
 }
 
-// Takes slot 8, or slot 9 whether or not it is busy, and flies from the
-// player.
 static void M_AddSpecialAll(
     EXTRA slots[16], const uint8_t owner, const MATH16_VECTOR center,
     const PLAYFIELD_FRAME *const frame)

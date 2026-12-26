@@ -4,7 +4,6 @@
 #include "pc98/zun/random.h"
 
 static int16_t m_Offset;
-// The offset before this frame's prepare step, where the beams draw.
 static int16_t m_DrawnOffset;
 
 static const int8_t m_BeamFactors[4] = { -1, 1, -2, 2 };

@@ -10,8 +10,7 @@
 // dialogue (@<character>DM<part>.TXT) and the endings (@<character>ED.TXT),
 // to the loaded cutscenes.
 
-// Edits each script that translation has a section for. New glyphs and
-// commands go to allocator.
+// Edits each script that translation has a section for.
 RESULT TranslatorCutscene_Apply(
     const TRANSLATION *translation, const TEXT_FONT *font,
     const ALLOCATOR *allocator, CUTSCENE_ASSETS *assets);

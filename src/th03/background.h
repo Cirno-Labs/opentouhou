@@ -8,8 +8,7 @@
 // random numbers directly, leaving the shared ring and its cursor as is.
 void Background_Begin(uint8_t character);
 
-// Resets all eighty velocities and the angle, preserving particles,
-// periodic mode and RNG across a round retry.
+// Resets the velocities and the angle for a round retry.
 void Background_ResetVelocity(void);
 void Background_Update(uint32_t frame, uint16_t result_frame);
 

@@ -10,9 +10,8 @@
 #define MAP_SIZE (MAP_COLUMNS * MAP_HEIGHT)
 #define MAP_BASE 0x4ba0
 
-// The CPU players' collision scan reads past the maps into the rest of the
-// original data segment. These offsets into that segment and the values
-// at them reproduce every byte the scan reaches.
+// The CPU players' collision scan reads past the maps into the original's data
+// segment.
 enum {
     DS_ALL_ONES = 0x2b2,
     DS_ALL_ONES_END = 0x2b4,
@@ -272,8 +271,6 @@ bool Collision_Query(
     if (remaining <= 8) {
         pattern ^= 0xffu >> remaining;
     }
-    // A negative first column uses an unsigned byte product and skips its
-    // reads, retaining the bit offset instead of the normal column stride.
     const int32_t map_start = MAP_BASE + player * MAP_SIZE;
     uint16_t address =
         (uint16_t)(map_start + (uint8_t)column * MAP_HEIGHT + top);

@@ -448,7 +448,6 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
-// Loads the high scores and the character unlock they hold.
 static RESULT M_Init(void)
 {
     MUST(HighScores_Load());

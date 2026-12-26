@@ -83,25 +83,22 @@ typedef struct {
     bool damage_all[2];
     // An active Gauge attack in a field blocks transfers into it.
     bool blocks_transfer[2];
-    // Tests a pellet against the explosions and applies what they do;
-    // a hit turns the pellet into a transfer. Combat_CheckPellet in play.
+    // Tests a pellet against the explosions; a hit turns it into a transfer.
     bool (*check_pellet)(
         uint8_t player, MATH16_VECTOR center, const PLAYFIELD_FRAME *frame);
 } BULLET_INPUT;
 
 void BulletPool_Init(void);
 
-// Frees slots and restarts trail allocation, retaining all payloads and
-// spawn settings. Does not refill or reset the random ring.
+// Frees slots, keeping payloads; does not refill or reset the random ring.
 void BulletPool_BeginRound(void);
 
 // Resets only angle, count, animation, collision and trail settings.
-// Run once before either player's attacks in each battle update.
 void BulletPool_BeginUpdate(void);
 
 void BulletPool_SetOrigin(uint8_t player, MATH16_VECTOR center);
 
-// Supports attacks that change one retained field without firing.
+// These change one retained field of the next pattern without firing.
 void BulletPool_SetPlayer(uint8_t player);
 void BulletPool_SetCenterX(int16_t x);
 void BulletPool_SetCenterY(int16_t y);
@@ -126,21 +123,17 @@ void BulletPool_SetAnimated(bool animated);
 void BulletPool_SetTrail(bool trail);
 void BulletPool_SetImage(uint8_t source_player, BULLET_IMAGE image);
 
-// Allocates first-free slots. source_player selects the standard picture,
+// Allocates first-free slots. source_player selects the picture,
 // independently of the destination field. Adds base_speed as a byte,
-// clamping to 16..128; restores only the template speed afterward.
-// Random groups use count+1 bullets, N-rings count bullets. Transfer
-// pellets ignore the group and use round_speed and both current shifts.
+// clamped to 16..128. Random groups use count+1 bullets, N-rings count
+// bullets, and transfer pellets ignore the group.
 void BulletPool_Add(
     uint8_t source_player, uint8_t base_speed, uint8_t round_speed,
     const int16_t foreground_shift[2]);
 
-// Runs ascending slots, including new allocations in later slots. Resolves
-// explosion chains before allocating a transfer and freeing its pellet.
+// Runs ascending slots, including new allocations in later slots.
 void BulletPool_Update(const BULLET_INPUT *input);
 
-// Draws sprite bullets, then clouds, then pellets, without advancing state.
-// The pictures are each character's shot sheet (16.PI), extra-attack
-// sheet (EX.PI) and the enemy sheet (EN2.PI).
+// Draws sprite bullets, then clouds, then pellets.
 void BulletPool_Draw(
     const BULLET_IMAGES *images, const int16_t foreground_shift[2]);

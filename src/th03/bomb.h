@@ -16,9 +16,7 @@ typedef struct {
     const SPRITE_BANK *portrait;
 } BOMB_IMAGES;
 
-// What one player's Bomb draws with: the field and screen clips, the
-// field's left edge, the foreground shift, the frame and whether the
-// portrait shows.
+// What one player's Bomb draws with.
 typedef struct {
     const BOMB_IMAGES *images;
     CLIP field;
@@ -30,11 +28,8 @@ typedef struct {
     bool portrait;
 } BOMB_DRAW;
 
-// One character's Bomb. Every hook but prepare is optional. init clears
-// the character's state for a new battle; draw_under draws below the
-// portrait and returns its left edge. The flash fills the field while
-// the frame is below flash_end; the portrait shows from portrait_start up
-// to portrait_end.
+// One character's Bomb. Every hook but prepare is optional. draw_under
+// returns the left edge of what it drew.
 typedef struct {
     AUDIO_EFFECT sound;
     uint8_t flash_end;
@@ -71,9 +66,7 @@ void Bomb_Activate(uint8_t player);
 // original field color restored at frame 180.
 void Bomb_Update(uint8_t player, const GFX_COLOR palette[16]);
 
-// Runs the palette, shake, sound and RNG changes of drawn frames, then
-// draws.
-// Kotohime uses a deterministic fade instead of an uninitialized color.
+// Runs the effects of drawn frames, then draws.
 void Bomb_Draw(
     uint8_t player, const BOMB_IMAGES *images, int16_t foreground_shift[2]);
 

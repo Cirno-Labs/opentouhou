@@ -10,7 +10,6 @@
 
 static uint8_t m_Characters[2];
 
-// Each character's charge shot, indexed by character.
 static const CHARGE_STRATEGY *const m_Strategies[CHARACTER_COUNT] = {
     [CHARACTER_REIMU] = &g_ChargeReimu,
     [CHARACTER_MIMA] = &g_ChargeMima,

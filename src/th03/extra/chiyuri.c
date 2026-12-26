@@ -63,7 +63,6 @@ static void M_UpdateAll(
     }
 }
 
-// One attack takes two slots: e for its top end and e[1] for its bottom.
 static bool M_Add(EXTRA *const e, const size_t i, EXTRA_ADD *const add)
 {
     add->target.x = Random_RingU16() % 4416 + 96;

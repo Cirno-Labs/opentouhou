@@ -55,5 +55,4 @@ void Text_FillAttributes(
 void Text_AdvanceBlink(void);
 
 // Reads transparent zero or digital colors 1..8, independent of the DAC.
-// Underlines extend four pixels into the next cell.
 void Text_Scanout(uint8_t *pixels, size_t stride);

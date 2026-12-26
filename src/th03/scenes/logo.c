@@ -12,9 +12,7 @@
 
 typedef struct {
     LOGO1 logo;
-    // The reference VSyncs counted by the last update.
     VSYNC_WAIT edge;
-    // VSyncs left before the next step.
     uint8_t wait;
 } M_LOGO;
 

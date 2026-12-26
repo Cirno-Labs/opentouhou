@@ -24,9 +24,7 @@ uint16_t Score_AddCombo(uint8_t player, uint8_t hits, uint16_t bonus);
 // Returns true to request sound 8. Run before the current draw's combos.
 bool Score_Draw(const TEXT_GLYPH gaiji[256]);
 
-// Writes combo labels and points, advances the 80-draw timeout, and
-// awards expired bonuses. Clears only label masks on the last draw,
-// retaining text attributes and that draw's numeric points.
+// Writes the combo labels and points and awards expired bonuses.
 void Score_DrawCombos(const TEXT_GLYPH gaiji[256], uint16_t result_frame);
 
 // Supplies the winner's maximum combo for result rewards.

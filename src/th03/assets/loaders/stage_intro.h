@@ -18,7 +18,6 @@ typedef struct {
 } STAGE_INTRO_ASSETS;
 
 // Loads all stage-intro pictures and resolves readable character text.
-// Partial allocations remain owned by allocator on failure.
 RESULT StageIntroAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     STAGE_INTRO_ASSETS *out);

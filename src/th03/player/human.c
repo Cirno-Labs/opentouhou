@@ -5,7 +5,6 @@
 
 #include <string.h>
 
-// The last accepted movement keys, kept across rounds.
 static uint16_t m_Movement[2];
 
 static void M_Init(void)
@@ -13,8 +12,6 @@ static void M_Init(void)
     memset(m_Movement, 0, sizeof(m_Movement));
 }
 
-// A conflicting key combination retries once without the keys that last
-// moved the player, and then keeps the old history.
 static uint16_t M_Control(
     const uint8_t player, const uint16_t keys, const PLAYER_INPUT *const input,
     PLAYER_ACTION *const action)

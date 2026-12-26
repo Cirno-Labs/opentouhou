@@ -212,8 +212,6 @@ static void M_ApplyCharge(const uint8_t index, const CHARGE_RESULT charge)
     Audio_PlayEffect(charge.sound);
 }
 
-// Hyper's change to the first two and the last two speeds, by character.
-// Ellen keeps her speeds.
 static const int8_t m_HyperSpeeds[CHARACTER_COUNT][2] = {
     [CHARACTER_REIMU] = { 32, 24 },    [CHARACTER_MIMA] = { 32, 24 },
     [CHARACTER_MARISA] = { -16, -12 }, [CHARACTER_ELLEN] = { 0, 0 },

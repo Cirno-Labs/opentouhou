@@ -493,7 +493,6 @@ static void M_Return(void)
     M_RevealReturn(&m_Opening.assets->title, &m_Opening.assets->background);
 }
 
-// Changes a setting of the options by delta.
 static void M_Adjust(const int8_t delta, M_EVENTS *const events)
 {
     if (g_Menu->selection == 0) {
@@ -504,8 +503,6 @@ static void M_Adjust(const int8_t delta, M_EVENTS *const events)
     }
 }
 
-// Applies what the menu reported for page: moves to the options and back,
-// changes the settings, or picks the action that hands over.
 static M_CHOICE M_Choose(
     const MENU_PAGE page, const MENU_EVENTS control, M_EVENTS *const events)
 {

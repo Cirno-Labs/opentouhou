@@ -97,19 +97,14 @@ typedef struct {
 // Resets both players for a new battle; character IDs are zero-based.
 void Player_Init(const uint8_t characters[2]);
 
-// Resets round health, protection and motion, then rolls 64 CPU charge
-// thresholds each with direct RNG draws and passes them with the safety
-// frames to every strategy. Keeps base speeds, normal poses, knockback
-// angle/length and shared velocity.
+// Resets round health, protection and motion, and rolls 64 CPU charge
+// thresholds with direct RNG draws.
 void Player_BeginRound(const uint16_t safety_frames[2]);
 
 // Restarts every strategy's movement frame for both players.
 void Player_ResetControlFrames(void);
 
-// Advances the session's human or CPU strategy, motion, charge, ordinary
-// weapons and Hyper. Posts sounds in call order. damage_all requests one frame
-// on this field; suppress_collision covers knockback, charge release and active
-// Hyper. Loss and hit queries run separately in battle order.
+// Advances the session's strategy, the motion and the weapons.
 PLAYER_ACTION Player_Update(
     uint8_t player, uint16_t keys, const PLAYER_INPUT *input);
 
@@ -120,11 +115,9 @@ PLAYER_HIT Player_CheckHit(
     uint8_t player, uint8_t cpu_damage_additional, int16_t tone,
     int16_t foreground_shift, bool suppressed);
 
-// Advances a loss countdown and the shared explosion geometry. Active
-// ticks request two reset frames. started requests sound 14, the explosion
-// phase and damage to the other field; finished requests the winner,
-// round-win HUD, banner phase and result-frame reset. The battle's banner
-// phase must skip this call, including the second player's same-tick call.
+// Advances a loss countdown and the shared explosion geometry, and
+// returns the requests of its frame. The battle's banner phase must skip
+// this call, including the second player's call in the same tick.
 PLAYER_LOSS Player_UpdateLoss(
     uint8_t player, int16_t foreground_shift, uint16_t result_frame);
 
@@ -140,9 +133,7 @@ void Player_AddGauge(uint8_t player, uint8_t amount);
 // gauge or lock and unlock ordinary firing. boss is as for Charge_Update.
 void Player_UpdateCharge(uint8_t player, const MATH16_VECTOR *boss);
 
-// Tests an Extra or Boss target against shots, charge and even-frame Bomb
-// damage, without consuming chain explosions.
-// Banner defeat and targets above the top edge suppress the whole test.
+// Tests an Extra or Boss target against shots, charge and Bomb damage.
 uint8_t Player_HitAttack(
     uint8_t player, MATH16_VECTOR center, MATH16_VECTOR radius, bool bomb,
     bool banner, const PLAYFIELD_FRAME *frame);
@@ -160,13 +151,11 @@ void Player_SetShotRelease(uint8_t player, uint8_t release);
 // Restores a CPU retry's position, keeping shared velocity and normal pose.
 void Player_RestoreCenter(uint8_t player, MATH16_VECTOR center);
 
-// Attempts one exact direction and sets the pose from it. Invalid and idle
-// input clear velocity; only valid input moves the center.
+// Attempts one exact direction and sets the pose from it. Invalid and
+// idle input clear velocity; only valid input moves the center.
 bool Player_Move(uint8_t player, uint16_t direction);
 
-// Draws both base poses or loss explosions, then both glow and charge
-// overlays. Uses nine-cell 32x32 CH.BF2 banks and 16-cell 32x16 ZIKICW.BF2.
-// page_back selects protected glow poses; drawing does not advance state.
+// Draws both players' poses or loss explosions and their overlays.
 void Player_Draw(
     const BFNT *const patterns[2], const BFNT *rings, const PI_IMAGE *enemy,
     const int16_t foreground_shift[2], uint16_t result_frame, bool page_back);

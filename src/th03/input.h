@@ -76,14 +76,10 @@ extern const INPUT_FRAME *const g_InputKept;
 // Holds the two samples that the current tick runs with.
 extern const INPUT_SAMPLE *const g_InputSamples;
 
-// Stores this tick's two samples in g_InputSamples and senses their frame
-// into g_Input. The frame keeps the raw single/P1/P2 groups, contradictory
-// direction bits and dedicated diagonals. Controller movement belongs only
-// to its player group.
+// Stores this tick's two samples and senses their frame into g_Input.
 void Input_Store(const INPUT_SAMPLE samples[2]);
 
-// Returns the single group's held keys of one sample as GAME_KEY_* bits:
-// the arrows, Player 2's keypad, shot, bomb, cancel, ok and quit.
+// Returns the single group's held keys of one sample as GAME_KEY_* bits.
 uint16_t Input_Sense(const INPUT_SAMPLE *sample);
 
 // Reports a key that skips the launcher logo; Player 2's keypad directions
@@ -92,8 +88,6 @@ bool Input_HasLogoKey(const INPUT_SAMPLE *sample);
 
 // Keeps frame as the input the original last read. Interface input merges
 // single with players[0]; key-vs-key input keeps the groups separate.
-// Unlike th04's, takes interface_input: the original reads its two
-// players' groups in either of these two ways.
 void Input_Keep(const INPUT_FRAME *frame, bool interface_input);
 
 // Clears the kept input, as each original program starts with none.

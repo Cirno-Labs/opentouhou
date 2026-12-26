@@ -78,8 +78,6 @@ static const uint16_t m_Masks[4][4] = {
 static const CLIP m_Screen = { 0, 0, 639, 399 };
 static const TEXT_GLYPH m_WideCell = { .advance = 16 };
 
-// Returns the cell that the pen moves past for command: the glyph of a
-// glyph command, and a 16-pixel cell for gaiji.
 static const TEXT_GLYPH *M_GetCell(const CUTSCENE_COMMAND *const command)
 {
     return command->kind == CUTSCENE_GLYPH ? &command->data.glyph : &m_WideCell;
@@ -149,9 +147,6 @@ static void M_GlyphDelay(const uint16_t keys)
     }
 }
 
-// Returns the width of the word that starts at the command first of
-// script, in pixels: the glyphs that Glyphs_ExtendWord takes, past color
-// changes and delays.
 static int32_t M_GetWordWidth(
     const CUTSCENE_SCRIPT *const script, const int32_t first)
 {
@@ -170,9 +165,6 @@ static int32_t M_GetWordWidth(
     return width;
 }
 
-// Moves the pen past the glyph or gaiji command just drawn, to the next
-// row at the right edge or when the word that follows does not fit before
-// the edge.
 static bool M_Advance(const CUTSCENE_COMMAND *const command)
 {
     const TEXT_GLYPH *const cell = M_GetCell(command);
