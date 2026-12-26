@@ -771,6 +771,18 @@ if build_games
   )
 
   test(
+    'core/text/cff_scan',
+    executable(
+      'test_text_cff_scan',
+      'test_text_cff_scan.c',
+      implicit_include_directories: false,
+      link_with: [core_text_lib, core_base_lib],
+      dependencies: [sdl3_ttf, sdl3, cc_libm],
+    ),
+    suite: 'unit',
+  )
+
+  test(
     'core/text/cff_hints',
     executable(
       'test_text_cff_hints',
