@@ -146,6 +146,17 @@ size_t Text_NextLabelGlyph(
     return size;
 }
 
+uint16_t Text_MeasureLabel(const char *text)
+{
+    uint16_t cells = 0;
+    uint32_t code_point;
+    while (*text != 0) {
+        text += M_Decode(text, &code_point);
+        cells += 2;
+    }
+    return cells;
+}
+
 uint16_t Text_PutLabel(
     const uint16_t column, const uint16_t row, const char *text,
     const uint16_t attribute)

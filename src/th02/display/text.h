@@ -100,6 +100,9 @@ void Text_SetFallback(TEXT_FALLBACK fallback);
 size_t Text_NextLabelGlyph(
     const char *text, const TEXT_GLYPH gaiji[256], TEXT_GLYPH *glyph);
 
+// Returns the cells that Text_PutLabel covers with text, two a character.
+uint16_t Text_MeasureLabel(const char *text);
+
 // Writes a label, two cells a character; returns the column after it.
 uint16_t Text_PutLabel(
     uint16_t column, uint16_t row, const char *text, uint16_t attribute);

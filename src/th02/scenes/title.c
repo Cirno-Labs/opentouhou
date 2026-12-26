@@ -276,8 +276,8 @@ static void M_MenuInitRender(
     const TEXT_GLYPH *const glyphs = assets->glyphs;
     for (size_t i = 0; i < 6; i++) {
         const char *const item = g_Strings[m_Items[i]];
-        const int16_t length = (int16_t)strlen(item);
-        Draw_Label(glyphs, 324 - length * 8, 260 + i * 16, 16, item, 0);
+        const int16_t cells = (int16_t)Text_MeasureLabel(item);
+        Draw_Label(glyphs, 324 - cells * 4, 260 + i * 16, 16, item, 0);
     }
     const STRING difficulty = m_Difficulties[settings->difficulty];
     Draw_Label(glyphs, 212, 372, 16, g_Strings[STRING_TITLE_RANK], 0);
@@ -293,7 +293,7 @@ static void M_MenuPutRender(
         const uint16_t color =
             selection == 1 && !extra_unlocked ? TEXT_BLUE : attribute;
         const char *const item = g_Strings[m_Items[selection]];
-        const uint16_t column = (uint16_t)(40 - strlen(item));
+        const uint16_t column = (uint16_t)(40 - Text_MeasureLabel(item) / 2);
         Text_PutLabel(column, 16 + selection, item, color);
     }
     const STRING difficulty = m_Difficulties[settings->difficulty];
