@@ -1050,6 +1050,30 @@ TEST(right_aligns_the_text_at_the_column_end)
     M_Shutdown();
 }
 
+TEST(an_empty_column_ends_at_the_line_width)
+{
+    FONT *const font = M_OpenMarkupFont();
+    const int32_t text = M_Width(font, "Rumia");
+    CHECK_EQ_INT(M_Width(font, "<c$Rumia$>"), text);
+    TEXT_STYLE style = Text_GetDefaultStyle();
+    style.line_width = 200;
+    int32_t width;
+    int32_t height;
+    CHECK(
+        IS_OK(Text_MeasureMarkup(font, "<c$Rumia$>", &style, &width, &height)));
+    CHECK_EQ_INT(width, 200);
+    IMAGE image;
+    IMAGE alone;
+    CHECK(IS_OK(Text_RenderMarkup(
+        font, "<c$Rumia$>", &style, &g_HeapAllocator, &image)));
+    CHECK(IS_OK(Text_Render(font, "Rumia", &style, &g_HeapAllocator, &alone)));
+    CHECK_EQ_INT(M_FirstInk(&image), 100 - text / 2 + M_FirstInk(&alone));
+    Image_Free(&alone);
+    Image_Free(&image);
+    Font_Close(font);
+    M_Shutdown();
+}
+
 TEST(left_and_faces_keep_the_text_width)
 {
     FONT *const font = M_OpenMarkupFont();
