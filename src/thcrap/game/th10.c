@@ -40,6 +40,9 @@ static const char m_BaseTsaConfig[] = //
     "  gui_layout: {"
     "    enemy_lines_left: true,"
     "  },"
+    "  scores_layout: {"
+    "    spell_rows_left: true,"
+    "  },"
     "}";
 
 // Returns whether opcode ends a script.
