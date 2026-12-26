@@ -12,8 +12,7 @@
 // scrolls. Boss phase backgrounds belong to the bosses.
 
 // A ring of 25 rows of 24 tiles that STD scroll speeds walk MAP sections
-// into, a row at a time. Tile images sit in the unused right edge of both
-// pages; a dirty map of 16x8 half-tiles restores what sprites covered.
+// into, a row at a time.
 typedef struct {
     uint8_t ring[25][24];
     uint16_t prepared_line[2];
@@ -32,11 +31,9 @@ typedef struct {
 
 extern const BACKGROUND *const g_Background;
 
-// Begins the tile ring over the stage's scroll streams, halving the doubled
-// STD section ids. Borrows map and speeds until End or
-// Background_DropStreams. Clears the stage effect's particles; retains the
-// brightness flash, which only ResetStageEffects clears. Clears stage state
-// on failure.
+// Begins the tile ring over the stage's scroll streams, halving the
+// doubled STD section ids. Borrows map and speeds until End or
+// Background_DropStreams. Clears stage state on failure.
 RESULT Background_Begin(
     STAGE stage, const STAGE_SCRIPT *script, const STAGE_MAP *map,
     const TILE_IMAGES *tiles);
@@ -45,12 +42,9 @@ void Background_End(void);
 // Clears retained stage-effect state once at fresh MAIN entry, before Begin.
 void Background_ResetStageEffects(void);
 
-// Runs the selected stage effect after Gather and before Bomb drawing; does
-// nothing from 32 frames into the boss entrance until the boss explodes.
-// Stage 2 holds scrolling off until frame 304, then wipes the tile map,
-// spawns particles and pulses color 0: it writes scroll_active, color 0 and
-// the tone, and sets palette_changed when it does. Particles draw the first
-// 32 bytes of patterns 172..175. Reports missing patterns or tiles at use.
+// Runs the selected stage effect after Gather and before Bomb drawing;
+// does nothing from 32 frames into the boss entrance until the boss
+// explodes.
 RESULT Background_DrawStage(
     uint16_t frame, uint8_t boss_phase, int16_t boss_phase_frame,
     const BFNT_PATTERN_IMAGE patterns[256], bool *scroll_active,

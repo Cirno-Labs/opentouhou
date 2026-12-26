@@ -65,8 +65,7 @@ typedef struct {
     size_t size;
 } SCRIPT_TEXT;
 
-// The TX2 dialogue commands. KEY ends a text box and waits for a key; STOP
-// ends one dialogue call, and the next call resumes after it.
+// The TX2 dialogue commands.
 typedef enum {
     DIALOGUE_SIDE_PLAYER,
     DIALOGUE_SIDE_BOSS,
@@ -99,17 +98,14 @@ typedef struct {
     char name[13];
 } SCRIPT_COMMAND;
 
-// Loads the three STD titles as UTF-8, then bounded order, speeds, bytecode
-// and scheduled spawns. Keeps original offsets relative to file byte 2,
-// where the original's segment starts. Treats the wave marker as opaque.
-// Scheduling and bytecode execution belong to the stage and enemy systems.
-// Leaves out empty on failure; all spans survive closing reader.
+// Loads the three STD titles as UTF-8, then the order, speeds, bytecode
+// and scheduled spawns, checking their bounds. Leaves out empty on failure;
+// the spans outlive the reader.
 RESULT Scripts_LoadStage(
     READER *reader, const ALLOCATOR *allocator, STAGE_SCRIPT *out);
 
-// Loads MAP sections and decodes visible VRAM addresses into tile indices.
-// Ignores the eight storage-only words in each row. Leaves out empty on
-// failure.
+// Loads the MAP sections and decodes visible VRAM addresses into tile
+// indices. Leaves out empty on failure.
 RESULT Scripts_LoadMap(
     READER *reader, const ALLOCATOR *allocator, STAGE_MAP *out);
 
@@ -121,18 +117,14 @@ RESULT Scripts_ValidateStage(const STAGE_SCRIPT *stage, const STAGE_MAP *map);
 RESULT Scripts_LoadDemo(
     READER *reader, const ALLOCATOR *allocator, DEMO_DATA *out);
 
-// Converts at most 65535 CP932 bytes to NUL-terminated UTF-8. Rejects NUL
-// bytes and invalid encoding; preserves commands and names as text.
-// Command execution belongs to the cutscene and ending systems.
+// Converts at most 65535 CP932 bytes to NUL-terminated UTF-8.
 RESULT Scripts_LoadText(
     READER *reader, const ALLOCATOR *allocator, SCRIPT_TEXT *out);
 
 void Scripts_FreeText(SCRIPT_TEXT *text, const ALLOCATOR *allocator);
 
 // Decodes one character's script of a TX2 file: a header of five offsets,
-// one per character and the end, then the bytecode. Skips the bytes that
-// the original ignores outside a box; rejects commands inside a box that
-// the original would also print as text, and names over 12 bytes.
+// one per character and the end, then the bytecode.
 RESULT Scripts_LoadDialogue(
     const uint8_t *bytes, size_t size, uint8_t character,
     const ALLOCATOR *allocator, SCRIPT_COMMAND **commands, int32_t *count);

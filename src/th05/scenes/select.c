@@ -15,9 +15,6 @@
 
 #include <string.h>
 
-// Places the four pictures in a two by two grid: a move across toggles
-// bit 0 of the character, a move up or down bit 1.
-
 #define M_PICTURE_WIDTH 224
 #define M_PICTURE_HEIGHT 160
 #define M_RAISE 8
@@ -70,13 +67,10 @@ static struct {
     bool selectable[CHARACTER_COUNT];
     uint16_t keys;
     uint8_t previous;
-    // The moves of this poll still to draw: bit 0 across, bit 1 vertical.
     uint8_t moves;
     bool cancelled;
 } m_Select;
 
-// Copies a rectangle back from the background in whole 16-dot words, as
-// bgimage_put_rect_16 does.
 static void M_Restore(
     const int16_t left, const int16_t top, const int16_t width,
     const int16_t height)
@@ -102,8 +96,6 @@ static void M_Darken(const POINT *const at)
     }
 }
 
-// Draws a character's picture raised with its shadow, or flat and
-// darkened over the background.
 static void M_Put(const CHARACTER character, const bool darkened)
 {
     const SELECT_ASSETS *const assets = m_Select.assets;
@@ -160,8 +152,6 @@ static void M_Actions(void)
     Wait_Delay(&m_Select.wait, 1);
 }
 
-// Draws the next move of this poll on the hidden page and syncs the pages,
-// then takes the poll's actions once no move is left.
 static void M_NextMove(void)
 {
     if (m_Select.moves == 0) {
@@ -198,11 +188,6 @@ static void M_Poll(const INPUT_SAMPLE *const sample)
     M_NextMove();
 }
 
-// Borrows assets until End and copies the clear flags. Requires
-// Session_PrepareSelection, which sets Extra, and in Extra a playable
-// character. Normal starts on Reimu with every character selectable;
-// Extra on the first playable one, showing the others locked.
-// Starts with a closed input gate as th04's selection does.
 static void M_Begin(
     const SELECT_ASSETS *const assets, const HIGH_SCORES *const scores)
 {
@@ -243,9 +228,6 @@ static void M_Begin(
     Fade_Begin(&m_Select.fade, PALETTE_FADE_FROM_BLACK, 1);
 }
 
-// Drains ready work through the next original wait or completion. Samples
-// only at input requests and keeps the raw mask across page syncs.
-// Publishes the character before the final fade without replacing OP.
 static SELECT_EVENTS M_Update(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Select.assets != nullptr);

@@ -7,14 +7,6 @@
 
 #include "pc98/zun/random.h"
 
-// Sara, the Stage 1 boss: blue curves and red stacks between random
-// flights, then spinning rings, then a corridor of two lasers. Keeps the
-// original's quirks: phase 3's first pattern cannot repeat phase 2's last,
-// as both share the previous pattern; phase 2's fly delay ends at 4 and
-// phase 3's pattern length at 200, past the limits that their steps test;
-// and the left laser stops turning at angle 0x4a on frame 210, long before
-// the corridor times out.
-
 enum {
     SARA_HP = 4650,
     SARA_PHASE_WAVES = 2,
@@ -196,8 +188,6 @@ static void M_RunPattern(const SARA_FRAME *const frame)
     }
 }
 
-// Flies after the delay, then picks a pattern other than the previous one.
-// Reports the phase's timeout after limit patterns.
 static bool M_FlyAndSelect(
     BOSS_FIGHT *const fight, const int16_t delay, const uint8_t limit,
     const uint8_t table)
@@ -517,9 +507,6 @@ static RESULT M_DrawForeground(
     return Boss_DrawExplosions(patterns, palette_changed);
 }
 
-// Fills the playfield around the backdrop in color 0 whatever the color:
-// the rows below it and the columns beside it, as the original clears the
-// GRCG's tiles first.
 static void M_FillBackdrop([[maybe_unused]] const uint8_t color)
 {
     const CLIP screen = { 0, 0, 639, 399 };

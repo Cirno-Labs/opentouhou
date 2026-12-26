@@ -42,7 +42,6 @@ const CONFIG_SCHEMA g_SettingsSchema = CONFIG_SCHEMA_OF(SETTINGS, m_Options);
 
 const SETTINGS *const g_Settings = &m_Settings;
 
-// Returns whether the ten MIKO.CFG bytes hold options that ZUN.COM keeps.
 static bool M_IsValid(const uint8_t bytes[10])
 {
     uint8_t checksum = 0;

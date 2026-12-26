@@ -18,9 +18,6 @@
 #include <stdio.h>
 #include <string.h>
 
-// The runner keeps the explosions, the fire waves and the random flight's
-// clamp and next vertical direction; the fight keeps everything else.
-
 typedef struct {
     bool alive;
     uint8_t age;
@@ -73,14 +70,11 @@ static struct {
 
 const BOSS *const g_Boss = &m_Boss.view;
 
-// The fights in BOSS_BACKGROUND order; later tickets fill the gaps.
 static const BOSS_OPPONENT *const m_Opponents[] = {
     &g_BossSara,   &g_BossLouise, &g_BossAlice,   &g_BossMaiYuki,
     &g_BossYumeko, &g_BossShinki, &g_BossExAlice,
 };
 
-// The random flight keeps the boss in X 32..352 and Y 24..128 unless the
-// fight moves the bounds.
 static const int16_t m_FlyLeft = 32 * 16;
 static const int16_t m_FlyRight = 352 * 16;
 static const int16_t m_FlyTop = 24 * 16;
@@ -91,8 +85,6 @@ static const ITEM_KIND m_Drops[2][5] = {
     { ITEM_POINT, ITEM_POINT, ITEM_POINT, ITEM_POINT, ITEM_POINT },
 };
 
-// The dialogue's BB1.. banks per stage. It clears global patterns 180..319
-// first, so Stage 4's BB3 starts at 212 and Stage 5's BB2 at 193.
 static const uint8_t m_SpriteBanks[STAGE_EXTRA + 1] = { 1, 1, 3, 3, 2, 4, 2 };
 
 static RESULT M_LoadFile(
@@ -260,8 +252,6 @@ static uint16_t M_HitShots(
     return damage;
 }
 
-// Lists a fire wave's 16-pixel bands from its bottom up: each band's top
-// and the wave's edge X on screen. Returns the count, at most 16.
 static size_t M_FirewaveBands(
     const BOSS_FIREWAVE *const wave, int16_t tops[16], int16_t edges[16])
 {
@@ -307,8 +297,6 @@ static void M_UpdateExplodeSmall(
     *homing = (MATH16_VECTOR) { -15984, -15984 };
 }
 
-// Moves one axis a sixteenth of the way to target, or a finer fraction
-// when that rounds to zero; reports arriving.
 static bool M_Toward(
     int16_t *const position, const int16_t target, const int16_t fine)
 {

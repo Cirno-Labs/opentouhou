@@ -9,8 +9,6 @@
 #include <stdio.h>
 #include <string.h>
 
-// Where the edit is in a cutscene script: how many spans have begun. A
-// span's key is its number.
 typedef struct {
     int32_t spans; // the spans begun so far
     bool open; // a span has begun and not ended
@@ -64,8 +62,6 @@ static RESULT M_MakeGlyph(
         return OK;
     }
     cut->kind = CUT_TEXT;
-    // The color map matches glyphs by their Shift-JIS code; a code_point
-    // that CP932 lacks matches none.
     char *bytes;
     if (Result_Ignore(Cp932_Encode(code_point, strlen(code_point), &bytes))) {
         if (strlen(bytes) == 2) {

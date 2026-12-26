@@ -45,7 +45,6 @@ static void M_Begin(
     Random_Seed(m_Session.seed);
 }
 
-// Starts a demo's run as OP does before it checks for the hidden demo.
 static void M_ArmDemo(void)
 {
     m_Session.end_sequence = END_SEQUENCE_SCORE;

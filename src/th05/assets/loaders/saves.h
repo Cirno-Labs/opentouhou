@@ -24,9 +24,8 @@
 #define HIGH_SCORE_CLEARED 0x80
 #define HIGH_SCORE_NOT_CLEARED 18
 
-// One list in its stored layout: encoded on disk and after Saves_EncodeList,
-// plain after Saves_DecodeList. Names, scores and stages hold gaiji bytes;
-// scores have their least significant digit first.
+// One list in its stored layout: encoded on disk and after
+// Saves_EncodeList, plain after Saves_DecodeList.
 typedef struct {
     uint8_t keys[2];
     uint16_t checksum;
@@ -37,9 +36,7 @@ typedef struct {
     uint8_t unused;
 } HIGH_SCORE_LIST;
 
-// GENSOU.SCR as read, trailing bytes included. Shorter than
-// HIGH_SCORE_FILE_SIZE counts as missing. It keeps the encoded bytes: th05
-// decodes one list at a time from them.
+// GENSOU.SCR as read, trailing bytes included.
 typedef struct {
     uint8_t *bytes;
     size_t size;
@@ -74,18 +71,15 @@ uint16_t Saves_DecodeList(HIGH_SCORE_LIST *list);
 // and sets HIGH_SCORE_NOT_CLEARED. Keeps the other bytes.
 void Saves_ResetList(HIGH_SCORE_LIST *list);
 
-// Copies a name through its first NUL, which may lie in later fields of the
-// list's stored layout. Excludes the NUL from length. Fails if the list ends
-// first, leaving length and out[0] zero.
+// Copies a name through its first NUL, which may lie in later fields of
+// the list's stored layout.
 RESULT Saves_GetName(
     const HIGH_SCORE_LIST *list, uint8_t place,
     uint8_t out[HIGH_SCORE_LIST_BYTES], size_t *length);
 
 // Inserts a score before equal ones, comparing stored digits after signed
-// gaiji subtraction, with a dotted name. Shifts only eight name bytes,
-// keeping row terminators. Returns HIGH_SCORE_NO_ENTRY without change when
-// the score is below the last place. Endings store the All marker, the
-// Extra Stage stage 1, other stages their number.
+// gaiji subtraction, with a dotted name. Returns HIGH_SCORE_NO_ENTRY
+// without change when the score is below the last place.
 uint8_t Saves_InsertHighScore(
     HIGH_SCORE_LIST *list, const uint8_t digits[HIGH_SCORE_DIGITS], STAGE stage,
     END_SEQUENCE end);

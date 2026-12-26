@@ -55,8 +55,7 @@ typedef struct {
 
 // Steps input_wait_for_change(0): spins while a key is held, then senses
 // afresh after each VSync edge until one is pressed, never restarting
-// count1. The spin sees a host frame's keys only once that frame's VSync
-// came, and the previous frame's keys before.
+// count1.
 typedef struct {
     // The spin is over: senses after each VSync edge.
     bool pressing;
@@ -93,9 +92,7 @@ void Input_KeepSample(const INPUT_SAMPLE *sample);
 // Adds the sample's keys to the latch and replaces its focus.
 void Input_Accumulate(const INPUT_SAMPLE *sample);
 
-// Clears the latch. Each original executable has fresh key_det/shiftkey
-// BSS: pushed calls share the latch, and only a process replacement
-// clears it before startup.
+// Clears the latch.
 void Input_Clear(void);
 
 // Starts tracking host frames from the sample a scene begins with.
@@ -109,9 +106,7 @@ void Input_TrackKeyFrame(INPUT_KEY_WAIT *wait, const INPUT_SAMPLE *sample);
 // VSync edge.
 void Input_StartKeyWait(INPUT_KEY_WAIT *wait, bool released);
 
-// Runs the key wait up to its next VSync edge or spin turn; returns whether
-// a key was pressed, which g_Input then holds. With sensed_frame, the spin
-// also sees a frame's keys once a press was sensed from them, as the pause
-// menu's does.
+// Runs the key wait up to its next VSync edge or spin turn; returns
+// whether a key was pressed, which g_Input then holds.
 bool Input_StepKeyWait(
     INPUT_KEY_WAIT *wait, const INPUT_SAMPLE *sample, bool sensed_frame);

@@ -12,6 +12,5 @@
 #define DATA_GAME_PREFIX "main"
 #define DATA_MUSIC_PREFIX "music"
 
-// Validates all three directories before mounting any source. The VFS
-// takes their readers; a failed mount leaves every namespace unchanged.
+// Validates all three directories before mounting any source.
 RESULT Data_MountArchives(VFS *files);

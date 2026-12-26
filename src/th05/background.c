@@ -11,10 +11,6 @@
 
 #include <string.h>
 
-// The STD scroll streams: the MAP section of each step, and the speed in
-// 1/16 pixels per frame that each step scrolls at. Order entries are plain
-// section indices.
-
 typedef struct {
     const uint8_t *order;
     uint8_t order_count;
@@ -232,7 +228,6 @@ static struct {
     uint8_t flash;
 } m_Stream;
 
-// The first stream angle of each fan the particles fly in.
 enum {
     FAN_DOWN_RIGHT = 0x20,
     FAN_DOWN = 0x30,
@@ -247,9 +242,6 @@ static void M_AimParticle(
         Math16_Wrap(((fan + 32 - particle->angle) * 8) * 16 + offset);
 }
 
-// Respawns a particle at the top of the playfield. Over 4096 frames the
-// stream turns from straight down to down-left, back, to down-right and
-// back, moving its spawn X by half a pixel per frame while it turns.
 static void M_InitParticle(PARTICLE *const particle, const uint16_t frame)
 {
     int16_t cycle = (int16_t)(frame & 4095);
@@ -374,8 +366,6 @@ static RESULT M_DrawParticleStream(
         M_SetFlash(palette_changed);
         return OK;
     }
-    // The spawn repeats the first fan of M_InitParticle without its jitter,
-    // and keeps the particle's zoom.
     if (m_Stream.spawned < 64 && frame % 2 == 0) {
         PARTICLE *const particle = &m_Stream.particles[m_Stream.spawned];
         particle->active = true;

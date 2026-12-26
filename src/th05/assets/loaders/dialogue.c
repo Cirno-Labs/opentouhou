@@ -23,7 +23,6 @@ static RESULT M_LoadSheet(
     return OK;
 }
 
-// Resolves a bank load of stage's script, "STnn.BBk", to k - 1.
 static RESULT M_Bank(
     const STAGE stage, const char *const name, uint8_t *const out)
 {
@@ -74,8 +73,6 @@ static RESULT M_LoadScript(
     return OK;
 }
 
-// Loads every character's script of path, whose bank loads resolve
-// against stage, into scripts[character].
 static RESULT M_LoadFile(
     VFS *const files, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, const char *const path, const STAGE stage,

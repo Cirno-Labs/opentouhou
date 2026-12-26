@@ -17,11 +17,6 @@
 
 #include <string.h>
 
-// The lists of Reimu and Marisa side by side, Mima's and Yuuka's below,
-// for one rank at a time; left and right switch the rank, any other key
-// leaves. Each place draws its name, score and stage in gaiji and SCNUM
-// digits; the rank's HI_M label sits in the bottom right corner.
-
 #define M_NAME_LEFT 8
 #define M_COLUMN_WIDTH 320
 #define M_SCORE_LEFT 150
@@ -30,8 +25,6 @@
 #define M_TABLE2_TOP 224
 #define M_RANK_LEFT 496
 #define M_RANK_TOP 376
-// The original's sprite numbers: SCNUM's ten digits, its ten unused
-// patterns, then HI_M's labels.
 #define M_LABELS 20
 
 typedef enum {
@@ -79,8 +72,6 @@ static void M_Gaiji(
     Draw_GaijiString(m_Scores.gaiji, left, top, 16, glyphs, count, color);
 }
 
-// Draws a place of the list that HighScores_LoadList decoded: the name, the
-// score with a ninth digit left of it from a binary top byte, and the stage.
 static RESULT M_Place(const CHARACTER character, const uint8_t place)
 {
     const HIGH_SCORE_LIST *const list = &g_HighScores->first;
@@ -264,9 +255,6 @@ static RESULT M_Update(const INPUT_SAMPLE *const sample)
     return OK;
 }
 
-// Borrows pictures, OP gaiji and the SCNUM/HI_M banks until End. Starts at
-// configured_rank after the entry blackout. Requires OP's active HighScores
-// process and initialized sound, video and palette.
 static void M_Begin(
     const HIGH_SCORES_ASSETS *const assets,
     const PI_IMAGE *const menu_background, const TEXT_GLYPH gaiji[256],
@@ -288,12 +276,6 @@ static void M_Begin(
     m_Scores.configured_rank = configured_rank;
 }
 
-// Drains ready work through the next original wait or completion. Loads
-// each character's list through HighScores; recreation queues a write of
-// the user score file. Preserves the sampled mask across both directional
-// fades. Stops names at a NUL within their packed section and fails if none
-// exists. Skips the digits that the original draws from out-of-range
-// sprite numbers. Requires End on failure.
 static RESULT M_Step(const INPUT_SAMPLE *const sample, bool *const complete)
 {
     ASSERT(m_Scores.assets != nullptr);

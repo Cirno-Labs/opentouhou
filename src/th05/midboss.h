@@ -12,8 +12,7 @@
 // kill sprites it explodes into. One strategy per stage; Stage 6 has none.
 
 // The runner's state that gameplay reads: whether a midboss holds the
-// stage script back. As in the original, it clears one frame into the
-// explosion while the midboss still updates and draws.
+// stage script back.
 typedef struct {
     bool active;
 } MIDBOSS;
@@ -42,8 +41,7 @@ typedef struct {
 static_assert(sizeof(MIDBOSS_ACTOR) == 22);
 
 // One stage's midboss: Midboss_Begin calls begin, and Midboss_Update and
-// Midboss_Draw call the others while the fight runs. Input carries the
-// player, the bomb, the stage frame and the rank.
+// Midboss_Draw call the others while the fight runs.
 typedef struct {
     // Puts the fight's own state in place.
     void (*begin)(void);
@@ -63,9 +61,7 @@ extern const MIDBOSS_STRATEGY g_MidbossStage4;
 extern const MIDBOSS_STRATEGY g_MidbossStage5;
 extern const MIDBOSS_STRATEGY g_MidbossExtra;
 
-// Whether the Stage 5 midboss last attacked rather than flew. The original
-// keeps this in a byte that the stage's boss shares and reads as an angle
-// before she writes it.
+// Whether the Stage 5 midboss last attacked rather than flew.
 bool Midboss_Stage5Attacking(void);
 
 // The runner's state, valid between Begin and End.
@@ -87,8 +83,7 @@ void Midboss_StartStage(STAGE stage);
 // without catch-up.
 void Midboss_Activate(uint16_t frame);
 
-// Runs one frame of the midboss. Preserves incoming hit and homing except
-// where the fight writes them. Errors permit only End.
+// Runs one frame of the midboss.
 RESULT Midboss_Update(
     const BOSS_INPUT *input, MATH16_VECTOR *homing, bool *player_hit);
 

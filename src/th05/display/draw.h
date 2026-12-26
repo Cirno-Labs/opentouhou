@@ -42,13 +42,10 @@ void Draw_PackedPattern(
     const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     bool roll);
 
-// Paints one packed source plane in a color through the super kernel.
-// Requires image < count and plane 0..4. Rolls at row 400 when roll is set,
-// requiring top -255..399 without normalizing negative rows.
-// Nonrolling draws retain unsigned WORD X/8, WORD row addresses and
-// physical plane aliases, including hidden page tails. Plane zero paints
-// raw alpha without reading color planes.
-// Uses the low four color bits.
+// Paints one packed source plane in a color through the super kernel,
+// using the low four color bits. Requires image < count and plane 0..4.
+// Rolls at row 400 when roll is set, requiring top -255..399. Plane zero
+// paints raw alpha without reading color planes.
 void Draw_PackedPatternMask(
     const BFNT_PATTERN_BANK *bank, uint16_t image, int16_t left, int16_t top,
     uint8_t plane, uint8_t color, bool roll);
@@ -110,12 +107,10 @@ void Draw_Mask(
 void Draw_DissolveMask(
     const uint8_t bytes[128], int16_t left, int16_t top, uint8_t color);
 
-// Draws loaded glyphs through the WORD effects kernel. ANK starts in AL;
-// spacing and address cursors retain their original WORD aliases. The
-// original leaves the dots a weight adds left of a byte-aligned ANK glyph 15
-// pixels to its right; fix_bold draws them left of the glyph instead. Unlike
-// th02's and th03's, it takes color, effect and spacing apart, as th05's
-// kernel picks one of eight effects rather than weight bits.
+// Draws loaded glyphs through the WORD effects kernel, which picks one of
+// eight effects, so color, effect and spacing come apart. fix_bold draws
+// the dots that a weight adds to a byte-aligned ANK glyph on its left,
+// where the original leaves them 15 pixels to its right.
 void Draw_Text(
     const TEXT_GLYPH *glyphs, size_t count, int16_t left, int16_t top,
     uint8_t color, uint8_t effect, uint16_t spacing, bool fix_bold);
@@ -144,7 +139,6 @@ void Draw_BoxFill(
 void Draw_Pattern(const BFNT *bank, uint16_t image, int16_t left, int16_t top);
 
 // Draws nonzero BFNT colors clipped to the visible drawing page.
-// Preserves hidden VRAM, the displayed page and the palette.
 void Draw_ClippedPattern(
     const BFNT *bank, uint16_t image, int16_t left, int16_t top);
 

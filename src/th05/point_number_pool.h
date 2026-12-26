@@ -17,9 +17,8 @@ void PointNumberPool_ResetStage(void);
 // Resets both allocation cursors without changing the pool or draw list.
 void PointNumberPool_ResetCursors(void);
 
-// Overwrites the next white or yellow ring slot with five digits of points
-// and their drawn width. Retains previous Y and leaves the cached draw list
-// unchanged.
+// Overwrites the next white or yellow ring slot with five digits of
+// points and their drawn width.
 void PointNumberPool_Add(MATH16_VECTOR center, uint16_t points, bool yellow);
 
 // Moves every alive number, rising after 24 frames, removes it above the
@@ -31,7 +30,5 @@ void PointNumberPool_Update(void);
 void PointNumberPool_Invalidate(void);
 
 // Draws the cached list centered on each number's X, white numbers before
-// yellow ones. Uses the current scroll line when active, including
-// overwritten slots. Update the list after clearing the pool and before
-// drawing it.
+// yellow ones.
 void PointNumberPool_Draw(bool scroll_active);

@@ -63,7 +63,6 @@ static void M_Restore(
     const int16_t height)
 {
     // The EGC loop includes its final row, which can erase the next label.
-    // Rows below the screen land in VRAM that is never shown.
     const int16_t rows =
         top + height < VIDEO_HEIGHT ? height + 1 : VIDEO_HEIGHT - top;
     Video_CopyRect(1, left, top, width, rows, left, top);
@@ -286,8 +285,6 @@ static RESULT M_Options(const MENU_EVENTS *const events)
     } else if (events->chosen >= 0) {
         right = true;
     }
-    // After quit, the change applies to the option row that has the main
-    // page's selection.
     if (right) {
         MUST(M_ChangeOption(true));
     }
@@ -327,7 +324,6 @@ static void M_Main(const MENU_EVENTS *const events, MAIN_MENU_EVENTS *const out)
         default:
             ASSERT(false);
         }
-        // The scene that the row opens takes over before cancel counts.
         if (m_Menu.pending != MAIN_MENU_NONE) {
             out->action = m_Menu.pending;
             return;

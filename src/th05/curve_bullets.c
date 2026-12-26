@@ -7,10 +7,6 @@
 #include <stddef.h>
 #include <string.h>
 
-// Positions are the subpixel centers of the cels. A turn divides the angle
-// difference by a divisor and steps by 1 whenever the quotient is below
-// the divisor, which holds unless the speed-up divisor wraps.
-
 #define M_TRAIL_HIT_BOX 192
 #define M_HEAD_HIT_BOX 256
 #define M_SLOWEST_SPEED 4

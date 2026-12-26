@@ -55,8 +55,7 @@ typedef enum {
     BULLET_MOTION_NONE = 0xff,
 } BULLET_MOTION;
 
-// The original's 14-byte template. Pattern 0 spawns a pellet; patterns 52
-// and up turn with the angle.
+// The original's 14-byte template.
 typedef struct {
     uint8_t spawn_type;
     uint8_t pattern;
@@ -100,12 +99,9 @@ typedef struct {
 // The pool's state, valid between Begin and End.
 extern const BULLET_POOL *const g_BulletPool;
 
-// Starts MAIN with rank 0..4 and its resolved turbo setting. Borrows the 32
-// by 32 bank until End; large_first is the global pattern number of its
-// first image. Bullets draw their pattern, pellet clouds 148..151 and
-// decay cels 156..163 by global pattern from MAIN's table, so the Extra
-// fight's ST06_16.BFT replaces them; spawn clouds 12..19 come from the
-// large bank.
+// Starts MAIN with rank 0..4 and its resolved turbo setting. Borrows the
+// 32 by 32 bank until End; large_first is the global pattern number of
+// its first image.
 void BulletPool_Begin(
     uint8_t rank, bool turbo, const BFNT_PATTERN_BANK *large_patterns,
     uint16_t large_first);
@@ -135,9 +131,7 @@ void BulletPool_SetSpecialControl(uint8_t value);
 void BulletPool_TuneTemplate(void);
 
 // Spawns the template's group unless a zap runs, restoring its angle and
-// speed afterwards. Sets player_hit for a template on the player and still
-// spawns the bullets, as the original's clip does. fixed_speed skips the
-// play performance speed tuning.
+// speed afterwards.
 void BulletPool_Add(
     MATH16_VECTOR player, bool special, bool fixed_speed, bool *player_hit);
 
@@ -181,17 +175,11 @@ void BulletPool_AddGatherStack(uint16_t frame, uint8_t color0, uint8_t color2);
 // special spawning after item updates.
 void BulletPool_UpdateGathers(MATH16_VECTOR player, bool *player_hit);
 
-// Marks the tiles under the previous bullet and gather positions. Also
-// marks what the original's spark invalidation marks when it walks 28
-// records past its pool over pellets 0..13: 8 by 8 boxes at each live
-// one's previous position, and for each nonzero speed at the X its turn
-// count and angle bytes make and the Y of its pattern number.
+// Marks the tiles under the previous bullet and gather positions.
 void BulletPool_Invalidate(void);
 
-// Draws once after each Update. The top pellet pass overwrites the cached
-// coordinates for the bottom pass; another Draw requires another Update.
-// Borrows MAIN's pattern table for pellets that a zap or clear draws by
-// global pattern.
+// Draws once after each Update. Borrows MAIN's pattern table for pellets
+// that a zap or clear draws by global pattern.
 void BulletPool_Draw(
     const BFNT_PATTERN_IMAGE patterns[256], bool scroll_active);
 

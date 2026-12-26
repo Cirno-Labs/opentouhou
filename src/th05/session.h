@@ -103,8 +103,7 @@ void Session_AdvanceMenuSeed(void);
 void Session_MarkLogoShown(void);
 
 // Publishes selection's stage and credit resources while OP stays active,
-// and stops the demo rotation. Keeps the previous character, which the
-// selection does not read. Preserves the process generator.
+// and stops the demo rotation.
 void Session_PrepareSelection(bool extra);
 
 // Publishes the selected character before selection's final fade.
@@ -121,8 +120,7 @@ void Session_BeginExtra(CHARACTER character);
 void Session_PrepareDemo(bool extra);
 
 // Ends the demo rotation, as a request for the hidden Extra demo does
-// before all four characters cleared the Extra Stage. The next demo is
-// the first.
+// before all four characters cleared the Extra Stage.
 void Session_StopDemos(void);
 
 // Starts a prepared demo on the menu seed.
@@ -136,8 +134,7 @@ void Session_InitGameplay(void);
 // the fixed seed 318.
 void Session_InitDemo(void);
 
-// Keeps the run's score and statistics when MAIN returns to OP. After
-// the Extra demo, the next demo is the first.
+// Keeps the run's score and statistics when MAIN returns to OP.
 void Session_ReturnToOpening(const RUN_STATISTICS *statistics);
 
 // Publishes MAIN's lives and bombs.

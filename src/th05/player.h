@@ -48,8 +48,7 @@ void Player_Begin(const PLAYER_ASSETS *assets);
 void Player_End(void);
 
 // Places the player at the stage start with 64 invincibility frames and
-// clears the hit, the miss and the respawn motion. Retains velocity,
-// options, the input retry and the explosion.
+// clears the hit, the miss and the respawn motion.
 void Player_ResetStage(void);
 
 // Reports a hit, which hazards' pools call regardless of invincibility; the
@@ -62,23 +61,15 @@ void Player_MarkHit(void);
 void Player_SetBombDisabled(bool disabled);
 void Player_SetInvincibility(uint8_t frames);
 
-// Updates the hit, motion, firing, options, bomb startup and miss in
-// order. Requires active Shots, Items, Bomb, Bullets, Hud and Performance
-// owners. boss_phase is the boss's phase, 0 while it fills its HP or
-// without a boss; with stage_frame it paces the miss's dream decay. OR
-// palette_changed into the later palette-show latch. GAME_OVER returns
-// after the completed update. As in the original, movement retries
-// conflicting input once, without the keys held before; the options trail
-// the player by its velocity; the respawn motion is not clamped; and the
-// miss decays the dream gauge on each of its last 33 frames.
+// Updates the player for a frame. Requires active Shots, Items, Bomb,
+// Bullets, Hud and Performance owners. boss_phase is the boss's phase, 0
+// while it fills its HP or without a boss; with stage_frame it paces the
+// miss's dream decay. GAME_OVER returns after the completed update.
 PLAYER_UPDATE Player_Update(
     INPUT_FRAME input, uint16_t stage_frame, uint8_t boss_phase);
 
 // Marks the boxes under the explosion during a miss, otherwise under the
-// player's and the options' previous positions. As in the original, the
-// explosion invalidates around a radius halved as unsigned while it draws
-// around one halved as signed, so the deathbomb window of the first miss
-// invalidates only the four inner boxes, 7 pixels from the player.
+// player's and the options' previous positions.
 void Player_Invalidate(void);
 
 // Draws the hero, flashing white on every fourth frame while invincible,

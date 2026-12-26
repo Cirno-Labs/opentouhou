@@ -14,9 +14,6 @@
 
 #include <string.h>
 
-// The pool keeps the original's layout: pellets in the first 180 slots,
-// 16 by 16 bullets after them, both walked from the last slot down.
-
 #define PELLET_CAPACITY 180
 #define SPARK_OVERRUN_PELLETS 14
 #define BULLET_CAPACITY 400
@@ -239,8 +236,6 @@ static uint8_t M_SpreadAngle(const uint8_t spread, const uint8_t index)
     return (uint8_t)-m_Bullets.spread_angle;
 }
 
-// Computes the next bullet's velocity, angle and speed into the state, and
-// reports whether the group is complete.
 static bool M_Group(const MATH16_VECTOR player)
 {
     const BULLET_TEMPLATE *const value = &m_Bullets.view.template;
@@ -585,7 +580,6 @@ static void M_Decay(BULLET *const bullet, const bool large, bool *const gone)
     }
 }
 
-// Steps a spawn cloud; reports whether the bullet stays in its cloud.
 static bool M_Cloud(BULLET *const bullet, const bool large)
 {
     if (bullet->spawn_flag == SPAWN_ACTIVE) {

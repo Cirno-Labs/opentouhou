@@ -21,29 +21,22 @@ typedef struct {
 
 extern const GAMEPLAY *const g_Gameplay;
 
-// Binds fresh MAIN owners and starts resumable stage setup. Eye fades and
-// counted waits run through Update without blocking Begin. Borrows assets
-// until End. Requires the session's fresh Stage 1 or Extra run, the
-// program clock, the application audio driver, HighScores, Video and text
-// services. Owns MAIN's Audio and HighScores processes and Score. A demo
-// starts from Stage 1 and moves to its recorded stage, plays its
-// recording and ends with SCENE_EVENT_DONE.
+// Binds fresh MAIN owners and starts resumable stage setup; eye fades and
+// counted waits run through Update. Borrows assets until End. Requires
+// the session's fresh Stage 1 or Extra run, the program clock, the
+// application audio driver, HighScores, Video and text services.
 RESULT Gameplay_Begin(const GAMEPLAY_ASSETS *assets);
 
-// Drains ready work through the next original wait or scene request.
-// Samples input only at source requests and performs no asset I/O. A
-// failed update retains preceding effects and permits only End. The boss
-// trigger starts Stage 1's fight without its dialogue, and ends the run as
-// a quit on stages whose fight is not connected yet.
+// Drains ready work through the next original wait or scene request. The
+// boss trigger starts Stage 1's fight without its dialogue, and ends the
+// run as a quit on stages whose fight is not connected yet.
 RESULT Gameplay_Update(const INPUT_SAMPLE *sample);
 
-// Resumes after Pause. Quit finishes the suspended frame before the run
-// quits to OP.
+// Resumes after Pause.
 void Gameplay_ResumePause(bool quit);
 
-// Resumes an accepted Continue with the rest of the suspended frame, after
-// Game Over reset resources, score, power and HUD. A refusal ends MAIN
-// instead.
+// Resumes an accepted Continue with the rest of the suspended frame,
+// after Game Over has reset the resources, score, power and HUD.
 void Gameplay_ResumeGameOver(void);
 
 // Copies the current run's statistics before MAIN ends.
@@ -55,8 +48,7 @@ void Gameplay_GetStatistics(RUN_STATISTICS *out);
 void Gameplay_ResumeDialogue(void);
 
 // Drops the patterns from the stage's first on, as a dialogue's clear
-// does. On Extra it drops them from the shared ones' first on, and
-// registers ST06_16.BFT there and the bomb's again after it.
+// does.
 RESULT Gameplay_ClearStagePatterns(void);
 
 // Registers the stage's boss bank, 0 for STnn.BB1, after the registered

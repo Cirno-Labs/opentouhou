@@ -13,9 +13,6 @@
 
 #include <string.h>
 
-// The roll draws to the hidden page and flips every two frames; a step
-// is one such flip. Measures come from EXED, or from every 22 steps
-// without music.
 #define AC_PICTURE_LEFT 160
 #define AC_PICTURE_TOP 100
 #define AC_LINE_LEFT 64
@@ -72,8 +69,6 @@ static struct {
     bool flip;
 } m_AllCast;
 
-// Puts a quarter of the screen's picture on the accessed page through mask
-// cel 0..3, or whole with mask 4.
 static void M_PutQuarter(const uint8_t mask)
 {
     const uint8_t screen = m_AllCast.screen;
@@ -105,7 +100,6 @@ static void M_ClearPages(void)
     Draw_BoxFill(&clip, 0, 0, VIDEO_WIDTH - 1, VIDEO_HEIGHT - 1, AC_BLACK);
 }
 
-// Ends a step: the hidden page shows after two frames.
 static void M_Step(void)
 {
     Wait_Delay(&m_AllCast.wait, AC_STEP_FRAMES);
@@ -131,8 +125,6 @@ static bool M_Reached(void)
     return m_AllCast.measure >= m_AllCast.target;
 }
 
-// Draws the step-th of a line's ten steps: four fading masks and the bold
-// line, each on both pages.
 static void M_DrawLine(void)
 {
     const uint8_t effect = m_AllCast.step < 8 ? 7 - m_AllCast.step / 2 : 2;
@@ -145,7 +137,6 @@ static void M_DrawLine(void)
         effect, 16, g_Session->options.fix_bold_text);
 }
 
-// Counts the finished line; returns whether it was the screen's last.
 static bool M_NextLine(void)
 {
     m_AllCast.line++;

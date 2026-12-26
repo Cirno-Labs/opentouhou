@@ -7,14 +7,6 @@
 
 #include <string.h>
 
-// The Stage 5 midboss: it descends for 192 frames without taking damage,
-// then runs sixteen patterns in turn, blue spreads, green rings and aimed
-// stacks, each after a charge that aims at the player, with a 64-pixel
-// dash between them that follows left, right, right, left. Keeps the
-// original's quirks: none of its patterns tune their speed, the blue
-// spreads keep the charge's aim, and after the sixteenth pattern it
-// explodes without a bonus.
-
 enum {
     STAGE5_HP = 1550,
     STAGE5_CHARGE = 212,
@@ -111,7 +103,6 @@ static const STAGE5_PATTERN m_Patterns[3] = {
     M_AimedStacks,
 };
 
-// Charges for 32 frames while it aims, then runs the pattern.
 static void M_Attack(
     MIDBOSS_ACTOR *const actor, const BOSS_INPUT *const input,
     bool *const player_hit)
@@ -140,7 +131,6 @@ static void M_Attack(
     }
 }
 
-// Dashes 64 pixels; reports the dash's end.
 static bool M_Dash(MIDBOSS_ACTOR *const actor)
 {
     if (actor->phase_frame == 1) {

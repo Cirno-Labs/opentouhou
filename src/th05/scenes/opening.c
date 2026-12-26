@@ -33,8 +33,6 @@ static RESULT M_StartSound(void)
     return OK;
 }
 
-// Ends MAINE's audio and saves processes after its name entry or verdict,
-// and restarts the generator as OP's process starts it.
 static void M_ReturnFromEnding(void)
 {
     HighScores_EndProcess();
@@ -42,8 +40,6 @@ static void M_ReturnFromEnding(void)
     Random_Reset();
 }
 
-// Starts the display as OP's process does: both pages cleared, page 0
-// shown and accessed, and no scroll left over from MAIN.
 static void M_StartGraphics(void)
 {
     Video_ScrollUp(0);

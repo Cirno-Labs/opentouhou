@@ -16,12 +16,6 @@
 
 #include <string.h>
 
-// Positions in space are Q12.4 from the window's center. Each frame moves
-// the particles, draws the window on the accessed page, waits a frame and
-// flips. The verdict is drawn straight onto both pages, while its intensity
-// plane and the stage score page's are kept as a bitmap that the player
-// scrolls through in color 13.
-
 #define STAFF_PARTICLES 64
 #define STAFF_TRAILS 8
 #define STAFF_STARS 48
@@ -86,21 +80,16 @@ typedef struct {
     int16_t gather_frame;
     uint8_t cel;
     uint8_t angle;
-    // In pixels; only the orb grows.
     uint8_t radius;
-    // Only rain sways.
     bool sway_left;
 } STAFF_PARTICLE;
 
-// One of the two picture slots: drawn on both pages under black text
-// cells, revealed by a wipe, then hidden by one at a measure.
 typedef struct {
     int16_t phase;
     int16_t extent;
     int16_t frame;
 } STAFF_PICTURE;
 
-// The pictures of the rain, STF05.CDG to STF09.CDG, and their measures.
 static const int16_t m_RainMeasures[5] = { 172, 188, 204, 220, 236 };
 
 static const VERDICT_LAYOUT m_Layout = {
@@ -125,10 +114,8 @@ static struct {
     STAFF_PHASE phase;
     bool iterated;
     bool flipping;
-    // The orb follows the 64 particles.
     STAFF_PARTICLE particles[STAFF_PARTICLES + 1];
     MATH16_VECTOR trails[STAFF_TRAILS];
-    // Even stars are big, odd ones small.
     MATH16_VECTOR stars[STAFF_STARS];
     MATH16_VECTOR camera;
     MATH16_VECTOR window;
@@ -160,7 +147,6 @@ static int16_t M_Random(const int16_t range)
     return (int16_t)(Random_U15() % range);
 }
 
-// Moves the window and clips drawing to it plus an 8-pixel border.
 static void M_SetWindow(
     const int16_t x, const int16_t y, const int16_t width, const int16_t height)
 {
@@ -192,7 +178,6 @@ static void M_Aim(STAFF_PARTICLE *const particle)
     particle->velocity = Math16_ToVector(particle->speed, particle->angle);
 }
 
-// A point 12 pixels from the orb's center.
 static void M_PlaceAtOrb(STAFF_PARTICLE *const particle)
 {
     const STAFF_PARTICLE *const orb = &m_Staff.particles[STAFF_PARTICLES];
@@ -230,7 +215,6 @@ static void M_InitParticles(void)
     }
 }
 
-// Sends every particle towards the center, where the orb starts growing.
 static void M_Gather(void)
 {
     for (size_t i = 0; i < STAFF_PARTICLES; i++) {
@@ -250,7 +234,6 @@ static void M_Gather(void)
     orb->radius = 1;
 }
 
-// Shows the fully grown orb alone; its sparks decay.
 static void M_ClearParticles(void)
 {
     for (size_t i = 0; i < STAFF_PARTICLES; i++) {
@@ -260,7 +243,6 @@ static void M_ClearParticles(void)
     m_Staff.decay = 1;
 }
 
-// Bursts every particle out of the orb, then hides the orb.
 static void M_Scatter(void)
 {
     for (size_t i = 0; i < STAFF_PARTICLES; i++) {
@@ -275,7 +257,6 @@ static void M_Scatter(void)
     m_Staff.decay = 1;
 }
 
-// Emits a spark from the orb into a random downward direction.
 static void M_AddSpark(void)
 {
     STAFF_PARTICLE *const particle = &m_Staff.particles[m_Staff.spark_cursor++];
@@ -300,8 +281,6 @@ static void M_UpdateTrails(void)
     };
 }
 
-// Shrinks the gathering particles every 8 frames; the orb grows a pixel
-// every second frame.
 static void M_Age(void)
 {
     for (size_t i = 0; i < STAFF_PARTICLES; i++) {
@@ -326,7 +305,6 @@ static void M_MoveParticle(STAFF_PARTICLE *const particle)
     particle->y += dy;
 }
 
-// Wraps a particle around a 4-pixel margin outside the window.
 static void M_WrapParticle(STAFF_PARTICLE *const particle)
 {
     const int32_t width = m_Staff.window_width;
@@ -383,7 +361,6 @@ static void M_MoveStar(const size_t i)
     }
 }
 
-// Moves the particles, trails and stars by their velocity and the camera.
 static void M_UpdateParticles(void)
 {
     for (size_t i = 0; i < STAFF_PARTICLES; i++) {
@@ -423,9 +400,6 @@ static void M_UpdateParticles(void)
     }
 }
 
-// The camera falls with the orb, then sways around 11.25 pixels a frame,
-// while the window narrows, grows and moves left. Returns true from frame
-// 512 on; from frame 992, the orb and then the camera drift left.
 static bool M_UpdateOpening(void)
 {
     const int16_t frame = ++m_Staff.opening_frame;
@@ -469,8 +443,7 @@ static bool M_UpdateOpening(void)
     return true;
 }
 
-// Spawns a drop at the top edge, falling at 45 to 135 degrees. As in the
-// original, the cursor never reaches the last particle.
+// As in the original, the cursor never reaches the last particle.
 static void M_SpawnRain(void)
 {
     const int16_t cursor = m_Staff.rain_cursor++;
@@ -502,9 +475,6 @@ static void M_Sway(void)
     }
 }
 
-// The camera slows and reverses, then the window moves right as drops
-// fall and sway, and the background turns blue. Returns true once the
-// window reaches the right edge.
 static bool M_UpdateRain(void)
 {
     MATH16_VECTOR *const camera = &m_Staff.camera;
@@ -546,11 +516,6 @@ static bool M_UpdateRain(void)
     return false;
 }
 
-// Draws one wipe step over a pixel rectangle on the text layer: column i,
-// from the left when direction is positive or else from the right, shows
-// fade cel extent - i, black from 7 and clear below 0. A negative extent
-// clears the text layer at the next flip instead, and one past the
-// rectangle fills it with color 1 on the accessed page.
 static STAFF_WIPE M_Wipe(
     int16_t left, int16_t top, int16_t width, int16_t height, int16_t extent,
     const int16_t direction)
@@ -590,10 +555,6 @@ static STAFF_WIPE M_Wipe(
     return STAFF_WIPE_ACTIVE;
 }
 
-// Shows picture slot centered on the point in picture state, and hides it
-// again from measure on; returns true once it is gone. The hold measure
-// keeps it. As in the original, the cover covers one more row and column
-// of text cells than the picture.
 static bool M_Picture(
     STAFF_PICTURE *const picture, const int16_t x, const int16_t y,
     const uint8_t slot, const int16_t measure)
@@ -706,8 +667,6 @@ static bool M_InWindow(const STAFF_PARTICLE *const particle)
         && particle->y < height * 8 + 64;
 }
 
-// Clears the window, draws stars, trails, the orb and the particles, then
-// the window's border.
 static void M_Render(void)
 {
     const BFNT_PATTERN_BANK *const cels = &m_Staff.assets->particles;
@@ -745,7 +704,6 @@ static void M_Render(void)
     M_DrawBorder();
 }
 
-// Keeps the accessed page's intensity plane over the verdict's area.
 static void M_Snap(const size_t offset)
 {
     const uint8_t page = g_Video->drawing_page;
@@ -758,8 +716,6 @@ static void M_Snap(const size_t offset)
     }
 }
 
-// Fills the verdict's area with color 1 and puts the bitmap from offset
-// on it in color 13.
 static void M_Put(const size_t offset)
 {
     for (uint16_t row = 0; row < STAFF_BITMAP_ROWS; row++) {
@@ -775,7 +731,6 @@ static void M_Put(const size_t offset)
     }
 }
 
-// Ends a frame: moves and draws, then flips after a frame's wait.
 static void M_Advance(void)
 {
     M_UpdateParticles();
@@ -806,15 +761,12 @@ static void M_Next(const STAFF_PHASE phase)
     m_Staff.iterated = false;
 }
 
-// Ends a frame of the original's current loop.
 static void M_Iterate(void)
 {
     m_Staff.iterated = true;
     M_Advance();
 }
 
-// Scrolls between the verdict and the stage scores once the input frame
-// is reached; returns true when the player leaves.
 static bool M_Scroll(void)
 {
     const uint16_t keys = g_Input->actions;
@@ -875,7 +827,6 @@ static void M_VerdictFrame(const INPUT_SAMPLE *const sample)
     M_Advance();
 }
 
-// Runs the original's loops up to the next frame's wait.
 static void M_Run(const INPUT_SAMPLE *const sample)
 {
     STAFF_PICTURE *const first = &m_Staff.pictures[0];
@@ -1002,8 +953,6 @@ static void M_Run(const INPUT_SAMPLE *const sample)
     }
 }
 
-// Draws the stage scores into the second half of the bitmap with the
-// palette black, clears both pages, starts STAFF and spreads the particles.
 static void M_Prepare(void)
 {
     Palette_SetTone(0);

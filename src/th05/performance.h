@@ -6,8 +6,7 @@
 // density as the player does well. Each rank fixes the start value and
 // the bounds. The value survives stage changes until End.
 
-// Starts the performance value for rank 0..4 (Easy to Extra). Demos 1
-// to 4 play Lunatic and demo 5 plays Extra.
+// Starts the performance value for rank 0..4 (Easy to Extra).
 void Performance_Begin(uint8_t rank);
 
 // Stops tracking and clears the value.

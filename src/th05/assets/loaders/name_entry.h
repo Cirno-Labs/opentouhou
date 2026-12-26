@@ -17,8 +17,7 @@ typedef struct {
     FONTS_TEXT slow_notice;
 } NAME_ENTRY_ASSETS;
 
-// Loads HI01, SCNUM, SCTM0 and SCTM1 and resolves the notice. The
-// allocator keeps all storage, including partial loads.
+// Loads HI01, SCNUM, SCTM0 and SCTM1 and resolves the notice.
 RESULT NameEntryAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     NAME_ENTRY_ASSETS *out);

@@ -14,20 +14,6 @@
 
 #include <string.h>
 
-// Yumeko, the Stage 5 boss: her gate rises while she slides in, then two
-// waves of 20 charged patterns between bouncing flights, each followed by
-// a stationary pattern of aimed volleys and swords that speeds up near its
-// end, the sword sweep and the final ring. Swords twirl before they fly,
-// hit the player within 7 pixels and decay when hit or cleared. Keeps the
-// original's quirks: a wave's twentieth flight ends it without a hit test;
-// the stationary patterns' first volleys after an early speed-up fire at
-// the stale angles of the shared boss bytes, for the first one the byte
-// that the Stage 5 midboss leaves, 1 if it last attacked; the laser
-// pattern's Lunatic volley window is shorter than Hard's; the sweep never
-// resets its side, bullet speed or aim, so its first cycle fires four
-// bursts and later ones five, the first silently at the last aim; and a
-// timeout of the final ring loses the defeat bonus.
-
 enum {
     YUMEKO_HP = 8300,
     YUMEKO_PHASE_WAVE_1 = 2,
@@ -70,7 +56,6 @@ typedef struct {
     bool *player_hit;
 } YUMEKO_FRAME;
 
-// The two patterns that each wave alternates between.
 static const uint8_t m_Waves[2][2] = {
     { YUMEKO_SWORD_FAN, YUMEKO_RED_RING },
     { YUMEKO_COUNTERROTATING, YUMEKO_MIRRORED },
@@ -121,36 +106,29 @@ static BULLET_TEMPLATE M_Tune(const BULLET_TEMPLATE *const template)
     return g_BulletPool->template;
 }
 
-// Gathers the charge from frame start for 16 frames.
 static void M_Gather(const BOSS_STATE *const state, const int16_t start)
 {
     const uint16_t frame = (uint16_t)(state->phase_frame - start);
     BulletPool_AddGatherStack(frame, 7, 6);
 }
 
-// Starts the charge of a pattern: the sprite and effect 8.
 static void M_Charge(BOSS_STATE *const state)
 {
     state->sprite = YUMEKO_CHARGE;
     Audio_PlayEffect(AUDIO_EFFECT_GATHER);
 }
 
-// Returns to the bouncing flight.
 static void M_Finish(BOSS_STATE *const state)
 {
     state->phase_frame = 0;
     state->mode = 0;
 }
 
-// The swords.
-
 static int16_t M_SwordSprite(const uint8_t angle)
 {
     return (int16_t)(YUMEKO_SWORD + (uint8_t)(angle + 3) / 8);
 }
 
-// Adds a sword from the template in the first free slot, with a shrinking
-// circle in color 9 at its origin.
 static void M_AddSword(BOSS_FIGHT *const fight)
 {
     const BOSS_SWORD_TEMPLATE *const template = &fight->swords.template;
@@ -173,8 +151,6 @@ static void M_AddSword(BOSS_FIGHT *const fight)
     }
 }
 
-// Decays a hit or cleared sword at half its speed through four cels, one
-// every fourth frame.
 static void M_DecaySword(BOSS_SWORD *const sword)
 {
     if (sword->sprite < YUMEKO_SWORD_DECAY) {
@@ -194,9 +170,6 @@ static void M_DecaySword(BOSS_SWORD *const sword)
     }
 }
 
-// Twirls the swords, those in odd slots clockwise, then moves them, frees
-// those 16 pixels off the playfield and hits the player within 7 pixels.
-// A bullet clear decays the flying ones.
 static void M_UpdateSwords(const YUMEKO_FRAME *const frame)
 {
     const MATH16_VECTOR player = frame->input->player;
@@ -251,7 +224,6 @@ static void M_UpdateSwords(const YUMEKO_FRAME *const frame)
     }
 }
 
-// Sets the sword template's angle and origin and adds a sword.
 static void M_Sword(
     BOSS_FIGHT *const fight, const MATH16_VECTOR origin, const uint8_t angle)
 {
@@ -260,7 +232,6 @@ static void M_Sword(
     M_AddSword(fight);
 }
 
-// Sets how the next swords twirl and fly.
 static void M_SwordMotion(
     BOSS_FIGHT *const fight, const uint16_t twirl, const uint8_t speed)
 {
@@ -268,8 +239,6 @@ static void M_SwordMotion(
     fight->swords.template.speed = speed;
 }
 
-// Adds a sword from a random point near the top, aimed at the player up
-// to 15 units off.
 static void M_AimedSword(const YUMEKO_FRAME *const frame)
 {
     const uint8_t offset = (uint8_t)((Random_RingU16() & 0x1f) - 0x0f);
@@ -279,10 +248,6 @@ static void M_AimedSword(const YUMEKO_FRAME *const frame)
     M_Sword(frame->fight, origin, M_Aim(frame, origin, offset));
 }
 
-// The waves' patterns.
-
-// A fan of swords on a 48-pixel circle, from angle 0x70 down to 0x0c in
-// steps of 6, mirrored at random.
 static void M_SwordFan(const YUMEKO_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -309,8 +274,6 @@ static void M_SwordFan(const YUMEKO_FRAME *const frame)
     }
 }
 
-// 16-way rings of red balls every 4 frames, at random angles from random
-// points within 32 pixels.
 static void M_RedRing(const YUMEKO_FRAME *const frame)
 {
     BOSS_STATE *const state = &frame->fight->state;
@@ -341,8 +304,6 @@ static void M_RedRing(const YUMEKO_FRAME *const frame)
     }
 }
 
-// Fires a spread of the template from the circle of radius around her at
-// angle, and the opposite one.
 static void M_SpreadPair(
     const YUMEKO_FRAME *const frame, BULLET_TEMPLATE *const template,
     const int16_t radius, const uint8_t at, const uint8_t angle)
@@ -356,8 +317,6 @@ static void M_SpreadPair(
     M_Fire(frame, template, true, false);
 }
 
-// Exactly linear 5-way spreads every 8 frames: blue balls from a 48-pixel
-// circle and pellets from a mirrored 32-pixel one, turning apart.
 static void M_Counterrotating(const YUMEKO_FRAME *const frame)
 {
     BOSS_STATE *const state = &frame->fight->state;
@@ -398,8 +357,6 @@ static void M_Counterrotating(const YUMEKO_FRAME *const frame)
     }
 }
 
-// Aimed 5- and 4-way spreads of green arrows every 8 frames from two
-// points of a 48-pixel circle, mirrored across her and turning.
 static void M_Mirrored(const YUMEKO_FRAME *const frame)
 {
     BOSS_STATE *const state = &frame->fight->state;
@@ -438,11 +395,6 @@ static void M_Mirrored(const YUMEKO_FRAME *const frame)
     }
 }
 
-// The stationary patterns.
-
-// Fires pairs of aimed bullets on even frames of each 64-frame cycle below
-// the volley window, from 32 pixels left and 16 up and 64 pixels right of
-// that, aimed afresh when a cycle starts.
 static void M_PairedVolley(
     const YUMEKO_FRAME *const frame, BULLET_TEMPLATE *const template)
 {
@@ -469,8 +421,6 @@ static void M_PairedVolley(
     Audio_PlayEffect(AUDIO_EFFECT_PATTERN_FIRE);
 }
 
-// Speeds a stationary pattern up once its phase has less than gate HP
-// left, with a small explosion and a bullet clear.
 static bool M_SpeedUp(BOSS_FIGHT *const fight, const int16_t gate)
 {
     const BOSS_STATE *const state = &fight->state;
@@ -483,7 +433,6 @@ static bool M_SpeedUp(BOSS_FIGHT *const fight, const int16_t gate)
     return true;
 }
 
-// Paired volleys of red arrows and aimed swords every sword interval.
 static void M_AimedSwords(const YUMEKO_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -517,8 +466,6 @@ static void M_AimedSwords(const YUMEKO_FRAME *const frame)
     }
 }
 
-// Paired volleys of blue arrows, and every laser interval an aimed laser
-// from a random point at Y 32 with two aimed swords.
 static void M_LaserSwords(const YUMEKO_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -564,10 +511,6 @@ static void M_LaserSwords(const YUMEKO_FRAME *const frame)
     }
 }
 
-// Sweeps rows of swords across from alternating sides every 8 frames,
-// spaced by rank from a random Y under 32 down to Y 376, then fires five
-// bursts of aimed blue arrow spreads that speed up by 8 every 4 frames
-// from 16 to 104. The partner's Y keeps the row.
 static void M_Sweep(const YUMEKO_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -627,9 +570,6 @@ static void M_Sweep(const YUMEKO_FRAME *const frame)
     M_Fire(frame, &template, false, false);
 }
 
-// 18-way rings of slowing blue arrows every 16 frames from frame 32, each
-// turning twice by a quarter, every odd one mirrored and turning the other
-// way, the angle advancing by one per ring.
 static void M_FinalRing(const YUMEKO_FRAME *const frame)
 {
     BOSS_STATE *const state = &frame->fight->state;
@@ -693,10 +633,6 @@ static void M_RunPattern(const YUMEKO_FRAME *const frame)
     }
 }
 
-// The phases.
-
-// Flies at 2 pixels a frame in a random direction, bouncing within X
-// 48..336 and Y 48..128, for 64 frames.
 static bool M_Bounce(BOSS_STATE *const state)
 {
     if (state->phase_frame == 1) {
@@ -719,8 +655,6 @@ static bool M_Bounce(BOSS_STATE *const state)
     return true;
 }
 
-// Runs 20 patterns between flights; a hit ends the wave with a bonus, the
-// twentieth flight without.
 static void M_UpdateWave(const YUMEKO_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -755,7 +689,6 @@ static void M_UpdateWave(const YUMEKO_FRAME *const frame)
     }
 }
 
-// Flies to X 192 at Y y, taking damage, and starts the next phase there.
 static bool M_Approach(const YUMEKO_FRAME *const frame, const int16_t y)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -769,7 +702,6 @@ static bool M_Approach(const YUMEKO_FRAME *const frame, const int16_t y)
     return true;
 }
 
-// Reports a stationary phase's end: its HP, with a bonus, or frame 2000.
 static bool M_Stationary(const YUMEKO_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -783,8 +715,6 @@ static bool M_Stationary(const YUMEKO_FRAME *const frame)
     return true;
 }
 
-// Raises the gate by a pixel a frame until it is 32 pixels above the
-// playfield, sounding when shots hit it.
 static void M_RaiseGate(const YUMEKO_FRAME *const frame)
 {
     BOSS_STATE *const gate = &frame->fight->partner;
@@ -800,8 +730,6 @@ static void M_RaiseGate(const YUMEKO_FRAME *const frame)
     }
 }
 
-// Fills her HP and, from frame 64, slides her right to X 192 under the
-// rising gate.
 static void M_UpdateHpFill(const YUMEKO_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -959,9 +887,6 @@ static RESULT M_DrawBackground(
     return Boss_DrawOpaqueBackground(fight, 32, 16, 1, 15, tiles);
 }
 
-// Draws the gate clipped to the playfield, as master.lib's clipping put:
-// whole inside it, its rows below the playfield's top when it straddles
-// the top, and nothing outside.
 static RESULT M_DrawGate(
     const BOSS_STATE *const gate, const BFNT_PATTERN_IMAGE patterns[256])
 {
@@ -1029,7 +954,6 @@ static RESULT M_DrawForeground(
     return Boss_DrawExplosions(patterns, palette_changed);
 }
 
-// Draws the swords, unscrolled.
 static RESULT M_DrawCustom(
     BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256],
     [[maybe_unused]] const int16_t color)
@@ -1060,7 +984,6 @@ static RESULT M_DrawCustom(
     return OK;
 }
 
-// Fills the 176 rows below the backdrop in color.
 static void M_FillBackdrop(const uint8_t color)
 {
     Draw_BackdropRows(208, 176, color);

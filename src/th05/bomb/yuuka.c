@@ -7,10 +7,6 @@
 
 #include <string.h>
 
-// Yuuka: sixteen copies of her shape spin out from a point as a growing
-// ring, while the screen flashes every fourth frame. The ring's positions
-// are screen pixels.
-
 #define FIRST_FRAME 32
 
 static struct {
@@ -20,9 +16,6 @@ static struct {
 
 static const CLIP m_Screen = { 0, 0, 639, 399 };
 
-// Starts the ring at distance 16 on the first frame, retaining the angle
-// of the bomb before. Draws the shapes that start inside the screen
-// area 0..384 by 0..336, then turns the ring by 2 and widens it by 2.
 static void M_UpdateHeart(const BOMB_DRAW *const draw)
 {
     if (draw->frame == FIRST_FRAME) {

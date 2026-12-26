@@ -16,10 +16,6 @@
 
 #include <string.h>
 
-// Runs an ending script. Text goes to page 1 and reaches the shown page 0
-// only when the text box flips, through four dissolve masks; the box keeps
-// the backdrop that the last picture or clear snapped.
-
 #define CUT_KEY_LEFT 576
 #define CUT_KEY_GAIJI 0x1c
 #define CUT_PICTURE_LEFT 160
@@ -120,8 +116,6 @@ static void M_ClearBox(void)
     Video_AccessPage(0);
 }
 
-// Waits for OK, Shot or Cancel after all keys are released, animating the
-// Return key gaiji; frames 0 waits forever.
 static void M_Key(const uint16_t frames)
 {
     m_Cutscene.endless = frames == 0;
@@ -130,8 +124,6 @@ static void M_Key(const uint16_t frames)
     m_Cutscene.phase = CUT_RELEASE;
 }
 
-// Moves the pen past the glyph command just drawn, to the next row at the
-// right edge or when the word that follows does not fit before the edge.
 static void M_Advance(void)
 {
     const TEXT_GLYPH *const cell = CutsceneAssets_GetCell(m_Cutscene.command);
@@ -171,8 +163,6 @@ static RESULT M_QuarterPixel(
     return OK;
 }
 
-// Puts a quarter of the picture on page 1, through the picture mask cel
-// when mask is below 4; quarter 4 and above fill the area black instead.
 static RESULT M_PutQuarter(const uint16_t quarter, const uint8_t mask)
 {
     Video_AccessPage(1);

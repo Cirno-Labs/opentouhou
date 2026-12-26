@@ -270,8 +270,6 @@ static void M_Fire(
     BulletPool_Add(player, special, fixed_speed, player_hit);
 }
 
-// Scales the interval around performance 32, comparing only the low byte
-// of a shortened interval against the minimum of 16.
 static uint8_t M_Interval(const uint8_t frames)
 {
     const uint8_t performance = Performance_GetValue();
@@ -660,8 +658,6 @@ static void M_Kill(ENEMY *const enemy)
     m_Enemies.view.killed++;
 }
 
-// Raises the dream gauge every 144 frames less 8 per targetable enemy, or
-// 80 from eight on, less 16 per stage in 8 bits, kept in 4..144.
 static void M_RechargeDream(const uint8_t targets, const uint16_t frame)
 {
     uint8_t interval = targets >= 8 ? 80 : (uint8_t)(144 - targets * 8);

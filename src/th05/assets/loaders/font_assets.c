@@ -7,16 +7,11 @@
 
 #include <string.h>
 
-// ZUN.COM bundles its members behind a launcher that runs at COM offset
-// 0x100 from file offset 0x12f. The launcher's table holds a member count,
-// 32 eight-byte names and the COM offset of each member and of the end.
 #define M_FILE_FROM_COM 0x2f
 #define M_MEMBER_COUNT 0x1df
 #define M_MEMBER_NAMES 0x1e1
 #define M_MEMBER_OFFSETS 0x2e1
 #define M_MEMBER_SLOTS 32
-// The -G member starts with "mov si, pixels" at byte 7, where pixels is
-// its 256 glyphs of 16 rows, the left byte of each row first.
 #define M_GAIJI_SI 7
 #define M_GAIJI_BYTES (256 * 16 * 2)
 #define M_GAIJI_NAME "-G      "
@@ -29,7 +24,6 @@ static const char *const m_FontFiles[][2] = {
     { "shnmk16.bdf", "shnm8x16r.bdf" },
 };
 
-// Loads a character through direct ANK or fullwidth JIS cells.
 static RESULT M_LoadEncoded(
     const FONT_ROM *const rom, const uint8_t lead, const uint8_t trail,
     const bool wide, TEXT_GLYPH *const out)
@@ -55,7 +49,6 @@ static RESULT M_LoadEncoded(
     return OK;
 }
 
-// Returns the file offset of the -G member's glyphs, or fails.
 static RESULT M_FindGaiji(READER *const zun_com, size_t *const out)
 {
     Reader_Seek(zun_com, M_MEMBER_COUNT + M_FILE_FROM_COM);

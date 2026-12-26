@@ -55,7 +55,6 @@ static void M_Gaiji(
         m_Verdict.layout.color);
 }
 
-// Puts up to three digits; fixed puts exactly two, with a leading zero.
 static void M_Number(
     const int16_t left, const int16_t top, const uint16_t number,
     const bool fixed)
@@ -80,7 +79,6 @@ static void M_Fraction(
     M_Label(VERDICT_DOT, left + 48, top);
 }
 
-// Puts a score as nine gaiji, its continues digit's tens first, then 点.
 static void M_Score(
     const int16_t left, const int16_t top, const uint8_t *const score)
 {
@@ -109,8 +107,6 @@ static uint32_t M_SignedDivide(const uint32_t value, const uint32_t denominator)
     return (uint32_t)(signed_value / denominator);
 }
 
-// Adds share/total as a fraction of a million to the skill, or subtracts
-// it, and puts it as a percentage in row top.
 static uint32_t M_Percentage(
     const int16_t top, const uint16_t total, const uint16_t share,
     const bool subtract)
@@ -238,7 +234,6 @@ static void M_Skill(void)
     m_Verdict.skill = skill;
 }
 
-// The second comment line: how the run went.
 static uint8_t M_CommentId(void)
 {
     const SESSION *const session = g_Session;
@@ -262,7 +257,6 @@ static uint8_t M_CommentId(void)
     return session->stage >= 4 && points <= 350 ? 6 : 3;
 }
 
-// The first comment line: the skill's rating.
 static uint8_t M_RatingId(void)
 {
     const uint32_t skill = m_Verdict.skill;

@@ -31,19 +31,14 @@ void HighScores_Free(void);
 void HighScores_BeginProcess(PROGRAM_KIND program);
 void HighScores_EndProcess(void);
 
-// OP: scans every character's ranks up to its first recreation, which ends
-// only that character's scan and keeps its later flags. Extra unlocks with
-// any clear below Extra; a character's Extra is playable once it cleared
-// any of those ranks.
+// OP: scans every character's ranks up to its first recreation, which
+// ends only that character's scan and keeps its later flags.
 void HighScores_ReadClearData(void);
 
-// Decodes the list of a character and rank into first. OP checks the whole
-// checksum, MAINE its low byte; on a failure, or a missing file, they
-// recreate all twenty lists, leaving first the decoded last one, and return
-// true. OP's recreation gives Extra lists stage 1 in every place, MAINE's
-// the ranked stages. MAIN neither checks nor recreates, and keeps first when
-// the file is missing. Recreation keeps the unused scratch byte; MAIN draws
-// one key word, OP and MAINE two.
+// Decodes the list of a character and rank into first. OP checks the
+// whole checksum, MAINE its low byte; on a failure or a missing file they
+// recreate all twenty lists, leaving first the last one decoded, and
+// return true.
 bool HighScores_LoadList(CHARACTER character, uint8_t rank);
 
 // Returns the scratch list for a name entry to change; queue the write with
@@ -51,9 +46,7 @@ bool HighScores_LoadList(CHARACTER character, uint8_t rank);
 HIGH_SCORES *HighScores_Edit(void);
 
 // MAIN and MAINE: encodes the loaded list into the file now, drawing its
-// keys, and queues a write for the next HighScores_FlushSaves. MAIN decodes
-// it again; MAINE rekeys all twenty lists with 42 draws and leaves first
-// holding the encoded last list.
+// keys, and queues a write for the next HighScores_FlushSaves.
 void HighScores_QueueSave(void);
 
 // MAINE: marks the loaded list cleared without continues.

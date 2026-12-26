@@ -9,8 +9,6 @@
 
 typedef ARRAY(DIALOGUE_COMMAND) COMMAND_ARRAY;
 
-// Where the edit is in one character's dialogue script: which box is open
-// and which line of it. A span's key is "<character>.<box>.<line>".
 typedef struct {
     int32_t character;
     int32_t box; // the box so far, from 0, or -1 before the first
@@ -76,7 +74,6 @@ static RESULT M_MakeGlyph(
     return FontAssets_LoadGlyph(script->font, code_point, &dialogue->glyph);
 }
 
-// Fills a wait for a key, then a new box on the side of the current one.
 static int32_t M_MakeBox(
     [[maybe_unused]] const void *const position, void *const commands)
 {
@@ -138,8 +135,6 @@ static RESULT M_Edit(
     return OK;
 }
 
-// Edits the script of each character in the data file path, whose scripts
-// are scripts[character].
 static RESULT M_EditFile(
     const TRANSLATION *const translation, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, const char *const path,

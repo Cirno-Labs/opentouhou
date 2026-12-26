@@ -7,12 +7,6 @@
 
 #include <string.h>
 
-// The Stage 3 midboss: it descends for 192 frames without taking damage,
-// then runs twelve patterns in turn, each a charge, three volleys that push
-// it up and a dive that brings it back above the player, invulnerable while
-// it dives. Keeps the original's quirks: the aimed stacks skip the speed
-// tuning, and after the twelfth pattern it explodes without a bonus.
-
 enum {
     STAGE3_HP = 1400,
     STAGE3_STILL = 208,
@@ -28,8 +22,6 @@ static struct {
     bool returning;
 } m_Attack;
 
-// Spread counts and angles of the aimed stacks' second and third volleys,
-// by rank.
 static const uint8_t m_AimedSpreads[2][4][2] = {
     { { 1, 1 }, { 2, 4 }, { 3, 3 }, { 4, 4 } },
     { { 1, 1 }, { 3, 5 }, { 4, 5 }, { 5, 4 } },
@@ -75,7 +67,6 @@ static void M_Charge(MIDBOSS_ACTOR *const actor)
     }
 }
 
-// Fires the template, tuned when asked, and recoils 4 pixels up.
 static void M_Volley(
     MIDBOSS_ACTOR *const actor, const BULLET_TEMPLATE *const template,
     const bool tune, const BOSS_INPUT *const input, bool *const player_hit)

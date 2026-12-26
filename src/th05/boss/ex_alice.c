@@ -11,24 +11,6 @@
 
 #include <string.h>
 
-// Alice, the Extra boss: four waves, each of up to 32 patterns between
-// random flights and a charged pattern at the top of the playfield, and the
-// final fan that speeds up and swings her wider as her HP falls. The
-// charged patterns are the fire wave fans, the bouncing rings, the
-// sweeping lasers and the spiral gather; the third wave opens on the fixed
-// laser fan, and the last charge ends after nine spirals. Each wave tints color
-// 0, and the final fan pulses it. A hexagram grows from the playfield's center
-// behind her, and an overlay of four cels animates over her. Bombs keep her
-// from being hit for 39 frames after they end. Phases that end by HP zap
-// bullets to points. Keeps the original's quirks: a wave's 32nd flight ends it
-// without a hit test; the patterns share one byte as a turn direction or an
-// angle, so the diamond rings and the sweeping lasers start from what the
-// pattern before left; the final fan's swing lags its HP by a frame; a bomb
-// shows her sprites 8 patterns on in odd frames of its invincibility, which
-// hides the overlay; the fire waves' first band takes the hexagram's newest
-// color, color 9 in phases 9 to 12, and the later ones the color their edge
-// sprites leave in the GRCG.
-
 enum {
     EX_ALICE_HP = 26500,
     EX_ALICE_PHASE_WAVE_1 = 2,
@@ -100,8 +82,6 @@ typedef struct {
     BOSS_UPDATE *out;
 } EX_ALICE_FRAME;
 
-// The two patterns that each wave alternates between after its opening
-// pattern, the first of them the opening one.
 static const uint8_t m_WavePatterns[4][2] = {
     { EX_ALICE_RANDOM_FAN, EX_ALICE_TURNING_RINGS },
     { EX_ALICE_GRAVITY_STACKS, EX_ALICE_DIAMOND_RINGS },
@@ -109,8 +89,6 @@ static const uint8_t m_WavePatterns[4][2] = {
     { EX_ALICE_CROSS_CURVES, EX_ALICE_TURNING_CURVES },
 };
 
-// How each wave and each charge ends: the explosion, the next phase's end
-// HP and, for the waves, the charged pattern that follows.
 static const BOSS_EXPLOSION m_WaveExplosions[4] = {
     BOSS_EXPLOSION_CIRCLE,
     BOSS_EXPLOSION_NW_SE,
@@ -136,8 +114,6 @@ static const BOSS_EXPLOSION m_ChargeExplosions[4] = {
 
 static const int16_t m_ChargeEndHp[4] = { 18100, 12600, 6800, 0 };
 
-// The patterns that open the second to fourth waves; the third opens on
-// the fixed laser fan, which none of its two alternates.
 static const uint8_t m_OpeningPatterns[3] = {
     EX_ALICE_GRAVITY_STACKS,
     EX_ALICE_FIXED_LASER_FAN,
@@ -172,7 +148,6 @@ static void M_SetSpread(
     template->spread_delta = delta;
 }
 
-// A random offset of up to range - 1 subpixels from minus half the range.
 static int16_t M_Scatter(const int16_t center, const uint16_t range)
 {
     const int16_t offset = (int16_t)(Random_RingU16() % range);
@@ -200,10 +175,6 @@ static void M_AddCurveBullet(
     Audio_PlayEffect(AUDIO_EFFECT_VOLLEY);
 }
 
-// The waves' patterns.
-
-// Fires aimed 5-way red vector spreads at random speeds and angles every
-// frame for 64 frames.
 static bool M_RandomFan(const EX_ALICE_FRAME *const frame)
 {
     const int16_t phase_frame = frame->fight->state.phase_frame;
@@ -221,9 +192,6 @@ static bool M_RandomFan(const EX_ALICE_FRAME *const frame)
     return phase_frame == 128;
 }
 
-// Fires rings every 4 frames that slow down and turn once to the player,
-// 12-way red ones every 8 frames and 8-way red vectors between, turning by
-// 2 the way that flips at each start. Flies from frame 100.
 static bool M_TurningRings(const EX_ALICE_FRAME *const frame)
 {
     BOSS_EX_ALICE *const alice = &frame->fight->ex_alice;
@@ -254,9 +222,6 @@ static bool M_TurningRings(const EX_ALICE_FRAME *const frame)
     return phase_frame == 128;
 }
 
-// Drops random 3-way spreads of outlined blue balls under gravity every
-// other frame, and every 4 frames an aimed 4-high stack of pellets from a
-// random point near her.
 static bool M_GravityStacks(const EX_ALICE_FRAME *const frame)
 {
     const int16_t phase_frame = frame->fight->state.phase_frame;
@@ -290,8 +255,6 @@ static bool M_GravityStacks(const EX_ALICE_FRAME *const frame)
     return phase_frame == 128;
 }
 
-// Fires 22-way diamond rings every 8 frames, turning by 3 the way that
-// flips at each start.
 static bool M_DiamondRings(const EX_ALICE_FRAME *const frame)
 {
     BOSS_EX_ALICE *const alice = &frame->fight->ex_alice;
@@ -313,9 +276,6 @@ static bool M_DiamondRings(const EX_ALICE_FRAME *const frame)
     return phase_frame == 128;
 }
 
-// Fires diamond rings that bounce once off the sides and top every 16
-// frames, turning by 2; they start 8-way at frame 64 and grow by one every
-// 128 frames up to 14. Never ends.
 static bool M_BouncingRings(const EX_ALICE_FRAME *const frame)
 {
     const int16_t phase_frame = frame->fight->state.phase_frame;
@@ -342,8 +302,6 @@ static bool M_BouncingRings(const EX_ALICE_FRAME *const frame)
     return false;
 }
 
-// Fires aimed 7-way star spreads that speed up every other frame from a
-// random X near her, flying from frame 100.
 static bool M_SpeedupFans(const EX_ALICE_FRAME *const frame)
 {
     const int16_t phase_frame = frame->fight->state.phase_frame;
@@ -365,9 +323,6 @@ static bool M_SpeedupFans(const EX_ALICE_FRAME *const frame)
     return phase_frame == 128;
 }
 
-// Fires aimed 9-way red ball spreads every 16 frames and every 64 a curve
-// bullet 0x20 off the player, to the other side unless the frame is a
-// multiple of 128.
 static bool M_CrossCurves(const EX_ALICE_FRAME *const frame)
 {
     const int16_t phase_frame = frame->fight->state.phase_frame;
@@ -388,8 +343,6 @@ static bool M_CrossCurves(const EX_ALICE_FRAME *const frame)
     return phase_frame == 256;
 }
 
-// Fires a curve bullet every 8 frames, 0x40 off the player to alternating
-// sides, while flying every 32 frames.
 static bool M_TurningCurves(const EX_ALICE_FRAME *const frame)
 {
     const int16_t phase_frame = frame->fight->state.phase_frame;
@@ -401,13 +354,6 @@ static bool M_TurningCurves(const EX_ALICE_FRAME *const frame)
     return phase_frame == 128;
 }
 
-// The charged patterns.
-
-// Fires mirrored aimed 5-way pellet spreads every 4 frames whose angle
-// swings between 0x40 and 0x14, and every other frame a red vector from a
-// point near her that moves every 16 frames, aimed from there. Sends a
-// fire wave down every 128 frames, alternating sides, and flies from frame
-// 256. Never ends.
 static bool M_FirewaveFans(const EX_ALICE_FRAME *const frame)
 {
     BOSS_EX_ALICE *const alice = &frame->fight->ex_alice;
@@ -460,10 +406,6 @@ static bool M_FirewaveFans(const EX_ALICE_FRAME *const frame)
     return false;
 }
 
-// Spawns a laser in the next of 16 fixed slots, 0x30 off the player every
-// 16 frames, and to the other side 8 frames later, with a random 32-way
-// star ring, until frame 144. Turns waiting lasers by 1, odd slots one way
-// and even ones the other, and ends at frame 208.
 static bool M_FixedLaserFan(const EX_ALICE_FRAME *const frame)
 {
     BOSS_EX_ALICE *const alice = &frame->fight->ex_alice;
@@ -507,9 +449,6 @@ static bool M_FixedLaserFan(const EX_ALICE_FRAME *const frame)
     return false;
 }
 
-// Sweeps shoot-out lasers every 4 frames from angle 0 by 8 down to 128 and
-// back from frame 64. Flies from frame 256, and from frame 512 fires
-// aimed 32-way star rings every 16 frames. Never ends.
 static bool M_SweepingLasers(const EX_ALICE_FRAME *const frame)
 {
     BOSS_EX_ALICE *const alice = &frame->fight->ex_alice;
@@ -556,7 +495,6 @@ static bool M_SweepingLasers(const EX_ALICE_FRAME *const frame)
     return false;
 }
 
-// Adds a gather circle at the spiral's point that turns by step.
 static void M_SpiralGather(
     const BULLET_TEMPLATE *const template, const int16_t radius,
     const bool clockwise)
@@ -569,10 +507,6 @@ static void M_SpiralGather(
     BulletPool_AddGatherOnly();
 }
 
-// Gathers 104 pixels below her at the spiral's X from frame 64, then fires
-// mirrored 3-way red ball spreads every other frame at a fixed speed from
-// frame 128, turning faster up to 16 and back every 32 frames. Ends when
-// the turn falls back to 0, moving the spiral to the player's X.
 static bool M_Spiral(const EX_ALICE_FRAME *const frame)
 {
     BOSS_EX_ALICE *const alice = &frame->fight->ex_alice;
@@ -668,8 +602,6 @@ static bool M_RunPattern(const EX_ALICE_FRAME *const frame)
     }
 }
 
-// Gathers for 64 frames, showing her cast sprite at frame 48, then runs the
-// pattern; reports its end, after which she flies again.
 static bool M_Charge(const EX_ALICE_FRAME *const frame)
 {
     BOSS_STATE *const state = &frame->fight->state;
@@ -686,11 +618,6 @@ static bool M_Charge(const EX_ALICE_FRAME *const frame)
     return true;
 }
 
-// The final fan.
-
-// Charges at frame 64 and fires two opposite blue vector spreads every other
-// frame from frame 128, faster and swinging her wider around X 192 as her
-// HP falls; the swing uses the last frame's radius.
 static void M_FinalFan(const EX_ALICE_FRAME *const frame)
 {
     BOSS_STATE *const state = &frame->fight->state;
@@ -728,9 +655,6 @@ static void M_FinalFan(const EX_ALICE_FRAME *const frame)
     state->velocity.x = (int16_t)(lost * 64 * 16 / EX_ALICE_FAN_HP);
 }
 
-// The phases.
-
-// Lets bombs reload the invincibility and hits her only once it ran out.
 static bool M_Hit(const EX_ALICE_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -743,8 +667,6 @@ static bool M_Hit(const EX_ALICE_FRAME *const frame)
     return Boss_Hit(fight, frame->input, frame->player_hit);
 }
 
-// Ends a phase with a small explosion, zapping bullets to points and
-// dropping items unless it timed out, and starts the next.
 static void M_NextPhase(
     BOSS_FIGHT *const fight, const BOSS_EXPLOSION kind, const int16_t end_hp)
 {
@@ -784,8 +706,6 @@ static void M_EndCharge(BOSS_FIGHT *const fight)
     alice->wave++;
 }
 
-// Flies and charges up to 32 patterns; a hit ends the wave with a bonus,
-// the 32nd flight without a hit test.
 static void M_UpdateWave(const EX_ALICE_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -813,7 +733,6 @@ static void M_UpdateWave(const EX_ALICE_FRAME *const frame)
     M_EndWave(fight);
 }
 
-// Flies to X 192 and Y 64, then charges.
 static void M_Approach(const EX_ALICE_FRAME *const frame)
 {
     BOSS_STATE *const state = &frame->fight->state;
@@ -825,8 +744,6 @@ static void M_Approach(const EX_ALICE_FRAME *const frame)
     M_Hit(frame);
 }
 
-// Repeats the charged pattern until a hit ends it with a bonus or frame
-// 4001 without one.
 static void M_UpdateCharge(const EX_ALICE_FRAME *const frame)
 {
     M_Charge(frame);
@@ -841,8 +758,6 @@ static void M_UpdateCharge(const EX_ALICE_FRAME *const frame)
     M_EndCharge(frame->fight);
 }
 
-// Repeats the spiral without a timeout; the ninth ends it without a hit
-// test.
 static void M_UpdateLastCharge(const EX_ALICE_FRAME *const frame)
 {
     BOSS_STATE *const state = &frame->fight->state;
@@ -860,8 +775,6 @@ static void M_UpdateLastCharge(const EX_ALICE_FRAME *const frame)
     M_EndCharge(frame->fight);
 }
 
-// Raises color 0's red by 2 up to 96, in the first wave's approach and
-// charge.
 static void M_TintRed(const EX_ALICE_FRAME *const frame)
 {
     const uint8_t *const color = g_Palette->colors[0];
@@ -870,8 +783,6 @@ static void M_TintRed(const EX_ALICE_FRAME *const frame)
     }
 }
 
-// Tints color 0 toward the wave's hue at the start of its approach and
-// regular phases.
 static void M_TintWave(const EX_ALICE_FRAME *const frame, const uint8_t wave)
 {
     const uint8_t *const color = g_Palette->colors[0];
@@ -901,7 +812,6 @@ static void M_TintWave(const EX_ALICE_FRAME *const frame, const uint8_t wave)
     M_SetColor0(frame, red, green, blue);
 }
 
-// Drains color 0's green, then pulses it between black and a red of 128.
 static void M_PulseFinal(const EX_ALICE_FRAME *const frame)
 {
     BOSS_EX_ALICE *const alice = &frame->fight->ex_alice;
@@ -933,7 +843,6 @@ static void M_PulseFinal(const EX_ALICE_FRAME *const frame)
     M_SetColor0(frame, red, green, blue);
 }
 
-// Fills her HP, invincible, for 192 frames, then blackens color 0.
 static void M_UpdateHpFill(const EX_ALICE_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -965,8 +874,6 @@ static void M_UpdateHpFill(const EX_ALICE_FRAME *const frame)
     Boss_SetBombingBackground(BOSS_BACKGROUND_EX_ALICE);
 }
 
-// Shows the entrance masks for 64 frames, then starts the first wave on
-// its charge.
 static void M_UpdateEntrance(const EX_ALICE_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -984,8 +891,6 @@ static void M_UpdateEntrance(const EX_ALICE_FRAME *const frame)
     fight->ex_alice.wave = 0;
 }
 
-// Runs the final fan, which falls to shots until frame 5000 and then times
-// out without the defeat bonus.
 static void M_UpdateFinal(const EX_ALICE_FRAME *const frame)
 {
     BOSS_FIGHT *const fight = frame->fight;
@@ -1104,10 +1009,6 @@ static RESULT M_Update(
     return OK;
 }
 
-// The background.
-
-// Draws a circle and two triangles turned by a sixth of a turn, of radius
-// in Q12.4 around the playfield's center, the first corner at angle.
 static void M_DrawHexagram(
     const int16_t radius, int16_t angle, const uint8_t color)
 {
@@ -1132,14 +1033,11 @@ static void M_DrawHexagram(
     }
 }
 
-// The color of the newest hexagram, which the fire waves also take.
 static uint8_t M_NewestColor(const BOSS_STATE *const state)
 {
     return state->phase >= 9 && state->phase <= 12 ? 9 : 15;
 }
 
-// Grows the newest hexagram by 5 pixels a frame up to 320, turning it by
-// one step, and draws it with the ones 9 and 18 frames older.
 static void M_DrawHexagrams(BOSS_FIGHT *const fight)
 {
     BOSS_EX_ALICE *const alice = &fight->ex_alice;
@@ -1191,10 +1089,6 @@ static RESULT M_DrawBackground(
     return OK;
 }
 
-// The foreground.
-
-// Draws her, white when damaged, and the overlay's cel for the frame over
-// her still and cast sprites from her first wave on.
 static RESULT M_DrawForeground(
     BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256],
     const uint16_t frame, bool *const palette_changed)
@@ -1222,9 +1116,6 @@ static RESULT M_DrawForeground(
     return Boss_DrawExplosions(patterns, palette_changed);
 }
 
-// Draws the fire waves from the color that the player left, or else the
-// newest hexagram's, then the curve bullets, from her first wave until the
-// final fan ends.
 static RESULT M_DrawCustom(
     BOSS_FIGHT *const fight, const BFNT_PATTERN_IMAGE patterns[256],
     const int16_t color)

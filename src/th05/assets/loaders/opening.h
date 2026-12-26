@@ -18,10 +18,8 @@ typedef struct {
 } OPENING_ASSETS;
 
 // Loads OP assets into the caller's arena, with the gaiji from
-// FONT_ASSETS_GAIJI_FILE. Loads setup and logo only when the session requires
-// them; keep these conditions fixed until Begin. Borrows font until End.
-// Leaves out empty on failure; release the arena to discard partial
-// allocations.
+// FONT_ASSETS_GAIJI_FILE. Borrows font until End. Leaves out empty on
+// failure; release the arena to discard partial allocations.
 RESULT OpeningAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     OPENING_ASSETS *out);

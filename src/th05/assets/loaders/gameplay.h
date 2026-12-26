@@ -23,8 +23,7 @@ enum {
     GAMEPLAY_STAGE_FIRST = 180,
 };
 
-// One stage's script, map, titles, tiles, patterns and boss files. Stage 6
-// has no tiles of its own; tiles.count is 0 there.
+// One stage's script, map, titles, tiles, patterns and boss files.
 typedef struct {
     STAGE_SCRIPT script;
     STAGE_MAP map;
@@ -62,8 +61,7 @@ typedef struct {
 // Preloads immutable MAIN resources for all four characters and seven
 // stages, and the demos. Converts global patterns 12..171 into tiny
 // packets as the original does, and ST06_16.BFT's first 136 as its
-// 36..171. Retains raw palette metadata and borrows font. The allocator
-// keeps all storage, including partial loads.
+// 36..171.
 RESULT GameplayAssets_Load(
     VFS *files, const TEXT_FONT *font, const ALLOCATOR *allocator,
     GAMEPLAY_ASSETS *out);

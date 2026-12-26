@@ -20,17 +20,14 @@ RESULT TranslatorLists_ApplyMusicRoom(
     const TRANSLATION *translation, const TEXT_FONT *font,
     const ALLOCATOR *allocator, MUSIC_ROOM_ASSETS *music);
 
-// Edits the commentary entries as the section for op/_UDE.TXT says. The
-// verdict picks entries by their number, so edits that change how many
-// there are keep the original entries, with a warning.
+// Edits the commentary entries as the section for op/_UDE.TXT says.
 RESULT TranslatorLists_ApplyVerdict(
     const TRANSLATION *translation, const TEXT_FONT *font,
     const ALLOCATOR *allocator, VERDICT_DATA *data);
 
 // Edits the titles of each stage as the section for its script,
 // main/ST0<stage>.STD, says: entry 0 is the stage's title, 1 its song's
-// and 2 its boss's song's. A title takes only line and delete edits; a
-// delete leaves it empty. Builds the glyphs of every title it edits again.
+// and 2 its boss's song's.
 RESULT TranslatorLists_ApplyStageTitles(
     const TRANSLATION *translation, const TEXT_FONT *font,
     const ALLOCATOR *allocator, GAMEPLAY_ASSETS *gameplay);

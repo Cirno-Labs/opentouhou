@@ -8,13 +8,9 @@
 
 #include <string.h>
 
-// Marisa: from frame 16, a laser rises from the player every fourth frame
-// and narrows for 20 frames, in eight slots. Her shots stop meanwhile.
-
 #define LASERS 8
 #define FIRST_FRAME 16
 
-// The X of a free slot.
 #define NONE (-999)
 
 typedef struct {
@@ -27,9 +23,6 @@ static LASER m_Lasers[LASERS];
 static const CLIP m_Screen = { 0, 0, 639, 399 };
 static const CLIP m_Playfield = { 32, 16, 415, 383 };
 
-// Fires a laser into the frame's slot on every fourth frame, shown at
-// once at tone 170, else shows tone 100. Then draws every laser as three
-// nested columns up from its center and a disc, and narrows it.
 static void M_UpdateLasers(const BOMB_DRAW *const draw)
 {
     if (draw->frame == FIRST_FRAME) {

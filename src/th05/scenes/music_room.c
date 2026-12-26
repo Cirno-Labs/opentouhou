@@ -17,12 +17,6 @@
 
 #include <string.h>
 
-// The music room plays the tracks of all five games: left and right switch
-// the game, up and down scroll a twelve-row list. Text goes on the drawing
-// page and, after the next flip, on the other one; the comment fades in
-// through the text effects. Every flip restores the blue plane, redraws
-// the keyboard and fills 14 polygons in blue over it.
-
 #define M_POLYGONS 14
 #define M_VISIBLE_TRACKS 12
 #define M_LIST_LEFT 12
@@ -58,7 +52,6 @@ typedef enum {
     MUSIC_COMPLETE,
 } MUSIC_PHASE;
 
-// The checks of one controls pass, each on the keys sensed at its start.
 typedef enum {
     CONTROLS_UP,
     CONTROLS_DOWN,
@@ -81,8 +74,6 @@ typedef enum {
     JOB_TONE,
 } JOB_KIND;
 
-// One step of drawing or sound between flips, with its arguments taken
-// when the controls queued it.
 typedef struct {
     JOB_KIND kind;
     uint8_t a;
@@ -190,8 +181,6 @@ static void M_Text(
         g_Session->options.fix_bold_text);
 }
 
-// Copies a rectangle of the picture, keyboard and empty list back onto the
-// drawing page.
 static void M_Restore(
     const int16_t left, const int16_t top, const int16_t width,
     const int16_t height)
@@ -326,8 +315,6 @@ static void M_Polygons(void)
     }
 }
 
-// Restores the blue plane and redraws the keyboard and the polygons, then
-// waits a frame before M_Update shows the drawing page.
 static void M_Flip(void)
 {
     uint8_t notes[AUDIO_NOTE_PARTS];
@@ -339,7 +326,6 @@ static void M_Flip(void)
     m_Music.waiting = true;
 }
 
-// Shows the page that M_Flip drew and draws on the other one.
 static void M_ShowFlip(void)
 {
     Video_ShowPage(m_Music.page);
@@ -374,9 +360,6 @@ static void M_QueuePutTwice(void)
     M_Queue(JOB_COMMENT_PUT, 0, 0);
 }
 
-// Swaps the comment: unputs the shown one on both pages, then fades the
-// new one in over eight frames. The first comment of a visit appears at
-// once.
 static void M_QueueComment(const uint8_t track)
 {
     const bool shown = m_Music.comment_shown;
@@ -423,8 +406,6 @@ static void M_RunJob(const JOB *const job)
     case JOB_COMMENT_LOAD:
         m_Music.comment_game = job->a;
         m_Music.comment_track = job->b;
-        // Pressed keys in this rectangle show unpressed until their
-        // part's note changes.
         M_RestoreBlue();
         M_Restore(M_COMMENT_LEFT, 64, VIDEO_WIDTH - M_COMMENT_LEFT, 256);
         break;
@@ -459,8 +440,6 @@ static void M_SwitchGame(void)
     M_QueueSong(0);
 }
 
-// Returns the stage after up: the cursor scrolling at the list's top
-// skips left and right.
 static CONTROLS M_Up(void)
 {
     const uint8_t from = m_Music.selected;
@@ -509,8 +488,6 @@ static void M_Play(void)
     M_QueueSong(m_Music.selected);
 }
 
-// Runs the controls pass from its current stage until it queues drawing
-// or leaves it.
 static void M_Stages(void)
 {
     const uint16_t keys = m_Music.keys;
@@ -665,9 +642,6 @@ void MusicRoom_EndProcess(void)
     memset(&m_Process, 0, sizeof(m_Process));
 }
 
-// Borrows assets until End. Keeps the chosen game, the polygon motion and
-// the keyboard's notes across visits. Requires an active music-room
-// process and initialized sound, video, text RAM and palette.
 static void M_Begin(const MUSIC_ROOM_ASSETS *const assets)
 {
     ASSERT(m_Music.assets == nullptr && m_Process.active);
@@ -700,9 +674,6 @@ static void M_Begin(const MUSIC_ROOM_ASSETS *const assets)
     m_Music.phase = MUSIC_JOBS;
 }
 
-// Drains ready work through the next original wait; returns whether the
-// room completed. Leaves the final blackout for the parent to restore OP1
-// and the main menu.
 static bool M_Step(const INPUT_SAMPLE *const sample)
 {
     ASSERT(m_Music.assets != nullptr);

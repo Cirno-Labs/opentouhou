@@ -20,7 +20,6 @@ static const uint8_t m_DemoPlay[9] = {
 static const char m_BlankRow[] =
     "                                                ";
 
-// The song titles of Stage 4's survivors, Mai's and Yuki's.
 static const STRING m_SurvivorSongs[2] = {
     STRING_STAGE_MUSIC_MAI,
     STRING_STAGE_MUSIC_YUKI,
@@ -87,7 +86,6 @@ static RESULT M_ReadPrefix(
     return Reader_Result(&reader);
 }
 
-// Counts the text columns of text, saturating at UINT8_MAX.
 static RESULT M_LoadTitle(
     const char *const title, const TEXT_FONT *const font,
     const ALLOCATOR *const allocator, FONTS_TEXT *const out,
@@ -480,8 +478,6 @@ void Transition_BeginDeparture(const DEPARTURE_ROUTE route)
 {
     ASSERT(route >= DEPARTURE_ORDINARY && route <= DEPARTURE_EXTRA_FINAL);
     m_Transition.route = route;
-    // The boss has counted the frame already, so the departure starts on
-    // its first frame.
     m_Transition.departure_frame = 1;
     m_Transition.departure = DEPARTURE_RUNNING;
 }

@@ -1,8 +1,5 @@
 #include "th05/shot_pool.h"
 
-// Marisa: stars ahead, with missiles from the options that speed up.
-
-// One option missile: the option's side, its kind and starting velocity.
 typedef struct {
     int8_t side;
     uint8_t kind;
@@ -78,7 +75,6 @@ static const MISSILE m_Missiles9[] = {
     { 1, SHOT_MISSILE, { 0, -64 } },
 };
 
-// Sends a shot from an option as the missile.
 static void M_Missile(
     SHOT *const shot, const MISSILE *const missile, const uint8_t damage)
 {
@@ -89,8 +85,6 @@ static void M_Missile(
     shot->damage = damage;
 }
 
-// Puts stars in a row 16 pixels apart, centered on the player, flying
-// straight up. Returns the next star's offset.
 static int16_t M_Star(
     SHOT *const shot, const int16_t offset, const uint8_t damage)
 {
@@ -141,7 +135,6 @@ static void M_Level3(const uint8_t cycle)
     }
 }
 
-// Levels 4 and 5: a fan of three stars.
 static void M_Fan(
     const uint8_t cycle, const uint8_t first, const uint8_t step,
     const MISSILE missiles[6], const uint8_t damage)
@@ -176,7 +169,6 @@ static void M_Level5(const uint8_t cycle)
     M_Fan(cycle, 0xb2, 7, m_Missiles5, 11);
 }
 
-// Levels 6 to 9: a row of stars.
 static void M_Row(
     const uint8_t cycle, const uint8_t stars, const uint8_t star_damage,
     const MISSILE *const missiles, const uint8_t missile_count,

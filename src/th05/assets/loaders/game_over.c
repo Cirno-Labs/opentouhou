@@ -2,8 +2,6 @@
 
 #include <string.h>
 
-// Loads the Game Over screen's erase text.
-
 RESULT GameOverAssets_Load(
     const TEXT_FONT *const font, const ALLOCATOR *const allocator,
     GAME_OVER_ASSETS *const out)

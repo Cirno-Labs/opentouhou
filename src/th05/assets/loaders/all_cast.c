@@ -29,7 +29,6 @@ static const STRING m_Lines[ALL_CAST_LINES] = {
     STRING_ALL_CAST_46, STRING_ALL_CAST_47,
 };
 
-// The EXED<nn>.PI number of each character's screens.
 static const uint8_t m_Pictures[CHARACTER_COUNT][ALL_CAST_SCREENS] = {
     { 1, 7, 8, 9, 10, 16, 15 },
     { 1, 11, 11, 11, 3, 16, 15 },
