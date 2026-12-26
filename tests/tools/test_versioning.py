@@ -93,6 +93,7 @@ class RepoTest(unittest.TestCase):
             folder = self.repo / "tools/packaging" / game
             folder.mkdir(parents=True)
             (folder / f"o{game}_readme.txt").write_text("readme\n")
+            (folder / "icon.png").write_bytes(b"png")
         patcher = mock.patch.dict(os.environ, {versioning.RELEASE_ENV: ""})
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -168,6 +169,10 @@ class VersionTest(RepoTest):
             versioning.unpackaged_reason("th98", self.repo),
             "it has no package resources yet",
         )
+
+    def test_a_game_without_its_icon_is_not_packaged(self) -> None:
+        (self.repo / "tools/packaging/th99/icon.png").unlink()
+        self.assertEqual(versioning.packaged_games(self.repo), ["th06"])
 
 
 class BumpTest(RepoTest):

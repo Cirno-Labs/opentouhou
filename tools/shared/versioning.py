@@ -112,9 +112,12 @@ def build_version(program: str, repo_dir: Path = REPO_DIR) -> str:
 
 
 def has_package_resources(game: str, repo_dir: Path = REPO_DIR) -> bool:
-    """Return whether tools/packaging/<game> holds the game's readme, which
-    a port gets with its package resources."""
-    return (repo_dir / "tools/packaging" / game / f"o{game}_readme.txt").is_file()
+    """Return whether tools/packaging/<game> holds the game's readme and
+    icon, the last of the package resources a port gets."""
+    resources = repo_dir / "tools/packaging" / game
+    readme = resources / f"o{game}_readme.txt"
+    icon = resources / "icon.png"
+    return readme.is_file() and icon.is_file()
 
 
 def unpackaged_reason(game: str, repo_dir: Path = REPO_DIR) -> str:
