@@ -11,9 +11,6 @@
 // aim moves and the photo that photo takes at full charge, which it hands
 // to photo/print.
 
-// Holds photo.anm, the viewfinder's sprites.
-#define PLAYER_CAMERA_ANM_SLOT 9
-
 typedef enum {
     PLAYER_CAMERA_TRACKING = 0, // the viewfinder follows Aya while it charges
     PLAYER_CAMERA_CHARGING = 1, // aimed with the arrows, until photo is let go
