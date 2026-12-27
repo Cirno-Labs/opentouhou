@@ -81,10 +81,9 @@ static float M_GetFloat(ENEMY *const enemy, const int32_t value, bool *found)
     case ECL_VAR_PLAYER_Z:
         return g_Player->pos.z;
     case ECL_VAR_ANGLE_TO_PLAYER:
-        return EnemyEcl_AngleToPlayer(enemy->world_pos);
+        return Player_AngleFrom(enemy->world_pos);
     case ECL_VAR_SHOT_ANGLE_TO_PLAYER:
-        return EnemyEcl_AngleToPlayer(
-            Vec3_Add(enemy->world_pos, enemy->shot_offset));
+        return Player_AngleFrom(Vec3_Add(enemy->world_pos, enemy->shot_offset));
     case ECL_VAR_TIMER:
         return (float)enemy->timer.current;
     case ECL_VAR_DISTANCE_TO_PLAYER:
@@ -319,16 +318,6 @@ float *EnemyEcl_GetFloatVar(
         return word;
     }
     return EnemyEcl_GetFloatVarOf(enemy, word);
-}
-
-float EnemyEcl_AngleToPlayer(const VEC3 pos)
-{
-    const float dx = g_Player->pos.x - pos.x;
-    const float dy = g_Player->pos.y - pos.y;
-    if (dy == 0.0f && dx == 0.0f) {
-        return MATH_HALF_PI;
-    }
-    return X87_Atan2(dy, dx);
 }
 
 const ECL_CALL_ARGS *EnemyEcl_GetCallArgs(void)

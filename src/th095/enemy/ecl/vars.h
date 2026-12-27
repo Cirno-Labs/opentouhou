@@ -82,9 +82,6 @@ float *EnemyEcl_GetFloatVar(ENEMY *enemy, ECL_INSTR *instr, int32_t n);
 // Returns the variable that *word names, or word itself.
 float *EnemyEcl_GetFloatVarOf(ENEMY *enemy, float *word);
 
-// Returns the angle from pos to Aya, or a quarter turn on her.
-float EnemyEcl_AngleToPlayer(VEC3 pos);
-
 // Returns the call arguments that ECL_VAR_CALL_INT_0 and
 // ECL_VAR_CALL_FLOAT_0 on set and that opcode 52 hands to the subroutine
 // it calls.

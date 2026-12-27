@@ -11,6 +11,7 @@
 #include "core/host.h"
 #include "core/io/reader.h"
 #include "core/math/common.h"
+#include "core/math/x87.h"
 #include "core/vfs.h"
 #include "stg/chain.h"
 
@@ -357,6 +358,16 @@ bool Player_HitIfTouching(const VEC3 pos, const VEC3 size)
     }
     M_Die();
     return true;
+}
+
+float Player_AngleFrom(const VEC3 pos)
+{
+    const float dx = m_Player.pos.x - pos.x;
+    const float dy = m_Player.pos.y - pos.y;
+    if (dy == 0.0f && dx == 0.0f) {
+        return MATH_HALF_PI;
+    }
+    return X87_Atan2(dy, dx);
 }
 
 void Player_ShowCameraAim(const int32_t sector)
