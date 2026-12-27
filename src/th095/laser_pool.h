@@ -110,6 +110,14 @@ void LaserPool_CancelAll(void);
 // Sets the rectangle of LaserPool_ClearRect, the frame of a photo.
 void LaserPool_SetClearRect(VEC3 center, VEC3 size);
 
+// Returns how many 12-pixel pieces of the lasers that are not removed
+// have their middles in the rectangle of size around center.
+int32_t LaserPool_CountInRect(VEC3 center, VEC3 size);
+
+// Returns 2 for each laser that is not removed and comes within radius of
+// pos, by its length and width.
+int32_t LaserPool_CountNear(VEC3 pos, float radius);
+
 // Cuts the lasers where the rectangle covers them, in pieces of 12; each
 // cut piece lays a burst. The uncut pieces fly on as line lasers. Returns
 // how many pieces were cut.

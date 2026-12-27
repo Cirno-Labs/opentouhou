@@ -164,8 +164,10 @@ TEST(a_photo_cuts_a_line_laser_and_the_rest_flies_on)
     LASER_SPAWN spawn = M_Line(0.0f, 100.0f, 120.0f, 4.0f);
     spawn.length = 120.0f;
     LaserPool_Spawn(&spawn);
-    LaserPool_SetClearRect(
-        (VEC3) { 60.0f, 100.0f, 0.0f }, (VEC3) { 20.0f, 20.0f, 0.0f });
+    const VEC3 center = { 60.0f, 100.0f, 0.0f };
+    const VEC3 size = { 20.0f, 20.0f, 0.0f };
+    CHECK_EQ_INT(LaserPool_CountInRect(center, size), 2);
+    LaserPool_SetClearRect(center, size);
     CHECK_EQ_INT(LaserPool_ClearRect(), 2);
     CHECK_EQ_INT(g_LaserPool->count, 2);
     const LASER *const first = g_LaserPool->first;
@@ -184,12 +186,30 @@ TEST(a_photo_covering_a_whole_line_laser_frees_it_two_updates_on)
     LASER_SPAWN spawn = M_Line(0.0f, 100.0f, 24.0f, 4.0f);
     spawn.length = 24.0f;
     LaserPool_Spawn(&spawn);
-    LaserPool_SetClearRect(
-        (VEC3) { 0.0f, 100.0f, 0.0f }, (VEC3) { 100.0f, 100.0f, 0.0f });
+    const VEC3 center = { 0.0f, 100.0f, 0.0f };
+    const VEC3 size = { 100.0f, 100.0f, 0.0f };
+    CHECK_EQ_INT(LaserPool_CountInRect(center, size), 1);
+    LaserPool_SetClearRect(center, size);
     CHECK_EQ_INT(LaserPool_ClearRect(), 1);
     CHECK_EQ_INT(g_LaserPool->first->cancelled, 1);
     M_Run(1);
     CHECK_EQ_INT(g_LaserPool->count, 0);
+    M_Teardown();
+}
+
+TEST(a_laser_near_a_point_counts_2)
+{
+    M_Setup("near");
+    LASER_SPAWN spawn = M_Line(0.0f, 100.0f, 120.0f, 4.0f);
+    spawn.length = 120.0f;
+    LaserPool_Spawn(&spawn);
+    // At most 8 wide, the band ends within 4 of y 100.
+    CHECK_EQ_INT(LaserPool_CountNear((VEC3) { 60.0f, 105.0f, 0.0f }, 10.0f), 2);
+    CHECK_EQ_INT(LaserPool_CountNear((VEC3) { 60.0f, 115.0f, 0.0f }, 10.0f), 0);
+    CHECK_EQ_INT(
+        LaserPool_CountNear((VEC3) { 129.0f, 100.0f, 0.0f }, 10.0f), 2);
+    CHECK_EQ_INT(
+        LaserPool_CountNear((VEC3) { 131.0f, 100.0f, 0.0f }, 10.0f), 0);
     M_Teardown();
 }
 
