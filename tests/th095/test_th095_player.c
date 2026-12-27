@@ -153,6 +153,19 @@ TEST(input_moves_aya_until_the_edge_of_the_play_area)
     M_Teardown();
 }
 
+TEST(aya_stands_still_through_a_photo_transition)
+{
+    M_Setup("transition");
+    M_Enter();
+    Anm_SetPhotoTransition(true);
+    M_Run(3, &m_Right);
+    CHECK(g_Player->pos.x == 0.0f);
+    Anm_SetPhotoTransition(false);
+    M_Run(1, &m_Right);
+    CHECK(g_Player->pos.x == 5.0f);
+    M_Teardown();
+}
+
 TEST(a_diagonal_step_keeps_hundredths_rounded_down)
 {
     M_Setup("diagonal");
