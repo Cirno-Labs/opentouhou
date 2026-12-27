@@ -91,7 +91,8 @@ const char *Patch_GetRoleName(PATCH_ROLE role);
 // The chosen language pack loads first, then the mods, each patch after the
 // patches that it needs. A patch does not load when it is disabled or not for
 // the game. Nor does it load when a patch that it needs is missing or its
-// needs form a loop.
+// needs form a loop. A needed patch that is not for the game adds nothing
+// and blocks nothing.
 RESULT Patch_Select(
     const char *dir, const char *game_id, const PATCH_CHOICE *choice,
     PATCH_SELECTION **out);

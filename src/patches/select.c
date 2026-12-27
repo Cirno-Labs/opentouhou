@@ -260,7 +260,8 @@ static const char *M_Blocker(
         const int32_t dependency_index = patch->dependencies.items[i];
         const M_PATCH *const dependency =
             &selection->patches.items[dependency_index];
-        if (M_Blocker(selection, dependency_index) != nullptr) {
+        if (!dependency->unsupported
+            && M_Blocker(selection, dependency_index) != nullptr) {
             blocker = M_Format(
                 arena, "needs %s, which %s", dependency->entry.name,
                 dependency->disabled ? "is disabled" : "cannot load");
@@ -282,7 +283,10 @@ static void M_Close(
     Array_Append(closure, index);
     const M_PATCH *const patch = &patches->items[index];
     for (int32_t i = 0; i < patch->dependencies.count; i++) {
-        M_Close(patches, patch->dependencies.items[i], in, closure);
+        const int32_t next = patch->dependencies.items[i];
+        if (!patches->items[next].unsupported) {
+            M_Close(patches, next, in, closure);
+        }
     }
 }
 
@@ -507,7 +511,9 @@ static bool M_IsReady(
     const M_PATCHES *const patches, const M_PATCH *const patch)
 {
     for (int32_t i = 0; i < patch->dependencies.count; i++) {
-        if (!patches->items[patch->dependencies.items[i]].placed) {
+        const M_PATCH *const dependency =
+            &patches->items[patch->dependencies.items[i]];
+        if (!dependency->placed && !dependency->unsupported) {
             return false;
         }
     }
@@ -576,8 +582,9 @@ static const char *M_SkipReason(
 {
     M_PATCH *const patch = &selection->patches.items[index];
     const PATCH_ROLE role = patch->entry.role;
-    if (role == PATCH_ROLE_MOD || index == selection->language
-        || (role == PATCH_ROLE_LIBRARY && patch->wanted)) {
+    const bool library =
+        role == PATCH_ROLE_LIBRARY && (patch->wanted || patch->unsupported);
+    if (role == PATCH_ROLE_MOD || index == selection->language || library) {
         const char *const blocker = patch->held_back != nullptr
             ? patch->held_back
             : M_Blocker(selection, index);

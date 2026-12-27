@@ -113,6 +113,37 @@ TEST(a_mod_may_need_the_chosen_language)
     Mem_Free(dir);
 }
 
+TEST(a_needed_patch_not_for_the_game_adds_nothing)
+{
+    char *const dir = TestDir_Prepare("needed_not_for_game");
+    PatchBuilder_AddPatch(dir, "en", "language = en\nneeds = latin\n");
+    PatchBuilder_AddPatch(dir, "latin", "games = th07\n");
+    PatchBuilder_AddPatch(dir, "mod", "needs = latin\n");
+    M_CheckDescription(
+        dir, nullptr,
+        "  language: en (the only installed language)\n"
+        "  load  en                               language\n"
+        "  load  mod                              mod\n"
+        "  skip  latin                            library, does not support "
+        "th06\n"
+        "Load order: en, mod\n");
+    Mem_Free(dir);
+}
+
+TEST(the_chosen_language_must_support_the_game)
+{
+    char *const dir = TestDir_Prepare("language_not_for_game");
+    PatchBuilder_AddPatch(dir, "en", "language = en\ngames = th07\n");
+    const PATCH_CHOICE choice = { .enabled = true, .language = "en" };
+    M_CheckDescription(
+        dir, &choice,
+        "  language: en ([patches] language = en)\n"
+        "  skip  en                               language, does not support "
+        "th06\n"
+        "Load order: none\n");
+    Mem_Free(dir);
+}
+
 TEST(several_languages_follow_the_locales)
 {
     char *const dir = TestDir_Prepare("locales");
