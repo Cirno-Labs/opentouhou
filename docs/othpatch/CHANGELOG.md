@@ -2,8 +2,11 @@
 
 ## Unreleased
 
-- Changed downloads to one zip per patch, from the server's newest/
-  folder.
+- Changed downloads to one zip per patch and game, from the server's
+  newest/<game>/ folders, kept packed in patches/<game>/, which the
+  games read as they are.
+- Changed the patch list and messages to say which games get each
+  patch.
 - Changed updates to skip a patch whose zip did not change.
 - Changed the progress bar to count each zip's bytes.
 - Fixed a needed patch, such as latin, blocking games it does not list.

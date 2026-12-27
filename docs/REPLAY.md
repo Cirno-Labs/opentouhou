@@ -75,17 +75,19 @@ to what the run would have anyway match the cases that set none, row for
 row.
 
 A run can load patches above the game's files, such as the English
-translation. `--mods en` on a capture, or the script's `backend patches
-IDS` line, names them, each loading with what it needs. `--patches DIR`
-gives the folder that holds them as `DIR/<id>/` with a `patch.ini`, as
-othpatch installs them.
+translation. `--mods lang_en` on a capture, or the script's `backend
+patches IDS` line, names them, each loading with what it needs.
+`--patches DIR` gives the folder that holds them as
+`DIR/<game>/<id>.zip`, as othpatch installs them, or as a folder
+`DIR/<game>/<id>/` with a `patch.ini`; a zip wins over a folder.
 
 `DIR` may also be a list of folders joined as in `PATH` (with `:`, or
 `;` on Windows). Each patch comes whole from the first folder that has
-its `<id>/`, and what a patch needs may sit in another folder. The
+that `<id>` for the game, and what a patch needs may sit in another
+folder. The
 folders are never merged file by file: the mod stack alone lays patches
 over each other. opentouhou-cases carries patches of its own in
-`patches/`, which go after the main folder, as in
+`patches/<game>/<id>/`, which go after the main folder, as in
 `--patches ~/patches:../opentouhou-cases/patches`.
 
 The case keeps the ids in `[backend]` as `patches`. Every replay loads
@@ -111,22 +113,24 @@ at <https://patches.opentouhou.org/> keeps copies of the patches:
 `newest/`, which othpatch installs, and a pinned copy, which the cases
 are captured against. The pinned copy is named by its date and a short
 hash, such as `20260711-a3f9c1/`, and opentouhou-cases names it in
-`patches-pin.txt`. Each copy holds every patch as `<id>.zip`, and
-`thcrap/`, the thcrap patches that the copy was built from, laid out as
-a thcrap server.
+`patches-pin.txt`. Each copy holds a folder per game, such as `th06/`,
+with every patch for that game as `<id>.zip`, and `thcrap/`, the thcrap
+patches that the copy was built from, laid out as a thcrap server.
 
-    tools/harness fetch-pinned ~/pinned [LANGUAGE...]
+    tools/harness fetch-pinned ~/pinned [PATCH...]
 
 installs the pinned copy that `../opentouhou-cases/patches-pin.txt`
 names (`--cases` or `$OPENTOUHOU_CASES` give another checkout, `--pin`
-another copy): each language that it names, every patch without one,
-with the patches that they need, as `~/pinned/<id>/`. It also installs
+another copy): each patch that it names, such as `lang_en`, every patch
+without one, with the patches that they need, as
+`~/pinned/<game>/<id>.zip` for each game that has them. It also installs
 the thcrap patches that the original loads for each of their languages,
 thpatch's patch of the language with what it depends on, as
-`~/pinned/thcrap/repos/<repo>/<patch>/`. Each installed folder keeps the
-date and size that the server listed for it in `stamp.txt`, so a second
-run downloads only what changed; `--server` reads another server, a URL
-or the folder that it serves. The patches then come from
+`~/pinned/thcrap/repos/<repo>/<patch>/`. Each zip keeps the date and
+size that the server listed for it in `<id>.stamp` beside it, and each
+thcrap folder in its `stamp.txt`, so a second run downloads only what
+changed; `--server` reads another server, a URL or the folder that it
+serves. The patches then come from
 `--patches ~/pinned:../opentouhou-cases/patches`, and the retail
 backend reads the thcrap stacks from `--thcrap`, whose `repos/` holds
 the fetched tree. `compare_retail/remote` runs `fetch-pinned` on the

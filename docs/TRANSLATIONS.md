@@ -304,21 +304,35 @@ of the copies below, and each key it lacks falls through to them.
 
 The games never read thcrap patches. The patch server,
 opentouhou-patches-server, turns each thpatch language into one patch
-in the format above, named by its code (`en`, `de`, `pt-br`, ...).
-The fonts go in one shared patch, `latin`, which the Latin-script
-languages need.
+in the format above, named `lang_` and its code (`lang_en`, `lang_de`,
+`lang_pt-br`, ...). The fonts go in one shared patch, `latin`, which the
+Latin-script languages need.
 
 The server keeps these folders at <https://patches.opentouhou.org/>:
 
 - `newest/` is rebuilt whenever thpatch or our translations change.
-  It holds each patch as a folder and as `<code>.zip`.
+  It holds a folder per game, such as `newest/th06/`, with each patch
+  for that game as `<name>.zip` and a copy of its `patch.ini` beside it
+  as `<name>.ini`. The front page lists them.
 - A pinned copy of `newest/`, named by its date and a short hash, such
-  as `20260711-a3f9c1/`. The replay cases use it
+  as `20260711-a3f9c1/`, with the same game folders and `thcrap/`, the
+  thcrap patches it was built from. The replay cases use it
   ([REPLAY.md](REPLAY.md)).
 
-`othpatch <code>` downloads `<code>.zip`, and `latin.zip` when the
-patch needs it, and unpacks them into the patches folder. It notes each
-zip's date and size in `stamp.txt`, and downloads it again only when
+Each zip is flat: `patch.ini`, `credits.txt` and the files at the top
+of the patch at its root, and the game's own folder, such as `th06/`.
+A zip holds no other game's files.
+
+The games read the patches folder as `patches/<game>/<name>.zip`, the
+zip as it is, or as a folder `patches/<game>/<name>/` with the same
+files, which is easier while writing a patch; a zip wins over a folder
+of the same name. To install a patch by hand, download its zip from
+`newest/<game>/` into `patches/<game>/`.
+
+`othpatch <code>` downloads `lang_<code>.zip` for each game that it
+updates, and `latin.zip` when the patch needs it, into
+`patches/<game>/`, and keeps the zips packed. It notes each zip's date
+and size in `<name>.stamp` beside it, and downloads it again only when
 those change.
 
 The imported packs, by code: aeb, ar, ar-gulf, ar-lb, ar-lol, arz, az,
