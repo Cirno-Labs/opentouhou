@@ -13,7 +13,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
-from shared.othpatch_release import pinned_othpatch
+from shared.othpatch_release import pinned_othpatch, unique_url
 
 
 class PinnedOthpatchTest(unittest.TestCase):
@@ -126,6 +126,25 @@ class PinnedOthpatchTest(unittest.TestCase):
         with self.assertRaises(SystemExit) as raised:
             self.pinned()
         self.assertIn("SHA-256", str(raised.exception.code))
+
+
+class UniqueUrlTest(unittest.TestCase):
+    def test_http_url_takes_the_digest(self) -> None:
+        self.assertEqual(
+            unique_url("https://dl.example/othpatch/1.1.0/othpatch", "ab" * 32),
+            "https://dl.example/othpatch/1.1.0/othpatch?sha256=" + "ab" * 32,
+        )
+
+    def test_existing_query_is_kept(self) -> None:
+        self.assertEqual(
+            unique_url("https://dl.example/othpatch?a=1", "cd" * 32),
+            "https://dl.example/othpatch?a=1&sha256=" + "cd" * 32,
+        )
+
+    def test_file_url_is_unchanged(self) -> None:
+        self.assertEqual(
+            unique_url("file:///tmp/othpatch", "ef" * 32), "file:///tmp/othpatch"
+        )
 
 
 if __name__ == "__main__":
