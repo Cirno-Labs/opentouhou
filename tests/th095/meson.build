@@ -98,6 +98,11 @@ th095_tests = {
       ],
       'deps': [test_deps],
     },
+    'th095/laser_pool': {
+      'sources': th095_player,
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th095/loading': {
       'sources': th095_data + [
         'th095_anm_builder.c',
