@@ -8,6 +8,7 @@
 #include "th095/player.h"
 #include "th095/screen_effect.h"
 #include "th095/sound.h"
+#include "th095/stage.h"
 
 #include "core/math/vec.h"
 #include "core/math/x87.h"
@@ -36,6 +37,9 @@
 #define M_COPY_SCRIPT_VAR 2
 
 #define M_SPEED_VAR 7
+
+#define M_SPELL_BACKGROUND_CHANGE 2
+#define M_SPELL_BACKGROUND_RESTORE 3
 
 #define M_BEAM_ANGLE_VAR 2
 #define M_BEAM_LENGTH_VAR 3
@@ -138,6 +142,19 @@ static void M_SetSpeed(ENEMY *const enemy, const ECL_INSTR *const instr)
     GameTime_SlowDown(enemy->script.state->vars.floats[M_SPEED_VAR]);
 }
 
+static void M_ChangeSpellBackground(
+    ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    Stage_InterruptSpellBackground(M_SPELL_BACKGROUND_CHANGE);
+}
+
+static void M_RestoreSpellBackground(
+    ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    Stage_InterruptSpellBackground(M_SPELL_BACKGROUND_RESTORE);
+    GameTime_Resume();
+}
+
 // Holds the frames that the beam of each beam function holds.
 static const int32_t m_BeamHolds[ECL_FUNC_COUNT] = {
     [ECL_FUNC_BEAM_40] = 40,
@@ -178,6 +195,8 @@ const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT] = {
     [ECL_FUNC_SHAKE] = { .run = M_Shake },
     [ECL_FUNC_BEAM_40] = { .run = M_FireBeam },
     [ECL_FUNC_SET_SPEED] = { .run = M_SetSpeed },
+    [ECL_FUNC_SPELL_BACKGROUND_CHANGE] = { .run = M_ChangeSpellBackground },
+    [ECL_FUNC_SPELL_BACKGROUND_RESTORE] = { .run = M_RestoreSpellBackground },
     [ECL_FUNC_BEAM_300] = { .run = M_FireBeam },
     [ECL_FUNC_BEAM_120] = { .run = M_FireBeam },
 };
