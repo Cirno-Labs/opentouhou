@@ -2,11 +2,15 @@
 #include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "th095/game_time.h"
+#include "th095/render.h"
 #include "th095/screen_effect.h"
 
 #include "core/base/color.h"
 #include "core/gfx.h"
 #include "stg/chain.h"
+#include "stg/random.h"
+
+#include <math.h>
 
 static void M_Setup(void)
 {
@@ -111,5 +115,33 @@ TEST(flashes_started_every_frame_all_run_and_free_with_the_chain)
     }
     CHECK_EQ_INT(M_DrawnAlpha(7), 0x80);
     CHECK_EQ_INT(GfxRecorder_QuadCount(), 8);
+    M_Teardown();
+}
+
+// Returns whether the play area's camera moved by 0 or amount on each
+// axis.
+static bool M_ShookBy(const float amount)
+{
+    const VEC2 origin = Render_GetCamera(RENDER_STAGE_PLAY_AREA)->origin;
+    const float x = fabsf(origin.x);
+    const float y = fabsf(origin.y);
+    return (x == 0.0f || x == amount) && (y == 0.0f || y == amount);
+}
+
+TEST(a_shake_rises_holds_and_falls_then_ends)
+{
+    M_Setup();
+    Random_Seed(1);
+    ScreenEffect_ShakeRamp(8, 2, 1, 2);
+    const float amounts[4] = { 4.0f, 8.0f, 8.0f, 4.0f };
+    for (int32_t i = 0; i < 4; i++) {
+        M_Run(1);
+        CHECK(M_ShookBy(amounts[i]));
+        CHECK(ChainProbe_GetCalc()->next != nullptr);
+        CHECK_EQ_INT(g_Random->generated, 4 * (i + 1));
+    }
+    M_Run(1);
+    CHECK(ChainProbe_GetCalc()->next == nullptr);
+    CHECK_EQ_INT(g_Random->generated, 16);
     M_Teardown();
 }
