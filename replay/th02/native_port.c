@@ -38,6 +38,7 @@ static void M_Configure(void *context)
 {
     SETTINGS settings = *g_Settings;
     settings.fix_bomb_transition_overread = false;
+    settings.fix_bold_text = false;
     Settings_Set(&settings);
 }
 

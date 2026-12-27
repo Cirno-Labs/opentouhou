@@ -118,7 +118,8 @@ void Draw_Label(
     const char *text, uint8_t color);
 
 // Draws text without vertical clipping. Bits 0..3 of effects are the color,
-// bits 4..5 the weight and bits 6..8 the spacing.
+// bits 4..5 the weight and bits 6..8 the spacing. fix_bold draws the dots
+// that a weight adds left of a glyph, where the original loses them.
 void Draw_Text(
     const TEXT_GLYPH *glyphs, size_t count, int16_t left, int16_t top,
-    uint16_t effects);
+    uint16_t effects, bool fix_bold);

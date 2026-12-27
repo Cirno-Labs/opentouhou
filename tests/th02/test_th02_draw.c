@@ -124,13 +124,37 @@ TEST(normal_text_weights_keep_original_sixteen_bit_overflow_and_holes)
     const uint16_t expected[] = { 0xa000, 0xe000, 0x6000, 0xe000 };
     for (uint16_t weight = 0; weight < 4; weight++) {
         TestVideo_Fill(0, 7);
-        Draw_Text(&glyph, 1, 3, 0, (weight << 4) | 2);
+        Draw_Text(&glyph, 1, 3, 0, (weight << 4) | 2, false);
         for (size_t x = 0; x < 24; x++) {
             const bool covered = x >= 3 && x < 19
                 && (expected[weight] & (0x8000u >> (x - 3))) != 0;
             CHECK_EQ_INT(g_Video->pages[0][x], covered ? 2 : 7);
         }
     }
+    Arena_Free(&arena);
+}
+
+TEST(bold_fix_draws_the_left_dots_of_a_glyph_and_clips_them_at_zero)
+{
+    ARENA arena;
+    Arena_Create(&arena, "normal text test", 1024 * 1024);
+    Video_Init(Arena_Allocator(&arena));
+
+    const TEXT_GLYPH glyph = { { 0xa000 }, 8 };
+    const uint16_t expected[] = { 0x2800, 0x7800, 0x5800, 0xf800 };
+    for (uint16_t weight = 0; weight < 4; weight++) {
+        TestVideo_Fill(0, 7);
+        Draw_Text(&glyph, 1, 3, 0, (weight << 4) | 2, true);
+        for (size_t x = 0; x < 24; x++) {
+            const bool covered = x >= 1 && x < 17
+                && (expected[weight] & (0x8000u >> (x - 1))) != 0;
+            CHECK_EQ_INT(g_Video->pages[0][x], covered ? 2 : 7);
+        }
+    }
+    TestVideo_Fill(0, 7);
+    Draw_Text(&glyph, 1, 1, 1, (3 << 4) | 2, true);
+    CHECK_EQ_INT(g_Video->pages[0][VIDEO_WIDTH], 2);
+    CHECK_EQ_INT(g_Video->pages[0][VIDEO_WIDTH - 1], 7);
     Arena_Free(&arena);
 }
 
@@ -145,18 +169,18 @@ TEST(normal_text_spacing_and_right_edge_use_the_cached_cell_width)
         { { 0x8000 }, 16 },
         { { 0x8000 }, 8 },
     };
-    Draw_Text(glyphs, 3, 0, 0, (7 << 6) | 5);
+    Draw_Text(glyphs, 3, 0, 0, (7 << 6) | 5, false);
     CHECK_EQ_INT(g_Video->pages[0][0], 5);
     CHECK_EQ_INT(g_Video->pages[0][15], 5);
     CHECK_EQ_INT(g_Video->pages[0][38], 5);
-    Draw_Text(glyphs, 3, 624, 0, 6);
+    Draw_Text(glyphs, 3, 624, 0, 6, false);
     CHECK_EQ_INT(g_Video->pages[0][624], 6);
     CHECK_EQ_INT(g_Video->pages[0][632], 0);
-    Draw_Text(glyphs, 1, 632, 0, 9);
+    Draw_Text(glyphs, 1, 632, 0, 9, false);
     CHECK_EQ_INT(g_Video->pages[0][632], 9);
-    Draw_Text(glyphs + 1, 1, 625, 1, 11);
+    Draw_Text(glyphs + 1, 1, 625, 1, 11, false);
     CHECK_EQ_INT(g_Video->pages[0][640 + 625], 0);
-    Draw_Text(nullptr, 0, 0, 0, 12);
+    Draw_Text(nullptr, 0, 0, 0, 12, false);
     Arena_Free(&arena);
 }
 
@@ -168,9 +192,9 @@ TEST(normal_text_keeps_hidden_tail_and_negative_top_wrapping)
 
     const TEXT_GLYPH glyph = { { 0x8000, 0, 0x8000 }, 16 };
     Video_AccessPage(1);
-    Draw_Text(&glyph, 1, 4, 400, 3);
+    Draw_Text(&glyph, 1, 4, 400, 3, false);
     CHECK_EQ_INT(g_Video->pages[1][VIDEO_VISIBLE_SIZE + 4], 3);
-    Draw_Text(&glyph, 1, 4, -1, 6);
+    Draw_Text(&glyph, 1, 4, -1, 6, false);
     CHECK_EQ_INT(g_Video->pages[1][(VIDEO_PLANE_SIZE - 80) * 8 + 4], 6);
     CHECK_EQ_INT(g_Video->pages[1][640 + 4], 6);
     CHECK_EQ_INT(g_Video->pages[0][640 + 4], 0);
@@ -208,7 +232,7 @@ TEST(stubbed_scene_composes_background_sprites_text_and_scanout_on_either_page)
         for (size_t y = 0; y < 16; y++) {
             glyph.rows[y] = (uint16_t)(0x8000u >> y);
         }
-        Draw_Text(&glyph, 1, 88, 88, 15);
+        Draw_Text(&glyph, 1, 88, 88, 15, false);
         Draw_BoxFill(g_DrawClip, 92, 92, 93, 93, 3);
 
         uint8_t *const screen = Arena_Alloc(&arena, VIDEO_VISIBLE_SIZE);

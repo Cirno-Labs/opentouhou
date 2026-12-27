@@ -12,6 +12,7 @@
 #include "th02/high_scores.h"
 #include "th02/input.h"
 #include "th02/session.h"
+#include "th02/settings.h"
 #include "th02/strings.h"
 #include "th02/wait.h"
 
@@ -182,7 +183,7 @@ static void M_PutText(
             count == 0 ? 0 : line->tram.glyphs[count - 1].source_end;
         ASSERT(bytes == previous);
     }
-    Draw_Text(line->glyphs, count, left, top, style);
+    Draw_Text(line->glyphs, count, left, top, style, g_Settings->fix_bold_text);
 }
 
 static void M_BeginText(
@@ -556,7 +557,9 @@ static void M_Version(const int16_t top)
 {
     const FONTS_TEXT *const version =
         &m_Credits.assets->labels.text[ENDING_LABEL_VERSION];
-    Draw_Text(version->glyphs, version->count, 528, top, 0x2f);
+    Draw_Text(
+        version->glyphs, version->count, 528, top, 0x2f,
+        g_Settings->fix_bold_text);
 }
 
 static void M_StageCredits(const ENDING_IMAGE image, const bool palette)

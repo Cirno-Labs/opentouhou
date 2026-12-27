@@ -1081,7 +1081,7 @@ void Draw_Label(
 
 void Draw_Text(
     const TEXT_GLYPH *const glyphs, const size_t count, const int16_t left,
-    const int16_t top, const uint16_t effects)
+    const int16_t top, const uint16_t effects, const bool fix_bold)
 {
     ASSERT(left >= 0);
     ASSERT(count == 0 || glyphs != nullptr);
@@ -1096,22 +1096,36 @@ void Draw_Text(
             break;
         }
         uint16_t rows[16];
+        // The dots left of the cell, drawn from x - 2 but not left of 0.
+        uint16_t lead[16];
+        const int32_t from = x < 2 ? 0 : x - 2;
+        const int32_t lead_shift = 14 + from - (x - 2);
+        bool any_lead = false;
         for (size_t y = 0; y < 16; y++) {
-            uint16_t row = glyph->rows[y];
+            // Bits 17..16 get the dots that the weight adds left of the cell.
+            uint32_t row = glyph->rows[y];
             ASSERT(width == 16 || (row & 255) == 0);
             if (weight == 1 || weight == 3) {
-                row |= (uint16_t)(row << 1);
+                row |= row << 1;
             }
             if (weight >= 2) {
-                const uint16_t before = row;
-                row |= (uint16_t)(row << 1);
-                row &= (uint16_t)~((uint16_t)(before ^ row) << 1);
+                const uint32_t before = row;
+                row |= row << 1;
+                row &= ~((before ^ row) << 1);
             }
-            rows[y] = row;
+            rows[y] = (uint16_t)row;
+            const uint32_t left_dots = row >> 16;
+            lead[y] = (uint16_t)(left_dots << lead_shift);
+            any_lead = any_lead || lead[y] != 0;
         }
         M_Gaiji(
             rows, (uint16_t)((uint16_t)top * 80u + (uint32_t)x / 8),
             (uint16_t)x & 7, effects);
+        if (fix_bold && any_lead) {
+            M_Gaiji(
+                lead, (uint16_t)((uint16_t)top * 80u + (uint32_t)from / 8),
+                (uint16_t)from & 7, effects);
+        }
         x += width + spacing;
     }
 }

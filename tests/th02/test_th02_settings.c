@@ -20,6 +20,7 @@ static void M_Check(const SETTINGS *actual, const SETTINGS *expected)
     CHECK_EQ_INT(
         actual->fix_bomb_transition_overread,
         expected->fix_bomb_transition_overread);
+    CHECK_EQ_INT(actual->fix_bold_text, expected->fix_bold_text);
 }
 
 static SETTINGS M_Defaults(void)
@@ -85,11 +86,11 @@ static RESULT M_Read(const uint8_t *bytes, size_t size, SETTINGS *out)
 TEST(schema_defaults_and_native_ini_round_trip_preserve_options_and_fixes)
 {
     const SETTINGS defaults = M_Defaults();
-    const SETTINGS stock = { 1, 1, 3, 2, false, true };
+    const SETTINGS stock = { 1, 1, 3, 2, false, true, true };
     M_Check(&defaults, &stock);
     CHECK(defaults.fix_bomb_transition_overread);
     M_Check(g_Settings, &stock);
-    const SETTINGS selected = { 3, 2, 0, 4, true, false };
+    const SETTINGS selected = { 3, 2, 0, 4, true, false, false };
     const char *text = "[video]\nfullscreen = true\n";
     INI *ini;
     CHECK(Result_Ignore(Ini_Parse(text, strlen(text), &g_HeapAllocator, &ini)));
@@ -101,6 +102,7 @@ TEST(schema_defaults_and_native_ini_round_trip_preserve_options_and_fixes)
     CHECK_EQ_STR(Ini_Get(ini, "game", "reduce_effects"), "true");
     CHECK_EQ_STR(Ini_Get(ini, "video", "fullscreen"), "true");
     CHECK_EQ_STR(Ini_Get(ini, "fixes", "bomb_transition_overread"), "false");
+    CHECK_EQ_STR(Ini_Get(ini, "fixes", "bold_text"), "false");
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
     Ini_Write(ini, &writer);
@@ -146,7 +148,8 @@ TEST(original_import_accepts_valid_options_without_using_transient_bytes)
                         CHECK(Result_Ignore(
                             M_Read(bytes, sizeof(bytes), &settings)));
                         const SETTINGS expected = {
-                            difficulty, music, bombs, lives, reduce != 0, true,
+                            difficulty,  music, bombs, lives,
+                            reduce != 0, true,  true,
                         };
                         M_Check(&settings, &expected);
                     }
@@ -158,7 +161,7 @@ TEST(original_import_accepts_valid_options_without_using_transient_bytes)
 
 TEST(invalid_original_records_leave_output_unchanged)
 {
-    const SETTINGS before = { 2, 0, 1, 4, true, false };
+    const SETTINGS before = { 2, 0, 1, 4, true, false, false };
     const uint8_t original[] = { 1, 1, 3, 2, 0, 0x00, 0x48, 0 };
     for (size_t size = 0; size < sizeof(original); size++) {
         SETTINGS settings = before;
@@ -200,7 +203,7 @@ TEST(first_import_reads_only_originals_and_native_config_always_takes_priority)
         SETTINGS settings = M_Defaults();
         CHECK(Result_Ignore(Saves_ImportSettings(original, user, &settings)));
         const SETTINGS expected = names[i] == nullptr
-            ? (SETTINGS) { 3, 2, 1, 4, true, true }
+            ? (SETTINGS) { 3, 2, 1, 4, true, true, true }
             : M_Defaults();
         M_Check(&settings, &expected);
         READER reader;
