@@ -93,7 +93,7 @@ static bool M_IsRunning(const int32_t script)
     for (int32_t layer = 0; layer < ANM_LAYER_COUNT; layer++) {
         const ANM_VM *vm = Anm_GetLayer(layer);
         for (; vm != nullptr; vm = vm->next_in_layer) {
-            if (vm->file == PLAYER_CAMERA_ANM_SLOT
+            if (vm->file == PHOTO_PRINT_ANM_SLOT
                 && vm->script_index == script) {
                 return true;
             }

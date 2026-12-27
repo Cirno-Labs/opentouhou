@@ -8,8 +8,17 @@
 #include <stdint.h>
 
 // Runs the photo after the camera takes it: the shutter that holds play
-// while the photo shows, its flash, and the score that a scoring photo
-// adds.
+// while the photo shows, its flash and the score that a scoring photo
+// adds; and the print of the photo's frame, which flies to its place in
+// the album beside the play area.
+
+// Holds photo.anm, which the camera loads; its first textures take the
+// prints.
+#define PHOTO_PRINT_ANM_SLOT 9
+
+// The numbered photos take slots 0 to 9, five down each side of the play
+// area; a photo that does not score takes slot 10, outside the album.
+#define PHOTO_PRINT_UNNUMBERED 10
 
 typedef enum {
     PHOTO_PRINT_SHUTTER_CLOSED = 0,
@@ -25,18 +34,19 @@ typedef struct {
 
 extern const PHOTO_PRINT *const g_PhotoPrint;
 
-// Adds the shutter's update element (calc priority 8). The flash draws at
-// draw priority 29.
+// Adds the update element (calc priority 8). The flash draws at draw
+// priority 29.
 RESULT PhotoPrint_Register(void);
 
-// Removes the element, lets play go and clears the print.
+// Removes the element and the prints, lets play go and clears the print.
 void PhotoPrint_Remove(void);
 
 // Opens the shutter on the photo framed width by height pixels at center
-// in the play area, with photo's score, unless it is open already. A
-// width of 0 makes a blank photo.
+// in the play area, with photo's score, in slot, unless it is open
+// already. A width of 0 makes a blank photo.
 void PhotoPrint_Show(
-    VEC3 center, int32_t width, int32_t height, const PHOTO_SCORE *photo);
+    int32_t slot, VEC3 center, int32_t width, int32_t height,
+    const PHOTO_SCORE *photo);
 
 // Returns whether the photo is captured this frame: from the shutter's
 // first frame to its second.

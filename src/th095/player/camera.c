@@ -217,13 +217,13 @@ static void M_InterruptGlyphs(const int16_t interrupt)
 
 RESULT PlayerCamera_Load(void)
 {
-    return Anm_LoadCached(PLAYER_CAMERA_ANM_SLOT, "photo.anm");
+    return Anm_LoadCached(PHOTO_PRINT_ANM_SLOT, "photo.anm");
 }
 
 static void M_StartGlyph(const int32_t index, const int32_t sprite)
 {
     ANM_VM *const glyph = &m_Private.glyphs[index];
-    Anm_StartScript(glyph, PLAYER_CAMERA_ANM_SLOT, M_SCRIPT_GLYPH);
+    Anm_StartScript(glyph, PHOTO_PRINT_ANM_SLOT, M_SCRIPT_GLYPH);
     Anm_SetSprite(glyph, sprite);
     const float x = (float)(index - M_GLYPH_COUNT) * M_GLYPH_ADVANCE;
     glyph->pos = (VEC3) { x, M_GLYPH_Y, 0.0f };
@@ -239,7 +239,7 @@ static void M_BeginCharging(void)
     m_Private.target_sound_played = false;
     for (int32_t vm = M_VM_BOTTOM_LEFT; vm <= M_VM_CENTER; vm++) {
         const int32_t script = M_SCRIPT_BOTTOM_LEFT + vm - M_VM_BOTTOM_LEFT;
-        m_Private.vms[vm] = Anm_Spawn(PLAYER_CAMERA_ANM_SLOT, script);
+        m_Private.vms[vm] = Anm_Spawn(PHOTO_PRINT_ANM_SLOT, script);
     }
     Anm_Remove(&m_Private.vms[M_VM_FULL_CHARGE]);
     Anm_Remove(&m_Private.vms[M_VM_BELOW_FULL_CHARGE]);
@@ -297,7 +297,11 @@ static void M_TakePhoto(void)
     m_Private.scored = (m_Camera.photo.flags & PHOTO_SCORE_TARGET) != 0;
     const int32_t width = (int32_t)m_Private.finder_size.x;
     const int32_t height = (int32_t)m_Private.finder_size.y;
-    PhotoPrint_Show(m_Camera.finder_pos, width, height, &m_Camera.photo);
+    const int32_t slot = (m_Camera.photo.flags & PHOTO_SCORE_TARGET) != 0
+        ? m_Camera.photos
+        : PHOTO_PRINT_UNNUMBERED;
+    const VEC3 center = m_Camera.finder_pos;
+    PhotoPrint_Show(slot, center, width, height, &m_Camera.photo);
     if (m_Private.scored) {
         m_Camera.photos++;
     }
@@ -324,7 +328,8 @@ static void M_CancelPhoto(void)
 {
     M_RemoveCorners();
     memset(&m_Camera.photo, 0, sizeof(m_Camera.photo));
-    PhotoPrint_Show(m_Camera.finder_pos, 0, 0, &m_Camera.photo);
+    const VEC3 center = m_Camera.finder_pos;
+    PhotoPrint_Show(PHOTO_PRINT_UNNUMBERED, center, 0, 0, &m_Camera.photo);
     m_Camera.charge = M_START_CHARGE;
     GameTime_Resume();
     FrameTimer_Set(&m_Private.state_timer, 0);
@@ -516,7 +521,7 @@ static void M_ShowFullCharge(void)
         Anm_Remove(&m_Private.vms[M_VM_BELOW_FULL_CHARGE]);
         if (m_Private.vms[M_VM_FULL_CHARGE] == 0) {
             m_Private.vms[M_VM_FULL_CHARGE] =
-                Anm_Spawn(PLAYER_CAMERA_ANM_SLOT, M_SCRIPT_FULL_CHARGE);
+                Anm_Spawn(PHOTO_PRINT_ANM_SLOT, M_SCRIPT_FULL_CHARGE);
         }
         Anm_Interrupt(m_Private.vms[M_VM_FRAME], M_INTERRUPT_FULL_CHARGE);
         Anm_Interrupt(
@@ -537,7 +542,7 @@ static void M_ShowBelowFullCharge(void)
     Anm_Remove(&m_Private.vms[M_VM_FULL_CHARGE]);
     if (m_Private.vms[M_VM_BELOW_FULL_CHARGE] == 0) {
         m_Private.vms[M_VM_BELOW_FULL_CHARGE] =
-            Anm_Spawn(PLAYER_CAMERA_ANM_SLOT, M_SCRIPT_BELOW_FULL_CHARGE);
+            Anm_Spawn(PHOTO_PRINT_ANM_SLOT, M_SCRIPT_BELOW_FULL_CHARGE);
     }
     const int16_t interrupt = M_INTERRUPT_BELOW_FULL_CHARGE;
     Anm_Interrupt(m_Private.vms[M_VM_FRAME], interrupt);
@@ -575,7 +580,7 @@ static void M_Charging(void)
     }
 
     Stage_SetPhotoArea(
-        PLAYER_CAMERA_ANM_SLOT, m_Camera.finder_pos, m_Private.finder_size);
+        PHOTO_PRINT_ANM_SLOT, m_Camera.finder_pos, m_Private.finder_size);
     if (m_Camera.charge >= M_SLOW_CHARGE) {
         GameTime_SlowDown(M_SLOW_SPEED);
         Stage_SetPhotoColor(M_SLOW_COLOR);
@@ -638,10 +643,10 @@ static void M_Captured(void)
         const VEC3 at = Player_ToScreen(g_Player->pos);
         if (m_Private.scored) {
             Sound_PlayEffectAt(SOUND_EFFECT_CARD_GET, x);
-            Anm_SpawnAt(PLAYER_CAMERA_ANM_SLOT, M_SCRIPT_ACCEPTED, at);
+            Anm_SpawnAt(PHOTO_PRINT_ANM_SLOT, M_SCRIPT_ACCEPTED, at);
         } else {
             Sound_PlayEffectAt(SOUND_EFFECT_INVALID, x);
-            Anm_SpawnAt(PLAYER_CAMERA_ANM_SLOT, M_SCRIPT_REJECTED, at);
+            Anm_SpawnAt(PHOTO_PRINT_ANM_SLOT, M_SCRIPT_REJECTED, at);
         }
     }
     if (timer->current >= M_CAPTURED_FRAMES) {
@@ -766,10 +771,9 @@ RESULT PlayerCamera_Register(void)
 {
     memset(&m_Camera, 0, sizeof(m_Camera));
     memset(&m_Private, 0, sizeof(m_Private));
-    m_Private.vms[M_VM_FRAME] =
-        Anm_Spawn(PLAYER_CAMERA_ANM_SLOT, M_SCRIPT_FRAME);
+    m_Private.vms[M_VM_FRAME] = Anm_Spawn(PHOTO_PRINT_ANM_SLOT, M_SCRIPT_FRAME);
     m_Private.vms[M_VM_FRAME_SHADOW] =
-        Anm_Spawn(PLAYER_CAMERA_ANM_SLOT, M_SCRIPT_FRAME_SHADOW);
+        Anm_Spawn(PHOTO_PRINT_ANM_SLOT, M_SCRIPT_FRAME_SHADOW);
     m_Camera.finder_pos = (VEC3) { 0.0f, PLAYER_START_Y, 0.0f };
     m_Camera.charge = M_START_CHARGE;
     m_Private.charge_ui = M_CHARGE_UI_NONE;
@@ -790,7 +794,7 @@ RESULT PlayerCamera_Register(void)
 void PlayerCamera_Remove(void)
 {
     Chain_Remove(&m_DrawElem);
-    Anm_RemoveFile(PLAYER_CAMERA_ANM_SLOT);
+    Anm_RemoveFile(PHOTO_PRINT_ANM_SLOT);
     memset(&m_Camera, 0, sizeof(m_Camera));
     memset(&m_Private, 0, sizeof(m_Private));
     GameTime_Resume();

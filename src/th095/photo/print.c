@@ -1,12 +1,16 @@
 #include "th095/photo/print.h"
 
 #include "th095/anm.h"
+#include "th095/ascii.h"
 #include "th095/bullet_pool.h"
 #include "th095/laser_pool.h"
+#include "th095/player/character.h"
 #include "th095/screen_effect.h"
 #include "th095/session.h"
 
 #include "core/base/color.h"
+#include "core/base/memory.h"
+#include "core/image.h"
 #include "stg/chain.h"
 
 #include <string.h>
@@ -15,16 +19,40 @@
 #define M_FLASH_PRIORITY 29
 #define M_FLASH_COLOR COLOR_ARGB(0xc0, 0xff, 0xaf, 0xcf)
 #define M_FLASH_FRAMES 15
+
 #define M_SHOW_FRAME 1
 #define M_FLASH_FRAME 2
 #define M_LAST_FRAME 35
 
+// photo.anm's scripts: a print's flight at twice its slot.
+#define M_SCRIPTS_PER_PRINT 2
+
+// The print's texture and its border, within the play area's pixels.
+#define M_TEXTURE_SIZE 256.0f
+#define M_BORDER 3
+#define M_BLANK_WIDTH 64
+#define M_BLANK_HEIGHT 48
+#define M_SCREEN_LEFT 128
+#define M_SCREEN_TOP 16
+#define M_SCREEN_RIGHT 512
+#define M_SCREEN_BOTTOM 464
+
+#define M_SLOT_COUNT (PHOTO_PRINT_UNNUMBERED + 1)
+
 typedef struct {
-    // Counts the shutter's frames: it shows the photo from frame 1,
-    // flashes on frame 2 and lets play go on frame 35.
+    // Counts the shutter's frames: it copies the frame and shows the
+    // print from frame 1, flashes on frame 2 and lets play go on frame
+    // 35.
     int32_t frame;
     bool blank; // a photo let go of with no charge left: no flash
     PHOTO_SCORE photo; // the photo's score
+    int32_t slot; // the photo's slot
+    VEC3 center; // the photo's frame, in the play area
+    // The print's size: the frame within the play area and a border of 3
+    // pixels; 64 by 48 for a blank photo.
+    int32_t width;
+    int32_t height;
+    ANM_ID prints[M_SLOT_COUNT];
 } M_PRINT;
 
 static PHOTO_PRINT m_Print;
@@ -34,18 +62,114 @@ const PHOTO_PRINT *const g_PhotoPrint = &m_Print;
 
 static CHAIN_ELEM m_CalcElem;
 
-// Runs the shutter: it shows the photo from its first frame; on the second
-// unless the photo is blank, it flashes, adds a scoring photo's score and
-// cuts the lasers and clears the bullets in the photo's frame; it lets
-// play go after the last.
-static CHAIN_STATUS M_Update(void *const arg)
+static int32_t M_Texture(const int32_t slot)
 {
-    if (m_Print.shutter == PHOTO_PRINT_SHUTTER_CLOSED) {
-        return CHAIN_CONTINUE;
+    return ANM_SLOT_TEXTURE(PHOTO_PRINT_ANM_SLOT, slot);
+}
+
+// Fills the print's texture: a white border of 3 pixels around transparent
+// black, which the copy of the frame then fills.
+static void M_PaintBorder(void)
+{
+    const int32_t texture = M_Texture(m_Private.slot);
+    const int32_t w = m_Private.width;
+    const int32_t h = m_Private.height;
+    IMAGE image = Image_Create(w, h, &g_HeapAllocator);
+    memset(image.pixels, 0xff, (size_t)w * h * 4);
+    const GFX_RECT whole = { 0, 0, w, h };
+    Result_Log(Anm_UpdateTexture(texture, whole, &image), LOG_LEVEL_WARNING);
+    Image_Free(&image);
+    const int32_t inner_w = w - 2 * M_BORDER;
+    const int32_t inner_h = h - 2 * M_BORDER;
+    if (inner_w <= 0 || inner_h <= 0) {
+        return;
+    }
+    image = Image_Create(inner_w, inner_h, &g_HeapAllocator);
+    memset(image.pixels, 0, (size_t)inner_w * inner_h * 4);
+    const GFX_RECT inner = { M_BORDER, M_BORDER, inner_w, inner_h };
+    Result_Log(Anm_UpdateTexture(texture, inner, &image), LOG_LEVEL_WARNING);
+    Image_Free(&image);
+}
+
+// Sizes the print to the photo's frame within the play area and asks for
+// a copy of it from the screen as this frame draws it; a blank photo
+// prints 64 by 48 with nothing in it.
+static void M_RequestCopy(void)
+{
+    if (m_Private.width <= 0) {
+        m_Private.width = M_BLANK_WIDTH;
+        m_Private.height = M_BLANK_HEIGHT;
+        m_Private.blank = true;
+        return;
+    }
+    const VEC3 screen = Player_ToScreen(m_Private.center);
+    const int32_t border = 2 * M_BORDER;
+    int32_t left = (int32_t)screen.x - (m_Private.width - border) / 2;
+    int32_t right = left - border + m_Private.width;
+    int32_t top = (int32_t)screen.y - (m_Private.height - border) / 2;
+    int32_t bottom = top - border + m_Private.height;
+    if (left < M_SCREEN_LEFT) {
+        left = M_SCREEN_LEFT;
+    }
+    if (right >= M_SCREEN_RIGHT) {
+        right = M_SCREEN_RIGHT - 1;
+    }
+    if (top < M_SCREEN_TOP) {
+        top = M_SCREEN_TOP;
+    }
+    if (bottom >= M_SCREEN_BOTTOM) {
+        bottom = M_SCREEN_BOTTOM - 1;
+    }
+    m_Private.width = right - left + border;
+    m_Private.height = bottom - top + border;
+    const GFX_RECT source = { left, top, right - left, bottom - top };
+    const GFX_RECT dest = { M_BORDER, M_BORDER, source.width, source.height };
+    Anm_RequestScreenCopy(M_Texture(m_Private.slot), source, dest);
+}
+
+// Fits the print's sprite to its size in its texture of 256 pixels.
+static void M_FitPrint(ANM_VM *const vm)
+{
+    const ANM_FILE *const file = Anm_GetFile(vm->file);
+    if (file != nullptr && vm->sprite_data != nullptr) {
+        ANM_SPRITE sprite = *vm->sprite_data;
+        sprite.u1 = (float)m_Private.width / M_TEXTURE_SIZE;
+        sprite.v1 = (float)m_Private.height / M_TEXTURE_SIZE;
+        const int32_t index = (int32_t)(vm->sprite_data - file->sprites);
+        Anm_SetSpriteEntry(vm->file, index, &sprite);
+    }
+    vm->sprite_width = (float)m_Private.width;
+    vm->sprite_height = (float)m_Private.height;
+}
+
+// Shows the print: its texture takes the border, the copy of the frame as
+// this frame draws it is asked for, and its flight starts over the frame.
+static void M_StartFlight(void)
+{
+    M_RequestCopy();
+    M_PaintBorder();
+    const int32_t slot = m_Private.slot;
+    Anm_Remove(&m_Private.prints[slot]);
+    const int32_t script = slot * M_SCRIPTS_PER_PRINT;
+    m_Private.prints[slot] = Anm_Spawn(PHOTO_PRINT_ANM_SLOT, script);
+    ANM_VM *const vm = Anm_Find(m_Private.prints[slot]);
+    if (vm != nullptr) {
+        M_FitPrint(vm);
+        vm->pos_offset = Player_ToScreen(m_Private.center);
+    }
+}
+
+// Runs the shutter's frame.
+static void M_StepShutter(void)
+{
+    if (m_Private.frame == M_FLASH_FRAME) {
+        // The print takes the copy read after the show frame's draw.
+        Result_Log(Anm_MakeScreenCopy(), LOG_LEVEL_WARNING);
     }
     if (m_Private.frame == M_SHOW_FRAME) {
         m_Print.shutter = PHOTO_PRINT_SHUTTER_SHOWING;
         Anm_SetPhotoCapturing(false);
+        M_StartFlight();
     } else if (m_Private.frame == M_FLASH_FRAME && !m_Private.blank) {
         ScreenEffect_Flash(M_FLASH_PRIORITY, M_FLASH_FRAMES, 1, M_FLASH_COLOR);
         if ((m_Private.photo.flags & PHOTO_SCORE_TARGET) != 0) {
@@ -58,6 +182,15 @@ static CHAIN_STATUS M_Update(void *const arg)
         Anm_SetPhotoHold(false);
     }
     m_Private.frame++;
+    // The HUD's text stays out of the frame that the photo is captured.
+    Ascii_HideLateStrings(m_Private.frame == M_SHOW_FRAME);
+}
+
+static CHAIN_STATUS M_Update(void *const arg)
+{
+    if (m_Print.shutter != PHOTO_PRINT_SHUTTER_CLOSED) {
+        M_StepShutter();
+    }
     return CHAIN_CONTINUE;
 }
 
@@ -72,15 +205,19 @@ RESULT PhotoPrint_Register(void)
 void PhotoPrint_Remove(void)
 {
     Chain_Remove(&m_CalcElem);
+    for (int32_t i = 0; i < M_SLOT_COUNT; i++) {
+        Anm_Remove(&m_Private.prints[i]);
+    }
     Anm_SetPhotoHold(false);
     Anm_SetPhotoCapturing(false);
+    Ascii_HideLateStrings(false);
     memset(&m_Print, 0, sizeof(m_Print));
     memset(&m_Private, 0, sizeof(m_Private));
 }
 
 void PhotoPrint_Show(
-    const VEC3 center, const int32_t width, const int32_t height,
-    const PHOTO_SCORE *const photo)
+    const int32_t slot, const VEC3 center, const int32_t width,
+    const int32_t height, const PHOTO_SCORE *const photo)
 {
     if (m_Print.shutter != PHOTO_PRINT_SHUTTER_CLOSED) {
         return;
@@ -89,6 +226,10 @@ void PhotoPrint_Show(
     m_Private.frame = 0;
     m_Private.blank = width <= 0;
     m_Private.photo = *photo;
+    m_Private.slot = slot;
+    m_Private.center = center;
+    m_Private.width = width;
+    m_Private.height = height;
     Anm_SetPhotoHold(true);
     Anm_SetPhotoCapturing(true);
 }
