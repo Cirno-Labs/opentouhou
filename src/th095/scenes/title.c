@@ -63,12 +63,23 @@ static const M_SUBMENU m_Submenus[] = {
     { MENU_SCREEN_LAUNCH_STAGE, SCENE_SELECT, SCENE_EVENT_OPEN_SELECT },
 };
 
+// The menu's background takes the first M_BACKGROUND_SCRIPTS.
+#define M_BACKGROUND_SCRIPTS 2
 static const MENU_SCRIPT m_EnterScripts[] = {
     MENU_SCRIPT_BACKGROUND_LEFT,
     MENU_SCRIPT_BACKGROUND_RIGHT,
     MENU_SCRIPT_LOGO,
     MENU_SCRIPT_SUBTITLE,
 };
+
+// Set as the title begins after a scene of the photo game: it opens on the
+// select, without the menu's background.
+static bool m_AfterScene;
+
+// The calcs that the title waits for its load after a scene before it
+// enters.
+#define M_AFTER_SCENE_LOAD_CALCS 1
+static int32_t m_LoadCalcs;
 
 static const MENU_SCRIPT m_LateEnterScripts[] = {
     MENU_SCRIPT_COPYRIGHT,
@@ -179,10 +190,11 @@ static void M_UpdateMenu(void)
 }
 
 // Starts the title's sprites and music, and opens the menu in the same
-// calc.
+// calc, or the select in the next after a scene.
 static void M_Enter(void)
 {
-    for (size_t i = 0; i < ARRAY_SIZE(m_EnterScripts); i++) {
+    const size_t first = m_AfterScene ? M_BACKGROUND_SCRIPTS : 0;
+    for (size_t i = first; i < ARRAY_SIZE(m_EnterScripts); i++) {
         Menu_Spawn(m_EnterScripts[i]);
     }
     Menu_SpawnVersion();
@@ -190,6 +202,11 @@ static void M_Enter(void)
         Menu_Spawn(m_LateEnterScripts[i]);
     }
     Sound_PlayMusic(M_MUSIC);
+    if (m_AfterScene) {
+        m_AfterScene = false;
+        Menu_SetScreen(MENU_SCREEN_SELECT);
+        return;
+    }
     Menu_SetScreen(MENU_SCREEN_MAIN);
     M_UpdateMenu();
 }
@@ -213,6 +230,8 @@ static bool M_OpenSubmenu(void)
 
 static RESULT M_Begin(const SCENE from)
 {
+    m_AfterScene = from == SCENE_GAMEPLAY;
+    m_LoadCalcs = m_AfterScene ? M_AFTER_SCENE_LOAD_CALCS : 0;
     Menu_Clear();
     MUST(Anm_LoadCached(MENU_ANM_SLOT, "title.anm"));
     MUST(Anm_LoadCached(MENU_V_ANM_SLOT, "title_v.anm"));
@@ -223,11 +242,21 @@ static RESULT M_Begin(const SCENE from)
 
 static CHAIN_STATUS M_Update(void)
 {
+    if (m_LoadCalcs > 0) {
+        m_LoadCalcs--;
+        return CHAIN_CONTINUE;
+    }
     if (M_OpenSubmenu()) {
         return CHAIN_CONTINUE;
     }
     switch (g_Menu->screen) {
     case MENU_SCREEN_ENTER:
+        // After a scene the enter ends the load: the menu's timers start
+        // in the next calc.
+        if (m_AfterScene) {
+            M_Enter();
+            return CHAIN_CONTINUE;
+        }
         M_Enter();
         break;
     case MENU_SCREEN_MAIN:
