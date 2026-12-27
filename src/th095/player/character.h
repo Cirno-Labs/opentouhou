@@ -67,6 +67,8 @@ typedef struct {
     PLAYER_AIM aim;
     // Half the size of the box that enemy bullets test, around pos.
     VEC3 hitbox_size;
+    // Half the size of the box that collects charge items, around pos.
+    VEC3 item_box_size;
     FRAME_TIMER state_timer; // since the state began, at the game speed
     ANM_ID aim_vm; // the aim marker of bullet.anm, while aim is held
     // Set once Aya has been dying for 30 frames: the scene failed.
@@ -75,8 +77,8 @@ typedef struct {
 
 extern const PLAYER *const g_Player;
 
-// Loads player.anm, bullet.anm and player.sht, which gives the speeds and
-// the hitbox. A short player.sht fails the load.
+// Loads player.anm, bullet.anm and player.sht, which gives the speeds,
+// the hitbox and the item box. A short player.sht fails the load.
 RESULT Player_Load(void);
 
 // Starts Aya entering, at the idle sprite, and adds the update element

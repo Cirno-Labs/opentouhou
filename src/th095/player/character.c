@@ -22,6 +22,7 @@
 #define M_DRAW_PRIORITY 11
 
 #define M_SHT_HITBOX_OFFSET 0x04
+#define M_SHT_ITEM_BOX_OFFSET 0x10
 #define M_SHT_SPEED_OFFSET 0x14
 #define M_SHT_SIZE 0x1c
 
@@ -96,6 +97,8 @@ RESULT Player_Load(void)
         "player.sht");
     Reader_Seek(&reader, M_SHT_HITBOX_OFFSET);
     const float hitbox = Reader_ReadF32(&reader);
+    Reader_Seek(&reader, M_SHT_ITEM_BOX_OFFSET);
+    const float item_box = Reader_ReadF32(&reader);
     Reader_Seek(&reader, M_SHT_SPEED_OFFSET);
     const float unfocused = Reader_ReadF32(&reader);
     const float focused = Reader_ReadF32(&reader);
@@ -109,6 +112,8 @@ RESULT Player_Load(void)
     m_Player.speed.diagonal_focused = diagonal * focused;
     m_Player.hitbox_size =
         (VEC3) { hitbox / 2.0f, hitbox / 2.0f, M_HITBOX_HALF_DEPTH };
+    m_Player.item_box_size =
+        (VEC3) { item_box / 2.0f, item_box / 2.0f, M_HITBOX_HALF_DEPTH };
     return OK;
 }
 
