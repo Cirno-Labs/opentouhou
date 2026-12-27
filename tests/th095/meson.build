@@ -115,6 +115,7 @@ th095_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th095/saves': {'env': ['TEST_DIR']},
+    'th095/screen_effect': {'sources': ['../gfx_recorder.c']},
     'th095/session': {},
     'th095/settings': {},
     # Builds its data files, and also runs the retail worlds in $TH095_DATA,
