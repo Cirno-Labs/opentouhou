@@ -827,11 +827,11 @@ void PlayerCamera_Remove(void)
 void PlayerCamera_CollectItem(void)
 {
     if (m_Private.scored) {
-        // Rounds the gain to a float once, the product kept unrounded.
-        const float gain =
-            (float)((double)m_Camera.photos * M_ITEM_CHARGE_PER_PHOTO
-                    + M_ITEM_CHARGE);
-        m_Camera.charge += gain;
+        // Each step rounds to a float, as the x87 does at 24-bit
+        // precision.
+        const float per_photo =
+            (float)m_Camera.photos * M_ITEM_CHARGE_PER_PHOTO;
+        m_Camera.charge += per_photo + M_ITEM_CHARGE;
     } else {
         m_Camera.charge += M_ITEM_CHARGE_UNSCORED;
     }

@@ -55,7 +55,7 @@ th095_tests = {
     },
     'th095/buttons': {'deps': [test_deps]},
     'th095/camera': {
-      'sources': th095_player,
+      'sources': th095_ecl,
       'deps': [sdl3, test_deps],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
