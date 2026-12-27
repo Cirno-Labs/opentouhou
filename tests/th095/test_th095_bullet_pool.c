@@ -343,6 +343,20 @@ TEST(redirecting_turns_the_tagged_bullets_until_restored)
     M_Teardown();
 }
 
+TEST(bullets_stay_through_a_photo_transition_and_are_counted)
+{
+    M_Setup("transition");
+    const BULLET *const bullet = M_FireTagged(0.0f, 5);
+    Anm_SetPhotoTransition(true);
+    M_Run(3);
+    CHECK(bullet->pos.x == 0.0f);
+    CHECK_EQ_INT(g_BulletPool->count, 1);
+    Anm_SetPhotoTransition(false);
+    M_Run(1);
+    CHECK(bullet->pos.x != 0.0f);
+    M_Teardown();
+}
+
 TEST(resetting_stops_the_tagged_bullets_behaviors)
 {
     M_Setup("reset_tagged");
