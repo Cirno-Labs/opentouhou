@@ -5,6 +5,31 @@
 
 #include <string.h>
 
+// Fills the enemy columns: the count of active enemies and the first one's
+// position and main context.
+static void M_SampleEnemies(uint32_t *const row)
+{
+    const RETAIL_ENEMY_MANAGER *const manager = RETAIL_ENEMY_MANAGER_PTR;
+    if (manager == nullptr) {
+        return;
+    }
+    uint32_t count = 0;
+    for (int32_t i = 0; i < RETAIL_ENEMY_COUNT; i++) {
+        const RETAIL_ENEMY *const enemy = &manager->enemies[i];
+        if ((enemy->control & 1) == 0) {
+            continue;
+        }
+        if (count == 0) {
+            row[TH095_COLUMN_enemy_x] = State_F32(enemy->position.x);
+            row[TH095_COLUMN_enemy_y] = State_F32(enemy->position.y);
+            row[TH095_COLUMN_enemy_time] = (uint32_t)enemy->main.time.current;
+            row[TH095_COLUMN_enemy_sub] = (uint32_t)enemy->main.sub;
+        }
+        count++;
+    }
+    row[TH095_COLUMN_enemy_count] = count;
+}
+
 void Th095Retail_Sample(void *const context, uint32_t *const row)
 {
     memset(row, 0, TH095_COLUMN_COUNT * sizeof(*row));
@@ -46,6 +71,7 @@ void Th095Retail_Sample(void *const context, uint32_t *const row)
         row[TH095_COLUMN_finder_x] = State_F32(photo->finder.x);
         row[TH095_COLUMN_finder_y] = State_F32(photo->finder.y);
     }
+    M_SampleEnemies(row);
     const RETAIL_FLOAT3 *const camera = RETAIL_PLAYFIELD_CAMERA_AT;
     row[TH095_COLUMN_camera_x] = State_F32(camera->x);
     row[TH095_COLUMN_camera_y] = State_F32(camera->y);
