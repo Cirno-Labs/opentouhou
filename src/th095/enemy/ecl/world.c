@@ -31,6 +31,13 @@ ECL_STEP EnemyEcl_SetPhotoLimit(
     return ECL_STEP_NEXT;
 }
 
+ECL_STEP EnemyEcl_EndDeath(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *pc)
+{
+    Player_Fail();
+    return ECL_STEP_NEXT;
+}
+
 ECL_STEP EnemyEcl_SetScoreMultiplier(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *pc)
 {

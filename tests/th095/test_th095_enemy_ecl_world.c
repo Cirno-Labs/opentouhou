@@ -79,3 +79,16 @@ TEST(play_sound_queues_its_sound_effect)
     CHECK(EnemyEcl_RunEnemy(&m_Enemy) == ECL_RUN_DELETE);
     M_Stop();
 }
+
+TEST(end_death_fails_the_scene)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_END_DEATH, 0, 0);
+    ECL_BUILDER_INSTR(&b, sub, 1, ECL_OP_DELETE, 0, 0);
+    M_Start("end_death", &b);
+    CHECK(EnemyEcl_RunEnemy(&m_Enemy) == ECL_RUN_CONTINUE);
+    CHECK(g_Player->failed);
+    M_Stop();
+}
