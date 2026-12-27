@@ -6,6 +6,8 @@
 #include "th095/anm.h"
 #include "th095/buttons.h"
 #include "th095/game_time.h"
+#include "th095/photo/print.h"
+#include "th095/player.h"
 #include "th095/progress.h"
 #include "th095/result_menu.h"
 #include "th095/saves.h"
@@ -13,6 +15,7 @@
 #include "th095/session.h"
 
 #include "core/base/memory.h"
+#include "core/host/null.h"
 #include "stg/chain.h"
 
 #include <string.h>
@@ -23,6 +26,8 @@ static char *m_Directory;
 static const BUTTONS_SAMPLE m_None = {};
 static const BUTTONS_SAMPLE m_Up = { .up = true };
 static const BUTTONS_SAMPLE m_Ok = { .photo = true };
+static const BUTTONS_SAMPLE m_Right = { .right = true };
+static const BUTTONS_SAMPLE m_Pick = { .pick = true };
 
 static RESULT M_BeginHeld(const SCENE from)
 {
@@ -162,5 +167,44 @@ TEST(the_screen_saves_the_run_in_the_scene_record)
     CHECK(record->saved);
     CHECK((record->flags & SCORE_RECORD_CAPTURED) != 0);
     CHECK_EQ_INT(record->high_score, 12340);
+    M_Teardown();
+}
+
+// Files a photo of score in slot and lets its shutter close.
+static void M_TakePhoto(const int32_t slot, const int32_t score)
+{
+    const PHOTO_SCORE photo = { .score = score };
+    PhotoPrint_Show(slot, (VEC3) { 0.0f, 200.0f, 0.0f }, 80, 60, &photo);
+    M_Run(36, &m_None);
+}
+
+TEST(right_turns_the_prints_and_s_saves_the_one_shown)
+{
+    M_Setup("best_shot");
+    CHECK(Result_Ignore(NullHost_OpenFiles(nullptr, m_Directory)));
+    Saves_Load();
+    CHECK(Result_Log(PhotoPrint_Register(), LOG_LEVEL_ERROR));
+    PlayerCamera_SetPhotoLimit(3);
+    M_TakePhoto(0, 300);
+    M_TakePhoto(1, 700);
+    M_TakePhoto(2, 500);
+    Scene_Notify(SCENE_EVENT_SCENE_CLEARED);
+    M_Run(11, &m_None);
+    const SCORE_RECORD *const record = Progress_GetRecord(0, 0);
+    // The best print shows first.
+    M_Run(1, &m_Pick);
+    CHECK_EQ_INT(record->best_shot.score, 700);
+    M_Run(1, &m_Right);
+    M_Run(1, &m_Pick);
+    CHECK_EQ_INT(record->best_shot.score, 500);
+    CHECK(record->saved);
+    CHECK(record->best_shot_time != 0);
+    // Right wraps from the last print of the limit to the first.
+    M_Run(1, &m_Right);
+    M_Run(1, &m_Pick);
+    CHECK_EQ_INT(record->best_shot.score, 300);
+    PhotoPrint_Remove();
+    Saves_Free();
+    NullHost_CloseFiles();
     M_Teardown();
 }
