@@ -5,6 +5,7 @@
 #include "th095/game_time.h"
 #include "th095/progress.h"
 #include "th095/render.h"
+#include "th095/replay.h"
 #include "th095/replay_save.h"
 #include "th095/result_menu.h"
 #include "th095/session.h"
@@ -25,7 +26,10 @@
 // acts 8 frames after it is made, and the record file is saved: resume
 // gives the game back its speed, retry starts the scene again as a
 // restarted run, quit returns to the title and save replay opens the save
-// replay screens, which give the failed menu back on cancel.
+// replay screens, which give the failed menu back on cancel. Over a
+// replay, the pause menu offers resume, replay and end, and the failed
+// menu replay and end, with the cursor on end and no label: replay plays
+// the replay again and end returns to the title's replay browser.
 
 #define M_CALC_PRIORITY 5
 #define M_DRAW_PRIORITY 27
@@ -45,12 +49,20 @@ typedef enum {
 } M_FAILED_CHOICE;
 
 typedef enum {
+    M_PLAYBACK_REPLAY,
+    M_PLAYBACK_END,
+    M_PLAYBACK_COUNT,
+} M_PLAYBACK_CHOICE;
+
+typedef enum {
     M_OPENING,
     M_PAUSE_MENU,
     M_PAUSE_EXIT,
     M_FAILED_MENU,
     M_FAILED_EXIT,
     M_FAILED_SAVE, // the save replay screens show
+    M_PLAYBACK_MENU, // the failed menu over a replay
+    M_PLAYBACK_EXIT,
     M_CLOSED, // the choice has acted
 } M_STATE;
 
@@ -175,7 +187,9 @@ static void M_LoadLabels(void)
 static void M_OpenPause(void)
 {
     Sound_PlayEffect(SOUND_EFFECT_PAUSE);
-    ResultMenu_Open(RESULT_MENU_PAUSE, M_PAUSE_RESUME, M_PAUSE_COUNT);
+    const RESULT_MENU_KIND kind =
+        Replay_IsPlaying() ? RESULT_MENU_PAUSE_PLAYBACK : RESULT_MENU_PAUSE;
+    ResultMenu_Open(kind, M_PAUSE_RESUME, M_PAUSE_COUNT);
     m_Pause.state = M_PAUSE_MENU;
     ResultMenu_StartChoice(M_PAUSE_RESUME);
     ResultMenu_StartChoice(M_PAUSE_QUIT);
@@ -226,6 +240,26 @@ static void M_OpenFailed(void)
     m_Pause.date = (uint32_t)Host_GetDate();
 }
 
+static void M_OpenPlaybackFailed(void)
+{
+    ResultMenu_Open(
+        RESULT_MENU_FAILED_PLAYBACK, M_PLAYBACK_END, M_PLAYBACK_COUNT);
+    m_Pause.state = M_PLAYBACK_MENU;
+    ResultMenu_StartChoice(M_PLAYBACK_REPLAY);
+    ResultMenu_StartChoice(M_PLAYBACK_END);
+}
+
+// Leaves the scene for the title, or for its replay browser after a
+// replay.
+static void M_Quit(void)
+{
+    if (Replay_IsPlaying()) {
+        Scene_Notify(SCENE_EVENT_QUIT_REPLAY);
+    } else {
+        Scene_Notify(SCENE_EVENT_QUIT_SCENE);
+    }
+}
+
 static void M_UpdatePause(void)
 {
     if (ResultMenu_UpdateCursor()) {
@@ -273,7 +307,7 @@ static void M_ExitPause(void)
         break;
     default:
         GameTime_Resume();
-        Scene_Notify(SCENE_EVENT_QUIT_SCENE);
+        M_Quit();
         break;
     }
 }
@@ -327,11 +361,37 @@ static void M_UpdateFailedSave(void)
     M_StartFailedChoices();
 }
 
+static void M_UpdatePlayback(void)
+{
+    if (ResultMenu_UpdateCursor()) {
+        return;
+    }
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
+        m_Pause.state = M_PLAYBACK_EXIT;
+        ResultMenu_Choose(ResultMenu_GetChoice());
+        Sound_PlayEffect(SOUND_EFFECT_OK);
+    }
+}
+
+static void M_ExitPlayback(void)
+{
+    if (ResultMenu_GetFrames() < RESULT_MENU_EXIT_FRAMES) {
+        return;
+    }
+    GameTime_Resume();
+    m_Pause.state = M_CLOSED;
+    if (ResultMenu_GetChoice() == M_PLAYBACK_REPLAY) {
+        M_Restart();
+    } else {
+        M_Quit();
+    }
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Pause, 0, sizeof(m_Pause));
     m_Pause.failed = g_SceneStack->event == SCENE_EVENT_SCENE_FAILED;
-    if (m_Pause.failed) {
+    if (m_Pause.failed && !Replay_IsPlaying()) {
         M_LoadLabels();
     }
     return OK;
@@ -342,7 +402,9 @@ static CHAIN_STATUS M_Update(void)
     ResultMenu_MakeCopy();
     switch (m_Pause.state) {
     case M_OPENING:
-        if (m_Pause.failed) {
+        if (m_Pause.failed && Replay_IsPlaying()) {
+            M_OpenPlaybackFailed();
+        } else if (m_Pause.failed) {
             M_OpenFailed();
         } else {
             M_OpenPause();
@@ -362,6 +424,12 @@ static CHAIN_STATUS M_Update(void)
         break;
     case M_FAILED_SAVE:
         M_UpdateFailedSave();
+        break;
+    case M_PLAYBACK_MENU:
+        M_UpdatePlayback();
+        break;
+    case M_PLAYBACK_EXIT:
+        M_ExitPlayback();
         break;
     case M_CLOSED:
         break;
