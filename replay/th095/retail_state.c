@@ -30,6 +30,25 @@ static void M_SampleEnemies(uint32_t *const row)
     row[TH095_COLUMN_enemy_count] = count;
 }
 
+// Fills the bullet columns: the count of the bullets in play and the
+// first one's position.
+static void M_SampleBullets(uint32_t *const row)
+{
+    const RETAIL_BULLET_MANAGER *const manager = RETAIL_BULLET_MANAGER_PTR;
+    if (manager == nullptr) {
+        return;
+    }
+    row[TH095_COLUMN_bullet_count] = (uint32_t)manager->active_count;
+    for (int32_t i = 0; i < RETAIL_BULLET_COUNT; i++) {
+        const RETAIL_BULLET *const bullet = &manager->bullets[i];
+        if (bullet->state != 0) {
+            row[TH095_COLUMN_bullet_x] = State_F32(bullet->position.x);
+            row[TH095_COLUMN_bullet_y] = State_F32(bullet->position.y);
+            return;
+        }
+    }
+}
+
 void Th095Retail_Sample(void *const context, uint32_t *const row)
 {
     memset(row, 0, TH095_COLUMN_COUNT * sizeof(*row));
@@ -72,6 +91,7 @@ void Th095Retail_Sample(void *const context, uint32_t *const row)
         row[TH095_COLUMN_finder_y] = State_F32(photo->finder.y);
     }
     M_SampleEnemies(row);
+    M_SampleBullets(row);
     const RETAIL_FLOAT3 *const camera = RETAIL_PLAYFIELD_CAMERA_AT;
     row[TH095_COLUMN_camera_x] = State_F32(camera->x);
     row[TH095_COLUMN_camera_y] = State_F32(camera->y);

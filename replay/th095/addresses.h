@@ -241,3 +241,29 @@ typedef struct {
 static_assert(offsetof(RETAIL_ENEMY_MANAGER, enemies) == 0x4e00);
 #define RETAIL_ENEMY_MANAGER_PTR                                               \
     (*(const RETAIL_ENEMY_MANAGER *const *)0x004bddc0)
+
+// A bullet of the pool: its position and its state, 0 while it is free.
+typedef struct {
+    uint8_t pad_0000[0x2d0];
+    RETAIL_FLOAT3 position;
+    uint8_t pad_02dc[0x352 - 0x2dc];
+    uint16_t state;
+    uint8_t pad_0354[0x65c - 0x354];
+} RETAIL_BULLET;
+static_assert(offsetof(RETAIL_BULLET, position) == 0x2d0);
+static_assert(offsetof(RETAIL_BULLET, state) == 0x352);
+static_assert(sizeof(RETAIL_BULLET) == 0x65c);
+
+// g_PhotoBulletManager at 0x4bdd98: its pool and the count of the bullets
+// in play at its last calc.
+#define RETAIL_BULLET_COUNT 0x640
+typedef struct {
+    uint8_t pad_0000[0x4c];
+    RETAIL_BULLET bullets[RETAIL_BULLET_COUNT + 1];
+    uint8_t pad_27c5a8[0x27c5b4 - 0x27c5a8];
+    int32_t active_count;
+} RETAIL_BULLET_MANAGER;
+static_assert(offsetof(RETAIL_BULLET_MANAGER, bullets) == 0x4c);
+static_assert(offsetof(RETAIL_BULLET_MANAGER, active_count) == 0x27c5b4);
+#define RETAIL_BULLET_MANAGER_PTR                                              \
+    (*(const RETAIL_BULLET_MANAGER *const *)0x004bdd98)
