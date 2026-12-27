@@ -3,6 +3,7 @@
 #include "replay/harness/state.h"
 #include "th095/anm.h"
 #include "th095/ascii.h"
+#include "th095/bullet_pool.h"
 #include "th095/buttons.h"
 #include "th095/enemy/pool.h"
 #include "th095/game_time.h"
@@ -43,6 +44,23 @@ static void M_SampleEnemies(uint32_t *const row)
     row[TH095_COLUMN_enemy_count] = count;
 }
 
+// Fills the bullet columns: the count of the bullets in play and the
+// first one's position.
+static void M_SampleBullets(uint32_t *const row)
+{
+    row[TH095_COLUMN_bullet_count] = (uint32_t)g_BulletPool->count;
+    row[TH095_COLUMN_bullet_x] = 0;
+    row[TH095_COLUMN_bullet_y] = 0;
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        const BULLET *const bullet = &g_BulletPool->bullets[i];
+        if (bullet->state != BULLET_FREE) {
+            row[TH095_COLUMN_bullet_x] = State_F32(bullet->pos.x);
+            row[TH095_COLUMN_bullet_y] = State_F32(bullet->pos.y);
+            return;
+        }
+    }
+}
+
 void Th095Native_Sample(void *const context, uint32_t *const row)
 {
     row[TH095_COLUMN_buttons] = g_Buttons->word;
@@ -76,6 +94,7 @@ void Th095Native_Sample(void *const context, uint32_t *const row)
         row[TH095_COLUMN_finder_x] = State_F32(g_PlayerCamera->finder_pos.x);
         row[TH095_COLUMN_finder_y] = State_F32(g_PlayerCamera->finder_pos.y);
         M_SampleEnemies(row);
+        M_SampleBullets(row);
     }
     if (in_scene && g_Stage != nullptr) {
         row[TH095_COLUMN_camera_x] = State_F32(g_Stage->camera.position.x);
