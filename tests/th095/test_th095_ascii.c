@@ -89,6 +89,18 @@ TEST(strings_draw_a_glyph_per_character_after_the_frame_rate)
     M_Teardown();
 }
 
+TEST(the_calc_counts_nothing_while_a_photo_is_captured)
+{
+    M_Setup("capturing");
+    Anm_SetPhotoCapturing(true);
+    Chain_RunCalc();
+    CHECK_EQ_INT(g_AsciiText->update_count, 0);
+    Anm_SetPhotoCapturing(false);
+    Chain_RunCalc();
+    CHECK_EQ_INT(g_AsciiText->update_count, 1);
+    M_Teardown();
+}
+
 TEST(the_frame_rate_shows_only_once_set)
 {
     M_Setup("unset");

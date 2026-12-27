@@ -28,8 +28,12 @@ static const VEC3 m_FpsPos = { 288.0f, 0.0f, 0.0f };
 
 const ASCII_TEXT *const g_AsciiText = &m_Text;
 
+// Counts nothing while a photo is being captured.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
+    if (Anm_IsPhotoCapturing()) {
+        return CHAIN_CONTINUE;
+    }
     m_Text.string_count = 0;
     m_Text.late_string_count = 0;
     m_Text.update_count++;
