@@ -23,6 +23,7 @@ th095_test_libs = [
   core_gfx_lib, core_image_lib, stg_text_font_lib, test_fonts_lib,
   stg_wave_lib, core_audio_lib,
 ]
+th095_ecl_file = th095_data + ['th095_ecl_builder.c']
 th095_tests = {
     'th095/anm': {
       'sources': th095_data + ['th095_anm_builder.c'],
@@ -55,6 +56,16 @@ th095_tests = {
     'th095/data': {
       'sources': th095_data,
       'deps': [sdl3],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
+    # Each builds its ECL files; the vm one runs them on one enemy.
+    'th095/enemy/ecl/file': {
+      'sources': th095_ecl_file,
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
+    'th095/enemy/ecl/vm': {
+      'sources': th095_ecl_file,
+      'deps': [sdl3, test_deps],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th095/frame_timer': {},
