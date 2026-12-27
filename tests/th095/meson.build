@@ -64,6 +64,7 @@ th095_tests = {
     },
     'th095/menu': {'deps': [test_deps]},
     'th095/scenes/music_room': {'part': 'th095_music_room'},
+    'th095/progress': {'env': ['TEST_DIR']},
     'th095/render': {
       'sources': th095_data + [
         'th095_anm_builder.c',

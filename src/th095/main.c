@@ -4,6 +4,8 @@
 #include "th095/buttons.h"
 #include "th095/data.h"
 #include "th095/game.h"
+#include "th095/progress.h"
+#include "th095/saves.h"
 #include "th095/settings.h"
 #include "th095/sound.h"
 #include "th095/strings.h"
@@ -29,6 +31,7 @@ static RESULT M_Init(void)
     MUST(Data_Mount());
     MUST(Anm_InitText(nullptr));
     Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
+    Saves_Load();
     m_GameInitialized = true;
     MUST(Game_Init());
     START_STATE start = {
@@ -38,12 +41,14 @@ static RESULT M_Init(void)
     Hook_Call(GAME_EVENT_START, &start);
     Random_Seed(start.rng_seed);
     Settings_Set(&start.settings);
+    Progress_Load();
     return OK;
 }
 
 static bool M_Tick(const void *const input)
 {
     const bool running = Game_Tick(input);
+    Result_Log(Saves_Write(), LOG_LEVEL_WARNING);
     Sound_Update();
     return running;
 }
@@ -54,6 +59,8 @@ static void M_Shutdown(void)
         Game_Shutdown();
         m_GameInitialized = false;
     }
+    Result_Log(Saves_Write(), LOG_LEVEL_WARNING);
+    Saves_Free();
     Sound_Shutdown();
     Anm_ShutdownText();
     Strings_Free();
