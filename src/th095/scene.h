@@ -37,6 +37,7 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_RETRY_SCENE, // the session's scene starts again
     SCENE_EVENT_NEXT_SCENE, // the session's next scene starts
     SCENE_EVENT_QUIT_SCENE, // the scene gives way to the title
+    SCENE_EVENT_QUIT_REPLAY, // the replay's scene gives way to the title
     SCENE_EVENT_DONE, // the scene is finished
     SCENE_EVENT_SHUTDOWN, // the program ends
     SCENE_EVENT_RESET,

@@ -41,7 +41,8 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_SCENE_CLEARED, .push = SCENE_RESULT },
         { .on = SCENE_EVENT_RETRY_SCENE, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_NEXT_SCENE, .switch_to = SCENE_GAMEPLAY },
-        { .on = SCENE_EVENT_QUIT_SCENE, .switch_to = SCENE_TITLE }),
+        { .on = SCENE_EVENT_QUIT_SCENE, .switch_to = SCENE_TITLE },
+        { .on = SCENE_EVENT_QUIT_REPLAY, .switch_to = SCENE_TITLE }),
     [SCENE_PAUSE] =
         SCENE_EDGES_OF({ .on = SCENE_EVENT_RESUME_SCENE, .pop = true }),
 };
