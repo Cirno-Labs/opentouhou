@@ -20,6 +20,7 @@
 #include "stg/chain.h"
 #include "stg/sse.h"
 
+#include <float.h>
 #include <math.h>
 #include <string.h>
 
@@ -187,12 +188,35 @@ static bool M_Pressed(const uint16_t mask)
 }
 
 // Moves pos a share of the way to goal, as the tracking eases.
+// Rounds x to 24 significant bits at any exponent, as the x87 rounds at
+// 24-bit precision: below FLT_MIN it keeps the bits a float loses.
+static double M_Round24(const double x)
+{
+    int exponent;
+    const double mantissa = frexp(x, &exponent);
+    return ldexp(nearbyint(ldexp(mantissa, 24)), exponent - 24);
+}
+
+// Returns (goal - pos) * M_TRACKING_EASE + pos as the original rounds it,
+// which the cases show near FLT_MIN: from a normal pos, the product to 24
+// bits at any exponent and the sum once to a float; from a subnormal pos,
+// each step as a float.
+static float M_EaseAxis(const float pos, const float goal)
+{
+    if (fabsf(pos) < FLT_MIN) {
+        return (goal - pos) * M_TRACKING_EASE + pos;
+    }
+    const double diff = M_Round24((double)goal - pos);
+    const double product = M_Round24(diff * M_TRACKING_EASE);
+    return (float)(product + pos);
+}
+
 static VEC3 M_Ease(const VEC3 pos, const VEC3 goal)
 {
     return (VEC3) {
-        (goal.x - pos.x) * M_TRACKING_EASE + pos.x,
-        (goal.y - pos.y) * M_TRACKING_EASE + pos.y,
-        (goal.z - pos.z) * M_TRACKING_EASE + pos.z,
+        M_EaseAxis(pos.x, goal.x),
+        M_EaseAxis(pos.y, goal.y),
+        M_EaseAxis(pos.z, goal.z),
     };
 }
 
