@@ -217,7 +217,6 @@
   const LANGUAGE_KEY = 'opentouhou-language';
   const SYNC_MS = 2000;
   const DAY_MS = 24 * 60 * 60 * 1000;
-  const FETCH_JOBS = 6;
   // Matches the .fade transition.
   const FADE_MS = 350;
   const PARAMS = new URLSearchParams(location.search);
@@ -529,67 +528,86 @@
     return { needs };
   }
 
-  // Returns the lines "<sha256> <size> <path>" of a files.txt, as
-  // patches/format.h reads them.
-  function parseFiles(text) {
-    const files = [];
-    const paths = new Set();
-    text.split(/\r?\n/).forEach((line, i) => {
-      if (!line.trim() || line.trimStart().startsWith('#')) {
-        return;
+  // Returns the stamp of each archive <name>.zip that a listing of nginx's
+  // autoindex links to, by name: the date and size after the link, as
+  // patches/catalog.h reads them.
+  function parseListing(text) {
+    const archives = new Map();
+    for (const match of text.matchAll(/<a href="([^"]*)\.zip">[^<]*<\/a>([^\n]*)/g)) {
+      const name = decodeURIComponent(match[1]);
+      if (isSafeName(name)) {
+        archives.set(name, match[2].trim().split(/\s+/).join(' '));
       }
-      const match = /^([0-9a-fA-F]{64})[ \t]+([0-9]+)[ \t]+(.+?)\s*$/.exec(line);
-      if (!match || !match[3].split('/').every(isSafeName) || paths.has(match[3])) {
-        throw new Error('files.txt line ' + (i + 1) + ' is not valid');
+    }
+    if (!archives.size) {
+      throw new Error('the listing has no patches');
+    }
+    return archives;
+  }
+
+  // Returns the files of a zip archive by path, inflated: stored and
+  // deflated entries, as the server writes them. Folders are left out.
+  async function readZip(data) {
+    const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+    let end = data.length - 22;
+    while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) {
+      end--;
+    }
+    if (end < 0) {
+      throw new Error('not a zip archive');
+    }
+    const count = view.getUint16(end + 10, true);
+    let entry = view.getUint32(end + 16, true);
+    const decoder = new TextDecoder();
+    const files = new Map();
+    for (let i = 0; i < count; i++) {
+      if (view.getUint32(entry, true) !== 0x02014b50) {
+        throw new Error('the zip directory is damaged');
       }
-      paths.add(match[3]);
-      files.push({ sha256: match[1].toLowerCase(), size: Number(match[2]), path: match[3] });
-    });
+      const method = view.getUint16(entry + 10, true);
+      const packed = view.getUint32(entry + 20, true);
+      const nameLength = view.getUint16(entry + 28, true);
+      const skip = nameLength + view.getUint16(entry + 30, true) + view.getUint16(entry + 32, true);
+      const local = view.getUint32(entry + 42, true);
+      const path = decoder.decode(data.subarray(entry + 46, entry + 46 + nameLength));
+      entry += 46 + skip;
+      if (path.endsWith('/')) {
+        continue;
+      }
+      if (!path.split('/').every(isSafeName) || files.has(path)) {
+        throw new Error('the zip holds the bad path ' + path);
+      }
+      const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+      const body = data.subarray(start, start + packed);
+      if (method === 0) {
+        files.set(path, body);
+      } else if (method === 8) {
+        const stream = new Blob([body]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        files.set(path, new Uint8Array(await new Response(stream).arrayBuffer()));
+      } else {
+        throw new Error(path + ' is packed with method ' + method);
+      }
+    }
     return files;
   }
 
-  // Adds the patch name to list after each patch that it needs. Patches
-  // that need each other in a loop come once each.
-  async function addPatch(name, list, adding) {
-    if (adding.has(name) || list.some((patch) => patch.name === name)) {
-      return;
-    }
-    adding.add(name);
-    const url = ENGLISH.server + encodeURIComponent(name) + '/';
-    const manifest = await fetchText(url + 'patch.ini', parseManifest);
-    for (const need of parseManifest(manifest).needs) {
-      await addPatch(need, list, adding);
-    }
-    adding.delete(name);
-    list.push({ name, url, manifest });
-  }
-
-  async function sha256Hex(data) {
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
-    return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  }
-
-  // Returns a file of a patch from the cache, or else from the server when
-  // it has the size and SHA-256 of files.txt, and caches it under its URL
-  // and SHA-256.
-  async function fetchFile(patch, file) {
-    const url = patch.url + file.path.split('/').map(encodeURIComponent).join('/');
-    const key = 'file:' + url + '#' + file.sha256;
+  // Returns the archive of a patch from the cache when its stamp is the
+  // listing's, else from the server, and caches it under its URL and stamp.
+  async function fetchArchive(name, stamp) {
+    const url = ENGLISH.server + 'newest/' + encodeURIComponent(name) + '.zip';
+    const key = 'zip:' + url + '#' + stamp;
     const cached = await cacheGet(key);
     if (cached) {
       return { data: cached, fetched: 0 };
     }
-    const where = patch.name + '/' + file.path;
-    const response = await fetch(url + '?sha256=' + file.sha256);
+    const response = await fetch(url);
     if (!response.ok) {
-      throw new Error('Cannot download ' + where + ': ' + response.status);
+      throw new Error('Cannot download ' + name + '.zip: ' + response.status);
     }
-    const data = new Uint8Array(await response.arrayBuffer());
-    if (data.length !== file.size || (await sha256Hex(data)) !== file.sha256) {
-      throw new Error(where + ' does not match files.txt');
-    }
+    const total = Number(response.headers.get('Content-Length')) || 0;
+    const data = await readWithProgress(response.body, total, 'patch');
     await storeRequest('readwrite', (store) => {
-      store.delete(IDBKeyRange.bound('file:' + url + '#', 'file:' + url + '#￿'));
+      store.delete(IDBKeyRange.bound('zip:' + url + '#', 'zip:' + url + '#￿'));
       return store.put(data, key);
     }, 'patches').catch((error) => console.error('Cannot cache', key, error));
     return { data, fetched: data.length };
@@ -597,44 +615,44 @@
 
   // Returns the files of the English patch and the patches that it needs
   // that this game takes, as paths below the patches folder in the layout
-  // that othpatch installs, <name>/ with patch.ini and files.txt, with
-  // their data.
+  // that othpatch installs, <name>/ with patch.ini, with their data.
   async function fetchEnglish() {
     setStatus('check');
-    const list = [];
-    await addPatch(ENGLISH.patch, list, new Set());
+    const listing = parseListing(await fetchText(ENGLISH.server + 'newest/', parseListing));
     const files = [];
-    const jobs = [];
-    const encoder = new TextEncoder();
-    for (const patch of list) {
-      const text = await fetchText(patch.url + 'files.txt', parseFiles);
-      for (const file of parseFiles(text)) {
-        // Every game shares the files at the top; the others are a game's.
-        if (file.path === 'patch.ini' || file.path === 'files.txt'
-          || (file.path.includes('/') && !file.path.startsWith(GAME_ID + '/'))) {
-          continue;
-        }
-        jobs.push({ patch, file });
-      }
-      files.push({ path: patch.name + '/patch.ini', data: encoder.encode(patch.manifest) });
-      files.push({ path: patch.name + '/files.txt', data: encoder.encode(text) });
-    }
-    let next = 0;
-    let done = 0;
+    const names = [];
     let fetched = 0;
-    const worker = async () => {
-      while (next < jobs.length) {
-        const job = jobs[next++];
-        const file = await fetchFile(job.patch, job.file);
-        files.push({ path: job.patch.name + '/' + job.file.path, data: file.data });
-        fetched += file.fetched;
-        done++;
-        setStatus('patch', done, jobs.length);
+    const add = async (name, adding) => {
+      if (adding.has(name) || names.includes(name)) {
+        return;
+      }
+      if (!listing.has(name)) {
+        throw new Error('the server has no patch ' + name);
+      }
+      adding.add(name);
+      const archive = await fetchArchive(name, listing.get(name));
+      fetched += archive.fetched;
+      const entries = await readZip(archive.data);
+      const manifest = entries.get(name + '/patch.ini');
+      if (!manifest) {
+        throw new Error(name + '.zip has no ' + name + '/patch.ini');
+      }
+      for (const need of parseManifest(new TextDecoder().decode(manifest)).needs) {
+        await add(need, adding);
+      }
+      adding.delete(name);
+      names.push(name);
+      for (const [path, data] of entries) {
+        const parts = path.split('/');
+        // Every game shares the files at the top; the others are a game's.
+        if (parts[0] === name && (parts.length === 2 || parts[1] === GAME_ID)) {
+          files.push({ path, data });
+        }
       }
     };
-    await Promise.all(Array.from({ length: FETCH_JOBS }, worker));
-    console.log('English patch:', list.map((patch) => patch.name).join(', '), '-',
-      jobs.length, 'files,', fetched, 'bytes downloaded');
+    await add(ENGLISH.patch, new Set());
+    console.log('English patch:', names.join(', '), '-', files.length, 'files,',
+      fetched, 'bytes downloaded');
     return files;
   }
 
