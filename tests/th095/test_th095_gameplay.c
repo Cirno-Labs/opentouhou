@@ -13,6 +13,7 @@
 #include "th095/player.h"
 #include "th095/scenes/gameplay.h"
 #include "th095/session.h"
+#include "th095/sound.h"
 #include "th095/stage.h"
 
 #include "core/base/memory.h"
@@ -72,6 +73,20 @@ TEST(a_new_scene_starts_its_timer_again)
     CHECK_EQ_INT(g_Gameplay->timer.current, 0);
 }
 
+TEST(the_end_stops_the_music_unless_a_retry_restarts_the_run)
+{
+    GameTime_Resume();
+    CHECK(IS_OK(g_SceneGameplay.begin(SCENE_SELECT)));
+    Sound_Reset();
+    Session_SetRestarted(true);
+    g_SceneGameplay.end(SCENE_GAMEPLAY);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
+    Session_SetRestarted(false);
+    CHECK(IS_OK(g_SceneGameplay.begin(SCENE_SELECT)));
+    g_SceneGameplay.end(SCENE_TITLE);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_STOP);
+}
+
 TEST(the_end_leaves_no_stage)
 {
     GameTime_Resume();
@@ -102,6 +117,7 @@ TEST(the_stage_runs_after_a_calc_per_texture_of_its_anm_and_the_enemies)
     Anm_Init(&g_HeapAllocator);
     Session_Reset();
     Session_SetScene(0, 1);
+    Sound_Reset();
     CHECK(Result_Log(Gameplay_Load(), LOG_LEVEL_ERROR));
     const BUTTONS_SAMPLE photo = { .photo = true };
     Buttons_Latch(&photo);
@@ -111,9 +127,12 @@ TEST(the_stage_runs_after_a_calc_per_texture_of_its_anm_and_the_enemies)
     }
     CHECK(ChainProbe_GetDraw()->next == nullptr);
     CHECK_EQ_INT(g_PlayButtons->word, 0);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_KEEP);
     Chain_RunCalc();
     CHECK(ChainProbe_GetDraw()->next != nullptr);
     CHECK_EQ_INT(g_PlayButtons->word, BUTTONS_MASK_photo);
+    CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_PLAY);
+    CHECK_EQ_STR(g_SoundEvents->music_path, "bgm/th095_01.wav");
     // The run starts with the load, so the begin keeps what the scripts
     // set meanwhile.
     Session_SetScoreMultiplier(3.5f);
