@@ -291,6 +291,9 @@ ECL_RUN EnemyEcl_RunEnemy(ENEMY *const enemy)
         }
     }
     M_Select(enemy, -1);
+    EnemyEcl_UpdateMovement(enemy);
+    EnemyEcl_UpdateShots(enemy);
+    EnemyEcl_UpdateTurn(enemy);
     return ECL_RUN_CONTINUE;
 }
 

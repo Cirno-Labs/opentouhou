@@ -13,7 +13,9 @@
 
 // Lists the opcodes: the name, the number and the handler of each, which
 // ecl/vm.h declares as EnemyEcl_<handler>. An opcode outside the list does
-// nothing.
+// nothing. Opcodes 86 to 94 fire a pattern with the shot words of
+// ECL_SHOT; HOLD_FIRE keeps it for the interval instead. The SET_FLAG
+// opcodes store a flag that nothing reads.
 // clang-format off
 #define ECL_OPS(X)                                                 \
     X(DELETE,                        1,    Delete)                 \
@@ -69,13 +71,97 @@
     X(JUMP_GREATER_EQUAL_FLOAT,      51,   JumpIf)                 \
     X(CALL,                          52,   CallSub)                \
     X(RETURN,                        53,   Return)                 \
+    X(START_SCRIPT,                  54,   StartScript)            \
+    X(SET_TURNS_FROM,                55,   SetTurnsFrom)           \
+    X(SET_TURNS,                     56,   SetTurns)               \
+    X(START_ALT_SCRIPT,              58,   StartScript)            \
+    X(SET_ALT_TURNS_FROM,            59,   SetTurnsFrom)           \
+    X(SET_ALT_TURNS,                 60,   SetTurns)               \
+    X(START_EXTRA_SCRIPT,            62,   StartExtraScript)       \
+    X(SET_POS,                       63,   SetPos)                 \
+    X(MOVE_TO,                       64,   MoveTo)                 \
+    X(SET_MOTION,                    65,   SetMotion)              \
+    X(MOVE_ANGLE,                    66,   MoveAngle)              \
+    X(RANDOM_ANGLE_IN_BOUNDS,        67,   RandomAngleInBounds)    \
+    X(AIM_AT_PLAYER,                 68,   AimAtPlayer)            \
+    X(MOVE_AT_PLAYER,                69,   MoveAtPlayer)           \
+    X(SET_ANGULAR_VELOCITY,          70,   SetAngularVelocity)     \
+    X(SET_ACCELERATION,              71,   SetAcceleration)        \
+    X(MOVE_CIRCLE,                   72,   MoveCircle)             \
+    X(MOVE_CIRCLE_HERE,              73,   MoveCircleHere)         \
+    X(TIME_CIRCLE_MOVE,              74,   TimeCircleMove)         \
+    X(SET_BOUNDS,                    75,   SetBounds)              \
+    X(CLEAR_BOUNDS,                  76,   ClearBounds)            \
+    X(SET_HITBOX,                    77,   SetHitbox)              \
+    X(SET_EXTRA_HITBOX,              78,   SetExtraHitbox)         \
+    X(SET_FLAGS,                     79,   SetFlags)               \
+    X(ADD_FLAGS,                     80,   AddFlags)               \
+    X(REMOVE_FLAGS,                  81,   RemoveFlags)            \
+    X(SET_MIN_SHOT_DISTANCE,         82,   SetMinShotDistance)     \
+    X(FIRE_FAN_AT_PLAYER,            86,   Fire)                   \
+    X(FIRE_FAN,                      87,   Fire)                   \
+    X(FIRE_RING_AT_PLAYER,           88,   Fire)                   \
+    X(FIRE_RING,                     89,   Fire)                   \
+    X(FIRE_RING_OFFSET_AT_PLAYER,    90,   Fire)                   \
+    X(FIRE_RING_OFFSET,              91,   Fire)                   \
+    X(FIRE_RANDOM_ANGLE,             92,   Fire)                   \
+    X(FIRE_RING_RANDOM_SPEED,        93,   Fire)                   \
+    X(FIRE_RANDOM,                   94,   Fire)                   \
+    X(SET_INTERVAL,                  95,   SetInterval)            \
+    X(SET_INTERVAL_RANDOM,           96,   SetInterval)            \
+    X(HOLD_FIRE,                     97,   HoldFire)               \
+    X(RELEASE_FIRE,                  98,   ReleaseFire)            \
+    X(FIRE_AGAIN,                    99,   ShotStub)               \
+    X(SET_SHOT_OFFSET,               100,  SetShotOffset)          \
+    X(SET_SHOT_COMMAND,              101,  ShotStub)               \
+    X(CLEAR_BULLETS,                 102,  ShotStub)               \
+    X(SET_SHOT_SOUND,                103,  ShotStub)               \
+    X(START_SPELL_CARD,              104,  ShotStub)               \
+    X(END_SPELL_CARD,                105,  ShotStub)               \
+    X(PLAY_SOUND,                    106,  PlaySound)              \
     X(CALL_SLOT,                     107,  CallSlot)               \
+    X(SET_SLOT,                      108,  SetSlot)                \
+    X(SET_CAPTURE_SUB,               112,  SetCaptureSub)          \
+    X(SET_LIFE,                      113,  SetLife)                \
+    X(SET_TIME_LIMIT,                114,  SetTimeLimit)           \
+    X(CALL_AT_PHOTO,                 115,  CallAtPhoto)            \
+    X(RESET_TIMER,                   116,  ResetTimer)             \
     X(START_THREAD,                  117,  StartThread)            \
     X(CALL_FUNC,                     118,  CallFunc)               \
     X(SET_FRAME_FUNC,                119,  SetFrameFunc)           \
+    X(SET_FLAG_23,                   120,  Nop)                    \
     X(ADD_TIME,                      121,  AddTime)                \
+    X(INTERRUPT_SPRITE,              124,  InterruptSprite)        \
     X(SET_NO_CALL_STACK,             126,  SetNoCallStack)         \
-    X(POLAR,                         136,  Polar)
+    X(RESET_CAPTURE_TIMER,           128,  ResetTimer)             \
+    X(SET_DRAW_LIST_2,               130,  SetDrawList)            \
+    X(SET_TRAIL,                     131,  ShotStub)               \
+    X(SET_DRAW_LIST,                 132,  SetDrawList)            \
+    X(SET_FLAG_TIMER,                133,  Nop)                    \
+    X(SET_SPRITE_ROTATION,           135,  SetSpriteRotation)      \
+    X(POLAR,                         136,  Polar)                  \
+    X(RANDOM_SIDE_ANGLE,             137,  RandomSideAngle)        \
+    X(SET_FLAG_28,                   138,  Nop)                    \
+    X(SET_PHASE_LIFE,                139,  SetPhaseLife)           \
+    X(SET_FLAG_SECONDARY_5,          140,  Nop)                    \
+    X(SET_PHOTO_LIMIT,               141,  SetPhotoLimit)          \
+    X(END_DEATH,                     142,  ShotStub)               \
+    X(SET_PHOTO_MARKER,              143,  SetPhotoMarker)         \
+    X(PHOTO_PULSE,                   144,  PhotoPulse)             \
+    X(LASER,                         145,  ShotStub)               \
+    X(LASER_AT_PLAYER,               146,  ShotStub)               \
+    X(ROTATING_LASER,                147,  ShotStub)               \
+    X(ROTATING_LASER_AT_PLAYER,      148,  ShotStub)               \
+    X(SET_SCORE_MULTIPLIER,          149,  ShotStub)               \
+    X(SPAWN_EFFECT,                  150,  SpawnEffect)            \
+    X(SPAWN_HELD_EFFECT,             151,  SpawnEffect)            \
+    X(INTERRUPT_EFFECT,              152,  InterruptEffect)        \
+    X(GROWING_LASER,                 153,  ShotStub)               \
+    X(GROWING_LASER_AT_PLAYER,       154,  ShotStub)               \
+    X(MOVING_LASER,                  155,  ShotStub)               \
+    X(MOVING_LASER_AT_PLAYER,        156,  ShotStub)               \
+    X(MOVING_LASER_FAST,             157,  ShotStub)               \
+    X(SET_EFFECT_FROZEN,             158,  SetEffectFrozen)
 // clang-format on
 
 // Selects what an instruction does.

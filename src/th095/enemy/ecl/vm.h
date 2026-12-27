@@ -7,7 +7,8 @@
 #include <stdint.h>
 
 // Runs an enemy's script: its main context, then its threads, each with
-// its own call stack; then its curves.
+// its own call stack; then its curves, its movement, its timed shots and
+// its sprite's turns.
 
 // The I and F variables of a context, and its extra ones (ecl/vars.h).
 #define ECL_LOCAL_VAR_COUNT 8
@@ -148,8 +149,8 @@ void EnemyEcl_StartSub(ECL_STATE *state, int16_t sub);
 // Frees the threads of script.
 void EnemyEcl_FreeThreads(ECL_SCRIPT *script);
 
-// Runs a frame of the scripts of enemy, its threads included. Returns
-// ECL_RUN_DELETE once the script ends.
+// Runs a frame of the scripts of enemy, its threads included, then its
+// movement and its sprite. Returns ECL_RUN_DELETE once the script ends.
 ECL_RUN EnemyEcl_RunEnemy(ENEMY *enemy);
 
 // Declares the handler of each opcode of ECL_OPS (ecl/file.h).
@@ -157,3 +158,21 @@ ECL_RUN EnemyEcl_RunEnemy(ENEMY *enemy);
     ECL_STEP EnemyEcl_##handler(ENEMY *enemy, ECL_INSTR *instr, int32_t *pc);
 ECL_OPS(ECL_HANDLER_DECLARE)
 #undef ECL_HANDLER_DECLARE
+
+// Clamps the position of enemy into its bounds while bounded is set
+// (ecl/move.c).
+void EnemyEcl_ClampPos(ENEMY *enemy);
+
+// Moves enemy by its velocity, mirrored in x when it is mirrored, and
+// keeps the movement in pos_delta (ecl/move.c).
+void EnemyEcl_ApplyVelocity(ENEMY *enemy);
+
+// Sets the velocity of enemy for the frame from its move (ecl/move.c).
+void EnemyEcl_UpdateMovement(ENEMY *enemy);
+
+// Turns the sprite of enemy to its scripts for moving left, right or not
+// at all (ecl/anm.c).
+void EnemyEcl_UpdateTurn(ENEMY *enemy);
+
+// Fires the held pattern of enemy each interval (ecl/shots.c).
+void EnemyEcl_UpdateShots(ENEMY *enemy);
