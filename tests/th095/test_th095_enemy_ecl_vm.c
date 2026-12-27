@@ -9,6 +9,7 @@
 #include "th095/game_time.h"
 
 #include "core/base/memory.h"
+#include "core/math/common.h"
 
 #include <string.h>
 
@@ -69,6 +70,36 @@ TEST(the_variable_opcodes_set_and_combine_ints_and_floats)
     CHECK_EQ_INT(M_Vars()->ints[0], 6);
     CHECK_EQ_INT(M_Vars()->ints[1], 24);
     CHECK(M_Vars()->floats[0] == 1.25f);
+    CHECK(EnemyEcl_RunEnemy(&m_Enemy) == ECL_RUN_DELETE);
+    M_Stop();
+}
+
+TEST(normalize_angle_wraps_up_to_34_turns)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    const uint32_t f0 = EclBuilder_Float((float)ECL_VAR_FLOAT_0);
+    const uint32_t f1 = EclBuilder_Float((float)ECL_VAR_FLOAT_0 + 1);
+    ECL_BUILDER_INSTR(
+        &b, sub, 0, ECL_OP_SET_FLOAT, 1, f0, EclBuilder_Float(200.0f));
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_NORMALIZE_ANGLE, 1, f0);
+    ECL_BUILDER_INSTR(
+        &b, sub, 0, ECL_OP_SET_FLOAT, 1, f1, EclBuilder_Float(300.0f));
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_NORMALIZE_ANGLE, 1, f1);
+    ECL_BUILDER_INSTR(&b, sub, 1, ECL_OP_DELETE, 0, 0);
+    M_Start("normalize_angle", &b);
+    CHECK(EnemyEcl_RunEnemy(&m_Enemy) == ECL_RUN_CONTINUE);
+    float wrapped = 200.0f;
+    while (wrapped > MATH_PI) {
+        wrapped -= MATH_TWO_PI;
+    }
+    CHECK(M_Vars()->floats[0] == wrapped);
+    float stopped = 300.0f;
+    for (int32_t i = 0; i < 34; i++) {
+        stopped -= MATH_TWO_PI;
+    }
+    CHECK(M_Vars()->floats[1] == stopped);
     CHECK(EnemyEcl_RunEnemy(&m_Enemy) == ECL_RUN_DELETE);
     M_Stop();
 }

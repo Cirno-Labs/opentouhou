@@ -139,7 +139,7 @@ void EnemyEcl_UpdateMovement(ENEMY *const enemy)
     switch (enemy->flags.move) {
     case ENEMY_MOVE_ORBIT: {
         const float speed = M_Speed();
-        enemy->orbit_angle = Angle_AddNormalize(
+        enemy->orbit_angle = Angle_AddNormalizeWide(
             enemy->orbit_angle, speed * enemy->orbit_angular_velocity);
         enemy->orbit_radius += speed * enemy->radial_velocity;
         const VEC3 arm = M_Polar(enemy->orbit_angle, enemy->orbit_radius);
@@ -151,8 +151,8 @@ void EnemyEcl_UpdateMovement(ENEMY *const enemy)
     }
     case ENEMY_MOVE_POLAR: {
         const float speed = M_Speed();
-        enemy->angle =
-            Angle_AddNormalize(enemy->angle, speed * enemy->angular_velocity);
+        enemy->angle = Angle_AddNormalizeWide(
+            enemy->angle, speed * enemy->angular_velocity);
         enemy->speed += speed * enemy->acceleration;
         enemy->velocity = M_Polar(enemy->angle, enemy->speed);
         M_CountDown(enemy);
@@ -225,7 +225,7 @@ ECL_STEP EnemyEcl_SetMotion(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *pc)
 {
     const float angle =
-        Angle_AddNormalize(EnemyEcl_GetFloatArg(enemy, instr, 0), 0.0f);
+        Angle_AddNormalizeWide(EnemyEcl_GetFloatArg(enemy, instr, 0), 0.0f);
     M_StartPolar(enemy, angle, EnemyEcl_GetFloatArg(enemy, instr, 1));
     return ECL_STEP_NEXT;
 }
@@ -234,7 +234,7 @@ ECL_STEP EnemyEcl_MoveAngle(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *pc)
 {
     const float angle =
-        Angle_AddNormalize(EnemyEcl_GetFloatArg(enemy, instr, 2), 0.0f);
+        Angle_AddNormalizeWide(EnemyEcl_GetFloatArg(enemy, instr, 2), 0.0f);
     if (EnemyEcl_GetIntArg(enemy, instr, 0) > 0) {
         M_StartPolarMove(enemy, instr, angle, 3);
     } else {
@@ -249,13 +249,13 @@ ECL_STEP EnemyEcl_MoveAtPlayer(
     const int32_t duration = EnemyEcl_GetIntArg(enemy, instr, 0);
     if (duration > 0) {
         const float angle =
-            Angle_AddNormalize(EnemyEcl_GetFloatArg(enemy, instr, 2), 0.0f);
+            Angle_AddNormalizeWide(EnemyEcl_GetFloatArg(enemy, instr, 2), 0.0f);
         M_StartPolarMove(enemy, instr, angle, 3);
         return ECL_STEP_NEXT;
     }
     const float aim = Player_AngleFrom(enemy->pos);
     const float angle =
-        Angle_AddNormalize(EnemyEcl_GetFloatArg(enemy, instr, 2), aim);
+        Angle_AddNormalizeWide(EnemyEcl_GetFloatArg(enemy, instr, 2), aim);
     M_StartPolar(enemy, angle, EnemyEcl_GetFloatArg(enemy, instr, 3));
     FrameTimer_Set(&enemy->move_timer, duration);
     enemy->move_duration = duration;
@@ -267,7 +267,7 @@ ECL_STEP EnemyEcl_AimAtPlayer(
 {
     const float aim = Player_AngleFrom(enemy->pos);
     enemy->angle =
-        Angle_AddNormalize(EnemyEcl_GetFloatArg(enemy, instr, 0), aim);
+        Angle_AddNormalizeWide(EnemyEcl_GetFloatArg(enemy, instr, 0), aim);
     enemy->speed = EnemyEcl_GetFloatArg(enemy, instr, 1);
     return ECL_STEP_NEXT;
 }
@@ -279,7 +279,7 @@ static float M_AngleInBounds(const ENEMY *const enemy)
     const VEC3 pos = enemy->pos;
     float angle;
     if (g_Player->pos.x < pos.x) {
-        angle = Angle_AddNormalize(
+        angle = Angle_AddNormalizeWide(
             Random_F32InRange(MATH_HALF_PI) + MATH_PI_RATIO(3, 4), 0.0f);
     } else {
         angle = Random_F32InRange(MATH_HALF_PI) - MATH_QUARTER_PI;
@@ -395,7 +395,7 @@ ECL_STEP EnemyEcl_RandomSideAngle(
         (g_Player->pos.x < x && x > M_SIDE_LEFT_X) || x > M_SIDE_RIGHT_X;
     float angle;
     if (left) {
-        angle = Angle_AddNormalize(
+        angle = Angle_AddNormalizeWide(
             Random_F32() * MATH_HALF_PI + MATH_PI_RATIO(3, 4), 0.0f);
     } else {
         angle = Random_F32() * MATH_HALF_PI - MATH_QUARTER_PI;
