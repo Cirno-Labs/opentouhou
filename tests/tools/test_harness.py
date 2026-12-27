@@ -1,7 +1,6 @@
 """Tests of tools/harness without a game."""
 
 import contextlib
-import hashlib
 import importlib.machinery
 import importlib.util
 import io
@@ -27,6 +26,12 @@ def load(name: str) -> ModuleType:
 
 
 harness = load("harness")
+
+# Loading the harness put tools/ on sys.path.
+from shared.patches import parse_listing, patch_ini  # noqa: E402
+
+# The pinned copy that the cases of the fetch-pinned tests name.
+PIN = "20260711-a3f9c1"
 
 
 def write_capture(
@@ -310,127 +315,117 @@ class HarnessTest(unittest.TestCase):
         self.assertFalse((copied / "base_tsa").is_symlink())
         self.assertFalse((copied / "base_tsa/extra.js").exists())
 
-    def store_patch(
-        self, patch_id: str, ini: str, versions: list[tuple[str, dict[str, bytes]]]
-    ) -> list[str]:
-        """Publishes versions of a patch, (label, files) each, into the
-        store folder self.dir/store, as the receiver keeps it; returns the
-        sha256 of each version's files.txt."""
-        store = self.dir / "store"
-        folder = store / patch_id
-        (folder / "v").mkdir(parents=True, exist_ok=True)
-        (folder / "patch.ini").write_text(ini)
-        lines = ["# game n date game-sha256 files.txt-sha256 +a ~c -r source"]
-        shas = []
-        for n, (label, files) in enumerate(versions, 1):
-            listing = ""
-            for path, data in sorted(files.items()):
-                sha = hashlib.sha256(data).hexdigest()
-                obj = store / "objects" / sha[:2] / sha
-                obj.parent.mkdir(parents=True, exist_ok=True)
-                obj.write_bytes(data)
-                listing += f"{sha} {len(data)} {path}\n"
-            files_sha = hashlib.sha256(listing.encode()).hexdigest()
-            (folder / "v" / f"{files_sha}.txt").write_text(listing)
-            (folder / "files.txt").write_text(listing)
-            date = f"2026-12-{20 + int(label[-1])}"
-            lines.append(f"th06 {n} {date} {files_sha} {files_sha} +0 ~0 -0 {label}")
-            shas.append(files_sha)
-        (folder / "versions.txt").write_text("\n".join(lines) + "\n")
-        return shas
+    def write_zip(self, name: str, files: dict[str, str], pin: str = PIN) -> None:
+        """Writes the pinned copy's <name>.zip, which holds name/ with
+        files."""
+        pinned = self.dir / "server" / pin
+        pinned.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(pinned / f"{name}.zip", "w") as archive:
+            for path, text in files.items():
+                archive.writestr(f"{name}/{path}", text)
 
-    def write_store(self) -> dict[str, list[str]]:
-        """Writes a store with en, which needs latin, de, and thcrap's
-        lang_en and base_tsa; returns their manifests by id."""
-        (self.dir / "store").mkdir()
-        (self.dir / "store/patches.ini").write_text(
-            "[de]\ntitle = Deutsch\n[en]\n[latin]\n"
+    def write_thcrap(self, ref: str, dependencies: list[str], files_js: str) -> None:
+        """Writes the pinned copy's thcrap patch ref, a <repo>/<patch>."""
+        patch = self.dir / "server" / PIN / "thcrap" / ref
+        (patch / "th06").mkdir(parents=True, exist_ok=True)
+        (patch / "patch.js").write_text(json.dumps({"dependencies": dependencies}))
+        (patch / "files.js").write_text(files_js)
+        (patch / "th06/msg1.jdiff").write_text("{}")
+
+    def write_server(self) -> None:
+        """Writes a cases folder that names the pinned copy PIN, and a
+        server folder whose PIN holds en, which needs latin, de, and the
+        thcrap patches of their languages."""
+        (self.dir / "cases").mkdir(exist_ok=True)
+        (self.dir / "cases/patches-pin.txt").write_text(f"{PIN}\n")
+        en_ini = "title = English\nlanguage = en\nneeds = latin\n"
+        self.write_zip("en", {"patch.ini": en_ini, "th06/msg.toml": "one"})
+        self.write_zip("latin", {"patch.ini": "title = Latin\n"})
+        self.write_zip("de", {"patch.ini": "title = Deutsch\nlanguage = de\n"})
+        self.write_thcrap("thpatch/lang_en", ["base_tsa"], "{}")
+        self.write_thcrap("thpatch/lang_de", ["nmlgc/base_tsa"], "{}")
+        self.write_thcrap("nmlgc/base_tsa", [], "{}")
+
+    def fetch_argv(self, *args: str) -> list[str]:
+        """Returns the arguments of fetch-pinned into self.dir/pinned, from
+        the cases and server folders of write_server, then args."""
+        argv = ["fetch-pinned", str(self.dir / "pinned")]
+        argv += ["--server", str(self.dir / "server")]
+        return argv + ["--cases", str(self.dir / "cases"), *args]
+
+    def fetch(self, *args: str) -> str:
+        """Runs fetch-pinned with args; returns its log."""
+        with contextlib.redirect_stderr(io.StringIO()) as log:
+            self.assertEqual(harness.main(self.fetch_argv(*args)), 0)
+        return log.getvalue()
+
+    def fetch_error(self, *args: str) -> str:
+        """Runs fetch-pinned with args, which fails; returns its message."""
+        with self.assertRaises(SystemExit) as raised:
+            harness.main(self.fetch_argv(*args))
+        return str(raised.exception)
+
+    def test_a_listing_gives_the_stamp_after_each_link(self) -> None:
+        html = (
+            '<html><body><pre><a href="../">../</a>\n'
+            '<a href="de.zip">de.zip</a>     27-Dec-2026 10:00    1234\n'
+            '<a href="thcrap/">thcrap/</a>   27-Dec-2026 09:00    -\n'
+            '<a href="a%20b.zip">a b.zip</a>\n'
         )
-        lang_en = json.dumps({"dependencies": ["nmlgc/base_tsa"]}).encode()
-        en_ini = "title = English\nlanguage = en\nneeds = latin\ngames = th06\n"
-        return {
-            "en": self.store_patch(
-                "en",
-                en_ini,
-                [
-                    ("thpatch-1", {"th06/msg.toml": b"one"}),
-                    ("thpatch-2", {"th06/msg.toml": b"two"}),
-                ],
-            ),
-            "latin": self.store_patch(
-                "latin",
-                "title = Latin\ngames = th06\n",
-                [
-                    ("thpatch-1", {"fonts/a.ttf": b"font"}),
-                    ("manual-3", {"fonts/a.ttf": b"fixed"}),
-                ],
-            ),
-            "de": self.store_patch(
-                "de", "title = Deutsch\ngames = th06\n", [("thpatch-2", {"a": b"de"})]
-            ),
-            "thcrap.thpatch.lang_en": self.store_patch(
-                "thcrap.thpatch.lang_en",
-                "title = lang_en\ngames = th06\nlisted = no\n",
-                [("thpatch-1", {"patch.js": lang_en, "th06/msg1.jdiff": b"{}"})],
-            ),
-            "thcrap.nmlgc.base_tsa": self.store_patch(
-                "thcrap.nmlgc.base_tsa",
-                "title = base_tsa\ngames = th06\nlisted = no\n",
-                [("thpatch-1", {"patch.js": b"{}", "th06.js": b"{}"})],
-            ),
-        }
-
-    def write_cases(self, mods: str) -> Path:
-        """Writes a cases folder with its own patches/, holding fix, and a
-        case with mods; returns the case."""
-        self.write_patch("fix", [], root="cases/patches")
-        case = self.dir / "cases/th06/c.othtc"
-        case.parent.mkdir(parents=True)
-        with zipfile.ZipFile(case, "w") as archive:
-            archive.writestr(
-                "case.ini", f"[case]\ngame = th06\n[backend]\npatches = {mods}\n"
-            )
-        return case
-
-    def pin_cases(self, *version: str) -> harness.Pin:
-        argv = ["thpatch-mirror", str(self.dir / "cases")]
-        argv += ["--store", str(self.dir / "store"), *version]
-        with contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(harness.main(argv), 0)
-        return harness.read_pin(self.dir / "cases" / harness.MIRROR_FILE)
-
-    def test_a_pin_reads_back(self) -> None:
-        pin = harness.Pin("thpatch-1", {"latin": "b" * 64, "en": "a" * 64})
-        path = self.dir / harness.MIRROR_FILE
-        path.write_text(harness.format_pin(pin))
-        self.assertEqual(harness.read_pin(path), pin)
-        self.assertIn("version thpatch-1\nen aaaa", path.read_text())
-        path.write_text("en " + "a" * 64 + "\n")
-        with self.assertRaises(ValueError):
-            harness.read_pin(path)
-
-    def test_the_pin_names_the_store_patches_that_the_cases_load(self) -> None:
-        shas = self.write_store()
-        self.write_cases("fix,en")
-        pin = self.pin_cases()
-        self.assertEqual(pin.version, "thpatch-2")
         self.assertEqual(
-            pin.manifests,
+            parse_listing(html),
             {
-                "en": shas["en"][1],
-                "latin": shas["latin"][1],
-                "thcrap.nmlgc.base_tsa": shas["thcrap.nmlgc.base_tsa"][0],
-                "thcrap.thpatch.lang_en": shas["thcrap.thpatch.lang_en"][0],
+                "de.zip": "27-Dec-2026 10:00 1234",
+                "thcrap/": "27-Dec-2026 09:00 -",
+                "a b.zip": "",
             },
         )
-        pin = self.pin_cases("--version", "thpatch-1")
-        self.assertEqual(pin.version, "thpatch-1")
-        self.assertEqual(pin.manifests["en"], shas["en"][0])
-        self.assertEqual(pin.manifests["latin"], shas["latin"][0])
-        # latin has no version of thpatch-2: it keeps its last from before.
-        pin = self.pin_cases("--version", "thpatch-2")
-        self.assertEqual(pin.manifests["en"], shas["en"][1])
-        self.assertEqual(pin.manifests["latin"], shas["latin"][0])
+
+    def test_fetch_pinned_installs_a_language_once(self) -> None:
+        self.write_server()
+        log = self.fetch("en")
+        into = self.dir / "pinned"
+        self.assertIn("en: downloaded", log)
+        self.assertIn("latin: downloaded", log)
+        self.assertIn("8 files fetched", log)
+        self.assertEqual((into / "en/th06/msg.toml").read_text(), "one")
+        self.assertTrue((into / "latin/patch.ini").is_file())
+        self.assertFalse((into / "de").exists())
+        repos = into / "thcrap/repos"
+        self.assertTrue((repos / "thpatch/lang_en/th06/msg1.jdiff").is_file())
+        self.assertTrue((repos / "nmlgc/base_tsa/patch.js").is_file())
+        self.assertFalse((repos / "thpatch/lang_de").exists())
+        self.assertIn(", 0 files fetched", self.fetch("en"))
+        self.write_zip("en", {"patch.ini": "title = English\nlanguage = en\n"})
+        self.write_thcrap("nmlgc/base_tsa", [], "{} ")
+        log = self.fetch("en")
+        self.assertIn("en: downloaded", log)
+        self.assertNotIn("latin", log)
+        self.assertIn("thcrap nmlgc/base_tsa: 3 files", log)
+        self.assertNotIn("lang_en", log)
+        self.assertFalse((into / "en/th06").exists())
+
+    def test_fetch_pinned_installs_every_patch_by_default(self) -> None:
+        self.write_server()
+        self.fetch()
+        into = self.dir / "pinned"
+        self.assertEqual(harness.installed_patches([into]), ["de", "en", "latin"])
+        self.assertTrue((into / "thcrap/repos/thpatch/lang_de/patch.js").is_file())
+        self.assertIn("no fr", self.fetch_error("fr"))
+
+    def test_fetch_pinned_installs_the_pin_that_the_cases_name(self) -> None:
+        self.write_server()
+        other = "20261201-0b1c2d"
+        self.write_zip("en", {"patch.ini": "title = Other\n"}, other)
+        self.assertIn(f"patches {PIN} in", self.fetch("latin"))
+        self.assertIn(f"patches {other} in", self.fetch("--pin", other, "en"))
+        into = self.dir / "pinned"
+        self.assertEqual(patch_ini(into / "en")["title"], "Other")
+        (self.dir / "cases/patches-pin.txt").write_text("20270101-ffffff\n")
+        self.assertIn("the pin moved", self.fetch_error())
+        self.assertIn("is not a pinned copy", self.fetch_error("--pin", "pinned"))
+        (self.dir / "cases/patches-pin.txt").unlink()
+        self.assertIn("patches-pin.txt is missing", self.fetch_error())
 
     def test_a_bare_thcrap_dependency_may_sit_in_another_repo(self) -> None:
         patches = {
@@ -457,57 +452,6 @@ class HarnessTest(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             harness.thcrap_stack("thpatch/lang_en", read)
 
-    def test_fetch_pinned_installs_the_pinned_versions_once(self) -> None:
-        self.write_store()
-        case = self.write_cases("fix,en")
-        pin = self.pin_cases("--version", "thpatch-1")
-        into = self.dir / "pinned"
-        argv = ["fetch-pinned", str(self.dir / "cases"), "--into", str(into)]
-        argv += ["--store", str(self.dir / "store")]
-        with contextlib.redirect_stderr(io.StringIO()) as log:
-            self.assertEqual(harness.main(argv), 0)
-        self.assertIn("4 files fetched", log.getvalue())
-        self.assertEqual((into / "en/th06/msg.toml").read_bytes(), b"one")
-        self.assertIn("language = en", (into / "en/patch.ini").read_text())
-        lang_en = into / "thcrap/repos/thpatch/lang_en"
-        self.assertTrue((lang_en / "th06/msg1.jdiff").is_file())
-        self.assertFalse((lang_en / "patch.ini").exists())
-        for patch_id in ("en", "latin"):
-            files_txt = (into / patch_id / "files.txt").read_bytes()
-            sha = hashlib.sha256(files_txt).hexdigest()
-            self.assertEqual(sha, pin.manifests[patch_id])
-        with contextlib.redirect_stderr(io.StringIO()) as log:
-            self.assertEqual(harness.main(argv), 0)
-        self.assertIn(", 0 files fetched", log.getvalue())
-        roots = os.pathsep.join([str(into), str(self.dir / "cases/patches")])
-        check = ["check-patches", str(case), "--patches", roots]
-        check += ["--thcrap", str(into / "thcrap")]
-        self.assertEqual(harness.main(check), 0)
-        (lang_en / "files.txt").write_text("")
-        with self.assertRaises(SystemExit) as raised:
-            harness.main(check)
-        self.assertIn("thpatch-1", str(raised.exception))
-        self.assertIn("lang_en is another version", str(raised.exception))
-        self.assertEqual(harness.main(check[:4]), 0)
-
-    def test_the_pin_sits_beside_the_cases_patches_folder(self) -> None:
-        case = self.write_cases("en")
-        self.write_patch("en", [], root="pinned")
-        mirror = self.dir / "cases" / harness.MIRROR_FILE
-        self.assertEqual(harness.find_mirror(case), mirror)
-        self.assertIsNone(harness.find_mirror(self.dir / "c.othtc"))
-        roots = [str(self.dir / "cases/patches"), str(self.dir / "pinned")]
-        argv = ["check-patches", str(case), "--patches", os.pathsep.join(roots)]
-        with self.assertRaises(SystemExit) as raised:
-            harness.main(argv)
-        self.assertIn("is missing", str(raised.exception))
-        outside = self.dir / "c.othtc"
-        case.rename(outside)
-        argv[1] = str(outside)
-        with contextlib.redirect_stderr(io.StringIO()) as log:
-            self.assertEqual(harness.main(argv), 0)
-        self.assertIn("not checked", log.getvalue())
-
     def test_a_retail_replay_with_mods_gets_a_thcrap_configuration(self) -> None:
         self.write_patch("en", ["latin"])
         with (self.dir / "patches/en/patch.ini").open("a") as ini:
@@ -523,8 +467,6 @@ class HarnessTest(unittest.TestCase):
             (repos / ref).mkdir(parents=True)
             patch_js = json.dumps({"dependencies": dependencies})
             (repos / ref / "patch.js").write_text(patch_js)
-        # The case sits beside patches/, as among the cases, with no pins.
-        (self.dir / harness.MIRROR_FILE).write_text("version thpatch-1\n")
         commands = []
 
         def run(command, env=None):

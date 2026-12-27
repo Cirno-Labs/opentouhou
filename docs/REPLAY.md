@@ -106,52 +106,38 @@ never starts thcrap's updater. Cases with mods carry the suffix `_en`
 for the English translation.
 
 thpatch's patches still change upstream, so a case with mods replays
-only against the patches that it was captured against. The patch store
-at <https://patches.opentouhou.org/> keeps every version of each
-patch: `<id>/files.txt` lists the files of the latest, one `sha256 size
-path` line each, `<id>/versions.txt` adds a line for each version, and
-`<id>/v/<sha256>.txt` keeps every past `files.txt` under its own
-sha256. Beside othpatch's patches the nightly also stores the raw
-thpatch patches that the English translation loads in thcrap, such as
-`thcrap.thpatch.lang_en` and `thcrap.nmlgc.base_tsa`, at thcrap's own
-paths; patches.ini never names them, so othpatch never offers them.
+only against the patches that it was captured against. The patch server
+at <https://patches.opentouhou.org/> keeps copies of the patches:
+`newest/`, which othpatch installs, and a pinned copy, which the cases
+are captured against. The pinned copy is named by its date and a short
+hash, such as `20260711-a3f9c1/`, and opentouhou-cases names it in
+`patches-pin.txt`. Each copy holds every patch as `<id>.zip`, and
+`thcrap/`, the thcrap patches that the copy was built from, laid out as
+a thcrap server.
 
-The cases pin the store's versions in `thpatch-mirror.txt`, beside their
-`patches/` folder: a `version` line with the thpatch date that it
-follows, then for each store patch that a case loads, with its thcrap
-stack for retail, the id and the sha256 of its `files.txt`. Every
-capture and replay with mods finds the file beside the nearest
-`patches/` folder above the case, refuses to run without it, checks
-that each pinned patch of its load order, as `--patches` and
-`--thcrap` resolve it, holds a `files.txt` with that sha256, and
-refuses to run when one differs, naming the pinned version and the
-folder. Patches that the file does not list, such as the cases' own
-`patches/fix/`, are not checked. A case outside the cases, such as a
-copy, is not checked either, unless `--thpatch-mirror` or
-`$OPENTOUHOU_THPATCH_MIRROR` names the file. `tools/harness
-check-patches CASE...` checks cases alone.
+    tools/harness fetch-pinned ~/pinned [LANGUAGE...]
 
-    tools/harness fetch-pinned ../opentouhou-cases --into ~/pinned
-
-installs exactly the pinned versions from the store: othpatch's patches
-as `~/pinned/<id>/`, the thcrap ones as
-`~/pinned/thcrap/repos/<repo>/<patch>/`, each with its `files.txt`.
-It keeps every file it fetched in `~/pinned/.objects`, by sha256, and
-fetches again only what changed; `--store` reads another store, a URL
-or a local copy. The store keeps no versions of `patch.ini`: each patch
-gets the latest one. The patches then come from
+installs the pinned copy that `../opentouhou-cases/patches-pin.txt`
+names (`--cases` or `$OPENTOUHOU_CASES` give another checkout, `--pin`
+another copy): each language that it names, every patch without one,
+with the patches that they need, as `~/pinned/<id>/`. It also installs
+the thcrap patches that the original loads for each of their languages,
+thpatch's patch of the language with what it depends on, as
+`~/pinned/thcrap/repos/<repo>/<patch>/`. Each installed folder keeps the
+date and size that the server listed for it in `stamp.txt`, so a second
+run downloads only what changed; `--server` reads another server, a URL
+or the folder that it serves. The patches then come from
 `--patches ~/pinned:../opentouhou-cases/patches`, and the retail
 backend reads the thcrap stacks from `--thcrap`, whose `repos/` holds
 the fetched tree. `compare_retail/remote` runs `fetch-pinned` on the
-WSL side, checks the cases against the fetched patches, and stages them,
-and the thcrap tree, for Windows. To move the pin, write the file again
-from the store, the latest version or a named one, with
+WSL side and stages the patches, and the thcrap tree, for Windows.
 
-    tools/harness thpatch-mirror ../opentouhou-cases \
-        [--version thpatch-YYYY-MM-DD]
-
-then capture again every `_en` case whose patches changed, as the diff
-of the two files shows, in the same commit of the cases.
+Moving the pin copies `newest/` to a new folder on the server and writes
+its name to `patches-pin.txt`; capture again every `_en` case in the
+same step. When the server no longer has the folder that the cases name,
+`fetch-pinned` fails and says that the pin moved. A case itself records
+no version of the patches: one captured against other patches fails its
+row check like any other difference.
 
 `tools/harness capture --rpy` captures a case that plays one of the game's own
 replay files: it stages the file at the slot that `replay/GAME/rpy.ini`
@@ -769,15 +755,14 @@ win_python = D:\path\to\python.exe
 wsl_data_root = /path/to/game/data
 wsl_cases_root = /path/to/opentouhou-cases
 # Optional: wsl_git_mirror, wsl_patches_dir, wsl_thcrap_dir, wsl_dxvk_x32,
-# patch_store
-# The remote fetches the patches that the cases' thpatch-mirror.txt
-# pins into <wsl_work_dir>/pinned, from patch_store if set (a URL or a
-# store/ folder on the WSL side), and stages the thcrap tree in place
-# of the repos/ of the Windows copy of wsl_thcrap_dir, which it then
-# needs; whatever that repos/ held is replaced. wsl_patches_dir may add
-# folders joined with ':'; the remote copies each patch, from the first
-# folder that has it, into one Windows folder, after a check against the
-# pin.
+# patch_server
+# The remote fetches the pinned copy that wsl_cases_root names into
+# <wsl_work_dir>/pinned, from patch_server if set (a URL or the folder
+# that it serves on the WSL side), and stages the thcrap tree in place
+# of the repos/ of the Windows copy of wsl_thcrap_dir, if set; whatever
+# that repos/ held is replaced. wsl_patches_dir may add folders joined
+# with ':'; the remote copies each patch, from the first folder that
+# has it, into one Windows folder.
 # For capture-retail and compare-stored:
 wsl_retail_store = /mnt/c/path/to/retail/store
 
