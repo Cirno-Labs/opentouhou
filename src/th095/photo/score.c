@@ -118,9 +118,9 @@ static int32_t M_CountTargets(
             || !M_Contains(target->pos, M_TARGET_SIZE, center, size)) {
             continue;
         }
-        const double dx = (double)target->pos.x - center.x;
-        const double dy = (double)target->pos.y - center.y;
-        const float d = X87_Sqrt((float)(dx * dx + dy * dy));
+        const float dx = target->pos.x - center.x;
+        const float dy = target->pos.y - center.y;
+        const float d = X87_Sqrt(dx * dx + dy * dy);
         if (d < closest) {
             closest = d;
         }
@@ -163,9 +163,9 @@ static int32_t M_BulletPoints(const BULLET *const bullet, int32_t points)
     if (bullet->speed >= M_FASTEST_SPEED) {
         points *= M_FASTEST_TIMES;
     } else if (bullet->speed >= M_FAST_SPEED) {
-        // Rounds once, as the x87 keeps the products.
-        const double over = (double)bullet->speed - M_FAST_SPEED;
-        const double gain = (double)points * over * M_SPEED_GAIN;
+        // Each step rounds to a float, as the x87 does at 24-bit precision.
+        const float over = bullet->speed - M_FAST_SPEED;
+        const float gain = (float)points * over * M_SPEED_GAIN;
         points += (int32_t)(gain / M_SPEED_RANGE);
     }
     return points - points % M_STEP;
@@ -236,16 +236,15 @@ PHOTO_SCORE PhotoScore_Take(const VEC3 center, const VEC3 size, const VEC3 aya)
     } else if (distance <= M_CLOSE_DISTANCE) {
         photo.distance_rate = M_CLOSE_RATE;
     } else {
-        const double share = ((double)distance - M_CLOSE_DISTANCE)
-            / (M_FAR_DISTANCE - M_CLOSE_DISTANCE);
-        photo.distance_rate = (float)(M_CLOSE_RATE - share * M_DISTANCE_SPAN);
+        const float share =
+            (distance - M_CLOSE_DISTANCE) / (M_FAR_DISTANCE - M_CLOSE_DISTANCE);
+        photo.distance_rate = M_CLOSE_RATE - share * M_DISTANCE_SPAN;
     }
     if (pulse >= M_BOSS_FULL_PULSE) {
         photo.boss_rate = M_BOSS_FULL_RATE;
     } else {
-        const double rate =
-            (double)pulse * M_BOSS_SPAN / M_BOSS_FULL_PULSE + M_BOSS_BASE_RATE;
-        photo.boss_rate = (float)rate;
+        photo.boss_rate =
+            pulse * M_BOSS_SPAN / M_BOSS_FULL_PULSE + M_BOSS_BASE_RATE;
     }
     const bool self = M_Contains(aya, M_SELF_SIZE, center, size);
     photo.flags |= target ? PHOTO_SCORE_TARGET : 0;
@@ -265,20 +264,20 @@ PHOTO_SCORE PhotoScore_Take(const VEC3 center, const VEC3 size, const VEC3 aya)
     }
     score = M_ScoreColors(first, score, &photo.flags);
 
-    // Each product rounds once, as the x87 keeps them.
+    // Each product rounds to a float, as the x87 does at 24-bit precision.
     if (target && self) {
         photo.flags |= PHOTO_SCORE_TWO_SHOT;
-        const double scaled = (double)score * photo.distance_rate;
+        const float scaled = (float)score * photo.distance_rate;
         score = (int32_t)(scaled * M_TWO_SHOT_RATE * M_SELF_RATE);
     } else if (target) {
-        score = (int32_t)((double)score * photo.distance_rate);
+        score = (int32_t)((float)score * photo.distance_rate);
     } else if (self) {
-        score = (int32_t)((double)score * M_SELF_RATE);
+        score = (int32_t)((float)score * M_SELF_RATE);
     }
     if (pulse > 0.0f) {
-        score = (int32_t)((double)score * photo.boss_rate);
+        score = (int32_t)((float)score * photo.boss_rate);
     }
-    score = (int32_t)((double)score * g_Session->score_multiplier);
+    score = (int32_t)((float)score * g_Session->score_multiplier);
     photo.score = score - score % M_STEP;
     return photo;
 }
