@@ -156,7 +156,7 @@
     X(LASER_AT_PLAYER,               146,  LaserLine)              \
     X(ROTATING_LASER,                147,  LaserBeam)              \
     X(ROTATING_LASER_AT_PLAYER,      148,  LaserBeam)              \
-    X(SET_SCORE_MULTIPLIER,          149,  ShotStub)               \
+    X(SET_SCORE_MULTIPLIER,          149,  SetScoreMultiplier)               \
     X(SPAWN_EFFECT,                  150,  SpawnEffect)            \
     X(SPAWN_HELD_EFFECT,             151,  SpawnEffect)            \
     X(INTERRUPT_EFFECT,              152,  InterruptEffect)        \
