@@ -138,6 +138,14 @@ th095_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th095/progress': {'env': ['TEST_DIR']},
+    'th095/result_menu': {
+      'sources': th095_data + [
+        'th095_anm_builder.c',
+        '../gfx_recorder.c',
+      ],
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th095/render': {
       'sources': th095_data + [
         'th095_anm_builder.c',
