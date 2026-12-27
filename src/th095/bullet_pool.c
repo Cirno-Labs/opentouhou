@@ -41,6 +41,10 @@
 #define M_NEAR_LARGE 10
 // The script of bullet.anm that bursts where a photo clears a bullet.
 #define M_SCRIPT_CLEARED 0x126
+// The second set of sprites of each type, for redirected bullets.
+#define M_REDIRECTED_SCRIPTS 0x10
+#define M_DIM_ALPHA 0x40
+#define M_FADE_IN_FRAMES 30
 #define M_TURNS                                                                \
     (BULLET_FLAG_TURN | BULLET_FLAG_TURN_AT_PLAYER | BULLET_FLAG_TURN_TO)
 #define M_BOUNCES (BULLET_FLAG_BOUNCE | BULLET_FLAG_BOUNCE_NO_BOTTOM)
@@ -709,6 +713,80 @@ done:
 int32_t BulletPool_GetTypeScript(const int32_t type)
 {
     return m_TypeScripts[type];
+}
+
+// Restarts bullet's sprite at the script of its type and color, past
+// first scripts.
+static void M_RestartSprite(BULLET *const bullet, const int32_t first)
+{
+    const int32_t script = m_TypeScripts[bullet->type] + first + bullet->color;
+    Anm_StartScript(&bullet->vm, M_ANM_SLOT, script);
+    bullet->vm.pending_interrupt = M_INTERRUPT_FLY;
+}
+
+// Fades vm's alpha from start to goal over frames, linearly.
+static void M_FadeAlpha(
+    ANM_VM *const vm, const uint32_t start, const uint32_t goal,
+    const int32_t frames)
+{
+    FrameTimer_Set(&vm->interp_time[ANM_INTERP_ALPHA], 0);
+    FrameTimer_Set(&vm->interp_end[ANM_INTERP_ALPHA], frames);
+    vm->interp_mode[ANM_INTERP_ALPHA] = ANM_EASE_LINEAR;
+    vm->color_start = (vm->color_start & 0x00ffffff) | start << 24;
+    vm->color_goal = (vm->color_goal & 0x00ffffff) | goal << 24;
+}
+
+void BulletPool_RedirectTagged(
+    const int32_t tag, const float angle, const float speed, const bool turned)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Pool.bullets[i];
+        if (bullet->state == BULLET_FREE || bullet->tag != tag) {
+            continue;
+        }
+        const float rotation = bullet->vm.rotation.z;
+        M_RestartSprite(bullet, M_REDIRECTED_SCRIPTS);
+        bullet->vm.follow_heading = false;
+        bullet->vm.rotation.z = rotation;
+        if (turned) {
+            const float kept = speed > M_KEEP_SPEED ? speed : bullet->speed;
+            M_SetVelocity(&bullet->velocity, angle + bullet->angle, kept);
+        } else {
+            M_SetVelocity(&bullet->velocity, angle, speed);
+        }
+        bullet->harmless = true;
+        bullet->unphotographed = true;
+        if (turned) {
+            Anm_Step(&bullet->vm);
+            M_FadeAlpha(&bullet->vm, 0xff, M_DIM_ALPHA, 1);
+        }
+    }
+}
+
+void BulletPool_RestoreAll(void)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Pool.bullets[i];
+        if (bullet->state == BULLET_FREE) {
+            continue;
+        }
+        M_RestartSprite(bullet, 0);
+        M_SetVelocity(&bullet->velocity, bullet->angle, bullet->speed);
+        bullet->harmless = false;
+        bullet->unphotographed = false;
+    }
+}
+
+void BulletPool_FadeInTagged(const int32_t tag)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Pool.bullets[i];
+        if (bullet->state == BULLET_FREE || bullet->tag != tag
+            || !bullet->unphotographed) {
+            continue;
+        }
+        M_FadeAlpha(&bullet->vm, M_DIM_ALPHA, 0xff, M_FADE_IN_FRAMES);
+    }
 }
 
 void BulletPool_FadeAll(void)

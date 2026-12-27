@@ -220,6 +220,24 @@ int32_t BulletPool_GetTypeScript(int32_t type);
 // Makes every bullet that is flying or spawning fade out.
 void BulletPool_FadeAll(void);
 
+// Turns each bullet tagged tag into its type's second set of sprites,
+// sixteen scripts on, keeping its rotation and no longer turning with
+// its heading; it flies along angle at speed, can neither hit Aya nor be
+// photographed. With turned, it flies along its own angle plus angle,
+// at its own speed when speed is -999 or less, and its sprite takes a
+// frame and fades to alpha 0x40 over the next.
+void BulletPool_RedirectTagged(
+    int32_t tag, float angle, float speed, bool turned);
+
+// Turns every bullet back into its type's first set of sprites, flying
+// along its own angle at its own speed, able to hit Aya and to be
+// photographed.
+void BulletPool_RestoreAll(void);
+
+// Fades the sprite of each unphotographed bullet tagged tag in from
+// alpha 0x40 over 30 frames.
+void BulletPool_FadeInTagged(int32_t tag);
+
 // Sets the rectangle of BulletPool_ClearRect, the frame of a photo.
 void BulletPool_SetClearRect(VEC3 center, VEC3 size);
 
