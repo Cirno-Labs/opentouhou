@@ -768,12 +768,16 @@ win_work_dir = D:\path\to\remote\work
 win_python = D:\path\to\python.exe
 wsl_data_root = /path/to/game/data
 wsl_cases_root = /path/to/opentouhou-cases
-# Optional: wsl_git_mirror, wsl_patches_dir, wsl_thcrap_dir, wsl_dxvk_x32
+# Optional: wsl_git_mirror, wsl_patches_dir, wsl_thcrap_dir, wsl_dxvk_x32,
+# patch_store
 # The remote fetches the patches that the cases' thpatch-mirror.txt
-# pins into <wsl_work_dir>/pinned, and the thcrap tree into
-# wsl_thcrap_dir's repos/ on Windows. wsl_patches_dir may add folders
-# joined with ':'; the remote copies each patch, from the first folder
-# that has it, into one Windows folder, after a check against the pin.
+# pins into <wsl_work_dir>/pinned, from patch_store if set (a URL or a
+# store/ folder on the WSL side), and stages the thcrap tree in place
+# of the repos/ of the Windows copy of wsl_thcrap_dir, which it then
+# needs; whatever that repos/ held is replaced. wsl_patches_dir may add
+# folders joined with ':'; the remote copies each patch, from the first
+# folder that has it, into one Windows folder, after a check against the
+# pin.
 # For capture-retail and compare-stored:
 wsl_retail_store = /mnt/c/path/to/retail/store
 
