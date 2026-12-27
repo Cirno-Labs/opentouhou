@@ -3,11 +3,13 @@
 #include "th095/anm.h"
 #include "th095/frame_timer.h"
 #include "th095/game_time.h"
+#include "th095/render.h"
 
 #include "core/base/assert.h"
 #include "core/base/memory.h"
 #include "core/math/x87.h"
 #include "stg/chain.h"
+#include "stg/random.h"
 
 #define M_CALC_PRIORITY 2
 
@@ -19,6 +21,11 @@ typedef struct {
     int32_t alpha;
     uint32_t color;
     int32_t flashes; // left to run
+    // A shake's.
+    int32_t amplitude;
+    int32_t rise;
+    int32_t hold;
+    int32_t fall;
 } M_EFFECT;
 
 static RESULT M_Added(void *const arg)
@@ -64,6 +71,65 @@ static CHAIN_STATUS M_Flash(void *const arg)
     }
     FrameTimer_Tick(&effect->timer, GameTime_GetSpeed());
     return CHAIN_CONTINUE;
+}
+
+// Returns 0, amount or -amount, as a random number picks.
+static float M_ShakeOffset(const float amount)
+{
+    switch (Random_U32InRange(3)) {
+    case 1:
+        return amount;
+    case 2:
+        return -amount;
+    default:
+        return 0.0f;
+    }
+}
+
+static CHAIN_STATUS M_Shake(void *const arg)
+{
+    M_EFFECT *const effect = arg;
+    if (Anm_IsPhotoHeld()) {
+        return CHAIN_CONTINUE;
+    }
+    FrameTimer_Tick(&effect->timer, GameTime_GetSpeed());
+    const int32_t frame = effect->timer.current;
+    const int32_t end = effect->rise + effect->hold + effect->fall;
+    float amount = 1.0f;
+    if (frame < effect->rise) {
+        amount = effect->timer.elapsed / (float)effect->rise;
+    } else if (frame < effect->rise + effect->hold) {
+        amount = 1.0f;
+    } else if (frame < end) {
+        const double left =
+            (double)(float)(uint32_t)end - effect->timer.elapsed;
+        amount = (float)(left / (float)(uint32_t)effect->fall);
+    } else {
+        return CHAIN_REMOVE;
+    }
+    amount = (float)effect->amplitude * amount;
+    VEC2 *const origin = &Render_GetCamera(RENDER_STAGE_PLAY_AREA)->origin;
+    origin->x = M_ShakeOffset(amount);
+    origin->y = M_ShakeOffset(amount);
+    return CHAIN_CONTINUE;
+}
+
+void ScreenEffect_ShakeRamp(
+    const int32_t amplitude, const int32_t rise, const int32_t hold,
+    const int32_t fall)
+{
+    // Unbounded, as the original's.
+    M_EFFECT *const effect = Mem_Alloc(sizeof(*effect));
+    *effect = (M_EFFECT) {
+        .amplitude = amplitude,
+        .rise = rise,
+        .hold = hold,
+        .fall = fall,
+    };
+    Chain_InitElem(&effect->calc, M_Shake, effect);
+    effect->calc.added = M_Added;
+    effect->calc.deleted = M_Deleted;
+    ASSERT(IS_OK(Chain_AddCalc(&effect->calc, M_CALC_PRIORITY)));
 }
 
 void ScreenEffect_Flash(
