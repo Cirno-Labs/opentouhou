@@ -94,6 +94,12 @@ typedef enum {
     ECL_FUNC_BEAM_40 = 10,
     // Sets the game's speed to floats[7].
     ECL_FUNC_SET_SPEED = 11,
+    // Sends interrupt 2 to the spell card's background, which changes its
+    // look.
+    ECL_FUNC_SPELL_BACKGROUND_CHANGE = 12,
+    // Sends interrupt 3 to the spell card's background, which restores its
+    // look, and restores the game's speed.
+    ECL_FUNC_SPELL_BACKGROUND_RESTORE = 13,
     // Fires ECL_FUNC_BEAM_40's beam, holding 300 frames.
     ECL_FUNC_BEAM_300 = 14,
     // Fires ECL_FUNC_BEAM_40's beam, holding 120 frames.

@@ -267,6 +267,24 @@ TEST(function_11_sets_the_speed_to_float_7)
     M_Stop();
 }
 
+TEST(function_13_restores_the_speed)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    const uint32_t f7 = EclBuilder_Float((float)(ECL_VAR_FLOAT_0 + 7));
+    ECL_BUILDER_INSTR(
+        &b, sub, 0, ECL_OP_SET_FLOAT, 1, f7, EclBuilder_Float(0.5f));
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_CALL_FUNC, 0, 11);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_CALL_FUNC, 0, 13);
+    ECL_BUILDER_INSTR(&b, sub, 10, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 0.0f, 0.0f);
+    M_Start("restore_speed", &b);
+    Chain_RunCalc();
+    CHECK(GameTime_GetSpeed() == 1.0f);
+    M_Stop();
+}
+
 TEST(functions_10_14_and_17_fire_beams_that_hold_40_300_and_120_frames)
 {
     ECL_BUILDER b;
