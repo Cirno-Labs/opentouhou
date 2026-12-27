@@ -8,6 +8,7 @@
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/host.h"
 #include "stg/chain.h"
 
 static const CHAIN_ORDER m_ChainOrder = {
@@ -31,9 +32,9 @@ RESULT Game_Init(void)
     Chain_InitElem(&m_Elem, M_Calc, nullptr);
     MUST(Chain_AddCalc(&m_Elem, 0));
     MUST(Scene_Register());
-    MUST(Ascii_Register());
     Render_Reset();
-    return Render_Register();
+    MUST(Render_Register());
+    return Ascii_Register();
 }
 
 bool Game_Tick(const BUTTONS_SAMPLE *const input)
@@ -47,6 +48,10 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     }
     if (run == CHAIN_RUN_QUIT) {
         return false;
+    }
+    float tick_rate;
+    if (Host_GetTickRate(&tick_rate)) {
+        Ascii_SetFrameRate(tick_rate);
     }
     Render_BeginDraw();
     Chain_RunDraw();

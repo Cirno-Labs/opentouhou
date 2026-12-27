@@ -1,6 +1,7 @@
 #include "th095/scenes/title.h"
 
 #include "th095/anm.h"
+#include "th095/ascii.h"
 
 #include "core/base/hook.h"
 #include "core/base/utils.h"
@@ -101,6 +102,7 @@ static void M_JoinBackground(void)
 static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Title, 0, sizeof(m_Title));
+    MUST(Ascii_Load());
     MUST(Anm_LoadCached(M_SLOT, "title.anm"));
     MUST(Anm_LoadCached(M_VERSION_SLOT, "title_v.anm"));
     Hook_Call(TITLE_EVENT_START, nullptr);
