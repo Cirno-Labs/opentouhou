@@ -43,7 +43,6 @@ static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
     FrameTimer_Reset(&m_Gameplay.timer);
-    Session_StartScene();
     if (from == SCENE_GAMEPLAY) {
         // A retry's load ends in the calc that it begins.
         MUST(Gameplay_Load());
@@ -154,6 +153,7 @@ static CHAIN_STATUS M_RunLoad(void *const arg)
 
 RESULT Gameplay_Load(void)
 {
+    Session_StartScene();
     MUST(Replay_Register());
     MUST(Stage_Load(g_Session->world));
     MUST(Gui_Load());

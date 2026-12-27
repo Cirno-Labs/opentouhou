@@ -114,6 +114,11 @@ TEST(the_stage_runs_after_a_calc_per_texture_of_its_anm_and_the_enemies)
     Chain_RunCalc();
     CHECK(ChainProbe_GetDraw()->next != nullptr);
     CHECK_EQ_INT(g_PlayButtons->word, BUTTONS_MASK_photo);
+    // The run starts with the load, so the begin keeps what the scripts
+    // set meanwhile.
+    Session_SetScoreMultiplier(3.5f);
+    CHECK(IS_OK(g_SceneGameplay.begin(SCENE_SELECT)));
+    CHECK(g_Session->score_multiplier == 3.5f);
     g_SceneGameplay.end(SCENE_SELECT);
     CHECK(Anm_GetFile(ENEMY_POOL_ANM_SLOT) == nullptr);
     Chain_Shutdown();
