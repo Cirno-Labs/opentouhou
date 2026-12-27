@@ -16,6 +16,7 @@
 #include "th095/player.h"
 #include "th095/render.h"
 #include "th095/session.h"
+#include "th095/stage.h"
 
 #include "core/base/color.h"
 #include "core/base/memory.h"
@@ -377,5 +378,68 @@ TEST(function_4_stops_clearing_the_screen)
     Render_SetClearColor(COLOR_ARGB(0xff, 0x10, 0x20, 0x30));
     Chain_RunCalc();
     CHECK_EQ_INT((int32_t)Render_GetClearColor(), 0);
+    M_Stop();
+}
+
+TEST(functions_18_and_19_start_and_end_a_photo_transition_at_full_speed)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    const uint32_t f7 = EclBuilder_Float((float)(ECL_VAR_FLOAT_0 + 7));
+    ECL_BUILDER_INSTR(
+        &b, sub, 0, ECL_OP_SET_FLOAT, 1, f7, EclBuilder_Float(0.5f));
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_CALL_FUNC, 0, 11);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_CALL_FUNC, 0, 18);
+    ECL_BUILDER_INSTR(&b, sub, 2, ECL_OP_CALL_FUNC, 0, 19);
+    ECL_BUILDER_INSTR(&b, sub, 10, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 0.0f, 0.0f);
+    M_Start("photo_transition", &b);
+    Chain_RunCalc();
+    CHECK(Anm_IsPhotoTransition());
+    CHECK(GameTime_GetSpeed() == 1.0f);
+    Chain_RunCalc();
+    CHECK(!Anm_IsPhotoTransition());
+    M_Stop();
+}
+
+// Extra int 2 counts the transition's frames down; at 60 left it ends.
+TEST(function_20_ends_its_photo_transition_with_60_frames_left)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    ECL_BUILDER_INSTR(
+        &b, sub, 0, ECL_OP_SET_INT, 1, ECL_VAR_EXTRA_INT_0 + 2, 61);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_SET_FRAME_FUNC, 0, 20);
+    ECL_BUILDER_INSTR(&b, sub, 10, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 0.0f, 0.0f);
+    M_Start("photo_transition_frames", &b);
+    Stage_SetPhotoTransition(true);
+    Chain_RunCalc();
+    CHECK(!Anm_IsPhotoTransition());
+    M_Stop();
+}
+
+TEST(function_21_sends_the_tagged_bullets_at_speed_4_5)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_FIRE_RING, 0, 0, 2, 1, 0, 0, 0, 0, 0);
+    ECL_BUILDER_INSTR(
+        &b, sub, 0, ECL_OP_SET_INT, 1, ECL_VAR_EXTRA_INT_0 + 2, 0);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_CALL_FUNC, 0, 21);
+    ECL_BUILDER_INSTR(&b, sub, 10, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 10.0f, 20.0f);
+    M_Start("reset_bullets", &b);
+    Chain_RunCalc();
+    int32_t reset = 0;
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        const BULLET *const bullet = &g_BulletPool->bullets[i];
+        reset += bullet->state != BULLET_FREE && bullet->speed == 4.5f
+            && bullet->running == 0;
+    }
+    CHECK_EQ_INT(reset, 2);
     M_Stop();
 }

@@ -5,6 +5,7 @@
 #include "th095/enemy/pool.h"
 #include "th095/game_time.h"
 #include "th095/laser_pool.h"
+#include "th095/photo/score.h"
 #include "th095/player.h"
 #include "th095/render.h"
 #include "th095/screen_effect.h"
@@ -13,6 +14,7 @@
 
 #include "core/math/vec.h"
 #include "core/math/x87.h"
+#include "stg/random.h"
 
 #define M_SCRIPT_DEATH_PARTICLE 0x122
 #define M_SCRIPT_DEATH_BURST 0x123
@@ -54,6 +56,19 @@
 #define M_BEAM_WAIT 1
 #define M_BEAM_GROW 15
 #define M_BEAM_SHRINK 6
+
+#define M_TRANSITION_VAR 2
+#define M_TRANSITION_FRAMES 120
+#define M_TRANSITION_END 60 // the frames left as the transition ends
+#define M_TRANSITION_MOVE 60
+// The enemy's goal lies this share of the viewfinder's width inward of
+// its middle.
+#define M_TRANSITION_INSET 0.6f
+#define M_TRANSITION_SCATTER_Y 64.0f
+#define M_TRANSITION_START_SOUND SOUND_EFFECT_SLASH
+#define M_TRANSITION_END_SOUND SOUND_EFFECT_SHOT_0_ALT
+
+#define M_RESET_TAG_VAR 2
 
 static void M_RunDeath(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
@@ -233,6 +248,81 @@ static void M_FireBeam120(ENEMY *const enemy, const ECL_INSTR *const instr)
     M_FireBeam(enemy, 120);
 }
 
+static void M_StartPhotoTransition(
+    ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    Stage_SetPhotoTransition(true);
+    Sound_PlayEffect(M_TRANSITION_START_SOUND);
+    GameTime_Resume();
+}
+
+static void M_EndPhotoTransition(
+    ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    Stage_SetPhotoTransition(false);
+    Sound_PlayEffect(M_TRANSITION_END_SOUND);
+}
+
+// Moves the enemy over M_TRANSITION_MOVE frames to beside the viewfinder,
+// up to M_TRANSITION_SCATTER_Y from its height on the side away from Aya.
+static void M_MoveBesideFinder(ENEMY *const enemy)
+{
+    const VEC3 finder = g_PlayerCamera->finder_pos;
+    const double inset =
+        (double)g_PlayerCamera->finder_size.x * M_TRANSITION_INSET;
+    const float goal_x =
+        finder.x < 0.0f ? (float)(inset + finder.x) : (float)(finder.x - inset);
+    float goal_y;
+    if (g_Player->pos.y < enemy->pos.y) {
+        goal_y = (float)((double)Random_F32() * M_TRANSITION_SCATTER_Y
+                         + enemy->pos.y);
+    } else {
+        goal_y = (float)(enemy->pos.y
+                         - (double)Random_F32() * M_TRANSITION_SCATTER_Y);
+    }
+    enemy->move_delta = (VEC3) {
+        goal_x - enemy->world_pos.x,
+        goal_y - enemy->world_pos.y,
+        0.0f - enemy->world_pos.z,
+    };
+    enemy->move_origin = enemy->pos;
+    enemy->move_duration = M_TRANSITION_MOVE;
+    FrameTimer_Set(&enemy->move_timer, M_TRANSITION_MOVE);
+    enemy->flags.move_ease = ECL_EASE_OUT_QUADRATIC;
+    enemy->flags.move = ENEMY_MOVE_TO;
+    enemy->velocity = (VEC3) {};
+}
+
+static void M_RunPhotoTransition(
+    ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    int32_t *const frames =
+        &enemy->script.state->vars.extra_ints[M_TRANSITION_VAR];
+    if (*frames != 0) {
+        (*frames)--;
+        if (*frames == M_TRANSITION_END) {
+            M_EndPhotoTransition(enemy, instr);
+        }
+    }
+    if (Anm_IsPhotoTransition() || *frames != 0
+        || g_PlayerCamera->state != PLAYER_CAMERA_CHARGING) {
+        return;
+    }
+    const VEC3 finder = g_PlayerCamera->finder_pos;
+    if (PhotoScore_CountTargets(finder, g_PlayerCamera->finder_size) == 0) {
+        return;
+    }
+    M_StartPhotoTransition(enemy, instr);
+    *frames = M_TRANSITION_FRAMES;
+    M_MoveBesideFinder(enemy);
+}
+
+static void M_ResetBullets(ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    const ECL_VARS *const vars = &enemy->script.state->vars;
+    BulletPool_ResetTagged(vars->extra_ints[M_RESET_TAG_VAR]);
+}
+
 const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT] = {
     [ECL_FUNC_DEATH] = { .run = M_RunDeath },
     [ECL_FUNC_WIDE_BULLET_ENEMIES] = { .run = M_SpawnAtWideBullets },
@@ -250,4 +340,8 @@ const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT] = {
     [ECL_FUNC_SPELL_BACKGROUND_RESTORE] = { .run = M_RestoreSpellBackground },
     [ECL_FUNC_BEAM_300] = { .run = M_FireBeam300 },
     [ECL_FUNC_BEAM_120] = { .run = M_FireBeam120 },
+    [ECL_FUNC_PHOTO_TRANSITION_START] = { .run = M_StartPhotoTransition },
+    [ECL_FUNC_PHOTO_TRANSITION_END] = { .run = M_EndPhotoTransition },
+    [ECL_FUNC_PHOTO_TRANSITION] = { .run = M_RunPhotoTransition },
+    [ECL_FUNC_RESET_BULLETS] = { .run = M_ResetBullets },
 };
