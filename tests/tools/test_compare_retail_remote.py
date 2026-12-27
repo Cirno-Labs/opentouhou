@@ -103,14 +103,53 @@ class StagePatchesTest(unittest.TestCase):
     def test_a_new_pin_stages_the_patches_again(self) -> None:
         write(self.temp / "thpatch", ["en/patch.ini"])
         pin = self.temp / "thpatch-mirror.txt"
-        pin.write_text("commit 1\n")
+        pin.write_text("version 1\n")
         self.stage(["thpatch"], str(pin))
         (self.dst / "en/stale.js").write_text("{}")
         self.stage(["thpatch"], str(pin))
         self.assertIn("en/stale.js", files(self.dst))
-        pin.write_text("commit 2\n")
+        pin.write_text("version 2\n")
         self.stage(["thpatch"], str(pin))
         self.assertEqual(files(self.dst), [".roots", "en/patch.ini"])
+
+    def test_the_pinned_thcrap_patches_replace_the_repos(self) -> None:
+        write(self.temp / "pinned/thcrap/repos", ["thpatch/lang_en/patch.js"])
+        pin = self.temp / "thpatch-mirror.txt"
+        pin.write_text("version 1\n")
+        dst = self.temp / "thcrap/repos"
+        write(dst, ["thpatch/repo.js"])
+        repos = str(self.temp / "pinned/thcrap/repos")
+        lines = MODULE.stage_thcrap_repos(str(dst), repos, str(pin))
+        script = "set -euo pipefail\n" + lines
+        subprocess.run(["bash", "-c", script], check=True)
+        self.assertEqual(files(dst), [".pin", "thpatch/lang_en/patch.js"])
+        (dst / "stale").write_text("")
+        subprocess.run(["bash", "-c", script], check=True)
+        self.assertIn("stale", files(dst))
+        pin.write_text("version 2\n")
+        subprocess.run(["bash", "-c", script], check=True)
+        self.assertNotIn("stale", files(dst))
+
+    def test_fetch_pinned_says_whether_the_cases_pin_thcrap_patches(self) -> None:
+        harness = self.temp / "src/tools/harness"
+        harness.parent.mkdir(parents=True)
+        harness.write_text("import sys\nprint(sys.argv[1:], file=sys.stderr)\n")
+        pin = self.temp / "thpatch-mirror.txt"
+        script = MODULE.fetch_pinned(str(self.temp / "src"), str(pin), "/x", "/s")
+
+        def run() -> str:
+            out = subprocess.run(
+                ["bash", "-c", script], check=True, capture_output=True, text=True
+            )
+            if out.stderr:
+                self.assertIn("'--store', '/s'", out.stderr)
+            return out.stdout.strip()
+
+        self.assertEqual(run(), "unpinned")
+        pin.write_text("version 1\nen " + "a" * 64 + "\n")
+        self.assertEqual(run(), "pinned 0")
+        pin.write_text("version 1\nthcrap.thpatch.lang_en " + "a" * 64 + "\n")
+        self.assertEqual(run(), "pinned 1")
 
     def test_the_patches_are_checked_against_the_pin_before_staging(self) -> None:
         write(self.temp / "cases/th10", ["x.othtc"])

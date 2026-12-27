@@ -42,6 +42,8 @@ SYNC_EXCLUDES = (
 SYNC_KEEP = r"^(\.git|\.claude|build|game|blob)/|\.log$|(^|/)__pycache__/"
 # Lists, in the remote tree, the files of the last sync.
 SYNC_LIST = ".oth-sync-files"
+# The cases' pin of the patch store, beside their patches/ folder.
+MIRROR_FILE = "thpatch-mirror.txt"
 REQUIRED_KEYS = (
     "ssh_host",
     "wsl_work_dir",
@@ -208,7 +210,7 @@ def stage_shared(
     patches: str,
     thcrap: str,
     pin: str = "",
-    src: str = "",
+    thcrap_repos: str = "",
 ) -> str:
     win_data = f"{wsl_win_work}/data/{data_subdir}"
     lines = [
@@ -224,15 +226,12 @@ def stage_shared(
         win_patches = f"{wsl_win_work}/patches"
         lines.append(stage_patches(win_patches, patches, pin))
         if pin:
-            # The copy merges names that differ only in case, such as
-            # lang_en's thsd and thSD, so the runs on Windows check it
-            # against a pin of their own, written once check_patches has
-            # checked the folders it came from.
-            out = f"{wsl_win_work}/thpatch-mirror.txt"
+            # The runs on Windows find the pin beside the patches folder,
+            # and check the copies against it: a files.txt keeps its
+            # sha256 where the copy merges names that differ only in case.
+            out = f"{wsl_win_work}/{MIRROR_FILE}"
             lines.append(
-                f'if [ -f "{pin}" ]; then python3 "{src}/tools/harness" '
-                f'stage-pin "{pin}" --patches "{win_patches}" --out "{out}"; '
-                f'else rm -f "{out}"; fi'
+                f'if [ -f "{pin}" ]; then cp -f "{pin}" "{out}"; else rm -f "{out}"; fi'
             )
     if thcrap:
         dst = f"{wsl_win_work}/thcrap"
@@ -242,7 +241,48 @@ def stage_shared(
             f'tar -C "{dst}.tmp" -xf - --no-same-permissions --no-same-owner '
             f'&& mv "{dst}.tmp" "{dst}"; fi'
         )
+        if thcrap_repos:
+            lines.append(stage_thcrap_repos(f"{dst}/repos", thcrap_repos, pin))
     return "\n".join(lines)
+
+
+def stage_thcrap_repos(dst: str, repos: str, pin: str) -> str:
+    """Returns the shell lines that put the thcrap patches that the cases
+    pin, the repos/ that harness fetch-pinned wrote, in place of the
+    thcrap folder's own repos, again whenever the pin changes."""
+    tmp = f"{dst}.tmp"
+    return "\n".join(
+        [
+            f'want="$(sha256sum < "{pin}")"',
+            f'if [ "$(cat "{dst}/.pin" 2>/dev/null)" != "$want" ]; then',
+            f'rm -rf "{tmp}"',
+            f'mkdir -p "{tmp}"',
+            f'tar -C "{repos}" -cf - . | tar -C "{tmp}" -xf - '
+            "--no-same-permissions --no-same-owner",
+            f'chmod -R u+w "{tmp}"',
+            f'printf \'%s\' "$want" > "{tmp}/.pin"',
+            f'rm -rf "{dst}"',
+            f'mv "{tmp}" "{dst}"',
+            "fi",
+        ]
+    )
+
+
+def fetch_pinned(wsl_src: str, pin: str, into: str, store: str = "") -> str:
+    """Returns the shell lines that install the patches that the cases' pin
+    names into the folder into, with tools/harness fetch-pinned from the
+    patch store store if given, and print "pinned N", N the thcrap patches
+    among them, or "unpinned" when the cases have no pin."""
+    from_store = f' --store "{store}"' if store else ""
+    return "\n".join(
+        [
+            "set -euo pipefail",
+            f'if [ ! -f "{pin}" ]; then echo unpinned; exit 0; fi',
+            f'python3 "{wsl_src}/tools/harness" fetch-pinned "{pin}" '
+            f'--into "{into}"{from_store} >&2',
+            f'echo "pinned $(grep -c \'^thcrap\\.\' "{pin}" || true)"',
+        ]
+    )
 
 
 def case_src(cases_root: str, game: str, case: str) -> str:
@@ -252,18 +292,25 @@ def case_src(cases_root: str, game: str, case: str) -> str:
 
 
 def check_patches(
-    wsl_src: str, patches: str, cases_root: str, game: str, cases: list[str]
+    wsl_src: str,
+    patches: str,
+    cases_root: str,
+    game: str,
+    cases: list[str],
+    thcrap: str = "",
 ) -> str:
     """Returns the shell lines that check, with tools/harness check-patches,
-    that the patches folders of patches hold the thpatch tree that the
-    cases' thpatch-mirror.txt pins, before they are staged. cases are
-    found as case_src finds them."""
+    that the patches folders of patches, and the thcrap tree thcrap if
+    given, hold the versions that the cases' thpatch-mirror.txt pins,
+    before they are staged. cases are found as case_src finds them."""
     roots = ":".join(root.rstrip("/") for root in patches.split(":") if root)
     lines = ["set -euo pipefail", "cases=()"]
     lines += [f'{case_src(cases_root, game, c)}; cases+=("$src")' for c in cases]
     lines.append(
         f'python3 "{wsl_src}/tools/harness" check-patches '
-        f'--patches "{roots}" "${{cases[@]}}"'
+        f'--patches "{roots}"'
+        + (f' --thcrap "{thcrap}"' if thcrap else "")
+        + ' "${cases[@]}"'
     )
     return "\n".join(lines)
 
@@ -273,12 +320,11 @@ def stage_patches(dst: str, patches: str, pin: str = "") -> str:
     joined with ':', into the one folder dst that Windows reads: each
     patch, <root>/<id>/ with a patch.ini, copied whole from the
     first folder that has it, as shared/patches.py picks patches. dst is
-    merged again when its list of folders changes, or the thpatch-mirror.txt
-    pin, so that a copy made from folders that held another tree does not
-    outlive a check of them. tar copies each patch,
-    as for thcrap: it merges names that differ only in case, such as
-    lang_en's thsd and thSD, where Windows sees one folder, and copes
-    with a read-only mirror."""
+    merged again when its list of folders changes, or the pin, so that
+    a copy made from folders that held another tree does not outlive a
+    check of them. tar copies each patch, as for thcrap: it merges names
+    that differ only in case, such as lang_en's thsd and thSD, where
+    Windows sees one folder, and copes with a read-only mirror."""
     roots = [root.rstrip("/") for root in patches.split(":") if root]
     listed = "\\n".join(roots)
     copies = " ".join(f'"{root}"' for root in roots)
@@ -513,10 +559,29 @@ def main(argv: list[str] | None = None) -> int:
             )
         run_wsl(host, distro, with_flock(src_lock, build))
 
+    pin = f"{cases_root}/{MIRROR_FILE}"
+    # The patches that the cases pin come first, then the cases' own.
+    pinned = f"{wsl_work}/pinned"
+    fetch = fetch_pinned(wsl_src, pin, pinned, r.get("patch_store", ""))
+    fetched = wsl_lines(host, distro, with_flock(shared_lock, fetch))
+    thcrap_repos = ""
+    if fetched and fetched[-1].startswith("pinned "):
+        roots = [pinned, f"{cases_root}/patches"] + ([patches] if patches else [])
+        patches = ":".join(roots)
+        if retail and fetched[-1] != "pinned 0":
+            if not thcrap:
+                raise SystemExit(
+                    "compare_retail/remote: the cases pin thcrap's patches, "
+                    "which the original loads under thcrap, but "
+                    f"{args.config} sets no wsl_thcrap_dir"
+                )
+            thcrap_repos = f"{pinned}/thcrap/repos"
     if patches:
-        check = check_patches(wsl_src, patches, cases_root, g, args.cases)
+        pinned_thcrap = f"{pinned}/thcrap" if thcrap_repos else ""
+        check = check_patches(
+            wsl_src, patches, cases_root, g, args.cases, pinned_thcrap
+        )
         run_wsl(host, distro, check)
-    pin = f"{cases_root}/thpatch-mirror.txt"
     shared = stage_shared(
         wsl_win_work,
         data_root,
@@ -525,7 +590,7 @@ def main(argv: list[str] | None = None) -> int:
         patches,
         thcrap,
         pin=pin,
-        src=wsl_src,
+        thcrap_repos=thcrap_repos,
     )
     run_wsl(host, distro, with_flock(shared_lock, shared))
 
