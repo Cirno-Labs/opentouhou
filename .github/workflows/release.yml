@@ -16,6 +16,10 @@ on:
         description: Replace the versions published less than 24 hours ago
         type: boolean
         default: false
+      icons:
+        description: Show each program's icon in the announcement (off for maintenance releases)
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -307,9 +311,10 @@ jobs:
           SAKUYA_KEY: ${{ secrets.SAKUYA_KEY }}
           OTHPATCH: ${{ needs.othpatch.result == 'success' && 'othpatch' || '' }}
           GAMES: ${{ needs.games.result == 'success' && needs.plan.outputs.games || '' }}
+          NO_ICONS: ${{ !inputs.icons && '--no-icons' || '' }}
         run: |
           # shellcheck disable=SC2086
-          tools/announce_release $OTHPATCH $GAMES
+          tools/announce_release $NO_ICONS $OTHPATCH $GAMES
 
   # A failed run keeps its artifacts, for "Re-run failed jobs", until they
   # expire after a day.

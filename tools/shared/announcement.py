@@ -61,19 +61,22 @@ def icon_url(program: str, version: str) -> str:
     return f"{SITE_URL}/icons/{product_name(program)}.webp?v={version}"
 
 
-def embed(program: str, version: str, changes: str, limit: int) -> dict:
-    """Return the embed of one program's release."""
+def embed(program: str, version: str, changes: str, limit: int, icon: bool) -> dict:
+    """Return the embed of one program's release, with its icon if icon."""
     name = product_name(program)
-    return {
+    item = {
         "title": f"{name} {version}",
         "url": f"{SITE_URL}/{name}-releases#v{version}",
         "description": fit(entries(changes), min(limit, DESCRIPTION_LIMIT)),
-        "thumbnail": {"url": icon_url(program, version)},
     }
+    if icon:
+        item["thumbnail"] = {"url": icon_url(program, version)}
+    return item
 
 
-def message(releases: list[tuple[str, str, str]]) -> dict:
-    """Return the message for releases, each (program, version, changes).
+def message(releases: list[tuple[str, str, str]], icons: bool = True) -> dict:
+    """Return the message for releases, each (program, version, changes),
+    with each program's icon if icons.
 
     The shorter changelogs are sized first, so that only the longest
     ones are cut to share MESSAGE_LIMIT.
@@ -83,7 +86,8 @@ def message(releases: list[tuple[str, str, str]]) -> dict:
     left = MESSAGE_LIMIT
     for done, i in enumerate(order):
         program, version, changes = releases[i]
-        item = embed(program, version, changes, left // (len(order) - done))
+        share = left // (len(order) - done)
+        item = embed(program, version, changes, share, icons)
         left -= len(item["title"]) + len(item["description"])
         embeds[i] = item
     return {"embeds": [embeds[i] for i in range(len(releases))]}
