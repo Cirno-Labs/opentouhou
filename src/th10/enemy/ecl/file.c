@@ -270,6 +270,9 @@ static RESULT M_ParseSub(M_ENTRY *const entry)
         M_AddInstr(&instr);
         at += instr.size;
     }
+    // A VM that runs off the sub waits here for good, as the original does
+    // on the next sub's header, whose first word as a time is never due.
+    M_AddInstr(&(ECL_INSTR) { .time = INT32_MAX, .target = -1 });
     for (int32_t i = 0; i < sub->count; i++) {
         ECL_INSTR *const instr = &m_Instrs[sub->first + i];
         if (instr->opcode == ECL_OP_JUMP || instr->opcode == ECL_OP_JUMP_ZERO
