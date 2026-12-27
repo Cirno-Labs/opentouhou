@@ -23,6 +23,7 @@ th095_lib = static_library(
   'scenes/options.c',
   'scenes/select.c',
   'scenes/title.c',
+  'session.c',
   'settings.c',
   'sound.c',
   'strings.c',
