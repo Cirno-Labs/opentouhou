@@ -95,87 +95,63 @@ class StagePatchesTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.temp)
         self.dst = self.temp / "patches"
 
-    def stage(self, roots: list[str], pin: str = "") -> None:
+    def stage(self, roots: list[str], pinned: str = "") -> None:
         patches = ":".join(str(self.temp / root) for root in roots)
-        lines = MODULE.stage_patches(str(self.dst), patches, pin)
+        lines = MODULE.stage_patches(str(self.dst), patches, pinned)
         subprocess.run(["bash", "-c", "set -euo pipefail\n" + lines], check=True)
 
-    def test_a_new_pin_stages_the_patches_again(self) -> None:
-        write(self.temp / "thpatch", ["en/patch.ini"])
-        pin = self.temp / "thpatch-mirror.txt"
-        pin.write_text("version 1\n")
-        self.stage(["thpatch"], str(pin))
+    def test_a_new_stamp_stages_the_patches_again(self) -> None:
+        write(self.temp / "pinned", ["en/patch.ini"])
+        stamp = self.temp / "pinned/en/stamp.txt"
+        stamp.write_text("1")
+        pinned = str(self.temp / "pinned")
+        self.stage(["pinned"], pinned)
         (self.dst / "en/stale.js").write_text("{}")
-        self.stage(["thpatch"], str(pin))
+        self.stage(["pinned"], pinned)
         self.assertIn("en/stale.js", files(self.dst))
-        pin.write_text("version 2\n")
-        self.stage(["thpatch"], str(pin))
-        self.assertEqual(files(self.dst), [".roots", "en/patch.ini"])
+        stamp.write_text("2")
+        self.stage(["pinned"], pinned)
+        self.assertEqual(files(self.dst), [".roots", "en/patch.ini", "en/stamp.txt"])
 
     def test_the_pinned_thcrap_patches_replace_the_repos(self) -> None:
-        write(self.temp / "pinned/thcrap/repos", ["thpatch/lang_en/patch.js"])
-        pin = self.temp / "thpatch-mirror.txt"
-        pin.write_text("version 1\n")
+        lang_en = self.temp / "pinned/thcrap/repos/thpatch/lang_en"
+        write(lang_en, ["patch.js"])
+        (lang_en / "stamp.txt").write_text("1")
         dst = self.temp / "thcrap/repos"
         write(dst, ["thpatch/repo.js"])
         repos = str(self.temp / "pinned/thcrap/repos")
-        lines = MODULE.stage_thcrap_repos(str(dst), repos, str(pin))
+        lines = MODULE.stage_thcrap_repos(str(dst), repos)
         script = "set -euo pipefail\n" + lines
         subprocess.run(["bash", "-c", script], check=True)
-        self.assertEqual(files(dst), [".pin", "thpatch/lang_en/patch.js"])
+        self.assertEqual(
+            files(dst),
+            [".stamps", "thpatch/lang_en/patch.js", "thpatch/lang_en/stamp.txt"],
+        )
         (dst / "stale").write_text("")
         subprocess.run(["bash", "-c", script], check=True)
         self.assertIn("stale", files(dst))
-        pin.write_text("version 2\n")
+        (lang_en / "stamp.txt").write_text("2")
         subprocess.run(["bash", "-c", script], check=True)
         self.assertNotIn("stale", files(dst))
 
-    def test_fetch_pinned_says_whether_the_cases_pin_thcrap_patches(self) -> None:
+    def test_fetch_pinned_says_whether_it_installed_thcrap_patches(self) -> None:
         harness = self.temp / "src/tools/harness"
         harness.parent.mkdir(parents=True)
         harness.write_text("import sys\nprint(sys.argv[1:], file=sys.stderr)\n")
-        pin = self.temp / "thpatch-mirror.txt"
-        script = MODULE.fetch_pinned(str(self.temp / "src"), str(pin), "/x", "/s")
+        into = self.temp / "pinned"
+        script = MODULE.fetch_pinned(str(self.temp / "src"), "/c", str(into), "/s")
 
         def run() -> str:
             out = subprocess.run(
                 ["bash", "-c", script], check=True, capture_output=True, text=True
             )
-            if out.stderr:
-                self.assertIn("'--store', '/s'", out.stderr)
+            argv = ["fetch-pinned", str(into), "--cases", "/c", "--server", "/s"]
+            self.assertIn(str(argv), out.stderr)
             return out.stdout.strip()
 
-        self.assertEqual(run(), "unpinned")
-        pin.write_text("version 1\nen " + "a" * 64 + "\n")
-        self.assertEqual(run(), "pinned 0")
-        pin.write_text("version 1\nthcrap.thpatch.lang_en " + "a" * 64 + "\n")
-        self.assertEqual(run(), "pinned 1")
-
-    def test_the_patches_are_checked_against_the_pin_before_staging(self) -> None:
-        write(self.temp / "cases/th10", ["x.othtc"])
-        harness = self.temp / "src/tools/harness"
-        harness.parent.mkdir(parents=True)
-        harness.write_text('import sys\nprint(" ".join(sys.argv[1:]))\n')
-        script = MODULE.check_patches(
-            str(self.temp / "src"),
-            "/a/:/b",
-            str(self.temp / "cases"),
-            "th10",
-            ["x.othtc", "/elsewhere/y.othtc"],
-        )
-        out = subprocess.run(
-            ["bash", "-c", script], check=True, capture_output=True, text=True
-        ).stdout
-        self.assertEqual(
-            out.split(),
-            [
-                "check-patches",
-                "--patches",
-                "/a:/b",
-                str(self.temp / "cases/th10/x.othtc"),
-                "/elsewhere/y.othtc",
-            ],
-        )
+        self.assertEqual(run(), "")
+        (into / "thcrap/repos").mkdir(parents=True)
+        self.assertEqual(run(), "thcrap")
 
     def test_each_patch_comes_whole_from_the_first_root_that_has_it(self) -> None:
         write(self.temp / "thpatch", ["base_tsa/patch.ini", "en/patch.ini"])

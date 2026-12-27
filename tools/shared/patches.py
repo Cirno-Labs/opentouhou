@@ -1,59 +1,45 @@
-"""Folders of patches, the patch store and the cases' pin of it, as the
+"""Folders of patches, and the pinned copy of the patch server, as the
 harness and compare_retail read them.
 
-A patches folder holds each patch as <root>/<id>/ with a patch.ini and
-a files.txt, as othpatch installs them (docs/othpatch). Several folders
-are joined with os.pathsep, as in PATH, and each patch id comes whole
-from the first folder that has it: files are never merged across
-folders, which is the mod stack's job.
+A patches folder holds each patch as <root>/<id>/ with a patch.ini, as
+othpatch installs them (docs/othpatch). Several folders are joined with
+os.pathsep, as in PATH, and each patch id comes whole from the first
+folder that has it: files are never merged across folders, which is the
+mod stack's job.
 
-The patch store (https://patches.opentouhou.org/) keeps every version
-of each patch: <id>/v/<sha256 of its files.txt>.txt is a manifest, the
-lines "SHA256 SIZE PATH" of files.txt, and any path with ?sha256=H is
-the body H. Beside our patches it keeps thpatch's own, unlisted, as
-thcrap.<repo>.<patch>, for the original games to load under thcrap.
-
-The cases' thpatch-mirror.txt, beside their patches/ folder, pins the
-version of the store that the cases were captured against: a version
-label, then the manifest of each patch that a case loads from the
-store, thcrap.* ones included. An installed patch matches the pin when
-the sha256 of its files.txt is the pinned one. A thcrap tree, such as
-the one fetch_pinned writes, holds thcrap's patches as
-<thcrap>/repos/<repo>/<patch>/, each with a files.txt too.
+The patch server (https://patches.opentouhou.org/) lists copies of the
+patches as folders: newest/, which othpatch installs, and the pinned
+copy that the replay cases are captured against, named <YYYYMMDD>-<6
+hex>, such as 20260711-a3f9c1/. opentouhou-cases names the pinned copy
+in its patches-pin.txt. Each copy holds every patch as <id>.zip, and
+thcrap/, the thcrap patches that the copy was built from, laid out as a
+thcrap server: <repo>/<patch>/ with a patch.js. A thcrap tree, such as
+the one fetch_pinned writes, holds them as <thcrap>/repos/<repo>/<patch>/.
 """
 
 import configparser
-import hashlib
 import json
 import os
+import re
 import shutil
 import time
 import urllib.error
 import urllib.request
+import zipfile
 from collections.abc import Callable, Iterable
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from html import unescape
+from io import BytesIO
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
-MIRROR_FILE = "thpatch-mirror.txt"
-MIRROR_HEADER = """\
-# The version of the patch store that the cases with mods were captured
-# against: its label, then a line for each patch that a case loads from
-# the store, and for each of thpatch's own patches that the original
-# loads under thcrap (thcrap.<repo>.<patch>), with the sha256 of the
-# patch's files.txt, which the store keeps as <id>/v/<sha256>.txt.
-# tools/harness thpatch-mirror writes this file, fetch-pinned fetches
-# the patches it pins, and every run with mods checks them
-# (docs/REPLAY.md).
-"""
-STORE_URL = "https://patches.opentouhou.org/"
-THCRAP_PREFIX = "thcrap."
-FILES_TXT = "files.txt"
-OBJECTS = ".objects"
+SERVER_URL = "https://patches.opentouhou.org/"
+PIN_FILE = "patches-pin.txt"
+PIN_NAME = re.compile(r"[0-9]{8}-[0-9a-f]{6}")
+THCRAP = "thcrap/"
+STAMP_FILE = "stamp.txt"
 USER_AGENT = "opentouhou-harness"
 RETRIES = 4
-FETCH_THREADS = 8
+LINK = re.compile(r'<a href="([^"]*)">[^<]*</a>([^\n]*)')
 
 
 def patch_roots(text: str) -> list[Path]:
@@ -87,32 +73,6 @@ def patch_needs(patch_dir: Path) -> list[str]:
     """Returns the ids that the needs key of the patch.ini of patch_dir
     lists, separated by spaces."""
     return patch_ini(patch_dir).get("needs", "").split()
-
-
-def sha256_hex(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def manifest_hash(patch_dir: Path) -> str | None:
-    """Returns the sha256 of the files.txt of patch_dir, None without one."""
-    try:
-        return sha256_hex((patch_dir / FILES_TXT).read_bytes())
-    except FileNotFoundError:
-        return None
-
-
-def thcrap_ref(patch_id: str) -> str | None:
-    """Returns the <repo>/<patch> of a store id thcrap.<repo>.<patch>, or
-    None for one of our patches."""
-    if not patch_id.startswith(THCRAP_PREFIX):
-        return None
-    repo, dot, patch = patch_id[len(THCRAP_PREFIX) :].partition(".")
-    return f"{repo}/{patch}" if dot and repo and patch else None
-
-
-def thcrap_id(ref: str) -> str:
-    """Returns the store id of thcrap's patch <repo>/<patch>."""
-    return THCRAP_PREFIX + ref.replace("/", ".", 1)
 
 
 def thcrap_dir(thcrap: Path, ref: str) -> Path:
@@ -173,107 +133,20 @@ def thcrap_stack(
     return order
 
 
-@dataclass
-class Pin:
-    """A thpatch-mirror.txt: the store's version label and each pinned
-    patch's manifest, the sha256 of its files.txt, by store id."""
-
-    version: str
-    manifests: dict[str, str]
-
-
-def find_mirror(case: Path) -> Path | None:
-    """Returns where the thpatch-mirror.txt of the cases that case sits
-    among belongs, which may be missing: beside the patches/ folder of the
-    nearest folder above case that has one. None for a case outside the
-    cases."""
-    for folder in case.resolve().parents:
-        if (folder / "patches").is_dir():
-            return folder / MIRROR_FILE
-    return None
-
-
-def read_pin(path: Path) -> Pin:
-    """Reads a thpatch-mirror.txt."""
-    version = ""
-    manifests: dict[str, str] = {}
-    for line in path.read_text("utf-8").splitlines():
-        fields = line.split("#")[0].split()
-        if not fields:
-            continue
-        if len(fields) != 2:
-            raise ValueError(f"{path}: bad line {line!r}")
-        if fields[0] == "version":
-            version = fields[1]
-        else:
-            manifests[fields[0]] = fields[1]
-    if not version:
-        raise ValueError(f"{path}: no version line")
-    return Pin(version, manifests)
-
-
-def format_pin(pin: Pin) -> str:
-    """Returns the text of a thpatch-mirror.txt, patches in byte order."""
-    lines = [f"version {pin.version}"]
-    lines += [
-        f"{patch_id} {pin.manifests[patch_id]}" for patch_id in sorted(pin.manifests)
-    ]
-    return MIRROR_HEADER + "\n".join(lines) + "\n"
-
-
-def pin_mismatch(
-    pin: Pin, dirs: dict[str, Path], patch_ids: Iterable[str]
-) -> str | None:
-    """Returns why the patches of patch_ids, as dirs finds their folders,
-    differ from the versions that pin pins, or None when the pinned ones
-    match. Patches that pin does not list are not checked."""
-    for patch_id in patch_ids:
-        pinned = pin.manifests.get(patch_id)
-        if pinned is None:
-            continue
-        patch_dir = dirs.get(patch_id)
-        if patch_dir is None:
-            return f"{patch_id} is missing"
-        installed = manifest_hash(patch_dir)
-        if installed is None:
-            return f"{patch_dir} has no {FILES_TXT}"
-        if installed != pinned:
-            return f"{patch_dir} is another version"
-    return None
-
-
-@dataclass(frozen=True)
-class Entry:
-    """A line of files.txt."""
-
-    sha256: str
-    size: int
-    path: str
-
-
-def parse_files_txt(text: str) -> list[Entry]:
-    """Parses files.txt; blank lines and lines starting with '#' are left
-    out. A path that leaves its folder fails."""
-    entries = []
-    for line in text.split("\n"):
-        if not line or line.startswith("#"):
-            continue
-        sha256, _, rest = line.partition(" ")
-        size, _, path = rest.partition(" ")
-        parts = path.split("/")
-        if (
-            len(sha256) != 64
-            or not size.isdigit()
-            or any(p in ("", ".", "..") for p in parts)
-        ):
-            raise ValueError(f"bad files.txt line {line!r}")
-        entries.append(Entry(sha256, int(size), path))
+def parse_listing(html: str) -> dict[str, str]:
+    """Returns the entries of a folder listing that nginx's autoindex
+    writes, by name, a folder's with a '/' after it: the date and size
+    after each link, with runs of blanks as one space."""
+    entries = {}
+    for href, rest in LINK.findall(html):
+        name = unquote(unescape(href))
+        if name not in ("../", "") and "/" not in name.rstrip("/"):
+            entries[name] = " ".join(rest.split())
     return entries
 
 
-class Store:
-    """The patch store, served at a URL or kept in a folder, the store/
-    of a data dir as the receiver writes it."""
+class Server:
+    """The patch server, at a URL or as the folder that it serves."""
 
     def __init__(self, location: str) -> None:
         self.url = location if "://" in location else None
@@ -281,147 +154,186 @@ class Store:
             self.url += "/"
         self.folder = None if self.url is not None else Path(location)
 
-    def _get(self, path: str) -> bytes:
-        """Returns the body at path, quoted, of the store."""
+    def get(self, path: str) -> bytes:
+        """Returns the file at path, a '/' between folders, raising
+        FileNotFoundError for one that is not there."""
         if self.folder is not None:
-            return (self.folder / path.split("?")[0]).read_bytes()
+            return (self.folder / path).read_bytes()
+        url = self.url + quote(path)
         error: Exception | None = None
         for attempt in range(RETRIES):
-            request = urllib.request.Request(
-                self.url + path, headers={"User-Agent": USER_AGENT}
-            )
+            request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
             try:
                 with urllib.request.urlopen(request, timeout=60) as response:
                     return response.read()
             except urllib.error.HTTPError as exc:
                 if exc.code == 404:
-                    raise FileNotFoundError(f"{self.url}{path}: HTTP 404") from None
+                    raise FileNotFoundError(f"{url}: HTTP 404") from None
                 if exc.code < 500 and exc.code != 429:
-                    raise RuntimeError(f"{self.url}{path}: HTTP {exc.code}") from None
+                    raise RuntimeError(f"{url}: HTTP {exc.code}") from None
                 error = exc
             except OSError as exc:
                 error = exc
             if attempt + 1 < RETRIES:
                 time.sleep(2.0**attempt)
-        raise RuntimeError(f"{self.url}{path}: {error}")
+        raise RuntimeError(f"{url}: {error}")
 
-    def listed(self) -> list[str]:
-        """Returns the ids of the patches that the store's patches.ini
-        names: othpatch's, without thcrap's."""
-        text = self._get("patches.ini").decode("utf-8")
-        return [
-            line.strip()[1:-1]
-            for line in text.splitlines()
-            if line.strip().startswith("[") and line.strip().endswith("]")
-        ]
+    def listing(self, path: str) -> dict[str, str]:
+        """Returns the entries of the folder at path, which ends with '/',
+        as parse_listing does. A folder on the disk gives each file's size
+        as its stamp, as it has no listing."""
+        if self.url is not None:
+            return parse_listing(self.get(path).decode("utf-8"))
+        entries = {}
+        for entry in (self.folder / path).iterdir():
+            if entry.is_dir():
+                entries[entry.name + "/"] = "-"
+            else:
+                entries[entry.name] = str(entry.stat().st_size)
+        return entries
 
-    def latest(self, patch_id: str, name: str) -> bytes:
-        """Returns the latest patch.ini, files.txt or versions.txt of a
-        patch."""
-        return self._get(f"{quote(patch_id)}/{name}")
 
-    def manifest(self, patch_id: str, sha256: str) -> bytes:
-        """Returns the files.txt of a patch whose sha256 is sha256."""
-        data = self._get(f"{quote(patch_id)}/v/{sha256}.txt")
-        if sha256_hex(data) != sha256:
-            raise RuntimeError(
-                f"the store's manifest {sha256} of {patch_id} has another sha256"
-            )
-        return data
+def check_pin(pin: str) -> str:
+    """Returns pin, the name of a pinned copy, raising ValueError for one
+    that is not <YYYYMMDD>-<6 hex>."""
+    if not PIN_NAME.fullmatch(pin):
+        raise ValueError(f"{pin!r} is not a pinned copy, such as 20260711-a3f9c1")
+    return pin
 
-    def body(self, patch_id: str, entry: Entry) -> bytes:
-        """Returns the body of a line of a patch's files.txt."""
-        if self.folder is not None:
-            data = (
-                self.folder / "objects" / entry.sha256[:2] / entry.sha256
-            ).read_bytes()
+
+def read_pin(cases: Path) -> str:
+    """Returns the pinned copy that the patches-pin.txt of the cases
+    folder cases names."""
+    path = cases / PIN_FILE
+    try:
+        return check_pin(path.read_text("utf-8").strip())
+    except FileNotFoundError:
+        raise FileNotFoundError(f"{path} is missing") from None
+
+
+def read_stamp(folder: Path) -> str | None:
+    """Returns the stamp that fetch_pinned kept in folder, or None."""
+    try:
+        return (folder / STAMP_FILE).read_text("utf-8")
+    except FileNotFoundError:
+        return None
+
+
+def replace_folder(target: Path, staged: Path, stamp: str) -> None:
+    """Writes stamp into staged, then puts staged in the place of target."""
+    (staged / STAMP_FILE).write_text(stamp, "utf-8")
+    shutil.rmtree(target, ignore_errors=True)
+    staged.rename(target)
+
+
+def install_zip(server: Server, pin: str, name: str, stamp: str, into: Path) -> None:
+    """Unpacks <pin>/<name>.zip, which holds name/, as into/name."""
+    data = server.get(f"{pin}/{name}.zip")
+    staging = into / f".{name}.new"
+    shutil.rmtree(staging, ignore_errors=True)
+    with zipfile.ZipFile(BytesIO(data)) as archive:
+        for entry in archive.namelist():
+            parts = entry.split("/")
+            if parts[0] != name or ".." in parts:
+                raise ValueError(f"{name}.zip holds {entry}, outside {name}/")
+        archive.extractall(staging)
+    replace_folder(into / name, staging / name, stamp)
+    staging.rmdir()
+
+
+def copy_tree(server: Server, path: str, into: Path) -> int:
+    """Copies the files under the server's folder path into into; returns
+    how many."""
+    into.mkdir(parents=True)
+    copied = 0
+    for name in server.listing(path):
+        if name.endswith("/"):
+            copied += copy_tree(server, path + name, into / name.rstrip("/"))
         else:
-            data = self._get(
-                f"{quote(patch_id)}/{quote(entry.path)}?sha256={entry.sha256}"
-            )
-        if sha256_hex(data) != entry.sha256:
-            raise RuntimeError(
-                f"{patch_id}/{entry.path} from the store has another sha256"
-            )
-        return data
+            (into / name).write_bytes(server.get(path + name))
+            copied += 1
+    return copied
 
 
-def version_rows(text: str) -> list[list[str]]:
-    """Returns the lines of a versions.txt as fields: "game n date
-    game-sha files-sha +added ~changed -removed source"."""
-    return [
-        line.split(" ")
-        for line in text.splitlines()
-        if line and not line.startswith("#")
-    ]
+def install_thcrap(server: Server, pin: str, ref: str, thcrap: Path) -> int:
+    """Installs the thcrap patch ref, a <repo>/<patch>, of the pinned copy
+    pin into the thcrap tree thcrap, unless the stamp of its files.js is
+    the one kept; returns the files copied."""
+    path = f"{pin}/{THCRAP}{ref}/"
+    try:
+        listing = server.listing(path)
+    except FileNotFoundError:
+        raise FileNotFoundError(f"the pinned thcrap patches have no {ref}") from None
+    stamp = listing.get("files.js", "")
+    target = thcrap_dir(thcrap, ref)
+    if stamp and read_stamp(target) == stamp:
+        return 0
+    staging = target.with_name(target.name + ".new")
+    shutil.rmtree(staging, ignore_errors=True)
+    copied = copy_tree(server, path, staging)
+    replace_folder(target, staging, stamp)
+    return copied
 
 
-def label_date(versions: str, label: str) -> str | None:
-    """Returns the date of the publish label in the text of a patch's
-    versions.txt, or None when it gave the patch no version."""
-    dates = [fields[2] for fields in version_rows(versions) if fields[8] == label]
-    return max(dates) if dates else None
-
-
-def pick_version(patch_id: str, versions: str, label: str, date: str) -> str:
-    """Returns a patch's manifest at the publish label, which ran on date,
-    from the text of its versions.txt: that of its last version of label
-    or, for a patch that label left as it was, of its last version up to
-    date."""
-    rows = version_rows(versions)
-    chosen = [fields for fields in rows if fields[8] == label]
-    chosen = chosen or [fields for fields in rows if fields[2] <= date]
-    if not chosen:
-        raise ValueError(f"{patch_id} has no version as old as {label}")
-    return chosen[-1][4]
-
-
-def install_dir(into: Path, patch_id: str) -> Path:
-    """Returns where fetch_pinned installs a patch: into/<id>/ for ours,
-    into/thcrap/repos/<repo>/<patch>/ for thcrap's."""
-    ref = thcrap_ref(patch_id)
-    return into / patch_id if ref is None else thcrap_dir(into / "thcrap", ref)
-
-
-def fetch_pinned(store: Store, pin: Pin, into: Path, log: Callable[[str], None]) -> int:
-    """Installs each patch that pin pins, as install_dir places it, with
-    its pinned files.txt and its files, and ours with the store's latest
-    patch.ini. Bodies are kept by sha256 in into/.objects, so that a
-    second run fetches none of them, and a patch already installed at its
-    pinned version is left as it is. Returns the bodies fetched."""
-    objects = into / OBJECTS
+def fetch_pinned(
+    server: Server,
+    pin: str,
+    into: Path,
+    languages: Iterable[str],
+    log: Callable[[str], None],
+) -> int:
+    """Installs the patches of languages from the pinned copy pin, every
+    one when languages is empty, with the patches that they need, as the
+    patches folder into. The thcrap patches that the original loads for
+    each of their languages go into the thcrap tree into/thcrap. A patch
+    whose stamp, the date and size that the listing gives for it, is the
+    one kept in its folder is left as it is. Returns the files fetched."""
+    try:
+        listing = server.listing(f"{pin}/")
+    except FileNotFoundError:
+        raise FileNotFoundError(
+            f"the server has no {pin}/: the pin moved, and the cases need"
+            " recapturing against the new one"
+        ) from None
+    zips = {
+        name[:-4]: stamp for name, stamp in listing.items() if name.endswith(".zip")
+    }
+    pending = list(languages) or sorted(zips)
+    into.mkdir(parents=True, exist_ok=True)
     fetched = 0
-    for patch_id in sorted(pin.manifests):
-        target = install_dir(into, patch_id)
-        if manifest_hash(target) == pin.manifests[patch_id]:
+    done: set[str] = set()
+    language_refs: list[str] = []
+    while pending:
+        name = pending.pop(0)
+        if name in done:
             continue
-        listing = store.manifest(patch_id, pin.manifests[patch_id])
-        entries = parse_files_txt(listing.decode("utf-8"))
+        done.add(name)
+        if name not in zips:
+            raise FileNotFoundError(f"the pinned patches have no {name}")
+        if read_stamp(into / name) != zips[name]:
+            install_zip(server, pin, name, zips[name], into)
+            log(f"{name}: downloaded")
+            fetched += 1
+        pending += patch_needs(into / name)
+        language = patch_ini(into / name).get("language")
+        if language:
+            language_refs.append(language_ref(language))
+    if not language_refs:
+        return fetched
+    thcrap = into / "thcrap"
+    repos = [name.rstrip("/") for name in server.listing(f"{pin}/{THCRAP}")]
+    installed: set[str] = set()
 
-        def cached(entry: Entry, patch_id: str = patch_id) -> int:
-            path = objects / entry.sha256[:2] / entry.sha256
-            if path.is_file():
-                return 0
-            path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = path.with_suffix(".tmp")
-            tmp.write_bytes(store.body(patch_id, entry))
-            tmp.replace(path)
-            return 1
+    def patch_js(ref: str) -> bytes:
+        nonlocal fetched
+        if ref not in installed:
+            copied = install_thcrap(server, pin, ref, thcrap)
+            if copied:
+                log(f"thcrap {ref}: {copied} files")
+            fetched += copied
+            installed.add(ref)
+        return (thcrap_dir(thcrap, ref) / "patch.js").read_bytes()
 
-        unique = list({entry.sha256: entry for entry in entries}.values())
-        with ThreadPoolExecutor(FETCH_THREADS) as pool:
-            fetched += sum(pool.map(cached, unique))
-        tmp = target.with_name(target.name + ".tmp")
-        shutil.rmtree(tmp, ignore_errors=True)
-        for entry in entries:
-            dest = tmp / entry.path
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(objects / entry.sha256[:2] / entry.sha256, dest)
-        tmp.mkdir(parents=True, exist_ok=True)
-        if thcrap_ref(patch_id) is None:
-            (tmp / "patch.ini").write_bytes(store.latest(patch_id, "patch.ini"))
-        (tmp / FILES_TXT).write_bytes(listing)
-        shutil.rmtree(target, ignore_errors=True)
-        tmp.rename(target)
-        log(f"{patch_id}: {len(entries)} files")
+    for ref in language_refs:
+        thcrap_stack(ref, patch_js, repos)
     return fetched
