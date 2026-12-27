@@ -160,8 +160,8 @@ extern const STAGE *g_Stage;
 RESULT Stage_Load(int32_t world);
 
 // Starts a sprite at the script of each quad and the stage script, and
-// adds the update element (calc priority 10) and the draw element (draw
-// priority 4).
+// adds the update element (calc priority 10) and the draw elements of the
+// stage (draw priority 4) and of the photo area's masks (6).
 RESULT Stage_Register(void);
 
 // Removes the elements and releases the files of the loaded stage.
@@ -174,3 +174,13 @@ void Stage_StartSpellBackground(int32_t slot, VEC3 at);
 // Removes the spell card's background, and draws the backdrops and the
 // objects again.
 void Stage_StopSpellBackground(void);
+
+// Sets the photo area for the next update and draw: the rectangle at pos
+// of size, around which scripts 0x25 to 0x27 of the ANM file in slot dim
+// the play area and the ANM layer 0 draws darker. Starts the masks unless
+// they show.
+void Stage_SetPhotoArea(int32_t slot, VEC3 pos, VEC3 size);
+
+// Sets the color (0xAARRGGBB) that scales the colors of the backdrops and
+// the objects in the next draw.
+void Stage_SetPhotoColor(uint32_t color);

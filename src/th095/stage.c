@@ -5,7 +5,9 @@
 #include "th095/game_time.h"
 #include "th095/render.h"
 
+#include "core/base/color.h"
 #include "core/base/memory.h"
+#include "core/base/utils.h"
 #include "core/gfx.h"
 #include "core/host.h"
 #include "core/io/reader.h"
@@ -39,6 +41,19 @@
 #define M_SPELL_FADE_FRAMES 60
 // A spell card's background: its base and its overlay.
 #define M_SPELL_BACKGROUND_COUNT 2
+#define M_PHOTO_DRAW_PRIORITY 6
+// The dark plate and the two grains that dim the play area around the
+// photo area.
+#define M_PHOTO_MASK_COUNT 3
+#define M_PHOTO_MASK_SCRIPT 0x25 // then the other masks
+// The ANM layer 0 draws at a quarter of its colors around the photo area.
+#define M_PHOTO_AREA_COLOR COLOR_ARGB(0xff, 0x40, 0x40, 0x40)
+// The play area on the screen.
+#define M_PLAY_LEFT 128
+#define M_PLAY_TOP 16
+#define M_PLAY_RIGHT 512
+#define M_PLAY_BOTTOM 464
+#define M_PLAY_HALF_WIDTH 192
 #define M_SWAY_PERIOD 480
 #define M_SWAY_DISTANCE 40.0f
 #define M_SWAY_TILT_DISTANCE 70.0f
@@ -54,6 +69,19 @@ typedef struct {
     // while no background runs.
     int32_t spell_frames;
     ANM_ID spell_backgrounds[M_SPELL_BACKGROUND_COUNT];
+    // The viewfinder's rectangle while Aya aims, set for one update and
+    // the draw after it, in the play area from its top middle; the masks
+    // dim the play area around it.
+    struct {
+        bool active;
+        VEC3 pos;
+        VEC3 size;
+        ANM_VM masks[M_PHOTO_MASK_COUNT];
+    } photo_area;
+    // Scales the colors of the backdrops and the objects, 0x80 for 1, in
+    // the draw after the update that set it; no scaling while its alpha is
+    // 0.
+    uint32_t photo_color;
 } M_STAGE;
 
 static STAGE m_Stage;
@@ -63,6 +91,7 @@ const STAGE *g_Stage;
 
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
+static CHAIN_ELEM m_PhotoDrawElem;
 static bool m_AnmLoaded;
 
 static VEC3 M_ReadVec3(READER *const reader)
@@ -260,6 +289,7 @@ static void M_Release(void)
 {
     Chain_Remove(&m_CalcElem);
     Chain_Remove(&m_DrawElem);
+    Chain_Remove(&m_PhotoDrawElem);
     if (m_Stage.data.sprites != nullptr) {
         for (int32_t i = 0; i < m_Stage.data.sprite_count; i++) {
             M_FreeVm(&m_Stage.data.sprites[i]);
@@ -267,6 +297,9 @@ static void M_Release(void)
     }
     for (int32_t i = 0; i < STAGE_BACKDROP_COUNT; i++) {
         M_FreeVm(&m_Stage.backdrops[i]);
+    }
+    for (int32_t i = 0; i < M_PHOTO_MASK_COUNT; i++) {
+        M_FreeVm(&m_Private.photo_area.masks[i]);
     }
     for (int32_t i = 0; i < m_Stage.data.object_count; i++) {
         Mem_Free(m_Stage.data.objects[i].quads);
@@ -632,6 +665,7 @@ static CHAIN_STATUS M_Update(void *const arg)
     }
     STAGE_CAMERA *const camera = &m_Stage.camera;
     camera->dir = Sse_Vec3Normalize(camera->direction);
+    m_Private.photo_color = 0;
     M_StepObjects();
     if (M_RunScript()) {
         FrameTimer_Tick(&m_Stage.script.time, GameTime_GetSpeed());
@@ -643,6 +677,12 @@ static CHAIN_STATUS M_Update(void *const arg)
     for (int32_t i = 0; i < STAGE_BACKDROP_COUNT; i++) {
         Anm_Step(&m_Stage.backdrops[i]);
     }
+    if (m_Private.photo_area.active) {
+        for (int32_t i = 0; i < M_PHOTO_MASK_COUNT; i++) {
+            Anm_Step(&m_Private.photo_area.masks[i]);
+        }
+    }
+    m_Private.photo_area.active = false;
     M_Publish();
     return CHAIN_CONTINUE;
 }
@@ -705,6 +745,9 @@ static CHAIN_STATUS M_Draw(void *const arg)
     GFX_VIEW screen = GfxView_GetScreen();
     Gfx_SetView(&screen);
     Gfx_Clear(GFX_CLEAR_DEPTH, (GFX_COLOR) {});
+    if ((m_Private.photo_color >> 24) != 0) {
+        Anm_SetColorModulation(m_Private.photo_color);
+    }
     if (m_Private.spell_frames < M_SPELL_FADE_FRAMES) {
         if (m_Stage.backdrops[0].sprite_data != nullptr) {
             Render_SelectFlat(RENDER_STAGE_PLAY_AREA);
@@ -728,7 +771,58 @@ static CHAIN_STATUS M_Draw(void *const arg)
         }
     }
     Render_SelectFlat(RENDER_STAGE_PLAY_AREA);
+    Anm_ResetColorModulation();
     Render_SetFog(false);
+    if (m_Private.photo_area.active) {
+        Anm_SetColorModulation(M_PHOTO_AREA_COLOR);
+    }
+    return CHAIN_CONTINUE;
+}
+
+// Draws the masks over the play area outside the photo area, in the bands
+// above, below, left and right of it.
+static CHAIN_STATUS M_DrawPhotoArea(void *const arg)
+{
+    if (!m_Private.photo_area.active) {
+        return CHAIN_CONTINUE;
+    }
+    Anm_ResetColorModulation();
+    const VEC3 pos = m_Private.photo_area.pos;
+    const VEC3 size = m_Private.photo_area.size;
+    const double x = (double)pos.x + M_PLAY_LEFT + M_PLAY_HALF_WIDTH;
+    const double y = (double)pos.y + M_PLAY_TOP;
+    int32_t left = (int32_t)(x - size.x / 2.0f);
+    int32_t top = (int32_t)(y - size.y / 2.0f);
+    int32_t right = (int32_t)(x + size.x / 2.0f);
+    int32_t bottom = (int32_t)(y + size.y / 2.0f);
+    left = left < M_PLAY_LEFT ? M_PLAY_LEFT : left;
+    right = right > M_PLAY_RIGHT ? M_PLAY_RIGHT : right;
+    top = top < M_PLAY_TOP ? M_PLAY_TOP : top;
+    bottom = bottom > M_PLAY_BOTTOM ? M_PLAY_BOTTOM : bottom;
+    const float l = (float)left;
+    const float t = (float)top;
+    const float r = (float)right;
+    const float b = (float)bottom;
+    const float play_l = (float)M_PLAY_LEFT;
+    const float play_t = (float)M_PLAY_TOP;
+    const float play_r = (float)M_PLAY_RIGHT;
+    const float play_b = (float)M_PLAY_BOTTOM;
+    const VIEWPORT bands[] = {
+        { play_l, play_t, play_r - play_l, t - play_t, 0.0f, 1.0f },
+        { play_l, b, play_r - play_l, play_b - b, 0.0f, 1.0f },
+        { play_l, t, l - play_l, b - t, 0.0f, 1.0f },
+        { r, t, play_r - r, b - t, 0.0f, 1.0f },
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(bands); i++) {
+        if (bands[i].width <= 0.0f || bands[i].height <= 0.0f) {
+            continue;
+        }
+        ANM_DRAW draw = Anm_GetScreenDraw();
+        draw.view = Anm_GetScreenView(bands[i], ANM_VIEW_SCREEN);
+        for (int32_t j = 0; j < M_PHOTO_MASK_COUNT; j++) {
+            Anm_DrawSprite(&m_Private.photo_area.masks[j], &draw);
+        }
+    }
     return CHAIN_CONTINUE;
 }
 
@@ -740,7 +834,9 @@ RESULT Stage_Register(void)
     Chain_InitElem(&m_CalcElem, M_Update, nullptr);
     MUST(Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY));
     Chain_InitElem(&m_DrawElem, M_Draw, nullptr);
-    return Chain_AddDraw(&m_DrawElem, M_DRAW_PRIORITY);
+    MUST(Chain_AddDraw(&m_DrawElem, M_DRAW_PRIORITY));
+    Chain_InitElem(&m_PhotoDrawElem, M_DrawPhotoArea, nullptr);
+    return Chain_AddDraw(&m_PhotoDrawElem, M_PHOTO_DRAW_PRIORITY);
 }
 
 void Stage_Remove(void)
@@ -762,4 +858,24 @@ void Stage_StopSpellBackground(void)
     for (int32_t i = 0; i < M_SPELL_BACKGROUND_COUNT; i++) {
         Anm_Remove(&m_Private.spell_backgrounds[i]);
     }
+}
+
+void Stage_SetPhotoArea(const int32_t slot, const VEC3 pos, const VEC3 size)
+{
+    m_Private.photo_area.active = true;
+    m_Private.photo_area.pos = pos;
+    m_Private.photo_area.size = size;
+    if (!m_Private.photo_area.masks[0].visible) {
+        for (int32_t i = 0; i < M_PHOTO_MASK_COUNT; i++) {
+            ANM_VM *const mask = &m_Private.photo_area.masks[i];
+            Anm_StartScript(mask, slot, M_PHOTO_MASK_SCRIPT + i);
+            // The masks run at full speed while aiming slows the game.
+            mask->full_speed = true;
+        }
+    }
+}
+
+void Stage_SetPhotoColor(const uint32_t color)
+{
+    m_Private.photo_color = color;
 }
