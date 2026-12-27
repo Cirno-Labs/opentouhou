@@ -44,6 +44,16 @@ typedef struct {
     int32_t fps_count;
 } REPLAY_FILE;
 
+// Holds what the replay menus show of a replay.
+typedef struct {
+    char name[REPLAY_NAME_UTF8_SIZE]; // as in REPLAY_FILE
+    uint32_t date; // seconds since 1970
+    int32_t score;
+    float slowdown; // percent
+    int32_t level; // from 0, with 10 for Extra
+    int32_t scene; // from 0
+} REPLAY_SUMMARY;
+
 // Holds what a save of the result or failed menu stores in the replay.
 typedef struct {
     const char *name; // UTF-8, at most eight CP932 bytes
@@ -58,6 +68,9 @@ RESULT Replay_Load(READER *reader, REPLAY_FILE **out);
 
 // Releases a file returned by Replay_Load. Accepts nullptr.
 void Replay_Free(REPLAY_FILE *file);
+
+// Fills out from file.
+void Replay_Summarize(const REPLAY_FILE *file, REPLAY_SUMMARY *out);
 
 // Writes file as an original-format replay, from its body. Reports
 // failure for a body shorter than its record.
