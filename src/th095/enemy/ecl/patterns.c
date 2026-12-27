@@ -4,6 +4,7 @@
 #include "th095/enemy/pool.h"
 #include "th095/game_time.h"
 #include "th095/player.h"
+#include "th095/screen_effect.h"
 #include "th095/sound.h"
 
 #include "core/math/vec.h"
@@ -31,6 +32,8 @@
 #define M_PLAY_AREA_TOP 16.0f
 
 #define M_COPY_SCRIPT_VAR 2
+
+#define M_SPEED_VAR 7
 
 static void M_RunDeath(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
@@ -113,10 +116,23 @@ static void M_CopySprite(ENEMY *const enemy, const ECL_INSTR *const instr)
     vm->rotation = enemy->vm.rotation;
 }
 
+static void M_Shake(ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    const int32_t *const ints = enemy->script.state->vars.ints;
+    ScreenEffect_ShakeRamp(ints[0], ints[1], ints[2], ints[3]);
+}
+
+static void M_SetSpeed(ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    GameTime_SlowDown(enemy->script.state->vars.floats[M_SPEED_VAR]);
+}
+
 const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT] = {
     [ECL_FUNC_DEATH] = { .run = M_RunDeath },
     [ECL_FUNC_WIDE_BULLET_ENEMIES] = { .run = M_SpawnAtWideBullets },
     [ECL_FUNC_SLOW_AYA_NEAR] = { .run = M_SlowAyaNear },
     [ECL_FUNC_PLACE_MARKERS] = { .run = M_PlaceMarkers },
     [ECL_FUNC_COPY_SPRITE] = { .run = M_CopySprite },
+    [ECL_FUNC_SHAKE] = { .run = M_Shake },
+    [ECL_FUNC_SET_SPEED] = { .run = M_SetSpeed },
 };
