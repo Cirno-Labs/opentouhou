@@ -178,3 +178,20 @@ int32_t Progress_TakeNextLabel(const int32_t group, const int32_t count)
     }
     return label;
 }
+
+const char *Progress_GetReplayName(void)
+{
+    return (const char *)m_Progress.settings.replay_name;
+}
+
+void Progress_SetReplayName(const char *const name)
+{
+    uint8_t *const kept = m_Progress.settings.replay_name;
+    size_t length = 0;
+    while (length < SCORE_REPLAY_NAME_BYTES - 1 && name[length] != 0) {
+        length++;
+    }
+    memcpy(kept, name, length);
+    memset(kept + length, ' ', SCORE_REPLAY_NAME_BYTES - 1 - length);
+    kept[SCORE_REPLAY_NAME_BYTES - 1] = 0;
+}
