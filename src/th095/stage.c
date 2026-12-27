@@ -612,6 +612,9 @@ static void M_Publish(void)
 
 static CHAIN_STATUS M_Update(void *const arg)
 {
+    if (Anm_IsPhotoHeld()) {
+        return CHAIN_CONTINUE;
+    }
     STAGE_CAMERA *const camera = &m_Stage.camera;
     camera->dir = Sse_Vec3Normalize(camera->direction);
     M_StepObjects();

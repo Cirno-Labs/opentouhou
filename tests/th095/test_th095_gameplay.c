@@ -118,7 +118,9 @@ TEST(a_failed_scene_stops_the_calcs_and_its_timer)
     GameTime_Resume();
     Chain_Init();
     Anm_Init(&g_HeapAllocator);
+    CHECK(Result_Log(PlayerCamera_Load(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Player_Load(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(PlayerCamera_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
     CHECK(IS_OK(g_SceneGameplay.begin(SCENE_SELECT)));
     // Aya's entry ends in its 61st calc; the hit's 30 frames at half speed

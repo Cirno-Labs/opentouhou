@@ -44,6 +44,7 @@ static void M_End(const SCENE next)
 {
     Chain_Remove(&m_LoadElem);
     Player_Remove();
+    PlayerCamera_Remove();
     Stage_Remove();
     Anm_Free(GAMEPLAY_ENEMY_ANM_SLOT);
     Render_SetClearColor(COLOR_ARGB(0xff, 0x00, 0x00, 0x00));
@@ -56,6 +57,7 @@ static CHAIN_STATUS M_RunLoad(void *const arg)
         return CHAIN_CONTINUE;
     }
     Result_Log(Stage_Register(), LOG_LEVEL_ERROR);
+    Result_Log(PlayerCamera_Register(), LOG_LEVEL_ERROR);
     Result_Log(Player_Register(), LOG_LEVEL_ERROR);
     return CHAIN_REMOVE;
 }
@@ -63,6 +65,7 @@ static CHAIN_STATUS M_RunLoad(void *const arg)
 RESULT Gameplay_Load(void)
 {
     MUST(Stage_Load(g_Session->world));
+    MUST(PlayerCamera_Load());
     MUST(Player_Load());
     char path[16];
     snprintf(path, sizeof(path), "enm%d.anm", g_Session->enemy);

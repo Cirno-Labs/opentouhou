@@ -6,8 +6,12 @@
 #include <stdint.h>
 #include <string.h>
 
-// bullet.anm's scripts run up to the death particle's, 0x122.
-#define M_BULLET_SCRIPTS 0x123
+// bullet.anm's scripts run up to the focused charge's particle, 0x124.
+#define M_BULLET_SCRIPTS 0x125
+// photo.anm's scripts run up to the charge glyph's, 0x24, and its sprites
+// up to the percent sign, 0x19.
+#define M_PHOTO_SCRIPTS 0x25
+#define M_PHOTO_SPRITES 0x1a
 #define M_SCRIPTS_PER_ANM 100
 
 // Adds a script that shows sprite 0 and holds.
@@ -26,7 +30,10 @@ static void M_WriteAnms(const char *const directory)
     ANM_BUILDER builder;
     AnmBuilder_Init(&builder);
     ANM_BUILDER_ANM *const player = AnmBuilder_Add(&builder, 64, 64, "@");
-    AnmBuilder_AddSprite(player, 0, 0.0f, 0.0f, 32.0f, 48.0f);
+    // Sprites 0x18-0x1f show Aya aiming the camera.
+    for (int32_t i = 0; i < 0x20; i++) {
+        AnmBuilder_AddSprite(player, i, 0.0f, 0.0f, 32.0f, 48.0f);
+    }
     for (int32_t i = 0; i < 6; i++) {
         M_AddHoldingScript(player, i);
     }
@@ -47,6 +54,16 @@ static void M_WriteAnms(const char *const directory)
         }
     }
     AnmBuilder_WriteFile(&builder, directory, "bullet.anm");
+
+    AnmBuilder_Init(&builder);
+    ANM_BUILDER_ANM *const photo = AnmBuilder_Add(&builder, 64, 64, "@");
+    for (int32_t i = 0; i < M_PHOTO_SPRITES; i++) {
+        AnmBuilder_AddSprite(photo, i, 0.0f, 0.0f, 8.0f, 8.0f);
+    }
+    for (int32_t i = 0; i < M_PHOTO_SCRIPTS; i++) {
+        M_AddHoldingScript(photo, i);
+    }
+    AnmBuilder_WriteFile(&builder, directory, "photo.anm");
 }
 
 static void M_WriteSht(const char *const directory, const size_t size)

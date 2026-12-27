@@ -4,6 +4,7 @@
 #include "th095/buttons.h"
 #include "th095/frame_timer.h"
 #include "th095/game_time.h"
+#include "th095/player/camera.h"
 #include "th095/render.h"
 #include "th095/sound.h"
 
@@ -29,6 +30,8 @@
 #define M_SCRIPT_RETURN_FROM_LEFT 2
 #define M_SCRIPT_MOVE_RIGHT 3
 #define M_SCRIPT_RETURN_FROM_RIGHT 4
+#define M_SCRIPT_CAMERA_AIM 5
+#define M_SPRITE_CAMERA_AIM 0x18 // toward +x; seven more follow
 
 // bullet.anm's scripts.
 #define M_SCRIPT_AIM_MARKER 0x11f
@@ -36,7 +39,6 @@
 #define M_SCRIPT_DEATH_PARTICLE 0x122
 #define M_AIM_MARKER_RELEASE 1 // the interrupt that ends the aim marker
 
-#define M_START_Y 400.0f
 #define M_ENTRY_START_Y 480.0f
 #define M_ENTRY_DISTANCE 80.0f
 #define M_ENTRY_FRAMES 60
@@ -45,24 +47,9 @@
 #define M_DEATH_PARTICLES 32
 #define M_HITBOX_HALF_DEPTH 5.0f
 #define M_AIM_SLOW_RATE 0.22f
-#define M_LIMIT_X 184.0f
-#define M_LIMIT_TOP 32.0f
-#define M_LIMIT_BOTTOM 436.0f
 // The play area's top middle on the screen.
 #define M_SCREEN_X 320.0f
 #define M_SCREEN_Y 16.0f
-
-typedef enum {
-    M_DIRECTION_NONE,
-    M_DIRECTION_UP,
-    M_DIRECTION_DOWN,
-    M_DIRECTION_LEFT,
-    M_DIRECTION_RIGHT,
-    M_DIRECTION_UP_LEFT,
-    M_DIRECTION_UP_RIGHT,
-    M_DIRECTION_DOWN_LEFT,
-    M_DIRECTION_DOWN_RIGHT,
-} M_DIRECTION;
 
 // Holds a box as its corners.
 typedef struct {
@@ -81,7 +68,7 @@ static CHAIN_ELEM m_DrawElem;
 
 const PLAYER *const g_Player = &m_Player;
 
-static VEC3 M_ToScreen(const VEC3 pos)
+VEC3 Player_ToScreen(const VEC3 pos)
 {
     return (VEC3) { pos.x + M_SCREEN_X, pos.y + M_SCREEN_Y, pos.z };
 }
@@ -124,59 +111,58 @@ RESULT Player_Load(void)
     return OK;
 }
 
-static M_DIRECTION M_ReadDirection(const uint16_t word)
+PLAYER_DIRECTION Player_ReadDirection(const uint16_t word)
 {
     const uint16_t up_left = BUTTONS_MASK_up | BUTTONS_MASK_left;
     const uint16_t down_left = BUTTONS_MASK_down | BUTTONS_MASK_left;
     const uint16_t up_right = BUTTONS_MASK_up | BUTTONS_MASK_right;
     const uint16_t down_right = BUTTONS_MASK_down | BUTTONS_MASK_right;
     if ((word & up_left) == up_left) {
-        return M_DIRECTION_UP_LEFT;
+        return PLAYER_DIRECTION_UP_LEFT;
     }
     if ((word & down_left) == down_left) {
-        return M_DIRECTION_DOWN_LEFT;
+        return PLAYER_DIRECTION_DOWN_LEFT;
     }
     if ((word & up_right) == up_right) {
-        return M_DIRECTION_UP_RIGHT;
+        return PLAYER_DIRECTION_UP_RIGHT;
     }
     if ((word & down_right) == down_right) {
-        return M_DIRECTION_DOWN_RIGHT;
+        return PLAYER_DIRECTION_DOWN_RIGHT;
     }
     if ((word & BUTTONS_MASK_down) != 0) {
-        return M_DIRECTION_DOWN;
+        return PLAYER_DIRECTION_DOWN;
     }
     if ((word & BUTTONS_MASK_up) != 0) {
-        return M_DIRECTION_UP;
+        return PLAYER_DIRECTION_UP;
     }
     if ((word & BUTTONS_MASK_left) != 0) {
-        return M_DIRECTION_LEFT;
+        return PLAYER_DIRECTION_LEFT;
     }
     if ((word & BUTTONS_MASK_right) != 0) {
-        return M_DIRECTION_RIGHT;
+        return PLAYER_DIRECTION_RIGHT;
     }
-    return M_DIRECTION_NONE;
+    return PLAYER_DIRECTION_NONE;
 }
 
-// Returns the step of direction at axis and diagonal speeds.
-static VEC2 M_Step(
-    const int32_t direction, const float axis, const float diagonal)
+VEC2 Player_DirectionStep(
+    const PLAYER_DIRECTION direction, const float axis, const float diagonal)
 {
     switch (direction) {
-    case M_DIRECTION_RIGHT:
+    case PLAYER_DIRECTION_RIGHT:
         return (VEC2) { axis, 0.0f };
-    case M_DIRECTION_LEFT:
+    case PLAYER_DIRECTION_LEFT:
         return (VEC2) { -axis, 0.0f };
-    case M_DIRECTION_UP:
+    case PLAYER_DIRECTION_UP:
         return (VEC2) { 0.0f, -axis };
-    case M_DIRECTION_DOWN:
+    case PLAYER_DIRECTION_DOWN:
         return (VEC2) { 0.0f, axis };
-    case M_DIRECTION_UP_LEFT:
+    case PLAYER_DIRECTION_UP_LEFT:
         return (VEC2) { -diagonal, -diagonal };
-    case M_DIRECTION_DOWN_LEFT:
+    case PLAYER_DIRECTION_DOWN_LEFT:
         return (VEC2) { -diagonal, diagonal };
-    case M_DIRECTION_UP_RIGHT:
+    case PLAYER_DIRECTION_UP_RIGHT:
         return (VEC2) { diagonal, -diagonal };
-    case M_DIRECTION_DOWN_RIGHT:
+    case PLAYER_DIRECTION_DOWN_RIGHT:
         return (VEC2) { diagonal, diagonal };
     default:
         return (VEC2) {};
@@ -210,7 +196,10 @@ static void M_Turn(const float speed_x)
 static void M_Move(void)
 {
     const uint16_t word = g_Buttons->word;
-    m_Player.direction = M_ReadDirection(word);
+    // The arrows aim the viewfinder instead while the camera charges.
+    const bool charging = g_PlayerCamera->state == PLAYER_CAMERA_CHARGING;
+    m_Player.direction =
+        charging ? PLAYER_DIRECTION_NONE : Player_ReadDirection(word);
     float axis_speed = m_Player.speed.unfocused;
     float diagonal_speed = m_Player.speed.diagonal;
     if ((word & BUTTONS_MASK_aim) != 0) {
@@ -228,7 +217,8 @@ static void M_Move(void)
             m_Player.aim_vm = 0;
         }
     }
-    VEC2 step = M_Step(m_Player.direction, axis_speed, diagonal_speed);
+    VEC2 step =
+        Player_DirectionStep(m_Player.direction, axis_speed, diagonal_speed);
     if (m_Player.aim != PLAYER_AIM_OFF && (word & BUTTONS_MASK_photo) != 0) {
         step.x *= M_AIM_SLOW_RATE;
         step.y *= M_AIM_SLOW_RATE;
@@ -244,15 +234,15 @@ static void M_Move(void)
     // Positions keep hundredths, rounded down.
     pos.x = floorf(pos.x * 100.0f) / 100.0f;
     pos.y = floorf(pos.y * 100.0f) / 100.0f;
-    pos.x = Math_Clamp(pos.x, -M_LIMIT_X, M_LIMIT_X);
-    pos.y = Math_Clamp(pos.y, M_LIMIT_TOP, M_LIMIT_BOTTOM);
+    pos.x = Math_Clamp(pos.x, -PLAYER_LIMIT_X, PLAYER_LIMIT_X);
+    pos.y = Math_Clamp(pos.y, PLAYER_LIMIT_TOP, PLAYER_LIMIT_BOTTOM);
     m_Player.pos = pos;
     m_Hitbox.min = Vec3_Sub(pos, m_Player.hitbox_size);
     m_Hitbox.max = Vec3_Add(pos, m_Player.hitbox_size);
 
     ANM_VM *const marker = Anm_Find(m_Player.aim_vm);
     if (marker != nullptr) {
-        marker->pos_offset = M_ToScreen(pos);
+        marker->pos_offset = Player_ToScreen(pos);
     }
 }
 
@@ -272,6 +262,9 @@ static bool M_Enter(void)
 
 static CHAIN_STATUS M_Update(void *const arg)
 {
+    if (Anm_IsPhotoHeld()) {
+        return CHAIN_CONTINUE;
+    }
     switch (m_Player.state) {
     case PLAYER_ENTERING:
         if (!M_Enter()) {
@@ -280,12 +273,15 @@ static CHAIN_STATUS M_Update(void *const arg)
         [[fallthrough]];
     case PLAYER_ALIVE:
         M_Move();
+        PlayerCamera_Update();
         break;
     case PLAYER_DYING:
         if (m_Player.state_timer.current >= M_DYING_FRAMES) {
             m_Player.failed = true;
             GameTime_Resume();
         }
+        break;
+    case PLAYER_PHOTOS_DONE:
         break;
     }
     Anm_Step(&m_Player.vm);
@@ -296,7 +292,7 @@ static CHAIN_STATUS M_Update(void *const arg)
 static CHAIN_STATUS M_Draw(void *const arg)
 {
     if (m_Player.state != PLAYER_DYING) {
-        m_Player.vm.pos_offset = M_ToScreen(m_Player.pos);
+        m_Player.vm.pos_offset = Player_ToScreen(m_Player.pos);
         Anm_DrawSprite(&m_Player.vm, Render_GetDraw());
     }
     return CHAIN_CONTINUE;
@@ -305,9 +301,9 @@ static CHAIN_STATUS M_Draw(void *const arg)
 RESULT Player_Register(void)
 {
     m_Player.state = PLAYER_ENTERING;
-    m_Player.pos = (VEC3) { 0.0f, M_START_Y, 0.0f };
+    m_Player.pos = (VEC3) { 0.0f, PLAYER_START_Y, 0.0f };
     m_SpeedX = 0.0f;
-    m_Player.direction = M_DIRECTION_NONE;
+    m_Player.direction = PLAYER_DIRECTION_NONE;
     m_Player.aim = PLAYER_AIM_OFF;
     memset(&m_Hitbox, 0, sizeof(m_Hitbox));
     m_Player.aim_vm = 0;
@@ -335,7 +331,7 @@ void Player_Remove(void)
 static void M_Die(void)
 {
     m_Player.state = PLAYER_DYING;
-    const VEC3 pos = M_ToScreen(m_Player.pos);
+    const VEC3 pos = Player_ToScreen(m_Player.pos);
     M_SpawnEffect(M_SCRIPT_DEATH, pos);
     for (int32_t i = 0; i < M_DEATH_PARTICLES; i++) {
         M_SpawnEffect(M_SCRIPT_DEATH_PARTICLE, pos);
@@ -361,4 +357,21 @@ bool Player_HitIfTouching(const VEC3 pos, const VEC3 size)
     }
     M_Die();
     return true;
+}
+
+void Player_ShowCameraAim(const int32_t sector)
+{
+    Anm_StartScript(&m_Player.vm, PLAYER_ANM_SLOT, M_SCRIPT_CAMERA_AIM);
+    Anm_SetSprite(&m_Player.vm, M_SPRITE_CAMERA_AIM + sector);
+}
+
+void Player_ShowIdle(void)
+{
+    Anm_StartScript(&m_Player.vm, PLAYER_ANM_SLOT, M_SCRIPT_IDLE);
+}
+
+void Player_FinishPhotos(void)
+{
+    m_Player.state = PLAYER_PHOTOS_DONE;
+    FrameTimer_Reset(&m_Player.state_timer);
 }

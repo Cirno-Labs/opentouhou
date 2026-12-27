@@ -16,11 +16,19 @@
 // Holds bullet.anm, whose scripts draw Aya's aim marker and her death.
 #define PLAYER_EFFECT_ANM_SLOT 6
 
+// Aya starts at y 400 of the play area. She, and the viewfinder that the
+// arrows aim, stay within x -184 to 184 and y 32 to 436.
+#define PLAYER_START_Y 400.0f
+#define PLAYER_LIMIT_X 184.0f
+#define PLAYER_LIMIT_TOP 32.0f
+#define PLAYER_LIMIT_BOTTOM 436.0f
+
 typedef enum {
     PLAYER_ENTERING = 0, // rises from y 480 to 400 over 60 frames
     PLAYER_ALIVE = 1,
     // Runs the game at half speed; the scene fails 30 frames on.
     PLAYER_DYING = 2,
+    PLAYER_PHOTOS_DONE = 3, // stands still once the scene's photos are taken
 } PLAYER_STATE;
 
 // Tells how the aim button slows Aya and the camera's tracking.
@@ -30,6 +38,19 @@ typedef enum {
     // photo is held as well: Aya moves at 0.22 of the focused speed.
     PLAYER_AIM_SLOW = 2,
 } PLAYER_AIM;
+
+// Tells which way the arrows point.
+typedef enum {
+    PLAYER_DIRECTION_NONE = 0,
+    PLAYER_DIRECTION_UP = 1,
+    PLAYER_DIRECTION_DOWN = 2,
+    PLAYER_DIRECTION_LEFT = 3,
+    PLAYER_DIRECTION_RIGHT = 4,
+    PLAYER_DIRECTION_UP_LEFT = 5,
+    PLAYER_DIRECTION_UP_RIGHT = 6,
+    PLAYER_DIRECTION_DOWN_LEFT = 7,
+    PLAYER_DIRECTION_DOWN_RIGHT = 8,
+} PLAYER_DIRECTION;
 
 typedef struct {
     ANM_VM vm; // Aya's sprite, drawn at pos while she is not dying
@@ -42,9 +63,7 @@ typedef struct {
         float diagonal;
         float diagonal_focused;
     } speed;
-    // 0 still, 1 up, 2 down, 3 left, 4 right, then up left, up right, down
-    // left and down right.
-    int32_t direction;
+    PLAYER_DIRECTION direction;
     PLAYER_AIM aim;
     // Half the size of the box that enemy bullets test, around pos.
     VEC3 hitbox_size;
@@ -73,3 +92,26 @@ void Player_Remove(void);
 // half speed and her death effects start. Returns whether it hit her; th095
 // has no graze, so a touch is all that a caller learns.
 bool Player_HitIfTouching(VEC3 pos, VEC3 size);
+
+// Returns the direction of the arrows held in word, a diagonal for two
+// arrows at once.
+PLAYER_DIRECTION Player_ReadDirection(uint16_t word);
+
+// Returns the step toward direction: axis along an axis, diagonal along
+// both axes of a diagonal.
+VEC2 Player_DirectionStep(
+    PLAYER_DIRECTION direction, float axis, float diagonal);
+
+// Returns pos, in the play area from its top middle, on the screen.
+VEC3 Player_ToScreen(VEC3 pos);
+
+// Shows Aya holding the camera, toward sector: 0 for +x, then one for each
+// eighth of a turn toward +y.
+void Player_ShowCameraAim(int32_t sector);
+
+// Shows Aya's idle sprite again.
+void Player_ShowIdle(void);
+
+// Stops Aya once the scene's last photo is taken, from frame 0 of
+// PLAYER_PHOTOS_DONE.
+void Player_FinishPhotos(void);
