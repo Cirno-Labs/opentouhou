@@ -110,3 +110,44 @@ TEST(saving_before_loading_does_nothing)
     Progress_Save();
     CHECK(Result_Log(Saves_Write(), LOG_LEVEL_ERROR));
 }
+
+// Sets the record of scene of level to a capture with score, photos and the
+// time of its best shot.
+static void M_Play(
+    const int32_t level, const int32_t scene, const int32_t score,
+    const uint32_t attempts, const int32_t time)
+{
+    SCORE_RECORD *const record =
+        &m_File.records[level * SCORE_SCENE_STRIDE + scene];
+    record->saved = true;
+    record->high_score = score;
+    record->attempts = attempts;
+    record->best_shot_time = time;
+    if (score != 0) {
+        record->flags |= SCORE_RECORD_CAPTURED;
+    }
+}
+
+// Leaves the file that the scene select's cases start from in the test's
+// folder: three captures in each of the first three levels, a scene tried
+// without a photo, and the fourth level open.
+TEST(a_played_file_opens_four_levels)
+{
+    Saves_ResetScoreFile(&m_File);
+    M_Play(0, 0, 12340, 3, 1167620400);
+    M_Play(0, 1, 23450, 5, 1167624000);
+    M_Play(0, 2, 34560, 12, 1167710520);
+    M_Play(0, 3, 0, 1, 1167714000);
+    M_Play(1, 0, 45670, 4, 1170396000);
+    M_Play(1, 1, 56780, 7, 1170399600);
+    M_Play(1, 3, 67890, 9, 1172815200);
+    M_Play(2, 0, 78900, 2, 1175493600);
+    M_Play(2, 2, 89010, 6, 1175497200);
+    M_Play(2, 4, 90120, 10, 1178085600);
+    M_Load("played_file");
+    CHECK_EQ_INT(Progress_CountCaptures(), 9);
+    CHECK(Progress_IsLevelOpen(3));
+    CHECK(!Progress_IsLevelOpen(4));
+    CHECK_EQ_INT(Progress_GetLastOpenLevel(), 3);
+    M_TearDown();
+}
