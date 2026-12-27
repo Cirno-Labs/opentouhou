@@ -201,7 +201,7 @@
   const PROGRAM = '@PROGRAM@';
   const GAME_ID = '@GAME_ID@';
   // The English patch: the patch server, as othpatch's, and the patch.
-  const ENGLISH = { server: 'https://patches.opentouhou.org/', patch: 'en' };
+  const ENGLISH = { server: 'https://patches.opentouhou.org/', patch: 'lang_en' };
   // Whether the English patch covers this game; else English is the page's
   // language only.
   const ENGLISH_PATCH = @ENGLISH_PATCH@;
@@ -594,7 +594,7 @@
   // Returns the archive of a patch from the cache when its stamp is the
   // listing's, else from the server, and caches it under its URL and stamp.
   async function fetchArchive(name, stamp) {
-    const url = ENGLISH.server + 'newest/' + encodeURIComponent(name) + '.zip';
+    const url = ENGLISH.server + 'newest/' + GAME_ID + '/' + encodeURIComponent(name) + '.zip';
     const key = 'zip:' + url + '#' + stamp;
     const cached = await cacheGet(key);
     if (cached) {
@@ -613,12 +613,14 @@
     return { data, fetched: data.length };
   }
 
-  // Returns the files of the English patch and the patches that it needs
-  // that this game takes, as paths below the patches folder in the layout
-  // that othpatch installs, <name>/ with patch.ini, with their data.
+  // Returns the archives of the English patch and the patches that it
+  // needs for this game, as paths below the patches folder in the layout
+  // that othpatch installs, <game>/<name>.zip, with their data. The games
+  // read the archives as they are.
   async function fetchEnglish() {
     setStatus('check');
-    const listing = parseListing(await fetchText(ENGLISH.server + 'newest/', parseListing));
+    const folder = ENGLISH.server + 'newest/' + GAME_ID + '/';
+    const listing = parseListing(await fetchText(folder, parseListing));
     const files = [];
     const names = [];
     let fetched = 0;
@@ -627,32 +629,24 @@
         return;
       }
       if (!listing.has(name)) {
-        throw new Error('the server has no patch ' + name);
+        throw new Error('the server has no patch ' + name + ' for ' + GAME_ID);
       }
       adding.add(name);
       const archive = await fetchArchive(name, listing.get(name));
       fetched += archive.fetched;
-      const entries = await readZip(archive.data);
-      const manifest = entries.get(name + '/patch.ini');
+      const manifest = (await readZip(archive.data)).get('patch.ini');
       if (!manifest) {
-        throw new Error(name + '.zip has no ' + name + '/patch.ini');
+        throw new Error(name + '.zip has no patch.ini');
       }
       for (const need of parseManifest(new TextDecoder().decode(manifest)).needs) {
         await add(need, adding);
       }
       adding.delete(name);
       names.push(name);
-      for (const [path, data] of entries) {
-        const parts = path.split('/');
-        // Every game shares the files at the top; the others are a game's.
-        if (parts[0] === name && (parts.length === 2 || parts[1] === GAME_ID)) {
-          files.push({ path, data });
-        }
-      }
+      files.push({ path: GAME_ID + '/' + name + '.zip', data: archive.data });
     };
     await add(ENGLISH.patch, new Set());
-    console.log('English patch:', names.join(', '), '-', files.length, 'files,',
-      fetched, 'bytes downloaded');
+    console.log('English patch:', names.join(', '), '-', fetched, 'bytes downloaded');
     return files;
   }
 
