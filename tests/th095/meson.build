@@ -31,6 +31,13 @@ th095_tests = {
     },
     'th095/frame_timer': {},
     'th095/game': {'sources': ['fakes/scene.c'], 'deps': [test_deps]},
+    'th095/render': {
+      'sources': th095_data + [
+        'th095_anm_builder.c',
+        '../gfx_recorder.c',
+      ],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th095/settings': {},
 }
 
