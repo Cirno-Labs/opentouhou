@@ -115,6 +115,17 @@ typedef enum {
     ECL_FUNC_BEAM_300 = 14,
     // Fires ECL_FUNC_BEAM_40's beam, holding 120 frames.
     ECL_FUNC_BEAM_120 = 17,
+    // Starts a photo transition (stage.h) at full speed.
+    ECL_FUNC_PHOTO_TRANSITION_START = 18,
+    // Ends the photo transition.
+    ECL_FUNC_PHOTO_TRANSITION_END = 19,
+    // Run each frame: while the camera aims at a photo target, starts a
+    // photo transition of 120 frames, ended after 60, and moves the enemy
+    // beside the viewfinder over 60 frames.
+    ECL_FUNC_PHOTO_TRANSITION = 20,
+    // Stops the behaviors of the bullets tagged extra int 2, at speed 4.5
+    // along their angles.
+    ECL_FUNC_RESET_BULLETS = 21,
     ECL_FUNC_COUNT = 22,
 } ECL_FUNC;
 
