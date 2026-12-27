@@ -12,6 +12,8 @@
 #include <string.h>
 
 #define M_HEADER_SIZE 0x40
+#define M_NAME_OFFSET_AT 0x1c
+#define M_IMAGE_OFFSET_AT 0x30
 #define M_INSTR_HEADER_SIZE 8
 #define M_VERSION 4
 
@@ -59,27 +61,56 @@ static size_t M_ReadInstr(READER *const reader, ANM_INSTR *const instr)
     return Reader_Failed(reader) ? 0 : size;
 }
 
+// Returns where the script at offset has to end: at the ANM's name or its
+// image, whichever follows it first, or at the end of the file.
+static size_t M_ScriptEnd(
+    const READER *const reader, const size_t offset, const size_t name,
+    const size_t image)
+{
+    size_t end = Reader_Size(reader);
+    if (name > offset && name < end) {
+        end = name;
+    }
+    if (image > offset && image < end) {
+        end = image;
+    }
+    return end;
+}
+
+// Reads the script at offset up to its end marker. A script that reaches
+// end without one ends there.
 static RESULT M_ParseScript(
-    READER *const reader, const size_t offset, ANM_SCRIPT *const script)
+    READER *const reader, const size_t offset, const size_t end,
+    ANM_SCRIPT *const script)
 {
     Reader_Seek(reader, offset);
     int32_t count = 0;
-    ANM_INSTR instr;
-    do {
+    ANM_INSTR instr = { .opcode = M_OP_END };
+    while (Reader_Tell(reader) < end) {
         FAIL_IF(
             M_ReadInstr(reader, &instr) == 0,
             "instruction %d of the script at %zu is malformed", count, offset);
         count++;
-    } while (instr.opcode != M_OP_END);
+        if (instr.opcode == M_OP_END) {
+            break;
+        }
+    }
+    const bool ended = count > 0 && instr.opcode == M_OP_END;
+    const int32_t total = ended ? count : count + 1;
 
-    ANM_INSTR *const instrs = Mem_AllocArr((size_t)count, sizeof(ANM_INSTR));
-    uint32_t *const offsets = Mem_AllocArr((size_t)count, sizeof(uint32_t));
+    ANM_INSTR *const instrs = Mem_AllocArrZ((size_t)total, sizeof(ANM_INSTR));
+    uint32_t *const offsets = Mem_AllocArr((size_t)total, sizeof(uint32_t));
     Reader_Seek(reader, offset);
     uint32_t position = 0;
     for (int32_t i = 0; i < count; i++) {
         offsets[i] = position;
         position += (uint32_t)M_ReadInstr(reader, &instrs[i]);
     }
+    if (!ended) {
+        offsets[count] = position;
+        instrs[count].opcode = M_OP_END;
+    }
+    count = total;
     script->instrs = instrs;
     script->count = count;
 
@@ -159,15 +190,19 @@ static RESULT M_Parse(
         sprite->height = (sprite->y1 - sprite->y0) / scale_y;
     }
 
+    Reader_Seek(reader, M_NAME_OFFSET_AT);
+    const size_t name = Reader_ReadU32(reader);
+    Reader_Seek(reader, M_IMAGE_OFFSET_AT);
+    const size_t image = Reader_ReadU32(reader);
     for (int32_t i = 0; i < script_count; i++) {
         Reader_Seek(
             reader,
             M_HEADER_SIZE + 4 * (size_t)sprite_count + 8 * (size_t)i + 4);
         const size_t offset = Reader_ReadU32(reader);
         FAIL_IF(Reader_Failed(reader), "bad script %d", i);
-        MUST(
-            M_ParseScript(reader, offset, &file->scripts[(*scripts)++]),
-            "script %d", i);
+        ANM_SCRIPT *const script = &file->scripts[(*scripts)++];
+        const size_t end = M_ScriptEnd(reader, offset, name, image);
+        MUST(M_ParseScript(reader, offset, end, script), "script %d", i);
     }
     return OK;
 }
