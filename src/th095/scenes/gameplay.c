@@ -40,7 +40,7 @@ static CHAIN_STATUS M_Update(void)
         // Holds the play area on its last frame; no result screen opens.
         return CHAIN_STOP;
     }
-    if (!Anm_IsPhotoHeld() && Session_CountDownTime()) {
+    if (Session_CountDownTime()) {
         EnemyPool_RestartPhotoTargets();
     }
     FrameTimer_Tick(&m_Gameplay.timer, GameTime_GetSpeed());

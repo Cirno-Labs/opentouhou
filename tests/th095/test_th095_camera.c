@@ -250,11 +250,14 @@ TEST(letting_go_of_photo_takes_it_and_holds_play_until_the_shutter_ends)
     CHECK(g_PlayerCamera->charge == 0.0f);
     CHECK(GameTime_GetSpeed() == 1.0f);
     CHECK_EQ_INT(g_PlayerCamera->shutter, PLAYER_CAMERA_SHUTTER_OPEN);
+    CHECK(Anm_IsPhotoCapturing());
     const int32_t aya_frames = g_Player->state_timer.current;
     M_Run(1, &m_Still);
     CHECK_EQ_INT(g_PlayerCamera->shutter, PLAYER_CAMERA_SHUTTER_OPEN);
     M_Run(1, &m_Still);
     CHECK_EQ_INT(g_PlayerCamera->shutter, PLAYER_CAMERA_SHUTTER_SHOWING);
+    CHECK(!Anm_IsPhotoCapturing());
+    CHECK(Anm_IsPhotoHeld());
     CHECK_EQ_INT(M_FlashAlpha(), -1);
     // The flash starts on the shutter's second frame, drawn from the next.
     M_Run(2, &m_Still);

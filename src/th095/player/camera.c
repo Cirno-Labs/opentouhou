@@ -227,6 +227,7 @@ static void M_OpenShutter(const int32_t width)
     m_Private.shutter_frame = 0;
     m_Private.shutter_blank = width <= 0;
     Anm_SetPhotoHold(true);
+    Anm_SetPhotoCapturing(true);
 }
 
 // Scores the photo in the viewfinder. Returns whether it scored; nothing
@@ -759,6 +760,7 @@ static CHAIN_STATUS M_UpdateShutter(void *const arg)
     if (m_Camera.shutter != PLAYER_CAMERA_SHUTTER_CLOSED) {
         if (m_Private.shutter_frame == M_SHUTTER_SHOW_FRAME) {
             m_Camera.shutter = PLAYER_CAMERA_SHUTTER_SHOWING;
+            Anm_SetPhotoCapturing(false);
         } else if (m_Private.shutter_frame == M_SHUTTER_FLASH_FRAME) {
             if (!m_Private.shutter_blank) {
                 ScreenEffect_Flash(
@@ -828,6 +830,7 @@ void PlayerCamera_Remove(void)
     Chain_Remove(&m_ShutterElem);
     Chain_Remove(&m_DrawElem);
     Anm_SetPhotoHold(false);
+    Anm_SetPhotoCapturing(false);
     Anm_RemoveFile(PLAYER_CAMERA_ANM_SLOT);
     memset(&m_Camera, 0, sizeof(m_Camera));
     memset(&m_Private, 0, sizeof(m_Private));
