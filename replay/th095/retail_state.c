@@ -3,11 +3,14 @@
 #include "replay/harness/state.h"
 #include "replay/th095/addresses.h"
 
+#include <string.h>
+
 void Th095Retail_Sample(void *const context, uint32_t *const row)
 {
+    memset(row, 0, TH095_COLUMN_COUNT * sizeof(*row));
     row[TH095_COLUMN_buttons] = RETAIL_INPUT_AT->held;
     const RETAIL_FRONT_END *const front_end = RETAIL_FRONT_END_PTR;
-    if (front_end != nullptr) {
+    if (*RETAIL_SCENE_AT == RETAIL_SCENE_FRONT_END && front_end != nullptr) {
         row[TH095_COLUMN_screen] = (uint32_t)front_end->requested_state;
         row[TH095_COLUMN_phase] = (uint32_t)front_end->state;
         row[TH095_COLUMN_cursor] = (uint32_t)front_end->cursor;
@@ -20,4 +23,19 @@ void Th095Retail_Sample(void *const context, uint32_t *const row)
     row[TH095_COLUMN_rng_generated] = RETAIL_RNG_AT->generated;
     row[TH095_COLUMN_anm_rng_seed] = RETAIL_ANM_RNG_AT->seed;
     row[TH095_COLUMN_anm_rng_generated] = RETAIL_ANM_RNG_AT->generated;
+    const RETAIL_PHOTO_GAME_TASK *const task = RETAIL_PHOTO_GAME_TASK_PTR;
+    if (*RETAIL_SCENE_AT != RETAIL_SCENE_PHOTO_GAME || task == nullptr) {
+        return;
+    }
+    row[TH095_COLUMN_stage_frame] = (uint32_t)task->stage_timer.current;
+    row[TH095_COLUMN_scene_timer] = (uint32_t)task->completion_timer.current;
+    const RETAIL_PLAYER *const player = RETAIL_PLAYER_PTR;
+    if (player != nullptr) {
+        row[TH095_COLUMN_aya_x] = State_F32(player->position.x);
+        row[TH095_COLUMN_aya_y] = State_F32(player->position.y);
+    }
+    const RETAIL_FLOAT3 *const camera = RETAIL_PLAYFIELD_CAMERA_AT;
+    row[TH095_COLUMN_camera_x] = State_F32(camera->x);
+    row[TH095_COLUMN_camera_y] = State_F32(camera->y);
+    row[TH095_COLUMN_camera_z] = State_F32(camera->z);
 }

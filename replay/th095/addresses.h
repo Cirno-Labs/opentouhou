@@ -21,6 +21,17 @@
 // at once instead.
 #define RETAIL_LOAD_HELP_CALL 0x004520f2
 #define RETAIL_START_WORKER 0x004255b0
+// PhotoGameTask::Create's start of the worker that loads a scene, Load.
+#define RETAIL_LOAD_SCENE_CALL 0x00418086
+#define RETAIL_LOAD_SCENE 0x00417d20
+// The calls of Sleep, through the import below, in which that worker waits
+// for the calc's thread: Load's wait for a pending screen capture and for
+// the sound queue, AnmManager::ReadAnmEntries' wait for a slot's release
+// and AnmManager::PreloadAnm's for the textures that each calc creates.
+#define RETAIL_LOAD_SCENE_CAPTURE_WAIT_SITE 0x00417d72
+#define RETAIL_LOAD_SCENE_SOUND_WAIT_SITE 0x00417d96
+#define RETAIL_ANM_RELEASE_WAIT_SITE 0x00443102
+#define RETAIL_ANM_PRELOAD_WAIT_SITE 0x0044335f
 // The scene select's start of the worker that loads its previews,
 // LoadSceneSelectionAssets at 0x44d0a0, which loops until it is stopped.
 #define RETAIL_SELECT_WORKER_CALL 0x00449207
@@ -60,8 +71,10 @@
 #define RETAIL_WORKER_EXIT_AT ((volatile int32_t *)0x004c4cc0)
 
 // The supervisor's scene, activeSceneState at 0x4c4a78, and its front end,
-// frontEndController at 0x4c4df0.
+// frontEndController at 0x4c4df0. The photo game's scene replaces the
+// front end once the select has faded.
 #define RETAIL_SCENE_FRONT_END 2
+#define RETAIL_SCENE_PHOTO_GAME 3
 #define RETAIL_SCENE_AT ((const int32_t *)0x004c4a78)
 
 // The front end: requestedState is its screen and state the screen's
@@ -123,3 +136,42 @@ static_assert(sizeof(RETAIL_RNG) == 0x08);
 // g_AsciiManager's frameCounter, which its update counts every calc from
 // the start-up on.
 #define RETAIL_FRAME_AT ((int32_t *)0x004b201c)
+
+// The supervisor's playfield viewport, viewportConfigurations[0] at
+// 0x4c4854, whose camera the stage's script moves.
+typedef struct {
+    float x;
+    float y;
+    float z;
+} RETAIL_FLOAT3;
+#define RETAIL_PLAYFIELD_CAMERA_AT ((const RETAIL_FLOAT3 *)0x004c4854)
+
+// A ZunTimer: current counts the calcs.
+typedef struct {
+    int32_t previous;
+    float sub_frame;
+    int32_t current;
+} RETAIL_TIMER;
+static_assert(sizeof(RETAIL_TIMER) == 0x0c);
+
+// g_ActivePhotoGameTask at 0x4bdec8, the running scene: stage_timer counts
+// its calcs from the end of its load, and completion's timer, which the
+// scene's ECL starts, counts down to its end.
+typedef struct {
+    uint8_t pad_0000[0x28];
+    RETAIL_TIMER stage_timer;
+    uint8_t pad_0034[0x108 - 0x34];
+    RETAIL_TIMER completion_timer;
+} RETAIL_PHOTO_GAME_TASK;
+static_assert(offsetof(RETAIL_PHOTO_GAME_TASK, stage_timer) == 0x28);
+static_assert(offsetof(RETAIL_PHOTO_GAME_TASK, completion_timer) == 0x108);
+#define RETAIL_PHOTO_GAME_TASK_PTR                                             \
+    (*(const RETAIL_PHOTO_GAME_TASK *const *)0x004bdec8)
+
+// g_PhotoPlayer at 0x4c4e70: Aya, at position.
+typedef struct {
+    uint8_t pad_0000[0x1e30];
+    RETAIL_FLOAT3 position;
+} RETAIL_PLAYER;
+static_assert(offsetof(RETAIL_PLAYER, position) == 0x1e30);
+#define RETAIL_PLAYER_PTR (*(const RETAIL_PLAYER *const *)0x004c4e70)

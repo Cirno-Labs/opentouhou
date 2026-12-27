@@ -37,9 +37,9 @@ static volatile LONG m_HeldActive = 1;
 // Tells whether the title came up, from the calc that ends its load.
 static bool m_Loaded;
 
-// Names where the scene select's preview worker is: it runs only between
-// calcs, from the start of one until it parks, so that its loads land in
-// the same calc on any machine.
+// Names where the stepped worker is, the scene select's preview worker or
+// the scene's loader: it runs only between calcs, from the start of one
+// until it parks, so that its loads land in the same calc on any machine.
 typedef enum {
     M_WORKER_NONE,
     M_WORKER_RUNNING,
@@ -49,6 +49,9 @@ typedef enum {
 static M_WORKER m_Worker;
 static HANDLE m_WorkerParked;
 static HANDLE m_WorkerGo;
+
+// Holds the thread of the scene's loader, whose waits park it, as it runs.
+static volatile DWORD m_SceneLoader;
 
 static bool M_Idle(void *const context)
 {
@@ -79,7 +82,7 @@ static bool M_EndTitleLoad(void)
     return true;
 }
 
-// Waits until the preview worker parks or ends.
+// Waits until the stepped worker parks or ends.
 static void M_WaitForWorker(void)
 {
     while (WaitForSingleObject(m_WorkerParked, 1) == WAIT_TIMEOUT) {
@@ -91,7 +94,7 @@ static void M_WaitForWorker(void)
     m_Worker = M_WORKER_PARKED;
 }
 
-// Lets the preview worker take what the last calc queued, as a calc
+// Lets the stepped worker take what the last calc queued, as a calc
 // starts, and waits until it is done.
 static void M_StepWorker(void)
 {
@@ -105,7 +108,7 @@ static void M_StepWorker(void)
     }
 }
 
-// Parks the preview worker in place of a wait of its own, until the next
+// Parks the stepped worker in place of a wait of its own, until the next
 // calc starts or the supervisor stops it.
 static void WINAPI M_ParkWorker(const DWORD milliseconds)
 {
@@ -119,6 +122,21 @@ static void WINAPI M_ParkWorker(const DWORD milliseconds)
 
 // Holds M_ParkWorker where the worker's calls of Sleep read their target.
 static const M_SLEEP_FN m_ParkWorkerTarget = M_ParkWorker;
+
+// Parks the scene's loader in place of a wait of its own; other threads
+// sleep.
+static void WINAPI M_ParkSceneLoader(const DWORD milliseconds)
+{
+    if (GetCurrentThreadId() == m_SceneLoader) {
+        M_ParkWorker(milliseconds);
+    } else {
+        Sleep(milliseconds);
+    }
+}
+
+// Holds M_ParkSceneLoader where the waits of the scene's loader read their
+// target.
+static const M_SLEEP_FN m_ParkSceneLoaderTarget = M_ParkSceneLoader;
 
 // Takes buttons into input as GetInput does after its read.
 static void M_Take(RETAIL_INPUT *const input, const uint16_t buttons)
@@ -202,6 +220,29 @@ static int32_t __attribute__((thiscall)) M_StartSelectWorker(
     return result;
 }
 
+// Runs the scene's loader on the worker's thread, which it names first.
+static void __attribute__((fastcall)) M_LoadScene(void *const argument)
+{
+    m_SceneLoader = GetCurrentThreadId();
+    ((M_WORKER_FN)RETAIL_LOAD_SCENE)(argument);
+}
+
+// Starts the scene's loader, stepped as the preview worker is, and runs
+// it until it first parks, within the calc that starts it.
+static int32_t __attribute__((thiscall)) M_StartSceneLoader(
+    void *const supervisor, const M_WORKER_FN callback, void *const argument)
+{
+    typedef int32_t(__attribute__((thiscall)) * START_FN)(
+        void *, M_WORKER_FN, void *);
+    ResetEvent(m_WorkerParked);
+    ResetEvent(m_WorkerGo);
+    const int32_t result =
+        ((START_FN)RETAIL_START_WORKER)(supervisor, M_LoadScene, argument);
+    m_Worker = M_WORKER_RUNNING;
+    M_WaitForWorker();
+    return result;
+}
+
 #pragma GCC diagnostic pop
 
 #define M_STRINGIFY_VALUE(x) #x
@@ -274,6 +315,20 @@ static RESULT M_Hook(void *const context)
         MUST(Patch_Value32(
             sleeps[i] + 2, RETAIL_SLEEP_IMPORT,
             (uint32_t)(uintptr_t)&m_ParkWorkerTarget));
+    }
+    MUST(Patch_Call(
+        RETAIL_LOAD_SCENE_CALL, RETAIL_START_WORKER,
+        (uintptr_t)M_StartSceneLoader));
+    static const uintptr_t loader_sleeps[] = {
+        RETAIL_LOAD_SCENE_CAPTURE_WAIT_SITE,
+        RETAIL_LOAD_SCENE_SOUND_WAIT_SITE,
+        RETAIL_ANM_RELEASE_WAIT_SITE,
+        RETAIL_ANM_PRELOAD_WAIT_SITE,
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(loader_sleeps); i++) {
+        MUST(Patch_Value32(
+            loader_sleeps[i] + 2, RETAIL_SLEEP_IMPORT,
+            (uint32_t)(uintptr_t)&m_ParkSceneLoaderTarget));
     }
     return Patch_Call(
         RETAIL_ADD_FPS_CALL, RETAIL_ADD_FORMAT_TEXT, (uintptr_t)M_AddFps);
