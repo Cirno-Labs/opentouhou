@@ -21,6 +21,16 @@
 // at once instead.
 #define RETAIL_LOAD_HELP_CALL 0x004520f2
 #define RETAIL_START_WORKER 0x004255b0
+// The scene select's start of the worker that loads its previews,
+// LoadSceneSelectionAssets at 0x44d0a0, which loops until it is stopped.
+#define RETAIL_SELECT_WORKER_CALL 0x00449207
+// That worker's three calls of Sleep, through the import at 0x495058: the
+// wait while no request is queued, and the two waits for the select to
+// take a loaded best shot.
+#define RETAIL_SELECT_IDLE_SITE 0x0044d18d
+#define RETAIL_SELECT_SCENE_WAIT_SITE 0x0044d41d
+#define RETAIL_SELECT_EMPTY_WAIT_SITE 0x0044d535
+#define RETAIL_SLEEP_IMPORT 0x00495058
 
 // Supervisor::DrawFpsCounter's call of AsciiManager::AddFormatText, a
 // cdecl of the manager, the position and the format and its arguments:
@@ -44,6 +54,10 @@
 // update waits in its load while it is set.
 #define RETAIL_WORKER_ACTIVE_AT                                                \
     ((volatile int32_t *)RETAIL_WORKER_ACTIVE_ADDRESS)
+
+// The worker's exit flag, which the supervisor sets to stop it and the
+// worker sets as it ends.
+#define RETAIL_WORKER_EXIT_AT ((volatile int32_t *)0x004c4cc0)
 
 // The supervisor's scene, activeSceneState at 0x4c4a78, and its front end,
 // frontEndController at 0x4c4df0.

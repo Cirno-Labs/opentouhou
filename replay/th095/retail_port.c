@@ -16,6 +16,7 @@
 typedef int(__attribute__((thiscall)) * M_RUN_CALC_CHAIN_FN)(void *chain);
 typedef uint16_t(__attribute__((fastcall)) * M_GET_INPUT_FN)(int32_t slot);
 typedef void(__attribute__((fastcall)) * M_WORKER_FN)(void *argument);
+typedef void(WINAPI *M_SLEEP_FN)(DWORD milliseconds);
 #pragma GCC diagnostic pop
 
 static const CLOCK_RANGE m_Pacing[] = {
@@ -35,6 +36,19 @@ static volatile LONG m_HeldActive = 1;
 
 // Tells whether the title came up, from the calc that ends its load.
 static bool m_Loaded;
+
+// Names where the scene select's preview worker is: it runs only between
+// calcs, from the start of one until it parks, so that its loads land in
+// the same calc on any machine.
+typedef enum {
+    M_WORKER_NONE,
+    M_WORKER_RUNNING,
+    M_WORKER_PARKED,
+} M_WORKER;
+
+static M_WORKER m_Worker;
+static HANDLE m_WorkerParked;
+static HANDLE m_WorkerGo;
 
 static bool M_Idle(void *const context)
 {
@@ -64,6 +78,47 @@ static bool M_EndTitleLoad(void)
     *RETAIL_WORKER_ACTIVE_AT = 0;
     return true;
 }
+
+// Waits until the preview worker parks or ends.
+static void M_WaitForWorker(void)
+{
+    while (WaitForSingleObject(m_WorkerParked, 1) == WAIT_TIMEOUT) {
+        if (*RETAIL_WORKER_EXIT_AT != 0) {
+            m_Worker = M_WORKER_NONE;
+            return;
+        }
+    }
+    m_Worker = M_WORKER_PARKED;
+}
+
+// Lets the preview worker take what the last calc queued, as a calc
+// starts, and waits until it is done.
+static void M_StepWorker(void)
+{
+    if (m_Worker == M_WORKER_RUNNING) {
+        M_WaitForWorker();
+    }
+    if (m_Worker == M_WORKER_PARKED) {
+        m_Worker = M_WORKER_RUNNING;
+        SetEvent(m_WorkerGo);
+        M_WaitForWorker();
+    }
+}
+
+// Parks the preview worker in place of a wait of its own, until the next
+// calc starts or the supervisor stops it.
+static void WINAPI M_ParkWorker(const DWORD milliseconds)
+{
+    SetEvent(m_WorkerParked);
+    while (WaitForSingleObject(m_WorkerGo, 1) == WAIT_TIMEOUT) {
+        if (*RETAIL_WORKER_EXIT_AT != 0) {
+            return;
+        }
+    }
+}
+
+// Holds M_ParkWorker where the worker's calls of Sleep read their target.
+static const M_SLEEP_FN m_ParkWorkerTarget = M_ParkWorker;
 
 // Takes buttons into input as GetInput does after its read.
 static void M_Take(RETAIL_INPUT *const input, const uint16_t buttons)
@@ -117,6 +172,7 @@ static int __attribute__((thiscall)) M_RunCalcChain(void *const chain)
     if (!m_Loaded) {
         return ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
     }
+    M_StepWorker();
     Retail_StartCalc();
     const int result = ((M_RUN_CALC_CHAIN_FN)RETAIL_RUN_CALC_CHAIN)(chain);
     Retail_EndCalc();
@@ -130,6 +186,20 @@ static int32_t __attribute__((thiscall)) M_LoadHelp(
 {
     callback(argument);
     return 0;
+}
+
+// Starts the scene select's preview worker, which runs until it parks.
+static int32_t __attribute__((thiscall)) M_StartSelectWorker(
+    void *const supervisor, const M_WORKER_FN callback, void *const argument)
+{
+    typedef int32_t(__attribute__((thiscall)) * START_FN)(
+        void *, M_WORKER_FN, void *);
+    ResetEvent(m_WorkerParked);
+    ResetEvent(m_WorkerGo);
+    const int32_t result =
+        ((START_FN)RETAIL_START_WORKER)(supervisor, callback, argument);
+    m_Worker = M_WORKER_RUNNING;
+    return result;
 }
 
 #pragma GCC diagnostic pop
@@ -187,6 +257,24 @@ static RESULT M_Hook(void *const context)
         RETAIL_GET_INPUT_CALL, RETAIL_GET_INPUT, (uintptr_t)M_GetInput));
     MUST(Patch_Call(
         RETAIL_LOAD_HELP_CALL, RETAIL_START_WORKER, (uintptr_t)M_LoadHelp));
+    m_WorkerParked = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+    m_WorkerGo = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+    FAIL_IF(
+        m_WorkerParked == nullptr || m_WorkerGo == nullptr,
+        "cannot create the worker's events");
+    MUST(Patch_Call(
+        RETAIL_SELECT_WORKER_CALL, RETAIL_START_WORKER,
+        (uintptr_t)M_StartSelectWorker));
+    static const uintptr_t sleeps[] = {
+        RETAIL_SELECT_IDLE_SITE,
+        RETAIL_SELECT_SCENE_WAIT_SITE,
+        RETAIL_SELECT_EMPTY_WAIT_SITE,
+    };
+    for (size_t i = 0; i < ARRAY_SIZE(sleeps); i++) {
+        MUST(Patch_Value32(
+            sleeps[i] + 2, RETAIL_SLEEP_IMPORT,
+            (uint32_t)(uintptr_t)&m_ParkWorkerTarget));
+    }
     return Patch_Call(
         RETAIL_ADD_FPS_CALL, RETAIL_ADD_FORMAT_TEXT, (uintptr_t)M_AddFps);
 }
