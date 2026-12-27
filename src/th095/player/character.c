@@ -201,7 +201,7 @@ static void M_Turn(const float speed_x)
 
 static void M_Move(void)
 {
-    const uint16_t word = g_Buttons->word;
+    const uint16_t word = g_PlayButtons->word;
     // The arrows aim the viewfinder instead while the camera charges.
     const bool charging = g_PlayerCamera->state == PLAYER_CAMERA_CHARGING;
     m_Player.direction =

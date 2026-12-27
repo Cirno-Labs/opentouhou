@@ -7,6 +7,7 @@
 #include "tests/th095/th095_ecl_builder.h"
 #include "tests/th095/th095_player_data.h"
 #include "th095/anm.h"
+#include "th095/buttons.h"
 #include "th095/enemy/pool.h"
 #include "th095/game_time.h"
 #include "th095/player.h"
@@ -79,6 +80,8 @@ TEST(the_end_leaves_no_stage)
     CHECK(g_Stage == nullptr);
 }
 
+// Also checks that the scene's recording takes the play buttons from the
+// calc that ends the load.
 TEST(the_stage_runs_after_a_calc_per_texture_of_its_anm_and_the_enemies)
 {
     char *const directory = TestDir_Prepare("load");
@@ -100,12 +103,17 @@ TEST(the_stage_runs_after_a_calc_per_texture_of_its_anm_and_the_enemies)
     Session_Reset();
     Session_SetScene(0, 1);
     CHECK(Result_Log(Gameplay_Load(), LOG_LEVEL_ERROR));
+    const BUTTONS_SAMPLE photo = { .photo = true };
+    Buttons_Latch(&photo);
+    Buttons_Update();
     for (int32_t i = 0; i < 4; i++) {
         Chain_RunCalc();
     }
     CHECK(ChainProbe_GetDraw()->next == nullptr);
+    CHECK_EQ_INT(g_PlayButtons->word, 0);
     Chain_RunCalc();
     CHECK(ChainProbe_GetDraw()->next != nullptr);
+    CHECK_EQ_INT(g_PlayButtons->word, BUTTONS_MASK_photo);
     g_SceneGameplay.end(SCENE_SELECT);
     CHECK(Anm_GetFile(ENEMY_POOL_ANM_SLOT) == nullptr);
     Chain_Shutdown();
