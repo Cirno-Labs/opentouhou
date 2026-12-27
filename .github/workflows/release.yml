@@ -8,7 +8,8 @@ name: Publish the releases
 # oth06-v1.2.0, that tools/release_index tag names. With
 # replace, a version published less than 24 hours ago is published
 # again: its files and its index entry are replaced, and its tag moves
-# to the commit of the run.
+# to the commit of the run. With announce, the run builds and publishes
+# nothing and only posts the programs it names, as published already.
 on:
   workflow_dispatch:
     inputs:
@@ -20,6 +21,10 @@ on:
         description: Show each program's icon in the announcement (off for maintenance releases)
         type: boolean
         default: true
+      announce:
+        description: Only announce these programs, published already, such as "othpatch th06" (builds and publishes nothing)
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -45,6 +50,7 @@ jobs:
   plan:
     name: Plan
     needs: branch
+    if: inputs.announce == ''
     runs-on: ubuntu-latest
     environment: release
     env:
@@ -292,14 +298,19 @@ jobs:
   # Posts the new releases to the Discord server's #releases through
   # Sakuya. The repository variable SAKUYA_URL is her message endpoint
   # and the secret SAKUYA_KEY its key; without the key, nothing is
-  # posted. A replacing run announces nothing.
+  # posted. A replacing run announces nothing; a run with announce posts
+  # only the programs it names.
   announce:
     name: Announce the releases
     needs:
+      - branch
       - plan
       - othpatch
       - games
-    if: ${{ !cancelled() && !inputs.replace && (needs.othpatch.result == 'success' || needs.games.result == 'success') }}
+    if: >-
+      ${{ !cancelled() && needs.branch.result == 'success'
+      && (inputs.announce != ''
+      || !inputs.replace && (needs.othpatch.result == 'success' || needs.games.result == 'success')) }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out the code
@@ -311,19 +322,22 @@ jobs:
           SAKUYA_KEY: ${{ secrets.SAKUYA_KEY }}
           OTHPATCH: ${{ needs.othpatch.result == 'success' && 'othpatch' || '' }}
           GAMES: ${{ needs.games.result == 'success' && needs.plan.outputs.games || '' }}
+          ANNOUNCE: ${{ inputs.announce }}
           NO_ICONS: ${{ !inputs.icons && '--no-icons' || '' }}
         run: |
+          programs="${ANNOUNCE:-$OTHPATCH $GAMES}"
           # shellcheck disable=SC2086
-          tools/announce_release $NO_ICONS $OTHPATCH $GAMES
+          tools/announce_release $NO_ICONS $programs
 
   # A failed run keeps its artifacts, for "Re-run failed jobs", until they
   # expire after a day.
   delete:
     name: Delete
     needs:
+      - plan
       - othpatch
       - games
-    if: ${{ !cancelled() && !failure() }}
+    if: ${{ !cancelled() && !failure() && needs.plan.result == 'success' }}
     permissions:
       actions: write
     uses: ./.github/workflows/job_delete_artifacts.yml

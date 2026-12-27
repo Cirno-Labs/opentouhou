@@ -498,6 +498,13 @@ and index entry and moves its tag. A version published 24 hours ago or
 more stays as it is: release a new version instead. Players who
 installed the replaced version get no update to the new files.
 
+A run with the input `announce`, such as `gh workflow run release.yml
+--ref main -f announce="othpatch th06"`, builds and publishes nothing:
+it only posts the programs it names to `#releases`, at the versions in
+their `version.txt`. It posts a release whose announcement failed,
+without publishing the release again. `icons` applies to it as to any
+run.
+
 The R2 bucket holds the downloads:
 
 - `<product>/<version>/<file>`: the files of a release, such as
