@@ -292,6 +292,37 @@ TEST(playback_waits_for_the_prime_and_again_after_an_underrun)
     Audio_Shutdown();
 }
 
+TEST(a_backlog_that_never_drains_is_trimmed_to_the_swing_and_prime)
+{
+    enum { PRIME = 480, BACKLOG = 24000, BLOCK = 480 };
+    M_CheckResult(Audio_Init());
+    const AUDIO_GROUP groups[] = { AUDIO_GROUP_MUSIC, AUDIO_GROUP_EFFECTS };
+    AUDIO_LIVE *input = nullptr;
+    M_CheckResult(
+        AudioLive_Create(groups, 2, AUDIO_LIVE_CAPACITY_FRAMES, PRIME, &input));
+    static float music[BACKLOG * 2];
+    static float effects[BACKLOG * 2];
+    for (int i = 0; i < BACKLOG; i++) {
+        music[i * 2] = 1.0f;
+    }
+    static float out[BACKLOG * 2];
+    M_Submit(input, music, effects, BACKLOG);
+    // A second of steady play: the backlog stays queued at every pull.
+    for (int i = 0; i < AUDIO_OUTPUT_RATE / BLOCK; i++) {
+        M_Mix(out, BLOCK);
+        M_Submit(input, music, effects, BLOCK);
+    }
+    // Only the prime's worth is left; untrimmed, the backlog would remain.
+    int audible = 0;
+    for (int i = 0; i < BACKLOG / BLOCK; i++) {
+        M_Mix(out, BLOCK);
+        audible += out[(BLOCK - 1) * 2] != 0.0f;
+    }
+    CHECK_EQ_INT(audible, PRIME / BLOCK);
+    AudioLive_Destroy(input);
+    Audio_Shutdown();
+}
+
 TEST(invalid_bus_or_sample_leaves_every_queued_bus_unchanged)
 {
     M_CheckResult(Audio_Init());

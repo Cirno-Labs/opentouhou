@@ -8,6 +8,10 @@
 
 typedef struct AUDIO_LIVE AUDIO_LIVE;
 
+// Is the capacity every live input uses: one second at the mixer's rate,
+// since a device may take far more than a frame's worth at once.
+#define AUDIO_LIVE_CAPACITY_FRAMES 48000
+
 // Creates a live input at the mixer's 48000 Hz stereo rate, with one to
 // three distinct groups, a nonzero capacity_frames of buffer and
 // prime_frames no larger than it. Copies the groups and reserves fixed

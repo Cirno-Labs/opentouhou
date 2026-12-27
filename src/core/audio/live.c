@@ -1,5 +1,6 @@
 #include "core/audio/live.h"
 
+#include "core/audio/backend.h"
 #include "core/audio/mixer.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
@@ -16,6 +17,12 @@ struct AUDIO_LIVE {
     uint32_t prime;
     uint32_t read;
     uint32_t count;
+    // Frames mixed in the current trim window.
+    uint32_t window;
+    // The fewest frames queued at any pull in the current trim window.
+    uint32_t low;
+    // The most frames queued at any pull in the current trim window.
+    uint32_t high;
     bool playing;
 };
 
@@ -32,6 +39,23 @@ static void M_Mix(
 {
     if (!input->playing && input->count < input->prime) {
         return;
+    }
+    // Drops what stayed queued through a whole second of pulls, beyond a
+    // margin of the prime plus how much the queue swung: that much is lag.
+    input->low = MIN(input->low, input->count);
+    input->high = MAX(input->high, input->count);
+    input->window += frames;
+    if (input->window >= AUDIO_OUTPUT_RATE) {
+        const uint32_t margin = input->prime + (input->high - input->low);
+        if (input->low > margin + input->prime) {
+            const uint32_t excess = input->low - margin;
+            input->read =
+                (uint32_t)(((uint64_t)input->read + excess) % input->capacity);
+            input->count -= excess;
+        }
+        input->window = 0;
+        input->low = UINT32_MAX;
+        input->high = 0;
     }
     const uint32_t count = MIN(frames, input->count);
     input->playing = count == frames;
@@ -83,6 +107,7 @@ RESULT AudioLive_Create(
     AUDIO_LIVE *const input = Mem_AllocZ(sizeof(*input));
     input->capacity = capacity_frames;
     input->prime = prime_frames;
+    input->low = UINT32_MAX;
     input->bus_count = bus_count;
     memcpy(input->groups, groups, bus_count * sizeof(*groups));
     input->pcm = Mem_AllocArr(capacity_frames, bus_count * 2 * sizeof(float));

@@ -4,7 +4,6 @@
 #include "pc98/dc_filter.h"
 
 #define M_BLOCK_FRAMES 800
-#define M_QUEUE_FRAMES (M_BLOCK_FRAMES * 8)
 #define M_PRIME_FRAMES (M_BLOCK_FRAMES * 4)
 
 struct PMD_OUTPUT {
@@ -19,7 +18,8 @@ RESULT PmdOutput_Open(const ALLOCATOR *const allocator, PMD_OUTPUT **const out)
     *out = nullptr;
     const AUDIO_GROUP group = AUDIO_GROUP_MUSIC;
     AUDIO_LIVE *input = nullptr;
-    MUST(AudioLive_Create(&group, 1, M_QUEUE_FRAMES, M_PRIME_FRAMES, &input));
+    MUST(AudioLive_Create(
+        &group, 1, AUDIO_LIVE_CAPACITY_FRAMES, M_PRIME_FRAMES, &input));
     PMD_OUTPUT *const output = Allocator_AllocZ(allocator, sizeof(*output));
     output->input = input;
     *out = output;
