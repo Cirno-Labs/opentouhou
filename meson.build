@@ -333,6 +333,17 @@ if build_games
       win_subsystem: 'console',
     )
     executable(
+      'th095native',
+      'replay/th095/native_port.c',
+      implicit_include_directories: false,
+      link_with: [
+        th095_main_lib, th095_harness_lib, th095_lib, harness_native_lib, harness_lib,
+        builtin_libs['th095'],
+      ],
+      dependencies: [core_dep, sdl3] + external_deps,
+      win_subsystem: 'console',
+    )
+    executable(
       'th10native',
       'replay/th10/native_port.c',
       implicit_include_directories: false,
