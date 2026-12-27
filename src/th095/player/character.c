@@ -360,6 +360,31 @@ bool Player_HitIfTouching(const VEC3 pos, const VEC3 size)
     return true;
 }
 
+bool Player_HitIfOnLaser(
+    const VEC3 origin, const float angle, const float width, const float length)
+{
+    const VEC3 offset = Vec3_Sub(m_Player.pos, origin);
+    const float sine = X87_Sin(-angle);
+    const float cosine = X87_Cos(-angle);
+    // Rounds each sum once, as the x87 keeps the products.
+    const VEC3 turned = {
+        (float)((double)offset.x * cosine - (double)offset.y * sine),
+        (float)((double)offset.y * cosine + (double)offset.x * sine),
+        0.0f,
+    };
+    const VEC3 min = Vec3_Sub(turned, m_Player.hitbox_size);
+    const VEC3 max = Vec3_Add(turned, m_Player.hitbox_size);
+    if (min.x > length || width / 2.0f < min.y || max.x < 0.0f
+        || max.y < -width / 2.0f) {
+        return false;
+    }
+    if (m_Player.state == PLAYER_DYING) {
+        return false;
+    }
+    M_Die();
+    return true;
+}
+
 float Player_AngleFrom(const VEC3 pos)
 {
     const float dx = m_Player.pos.x - pos.x;

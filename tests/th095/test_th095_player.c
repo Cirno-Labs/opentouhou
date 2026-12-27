@@ -209,6 +209,24 @@ TEST(a_hit_slows_the_game_and_fails_the_scene_30_frames_on)
     M_Teardown();
 }
 
+TEST(a_laser_hits_aya_only_where_it_reaches_her)
+{
+    M_Setup("laser");
+    M_Enter();
+    // Down from 300 toward Aya at 400, whose hitbox reaches 2 either way.
+    const VEC3 above = { 0.0f, 300.0f, 0.0f };
+    CHECK(!Player_HitIfOnLaser(above, MATH_HALF_PI, 4.0f, 97.0f));
+    const VEC3 beside = { 5.0f, 300.0f, 0.0f };
+    CHECK(!Player_HitIfOnLaser(beside, MATH_HALF_PI, 4.0f, 200.0f));
+    const VEC3 below = { 0.0f, 403.0f, 0.0f };
+    CHECK(!Player_HitIfOnLaser(below, MATH_HALF_PI, 4.0f, 200.0f));
+    CHECK_EQ_INT(g_Player->state, PLAYER_ALIVE);
+    CHECK(Player_HitIfOnLaser(above, MATH_HALF_PI, 4.0f, 99.0f));
+    CHECK_EQ_INT(g_Player->state, PLAYER_DYING);
+    CHECK(!Player_HitIfOnLaser(above, MATH_HALF_PI, 4.0f, 200.0f));
+    M_Teardown();
+}
+
 TEST(the_camera_turns_aya_toward_its_aim_and_back_to_idle)
 {
     M_Setup("camera_aim");
