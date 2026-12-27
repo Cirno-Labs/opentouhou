@@ -149,7 +149,7 @@
     X(SET_PHASE_LIFE,                139,  SetPhaseLife)           \
     X(SET_FLAG_SECONDARY_5,          140,  Nop)                    \
     X(SET_PHOTO_LIMIT,               141,  SetPhotoLimit)          \
-    X(END_DEATH,                     142,  ShotStub)               \
+    X(END_DEATH,                     142,  EndDeath)               \
     X(SET_PHOTO_MARKER,              143,  SetPhotoMarker)         \
     X(PHOTO_PULSE,                   144,  PhotoPulse)             \
     X(LASER,                         145,  LaserLine)              \
