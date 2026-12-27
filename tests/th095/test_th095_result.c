@@ -9,6 +9,7 @@
 #include "th095/photo/print.h"
 #include "th095/player.h"
 #include "th095/progress.h"
+#include "th095/replay.h"
 #include "th095/result_menu.h"
 #include "th095/saves.h"
 #include "th095/scenes/result.h"
@@ -16,7 +17,9 @@
 
 #include "core/base/memory.h"
 #include "core/host/null.h"
+#include "core/io/writer.h"
 #include "stg/chain.h"
+#include "stg/replay_files.h"
 
 #include <string.h>
 
@@ -52,9 +55,9 @@ static const SCENE_STRATEGY m_Held = {
 };
 
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
-    [SCENE_TITLE] = &m_Held,         [SCENE_OPTIONS] = &m_Held,
-    [SCENE_SELECT] = &m_Held,        [SCENE_GAMEPLAY] = &m_Held,
-    [SCENE_RESULT] = &g_SceneResult,
+    [SCENE_TITLE] = &m_Held,  [SCENE_OPTIONS] = &m_Held,
+    [SCENE_SELECT] = &m_Held, [SCENE_GAMEPLAY] = &m_Held,
+    [SCENE_HELP] = &m_Held,   [SCENE_RESULT] = &g_SceneResult,
 };
 
 // Each choice switches to a scene of its own, which the tests tell apart.
@@ -63,7 +66,8 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_SCENE_CLEARED, .push = SCENE_RESULT },
         { .on = SCENE_EVENT_RETRY_SCENE, .switch_to = SCENE_OPTIONS },
         { .on = SCENE_EVENT_NEXT_SCENE, .switch_to = SCENE_SELECT },
-        { .on = SCENE_EVENT_QUIT_SCENE, .switch_to = SCENE_TITLE }),
+        { .on = SCENE_EVENT_QUIT_SCENE, .switch_to = SCENE_TITLE },
+        { .on = SCENE_EVENT_QUIT_REPLAY, .switch_to = SCENE_HELP }),
 };
 
 static RESULT M_BeginScene(const SCENE scene, const SCENE from)
@@ -172,6 +176,71 @@ TEST(the_screen_saves_the_run_in_the_scene_record)
     CHECK(record->saved);
     CHECK((record->flags & SCORE_RECORD_CAPTURED) != 0);
     CHECK_EQ_INT(record->high_score, 12340);
+    M_Teardown();
+}
+
+#define M_REPLAY_PATH "replay/th95_01.rpy"
+
+// Records an empty replay and starts playing it.
+static void M_StartPlayback(void)
+{
+    Replay_Select(nullptr);
+    CHECK(Result_Log(Replay_Register(), LOG_LEVEL_ERROR));
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    const REPLAY_SAVE_INFO info = { .name = "AYA", .date = 1 };
+    CHECK(Result_Log(Replay_Save(&writer, &info), LOG_LEVEL_ERROR));
+    Replay_Discard();
+    const size_t size = Writer_Tell(&writer);
+    size_t capacity = 0;
+    uint8_t *const data = Writer_TakeBuffer(&writer, &capacity);
+    CHECK(Result_Ignore(Writer_Close(&writer)));
+    ReplayFiles_Add(M_REPLAY_PATH, Mem_Dup(data, size), size);
+    Allocator_Free(&g_HeapAllocator, data, capacity);
+    Replay_Select(M_REPLAY_PATH);
+    CHECK(Result_Log(Replay_Register(), LOG_LEVEL_ERROR));
+    CHECK(Replay_IsPlaying());
+}
+
+static void M_StopPlayback(void)
+{
+    Replay_Discard();
+    Replay_Select(nullptr);
+    ReplayFiles_Clear();
+}
+
+TEST(over_a_replay_the_screen_keeps_no_record_and_end_leaves_it)
+{
+    M_Setup("playback_end");
+    M_StartPlayback();
+    Session_SetScene(1, 3);
+    Session_AddScore(12340);
+    Scene_Notify(SCENE_EVENT_SCENE_CLEARED);
+    M_Run(10, &m_None);
+    CHECK(!Progress_GetRecord(1, 3)->saved);
+    CHECK_EQ_INT(ResultMenu_GetChoice(), 1);
+    M_Run(1, &m_Ok);
+    M_Run(8, &m_None);
+    CHECK(Scene_Apply() == SCENE_APPLY_SWITCHED);
+    CHECK(Scene_IsOpen(SCENE_HELP));
+    M_StopPlayback();
+    M_Teardown();
+}
+
+TEST(replay_over_a_replay_plays_it_again)
+{
+    M_Setup("playback_replay");
+    M_StartPlayback();
+    Scene_Notify(SCENE_EVENT_SCENE_CLEARED);
+    M_Run(10, &m_None);
+    M_Run(1, &m_Up);
+    CHECK_EQ_INT(ResultMenu_GetChoice(), 0);
+    M_Run(1, &m_Ok);
+    M_Run(8, &m_None);
+    CHECK(g_Session->restarted);
+    CHECK(Scene_Apply() == SCENE_APPLY_SWITCHED);
+    CHECK(Scene_IsOpen(SCENE_OPTIONS));
+    M_StopPlayback();
     M_Teardown();
 }
 

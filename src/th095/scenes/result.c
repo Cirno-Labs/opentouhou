@@ -8,6 +8,7 @@
 #include "th095/player.h"
 #include "th095/progress.h"
 #include "th095/render.h"
+#include "th095/replay.h"
 #include "th095/replay_save.h"
 #include "th095/result_menu.h"
 #include "th095/saves.h"
@@ -27,7 +28,9 @@
 // and the record file is saved: retry starts the scene again as a
 // restarted run, next scene starts the level's next one, return goes back
 // to the title and save replay opens the save replay screens, which give
-// the menu back on cancel.
+// the menu back on cancel. Over a replay it offers replay and end, with
+// the cursor on end, keeps no record and turns no print: replay plays the
+// replay again and end returns to the title's replay browser.
 
 #define M_CALC_PRIORITY 5
 #define M_DRAW_PRIORITY 27
@@ -41,10 +44,18 @@ typedef enum {
 } M_CHOICE;
 
 typedef enum {
+    M_PLAYBACK_REPLAY,
+    M_PLAYBACK_END,
+    M_PLAYBACK_COUNT,
+} M_PLAYBACK_CHOICE;
+
+typedef enum {
     M_OPENING,
     M_MENU,
     M_EXIT,
     M_SAVE, // the save replay screens show
+    M_PLAYBACK_MENU, // the menu over a replay
+    M_PLAYBACK_EXIT,
     M_CLOSED, // the choice has acted
 } M_STATE;
 
@@ -104,6 +115,16 @@ static void M_StartPhoto(const int32_t slot)
     m_Result.photo_started = true;
 }
 
+// Shows the best print.
+static void M_ShowBestShot(void)
+{
+    m_Result.photo = PhotoPrint_FindBestShot();
+    if (m_Result.photo != PHOTO_PRINT_NO_SLOT) {
+        M_StartPhoto(m_Result.photo);
+        PhotoPrint_Pulse(m_Result.photo, true);
+    }
+}
+
 // Starts the menu's choices and shows the best print.
 static void M_StartMenu(void)
 {
@@ -116,11 +137,17 @@ static void M_StartMenu(void)
     if (g_Session->scene >= Saves_CountScenes(level) - 1) {
         ResultMenu_DisableChoice(M_NEXT_SCENE);
     }
-    m_Result.photo = PhotoPrint_FindBestShot();
-    if (m_Result.photo != PHOTO_PRINT_NO_SLOT) {
-        M_StartPhoto(m_Result.photo);
-        PhotoPrint_Pulse(m_Result.photo, true);
-    }
+    M_ShowBestShot();
+}
+
+static void M_OpenPlayback(void)
+{
+    ResultMenu_Open(
+        RESULT_MENU_CLEARED_PLAYBACK, M_PLAYBACK_END, M_PLAYBACK_COUNT);
+    m_Result.state = M_PLAYBACK_MENU;
+    ResultMenu_StartChoice(M_PLAYBACK_REPLAY);
+    ResultMenu_StartChoice(M_PLAYBACK_END);
+    M_ShowBestShot();
 }
 
 // Opens the menu and keeps the run in the scene's record.
@@ -237,6 +264,33 @@ static void M_UpdateSave(void)
     M_StartMenu();
 }
 
+static void M_UpdatePlayback(void)
+{
+    if (ResultMenu_UpdateCursor()) {
+        return;
+    }
+    if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
+        m_Result.state = M_PLAYBACK_EXIT;
+        ResultMenu_Choose(ResultMenu_GetChoice());
+        Sound_PlayEffect(SOUND_EFFECT_OK);
+    }
+}
+
+static void M_ExitPlayback(void)
+{
+    if (ResultMenu_GetFrames() < RESULT_MENU_EXIT_FRAMES) {
+        return;
+    }
+    GameTime_Resume();
+    m_Result.state = M_CLOSED;
+    if (ResultMenu_GetChoice() == M_PLAYBACK_REPLAY) {
+        Session_SetRestarted(true);
+        Scene_Notify(SCENE_EVENT_RETRY_SCENE);
+    } else {
+        Scene_Notify(SCENE_EVENT_QUIT_REPLAY);
+    }
+}
+
 static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Result, 0, sizeof(m_Result));
@@ -248,7 +302,11 @@ static CHAIN_STATUS M_Update(void)
     ResultMenu_MakeCopy();
     switch (m_Result.state) {
     case M_OPENING:
-        M_Open();
+        if (Replay_IsPlaying()) {
+            M_OpenPlayback();
+        } else {
+            M_Open();
+        }
         break;
     case M_MENU:
         M_UpdateMenu();
@@ -258,6 +316,12 @@ static CHAIN_STATUS M_Update(void)
         break;
     case M_SAVE:
         M_UpdateSave();
+        break;
+    case M_PLAYBACK_MENU:
+        M_UpdatePlayback();
+        break;
+    case M_PLAYBACK_EXIT:
+        M_ExitPlayback();
         break;
     case M_CLOSED:
         break;
