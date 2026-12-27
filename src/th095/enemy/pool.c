@@ -3,9 +3,11 @@
 #include "th095/enemy/ecl/vars.h"
 #include "th095/enemy/ecl/vm.h"
 #include "th095/game_time.h"
+#include "th095/item_pool.h"
 #include "th095/player.h"
 #include "th095/render.h"
 
+#include "core/base/color.h"
 #include "core/base/memory.h"
 #include "core/base/utils.h"
 #include "stg/chain.h"
@@ -25,6 +27,16 @@
 #define M_PULSE_SCALE 2.0f
 // The script of bullet.anm that marks a photo target.
 #define M_SCRIPT_MARKER 0x127
+// A photographed enemy without a capture subroutine shows for this many
+// more updates and is then removed.
+#define M_PHOTOGRAPHED_UPDATES 2
+
+// The colors of the charge items that a photographed enemy drops.
+static const uint32_t m_ItemColors[] = {
+    COLOR_ARGB(0xff, 0xff, 0xff, 0xff), COLOR_ARGB(0xff, 0xff, 0x00, 0x00),
+    COLOR_ARGB(0xff, 0x00, 0xff, 0x00), COLOR_ARGB(0xff, 0x00, 0x00, 0xff),
+    COLOR_ARGB(0xff, 0x00, 0xff, 0xff),
+};
 
 // Holds where a timeline is.
 typedef struct {
@@ -270,7 +282,16 @@ static CHAIN_STATUS M_Update(void *const arg)
     m_Pool.count = 0;
     for (int32_t i = 0; i < ENEMY_POOL_COUNT; i++) {
         ENEMY *const enemy = &m_Pool.enemies[i];
-        if (!enemy->flags.active || !M_UpdateEnemy(enemy)) {
+        if (!enemy->flags.active) {
+            continue;
+        }
+        if (enemy->photographed != 0) {
+            if (enemy->photographed >= M_PHOTOGRAPHED_UPDATES) {
+                M_Deactivate(enemy);
+                continue;
+            }
+            enemy->photographed++;
+        } else if (!M_UpdateEnemy(enemy)) {
             continue;
         }
         m_Pool.count++;
@@ -378,13 +399,46 @@ void EnemyPool_ClearNonTargets(void)
     }
 }
 
-void EnemyPool_RestartPhotoTargets(void)
+void EnemyPool_RestartPhotoTargets(const int32_t slot)
 {
     for (int32_t i = 0; i < ENEMY_POOL_PHOTO_TARGET_COUNT; i++) {
         ENEMY *const enemy = m_Pool.photo_targets[i];
         if (enemy != nullptr) {
             ECL_SCRIPT *const script = &enemy->script;
-            EnemyEcl_StartSub(&script->main, script->slots[ECL_SLOT_TIMEOUT]);
+            EnemyEcl_StartSub(&script->main, script->slots[slot]);
         }
     }
+}
+
+int32_t EnemyPool_PhotographRect(const VEC3 center, const VEC3 size)
+{
+    const VEC3 half = Vec3_Scale(size, 0.5f);
+    const VEC3 low = Vec3_Sub(center, half);
+    const VEC3 high = Vec3_Add(half, center);
+    int32_t count = 0;
+    for (int32_t i = 0; i < ENEMY_POOL_COUNT; i++) {
+        ENEMY *const enemy = &m_Pool.enemies[i];
+        if (!enemy->flags.active || enemy->flags.photo_target
+            || enemy->photographed != 0 || enemy->flags.hidden
+            || enemy->flags.untargetable || enemy->script.marker.shown) {
+            continue;
+        }
+        const VEC3 box = Vec3_Scale(enemy->hitbox_size, 0.5f);
+        const VEC3 min = Vec3_Sub(enemy->pos, box);
+        const VEC3 max = Vec3_Add(box, enemy->pos);
+        if (max.x < low.x || min.x > high.x || max.y < low.y
+            || min.y > high.y) {
+            continue;
+        }
+        if (enemy->script.capture_sub < 0) {
+            enemy->photographed = 1;
+        } else {
+            EnemyEcl_StartSub(&enemy->script.main, enemy->script.capture_sub);
+        }
+        for (size_t c = 0; c < ARRAY_SIZE(m_ItemColors); c++) {
+            ItemPool_Spawn(enemy->pos, m_ItemColors[c]);
+        }
+        count++;
+    }
+    return count;
 }

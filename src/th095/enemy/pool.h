@@ -105,6 +105,9 @@ struct ENEMY {
     int32_t index;
     int32_t timeline_args[2];
     uint8_t photo_slot;
+    // 0 while it runs; a photo sets 1, and its updates count it up until
+    // it is removed.
+    uint8_t photographed;
     ENEMY_FLAGS flags;
     FRAME_TIMER timer; // since its spawn or opcode 116
 
@@ -162,5 +165,11 @@ void EnemyPool_SetPhotoTarget(ENEMY *enemy, int32_t slot);
 // Removes every enemy that is no photo target.
 void EnemyPool_ClearNonTargets(void);
 
-// Restarts each photo target on its ECL_SLOT_TIMEOUT subroutine.
-void EnemyPool_RestartPhotoTargets(void);
+// Restarts each photo target on the subroutine of its ECL slot slot.
+void EnemyPool_RestartPhotoTargets(int32_t slot);
+
+// Photographs the enemies that are no photo targets, are shown and touch
+// the rectangle, the frame of a photo: each starts its capture subroutine,
+// or without one is removed two updates on, and drops five charge items.
+// Returns how many it photographed.
+int32_t EnemyPool_PhotographRect(VEC3 center, VEC3 size);
