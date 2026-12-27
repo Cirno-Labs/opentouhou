@@ -5,6 +5,7 @@
 #include "th095/buttons.h"
 #include "th095/game_time.h"
 #include "th095/photo/print.h"
+#include "th095/player.h"
 #include "th095/progress.h"
 #include "th095/render.h"
 #include "th095/result_menu.h"
@@ -39,8 +40,11 @@ typedef enum {
 #define M_PRINT_SCRIPTS 2
 #define M_PRINT_SCRIPT 1
 #define M_PRINT_TEXTURE_SIZE 256.0f
-// The interrupt that dismisses the best print.
+// The interrupts of the print shown: it leaves, leaves to the left or to
+// the right, or comes in from the left or from the right.
 #define M_PHOTO_DISMISS 1
+#define M_PHOTO_EXIT_LEFT 7
+#define M_PHOTO_ENTER_FROM_LEFT 9
 
 // The text: the run's score, the scene's high score, the total of every
 // scene's and the slow rate, then the best shot's score. It fades in over
@@ -55,12 +59,20 @@ typedef enum {
 #define M_SLOW_RATE_COLOR COLOR_ARGB(0xff, 0xd0, 0xd0, 0xe0)
 // The game keeps its frame rate, so no run is slowed.
 #define M_SLOW_RATE 0.0f
+// The notice that S saved the best shot shows for 120 draws.
+#define M_NOTICE_X 212.0f
+#define M_NOTICE_Y 224.0f
+#define M_NOTICE_FRAMES 120
+#define M_NOTICE_COLOR COLOR_ARGB(0xff, 0xff, 0xff, 0x00)
 
 typedef struct {
     M_STATE state;
-    ANM_VM photo_vm; // the best print
+    ANM_VM photo_vm; // the print shown, the best one first
     bool photo_started;
+    ANM_VM leaving_vm; // the print that left as left or right was pressed
+    bool leaving_started;
     int32_t photo; // the slot of the print shown
+    int32_t notice_frames; // the draws left of the saved notice
 } M_RESULT;
 
 static M_RESULT m_Result;
@@ -102,11 +114,60 @@ static void M_Open(void)
     }
 }
 
+// Shows the print of slot in place of the print shown, which leaves in
+// direction, -1 to the left or 1 to the right; the album's pulse moves to
+// it.
+static void M_TurnPhoto(const int32_t slot, const int32_t direction)
+{
+    const int32_t previous = m_Result.photo;
+    m_Result.leaving_vm = m_Result.photo_vm;
+    m_Result.leaving_vm.pending_interrupt =
+        (int16_t)(M_PHOTO_EXIT_LEFT + (direction <= 0));
+    m_Result.leaving_started = true;
+    M_StartPhoto(slot);
+    m_Result.photo_vm.pending_interrupt =
+        (int16_t)(M_PHOTO_ENTER_FROM_LEFT + (direction > 0));
+    m_Result.photo = slot;
+    PhotoPrint_Pulse(previous, false);
+    PhotoPrint_Pulse(slot, true);
+    Sound_PlayEffect(SOUND_EFFECT_SELECT);
+}
+
+// Turns through the scene's prints with left and right, wrapping, when
+// the best one is in the album, and saves the print shown as the scene's
+// best shot with S.
+static void M_UpdatePhotos(void)
+{
+    const int32_t limit = g_PlayerCamera->photo_limit;
+    if (m_Result.photo < limit) {
+        int32_t slot = m_Result.photo;
+        int32_t direction = 0;
+        if (Buttons_IsRepeated(BUTTONS_MASK_left)) {
+            slot = slot > 0 ? slot - 1 : limit - 1;
+            direction = -1;
+        }
+        if (Buttons_IsRepeated(BUTTONS_MASK_right)) {
+            slot = slot < limit - 1 ? slot + 1 : 0;
+            direction = 1;
+        }
+        if (slot != m_Result.photo) {
+            M_TurnPhoto(slot, direction);
+        }
+    }
+    if (Buttons_IsPressed(BUTTONS_MASK_pick)) {
+        PhotoPrint_SaveBestShot(m_Result.photo);
+        Progress_Save();
+        Sound_PlayEffect(SOUND_EFFECT_SHUTTER);
+        m_Result.notice_frames = M_NOTICE_FRAMES;
+    }
+}
+
 static void M_UpdateMenu(void)
 {
     if (ResultMenu_UpdateCursor(RESULT_MENU_VM_CLEARED_RETRY)) {
         return;
     }
+    M_UpdatePhotos();
     if (!Buttons_IsPressed(BUTTONS_MASK_ok)) {
         return;
     }
@@ -170,6 +231,9 @@ static CHAIN_STATUS M_Update(void)
     if (m_Result.photo_started) {
         Anm_Step(&m_Result.photo_vm);
     }
+    if (m_Result.leaving_started) {
+        Anm_Step(&m_Result.leaving_vm);
+    }
     return CHAIN_CONTINUE;
 }
 
@@ -212,6 +276,14 @@ static void M_DrawStats(void)
         (VEC3) { M_STATS_X, M_SLOW_RATE_Y, 0.0f }, "  Slow Rate      %2.0f%%",
         (double)record->high_score_slowdown);
     Ascii_SetColor(COLOR_WHITE);
+    if (m_Result.notice_frames > 0) {
+        Ascii_SetColor(M_NOTICE_COLOR);
+        Ascii_AddFormat(
+            (VEC3) { M_NOTICE_X, M_NOTICE_Y, 0.0f },
+            "BestShot was overwrited!");
+        Ascii_SetColor(COLOR_WHITE);
+        m_Result.notice_frames--;
+    }
 }
 
 static void M_Draw(void)
@@ -219,6 +291,9 @@ static void M_Draw(void)
     ResultMenu_Draw();
     if (m_Result.photo_started) {
         Anm_DrawSprite(&m_Result.photo_vm, Render_GetDraw());
+    }
+    if (m_Result.leaving_started) {
+        Anm_DrawSprite(&m_Result.leaving_vm, Render_GetDraw());
     }
     if (m_Result.state == M_MENU) {
         M_DrawStats();
