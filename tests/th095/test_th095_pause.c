@@ -200,3 +200,21 @@ TEST(the_failed_menu_shows_the_next_of_the_files_labels)
     CHECK_EQ_INT(Progress_TakeNextLabel(0, 10), 0);
     M_Teardown();
 }
+
+TEST(save_replay_in_the_failed_menu_opens_the_slots_until_cancel)
+{
+    M_Setup("failed_save");
+    Scene_Notify(SCENE_EVENT_SCENE_FAILED);
+    M_Run(10, &m_None);
+    M_Run(1, &m_Down);
+    M_Run(1, &m_None);
+    M_Run(1, &m_Down);
+    M_Run(1, &m_Ok);
+    M_Run(9, &m_None);
+    CHECK(Scene_IsOpen(SCENE_PAUSE));
+    CHECK(Scene_Apply() == SCENE_APPLY_NOTHING);
+    M_Run(1, &m_Menu);
+    CHECK_EQ_INT(ResultMenu_GetChoice(), 2);
+    CHECK_EQ_INT(ResultMenu_GetFrames(), 1);
+    M_Teardown();
+}

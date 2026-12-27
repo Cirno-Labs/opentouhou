@@ -5,6 +5,7 @@
 #include "th095/game_time.h"
 #include "th095/progress.h"
 #include "th095/render.h"
+#include "th095/replay_save.h"
 #include "th095/result_menu.h"
 #include "th095/session.h"
 #include "th095/sound.h"
@@ -20,10 +21,11 @@
 // Runs the menu that its event names at calc priority 5 and draws it at
 // draw priority 27. The pause menu offers resume, retry and quit, and the
 // menu button resumes too; the failed menu offers retry, quit and save
-// replay, which quits, and shows the next of the labels from
-// sprt/help.txt. A choice acts 8 frames after it is made, and the record
-// file is saved: resume gives the game back its speed, retry starts the
-// scene again as a restarted run and quit returns to the title.
+// replay, and shows the next of the labels from sprt/help.txt. A choice
+// acts 8 frames after it is made, and the record file is saved: resume
+// gives the game back its speed, retry starts the scene again as a
+// restarted run, quit returns to the title and save replay opens the save
+// replay screens, which give the failed menu back on cancel.
 
 #define M_CALC_PRIORITY 5
 #define M_DRAW_PRIORITY 27
@@ -48,6 +50,7 @@ typedef enum {
     M_PAUSE_EXIT,
     M_FAILED_MENU,
     M_FAILED_EXIT,
+    M_FAILED_SAVE, // the save replay screens show
     M_CLOSED, // the choice has acted
 } M_STATE;
 
@@ -71,6 +74,7 @@ typedef struct {
     bool failed; // the failed menu shows, not the pause menu
     ANM_VM label_vms[M_LABEL_LINES];
     bool labels_started;
+    uint32_t date; // as the failed menu opened, which a saved replay keeps
 } M_PAUSE;
 
 // The lines of each group's labels, and how many labels it has, read as
@@ -206,14 +210,20 @@ static void M_StartLabels(void)
     m_Pause.labels_started = true;
 }
 
-static void M_OpenFailed(void)
+static void M_StartFailedChoices(void)
 {
-    ResultMenu_Open(RESULT_MENU_FAILED, M_FAILED_RETRY, M_FAILED_COUNT);
     m_Pause.state = M_FAILED_MENU;
     ResultMenu_StartChoice(M_FAILED_QUIT);
     ResultMenu_StartChoice(M_FAILED_SAVE_REPLAY);
     ResultMenu_StartChoice(M_FAILED_RETRY);
+}
+
+static void M_OpenFailed(void)
+{
+    ResultMenu_Open(RESULT_MENU_FAILED, M_FAILED_RETRY, M_FAILED_COUNT);
+    M_StartFailedChoices();
     M_StartLabels();
+    m_Pause.date = (uint32_t)Host_GetDate();
 }
 
 static void M_UpdatePause(void)
@@ -294,12 +304,27 @@ static void M_ExitFailed(void)
     Progress_Save();
     GameTime_Resume();
     m_Pause.state = M_CLOSED;
-    // Save replay quits: no replay is written.
-    if (ResultMenu_GetChoice() == M_FAILED_RETRY) {
+    switch (ResultMenu_GetChoice()) {
+    case M_FAILED_RETRY:
         M_Restart();
-    } else {
+        break;
+    case M_FAILED_SAVE_REPLAY:
+        ReplaySave_Open(m_Pause.date);
+        m_Pause.state = M_FAILED_SAVE;
+        break;
+    default:
         Scene_Notify(SCENE_EVENT_QUIT_SCENE);
+        break;
     }
+}
+
+static void M_UpdateFailedSave(void)
+{
+    if (ReplaySave_Update()) {
+        return;
+    }
+    ResultMenu_Reopen(RESULT_MENU_FAILED, M_FAILED_SAVE_REPLAY, M_FAILED_COUNT);
+    M_StartFailedChoices();
 }
 
 static RESULT M_Begin(const SCENE from)
@@ -335,6 +360,9 @@ static CHAIN_STATUS M_Update(void)
     case M_FAILED_EXIT:
         M_ExitFailed();
         break;
+    case M_FAILED_SAVE:
+        M_UpdateFailedSave();
+        break;
     case M_CLOSED:
         break;
     }
@@ -354,6 +382,9 @@ static void M_Draw(void)
         for (int32_t i = 0; i < M_LABEL_LINES; i++) {
             Anm_DrawSprite(&m_Pause.label_vms[i], Render_GetDraw());
         }
+    }
+    if (m_Pause.state == M_FAILED_SAVE) {
+        ReplaySave_Draw();
     }
 }
 
