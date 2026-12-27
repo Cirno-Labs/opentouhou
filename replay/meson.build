@@ -101,6 +101,13 @@ th09_harness_lib = static_library(
   implicit_include_directories: false,
   dependencies: [sdl3],
 )
+th095_harness_lib = static_library(
+  'th095_harness',
+  'th095/harness.c',
+  'th095/native_state.c',
+  implicit_include_directories: false,
+  dependencies: [sdl3],
+)
 th10_harness_lib = static_library(
   'th10_harness',
   'th10/harness.c',

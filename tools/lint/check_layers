@@ -144,6 +144,15 @@ LAYERS = {
         "replay/retail/",
         "replay/th09/",
     ],
+    "replay/th095": [
+        *GAME,
+        "th095/",
+        "replay/harness/",
+        "replay/bot/",
+        "replay/recorder",
+        "replay/retail/",
+        "replay/th095/",
+    ],
     "replay/th10": [
         *GAME,
         "th10/",

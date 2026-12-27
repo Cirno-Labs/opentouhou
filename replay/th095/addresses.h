@@ -1,0 +1,83 @@
+#pragma once
+
+#include <stddef.h>
+#include <stdint.h>
+
+// Describes retail 1.02a. It has no relocations, so addresses are absolute.
+
+// Patch sites, each followed by the value it holds.
+// GameWindow::Render's call of Chain::RunCalcChain, a thiscall on g_Chain.
+#define RETAIL_RUN_CALC_CHAIN_CALL 0x0042080c
+#define RETAIL_RUN_CALC_CHAIN 0x00418c40
+// Supervisor::OnUpdate's call of Controller::GetInput, a fastcall of (slot)
+// that reads the keyboard and pads into an input slot and returns its word.
+#define RETAIL_GET_INPUT_CALL 0x00423482
+#define RETAIL_GET_INPUT 0x00419ae0
+// The front end's load thread's write of 0 to the worker's active flag,
+// its last step, which lets the front end's update past its load.
+#define RETAIL_TITLE_READY_SITE 0x004459fe
+#define RETAIL_WORKER_ACTIVE_ADDRESS 0x004c4cc4
+
+// Functions, each followed by its size.
+// GameWindow::GetTimestamp, which Render and the start-up's frame rate
+// check read the clock through.
+#define RETAIL_GET_TIMESTAMP 0x00420a10
+#define RETAIL_GET_TIMESTAMP_SIZE 313
+
+// The supervisor's worker's active flag at 0x4c4cc4: the front end's
+// update waits in its load while it is set.
+#define RETAIL_WORKER_ACTIVE_AT                                                \
+    ((volatile int32_t *)RETAIL_WORKER_ACTIVE_ADDRESS)
+
+// The supervisor's scene, activeSceneState at 0x4c4a78, and its front end,
+// frontEndController at 0x4c4df0.
+#define RETAIL_SCENE_FRONT_END 2
+#define RETAIL_SCENE_AT ((const int32_t *)0x004c4a78)
+
+// The front end: requestedState is its screen.
+typedef struct {
+    uint8_t pad_0000[0x6110];
+    int32_t requested_state;
+} RETAIL_FRONT_END;
+static_assert(offsetof(RETAIL_FRONT_END, requested_state) == 0x6110);
+#define RETAIL_FRONT_END_MAIN_MENU 1
+#define RETAIL_FRONT_END_PTR (*(RETAIL_FRONT_END *const *)0x004c4df0)
+
+// An input slot of g_ControllerInputSlots at 0x4be218: the menus' and the
+// game's is the first.
+typedef struct {
+    uint16_t held;
+    uint16_t previous;
+    // Holds the buttons whose hold repeats this calc.
+    uint16_t repeated;
+    uint16_t pressed;
+    uint16_t released;
+    // Counts the calcs that each bit of held has been held.
+    uint16_t held_frames[16];
+    uint8_t pad_002a[0x64];
+} RETAIL_INPUT;
+static_assert(offsetof(RETAIL_INPUT, held_frames) == 0x0a);
+static_assert(sizeof(RETAIL_INPUT) == 0x8e);
+#define RETAIL_INPUT_AT ((RETAIL_INPUT *)0x004be218)
+
+// The calcs a button is held before it repeats, and between repeats.
+#define RETAIL_REPEAT_START 26
+#define RETAIL_REPEAT_PERIOD 8
+
+// An RNG: g_Rng at 0x4be208 and g_AnmAlternateRng at 0x4be210, both
+// seeded from the clock as the supervisor starts.
+typedef struct {
+    uint16_t seed;
+    uint16_t saved_seed;
+    uint32_t generated;
+} RETAIL_RNG;
+static_assert(sizeof(RETAIL_RNG) == 0x08);
+#define RETAIL_RNG_AT ((RETAIL_RNG *)0x004be208)
+#define RETAIL_ANM_RNG_AT ((RETAIL_RNG *)0x004be210)
+
+// g_AnmGameSpeed, what timers and movement advance by per calc.
+#define RETAIL_GAME_SPEED_AT ((const float *)0x004bded8)
+
+// g_AsciiManager's frameCounter, which its update counts every calc from
+// the start-up on.
+#define RETAIL_FRAME_AT ((int32_t *)0x004b201c)
