@@ -12,10 +12,12 @@
 #include "th095/player.h"
 #include "th095/progress.h"
 #include "th095/render.h"
+#include "th095/saves.h"
 #include "th095/session.h"
 
 #include "core/base/memory.h"
 #include "core/gfx.h"
+#include "core/host/null.h"
 #include "stg/chain.h"
 
 #include <math.h>
@@ -280,5 +282,53 @@ TEST(a_blank_photo_prints_64_by_48_outside_the_album)
     CHECK(print != nullptr);
     CHECK(print->sprite_width == 64.0f);
     CHECK(print->sprite_height == 48.0f);
+    M_Teardown();
+}
+
+// Reads the best shot of the session's scene from the user folder.
+static BEST_SHOT M_ReadBestShot(void)
+{
+    BEST_SHOT shot;
+    const int32_t level = g_Session->level;
+    const int32_t scene = g_Session->scene;
+    CHECK(Result_Log(Saves_GetBestShot(level, scene, &shot), LOG_LEVEL_ERROR));
+    return shot;
+}
+
+TEST(a_saved_best_shot_reads_back_as_its_record_checks_it)
+{
+    M_Setup("best_shot");
+    CHECK(Result_Ignore(NullHost_OpenFiles(nullptr, m_Directory)));
+    Saves_Load();
+    PhotoPrint_SetAlbumSize(3);
+    M_Run(61);
+    const PHOTO_SCORE photo = M_Photo(500, PHOTO_SCORE_TARGET);
+    // The test's photo.anm has one texture of 64 by 64 pixels.
+    PhotoPrint_Show(0, (VEC3) { 0.0f, 200.0f, 0.0f }, 40, 30, &photo);
+    M_Run(36);
+    PhotoPrint_SaveBestShot(0);
+    CHECK(Result_Log(Saves_Write(), LOG_LEVEL_ERROR));
+    Saves_Load();
+    BEST_SHOT shot = M_ReadBestShot();
+    CHECK_EQ_INT(shot.format, BEST_SHOT_FORMAT_COMMENT_PIXELS);
+    CHECK_EQ_INT(shot.level, g_Session->level + 1);
+    CHECK_EQ_INT(shot.scene, g_Session->scene + 1);
+    CHECK_EQ_INT(shot.width, 40);
+    CHECK_EQ_INT(shot.height, 30);
+    CHECK_EQ_INT(shot.score, 500);
+    // The print's border is white.
+    for (int32_t i = 0; i < shot.bytes_per_pixel; i++) {
+        CHECK_EQ_INT(shot.pixels[i], 0xff);
+    }
+    const SCORE_RECORD *const record =
+        Progress_GetRecord(g_Session->level, g_Session->scene);
+    CHECK(record->saved);
+    CHECK_EQ_INT(record->best_shot.score, 500);
+    CHECK(record->best_shot.distance_rate == 1.7f);
+    CHECK(record->best_shot_time != 0);
+    CHECK_EQ_INT(Saves_ChecksumBestShot(&shot), record->best_shot_checksum);
+    Saves_FreeBestShot(&shot);
+    Saves_Free();
+    NullHost_CloseFiles();
     M_Teardown();
 }

@@ -72,3 +72,8 @@ int32_t PhotoPrint_FindBestShot(void);
 
 // Starts or stops the pulse of the print of slot in the album.
 void PhotoPrint_Pulse(int32_t slot, bool on);
+
+// Saves the photo of slot as the scene's best shot: its print's pixels,
+// its score, the card's name and the time that it was taken go to the
+// best shot file and to the scene's record.
+void PhotoPrint_SaveBestShot(int32_t slot);

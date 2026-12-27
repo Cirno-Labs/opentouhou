@@ -7,8 +7,10 @@
 #include "th095/player/character.h"
 #include "th095/progress.h"
 #include "th095/render.h"
+#include "th095/saves.h"
 #include "th095/screen_effect.h"
 #include "th095/session.h"
+#include "th095/spell_card.h"
 
 #include "core/base/assert.h"
 #include "core/base/color.h"
@@ -18,6 +20,7 @@
 #include "stg/chain.h"
 
 #include <string.h>
+#include <time.h>
 
 #define M_CALC_PRIORITY 8
 #define M_DRAW_PRIORITY 26
@@ -117,12 +120,26 @@
 #define M_POPUP_RECORD_COLOR COLOR_ARGB(0xff, 0xff, 0xff, 0x00)
 #define M_POPUP_BEST_COLOR COLOR_ARGB(0xff, 0xff, 0xe0, 0x80)
 
+// A best shot keeps its print's pixels as BGR24 from a texture of 8-bit
+// channels, else as A4R4G4B4.
+#define M_BEST_SHOT_VERSION 0x102
+#define M_BGR24_BYTES 3
+#define M_A4R4G4B4_BYTES 2
+// The game keeps its frame rate, so no photo is slowed.
+#define M_SLOW_RATE 0.0f
+
 #define M_SLOT_COUNT (PHOTO_PRINT_UNNUMBERED + 1)
 #define M_POPUP_DIGITS 6
 #define M_BREAKDOWN_SPRITES 80
 
 typedef struct {
-    int32_t score;
+    PHOTO_SCORE photo;
+    // The print's size, and when the photo was taken, as a time_t of 32
+    // bits, with the card's name as its comment, which its best shot keeps.
+    int32_t width;
+    int32_t height;
+    int32_t time;
+    uint8_t comment[PHOTO_COMMENT_BYTES];
     // The score in six digits over the photo's place in the album, the
     // leading zeros of the first four left as they were.
     ANM_VM popup[M_POPUP_DIGITS];
@@ -445,6 +462,22 @@ static void M_FilePrint(void)
     Anm_SpawnAt(file, M_SCRIPT_GLINT, pos);
 }
 
+// Keeps the print's size, the time and the card's name in the photo's
+// slot.
+static void M_KeepPhoto(void)
+{
+    M_SLOT *const entry = &m_Private.slots[m_Private.slot];
+    entry->width = m_Private.width;
+    entry->height = m_Private.height;
+    entry->time = (int32_t)time(nullptr);
+    memset(entry->comment, 0, sizeof(entry->comment));
+    const char *const name = g_SpellCard->name;
+    const char *const end = memchr(name, '\0', sizeof(g_SpellCard->name));
+    const size_t length =
+        end == nullptr ? sizeof(g_SpellCard->name) : (size_t)(end - name);
+    memcpy(entry->comment, name, length);
+}
+
 // Runs the shutter's frame.
 static void M_StepShutter(void)
 {
@@ -464,6 +497,7 @@ static void M_StepShutter(void)
             Session_AddScore(m_Private.photo.score);
         }
         Progress_CountAttempt(g_Session->level, g_Session->scene);
+        M_KeepPhoto();
         LaserPool_ClearRect();
         BulletPool_ClearRect();
     } else if (m_Private.frame == M_STAR_FRAME && filed) {
@@ -550,8 +584,8 @@ static CHAIN_STATUS M_Draw(void *const arg)
     int32_t best = 0;
     int32_t best_score = 0;
     for (int32_t i = 0; i < M_SLOT_COUNT; i++) {
-        if (best_score < m_Private.slots[i].score) {
-            best_score = m_Private.slots[i].score;
+        if (best_score < m_Private.slots[i].photo.score) {
+            best_score = m_Private.slots[i].photo.score;
             best = i;
         }
     }
@@ -561,7 +595,8 @@ static CHAIN_STATUS M_Draw(void *const arg)
         M_SLOT *const slot = &m_Private.slots[i];
         uint32_t color = M_POPUP_COLOR;
         if (i == best) {
-            const bool record_beaten = slot->score >= record->best_shot.score;
+            const bool record_beaten =
+                slot->photo.score >= record->best_shot.score;
             color = record_beaten ? M_POPUP_RECORD_COLOR : M_POPUP_BEST_COLOR;
         }
         for (int32_t j = 0; j < M_POPUP_DIGITS; j++) {
@@ -634,7 +669,7 @@ void PhotoPrint_Show(
     const bool top_left = aya.y < M_FIELD_HALF_HEIGHT && aya.x < 0.0f;
     const float x = top_left ? M_BREAKDOWN_RIGHT_X : M_BREAKDOWN_LEFT_X;
     M_SLOT *const entry = &m_Private.slots[slot];
-    entry->score = photo->score;
+    entry->photo = *photo;
     if (slot != PHOTO_PRINT_UNNUMBERED) {
         const float y = M_ALBUM_PRINT_Y - M_AlbumRowY(slot);
         M_ShowPopup(entry, photo->score, (VEC3) { M_AlbumX(slot), y, 0.0f });
@@ -651,7 +686,7 @@ bool PhotoPrint_IsCaptureFrame(void)
 int32_t PhotoPrint_GetScore(const int32_t slot)
 {
     ASSERT(slot >= 0 && slot < M_SLOT_COUNT);
-    return m_Private.slots[slot].score;
+    return m_Private.slots[slot].photo.score;
 }
 
 int32_t PhotoPrint_FindBestShot(void)
@@ -659,8 +694,8 @@ int32_t PhotoPrint_FindBestShot(void)
     int32_t best = PHOTO_PRINT_NO_SLOT;
     int32_t best_score = PHOTO_PRINT_NO_SLOT;
     for (int32_t i = 0; i < M_SLOT_COUNT; i++) {
-        if (m_Private.slots[i].score > best_score) {
-            best_score = m_Private.slots[i].score;
+        if (m_Private.slots[i].photo.score > best_score) {
+            best_score = m_Private.slots[i].photo.score;
             best = i;
         }
     }
@@ -672,4 +707,74 @@ void PhotoPrint_Pulse(const int32_t slot, const bool on)
     ASSERT(slot >= 0 && slot < M_SLOT_COUNT);
     const int16_t interrupt = on ? M_PRINT_PULSE : M_PRINT_PULSE_END;
     Anm_Interrupt(m_Private.prints[slot], interrupt);
+}
+
+// Copies the print of slot from its texture, width by height pixels from
+// the top left, into a buffer from Mem_Alloc, in the best shot's format.
+static uint8_t *M_CopyPixels(const int32_t slot, BEST_SHOT *const shot)
+{
+    const IMAGE *const image = Anm_GetTextureImage(M_Texture(slot));
+    const IMAGE_DEPTH depth = Anm_GetTextureDepth(M_Texture(slot));
+    const bool wide = depth == IMAGE_DEPTH_RGBA8 || depth == IMAGE_DEPTH_RGB8;
+    shot->bytes_per_pixel = wide ? M_BGR24_BYTES : M_A4R4G4B4_BYTES;
+    const size_t size =
+        (size_t)shot->width * shot->height * shot->bytes_per_pixel;
+    if (size == 0 || image == nullptr || shot->width > image->width
+        || shot->height > image->height) {
+        return nullptr;
+    }
+    uint8_t *const pixels = Mem_Alloc(size);
+    uint8_t *out = pixels;
+    for (int32_t y = 0; y < shot->height; y++) {
+        const uint8_t *in = image->pixels + (size_t)y * image->width * 4;
+        for (int32_t x = 0; x < shot->width; x++, in += 4) {
+            if (wide) {
+                out[0] = in[2];
+                out[1] = in[1];
+                out[2] = in[0];
+            } else {
+                // The alpha is saved opaque.
+                out[0] = (uint8_t)((in[1] & 0xf0) | in[2] >> 4);
+                out[1] = (uint8_t)(0xf0 | in[0] >> 4);
+            }
+            out += shot->bytes_per_pixel;
+        }
+    }
+    return pixels;
+}
+
+void PhotoPrint_SaveBestShot(const int32_t slot)
+{
+    ASSERT(slot >= 0 && slot < M_SLOT_COUNT);
+    const M_SLOT *const entry = &m_Private.slots[slot];
+    BEST_SHOT shot = {
+        .format = BEST_SHOT_FORMAT_COMMENT_PIXELS,
+        .level = (uint16_t)(g_Session->level + 1),
+        .scene = (uint16_t)(g_Session->scene + 1),
+        .version = M_BEST_SHOT_VERSION,
+        .width = (uint16_t)entry->width,
+        .height = (uint16_t)entry->height,
+        .score = entry->photo.score,
+        .slowdown = M_SLOW_RATE,
+    };
+    memcpy(shot.comment, entry->comment, sizeof(shot.comment));
+    shot.pixels = M_CopyPixels(slot, &shot);
+    if (shot.pixels == nullptr) {
+        shot.width = 0;
+        shot.height = 0;
+    }
+    Saves_PutBestShot(&shot);
+    const PHOTO_SCORE *const photo = &entry->photo;
+    const SCORE_BEST_SHOT score = {
+        .score = photo->score,
+        .base_score = photo->base,
+        .bullet_count = photo->bullets,
+        .nearby_count = photo->nearby,
+        .nearby_bonus = photo->nearby_bonus,
+        .distance_rate = photo->distance_rate,
+        .boss_rate = photo->boss_rate,
+        .flags = photo->flags,
+    };
+    Progress_RecordBestShot(&shot, &score, entry->time);
+    Mem_Free(shot.pixels);
 }
