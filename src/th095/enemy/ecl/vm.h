@@ -1,0 +1,159 @@
+#pragma once
+
+#include "th095/anm.h"
+#include "th095/enemy/ecl/file.h"
+#include "th095/frame_timer.h"
+
+#include <stdint.h>
+
+// Runs an enemy's script: its main context, then its threads, each with
+// its own call stack; then its curves.
+
+// The I and F variables of a context, and its extra ones (ecl/vars.h).
+#define ECL_LOCAL_VAR_COUNT 8
+#define ECL_EXTRA_VAR_COUNT 4
+#define ECL_CALL_ARG_COUNT 4
+#define ECL_INTERP_COUNT 8
+#define ECL_STACK_DEPTH 16
+#define ECL_THREAD_COUNT 16
+#define ECL_SLOT_COUNT 32
+#define ECL_SCHEDULE_COUNT 10
+
+// The subroutine slots that the scene starts on its photo targets: as its
+// time runs out, and as its last photo is taken.
+#define ECL_SLOT_TIMEOUT 30
+#define ECL_SLOT_PHOTO_LIMIT 31
+
+typedef struct ENEMY ENEMY;
+
+// Holds the arguments that a call hands to the subroutine it starts.
+typedef struct {
+    int32_t ints[ECL_CALL_ARG_COUNT];
+    float floats[ECL_CALL_ARG_COUNT];
+} ECL_CALL_ARGS;
+
+// Holds the variables of a context (ecl/vars.h).
+typedef struct {
+    int32_t ints[ECL_LOCAL_VAR_COUNT];
+    float floats[ECL_LOCAL_VAR_COUNT];
+    int32_t extra_ints[ECL_EXTRA_VAR_COUNT];
+    float extra_floats[ECL_EXTRA_VAR_COUNT];
+    ECL_CALL_ARGS args;
+} ECL_VARS;
+
+// Selects the ease of a curve and of a timed move; others are linear.
+typedef enum {
+    ECL_EASE_LINEAR = 0,
+    ECL_EASE_IN_QUADRATIC = 1,
+    ECL_EASE_IN_CUBIC = 2,
+    ECL_EASE_IN_QUARTIC = 3,
+    ECL_EASE_OUT_QUADRATIC = 4,
+    ECL_EASE_OUT_CUBIC = 5,
+    ECL_EASE_OUT_QUARTIC = 6,
+} ECL_EASE;
+
+// Holds a curve that opcode 36 runs on a float variable: curve 0 to 6 goes
+// from params[0] to params[1], curve 7 is a Hermite curve of all four.
+typedef struct {
+    bool active;
+    int32_t curve;
+    FRAME_TIMER timer;
+    int32_t duration;
+    int32_t ease; // ECL_EASE
+    float params[4];
+    float var; // the variable that the curve sets
+} ECL_INTERP;
+
+// Holds where one context of an enemy's script is: its subroutine, the
+// instruction and the time, which counts its frames.
+typedef struct {
+    int16_t sub;
+    int32_t pc;
+    FRAME_TIMER time;
+    // Frames that the context waits before it runs on (opcode 2).
+    FRAME_TIMER wait;
+    // The function that runs each frame (opcode 119), -1 for none, and
+    // the instruction that set it.
+    int32_t frame_func;
+    const ECL_INSTR *frame_instr;
+    ECL_VARS vars;
+    ECL_INTERP interps[ECL_INTERP_COUNT];
+    int32_t thread; // the thread's number plus 1, 0 for the main context
+} ECL_STATE;
+
+// Holds a thread that opcode 117 starts beside the main context, with its
+// own call stack.
+typedef struct {
+    ECL_STATE state;
+    ECL_STATE stack[ECL_STACK_DEPTH];
+    int16_t depth;
+} ECL_THREAD;
+
+// Holds the photo marker that opcode 143 shows over a photo target for a
+// time, and the pulse that opcode 144 shrinks over it.
+typedef struct {
+    bool shown;
+    FRAME_TIMER timer;
+    ANM_ID vm;
+    ANM_ID pulse_vm;
+    FRAME_TIMER pulse_timer;
+    FRAME_TIMER pulse_duration;
+} ECL_MARKER;
+
+// Holds an enemy's script: the main context with its call stack, the
+// threads, and the context that runs, whose variables the operands read.
+typedef struct {
+    ECL_STATE main;
+    ECL_STATE stack[ECL_STACK_DEPTH];
+    int16_t main_depth;
+    ECL_THREAD *threads[ECL_THREAD_COUNT];
+    ECL_STATE *state; // the running context
+    ECL_STATE *running_stack; // the call stack of the running context
+    int16_t depth; // of the running context's call stack
+    bool no_call_stack; // calls and slots keep no context to return to
+    // The subroutines of opcodes 107 and 108, and the slot that starts
+    // as the main context runs, -1 for none.
+    int16_t slots[ECL_SLOT_COUNT];
+    int16_t pending_slot;
+    int16_t capture_sub;
+    // The photo counts at which the main context restarts on a subroutine
+    // (opcode 115); -1 while the slot is free.
+    int32_t schedule_photos[ECL_SCHEDULE_COUNT];
+    int32_t schedule_subs[ECL_SCHEDULE_COUNT];
+    ECL_MARKER marker;
+} ECL_SCRIPT;
+
+// Tells what a frame of an enemy script asks of the enemy.
+typedef enum {
+    ECL_RUN_CONTINUE,
+    ECL_RUN_DELETE,
+} ECL_RUN;
+
+// Tells the runner where the script goes after an instruction.
+typedef enum {
+    ECL_STEP_NEXT,
+    ECL_STEP_JUMP, // to *pc, at the time that the handler set
+    ECL_STEP_RESTART, // after a call: runs the running context afresh
+    ECL_STEP_DELETE,
+    ECL_STEP_END_CONTEXT, // a return at the bottom of a call stack
+} ECL_STEP;
+
+// Clears script to no subroutine, no slots and no schedules.
+void EnemyEcl_Init(ECL_SCRIPT *script);
+
+// Starts subroutine sub on state at its frame 0, or does nothing when sub
+// is negative.
+void EnemyEcl_StartSub(ECL_STATE *state, int16_t sub);
+
+// Frees the threads of script.
+void EnemyEcl_FreeThreads(ECL_SCRIPT *script);
+
+// Runs a frame of the scripts of enemy, its threads included. Returns
+// ECL_RUN_DELETE once the script ends.
+ECL_RUN EnemyEcl_RunEnemy(ENEMY *enemy);
+
+// Declares the handler of each opcode of ECL_OPS (ecl/file.h).
+#define ECL_HANDLER_DECLARE(name, value, handler)                              \
+    ECL_STEP EnemyEcl_##handler(ENEMY *enemy, ECL_INSTR *instr, int32_t *pc);
+ECL_OPS(ECL_HANDLER_DECLARE)
+#undef ECL_HANDLER_DECLARE
