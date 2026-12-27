@@ -378,7 +378,8 @@ bool Player_HitIfTouching(const VEC3 pos, const VEC3 size)
         || hitbox->max.y < min_y) {
         return false;
     }
-    if (m_Player.state == PLAYER_DYING) {
+    if (m_Player.state == PLAYER_DYING
+        || m_Player.state == PLAYER_PHOTOS_DONE) {
         return false;
     }
     M_Die();
@@ -403,7 +404,8 @@ bool Player_HitIfOnLaser(
         || max.y < -width / 2.0f) {
         return false;
     }
-    if (m_Player.state == PLAYER_DYING) {
+    if (m_Player.state == PLAYER_DYING
+        || m_Player.state == PLAYER_PHOTOS_DONE) {
         return false;
     }
     M_Die();
