@@ -255,6 +255,34 @@ TEST(calls_with_arguments_and_returns)
     M_Teardown();
 }
 
+TEST(waits_for_good_after_the_last_sub)
+{
+    const TH10_ECL_INSTR main[] = { M_Int(ECL_OP_WAIT, 1) };
+    const TH10_ECL_SUB subs[] = { { "main", main, 1 } };
+    M_Run("off_the_last_sub", subs, 1, 1);
+    for (int32_t frame = 0; frame < 60; frame++) {
+        CHECK_EQ_INT(EnemyEcl_RunEnemy(&m_Enemy), ECL_RUN_CONTINUE);
+    }
+    M_Teardown();
+}
+
+TEST(waits_for_good_instead_of_running_the_next_sub)
+{
+    const TH10_ECL_INSTR main[] = { M_Int(ECL_OP_WAIT, 1) };
+    const TH10_ECL_INSTR next[] = {
+        M_Int(ECL_OP_PUSH_INT, 5),
+        M_Var(ECL_OP_POP_INT, ECL_VAR_I0),
+        M_Op(ECL_OP_DELETE),
+    };
+    const TH10_ECL_SUB subs[] = { { "main", main, 1 }, { "next", next, 3 } };
+    M_Run("off_a_sub", subs, 2, 1);
+    for (int32_t frame = 0; frame < 60; frame++) {
+        CHECK_EQ_INT(EnemyEcl_RunEnemy(&m_Enemy), ECL_RUN_CONTINUE);
+    }
+    CHECK_EQ_INT(m_Enemy.int_vars[0], 0);
+    M_Teardown();
+}
+
 TEST(runs_only_the_instructions_of_its_rank)
 {
     TH10_ECL_INSTR main[] = {

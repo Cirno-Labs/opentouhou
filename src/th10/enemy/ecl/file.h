@@ -238,7 +238,8 @@ typedef struct {
 } ECL_INSTR;
 
 // Holds a subroutine: its name and its instructions, which run from first
-// to first + count - 1 of the file's instruction array.
+// to first + count - 1 of the file's instruction array. The one at first +
+// count is never due, so a VM that runs off the end waits for good.
 typedef struct {
     const char *name;
     int32_t first;
