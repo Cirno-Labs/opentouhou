@@ -1,5 +1,7 @@
 #pragma once
 
+#include "th095/replay.h"
+
 #include "core/base/result.h"
 #include "core/io/reader.h"
 #include "core/io/writer.h"
@@ -116,7 +118,23 @@ typedef struct {
     uint8_t *pixels;
 } BEST_SHOT;
 
-// Reads scoreth095.dat and the best shots into memory.
+// Counts the numbered replays that the replay menus show,
+// replay/th95_01.rpy to replay/th95_20.rpy.
+#define SAVED_REPLAY_SLOT_COUNT 20
+#define SAVED_REPLAY_PATH_SIZE 0x200
+
+// Holds a numbered replay as the replay menus show it. valid is false for
+// a missing or invalid file.
+typedef struct {
+    bool valid;
+    // Holds the replay's path in Host_GetUserFiles, which Replay_Select
+    // takes.
+    char path[SAVED_REPLAY_PATH_SIZE];
+    REPLAY_SUMMARY summary;
+} SAVED_REPLAY;
+
+// Reads scoreth095.dat, the best shots and the numbered replays into
+// memory, and keeps each valid replay in ReplayFiles.
 void Saves_Load(void);
 
 // Writes the files that the simulation saved since the last call. Reports
@@ -126,6 +144,18 @@ RESULT Saves_Write(void);
 
 // Releases the files in memory and drops the saves not written.
 void Saves_Free(void);
+
+// Returns numbered replay slot slot, from 0.
+const SAVED_REPLAY *Saves_GetSlot(int32_t slot);
+
+// Returns the path of numbered replay slot slot, from 0. Mem_Free
+// releases it.
+char *Saves_GetSlotPath(int32_t slot);
+
+// Replaces the replay at path, a numbered slot's, with the size bytes of
+// data, which the next Saves_Write writes, and takes data, a block from
+// g_HeapAllocator.
+void Saves_PutReplayFile(const char *path, uint8_t *data, size_t size);
 
 // Fills records and settings with the defaults of a new file, with random
 // words from the gameplay RNG, then reads scoreth095.dat over them as

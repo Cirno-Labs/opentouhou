@@ -10,6 +10,7 @@
 #include "core/io/writer.h"
 #include "stg/crypt.h"
 #include "stg/lzss.h"
+#include "stg/replay_files.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -307,6 +308,59 @@ TEST(put_records_are_written_after_the_tick_and_read_back)
     CHECK(
         memcmp(&m_Read.settings, &file->settings, sizeof(file->settings)) == 0);
     M_TearDown();
+    Mem_Free(path);
+    Mem_Free(directory);
+}
+
+// Returns a replay of level 2 scene 3 by "AYA", without inputs, from
+// g_HeapAllocator.
+static uint8_t *M_MakeReplay(size_t *const size)
+{
+    uint8_t body[REPLAY_RECORD_SIZE] = {};
+    body[2] = 1;
+    body[3] = 2;
+    memcpy(body + 7, "AYA     ", 9);
+    const REPLAY_FILE file = { .body = body, .body_size = sizeof(body) };
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    CHECK(Result_Log(Replay_Write(&writer, &file), LOG_LEVEL_ERROR));
+    *size = Writer_Tell(&writer);
+    size_t capacity = 0;
+    uint8_t *const taken = Writer_TakeBuffer(&writer, &capacity);
+    CHECK(Result_Ignore(Writer_Close(&writer)));
+    uint8_t *const data = Mem_Dup(taken, *size);
+    Allocator_Free(&g_HeapAllocator, taken, capacity);
+    return data;
+}
+
+TEST(a_put_replay_fills_its_slot_and_is_written_after_the_tick)
+{
+    char *const directory = TestDir_Prepare("replay_slot");
+    char *const path = TestDir_Join(directory, "replay/th95_03.rpy");
+    M_SetUp(directory);
+    CHECK(!Saves_GetSlot(2)->valid);
+    char *const slot_path = Saves_GetSlotPath(2);
+    CHECK_EQ_STR(slot_path, "replay/th95_03.rpy");
+    size_t size = 0;
+    uint8_t *const data = M_MakeReplay(&size);
+    Saves_PutReplayFile(slot_path, data, size);
+    CHECK(Saves_GetSlot(2)->valid);
+    CHECK_EQ_STR(Saves_GetSlot(2)->summary.name, "AYA     ");
+    CHECK(ReplayFiles_Find(slot_path, &size) != nullptr);
+    CHECK(!File_Exists(path));
+    CHECK(Result_Log(Saves_Write(), LOG_LEVEL_ERROR));
+    CHECK(File_Exists(path));
+    M_TearDown();
+    CHECK(ReplayFiles_Find(slot_path, &size) == nullptr);
+    M_SetUp(directory);
+    const SAVED_REPLAY *const replay = Saves_GetSlot(2);
+    CHECK(replay->valid);
+    CHECK_EQ_STR(replay->path, slot_path);
+    CHECK_EQ_INT(replay->summary.level, 1);
+    CHECK_EQ_INT(replay->summary.scene, 2);
+    CHECK(!Saves_GetSlot(0)->valid);
+    M_TearDown();
+    Mem_Free(slot_path);
     Mem_Free(path);
     Mem_Free(directory);
 }
