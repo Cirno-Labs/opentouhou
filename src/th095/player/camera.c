@@ -12,7 +12,9 @@
 #include "core/base/color.h"
 #include "core/math/common.h"
 #include "core/math/x87.h"
+#include "stg/angle.h"
 #include "stg/chain.h"
+#include "stg/sse.h"
 
 #include <math.h>
 #include <string.h>
@@ -54,6 +56,18 @@
 #define M_TRACKING_LIMIT_X 176.0f
 #define M_TRACKING_TOP 16.0f
 #define M_TRACKING_BOTTOM 432.0f
+// With a target, the viewfinder keeps 56 pixels from Aya toward it, or
+// with aim held up to 88 pixels near where it is, 2 closer to her or the
+// target; let go, the distance drifts back by 1 a frame. Without aim, it
+// turns 0.04 of the way a frame to where Aya moves, or to the target while
+// she moves less than the square root of 0.1.
+#define M_TARGET_RADIUS 56.0f
+#define M_TARGET_RADIUS_MAX 88.0f
+#define M_TARGET_RADIUS_LEAD 2.0f
+#define M_TARGET_RADIUS_IN 48.0f
+#define M_TARGET_RADIUS_OUT 44.0f
+#define M_TARGET_TURN 0.04f
+#define M_STILL_SQUARED 0.1f
 // The arrows aim the viewfinder at 3.3 pixels a frame along an axis and
 // 2.33 on each axis of a diagonal.
 #define M_AIM_SPEED 3.3f
@@ -125,6 +139,10 @@ typedef enum {
 typedef struct {
     VEC3 finder_size; // the viewfinder's size
     float tracking_angle; // from Aya toward the viewfinder while aim is held
+    float tracking_radius; // from Aya toward the target
+    VEC3 tracking_origin; // Aya's position when it last tracked a target
+    bool has_target;
+    VEC3 target; // the first photo target's position
     FRAME_TIMER state_timer; // since the state began, at the game speed
     FRAME_TIMER charge_timer; // since the charge last ramped from its start
     FRAME_TIMER age; // since the camera was registered
@@ -416,13 +434,79 @@ static void M_Charge(void)
     }
 }
 
-// Follows Aya, ahead of her, or on her while the charge is focused.
+static float M_Distance2D(const VEC3 a, const VEC3 b)
+{
+    return sqrtf((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+}
+
+// Sets how far from Aya the viewfinder tracks the target.
+static void M_UpdateTargetRadius(const VEC3 aya)
+{
+    float *const radius = &m_Private.tracking_radius;
+    if (g_Player->aim == PLAYER_AIM_SLOW) {
+        *radius = M_TARGET_RADIUS;
+    } else if (g_Player->aim == PLAYER_AIM_ON) {
+        const float to_finder = M_Distance2D(aya, m_Camera.finder_pos);
+        const float to_target = M_Distance2D(m_Private.target, aya);
+        if (to_finder < M_TARGET_RADIUS) {
+            *radius = M_TARGET_RADIUS;
+        } else if (to_finder < to_target) {
+            *radius = to_finder + M_TARGET_RADIUS_LEAD;
+        } else if (to_finder > to_target) {
+            *radius = to_finder - M_TARGET_RADIUS_LEAD;
+        }
+        if (*radius >= M_TARGET_RADIUS_MAX) {
+            *radius = M_TARGET_RADIUS_MAX;
+        }
+    } else if (*radius >= M_TARGET_RADIUS_IN) {
+        *radius -= 1.0f;
+    } else if (*radius >= M_TARGET_RADIUS_OUT) {
+        *radius += 1.0f;
+    }
+}
+
+// Returns the goal of the viewfinder toward the target.
+static VEC3 M_TargetGoal(const VEC3 aya)
+{
+    M_UpdateTargetRadius(aya);
+    const float radius = m_Private.tracking_radius;
+    VEC3 offset;
+    if (g_Player->aim != PLAYER_AIM_OFF) {
+        const VEC3 toward = Vec3_Sub(m_Private.target, aya);
+        offset = Vec3_Scale(Sse_Vec3Normalize(toward), radius);
+    } else {
+        const VEC3 moved = Vec3_Sub(aya, m_Private.tracking_origin);
+        float angle;
+        if (moved.y * moved.y + moved.x * moved.x < M_STILL_SQUARED) {
+            const VEC3 toward = Vec3_Sub(m_Private.target, aya);
+            angle = toward.x == 0.0f && toward.y == 0.0f
+                ? MATH_HALF_PI
+                : X87_Atan2(toward.y, toward.x);
+        } else {
+            angle = X87_Atan2(moved.y, moved.x);
+        }
+        const float turn =
+            Angle_AddNormalize(angle - m_Private.tracking_angle, 0.0f);
+        m_Private.tracking_angle += turn * M_TARGET_TURN;
+        offset = (VEC3) { 0 };
+        X87_SinCosScale(m_Private.tracking_angle, radius, &offset.x, &offset.y);
+    }
+    m_Private.tracking_origin = aya;
+    return Vec3_Add(aya, offset);
+}
+
+// Follows Aya, ahead of her or around her toward the target, or on her
+// while the charge is focused.
 static void M_Track(void)
 {
     const VEC3 aya = g_Player->pos;
     VEC3 goal = aya;
     if (!m_Private.focused) {
-        goal.y -= M_NO_TARGET_LEAD;
+        if (m_Private.has_target) {
+            goal = M_TargetGoal(aya);
+        } else {
+            goal.y -= M_NO_TARGET_LEAD;
+        }
     }
     m_Camera.finder_pos = M_Ease(m_Camera.finder_pos, goal);
     if (!m_Private.focused && g_Player->aim != PLAYER_AIM_OFF) {
@@ -715,6 +799,7 @@ RESULT PlayerCamera_Register(void)
     m_Camera.charge = M_START_CHARGE;
     m_Private.charge_ui = M_CHARGE_UI_NONE;
     m_Private.capture_requested = true;
+    m_Private.tracking_radius = M_TARGET_RADIUS;
     M_StartGlyph(0, M_SPRITE_DIGIT_0 + 1);
     M_StartGlyph(1, M_SPRITE_DIGIT_0);
     M_StartGlyph(2, M_SPRITE_DIGIT_0);
@@ -743,4 +828,10 @@ void PlayerCamera_Remove(void)
 void PlayerCamera_SetPhotoLimit(const int32_t limit)
 {
     m_Camera.photo_limit = limit;
+}
+
+void PlayerCamera_SetTarget(const VEC3 *const pos)
+{
+    m_Private.has_target = pos != nullptr;
+    m_Private.target = pos != nullptr ? *pos : (VEC3) { 0 };
 }
