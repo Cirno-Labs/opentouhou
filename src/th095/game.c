@@ -7,6 +7,7 @@
 #include "th095/progress.h"
 #include "th095/render.h"
 #include "th095/scene.h"
+#include "th095/session.h"
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
@@ -31,6 +32,7 @@ RESULT Game_Init(void)
     Chain_Init();
     Chain_SetOrder(&m_ChainOrder);
     GameTime_Resume();
+    Session_Reset();
     Chain_InitElem(&m_Elem, M_Calc, nullptr);
     MUST(Chain_AddCalc(&m_Elem, 0));
     MUST(Scene_Register());
