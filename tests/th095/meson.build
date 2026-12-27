@@ -80,6 +80,7 @@ th095_tests = {
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th095/scenes/gameplay': {'part': 'th095_gameplay'},
     'th095/scenes/help': {
       'part': 'th095_help',
       'sources': th095_menu,

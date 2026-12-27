@@ -1,5 +1,6 @@
 #include "th095/scene.h"
 
+#include "th095/scenes/gameplay.h"
 #include "th095/scenes/help.h"
 #include "th095/scenes/music_room.h"
 #include "th095/scenes/options.h"
@@ -14,7 +15,7 @@
 static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_TITLE] = &g_SceneTitle,          [SCENE_OPTIONS] = &g_SceneOptions,
     [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom, [SCENE_HELP] = &g_SceneHelp,
-    [SCENE_SELECT] = &g_SceneSelect,
+    [SCENE_SELECT] = &g_SceneSelect,        [SCENE_GAMEPLAY] = &g_SceneGameplay,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
@@ -23,6 +24,7 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         { .on = SCENE_EVENT_OPEN_MUSIC_ROOM, .push = SCENE_MUSIC_ROOM },
         { .on = SCENE_EVENT_OPEN_HELP, .push = SCENE_HELP },
         { .on = SCENE_EVENT_OPEN_SELECT, .push = SCENE_SELECT },
+        { .on = SCENE_EVENT_START_SCENE, .switch_to = SCENE_GAMEPLAY },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT },
         { .on = SCENE_EVENT_RESET, .switch_to = SCENE_RESET }),
     [SCENE_OPTIONS] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),

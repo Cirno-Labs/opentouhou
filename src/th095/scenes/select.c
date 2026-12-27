@@ -7,6 +7,7 @@
 #include "th095/menu.h"
 #include "th095/progress.h"
 #include "th095/saves.h"
+#include "th095/session.h"
 #include "th095/sound.h"
 
 #include "core/base/color.h"
@@ -30,6 +31,7 @@
 #define M_OPEN_CALCS 30
 #define M_LEVEL_TURN_CALC 20 // a level turn sets the timer back to here
 #define M_TINT_CALCS 60
+#define M_LAUNCH_CALCS 40 // the stage's load runs while the select fades
 #define M_FIRST_PAGE_LEVELS 3
 #define M_SECOND_PAGE_LEVELS 6
 #define M_QUEUE_COUNT 5
@@ -1165,12 +1167,15 @@ static bool M_UpdateActive(void)
 }
 
 // Runs the screen after the pick: the stage starts to load in its second
-// calc.
+// calc, and the select gives way to it once it has faded.
 static void M_UpdateLaunch(void)
 {
     if (g_Menu->timer.current == 1) {
         Sound_FadeOutMusic(1.0f);
+        Session_SetScene(m_Select.pick.level, m_Select.pick.scene);
         Hook_Call(SELECT_EVENT_START_STAGE, &m_Select.pick);
+    } else if (g_Menu->timer.current == M_LAUNCH_CALCS) {
+        Scene_Notify(SCENE_EVENT_START_SCENE);
     }
 }
 
