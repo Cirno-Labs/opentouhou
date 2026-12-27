@@ -18,6 +18,12 @@ static bool M_InRange(const int32_t value, const int32_t first, int32_t count)
     return value >= first && value < first + count;
 }
 
+static VEC3 M_TargetPos(void)
+{
+    const ENEMY *const target = g_EnemyPool->photo_targets[0];
+    return target != nullptr ? target->world_pos : (VEC3) { 0 };
+}
+
 // Returns the float that value names, and sets *found when it names one.
 static float M_GetFloat(ENEMY *const enemy, const int32_t value, bool *found)
 {
@@ -129,6 +135,10 @@ static float M_GetFloat(ENEMY *const enemy, const int32_t value, bool *found)
         return (float)g_PlayerCamera->photos;
     case ECL_VAR_PHOTOS_TAKEN:
         return (float)g_PlayerCamera->photos_taken;
+    case ECL_VAR_TARGET_X:
+        return M_TargetPos().x;
+    case ECL_VAR_TARGET_Y:
+        return M_TargetPos().y;
     default:
         *found = false;
         return 0.0f;

@@ -4,8 +4,10 @@
 #include "tests/test_dir.h"
 #include "tests/th095/th095_anm_builder.h"
 #include "tests/th095/th095_data.h"
+#include "tests/th095/th095_ecl_builder.h"
 #include "tests/th095/th095_player_data.h"
 #include "th095/anm.h"
+#include "th095/enemy/pool.h"
 #include "th095/game_time.h"
 #include "th095/player.h"
 #include "th095/scenes/gameplay.h"
@@ -84,6 +86,9 @@ TEST(the_stage_runs_after_a_calc_per_texture_of_its_anm_and_the_enemies)
     M_WriteStd(directory);
     M_WriteAnm(directory, "stage.anm", 1);
     M_WriteAnm(directory, "enm2.anm", 2);
+    ECL_BUILDER ecl;
+    EclBuilder_Init(&ecl);
+    EclBuilder_WriteFile(&ecl, directory, "ecl2_a.ecl");
     Th095PlayerData_Write(directory, TH095_PLAYER_SHT_SIZE);
     GfxRecorder_Start();
     CHECK(Result_Log(Th095Data_Mount(directory), LOG_LEVEL_ERROR));
@@ -100,7 +105,7 @@ TEST(the_stage_runs_after_a_calc_per_texture_of_its_anm_and_the_enemies)
     Chain_RunCalc();
     CHECK(ChainProbe_GetDraw()->next != nullptr);
     g_SceneGameplay.end(SCENE_SELECT);
-    CHECK(Anm_GetFile(GAMEPLAY_ENEMY_ANM_SLOT) == nullptr);
+    CHECK(Anm_GetFile(ENEMY_POOL_ANM_SLOT) == nullptr);
     Chain_Shutdown();
     Anm_Shutdown();
     Th095Data_Unmount();

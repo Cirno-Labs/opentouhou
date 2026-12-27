@@ -24,6 +24,7 @@ th095_test_libs = [
   stg_wave_lib, core_audio_lib,
 ]
 th095_ecl_file = th095_data + ['th095_ecl_builder.c']
+th095_ecl = th095_player + ['th095_ecl_builder.c']
 th095_tests = {
     'th095/anm': {
       'sources': th095_data + ['th095_anm_builder.c'],
@@ -58,8 +59,8 @@ th095_tests = {
       'deps': [sdl3],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    # Each builds its ECL files; the move, vm and world ones run them on
-    # one enemy.
+    # Each builds its ECL files; the ecl ones run them on one enemy, the
+    # pool one on the pool's.
     'th095/enemy/ecl/file': {
       'sources': th095_ecl_file,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
@@ -76,6 +77,11 @@ th095_tests = {
     },
     'th095/enemy/ecl/world': {
       'sources': th095_ecl_file,
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
+    'th095/enemy/pool': {
+      'sources': th095_ecl,
       'deps': [sdl3, test_deps],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
@@ -114,7 +120,7 @@ th095_tests = {
     },
     'th095/scenes/gameplay': {
       'part': 'th095_gameplay',
-      'sources': th095_player,
+      'sources': th095_ecl,
       'deps': [sdl3, test_deps],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },

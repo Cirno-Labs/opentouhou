@@ -4,15 +4,20 @@
 #include "th095/enemy/ecl/vm.h"
 #include "th095/frame_timer.h"
 
+#include "core/base/result.h"
 #include "core/math/vec.h"
 
 #include <stdint.h>
 
-// Holds an enemy: where it is and how it moves, its life, its sprite and
-// its script, which ecl/vm.h runs.
+// Holds the scene's enemies: spawns them from the timelines of the ECL
+// file, runs their scripts (ecl/vm.h) each calc and draws their sprites,
+// and names the photo targets that the camera follows and scores.
 
 // Holds the scene's enmNN.anm, whose sprites the enemies show.
 #define ENEMY_POOL_ANM_SLOT 8
+#define ENEMY_POOL_COUNT 128
+#define ENEMY_POOL_PHOTO_TARGET_COUNT 8
+#define ENEMY_POOL_DRAW_LIST_COUNT 4
 
 // Selects how an enemy moves each frame.
 typedef enum {
@@ -117,3 +122,42 @@ struct ENEMY {
     ECL_INSTR held_shot;
     float min_shot_distance_squared;
 };
+
+typedef struct {
+    ENEMY enemies[ENEMY_POOL_COUNT];
+    ENEMY *photo_targets[ENEMY_POOL_PHOTO_TARGET_COUNT];
+    int32_t count; // the active enemies after the last calc
+} ENEMY_POOL;
+
+extern const ENEMY_POOL *const g_EnemyPool;
+
+// Loads the sprites of enmNN.anm for enemy and the scene's ECL file.
+RESULT EnemyPool_Load(int32_t enemy, const char *ecl_path);
+
+// Adds the update element (calc priority 12) and the draw element (draw
+// priority 10).
+RESULT EnemyPool_Register(void);
+
+// Removes both elements, clears the enemies and frees both files.
+void EnemyPool_Remove(void);
+
+// Spawns an enemy on subroutine sub at pos and runs its first frame, with
+// life, item and score unless they are negative. Returns nullptr when the
+// pool is full or the first frame deletes it.
+ENEMY *EnemyPool_Spawn(
+    int32_t sub, VEC3 pos, int32_t life, int32_t item, int32_t score,
+    bool mirrored);
+
+// Like EnemyPool_Spawn, with vars as its main context's variables.
+ENEMY *EnemyPool_SpawnWithVars(
+    int32_t sub, VEC3 pos, int32_t life, const ECL_VARS *vars);
+
+// Makes enemy photo target slot, or no photo target when slot is
+// negative.
+void EnemyPool_SetPhotoTarget(ENEMY *enemy, int32_t slot);
+
+// Removes every enemy that is no photo target.
+void EnemyPool_ClearNonTargets(void);
+
+// Restarts each photo target on its ECL_SLOT_TIMEOUT subroutine.
+void EnemyPool_RestartPhotoTargets(void);

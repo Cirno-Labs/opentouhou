@@ -98,6 +98,9 @@
     X(ADD_FLAGS,                     80,   AddFlags)               \
     X(REMOVE_FLAGS,                  81,   RemoveFlags)            \
     X(SET_MIN_SHOT_DISTANCE,         82,   SetMinShotDistance)     \
+    X(SPAWN,                         83,   Spawn)                  \
+    X(SPAWN_RELATIVE,                84,   SpawnRelative)          \
+    X(CLEAR_ENEMIES,                 85,   ClearEnemies)           \
     X(FIRE_FAN_AT_PLAYER,            86,   Fire)                   \
     X(FIRE_FAN,                      87,   Fire)                   \
     X(FIRE_RING_AT_PLAYER,           88,   Fire)                   \
@@ -121,6 +124,7 @@
     X(PLAY_SOUND,                    106,  PlaySound)              \
     X(CALL_SLOT,                     107,  CallSlot)               \
     X(SET_SLOT,                      108,  SetSlot)                \
+    X(SET_PHOTO_TARGET,              109,  SetPhotoTarget)         \
     X(SET_CAPTURE_SUB,               112,  SetCaptureSub)          \
     X(SET_LIFE,                      113,  SetLife)                \
     X(SET_TIME_LIMIT,                114,  SetTimeLimit)           \
