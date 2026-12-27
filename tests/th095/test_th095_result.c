@@ -28,6 +28,8 @@ static char *m_Directory;
 
 static const BUTTONS_SAMPLE m_None = {};
 static const BUTTONS_SAMPLE m_Up = { .up = true };
+static const BUTTONS_SAMPLE m_Down = { .down = true };
+static const BUTTONS_SAMPLE m_Cancel = { .menu = true };
 static const BUTTONS_SAMPLE m_Ok = { .photo = true };
 static const BUTTONS_SAMPLE m_Right = { .right = true };
 static const BUTTONS_SAMPLE m_Pick = { .pick = true };
@@ -209,5 +211,29 @@ TEST(right_turns_the_prints_and_s_saves_the_one_shown)
     PhotoPrint_Remove();
     Saves_Free();
     NullHost_CloseFiles();
+    M_Teardown();
+}
+
+TEST(save_replay_opens_the_slots_and_cancel_gives_the_menu_back)
+{
+    M_Setup("save_replay");
+    Session_SetScene(2, 0);
+    Scene_Notify(SCENE_EVENT_SCENE_CLEARED);
+    M_Run(10, &m_None);
+    M_Run(1, &m_Down);
+    M_Run(1, &m_Ok);
+    M_Run(9, &m_None);
+    CHECK(Scene_IsOpen(SCENE_RESULT));
+    M_Run(1, &m_Cancel);
+    CHECK_EQ_INT(ResultMenu_GetChoice(), 3);
+    CHECK_EQ_INT(ResultMenu_GetFrames(), 1);
+    // Next scene is above return, two above save replay.
+    M_Run(10, &m_None);
+    M_Run(1, &m_Up);
+    M_Run(1, &m_None);
+    M_Run(1, &m_Up);
+    M_Run(1, &m_Ok);
+    M_Run(8, &m_None);
+    CHECK_EQ_INT(g_Session->scene, 1);
     M_Teardown();
 }
