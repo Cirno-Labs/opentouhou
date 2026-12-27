@@ -17,9 +17,10 @@
 // the playfield's camera, which the stage's script moves. photo_state is
 // the photo camera's PLAYER_CAMERA_STATE, photo_charge its charge, photo_taken
 // the photos taken, photo_film those that scored, of photo_limit, and finder_x
-// and finder_y its viewfinder. enemy_count counts the active enemies, and
-// enemy_x, enemy_y, enemy_time and enemy_sub are the first one's position
-// and its main script context's time and subroutine, 0 without any.
+// and finder_y its viewfinder. photo_score is the last photo's score and
+// score the sum of the scoring photos' scores. enemy_count counts the active
+// enemies, and enemy_x, enemy_y, enemy_time and enemy_sub are the first one's
+// position and its main script context's time and subroutine, 0 without any.
 // bullet_count counts the bullets in play at the last bullet calc, and
 // bullet_x and bullet_y are the first one's position, by pool index.
 // laser_count counts the lasers in the list, removed ones until they are
@@ -53,6 +54,8 @@
     X(photo_charge, F32)                                                       \
     X(photo_taken, I32)                                                        \
     X(photo_film, I32)                                                         \
+    X(photo_score, I32)                                                        \
+    X(score, I32)                                                              \
     X(photo_limit, I32)                                                        \
     X(finder_x, F32)                                                           \
     X(finder_y, F32)                                                           \

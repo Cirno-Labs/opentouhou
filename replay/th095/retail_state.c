@@ -92,6 +92,18 @@ void Th095Retail_Sample(void *const context, uint32_t *const row)
     }
     row[TH095_COLUMN_stage_frame] = (uint32_t)task->stage_timer.current;
     row[TH095_COLUMN_scene_timer] = (uint32_t)task->completion_timer.current;
+    row[TH095_COLUMN_score] = (uint32_t)task->score;
+    const uint8_t *const stage = RETAIL_PHOTO_STAGE_PTR;
+    if (stage != nullptr) {
+        int32_t slot = 0;
+        memcpy(&slot, stage + RETAIL_PHOTO_STAGE_SLOT, sizeof(slot));
+        const size_t at = RETAIL_PHOTO_STAGE_SLOTS
+            + (size_t)slot * RETAIL_PHOTO_STAGE_SLOT_SIZE
+            + RETAIL_PHOTO_SLOT_SCORE;
+        int32_t score = 0;
+        memcpy(&score, stage + at, sizeof(score));
+        row[TH095_COLUMN_photo_score] = (uint32_t)score;
+    }
     const RETAIL_PLAYER *const player = RETAIL_PLAYER_PTR;
     if (player != nullptr) {
         row[TH095_COLUMN_aya_x] = State_F32(player->position.x);
