@@ -119,6 +119,11 @@ TEST(save_writes_the_scene_and_its_inputs)
     CHECK_EQ_INT(input[1], BUTTONS_MASK_left);
     CHECK_EQ_INT(input[2], 0);
     CHECK_EQ_INT(file->body[0], 2 * SCORE_SCENE_STRIDE + 1);
+    // The record keeps the default bindings: photo on a joystick's button
+    // 0, and aim on Z for both players.
+    CHECK_EQ_INT(file->body[0x18 + 2], 0);
+    CHECK_EQ_INT(file->body[0x18 + 0x12], 90);
+    CHECK_EQ_INT(file->body[0x18 + 0x36 + 0x12], 90);
     Replay_Free(file);
     M_Release(&buffer);
 }
