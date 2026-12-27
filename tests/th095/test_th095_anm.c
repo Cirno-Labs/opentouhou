@@ -83,6 +83,21 @@ TEST(a_script_runs_its_first_frame_at_once_and_hides_at_its_end)
     M_End();
 }
 
+TEST(a_script_that_reaches_the_image_without_its_end_ends_there)
+{
+    static const uint8_t pixels[2 * 2 * 4] = {};
+    M_Begin();
+    AnmBuilder_SetImage(m_Anm, 1, 2, 2, pixels, sizeof(pixels));
+    const int32_t s = AnmBuilder_BeginScript(m_Anm, 0);
+    M_Instr(s, 3, 0, 0, 0, 0, 0, 0, 0);
+    M_Instr(s, 1, 2, 0, 0, 0, 0, 0, 0);
+    M_Load("no_end");
+    const ANM_SCRIPT *const script = &Anm_GetFile(M_SLOT)->scripts[0];
+    CHECK_EQ_INT(script->count, 3);
+    CHECK_EQ_INT(script->instrs[2].opcode, -1);
+    M_End();
+}
+
 TEST(wait_holds_the_script_for_its_frames)
 {
     M_Begin();
