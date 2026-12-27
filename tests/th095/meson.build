@@ -102,6 +102,15 @@ th095_tests = {
     'th095/saves': {'env': ['TEST_DIR']},
     'th095/session': {},
     'th095/settings': {},
+    # Builds its data files, and also runs the retail worlds in $TH095_DATA,
+    # with that test skipped without it.
+    'th095/stage': {
+      'sources': th095_data + [
+        'th095_anm_builder.c',
+        '../gfx_recorder.c',
+      ],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th095/sound': {
       'sources': th095_data + ['../audio_backend_fake.c'],
       'deps': [sdl3, avcodec, avutil, avformat, swresample, cc_libm],
