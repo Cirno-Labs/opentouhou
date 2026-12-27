@@ -22,6 +22,7 @@ static M_STATE *m_State;
 // Set while a photo holds play: the update steps only the VMs that
 // ignore_photo_hold marks and removes none.
 static bool m_PhotoHold;
+static bool m_PhotoCapturing;
 static const ALLOCATOR *m_Allocator;
 
 static ANM_VM *M_Allocate(void)
@@ -185,6 +186,16 @@ void Anm_SetPhotoHold(const bool held)
 bool Anm_IsPhotoHeld(void)
 {
     return m_PhotoHold;
+}
+
+void Anm_SetPhotoCapturing(const bool capturing)
+{
+    m_PhotoCapturing = capturing;
+}
+
+bool Anm_IsPhotoCapturing(void)
+{
+    return m_PhotoCapturing;
 }
 
 ANM_VM *Anm_GetLayer(const int32_t layer)

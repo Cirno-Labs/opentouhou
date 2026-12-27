@@ -53,5 +53,11 @@ void Anm_SetPhotoHold(bool held);
 // Returns whether a photo holds the list: the stage and Aya hold with it.
 bool Anm_IsPhotoHeld(void);
 
+// Marks the first calcs of a photo's hold, before the photo shows, in
+// which the ASCII text counts no calcs.
+void Anm_SetPhotoCapturing(bool capturing);
+
+bool Anm_IsPhotoCapturing(void);
+
 // Returns the first VM of layer as the last update listed it, or nullptr.
 ANM_VM *Anm_GetLayer(int32_t layer);
