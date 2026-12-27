@@ -1,4 +1,4 @@
-#include "th095/player.h"
+#include "th095/player/character.h"
 
 #include "th095/anm.h"
 #include "th095/buttons.h"
