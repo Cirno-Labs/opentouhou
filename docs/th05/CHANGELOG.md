@@ -1,5 +1,9 @@
 # th05 changelog
 
+## Unreleased
+
+- Fixed music and sound effects dropping out on some sound setups.
+
 ## 1.1.0 (2026-12-27)
 
 - Added `--tick-rate` to run the game slowly, which shows the

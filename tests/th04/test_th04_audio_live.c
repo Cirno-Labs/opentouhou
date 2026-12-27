@@ -106,6 +106,10 @@ TEST(beeper_live_bus_is_audible_without_music_and_empty_after_process_change)
         audible |= output[i] != 0.0f;
     }
     CHECK(audible);
+    // Drains the rest of the 40 ms queued above.
+    for (int i = 0; i < 3; i++) {
+        M_Mix(output, 480);
+    }
     Audio_EndProcess();
     CHECK(Result_Ignore(Audio_BeginProcess(PROGRAM_ENDING, &settings)));
     Audio_PlayEffect(AUDIO_EFFECT_SHOT);
