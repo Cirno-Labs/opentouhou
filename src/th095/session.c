@@ -31,6 +31,33 @@ static const int8_t m_Enemies[SCORE_LEVEL_COUNT][SCORE_SCENE_STRIDE] = {
     { 22, 22, 23, 23, 24, 24, 25, 25 },
 };
 
+// The music of each level's scenes; the last scene of level 10 plays
+// SESSION_MUSIC_WIND_GOD_GIRL instead.
+static const SESSION_MUSIC m_LevelMusic[SCORE_LEVEL_COUNT] = {
+    SESSION_MUSIC_WIND_TOUR,
+    SESSION_MUSIC_WIND_TOUR,
+    SESSION_MUSIC_BLACK_EYES,
+    SESSION_MUSIC_BLACK_EYES,
+    SESSION_MUSIC_BLACK_EYES,
+    SESSION_MUSIC_SLEEPLESS_EASTERN_NIGHT,
+    SESSION_MUSIC_SLEEPLESS_EASTERN_NIGHT,
+    SESSION_MUSIC_RETROSPECTIVE_KYOTO,
+    SESSION_MUSIC_RETROSPECTIVE_KYOTO,
+    SESSION_MUSIC_RETROSPECTIVE_KYOTO,
+    SESSION_MUSIC_SLEEPLESS_EASTERN_NIGHT,
+    SESSION_MUSIC_SLEEPLESS_EASTERN_NIGHT,
+};
+#define M_LAST_LEVEL 9
+#define M_LAST_LEVEL_FINAL_SCENE 7
+
+static const char *const m_MusicPaths[SESSION_MUSIC_COUNT] = {
+    [SESSION_MUSIC_WIND_TOUR] = "bgm/th095_01.wav",
+    [SESSION_MUSIC_BLACK_EYES] = "bgm/th095_02.wav",
+    [SESSION_MUSIC_SLEEPLESS_EASTERN_NIGHT] = "bgm/th095_03.wav",
+    [SESSION_MUSIC_RETROSPECTIVE_KYOTO] = "bgm/th095_04.wav",
+    [SESSION_MUSIC_WIND_GOD_GIRL] = "bgm/th09_08_2.wav",
+};
+
 static SESSION m_Session;
 
 const SESSION *const g_Session = &m_Session;
@@ -42,6 +69,14 @@ static int32_t M_World(const int32_t level, const int32_t scene)
     }
     const int32_t count = (int32_t)ARRAY_SIZE(m_ExtraWorlds);
     return m_ExtraWorlds[scene < count ? scene : count - 1];
+}
+
+static SESSION_MUSIC M_Music(const int32_t level, const int32_t scene)
+{
+    if (level == M_LAST_LEVEL && scene == M_LAST_LEVEL_FINAL_SCENE) {
+        return SESSION_MUSIC_WIND_GOD_GIRL;
+    }
+    return m_LevelMusic[level];
 }
 
 void Session_Reset(void)
@@ -65,11 +100,17 @@ void Session_SetScene(const int32_t level, const int32_t scene)
     m_Session.scene = scene;
     m_Session.world = M_World(level, scene);
     m_Session.enemy = m_Enemies[level][scene];
+    m_Session.music = M_Music(level, scene);
     m_Session.ecl = 0;
     for (int32_t i = 0; i < scene; i++) {
         m_Session.ecl += m_Enemies[level][i] == m_Session.enemy ? 1 : 0;
     }
     FrameTimer_Set(&m_Session.time_left, 0);
+}
+
+const char *Session_GetMusicPath(void)
+{
+    return m_MusicPaths[m_Session.music];
 }
 
 void Session_SetTimeLimit(const int32_t frames)

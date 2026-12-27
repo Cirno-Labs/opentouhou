@@ -7,6 +7,16 @@
 // Holds the scene that the run plays and the time left in it, read
 // through g_Session.
 
+// The scenes' music, in the order of front.anm's music titles.
+typedef enum {
+    SESSION_MUSIC_WIND_TOUR,
+    SESSION_MUSIC_BLACK_EYES,
+    SESSION_MUSIC_SLEEPLESS_EASTERN_NIGHT,
+    SESSION_MUSIC_RETROSPECTIVE_KYOTO,
+    SESSION_MUSIC_WIND_GOD_GIRL,
+    SESSION_MUSIC_COUNT,
+} SESSION_MUSIC;
+
 typedef struct {
     // The picked level and its scene, both from 0, as the select names
     // them.
@@ -20,6 +30,7 @@ typedef struct {
     // of this number from 0 for a: the scenes before it in its level with
     // the same enemy.
     int32_t ecl;
+    SESSION_MUSIC music; // that the scene plays
     // The frames left until the scene's time runs out; 0 while its script
     // has set no limit.
     FRAME_TIMER time_left;
@@ -54,6 +65,9 @@ void Session_SetRestarted(bool restarted);
 
 // Picks the scene that the next run plays.
 void Session_SetScene(int32_t level, int32_t scene);
+
+// Returns the path of the scene's music, for Sound_PlayMusic.
+const char *Session_GetMusicPath(void);
 
 // Sets the frames left until the scene's time runs out, and the limit.
 void Session_SetTimeLimit(int32_t frames);
