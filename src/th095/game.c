@@ -11,6 +11,7 @@
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
+#include "core/gfx.h"
 #include "core/host.h"
 #include "stg/chain.h"
 
@@ -28,6 +29,7 @@ static CHAIN_STATUS M_Calc(void *const arg)
 
 RESULT Game_Init(void)
 {
+    Gfx_SetPersistentScreen(GFX_KEEP_COLOR);
     Anm_Init(&g_HeapAllocator);
     Chain_Init();
     Chain_SetOrder(&m_ChainOrder);
