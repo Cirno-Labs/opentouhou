@@ -65,7 +65,9 @@ static void M_Text(
     const uint8_t color, const DRAW_TEXT_WEIGHT weight)
 {
     const DRAW_TEXT_STYLE style = { .weight = weight };
-    Draw_Text(&g_Assets->title.font, text, left, top, color, &style);
+    Draw_Text(
+        &g_Assets->title.font, text, left, top, color, &style,
+        g_Settings->fix_bold_text);
 }
 
 static int32_t M_Top(const int32_t count)

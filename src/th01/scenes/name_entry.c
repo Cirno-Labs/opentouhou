@@ -9,6 +9,7 @@
 #include "th01/input.h"
 #include "th01/scenes/ending.h"
 #include "th01/session.h"
+#include "th01/settings.h"
 #include "th01/strings.h"
 #include "th01/wait.h"
 
@@ -134,7 +135,9 @@ static void M_TableText(
         .reverse = reverse,
         .clear_background = clear,
     };
-    Draw_Text(&m_Assets->font, text, left, top, color, &style);
+    Draw_Text(
+        &m_Assets->font, text, left, top, color, &style,
+        g_Settings->fix_bold_text);
 }
 
 static const DRAW_TEXT_STYLE m_Bold = { .weight = DRAW_TEXT_BOLD };

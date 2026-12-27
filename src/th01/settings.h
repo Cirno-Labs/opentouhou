@@ -24,6 +24,8 @@ typedef struct {
     int32_t lives_extra;
     // Acts once per confirm press where the original acts on a held key.
     bool fix_debouncing;
+    // Draws bold half- and full-width text without the original's lost dots.
+    bool fix_bold_text;
 } SETTINGS;
 
 // Holds the game options and optional fixes, kept in the [game] and [fixes]

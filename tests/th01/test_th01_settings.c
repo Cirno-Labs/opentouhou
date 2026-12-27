@@ -28,6 +28,7 @@ static void M_CheckSettings(const SETTINGS actual, const SETTINGS expected)
     CHECK_EQ_INT(actual.bombs, expected.bombs);
     CHECK_EQ_INT(actual.lives_extra, expected.lives_extra);
     CHECK_EQ_INT(actual.fix_debouncing, expected.fix_debouncing);
+    CHECK_EQ_INT(actual.fix_bold_text, expected.fix_bold_text);
 }
 
 static SETTINGS M_Defaults(void)
@@ -81,6 +82,7 @@ TEST(defaults_match_the_original_options)
             .bombs = 1,
             .lives_extra = 2,
             .fix_debouncing = true,
+            .fix_bold_text = true,
         });
     M_CheckSettings(*g_Settings, settings);
     CHECK_EQ_INT(settings.lives_extra + 3, 5);
@@ -96,6 +98,7 @@ TEST(native_ini_round_trip_keeps_all_options_and_other_sections)
     CHECK_EQ_STR(Ini_Get(ini, "game", "bombs"), "2");
     CHECK_EQ_STR(Ini_Get(ini, "game", "lives_extra"), "1");
     CHECK_EQ_STR(Ini_Get(ini, "fixes", "debouncing"), "false");
+    CHECK_EQ_STR(Ini_Get(ini, "fixes", "bold_text"), "false");
     CHECK_EQ_STR(Ini_Get(ini, "video", "fullscreen"), "true");
     WRITER writer;
     Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
@@ -140,8 +143,8 @@ TEST(native_ini_accepts_the_original_option_boundaries)
         "4\n",
     };
     static const SETTINGS expected[] = {
-        { DIFFICULTY_EASY, SETTINGS_MUSIC_OFF, 0, 0, true },
-        { DIFFICULTY_LUNATIC, SETTINGS_MUSIC_FM, 5, 4, true },
+        { DIFFICULTY_EASY, SETTINGS_MUSIC_OFF, 0, 0, true, true },
+        { DIFFICULTY_LUNATIC, SETTINGS_MUSIC_FM, 5, 4, true, true },
     };
     for (size_t i = 0; i < ARRAY_SIZE(texts); i++) {
         INI *const ini = M_Parse(texts[i]);
@@ -165,6 +168,7 @@ TEST(original_record_maps_its_bytes_in_order)
             5,
             4,
             false,
+            false,
         });
 }
 
@@ -185,7 +189,14 @@ TEST(original_record_accepts_every_valid_option_combination)
                         Result_Ignore(M_Read(bytes, sizeof(bytes), &settings)));
                     M_CheckSettings(
                         settings,
-                        (SETTINGS) { difficulty, music, bombs, extra, false });
+                        (SETTINGS) {
+                            difficulty,
+                            music,
+                            bombs,
+                            extra,
+                            false,
+                            false,
+                        });
                 }
             }
         }
@@ -243,6 +254,7 @@ TEST(original_record_accepts_trailing_bytes)
             5,
             4,
             false,
+            false,
         });
 }
 
@@ -267,7 +279,7 @@ TEST(first_launch_import_reads_original_without_writing_it)
     SETTINGS settings = M_Defaults();
     CHECK(Result_Log(
         Settings_ImportOriginal(vfs, user_files, &settings), LOG_LEVEL_ERROR));
-    M_CheckSettings(settings, (SETTINGS) { 3, 0, 5, 4, true });
+    M_CheckSettings(settings, (SETTINGS) { 3, 0, 5, 4, true, true });
     READER reader;
     CHECK(Result_Ignore(Reader_OpenFile(&reader, path)));
     CHECK_EQ_INT(Reader_Size(&reader), sizeof(m_Original));

@@ -13,16 +13,17 @@ static void M_Style(const DRAW_TEXT_STYLE *const style)
         && style->spacing <= 7);
 }
 
-static uint16_t M_Weight(uint16_t row, const DRAW_TEXT_WEIGHT weight)
+// Returns the weighted row; bits 17..16 hold the dots added left of the cell.
+static uint32_t M_Weight(uint32_t row, const DRAW_TEXT_WEIGHT weight)
 {
     if (weight == DRAW_TEXT_HEAVY || weight == DRAW_TEXT_BLACK) {
-        row |= (uint16_t)(row << 1);
+        row |= row << 1;
     }
     if (weight == DRAW_TEXT_BOLD || weight == DRAW_TEXT_BLACK) {
-        const uint16_t before = row;
-        row |= (uint16_t)(row << 1);
-        const uint16_t added = before ^ row;
-        row &= (uint16_t)~(added << 1);
+        const uint32_t before = row;
+        row |= row << 1;
+        const uint32_t added = before ^ row;
+        row &= ~(added << 1);
     }
     return row;
 }
@@ -68,7 +69,8 @@ int32_t Draw_MeasureText(
 
 void Draw_Text(
     const FONTS_TEXT *const font, const char *const text, const int32_t left,
-    const int32_t top, const uint8_t color, const DRAW_TEXT_STYLE *const style)
+    const int32_t top, const uint8_t color, const DRAW_TEXT_STYLE *const style,
+    const bool fix_bold)
 {
     const int32_t width = Draw_MeasureText(font, text, style);
     if (width == 0) {
@@ -97,17 +99,19 @@ void Draw_Text(
         if (pen > VIDEO_WIDTH - cell_width) {
             break;
         }
+        // A reverse cell is a filled block, so it has no dots left of it.
+        const int32_t lead = fix_bold && !style->reverse ? 2 : 0;
         for (int32_t y = 0; y < 16; y++) {
-            uint16_t row =
+            uint32_t row =
                 M_Weight(glyph != nullptr ? glyph->rows[y] : 0, style->weight);
             if (style->reverse) {
                 row ^= cell_width == 8 ? 0xff00 : 0xffff;
             }
             const int64_t py = (int64_t)top + y;
             if (py >= 0 && py < VIDEO_HEIGHT) {
-                for (int32_t x = 0; x < cell_width; x++) {
+                for (int32_t x = -lead; x < cell_width; x++) {
                     const int64_t px = pen + x;
-                    if ((row & (0x8000u >> x)) != 0 && px >= 0
+                    if (((row >> (15 - x)) & 1) != 0 && px >= 0
                         && px < VIDEO_WIDTH) {
                         Video_Pixel((int32_t)px, (int32_t)py, color);
                     }

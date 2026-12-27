@@ -4,6 +4,7 @@
 #include "th01/display/sprite.h"
 #include "th01/display/text.h"
 #include "th01/session.h"
+#include "th01/settings.h"
 #include "th01/strings.h"
 
 #include "core/base/assert.h"
@@ -57,7 +58,8 @@ static void M_DrawText(
     const DRAW_TEXT_STYLE style = {
         .weight = maximum ? DRAW_TEXT_BOLD : DRAW_TEXT_BLACK,
     };
-    Draw_Text(m_Hud.font, text, left, top, color, &style);
+    Draw_Text(
+        m_Hud.font, text, left, top, color, &style, g_Settings->fix_bold_text);
 }
 
 static void M_Snap(uint8_t *const pixels, const int32_t left, const int32_t top)
