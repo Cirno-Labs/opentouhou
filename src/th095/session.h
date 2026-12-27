@@ -28,6 +28,9 @@ typedef struct {
     int32_t time_limit;
     int32_t score; // the scoring photos' scores so far
     float score_multiplier; // that scales each photo's score
+    // Set while a run that a menu's retry started loads: the HUD's frame
+    // shows its restart in place of the music title.
+    bool restarted;
 } SESSION;
 
 extern const SESSION *const g_Session;
@@ -45,6 +48,9 @@ void Session_AddScore(int32_t score);
 
 // Sets the multiplier of the photos' scores.
 void Session_SetScoreMultiplier(float multiplier);
+
+// Sets whether the run that loads was started again by a menu's retry.
+void Session_SetRestarted(bool restarted);
 
 // Picks the scene that the next run plays.
 void Session_SetScene(int32_t level, int32_t scene);

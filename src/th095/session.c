@@ -88,6 +88,11 @@ void Session_SetScoreMultiplier(const float multiplier)
     m_Session.score_multiplier = multiplier;
 }
 
+void Session_SetRestarted(const bool restarted)
+{
+    m_Session.restarted = restarted;
+}
+
 bool Session_CountDownTime(void)
 {
     if (m_Session.time_left.current <= 0) {
