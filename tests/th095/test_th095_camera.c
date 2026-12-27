@@ -1,10 +1,14 @@
 #include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th095/th095_anm_builder.h"
 #include "tests/th095/th095_data.h"
+#include "tests/th095/th095_ecl_builder.h"
 #include "tests/th095/th095_player_data.h"
 #include "th095/anm.h"
 #include "th095/buttons.h"
+#include "th095/enemy/ecl/file.h"
+#include "th095/enemy/pool.h"
 #include "th095/game_time.h"
 #include "th095/photo/print.h"
 #include "th095/player.h"
@@ -25,11 +29,17 @@ static const BUTTONS_SAMPLE m_Photo = { .photo = true };
 static const BUTTONS_SAMPLE m_PhotoRight = { .photo = true, .right = true };
 static const BUTTONS_SAMPLE m_PhotoAim = { .photo = true, .aim = true };
 
-static void M_Setup(const char *const case_name)
+// Writes the archive and Aya's files into the case's directory.
+static void M_Prepare(const char *const case_name)
 {
     m_Directory = TestDir_Prepare(case_name);
     Th095Data_WriteArchive(m_Directory, &m_Version, 1);
     Th095PlayerData_Write(m_Directory, TH095_PLAYER_SHT_SIZE);
+}
+
+// Mounts the data and registers Aya, her camera and its prints.
+static void M_Begin(void)
+{
     GfxRecorder_Start();
     CHECK(Result_Log(Th095Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GameTime_Resume();
@@ -43,6 +53,12 @@ static void M_Setup(const char *const case_name)
     CHECK(Result_Log(PhotoPrint_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(PlayerCamera_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+}
+
+static void M_Setup(const char *const case_name)
+{
+    M_Prepare(case_name);
+    M_Begin();
 }
 
 static void M_Teardown(void)
@@ -315,5 +331,53 @@ TEST(a_charge_that_runs_out_takes_a_blank_photo_and_gives_half_back)
     M_Run(4, &m_Still);
     CHECK_EQ_INT(g_PhotoPrint->shutter, PHOTO_PRINT_SHUTTER_SHOWING);
     CHECK_EQ_INT(M_FlashAlpha(), -1);
+    M_Teardown();
+}
+
+// Waits until the camera tracks and charges to full, then takes a photo.
+static void M_TakeFullPhoto(void)
+{
+    for (int32_t i = 0;
+         i < 200 && g_PlayerCamera->state != PLAYER_CAMERA_TRACKING; i++) {
+        M_Run(1, &m_Still);
+    }
+    for (int32_t i = 0; i < 1000 && g_PlayerCamera->charge < 1.0f; i++) {
+        M_Run(1, &m_Still);
+    }
+    M_Run(1, &m_Photo);
+    M_Run(1, &m_Still);
+}
+
+TEST(a_charge_item_after_scoring_photos_rounds_each_step_to_a_float)
+{
+    // A photo target above Aya, in every photo's frame.
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_SET_PHOTO_TARGET, 0, 0);
+    ECL_BUILDER_INSTR(&b, sub, 100000, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 0.0f, 360.0f);
+    M_Prepare("item_charge");
+    ANM_BUILDER anm;
+    AnmBuilder_Init(&anm);
+    AnmBuilder_Add(&anm, 16, 16, "@");
+    AnmBuilder_WriteFile(&anm, m_Directory, "enm1.anm");
+    EclBuilder_WriteFile(&b, m_Directory, "ecl1_a.ecl");
+    M_Begin();
+    CHECK(Result_Log(EnemyPool_Load(1, "ecl1_a.ecl"), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(EnemyPool_Register(), LOG_LEVEL_ERROR));
+    PlayerCamera_SetPhotoLimit(6);
+    M_Run(61, &m_Still);
+    for (int32_t i = 0; i < 5; i++) {
+        M_TakeFullPhoto();
+    }
+    CHECK_EQ_INT(g_PlayerCamera->photos, 5);
+    CHECK_EQ_INT(g_PlayerCamera->state, PLAYER_CAMERA_CAPTURED);
+    CHECK(g_PlayerCamera->charge == 0.0f);
+    // 5 * 0.0002 rounds to a float before 0.0016 is added: a double sum
+    // rounds once to 0x1.54c986p-9.
+    PlayerCamera_CollectItem();
+    CHECK(g_PlayerCamera->charge == 0x1.54c984p-9f);
+    EnemyPool_Remove();
     M_Teardown();
 }
