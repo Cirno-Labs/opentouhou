@@ -168,10 +168,28 @@ static_assert(offsetof(RETAIL_PHOTO_GAME_TASK, completion_timer) == 0x108);
 #define RETAIL_PHOTO_GAME_TASK_PTR                                             \
     (*(const RETAIL_PHOTO_GAME_TASK *const *)0x004bdec8)
 
+// Aya's camera, in mode (PLAYER_CAMERA_STATE), at charge, with photo_index
+// scoring photos of photo_limit and photos_taken in all, its viewfinder at
+// finder.
+typedef struct {
+    int32_t mode;
+    uint8_t pad_0004[0xb80 - 0x4];
+    float charge;
+    uint8_t pad_0b84[0xba8 - 0xb84];
+    int32_t photo_index;
+    int32_t photos_taken;
+    int32_t photo_limit;
+    uint8_t pad_0bb4[0xbc4 - 0xbb4];
+    RETAIL_FLOAT3 finder;
+} RETAIL_CAMERA;
+static_assert(offsetof(RETAIL_CAMERA, charge) == 0xb80);
+static_assert(offsetof(RETAIL_CAMERA, photo_index) == 0xba8);
+static_assert(offsetof(RETAIL_CAMERA, finder) == 0xbc4);
+
 // g_PhotoPlayer at 0x4c4e70: Aya, in mode (0 entering, 1 alive, 2 dying,
 // 3 after the last photo), aiming as aim says (0 off, 1 aim held, 2 photo
 // held too), with completion_timer counting the frames of the mode, at
-// position.
+// position, with her camera.
 typedef struct {
     int32_t mode;
     uint8_t pad_0004[0x2d8 - 0x4];
@@ -180,8 +198,10 @@ typedef struct {
     RETAIL_TIMER completion_timer;
     uint8_t pad_042c[0x1e30 - 0x42c];
     RETAIL_FLOAT3 position;
+    RETAIL_CAMERA camera;
 } RETAIL_PLAYER;
 static_assert(offsetof(RETAIL_PLAYER, aim) == 0x2d8);
 static_assert(offsetof(RETAIL_PLAYER, completion_timer) == 0x420);
 static_assert(offsetof(RETAIL_PLAYER, position) == 0x1e30);
+static_assert(offsetof(RETAIL_PLAYER, camera) == 0x1e3c);
 #define RETAIL_PLAYER_PTR (*(const RETAIL_PLAYER *const *)0x004c4e70)
