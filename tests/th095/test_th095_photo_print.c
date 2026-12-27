@@ -332,3 +332,38 @@ TEST(a_saved_best_shot_reads_back_as_its_record_checks_it)
     NullHost_CloseFiles();
     M_Teardown();
 }
+
+TEST(a_photo_above_the_best_shot_replaces_it_unless_it_is_locked)
+{
+    M_Setup("replace");
+    CHECK(Result_Ignore(NullHost_OpenFiles(nullptr, m_Directory)));
+    Saves_Load();
+    PhotoPrint_SetAlbumSize(3);
+    M_Run(61);
+    const SCORE_RECORD *const record =
+        Progress_GetRecord(g_Session->level, g_Session->scene);
+    const VEC3 center = { 0.0f, 200.0f, 0.0f };
+    PHOTO_SCORE photo = M_Photo(500, PHOTO_SCORE_TARGET);
+    PhotoPrint_Show(0, center, 40, 30, &photo);
+    M_Run(2);
+    CHECK_EQ_INT(record->best_shot.score, 0);
+    // The best shot is replaced on the flash frame.
+    M_Run(1);
+    CHECK_EQ_INT(record->best_shot.score, 500);
+    BEST_SHOT shot = M_ReadBestShot();
+    CHECK_EQ_INT(shot.score, 500);
+    Saves_FreeBestShot(&shot);
+    M_Run(33);
+    photo = M_Photo(400, PHOTO_SCORE_TARGET);
+    PhotoPrint_Show(1, center, 40, 30, &photo);
+    M_Run(36);
+    CHECK_EQ_INT(record->best_shot.score, 500);
+    Progress_ToggleBestShotLock(g_Session->level, g_Session->scene);
+    photo = M_Photo(900, PHOTO_SCORE_TARGET);
+    PhotoPrint_Show(2, center, 40, 30, &photo);
+    M_Run(36);
+    CHECK_EQ_INT(record->best_shot.score, 500);
+    Saves_Free();
+    NullHost_CloseFiles();
+    M_Teardown();
+}
