@@ -1,7 +1,51 @@
+#include "tests/chain_probe.h"
+#include "tests/gfx_recorder.h"
 #include "tests/test.h"
+#include "tests/test_dir.h"
+#include "tests/th095/th095_anm_builder.h"
+#include "tests/th095/th095_data.h"
+#include "th095/anm.h"
 #include "th095/game_time.h"
 #include "th095/scenes/gameplay.h"
+#include "th095/session.h"
 #include "th095/stage.h"
+
+#include "core/base/memory.h"
+#include "stg/chain.h"
+
+#include <string.h>
+
+static const TH095_DATA_FILE m_Version = { "th095_0102a.ver", "0102a" };
+
+// Writes name: a chain of count ANMs, each with its own texture.
+static void M_WriteAnm(
+    const char *const directory, const char *const name, const int32_t count)
+{
+    ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    for (int32_t i = 0; i < count; i++) {
+        AnmBuilder_Add(&builder, 16, 16, "@");
+    }
+    AnmBuilder_WriteFile(&builder, directory, name);
+}
+
+// Writes world01.std: no objects, no instances and a script that stops,
+// with stage.anm as its ANM file.
+static void M_WriteStd(const char *const directory)
+{
+    uint8_t std[0x120] = {};
+    const int32_t instances = 0x100;
+    const int32_t script = 0x110;
+    const int16_t none = -1;
+    memcpy(&std[4], &instances, 4);
+    memcpy(&std[8], &script, 4);
+    memcpy(&std[0x10], "stage.anm", 9);
+    memcpy(&std[instances], &none, 2);
+    const int16_t stop_size = 8;
+    memcpy(&std[script + 6], &stop_size, 2);
+    memset(&std[script + stop_size], 0xff, 4);
+    Th095Data_WriteFile(directory, "world01.std", std, sizeof(std));
+}
 
 TEST(the_timer_counts_from_1_in_the_calc_that_begins_the_scene)
 {
@@ -29,4 +73,34 @@ TEST(the_end_leaves_no_stage)
     CHECK(IS_OK(g_SceneGameplay.begin(SCENE_SELECT)));
     g_SceneGameplay.end(SCENE_SELECT);
     CHECK(g_Stage == nullptr);
+}
+
+TEST(the_stage_runs_after_a_calc_per_texture_of_its_anm_and_the_enemies)
+{
+    char *const directory = TestDir_Prepare("load");
+    Th095Data_WriteArchive(directory, &m_Version, 1);
+    M_WriteStd(directory);
+    M_WriteAnm(directory, "stage.anm", 1);
+    M_WriteAnm(directory, "enm2.anm", 2);
+    GfxRecorder_Start();
+    CHECK(Result_Log(Th095Data_Mount(directory), LOG_LEVEL_ERROR));
+    GameTime_Resume();
+    Chain_Init();
+    Anm_Init(&g_HeapAllocator);
+    Session_Reset();
+    Session_SetScene(0, 1);
+    CHECK(Result_Log(Gameplay_Load(), LOG_LEVEL_ERROR));
+    for (int32_t i = 0; i < 4; i++) {
+        Chain_RunCalc();
+    }
+    CHECK(ChainProbe_GetDraw()->next == nullptr);
+    Chain_RunCalc();
+    CHECK(ChainProbe_GetDraw()->next != nullptr);
+    g_SceneGameplay.end(SCENE_SELECT);
+    CHECK(Anm_GetFile(GAMEPLAY_ENEMY_ANM_SLOT) == nullptr);
+    Chain_Shutdown();
+    Anm_Shutdown();
+    Th095Data_Unmount();
+    GfxRecorder_Stop();
+    Mem_Free(directory);
 }
