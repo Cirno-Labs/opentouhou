@@ -36,6 +36,7 @@ th095_lib = static_library(
   'progress.c',
   'render.c',
   'replay.c',
+  'replay_save.c',
   'result_menu.c',
   'saves.c',
   'scene.c',
