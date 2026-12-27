@@ -18,6 +18,9 @@
 #include <SDL3/SDL.h>
 #include <string.h>
 
+// pause.anm's scripts.
+#define M_PAUSE_SCRIPTS 21
+
 static const TH095_DATA_FILE m_Version = { "th095_0102a.ver", "0102a" };
 static char *m_Directory;
 
@@ -84,7 +87,7 @@ static void M_Setup(const char *const case_name)
     ANM_BUILDER builder;
     AnmBuilder_Init(&builder);
     ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 16, 16, "@");
-    for (int32_t i = 0; i < RESULT_MENU_VM_COUNT; i++) {
+    for (int32_t i = 0; i < M_PAUSE_SCRIPTS; i++) {
         AnmBuilder_End(anm, AnmBuilder_BeginScript(anm, i));
     }
     AnmBuilder_WriteFile(&builder, m_Directory, "pause.anm");

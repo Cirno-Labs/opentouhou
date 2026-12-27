@@ -93,17 +93,15 @@ static void M_StartPhoto(const int32_t slot)
 // Opens the menu and keeps the run in the scene's record.
 static void M_Open(void)
 {
-    ResultMenu_Open(
-        RESULT_MENU_VM_CLEARED_CAPTURE, RESULT_MENU_VM_CLEARED_TITLE, M_RETURN,
-        M_CHOICE_COUNT);
+    ResultMenu_Open(RESULT_MENU_CLEARED, M_RETURN, M_CHOICE_COUNT);
     m_Result.state = M_MENU;
-    ResultMenu_StartVm(RESULT_MENU_VM_CLEARED_RETRY + M_RETURN);
-    ResultMenu_StartVm(RESULT_MENU_VM_CLEARED_RETRY + M_SAVE_REPLAY);
-    ResultMenu_StartVm(RESULT_MENU_VM_CLEARED_RETRY);
-    ResultMenu_StartVm(RESULT_MENU_VM_CLEARED_RETRY + M_NEXT_SCENE);
+    ResultMenu_StartChoice(M_RETURN);
+    ResultMenu_StartChoice(M_SAVE_REPLAY);
+    ResultMenu_StartChoice(M_RETRY);
+    ResultMenu_StartChoice(M_NEXT_SCENE);
     const int32_t level = g_Session->level;
     if (g_Session->scene >= Saves_CountScenes(level) - 1) {
-        ResultMenu_DisableChoice(RESULT_MENU_VM_CLEARED_RETRY, M_NEXT_SCENE);
+        ResultMenu_DisableChoice(M_NEXT_SCENE);
     }
     Progress_RecordClear(
         level, g_Session->scene, g_Session->score, M_SLOW_RATE);
@@ -164,7 +162,7 @@ static void M_UpdatePhotos(void)
 
 static void M_UpdateMenu(void)
 {
-    if (ResultMenu_UpdateCursor(RESULT_MENU_VM_CLEARED_RETRY)) {
+    if (ResultMenu_UpdateCursor()) {
         return;
     }
     M_UpdatePhotos();
@@ -172,21 +170,21 @@ static void M_UpdateMenu(void)
         return;
     }
     m_Result.state = M_EXIT;
-    ResultMenu_Choose(g_ResultMenu->cursor.current);
-    ResultMenu_FadeOutFrom(RESULT_MENU_VM_PAUSE_TITLE);
+    ResultMenu_Choose(ResultMenu_GetChoice());
+    ResultMenu_FadeOut();
     m_Result.photo_vm.pending_interrupt = M_PHOTO_DISMISS;
     Sound_PlayEffect(SOUND_EFFECT_OK);
 }
 
 static void M_Exit(void)
 {
-    if (g_ResultMenu->timer.current < RESULT_MENU_EXIT_FRAMES) {
+    if (ResultMenu_GetFrames() < RESULT_MENU_EXIT_FRAMES) {
         return;
     }
     Progress_Save();
     GameTime_Resume();
     m_Result.state = M_CLOSED;
-    switch (g_ResultMenu->cursor.current) {
+    switch (ResultMenu_GetChoice()) {
     case M_RETRY:
         Session_SetRestarted(true);
         Scene_Notify(SCENE_EVENT_RETRY_SCENE);
@@ -240,7 +238,7 @@ static CHAIN_STATUS M_Update(void)
 // Sets the ascii text's colour, faded in over the menu's first frames.
 static void M_SetStatsColor(const uint32_t color)
 {
-    const int32_t frames = g_ResultMenu->timer.current;
+    const int32_t frames = ResultMenu_GetFrames();
     if (frames < M_STATS_FADE_FRAMES) {
         const uint32_t alpha = (uint32_t)(frames * 255 / 32);
         Ascii_SetColor(alpha << 24 | (color & 0xffffffu));

@@ -1,6 +1,8 @@
 #include "th095/result_menu.h"
 
+#include "th095/anm.h"
 #include "th095/buttons.h"
+#include "th095/frame_timer.h"
 #include "th095/game_time.h"
 #include "th095/render.h"
 #include "th095/sound.h"
@@ -8,6 +10,24 @@
 #include "core/base/color.h"
 
 #include <string.h>
+
+// Holds pause.anm.
+#define M_ANM_SLOT 10
+
+// pause.anm's scripts, one per VM: the copies of the play area, then the
+// menus' titles and choices in their cursor order.
+typedef enum {
+    M_VM_PAUSE_CAPTURE = 0,
+    M_VM_FAILED_CAPTURE = 1,
+    M_VM_CLEARED_CAPTURE = 2,
+    M_VM_PAUSE_TITLE = 3,
+    M_VM_PAUSE_RESUME = 4, // then retry and quit
+    M_VM_FAILED_TITLE = 7,
+    M_VM_FAILED_RETRY = 8, // then quit and save replay
+    M_VM_CLEARED_TITLE = 11,
+    M_VM_CLEARED_RETRY = 12, // then next scene, return, save replay
+    M_VM_COUNT = 21,
+} M_VM;
 
 // The interrupts of pause.anm's VMs: all fade out on 1; the choice under
 // the cursor brightens on 2 and the others dim on 3.
@@ -23,43 +43,79 @@
 #define M_PLAY_AREA_HEIGHT 448
 #define M_CAPTURE_SIZE 128
 #define M_DISABLED_COLOR COLOR_ARGB(0x80, 0x00, 0x00, 0x00)
+#define M_NO_DISABLED -1
+
+// The VMs of a menu: the copy of the play area, the title and the first
+// choice.
+typedef struct {
+    M_VM capture;
+    M_VM title;
+    M_VM first;
+} M_KIND;
 
 typedef struct {
+    int32_t current;
+    int32_t previous;
+    int32_t count;
+    int32_t disabled; // a choice the cursor skips, or M_NO_DISABLED
+} M_CURSOR;
+
+typedef struct {
+    ANM_VM vms[M_VM_COUNT];
+    bool started[M_VM_COUNT];
+    M_VM first; // the open menu's first choice
+    // Counts the frames since the menu opened or since its choice.
+    FRAME_TIMER timer;
+    M_CURSOR cursor;
     float saved_speed;
     bool copying; // the copy of the play area waits for its read
-} M_PRIVATE;
+} M_MENU;
 
-static RESULT_MENU m_Menu;
-static M_PRIVATE m_Private;
+static const M_KIND m_Kinds[] = {
+    [RESULT_MENU_PAUSE] = {
+        M_VM_PAUSE_CAPTURE, M_VM_PAUSE_TITLE, M_VM_PAUSE_RESUME,
+    },
+    [RESULT_MENU_FAILED] = {
+        M_VM_FAILED_CAPTURE, M_VM_FAILED_TITLE, M_VM_FAILED_RETRY,
+    },
+    [RESULT_MENU_CLEARED] = {
+        M_VM_CLEARED_CAPTURE, M_VM_CLEARED_TITLE, M_VM_CLEARED_RETRY,
+    },
+};
 
-const RESULT_MENU *const g_ResultMenu = &m_Menu;
+static M_MENU m_Menu;
+
+static void M_StartVm(const M_VM vm)
+{
+    Anm_StartScript(&m_Menu.vms[vm], M_ANM_SLOT, vm);
+    m_Menu.started[vm] = true;
+}
+
+static void M_FadeOutFrom(const M_VM first)
+{
+    for (int32_t i = first; i < M_VM_COUNT; i++) {
+        m_Menu.vms[i].pending_interrupt = M_INTERRUPT_FADE_OUT;
+    }
+}
 
 RESULT ResultMenu_Load(void)
 {
     memset(&m_Menu, 0, sizeof(m_Menu));
-    memset(&m_Private, 0, sizeof(m_Private));
-    return Anm_Load(RESULT_MENU_ANM_SLOT, "pause.anm");
+    return Anm_Load(M_ANM_SLOT, "pause.anm");
 }
 
 void ResultMenu_Remove(void)
 {
-    Anm_RemoveFile(RESULT_MENU_ANM_SLOT);
+    Anm_RemoveFile(M_ANM_SLOT);
     memset(&m_Menu, 0, sizeof(m_Menu));
-    memset(&m_Private, 0, sizeof(m_Private));
-}
-
-void ResultMenu_StartVm(const RESULT_MENU_VM vm)
-{
-    Anm_StartScript(&m_Menu.vms[vm], RESULT_MENU_ANM_SLOT, vm);
-    m_Menu.started[vm] = true;
 }
 
 void ResultMenu_Open(
-    const RESULT_MENU_VM capture, const RESULT_MENU_VM title,
-    const int32_t current, const int32_t count)
+    const RESULT_MENU_KIND kind, const int32_t current, const int32_t count)
 {
+    const M_KIND *const vms = &m_Kinds[kind];
     FrameTimer_Reset(&m_Menu.timer);
-    m_Private.saved_speed = GameTime_GetSpeed();
+    m_Menu.saved_speed = GameTime_GetSpeed();
     GameTime_Resume();
     const GFX_RECT source = {
         M_PLAY_AREA_LEFT,
@@ -68,33 +124,39 @@ void ResultMenu_Open(
         M_PLAY_AREA_HEIGHT,
     };
     const GFX_RECT dest = { 0, 0, M_CAPTURE_SIZE, M_CAPTURE_SIZE };
-    m_Private.copying = Anm_RequestScreenCopy(
-        ANM_SLOT_TEXTURE(RESULT_MENU_ANM_SLOT, 0), source, dest);
-    ResultMenu_StartVm(capture);
-    ResultMenu_StartVm(title);
-    m_Menu.cursor = (RESULT_MENU_CURSOR) {
+    m_Menu.copying =
+        Anm_RequestScreenCopy(ANM_SLOT_TEXTURE(M_ANM_SLOT, 0), source, dest);
+    M_StartVm(vms->capture);
+    M_StartVm(vms->title);
+    m_Menu.first = vms->first;
+    m_Menu.cursor = (M_CURSOR) {
         .current = current,
         .previous = current,
         .count = count,
-        .disabled = RESULT_MENU_NO_DISABLED,
+        .disabled = M_NO_DISABLED,
     };
 }
 
 void ResultMenu_Close(void)
 {
-    GameTime_SlowDown(m_Private.saved_speed);
+    GameTime_SlowDown(m_Menu.saved_speed);
 }
 
-void ResultMenu_DisableChoice(const RESULT_MENU_VM first, const int32_t choice)
+void ResultMenu_StartChoice(const int32_t choice)
+{
+    M_StartVm(m_Menu.first + choice);
+}
+
+void ResultMenu_DisableChoice(const int32_t choice)
 {
     m_Menu.cursor.disabled = choice;
-    m_Menu.vms[first + choice].color = M_DISABLED_COLOR;
+    m_Menu.vms[m_Menu.first + choice].color = M_DISABLED_COLOR;
 }
 
 // Moves the cursor by amount, wrapping, past the disabled choice.
 static void M_MoveCursor(const int32_t amount)
 {
-    RESULT_MENU_CURSOR *const cursor = &m_Menu.cursor;
+    M_CURSOR *const cursor = &m_Menu.cursor;
     do {
         cursor->current += amount;
         while (cursor->current >= cursor->count) {
@@ -106,23 +168,23 @@ static void M_MoveCursor(const int32_t amount)
     } while (cursor->current == cursor->disabled);
 }
 
-static void M_ShowCursor(const RESULT_MENU_VM first)
+static void M_ShowCursor(void)
 {
     for (int32_t i = 0; i < m_Menu.cursor.count; i++) {
         const bool off = i != m_Menu.cursor.current;
-        m_Menu.vms[first + i].pending_interrupt =
+        m_Menu.vms[m_Menu.first + i].pending_interrupt =
             (int16_t)(M_INTERRUPT_SELECT + off);
     }
 }
 
-bool ResultMenu_UpdateCursor(const RESULT_MENU_VM first)
+bool ResultMenu_UpdateCursor(void)
 {
     const int32_t frames = m_Menu.timer.current;
     if (frames < M_INPUT_DELAY_FRAMES) {
         return true;
     }
     if (frames == M_INPUT_DELAY_FRAMES) {
-        M_ShowCursor(first);
+        M_ShowCursor();
     }
     m_Menu.cursor.previous = m_Menu.cursor.current;
     if (Buttons_IsRepeated(BUTTONS_MASK_up)) {
@@ -132,7 +194,7 @@ bool ResultMenu_UpdateCursor(const RESULT_MENU_VM first)
         M_MoveCursor(1);
     }
     if (m_Menu.cursor.current != m_Menu.cursor.previous) {
-        M_ShowCursor(first);
+        M_ShowCursor();
         Sound_PlayEffect(SOUND_EFFECT_SELECT);
     }
     return false;
@@ -144,24 +206,27 @@ void ResultMenu_Choose(const int32_t choice)
     FrameTimer_Reset(&m_Menu.timer);
 }
 
-void ResultMenu_FadeOutFrom(const RESULT_MENU_VM first)
+void ResultMenu_FadeOut(void)
 {
-    for (int32_t i = first; i < RESULT_MENU_VM_COUNT; i++) {
-        m_Menu.vms[i].pending_interrupt = M_INTERRUPT_FADE_OUT;
-    }
+    M_FadeOutFrom(M_VM_PAUSE_TITLE);
+}
+
+void ResultMenu_FadeOutAll(void)
+{
+    M_FadeOutFrom(0);
 }
 
 void ResultMenu_MakeCopy(void)
 {
-    if (m_Private.copying) {
-        m_Private.copying = false;
+    if (m_Menu.copying) {
+        m_Menu.copying = false;
         Result_Log(Anm_MakeScreenCopy(), LOG_LEVEL_WARNING);
     }
 }
 
 void ResultMenu_Step(void)
 {
-    for (int32_t i = 0; i < RESULT_MENU_VM_COUNT; i++) {
+    for (int32_t i = 0; i < M_VM_COUNT; i++) {
         if (m_Menu.started[i]) {
             Anm_Step(&m_Menu.vms[i]);
         }
@@ -171,9 +236,19 @@ void ResultMenu_Step(void)
 
 void ResultMenu_Draw(void)
 {
-    for (int32_t i = 0; i < RESULT_MENU_VM_COUNT; i++) {
+    for (int32_t i = 0; i < M_VM_COUNT; i++) {
         if (m_Menu.started[i]) {
             Anm_DrawSprite(&m_Menu.vms[i], Render_GetDraw());
         }
     }
+}
+
+int32_t ResultMenu_GetChoice(void)
+{
+    return m_Menu.cursor.current;
+}
+
+int32_t ResultMenu_GetFrames(void)
+{
+    return m_Menu.timer.current;
 }
