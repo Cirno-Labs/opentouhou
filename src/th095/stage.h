@@ -16,6 +16,8 @@
 #define STAGE_ARG_COUNT 11
 #define STAGE_LAYER_COUNT 4
 #define STAGE_BACKDROP_COUNT 8
+// The ANM slot of the file that the world data names.
+#define STAGE_ANM_SLOT 4
 
 // Selects what a stage script instruction does once its time comes.
 typedef enum {
