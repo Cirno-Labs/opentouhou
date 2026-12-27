@@ -18,5 +18,5 @@ extern const char *const g_DataArchives[DATA_ARCHIVE_COUNT];
 // Mounts th095.dat of Host_GetFiles into it at priority 11. An archive that
 // is missing, or that has no th095_0102a.ver, is a failure: the original
 // refuses to start without the version file of 1.02a. thbgm.dat goes
-// unchecked, as the original only looks for it.
+// unchecked.
 RESULT Data_Mount(void);

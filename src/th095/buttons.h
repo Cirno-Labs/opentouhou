@@ -65,8 +65,7 @@ typedef enum {
 
 extern const INPUT_SCHEMA g_InputSchema;
 
-// Holds the buttons of the current calc, as the original derives them
-// from the raw input.
+// Holds the buttons of the current calc, derived from the raw input.
 typedef struct {
     uint16_t word;
     uint16_t previous_word;
