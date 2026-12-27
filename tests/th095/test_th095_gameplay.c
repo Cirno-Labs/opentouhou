@@ -4,8 +4,10 @@
 #include "tests/test_dir.h"
 #include "tests/th095/th095_anm_builder.h"
 #include "tests/th095/th095_data.h"
+#include "tests/th095/th095_player_data.h"
 #include "th095/anm.h"
 #include "th095/game_time.h"
+#include "th095/player.h"
 #include "th095/scenes/gameplay.h"
 #include "th095/session.h"
 #include "th095/stage.h"
@@ -82,6 +84,7 @@ TEST(the_stage_runs_after_a_calc_per_texture_of_its_anm_and_the_enemies)
     M_WriteStd(directory);
     M_WriteAnm(directory, "stage.anm", 1);
     M_WriteAnm(directory, "enm2.anm", 2);
+    Th095PlayerData_Write(directory, TH095_PLAYER_SHT_SIZE);
     GfxRecorder_Start();
     CHECK(Result_Log(Th095Data_Mount(directory), LOG_LEVEL_ERROR));
     GameTime_Resume();
@@ -98,6 +101,43 @@ TEST(the_stage_runs_after_a_calc_per_texture_of_its_anm_and_the_enemies)
     CHECK(ChainProbe_GetDraw()->next != nullptr);
     g_SceneGameplay.end(SCENE_SELECT);
     CHECK(Anm_GetFile(GAMEPLAY_ENEMY_ANM_SLOT) == nullptr);
+    Chain_Shutdown();
+    Anm_Shutdown();
+    Th095Data_Unmount();
+    GfxRecorder_Stop();
+    Mem_Free(directory);
+}
+
+TEST(a_failed_scene_stops_the_calcs_and_its_timer)
+{
+    char *const directory = TestDir_Prepare("failed");
+    Th095Data_WriteArchive(directory, &m_Version, 1);
+    Th095PlayerData_Write(directory, TH095_PLAYER_SHT_SIZE);
+    GfxRecorder_Start();
+    CHECK(Result_Log(Th095Data_Mount(directory), LOG_LEVEL_ERROR));
+    GameTime_Resume();
+    Chain_Init();
+    Anm_Init(&g_HeapAllocator);
+    CHECK(Result_Log(Player_Load(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+    CHECK(IS_OK(g_SceneGameplay.begin(SCENE_SELECT)));
+    // Aya's entry ends in its 61st calc; the hit's 30 frames at half speed
+    // take 60 more, and the next calc marks the scene failed.
+    for (int32_t i = 0; i < 61; i++) {
+        Chain_RunCalc();
+    }
+    const VEC3 size = { 4.0f, 4.0f, 0.0f };
+    CHECK(Player_HitIfTouching(g_Player->pos, size));
+    for (int32_t i = 0; i < 61; i++) {
+        CHECK(g_SceneGameplay.update() == CHAIN_CONTINUE);
+        Chain_RunCalc();
+    }
+    CHECK(g_Player->failed);
+    const int32_t frames = g_Gameplay->timer.current;
+    CHECK(g_SceneGameplay.update() == CHAIN_STOP);
+    CHECK_EQ_INT(g_Gameplay->timer.current, frames);
+    g_SceneGameplay.end(SCENE_SELECT);
+    CHECK(!g_Player->failed);
     Chain_Shutdown();
     Anm_Shutdown();
     Th095Data_Unmount();

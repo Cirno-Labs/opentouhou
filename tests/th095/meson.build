@@ -87,10 +87,8 @@ th095_tests = {
     },
     'th095/scenes/gameplay': {
       'part': 'th095_gameplay',
-      'sources': th095_data + [
-        'th095_anm_builder.c',
-        '../gfx_recorder.c',
-      ],
+      'sources': th095_player,
+      'deps': [sdl3, test_deps],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th095/scenes/help': {
