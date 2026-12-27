@@ -103,6 +103,11 @@ void LaserPool_Remove(void);
 // LASER_COUNT lasers already there.
 int32_t LaserPool_Spawn(const LASER_SPAWN *spawn);
 
+// Restarts the sprite of laser id at script of the ANM file in slot and
+// hides its flare, which runs on. Does nothing without a laser of that
+// id.
+void LaserPool_SetSprite(int32_t id, int32_t slot, int32_t script);
+
 // Cancels every laser that is not removed into bursts along it, one each
 // 12 pixels, and removes it.
 void LaserPool_CancelAll(void);

@@ -157,6 +157,21 @@ TEST(a_beam_waits_grows_holds_and_shrinks)
     M_Teardown();
 }
 
+TEST(a_laser_takes_another_sprite_and_hides_its_flare)
+{
+    M_Setup("sprite");
+    const LASER_SPAWN spawn = M_Line(0.0f, 100.0f, 8.0f, 100.0f);
+    const int32_t id = LaserPool_Spawn(&spawn);
+    LaserPool_SetSprite(id + 1, PLAYER_EFFECT_ANM_SLOT, 3);
+    const LASER *const laser = g_LaserPool->first;
+    CHECK(laser->flare.shown);
+    LaserPool_SetSprite(id, PLAYER_EFFECT_ANM_SLOT, 3);
+    CHECK_EQ_INT(laser->sprite.script_index, 3);
+    CHECK_EQ_INT(laser->sprite.file, PLAYER_EFFECT_ANM_SLOT);
+    CHECK(!laser->flare.shown);
+    M_Teardown();
+}
+
 TEST(a_photo_cuts_a_line_laser_and_the_rest_flies_on)
 {
     M_Setup("cut_line");
