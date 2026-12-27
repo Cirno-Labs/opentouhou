@@ -85,6 +85,7 @@ TEST(the_stage_runs_after_a_calc_per_texture_of_its_anm_and_the_enemies)
     Th095Data_WriteArchive(directory, &m_Version, 1);
     M_WriteStd(directory);
     M_WriteAnm(directory, "stage.anm", 1);
+    M_WriteAnm(directory, "front.anm", 1);
     M_WriteAnm(directory, "enm2.anm", 2);
     ECL_BUILDER ecl;
     EclBuilder_Init(&ecl);
