@@ -88,8 +88,16 @@ typedef enum {
     // Shakes the play area by ints[0] pixels, rising over ints[1]
     // frames, holding for ints[2] and falling over ints[3].
     ECL_FUNC_SHAKE = 9,
+    // Fires a beam from the enemy's shot position along extra_floats[2],
+    // extra_floats[3] long, 16 wide, that holds 40 frames, drawn with
+    // script extra_ints[2] of the enemies' ANM file.
+    ECL_FUNC_BEAM_40 = 10,
     // Sets the game's speed to floats[7].
     ECL_FUNC_SET_SPEED = 11,
+    // Fires ECL_FUNC_BEAM_40's beam, holding 300 frames.
+    ECL_FUNC_BEAM_300 = 14,
+    // Fires ECL_FUNC_BEAM_40's beam, holding 120 frames.
+    ECL_FUNC_BEAM_120 = 17,
     ECL_FUNC_COUNT = 22,
 } ECL_FUNC;
 

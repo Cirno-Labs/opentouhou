@@ -1,8 +1,10 @@
 #include "th095/anm.h"
 #include "th095/bullet_pool.h"
+#include "th095/enemy/ecl/vars.h"
 #include "th095/enemy/ecl/vm.h"
 #include "th095/enemy/pool.h"
 #include "th095/game_time.h"
+#include "th095/laser_pool.h"
 #include "th095/player.h"
 #include "th095/screen_effect.h"
 #include "th095/sound.h"
@@ -34,6 +36,15 @@
 #define M_COPY_SCRIPT_VAR 2
 
 #define M_SPEED_VAR 7
+
+#define M_BEAM_ANGLE_VAR 2
+#define M_BEAM_LENGTH_VAR 3
+#define M_BEAM_SCRIPT_VAR 2
+#define M_BEAM_SPEED 8.0f
+#define M_BEAM_WIDTH 16.0f
+#define M_BEAM_WAIT 1
+#define M_BEAM_GROW 15
+#define M_BEAM_SHRINK 6
 
 static void M_RunDeath(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
@@ -127,6 +138,37 @@ static void M_SetSpeed(ENEMY *const enemy, const ECL_INSTR *const instr)
     GameTime_SlowDown(enemy->script.state->vars.floats[M_SPEED_VAR]);
 }
 
+// Holds the frames that the beam of each beam function holds.
+static const int32_t m_BeamHolds[ECL_FUNC_COUNT] = {
+    [ECL_FUNC_BEAM_40] = 40,
+    [ECL_FUNC_BEAM_300] = 300,
+    [ECL_FUNC_BEAM_120] = 120,
+};
+
+static void M_FireBeam(ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    const int32_t func = EnemyEcl_GetIntArg(enemy, instr, 0);
+    const ECL_VARS *const vars = &enemy->script.state->vars;
+    // The beam takes the shot position in the play area as its position
+    // on the screen, unconverted.
+    const LASER_SPAWN spawn = {
+        .kind = LASER_BEAM,
+        .pos = Vec3_Add(enemy->world_pos, enemy->shot_offset),
+        .speed = M_BEAM_SPEED,
+        .angle = vars->extra_floats[M_BEAM_ANGLE_VAR],
+        .max_length = vars->extra_floats[M_BEAM_LENGTH_VAR],
+        .length = vars->extra_floats[M_BEAM_LENGTH_VAR],
+        .width = M_BEAM_WIDTH,
+        .wait_frames = M_BEAM_WAIT,
+        .grow_frames = M_BEAM_GROW,
+        .hold_frames = m_BeamHolds[func],
+        .shrink_frames = M_BEAM_SHRINK,
+    };
+    const int32_t id = LaserPool_Spawn(&spawn);
+    LaserPool_SetSprite(
+        id, ENEMY_POOL_ANM_SLOT, vars->extra_ints[M_BEAM_SCRIPT_VAR]);
+}
+
 const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT] = {
     [ECL_FUNC_DEATH] = { .run = M_RunDeath },
     [ECL_FUNC_WIDE_BULLET_ENEMIES] = { .run = M_SpawnAtWideBullets },
@@ -134,5 +176,8 @@ const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT] = {
     [ECL_FUNC_PLACE_MARKERS] = { .run = M_PlaceMarkers },
     [ECL_FUNC_COPY_SPRITE] = { .run = M_CopySprite },
     [ECL_FUNC_SHAKE] = { .run = M_Shake },
+    [ECL_FUNC_BEAM_40] = { .run = M_FireBeam },
     [ECL_FUNC_SET_SPEED] = { .run = M_SetSpeed },
+    [ECL_FUNC_BEAM_300] = { .run = M_FireBeam },
+    [ECL_FUNC_BEAM_120] = { .run = M_FireBeam },
 };

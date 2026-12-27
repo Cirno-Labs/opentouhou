@@ -12,6 +12,7 @@
 #include "th095/enemy/pool.h"
 #include "th095/game_time.h"
 #include "th095/item_pool.h"
+#include "th095/laser_pool.h"
 #include "th095/player.h"
 #include "th095/session.h"
 
@@ -55,10 +56,12 @@ static void M_Start(const char *const name, const ECL_BUILDER *const b)
         Anm_Load(PLAYER_EFFECT_ANM_SLOT, "bullet.anm"), LOG_LEVEL_ERROR));
     CHECK(Result_Log(BulletPool_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(ItemPool_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(LaserPool_Register(), LOG_LEVEL_ERROR));
 }
 
 static void M_Stop(void)
 {
+    LaserPool_Remove();
     ItemPool_Remove();
     BulletPool_Remove();
     EnemyPool_Remove();
@@ -261,5 +264,42 @@ TEST(function_11_sets_the_speed_to_float_7)
     M_Start("set_speed", &b);
     Chain_RunCalc();
     CHECK(GameTime_GetSpeed() == 0.5f);
+    M_Stop();
+}
+
+TEST(functions_10_14_and_17_fire_beams_that_hold_40_300_and_120_frames)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    const float extra = (float)ECL_VAR_EXTRA_FLOAT_0;
+    const uint32_t angle = EclBuilder_Float(extra + 2.0f);
+    const uint32_t length = EclBuilder_Float(extra + 3.0f);
+    ECL_BUILDER_INSTR(
+        &b, sub, 0, ECL_OP_SET_FLOAT, 1, angle, EclBuilder_Float(1.0f));
+    ECL_BUILDER_INSTR(
+        &b, sub, 0, ECL_OP_SET_FLOAT, 1, length, EclBuilder_Float(100.0f));
+    ECL_BUILDER_INSTR(
+        &b, sub, 0, ECL_OP_SET_INT, 1, ECL_VAR_EXTRA_INT_0 + 2, 1);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_CALL_FUNC, 0, 10);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_CALL_FUNC, 0, 14);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_CALL_FUNC, 0, 17);
+    ECL_BUILDER_INSTR(&b, sub, 10, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 10.0f, 20.0f);
+    M_Start("beams", &b);
+    Chain_RunCalc();
+    CHECK_EQ_INT(g_LaserPool->count, 3);
+    const int32_t holds[3] = { 40, 300, 120 };
+    const LASER *laser = g_LaserPool->first;
+    for (int32_t i = 0; i < 3 && laser != nullptr; i++, laser = laser->next) {
+        CHECK(laser->spawn.kind == LASER_BEAM);
+        CHECK(laser->spawn.pos.x == 10.0f && laser->spawn.pos.y == 20.0f);
+        CHECK(laser->spawn.angle == 1.0f);
+        CHECK(laser->spawn.max_length == 100.0f);
+        CHECK(laser->spawn.width == 16.0f);
+        CHECK_EQ_INT(laser->spawn.hold_frames, holds[i]);
+        CHECK_EQ_INT(laser->sprite.file, ENEMY_POOL_ANM_SLOT);
+        CHECK_EQ_INT(laser->sprite.script_index, 1);
+    }
     M_Stop();
 }
