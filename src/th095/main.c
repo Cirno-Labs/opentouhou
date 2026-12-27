@@ -1,5 +1,6 @@
 #include "th095/main.h"
 
+#include "th095/anm.h"
 #include "th095/buttons.h"
 #include "th095/data.h"
 #include "th095/game.h"
@@ -24,6 +25,7 @@ static RESULT M_Init(void)
     Strings_Load(m_Translation);
     Translation_WarnUnused(m_Translation);
     MUST(Data_Mount());
+    MUST(Anm_InitText(nullptr));
     m_GameInitialized = true;
     MUST(Game_Init());
     START_STATE start = {
@@ -47,6 +49,7 @@ static void M_Shutdown(void)
         Game_Shutdown();
         m_GameInitialized = false;
     }
+    Anm_ShutdownText();
     Strings_Free();
     Translation_Free(m_Translation);
     m_Translation = nullptr;

@@ -1,7 +1,8 @@
 # Each runs test_<part>.c, part being its name with underscores for
 # slashes, with the extra sources that it lists. The variables in env
 # point TEST_DIR and XDG_DATA_HOME to its directory under tmp, named
-# after part.
+# after part, and TEST_FONT_DIR to the built-in fonts.
+test_fonts = meson.project_source_root() / 'data' / 'fonts'
 th095_data = [
   'th095_data.c',
   '../tha1_builder.c',
@@ -9,7 +10,7 @@ th095_data = [
 th095_test_libs = [
   th095_lib, stg_angle_lib, stg_chain_lib, stg_random_lib, stg_scene_strategy_lib, stg_sse_lib, core_scene_lib, stg_tha1_lib, stg_crypt_lib, stg_lzss_lib, core_json_lib, core_vfs_lib,
   core_archive_lib, core_config_lib, core_ini_lib, core_io_lib, core_math_lib, core_base_lib,
-  core_gfx_lib, core_image_lib,
+  core_gfx_lib, core_image_lib, stg_text_font_lib, test_fonts_lib,
 ]
 th095_tests = {
     'th095/anm': {
@@ -22,6 +23,10 @@ th095_tests = {
         '../gfx_recorder.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
+    'th095/anm_text': {
+      'sources': ['../gfx_recorder.c'],
+      'env': ['TEST_FONT_DIR'],
     },
     'th095/ascii': {
       'sources': th095_data + [
@@ -52,7 +57,7 @@ foreach name, t : th095_tests
   part = t.get('part', name.replace('/', '_'))
   env = {}
   foreach var : t.get('env', [])
-    env += {var: tests_tmp / part}
+    env += {var: var == 'TEST_FONT_DIR' ? test_fonts : tests_tmp / part}
   endforeach
   test(
     name,
