@@ -20,6 +20,7 @@ enum SCENE : int32_t {
     SCENE_GAMEPLAY,
     SCENE_PAUSE,
     SCENE_RESULT,
+    SCENE_REPLAYS,
     SCENE_COUNT,
 };
 
@@ -29,7 +30,8 @@ enum SCENE_EVENT : int32_t {
     SCENE_EVENT_OPEN_MUSIC_ROOM,
     SCENE_EVENT_OPEN_HELP,
     SCENE_EVENT_OPEN_SELECT,
-    SCENE_EVENT_START_SCENE, // the select gives way to the picked scene
+    SCENE_EVENT_OPEN_REPLAYS,
+    SCENE_EVENT_START_SCENE, // the select or the browser gives way to a scene
     SCENE_EVENT_PAUSE, // the menu button stops the scene
     SCENE_EVENT_SCENE_FAILED, // Aya's hit stops the scene
     SCENE_EVENT_SCENE_CLEARED, // the scene's last photo stops it

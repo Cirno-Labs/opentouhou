@@ -193,6 +193,12 @@ th095_tests = {
       'deps': [sdl3, test_deps],
       'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     },
+    'th095/scenes/replays': {
+      'part': 'th095_replays',
+      'sources': th095_menu,
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
+    },
     'th095/scenes/select': {
       'part': 'th095_select',
       'sources': th095_menu,
