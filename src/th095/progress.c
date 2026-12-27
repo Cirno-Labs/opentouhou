@@ -128,3 +128,38 @@ void Progress_SetLastScene(const int32_t level, const int32_t scene)
     m_Progress.settings.last_level = (int16_t)level;
     m_Progress.settings.last_scene = (int16_t)scene;
 }
+
+void Progress_RecordClear(
+    const int32_t level, const int32_t scene, const int32_t score,
+    const float slow_rate)
+{
+    SCORE_RECORD *const record =
+        &m_Progress.records[level * SCORE_SCENE_STRIDE + scene];
+    record->saved = true;
+    record->flags |= SCORE_RECORD_CAPTURED;
+    if (record->high_score < score) {
+        record->high_score = score;
+        record->high_score_slowdown = slow_rate;
+    }
+}
+
+void Progress_CountAttempt(const int32_t level, const int32_t scene)
+{
+    SCORE_RECORD *const record =
+        &m_Progress.records[level * SCORE_SCENE_STRIDE + scene];
+    if (record->attempts < SCORE_ATTEMPT_COUNT_MAX) {
+        record->attempts++;
+    }
+}
+
+int32_t Progress_TakeNextLabel(const int32_t group, const int32_t count)
+{
+    ASSERT(group >= 0 && group < SCORE_LABEL_CURSOR_BYTES);
+    uint8_t *const cursor = &m_Progress.settings.label_cursors[group];
+    const int32_t label = *cursor;
+    (*cursor)++;
+    if (*cursor >= count) {
+        *cursor = 0;
+    }
+    return label;
+}
