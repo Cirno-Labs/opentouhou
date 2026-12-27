@@ -5,10 +5,16 @@
 
 // buttons is the word of the menus' input, as the calc reads it. screen,
 // phase and cursor are the front end's screen, the phase of that screen and
-// its cursor's entry; bgm_volume and se_volume the volumes in percent. frame
-// counts the calcs from the first row, as the text layer counts them in the
-// original. rng is the gameplay RNG and anm_rng the ANM's other one, each
-// its seed and the count of values it generated.
+// its cursor's entry, 0 once a scene runs; bgm_volume and se_volume the
+// volumes in percent. frame counts the calcs from the first row, as the
+// text layer counts them in the original. rng is the gameplay RNG and
+// anm_rng the ANM's other one, each its seed and the count of values it
+// generated.
+// stage_frame counts the running scene's calcs from the end of its load and
+// scene_timer is its countdown to the scene's end; aya_x and aya_y are
+// Aya's position and camera_x, camera_y and camera_z the playfield's camera,
+// which the stage's script moves. All read 0 until the scene replaces the
+// front end, after the select's fade.
 #define TH095_CALC_FIELDS(X)                                                   \
     X(buttons, U32)                                                            \
     X(screen, I32)                                                             \
@@ -21,6 +27,13 @@
     X(rng_seed, U32)                                                           \
     X(rng_generated, U32)                                                      \
     X(anm_rng_seed, U32)                                                       \
-    X(anm_rng_generated, U32)
+    X(anm_rng_generated, U32)                                                  \
+    X(stage_frame, I32)                                                        \
+    X(scene_timer, I32)                                                        \
+    X(aya_x, F32)                                                              \
+    X(aya_y, F32)                                                              \
+    X(camera_x, F32)                                                           \
+    X(camera_y, F32)                                                           \
+    X(camera_z, F32)
 
 #define TH095_COLUMNS(X) TH095_CALC_FIELDS(X)
