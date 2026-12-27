@@ -222,3 +222,15 @@ TEST(the_label_cursor_wraps_after_the_last_label)
     CHECK_EQ_INT(g_Progress->settings.label_cursors[0], 1);
     M_TearDown();
 }
+
+TEST(the_replay_name_starts_blank_and_keeps_a_padded_name)
+{
+    Saves_ResetScoreFile(&m_File);
+    M_Load("replay_name");
+    CHECK_EQ_STR(Progress_GetReplayName(), "        ");
+    Progress_SetReplayName("AYA");
+    CHECK_EQ_STR(Progress_GetReplayName(), "AYA     ");
+    Progress_SetReplayName("ABCDEFGHIJ");
+    CHECK_EQ_STR(Progress_GetReplayName(), "ABCDEFGH");
+    M_TearDown();
+}

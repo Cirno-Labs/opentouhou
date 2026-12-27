@@ -74,3 +74,10 @@ void Progress_CountAttempt(int32_t level, int32_t scene);
 // Returns the cursor of group's labels, below SCORE_LABEL_CURSOR_BYTES,
 // and moves it to the next of count labels, back to 0 after the last.
 int32_t Progress_TakeNextLabel(int32_t group, int32_t count);
+
+// Returns the name that the last replay was saved under: eight bytes of
+// the ASCII name keys, padded with spaces, and a NUL.
+const char *Progress_GetReplayName(void);
+
+// Keeps name, at most eight bytes, as the name of the replay saved last.
+void Progress_SetReplayName(const char *name);
