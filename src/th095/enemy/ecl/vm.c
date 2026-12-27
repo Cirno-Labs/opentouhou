@@ -1,8 +1,11 @@
 #include "th095/enemy/ecl/vm.h"
 
+#include "th095/anm.h"
 #include "th095/enemy/ecl/vars.h"
 #include "th095/enemy/pool.h"
 #include "th095/game_time.h"
+#include "th095/player.h"
+#include "th095/sound.h"
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
@@ -20,6 +23,14 @@ static const M_HANDLER m_Handlers[ECL_OP_COUNT] = { ECL_OPS(M_HANDLER_ENTRY) };
 #undef M_HANDLER_ENTRY
 
 static bool m_FuncLogged;
+
+// Function 0, the boss's death: bullet.anm's burst and particles at the
+// enemy, the death sound and the game slowed to M_DEATH_SPEED.
+#define M_FUNC_DEATH 0
+#define M_SCRIPT_DEATH_PARTICLE 0x122
+#define M_SCRIPT_DEATH_BURST 0x123
+#define M_DEATH_PARTICLES 32
+#define M_DEATH_SPEED 0.25f
 
 static void M_Advance(FRAME_TIMER *const timer, const float delta)
 {
@@ -402,10 +413,23 @@ ECL_STEP EnemyEcl_StartThread(
     return ECL_STEP_NEXT;
 }
 
+static void M_RunDeath(const ENEMY *const enemy)
+{
+    const VEC3 pos = Player_ToScreen(enemy->pos);
+    Anm_SpawnAt(PLAYER_EFFECT_ANM_SLOT, M_SCRIPT_DEATH_BURST, pos);
+    for (int32_t i = 0; i < M_DEATH_PARTICLES; i++) {
+        Anm_SpawnAt(PLAYER_EFFECT_ANM_SLOT, M_SCRIPT_DEATH_PARTICLE, pos);
+    }
+    Sound_PlayEffect(SOUND_EFFECT_ENEMY_DEATH_BIG);
+    GameTime_SlowDown(M_DEATH_SPEED);
+}
+
 ECL_STEP EnemyEcl_CallFunc(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *pc)
 {
-    if (!m_FuncLogged) {
+    if (EnemyEcl_GetIntArg(enemy, instr, 0) == M_FUNC_DEATH) {
+        M_RunDeath(enemy);
+    } else if (!m_FuncLogged) {
         LOG_WARNING(
             "ECL function %d is not ported",
             EnemyEcl_GetIntArg(enemy, instr, 0));
