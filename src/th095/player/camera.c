@@ -11,6 +11,7 @@
 
 #include "core/base/color.h"
 #include "core/math/common.h"
+#include "core/math/x87.h"
 #include "stg/chain.h"
 
 #include <math.h>
@@ -427,7 +428,7 @@ static void M_Track(void)
     if (!m_Private.focused && g_Player->aim != PLAYER_AIM_OFF) {
         const float dx = m_Camera.finder_pos.x - aya.x;
         const float dy = m_Camera.finder_pos.y - aya.y;
-        m_Private.tracking_angle = atan2f(dy, dx);
+        m_Private.tracking_angle = X87_Atan2(dy, dx);
     }
     VEC3 *const pos = &m_Camera.finder_pos;
     pos->x = Math_Clamp(pos->x, -M_TRACKING_LIMIT_X, M_TRACKING_LIMIT_X);
@@ -481,7 +482,7 @@ static void M_Charging(void)
     const float dy = m_Camera.finder_pos.y - aya.y;
     float angle = MATH_HALF_PI;
     if (dy != 0.0f || dx != 0.0f) {
-        angle = atan2f(dy, dx);
+        angle = X87_Atan2(dy, dx);
     }
     const float sector_angle = MATH_PI / 4.0f;
     angle += sector_angle / 2.0f;
