@@ -51,6 +51,13 @@ void Session_Reset(void)
     m_Session.enemy = m_Enemies[0][0];
 }
 
+void Session_StartScene(void)
+{
+    FrameTimer_Set(&m_Session.time_left, 0);
+    m_Session.score = 0;
+    m_Session.score_multiplier = 1.0f;
+}
+
 void Session_SetScene(const int32_t level, const int32_t scene)
 {
     m_Session.level = level;
@@ -67,6 +74,16 @@ void Session_SetScene(const int32_t level, const int32_t scene)
 void Session_SetTimeLimit(const int32_t frames)
 {
     FrameTimer_Set(&m_Session.time_left, frames);
+}
+
+void Session_AddScore(const int32_t score)
+{
+    m_Session.score += score;
+}
+
+void Session_SetScoreMultiplier(const float multiplier)
+{
+    m_Session.score_multiplier = multiplier;
 }
 
 bool Session_CountDownTime(void)

@@ -77,3 +77,21 @@ TEST(the_countdown_sounds_its_last_seconds)
     Session_CountDownTime();
     CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_TIMEOUT_2);
 }
+
+TEST(starting_a_scene_clears_the_score_and_its_multiplier)
+{
+    Session_Reset();
+    Session_StartScene();
+    CHECK_EQ_INT(g_Session->score, 0);
+    CHECK(g_Session->score_multiplier == 1.0f);
+    Session_SetTimeLimit(60);
+    Session_AddScore(120);
+    Session_AddScore(30);
+    Session_SetScoreMultiplier(1.5f);
+    CHECK_EQ_INT(g_Session->score, 150);
+    CHECK(g_Session->score_multiplier == 1.5f);
+    Session_StartScene();
+    CHECK_EQ_INT(g_Session->score, 0);
+    CHECK(g_Session->score_multiplier == 1.0f);
+    CHECK_EQ_INT(g_Session->time_left.current, 0);
+}

@@ -23,6 +23,8 @@ typedef struct {
     // The frames left until the scene's time runs out; 0 while its script
     // has set no limit.
     FRAME_TIMER time_left;
+    int32_t score; // the scoring photos' scores so far
+    float score_multiplier; // that scales each photo's score
 } SESSION;
 
 extern const SESSION *const g_Session;
@@ -30,6 +32,16 @@ extern const SESSION *const g_Session;
 // Clears the run to the first scene of the first level, both 0, in world
 // 1 with enemy 1; once as the program starts.
 void Session_Reset(void);
+
+// Starts a run of the scene, as gameplay begins: no time limit, a score
+// of 0 and a score multiplier of 1. The picked scene stays.
+void Session_StartScene(void);
+
+// Adds a scoring photo's score.
+void Session_AddScore(int32_t score);
+
+// Sets the multiplier of the photos' scores.
+void Session_SetScoreMultiplier(float multiplier);
 
 // Picks the scene that the next run plays.
 void Session_SetScene(int32_t level, int32_t scene);
