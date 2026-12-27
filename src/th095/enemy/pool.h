@@ -113,6 +113,9 @@ struct ENEMY {
 
     ANM_VM vm;
     ANM_ID effects[2]; // opcode 151
+    // Opcode 104's timer, which eases toward the enemy unless
+    // flags.effect_frozen is set.
+    ANM_ID attached_effect;
     uint8_t turn; // ENEMY_TURN
     uint8_t draw_list;
     ENEMY_SCRIPTS scripts;

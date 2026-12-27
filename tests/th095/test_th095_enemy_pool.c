@@ -14,6 +14,7 @@
 #include "th095/item_pool.h"
 #include "th095/player.h"
 #include "th095/session.h"
+#include "th095/spell_card.h"
 
 #include "core/base/memory.h"
 #include "stg/chain.h"
@@ -281,5 +282,47 @@ TEST(a_photo_drops_items_from_an_enemy_and_removes_it_two_updates_on)
     Chain_RunCalc();
     CHECK(g_EnemyPool->count == 1);
     CHECK(!g_EnemyPool->enemies[0].flags.active);
+    M_Stop();
+}
+
+// Opcode 104 names the card "AB" in 12 words, each byte XORed with 0xaa;
+// its timer counts the time left and follows the enemy, and opcode 105
+// ends the card and removes the timer.
+TEST(a_spell_card_runs_a_timer_that_follows_its_enemy)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    const uint32_t speed = EclBuilder_Float(1.0f);
+    const uint32_t key = 0xaaaaaaaau;
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_SET_TIME_LIMIT, 0, 600);
+    ECL_BUILDER_INSTR(
+        &b, sub, 0, ECL_OP_START_SPELL_CARD, 0, 0x4241u ^ key, key, key, key,
+        key, key, key, key, key, key, key, key);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_SET_MOTION, 0, 0, speed);
+    ECL_BUILDER_INSTR(&b, sub, 4, ECL_OP_END_SPELL_CARD, 0, 0);
+    ECL_BUILDER_INSTR(&b, sub, 6, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 10.0f, 20.0f);
+    M_Start("spell", &b);
+    Chain_RunCalc();
+    const ENEMY *const enemy = &g_EnemyPool->enemies[0];
+    CHECK_EQ_STR(g_SpellCard->name, "AB");
+    CHECK_EQ_INT(g_SpellCard->state, SPELL_CARD_ACTIVE);
+    const ANM_VM *const timer = Anm_Find(enemy->attached_effect);
+    CHECK(timer != nullptr);
+    CHECK_EQ_INT(timer->script_index, 0xd2);
+    CHECK_EQ_INT(timer->int_vars[4], 600);
+    // Each update eases it 0.07 of the way to the enemy, which moves.
+    const float before = timer->pos_offset.x;
+    Chain_RunCalc();
+    const float goal = Player_ToScreen(enemy->pos).x;
+    CHECK(goal != before);
+    CHECK(timer->pos_offset.x == (goal - before) * 0.07f + before);
+    for (int32_t i = 0; i < 4; i++) {
+        Chain_RunCalc();
+    }
+    CHECK(enemy->attached_effect == 0);
+    CHECK_EQ_INT(g_SpellCard->state, SPELL_CARD_FINISHING);
+    SpellCard_Remove();
     M_Stop();
 }

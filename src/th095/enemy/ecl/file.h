@@ -119,8 +119,8 @@
     X(SET_SHOT_COMMAND,              101,  SetShotCommand)         \
     X(CLEAR_BULLETS,                 102,  ClearBullets)           \
     X(SET_SHOT_SOUND,                103,  SetShotSound)           \
-    X(START_SPELL_CARD,              104,  ShotStub)               \
-    X(END_SPELL_CARD,                105,  ShotStub)               \
+    X(START_SPELL_CARD,              104,  StartSpellCard)         \
+    X(END_SPELL_CARD,                105,  EndSpellCard)           \
     X(PLAY_SOUND,                    106,  PlaySound)              \
     X(CALL_SLOT,                     107,  CallSlot)               \
     X(SET_SLOT,                      108,  SetSlot)                \

@@ -30,6 +30,7 @@
 // A photographed enemy without a capture subroutine shows for this many
 // more updates and is then removed.
 #define M_PHOTOGRAPHED_UPDATES 2
+#define M_ATTACHED_FOLLOW 0.07f
 
 // The colors of the charge items that a photographed enemy drops.
 static const uint32_t m_ItemColors[] = {
@@ -74,6 +75,7 @@ static void M_InitTemplate(void)
 static void M_Deactivate(ENEMY *const enemy)
 {
     Anm_Remove(&enemy->script.marker.pulse_vm);
+    Anm_Remove(&enemy->attached_effect);
     EnemyEcl_FreeThreads(&enemy->script);
     memset(enemy, 0, sizeof(*enemy));
 }
@@ -222,6 +224,22 @@ static void M_UpdateMarkers(ENEMY *const enemy)
     }
 }
 
+// Eases the attached effect 0.07 of the way to the enemy a frame.
+static void M_FollowAttachedEffect(const ENEMY *const enemy)
+{
+    ANM_VM *const vm = Anm_Find(enemy->attached_effect);
+    if (vm == nullptr || enemy->flags.effect_frozen) {
+        return;
+    }
+    const VEC3 goal = Player_ToScreen(enemy->pos);
+    const VEC3 at = vm->pos_offset;
+    vm->pos_offset = (VEC3) {
+        (goal.x - at.x) * M_ATTACHED_FOLLOW + at.x,
+        (goal.y - at.y) * M_ATTACHED_FOLLOW + at.y,
+        (goal.z - at.z) * M_ATTACHED_FOLLOW + at.z,
+    };
+}
+
 // Returns whether enemy has left the play area, by the size of its
 // sprite.
 static bool M_IsOutside(const ENEMY *const enemy)
@@ -255,6 +273,7 @@ static bool M_UpdateEnemy(ENEMY *const enemy)
     }
     EnemyEcl_ApplyVelocity(enemy);
     EnemyEcl_ClampPos(enemy);
+    M_FollowAttachedEffect(enemy);
     M_UpdateMarkers(enemy);
     if (!enemy->flags.stays_offscreen) {
         if (!M_IsOutside(enemy)) {
