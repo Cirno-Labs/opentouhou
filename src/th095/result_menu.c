@@ -98,6 +98,22 @@ static void M_FadeOutFrom(const M_VM first)
     }
 }
 
+// Starts the title of kind and puts the cursor on current of count
+// choices.
+static void M_StartTitle(
+    const RESULT_MENU_KIND kind, const int32_t current, const int32_t count)
+{
+    const M_KIND *const vms = &m_Kinds[kind];
+    M_StartVm(vms->title);
+    m_Menu.first = vms->first;
+    m_Menu.cursor = (M_CURSOR) {
+        .current = current,
+        .previous = current,
+        .count = count,
+        .disabled = M_NO_DISABLED,
+    };
+}
+
 RESULT ResultMenu_Load(void)
 {
     memset(&m_Menu, 0, sizeof(m_Menu));
@@ -127,14 +143,14 @@ void ResultMenu_Open(
     m_Menu.copying =
         Anm_RequestScreenCopy(ANM_SLOT_TEXTURE(M_ANM_SLOT, 0), source, dest);
     M_StartVm(vms->capture);
-    M_StartVm(vms->title);
-    m_Menu.first = vms->first;
-    m_Menu.cursor = (M_CURSOR) {
-        .current = current,
-        .previous = current,
-        .count = count,
-        .disabled = M_NO_DISABLED,
-    };
+    M_StartTitle(kind, current, count);
+}
+
+void ResultMenu_Reopen(
+    const RESULT_MENU_KIND kind, const int32_t current, const int32_t count)
+{
+    FrameTimer_Reset(&m_Menu.timer);
+    M_StartTitle(kind, current, count);
 }
 
 void ResultMenu_Close(void)

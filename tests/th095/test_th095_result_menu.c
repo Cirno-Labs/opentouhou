@@ -87,3 +87,24 @@ TEST(the_cursor_waits_10_frames_and_skips_the_disabled_choice)
     CHECK_EQ_INT(ResultMenu_GetFrames(), 0);
     M_Teardown();
 }
+
+TEST(a_reopened_menu_keeps_the_speed_and_waits_again)
+{
+    M_Setup("reopen");
+    GameTime_SlowDown(0.5f);
+    ResultMenu_Open(RESULT_MENU_FAILED, 0, 3);
+    ResultMenu_Step();
+    for (int32_t i = 1; i < 12; i++) {
+        M_Run(&m_None);
+    }
+    ResultMenu_Reopen(RESULT_MENU_FAILED, 2, 3);
+    CHECK(GameTime_GetSpeed() == 1.0f);
+    CHECK_EQ_INT(ResultMenu_GetChoice(), 2);
+    CHECK_EQ_INT(ResultMenu_GetFrames(), 0);
+    ResultMenu_Step();
+    CHECK(M_Run(&m_Down));
+    CHECK_EQ_INT(ResultMenu_GetChoice(), 2);
+    ResultMenu_Close();
+    CHECK(GameTime_GetSpeed() == 0.5f);
+    M_Teardown();
+}
