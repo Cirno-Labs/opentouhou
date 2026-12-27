@@ -33,6 +33,9 @@
 #define M_LEVEL_TURN_CALC 20 // a level turn sets the timer back to here
 #define M_TINT_CALCS 60
 #define M_LAUNCH_CALCS 40 // the stage's load runs while the select fades
+// The interrupt of every title.anm sprite, and of title_v.anm's version
+// sprite, that dismisses it as the scene starts.
+#define M_DISMISS_FOR_SCENE 1
 #define M_FIRST_PAGE_LEVELS 3
 #define M_SECOND_PAGE_LEVELS 6
 #define M_QUEUE_COUNT 5
@@ -1167,6 +1170,14 @@ static bool M_UpdateActive(void)
     return false;
 }
 
+static void M_DismissForScene(void)
+{
+    for (int32_t i = 0; i < MENU_SCRIPT_COUNT; i++) {
+        Menu_Interrupt(i, M_DISMISS_FOR_SCENE);
+    }
+    Menu_InterruptVersion(M_DISMISS_FOR_SCENE);
+}
+
 // Runs the screen after the pick: the stage starts to load in its second
 // calc, and the select gives way to it once it has faded.
 static void M_UpdateLaunch(void)
@@ -1177,6 +1188,7 @@ static void M_UpdateLaunch(void)
         Result_Log(Gameplay_Load(), LOG_LEVEL_ERROR);
         Hook_Call(SELECT_EVENT_START_STAGE, &m_Select.pick);
     } else if (g_Menu->timer.current == M_LAUNCH_CALCS) {
+        M_DismissForScene();
         Scene_Notify(SCENE_EVENT_START_SCENE);
     }
 }
