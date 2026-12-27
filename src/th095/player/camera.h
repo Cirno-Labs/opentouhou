@@ -1,5 +1,7 @@
 #pragma once
 
+#include "th095/photo/score.h"
+
 #include "core/base/result.h"
 #include "core/math/vec.h"
 
@@ -39,6 +41,7 @@ typedef struct {
     // it.
     int32_t photo_limit;
     PLAYER_CAMERA_SHUTTER shutter;
+    PHOTO_SCORE photo; // the last photo's score; zero for a blank one
 } PLAYER_CAMERA;
 
 extern const PLAYER_CAMERA *const g_PlayerCamera;

@@ -8,6 +8,7 @@
 #include "th095/game_time.h"
 #include "th095/player.h"
 #include "th095/render.h"
+#include "th095/session.h"
 
 #include "core/base/memory.h"
 #include "core/gfx.h"
@@ -36,6 +37,8 @@ static void M_Setup(const char *const case_name)
     Render_Reset();
     CHECK(Result_Log(PlayerCamera_Load(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Player_Load(), LOG_LEVEL_ERROR));
+    Session_Reset();
+    Session_StartScene();
     CHECK(Result_Log(PlayerCamera_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
 }
@@ -249,6 +252,11 @@ TEST(letting_go_of_photo_takes_it_and_holds_play_until_the_shutter_ends)
     CHECK_EQ_INT(g_PlayerCamera->photos_taken, 1);
     CHECK(g_PlayerCamera->charge == 0.0f);
     CHECK(GameTime_GetSpeed() == 1.0f);
+    // Aya alone in the frame: a score, but no scoring photo.
+    const uint32_t self = PHOTO_SCORE_SELF | PHOTO_SCORE_NO_BULLETS;
+    CHECK_EQ_INT(g_PlayerCamera->photo.flags, self);
+    CHECK_EQ_INT(g_PlayerCamera->photo.score, 120);
+    CHECK_EQ_INT(g_PlayerCamera->photos, 0);
     CHECK_EQ_INT(g_PlayerCamera->shutter, PLAYER_CAMERA_SHUTTER_OPEN);
     CHECK(Anm_IsPhotoCapturing());
     const int32_t aya_frames = g_Player->state_timer.current;
@@ -268,6 +276,7 @@ TEST(letting_go_of_photo_takes_it_and_holds_play_until_the_shutter_ends)
     M_Run(1, &m_Still);
     CHECK_EQ_INT(g_PlayerCamera->shutter, PLAYER_CAMERA_SHUTTER_CLOSED);
     CHECK_EQ_INT(g_Player->state_timer.current, aya_frames + 1);
+    CHECK_EQ_INT(g_Session->score, 0);
     M_Teardown();
 }
 

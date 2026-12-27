@@ -6,9 +6,11 @@
 #include "th095/frame_timer.h"
 #include "th095/game_time.h"
 #include "th095/laser_pool.h"
+#include "th095/photo/score.h"
 #include "th095/player/character.h"
 #include "th095/render.h"
 #include "th095/screen_effect.h"
+#include "th095/session.h"
 #include "th095/sound.h"
 
 #include "core/base/color.h"
@@ -234,13 +236,6 @@ static void M_OpenShutter(const int32_t width)
     Anm_SetPhotoCapturing(true);
 }
 
-// Scores the photo in the viewfinder. Returns whether it scored; nothing
-// in the frame scores yet.
-static bool M_ScorePhoto(void)
-{
-    return false;
-}
-
 RESULT PlayerCamera_Load(void)
 {
     return Anm_LoadCached(PLAYER_CAMERA_ANM_SLOT, "photo.anm");
@@ -318,7 +313,9 @@ static void M_TakePhoto(void)
     BulletPool_SetClearRect(m_Camera.finder_pos, m_Private.finder_size);
     Sound_PlayEffect(M_CAPTURE_SOUND);
     LaserPool_SetClearRect(m_Camera.finder_pos, m_Private.finder_size);
-    m_Private.scored = M_ScorePhoto();
+    m_Camera.photo = PhotoScore_Take(
+        m_Camera.finder_pos, m_Private.finder_size, g_Player->pos);
+    m_Private.scored = (m_Camera.photo.flags & PHOTO_SCORE_TARGET) != 0;
     M_OpenShutter((int32_t)m_Private.finder_size.x);
     if (m_Private.scored) {
         m_Camera.photos++;
@@ -346,6 +343,7 @@ static void M_CancelPhoto(void)
 {
     M_RemoveCorners();
     M_OpenShutter(0);
+    memset(&m_Camera.photo, 0, sizeof(m_Camera.photo));
     m_Camera.charge = M_START_CHARGE;
     GameTime_Resume();
     FrameTimer_Set(&m_Private.state_timer, 0);
@@ -756,9 +754,10 @@ void PlayerCamera_Update(void)
     FrameTimer_Tick(&m_Private.age, speed);
 }
 
-// Runs the shutter: it shows the photo from its first frame, flashes on
-// the second and cuts the lasers and clears the bullets in the photo's
-// frame unless the photo is blank, and lets play go after the last.
+// Runs the shutter: it shows the photo from its first frame; on the second
+// unless the photo is blank, it flashes, adds a scoring photo's score and
+// cuts the lasers and clears the bullets in the photo's frame; it lets
+// play go after the last.
 static CHAIN_STATUS M_UpdateShutter(void *const arg)
 {
     if (m_Camera.shutter != PLAYER_CAMERA_SHUTTER_CLOSED) {
@@ -769,6 +768,9 @@ static CHAIN_STATUS M_UpdateShutter(void *const arg)
             if (!m_Private.shutter_blank) {
                 ScreenEffect_Flash(
                     M_FLASH_PRIORITY, M_FLASH_FRAMES, 1, M_FLASH_COLOR);
+                if (m_Private.scored) {
+                    Session_AddScore(m_Camera.photo.score);
+                }
                 LaserPool_ClearRect();
                 BulletPool_ClearRect();
             }
