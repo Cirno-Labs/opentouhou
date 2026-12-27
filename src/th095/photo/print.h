@@ -35,8 +35,8 @@ typedef struct {
 extern const PHOTO_PRINT *const g_PhotoPrint;
 
 // Adds the update element (calc priority 8) and the draw element (draw
-// priority 26), which draws the breakdown. The flash draws at draw
-// priority 29.
+// priority 26), which draws the breakdown and the score popups. The flash
+// draws at draw priority 29.
 RESULT PhotoPrint_Register(void);
 
 // Removes the elements and the prints, lets play go and clears the print.
