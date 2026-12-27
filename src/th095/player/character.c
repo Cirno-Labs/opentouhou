@@ -416,3 +416,8 @@ void Player_FinishPhotos(void)
     m_Player.state = PLAYER_PHOTOS_DONE;
     FrameTimer_Reset(&m_Player.state_timer);
 }
+
+void Player_Fail(void)
+{
+    m_Player.failed = true;
+}
