@@ -51,7 +51,7 @@ void PlayerCamera_Update(void);
 // for each scoring photo once the last photo scored, 0.004 otherwise.
 void PlayerCamera_CollectItem(void);
 
-// Sets the scoring photos that end the scene.
+// Sets the scoring photos that end the scene, and the album's size.
 void PlayerCamera_SetPhotoLimit(int32_t limit);
 
 // Sets the position of the first photo target, which the tracking

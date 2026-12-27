@@ -10,11 +10,14 @@
 // Runs the photo after the camera takes it: the shutter that holds play
 // while the photo shows, its flash and the score that a scoring photo
 // adds; the print of the photo's frame, which flies to its place in the
-// album beside the play area; and the breakdown of its score beside it.
+// album beside the play area; the breakdown of its score beside it; and
+// the album's stars, one per photo of the scene's limit.
 
 // Holds photo.anm, which the camera loads; its first textures take the
 // prints.
 #define PHOTO_PRINT_ANM_SLOT 9
+// Holds front.anm, which the HUD loads; it has the album's stars.
+#define PHOTO_PRINT_FRONT_SLOT 5
 
 // The numbered photos take slots 0 to 9, five down each side of the play
 // area; a photo that does not score takes slot 10, outside the album.
@@ -39,8 +42,12 @@ extern const PHOTO_PRINT *const g_PhotoPrint;
 // draws at draw priority 29.
 RESULT PhotoPrint_Register(void);
 
-// Removes the elements and the prints, lets play go and clears the print.
+// Removes the elements, the prints and the stars, lets play go and clears
+// the print.
 void PhotoPrint_Remove(void);
+
+// Sets the photos of the scene's limit, which the album shows a star for.
+void PhotoPrint_SetAlbumSize(int32_t photos);
 
 // Opens the shutter on the photo framed width by height pixels at center
 // in the play area, with photo's score, in slot, unless it is open

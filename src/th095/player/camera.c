@@ -819,6 +819,7 @@ void PlayerCamera_CollectItem(void)
 void PlayerCamera_SetPhotoLimit(const int32_t limit)
 {
     m_Camera.photo_limit = limit;
+    PhotoPrint_SetAlbumSize(limit);
 }
 
 void PlayerCamera_SetTarget(const VEC3 *const pos)
