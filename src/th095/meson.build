@@ -1,0 +1,43 @@
+th095_lib = static_library(
+  'th095_lib',
+  'buttons.c',
+  'game.c',
+  'game_time.c',
+  'settings.c',
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+  link_with: [
+    stg_chain_lib,
+  ],
+)
+
+# Rewritten on every build; the compile reruns only when the version
+# changed.
+th095_version = custom_target(
+  'th095_version',
+  output: 'version.h',
+  command: [python3, files('../../tools/meson/version_header'), 'th095', '@OUTPUT@'],
+  build_always_stale: true,
+)
+
+th095_main_lib = static_library(
+  'th095_main',
+  'main.c',
+  th095_version,
+  implicit_include_directories: false,
+  dependencies: [core_dep],
+  link_with: [
+    stg_random_lib,
+  ],
+)
+
+games += {
+  'th095': {
+    'sources': [files('entry.c')],
+    'fonts': [
+      'fonts/ipag.ttf',
+      'fonts/ipagp.ttf',
+    ],
+    'link_with': [th095_main_lib, th095_lib],
+  },
+}

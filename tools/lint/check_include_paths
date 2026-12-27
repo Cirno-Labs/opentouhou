@@ -39,6 +39,7 @@ GENERATED = {
     "th08/version.h",
     "th09/strings.h",
     "th09/version.h",
+    "th095/version.h",
     "th10/strings.h",
     "th10/version.h",
 }
