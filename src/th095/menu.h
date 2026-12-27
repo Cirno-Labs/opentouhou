@@ -90,6 +90,9 @@ void Menu_SetScreen(MENU_SCREEN screen);
 // Goes to phase of the screen, with the timer at 0.
 void Menu_SetPhase(int32_t phase);
 
+// Sets the timer of the phase to calc.
+void Menu_SetTimer(int32_t calc);
+
 // Goes to phase of the screen and keeps the timer.
 void Menu_ContinuePhase(int32_t phase);
 
@@ -108,6 +111,9 @@ void Menu_SpawnAt(int32_t script, VEC3 pos);
 
 // Starts title_v.anm's version sprite.
 void Menu_SpawnVersion(void);
+
+// Removes the sprite of script at once.
+void Menu_Remove(int32_t script);
 
 // Returns the VM of script's sprite, or nullptr when it ended.
 ANM_VM *Menu_Find(int32_t script);

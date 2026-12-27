@@ -90,6 +90,16 @@ void Menu_SpawnVersion(void)
     m_Menu.version = Anm_Spawn(MENU_V_ANM_SLOT, M_V_SCRIPT);
 }
 
+void Menu_SetTimer(const int32_t calc)
+{
+    FrameTimer_Set(&m_Menu.timer, calc);
+}
+
+void Menu_Remove(const int32_t script)
+{
+    Anm_Remove(&m_Menu.sprites[script]);
+}
+
 ANM_VM *Menu_Find(const int32_t script)
 {
     return Anm_Find(m_Menu.sprites[script]);
