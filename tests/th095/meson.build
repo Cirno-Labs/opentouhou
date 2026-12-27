@@ -75,6 +75,11 @@ th095_tests = {
       'deps': [sdl3, test_deps],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th095/enemy/ecl/shots': {
+      'sources': th095_ecl,
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th095/enemy/ecl/vm': {
       'sources': th095_ecl_file,
       'deps': [sdl3, test_deps],

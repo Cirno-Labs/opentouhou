@@ -152,19 +152,19 @@
     X(END_DEATH,                     142,  ShotStub)               \
     X(SET_PHOTO_MARKER,              143,  SetPhotoMarker)         \
     X(PHOTO_PULSE,                   144,  PhotoPulse)             \
-    X(LASER,                         145,  ShotStub)               \
-    X(LASER_AT_PLAYER,               146,  ShotStub)               \
-    X(ROTATING_LASER,                147,  ShotStub)               \
-    X(ROTATING_LASER_AT_PLAYER,      148,  ShotStub)               \
+    X(LASER,                         145,  LaserLine)              \
+    X(LASER_AT_PLAYER,               146,  LaserLine)              \
+    X(ROTATING_LASER,                147,  LaserBeam)              \
+    X(ROTATING_LASER_AT_PLAYER,      148,  LaserBeam)              \
     X(SET_SCORE_MULTIPLIER,          149,  ShotStub)               \
     X(SPAWN_EFFECT,                  150,  SpawnEffect)            \
     X(SPAWN_HELD_EFFECT,             151,  SpawnEffect)            \
     X(INTERRUPT_EFFECT,              152,  InterruptEffect)        \
-    X(GROWING_LASER,                 153,  ShotStub)               \
-    X(GROWING_LASER_AT_PLAYER,       154,  ShotStub)               \
-    X(MOVING_LASER,                  155,  ShotStub)               \
-    X(MOVING_LASER_AT_PLAYER,        156,  ShotStub)               \
-    X(MOVING_LASER_FAST,             157,  ShotStub)               \
+    X(GROWING_LASER,                 153,  LaserBeam)              \
+    X(GROWING_LASER_AT_PLAYER,       154,  LaserBeam)              \
+    X(MOVING_LASER,                  155,  LaserBeam)              \
+    X(MOVING_LASER_AT_PLAYER,        156,  LaserBeam)              \
+    X(MOVING_LASER_FAST,             157,  LaserBeam)              \
     X(SET_EFFECT_FROZEN,             158,  SetEffectFrozen)
 // clang-format on
 
