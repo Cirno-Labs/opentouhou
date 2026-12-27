@@ -503,6 +503,30 @@ TEST(an_interrupt_reaches_the_spell_background)
     M_Teardown();
 }
 
+// A photo transition runs the background's scripts at once: the base
+// takes the interrupt in the call.
+TEST(a_photo_transition_runs_the_spell_background_at_once)
+{
+    // clang-format off
+    const M_INSTR script[] = {
+        { 0, STAGE_OP_STOP, 0, {} },
+    };
+    // clang-format on
+    M_Setup("photo_transition", script, 1);
+    Stage_StartSpellBackground(STAGE_ANM_SLOT, (VEC3) {});
+    const ANM_VM *const base = M_FindScript(0);
+    CHECK(base != nullptr);
+    CHECK(!Anm_IsPhotoTransition());
+    Stage_SetPhotoTransition(true);
+    CHECK(Anm_IsPhotoTransition());
+    CHECK_EQ_INT(base->pending_interrupt, 0);
+    Stage_SetPhotoTransition(false);
+    CHECK(!Anm_IsPhotoTransition());
+    Stage_StopSpellBackground();
+    Stage_SetPhotoTransition(true);
+    M_Teardown();
+}
+
 // The photo color scales the object's colors; the masks draw in the four
 // bands around the photo area, for that draw only.
 TEST(the_photo_area_dims_the_play_area_around_it)

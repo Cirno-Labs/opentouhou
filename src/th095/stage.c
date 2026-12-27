@@ -41,6 +41,8 @@
 #define M_SPELL_FADE_FRAMES 60
 // A spell card's background: its base and its overlay.
 #define M_SPELL_BACKGROUND_COUNT 2
+#define M_PHOTO_TRANSITION_ON 2
+#define M_PHOTO_TRANSITION_OFF 3
 #define M_PHOTO_DRAW_PRIORITY 6
 // The dark plate and the two grains that dim the play area around the
 // photo area.
@@ -314,6 +316,7 @@ static void M_Release(void)
     m_AnmLoaded = false;
     memset(&m_Stage, 0, sizeof(m_Stage));
     memset(&m_Private, 0, sizeof(m_Private));
+    Anm_SetPhotoTransition(false);
     g_Stage = nullptr;
 }
 
@@ -660,7 +663,7 @@ static void M_Publish(void)
 
 static CHAIN_STATUS M_Update(void *const arg)
 {
-    if (Anm_IsPhotoHeld()) {
+    if (Anm_IsPhotoHeld() || Anm_IsPhotoTransition()) {
         return CHAIN_CONTINUE;
     }
     STAGE_CAMERA *const camera = &m_Stage.camera;
@@ -864,6 +867,21 @@ void Stage_InterruptSpellBackground(const int16_t interrupt)
 {
     for (int32_t i = 0; i < M_SPELL_BACKGROUND_COUNT; i++) {
         Anm_Interrupt(m_Private.spell_backgrounds[i], interrupt);
+    }
+}
+
+void Stage_SetPhotoTransition(const bool active)
+{
+    Anm_SetPhotoTransition(active);
+    const int16_t interrupt =
+        active ? M_PHOTO_TRANSITION_ON : M_PHOTO_TRANSITION_OFF;
+    for (int32_t i = 0; i < M_SPELL_BACKGROUND_COUNT; i++) {
+        ANM_VM *const vm = Anm_Find(m_Private.spell_backgrounds[i]);
+        if (vm == nullptr) {
+            continue;
+        }
+        vm->pending_interrupt = interrupt;
+        Anm_Step(vm);
     }
 }
 
