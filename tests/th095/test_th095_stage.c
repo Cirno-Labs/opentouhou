@@ -97,8 +97,16 @@ static void M_BuildStd(
     }
 }
 
+static uint32_t M_FloatBits(const float value)
+{
+    uint32_t bits;
+    memcpy(&bits, &value, sizeof(bits));
+    return bits;
+}
+
 // Writes stage.anm: script 0 shows sprite 0 and holds, script 1 ends at
-// once.
+// once, as do the scripts up to 0x24; the photo area's masks, 0x25 to
+// 0x27, show sprite 0 over the whole play area and hold.
 static void M_WriteAnm(void)
 {
     ANM_BUILDER builder;
@@ -110,8 +118,20 @@ static void M_WriteAnm(void)
     AnmBuilder_Instr(anm, shown, 3, 0, 0, args, 1);
     AnmBuilder_Instr(anm, shown, 63, 0, 0, args, 0);
     AnmBuilder_End(anm, shown);
-    const int32_t ended = AnmBuilder_BeginScript(anm, 1);
-    AnmBuilder_End(anm, ended);
+    for (int32_t id = 1; id < 0x25; id++) {
+        const int32_t ended = AnmBuilder_BeginScript(anm, id);
+        AnmBuilder_End(anm, ended);
+    }
+    const uint32_t pos[3] = { M_FloatBits(320.0f), M_FloatBits(240.0f), 0 };
+    const uint32_t scale[2] = { M_FloatBits(20.0f), M_FloatBits(20.0f) };
+    for (int32_t id = 0x25; id <= 0x27; id++) {
+        const int32_t mask = AnmBuilder_BeginScript(anm, id);
+        AnmBuilder_Instr(anm, mask, 3, 0, 0, args, 1);
+        AnmBuilder_Instr(anm, mask, 48, 0, 0, pos, 3);
+        AnmBuilder_Instr(anm, mask, 50, 0, 0, scale, 2);
+        AnmBuilder_Instr(anm, mask, 63, 0, 0, args, 0);
+        AnmBuilder_End(anm, mask);
+    }
     AnmBuilder_WriteFile(&builder, m_Directory, "stage.anm");
 }
 
@@ -192,7 +212,8 @@ TEST(registering_starts_the_quads_and_adds_the_elements)
     CHECK(g_Stage->data.sprites[0].sprite_data != nullptr);
     CHECK_EQ_INT(ChainProbe_GetCalc()->next->priority, 10);
     CHECK_EQ_INT(ChainProbe_GetDraw()->next->priority, 4);
-    CHECK(ChainProbe_GetDraw()->next->next == nullptr);
+    CHECK_EQ_INT(ChainProbe_GetDraw()->next->next->priority, 6);
+    CHECK(ChainProbe_GetDraw()->next->next->next == nullptr);
     M_Teardown();
 }
 
@@ -459,6 +480,37 @@ TEST(a_spell_background_hides_the_objects_after_60_draws)
     Stage_StopSpellBackground();
     CHECK(M_FindScript(0) == nullptr);
     CHECK_EQ_INT(M_DrawQuads(), 1);
+    M_Teardown();
+}
+
+// The photo color scales the object's colors; the masks draw in the four
+// bands around the photo area, for that draw only.
+TEST(the_photo_area_dims_the_play_area_around_it)
+{
+    // clang-format off
+    const M_INSTR script[] = {
+        { 0, STAGE_OP_FOG, 3, { { .u = COLOR_ARGB(0xff, 0x40, 0x50, 0x60) }, { .f = 100.0f }, { .f = 900.0f } } },
+        { 0, STAGE_OP_STOP, 0, {} },
+    };
+    // clang-format on
+    M_Setup("photo", script, 2);
+    ANM_VM *const vm = (ANM_VM *)&g_Stage->data.sprites[0];
+    vm->draw_mode = ANM_DRAW_MODE_WORLD;
+    M_Run(1);
+    const VEC3 pos = { 0.0f, 224.0f, 0.0f };
+    const VEC3 size = { 96.0f, 72.0f, 0.0f };
+    Stage_SetPhotoArea(STAGE_ANM_SLOT, pos, size);
+    Stage_SetPhotoColor(COLOR_ARGB(0x60, 0x40, 0x40, 0x40));
+    CHECK_EQ_INT(M_DrawQuads(), 1 + 3 * 4);
+    CHECK_EQ_INT(GfxRecorder_Quad(0)->vertices[0].color.alpha, 0xbf);
+    const GFX_RECORDED_QUAD *const left = GfxRecorder_Quad(1 + 3 * 2);
+    // The photo area spans x 272 to 368 and y 204 to 276 on the screen.
+    CHECK(left->view.scissor_x == 128.0f && left->view.scissor_y == 204.0f);
+    CHECK(left->view.scissor_width == 144.0f);
+    CHECK(left->view.scissor_height == 72.0f);
+    M_Run(1);
+    CHECK_EQ_INT(M_DrawQuads(), 1);
+    CHECK_EQ_INT(GfxRecorder_Quad(0)->vertices[0].color.alpha, 0xff);
     M_Teardown();
 }
 
