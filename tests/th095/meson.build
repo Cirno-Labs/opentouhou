@@ -91,6 +91,7 @@ th095_tests = {
       'deps': [sdl3, test_deps],
       'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     },
+    'th095/saves': {'env': ['TEST_DIR']},
     'th095/settings': {},
     'th095/sound': {
       'sources': th095_data + ['../audio_backend_fake.c'],

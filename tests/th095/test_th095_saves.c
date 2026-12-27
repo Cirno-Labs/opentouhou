@@ -1,0 +1,289 @@
+#include "tests/test.h"
+#include "tests/test_dir.h"
+#include "th095/saves.h"
+
+#include "core/base/log.h"
+#include "core/base/memory.h"
+#include "core/host/null.h"
+#include "core/io/file.h"
+#include "core/io/reader.h"
+#include "core/io/writer.h"
+#include "stg/crypt.h"
+#include "stg/lzss.h"
+
+#include <string.h>
+
+#define M_HEADER_SIZE 0x18
+#define M_RECORD_SIZE 0x60
+#define M_SETTINGS_SIZE 0x458
+
+static const CRYPT_KEY m_Key = { 0xac, 0x35, 0x10, 0 };
+
+static SCORE_FILE m_File;
+static SCORE_FILE m_Read;
+
+static uint8_t *M_Write(const SCORE_FILE *const file, size_t *const size)
+{
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    Saves_WriteScoreFile(&writer, file);
+    uint8_t *const data = Writer_TakeBuffer(&writer, size);
+    CHECK(Result_Ignore(Writer_Close(&writer)));
+    return data;
+}
+
+static RESULT M_Read(const uint8_t *const data, const size_t size)
+{
+    Saves_ResetScoreFile(&m_Read);
+    READER reader;
+    Reader_OpenBuffer(&reader, data, size, nullptr);
+    const RESULT result = Saves_ReadScoreFile(&reader, &m_Read);
+    Reader_Close(&reader);
+    return result;
+}
+
+static uint32_t M_U32(const uint8_t *const data)
+{
+    uint32_t value = 0;
+    memcpy(&value, data, sizeof(value));
+    return value;
+}
+
+// Returns the records of the score file in data, decrypted and unpacked,
+// from Mem_Alloc, and sets *size to their size.
+static uint8_t *M_Unpack(const uint8_t *const data, size_t *const size)
+{
+    const uint32_t packed_size = M_U32(data + 0x10);
+    *size = M_U32(data + 0x14);
+    uint8_t *const packed = Mem_Alloc(packed_size);
+    CRYPT_KEY key = m_Key;
+    key.limit = (int32_t)packed_size;
+    Crypt_Decrypt(data + M_HEADER_SIZE, packed_size, &key, packed);
+    uint8_t *const records = Mem_AllocZ(*size);
+    READER reader;
+    Reader_OpenBuffer(&reader, packed, packed_size, nullptr);
+    size_t decoded = 0;
+    CHECK(
+        Result_Ignore(Lzss_Decode(&reader, records, *size, &decoded, nullptr)));
+    Reader_Close(&reader);
+    Mem_Free(packed);
+    return records;
+}
+
+// Packs and encrypts size bytes of records into a score file under a new
+// file's header, from Mem_Alloc, and sets *file_size to its size.
+static uint8_t *M_Pack(
+    const uint8_t *const records, const size_t size, size_t *const file_size)
+{
+    WRITER packer;
+    Writer_OpenBuffer(&packer, &g_HeapAllocator, nullptr);
+    Lzss_Encode(records, size, &packer);
+    size_t packed_size = 0;
+    uint8_t *const packed = Writer_TakeBuffer(&packer, &packed_size);
+    CHECK(Result_Ignore(Writer_Close(&packer)));
+    *file_size = M_HEADER_SIZE + packed_size;
+    uint8_t *const data = Mem_AllocZ(*file_size);
+    const uint32_t header[] = {
+        0x35394854, (uint32_t)*file_size,  2,
+        0x102,      (uint32_t)packed_size, (uint32_t)size,
+    };
+    memcpy(data, header, sizeof(header));
+    CRYPT_KEY key = m_Key;
+    key.limit = (int32_t)packed_size;
+    Crypt_Encrypt(packed, packed_size, &key, data + M_HEADER_SIZE);
+    Allocator_Free(&g_HeapAllocator, packed, packed_size);
+    return data;
+}
+
+// Writes m_File with the first record saved, unpacks it, lets edit change
+// the records, and reads the result into m_Read. Returns whether it read.
+static bool M_ReadEdited(void (*const edit)(uint8_t *records))
+{
+    size_t size = 0;
+    uint8_t *const data = M_Write(&m_File, &size);
+    size_t records_size = 0;
+    uint8_t *const records = M_Unpack(data, &records_size);
+    edit(records);
+    size_t edited_size = 0;
+    uint8_t *const edited = M_Pack(records, records_size, &edited_size);
+    const bool read = Result_Ignore(M_Read(edited, edited_size));
+    Mem_Free(edited);
+    Mem_Free(records);
+    Allocator_Free(&g_HeapAllocator, data, size);
+    return read;
+}
+
+static void M_SetUpOneRecord(void)
+{
+    Saves_ResetScoreFile(&m_File);
+    m_File.records[3].saved = true;
+    m_File.records[3].high_score = 1234;
+}
+
+TEST(a_new_file_holds_no_record_and_a_blank_replay_name)
+{
+    Saves_ResetScoreFile(&m_File);
+    CHECK_EQ_STR((const char *)m_File.settings.replay_name, "        ");
+    CHECK_EQ_INT(m_File.flags, 0x102);
+    for (int32_t i = 0; i < SCORE_SCENE_SLOT_COUNT; i++) {
+        CHECK(!m_File.records[i].saved);
+    }
+}
+
+TEST(levels_count_their_scenes)
+{
+    CHECK_EQ_INT(Saves_CountScenes(0), 6);
+    CHECK_EQ_INT(Saves_CountScenes(3), 9);
+    CHECK_EQ_INT(Saves_CountScenes(SCORE_LEVEL_EXTRA), 8);
+}
+
+TEST(every_saved_record_round_trips_through_the_file)
+{
+    Saves_ResetScoreFile(&m_File);
+    m_File.flags = 0x123;
+    SCORE_RECORD *const first = &m_File.records[0];
+    first->saved = true;
+    first->high_score = 4567;
+    first->best_shot.score = 890;
+    first->best_shot.boss_rate = 1.5f;
+    first->best_shot.flags = 0x80001;
+    first->best_shot_time = 0x45000000;
+    first->best_shot_checksum = -7;
+    first->attempts = 12;
+    first->high_score_slowdown = 2.5f;
+    first->flags = SCORE_RECORD_CAPTURED | 0x100;
+    first->reserved_54[11] = 9;
+    SCORE_RECORD *const last = &m_File.records[SCORE_SCENE_SLOT_COUNT - 1];
+    last->saved = true;
+    last->best_shot_slowdown = 0.25f;
+    m_File.settings.last_level = 11;
+    m_File.settings.last_scene = 8;
+    m_File.settings.label_cursors[7] = 3;
+    m_File.settings.random[511] = 0xbeef;
+
+    size_t size = 0;
+    uint8_t *const data = M_Write(&m_File, &size);
+    CHECK_EQ_INT(data[0], 'T');
+    CHECK_EQ_INT(M_U32(data + 4), size);
+    CHECK_EQ_INT(M_U32(data + 0x14), 2 * M_RECORD_SIZE + M_SETTINGS_SIZE);
+    CHECK(Result_Ignore(M_Read(data, size)));
+    CHECK(memcmp(&m_Read, &m_File, sizeof(m_File)) == 0);
+    Allocator_Free(&g_HeapAllocator, data, size);
+}
+
+static void M_BreakChecksum(uint8_t *const records)
+{
+    records[0x10]++;
+}
+
+TEST(a_record_with_a_bad_checksum_is_skipped)
+{
+    M_SetUpOneRecord();
+    CHECK(M_ReadEdited(M_BreakChecksum));
+    CHECK(!m_Read.records[3].saved);
+    CHECK_EQ_INT(m_Read.records[3].high_score, 0);
+}
+
+// Moves the record to scene 120 and fixes its checksum.
+static void M_MoveOutOfRange(uint8_t *const records)
+{
+    uint32_t checksum = M_U32(records + 8);
+    checksum += SCORE_SCENE_SLOT_COUNT - 3;
+    const int32_t scene = SCORE_SCENE_SLOT_COUNT;
+    memcpy(records + 8, &checksum, sizeof(checksum));
+    memcpy(records + 0xc, &scene, sizeof(scene));
+}
+
+TEST(a_record_out_of_range_is_skipped)
+{
+    M_SetUpOneRecord();
+    CHECK(M_ReadEdited(M_MoveOutOfRange));
+    for (int32_t i = 0; i < SCORE_SCENE_SLOT_COUNT; i++) {
+        CHECK(!m_Read.records[i].saved);
+    }
+}
+
+static void M_BreakTag(uint8_t *const records)
+{
+    records[M_RECORD_SIZE] = 'X';
+}
+
+TEST(an_unknown_record_fails_and_keeps_the_records_before_it)
+{
+    M_SetUpOneRecord();
+    m_File.flags = 0x123;
+    CHECK(!M_ReadEdited(M_BreakTag));
+    CHECK(m_Read.records[3].saved);
+    CHECK_EQ_INT(m_Read.flags, 0x102);
+}
+
+static void M_BreakSize(uint8_t *const records)
+{
+    const uint32_t size = 0x1000;
+    memcpy(records + M_RECORD_SIZE + 4, &size, sizeof(size));
+}
+
+TEST(a_record_reaching_past_the_data_fails)
+{
+    M_SetUpOneRecord();
+    CHECK(!M_ReadEdited(M_BreakSize));
+}
+
+TEST(a_file_without_the_magic_keeps_the_defaults)
+{
+    M_SetUpOneRecord();
+    m_File.flags = 0x123;
+    size_t size = 0;
+    uint8_t *const data = M_Write(&m_File, &size);
+    data[0] = 'X';
+    CHECK(!Result_Ignore(M_Read(data, size)));
+    CHECK_EQ_INT(m_Read.flags, 0x102);
+    CHECK(!m_Read.records[3].saved);
+    Allocator_Free(&g_HeapAllocator, data, size);
+}
+
+TEST(a_file_cut_short_fails)
+{
+    M_SetUpOneRecord();
+    size_t size = 0;
+    uint8_t *const data = M_Write(&m_File, &size);
+    CHECK(!Result_Ignore(M_Read(data, size / 2)));
+    CHECK(!Result_Ignore(M_Read(data, 10)));
+    Allocator_Free(&g_HeapAllocator, data, size);
+}
+
+static void M_SetUp(const char *const user_dir)
+{
+    CHECK(Result_Ignore(NullHost_OpenFiles(nullptr, user_dir)));
+    Saves_Load();
+}
+
+static void M_TearDown(void)
+{
+    Saves_Free();
+    NullHost_CloseFiles();
+}
+
+TEST(put_records_are_written_after_the_tick_and_read_back)
+{
+    char *const directory = TestDir_Prepare("score_file");
+    char *const path = TestDir_Join(directory, "scoreth095.dat");
+    M_SetUp(directory);
+    SCORE_FILE *const file = &m_File;
+    Saves_LoadScoreRecords(file->records, &file->settings);
+    file->records[42].saved = true;
+    file->records[42].attempts = 5;
+    Saves_PutScoreRecords(file->records, &file->settings);
+    CHECK(!File_Exists(path));
+    CHECK(Result_Log(Saves_Write(), LOG_LEVEL_ERROR));
+    CHECK(File_Exists(path));
+    M_TearDown();
+    M_SetUp(directory);
+    Saves_LoadScoreRecords(m_Read.records, &m_Read.settings);
+    CHECK_EQ_INT(m_Read.records[42].attempts, 5);
+    CHECK(
+        memcmp(&m_Read.settings, &file->settings, sizeof(file->settings)) == 0);
+    M_TearDown();
+    Mem_Free(path);
+    Mem_Free(directory);
+}
