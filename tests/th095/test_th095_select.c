@@ -8,6 +8,7 @@
 #include "th095/scenes/select.h"
 
 #include "core/base/hook.h"
+#include "stg/chain.h"
 
 #include <string.h>
 
@@ -32,6 +33,13 @@
 // Bounds the calcs that the loader takes for a portrait, a card and a best
 // shot, with the best shot's reveal.
 #define M_LOAD_CALCS 8
+// The calcs from the pick until the select gives way to the scene, and the
+// interrupt that dismisses the menu's sprites then.
+#define M_LAUNCH_CALCS 40
+#define M_DISMISS_INTERRUPT 1
+// Runs between the select's calc and the ANM update's, which takes the
+// sprites' interrupts.
+#define M_PROBE_PRIORITY 5
 
 static const BUTTONS_SAMPLE m_Aim = { .aim = true };
 static const BUTTONS_SAMPLE m_Left = { .left = true };
@@ -176,6 +184,56 @@ TEST(a_pick_starts_the_stage_in_the_next_calc)
     MenuSetup_Tick(g_MenuNoInput);
     CHECK_EQ_INT(m_Starts, 1);
     Hook_Clear();
+    MenuSetup_Stop();
+}
+
+static int32_t m_DismissCalcs;
+
+// Counts in *holding those of the menu's sprites, the version sprite with
+// them, that hold the dismiss interrupt, and returns how many there are.
+static int32_t M_CountSprites(int32_t *const holding)
+{
+    const ANM_VM *vms[MENU_SCRIPT_COUNT + 1];
+    for (int32_t i = 0; i < MENU_SCRIPT_COUNT; i++) {
+        vms[i] = Menu_Find(i);
+    }
+    vms[MENU_SCRIPT_COUNT] = Anm_Find(g_Menu->version);
+    int32_t count = 0;
+    *holding = 0;
+    for (int32_t i = 0; i <= MENU_SCRIPT_COUNT; i++) {
+        if (vms[i] != nullptr) {
+            count++;
+            *holding += vms[i]->pending_interrupt == M_DISMISS_INTERRUPT;
+        }
+    }
+    return count;
+}
+
+// Counts the calcs after which every sprite of the menu holds the dismiss
+// interrupt.
+static CHAIN_STATUS M_CountDismissed(void *const arg)
+{
+    int32_t holding;
+    const int32_t count = M_CountSprites(&holding);
+    m_DismissCalcs += count > 1 && holding == count;
+    return CHAIN_CONTINUE;
+}
+
+TEST(the_launch_dismisses_the_menu_as_the_scene_starts)
+{
+    m_DismissCalcs = 0;
+    M_OpenSelect("dismiss");
+    CHAIN_ELEM probe;
+    Chain_InitElem(&probe, M_CountDismissed, nullptr);
+    CHECK(Result_Log(Chain_AddCalc(&probe, M_PROBE_PRIORITY), LOG_LEVEL_ERROR));
+    MenuSetup_Tick(m_Photo);
+    for (int32_t i = 1; i < M_LAUNCH_CALCS; i++) {
+        MenuSetup_Tick(g_MenuNoInput);
+    }
+    CHECK_EQ_INT(m_DismissCalcs, 0);
+    MenuSetup_Tick(g_MenuNoInput);
+    CHECK_EQ_INT(m_DismissCalcs, 1);
+    Chain_Remove(&probe);
     MenuSetup_Stop();
 }
 
