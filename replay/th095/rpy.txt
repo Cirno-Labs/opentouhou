@@ -1,0 +1,9 @@
+# Opens Replay from the title, picks the replay of the first slot once
+# the browser takes input and lets its scene play to its end.
+frames 2000
+input 60 down
+input 62 none
+input 75 photo
+input 77 none
+input 150 photo
+input 152 none
