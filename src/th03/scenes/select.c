@@ -9,6 +9,7 @@
 #include "th03/display/video.h"
 #include "th03/input.h"
 #include "th03/session.h"
+#include "th03/settings.h"
 #include "th03/wait.h"
 
 #include "core/base/assert.h"
@@ -107,7 +108,7 @@ static void M_Cursor(const uint8_t player)
     for (uint8_t row = 0; row < 2; row++) {
         Draw_Text(
             &m_Select.gaiji[0x12 + player * 4 + row * 2], 2, left,
-            top + row * 16, color);
+            top + row * 16, color, g_Settings->fix_bold_text);
     }
 }
 

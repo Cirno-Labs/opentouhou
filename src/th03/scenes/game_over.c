@@ -8,6 +8,7 @@
 #include "th03/display/video.h"
 #include "th03/input.h"
 #include "th03/session.h"
+#include "th03/settings.h"
 #include "th03/wait.h"
 
 #include "core/base/assert.h"
@@ -80,7 +81,8 @@ static void M_Credits(void)
 {
     ASSERT(g_Session->credits < 4);
     Draw_Text(
-        &m_GameOver.assets->digits[g_Session->credits], 1, 576, 371, 15 | 0x20);
+        &m_GameOver.assets->digits[g_Session->credits], 1, 576, 371, 15 | 0x20,
+        g_Settings->fix_bold_text);
 }
 
 static void M_Over(void)

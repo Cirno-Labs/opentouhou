@@ -288,7 +288,8 @@ static void M_Command(
             Video_AccessPage(page);
             Draw_Text(
                 &op->data.glyph, 1, m_Cutscene.x, m_Cutscene.y,
-                m_Cutscene.color | (m_Cutscene.weight << 4));
+                m_Cutscene.color | (m_Cutscene.weight << 4),
+                g_Settings->fix_bold_text);
         }
         if (!M_Advance(op)) {
             M_GlyphDelay(keys);
@@ -379,7 +380,7 @@ static void M_Command(
             Video_AccessPage(page);
             Draw_Text(
                 op->data.gaiji[page], 1, m_Cutscene.x, m_Cutscene.y,
-                m_Cutscene.color & 15);
+                m_Cutscene.color & 15, g_Settings->fix_bold_text);
         }
         M_Advance(op);
         break;

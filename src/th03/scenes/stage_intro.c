@@ -11,6 +11,7 @@
 #include "th03/gameplay.h"
 #include "th03/input.h"
 #include "th03/scenes/select.h"
+#include "th03/settings.h"
 #include "th03/wait.h"
 
 #include "core/base/assert.h"
@@ -73,7 +74,9 @@ static uint8_t M_Background(const SESSION *const session)
 static void M_Text(
     const FONTS_TEXT *const text, const int16_t left, const int16_t top)
 {
-    Draw_Text(text->glyphs, text->count, left, top, 15 | 0x20);
+    Draw_Text(
+        text->glyphs, text->count, left, top, 15 | 0x20,
+        g_Settings->fix_bold_text);
 }
 
 static void M_PrepareBattle(void)

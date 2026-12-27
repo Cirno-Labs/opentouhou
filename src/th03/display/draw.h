@@ -89,10 +89,11 @@ void Draw_Picture(
     const PI_IMAGE *picture, int16_t left, int16_t top, bool interlaced);
 
 // Draws resolved graphics text. Effects bits 0..3 select color, 4..5
-// weight and 6..8 extra spacing.
+// weight and 6..8 extra spacing. fix_bold draws the dots that a weight
+// adds left of a glyph, where the original loses them.
 void Draw_Text(
     const TEXT_GLYPH *glyphs, size_t count, int16_t left, int16_t top,
-    uint16_t effects);
+    uint16_t effects, bool fix_bold);
 
 // Draws the compiled four-row pellet at a physical Y.
 void Draw_Pellet(int16_t left, int16_t top, uint8_t cel);

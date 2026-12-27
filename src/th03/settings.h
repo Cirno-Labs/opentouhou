@@ -20,6 +20,8 @@ typedef struct {
     int32_t keys;
     int32_t difficulty;
     bool fix_debouncing;
+    // Draws bold half- and full-width text without the original's lost dots.
+    bool fix_bold_text;
 } SETTINGS;
 
 extern const SETTINGS *const g_Settings;

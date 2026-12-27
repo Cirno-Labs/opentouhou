@@ -170,6 +170,22 @@ TEST(confirmation_debouncing_defaults_on_and_persists_its_native_option)
     Ini_Free(ini);
 }
 
+TEST(bold_text_fix_defaults_on_and_persists_its_native_option)
+{
+    SETTINGS settings = {};
+    Config_SetDefaults(&g_SettingsSchema, &settings);
+    CHECK(settings.fix_bold_text);
+    settings.fix_bold_text = false;
+    INI *ini;
+    CHECK(Result_Ignore(Ini_Parse("", 0, &g_HeapAllocator, &ini)));
+    Config_Save(&g_SettingsSchema, ini, &settings);
+    CHECK_EQ_STR(Ini_Get(ini, "fixes", "bold_text"), "false");
+    SETTINGS reloaded = {};
+    Config_Load(&g_SettingsSchema, ini, &reloaded);
+    CHECK(!reloaded.fix_bold_text);
+    Ini_Free(ini);
+}
+
 TEST(original_import_preserves_native_fixes_on_success_and_failure)
 {
     for (size_t fix = 0; fix < 2; fix++) {

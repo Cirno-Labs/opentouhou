@@ -11,6 +11,7 @@
 #include "th03/scenes/select.h"
 #include "th03/scenes/stage_intro.h"
 #include "th03/session.h"
+#include "th03/settings.h"
 #include "th03/wait.h"
 
 #include "core/base/assert.h"
@@ -176,7 +177,8 @@ static M_EVENTS M_Step(const INPUT_FRAME *const input)
                     &m_Winner.assets
                          ->messages[m_Winner.character][m_Winner.message][line];
                 Draw_Text(
-                    text->glyphs, text->count, 80, 272 + line * 16, 15 | 0x20);
+                    text->glyphs, text->count, 80, 272 + line * 16, 15 | 0x20,
+                    g_Settings->fix_bold_text);
             }
             m_Winner.phase = WINNER_INPUT;
             Wait_Cancel(&m_Winner.wait);

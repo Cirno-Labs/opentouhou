@@ -11,6 +11,7 @@
 #include "th03/high_scores.h"
 #include "th03/input.h"
 #include "th03/session.h"
+#include "th03/settings.h"
 #include "th03/wait.h"
 
 #include "core/base/assert.h"
@@ -123,7 +124,8 @@ static void M_Row(const size_t place)
     const FONTS_TEXT *const name =
         &m_Scores.assets->characters[entry->character];
     Draw_Text(
-        name->glyphs, name->count, 456, top + 8, (highlight ? 15 : 4) | 0x20);
+        name->glyphs, name->count, 456, top + 8, (highlight ? 15 : 4) | 0x20,
+        g_Settings->fix_bold_text);
     M_Glyph(
         entry->stage == STAGE_CLEAR ? 48 : 32 + entry->stage, 568, top,
         highlight);

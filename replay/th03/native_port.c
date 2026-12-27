@@ -33,6 +33,7 @@ static void M_Configure(void *const context)
 {
     SETTINGS settings = *g_Settings;
     settings.fix_debouncing = false;
+    settings.fix_bold_text = false;
     Settings_Set(&settings);
 }
 
