@@ -99,7 +99,7 @@ static void M_SetBanner(const ANM_ID id, const bool shown, const uint32_t alpha)
 
 static CHAIN_STATUS M_Update(void *const arg)
 {
-    if (m_Card.state == SPELL_CARD_INACTIVE) {
+    if (m_Card.state == SPELL_CARD_INACTIVE || Anm_IsPhotoTransition()) {
         return CHAIN_CONTINUE;
     }
     if (m_Card.state == SPELL_CARD_FINISHING
