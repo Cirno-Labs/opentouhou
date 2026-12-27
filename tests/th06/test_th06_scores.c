@@ -446,7 +446,7 @@ static void M_MountGameplayPatch(void)
     };
     char *dir = nullptr;
     CHECK(Result_Log(Mods_GetDir(&folders, &dir), LOG_LEVEL_ERROR));
-    char *const patch = TestDir_Join(dir, "gameplay");
+    char *const patch = TestDir_Join(dir, "th06/gameplay");
     char *const game_dir = TestDir_Join(patch, "th06");
     CHECK(Result_Log(File_MakeDir(game_dir), LOG_LEVEL_ERROR));
     char *const patch_ini = TestDir_Join(patch, "patch.ini");

@@ -161,8 +161,10 @@ TEST(install_brings_the_patch_and_what_it_needs)
         "done en\n"
         "started lib (Patch lib)\n"
         "done lib\n");
-    CHECK(Server_Exists(test.patches, "tool/th06/tool.txt"));
-    CHECK(Server_Exists(test.patches, "tool/patch.ini"));
+    char *const text =
+        Server_ReadZip(test.patches, "th06/tool.zip", "th06/tool.txt");
+    CHECK_EQ_STR(text, "tool");
+    Mem_Free(text);
     CHECK_EQ_INT(PatchManager_GetCount(test.manager), 3);
     CHECK_EQ_STR(PatchManager_Get(test.manager, 2)->name, "tool");
     CHECK_EQ_STR(PatchManager_Get(test.manager, 2)->title, "Patch tool");
@@ -176,13 +178,14 @@ TEST(install_of_an_unknown_patch_fails)
     const PATCH_EVENTS events = M_Events(&test);
     M_CheckFailure(
         PatchManager_Install(test.manager, "gone", &events),
-        "could not install gone: the patch server has no patch gone");
+        "could not install gone: the patch server has no patch gone for "
+        "oth06");
     M_CheckFailure(
         PatchManager_Install(test.manager, "own", &events),
         "could not install own: own needs gone: the patch server has no "
         "patch gone");
     M_CheckLog(&test, "");
-    CHECK(!Server_Exists(test.patches, "own"));
+    CHECK(!Server_Exists(test.patches, "th06/own.zip"));
     M_Close(&test);
 }
 
@@ -202,7 +205,7 @@ TEST(list_patches_lists_the_server_in_order)
     CHECK_EQ_STR(listed[1].title, "Patch lib");
     CHECK_EQ_STR(listed[2].name, "own");
     CHECK_EQ_STR(listed[3].name, "tool");
-    CHECK(!Server_Exists(test.patches, "en"));
+    CHECK(!Server_Exists(test.patches, "th06/en.zip"));
     M_Close(&test);
 }
 
@@ -225,17 +228,16 @@ TEST(list_patches_fails_without_the_server)
 TEST(install_of_a_language_pack_for_other_games_fails)
 {
     M_CASE test = M_Prepare("other_games");
+    Server_AddFile(test.server, "ja", "th07/a.txt", "a");
     Server_AddFile(
-        test.server, "en", "patch.ini",
-        "title = English\nlanguage = en\ngames = th07\n");
-    PatchManager_Close(test.manager);
-    M_Open(&test);
+        test.server, "ja", "patch.ini", "title = Japanese\nlanguage = ja\n");
     const PATCH_EVENTS events = M_Events(&test);
     M_CheckFailure(
-        PatchManager_Install(test.manager, "en", &events),
-        "English (en) has no files for oth06");
+        PatchManager_Install(test.manager, "ja", &events),
+        "could not install ja: the patch server has no patch ja for oth06");
     M_CheckLog(&test, "");
-    CHECK(!Server_Exists(test.patches, "en"));
+    CHECK(!Server_Exists(test.patches, "th06/ja.zip"));
+    CHECK(!Server_Exists(test.patches, "th07"));
     CHECK(Result_Log(
         PatchManager_Install(test.manager, "own", &events), LOG_LEVEL_ERROR));
     M_Close(&test);
@@ -244,17 +246,22 @@ TEST(install_of_a_language_pack_for_other_games_fails)
 TEST(install_reports_the_patch_that_failed)
 {
     M_CASE test = M_Prepare("failed");
-    char *const zip = Str_Format("%s/newest/lib.zip", test.server);
+    const PATCH_LISTED *listed;
+    int32_t count;
+    CHECK(Result_Log(
+        PatchManager_ListPatches(test.manager, &listed, &count),
+        LOG_LEVEL_ERROR));
+    char *const zip = Str_Format("%s/newest/th06/lib.zip", test.server);
     CHECK(Result_Log(File_Remove(zip), LOG_LEVEL_ERROR));
     Mem_Free(zip);
     const PATCH_EVENTS events = M_Events(&test);
     const RESULT result = PatchManager_Install(test.manager, "tool", &events);
     CHECK(!IS_OK(result));
-    CHECK(Str_StartsWith(result.message, "could not download lib: "));
+    CHECK(Str_StartsWith(result.message, "could not download lib for oth06: "));
     Result_Ignore(result);
     CHECK(strstr(test.log, "started lib (Patch lib)\nfailed lib: ") != nullptr);
     CHECK(strstr(test.log, "done lib") == nullptr);
-    CHECK(!Server_Exists(test.patches, "lib"));
+    CHECK(!Server_Exists(test.patches, "th06/lib.zip"));
     M_Close(&test);
 }
 
@@ -262,7 +269,7 @@ TEST(update_downloads_every_known_patch_and_keeps_the_unknown)
 {
     M_CASE test = M_Prepare("update");
     const PATCH_EVENTS events = M_Events(&test);
-    PatchBuilder_Write(test.patches, "local/patch.ini", "");
+    PatchBuilder_Write(test.patches, "th06/local/patch.ini", "");
     CHECK(Result_Log(
         PatchManager_Install(test.manager, "lib", &events), LOG_LEVEL_ERROR));
     M_CheckLog(
@@ -282,10 +289,11 @@ TEST(update_downloads_every_known_patch_and_keeps_the_unknown)
         "queued lib\n"
         "started lib (Patch lib)\n"
         "done lib\n");
-    char *const text = Server_Read(test.patches, "lib/th06/lib.txt");
+    char *const text =
+        Server_ReadZip(test.patches, "th06/lib.zip", "th06/lib.txt");
     CHECK_EQ_STR(text, "newer");
     Mem_Free(text);
-    CHECK(Server_Exists(test.patches, "local/patch.ini"));
+    CHECK(Server_Exists(test.patches, "th06/local/patch.ini"));
     CHECK(Result_Log(
         PatchManager_Update(test.manager, &events), LOG_LEVEL_ERROR));
     M_CheckLog(&test, "kept local\ncurrent lib\n");
@@ -342,9 +350,23 @@ TEST(remove_takes_what_only_it_needs_but_no_language_pack)
     CHECK(Result_Log(
         PatchManager_Remove(test.manager, "tool", &events), LOG_LEVEL_ERROR));
     M_CheckLog(&test, "removed lib\nremoved tool\n");
-    CHECK(!Server_Exists(test.patches, "tool"));
-    CHECK(!Server_Exists(test.patches, "lib"));
-    CHECK(Server_Exists(test.patches, "en/patch.ini"));
+    CHECK(!Server_Exists(test.patches, "th06/tool.zip"));
+    CHECK(!Server_Exists(test.patches, "th06/lib.zip"));
+    CHECK(Server_Exists(test.patches, "th06/en.zip"));
     CHECK_EQ_INT(PatchManager_GetCount(test.manager), 1);
+    M_Close(&test);
+}
+
+TEST(remove_keeps_a_patch_folder)
+{
+    M_CASE test = M_Prepare("remove_folder");
+    const PATCH_EVENTS events = M_Events(&test);
+    PatchBuilder_Write(test.patches, "th06/mine/patch.ini", "");
+    PatchManager_Close(test.manager);
+    M_Open(&test);
+    CHECK(Result_Log(
+        PatchManager_Remove(test.manager, "mine", &events), LOG_LEVEL_ERROR));
+    M_CheckLog(&test, "kept mine\n");
+    CHECK(Server_Exists(test.patches, "th06/mine/patch.ini"));
     M_Close(&test);
 }

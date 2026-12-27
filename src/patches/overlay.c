@@ -1,10 +1,15 @@
 #include "patches/overlay.h"
 
+#include "patches/format.h"
+
+#include "core/archive.h"
+#include "core/archive/formats/zip.h"
+#include "core/base/arena.h"
 #include "core/base/array.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/image.h"
-#include "core/ini.h"
+#include "core/io/file.h"
 #include "core/io/reader.h"
 #include "core/vfs.h"
 #include "core/vfs/normalize.h"
@@ -15,6 +20,8 @@
 
 #define M_FONT_DIR "opentouhou/fonts"
 #define M_FONT_PREFIX M_FONT_DIR "/"
+// Sets the size of the arena that holds one patch.ini.
+#define M_ARENA_SIZE ((size_t)1024 * 1024)
 // Sets the longest chain of patches that need patches.
 #define M_MAX_DEPTH 16
 
@@ -27,7 +34,7 @@ typedef struct {
     // Mounts each patch folder at "", the highest patch on top.
     VFS *patches;
 
-    // Holds the game's id, the name of its patch folders.
+    // Holds the game's id, the name of its folder in each patch.
     char *game;
 
     // Copies OVERLAY_GAME's by_last_component.
@@ -53,35 +60,26 @@ static bool M_Has(const M_IDS *const ids, const char *const id)
     return false;
 }
 
-// Adds to order the patches that id needs, then id, unless order has it.
+// Adds to order the patches that id of game_dir needs, then id, unless
+// order has it.
 static RESULT M_AddPatch(
-    const char *const dir, const char *const id, const int32_t depth,
+    const char *const game_dir, const char *const id, const int32_t depth,
     M_IDS *const order)
 {
     if (M_Has(order, id)) {
         return OK;
     }
-    FAIL_IF(depth > M_MAX_DEPTH, "the patches of %s need each other", dir);
-    char *const path = Str_Format("%s/%s/patch.ini", dir, id);
-    INI *ini = nullptr;
-    const RESULT loaded = Ini_Load(path, &g_HeapAllocator, &ini);
-    Mem_Free(path);
-    MUST(loaded);
-    const char *const needs = Ini_Get(ini, "", "needs");
-    RESULT added = OK;
-    for (const char *at = needs; at != nullptr && IS_OK(added);) {
-        at += strspn(at, " \t");
-        const size_t length = strcspn(at, " \t");
-        if (length == 0) {
-            break;
-        }
-        char *const need = Str_Format("%.*s", (int)length, at);
-        added = M_AddPatch(dir, need, depth + 1, order);
-        Mem_Free(need);
-        at += length;
+    FAIL_IF(depth > M_MAX_DEPTH, "the patches of %s need each other", game_dir);
+    ARENA arena;
+    Arena_Create(&arena, "overlay patch", M_ARENA_SIZE);
+    const PATCH_MANIFEST *manifest;
+    RESULT result = PatchFormat_LoadPatch(game_dir, id, &arena, &manifest);
+    for (int32_t i = 0; IS_OK(result) && i < manifest->needs.count; i++) {
+        result =
+            M_AddPatch(game_dir, manifest->needs.items[i], depth + 1, order);
     }
-    Ini_Free(ini);
-    MUST(added);
+    Arena_Free(&arena);
+    MUST(result, "%s", id);
     Array_Append(order, Str_Dup(id));
     return OK;
 }
@@ -370,15 +368,41 @@ static void M_FreeIds(M_IDS *const ids)
     Array_Free(ids);
 }
 
+// Mounts the patch id of game_dir in patches at priority: its archive
+// <id>.zip when that exists, else its folder.
+static RESULT M_MountPatch(
+    VFS *const patches, const char *const game_dir, const char *const id,
+    const int32_t priority)
+{
+    char *const zip = Str_Format("%s/%s.zip", game_dir, id);
+    RESULT result = OK;
+    if (File_Exists(zip)) {
+        READER reader;
+        ARCHIVE *archive = nullptr;
+        result = Reader_OpenFile(&reader, zip);
+        if (IS_OK(result)) {
+            result =
+                Archive_Open(&g_ZipFormat, &reader, &g_HeapAllocator, &archive);
+        }
+        if (IS_OK(result)) {
+            Vfs_MountSource(
+                patches, "", Archive_ToSource(archive, ""), priority);
+        }
+    } else {
+        char *const folder = Str_Format("%s/%s", game_dir, id);
+        result = Vfs_MountDir(patches, "", folder, priority, false);
+        Mem_Free(folder);
+    }
+    Mem_Free(zip);
+    return result;
+}
+
 // Mounts the patches of order in patches, the last on top.
 static RESULT M_MountPatches(
-    VFS *const patches, const char *const dir, const M_IDS *const order)
+    VFS *const patches, const char *const game_dir, const M_IDS *const order)
 {
     for (int32_t i = 0; i < order->count; i++) {
-        char *const path = Str_Format("%s/%s", dir, order->items[i]);
-        const RESULT mounted = Vfs_MountDir(patches, "", path, i, false);
-        Mem_Free(path);
-        MUST(mounted);
+        MUST(M_MountPatch(patches, game_dir, order->items[i], i));
     }
     return OK;
 }
@@ -388,28 +412,31 @@ RESULT Overlay_Open(
     const char *const ids, VFS *const files, VFS_SOURCE **const out)
 {
     *out = nullptr;
+    char *const game_dir = Str_Format("%s/%s", dir, game->id);
     M_IDS order;
     Array_Create(&order, &g_HeapAllocator);
     RESULT result = OK;
     for (const char *at = ids; at != nullptr && IS_OK(result);) {
         const size_t length = strcspn(at, ",");
         char *const id = Str_Format("%.*s", (int)length, at);
-        result = M_AddPatch(dir, id, 0, &order);
+        result = M_AddPatch(game_dir, id, 0, &order);
         Mem_Free(id);
         at = at[length] == ',' ? at + length + 1 : nullptr;
     }
     VFS *const patches = Vfs_Create(&g_HeapAllocator);
     if (IS_OK(result)) {
-        result = M_MountPatches(patches, dir, &order);
+        result = M_MountPatches(patches, game_dir, &order);
     }
     M_FreeIds(&order);
     if (!IS_OK(result)) {
         Vfs_Destroy(patches);
+        Mem_Free(game_dir);
         return result;
     }
     M_SOURCE *const source = Mem_AllocZ(sizeof(*source));
     source->base.funcs = &m_SourceFuncs;
-    source->base.name = Str_Format("%s (%s)", dir, ids);
+    source->base.name = Str_Format("%s (%s)", game_dir, ids);
+    Mem_Free(game_dir);
     source->patches = patches;
     source->game = Str_Dup(game->id);
     source->by_last_component = game->by_last_component;

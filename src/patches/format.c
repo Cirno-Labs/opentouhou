@@ -1,8 +1,13 @@
 #include "patches/format.h"
 
+#include "core/archive.h"
+#include "core/archive/formats/zip.h"
+#include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/ini/edit.h"
 #include "core/ini/parse.h"
+#include "core/io/file.h"
+#include "core/io/path.h"
 #include "core/io/reader.h"
 
 #include <string.h>
@@ -138,4 +143,46 @@ RESULT PatchFormat_LoadManifest(
     size_t size;
     MUST(M_Load(path, arena, &text, &size));
     return PatchFormat_ParseManifest(text, size, name, arena, out);
+}
+
+RESULT PatchFormat_ReadArchive(
+    READER *const reader, const char *const name, ARENA *const arena,
+    const PATCH_MANIFEST **const out)
+{
+    *out = nullptr;
+    ARCHIVE *archive;
+    MUST(Archive_Open(&g_ZipFormat, reader, &g_HeapAllocator, &archive));
+    const ARCHIVE_ENTRY *const entry = Archive_Find(archive, "patch.ini");
+    RESULT result = entry == nullptr ? FAIL("there is no patch.ini") : OK;
+    uint8_t *data = nullptr;
+    if (IS_OK(result)) {
+        result = Archive_Read(archive, entry, &data);
+    }
+    if (IS_OK(result)) {
+        const size_t size = ArchiveEntry_GetSize(entry);
+        char *const text = M_Copy(arena, (const char *)data, size);
+        Allocator_Free(&g_HeapAllocator, data, size);
+        result = PatchFormat_ParseManifest(text, size, name, arena, out);
+    }
+    Archive_Close(archive);
+    return result;
+}
+
+RESULT PatchFormat_LoadPatch(
+    const char *const game_dir, const char *const name, ARENA *const arena,
+    const PATCH_MANIFEST **const out)
+{
+    *out = nullptr;
+    const ALLOCATOR *const allocator = Arena_Allocator(arena);
+    char *const file = Str_Format("%s.zip", name);
+    const char *const zip = Path_Join(allocator, game_dir, file);
+    Mem_Free(file);
+    if (File_Exists(zip)) {
+        READER reader;
+        MUST(Reader_OpenFile(&reader, zip));
+        return PatchFormat_ReadArchive(&reader, name, arena, out);
+    }
+    const char *const folder = Path_Join(allocator, game_dir, name);
+    const char *const path = Path_Join(allocator, folder, "patch.ini");
+    return PatchFormat_LoadManifest(path, name, arena, out);
 }

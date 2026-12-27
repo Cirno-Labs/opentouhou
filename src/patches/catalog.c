@@ -9,7 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-// Sets the largest listing and patch.ini that the catalog accepts.
+// Sets the largest listing that the catalog accepts.
 #define M_MAX_TEXT_SIZE ((size_t)1024 * 1024)
 
 PRINTF_FORMAT(2, 3)
@@ -141,18 +141,29 @@ static void M_ParseListing(
     archives->count = kept;
 }
 
-// Parses the fetched patch.ini of the patch name into remote and listed.
+// Fetches the patch.ini of the patch name at ini, the copy that the server
+// keeps beside the archive at url, and reads it into remote and listed.
 static RESULT M_ReadPatch(
-    PATCH_FETCH *const fetched, ARENA *const arena, const char *const name,
-    PATCH_REMOTE *const remote, PATCH_LISTED *const listed)
+    const char *const url, const char *const ini, const PATCH_FETCH_FN fetch,
+    ARENA *const arena, const char *const name, PATCH_REMOTE *const remote,
+    PATCH_LISTED *const listed)
 {
-    const char *text = nullptr;
-    size_t size = 0;
-    MUST(M_Take(fetched, arena, &text, &size));
-    const PATCH_MANIFEST *manifest;
-    MUST(PatchFormat_ParseManifest(text, size, name, arena, &manifest));
-    remote->name = name;
-    remote->manifest = manifest;
+    PATCH_FETCH fetched = { .url = ini };
+    fetch(&fetched, 1, nullptr);
+    RESULT result = fetched.result;
+    fetched.result = OK;
+    const PATCH_MANIFEST *manifest = nullptr;
+    if (IS_OK(result)) {
+        result = PatchFormat_ParseManifest(
+            (const char *)fetched.data, fetched.size, name, arena, &manifest);
+    }
+    PatchFetch_Free(&fetched);
+    MUST(result);
+    *remote = (PATCH_REMOTE) {
+        .name = name,
+        .manifest = manifest,
+        .url = url,
+    };
     *listed = (PATCH_LISTED) {
         .name = name,
         .title = manifest->title,
@@ -163,12 +174,13 @@ static RESULT M_ReadPatch(
 }
 
 RESULT PatchCatalog_Load(
-    const char *const url, const PATCH_FETCH_FN fetch, ARENA *const arena,
-    const PATCH_CATALOG **const out)
+    const char *const url, const char *const game, const PATCH_FETCH_FN fetch,
+    ARENA *const arena, const PATCH_CATALOG **const out)
 {
     *out = nullptr;
     const char *const slash = Str_EndsWith(url, "/") ? "" : "/";
-    const char *const folder = M_Format(arena, "%s%snewest/", url, slash);
+    const char *const folder =
+        M_Format(arena, "%s%snewest/%s/", url, slash, game);
     PATCH_FETCH listing = { .url = folder };
     fetch(&listing, 1, nullptr);
     const char *text = nullptr;
@@ -178,25 +190,19 @@ RESULT PatchCatalog_Load(
     M_ParseListing(text, arena, &archives);
 
     const size_t total = (size_t)archives.count + 1;
-    PATCH_FETCH *const fetches =
-        Arena_AllocArrZ(arena, total, sizeof(*fetches));
-    for (int32_t i = 0; i < archives.count; i++) {
-        fetches[i].url =
-            M_Format(arena, "%s%s/patch.ini", folder, archives.items[i].name);
-    }
-    fetch(fetches, archives.count, nullptr);
     PATCH_LISTED *const listed = Arena_AllocArrZ(arena, total, sizeof(*listed));
     PATCH_REMOTE *const remotes =
         Arena_AllocArrZ(arena, total, sizeof(*remotes));
     int32_t count = 0;
     for (int32_t i = 0; i < archives.count; i++) {
         const char *const name = archives.items[i].name;
+        const char *const zip = M_Format(arena, "%s%s.zip", folder, name);
+        const char *const ini = M_Format(arena, "%s%s.ini", folder, name);
         const RESULT read = M_ReadPatch(
-            &fetches[i], arena, name, &remotes[count], &listed[count]);
+            zip, ini, fetch, arena, name, &remotes[count], &listed[count]);
         if (Result_Log(
                 Result_Prefix(read, "patch.ini of %s", name),
                 LOG_LEVEL_WARNING)) {
-            remotes[count].url = M_Format(arena, "%s%s.zip", folder, name);
             remotes[count].stamp = archives.items[i].stamp;
             count++;
         }
