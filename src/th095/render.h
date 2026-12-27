@@ -46,6 +46,11 @@ RENDER_CAMERA *Render_GetCamera(RENDER_STAGE stage);
 // and viewport.
 void Render_Select(RENDER_STAGE stage);
 
+// Like Render_Select, with the flat camera that looks straight at the
+// viewport's pixels instead of the stage's own. Projected sprites keep the
+// size of the camera selected last with Render_Select.
+void Render_SelectFlat(RENDER_STAGE stage);
+
 // Switches the fog of the quads drawn through the camera, as the device's
 // fog switch, and selects the stage selected last again to apply it.
 void Render_SetFog(bool enabled);

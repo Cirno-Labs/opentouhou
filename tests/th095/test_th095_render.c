@@ -14,6 +14,8 @@
 #include "core/math/common.h"
 #include "stg/chain.h"
 
+#include <math.h>
+
 #define M_SLOT 2
 
 static const TH095_DATA_FILE m_Version = { "th095_0102a.ver", "0102a" };
@@ -101,6 +103,18 @@ TEST(reset_sets_both_cameras_to_their_start_up_values)
     CHECK_EQ_INT(Render_GetDraw()->view.id, ANM_VIEW_PLAY_AREA);
     Render_Reset();
     CHECK_EQ_INT(Render_GetDraw()->view.id, ANM_VIEW_SCREEN);
+}
+
+TEST(select_flat_looks_at_the_stage_viewport_from_its_lens)
+{
+    M_Setup("flat");
+    Render_SelectFlat(RENDER_STAGE_PLAY_AREA);
+    CHECK_EQ_INT(Render_GetDraw()->view.id, ANM_VIEW_PLAY_AREA);
+    const GFX_VIEW *const view = Render_GetWorldView();
+    CHECK(view->viewport.x == 128.0f && view->viewport.width == 384.0f);
+    const float distance = 224.0f / tanf(MATH_PI_RATIO(1, 10) / 2.0f);
+    CHECK(fabsf(view->view.m[3][2] - distance) < 0.01f);
+    M_Teardown();
 }
 
 TEST(register_adds_the_elements_at_the_original_priorities)
