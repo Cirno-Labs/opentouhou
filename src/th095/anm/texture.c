@@ -254,6 +254,13 @@ IMAGE_DEPTH Anm_GetTextureDepth(const int32_t slot)
     return M_Depth(m_Textures[slot].format);
 }
 
+const IMAGE *Anm_GetTextureImage(const int32_t slot)
+{
+    ASSERT(slot >= 0 && slot < ANM_TEXTURE_COUNT);
+    const M_TEXTURE *const texture = &m_Textures[slot];
+    return texture->texture != nullptr ? &texture->image : nullptr;
+}
+
 RESULT Anm_UpdateTexture(
     const int32_t slot, const GFX_RECT rectangle, const IMAGE *const image)
 {

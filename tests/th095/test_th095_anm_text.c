@@ -3,7 +3,10 @@
 #include "tests/test_fonts.h"
 #include "th095/anm.h"
 
+#include "core/base/memory.h"
+
 #include <stdint.h>
+#include <string.h>
 
 #define M_TEXTURE 100
 
@@ -127,4 +130,22 @@ TEST(narrow_text_is_not_drawn)
     CHECK(vm.visible);
     CHECK_EQ_INT(M_FirstColumn(M_Image()), -1);
     M_Teardown();
+}
+
+TEST(a_texture_keeps_its_pixels_rounded_to_its_depth)
+{
+    M_Setup();
+    IMAGE image = Image_Create(2, 1, &g_HeapAllocator);
+    memset(image.pixels, 0x5a, 8);
+    const GFX_RECT rectangle = { 3, 2, 2, 1 };
+    CHECK(IS_OK(Anm_UpdateTexture(M_TEXTURE, rectangle, &image)));
+    Image_Free(&image);
+    const IMAGE *const kept = Anm_GetTextureImage(M_TEXTURE);
+    CHECK(kept != nullptr);
+    CHECK_EQ_INT(kept->width, 256);
+    CHECK_EQ_INT(M_Pixel(kept, 4, 2)[0] >> 4, 0x5);
+    CHECK_EQ_INT(M_Pixel(kept, 4, 2)[0], M_Pixel(kept, 4, 2)[3]);
+    CHECK_EQ_INT(M_Pixel(kept, 5, 2)[3], 0);
+    M_Teardown();
+    CHECK(Anm_GetTextureImage(M_TEXTURE) == nullptr);
 }
