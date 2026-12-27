@@ -11,7 +11,8 @@
 extern const BUTTONS_SAMPLE g_MenuNoInput;
 
 // Writes the files into a fresh directory named case_name, mounts it,
-// starts the game and runs it until the title menu takes input.
+// starts the game with no records and runs it until the title menu takes
+// input.
 void MenuSetup_Start(const char *case_name);
 
 void MenuSetup_Stop(void);

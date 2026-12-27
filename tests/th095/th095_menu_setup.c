@@ -8,6 +8,8 @@
 #include "tests/th095/th095_data.h"
 #include "th095/anm.h"
 #include "th095/game.h"
+#include "th095/progress.h"
+#include "th095/saves.h"
 #include "th095/settings.h"
 
 #include "core/base/memory.h"
@@ -94,6 +96,7 @@ void MenuSetup_Start(const char *const case_name)
     GfxRecorder_Start();
     FakeHost_Reset();
     Settings_Reset();
+    Progress_Reset();
     CHECK(Result_Log(Th095Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Anm_InitText(nullptr), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Game_Init(), LOG_LEVEL_ERROR));
@@ -113,6 +116,7 @@ void MenuSetup_Stop(void)
     Anm_ShutdownText();
     Th095Data_Unmount();
     GfxRecorder_Stop();
+    Saves_Free();
     Mem_Free(m_Directory);
 }
 
