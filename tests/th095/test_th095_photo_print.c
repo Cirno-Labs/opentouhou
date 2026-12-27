@@ -1,6 +1,7 @@
 #include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th095/th095_anm_builder.h"
 #include "tests/th095/th095_data.h"
 #include "tests/th095/th095_player_data.h"
 #include "th095/anm.h"
@@ -22,6 +23,7 @@
 static const TH095_DATA_FILE m_Version = { "th095_0102a.ver", "0102a" };
 static const BUTTONS_SAMPLE m_Still = {};
 
+#define M_FRONT_SCRIPTS 13
 #define M_MAX_QUADS 32
 
 // A quad of photo.anm's sprites: its sprite, from its cell of 8 by 8 in
@@ -35,12 +37,30 @@ typedef struct {
 
 static char *m_Directory;
 
-// Registers Aya and the print; Aya enters over 61 calcs.
+// Writes front.anm: each script shows sprite 0 and holds.
+static void M_WriteFront(void)
+{
+    ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 64, 64, "@");
+    AnmBuilder_AddSprite(anm, 0, 0.0f, 0.0f, 8.0f, 8.0f);
+    const uint32_t args[1] = { 0 };
+    for (int32_t i = 0; i < M_FRONT_SCRIPTS; i++) {
+        const int32_t script = AnmBuilder_BeginScript(anm, i);
+        AnmBuilder_Instr(anm, script, 3, 0, 0, args, 1);
+        AnmBuilder_Instr(anm, script, 63, 0, 0, args, 0);
+        AnmBuilder_End(anm, script);
+    }
+    AnmBuilder_WriteFile(&builder, m_Directory, "front.anm");
+}
+
+// Registers Aya, the print and the album; Aya enters over 61 calcs.
 static void M_Setup(const char *const case_name)
 {
     m_Directory = TestDir_Prepare(case_name);
     Th095Data_WriteArchive(m_Directory, &m_Version, 1);
     Th095PlayerData_Write(m_Directory, TH095_PLAYER_SHT_SIZE);
+    M_WriteFront();
     GfxRecorder_Start();
     CHECK(Result_Log(Th095Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GameTime_Resume();
@@ -50,6 +70,8 @@ static void M_Setup(const char *const case_name)
     Progress_Reset();
     Session_Reset();
     Session_StartScene();
+    const int32_t front = PHOTO_PRINT_FRONT_SLOT;
+    CHECK(Result_Log(Anm_Load(front, "front.anm"), LOG_LEVEL_ERROR));
     CHECK(Result_Log(PlayerCamera_Load(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Player_Load(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(PhotoPrint_Register(), LOG_LEVEL_ERROR));
@@ -140,6 +162,35 @@ static bool M_Shows(
         && fabsf(quad->y - y) <= 0.5f;
 }
 
+TEST(the_album_shows_a_star_per_photo_of_the_limit)
+{
+    M_Setup("album");
+    PhotoPrint_SetAlbumSize(7);
+    M_Run(1);
+    bool seen[10] = {};
+    int32_t stars = 0;
+    Anm_Update();
+    for (int32_t layer = 0; layer < ANM_LAYER_COUNT; layer++) {
+        const ANM_VM *vm = Anm_GetLayer(layer);
+        for (; vm != nullptr; vm = vm->next_in_layer) {
+            if (vm->file != PHOTO_PRINT_FRONT_SLOT || vm->script_index != 12) {
+                continue;
+            }
+            const bool right = vm->pos_offset.x == 576.0f;
+            CHECK(right || vm->pos_offset.x == 64.0f);
+            const int32_t row = (int32_t)((400.0f - vm->pos_offset.y) / 80.0f);
+            CHECK(vm->pos_offset.y == 400.0f - (float)row * 80.0f);
+            seen[(right ? 5 : 0) + row] = true;
+            stars++;
+        }
+    }
+    CHECK_EQ_INT(stars, 7);
+    for (int32_t i = 0; i < 7; i++) {
+        CHECK(seen[i]);
+    }
+    M_Teardown();
+}
+
 TEST(a_scoring_photo_pops_its_score_up_over_its_place_in_the_album)
 {
     M_Setup("popup");
@@ -185,9 +236,10 @@ TEST(the_breakdown_lists_the_bonuses_and_the_rates_away_from_aya)
     M_Teardown();
 }
 
-TEST(the_print_shows_on_the_first_frame_and_play_goes_on_after_the_last)
+TEST(the_print_shows_on_the_first_frame_and_files_on_the_last)
 {
     M_Setup("print");
+    PhotoPrint_SetAlbumSize(3);
     M_Run(61);
     const PHOTO_SCORE photo = M_Photo(500, PHOTO_SCORE_TARGET);
     PhotoPrint_Show(1, (VEC3) { 0.0f, 200.0f, 0.0f }, 80, 60, &photo);
@@ -203,8 +255,15 @@ TEST(the_print_shows_on_the_first_frame_and_play_goes_on_after_the_last)
     CHECK(print->sprite_height == 60.0f);
     CHECK(print->pos_offset.x == 320.0f);
     CHECK_EQ_INT(g_PhotoPrint->shutter, PHOTO_PRINT_SHUTTER_SHOWING);
+    CHECK(M_FindScript(PHOTO_PRINT_FRONT_SLOT, 10) == nullptr);
     M_Run(34);
     CHECK_EQ_INT(g_PhotoPrint->shutter, PHOTO_PRINT_SHUTTER_CLOSED);
+    // The filed star and its glint show over the print.
+    const ANM_VM *const star = M_FindScript(PHOTO_PRINT_FRONT_SLOT, 10);
+    CHECK(star != nullptr);
+    const ANM_VM *const glint = M_FindScript(PHOTO_PRINT_FRONT_SLOT, 11);
+    CHECK(glint != nullptr);
+    CHECK(glint->pos_offset.y == star->pos_offset.y - 6.0f);
     CHECK_EQ_INT(g_Session->score, 500);
     M_Teardown();
 }

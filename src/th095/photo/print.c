@@ -13,6 +13,7 @@
 #include "core/base/color.h"
 #include "core/base/memory.h"
 #include "core/image.h"
+#include "core/math/x87.h"
 #include "stg/chain.h"
 
 #include <string.h>
@@ -25,6 +26,7 @@
 
 #define M_SHOW_FRAME 1
 #define M_FLASH_FRAME 2
+#define M_STAR_FRAME 10
 #define M_LAST_FRAME 35
 
 // photo.anm's scripts: a print's flight at twice its slot, the popup's
@@ -45,6 +47,13 @@
 #define M_SPRITE_EMPTY_SHOT 0x2e
 #define M_SPRITE_SOLO_SHOT 0x2f
 
+// front.anm's scripts: a filed photo's star, its glint and an empty star;
+// and the stars' interrupt that fades them out.
+#define M_SCRIPT_STAR 10
+#define M_SCRIPT_GLINT 11
+#define M_SCRIPT_EMPTY_STAR 12
+#define M_STAR_FADE_OUT 1
+
 // The bonuses that the breakdown shows.
 #define M_BONUS_COLOR_SHOT 300
 #define M_BONUS_COLORFUL_SHOT 900
@@ -52,12 +61,18 @@
 #define M_BONUS_NO_BULLETS 100
 #define M_COLOR_COUNT 7
 
-// The album: five rows down each side of the play area.
+// The album: five rows down each side of the play area, the stars above
+// the prints.
 #define M_ALBUM_ROWS 5
 #define M_ALBUM_LEFT_X 64.0f
 #define M_ALBUM_RIGHT_X 576.0f
 #define M_ALBUM_ROW_SPACING 80.0f
+#define M_ALBUM_STAR_Y 400.0f
 #define M_ALBUM_PRINT_Y 440.0f
+// A filed print's star sits this part of its height above its middle, and
+// the glint 6 pixels above the star.
+#define M_STAR_RAISE 0.4f
+#define M_GLINT_RAISE 6.0f
 
 // The breakdown starts on the side away from Aya.
 #define M_BREAKDOWN_LEFT_X 160.0f
@@ -111,8 +126,8 @@ typedef struct {
 
 typedef struct {
     // Counts the shutter's frames: it copies the frame and shows the
-    // print from frame 1, flashes on frame 2 and lets play go on frame
-    // 35.
+    // print from frame 1, flashes on frame 2, fades the photo's star on
+    // frame 10 and files the print and lets play go on frame 35.
     int32_t frame;
     bool blank; // a photo let go of with no charge left: no flash
     PHOTO_SCORE photo; // the photo's score
@@ -128,6 +143,9 @@ typedef struct {
     VEC3 breakdown_end;
     bool aya_under_breakdown; // the breakdown dims while she is
     M_SLOT slots[M_SLOT_COUNT];
+    // The album's stars, empty until a photo files there.
+    ANM_ID stars[M_SLOT_COUNT];
+    int32_t album_size; // the photos of the scene's limit
 } M_PRINT;
 
 static PHOTO_PRINT m_Print;
@@ -399,9 +417,35 @@ static void M_StartFlight(void)
     }
 }
 
+// Files the print: its empty star fades and a star with a glint shows
+// over the print.
+static void M_FilePrint(void)
+{
+    const int32_t slot = m_Private.slot;
+    Anm_Interrupt(m_Private.stars[slot], M_STAR_FADE_OUT);
+    const ANM_VM *const vm = Anm_Find(m_Private.prints[slot]);
+    if (vm == nullptr) {
+        return;
+    }
+    // Turns the raise by the print's angle, the second coordinate taking
+    // the first as already turned.
+    const float raise = -vm->sprite_height * M_STAR_RAISE / 2.0f;
+    const double sine = X87_Sin(vm->rotation.z);
+    const double cosine = X87_Cos(vm->rotation.z);
+    const float x = (float)(-(double)raise * sine);
+    const float y = (float)((double)raise * cosine + (double)x * sine);
+    VEC3 pos = { x + vm->pos.x, y + vm->pos.y, vm->pos.z };
+    const int32_t file = PHOTO_PRINT_FRONT_SLOT;
+    m_Private.stars[slot] = Anm_SpawnAt(file, M_SCRIPT_STAR, pos);
+    pos.y -= M_GLINT_RAISE;
+    Anm_SpawnAt(file, M_SCRIPT_GLINT, pos);
+}
+
 // Runs the shutter's frame.
 static void M_StepShutter(void)
 {
+    const bool filed =
+        !m_Private.blank && m_Private.slot != PHOTO_PRINT_UNNUMBERED;
     if (m_Private.frame == M_FLASH_FRAME) {
         // The print takes the copy read after the show frame's draw.
         Result_Log(Anm_MakeScreenCopy(), LOG_LEVEL_WARNING);
@@ -417,7 +461,12 @@ static void M_StepShutter(void)
         }
         LaserPool_ClearRect();
         BulletPool_ClearRect();
+    } else if (m_Private.frame == M_STAR_FRAME && filed) {
+        Anm_Interrupt(m_Private.stars[m_Private.slot], M_STAR_FADE_OUT);
     } else if (m_Private.frame == M_LAST_FRAME) {
+        if (filed) {
+            M_FilePrint();
+        }
         m_Print.shutter = PHOTO_PRINT_SHUTTER_CLOSED;
         Anm_SetPhotoHold(false);
     }
@@ -465,6 +514,15 @@ static CHAIN_STATUS M_Update(void *const arg)
     for (int32_t i = 0; i < M_SLOT_COUNT; i++) {
         for (int32_t j = 0; j < M_POPUP_DIGITS; j++) {
             Anm_Step(&m_Private.slots[i].popup[j]);
+        }
+    }
+    if (m_Private.stars[0] == 0) {
+        for (int32_t i = 0; i < m_Private.album_size; i++) {
+            const float y = M_ALBUM_STAR_Y - M_AlbumRowY(i);
+            const VEC3 pos = { M_AlbumX(i), y, 0.0f };
+            const int32_t script = M_SCRIPT_EMPTY_STAR;
+            const int32_t file = PHOTO_PRINT_FRONT_SLOT;
+            m_Private.stars[i] = Anm_SpawnAt(file, script, pos);
         }
     }
     if (m_Print.shutter != PHOTO_PRINT_SHUTTER_CLOSED) {
@@ -533,12 +591,19 @@ void PhotoPrint_Remove(void)
     Chain_Remove(&m_DrawElem);
     for (int32_t i = 0; i < M_SLOT_COUNT; i++) {
         Anm_Remove(&m_Private.prints[i]);
+        Anm_Remove(&m_Private.stars[i]);
     }
     Anm_SetPhotoHold(false);
     Anm_SetPhotoCapturing(false);
     Ascii_HideLateStrings(false);
     memset(&m_Print, 0, sizeof(m_Print));
     memset(&m_Private, 0, sizeof(m_Private));
+}
+
+void PhotoPrint_SetAlbumSize(const int32_t photos)
+{
+    m_Private.album_size =
+        photos < PHOTO_PRINT_UNNUMBERED ? photos : PHOTO_PRINT_UNNUMBERED;
 }
 
 void PhotoPrint_Show(

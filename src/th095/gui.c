@@ -18,8 +18,6 @@
 #define M_TIMER_DRAW_PRIORITY 20
 #define M_TEXT_DRAW_PRIORITY 2
 
-#define M_ANM_SLOT 5 // front.anm
-
 // front.anm's scripts: the four sides of the frame, the timer's sprites
 // from the hundreds on, and the music titles.
 #define M_SCRIPT_FRAME 0
@@ -100,7 +98,7 @@ static CHAIN_ELEM m_TextDrawElem;
 
 RESULT Gui_Load(void)
 {
-    return Anm_LoadCached(M_ANM_SLOT, "front.anm");
+    return Anm_LoadCached(PHOTO_PRINT_FRONT_SLOT, "front.anm");
 }
 
 static int32_t M_MusicTitle(const int32_t level, const int32_t scene)
@@ -243,12 +241,13 @@ RESULT Gui_Register(void)
 {
     memset(m_Timer, 0, sizeof(m_Timer));
     for (int32_t i = 0; i < M_FRAME_COUNT; i++) {
-        Anm_Spawn(M_ANM_SLOT, M_SCRIPT_FRAME + i);
+        Anm_Spawn(PHOTO_PRINT_FRONT_SLOT, M_SCRIPT_FRAME + i);
     }
     const int32_t title = M_MusicTitle(g_Session->level, g_Session->scene);
-    Anm_Spawn(M_ANM_SLOT, M_SCRIPT_MUSIC_TITLE + title);
+    Anm_Spawn(PHOTO_PRINT_FRONT_SLOT, M_SCRIPT_MUSIC_TITLE + title);
     for (int32_t i = 0; i < M_TIMER_COUNT; i++) {
-        Anm_StartScript(&m_Timer[i], M_ANM_SLOT, M_SCRIPT_TIMER + i);
+        Anm_StartScript(
+            &m_Timer[i], PHOTO_PRINT_FRONT_SLOT, M_SCRIPT_TIMER + i);
     }
     Chain_InitElem(&m_CalcElem, M_Update, nullptr);
     MUST(Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY));
@@ -263,6 +262,6 @@ void Gui_Remove(void)
     Chain_Remove(&m_CalcElem);
     Chain_Remove(&m_TimerDrawElem);
     Chain_Remove(&m_TextDrawElem);
-    Anm_RemoveFile(M_ANM_SLOT);
+    Anm_RemoveFile(PHOTO_PRINT_FRONT_SLOT);
     memset(m_Timer, 0, sizeof(m_Timer));
 }
