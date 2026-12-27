@@ -80,7 +80,7 @@ static int32_t M_Checksum(const uint8_t *const record, const uint32_t size)
     return (int32_t)((uint32_t)M_SumWords(record, size) - (uint32_t)stored);
 }
 
-static void M_ReadPhotoScore(READER *const reader, PHOTO_SCORE *const out)
+static void M_ReadRecordShot(READER *const reader, SCORE_BEST_SHOT *const out)
 {
     out->score = Reader_ReadI32(reader);
     out->base_score = Reader_ReadI32(reader);
@@ -97,7 +97,7 @@ static void M_ReadRecord(READER *const reader, SCORE_RECORD *const record)
     record->saved = true;
     record->high_score = Reader_ReadI32(reader);
     Reader_ReadBytes(reader, record->reserved_14, sizeof(record->reserved_14));
-    M_ReadPhotoScore(reader, &record->best_shot);
+    M_ReadRecordShot(reader, &record->best_shot);
     Reader_ReadBytes(reader, record->reserved_38, sizeof(record->reserved_38));
     record->best_shot_time = Reader_ReadI32(reader);
     record->best_shot_checksum = Reader_ReadI32(reader);
@@ -211,7 +211,7 @@ RESULT Saves_ReadScoreFile(READER *const reader, SCORE_FILE *const file)
     return M_ReadPacked(reader, file);
 }
 
-static void M_WritePhotoScore(WRITER *const writer, const PHOTO_SCORE *in)
+static void M_WriteRecordShot(WRITER *const writer, const SCORE_BEST_SHOT *in)
 {
     Writer_WriteI32(writer, in->score);
     Writer_WriteI32(writer, in->base_score);
@@ -227,7 +227,7 @@ static void M_WriteRecord(WRITER *const writer, const SCORE_RECORD *record)
 {
     Writer_WriteI32(writer, record->high_score);
     Writer_WriteBytes(writer, record->reserved_14, sizeof(record->reserved_14));
-    M_WritePhotoScore(writer, &record->best_shot);
+    M_WriteRecordShot(writer, &record->best_shot);
     Writer_WriteBytes(writer, record->reserved_38, sizeof(record->reserved_38));
     Writer_WriteI32(writer, record->best_shot_time);
     Writer_WriteI32(writer, record->best_shot_checksum);
