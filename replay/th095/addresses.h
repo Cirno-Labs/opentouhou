@@ -205,3 +205,39 @@ static_assert(offsetof(RETAIL_PLAYER, completion_timer) == 0x420);
 static_assert(offsetof(RETAIL_PLAYER, position) == 0x1e30);
 static_assert(offsetof(RETAIL_PLAYER, camera) == 0x1e3c);
 #define RETAIL_PLAYER_PTR (*(const RETAIL_PLAYER *const *)0x004c4e70)
+
+// An enemy's script context: its time and subroutine.
+typedef struct {
+    uint8_t pad_0000[0x4];
+    RETAIL_TIMER time;
+    uint8_t pad_0010[0x22c - 0x10];
+    int16_t sub;
+} RETAIL_ECL_CONTEXT;
+static_assert(offsetof(RETAIL_ECL_CONTEXT, time) == 0x4);
+static_assert(offsetof(RETAIL_ECL_CONTEXT, sub) == 0x22c);
+
+// An enemy of the pool: its main script context, its position and control,
+// whose bit 0 is set while it is active.
+typedef struct {
+    uint8_t pad_0000[0x2dc];
+    RETAIL_ECL_CONTEXT main;
+    uint8_t pad_050c[0x28a0 - 0x2dc - sizeof(RETAIL_ECL_CONTEXT)];
+    RETAIL_FLOAT3 position;
+    uint8_t pad_28ac[0x2bf4 - 0x28ac];
+    uint32_t control;
+    uint8_t pad_2bf8[0x4cc0 - 0x2bf8];
+} RETAIL_ENEMY;
+static_assert(offsetof(RETAIL_ENEMY, main) == 0x2dc);
+static_assert(offsetof(RETAIL_ENEMY, position) == 0x28a0);
+static_assert(offsetof(RETAIL_ENEMY, control) == 0x2bf4);
+static_assert(sizeof(RETAIL_ENEMY) == 0x4cc0);
+
+// g_PhotoEnemyManager at 0x4bddc0, whose pool holds the scene's enemies.
+#define RETAIL_ENEMY_COUNT 128
+typedef struct {
+    uint8_t pad_0000[0x4e00];
+    RETAIL_ENEMY enemies[RETAIL_ENEMY_COUNT];
+} RETAIL_ENEMY_MANAGER;
+static_assert(offsetof(RETAIL_ENEMY_MANAGER, enemies) == 0x4e00);
+#define RETAIL_ENEMY_MANAGER_PTR                                               \
+    (*(const RETAIL_ENEMY_MANAGER *const *)0x004bddc0)

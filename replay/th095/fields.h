@@ -17,8 +17,10 @@
 // the playfield's camera, which the stage's script moves. photo_state is
 // the photo camera's PLAYER_CAMERA_STATE, photo_charge its charge, photo_taken
 // the photos taken, photo_film those that scored, of photo_limit, and finder_x
-// and finder_y its viewfinder. All read 0 until the scene replaces the
-// front end, after the select's fade.
+// and finder_y its viewfinder. enemy_count counts the active enemies, and
+// enemy_x, enemy_y, enemy_time and enemy_sub are the first one's position
+// and its main script context's time and subroutine, 0 without any. All
+// read 0 until the scene replaces the front end, after the select's fade.
 #define TH095_CALC_FIELDS(X)                                                   \
     X(buttons, U32)                                                            \
     X(screen, I32)                                                             \
@@ -48,6 +50,11 @@
     X(photo_film, I32)                                                         \
     X(photo_limit, I32)                                                        \
     X(finder_x, F32)                                                           \
-    X(finder_y, F32)
+    X(finder_y, F32)                                                           \
+    X(enemy_count, U32)                                                        \
+    X(enemy_x, F32)                                                            \
+    X(enemy_y, F32)                                                            \
+    X(enemy_time, I32)                                                         \
+    X(enemy_sub, I32)
 
 #define TH095_COLUMNS(X) TH095_CALC_FIELDS(X)
