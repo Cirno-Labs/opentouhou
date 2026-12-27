@@ -860,6 +860,13 @@ void Stage_StopSpellBackground(void)
     }
 }
 
+void Stage_InterruptSpellBackground(const int16_t interrupt)
+{
+    for (int32_t i = 0; i < M_SPELL_BACKGROUND_COUNT; i++) {
+        Anm_Interrupt(m_Private.spell_backgrounds[i], interrupt);
+    }
+}
+
 void Stage_SetPhotoArea(const int32_t slot, const VEC3 pos, const VEC3 size)
 {
     m_Private.photo_area.active = true;
