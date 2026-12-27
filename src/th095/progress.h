@@ -1,0 +1,44 @@
+#pragma once
+
+#include "th095/saves.h"
+
+#include <stdint.h>
+
+// Holds the records of scoreth095.dat (th095/saves) while the game runs.
+// The scene select reads them through g_Progress to lock the levels not
+// reached and to show the totals.
+
+typedef struct {
+    SCORE_RECORD records[SCORE_SCENE_SLOT_COUNT];
+    SCORE_SETTINGS settings;
+} PROGRESS;
+
+extern const PROGRESS *const g_Progress;
+
+// Clears every record, as before start-up loads scoreth095.dat.
+void Progress_Reset(void);
+
+// Sets the records and settings to a new file's defaults, then reads
+// scoreth095.dat over them.
+void Progress_Load(void);
+
+// Queues the records and settings for writing to scoreth095.dat, which the
+// next Saves_Write writes. Does nothing before Progress_Load.
+void Progress_Save(void);
+
+// Returns the record of scene of level, both from 0.
+const SCORE_RECORD *Progress_GetRecord(int32_t level, int32_t scene);
+
+// Returns whether level, from 0, is open: the first always is, another
+// when the level before it saw enough photos, when enough scenes are
+// captured, or when enough of the level before it are.
+bool Progress_IsLevelOpen(int32_t level);
+
+// Returns the last level, from 0, before the first locked one.
+int32_t Progress_GetLastOpenLevel(void);
+
+// Counts the captured scenes of every level.
+int32_t Progress_CountCaptures(void);
+
+// Adds up the high scores of every scene.
+int32_t Progress_GetTotalScore(void);

@@ -4,6 +4,7 @@
 #include "th095/ascii.h"
 #include "th095/game_time.h"
 #include "th095/loading.h"
+#include "th095/progress.h"
 #include "th095/render.h"
 #include "th095/scene.h"
 
@@ -61,6 +62,7 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
 
 void Game_Shutdown(void)
 {
+    Progress_Save();
     Chain_Shutdown();
     Anm_Shutdown();
 }
