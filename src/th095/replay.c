@@ -239,6 +239,17 @@ static void M_PrintInfo(WRITER *const text, const REPLAY_FILE *const file)
     Writer_WriteBytes(text, line, strlen(line));
 }
 
+void Replay_Summarize(const REPLAY_FILE *const file, REPLAY_SUMMARY *const out)
+{
+    memset(out, 0, sizeof(*out));
+    memcpy(out->name, file->name, sizeof(out->name));
+    out->date = file->date;
+    out->score = file->score;
+    out->slowdown = file->slowdown;
+    out->level = file->level;
+    out->scene = file->scene;
+}
+
 static void M_WriteUser(
     WRITER *const writer, const uint8_t kind, const char *const text,
     const size_t length)
