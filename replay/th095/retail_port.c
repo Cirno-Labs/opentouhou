@@ -3,6 +3,7 @@
 #include "replay/th095/addresses.h"
 #include "replay/th095/harness.h"
 #include "replay/th095/retail_state.h"
+#include "th095/buttons.h"
 
 #include "core/base/utils.h"
 
@@ -174,10 +175,14 @@ static uint32_t M_ReadHeld(void)
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wattributes"
-// Gives the frame's buttons to the input slot.
+// Gives the frame's buttons to the input slot. focus holds aim too, as
+// the keyboard read sets both bits for the focus key.
 static uint16_t __attribute__((fastcall)) M_GetInput(const int32_t slot)
 {
-    const uint16_t buttons = (uint16_t)Retail_Buttons(M_ReadHeld);
+    uint16_t buttons = (uint16_t)Retail_Buttons(M_ReadHeld);
+    if ((buttons & BUTTONS_MASK_focus) != 0) {
+        buttons |= BUTTONS_MASK_aim;
+    }
     M_Take(&RETAIL_INPUT_AT[slot], buttons);
     return buttons;
 }
