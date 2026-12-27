@@ -93,6 +93,10 @@ void Player_Remove(void);
 // has no graze, so a touch is all that a caller learns.
 bool Player_HitIfTouching(VEC3 pos, VEC3 size);
 
+// Hits Aya as Player_HitIfTouching does if her hitbox touches a laser
+// from origin along angle, width wide and length long.
+bool Player_HitIfOnLaser(VEC3 origin, float angle, float width, float length);
+
 // Returns the angle from pos to Aya, or a quarter turn on her.
 float Player_AngleFrom(VEC3 pos);
 
