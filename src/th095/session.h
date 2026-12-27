@@ -39,7 +39,7 @@ extern const SESSION *const g_Session;
 // 1 with enemy 1; once as the program starts.
 void Session_Reset(void);
 
-// Starts a run of the scene, as gameplay begins: no time limit, a score
+// Starts a run of the scene, as its load begins: no time limit, a score
 // of 0 and a score multiplier of 1. The picked scene stays.
 void Session_StartScene(void);
 
