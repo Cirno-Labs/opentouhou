@@ -1,0 +1,240 @@
+#include "th095/scenes/result.h"
+
+#include "th095/anm.h"
+#include "th095/ascii.h"
+#include "th095/buttons.h"
+#include "th095/game_time.h"
+#include "th095/photo/print.h"
+#include "th095/progress.h"
+#include "th095/render.h"
+#include "th095/result_menu.h"
+#include "th095/saves.h"
+#include "th095/session.h"
+#include "th095/sound.h"
+
+#include "core/base/color.h"
+
+#include <string.h>
+
+#define M_CALC_PRIORITY 5
+#define M_DRAW_PRIORITY 27
+
+typedef enum {
+    M_RETRY,
+    M_NEXT_SCENE,
+    M_RETURN,
+    M_SAVE_REPLAY,
+    M_CHOICE_COUNT,
+} M_CHOICE;
+
+typedef enum {
+    M_OPENING,
+    M_MENU,
+    M_EXIT,
+    M_CLOSED, // the choice has acted
+} M_STATE;
+
+// photo.anm's scripts: two per print slot, the second of which shows the
+// print here, sized from its sprite's UVs on the 256-pixel texture.
+#define M_PRINT_SCRIPTS 2
+#define M_PRINT_SCRIPT 1
+#define M_PRINT_TEXTURE_SIZE 256.0f
+// The interrupt that dismisses the best print.
+#define M_PHOTO_DISMISS 1
+
+// The text: the run's score, the scene's high score, the total of every
+// scene's and the slow rate, then the best shot's score. It fades in over
+// its first 30 frames.
+#define M_STATS_X 230.0f
+#define M_SCORE_Y 40.0f
+#define M_HIGH_SCORE_Y 54.0f
+#define M_TOTAL_SCORE_Y 68.0f
+#define M_SLOW_RATE_Y 82.0f
+#define M_SHOT_Y 290.0f
+#define M_STATS_FADE_FRAMES 30
+#define M_SLOW_RATE_COLOR COLOR_ARGB(0xff, 0xd0, 0xd0, 0xe0)
+// The game keeps its frame rate, so no run is slowed.
+#define M_SLOW_RATE 0.0f
+
+typedef struct {
+    M_STATE state;
+    ANM_VM photo_vm; // the best print
+    bool photo_started;
+    int32_t photo; // the slot of the print shown
+} M_RESULT;
+
+static M_RESULT m_Result;
+
+// Starts the photo VM on the print of slot.
+static void M_StartPhoto(const int32_t slot)
+{
+    ANM_VM *const vm = &m_Result.photo_vm;
+    const int32_t script = slot * M_PRINT_SCRIPTS + M_PRINT_SCRIPT;
+    Anm_StartScript(vm, PHOTO_PRINT_ANM_SLOT, script);
+    if (vm->sprite_data != nullptr) {
+        vm->sprite_width = vm->sprite_data->u1 * M_PRINT_TEXTURE_SIZE;
+        vm->sprite_height = vm->sprite_data->v1 * M_PRINT_TEXTURE_SIZE;
+    }
+    m_Result.photo_started = true;
+}
+
+// Opens the menu and keeps the run in the scene's record.
+static void M_Open(void)
+{
+    ResultMenu_Open(
+        RESULT_MENU_VM_CLEARED_CAPTURE, RESULT_MENU_VM_CLEARED_TITLE, M_RETURN,
+        M_CHOICE_COUNT);
+    m_Result.state = M_MENU;
+    ResultMenu_StartVm(RESULT_MENU_VM_CLEARED_RETRY + M_RETURN);
+    ResultMenu_StartVm(RESULT_MENU_VM_CLEARED_RETRY + M_SAVE_REPLAY);
+    ResultMenu_StartVm(RESULT_MENU_VM_CLEARED_RETRY);
+    ResultMenu_StartVm(RESULT_MENU_VM_CLEARED_RETRY + M_NEXT_SCENE);
+    const int32_t level = g_Session->level;
+    if (g_Session->scene >= Saves_CountScenes(level) - 1) {
+        ResultMenu_DisableChoice(RESULT_MENU_VM_CLEARED_RETRY, M_NEXT_SCENE);
+    }
+    Progress_RecordClear(
+        level, g_Session->scene, g_Session->score, M_SLOW_RATE);
+    m_Result.photo = PhotoPrint_FindBestShot();
+    if (m_Result.photo != PHOTO_PRINT_NO_SLOT) {
+        M_StartPhoto(m_Result.photo);
+        PhotoPrint_Pulse(m_Result.photo, true);
+    }
+}
+
+static void M_UpdateMenu(void)
+{
+    if (ResultMenu_UpdateCursor(RESULT_MENU_VM_CLEARED_RETRY)) {
+        return;
+    }
+    if (!Buttons_IsPressed(BUTTONS_MASK_ok)) {
+        return;
+    }
+    m_Result.state = M_EXIT;
+    ResultMenu_Choose(g_ResultMenu->cursor.current);
+    ResultMenu_FadeOutFrom(RESULT_MENU_VM_PAUSE_TITLE);
+    m_Result.photo_vm.pending_interrupt = M_PHOTO_DISMISS;
+    Sound_PlayEffect(SOUND_EFFECT_OK);
+}
+
+static void M_Exit(void)
+{
+    if (g_ResultMenu->timer.current < RESULT_MENU_EXIT_FRAMES) {
+        return;
+    }
+    Progress_Save();
+    GameTime_Resume();
+    m_Result.state = M_CLOSED;
+    switch (g_ResultMenu->cursor.current) {
+    case M_RETRY:
+        Session_SetRestarted(true);
+        Scene_Notify(SCENE_EVENT_RETRY_SCENE);
+        break;
+    case M_NEXT_SCENE: {
+        const int32_t level = g_Session->level;
+        const int32_t scene = g_Session->scene + 1;
+        Progress_SetLastScene(level, scene);
+        Session_SetScene(level, scene);
+        Scene_Notify(SCENE_EVENT_NEXT_SCENE);
+        break;
+    }
+    default:
+        Scene_Notify(SCENE_EVENT_QUIT_SCENE);
+        break;
+    }
+}
+
+static RESULT M_Begin(const SCENE from)
+{
+    memset(&m_Result, 0, sizeof(m_Result));
+    return OK;
+}
+
+static CHAIN_STATUS M_Update(void)
+{
+    ResultMenu_MakeCopy();
+    switch (m_Result.state) {
+    case M_OPENING:
+        M_Open();
+        break;
+    case M_MENU:
+        M_UpdateMenu();
+        break;
+    case M_EXIT:
+        M_Exit();
+        break;
+    case M_CLOSED:
+        break;
+    }
+    ResultMenu_Step();
+    if (m_Result.photo_started) {
+        Anm_Step(&m_Result.photo_vm);
+    }
+    return CHAIN_CONTINUE;
+}
+
+// Sets the ascii text's colour, faded in over the menu's first frames.
+static void M_SetStatsColor(const uint32_t color)
+{
+    const int32_t frames = g_ResultMenu->timer.current;
+    if (frames < M_STATS_FADE_FRAMES) {
+        const uint32_t alpha = (uint32_t)(frames * 255 / 32);
+        Ascii_SetColor(alpha << 24 | (color & 0xffffffu));
+    } else {
+        Ascii_SetColor(color);
+    }
+}
+
+static void M_DrawStats(void)
+{
+    const int32_t level = g_Session->level;
+    const SCORE_RECORD *const record =
+        Progress_GetRecord(level, g_Session->scene);
+    M_SetStatsColor(COLOR_WHITE);
+    const int32_t shot = PhotoPrint_GetScore(m_Result.photo);
+    const VEC3 shot_pos = { M_STATS_X, M_SHOT_Y, 0.0f };
+    if (m_Result.photo == PhotoPrint_FindBestShot()) {
+        Ascii_AddFormat(shot_pos, "  Best Shot   %.6d", shot);
+    } else {
+        Ascii_AddFormat(shot_pos, "       Shot   %.6d", shot);
+    }
+    Ascii_AddFormat(
+        (VEC3) { M_STATS_X, M_SCORE_Y, 0.0f }, "      Score  %.7d",
+        g_Session->score);
+    Ascii_AddFormat(
+        (VEC3) { M_STATS_X, M_HIGH_SCORE_Y, 0.0f }, " High Score  %.7d",
+        record->high_score);
+    Ascii_AddFormat(
+        (VEC3) { M_STATS_X, M_TOTAL_SCORE_Y, 0.0f }, "Total Score %.8d",
+        Progress_GetTotalScore());
+    M_SetStatsColor(M_SLOW_RATE_COLOR);
+    Ascii_AddFormat(
+        (VEC3) { M_STATS_X, M_SLOW_RATE_Y, 0.0f }, "  Slow Rate      %2.0f%%",
+        (double)record->high_score_slowdown);
+    Ascii_SetColor(COLOR_WHITE);
+}
+
+static void M_Draw(void)
+{
+    ResultMenu_Draw();
+    if (m_Result.photo_started) {
+        Anm_DrawSprite(&m_Result.photo_vm, Render_GetDraw());
+    }
+    if (m_Result.state == M_MENU) {
+        M_DrawStats();
+    }
+}
+
+static void M_End(const SCENE next)
+{
+    memset(&m_Result, 0, sizeof(m_Result));
+}
+
+const SCENE_STRATEGY g_SceneResult = {
+    .begin = M_Begin,
+    .update = M_Update,
+    .draw = M_Draw,
+    .end = M_End,
+    .calc_priority = M_CALC_PRIORITY,
+    .draw_priority = M_DRAW_PRIORITY,
+};

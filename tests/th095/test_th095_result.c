@@ -1,0 +1,166 @@
+#include "tests/gfx_recorder.h"
+#include "tests/test.h"
+#include "tests/test_dir.h"
+#include "tests/th095/th095_anm_builder.h"
+#include "tests/th095/th095_data.h"
+#include "th095/anm.h"
+#include "th095/buttons.h"
+#include "th095/game_time.h"
+#include "th095/progress.h"
+#include "th095/result_menu.h"
+#include "th095/saves.h"
+#include "th095/scenes/result.h"
+#include "th095/session.h"
+
+#include "core/base/memory.h"
+#include "stg/chain.h"
+
+#include <string.h>
+
+static const TH095_DATA_FILE m_Version = { "th095_0102a.ver", "0102a" };
+static char *m_Directory;
+
+static const BUTTONS_SAMPLE m_None = {};
+static const BUTTONS_SAMPLE m_Up = { .up = true };
+static const BUTTONS_SAMPLE m_Ok = { .photo = true };
+
+static RESULT M_BeginHeld(const SCENE from)
+{
+    return OK;
+}
+
+static CHAIN_STATUS M_UpdateHeld(void)
+{
+    return CHAIN_CONTINUE;
+}
+
+// Stands for the stopped scene below the screen, and for the scenes that
+// its choices switch to.
+static const SCENE_STRATEGY m_Held = {
+    .begin = M_BeginHeld,
+    .update = M_UpdateHeld,
+};
+
+static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
+    [SCENE_TITLE] = &m_Held,         [SCENE_OPTIONS] = &m_Held,
+    [SCENE_SELECT] = &m_Held,        [SCENE_GAMEPLAY] = &m_Held,
+    [SCENE_RESULT] = &g_SceneResult,
+};
+
+// Each choice switches to a scene of its own, which the tests tell apart.
+static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
+    [SCENE_GAMEPLAY] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_SCENE_CLEARED, .push = SCENE_RESULT },
+        { .on = SCENE_EVENT_RETRY_SCENE, .switch_to = SCENE_OPTIONS },
+        { .on = SCENE_EVENT_NEXT_SCENE, .switch_to = SCENE_SELECT },
+        { .on = SCENE_EVENT_QUIT_SCENE, .switch_to = SCENE_TITLE }),
+};
+
+static RESULT M_BeginScene(const SCENE scene, const SCENE from)
+{
+    return SceneStrategy_Begin(m_Scenes[scene], from);
+}
+
+static const SCENE_FLOW m_Flow = {
+    .edges = m_Edges,
+    .scene_count = SCENE_COUNT,
+    .first = SCENE_GAMEPLAY,
+    .begin_scene = M_BeginScene,
+    .end_scene = SceneStrategy_End,
+};
+
+// Writes pause.anm with its 21 scripts, loads it and begins the stopped
+// scene.
+static void M_Setup(const char *const case_name)
+{
+    m_Directory = TestDir_Prepare(case_name);
+    Th095Data_WriteArchive(m_Directory, &m_Version, 1);
+    ANM_BUILDER builder;
+    AnmBuilder_Init(&builder);
+    ANM_BUILDER_ANM *const anm = AnmBuilder_Add(&builder, 16, 16, "@");
+    for (int32_t i = 0; i < RESULT_MENU_VM_COUNT; i++) {
+        AnmBuilder_End(anm, AnmBuilder_BeginScript(anm, i));
+    }
+    AnmBuilder_WriteFile(&builder, m_Directory, "pause.anm");
+    GfxRecorder_Start();
+    CHECK(Result_Log(Th095Data_Mount(m_Directory), LOG_LEVEL_ERROR));
+    GameTime_Resume();
+    Chain_Init();
+    Anm_Init(&g_HeapAllocator);
+    Session_Reset();
+    Progress_Reset();
+    CHECK(Result_Log(ResultMenu_Load(), LOG_LEVEL_ERROR));
+    CHECK(IS_OK(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT)));
+    Scene_Init(&m_Flow, &g_HeapAllocator);
+    CHECK(Scene_Apply() == SCENE_APPLY_SWITCHED);
+}
+
+static void M_Teardown(void)
+{
+    Chain_Shutdown();
+    ResultMenu_Remove();
+    Anm_Shutdown();
+    Th095Data_Unmount();
+    GfxRecorder_Stop();
+    GameTime_Resume();
+    Mem_Free(m_Directory);
+}
+
+// Runs calcs with input held.
+static void M_Run(const int32_t calcs, const BUTTONS_SAMPLE *const input)
+{
+    for (int32_t i = 0; i < calcs; i++) {
+        Buttons_Latch(input);
+        Buttons_Update();
+        Chain_RunCalc();
+    }
+}
+
+TEST(the_screen_opens_on_return_and_next_scene_picks_the_next)
+{
+    M_Setup("next_scene");
+    Session_SetScene(2, 0);
+    Scene_Notify(SCENE_EVENT_SCENE_CLEARED);
+    M_Run(10, &m_None);
+    CHECK(Scene_IsOpen(SCENE_RESULT));
+    // Next scene is above return.
+    M_Run(1, &m_Up);
+    M_Run(1, &m_Ok);
+    M_Run(8, &m_None);
+    CHECK_EQ_INT(g_Session->level, 2);
+    CHECK_EQ_INT(g_Session->scene, 1);
+    CHECK(Scene_Apply() == SCENE_APPLY_SWITCHED);
+    CHECK(Scene_IsOpen(SCENE_SELECT));
+    M_Teardown();
+}
+
+TEST(the_cursor_skips_next_scene_after_the_last_scene_of_a_level)
+{
+    M_Setup("last_scene");
+    const int32_t last = Saves_CountScenes(2) - 1;
+    Session_SetScene(2, last);
+    Scene_Notify(SCENE_EVENT_SCENE_CLEARED);
+    M_Run(10, &m_None);
+    M_Run(1, &m_Up);
+    M_Run(1, &m_Ok);
+    M_Run(8, &m_None);
+    CHECK_EQ_INT(g_Session->scene, last);
+    CHECK(g_Session->restarted);
+    CHECK(Scene_Apply() == SCENE_APPLY_SWITCHED);
+    CHECK(Scene_IsOpen(SCENE_OPTIONS));
+    M_Teardown();
+}
+
+TEST(the_screen_saves_the_run_in_the_scene_record)
+{
+    M_Setup("record");
+    Session_SetScene(1, 3);
+    Session_AddScore(12340);
+    Scene_Notify(SCENE_EVENT_SCENE_CLEARED);
+    M_Run(1, &m_None);
+    const SCORE_RECORD *const record = Progress_GetRecord(1, 3);
+    CHECK(record->saved);
+    CHECK((record->flags & SCORE_RECORD_CAPTURED) != 0);
+    CHECK_EQ_INT(record->high_score, 12340);
+    M_Teardown();
+}

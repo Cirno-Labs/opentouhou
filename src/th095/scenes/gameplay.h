@@ -18,9 +18,9 @@ typedef struct {
 extern const GAMEPLAY *const g_Gameplay;
 
 // Runs the scene at calc priority 6 and counts down its time. Before each
-// calc after the load it pushes the pause menu on the menu button, or the
-// failed menu once Aya's hit has failed the scene. A retry loads the
-// scene again; the end
+// calc after the load it pushes the pause menu on the menu button, the
+// failed menu once Aya's hit has failed the scene, or the result screen
+// once its photos are done. A retry loads the scene again; the end
 // removes the stage, Aya, the enemies and pause.anm.
 extern const SCENE_STRATEGY g_SceneGameplay;
 

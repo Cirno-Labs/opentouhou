@@ -176,6 +176,15 @@ th095_tests = {
       'deps': [sdl3, test_deps],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th095/scenes/result': {
+      'part': 'th095_result',
+      'sources': th095_data + [
+        'th095_anm_builder.c',
+        '../gfx_recorder.c',
+      ],
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th095/scenes/help': {
       'part': 'th095_help',
       'sources': th095_menu,
