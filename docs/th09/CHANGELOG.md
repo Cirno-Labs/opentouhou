@@ -1,10 +1,11 @@
 # th09 changelog
 
-## Unreleased
+## 1.1.0 (2026-12-27)
 
 - Changed the patches to the ones that othpatch installs from
   https://patches.opentouhou.org/. The game no longer reads thcrap
   patches.
+- Changed the packages to ship othpatch 1.1.0.
 
 ## 1.0.0 (2026-12-22)
 
