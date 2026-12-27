@@ -8,23 +8,26 @@
 #include "th095/player.h"
 #include "th095/progress.h"
 #include "th095/render.h"
+#include "th095/replay_save.h"
 #include "th095/result_menu.h"
 #include "th095/saves.h"
 #include "th095/session.h"
 #include "th095/sound.h"
 
 #include "core/base/color.h"
+#include "core/host.h"
 
 #include <string.h>
 
 // Runs the screen at calc priority 5 and draws it at draw priority 27. It
 // shows the best print, which left and right turn from, and offers retry,
 // next scene, return and save replay, with the cursor on return; next
-// scene is skipped after the last scene of a level, and save replay
-// returns. S saves the print shown as the scene's best shot. A choice acts
-// 8 frames after it is made, and the record file is saved: retry starts
-// the scene again as a restarted run, next scene starts the level's next
-// one and return goes back to the title.
+// scene is skipped after the last scene of a level. S saves the print
+// shown as the scene's best shot. A choice acts 8 frames after it is made,
+// and the record file is saved: retry starts the scene again as a
+// restarted run, next scene starts the level's next one, return goes back
+// to the title and save replay opens the save replay screens, which give
+// the menu back on cancel.
 
 #define M_CALC_PRIORITY 5
 #define M_DRAW_PRIORITY 27
@@ -41,6 +44,7 @@ typedef enum {
     M_OPENING,
     M_MENU,
     M_EXIT,
+    M_SAVE, // the save replay screens show
     M_CLOSED, // the choice has acted
 } M_STATE;
 
@@ -82,6 +86,7 @@ typedef struct {
     bool leaving_started;
     int32_t photo; // the slot of the print shown
     int32_t notice_frames; // the draws left of the saved notice
+    uint32_t date; // as the menu opened, which a saved replay keeps
 } M_RESULT;
 
 static M_RESULT m_Result;
@@ -99,10 +104,9 @@ static void M_StartPhoto(const int32_t slot)
     m_Result.photo_started = true;
 }
 
-// Opens the menu and keeps the run in the scene's record.
-static void M_Open(void)
+// Starts the menu's choices and shows the best print.
+static void M_StartMenu(void)
 {
-    ResultMenu_Open(RESULT_MENU_CLEARED, M_RETURN, M_CHOICE_COUNT);
     m_Result.state = M_MENU;
     ResultMenu_StartChoice(M_RETURN);
     ResultMenu_StartChoice(M_SAVE_REPLAY);
@@ -112,13 +116,21 @@ static void M_Open(void)
     if (g_Session->scene >= Saves_CountScenes(level) - 1) {
         ResultMenu_DisableChoice(M_NEXT_SCENE);
     }
-    Progress_RecordClear(
-        level, g_Session->scene, g_Session->score, M_SLOW_RATE);
     m_Result.photo = PhotoPrint_FindBestShot();
     if (m_Result.photo != PHOTO_PRINT_NO_SLOT) {
         M_StartPhoto(m_Result.photo);
         PhotoPrint_Pulse(m_Result.photo, true);
     }
+}
+
+// Opens the menu and keeps the run in the scene's record.
+static void M_Open(void)
+{
+    ResultMenu_Open(RESULT_MENU_CLEARED, M_RETURN, M_CHOICE_COUNT);
+    Progress_RecordClear(
+        g_Session->level, g_Session->scene, g_Session->score, M_SLOW_RATE);
+    M_StartMenu();
+    m_Result.date = (uint32_t)Host_GetDate();
 }
 
 // Shows the print of slot in place of the print shown, which leaves in
@@ -194,6 +206,10 @@ static void M_Exit(void)
     GameTime_Resume();
     m_Result.state = M_CLOSED;
     switch (ResultMenu_GetChoice()) {
+    case M_SAVE_REPLAY:
+        ReplaySave_Open(m_Result.date);
+        m_Result.state = M_SAVE;
+        break;
     case M_RETRY:
         Session_SetRestarted(true);
         Scene_Notify(SCENE_EVENT_RETRY_SCENE);
@@ -210,6 +226,15 @@ static void M_Exit(void)
         Scene_Notify(SCENE_EVENT_QUIT_SCENE);
         break;
     }
+}
+
+static void M_UpdateSave(void)
+{
+    if (ReplaySave_Update()) {
+        return;
+    }
+    ResultMenu_Reopen(RESULT_MENU_CLEARED, M_SAVE_REPLAY, M_CHOICE_COUNT);
+    M_StartMenu();
 }
 
 static RESULT M_Begin(const SCENE from)
@@ -230,6 +255,9 @@ static CHAIN_STATUS M_Update(void)
         break;
     case M_EXIT:
         M_Exit();
+        break;
+    case M_SAVE:
+        M_UpdateSave();
         break;
     case M_CLOSED:
         break;
@@ -304,6 +332,8 @@ static void M_Draw(void)
     }
     if (m_Result.state == M_MENU) {
         M_DrawStats();
+    } else if (m_Result.state == M_SAVE) {
+        ReplaySave_Draw();
     }
 }
 
