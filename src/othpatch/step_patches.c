@@ -228,13 +228,29 @@ static const char *M_ListCodes(
     return text;
 }
 
-static const char *M_GetLabel(
-    const PATCH_ENTRY *const patch, ARENA *const arena)
+// Returns name, the name or label of patch, with the game that gets the
+// patch when run has more than one game, such as "lang_en for oth06".
+static const char *M_WithGame(
+    const APP_CONTEXT *const run, const PATCH_ENTRY *const patch,
+    const char *const name)
 {
-    if (strcmp(patch->title, patch->name) == 0) {
-        return patch->name;
+    if (run->games.count <= 1) {
+        return name;
     }
-    return Console_Format(arena, "%s (%s)", patch->title, patch->name);
+    char product[GAME_NAME_SIZE];
+    Game_GetProductName(patch->game, product);
+    return Console_Format(run->arena, "%s for %s", name, product);
+}
+
+// Returns the label of patch, such as "English (lang_en)", with its game
+// as M_WithGame adds it.
+static const char *M_GetLabel(
+    const APP_CONTEXT *const run, const PATCH_ENTRY *const patch)
+{
+    const char *const label = strcmp(patch->title, patch->name) == 0
+        ? patch->name
+        : Console_Format(run->arena, "%s (%s)", patch->title, patch->name);
+    return M_WithGame(run, patch, label);
 }
 
 // Prints the heading of the language section on the first call, and with
@@ -318,7 +334,7 @@ static void M_QueuePatch(void *const user, const PATCH_ENTRY *const patch)
     progress->queued = true;
     progress->width =
         MAX(progress->width,
-            Console_CountCodePoints(M_GetLabel(patch, progress->run->arena)));
+            Console_CountCodePoints(M_GetLabel(progress->run, patch)));
 }
 
 static void M_StartPatch(void *const user, const PATCH_ENTRY *const patch)
@@ -326,7 +342,7 @@ static void M_StartPatch(void *const user, const PATCH_ENTRY *const patch)
     M_PROGRESS *const progress = user;
     APP_CONTEXT *const run = progress->run;
     M_HeadPatch(progress, patch);
-    const char *const label = M_GetLabel(patch, run->arena);
+    const char *const label = M_GetLabel(run, patch);
     progress->width = MAX(progress->width, Console_CountCodePoints(label));
     progress->bar = (CONSOLE_BAR) {
         .run = run,
@@ -366,7 +382,9 @@ static void M_KeepCurrent(void *const user, const PATCH_ENTRY *const patch)
 {
     const M_PROGRESS *const progress = user;
     if (progress->run->args->verbose) {
-        fprintf(progress->run->out, "%s: up to date\n", patch->name);
+        fprintf(
+            progress->run->out, "%s: up to date\n",
+            M_WithGame(progress->run, patch, patch->name));
     }
 }
 
@@ -377,7 +395,7 @@ static void M_FailPatch(
     M_HeadPatch(progress, patch);
     const CONSOLE_BAR *const bar = &progress->bar;
     M_EndBarOf(progress, bar->received > 0 && bar->received == bar->expected);
-    progress->failed = patch->name;
+    progress->failed = M_WithGame(progress->run, patch, patch->name);
     progress->reason = Console_Format(progress->run->arena, "%s", reason);
 }
 

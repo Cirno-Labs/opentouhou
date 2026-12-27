@@ -5,15 +5,22 @@
 
 #include <string.h>
 
-static bool M_IsInstalled(
+// Returns the index of the first installed patch name of any game, or -1.
+static int32_t M_FindFirst(
     const PATCH_MANAGER *const manager, const char *const name)
 {
     for (int32_t i = 0; i < PatchManager_GetCount(manager); i++) {
         if (strcmp(PatchManager_Get(manager, i)->name, name) == 0) {
-            return true;
+            return i;
         }
     }
-    return false;
+    return -1;
+}
+
+static bool M_IsInstalled(
+    const PATCH_MANAGER *const manager, const char *const name)
+{
+    return M_FindFirst(manager, name) >= 0;
 }
 
 // Returns whether listed has files for a game of run, or for every game.
@@ -31,12 +38,30 @@ static bool M_IsForGames(
     return false;
 }
 
+// Returns " [oth06 oth07]", the products of games, when games is not every
+// game of run, or "". The string comes from the arena of run.
+static const char *M_NoteGames(
+    const APP_CONTEXT *const run, const PATCH_NAMES *const games)
+{
+    if (games->count == 0 || games->count >= run->games.count) {
+        return "";
+    }
+    const char *note = " [";
+    for (int32_t i = 0; i < games->count; i++) {
+        char product[GAME_NAME_SIZE];
+        Game_GetProductName(games->items[i], product);
+        note = Console_Format(
+            run->arena, "%s%s%s", note, i > 0 ? " " : "", product);
+    }
+    return Console_Format(run->arena, "%s]", note);
+}
+
 static void M_PrintLanguageLine(
     FILE *const out, const char *const code, const char *const title,
-    const bool in_use, const bool installed)
+    const char *const games, const bool in_use, const bool installed)
 {
     fprintf(
-        out, "  %-8s %s%s\n", code, title,
+        out, "  %-8s %s%s%s\n", code, title, games,
         in_use //
             ? " (in use)"
             : installed //
@@ -83,17 +108,19 @@ static bool M_List(APP_CONTEXT *const run)
         if (!listed_original
             && strcmp(PATCH_LANGUAGE_ORIGINAL, pack_code) < 0) {
             M_PrintLanguageLine(
-                out, PATCH_LANGUAGE_ORIGINAL, APP_ORIGINAL_TITLE, original,
+                out, PATCH_LANGUAGE_ORIGINAL, APP_ORIGINAL_TITLE, "", original,
                 false);
             listed_original = true;
         }
         M_PrintLanguageLine(
             out, pack_code, StepPatches_GetLanguageName(packs[i], run->arena),
-            in_use == packs[i], M_IsInstalled(run->manager, packs[i]->name));
+            M_NoteGames(run, &packs[i]->games), in_use == packs[i],
+            M_IsInstalled(run->manager, packs[i]->name));
     }
     if (!listed_original) {
         M_PrintLanguageLine(
-            out, PATCH_LANGUAGE_ORIGINAL, APP_ORIGINAL_TITLE, original, false);
+            out, PATCH_LANGUAGE_ORIGINAL, APP_ORIGINAL_TITLE, "", original,
+            false);
     }
 
     int32_t offered = 0;
@@ -106,27 +133,40 @@ static bool M_List(APP_CONTEXT *const run)
         }
         const char *const mark =
             M_IsInstalled(run->manager, listed[i].name) ? " (installed)" : "";
+        const char *const games = M_NoteGames(run, &listed[i].games);
         if (strcmp(listed[i].title, listed[i].name) != 0) {
             fprintf(
-                out, "  %-8s %s%s\n", listed[i].name, listed[i].title, mark);
+                out, "  %-8s %s%s%s\n", listed[i].name, listed[i].title, games,
+                mark);
         } else {
-            fprintf(out, "  %s%s\n", listed[i].name, mark);
+            fprintf(out, "  %s%s%s\n", listed[i].name, games, mark);
         }
     }
 
     int32_t mods = 0;
-    for (int32_t i = 0; i < PatchManager_GetCount(run->manager); i++) {
+    const int32_t count = PatchManager_GetCount(run->manager);
+    for (int32_t i = 0; i < count; i++) {
         const PATCH_ENTRY *const entry = PatchManager_Get(run->manager, i);
-        if (entry->role != PATCH_ROLE_MOD) {
+        if (entry->role != PATCH_ROLE_MOD
+            || M_FindFirst(run->manager, entry->name) != i) {
             continue;
         }
         if (mods++ == 0) {
             fputs("Installed mods:\n", out);
         }
+        PATCH_NAMES games;
+        Array_Create(&games, Arena_Allocator(arena));
+        for (int32_t j = i; j < count; j++) {
+            const PATCH_ENTRY *const other = PatchManager_Get(run->manager, j);
+            if (strcmp(other->name, entry->name) == 0) {
+                Array_Append(&games, other->game);
+            }
+        }
+        const char *const note = M_NoteGames(run, &games);
         if (strcmp(entry->title, entry->name) != 0) {
-            fprintf(out, "  %s (%s)\n", entry->title, entry->name);
+            fprintf(out, "  %s (%s)%s\n", entry->title, entry->name, note);
         } else {
-            fprintf(out, "  %s\n", entry->name);
+            fprintf(out, "  %s%s\n", entry->name, note);
         }
     }
     if (mods == 0) {
