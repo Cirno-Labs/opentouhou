@@ -7,7 +7,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from shared.announcement import MESSAGE_LIMIT, MORE, entries, message
+from shared.announcement import (
+    EMBED_LIMIT,
+    MESSAGE_LIMIT,
+    MORE,
+    entries,
+    message,
+    messages,
+)
 
 
 class AnnouncementTest(unittest.TestCase):
@@ -55,6 +62,16 @@ class AnnouncementTest(unittest.TestCase):
         self.assertIn("- Fixed thing number 0 ", embeds[1]["description"])
         total = sum(len(e["title"]) + len(e["description"]) for e in embeds)
         self.assertLessEqual(total, MESSAGE_LIMIT)
+
+    def test_eleven_releases_split_into_two_messages(self) -> None:
+        releases = [(f"th{i:02}", "1.1.0", "- Fixed it.") for i in range(1, 12)]
+        sizes = [len(m["embeds"]) for m in messages(releases)]
+        self.assertEqual(sizes, [6, 5])
+        self.assertLessEqual(max(sizes), EMBED_LIMIT)
+
+    def test_ten_releases_stay_in_one_message(self) -> None:
+        releases = [(f"th{i:02}", "1.1.0", "- Fixed it.") for i in range(1, 11)]
+        self.assertEqual(len(messages(releases)), 1)
 
 
 if __name__ == "__main__":
