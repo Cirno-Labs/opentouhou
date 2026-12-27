@@ -27,7 +27,8 @@ int32_t Draw_MeasureText(
 // Draws UTF-8 text with spacing 0..7 between cells on the drawing page.
 // clear_background fills the extent with index 0; underline draws index
 // 7. Stops before a cell past the right edge. Unlike th02's, it takes
-// UTF-8 text and its font rather than resolved glyphs.
+// UTF-8 text and its font rather than resolved glyphs. fix_bold draws the
+// dots that a weight adds left of a glyph, where the original loses them.
 void Draw_Text(
     const FONTS_TEXT *font, const char *text, int32_t left, int32_t top,
-    uint8_t color, const DRAW_TEXT_STYLE *style);
+    uint8_t color, const DRAW_TEXT_STYLE *style, bool fix_bold);

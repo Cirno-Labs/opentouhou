@@ -10,6 +10,7 @@
 #include "th01/input.h"
 #include "th01/player.h"
 #include "th01/session.h"
+#include "th01/settings.h"
 #include "th01/stage.h"
 #include "th01/strings.h"
 #include "th01/wait.h"
@@ -78,7 +79,8 @@ static void M_Draw(const ROUTE_SELECT_ASSETS *const assets)
     for (int32_t line = 0; line < 5; line++) {
         const char *const text = g_Strings[m_Lines[line].text];
         Draw_Text(
-            assets->font, text, 0, line * 32, m_Lines[line].color, &style);
+            assets->font, text, 0, line * 32, m_Lines[line].color, &style,
+            g_Settings->fix_bold_text);
     }
     Video_AccessPage(0);
     M_Palette(0);

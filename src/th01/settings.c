@@ -24,6 +24,7 @@ static const CONFIG_OPTION m_Options[] = {
     CONFIG_INT(
         SETTINGS, "game", "lives_extra", lives_extra, M_LIVES_EXTRA, 0, 4),
     CONFIG_BOOL(SETTINGS, "fixes", "debouncing", fix_debouncing, true),
+    CONFIG_BOOL(SETTINGS, "fixes", "bold_text", fix_bold_text, true),
 };
 
 const CONFIG_SCHEMA g_SettingsSchema = CONFIG_SCHEMA_OF(SETTINGS, m_Options);
@@ -34,6 +35,7 @@ static SETTINGS m_Settings = {
     .bombs = M_BOMBS,
     .lives_extra = M_LIVES_EXTRA,
     .fix_debouncing = true,
+    .fix_bold_text = true,
 };
 
 const SETTINGS *const g_Settings = &m_Settings;

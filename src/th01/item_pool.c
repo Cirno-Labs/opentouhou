@@ -8,6 +8,7 @@
 #include "th01/player.h"
 #include "th01/score.h"
 #include "th01/session.h"
+#include "th01/settings.h"
 #include "th01/strings.h"
 
 #include "core/base/utils.h"
@@ -63,7 +64,7 @@ static void M_Text(
     const FONTS_TEXT *const font, const char *const text, const int16_t left,
     const int16_t top)
 {
-    Draw_Text(font, text, left, top, 7, &m_Style);
+    Draw_Text(font, text, left, top, 7, &m_Style, g_Settings->fix_bold_text);
 }
 
 static void M_Collect(ITEM *const item, const bool bomb)

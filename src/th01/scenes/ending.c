@@ -6,6 +6,7 @@
 #include "th01/display/draw.h"
 #include "th01/display/video.h"
 #include "th01/input.h"
+#include "th01/settings.h"
 #include "th01/strings.h"
 #include "th01/wait.h"
 
@@ -588,7 +589,7 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
             };
             Draw_Text(
                 &m_Assets->font, text, op->left, op->top,
-                (uint8_t)(op->style & 15), &style);
+                (uint8_t)(op->style & 15), &style, g_Settings->fix_bold_text);
             break;
         }
         case END_TITLE: {
@@ -596,7 +597,9 @@ static bool M_Tick(const INPUT_SAMPLE *const raw)
             const DRAW_TEXT_STYLE style = { .weight = DRAW_TEXT_HEAVY };
             const STRING title =
                 m_PlayerTitles[m_EndResult.group][m_EndResult.level];
-            Draw_Text(&m_Assets->font, g_Strings[title], 488, 384, 2, &style);
+            Draw_Text(
+                &m_Assets->font, g_Strings[title], 488, 384, 2, &style,
+                g_Settings->fix_bold_text);
             break;
         }
         case END_INPUT:

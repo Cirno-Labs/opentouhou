@@ -23,6 +23,7 @@
 #include "th01/scene.h"
 #include "th01/score.h"
 #include "th01/session.h"
+#include "th01/settings.h"
 #include "th01/shootout_laser_pool.h"
 #include "th01/shot_pool.h"
 #include "th01/stage.h"
@@ -155,7 +156,9 @@ void Gameplay_Draw(
         .weight = weight,
         .clear_background = clear,
     };
-    Draw_Text(&m_Assets->menu_font, text, left, top, color, &style);
+    Draw_Text(
+        &m_Assets->menu_font, text, left, top, color, &style,
+        g_Settings->fix_bold_text);
 }
 
 static void M_BossSetup(const uint64_t host_tick)

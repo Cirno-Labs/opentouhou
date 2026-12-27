@@ -7,6 +7,7 @@
 #include "th01/pellet_pool.h"
 #include "th01/score.h"
 #include "th01/session.h"
+#include "th01/settings.h"
 #include "th01/stage.h"
 #include "th01/stage_timer.h"
 #include "th01/strings.h"
@@ -178,7 +179,9 @@ static void M_Text(
     const FONTS_TEXT *const font, const char *const text, const int16_t left,
     const int16_t row, const uint8_t color)
 {
-    Draw_Text(font, text, 48 + left, 80 + row * 16, color, &m_Style);
+    Draw_Text(
+        font, text, 48 + left, 80 + row * 16, color, &m_Style,
+        g_Settings->fix_bold_text);
 }
 
 static int32_t M_Add(int32_t value, const int32_t cap)

@@ -28,12 +28,14 @@ scores keep the format of the original. Beyond the original, it has:
 - A message box when the game cannot start, and a log of the last
   start.
 
-It also fixes one fault of the original, which config.ini can turn off
+It also fixes two faults of the original, which config.ini can turn off
 (see Settings):
 
 - debouncing, on by default: the game acts once per key press where
   the original acts on every frame that a key is held, so the music
   room no longer restarts a track while confirm is held.
+- bold_text, on by default: bold text draws the leftmost stroke of a
+  letter as thick as the rest, where the original draws it thin.
 
 
 
@@ -186,6 +188,8 @@ game changes the [game] settings.
   original, the press that confirms a high-score name also chooses Yes.
   It is on by default. Set it to false to play as the original game
   does.
+- [fixes] bold_text: true by default; false draws the leftmost stroke
+  of a bold letter thin, as the original does.
 - [screenshot] resolution: native (the default) or window. format: png
   (the default) or jpg. jpeg_quality: 1 to 100, 90 by default.
 

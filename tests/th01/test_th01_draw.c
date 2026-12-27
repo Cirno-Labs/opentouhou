@@ -208,7 +208,7 @@ static int32_t M_Measure(
     memcpy(saved, g_Video->pages[0], VIDEO_PAGE_SIZE);
     memset(g_Video->pages[0], 0, VIDEO_WIDTH * 18);
     const DRAW_TEXT_STYLE style = { .spacing = spacing, .underline = true };
-    Draw_Text(font, text, 0, 0, 1, &style);
+    Draw_Text(font, text, 0, 0, 1, &style, false);
     int32_t width = 0;
     while (width < VIDEO_WIDTH && Th01Test_Pixel(0, width, 17) == 7) {
         width++;
@@ -315,7 +315,7 @@ TEST(controls_map_to_halfwidth_space_and_unknown_scalars_keep_their_cells)
         64);
     CHECK(
         FontAssets_FindGlyph(&font, '\n') == FontAssets_FindGlyph(&font, ' '));
-    Draw_Text(&font, "\nB東", 10, 10, 10, &style);
+    Draw_Text(&font, "\nB東", 10, 10, 10, &style, false);
     for (int32_t y = 10; y < 26; y++) {
         for (int32_t x = 10; x < 42; x++) {
             CHECK_EQ_INT(Th01Test_Pixel(0, x, y), 3);
@@ -334,12 +334,34 @@ TEST(weights_clip_left_overflow_and_preserve_source_holes)
     for (int32_t weight = DRAW_TEXT_NORMAL; weight <= DRAW_TEXT_BLACK;
          weight++) {
         DRAW_TEXT_STYLE style = { .weight = weight };
-        Draw_Text(&font, "A", 10, 10 + weight * 20, 10, &style);
+        Draw_Text(&font, "A", 10, 10 + weight * 20, 10, &style, false);
         M_Row(0, 10, 10 + weight * 20, 8, masks[weight], 10, 3);
         M_Row(0, 10, 11 + weight * 20, 8, second[weight], 10, 3);
         CHECK_EQ_INT(Th01Test_Pixel(0, 9, 10 + weight * 20), 3);
         CHECK_EQ_INT(Th01Test_Pixel(0, 18, 10 + weight * 20), 3);
     }
+    Arena_Free(&arena);
+}
+
+TEST(bold_fix_draws_the_left_dots_of_a_glyph)
+{
+    ARENA arena;
+    M_Setup(&arena);
+    const FONTS_TEXT font = M_Font(Arena_Allocator(&arena));
+    const DRAW_TEXT_STYLE bold = { .weight = DRAW_TEXT_BOLD };
+    const DRAW_TEXT_STYLE black = { .weight = DRAW_TEXT_BLACK };
+    Draw_Text(&font, "A", 10, 10, 10, &bold, false);
+    CHECK_EQ_INT(Th01Test_Pixel(0, 9, 11), 3);
+    Draw_Text(&font, "A", 10, 30, 10, &bold, true);
+    M_Row(0, 8, 31, 10, 0x60c0, 10, 3);
+    Draw_Text(&font, "A", 10, 50, 10, &black, true);
+    M_Row(0, 8, 51, 10, 0xe1c0, 10, 3);
+    const DRAW_TEXT_STYLE reverse = {
+        .weight = DRAW_TEXT_BOLD,
+        .reverse = true,
+    };
+    Draw_Text(&font, "A", 10, 70, 10, &reverse, true);
+    M_Row(0, 8, 71, 2, 0, 10, 3);
     Arena_Free(&arena);
 }
 
@@ -349,7 +371,7 @@ TEST(reverse_follows_weight_and_uses_the_full_or_half_cell_mask)
     M_Setup(&arena);
     const FONTS_TEXT font = M_Font(Arena_Allocator(&arena));
     const DRAW_TEXT_STYLE style = { .weight = DRAW_TEXT_BOLD, .reverse = true };
-    Draw_Text(&font, "Aあ", 10, 10, 26, &style);
+    Draw_Text(&font, "Aあ", 10, 10, 26, &style, false);
     M_Row(0, 10, 10, 8, 0x3400, 10, 3);
     M_Row(0, 18, 10, 16, 0x7ffc, 10, 3);
     CHECK_EQ_INT(Th01Test_Pixel(0, 34, 10), 3);
@@ -362,7 +384,7 @@ TEST(fullwidth_and_halfwidth_glyphs_advance_with_spacing)
     M_Setup(&arena);
     const FONTS_TEXT font = M_Font(Arena_Allocator(&arena));
     const DRAW_TEXT_STYLE style = { .spacing = 3 };
-    Draw_Text(&font, "AあｱＡ", 10, 10, 5, &style);
+    Draw_Text(&font, "AあｱＡ", 10, 10, 5, &style, false);
     M_Row(0, 10, 10, 8, 0x4500, 5, 3);
     M_Row(0, 21, 10, 16, 0x8001, 5, 3);
     M_Row(0, 40, 10, 8, 0x8100, 5, 3);
@@ -383,7 +405,7 @@ TEST(background_and_underline_cover_the_measured_extent_only)
         .clear_background = true,
         .underline = true,
     };
-    Draw_Text(&font, "Aあ", 10, 10, 10, &style);
+    Draw_Text(&font, "Aあ", 10, 10, 10, &style, false);
     for (int32_t y = 10; y <= 27; y++) {
         for (int32_t x = 10; x < 36; x++) {
             const uint8_t pixel = Th01Test_Pixel(0, x, y);
@@ -408,7 +430,7 @@ TEST(underline_without_background_keeps_the_gap_and_uncovered_pixels)
     M_Setup(&arena);
     const FONTS_TEXT font = M_Font(Arena_Allocator(&arena));
     const DRAW_TEXT_STYLE style = { .underline = true };
-    Draw_Text(&font, "A", 10, 10, 5, &style);
+    Draw_Text(&font, "A", 10, 10, 5, &style, false);
     CHECK_EQ_INT(Th01Test_Pixel(0, 10, 26), 3);
     for (int32_t x = 10; x < 18; x++) {
         CHECK_EQ_INT(Th01Test_Pixel(0, x, 27), 7);
@@ -422,12 +444,12 @@ TEST(edge_clipping_is_safe_and_right_edge_requires_a_complete_cell)
     M_Setup(&arena);
     const FONTS_TEXT font = M_Font(Arena_Allocator(&arena));
     const DRAW_TEXT_STYLE style = {};
-    Draw_Text(&font, "A", -7, -1, 10, &style);
+    Draw_Text(&font, "A", -7, -1, 10, &style, false);
     CHECK_EQ_INT(Th01Test_Pixel(0, 0, 0), 10);
-    Draw_Text(&font, "A", 632, 390, 10, &style);
+    Draw_Text(&font, "A", 632, 390, 10, &style, false);
     M_Row(0, 632, 390, 8, 0x4500, 10, 3);
-    Draw_Text(&font, "A", 633, 370, 10, &style);
-    Draw_Text(&font, "あ", 625, 350, 10, &style);
+    Draw_Text(&font, "A", 633, 370, 10, &style, false);
+    Draw_Text(&font, "あ", 625, 350, 10, &style, false);
     for (int32_t x = 625; x < 640; x++) {
         CHECK_EQ_INT(Th01Test_Pixel(0, x, 350), 3);
         CHECK_EQ_INT(Th01Test_Pixel(0, x, 370), 3);
@@ -436,8 +458,8 @@ TEST(edge_clipping_is_safe_and_right_edge_requires_a_complete_cell)
         .clear_background = true,
         .underline = true,
     };
-    Draw_Text(&font, "A", INT32_MAX, INT32_MAX, 1, &background);
-    Draw_Text(&font, "A", INT32_MIN, INT32_MIN, 1, &background);
+    Draw_Text(&font, "A", INT32_MAX, INT32_MAX, 1, &background, false);
+    Draw_Text(&font, "A", INT32_MIN, INT32_MIN, 1, &background, false);
     Arena_Free(&arena);
 }
 
@@ -455,7 +477,7 @@ TEST(drawing_preserves_other_page_selectors_palette_and_cache)
     const TEXT_GLYPH before = *FontAssets_FindGlyph(&font, 'A');
     const size_t used = arena.used;
     const DRAW_TEXT_STYLE style = {};
-    Draw_Text(&font, "A", 10, 10, 5, &style);
+    Draw_Text(&font, "A", 10, 10, 5, &style, false);
     M_Row(1, 10, 10, 8, 0x4500, 5, 4);
     CHECK_EQ_INT(Th01Test_Pixel(0, 10, 10), 3);
     CHECK_EQ_INT(g_Video->drawing_page, 1);
@@ -479,7 +501,7 @@ TEST(empty_text_is_a_noop_with_every_background_effect)
         .underline = true,
         .reverse = true,
     };
-    Draw_Text(&font, "", 10, 10, 10, &style);
+    Draw_Text(&font, "", 10, 10, 10, &style, false);
     for (int32_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
         CHECK_EQ_INT(g_Video->pages[0][i], 3);
     }
@@ -517,7 +539,7 @@ TEST(rom_cache_is_unique_and_survives_the_rom)
     }
     const size_t used = arena.used;
     const DRAW_TEXT_STYLE style = { .weight = DRAW_TEXT_BOLD };
-    Draw_Text(&font, "AあＡｱ", 10, 10, 10, &style);
+    Draw_Text(&font, "AあＡｱ", 10, 10, 10, &style, false);
     CHECK_EQ_INT(arena.used, used);
     bool drawn = false;
     for (int32_t i = 0; i < VIDEO_PAGE_SIZE; i++) {
@@ -622,7 +644,7 @@ TEST(utf8_scalars_include_two_and_four_byte_code_points)
     const DRAW_TEXT_STYLE style = {};
     const char text[] = "\xce\xb1\xf0\x9f\x98\x80\xf4\x8f\xbf\xbf";
     CHECK_EQ_INT(M_Measure(&font, text, 0), 48);
-    Draw_Text(&font, text, 10, 10, 10, &style);
+    Draw_Text(&font, text, 10, 10, 10, &style, false);
     M_Row(0, 10, 10, 16, 0x8001, 10, 3);
     M_Row(0, 26, 10, 16, 0x4002, 10, 3);
     M_Row(0, 42, 10, 16, 0x2004, 10, 3);

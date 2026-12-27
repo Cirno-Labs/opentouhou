@@ -8,6 +8,7 @@
 #include "th01/pellet_pool.h"
 #include "th01/score.h"
 #include "th01/session.h"
+#include "th01/settings.h"
 
 #include "core/base/assert.h"
 #include "pc98/zun/math16.h"
@@ -64,7 +65,7 @@ static void M_ScorePopups(const FONTS_TEXT *const font)
             const DRAW_TEXT_STYLE style = { .weight = DRAW_TEXT_BOLD };
             Draw_Text(
                 font, text, card->left + offset, card->top + 8 - popup_y, 7,
-                &style);
+                &style, g_Settings->fix_bold_text);
         }
     }
 }
