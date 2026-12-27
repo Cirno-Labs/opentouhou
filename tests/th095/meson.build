@@ -1,17 +1,33 @@
 # Each runs test_<part>.c, part being its name with underscores for
-# slashes, with the extra sources that it lists.
+# slashes, with the extra sources that it lists. The variables in env
+# point TEST_DIR and XDG_DATA_HOME to its directory under tmp, named
+# after part.
+th095_data = [
+  'th095_data.c',
+  '../tha1_builder.c',
+]
 th095_test_libs = [
-  th095_lib, stg_chain_lib, core_json_lib, core_vfs_lib, core_archive_lib, core_config_lib,
-  core_ini_lib, core_io_lib, core_math_lib, core_base_lib, core_gfx_lib, core_image_lib,
+  th095_lib, stg_chain_lib, stg_tha1_lib, stg_crypt_lib, stg_lzss_lib, core_json_lib, core_vfs_lib,
+  core_archive_lib, core_config_lib, core_ini_lib, core_io_lib, core_math_lib, core_base_lib,
+  core_gfx_lib, core_image_lib,
 ]
 th095_tests = {
     'th095/buttons': {'deps': [test_deps]},
+    'th095/data': {
+      'sources': th095_data,
+      'deps': [sdl3],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th095/game': {'deps': [test_deps]},
     'th095/settings': {},
 }
 
 foreach name, t : th095_tests
   part = t.get('part', name.replace('/', '_'))
+  env = {}
+  foreach var : t.get('env', [])
+    env += {var: tests_tmp / part}
+  endforeach
   test(
     name,
     executable(
@@ -23,6 +39,7 @@ foreach name, t : th095_tests
       link_with: th095_test_libs,
       dependencies: t.get('deps', [sdl3]),
     ),
+    env: env,
     suite: 'unit',
   )
 endforeach
