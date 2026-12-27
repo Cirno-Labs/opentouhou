@@ -1,21 +1,28 @@
 #include "replay/harness/native.h"
 #include "replay/th095/harness.h"
 #include "replay/th095/native_state.h"
+#include "th095/anm.h"
+#include "th095/ascii.h"
 #include "th095/game.h"
 #include "th095/main.h"
+#include "th095/scenes/title.h"
 #include "th095/settings.h"
 
 #include "core/base/hook.h"
 #include "core/base/log.h"
 #include "core/base/utils.h"
 #include "stg/chain.h"
+#include "stg/random.h"
 
 // Runs th095 on the native backend as th095native.
 
-// Has no main menu to rest at: the port boots to an empty chain so far.
+// Tells whether the title came up, from the calc in which it started.
+static bool m_TitleStarted;
+
+// Rests once the title came up.
 static bool M_Idle(void *const context)
 {
-    return false;
+    return m_TitleStarted;
 }
 
 // Sets the RNG to 0 and turns off music and sound, as retail_port.c does
@@ -28,10 +35,25 @@ static void M_Start(void *const arg, void *const data)
     start->settings.sound = false;
 }
 
+// Starts the rows at the calc in which the title starts, with both RNGs
+// and the ascii frame count at 0, as retail_port.c sets them where the
+// title's load ends.
+static void M_TitleStart(void *const arg, void *const data)
+{
+    m_TitleStarted = true;
+    Random_Seed(0);
+    Anm_EffectRandomSeed(0);
+    Ascii_ResetUpdateCount();
+}
+
 static void M_CalcEnd(void *const arg, void *const data)
 {
     DRIVER *const *const driver = arg;
-    Driver_EndCalc(*driver);
+    if (m_TitleStarted) {
+        Driver_EndCalc(*driver);
+    } else {
+        Driver_SkipCalc(*driver);
+    }
 }
 
 static void M_Hook(void *const context, DRIVER *const driver)
@@ -55,6 +77,7 @@ int main(int argc, char **argv)
     };
     const HOOK_SUBSCRIPTION hooks[] = {
         { GAME_EVENT_START, M_Start, nullptr },
+        { TITLE_EVENT_START, M_TitleStart, nullptr },
         { CHAIN_EVENT_CALC_END, M_CalcEnd, &driver },
     };
     if (!Result_Log(
