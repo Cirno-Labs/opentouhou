@@ -48,6 +48,10 @@ static RESULT M_Begin(const SCENE from)
         // A retry's load ends in the calc that it begins.
         MUST(Gameplay_Load());
         m_LoadCalcs = 0;
+    } else {
+        // The scene starts on black, over the clear colour that the stage
+        // set while it loaded.
+        Render_SetClearColor(COLOR_ARGB(0xff, 0x00, 0x00, 0x00));
     }
     return OK;
 }

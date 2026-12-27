@@ -11,11 +11,13 @@
 #include "th095/enemy/pool.h"
 #include "th095/game_time.h"
 #include "th095/player.h"
+#include "th095/render.h"
 #include "th095/scenes/gameplay.h"
 #include "th095/session.h"
 #include "th095/sound.h"
 #include "th095/stage.h"
 
+#include "core/base/color.h"
 #include "core/base/memory.h"
 #include "stg/chain.h"
 
@@ -85,6 +87,14 @@ TEST(the_end_stops_the_music_unless_a_retry_restarts_the_run)
     CHECK(IS_OK(g_SceneGameplay.begin(SCENE_SELECT)));
     g_SceneGameplay.end(SCENE_TITLE);
     CHECK_EQ_INT(g_SoundEvents->music, SOUND_MUSIC_STOP);
+}
+
+TEST(a_scene_from_the_menus_starts_on_black)
+{
+    GameTime_Resume();
+    Render_SetClearColor(COLOR_ARGB(0xff, 0xa0, 0xb0, 0xa0));
+    CHECK(IS_OK(g_SceneGameplay.begin(SCENE_SELECT)));
+    CHECK_EQ_INT(Render_GetClearColor(), COLOR_ARGB(0xff, 0x00, 0x00, 0x00));
 }
 
 TEST(the_end_leaves_no_stage)
