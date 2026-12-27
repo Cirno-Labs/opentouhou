@@ -44,7 +44,8 @@ static void M_TextShadow(
     const int16_t y)
 {
     const FONTS_TEXT *const cached = &reduction[text];
-    Draw_Text(cached->glyphs, cached->count, x, y, 0);
+    Draw_Text(
+        cached->glyphs, cached->count, x, y, 0, g_Settings->fix_bold_text);
 }
 
 static void M_Value(

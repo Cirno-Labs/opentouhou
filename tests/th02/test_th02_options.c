@@ -81,7 +81,7 @@ static void M_Select(const int row)
     }
 }
 
-static const SETTINGS m_Settings = { 1, 1, 3, 2, false, true };
+static const SETTINGS m_Settings = { 1, 1, 3, 2, false, true, false };
 
 static void M_SetMusic(const int32_t music)
 {
@@ -142,7 +142,7 @@ TEST(reset_restores_defaults_and_the_resident_reset_marker)
 {
     FIXTURE f;
     M_Init(
-        &f, 0, (SETTINGS) { 3, 0, 0, 4, true, false },
+        &f, 0, (SETTINGS) { 3, 0, 0, 4, true, false, false },
         (SESSION) { .score = 1234, .reduce_effects = true, .unused_2 = -7 });
     M_Frame(0);
     M_Select(5);

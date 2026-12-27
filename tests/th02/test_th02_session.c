@@ -75,7 +75,7 @@ TEST(credit_start_defers_partial_reset_and_keeps_persistent_options)
     for (int32_t extra = 0; extra < 2; extra++) {
         TestSession_Set(M_Seed());
         const SESSION before = *g_Session;
-        SETTINGS settings = { 2, 0, 0, 4, false, true };
+        SETTINGS settings = { 2, 0, 0, 4, false, true, false };
         SESSION_EVENTS events = Session_BeginStart(extra != 0);
         CHECK_EQ_INT(events.force_effect, AUDIO_EFFECT_ITEM);
         CHECK_EQ_INT(events.wait_frames, 20);
@@ -134,7 +134,7 @@ TEST(demo_start_retains_prior_score_stage_power_and_highest_score)
 {
     TestSession_Set(M_Seed());
     SESSION expected = *g_Session;
-    const SETTINGS settings = { 3, 0, 0, 4, false, true };
+    const SETTINGS settings = { 3, 0, 0, 4, false, true, false };
     const SESSION_EVENTS events = Session_BeginDemo(&settings, 255);
     CHECK_EQ_INT(events.force_effect, AUDIO_EFFECT_NONE);
     CHECK_EQ_INT(events.wait_frames, 0);

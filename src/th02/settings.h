@@ -25,6 +25,8 @@ typedef struct {
     int32_t lives;
     bool reduce_effects;
     bool fix_bomb_transition_overread;
+    // Draws bold half- and full-width text without the original's lost dots.
+    bool fix_bold_text;
 } SETTINGS;
 
 // The config.ini schema; lives holds spare lives, shown as lives + 1.

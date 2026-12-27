@@ -78,7 +78,7 @@ TEST(registered_rom_drives_both_planes_without_merging_unicode_aliases)
 
     Draw_ClipReset();
 
-    Draw_Text(text.glyphs, text.count, 0, 0, 7);
+    Draw_Text(text.glyphs, text.count, 0, 0, 7, false);
     CHECK_EQ_INT(g_Video->pages[0][0], 0);
     CHECK_EQ_INT(g_Video->pages[0][1], 7);
     CHECK_EQ_INT(g_Video->pages[0][10], 7);

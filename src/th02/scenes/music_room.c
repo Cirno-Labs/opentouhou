@@ -6,6 +6,7 @@
 #include "th02/display/draw.h"
 #include "th02/display/video.h"
 #include "th02/input.h"
+#include "th02/settings.h"
 #include "th02/wait.h"
 
 #include "core/base/arena.h"
@@ -198,10 +199,12 @@ static void M_Track(const uint8_t selection, const uint8_t color)
     const FONTS_TEXT *const text = &m_Render.assets->choices[selection];
     Video_AccessPage(1 - m_Render.logical_page);
     Draw_Text(
-        text->glyphs, text->count, 16, (selection + 6) * 16, color | 0x20);
+        text->glyphs, text->count, 16, (selection + 6) * 16, color | 0x20,
+        g_Settings->fix_bold_text);
     Video_AccessPage(m_Render.logical_page);
     Draw_Text(
-        text->glyphs, text->count, 16, (selection + 6) * 16, color | 0x20);
+        text->glyphs, text->count, 16, (selection + 6) * 16, color | 0x20,
+        g_Settings->fix_bold_text);
 }
 
 static void M_Comment(const uint8_t selection)
@@ -214,7 +217,8 @@ static void M_Comment(const uint8_t selection)
             &m_Render.assets->comments[selection][line];
         Draw_Text(
             text->glyphs, text->count, line == 0 ? 160 : 304,
-            line == 0 ? 64 : (line + 4) * 16, line == 0 ? 0x1f : 0x1d);
+            line == 0 ? 64 : (line + 4) * 16, line == 0 ? 0x1f : 0x1d,
+            g_Settings->fix_bold_text);
     }
     M_Blue(true);
 }

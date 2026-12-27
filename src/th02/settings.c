@@ -18,6 +18,7 @@ static const CONFIG_OPTION m_Options[] = {
     CONFIG_BOOL(
         SETTINGS, "fixes", "bomb_transition_overread",
         fix_bomb_transition_overread, true),
+    CONFIG_BOOL(SETTINGS, "fixes", "bold_text", fix_bold_text, true),
 };
 
 const CONFIG_SCHEMA g_SettingsSchema = CONFIG_SCHEMA_OF(SETTINGS, m_Options);
@@ -28,6 +29,7 @@ static SETTINGS m_Settings = {
     .bombs = 3,
     .lives = 2,
     .fix_bomb_transition_overread = true,
+    .fix_bold_text = true,
 };
 
 const SETTINGS *const g_Settings = &m_Settings;
