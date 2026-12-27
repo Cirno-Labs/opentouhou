@@ -19,6 +19,9 @@ typedef struct {
 } M_STATE;
 
 static M_STATE *m_State;
+// Set while a photo holds play: the update steps only the VMs that
+// ignore_photo_hold marks and removes none.
+static bool m_PhotoHold;
 static const ALLOCATOR *m_Allocator;
 
 static ANM_VM *M_Allocate(void)
@@ -158,7 +161,8 @@ void Anm_Update(void)
     ANM_VM *next = nullptr;
     for (ANM_VM *vm = m_State->head; vm != nullptr; vm = next) {
         next = vm->next;
-        if (vm->removing || Anm_Step(vm)) {
+        const bool held = m_PhotoHold && !vm->ignore_photo_hold;
+        if (!held && (vm->removing || Anm_Step(vm))) {
             M_Release(vm);
             continue;
         }
@@ -171,6 +175,16 @@ void Anm_Update(void)
         }
         tails[layer] = vm;
     }
+}
+
+void Anm_SetPhotoHold(const bool held)
+{
+    m_PhotoHold = held;
+}
+
+bool Anm_IsPhotoHeld(void)
+{
+    return m_PhotoHold;
 }
 
 ANM_VM *Anm_GetLayer(const int32_t layer)

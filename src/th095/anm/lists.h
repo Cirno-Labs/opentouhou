@@ -45,5 +45,13 @@ void Anm_RemoveFile(int32_t slot);
 // script ended, and lists the others in their layers.
 void Anm_Update(void);
 
+// Holds the VMs of the list while held: Anm_Update then steps only those
+// with ignore_photo_hold and removes none, but still lists them all in
+// their layers. The camera holds them while a photo is taken.
+void Anm_SetPhotoHold(bool held);
+
+// Returns whether a photo holds the list: the stage and Aya hold with it.
+bool Anm_IsPhotoHeld(void);
+
 // Returns the first VM of layer as the last update listed it, or nullptr.
 ANM_VM *Anm_GetLayer(int32_t layer);
