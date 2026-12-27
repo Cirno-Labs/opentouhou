@@ -76,8 +76,10 @@ static const MENU_SCRIPT m_EnterScripts[] = {
 };
 
 // Set as the title begins after a scene of the photo game: it opens on the
-// select, without the menu's background.
+// select, or on the replay browser after a replay, without the menu's
+// background.
 static bool m_AfterScene;
+static bool m_AfterReplay;
 
 // The calcs that the title waits for its load after a scene before it
 // enters.
@@ -193,7 +195,7 @@ static void M_UpdateMenu(void)
 }
 
 // Starts the title's sprites and music, and opens the menu in the same
-// calc, or the select in the next after a scene.
+// calc, or the select or the browser in the next after a scene.
 static void M_Enter(void)
 {
     const size_t first = m_AfterScene ? M_BACKGROUND_SCRIPTS : 0;
@@ -205,6 +207,12 @@ static void M_Enter(void)
         Menu_Spawn(m_LateEnterScripts[i]);
     }
     Sound_PlayMusic(M_MUSIC);
+    if (m_AfterScene && m_AfterReplay) {
+        m_AfterScene = false;
+        Menu_Select(M_ENTRY_REPLAY);
+        Menu_SetScreen(MENU_SCREEN_REPLAYS);
+        return;
+    }
     if (m_AfterScene) {
         m_AfterScene = false;
         Menu_SetScreen(MENU_SCREEN_SELECT);
@@ -234,6 +242,7 @@ static bool M_OpenSubmenu(void)
 static RESULT M_Begin(const SCENE from)
 {
     m_AfterScene = from == SCENE_GAMEPLAY;
+    m_AfterReplay = g_SceneStack->event == SCENE_EVENT_QUIT_REPLAY;
     m_LoadCalcs = m_AfterScene ? M_AFTER_SCENE_LOAD_CALCS : 0;
     Menu_Clear();
     MUST(Anm_LoadCached(MENU_ANM_SLOT, "title.anm"));

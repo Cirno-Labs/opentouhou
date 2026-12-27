@@ -95,3 +95,23 @@ TEST(confirm_on_a_replay_plays_it_once_the_browser_fades)
     Replay_Discard();
     Replay_Select(nullptr);
 }
+
+TEST(the_end_of_a_replay_returns_to_the_browser_on_its_page)
+{
+    M_OpenBrowser("return");
+    M_PutReplay(1);
+    MenuSetup_Press(m_Down);
+    MenuSetup_Tick(m_Photo);
+    for (int32_t i = 1; i <= M_LAUNCH_CALCS + 1; i++) {
+        MenuSetup_Tick(g_MenuNoInput);
+    }
+    CHECK(Scene_IsOpen(SCENE_GAMEPLAY));
+    Scene_Notify(SCENE_EVENT_QUIT_REPLAY);
+    MenuSetup_PressTo(g_MenuNoInput, MENU_SCREEN_REPLAYS);
+    CHECK(Scene_IsOpen(SCENE_REPLAYS));
+    CHECK(!Replay_IsPlaying());
+    CHECK_EQ_INT(g_Menu->cursor.selection, 0);
+    MenuSetup_PressTo(m_Aim, MENU_SCREEN_MAIN);
+    CHECK_EQ_INT(g_Menu->cursor.selection, M_ENTRY_REPLAY);
+    MenuSetup_Stop();
+}
