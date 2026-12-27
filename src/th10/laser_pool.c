@@ -747,7 +747,9 @@ int32_t LaserPool_Spawn(const LASER_SPAWN *const spawn)
     if (m_Pool.count >= LASER_COUNT) {
         return 0;
     }
-    if (++m_Pool.last_id == 0) {
+    // Ids wrap past INT32_MAX to negative ones and skip 0.
+    m_Pool.last_id = (int32_t)((uint32_t)m_Pool.last_id + 1u);
+    if (m_Pool.last_id == 0) {
         m_Pool.last_id = 1;
     }
     LASER *const laser = Mem_AllocZ(sizeof(*laser));
