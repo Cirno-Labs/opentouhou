@@ -1,8 +1,11 @@
 #pragma once
 
+#include "th095/frame_timer.h"
+
 #include <stdint.h>
 
-// Holds the scene that the run plays, read through g_Session.
+// Holds the scene that the run plays and the time left in it, read
+// through g_Session.
 
 typedef struct {
     // The picked level and its scene, both from 0, as the select names
@@ -13,6 +16,13 @@ typedef struct {
     int32_t world;
     // The number of the enmNN.anm that the scene's enemies show.
     int32_t enemy;
+    // The scene's script is eclNN_X.ecl, NN being enemy and X the letter
+    // of this number from 0 for a: the scenes before it in its level with
+    // the same enemy.
+    int32_t ecl;
+    // The frames left until the scene's time runs out; 0 while its script
+    // has set no limit.
+    FRAME_TIMER time_left;
 } SESSION;
 
 extern const SESSION *const g_Session;
@@ -23,3 +33,11 @@ void Session_Reset(void);
 
 // Picks the scene that the next run plays.
 void Session_SetScene(int32_t level, int32_t scene);
+
+// Sets the frames left until the scene's time runs out.
+void Session_SetTimeLimit(int32_t frames);
+
+// Counts one calc of the time left at the game speed while it runs, with
+// a sound as each of its last 10 seconds starts, a louder one in its last
+// 5. Returns whether the time ran out in this calc.
+bool Session_CountDownTime(void);

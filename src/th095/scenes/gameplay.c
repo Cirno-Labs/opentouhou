@@ -27,6 +27,7 @@ static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
     FrameTimer_Reset(&m_Gameplay.timer);
+    Session_SetTimeLimit(0);
     return OK;
 }
 
@@ -35,6 +36,9 @@ static CHAIN_STATUS M_Update(void)
     if (g_Player->failed) {
         // Holds the play area on its last frame; no result screen opens.
         return CHAIN_STOP;
+    }
+    if (!Anm_IsPhotoHeld()) {
+        Session_CountDownTime();
     }
     FrameTimer_Tick(&m_Gameplay.timer, GameTime_GetSpeed());
     return CHAIN_CONTINUE;

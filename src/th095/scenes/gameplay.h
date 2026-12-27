@@ -19,8 +19,8 @@ typedef struct {
 
 extern const GAMEPLAY *const g_Gameplay;
 
-// Runs the scene at calc priority 6; its end removes the stage and Aya
-// and frees the enemies' ANM file.
+// Runs the scene at calc priority 6 and counts down its time; its end
+// removes the stage and Aya and frees the enemies' ANM file.
 extern const SCENE_STRATEGY g_SceneGameplay;
 
 // Loads the session's scene, its stage background, Aya's files and its

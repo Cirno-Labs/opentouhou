@@ -1,10 +1,16 @@
 #include "th095/session.h"
 
+#include "th095/game_time.h"
 #include "th095/saves.h"
+#include "th095/sound.h"
 
 #include "core/base/utils.h"
 
 #include <string.h>
+
+#define M_FRAMES_PER_SECOND 60
+#define M_WARNING_SECONDS 10
+#define M_URGENT_SECONDS 5
 
 // The worlds of the scenes of Extra and the last level, by scene.
 static const int8_t m_ExtraWorlds[] = { 5, 5, 6, 6, 9, 9, 10, 10 };
@@ -51,4 +57,30 @@ void Session_SetScene(const int32_t level, const int32_t scene)
     m_Session.scene = scene;
     m_Session.world = M_World(level, scene);
     m_Session.enemy = m_Enemies[level][scene];
+    m_Session.ecl = 0;
+    for (int32_t i = 0; i < scene; i++) {
+        m_Session.ecl += m_Enemies[level][i] == m_Session.enemy ? 1 : 0;
+    }
+    FrameTimer_Set(&m_Session.time_left, 0);
+}
+
+void Session_SetTimeLimit(const int32_t frames)
+{
+    FrameTimer_Set(&m_Session.time_left, frames);
+}
+
+bool Session_CountDownTime(void)
+{
+    if (m_Session.time_left.current <= 0) {
+        return false;
+    }
+    const int32_t before = m_Session.time_left.current / M_FRAMES_PER_SECOND;
+    FrameTimer_Advance(&m_Session.time_left, -1.0f, GameTime_GetSpeed());
+    const int32_t after = m_Session.time_left.current / M_FRAMES_PER_SECOND;
+    if (after <= M_URGENT_SECONDS && before != after) {
+        Sound_PlayEffect(SOUND_EFFECT_TIMEOUT_2);
+    } else if (after <= M_WARNING_SECONDS && before != after) {
+        Sound_PlayEffect(SOUND_EFFECT_TIMEOUT);
+    }
+    return m_Session.time_left.current <= 0;
 }
