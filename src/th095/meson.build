@@ -12,6 +12,7 @@ th095_lib = static_library(
   'frame_timer.c',
   'game.c',
   'game_time.c',
+  'loading.c',
   'render.c',
   'scene.c',
   'scenes/title.c',

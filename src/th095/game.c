@@ -3,6 +3,7 @@
 #include "th095/anm.h"
 #include "th095/ascii.h"
 #include "th095/game_time.h"
+#include "th095/loading.h"
 #include "th095/render.h"
 #include "th095/scene.h"
 
@@ -34,7 +35,7 @@ RESULT Game_Init(void)
     MUST(Scene_Register());
     Render_Reset();
     MUST(Render_Register());
-    return Ascii_Register();
+    return Loading_Register();
 }
 
 bool Game_Tick(const BUTTONS_SAMPLE *const input)
