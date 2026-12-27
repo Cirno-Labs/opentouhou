@@ -157,3 +157,32 @@ TEST(release_resets_the_held_count)
     M_Update((BUTTONS_SAMPLE) {});
     CHECK_EQ_INT(g_Buttons->held_frames[6], 0);
 }
+
+TEST(take_live_steps_the_play_buttons)
+{
+    M_Release();
+    Buttons_ClearPlay();
+    M_Update((BUTTONS_SAMPLE) { .photo = true, .left = true });
+    Buttons_TakeLive();
+    CHECK_EQ_INT(g_PlayButtons->word, BUTTONS_MASK_photo | BUTTONS_MASK_left);
+    CHECK_EQ_INT(
+        g_PlayButtons->pressed, BUTTONS_MASK_photo | BUTTONS_MASK_left);
+    M_Update((BUTTONS_SAMPLE) { .left = true });
+    Buttons_TakeLive();
+    CHECK_EQ_INT(g_PlayButtons->word, BUTTONS_MASK_left);
+    CHECK_EQ_INT(g_PlayButtons->pressed, 0);
+    CHECK_EQ_INT(g_PlayButtons->released, BUTTONS_MASK_photo);
+}
+
+TEST(play_sets_the_recorded_words)
+{
+    M_Release();
+    Buttons_ClearPlay();
+    Buttons_Play(BUTTONS_MASK_up, BUTTONS_MASK_up, BUTTONS_MASK_aim);
+    CHECK_EQ_INT(g_PlayButtons->word, BUTTONS_MASK_up);
+    CHECK_EQ_INT(g_PlayButtons->pressed, BUTTONS_MASK_up);
+    CHECK_EQ_INT(g_PlayButtons->released, BUTTONS_MASK_aim);
+    CHECK_EQ_INT(g_Buttons->word, 0);
+    Buttons_ClearPlay();
+    CHECK_EQ_INT(g_PlayButtons->word, 0);
+}
