@@ -5,8 +5,7 @@
 #include <stdint.h>
 
 // Holds the game settings, kept in the [game] section of config.ini. The
-// title's option menu changes them during a tick, as the original changes
-// its configuration.
+// title's option menu changes them during a tick.
 
 typedef enum {
     SETTINGS_MUSIC_OFF = 0,
