@@ -7,17 +7,22 @@ th095_data = [
   '../tha1_builder.c',
 ]
 th095_test_libs = [
-  th095_lib, stg_chain_lib, stg_random_lib, stg_tha1_lib, stg_crypt_lib, stg_lzss_lib, core_json_lib, core_vfs_lib,
+  th095_lib, stg_angle_lib, stg_chain_lib, stg_random_lib, stg_tha1_lib, stg_crypt_lib, stg_lzss_lib, core_json_lib, core_vfs_lib,
   core_archive_lib, core_config_lib, core_ini_lib, core_io_lib, core_math_lib, core_base_lib,
   core_gfx_lib, core_image_lib,
 ]
 th095_tests = {
+    'th095/anm': {
+      'sources': th095_data + ['th095_anm_builder.c'],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th095/buttons': {'deps': [test_deps]},
     'th095/data': {
       'sources': th095_data,
       'deps': [sdl3],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th095/frame_timer': {},
     'th095/game': {'deps': [test_deps]},
     'th095/settings': {},
 }
