@@ -15,7 +15,7 @@
 #include "core/io/file.h"
 #include "core/os/folders.h"
 
-#define M_DEFAULT_REPO "https://patches.opentouhou.org/"
+#define M_DEFAULT_REPO "https://patches.opentouhou.org"
 
 // Sets the size of the arena of one run, which holds its strings and the
 // release index.
@@ -176,7 +176,6 @@ int Main_Run(
         .in = in,
         .out = out,
         .terminal = output != MAIN_OUTPUT_FILE,
-        .ansi = output == MAIN_OUTPUT_ANSI,
         .version = version,
     };
     const M_COMMAND *const command = args.remove != nullptr //

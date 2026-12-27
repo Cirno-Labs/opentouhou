@@ -1,7 +1,6 @@
 #include "patches/manager.h"
 
 #include "patches/catalog.h"
-#include "patches/language.h"
 #include "patches/update.h"
 
 #include "core/base/arena.h"
@@ -13,19 +12,11 @@
 #include "core/io/path.h"
 
 #include <stdarg.h>
-#include <stdlib.h>
 #include <string.h>
 
 // Sets the size of the arena that holds the catalog and its patches.
-// catalog.c limits the size of patches.ini and of each patch.ini.
+// catalog.c limits the size of the listing and of each patch.ini.
 #define M_ARENA_SIZE ((size_t)256 * 1024 * 1024)
-
-// Holds a folder of the old layout, "<repository>/<name>", and the patch of
-// the server that replaces it, or nullptr.
-typedef struct {
-    const char *id;
-    const char *by;
-} M_OLD;
 
 struct PATCH_MANAGER {
     ARENA arena;
@@ -35,11 +26,6 @@ struct PATCH_MANAGER {
     int32_t game_count;
     PATCH_FETCH_FN fetch;
     const PATCH_CATALOG *catalog;
-    // Holds the patches that this manager brought up to date.
-    PATCH_REMOTE_LIST done;
-    // Holds the folders of the old layout that the update removes, with the
-    // patches of the server that replace them.
-    ARRAY(M_OLD) old;
     PATCH_SELECTION *selection;
 };
 
@@ -74,17 +60,6 @@ static RESULT M_Connect(PATCH_MANAGER *const manager)
             &manager->catalog));
     }
     return OK;
-}
-
-static bool M_Contains(
-    const PATCH_REMOTE_LIST *const list, const char *const name)
-{
-    for (int32_t i = 0; i < list->count; i++) {
-        if (strcmp(list->items[i]->name, name) == 0) {
-            return true;
-        }
-    }
-    return false;
 }
 
 static const PATCH_ENTRY *M_Entry(
@@ -127,38 +102,30 @@ static RESULT M_Update(
     const PATCH_EVENTS *const events)
 {
     const PATCH_ENTRY *const entry = M_Entry(manager, patch);
-    PATCH_COUNTS counts;
-    const RESULT result = PatchUpdate_Patch(
-        manager->dir, patch, manager->games, manager->game_count,
-        manager->fetch, events, entry, &counts);
+    const RESULT result =
+        PatchUpdate_Patch(manager->dir, patch, manager->fetch, events, entry);
     if (!IS_OK(result)) {
         M_Fail(events, entry, result.message);
         return Result_Prefix(result, "could not download %s", patch->name);
     }
     if (events != nullptr && events->patch_done != nullptr) {
-        events->patch_done(events->user, entry, &counts);
+        events->patch_done(events->user, entry);
     }
-    Array_Append(&manager->done, patch);
     return OK;
 }
 
-// Fails when the language pack patch lists no file for the games.
+// Fails when the language pack patch has no files for the games.
 static RESULT M_CheckFiles(
-    PATCH_MANAGER *const manager, const PATCH_REMOTE *const patch,
-    const PATCH_EVENTS *const events)
+    PATCH_MANAGER *const manager, const PATCH_REMOTE *const patch)
 {
-    if (patch->manifest->language == nullptr) {
+    const PATCH_MANIFEST *const manifest = patch->manifest;
+    if (manifest->language == nullptr || manifest->games.count == 0) {
         return OK;
     }
-    bool has_files;
-    const RESULT checked = PatchUpdate_HasGameFiles(
-        patch, manager->games, manager->game_count, manager->fetch, &has_files);
-    if (!IS_OK(checked)) {
-        M_Fail(events, M_Entry(manager, patch), checked.message);
-        return Result_Prefix(checked, "could not download %s", patch->name);
-    }
-    if (has_files) {
-        return OK;
+    for (int32_t i = 0; i < manager->game_count; i++) {
+        if (PatchFormat_HasName(&manifest->games, manager->games[i])) {
+            return OK;
+        }
     }
     ARENA *const arena = &manager->arena;
     const char *programs = "";
@@ -166,64 +133,27 @@ static RESULT M_CheckFiles(
         programs = M_Format(
             arena, "%s%so%s", programs, i > 0 ? ", " : "", manager->games[i]);
     }
-    const char *const title = patch->manifest->title;
-    if (strcmp(title, patch->name) == 0) {
+    if (strcmp(manifest->title, patch->name) == 0) {
         return FAIL("%s has no files for %s", patch->name, programs);
     }
-    return FAIL("%s (%s) has no files for %s", title, patch->name, programs);
-}
-
-// Returns the patch of the server that replaces the folder id of the old
-// layout, or nullptr: for "<repository>/lang_<code>", the language pack
-// for <code>, and for another, the patch of the same name.
-static const char *M_Replacement(
-    const PATCH_CATALOG *const catalog, const char *const id)
-{
-    const char *const name = strchr(id, '/') + 1;
-    const char *const code =
-        Str_StartsWith(name, "lang_") ? name + strlen("lang_") : nullptr;
-    const PATCH_LISTED *const listed = code != nullptr && code[0] != '\0'
-        ? PatchCatalog_FindLanguage(catalog, code)
-        : PatchCatalog_Find(catalog, name);
-    return listed != nullptr ? listed->name : nullptr;
+    return FAIL(
+        "%s (%s) has no files for %s", manifest->title, patch->name, programs);
 }
 
 // Adds the installed patches to list, and reports patch_kept for each that
-// the server cannot give. Adds the patch that replaces each folder of the
-// old layout too, and puts the folder in old. Sets *any to whether a patch
-// updates or a folder goes.
+// the server cannot give.
 static RESULT M_AddInstalled(
     PATCH_MANAGER *const manager, PATCH_REMOTE_LIST *const list,
-    const PATCH_EVENTS *const events, bool *const any)
+    const PATCH_EVENTS *const events)
 {
-    *any = false;
-    manager->old.count = 0;
     PATCH_NAMES installed;
     MUST(PatchUpdate_ListInstalled(manager->dir, &manager->arena, &installed));
-    PATCH_NAMES old;
-    MUST(PatchUpdate_ListOld(manager->dir, &manager->arena, &old));
-    *any = old.count > 0;
-    for (int32_t i = 0; i < installed.count; i++) {
-        *any = *any || !M_Contains(&manager->done, installed.items[i]);
-    }
-    if (!*any) {
+    if (installed.count == 0) {
         return OK;
     }
     MUST(M_Connect(manager));
-    for (int32_t i = 0; i < old.count; i++) {
-        const char *by = M_Replacement(manager->catalog, old.items[i]);
-        if (by != nullptr
-            && !Result_Ignore(
-                PatchCatalog_AddPatch(manager->catalog, by, list))) {
-            by = nullptr;
-        }
-        Array_Append(&manager->old, ((M_OLD) { old.items[i], by }));
-    }
     for (int32_t i = 0; i < installed.count; i++) {
         const char *const name = installed.items[i];
-        if (M_Contains(list, name) || M_Contains(&manager->done, name)) {
-            continue;
-        }
         const RESULT added =
             PatchCatalog_AddPatch(manager->catalog, name, list);
         if (!IS_OK(added) && events != nullptr
@@ -235,35 +165,35 @@ static RESULT M_AddInstalled(
     return OK;
 }
 
-// Appends to order the patches of list from start that this manager did
-// not bring up to date and order lacks, and reports patch_queued for each.
-// With reverse, the patches come from the last, so that a patch comes
-// before what it needs.
-static void M_Queue(
+// Downloads the patches of list that are not current, the first count of
+// them from the last, so that a patch comes before what it needs, and the
+// others in order. Reports patch_current for each current patch, then
+// patch_queued for each other before the first download.
+static RESULT M_UpdateAll(
     PATCH_MANAGER *const manager, const PATCH_REMOTE_LIST *const list,
-    const int32_t start, const bool reverse, PATCH_REMOTE_LIST *const order,
-    const PATCH_EVENTS *const events)
+    const int32_t count, const PATCH_EVENTS *const events)
 {
-    for (int32_t i = start; i < list->count; i++) {
+    ARENA *const arena = &manager->arena;
+    const size_t size = (size_t)list->count + 1;
+    const PATCH_REMOTE **const order =
+        Arena_AllocArrZ(arena, size, sizeof(*order));
+    int32_t queued = 0;
+    for (int32_t i = 0; i < list->count; i++) {
         const PATCH_REMOTE *const patch =
-            list->items[reverse ? list->count - 1 - (i - start) : i];
-        if (M_Contains(&manager->done, patch->name)
-            || M_Contains(order, patch->name)) {
-            continue;
-        }
-        Array_Append(order, patch);
-        if (events != nullptr && events->patch_queued != nullptr) {
-            events->patch_queued(events->user, M_Entry(manager, patch));
+            list->items[i < count ? count - 1 - i : i];
+        if (!PatchUpdate_IsCurrent(manager->dir, patch)) {
+            order[queued++] = patch;
+        } else if (events != nullptr && events->patch_current != nullptr) {
+            events->patch_current(events->user, M_Entry(manager, patch));
         }
     }
-}
-
-static RESULT M_UpdateAll(
-    PATCH_MANAGER *const manager, const PATCH_REMOTE_LIST *const order,
-    const PATCH_EVENTS *const events)
-{
-    for (int32_t i = 0; i < order->count; i++) {
-        MUST(M_Update(manager, order->items[i], events));
+    for (int32_t i = 0; i < queued; i++) {
+        if (events != nullptr && events->patch_queued != nullptr) {
+            events->patch_queued(events->user, M_Entry(manager, order[i]));
+        }
+    }
+    for (int32_t i = 0; i < queued; i++) {
+        MUST(M_Update(manager, order[i], events));
     }
     return OK;
 }
@@ -352,22 +282,6 @@ static RESULT M_Remove(
     return OK;
 }
 
-// Removes each folder of the old layout that the update found, and
-// reports patch_replaced for it.
-static RESULT M_RemoveOld(
-    PATCH_MANAGER *const manager, const PATCH_EVENTS *const events)
-{
-    for (int32_t i = 0; i < manager->old.count; i++) {
-        const M_OLD *const old = &manager->old.items[i];
-        MUST(PatchUpdate_RemoveOld(manager->dir, old->id), "%s", old->id);
-        if (events != nullptr && events->patch_replaced != nullptr) {
-            events->patch_replaced(events->user, old->id, old->by);
-        }
-    }
-    manager->old.count = 0;
-    return OK;
-}
-
 PATCH_MANAGER *PatchManager_Open(
     const char *const dir, const char *const server_url,
     const char *const *const games, const int32_t game_count,
@@ -385,8 +299,6 @@ PATCH_MANAGER *PatchManager_Open(
     }
     manager->game_count = game_count;
     manager->fetch = fetch;
-    Array_Create(&manager->done, Arena_Allocator(arena));
-    Array_Create(&manager->old, Arena_Allocator(arena));
     M_Select(manager);
     return manager;
 }
@@ -421,23 +333,14 @@ RESULT PatchManager_Install(
     PATCH_MANAGER *const manager, const char *const name,
     const PATCH_EVENTS *const events)
 {
-    const ALLOCATOR *const allocator = Arena_Allocator(&manager->arena);
     PATCH_REMOTE_LIST list;
-    Array_Create(&list, allocator);
+    Array_Create(&list, Arena_Allocator(&manager->arena));
     MUST(M_Resolve(manager, name, &list));
-    const int32_t target_count = list.count;
-    MUST(M_CheckFiles(manager, list.items[target_count - 1], events));
-    PATCH_REMOTE_LIST order;
-    Array_Create(&order, allocator);
-    M_Queue(manager, &list, 0, true, &order, events);
-    bool any;
-    RESULT result = M_AddInstalled(manager, &list, events, &any);
+    const int32_t count = list.count;
+    MUST(M_CheckFiles(manager, list.items[count - 1]));
+    RESULT result = M_AddInstalled(manager, &list, events);
     if (IS_OK(result)) {
-        M_Queue(manager, &list, target_count, false, &order, events);
-        result = M_UpdateAll(manager, &order, events);
-    }
-    if (IS_OK(result)) {
-        result = M_RemoveOld(manager, events);
+        result = M_UpdateAll(manager, &list, count, events);
     }
     M_Select(manager);
     return result;
@@ -446,21 +349,10 @@ RESULT PatchManager_Install(
 RESULT PatchManager_Update(
     PATCH_MANAGER *const manager, const PATCH_EVENTS *const events)
 {
-    const ALLOCATOR *const allocator = Arena_Allocator(&manager->arena);
     PATCH_REMOTE_LIST list;
-    Array_Create(&list, allocator);
-    bool any;
-    MUST(M_AddInstalled(manager, &list, events, &any));
-    if (!any) {
-        return OK;
-    }
-    PATCH_REMOTE_LIST order;
-    Array_Create(&order, allocator);
-    M_Queue(manager, &list, 0, false, &order, events);
-    RESULT result = M_UpdateAll(manager, &order, events);
-    if (IS_OK(result)) {
-        result = M_RemoveOld(manager, events);
-    }
+    Array_Create(&list, Arena_Allocator(&manager->arena));
+    MUST(M_AddInstalled(manager, &list, events));
+    const RESULT result = M_UpdateAll(manager, &list, 0, events);
     M_Select(manager);
     return result;
 }

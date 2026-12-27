@@ -1,5 +1,13 @@
 # othpatch changelog
 
+## Unreleased
+
+- Changed downloads to one zip per patch, from the server's newest/
+  folder.
+- Changed updates to skip a patch whose zip did not change.
+- Changed the progress bar to count each zip's bytes.
+- Fixed a needed patch, such as latin, blocking games it does not list.
+
 ## 1.1.0 (2026-12-27)
 
 - Changed where patches come from: one patch server,

@@ -8,56 +8,67 @@
 #include "core/base/result.h"
 #include "core/base/types.h"
 
-// Loads the index of a patch server, and finds its patches with the
+// Loads the listing of a patch server, and finds its patches with the
 // patches that they need.
 
-// Holds the index of the server.
+// Holds one patch of the listing, from its patch.ini.
 typedef struct {
-    // Holds the URL of the server, ending with '/'.
-    const char *url;
+    const char *name;
 
-    // Holds the sections of patches.ini, in byte order of the names.
-    const PATCH_LISTED *listed;
-    int32_t listed_count;
+    // Holds the title, or the name when patch.ini has none.
+    const char *title;
 
-    // Fetches patch.ini for PatchCatalog_AddPatch.
-    PATCH_FETCH_FN fetch;
+    // Holds the code of a language pack, or nullptr for any other patch.
+    const char *language;
 
-    // Holds every allocation of the catalog and of what it returns.
-    ARENA *arena;
-} PATCH_CATALOG;
+    // Holds the games that the patch has files for; empty means every game.
+    PATCH_NAMES games;
+} PATCH_LISTED;
 
 // Holds one patch of the server.
 typedef struct {
     const char *name;
 
-    // Holds the title from patches.ini.
-    const char *title;
-
     // Holds patch.ini, parsed.
     const PATCH_MANIFEST *manifest;
 
-    // Holds patch.ini as it was fetched.
-    const uint8_t *text;
-
-    // Holds the size of text.
-    size_t size;
-
-    // Holds the URL of the files of the patch, <server url><name>/.
+    // Holds the URL of the archive of the patch, <listing url><name>.zip.
     const char *url;
+
+    // Holds the date and the size of the archive from the listing, such as
+    // "27-Dec-2026 10:00 1234", or nullptr when the listing gives none. A
+    // new archive on the server has a new stamp.
+    const char *stamp;
 } PATCH_REMOTE;
 
 typedef ARRAY(const PATCH_REMOTE *) PATCH_REMOTE_LIST;
 
-// Fetches patches.ini from url, the URL of the server with or without a
-// trailing '/'. Releasing arena releases the catalog and what it returns. A
-// patches.ini or patch.ini larger than 1 MiB cannot be fetched.
+// Holds the listing of the server.
+typedef struct {
+    // Holds the URL of the listing, ending with '/'.
+    const char *url;
+
+    // Holds the patches in byte order of the names.
+    const PATCH_LISTED *listed;
+    int32_t listed_count;
+
+    // Holds the patch of each entry of listed, at the same index.
+    const PATCH_REMOTE *remotes;
+
+    // Holds every allocation of the catalog and of what it returns.
+    ARENA *arena;
+} PATCH_CATALOG;
+
+// Fetches the listing <url>newest/ of the server at url, with or without a
+// trailing '/', and the patch.ini of each archive <name>.zip that it links
+// to, as nginx's autoindex lists them. A patch whose patch.ini cannot be
+// fetched or read is left out with a warning. Releasing arena releases the
+// catalog and what it returns.
 RESULT PatchCatalog_Load(
     const char *url, PATCH_FETCH_FN fetch, ARENA *arena,
     const PATCH_CATALOG **out);
 
-// Returns the section of patches.ini for the patch name, or nullptr when
-// the server has no such patch.
+// Returns the patch name, or nullptr when the server has no such patch.
 const PATCH_LISTED *PatchCatalog_Find(
     const PATCH_CATALOG *catalog, const char *name);
 

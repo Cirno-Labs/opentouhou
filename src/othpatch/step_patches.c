@@ -28,23 +28,30 @@ typedef struct {
     // Holds the patch that the heading of M_KIND_INSTALL names.
     const char *target;
     bool headed;
-    // Holds the sections of patches.ini.
+    // Holds the patches of the server's listing.
     const PATCH_LISTED *listed;
     int32_t listed_count;
 } M_LANGUAGE;
 
 // Holds the progress of the patches that an install or an update
-// downloads: the section that it belongs to, the bar of the patch that
-// downloads, whether a patch was queued, the widest label of the patches,
-// whether a file changed, and the patch that failed with the reason.
+// downloads.
 typedef struct {
     APP_CONTEXT *run;
+    // Holds the section that the progress belongs to, or nullptr.
     M_LANGUAGE *language;
-    CONSOLE_PATCH patch;
+    // Holds the bar of the archive that downloads.
+    CONSOLE_BAR bar;
+    // Tells whether bar shows an archive that has not ended.
+    bool downloading;
+    // Tells whether a patch was queued for download.
     bool queued;
+    // Holds the widest label of the queued patches.
     int32_t width;
+    // Tells whether a patch was downloaded or removed.
     bool changed;
+    // Holds the patch that failed, or nullptr.
     const char *failed;
+    // Holds why failed failed.
     const char *reason;
 } M_PROGRESS;
 
@@ -314,57 +321,53 @@ static void M_QueuePatch(void *const user, const PATCH_ENTRY *const patch)
             Console_CountCodePoints(M_GetLabel(patch, progress->run->arena)));
 }
 
-static void M_StartPatch(
-    void *const user, const PATCH_ENTRY *const patch, const int32_t files)
+static void M_StartPatch(void *const user, const PATCH_ENTRY *const patch)
 {
     M_PROGRESS *const progress = user;
     APP_CONTEXT *const run = progress->run;
     M_HeadPatch(progress, patch);
     const char *const label = M_GetLabel(patch, run->arena);
     progress->width = MAX(progress->width, Console_CountCodePoints(label));
-    Console_StartPatch(&progress->patch, run, label, progress->width, files);
+    progress->bar = (CONSOLE_BAR) {
+        .run = run,
+        .label = label,
+        .width = progress->width,
+    };
+    progress->downloading = true;
+    Console_ReceiveBytes(&progress->bar, nullptr, 0, 0);
 }
 
-static void M_ReceiveFile(
-    void *const user, const PATCH_ENTRY *const patch, const char *const file,
-    const size_t received, const size_t size)
+static void M_ReceivePatch(
+    void *const user, const PATCH_ENTRY *const patch, const size_t received,
+    const size_t size)
 {
     M_PROGRESS *const progress = user;
-    Console_ReceiveFile(&progress->patch, file, received, size);
+    Console_ReceiveBytes(&progress->bar, nullptr, received, size);
 }
 
-static void M_EndFile(
-    void *const user, const PATCH_ENTRY *const patch, const char *const file)
+// Ends the bar of the archive that downloads, if any. arrived tells
+// whether the archive arrived.
+static void M_EndBarOf(M_PROGRESS *const progress, const bool arrived)
 {
-    M_PROGRESS *const progress = user;
-    Console_EndFile(&progress->patch, file);
-}
-
-static void M_EndBarOf(M_PROGRESS *const progress)
-{
-    if (progress->patch.bar.total > 0) {
-        Console_EndPatch(&progress->patch);
-        progress->patch.bar.total = 0;
+    if (progress->downloading) {
+        Console_EndBytes(&progress->bar, arrived);
+        progress->downloading = false;
     }
 }
 
-static void M_EndPatch(
-    void *const user, const PATCH_ENTRY *const patch,
-    const PATCH_COUNTS *const counts)
+static void M_EndPatch(void *const user, const PATCH_ENTRY *const patch)
 {
     M_PROGRESS *const progress = user;
-    APP_CONTEXT *const run = progress->run;
-    M_EndBarOf(progress);
-    if (run->args->verbose && counts->downloaded == 0 && counts->removed == 0) {
-        fprintf(run->out, "%s: up to date\n", patch->name);
-    } else if (run->args->verbose) {
-        fprintf(
-            run->out, "%s: %d downloaded, %d up to date, %d removed\n",
-            patch->name, counts->downloaded, counts->up_to_date,
-            counts->removed);
+    M_EndBarOf(progress, true);
+    progress->changed = true;
+}
+
+static void M_KeepCurrent(void *const user, const PATCH_ENTRY *const patch)
+{
+    const M_PROGRESS *const progress = user;
+    if (progress->run->args->verbose) {
+        fprintf(progress->run->out, "%s: up to date\n", patch->name);
     }
-    progress->changed =
-        progress->changed || counts->downloaded > 0 || counts->removed > 0;
 }
 
 static void M_FailPatch(
@@ -372,7 +375,8 @@ static void M_FailPatch(
 {
     M_PROGRESS *const progress = user;
     M_HeadPatch(progress, patch);
-    M_EndBarOf(progress);
+    const CONSOLE_BAR *const bar = &progress->bar;
+    M_EndBarOf(progress, bar->received > 0 && bar->received == bar->expected);
     progress->failed = patch->name;
     progress->reason = Console_Format(progress->run->arena, "%s", reason);
 }
@@ -391,21 +395,8 @@ static void M_KeepPatch(
 static void M_RemovePatch(void *const user, const char *const name)
 {
     M_PROGRESS *const progress = user;
-    M_EndBarOf(progress);
+    M_EndBarOf(progress, false);
     fprintf(progress->run->out, "%s: removed\n", name);
-    progress->changed = true;
-}
-
-static void M_ReplacePatch(
-    void *const user, const char *const old, const char *const by)
-{
-    M_PROGRESS *const progress = user;
-    M_EndBarOf(progress);
-    if (by != nullptr) {
-        fprintf(progress->run->out, "%s: removed, replaced by %s\n", old, by);
-    } else {
-        fprintf(progress->run->out, "%s: removed\n", old);
-    }
     progress->changed = true;
 }
 
@@ -415,13 +406,12 @@ static PATCH_EVENTS M_GetEvents(M_PROGRESS *const progress)
         .user = progress,
         .patch_queued = M_QueuePatch,
         .patch_started = M_StartPatch,
-        .file_progress = M_ReceiveFile,
-        .file_done = M_EndFile,
+        .patch_progress = M_ReceivePatch,
         .patch_done = M_EndPatch,
         .patch_failed = M_FailPatch,
+        .patch_current = M_KeepCurrent,
         .patch_kept = M_KeepPatch,
         .patch_removed = M_RemovePatch,
-        .patch_replaced = M_ReplacePatch,
     };
 }
 
@@ -445,7 +435,7 @@ static void M_PrintFailedDownload(
 }
 
 // Brings every installed patch up to date, and sets *changed to whether a
-// file was downloaded or removed.
+// patch was downloaded or removed.
 static bool M_UpdateInstalled(M_PROGRESS *const progress, bool *const changed)
 {
     APP_CONTEXT *const run = progress->run;
@@ -530,7 +520,7 @@ static bool M_SetOriginal(M_LANGUAGE *const language, const bool system)
     if (M_HasLanguagePack(language->run->manager)) {
         fputs(
             "The other language packs stay installed, so switching back "
-            "downloads nothing.\n",
+            "downloads only what changed.\n",
             out);
     }
     return true;

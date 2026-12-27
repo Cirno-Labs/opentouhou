@@ -302,12 +302,24 @@ of the copies below, and each key it lacks falls through to them.
 
 ## thcrap patches
 
-The games read no thcrap patch, nor its text formats (`stringdefs.js`
-and the `.jdiff` files). `tools/import_thpatch` in opentouhou-patches
-writes the files above from thpatch's language packs. Each pack becomes
-the patch of its code, with the patches it stands on folded in. The
-pictures that thpatch's Latin script patch lays become the patch
-`latin`, which each pack built on English needs.
+The games never read thcrap patches. The patch server,
+opentouhou-patches-server, turns each thpatch language into one patch
+in the format above, named by its code (`en`, `de`, `pt-br`, ...).
+The fonts go in one shared patch, `latin`, which the Latin-script
+languages need.
+
+The server keeps these folders at <https://patches.opentouhou.org/>:
+
+- `newest/` is rebuilt whenever thpatch or our translations change.
+  It holds each patch as a folder and as `<code>.zip`.
+- A pinned copy of `newest/`, named by its date and a short hash, such
+  as `20260711-a3f9c1/`. The replay cases use it
+  ([REPLAY.md](REPLAY.md)).
+
+`othpatch <code>` downloads `<code>.zip`, and `latin.zip` when the
+patch needs it, and unpacks them into the patches folder. It notes each
+zip's date and size in `stamp.txt`, and downloads it again only when
+those change.
 
 The imported packs, by code: aeb, ar, ar-gulf, ar-lb, ar-lol, arz, az,
 bg, ca, ce, cs, de, de-bing, de-flandoor, de-lol, el, en, en-4kids,
