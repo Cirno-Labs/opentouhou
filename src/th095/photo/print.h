@@ -22,6 +22,7 @@
 // The numbered photos take slots 0 to 9, five down each side of the play
 // area; a photo that does not score takes slot 10, outside the album.
 #define PHOTO_PRINT_UNNUMBERED 10
+#define PHOTO_PRINT_NO_SLOT -1
 
 typedef enum {
     PHOTO_PRINT_SHUTTER_CLOSED = 0,
@@ -60,3 +61,14 @@ void PhotoPrint_Show(
 // Returns whether the photo is captured this frame: from the shutter's
 // first frame to its second.
 bool PhotoPrint_IsCaptureFrame(void);
+
+// Returns the score of the photo of slot in this run, 0 when it has none.
+// The result screen shows it.
+int32_t PhotoPrint_GetScore(int32_t slot);
+
+// Returns the slot of the run's best photo, the first of the highest
+// score, any slot when none scored.
+int32_t PhotoPrint_FindBestShot(void);
+
+// Starts or stops the pulse of the print of slot in the album.
+void PhotoPrint_Pulse(int32_t slot, bool on);

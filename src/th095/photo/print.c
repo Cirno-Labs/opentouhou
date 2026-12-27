@@ -10,6 +10,7 @@
 #include "th095/screen_effect.h"
 #include "th095/session.h"
 
+#include "core/base/assert.h"
 #include "core/base/color.h"
 #include "core/base/memory.h"
 #include "core/image.h"
@@ -32,6 +33,9 @@
 // photo.anm's scripts: a print's flight at twice its slot, the popup's
 // digits and the breakdown's sprites; and its sprites.
 #define M_SCRIPTS_PER_PRINT 2
+// The interrupts of a filed print: it pulses, then stops.
+#define M_PRINT_PULSE 2
+#define M_PRINT_PULSE_END 3
 #define M_SCRIPT_POPUP 0x1e
 #define M_SCRIPT_BREAKDOWN 0x23
 #define M_SPRITE_DIGIT_0 0x0f
@@ -459,6 +463,7 @@ static void M_StepShutter(void)
         if ((m_Private.photo.flags & PHOTO_SCORE_TARGET) != 0) {
             Session_AddScore(m_Private.photo.score);
         }
+        Progress_CountAttempt(g_Session->level, g_Session->scene);
         LaserPool_ClearRect();
         BulletPool_ClearRect();
     } else if (m_Private.frame == M_STAR_FRAME && filed) {
@@ -641,4 +646,30 @@ bool PhotoPrint_IsCaptureFrame(void)
 {
     return m_Print.shutter != PHOTO_PRINT_SHUTTER_CLOSED
         && m_Private.frame == M_SHOW_FRAME;
+}
+
+int32_t PhotoPrint_GetScore(const int32_t slot)
+{
+    ASSERT(slot >= 0 && slot < M_SLOT_COUNT);
+    return m_Private.slots[slot].score;
+}
+
+int32_t PhotoPrint_FindBestShot(void)
+{
+    int32_t best = PHOTO_PRINT_NO_SLOT;
+    int32_t best_score = PHOTO_PRINT_NO_SLOT;
+    for (int32_t i = 0; i < M_SLOT_COUNT; i++) {
+        if (m_Private.slots[i].score > best_score) {
+            best_score = m_Private.slots[i].score;
+            best = i;
+        }
+    }
+    return best;
+}
+
+void PhotoPrint_Pulse(const int32_t slot, const bool on)
+{
+    ASSERT(slot >= 0 && slot < M_SLOT_COUNT);
+    const int16_t interrupt = on ? M_PRINT_PULSE : M_PRINT_PULSE_END;
+    Anm_Interrupt(m_Private.prints[slot], interrupt);
 }
