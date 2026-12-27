@@ -1,0 +1,56 @@
+#include "th095/scene.h"
+
+#include "th095/scenes/title.h"
+
+#include "core/base/memory.h"
+#include "stg/chain.h"
+
+#define M_CALC_PRIORITY 0
+
+static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
+    [SCENE_TITLE] = &g_SceneTitle,
+};
+
+static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
+    [SCENE_TITLE] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT },
+        { .on = SCENE_EVENT_RESET, .switch_to = SCENE_RESET }),
+};
+
+static CHAIN_ELEM m_Elem;
+
+static RESULT M_BeginScene(const SCENE scene, const SCENE from)
+{
+    FAIL_IF(m_Scenes[scene] == nullptr, "scene %d is not ported", scene);
+    return SceneStrategy_Begin(m_Scenes[scene], from);
+}
+
+static CHAIN_STATUS M_Calc(void *const arg)
+{
+    switch (Scene_Apply()) {
+    case SCENE_APPLY_NOTHING:
+    case SCENE_APPLY_SWITCHED:
+        return CHAIN_CONTINUE;
+    case SCENE_APPLY_QUIT:
+        return CHAIN_QUIT;
+    case SCENE_APPLY_RESET:
+        return CHAIN_RESET;
+    }
+    return CHAIN_CONTINUE;
+}
+
+const SCENE_FLOW g_SceneFlow = {
+    .edges = m_Edges,
+    .scene_count = SCENE_COUNT,
+    .first = SCENE_TITLE,
+    .begin_scene = M_BeginScene,
+    .end_scene = SceneStrategy_End,
+};
+
+RESULT Scene_Register(void)
+{
+    MUST(SceneStrategy_InitAll(m_Scenes, SCENE_COUNT));
+    Scene_Init(&g_SceneFlow, &g_HeapAllocator);
+    Chain_InitElem(&m_Elem, M_Calc, nullptr);
+    return Chain_AddCalc(&m_Elem, M_CALC_PRIORITY);
+}
