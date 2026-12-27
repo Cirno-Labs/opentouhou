@@ -166,3 +166,11 @@ RESULT Stage_Register(void);
 
 // Removes the elements and releases the files of the loaded stage.
 void Stage_Remove(void);
+
+// Spawns a spell card's background, scripts 0 and 1 of the ANM file in
+// slot, at at on the screen, and starts counting its draws.
+void Stage_StartSpellBackground(int32_t slot, VEC3 at);
+
+// Removes the spell card's background, and draws the backdrops and the
+// objects again.
+void Stage_StopSpellBackground(void);

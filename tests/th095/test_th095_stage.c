@@ -412,6 +412,56 @@ TEST(an_object_behind_the_eye_does_not_draw)
     M_Teardown();
 }
 
+// Updates the manager's list and returns the VM that runs script of the
+// stage's ANM file, or nullptr.
+static const ANM_VM *M_FindScript(const int32_t script)
+{
+    Anm_Update();
+    for (int32_t layer = 0; layer < ANM_LAYER_COUNT; layer++) {
+        const ANM_VM *vm = Anm_GetLayer(layer);
+        for (; vm != nullptr; vm = vm->next_in_layer) {
+            if (vm->file == STAGE_ANM_SLOT && vm->script_index == script) {
+                return vm;
+            }
+        }
+    }
+    return nullptr;
+}
+
+static int32_t M_DrawQuads(void)
+{
+    Gfx_BeginTick((GFX_COLOR) {});
+    Chain_RunDraw();
+    Gfx_EndTick();
+    return GfxRecorder_QuadCount();
+}
+
+TEST(a_spell_background_hides_the_objects_after_60_draws)
+{
+    // clang-format off
+    const M_INSTR script[] = {
+        { 0, STAGE_OP_FOG, 3, { { .u = COLOR_ARGB(0xff, 0x40, 0x50, 0x60) }, { .f = 100.0f }, { .f = 900.0f } } },
+        { 0, STAGE_OP_STOP, 0, {} },
+    };
+    // clang-format on
+    M_Setup("spell", script, 2);
+    ANM_VM *const vm = (ANM_VM *)&g_Stage->data.sprites[0];
+    vm->draw_mode = ANM_DRAW_MODE_WORLD;
+    M_Run(1);
+    Stage_StartSpellBackground(STAGE_ANM_SLOT, (VEC3) { 224.0f, 16.0f, 0.0f });
+    const ANM_VM *const base = M_FindScript(0);
+    CHECK(base != nullptr && base->pos_offset.x == 224.0f);
+    for (int32_t i = 1; i < 60; i++) {
+        CHECK_EQ_INT(M_DrawQuads(), 1);
+    }
+    CHECK_EQ_INT(M_DrawQuads(), 0);
+    CHECK_EQ_INT(M_DrawQuads(), 0);
+    Stage_StopSpellBackground();
+    CHECK(M_FindScript(0) == nullptr);
+    CHECK_EQ_INT(M_DrawQuads(), 1);
+    M_Teardown();
+}
+
 TEST(every_world_of_the_retail_data_loads_and_runs)
 {
     const char *const dir = getenv("TH095_DATA");
