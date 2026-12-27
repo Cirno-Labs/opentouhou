@@ -12,9 +12,10 @@
 // generated.
 // stage_frame counts the running scene's calcs from the end of its load and
 // scene_timer is its countdown to the scene's end; aya_x and aya_y are
-// Aya's position and camera_x, camera_y and camera_z the playfield's camera,
-// which the stage's script moves. All read 0 until the scene replaces the
-// front end, after the select's fade.
+// Aya's position, aya_state her PLAYER_STATE, aya_aim her PLAYER_AIM and
+// aya_timer the frames since her state began; camera_x, camera_y and camera_z
+// the playfield's camera, which the stage's script moves. All read 0 until the
+// scene replaces the front end, after the select's fade.
 #define TH095_CALC_FIELDS(X)                                                   \
     X(buttons, U32)                                                            \
     X(screen, I32)                                                             \
@@ -32,6 +33,9 @@
     X(scene_timer, I32)                                                        \
     X(aya_x, F32)                                                              \
     X(aya_y, F32)                                                              \
+    X(aya_state, I32)                                                          \
+    X(aya_aim, I32)                                                            \
+    X(aya_timer, I32)                                                          \
     X(camera_x, F32)                                                           \
     X(camera_y, F32)                                                           \
     X(camera_z, F32)

@@ -33,6 +33,10 @@ void Th095Retail_Sample(void *const context, uint32_t *const row)
     if (player != nullptr) {
         row[TH095_COLUMN_aya_x] = State_F32(player->position.x);
         row[TH095_COLUMN_aya_y] = State_F32(player->position.y);
+        row[TH095_COLUMN_aya_state] = (uint32_t)player->mode;
+        row[TH095_COLUMN_aya_aim] = (uint32_t)player->aim;
+        row[TH095_COLUMN_aya_timer] =
+            (uint32_t)player->completion_timer.current;
     }
     const RETAIL_FLOAT3 *const camera = RETAIL_PLAYFIELD_CAMERA_AT;
     row[TH095_COLUMN_camera_x] = State_F32(camera->x);

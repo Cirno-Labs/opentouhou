@@ -168,10 +168,20 @@ static_assert(offsetof(RETAIL_PHOTO_GAME_TASK, completion_timer) == 0x108);
 #define RETAIL_PHOTO_GAME_TASK_PTR                                             \
     (*(const RETAIL_PHOTO_GAME_TASK *const *)0x004bdec8)
 
-// g_PhotoPlayer at 0x4c4e70: Aya, at position.
+// g_PhotoPlayer at 0x4c4e70: Aya, in mode (0 entering, 1 alive, 2 dying,
+// 3 after the last photo), aiming as aim says (0 off, 1 aim held, 2 photo
+// held too), with completion_timer counting the frames of the mode, at
+// position.
 typedef struct {
-    uint8_t pad_0000[0x1e30];
+    int32_t mode;
+    uint8_t pad_0004[0x2d8 - 0x4];
+    int32_t aim;
+    uint8_t pad_02dc[0x420 - 0x2dc];
+    RETAIL_TIMER completion_timer;
+    uint8_t pad_042c[0x1e30 - 0x42c];
     RETAIL_FLOAT3 position;
 } RETAIL_PLAYER;
+static_assert(offsetof(RETAIL_PLAYER, aim) == 0x2d8);
+static_assert(offsetof(RETAIL_PLAYER, completion_timer) == 0x420);
 static_assert(offsetof(RETAIL_PLAYER, position) == 0x1e30);
 #define RETAIL_PLAYER_PTR (*(const RETAIL_PLAYER *const *)0x004c4e70)

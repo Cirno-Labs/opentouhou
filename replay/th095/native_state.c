@@ -6,6 +6,7 @@
 #include "th095/buttons.h"
 #include "th095/game_time.h"
 #include "th095/menu.h"
+#include "th095/player.h"
 #include "th095/scene.h"
 #include "th095/scenes/gameplay.h"
 #include "th095/settings.h"
@@ -32,6 +33,13 @@ void Th095Native_Sample(void *const context, uint32_t *const row)
     row[TH095_COLUMN_anm_rng_generated] = (uint32_t)g_EffectRandom->generated;
     row[TH095_COLUMN_stage_frame] =
         in_scene ? (uint32_t)g_Gameplay->timer.current : 0;
+    if (in_scene) {
+        row[TH095_COLUMN_aya_x] = State_F32(g_Player->pos.x);
+        row[TH095_COLUMN_aya_y] = State_F32(g_Player->pos.y);
+        row[TH095_COLUMN_aya_state] = (uint32_t)g_Player->state;
+        row[TH095_COLUMN_aya_aim] = (uint32_t)g_Player->aim;
+        row[TH095_COLUMN_aya_timer] = (uint32_t)g_Player->state_timer.current;
+    }
     if (in_scene && g_Stage != nullptr) {
         row[TH095_COLUMN_camera_x] = State_F32(g_Stage->camera.position.x);
         row[TH095_COLUMN_camera_y] = State_F32(g_Stage->camera.position.y);
