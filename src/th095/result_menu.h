@@ -30,6 +30,11 @@ void ResultMenu_Remove(void);
 // sprites start.
 void ResultMenu_Open(RESULT_MENU_KIND kind, int32_t current, int32_t count);
 
+// Shows the menu of kind again over the copy that ResultMenu_Open made,
+// as the save replay screens leave: its title starts again and the cursor
+// is on current of count choices, with the input delay. The speed stays.
+void ResultMenu_Reopen(RESULT_MENU_KIND kind, int32_t current, int32_t count);
+
 // Gives the game back the speed that it had as the menu opened.
 void ResultMenu_Close(void);
 
