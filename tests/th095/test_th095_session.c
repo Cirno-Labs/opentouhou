@@ -1,5 +1,7 @@
 #include "tests/test.h"
+#include "th095/game_time.h"
 #include "th095/session.h"
+#include "th095/sound.h"
 
 TEST(set_scene_keeps_the_level_and_the_scene)
 {
@@ -44,4 +46,34 @@ TEST(reset_goes_back_to_the_first_scene)
     CHECK_EQ_INT(g_Session->scene, 0);
     CHECK_EQ_INT(g_Session->world, 1);
     CHECK_EQ_INT(g_Session->enemy, 1);
+}
+
+TEST(the_countdown_runs_out_once)
+{
+    Session_Reset();
+    GameTime_Resume();
+    CHECK(!Session_CountDownTime());
+    Session_SetTimeLimit(2);
+    CHECK(!Session_CountDownTime());
+    CHECK_EQ_INT(g_Session->time_left.current, 1);
+    CHECK(Session_CountDownTime());
+    CHECK(!Session_CountDownTime());
+    CHECK_EQ_INT(g_Session->time_left.current, 0);
+}
+
+TEST(the_countdown_sounds_its_last_seconds)
+{
+    Session_Reset();
+    GameTime_Resume();
+    Sound_Reset();
+    Session_SetTimeLimit(661);
+    Session_CountDownTime();
+    CHECK_EQ_INT(g_SoundEvents->queue[0], -1);
+    Session_SetTimeLimit(600);
+    Session_CountDownTime();
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_TIMEOUT);
+    Sound_Reset();
+    Session_SetTimeLimit(360);
+    Session_CountDownTime();
+    CHECK_EQ_INT(g_SoundEvents->queue[0], SOUND_EFFECT_TIMEOUT_2);
 }
