@@ -2,6 +2,7 @@
 
 #include "th095/anm.h"
 #include "th095/ascii.h"
+#include "th095/photo/print.h"
 #include "th095/player.h"
 #include "th095/progress.h"
 #include "th095/render.h"
@@ -190,7 +191,7 @@ static CHAIN_STATUS M_Update(void *const arg)
 
 static CHAIN_STATUS M_DrawTimer(void *const arg)
 {
-    if (PlayerCamera_IsCaptureFrame()) {
+    if (PhotoPrint_IsCaptureFrame()) {
         return CHAIN_CONTINUE;
     }
     for (int32_t i = 0; i < M_TIMER_COUNT; i++) {
@@ -203,7 +204,7 @@ static CHAIN_STATUS M_DrawTimer(void *const arg)
 // score, the scoring photos of the limit and the level and scene.
 static CHAIN_STATUS M_DrawText(void *const arg)
 {
-    if (PlayerCamera_IsCaptureFrame()) {
+    if (PhotoPrint_IsCaptureFrame()) {
         return CHAIN_CONTINUE;
     }
     const uint32_t alpha = M_FadeAlpha() << 24;

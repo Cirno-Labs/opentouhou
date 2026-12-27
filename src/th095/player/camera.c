@@ -6,11 +6,10 @@
 #include "th095/frame_timer.h"
 #include "th095/game_time.h"
 #include "th095/laser_pool.h"
+#include "th095/photo/print.h"
 #include "th095/photo/score.h"
 #include "th095/player/character.h"
 #include "th095/render.h"
-#include "th095/screen_effect.h"
-#include "th095/session.h"
 #include "th095/sound.h"
 #include "th095/stage.h"
 
@@ -24,9 +23,7 @@
 #include <math.h>
 #include <string.h>
 
-#define M_SHUTTER_CALC_PRIORITY 8
 #define M_DRAW_PRIORITY 18
-#define M_FLASH_PRIORITY 29
 
 // photo.anm's scripts.
 #define M_SCRIPT_FRAME 0x16
@@ -104,8 +101,6 @@
 #define M_SLOW_COLOR COLOR_ARGB(0x60, 0x40, 0x40, 0x40)
 #define M_SLOW_TINT_BASE 0x40
 #define M_SLOW_TINT_RANGE 64.0f
-#define M_FLASH_COLOR COLOR_ARGB(0xc0, 0xff, 0xaf, 0xcf)
-#define M_FLASH_FRAMES 15
 #define M_FOCUS_DELAY 5 // frames of photo and aim before the focus
 // The focused charge spawns particles every other frame, then every frame
 // after this many frames.
@@ -118,11 +113,6 @@
 #define M_VERDICT_FRAME 20 // when the photo shows as scored or not
 #define M_CAPTURED_FRAMES 60
 #define M_RECOVERY_FRAMES 20
-// The shutter's frames: it shows the photo from the first and flashes on
-// the second; play goes on after the last.
-#define M_SHUTTER_SHOW_FRAME 1
-#define M_SHUTTER_FLASH_FRAME 2
-#define M_SHUTTER_LAST_FRAME 35
 #define M_CAPTURE_SOUND SOUND_EFFECT_SHOT_0_ALT
 // A charge item's charge.
 #define M_ITEM_CHARGE_PER_PHOTO 0.0002f
@@ -174,14 +164,10 @@ typedef struct {
     bool capture_requested; // whether photo, let go, takes the photo
     ANM_ID vms[M_VM_COUNT];
     ANM_VM glyphs[M_GLYPH_COUNT]; // drawn around the viewfinder
-    int32_t shutter_frame; // the frames of the shutter so far
-    bool shutter_blank; // a photo let go of with no charge left
-    bool shutter_first_frame; // set for the frame after the shutter opens
 } M_CAMERA;
 
 static PLAYER_CAMERA m_Camera;
 static M_CAMERA m_Private;
-static CHAIN_ELEM m_ShutterElem;
 static CHAIN_ELEM m_DrawElem;
 
 const PLAYER_CAMERA *const g_PlayerCamera = &m_Camera;
@@ -227,20 +213,6 @@ static void M_InterruptGlyphs(const int16_t interrupt)
     for (int32_t i = 0; i < M_GLYPH_COUNT; i++) {
         m_Private.glyphs[i].pending_interrupt = interrupt;
     }
-}
-
-// Opens the shutter on a photo width pixels wide; a width of 0 shows a
-// blank photo with no flash.
-static void M_OpenShutter(const int32_t width)
-{
-    if (m_Camera.shutter != PLAYER_CAMERA_SHUTTER_CLOSED) {
-        return;
-    }
-    m_Camera.shutter = PLAYER_CAMERA_SHUTTER_OPEN;
-    m_Private.shutter_frame = 0;
-    m_Private.shutter_blank = width <= 0;
-    Anm_SetPhotoHold(true);
-    Anm_SetPhotoCapturing(true);
 }
 
 RESULT PlayerCamera_Load(void)
@@ -323,7 +295,9 @@ static void M_TakePhoto(void)
     m_Camera.photo = PhotoScore_Take(
         m_Camera.finder_pos, m_Private.finder_size, g_Player->pos);
     m_Private.scored = (m_Camera.photo.flags & PHOTO_SCORE_TARGET) != 0;
-    M_OpenShutter((int32_t)m_Private.finder_size.x);
+    const int32_t width = (int32_t)m_Private.finder_size.x;
+    const int32_t height = (int32_t)m_Private.finder_size.y;
+    PhotoPrint_Show(m_Camera.finder_pos, width, height, &m_Camera.photo);
     if (m_Private.scored) {
         m_Camera.photos++;
     }
@@ -349,8 +323,8 @@ static void M_TakePhoto(void)
 static void M_CancelPhoto(void)
 {
     M_RemoveCorners();
-    M_OpenShutter(0);
     memset(&m_Camera.photo, 0, sizeof(m_Camera.photo));
+    PhotoPrint_Show(m_Camera.finder_pos, 0, 0, &m_Camera.photo);
     m_Camera.charge = M_START_CHARGE;
     GameTime_Resume();
     FrameTimer_Set(&m_Private.state_timer, 0);
@@ -696,7 +670,7 @@ static void M_Place(void)
     M_SetOffset(m_Private.vms[M_VM_FRAME_SHADOW], screen);
     M_SetOffset(m_Private.vms[M_VM_FULL_CHARGE], screen);
     M_SetOffset(m_Private.vms[M_VM_BELOW_FULL_CHARGE], screen);
-    if (m_Private.shutter_first_frame) {
+    if (PhotoPrint_IsCaptureFrame()) {
         Anm_Interrupt(m_Private.vms[M_VM_FRAME], M_INTERRUPT_SHUTTER);
         Anm_Interrupt(m_Private.vms[M_VM_FRAME_SHADOW], M_INTERRUPT_SHUTTER);
         Anm_Interrupt(m_Private.vms[M_VM_FULL_CHARGE], M_INTERRUPT_SHUTTER);
@@ -769,42 +743,11 @@ void PlayerCamera_Update(void)
     FrameTimer_Tick(&m_Private.age, speed);
 }
 
-// Runs the shutter: it shows the photo from its first frame; on the second
-// unless the photo is blank, it flashes, adds a scoring photo's score and
-// cuts the lasers and clears the bullets in the photo's frame; it lets
-// play go after the last.
-static CHAIN_STATUS M_UpdateShutter(void *const arg)
-{
-    if (m_Camera.shutter != PLAYER_CAMERA_SHUTTER_CLOSED) {
-        if (m_Private.shutter_frame == M_SHUTTER_SHOW_FRAME) {
-            m_Camera.shutter = PLAYER_CAMERA_SHUTTER_SHOWING;
-            Anm_SetPhotoCapturing(false);
-        } else if (m_Private.shutter_frame == M_SHUTTER_FLASH_FRAME) {
-            if (!m_Private.shutter_blank) {
-                ScreenEffect_Flash(
-                    M_FLASH_PRIORITY, M_FLASH_FRAMES, 1, M_FLASH_COLOR);
-                if (m_Private.scored) {
-                    Session_AddScore(m_Camera.photo.score);
-                }
-                LaserPool_ClearRect();
-                BulletPool_ClearRect();
-            }
-        } else if (m_Private.shutter_frame == M_SHUTTER_LAST_FRAME) {
-            m_Camera.shutter = PLAYER_CAMERA_SHUTTER_CLOSED;
-            Anm_SetPhotoHold(false);
-        }
-        m_Private.shutter_frame++;
-        m_Private.shutter_first_frame =
-            m_Private.shutter_frame == M_SHUTTER_SHOW_FRAME;
-    }
-    return CHAIN_CONTINUE;
-}
-
 // Draws the glyphs and hides the viewfinder's sprites while the shutter
 // is open.
 static CHAIN_STATUS M_Draw(void *const arg)
 {
-    const bool open = m_Camera.shutter == PLAYER_CAMERA_SHUTTER_OPEN;
+    const bool open = g_PhotoPrint->shutter == PHOTO_PRINT_SHUTTER_OPEN;
     if (!open) {
         for (int32_t i = 0; i < M_GLYPH_COUNT; i++) {
             Anm_DrawSprite(&m_Private.glyphs[i], Render_GetDraw());
@@ -840,18 +783,13 @@ RESULT PlayerCamera_Register(void)
     FrameTimer_Reset(&m_Private.state_timer);
     FrameTimer_Reset(&m_Private.charge_timer);
     FrameTimer_Reset(&m_Private.age);
-    Chain_InitElem(&m_ShutterElem, M_UpdateShutter, nullptr);
-    MUST(Chain_AddCalc(&m_ShutterElem, M_SHUTTER_CALC_PRIORITY));
     Chain_InitElem(&m_DrawElem, M_Draw, nullptr);
     return Chain_AddDraw(&m_DrawElem, M_DRAW_PRIORITY);
 }
 
 void PlayerCamera_Remove(void)
 {
-    Chain_Remove(&m_ShutterElem);
     Chain_Remove(&m_DrawElem);
-    Anm_SetPhotoHold(false);
-    Anm_SetPhotoCapturing(false);
     Anm_RemoveFile(PLAYER_CAMERA_ANM_SLOT);
     memset(&m_Camera, 0, sizeof(m_Camera));
     memset(&m_Private, 0, sizeof(m_Private));
@@ -883,9 +821,4 @@ void PlayerCamera_SetTarget(const VEC3 *const pos)
 {
     m_Private.has_target = pos != nullptr;
     m_Private.target = pos != nullptr ? *pos : (VEC3) { 0 };
-}
-
-bool PlayerCamera_IsCaptureFrame(void)
-{
-    return m_Private.shutter_first_frame;
 }

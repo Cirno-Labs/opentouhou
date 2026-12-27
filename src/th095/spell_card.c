@@ -4,8 +4,8 @@
 #include "th095/ascii.h"
 #include "th095/frame_timer.h"
 #include "th095/game_time.h"
+#include "th095/photo/print.h"
 #include "th095/player.h"
-#include "th095/player/camera.h"
 #include "th095/render.h"
 
 #include "core/base/cp932.h"
@@ -116,7 +116,7 @@ static CHAIN_STATUS M_Update(void *const arg)
         Render_SetClearColor(0);
     }
     // The banner hides from the captured photo.
-    const bool shown = !PlayerCamera_IsCaptureFrame();
+    const bool shown = !PhotoPrint_IsCaptureFrame();
     const uint32_t alpha = shown ? M_Alpha() : M_OPAQUE_ALPHA;
     M_SetBanner(m_Private.bar, shown, alpha);
     M_SetBanner(m_Private.caption, shown, alpha);

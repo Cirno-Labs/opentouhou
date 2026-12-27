@@ -6,6 +6,7 @@
 #include "th095/anm.h"
 #include "th095/buttons.h"
 #include "th095/game_time.h"
+#include "th095/photo/print.h"
 #include "th095/player.h"
 #include "th095/render.h"
 #include "th095/session.h"
@@ -39,6 +40,7 @@ static void M_Setup(const char *const case_name)
     CHECK(Result_Log(Player_Load(), LOG_LEVEL_ERROR));
     Session_Reset();
     Session_StartScene();
+    CHECK(Result_Log(PhotoPrint_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(PlayerCamera_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
 }
@@ -47,6 +49,7 @@ static void M_Teardown(void)
 {
     Player_Remove();
     PlayerCamera_Remove();
+    PhotoPrint_Remove();
     Chain_Shutdown();
     Anm_Shutdown();
     Th095Data_Unmount();
@@ -115,7 +118,7 @@ TEST(the_camera_starts_tracking_at_half_charge)
     CHECK(
         g_PlayerCamera->finder_pos.x == 0.0f
         && g_PlayerCamera->finder_pos.y == 400.0f);
-    CHECK_EQ_INT(g_PlayerCamera->shutter, PLAYER_CAMERA_SHUTTER_CLOSED);
+    CHECK_EQ_INT(g_PhotoPrint->shutter, PHOTO_PRINT_SHUTTER_CLOSED);
     CHECK(M_IsRunning(0x16));
     CHECK(M_IsRunning(0x17));
     M_Teardown();
@@ -257,27 +260,27 @@ TEST(letting_go_of_photo_takes_it_and_holds_play_until_the_shutter_ends)
     CHECK_EQ_INT(g_PlayerCamera->photo.flags, self);
     CHECK_EQ_INT(g_PlayerCamera->photo.score, 120);
     CHECK_EQ_INT(g_PlayerCamera->photos, 0);
-    CHECK_EQ_INT(g_PlayerCamera->shutter, PLAYER_CAMERA_SHUTTER_OPEN);
+    CHECK_EQ_INT(g_PhotoPrint->shutter, PHOTO_PRINT_SHUTTER_OPEN);
     CHECK(Anm_IsPhotoCapturing());
-    CHECK(!PlayerCamera_IsCaptureFrame());
+    CHECK(!PhotoPrint_IsCaptureFrame());
     const int32_t aya_frames = g_Player->state_timer.current;
     M_Run(1, &m_Still);
-    CHECK_EQ_INT(g_PlayerCamera->shutter, PLAYER_CAMERA_SHUTTER_OPEN);
-    CHECK(PlayerCamera_IsCaptureFrame());
+    CHECK_EQ_INT(g_PhotoPrint->shutter, PHOTO_PRINT_SHUTTER_OPEN);
+    CHECK(PhotoPrint_IsCaptureFrame());
     M_Run(1, &m_Still);
-    CHECK_EQ_INT(g_PlayerCamera->shutter, PLAYER_CAMERA_SHUTTER_SHOWING);
+    CHECK_EQ_INT(g_PhotoPrint->shutter, PHOTO_PRINT_SHUTTER_SHOWING);
     CHECK(!Anm_IsPhotoCapturing());
-    CHECK(!PlayerCamera_IsCaptureFrame());
+    CHECK(!PhotoPrint_IsCaptureFrame());
     CHECK(Anm_IsPhotoHeld());
     CHECK_EQ_INT(M_FlashAlpha(), -1);
     // The flash starts on the shutter's second frame, drawn from the next.
     M_Run(2, &m_Still);
     CHECK_EQ_INT(M_FlashAlpha(), 0xc0);
     M_Run(31, &m_Still);
-    CHECK_EQ_INT(g_PlayerCamera->shutter, PLAYER_CAMERA_SHUTTER_SHOWING);
+    CHECK_EQ_INT(g_PhotoPrint->shutter, PHOTO_PRINT_SHUTTER_SHOWING);
     CHECK_EQ_INT(g_Player->state_timer.current, aya_frames);
     M_Run(1, &m_Still);
-    CHECK_EQ_INT(g_PlayerCamera->shutter, PLAYER_CAMERA_SHUTTER_CLOSED);
+    CHECK_EQ_INT(g_PhotoPrint->shutter, PHOTO_PRINT_SHUTTER_CLOSED);
     CHECK_EQ_INT(g_Player->state_timer.current, aya_frames + 1);
     CHECK_EQ_INT(g_Session->score, 0);
     M_Teardown();
@@ -307,9 +310,9 @@ TEST(a_charge_that_runs_out_takes_a_blank_photo_and_gives_half_back)
     CHECK_EQ_INT(g_PlayerCamera->state, PLAYER_CAMERA_CAPTURED);
     CHECK(g_PlayerCamera->charge == 0.5f);
     CHECK_EQ_INT(g_PlayerCamera->photos_taken, 0);
-    CHECK_EQ_INT(g_PlayerCamera->shutter, PLAYER_CAMERA_SHUTTER_OPEN);
+    CHECK_EQ_INT(g_PhotoPrint->shutter, PHOTO_PRINT_SHUTTER_OPEN);
     M_Run(4, &m_Still);
-    CHECK_EQ_INT(g_PlayerCamera->shutter, PLAYER_CAMERA_SHUTTER_SHOWING);
+    CHECK_EQ_INT(g_PhotoPrint->shutter, PHOTO_PRINT_SHUTTER_SHOWING);
     CHECK_EQ_INT(M_FlashAlpha(), -1);
     M_Teardown();
 }

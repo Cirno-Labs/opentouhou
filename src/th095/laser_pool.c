@@ -3,6 +3,7 @@
 #include "th095/anm.h"
 #include "th095/bullet_pool.h"
 #include "th095/game_time.h"
+#include "th095/photo/print.h"
 #include "th095/player.h"
 #include "th095/render.h"
 
@@ -397,7 +398,7 @@ static void M_UpdateAll(const float speed)
 // hits and sprites included, while a photo holds the play area.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
-    if (g_PlayerCamera->shutter == PLAYER_CAMERA_SHUTTER_OPEN) {
+    if (g_PhotoPrint->shutter == PHOTO_PRINT_SHUTTER_OPEN) {
         return CHAIN_CONTINUE;
     }
     if (!Anm_IsPhotoHeld()) {

@@ -8,8 +8,8 @@
 #include <stdint.h>
 
 // Runs Aya's camera: its charge, the viewfinder that follows her or that
-// aim moves, the photo that photo takes at full charge and the shutter
-// that holds play while the photo is shown.
+// aim moves and the photo that photo takes at full charge, which it hands
+// to photo/print.
 
 // Holds photo.anm, the viewfinder's sprites.
 #define PLAYER_CAMERA_ANM_SLOT 9
@@ -22,14 +22,6 @@ typedef enum {
     PLAYER_CAMERA_DISABLED = 4, // after the scene's last photo
 } PLAYER_CAMERA_STATE;
 
-typedef enum {
-    PLAYER_CAMERA_SHUTTER_CLOSED = 0,
-    // From the photo to the next frame of the shutter: play holds and the
-    // viewfinder hides.
-    PLAYER_CAMERA_SHUTTER_OPEN = 1,
-    PLAYER_CAMERA_SHUTTER_SHOWING = 2, // the photo is shown; play still holds
-} PLAYER_CAMERA_SHUTTER;
-
 typedef struct {
     PLAYER_CAMERA_STATE state;
     float charge; // 0 to 1; a photo takes 1
@@ -40,7 +32,6 @@ typedef struct {
     // The scoring photos that end the scene; at 0, the first photo ends
     // it.
     int32_t photo_limit;
-    PLAYER_CAMERA_SHUTTER shutter;
     PHOTO_SCORE photo; // the last photo's score; zero for a blank one
 } PLAYER_CAMERA;
 
@@ -50,12 +41,10 @@ extern const PLAYER_CAMERA *const g_PlayerCamera;
 RESULT PlayerCamera_Load(void);
 
 // Starts the camera tracking at half charge with its viewfinder's sprites,
-// and adds the shutter's update element (calc priority 8) and the glyphs'
-// draw element (draw priority 18). The shutter's flash draws at draw
-// priority 29.
+// and adds the glyphs' draw element (draw priority 18).
 RESULT PlayerCamera_Register(void);
 
-// Removes both elements, lets play go and clears the camera.
+// Removes the element and clears the camera.
 void PlayerCamera_Remove(void);
 
 // Runs one frame of the camera from the input, while Aya is alive.
@@ -71,7 +60,3 @@ void PlayerCamera_SetPhotoLimit(int32_t limit);
 // Sets the position of the first photo target, which the tracking
 // viewfinder turns toward, or no target for nullptr.
 void PlayerCamera_SetTarget(const VEC3 *pos);
-
-// Returns whether the photo is captured this frame: set from the
-// shutter's first frame to its second.
-bool PlayerCamera_IsCaptureFrame(void);

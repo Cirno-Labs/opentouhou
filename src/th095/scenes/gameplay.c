@@ -7,6 +7,7 @@
 #include "th095/gui.h"
 #include "th095/item_pool.h"
 #include "th095/laser_pool.h"
+#include "th095/photo/print.h"
 #include "th095/player.h"
 #include "th095/render.h"
 #include "th095/session.h"
@@ -91,6 +92,7 @@ static void M_End(const SCENE next)
     SpellCard_Remove();
     Player_Remove();
     PlayerCamera_Remove();
+    PhotoPrint_Remove();
     Gui_Remove();
     Stage_Remove();
     Render_SetClearColor(COLOR_ARGB(0xff, 0x00, 0x00, 0x00));
@@ -104,6 +106,7 @@ static CHAIN_STATUS M_RunLoad(void *const arg)
     }
     Result_Log(Stage_Register(), LOG_LEVEL_ERROR);
     Result_Log(Gui_Register(), LOG_LEVEL_ERROR);
+    Result_Log(PhotoPrint_Register(), LOG_LEVEL_ERROR);
     Result_Log(PlayerCamera_Register(), LOG_LEVEL_ERROR);
     Result_Log(Player_Register(), LOG_LEVEL_ERROR);
     Result_Log(SpellCard_Register(), LOG_LEVEL_ERROR);
