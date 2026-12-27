@@ -151,3 +151,36 @@ TEST(a_failed_scene_stops_the_calcs_and_its_timer)
     GfxRecorder_Stop();
     Mem_Free(directory);
 }
+
+TEST(the_scene_stops_30_frames_after_its_last_photo)
+{
+    char *const directory = TestDir_Prepare("photos_done");
+    Th095Data_WriteArchive(directory, &m_Version, 1);
+    Th095PlayerData_Write(directory, TH095_PLAYER_SHT_SIZE);
+    GfxRecorder_Start();
+    CHECK(Result_Log(Th095Data_Mount(directory), LOG_LEVEL_ERROR));
+    GameTime_Resume();
+    Chain_Init();
+    Anm_Init(&g_HeapAllocator);
+    CHECK(Result_Log(PlayerCamera_Load(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Player_Load(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(PlayerCamera_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+    CHECK(IS_OK(g_SceneGameplay.begin(SCENE_SELECT)));
+    for (int32_t i = 0; i < 61; i++) {
+        Chain_RunCalc();
+    }
+    Player_FinishPhotos();
+    for (int32_t i = 0; i <= 30; i++) {
+        CHECK(g_SceneGameplay.update() == CHAIN_CONTINUE);
+        Chain_RunCalc();
+    }
+    CHECK(g_Gameplay->photos_done);
+    CHECK(g_SceneGameplay.update() == CHAIN_STOP);
+    g_SceneGameplay.end(SCENE_SELECT);
+    Chain_Shutdown();
+    Anm_Shutdown();
+    Th095Data_Unmount();
+    GfxRecorder_Stop();
+    Mem_Free(directory);
+}
