@@ -4,17 +4,25 @@
 #include "th095/data.h"
 #include "th095/game.h"
 #include "th095/settings.h"
+#include "th095/strings.h"
 #include "th095/version.h"
 
 #include "core/base/hook.h"
+#include "core/base/memory.h"
 #include "core/host.h"
 #include "core/host/sdl.h"
+#include "core/text/translation.h"
 #include "stg/random.h"
 
 static bool m_GameInitialized;
+static TRANSLATION *m_Translation;
 
 static RESULT M_Init(void)
 {
+    MUST(Translation_Load(
+        Host_GetFiles(), TRANSLATION_PATH, &g_HeapAllocator, &m_Translation));
+    Strings_Load(m_Translation);
+    Translation_WarnUnused(m_Translation);
     MUST(Data_Mount());
     m_GameInitialized = true;
     MUST(Game_Init());
@@ -39,6 +47,9 @@ static void M_Shutdown(void)
         Game_Shutdown();
         m_GameInitialized = false;
     }
+    Strings_Free();
+    Translation_Free(m_Translation);
+    m_Translation = nullptr;
 }
 
 const GAME_DESC g_GameDesc = {
