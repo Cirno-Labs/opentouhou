@@ -19,6 +19,8 @@
 #include "core/scene.h"
 #include "stg/random.h"
 
+#include <string.h>
+
 // Fills the enemy columns: the count of active enemies and the first one's
 // position and main context.
 static void M_SampleEnemies(uint32_t *const row)
@@ -83,6 +85,7 @@ static void M_SampleLasers(uint32_t *const row)
 
 void Th095Native_Sample(void *const context, uint32_t *const row)
 {
+    memset(row, 0, TH095_COLUMN_COUNT * sizeof(*row));
     row[TH095_COLUMN_buttons] = g_Buttons->word;
     const bool in_scene = Scene_IsOpen(SCENE_GAMEPLAY);
     row[TH095_COLUMN_screen] = in_scene ? 0 : (uint32_t)g_Menu->screen;

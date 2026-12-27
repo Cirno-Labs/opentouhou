@@ -35,11 +35,14 @@ static void M_Start(void *const arg, void *const data)
     start->settings.sound = false;
 }
 
-// Starts the rows at the calc in which the title starts, with both RNGs
-// and the ascii frame count at 0, as retail_port.c sets them where the
-// title's load ends.
+// Starts the rows at the calc in which the title first starts, with both
+// RNGs and the ascii frame count at 0, as retail_port.c sets them where the
+// title's first load ends. A title after a scene keeps them.
 static void M_TitleStart(void *const arg, void *const data)
 {
+    if (m_TitleStarted) {
+        return;
+    }
     m_TitleStarted = true;
     Random_Seed(0);
     Anm_EffectRandomSeed(0);

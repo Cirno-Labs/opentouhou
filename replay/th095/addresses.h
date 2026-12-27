@@ -21,6 +21,11 @@
 // at once instead.
 #define RETAIL_LOAD_HELP_CALL 0x004520f2
 #define RETAIL_START_WORKER 0x004255b0
+// FrontEndController::Create's start of the worker that loads the front
+// end, LoadThread at 0x445980, and LoadThread's wait for a pending screen
+// capture.
+#define RETAIL_LOAD_TITLE_CALL 0x00445dbf
+#define RETAIL_LOAD_TITLE_CAPTURE_WAIT_SITE 0x004459ba
 // PhotoGameTask::Create's start of the worker that loads a scene, Load.
 #define RETAIL_LOAD_SCENE_CALL 0x00418086
 #define RETAIL_LOAD_SCENE 0x00417d20
