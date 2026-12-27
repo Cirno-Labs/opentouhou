@@ -35,6 +35,10 @@
 #define M_DRAW_DISTANCE 2100.0f
 #define M_NEAR_DEPTH 80.0f
 #define M_FAR_DEPTH 1280.0f
+// The draws until a spell card's background covers the play area.
+#define M_SPELL_FADE_FRAMES 60
+// A spell card's background: its base and its overlay.
+#define M_SPELL_BACKGROUND_COUNT 2
 #define M_SWAY_PERIOD 480
 #define M_SWAY_DISTANCE 40.0f
 #define M_SWAY_TILT_DISTANCE 70.0f
@@ -43,7 +47,17 @@
 #define M_ORBIT_PERIOD 2048
 #define M_ORBIT_RADIUS 30.0f
 
+// The state that no other module reads.
+typedef struct {
+    // Counts the draws from 1 since a spell card's background started, up
+    // to 60, from which the backdrops and the objects no longer draw; 0
+    // while no background runs.
+    int32_t spell_frames;
+    ANM_ID spell_backgrounds[M_SPELL_BACKGROUND_COUNT];
+} M_STAGE;
+
 static STAGE m_Stage;
+static M_STAGE m_Private;
 
 const STAGE *g_Stage;
 
@@ -266,6 +280,7 @@ static void M_Release(void)
     }
     m_AnmLoaded = false;
     memset(&m_Stage, 0, sizeof(m_Stage));
+    memset(&m_Private, 0, sizeof(m_Private));
     g_Stage = nullptr;
 }
 
@@ -690,22 +705,27 @@ static CHAIN_STATUS M_Draw(void *const arg)
     GFX_VIEW screen = GfxView_GetScreen();
     Gfx_SetView(&screen);
     Gfx_Clear(GFX_CLEAR_DEPTH, (GFX_COLOR) {});
-    if (m_Stage.backdrops[0].sprite_data != nullptr) {
-        Render_SelectFlat(RENDER_STAGE_PLAY_AREA);
-        Render_SetFog(false);
-        ANM_DRAW draw = *Render_GetDraw();
-        draw.depth_test = GFX_DEPTH_LESS_EQUAL;
-        draw.depth_write = false;
-        for (int32_t i = 0; i < STAGE_BACKDROP_COUNT; i++) {
-            ANM_VM *const backdrop = &m_Stage.backdrops[i];
-            if (backdrop->sprite_data != nullptr) {
-                Anm_DrawSprite(backdrop, &draw);
+    if (m_Private.spell_frames < M_SPELL_FADE_FRAMES) {
+        if (m_Stage.backdrops[0].sprite_data != nullptr) {
+            Render_SelectFlat(RENDER_STAGE_PLAY_AREA);
+            Render_SetFog(false);
+            ANM_DRAW draw = *Render_GetDraw();
+            draw.depth_test = GFX_DEPTH_LESS_EQUAL;
+            draw.depth_write = false;
+            for (int32_t i = 0; i < STAGE_BACKDROP_COUNT; i++) {
+                ANM_VM *const backdrop = &m_Stage.backdrops[i];
+                if (backdrop->sprite_data != nullptr) {
+                    Anm_DrawSprite(backdrop, &draw);
+                }
             }
         }
-    }
-    Render_SetFog(true);
-    for (int32_t layer = 0; layer < STAGE_LAYER_COUNT; layer++) {
-        M_DrawLayer(layer);
+        Render_SetFog(true);
+        for (int32_t layer = 0; layer < STAGE_LAYER_COUNT; layer++) {
+            M_DrawLayer(layer);
+        }
+        if (m_Private.spell_frames != 0) {
+            m_Private.spell_frames++;
+        }
     }
     Render_SelectFlat(RENDER_STAGE_PLAY_AREA);
     Render_SetFog(false);
@@ -726,4 +746,20 @@ RESULT Stage_Register(void)
 void Stage_Remove(void)
 {
     M_Release();
+}
+
+void Stage_StartSpellBackground(const int32_t slot, const VEC3 at)
+{
+    m_Private.spell_frames = 1;
+    for (int32_t i = 0; i < M_SPELL_BACKGROUND_COUNT; i++) {
+        m_Private.spell_backgrounds[i] = Anm_SpawnAt(slot, i, at);
+    }
+}
+
+void Stage_StopSpellBackground(void)
+{
+    m_Private.spell_frames = 0;
+    for (int32_t i = 0; i < M_SPELL_BACKGROUND_COUNT; i++) {
+        Anm_Remove(&m_Private.spell_backgrounds[i]);
+    }
 }
