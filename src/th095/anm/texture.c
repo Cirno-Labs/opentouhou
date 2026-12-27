@@ -20,6 +20,10 @@ typedef struct {
     IMAGE screen; // source as Anm_ReadScreenCopy read it, or empty
 } M_PENDING_COPY;
 
+// Where an ANM's header holds the offset of its image, followed by whether
+// it has one.
+#define M_IMAGE_OFFSET_AT 0x30
+
 static M_TEXTURE m_Textures[ANM_TEXTURE_COUNT];
 static M_PENDING_COPY m_PendingCopy = { .slot = -1 };
 
@@ -142,37 +146,53 @@ static RESULT M_ReadName(
     return OK;
 }
 
-static RESULT M_CreateTextureFromImage(
-    const int32_t slot, READER *const reader, const ANM_TEXTURE_FORMAT format,
-    const int32_t texture_width, const int32_t texture_height)
+// Reads the THTX image at reader into out, an image of at least its size
+// that it creates, and sets *source to the image's format.
+static RESULT M_ReadImage(
+    READER *const reader, const int32_t min_width, const int32_t min_height,
+    IMAGE *const out, ANM_TEXTURE_FORMAT *const source)
 {
-    ASSERT(slot >= 0 && slot < ANM_TEXTURE_COUNT);
     Reader_Skip(reader, 6);
-    const ANM_TEXTURE_FORMAT source =
-        (ANM_TEXTURE_FORMAT)Reader_ReadI16(reader);
+    *source = (ANM_TEXTURE_FORMAT)Reader_ReadI16(reader);
     const int32_t width = Reader_ReadI16(reader);
     const int32_t height = Reader_ReadI16(reader);
     Reader_Skip(reader, 4);
     MUST(Reader_Result(reader));
     FAIL_IF(
-        source < ANM_TEXTURE_RGBA8 || source > ANM_TEXTURE_A4R4G4B4,
-        "ANM image format %d is not supported", source);
+        *source < ANM_TEXTURE_RGBA8 || *source > ANM_TEXTURE_A4R4G4B4,
+        "ANM image format %d is not supported", *source);
     FAIL_IF(width <= 0 || height <= 0, "Invalid ANM image dimensions");
     FAIL_IF(
-        (uint64_t)width * (uint64_t)height * (uint64_t)M_PixelSize(source)
+        (uint64_t)width * (uint64_t)height * (uint64_t)M_PixelSize(*source)
             > Reader_Remaining(reader),
         "ANM image pixels run past the file");
     FAIL_IF(
-        width > texture_width || height > texture_height,
+        width > min_width && min_width > 0,
         "ANM image is larger than its texture");
-    IMAGE image = Image_Create(texture_width, texture_height, &g_HeapAllocator);
+    FAIL_IF(
+        height > min_height && min_height > 0,
+        "ANM image is larger than its texture");
+    const int32_t image_width = min_width > 0 ? min_width : width;
+    const int32_t image_height = min_height > 0 ? min_height : height;
+    *out = Image_Create(image_width, image_height, &g_HeapAllocator);
     for (int32_t y = 0; y < height; y++) {
-        uint8_t *const row = &image.pixels[(size_t)y * texture_width * 4];
+        uint8_t *const row = &out->pixels[(size_t)y * image_width * 4];
         for (int32_t x = 0; x < width; x++) {
-            M_ReadPixel(reader, source, &row[x * 4]);
+            M_ReadPixel(reader, *source, &row[x * 4]);
         }
     }
-    M_Quantize(&image, source);
+    M_Quantize(out, *source);
+    return OK;
+}
+
+static RESULT M_CreateTextureFromImage(
+    const int32_t slot, READER *const reader, const ANM_TEXTURE_FORMAT format,
+    const int32_t texture_width, const int32_t texture_height)
+{
+    ASSERT(slot >= 0 && slot < ANM_TEXTURE_COUNT);
+    IMAGE image;
+    ANM_TEXTURE_FORMAT source;
+    MUST(M_ReadImage(reader, texture_width, texture_height, &image, &source));
     M_Quantize(&image, format);
     return M_Store(
         slot, &image, format == ANM_TEXTURE_DEFAULT ? source : format);
@@ -250,6 +270,38 @@ RESULT Anm_UpdateTexture(
     const RESULT result =
         Image_Paste(&texture->image, rectangle.x, rectangle.y, &pixels);
     Image_Free(&pixels);
+    return result;
+}
+
+void Anm_ClearTexture(const int32_t slot)
+{
+    ASSERT(slot >= 0 && slot < ANM_TEXTURE_COUNT);
+    M_TEXTURE *const texture = &m_Textures[slot];
+    if (texture->texture == nullptr) {
+        return;
+    }
+    IMAGE *const image = &texture->image;
+    memset(image->pixels, 0, (size_t)image->width * image->height * 4);
+    const GFX_RECT whole = { 0, 0, image->width, image->height };
+    GfxTexture_Upload(texture->texture, whole, image);
+}
+
+RESULT Anm_PasteImage(const int32_t slot, READER *const reader)
+{
+    Reader_Seek(reader, M_IMAGE_OFFSET_AT);
+    const uint32_t image_offset = Reader_ReadU32(reader);
+    const bool has_image = Reader_ReadU8(reader) != 0;
+    MUST(Reader_Result(reader));
+    FAIL_IF(
+        !has_image || image_offset >= Reader_Size(reader),
+        "ANM file holds no image");
+    Reader_Seek(reader, image_offset);
+    IMAGE image;
+    ANM_TEXTURE_FORMAT source;
+    MUST(M_ReadImage(reader, 0, 0, &image, &source));
+    const GFX_RECT rectangle = { 0, 0, image.width, image.height };
+    const RESULT result = Anm_UpdateTexture(slot, rectangle, &image);
+    Image_Free(&image);
     return result;
 }
 
