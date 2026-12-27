@@ -101,6 +101,19 @@ TEST(the_calc_counts_nothing_while_a_photo_is_captured)
     M_Teardown();
 }
 
+TEST(the_late_queue_draws_nothing_while_hidden)
+{
+    M_Setup("late_hidden");
+    Ascii_AddLateFormat((VEC3) { 0.0f, 0.0f, 0.0f }, "%d", 42);
+    Ascii_HideLateStrings(true);
+    M_Draw();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 0);
+    Ascii_HideLateStrings(false);
+    M_Draw();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 2);
+    M_Teardown();
+}
+
 TEST(the_frame_rate_shows_only_once_set)
 {
     M_Setup("unset");
