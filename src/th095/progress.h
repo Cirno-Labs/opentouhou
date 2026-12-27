@@ -51,6 +51,12 @@ void Progress_DropBestShot(int32_t level, int32_t scene);
 // record is saved, so that a better photo does not replace it.
 void Progress_ToggleBestShotLock(int32_t level, int32_t scene);
 
+// Keeps the best shot of the scene of file: its score, taken at time, a
+// time_t of 32 bits, and the checksum and slowdown of file. The record
+// becomes saved.
+void Progress_RecordBestShot(
+    const BEST_SHOT *file, const SCORE_BEST_SHOT *shot, int32_t time);
+
 // Keeps the scene picked last, as the scene select shows it: the level and
 // the scene, both from 0.
 void Progress_SetLastScene(int32_t level, int32_t scene);
