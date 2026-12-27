@@ -46,9 +46,9 @@ RESULT Anm_UpdateTexture(int32_t slot, GFX_RECT rectangle, const IMAGE *image);
 // Sets every pixel of the texture in slot to 0, when it is loaded.
 void Anm_ClearTexture(int32_t slot);
 
-// Puts the image of the first ANM of the file in reader at the top left of
-// the texture in slot, in the texture's format.
-RESULT Anm_PasteImage(int32_t slot, READER *reader);
+// Puts the image of the first ANM of the file in reader at the left of the
+// texture in slot, top rows down, in the texture's format.
+RESULT Anm_PasteImage(int32_t slot, READER *reader, int32_t top);
 
 // Requests a copy of source of the screen, scaled to dest of the texture of
 // slot. Returns false while a copy is pending.

@@ -70,3 +70,7 @@ void Anm_Free(int32_t slot);
 
 // Returns the file in slot, or nullptr when slot is out of range or empty.
 const ANM_FILE *Anm_GetFile(int32_t slot);
+
+// Replaces sprite index of the file in slot with a copy of sprite, for
+// every VM that shows it. Does nothing when either is out of range.
+void Anm_SetSpriteEntry(int32_t slot, int32_t index, const ANM_SPRITE *sprite);

@@ -283,3 +283,16 @@ const ANM_FILE *Anm_GetFile(const int32_t slot)
     }
     return &m_Files[slot];
 }
+
+void Anm_SetSpriteEntry(
+    const int32_t slot, const int32_t index, const ANM_SPRITE *const sprite)
+{
+    if (Anm_GetFile(slot) == nullptr) {
+        return;
+    }
+    ANM_FILE *const file = &m_Files[slot];
+    if (index < 0 || index >= file->sprite_count) {
+        return;
+    }
+    file->sprites[index] = *sprite;
+}

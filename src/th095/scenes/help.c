@@ -70,7 +70,7 @@ static void M_LoadPage(void)
         return;
     }
     Result_Log(
-        Anm_PasteImage(MENU_CONTENT_TEXTURE, &reader), LOG_LEVEL_WARNING);
+        Anm_PasteImage(MENU_CONTENT_TEXTURE, &reader, 0), LOG_LEVEL_WARNING);
     Reader_Close(&reader);
 }
 
