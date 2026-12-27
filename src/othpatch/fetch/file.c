@@ -4,6 +4,7 @@
 
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/io/file.h"
 #include "core/io/reader.h"
 
 #include <string.h>
@@ -65,6 +66,50 @@ static char *M_DecodePath(const char *const url)
     return path;
 }
 
+// Returns the size of the file at path as text, or "-" when it cannot be
+// read. Mem_Free releases the text.
+static char *M_FormatSize(const char *const path)
+{
+    READER reader;
+    if (!Result_Ignore(Reader_OpenFile(&reader, path))) {
+        return Str_Dup("-");
+    }
+    char *const text = Str_Format("%zu", Reader_Size(&reader));
+    Reader_Close(&reader);
+    return text;
+}
+
+// Lists the folder path as HTML, with a link to each entry as nginx's
+// autoindex writes it: the name, with a '/' after the name of a folder,
+// then the size of a file or "-" for a folder. The listing gives no dates.
+static RESULT M_ListFolder(
+    const char *const path, uint8_t **const data, size_t *const size)
+{
+    FILE_LIST names;
+    MUST(File_ListDir(path, &g_HeapAllocator, &names));
+    char *html = Str_Dup("<html><body><pre>\n");
+    for (int32_t i = 0; i < names.count; i++) {
+        const char *const name = names.items[i];
+        char *const full = Str_Format("%s%s", path, name);
+        FILE_TYPE type = FILE_TYPE_OTHER;
+        Result_Ignore(File_GetType(full, &type));
+        const bool folder = type == FILE_TYPE_DIR;
+        char *const file_size = folder ? Str_Dup("-") : M_FormatSize(full);
+        Mem_Free(full);
+        const char *const slash = folder ? "/" : "";
+        char *const longer = Str_Format(
+            "%s<a href=\"%s%s\">%s%s</a> %s\n", html, name, slash, name, slash,
+            file_size);
+        Mem_Free(file_size);
+        Mem_Free(html);
+        html = longer;
+    }
+    File_FreeList(&names);
+    *size = strlen(html);
+    *data = (uint8_t *)html;
+    return OK;
+}
+
 RESULT FetchFile_Read(
     const char *const url, uint8_t **const data, size_t *const size)
 {
@@ -72,6 +117,11 @@ RESULT FetchFile_Read(
     *size = 0;
     char *const path = M_DecodePath(url);
     FAIL_IF(path == nullptr, "%s is not a valid file URL", url);
+    if (Str_EndsWith(path, "/")) {
+        const RESULT listed = M_ListFolder(path, data, size);
+        Mem_Free(path);
+        return listed;
+    }
     READER reader;
     const RESULT open = Reader_OpenFile(&reader, path);
     Mem_Free(path);

@@ -2,13 +2,15 @@
 
 #include "patches/language.h"
 
+#include "core/base/log.h"
 #include "core/base/string.h"
 
 #include <stdarg.h>
+#include <stdlib.h>
 #include <string.h>
 
-// Sets the largest patches.ini and patch.ini that the catalog accepts.
-#define M_MAX_INI_SIZE ((size_t)1024 * 1024)
+// Sets the largest listing and patch.ini that the catalog accepts.
+#define M_MAX_TEXT_SIZE ((size_t)1024 * 1024)
 
 PRINTF_FORMAT(2, 3)
 static char *M_Format(ARENA *const arena, const char *const fmt, ...)
@@ -22,32 +24,141 @@ static char *M_Format(ARENA *const arena, const char *const fmt, ...)
     return copy;
 }
 
-// Fetches url and copies it into arena. Fails when it does not arrive or
-// is larger than M_MAX_INI_SIZE.
-static RESULT M_Fetch(
-    const PATCH_FETCH_FN fetch, ARENA *const arena, const char *const url,
-    const uint8_t **const text, size_t *const size)
+// Copies the contents of fetched into arena, and consumes its result. Fails
+// when it did not arrive or is larger than M_MAX_TEXT_SIZE.
+static RESULT M_Take(
+    PATCH_FETCH *const fetched, ARENA *const arena, const char **const text,
+    size_t *const size)
 {
-    PATCH_FETCH fetched = { .url = url };
-    fetch(&fetched, 1, nullptr);
-    const RESULT result = fetched.result;
-    fetched.result = OK;
-    if (IS_OK(result) && fetched.size > M_MAX_INI_SIZE) {
-        PatchFetch_Free(&fetched);
-        return FAIL("%s is larger than %zu bytes", url, M_MAX_INI_SIZE);
+    const RESULT result = fetched->result;
+    fetched->result = OK;
+    if (IS_OK(result) && fetched->size > M_MAX_TEXT_SIZE) {
+        PatchFetch_Free(fetched);
+        return FAIL(
+            "%s is larger than %zu bytes", fetched->url, M_MAX_TEXT_SIZE);
     }
     if (!IS_OK(result)) {
-        PatchFetch_Free(&fetched);
+        PatchFetch_Free(fetched);
         return result;
     }
-    uint8_t *const copy = Arena_Alloc(arena, fetched.size + 1);
-    if (fetched.size > 0) {
-        memcpy(copy, fetched.data, fetched.size);
+    char *const copy = Arena_Alloc(arena, fetched->size + 1);
+    if (fetched->size > 0) {
+        memcpy(copy, fetched->data, fetched->size);
     }
-    copy[fetched.size] = '\0';
+    copy[fetched->size] = '\0';
     *text = copy;
-    *size = fetched.size;
-    PatchFetch_Free(&fetched);
+    *size = fetched->size;
+    PatchFetch_Free(fetched);
+    return OK;
+}
+
+// Holds one archive of the listing.
+typedef struct {
+    const char *name;
+    // Holds the text after the link, or nullptr when it is blank.
+    const char *stamp;
+} M_ARCHIVE;
+
+typedef ARRAY(M_ARCHIVE) M_ARCHIVES;
+
+static int M_CompareNames(const void *const a, const void *const b)
+{
+    const M_ARCHIVE *const left = a;
+    const M_ARCHIVE *const right = b;
+    return strcmp(left->name, right->name);
+}
+
+// Returns the text of line, which ends at '\n' or at the end of the text,
+// with each run of blanks made one space and none at either end. Returns
+// nullptr for a blank line.
+static const char *M_ReadStamp(const char *const line, ARENA *const arena)
+{
+    const size_t length = strcspn(line, "\r\n");
+    char *const stamp = Arena_Alloc(arena, length + 1);
+    size_t size = 0;
+    for (size_t i = 0; i < length; i++) {
+        if (line[i] != ' ' && line[i] != '\t') {
+            stamp[size++] = line[i];
+        } else if (size > 0 && stamp[size - 1] != ' ') {
+            stamp[size++] = ' ';
+        }
+    }
+    if (size > 0 && stamp[size - 1] == ' ') {
+        size--;
+    }
+    stamp[size] = '\0';
+    return size > 0 ? stamp : nullptr;
+}
+
+// Collects the archives that the HTML listing links to, from each
+// href="<name>.zip", in byte order and without repeats. A link with a '/'
+// or a percent escape is no archive of the listing. The stamp of an
+// archive is the rest of its line after "</a>", where autoindex puts the
+// date and the size.
+static void M_ParseListing(
+    const char *const text, ARENA *const arena, M_ARCHIVES *const archives)
+{
+    static const char href[] = "href=\"";
+    static const char suffix[] = ".zip";
+    static const char end[] = "</a>";
+    Array_Create(archives, Arena_Allocator(arena));
+    for (const char *c = strstr(text, href); c != nullptr;
+         c = strstr(c, href)) {
+        c += strlen(href);
+        const size_t length = strcspn(c, "\"");
+        const size_t stem = length - strlen(suffix);
+        if (length <= strlen(suffix)
+            || memcmp(c + stem, suffix, strlen(suffix)) != 0
+            || memchr(c, '/', length) != nullptr
+            || memchr(c, '%', length) != nullptr) {
+            continue;
+        }
+        const char *const name = M_Format(arena, "%.*s", (int)stem, c);
+        if (!PatchFormat_IsSafeName(name)) {
+            continue;
+        }
+        const char *const close = strstr(c, end);
+        const char *const newline = strchr(c, '\n');
+        const bool on_line =
+            close != nullptr && (newline == nullptr || close < newline);
+        const M_ARCHIVE archive = {
+            .name = name,
+            .stamp =
+                on_line ? M_ReadStamp(close + strlen(end), arena) : nullptr,
+        };
+        Array_Append(archives, archive);
+    }
+    qsort(
+        archives->items, (size_t)archives->count, sizeof(M_ARCHIVE),
+        M_CompareNames);
+    int32_t kept = 0;
+    for (int32_t i = 0; i < archives->count; i++) {
+        const char *const name = archives->items[i].name;
+        if (kept == 0 || strcmp(archives->items[kept - 1].name, name) != 0) {
+            archives->items[kept++] = archives->items[i];
+        }
+    }
+    archives->count = kept;
+}
+
+// Parses the fetched patch.ini of the patch name into remote and listed.
+static RESULT M_ReadPatch(
+    PATCH_FETCH *const fetched, ARENA *const arena, const char *const name,
+    PATCH_REMOTE *const remote, PATCH_LISTED *const listed)
+{
+    const char *text = nullptr;
+    size_t size = 0;
+    MUST(M_Take(fetched, arena, &text, &size));
+    const PATCH_MANIFEST *manifest;
+    MUST(PatchFormat_ParseManifest(text, size, name, arena, &manifest));
+    remote->name = name;
+    remote->manifest = manifest;
+    *listed = (PATCH_LISTED) {
+        .name = name,
+        .title = manifest->title,
+        .language = manifest->language,
+        .games = manifest->games,
+    };
     return OK;
 }
 
@@ -56,25 +167,46 @@ RESULT PatchCatalog_Load(
     const PATCH_CATALOG **const out)
 {
     *out = nullptr;
-    const char *const folder = Str_EndsWith(url, "/")
-        ? Str_DupWith(Arena_Allocator(arena), url)
-        : M_Format(arena, "%s/", url);
-    const char *const index_url = M_Format(arena, "%spatches.ini", folder);
-    const uint8_t *text;
-    size_t size;
-    MUST(M_Fetch(fetch, arena, index_url, &text, &size));
-    PATCH_LISTED *listed;
-    int32_t count;
-    MUST(
-        PatchFormat_ParseIndex(
-            (const char *)text, size, arena, &listed, &count),
-        "%s", index_url);
+    const char *const slash = Str_EndsWith(url, "/") ? "" : "/";
+    const char *const folder = M_Format(arena, "%s%snewest/", url, slash);
+    PATCH_FETCH listing = { .url = folder };
+    fetch(&listing, 1, nullptr);
+    const char *text = nullptr;
+    size_t size = 0;
+    MUST(M_Take(&listing, arena, &text, &size));
+    M_ARCHIVES archives;
+    M_ParseListing(text, arena, &archives);
+
+    const size_t total = (size_t)archives.count + 1;
+    PATCH_FETCH *const fetches =
+        Arena_AllocArrZ(arena, total, sizeof(*fetches));
+    for (int32_t i = 0; i < archives.count; i++) {
+        fetches[i].url =
+            M_Format(arena, "%s%s/patch.ini", folder, archives.items[i].name);
+    }
+    fetch(fetches, archives.count, nullptr);
+    PATCH_LISTED *const listed = Arena_AllocArrZ(arena, total, sizeof(*listed));
+    PATCH_REMOTE *const remotes =
+        Arena_AllocArrZ(arena, total, sizeof(*remotes));
+    int32_t count = 0;
+    for (int32_t i = 0; i < archives.count; i++) {
+        const char *const name = archives.items[i].name;
+        const RESULT read = M_ReadPatch(
+            &fetches[i], arena, name, &remotes[count], &listed[count]);
+        if (Result_Log(
+                Result_Prefix(read, "patch.ini of %s", name),
+                LOG_LEVEL_WARNING)) {
+            remotes[count].url = M_Format(arena, "%s%s.zip", folder, name);
+            remotes[count].stamp = archives.items[i].stamp;
+            count++;
+        }
+    }
     PATCH_CATALOG *const catalog = Arena_AllocZ(arena, sizeof(*catalog));
     *catalog = (PATCH_CATALOG) {
         .url = folder,
         .listed = listed,
         .listed_count = count,
-        .fetch = fetch,
+        .remotes = remotes,
         .arena = arena,
     };
     *out = catalog;
@@ -105,31 +237,6 @@ const PATCH_LISTED *PatchCatalog_FindLanguage(
     return nullptr;
 }
 
-// Fetches the patch.ini of the patch that listed describes.
-static RESULT M_GetPatch(
-    const PATCH_CATALOG *const catalog, const PATCH_LISTED *const listed,
-    const PATCH_REMOTE **const out)
-{
-    *out = nullptr;
-    ARENA *const arena = catalog->arena;
-    PATCH_REMOTE *const patch = Arena_AllocZ(arena, sizeof(*patch));
-    patch->name = listed->name;
-    patch->title = listed->title;
-    patch->url = M_Format(arena, "%s%s/", catalog->url, listed->name);
-    MUST(
-        M_Fetch(
-            catalog->fetch, arena, M_Format(arena, "%spatch.ini", patch->url),
-            &patch->text, &patch->size),
-        "patch.ini of %s", listed->name);
-    MUST(
-        PatchFormat_ParseManifest(
-            (const char *)patch->text, patch->size, listed->name, arena,
-            &patch->manifest),
-        "patch.ini of %s", listed->name);
-    *out = patch;
-    return OK;
-}
-
 static bool M_Contains(
     const PATCH_REMOTE_LIST *const list, const char *const name)
 {
@@ -150,8 +257,8 @@ static RESULT M_Add(
     }
     const PATCH_LISTED *const listed = PatchCatalog_Find(catalog, name);
     FAIL_IF(listed == nullptr, "the patch server has no patch %s", name);
-    const PATCH_REMOTE *patch;
-    MUST(M_GetPatch(catalog, listed, &patch));
+    const PATCH_REMOTE *const patch =
+        &catalog->remotes[listed - catalog->listed];
     Array_Append(stack, patch);
     const PATCH_NAMES *const needs = &patch->manifest->needs;
     for (int32_t i = 0; i < needs->count; i++) {

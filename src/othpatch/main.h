@@ -6,13 +6,10 @@
 // a stream.
 
 // Tells what out of Main_Run is. On a terminal, progress bars redraw in
-// place with '\r'; elsewhere they print only their last state. An ANSI
-// terminal also shows the files that download under the bar of their
-// patch, and redraws them with escape sequences.
+// place with '\r'; elsewhere they print only their last state.
 typedef enum {
     MAIN_OUTPUT_FILE,
     MAIN_OUTPUT_TERMINAL,
-    MAIN_OUTPUT_ANSI,
 } MAIN_OUTPUT;
 
 // Runs othpatch with UTF-8 arguments, writes its messages to out and

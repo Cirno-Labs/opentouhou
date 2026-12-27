@@ -4,9 +4,8 @@
 # the manager and for the web page of a game.
 mods_dir = 'patches'
 
-# The manager and the selection need core/base, core/hash, core/io,
-# core/ini, core/json and core/os, so that othpatch can link them without
-# core/vfs.
+# The manager and the selection need core/archive, core/base, core/io,
+# core/ini and core/os, so that othpatch can link them without core/vfs.
 patches_lib = static_library(
   'patches',
   'catalog.c',
@@ -18,7 +17,7 @@ patches_lib = static_library(
   'update.c',
   implicit_include_directories: false,
   c_args: ['-DPATCH_DIR_NAME="' + mods_dir + '"'],
-  link_with: [core_hash_lib, core_ini_lib, core_os_lib],
+  link_with: [core_archive_lib, core_hash_lib, core_ini_lib, core_os_lib],
   dependencies: [sdl3],
 )
 

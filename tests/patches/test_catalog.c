@@ -56,15 +56,23 @@ static void M_CheckFails(M_CASE *const test, const char *const name)
     Result_Ignore(result);
 }
 
-TEST(load_reads_patches_ini)
+// Returns the URL of the listing of the server <dir>. Mem_Free releases it.
+static char *M_ListingUrl(const char *const dir)
+{
+    char *const url = Server_Url(dir);
+    char *const listing = Str_Format("%snewest/", url);
+    Mem_Free(url);
+    return listing;
+}
+
+TEST(load_reads_the_listing_and_each_patch_ini)
 {
     M_CASE test = { .dir = TestDir_Prepare("load") };
-    Server_AddIndex(
-        test.dir,
-        "[en]\ntitle = English\nlanguage = en\n\n"
-        "[base_tsa]\ngames = th06 th07\n");
+    Server_AddFile(
+        test.dir, "en", "patch.ini", "title = English\nlanguage = en\n");
+    Server_AddFile(test.dir, "base_tsa", "patch.ini", "games = th06 th07\n");
     M_Open(&test);
-    char *const url = Server_Url(test.dir);
+    char *const url = M_ListingUrl(test.dir);
     CHECK_EQ_STR(test.catalog->url, url);
     Mem_Free(url);
     CHECK_EQ_INT(test.catalog->listed_count, 2);
@@ -101,7 +109,7 @@ TEST(load_of_a_missing_server_fails)
 TEST(load_takes_a_url_without_a_slash)
 {
     char *const dir = TestDir_Prepare("no_slash");
-    Server_AddIndex(dir, "[a]\n");
+    Server_AddPatch(dir, "a", "");
     ARENA arena;
     Arena_Create(&arena, "test", M_ARENA_SIZE);
     char *const url = TestDir_FileUrl(dir);
@@ -109,36 +117,69 @@ TEST(load_takes_a_url_without_a_slash)
     CHECK(Result_Log(
         PatchCatalog_Load(url, Server_Fetch, &arena, &catalog),
         LOG_LEVEL_ERROR));
-    char *const slashed = Server_Url(dir);
-    CHECK_EQ_STR(catalog->url, slashed);
-    Mem_Free(slashed);
+    char *const listing = M_ListingUrl(dir);
+    CHECK_EQ_STR(catalog->url, listing);
+    CHECK_EQ_INT(catalog->listed_count, 1);
+    Mem_Free(listing);
     Mem_Free(url);
     Arena_Free(&arena);
     Mem_Free(dir);
 }
 
-TEST(load_of_an_unsafe_name_fails)
+TEST(load_skips_links_that_are_no_safe_archive)
 {
-    char *const dir = TestDir_Prepare("unsafe");
-    Server_AddIndex(dir, "[..]\n");
-    ARENA arena;
-    Arena_Create(&arena, "test", M_ARENA_SIZE);
-    char *const url = Server_Url(dir);
-    const PATCH_CATALOG *catalog;
-    const RESULT result =
-        PatchCatalog_Load(url, Server_Fetch, &arena, &catalog);
-    CHECK(!IS_OK(result));
-    Result_Ignore(result);
-    Mem_Free(url);
-    Arena_Free(&arena);
-    Mem_Free(dir);
+    M_CASE test = { .dir = TestDir_Prepare("links") };
+    PatchBuilder_Write(
+        test.dir, "newest/index.html",
+        "<a href=\"../\">../</a>\n<a href=\"a/\">a/</a>\n"
+        "<a href=\"a.zip\">a.zip</a>\n<a href=\"a.zip\">again</a>\n"
+        "<a href=\"..zip\">x</a>\n<a href=\"x/b.zip\">x</a>\n"
+        "<a href=\"c%20d.zip\">x</a>\n<a href=\"notes.txt\">x</a>\n");
+    PatchBuilder_AddPatch(test.dir, "newest/a", "");
+    M_Open(&test);
+    CHECK_EQ_INT(test.catalog->listed_count, 1);
+    CHECK_EQ_STR(test.catalog->listed[0].name, "a");
+    M_Close(&test);
+}
+
+TEST(load_reads_the_stamp_after_each_link)
+{
+    M_CASE test = { .dir = TestDir_Prepare("stamps") };
+    PatchBuilder_Write(
+        test.dir, "newest/index.html",
+        "<a href=\"a.zip\">a.zip</a>   27-Dec-2026 10:00 \t  1234 \r\n"
+        "<a href=\"b.zip\">b.zip</a>\n"
+        "<a href=\"c.zip\">c.zip</a>");
+    PatchBuilder_AddPatch(test.dir, "newest/a", "");
+    PatchBuilder_AddPatch(test.dir, "newest/b", "");
+    PatchBuilder_AddPatch(test.dir, "newest/c", "");
+    M_Open(&test);
+    CHECK_EQ_INT(test.catalog->listed_count, 3);
+    CHECK_EQ_STR(test.catalog->remotes[0].stamp, "27-Dec-2026 10:00 1234");
+    CHECK(test.catalog->remotes[1].stamp == nullptr);
+    CHECK(test.catalog->remotes[2].stamp == nullptr);
+    M_Close(&test);
+}
+
+TEST(load_leaves_out_an_archive_without_patch_ini)
+{
+    M_CASE test = { .dir = TestDir_Prepare("no_patch_ini") };
+    Server_AddPatch(test.dir, "a", "");
+    Server_AddFile(test.dir, "b", "credits.txt", "b");
+    Server_AddFile(test.dir, "c", "patch.ini", "needs = ../x\n");
+    M_Open(&test);
+    CHECK_EQ_INT(test.catalog->listed_count, 1);
+    CHECK_EQ_STR(test.catalog->listed[0].name, "a");
+    M_CheckFails(&test, "b");
+    M_Close(&test);
 }
 
 TEST(find_language_matches_the_tag)
 {
     M_CASE test = { .dir = TestDir_Prepare("languages") };
-    Server_AddIndex(
-        test.dir, "[pt]\nlanguage = pt\n\n[pt_br]\nlanguage = pt-BR\n\n[x]\n");
+    Server_AddPatch(test.dir, "pt", "language = pt\n");
+    Server_AddPatch(test.dir, "pt_br", "language = pt-BR\n");
+    Server_AddPatch(test.dir, "x", "");
     M_Open(&test);
     const PATCH_LISTED *const br =
         PatchCatalog_FindLanguage(test.catalog, "pt-br");
@@ -155,10 +196,9 @@ TEST(find_language_matches_the_tag)
 TEST(add_puts_needs_first)
 {
     M_CASE test = { .dir = TestDir_Prepare("needs") };
-    Server_AddIndex(
-        test.dir, "[en]\ntitle = English\n[base]\n[script]\n[tool]\n");
-    Server_AddPatch(
-        test.dir, "en", "language = en\nneeds = base script tool\n");
+    Server_AddFile(
+        test.dir, "en", "patch.ini",
+        "title = English\nlanguage = en\nneeds = base script tool\n");
     Server_AddPatch(test.dir, "script", "needs = base\n");
     Server_AddPatch(test.dir, "base", "");
     Server_AddPatch(test.dir, "tool", "");
@@ -168,11 +208,11 @@ TEST(add_puts_needs_first)
         LOG_LEVEL_ERROR));
     M_CheckList(&test, "base script tool en");
     const PATCH_REMOTE *const en = test.list.items[test.list.count - 1];
-    CHECK_EQ_STR(en->title, "English");
+    CHECK_EQ_STR(en->manifest->title, "English");
     CHECK_EQ_STR(en->manifest->language, "en");
-    char *const folder = Server_Url(test.dir);
-    char *const url = Str_Format("%sen/", folder);
-    Mem_Free(folder);
+    char *const listing = M_ListingUrl(test.dir);
+    char *const url = Str_Format("%sen.zip", listing);
+    Mem_Free(listing);
     CHECK_EQ_STR(en->url, url);
     Mem_Free(url);
     M_Close(&test);
@@ -181,7 +221,6 @@ TEST(add_puts_needs_first)
 TEST(add_keeps_patches_that_the_list_holds)
 {
     M_CASE test = { .dir = TestDir_Prepare("again") };
-    Server_AddIndex(test.dir, "[a]\n[b]\n");
     Server_AddPatch(test.dir, "a", "needs = b\n");
     Server_AddPatch(test.dir, "b", "");
     M_Open(&test);
@@ -196,7 +235,6 @@ TEST(add_keeps_patches_that_the_list_holds)
 TEST(add_leaves_out_a_cycle)
 {
     M_CASE test = { .dir = TestDir_Prepare("cycle") };
-    Server_AddIndex(test.dir, "[a]\n[b]\n");
     Server_AddPatch(test.dir, "a", "needs = b\n");
     Server_AddPatch(test.dir, "b", "needs = a\n");
     M_Open(&test);
@@ -209,7 +247,6 @@ TEST(add_leaves_out_a_cycle)
 TEST(add_with_a_missing_need_fails_and_keeps_the_list)
 {
     M_CASE test = { .dir = TestDir_Prepare("missing_need") };
-    Server_AddIndex(test.dir, "[a]\n[b]\n[c]\n");
     Server_AddPatch(test.dir, "a", "needs = b gone\n");
     Server_AddPatch(test.dir, "b", "");
     Server_AddPatch(test.dir, "c", "");
@@ -229,20 +266,10 @@ TEST(add_with_a_missing_need_fails_and_keeps_the_list)
 TEST(add_of_an_unknown_patch_fails)
 {
     M_CASE test = { .dir = TestDir_Prepare("unknown") };
-    Server_AddIndex(test.dir, "[a]\n");
     Server_AddPatch(test.dir, "a", "");
     M_Open(&test);
     M_CheckFails(&test, "b");
     M_CheckFails(&test, "x/a");
     CHECK_EQ_INT(test.list.count, 0);
-    M_Close(&test);
-}
-
-TEST(add_of_a_listed_patch_without_patch_ini_fails)
-{
-    M_CASE test = { .dir = TestDir_Prepare("no_patch_ini") };
-    Server_AddIndex(test.dir, "[a]\n");
-    M_Open(&test);
-    M_CheckFails(&test, "a");
     M_Close(&test);
 }

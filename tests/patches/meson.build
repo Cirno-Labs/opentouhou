@@ -1,7 +1,7 @@
 # The tests of the patches: their format, the manager, the selection and
 # the mods that they give a game.
-# The tests of the manager read repository networks from their own
-# directories with a fetch function that reads files. The manager allocates
+# The tests of the manager read patch servers from their own directories
+# with a fetch function that reads files. The manager allocates
 # its arena with malloc, which MALLOC_PERTURB_ would fill byte by byte, so
 # the tests turn it off.
 foreach part : ['catalog', 'format', 'language', 'manager', 'select', 'update']
@@ -12,8 +12,8 @@ foreach part : ['catalog', 'format', 'language', 'manager', 'select', 'update']
       'test_' + part + '.c',
       implicit_include_directories: false,
       link_with: [
-        patches_lib, core_ini_lib, core_json_lib, core_io_lib,
-        core_hash_lib, core_base_lib,
+        patches_lib, zip_builder_lib, core_archive_lib, core_ini_lib,
+        core_json_lib, core_io_lib, core_hash_lib, core_base_lib,
       ],
       dependencies: [sdl3],
     ),

@@ -2,17 +2,15 @@
 #include "tests/patches/patch_server.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/zip_builder.h"
 
 #include "core/base/memory.h"
 #include "core/base/string.h"
+#include "core/io/file.h"
 
 #include <string.h>
 
 #define M_ARENA_SIZE ((size_t)64 * 1024 * 1024)
-
-static const char *const m_Games[] = { "th06" };
-
-#define M_MAX_REPORTS 16
 
 typedef struct {
     char *dir;
@@ -20,56 +18,64 @@ typedef struct {
     char *patches;
     ARENA arena;
     PATCH_REMOTE_LIST list;
-    // Hold the reports of the last update, done and total each.
-    int32_t reports[M_MAX_REPORTS][2];
-    int32_t report_count;
+    // Holds the events of the last update, one letter each.
+    char events[64];
 } M_CASE;
 
-static void M_Record(
-    M_CASE *const test, const int32_t done, const int32_t total)
+static void M_Note(M_CASE *const test, const char letter)
 {
-    if (test->report_count < M_MAX_REPORTS) {
-        test->reports[test->report_count][0] = done;
-        test->reports[test->report_count][1] = total;
+    const size_t length = strlen(test->events);
+    if (length + 1 < sizeof(test->events)) {
+        test->events[length] = letter;
     }
-    test->report_count++;
 }
 
-static void M_RecordStarted(
-    void *const user, const PATCH_ENTRY *const patch, const int32_t files)
+static void M_RecordStarted(void *const user, const PATCH_ENTRY *const patch)
 {
     CHECK_EQ_STR(patch->name, "p");
-    M_Record(user, 0, files);
+    M_Note(user, 's');
 }
 
-static void M_RecordFileDone(
-    void *const user, const PATCH_ENTRY *const patch, const char *const file)
+static void M_RecordProgress(
+    void *const user, const PATCH_ENTRY *const patch, const size_t received,
+    const size_t size)
 {
-    M_CASE *const test = user;
     CHECK_EQ_STR(patch->name, "p");
-    const int32_t last = test->report_count - 1;
-    M_Record(test, test->reports[last][0] + 1, test->reports[last][1]);
+    CHECK(received == size);
+    M_Note(user, 'p');
 }
 
-// Prepares a server with the patch "p", whose files.txt has the given
-// lines, in the directory dir. M_Close releases dir.
-static M_CASE M_PrepareIn(char *const dir, const char *const files)
+// Prepares a server with the patch "p" in the directory dir. M_Close
+// releases dir.
+static M_CASE M_PrepareIn(char *const dir)
 {
     M_CASE test = { .dir = dir };
     test.server = TestDir_Join(test.dir, "server");
     test.patches = TestDir_Join(test.dir, "patches");
-    Server_AddIndex(test.server, "[p]\n");
     Server_AddPatch(test.server, "p", "");
-    Server_AddFile(test.server, "p", "files.txt", files);
     return test;
 }
 
-static M_CASE M_Prepare(const char *const name, const char *const files)
+static M_CASE M_Prepare(const char *const name)
 {
-    return M_PrepareIn(TestDir_Prepare(name), files);
+    return M_PrepareIn(TestDir_Prepare(name));
 }
 
-static RESULT M_Update(M_CASE *const test, PATCH_COUNTS *const counts)
+// Replaces the archive of "p" on the server with one of the given entries.
+static void M_WriteArchive(
+    const M_CASE *const test, const ZIP_BUILDER_ENTRY *const entries,
+    const int count)
+{
+    const ZIP_BUILDER_ARCHIVE archive = ZipBuilder_Build(entries, count);
+    char *const path = Str_Format("%s/newest/p.zip", test->server);
+    TestDir_Write(path, archive.data, archive.size);
+    Mem_Free(path);
+    Mem_Free(archive.data);
+}
+
+// Loads the server into test->list, which holds "p" on success. M_Update
+// and M_IsCurrent free the arena of the list.
+static RESULT M_Load(M_CASE *const test)
 {
     Arena_Create(&test->arena, "test", M_ARENA_SIZE);
     Array_Create(&test->list, Arena_Allocator(&test->arena));
@@ -81,17 +87,31 @@ static RESULT M_Update(M_CASE *const test, PATCH_COUNTS *const counts)
     if (IS_OK(result)) {
         result = PatchCatalog_AddPatch(catalog, "p", &test->list);
     }
+    return result;
+}
+
+static bool M_IsCurrent(M_CASE *const test)
+{
+    CHECK(Result_Log(M_Load(test), LOG_LEVEL_ERROR));
+    const bool current =
+        PatchUpdate_IsCurrent(test->patches, test->list.items[0]);
+    Arena_Free(&test->arena);
+    return current;
+}
+
+static RESULT M_Update(M_CASE *const test)
+{
+    RESULT result = M_Load(test);
     const PATCH_EVENTS events = {
         .user = test,
         .patch_started = M_RecordStarted,
-        .file_done = M_RecordFileDone,
+        .patch_progress = M_RecordProgress,
     };
     const PATCH_ENTRY entry = { .name = "p" };
-    test->report_count = 0;
+    memset(test->events, 0, sizeof(test->events));
     if (IS_OK(result)) {
         result = PatchUpdate_Patch(
-            test->patches, test->list.items[0], m_Games, 1, Server_Fetch,
-            &events, &entry, counts);
+            test->patches, test->list.items[0], Server_Fetch, &events, &entry);
     }
     Arena_Free(&test->arena);
     return result;
@@ -112,203 +132,115 @@ static void M_CheckFile(
     Mem_Free(data);
 }
 
-TEST(update_downloads_shared_and_game_files_only)
+// Checks that the update fails with a message that holds message, and
+// that it keeps the old folder of "p".
+static void M_CheckFailsAndKeeps(M_CASE *const test, const char *const message)
 {
-    char *const shared = Server_Entry("font.ttf", "font");
-    char *const game = Server_Entry("th06/msg1.dat.jdiff", "msg");
-    char *const other = Server_Entry("th07/msg1.dat.jdiff", "other");
-    char *const files = Str_Format("%s%s%s", shared, game, other);
-    M_CASE test = M_Prepare("download", files);
-    Server_AddFile(test.server, "p", "font.ttf", "font");
-    Server_AddFile(test.server, "p", "th06/msg1.dat.jdiff", "msg");
-    Server_AddFile(test.server, "p", "th07/msg1.dat.jdiff", "other");
-    PATCH_COUNTS counts;
-    CHECK(Result_Log(M_Update(&test, &counts), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(counts.downloaded, 2);
-    CHECK_EQ_INT(counts.up_to_date, 0);
-    CHECK_EQ_INT(counts.removed, 0);
-    M_CheckFile(&test, "p/font.ttf", "font");
-    M_CheckFile(&test, "p/th06/msg1.dat.jdiff", "msg");
-    CHECK(!Server_Exists(test.patches, "p/th07"));
-    CHECK(Server_Exists(test.patches, "p/patch.ini"));
-    char *const files_txt = Server_Read(test.patches, "p/files.txt");
-    CHECK(files_txt != nullptr && strstr(files_txt, "th07/msg1") != nullptr);
-    Mem_Free(files_txt);
-    M_Close(&test);
-    Mem_Free(files);
-    Mem_Free(other);
-    Mem_Free(game);
-    Mem_Free(shared);
-}
-
-// Checks that the reports of the last update start at 0 of total, never go
-// down, and end at last of total.
-static void M_CheckReports(
-    const M_CASE *const test, const int32_t last, const int32_t total)
-{
-    CHECK(test->report_count >= 2 && test->report_count <= M_MAX_REPORTS);
-    CHECK_EQ_INT(test->reports[0][0], 0);
-    for (int32_t i = 0; i < test->report_count; i++) {
-        CHECK_EQ_INT(test->reports[i][1], total);
-        CHECK(i == 0 || test->reports[i][0] >= test->reports[i - 1][0]);
-    }
-    CHECK_EQ_INT(test->reports[test->report_count - 1][0], last);
-}
-
-TEST(update_reports_the_files_as_they_arrive)
-{
-    char *const kept = Server_Entry("kept", "kept");
-    char *const first = Server_Entry("th06/a", "a");
-    char *const second = Server_Entry("th06/b", "b");
-    char *const files = Str_Format("%s%s%s", kept, first, second);
-    M_CASE test = M_Prepare("progress", files);
-    PatchBuilder_Write(test.patches, "p/kept", "kept");
-    Server_AddFile(test.server, "p", "th06/a", "a");
-    Server_AddFile(test.server, "p", "th06/b", "b");
-    PATCH_COUNTS counts;
-    CHECK(Result_Log(M_Update(&test, &counts), LOG_LEVEL_ERROR));
-    M_CheckReports(&test, 2, 2);
-    CHECK(Result_Log(M_Update(&test, &counts), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(test.report_count, 0);
-    M_Close(&test);
-    Mem_Free(files);
-    Mem_Free(second);
-    Mem_Free(first);
-    Mem_Free(kept);
-}
-
-TEST(update_skips_files_with_the_right_hash)
-{
-    char *const files = Server_Entry("th06/a.png", "image");
-    M_CASE test = M_Prepare("hash_skip", files);
-    PatchBuilder_Write(test.patches, "p/th06/a.png", "image");
-    PATCH_COUNTS counts;
-    CHECK(Result_Log(M_Update(&test, &counts), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(counts.downloaded, 0);
-    CHECK_EQ_INT(counts.up_to_date, 1);
-    M_CheckFile(&test, "p/th06/a.png", "image");
-    M_Close(&test);
-    Mem_Free(files);
-}
-
-TEST(update_replaces_a_file_with_the_wrong_hash)
-{
-    char *const files = Server_Entry("th06/a.png", "new");
-    M_CASE test = M_Prepare("hash_replace", files);
-    Server_AddFile(test.server, "p", "th06/a.png", "new");
-    PatchBuilder_Write(test.patches, "p/th06/a.png", "old");
-    PATCH_COUNTS counts;
-    CHECK(Result_Log(M_Update(&test, &counts), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(counts.downloaded, 1);
-    CHECK_EQ_INT(counts.up_to_date, 0);
-    M_CheckFile(&test, "p/th06/a.png", "new");
-    M_Close(&test);
-    Mem_Free(files);
-}
-
-TEST(update_rejects_a_download_with_a_bad_hash)
-{
-    char *const good = Server_Entry("th06/good", "good");
-    char *const bad = Server_Entry("th06/bad", "expected");
-    char *const files = Str_Format("%s%s", good, bad);
-    M_CASE test = M_Prepare("hash_bad", files);
-    Server_AddFile(test.server, "p", "th06/good", "good");
-    Server_AddFile(test.server, "p", "th06/bad", "corrupt");
-    PatchBuilder_Write(test.patches, "p/th06/good", "old");
-    PATCH_COUNTS counts;
-    const RESULT result = M_Update(&test, &counts);
+    PatchBuilder_Write(test->patches, "p/patch.ini", "old");
+    const RESULT result = M_Update(test);
     CHECK(!IS_OK(result));
-    CHECK(
-        result.message != nullptr
-        && strstr(result.message, "1 files did not arrive") != nullptr
-        && strstr(result.message, "SHA-256") != nullptr);
+    CHECK(result.message != nullptr && strstr(result.message, message));
     Result_Ignore(result);
-    M_CheckReports(&test, 1, 2);
-    M_CheckFile(&test, "p/th06/good", "old");
-    CHECK(!Server_Exists(test.patches, "p/th06/bad"));
-    CHECK(!Server_Exists(test.patches, "p/th06/good.part"));
-    CHECK(!Server_Exists(test.patches, "p/th06/bad.part"));
-    CHECK(!Server_Exists(test.patches, "p/files.txt"));
-    M_Close(&test);
-    Mem_Free(files);
-    Mem_Free(bad);
-    Mem_Free(good);
+    M_CheckFile(test, "p/patch.ini", "old");
+    CHECK(!Server_Exists(test->patches, "p.new"));
 }
 
-TEST(update_removes_files_that_files_txt_no_longer_lists)
+TEST(update_puts_the_archive_in_place_of_the_folder)
 {
-    char *const kept = Server_Entry("th06/kept", "kept");
-    char *const gone = Server_Entry("th06/gone", "old");
-    char *const old = Str_Format("%s%s", kept, gone);
-    M_CASE test = M_Prepare("dropped", kept);
-    Server_AddFile(test.server, "p", "th06/kept", "kept");
-    PatchBuilder_Write(test.patches, "p/files.txt", old);
-    PatchBuilder_Write(test.patches, "p/th06/gone", "old");
-    PatchBuilder_Write(test.patches, "p/th06/mine", "mine");
-    PATCH_COUNTS counts;
-    CHECK(Result_Log(M_Update(&test, &counts), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(counts.downloaded, 1);
-    CHECK_EQ_INT(counts.removed, 1);
-    CHECK(!Server_Exists(test.patches, "p/th06/gone"));
-    CHECK(Server_Exists(test.patches, "p/th06/mine"));
+    M_CASE test = M_Prepare("update");
+    Server_AddFile(test.server, "p", "th06/a.msg.jdiff", "a");
+    Server_AddFile(test.server, "p", "fonts/b.ttf", "b");
+    PatchBuilder_Write(test.patches, "p/th06/stale.txt", "stale");
+    CHECK(Result_Log(M_Update(&test), LOG_LEVEL_ERROR));
+    CHECK_EQ_STR(test.events, "sp");
+    M_CheckFile(&test, "p/patch.ini", "title = Patch p\n");
+    M_CheckFile(&test, "p/th06/a.msg.jdiff", "a");
+    M_CheckFile(&test, "p/fonts/b.ttf", "b");
+    CHECK(!Server_Exists(test.patches, "p/th06/stale.txt"));
     M_Close(&test);
-    Mem_Free(old);
-    Mem_Free(gone);
-    Mem_Free(kept);
 }
 
-TEST(update_replaces_an_interrupted_part_file)
+TEST(update_keeps_the_stamp_of_the_archive)
 {
-    char *const a = Server_Entry("th06/a", "a");
-    char *const b = Server_Entry("th06/b", "b");
-    char *const files = Str_Format("%s%s", a, b);
-    M_CASE test = M_Prepare("part", files);
-    Server_AddFile(test.server, "p", "th06/a", "a");
-    PatchBuilder_Write(test.patches, "p/th06/a.part", "half");
-    PatchBuilder_Write(test.patches, "p/th06/b", "b");
-    PatchBuilder_Write(test.patches, "p/th06/b.part", "stale");
-    PATCH_COUNTS counts;
-    CHECK(Result_Log(M_Update(&test, &counts), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(counts.downloaded, 1);
-    CHECK_EQ_INT(counts.up_to_date, 1);
-    M_CheckFile(&test, "p/th06/a", "a");
-    CHECK(!Server_Exists(test.patches, "p/th06/a.part"));
-    CHECK(!Server_Exists(test.patches, "p/th06/b.part"));
+    M_CASE test = M_Prepare("stamp");
+    CHECK(!M_IsCurrent(&test));
+    CHECK(Result_Log(M_Update(&test), LOG_LEVEL_ERROR));
+    char *const stamp = Server_Read(test.patches, "p/" PATCH_STAMP_FILE);
+    CHECK(stamp != nullptr && Str_StartsWith(stamp, "27-Dec-2026 10:00 "));
+    Mem_Free(stamp);
+    CHECK(M_IsCurrent(&test));
+    Server_AddFile(test.server, "p", "th06/a.msg.jdiff", "a");
+    CHECK(!M_IsCurrent(&test));
     M_Close(&test);
-    Mem_Free(files);
-    Mem_Free(b);
-    Mem_Free(a);
 }
 
-TEST(update_with_an_unsafe_path_fails)
+TEST(patch_without_a_stamp_is_never_current)
 {
-    const char *const paths[] = { "th06/../../escape", "th06/./x", "th06\\x" };
-    for (size_t i = 0; i < sizeof(paths) / sizeof(*paths); i++) {
-        char *const name = Str_Format("unsafe_%zu", i);
-        char *const files = Server_Entry(paths[i], "x");
-        M_CASE test = M_Prepare(name, files);
-        PATCH_COUNTS counts;
-        const RESULT result = M_Update(&test, &counts);
-        CHECK(!IS_OK(result));
-        Result_Ignore(result);
-        CHECK(!Server_Exists(test.patches, "escape"));
-        CHECK(!Server_Exists(test.patches, "p/patch.ini"));
-        M_Close(&test);
-        Mem_Free(files);
-        Mem_Free(name);
-    }
+    M_CASE test = M_Prepare("no_stamp");
+    PatchBuilder_Write(
+        test.server, "newest/index.html", "<a href=\"p.zip\">p.zip</a>\n");
+    CHECK(Result_Log(M_Update(&test), LOG_LEVEL_ERROR));
+    CHECK(!Server_Exists(test.patches, "p/" PATCH_STAMP_FILE));
+    CHECK(!M_IsCurrent(&test));
+    M_Close(&test);
 }
 
-TEST(update_escapes_file_urls)
+TEST(update_replaces_a_leftover_staged_folder)
 {
-    char *const files = Server_Entry("th06/a b%.txt", "spaced");
-    M_CASE test = M_Prepare("escape", files);
-    Server_AddFile(test.server, "p", "th06/a b%.txt", "spaced");
-    PATCH_COUNTS counts;
-    CHECK(Result_Log(M_Update(&test, &counts), LOG_LEVEL_ERROR));
-    M_CheckFile(&test, "p/th06/a b%.txt", "spaced");
+    M_CASE test = M_Prepare("staged");
+    PatchBuilder_Write(test.patches, "p.new/half.txt", "half");
+    CHECK(Result_Log(M_Update(&test), LOG_LEVEL_ERROR));
+    CHECK(!Server_Exists(test.patches, "p.new"));
+    CHECK(!Server_Exists(test.patches, "p/half.txt"));
+    M_CheckFile(&test, "p/patch.ini", "title = Patch p\n");
     M_Close(&test);
-    Mem_Free(files);
+}
+
+TEST(update_without_the_archive_keeps_the_folder)
+{
+    M_CASE test = M_Prepare("no_archive");
+    char *const path = Str_Format("%s/newest/p.zip", test.server);
+    CHECK(Result_Log(File_Remove(path), LOG_LEVEL_ERROR));
+    Mem_Free(path);
+    M_CheckFailsAndKeeps(&test, "p.zip");
+    M_Close(&test);
+}
+
+TEST(update_of_an_entry_outside_the_folder_fails)
+{
+    M_CASE test = M_Prepare("outside");
+    const ZIP_BUILDER_ENTRY entries[] = {
+        { .name = "p/patch.ini", .data = "", .size = 0 },
+        { .name = "q/patch.ini", .data = "", .size = 0 },
+    };
+    M_WriteArchive(&test, entries, 2);
+    M_CheckFailsAndKeeps(&test, "q/patch.ini is outside p/");
+    M_Close(&test);
+}
+
+TEST(update_of_an_unsafe_path_fails)
+{
+    M_CASE test = M_Prepare("unsafe");
+    const ZIP_BUILDER_ENTRY entries[] = {
+        { .name = "p/patch.ini", .data = "", .size = 0 },
+        { .name = "p/../x", .data = "x", .size = 1 },
+    };
+    M_WriteArchive(&test, entries, 2);
+    M_CheckFailsAndKeeps(&test, "p/../x is not a valid path");
+    CHECK(!Server_Exists(test.patches, "x"));
+    M_Close(&test);
+}
+
+TEST(update_of_an_archive_without_patch_ini_fails)
+{
+    M_CASE test = M_Prepare("no_patch_ini");
+    const ZIP_BUILDER_ENTRY entries[] = {
+        { .name = "p/", .data = "", .size = 0 },
+        { .name = "p/th06/a", .data = "a", .size = 1 },
+    };
+    M_WriteArchive(&test, entries, 2);
+    M_CheckFailsAndKeeps(&test, "there is no p/patch.ini");
+    M_Close(&test);
 }
 
 TEST(list_installed_takes_folders_with_patch_ini)
@@ -347,78 +279,16 @@ TEST(list_installed_of_a_missing_folder_is_empty)
     Mem_Free(dir);
 }
 
-TEST(remove_deletes_the_patch_files_and_keeps_others)
+TEST(remove_deletes_the_patch_folder_and_keeps_others)
 {
     char *const dir = TestDir_Prepare("remove");
-    char *const a = Server_Entry("th06/a", "a");
-    char *const b = Server_Entry("th06/sub/b", "b");
-    char *const files = Str_Format("%s%s", a, b);
-    PatchBuilder_Write(dir, "p/files.txt", files);
     PatchBuilder_Write(dir, "p/patch.ini", "");
-    PatchBuilder_Write(dir, "p/th06/a", "a");
     PatchBuilder_Write(dir, "p/th06/sub/b", "b");
-    PatchBuilder_Write(dir, "p/th06/sub/b.part", "b");
     PatchBuilder_Write(dir, "q/patch.ini", "");
     PatchBuilder_Write(dir, "q/th06/a", "a");
     CHECK(Result_Log(PatchUpdate_RemovePatch(dir, "p"), LOG_LEVEL_ERROR));
     CHECK(!Server_Exists(dir, "p"));
     CHECK(Server_Exists(dir, "q/th06/a"));
-    PatchBuilder_Write(dir, "s/files.txt", a);
-    PatchBuilder_Write(dir, "s/patch.ini", "");
-    PatchBuilder_Write(dir, "s/mine.txt", "mine");
-    CHECK(Result_Log(PatchUpdate_RemovePatch(dir, "s"), LOG_LEVEL_ERROR));
-    CHECK(!Server_Exists(dir, "s/patch.ini"));
-    CHECK(Server_Exists(dir, "s/mine.txt"));
-    Mem_Free(files);
-    Mem_Free(b);
-    Mem_Free(a);
-    Mem_Free(dir);
-}
-
-TEST(list_old_takes_thcrap_folders)
-{
-    char *const dir = TestDir_Prepare("old");
-    PatchBuilder_Write(dir, "thpatch/lang_en/patch.js", "{}");
-    PatchBuilder_Write(dir, "thpatch/repo.js", "{}");
-    PatchBuilder_Write(dir, "nmlgc/base_tsa/patch.js", "{}");
-    PatchBuilder_Write(dir, "en/patch.ini", "");
-    PatchBuilder_Write(dir, "x/y/readme.txt", "");
-    ARENA arena;
-    Arena_Create(&arena, "test", M_ARENA_SIZE);
-    PATCH_NAMES list;
-    CHECK(Result_Log(PatchUpdate_ListOld(dir, &arena, &list), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(list.count, 2);
-    if (list.count == 2) {
-        CHECK_EQ_STR(list.items[0], "nmlgc/base_tsa");
-        CHECK_EQ_STR(list.items[1], "thpatch/lang_en");
-    }
-    Arena_Free(&arena);
-    Mem_Free(dir);
-}
-
-TEST(remove_old_deletes_the_listed_files_and_the_repository)
-{
-    char *const dir = TestDir_Prepare("remove_old");
-    PatchBuilder_Write(
-        dir, "r/p/files.js", "{\"th06/a\": 1, \"b\": 2, \"c\": null}");
-    PatchBuilder_Write(dir, "r/p/patch.js", "{}");
-    PatchBuilder_Write(dir, "r/p/th06/a", "a");
-    PatchBuilder_Write(dir, "r/p/b", "b");
-    PatchBuilder_Write(dir, "r/q/patch.js", "{}");
-    PatchBuilder_Write(dir, "r/repo.js", "{}");
-    CHECK(Result_Log(PatchUpdate_RemoveOld(dir, "r/p"), LOG_LEVEL_ERROR));
-    CHECK(!Server_Exists(dir, "r/p"));
-    CHECK(Server_Exists(dir, "r/repo.js"));
-    PatchBuilder_Write(dir, "r/q/mine.txt", "mine");
-    CHECK(Result_Log(PatchUpdate_RemoveOld(dir, "r/q"), LOG_LEVEL_ERROR));
-    CHECK(!Server_Exists(dir, "r/q/patch.js"));
-    CHECK(Server_Exists(dir, "r/q/mine.txt"));
-    CHECK(Server_Exists(dir, "r/repo.js"));
-    CHECK(Result_Log(PatchUpdate_RemoveOld(dir, "r/gone"), LOG_LEVEL_ERROR));
-    PatchBuilder_Write(dir, "s/p/patch.js", "{}");
-    PatchBuilder_Write(dir, "s/repo.js", "{}");
-    CHECK(Result_Log(PatchUpdate_RemoveOld(dir, "s/p"), LOG_LEVEL_ERROR));
-    CHECK(!Server_Exists(dir, "s"));
     Mem_Free(dir);
 }
 
@@ -430,14 +300,10 @@ TEST(update_writes_below_a_folder_longer_than_max_path)
         Mem_Free(dir);
         dir = deeper;
     }
-    char *const files = Server_Entry("th06/紅魔郷.msg.jdiff", "msg");
-    M_CASE test = M_PrepareIn(dir, files);
+    M_CASE test = M_PrepareIn(dir);
     Server_AddFile(test.server, "p", "th06/紅魔郷.msg.jdiff", "msg");
     CHECK(strlen(test.patches) > 260);
-    PATCH_COUNTS counts;
-    CHECK(Result_Log(M_Update(&test, &counts), LOG_LEVEL_ERROR));
-    CHECK_EQ_INT(counts.downloaded, 1);
+    CHECK(Result_Log(M_Update(&test), LOG_LEVEL_ERROR));
     M_CheckFile(&test, "p/th06/紅魔郷.msg.jdiff", "msg");
     M_Close(&test);
-    Mem_Free(files);
 }
