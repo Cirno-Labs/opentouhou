@@ -255,9 +255,9 @@ TEST(a_photo_clears_the_bullets_that_touch_its_frame)
     // The frame reaches x 25, as does the box of the bullet at 27.
     shooter.pos.x = 27.0f;
     BulletPool_FirePattern(&shooter);
-    BulletPool_Capture(
+    BulletPool_SetClearRect(
         (VEC3) { 0.0f, 100.0f, 0.0f }, (VEC3) { 50.0f, 50.0f, 0.0f });
-    BulletPool_ClearCaptured();
+    BulletPool_ClearRect();
     const BULLET *const bullets = g_BulletPool->bullets;
     CHECK_EQ_INT(bullets[0].state, BULLET_FREE);
     CHECK_EQ_INT(bullets[1].state, BULLET_FLYING);

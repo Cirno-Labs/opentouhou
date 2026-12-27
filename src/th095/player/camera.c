@@ -113,6 +113,7 @@
 #define M_SHUTTER_SHOW_FRAME 1
 #define M_SHUTTER_FLASH_FRAME 2
 #define M_SHUTTER_LAST_FRAME 35
+#define M_CAPTURE_SOUND SOUND_EFFECT_SHOT_0_ALT
 
 typedef enum {
     M_CHARGE_UI_BELOW_FULL = 0,
@@ -308,7 +309,8 @@ static void M_RemoveCorners(void)
 static void M_TakePhoto(void)
 {
     M_RemoveCorners();
-    BulletPool_Capture(m_Camera.finder_pos, m_Private.finder_size);
+    BulletPool_SetClearRect(m_Camera.finder_pos, m_Private.finder_size);
+    Sound_PlayEffect(M_CAPTURE_SOUND);
     m_Private.scored = M_ScorePhoto();
     M_OpenShutter((int32_t)m_Private.finder_size.x);
     if (m_Private.scored) {
@@ -759,7 +761,7 @@ static CHAIN_STATUS M_UpdateShutter(void *const arg)
             if (!m_Private.shutter_blank) {
                 ScreenEffect_Flash(
                     M_FLASH_PRIORITY, M_FLASH_FRAMES, 1, M_FLASH_COLOR);
-                BulletPool_ClearCaptured();
+                BulletPool_ClearRect();
             }
         } else if (m_Private.shutter_frame == M_SHUTTER_LAST_FRAME) {
             m_Camera.shutter = PLAYER_CAMERA_SHUTTER_CLOSED;
