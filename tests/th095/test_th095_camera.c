@@ -118,6 +118,38 @@ TEST(the_camera_starts_tracking_at_half_charge)
     M_Teardown();
 }
 
+TEST(without_a_target_the_viewfinder_leads_above_aya)
+{
+    M_Setup("no_target");
+    M_Run(300, &m_Still);
+    const VEC3 aya = g_Player->pos;
+    CHECK(fabsf(g_PlayerCamera->finder_pos.x - aya.x) < 0.5f);
+    CHECK(fabsf(g_PlayerCamera->finder_pos.y - (aya.y - 64.0f)) < 0.5f);
+    M_Teardown();
+}
+
+TEST(the_viewfinder_turns_around_aya_toward_the_target)
+{
+    M_Setup("target");
+    M_Run(60, &m_Still);
+    const VEC3 target = { g_Player->pos.x + 100.0f, g_Player->pos.y, 0.0f };
+    PlayerCamera_SetTarget(&target);
+    M_Run(300, &m_Still);
+    // Aya settles after the target is set: the viewfinder sits on the line
+    // from where she is to the target.
+    const VEC3 aya = g_Player->pos;
+    const float dx = g_PlayerCamera->finder_pos.x - aya.x;
+    const float dy = g_PlayerCamera->finder_pos.y - aya.y;
+    const float slope = (target.y - aya.y) / (target.x - aya.x);
+    CHECK(dx > 46.0f && dx < 49.0f);
+    CHECK(fabsf(dy - dx * slope) < 0.05f);
+    PlayerCamera_SetTarget(nullptr);
+    M_Run(60, &m_Still);
+    CHECK(fabsf(g_PlayerCamera->finder_pos.x - aya.x) < 0.5f);
+    CHECK(fabsf(g_PlayerCamera->finder_pos.y - (aya.y - 64.0f)) < 0.5f);
+    M_Teardown();
+}
+
 TEST(the_charge_ramps_up_once_aya_is_alive)
 {
     M_Setup("charge");

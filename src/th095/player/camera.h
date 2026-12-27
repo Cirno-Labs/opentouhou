@@ -60,3 +60,7 @@ void PlayerCamera_Update(void);
 
 // Sets the scoring photos that end the scene.
 void PlayerCamera_SetPhotoLimit(int32_t limit);
+
+// Sets the position of the first photo target, which the tracking
+// viewfinder turns toward, or no target for nullptr.
+void PlayerCamera_SetTarget(const VEC3 *pos);
