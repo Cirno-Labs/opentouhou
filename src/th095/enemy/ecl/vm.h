@@ -75,6 +75,17 @@ typedef enum {
     // Spawns an enemy on subroutine 0, with life 1, at each bullet at
     // least 64 pixels wide.
     ECL_FUNC_WIDE_BULLET_ENEMIES = 1,
+    // Redirects the bullets tagged extra_ints[2] along extra_floats[2] at
+    // extra_floats[3], harmless and unphotographed, and changes the spell
+    // card's background, clearing to transparent black.
+    ECL_FUNC_REDIRECT_BULLETS = 2,
+    // Restores every bullet and the spell card's background.
+    ECL_FUNC_RESTORE_BULLETS = 3,
+    // Turns the bullets tagged extra_ints[2] by extra_floats[2], at
+    // extra_floats[3] unless it is -999 or less, and dims them.
+    ECL_FUNC_TURN_BULLETS = 4,
+    // Fades the unphotographed bullets tagged extra_ints[2] back in.
+    ECL_FUNC_FADE_IN_BULLETS = 5,
     // Slows Aya's next step to a quarter within 32 pixels of the enemy,
     // easing back to full speed at 64, and puts the enemy's effect 0 at
     // it.
