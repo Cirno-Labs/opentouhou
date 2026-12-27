@@ -292,7 +292,8 @@ void Anm_ClearTexture(const int32_t slot)
     GfxTexture_Upload(texture->texture, whole, image);
 }
 
-RESULT Anm_PasteImage(const int32_t slot, READER *const reader)
+RESULT Anm_PasteImage(
+    const int32_t slot, READER *const reader, const int32_t top)
 {
     Reader_Seek(reader, M_IMAGE_OFFSET_AT);
     const uint32_t image_offset = Reader_ReadU32(reader);
@@ -305,7 +306,7 @@ RESULT Anm_PasteImage(const int32_t slot, READER *const reader)
     IMAGE image;
     ANM_TEXTURE_FORMAT source;
     MUST(M_ReadImage(reader, 0, 0, &image, &source));
-    const GFX_RECT rectangle = { 0, 0, image.width, image.height };
+    const GFX_RECT rectangle = { 0, top, image.width, image.height };
     const RESULT result = Anm_UpdateTexture(slot, rectangle, &image);
     Image_Free(&image);
     return result;
