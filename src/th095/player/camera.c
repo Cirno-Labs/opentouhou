@@ -1,6 +1,7 @@
 #include "th095/player/camera.h"
 
 #include "th095/anm.h"
+#include "th095/bullet_pool.h"
 #include "th095/buttons.h"
 #include "th095/frame_timer.h"
 #include "th095/game_time.h"
@@ -307,6 +308,7 @@ static void M_RemoveCorners(void)
 static void M_TakePhoto(void)
 {
     M_RemoveCorners();
+    BulletPool_Capture(m_Camera.finder_pos, m_Private.finder_size);
     m_Private.scored = M_ScorePhoto();
     M_OpenShutter((int32_t)m_Private.finder_size.x);
     if (m_Private.scored) {
@@ -746,7 +748,8 @@ void PlayerCamera_Update(void)
 }
 
 // Runs the shutter: it shows the photo from its first frame, flashes on
-// the second unless the photo is blank and lets play go after the last.
+// the second and clears the bullets in the photo's frame unless the photo
+// is blank, and lets play go after the last.
 static CHAIN_STATUS M_UpdateShutter(void *const arg)
 {
     if (m_Camera.shutter != PLAYER_CAMERA_SHUTTER_CLOSED) {
@@ -756,6 +759,7 @@ static CHAIN_STATUS M_UpdateShutter(void *const arg)
             if (!m_Private.shutter_blank) {
                 ScreenEffect_Flash(
                     M_FLASH_PRIORITY, M_FLASH_FRAMES, 1, M_FLASH_COLOR);
+                BulletPool_ClearCaptured();
             }
         } else if (m_Private.shutter_frame == M_SHUTTER_LAST_FRAME) {
             m_Camera.shutter = PLAYER_CAMERA_SHUTTER_CLOSED;
