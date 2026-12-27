@@ -59,6 +59,10 @@ void Anm_ResetColorModulation(void);
 // mode is ANM_BLEND_KEEP.
 void Anm_ResetDrawState(void);
 
+// Fills rect of the screen with color (0xAARRGGBB), untextured, and
+// resets the draw state as Anm_ResetDrawState does.
+void Anm_DrawRect(GFX_RECT rect, uint32_t color);
+
 // Draws vm with the draw that its draw_mode picks, if shown and visible
 // with a nonzero alpha in color.
 void Anm_DrawSprite(ANM_VM *vm, const ANM_DRAW *draw);

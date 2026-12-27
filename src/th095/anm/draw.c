@@ -581,6 +581,34 @@ void Anm_ResetDrawState(void)
     m_State.world_sprite = nullptr;
 }
 
+void Anm_DrawRect(const GFX_RECT rect, const uint32_t color)
+{
+    const float x0 = (float)rect.x;
+    const float y0 = (float)rect.y;
+    const float x1 = (float)(rect.x + rect.width);
+    const float y1 = (float)(rect.y + rect.height);
+    const GFX_COLOR rgba = {
+        (uint8_t)(color >> 16),
+        (uint8_t)(color >> 8),
+        (uint8_t)color,
+        (uint8_t)(color >> 24),
+    };
+    const GFX_VERTEX vertices[4] = {
+        { { x0, y0, 0.0f }, rgba, {} },
+        { { x1, y0, 0.0f }, rgba, {} },
+        { { x1, y1, 0.0f }, rgba, {} },
+        { { x0, y1, 0.0f }, rgba, {} },
+    };
+    GFX_VIEW view = GfxView_GetScreen();
+    view.pretransformed = true;
+    view.id = ANM_VIEW_SCREEN;
+    Gfx_SetView(&view);
+    Gfx_DrawQuad(
+        &(GFX_STATE) { .blend = GFX_BLEND_ALPHA, .alpha_ref = ANM_ALPHA_REF },
+        nullptr, vertices, 0);
+    Anm_ResetDrawState();
+}
+
 void Anm_DrawSprite(ANM_VM *const vm, const ANM_DRAW *const draw)
 {
     if (!M_Visible(vm)) {
