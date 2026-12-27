@@ -155,16 +155,28 @@ typedef struct {
 static_assert(sizeof(RETAIL_TIMER) == 0x0c);
 
 // g_ActivePhotoGameTask at 0x4bdec8, the running scene: stage_timer counts
-// its calcs from the end of its load, and completion's timer, which the
-// scene's ECL starts, counts down to its end.
+// its calcs from the end of its load, completion's timer, which the
+// scene's ECL starts, counts down to its end, and score sums the scoring
+// photos' scores.
 typedef struct {
     uint8_t pad_0000[0x28];
     RETAIL_TIMER stage_timer;
     uint8_t pad_0034[0x108 - 0x34];
     RETAIL_TIMER completion_timer;
+    int32_t score;
 } RETAIL_PHOTO_GAME_TASK;
 static_assert(offsetof(RETAIL_PHOTO_GAME_TASK, stage_timer) == 0x28);
 static_assert(offsetof(RETAIL_PHOTO_GAME_TASK, completion_timer) == 0x108);
+static_assert(offsetof(RETAIL_PHOTO_GAME_TASK, score) == 0x114);
+
+// g_PhotoStage at 0x4c4e6c, the photos of the running scene: the last
+// photo's slot, then the slots of 0x2214 bytes, each with its photo's
+// score.
+#define RETAIL_PHOTO_STAGE_PTR (*(const uint8_t *const *)0x004c4e6c)
+#define RETAIL_PHOTO_STAGE_SLOT 0x40
+#define RETAIL_PHOTO_STAGE_SLOTS 0x44
+#define RETAIL_PHOTO_STAGE_SLOT_SIZE 0x2214
+#define RETAIL_PHOTO_SLOT_SCORE 0x21b0
 #define RETAIL_PHOTO_GAME_TASK_PTR                                             \
     (*(const RETAIL_PHOTO_GAME_TASK *const *)0x004bdec8)
 

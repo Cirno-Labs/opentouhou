@@ -101,6 +101,7 @@ void Th095Native_Sample(void *const context, uint32_t *const row)
         in_scene ? (uint32_t)g_Gameplay->timer.current : 0;
     if (in_scene) {
         row[TH095_COLUMN_scene_timer] = (uint32_t)g_Session->time_left.current;
+        row[TH095_COLUMN_score] = (uint32_t)g_Session->score;
         row[TH095_COLUMN_aya_x] = State_F32(g_Player->pos.x);
         row[TH095_COLUMN_aya_y] = State_F32(g_Player->pos.y);
         row[TH095_COLUMN_aya_state] = (uint32_t)g_Player->state;
@@ -110,6 +111,7 @@ void Th095Native_Sample(void *const context, uint32_t *const row)
         row[TH095_COLUMN_photo_charge] = State_F32(g_PlayerCamera->charge);
         row[TH095_COLUMN_photo_taken] = (uint32_t)g_PlayerCamera->photos_taken;
         row[TH095_COLUMN_photo_film] = (uint32_t)g_PlayerCamera->photos;
+        row[TH095_COLUMN_photo_score] = (uint32_t)g_PlayerCamera->photo.score;
         row[TH095_COLUMN_photo_limit] = (uint32_t)g_PlayerCamera->photo_limit;
         row[TH095_COLUMN_finder_x] = State_F32(g_PlayerCamera->finder_pos.x);
         row[TH095_COLUMN_finder_y] = State_F32(g_PlayerCamera->finder_pos.y);
