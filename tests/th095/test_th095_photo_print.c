@@ -77,7 +77,7 @@ static void M_Setup(const char *const case_name)
     CHECK(Result_Log(PlayerCamera_Load(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Player_Load(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(PhotoPrint_Register(), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Player_Register(nullptr), LOG_LEVEL_ERROR));
 }
 
 static void M_Teardown(void)

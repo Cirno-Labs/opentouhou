@@ -35,7 +35,7 @@ static void M_Begin(void)
     Render_Reset();
     CHECK(Result_Log(PlayerCamera_Load(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Player_Load(), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Player_Register(nullptr), LOG_LEVEL_ERROR));
     CHECK(Result_Log(BulletPool_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(ItemPool_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(LaserPool_Register(), LOG_LEVEL_ERROR));

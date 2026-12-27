@@ -67,6 +67,7 @@ static M_BOX m_Hitbox;
 static float m_SpeedX;
 static CHAIN_ELEM m_CalcElem;
 static CHAIN_ELEM m_DrawElem;
+static PLAYER_PHOTOS_DONE_FN m_PhotosDone;
 
 const PLAYER *const g_Player = &m_Player;
 
@@ -288,6 +289,9 @@ static CHAIN_STATUS M_Update(void *const arg)
         }
         break;
     case PLAYER_PHOTOS_DONE:
+        if (m_PhotosDone != nullptr) {
+            m_PhotosDone(m_Player.state_timer.current);
+        }
         break;
     }
     Anm_Step(&m_Player.vm);
@@ -304,8 +308,9 @@ static CHAIN_STATUS M_Draw(void *const arg)
     return CHAIN_CONTINUE;
 }
 
-RESULT Player_Register(void)
+RESULT Player_Register(const PLAYER_PHOTOS_DONE_FN photos_done)
 {
+    m_PhotosDone = photos_done;
     m_Player.state = PLAYER_ENTERING;
     m_Player.pos = (VEC3) { 0.0f, PLAYER_START_Y, 0.0f };
     m_SpeedX = 0.0f;
