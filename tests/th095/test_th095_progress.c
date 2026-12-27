@@ -7,6 +7,8 @@
 #include "core/base/memory.h"
 #include "core/host/null.h"
 
+#include <string.h>
+
 static SCORE_FILE m_File;
 
 // Writes scoreth095.dat from m_File into a fresh user folder and loads it
@@ -149,5 +151,45 @@ TEST(a_played_file_opens_four_levels)
     CHECK(Progress_IsLevelOpen(3));
     CHECK(!Progress_IsLevelOpen(4));
     CHECK_EQ_INT(Progress_GetLastOpenLevel(), 3);
+    M_TearDown();
+}
+
+TEST(a_clear_saves_the_record_and_keeps_the_higher_score)
+{
+    memset(&m_File, 0, sizeof(m_File));
+    M_Load("clear");
+    Progress_RecordClear(1, 2, 5000, 3.0f);
+    const SCORE_RECORD *const record = Progress_GetRecord(1, 2);
+    CHECK(record->saved);
+    CHECK((record->flags & SCORE_RECORD_CAPTURED) != 0);
+    CHECK_EQ_INT(record->high_score, 5000);
+    Progress_RecordClear(1, 2, 4000, 9.0f);
+    CHECK_EQ_INT(record->high_score, 5000);
+    CHECK(record->high_score_slowdown == 3.0f);
+    M_TearDown();
+}
+
+TEST(attempts_stop_at_their_cap)
+{
+    memset(&m_File, 0, sizeof(m_File));
+    m_File.records[3].saved = true;
+    m_File.records[3].attempts = SCORE_ATTEMPT_COUNT_MAX - 1;
+    M_Load("attempts");
+    Progress_CountAttempt(0, 3);
+    Progress_CountAttempt(0, 3);
+    CHECK_EQ_INT(
+        (int32_t)Progress_GetRecord(0, 3)->attempts, SCORE_ATTEMPT_COUNT_MAX);
+    M_TearDown();
+}
+
+TEST(the_label_cursor_wraps_after_the_last_label)
+{
+    memset(&m_File, 0, sizeof(m_File));
+    m_File.settings.label_cursors[0] = 1;
+    M_Load("labels");
+    CHECK_EQ_INT(Progress_TakeNextLabel(0, 3), 1);
+    CHECK_EQ_INT(Progress_TakeNextLabel(0, 3), 2);
+    CHECK_EQ_INT(Progress_TakeNextLabel(0, 3), 0);
+    CHECK_EQ_INT(g_Progress->settings.label_cursors[0], 1);
     M_TearDown();
 }

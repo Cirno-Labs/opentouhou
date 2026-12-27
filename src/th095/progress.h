@@ -54,3 +54,17 @@ void Progress_ToggleBestShotLock(int32_t level, int32_t scene);
 // Keeps the scene picked last, as the scene select shows it: the level and
 // the scene, both from 0.
 void Progress_SetLastScene(int32_t level, int32_t scene);
+
+// Keeps a cleared run of scene of level, both from 0: its record becomes
+// saved and captured, and score, with slow_rate in percent, replaces the
+// high score when higher.
+void Progress_RecordClear(
+    int32_t level, int32_t scene, int32_t score, float slow_rate);
+
+// Counts a photo of scene of level, both from 0, in the record's attempts,
+// up to SCORE_ATTEMPT_COUNT_MAX.
+void Progress_CountAttempt(int32_t level, int32_t scene);
+
+// Returns the cursor of group's labels, below SCORE_LABEL_CURSOR_BYTES,
+// and moves it to the next of count labels, back to 0 after the last.
+int32_t Progress_TakeNextLabel(int32_t group, int32_t count);
