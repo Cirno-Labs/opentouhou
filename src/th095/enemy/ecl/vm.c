@@ -1,12 +1,8 @@
 #include "th095/enemy/ecl/vm.h"
 
-#include "th095/anm.h"
-#include "th095/bullet_pool.h"
 #include "th095/enemy/ecl/vars.h"
 #include "th095/enemy/pool.h"
 #include "th095/game_time.h"
-#include "th095/player.h"
-#include "th095/sound.h"
 
 #include "core/base/log.h"
 #include "core/base/memory.h"
@@ -23,31 +19,19 @@ typedef ECL_STEP (*M_HANDLER)(ENEMY *enemy, ECL_INSTR *instr, int32_t *pc);
 static const M_HANDLER m_Handlers[ECL_OP_COUNT] = { ECL_OPS(M_HANDLER_ENTRY) };
 #undef M_HANDLER_ENTRY
 
-// The functions that CALL_FUNC and SET_FRAME_FUNC name, 0 to
-// M_FUNC_COUNT - 1: each unported one is logged once, and the numbers
-// outside the range once together.
-#define M_FUNC_COUNT 22
-static bool m_FuncLogged[M_FUNC_COUNT + 1];
+// Each unported function is logged once, and the numbers outside
+// ECL_FUNC_COUNT once together.
+static bool m_FuncLogged[ECL_FUNC_COUNT + 1];
 
-// Function 0, the boss's death: bullet.anm's burst and particles at the
-// enemy, the death sound and the game slowed to M_DEATH_SPEED.
-#define M_FUNC_DEATH 0
-#define M_SCRIPT_DEATH_PARTICLE 0x122
-#define M_SCRIPT_DEATH_BURST 0x123
-#define M_DEATH_PARTICLES 32
-#define M_DEATH_SPEED 0.25f
-
-// Function 1: an enemy on subroutine 0, with life 1, at each bullet at
-// least 64 pixels wide.
-#define M_FUNC_WIDE_BULLET_ENEMIES 1
-#define M_WIDE_BULLET_WIDTH 64.0f
-#define M_WIDE_BULLET_SUB 0
-#define M_WIDE_BULLET_LIFE 1
-
-static void M_LogFunc(const int32_t func)
+static void M_RunFunc(
+    ENEMY *const enemy, const int32_t func, const ECL_INSTR *const instr)
 {
-    const bool known = func >= 0 && func < M_FUNC_COUNT;
-    const int32_t slot = known ? func : M_FUNC_COUNT;
+    const bool known = func >= 0 && func < ECL_FUNC_COUNT;
+    if (known && g_EnemyEclPatterns[func].run != nullptr) {
+        g_EnemyEclPatterns[func].run(enemy, instr);
+        return;
+    }
+    const int32_t slot = known ? func : ECL_FUNC_COUNT;
     if (!m_FuncLogged[slot]) {
         LOG_WARNING("ECL function %d is not ported", func);
         m_FuncLogged[slot] = true;
@@ -171,10 +155,11 @@ static bool M_RunCurves(ENEMY *const enemy)
 
 static void M_RunFrameTail(ENEMY *const enemy)
 {
-    if (enemy->script.state->frame_func >= 0) {
-        M_LogFunc(enemy->script.state->frame_func);
-    }
     const VEC3 saved = enemy->pos;
+    const ECL_STATE *const state = enemy->script.state;
+    if (state->frame_func != ECL_FUNC_NONE) {
+        M_RunFunc(enemy, state->frame_func, state->frame_instr);
+    }
     if (M_RunCurves(enemy)) {
         enemy->velocity.x = enemy->pos.x - saved.x;
         enemy->velocity.y = enemy->pos.y - saved.y;
@@ -272,9 +257,9 @@ static void M_Select(ENEMY *const enemy, const int32_t thread)
 void EnemyEcl_Init(ECL_SCRIPT *const script)
 {
     memset(script, 0, sizeof(*script));
-    script->main.frame_func = -1;
+    script->main.frame_func = ECL_FUNC_NONE;
     for (int32_t i = 0; i < ECL_STACK_DEPTH; i++) {
-        script->stack[i].frame_func = -1;
+        script->stack[i].frame_func = ECL_FUNC_NONE;
     }
     script->pending_slot = -1;
     script->capture_sub = -1;
@@ -428,48 +413,15 @@ ECL_STEP EnemyEcl_StartThread(
     ECL_THREAD *const thread = Mem_AllocZ(sizeof(ECL_THREAD));
     enemy->script.threads[index] = thread;
     EnemyEcl_StartSub(&thread->state, (int16_t)sub);
-    thread->state.frame_func = -1;
+    thread->state.frame_func = ECL_FUNC_NONE;
     thread->state.vars = enemy->script.state->vars;
     return ECL_STEP_NEXT;
-}
-
-static void M_RunDeath(const ENEMY *const enemy)
-{
-    const VEC3 pos = Player_ToScreen(enemy->pos);
-    Anm_SpawnAt(PLAYER_EFFECT_ANM_SLOT, M_SCRIPT_DEATH_BURST, pos);
-    for (int32_t i = 0; i < M_DEATH_PARTICLES; i++) {
-        Anm_SpawnAt(PLAYER_EFFECT_ANM_SLOT, M_SCRIPT_DEATH_PARTICLE, pos);
-    }
-    Sound_PlayEffect(SOUND_EFFECT_ENEMY_DEATH_BIG);
-    GameTime_SlowDown(M_DEATH_SPEED);
-}
-
-static void M_SpawnAtWideBullets(void)
-{
-    for (int32_t i = 0; i < BULLET_COUNT; i++) {
-        const BULLET *const bullet = &g_BulletPool->bullets[i];
-        const ANM_SPRITE *const sprite = bullet->vm.sprite_data;
-        if (bullet->state == BULLET_FREE || sprite == nullptr
-            || sprite->width < M_WIDE_BULLET_WIDTH) {
-            continue;
-        }
-        const VEC3 pos = bullet->pos;
-        EnemyPool_Spawn(
-            M_WIDE_BULLET_SUB, pos, M_WIDE_BULLET_LIFE, 0, 0, false);
-    }
 }
 
 ECL_STEP EnemyEcl_CallFunc(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *pc)
 {
-    const int32_t func = EnemyEcl_GetIntArg(enemy, instr, 0);
-    if (func == M_FUNC_DEATH) {
-        M_RunDeath(enemy);
-    } else if (func == M_FUNC_WIDE_BULLET_ENEMIES) {
-        M_SpawnAtWideBullets();
-    } else {
-        M_LogFunc(func);
-    }
+    M_RunFunc(enemy, EnemyEcl_GetIntArg(enemy, instr, 0), instr);
     return ECL_STEP_NEXT;
 }
 
@@ -477,7 +429,7 @@ ECL_STEP EnemyEcl_SetFrameFunc(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *pc)
 {
     const int32_t func = EnemyEcl_GetIntArg(enemy, instr, 0);
-    enemy->script.state->frame_func = func >= 0 ? func : -1;
+    enemy->script.state->frame_func = func >= 0 ? func : ECL_FUNC_NONE;
     enemy->script.state->frame_instr = instr;
     return ECL_STEP_NEXT;
 }

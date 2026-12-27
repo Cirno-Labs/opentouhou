@@ -14,6 +14,7 @@ th095_lib = static_library(
   'enemy/ecl/file.c',
   'enemy/ecl/lasers.c',
   'enemy/ecl/move.c',
+  'enemy/ecl/patterns.c',
   'enemy/ecl/self.c',
   'enemy/ecl/shots.c',
   'enemy/ecl/spawn.c',

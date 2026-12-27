@@ -65,6 +65,29 @@ typedef struct {
     float var; // the variable that the curve sets
 } ECL_INTERP;
 
+// Selects a function that opcode 118 calls once, or that opcode 119 sets
+// to run each frame (ecl/patterns.c).
+typedef enum {
+    ECL_FUNC_NONE = -1,
+    // Bursts bullet.anm's death effect at the enemy, plays the death sound
+    // and slows the game to a quarter.
+    ECL_FUNC_DEATH = 0,
+    // Spawns an enemy on subroutine 0, with life 1, at each bullet at
+    // least 64 pixels wide.
+    ECL_FUNC_WIDE_BULLET_ENEMIES = 1,
+    ECL_FUNC_COUNT = 22,
+} ECL_FUNC;
+
+// Runs a function for an enemy, with the instruction that called or set
+// it.
+typedef struct {
+    void (*run)(ENEMY *enemy, const ECL_INSTR *instr);
+} ECL_PATTERN;
+
+// Holds the function of each ECL_FUNC, nullptr for the unported ones
+// (ecl/patterns.c).
+extern const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT];
+
 // Holds where one context of an enemy's script is: its subroutine, the
 // instruction and the time, which counts its frames.
 typedef struct {
@@ -73,8 +96,8 @@ typedef struct {
     FRAME_TIMER time;
     // Frames that the context waits before it runs on (opcode 2).
     FRAME_TIMER wait;
-    // The function that runs each frame (opcode 119), -1 for none, and
-    // the instruction that set it.
+    // The function that runs each frame (opcode 119), ECL_FUNC_NONE for
+    // none, and the instruction that set it.
     int32_t frame_func;
     const ECL_INSTR *frame_instr;
     ECL_VARS vars;
