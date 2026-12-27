@@ -59,6 +59,8 @@ bool Game_Tick(const BUTTONS_SAMPLE *const input)
     }
     Render_BeginDraw();
     Chain_RunDraw();
+    // A screen copy requested in this calc copies the screen as drawn.
+    Result_Log(Anm_ReadScreenCopy(), LOG_LEVEL_WARNING);
     return true;
 }
 
