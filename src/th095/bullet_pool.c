@@ -37,6 +37,9 @@
 #define M_TURNS                                                                \
     (BULLET_FLAG_TURN | BULLET_FLAG_TURN_AT_PLAYER | BULLET_FLAG_TURN_TO)
 #define M_BOUNCES (BULLET_FLAG_BOUNCE | BULLET_FLAG_BOUNCE_NO_BOTTOM)
+// A command flag that ECL scripts still set: it does nothing and starts
+// the next command at once.
+#define M_FLAG_STAY_OUTSIDE 0x2000u
 
 typedef enum {
     M_INTERRUPT_FADE = 1,
@@ -292,8 +295,7 @@ static void M_RunCommands(BULLET *const bullet)
             bullet->running |= BULLET_FLAG_WAIT;
             FrameTimer_Set(&bullet->wait.timer, command->frames);
             break;
-        case BULLET_FLAG_STAY_OUTSIDE:
-            bullet->keep_outside_frames = command->frames;
+        case M_FLAG_STAY_OUTSIDE:
             bullet->next_command++;
             continue;
         case BULLET_FLAG_CHANGE_TYPE:
@@ -370,7 +372,6 @@ static bool M_Spawn(
         &bullet->vm, M_ANM_SLOT, m_TypeScripts[shooter->type] + shooter->color);
     bullet->layer = m_TypeLayers[shooter->type];
     bullet->sound = shooter->bullet_sound;
-    bullet->keep_outside_frames = 0;
     const float hitbox = m_TypeHitboxes[shooter->type];
     bullet->hitbox_size = (VEC3) { hitbox, hitbox, 0.0f };
 

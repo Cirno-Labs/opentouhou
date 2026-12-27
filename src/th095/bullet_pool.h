@@ -62,10 +62,6 @@ typedef enum : uint32_t {
     BULLET_FLAG_BOUNCE = 0x400,
     // Is like BULLET_FLAG_BOUNCE, but the bottom edge does not turn it.
     BULLET_FLAG_BOUNCE_NO_BOTTOM = 0x800,
-    // Is kept as a flag; nothing reads it.
-    BULLET_FLAG_RESIST_CLEAR = 0x1000,
-    // Command only: sets keep_outside_frames to `frames`.
-    BULLET_FLAG_STAY_OUTSIDE = 0x2000,
     // Command only: starts script `count` of type `frames` on the sprite.
     BULLET_FLAG_CHANGE_TYPE = 0x4000,
     // Runs for `frames` frames, which holds back the commands that are not
@@ -114,7 +110,6 @@ typedef struct BULLET {
     VEC3 hitbox_size; // the box that hits Aya and that photos clear
     FRAME_TIMER timer; // since the bullet was fired or began to fade
     int32_t tag; // BULLET_FLAG_TAG
-    int32_t keep_outside_frames; // BULLET_FLAG_STAY_OUTSIDE; nothing reads it
     uint32_t running; // the BULLET_FLAG of the behaviors that run
     uint32_t flags; // BULLET_FLAG
     BULLET_STATE state;
