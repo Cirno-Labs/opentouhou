@@ -372,7 +372,7 @@ static bool M_Spawn(
     bullet->state = BULLET_FLYING;
     FrameTimer_Set(&bullet->timer, 0);
     bullet->speed = speed;
-    bullet->angle = Angle_AddNormalize(angle, 0.0f);
+    bullet->angle = Angle_AddNormalizeWide(angle, 0.0f);
     bullet->pos = shooter->pos;
     bullet->pos.z = M_DEPTH;
     bullet->velocity.z = 0.0f;
@@ -452,7 +452,7 @@ static void M_Curve(BULLET *const bullet)
         bullet->running &= ~(uint32_t)BULLET_FLAG_CURVE;
     } else {
         bullet->angle =
-            Angle_AddNormalize(bullet->angle, speed * bullet->curve.angle);
+            Angle_AddNormalizeWide(bullet->angle, speed * bullet->curve.angle);
         bullet->speed += speed * bullet->curve.speed;
         M_SetVelocity(&bullet->velocity, bullet->angle, bullet->speed);
     }
@@ -473,7 +473,7 @@ static void M_Turn(BULLET *const bullet, const BULLET_FLAG flag)
         } else if (flag == BULLET_FLAG_TURN_TO) {
             bullet->angle = bullet->turn.angle;
         } else {
-            bullet->angle = Angle_AddNormalize(
+            bullet->angle = Angle_AddNormalizeWide(
                 Player_AngleFrom(bullet->pos), bullet->turn.angle);
         }
         bullet->speed = bullet->turn.speed;
@@ -496,7 +496,7 @@ static void M_Bounce(BULLET *const bullet)
     M_PlaySound(bullet);
     if (bullet->pos.x < -M_HALF_WIDTH || bullet->pos.x >= M_HALF_WIDTH) {
         bullet->angle = -bullet->angle - MATH_PI;
-        bullet->angle = Angle_AddNormalize(bullet->angle, 0.0f);
+        bullet->angle = Angle_AddNormalizeWide(bullet->angle, 0.0f);
     }
     if (bullet->pos.y < 0.0f
         || (bullet->pos.y >= M_HEIGHT
@@ -664,7 +664,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
             vm->pos_offset = Player_ToScreen(bullet->pos);
             if (vm->follow_heading) {
                 vm->rotation.z =
-                    Angle_AddNormalize(bullet->angle, MATH_HALF_PI);
+                    Angle_AddNormalizeWide(bullet->angle, MATH_HALF_PI);
                 vm->rotation_changed = true;
             }
             Anm_DrawSprite(vm, Render_GetDraw());
