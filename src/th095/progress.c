@@ -105,3 +105,26 @@ int32_t Progress_GetTotalScore(void)
     }
     return (int32_t)total;
 }
+
+void Progress_DropBestShot(const int32_t level, const int32_t scene)
+{
+    SCORE_RECORD *const record =
+        &m_Progress.records[level * SCORE_SCENE_STRIDE + scene];
+    record->best_shot.score = 0;
+    record->best_shot_time = 0;
+}
+
+void Progress_ToggleBestShotLock(const int32_t level, const int32_t scene)
+{
+    SCORE_RECORD *const record =
+        &m_Progress.records[level * SCORE_SCENE_STRIDE + scene];
+    if (record->saved) {
+        record->flags ^= SCORE_RECORD_BEST_SHOT_LOCKED;
+    }
+}
+
+void Progress_SetLastScene(const int32_t level, const int32_t scene)
+{
+    m_Progress.settings.last_level = (int16_t)level;
+    m_Progress.settings.last_scene = (int16_t)scene;
+}
