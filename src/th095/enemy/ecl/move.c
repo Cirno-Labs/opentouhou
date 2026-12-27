@@ -252,7 +252,7 @@ ECL_STEP EnemyEcl_MoveAtPlayer(
         M_StartPolarMove(enemy, instr, angle, 3);
         return ECL_STEP_NEXT;
     }
-    const float aim = EnemyEcl_AngleToPlayer(enemy->pos);
+    const float aim = Player_AngleFrom(enemy->pos);
     const float angle =
         Angle_AddNormalize(EnemyEcl_GetFloatArg(enemy, instr, 2), aim);
     M_StartPolar(enemy, angle, EnemyEcl_GetFloatArg(enemy, instr, 3));
@@ -264,7 +264,7 @@ ECL_STEP EnemyEcl_MoveAtPlayer(
 ECL_STEP EnemyEcl_AimAtPlayer(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *pc)
 {
-    const float aim = EnemyEcl_AngleToPlayer(enemy->pos);
+    const float aim = Player_AngleFrom(enemy->pos);
     enemy->angle =
         Angle_AddNormalize(EnemyEcl_GetFloatArg(enemy, instr, 0), aim);
     enemy->speed = EnemyEcl_GetFloatArg(enemy, instr, 1);

@@ -93,6 +93,9 @@ void Player_Remove(void);
 // has no graze, so a touch is all that a caller learns.
 bool Player_HitIfTouching(VEC3 pos, VEC3 size);
 
+// Returns the angle from pos to Aya, or a quarter turn on her.
+float Player_AngleFrom(VEC3 pos);
+
 // Returns the direction of the arrows held in word, a diagonal for two
 // arrows at once.
 PLAYER_DIRECTION Player_ReadDirection(uint16_t word);
