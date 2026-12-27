@@ -98,6 +98,20 @@ TEST(a_script_that_reaches_the_image_without_its_end_ends_there)
     M_End();
 }
 
+TEST(an_image_wider_than_its_entry_widens_the_texture_and_sprites)
+{
+    static uint8_t pixels[512 * 2 * 2];
+    M_Begin();
+    AnmBuilder_SetImage(m_Anm, 3, 512, 2, pixels, sizeof(pixels));
+    M_Load("wide_image");
+    const ANM_SPRITE *const sprite = &Anm_GetFile(M_SLOT)->sprites[0];
+    CHECK(sprite->texture_width == 512.0f);
+    CHECK(sprite->x0 == 32.0f);
+    CHECK(sprite->x1 == 128.0f);
+    CHECK(sprite->width == 48.0f);
+    M_End();
+}
+
 TEST(wait_holds_the_script_for_its_frames)
 {
     M_Begin();

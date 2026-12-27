@@ -146,8 +146,9 @@ static RESULT M_ReadName(
     return OK;
 }
 
-// Reads the THTX image at reader into out, an image of at least its size
-// that it creates, and sets *source to the image's format.
+// Reads the THTX image at reader into out, an image that it creates of
+// at least min_width by min_height and at least the image's size, and
+// sets *source to the image's format.
 static RESULT M_ReadImage(
     READER *const reader, const int32_t min_width, const int32_t min_height,
     IMAGE *const out, ANM_TEXTURE_FORMAT *const source)
@@ -166,14 +167,10 @@ static RESULT M_ReadImage(
         (uint64_t)width * (uint64_t)height * (uint64_t)M_PixelSize(*source)
             > Reader_Remaining(reader),
         "ANM image pixels run past the file");
-    FAIL_IF(
-        width > min_width && min_width > 0,
-        "ANM image is larger than its texture");
-    FAIL_IF(
-        height > min_height && min_height > 0,
-        "ANM image is larger than its texture");
-    const int32_t image_width = min_width > 0 ? min_width : width;
-    const int32_t image_height = min_height > 0 ? min_height : height;
+    // The texture takes the image's size where the image is larger than
+    // the size that the ANM entry gives.
+    const int32_t image_width = MAX(min_width, width);
+    const int32_t image_height = MAX(min_height, height);
     *out = Image_Create(image_width, image_height, &g_HeapAllocator);
     for (int32_t y = 0; y < height; y++) {
         uint8_t *const row = &out->pixels[(size_t)y * image_width * 4];
