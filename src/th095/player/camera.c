@@ -869,3 +869,8 @@ void PlayerCamera_SetTarget(const VEC3 *const pos)
     m_Private.has_target = pos != nullptr;
     m_Private.target = pos != nullptr ? *pos : (VEC3) { 0 };
 }
+
+bool PlayerCamera_IsCaptureFrame(void)
+{
+    return m_Private.shutter_first_frame;
+}

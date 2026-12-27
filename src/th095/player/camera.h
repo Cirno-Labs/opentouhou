@@ -71,3 +71,7 @@ void PlayerCamera_SetPhotoLimit(int32_t limit);
 // Sets the position of the first photo target, which the tracking
 // viewfinder turns toward, or no target for nullptr.
 void PlayerCamera_SetTarget(const VEC3 *pos);
+
+// Returns whether the photo is captured this frame: set from the
+// shutter's first frame to its second.
+bool PlayerCamera_IsCaptureFrame(void);
