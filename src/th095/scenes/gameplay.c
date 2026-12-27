@@ -4,6 +4,7 @@
 #include "th095/bullet_pool.h"
 #include "th095/enemy/pool.h"
 #include "th095/game_time.h"
+#include "th095/gui.h"
 #include "th095/item_pool.h"
 #include "th095/laser_pool.h"
 #include "th095/player.h"
@@ -90,6 +91,7 @@ static void M_End(const SCENE next)
     SpellCard_Remove();
     Player_Remove();
     PlayerCamera_Remove();
+    Gui_Remove();
     Stage_Remove();
     Render_SetClearColor(COLOR_ARGB(0xff, 0x00, 0x00, 0x00));
 }
@@ -101,6 +103,7 @@ static CHAIN_STATUS M_RunLoad(void *const arg)
         return CHAIN_CONTINUE;
     }
     Result_Log(Stage_Register(), LOG_LEVEL_ERROR);
+    Result_Log(Gui_Register(), LOG_LEVEL_ERROR);
     Result_Log(PlayerCamera_Register(), LOG_LEVEL_ERROR);
     Result_Log(Player_Register(), LOG_LEVEL_ERROR);
     Result_Log(SpellCard_Register(), LOG_LEVEL_ERROR);
@@ -114,6 +117,7 @@ static CHAIN_STATUS M_RunLoad(void *const arg)
 RESULT Gameplay_Load(void)
 {
     MUST(Stage_Load(g_Session->world));
+    MUST(Gui_Load());
     MUST(PlayerCamera_Load());
     MUST(Player_Load());
     char path[24];
