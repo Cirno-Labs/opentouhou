@@ -115,6 +115,10 @@
 #define M_SHUTTER_FLASH_FRAME 2
 #define M_SHUTTER_LAST_FRAME 35
 #define M_CAPTURE_SOUND SOUND_EFFECT_SHOT_0_ALT
+// A charge item's charge.
+#define M_ITEM_CHARGE_PER_PHOTO 0.0002f
+#define M_ITEM_CHARGE 0.0016f
+#define M_ITEM_CHARGE_UNSCORED 0.004f
 
 typedef enum {
     M_CHARGE_UI_BELOW_FULL = 0,
@@ -835,6 +839,22 @@ void PlayerCamera_Remove(void)
     memset(&m_Camera, 0, sizeof(m_Camera));
     memset(&m_Private, 0, sizeof(m_Private));
     GameTime_Resume();
+}
+
+void PlayerCamera_CollectItem(void)
+{
+    if (m_Private.scored) {
+        // Rounds the gain to a float once, the product kept unrounded.
+        const float gain =
+            (float)((double)m_Camera.photos * M_ITEM_CHARGE_PER_PHOTO
+                    + M_ITEM_CHARGE);
+        m_Camera.charge += gain;
+    } else {
+        m_Camera.charge += M_ITEM_CHARGE_UNSCORED;
+    }
+    if (m_Camera.charge > 1.0f) {
+        m_Camera.charge = 1.0f;
+    }
 }
 
 void PlayerCamera_SetPhotoLimit(const int32_t limit)
