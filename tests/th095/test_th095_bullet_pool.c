@@ -309,3 +309,51 @@ TEST(fading_all_fades_the_flying_bullets)
     CHECK_EQ_INT(g_BulletPool->bullets[0].vm.pending_interrupt, 1);
     M_Teardown();
 }
+
+// Fires a bullet at x, 100 flying right at speed 1, tagged tag.
+static const BULLET *M_FireTagged(const float x, const int32_t tag)
+{
+    BULLET_SHOOTER shooter = M_Shooter(x, 100.0f);
+    shooter.speed1 = 1.0f;
+    shooter.flags = BULLET_FLAG_TAG;
+    shooter.commands[0] = (BULLET_COMMAND) {
+        .frames = tag,
+        .flag = BULLET_FLAG_TAG,
+    };
+    const int32_t first = g_BulletPool->next_bullet;
+    BulletPool_FirePattern(&shooter);
+    return &g_BulletPool->bullets[first];
+}
+
+TEST(redirecting_turns_the_tagged_bullets_until_restored)
+{
+    M_Setup("redirect");
+    const BULLET *const tagged = M_FireTagged(-50.0f, 5);
+    const BULLET *const other = M_FireTagged(50.0f, 6);
+    CHECK_EQ_INT(tagged->tag, 5);
+    BulletPool_RedirectTagged(5, MATH_HALF_PI, 2.0f, false);
+    CHECK(tagged->harmless && tagged->unphotographed);
+    CHECK(tagged->velocity.y == 2.0f);
+    CHECK(!tagged->vm.follow_heading);
+    CHECK(!other->harmless && !other->unphotographed);
+    CHECK(other->velocity.x == 1.0f);
+    BulletPool_RestoreAll();
+    CHECK(!tagged->harmless && !tagged->unphotographed);
+    CHECK(tagged->velocity.x == 1.0f && tagged->velocity.y == 0.0f);
+    M_Teardown();
+}
+
+TEST(a_turned_bullet_dims_and_fading_in_restores_its_alpha)
+{
+    M_Setup("turn_tagged");
+    const BULLET *const bullet = M_FireTagged(0.0f, 5);
+    BulletPool_RedirectTagged(5, 0.0f, -999.0f, true);
+    CHECK(bullet->velocity.x == 1.0f);
+    CHECK_EQ_INT(bullet->vm.interp_end[ANM_INTERP_ALPHA].current, 1);
+    CHECK_EQ_INT(bullet->vm.color_goal >> 24, 0x40);
+    BulletPool_FadeInTagged(5);
+    CHECK_EQ_INT(bullet->vm.interp_end[ANM_INTERP_ALPHA].current, 30);
+    CHECK_EQ_INT(bullet->vm.color_start >> 24, 0x40);
+    CHECK_EQ_INT(bullet->vm.color_goal >> 24, 0xff);
+    M_Teardown();
+}
