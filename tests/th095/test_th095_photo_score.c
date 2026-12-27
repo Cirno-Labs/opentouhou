@@ -1,10 +1,14 @@
 #include "tests/gfx_recorder.h"
 #include "tests/test.h"
 #include "tests/test_dir.h"
+#include "tests/th095/th095_anm_builder.h"
 #include "tests/th095/th095_data.h"
+#include "tests/th095/th095_ecl_builder.h"
 #include "tests/th095/th095_player_data.h"
 #include "th095/anm.h"
 #include "th095/bullet_pool.h"
+#include "th095/enemy/ecl/file.h"
+#include "th095/enemy/pool.h"
 #include "th095/game_time.h"
 #include "th095/item_pool.h"
 #include "th095/laser_pool.h"
@@ -20,13 +24,9 @@ static const TH095_DATA_FILE m_Version = { "th095_0102a.ver", "0102a" };
 
 static char *m_Directory;
 
-// Loads Aya's files, whose bullet.anm the bullets draw from, and registers
-// Aya and the pool.
-static void M_Setup(const char *const case_name)
+// Mounts the data and registers Aya and the pools.
+static void M_Begin(void)
 {
-    m_Directory = TestDir_Prepare(case_name);
-    Th095Data_WriteArchive(m_Directory, &m_Version, 1);
-    Th095PlayerData_Write(m_Directory, TH095_PLAYER_SHT_SIZE);
     GfxRecorder_Start();
     CHECK(Result_Log(Th095Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GameTime_Resume();
@@ -41,6 +41,16 @@ static void M_Setup(const char *const case_name)
     CHECK(Result_Log(LaserPool_Register(), LOG_LEVEL_ERROR));
     Session_Reset();
     Session_StartScene();
+}
+
+// Loads Aya's files, whose bullet.anm the bullets draw from, and registers
+// Aya and the pools.
+static void M_Setup(const char *const case_name)
+{
+    m_Directory = TestDir_Prepare(case_name);
+    Th095Data_WriteArchive(m_Directory, &m_Version, 1);
+    Th095PlayerData_Write(m_Directory, TH095_PLAYER_SHT_SIZE);
+    M_Begin();
 }
 
 static void M_Teardown(void)
@@ -124,5 +134,33 @@ TEST(bullets_near_aya_earn_the_nearby_bonus_apart_from_the_score)
     CHECK_EQ_INT(photo.nearby_bonus, 300);
     CHECK_EQ_INT(photo.flags, PHOTO_SCORE_EMPTY | PHOTO_SCORE_NEARBY);
     CHECK_EQ_INT(photo.score, 0);
+    M_Teardown();
+}
+
+TEST(a_photo_target_counts_only_inside_the_frame)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_SET_PHOTO_TARGET, 0, 0);
+    ECL_BUILDER_INSTR(&b, sub, 5, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, m_Center.x, m_Center.y);
+    m_Directory = TestDir_Prepare("count_targets");
+    Th095Data_WriteArchive(m_Directory, &m_Version, 1);
+    Th095PlayerData_Write(m_Directory, TH095_PLAYER_SHT_SIZE);
+    ANM_BUILDER anm;
+    AnmBuilder_Init(&anm);
+    AnmBuilder_Add(&anm, 16, 16, "@");
+    AnmBuilder_WriteFile(&anm, m_Directory, "enm1.anm");
+    EclBuilder_WriteFile(&b, m_Directory, "ecl1_a.ecl");
+    M_Begin();
+    CHECK(Result_Log(EnemyPool_Load(1, "ecl1_a.ecl"), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(EnemyPool_Register(), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(PhotoScore_CountTargets(m_Center, m_Size), 0);
+    Chain_RunCalc();
+    CHECK(g_EnemyPool->photo_targets[0] != nullptr);
+    CHECK_EQ_INT(PhotoScore_CountTargets(m_Center, m_Size), 1);
+    CHECK_EQ_INT(PhotoScore_CountTargets(m_Away, m_Size), 0);
+    EnemyPool_Remove();
     M_Teardown();
 }
