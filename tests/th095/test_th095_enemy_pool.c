@@ -258,6 +258,55 @@ TEST(clear_bullets_fades_them_all)
     M_Stop();
 }
 
+TEST(function_1_spawns_no_enemy_at_bullets_under_64_pixels_wide)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_FIRE_RING, 0, 0, 2, 1, 0, 0, 0, 0, 0);
+    ECL_BUILDER_INSTR(&b, sub, 2, ECL_OP_CALL_FUNC, 0, 1);
+    ECL_BUILDER_INSTR(&b, sub, 10, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 10.0f, 20.0f);
+    M_Start("narrow_bullets", &b);
+    // The call runs in the third calc; the test's bullets are 16 pixels
+    // wide.
+    for (int32_t i = 0; i < 3; i++) {
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(M_CountBullets(BULLET_FLYING), 2);
+    CHECK_EQ_INT(g_EnemyPool->count, 1);
+    M_Stop();
+}
+
+TEST(function_1_spawns_an_enemy_on_sub_0_at_each_wide_bullet)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t minion = EclBuilder_BeginSub(&b);
+    const int32_t main = EclBuilder_BeginSub(&b);
+    ECL_BUILDER_INSTR(&b, minion, 20, ECL_OP_DELETE, 0, 0);
+    ECL_BUILDER_INSTR(&b, main, 0, ECL_OP_FIRE_RING, 0, 0, 2, 1, 0, 0, 0, 0, 0);
+    ECL_BUILDER_INSTR(&b, main, 2, ECL_OP_CALL_FUNC, 0, 1);
+    ECL_BUILDER_INSTR(&b, main, 10, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, main, 10.0f, 20.0f);
+    M_Start("wide_bullets", &b);
+    // Widens the sprite of every test bullet to 64 pixels.
+    Anm_GetFile(PLAYER_EFFECT_ANM_SLOT)->sprites[0].width = 64.0f;
+    for (int32_t i = 0; i < 3; i++) {
+        Chain_RunCalc();
+    }
+    CHECK_EQ_INT(M_CountBullets(BULLET_FLYING), 2);
+    CHECK_EQ_INT(g_EnemyPool->count, 3);
+    for (int32_t i = 1; i < 3; i++) {
+        const ENEMY *const spawned = &g_EnemyPool->enemies[i];
+        CHECK_EQ_INT(spawned->script.main.sub, minion);
+        CHECK_EQ_INT(spawned->life, 1);
+        CHECK(spawned->pos.x == 10.0f);
+        CHECK(spawned->pos.y == 20.0f);
+    }
+    M_Stop();
+}
+
 TEST(a_photo_drops_items_from_an_enemy_and_removes_it_two_updates_on)
 {
     ECL_BUILDER b;

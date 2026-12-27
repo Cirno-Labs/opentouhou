@@ -1,6 +1,7 @@
 #include "th095/enemy/ecl/vm.h"
 
 #include "th095/anm.h"
+#include "th095/bullet_pool.h"
 #include "th095/enemy/ecl/vars.h"
 #include "th095/enemy/pool.h"
 #include "th095/game_time.h"
@@ -31,6 +32,13 @@ static bool m_FuncLogged;
 #define M_SCRIPT_DEATH_BURST 0x123
 #define M_DEATH_PARTICLES 32
 #define M_DEATH_SPEED 0.25f
+
+// Function 1: an enemy on subroutine 0, with life 1, at each bullet at
+// least 64 pixels wide.
+#define M_FUNC_WIDE_BULLET_ENEMIES 1
+#define M_WIDE_BULLET_WIDTH 64.0f
+#define M_WIDE_BULLET_SUB 0
+#define M_WIDE_BULLET_LIFE 1
 
 static void M_Advance(FRAME_TIMER *const timer, const float delta)
 {
@@ -424,15 +432,31 @@ static void M_RunDeath(const ENEMY *const enemy)
     GameTime_SlowDown(M_DEATH_SPEED);
 }
 
+static void M_SpawnAtWideBullets(void)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        const BULLET *const bullet = &g_BulletPool->bullets[i];
+        const ANM_SPRITE *const sprite = bullet->vm.sprite_data;
+        if (bullet->state == BULLET_FREE || sprite == nullptr
+            || sprite->width < M_WIDE_BULLET_WIDTH) {
+            continue;
+        }
+        const VEC3 pos = bullet->pos;
+        EnemyPool_Spawn(
+            M_WIDE_BULLET_SUB, pos, M_WIDE_BULLET_LIFE, 0, 0, false);
+    }
+}
+
 ECL_STEP EnemyEcl_CallFunc(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *pc)
 {
-    if (EnemyEcl_GetIntArg(enemy, instr, 0) == M_FUNC_DEATH) {
+    const int32_t func = EnemyEcl_GetIntArg(enemy, instr, 0);
+    if (func == M_FUNC_DEATH) {
         M_RunDeath(enemy);
+    } else if (func == M_FUNC_WIDE_BULLET_ENEMIES) {
+        M_SpawnAtWideBullets();
     } else if (!m_FuncLogged) {
-        LOG_WARNING(
-            "ECL function %d is not ported",
-            EnemyEcl_GetIntArg(enemy, instr, 0));
+        LOG_WARNING("ECL function %d is not ported", func);
         m_FuncLogged = true;
     }
     return ECL_STEP_NEXT;
