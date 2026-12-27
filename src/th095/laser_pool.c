@@ -3,6 +3,7 @@
 #include "th095/anm.h"
 #include "th095/bullet_pool.h"
 #include "th095/game_time.h"
+#include "th095/item_pool.h"
 #include "th095/photo/print.h"
 #include "th095/player.h"
 #include "th095/render.h"
@@ -108,7 +109,7 @@ typedef struct {
 // it marked.
 static int32_t M_MarkPieces(
     const LASER *const laser, const VEC3 low, const VEC3 high,
-    M_PIECES *const pieces)
+    const bool capture, M_PIECES *const pieces)
 {
     VEC3 step = M_Polar(laser->angle, M_PIECE_STEP / 2.0f);
     step.z = 0.0f;
@@ -123,6 +124,9 @@ static int32_t M_MarkPieces(
             pieces->cut[pieces->count] = true;
             hits++;
             M_Burst(laser, point);
+            if (capture) {
+                ItemPool_Spawn(point, m_BurstColors[laser->spawn.color]);
+            }
         }
         point = Vec3_Add(point, pieces->step);
         done += M_PIECE_STEP;
@@ -176,11 +180,12 @@ static void M_SpawnPieces(
     }
 }
 
-static int32_t M_CutLine(LASER *const laser, const VEC3 low, const VEC3 high)
+static int32_t M_CutLine(
+    LASER *const laser, const VEC3 low, const VEC3 high, const bool capture)
 {
     M_PIECES pieces = {};
     const VEC3 origin = laser->pos;
-    const int32_t hits = M_MarkPieces(laser, low, high, &pieces);
+    const int32_t hits = M_MarkPieces(laser, low, high, capture, &pieces);
     if (hits == 0) {
         return 0;
     }
@@ -209,11 +214,12 @@ static int32_t M_CutLine(LASER *const laser, const VEC3 low, const VEC3 high)
     return hits;
 }
 
-static int32_t M_CutBeam(LASER *const laser, const VEC3 low, const VEC3 high)
+static int32_t M_CutBeam(
+    LASER *const laser, const VEC3 low, const VEC3 high, const bool capture)
 {
     M_PIECES pieces = {};
     const VEC3 origin = laser->pos;
-    const int32_t hits = M_MarkPieces(laser, low, high, &pieces);
+    const int32_t hits = M_MarkPieces(laser, low, high, capture, &pieces);
     if (hits == 0) {
         return 0;
     }
@@ -232,15 +238,18 @@ static int32_t M_CutBeam(LASER *const laser, const VEC3 low, const VEC3 high)
     return hits;
 }
 
-static int32_t M_Cut(LASER *const laser, const VEC3 center, const VEC3 size)
+// Cuts the pieces of the laser inside the rectangle, each with a burst,
+// and with a charge item when a photo captures them.
+static int32_t M_Cut(
+    LASER *const laser, const VEC3 center, const VEC3 size, const bool capture)
 {
     const VEC3 half = Vec3_Scale(size, 0.5f);
     const VEC3 low = Vec3_Sub(center, half);
     const VEC3 high = Vec3_Add(center, half);
     if (laser->spawn.kind == LASER_LINE) {
-        return M_CutLine(laser, low, high);
+        return M_CutLine(laser, low, high, capture);
     }
-    return M_CutBeam(laser, low, high);
+    return M_CutBeam(laser, low, high, capture);
 }
 
 // Hits Aya with the laser past its first 8 pixels, and cuts it at her
@@ -253,7 +262,7 @@ static void M_TestPlayer(LASER *const laser)
     const float length = laser->length - M_HIT_MARGIN;
     if (Player_HitIfOnLaser(start, laser->angle, width, length)) {
         const VEC3 size = { M_HIT_CUT_SIZE, M_HIT_CUT_SIZE, 0.0f };
-        M_Cut(laser, g_Player->pos, size);
+        M_Cut(laser, g_Player->pos, size, false);
     }
 }
 
@@ -587,7 +596,9 @@ int32_t LaserPool_ClearRect(void)
         LASER *const laser = next;
         next = laser->next;
         if (laser->state != LASER_REMOVED) {
-            hits += M_Cut(laser, m_Pool.clear_center, m_Pool.clear_size);
+            const VEC3 center = m_Pool.clear_center;
+            const VEC3 size = m_Pool.clear_size;
+            hits += M_Cut(laser, center, size, true);
         }
     }
     return hits;
