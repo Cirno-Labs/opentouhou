@@ -267,3 +267,35 @@ static_assert(offsetof(RETAIL_BULLET_MANAGER, bullets) == 0x4c);
 static_assert(offsetof(RETAIL_BULLET_MANAGER, active_count) == 0x27c5b4);
 #define RETAIL_BULLET_MANAGER_PTR                                              \
     (*(const RETAIL_BULLET_MANAGER *const *)0x004bdd98)
+
+// A laser of PhotoEffectManager's list: next links the list in spawn
+// order, and position, angle and length place it.
+typedef struct {
+    uint32_t vtable;
+    uint32_t previous;
+    uint32_t next;
+    int32_t state;
+    RETAIL_TIMER timer;
+    RETAIL_FLOAT3 position;
+    RETAIL_FLOAT3 velocity;
+    float angle;
+    float length;
+    float width;
+    uint8_t pad_0040[0x50 - 0x40];
+} RETAIL_LASER;
+static_assert(offsetof(RETAIL_LASER, next) == 0x08);
+static_assert(offsetof(RETAIL_LASER, position) == 0x1c);
+static_assert(offsetof(RETAIL_LASER, angle) == 0x34);
+static_assert(offsetof(RETAIL_LASER, length) == 0x38);
+static_assert(sizeof(RETAIL_LASER) == 0x50);
+
+// g_PhotoEffectManager at 0x4c45e0: the root of its list of lasers and
+// their count.
+typedef struct {
+    RETAIL_LASER root;
+    uint32_t last;
+    int32_t count;
+} RETAIL_LASER_MANAGER;
+static_assert(offsetof(RETAIL_LASER_MANAGER, count) == 0x54);
+#define RETAIL_LASER_MANAGER_PTR                                               \
+    (*(const RETAIL_LASER_MANAGER *const *)0x004c45e0)
