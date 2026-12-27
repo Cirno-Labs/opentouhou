@@ -255,6 +255,19 @@ TEST(a_laser_hits_aya_only_where_it_reaches_her)
     M_Teardown();
 }
 
+TEST(nothing_hits_aya_once_the_photos_are_taken)
+{
+    M_Setup("photos_done_hit");
+    M_Enter();
+    Player_FinishPhotos();
+    CHECK(!Player_HitIfTouching(g_Player->pos, m_BulletSize));
+    const VEC3 above = { 0.0f, 300.0f, 0.0f };
+    CHECK(!Player_HitIfOnLaser(above, MATH_HALF_PI, 4.0f, 200.0f));
+    CHECK_EQ_INT(g_Player->state, PLAYER_PHOTOS_DONE);
+    CHECK(GameTime_GetSpeed() == 1.0f);
+    M_Teardown();
+}
+
 TEST(the_camera_turns_aya_toward_its_aim_and_back_to_idle)
 {
     M_Setup("camera_aim");
