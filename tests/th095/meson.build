@@ -7,6 +7,11 @@ th095_data = [
   'th095_data.c',
   '../tha1_builder.c',
 ]
+th095_menu = th095_data + [
+  'th095_anm_builder.c',
+  'th095_menu_setup.c',
+  '../gfx_recorder.c',
+]
 th095_test_libs = [
   th095_lib, stg_angle_lib, stg_chain_lib, stg_random_lib, stg_scene_strategy_lib, stg_sse_lib, core_scene_lib, stg_tha1_lib, stg_crypt_lib, stg_lzss_lib, core_json_lib, core_vfs_lib,
   core_archive_lib, core_config_lib, core_ini_lib, core_io_lib, core_math_lib, core_base_lib,
@@ -72,6 +77,12 @@ th095_tests = {
         '../gfx_recorder.c',
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
+    'th095/scenes/options': {
+      'part': 'th095_options',
+      'sources': th095_menu,
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME', 'TEST_FONT_DIR'],
     },
     'th095/settings': {},
     'th095/sound': {
