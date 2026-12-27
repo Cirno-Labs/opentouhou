@@ -211,6 +211,9 @@ void BulletPool_ResetShooter(BULLET_SHOOTER *shooter);
 // modes that aim, until the pool is full.
 void BulletPool_FirePattern(const BULLET_SHOOTER *shooter);
 
+// Returns the first script of type in bullet.anm; its colors follow it.
+int32_t BulletPool_GetTypeScript(int32_t type);
+
 // Makes every bullet that is flying or spawning fade out.
 void BulletPool_FadeAll(void);
 
