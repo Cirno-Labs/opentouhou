@@ -14,5 +14,10 @@ typedef struct {
 
 extern const GAMEPLAY *const g_Gameplay;
 
-// Runs the scene at calc priority 6.
+// Runs the scene at calc priority 6; its end removes the stage.
 extern const SCENE_STRATEGY g_SceneGameplay;
+
+// Loads the session's scene and adds the element that ends the load; after
+// the load it adds the stage background's elements, which then run while
+// the select fades out.
+RESULT Gameplay_Load(void);
