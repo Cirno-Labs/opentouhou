@@ -475,7 +475,8 @@ ECL_STEP EnemyEcl_NormalizeAngle(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *pc)
 {
     const float angle = EnemyEcl_GetFloatArg(enemy, instr, 0);
-    *EnemyEcl_GetFloatVar(enemy, instr, 0) = Angle_AddNormalize(angle, 0.0f);
+    *EnemyEcl_GetFloatVar(enemy, instr, 0) =
+        Angle_AddNormalizeWide(angle, 0.0f);
     return ECL_STEP_NEXT;
 }
 
@@ -483,7 +484,7 @@ ECL_STEP EnemyEcl_PolarNormalized(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *pc)
 {
     const float angle =
-        Angle_AddNormalize(EnemyEcl_GetFloatArg(enemy, instr, 2), 0.0f);
+        Angle_AddNormalizeWide(EnemyEcl_GetFloatArg(enemy, instr, 2), 0.0f);
     const float length = EnemyEcl_GetFloatArg(enemy, instr, 3);
     float x;
     float y;

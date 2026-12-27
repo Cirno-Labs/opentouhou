@@ -22,7 +22,7 @@ static float M_Angle(
     const bool aimed, const VEC3 pos)
 {
     const float aim = aimed ? Player_AngleFrom(pos) : 0.0f;
-    return Angle_AddNormalize(EnemyEcl_GetFloatArg(enemy, instr, n), aim);
+    return Angle_AddNormalizeWide(EnemyEcl_GetFloatArg(enemy, instr, n), aim);
 }
 
 // Moves a following beam to photo target 0, while there is one.
