@@ -9,6 +9,7 @@
 #include "th095/scene.h"
 #include "th095/scenes/gameplay.h"
 #include "th095/settings.h"
+#include "th095/stage.h"
 
 #include "core/scene.h"
 #include "stg/random.h"
@@ -31,4 +32,9 @@ void Th095Native_Sample(void *const context, uint32_t *const row)
     row[TH095_COLUMN_anm_rng_generated] = (uint32_t)g_EffectRandom->generated;
     row[TH095_COLUMN_stage_frame] =
         in_scene ? (uint32_t)g_Gameplay->timer.current : 0;
+    if (in_scene && g_Stage != nullptr) {
+        row[TH095_COLUMN_camera_x] = State_F32(g_Stage->camera.position.x);
+        row[TH095_COLUMN_camera_y] = State_F32(g_Stage->camera.position.y);
+        row[TH095_COLUMN_camera_z] = State_F32(g_Stage->camera.position.z);
+    }
 }
