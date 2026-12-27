@@ -58,12 +58,23 @@ th095_tests = {
       'deps': [sdl3],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
-    # Each builds its ECL files; the vm one runs them on one enemy.
+    # Each builds its ECL files; the move, vm and world ones run them on
+    # one enemy.
     'th095/enemy/ecl/file': {
       'sources': th095_ecl_file,
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th095/enemy/ecl/move': {
+      'sources': th095_ecl_file,
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th095/enemy/ecl/vm': {
+      'sources': th095_ecl_file,
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
+    'th095/enemy/ecl/world': {
       'sources': th095_ecl_file,
       'deps': [sdl3, test_deps],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],

@@ -11,6 +11,9 @@
 // Holds an enemy: where it is and how it moves, its life, its sprite and
 // its script, which ecl/vm.h runs.
 
+// Holds the scene's enmNN.anm, whose sprites the enemies show.
+#define ENEMY_POOL_ANM_SLOT 8
+
 // Selects how an enemy moves each frame.
 typedef enum {
     ENEMY_MOVE_VELOCITY = 0,
