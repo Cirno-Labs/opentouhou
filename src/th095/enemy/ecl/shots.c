@@ -24,7 +24,7 @@ typedef enum {
     M_SHOT_ANGLE2 = 0x80,
 } M_SHOT_MASK;
 
-static bool m_StubLogged;
+static bool m_StubLogged[ECL_OP_COUNT];
 
 static int32_t M_GetInt(
     ENEMY *const enemy, const ECL_INSTR *const instr, const int32_t value,
@@ -196,9 +196,9 @@ ECL_STEP EnemyEcl_SetShotSound(
 ECL_STEP EnemyEcl_ShotStub(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *pc)
 {
-    if (!m_StubLogged) {
+    if (!m_StubLogged[instr->opcode]) {
         LOG_WARNING("ECL opcode %d is not ported", instr->opcode);
-        m_StubLogged = true;
+        m_StubLogged[instr->opcode] = true;
     }
     return ECL_STEP_NEXT;
 }

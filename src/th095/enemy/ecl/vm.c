@@ -23,7 +23,11 @@ typedef ECL_STEP (*M_HANDLER)(ENEMY *enemy, ECL_INSTR *instr, int32_t *pc);
 static const M_HANDLER m_Handlers[ECL_OP_COUNT] = { ECL_OPS(M_HANDLER_ENTRY) };
 #undef M_HANDLER_ENTRY
 
-static bool m_FuncLogged;
+// The functions that CALL_FUNC and SET_FRAME_FUNC name, 0 to
+// M_FUNC_COUNT - 1: each unported one is logged once, and the numbers
+// outside the range once together.
+#define M_FUNC_COUNT 22
+static bool m_FuncLogged[M_FUNC_COUNT + 1];
 
 // Function 0, the boss's death: bullet.anm's burst and particles at the
 // enemy, the death sound and the game slowed to M_DEATH_SPEED.
@@ -39,6 +43,16 @@ static bool m_FuncLogged;
 #define M_WIDE_BULLET_WIDTH 64.0f
 #define M_WIDE_BULLET_SUB 0
 #define M_WIDE_BULLET_LIFE 1
+
+static void M_LogFunc(const int32_t func)
+{
+    const bool known = func >= 0 && func < M_FUNC_COUNT;
+    const int32_t slot = known ? func : M_FUNC_COUNT;
+    if (!m_FuncLogged[slot]) {
+        LOG_WARNING("ECL function %d is not ported", func);
+        m_FuncLogged[slot] = true;
+    }
+}
 
 static void M_Advance(FRAME_TIMER *const timer, const float delta)
 {
@@ -157,10 +171,8 @@ static bool M_RunCurves(ENEMY *const enemy)
 
 static void M_RunFrameTail(ENEMY *const enemy)
 {
-    if (enemy->script.state->frame_func >= 0 && !m_FuncLogged) {
-        const int32_t func = enemy->script.state->frame_func;
-        LOG_WARNING("ECL function %d is not ported", func);
-        m_FuncLogged = true;
+    if (enemy->script.state->frame_func >= 0) {
+        M_LogFunc(enemy->script.state->frame_func);
     }
     const VEC3 saved = enemy->pos;
     if (M_RunCurves(enemy)) {
@@ -455,9 +467,8 @@ ECL_STEP EnemyEcl_CallFunc(
         M_RunDeath(enemy);
     } else if (func == M_FUNC_WIDE_BULLET_ENEMIES) {
         M_SpawnAtWideBullets();
-    } else if (!m_FuncLogged) {
-        LOG_WARNING("ECL function %d is not ported", func);
-        m_FuncLogged = true;
+    } else {
+        M_LogFunc(func);
     }
     return ECL_STEP_NEXT;
 }
