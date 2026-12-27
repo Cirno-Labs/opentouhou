@@ -14,6 +14,7 @@ th095_lib = static_library(
   'game_time.c',
   'loading.c',
   'menu.c',
+  'player.c',
   'progress.c',
   'render.c',
   'saves.c',
