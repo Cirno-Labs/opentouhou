@@ -221,6 +221,12 @@ RESULT Anm_CreateTexture(
         width <= 0 || height <= 0 || width > 16384 || height > 16384,
         "Invalid ANM texture dimensions");
     IMAGE image = Image_Create(width, height, &g_HeapAllocator);
+    if (format == ANM_TEXTURE_RGBA8) {
+        const int32_t count = width * height;
+        for (int32_t i = 0; i < count; i++) {
+            image.pixels[i * 4 + 3] = 0xff;
+        }
+    }
     M_Quantize(&image, format);
     return M_Store(slot, &image, format);
 }
