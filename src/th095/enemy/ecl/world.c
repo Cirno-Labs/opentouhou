@@ -31,6 +31,13 @@ ECL_STEP EnemyEcl_SetPhotoLimit(
     return ECL_STEP_NEXT;
 }
 
+ECL_STEP EnemyEcl_SetScoreMultiplier(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *pc)
+{
+    Session_SetScoreMultiplier(EnemyEcl_GetFloatArg(enemy, instr, 0));
+    return ECL_STEP_NEXT;
+}
+
 ECL_STEP EnemyEcl_SpawnEffect(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *pc)
 {

@@ -43,13 +43,15 @@ static void M_Stop(void)
     Mem_Free(m_Directory);
 }
 
-TEST(the_scene_opcodes_set_the_photo_limit_and_the_time_limit)
+TEST(the_scene_opcodes_set_the_limits_and_the_score_multiplier)
 {
     ECL_BUILDER b;
     EclBuilder_Init(&b);
     const int32_t sub = EclBuilder_BeginSub(&b);
+    const uint32_t multiplier = EclBuilder_Float(1.5f);
     ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_SET_PHOTO_LIMIT, 0, 3);
     ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_SET_TIME_LIMIT, 0, 600);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_SET_SCORE_MULTIPLIER, 0, multiplier);
     ECL_BUILDER_INSTR(&b, sub, 1, ECL_OP_DELETE, 0, 0);
     Session_Reset();
     PlayerCamera_SetPhotoLimit(0);
@@ -57,6 +59,7 @@ TEST(the_scene_opcodes_set_the_photo_limit_and_the_time_limit)
     CHECK(EnemyEcl_RunEnemy(&m_Enemy) == ECL_RUN_CONTINUE);
     CHECK_EQ_INT(g_PlayerCamera->photo_limit, 3);
     CHECK_EQ_INT(g_Session->time_left.current, 600);
+    CHECK(g_Session->score_multiplier == 1.5f);
     CHECK(EnemyEcl_RunEnemy(&m_Enemy) == ECL_RUN_DELETE);
     M_Stop();
 }
