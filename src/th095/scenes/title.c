@@ -59,8 +59,11 @@ static const M_SUBMENU m_Submenus[] = {
     { MENU_SCREEN_MUSIC_ROOM, SCENE_MUSIC_ROOM, SCENE_EVENT_OPEN_MUSIC_ROOM },
     { MENU_SCREEN_HELP, SCENE_HELP, SCENE_EVENT_OPEN_HELP },
     { MENU_SCREEN_SELECT, SCENE_SELECT, SCENE_EVENT_OPEN_SELECT },
-    // The select stays open after a pick until the stage starts loading.
+    { MENU_SCREEN_REPLAYS, SCENE_REPLAYS, SCENE_EVENT_OPEN_REPLAYS },
+    // The select and the browser stay open after a pick until the stage
+    // starts loading.
     { MENU_SCREEN_LAUNCH_STAGE, SCENE_SELECT, SCENE_EVENT_OPEN_SELECT },
+    { MENU_SCREEN_LAUNCH_REPLAY, SCENE_REPLAYS, SCENE_EVENT_OPEN_REPLAYS },
 };
 
 // The menu's background takes the first M_BACKGROUND_SCRIPTS.
