@@ -116,6 +116,9 @@ typedef struct BULLET {
     bool harmless; // never hits Aya
     bool unphotographed; // no photo clears it
     struct BULLET *next_drawn; // in its layer; only drawing reads it
+    // The next bullet that BulletPool_CaptureRect found; only photo/score
+    // reads it.
+    struct BULLET *next_captured;
     int32_t sound; // played as a behavior starts or turns; -1 for none
     int32_t next_command;
     int32_t layer; // the draw pass, by type
@@ -220,6 +223,17 @@ void BulletPool_FadeAll(void);
 // Sets the rectangle of BulletPool_ClearRect, the frame of a photo.
 void BulletPool_SetClearRect(VEC3 center, VEC3 size);
 
+// Returns the first bullet that touches the rectangle of size around
+// center and is neither free, fading nor unphotographed, the others
+// linked by next_captured, or nullptr.
+const BULLET *BulletPool_CaptureRect(VEC3 center, VEC3 size);
+
+// Counts the bullets near pos, those not free or fading with a corner of
+// their hitbox within radius: 1 for one up to 16 pixels wide, 4 up to 32
+// and 10 up to 64.
+int32_t BulletPool_CountNear(VEC3 pos, float radius);
+
 // Frees every bullet that touches the rectangle and is neither free,
-// fading nor unphotographed, each with a burst in its color.
+// fading nor unphotographed, each with a burst in its color and a charge
+// item of that color.
 void BulletPool_ClearRect(void);
