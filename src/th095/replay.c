@@ -47,6 +47,7 @@
 #define M_RECORD_INPUTS_SIZE 0xf0
 #define M_RECORD_FPS_SIZE 0xf4
 
+#define M_CONFIG_BINDINGS 0x0
 #define M_CONFIG_VERSION 0xa4
 #define M_CONFIG_PAD_X 0xa8
 #define M_CONFIG_PAD_Y 0xaa
@@ -68,6 +69,19 @@
 #define M_RECORD_FPS 60
 #define M_FPS_LOW 30
 #define M_FPS_FAIR 50
+
+// The key bindings of a new configuration, which the record keeps: for
+// each of the two players, a joystick's buttons, then virtual keys, then
+// DirectInput scan codes, each for aim, photo, focus, menu, up, down, left,
+// right and skip.
+static const int16_t m_DefaultBindings[6][9] = {
+    { 1, 0, 9, 2, -1, -1, -1, -1, 1 },
+    { 90, 88, 16, 27, 38, 40, 37, 39, 17 },
+    { 44, 45, 42, 1, 200, 208, 203, 205, 29 },
+    { 1, 0, 9, 2, -1, -1, -1, -1, 1 },
+    { 90, 88, 16, 27, 38, 40, 37, 39, 17 },
+    { 44, 45, 42, 1, 200, 208, 203, 205, 29 },
+};
 
 static const CRYPT_KEY m_Keys[] = {
     { 0xaa, 0xe1, 0x400, 0 },
@@ -367,6 +381,9 @@ static void *M_Grow(
 static void M_PutConfig(uint8_t *const config)
 {
     const SETTINGS *const settings = g_Settings;
+    memcpy(
+        config + M_CONFIG_BINDINGS, m_DefaultBindings,
+        sizeof(m_DefaultBindings));
     M_PutI32(config, M_CONFIG_VERSION, 0x95001);
     M_PutU16(config, M_CONFIG_PAD_X, 600);
     M_PutU16(config, M_CONFIG_PAD_Y, 600);
