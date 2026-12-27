@@ -71,6 +71,7 @@ static void M_Fire(ENEMY *const enemy, const ECL_INSTR *const instr)
     shooter->speed1 = M_GetFloat(enemy, instr, instr->args[3].f, M_SHOT_SPEED1);
     shooter->angle2 = M_GetFloat(enemy, instr, instr->args[6].f, M_SHOT_ANGLE2);
     shooter->speed2 = M_GetFloat(enemy, instr, instr->args[4].f, M_SHOT_SPEED2);
+    // Scripts may set 0x1000 among the flags, which nothing reads.
     shooter->flags = (uint32_t)instr->args[7].i;
     shooter->color = (int16_t)M_GetInt(enemy, instr, color, M_SHOT_COLOR);
     BulletPool_FirePattern(shooter);
