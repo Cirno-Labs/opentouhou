@@ -126,6 +126,23 @@ TEST(the_banner_dims_over_aya)
     M_Teardown();
 }
 
+// The clears stop one calc later for each calc of a photo transition.
+TEST(a_photo_transition_holds_the_card)
+{
+    M_Setup("transition");
+    const uint32_t color = COLOR_ARGB(0xff, 0x10, 0x20, 0x30);
+    Render_SetClearColor(color);
+    M_Start();
+    Anm_SetPhotoTransition(true);
+    M_Run(1);
+    Anm_SetPhotoTransition(false);
+    M_Run(60);
+    CHECK(Render_GetClearColor() == color);
+    M_Run(1);
+    CHECK(Render_GetClearColor() == 0);
+    M_Teardown();
+}
+
 TEST(the_clears_stop_from_frame_60_until_the_card_ends)
 {
     M_Setup("clears");
