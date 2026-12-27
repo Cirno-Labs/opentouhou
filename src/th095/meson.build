@@ -28,6 +28,7 @@ th095_lib = static_library(
   'laser_pool.c',
   'loading.c',
   'menu.c',
+  'photo/score.c',
   'player/camera.c',
   'player/character.c',
   'progress.c',

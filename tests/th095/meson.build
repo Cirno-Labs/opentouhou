@@ -122,6 +122,11 @@ th095_tests = {
     },
     'th095/menu': {'deps': [test_deps]},
     'th095/scenes/music_room': {'part': 'th095_music_room'},
+    'th095/photo/score': {
+      'sources': th095_player,
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th095/progress': {'env': ['TEST_DIR']},
     'th095/render': {
       'sources': th095_data + [
