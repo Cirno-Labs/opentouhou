@@ -123,6 +123,47 @@ static int __attribute__((thiscall)) M_RunCalcChain(void *const chain)
 }
 #pragma GCC diagnostic pop
 
+#define M_STRINGIFY_VALUE(x) #x
+#define M_STRINGIFY(x) M_STRINGIFY_VALUE(x)
+
+// Shows the driver's rate in place of the one that DrawFpsCounter
+// measured, in the color that it gives it, or nothing while the driver has
+// none. format and rate point at the arguments of AddFormatText.
+[[gnu::used]] static void M_ShowFps(const char **format, double *rate) __asm__(
+    "th095_show_fps");
+static void M_ShowFps(const char **const format, double *const rate)
+{
+    const FPS measured = { .available = true, .rate = (float)*rate };
+    const FPS shown = Retail_Fps(measured);
+    if (!shown.available) {
+        *format = "";
+        return;
+    }
+    *rate = shown.rate;
+    uint32_t color = 0xffffffff;
+    if (shown.rate < RETAIL_FPS_LOW) {
+        color = 0xff5050ff;
+    } else if (shown.rate < RETAIL_FPS_FAIR) {
+        color = 0xffa0a0ff;
+    }
+    *RETAIL_ASCII_COLOR_AT = color;
+}
+
+// Takes DrawFpsCounter's call of AddFormatText: M_ShowFps changes the
+// format and the rate on the stack, then the original runs.
+[[gnu::naked]] static void M_AddFps(void)
+{
+    __asm__(
+        "    leal 16(%esp), %eax\n"
+        "    pushl %eax\n"
+        "    leal 16(%esp), %eax\n"
+        "    pushl %eax\n"
+        "    call th095_show_fps\n"
+        "    addl $8, %esp\n"
+        "    movl $" M_STRINGIFY(RETAIL_ADD_FORMAT_TEXT) ", %eax\n"
+        "    jmp *%eax\n");
+}
+
 static RESULT M_Hook(void *const context)
 {
     MUST(Patch_Value32(
@@ -131,8 +172,10 @@ static RESULT M_Hook(void *const context)
     MUST(Patch_Call(
         RETAIL_RUN_CALC_CHAIN_CALL, RETAIL_RUN_CALC_CHAIN,
         (uintptr_t)M_RunCalcChain));
+    MUST(Patch_Call(
+        RETAIL_GET_INPUT_CALL, RETAIL_GET_INPUT, (uintptr_t)M_GetInput));
     return Patch_Call(
-        RETAIL_GET_INPUT_CALL, RETAIL_GET_INPUT, (uintptr_t)M_GetInput);
+        RETAIL_ADD_FPS_CALL, RETAIL_ADD_FORMAT_TEXT, (uintptr_t)M_AddFps);
 }
 
 // Holds th095.cfg: windowed, 32-bit color, no music or sound, no frame

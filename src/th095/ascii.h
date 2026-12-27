@@ -41,6 +41,7 @@ typedef struct {
     float scale_y;
     bool in_play_area;
     float frame_rate; // shown by the counter
+    bool shows_frame_rate; // set by the first Ascii_SetFrameRate
     ANM_VM glyph;
 } ASCII_TEXT;
 
@@ -57,7 +58,8 @@ void Ascii_SetColor(uint32_t color);
 void Ascii_SetScale(float x, float y);
 void Ascii_SetInPlayArea(bool in_play_area);
 
-// Sets the rate that the frame rate counter shows from the next draw on.
+// Sets the rate that the frame rate counter shows from the next draw on;
+// the counter shows nothing before the first.
 void Ascii_SetFrameRate(float rate);
 
 // Queues text at pos on the main queue, cut to ASCII_STRING_SIZE - 1

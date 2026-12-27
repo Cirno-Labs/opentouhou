@@ -99,6 +99,9 @@ static CHAIN_STATUS M_LateDraw(void *const arg)
 
 static CHAIN_STATUS M_DrawFps(void *const arg)
 {
+    if (!m_Text.shows_frame_rate) {
+        return CHAIN_CONTINUE;
+    }
     const float rate = m_Text.frame_rate;
     if (rate < M_FPS_LOW) {
         m_Text.color = COLOR_ARGB(0xff, 0x50, 0x50, 0xff);
@@ -122,7 +125,6 @@ RESULT Ascii_Register(void)
     m_Text.color = COLOR_WHITE;
     m_Text.scale_x = 1.0f;
     m_Text.scale_y = 1.0f;
-    m_Text.frame_rate = 60.0f;
     Chain_InitElem(&m_CalcElem, M_Calc, nullptr);
     MUST(Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY));
     Chain_InitElem(&m_LateDrawElem, M_LateDraw, nullptr);
@@ -157,6 +159,7 @@ void Ascii_SetInPlayArea(const bool in_play_area)
 void Ascii_SetFrameRate(const float rate)
 {
     m_Text.frame_rate = rate;
+    m_Text.shows_frame_rate = true;
 }
 
 static void M_Queue(
