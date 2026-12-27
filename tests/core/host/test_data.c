@@ -72,20 +72,25 @@ static HDI_BUILDER_IMAGE M_BuildImage(void)
         (int)(sizeof(m_ImageEntries) / sizeof(m_ImageEntries[0])));
 }
 
-static void M_CheckMounted(const char *const path)
+static void M_CheckMountedAt(
+    const char *const path, const char *const marker, const char *const dat)
 {
     VFS *const files = Vfs_Create(&g_HeapAllocator);
-    CHECK(Result_Log(
-        SdlHost_MountData(files, path, "TOUHOU.DAT"), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(SdlHost_MountData(files, path, marker), LOG_LEVEL_ERROR));
     READER reader;
     CHECK(Result_Log(
         Vfs_Open(files, "TOUHOU.DAT", VFS_STREAM, &reader), LOG_LEVEL_ERROR));
     char text[4] = "";
     Reader_ReadBytes(&reader, text, 3);
     CHECK(Result_Ignore(Reader_Result(&reader)));
-    CHECK_EQ_STR(text, "dat");
+    CHECK_EQ_STR(text, dat);
     Reader_Close(&reader);
     Vfs_Destroy(files);
+}
+
+static void M_CheckMounted(const char *const path)
+{
+    M_CheckMountedAt(path, "TOUHOU.DAT", "dat");
 }
 
 TEST(an_image_mounts_below_the_folder_of_the_marker)
@@ -95,6 +100,31 @@ TEST(an_image_mounts_below_the_folder_of_the_marker)
     HDI_BUILDER_IMAGE image = M_BuildImage();
     TestDir_Write(path, image.data, image.size);
     M_CheckMounted(path);
+    Mem_Free(image.data);
+    Mem_Free(path);
+    Mem_Free(directory);
+}
+
+// Two games that both ship TOUHOU.DAT, as on a disk with th01 and th02: the
+// marker is the second game's own archive 東方封魔.録, in Shift-JIS on disk.
+static const HDI_BUILDER_ENTRY m_TwoGameEntries[] = {
+    { "TH01/", "", 0, false },
+    { "TH01/TOUHOU.DAT", "one", 3, false },
+    { "TH02/", "", 0, false },
+    { "TH02/TOUHOU.DAT", "two", 3, false },
+    { "TH02/\x93\x8c\x95\xfb\x95\x95\x96\x82.\x98\x5e", "pf", 2, false },
+};
+
+TEST(an_image_mounts_below_a_marker_with_a_shift_jis_name)
+{
+    char *const directory = TestDir_Prepare("two_game_image");
+    char *const path = TestDir_Join(directory, "games.hdi");
+    HDI_BUILDER_IMAGE image = HdiBuilder_Build(
+        512, false, m_TwoGameEntries,
+        (int)(sizeof(m_TwoGameEntries) / sizeof(m_TwoGameEntries[0])));
+    TestDir_Write(path, image.data, image.size);
+    M_CheckMountedAt(path, "東方封魔.録", "two");
+    M_CheckMountedAt(path, "TOUHOU.DAT", "one");
     Mem_Free(image.data);
     Mem_Free(path);
     Mem_Free(directory);
