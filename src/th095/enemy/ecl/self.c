@@ -82,6 +82,13 @@ ECL_STEP EnemyEcl_SetSlot(
     return ECL_STEP_NEXT;
 }
 
+ECL_STEP EnemyEcl_SetPhotoTarget(
+    ENEMY *const enemy, ECL_INSTR *const instr, int32_t *pc)
+{
+    EnemyPool_SetPhotoTarget(enemy, EnemyEcl_GetIntArg(enemy, instr, 0));
+    return ECL_STEP_NEXT;
+}
+
 ECL_STEP EnemyEcl_SetCaptureSub(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *pc)
 {
