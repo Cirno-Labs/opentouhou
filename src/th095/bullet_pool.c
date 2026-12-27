@@ -698,6 +698,11 @@ done:
     }
 }
 
+int32_t BulletPool_GetTypeScript(const int32_t type)
+{
+    return m_TypeScripts[type];
+}
+
 void BulletPool_FadeAll(void)
 {
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
