@@ -511,6 +511,18 @@ int32_t LaserPool_Spawn(const LASER_SPAWN *const spawn)
     return laser->id;
 }
 
+void LaserPool_SetSprite(
+    const int32_t id, const int32_t slot, const int32_t script)
+{
+    for (LASER *laser = m_Pool.first; laser != nullptr; laser = laser->next) {
+        if (laser->id == id) {
+            Anm_StartScript(&laser->sprite, slot, script);
+            laser->flare.shown = false;
+            return;
+        }
+    }
+}
+
 void LaserPool_CancelAll(void)
 {
     for (LASER *laser = m_Pool.first; laser != nullptr; laser = laser->next) {
