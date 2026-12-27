@@ -14,6 +14,7 @@ SITE_URL = "https://opentouhou.org"
 # less a margin for the titles.
 DESCRIPTION_LIMIT = 4096
 MESSAGE_LIMIT = 5800
+EMBED_LIMIT = 10
 MORE = "…and more on the site."
 
 
@@ -91,3 +92,13 @@ def message(releases: list[tuple[str, str, str]], icons: bool = True) -> dict:
         left -= len(item["title"]) + len(item["description"])
         embeds[i] = item
     return {"embeds": [embeds[i] for i in range(len(releases))]}
+
+
+def messages(releases: list[tuple[str, str, str]], icons: bool = True) -> list[dict]:
+    """Return the messages for releases, as message() does, split evenly
+    so that none has more than EMBED_LIMIT embeds."""
+    count = -(-len(releases) // EMBED_LIMIT)
+    size = -(-len(releases) // count)
+    return [
+        message(releases[i : i + size], icons) for i in range(0, len(releases), size)
+    ]

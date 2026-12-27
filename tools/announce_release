@@ -6,10 +6,12 @@ src/<program>/version.txt, or at VERSION when given as PROGRAM=VERSION,
 with the changes of that version's changelog section. --unreleased takes
 the Unreleased section instead, to preview a release before it is cut.
 --no-icons leaves the programs' icons out, for maintenance releases.
+More than ten programs are posted in several messages, since Discord
+shows at most ten embeds in one.
 
 SAKUYA_URL is the URL of the bot's message endpoint and SAKUYA_KEY its
-key. Without the key, nothing is posted. --dry-run prints the request
-instead of posting it.
+key. Without the key, nothing is posted. --dry-run prints the
+requests instead of posting them.
 """
 
 import argparse
@@ -18,7 +20,7 @@ import os
 import sys
 import urllib.request
 
-from shared.announcement import message
+from shared.announcement import messages
 from shared.changelog import REPO_DIR, changelog_path, section
 
 
@@ -44,33 +46,30 @@ def main() -> None:
     parser.add_argument("--no-icons", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
-    request = {
-        "channel": args.channel,
-        "payload": message(
-            [release(spec, args.unreleased) for spec in args.programs],
-            icons=not args.no_icons,
-        ),
-    }
+    releases = [release(spec, args.unreleased) for spec in args.programs]
+    payloads = messages(releases, icons=not args.no_icons)
+    requests = [{"channel": args.channel, "payload": payload} for payload in payloads]
     if args.dry_run:
-        print(json.dumps(request, ensure_ascii=False, indent=2))
+        print(json.dumps(requests, ensure_ascii=False, indent=2))
         return
     key = os.environ.get("SAKUYA_KEY", "")
     url = os.environ.get("SAKUYA_URL", "")
     if not key or not url:
         print("SAKUYA_URL or SAKUYA_KEY is not set; the release is not announced.")
         return
-    post = urllib.request.Request(
-        url,
-        data=json.dumps(request).encode(),
-        # Cloudflare in front of the bot refuses urllib's default agent.
-        headers={
-            "Authorization": f"Bearer {key}",
-            "Content-Type": "application/json",
-            "User-Agent": "opentouhou-release",
-        },
-    )
-    with urllib.request.urlopen(post, timeout=30) as response:
-        print(f"Announced in #{args.channel}: HTTP {response.status}")
+    for request in requests:
+        post = urllib.request.Request(
+            url,
+            data=json.dumps(request).encode(),
+            # Cloudflare in front of the bot refuses urllib's default agent.
+            headers={
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "application/json",
+                "User-Agent": "opentouhou-release",
+            },
+        )
+        with urllib.request.urlopen(post, timeout=30) as response:
+            print(f"Announced in #{args.channel}: HTTP {response.status}")
 
 
 if __name__ == "__main__":
