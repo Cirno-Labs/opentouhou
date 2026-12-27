@@ -72,6 +72,19 @@ def read_url(url: str, what: str) -> bytes:
         ) from None
 
 
+def unique_url(url: str, digest: str) -> str:
+    """Return url with the file's digest added as a query, for HTTP.
+
+    A CDN can keep serving an earlier upload under the same address;
+    the query makes the address unique to the file the index names.
+    """
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in ("http", "https"):
+        return url
+    query = "&".join(item for item in (parts.query, f"sha256={digest}") if item)
+    return urllib.parse.urlunsplit(parts._replace(query=query))
+
+
 class IndexUnavailable(RuntimeError):
     """Reports that the release index cannot be reached at all, as
     opposed to an index that is reached and is wrong."""
@@ -148,7 +161,7 @@ def fetch_othpatch(
     path = repo_dir / "build/othpatch" / name
     if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == digest:
         return path
-    data = read_url(file["url"], name)
+    data = read_url(unique_url(file["url"], digest), name)
     computed = hashlib.sha256(data).hexdigest()
     if computed != digest:
         raise RuntimeError(
