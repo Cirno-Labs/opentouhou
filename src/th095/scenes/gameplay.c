@@ -2,6 +2,7 @@
 
 #include "th095/anm.h"
 #include "th095/bullet_pool.h"
+#include "th095/buttons.h"
 #include "th095/enemy/pool.h"
 #include "th095/game_time.h"
 #include "th095/gui.h"
@@ -10,6 +11,7 @@
 #include "th095/photo/print.h"
 #include "th095/player.h"
 #include "th095/render.h"
+#include "th095/result_menu.h"
 #include "th095/session.h"
 #include "th095/spell_card.h"
 #include "th095/stage.h"
@@ -32,6 +34,7 @@ static GAMEPLAY m_Gameplay;
 
 static CHAIN_ELEM m_LoadElem;
 static int32_t m_LoadCalcs;
+static bool m_Loaded; // the load's elements run
 
 const GAMEPLAY *const g_Gameplay = &m_Gameplay;
 
@@ -40,6 +43,11 @@ static RESULT M_Begin(const SCENE from)
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
     FrameTimer_Reset(&m_Gameplay.timer);
     Session_StartScene();
+    if (from == SCENE_GAMEPLAY) {
+        // A retry's load ends in the calc that it begins.
+        MUST(Gameplay_Load());
+        m_LoadCalcs = 0;
+    }
     return OK;
 }
 
@@ -68,10 +76,24 @@ static void M_FinishPhotos(void)
     }
 }
 
+// Opens the pause menu on the menu button, or the failed menu once Aya's
+// hit has failed the scene.
+static void M_BeginCalc(void)
+{
+    if (!m_Loaded || Scene_IsOpen(SCENE_PAUSE)) {
+        return;
+    }
+    if (Buttons_IsPressed(BUTTONS_MASK_menu)) {
+        Scene_Notify(SCENE_EVENT_PAUSE);
+    } else if (g_Player->failed) {
+        Scene_Notify(SCENE_EVENT_SCENE_FAILED);
+    }
+}
+
 static CHAIN_STATUS M_Update(void)
 {
-    if (g_Player->failed || m_Gameplay.photos_done) {
-        // Holds the play area on its last frame; no result screen opens.
+    if (Scene_IsOpen(SCENE_PAUSE) || g_Player->failed
+        || m_Gameplay.photos_done) {
         return CHAIN_STOP;
     }
     M_FinishPhotos();
@@ -85,6 +107,8 @@ static CHAIN_STATUS M_Update(void)
 static void M_End(const SCENE next)
 {
     Chain_Remove(&m_LoadElem);
+    m_Loaded = false;
+    ResultMenu_Remove();
     ItemPool_Remove();
     LaserPool_Remove();
     BulletPool_Remove();
@@ -95,7 +119,10 @@ static void M_End(const SCENE next)
     PhotoPrint_Remove();
     Gui_Remove();
     Stage_Remove();
-    Render_SetClearColor(COLOR_ARGB(0xff, 0x00, 0x00, 0x00));
+    // A restarted run keeps the stage's clear colour.
+    if (!g_Session->restarted) {
+        Render_SetClearColor(COLOR_ARGB(0xff, 0x00, 0x00, 0x00));
+    }
 }
 
 static CHAIN_STATUS M_RunLoad(void *const arg)
@@ -114,6 +141,8 @@ static CHAIN_STATUS M_RunLoad(void *const arg)
     Result_Log(BulletPool_Register(), LOG_LEVEL_ERROR);
     Result_Log(LaserPool_Register(), LOG_LEVEL_ERROR);
     Result_Log(ItemPool_Register(), LOG_LEVEL_ERROR);
+    Session_SetRestarted(false);
+    m_Loaded = true;
     return CHAIN_REMOVE;
 }
 
@@ -127,6 +156,7 @@ RESULT Gameplay_Load(void)
     const char letter = (char)('a' + g_Session->ecl);
     snprintf(path, sizeof(path), "ecl%d_%c.ecl", g_Session->enemy, letter);
     MUST(EnemyPool_Load(g_Session->enemy, path));
+    MUST(ResultMenu_Load());
     // The load makes one texture of the files that it reads each calc,
     // the stage's and then the enemies', and ends in the calc after.
     const int32_t stage = Anm_GetFile(STAGE_ANM_SLOT)->texture_count;
@@ -139,6 +169,7 @@ RESULT Gameplay_Load(void)
 const SCENE_STRATEGY g_SceneGameplay = {
     .begin = M_Begin,
     .update = M_Update,
+    .begin_calc = M_BeginCalc,
     .end = M_End,
     .calc_priority = M_CALC_PRIORITY,
 };
