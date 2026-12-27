@@ -34,7 +34,6 @@
 #define M_MEDIUM_WIDTH 32.0f
 // The script of bullet.anm that bursts where a photo clears a bullet.
 #define M_SCRIPT_CLEARED 0x126
-#define M_CAPTURE_SOUND SOUND_EFFECT_SHOT_0_ALT
 #define M_TURNS                                                                \
     (BULLET_FLAG_TURN | BULLET_FLAG_TURN_AT_PLAYER | BULLET_FLAG_TURN_TO)
 #define M_BOUNCES (BULLET_FLAG_BOUNCE | BULLET_FLAG_BOUNCE_NO_BOTTOM)
@@ -56,7 +55,7 @@ static const float m_TypeHitboxes[BULLET_TYPE_COUNT] = {
     10.0f, 8.0f, 8.0f, 8.0f, 8.0f, 28.0f, 6.0f, 10.0f, 8.0f, 8.0f, 8.0f, 6.0f,
 };
 
-static const uint8_t m_TypeDrawLists[BULLET_TYPE_COUNT] = {
+static const uint8_t m_TypeLayers[BULLET_TYPE_COUNT] = {
     5, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 3, 1, 2, 1, 2, 2, 0, 2, 2, 2, 1, 2, 3,
 };
 
@@ -112,11 +111,11 @@ static bool M_IsOutside(const VEC3 pos, const float width, const float height)
         || pos.y + height <= 0.0f || pos.y - height >= M_HEIGHT;
 }
 
-static bool M_TouchesCapture(const BULLET *const bullet)
+static bool M_TouchesClearRect(const BULLET *const bullet)
 {
-    const VEC3 half = Vec3_Scale(m_Pool.capture_size, 0.5f);
-    const VEC3 min = Vec3_Sub(m_Pool.capture_pos, half);
-    const VEC3 max = Vec3_Add(m_Pool.capture_pos, half);
+    const VEC3 half = Vec3_Scale(m_Pool.clear_size, 0.5f);
+    const VEC3 min = Vec3_Sub(m_Pool.clear_center, half);
+    const VEC3 max = Vec3_Add(m_Pool.clear_center, half);
     const VEC3 box = Vec3_Scale(bullet->hitbox_size, 0.5f);
     const VEC3 bullet_min = Vec3_Sub(bullet->pos, box);
     const VEC3 bullet_max = Vec3_Add(bullet->pos, box);
@@ -369,7 +368,7 @@ static bool M_Spawn(
     bullet->unphotographed = false;
     Anm_StartScript(
         &bullet->vm, M_ANM_SLOT, m_TypeScripts[shooter->type] + shooter->color);
-    bullet->draw_list = m_TypeDrawLists[shooter->type];
+    bullet->layer = m_TypeLayers[shooter->type];
     bullet->sound = shooter->bullet_sound;
     bullet->keep_outside_frames = 0;
     const float hitbox = m_TypeHitboxes[shooter->type];
@@ -614,8 +613,8 @@ static bool M_UpdateBullet(BULLET *const bullet)
 
 static CHAIN_STATUS M_Calc(void *const arg)
 {
-    BULLET *tails[BULLET_DRAW_LIST_COUNT] = { 0 };
-    memset(m_Pool.draw_lists, 0, sizeof(m_Pool.draw_lists));
+    BULLET *tails[BULLET_LAYER_COUNT] = { 0 };
+    memset(m_Pool.layers, 0, sizeof(m_Pool.layers));
     m_Pool.count = 0;
     // While a photo holds the play area, the bullets stay where they are
     // but are counted and drawn.
@@ -628,13 +627,13 @@ static CHAIN_STATUS M_Calc(void *const arg)
         if (!held && !M_UpdateBullet(bullet)) {
             continue;
         }
-        const int32_t list = bullet->draw_list;
-        if (tails[list] != nullptr) {
-            tails[list]->next_drawn = bullet;
+        const int32_t layer = bullet->layer;
+        if (tails[layer] != nullptr) {
+            tails[layer]->next_drawn = bullet;
         } else {
-            m_Pool.draw_lists[list] = bullet;
+            m_Pool.layers[layer] = bullet;
         }
-        tails[list] = bullet;
+        tails[layer] = bullet;
         bullet->next_drawn = nullptr;
         m_Pool.count++;
         FrameTimer_Tick(&bullet->timer, GameTime_GetSpeed());
@@ -644,8 +643,8 @@ static CHAIN_STATUS M_Calc(void *const arg)
 
 static CHAIN_STATUS M_Draw(void *const arg)
 {
-    for (int32_t list = 0; list < BULLET_DRAW_LIST_COUNT; list++) {
-        for (BULLET *bullet = m_Pool.draw_lists[list]; bullet != nullptr;
+    for (int32_t layer = 0; layer < BULLET_LAYER_COUNT; layer++) {
+        for (BULLET *bullet = m_Pool.layers[layer]; bullet != nullptr;
              bullet = bullet->next_drawn) {
             ANM_VM *const vm = &bullet->vm;
             vm->pos_offset = Player_ToScreen(bullet->pos);
@@ -705,19 +704,18 @@ void BulletPool_FadeAll(void)
     }
 }
 
-void BulletPool_Capture(const VEC3 pos, const VEC3 size)
+void BulletPool_SetClearRect(const VEC3 center, const VEC3 size)
 {
-    m_Pool.capture_pos = pos;
-    m_Pool.capture_size = size;
-    Sound_PlayEffect(M_CAPTURE_SOUND);
+    m_Pool.clear_center = center;
+    m_Pool.clear_size = size;
 }
 
-void BulletPool_ClearCaptured(void)
+void BulletPool_ClearRect(void)
 {
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet = &m_Pool.bullets[i];
         if (bullet->state == BULLET_FREE || bullet->state == BULLET_FADING
-            || bullet->unphotographed || !M_TouchesCapture(bullet)) {
+            || bullet->unphotographed || !M_TouchesClearRect(bullet)) {
             continue;
         }
         M_Free(bullet);

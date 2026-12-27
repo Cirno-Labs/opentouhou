@@ -15,7 +15,7 @@
 #define BULLET_COUNT 0x640
 #define BULLET_TYPE_COUNT 24
 #define BULLET_COMMAND_COUNT 18
-#define BULLET_DRAW_LIST_COUNT 6
+#define BULLET_LAYER_COUNT 6 // the draw passes, drawn from 0
 
 // Selects how BulletPool_FirePattern aims the bullets of a pattern.
 typedef enum {
@@ -32,7 +32,7 @@ typedef enum {
 
 // Selects the extra behaviors of a bullet, one bit each. A command only
 // flag acts at once and starts nothing.
-typedef enum {
+typedef enum : uint32_t {
     // Starts 5 faster and slows to its speed over 16 frames.
     BULLET_FLAG_START_FAST = 0x1,
     // Plays spawn interrupt 7, 8 or 9 first, from 4 frames back, at half
@@ -120,10 +120,10 @@ typedef struct BULLET {
     BULLET_STATE state;
     bool harmless; // never hits Aya
     bool unphotographed; // no photo clears it
-    struct BULLET *next_drawn; // only drawing reads it
+    struct BULLET *next_drawn; // in its layer; only drawing reads it
     int32_t sound; // played as a behavior starts or turns; -1 for none
     int32_t next_command;
-    int32_t draw_list;
+    int32_t layer; // the draw pass, by type
     int16_t type;
     int16_t color;
     BULLET_COMMAND commands[BULLET_COMMAND_COUNT];
@@ -192,11 +192,11 @@ typedef struct {
 typedef struct {
     BULLET bullets[BULLET_COUNT];
     int32_t count; // the bullets in play at the last update
-    BULLET *draw_lists[BULLET_DRAW_LIST_COUNT]; // only drawing reads them
+    BULLET *layers[BULLET_LAYER_COUNT]; // the first bullet of each pass
     int32_t next_bullet; // where a pattern looks for a free bullet first
-    // The frame of the last photo, which BulletPool_ClearCaptured clears.
-    VEC3 capture_pos;
-    VEC3 capture_size;
+    // The rectangle that BulletPool_ClearRect clears.
+    VEC3 clear_center;
+    VEC3 clear_size;
 } BULLET_POOL;
 
 extern const BULLET_POOL *const g_BulletPool;
@@ -219,10 +219,9 @@ void BulletPool_FirePattern(const BULLET_SHOOTER *shooter);
 // Makes every bullet that is flying or spawning fade out.
 void BulletPool_FadeAll(void);
 
-// Keeps the frame of a photo, centered on pos, for BulletPool_ClearCaptured,
-// and plays the capture sound.
-void BulletPool_Capture(VEC3 pos, VEC3 size);
+// Sets the rectangle of BulletPool_ClearRect, the frame of a photo.
+void BulletPool_SetClearRect(VEC3 center, VEC3 size);
 
-// Frees every bullet that touches the frame of the last photo and is
-// neither free, fading nor unphotographed, each with a burst in its color.
-void BulletPool_ClearCaptured(void);
+// Frees every bullet that touches the rectangle and is neither free,
+// fading nor unphotographed, each with a burst in its color.
+void BulletPool_ClearRect(void);
