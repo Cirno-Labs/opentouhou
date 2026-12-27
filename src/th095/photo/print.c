@@ -478,6 +478,19 @@ static void M_KeepPhoto(void)
     memcpy(entry->comment, name, length);
 }
 
+// Saves the photo as the scene's best shot when it scores above the best
+// shot of the scene's record and that one is not locked.
+static void M_ReplaceBestShot(void)
+{
+    const SCORE_RECORD *const record =
+        Progress_GetRecord(g_Session->level, g_Session->scene);
+    const int32_t score = m_Private.slots[m_Private.slot].photo.score;
+    if ((record->flags & SCORE_RECORD_BEST_SHOT_LOCKED) == 0
+        && score > record->best_shot.score) {
+        PhotoPrint_SaveBestShot(m_Private.slot);
+    }
+}
+
 // Runs the shutter's frame.
 static void M_StepShutter(void)
 {
@@ -498,6 +511,7 @@ static void M_StepShutter(void)
         }
         Progress_CountAttempt(g_Session->level, g_Session->scene);
         M_KeepPhoto();
+        M_ReplaceBestShot();
         LaserPool_ClearRect();
         BulletPool_ClearRect();
     } else if (m_Private.frame == M_STAR_FRAME && filed) {
