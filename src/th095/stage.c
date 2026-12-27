@@ -18,7 +18,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#define M_SLOT 4
 #define M_CALC_PRIORITY 10
 #define M_DRAW_PRIORITY 4
 #define M_NAME_OFFSET 0x10
@@ -263,7 +262,7 @@ static void M_Release(void)
     Mem_Free(m_Stage.data.script);
     Mem_Free(m_Stage.data.sprites);
     if (m_AnmLoaded) {
-        Anm_Free(M_SLOT);
+        Anm_Free(STAGE_ANM_SLOT);
     }
     m_AnmLoaded = false;
     memset(&m_Stage, 0, sizeof(m_Stage));
@@ -280,7 +279,7 @@ static RESULT M_Load(const int32_t world)
     const RESULT result = M_Parse(&reader, anm_path);
     Reader_Close(&reader);
     MUST(result, "%s", path);
-    MUST(Anm_Load(M_SLOT, anm_path), "%s", path);
+    MUST(Anm_Load(STAGE_ANM_SLOT, anm_path), "%s", path);
     m_AnmLoaded = true;
     m_Stage.data.sprites =
         Mem_AllocArrZ((size_t)m_Stage.data.sprite_count, sizeof(ANM_VM));
@@ -317,7 +316,8 @@ static void M_StartQuads(void)
         object->animating = true;
         for (int32_t j = 0; j < object->quad_count; j++) {
             STAGE_QUAD *const quad = &object->quads[j];
-            Anm_StartScript(&m_Stage.data.sprites[count], M_SLOT, quad->script);
+            Anm_StartScript(
+                &m_Stage.data.sprites[count], STAGE_ANM_SLOT, quad->script);
             quad->sprite = count++;
         }
     }
@@ -432,7 +432,7 @@ static void M_RunInstr(const STAGE_INSTR *const instr)
     case STAGE_OP_BACKDROP: {
         ANM_VM *const backdrop = &m_Stage.backdrops[instr->args[0].i];
         if (instr->args[1].i >= 0) {
-            Anm_StartScript(backdrop, M_SLOT, instr->args[1].i);
+            Anm_StartScript(backdrop, STAGE_ANM_SLOT, instr->args[1].i);
         } else {
             backdrop->visible = false;
         }
