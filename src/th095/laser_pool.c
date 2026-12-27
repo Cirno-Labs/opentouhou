@@ -333,7 +333,8 @@ static bool M_TickBeam(LASER *const laser, const float speed)
 {
     const LASER_SPAWN *const spawn = &laser->spawn;
     M_Grow(laser, speed);
-    laser->angle = Angle_AddNormalize(laser->angle, speed * spawn->turn_speed);
+    laser->angle =
+        Angle_AddNormalizeWide(laser->angle, speed * spawn->turn_speed);
     if (spawn->follow != nullptr) {
         spawn->follow(&laser->pos);
     }
@@ -436,7 +437,7 @@ static CHAIN_STATUS M_Draw(void *const arg)
             continue;
         }
         laser->sprite.rotation.z =
-            Angle_AddNormalize(laser->angle, MATH_HALF_PI);
+            Angle_AddNormalizeWide(laser->angle, MATH_HALF_PI);
         laser->sprite.rotation_changed = true;
         M_DrawSprite(&laser->sprite, laser->pos);
         if (laser->traveled == 0.0f) {
