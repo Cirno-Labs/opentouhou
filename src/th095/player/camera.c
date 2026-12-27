@@ -36,10 +36,12 @@
 #define M_SCRIPT_GLYPH 0x24
 #define M_SPRITE_DIGIT_0 0x0f
 #define M_SPRITE_PERCENT 0x19
-// photo.anm's interrupts. 3 means below full charge to the frame, its
-// shadow and the glyphs, and target lost to the corners and the middle.
+// photo.anm's interrupts. 2 means full charge to the frame, its shadow
+// and the glyphs, and target acquired to the corners and the middle; 3
+// below full charge and target lost.
 #define M_INTERRUPT_DISMISS 1
 #define M_INTERRUPT_FULL_CHARGE 2
+#define M_INTERRUPT_TARGET_ACQUIRED 2
 #define M_INTERRUPT_BELOW_FULL_CHARGE 3
 #define M_INTERRUPT_TARGET_LOST 3
 #define M_INTERRUPT_SHUTTER 5
@@ -47,7 +49,10 @@
 #define M_SCRIPT_FOCUS_PARTICLE 0x124
 
 #define M_START_CHARGE 0.5f
-#define M_WHITE 0xffffffu // the frame's color, without its alpha
+// The frame's colors, without their alpha: red while a photo target is
+// in it.
+#define M_WHITE 0xffffffu
+#define M_RED 0xff2020u
 // The glyphs sit left of the viewfinder's middle and above it.
 #define M_GLYPH_ADVANCE 9.0f
 #define M_GLYPH_Y -12.0f
@@ -531,7 +536,10 @@ static void M_ShowFullCharge(void)
     }
     m_Private.finder_size =
         (VEC3) { M_FULL_FINDER_WIDTH, M_FULL_FINDER_HEIGHT, 0.0f };
-    M_SetColor(m_Private.vms[M_VM_FRAME], M_WHITE);
+    const VEC3 pos = m_Camera.finder_pos;
+    const bool target =
+        PhotoScore_CountTargets(pos, m_Private.finder_size) != 0;
+    M_SetColor(m_Private.vms[M_VM_FRAME], target ? M_RED : M_WHITE);
 }
 
 static void M_ShowBelowFullCharge(void)
@@ -552,7 +560,7 @@ static void M_ShowBelowFullCharge(void)
     M_SetColor(m_Private.vms[M_VM_FRAME], M_WHITE);
 }
 
-// Turns Aya toward the viewfinder, shows that no target is in it and
+// Turns Aya toward the viewfinder, shows whether a target is in it and
 // slows the game by the charge left.
 static void M_Charging(void)
 {
@@ -570,13 +578,28 @@ static void M_Charging(void)
     }
     Player_ShowCameraAim((int32_t)(angle / sector_angle));
 
-    m_Private.target_sound_played = false;
-    if (m_Private.target_shown) {
-        M_SetColor(m_Private.vms[M_VM_FRAME], M_WHITE);
-        for (int32_t vm = M_VM_BOTTOM_LEFT; vm <= M_VM_CENTER; vm++) {
-            Anm_Interrupt(m_Private.vms[vm], M_INTERRUPT_TARGET_LOST);
+    const VEC3 pos = m_Camera.finder_pos;
+    if (PhotoScore_CountTargets(pos, m_Private.finder_size) != 0) {
+        if (!m_Private.target_sound_played) {
+            Sound_PlayEffect(SOUND_EFFECT_FOCUS_IN);
+            m_Private.target_sound_played = true;
         }
-        m_Private.target_shown = false;
+        if (!m_Private.target_shown) {
+            M_SetColor(m_Private.vms[M_VM_FRAME], M_RED);
+            for (int32_t vm = M_VM_BOTTOM_LEFT; vm <= M_VM_CENTER; vm++) {
+                Anm_Interrupt(m_Private.vms[vm], M_INTERRUPT_TARGET_ACQUIRED);
+            }
+            m_Private.target_shown = true;
+        }
+    } else {
+        m_Private.target_sound_played = false;
+        if (m_Private.target_shown) {
+            M_SetColor(m_Private.vms[M_VM_FRAME], M_WHITE);
+            for (int32_t vm = M_VM_BOTTOM_LEFT; vm <= M_VM_CENTER; vm++) {
+                Anm_Interrupt(m_Private.vms[vm], M_INTERRUPT_TARGET_LOST);
+            }
+            m_Private.target_shown = false;
+        }
     }
 
     Stage_SetPhotoArea(
