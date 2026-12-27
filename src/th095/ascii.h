@@ -42,6 +42,7 @@ typedef struct {
     bool in_play_area;
     float frame_rate; // shown by the counter
     bool shows_frame_rate; // set by the first Ascii_SetFrameRate
+    bool hides_late_strings; // set by Ascii_HideLateStrings
     ANM_VM glyph;
 } ASCII_TEXT;
 
@@ -62,6 +63,10 @@ void Ascii_SetInPlayArea(bool in_play_area);
 // the counter shows nothing before the first.
 void Ascii_SetFrameRate(float rate);
 
+// Hides the late queue from the next draw on, or shows it again: the
+// photo print hides it on the frame that the photo is captured.
+void Ascii_HideLateStrings(bool hidden);
+
 // Queues text at pos on the main queue, cut to ASCII_STRING_SIZE - 1
 // characters; drops it when the queue is full.
 void Ascii_AddString(VEC3 pos, const char *text);
@@ -71,3 +76,5 @@ void Ascii_AddFormat(VEC3 pos, const char *format, ...);
 // Like Ascii_AddString, on the queue drawn at 21. Its glyphs round to
 // pixels only while unscaled.
 void Ascii_AddLateString(VEC3 pos, const char *text);
+PRINTF_FORMAT(2, 3)
+void Ascii_AddLateFormat(VEC3 pos, const char *format, ...);

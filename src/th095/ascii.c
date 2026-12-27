@@ -97,6 +97,9 @@ static CHAIN_STATUS M_Draw(void *const arg)
 
 static CHAIN_STATUS M_LateDraw(void *const arg)
 {
+    if (m_Text.hides_late_strings) {
+        return CHAIN_CONTINUE;
+    }
     M_DrawStrings(m_Text.late_strings, m_Text.late_string_count, true);
     return CHAIN_CONTINUE;
 }
@@ -182,6 +185,11 @@ static void M_Queue(
     string->in_play_area = m_Text.in_play_area;
 }
 
+void Ascii_HideLateStrings(const bool hidden)
+{
+    m_Text.hides_late_strings = hidden;
+}
+
 void Ascii_AddString(const VEC3 pos, const char *const text)
 {
     M_Queue(
@@ -203,4 +211,14 @@ void Ascii_AddLateString(const VEC3 pos, const char *const text)
     M_Queue(
         m_Text.late_strings, &m_Text.late_string_count, ASCII_LATE_STRING_COUNT,
         pos, text);
+}
+
+void Ascii_AddLateFormat(const VEC3 pos, const char *const format, ...)
+{
+    char buffer[512];
+    va_list args;
+    va_start(args, format);
+    vsnprintf(buffer, sizeof(buffer), format, args);
+    va_end(args);
+    Ascii_AddLateString(pos, buffer);
 }
