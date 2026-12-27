@@ -9,6 +9,7 @@
 #include "th095/player.h"
 #include "th095/scene.h"
 #include "th095/scenes/gameplay.h"
+#include "th095/session.h"
 #include "th095/settings.h"
 #include "th095/stage.h"
 
@@ -34,6 +35,7 @@ void Th095Native_Sample(void *const context, uint32_t *const row)
     row[TH095_COLUMN_stage_frame] =
         in_scene ? (uint32_t)g_Gameplay->timer.current : 0;
     if (in_scene) {
+        row[TH095_COLUMN_scene_timer] = (uint32_t)g_Session->time_left.current;
         row[TH095_COLUMN_aya_x] = State_F32(g_Player->pos.x);
         row[TH095_COLUMN_aya_y] = State_F32(g_Player->pos.y);
         row[TH095_COLUMN_aya_state] = (uint32_t)g_Player->state;
