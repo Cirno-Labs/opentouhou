@@ -23,6 +23,9 @@ typedef enum {
 RESULT Anm_LoadTexture(
     int32_t slot, const char *path, ANM_TEXTURE_FORMAT format,
     uint32_t color_key);
+
+// Creates a texture of transparent black pixels, or opaque black ones in
+// format ANM_TEXTURE_RGBA8.
 RESULT Anm_CreateTexture(
     int32_t slot, int32_t width, int32_t height, ANM_TEXTURE_FORMAT format);
 void Anm_FreeTexture(int32_t slot);

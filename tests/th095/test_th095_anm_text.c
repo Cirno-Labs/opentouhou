@@ -68,7 +68,7 @@ static void M_Setup(void)
     TestFonts_UseBuiltin();
     GfxRecorder_Start();
     CHECK(IS_OK(Anm_InitText(nullptr)));
-    CHECK(IS_OK(Anm_CreateTexture(M_TEXTURE, 256, 64, ANM_TEXTURE_RGBA8)));
+    CHECK(IS_OK(Anm_CreateTexture(M_TEXTURE, 256, 64, ANM_TEXTURE_A4R4G4B4)));
 }
 
 static void M_Teardown(void)
