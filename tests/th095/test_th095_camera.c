@@ -19,6 +19,7 @@
 #include "core/gfx.h"
 #include "stg/chain.h"
 
+#include <float.h>
 #include <math.h>
 
 static const TH095_DATA_FILE m_Version = { "th095_0102a.ver", "0102a" };
@@ -28,6 +29,8 @@ static const BUTTONS_SAMPLE m_Still = {};
 static const BUTTONS_SAMPLE m_Photo = { .photo = true };
 static const BUTTONS_SAMPLE m_PhotoRight = { .photo = true, .right = true };
 static const BUTTONS_SAMPLE m_PhotoAim = { .photo = true, .aim = true };
+static const BUTTONS_SAMPLE m_Right = { .right = true };
+static const BUTTONS_SAMPLE m_Left = { .left = true };
 
 // Writes the archive and Aya's files into the case's directory.
 static void M_Prepare(const char *const case_name)
@@ -209,6 +212,46 @@ TEST(the_viewfinder_eases_to_64_above_aya)
     CHECK(g_PlayerCamera->finder_pos.y == (336.0f - 400.0f) * 0.4f + 400.0f);
     M_Run(100, &m_Still);
     CHECK(fabsf(g_PlayerCamera->finder_pos.y - 336.0f) < 0.001f);
+    M_Teardown();
+}
+
+// Returns one easing step toward 0: from a normal x, the product rounded
+// to 24 bits at any exponent and the sum once to a float; from a
+// subnormal x, in floats.
+static float M_EaseToZero(const float x)
+{
+    if (fabsf(x) < FLT_MIN) {
+        volatile float product = -x * 0.4f;
+        return product + x;
+    }
+    int exponent;
+    const double product = (double)-x * 0.4f;
+    const double mantissa = frexp(product, &exponent);
+    const double rounded = ldexp(nearbyint(ldexp(mantissa, 24)), exponent - 24);
+    return (float)(rounded + x);
+}
+
+TEST(the_viewfinder_eases_past_flt_min_with_the_x87_bits)
+{
+    M_Setup("tracking_tiny");
+    M_Run(61, &m_Still);
+    // Each walk out and back starts another descent toward 0; some of
+    // their steps near FLT_MIN differ from plain float arithmetic.
+    int32_t float_differs = 0;
+    for (int32_t walk = 1; walk <= 30; walk++) {
+        M_Run(walk, &m_Right);
+        M_Run(walk % 5, &m_Still);
+        M_Run(walk, &m_Left);
+        CHECK(g_Player->pos.x == 0.0f);
+        for (int32_t i = 0; i < 400; i++) {
+            const float before = g_PlayerCamera->finder_pos.x;
+            volatile float product = -before * 0.4f;
+            float_differs += product + before != M_EaseToZero(before);
+            M_Run(1, &m_Still);
+            CHECK(g_PlayerCamera->finder_pos.x == M_EaseToZero(before));
+        }
+    }
+    CHECK(float_differs > 0);
     M_Teardown();
 }
 
