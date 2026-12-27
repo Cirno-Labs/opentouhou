@@ -630,9 +630,9 @@ static CHAIN_STATUS M_Calc(void *const arg)
     BULLET *tails[BULLET_LAYER_COUNT] = { 0 };
     memset(m_Pool.layers, 0, sizeof(m_Pool.layers));
     m_Pool.count = 0;
-    // While a photo holds the play area, the bullets stay where they are
-    // but are counted and drawn.
-    const bool held = Anm_IsPhotoHeld();
+    // While a photo holds the play area or a photo transition stands play
+    // still, the bullets stay where they are but are counted and drawn.
+    const bool held = Anm_IsPhotoHeld() || Anm_IsPhotoTransition();
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         BULLET *const bullet = &m_Pool.bullets[i];
         if (bullet->state == BULLET_FREE) {
