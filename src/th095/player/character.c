@@ -279,6 +279,12 @@ static CHAIN_STATUS M_Update(void *const arg)
     if (Anm_IsPhotoHeld()) {
         return CHAIN_CONTINUE;
     }
+    if (Anm_IsPhotoTransition()) {
+        if ((g_PlayButtons->pressed & BUTTONS_MASK_photo) != 0) {
+            PlayerCamera_RequestCapture();
+        }
+        return CHAIN_CONTINUE;
+    }
     switch (m_Player.state) {
     case PLAYER_ENTERING:
         if (!M_Enter()) {
