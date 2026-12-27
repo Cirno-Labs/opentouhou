@@ -5,10 +5,12 @@
 #include "th095/data.h"
 #include "th095/game.h"
 #include "th095/settings.h"
+#include "th095/sound.h"
 #include "th095/strings.h"
 #include "th095/version.h"
 
 #include "core/base/hook.h"
+#include "core/base/log.h"
 #include "core/base/memory.h"
 #include "core/host.h"
 #include "core/host/sdl.h"
@@ -26,6 +28,7 @@ static RESULT M_Init(void)
     Translation_WarnUnused(m_Translation);
     MUST(Data_Mount());
     MUST(Anm_InitText(nullptr));
+    Result_Log(Sound_Init(), LOG_LEVEL_WARNING);
     m_GameInitialized = true;
     MUST(Game_Init());
     START_STATE start = {
@@ -40,7 +43,9 @@ static RESULT M_Init(void)
 
 static bool M_Tick(const void *const input)
 {
-    return Game_Tick(input);
+    const bool running = Game_Tick(input);
+    Sound_Update();
+    return running;
 }
 
 static void M_Shutdown(void)
@@ -49,6 +54,7 @@ static void M_Shutdown(void)
         Game_Shutdown();
         m_GameInitialized = false;
     }
+    Sound_Shutdown();
     Anm_ShutdownText();
     Strings_Free();
     Translation_Free(m_Translation);

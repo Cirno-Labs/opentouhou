@@ -16,6 +16,7 @@ th095_lib = static_library(
   'scene.c',
   'scenes/title.c',
   'settings.c',
+  'sound.c',
   'strings.c',
   implicit_include_directories: false,
   dependencies: [core_dep],
@@ -27,6 +28,7 @@ th095_lib = static_library(
     stg_sse_lib,
     stg_text_font_lib,
     stg_tha1_lib,
+    stg_wave_lib,
     core_scene_lib,
   ],
 )
