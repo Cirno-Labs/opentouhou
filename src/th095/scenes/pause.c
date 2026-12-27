@@ -163,13 +163,11 @@ static void M_LoadLabels(void)
 static void M_OpenPause(void)
 {
     Sound_PlayEffect(SOUND_EFFECT_PAUSE);
-    ResultMenu_Open(
-        RESULT_MENU_VM_PAUSE_CAPTURE, RESULT_MENU_VM_PAUSE_TITLE,
-        M_PAUSE_RESUME, M_PAUSE_COUNT);
+    ResultMenu_Open(RESULT_MENU_PAUSE, M_PAUSE_RESUME, M_PAUSE_COUNT);
     m_Pause.state = M_PAUSE_MENU;
-    ResultMenu_StartVm(RESULT_MENU_VM_PAUSE_RESUME);
-    ResultMenu_StartVm(RESULT_MENU_VM_PAUSE_RESUME + M_PAUSE_QUIT);
-    ResultMenu_StartVm(RESULT_MENU_VM_PAUSE_RESUME + M_PAUSE_RETRY);
+    ResultMenu_StartChoice(M_PAUSE_RESUME);
+    ResultMenu_StartChoice(M_PAUSE_QUIT);
+    ResultMenu_StartChoice(M_PAUSE_RETRY);
 }
 
 // Starts the label VMs on the next label of the group, in turn.
@@ -202,31 +200,29 @@ static void M_StartLabels(void)
 
 static void M_OpenFailed(void)
 {
-    ResultMenu_Open(
-        RESULT_MENU_VM_FAILED_CAPTURE, RESULT_MENU_VM_FAILED_TITLE,
-        M_FAILED_RETRY, M_FAILED_COUNT);
+    ResultMenu_Open(RESULT_MENU_FAILED, M_FAILED_RETRY, M_FAILED_COUNT);
     m_Pause.state = M_FAILED_MENU;
-    ResultMenu_StartVm(RESULT_MENU_VM_FAILED_RETRY + M_FAILED_QUIT);
-    ResultMenu_StartVm(RESULT_MENU_VM_FAILED_RETRY + M_FAILED_SAVE_REPLAY);
-    ResultMenu_StartVm(RESULT_MENU_VM_FAILED_RETRY);
+    ResultMenu_StartChoice(M_FAILED_QUIT);
+    ResultMenu_StartChoice(M_FAILED_SAVE_REPLAY);
+    ResultMenu_StartChoice(M_FAILED_RETRY);
     M_StartLabels();
 }
 
 static void M_UpdatePause(void)
 {
-    if (ResultMenu_UpdateCursor(RESULT_MENU_VM_PAUSE_RESUME)) {
+    if (ResultMenu_UpdateCursor()) {
         return;
     }
     if (Buttons_IsPressed(BUTTONS_MASK_menu)) {
         Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         m_Pause.state = M_PAUSE_EXIT;
         ResultMenu_Choose(M_PAUSE_RESUME);
-        ResultMenu_FadeOutFrom(0);
+        ResultMenu_FadeOutAll();
     } else if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
         m_Pause.state = M_PAUSE_EXIT;
-        ResultMenu_Choose(g_ResultMenu->cursor.current);
-        if (g_ResultMenu->cursor.current == M_PAUSE_RESUME) {
-            ResultMenu_FadeOutFrom(0);
+        ResultMenu_Choose(ResultMenu_GetChoice());
+        if (ResultMenu_GetChoice() == M_PAUSE_RESUME) {
+            ResultMenu_FadeOutAll();
             Sound_PlayEffect(SOUND_EFFECT_CANCEL);
         } else {
             Sound_PlayEffect(SOUND_EFFECT_OK);
@@ -243,13 +239,13 @@ static void M_Restart(void)
 
 static void M_ExitPause(void)
 {
-    if (g_ResultMenu->timer.current < RESULT_MENU_EXIT_FRAMES) {
+    if (ResultMenu_GetFrames() < RESULT_MENU_EXIT_FRAMES) {
         return;
     }
     Progress_Save();
     ResultMenu_Close();
     m_Pause.state = M_CLOSED;
-    switch (g_ResultMenu->cursor.current) {
+    switch (ResultMenu_GetChoice()) {
     case M_PAUSE_RESUME:
         Scene_Notify(SCENE_EVENT_RESUME_SCENE);
         break;
@@ -266,16 +262,16 @@ static void M_ExitPause(void)
 
 static void M_UpdateFailed(void)
 {
-    if (ResultMenu_UpdateCursor(RESULT_MENU_VM_FAILED_RETRY)) {
+    if (ResultMenu_UpdateCursor()) {
         return;
     }
     if (!Buttons_IsPressed(BUTTONS_MASK_ok)) {
         return;
     }
     m_Pause.state = M_FAILED_EXIT;
-    ResultMenu_Choose(g_ResultMenu->cursor.current);
-    ResultMenu_FadeOutFrom(RESULT_MENU_VM_PAUSE_TITLE);
-    if (g_ResultMenu->cursor.current == M_FAILED_RETRY) {
+    ResultMenu_Choose(ResultMenu_GetChoice());
+    ResultMenu_FadeOut();
+    if (ResultMenu_GetChoice() == M_FAILED_RETRY) {
         Sound_PlayEffect(SOUND_EFFECT_CANCEL);
     } else {
         Sound_PlayEffect(SOUND_EFFECT_OK);
@@ -284,14 +280,14 @@ static void M_UpdateFailed(void)
 
 static void M_ExitFailed(void)
 {
-    if (g_ResultMenu->timer.current < RESULT_MENU_EXIT_FRAMES) {
+    if (ResultMenu_GetFrames() < RESULT_MENU_EXIT_FRAMES) {
         return;
     }
     Progress_Save();
     GameTime_Resume();
     m_Pause.state = M_CLOSED;
     // Save replay quits: no replay is written.
-    if (g_ResultMenu->cursor.current == M_FAILED_RETRY) {
+    if (ResultMenu_GetChoice() == M_FAILED_RETRY) {
         M_Restart();
     } else {
         Scene_Notify(SCENE_EVENT_QUIT_SCENE);
