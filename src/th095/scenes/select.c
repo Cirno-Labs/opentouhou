@@ -7,6 +7,7 @@
 #include "th095/menu.h"
 #include "th095/progress.h"
 #include "th095/saves.h"
+#include "th095/scenes/gameplay.h"
 #include "th095/session.h"
 #include "th095/sound.h"
 
@@ -1173,6 +1174,7 @@ static void M_UpdateLaunch(void)
     if (g_Menu->timer.current == 1) {
         Sound_FadeOutMusic(1.0f);
         Session_SetScene(m_Select.pick.level, m_Select.pick.scene);
+        Result_Log(Gameplay_Load(), LOG_LEVEL_ERROR);
         Hook_Call(SELECT_EVENT_START_STAGE, &m_Select.pick);
     } else if (g_Menu->timer.current == M_LAUNCH_CALCS) {
         Scene_Notify(SCENE_EVENT_START_SCENE);
