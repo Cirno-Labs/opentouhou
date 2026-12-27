@@ -17,6 +17,15 @@
 
 #include <string.h>
 
+// Runs the screen at calc priority 5 and draws it at draw priority 27. It
+// shows the best print, which left and right turn from, and offers retry,
+// next scene, return and save replay, with the cursor on return; next
+// scene is skipped after the last scene of a level, and save replay
+// returns. S saves the print shown as the scene's best shot. A choice acts
+// 8 frames after it is made, and the record file is saved: retry starts
+// the scene again as a restarted run, next scene starts the level's next
+// one and return goes back to the title.
+
 #define M_CALC_PRIORITY 5
 #define M_DRAW_PRIORITY 27
 

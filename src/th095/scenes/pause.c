@@ -17,6 +17,14 @@
 #include <stdlib.h>
 #include <string.h>
 
+// Runs the menu that its event names at calc priority 5 and draws it at
+// draw priority 27. The pause menu offers resume, retry and quit, and the
+// menu button resumes too; the failed menu offers retry, quit and save
+// replay, which quits, and shows the next of the labels from
+// sprt/help.txt. A choice acts 8 frames after it is made, and the record
+// file is saved: resume gives the game back its speed, retry starts the
+// scene again as a restarted run and quit returns to the title.
+
 #define M_CALC_PRIORITY 5
 #define M_DRAW_PRIORITY 27
 
