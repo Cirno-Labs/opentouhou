@@ -85,6 +85,11 @@ typedef enum {
     // Spawns script extra_ints[2] of the enemies' ANM file at the enemy
     // with its sprite, flip and rotation.
     ECL_FUNC_COPY_SPRITE = 8,
+    // Shakes the play area by ints[0] pixels, rising over ints[1]
+    // frames, holding for ints[2] and falling over ints[3].
+    ECL_FUNC_SHAKE = 9,
+    // Sets the game's speed to floats[7].
+    ECL_FUNC_SET_SPEED = 11,
     ECL_FUNC_COUNT = 22,
 } ECL_FUNC;
 
