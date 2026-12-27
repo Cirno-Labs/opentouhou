@@ -1,6 +1,6 @@
 # othpatch changelog
 
-## Unreleased
+## 1.1.0 (2026-12-27)
 
 - Changed where patches come from: one patch server,
   https://patches.opentouhou.org/, which holds the translations of

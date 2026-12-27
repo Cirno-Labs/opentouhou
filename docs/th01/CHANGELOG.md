@@ -1,6 +1,6 @@
 # th01 changelog
 
-## Unreleased
+## 1.2.0 (2026-12-27)
 
 - Added `--tick-rate` to run the game slowly, which shows the
   smoothing between frames on a 60 Hz or 30 Hz screen.
@@ -8,6 +8,7 @@
   `translation.txt` that replaces them.
 - Added a font for the letters that the PC-98 font lacks, such as ł, ő
   or ș, so that translations may use them.
+- Changed the packages to ship othpatch 1.1.0.
 - Fixed quitting from the title menu, which closed the game at once
   instead of stopping the music and fading to black as the original
   does.

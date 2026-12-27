@@ -1,6 +1,6 @@
 # th02 changelog
 
-## Unreleased
+## 1.2.0 (2026-12-27)
 
 - Added `--tick-rate` to run the game slowly, which shows the
   smoothing between frames on a 60 Hz or 30 Hz screen.
@@ -8,6 +8,7 @@
   game's menus, dialogue, endings and music room into another language.
 - Added a font for the letters that the PC-98 font lacks, such as ł, ő
   or ș, so that translations may use them.
+- Changed the packages to ship othpatch 1.1.0.
 - Fixed the translated pause heading, which sat off centre and left
   part of a heading longer than the original's on screen.
 - Fixed translated title menu labels, which sat off centre when they

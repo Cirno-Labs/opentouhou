@@ -1,10 +1,11 @@
 # th08 changelog
 
-## Unreleased
+## 1.2.0 (2026-12-27)
 
 - Changed the patches to the ones that othpatch installs from
   https://patches.opentouhou.org/. The game no longer reads thcrap
   patches.
+- Changed the packages to ship othpatch 1.1.0.
 - Fixed Japanese letters whose shapes differed slightly from the
   original's.
 
