@@ -108,9 +108,8 @@ TEST(a_short_sht_fails_the_load)
 TEST(registering_adds_the_elements_and_starts_the_entry)
 {
     M_Setup("register");
-    // The camera's shutter runs before Aya and its glyphs draw after her.
-    CHECK_EQ_INT(ChainProbe_GetCalc()->next->priority, 8);
-    CHECK_EQ_INT(ChainProbe_GetCalc()->next->next->priority, 11);
+    // The camera's glyphs draw after Aya.
+    CHECK_EQ_INT(ChainProbe_GetCalc()->next->priority, 11);
     CHECK_EQ_INT(ChainProbe_GetDraw()->next->priority, 11);
     CHECK_EQ_INT(ChainProbe_GetDraw()->next->next->priority, 18);
     CHECK_EQ_INT(g_Player->state, PLAYER_ENTERING);
