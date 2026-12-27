@@ -14,7 +14,7 @@
 // Lists the opcodes: the name, the number and the handler of each, which
 // ecl/vm.h declares as EnemyEcl_<handler>. An opcode outside the list does
 // nothing. Opcodes 86 to 94 fire a pattern with the shot words of
-// ECL_SHOT; HOLD_FIRE keeps it for the interval instead. The SET_FLAG
+// ecl/shots.c; HOLD_FIRE keeps it for the interval instead. The SET_FLAG
 // opcodes store a flag that nothing reads.
 // clang-format off
 #define ECL_OPS(X)                                                 \
@@ -114,11 +114,11 @@
     X(SET_INTERVAL_RANDOM,           96,   SetInterval)            \
     X(HOLD_FIRE,                     97,   HoldFire)               \
     X(RELEASE_FIRE,                  98,   ReleaseFire)            \
-    X(FIRE_AGAIN,                    99,   ShotStub)               \
+    X(FIRE_AGAIN,                    99,   FireAgain)              \
     X(SET_SHOT_OFFSET,               100,  SetShotOffset)          \
-    X(SET_SHOT_COMMAND,              101,  ShotStub)               \
-    X(CLEAR_BULLETS,                 102,  ShotStub)               \
-    X(SET_SHOT_SOUND,                103,  ShotStub)               \
+    X(SET_SHOT_COMMAND,              101,  SetShotCommand)         \
+    X(CLEAR_BULLETS,                 102,  ClearBullets)           \
+    X(SET_SHOT_SOUND,                103,  SetShotSound)           \
     X(START_SPELL_CARD,              104,  ShotStub)               \
     X(END_SPELL_CARD,                105,  ShotStub)               \
     X(PLAY_SOUND,                    106,  PlaySound)              \
