@@ -580,7 +580,7 @@ static void M_ShowComment(const int32_t index)
         return;
     }
     Result_Log(
-        Anm_RenderTextCentered(vm, M_COLOR_COMMENT, "%s", utf8),
+        Anm_RenderTextCentered(vm, M_COLOR_COMMENT, 0, "%s", utf8),
         LOG_LEVEL_WARNING);
     Mem_Free(utf8);
 }
@@ -778,7 +778,7 @@ static void M_SpawnLine(const int32_t line)
             text = M_Decode(mission, line, M_Level(), M_Scene());
         }
     }
-    Result_Log(Anm_RenderText(vm, color, "%s", text), LOG_LEVEL_WARNING);
+    Result_Log(Anm_RenderText(vm, color, 0, "%s", text), LOG_LEVEL_WARNING);
 }
 
 static void M_UpdateText(void)
