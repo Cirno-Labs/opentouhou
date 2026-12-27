@@ -139,6 +139,7 @@ th095_tests = {
     },
     'th095/progress': {'env': ['TEST_DIR']},
     'th095/replay': {},
+    'th095/replay_save': {'env': ['TEST_DIR']},
     'th095/result_menu': {
       'sources': th095_data + [
         'th095_anm_builder.c',
