@@ -29,12 +29,14 @@ format of the original. Beyond the original, it has:
 - A message box when the game cannot start, and a log of the last
   start.
 
-It also fixes one fault of the original, which config.ini can turn off
+It also fixes two faults of the original, which config.ini can turn off
 (see Settings):
 
 - debouncing, on by default: a held confirm key advances one menu,
   dialogue or ending wait, where the original lets it run through each
   one that follows.
+- bold_text, on by default: bold text draws the leftmost stroke of a
+  letter as thick as the rest, where the original draws it thin.
 
 Where the original draws from uninitialized memory, the program draws
 defined colors instead: Kotohime's bomb fades through fixed colors.
@@ -198,6 +200,8 @@ The Options menu changes the [game] settings.
 - [fixes] debouncing: a held confirm key advances one menu, dialogue
   or ending wait, enabled by default. false lets it run through each
   one that follows, as the original does.
+- [fixes] bold_text: true by default; false draws the leftmost stroke
+  of a bold letter thin, as the original does.
 - [screenshot] resolution: native or window, native by default.
   format: png or jpg, png by default. jpeg_quality: 1 to 100, 90 by
   default.

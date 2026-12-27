@@ -187,7 +187,7 @@ TEST(graphics_text_weight_truncates_leftward_expansion_and_keeps_spacing)
         { .rows = { 0x8001 }, .advance = 16 },
         { .rows = { 0x8000 }, .advance = 8 },
     };
-    Draw_Text(glyphs, 2, 16, 16, 15 | (1 << 4) | (3 << 6));
+    Draw_Text(glyphs, 2, 16, 16, 15 | (1 << 4) | (3 << 6), false);
     CHECK_EQ_INT(M_Pixel(15, 16), 0);
     CHECK_EQ_INT(M_Pixel(16, 16), 15);
     CHECK_EQ_INT(M_Pixel(30, 16), 15);
@@ -195,8 +195,33 @@ TEST(graphics_text_weight_truncates_leftward_expansion_and_keeps_spacing)
     CHECK_EQ_INT(M_Pixel(32, 16), 0);
     CHECK_EQ_INT(M_Pixel(35, 16), 15);
     CHECK_EQ_INT(M_Pixel(34, 16), 0);
-    Draw_Text(glyphs, 2, 625, 20, 15);
+    Draw_Text(glyphs, 2, 625, 20, 15, false);
     CHECK_EQ_INT(M_Pixel(625, 20), 0);
+    Arena_Free(&arena);
+}
+
+TEST(graphics_text_bold_fix_draws_the_leftward_expansion)
+{
+    ARENA arena;
+    M_Init(&arena);
+    const TEXT_GLYPH halfwidth = { .rows = { 0x8000 }, .advance = 8 };
+    const TEXT_GLYPH fullwidth = { .rows = { 0x8001 }, .advance = 16 };
+    Draw_Text(&halfwidth, 1, 16, 16, 15 | (2 << 4), false);
+    CHECK_EQ_INT(M_Pixel(15, 16), 0);
+    Draw_Text(&halfwidth, 1, 16, 20, 15 | (2 << 4), true);
+    CHECK_EQ_INT(M_Pixel(14, 20), 0);
+    CHECK_EQ_INT(M_Pixel(15, 20), 15);
+    CHECK_EQ_INT(M_Pixel(16, 20), 15);
+    Draw_Text(&halfwidth, 1, 16, 24, 15 | (3 << 4), true);
+    CHECK_EQ_INT(M_Pixel(13, 24), 0);
+    CHECK_EQ_INT(M_Pixel(14, 24), 15);
+    CHECK_EQ_INT(M_Pixel(15, 24), 15);
+    Draw_Text(&fullwidth, 1, 16, 28, 15 | (2 << 4), true);
+    CHECK_EQ_INT(M_Pixel(15, 28), 15);
+    CHECK_EQ_INT(M_Pixel(30, 28), 15);
+    Draw_Text(&halfwidth, 1, 1, 32, 15 | (3 << 4), true);
+    CHECK_EQ_INT(M_Pixel(0, 32), 15);
+    CHECK_EQ_INT(M_Pixel(639, 31), 0);
     Arena_Free(&arena);
 }
 

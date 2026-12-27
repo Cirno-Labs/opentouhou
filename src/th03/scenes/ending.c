@@ -10,6 +10,7 @@
 #include "th03/display/video.h"
 #include "th03/input.h"
 #include "th03/session.h"
+#include "th03/settings.h"
 #include "th03/wait.h"
 
 #include "core/base/assert.h"
@@ -222,7 +223,9 @@ static void M_Snow(void)
 static void M_Number(const int16_t x, const int16_t y, const uint8_t digit)
 {
     ASSERT(digit < 10);
-    Draw_Text(&m_Ending.assets->digits[digit], 1, x, y, 15 | 0x20);
+    Draw_Text(
+        &m_Ending.assets->digits[digit], 1, x, y, 15 | 0x20,
+        g_Settings->fix_bold_text);
 }
 
 static void M_Verdict(void)
@@ -232,8 +235,12 @@ static void M_Verdict(void)
         &m_Ending.assets->names[Session_GetCharacter(session->paletted[0])];
     const FONTS_TEXT *const difficulty =
         &m_Ending.assets->difficulties[session->options.difficulty];
-    Draw_Text(name->glyphs, name->count, 352, 174, 15 | 0x20);
-    Draw_Text(difficulty->glyphs, difficulty->count, 360, 199, 15 | 0x20);
+    Draw_Text(
+        name->glyphs, name->count, 352, 174, 15 | 0x20,
+        g_Settings->fix_bold_text);
+    Draw_Text(
+        difficulty->glyphs, difficulty->count, 360, 199, 15 | 0x20,
+        g_Settings->fix_bold_text);
     int16_t x = 408;
     bool seen = false;
     for (int16_t place = 8; place > 0; place--) {
@@ -267,7 +274,9 @@ static void M_Verdict(void)
         x += 16;
     }
     M_Number(x, 291, m_Ending.skill % 10);
-    Draw_Text(&m_Ending.assets->unit, 1, x + 16, 291, 15 | 0x20);
+    Draw_Text(
+        &m_Ending.assets->unit, 1, x + 16, 291, 15 | 0x20,
+        g_Settings->fix_bold_text);
 }
 
 static void M_Setup(void)

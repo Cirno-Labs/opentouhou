@@ -564,9 +564,10 @@ void Draw_Picture(
 
 void Draw_Text(
     const TEXT_GLYPH *const glyphs, const size_t count, const int16_t left,
-    const int16_t top, const uint16_t effects)
+    const int16_t top, const uint16_t effects, const bool fix_bold)
 {
     const uint8_t weight = (effects >> 4) & 3;
+    const int32_t lead = fix_bold ? 2 : 0;
     int32_t x = left;
     for (size_t i = 0; i < count; i++) {
         const TEXT_GLYPH *const glyph = &glyphs[i];
@@ -575,17 +576,18 @@ void Draw_Text(
             break;
         }
         for (int32_t y = 0; y < 16; y++) {
-            uint16_t row = glyph->rows[y];
+            // Bits 17..16 get the dots that the weight adds left of the cell.
+            uint32_t row = glyph->rows[y];
             if (weight == 1 || weight == 3) {
-                row |= (uint16_t)(row << 1);
+                row |= row << 1;
             }
             if (weight >= 2) {
-                const uint16_t before = row;
-                row |= (uint16_t)(row << 1);
-                row &= (uint16_t)~((uint16_t)(before ^ row) << 1);
+                const uint32_t before = row;
+                row |= row << 1;
+                row &= ~((before ^ row) << 1);
             }
-            for (int32_t dot = 0; dot < 16; dot++) {
-                if ((row & (0x8000u >> dot)) != 0) {
+            for (int32_t dot = -lead; dot < 16; dot++) {
+                if (((row >> (15 - dot)) & 1) != 0) {
                     Draw_Pixel(x + dot, top + y, effects & 15);
                 }
             }

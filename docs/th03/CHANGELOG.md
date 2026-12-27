@@ -4,6 +4,9 @@
 
 - Added reading the data from an .hdi or zip beside the program.
 - Added dropping the data on the program.
+- Added a default-on fix for bold text, which the original draws with
+  the leftmost stroke of a letter thinner than the rest; disabling
+  `[fixes] bold_text` restores the original.
 - Fixed music and sound effects dropping out on some sound setups.
 
 ## 1.2.0 (2026-12-27)

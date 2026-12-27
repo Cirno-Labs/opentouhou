@@ -9,11 +9,16 @@ static const CONFIG_OPTION m_Options[] = {
     CONFIG_ENUM(SETTINGS, "game", "music", music, 1, m_MusicNames),
     CONFIG_ENUM(SETTINGS, "game", "rank", difficulty, 0, m_DifficultyNames),
     CONFIG_BOOL(SETTINGS, "fixes", "debouncing", fix_debouncing, true),
+    CONFIG_BOOL(SETTINGS, "fixes", "bold_text", fix_bold_text, true),
 };
 
 const CONFIG_SCHEMA g_SettingsSchema = CONFIG_SCHEMA_OF(SETTINGS, m_Options);
 
-static SETTINGS m_Settings = { .music = 1, .fix_debouncing = true };
+static SETTINGS m_Settings = {
+    .music = 1,
+    .fix_debouncing = true,
+    .fix_bold_text = true,
+};
 
 const SETTINGS *const g_Settings = &m_Settings;
 
