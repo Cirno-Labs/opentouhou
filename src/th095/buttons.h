@@ -81,6 +81,10 @@ typedef struct {
 
 extern const BUTTONS *const g_Buttons;
 
+// Holds the buttons that Aya and her camera act on, which the replay sets
+// each calc from the live buttons or from the recording.
+extern const BUTTONS *const g_PlayButtons;
+
 // Stores the sample the host read for this tick, from Game_Tick. The
 // scene's calc later turns it into buttons with Buttons_Update.
 void Buttons_Latch(const BUTTONS_SAMPLE *input);
@@ -88,6 +92,16 @@ void Buttons_Latch(const BUTTONS_SAMPLE *input);
 // Reads the latched sample into the word, then steps the held counts,
 // repeats, and pressed and released buttons.
 void Buttons_Update(void);
+
+// Takes the live buttons as the play buttons, and steps them as
+// Buttons_Update steps the live ones, as recording does.
+void Buttons_TakeLive(void);
+
+// Sets the play buttons to a recorded calc's, as playback does.
+void Buttons_Play(uint16_t word, uint16_t pressed, uint16_t released);
+
+// Zeroes the play buttons, as a replay starts.
+void Buttons_ClearPlay(void);
 
 // Returns whether a button of mask went down this calc.
 bool Buttons_IsPressed(uint16_t mask);
