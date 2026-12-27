@@ -23,10 +23,12 @@ patch.ini, as othpatch installs them, several folders joined as in PATH,
 the first that has a patch winning). The case keeps the ids in [backend]
 as patches, and every replay loads them and needs --patches: the native
 backend with its own mod loader, the retail backend by injecting thcrap
-from the folder that --thcrap gives. A run with mods first checks the
-patches that it loads from thpatch against the cases'
-thpatch-mirror.txt, and refuses others; check-patches checks cases
-alone, and thpatch-mirror writes the file.
+from the folder that --thcrap gives, with thpatch's own patches of each
+language from its repos/ in place of ours. A run with mods first checks
+the patches that it loads from the patch store against the versions
+that the cases' thpatch-mirror.txt pins, and refuses others;
+check-patches checks cases alone, thpatch-mirror writes the file from
+the store and fetch-pinned installs the patches that it pins.
 The exit status is 0 when the run matches, 1 when a state row or a
 compared screenshot differs and 2 on an error.
 attach adds or replaces attachments of a case, such as the recorder's
@@ -63,15 +65,27 @@ sys.path.insert(0, str(REPO_DIR / "tools"))
 from shared import stamps  # noqa: E402
 from shared.patches import (  # noqa: E402
     MIRROR_FILE,
-    Mirror,
+    STORE_URL,
+    Pin,
+    Store,
+    fetch_pinned,
     find_mirror,
-    format_mirror,
-    mirror_mismatch,
+    format_pin,
+    label_date,
+    language_ref,
+    parse_files_txt,
     patch_dirs,
-    patch_hash,
+    patch_ini,
     patch_needs,
     patch_roots,
-    read_mirror,
+    pick_version,
+    pin_mismatch,
+    read_patch_ini,
+    read_pin,
+    thcrap_dir,
+    thcrap_id,
+    thcrap_stack,
+    version_rows,
 )
 
 BACKENDS = ("native", "retail", "dosbox")
@@ -374,12 +388,54 @@ def merged_patches(roots: tuple[Path, ...]) -> Path:
     return merged
 
 
-def check_mirror(args: argparse.Namespace, case: Path, mods: str) -> None:
-    """Refuses mods, patch ids, unless the patches they load from thpatch
-    are the ones that the cases' thpatch-mirror.txt pins: --thpatch-mirror,
-    or else the one beside the cases' patches/ folder above case, which
-    must exist. A case outside the cases, without --thpatch-mirror, is not
-    checked."""
+def retail_stack(
+    roots: list[Path], thcrap: Path, order: list[str]
+) -> tuple[list[Path], dict[str, Path]]:
+    """Returns the folders that thcrap loads for the patches of order, in
+    the order that they apply, and the thcrap patches among them by store
+    id. A patch with a patch.js of its own, a thcrap patch, loads as it
+    is. One that names a language loads as thcrap's stack of thpatch's
+    patch of that language, from the thcrap tree thcrap, in place of our
+    import of it; another, such as latin, has its part in that stack."""
+    dirs = patch_dirs(roots)
+    folders: list[Path] = []
+    thcrap_dirs: dict[str, Path] = {}
+
+    def patch_js(ref: str) -> bytes:
+        return (thcrap_dir(thcrap, ref) / "patch.js").read_bytes()
+
+    tree = thcrap / "repos"
+    repos = [path.name for path in tree.iterdir()] if tree.is_dir() else []
+    for patch_id in order:
+        if (dirs[patch_id] / "patch.js").is_file():
+            folders.append(dirs[patch_id])
+            continue
+        language = patch_ini(dirs[patch_id]).get("language")
+        if not language:
+            continue
+        try:
+            stack = thcrap_stack(language_ref(language), patch_js, repos)
+        except FileNotFoundError as exc:
+            raise SystemExit(
+                f"harness: {patch_id} loads thcrap's patches from {thcrap}: {exc}"
+            ) from None
+        for ref in stack:
+            folder = thcrap_dir(thcrap, ref)
+            if folder not in folders:
+                folders.append(folder)
+                thcrap_dirs[thcrap_id(ref)] = folder
+    return folders, thcrap_dirs
+
+
+def check_mirror(
+    args: argparse.Namespace, case: Path, mods: str, thcrap: Path | None = None
+) -> None:
+    """Refuses mods, patch ids, unless the patches they load from the store
+    are the versions that the cases' thpatch-mirror.txt pins:
+    --thpatch-mirror, or else the one beside the cases' patches/ folder
+    above case, which must exist. With thcrap, the thcrap tree of a retail
+    run, the thcrap patches that the run loads are checked too. A case
+    outside the cases, without --thpatch-mirror, is not checked."""
     path = args.thpatch_mirror or find_mirror(case)
     if path is None:
         print(
@@ -389,13 +445,18 @@ def check_mirror(args: argparse.Namespace, case: Path, mods: str) -> None:
         )
         return
     if not path.is_file():
-        raise SystemExit(f"harness: the pin of thpatch, {path}, is missing")
-    mirror = read_mirror(path)
+        raise SystemExit(f"harness: the pin of the patches, {path}, is missing")
+    pin = read_pin(path)
     order = load_order(args.patches, mods)
-    mismatch = mirror_mismatch(mirror, patch_dirs(args.patches), order)
+    dirs = patch_dirs(args.patches)
+    if thcrap is not None:
+        thcrap_dirs = retail_stack(args.patches, thcrap, order)[1]
+        dirs.update(thcrap_dirs)
+        order += list(thcrap_dirs)
+    mismatch = pin_mismatch(pin, dirs, order)
     if mismatch is not None:
         raise SystemExit(
-            f"harness: the patches are not thpatch-mirror {mirror.commit}, "
+            f"harness: the patches are not the store's {pin.version}, "
             f"which {path} pins: {mismatch}"
         )
 
@@ -403,10 +464,11 @@ def check_mirror(args: argparse.Namespace, case: Path, mods: str) -> None:
 def mods_argv(args: argparse.Namespace, mods: str | None, out: Path) -> list[str]:
     """Returns the options of a run with mods, patch ids, and writes the
     thcrap run configuration of a retail run into out. Refuses patches
-    that differ from the pinned thpatch tree."""
+    that differ from the pinned versions."""
     argv = []
+    retail = args.backend == "retail" and args.thcrap is not None
     if mods and args.patches:
-        check_mirror(args, args.case, mods)
+        check_mirror(args, args.case, mods, args.thcrap if retail else None)
     if args.patches:
         merged = merged_patches(tuple(args.patches))
         argv += ["--patches", program_path(args, merged)]
@@ -416,11 +478,8 @@ def mods_argv(args: argparse.Namespace, mods: str | None, out: Path) -> list[str
         raise SystemExit(f"harness: the mods {mods} need --patches")
     if args.thcrap is None:
         raise SystemExit(f"harness: the mods {mods} need --thcrap on retail")
-    dirs = patch_dirs(args.patches)
-    archives = [
-        {"archive": program_path(args, dirs[patch_id]) + "\\"}
-        for patch_id in load_order(args.patches, mods)
-    ]
+    folders = retail_stack(args.patches, args.thcrap, load_order(args.patches, mods))[0]
+    archives = [{"archive": program_path(args, folder) + "\\"} for folder in folders]
     config = {"console": False, "dat_dump": False, "patches": archives}
     out.mkdir(parents=True, exist_ok=True)
     path = out / "thcrap.js"
@@ -879,53 +938,143 @@ def case_mods(args: argparse.Namespace, case: Path) -> str | None:
 
 
 def check_patches(args: argparse.Namespace) -> int:
-    """Checks the patches of each case with mods against the pin."""
+    """Checks the patches of each case with mods against the pin, with the
+    thcrap patches of a retail run in the thcrap tree --thcrap."""
     for case in args.cases:
         mods = case_mods(args, case)
         if mods:
             if not args.patches:
                 raise SystemExit(f"harness: the mods {mods} need --patches")
-            check_mirror(args, case, mods)
+            check_mirror(args, case, mods, args.thcrap)
     return 0
+
+
+class PinWriter:
+    """Picks the store's version of each patch for a thpatch-mirror.txt:
+    that of the publish label version, or else the latest, the last line
+    of the patch's versions.txt, as every publish that changes a patch's
+    files gives it a version."""
+
+    def __init__(self, store: Store, version: str | None) -> None:
+        self.store = store
+        self.version = version
+        self.versions: dict[str, str] = {}
+        self.manifests: dict[str, str] = {}
+        self.date: str | None = None
+
+    def versions_txt(self, patch_id: str) -> str:
+        """Returns the text of a patch's versions.txt, read once."""
+        if patch_id not in self.versions:
+            text = self.store.latest(patch_id, "versions.txt").decode("utf-8")
+            self.versions[patch_id] = text
+        return self.versions[patch_id]
+
+    def label_date(self, label: str) -> str:
+        """Returns the date that the publish label ran on, the same for
+        every patch that it changed: from the first patch of the store's
+        patches.ini that it gave a version."""
+        if self.date is None:
+            for patch_id in self.store.listed():
+                self.date = label_date(self.versions_txt(patch_id), label)
+                if self.date is not None:
+                    break
+            else:
+                raise ValueError(f"no patch of the store has a version of {label}")
+        return self.date
+
+    def manifest(self, patch_id: str) -> str:
+        """Returns the manifest of a patch that the pin names, the sha256
+        of its files.txt, at the label version or else the latest."""
+        if patch_id not in self.manifests:
+            text = self.versions_txt(patch_id)
+            if self.version is None:
+                rows = version_rows(text)
+                if not rows:
+                    raise ValueError(f"the store's {patch_id} has no version")
+                self.manifests[patch_id] = rows[-1][4]
+            else:
+                date = self.label_date(self.version)
+                picked = pick_version(patch_id, text, self.version, date)
+                self.manifests[patch_id] = picked
+        return self.manifests[patch_id]
+
+    def label(self) -> str:
+        """Returns the newest thpatch-* source among the versions of the
+        patches read: the publish label of the latest version."""
+        rows = [
+            fields
+            for patch_id in self.manifests
+            for fields in version_rows(self.versions[patch_id])
+            if fields[8].startswith("thpatch-")
+        ]
+        return max(rows, key=lambda fields: (fields[2], fields[8]))[8] if rows else ""
+
+    def patch_js(self, ref: str) -> bytes:
+        """Returns the patch.js of thcrap's patch ref at its version."""
+        patch_id = thcrap_id(ref)
+        sha256 = self.manifest(patch_id)
+        listing = self.store.manifest(patch_id, sha256).decode("utf-8")
+        for entry in parse_files_txt(listing):
+            if entry.path == "patch.js":
+                return self.store.body(patch_id, entry)
+        raise FileNotFoundError(f"the store's {patch_id} has no patch.js")
 
 
 def write_mirror(args: argparse.Namespace) -> int:
-    """Writes the thpatch-mirror.txt that pins the patches that the cases
-    under args.cases load from the thpatch folder args.pin_root."""
-    if not args.patches:
-        raise SystemExit("harness: thpatch-mirror needs --patches")
-    dirs = patch_dirs(args.patches)
-    pin_root = args.pin_root.resolve()
-    hashes: dict[str, str] = {}
+    """Writes the thpatch-mirror.txt that pins the store's patches that the
+    cases under args.cases load, with what they need, and thcrap's patches
+    of the stack of each of their languages, which the original loads
+    under thcrap. The cases' own patches/ are not pinned."""
+    writer = PinWriter(Store(args.store), args.version)
+    local = patch_dirs([args.cases / "patches"])
+    pending: list[str] = []
     for case in sorted(args.cases.rglob("*.othtc")):
-        mods = case_mods(args, case)
-        if not mods:
-            continue
-        for patch_id in load_order(args.patches, mods):
-            if pin_root in dirs[patch_id].resolve().parents:
-                hashes[patch_id] = patch_hash(dirs[patch_id])
+        pending += (case_mods(args, case) or "").split(",")
+    seen: set[str] = {""}
+    languages: set[str] = set()
+    try:
+        while pending:
+            patch_id = pending.pop()
+            if patch_id in seen:
+                continue
+            seen.add(patch_id)
+            if patch_id in local:
+                pending += patch_needs(local[patch_id])
+                continue
+            text = writer.store.latest(patch_id, "patch.ini").decode("utf-8")
+            ini = read_patch_ini(text)
+            pending += ini.get("needs", "").split()
+            if ini.get("language"):
+                languages.add(ini["language"])
+            writer.manifest(patch_id)
+        for language in sorted(languages):
+            for ref in thcrap_stack(language_ref(language), writer.patch_js):
+                writer.manifest(thcrap_id(ref))
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise SystemExit(f"harness: thpatch-mirror: {exc}") from None
     out = args.out or args.cases / MIRROR_FILE
-    out.write_text(format_mirror(Mirror(args.commit, hashes)), "utf-8")
-    print(f"harness: wrote {out}, {len(hashes)} patches", file=sys.stderr)
+    pin = Pin(args.version or writer.label(), writer.manifests)
+    out.write_text(format_pin(pin), "utf-8")
+    print(f"harness: wrote {out}, {len(writer.manifests)} patches", file=sys.stderr)
     return 0
 
 
-def stage_pin(args: argparse.Namespace) -> int:
-    """Writes a thpatch-mirror.txt for a copy of the pinned patches, such
-    as one staged on a drive that merges names that differ only in case:
-    the commit of the pin args.pin, with each pinned patch's hash as
-    --patches finds it. Check the patches against the pin before copying
-    them; this only lets the copy pass the check of each run."""
-    if not args.patches:
-        raise SystemExit("harness: stage-pin needs --patches")
-    pin = read_mirror(args.pin)
-    dirs = patch_dirs(args.patches)
-    hashes = {
-        patch_id: patch_hash(dirs[patch_id])
-        for patch_id in pin.hashes
-        if patch_id in dirs
-    }
-    args.out.write_text(format_mirror(Mirror(pin.commit, hashes)), "utf-8")
+def fetch_pinned_patches(args: argparse.Namespace) -> int:
+    """Installs the patches that a thpatch-mirror.txt pins from the store
+    into args.into: ours as a patches folder, thcrap's as the thcrap tree
+    args.into/thcrap."""
+    path = args.pin / MIRROR_FILE if args.pin.is_dir() else args.pin
+    pin = read_pin(path)
+    args.into.mkdir(parents=True, exist_ok=True)
+
+    def log(line: str) -> None:
+        print(f"harness: {line}", file=sys.stderr)
+
+    try:
+        fetched = fetch_pinned(Store(args.store), pin, args.into, log)
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise SystemExit(f"harness: fetch-pinned: {exc}") from None
+    log(f"{pin.version} in {args.into}, {fetched} files fetched")
     return 0
 
 
@@ -1138,6 +1287,14 @@ def add_mirror(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def add_store(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--store",
+        default=STORE_URL,
+        help=f"the patch store: a URL or a local store/ folder (default: {STORE_URL})",
+    )
+
+
 def add_backend(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--backend", choices=BACKENDS, default="native")
     parser.add_argument(
@@ -1333,36 +1490,38 @@ def main(argv: list[str] | None = None) -> int:
     )
     add_patches(check_patches_parser)
     add_mirror(check_patches_parser)
+    check_patches_parser.add_argument(
+        "--thcrap",
+        type=Path,
+        help="a thcrap tree whose patches a retail run loads, to check too",
+    )
     check_patches_parser.set_defaults(run=check_patches)
 
-    stage_pin_parser = verbs.add_parser(
-        "stage-pin", help=f"write the {MIRROR_FILE} of a copy of the patches"
-    )
-    stage_pin_parser.add_argument("pin", type=Path, help=f"the cases' {MIRROR_FILE}")
-    add_patches(stage_pin_parser)
-    stage_pin_parser.add_argument(
-        "--out", type=Path, required=True, help="the file to write"
-    )
-    stage_pin_parser.set_defaults(run=stage_pin)
-
     mirror_parser = verbs.add_parser(
-        "thpatch-mirror", help=f"write the cases' {MIRROR_FILE}"
+        "thpatch-mirror", help=f"write the cases' {MIRROR_FILE} from the store"
     )
     mirror_parser.add_argument("cases", type=Path, help="the cases' folder")
-    add_patches(mirror_parser)
+    add_store(mirror_parser)
     mirror_parser.add_argument(
-        "--pin-root",
-        type=Path,
-        required=True,
-        help="the thpatch mirror's folder among --patches",
-    )
-    mirror_parser.add_argument(
-        "--commit", required=True, help="the mirror's commit in that folder"
+        "--version",
+        help="the version to pin, such as thpatch-2026-12-27 (default: the latest)",
     )
     mirror_parser.add_argument(
         "--out", type=Path, help=f"the file to write (default: CASES/{MIRROR_FILE})"
     )
     mirror_parser.set_defaults(run=write_mirror)
+
+    fetch_parser = verbs.add_parser(
+        "fetch-pinned", help=f"install the patches that the cases' {MIRROR_FILE} pins"
+    )
+    fetch_parser.add_argument(
+        "pin", type=Path, help=f"the cases' folder, or a {MIRROR_FILE}"
+    )
+    fetch_parser.add_argument(
+        "--into", type=Path, required=True, help="the patches folder to install into"
+    )
+    add_store(fetch_parser)
+    fetch_parser.set_defaults(run=fetch_pinned_patches)
 
     rows_parser = verbs.add_parser("rows", help="print or compare state rows")
     rows_parser.add_argument("case", type=Path, help="the case file")
