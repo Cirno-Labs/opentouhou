@@ -326,7 +326,8 @@ TEST(a_saved_best_shot_reads_back_as_its_record_checks_it)
     CHECK(record->saved);
     CHECK_EQ_INT(record->best_shot.score, 500);
     CHECK(record->best_shot.distance_rate == 1.7f);
-    CHECK(record->best_shot_time != 0);
+    // The photo takes the null host's date.
+    CHECK_EQ_INT(record->best_shot_time, 0);
     CHECK_EQ_INT(Saves_ChecksumBestShot(&shot), record->best_shot_checksum);
     Saves_FreeBestShot(&shot);
     Saves_Free();
