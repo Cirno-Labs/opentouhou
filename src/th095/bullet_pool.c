@@ -26,6 +26,7 @@
 #define M_STILL_SPEED 0.0001f
 #define M_KEEP_ANGLE -990.0f
 #define M_KEEP_SPEED -999.0f
+#define M_RESET_SPEED 4.5f
 #define M_HALF_WIDTH 192.0f
 #define M_WIDTH 384.0f
 #define M_HEIGHT 448.0f
@@ -774,6 +775,20 @@ void BulletPool_RestoreAll(void)
         M_SetVelocity(&bullet->velocity, bullet->angle, bullet->speed);
         bullet->harmless = false;
         bullet->unphotographed = false;
+    }
+}
+
+void BulletPool_ResetTagged(const int32_t tag)
+{
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        BULLET *const bullet = &m_Pool.bullets[i];
+        if (bullet->state == BULLET_FREE || bullet->tag != tag) {
+            continue;
+        }
+        bullet->flags = 0;
+        bullet->running = 0;
+        bullet->speed = M_RESET_SPEED;
+        M_SetVelocity(&bullet->velocity, bullet->angle, bullet->speed);
     }
 }
 

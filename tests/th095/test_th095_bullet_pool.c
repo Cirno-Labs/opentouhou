@@ -343,6 +343,20 @@ TEST(redirecting_turns_the_tagged_bullets_until_restored)
     M_Teardown();
 }
 
+TEST(resetting_stops_the_tagged_bullets_behaviors)
+{
+    M_Setup("reset_tagged");
+    const BULLET *const tagged = M_FireTagged(0.0f, 5);
+    const BULLET *const other = M_FireTagged(0.0f, 6);
+    BulletPool_ResetTagged(5);
+    CHECK_EQ_INT(tagged->flags, 0);
+    CHECK_EQ_INT(tagged->running, 0);
+    CHECK(tagged->speed == 4.5f);
+    CHECK(tagged->velocity.x == 4.5f);
+    CHECK(other->velocity.x == 1.0f);
+    M_Teardown();
+}
+
 TEST(a_turned_bullet_dims_and_fading_in_restores_its_alpha)
 {
     M_Setup("turn_tagged");

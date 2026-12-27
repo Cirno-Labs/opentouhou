@@ -234,6 +234,10 @@ void BulletPool_RedirectTagged(
 // photographed.
 void BulletPool_RestoreAll(void);
 
+// Stops the behaviors of each bullet tagged tag and sends it along its
+// own angle at speed 4.5.
+void BulletPool_ResetTagged(int32_t tag);
+
 // Fades the sprite of each unphotographed bullet tagged tag in from
 // alpha 0x40 over 30 frames.
 void BulletPool_FadeInTagged(int32_t tag);
