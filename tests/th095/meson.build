@@ -57,6 +57,7 @@ th095_tests = {
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th095/menu': {'deps': [test_deps]},
     'th095/render': {
       'sources': th095_data + [
         'th095_anm_builder.c',

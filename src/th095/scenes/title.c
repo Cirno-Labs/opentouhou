@@ -1,7 +1,9 @@
 #include "th095/scenes/title.h"
 
-#include "th095/anm.h"
+#include "th095/buttons.h"
 #include "th095/loading.h"
+#include "th095/menu.h"
+#include "th095/sound.h"
 
 #include "core/base/hook.h"
 #include "core/base/utils.h"
@@ -9,101 +11,208 @@
 #include <string.h>
 
 #define M_CALC_PRIORITY 4
-#define M_SLOT 11
-#define M_VERSION_SLOT 12
-#define M_STREAK_INTERVAL 5
+#define M_MUSIC "bgm/th09_00.wav"
+#define M_OPEN_CALCS 30
 #define M_MENU_X 64.0f
 #define M_MENU_Y 130.0f
 #define M_MENU_STEP_Y 38.0f
-#define M_MENU_ROWS 6
 
 typedef enum {
-    M_SCRIPT_JAPANESE_LOGO = 0x19,
-    M_SCRIPT_ENGLISH_SUBTITLE = 0x1a,
-    M_SCRIPT_COPYRIGHT = 0x1b,
-    M_SCRIPT_STREAK = 0x1c,
-    M_SCRIPT_GRAIN_TOP = 0x64,
-    M_SCRIPT_GRAIN_BOTTOM = 0x65,
-    M_SCRIPT_BACKGROUND_LEFT = 0x66,
-    M_SCRIPT_BACKGROUND_RIGHT = 0x67,
-} M_SCRIPT;
+    M_ENTRY_SCENE_SELECT,
+    M_ENTRY_REPLAY,
+    M_ENTRY_MUSIC_ROOM,
+    M_ENTRY_OPTIONS,
+    M_ENTRY_HELP,
+    M_ENTRY_QUIT,
+    M_ENTRY_COUNT,
+} M_ENTRY;
 
-// The menu's scripts: a streak, dim text and bright text for each row.
+// The menu's scripts: a streak, bright text and dim text for each entry.
 typedef enum {
-    M_MENU_STREAK = 0,
-    M_MENU_BRIGHT = 6,
-    M_MENU_DIM = 12,
-} M_MENU_SCRIPT;
+    M_ROW_STREAK = 0,
+    M_ROW_BRIGHT = 6,
+    M_ROW_DIM = 12,
+} M_ROW;
 
-#define M_BACKGROUND_WIDTH 512.0f
+typedef enum {
+    M_ROW_DISMISS = 1,
+    M_ROW_SELECT = 2, // and M_ROW_SELECT + 1 deselects
+} M_ROW_INTERRUPT;
 
+#define M_BACKGROUND_FADE 1
+
+typedef enum {
+    M_PHASE_ENTER = 0,
+    M_PHASE_ACTIVE = 1,
+} M_PHASE;
+
+// Names the screens whose scene opens over the title; the title stops
+// running them.
 typedef struct {
-    bool initialized;
-    int32_t frame;
-    ANM_ID background_left;
-    ANM_ID background_right;
-} M_TITLE;
+    MENU_SCREEN screen;
+    SCENE scene;
+    SCENE_EVENT event;
+} M_SUBMENU;
 
-static M_TITLE m_Title;
-
-static const M_SCRIPT m_Scripts[] = {
-    M_SCRIPT_BACKGROUND_LEFT,
-    M_SCRIPT_BACKGROUND_RIGHT,
-    M_SCRIPT_JAPANESE_LOGO,
-    M_SCRIPT_ENGLISH_SUBTITLE,
+static const M_SUBMENU m_Submenus[] = {
+    { MENU_SCREEN_OPTIONS, SCENE_OPTIONS, SCENE_EVENT_OPEN_OPTIONS },
+    { MENU_SCREEN_MUSIC_ROOM, SCENE_MUSIC_ROOM, SCENE_EVENT_OPEN_MUSIC_ROOM },
+    { MENU_SCREEN_HELP, SCENE_HELP, SCENE_EVENT_OPEN_HELP },
 };
 
-static const M_SCRIPT m_LateScripts[] = {
-    M_SCRIPT_COPYRIGHT,
-    M_SCRIPT_GRAIN_TOP,
-    M_SCRIPT_GRAIN_BOTTOM,
+static const MENU_SCRIPT m_EnterScripts[] = {
+    MENU_SCRIPT_BACKGROUND_LEFT,
+    MENU_SCRIPT_BACKGROUND_RIGHT,
+    MENU_SCRIPT_LOGO,
+    MENU_SCRIPT_SUBTITLE,
 };
 
-static void M_SpawnMenuRows(const M_MENU_SCRIPT script)
+static const MENU_SCRIPT m_LateEnterScripts[] = {
+    MENU_SCRIPT_COPYRIGHT,
+    MENU_SCRIPT_GRAIN_TOP,
+    MENU_SCRIPT_GRAIN_BOTTOM,
+};
+
+static void M_SpawnRows(const M_ROW row)
 {
-    for (int32_t row = 0; row < M_MENU_ROWS; row++) {
-        const VEC3 pos = { M_MENU_X, M_MENU_Y + M_MENU_STEP_Y * row, 0.0f };
-        Anm_SpawnAt(M_SLOT, script + row, pos);
+    for (int32_t entry = 0; entry < M_ENTRY_COUNT; entry++) {
+        const VEC3 pos = { M_MENU_X, M_MENU_Y + M_MENU_STEP_Y * entry, 0.0f };
+        Menu_SpawnAt(row + entry, pos);
     }
 }
 
-// Creates the VMs of the title and of its menu, in the original's order.
-static void M_Initialize(void)
+static void M_InterruptRows(const M_ROW row)
 {
-    m_Title.background_left = Anm_Spawn(M_SLOT, m_Scripts[0]);
-    m_Title.background_right = Anm_Spawn(M_SLOT, m_Scripts[1]);
-    for (size_t i = 2; i < ARRAY_SIZE(m_Scripts); i++) {
-        Anm_Spawn(M_SLOT, m_Scripts[i]);
+    for (int32_t entry = 0; entry < M_ENTRY_COUNT; entry++) {
+        const bool selected = entry == g_Menu->cursor.selection;
+        Menu_Interrupt(row + entry, (int16_t)(M_ROW_SELECT + !selected));
     }
-    Anm_Spawn(M_VERSION_SLOT, 0);
-    for (size_t i = 0; i < ARRAY_SIZE(m_LateScripts); i++) {
-        Anm_Spawn(M_SLOT, m_LateScripts[i]);
-    }
-    M_SpawnMenuRows(M_MENU_STREAK);
-    M_SpawnMenuRows(M_MENU_DIM);
-    M_SpawnMenuRows(M_MENU_BRIGHT);
-    m_Title.initialized = true;
 }
 
-// Keeps the right half of the background beside the left half, in its
-// color.
-static void M_JoinBackground(void)
+static void M_ShowSelection(void)
 {
-    const ANM_VM *const left = Anm_Find(m_Title.background_left);
-    ANM_VM *const right = Anm_Find(m_Title.background_right);
-    if (left == nullptr || right == nullptr) {
-        return;
+    M_InterruptRows(M_ROW_STREAK);
+    M_InterruptRows(M_ROW_BRIGHT);
+    M_InterruptRows(M_ROW_DIM);
+}
+
+static void M_CloseMenu(void)
+{
+    for (int32_t script = M_ROW_STREAK; script < M_ROW_DIM + M_ENTRY_COUNT;
+         script++) {
+        Menu_Interrupt(script, M_ROW_DISMISS);
     }
-    right->pos = left->pos;
-    right->pos.x += M_BACKGROUND_WIDTH;
-    right->color = left->color;
+    Menu_Interrupt(MENU_SCRIPT_BACKGROUND_LEFT, M_BACKGROUND_FADE);
+    Menu_Interrupt(MENU_SCRIPT_BACKGROUND_RIGHT, M_BACKGROUND_FADE);
+}
+
+static void M_ChooseEntry(void)
+{
+    Sound_PlayEffect(SOUND_EFFECT_OK);
+    switch ((M_ENTRY)g_Menu->cursor.selection) {
+    case M_ENTRY_SCENE_SELECT:
+        M_CloseMenu();
+        Menu_SetScreen(MENU_SCREEN_SELECT);
+        break;
+    case M_ENTRY_REPLAY:
+        M_CloseMenu();
+        Menu_SetScreen(MENU_SCREEN_REPLAYS);
+        break;
+    case M_ENTRY_MUSIC_ROOM:
+        M_CloseMenu();
+        Menu_SetScreen(MENU_SCREEN_MUSIC_ROOM);
+        break;
+    case M_ENTRY_OPTIONS:
+        M_CloseMenu();
+        Menu_SetScreen(MENU_SCREEN_OPTIONS);
+        break;
+    case M_ENTRY_HELP:
+        M_CloseMenu();
+        Menu_SetScreen(MENU_SCREEN_HELP);
+        break;
+    case M_ENTRY_QUIT:
+    case M_ENTRY_COUNT:
+        Menu_SetScreen(MENU_SCREEN_LEAVE);
+        break;
+    }
+}
+
+static void M_UpdateMenu(void)
+{
+    switch ((M_PHASE)g_Menu->phase) {
+    case M_PHASE_ENTER:
+        Menu_SetCount(M_ENTRY_COUNT);
+        M_SpawnRows(M_ROW_STREAK);
+        M_SpawnRows(M_ROW_DIM);
+        M_SpawnRows(M_ROW_BRIGHT);
+        Menu_SetPhase(M_PHASE_ACTIVE);
+        [[fallthrough]];
+    case M_PHASE_ACTIVE:
+        if (g_Menu->timer.current < M_OPEN_CALCS) {
+            break;
+        }
+        if (g_Menu->timer.current == M_OPEN_CALCS) {
+            M_ShowSelection();
+        }
+        if (Menu_MoveCursor()) {
+            Sound_PlayEffect(SOUND_EFFECT_SELECT);
+            M_ShowSelection();
+        }
+        if (Buttons_IsPressed(BUTTONS_MASK_ok)) {
+            M_ChooseEntry();
+            break;
+        }
+        if (Buttons_IsPressed(BUTTONS_MASK_cancel)) {
+            Sound_PlayEffect(SOUND_EFFECT_CANCEL);
+            if (g_Menu->cursor.selection == M_ENTRY_QUIT) {
+                Menu_SetScreen(MENU_SCREEN_LEAVE);
+                break;
+            }
+            Menu_Select(M_ENTRY_QUIT);
+            M_ShowSelection();
+        }
+        break;
+    }
+}
+
+// Starts the title's sprites and music, and opens the menu in the same
+// calc.
+static void M_Enter(void)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(m_EnterScripts); i++) {
+        Menu_Spawn(m_EnterScripts[i]);
+    }
+    Menu_SpawnVersion();
+    for (size_t i = 0; i < ARRAY_SIZE(m_LateEnterScripts); i++) {
+        Menu_Spawn(m_LateEnterScripts[i]);
+    }
+    Sound_PlayMusic(M_MUSIC);
+    Menu_SetScreen(MENU_SCREEN_MAIN);
+    M_UpdateMenu();
+}
+
+// Opens the scene of a submenu screen in the calc after the menu chose it.
+// Returns whether a submenu runs the screen.
+static bool M_OpenSubmenu(void)
+{
+    for (size_t i = 0; i < ARRAY_SIZE(m_Submenus); i++) {
+        const M_SUBMENU *const submenu = &m_Submenus[i];
+        if (g_Menu->screen != submenu->screen) {
+            continue;
+        }
+        if (!Scene_IsOpen(submenu->scene)) {
+            Scene_Notify(submenu->event);
+        }
+        return true;
+    }
+    return false;
 }
 
 static RESULT M_Begin(const SCENE from)
 {
-    memset(&m_Title, 0, sizeof(m_Title));
-    MUST(Anm_LoadCached(M_SLOT, "title.anm"));
-    MUST(Anm_LoadCached(M_VERSION_SLOT, "title_v.anm"));
+    Menu_Clear();
+    MUST(Anm_LoadCached(MENU_ANM_SLOT, "title.anm"));
+    MUST(Anm_LoadCached(MENU_V_ANM_SLOT, "title_v.anm"));
     Loading_StopSprites();
     Hook_Call(TITLE_EVENT_START, nullptr);
     return OK;
@@ -111,14 +220,23 @@ static RESULT M_Begin(const SCENE from)
 
 static CHAIN_STATUS M_Update(void)
 {
-    if (!m_Title.initialized) {
-        M_Initialize();
+    if (M_OpenSubmenu()) {
+        return CHAIN_CONTINUE;
     }
-    M_JoinBackground();
-    if (m_Title.frame % M_STREAK_INTERVAL == 0) {
-        Anm_Spawn(M_SLOT, M_SCRIPT_STREAK);
+    switch (g_Menu->screen) {
+    case MENU_SCREEN_ENTER:
+        M_Enter();
+        break;
+    case MENU_SCREEN_MAIN:
+        M_UpdateMenu();
+        break;
+    case MENU_SCREEN_LEAVE:
+        Scene_Notify(SCENE_EVENT_SHUTDOWN);
+        break;
+    default:
+        break;
     }
-    m_Title.frame++;
+    Menu_EndScreen();
     return CHAIN_CONTINUE;
 }
 

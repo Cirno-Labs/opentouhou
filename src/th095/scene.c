@@ -13,8 +13,15 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
     [SCENE_TITLE] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_OPEN_OPTIONS, .push = SCENE_OPTIONS },
+        { .on = SCENE_EVENT_OPEN_MUSIC_ROOM, .push = SCENE_MUSIC_ROOM },
+        { .on = SCENE_EVENT_OPEN_HELP, .push = SCENE_HELP },
         { .on = SCENE_EVENT_SHUTDOWN, .switch_to = SCENE_QUIT },
         { .on = SCENE_EVENT_RESET, .switch_to = SCENE_RESET }),
+    [SCENE_OPTIONS] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_MUSIC_ROOM] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_HELP] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
 };
 
 static CHAIN_ELEM m_Elem;
