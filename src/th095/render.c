@@ -44,7 +44,7 @@ static const M_LAYER_DRAW m_LayerDraws[] = {
 typedef struct {
     RENDER_CAMERA cameras[RENDER_STAGE_COUNT];
     RENDER_STAGE selected;
-    bool flat; // whether the stage was selected with M_SelectFlat
+    bool flat; // whether the stage was selected with Render_SelectFlat
     bool fog;
     VEC3 right; // from the camera selected last with Render_Select
     ANM_DRAW draw; // through the selected stage
@@ -119,10 +119,7 @@ void Render_Select(const RENDER_STAGE stage)
     M_Apply(stage, &view, &projection);
 }
 
-// Like Render_Select, with the flat camera that looks straight at the
-// viewport's pixels instead of the stage's own. Projected sprites keep the
-// size of the camera selected last with Render_Select.
-static void M_SelectFlat(const RENDER_STAGE stage)
+void Render_SelectFlat(const RENDER_STAGE stage)
 {
     const VIEWPORT *const viewport = &m_State.cameras[stage].viewport;
     const float middle = viewport->width / 2.0f;
@@ -156,14 +153,14 @@ void Render_Reset(void)
     m_State.fog = false;
     m_State.right = (VEC3) {};
     Anm_ResetDrawState();
-    M_SelectFlat(RENDER_STAGE_SCREEN);
+    Render_SelectFlat(RENDER_STAGE_SCREEN);
 }
 
 void Render_SetFog(const bool enabled)
 {
     m_State.fog = enabled;
     if (m_State.flat) {
-        M_SelectFlat(m_State.selected);
+        Render_SelectFlat(m_State.selected);
     } else {
         Render_Select(m_State.selected);
     }
@@ -186,7 +183,7 @@ void Render_SetClearColor(const uint32_t color)
 
 void Render_BeginCalc(void)
 {
-    M_SelectFlat(RENDER_STAGE_SCREEN);
+    Render_SelectFlat(RENDER_STAGE_SCREEN);
 }
 
 void Render_BeginDraw(void)
@@ -219,7 +216,7 @@ static CHAIN_STATUS M_DrawLayer(void *const arg)
         m_State.anm_camera.origin = (VEC2) {};
         Anm_SetCamera(&m_State.anm_camera);
     } else if (layer->setup == M_LAYER_FLAT_SCREEN) {
-        M_SelectFlat(RENDER_STAGE_SCREEN);
+        Render_SelectFlat(RENDER_STAGE_SCREEN);
     }
     Anm_DrawLayer(layer->layer, &m_State.draw);
     return CHAIN_CONTINUE;
