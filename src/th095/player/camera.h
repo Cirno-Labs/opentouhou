@@ -24,6 +24,7 @@ typedef struct {
     float charge; // 0 to 1; a photo takes 1
     // The viewfinder's middle, in the play area from its top middle.
     VEC3 finder_pos;
+    VEC3 finder_size;
     int32_t photos; // the photos that scored
     int32_t photos_taken;
     // The scoring photos that end the scene; at 0, the first photo ends

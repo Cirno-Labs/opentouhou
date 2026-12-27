@@ -148,7 +148,6 @@ typedef enum {
 
 // Holds the camera's state that no other module reads.
 typedef struct {
-    VEC3 finder_size; // the viewfinder's size
     float tracking_angle; // from Aya toward the viewfinder while aim is held
     float tracking_radius; // from Aya toward the target
     VEC3 tracking_origin; // Aya's position when it last tracked a target
@@ -263,11 +262,11 @@ static void M_Aim(void)
     pos->x = Math_Clamp(pos->x + step.x, -PLAYER_LIMIT_X, PLAYER_LIMIT_X);
     pos->y = Math_Clamp(pos->y + step.y, PLAYER_LIMIT_TOP, PLAYER_LIMIT_BOTTOM);
     const float width = m_Camera.charge * M_FINDER_GROWTH + M_FINDER_WIDTH;
-    m_Private.finder_size = (VEC3) { width, width * M_FINDER_ASPECT, 0.0f };
+    m_Camera.finder_size = (VEC3) { width, width * M_FINDER_ASPECT, 0.0f };
 
     const VEC3 screen = Player_ToScreen(*pos);
-    const float half_w = m_Private.finder_size.x / 2.0f;
-    const float half_h = m_Private.finder_size.y / 2.0f;
+    const float half_w = m_Camera.finder_size.x / 2.0f;
+    const float half_h = m_Camera.finder_size.y / 2.0f;
     const float left = screen.x - half_w;
     const float right = screen.x + half_w;
     const float top = screen.y - half_h;
@@ -295,14 +294,14 @@ static void M_RemoveCorners(void)
 static void M_TakePhoto(void)
 {
     M_RemoveCorners();
-    BulletPool_SetClearRect(m_Camera.finder_pos, m_Private.finder_size);
+    BulletPool_SetClearRect(m_Camera.finder_pos, m_Camera.finder_size);
     Sound_PlayEffect(M_CAPTURE_SOUND);
-    LaserPool_SetClearRect(m_Camera.finder_pos, m_Private.finder_size);
+    LaserPool_SetClearRect(m_Camera.finder_pos, m_Camera.finder_size);
     m_Camera.photo = PhotoScore_Take(
-        m_Camera.finder_pos, m_Private.finder_size, g_Player->pos);
+        m_Camera.finder_pos, m_Camera.finder_size, g_Player->pos);
     m_Private.scored = (m_Camera.photo.flags & PHOTO_SCORE_TARGET) != 0;
-    const int32_t width = (int32_t)m_Private.finder_size.x;
-    const int32_t height = (int32_t)m_Private.finder_size.y;
+    const int32_t width = (int32_t)m_Camera.finder_size.x;
+    const int32_t height = (int32_t)m_Camera.finder_size.y;
     const int32_t slot = (m_Camera.photo.flags & PHOTO_SCORE_TARGET) != 0
         ? m_Camera.photos
         : PHOTO_PRINT_UNNUMBERED;
@@ -535,11 +534,10 @@ static void M_ShowFullCharge(void)
         m_Private.charge_ui = M_CHARGE_UI_FULL;
         M_InterruptGlyphs(M_INTERRUPT_FULL_CHARGE);
     }
-    m_Private.finder_size =
+    m_Camera.finder_size =
         (VEC3) { M_FULL_FINDER_WIDTH, M_FULL_FINDER_HEIGHT, 0.0f };
     const VEC3 pos = m_Camera.finder_pos;
-    const bool target =
-        PhotoScore_CountTargets(pos, m_Private.finder_size) != 0;
+    const bool target = PhotoScore_CountTargets(pos, m_Camera.finder_size) != 0;
     M_SetColor(m_Private.vms[M_VM_FRAME], target ? M_RED : M_WHITE);
 }
 
@@ -580,7 +578,7 @@ static void M_Charging(void)
     Player_ShowCameraAim((int32_t)(angle / sector_angle));
 
     const VEC3 pos = m_Camera.finder_pos;
-    if (PhotoScore_CountTargets(pos, m_Private.finder_size) != 0) {
+    if (PhotoScore_CountTargets(pos, m_Camera.finder_size) != 0) {
         if (!m_Private.target_sound_played) {
             Sound_PlayEffect(SOUND_EFFECT_FOCUS_IN);
             m_Private.target_sound_played = true;
@@ -604,7 +602,7 @@ static void M_Charging(void)
     }
 
     Stage_SetPhotoArea(
-        PHOTO_PRINT_ANM_SLOT, m_Camera.finder_pos, m_Private.finder_size);
+        PHOTO_PRINT_ANM_SLOT, m_Camera.finder_pos, m_Camera.finder_size);
     if (m_Camera.charge >= M_SLOW_CHARGE) {
         GameTime_SlowDown(M_SLOW_SPEED);
         Stage_SetPhotoColor(M_SLOW_COLOR);
