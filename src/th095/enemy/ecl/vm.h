@@ -79,6 +79,12 @@ typedef enum {
     // easing back to full speed at 64, and puts the enemy's effect 0 at
     // it.
     ECL_FUNC_SLOW_AYA_NEAR = 6,
+    // Puts the enemy's effects 0 and 1 24 pixels ahead of it along its
+    // angle, in the play area's screen space, turned to its angle.
+    ECL_FUNC_PLACE_MARKERS = 7,
+    // Spawns script extra_ints[2] of the enemies' ANM file at the enemy
+    // with its sprite, flip and rotation.
+    ECL_FUNC_COPY_SPRITE = 8,
     ECL_FUNC_COUNT = 22,
 } ECL_FUNC;
 

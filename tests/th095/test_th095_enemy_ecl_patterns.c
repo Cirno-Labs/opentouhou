@@ -22,15 +22,23 @@ static const TH095_DATA_FILE m_Version = { "th095_0102a.ver", "0102a" };
 
 static char *m_Directory;
 
-// Writes b as ecl1_a.ecl beside enm1.anm, and loads and registers the
-// pool with them.
+// Writes b as ecl1_a.ecl beside enm1.anm, whose scripts 0 and 1 show
+// sprite 0 and hold, and loads and registers the pool with them.
 static void M_Start(const char *const name, const ECL_BUILDER *const b)
 {
     m_Directory = TestDir_Prepare(name);
     Th095Data_WriteArchive(m_Directory, &m_Version, 1);
     ANM_BUILDER anm;
     AnmBuilder_Init(&anm);
-    AnmBuilder_Add(&anm, 16, 16, "@");
+    ANM_BUILDER_ANM *const enm = AnmBuilder_Add(&anm, 16, 16, "@");
+    AnmBuilder_AddSprite(enm, 0, 0.0f, 0.0f, 16.0f, 16.0f);
+    const uint32_t sprite[1] = { 0 };
+    for (int32_t id = 0; id < 2; id++) {
+        const int32_t script = AnmBuilder_BeginScript(enm, id);
+        AnmBuilder_Instr(enm, script, 3, 0, 0, sprite, 1);
+        AnmBuilder_Instr(enm, script, 63, 0, 0, sprite, 0);
+        AnmBuilder_End(enm, script);
+    }
     AnmBuilder_WriteFile(&anm, m_Directory, "enm1.anm");
     EclBuilder_WriteFile(b, m_Directory, "ecl1_a.ecl");
     Th095PlayerData_Write(m_Directory, TH095_PLAYER_SHT_SIZE);
@@ -68,6 +76,22 @@ static int32_t M_CountBullets(const BULLET_STATE state)
         count += g_BulletPool->bullets[i].state == state;
     }
     return count;
+}
+
+// Updates the ANM list and returns its VM that runs script of the
+// enemies' file, or nullptr.
+static const ANM_VM *M_FindScript(const int32_t script)
+{
+    Anm_Update();
+    for (int32_t layer = 0; layer < ANM_LAYER_COUNT; layer++) {
+        const ANM_VM *vm = Anm_GetLayer(layer);
+        for (; vm != nullptr; vm = vm->next_in_layer) {
+            if (vm->file == ENEMY_POOL_ANM_SLOT && vm->script_index == script) {
+                return vm;
+            }
+        }
+    }
+    return nullptr;
 }
 
 TEST(function_0_bursts_the_death_effect_and_slows_the_game)
@@ -177,5 +201,48 @@ TEST(function_6_slows_aya_near_the_enemy)
     CHECK(g_Player->move_scale == 0.25f);
     Chain_RunCalc();
     CHECK(g_Player->move_scale == 0.5625f);
+    M_Stop();
+}
+
+TEST(function_7_puts_effects_0_and_1_ahead_of_the_enemy)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_SPAWN_HELD_EFFECT, 0, 0, 0);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_SPAWN_HELD_EFFECT, 0, 1, 1);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_CALL_FUNC, 0, 7);
+    ECL_BUILDER_INSTR(&b, sub, 10, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 10.0f, 20.0f);
+    M_Start("place_markers", &b);
+    Chain_RunCalc();
+    // At angle 0: 24 pixels right of the enemy, in screen space less the
+    // play area's corner.
+    for (int32_t i = 0; i < 2; i++) {
+        const ANM_VM *const vm = Anm_Find(g_EnemyPool->enemies[0].effects[i]);
+        CHECK(vm != nullptr);
+        CHECK(vm->pos_offset.x == 226.0f);
+        CHECK(vm->pos_offset.y == 20.0f);
+        CHECK(vm->rotation.z == 0.0f);
+    }
+    M_Stop();
+}
+
+TEST(function_8_spawns_extra_int_2_s_script_at_the_enemy)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    ECL_BUILDER_INSTR(
+        &b, sub, 0, ECL_OP_SET_INT, 1, ECL_VAR_EXTRA_INT_0 + 2, 1);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_CALL_FUNC, 0, 8);
+    ECL_BUILDER_INSTR(&b, sub, 10, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 10.0f, 20.0f);
+    M_Start("copy_sprite", &b);
+    Chain_RunCalc();
+    const ANM_VM *const vm = M_FindScript(1);
+    CHECK(vm != nullptr);
+    CHECK(vm->pos_offset.x == 330.0f);
+    CHECK(vm->pos_offset.y == 36.0f);
     M_Stop();
 }

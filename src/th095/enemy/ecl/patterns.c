@@ -6,6 +6,9 @@
 #include "th095/player.h"
 #include "th095/sound.h"
 
+#include "core/math/vec.h"
+#include "core/math/x87.h"
+
 #define M_SCRIPT_DEATH_PARTICLE 0x122
 #define M_SCRIPT_DEATH_BURST 0x123
 #define M_DEATH_PARTICLES 32
@@ -21,6 +24,13 @@
 #define M_EASE_DIST_SPAN 3072.0
 #define M_SLOWEST_MOVE 0.25
 #define M_MOVE_EASE_SPAN 0.75
+
+#define M_MARKER_DISTANCE 24.0f
+// Where the play area starts on the screen.
+#define M_PLAY_AREA_LEFT 128.0f
+#define M_PLAY_AREA_TOP 16.0f
+
+#define M_COPY_SCRIPT_VAR 2
 
 static void M_RunDeath(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
@@ -67,8 +77,46 @@ static void M_SlowAyaNear(ENEMY *const enemy, const ECL_INSTR *const instr)
     }
 }
 
+static void M_PlaceMarkers(ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    ANM_VM *const first = Anm_Find(enemy->effects[0]);
+    if (first == nullptr) {
+        return;
+    }
+    VEC3 ahead = {};
+    X87_SinCosScale(enemy->angle, M_MARKER_DISTANCE, &ahead.x, &ahead.y);
+    VEC3 pos = Player_ToScreen(Vec3_Add(enemy->pos, ahead));
+    pos.x -= M_PLAY_AREA_LEFT;
+    pos.y -= M_PLAY_AREA_TOP;
+    first->pos_offset = pos;
+    first->rotation.z = enemy->angle;
+    ANM_VM *const second = Anm_Find(enemy->effects[1]);
+    if (second != nullptr) {
+        second->pos_offset = pos;
+        second->rotation.z = enemy->angle;
+    }
+}
+
+static void M_CopySprite(ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    const int32_t script =
+        enemy->script.state->vars.extra_ints[M_COPY_SCRIPT_VAR];
+    const ANM_ID id = Anm_SpawnAt(
+        ENEMY_POOL_ANM_SLOT, script, Player_ToScreen(enemy->world_pos));
+    ANM_VM *const vm = Anm_Find(id);
+    if (vm == nullptr) {
+        return;
+    }
+    Anm_SetSprite(vm, enemy->vm.sprite);
+    vm->flip_x = enemy->vm.flip_x;
+    vm->flip_y = enemy->vm.flip_y;
+    vm->rotation = enemy->vm.rotation;
+}
+
 const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT] = {
     [ECL_FUNC_DEATH] = { .run = M_RunDeath },
     [ECL_FUNC_WIDE_BULLET_ENEMIES] = { .run = M_SpawnAtWideBullets },
     [ECL_FUNC_SLOW_AYA_NEAR] = { .run = M_SlowAyaNear },
+    [ECL_FUNC_PLACE_MARKERS] = { .run = M_PlaceMarkers },
+    [ECL_FUNC_COPY_SPRITE] = { .run = M_CopySprite },
 };
