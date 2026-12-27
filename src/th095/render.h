@@ -67,6 +67,9 @@ const ANM_DRAW *Render_GetDraw(void);
 // last frame's pixels.
 void Render_SetClearColor(uint32_t color);
 
+// Returns the color that Render_SetClearColor set last.
+uint32_t Render_GetClearColor(void);
+
 // Ready a tick: the first selects the flat screen before the updates, the
 // second switches the fog off before the draws.
 void Render_BeginCalc(void);

@@ -181,6 +181,11 @@ void Render_SetClearColor(const uint32_t color)
     m_State.clear_color = color;
 }
 
+uint32_t Render_GetClearColor(void)
+{
+    return m_State.clear_color;
+}
+
 void Render_BeginCalc(void)
 {
     Render_SelectFlat(RENDER_STAGE_SCREEN);

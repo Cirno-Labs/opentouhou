@@ -143,6 +143,7 @@ TEST(a_frame_clears_unless_the_clear_color_is_zero)
     CHECK(GfxRecorder_LastClear()->flags == GFX_CLEAR_COLOR);
     CHECK_EQ_INT(Render_GetDraw()->view.id, ANM_VIEW_SCREEN);
     Render_SetClearColor(0);
+    CHECK(Render_GetClearColor() == 0);
     M_RunFrame();
     CHECK_EQ_INT(GfxRecorder_ClearCount(), 0);
     M_Teardown();
