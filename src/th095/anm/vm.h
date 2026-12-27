@@ -35,11 +35,13 @@ typedef enum {
     ANM_INTERP_COUNT,
 } ANM_INTERP;
 
+// Picks the blend of a VM. A draw keeps the blend that the draw before it
+// set when its own mode sets none.
 typedef enum {
     ANM_BLEND_ALPHA,
     ANM_BLEND_ADD,
-    ANM_BLEND_SUBTRACT,
-    ANM_BLEND_REPLACE,
+    ANM_BLEND_ADD_WORLD, // ANM_BLEND_ADD for ANM_DRAW_MODE_WORLD only
+    ANM_BLEND_KEEP, // sets none
 } ANM_BLEND;
 
 // Picks the draw of a VM (draw.h).
@@ -54,7 +56,7 @@ typedef enum {
     ANM_DRAW_MODE_PROJECTED_3D_FADED = 7, // PROJECTED_3D, faded per corner
     ANM_DRAW_MODE_WORLD = 8, // the quad drawn through the camera
     ANM_DRAW_MODE_STRIP = 9,
-    ANM_DRAW_MODE_RING = 10,
+    ANM_DRAW_MODE_RING = 10, // a fan, without depth writes
 } ANM_DRAW_MODE;
 
 // Places the sprite's center (0), its left or top edge (1) or its right or
