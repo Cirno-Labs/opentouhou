@@ -159,3 +159,23 @@ TEST(function_1_spawns_an_enemy_on_sub_0_at_each_wide_bullet)
     }
     M_Stop();
 }
+
+// Aya stands at the origin: the enemy at (10, 20) is 500 squared pixels
+// from her, the one at (0, 48) 2304.
+TEST(function_6_slows_aya_near_the_enemy)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_CALL_FUNC, 0, 6);
+    ECL_BUILDER_INSTR(&b, sub, 10, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 10.0f, 20.0f);
+    EclBuilder_Spawn(&b, 1, sub, 0.0f, 48.0f);
+    M_Start("slow_aya", &b);
+    CHECK(g_Player->pos.x == 0.0f && g_Player->pos.y == 0.0f);
+    Chain_RunCalc();
+    CHECK(g_Player->move_scale == 0.25f);
+    Chain_RunCalc();
+    CHECK(g_Player->move_scale == 0.5625f);
+    M_Stop();
+}

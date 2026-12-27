@@ -75,6 +75,10 @@ typedef enum {
     // Spawns an enemy on subroutine 0, with life 1, at each bullet at
     // least 64 pixels wide.
     ECL_FUNC_WIDE_BULLET_ENEMIES = 1,
+    // Slows Aya's next step to a quarter within 32 pixels of the enemy,
+    // easing back to full speed at 64, and puts the enemy's effect 0 at
+    // it.
+    ECL_FUNC_SLOW_AYA_NEAR = 6,
     ECL_FUNC_COUNT = 22,
 } ECL_FUNC;
 
