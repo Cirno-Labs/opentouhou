@@ -37,6 +37,25 @@ TEST(the_extra_levels_take_their_world_by_scene)
     CHECK_EQ_INT(g_Session->world, 10);
 }
 
+TEST(each_scene_names_its_music)
+{
+    Session_Reset();
+    Session_SetScene(0, 0);
+    CHECK_EQ_INT(g_Session->music, SESSION_MUSIC_WIND_TOUR);
+    CHECK_EQ_STR(Session_GetMusicPath(), "bgm/th095_01.wav");
+    Session_SetScene(4, 2);
+    CHECK_EQ_STR(Session_GetMusicPath(), "bgm/th095_02.wav");
+    Session_SetScene(10, 1);
+    CHECK_EQ_STR(Session_GetMusicPath(), "bgm/th095_03.wav");
+    Session_SetScene(7, 0);
+    CHECK_EQ_STR(Session_GetMusicPath(), "bgm/th095_04.wav");
+    Session_SetScene(9, 6);
+    CHECK_EQ_STR(Session_GetMusicPath(), "bgm/th095_04.wav");
+    Session_SetScene(9, 7);
+    CHECK_EQ_INT(g_Session->music, SESSION_MUSIC_WIND_GOD_GIRL);
+    CHECK_EQ_STR(Session_GetMusicPath(), "bgm/th09_08_2.wav");
+}
+
 TEST(reset_goes_back_to_the_first_scene)
 {
     Session_Reset();

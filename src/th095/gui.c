@@ -19,7 +19,7 @@
 #define M_TEXT_DRAW_PRIORITY 2
 
 // front.anm's scripts: the four sides of the frame, the timer's sprites
-// from the hundreds on, and the music titles.
+// from the hundreds on, and the music titles by SESSION_MUSIC.
 #define M_SCRIPT_FRAME 0
 #define M_FRAME_COUNT 4
 #define M_SCRIPT_TIMER 4
@@ -64,34 +64,6 @@ typedef enum {
 #define M_TEXT_COLOR 0xffffffu
 #define M_PHOTOS_COLOR 0xdfefffu
 
-// The music titles of front.anm, from M_SCRIPT_MUSIC_TITLE.
-typedef enum {
-    M_TITLE_WIND_TOUR,
-    M_TITLE_BLACK_EYES,
-    M_TITLE_SLEEPLESS_EASTERN_NIGHT,
-    M_TITLE_RETROSPECTIVE_KYOTO,
-    M_TITLE_WIND_GOD_GIRL,
-} M_TITLE;
-
-// The music title of each level's scenes; the last scene of level 10
-// plays M_TITLE_WIND_GOD_GIRL instead.
-static const int8_t m_LevelTitles[SCORE_LEVEL_COUNT] = {
-    M_TITLE_WIND_TOUR,
-    M_TITLE_WIND_TOUR,
-    M_TITLE_BLACK_EYES,
-    M_TITLE_BLACK_EYES,
-    M_TITLE_BLACK_EYES,
-    M_TITLE_SLEEPLESS_EASTERN_NIGHT,
-    M_TITLE_SLEEPLESS_EASTERN_NIGHT,
-    M_TITLE_RETROSPECTIVE_KYOTO,
-    M_TITLE_RETROSPECTIVE_KYOTO,
-    M_TITLE_RETROSPECTIVE_KYOTO,
-    M_TITLE_SLEEPLESS_EASTERN_NIGHT,
-    M_TITLE_SLEEPLESS_EASTERN_NIGHT,
-};
-#define M_LAST_LEVEL 9
-#define M_LAST_LEVEL_FINAL_SCENE 7
-
 static ANM_VM m_Timer[M_TIMER_COUNT];
 
 static CHAIN_ELEM m_CalcElem;
@@ -101,14 +73,6 @@ static CHAIN_ELEM m_TextDrawElem;
 RESULT Gui_Load(void)
 {
     return Anm_LoadCached(PHOTO_PRINT_FRONT_SLOT, "front.anm");
-}
-
-static int32_t M_MusicTitle(const int32_t level, const int32_t scene)
-{
-    if (level == M_LAST_LEVEL && scene == M_LAST_LEVEL_FINAL_SCENE) {
-        return M_TITLE_WIND_GOD_GIRL;
-    }
-    return m_LevelTitles[level];
 }
 
 // Returns the alpha of the timer and the text rows for Aya's height.
@@ -250,8 +214,8 @@ RESULT Gui_Register(void)
         }
     }
     if (!g_Session->restarted) {
-        const int32_t title = M_MusicTitle(g_Session->level, g_Session->scene);
-        Anm_Spawn(PHOTO_PRINT_FRONT_SLOT, M_SCRIPT_MUSIC_TITLE + title);
+        const int32_t title = M_SCRIPT_MUSIC_TITLE + g_Session->music;
+        Anm_Spawn(PHOTO_PRINT_FRONT_SLOT, title);
     }
     for (int32_t i = 0; i < M_TIMER_COUNT; i++) {
         Anm_StartScript(
