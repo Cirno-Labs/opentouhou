@@ -40,6 +40,13 @@ IMAGE_DEPTH Anm_GetTextureDepth(int32_t slot);
 // Replaces a texture rectangle with pixels quantized to its loaded format.
 RESULT Anm_UpdateTexture(int32_t slot, GFX_RECT rectangle, const IMAGE *image);
 
+// Sets every pixel of the texture in slot to 0, when it is loaded.
+void Anm_ClearTexture(int32_t slot);
+
+// Puts the image of the first ANM of the file in reader at the top left of
+// the texture in slot, in the texture's format.
+RESULT Anm_PasteImage(int32_t slot, READER *reader);
+
 // Requests a copy of source of the screen, scaled to dest of the texture of
 // slot. Returns false while a copy is pending.
 bool Anm_RequestScreenCopy(int32_t slot, GFX_RECT source, GFX_RECT dest);
