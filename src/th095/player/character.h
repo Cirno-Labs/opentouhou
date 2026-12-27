@@ -69,6 +69,9 @@ typedef struct {
     } speed;
     PLAYER_DIRECTION direction;
     PLAYER_AIM aim;
+    // Scales Aya's next step: Player_SetMoveScale sets it, each update puts
+    // it back to 1 once she has moved.
+    float move_scale;
     // Half the size of the box that enemy bullets test, around pos.
     VEC3 hitbox_size;
     // Half the size of the box that collects charge items, around pos.
@@ -117,6 +120,10 @@ PLAYER_DIRECTION Player_ReadDirection(uint16_t word);
 // both axes of a diagonal.
 VEC2 Player_DirectionStep(
     PLAYER_DIRECTION direction, float axis, float diagonal);
+
+// Scales Aya's step of her next update by scale, which that update puts
+// back to 1.
+void Player_SetMoveScale(float scale);
 
 // Returns pos, in the play area from its top middle, on the screen.
 VEC3 Player_ToScreen(VEC3 pos);

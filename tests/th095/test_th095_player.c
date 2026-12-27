@@ -182,6 +182,19 @@ TEST(aim_moves_aya_at_the_focused_speed_and_photo_slows_her_more)
     M_Teardown();
 }
 
+TEST(a_move_scale_slows_one_step_only)
+{
+    M_Setup("scale");
+    M_Enter();
+    Player_SetMoveScale(0.25f);
+    M_Run(1, &m_Right);
+    CHECK(g_Player->pos.x == 1.25f);
+    CHECK(g_Player->move_scale == 1.0f);
+    M_Run(1, &m_Right);
+    CHECK(g_Player->pos.x == 6.25f);
+    M_Teardown();
+}
+
 TEST(a_bullet_off_the_hitbox_misses)
 {
     M_Setup("miss");
