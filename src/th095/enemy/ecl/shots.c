@@ -2,6 +2,7 @@
 #include "th095/enemy/ecl/vars.h"
 #include "th095/enemy/ecl/vm.h"
 #include "th095/enemy/pool.h"
+#include "th095/laser_pool.h"
 #include "th095/player.h"
 
 #include "core/base/assert.h"
@@ -171,6 +172,7 @@ ECL_STEP EnemyEcl_ClearBullets(
     ENEMY *const enemy, ECL_INSTR *const instr, int32_t *pc)
 {
     BulletPool_FadeAll();
+    LaserPool_CancelAll();
     return ECL_STEP_NEXT;
 }
 
