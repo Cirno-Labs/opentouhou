@@ -70,8 +70,10 @@ static void M_WriteSht(const char *const directory, const size_t size)
 {
     uint8_t sht[TH095_PLAYER_SHT_SIZE] = {};
     const float hitbox = 4.0f;
+    const float item_box = 16.0f;
     const float speeds[2] = { 5.0f, 2.0f };
     memcpy(&sht[0x04], &hitbox, sizeof(hitbox));
+    memcpy(&sht[0x10], &item_box, sizeof(item_box));
     memcpy(&sht[0x14], speeds, sizeof(speeds));
     Th095Data_WriteFile(directory, "player.sht", sht, size);
 }

@@ -83,7 +83,7 @@ static void M_Enter(void)
     CHECK_EQ_INT(g_Player->state, PLAYER_ALIVE);
 }
 
-TEST(loading_reads_the_speeds_and_the_hitbox)
+TEST(loading_reads_the_speeds_the_hitbox_and_the_item_box)
 {
     M_Setup("load");
     const float diagonal = (float)sin(MATH_QUARTER_PI);
@@ -94,6 +94,8 @@ TEST(loading_reads_the_speeds_and_the_hitbox)
     CHECK(g_Player->hitbox_size.x == 2.0f);
     CHECK(g_Player->hitbox_size.y == 2.0f);
     CHECK(g_Player->hitbox_size.z == 5.0f);
+    CHECK(g_Player->item_box_size.x == 8.0f);
+    CHECK(g_Player->item_box_size.y == 8.0f);
     M_Teardown();
 }
 
