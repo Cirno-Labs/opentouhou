@@ -72,6 +72,7 @@ static void M_Run(const int32_t calcs, const BUTTONS_SAMPLE *const input)
     for (int32_t i = 0; i < calcs; i++) {
         Buttons_Latch(input);
         Buttons_Update();
+        Buttons_TakeLive();
         Chain_RunCalc();
     }
 }

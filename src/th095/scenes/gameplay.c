@@ -11,6 +11,7 @@
 #include "th095/photo/print.h"
 #include "th095/player.h"
 #include "th095/render.h"
+#include "th095/replay.h"
 #include "th095/result_menu.h"
 #include "th095/session.h"
 #include "th095/spell_card.h"
@@ -110,6 +111,11 @@ static void M_End(const SCENE next)
 {
     Chain_Remove(&m_LoadElem);
     m_Loaded = false;
+    Replay_Discard();
+    // A retry plays the same replay again.
+    if (next != SCENE_GAMEPLAY) {
+        Replay_Select(nullptr);
+    }
     ResultMenu_Remove();
     ItemPool_Remove();
     LaserPool_Remove();
@@ -133,6 +139,7 @@ static CHAIN_STATUS M_RunLoad(void *const arg)
         m_LoadCalcs--;
         return CHAIN_CONTINUE;
     }
+    Result_Log(Replay_StartInputs(), LOG_LEVEL_ERROR);
     Result_Log(Stage_Register(), LOG_LEVEL_ERROR);
     Result_Log(Gui_Register(), LOG_LEVEL_ERROR);
     Result_Log(PhotoPrint_Register(), LOG_LEVEL_ERROR);
@@ -150,6 +157,7 @@ static CHAIN_STATUS M_RunLoad(void *const arg)
 
 RESULT Gameplay_Load(void)
 {
+    MUST(Replay_Register());
     MUST(Stage_Load(g_Session->world));
     MUST(Gui_Load());
     MUST(PlayerCamera_Load());

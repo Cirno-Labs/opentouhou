@@ -24,10 +24,12 @@ extern const GAMEPLAY *const g_Gameplay;
 // removes the stage, Aya, the enemies and pause.anm.
 extern const SCENE_STRATEGY g_SceneGameplay;
 
-// Loads the session's scene, its stage background, Aya's files, its
+// Starts the scene's replay, recording or playing the picked one, then
+// loads the session's scene, its stage background, Aya's files, its
 // enemies' ANM and ECL files and the menus' pause.anm, and adds the element
-// that ends the load: one calc for each texture of the stage's and the enemies'
-// ANM files and one more. After the load it adds the elements of the stage
-// background, of Aya, of the enemies and of their bullets, lasers and items,
-// which then run while the select fades out.
+// that ends the load: one calc for each texture of the stage's and the
+// enemies' ANM files and one more. After the load it adds the replay's
+// inputs and the elements of the stage background, of Aya, of the enemies
+// and of their bullets, lasers and items, which then run while the select
+// fades out.
 RESULT Gameplay_Load(void);

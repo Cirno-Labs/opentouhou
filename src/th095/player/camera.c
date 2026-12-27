@@ -179,12 +179,12 @@ const PLAYER_CAMERA *const g_PlayerCamera = &m_Camera;
 
 static bool M_Held(const uint16_t mask)
 {
-    return (g_Buttons->word & mask) != 0;
+    return (g_PlayButtons->word & mask) != 0;
 }
 
 static bool M_Pressed(const uint16_t mask)
 {
-    return (g_Buttons->pressed & mask) != 0;
+    return (g_PlayButtons->pressed & mask) != 0;
 }
 
 // Moves pos a share of the way to goal, as the tracking eases.
@@ -255,7 +255,8 @@ static void M_BeginCharging(void)
 // charge and places its corners and middle.
 static void M_Aim(void)
 {
-    const PLAYER_DIRECTION direction = Player_ReadDirection(g_Buttons->word);
+    const PLAYER_DIRECTION direction =
+        Player_ReadDirection(g_PlayButtons->word);
     const VEC2 step =
         Player_DirectionStep(direction, M_AIM_SPEED, M_AIM_DIAGONAL_SPEED);
     VEC3 *const pos = &m_Camera.finder_pos;
