@@ -144,7 +144,7 @@ static CHAIN_STATUS M_RunLoad(void *const arg)
     Result_Log(Gui_Register(), LOG_LEVEL_ERROR);
     Result_Log(PhotoPrint_Register(), LOG_LEVEL_ERROR);
     Result_Log(PlayerCamera_Register(), LOG_LEVEL_ERROR);
-    Result_Log(Player_Register(), LOG_LEVEL_ERROR);
+    Result_Log(Player_Register(nullptr), LOG_LEVEL_ERROR);
     Result_Log(SpellCard_Register(), LOG_LEVEL_ERROR);
     Result_Log(EnemyPool_Register(), LOG_LEVEL_ERROR);
     Result_Log(BulletPool_Register(), LOG_LEVEL_ERROR);

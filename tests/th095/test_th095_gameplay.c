@@ -136,7 +136,7 @@ TEST(a_failed_scene_stops_the_calcs_and_its_timer)
     CHECK(Result_Log(PlayerCamera_Load(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Player_Load(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(PlayerCamera_Register(), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Player_Register(nullptr), LOG_LEVEL_ERROR));
     CHECK(IS_OK(g_SceneGameplay.begin(SCENE_SELECT)));
     // Aya's entry ends in its 61st calc; the hit's 30 frames at half speed
     // take 60 more, and the next calc marks the scene failed.
@@ -175,7 +175,7 @@ TEST(the_scene_stops_30_frames_after_its_last_photo)
     CHECK(Result_Log(PlayerCamera_Load(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Player_Load(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(PlayerCamera_Register(), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Player_Register(nullptr), LOG_LEVEL_ERROR));
     CHECK(IS_OK(g_SceneGameplay.begin(SCENE_SELECT)));
     for (int32_t i = 0; i < 61; i++) {
         Chain_RunCalc();

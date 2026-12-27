@@ -43,7 +43,7 @@ static void M_Start(const char *const name, const ECL_BUILDER *const b)
     Random_Seed(0);
     CHECK(Result_Log(PlayerCamera_Load(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Player_Load(), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Player_Register(nullptr), LOG_LEVEL_ERROR));
     CHECK(Result_Log(BulletPool_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(LaserPool_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(EnemyEcl_Load("test.ecl"), LOG_LEVEL_ERROR));

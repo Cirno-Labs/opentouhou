@@ -52,7 +52,7 @@ static void M_Begin(void)
     Session_StartScene();
     CHECK(Result_Log(PhotoPrint_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(PlayerCamera_Register(), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Player_Register(nullptr), LOG_LEVEL_ERROR));
 }
 
 static void M_Setup(const char *const case_name)

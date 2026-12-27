@@ -51,7 +51,7 @@ static void M_Setup(const char *const case_name)
     CHECK(Result_Log(
         M_SetupWith(case_name, TH095_PLAYER_SHT_SIZE), LOG_LEVEL_ERROR));
     CHECK(Result_Log(PlayerCamera_Register(), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Player_Register(nullptr), LOG_LEVEL_ERROR));
 }
 
 static void M_Teardown(void)
@@ -250,6 +250,35 @@ TEST(aya_stands_still_once_the_photos_are_taken)
     M_Run(3, &m_Right);
     CHECK(g_Player->pos.x == 0.0f);
     CHECK_EQ_INT(g_Player->state_timer.current, 3);
+    M_Teardown();
+}
+
+static int32_t m_PhotosDoneFrames[4];
+static int32_t m_PhotosDoneCalls;
+
+static void M_RecordPhotosDone(const int32_t frame)
+{
+    if (m_PhotosDoneCalls < 4) {
+        m_PhotosDoneFrames[m_PhotosDoneCalls] = frame;
+    }
+    m_PhotosDoneCalls++;
+}
+
+TEST(each_update_after_the_photos_passes_the_frame_before_it_ticks)
+{
+    CHECK(Result_Log(
+        M_SetupWith("photos_done_fn", TH095_PLAYER_SHT_SIZE), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(PlayerCamera_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Player_Register(M_RecordPhotosDone), LOG_LEVEL_ERROR));
+    m_PhotosDoneCalls = 0;
+    M_Enter();
+    CHECK_EQ_INT(m_PhotosDoneCalls, 0);
+    Player_FinishPhotos();
+    M_Run(3, &m_Still);
+    CHECK_EQ_INT(m_PhotosDoneCalls, 3);
+    CHECK_EQ_INT(m_PhotosDoneFrames[0], 0);
+    CHECK_EQ_INT(m_PhotosDoneFrames[1], 1);
+    CHECK_EQ_INT(m_PhotosDoneFrames[2], 2);
     M_Teardown();
 }
 

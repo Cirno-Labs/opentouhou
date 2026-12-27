@@ -52,6 +52,10 @@ typedef enum {
     PLAYER_DIRECTION_DOWN_RIGHT = 8,
 } PLAYER_DIRECTION;
 
+// Runs a step after the scene's last photo, given the frame of
+// PLAYER_PHOTOS_DONE.
+typedef void (*PLAYER_PHOTOS_DONE_FN)(int32_t frame);
+
 typedef struct {
     ANM_VM vm; // Aya's sprite, drawn at pos while she is not dying
     PLAYER_STATE state;
@@ -83,8 +87,10 @@ extern const PLAYER *const g_Player;
 RESULT Player_Load(void);
 
 // Starts Aya entering, at the idle sprite, and adds the update element
-// (calc priority 11) and the draw element (draw priority 11).
-RESULT Player_Register(void);
+// (calc priority 11) and the draw element (draw priority 11). Each update
+// in PLAYER_PHOTOS_DONE calls photos_done, unless it is nullptr, before
+// Aya's timer ticks.
+RESULT Player_Register(PLAYER_PHOTOS_DONE_FN photos_done);
 
 // Removes both elements, the aim marker and the VMs of both ANM files, and
 // clears Aya.

@@ -134,7 +134,7 @@ static void M_SetupRun(const char *const case_name, const bool restarted)
     CHECK(Result_Log(Gui_Load(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(PlayerCamera_Register(), LOG_LEVEL_ERROR));
-    CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(Player_Register(nullptr), LOG_LEVEL_ERROR));
 }
 
 static void M_Setup(const char *const case_name)
