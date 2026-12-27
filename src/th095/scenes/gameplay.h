@@ -4,8 +4,8 @@
 #include "th095/scene.h"
 
 // Runs a scene of the photo game: counts its calcs on a float timer from
-// the calc that the select gives way in, and stops them, holding the scene,
-// once Aya's hit has failed it or 30 frames after its last photo.
+// the calc that the select gives way in, and stops them while a menu is
+// open over it, once Aya's hit has failed it or after its last photo.
 
 // Holds what the gameplay scene keeps while it runs.
 typedef struct {
@@ -17,15 +17,17 @@ typedef struct {
 
 extern const GAMEPLAY *const g_Gameplay;
 
-// Runs the scene at calc priority 6 and counts down its time; its end
-// removes the stage, Aya and the enemies.
+// Runs the scene at calc priority 6 and counts down its time. Before each
+// calc after the load it pushes the pause menu on the menu button, or the
+// failed menu once Aya's hit has failed the scene. A retry loads the
+// scene again; the end
+// removes the stage, Aya, the enemies and pause.anm.
 extern const SCENE_STRATEGY g_SceneGameplay;
 
-// Loads the session's scene, its stage background, Aya's files and its
-// enemies' ANM and ECL files, and adds the element that ends the load:
-// one calc for each texture of the stage's and the enemies' ANM files and
-// one more.
-// After the load it adds the elements of the stage background, of Aya, of
-// the enemies and of their bullets, lasers and items, which then run
-// while the select fades out.
+// Loads the session's scene, its stage background, Aya's files, its
+// enemies' ANM and ECL files and the menus' pause.anm, and adds the element
+// that ends the load: one calc for each texture of the stage's and the enemies'
+// ANM files and one more. After the load it adds the elements of the stage
+// background, of Aya, of the enemies and of their bullets, lasers and items,
+// which then run while the select fades out.
 RESULT Gameplay_Load(void);

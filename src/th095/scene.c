@@ -4,6 +4,7 @@
 #include "th095/scenes/help.h"
 #include "th095/scenes/music_room.h"
 #include "th095/scenes/options.h"
+#include "th095/scenes/pause.h"
 #include "th095/scenes/select.h"
 #include "th095/scenes/title.h"
 
@@ -16,6 +17,7 @@ static const SCENE_STRATEGY *const m_Scenes[SCENE_COUNT] = {
     [SCENE_TITLE] = &g_SceneTitle,          [SCENE_OPTIONS] = &g_SceneOptions,
     [SCENE_MUSIC_ROOM] = &g_SceneMusicRoom, [SCENE_HELP] = &g_SceneHelp,
     [SCENE_SELECT] = &g_SceneSelect,        [SCENE_GAMEPLAY] = &g_SceneGameplay,
+    [SCENE_PAUSE] = &g_ScenePause,
 };
 
 static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
@@ -32,6 +34,13 @@ static const SCENE_EDGES m_Edges[SCENE_COUNT] = {
         SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_HELP] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
     [SCENE_SELECT] = SCENE_EDGES_OF({ .on = SCENE_EVENT_DONE, .pop = true }),
+    [SCENE_GAMEPLAY] = SCENE_EDGES_OF(
+        { .on = SCENE_EVENT_PAUSE, .push = SCENE_PAUSE },
+        { .on = SCENE_EVENT_SCENE_FAILED, .push = SCENE_PAUSE },
+        { .on = SCENE_EVENT_RETRY_SCENE, .switch_to = SCENE_GAMEPLAY },
+        { .on = SCENE_EVENT_QUIT_SCENE, .switch_to = SCENE_TITLE }),
+    [SCENE_PAUSE] =
+        SCENE_EDGES_OF({ .on = SCENE_EVENT_RESUME_SCENE, .pop = true }),
 };
 
 static CHAIN_ELEM m_Elem;
@@ -44,6 +53,7 @@ static RESULT M_BeginScene(const SCENE scene, const SCENE from)
 
 static CHAIN_STATUS M_Calc(void *const arg)
 {
+    SceneStrategy_BeginCalc();
     switch (Scene_Apply()) {
     case SCENE_APPLY_NOTHING:
     case SCENE_APPLY_SWITCHED:
