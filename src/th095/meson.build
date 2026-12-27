@@ -1,5 +1,6 @@
 th095_lib = static_library(
   'th095_lib',
+  'anm/draw.c',
   'anm/file.c',
   'anm/lists.c',
   'anm/texture.c',
@@ -21,6 +22,7 @@ th095_lib = static_library(
     stg_chain_lib,
     stg_random_lib,
     stg_scene_strategy_lib,
+    stg_sse_lib,
     stg_tha1_lib,
     core_scene_lib,
   ],
