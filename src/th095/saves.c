@@ -25,7 +25,9 @@
 #define M_SETTINGS_SIZE 0x458
 #define M_SIZE_OFFSET 4
 #define M_CHECKSUM_OFFSET 8
-#define M_PENDING_COUNT 1
+#define M_BEST_SHOT_MAGIC 0x53545342 // "BSTS"
+#define M_BEST_SHOT_HEADER_SIZE 0x18
+#define M_PENDING_COUNT 2
 
 typedef struct {
     char *path; // in Host_GetUserFiles
@@ -36,8 +38,14 @@ typedef struct {
 typedef struct {
     uint8_t *data;
     size_t size;
+} M_FILE;
+
+typedef struct {
+    uint8_t *data;
+    size_t size;
     M_PENDING pending[M_PENDING_COUNT];
     SCORE_FILE score;
+    M_FILE best_shots[SCORE_SCENE_SLOT_COUNT];
 } M_SAVES;
 
 static const CRYPT_KEY m_Key = { 0xac, 0x35, 0x10, 0 };
@@ -323,6 +331,106 @@ int32_t Saves_CountScenes(const int32_t level)
     return m_SceneCounts[level];
 }
 
+static char *M_GetBestShotPath(const int32_t level, const int32_t scene)
+{
+    if (level == SCORE_LEVEL_EXTRA) {
+        return Str_Format("bestshot/bs_ex_%d.dat", scene + 1);
+    }
+    return Str_Format("bestshot/bs_%.2d_%d.dat", level + 1, scene + 1);
+}
+
+static size_t M_CountPixelBytes(const BEST_SHOT *const shot)
+{
+    return (size_t)shot->width * shot->height * shot->bytes_per_pixel;
+}
+
+static void M_PackBestShotHeader(
+    const BEST_SHOT *const shot, uint8_t header[M_BEST_SHOT_HEADER_SIZE])
+{
+    const uint32_t magic = M_BEST_SHOT_MAGIC;
+    memcpy(header, &magic, sizeof(magic));
+    header[4] = shot->format;
+    header[5] = shot->bytes_per_pixel;
+    memcpy(header + 0x06, &shot->level, sizeof(shot->level));
+    memcpy(header + 0x08, &shot->scene, sizeof(shot->scene));
+    memcpy(header + 0x0a, &shot->version, sizeof(shot->version));
+    memcpy(header + 0x0c, &shot->width, sizeof(shot->width));
+    memcpy(header + 0x0e, &shot->height, sizeof(shot->height));
+    memcpy(header + 0x10, &shot->score, sizeof(shot->score));
+    memcpy(header + 0x14, &shot->slowdown, sizeof(shot->slowdown));
+}
+
+int32_t Saves_ChecksumBestShot(const BEST_SHOT *const shot)
+{
+    uint8_t header[M_BEST_SHOT_HEADER_SIZE];
+    M_PackBestShotHeader(shot, header);
+    const uint32_t sum = (uint32_t)M_SumWords(header, sizeof(header))
+        + (uint32_t)M_SumWords(shot->comment, sizeof(shot->comment))
+        + (uint32_t)M_SumWords(shot->pixels, M_CountPixelBytes(shot));
+    return (int32_t)sum;
+}
+
+static RESULT M_ReadBestShot(
+    const uint8_t *const data, const size_t size, BEST_SHOT *const shot)
+{
+    memset(shot, 0, sizeof(*shot));
+    READER reader;
+    Reader_OpenBuffer(&reader, data, size, nullptr);
+    const uint32_t magic = Reader_ReadU32(&reader);
+    shot->format = Reader_ReadU8(&reader);
+    shot->bytes_per_pixel = Reader_ReadU8(&reader);
+    shot->level = Reader_ReadU16(&reader);
+    shot->scene = Reader_ReadU16(&reader);
+    shot->version = Reader_ReadU16(&reader);
+    shot->width = Reader_ReadU16(&reader);
+    shot->height = Reader_ReadU16(&reader);
+    shot->score = Reader_ReadI32(&reader);
+    shot->slowdown = Reader_ReadF32(&reader);
+    if (shot->format != BEST_SHOT_FORMAT_PIXELS) {
+        Reader_ReadBytes(&reader, shot->comment, sizeof(shot->comment));
+    }
+    RESULT result = Reader_Result(&reader);
+    const size_t pixel_size = M_CountPixelBytes(shot);
+    if (IS_OK(result) && magic != M_BEST_SHOT_MAGIC) {
+        result = FAIL("best shot has no BSTS magic");
+    }
+    if (IS_OK(result)
+        && (pixel_size == 0
+            || pixel_size / LZSS_MAX_UNPACKED_PER_PACKED
+                > Reader_Remaining(&reader))) {
+        result = FAIL("best shot sizes reach past its data");
+    }
+    if (IS_OK(result)) {
+        shot->pixels = Mem_AllocZ(pixel_size);
+        size_t decoded = 0;
+        result =
+            Lzss_Decode(&reader, shot->pixels, pixel_size, &decoded, nullptr);
+    }
+    Reader_Close(&reader);
+    if (!IS_OK(result)) {
+        Saves_FreeBestShot(shot);
+    }
+    return result;
+}
+
+static void M_WriteBestShot(WRITER *const writer, const BEST_SHOT *const shot)
+{
+    uint8_t header[M_BEST_SHOT_HEADER_SIZE];
+    M_PackBestShotHeader(shot, header);
+    Writer_WriteBytes(writer, header, sizeof(header));
+    Writer_WriteBytes(writer, shot->comment, sizeof(shot->comment));
+    Lzss_Encode(shot->pixels, M_CountPixelBytes(shot), writer);
+}
+
+static void M_FreeFile(M_FILE *const file)
+{
+    if (file->data != nullptr) {
+        Allocator_Free(&g_HeapAllocator, file->data, file->size);
+    }
+    file->data = nullptr;
+    file->size = 0;
+}
+
 static void M_FreeScoreFile(void)
 {
     if (m_Saves.data != nullptr) {
@@ -397,6 +505,18 @@ void Saves_Load(void)
         m_Saves.data = nullptr;
         m_Saves.size = 0;
     }
+    for (int32_t level = 0; level < SCORE_LEVEL_COUNT; level++) {
+        for (int32_t scene = 0; scene < m_SceneCounts[level]; scene++) {
+            M_FILE *const file =
+                &m_Saves.best_shots[level * SCORE_SCENE_STRIDE + scene];
+            char *const path = M_GetBestShotPath(level, scene);
+            if (!M_ReadUserFile(path, &file->data, &file->size)) {
+                file->data = nullptr;
+                file->size = 0;
+            }
+            Mem_Free(path);
+        }
+    }
 }
 
 RESULT Saves_Write(void)
@@ -424,6 +544,9 @@ void Saves_Free(void)
     M_FreeScoreFile();
     for (int32_t i = 0; i < M_PENDING_COUNT; i++) {
         M_FreePending(&m_Saves.pending[i]);
+    }
+    for (int32_t i = 0; i < SCORE_SCENE_SLOT_COUNT; i++) {
+        M_FreeFile(&m_Saves.best_shots[i]);
     }
     memset(&m_Saves, 0, sizeof(m_Saves));
 }
@@ -464,4 +587,40 @@ void Saves_PutScoreRecords(
     m_Saves.data = data;
     m_Saves.size = size;
     M_Queue(Str_Dup(M_SCORE_PATH), Mem_Dup(data, size), size);
+}
+
+RESULT Saves_GetBestShot(
+    const int32_t level, const int32_t scene, BEST_SHOT *const shot)
+{
+    const M_FILE *const file =
+        &m_Saves.best_shots[level * SCORE_SCENE_STRIDE + scene];
+    if (file->data == nullptr) {
+        memset(shot, 0, sizeof(*shot));
+        return FAIL("scene has no best shot");
+    }
+    return M_ReadBestShot(file->data, file->size, shot);
+}
+
+void Saves_PutBestShot(const BEST_SHOT *const shot)
+{
+    const int32_t level = shot->level - 1;
+    const int32_t scene = shot->scene - 1;
+    WRITER writer;
+    Writer_OpenBuffer(&writer, &g_HeapAllocator, nullptr);
+    M_WriteBestShot(&writer, shot);
+    size_t size = 0;
+    uint8_t *const data = Writer_TakeBuffer(&writer, &size);
+    Result_Ignore(Writer_Close(&writer));
+    M_FILE *const file =
+        &m_Saves.best_shots[level * SCORE_SCENE_STRIDE + scene];
+    M_FreeFile(file);
+    file->data = data;
+    file->size = size;
+    M_Queue(M_GetBestShotPath(level, scene), Mem_Dup(data, size), size);
+}
+
+void Saves_FreeBestShot(BEST_SHOT *const shot)
+{
+    Mem_Free(shot->pixels);
+    shot->pixels = nullptr;
 }

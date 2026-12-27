@@ -287,3 +287,163 @@ TEST(put_records_are_written_after_the_tick_and_read_back)
     Mem_Free(path);
     Mem_Free(directory);
 }
+
+static uint8_t m_Pixels[4 * 3 * 3];
+
+// Fills shot with a 4x3 BGR24 photo of scene of level, both from 1.
+static void M_MakeBestShot(
+    BEST_SHOT *const shot, const uint16_t level, const uint16_t scene)
+{
+    for (size_t i = 0; i < sizeof(m_Pixels); i++) {
+        m_Pixels[i] = (uint8_t)(i * 7);
+    }
+    *shot = (BEST_SHOT) {
+        .format = BEST_SHOT_FORMAT_COMMENT_PIXELS,
+        .bytes_per_pixel = 3,
+        .level = level,
+        .scene = scene,
+        .version = 0x102,
+        .width = 4,
+        .height = 3,
+        .score = 98765,
+        .slowdown = 12.5f,
+        .pixels = m_Pixels,
+    };
+    memcpy(shot->comment, "comment", 8);
+}
+
+static uint8_t *M_ReadDisk(const char *const path, size_t *const size)
+{
+    READER reader;
+    CHECK(Result_Log(Reader_OpenFile(&reader, path), LOG_LEVEL_ERROR));
+    *size = Reader_Size(&reader);
+    uint8_t *const data = Mem_Alloc(*size);
+    Reader_ReadBytes(&reader, data, *size);
+    Reader_Close(&reader);
+    return data;
+}
+
+TEST(a_put_best_shot_is_written_after_the_tick_and_read_back)
+{
+    char *const directory = TestDir_Prepare("best_shot");
+    char *const path = TestDir_Join(directory, "bestshot/bs_02_3.dat");
+    M_SetUp(directory);
+    BEST_SHOT shot;
+    M_MakeBestShot(&shot, 2, 3);
+    Saves_PutBestShot(&shot);
+    CHECK(!File_Exists(path));
+    CHECK(Result_Log(Saves_Write(), LOG_LEVEL_ERROR));
+    size_t size = 0;
+    uint8_t *const data = M_ReadDisk(path, &size);
+    CHECK(memcmp(data, "BSTS\x02\x03\x02\x00\x03\x00\x02\x01\x04", 13) == 0);
+    CHECK(memcmp(data + 0x18, "comment", 8) == 0);
+    Mem_Free(data);
+    M_TearDown();
+    M_SetUp(directory);
+    BEST_SHOT read;
+    CHECK(Result_Log(Saves_GetBestShot(1, 2, &read), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(read.score, 98765);
+    CHECK(read.slowdown == 12.5f);
+    CHECK(memcmp(read.comment, shot.comment, sizeof(shot.comment)) == 0);
+    CHECK(memcmp(read.pixels, m_Pixels, sizeof(m_Pixels)) == 0);
+    CHECK_EQ_INT(Saves_ChecksumBestShot(&read), Saves_ChecksumBestShot(&shot));
+    Saves_FreeBestShot(&read);
+    CHECK(!Result_Ignore(Saves_GetBestShot(1, 3, &read)));
+    M_TearDown();
+    Mem_Free(path);
+    Mem_Free(directory);
+}
+
+TEST(an_extra_best_shot_has_its_own_name)
+{
+    char *const directory = TestDir_Prepare("extra_best_shot");
+    char *const path = TestDir_Join(directory, "bestshot/bs_ex_4.dat");
+    M_SetUp(directory);
+    BEST_SHOT shot;
+    M_MakeBestShot(&shot, SCORE_LEVEL_EXTRA + 1, 4);
+    Saves_PutBestShot(&shot);
+    CHECK(Result_Log(Saves_Write(), LOG_LEVEL_ERROR));
+    CHECK(File_Exists(path));
+    M_TearDown();
+    Mem_Free(path);
+    Mem_Free(directory);
+}
+
+TEST(the_checksum_adds_the_words_of_the_header_comment_and_pixels)
+{
+    BEST_SHOT shot;
+    M_MakeBestShot(&shot, 1, 1);
+    const int32_t sum = Saves_ChecksumBestShot(&shot);
+    shot.pixels[sizeof(m_Pixels) - 1]++;
+    CHECK_EQ_INT(Saves_ChecksumBestShot(&shot), sum + 0x1000000);
+    shot.comment[PHOTO_COMMENT_BYTES - 4]++;
+    CHECK_EQ_INT(Saves_ChecksumBestShot(&shot), sum + 0x1000001);
+}
+
+// Writes data to the best shot file of level 1 scene 1, then loads.
+static void M_LoadBestShotFile(
+    const char *const name, const uint8_t *const data, const size_t size)
+{
+    char *const directory = TestDir_Prepare(name);
+    char *const shots = TestDir_Join(directory, "bestshot");
+    char *const path = TestDir_Join(shots, "bs_01_1.dat");
+    CHECK(Result_Log(File_MakeDir(shots), LOG_LEVEL_ERROR));
+    TestDir_Write(path, data, size);
+    M_SetUp(directory);
+    Mem_Free(path);
+    Mem_Free(shots);
+    Mem_Free(directory);
+}
+
+// Returns the best shot file of shot, from Mem_Alloc.
+static uint8_t *M_BestShotBytes(const BEST_SHOT *const shot, size_t *size)
+{
+    char *const directory = TestDir_Prepare("best_shot_bytes");
+    char *const path = TestDir_Join(directory, "bestshot/bs_01_1.dat");
+    M_SetUp(directory);
+    Saves_PutBestShot(shot);
+    CHECK(Result_Log(Saves_Write(), LOG_LEVEL_ERROR));
+    M_TearDown();
+    uint8_t *const data = M_ReadDisk(path, size);
+    Mem_Free(path);
+    Mem_Free(directory);
+    return data;
+}
+
+TEST(a_best_shot_without_a_comment_reads_one_of_zeros)
+{
+    BEST_SHOT shot;
+    M_MakeBestShot(&shot, 1, 1);
+    size_t size = 0;
+    uint8_t *const data = M_BestShotBytes(&shot, &size);
+    data[4] = BEST_SHOT_FORMAT_PIXELS;
+    memmove(
+        data + 0x18, data + 0x18 + PHOTO_COMMENT_BYTES,
+        size - 0x18 - PHOTO_COMMENT_BYTES);
+    M_LoadBestShotFile("best_shot_pixels", data, size - PHOTO_COMMENT_BYTES);
+    BEST_SHOT read;
+    CHECK(Result_Log(Saves_GetBestShot(0, 0, &read), LOG_LEVEL_ERROR));
+    CHECK_EQ_INT(read.comment[0], 0);
+    CHECK(memcmp(read.pixels, m_Pixels, sizeof(m_Pixels)) == 0);
+    Saves_FreeBestShot(&read);
+    M_TearDown();
+    Mem_Free(data);
+}
+
+TEST(a_best_shot_without_the_magic_or_cut_short_fails)
+{
+    BEST_SHOT shot;
+    M_MakeBestShot(&shot, 1, 1);
+    size_t size = 0;
+    uint8_t *const data = M_BestShotBytes(&shot, &size);
+    BEST_SHOT read;
+    M_LoadBestShotFile("best_shot_cut", data, 0x20);
+    CHECK(!Result_Ignore(Saves_GetBestShot(0, 0, &read)));
+    CHECK(read.pixels == nullptr);
+    M_TearDown();
+    data[0] = 'X';
+    M_LoadBestShotFile("best_shot_magic", data, size);
+    CHECK(!Result_Ignore(Saves_GetBestShot(0, 0, &read)));
+    M_TearDown();
+    Mem_Free(data);
+}
