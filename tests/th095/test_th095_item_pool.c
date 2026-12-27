@@ -95,6 +95,20 @@ TEST(items_wait_while_a_photo_is_taken_and_fly_while_it_shows)
     M_Teardown();
 }
 
+TEST(items_wait_through_a_photo_transition)
+{
+    M_Setup("transition");
+    ItemPool_Spawn((VEC3) { 0.0f, 100.0f, 0.0f }, COLOR_WHITE);
+    const ITEM *const item = &g_ItemPool->items[0];
+    Anm_SetPhotoTransition(true);
+    M_Run(8);
+    CHECK(item->timer.current == 0);
+    Anm_SetPhotoTransition(false);
+    M_Run(8);
+    CHECK(item->timer.current == 8);
+    M_Teardown();
+}
+
 TEST(an_item_homes_in_on_aya_and_her_item_box_collects_it)
 {
     M_Setup("home");

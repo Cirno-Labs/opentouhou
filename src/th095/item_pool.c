@@ -1,5 +1,6 @@
 #include "th095/item_pool.h"
 
+#include "th095/anm.h"
 #include "th095/game_time.h"
 #include "th095/player.h"
 #include "th095/render.h"
@@ -58,7 +59,7 @@ static bool M_IsCollected(const ITEM *const item)
 
 static CHAIN_STATUS M_Update(void *const arg)
 {
-    if (Anm_IsPhotoCapturing()) {
+    if (Anm_IsPhotoCapturing() || Anm_IsPhotoTransition()) {
         return CHAIN_CONTINUE;
     }
     for (int32_t i = 0; i < ITEM_COUNT; i++) {
