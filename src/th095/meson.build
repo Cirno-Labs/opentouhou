@@ -24,6 +24,7 @@ th095_lib = static_library(
   'frame_timer.c',
   'game.c',
   'game_time.c',
+  'item_pool.c',
   'laser_pool.c',
   'loading.c',
   'menu.c',
