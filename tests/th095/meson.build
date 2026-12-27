@@ -48,6 +48,11 @@ th095_tests = {
       ],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
+    'th095/bullet_pool': {
+      'sources': th095_player,
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th095/buttons': {'deps': [test_deps]},
     'th095/camera': {
       'sources': th095_player,
