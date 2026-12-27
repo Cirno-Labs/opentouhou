@@ -5,6 +5,7 @@
 #include "th095/bullet_pool.h"
 #include "th095/laser_pool.h"
 #include "th095/player/character.h"
+#include "th095/render.h"
 #include "th095/screen_effect.h"
 #include "th095/session.h"
 
@@ -16,6 +17,7 @@
 #include <string.h>
 
 #define M_CALC_PRIORITY 8
+#define M_DRAW_PRIORITY 26
 #define M_FLASH_PRIORITY 29
 #define M_FLASH_COLOR COLOR_ARGB(0xc0, 0xff, 0xaf, 0xcf)
 #define M_FLASH_FRAMES 15
@@ -24,8 +26,51 @@
 #define M_FLASH_FRAME 2
 #define M_LAST_FRAME 35
 
-// photo.anm's scripts: a print's flight at twice its slot.
+// photo.anm's scripts: a print's flight at twice its slot and the
+// breakdown's sprites; and its sprites.
 #define M_SCRIPTS_PER_PRINT 2
+#define M_SCRIPT_BREAKDOWN 0x23
+#define M_SPRITE_DIGIT_0 0x0f
+#define M_SPRITE_POINT 0x1a
+#define M_SPRITE_BOSS_SHOT 0x1f
+#define M_SPRITE_SELF_SHOT 0x20
+#define M_SPRITE_TWO_SHOT 0x21
+#define M_SPRITE_NICE_SHOT 0x22
+#define M_SPRITE_RISK_SHOT 0x23
+#define M_SPRITE_RED_SHOT 0x25 // then the other six colors
+#define M_SPRITE_COLORFUL_SHOT 0x2c
+#define M_SPRITE_RAINBOW_SHOT 0x2d
+#define M_SPRITE_EMPTY_SHOT 0x2e
+#define M_SPRITE_SOLO_SHOT 0x2f
+
+// The bonuses that the breakdown shows.
+#define M_BONUS_COLOR_SHOT 300
+#define M_BONUS_COLORFUL_SHOT 900
+#define M_BONUS_RAINBOW_SHOT 2100
+#define M_BONUS_NO_BULLETS 100
+#define M_COLOR_COUNT 7
+
+// The breakdown starts on the side away from Aya.
+#define M_BREAKDOWN_LEFT_X 160.0f
+#define M_BREAKDOWN_RIGHT_X 352.0f
+#define M_BREAKDOWN_Y 80.0f
+#define M_BREAKDOWN_HEADER 16.0f
+#define M_BREAKDOWN_ROW 12.0f
+#define M_DIGIT_ADVANCE 9.0f
+#define M_VALUE_X 90.0f
+#define M_RATE_X 99.0f
+#define M_ROW_DELAY 4
+// The breakdown dims while Aya is above its end and 32 pixels more, on
+// its side of the play area.
+#define M_PASS_MARGIN 32.0f
+#define M_SIDE_X 320.0f
+#define M_DIMMED_ALPHA 0x20
+#define M_OPAQUE_ALPHA 0xff
+#define M_FADE_FRAMES 16
+// Its sprites take the row's delay in variable 10000 and follow Aya while
+// variable 10009 is set.
+#define M_VAR_DELAY 0
+#define M_VAR_FOLLOWS 5
 
 // The print's texture and its border, within the play area's pixels.
 #define M_TEXTURE_SIZE 256.0f
@@ -36,8 +81,10 @@
 #define M_SCREEN_TOP 16
 #define M_SCREEN_RIGHT 512
 #define M_SCREEN_BOTTOM 464
+#define M_FIELD_HALF_HEIGHT 224.0f
 
 #define M_SLOT_COUNT (PHOTO_PRINT_UNNUMBERED + 1)
+#define M_BREAKDOWN_SPRITES 80
 
 typedef struct {
     // Counts the shutter's frames: it copies the frame and shows the
@@ -53,6 +100,10 @@ typedef struct {
     int32_t width;
     int32_t height;
     ANM_ID prints[M_SLOT_COUNT];
+    // The rows of the last photo's breakdown, and where they end.
+    ANM_VM breakdown[M_BREAKDOWN_SPRITES];
+    VEC3 breakdown_end;
+    bool aya_under_breakdown; // the breakdown dims while she is
 } M_PRINT;
 
 static PHOTO_PRINT m_Print;
@@ -61,10 +112,134 @@ static M_PRINT m_Private;
 const PHOTO_PRINT *const g_PhotoPrint = &m_Print;
 
 static CHAIN_ELEM m_CalcElem;
+static CHAIN_ELEM m_DrawElem;
+
+// Builds the breakdown's rows, as M_AddSprite places them.
+typedef struct {
+    VEC3 pos;
+    float left;
+    int32_t delay;
+    int32_t count;
+} M_ROWS;
 
 static int32_t M_Texture(const int32_t slot)
 {
     return ANM_SLOT_TEXTURE(PHOTO_PRINT_ANM_SLOT, slot);
+}
+
+static void M_AddSprite(M_ROWS *const rows, const int32_t sprite)
+{
+    if (rows->count >= M_BREAKDOWN_SPRITES) {
+        return;
+    }
+    ANM_VM *const vm = &m_Private.breakdown[rows->count++];
+    Anm_StartScript(vm, PHOTO_PRINT_ANM_SLOT, M_SCRIPT_BREAKDOWN);
+    Anm_SetSprite(vm, sprite);
+    vm->pos_offset = rows->pos;
+    vm->int_vars[M_VAR_DELAY] = rows->delay;
+    vm->int_vars[M_VAR_FOLLOWS] = 1;
+}
+
+static void M_NextRow(M_ROWS *const rows)
+{
+    rows->pos.x = rows->left;
+    rows->delay += M_ROW_DELAY;
+    rows->pos.y += M_BREAKDOWN_ROW;
+}
+
+// Adds a row of label and value, its digits from the thousands on with
+// the leading zeros left out.
+static void M_AddValueRow(
+    M_ROWS *const rows, const int32_t label, const int32_t value)
+{
+    M_AddSprite(rows, label);
+    rows->pos.x += M_VALUE_X;
+    if (value >= 1000) {
+        M_AddSprite(rows, value / 1000 % 10 + M_SPRITE_DIGIT_0);
+    }
+    rows->pos.x += M_DIGIT_ADVANCE;
+    if (value >= 100) {
+        M_AddSprite(rows, value / 100 % 10 + M_SPRITE_DIGIT_0);
+    }
+    rows->pos.x += M_DIGIT_ADVANCE;
+    if (value >= 10) {
+        M_AddSprite(rows, value / 10 % 10 + M_SPRITE_DIGIT_0);
+    }
+    rows->pos.x += M_DIGIT_ADVANCE;
+    M_AddSprite(rows, value % 10 + M_SPRITE_DIGIT_0);
+    M_NextRow(rows);
+}
+
+// Adds a row of label and a rate in tenths, as "1.5".
+static void M_AddRateRow(
+    M_ROWS *const rows, const int32_t label, const int32_t tenths)
+{
+    M_AddSprite(rows, label);
+    rows->pos.x += M_RATE_X;
+    M_AddSprite(rows, tenths / 10 + M_SPRITE_DIGIT_0);
+    rows->pos.x += M_DIGIT_ADVANCE;
+    M_AddSprite(rows, M_SPRITE_POINT);
+    rows->pos.x += M_DIGIT_ADVANCE;
+    M_AddSprite(rows, tenths % 10 + M_SPRITE_DIGIT_0);
+    M_NextRow(rows);
+}
+
+// Returns a rate in tenths, its product kept unrounded.
+static int32_t M_Tenths(const float rate)
+{
+    return (int32_t)((double)rate * 10.0);
+}
+
+// Shows the breakdown of photo's score from pos down.
+static void M_ShowBreakdown(const PHOTO_SCORE *const photo, const VEC3 pos)
+{
+    M_ROWS rows = {
+        .pos = { pos.x, pos.y + M_BREAKDOWN_HEADER, 0.0f },
+        .left = pos.x,
+        .delay = M_ROW_DELAY,
+    };
+    for (int32_t i = 0; i < M_BREAKDOWN_SPRITES; i++) {
+        Anm_InitVm(&m_Private.breakdown[i]);
+    }
+    m_Private.aya_under_breakdown = false;
+    const uint32_t flags = photo->flags;
+    for (int32_t i = 0; i < M_COLOR_COUNT; i++) {
+        if ((flags & (PHOTO_SCORE_RED << i)) != 0) {
+            M_AddValueRow(&rows, M_SPRITE_RED_SHOT + i, M_BONUS_COLOR_SHOT);
+        }
+    }
+    if ((flags & PHOTO_SCORE_COLORFUL) != 0) {
+        const int32_t label = M_SPRITE_COLORFUL_SHOT;
+        M_AddValueRow(&rows, label, M_BONUS_COLORFUL_SHOT);
+    }
+    if ((flags & PHOTO_SCORE_RAINBOW) != 0) {
+        const int32_t label = M_SPRITE_RAINBOW_SHOT;
+        M_AddValueRow(&rows, label, M_BONUS_RAINBOW_SHOT);
+    }
+    if ((flags & PHOTO_SCORE_EMPTY) != 0) {
+        M_AddValueRow(&rows, M_SPRITE_EMPTY_SHOT, 0);
+    }
+    if ((flags & PHOTO_SCORE_NO_BULLETS) != 0) {
+        M_AddValueRow(&rows, M_SPRITE_SOLO_SHOT, M_BONUS_NO_BULLETS);
+    }
+    if ((flags & PHOTO_SCORE_NEARBY) != 0) {
+        M_AddValueRow(&rows, M_SPRITE_RISK_SHOT, photo->nearby_bonus);
+    }
+    if ((flags & PHOTO_SCORE_TARGET) != 0) {
+        const int32_t tenths = M_Tenths(photo->distance_rate);
+        M_AddRateRow(&rows, M_SPRITE_BOSS_SHOT, tenths);
+    }
+    if ((flags & PHOTO_SCORE_SELF) != 0) {
+        M_AddRateRow(&rows, M_SPRITE_SELF_SHOT, 12);
+    }
+    if ((flags & PHOTO_SCORE_TWO_SHOT) != 0) {
+        M_AddRateRow(&rows, M_SPRITE_TWO_SHOT, 15);
+    }
+    if ((flags & PHOTO_SCORE_BOSS_RATE) != 0) {
+        const int32_t tenths = M_Tenths(photo->boss_rate);
+        M_AddRateRow(&rows, M_SPRITE_NICE_SHOT, tenths);
+    }
+    m_Private.breakdown_end = rows.pos;
 }
 
 // Fills the print's texture: a white border of 3 pixels around transparent
@@ -186,10 +361,58 @@ static void M_StepShutter(void)
     Ascii_HideLateStrings(m_Private.frame == M_SHOW_FRAME);
 }
 
+// Starts the breakdown's sprites that follow Aya fading to alpha over 16
+// frames.
+static void M_FadeBreakdown(const uint8_t alpha)
+{
+    for (int32_t i = 0; i < M_BREAKDOWN_SPRITES; i++) {
+        ANM_VM *const vm = &m_Private.breakdown[i];
+        if (vm->int_vars[M_VAR_FOLLOWS] == 0) {
+            continue;
+        }
+        FrameTimer_Set(&vm->interp_time[ANM_INTERP_ALPHA], 0);
+        FrameTimer_Set(&vm->interp_end[ANM_INTERP_ALPHA], M_FADE_FRAMES);
+        vm->interp_mode[ANM_INTERP_ALPHA] = ANM_EASE_LINEAR;
+        const uint32_t from = vm->color & 0xff000000u;
+        vm->color_start = (vm->color_start & 0x00ffffffu) | from;
+        const uint32_t to = (uint32_t)alpha << 24;
+        vm->color_goal = (vm->color_goal & 0x00ffffffu) | to;
+    }
+}
+
+// Dims the breakdown while Aya is above its end, on its side.
+static void M_FollowAya(void)
+{
+    const VEC3 end = m_Private.breakdown_end;
+    const VEC3 aya = g_Player->pos;
+    const bool left = end.x < M_SIDE_X && aya.x < 0.0f;
+    const bool right = end.x >= M_SIDE_X && aya.x >= 0.0f;
+    const bool under = end.y + M_PASS_MARGIN > aya.y && (left || right);
+    if (under == m_Private.aya_under_breakdown) {
+        return;
+    }
+    m_Private.aya_under_breakdown = under;
+    M_FadeBreakdown(under ? M_DIMMED_ALPHA : M_OPAQUE_ALPHA);
+}
+
 static CHAIN_STATUS M_Update(void *const arg)
 {
     if (m_Print.shutter != PHOTO_PRINT_SHUTTER_CLOSED) {
         M_StepShutter();
+    }
+    M_FollowAya();
+    for (int32_t i = 0; i < M_BREAKDOWN_SPRITES; i++) {
+        Anm_Step(&m_Private.breakdown[i]);
+    }
+    return CHAIN_CONTINUE;
+}
+
+// Draws the breakdown.
+static CHAIN_STATUS M_Draw(void *const arg)
+{
+    Render_SelectFlat(RENDER_STAGE_SCREEN);
+    for (int32_t i = 0; i < M_BREAKDOWN_SPRITES; i++) {
+        Anm_DrawSprite(&m_Private.breakdown[i], Render_GetDraw());
     }
     return CHAIN_CONTINUE;
 }
@@ -198,13 +421,19 @@ RESULT PhotoPrint_Register(void)
 {
     memset(&m_Print, 0, sizeof(m_Print));
     memset(&m_Private, 0, sizeof(m_Private));
+    for (int32_t i = 0; i < M_BREAKDOWN_SPRITES; i++) {
+        Anm_InitVm(&m_Private.breakdown[i]);
+    }
     Chain_InitElem(&m_CalcElem, M_Update, nullptr);
-    return Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY);
+    MUST(Chain_AddCalc(&m_CalcElem, M_CALC_PRIORITY));
+    Chain_InitElem(&m_DrawElem, M_Draw, nullptr);
+    return Chain_AddDraw(&m_DrawElem, M_DRAW_PRIORITY);
 }
 
 void PhotoPrint_Remove(void)
 {
     Chain_Remove(&m_CalcElem);
+    Chain_Remove(&m_DrawElem);
     for (int32_t i = 0; i < M_SLOT_COUNT; i++) {
         Anm_Remove(&m_Private.prints[i]);
     }
@@ -232,6 +461,12 @@ void PhotoPrint_Show(
     m_Private.height = height;
     Anm_SetPhotoHold(true);
     Anm_SetPhotoCapturing(true);
+
+    // The breakdown shows on the side away from Aya.
+    const VEC3 aya = g_Player->pos;
+    const bool top_left = aya.y < M_FIELD_HALF_HEIGHT && aya.x < 0.0f;
+    const float x = top_left ? M_BREAKDOWN_RIGHT_X : M_BREAKDOWN_LEFT_X;
+    M_ShowBreakdown(photo, (VEC3) { x, M_BREAKDOWN_Y, 0.0f });
 }
 
 bool PhotoPrint_IsCaptureFrame(void)

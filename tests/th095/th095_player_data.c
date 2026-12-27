@@ -9,9 +9,10 @@
 // bullet.anm's scripts run up to the focused charge's particle, 0x124.
 #define M_BULLET_SCRIPTS 0x125
 // photo.anm's scripts run up to the charge glyph's, 0x24, and its sprites
-// up to the percent sign, 0x19.
+// up to the breakdown's last label, 0x32, each in its own cell of 8 by 8
+// so that a quad's uv names its sprite.
 #define M_PHOTO_SCRIPTS 0x25
-#define M_PHOTO_SPRITES 0x1a
+#define M_PHOTO_SPRITES 0x33
 #define M_SCRIPTS_PER_ANM 100
 
 // Adds a script that shows sprite 0 and holds.
@@ -58,7 +59,9 @@ static void M_WriteAnms(const char *const directory)
     AnmBuilder_Init(&builder);
     ANM_BUILDER_ANM *const photo = AnmBuilder_Add(&builder, 64, 64, "@");
     for (int32_t i = 0; i < M_PHOTO_SPRITES; i++) {
-        AnmBuilder_AddSprite(photo, i, 0.0f, 0.0f, 8.0f, 8.0f);
+        const float x = (float)(i % 8 * 8);
+        const float y = (float)(i / 8 * 8);
+        AnmBuilder_AddSprite(photo, i, x, y, 8.0f, 8.0f);
     }
     for (int32_t i = 0; i < M_PHOTO_SCRIPTS; i++) {
         M_AddHoldingScript(photo, i);

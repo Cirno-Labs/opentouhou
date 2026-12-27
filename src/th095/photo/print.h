@@ -9,8 +9,8 @@
 
 // Runs the photo after the camera takes it: the shutter that holds play
 // while the photo shows, its flash and the score that a scoring photo
-// adds; and the print of the photo's frame, which flies to its place in
-// the album beside the play area.
+// adds; the print of the photo's frame, which flies to its place in the
+// album beside the play area; and the breakdown of its score beside it.
 
 // Holds photo.anm, which the camera loads; its first textures take the
 // prints.
@@ -34,16 +34,18 @@ typedef struct {
 
 extern const PHOTO_PRINT *const g_PhotoPrint;
 
-// Adds the update element (calc priority 8). The flash draws at draw
+// Adds the update element (calc priority 8) and the draw element (draw
+// priority 26), which draws the breakdown. The flash draws at draw
 // priority 29.
 RESULT PhotoPrint_Register(void);
 
-// Removes the element and the prints, lets play go and clears the print.
+// Removes the elements and the prints, lets play go and clears the print.
 void PhotoPrint_Remove(void);
 
 // Opens the shutter on the photo framed width by height pixels at center
 // in the play area, with photo's score, in slot, unless it is open
-// already. A width of 0 makes a blank photo.
+// already, and shows the breakdown of the score. A width of 0 makes a
+// blank photo.
 void PhotoPrint_Show(
     int32_t slot, VEC3 center, int32_t width, int32_t height,
     const PHOTO_SCORE *photo);
