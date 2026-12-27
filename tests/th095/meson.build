@@ -178,6 +178,11 @@ th095_tests = {
     'th095/settings': {},
     # Builds its data files, and also runs the retail worlds in $TH095_DATA,
     # with that test skipped without it.
+    'th095/spell_card': {
+      'sources': th095_player,
+      'deps': [sdl3, test_deps],
+      'env': ['TEST_DIR', 'XDG_DATA_HOME'],
+    },
     'th095/stage': {
       'sources': th095_data + [
         'th095_anm_builder.c',
