@@ -4,6 +4,7 @@
 #include "th095/bullet_pool.h"
 #include "th095/enemy/pool.h"
 #include "th095/game_time.h"
+#include "th095/laser_pool.h"
 #include "th095/player.h"
 #include "th095/render.h"
 #include "th095/session.h"
@@ -49,6 +50,7 @@ static CHAIN_STATUS M_Update(void)
 static void M_End(const SCENE next)
 {
     Chain_Remove(&m_LoadElem);
+    LaserPool_Remove();
     BulletPool_Remove();
     EnemyPool_Remove();
     Player_Remove();
@@ -68,6 +70,7 @@ static CHAIN_STATUS M_RunLoad(void *const arg)
     Result_Log(Player_Register(), LOG_LEVEL_ERROR);
     Result_Log(EnemyPool_Register(), LOG_LEVEL_ERROR);
     Result_Log(BulletPool_Register(), LOG_LEVEL_ERROR);
+    Result_Log(LaserPool_Register(), LOG_LEVEL_ERROR);
     return CHAIN_REMOVE;
 }
 
