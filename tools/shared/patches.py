@@ -1,8 +1,10 @@
 """Folders of patches, and the pinned copy of the patch server, as the
 harness and compare_retail read them.
 
-A patches folder holds each patch as <root>/<id>/ with a patch.ini, as
-othpatch installs them (docs/othpatch). Several folders are joined with
+A patches folder holds the patches of each game as <root>/<game>/<id>.zip,
+as othpatch installs them (docs/othpatch), or as a folder
+<root>/<game>/<id>/ with a patch.ini, such as a patch being written; a
+zip wins over a folder of the same id. Several folders are joined with
 os.pathsep, as in PATH, and each patch id comes whole from the first
 folder that has it: files are never merged across folders, which is the
 mod stack's job.
@@ -11,10 +13,12 @@ The patch server (https://patches.opentouhou.org/) lists copies of the
 patches as folders: newest/, which othpatch installs, and the pinned
 copy that the replay cases are captured against, named <YYYYMMDD>-<6
 hex>, such as 20260711-a3f9c1/. opentouhou-cases names the pinned copy
-in its patches-pin.txt. Each copy holds every patch as <id>.zip, and
-thcrap/, the thcrap patches that the copy was built from, laid out as a
-thcrap server: <repo>/<patch>/ with a patch.js. A thcrap tree, such as
-the one fetch_pinned writes, holds them as <thcrap>/repos/<repo>/<patch>/.
+in its patches-pin.txt. Each copy holds a folder per game, such as th06/,
+with every patch for that game as <id>.zip: patch.ini at its root, with
+the top files and the game's folder. It also holds thcrap/, the thcrap
+patches that the copy was built from, laid out as a thcrap server:
+<repo>/<patch>/ with a patch.js. A thcrap tree, such as the one
+fetch_pinned writes, holds them as <thcrap>/repos/<repo>/<patch>/.
 """
 
 import configparser
@@ -37,6 +41,10 @@ PIN_FILE = "patches-pin.txt"
 PIN_NAME = re.compile(r"[0-9]{8}-[0-9a-f]{6}")
 THCRAP = "thcrap/"
 STAMP_FILE = "stamp.txt"
+ZIP_SUFFIX = ".zip"
+STAMP_SUFFIX = ".stamp"
+PART_SUFFIX = ".part"
+GAME_NAME = re.compile(r"th[0-9]+")
 USER_AGENT = "opentouhou-harness"
 RETRIES = 4
 LINK = re.compile(r'<a href="([^"]*)">[^<]*</a>([^\n]*)')
@@ -47,14 +55,31 @@ def patch_roots(text: str) -> list[Path]:
     return [Path(root) for root in text.split(os.pathsep) if root]
 
 
-def patch_dirs(roots: list[Path]) -> dict[str, Path]:
-    """Returns the folder of each patch, by id, in the first of roots that
-    has one."""
+def patch_dirs(roots: list[Path], game: str) -> dict[str, Path]:
+    """Returns the zip or the folder of each patch of game, by id, in the
+    first of roots that has one."""
     dirs: dict[str, Path] = {}
     for root in roots:
-        for patch_ini in root.glob("*/patch.ini"):
-            dirs.setdefault(patch_ini.parent.name, patch_ini.parent)
+        found = {
+            path.parent.name: path.parent for path in root.glob(f"{game}/*/patch.ini")
+        }
+        found |= {path.stem: path for path in root.glob(f"{game}/*{ZIP_SUFFIX}")}
+        for patch_id, path in found.items():
+            dirs.setdefault(patch_id, path)
     return dirs
+
+
+def read_patch_file(patch: Path, name: str) -> bytes | None:
+    """Returns the file name at the root of patch, a zip or a folder, or
+    None when it has none."""
+    if patch.suffix != ZIP_SUFFIX:
+        path = patch / name
+        return path.read_bytes() if path.is_file() else None
+    with zipfile.ZipFile(patch) as archive:
+        try:
+            return archive.read(name)
+        except KeyError:
+            return None
 
 
 def read_patch_ini(text: str) -> configparser.SectionProxy:
@@ -64,15 +89,18 @@ def read_patch_ini(text: str) -> configparser.SectionProxy:
     return ini["patch"]
 
 
-def patch_ini(patch_dir: Path) -> configparser.SectionProxy:
-    """Returns the keys of the patch.ini of patch_dir."""
-    return read_patch_ini((patch_dir / "patch.ini").read_text("utf-8"))
+def patch_ini(patch: Path) -> configparser.SectionProxy:
+    """Returns the keys of the patch.ini of patch, a zip or a folder."""
+    data = read_patch_file(patch, "patch.ini")
+    if data is None:
+        raise FileNotFoundError(f"{patch} has no patch.ini")
+    return read_patch_ini(data.decode("utf-8"))
 
 
-def patch_needs(patch_dir: Path) -> list[str]:
-    """Returns the ids that the needs key of the patch.ini of patch_dir
-    lists, separated by spaces."""
-    return patch_ini(patch_dir).get("needs", "").split()
+def patch_needs(patch: Path) -> list[str]:
+    """Returns the ids that the needs key of the patch.ini of patch lists,
+    separated by spaces."""
+    return patch_ini(patch).get("needs", "").split()
 
 
 def thcrap_dir(thcrap: Path, ref: str) -> Path:
@@ -226,19 +254,32 @@ def replace_folder(target: Path, staged: Path, stamp: str) -> None:
     staged.rename(target)
 
 
-def install_zip(server: Server, pin: str, name: str, stamp: str, into: Path) -> None:
-    """Unpacks <pin>/<name>.zip, which holds name/, as into/name."""
-    data = server.get(f"{pin}/{name}.zip")
-    staging = into / f".{name}.new"
-    shutil.rmtree(staging, ignore_errors=True)
+def read_zip_stamp(game_dir: Path, name: str) -> str | None:
+    """Returns the stamp that fetch_pinned kept beside game_dir/name.zip,
+    or None."""
+    if not (game_dir / f"{name}{ZIP_SUFFIX}").is_file():
+        return None
+    try:
+        return (game_dir / f"{name}{STAMP_SUFFIX}").read_text("utf-8")
+    except FileNotFoundError:
+        return None
+
+
+def install_zip(server: Server, path: str, stamp: str, game_dir: Path) -> None:
+    """Downloads the zip at path, which has a patch.ini at its root, into
+    game_dir under its own name, through a part file, with its stamp
+    beside it."""
+    name = path.rsplit("/", 1)[-1]
+    data = server.get(path)
     with zipfile.ZipFile(BytesIO(data)) as archive:
-        for entry in archive.namelist():
-            parts = entry.split("/")
-            if parts[0] != name or ".." in parts:
-                raise ValueError(f"{name}.zip holds {entry}, outside {name}/")
-        archive.extractall(staging)
-    replace_folder(into / name, staging / name, stamp)
-    staging.rmdir()
+        if "patch.ini" not in archive.namelist():
+            raise ValueError(f"{path} has no patch.ini at its root")
+    game_dir.mkdir(parents=True, exist_ok=True)
+    target = game_dir / name
+    part = target.with_name(name + PART_SUFFIX)
+    part.write_bytes(data)
+    part.replace(target)
+    target.with_suffix(STAMP_SUFFIX).write_text(stamp, "utf-8")
 
 
 def copy_tree(server: Server, path: str, into: Path) -> int:
@@ -283,11 +324,12 @@ def fetch_pinned(
     log: Callable[[str], None],
 ) -> int:
     """Installs the patches of languages from the pinned copy pin, every
-    one when languages is empty, with the patches that they need, as the
-    patches folder into. The thcrap patches that the original loads for
-    each of their languages go into the thcrap tree into/thcrap. A patch
-    whose stamp, the date and size that the listing gives for it, is the
-    one kept in its folder is left as it is. Returns the files fetched."""
+    one when languages is empty, with the patches that they need, into
+    the patches folder into, for every game that has them. The thcrap
+    patches that the original loads for each of their languages go into
+    the thcrap tree into/thcrap. A zip whose stamp, the date and size that
+    the listing gives for it, is the one kept beside it is left as it is.
+    Returns the files fetched."""
     try:
         listing = server.listing(f"{pin}/")
     except FileNotFoundError:
@@ -295,29 +337,48 @@ def fetch_pinned(
             f"the server has no {pin}/: the pin moved, and the cases need"
             " recapturing against the new one"
         ) from None
-    zips = {
-        name[:-4]: stamp for name, stamp in listing.items() if name.endswith(".zip")
-    }
-    pending = list(languages) or sorted(zips)
-    into.mkdir(parents=True, exist_ok=True)
+    wanted = list(languages)
+    games = sorted(
+        name.rstrip("/")
+        for name in listing
+        if name.endswith("/") and GAME_NAME.fullmatch(name.rstrip("/"))
+    )
     fetched = 0
-    done: set[str] = set()
+    found: set[str] = set()
     language_refs: list[str] = []
-    while pending:
-        name = pending.pop(0)
-        if name in done:
-            continue
-        done.add(name)
-        if name not in zips:
-            raise FileNotFoundError(f"the pinned patches have no {name}")
-        if read_stamp(into / name) != zips[name]:
-            install_zip(server, pin, name, zips[name], into)
-            log(f"{name}: downloaded")
-            fetched += 1
-        pending += patch_needs(into / name)
-        language = patch_ini(into / name).get("language")
-        if language:
-            language_refs.append(language_ref(language))
+    for game in games:
+        zips = {
+            name.removesuffix(ZIP_SUFFIX): stamp
+            for name, stamp in server.listing(f"{pin}/{game}/").items()
+            if name.endswith(ZIP_SUFFIX)
+        }
+        pending = [name for name in wanted if name in zips]
+        if not wanted:
+            pending = sorted(zips)
+        found |= set(pending)
+        game_dir = into / game
+        done: set[str] = set()
+        while pending:
+            name = pending.pop(0)
+            if name in done:
+                continue
+            done.add(name)
+            if name not in zips:
+                raise FileNotFoundError(f"the pinned patches have no {name} for {game}")
+            if read_zip_stamp(game_dir, name) != zips[name]:
+                install_zip(
+                    server, f"{pin}/{game}/{name}{ZIP_SUFFIX}", zips[name], game_dir
+                )
+                log(f"{game}/{name}: downloaded")
+                fetched += 1
+            patch = game_dir / f"{name}{ZIP_SUFFIX}"
+            pending += patch_needs(patch)
+            language = patch_ini(patch).get("language")
+            if language and language_ref(language) not in language_refs:
+                language_refs.append(language_ref(language))
+    missing = [name for name in wanted if name not in found]
+    if missing:
+        raise FileNotFoundError(f"the pinned patches have no {' '.join(missing)}")
     if not language_refs:
         return fetched
     thcrap = into / "thcrap"

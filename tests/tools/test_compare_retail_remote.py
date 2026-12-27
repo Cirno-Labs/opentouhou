@@ -101,17 +101,17 @@ class StagePatchesTest(unittest.TestCase):
         subprocess.run(["bash", "-c", "set -euo pipefail\n" + lines], check=True)
 
     def test_a_new_stamp_stages_the_patches_again(self) -> None:
-        write(self.temp / "pinned", ["en/patch.ini"])
-        stamp = self.temp / "pinned/en/stamp.txt"
+        write(self.temp / "pinned", ["th06/lang_en.zip"])
+        stamp = self.temp / "pinned/th06/lang_en.stamp"
         stamp.write_text("1")
         pinned = str(self.temp / "pinned")
         self.stage(["pinned"], pinned)
-        (self.dst / "en/stale.js").write_text("{}")
+        (self.dst / "th06/stale.zip").write_text("")
         self.stage(["pinned"], pinned)
-        self.assertIn("en/stale.js", files(self.dst))
+        self.assertIn("th06/stale.zip", files(self.dst))
         stamp.write_text("2")
         self.stage(["pinned"], pinned)
-        self.assertEqual(files(self.dst), [".roots", "en/patch.ini", "en/stamp.txt"])
+        self.assertEqual(files(self.dst), [".roots", "th06/lang_en.zip"])
 
     def test_the_pinned_thcrap_patches_replace_the_repos(self) -> None:
         lang_en = self.temp / "pinned/thcrap/repos/thpatch/lang_en"
@@ -154,25 +154,34 @@ class StagePatchesTest(unittest.TestCase):
         self.assertEqual(run(), "thcrap")
 
     def test_each_patch_comes_whole_from_the_first_root_that_has_it(self) -> None:
-        write(self.temp / "thpatch", ["base_tsa/patch.ini", "en/patch.ini"])
+        write(self.temp / "thpatch", ["th06/base_tsa.zip", "th06/lang_en.zip"])
         write(
             self.temp / "cases",
             [
-                "base_tsa/patch.ini",
-                "base_tsa/extra.js",
-                "fix/patch.ini",
+                "th06/base_tsa/patch.ini",
+                "th06/base_tsa/extra.js",
+                "th06/fix/patch.ini",
+                "th06/lang_en.zip",
+                "th06/notes/readme.txt",
+                "th07/fix.zip",
+                "th07/fix/patch.ini",
                 "patches.ini",
-                "notes/readme.txt",
             ],
         )
         self.stage(["thpatch"])
         self.assertEqual(
-            files(self.dst), [".roots", "base_tsa/patch.ini", "en/patch.ini"]
+            files(self.dst), [".roots", "th06/base_tsa.zip", "th06/lang_en.zip"]
         )
         self.stage(["thpatch", "cases"])
         self.assertEqual(
             files(self.dst),
-            [".roots", "base_tsa/patch.ini", "en/patch.ini", "fix/patch.ini"],
+            [
+                ".roots",
+                "th06/base_tsa.zip",
+                "th06/fix/patch.ini",
+                "th06/lang_en.zip",
+                "th07/fix.zip",
+            ],
         )
 
 
