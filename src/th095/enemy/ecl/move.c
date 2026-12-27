@@ -113,8 +113,9 @@ static float M_Ease(const ECL_EASE ease, float t)
 static void M_MoveTo(ENEMY *const enemy)
 {
     FrameTimer_Advance(&enemy->move_timer, -1.0f, M_Speed());
-    float t =
-        1.0f - (float)enemy->move_timer.current / (float)enemy->move_duration;
+    // The fraction of the timer counts: at half speed the move eases
+    // every frame, not every other one.
+    float t = 1.0f - enemy->move_timer.elapsed / (float)enemy->move_duration;
     if (t < 0.0f) {
         t = 0.0f;
     }
