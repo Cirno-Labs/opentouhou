@@ -15,12 +15,12 @@
 #include "core/base/assert.h"
 #include "core/base/color.h"
 #include "core/base/memory.h"
+#include "core/host.h"
 #include "core/image.h"
 #include "core/math/x87.h"
 #include "stg/chain.h"
 
 #include <string.h>
-#include <time.h>
 
 #define M_CALC_PRIORITY 8
 #define M_DRAW_PRIORITY 26
@@ -469,7 +469,7 @@ static void M_KeepPhoto(void)
     M_SLOT *const entry = &m_Private.slots[m_Private.slot];
     entry->width = m_Private.width;
     entry->height = m_Private.height;
-    entry->time = (int32_t)time(nullptr);
+    entry->time = (int32_t)Host_GetDate();
     memset(entry->comment, 0, sizeof(entry->comment));
     const char *const name = g_SpellCard->name;
     const char *const end = memchr(name, '\0', sizeof(g_SpellCard->name));

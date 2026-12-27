@@ -272,7 +272,8 @@ TEST(right_turns_the_prints_and_s_saves_the_one_shown)
     M_Run(1, &m_Pick);
     CHECK_EQ_INT(record->best_shot.score, 500);
     CHECK(record->saved);
-    CHECK(record->best_shot_time != 0);
+    // The photo takes the null host's date.
+    CHECK_EQ_INT(record->best_shot_time, 0);
     // Right wraps from the last print of the limit to the first.
     M_Run(1, &m_Right);
     M_Run(1, &m_Pick);
