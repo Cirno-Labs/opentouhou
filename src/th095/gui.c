@@ -24,6 +24,8 @@
 #define M_FRAME_COUNT 4
 #define M_SCRIPT_TIMER 4
 #define M_SCRIPT_MUSIC_TITLE 13
+// The interrupt of the frame's sides in a run that a retry started.
+#define M_FRAME_RESTART 2
 #define M_SPRITE_TIMER_DIGIT_0 4
 
 // Names the sprites of the timer: the seconds in three digits, the point,
@@ -241,10 +243,16 @@ RESULT Gui_Register(void)
 {
     memset(m_Timer, 0, sizeof(m_Timer));
     for (int32_t i = 0; i < M_FRAME_COUNT; i++) {
-        Anm_Spawn(PHOTO_PRINT_FRONT_SLOT, M_SCRIPT_FRAME + i);
+        const ANM_ID frame =
+            Anm_Spawn(PHOTO_PRINT_FRONT_SLOT, M_SCRIPT_FRAME + i);
+        if (g_Session->restarted) {
+            Anm_Interrupt(frame, M_FRAME_RESTART);
+        }
     }
-    const int32_t title = M_MusicTitle(g_Session->level, g_Session->scene);
-    Anm_Spawn(PHOTO_PRINT_FRONT_SLOT, M_SCRIPT_MUSIC_TITLE + title);
+    if (!g_Session->restarted) {
+        const int32_t title = M_MusicTitle(g_Session->level, g_Session->scene);
+        Anm_Spawn(PHOTO_PRINT_FRONT_SLOT, M_SCRIPT_MUSIC_TITLE + title);
+    }
     for (int32_t i = 0; i < M_TIMER_COUNT; i++) {
         Anm_StartScript(
             &m_Timer[i], PHOTO_PRINT_FRONT_SLOT, M_SCRIPT_TIMER + i);

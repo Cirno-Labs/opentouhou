@@ -9,6 +9,7 @@
 #include "th095/buttons.h"
 #include "th095/game_time.h"
 #include "th095/gui.h"
+#include "th095/photo/print.h"
 #include "th095/player.h"
 #include "th095/progress.h"
 #include "th095/render.h"
@@ -26,9 +27,17 @@ static const BUTTONS_SAMPLE m_Still = {};
 static const BUTTONS_SAMPLE m_Up = { .up = true };
 
 // front.anm's scripts: the frame, the timer, the stars, the music titles
-// and the demo caption.
+// and the demo caption. The frame's four sides show sprite
+// M_SPRITE_RESTART on interrupt 2, and the music titles show sprite
+// M_SPRITE_TITLE.
 #define M_FRONT_SCRIPTS 19
-#define M_FRONT_SPRITES 14
+#define M_FRONT_SPRITES 16
+#define M_SCRIPT_FRAME 0
+#define M_FRAME_SIDES 4
+#define M_SCRIPT_MUSIC_TITLE 13
+#define M_MUSIC_TITLES 5
+#define M_SPRITE_RESTART 14
+#define M_SPRITE_TITLE 15
 #define M_DIGIT_0 4
 // The timer's scripts, from the hundreds on, place its sprites 10 pixels
 // apart from x 300 on, at y 8; on interrupt 7 they turn green.
@@ -68,9 +77,20 @@ static void M_WriteFront(void)
     const uint32_t args[1] = { 0 };
     const uint32_t warning[1] = { 7 };
     const uint32_t green[3] = { 0x00, 0xff, 0x00 };
+    const uint32_t restart[1] = { 2 };
+    const uint32_t restart_sprite[1] = { M_SPRITE_RESTART };
+    const uint32_t title_sprite[1] = { M_SPRITE_TITLE };
     for (int32_t i = 0; i < M_FRONT_SCRIPTS; i++) {
         const int32_t script = AnmBuilder_BeginScript(anm, i);
-        AnmBuilder_Instr(anm, script, 3, 0, 0, args, 1);
+        const int32_t title = i - M_SCRIPT_MUSIC_TITLE;
+        const bool is_title = title >= 0 && title < M_MUSIC_TITLES;
+        AnmBuilder_Instr(
+            anm, script, 3, 0, 0, is_title ? title_sprite : args, 1);
+        if (i - M_SCRIPT_FRAME < M_FRAME_SIDES) {
+            AnmBuilder_Instr(anm, script, 63, 0, 0, args, 0);
+            AnmBuilder_Instr(anm, script, 64, 0, 0, restart, 1);
+            AnmBuilder_Instr(anm, script, 3, 0, 0, restart_sprite, 1);
+        }
         const int32_t timer = i - M_SCRIPT_TIMER;
         if (timer >= 0 && timer < M_TIMER_SPRITES) {
             const float x = M_TIMER_X + (float)timer * M_TIMER_ADVANCE;
@@ -90,8 +110,9 @@ static void M_WriteFront(void)
     AnmBuilder_WriteFile(&builder, m_Directory, "front.anm");
 }
 
-// Registers Aya, her camera and the interface for level 2 scene 3.
-static void M_Setup(const char *const case_name)
+// Registers Aya, her camera and the interface for level 2 scene 3, in a
+// restarted run if restarted.
+static void M_SetupRun(const char *const case_name, const bool restarted)
 {
     m_Directory = TestDir_Prepare(case_name);
     Th095Data_WriteArchive(m_Directory, &m_Version, 1);
@@ -107,12 +128,18 @@ static void M_Setup(const char *const case_name)
     Session_Reset();
     Session_SetScene(1, 2);
     Session_StartScene();
+    Session_SetRestarted(restarted);
     CHECK(Result_Log(PlayerCamera_Load(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Player_Load(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Gui_Load(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Gui_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(PlayerCamera_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
+}
+
+static void M_Setup(const char *const case_name)
+{
+    M_SetupRun(case_name, false);
 }
 
 static void M_Teardown(void)
@@ -181,6 +208,21 @@ static GFX_COLOR M_TimerColor(const int32_t timer)
 static int32_t M_Digit(const int32_t timer)
 {
     return M_TimerSprite(timer) - M_DIGIT_0;
+}
+
+// Updates the VM lists and counts the VMs of front.anm that show sprite.
+static int32_t M_CountSprite(const int32_t sprite)
+{
+    Anm_Update();
+    int32_t count = 0;
+    for (int32_t layer = 0; layer < ANM_LAYER_COUNT; layer++) {
+        const ANM_VM *vm = Anm_GetLayer(layer);
+        for (; vm != nullptr; vm = vm->next_in_layer) {
+            const bool front = vm->file == PHOTO_PRINT_FRONT_SLOT;
+            count += front && vm->sprite == sprite ? 1 : 0;
+        }
+    }
+    return count;
 }
 
 static bool M_HasString(const char *const text)
@@ -256,5 +298,21 @@ TEST(the_text_rows_show_the_score_photos_and_scene)
     CHECK(M_HasString("  Score 0001230"));
     CHECK(M_HasString("Photo 00/05"));
     CHECK(M_HasString(" 2-3"));
+    M_Teardown();
+}
+
+TEST(the_frame_shows_the_music_title_in_a_new_run)
+{
+    M_Setup("new_run");
+    CHECK_EQ_INT(M_CountSprite(M_SPRITE_TITLE), 1);
+    CHECK_EQ_INT(M_CountSprite(M_SPRITE_RESTART), 0);
+    M_Teardown();
+}
+
+TEST(the_frame_shows_its_restart_in_a_restarted_run)
+{
+    M_SetupRun("restarted_run", true);
+    CHECK_EQ_INT(M_CountSprite(M_SPRITE_TITLE), 0);
+    CHECK_EQ_INT(M_CountSprite(M_SPRITE_RESTART), M_FRAME_SIDES);
     M_Teardown();
 }
