@@ -822,6 +822,11 @@ void PlayerCamera_Remove(void)
     GameTime_Resume();
 }
 
+void PlayerCamera_RequestCapture(void)
+{
+    m_Private.capture_requested = true;
+}
+
 void PlayerCamera_CollectItem(void)
 {
     if (m_Private.scored) {
