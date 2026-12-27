@@ -66,6 +66,7 @@ static void M_Draw(void)
 TEST(strings_draw_a_glyph_per_character_after_the_frame_rate)
 {
     M_Setup("strings");
+    Ascii_SetFrameRate(60.0f);
     Chain_RunCalc();
     CHECK_EQ_INT(g_AsciiText->update_count, 1);
     Ascii_SetColor(COLOR_ARGB(0x80, 0x10, 0x20, 0x30));
@@ -85,6 +86,15 @@ TEST(strings_draw_a_glyph_per_character_after_the_frame_rate)
     CHECK(six->vertices[0].position.x == 287.5f);
     CHECK(six->vertices[0].position.y == -0.5f);
     CHECK_EQ_INT(six->vertices[0].color.blue, 0xff);
+    M_Teardown();
+}
+
+TEST(the_frame_rate_shows_only_once_set)
+{
+    M_Setup("unset");
+    Ascii_AddString((VEC3) { 0.0f, 0.0f, 0.0f }, "A");
+    M_Draw();
+    CHECK_EQ_INT(GfxRecorder_QuadCount(), 1);
     M_Teardown();
 }
 

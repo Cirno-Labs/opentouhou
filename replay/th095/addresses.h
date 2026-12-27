@@ -17,12 +17,23 @@
 // its last step, which lets the front end's update past its load.
 #define RETAIL_TITLE_READY_SITE 0x004459fe
 #define RETAIL_WORKER_ACTIVE_ADDRESS 0x004c4cc4
+// Supervisor::DrawFpsCounter's call of AsciiManager::AddFormatText, a
+// cdecl of the manager, the position and the format and its arguments:
+// "%2.1ffps" and the rate as a double.
+#define RETAIL_ADD_FPS_CALL 0x0042381f
+#define RETAIL_ADD_FORMAT_TEXT 0x00401610
 
 // Functions, each followed by its size.
 // GameWindow::GetTimestamp, which Render and the start-up's frame rate
 // check read the clock through.
 #define RETAIL_GET_TIMESTAMP 0x00420a10
 #define RETAIL_GET_TIMESTAMP_SIZE 313
+
+// The color that g_AsciiManager's next string takes (0xAARRGGBB), and the
+// rates below which DrawFpsCounter colors its rate blue and pale blue.
+#define RETAIL_ASCII_COLOR_AT ((uint32_t *)0x004b1fec)
+#define RETAIL_FPS_LOW 30.0f
+#define RETAIL_FPS_FAIR 40.0f
 
 // The supervisor's worker's active flag at 0x4c4cc4: the front end's
 // update waits in its load while it is set.
