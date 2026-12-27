@@ -50,3 +50,7 @@ typedef struct {
 // laser pools' clears, photographs the enemies in it and returns the
 // photo's score, scaled by the session's score multiplier.
 PHOTO_SCORE PhotoScore_Take(VEC3 center, VEC3 size, VEC3 aya);
+
+// Returns how many shown photo targets the frame at center with size
+// holds; the camera's viewfinder turns red while it holds one.
+int32_t PhotoScore_CountTargets(VEC3 center, VEC3 size);

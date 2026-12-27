@@ -139,6 +139,13 @@ static int32_t M_CountTargets(
     return count;
 }
 
+int32_t PhotoScore_CountTargets(const VEC3 center, const VEC3 size)
+{
+    float distance = 0.0f;
+    float pulse = 0.0f;
+    return M_CountTargets(center, size, &distance, &pulse);
+}
+
 // Returns the points of a bullet in the frame, from those of the bullet
 // before it, which a bullet wider than 64 pixels keeps.
 static int32_t M_BulletPoints(const BULLET *const bullet, int32_t points)

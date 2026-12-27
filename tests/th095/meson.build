@@ -133,7 +133,7 @@ th095_tests = {
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
     'th095/photo/score': {
-      'sources': th095_player,
+      'sources': th095_ecl,
       'deps': [sdl3, test_deps],
       'env': ['TEST_DIR', 'XDG_DATA_HOME'],
     },
