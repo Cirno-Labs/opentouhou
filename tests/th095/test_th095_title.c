@@ -6,6 +6,7 @@
 #include "th095/anm.h"
 #include "th095/game_time.h"
 #include "th095/loading.h"
+#include "th095/menu.h"
 #include "th095/scenes/title.h"
 
 #include "core/base/assert.h"
@@ -18,6 +19,9 @@
 // The VMs that the first update spawns: four of the title, the version,
 // three late ones, three rows of six for the menu and the first streak.
 #define M_FIRST_VMS (4 + 1 + 3 + 3 * 6 + 1)
+// The logo and subtitle, the version and the late sprites, without the
+// first streak.
+#define M_AFTER_SCENE_VMS (2 + 1 + 3)
 #define M_LOADING_SPRITES 3
 #define M_STREAK_INTERVAL 5
 
@@ -146,5 +150,19 @@ TEST(the_first_update_spawns_the_title_and_a_streak_follows_every_fifth)
     CHECK_EQ_INT(M_Sprites(sprites, 0), first);
     g_SceneTitle.update();
     CHECK_EQ_INT(M_Sprites(sprites, 0), first + 1);
+    M_Teardown();
+}
+
+TEST(after_a_scene_the_second_update_skips_the_background_for_the_select)
+{
+    M_Setup("after_scene", true);
+    CHECK(Result_Log(g_SceneTitle.begin(SCENE_GAMEPLAY), LOG_LEVEL_ERROR));
+    ANM_VM *sprites[1];
+    // The first update waits for the load.
+    CHECK_EQ_INT(g_SceneTitle.update(), CHAIN_CONTINUE);
+    CHECK_EQ_INT(M_Sprites(sprites, 0), M_LOADING_SPRITES);
+    CHECK_EQ_INT(g_SceneTitle.update(), CHAIN_CONTINUE);
+    CHECK_EQ_INT(M_Sprites(sprites, 0), M_LOADING_SPRITES + M_AFTER_SCENE_VMS);
+    CHECK_EQ_INT(g_Menu->screen, MENU_SCREEN_SELECT);
     M_Teardown();
 }

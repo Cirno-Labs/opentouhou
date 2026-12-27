@@ -11,5 +11,6 @@
 
 // Loads title.anm and title_v.anm and runs the title at calc priority 4.
 // The option menu, the music room and the help open over it in the calc
-// after the menu chose them, and run its screen until they close.
+// after the menu chose them, and run its screen until they close. After a
+// scene of the photo game the select opens over it in its third calc.
 extern const SCENE_STRATEGY g_SceneTitle;
