@@ -42,3 +42,15 @@ int32_t Progress_CountCaptures(void);
 
 // Adds up the high scores of every scene.
 int32_t Progress_GetTotalScore(void);
+
+// Forgets the best shot of scene of level, both from 0, whose file is
+// missing: its score and its time become 0. The scene select calls it.
+void Progress_DropBestShot(int32_t level, int32_t scene);
+
+// Locks or unlocks the best shot of scene of level, both from 0, when its
+// record is saved, so that a better photo does not replace it.
+void Progress_ToggleBestShotLock(int32_t level, int32_t scene);
+
+// Keeps the scene picked last, as the scene select shows it: the level and
+// the scene, both from 0.
+void Progress_SetLastScene(int32_t level, int32_t scene);

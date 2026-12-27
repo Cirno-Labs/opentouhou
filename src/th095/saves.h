@@ -77,8 +77,8 @@ typedef struct {
 typedef struct {
     uint8_t replay_name[SCORE_REPLAY_NAME_BYTES]; // eight bytes and a NUL
     uint8_t reserved_15;
-    int16_t last_level; // from 1
-    int16_t last_scene; // from 1
+    int16_t last_level; // from 0
+    int16_t last_scene; // from 0
     uint8_t label_cursors[SCORE_LABEL_CURSOR_BYTES];
     uint16_t random[SCORE_RANDOM_COUNT];
     uint8_t reserved_422[0x36];
