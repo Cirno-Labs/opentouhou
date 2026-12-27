@@ -39,6 +39,13 @@ void Th095Native_Sample(void *const context, uint32_t *const row)
         row[TH095_COLUMN_aya_state] = (uint32_t)g_Player->state;
         row[TH095_COLUMN_aya_aim] = (uint32_t)g_Player->aim;
         row[TH095_COLUMN_aya_timer] = (uint32_t)g_Player->state_timer.current;
+        row[TH095_COLUMN_photo_state] = (uint32_t)g_PlayerCamera->state;
+        row[TH095_COLUMN_photo_charge] = State_F32(g_PlayerCamera->charge);
+        row[TH095_COLUMN_photo_taken] = (uint32_t)g_PlayerCamera->photos_taken;
+        row[TH095_COLUMN_photo_film] = (uint32_t)g_PlayerCamera->photos;
+        row[TH095_COLUMN_photo_limit] = (uint32_t)g_PlayerCamera->photo_limit;
+        row[TH095_COLUMN_finder_x] = State_F32(g_PlayerCamera->finder_pos.x);
+        row[TH095_COLUMN_finder_y] = State_F32(g_PlayerCamera->finder_pos.y);
     }
     if (in_scene && g_Stage != nullptr) {
         row[TH095_COLUMN_camera_x] = State_F32(g_Stage->camera.position.x);

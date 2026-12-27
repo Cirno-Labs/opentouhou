@@ -37,6 +37,14 @@ void Th095Retail_Sample(void *const context, uint32_t *const row)
         row[TH095_COLUMN_aya_aim] = (uint32_t)player->aim;
         row[TH095_COLUMN_aya_timer] =
             (uint32_t)player->completion_timer.current;
+        const RETAIL_CAMERA *const photo = &player->camera;
+        row[TH095_COLUMN_photo_state] = (uint32_t)photo->mode;
+        row[TH095_COLUMN_photo_charge] = State_F32(photo->charge);
+        row[TH095_COLUMN_photo_taken] = (uint32_t)photo->photos_taken;
+        row[TH095_COLUMN_photo_film] = (uint32_t)photo->photo_index;
+        row[TH095_COLUMN_photo_limit] = (uint32_t)photo->photo_limit;
+        row[TH095_COLUMN_finder_x] = State_F32(photo->finder.x);
+        row[TH095_COLUMN_finder_y] = State_F32(photo->finder.y);
     }
     const RETAIL_FLOAT3 *const camera = RETAIL_PLAYFIELD_CAMERA_AT;
     row[TH095_COLUMN_camera_x] = State_F32(camera->x);
