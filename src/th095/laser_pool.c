@@ -403,11 +403,13 @@ static void M_UpdateAll(const float speed)
     }
 }
 
-// Runs nothing while the shutter opens, and runs the lasers at speed 0,
-// hits and sprites included, while a photo holds the play area.
+// Runs nothing while the shutter opens or a photo transition stands play
+// still, and runs the lasers at speed 0, hits and sprites included, while
+// a photo holds the play area.
 static CHAIN_STATUS M_Calc(void *const arg)
 {
-    if (g_PhotoPrint->shutter == PHOTO_PRINT_SHUTTER_OPEN) {
+    if (g_PhotoPrint->shutter == PHOTO_PRINT_SHUTTER_OPEN
+        || Anm_IsPhotoTransition()) {
         return CHAIN_CONTINUE;
     }
     if (!Anm_IsPhotoHeld()) {

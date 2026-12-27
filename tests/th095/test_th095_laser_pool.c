@@ -89,6 +89,22 @@ TEST(a_line_laser_grows_to_its_length_and_then_flies)
     M_Teardown();
 }
 
+TEST(a_line_laser_waits_through_a_photo_transition)
+{
+    M_Setup("transition");
+    const LASER_SPAWN spawn = M_Line(0.0f, 100.0f, 20.0f, 4.0f);
+    CHECK_EQ_INT(LaserPool_Spawn(&spawn), 1);
+    const LASER *const laser = g_LaserPool->first;
+    M_Run(5);
+    Anm_SetPhotoTransition(true);
+    M_Run(3);
+    CHECK(laser->traveled == 0.0f);
+    Anm_SetPhotoTransition(false);
+    M_Run(1);
+    CHECK(laser->traveled == 4.0f);
+    M_Teardown();
+}
+
 TEST(a_line_laser_stops_its_far_end_at_its_distance)
 {
     M_Setup("distance");
