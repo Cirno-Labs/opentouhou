@@ -35,6 +35,7 @@ th095_lib = static_library(
   'player/character.c',
   'progress.c',
   'render.c',
+  'result_menu.c',
   'saves.c',
   'scene.c',
   'scenes/gameplay.c',
