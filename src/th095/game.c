@@ -5,6 +5,10 @@
 #include "core/base/log.h"
 #include "stg/chain.h"
 
+static const CHAIN_ORDER m_ChainOrder = {
+    .added_first = true,
+};
+
 static CHAIN_ELEM m_Elem;
 
 static CHAIN_STATUS M_Calc(void *const arg)
@@ -16,6 +20,7 @@ static CHAIN_STATUS M_Calc(void *const arg)
 RESULT Game_Init(void)
 {
     Chain_Init();
+    Chain_SetOrder(&m_ChainOrder);
     GameTime_Resume();
     Chain_InitElem(&m_Elem, M_Calc, nullptr);
     return Chain_AddCalc(&m_Elem, 0);
