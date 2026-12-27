@@ -6,7 +6,7 @@
 
 #include <stdint.h>
 
-// Keeps scoreth095.dat in memory, so a tick never opens
+// Keeps scoreth095.dat and the best shots in memory, so a tick never opens
 // a file, and reads and writes their formats.
 
 // Counts the levels: 1 to 10, Extra, then the last level.
@@ -25,6 +25,10 @@
 // Counts the random words of the settings record, which the original
 // draws from the gameplay RNG and never reads.
 #define SCORE_RANDOM_COUNT 512
+
+// Counts the bytes of a photo's comment, the photo card text that a best
+// shot keeps.
+#define PHOTO_COMMENT_BYTES 0x50
 
 // Flags of SCORE_RECORD. The other bits stay as the file holds them.
 #define SCORE_RECORD_CAPTURED 0x1u
@@ -57,7 +61,7 @@ typedef struct {
     // Holds when the best shot was taken, as a time_t of 32 bits, or 0
     // when the scene has none.
     int32_t best_shot_time;
-    // Holds the checksum of the best shot file.
+    // Holds Saves_ChecksumBestShot of the best shot file.
     int32_t best_shot_checksum;
     // Counts the photos taken in recorded runs, up to
     // SCORE_ATTEMPT_COUNT_MAX.
@@ -88,7 +92,31 @@ typedef struct {
     SCORE_SETTINGS settings;
 } SCORE_FILE;
 
-// Reads scoreth095.dat into memory.
+// Names the layout of a best shot file.
+typedef enum : uint8_t {
+    BEST_SHOT_FORMAT_PIXELS = 1,
+    BEST_SHOT_FORMAT_COMMENT_PIXELS = 2,
+} BEST_SHOT_FORMAT;
+
+// Holds a best shot file, bestshot/bs_LL_S.dat: the photo of a scene with
+// its score. A write always writes the comment, whatever format says.
+typedef struct {
+    BEST_SHOT_FORMAT format;
+    uint8_t bytes_per_pixel; // 2 for A4R4G4B4, 3 for BGR24
+    uint16_t level; // from 1
+    uint16_t scene; // from 1
+    uint16_t version;
+    uint16_t width;
+    uint16_t height;
+    int32_t score;
+    float slowdown;
+    uint8_t comment[PHOTO_COMMENT_BYTES]; // zero in a BEST_SHOT_FORMAT_PIXELS
+    // Holds width * height * bytes_per_pixel bytes, rows top first, from
+    // Mem_Alloc.
+    uint8_t *pixels;
+} BEST_SHOT;
+
+// Reads scoreth095.dat and the best shots into memory.
 void Saves_Load(void);
 
 // Writes the files that the simulation saved since the last call. Reports
@@ -132,3 +160,19 @@ RESULT Saves_ReadScoreFile(READER *reader, SCORE_FILE *file);
 // record and the settings with their checksums, packed with LZSS and
 // encrypted.
 void Saves_WriteScoreFile(WRITER *writer, const SCORE_FILE *file);
+
+// Returns the checksum of shot that its scene's record keeps.
+int32_t Saves_ChecksumBestShot(const BEST_SHOT *shot);
+
+// Reads the best shot of scene of level, both from 0, into shot, with
+// pixels that Saves_FreeBestShot releases. Fails when the scene has no
+// best shot file or when the file is cut off. The select checks the
+// checksum against the scene's record.
+RESULT Saves_GetBestShot(int32_t level, int32_t scene, BEST_SHOT *shot);
+
+// Replaces the best shot file of shot's level and scene, which the next
+// Saves_Write writes. Copies the pixels.
+void Saves_PutBestShot(const BEST_SHOT *shot);
+
+// Releases the pixels of shot.
+void Saves_FreeBestShot(BEST_SHOT *shot);
