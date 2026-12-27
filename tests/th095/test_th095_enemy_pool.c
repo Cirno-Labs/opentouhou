@@ -4,7 +4,9 @@
 #include "tests/th095/th095_anm_builder.h"
 #include "tests/th095/th095_data.h"
 #include "tests/th095/th095_ecl_builder.h"
+#include "tests/th095/th095_player_data.h"
 #include "th095/anm.h"
+#include "th095/bullet_pool.h"
 #include "th095/enemy/ecl/file.h"
 #include "th095/enemy/ecl/vars.h"
 #include "th095/enemy/pool.h"
@@ -30,6 +32,7 @@ static void M_Start(const char *const name, const ECL_BUILDER *const b)
     AnmBuilder_Add(&anm, 16, 16, "@");
     AnmBuilder_WriteFile(&anm, m_Directory, "enm1.anm");
     EclBuilder_WriteFile(b, m_Directory, "ecl1_a.ecl");
+    Th095PlayerData_Write(m_Directory, TH095_PLAYER_SHT_SIZE);
     GfxRecorder_Start();
     CHECK(Result_Log(Th095Data_Mount(m_Directory), LOG_LEVEL_ERROR));
     GameTime_Resume();
@@ -39,10 +42,14 @@ static void M_Start(const char *const name, const ECL_BUILDER *const b)
     PlayerCamera_SetPhotoLimit(0);
     CHECK(Result_Log(EnemyPool_Load(1, "ecl1_a.ecl"), LOG_LEVEL_ERROR));
     CHECK(Result_Log(EnemyPool_Register(), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(
+        Anm_Load(PLAYER_EFFECT_ANM_SLOT, "bullet.anm"), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(BulletPool_Register(), LOG_LEVEL_ERROR));
 }
 
 static void M_Stop(void)
 {
+    BulletPool_Remove();
     EnemyPool_Remove();
     Chain_Shutdown();
     Anm_Shutdown();
@@ -143,5 +150,106 @@ TEST(clear_enemies_spares_the_photo_targets)
     Chain_RunCalc();
     CHECK_EQ_INT(g_EnemyPool->count, 1);
     CHECK(g_EnemyPool->photo_targets[0] == &g_EnemyPool->enemies[0]);
+    M_Stop();
+}
+
+static int32_t M_CountBullets(const BULLET_STATE state)
+{
+    int32_t count = 0;
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        count += g_BulletPool->bullets[i].state == state;
+    }
+    return count;
+}
+
+TEST(a_ring_opcode_fires_from_the_enemy_plus_the_shot_offset)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    const uint32_t offset = EclBuilder_Float(5.0f);
+    const uint32_t speed = EclBuilder_Float(2.0f);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_SET_SHOT_OFFSET, 0, 0, offset);
+    ECL_BUILDER_INSTR(
+        &b, sub, 0, ECL_OP_FIRE_RING, 0, 1 | (2 << 16), 3, 1, speed, 0, 0, 0,
+        0);
+    ECL_BUILDER_INSTR(&b, sub, 10, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 10.0f, 20.0f);
+    M_Start("fire_ring", &b);
+    Chain_RunCalc();
+    CHECK_EQ_INT(M_CountBullets(BULLET_FLYING), 3);
+    const BULLET *const bullet = &g_BulletPool->bullets[0];
+    CHECK_EQ_INT(bullet->type, 1);
+    CHECK_EQ_INT(bullet->color, 2);
+    CHECK(bullet->speed == 2.0f);
+    // It moved by its velocity in the calc that fired it.
+    CHECK(bullet->pos.x == 12.0f);
+    CHECK(bullet->pos.y == 25.0f);
+    M_Stop();
+}
+
+TEST(the_shot_command_and_sound_opcodes_go_with_the_next_pattern)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    const uint32_t accel = EclBuilder_Float(0.5f);
+    const uint32_t keep = EclBuilder_Float(-999.0f);
+    ECL_BUILDER_INSTR(
+        &b, sub, 0, ECL_OP_SET_SHOT_COMMAND, 0, 0, BULLET_FLAG_ACCELERATE, 0,
+        10, 0, accel, keep);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_SET_SHOT_SOUND, 0, 3, 4);
+    ECL_BUILDER_INSTR(
+        &b, sub, 0, ECL_OP_FIRE_RING, 0, 0, 1, 1, 0, 0, 0, 0,
+        BULLET_FLAG_ACCELERATE);
+    ECL_BUILDER_INSTR(&b, sub, 10, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 10.0f, 20.0f);
+    M_Start("shot_command", &b);
+    Chain_RunCalc();
+    const ENEMY *const enemy = &g_EnemyPool->enemies[0];
+    // The pattern's flags replace the sound's flag.
+    CHECK(enemy->shooter.flags == BULLET_FLAG_ACCELERATE);
+    CHECK_EQ_INT(enemy->shooter.sound, 3);
+    const BULLET *const bullet = &g_BulletPool->bullets[0];
+    CHECK_EQ_INT(bullet->sound, 4);
+    CHECK(bullet->running == BULLET_FLAG_ACCELERATE);
+    CHECK(bullet->speed == 0.5f);
+    M_Stop();
+}
+
+TEST(the_interval_fires_the_held_pattern_again)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_HOLD_FIRE, 0, 0);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_SET_INTERVAL, 0, 2);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_FIRE_RING, 0, 0, 1, 1, 0, 0, 0, 0, 0);
+    ECL_BUILDER_INSTR(&b, sub, 10, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 10.0f, 20.0f);
+    M_Start("interval", &b);
+    // The calc that spawns the enemy runs its frames 0 and 1.
+    Chain_RunCalc();
+    CHECK_EQ_INT(M_CountBullets(BULLET_FLYING), 1);
+    Chain_RunCalc();
+    CHECK_EQ_INT(M_CountBullets(BULLET_FLYING), 1);
+    Chain_RunCalc();
+    CHECK_EQ_INT(M_CountBullets(BULLET_FLYING), 2);
+    M_Stop();
+}
+
+TEST(clear_bullets_fades_them_all)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_FIRE_RING, 0, 0, 2, 1, 0, 0, 0, 0, 0);
+    ECL_BUILDER_INSTR(&b, sub, 2, ECL_OP_CLEAR_BULLETS, 0, 0);
+    ECL_BUILDER_INSTR(&b, sub, 10, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 10.0f, 20.0f);
+    M_Start("clear_bullets", &b);
+    Chain_RunCalc();
+    Chain_RunCalc();
+    CHECK_EQ_INT(M_CountBullets(BULLET_FADING), 2);
     M_Stop();
 }

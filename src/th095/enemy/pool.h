@@ -1,6 +1,7 @@
 #pragma once
 
 #include "th095/anm.h"
+#include "th095/bullet_pool.h"
 #include "th095/enemy/ecl/vm.h"
 #include "th095/frame_timer.h"
 
@@ -115,12 +116,14 @@ struct ENEMY {
 
     // The held pattern, fired from world_pos plus shot_offset each
     // interval at a player at least the square root of
-    // min_shot_distance_squared away.
+    // min_shot_distance_squared away, into shooter, which keeps the
+    // commands and sounds of the opcodes that set them.
     VEC3 shot_offset;
     int32_t shot_interval;
     FRAME_TIMER shot_timer;
     ECL_INSTR held_shot;
     float min_shot_distance_squared;
+    BULLET_SHOOTER shooter;
 };
 
 typedef struct {

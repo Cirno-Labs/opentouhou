@@ -45,6 +45,7 @@ static void M_InitTemplate(void)
     ENEMY *const e = &m_Template;
     memset(e, 0, sizeof(*e));
     Anm_InitVm(&e->vm);
+    BulletPool_ResetShooter(&e->shooter);
     e->flags.active = true;
     FrameTimer_Reset(&e->timer);
     e->hitbox_size =
