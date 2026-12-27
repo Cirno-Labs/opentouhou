@@ -23,6 +23,9 @@ typedef struct {
     // The frames left until the scene's time runs out; 0 while its script
     // has set no limit.
     FRAME_TIMER time_left;
+    // The frames of the limit that the script set last; 0 while it set
+    // none. The HUD shows the time left while it is nonzero.
+    int32_t time_limit;
     int32_t score; // the scoring photos' scores so far
     float score_multiplier; // that scales each photo's score
 } SESSION;
@@ -46,7 +49,7 @@ void Session_SetScoreMultiplier(float multiplier);
 // Picks the scene that the next run plays.
 void Session_SetScene(int32_t level, int32_t scene);
 
-// Sets the frames left until the scene's time runs out.
+// Sets the frames left until the scene's time runs out, and the limit.
 void Session_SetTimeLimit(int32_t frames);
 
 // Counts one calc of the time left at the game speed while it runs, with

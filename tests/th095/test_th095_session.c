@@ -85,6 +85,7 @@ TEST(starting_a_scene_clears_the_score_and_its_multiplier)
     CHECK_EQ_INT(g_Session->score, 0);
     CHECK(g_Session->score_multiplier == 1.0f);
     Session_SetTimeLimit(60);
+    CHECK_EQ_INT(g_Session->time_limit, 60);
     Session_AddScore(120);
     Session_AddScore(30);
     Session_SetScoreMultiplier(1.5f);
@@ -94,4 +95,5 @@ TEST(starting_a_scene_clears_the_score_and_its_multiplier)
     CHECK_EQ_INT(g_Session->score, 0);
     CHECK(g_Session->score_multiplier == 1.0f);
     CHECK_EQ_INT(g_Session->time_left.current, 0);
+    CHECK_EQ_INT(g_Session->time_limit, 0);
 }
