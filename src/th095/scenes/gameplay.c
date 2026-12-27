@@ -30,7 +30,7 @@ static RESULT M_Begin(const SCENE from)
 {
     memset(&m_Gameplay, 0, sizeof(m_Gameplay));
     FrameTimer_Reset(&m_Gameplay.timer);
-    Session_SetTimeLimit(0);
+    Session_StartScene();
     return OK;
 }
 
