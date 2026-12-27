@@ -68,7 +68,7 @@ typedef struct {
     uint64_t host_origin;
 } PROGRAM;
 
-static const char *const m_DataFiles[] = { "TOUHOU.DAT", DATA_ARCHIVE };
+static const char *const m_DataFiles[] = { DATA_ARCHIVE, "TOUHOU.DAT" };
 
 static PROGRAM m_Program;
 static ARENA m_Arena;

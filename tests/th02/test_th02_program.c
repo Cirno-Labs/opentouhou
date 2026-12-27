@@ -303,3 +303,12 @@ TEST(stage_clears_pass_the_bonus_then_the_next_stage_or_the_ending)
         g_GameDesc.shutdown();
     }
 }
+
+// TOUHOU.DAT is on th01's and th03's disks too, so the archive comes first:
+// the first data file marks the game's folder inside an .hdi.
+TEST(the_archive_marks_the_folder_of_the_data)
+{
+    CHECK_EQ_INT(g_GameDesc.data_file_count, 2);
+    CHECK_EQ_STR(g_GameDesc.data_files[0], "東方封魔.録");
+    CHECK_EQ_STR(g_GameDesc.data_files[1], "TOUHOU.DAT");
+}
