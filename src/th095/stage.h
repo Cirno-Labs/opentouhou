@@ -178,6 +178,12 @@ void Stage_StopSpellBackground(void);
 // Sends interrupt to both sprites of the spell card's background.
 void Stage_InterruptSpellBackground(int16_t interrupt);
 
+// Starts or ends a photo transition, which stands play still but for
+// the enemies (Anm_SetPhotoTransition): sends both sprites of the spell
+// card's background interrupt 2 to start or 3 to end, and runs their
+// scripts at once. Stage_Remove ends it.
+void Stage_SetPhotoTransition(bool active);
+
 // Sets the photo area for the next update and draw: the rectangle at pos
 // of size, around which scripts 0x25 to 0x27 of the ANM file in slot dim
 // the play area and the ANM layer 0 draws darker. Starts the masks unless
