@@ -76,6 +76,11 @@ VEC3 Player_ToScreen(const VEC3 pos)
     return (VEC3) { pos.x + M_SCREEN_X, pos.y + M_SCREEN_Y, pos.z };
 }
 
+void Player_SetMoveScale(const float scale)
+{
+    m_Player.move_scale = scale;
+}
+
 // Spawns script of bullet.anm and then places it at pos, after its first
 // frame.
 static ANM_ID M_SpawnEffect(const int32_t script, const VEC3 pos)
@@ -231,6 +236,8 @@ static void M_Move(void)
         step.y *= M_AIM_SLOW_RATE;
         m_Player.aim = PLAYER_AIM_SLOW;
     }
+    step.x *= m_Player.move_scale;
+    step.y *= m_Player.move_scale;
     M_Turn(step.x);
     m_SpeedX = step.x;
 
@@ -294,6 +301,7 @@ static CHAIN_STATUS M_Update(void *const arg)
         }
         break;
     }
+    m_Player.move_scale = 1.0f;
     Anm_Step(&m_Player.vm);
     FrameTimer_Tick(&m_Player.state_timer, GameTime_GetSpeed());
     return CHAIN_CONTINUE;
@@ -316,6 +324,7 @@ RESULT Player_Register(const PLAYER_PHOTOS_DONE_FN photos_done)
     m_SpeedX = 0.0f;
     m_Player.direction = PLAYER_DIRECTION_NONE;
     m_Player.aim = PLAYER_AIM_OFF;
+    m_Player.move_scale = 1.0f;
     memset(&m_Hitbox, 0, sizeof(m_Hitbox));
     m_Player.aim_vm = 0;
     m_Player.failed = false;
