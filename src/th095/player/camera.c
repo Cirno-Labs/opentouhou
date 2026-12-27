@@ -510,7 +510,7 @@ static VEC3 M_TargetGoal(const VEC3 aya)
             angle = X87_Atan2(moved.y, moved.x);
         }
         const float turn =
-            Angle_AddNormalize(angle - m_Private.tracking_angle, 0.0f);
+            Angle_AddNormalizeWide(angle - m_Private.tracking_angle, 0.0f);
         m_Private.tracking_angle += turn * M_TARGET_TURN;
         offset = (VEC3) { 0 };
         X87_SinCosScale(m_Private.tracking_angle, radius, &offset.x, &offset.y);
