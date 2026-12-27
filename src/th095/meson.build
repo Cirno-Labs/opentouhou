@@ -17,6 +17,7 @@ th095_lib = static_library(
   'render.c',
   'scene.c',
   'scenes/help.c',
+  'scenes/music_room.c',
   'scenes/options.c',
   'scenes/title.c',
   'settings.c',
