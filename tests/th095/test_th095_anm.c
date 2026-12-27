@@ -112,6 +112,23 @@ TEST(an_image_wider_than_its_entry_widens_the_texture_and_sprites)
     M_End();
 }
 
+TEST(an_image_smaller_than_its_entry_sizes_the_texture)
+{
+    static uint8_t pixels[128 * 64 * 2];
+    M_Begin();
+    AnmBuilder_SetImage(m_Anm, 3, 128, 64, pixels, sizeof(pixels));
+    M_Load("small_image");
+    const ANM_SPRITE *const sprite = &Anm_GetFile(M_SLOT)->sprites[0];
+    CHECK(sprite->texture_width == 128.0f);
+    CHECK(sprite->texture_height == 64.0f);
+    CHECK(sprite->x0 == 8.0f);
+    CHECK(sprite->x1 == 32.0f);
+    CHECK(sprite->u0 == 0.0625f);
+    CHECK(sprite->u1 == 0.25f);
+    CHECK(sprite->width == 48.0f);
+    M_End();
+}
+
 TEST(wait_holds_the_script_for_its_frames)
 {
     M_Begin();

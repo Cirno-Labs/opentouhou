@@ -146,12 +146,10 @@ static RESULT M_ReadName(
     return OK;
 }
 
-// Reads the THTX image at reader into out, an image that it creates of
-// at least min_width by min_height and at least the image's size, and
-// sets *source to the image's format.
+// Reads the THTX image at reader into out, an image of its size that it
+// creates, and sets *source to the image's format.
 static RESULT M_ReadImage(
-    READER *const reader, const int32_t min_width, const int32_t min_height,
-    IMAGE *const out, ANM_TEXTURE_FORMAT *const source)
+    READER *const reader, IMAGE *const out, ANM_TEXTURE_FORMAT *const source)
 {
     Reader_Skip(reader, 6);
     *source = (ANM_TEXTURE_FORMAT)Reader_ReadI16(reader);
@@ -167,13 +165,9 @@ static RESULT M_ReadImage(
         (uint64_t)width * (uint64_t)height * (uint64_t)M_PixelSize(*source)
             > Reader_Remaining(reader),
         "ANM image pixels run past the file");
-    // The texture takes the image's size where the image is larger than
-    // the size that the ANM entry gives.
-    const int32_t image_width = MAX(min_width, width);
-    const int32_t image_height = MAX(min_height, height);
-    *out = Image_Create(image_width, image_height, &g_HeapAllocator);
+    *out = Image_Create(width, height, &g_HeapAllocator);
     for (int32_t y = 0; y < height; y++) {
-        uint8_t *const row = &out->pixels[(size_t)y * image_width * 4];
+        uint8_t *const row = &out->pixels[(size_t)y * width * 4];
         for (int32_t x = 0; x < width; x++) {
             M_ReadPixel(reader, *source, &row[x * 4]);
         }
@@ -182,14 +176,15 @@ static RESULT M_ReadImage(
     return OK;
 }
 
+// Creates the texture at slot of the THTX image at reader, of the image's
+// size, which may differ from the size that the ANM entry gives.
 static RESULT M_CreateTextureFromImage(
-    const int32_t slot, READER *const reader, const ANM_TEXTURE_FORMAT format,
-    const int32_t texture_width, const int32_t texture_height)
+    const int32_t slot, READER *const reader, const ANM_TEXTURE_FORMAT format)
 {
     ASSERT(slot >= 0 && slot < ANM_TEXTURE_COUNT);
     IMAGE image;
     ANM_TEXTURE_FORMAT source;
-    MUST(M_ReadImage(reader, texture_width, texture_height, &image, &source));
+    MUST(M_ReadImage(reader, &image, &source));
     M_Quantize(&image, format);
     return M_Store(
         slot, &image, format == ANM_TEXTURE_DEFAULT ? source : format);
@@ -309,7 +304,7 @@ RESULT Anm_PasteImage(
     Reader_Seek(reader, image_offset);
     IMAGE image;
     ANM_TEXTURE_FORMAT source;
-    MUST(M_ReadImage(reader, 0, 0, &image, &source));
+    MUST(M_ReadImage(reader, &image, &source));
     const GFX_RECT rectangle = { 0, top, image.width, image.height };
     const RESULT result = Anm_UpdateTexture(slot, rectangle, &image);
     Image_Free(&image);
@@ -407,7 +402,7 @@ RESULT Anm_ReadTexture(READER *const reader, const int32_t slot)
             image_offset >= Reader_Size(reader),
             "ANM image is outside the file");
         Reader_Seek(reader, image_offset);
-        return M_CreateTextureFromImage(slot, reader, format, width, height);
+        return M_CreateTextureFromImage(slot, reader, format);
     }
     FAIL_IF(name == nullptr, "ANM names no image");
     if (name[0] == '@') {
