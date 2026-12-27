@@ -12,6 +12,10 @@ typedef enum {
     RESULT_MENU_PAUSE, // resume, retry, quit
     RESULT_MENU_FAILED, // retry, quit, save replay
     RESULT_MENU_CLEARED, // retry, next scene, return, save replay
+    // The menus over a scene that a replay plays.
+    RESULT_MENU_PAUSE_PLAYBACK, // resume, replay, end
+    RESULT_MENU_FAILED_PLAYBACK, // replay, end
+    RESULT_MENU_CLEARED_PLAYBACK, // replay, end
 } RESULT_MENU_KIND;
 
 // The frames that a menu shows after its choice before it acts.

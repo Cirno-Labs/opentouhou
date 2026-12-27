@@ -26,6 +26,8 @@ typedef enum {
     M_VM_FAILED_RETRY = 8, // then quit and save replay
     M_VM_CLEARED_TITLE = 11,
     M_VM_CLEARED_RETRY = 12, // then next scene, return, save replay
+    M_VM_PLAYBACK_PAUSE_RESUME = 16, // then replay and end
+    M_VM_PLAYBACK_REPLAY = 19, // then end
     M_VM_COUNT = 21,
 } M_VM;
 
@@ -80,6 +82,15 @@ static const M_KIND m_Kinds[] = {
     },
     [RESULT_MENU_CLEARED] = {
         M_VM_CLEARED_CAPTURE, M_VM_CLEARED_TITLE, M_VM_CLEARED_RETRY,
+    },
+    [RESULT_MENU_PAUSE_PLAYBACK] = {
+        M_VM_PAUSE_CAPTURE, M_VM_PAUSE_TITLE, M_VM_PLAYBACK_PAUSE_RESUME,
+    },
+    [RESULT_MENU_FAILED_PLAYBACK] = {
+        M_VM_FAILED_CAPTURE, M_VM_FAILED_TITLE, M_VM_PLAYBACK_REPLAY,
+    },
+    [RESULT_MENU_CLEARED_PLAYBACK] = {
+        M_VM_CLEARED_CAPTURE, M_VM_CLEARED_TITLE, M_VM_PLAYBACK_REPLAY,
     },
 };
 
