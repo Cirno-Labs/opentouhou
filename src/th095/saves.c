@@ -48,7 +48,7 @@ typedef struct {
     M_PENDING pending[M_PENDING_COUNT];
     SCORE_FILE score;
     M_FILE best_shots[SCORE_SCENE_SLOT_COUNT];
-    SAVED_REPLAY replays[SAVED_REPLAY_SLOT_COUNT];
+    SAVED_REPLAY replays[SAVED_REPLAY_COUNT];
 } M_SAVES;
 
 static const CRYPT_KEY m_Key = { 0xac, 0x35, 0x10, 0 };
@@ -524,21 +524,57 @@ static void M_ReadReplay(
     Replay_Free(file);
 }
 
+// Fills out from the replay at path, or leaves it not valid.
+static void M_ReadReplayFile(const char *const path, SAVED_REPLAY *const out)
+{
+    memset(out, 0, sizeof(*out));
+    ReplayFiles_Remove(path);
+    uint8_t *data = nullptr;
+    size_t size = 0;
+    if (M_ReadUserFile(path, &data, &size)) {
+        M_ReadReplay(path, data, size, out);
+        Allocator_Free(&g_HeapAllocator, data, size);
+    }
+}
+
+static bool M_IsUserReplay(const char *const name)
+{
+    const char *const pattern = "th95_ud????.rpy";
+    if (strlen(name) != strlen(pattern)) {
+        return false;
+    }
+    for (size_t i = 0; pattern[i] != 0; i++) {
+        const char c = name[i] >= 'A' && name[i] <= 'Z'
+            ? (char)(name[i] - 'A' + 'a')
+            : name[i];
+        if (pattern[i] != '?' && c != pattern[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void M_ReadUserReplay(void *const user, const char *const name)
+{
+    int32_t *const found = user;
+    if (*found >= SAVED_REPLAY_USER_COUNT || !M_IsUserReplay(name)) {
+        return;
+    }
+    char *const path = Str_Format(M_REPLAY_DIR "/%s", name);
+    M_ReadReplayFile(path, &m_Saves.replays[SAVED_REPLAY_SLOT_COUNT + *found]);
+    Mem_Free(path);
+    (*found)++;
+}
+
 static void M_ScanReplays(void)
 {
     for (int32_t i = 0; i < SAVED_REPLAY_SLOT_COUNT; i++) {
-        SAVED_REPLAY *const replay = &m_Saves.replays[i];
-        memset(replay, 0, sizeof(*replay));
         char *const path = Saves_GetSlotPath(i);
-        ReplayFiles_Remove(path);
-        uint8_t *data = nullptr;
-        size_t size = 0;
-        if (M_ReadUserFile(path, &data, &size)) {
-            M_ReadReplay(path, data, size, replay);
-            Allocator_Free(&g_HeapAllocator, data, size);
-        }
+        M_ReadReplayFile(path, &m_Saves.replays[i]);
         Mem_Free(path);
     }
+    int32_t found = 0;
+    Vfs_List(Host_GetUserFiles(), M_REPLAY_DIR, M_ReadUserReplay, &found);
 }
 
 void Saves_Load(void)
@@ -593,7 +629,7 @@ void Saves_Free(void)
     for (int32_t i = 0; i < SCORE_SCENE_SLOT_COUNT; i++) {
         M_FreeFile(&m_Saves.best_shots[i]);
     }
-    for (int32_t i = 0; i < SAVED_REPLAY_SLOT_COUNT; i++) {
+    for (int32_t i = 0; i < SAVED_REPLAY_COUNT; i++) {
         if (m_Saves.replays[i].valid) {
             ReplayFiles_Remove(m_Saves.replays[i].path);
         }

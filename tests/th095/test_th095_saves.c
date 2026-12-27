@@ -365,6 +365,42 @@ TEST(a_put_replay_fills_its_slot_and_is_written_after_the_tick)
     Mem_Free(directory);
 }
 
+TEST(user_replays_follow_the_numbered_ones_in_name_order)
+{
+    char *const directory = TestDir_Prepare("replay_user");
+    char *const replay_dir = TestDir_Join(directory, "replay");
+    CHECK(Result_Log(File_MakeDir(replay_dir), LOG_LEVEL_ERROR));
+    const char *const names[] = {
+        "th95_udbbbb.rpy",
+        "th95_udaaaa.rpy",
+        "th95_01x.rpy",
+    };
+    for (size_t i = 0; i < 3; i++) {
+        char *const path = TestDir_Join(replay_dir, names[i]);
+        size_t size = 0;
+        uint8_t *const data = M_MakeReplay(&size);
+        TestDir_Write(path, data, size);
+        Mem_Free(data);
+        Mem_Free(path);
+    }
+    M_SetUp(directory);
+    const SAVED_REPLAY *const first = Saves_GetSlot(SAVED_REPLAY_SLOT_COUNT);
+    CHECK(first->valid);
+    CHECK_EQ_STR(first->path, "replay/th95_udaaaa.rpy");
+    CHECK_EQ_INT(first->summary.scene, 2);
+    size_t size = 0;
+    CHECK(ReplayFiles_Find(first->path, &size) != nullptr);
+    const SAVED_REPLAY *const second =
+        Saves_GetSlot(SAVED_REPLAY_SLOT_COUNT + 1);
+    CHECK_EQ_STR(second->path, "replay/th95_udbbbb.rpy");
+    CHECK(!Saves_GetSlot(SAVED_REPLAY_SLOT_COUNT + 2)->valid);
+    CHECK(!Saves_GetSlot(0)->valid);
+    M_TearDown();
+    CHECK(ReplayFiles_Find("replay/th95_udaaaa.rpy", &size) == nullptr);
+    Mem_Free(replay_dir);
+    Mem_Free(directory);
+}
+
 static uint8_t m_Pixels[4 * 3 * 3];
 
 // Fills shot with a 4x3 BGR24 photo of scene of level, both from 1.
