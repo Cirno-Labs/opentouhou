@@ -4,6 +4,7 @@
 #include "th095/bullet_pool.h"
 #include "th095/enemy/pool.h"
 #include "th095/game_time.h"
+#include "th095/item_pool.h"
 #include "th095/laser_pool.h"
 #include "th095/player.h"
 #include "th095/render.h"
@@ -18,6 +19,11 @@
 #include <string.h>
 
 #define M_CALC_PRIORITY 6
+// The steps after the scene's last photo, by Aya's frames since it: the
+// original's timings for when its photos are done.
+#define M_PHOTOS_DONE_CLEAR_ENEMIES 4
+#define M_PHOTOS_DONE_CLEAR_BULLETS 15
+#define M_PHOTOS_DONE_END 30
 
 static GAMEPLAY m_Gameplay;
 
@@ -34,12 +40,38 @@ static RESULT M_Begin(const SCENE from)
     return OK;
 }
 
+// Runs the steps after the scene's last photo: the enemies other than
+// the photo targets go and the targets restart on their photo limit
+// subroutines, then the bullets and lasers clear, then the scene ends.
+static void M_FinishPhotos(void)
+{
+    if (Anm_IsPhotoHeld() || g_Player->state != PLAYER_PHOTOS_DONE) {
+        return;
+    }
+    switch (g_Player->state_timer.current) {
+    case M_PHOTOS_DONE_CLEAR_ENEMIES:
+        EnemyPool_ClearNonTargets();
+        EnemyPool_RestartPhotoTargets(ECL_SLOT_PHOTO_LIMIT);
+        break;
+    case M_PHOTOS_DONE_CLEAR_BULLETS:
+        BulletPool_FadeAll();
+        LaserPool_CancelAll();
+        break;
+    case M_PHOTOS_DONE_END:
+        m_Gameplay.photos_done = true;
+        break;
+    default:
+        break;
+    }
+}
+
 static CHAIN_STATUS M_Update(void)
 {
-    if (g_Player->failed) {
+    if (g_Player->failed || m_Gameplay.photos_done) {
         // Holds the play area on its last frame; no result screen opens.
         return CHAIN_STOP;
     }
+    M_FinishPhotos();
     if (Session_CountDownTime()) {
         EnemyPool_RestartPhotoTargets(ECL_SLOT_TIMEOUT);
     }
@@ -50,6 +82,7 @@ static CHAIN_STATUS M_Update(void)
 static void M_End(const SCENE next)
 {
     Chain_Remove(&m_LoadElem);
+    ItemPool_Remove();
     LaserPool_Remove();
     BulletPool_Remove();
     EnemyPool_Remove();
@@ -71,6 +104,7 @@ static CHAIN_STATUS M_RunLoad(void *const arg)
     Result_Log(EnemyPool_Register(), LOG_LEVEL_ERROR);
     Result_Log(BulletPool_Register(), LOG_LEVEL_ERROR);
     Result_Log(LaserPool_Register(), LOG_LEVEL_ERROR);
+    Result_Log(ItemPool_Register(), LOG_LEVEL_ERROR);
     return CHAIN_REMOVE;
 }
 
