@@ -1,6 +1,8 @@
 #include "patches/select.h"
 #include "tests/patches/patch_builder.h"
 #include "tests/test.h"
+#include "tests/test_dir.h"
+#include "tests/zip_builder.h"
 
 #include "core/base/memory.h"
 #include "core/base/string.h"
@@ -9,12 +11,27 @@
 #include <stdio.h>
 #include <string.h>
 
+// Prepares the test folder name and returns its game folder th06, where
+// the tests put their patches. Mem_Free releases it.
+static char *M_Prepare(const char *const name)
+{
+    char *const root = TestDir_Prepare(name);
+    char *const dir = TestDir_Join(root, "th06");
+    Mem_Free(root);
+    return dir;
+}
+
+// Selects the patches of the game folder dir, whose name is the game.
 static PATCH_SELECTION *M_Select(
     const char *const dir, const PATCH_CHOICE *const choice)
 {
+    char *const root = Str_Dup(dir);
+    char *const game = strrchr(root, '/');
+    *game = '\0';
     PATCH_SELECTION *selection = nullptr;
     CHECK(Result_Log(
-        Patch_Select(dir, "th06", choice, &selection), LOG_LEVEL_ERROR));
+        Patch_Select(root, game + 1, choice, &selection), LOG_LEVEL_ERROR));
+    Mem_Free(root);
     return selection;
 }
 
@@ -33,6 +50,25 @@ static void M_CheckDescription(
     Patch_FreeSelection(selection);
 }
 
+// Writes root/<name>.zip with patch.ini, holding the given text, and the
+// file <name>.txt.
+static void M_AddArchive(
+    const char *const root, const char *const name, const char *const patch_ini)
+{
+    char *const file = Str_Format("%s.txt", name);
+    const ZIP_BUILDER_ENTRY entries[] = {
+        { .name = "patch.ini", .data = patch_ini, .size = strlen(patch_ini) },
+        { .name = file, .data = name, .size = strlen(name) },
+    };
+    const ZIP_BUILDER_ARCHIVE archive = ZipBuilder_Build(entries, 2);
+    CHECK(Result_Log(File_MakeDir(root), LOG_LEVEL_ERROR));
+    char *const path = Str_Format("%s/%s.zip", root, name);
+    TestDir_Write(path, archive.data, archive.size);
+    Mem_Free(path);
+    Mem_Free(archive.data);
+    Mem_Free(file);
+}
+
 static LOCALE M_Locale(const char *const language, const char *const country)
 {
     LOCALE locale = {};
@@ -43,7 +79,7 @@ static LOCALE M_Locale(const char *const language, const char *const country)
 
 TEST(the_chosen_language_loads_with_its_dependencies_and_the_mods)
 {
-    char *const dir = TestDir_Prepare("example");
+    char *const dir = M_Prepare("example");
     PatchBuilder_AddPatch(dir, "de", "language = de\nneeds = en\n");
     PatchBuilder_AddPatch(dir, "en", "language = en\nneeds = base_tsa\n");
     PatchBuilder_AddPatch(dir, "fr", "language = fr\nneeds = en\n");
@@ -79,7 +115,7 @@ TEST(the_chosen_language_loads_with_its_dependencies_and_the_mods)
 
 TEST(mods_apply_after_the_language)
 {
-    char *const dir = TestDir_Prepare("mods_after");
+    char *const dir = M_Prepare("mods_after");
     PatchBuilder_AddPatch(dir, "en", "language = en\nneeds = lib\n");
     PatchBuilder_AddPatch(dir, "mod", "needs = lib own\n");
     PatchBuilder_AddPatch(dir, "lib", "");
@@ -98,7 +134,7 @@ TEST(mods_apply_after_the_language)
 
 TEST(a_mod_may_need_the_chosen_language)
 {
-    char *const dir = TestDir_Prepare("mod_needs_language");
+    char *const dir = M_Prepare("mod_needs_language");
     PatchBuilder_AddPatch(dir, "de", "language = de\nneeds = en\n");
     PatchBuilder_AddPatch(dir, "en", "language = en\n");
     PatchBuilder_AddPatch(dir, "mod", "needs = en\n");
@@ -115,7 +151,7 @@ TEST(a_mod_may_need_the_chosen_language)
 
 TEST(a_needed_patch_not_for_the_game_adds_nothing)
 {
-    char *const dir = TestDir_Prepare("needed_not_for_game");
+    char *const dir = M_Prepare("needed_not_for_game");
     PatchBuilder_AddPatch(dir, "en", "language = en\nneeds = latin\n");
     PatchBuilder_AddPatch(dir, "latin", "games = th07\n");
     PatchBuilder_AddPatch(dir, "mod", "needs = latin\n");
@@ -132,7 +168,7 @@ TEST(a_needed_patch_not_for_the_game_adds_nothing)
 
 TEST(the_chosen_language_must_support_the_game)
 {
-    char *const dir = TestDir_Prepare("language_not_for_game");
+    char *const dir = M_Prepare("language_not_for_game");
     PatchBuilder_AddPatch(dir, "en", "language = en\ngames = th07\n");
     const PATCH_CHOICE choice = { .enabled = true, .language = "en" };
     M_CheckDescription(
@@ -146,7 +182,7 @@ TEST(the_chosen_language_must_support_the_game)
 
 TEST(several_languages_follow_the_locales)
 {
-    char *const dir = TestDir_Prepare("locales");
+    char *const dir = M_Prepare("locales");
     PatchBuilder_AddPatch(dir, "de", "language = de\n");
     PatchBuilder_AddPatch(dir, "es", "language = es\n");
     const LOCALE locales[] = { M_Locale("fr", "FR"), M_Locale("de", "AT") };
@@ -166,7 +202,7 @@ TEST(several_languages_follow_the_locales)
 
 TEST(several_languages_without_a_matching_locale_choose_none)
 {
-    char *const dir = TestDir_Prepare("no_locale");
+    char *const dir = M_Prepare("no_locale");
     PatchBuilder_AddPatch(dir, "de", "language = de\n");
     PatchBuilder_AddPatch(dir, "es", "language = es\n");
     PatchBuilder_AddPatch(dir, "mod", "");
@@ -189,7 +225,7 @@ TEST(several_languages_without_a_matching_locale_choose_none)
 
 TEST(a_japanese_locale_chooses_the_original)
 {
-    char *const dir = TestDir_Prepare("japanese_locale");
+    char *const dir = M_Prepare("japanese_locale");
     PatchBuilder_AddPatch(dir, "de", "language = de\n");
     PatchBuilder_AddPatch(dir, "es", "language = es\n");
     const LOCALE locales[] = { M_Locale("ja", "JP"), M_Locale("de", "") };
@@ -209,7 +245,7 @@ TEST(a_japanese_locale_chooses_the_original)
 
 TEST(a_language_under_another_is_not_top_level)
 {
-    char *const dir = TestDir_Prepare("top_level");
+    char *const dir = M_Prepare("top_level");
     PatchBuilder_AddPatch(dir, "de", "language = de\nneeds = en\n");
     PatchBuilder_AddPatch(dir, "en", "language = en\n");
     const LOCALE locales[] = { M_Locale("en", "US") };
@@ -230,7 +266,7 @@ TEST(a_language_under_another_is_not_top_level)
 
 TEST(no_language_pack_loads_the_mods_alone)
 {
-    char *const dir = TestDir_Prepare("no_language");
+    char *const dir = M_Prepare("no_language");
     PatchBuilder_AddPatch(dir, "mod", "needs = base_tsa\n");
     PatchBuilder_AddPatch(dir, "base_tsa", "");
     M_CheckDescription(
@@ -244,7 +280,7 @@ TEST(no_language_pack_loads_the_mods_alone)
 
 TEST(the_original_language_holds_back_mods_that_need_a_language)
 {
-    char *const dir = TestDir_Prepare("original");
+    char *const dir = M_Prepare("original");
     PatchBuilder_AddPatch(dir, "en", "language = en\n");
     PatchBuilder_AddPatch(dir, "names", "needs = needs_en\n");
     PatchBuilder_AddPatch(dir, "needs_en", "needs = en\n");
@@ -264,7 +300,7 @@ TEST(the_original_language_holds_back_mods_that_need_a_language)
 
 TEST(a_missing_language_chooses_the_original)
 {
-    char *const dir = TestDir_Prepare("missing_language");
+    char *const dir = M_Prepare("missing_language");
     PatchBuilder_AddPatch(dir, "en", "language = en\n");
     const PATCH_CHOICE choice = { .enabled = true, .language = "XX_yy" };
     PATCH_SELECTION *const selection = M_Select(dir, &choice);
@@ -281,7 +317,7 @@ TEST(a_missing_language_chooses_the_original)
 
 TEST(a_patch_with_a_language_is_a_language_pack)
 {
-    char *const dir = TestDir_Prepare("any_name");
+    char *const dir = M_Prepare("any_name");
     PatchBuilder_AddPatch(dir, "deutsch", "language = de\n");
     const PATCH_CHOICE choice = { .enabled = true, .language = "de" };
     M_CheckDescription(
@@ -294,7 +330,7 @@ TEST(a_patch_with_a_language_is_a_language_pack)
 
 TEST(a_disabled_language_chooses_the_original)
 {
-    char *const dir = TestDir_Prepare("disabled_language");
+    char *const dir = M_Prepare("disabled_language");
     PatchBuilder_AddPatch(dir, "de", "language = de\n");
     const PATCH_CHOICE choice = {
         .enabled = true,
@@ -316,7 +352,7 @@ TEST(a_disabled_language_chooses_the_original)
 
 TEST(only_disabled_languages_choose_the_original)
 {
-    char *const dir = TestDir_Prepare("all_disabled");
+    char *const dir = M_Prepare("all_disabled");
     PatchBuilder_AddPatch(dir, "de", "language = de\n");
     const PATCH_CHOICE choice = {
         .enabled = true,
@@ -333,7 +369,7 @@ TEST(only_disabled_languages_choose_the_original)
 
 TEST(a_language_code_matches_its_full_tag_then_its_language)
 {
-    char *const dir = TestDir_Prepare("tags");
+    char *const dir = M_Prepare("tags");
     PatchBuilder_AddPatch(dir, "pt", "language = pt\n");
     PatchBuilder_AddPatch(dir, "PT-pt", "language = PT-pt\n");
     PatchBuilder_AddPatch(dir, "zh-hant", "language = zh-hant\n");
@@ -359,7 +395,7 @@ TEST(a_language_code_matches_its_full_tag_then_its_language)
 
 TEST(a_language_code_may_name_a_language_under_another)
 {
-    char *const dir = TestDir_Prepare("code_library");
+    char *const dir = M_Prepare("code_library");
     PatchBuilder_AddPatch(dir, "de", "language = de\nneeds = en\n");
     PatchBuilder_AddPatch(dir, "en", "language = en\n");
     const PATCH_CHOICE choice = { .enabled = true, .language = "en" };
@@ -374,7 +410,7 @@ TEST(a_language_code_may_name_a_language_under_another)
 
 TEST(patches_off_load_nothing)
 {
-    char *const dir = TestDir_Prepare("off");
+    char *const dir = M_Prepare("off");
     PatchBuilder_AddPatch(dir, "en", "language = en\nneeds = lib\n");
     PatchBuilder_AddPatch(dir, "lib", "");
     PatchBuilder_AddPatch(dir, "mod", "");
@@ -397,7 +433,7 @@ TEST(patches_off_load_nothing)
 
 TEST(broken_patches_hold_back_the_patches_that_need_them)
 {
-    char *const dir = TestDir_Prepare("broken");
+    char *const dir = M_Prepare("broken");
     PatchBuilder_AddPatch(dir, "broken", "needs = ../up\n");
     PatchBuilder_AddPatch(dir, "array", "fonts = ../x\n");
     PatchBuilder_AddPatch(dir, "needs_broken", "needs = broken\n");
@@ -447,7 +483,7 @@ TEST(broken_patches_hold_back_the_patches_that_need_them)
 
 TEST(a_missing_folder_has_no_patches)
 {
-    char *const dir = TestDir_Prepare("missing");
+    char *const dir = M_Prepare("missing");
     char *const missing = TestDir_Join(dir, "nothing");
     M_CheckDescription(
         missing, nullptr,
@@ -459,7 +495,7 @@ TEST(a_missing_folder_has_no_patches)
 
 TEST(entries_hold_roles_and_dependencies)
 {
-    char *const dir = TestDir_Prepare("entries");
+    char *const dir = M_Prepare("entries");
     PatchBuilder_AddPatch(dir, "en", "language = en\nneeds = base gone\n");
     PatchBuilder_AddPatch(dir, "base", "");
     PatchBuilder_AddPatch(dir, "mod", "");
@@ -477,8 +513,30 @@ TEST(entries_hold_roles_and_dependencies)
     CHECK_EQ_INT(language->dependency_count, 1);
     CHECK_EQ_INT(language->dependencies[0], 0);
     char *const expected = Str_Format("%s/base/", dir);
-    CHECK_EQ_STR(base->dir, expected);
+    CHECK_EQ_STR(base->path, expected);
     Mem_Free(expected);
+    Patch_FreeSelection(selection);
+    Mem_Free(dir);
+}
+
+TEST(archives_load_and_win_over_folders)
+{
+    char *const dir = M_Prepare("archives");
+    M_AddArchive(dir, "en", "language = en\n");
+    PatchBuilder_AddPatch(dir, "en", "language = en\nneeds = gone\n");
+    M_AddArchive(dir, "mod", "needs = en\n");
+    PatchBuilder_AddPatch(dir, "loose", "");
+    PatchBuilder_Write(dir, "en.zip.part", "half");
+    PATCH_SELECTION *const selection = M_Select(dir, nullptr);
+    CHECK_EQ_INT(Patch_GetEntryCount(selection), 3);
+    for (int32_t i = 0; i < Patch_GetEntryCount(selection); i++) {
+        const PATCH_ENTRY *const entry = Patch_GetEntry(selection, i);
+        CHECK(entry->load);
+        CHECK_EQ_STR(entry->game, "th06");
+        const char *const ending =
+            strcmp(entry->name, "loose") == 0 ? "/loose/" : ".zip";
+        CHECK(Str_EndsWith(entry->path, ending));
+    }
     Patch_FreeSelection(selection);
     Mem_Free(dir);
 }

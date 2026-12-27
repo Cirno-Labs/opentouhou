@@ -283,11 +283,11 @@ TEST(language_code_sets_up_the_pack_and_its_dependencies)
         "Setting up the language...\n"
         "Patches folder: %2$s\n"
         "Language: German\n"
-        "German (de): 300 B\n"
-        "Base patch (base): 380 B\n"
+        "German (de): 288 B\n"
+        "Base patch (base): 350 B\n"
         "Saved language = de to %1$s\n" M_OTHPATCH_SECTION M_ALL_DONE);
-    CHECK(Server_Exists(test.patches, "de/th06/lang_de.jdiff"));
-    CHECK(Server_Exists(test.patches, "base/patch.ini"));
+    CHECK(Server_Exists(test.patches, "th06/de.zip"));
+    CHECK(Server_Exists(test.patches, "th06/base.zip"));
     M_CheckConfig(&test, "[patches]\nlanguage = de\n");
     M_Close(&test);
 }
@@ -304,8 +304,10 @@ TEST(later_run_downloads_what_changed)
         "Updating the language...\n"
         "Patches folder: %2$s\n"
         "Language: English\n"
-        "Base patch (base): 486 B\n" M_OTHPATCH_SECTION M_ALL_DONE);
-    CHECK(Server_Exists(test.patches, "base/new.js"));
+        "Base patch (base): 446 B\n" M_OTHPATCH_SECTION M_ALL_DONE);
+    char *const text = Server_ReadZip(test.patches, "th06/base.zip", "new.js");
+    CHECK_EQ_STR(text, "new.js");
+    Mem_Free(text);
     M_CheckConfig(&test, "[patches]\nlanguage = en\n");
     M_Close(&test);
 }
@@ -321,9 +323,9 @@ TEST(terminal_redraws_the_bars_in_place)
         "Patches folder: %2$s\n"
         "Language: English\n"
         "\rEnglish (en)      [....................] 0 B"
-        "\rEnglish (en)      [####################] 301/301 B\n"
+        "\rEnglish (en)      [####################] 289/289 B\n"
         "\rBase patch (base) [....................] 0 B"
-        "\rBase patch (base) [####################] 380/380 B\n"
+        "\rBase patch (base) [####################] 350/350 B\n"
         "Saved language = en to %1$s\n" M_OTHPATCH_SECTION M_ALL_DONE);
     M_Close(&test);
 }
@@ -335,8 +337,9 @@ TEST(game_beside_othpatch_is_downloaded)
     const char *const files[] = { "th06/lang_en.jdiff", "th07/lang_en.jdiff" };
     M_AddFiles(test.server, "en", files, 2);
     CHECK_EQ_INT(M_Run(&test, 1, "en"), 0);
-    M_CheckOutput(&test, "English (en): 439 B\n");
-    CHECK(Server_Exists(test.patches, "en/th06/lang_en.jdiff"));
+    M_CheckOutput(&test, "English (en): 289 B\n");
+    CHECK(Server_Exists(test.patches, "th06/en.zip"));
+    CHECK(!Server_Exists(test.patches, "th07"));
     M_Close(&test);
 }
 
@@ -346,7 +349,7 @@ TEST(game_bundle_beside_othpatch_is_downloaded)
         M_PrepareBeside("beside_bundle", "oth06.app/Contents/MacOS/oth06");
     M_AddRepo(&test);
     CHECK_EQ_INT(M_Run(&test, 1, "en"), 0);
-    CHECK(Server_Exists(test.patches, "en/th06/lang_en.jdiff"));
+    CHECK(Server_Exists(test.patches, "th06/en.zip"));
     M_Close(&test);
 }
 
@@ -354,10 +357,10 @@ TEST(game_in_the_patches_folder_is_downloaded)
 {
     M_CASE test = M_PrepareBeside("downloaded", nullptr);
     M_AddRepo(&test);
-    PatchBuilder_Write(test.patches, "local/patch.ini", "");
-    PatchBuilder_Write(test.patches, "local/th06/old.txt", "");
+    PatchBuilder_Write(test.patches, "th06/local/patch.ini", "");
+    PatchBuilder_Write(test.patches, "th06/local/th06/old.txt", "");
     CHECK_EQ_INT(M_Run(&test, 1, "en"), 0);
-    CHECK(Server_Exists(test.patches, "en/th06/lang_en.jdiff"));
+    CHECK(Server_Exists(test.patches, "th06/en.zip"));
     M_Close(&test);
 }
 
@@ -372,7 +375,7 @@ TEST(failure_without_a_game_fails_the_section)
         "Patches folder: %2$s\n"
         "There is no opentouhou game beside othpatch.\n" M_OTHPATCH_SECTION
             M_SOMETHING_FAILED);
-    CHECK(!Server_Exists(test.patches, "base"));
+    CHECK(!Server_Exists(test.patches, "th06/base.zip"));
     M_Close(&test);
 }
 
@@ -398,8 +401,8 @@ TEST(first_run_sets_the_language_of_the_system)
         "Setting up the language...\n"
         "Patches folder: %2$s\n"
         "System language: English\n"
-        "English (en): 301 B\n"
-        "Base patch (base): 380 B\n"
+        "English (en): 289 B\n"
+        "Base patch (base): 350 B\n"
         "Saved language = en to %1$s\n" M_OTHPATCH_SECTION M_ALL_DONE
         "\n"
         "To use another language, run othpatch with its code, such as "
@@ -450,7 +453,7 @@ TEST(first_run_on_a_japanese_system_sets_the_original)
         "Patches folder: %2$s\n"
         "System language: original Japanese\n");
     M_CheckConfig(&test, "[patches]\nlanguage = ja\n");
-    CHECK(!Server_Exists(test.patches, "base"));
+    CHECK(!Server_Exists(test.patches, "th06/base.zip"));
     M_Close(&test);
 }
 #endif
@@ -460,15 +463,15 @@ TEST(language_switch_keeps_the_other_pack)
     M_CASE test = M_PreparePortable("switch");
     CHECK_EQ_INT(M_Run(&test, 1, "de"), 0);
     CHECK_EQ_INT(M_Run(&test, 1, "en"), 0);
-    CHECK(Server_Exists(test.patches, "de/patch.ini"));
-    CHECK(Server_Exists(test.patches, "en/patch.ini"));
+    CHECK(Server_Exists(test.patches, "th06/de.zip"));
+    CHECK(Server_Exists(test.patches, "th06/en.zip"));
     M_CheckConfig(&test, "[patches]\nlanguage = en\n");
     M_CheckAll(
         &test,
         "Setting up the language...\n"
         "Patches folder: %2$s\n"
         "Language: English\n"
-        "English (en): 301 B\n"
+        "English (en): 289 B\n"
         "Saved language = en to %1$s\n" M_OTHPATCH_SECTION M_ALL_DONE);
     M_Close(&test);
 }
@@ -490,10 +493,10 @@ TEST(language_change_keeps_a_pack_that_a_patch_needs)
     M_CASE test = M_PreparePortable("removal_bug");
     Server_AddPatch(test.server, "tool", "needs = en\n");
     CHECK_EQ_INT(M_Run(&test, 1, "tool"), 0);
-    CHECK(Server_Exists(test.patches, "en/patch.ini"));
+    CHECK(Server_Exists(test.patches, "th06/en.zip"));
     CHECK_EQ_INT(M_Run(&test, 1, "de"), 0);
-    CHECK(Server_Exists(test.patches, "en/patch.ini"));
-    CHECK(Server_Exists(test.patches, "tool/patch.ini"));
+    CHECK(Server_Exists(test.patches, "th06/en.zip"));
+    CHECK(Server_Exists(test.patches, "th06/tool.zip"));
     M_Close(&test);
 }
 
@@ -555,7 +558,7 @@ TEST(original_language_downloads_nothing)
         "Language: original Japanese\n"
         "Saved language = ja to %1$s\n" M_OTHPATCH_SECTION M_ALL_DONE);
     M_CheckConfig(&test, "[patches]\nlanguage = ja\n");
-    CHECK(!Server_Exists(test.patches, "base"));
+    CHECK(!Server_Exists(test.patches, "th06/base.zip"));
     M_Close(&test);
 }
 
@@ -572,7 +575,7 @@ TEST(original_language_keeps_the_packs)
         "Saved language = ja to %1$s\n"
         "The other language packs stay installed, so switching back "
         "downloads only what changed.\n" M_OTHPATCH_SECTION M_ALL_DONE);
-    CHECK(Server_Exists(test.patches, "de/patch.ini"));
+    CHECK(Server_Exists(test.patches, "th06/de.zip"));
     CHECK_EQ_INT(M_Run(&test, 0), 0);
     M_CheckAll(
         &test,
@@ -591,7 +594,8 @@ TEST(unknown_language_lists_the_codes)
         &test,
         "Installing baboon...\n"
         "Patches folder: %2$s\n"
-        "Could not install baboon: the patch server has no patch baboon.\n"
+        "Could not install baboon: the patch server has no patch baboon "
+        "for oth06.\n"
         "Languages for oth06: de, en, ja (original)\n" M_OTHPATCH_SECTION
             M_SOMETHING_FAILED);
     CHECK(M_ReadConfig(&test) == nullptr);
@@ -616,18 +620,21 @@ TEST(unknown_language_of_config_ini_lists_the_codes)
 TEST(language_without_files_for_the_game_fails)
 {
     M_CASE test = M_PreparePortable("no_game_files");
-    M_AddTitledPatch(
-        test.server, "de", "German",
-        "language = de\nneeds = base\ngames = th07\n");
+    char *const zip = Str_Format("%s/newest/th06/de.zip", test.server);
+    CHECK(Result_Log(File_Remove(zip), LOG_LEVEL_ERROR));
+    Mem_Free(zip);
+    char *const game_dir = Str_Format("%s/newest/th06", test.server);
+    Server_WriteIndex(game_dir);
+    Mem_Free(game_dir);
     CHECK_EQ_INT(M_Run(&test, 1, "de"), 1);
     M_CheckOutput(
         &test,
-        "Setting up the language...\n"
+        "Installing de...\n"
         "Patches folder: %2$s\n"
-        "Language: German\n"
-        "German (de) has no files for oth06.\n");
+        "Could not install de: the patch server has no patch de for oth06.\n"
+        "Languages for oth06: en, ja (original)\n");
     CHECK(M_ReadConfig(&test) == nullptr);
-    CHECK(!Server_Exists(test.patches, "base"));
+    CHECK(!Server_Exists(test.patches, "th06/base.zip"));
     M_Close(&test);
 }
 
@@ -640,8 +647,8 @@ TEST(name_with_a_repository_fails)
         "Installing nmlgc/base...\n"
         "Patches folder: %2$s\n"
         "Could not install nmlgc/base: the patch server has no patch "
-        "nmlgc/base.\n");
-    CHECK(!Server_Exists(test.patches, "nmlgc"));
+        "nmlgc/base for oth06.\n");
+    CHECK(!Server_Exists(test.patches, "th06/nmlgc.zip"));
     M_Close(&test);
 }
 
@@ -653,9 +660,9 @@ TEST(name_installs_the_patch)
         &test,
         "Installing base...\n"
         "Patches folder: %2$s\n"
-        "Base patch (base): 380 B\n"
+        "Base patch (base): 350 B\n"
         "Installed base.\n" M_OTHPATCH_SECTION M_ALL_DONE);
-    CHECK(Server_Exists(test.patches, "base/patch.ini"));
+    CHECK(Server_Exists(test.patches, "th06/base.zip"));
     M_Close(&test);
 }
 
@@ -681,8 +688,8 @@ TEST(mod_installs_with_what_it_needs)
         &test,
         "Installing tool...\n"
         "Patches folder: %2$s\n"
-        "Tool (tool): 265 B\n"
-        "Own (own): 138 B\n"
+        "Tool (tool): 245 B\n"
+        "Own (own): 130 B\n"
         "Installed tool.\n" M_OTHPATCH_SECTION M_ALL_DONE);
     M_CheckConfig(&test, "[patches]\nlanguage = en\n");
     M_Close(&test);
@@ -699,10 +706,10 @@ TEST(remove_keeps_the_dependencies_that_others_need)
         "Removing tool...\n"
         "Patches folder: %2$s\n"
         "Removed tool and 1 patch that only it needed.\n");
-    CHECK(!Server_Exists(test.patches, "tool"));
-    CHECK(!Server_Exists(test.patches, "own"));
-    CHECK(Server_Exists(test.patches, "base/patch.ini"));
-    CHECK(Server_Exists(test.patches, "en/patch.ini"));
+    CHECK(!Server_Exists(test.patches, "th06/tool.zip"));
+    CHECK(!Server_Exists(test.patches, "th06/own.zip"));
+    CHECK(Server_Exists(test.patches, "th06/base.zip"));
+    CHECK(Server_Exists(test.patches, "th06/en.zip"));
     M_Close(&test);
 }
 
@@ -732,7 +739,7 @@ TEST(remove_fails_for_a_patch_that_another_needs)
         "Removing base...\n"
         "Patches folder: %2$s\n"
         "en needs base. Remove en first.\n");
-    CHECK(Server_Exists(test.patches, "base/patch.ini"));
+    CHECK(Server_Exists(test.patches, "th06/base.zip"));
     CHECK_EQ_INT(M_Run(&test, 2, "--remove", "nothing"), 1);
     M_CheckAll(
         &test,
@@ -759,8 +766,8 @@ TEST(run_updates_installed_patches)
         "config.ini of oth06: %1$s\n"
         "Language: English\n"
         "tool: up to date\n"
-        "English (en): 301 B\n"
-        "Base patch (base): 380 B\n"
+        "English (en): 289 B\n"
+        "Base patch (base): 350 B\n"
         "Saved language = en to %1$s\n" M_OTHPATCH_SECTION M_ALL_DONE);
     M_Close(&test);
 }
@@ -768,12 +775,12 @@ TEST(run_updates_installed_patches)
 TEST(run_keeps_installed_patches_that_the_repository_lacks)
 {
     M_CASE test = M_PreparePortable("unknown_installed");
-    PatchBuilder_Write(test.patches, "local/patch.ini", "");
+    PatchBuilder_Write(test.patches, "th06/local/patch.ini", "");
     CHECK_EQ_INT(M_Run(&test, 1, "en"), 0);
     M_CheckNoOutput(&test, "local");
     CHECK_EQ_INT(M_Run(&test, 2, "--verbose", "en"), 0);
     M_CheckOutput(&test, "local: left as it is, cannot update it: ");
-    CHECK(Server_Exists(test.patches, "local/patch.ini"));
+    CHECK(Server_Exists(test.patches, "th06/local/patch.ini"));
     M_Close(&test);
 }
 
@@ -816,13 +823,14 @@ TEST(list_shows_only_the_patches_for_the_game)
     M_CASE test = M_PreparePortable("list_game");
     Server_AddFile(
         test.server, "en", "patch.ini", "title = English\nlanguage = en\n");
+    Server_AddFile(test.server, "fr", "th07/fr.txt", "fr");
     Server_AddFile(
-        test.server, "fr", "patch.ini",
-        "title = French\nlanguage = fr\ngames = th07\n");
+        test.server, "fr", "patch.ini", "title = French\nlanguage = fr\n");
     Server_AddFile(
         test.server, "cheat", "patch.ini",
         "title = Cheats\ngames = th06 th07\n");
-    Server_AddFile(test.server, "far", "patch.ini", "games = th07\n");
+    Server_AddFile(test.server, "far", "th07/far.txt", "far");
+    Server_AddFile(test.server, "far", "patch.ini", "");
     CHECK_EQ_INT(M_Run(&test, 1, "--list"), 0);
     CHECK_EQ_STR(
         test.output,
@@ -861,7 +869,8 @@ TEST(failure_of_a_missing_patch_names_it)
         &test,
         "Installing gone...\n"
         "Patches folder: %2$s\n"
-        "Could not install gone: the patch server has no patch gone.\n"
+        "Could not install gone: the patch server has no patch gone for "
+        "oth06.\n"
         "Languages for oth06: de, en, ja (original)\n" M_OTHPATCH_SECTION
             M_SOMETHING_FAILED);
     M_Close(&test);
@@ -887,24 +896,22 @@ TEST(failure_of_a_download_keeps_the_files)
 {
     M_CASE test = M_PreparePortable("download_failure");
     CHECK_EQ_INT(M_Run(&test, 1, "en"), 0);
-    char *const zip = Str_Format("%s/newest/de.zip", test.server);
-    TestDir_Write(zip, "x", 1);
-    Mem_Free(zip);
+    PatchBuilder_Write(test.patches, "th06/de.zip.part/in_the_way", "");
     CHECK_EQ_INT(M_Run(&test, 1, "de"), 1);
     M_CheckOutput(
         &test,
         "Setting up the language...\n"
         "Patches folder: %2$s\n"
         "Language: German\n"
-        "German (de): 1 B\n"
-        "Could not download de: de.zip: the archive is too short");
+        "German (de): 288 B\n"
+        "Could not download de: ");
     M_CheckOutput(
         &test,
         ".\nYour files are unchanged. Run othpatch again "
         "later.\n" M_OTHPATCH_SECTION M_SOMETHING_FAILED);
     M_CheckNoOutput(&test, "Saved language");
     M_CheckConfig(&test, "[patches]\nlanguage = en\n");
-    CHECK(!Server_Exists(test.patches, "de/patch.ini"));
+    CHECK(!Server_Exists(test.patches, "th06/de.zip"));
     M_Close(&test);
 }
 
@@ -1310,12 +1317,12 @@ TEST(game_without_a_release_skips_the_upgrade_but_downloads_its_patches)
     };
     M_AddFiles(test.server, "en", lang_files, 2);
     M_AddTitledPatch(test.server, "base", "Base patch", "");
-    const char *const base_files[] = { "base.js" };
-    M_AddFiles(test.server, "base", base_files, 1);
+    const char *const base_files[] = { "th06/base.js", "th99/base.js" };
+    M_AddFiles(test.server, "base", base_files, 2);
     CHECK_EQ_INT(M_Run(&test, 2, "--update", "en"), 0);
     M_CheckOutput(&test, "There is no release of oth99 yet.\n" M_ALL_DONE);
-    CHECK(Server_Exists(test.patches, "en/th06/lang_en.jdiff"));
-    CHECK(Server_Exists(test.patches, "en/th99/lang_en.jdiff"));
+    CHECK(Server_Exists(test.patches, "th06/en.zip"));
+    CHECK(Server_Exists(test.patches, "th99/en.zip"));
     M_CheckGame(&test, "0.2.0");
     M_Close(&test);
 }

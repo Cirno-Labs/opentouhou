@@ -10,12 +10,13 @@
 
 // Downloads patches into a patches folder and removes them.
 
-// Names the file of an installed patch that holds the stamp of its archive.
-#define PATCH_STAMP_FILE "stamp.txt"
+// Ends the name of the file beside an installed archive <name>.zip that
+// holds the stamp of the server's archive.
+#define PATCH_STAMP_SUFFIX ".stamp"
 
 // Reports the progress of an install, an update or a removal. Each callback
-// may be nullptr. A patch here is a server entry: only its name, title, dir
-// and manifest are set.
+// may be nullptr. A patch here is a server entry: only its name, title, game,
+// path and manifest are set.
 typedef struct {
     // Holds the first argument of every callback.
     void *user;
@@ -31,7 +32,7 @@ typedef struct {
     void (*patch_progress)(
         void *user, const PATCH_ENTRY *patch, size_t received, size_t size);
 
-    // Reports a patch whose folder now holds the archive's files.
+    // Reports a patch whose archive is now installed.
     void (*patch_done)(void *user, const PATCH_ENTRY *patch);
 
     // Reports a patch whose download failed; the call then reports failure.
@@ -48,24 +49,27 @@ typedef struct {
     void (*patch_removed)(void *user, const char *name);
 } PATCH_EVENTS;
 
-// Returns whether the folder <dir>/<name> holds the archive of patch: its
-// PATCH_STAMP_FILE matches the stamp of patch. A patch without a stamp is
-// never current.
-bool PatchUpdate_IsCurrent(const char *dir, const PATCH_REMOTE *patch);
+// Returns whether <dir>/<game>/<name>.zip is the archive of patch: the
+// stamp file beside it holds the stamp of patch. A patch without a stamp
+// is never current.
+bool PatchUpdate_IsCurrent(
+    const char *dir, const char *game, const PATCH_REMOTE *patch);
 
-// Downloads the archive of patch and puts its files in the place of the
-// folder <dir>/<name>, with the stamp of patch in PATCH_STAMP_FILE. The
-// archive holds the folder <name>/ with patch.ini in it. A failed download
-// or unpack leaves the old folder as it was. Reports to events with entry
-// as the patch; events may be nullptr.
+// Downloads the archive of patch to <dir>/<game>/<name>.zip, and writes
+// the stamp of patch beside it. Fails when the download is no zip archive
+// with patch.ini at its root, and leaves the old archive as it was. Reports
+// to events with entry as the patch; events may be nullptr.
 RESULT PatchUpdate_Patch(
-    const char *dir, const PATCH_REMOTE *patch, PATCH_FETCH_FN fetch,
-    const PATCH_EVENTS *events, const PATCH_ENTRY *entry);
+    const char *dir, const char *game, const PATCH_REMOTE *patch,
+    PATCH_FETCH_FN fetch, const PATCH_EVENTS *events, const PATCH_ENTRY *entry);
 
-// Lists the patches installed in dir, in byte order. The list and its strings
+// Lists the patches installed in <dir>/<game>, in byte order: each archive
+// <name>.zip and each folder with a patch.ini. The list and its strings
 // come from arena. A missing folder has no patches.
 RESULT PatchUpdate_ListInstalled(
-    const char *dir, ARENA *arena, PATCH_NAMES *out);
+    const char *dir, const char *game, ARENA *arena, PATCH_NAMES *out);
 
-// Removes the folder of the patch name from dir, with everything in it.
-RESULT PatchUpdate_RemovePatch(const char *dir, const char *name);
+// Removes the archive <dir>/<game>/<name>.zip and its stamp. Leaves a
+// folder <name>/ as it is.
+RESULT PatchUpdate_RemovePatch(
+    const char *dir, const char *game, const char *name);

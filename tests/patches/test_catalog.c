@@ -23,7 +23,8 @@ static void M_Open(M_CASE *const test)
     Arena_Create(&test->arena, "test", M_ARENA_SIZE);
     char *const url = Server_Url(test->dir);
     CHECK(Result_Log(
-        PatchCatalog_Load(url, Server_Fetch, &test->arena, &test->catalog),
+        PatchCatalog_Load(
+            url, "th06", Server_Fetch, &test->arena, &test->catalog),
         LOG_LEVEL_ERROR));
     Mem_Free(url);
     Array_Create(&test->list, Arena_Allocator(&test->arena));
@@ -56,11 +57,12 @@ static void M_CheckFails(M_CASE *const test, const char *const name)
     Result_Ignore(result);
 }
 
-// Returns the URL of the listing of the server <dir>. Mem_Free releases it.
+// Returns the URL of the listing of th06 on the server <dir>. Mem_Free releases
+// it.
 static char *M_ListingUrl(const char *const dir)
 {
     char *const url = Server_Url(dir);
-    char *const listing = Str_Format("%snewest/", url);
+    char *const listing = Str_Format("%snewest/th06/", url);
     Mem_Free(url);
     return listing;
 }
@@ -97,7 +99,7 @@ TEST(load_of_a_missing_server_fails)
     char *const url = Server_Url(dir);
     const PATCH_CATALOG *catalog;
     const RESULT result =
-        PatchCatalog_Load(url, Server_Fetch, &arena, &catalog);
+        PatchCatalog_Load(url, "th06", Server_Fetch, &arena, &catalog);
     CHECK(!IS_OK(result));
     CHECK(catalog == nullptr);
     Result_Ignore(result);
@@ -115,7 +117,7 @@ TEST(load_takes_a_url_without_a_slash)
     char *const url = TestDir_FileUrl(dir);
     const PATCH_CATALOG *catalog;
     CHECK(Result_Log(
-        PatchCatalog_Load(url, Server_Fetch, &arena, &catalog),
+        PatchCatalog_Load(url, "th06", Server_Fetch, &arena, &catalog),
         LOG_LEVEL_ERROR));
     char *const listing = M_ListingUrl(dir);
     CHECK_EQ_STR(catalog->url, listing);
@@ -126,16 +128,29 @@ TEST(load_takes_a_url_without_a_slash)
     Mem_Free(dir);
 }
 
+TEST(load_reads_the_ini_beside_each_archive_not_the_archive)
+{
+    M_CASE test = { .dir = TestDir_Prepare("ini_beside") };
+    Server_AddPatch(test.dir, "a", "");
+    char *const zip = Str_Format("%s/newest/th06/a.zip", test.dir);
+    TestDir_Write(zip, "not a zip", 9);
+    Mem_Free(zip);
+    M_Open(&test);
+    CHECK_EQ_INT(test.catalog->listed_count, 1);
+    CHECK_EQ_STR(test.catalog->listed[0].title, "Patch a");
+    M_Close(&test);
+}
+
 TEST(load_skips_links_that_are_no_safe_archive)
 {
     M_CASE test = { .dir = TestDir_Prepare("links") };
+    Server_AddPatch(test.dir, "a", "");
     PatchBuilder_Write(
-        test.dir, "newest/index.html",
+        test.dir, "newest/th06/index.html",
         "<a href=\"../\">../</a>\n<a href=\"a/\">a/</a>\n"
         "<a href=\"a.zip\">a.zip</a>\n<a href=\"a.zip\">again</a>\n"
         "<a href=\"..zip\">x</a>\n<a href=\"x/b.zip\">x</a>\n"
         "<a href=\"c%20d.zip\">x</a>\n<a href=\"notes.txt\">x</a>\n");
-    PatchBuilder_AddPatch(test.dir, "newest/a", "");
     M_Open(&test);
     CHECK_EQ_INT(test.catalog->listed_count, 1);
     CHECK_EQ_STR(test.catalog->listed[0].name, "a");
@@ -145,14 +160,14 @@ TEST(load_skips_links_that_are_no_safe_archive)
 TEST(load_reads_the_stamp_after_each_link)
 {
     M_CASE test = { .dir = TestDir_Prepare("stamps") };
+    Server_AddPatch(test.dir, "a", "");
+    Server_AddPatch(test.dir, "b", "");
+    Server_AddPatch(test.dir, "c", "");
     PatchBuilder_Write(
-        test.dir, "newest/index.html",
+        test.dir, "newest/th06/index.html",
         "<a href=\"a.zip\">a.zip</a>   27-Dec-2026 10:00 \t  1234 \r\n"
         "<a href=\"b.zip\">b.zip</a>\n"
         "<a href=\"c.zip\">c.zip</a>");
-    PatchBuilder_AddPatch(test.dir, "newest/a", "");
-    PatchBuilder_AddPatch(test.dir, "newest/b", "");
-    PatchBuilder_AddPatch(test.dir, "newest/c", "");
     M_Open(&test);
     CHECK_EQ_INT(test.catalog->listed_count, 3);
     CHECK_EQ_STR(test.catalog->remotes[0].stamp, "27-Dec-2026 10:00 1234");

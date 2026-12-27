@@ -10,7 +10,8 @@
 
 // Tells how a game's files lie in the patches' folders of the game.
 typedef struct {
-    // Holds the game's id, the name of its patch folders.
+    // Holds the game's id: the name of its folder in the patches folder,
+    // and of its folder in each patch.
     const char *id;
 
     // Also finds a game file by the last component of its path, as the
@@ -23,10 +24,12 @@ typedef struct {
     bool embeds_images;
 } OVERLAY_GAME;
 
-// Opens the patches ids of the folder dir, separated by commas, and the
-// patches that they need, as one source over files into *out. A needed patch
-// lies below the patch that needs it. Vfs_OpenEach returns every patch's copy
-// of a file, from the lowest patch up. Fails when a patch has no patch.ini.
+// Opens the patches ids, separated by commas, of the folder <dir>/<game id>,
+// and the patches that they need, as one source over files into *out. Each
+// patch is its archive <name>.zip there, else its folder <name>/. A needed
+// patch lies below the patch that needs it. Vfs_OpenEach returns every patch's
+// copy of a file, from the lowest patch up. Fails when a patch has no
+// patch.ini.
 RESULT Overlay_Open(
     const char *dir, const OVERLAY_GAME *game, const char *ids, VFS *files,
     VFS_SOURCE **out);

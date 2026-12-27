@@ -74,52 +74,6 @@ static int M_ComparePatches(const void *const a, const void *const b)
         ((const M_PATCH *)a)->entry.name, ((const M_PATCH *)b)->entry.name);
 }
 
-static void M_AddPatch(PATCH_SELECTION *const selection, const char *const name)
-{
-    ARENA *const arena = &selection->arena;
-    const ALLOCATOR *const allocator = Arena_Allocator(arena);
-    const char *const patch_dir = Path_Join(allocator, selection->dir, name);
-    const char *const manifest_path =
-        Path_Join(allocator, patch_dir, "patch.ini");
-    if (!File_Exists(manifest_path)) {
-        return;
-    }
-    M_PATCH patch = {
-        .entry = {
-            .name = M_Format(arena, "%s", name),
-            .dir = M_Format(arena, "%s/", patch_dir),
-        },
-    };
-    Array_Create(&patch.dependencies, allocator);
-    const PATCH_MANIFEST *manifest;
-    if (Result_Log(
-            PatchFormat_LoadManifest(manifest_path, name, arena, &manifest),
-            LOG_LEVEL_WARNING)) {
-        patch.entry.manifest = manifest;
-    }
-    patch.entry.title = patch.entry.manifest != nullptr
-        ? patch.entry.manifest->title
-        : patch.entry.name;
-    Array_Append(&selection->patches, patch);
-}
-
-static RESULT M_FindPatches(PATCH_SELECTION *const selection)
-{
-    FILE_LIST names;
-    MUST(File_ListDir(
-        selection->dir, Arena_Allocator(&selection->arena), &names));
-    for (int32_t i = 0; i < names.count; i++) {
-        M_AddPatch(selection, names.items[i]);
-    }
-    M_PATCHES *const patches = &selection->patches;
-    if (patches->count > 1) {
-        qsort(
-            patches->items, (size_t)patches->count, sizeof(M_PATCH),
-            M_ComparePatches);
-    }
-    return OK;
-}
-
 static int32_t M_Find(const M_PATCHES *const patches, const char *const name)
 {
     for (int32_t i = 0; i < patches->count; i++) {
@@ -128,6 +82,69 @@ static int32_t M_Find(const M_PATCHES *const patches, const char *const name)
         }
     }
     return -1;
+}
+
+// Adds the patch that the entry file of the game's folder holds, if any:
+// the archive <name>.zip, or the folder <name>/ with a patch.ini. An archive
+// and a folder of the same name are one patch, the archive.
+static void M_AddPatch(PATCH_SELECTION *const selection, const char *const file)
+{
+    ARENA *const arena = &selection->arena;
+    const ALLOCATOR *const allocator = Arena_Allocator(arena);
+    const char *const path = Path_Join(allocator, selection->dir, file);
+    const bool archive = Str_EndsWith(file, ".zip");
+    const char *const name = archive
+        ? M_Format(arena, "%.*s", (int)(strlen(file) - strlen(".zip")), file)
+        : file;
+    if (archive && !PatchFormat_IsSafeName(name)) {
+        return;
+    }
+    if (!archive && !File_Exists(Path_Join(allocator, path, "patch.ini"))) {
+        return;
+    }
+    const int32_t index = M_Find(&selection->patches, name);
+    if (index >= 0 && !archive) {
+        return;
+    }
+    M_PATCH patch = {
+        .entry = {
+            .name = M_Format(arena, "%s", name),
+            .game = selection->game_id,
+            .path = archive ? path : M_Format(arena, "%s/", path),
+        },
+    };
+    Array_Create(&patch.dependencies, allocator);
+    const PATCH_MANIFEST *manifest;
+    if (Result_Log(
+            PatchFormat_LoadPatch(selection->dir, name, arena, &manifest),
+            LOG_LEVEL_WARNING)) {
+        patch.entry.manifest = manifest;
+    }
+    patch.entry.title = patch.entry.manifest != nullptr
+        ? patch.entry.manifest->title
+        : patch.entry.name;
+    if (index >= 0) {
+        selection->patches.items[index] = patch;
+    } else {
+        Array_Append(&selection->patches, patch);
+    }
+}
+
+static RESULT M_FindPatches(PATCH_SELECTION *const selection)
+{
+    FILE_LIST files;
+    MUST(File_ListDir(
+        selection->dir, Arena_Allocator(&selection->arena), &files));
+    for (int32_t i = 0; i < files.count; i++) {
+        M_AddPatch(selection, files.items[i]);
+    }
+    M_PATCHES *const patches = &selection->patches;
+    if (patches->count > 1) {
+        qsort(
+            patches->items, (size_t)patches->count, sizeof(M_PATCH),
+            M_ComparePatches);
+    }
+    return OK;
 }
 
 static bool M_IsLanguage(const M_PATCH *const patch)
@@ -193,8 +210,7 @@ static bool M_SupportsGame(
     const M_PATCH *const patch, const char *const game_id)
 {
     const PATCH_NAMES *const games = &patch->entry.manifest->games;
-    return game_id == nullptr || games->count == 0
-        || PatchFormat_HasName(games, game_id);
+    return games->count == 0 || PatchFormat_HasName(games, game_id);
 }
 
 static bool M_Reaches(
@@ -715,13 +731,12 @@ RESULT Patch_Select(
     PATCH_SELECTION *const selection = Mem_AllocZ(sizeof(*selection));
     Arena_Create(&selection->arena, "patch selection", M_ARENA_CAPACITY);
     ARENA *const arena = &selection->arena;
-    selection->dir = M_Format(arena, "%s", dir);
-    selection->game_id =
-        game_id != nullptr ? M_Format(arena, "%s", game_id) : nullptr;
+    selection->dir = Path_Join(Arena_Allocator(arena), dir, game_id);
+    selection->game_id = M_Format(arena, "%s", game_id);
     selection->enabled = used->enabled;
     Array_Create(&selection->patches, Arena_Allocator(arena));
     Array_Create(&selection->order, Arena_Allocator(arena));
-    if (File_Exists(dir)) {
+    if (File_Exists(selection->dir)) {
         const RESULT result = M_FindPatches(selection);
         if (!IS_OK(result)) {
             Patch_FreeSelection(selection);

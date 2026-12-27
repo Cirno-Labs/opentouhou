@@ -8,8 +8,8 @@
 #include "core/base/result.h"
 #include "core/base/types.h"
 
-// Loads the listing of a patch server, and finds its patches with the
-// patches that they need.
+// Loads the listing of one game's patches on a patch server, and finds its
+// patches with the patches that they need.
 
 // Holds one patch of the listing, from its patch.ini.
 typedef struct {
@@ -43,9 +43,9 @@ typedef struct {
 
 typedef ARRAY(const PATCH_REMOTE *) PATCH_REMOTE_LIST;
 
-// Holds the listing of the server.
+// Holds the listing of one game's patches on the server.
 typedef struct {
-    // Holds the URL of the listing, ending with '/'.
+    // Holds the URL of the listing, <server>newest/<game>/.
     const char *url;
 
     // Holds the patches in byte order of the names.
@@ -59,13 +59,14 @@ typedef struct {
     ARENA *arena;
 } PATCH_CATALOG;
 
-// Fetches the listing <url>newest/ of the server at url, with or without a
-// trailing '/', and the patch.ini of each archive <name>.zip that it links
-// to, as nginx's autoindex lists them. A patch whose patch.ini cannot be
-// fetched or read is left out with a warning. Releasing arena releases the
-// catalog and what it returns.
+// Fetches the listing <url>newest/<game>/ of the server at url, with or
+// without a trailing '/', and for each archive <name>.zip that it links
+// to, as nginx's autoindex lists them, reads the copy of its patch.ini
+// beside it, <name>.ini, so no archive is fetched. A patch
+// whose patch.ini cannot be fetched or read is left out with a warning.
+// Releasing arena releases the catalog and what it returns.
 RESULT PatchCatalog_Load(
-    const char *url, PATCH_FETCH_FN fetch, ARENA *arena,
+    const char *url, const char *game, PATCH_FETCH_FN fetch, ARENA *arena,
     const PATCH_CATALOG **out);
 
 // Returns the patch name, or nullptr when the server has no such patch.

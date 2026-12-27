@@ -21,12 +21,15 @@
 typedef struct {
     char *dir;
     char *mods_dir;
+    // Names the folder of the game's patches in the mods folder.
+    char *game_dir;
     FOLDERS folders;
     INI *settings;
     VFS *files;
 } M_GAME;
 
-static void M_Begin(M_GAME *const game, const char *const name)
+static void M_Begin(
+    M_GAME *const game, const char *const name, const char *const game_id)
 {
     game->dir = TestDir_Prepare(name);
     game->folders = (FOLDERS) {
@@ -36,6 +39,7 @@ static void M_Begin(M_GAME *const game, const char *const name)
     game->mods_dir = nullptr;
     CHECK(Result_Log(
         Mods_GetDir(&game->folders, &game->mods_dir), LOG_LEVEL_ERROR));
+    game->game_dir = Str_Format("%s/%s", game->mods_dir, game_id);
     game->settings = nullptr;
     CHECK(Result_Log(
         Ini_Parse("", 0, &g_HeapAllocator, &game->settings), LOG_LEVEL_ERROR));
@@ -69,6 +73,7 @@ static void M_End(M_GAME *const game)
 {
     Vfs_Destroy(game->files);
     Ini_Free(game->settings);
+    Mem_Free(game->game_dir);
     Mem_Free(game->mods_dir);
     Mem_Free(game->dir);
 }
@@ -110,15 +115,15 @@ static uint8_t *M_EncodePng(
 }
 
 // Writes a PNG of width x height pixels, given as RGBA bytes, to path
-// below the mods folder.
+// below the folder of the game in the mods folder.
 static void M_WritePng(
     const M_GAME *const game, const char *const path, const int32_t width,
     const int32_t height, const uint8_t *const pixels)
 {
     size_t size = 0;
     uint8_t *const bytes = M_EncodePng(width, height, pixels, &size);
-    PatchBuilder_Write(game->mods_dir, path, "");
-    char *const full = Str_Format("%s/%s", game->mods_dir, path);
+    PatchBuilder_Write(game->game_dir, path, "");
+    char *const full = Str_Format("%s/%s", game->game_dir, path);
     TestDir_Write(full, bytes, size);
     Mem_Free(full);
     Mem_Free(bytes);
@@ -127,7 +132,7 @@ static void M_WritePng(
 TEST(a_game_without_patches_has_no_mods)
 {
     M_GAME game;
-    M_Begin(&game, "no_mods");
+    M_Begin(&game, "no_mods", "th06");
     CHECK(!M_Mount(&game, "th06"));
     M_End(&game);
 }
@@ -135,9 +140,9 @@ TEST(a_game_without_patches_has_no_mods)
 TEST(the_font_files_of_the_patches_are_served_under_opentouhou_fonts)
 {
     M_GAME game;
-    M_Begin(&game, "fonts");
-    PatchBuilder_AddPatch(game.mods_dir, "one", "fonts = fonts/ui.ttf\n");
-    PatchBuilder_Write(game.mods_dir, "one/fonts/ui.ttf", "ttf");
+    M_Begin(&game, "fonts", "th06");
+    PatchBuilder_AddPatch(game.game_dir, "one", "fonts = fonts/ui.ttf\n");
+    PatchBuilder_Write(game.game_dir, "one/fonts/ui.ttf", "ttf");
     CHECK(M_Mount(&game, "th06"));
     size_t size = 0;
     char *const text = M_Read(&game, "opentouhou/fonts/ui.ttf", &size);
@@ -216,10 +221,10 @@ static const ANM_BUILDER_ENTRY m_Entry = {
 TEST(the_images_of_the_patches_lie_over_an_embedded_image_in_needs_order)
 {
     M_GAME game;
-    M_Begin(&game, "images");
+    M_Begin(&game, "images", "th08");
     M_WriteAnm(game.dir, "game/data/ascii/ascii.anm", &m_Entry);
-    PatchBuilder_AddPatch(game.mods_dir, "two", "");
-    PatchBuilder_AddPatch(game.mods_dir, "one", "needs = two\n");
+    PatchBuilder_AddPatch(game.game_dir, "two", "");
+    PatchBuilder_AddPatch(game.game_dir, "one", "needs = two\n");
     // The lower image: a faint shadow and white in the first sprite, red
     // and clear white in the second.
     static const uint8_t below[] = {
@@ -246,9 +251,9 @@ TEST(the_images_of_the_patches_lie_over_an_embedded_image_in_needs_order)
 TEST(an_image_lies_over_the_embedded_image_by_its_archive_name)
 {
     M_GAME game;
-    M_Begin(&game, "image_name");
+    M_Begin(&game, "image_name", "th08");
     M_WriteAnm(game.dir, "game/data/ascii/ascii.anm", &m_Entry);
-    PatchBuilder_AddPatch(game.mods_dir, "one", "");
+    PatchBuilder_AddPatch(game.game_dir, "one", "");
     static const uint8_t image[] = {
         1, 2, 3, 255, 4, 5, 6, 255, 0, 0, 0, 0, 0, 0, 0, 0,
     };
@@ -264,15 +269,15 @@ TEST(an_image_lies_over_the_embedded_image_by_its_archive_name)
 TEST(the_anm_file_of_a_patch_replaces_the_game_s)
 {
     M_GAME game;
-    M_Begin(&game, "image_anm");
+    M_Begin(&game, "image_anm", "th08");
     M_WriteAnm(game.dir, "game/data/title/title.anm", &m_Entry);
-    PatchBuilder_AddPatch(game.mods_dir, "one", "");
+    PatchBuilder_AddPatch(game.game_dir, "one", "");
     static const uint8_t own[] = {
         7, 7, 7, 255, 8, 8, 8, 255, 0, 0, 0, 0, 0, 0, 0, 0,
     };
     ANM_BUILDER_ENTRY patched = m_Entry;
     patched.pixels = own;
-    M_WriteAnm(game.mods_dir, "one/th08/data/title/title.anm", &patched);
+    M_WriteAnm(game.game_dir, "one/th08/data/title/title.anm", &patched);
     static const uint8_t image[] = {
         0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 255, 4, 5, 6, 255,
     };
@@ -288,15 +293,15 @@ TEST(the_anm_file_of_a_patch_replaces_the_game_s)
 TEST(the_edits_of_every_patch_apply_to_an_anm_file)
 {
     M_GAME game;
-    M_Begin(&game, "image_edits");
+    M_Begin(&game, "image_edits", "th08");
     M_WriteAnm(game.dir, "game/data/title/title.anm", &m_Entry);
-    PatchBuilder_AddPatch(game.mods_dir, "one", "");
-    PatchBuilder_AddPatch(game.mods_dir, "two", "needs = one");
+    PatchBuilder_AddPatch(game.game_dir, "one", "");
+    PatchBuilder_AddPatch(game.game_dir, "two", "needs = one");
     PatchBuilder_Write(
-        game.mods_dir, "one/th08/anm/title.toml",
+        game.game_dir, "one/th08/anm/title.toml",
         "[sprites]\n0 = [9, 9, 9, 9]\n1 = [0, 0, 4, 1]\n");
     PatchBuilder_Write(
-        game.mods_dir, "two/th08/anm/title.toml",
+        game.game_dir, "two/th08/anm/title.toml",
         "[sprites]\n0 = [1, 0, 1, 1]\n");
     CHECK(M_Mount(&game, "th08"));
     static const ANM_BUILDER_SPRITE sprites[] = {
@@ -312,10 +317,10 @@ TEST(the_edits_of_every_patch_apply_to_an_anm_file)
 TEST(an_anm_file_without_images_of_the_patches_is_the_game_s)
 {
     M_GAME game;
-    M_Begin(&game, "image_none");
+    M_Begin(&game, "image_none", "th08");
     M_WriteAnm(game.dir, "game/data/ascii/ascii.anm", &m_Entry);
     PatchBuilder_Write(game.dir, "game/data/ascii/loading.anm", "no ANM file");
-    PatchBuilder_AddPatch(game.mods_dir, "one", "");
+    PatchBuilder_AddPatch(game.game_dir, "one", "");
     CHECK(M_Mount(&game, "th08"));
     M_CheckAnm(&game, "data/ascii/ascii.anm", &m_Entry, m_Pixels);
     M_CheckFile(&game, "data/ascii/loading.anm", "no ANM file");
@@ -344,13 +349,13 @@ static bool M_MountStack(M_GAME *const game, const char *const ids)
 TEST(a_stack_loads_the_named_patches_and_their_dependencies_only)
 {
     M_GAME game;
-    M_Begin(&game, "stack_only");
-    PatchBuilder_AddPatch(game.mods_dir, "base", "");
-    PatchBuilder_AddPatch(game.mods_dir, "tl", "needs = base\n");
-    PatchBuilder_AddPatch(game.mods_dir, "other", "");
-    PatchBuilder_Write(game.mods_dir, "base/th06/base.txt", "base");
-    PatchBuilder_Write(game.mods_dir, "tl/th06/tl.txt", "tl");
-    PatchBuilder_Write(game.mods_dir, "other/th06/other.txt", "other");
+    M_Begin(&game, "stack_only", "th06");
+    PatchBuilder_AddPatch(game.game_dir, "base", "");
+    PatchBuilder_AddPatch(game.game_dir, "tl", "needs = base\n");
+    PatchBuilder_AddPatch(game.game_dir, "other", "");
+    PatchBuilder_Write(game.game_dir, "base/th06/base.txt", "base");
+    PatchBuilder_Write(game.game_dir, "tl/th06/tl.txt", "tl");
+    PatchBuilder_Write(game.game_dir, "other/th06/other.txt", "other");
     CHECK(M_MountStack(&game, "tl"));
     M_CheckFile(&game, "tl.txt", "tl");
     M_CheckFile(&game, "base.txt", "base");
@@ -375,11 +380,11 @@ static RESULT M_AppendCopy(
 TEST(each_patch_of_a_stack_gives_its_copy_of_a_file_from_the_lowest)
 {
     M_GAME game;
-    M_Begin(&game, "stack_copies");
-    PatchBuilder_AddPatch(game.mods_dir, "base", "");
-    PatchBuilder_AddPatch(game.mods_dir, "tl", "needs = base\n");
-    PatchBuilder_Write(game.mods_dir, "base/th06/strings.toml", "base");
-    PatchBuilder_Write(game.mods_dir, "tl/th06/strings.toml", "tl");
+    M_Begin(&game, "stack_copies", "th06");
+    PatchBuilder_AddPatch(game.game_dir, "base", "");
+    PatchBuilder_AddPatch(game.game_dir, "tl", "needs = base\n");
+    PatchBuilder_Write(game.game_dir, "base/th06/strings.toml", "base");
+    PatchBuilder_Write(game.game_dir, "tl/th06/strings.toml", "tl");
     CHECK(M_MountStack(&game, "tl"));
     char *texts = Str_Dup("");
     CHECK(Result_Log(
@@ -394,8 +399,8 @@ TEST(each_patch_of_a_stack_gives_its_copy_of_a_file_from_the_lowest)
 TEST(a_stack_with_a_missing_patch_fails)
 {
     M_GAME game;
-    M_Begin(&game, "stack_missing");
-    PatchBuilder_AddPatch(game.mods_dir, "tl", "");
+    M_Begin(&game, "stack_missing", "th06");
+    PatchBuilder_AddPatch(game.game_dir, "tl", "");
     CHECK(!M_MountStack(&game, "tl,gone"));
     M_End(&game);
 }

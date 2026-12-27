@@ -1,7 +1,5 @@
 #include "patches/update.h"
 
-#include "core/archive.h"
-#include "core/archive/formats/zip.h"
 #include "core/base/memory.h"
 #include "core/base/string.h"
 #include "core/io/file.h"
@@ -10,6 +8,7 @@
 #include "core/io/writer.h"
 
 #include <stdarg.h>
+#include <stdlib.h>
 #include <string.h>
 
 // Sets the size of the arena of one update or removal, which holds paths.
@@ -50,114 +49,64 @@ static void M_ReportReceived(
     }
 }
 
-// Removes the file or the folder at path with everything in it.
-static RESULT M_RemoveTree(const char *const path, ARENA *const arena)
+// Returns the path of <dir>/<game>/<name><suffix>.
+static const char *M_PatchPath(
+    ARENA *const arena, const char *const dir, const char *const game,
+    const char *const name, const char *const suffix)
 {
-    if (!File_Exists(path)) {
-        return OK;
-    }
-    FILE_LIST names;
-    if (Result_Ignore(File_ListDir(path, Arena_Allocator(arena), &names))) {
-        for (int32_t i = 0; i < names.count; i++) {
-            MUST(M_RemoveTree(M_Join(arena, path, names.items[i]), arena));
-        }
-    }
-    return File_Remove(path);
+    const char *const file = M_Format(arena, "%s%s", name, suffix);
+    return M_Join(arena, M_Join(arena, dir, game), file);
 }
 
-static RESULT M_WriteEntry(
-    ARCHIVE *const archive, const ARCHIVE_ENTRY *const entry,
-    const char *const path)
-{
-    uint8_t *data;
-    MUST(Archive_Read(archive, entry, &data));
-    const size_t size = ArchiveEntry_GetSize(entry);
-    WRITER writer;
-    RESULT result = Writer_OpenFile(&writer, path);
-    if (IS_OK(result)) {
-        Writer_WriteBytes(&writer, data, size);
-        result = Writer_Close(&writer);
-    }
-    Allocator_Free(&g_HeapAllocator, data, size);
-    return result;
-}
-
-// Writes every entry of archive below "<name>/" into the folder staged.
-static RESULT M_Unpack(
-    ARCHIVE *const archive, const char *const name, const char *const staged,
-    ARENA *const arena)
-{
-    const char *const prefix = M_Format(arena, "%s/", name);
-    MUST(File_MakeDir(staged));
-    for (int32_t i = 0; i < Archive_GetCount(archive); i++) {
-        const ARCHIVE_ENTRY *const entry = Archive_GetEntry(archive, i);
-        const char *const entry_name = ArchiveEntry_GetName(entry);
-        FAIL_IF(
-            !Str_StartsWith(entry_name, prefix), "%s is outside %s", entry_name,
-            prefix);
-        char *const relative =
-            M_Format(arena, "%s", entry_name + strlen(prefix));
-        const size_t length = strlen(relative);
-        const bool folder = length > 0 && relative[length - 1] == '/';
-        if (folder) {
-            relative[length - 1] = '\0';
-        }
-        if (relative[0] == '\0') {
-            continue;
-        }
-        FAIL_IF(
-            !PatchFormat_IsSafePath(relative), "%s is not a valid path",
-            entry_name);
-        char *const path = M_Join(arena, staged, relative);
-        if (folder) {
-            MUST(File_MakeDir(path));
-            continue;
-        }
-        char *const parent = M_Format(arena, "%s", path);
-        *strrchr(parent, '/') = '\0';
-        MUST(File_MakeDir(parent));
-        MUST(M_WriteEntry(archive, entry, path), "%s", entry_name);
-    }
-    FAIL_IF(
-        !File_Exists(M_Join(arena, staged, "patch.ini")), "there is no %s",
-        M_Format(arena, "%spatch.ini", prefix));
-    return OK;
-}
-
-static RESULT M_WriteStamp(const char *const path, const char *const stamp)
+static RESULT M_WriteFile(
+    const char *const path, const void *const data, const size_t size)
 {
     WRITER writer;
     MUST(Writer_OpenFile(&writer, path));
-    Writer_WriteBytes(&writer, stamp, strlen(stamp));
+    Writer_WriteBytes(&writer, data, size);
     return Writer_Close(&writer);
 }
 
-// Unpacks the archive data of the patch into the folder staged, with its
-// stamp.
-static RESULT M_Stage(
-    const uint8_t *const data, const size_t size,
-    const PATCH_REMOTE *const patch, const char *const staged,
-    ARENA *const arena)
+// Checks that data is a zip archive with patch.ini at its root, writes it
+// to <name>.zip.part, renames that over <name>.zip, and writes the stamp.
+// A patch without a stamp leaves no stamp file, so that it is never
+// current.
+static RESULT M_Install(
+    ARENA *const arena, const char *const dir, const char *const game,
+    const PATCH_REMOTE *const patch, const uint8_t *const data,
+    const size_t size)
 {
+    const char *const zip = M_PatchPath(arena, dir, game, patch->name, ".zip");
     READER reader;
-    const char *const file = M_Format(arena, "%s.zip", patch->name);
-    Reader_OpenBuffer(&reader, data, size, file);
-    ARCHIVE *archive;
-    MUST(Archive_Open(&g_ZipFormat, &reader, &g_HeapAllocator, &archive));
-    RESULT result = M_Unpack(archive, patch->name, staged, arena);
-    Archive_Close(archive);
-    if (IS_OK(result) && patch->stamp != nullptr) {
-        result =
-            M_WriteStamp(M_Join(arena, staged, PATCH_STAMP_FILE), patch->stamp);
+    Reader_OpenBuffer(&reader, data, size, zip);
+    const PATCH_MANIFEST *manifest;
+    MUST(PatchFormat_ReadArchive(&reader, patch->name, arena, &manifest));
+    const char *const part = M_Format(arena, "%s.part", zip);
+    const char *const stamp =
+        M_PatchPath(arena, dir, game, patch->name, PATCH_STAMP_SUFFIX);
+    RESULT result = M_WriteFile(part, data, size);
+    if (IS_OK(result)) {
+        result = File_Remove(stamp);
     }
-    return result;
+    if (IS_OK(result)) {
+        result = File_Rename(part, zip);
+    }
+    if (!IS_OK(result)) {
+        Result_Ignore(File_Remove(part));
+        return result;
+    }
+    if (patch->stamp == nullptr) {
+        return OK;
+    }
+    return M_WriteFile(stamp, patch->stamp, strlen(patch->stamp));
 }
 
 static RESULT M_Update(
-    ARENA *const arena, const char *const dir, const PATCH_REMOTE *const patch,
-    const PATCH_FETCH_FN fetch, const M_PROGRESS *const progress)
+    ARENA *const arena, const char *const dir, const char *const game,
+    const PATCH_REMOTE *const patch, const PATCH_FETCH_FN fetch,
+    const M_PROGRESS *const progress)
 {
-    MUST(File_MakeDir(dir));
+    MUST(File_MakeDir(M_Join(arena, dir, game)));
     PATCH_FETCH fetched = { .url = patch->url };
     const PATCH_FETCH_PROGRESS reports = {
         .received = M_ReportReceived,
@@ -166,38 +115,29 @@ static RESULT M_Update(
     fetch(&fetched, 1, &reports);
     RESULT result = fetched.result;
     fetched.result = OK;
-    const char *const target = M_Join(arena, dir, patch->name);
-    const char *const staged = M_Format(arena, "%s.new", target);
     if (IS_OK(result)) {
-        result = M_RemoveTree(staged, arena);
-    }
-    if (IS_OK(result)) {
-        result = M_Stage(fetched.data, fetched.size, patch, staged, arena);
+        result = M_Install(arena, dir, game, patch, fetched.data, fetched.size);
     }
     PatchFetch_Free(&fetched);
-    if (IS_OK(result)) {
-        result = M_RemoveTree(target, arena);
-    }
-    if (IS_OK(result)) {
-        return File_Rename(staged, target);
-    }
-    Result_Ignore(M_RemoveTree(staged, arena));
     return result;
 }
 
 bool PatchUpdate_IsCurrent(
-    const char *const dir, const PATCH_REMOTE *const patch)
+    const char *const dir, const char *const game,
+    const PATCH_REMOTE *const patch)
 {
     if (patch->stamp == nullptr) {
         return false;
     }
     ARENA arena;
     Arena_Create(&arena, "stamp", M_ARENA_SIZE);
-    const char *const folder = M_Join(&arena, dir, patch->name);
-    const char *const path = M_Join(&arena, folder, PATCH_STAMP_FILE);
+    const char *const zip = M_PatchPath(&arena, dir, game, patch->name, ".zip");
+    const char *const path =
+        M_PatchPath(&arena, dir, game, patch->name, PATCH_STAMP_SUFFIX);
     bool current = false;
     READER reader;
-    if (File_Exists(path) && Result_Ignore(Reader_OpenFile(&reader, path))) {
+    if (File_Exists(zip) && File_Exists(path)
+        && Result_Ignore(Reader_OpenFile(&reader, path))) {
         const size_t size = Reader_Size(&reader);
         const char *const stamp =
             Reader_ReadAlloc(&reader, size, Arena_Allocator(&arena));
@@ -211,9 +151,9 @@ bool PatchUpdate_IsCurrent(
 }
 
 RESULT PatchUpdate_Patch(
-    const char *const dir, const PATCH_REMOTE *const patch,
-    const PATCH_FETCH_FN fetch, const PATCH_EVENTS *const events,
-    const PATCH_ENTRY *const entry)
+    const char *const dir, const char *const game,
+    const PATCH_REMOTE *const patch, const PATCH_FETCH_FN fetch,
+    const PATCH_EVENTS *const events, const PATCH_ENTRY *const entry)
 {
     const PATCH_EVENTS none = {};
     ARENA arena;
@@ -225,34 +165,73 @@ RESULT PatchUpdate_Patch(
     if (progress.events->patch_started != nullptr) {
         progress.events->patch_started(progress.events->user, entry);
     }
-    const RESULT result = M_Update(&arena, dir, patch, fetch, &progress);
+    const RESULT result = M_Update(&arena, dir, game, patch, fetch, &progress);
     Arena_Free(&arena);
     return result;
 }
 
+static int M_CompareNames(const void *const a, const void *const b)
+{
+    return strcmp(*(const char *const *)a, *(const char *const *)b);
+}
+
+// Returns the name of the patch that the entry file of a game folder
+// holds, or nullptr when it holds none.
+static const char *M_InstalledName(
+    ARENA *const arena, const char *const game_dir, const char *const file)
+{
+    if (Str_EndsWith(file, ".zip")) {
+        const int length = (int)(strlen(file) - strlen(".zip"));
+        const char *const name = M_Format(arena, "%.*s", length, file);
+        return PatchFormat_IsSafeName(name) ? name : nullptr;
+    }
+    const char *const folder = M_Join(arena, game_dir, file);
+    return File_Exists(M_Join(arena, folder, "patch.ini")) ? file : nullptr;
+}
+
 RESULT PatchUpdate_ListInstalled(
-    const char *const dir, ARENA *const arena, PATCH_NAMES *const out)
+    const char *const dir, const char *const game, ARENA *const arena,
+    PATCH_NAMES *const out)
 {
     Array_Create(out, Arena_Allocator(arena));
-    if (!File_Exists(dir)) {
+    const char *const game_dir = M_Join(arena, dir, game);
+    if (!File_Exists(game_dir)) {
         return OK;
     }
-    FILE_LIST names;
-    MUST(File_ListDir(dir, Arena_Allocator(arena), &names));
-    for (int32_t i = 0; i < names.count; i++) {
-        const char *const patch_dir = M_Join(arena, dir, names.items[i]);
-        if (File_Exists(M_Join(arena, patch_dir, "patch.ini"))) {
-            Array_Append(out, names.items[i]);
+    FILE_LIST files;
+    MUST(File_ListDir(game_dir, Arena_Allocator(arena), &files));
+    for (int32_t i = 0; i < files.count; i++) {
+        const char *const name =
+            M_InstalledName(arena, game_dir, files.items[i]);
+        if (name != nullptr) {
+            Array_Append(out, name);
         }
     }
+    if (out->count > 1) {
+        qsort(
+            out->items, (size_t)out->count, sizeof(*out->items),
+            M_CompareNames);
+    }
+    int32_t kept = 0;
+    for (int32_t i = 0; i < out->count; i++) {
+        if (kept == 0 || strcmp(out->items[kept - 1], out->items[i]) != 0) {
+            out->items[kept++] = out->items[i];
+        }
+    }
+    out->count = kept;
     return OK;
 }
 
-RESULT PatchUpdate_RemovePatch(const char *const dir, const char *const name)
+RESULT PatchUpdate_RemovePatch(
+    const char *const dir, const char *const game, const char *const name)
 {
     ARENA arena;
     Arena_Create(&arena, "remove", M_ARENA_SIZE);
-    const RESULT result = M_RemoveTree(M_Join(&arena, dir, name), &arena);
+    RESULT result = File_Remove(M_PatchPath(&arena, dir, game, name, ".zip"));
+    if (IS_OK(result)) {
+        result = File_Remove(
+            M_PatchPath(&arena, dir, game, name, PATCH_STAMP_SUFFIX));
+    }
     Arena_Free(&arena);
     return result;
 }

@@ -45,14 +45,18 @@ typedef enum {
 
 // Holds one installed patch.
 typedef struct {
-    // Holds the name of the patch, the name of its folder.
+    // Holds the name of the patch: its archive <name>.zip or its folder.
     const char *name;
 
     // Holds the title from patch.ini, or the name when patch.ini has none.
     const char *title;
 
-    // Holds the folder of the patch, ending with '/'.
-    const char *dir;
+    // Holds the game whose patches folder holds the patch.
+    const char *game;
+
+    // Holds the path of the archive of the patch, or of its folder ending
+    // with '/'.
+    const char *path;
 
     // Holds patch.ini, or nullptr when it does not parse.
     const PATCH_MANIFEST *manifest;
@@ -83,10 +87,10 @@ RESULT Patch_FindDir(const FOLDERS_INPUT *input, char **out);
 // Returns "language", "library" or "mod".
 const char *Patch_GetRoleName(PATCH_ROLE role);
 
-// Selects the patches of dir for the game game_id, or for every game when
-// game_id is nullptr. A nullptr choice enables every patch with no language
-// code and no locale. A missing dir has no patches. Fails only when dir exists
-// and cannot be listed.
+// Selects the patches of the game game_id in its folder <dir>/<game_id>,
+// as PatchFormat_LoadPatch finds them. A nullptr choice enables every patch
+// with no language code and no locale. A missing folder has no patches.
+// Fails only when the folder exists and cannot be listed.
 //
 // The chosen language pack loads first, then the mods, each patch after the
 // patches that it needs. A patch does not load when it is disabled or not for
@@ -115,11 +119,11 @@ const PATCH_ENTRY *Patch_GetLoad(
 // Returns whether the language code matches no usable language pack.
 bool Patch_IsLanguageMissing(const PATCH_SELECTION *selection);
 
-// Returns the description of the selection as lines that end with '\n', which
-// Mem_Free releases. It names dir and the language, then gives one line per
-// installed patch and the load order:
+// Returns the description of the selection as lines that end with '\n',
+// which Mem_Free releases. It names the game's folder and the language, then
+// gives one line per installed patch and the load order:
 //
-// Patches in /home/user/.local/share/opentouhou/patches:
+// Patches in /home/user/.local/share/opentouhou/patches/th06:
 //   language: de ([patches] language = de)
 //   load  de                               language
 //   load  en                               library, needed by ...
