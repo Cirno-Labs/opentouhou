@@ -58,6 +58,10 @@ void PlayerCamera_Remove(void);
 // Runs one frame of the camera from the input, while Aya is alive.
 void PlayerCamera_Update(void);
 
+// Adds a collected charge item's charge, up to full: 0.0016 plus 0.0002
+// for each scoring photo once the last photo scored, 0.004 otherwise.
+void PlayerCamera_CollectItem(void);
+
 // Sets the scoring photos that end the scene.
 void PlayerCamera_SetPhotoLimit(int32_t limit);
 
