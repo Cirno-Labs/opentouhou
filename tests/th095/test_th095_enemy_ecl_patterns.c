@@ -14,8 +14,10 @@
 #include "th095/item_pool.h"
 #include "th095/laser_pool.h"
 #include "th095/player.h"
+#include "th095/render.h"
 #include "th095/session.h"
 
+#include "core/base/color.h"
 #include "core/base/memory.h"
 #include "stg/chain.h"
 
@@ -77,6 +79,16 @@ static int32_t M_CountBullets(const BULLET_STATE state)
     int32_t count = 0;
     for (int32_t i = 0; i < BULLET_COUNT; i++) {
         count += g_BulletPool->bullets[i].state == state;
+    }
+    return count;
+}
+
+static int32_t M_CountHarmless(void)
+{
+    int32_t count = 0;
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        const BULLET *const bullet = &g_BulletPool->bullets[i];
+        count += bullet->state != BULLET_FREE && bullet->harmless;
     }
     return count;
 }
@@ -319,5 +331,51 @@ TEST(functions_10_14_and_17_fire_beams_that_hold_40_300_and_120_frames)
         CHECK_EQ_INT(laser->sprite.file, ENEMY_POOL_ANM_SLOT);
         CHECK_EQ_INT(laser->sprite.script_index, 1);
     }
+    M_Stop();
+}
+
+// The ring's two untagged bullets match extra_ints[2], 0.
+TEST(functions_2_and_3_redirect_the_tagged_bullets_and_restore_them)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    const uint32_t speed =
+        EclBuilder_Float((float)ECL_VAR_EXTRA_FLOAT_0 + 3.0f);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_FIRE_RING, 0, 0, 2, 1, 0, 0, 0, 0, 0);
+    ECL_BUILDER_INSTR(
+        &b, sub, 0, ECL_OP_SET_INT, 1, ECL_VAR_EXTRA_INT_0 + 2, 0);
+    ECL_BUILDER_INSTR(
+        &b, sub, 0, ECL_OP_SET_FLOAT, 1, speed, EclBuilder_Float(3.0f));
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_CALL_FUNC, 0, 2);
+    ECL_BUILDER_INSTR(&b, sub, 2, ECL_OP_CALL_FUNC, 0, 3);
+    ECL_BUILDER_INSTR(&b, sub, 10, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 10.0f, 20.0f);
+    M_Start("redirect", &b);
+    Chain_RunCalc();
+    int32_t redirected = 0;
+    for (int32_t i = 0; i < BULLET_COUNT; i++) {
+        const BULLET *const bullet = &g_BulletPool->bullets[i];
+        redirected += bullet->state != BULLET_FREE && bullet->harmless
+            && bullet->unphotographed && bullet->velocity.x == 3.0f;
+    }
+    CHECK_EQ_INT(redirected, 2);
+    Chain_RunCalc();
+    CHECK_EQ_INT(M_CountHarmless(), 0);
+    M_Stop();
+}
+
+TEST(function_4_stops_clearing_the_screen)
+{
+    ECL_BUILDER b;
+    EclBuilder_Init(&b);
+    const int32_t sub = EclBuilder_BeginSub(&b);
+    ECL_BUILDER_INSTR(&b, sub, 0, ECL_OP_CALL_FUNC, 0, 4);
+    ECL_BUILDER_INSTR(&b, sub, 10, ECL_OP_DELETE, 0, 0);
+    EclBuilder_Spawn(&b, 0, sub, 10.0f, 20.0f);
+    M_Start("turn", &b);
+    Render_SetClearColor(COLOR_ARGB(0xff, 0x10, 0x20, 0x30));
+    Chain_RunCalc();
+    CHECK_EQ_INT((int32_t)Render_GetClearColor(), 0);
     M_Stop();
 }

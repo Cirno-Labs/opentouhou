@@ -6,6 +6,7 @@
 #include "th095/game_time.h"
 #include "th095/laser_pool.h"
 #include "th095/player.h"
+#include "th095/render.h"
 #include "th095/screen_effect.h"
 #include "th095/sound.h"
 #include "th095/stage.h"
@@ -22,6 +23,13 @@
 #define M_WIDE_BULLET_SUB 0
 #define M_WIDE_BULLET_LIFE 1
 
+#define M_SPELL_BACKGROUND_CHANGE 2
+#define M_SPELL_BACKGROUND_RESTORE 3
+
+#define M_BULLET_TAG_VAR 2
+#define M_BULLET_ANGLE_VAR 2
+#define M_BULLET_SPEED_VAR 3
+
 // Squared distances from Aya.
 #define M_SLOW_DIST_SQ 1024.0
 #define M_EASE_DIST_SQ 4096.0
@@ -37,9 +45,6 @@
 #define M_COPY_SCRIPT_VAR 2
 
 #define M_SPEED_VAR 7
-
-#define M_SPELL_BACKGROUND_CHANGE 2
-#define M_SPELL_BACKGROUND_RESTORE 3
 
 #define M_BEAM_ANGLE_VAR 2
 #define M_BEAM_LENGTH_VAR 3
@@ -78,6 +83,40 @@ static void M_SpawnAtWideBullets(
 }
 
 // The differences, their squares and the eased scale round once each.
+static void M_RedirectBullets(ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    const ECL_VARS *const vars = &enemy->script.state->vars;
+    BulletPool_RedirectTagged(
+        vars->extra_ints[M_BULLET_TAG_VAR],
+        vars->extra_floats[M_BULLET_ANGLE_VAR],
+        vars->extra_floats[M_BULLET_SPEED_VAR], false);
+    Stage_InterruptSpellBackground(M_SPELL_BACKGROUND_CHANGE);
+    Render_SetClearColor(0);
+}
+
+static void M_RestoreBullets(ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    BulletPool_RestoreAll();
+    Stage_InterruptSpellBackground(M_SPELL_BACKGROUND_RESTORE);
+}
+
+static void M_TurnBullets(ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    const ECL_VARS *const vars = &enemy->script.state->vars;
+    BulletPool_RedirectTagged(
+        vars->extra_ints[M_BULLET_TAG_VAR],
+        vars->extra_floats[M_BULLET_ANGLE_VAR],
+        vars->extra_floats[M_BULLET_SPEED_VAR], true);
+    Stage_InterruptSpellBackground(M_SPELL_BACKGROUND_CHANGE);
+    Render_SetClearColor(0);
+}
+
+static void M_FadeInBullets(ENEMY *const enemy, const ECL_INSTR *const instr)
+{
+    const ECL_VARS *const vars = &enemy->script.state->vars;
+    BulletPool_FadeInTagged(vars->extra_ints[M_BULLET_TAG_VAR]);
+}
+
 static void M_SlowAyaNear(ENEMY *const enemy, const ECL_INSTR *const instr)
 {
     const double dx = (double)g_Player->pos.x - enemy->pos.x;
@@ -189,6 +228,10 @@ static void M_FireBeam(ENEMY *const enemy, const ECL_INSTR *const instr)
 const ECL_PATTERN g_EnemyEclPatterns[ECL_FUNC_COUNT] = {
     [ECL_FUNC_DEATH] = { .run = M_RunDeath },
     [ECL_FUNC_WIDE_BULLET_ENEMIES] = { .run = M_SpawnAtWideBullets },
+    [ECL_FUNC_REDIRECT_BULLETS] = { .run = M_RedirectBullets },
+    [ECL_FUNC_RESTORE_BULLETS] = { .run = M_RestoreBullets },
+    [ECL_FUNC_TURN_BULLETS] = { .run = M_TurnBullets },
+    [ECL_FUNC_FADE_IN_BULLETS] = { .run = M_FadeInBullets },
     [ECL_FUNC_SLOW_AYA_NEAR] = { .run = M_SlowAyaNear },
     [ECL_FUNC_PLACE_MARKERS] = { .run = M_PlaceMarkers },
     [ECL_FUNC_COPY_SPRITE] = { .run = M_CopySprite },
