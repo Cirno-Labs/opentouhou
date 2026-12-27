@@ -28,7 +28,7 @@
         "User%.4s %s %s-%s %.2d/%.2d/%.2d %.2d:%.2d %6d %2.0f%%")              \
     STRING(                                                                    \
         MENU_REPLAY_USER_EMPTY,                                                \
-        "User---- --------  *-* --/--/-- --:-- ------ --.-%%")                 \
+        "User---- --------  *-* --/--/-- --:-- ------ --.-%")                  \
     STRING(RESULT_SCORE, "      Score  %.7d")                                  \
     STRING(RESULT_HIGH_SCORE, " High Score  %.7d")                             \
     STRING(RESULT_TOTAL_SCORE, "Total Score %.8d")                             \
