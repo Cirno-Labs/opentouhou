@@ -48,7 +48,7 @@ typedef struct {
     float distance_rate;
     float boss_rate;
     uint32_t flags; // the named shots and the result board's labels
-} PHOTO_SCORE;
+} SCORE_BEST_SHOT;
 
 // Holds the "SC" record of one scene. Only a saved record is written;
 // a record becomes saved as it is read or as its best shot is written.
@@ -56,7 +56,7 @@ typedef struct {
     bool saved;
     int32_t high_score;
     uint8_t reserved_14[4];
-    PHOTO_SCORE best_shot;
+    SCORE_BEST_SHOT best_shot;
     uint8_t reserved_38[4];
     // Holds when the best shot was taken, as a time_t of 32 bits, or 0
     // when the scene has none.
