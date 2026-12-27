@@ -15,6 +15,7 @@
 #pragma GCC diagnostic ignored "-Wattributes"
 typedef int(__attribute__((thiscall)) * M_RUN_CALC_CHAIN_FN)(void *chain);
 typedef uint16_t(__attribute__((fastcall)) * M_GET_INPUT_FN)(int32_t slot);
+typedef void(__attribute__((fastcall)) * M_WORKER_FN)(void *argument);
 #pragma GCC diagnostic pop
 
 static const CLOCK_RANGE m_Pacing[] = {
@@ -121,6 +122,16 @@ static int __attribute__((thiscall)) M_RunCalcChain(void *const chain)
     Retail_EndCalc();
     return result;
 }
+
+// Loads a help page on the calling thread, in the calc that asks for it:
+// how many calcs the worker's thread takes depends on the machine.
+static int32_t __attribute__((thiscall)) M_LoadHelp(
+    void *const supervisor, const M_WORKER_FN callback, void *const argument)
+{
+    callback(argument);
+    return 0;
+}
+
 #pragma GCC diagnostic pop
 
 #define M_STRINGIFY_VALUE(x) #x
@@ -174,6 +185,8 @@ static RESULT M_Hook(void *const context)
         (uintptr_t)M_RunCalcChain));
     MUST(Patch_Call(
         RETAIL_GET_INPUT_CALL, RETAIL_GET_INPUT, (uintptr_t)M_GetInput));
+    MUST(Patch_Call(
+        RETAIL_LOAD_HELP_CALL, RETAIL_START_WORKER, (uintptr_t)M_LoadHelp));
     return Patch_Call(
         RETAIL_ADD_FPS_CALL, RETAIL_ADD_FORMAT_TEXT, (uintptr_t)M_AddFps);
 }

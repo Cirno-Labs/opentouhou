@@ -17,6 +17,11 @@
 // its last step, which lets the front end's update past its load.
 #define RETAIL_TITLE_READY_SITE 0x004459fe
 #define RETAIL_WORKER_ACTIVE_ADDRESS 0x004c4cc4
+// The help menu's start of the worker that loads a page: the hook loads it
+// at once instead.
+#define RETAIL_LOAD_HELP_CALL 0x004520f2
+#define RETAIL_START_WORKER 0x004255b0
+
 // Supervisor::DrawFpsCounter's call of AsciiManager::AddFormatText, a
 // cdecl of the manager, the position and the format and its arguments:
 // "%2.1ffps" and the rate as a double.
@@ -45,14 +50,26 @@
 #define RETAIL_SCENE_FRONT_END 2
 #define RETAIL_SCENE_AT ((const int32_t *)0x004c4a78)
 
-// The front end: requestedState is its screen.
+// The front end: requestedState is its screen and state the screen's
+// phase; groupCursor's current entry is the cursor of every menu but the
+// scene select's scenes.
 typedef struct {
-    uint8_t pad_0000[0x6110];
+    uint8_t pad_0000[0x20];
+    int32_t cursor;
+    uint8_t pad_0024[0x610c - 0x24];
+    int32_t state;
     int32_t requested_state;
 } RETAIL_FRONT_END;
+static_assert(offsetof(RETAIL_FRONT_END, cursor) == 0x20);
+static_assert(offsetof(RETAIL_FRONT_END, state) == 0x610c);
 static_assert(offsetof(RETAIL_FRONT_END, requested_state) == 0x6110);
 #define RETAIL_FRONT_END_MAIN_MENU 1
 #define RETAIL_FRONT_END_PTR (*(RETAIL_FRONT_END *const *)0x004c4df0)
+
+// The music and sound volumes in percent of the supervisor's config at
+// 0x4c478c, which the option menu changes.
+#define RETAIL_BGM_VOLUME_AT ((const int8_t *)0x004c4841)
+#define RETAIL_SE_VOLUME_AT ((const int8_t *)0x004c4842)
 
 // An input slot of g_ControllerInputSlots at 0x4be218: the menus' and the
 // game's is the first.
