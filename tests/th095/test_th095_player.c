@@ -42,6 +42,7 @@ static RESULT M_SetupWith(const char *const case_name, const size_t sht_size)
     Chain_Init();
     Anm_Init(&g_HeapAllocator);
     Render_Reset();
+    MUST(PlayerCamera_Load());
     return Player_Load();
 }
 
@@ -49,12 +50,14 @@ static void M_Setup(const char *const case_name)
 {
     CHECK(Result_Log(
         M_SetupWith(case_name, TH095_PLAYER_SHT_SIZE), LOG_LEVEL_ERROR));
+    CHECK(Result_Log(PlayerCamera_Register(), LOG_LEVEL_ERROR));
     CHECK(Result_Log(Player_Register(), LOG_LEVEL_ERROR));
 }
 
 static void M_Teardown(void)
 {
     Player_Remove();
+    PlayerCamera_Remove();
     Chain_Shutdown();
     Anm_Shutdown();
     Th095Data_Unmount();
@@ -103,8 +106,11 @@ TEST(a_short_sht_fails_the_load)
 TEST(registering_adds_the_elements_and_starts_the_entry)
 {
     M_Setup("register");
-    CHECK_EQ_INT(ChainProbe_GetCalc()->next->priority, 11);
+    // The camera's shutter runs before Aya and its glyphs draw after her.
+    CHECK_EQ_INT(ChainProbe_GetCalc()->next->priority, 8);
+    CHECK_EQ_INT(ChainProbe_GetCalc()->next->next->priority, 11);
     CHECK_EQ_INT(ChainProbe_GetDraw()->next->priority, 11);
+    CHECK_EQ_INT(ChainProbe_GetDraw()->next->next->priority, 18);
     CHECK_EQ_INT(g_Player->state, PLAYER_ENTERING);
     CHECK(g_Player->vm.sprite_data != nullptr);
     M_Teardown();
@@ -133,14 +139,14 @@ TEST(input_moves_aya_until_the_edge_of_the_play_area)
     M_Enter();
     M_Run(1, &m_Right);
     CHECK(g_Player->pos.x == 5.0f);
-    CHECK_EQ_INT(g_Player->direction, 4);
+    CHECK_EQ_INT(g_Player->direction, PLAYER_DIRECTION_RIGHT);
     // The hitbox moved with her: a bullet that would touch it at x 0 misses.
     const VEC3 behind = { -1.5f, 400.0f, 0.0f };
     CHECK(!Player_HitIfTouching(behind, m_BulletSize));
     M_Run(40, &m_Right);
     CHECK(g_Player->pos.x == 184.0f);
     M_Run(1, &m_Still);
-    CHECK_EQ_INT(g_Player->direction, 0);
+    CHECK_EQ_INT(g_Player->direction, PLAYER_DIRECTION_NONE);
     CHECK(g_Player->pos.x == 184.0f);
     M_Teardown();
 }
@@ -153,7 +159,7 @@ TEST(a_diagonal_step_keeps_hundredths_rounded_down)
     const float step = (float)sin(MATH_QUARTER_PI) * 5.0f;
     CHECK(g_Player->pos.x == floorf(-step * 100.0f) / 100.0f);
     CHECK(g_Player->pos.y == floorf((400.0f - step) * 100.0f) / 100.0f);
-    CHECK_EQ_INT(g_Player->direction, 5);
+    CHECK_EQ_INT(g_Player->direction, PLAYER_DIRECTION_UP_LEFT);
     M_Teardown();
 }
 
@@ -200,5 +206,29 @@ TEST(a_hit_slows_the_game_and_fails_the_scene_30_frames_on)
     M_Run(1, &m_Still);
     CHECK(g_Player->failed);
     CHECK(GameTime_GetSpeed() == 1.0f);
+    M_Teardown();
+}
+
+TEST(the_camera_turns_aya_toward_its_aim_and_back_to_idle)
+{
+    M_Setup("camera_aim");
+    M_Enter();
+    Player_ShowCameraAim(3);
+    CHECK_EQ_INT(g_Player->vm.script_index, 5);
+    CHECK_EQ_INT(g_Player->vm.sprite, 0x18 + 3);
+    Player_ShowIdle();
+    CHECK_EQ_INT(g_Player->vm.script_index, 0);
+    M_Teardown();
+}
+
+TEST(aya_stands_still_once_the_photos_are_taken)
+{
+    M_Setup("photos_done");
+    M_Enter();
+    Player_FinishPhotos();
+    CHECK_EQ_INT(g_Player->state, PLAYER_PHOTOS_DONE);
+    M_Run(3, &m_Right);
+    CHECK(g_Player->pos.x == 0.0f);
+    CHECK_EQ_INT(g_Player->state_timer.current, 3);
     M_Teardown();
 }
