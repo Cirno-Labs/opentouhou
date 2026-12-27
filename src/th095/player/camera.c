@@ -12,6 +12,7 @@
 #include "th095/screen_effect.h"
 #include "th095/session.h"
 #include "th095/sound.h"
+#include "th095/stage.h"
 
 #include "core/base/color.h"
 #include "core/math/common.h"
@@ -97,6 +98,12 @@
 // Aiming slows the game to 0.25 from 0.35 charge up, and less below it.
 #define M_SLOW_CHARGE 0.35f
 #define M_SLOW_SPEED 0.25f
+// The stage dims to these colors while aiming: at 0.35 charge and up, and
+// from 0x80 down to 0x40 below it. The original leaves the alpha of the
+// second unset; it takes the first's here.
+#define M_SLOW_COLOR COLOR_ARGB(0x60, 0x40, 0x40, 0x40)
+#define M_SLOW_TINT_BASE 0x40
+#define M_SLOW_TINT_RANGE 64.0f
 #define M_FLASH_COLOR COLOR_ARGB(0xc0, 0xff, 0xaf, 0xcf)
 #define M_FLASH_FRAMES 15
 #define M_FOCUS_DELAY 5 // frames of photo and aim before the focus
@@ -593,11 +600,19 @@ static void M_Charging(void)
         m_Private.target_shown = false;
     }
 
+    Stage_SetPhotoArea(
+        PLAYER_CAMERA_ANM_SLOT, m_Camera.finder_pos, m_Private.finder_size);
     if (m_Camera.charge >= M_SLOW_CHARGE) {
         GameTime_SlowDown(M_SLOW_SPEED);
+        Stage_SetPhotoColor(M_SLOW_COLOR);
     } else {
         const float rate = (M_SLOW_CHARGE - m_Camera.charge) / M_SLOW_CHARGE;
         GameTime_SlowDown(rate * (1.0f - M_SLOW_SPEED) + M_SLOW_SPEED);
+        const uint32_t tint =
+            (uint32_t)(uint8_t)X87_Ftol(M_SLOW_TINT_RANGE * rate)
+            + M_SLOW_TINT_BASE;
+        Stage_SetPhotoColor(
+            (M_SLOW_COLOR & 0xff000000u) | tint << 16 | tint << 8 | tint);
     }
 }
 
